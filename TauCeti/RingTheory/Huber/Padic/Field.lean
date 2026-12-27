@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.AdicHom.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # The p-adic numbers are a Tate ring
@@ -37,7 +38,12 @@ maximalIdeal ℤ_[p]` typechecks against the expected `Ideal ↥(PadicInt.subrin
   `TauCeti.Huber.Padic.mem_pairOfDefinition_idealOfDefinition`: the two projections of the pair.
   The ring of definition is pinned down by an equation, the ideal of definition by the
   membership form `‖x‖ < 1` — see the note on that lemma for why.
-* `TauCeti.Huber.Padic.isPseudoUniformizer_p`: `p` is a pseudouniformiser of `ℚ_[p]`.
+* `TauCeti.Huber.Padic.isPseudoUniformizer_natCast`: `p` is a pseudouniformiser of every normed
+  `ℚ_[p]`-algebra `A` with `‖1‖ = 1`, in particular of `ℚ_[p]`.
+* `TauCeti.Huber.Padic.isLocalization_away_natCast_powerBoundedSubring`: if moreover `A` is
+  commutative and ultrametric, then `A = A°[1/p]`.
+* `TauCeti.Huber.Padic.fact_not_isUnit_natCast_powerBoundedSubring`: for such an `A`, the prime `p`
+  is not a unit of `A°`.
 * `TauCeti.Huber.Padic.isAdicHom_algebraMap`: the inclusion `ℤ_[p] → ℚ_[p]` is adic although
   its source is not Tate.
 
@@ -64,10 +70,13 @@ private theorem isOpen_padicIntSubring :
   have h := (_root_.PadicInt.isOpenEmbedding_coe (p := p)).isOpen_range
   rwa [Subtype.range_coe_subtype] at h
 
-/-- `p` is a pseudouniformiser of `ℚ_[p]`: it is a unit, and its powers have norm `p⁻ⁿ → 0`. -/
-theorem isPseudoUniformizer_p : IsPseudoUniformizer (p : ℚ_[p]) :=
-  isPseudoUniformizer_iff_norm_lt_one.mpr
-    ⟨by exact_mod_cast (Fact.out : p.Prime).ne_zero, _root_.Padic.norm_p_lt_one⟩
+/-- `p` is a pseudouniformiser of a normed `ℚ_[p]`-algebra with `‖1‖ = 1`, such as `ℚ_[p]` and
+`ℂ_[p]`. -/
+theorem isPseudoUniformizer_natCast (A : Type*) [SeminormedRing A] [NormOneClass A]
+    [NormedAlgebra ℚ_[p] A] : IsPseudoUniformizer (p : A) :=
+  .of_norm_lt_one
+    (by simpa using (IsUnit.mk0 (p : ℚ_[p]) (NeZero.ne _)).map (algebraMap ℚ_[p] A))
+    norm_natCast_p_lt_one
 
 /-- The pair of definition `(ℤ_[p], (p))` exhibiting `ℚ_[p]` as a Huber ring. -/
 noncomputable def pairOfDefinition : PairOfDefinition ℚ_[p] where
@@ -117,6 +126,27 @@ instance isAdicHom_algebraMap : IsAdicHom (algebraMap ℤ_[p] ℚ_[p]) := by
     (Ideal.map_eq_bot_iff_of_injective (IsFractionRing.injective ℤ_[p] ℚ_[p])).not.mpr hI0
   rw [(Ideal.eq_bot_or_top (I.map (algebraMap ℤ_[p] ℚ_[p]))).resolve_left hmap]
   exact isOpen_univ
+
+/-- An ultrametric commutative normed `ℚ_[p]`-algebra `A` with `‖1‖ = 1` is recovered from its
+power-bounded subring `A°` by inverting `p`. -/
+instance isLocalization_away_natCast_powerBoundedSubring (A : Type*) [SeminormedCommRing A]
+    [NormOneClass A] [IsUltrametricDist A] [NormedAlgebra ℚ_[p] A] :
+    IsLocalization.Away (p : powerBoundedSubring A) A :=
+  have := IsTateRing.of_normedAlgebra ℚ_[p] A
+  have h := isPseudoUniformizer_natCast (p := p) A
+  (powerBoundedSubring A).isLocalizationAway_of_isOpen (isOpen_powerBoundedSubring _) _
+    (by simpa using h.isTopologicallyNilpotent) (by simpa using h.isUnit)
+
+/-- `p` is not a unit of the power-bounded subring `A°` of an ultrametric commutative normed
+`ℚ_[p]`-algebra `A` with `‖1‖ = 1`. This is the standing hypothesis of Mathlib's `PreTilt` and
+`WittVector.fontaineTheta`. -/
+instance fact_not_isUnit_natCast_powerBoundedSubring {A : Type*} [SeminormedCommRing A]
+    [NormOneClass A] [IsUltrametricDist A] [NormedAlgebra ℚ_[p] A] :
+    Fact ¬IsUnit (p : powerBoundedSubring A) :=
+  have : NontrivialTopology A := .of_exists_norm_ne_zero ⟨1, by simp⟩
+  ⟨(powerBoundedSubring A).not_isUnit_of_isTopologicallyNilpotent
+    (fun _ ↦ mem_powerBoundedSubring.mp)
+    (by simpa using (isPseudoUniformizer_natCast (p := p) A).isTopologicallyNilpotent)⟩
 
 end Padic
 

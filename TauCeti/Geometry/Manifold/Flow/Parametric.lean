@@ -9,10 +9,17 @@ public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
 # Flows of families of vector fields
@@ -81,6 +88,11 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `ContMDiff.eventually_surjective_mfderiv_flowOf_param`: surjectivity of the endpoint
+  derivative in parameter and time persists near the given interior parameter, time and
+  initial point. Both manifolds can have infinite-dimensional Banach models.
+* `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes this surjectivity for parameters
+  in a Banach space using the parameter derivative and the field at the endpoint.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -452,6 +464,60 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
 
+omit [T2Space N] [BoundarylessManifold J N] in
+/-- For a jointly `C¹` family of fields on a Hausdorff boundaryless Banach manifold,
+surjectivity of the endpoint derivative in parameter and time persists as the parameter,
+time and initial point vary. The parameter manifold may have boundary and need not be
+Hausdorff, provided the base parameter is an interior point. -/
+theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (ha₀ : J.IsInteriorPoint a₀) (hP : (t, x) ∈ flowDomain (v a₀))
+    (hs : Surjective (mfderiv (J.prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (v q.1) q.2 x) (a₀, t))) :
+    ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) ∧
+      Surjective (mfderiv (J.prod 𝓘(ℝ)) I
+        (fun q ↦ flowOf (v q.1) q.2 z.2.2) (z.1, z.2.1)) := by
+  -- Restrict the parameter to a Hausdorff open subset of the interior.
+  have : T2Space H₁ := J.isClosedEmbedding.toIsEmbedding.t2Space
+  obtain ⟨W, haW, hW⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
+  let U : TopologicalSpace.Opens N := ⟨(W : Set N) ∩ J.interior N,
+    W.isOpen.inter (J.isOpen_interior one_ne_zero)⟩
+  have hU : (U : Set N) = (W : Set N) ∩ J.interior N := TopologicalSpace.Opens.coe_mk
+  have ha : a₀ ∈ U := hU.symm.subset ⟨haW, ha₀⟩
+  have hUW : (U : Set N) ⊆ W := hU.subset.trans inter_subset_left
+  have : T2Space U := (Topology.IsEmbedding.inclusion hUW).t2Space
+  have : BoundarylessManifold J U :=
+    ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr (hU.subset a.property).2⟩
+  let w (a : U) := v a.val
+  have hv' : ContMDiff (J.prod I) I.tangent 1
+      (fun z : U × M ↦ (⟨z.2, w z.1 z.2⟩ : TangentBundle I M)) :=
+    hv.comp (contMDiff_subtypeVal.prodMap contMDiff_id)
+  -- Since ι sends (a, s, y) to (a.val, s, y), pulling back the flow and its domain along ι
+  -- gives the flow and domain of w by definition.
+  let ι : U × ℝ × M → N × ℝ × M := Prod.map Subtype.val id
+  have hι : IsLocalDiffeomorph (J.prod (𝓘(ℝ).prod I)) (J.prod (𝓘(ℝ).prod I)) 1 ι :=
+    isLocalDiffeomorph_subtype_val.prodMap
+      (Diffeomorph.refl (𝓘(ℝ).prod I) (ℝ × M) 1).isLocalDiffeomorph
+  have hιa : ι (⟨a₀, ha⟩, t, x) = (a₀, t, x) := by simp [ι]
+  have hd : ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) := by
+    rw [← hιa, ← hι.isLocalHomeomorph.map_nhds_eq, eventually_map]
+    exact eventually_mem_flowDomain_param (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have hφ : ContMDiffAt (J.prod (𝓘(ℝ).prod I)) I 1
+      (fun z : N × ℝ × M ↦ flowOf (v z.1) z.2.1 z.2.2) (a₀, t, x) := by
+    rw [← hιa, ← (hι (⟨a₀, ha⟩, t, x)).contMDiffAt_comp_iff le_rfl]
+    exact contMDiffAt_flowOf_param le_rfl (v := w) (a₀ := ⟨a₀, ha⟩) hv' hP
+  have h := hφ.comp ((a₀, t), x) contMDiff_prod_assoc.contMDiffAt
+  -- Adjoining the initial point converts partial surjectivity into regularity.
+  have hreg := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
+  have ho := hreg.eventually_isRegularPoint_of_completeSpace (h.prodMk contMDiffAt_snd) le_rfl
+  -- The inverse product associator groups the parameter and time for the partial derivative.
+  have hc : ContinuousAt (fun z : N × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a₀, t, x) :=
+    (Homeomorph.prodAssoc N ℝ M).symm.continuous.continuousAt
+  filter_upwards [hd, hc.eventually ho, hc.eventually (h.eventually_mdifferentiableAt one_ne_zero)]
+    with z hz hzreg hf
+  exact ⟨hz, (isRegularPoint_prodMk_snd_iff hf).1 hzreg⟩
+
 /-- **Joint parameter and time derivative of the flow.** If the field at parameter `a`
 carries `p` to `x` at time `T₀`, read the flow starting at `p` in the extended chart at `x`.
 Its derivative in the direction `(w, s)` is `D w + s • V a x`, where `D` is the derivative
@@ -530,6 +596,68 @@ theorem eventually_flowOf_ne_self_of_ne_zero
   exact ht.2.not_ge (h t hpos hper)
 
 end Flow
+
+/-! ### The derivative in parameter and time -/
+
+section ParameterTime
+
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {p : M}
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
+  {V : Λ → (x : M) → TangentSpace I x} {a : Λ} {t : ℝ}
+variable (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
+    (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
+include hV
+
+/-- For a fixed initial point in the flow domain, the time map is jointly differentiable
+in parameter and time. -/
+theorem _root_.ContMDiff.mdifferentiableAt_flowOf_param_time [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a)) :
+    MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) :=
+  ((contMDiffAt_flowOf_param le_rfl hV hP).comp (a, t)
+    (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))).mdifferentiableAt
+    one_ne_zero
+
+/-- The derivative in parameter and time is onto precisely when the parameter derivative
+and the field together span the tangent space at the endpoint. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a))
+    {D : Λ →L[ℝ] TangentSpace I (flowOf (V a) t p)}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) a D) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (a, t)) ↔
+    LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V a) t p)) ⊔
+      (ℝ ∙ V a (flowOf (V a) t p)) = ⊤ := by
+  have hf := (hV.mdifferentiableAt_flowOf_param_time hP).hasMFDerivAt
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at hf ⊢
+  have h := hasFDerivAt_extChartAt_flowOf_param hV hP rfl hD
+  have heq := h.unique (hf.hasFDerivAt_extChartAt_comp_of_eq rfl)
+  -- In the extended chart the endpoint tangent space is the model space `E`.
+  have hs := ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff (F := E)
+    D (V a (flowOf (V a) t p))
+  rw [heq] at hs
+  exact hs
+
+/-- If the endpoint derivative in parameter and time is onto at `(b, t)` after reparametrizing
+by a map `L` differentiable at `b`, the original derivative is onto at `(L b, t)`. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace Λ] [CompleteSpace E]
+    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] {L : Λ' → Λ} {b : Λ'}
+    (hL : DifferentiableAt ℝ L b)
+    (hP : (t, p) ∈ flowDomain (V (L b)))
+    (hs : Surjective (mfderiv (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V (L q.1)) q.2 p) (b, t))) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (L b, t)) := by
+  let F : Λ × ℝ → M := fun q ↦ flowOf (V q.1) q.2 p
+  let G : Λ' × ℝ → Λ × ℝ := fun q ↦ (L q.1, q.2)
+  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (b, t) :=
+    (hL.mdifferentiableAt.comp (b, t) mdifferentiableAt_fst).prodMk mdifferentiableAt_snd
+  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (b, t)) :=
+    hV.mdifferentiableAt_flowOf_param_time hP
+  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (b, t) :=
+    isRegularPoint_iff.2 hs
+  exact isRegularPoint_iff.1 (hr.of_comp hF hG)
+
+end ParameterTime
 
 /-! ### Hitting times and transitions for families -/
 

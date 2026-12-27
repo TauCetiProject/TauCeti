@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 /-!

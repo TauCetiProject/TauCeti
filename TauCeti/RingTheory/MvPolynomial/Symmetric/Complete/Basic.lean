@@ -50,6 +50,7 @@ polynomial.
 * `TauCeti.hsymm_eq_sum_piAntidiag` writes `h_d` as the sum of the monomials of degree `d`.
 * `TauCeti.hsymm_eq_sum_monotone` writes `h_d`, over a linearly ordered alphabet, as the sum of
   the monomials of the weakly increasing words of length `d`.
+* `TauCeti.hsymm_option_succ` splits off one variable: `h_{n+1}(x, σ) = x h_n(x, σ) + h_{n+1}(σ)`.
 * `TauCeti.mk_hsymm_eq_prod_mk_pow`: the generating function of the `h_d`, and
   `TauCeti.mk_aeval_hsymm_eq_prod_mk_pow`, the same evaluated at an arbitrary family.
 * `TauCeti.mk_aeval_hsymm_mul_prod_one_sub_C_mul_X`: over a commutative ring, the generating
@@ -130,6 +131,18 @@ theorem hsymm_eq_sum_monotone (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Ty
     ← (Sym.monotoneEquiv σ d).sum_comp]
   simp only [Sym.monotoneEquiv_apply, Sym.val_eq_coe, Sym.coe_ofFn, Multiset.map_coe,
     Multiset.prod_coe, List.map_ofFn, List.prod_ofFn, Function.comp_apply]
+
+/-- **Splitting off one variable**: a monomial of degree `n + 1` in the variables indexed by
+`Option σ` either contains the variable `X none` or involves only the variables of `σ`, so
+`h_{n+1}(x, σ) = x h_n(x, σ) + h_{n+1}(σ)`. -/
+theorem hsymm_option_succ (σ : Type*) [Fintype σ] [DecidableEq σ] (R : Type*) [CommSemiring R]
+    (n : ℕ) :
+    MvPolynomial.hsymm (Option σ) R (n + 1) =
+      MvPolynomial.X none * MvPolynomial.hsymm (Option σ) R n +
+        MvPolynomial.rename some (MvPolynomial.hsymm σ R (n + 1)) := by
+  rw [MvPolynomial.hsymm, ← symOptionSuccEquiv.symm.sum_comp, Fintype.sum_sum_type]
+  simp [symOptionSuccEquiv, MvPolynomial.hsymm, Finset.mul_sum, map_multiset_prod,
+    Sym.coe_cons]
 
 /-- **The generating function of the complete homogeneous symmetric polynomials**:
 `∑ₙ hₙ tⁿ = ∏ᵢ ∑ₙ xᵢⁿ tⁿ`, as power series over `MvPolynomial σ R`.  Each factor is the geometric

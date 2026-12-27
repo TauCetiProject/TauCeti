@@ -77,7 +77,7 @@ def cohomologyOnOpensRangeNatIso (n : ℕ) :
       (SheafOfModules.toSheaf X.ringCatSheaf ⋙ J.overPullback AddCommGrpCat.{u} f.opensRange)
       ((CategoryTheory.Sheaf.cohomologyPresheafEvaluationIsoFunctorH (J.over f.opensRange) n
         (isTerminalTop.isTerminalObj e.inverse)).symm ≪≫
-      (CategoryTheory.cohomologyPresheafEvaluationIsoSheafCongr (J.over f.opensRange)
+      ((J.over f.opensRange).cohomologyPresheafEvaluationIsoSheafCongr
         (Opens.grothendieckTopology Y) e n ⊤).symm) ≪≫
     Functor.isoWhiskerRight (overPullbackSheafCongrIsoRestrict f)
       (CategoryTheory.Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology Y) n ⋙

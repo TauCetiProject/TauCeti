@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
@@ -29,9 +33,9 @@ probability law `μ` is *infinitely divisible* (`TauCeti.IsInfinitelyDivisible`)
 `n ≥ 1` it is `iidSumLaw ν n` for some probability law `ν` on the same space, an `n`-th root of
 `μ`.
 
-On a real inner product space the characteristic function of `iidSumLaw ν n` is `(charFun ν)ⁿ`.
-The zero-free result below holds in finite dimensions; convolution and affine closure follow
-from convolution-power algebra.
+On a second-countable real inner product space the characteristic function of `iidSumLaw ν n` is
+`(charFun ν)ⁿ`, for a σ-finite measure `ν`. The zero-free result below holds in finite dimensions;
+convolution and affine closure follow from convolution-power algebra.
 
 * **No zeros (finite dimensions).** If `ν` is an `(n + 1)`-st root of `μ`, the law of `x - y`
   under `ν ⊗ ν` has characteristic function `‖charFun μ‖ ^ (2 / (n + 1))`. These functions tend
@@ -59,10 +63,22 @@ from convolution-power algebra.
 * `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
+* `MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw`: for a σ-finite measure `μ` on a
+  second-countable real inner product space, the square of `t ↦ ‖charFun μ (r • t)‖ ^ n` is the
+  characteristic function of the symmetrized sum `r • (x - y)`, with `x` and `y` drawn
+  independently from `iidSumLaw μ n`.
+* `TauCeti.tendstoInDistribution_smul_sub_prod_iidSumLaw_iff`: on a finite-dimensional real
+  inner product space, symmetrized sums of draws from a probability law converge in distribution
+  to the difference of two independent draws from a probability law `ν` exactly when these moduli
+  converge to `‖charFun ν t‖` for every `t`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
   `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
+* `TauCeti.iidSumLaw_map`: for a finite measure, `iidSumLaw` of the image under a measurable
+  additive homomorphism is the image of `iidSumLaw μ n`.
+* `TauCeti.hasLaw_sum_range_infinitePi`: `iidSumLaw μ n` is the law of the sum of the first `n`
+  coordinates under an infinite product of copies of a probability measure `μ`.
 * `TauCeti.measure_pow_le_iidSumLaw`: if every sum of `n` points of `s` lies in `t`, then
   `iidSumLaw μ n t ≥ μ s ^ n` for a σ-finite measure `μ`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
@@ -210,6 +226,22 @@ theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
   rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
     Measure.convolutionPower_map_smul_add]
 
+/-- **Additive images of sums.** The law of the sum of `n` independent draws from the image of a
+finite measure `μ` under a measurable additive homomorphism `f` is the image of `iidSumLaw μ n`
+under `f`. -/
+theorem iidSumLaw_map {β : Type*} [MeasurableSpace β] [AddCommMonoid β] [MeasurableAdd₂ β]
+    [MeasurableAdd₂ α] (μ : Measure α) [IsFiniteMeasure μ] (f : α →+ β) (hf : Measurable f)
+    (n : ℕ) : iidSumLaw (μ.map f) n = (iidSumLaw μ n).map f := by
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower, μ.map_convolutionPower f hf]
+
+/-- Under the infinite product of copies of a probability measure `μ`, the sum of the first `n`
+coordinates has law `iidSumLaw μ n`. -/
+theorem hasLaw_sum_range_infinitePi [MeasurableAdd₂ α] (μ : Measure α) [IsProbabilityMeasure μ]
+    (n : ℕ) : HasLaw (fun x : ℕ → α ↦ ∑ i ∈ Finset.range n, x i) (iidSumLaw μ n)
+      (Measure.infinitePi fun _ ↦ μ) := by
+  rw [iidSumLaw_eq_convolutionPower]
+  simpa using μ.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
+
 /-- If every sum of `n` points of `s` lies in `t`, the law of the sum of `n` independent draws
 from a σ-finite measure `μ` gives `t` at least the mass `μ s ^ n`. -/
 theorem measure_pow_le_iidSumLaw [MeasurableAdd₂ α] (μ : Measure α) [SigmaFinite μ] {n : ℕ}
@@ -257,6 +289,17 @@ theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFin
     (n : ℕ) (t : E) : charFun (iidSumLaw μ n) t = charFun μ t ^ n := by
   rw [iidSumLaw_def, charFun_map_sum_pi_eq_pow, Fintype.card_fin]
 
+/-- **Symmetrized sums.** Let `x` and `y` be independent, each the sum of `n` independent draws from
+a σ-finite measure `μ` on a second-countable real inner product space. The characteristic function
+of the law of `r • (x - y)` is the square of `t ↦ ‖charFun μ (r • t)‖ ^ n`. When `μ` is not a
+probability law, the image of the product measure takes the place of the law. -/
+theorem _root_.MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw
+    [SecondCountableTopology E] (μ : Measure E) [SigmaFinite μ] (n : ℕ) (r : ℝ) (t : E) :
+    charFun (((iidSumLaw μ n).prod (iidSumLaw μ n)).map fun p ↦ r • (p.1 - p.2)) t =
+      ((‖charFun μ (r • t)‖ ^ n : ℝ) : ℂ) ^ 2 := by
+  rw [charFun_map_smul_comp (by fun_prop), Measure.charFun_map_sub_prod_self, charFun_iidSumLaw,
+    norm_pow]
+
 /-- For an infinitely divisible law `μ` and every `n`, the function `‖charFun μ‖ ^ (2 / (n + 1))`
 is a characteristic function: that of the law of `x - y` under `ν ⊗ ν`, for an `(n + 1)`-st root
 `ν` of `μ`. -/
@@ -270,14 +313,30 @@ theorem IsInfinitelyDivisible.exists_charFun_eq_norm_rpow [SecondCountableTopolo
   have hn : ((n + 1 : ℕ) : ℝ) * (2 / (n + 1 : ℝ)) = 2 := by
     push_cast
     field_simp
-  rw [ProbabilityMeasure.coe_mk, charFun_map_sub_prod, charFun_iidSumLaw]
+  rw [ProbabilityMeasure.coe_mk, Measure.charFun_map_sub_prod_self, charFun_iidSumLaw]
   have hpow : ‖charFun ν t ^ (n + 1)‖ ^ (2 / (n + 1 : ℝ)) = ‖charFun ν t‖ ^ 2 := by
     rw [norm_pow, ← Real.rpow_natCast _ (n + 1), ← Real.rpow_mul (norm_nonneg _), hn,
       Real.rpow_two]
-  rw [hpow]
-  simp [mul_conj, normSq_eq_norm_sq]
+  rw [hpow, ofReal_pow]
 
 variable [FiniteDimensional ℝ E]
+
+/-- **Convergence of symmetrized sums.** Let `μ` and `ν` be probability laws on a finite-dimensional
+real inner product space, and for each `i` let `x` and `y` be independent, each the sum of `k i`
+independent draws from `μ`. Then `r i • (x - y)` converges in distribution to the difference of two
+independent draws from `ν` exactly when `‖charFun μ (r i • t)‖ ^ k i → ‖charFun ν t‖` for
+every `t`. -/
+theorem tendstoInDistribution_smul_sub_prod_iidSumLaw_iff {μ ν : Measure E}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {k : ℕ → ℕ} {r : ℕ → ℝ} :
+    TendstoInDistribution (fun i (p : E × E) ↦ r i • (p.1 - p.2)) atTop (fun p ↦ p.1 - p.2)
+        (fun i ↦ (iidSumLaw μ (k i)).prod (iidSumLaw μ (k i))) (ν.prod ν) ↔
+      ∀ t, Tendsto (fun i ↦ ‖charFun μ (r i • t)‖ ^ k i) atTop (𝓝 ‖charFun ν t‖) := by
+  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) (by fun_prop)]
+  refine forall_congr' fun t ↦ ?_
+  simp_rw [Measure.charFun_map_smul_sub_prod_iidSumLaw, Measure.charFun_map_sub_prod_self,
+    ← ofReal_pow]
+  rw [tendsto_ofReal_iff]
+  exact ⟨fun h ↦ by simpa [Real.sqrt_sq, pow_nonneg] using h.sqrt, fun h ↦ h.pow 2⟩
 
 /-- **No zeros.** The characteristic function of an infinitely divisible law on a
 finite-dimensional real inner product space has no zeros. -/

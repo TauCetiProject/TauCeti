@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Data.Fin.VecNotation
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Mycielski's construction
@@ -16,9 +19,11 @@ vertices are the vertices `inl v` of `G`, a *shadow* `inr (inl v)` of each of th
 neighbours of `v` in `G`, and the apex is joined to every shadow; there are no other edges.
 
 The Mycielskian raises the chromatic number by exactly one, `χ(G.mycielskian) = χ(G) + 1` in
-`ℕ∞`, while for `n ≥ 3` it has a clique on `n` vertices only when `G` has one. Iterating the
-construction from the graph on no vertices therefore produces, for every `k : ℕ`, a finite graph
-with no triangle and chromatic number `k`.
+`ℕ∞`, while for `n ≥ 3` it has a clique on `n` vertices only when `G` has one. Iterating from
+a single edge therefore gives a finite triangle-free graph of each chromatic number `k ≥ 2`,
+with the five-cycle and the Grötzsch graph as the first two iterates. The empty graph and
+the one-vertex graph supply the cases `k = 0` and `k = 1`.
+For finite graphs each step sends the vertex and edge counts `(n, m)` to `(2n + 1, 3m + n)`.
 
 ## Main definitions
 
@@ -26,13 +31,21 @@ with no triangle and chromatic number `k`.
 
 ## Main results
 
+* `SimpleGraph.card_edgeFinset_mycielskian`: a graph on `n` vertices with `m` edges has a
+  Mycielskian with `3m + n` edges.
 * `SimpleGraph.colorable_mycielskian_add_one_iff`: `G.mycielskian` is colourable with `n + 1`
   colours exactly when `G` is colourable with `n` colours.
 * `SimpleGraph.chromaticNumber_mycielskian`: `χ(G.mycielskian) = χ(G) + 1`.
 * `SimpleGraph.cliqueFree_mycielskian_iff`: for `n ≥ 3`, `G.mycielskian` has no clique on `n`
   vertices exactly when `G` has none.
+* `TauCeti.mycielskianTopTwoIsoCycleGraphFive`: the Mycielskian of `K₂` is the five-cycle.
+* `TauCeti.card_edgeFinset_mycielskian_cycleGraph_five` and
+  `TauCeti.chromaticNumber_mycielskian_cycleGraph_five`: the Grötzsch graph has `20` edges
+  and chromatic number `4`.
 * `TauCeti.exists_cliqueFree_three_chromaticNumber_eq`: Mycielski's theorem, that for every
   `k` some triangle-free graph on finitely many vertices has chromatic number `k`.
+* `TauCeti.exists_cliqueFree_three_chromaticNumber_eq_of_two_le`: for `k ≥ 2` there is such
+  a graph on exactly `3 · 2^(k − 2) − 1` vertices.
 
 ## References
 
@@ -135,6 +148,19 @@ theorem mycielskian_eq_bot_iff : G.mycielskian = ⊥ ↔ IsEmpty V := by
   refine ⟨fun h ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ ?_⟩
   · simpa [h] using (mycielskian_adj_inr_inl_inr_inr (G := G) (v := v) (u := ()))
   · ext (x | x | x) (y | y | y) <;> first | exact isEmptyElim x | exact isEmptyElim y | simp
+
+open Finset in
+/-- Each edge of a finite graph gives three edges in its Mycielskian, and each vertex gives
+one edge from its shadow to the apex. -/
+@[simp]
+theorem card_edgeFinset_mycielskian (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj] :
+    #G.mycielskian.edgeFinset = 3 * #G.edgeFinset + Fintype.card V := by
+  suffices 2 * #G.mycielskian.edgeFinset = 3 * (2 * #G.edgeFinset) + 2 * Fintype.card V by
+    omega
+  -- Three blocks copy the ordered edges of G. The two shadow–apex blocks each contribute |V|.
+  simp only [two_mul_card_edgeFinset, card_filter, Fintype.sum_prod_type, Fintype.sum_sum_type]
+  simp [sum_add_distrib]
+  omega
 
 /-! ### Colourings -/
 
@@ -250,21 +276,118 @@ namespace TauCeti
 
 open SimpleGraph
 
+/-! ### The five-cycle and the Grötzsch graph -/
+
+/-- The Mycielskian of `K₂` is the five-cycle. In cyclic order the vertices are the two original
+vertices, the shadow of `0`, the apex and the shadow of `1`. -/
+def mycielskianTopTwoIsoCycleGraphFive :
+    (⊤ : SimpleGraph (Fin 2)).mycielskian ≃g cycleGraph 5 where
+  -- Insert the apex between the shadows, then put the originals first.
+  toEquiv := (Equiv.sumCongr (Equiv.refl (Fin 2))
+    ((Equiv.optionEquivSumPUnit (Fin 2)).symm.trans (finSuccEquiv' (1 : Fin 3)).symm)).trans
+      finSumFinEquiv
+  map_rel_iff' := by decide
+
+-- Keep the full tables as explicit rewrites so that simp can cancel the isomorphism with
+-- its inverse on variables. The simp rules below evaluate it on concrete vertices.
+/-- The positions of the original vertices, shadows and apex on the five-cycle. -/
+theorem mycielskianTopTwoIsoCycleGraphFive_apply (x : Fin 2 ⊕ Fin 2 ⊕ Unit) :
+    mycielskianTopTwoIsoCycleGraphFive x = Sum.elim ![0, 1] (Sum.elim ![2, 4] fun _ ↦ 3) x := by
+  decide +revert
+
+/-- The vertices of the Mycielskian in cyclic order. -/
+theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply (i : Fin 5) :
+    mycielskianTopTwoIsoCycleGraphFive.symm i =
+      ![.inl 0, .inl 1, .inr (.inl 0), .inr (.inr ()), .inr (.inl 1)] i := by
+  decide +revert
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_apply_inl_zero :
+    mycielskianTopTwoIsoCycleGraphFive (.inl 0) = 0 := by
+  simp [mycielskianTopTwoIsoCycleGraphFive_apply]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_apply_inl_one :
+    mycielskianTopTwoIsoCycleGraphFive (.inl 1) = 1 := by
+  simp [mycielskianTopTwoIsoCycleGraphFive_apply]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_apply_inr_inl_zero :
+    mycielskianTopTwoIsoCycleGraphFive (.inr (.inl 0)) = 2 := by
+  simp [mycielskianTopTwoIsoCycleGraphFive_apply]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_apply_inr_inr :
+    mycielskianTopTwoIsoCycleGraphFive (.inr (.inr ())) = 3 := by
+  simp [mycielskianTopTwoIsoCycleGraphFive_apply]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_apply_inr_inl_one :
+    mycielskianTopTwoIsoCycleGraphFive (.inr (.inl 1)) = 4 := by
+  simp [mycielskianTopTwoIsoCycleGraphFive_apply]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply_zero :
+    mycielskianTopTwoIsoCycleGraphFive.symm 0 = .inl 0 := by
+  simp [RelIso.symm_apply_eq]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply_one :
+    mycielskianTopTwoIsoCycleGraphFive.symm 1 = .inl 1 := by
+  simp [RelIso.symm_apply_eq]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply_two :
+    mycielskianTopTwoIsoCycleGraphFive.symm 2 = .inr (.inl 0) := by
+  simp [RelIso.symm_apply_eq]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply_three :
+    mycielskianTopTwoIsoCycleGraphFive.symm 3 = .inr (.inr ()) := by
+  simp [RelIso.symm_apply_eq]
+
+@[simp] theorem mycielskianTopTwoIsoCycleGraphFive_symm_apply_four :
+    mycielskianTopTwoIsoCycleGraphFive.symm 4 = .inr (.inl 1) := by
+  simp [RelIso.symm_apply_eq]
+
+open Finset in
+/-- The Grötzsch graph, the Mycielskian of the five-cycle, has twenty edges. -/
+theorem card_edgeFinset_mycielskian_cycleGraph_five :
+    #(cycleGraph 5).mycielskian.edgeFinset = 20 := by
+  rw [card_edgeFinset_mycielskian, ← mycielskianTopTwoIsoCycleGraphFive.card_edgeFinset_eq,
+    card_edgeFinset_mycielskian, card_edgeFinset_top_eq_card_choose_two]
+  decide
+
+/-- The Grötzsch graph has chromatic number four. -/
+theorem chromaticNumber_mycielskian_cycleGraph_five :
+    (cycleGraph 5).mycielskian.chromaticNumber = 4 := by
+  rw [chromaticNumber_mycielskian, chromaticNumber_cycleGraph_of_odd 5 (by decide) (by decide)]
+  decide
+
 /-! ### Triangle-free graphs of every chromatic number -/
+
+/-- For `k ≥ 2`, there is a triangle-free graph with chromatic number `k` on exactly
+`3 · 2^(k − 2) − 1` vertices, the order of the `(k − 2)`-fold Mycielskian of `K₂`. -/
+theorem exists_cliqueFree_three_chromaticNumber_eq_of_two_le {k : ℕ} (hk : 2 ≤ k) :
+    ∃ H : SimpleGraph (Fin (3 * 2 ^ (k - 2) - 1)), H.CliqueFree 3 ∧ H.chromaticNumber = k := by
+  -- Count the vertices plus one, so that each step simply doubles the count.
+  suffices ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V),
+      Fintype.card V + 1 = 3 * 2 ^ (k - 2) ∧ G.CliqueFree 3 ∧ G.chromaticNumber = k by
+    obtain ⟨V, _, G, hV, hG, hχ⟩ := this
+    have hc := Nat.eq_sub_of_add_eq hV
+    let e := G.overFinIso hc
+    exact ⟨G.overFin hc, hG.comap e.symm.isContained, (chromaticNumber_congr e).symm.trans hχ⟩
+  induction k, hk using Nat.le_induction with
+  | base =>
+    refine ⟨Fin 2, inferInstance, ⊤, by simp, cliqueFree_of_card_lt ?_, ?_⟩
+    · simp
+    · simp [chromaticNumber_top]
+  | succ k hk ih =>
+    obtain ⟨V, _, G, hV, hG, hχ⟩ := ih
+    refine ⟨V ⊕ V ⊕ Unit, inferInstance, G.mycielskian, ?_,
+      (cliqueFree_mycielskian_iff le_rfl).2 hG, ?_⟩
+    · simp only [Nat.succ_sub hk, pow_succ, Fintype.card_sum, Fintype.card_unit]
+      omega
+    · rw [chromaticNumber_mycielskian, hχ, Nat.cast_add_one]
 
 /-- Mycielski's theorem: for every `k : ℕ` there is a graph on `Fin n`, for some `n`, with no
 triangle and chromatic number `k`. -/
 theorem exists_cliqueFree_three_chromaticNumber_eq (k : ℕ) :
-    ∃ (n : ℕ) (H : SimpleGraph (Fin n)), H.CliqueFree 3 ∧ H.chromaticNumber = k := by
-  induction k with
-  | zero => exact ⟨0, ⊥, cliqueFree_bot (by omega), chromaticNumber_eq_zero_of_isEmpty⟩
-  | succ k ih =>
-    obtain ⟨n, H, hH, hχ⟩ := ih
-    have hc : Fintype.card (Fin n ⊕ Fin n ⊕ Unit) = n + (n + 1) := by simp
-    let e := H.mycielskian.overFinIso hc
-    refine ⟨_, H.mycielskian.overFin hc, ?_, ?_⟩
-    · exact ((cliqueFree_mycielskian_iff le_rfl).2 hH).comap e.symm.isContained
-    · rw [← chromaticNumber_congr e, chromaticNumber_mycielskian]
-      simp [hχ]
+    ∃ (n : ℕ) (H : SimpleGraph (Fin n)), H.CliqueFree 3 ∧ H.chromaticNumber = k :=
+  match k with
+  | 0 => ⟨0, ⊥, cliqueFree_bot (by decide), chromaticNumber_eq_zero_of_isEmpty⟩
+  | 1 => ⟨1, ⊥, cliqueFree_bot (by decide), chromaticNumber_bot⟩
+  | k + 2 => ⟨_, exists_cliqueFree_three_chromaticNumber_eq_of_two_le (Nat.le_add_left 2 k)⟩
 
 end TauCeti

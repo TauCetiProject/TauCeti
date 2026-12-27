@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
-public import TauCeti.RingTheory.Deformation.FixedDeterminant
+public import TauCeti.RingTheory.Deformation.FixedDeterminant.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroTrace
@@ -40,6 +40,9 @@ of `ρbar` itself.
 
 ## Main definitions
 
+* `TauCeti.Deformation.PrincipalUnitCharacter`: locally constant characters with trivial reduction,
+  with pushforward along coefficient maps.
+
 * `TauCeti.Deformation.Lift.twist μ hμ h ρ`: the twist `g ↦ μ(g) ρ(g)` of a lift by a locally
   constant character `μ : G →* Aˣ`, and `TauCeti.Deformation.Lift.twistEquiv`: the bijection it
   gives between lifts.
@@ -57,6 +60,8 @@ of `ρbar` itself.
   with strict conjugation and with pushforward.
 * `TauCeti.Deformation.Lift.twist_mem_fixedDetLifts_iff`: twisting by `μ` carries the lifts with
   determinant `χ` onto those with determinant `μ ^ n χ`.
+* `TauCeti.Deformation.Lift.twistEquiv_symm_mem_fixedDetLifts_iff`: untwisting gives determinant
+  `χ` exactly when the rank-th power of the twisting character equals the determinant ratio.
 * `TauCeti.Deformation.preimage_fixedDetLiftFunctor_liftFunctorTwistIso` and
   `TauCeti.Deformation.preimage_fixedDetStrictClassFunctor_strictClassFunctorTwistIso`: the twisting
   isomorphisms match the functors with determinant `χ` and `μ ^ n χ`.
@@ -121,6 +126,14 @@ theorem twist_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
     (ρ : Lift ρbar A) (g : G) :
     twist μ hμ h ρ g = GeneralLinearGroup.scalar n (μ g) * ρ g :=
   μ.charTwist_apply ρ.toMonoidHom g
+
+/-- Twisting a lift multiplies its determinant by the rank-th power of the character. -/
+theorem det_twist_apply (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
+    (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
+    (ρ : Lift ρbar A) (g : G) :
+    GeneralLinearGroup.det (twist μ hμ h ρ g) =
+      μ g ^ Fintype.card n * GeneralLinearGroup.det (ρ g) :=
+  μ.det_charTwist_apply ρ.toMonoidHom g
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -192,7 +205,21 @@ theorem twist_mem_fixedDetLifts_iff (μ : G →* A.obj.leftˣ) (hμ : IsLocallyC
     twist μ hμ h ρ ∈ fixedDetLifts ρbar' χ' A ↔ ρ ∈ fixedDetLifts ρbar χ A := by
   simp only [mem_fixedDetLifts_iff, hχ]
   refine forall_congr' fun g ↦ ?_
-  rw [twist_apply, map_mul, GeneralLinearGroup.det_scalar, mul_right_inj]
+  rw [det_twist_apply, mul_right_inj]
+
+/-- Untwisting gives the prescribed determinant exactly when the character's rank-th
+power is the determinant ratio. -/
+theorem twistEquiv_symm_mem_fixedDetLifts_iff (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
+    (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
+    {χ : G →* Λˣ} (ρ : Lift ρbar' A) :
+    (twistEquiv μ hμ h).symm ρ ∈ fixedDetLifts ρbar χ A ↔
+      ∀ g, μ g ^ Fintype.card n =
+        GeneralLinearGroup.det (ρ g) / Units.map (algebraMap Λ A.obj.left) (χ g) := by
+  rw [mem_fixedDetLifts_iff]
+  refine forall_congr' fun g ↦ ?_
+  rw [twistEquiv_symm_apply, det_twist_apply, inv_apply, inv_pow, inv_mul_eq_iff_eq_mul,
+    eq_div_iff_mul_eq']
+  exact eq_comm
 
 end Lift
 
@@ -299,6 +326,57 @@ theorem StrictClass.twist_eq_self_iff {χ : Γ →* A.obj.leftˣ} (hc : IsLocall
     exact StrictClass.twist_one hc he c
 
 end Stabilizers
+
+open IsLocalRing in
+/-- Locally constant characters reducing to the trivial character. The ambient unit-valued
+homomorphism is the input to `Lift.twist` and `StrictClass.twist`. -/
+abbrev PrincipalUnitCharacter (G : Type*) [Monoid G] [TopologicalSpace G] (A : ArtinLocalAlg Λ k) :=
+  {μ : G →* A.obj.leftˣ // IsLocallyConstant μ ∧
+    ∀ g, μ g ∈ (maximalIdeal A.obj.left).principalUnitGroup}
+
+namespace PrincipalUnitCharacter
+
+open IsLocalRing
+
+variable {A B : ArtinLocalAlg Λ k}
+
+/-- The reduction of a principal-unit character is trivial. -/
+@[simp]
+theorem augmentation_comp_eq_one (μ : PrincipalUnitCharacter G A) :
+    (Units.map (A.augmentation : A.obj.left →* k)).comp μ.val = 1 :=
+  MonoidHom.ext fun g ↦ ArtinLocalAlg.mem_principalUnitGroup_maximalIdeal_iff.mp (μ.property.2 g)
+
+/-- A principal-unit character leaves every residual representation unchanged. -/
+theorem charTwist_eq_self (μ : PrincipalUnitCharacter G A) (ρbar : G →* GL n k) :
+    ((Units.map (A.augmentation : A.obj.left →* k)).comp μ.val).charTwist ρbar = ρbar := by
+  rw [μ.augmentation_comp_eq_one, MonoidHom.charTwist_one]
+
+/-- Push a principal-unit character forward along a coefficient map. -/
+def map (f : A ⟶ B) (μ : PrincipalUnitCharacter G A) : PrincipalUnitCharacter G B := by
+  let φ := Units.map (f.hom.left.hom : A.obj.left →+* B.obj.left).toMonoidHom
+  refine ⟨φ.comp μ.val, μ.property.1.comp φ, fun g ↦ ?_⟩
+  let u := Ideal.principalUnitGroupMap (f.hom.left.hom : A.obj.left →+* B.obj.left)
+    (maximalIdeal_comap (f.hom.left.hom : A.obj.left →+* B.obj.left)).ge
+  simpa only [φ, MonoidHom.comp_apply, u, Ideal.coe_principalUnitGroupMap_apply] using
+    (u ⟨μ.val g, μ.property.2 g⟩).property
+
+@[simp]
+theorem val_map (f : A ⟶ B) (μ : PrincipalUnitCharacter G A) :
+    (μ.map f).val = (Units.map (f.hom.left.hom : A.obj.left →* B.obj.left)).comp μ.val := by
+  ext g
+  rfl
+
+@[simp]
+theorem map_id (μ : PrincipalUnitCharacter G A) : μ.map (𝟙 A) = μ := by
+  ext g
+  simp
+
+theorem map_comp {C : ArtinLocalAlg Λ k} (f : A ⟶ B) (f' : B ⟶ C)
+    (μ : PrincipalUnitCharacter G A) : μ.map (f ≫ f') = (μ.map f).map f' := by
+  ext g
+  simp
+
+end PrincipalUnitCharacter
 
 section Functors
 

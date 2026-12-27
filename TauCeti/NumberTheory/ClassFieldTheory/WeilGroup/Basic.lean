@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
 /-!
@@ -58,10 +59,14 @@ as groups.
   `TauCeti.ClassFieldTheory.localWeilGroup_ne_top`: `W_K` is dense and proper in `G_K`.
 * `TauCeti.ClassFieldTheory.surjective_weilDegree`, `TauCeti.ClassFieldTheory.ker_weilDegree`:
   the exact sequence `1 → I_K → W_K → ℤ → 1`.
+* `TauCeti.ClassFieldTheory.range_weilDegree_eq_zpowers`: the degree of an element of degree `±1`
+  generates the image of the degree.
 * `TauCeti.ClassFieldTheory.exists_isArithFrobeniusLift_weilToAbsolute`: `W_K` contains an
   arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.range_inertiaToWeil`: the image of inertia in `W_K` is the kernel of
   the degree.
+* `TauCeti.ClassFieldTheory.exists_eq_inertiaToWeil_mul_zpow`: for `Φ` of degree `1`, each element
+  of `W_K` is `σ Φ ^ n` with `σ` in inertia and `n` its degree.
 * `TauCeti.ClassFieldTheory.unramifiedCoordinate_weilDegree`,
   `TauCeti.ClassFieldTheory.weilDegree_eq_ofAdd_one_iff`: the degree is the unramified coordinate,
   and the elements of degree `1` are the arithmetic Frobenius lifts.
@@ -287,6 +292,15 @@ theorem surjective_weilDegree : Function.Surjective (weilDegree K) := fun n ↦ 
     exact zpow_mem hσ.mem_localWeilGroup _
   exact ⟨w, weilDegree_eq_iff.2 (by rw [hw, map_zpow, isArithFrobeniusLift_def.1 hσ])⟩
 
+variable {K} in
+/-- The degree of an element of degree `±1`, such as an arithmetic or a geometric Frobenius lift,
+generates the image of the degree. -/
+theorem range_weilDegree_eq_zpowers {w : WeilGroup K} (hw : IsUnit (weilDegree K w).toAdd) :
+    (weilDegree K).range = Subgroup.zpowers (weilDegree K w) := by
+  rw [MonoidHom.range_eq_top.mpr (surjective_weilDegree K), eq_comm,
+    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd, MulEquiv.refl_apply]
+  exact hw
+
 /-- The Weil group contains an arithmetic Frobenius lift: an element of degree `1`. -/
 theorem exists_isArithFrobeniusLift_weilToAbsolute :
     ∃ w : WeilGroup K, IsArithFrobeniusLift K (weilToAbsolute K w) :=
@@ -324,5 +338,22 @@ the kernel of the degree (`ker_weilDegree`). -/
 theorem range_inertiaToWeil :
     (inertiaToWeil K).range = (inertiaSubgroup K).comap (weilToAbsolute K) :=
   (Subgroup.inclusion_range _).trans (Subgroup.comap_subtype _ _).symm
+
+variable {K}
+
+/-- For `Φ` of degree one, the element `w Φ^(-deg w)` lies in inertia. -/
+theorem weilToAbsolute_mul_zpow_mem_inertiaSubgroup {Φ : WeilGroup K}
+    (hΦ : weilDegree K Φ = .ofAdd 1) (w : WeilGroup K) :
+    weilToAbsolute K (w * Φ ^ (-(weilDegree K w).toAdd)) ∈ inertiaSubgroup K := by
+  rw [← Subgroup.mem_comap, ← ker_weilDegree, MonoidHom.mem_ker, map_mul, map_zpow, hΦ]
+  simp [← ofAdd_zsmul]
+
+/-- **Decomposition by the degree**: for `Φ` of degree one, each element of the Weil group is
+`σ Φ ^ n` with `σ` in inertia and `n` its degree. -/
+theorem exists_eq_inertiaToWeil_mul_zpow {Φ : WeilGroup K} (hΦ : weilDegree K Φ = .ofAdd 1)
+    (w : WeilGroup K) :
+    ∃ σ : inertiaSubgroup K, w = inertiaToWeil K σ * Φ ^ (weilDegree K w).toAdd := by
+  refine ⟨⟨_, weilToAbsolute_mul_zpow_mem_inertiaSubgroup hΦ w⟩, injective_weilToAbsolute K ?_⟩
+  simp
 
 end TauCeti.ClassFieldTheory

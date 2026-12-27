@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
-public import TauCeti.Analysis.Semigroups.LaxEquivalence
+public import TauCeti.Analysis.Semigroups.LaxEquivalence.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Semigroups.SchemeBounds
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The explicit Euler scheme for a bounded generator
@@ -40,7 +41,7 @@ Lax–Richtmyer theory of `TauCeti.IsStableScheme`, `TauCeti.IsConsistentScheme`
   error bound.
 * `ContinuousLinearMap.isConsistentScheme_ofBounded_one_add_smul` and
   `ContinuousLinearMap.isConvergentScheme_ofBounded_one_add_smul`: explicit Euler is consistent
-  with `ofBounded A`, with every initial value in the dense set, and converges to it.
+  with `ofBounded A` and converges to it.
 
 ## References
 
@@ -145,31 +146,16 @@ theorem norm_one_add_smul_pow_apply_sub_ofBounded_apply_le (A : X →L[ℝ] X) {
   ring
 
 /-- **Explicit Euler is consistent.** For every bounded operator `A`, the scheme `τ ↦ 1 + τ • A`
-is consistent with `ofBounded A` at every horizon `T`, with every initial value in the dense set:
-its one-step error along exact orbits is `O(τ ^ 2)`. -/
+is consistent with `ofBounded A` at every horizon `T`: its difference quotient
+`(1 + τ • A - 1) / τ` is the generator `A` itself. -/
 @[simp]
 theorem isConsistentScheme_ofBounded_one_add_smul (A : X →L[ℝ] X) (T : ℝ≥0) :
     IsConsistentScheme (ofBounded A) (fun τ : ℝ≥0 ↦ 1 + (τ : ℝ) • A) T := by
-  refine isConsistentScheme_iff.mpr ⟨Set.univ, dense_univ, fun x _ ε hε ↦ ?_⟩
-  -- For `τ ≤ 1` and `t ≤ T` the one-step error is at most `M * τ ^ 2`.
-  set M := ‖A‖ ^ 2 / 2 * Real.exp (‖A‖ * (1 + T)) * ‖x‖ with hM
-  have hM₀ : 0 ≤ M := by positivity
-  refine ⟨min 1 (ε / (M + 1)).toNNReal, lt_min one_pos (Real.toNNReal_pos.mpr (by positivity)),
-    fun τ _ hτδ t ht ↦ ?_⟩
-  have hτ₁ : (τ : ℝ) ≤ 1 := by exact_mod_cast (hτδ.trans_le (min_le_left _ _)).le
-  have hτε : (τ : ℝ) < ε / (M + 1) :=
-    Real.lt_toNNReal_iff_coe_lt.mp (hτδ.trans_le (min_le_right _ _))
-  have hMτ : M * τ ≤ ε := by
-    calc M * τ ≤ (M + 1) * (ε / (M + 1)) := by gcongr; linarith
-      _ = ε := by field_simp
-  calc ‖(1 + (τ : ℝ) • A) (ofBounded A t x) - ofBounded A τ (ofBounded A t x)‖
-      ≤ ‖A‖ ^ 2 / 2 * Real.exp (‖A‖ * (τ + t)) * ‖x‖ * (τ : ℝ) ^ 2 :=
-        A.norm_one_add_smul_apply_sub_ofBounded_apply_le τ t x
-    _ ≤ M * (τ : ℝ) ^ 2 := by
-        rw [hM]
-        gcongr
-    _ = (M * τ) * τ := by ring
-    _ ≤ ε * τ := by gcongr
+  refine isConsistentScheme_of_tendsto_generator (fun x ↦ ?_) T
+  rw [LinearPMap.congr_fun (ofBounded_generator A) _ Submodule.mem_top, LinearMap.toPMap_apply]
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with τ hτ
+  simp [inv_smul_smul₀ (NNReal.coe_ne_zero.2 (ne_of_gt hτ))]
 
 /-- **Explicit Euler converges.** On a Banach space, for every bounded operator `A`, the iterates
 `(1 + τ • A) ^ n x` converge to `exp (t • A) x` as `τ → 0` and `n τ → t`, at every horizon `T`.

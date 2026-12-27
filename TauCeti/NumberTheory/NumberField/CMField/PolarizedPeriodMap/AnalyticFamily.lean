@@ -121,7 +121,7 @@ negative reflection (`Matrix.IsNegReflection`) and `B (c u, z) = B (u, conj c z)
 Complex coordinates `V ≅ ℂ × ℂⁿ⁻¹ × ∏_{φ ≠ φ₀} ℂⁿ` in which `c` acts by `φ₀ (c)`, `conj φ₀ (c)`
 and `φ (c)` are not required: they exist as `Q` is a period map for a negative reflection, since
 `i ℓ` is `i` on the line where `ℓ = 1` and `-i` on the complement where `ℓ = -1`
-(this is not formalized here). -/
+(`TauCeti.CMType.IsPeriodMap.exists_std_equiv`, applied to `x.isPeriodMap`). -/
 structure IsThetaTorus {D : PELData E Φ φ₀ n} {g : GL n 𝔸ᶠ[E]} {ℓ : Matrix n n ℂ} {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℂ V] (x : PolarizedPeriodMap D g ℓ V) : Prop where
   /-- `ℓ` is a negative reflection, `1` on a line and `-1` on a complement. -/

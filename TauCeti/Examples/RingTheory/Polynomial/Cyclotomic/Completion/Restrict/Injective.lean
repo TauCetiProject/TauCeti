@@ -34,7 +34,7 @@ open CycloCompletion PolyFamilyLimit
 /-! ### The relation between cyclotomic polynomials -/
 
 /-- `Φ₂ ⇒_ℤ Φ₁` with witnessing ideal `(2)`: `Φ₂ = Φ₁ + 2`. -/
-example : RadicalRel (cyclotomic 2 ℤ) (cyclotomic 1 ℤ) := by
+example : RadicalRel ℤ (cyclotomic 2 ℤ) (cyclotomic 1 ℤ) := by
   refine radicalRel_iff.2 ⟨Ideal.span {2},
     isHausdorff_span_singleton_iff_not_isUnit.2 Int.prime_two.not_isUnit, Ideal.le_radical ?_⟩
   rw [cyclotomic_two, cyclotomic_one, Ideal.map_span, Set.image_singleton,
@@ -43,14 +43,14 @@ example : RadicalRel (cyclotomic 2 ℤ) (cyclotomic 1 ℤ) := by
 
 /-- The comaximal pair `Φ₁`, `Φ₆` is not related over `ℤ`. -/
 theorem not_radicalRel_cyclotomic_one_six :
-    ¬RadicalRel (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) :=
+    ¬RadicalRel ℤ (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) :=
   isCoprime_cyclotomic_one_six.not_radicalRel (cyclotomic.monic 6 ℤ)
     (not_isUnit_of_natDegree_pos _ (by rw [natDegree_cyclotomic]; decide))
 
 /-! ### Monic separation -/
 
 /-- Starting at `Φ₁` reaches `{Φ₁, Φ₂}` over `ℤ`, in one step `Φ₁ ⇒_ℤ Φ₂`. -/
-example : MonicSeparates {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 2 ℤ} := by
+example : MonicSeparates ℤ {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 2 ℤ} := by
   refine monicSeparates_iff.2 fun g hg ↦ ⟨cyclotomic 1 ℤ, rfl, ?_⟩
   rcases hg with rfl | rfl
   · exact .refl
@@ -58,17 +58,17 @@ example : MonicSeparates {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 2 ℤ}
       (cycloAdjacent_int_iff.2 (.inr ⟨2, Nat.prime_two, 1, one_pos, .inr rfl⟩)).radicalRel⟩
 
 /-- The empty set separates no nonempty set. -/
-example : ¬MonicSeparates (∅ : Set ℤ[X]) {cyclotomic 1 ℤ} := by
+example : ¬MonicSeparates ℤ (∅ : Set ℤ[X]) {cyclotomic 1 ℤ} := by
   simp
 
 /-- `Φ₁` does not separate `{Φ₁, Φ₆}`: no chain of the relation inside `{Φ₁, Φ₆}` leads from `Φ₁`
 to `Φ₆`, although `1` and `6` are joined through `2` in the set of all orders. -/
-example : ¬MonicSeparates {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 6 ℤ} := by
+example : ¬MonicSeparates ℤ {cyclotomic 1 ℤ} {cyclotomic 1 ℤ, cyclotomic 6 ℤ} := by
   intro h
   obtain ⟨f, rfl, hf⟩ := monicSeparates_iff.1 h (cyclotomic 6 ℤ) (.inr rfl)
   -- Every polynomial reachable from `Φ₁` inside `{Φ₁, Φ₆}` is `Φ₁`.
   suffices h : ∀ c, ReflTransGen (fun a b ↦ a ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧
-      b ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧ RadicalRel a b) (cyclotomic 1 ℤ) c →
+      b ∈ ({cyclotomic 1 ℤ, cyclotomic 6 ℤ} : Set ℤ[X]) ∧ RadicalRel ℤ a b) (cyclotomic 1 ℤ) c →
       c = cyclotomic 1 ℤ from
     cyclotomic_injective.ne (by decide : (6 : ℕ) ≠ 1) (h _ hf)
   intro c hc

@@ -129,11 +129,9 @@ theorem fibrationComparison_mem_cubicalChainModuleGrading (M : BrownModel B b H 
     (hf : f ∈ rowFiniteTotalGrading
       (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) ind n) :
     M.fibrationComparison p f ∈ cubicalChainModuleGrading (MooreReplacement p) H R n := by
-  rw [← Finsupp.sum_single f, map_finsuppSum]
-  refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ ?_
-  rw [fibrationComparison_single]
-  simpa only [add_neg_cancel_right] using
-    cubicalChainPairing_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hf x) (M.comparison_mem x)
+  rw [fibrationComparison_def]
+  simpa only [add_zero] using coefficientPairing_mem_cubicalChainModuleGrading (j := 0)
+    (fun x ↦ by simpa only [add_zero] using M.comparison_mem x) _ hf
 
 /-- **The fibration comparison preserves degrees**, from the total grading of the twisted complex
 to the grading of the chains of the total space of the Moore-path replacement. -/
@@ -462,8 +460,8 @@ end BrownModel
 
 section Brown
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
   (p : C(E, B))
 

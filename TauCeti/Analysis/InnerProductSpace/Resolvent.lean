@@ -21,9 +21,10 @@ For monotone `Γ` and `γ > 0` the defining point is unique whenever it exists
 (`TauCeti.IsMonotoneSet.resolvent_eq`), and the resolvent is firmly nonexpansive on the set of
 `z` where it exists (`TauCeti.IsMonotoneSet.firmlyNonexpansiveOn_resolvent`). By Minty's theorem
 it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`);
-then `J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ` (`Maximal.resolvent_eq_iff`), and
+then `J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ` (`Maximal.resolvent_eq_iff`),
 `J_{γΓ} (z - γ • u) = z` exactly when `(z, -u) ∈ Γ` (`Maximal.resolvent_sub_smul_eq_self_iff`),
-which identifies the fixed points of forward–backward maps.
+which identifies the fixed points of forward–backward maps, and the reflected resolvent
+`2 • J_{γΓ} - id` is nonexpansive (`Maximal.lipschitzWith_reflection_resolvent`).
 Monotonicity also bounds the norm of the scaled step `γ⁻¹ • (z - J_{γΓ} z)`
 (`TauCeti.IsMonotoneSet.norm_le_of_sub_eq_smul`).
 Conversely every firmly nonexpansive map `T` of `E` is the resolvent of the maximal monotone set
@@ -150,6 +151,15 @@ theorem _root_.Maximal.resolvent_sub_smul_eq_self_iff [CompleteSpace E]
     resolvent Γ γ (z - γ • u) = z ↔ (z, -u) ∈ Γ := by
   rw [hΓ.resolvent_eq_iff hγ, sub_sub_cancel_left, smul_neg, smul_smul, inv_mul_cancel₀ hγ.ne',
     one_smul]
+
+/-- For maximal monotone `Γ` in a real Hilbert space and `γ > 0`, the reflected resolvent
+`2 • J_{γΓ} - id` is nonexpansive (Bauschke–Combettes, Corollary 23.11(ii)). -/
+theorem _root_.Maximal.lipschitzWith_reflection_resolvent [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) :
+    LipschitzWith 1 fun z ↦ (2 : ℝ) • resolvent Γ γ z - z :=
+  lipschitzOnWith_univ.1
+    ((FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (𝕜 := ℝ) _ _).1
+      (resolvent_spec hΓ hγ).2)
 
 /-- **Every firmly nonexpansive map is a resolvent** (Bauschke–Combettes, Proposition 23.8 and
 Corollary 23.9): for `T` firmly nonexpansive on `E`, the set `{(T z, z - T z)}` is maximal

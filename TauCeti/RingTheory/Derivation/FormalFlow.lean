@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.TaylorExp
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+public import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Algebra.Hom.Ker
-public import Mathlib.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.Ideal.IsPrimary
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 
@@ -22,7 +24,13 @@ assumption. Composing with a point `ε : A →ₐ[k] k` gives its formal integra
 The kernel of its `N`-jet consists exactly of the elements whose first `N`
 derivatives vanish at `ε`.
 
-If `D x = 1`, this jet map is surjective: the centered coordinate `x - ε(x)`
+The expansion solves the flow equation: its formal derivative is the expansion of
+`D a`. Applied to a derivation `T` of an algebra `C` over `R⟦X⟧` which lifts `d/dX`, this
+gives the horizontal sections of a connection on `C`: a point of `C` over the origin
+extends to exactly one section `C → R⟦X⟧` which intertwines `T` with `d/dX`
+(`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
+
+If `D x = 1`, the jet map above is surjective: the centered coordinate `x - ε(x)`
 maps to `X`. Consequently the jet ideal has colength exactly `N`. For positive `N`
 its radical is the maximal ideal of `ε`, so it is primary. This is the local
 multiplicity calculation for a nonsingular direction, including the direction
@@ -81,7 +89,81 @@ theorem constantCoeff_formalTaylor (D : Derivation R A A) (a : A) :
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_formalTaylor]
   simp
 
+/-- **The formal Taylor expansion solves the flow equation**: differentiating it in the formal
+variable is the same as applying the derivation first. -/
+@[simp]
+theorem derivative_formalTaylor (D : Derivation R A A) (a : A) :
+    PowerSeries.derivative (D.formalTaylor a) = D.formalTaylor (D a) := by
+  ext n
+  have hn : (n.factorial : ℚ)⁻¹ = ((n + 1).factorial : ℚ)⁻¹ * (n + 1) := by
+    rw [Nat.factorial_succ]
+    push_cast
+    field_simp
+  rw [PowerSeries.coeff_derivative, coeff_formalTaylor, coeff_formalTaylor,
+    Function.iterate_succ_apply, hn, mul_smul, smul_mul_assoc]
+  norm_cast
+  rw [nsmul_eq_mul']
+
+/-- **Naturality of the formal Taylor expansion**: a ring homomorphism intertwining two
+derivations carries the Taylor expansion of `a` to that of its image. -/
+theorem map_formalTaylor {S B : Type*} [CommSemiring S] [CommRing B] [Algebra S B] [Algebra ℚ B]
+    (D : Derivation R A A) (D' : Derivation S B B) (φ : A →+* B) (hφ : ∀ a, D' (φ a) = φ (D a))
+    (a : A) : PowerSeries.map φ (D.formalTaylor a) = D'.formalTaylor (φ a) := by
+  ext n
+  rw [PowerSeries.coeff_map, coeff_formalTaylor, coeff_formalTaylor, map_rat_smul,
+    Function.Semiconj.iterate_right (fun a ↦ (hφ a).symm) n a]
+
+/-- The formal Taylor expansion of a coordinate for `D`, an element with `D x = 1`, is the
+translate `x + X`. -/
+theorem formalTaylor_apply_of_apply_eq_one (D : Derivation R A A) {x : A} (hx : D x = 1) :
+    D.formalTaylor x = PowerSeries.C x + PowerSeries.X := by
+  ext n
+  rcases n with _ | _ | n
+  · simp
+  · simp [hx, PowerSeries.coeff_X]
+  · simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+
 end Taylor
+
+/-- **Taylor's formula for formal power series**: over a `ℚ`-algebra, the constant terms of the
+divided iterated derivatives of `f` are the coefficients of `f`. -/
+@[simp]
+theorem _root_.PowerSeries.map_constantCoeff_formalTaylor_derivative {A : Type*} [CommRing A]
+    [Algebra ℚ A] (f : A⟦X⟧) :
+    PowerSeries.map PowerSeries.constantCoeff (PowerSeries.derivative.formalTaylor f) = f := by
+  ext n
+  rw [PowerSeries.coeff_map, coeff_formalTaylor, map_rat_smul,
+    PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl) f n]
+
+/-- **Formal horizontal sections of a connection on an algebra.** Let `C` be a commutative algebra
+over `R⟦X⟧`, for a `ℚ`-algebra `R`, with a derivation `T` lifting `d/dX`: a connection on the family
+`Spec C` over the formal disc. Every point `ε` of `C` over the origin extends to exactly one
+section `G : C → R⟦X⟧` which is horizontal, that is, which intertwines `T` with `d/dX`. Its
+coefficients are given by `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`. -/
+theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [CommSemiring S]
+    [CommRing R] [Algebra ℚ R] [CommRing C] [Algebra S C] [Algebra R⟦X⟧ C] (T : Derivation S C C)
+    (hT : ∀ b : R⟦X⟧, T (algebraMap R⟦X⟧ C b) = algebraMap R⟦X⟧ C (PowerSeries.derivative b))
+    (ε : C →+* R) (hε : ε.comp (algebraMap R⟦X⟧ C) = PowerSeries.constantCoeff) :
+    ∃! G : C →ₐ[R⟦X⟧] R⟦X⟧, (∀ c, PowerSeries.derivative (G c) = G (T c)) ∧
+      ∀ c, PowerSeries.constantCoeff (G c) = ε c := by
+  let : Algebra ℚ C := ((algebraMap R⟦X⟧ C).comp (algebraMap ℚ R⟦X⟧)).toAlgebra
+  let G₀ : C →+* R⟦X⟧ := (PowerSeries.map ε).comp T.formalTaylor
+  have hG₀ (c : C) : G₀ c = PowerSeries.map ε (T.formalTaylor c) := by
+    simp only [G₀, RingHom.comp_apply, RingHom.coe_coe]
+  -- Taylor's formula for `b`, since `T` lifts `d/dX`.
+  have hG₀b (b : R⟦X⟧) : G₀ (algebraMap R⟦X⟧ C b) = algebraMap R⟦X⟧ R⟦X⟧ b := by
+    rw [hG₀, ← map_formalTaylor PowerSeries.derivative T (algebraMap R⟦X⟧ C) hT,
+      ← RingHom.comp_apply, ← PowerSeries.map_comp, hε,
+      PowerSeries.map_constantCoeff_formalTaylor_derivative, Algebra.algebraMap_self_apply]
+  let G₁ : C →ₐ[R⟦X⟧] R⟦X⟧ := { G₀ with commutes' := hG₀b }
+  have hG₁ (c : C) : G₁ c = PowerSeries.map ε (T.formalTaylor c) := by
+    simp only [G₁, AlgHom.coe_mk, hG₀]
+  refine ⟨G₁, ⟨fun c ↦ ?_, fun c ↦ ?_⟩, fun G hG ↦ AlgHom.ext fun c ↦ ?_⟩
+  · rw [hG₁, hG₁, PowerSeries.derivative_map, derivative_formalTaylor]
+  · rw [hG₁, PowerSeries.constantCoeff_map, constantCoeff_formalTaylor]
+  · ext n
+    rw [PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq hG.1, hG.2, hG₁,
+      PowerSeries.coeff_map, coeff_formalTaylor, map_rat_smul]
 
 section Point
 
@@ -114,13 +196,8 @@ theorem constantCoeff_formalCurve (a : A) :
 @[simp]
 theorem derivative_formalCurve (a : A) :
     PowerSeries.derivative (D.formalCurve ε a) = D.formalCurve ε (D a) := by
-  ext n
-  rw [PowerSeries.coeff_derivative, coeff_formalCurve, coeff_formalCurve,
-    Function.iterate_succ_apply', Nat.factorial_succ]
-  push_cast
-  have hn : (n : k) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-  rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
-  field_simp
+  simp only [formalCurve, AlgHom.comp_apply, PowerSeries.mapAlgHom_apply,
+    PowerSeries.derivative_map, derivative_formalTaylor]
 
 /-- The `N`-jet of the formal integral curve. -/
 noncomputable def curveJet (N : ℕ) : A →ₐ[k] AdjoinRoot (Polynomial.X ^ N : k[X]) :=
@@ -148,14 +225,7 @@ theorem ker_curveJet_zero :
 /-- A slice coordinate centered at the point parametrizes its formal curve. -/
 theorem formalCurve_apply_of_apply_eq_one {x : A} (hx : D x = 1) (hε : ε x = 0) :
     D.formalCurve ε x = PowerSeries.X := by
-  ext n
-  cases n with
-  | zero => simp [hε]
-  | succ n =>
-    cases n with
-    | zero => simp [hx]
-    | succ n =>
-      simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+  simp [formalCurve, formalTaylor_apply_of_apply_eq_one, PowerSeries.mapAlgHom_apply, hx, hε]
 
 /-- A slice through the point makes every finite jet attainable. -/
 theorem curveJet_surjective {x : A} (hx : D x = 1) (N : ℕ) :

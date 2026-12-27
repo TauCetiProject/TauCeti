@@ -28,6 +28,9 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
 Following the member of a countable family of strongly measurable functions that is selected by a
 measurable index gives a strongly measurable function.
 
+Strong measurability for the infimum of a nonempty family of σ-algebras is strong measurability for
+each of them, if the codomain is pseudo-metrizable.
+
 ## Main results
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
@@ -47,6 +50,8 @@ measurable index gives a strongly measurable function.
   strongly measurable for a finite σ-algebra has finite range.
 * `MeasureTheory.stronglyMeasurable_eval_of_countable`: `ω ↦ h (Y ω) ω` is strongly measurable for
   a measurable countable index `Y` and strongly measurable branches `h y`.
+* `MeasureTheory.stronglyMeasurable_iInf_iff`: a function is strongly measurable for `⨅ i, m i`
+  exactly when it is strongly measurable for every `m i`.
 -/
 
 public section
@@ -179,6 +184,18 @@ theorem stronglyMeasurable_eval_of_countable {Ω β F : Type*} {_ : MeasurableSp
     {Y : Ω → β} (hY : Measurable Y) {h : β → Ω → F} (hh : ∀ y, StronglyMeasurable (h y)) :
     StronglyMeasurable fun ω ↦ h (Y ω) ω :=
   (stronglyMeasurable_uncurry_of_countable hh).comp_measurable (hY.prodMk measurable_id)
+
+/-- A function with values in a pseudo-metrizable space is strongly measurable for the infimum of a
+nonempty family of σ-algebras exactly when it is strongly measurable for each of them. The family
+need be neither countable nor directed. -/
+theorem stronglyMeasurable_iInf_iff {α β : Type*} {ι : Sort*} [Nonempty ι]
+    {m : ι → MeasurableSpace α} [TopologicalSpace β] [PseudoMetrizableSpace β] {f : α → β} :
+    StronglyMeasurable[⨅ i, m i] f ↔ ∀ i, StronglyMeasurable[m i] f := by
+  refine ⟨fun h i ↦ h.mono (iInf_le m i), fun h ↦ ?_⟩
+  borelize β
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h i).isSeparable_range⟩
+  exact MeasurableSpace.measurableSet_iInf.2 fun j ↦ (h j).measurable hs
 
 end MeasureTheory
 

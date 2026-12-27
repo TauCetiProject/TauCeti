@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
-import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -60,13 +59,8 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
   have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
   have hJ_star : Jᴴ = J := by simp [hJ, diagonal_conjTranspose]
   -- The compact part keeps the entries on which `g` and `J * g * J` agree.
-  have hc : compactPart ε g = (2 : ℂ)⁻¹ • (g + J * g * J) := by
-    have h := compactPart_add_noncompactPart ε (J * g * J)
-    rw [hJ, compactPart_diagonal_mul_mul_diagonal, noncompactPart_diagonal_mul_mul_diagonal] at h
-    rw [hJ, ← h]
-    calc compactPart ε g = (2 : ℂ)⁻¹ • ((compactPart ε g + noncompactPart ε g) +
-          (compactPart ε g + -noncompactPart ε g)) := by module
-      _ = _ := by rw [compactPart_add_noncompactPart]
+  have hc : compactPart ε g = (2 : ℂ)⁻¹ • (g + J * g * J) :=
+    compactPart_eq_inv_two_smul ε g
   have hleft : J * gᴴ * J * g = 1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hg
   have hleft' : J * (gᴴ * (J * g)) = 1 := by simpa only [Matrix.mul_assoc] using hleft
   have hJJ' (M : Matrix n n ℂ) : J * (J * M) = M := by rw [← Matrix.mul_assoc, hJJ, Matrix.one_mul]
