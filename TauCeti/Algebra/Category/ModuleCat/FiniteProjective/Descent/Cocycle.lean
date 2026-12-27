@@ -25,7 +25,7 @@ ideal of `R(S)` generating the unit ideal in every `R(X i)` is the unit ideal. T
 additive cocycle is a coboundary (`HasScalarGluing.splitsCocycles`). Descend the free modules
 of rank two
 with unipotent transitions given by the cocycle. Unit-ideal detection makes the descended
-projection onto `R(S)` surjective, so it splits. The sheaf condition `Presieve.IsSheafFor` supplies
+projection onto `R(S)` surjective, so it splits. Scalar gluing supplies
 degree-zero exactness. No higher Čech exactness is assumed.
 
 ## Main definitions
@@ -193,9 +193,10 @@ private noncomputable def twist (hle : l e = 0) (hy : IsAddCocycle R f y) :
     rw [linearMap_twistHom, h0, zero_mul, zero_smul, add_zero, linearMap_id_apply]
   hom_comp Y q i j k u v w hu hv hw := by
     refine hom_ext_pullbackObj fun x ↦ ?_
-    rw [linearMap_comp_apply, linearMap_twistHom, linearMap_twistHom, map_add, map_smul,
-      linearMap_twistHom, linearMap_twistHom, hle, map_zero, mul_zero, zero_smul, add_zero,
-      hy.add u v w (hu.trans hv.symm) (hv.trans hw.symm), add_mul, add_smul]
+    rw [linearMap_comp_apply, linearMap_twistHom, linearMap_twistHom,
+      hy.add u v w (hu.trans hv.symm) (hv.trans hw.symm)]
+    simp only [map_add, map_smul, linearMap_twistHom, hle, map_zero, mul_zero,
+      zero_smul, add_zero, add_mul, add_smul]
     abel
 
 /-- An element `x` of an object `E` which descends the twisted datum has components `m i` in the
@@ -212,11 +213,8 @@ private theorem restrict_eq_of_twistHom {E : Fiber R S} {e : carrier N}
       restrict (f i) u q hu N (linearMap (α i) (oneTmul (f i) E x)) +
         (c * functional q l (restrict (f i) u q hu N (linearMap (α i) (oneTmul (f i) E x)))) •
           oneTmul q N e := by
-  have h1 := congrArg (fun k ↦ linearMap k (oneTmul u _ (oneTmul (f i) E x))) h
-  beta_reduce at h1
-  rw [linearMap_comp_apply, linearMap_map_oneTmul, linearMap_comp_apply,
-    linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul, linearMap_twistHom_oneTmul,
-    ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
+  have h1 := linearMap_transition_oneTmul (α := α) h x
+  rw [linearMap_twistHom_oneTmul] at h1
   exact (linearMap_injective_of_isIso _ h1).symm
 
 end Twist
@@ -253,8 +251,8 @@ private theorem exists_forall_apply_oneTmul_eq_one {E : Fiber R S}
   obtain ⟨x, hx⟩ := key 1 (hI I hI' ▸ Submodule.mem_top)
   exact ⟨x, fun i ↦ by rw [← hx, map_one]⟩
 
-/-- **Effective descent splits additive cocycles.** Suppose that `R` satisfies the sheaf condition
-for the family `f`, that descent of finite projective modules over `R` along `f` is effective, and
+/-- **Effective descent splits additive cocycles.** Suppose that compatible scalar families
+admit lifts, that descent of finite projective modules over `R` along `f` is effective, and
 that an ideal of `R(S)` which generates the unit ideal of every `R(X i)` is the unit ideal. Then
 every additive cocycle along `f` with values in `R` is a coboundary.
 

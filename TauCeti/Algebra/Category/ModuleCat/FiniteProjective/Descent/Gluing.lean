@@ -25,7 +25,7 @@ fibre products, so `C` need not have fibre products.
 
 ## Main definitions
 
-* `TauCeti.finiteProjectiveOver.IsSheafFor`: the sheaf condition of `R` for the family `f`.
+* `TauCeti.finiteProjectiveOver.HasScalarGluing` asks for existence of compatible lifts.
 
 ## Main statements
 
@@ -34,8 +34,7 @@ fibre products, so `C` need not have fibre products.
   module.
 * `TauCeti.finiteProjectiveOver.full_of_isSheafFor`,
   `TauCeti.finiteProjectiveOver.faithful_of_injective`:
-  descent
-  of morphisms.
+  descent of morphisms.
 * `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero
   rings.
 
@@ -53,6 +52,7 @@ public section
 open CategoryTheory.Functor (finiteProjectiveOver)
 
 open CategoryTheory Bicategory Opposite
+open CategoryTheory.Pseudofunctor (mapCompIso)
 open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm objIsoMk toDescentData_map_eq_iff)
 
 universe u v w t
@@ -79,8 +79,7 @@ def HasScalarGluing (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : P
       ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
 
 theorem hasScalarGluing_of_isSheafFor
-    (h :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
     HasScalarGluing R f := fun c hc ↦ (isSheafFor_iff.mp h c hc).exists
 
 theorem HasScalarGluing.exists_lift (h : HasScalarGluing R f) {c : ∀ i, R.obj (op (X i))}
@@ -90,8 +89,7 @@ theorem HasScalarGluing.exists_lift (h : HasScalarGluing R f) {c : ∀ i, R.obj 
 
 /-- A sheaf has jointly injective scalar restriction maps. -/
 theorem injective_of_isSheafFor
-    (h :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
     Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a) := by
   intro a b hab
   refine (isSheafFor_iff.mp h (fun i ↦ (R.map (f i).op).hom a) ?_).unique
@@ -128,9 +126,29 @@ theorem HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R f) (M : Fiber R
   rw [map_sum, ← hl (f i) (t i)]
   exact Finset.sum_congr rfl fun b _ ↦ by rw [LinearMap.map_smulₛₗ, ha]
 
+/-- Evaluate a commuting descent square on a section pulled back from the base.
+The target transition may be the ordinary comparison or a twisted transition. -/
+theorem linearMap_transition_oneTmul {M N : Fiber R S}
+    {α : ∀ i, pullbackObj (f i) M ⟶ pullbackObj (f i) N} {Y : C} {q : Y ⟶ S} {i j : ι}
+    {u : Y ⟶ X i} {v : Y ⟶ X j} {hu : u ≫ f i = q} {hv : v ≫ f j = q}
+    {τ : pullbackObj u (pullbackObj (f i) N) ⟶ pullbackObj v (pullbackObj (f j) N)}
+    (h : pullbackMap u (α i) ≫ τ =
+      ((mapCompIso (finiteProjectiveOver R) (f i) u q hu M).inv ≫
+        (mapCompIso (finiteProjectiveOver R) (f j) v q hv M).hom) ≫ pullbackMap v (α j))
+    (x : carrier M) :
+    linearMap τ (oneTmul u _ (linearMap (α i) (oneTmul (f i) M x))) =
+      linearMap (mapCompIso (finiteProjectiveOver R) (f j) v q hv N).hom
+        (restrict (f j) v q hv N (linearMap (α j) (oneTmul (f j) M x))) := by
+  have h1 := congrArg (fun k ↦ linearMap k (oneTmul u _ (oneTmul (f i) M x))) h
+  beta_reduce at h1
+  rw [linearMap_comp_apply, linearMap_map_oneTmul, linearMap_comp_apply,
+    linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul,
+    ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
+  exact h1
+
 private theorem exists_map_eq_of_isSheafFor
-    (h :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) {M M' : Fiber R S}
+    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f))
+    {M M' : Fiber R S}
     (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
       ((finiteProjectiveOver R).toDescentData f).obj M') :
     ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
@@ -138,12 +156,8 @@ private theorem exists_map_eq_of_isSheafFor
   have hi := injective_of_isSheafFor h
   choose φ hφ using fun m ↦ hg.exists_oneTmul_eq M'
     (t := fun i ↦ linearMap (homApp ψ i) (oneTmul (f i) M m)) fun Y q i j u v hu hv ↦ by
-      have h1 := congrArg (fun k ↦ linearMap k (oneTmul u _ (oneTmul (f i) M m)))
-        (homApp_comm ψ q u v hu hv)
-      beta_reduce at h1
-      rw [linearMap_comp_apply, linearMap_map_oneTmul, linearMap_comp_apply, ← restrict_apply,
-        linearMap_comp_apply, linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul,
-        ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
+      have h1 := linearMap_transition_oneTmul (α := homApp ψ) (homApp_comm ψ q u v hu hv) m
+      rw [linearMap_comp_apply, ← restrict_apply] at h1
       exact linearMap_injective_of_isIso _ h1
   let φ' : carrier M →ₗ[R.obj (op S)] carrier M' :=
     { toFun := φ
@@ -158,8 +172,7 @@ private theorem exists_map_eq_of_isSheafFor
 satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism
 over `S`. -/
 theorem full_of_isSheafFor
-    (h :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
     ((finiteProjectiveOver R).toDescentData f).Full :=
   ⟨fun ψ ↦ exists_map_eq_of_isSheafFor h ψ⟩
 

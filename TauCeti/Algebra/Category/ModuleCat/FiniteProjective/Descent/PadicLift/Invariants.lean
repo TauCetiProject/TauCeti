@@ -171,6 +171,15 @@ private theorem exists_toReduction_eq_sub (hp : ∀ Y, (p : R'.obj (op Y)) = 0)
     rw [nsmul_add, ← map_nsmul, ← ha, ← ha, ← ha, map_sub, ← linearMap_comp_apply, D.hom_comp]
     abel
 
+private theorem defect_add_nsmul {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i)
+    (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q)
+    (x b : carrier (D.obj i)) (y c : carrier (D.obj j)) (n : ℕ) :
+    linearMap (D.hom q u v hu hv) (oneTmul u _ (x + n • b)) - oneTmul v _ (y + n • c) =
+      (linearMap (D.hom q u v hu hv) (oneTmul u _ x) - oneTmul v _ y) +
+        n • (linearMap (D.hom q u v hu hv) (oneTmul u _ b) - oneTmul v _ c) := by
+  simp only [map_add, map_nsmul, nsmul_sub]
+  abel
+
 include hρ
 
 include e in
@@ -191,9 +200,7 @@ private theorem IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f
       rw [map_add, map_sub, toReduction_hom, toReduction_oneTmul, toReduction_oneTmul, hz, hz, hz']
       abel)
   refine ⟨c, ?_⟩
-  rw [pow_succ, mul_nsmul', ← hc, nsmul_add, ← ha, nsmul_sub, ← map_nsmul, ← map_nsmul,
-    ← map_nsmul, map_add, map_add, map_add]
-  abel
+  rw [defect_add_nsmul, ha, ← nsmul_add, hc, pow_succ, mul_nsmul']
 
 /-- **Lifting of invariant elements.** Let `ρ : R ⟶ R'` be a `p`-adic lift such that additive
 cocycles along `f` with values in `R'` are coboundaries, and let `N` descend the reduction of the
@@ -227,9 +234,7 @@ theorem IsPadicLift.exists_isInvariant (hf : SplitsCocycles R' f) (n : carrier N
     obtain ⟨b, hb⟩ := hL i k
     obtain ⟨c, hc⟩ := hL j k
     refine ⟨p • a + (linearMap (D.hom q u v hu hv) (oneTmul u _ b) - oneTmul v _ c), ?_⟩
-    rw [hb, hc, map_add, map_add, map_add, map_nsmul, map_nsmul, map_nsmul, nsmul_add,
-      ← mul_nsmul', ← pow_succ, ← ha, nsmul_sub]
-    abel
+    rw [hb, hc, defect_add_nsmul, ha, pow_succ, mul_nsmul', nsmul_add]
   · obtain ⟨b, hb⟩ := hL i 1
     have h1 : (x 1).val i = (x 0).val i + p ^ 1 • z 0 (x 0) i := hx 0 i
     simp only [hb, h1, pow_one, map_add, map_nsmul, ← Nat.cast_smul_eq_nsmul (R'.obj (op (X i))) p,
