@@ -17,6 +17,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Geometry.Manifold.Measure.PeakFunction
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -40,9 +42,9 @@ peak from `TauCeti.exists_contMDiff_nonneg_tsupport_subset_integral_eq_one`. The
 recover the coefficient of a constant distribution on arbitrarily small neighborhoods. For such
 a measure, every nonzero test function has positive squared-norm integral over `Ω`.
 
-Against a left-invariant Borel measure, the directional derivative of a `C^n` test function
-(`1 ≤ n`) has integral zero. A nonzero integral would force the measure to be Haar, so Mathlib's
-integration by parts against the constant function `1` applies.
+Against a left-invariant measure with measurable opens, the directional derivative of a `C^n`
+test function (`1 ≤ n`) has integral zero. A nonzero integral would make the restriction to
+Borel sets a Haar measure, so integration by parts against the constant function `1` applies.
 
 On a finite-dimensional space, against a measure finite on compact sets and positive on nonempty
 open sets, a continuous Banach-valued function on an open set is determined there by its integrals
@@ -72,6 +74,8 @@ variations. These integrals determine Banach-valued test functions on any real n
   `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
 * `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
   on a set containing the topological support of `φ`.
+* `TestFunction.integrable_mul`: products of test functions are integrable for measures finite
+  on compact sets.
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫_𝕜` of a test vector field with
   a locally integrable field is integrable.
 * `TestFunction.enorm_integral_inner_le_withDensity`: the pairing of a test field supported in `U`
@@ -82,7 +86,7 @@ variations. These integrals determine Banach-valued test functions on any real n
   test function.
 * `TestFunction.setIntegral_norm_sq_pos`: `0 < ∫_Ω ‖φ‖²` for a nonzero test function `φ`.
 * `TestFunction.integral_lineDeriv_eq_zero`: `∫ ∂_w φ dμ = 0` for any `C^n` test function with
-  `1 ≤ n` and any left-invariant Borel measure `μ`.
+  `1 ≤ n` and any left-invariant measure `μ` with measurable opens.
 * `IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero`: a continuous Banach-valued function on
   an open set `U` vanishes there if its integrals against smooth tests supported in `U` vanish.
 * `TestFunction.ext_of_forall_integral_smul_eq`: a Banach-valued test function is determined by
@@ -283,6 +287,15 @@ theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] {R : Type*}
     φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
     fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
 
+/-- Test functions of independent orders on different open sets have integrable product
+against a measure finite on compact sets. -/
+theorem integrable_mul [OpensMeasurableSpace E] {R : Type*} [NonUnitalNormedRing R]
+    [NormedSpace ℝ R]
+    {Ω' : Opens E} {m : ℕ∞} (φ : 𝓓^{n}(Ω, R)) (ψ : 𝓓^{m}(Ω', R))
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] :
+    Integrable (fun x ↦ φ x * ψ x) μ :=
+  (φ.continuous.mul ψ.continuous).integrable_of_hasCompactSupport φ.hasCompactSupport.mul_right
+
 section InnerPairing
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [NormedSpace ℝ G]
@@ -359,11 +372,10 @@ end Positivity
 
 section LineDeriv
 
-variable [BorelSpace E] {μ : Measure E} [μ.IsAddLeftInvariant]
+variable {μ : Measure E} [μ.IsAddLeftInvariant]
 
-/-- The directional derivative of a vector-valued test function of class at least `C¹` has
-integral zero against any left-invariant Borel measure. -/
-theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
+private theorem integral_lineDeriv_eq_zero_of_borel [BorelSpace E]
+    (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
     ∫ x, lineDeriv ℝ (φ : E → F) x w ∂μ = 0 := by
   rcases φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous with h | hE
   · simp [h, lineDeriv]
@@ -384,6 +396,25 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
   have : NeZero μ := ⟨fun hμ ↦ h (by simp [hμ])⟩
   have : μ.IsAddHaarMeasure := {}
   exact h (TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport hc φ.hasCompactSupport w)
+
+variable [OpensMeasurableSpace E]
+
+/-- The directional derivative of a vector-valued test function of class at least `C¹` has
+integral zero against any left-invariant measure with measurable opens. -/
+theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E) :
+    ∫ x, lineDeriv ℝ (φ : E → F) x w ∂μ = 0 := by
+  have hm := OpensMeasurableSpace.borel_le (X := E)
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have : (μ.trim hm).IsAddLeftInvariant := Measure.IsAddLeftInvariant.trim hm
+  -- Even for a C¹ test, the directional derivative is a continuous test.
+  let ψ : 𝓓^{0}(Ω, F) := lineDerivCLM ℝ w φ
+  have hψ : ⇑ψ = fun x ↦ lineDeriv ℝ (φ : E → F) x w :=
+    TestFunction.coe_lineDerivCLM (𝕜 := ℝ) (k := 0) φ (by simpa using hn) w
+  have hs := ψ.stronglyMeasurable
+  rw [hψ] at hs
+  rw [integral_trim hm hs]
+  exact integral_lineDeriv_eq_zero_of_borel φ hn w
 
 end LineDeriv
 
@@ -410,7 +441,7 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have : IsFiniteMeasureOnCompacts (μ.trim hm) :=
-    ⟨fun K hK ↦ (trim_measurableSet_eq hm hK.measurableSet).trans_lt hK.measure_lt_top⟩
+    IsFiniteMeasureOnCompacts.trim hm fun _ hK ↦ hK.measurableSet
   have : (μ.trim hm).IsOpenPosMeasure :=
     ⟨fun V hV hne ↦ ((hV.measure_pos μ hne).trans_le (le_trim hm)).ne'⟩
   refine (μ.trim hm).eqOn_open_of_ae_eq ((ae_restrict_iff' hU.measurableSet).2
