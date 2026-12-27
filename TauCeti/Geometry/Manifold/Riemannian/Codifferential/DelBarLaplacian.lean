@@ -22,12 +22,10 @@ complex-valued smooth `k`-forms are
 * `Δ_∂ = ∂* ∂ + ∂ ∂*` (`TauCeti.SmoothAlmostComplexStructure.delLaplacian`),
 
 with only the first summand in degree `0` and only the second in the top degree `k = m`. Both are
-instances of the Laplacian `δD + Dδ` of a family of complex-linear differentials `D` and
-codifferentials `δ` on complex-valued forms (`TauCeti.SmoothForm.complexLaplacian`), the
-complex-linear counterpart of `TauCeti.SmoothForm.laplacian`, which is built from real-linear
-operators on real-valued forms and so cannot carry `∂bar`. On a Hermitian manifold
-`∂bar*` and `∂*` are the formal adjoints of `∂bar` and `∂`, so these are the Laplacians of
-Dolbeault Hodge theory (Demailly, Chapter VI, §6–§7).
+instances of the Laplacian `δD + Dδ` (`TauCeti.SmoothForm.laplacian`) of a family of
+complex-linear differentials `D` and codifferentials `δ` on complex-valued forms. On a Hermitian
+manifold `∂bar*` and `∂*` are the formal adjoints of `∂bar` and `∂`, so these are the Laplacians
+of Dolbeault Hodge theory (Demailly, Chapter VI, §6–§7).
 
 The main results are the intertwining identities for the two Hodge stars of complex-valued forms
 (`TauCeti.SmoothForm.complexHodgeStar` and the conjugate star
@@ -50,16 +48,12 @@ manifold, where `∂bar ∂bar = 0`, the Dolbeault Laplacian commutes with `∂b
 
 ## Main definitions
 
-* `TauCeti.SmoothForm.complexLaplacian D δ hkl`: the Laplacian `δD + Dδ` of complex-linear
-  differentials `D` and codifferentials `δ` of complex-valued smooth `k`-forms.
 * `TauCeti.SmoothAlmostComplexStructure.delBarLaplacian J o hkl`:
   `Δ_∂bar = ∂bar* ∂bar + ∂bar ∂bar*`.
 * `TauCeti.SmoothAlmostComplexStructure.delLaplacian J o hkl`: `Δ_∂ = ∂* ∂ + ∂ ∂*`.
 
 ## Main results
 
-* `TauCeti.SmoothForm.map_complexLaplacian`: a family of semilinear maps from `k`-forms to forms of
-  complementary degree intertwines two Laplacians as soon as it intertwines their halves.
 * `TauCeti.SmoothAlmostComplexStructure.complexHodgeStar_delBarLaplacian`,
   `TauCeti.SmoothAlmostComplexStructure.complexHodgeStar_delLaplacian`: `⋆ Δ_∂bar = Δ_∂ ⋆` and
   `⋆ Δ_∂ = Δ_∂bar ⋆`.
@@ -94,121 +88,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {m k l : ℕ}
 
-namespace SmoothForm
-
-/-! ### The Laplacian of complex-linear operators -/
-
-section ComplexLaplacian
-
-variable [IsManifold I 1 M]
-  (D : ∀ k, SmoothForm I M ℂ k →ₗ[ℂ] SmoothForm I M ℂ (k + 1))
-  (δ : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℂ (k + 1) →ₗ[ℂ] SmoothForm I M ℂ k)
-
-/-- The Laplacian `δD + Dδ` of complex-valued smooth `k`-forms on a manifold of dimension
-`m = k + l`, built from a family of complex-linear differentials `D : Ω^k → Ω^(k+1)` and a family
-of complex-linear codifferentials `δ : Ω^(k+1) → Ω^k`. In degree `0` only `δD` is present, and in
-the top degree `k = m` only `Dδ` is present; on a zero-dimensional manifold it is zero. This is the
-complex-linear counterpart of `TauCeti.SmoothForm.laplacian`; the Dolbeault Laplacians
-(`TauCeti.SmoothAlmostComplexStructure.delBarLaplacian`,
-`TauCeti.SmoothAlmostComplexStructure.delLaplacian`) are the cases `D = ∂bar, δ = ∂bar*` and
-`D = ∂, δ = ∂*`. -/
-def complexLaplacian : ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℂ k →ₗ[ℂ] SmoothForm I M ℂ k
-  | 0, 0, _ => 0
-  | 0, l + 1, hkl => δ (show 0 + 1 + l = m by omega) ∘ₗ D 0
-  | k + 1, 0, hkl => D k ∘ₗ δ hkl
-  | k + 1, l + 1, hkl => δ (show k + 1 + 1 + l = m by omega) ∘ₗ D (k + 1) + D k ∘ₗ δ hkl
-
-/-- On a zero-dimensional manifold the Laplacian of functions is zero. -/
-@[simp]
-theorem complexLaplacian_zero_zero (hkl : 0 + 0 = m) (f : SmoothForm I M ℂ 0) :
-    complexLaplacian D δ hkl f = 0 :=
-  (rfl)
-
-/-- In positive dimension the Laplacian of functions is `δDf`. -/
-theorem complexLaplacian_zero_add_one (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m)
-    (f : SmoothForm I M ℂ 0) : complexLaplacian D δ hkl f = δ hkl' (D 0 f) :=
-  (rfl)
-
-/-- In the top degree the Laplacian is `Dδα`. -/
-theorem complexLaplacian_add_one_zero (hkl : k + 1 + 0 = m) (α : SmoothForm I M ℂ (k + 1)) :
-    complexLaplacian D δ hkl α = D k (δ hkl α) :=
-  (rfl)
-
-/-- Strictly between degree `0` and the top degree the Laplacian is `δDα + Dδα`. -/
-theorem complexLaplacian_add_one_add_one (hkl : k + 1 + (l + 1) = m)
-    (hkl' : k + 1 + 1 + l = m) (α : SmoothForm I M ℂ (k + 1)) :
-    complexLaplacian D δ hkl α = δ hkl' (D (k + 1) α) + D k (δ hkl α) :=
-  (rfl)
-
-variable {D δ}
-
-/-- **The Laplacian commutes with a square-zero differential**: if `D ∘ D = 0`, then
-`Δ(Dα) = D(Δα)`, both sides being `DδDα`. -/
-theorem complexLaplacian_D (hD : ∀ k (α : SmoothForm I M ℂ k), D (k + 1) (D k α) = 0)
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℂ k) :
-    complexLaplacian D δ hkl (D k α) = D k (complexLaplacian D δ hkl' α) := by
-  rcases k with _ | k <;> rcases l with _ | l
-  · rw [complexLaplacian_add_one_zero D δ hkl, complexLaplacian_zero_add_one D δ hkl' (by omega)]
-  · rw [complexLaplacian_add_one_add_one D δ hkl (by omega),
-      complexLaplacian_zero_add_one D δ hkl' (by omega)]
-    simp [hD]
-  · rw [complexLaplacian_add_one_zero D δ hkl,
-      complexLaplacian_add_one_add_one D δ hkl' (by omega)]
-    simp [hD]
-  · rw [complexLaplacian_add_one_add_one D δ hkl (by omega),
-      complexLaplacian_add_one_add_one D δ hkl' (by omega)]
-    simp [hD]
-
-/-- **The Laplacian commutes with a square-zero codifferential**: if `δ ∘ δ = 0`, then
-`Δ(δβ) = δ(Δβ)`, both sides being `δDδβ`. -/
-theorem complexLaplacian_δ
-    (hδ : ∀ {k l l' : ℕ} (hkl : k + 1 + l = m) (hkl' : k + 1 + 1 + l' = m)
-      (β : SmoothForm I M ℂ (k + 1 + 1)), δ hkl (δ hkl' β) = 0)
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℂ (k + 1)) :
-    complexLaplacian D δ hkl' (δ hkl β) = δ hkl (complexLaplacian D δ hkl β) := by
-  rcases k with _ | k <;> rcases l with _ | l
-  · rw [complexLaplacian_zero_add_one D δ hkl' (by omega), complexLaplacian_add_one_zero D δ hkl]
-  · rw [complexLaplacian_zero_add_one D δ hkl' (by omega),
-      complexLaplacian_add_one_add_one D δ hkl (by omega)]
-    simp [hδ]
-  · rw [complexLaplacian_add_one_add_one D δ hkl' (by omega),
-      complexLaplacian_add_one_zero D δ hkl]
-    simp [hδ]
-  · rw [complexLaplacian_add_one_add_one D δ hkl' (by omega),
-      complexLaplacian_add_one_add_one D δ hkl (by omega)]
-    simp [hδ]
-
-/-- **A map to forms of complementary degree intertwines two Laplacians** `δD + Dδ` and
-`δ'D' + D'δ'` as soon as it intertwines their two halves: if a family `T` of semilinear maps from
-`k`-forms to `l`-forms, `k + l = m`, satisfies `TδDα = D'δ'Tα` and `TDδβ = δ'D'Tβ` in all degrees,
-then `TΔα = Δ'Tα`. The complex-linear Hodge star and the conjugate Hodge star are such families
-(`TauCeti.SmoothAlmostComplexStructure.complexHodgeStar_delBarLaplacian`). -/
-theorem map_complexLaplacian {σ : ℂ →+* ℂ}
-    (T : ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℂ k →ₛₗ[σ] SmoothForm I M ℂ l)
-    (D' : ∀ k, SmoothForm I M ℂ k →ₗ[ℂ] SmoothForm I M ℂ (k + 1))
-    (δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M ℂ (k + 1) →ₗ[ℂ] SmoothForm I M ℂ k)
-    (hup : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (hlk : l + 1 + k = m)
-      (α : SmoothForm I M ℂ k), T hkl' (δ hkl (D k α)) = D' l (δ' hlk (T hkl' α)))
-    (hdown : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hlk : l + 1 + k = m)
-      (β : SmoothForm I M ℂ (k + 1)), T hkl (D k (δ hkl β)) = δ' hlk (D' l (T hkl β)))
-    (hkl : k + l = m) (hlk : l + k = m) (α : SmoothForm I M ℂ k) :
-    T hkl (complexLaplacian D δ hkl α) = complexLaplacian D' δ' hlk (T hkl α) := by
-  rcases k with _ | k <;> rcases l with _ | l
-  · simp
-  · rw [complexLaplacian_zero_add_one D δ hkl (by omega), complexLaplacian_add_one_zero,
-      hup (by omega) hkl hlk]
-  · rw [complexLaplacian_add_one_zero, complexLaplacian_zero_add_one D' δ' hlk (by omega),
-      hdown (l := 0) hkl (by omega)]
-  · rw [complexLaplacian_add_one_add_one D δ hkl (by omega),
-      complexLaplacian_add_one_add_one D' δ' hlk (by omega), map_add,
-      hup (k := k + 1) (l := l) (by omega) (by omega) (by omega),
-      hdown (k := k) (l := l + 1) (by omega) (by omega)]
-    exact add_comm _ _
-
-end ComplexLaplacian
-
-end SmoothForm
-
 /-! ### The Dolbeault Laplacians -/
 
 namespace SmoothAlmostComplexStructure
@@ -227,7 +106,7 @@ structure `J`, where `∂bar* = ± ⋆ ∂ ⋆`
 is present, and in the top degree only `∂bar ∂bar*`. -/
 def delBarLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     SmoothForm I M ℂ k →ₗ[ℂ] SmoothForm I M ℂ k :=
-  complexLaplacian (fun _ ↦ J.delBar) (fun hkl ↦ J.delBarCodifferential o hkl) hkl
+  laplacian (fun _ ↦ J.delBar) (fun hkl ↦ J.delBarCodifferential o hkl) hkl
 
 /-- The **Laplacian** `Δ_∂ = ∂* ∂ + ∂ ∂*` of complex-valued smooth `k`-forms on an oriented
 Riemannian manifold of dimension `m = k + l` with a smooth almost complex structure `J`, where
@@ -235,55 +114,55 @@ Riemannian manifold of dimension `m = k + l` with a smooth almost complex struct
 `∂* ∂` is present, and in the top degree only `∂ ∂*`. -/
 def delLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     SmoothForm I M ℂ k →ₗ[ℂ] SmoothForm I M ℂ k :=
-  complexLaplacian (fun _ ↦ J.del) (fun hkl ↦ J.delCodifferential o hkl) hkl
+  laplacian (fun _ ↦ J.del) (fun hkl ↦ J.delCodifferential o hkl) hkl
 
 /-- The Dolbeault Laplacian is the Laplacian of the pair `(∂bar, ∂bar*)`. -/
 theorem delBarLaplacian_def (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     J.delBarLaplacian o hkl =
-      complexLaplacian (fun _ ↦ J.delBar) (fun hkl ↦ J.delBarCodifferential o hkl) hkl :=
+      laplacian (fun _ ↦ J.delBar) (fun hkl ↦ J.delBarCodifferential o hkl) hkl :=
   (rfl)
 
 /-- The Laplacian `Δ_∂` is the Laplacian of the pair `(∂, ∂*)`. -/
 theorem delLaplacian_def (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     J.delLaplacian o hkl =
-      complexLaplacian (fun _ ↦ J.del) (fun hkl ↦ J.delCodifferential o hkl) hkl :=
+      laplacian (fun _ ↦ J.del) (fun hkl ↦ J.delCodifferential o hkl) hkl :=
   (rfl)
 
 /-- On a zero-dimensional manifold the Dolbeault Laplacian of functions is zero. -/
 @[simp]
 theorem delBarLaplacian_zero_zero (o : Manifold.Orientation I M (Fin m)) (hkl : 0 + 0 = m)
     (f : SmoothForm I M ℂ 0) : J.delBarLaplacian o hkl f = 0 :=
-  (rfl)
+  laplacian_zero_zero _ _ hkl f
 
 /-- On a zero-dimensional manifold the Laplacian `Δ_∂` of functions is zero. -/
 @[simp]
 theorem delLaplacian_zero_zero (o : Manifold.Orientation I M (Fin m)) (hkl : 0 + 0 = m)
     (f : SmoothForm I M ℂ 0) : J.delLaplacian o hkl f = 0 :=
-  (rfl)
+  laplacian_zero_zero _ _ hkl f
 
 /-- In positive dimension the Dolbeault Laplacian of functions is `Δ_∂bar f = ∂bar* ∂bar f`. -/
 theorem delBarLaplacian_zero_add_one (o : Manifold.Orientation I M (Fin m))
     (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m) (f : SmoothForm I M ℂ 0) :
     J.delBarLaplacian o hkl f = J.delBarCodifferential o hkl' (J.delBar f) :=
-  (rfl)
+  laplacian_zero_add_one _ _ hkl hkl' f
 
 /-- In positive dimension the Laplacian `Δ_∂` of functions is `Δ_∂ f = ∂* ∂ f`. -/
 theorem delLaplacian_zero_add_one (o : Manifold.Orientation I M (Fin m))
     (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m) (f : SmoothForm I M ℂ 0) :
     J.delLaplacian o hkl f = J.delCodifferential o hkl' (J.del f) :=
-  (rfl)
+  laplacian_zero_add_one _ _ hkl hkl' f
 
 /-- In the top degree the Dolbeault Laplacian is `Δ_∂bar α = ∂bar ∂bar* α`. -/
 theorem delBarLaplacian_add_one_zero (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 0 = m) (α : SmoothForm I M ℂ (k + 1)) :
     J.delBarLaplacian o hkl α = J.delBar (J.delBarCodifferential o hkl α) :=
-  (rfl)
+  laplacian_add_one_zero _ _ hkl α
 
 /-- In the top degree the Laplacian `Δ_∂` is `Δ_∂ α = ∂ ∂* α`. -/
 theorem delLaplacian_add_one_zero (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 0 = m) (α : SmoothForm I M ℂ (k + 1)) :
     J.delLaplacian o hkl α = J.del (J.delCodifferential o hkl α) :=
-  (rfl)
+  laplacian_add_one_zero _ _ hkl α
 
 /-- Strictly between degree `0` and the top degree the Dolbeault Laplacian is
 `Δ_∂bar α = ∂bar* ∂bar α + ∂bar ∂bar* α`. -/
@@ -291,7 +170,7 @@ theorem delBarLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) (α : SmoothForm I M ℂ (k + 1)) :
     J.delBarLaplacian o hkl α =
       J.delBarCodifferential o hkl' (J.delBar α) + J.delBar (J.delBarCodifferential o hkl α) :=
-  (rfl)
+  laplacian_add_one_add_one _ _ hkl hkl' α
 
 /-- Strictly between degree `0` and the top degree the Laplacian `Δ_∂` is
 `Δ_∂ α = ∂* ∂ α + ∂ ∂* α`. -/
@@ -299,7 +178,7 @@ theorem delLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) (α : SmoothForm I M ℂ (k + 1)) :
     J.delLaplacian o hkl α =
       J.delCodifferential o hkl' (J.del α) + J.del (J.delCodifferential o hkl α) :=
-  (rfl)
+  laplacian_add_one_add_one _ _ hkl hkl' α
 
 /-- The Dolbeault Laplacian does not depend on the orientation. -/
 @[simp]
@@ -349,7 +228,7 @@ theorem complexHodgeStar_delBarLaplacian (o : Manifold.Orientation I M (Fin m)) 
     (hlk : l + k = m) (α : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (J.delBarLaplacian o hkl α) =
       J.delLaplacian o hlk (complexHodgeStar o hkl α) := by
-  refine map_complexLaplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
+  refine map_laplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
     (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk β ↦ ?_) hkl hlk α
   · rw [J.complexHodgeStar_delBarCodifferential o hkl hkl',
       J.complexHodgeStar_delBar o hkl' hlk hkl, LinearMap.map_smul_of_tower,
@@ -364,7 +243,7 @@ theorem complexHodgeStar_delLaplacian (o : Manifold.Orientation I M (Fin m)) (hk
     (hlk : l + k = m) (α : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (J.delLaplacian o hkl α) =
       J.delBarLaplacian o hlk (complexHodgeStar o hkl α) := by
-  refine map_complexLaplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
+  refine map_laplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
     (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk β ↦ ?_) hkl hlk α
   · rw [J.complexHodgeStar_delCodifferential o hkl hkl', J.complexHodgeStar_del o hkl' hlk hkl,
       LinearMap.map_smul_of_tower, neg_one_pow_smul_neg_one_pow_smul]
@@ -398,7 +277,7 @@ theorem delBarLaplacian_delBar_of_nijenhuis_eq_zero (hJ : J.nijenhuis = 0)
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
     (α : SmoothForm I M ℂ k) :
     J.delBarLaplacian o hkl (J.delBar α) = J.delBar (J.delBarLaplacian o hkl' α) :=
-  complexLaplacian_D (fun _ α ↦ J.delBar_delBar_eq_zero_of_nijenhuis_eq_zero hJ α) hkl hkl' α
+  laplacian_D (fun _ α ↦ J.delBar_delBar_eq_zero_of_nijenhuis_eq_zero hJ α) hkl hkl' α
 
 /-- On a complex manifold the Laplacian `Δ_∂` commutes with `∂`:
 `Δ_∂ (∂ α) = ∂ (Δ_∂ α)`, both sides being `∂ ∂* ∂ α`. -/
@@ -406,7 +285,7 @@ theorem delLaplacian_del_of_nijenhuis_eq_zero (hJ : J.nijenhuis = 0)
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
     (α : SmoothForm I M ℂ k) :
     J.delLaplacian o hkl (J.del α) = J.del (J.delLaplacian o hkl' α) :=
-  complexLaplacian_D (fun _ α ↦ J.del_del_eq_zero_of_nijenhuis_eq_zero hJ α) hkl hkl' α
+  laplacian_D (fun _ α ↦ J.del_del_eq_zero_of_nijenhuis_eq_zero hJ α) hkl hkl' α
 
 /-- On a complex manifold the Dolbeault Laplacian commutes with `∂bar*`:
 `Δ_∂bar (∂bar* β) = ∂bar* (Δ_∂bar β)`, both sides being `∂bar* ∂bar ∂bar* β`. -/
@@ -415,7 +294,7 @@ theorem delBarLaplacian_delBarCodifferential_of_nijenhuis_eq_zero (hJ : J.nijenh
     (β : SmoothForm I M ℂ (k + 1)) :
     J.delBarLaplacian o hkl' (J.delBarCodifferential o hkl β) =
       J.delBarCodifferential o hkl (J.delBarLaplacian o hkl β) :=
-  complexLaplacian_δ
+  laplacian_δ
     (fun hkl hkl' β ↦ J.delBarCodifferential_delBarCodifferential_of_nijenhuis_eq_zero hJ o hkl
       hkl' β) hkl hkl' β
 
@@ -426,7 +305,7 @@ theorem delLaplacian_delCodifferential_of_nijenhuis_eq_zero (hJ : J.nijenhuis = 
     (β : SmoothForm I M ℂ (k + 1)) :
     J.delLaplacian o hkl' (J.delCodifferential o hkl β) =
       J.delCodifferential o hkl (J.delLaplacian o hkl β) :=
-  complexLaplacian_δ
+  laplacian_δ
     (fun hkl hkl' β ↦ J.delCodifferential_delCodifferential_of_nijenhuis_eq_zero hJ o hkl hkl' β)
     hkl hkl' β
 
