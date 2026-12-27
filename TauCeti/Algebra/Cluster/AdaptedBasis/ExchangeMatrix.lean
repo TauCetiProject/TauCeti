@@ -60,24 +60,26 @@ theorem unfrozenWeightLcm_pos : 0 < B.unfrozenWeightLcm := by
   rw [unfrozenWeightLcm_def]
   exact Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun i _ ↦ (B.weight_pos i).ne')
 
+private theorem skewMap_matrix_eq_transpose :
+    (Matrix.of fun i j : B.unfrozenIndex ↦
+      d.skewMap (B.unfrozenBasis j) (B.dualSublatticeBasis i)) =
+      B.toLatticeSeed.exchangeMatrix.transpose := by
+  ext i j
+  apply Int.cast_injective (α := ℚ)
+  rw [Matrix.of_apply, Matrix.transpose_apply, intCast_toLatticeSeed_exchangeMatrix_apply,
+    intCast_skewMap_apply, unfrozenBasis_apply, form_basis_dualSublatticeBasis]
+
 private theorem isSkewSymmetrizer_skewMap :
     (Matrix.of fun i j : B.unfrozenIndex ↦
       d.skewMap (B.unfrozenBasis j) (B.dualSublatticeBasis i)).IsSkewSymmetrizer
         (fun i ↦ ((B.unfrozenWeightLcm / B.weight i : ℕ) : ℤ)) := by
-  have h : (Matrix.of fun i j : B.unfrozenIndex ↦
-      d.skewMap (B.unfrozenBasis j) (B.dualSublatticeBasis i)) =
-      B.toLatticeSeed.exchangeMatrix.transpose := by
-    ext i j
-    apply Int.cast_injective (α := ℚ)
-    rw [Matrix.of_apply, Matrix.transpose_apply, intCast_toLatticeSeed_exchangeMatrix_apply,
-      intCast_skewMap_apply, unfrozenBasis_apply, form_basis_dualSublatticeBasis]
-  rw [h]
+  rw [B.skewMap_matrix_eq_transpose]
   refine B.toLatticeSeed.isSkewSymmetrizer_exchangeMatrix.transpose_of_mul_eq
-    (L := B.unfrozenWeightLcm) (fun i ↦ ?_) (fun i ↦ ?_)
+    (fun i ↦ ?_) (fun i j _ ↦ ?_)
   · exact Int.natCast_pos.mpr (Nat.div_pos
       (Nat.le_of_dvd B.unfrozenWeightLcm_pos (B.weight_dvd_unfrozenWeightLcm i)) (B.weight_pos i))
-  · rw [toLatticeSeed_weight]
-    exact_mod_cast Nat.div_mul_cancel (B.weight_dvd_unfrozenWeightLcm i)
+  · simp only [toLatticeSeed_weight, ← Nat.cast_mul,
+      Nat.div_mul_cancel (B.weight_dvd_unfrozenWeightLcm _)]
 
 /-- The extended exchange matrix of an adapted basis in Fomin–Zelevinsky convention.
 Its mutable rows are indexed by the inclusion of the unfrozen index set. -/
@@ -89,6 +91,13 @@ def latticeToFZ : ExchangeMatrix (Function.Embedding.subtype (· ∈ B.unfrozenI
 /-- Column `k` consists of the coordinates of the character `p₁*(eₖ)`. -/
 theorem latticeToFZ_matrix (i : I) (k : B.unfrozenIndex) :
     B.latticeToFZ.matrix i k = d.skewMap (B.unfrozenBasis k) (B.dualSublatticeBasis i) := (rfl)
+
+/-- The principal block in Fomin–Zelevinsky convention is the transpose of the
+integer exchange matrix of the underlying lattice seed. -/
+theorem latticeToFZ_principal_matrix :
+    B.latticeToFZ.principal.matrix = B.toLatticeSeed.exchangeMatrix.transpose := by
+  rw [ExchangeMatrix.principal_matrix, latticeToFZ]
+  exact B.skewMap_matrix_eq_transpose
 
 /-- The symmetrizer is obtained by dividing the common multiple by each mutable weight. -/
 @[simp]
