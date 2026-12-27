@@ -61,7 +61,7 @@ private theorem expPartialSum_def (a : ℝ) (N : ℕ) (x : ℝ) : expPartialSum 
 
 /-- The integral over `[y, π]` of `e^{iav}` against the Dirichlet kernel. -/
 private noncomputable def dirichletExpIntegral (a : ℝ) (N : ℕ) (y : ℝ) : ℂ :=
-  ∫ v in y..π, (dirichletKernel N v : ℂ) • cexp (a * v * I)
+  ∫ v in y..π, dirichletKernel N v • cexp (a * v * I)
 
 private theorem tendsto_dirichletExpIntegral_zero (a : ℝ) :
     Tendsto (fun N ↦ dirichletExpIntegral a N 0) atTop (𝓝 π) := by
@@ -81,12 +81,12 @@ private theorem expPartialSum_zero (a : ℝ) (N : ℕ) :
     expPartialSum a N 0 =
       (2 * π : ℂ)⁻¹ * (dirichletExpIntegral a N 0 + dirichletExpIntegral (-a) N 0) := by
   have hπ : (2 * π : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
-  have hcont (b : ℝ) : Continuous fun v : ℝ ↦ (dirichletKernel N v : ℂ) • cexp (b * v * I) := by
+  have hcont (b : ℝ) : Continuous fun v : ℝ ↦ dirichletKernel N v • cexp (b * v * I) := by
     fun_prop
   have hneg : dirichletExpIntegral (-a) N 0 =
-      ∫ v in (-π)..0, (dirichletKernel N v : ℂ) • cexp (a * v * I) := by
+      ∫ v in (-π)..0, dirichletKernel N v • cexp (a * v * I) := by
     have h := intervalIntegral.integral_comp_neg (a := 0) (b := π)
-      fun v ↦ (dirichletKernel N v : ℂ) • cexp (a * v * I)
+      fun v ↦ dirichletKernel N v • cexp (a * v * I)
     simpa [dirichletExpIntegral] using h
   rw [eq_inv_mul_iff_mul_eq₀ hπ, hneg, add_comm, dirichletExpIntegral,
     intervalIntegral.integral_add_adjacent_intervals ((hcont a).intervalIntegrable _ _)
@@ -107,7 +107,7 @@ private theorem expPartialSum_zero (a : ℝ) (N : ℕ) :
           Continuous.intervalIntegrable (by fun_prop) _ _).symm
     _ = _ := by
         refine intervalIntegral.integral_congr fun v _ ↦ ?_
-        rw [Finset.sum_congr rfl fun n _ ↦ hterm n v, ← Finset.sum_mul, smul_eq_mul,
+        rw [Finset.sum_congr rfl fun n _ ↦ hterm n v, ← Finset.sum_mul, real_smul,
           ← sum_Icc_neg_cexp_mul_I_eq_dirichletKernel]
         congr 1
         refine Finset.sum_nbij' (fun n ↦ -n) (fun n ↦ -n) ?_ ?_ ?_ ?_ ?_ <;> simp <;> omega
@@ -151,14 +151,14 @@ private theorem expPartialSum_eq (a : ℝ) (N : ℕ) (x : ℝ) :
   have hsub : ∫ u in 0..x, cexp (-(a * u * I)) * dirichletKernel N (u + π) =
       cexp (-(a * π * I)) * dirichletExpIntegral a N (π - x) := by
     have h := intervalIntegral.integral_comp_sub_left (a := 0) (b := x)
-      (fun v ↦ (dirichletKernel N v : ℂ) • cexp (a * v * I)) π
+      (fun v ↦ dirichletKernel N v • cexp (a * v * I)) π
     rw [sub_zero] at h
     rw [dirichletExpIntegral, ← h, ← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun u _ ↦ ?_
     have hD : dirichletKernel N (u + π) = dirichletKernel N (π - u) := by
       rw [← dirichletKernel_neg N (π - u), ← dirichletKernel_periodic N (-(π - u))]
       ring_nf
-    rw [hD, smul_eq_mul, mul_left_comm, ← exp_add, mul_comm]
+    rw [hD, real_smul, mul_left_comm, ← exp_add, mul_comm]
     push_cast
     ring_nf
   rw [intervalIntegral.integral_const_mul, hsub] at hFTC
