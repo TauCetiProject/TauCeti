@@ -174,8 +174,8 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_apply {r : ℝ} (hr : 0 < r)
   congr 2
   ext x
   rw [hψ, ContinuousLinearEquiv.transportTestFunction_apply,
-    ContinuousLinearEquiv.smulLeft_symm_apply, Units.smul_def, Units.val_inv_eq_inv_val,
-    Units.val_mk0]
+    ContinuousLinearEquiv.symm_apply_of_eq_smul fun y ↦
+      (ContinuousLinearEquiv.smulLeft_apply_apply _ y).trans (Units.smul_mk0 hr.ne' y)]
 
 end General
 

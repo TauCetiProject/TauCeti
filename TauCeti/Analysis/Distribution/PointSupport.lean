@@ -24,13 +24,12 @@ deduced: a distribution supported at `a` has compact support, so it extends to a
 distribution.
 
 It describes the ambiguity of extending a distribution across a point. Two distributions on `Ω`
-agree on `Ω ∖ A`, for a closed set `A`, exactly when their difference is supported in `A`. For
-`A = {a}` this means that they differ by a finite linear combination of derivatives of `δ_a`.
+agree on `Ω ∖ A`, for a closed set `A`, exactly when their difference is supported in `A`
+(`Distribution.restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset`). For `A = {a}` this means that
+they differ by a finite linear combination of derivatives of `δ_a`.
 
 ## Main results
 
-* `Distribution.restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset`: two distributions agree away
-  from a closed set `A` if and only if their difference is supported in `A`.
 * `Distribution.dsupport_subset_singleton_iff_mem_span`: distributions supported at `a` are the
   finite linear combinations of derivatives of `δ_a`.
 * `Distribution.restrictCLM_eq_restrictCLM_iff_sub_mem_span`: two complex distributions agree away
@@ -52,27 +51,6 @@ open scoped Distributions
 namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω Ω' : Opens E}
-
-section Restriction
-
-variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousSMul ℝ F] {n : ℕ∞} {S T : 𝓓'^{n}(Ω, F)}
-
-/-- **The ambiguity of an extension across a closed set.** Two distributions on `Ω` agree away from
-a closed set `A` if and only if their difference is supported in `A`. -/
-theorem restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset {A : Set E} (hA : IsClosed A)
-    (hΩ' : (Ω' : Set E) = (Ω : Set E) \ A) :
-    (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ dsupport (S - T) ⊆ A := by
-  have hle : Ω' ≤ Ω := fun x hx ↦ (hΩ'.subset hx).1
-  rw [restrictCLM_eq_restrictCLM_iff hle]
-  refine ⟨fun h ↦ ?_, fun h ↦ disjoint_left.2 fun x hx hxs ↦ (hΩ'.subset hx).2 (h hxs)⟩
-  -- A test function on `Ω` supported off `A` is supported in `Ω'`.
-  have hvan : IsVanishingOn (S - T) Aᶜ := fun φ hφ ↦
-    (isVanishingOn_iff_disjoint_dsupport (S - T) Ω'.isOpen).2 h φ
-      (hΩ' ▸ fun x hx ↦ ⟨φ.tsupport_subset hx, hφ hx⟩)
-  exact hvan.dsupport_subset hA
-
-end Restriction
 
 section PointSupport
 

@@ -36,6 +36,8 @@ property is `Distribution.existsUnique_gluing`.
   restricts to zero on a neighbourhood of each point outside its support.
 * `Distribution.restrictCLM_eq_restrictCLM_iff`: two distributions agree on an open set if and only
   if the support of their difference does not meet it.
+* `Distribution.restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset`: two distributions agree away
+  from a closed set `A` if and only if their difference is supported in `A`.
 
 ## References
 
@@ -160,7 +162,10 @@ theorem restrictCLM_eq_restrictCLM_iff {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ 
   have hcomp : (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔
       (S - T) ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', ℝ) →L[ℝ] 𝓓^{n}(Ω, ℝ)) = 0 := by
     rw [← sub_eq_zero, ← map_sub]
-    -- The composite with `monoCLM` evaluates as `φ ↦ (S - T) φ`, by definition of composition.
+    -- A distribution is a `→L_c` map, a `def` synonym of `→L`, so `(S - T) ∘L monoCLM` only
+    -- typechecks by unfolding that synonym. Rewriting with `ContinuousLinearMap.comp_apply`
+    -- therefore fails (its target is not type-correct at reducible transparency), and the
+    -- composite is evaluated by `change`.
     constructor
     · intro h
       refine ContinuousLinearMap.ext fun φ ↦ ?_
@@ -173,5 +178,19 @@ theorem restrictCLM_eq_restrictCLM_iff {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ 
   rw [hcomp]
   exact ⟨fun h ↦ disjoint_left.2 fun x hx ↦ notMem_dsupport_of_comp_monoCLM_eq_zero hΩ' h hx,
     comp_monoCLM_eq_zero_of_disjoint hΩ'⟩
+
+/-- **The ambiguity of an extension across a closed set.** Two distributions on `Ω` agree away from
+a closed set `A` if and only if their difference is supported in `A`. -/
+theorem restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset {S T : 𝓓'^{n}(Ω, F)} {A : Set E}
+    (hA : IsClosed A) (hΩ' : (Ω' : Set E) = (Ω : Set E) \ A) :
+    (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ dsupport (S - T) ⊆ A := by
+  have hle : Ω' ≤ Ω := fun x hx ↦ (hΩ'.subset hx).1
+  rw [restrictCLM_eq_restrictCLM_iff hle]
+  refine ⟨fun h ↦ ?_, fun h ↦ disjoint_left.2 fun x hx hxs ↦ (hΩ'.subset hx).2 (h hxs)⟩
+  -- A test function on `Ω` supported off `A` is supported in `Ω'`.
+  have hvan : IsVanishingOn (S - T) Aᶜ := fun φ hφ ↦
+    (isVanishingOn_iff_disjoint_dsupport (S - T) Ω'.isOpen).2 h φ
+      (hΩ' ▸ fun x hx ↦ ⟨φ.tsupport_subset hx, hφ hx⟩)
+  exact hvan.dsupport_subset hA
 
 end Distribution

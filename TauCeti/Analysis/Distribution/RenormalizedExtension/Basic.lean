@@ -71,13 +71,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
   {f : E → F} {μ : Measure E} {a : E} {k : ℕ} {w w' : 𝓓^{n}(Ω, ℝ)}
 
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- A test function equal to one near a point exists only in finite dimension. -/
-private theorem finiteDimensional_of_eventually_eq_one (hw : ∀ᶠ x in 𝓝 a, w x = 1) :
-    FiniteDimensional ℝ E := by
-  by_contra hE
-  simpa [TestFunction.eq_zero_of_not_finiteDimensional w hE] using hw.self_of_nhds
-
 /-- The integrand of the renormalized extension is integrable, and its integral is controlled by the
 seminorms of the test function up to order `k + 1`, uniformly over test functions supported in a
 compact set `K ⊆ Ω`. -/
@@ -270,7 +263,8 @@ theorem renormalizedExtension_add {g : E → F}
 
 /-- The renormalized extension commutes with multiplying the function by a constant. -/
 @[simp]
-theorem renormalizedExtension_smul (c : ℝ) :
+theorem renormalizedExtension_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (c : 𝕜) :
     renormalizedExtension (c • f) μ a k w = c • renormalizedExtension f μ a k w := by
   rcases eq_or_ne c 0 with rfl | hc
   · simp
@@ -279,7 +273,7 @@ theorem renormalizedExtension_smul (c : ℝ) :
     have hfun : (fun x ↦ ‖x - a‖ ^ (k + 1) • (c • f) x) =
         c • fun x ↦ ‖x - a‖ ^ (k + 1) • f x := by
       ext x
-      simp only [Pi.smul_apply, smul_comm c]
+      exact smul_comm _ c _
     rw [hfun, locallyIntegrableOn_smul_iff, or_iff_right hc]
   by_cases h : k + 1 ≤ n ∧ LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ ∧
       ∀ᶠ x in 𝓝 a, w x = 1
@@ -287,7 +281,8 @@ theorem renormalizedExtension_smul (c : ℝ) :
     ext φ
     rw [smul_apply, renormalizedExtension_apply hk (hiff.2 hf) hw,
       renormalizedExtension_apply hk hf hw, ← integral_smul]
-    simp only [Pi.smul_apply, smul_comm c]
+    congr with x
+    exact smul_comm _ c _
   · rw [renormalizedExtension_eq_zero h, smul_zero,
       renormalizedExtension_eq_zero fun h' ↦ h ⟨h'.1, hiff.1 h'.2.1, h'.2.2⟩]
 
@@ -295,7 +290,7 @@ theorem renormalizedExtension_smul (c : ℝ) :
 @[simp]
 theorem renormalizedExtension_neg :
     renormalizedExtension (-f) μ a k w = -renormalizedExtension f μ a k w := by
-  simpa using renormalizedExtension_smul (f := f) (μ := μ) (a := a) (k := k) (w := w) (-1)
+  simpa using renormalizedExtension_smul (f := f) (μ := μ) (a := a) (k := k) (w := w) (-1 : ℝ)
 
 /-- A continuous linear map of values commutes with taking renormalized extensions. -/
 theorem mapCLM_renormalizedExtension [CompleteSpace F] {G : Type*} [NormedAddCommGroup G]
@@ -346,7 +341,7 @@ theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
     (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ)
     (hw : ∀ᶠ x in 𝓝 a, w x = 1) {Ω' : Opens E} (hΩ' : Ω' ≤ Ω) (ha : a ∉ Ω') :
     (restrictCLM (renormalizedExtension f μ a k w) : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n := by
-  have := finiteDimensional_of_eventually_eq_one hw
+  have := TestFunction.finiteDimensional_of_apply_ne_zero (by simp [hw.self_of_nhds] : w a ≠ 0)
   ext φ
   have hφ : tsupport (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, ℝ)) ⊆ Ω' := by
     rw [TestFunction.coe_monoCLM_of_le le_rfl hΩ']
@@ -391,7 +386,7 @@ theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {f : E → �
       T - renormalizedExtension f μ a k w ∈ Submodule.span ℂ (⋃ m : ℕ, range fun v : Fin m → E ↦
         ∂^{v} (mapCLM Complex.ofRealCLM (delta a) : 𝓓'(Ω, ℂ))) := by
   have hwa : w a ≠ 0 := by simp [hw.self_of_nhds]
-  have := finiteDimensional_of_eventually_eq_one hw
+  have := TestFunction.finiteDimensional_of_apply_ne_zero hwa
   rw [← restrictCLM_renormalizedExtension (n := ⊤) le_top hf hw
       (fun x hx ↦ (hΩ'.subset hx).1) fun h ↦ (hΩ'.subset h).2 rfl,
     restrictCLM_eq_restrictCLM_iff_sub_mem_span
@@ -404,7 +399,7 @@ theorem renormalizedExtension_apply_of_locallyIntegrableOn (hk : k + 1 ≤ n)
     (hf : LocallyIntegrableOn f Ω μ) (hw : ∀ᶠ x in 𝓝 a, w x = 1) (φ : 𝓓^{n}(Ω, ℝ)) :
     renormalizedExtension f μ a k w φ =
       ofFun Ω f μ n φ - ∫ x, (w x * taylorPolynomial k φ a x) • f x ∂μ := by
-  have := finiteDimensional_of_eventually_eq_one hw
+  have := TestFunction.finiteDimensional_of_apply_ne_zero (by simp [hw.self_of_nhds] : w a ≠ 0)
   have hf' : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ :=
     hf.continuousOn_smul Ω.isOpen.isLocallyClosed (by fun_prop)
   have hsub := (φ.integrable_smul hf).sub (integrable_sub_mul_taylorPolynomial_smul hk hf' hw φ)

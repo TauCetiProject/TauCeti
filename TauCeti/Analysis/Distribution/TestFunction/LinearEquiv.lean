@@ -46,6 +46,7 @@ reflections.
   transported along a linear isometry equivalence.
 * `ContinuousLinearEquiv.divergenceCLM_postcompCLM_transportTestFunction`: the divergence of a
   transported test vector field is the transported divergence.
+* `TestFunction.compSMul`: a test function on `E` composed with the dilation `x ↦ r x`, `r ≠ 0`.
 * `TestFunction.compConj`: a test function on a conjugation-invariant open set of `ℂ` composed
   with complex conjugation, an involution (`TestFunction.compConj_compConj`), with its derivatives
   `TestFunction.fderiv_compConj` and `TestFunction.lineDeriv_compConj` and its Laplacian
@@ -220,6 +221,31 @@ theorem divergenceCLM_postcompCLM_transportTestFunction [FiniteDimensional ℝ E
   simp [e.comp_fderiv, LinearEquiv.conj_apply]
 
 end ContinuousLinearEquiv
+
+namespace TestFunction
+
+open Set TopologicalSpace
+open scoped Distributions
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F]
+  {n : ℕ∞}
+
+variable (𝕜) in
+/-- Precompose test functions on `E` with the dilation `x ↦ r x`, for `r ≠ 0`: the test function
+`x ↦ φ (r x)`, the transport along the dilation by `r⁻¹`, as a continuous `𝕜`-linear map. -/
+def compSMul {r : ℝ} (hr : r ≠ 0) : 𝓓^{n}((⊤ : Opens E), F) →L[𝕜] 𝓓^{n}((⊤ : Opens E), F) :=
+  (ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E).symm.transportTestFunction 𝕜
+    (by simp)
+
+/-- The dilated test function `x ↦ φ (r x)` is evaluated at `r x`. -/
+@[simp]
+theorem compSMul_apply {r : ℝ} (hr : r ≠ 0) (φ : 𝓓^{n}((⊤ : Opens E), F)) (x : E) :
+    compSMul 𝕜 hr φ x = φ (r • x) := by
+  rw [compSMul, ContinuousLinearEquiv.transportTestFunction_apply,
+    ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0]
+
+end TestFunction
 
 namespace LinearIsometryEquiv
 

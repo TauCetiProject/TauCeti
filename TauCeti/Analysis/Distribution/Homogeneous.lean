@@ -80,14 +80,9 @@ theorem isHomogeneous_iff_forall_apply : T.IsHomogeneous s ↔ ∀ r : ℝ, 0 < 
       smul_apply]
   · intro h r hr
     ext φ
-    set ψ := (ContinuousLinearEquiv.smulLeft (Units.mk0 r hr.ne') : E ≃L[ℝ] E).transportTestFunction
-      ℝ (V := ⊤) (Ω := ⊤) (by simp) φ
-    have hψ (x : E) : ψ x = φ (r⁻¹ • x) := by
-      rw [ContinuousLinearEquiv.transportTestFunction_apply,
-        ContinuousLinearEquiv.smulLeft_symm_apply, Units.smul_def, Units.val_inv_eq_inv_val,
-        Units.val_mk0]
+    have hψ := TestFunction.compSMul_apply (𝕜 := ℝ) (inv_ne_zero hr.ne') φ
     rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply, key hr]
-    exact h r hr φ ψ hψ
+    exact h r hr φ _ hψ
 
 @[simp]
 theorem isHomogeneous_zero : (0 : 𝓓'^{n}((⊤ : Opens E), F)).IsHomogeneous s := fun r _ ↦ by
@@ -113,8 +108,9 @@ homogeneous of degree `s` is homogeneous of degree `s - 1`. -/
 theorem IsHomogeneous.lineDerivOp {T : 𝓓'((⊤ : Opens E), F)} (hT : T.IsHomogeneous s) (v : E) :
     (∂_{v} T).IsHomogeneous (s - 1) := fun r hr ↦ by
   rw [compCLMOfContinuousLinearEquiv_lineDerivOp, hT r hr,
-    ContinuousLinearEquiv.smulLeft_symm_apply, Units.smul_def, Units.val_inv_eq_inv_val,
-    Units.val_mk0, lineDerivOp_left_smul, lineDerivOp_smul, smul_smul, inv_mul_eq_div,
+    ContinuousLinearEquiv.symm_apply_of_eq_smul fun x ↦
+      (ContinuousLinearEquiv.smulLeft_apply_apply _ x).trans (Units.smul_mk0 hr.ne' x),
+    lineDerivOp_left_smul, lineDerivOp_smul, smul_smul, inv_mul_eq_div,
     ← Real.rpow_sub_one hr.ne']
 
 /-- An iterated directional derivative of order `m` of a distribution homogeneous of degree `s` is

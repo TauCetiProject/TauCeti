@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Distribution.Homogeneous
 public import TauCeti.Analysis.Distribution.RenormalizedExtension.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniCutoff
+import TauCeti.Analysis.SpecialFunctions.Integrals.Frullani.Cutoff
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
@@ -33,8 +33,6 @@ where `σ` is the measure on the unit sphere. The logarithm comes from Frullani'
 
 ## Main results
 
-* `TauCeti.integral_sub_comp_smul_smul_eq_log_smul`: the integral `∫ (w x - w (r x)) f x dx` is
-  `log r ∫ f dσ`.
 * `Distribution.compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension`: the dilations of a
   renormalized extension.
 * `Distribution.exists_isHomogeneous_restrictCLM_eq_ofFun_iff`: a homogeneous extension exists if
@@ -55,55 +53,6 @@ noncomputable section
 open Filter MeasureTheory Metric Module Set TopologicalSpace
 open scoped Distributions Topology
 
-namespace TauCeti
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F} {w : E → ℝ}
-
-/-- **The logarithm in the scaling of a function of critical homogeneity.** Let `f` be homogeneous
-of degree `-d` on a space of dimension `d`, and let `w` be a cutoff equal to one near the origin.
-Then `∫ (w x - w (r x)) f x dx = log r ∫ f dσ`, the last integral being over the unit sphere. -/
-theorem integral_sub_comp_smul_smul_eq_log_smul (hw : Continuous w) (hwc : HasCompactSupport w)
-    (hw1 : ∀ᶠ x in 𝓝 0, w x = 1)
-    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x) {r : ℝ} (hr : 0 < r)
-    (hint : Integrable (fun x ↦ (w x - w (r • x)) • f x) μ) :
-    ∫ x, (w x - w (r • x)) • f x ∂μ =
-      Real.log r • ∫ u : sphere (0 : E) 1, f u ∂μ.toSphere := by
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [integral_of_not_completeSpace hF]
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun u ↦ ne_zero_of_mem_unit_sphere u (Subsingleton.elim _ _)⟩
-    simp [fun x : E ↦ Subsingleton.elim (r • x) x, integral_of_isEmpty]
-  rw [integral_eq_integral_toSphere_integral_Ioi _ hint, ← integral_smul]
-  congr with u
-  have hu0 : (u : E) ≠ 0 := ne_zero_of_mem_unit_sphere u
-  have hd : 0 < finrank ℝ E := finrank_pos
-  have hlim : Tendsto (fun ρ : ℝ ↦ ρ • (u : E)) (𝓝 0) (𝓝 0) := by
-    have hc : Continuous fun ρ : ℝ ↦ ρ • (u : E) := by fun_prop
-    simpa using hc.tendsto 0
-  have hg1 : ∀ᶠ ρ : ℝ in atTop, w (ρ • (u : E)) = 0 := by
-    obtain ⟨R, hR⟩ := hwc.isCompact.isBounded.subset_closedBall 0
-    filter_upwards [eventually_gt_atTop (max R 0)] with ρ hρ
-    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
-    have := mem_closedBall_zero_iff.1 (hR h)
-    rw [norm_smul, norm_eq_of_mem_sphere, mul_one,
-      Real.norm_of_nonneg ((le_max_right _ _).trans hρ.le)] at this
-    exact absurd ((le_max_left _ _).trans_lt hρ) this.not_gt
-  rw [← (integral_Ioi_inv_mul_sub_comp_mul_eq_log (g := fun ρ ↦ w (ρ • (u : E)))
-    (by fun_prop) (hlim.eventually hw1) hg1 hr), ← integral_smul_const]
-  refine setIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
-  have hpow : ρ ^ (finrank ℝ E - 1) * ρ ^ (-finrank ℝ E : ℝ) = ρ⁻¹ := by
-    rw [Real.rpow_neg hρ.le, Real.rpow_natCast, ← div_eq_mul_inv, div_eq_iff (by positivity),
-      inv_mul_eq_div, eq_div_iff hρ.ne', pow_sub_one_mul hd.ne']
-  rw [hf ρ hρ _ hu0, smul_smul r ρ, smul_smul, smul_smul, ← hpow]
-  congr 1
-  ring
-
-end TauCeti
-
 namespace Distribution
 
 open TauCeti
@@ -111,16 +60,6 @@ open TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
   {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F} {w : 𝓓^{n}((⊤ : Opens E), ℝ)}
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A test function on `E` composed with a dilation is a test function. -/
-private theorem exists_forall_eq_comp_smul {r : ℝ} (hr : r ≠ 0) (φ : 𝓓^{n}((⊤ : Opens E), ℝ)) :
-    ∃ ψ : 𝓓^{n}((⊤ : Opens E), ℝ), ∀ x, ψ x = φ (r • x) :=
-  ⟨(ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E).symm.transportTestFunction ℝ
-    (V := ⊤) (Ω := ⊤) (by simp) φ,
-    fun x ↦ by
-      rw [ContinuousLinearEquiv.transportTestFunction_apply, ContinuousLinearEquiv.symm_symm,
-        ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- If `w` is one near the origin, then so is its composition with a dilation. -/
@@ -158,7 +97,8 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
           (∫ u : sphere (0 : E) 1, f u ∂μ.toSphere)) (delta 0)) := by
   have hfi' : LocallyIntegrableOn (fun x ↦ ‖x - 0‖ • f x) (⊤ : Opens E) μ := by
     simpa using hfi.locallyIntegrableOn _
-  obtain ⟨w', hw'⟩ := exists_forall_eq_comp_smul hr.ne' w
+  set w' := TestFunction.compSMul ℝ hr.ne' w
+  have hw' (x : E) : w' x = w (r • x) := TestFunction.compSMul_apply hr.ne' w x
   have hw'1 := eventually_comp_smul_eq_one hw hw'
   have hfr : ∀ᵐ x ∂μ, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x := by
     rcases subsingleton_or_nontrivial E with hE | hE
@@ -169,7 +109,7 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
       (renormalizedExtension f μ 0 0 w) =
         r ^ (-finrank ℝ E : ℝ) • renormalizedExtension f μ 0 0 w' := by
     ext φ
-    obtain ⟨ψ, hψ⟩ := exists_forall_eq_comp_smul (inv_ne_zero hr.ne') φ
+    have hψ := TestFunction.compSMul_apply (𝕜 := ℝ) (inv_ne_zero hr.ne') φ
     rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply,
       renormalizedExtension_zero_apply hn hfi' hw, renormalizedExtension_zero_apply hn hfi' hw'1,
       ← Measure.integral_comp_smul_of_nonneg μ _ r (hR := hr.le), ← integral_smul]
@@ -203,7 +143,8 @@ theorem exists_isHomogeneous_restrictCLM_eq_ofFun_iff (hn : 1 ≤ n)
   · rintro ⟨T, hT, hTs⟩
     -- Test `T` on `w - w (e x)`, which vanishes near the origin.
     have he := Real.exp_pos 1
-    obtain ⟨w', hw'⟩ := exists_forall_eq_comp_smul he.ne' w
+    set w' := TestFunction.compSMul ℝ he.ne' w
+    have hw' (x : E) : w' x = w (Real.exp 1 • x) := TestFunction.compSMul_apply he.ne' w x
     have hTw : T (w - w') = 0 := by
       have h := isHomogeneous_iff_forall_apply.1 hTs _ (inv_pos.2 he) w w' (by simpa using hw')
       rw [map_sub, h]
