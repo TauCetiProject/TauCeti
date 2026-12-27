@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.UnadjustedLangevin.Invariant
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Example: the bias of the unadjusted Langevin algorithm
@@ -69,6 +70,6 @@ example : ¬(ulaKernel (fun x : ℝ ↦ x) (1 / 2)).Invariant (gaussianReal 0 1)
 
 example (π : Measure ℝ) : (ulaKernel (fun x : ℝ ↦ x) 0).Invariant π := by
   rw [ulaKernel_zero_right]
-  exact Measure.id_comp
+  exact Kernel.Invariant.id π
 
 end TauCeti.Examples.UnadjustedLangevin

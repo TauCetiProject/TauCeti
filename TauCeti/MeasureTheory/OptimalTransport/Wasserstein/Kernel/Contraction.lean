@@ -72,7 +72,8 @@ theorem exists_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 1)
   have hπ : F π = π := hF.fixedPoint_isFixedPt
   refine ⟨π, ?_, π.hasFiniteMoment, fun x f ↦ ?_⟩
   · have h := congrArg (fun μ : WassersteinSpace p X ↦ ((μ : ProbabilityMeasure X) : Measure X)) hπ
-    rwa [WassersteinSpace.toMeasure_comp] at h
+    rw [WassersteinSpace.toMeasure_comp] at h
+    simpa only [Kernel.Invariant] using h
   · have hδ : HasFiniteMoment p (Measure.dirac x) := hasFiniteMoment_dirac p x
     let δ : WassersteinSpace p X := .mk ⟨Measure.dirac x, inferInstance⟩ hδ
     have hiter (n : ℕ) : ((F^[n] δ : ProbabilityMeasure X) : Measure X) = (κ ^ n) x := by
@@ -100,8 +101,9 @@ theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 
     (fun x y ↦ (wassersteinEDist_mono_exponent hp1 _ _).trans (hκ x y)) hκ₀
   refine ⟨π, ⟨inferInstance, hπ⟩, fun ν ⟨hν, hνκ⟩ ↦ ?_⟩
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
+  have hinv (n : ℕ) : (κ ^ n).Invariant ν := by simpa only [Kernel.Invariant] using hνκ.pow_comp n
   have hstat (n : ℕ) : ∫ x, ∫ y, f y ∂(κ ^ n) x ∂ν = ∫ y, f y ∂ν :=
-    (show (κ ^ n).Invariant ν from hνκ.pow_comp n).integral_integral (f.integrable ν)
+    (hinv n).integral_integral (f.integrable ν)
   have h := tendsto_integral_of_dominated_convergence (μ := ν) (fun _ ↦ ‖f‖)
     (F := fun (n : ℕ) x ↦ ∫ y, f y ∂(κ ^ n) x) (f := fun _ ↦ ∫ y, f y ∂π)
     (fun n ↦ f.continuous.stronglyMeasurable.integral_kernel.aestronglyMeasurable)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.UnadjustedLangevin.Basic
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.MeasureTheory.Function.L2Space
@@ -136,8 +137,7 @@ theorem integral_inner_sub_of_invariant_ulaKernel (hh : 0 < h) {π : Measure E}
     simpa only [integral_norm_sub_sq_ulaKernel hg hh.le] using (hπ.integral_integral hint).symm
   have hexp (x : E) : ‖x - h • g x - c‖ ^ 2 =
       ‖x - c‖ ^ 2 - 2 * h * ⟪x - c, g x⟫ + h ^ 2 * ‖g x‖ ^ 2 := by
-    rw [sub_right_comm, norm_sub_sq_real, real_inner_smul_right, norm_smul, mul_pow,
-      Real.norm_eq_abs, sq_abs]
+    rw [sub_right_comm, sub_eq_add_neg (x - c), ← neg_smul, norm_add_smul_sq_real_inner]
     ring
   simp only [hexp] at hstep
   have hi₃ : Integrable (fun x ↦ ‖x - c‖ ^ 2 - 2 * h * ⟪x - c, g x⟫) π :=

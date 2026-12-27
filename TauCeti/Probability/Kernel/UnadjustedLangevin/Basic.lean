@@ -20,6 +20,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.Moments.SecondOrder
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -197,16 +198,12 @@ theorem integral_norm_sub_sq_ulaKernel (hg : Measurable g) (hh : 0 ≤ h) (x c :
     ∫ y, ‖y - c‖ ^ 2 ∂ulaKernel g h x =
       ‖x - h • g x - c‖ ^ 2 + 2 * h * Module.finrank ℝ E := by
   rw [ulaKernel_apply hg, integral_map (by fun_prop) (by fun_prop)]
-  set a := x - h • g x - c
-  have hid : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
-  have hf : MemLp (fun ξ ↦ a + √(2 * h) • ξ) 2 (stdGaussian E) :=
-    (memLp_const a).add (hid.const_smul _)
-  have h := hf.integral_norm_sub_integral_sq
-  simp only [Probability.integral_add_smul_stdGaussian, add_sub_cancel_left, norm_smul, mul_pow,
-    Real.norm_eq_abs, sq_abs, integral_const_mul, Real.sq_sqrt (mul_nonneg zero_le_two hh),
-    TauCeti.Probability.integral_norm_sq_stdGaussian] at h
+  have key := ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+    √(2 * h)).integral_norm_starProjection_add_sq ⊤ (x - h • g x - c)
+  simp only [Submodule.starProjection_top, ContinuousLinearMap.id_apply, Pi.smul_apply, id_eq,
+    finrank_top, Real.sq_sqrt (mul_nonneg zero_le_two hh)] at key
   simp only [add_sub_right_comm _ _ c]
-  linarith
+  rw [key, add_comm]
 
 omit [BorelSpace E] in
 /-- With step `0` the unadjusted Langevin kernel is the identity kernel, for every drift. -/
@@ -239,7 +236,7 @@ theorem memLp_ulaKernel (g : E → E) (h : ℝ) (x : E) {p : ℝ≥0∞} (hp : p
     exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
   rcases eq_or_ne h 0 with rfl | hh
   · rw [ulaKernel_zero_right, Kernel.id_apply]
-    exact (memLp_const x).ae_eq (ae_dirac_eq (a := x) ▸ rfl)
+    exact memLp_dirac enorm_lt_top
   · rw [ulaKernel_of_not_measurable hg hh, _root_.zero_apply]
     exact memLp_measure_zero
 
