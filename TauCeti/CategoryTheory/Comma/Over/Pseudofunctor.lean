@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Comma.Over.Pullback
 /-!
 # The slice pseudofunctor
 
-For a category with pullbacks, `CategoryTheory.Over.slicePseudofunctor` assigns each base its
+With pullbacks, `TauCeti.CategoryTheory.Over.slicePseudofunctor` assigns each base its
 slice category and each base morphism the pullback functor. The unit and composition comparisons
 are those of `Over.pullbackId` and `Over.pullbackComp`.
 
@@ -27,8 +27,9 @@ are those of `Over.pullbackId` and `Over.pullbackComp`.
 public section
 
 open CategoryTheory Bicategory Limits
+open CategoryTheory.Over
 
-namespace CategoryTheory.Over
+namespace TauCeti.CategoryTheory.Over
 
 universe v u
 
@@ -41,7 +42,7 @@ noncomputable def slicePseudofunctor :
     LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max u v} :=
   LocallyDiscrete.mkCatPseudofunctor
     (obj := fun X ↦ Cat.of (Over X.unop))
-    (fun f ↦ pullback f.unop)
+    (fun f ↦ _root_.CategoryTheory.Over.pullback f.unop)
     (fun X ↦ pullbackId (X := X.unop))
     (fun f g fg h ↦ (pullbackCompIsoOfEq (a := g.unop) (b := f.unop) (d := fg.unop)
       (congrArg Quiver.Hom.unop h)).symm)
@@ -74,7 +75,7 @@ lemma slicePseudofunctor_obj (X : LocallyDiscrete Cᵒᵖ) :
 /-- Restriction along a base morphism is pullback. -/
 @[simp]
 lemma slicePseudofunctor_map_toFunctor {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) :
-    (slicePseudofunctor.map f).toFunctor = pullback f.as.unop := by
+    (slicePseudofunctor.map f).toFunctor = _root_.CategoryTheory.Over.pullback f.as.unop := by
   simp only [slicePseudofunctor, LocallyDiscrete.mkCatPseudofunctor_map_toFunctor]
   -- The constructor computes this component definitionally.
   exact Eq.refl _
@@ -123,4 +124,4 @@ lemma slicePseudofunctor_mapComp_inv_toNatTrans_app
   -- The constructor computes this component definitionally.
   exact Eq.refl _
 
-end CategoryTheory.Over
+end TauCeti.CategoryTheory.Over
