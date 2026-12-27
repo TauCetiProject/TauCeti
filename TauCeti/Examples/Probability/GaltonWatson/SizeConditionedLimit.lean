@@ -67,7 +67,7 @@ open ConditionedOffspring GaltonWatsonConditionedTree LocalConvergence
 example (g : LocallyFiniteTree →ᵇ ℝ) :
     Tendsto (fun j : ℕ ↦ ∫ t, g t.toLocallyFinite ∂simplyGeneratedLaw (fun _ ↦ 1) (j + 1)) atTop
       (𝓝 (∫ T, g T ∂kestenLaw (geometricMeasure half))) := by
-  have htilt := TiltedLaw.tiltedLaw_one_eq_geometricMeasure unitInterval.half_ne_zero
+  have htilt := Probability.tiltedLaw_one_eq_geometricMeasure unitInterval.half_ne_zero
   have h := Probability.tendsto_integral_simplyGeneratedLaw (w := fun _ ↦ 1)
     (τ := ENNReal.ofReal (1 - half)) (by rw [htilt, offspringMean_geometricMeasure_half])
     (by
