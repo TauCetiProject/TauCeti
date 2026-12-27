@@ -52,9 +52,9 @@ end ConstSMul
 /-- The interior of a conic set is conic. -/
 theorem IsConic.interior [GroupWithZero 𝕜] [Preorder 𝕜] [MulAction 𝕜 M]
     [ContinuousConstSMul 𝕜 M] (h : IsConic 𝕜 s) : IsConic 𝕜 (_root_.interior s) :=
-  isConic_iff.2 fun _ hc _ hx ↦ interior_maximal
-    (smul_set_subset_iff.2 fun _ hy ↦ h.smul_mem hc (interior_subset hy))
-    (isOpen_interior.smul₀ hc.ne') (smul_mem_smul_set hx)
+  isConic_iff_smul_set_subset.2 fun _ hc ↦ interior_maximal
+    ((smul_set_mono interior_subset).trans (isConic_iff_smul_set_subset.1 h _ hc))
+    (isOpen_interior.smul₀ hc.ne')
 
 /-- Over a linearly ordered semifield, the frontier of a conic set is conic. -/
 theorem IsConic.frontier [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [MulAction 𝕜 M]
@@ -66,8 +66,7 @@ section ZeroMem
 
 variable [TopologicalSpace 𝕜]
 
-/-- A nonempty conic set has `0` in its closure: the positive multiples `c • x` of a point of the
-set tend to `0` as `c` decreases to `0`. -/
+/-- A nonempty conic set has `0` in its closure. -/
 theorem IsConic.zero_mem_closure [Zero 𝕜] [Preorder 𝕜] [(𝓝[>] (0 : 𝕜)).NeBot] [Zero M]
     [SMulWithZero 𝕜 M] [ContinuousSMul 𝕜 M] (h : IsConic 𝕜 s) (hne : s.Nonempty) :
     (0 : M) ∈ _root_.closure s := by
@@ -84,8 +83,7 @@ theorem IsConic.zero_mem [Zero 𝕜] [Preorder 𝕜] [(𝓝[>] (0 : 𝕜)).NeBot
     (hne : s.Nonempty) : (0 : M) ∈ s :=
   hs.closure_subset (h.zero_mem_closure hne)
 
-/-- The origin is an interior point of a conic set only when the set is the whole space: otherwise
-the complement is a nonempty conic set, with `0` in its closure. -/
+/-- The origin is an interior point of a conic set only when the set is the whole space. -/
 theorem IsConic.zero_mem_interior_iff [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     [(𝓝[>] (0 : 𝕜)).NeBot] [Zero M] [MulActionWithZero 𝕜 M] [ContinuousSMul 𝕜 M]
     (h : IsConic 𝕜 s) : (0 : M) ∈ _root_.interior s ↔ s = univ := by
@@ -96,7 +94,7 @@ theorem IsConic.zero_mem_interior_iff [Semifield 𝕜] [LinearOrder 𝕜] [IsStr
   exact h0c h0
 
 /-- A closed set is invariant under all scalars exactly when it is conic and symmetric under
-negation: nonemptiness and closedness put `0` in it. -/
+negation. -/
 theorem _root_.IsClosed.isInvariantBlock_iff_isConic [Ring 𝕜] [LinearOrder 𝕜] [IsOrderedRing 𝕜]
     [(𝓝[>] (0 : 𝕜)).NeBot] [AddCommGroup M] [Module 𝕜 M] [ContinuousSMul 𝕜 M] (hs : IsClosed s) :
     MulAction.IsInvariantBlock 𝕜 s ↔ IsConic 𝕜 s ∧ ∀ x ∈ s, -x ∈ s := by

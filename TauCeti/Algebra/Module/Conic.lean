@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.GroupTheory.GroupAction.Blocks
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Conic sets
@@ -19,7 +18,8 @@ contain `0`, and need not be closed under addition. Over a linearly ordered semi
 conic sets are the carriers of Mathlib's bundled `ConvexCone`s
 (`TauCeti.IsConic.exists_convexCone`, `ConvexCone.isConic`), and the sets
 invariant under *all* scalars are Mathlib's `MulAction.IsInvariantBlock`, equivalently the
-carriers of `SubMulAction`s (`TauCeti.isInvariantBlock_iff_exists_subMulAction`).
+carriers of `SubMulAction`s (`TauCeti.isInvariantBlock_iff_exists_subMulAction`, in
+`TauCeti.GroupTheory.GroupAction.SubMulAction`).
 
 Non-convex conic sets occur as the sets `x - y ∈ C` defining a non-transitive order relation,
 as in the theory of monotone flows with respect to cones of rank `k`, where `C` is conic and
@@ -29,6 +29,8 @@ written as the hypothesis `∀ x ∈ s, -x ∈ s` throughout, as Mathlib does.
 ## Main declarations
 
 * `TauCeti.IsConic`: invariance under multiplication by positive scalars.
+* `TauCeti.isConic_iff_smul_set_subset`: a set is conic exactly when `c • s ⊆ s` for every
+  `0 < c`; over a linearly ordered semifield then `c • s = s` (`TauCeti.IsConic.smul_set_eq`).
 * `TauCeti.isInvariantBlock_iff_isConic`: over a linearly ordered ring, a set is invariant under
   all scalars exactly when it is conic, symmetric, and contains `0` if it is nonempty.
 * `TauCeti.IsConic.smul_mem_iff`, `TauCeti.IsConic.smul_mem_iff_of_ne_zero`: over a linearly
@@ -37,12 +39,11 @@ written as the hypothesis `∀ x ∈ s, -x ∈ s` throughout, as Mathlib does.
 * `TauCeti.IsConic.exists_convexCone`, `MulAction.IsInvariantBlock.exists_submodule`: a convex
   conic set is a convex cone, and a nonempty convex set invariant under all scalars is a
   submodule.
-* Conicity is preserved by unions, intersections, complements, products, negation, pointwise
-  sums, adjoining `0`, images and preimages under equivariant maps, and preimages under
-  homogeneous maps (`TauCeti.IsConic.preimage_of_map_smul_pow`).
-* `QuadraticForm.isInvariantBlock_setOf_nonpos`: the sublevel set `{x | Q x ≤ 0}` of a quadratic
-  form over a linearly ordered ring is invariant under all scalars, and so are `{x | 0 ≤ Q x}`
-  and the zero set of any quadratic map.
+* Conicity is preserved by unions, intersections, products, negation (`TauCeti.isConic_neg`),
+  pointwise sums, adjoining `0`, images and preimages under equivariant maps, and preimages under
+  homogeneous maps (`TauCeti.IsConic.preimage_of_map_smul_pow`). Over a linearly ordered
+  semifield, also by complements and differences (`TauCeti.isConic_compl`,
+  `TauCeti.IsConic.diff`).
 
 The topological properties of conic sets are in `TauCeti.Topology.Algebra.Module.Conic`.
 -/
@@ -74,6 +75,10 @@ variable [Zero 𝕜] [LT 𝕜] [SMul 𝕜 M] [SMul 𝕜 N] {s t : Set M} {c : �
 /-- Unfolding of `TauCeti.IsConic`. -/
 theorem isConic_iff : IsConic 𝕜 s ↔ ∀ c : 𝕜, 0 < c → ∀ x ∈ s, c • x ∈ s :=
   Iff.rfl
+
+/-- A set is conic exactly when it contains its scaling `c • s` by every positive scalar. -/
+theorem isConic_iff_smul_set_subset : IsConic 𝕜 s ↔ ∀ c : 𝕜, 0 < c → c • s ⊆ s :=
+  forall₂_congr fun _ _ ↦ smul_set_subset_iff.symm
 
 /-- A conic set contains the positive multiples of its points. -/
 theorem IsConic.smul_mem (h : IsConic 𝕜 s) (hc : 0 < c) (hx : x ∈ s) : c • x ∈ s :=
@@ -135,16 +140,9 @@ theorem isConic_coe {S : Type*} [SetLike S M] [SMulMemClass S 𝕜 M] (p : S) :
 /-- A set invariant under all scalars is conic. -/
 theorem _root_.MulAction.IsInvariantBlock.isConic (h : MulAction.IsInvariantBlock 𝕜 s) :
     IsConic 𝕜 s :=
-  fun c _ _ hx ↦ h c (smul_mem_smul_set hx)
+  isConic_iff_smul_set_subset.2 fun c _ ↦ h c
 
 end SMul
-
-/-- The sets invariant under all scalars are the carriers of the sub-`MulAction`s. -/
-theorem isInvariantBlock_iff_exists_subMulAction [SMul 𝕜 M] {s : Set M} :
-    MulAction.IsInvariantBlock 𝕜 s ↔ ∃ p : SubMulAction 𝕜 M, (p : Set M) = s := by
-  refine ⟨fun h ↦ ⟨⟨s, fun c _ hx ↦ h c (smul_mem_smul_set hx)⟩, rfl⟩, ?_⟩
-  rintro ⟨p, rfl⟩ c _ ⟨x, hx, rfl⟩
-  exact p.smul_mem c hx
 
 section SMulZeroClass
 
@@ -177,6 +175,11 @@ theorem IsConic.neg [AddGroup M] [DistribSMul 𝕜 M] (h : IsConic 𝕜 s) : IsC
   fun c hc x hx ↦ by
     rw [mem_neg, ← smul_neg]
     exact h c hc _ hx
+
+/-- The pointwise negation of a set is conic exactly when the set is. -/
+@[simp]
+theorem isConic_neg [AddGroup M] [DistribSMul 𝕜 M] : IsConic 𝕜 (-s) ↔ IsConic 𝕜 s :=
+  ⟨fun h ↦ neg_neg s ▸ h.neg, IsConic.neg⟩
 
 end DistribSMul
 
@@ -239,9 +242,21 @@ variable [MulAction 𝕜 M]
 theorem IsConic.smul_mem_iff (h : IsConic 𝕜 s) (hc : 0 < c) : c • x ∈ s ↔ x ∈ s :=
   ⟨fun hx ↦ inv_smul_smul₀ hc.ne' x ▸ h _ (inv_pos.2 hc) _ hx, h c hc x⟩
 
+/-- Over a linearly ordered semifield, scaling a conic set by a positive scalar leaves it
+unchanged. -/
+theorem IsConic.smul_set_eq (h : IsConic 𝕜 s) (hc : 0 < c) : c • s = s :=
+  Subset.antisymm (isConic_iff_smul_set_subset.1 h c hc) fun x hx ↦
+    ⟨c⁻¹ • x, h _ (inv_pos.2 hc) x hx, smul_inv_smul₀ hc.ne' x⟩
+
 /-- Over a linearly ordered semifield, the complement of a conic set is conic. -/
 theorem IsConic.compl (h : IsConic 𝕜 s) : IsConic 𝕜 sᶜ :=
   fun _ hc _ hx hcx ↦ hx ((h.smul_mem_iff hc).1 hcx)
+
+/-- Over a linearly ordered semifield, the complement of a set is conic exactly when the set
+is. -/
+@[simp]
+theorem isConic_compl : IsConic 𝕜 sᶜ ↔ IsConic 𝕜 s :=
+  ⟨fun h ↦ compl_compl s ▸ h.compl, IsConic.compl⟩
 
 /-- Over a linearly ordered semifield, the difference of two conic sets is conic. -/
 theorem IsConic.diff (hs : IsConic 𝕜 s) (ht : IsConic 𝕜 t) : IsConic 𝕜 (s \ t) :=
@@ -253,7 +268,7 @@ section Module
 
 variable [AddCommMonoid M] [Module 𝕜 M]
 
-/-- A convex conic set is closed under addition: `x + y` is twice the midpoint of `x` and `y`. -/
+/-- A convex conic set is closed under addition. -/
 theorem IsConic.add_mem (h : IsConic 𝕜 s) (hs : Convex 𝕜 s) (hx : x ∈ s) (hy : y ∈ s) :
     x + y ∈ s := by
   have hmid : (2⁻¹ : 𝕜) • x + (2⁻¹ : 𝕜) • y ∈ s :=
@@ -288,34 +303,3 @@ theorem IsConic.smul_mem_iff_of_ne_zero [Field 𝕜] [LinearOrder 𝕜] [IsStric
     h.smul_mem_of_ne_zero hneg hc⟩
 
 end TauCeti
-
-/-- The zero set of a quadratic map is invariant under all scalars. -/
-theorem QuadraticMap.isInvariantBlock_setOf_eq_zero {R M N : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N) :
-    MulAction.IsInvariantBlock R {x | Q x = 0} := by
-  rintro c _ ⟨x, hx, rfl⟩
-  rw [mem_ofPred_eq] at hx ⊢
-  rw [Q.map_smul, hx, smul_zero]
-
-namespace QuadraticForm
-
-variable {R M : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R] [AddCommMonoid M]
-  [Module R M] (Q : QuadraticForm R M)
-
-/-- The sublevel set `{x | Q x ≤ 0}` of a quadratic form over a linearly ordered ring is
-invariant under all scalars, since `Q (c • x) = c * c * Q x`. -/
-theorem isInvariantBlock_setOf_nonpos : MulAction.IsInvariantBlock R {x | Q x ≤ 0} := by
-  rintro c _ ⟨x, hx, rfl⟩
-  rw [mem_ofPred_eq] at hx ⊢
-  rw [Q.map_smul, smul_eq_mul]
-  exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg c) hx
-
-/-- The superlevel set `{x | 0 ≤ Q x}` of a quadratic form over a linearly ordered ring is
-invariant under all scalars, since `Q (c • x) = c * c * Q x`. -/
-theorem isInvariantBlock_setOf_nonneg : MulAction.IsInvariantBlock R {x | 0 ≤ Q x} := by
-  rintro c _ ⟨x, hx, rfl⟩
-  rw [mem_ofPred_eq] at hx ⊢
-  rw [Q.map_smul, smul_eq_mul]
-  exact mul_nonneg (mul_self_nonneg c) hx
-
-end QuadraticForm
