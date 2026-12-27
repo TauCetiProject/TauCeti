@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
-import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 
 /-!
@@ -62,8 +62,7 @@ theorem hasSum_mFourierCoeff_lpSMul (hf : Summable (mFourierCoeff f))
       (mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n) := by
   -- `f` is almost everywhere equal to the continuous sum `F` of its Fourier series.
   set F : C(UnitAddTorus d, ℂ) := ⟨fun x ↦ ∑' m, mFourier m x • mFourierCoeff f m,
-    continuous_tsum (fun m ↦ by fun_prop) hf.norm fun m x ↦ by
-      rw [norm_smul, norm_mFourier_apply, one_mul]⟩
+    continuous_tsum_mFourier_smul hf.norm⟩
   have hFf : mFourierCoeff F = mFourierCoeff f :=
     funext fun m ↦ mFourierCoeff_tsum_mFourier_smul hf.norm m
   -- `volume_eq_pi_haarAddCircle` identifies the global volume on the torus, for which the lemmas
