@@ -13,6 +13,9 @@ import TauCeti.Algebra.Group.Basic
 /-!
 # The real radius on `𝒴`
 
+The positivity, rational comparison and continuity results on `𝒴` assume the
+`(p, [ϖ])`-adic topology on `𝕎 R`.
+
 At a point `v` of `𝒴 = D(p) ∩ D([ϖ]) ⊆ Spa(𝕎 R, 𝕎 R)` the *radius* is heuristically
 `κ(v) = log v([ϖ]) / log v(p)`. The valuation of `v` may have higher rank, so this ratio is not
 formed directly. Instead the radius is the fractional exponent
@@ -55,8 +58,8 @@ variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R]
 
 /-- The **radius** `κ(v)` of a point `v` of `Spv (𝕎 R)`: the fractional exponent of `[ϖ]` with
 respect to `p`, that is, the supremum in `ℝ` of the rational lower radius bounds of `v`. It has its
-intended meaning on `𝒴`; elsewhere the supremum may be taken of an unbounded set and is then a junk
-value. -/
+intended meaning on `𝒴` for the `(p, [ϖ])`-adic topology. Elsewhere the supremum may be taken
+of an unbounded set and is then a junk value. -/
 noncomputable def radius (ϖ : R) (v : Spv (WittVector p R)) : ℝ :=
   fracPowExponent (teichmuller p ϖ) (p : WittVector p R) v
 

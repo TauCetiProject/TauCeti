@@ -203,7 +203,7 @@ variable [CharP R p]
 
 omit [CharP R p] in
 /-- **Frobenius preserves `𝒴`**: pulling a point of `𝒴` back along the Witt-vector Frobenius gives
-a point of `𝒴`, for the `(p, [ϖ])`-adic topology in characteristic `p`. -/
+a point of `𝒴` for the `(p, [ϖ])`-adic topology over any commutative ring. -/
 theorem comap_frobenius_mem_spaY
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) : comap frobenius v ∈ spaY p ϖ := by

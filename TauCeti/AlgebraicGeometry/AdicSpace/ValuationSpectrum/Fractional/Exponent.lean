@@ -133,7 +133,7 @@ theorem fracPowExponent_le (h : v ∈ fracPowGE f g q) : fracPowExponent f g v �
   have hg1 : v.valuation g < 1 := by
     rw [← map_one v.valuation, ← not_le, valuation_le_iff]
     exact fun hg ↦ hpos (fracPowExponent_eq_zero_of_one_vle hg)
-  obtain ⟨q', hq, hq'⟩ := NNRat.exists_cast_btwn hlt ((NNRat.cast_nonneg q).trans_lt hlt)
+  obtain ⟨q', hq, hq'⟩ := TauCeti.exists_nnrat_btwn hlt ((NNRat.cast_nonneg q).trans_lt hlt)
   have hle := mem_fracPowLE_of_lt_fracPowExponent hq'
   have hqq' : q < q' := NNRat.cast_lt.mp hq
   obtain hg0 | hg0 := eq_or_ne (v.valuation g) 0
@@ -177,13 +177,13 @@ theorem lt_fracPowExponent_iff (hf : v.toValuativeRel.vle f 1)
     Set.exists_mem_image]
   exact exists_congr fun _ ↦ and_comm
 
-/-- A real number lies above the exponent exactly when `|f(v)| ≥ |g(v)| ^ q` for some smaller
-rational `q`. -/
+/-- Suppose some power of `g` is strictly below `f` at `v`. A real number lies above the
+exponent exactly when `|f(v)| ≥ |g(v)| ^ q` for some smaller rational `q`. -/
 theorem fracPowExponent_lt_iff (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) {c : ℝ} :
     fracPowExponent f g v < c ↔ ∃ q : ℚ≥0, (q : ℝ) < c ∧ v ∈ fracPowGE f g q := by
   refine ⟨fun h ↦ ?_, fun ⟨q, hqc, hq⟩ ↦ (fracPowExponent_le hq).trans_lt hqc⟩
   obtain hg | hg := v.toValuativeRel.vle_total g 1
-  · obtain ⟨q, hq, hqc⟩ := NNRat.exists_cast_btwn h ((fracPowExponent_nonneg f g v).trans_lt h)
+  · obtain ⟨q, hq, hqc⟩ := TauCeti.exists_nnrat_btwn h ((fracPowExponent_nonneg f g v).trans_lt h)
     exact ⟨q, hqc, mem_fracPowGE_of_fracPowExponent_lt hg hgf hq⟩
   · -- If `1 ≤ v(g)`, then `1 ≤ v(g ^ b) < v(f)`, so that `q = 0` satisfies the bound.
     obtain ⟨b, hb⟩ := hgf
@@ -208,7 +208,7 @@ theorem continuousOn_fracPowExponent (f g : A) :
   refine tendsto_order.mpr ⟨fun a ha ↦ ?_, fun c hc ↦ ?_⟩
   · obtain ha0 | ha0 := lt_or_ge a 0
     · exact .of_forall fun w ↦ ha0.trans_le (fracPowExponent_nonneg f g w)
-    obtain ⟨q, haq, hqe⟩ := NNRat.exists_cast_btwn ha (ha0.trans_lt ha)
+    obtain ⟨q, haq, hqe⟩ := TauCeti.exists_nnrat_btwn ha (ha0.trans_lt ha)
     have hg : ¬ v.toValuativeRel.vle 1 g := fun hg ↦
       (ha0.trans_lt ha).ne' (fracPowExponent_eq_zero_of_one_vle hg)
     have hq := mem_fracPowLE.mp (mem_fracPowLE_of_lt_fracPowExponent hqe)
