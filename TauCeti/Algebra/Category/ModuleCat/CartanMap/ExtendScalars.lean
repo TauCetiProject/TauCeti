@@ -147,12 +147,7 @@ theorem finiteProjectiveModulesK0Extend_comp (g : S →+* T) :
   ExactK0.hom_ext fun P ↦ by
     rw [AddMonoidHom.comp_apply, f.finiteProjectiveModulesK0Extend_of,
       g.finiteProjectiveModulesK0Extend_of, (g.comp f).finiteProjectiveModulesK0Extend_of]
-    exact ExactK0.of_congr (ObjectProperty.isoMk _
-      (eqToIso ((g.comp f).finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫
-        (BalancedExtension.cancelBaseChange f g (P := P.obj)).symm.toModuleIso ≪≫
-          eqToIso (by
-            rw [finiteProjectiveModulesExtendScalars_obj_obj,
-              finiteProjectiveModulesExtendScalars_obj_obj])))
+    exact ExactK0.of_congr ((finiteProjectiveModulesExtendScalarsOfCompIso f g _ rfl).app P)
 
 /-! ### Idempotent matrices -/
 
