@@ -102,7 +102,6 @@ theorem shiftedPrincipalSplit_shiftedPrincipal (D : CoefficientModel K I W) (m :
   · exact (added_eq_commonToAdded_add_removedToAdded D m f).symm
 
 /-- An added shifted principal coordinate is its supplied old coefficient. -/
-@[simp]
 theorem shiftedPrincipal_added_coefficient (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (a : AddedIndex m) :
     shiftedPrincipal D m f ((shiftedIndexEquiv m).symm (Sum.inr a)) =
@@ -112,7 +111,6 @@ theorem shiftedPrincipal_added_coefficient (D : CoefficientModel K I W) (m : I �
   exact D.added_apply m f a
 
 /-- A common shifted principal coordinate is its supplied old coefficient. -/
-@[simp]
 theorem shiftedPrincipal_common_coefficient (D : CoefficientModel K I W) (m : I → ℤ)
     (f : W) (c : CommonIndex m) :
     shiftedPrincipal D m f ((shiftedIndexEquiv m).symm (Sum.inl c)) =
@@ -160,6 +158,56 @@ noncomputable def ofOldCoordinates (D : CoefficientModel K I W) (m : I → ℤ)
     (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K) :
     oldCoordinateEquiv D m (ofOldCoordinates D m x z) = (x, z) := by
   rw [ofOldCoordinates, LinearEquiv.apply_symm_apply]
+
+/-- The kernel of the shifted principal map on `W` is equivalent to the Schur kernel. -/
+noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
+    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) :=
+  (LinearMap.kerEquivOfComp (oldCoordinateEquiv D m) (shiftedPrincipalSplit K m)
+    (LinearMap.ext (shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod D m))).trans
+      (kerFstProdCoprodEquiv _ _)
+
+private theorem removedToAdded_eq_zero_of_nonpos (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) : removedToAdded D m = 0 :=
+  LinearMap.ext fun _ => Finsupp.ext fun a => (isEmpty_addedIndex_of_nonpos m hm).false a |>.elim
+
+/-- A nonpos exponent shift has the explicit removed-window kernel. -/
+noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) :
+    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] (RemovedIndex m →₀ K) :=
+  (kerShiftedPrincipalEquiv D m).trans <| LinearEquiv.ofTop _ <|
+    LinearMap.ker_eq_top.2 (removedToAdded_eq_zero_of_nonpos D m hm)
+
+/-- The range of the shifted principal map is the range of the full coefficient block
+`(x, z) ↦ (x, A x + B z)`, transported to the shifted principal coordinates. -/
+theorem range_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
+    LinearMap.range (shiftedPrincipal D m) =
+      (LinearMap.range (fstProdCoprod (commonToAdded D m) (removedToAdded D m))).map
+        (shiftedPrincipalSplit K m).symm.toLinearMap := by
+  rw [shiftedPrincipal, LinearMap.range_comp, LinearEquiv.range_comp]
+
+/-- The kernel equivalence extracts the removed old coordinate. -/
+@[simp] theorem kerShiftedPrincipalEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ)
+    (f : LinearMap.ker (shiftedPrincipal D m)) :
+    (kerShiftedPrincipalEquiv D m f).val = (oldCoordinateEquiv D m f.val).2 := by
+  simp [kerShiftedPrincipalEquiv]
+
+/-- The inverse kernel equivalence reconstructs the zero-common old coordinates. -/
+@[simp] theorem kerShiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (z : LinearMap.ker (removedToAdded D m)) :
+    ((kerShiftedPrincipalEquiv D m).symm z).val = removedSection D m z.val := by
+  simp [kerShiftedPrincipalEquiv, removedSection_apply]
+
+/-- For nonpositive shifts the kernel is computed by its removed old coordinate. -/
+@[simp] theorem kerShiftedPrincipalEquivRemoved_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (f : LinearMap.ker (shiftedPrincipal D m)) :
+    kerShiftedPrincipalEquivRemoved D m hm f = (oldCoordinateEquiv D m f.val).2 := by
+  simp [kerShiftedPrincipalEquivRemoved]
+
+/-- The inverse explicit kernel equivalence reconstructs zero-common old coordinates. -/
+@[simp] theorem kerShiftedPrincipalEquivRemoved_symm_apply (D : CoefficientModel K I W)
+    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (z : RemovedIndex m →₀ K) :
+    ((kerShiftedPrincipalEquivRemoved D m hm).symm z).val = removedSection D m z := by
+  simp [kerShiftedPrincipalEquivRemoved]
 
 end Semiring
 
@@ -218,21 +266,6 @@ theorem shiftedPrincipal_bijective_of_isEmpty [IsEmpty I]
   ⟨shiftedPrincipal_injective_of_nonneg D m (fun i => isEmptyElim i),
     shiftedPrincipal_surjective_of_nonpos D m (fun i => isEmptyElim i)⟩
 
-/-- The kernel of the shifted principal map on `W` is equivalent to the Schur kernel. -/
-noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
-    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] LinearMap.ker (removedToAdded D m) :=
-  (LinearMap.kerEquivOfComp (oldCoordinateEquiv D m) (shiftedPrincipalSplit K m)
-    (LinearMap.ext (shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod D m))).trans
-      (kerFstProdCoprodEquiv _ _)
-
-/-- The range of the shifted principal map is the range of the full coefficient block
-`(x, z) ↦ (x, A x + B z)`, transported to the shifted principal coordinates. -/
-theorem range_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
-    LinearMap.range (shiftedPrincipal D m) =
-      (LinearMap.range (fstProdCoprod (commonToAdded D m) (removedToAdded D m))).map
-        (shiftedPrincipalSplit K m).symm.toLinearMap := by
-  rw [shiftedPrincipal, LinearMap.range_comp, LinearEquiv.range_comp]
-
 /-- The cokernel equivalence in the original shifted principal coordinates. -/
 noncomputable def cokerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
     ((PrincipalIndex I →₀ K) ⧸ LinearMap.range (shiftedPrincipal D m)) ≃ₗ[K]
@@ -246,23 +279,6 @@ private theorem removedToAdded_eq_zero_of_nonneg (D : CoefficientModel K I W)
   LinearMap.ext fun x => by
     rw [show x = 0 from Finsupp.ext fun e => (isEmpty_removedIndex_of_nonneg m hm).false e |>.elim,
       map_zero, LinearMap.zero_apply]
-
-private theorem removedToAdded_eq_zero_of_nonpos (D : CoefficientModel K I W)
-    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) : removedToAdded D m = 0 :=
-  LinearMap.ext fun _ => Finsupp.ext fun a => (isEmpty_addedIndex_of_nonpos m hm).false a |>.elim
-
-/-- The kernel equivalence extracts the removed old coordinate. -/
-@[simp] theorem kerShiftedPrincipalEquiv_apply (D : CoefficientModel K I W) (m : I → ℤ)
-    (f : LinearMap.ker (shiftedPrincipal D m)) :
-    (kerShiftedPrincipalEquiv D m f).val = (oldCoordinateEquiv D m f.val).2 := by
-  simp [kerShiftedPrincipalEquiv]
-
-/-- The inverse kernel equivalence reconstructs the zero-common old coordinates. -/
-@[simp] theorem kerShiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W)
-    (m : I → ℤ) (z : LinearMap.ker (removedToAdded D m)) :
-    ((kerShiftedPrincipalEquiv D m).symm z).val =
-      (oldCoordinateEquiv D m).symm (0, z.val) := by
-  simp [kerShiftedPrincipalEquiv]
 
 /-- The obstruction class is the sheared added coordinate of the principal data. -/
 @[simp] theorem cokerShiftedPrincipalEquiv_mk (D : CoefficientModel K I W) (m : I → ℤ)
@@ -287,13 +303,6 @@ noncomputable def cokerShiftedPrincipalEquivAdded (D : CoefficientModel K I W)
   (cokerShiftedPrincipalEquiv D m).trans <| Submodule.quotEquivOfEqBot _ <|
     LinearMap.range_eq_bot.2 (removedToAdded_eq_zero_of_nonneg D m hm)
 
-/-- A nonpos exponent shift has the explicit removed-window kernel. -/
-noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
-    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) :
-    LinearMap.ker (shiftedPrincipal D m) ≃ₗ[K] (RemovedIndex m →₀ K) :=
-  (kerShiftedPrincipalEquiv D m).trans <| LinearEquiv.ofTop _ <|
-    LinearMap.ker_eq_top.2 (removedToAdded_eq_zero_of_nonpos D m hm)
-
 /-- For nonnegative shifts the obstruction is the sheared added coordinate itself. -/
 @[simp] theorem cokerShiftedPrincipalEquivAdded_mk (D : CoefficientModel K I W)
     (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) (q : PrincipalIndex I →₀ K) :
@@ -307,19 +316,6 @@ noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
     (cokerShiftedPrincipalEquivAdded D m hm).symm a =
       Submodule.Quotient.mk ((shiftedPrincipalSplit K m).symm (0, a)) := by
   simp [cokerShiftedPrincipalEquivAdded]
-
-/-- For nonpositive shifts the kernel is computed by its removed old coordinate. -/
-@[simp] theorem kerShiftedPrincipalEquivRemoved_apply (D : CoefficientModel K I W)
-    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (f : LinearMap.ker (shiftedPrincipal D m)) :
-    kerShiftedPrincipalEquivRemoved D m hm f = (oldCoordinateEquiv D m f.val).2 := by
-  simp [kerShiftedPrincipalEquivRemoved]
-
-/-- The inverse explicit kernel equivalence reconstructs zero-common old coordinates. -/
-@[simp] theorem kerShiftedPrincipalEquivRemoved_symm_apply (D : CoefficientModel K I W)
-    (m : I → ℤ) (hm : ∀ i, m i ≤ 0) (z : RemovedIndex m →₀ K) :
-    ((kerShiftedPrincipalEquivRemoved D m hm).symm z).val =
-      (oldCoordinateEquiv D m).symm (0, z) := by
-  simp [kerShiftedPrincipalEquivRemoved]
 
 end Ring
 
