@@ -324,7 +324,7 @@ section Level
 
 /-- Among rational Hodge substructures inside a filtration step there is a greatest one.
 Their sum is again a rational Hodge substructure. -/
-theorem exists_isGreatest_level (p : ℤ) :
+private theorem exists_isGreatest_level (p : ℤ) :
     ∃ W : RationalHodgeSubstructure hℚ hs, IsGreatest {U | U.WC ≤ hs.F p} W := by
   classical
   let A := {U : RationalHodgeSubstructure hℚ hs // U.WC ≤ hs.F p}
@@ -465,6 +465,7 @@ theorem level_WC_le_piece (p : ℤ) (hn : n = 2 * p) :
   exact level_WC_le_inf p
 
 /-- The ordinary rational Hodge condition is the middle-weight rational level condition. -/
+@[simp]
 theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
     x ∈ (level hℚ hs p).WQ ↔ rationalToComplexMap hℚ ιℂ x ∈ hs.piece p := by
   constructor

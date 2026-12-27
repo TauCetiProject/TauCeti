@@ -303,6 +303,7 @@ theorem rationalToComplexSubmodule_sup (hℚ : IsBaseChange ℚ ιℚ)
     (Submodule.mem_sup_right (rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hz))
 
 /-- Complexification preserves arbitrary joins of rational subspaces. -/
+@[simp]
 theorem rationalToComplexSubmodule_iSup {ι : Sort*} (hℚ : IsBaseChange ℚ ιℚ)
     (hℂ : IsBaseChange ℂ ιℂ) (W : ι → Submodule ℚ Vℚ) :
     rationalToComplexSubmodule hℚ hℂ (⨆ i, W i) =
