@@ -64,7 +64,10 @@ ambient covariant derivative.
   `CovariantDerivative.alongCurveWithin_comp`: parameter-set and field locality and
   reparametrization, with
   `CovariantDerivative.alongCurve_congr` and `CovariantDerivative.alongCurve_comp` their
-  unrestricted cases, and `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
+  unrestricted cases, `CovariantDerivative.alongCurve_comp_const_sub` and
+  `CovariantDerivative.alongCurve_comp_add_const` the reflections and translations of the
+  parameter, for which no regularity is needed, and
+  `CovariantDerivative.alongCurveWithin_congr_covariantDerivative` and
   `CovariantDerivative.alongCurve_congr_covariantDerivative` for congruence in the connection.
 
 ## References
@@ -546,6 +549,22 @@ theorem alongCurve_comp_const_sub (d t : 𝕜) :
   rw [alongCurve_apply, alongCurve_apply, alongCurveInChartWithin_apply,
     alongCurveInChartWithin_apply, hcoord]
   simp only [derivWithin_univ, hchart, deriv_comp_const_sub, map_neg, ← neg_add]
+
+/-- Translating the parameter translates the covariant derivative of a transported field, without
+regularity assumptions on the curve or field. -/
+theorem alongCurve_comp_add_const (c t : 𝕜) :
+    alongCurve cov (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) t = alongCurve cov γ V (t + c) := by
+  have hcoord : sectionCoord 𝕜 (F := E) (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) (γ (t + c)) =
+      fun r ↦ sectionCoord 𝕜 (F := E) γ V (γ (t + c)) (r + c) := by
+    simpa only [Function.comp_def] using sectionCoord_comp (F := E) γ V
+      (fun r ↦ r + c) (γ (t + c))
+  have hchart : deriv (extChartAt I (γ (t + c)) ∘ fun r ↦ γ (r + c)) t =
+      deriv (extChartAt I (γ (t + c)) ∘ γ) (t + c) := by
+    simpa only [Function.comp_def] using
+      deriv_comp_add_const (extChartAt I (γ (t + c)) ∘ γ) c t
+  rw [alongCurve_apply, alongCurve_apply, alongCurveInChartWithin_apply,
+    alongCurveInChartWithin_apply, hcoord]
+  simp only [derivWithin_univ, hchart, deriv_comp_add_const]
 
 /-! ### Finite sums -/
 

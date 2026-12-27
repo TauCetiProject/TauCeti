@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Distributions.Poisson.SmallRate
 import TauCeti.Probability.Distributions.Poisson.Sum
+import TauCeti.Probability.Distributions.Poisson.TotalVariation
 
 /-!
 # Le Cam's inequality
@@ -19,7 +20,9 @@ import TauCeti.Probability.Distributions.Poisson.Sum
 The Bernoulli law on `{0, 1}` has more mass at `1` than the Poisson law of the same positive
 mean. This excess accounts for all the disagreement in `bernoulliPoissonCoupling`, so the
 coupling is optimal. Taking independent copies with possibly different success probabilities
-and summing the coordinates gives Le Cam's bound for the Poisson-binomial law.
+and summing the coordinates gives Le Cam's bound for the Poisson-binomial law. For equal success
+probabilities this compares `Bin(n, p)` with the Poisson law of mean `n p`; changing the mean of
+the Poisson law to any other `r` costs at most `2 |n p - r|`.
 
 We use the normalization in which the total variation distance between probability measures
 is at most two. The sum laws are `map_sum_pi_bernoulliMeasure` and `map_sum_pi_poissonMeasure`.
@@ -33,7 +36,7 @@ is at most two. The sum laws are `map_sum_pi_bernoulliMeasure` and `map_sum_pi_p
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped unitInterval
+open scoped NNReal unitInterval
 
 namespace TauCeti.Probability
 
@@ -66,5 +69,18 @@ theorem tvDist_poissonBinomialMeasure_le_two_mul_sum_sq {ι : Type*} [Fintype ι
   have h := abs_poissonMeasure_real_singleton_one_sub_le (unitInterval.toNNReal (p i))
   rw [unitInterval.coe_toNNReal, abs_sub_comm] at h
   exact (le_abs_self _).trans h
+
+/-- **Le Cam's inequality for binomial laws.** The total variation distance between `Bin(n, p)`
+and the Poisson law of mean `r` is at most `2 (n p² + |n p - r|)`. The second term vanishes when
+the means agree, `r = n p`. -/
+theorem tvDist_binomial_poissonMeasure_le (n : ℕ) (p : I) (r : ℝ≥0) :
+    tvDist (binomial n p) (poissonMeasure r) ≤ 2 * (n * (p : ℝ) ^ 2 + |n * (p : ℝ) - r|) := by
+  have hlecam := tvDist_poissonBinomialMeasure_le_two_mul_sum_sq fun _ : Fin n ↦ p
+  simp only [poissonBinomialMeasure_const, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at hlecam
+  have hmean := tvDist_poissonMeasure_le (n * unitInterval.toNNReal p) r
+  simp only [NNReal.coe_mul, NNReal.coe_natCast, unitInterval.coe_toNNReal] at hmean
+  linarith [tvDist_triangle (binomial n p) (poissonMeasure (n * unitInterval.toNNReal p))
+    (poissonMeasure r), Real.one_sub_le_exp_neg |n * (p : ℝ) - r|]
 
 end TauCeti.Probability

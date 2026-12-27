@@ -62,7 +62,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
-* `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`.
+* `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`,
+  and `TauCeti.slobodeckijEnergy_sum_rpow_le` for finite sums.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_le_of_le`: bounds for the `Lᵖ` norm and the energy
   give a bound for `‖f‖ₚ + [f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
@@ -277,6 +278,19 @@ theorem slobodeckijEnergy_add_rpow_le (hp : 1 ≤ p) (hf : AEStronglyMeasurable 
     simp only [Pi.add_apply, add_sub_add_comm]
   rw [h]
   exact eLpNorm_add_le hp
+
+/-- **Minkowski's inequality for finite sums**: for `1 ≤ p < ∞` the fractional seminorm
+`[f]_{s,p} = ([f]_{s,p}ᵖ) ^ (1 / p)` of a finite sum of a.e. strongly measurable functions is at
+most the sum of their seminorms. -/
+theorem slobodeckijEnergy_sum_rpow_le (hp : 1 ≤ p) (hp' : p ≠ ∞) {ι : Type*} (t : Finset ι)
+    {f : ι → E → X} (hf : ∀ i ∈ t, AEStronglyMeasurable (f i) μ) :
+    slobodeckijEnergy μ s p (∑ i ∈ t, f i) ^ (1 / p.toReal) ≤
+      ∑ i ∈ t, slobodeckijEnergy μ s p (f i) ^ (1 / p.toReal) := by
+  have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp'
+  refine Finset.le_sum_of_subadditive_on_pred (M := E → X)
+    (fun g ↦ slobodeckijEnergy μ s p g ^ (1 / p.toReal)) (AEStronglyMeasurable · μ) ?_
+    (fun _ _ hf hg ↦ slobodeckijEnergy_add_rpow_le hp hf hg) (fun _ _ hf hg ↦ hf.add hg) f hf
+  simp [slobodeckijEnergy_def, ENNReal.zero_rpow_of_pos hq, hq]
 
 end Energy
 

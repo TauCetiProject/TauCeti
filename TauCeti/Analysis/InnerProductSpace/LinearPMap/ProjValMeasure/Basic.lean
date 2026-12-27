@@ -145,6 +145,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- **The Cayley singular point carries no spectral mass.** If `-i` is a resolvent point of `A`
 and its Cayley transform is normal, the spectral projection of `{1}` vanishes, since `1` is not
 an eigenvalue of the Cayley transform. -/
+@[simp]
 theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley]
     (h : -I ∈ A.continuousResolventSet) :
     A.cayley.spectralPVM.proj (Subtype.val ⁻¹' {1}) (measurableSet_preimage_val_singleton 1) =
@@ -154,6 +155,7 @@ theorem cayley_spectralPVM_proj_singleton_one [IsStarNormal A.cayley]
 
 /-- Every diagonal measure of the spectral measure of the Cayley transform assigns mass zero to
 the singular point `1`. -/
+@[simp]
 theorem cayley_diagMeasure_singleton_one [IsStarNormal A.cayley] (h : -I ∈ A.continuousResolventSet)
     (ξ : H) : A.cayley.diagMeasure ξ (Subtype.val ⁻¹' {1}) = 0 := by
   rw [← ContinuousLinearMap.spectralPVM_diag]

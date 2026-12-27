@@ -94,7 +94,6 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : Module.Finite W₂.CoordinateRing φ.intermediateRing :=
     φ.moduleFinite_intermediateRing fun _ ↦ rfl
   have : Module.IsTorsionFree W₁.CoordinateRing φ.intermediateRing :=
@@ -114,23 +113,11 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   -- the ideal of `P` extends to `𝔓`
   have hmap : (CoordinateRing.XYIdeal W₁ x (C y)).map φ.toIntermediateRing = 𝔓.asIdeal :=
     φ.map_XYIdeal_eq_asIdeal_of_valuation_eq h.1 𝔓 h𝔓
-  -- `𝔓` lies over the ideal of `Q`: a function of `W₂` vanishes at `Q` exactly when its pullback
-  -- vanishes at `P`
-  have hlies : 𝔓.asIdeal.LiesOver (CoordinateRing.pointPlace h'.1).asIdeal := ⟨Ideal.ext fun r ↦ by
-    -- the value at `P` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
-    have hval : (CoordinateRing.pointPlace h.1).valuation W₁.FunctionField
-        (algebraMap φ.intermediateRing W₁.FunctionField
-          (algebraMap W₂.CoordinateRing φ.intermediateRing r)) =
-        (((CoordinateRing.pointPlace h.1).valuation W₁.FunctionField).comap
-          (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
-          (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
-      rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
-        RingHom.algebraMap_toAlgebra, Algebra.algebraMap_ofSubsemiring_apply,
-        coe_pullbackToIntermediateRing]
-    rw [Ideal.mem_under,
-      ← (CoordinateRing.pointPlace h'.1).valuation_lt_one_iff_mem (K := W₂.FunctionField),
-      ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
-    exact (Valuation.isEquiv_iff_val_lt_one.mp hP).symm⟩
+  -- `𝔓` lies over the ideal of `Q`
+  have hlies : 𝔓.asIdeal.LiesOver (CoordinateRing.pointPlace h'.1).asIdeal := ⟨by
+    rw [Ideal.under_def, RingHom.algebraMap_toAlgebra]
+    exact (φ.comap_pullbackToIntermediateRing_asIdeal_of_isEquiv 𝔓
+      (CoordinateRing.pointPlace h'.1) (by rwa [h𝔓])).symm⟩
   -- hence the norm of `𝔓` is the ideal of `Q`
   have hnorm : Ideal.relNorm W₂.CoordinateRing 𝔓.asIdeal =
       (CoordinateRing.pointPlace h'.1).asIdeal :=
@@ -170,7 +157,6 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace [IsSepClosed F]
   let _ : Algebra W₂.CoordinateRing φ.intermediateRing := φ.pullbackToIntermediateRing.toAlgebra
   have : IsScalarTower W₂.CoordinateRing φ.intermediateRing W₁.FunctionField :=
     φ.isScalarTower_intermediateRing rfl fun _ ↦ rfl
-  have := φ.isDedekindDomain_intermediateRing fun _ ↦ rfl
   have : FaithfulSMul W₂.CoordinateRing φ.intermediateRing :=
     (faithfulSMul_iff_algebraMap_injective _ _).mpr φ.pullbackToIntermediateRing_injective
   -- the function-field extension along `φ`, over the base field
