@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Localization.Defs
--- Proof-only: `IsLocalization.isDedekindDomain` and
--- `IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain`.
+-- Proof-only: `IsLocalization.isDedekindDomain`.
 import Mathlib.RingTheory.DedekindDomain.Dvr
-import Mathlib.RingTheory.Localization.AsSubring
-import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.DedekindDomain.Prufer
+import TauCeti.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.Localization.Defs
 
 /-!
@@ -67,24 +66,12 @@ theorem exists_mul_eq_or_exists_mul_eq {A K : Type*} [CommRing A] [IsDedekindDom
       ∃ a s : A, a ∈ 𝔭 ∧ s ∉ 𝔭 ∧ x * algebraMap A K a = algebraMap A K s := by
   by_cases hx : x = 0
   · exact .inl ⟨0, 1, 𝔭.primeCompl.one_mem, by simp [hx]⟩
-  by_cases h𝔭 : 𝔭 = ⊥
-  · obtain ⟨a, s, hs, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-    refine .inl ⟨a, s, fun h ↦ nonZeroDivisors.ne_zero hs (by simpa [h𝔭] using h), ?_⟩
-    rw [div_mul_cancel₀ _ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs)]
-  -- The localization at `𝔭`, as a subring of `K`, is a discrete valuation ring.
-  let R := Localization.subalgebra.ofField K 𝔭.primeCompl 𝔭.primeCompl_le_nonZeroDivisors
-  have : IsDiscreteValuationRing R :=
-    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain A h𝔭 R
-  have hR (y : K) (hy : IsLocalization.IsInteger R y) :
-      ∃ a s : A, s ∉ 𝔭 ∧ y = algebraMap A K a * (algebraMap A K s)⁻¹ := by
-    obtain ⟨r, rfl⟩ := hy
-    obtain ⟨a, s, hs, hr⟩ := r.property
-    exact ⟨a, s, hs, hr⟩
-  rcases ValuationRing.isInteger_or_isInteger R x with h | h
-  · obtain ⟨a, s, hs, rfl⟩ := hR _ h
-    exact .inl ⟨a, s, hs, by rw [inv_mul_cancel_right₀
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (𝔭.primeCompl_le_nonZeroDivisors hs))]⟩
-  obtain ⟨a, s, hs, hxa⟩ := hR _ h
+  -- `A_𝔭`, realized inside `K`, is a valuation subring (also when `𝔭 = 0`).
+  have := IsIntegralClosure.preValuationRing_atPrime A K K 𝔭
+  rcases (𝔭.valuationSubringAtPrime K).mem_or_inv_mem x with h | h
+  · obtain ⟨a, s, hs, rfl⟩ := Ideal.mem_valuationSubringAtPrime_iff.mp h
+    exact .inl ⟨a, s, hs, by rw [inv_mul_cancel_right₀ (algebraMap_ne_zero_of_notMem hs)]⟩
+  obtain ⟨a, s, hs, hxa⟩ := Ideal.mem_valuationSubringAtPrime_iff.mp h
   have ha0 : algebraMap A K a ≠ 0 := by
     rintro h0
     rw [h0, zero_mul, inv_eq_zero] at hxa

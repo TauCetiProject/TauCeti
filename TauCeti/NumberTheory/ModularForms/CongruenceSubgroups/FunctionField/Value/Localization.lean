@@ -69,10 +69,8 @@ private theorem apply_ne_infty_of_isIntegral {F : coeffIntermediateField (cuspDa
   -- `k[j]` maps into `ℂ[j]` under the inclusion of `E` into the meromorphic functions.
   have hle : (Algebra.adjoin k {modularFunctionJ N k}).map E.val ≤
       (jPolynomialSubalgebra N).restrictScalars k := by
-    rw [AlgHom.map_adjoin, Set.image_singleton, Algebra.adjoin_le_iff, Set.singleton_subset_iff,
-      SetLike.mem_coe, Subalgebra.mem_restrictScalars, IntermediateField.coe_val,
-      coe_modularFunctionJ]
-    exact Algebra.self_mem_adjoin_singleton ℂ _
+    rw [AlgHom.map_adjoin, Set.image_singleton]
+    exact Algebra.adjoin_le (by simp)
   let φ := (E.val.toRingHom.comp (Algebra.adjoin k {modularFunctionJ N k}).val.toRingHom)
     |>.codRestrict (jPolynomialSubalgebra N) fun a ↦ hle ⟨a, a.property, rfl⟩
   exact mem_holomorphicSubalgebra_range_ofQuotient_iff.mp
