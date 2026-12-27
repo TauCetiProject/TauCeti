@@ -188,6 +188,8 @@ original number; this builds unit parameters from positive reals.
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
+* `Real.nat_sqrt_floor_add_div_le_two_mul_sqrt_add`: for every real `x` and `T = Nat.sqrt ⌊x⌋₊`,
+  `T + x / (T + 1/2) ≤ 2√x + 5/3`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
 * `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
@@ -1245,6 +1247,33 @@ Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural to real `x`. -/
 theorem nat_floor_real_sqrt_eq_nat_sqrt_floor (x : ℝ) : ⌊√x⌋₊ = ⌊x⌋₊.sqrt :=
   (Nat.floor_eq_iff (sqrt_nonneg x)).2
     ⟨nat_sqrt_floor_le_real_sqrt x, real_sqrt_lt_nat_sqrt_floor_add_one x⟩
+
+/-- For every real `x` and `T = Nat.sqrt ⌊x⌋₊`, `T + x / (T + 1/2) ≤ 2√x + 5/3`. This is the
+final numeric step of square-root error bounds that pay `T` for `T` rounding errors and
+`x / (T + 1/2)` for the tail of `∑ 1 / n²` beyond `T`. For `x < 0` the left side is `2x < 0`. -/
+theorem nat_sqrt_floor_add_div_le_two_mul_sqrt_add (x : ℝ) :
+    (⌊x⌋₊.sqrt : ℝ) + x / ((⌊x⌋₊.sqrt : ℝ) + 1 / 2) ≤ 2 * √x + 5 / 3 := by
+  rcases lt_or_ge x 0 with hx | hx
+  · rw [Nat.floor_of_nonpos hx.le, Nat.sqrt_zero, Nat.cast_zero, zero_add, zero_add]
+    have : x / (1 / 2) = 2 * x := by ring
+    linarith [sqrt_nonneg x]
+  set T := ⌊x⌋₊.sqrt
+  have hTle : (T : ℝ) ≤ √x := nat_sqrt_floor_le_real_sqrt x
+  have hTlt : √x < T + 1 := real_sqrt_lt_nat_sqrt_floor_add_one x
+  have hxlt : x < ((T : ℝ) + 1) ^ 2 := by
+    rw [← sq_sqrt hx]
+    gcongr
+  have hsx := sq_sqrt hx
+  rcases Nat.eq_zero_or_pos T with hT | hT
+  · -- For `x < 1` the bound is `2x ≤ 2√x`.
+    rw [hT, Nat.cast_zero, zero_add, zero_add]
+    rw [hT, Nat.cast_zero, zero_add] at hTlt
+    nlinarith [sqrt_nonneg x]
+  · have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+    have hxT : x / ((T : ℝ) + 1 / 2) ≤ T + 5 / 3 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    linarith
 
 /-- The integer part of `√2` is `1`. -/
 @[simp]

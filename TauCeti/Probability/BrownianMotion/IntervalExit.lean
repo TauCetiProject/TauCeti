@@ -103,21 +103,13 @@ private theorem integral_stoppedValue_intervalExit_eq_zero {a b : ℝ} (h0 : (0 
     (Filtration.stronglyAdapted_natural hWm).adapted.isStoppingTime_hittingAfter_compl_of_isOpen
       hWc isOpen_Ioo 0
   have hfin_ae := hW.ae_hittingAfter_compl_Ioo_ne_top 0 a b; simp only [zero_add] at hfin_ae
-  refine tendsto_nhds_unique (tendsto_integral_of_dominated_convergence (f := stoppedValue W τ)
-    (fun _ ↦ max |a| |b|)
-    (fun n : ℕ ↦ ((martingale_stoppedProcess_intervalExit hW hWm hWc a b).integrable
-      (n : ℝ≥0)).aestronglyMeasurable)
-    (integrable_const _) (fun n ↦ .of_forall fun ω ↦ by
-      have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
-        (zero_le : (0 : ℝ≥0) ≤ n) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
-      exact Real.norm_eq_abs _ ▸ abs_le_max_abs_abs hmem.1 hmem.2)
-    (hfin_ae.mono fun ω hfin ↦ tendsto_nhds_of_eventually_eq
-      ((WithTop.eventually_min_natCast_eq hfin).mono fun _ hn ↦ by
-        simp only [stoppedProcess_eq_stoppedValue_apply, stoppedValue, τ, hn])))
-    ((tendsto_const_nhds (x := (0 : ℝ))).congr fun n ↦ by
-      rw [(hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
-        |>.integral_stoppedProcess_eq (.of_forall fun ω ↦ (hWc ω).isRightContinuous) hτ (n : ℝ≥0)]
-      simp [hW0])
+  refine ((hW.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hWm).martingale
+    |>.integral_stoppedValue_eq_of_norm_stoppedProcess_le
+      (.of_forall fun ω ↦ (hWc ω).isRightContinuous) hτ hfin_ae (integrable_const (max |a| |b|))
+      fun t ↦ .of_forall fun ω ↦ ?_).trans (by simp [hW0])
+  have hmem := (hWc ω).stoppedProcess_hittingAfter_compl_Ioo_mem_Icc
+    (zero_le : (0 : ℝ≥0) ≤ t) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
+  exact Real.norm_eq_abs _ ▸ abs_le_max_abs_abs hmem.1 hmem.2
 
 private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
     Integrable (fun ω ↦ ((Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0).untopA : ℝ)) P := by

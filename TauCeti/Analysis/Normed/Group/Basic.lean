@@ -37,6 +37,7 @@ values there.
 
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
+If `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`, then `f a b → ξ b` for every `b`.
 
 A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
@@ -89,6 +90,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eventually_norm_mul_lt` -- eventually near `0`, `‖x‖ * R < ρ` for any `ρ > 0`.
 * `Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt` -- eventual bounds `‖g i‖ < r` for
   all `r > s` pass to `f` when `‖f i - g i‖ → 0`.
+* `TauCeti.tendsto_of_forall_eventually_norm_sub_add_norm_le` -- `f a b → ξ b` for every `b`
+  when `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
 * `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
@@ -289,6 +292,16 @@ theorem zero_notMem_of_forall_le_norm {E : Type*} [SeminormedAddGroup E] {U : Se
     (hU : ∃ ε > 0, ∀ r ∈ U, ε ≤ ‖r‖) : (0 : E) ∉ U := by
   obtain ⟨ε, hε, h⟩ := hU
   exact fun h0 ↦ (h 0 h0).not_gt (by simpa using hε)
+
+/-- If `‖f a b - ξ b‖ + ‖g a b‖` tends to zero along `l` uniformly in `b`, then `f a b` tends to
+`ξ b` for every `b`, whatever the error term `g`. -/
+theorem tendsto_of_forall_eventually_norm_sub_add_norm_le {α β V W : Type*}
+    [SeminormedAddCommGroup V] [SeminormedAddGroup W] {l : Filter α} {f : α → β → V}
+    {g : α → β → W} {ξ : β → V} (h : ∀ ε > 0, ∀ᶠ a in l, ∀ b, ‖f a b - ξ b‖ + ‖g a b‖ ≤ ε)
+    (b : β) : Tendsto (fun a ↦ f a b) l (𝓝 (ξ b)) :=
+  Metric.tendsto_nhds.2 fun ε hε ↦ (h (ε / 2) (half_pos hε)).mono fun a ha ↦ by
+    rw [dist_eq_norm]
+    linarith [ha b, norm_nonneg (g a b)]
 
 /-- A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. -/
 theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h : ‖a‖ < ‖z‖) :
