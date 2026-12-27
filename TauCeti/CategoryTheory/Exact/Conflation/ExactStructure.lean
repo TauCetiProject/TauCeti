@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Exact.Conflation
 public import TauCeti.CategoryTheory.Exact.Product
 public import TauCeti.CategoryTheory.Exact.ShortComplex
 import TauCeti.CategoryTheory.Exact.ThreeByThree
-import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # The exact category of conflations
@@ -298,12 +297,6 @@ theorem biprodShortComplexFunctor_map_hom_τ₃ {X Y : C × C} (φ : X ⟶ Y) :
 
 /-- The split-sequence functor is additive. -/
 instance : (biprodShortComplexFunctor E).Additive :=
-  -- The pointwise biproduct of the two projections is additive, being a binary product of
-  -- additive functors.
-  have : (pointwiseBinaryBicone (CategoryTheory.Prod.fst C C)
-      (CategoryTheory.Prod.snd C C)).pt.Additive :=
-    (additiveFunctor (C × C) C).prop_of_isLimit (pointwiseBinaryBicone.isBilimit _ _).isLimit
-      (by rintro ⟨_ | _⟩ <;> dsimp [additiveFunctor] <;> infer_instance)
   lift_additive _ _
 
 /-- The split-sequence functor is exact: on a pair of conflations, its subobject and quotient

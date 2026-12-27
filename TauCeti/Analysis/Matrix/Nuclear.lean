@@ -42,6 +42,8 @@ orthogonality is `⟪Δ₁, Δ₂⟫_𝕜 = 0`).
   attainment of matrix trace duality for both the nuclear norm and the `ℓ²` operator norm.
 * `Matrix.isGreatest_re_trace_conjTranspose_mul`: the nuclear norm is the greatest real trace
   pairing over the operator-norm unit ball.
+* `Matrix.norm_eq_nuclear_of_forall_apply_eq_trace_conjTranspose_mul`: the nuclear norm is the
+  dual norm of the `ℓ²` operator norm, for functionals represented in the trace pairing.
 * `Matrix.nuclear_toEuclideanLin_add_of_twoSidedOrthogonal`:
   `‖A + B‖₁ = ‖A‖₁ + ‖B‖₁` whenever `Aᴴ * B = 0` and `A * Bᴴ = 0`.
 * `Matrix.exists_lowRank_decomposition`:
@@ -156,6 +158,25 @@ theorem isGreatest_re_trace_conjTranspose_mul (A : Matrix m n 𝕜) :
   simpa only [(toEuclideanLin (m := m) (n := n) (𝕜 := 𝕜)).surjective.exists,
     opNorm_toEuclideanLin, trace_adjoint_comp_toEuclideanLin] using
     A.toEuclideanLin.isGreatest_re_trace_adjoint_comp
+
+/-- **The nuclear norm is the dual norm of the `ℓ²` operator norm**: a continuous linear
+functional `φ` on matrices represented in the trace pairing by `G`, that is
+`φ Z = (Gᴴ * Z).trace` for every `Z`, has norm `‖G‖₁`. In particular this computes the dual norm
+`‖fderiv 𝕜 f W‖` of the derivative of a function `f` on matrices with the `ℓ²` operator norm,
+from its trace-pairing gradient. -/
+theorem norm_eq_nuclear_of_forall_apply_eq_trace_conjTranspose_mul (G : Matrix m n 𝕜)
+    {φ : Matrix m n 𝕜 →L[𝕜] 𝕜} (hφ : ∀ Z, φ Z = (Gᴴ * Z).trace) :
+    ‖φ‖ = nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) G.toEuclideanLin := by
+  refine le_antisymm (φ.opNorm_le_bound (apply_nonneg _ _) fun Z ↦ ?_) ?_
+  · rw [hφ]
+    exact norm_trace_conjTranspose_mul_le_nuclear_mul_l2_opNorm G Z
+  · obtain ⟨U, hU, hUG⟩ := exists_l2_opNorm_le_one_trace_conjTranspose_mul_eq_nuclear G
+    have hsymm : (Gᴴ * U).trace = star (Uᴴ * G).trace := by
+      rw [← trace_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose]
+    have hφU : ‖φ U‖ = nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) G.toEuclideanLin := by
+      rw [hφ, hsymm, norm_star, hUG]
+      exact RCLike.norm_of_nonneg (apply_nonneg _ _)
+    exact hφU.symm.le.trans (φ.unit_le_opNorm U hU)
 
 end TraceDuality
 

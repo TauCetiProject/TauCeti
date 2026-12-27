@@ -22,14 +22,11 @@ open TensorProduct TauCeti TauCeti.Algebra
 
 namespace TauCeti.PositiveInvolutionRealExamples
 
-/-- The identity of `ℚ` is a positive involution. -/
-theorem rat_pos (x : ℚ) (hx : x ≠ 0) : 0 < semisimpleReducedTrace ℚ ℚ (x * star x) := by
-  simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx
-
-/-- Its real extension is positive on `ℝ ⊗[ℚ] ℚ`. -/
+/-- The identity of `ℚ` is a positive involution, and its real extension is positive on
+`ℝ ⊗[ℚ] ℚ`. -/
 example (v : ℝ ⊗[ℚ] ℚ) (hv : v ≠ 0) :
     0 < Module.Dual.baseChange ℝ (semisimpleReducedTrace ℚ ℚ) (v * star v) :=
-  PositiveInvolution.iff_real.1 rat_pos v hv
+  PositiveInvolution.iff_real.1 (fun _ ↦ semisimpleReducedTrace_self_mul_star_pos) v hv
 
 /-- At `√2 ⊗ 1` the real extension takes the value `2`. -/
 example : Module.Dual.baseChange ℝ (semisimpleReducedTrace ℚ ℚ)

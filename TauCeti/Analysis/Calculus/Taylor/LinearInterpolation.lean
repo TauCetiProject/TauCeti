@@ -18,7 +18,10 @@ of `w` at `t + s` differs from the linear interpolant of its values at the endpo
 midpoint interpolation residual `M h² / 8` of
 `TauCeti.norm_sub_half_smul_add_le_of_lipschitzOnWith`, and integrated over `s ∈ [0, h]` it
 gives `M h³ / 12`, the constant of the trapezoidal rule. The constant is attained by `w r = r²`,
-whose residual is `-s (h - s)` with `M = 2`.
+whose residual is `-s (h - s)` with `M = 2`. If the interpolant takes arbitrary values `p` and `q`
+at the nodes instead of `w t` and `w (t + h)`, the bound increases by
+`(1 - s / h) ‖w t - p‖ + (s / h) ‖w (t + h) - q‖`
+(`TauCeti.norm_sub_sub_div_smul_sub_le_add_of_lipschitzOnWith`).
 
 The bound is the weighted sum of the forward and the backward first-order Taylor residuals at
 `t + s` (`TauCeti.norm_sub_sub_smul_le_of_lipschitzOnWith`), with weights `s / h` and
@@ -77,6 +80,31 @@ theorem norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith
         · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hq1)]
           exact mul_le_mul_of_nonneg_left h₂ (sub_nonneg.2 hq1)
     _ = M * (q * h) * (h - q * h) / 2 := by ring
+
+/-- **Linear interpolation between perturbed node values.** If `w` has derivative `w' r` within
+`[a, b]` at every `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `a ≤ t`,
+`0 ≤ s ≤ h`, `t + h ≤ b` and any vectors `p` and `q`, the value of `w` at `t + s` differs from the
+linear interpolant between `p` at `t` and `q` at `t + h` by at most the interpolation residual plus
+the linear interpolant between the errors at the two nodes:
+`‖w (t + s) - p - (s / h) • (q - p)‖ ≤
+M s (h - s) / 2 + (1 - s / h) ‖w t - p‖ + (s / h) ‖w (t + h) - q‖`.
+At `p = w t` and `q = w (t + h)` this is `norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith`. -/
+theorem norm_sub_sub_div_smul_sub_le_add_of_lipschitzOnWith
+    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
+    (hM : LipschitzOnWith M w' (Icc a b)) (ht : a ≤ t) (hs : 0 ≤ s) (hsh : s ≤ h)
+    (hth : t + h ≤ b) (p q : E) :
+    ‖w (t + s) - p - (s / h) • (q - p)‖ ≤
+      M * s * (h - s) / 2 + (1 - s / h) * ‖w t - p‖ + s / h * ‖w (t + h) - q‖ := by
+  have hh : 0 ≤ h := hs.trans hsh
+  have heq : w (t + s) - p - (s / h) • (q - p) =
+      (w (t + s) - w t - (s / h) • (w (t + h) - w t)) + (1 - s / h) • (w t - p) +
+        (s / h) • (w (t + h) - q) := by
+    module
+  rw [heq]
+  refine norm_add₃_le.trans (add_le_add (add_le_add
+    (norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith hw hM ht hs hsh hth) ?_) ?_)
+  · rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (div_le_one_of_le₀ hsh hh))]
+  · rw [norm_smul, Real.norm_of_nonneg (div_nonneg hs hh)]
 
 /-- **The midpoint interpolation residual.** If `w` has derivative `w' r` within `[a, b]` at every
 `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `a ≤ t`, `0 ≤ h` and `t + h ≤ b`,

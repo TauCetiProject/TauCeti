@@ -64,21 +64,15 @@ theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (J w) = �
         (b i : ℝ → V) =ᵐ[μ₁] e i := by
   set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
   have hJJ (v : V) : Jc (Jc v) = -v := J.apply_apply v
-  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
-    have h₀ := hL₀.two_mul_finrank
-    have h₁ := hL₁.two_mul_finrank
-    omega
-  have hSymm : ∀ᵐ t ∂μ₁, ∀ u v : V,
-      ⟪(0 : Lp (V →L[ℝ] V) ∞ μ₁) t u, Jc v⟫ = ⟪Jc u, (0 : Lp (V →L[ℝ] V) ∞ μ₁) t v⟫ :=
-    (Lp.coeFn_zero ..).mono fun t ht u v ↦ by
-      rw [ht]
-      simp
+  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V :=
+    hL₀.finrank_add_finrank hL₁
   obtain ⟨ι, b, x, lam, c, hc, hx⟩ :=
     PathSobolev.exists_hilbertBasis_compLpL_comp_boundaryValueOperator_eq_smul
       (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
       J.isInvertible_toContinuousLinearMap
       (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
-      (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg) hSymm
+      (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
+      (PathSobolev.ae_inner_zero_apply_comm Jc)
       (PathSobolev.isInvertible_boundaryValueOperator_zero hL hdim)
   suffices key : ∀ i, ∃ e : ℝ → V, lam i ≠ 0 ∧ (∀ t, HasDerivAt e ((-lam i) • J (e t)) t) ∧
       e 0 ∈ L₀ ∧ e 1 ∈ L₁ ∧ (b i : ℝ → V) =ᵐ[μ₁] e by

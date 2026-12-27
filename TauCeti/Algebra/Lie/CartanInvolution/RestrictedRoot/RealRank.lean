@@ -25,8 +25,9 @@ The real rank `LieAlgebra.realRank L` of a real Lie algebra `L` is defined as th
 (`LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`): any two Cartan involutions are conjugate
 (`LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_eq`), and the conjugating automorphism
 carries maximal abelian subspaces of `𝔭_θ` to those of `𝔭_θ'`; for one `θ` any two maximal abelian
-subspaces of `𝔭` are conjugate (`LieEquiv.IsMaximalAbelianInP.exists_lieEquiv_map_eq`), so they
-have the same dimension (`LieEquiv.IsMaximalAbelianInP.finrank_eq`).
+subspaces of `𝔭` are conjugate
+(`LieEquiv.IsMaximalAbelianInP.exists_mem_adjointFixedSubgroup_map_eq`), so they have the same
+dimension (`LieEquiv.IsMaximalAbelianInP.finrank_eq`).
 
 Consequently the real rank is the dimension of the span of the restricted roots, that is the rank
 of the restricted root system, and it is additive over a decomposition of `L` into ideals, in

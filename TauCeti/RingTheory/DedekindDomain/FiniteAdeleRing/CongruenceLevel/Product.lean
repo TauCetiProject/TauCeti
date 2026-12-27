@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Determinant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
@@ -52,7 +53,11 @@ completed ideal `NÔ`
   `mixedLevel_univ`, `mixedLevel_zero`: comparison with the uniform levels.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_mem_mixedLevel_iff`: a matrix placed at a
   single place `v` (`IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL`) lies in the mixed
-  level exactly when it lies in the local factor at `v`.
+  level exactly when it lies in the local factor at `v`;
+  `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_map_proj_mem_mixedLevel`: the component at
+  `v` of an element of the mixed level, placed at `v`, lies in it;
+  `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_diagonal_mem_mixedLevel`: so does
+  `diag(u, 1)` placed at `v`, for a unit `u` of `𝒪_v`.
 * `IsDedekindDomain.FiniteAdeleRing.mixedLevel_le_mixedLevel`: increasing the depths or the
   set of `K₁` places shrinks the level.
 * `IsDedekindDomain.FiniteAdeleRing.mixedLevel_congr`: only the `K₁` places in the support of
@@ -210,12 +215,31 @@ theorem ofAdicCompletionGL_mem_mixedLevel_iff {n : HeightOneSpectrum R →₀ �
     {g : GL (Fin 2) (v.adicCompletion K)} :
     ofAdicCompletionGL K v g ∈ mixedLevel K n T ↔
       g ∈ localLevel0 K v (n v) ∧ (v ∈ T → g ∈ localLevel1 K v (n v)) := by
-  rw [mem_mixedLevel_iff]
-  refine ⟨fun h ↦ by simpa using h v, fun h u ↦ ?_⟩
-  obtain rfl | hu := eq_or_ne u v
-  · simpa using h
-  · simp only [map_proj_ofAdicCompletionGL_of_ne hu]
-    exact ⟨one_mem _, fun _ ↦ one_mem _⟩
+  rw [← Subgroup.mem_comap, mixedLevel, comap_ofAdicCompletionGL_iInf]
+  split_ifs with hv
+  · simpa [hv] using fun h ↦ localLevel1_le_localLevel0 K v _ h
+  · simp [hv]
+
+/-- **A mixed level contains the component at `v` of each of its elements, placed at `v`**: for
+`g` in the mixed level, the matrix with component `g_v` at `v` and `1` elsewhere is in it too. -/
+theorem ofAdicCompletionGL_map_proj_mem_mixedLevel {n : HeightOneSpectrum R →₀ ℕ}
+    {T : Set (HeightOneSpectrum R)} {g : GL (Fin 2) 𝔸ᶠ[R, K]} (hg : g ∈ mixedLevel K n T)
+    (v : HeightOneSpectrum R) :
+    ofAdicCompletionGL K v
+      (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K) g) ∈
+        mixedLevel K n T :=
+  ofAdicCompletionGL_mem_mixedLevel_iff.2 (mem_mixedLevel_iff.1 hg v)
+
+/-- For a unit `u` of `𝒪_v`, the matrix `diag(u, 1)` placed at `v` lies in every mixed level: its
+lower left entry is `0` and its lower right entry is `1`. -/
+theorem ofAdicCompletionGL_diagonal_mem_mixedLevel {v : HeightOneSpectrum R}
+    (u : (v.adicCompletionIntegers K)ˣ) (n : HeightOneSpectrum R →₀ ℕ)
+    (T : Set (HeightOneSpectrum R)) :
+    ofAdicCompletionGL K v (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype
+      (GeneralLinearGroup.diagonal ![u, 1])) ∈ mixedLevel K n T := by
+  rw [ofAdicCompletionGL_mem_mixedLevel_iff]
+  exact ⟨map_subtype_mem_localLevel0_iff.2 (GL2K0.diagGL_mem _ u),
+    fun _ ↦ map_subtype_mem_localLevel1_iff.2 (GL2K1.diagGL_mem _ u)⟩
 
 variable (K)
 

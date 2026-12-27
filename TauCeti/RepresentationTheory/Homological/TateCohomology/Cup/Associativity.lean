@@ -138,7 +138,7 @@ private theorem cup_assoc_of_add_one (M N P : Rep k G) {p q s r₂ r : ℤ} (hs 
       (dimensionShiftDownι_comp_indBotCounit P)).map (tensorLeft N)).ShortExact :=
     dimensionShiftDownSES_tensorLeft_shortExact P N
   -- The downward sequence of `P` is split, hence so is its tensor product with `N`.
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit P)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse (rightInverse_indBotCounit P)
   have hρN := Rep.leftInverse_whiskerLeft N (dimensionShiftDownι P) hρ
   have hMN : (((ShortComplex.mk (dimensionShiftDownι P) (indBotCounit P)
       (dimensionShiftDownι_comp_indBotCounit P)).map (tensorLeft N)).map

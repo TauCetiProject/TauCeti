@@ -34,8 +34,9 @@ The subgroup `E₀(F)` depends on the integral model, but only up to changes of 
 such a change `C` carries the integral model of `C • W` to `C` applied to that of `W`, and the
 isomorphism `(C • W)(F) ≃+ W(F)` it induces carries `E₀` onto `E₀`, since it preserves the points
 with a pole in `x` and acts on the reductions of the others by the reduction of `C`. In particular
-the index `[W(F) : E₀(F)]` is unchanged, which is what lets it be computed on whichever integral
-model of `W` is most convenient, such as the one at which Tate's algorithm stops.
+the index `[W(F) : E₀(F)]` is unchanged, which is what lets it be computed on any model related to
+`W` by a change of variables over `O`. For a change of variables over `F` between integral models
+it can change.
 
 The sequence is also right-exact when `O` is Henselian, for instance complete: the reduction
 homomorphism is then surjective. This is Hensel's lemma applied to the Weierstrass equation in

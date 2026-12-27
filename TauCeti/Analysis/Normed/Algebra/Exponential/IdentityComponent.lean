@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Exponentials and the identity component of the unit group of a Banach algebra
@@ -96,21 +97,8 @@ products of exponential units.** A unit `u` lies in it exactly when
 `u = expUnit x₁ * ⋯ * expUnit xₖ` for some list `[x₁, …, xₖ]` of elements of `A`. -/
 theorem mem_connectedComponentOfOne_iff_exists_prod_expUnit {u : Aˣ} :
     u ∈ Subgroup.connectedComponentOfOne Aˣ ↔ ∃ l : List A, (l.map expUnit).prod = u := by
-  refine ⟨fun hu ↦ ?_, fun ⟨l, hl⟩ ↦ hl ▸ list_prod_map_expUnit_mem_connectedComponentOfOne l⟩
-  -- The exponential units are closed under inversion, so the subgroup they generate is the
-  -- submonoid they generate, whose elements are finite products.
-  rw [← closure_range_expUnit_eq_connectedComponentOfOne, ← Subgroup.mem_toSubmonoid,
-    Subgroup.closure_toSubmonoid] at hu
-  induction hu using Submonoid.closure_induction with
-  | mem v hv =>
-    rcases hv with ⟨x, rfl⟩ | ⟨x, hx⟩
-    · exact ⟨[x], by simp⟩
-    · exact ⟨[-x], by simp [hx]⟩
-  | one => exact ⟨[], by simp⟩
-  | mul v w _ _ hv hw =>
-    obtain ⟨l₁, rfl⟩ := hv
-    obtain ⟨l₂, rfl⟩ := hw
-    exact ⟨l₁ ++ l₂, by simp⟩
+  rw [← closure_range_expUnit_eq_connectedComponentOfOne]
+  exact Subgroup.mem_closure_range_iff_exists_list_prod fun x ↦ ⟨-x, expUnit_neg x⟩
 
 /-- **The identity component of the unit group of a Banach algebra consists of the finite
 products of exponentials.** A unit `u` lies in it exactly when `u = exp x₁ * ⋯ * exp xₖ` for some

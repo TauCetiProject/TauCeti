@@ -14,7 +14,10 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 When `E` and `E[X]/(P)` are CM fields, the presentation of the finite adeles of `E[X]/(P)` from
 `Global.Adeles.AdjoinRoot` respects complex conjugation
-(`AdjoinRoot.aeval_finiteAdele_map_star_comp`).
+(`AdjoinRoot.aeval_finiteAdele_map_star_comp`). Consequently, if `q` divides a power of
+`X * N'(v) - N`, where `v` represents the conjugate of the root and `N'` conjugates the
+coefficients of `N`, then `N = root · star N` at the adelic root of `q`
+(`TauCeti.NumberField.IsCMField.root_mul_star_aeval_eq_of_dvd_pow`).
 
 ## Provenance
 
@@ -54,3 +57,24 @@ theorem aeval_finiteAdele_map_star_comp [IsCMField E] [IsCMField (AdjoinRoot P)]
   exact (Polynomial.map_aeval_eq_aeval_map h q _).symm
 
 end AdjoinRoot
+
+namespace TauCeti.NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {q : E[X]} [Fact (Irreducible q)]
+  [IsCMField (AdjoinRoot q)]
+
+/-- If `v` represents the conjugate of the root of `q` and `q` divides a power of
+`X * N'(v) - N`, where `N'` conjugates the coefficients of `N`, then at the root of `q` in the
+finite adeles of `E[X]/(q)` the value of `N` is the root times the conjugate of that value. -/
+theorem root_mul_star_aeval_eq_of_dvd_pow {v : E[X]}
+    (hv : AdjoinRoot.mk q v = star (AdjoinRoot.root q)) {N : 𝔸ᶠ[E][X]} {m : ℕ}
+    (h : q.map (algebraMap E 𝔸ᶠ[E]) ∣
+      (X * (N.map (starRingEnd 𝔸ᶠ[E])).comp (v.map (algebraMap E 𝔸ᶠ[E])) - N) ^ m) :
+    algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q) *
+        star (aeval (algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q)) N) =
+      aeval (algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q)) N := by
+  rw [← AdjoinRoot.aeval_finiteAdele_eq_zero_iff, map_pow] at h
+  have h0 := eq_zero_of_pow_eq_zero h
+  rwa [map_sub, map_mul, aeval_X, AdjoinRoot.aeval_finiteAdele_map_star_comp hv, sub_eq_zero] at h0
+
+end TauCeti.NumberField.IsCMField

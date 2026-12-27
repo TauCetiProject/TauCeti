@@ -88,16 +88,12 @@ variable {R' C : Type*} [CommSemiring R'] [CommRing C] [Algebra R' C] [Invertibl
 theorem schwarzian_map_mul {σ : B →+* C} {v : Cˣ} (hσ : ∀ b, D' (σ b) = v * σ (D b)) (u : Bˣ) :
     D'.schwarzian (Units.map (σ : B →* C) u * v) =
       (v : C) ^ 2 * σ (D.schwarzian u) + D'.schwarzian v := by
-  have h2 : σ ⅟(2 : B) = ⅟(2 : C) :=
-    (invOf_eq_right_inv (TauCeti.two_mul_map_invOf_two σ)).symm
   have hu : D'.logDeriv (.ofMul (Units.map (σ : B →* C) u)) = v * σ (D.logDeriv (.ofMul u)) := by
-    simp only [logDeriv_apply, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass, hσ, smul_eq_mul,
-      map_mul]
-    ring
+    simpa using D.logDeriv_map D' (T := (v : C) • σ.toSemilinearMap) (u := u) (by simpa using hσ u)
   have hv : D' v = v * D'.logDeriv (.ofMul v) := by
     simp
   simp only [schwarzian_def, ofMul_mul, map_add, hu, leibniz, hσ, smul_eq_mul, map_sub, map_pow,
-    map_mul, h2, hv]
+    map_mul, TauCeti.map_invOf_ofNat, hv]
   linear_combination (-(v : C) * σ (D.logDeriv (.ofMul u)) * D'.logDeriv (.ofMul v)) *
     invOf_mul_self (2 : C)
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.Data.Rat.EqOneOrNegOnePair
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
@@ -27,6 +28,8 @@ rational number, since `𝔸_{ℚ,f}^× = ℚ_{>0} · Ô_ℚ^×`.
   `K` inside `𝔸ᶠ[K]` is `±1`.
 * `NumberField.exists_pos_algebraMap_mul_finiteAdeleExtension_eq`: a finite idele of `ℚ`, read in
   `𝔸ᶠ[K]`, times a positive rational number is the image of a unit of `Ô_ℚ`.
+* `NumberField.scalar_zhatUnitsMap_mem_range_integralGL`: the scalar matrices of `Ô_ℚ^×` lie in
+  `GL_n(Ô_K)`.
 
 ## References
 
@@ -118,5 +121,19 @@ theorem exists_pos_algebraMap_mul_finiteAdeleExtension_eq (a : (𝔸ᶠ[ℚ])ˣ)
   rw [h, map_mul, finiteAdeleExtension_algebraMap, coe_zhatUnitsMap, ← mul_assoc,
     ← map_mul]
   simp [hq.ne']
+
+/-- The scalar matrix of a unit of `Ô_ℚ`, read in `𝔸ᶠ[K]`, lies in `GL_n(Ô_K)`. -/
+theorem scalar_zhatUnitsMap_mem_range_integralGL {n : Type*} [Fintype n] [DecidableEq n]
+    (ε : (integralAdeles ℤ ℚ)ˣ) :
+    Matrix.GeneralLinearGroup.scalar n (zhatUnitsMap K ε) ∈ (integralGL K n (R := 𝓞 K)).range := by
+  refine mem_range_integralGL_iff.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · rcases eq_or_ne i j with rfl | h
+    · simpa [-coe_zhatUnitsMap, -mem_integralAdeles] using zhatUnitsMap_mem_integralAdeles ε
+    · simp [h, zero_mem, -mem_integralAdeles]
+  · rw [← map_inv, ← map_inv]
+    rcases eq_or_ne i j with rfl | h
+    · simpa [-coe_zhatUnitsMap, -map_inv, -mem_integralAdeles] using
+        zhatUnitsMap_mem_integralAdeles (E := K) ε⁻¹
+    · simp [h, zero_mem, -map_inv, -mem_integralAdeles]
 
 end NumberField

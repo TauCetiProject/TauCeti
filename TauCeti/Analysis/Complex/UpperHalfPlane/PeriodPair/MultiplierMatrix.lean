@@ -43,9 +43,7 @@ theorem exists_smul_eq_and_denom_eq_of_mem_leftOrder {τ : ℍ} {α : ℂ} {n : 
   let A : FixedDetMatrix (Fin 2) ℤ n :=
     ⟨!![a, b; c, d], by rw [Matrix.det_fin_two_of]; exact_mod_cast hdet⟩
   let g := toGLReal (Int.natCast_ne_zero.mpr hn) A
-  have hpos : 0 < g.det.val := by
-    simp only [g, det_toGLReal]
-    exact_mod_cast Nat.pos_of_ne_zero hn
+  have hpos : 0 < g.det.val := det_toGLReal_pos (by exact_mod_cast Nat.pos_of_ne_zero hn) A
   simp only [periodPair_ω₁, periodPair_ω₂, mul_one] at hab hcd
   have hden : denom g τ = α := by
     simp only [g, denom, toGLReal_apply, Complex.ofReal_intCast]

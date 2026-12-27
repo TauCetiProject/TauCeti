@@ -98,11 +98,12 @@ local notation "K_w" => MonoidHom.range (GeneralLinearGroup.map (n := ι)
 
 omit [IsCMField E] in
 private theorem isOpen_integralSubgroup : IsOpen (K_w : Set (GL ι (w.adicCompletion E))) :=
-  Valued.isOpen_range_generalLinearGroup_map_valuationSubring ι
+  (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).isOpen_range
 
 omit [IsCMField E] in
 private theorem isCompact_integralSubgroup : IsCompact (K_w : Set (GL ι (w.adicCompletion E))) :=
-  Valued.isCompact_range_generalLinearGroup_map_valuationSubring ι
+  (isCompact_range (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring
+    (K := w.adicCompletion E) ι).continuous :)
 
 /-! ### Averaging a cuspidal function over conjugation by `GL_n(O_w)` -/
 

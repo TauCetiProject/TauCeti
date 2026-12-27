@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
+public import TauCeti.NumberTheory.NumericalSemigroup.Basic
 -- Proof-only: a rational place forces the constant field to be exact.
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: the places over the field of constants are the places over the base field.
@@ -55,6 +56,9 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
 * `TauCeti.Place.card_weierstrassGaps`: the Weierstrass gap theorem: a rational place of a
   function field with integrally closed constants and genus `g` has exactly `g` gaps.
 * `TauCeti.Place.one_mem_weierstrassGaps`: the first gap is `1`.
+* `TauCeti.Place.coe_weierstrassGaps_eq_numericalGaps`: if every element of a numerical semigroup
+  `S` with at most `g` gaps is a pole number at a rational place, the Weierstrass gaps there are
+  the gaps of `S`.
 * `TauCeti.Place.natCast_injOn_weierstrassGaps`: in characteristic zero or at least `2g - 1`, the
   Weierstrass gaps are pairwise distinct in `k`.
 * `TauCeti.Place.isGap_iff_exists_mem_riemannRochSpace_ord_eq`: for a divisor `W` satisfying the
@@ -370,6 +374,19 @@ theorem one_mem_weierstrassGaps (hF : IsFunctionField k F)
   have hcard := P.card_weierstrassGaps hF hP
   rw [hempty, Finset.card_empty] at hcard
   omega
+
+/-- **Weierstrass gaps from a numerical semigroup of pole numbers**: at a rational place `P` of a
+function field of genus `g`, if every element of a numerical semigroup `S` is a pole number and
+`S` has at most `g` gaps, then the Weierstrass gaps at `P` are exactly the gaps of `S`. Every
+Weierstrass gap lies outside `S`, and both sets have `g` elements. -/
+theorem coe_weierstrassGaps_eq_numericalGaps (hF : IsFunctionField k F) {P : Place k F}
+    (hP : P.degree = 1) {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
+    (hpole : ∀ n ∈ S, P.IsPoleNumber n) (hg : S.numericalGenus ≤ genus k F) :
+    (P.weierstrassGaps : Set ℕ) = S.numericalGaps := by
+  refine Set.eq_of_subset_of_ncard_le (fun n hn ↦ ?_) ?_ hS.finite_numericalGaps
+  · exact (AddSubmonoid.mem_numericalGaps _).mpr fun hmem ↦
+      (P.isGap_iff_not_isPoleNumber n).mp ((P.mem_weierstrassGaps_iff n).mp hn).2.2 (hpole n hmem)
+  · rwa [Set.ncard_coe_finset, P.card_weierstrassGaps hF hP, ← AddSubmonoid.numericalGenus_def]
 
 /-! ### Gaps and the canonical divisor -/
 
