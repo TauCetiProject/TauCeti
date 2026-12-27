@@ -143,14 +143,10 @@ coefficient `b_n` of every orthogonal system is `α_n`. No condition on the size
 needed. -/
 theorem IsOrthogonal.recB_eq_alpha {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (n : ℕ) : recB μ p n = alpha μ n := by
-  rw [recB_def, alpha_def]
   rcases le_or_gt (n : ℕ∞) μ.support.encard with hn | hn
-  · have hc : (p n).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
-    rw [normSqX_eq_pairing, normSqX_eq_pairing, normSq_def, normSq_def,
-      hp.eq_C_leadingCoeff_mul_monic hint hn, mul_left_comm]
-    simp only [pairing_C_mul_left, pairing_C_mul_right]
-    rw [mul_div_mul_left _ _ hc, mul_div_mul_left _ _ hc]
-  · rw [hp.normSq_eq_zero_of_encard_support_le hn.le,
+  · exact (recB_C_mul (leadingCoeff_ne_zero.2 (hp.ne_zero n))
+      (hp.eq_C_leadingCoeff_mul_monic hint hn)).trans (recB_monic μ n)
+  · rw [recB_def, alpha_def, hp.normSq_eq_zero_of_encard_support_le hn.le,
       (isOrthogonal_monic hint).normSq_eq_zero_of_encard_support_le hn.le, div_zero, div_zero]
 
 /-- `β_n` is `0` for `n = 0` and `h_n / h_{n-1}` otherwise. -/
@@ -321,14 +317,8 @@ theorem recA_orthonormal (μ : Measure ℝ) (n : ℕ) :
 depend on the standardization. -/
 @[simp]
 theorem recB_orthonormal (μ : Measure ℝ) (n : ℕ) : recB μ (orthonormal μ) n = alpha μ n := by
-  have hX : normSqX μ (orthonormal μ) n =
-      (√(normSq μ (monic μ) n))⁻¹ ^ 2 * normSqX μ (monic μ) n := by
-    rw [normSqX_def, normSqX_def, ← integral_const_mul]
-    congr 1
-    funext x
-    rw [orthonormal_def, eval_mul, eval_C]
-    ring
-  rw [recB_def, hX, normSq_orthonormal, alpha_def, inv_pow, Real.sq_sqrt (normSq_nonneg _ _ _)]
+  rw [recB_def, normSqX_C_mul (orthonormal_def μ n), normSq_orthonormal, alpha_def, inv_pow,
+    Real.sq_sqrt (normSq_nonneg _ _ _)]
   split_ifs with h
   · rw [h, div_zero, div_zero]
   · rw [div_one, inv_mul_eq_div]

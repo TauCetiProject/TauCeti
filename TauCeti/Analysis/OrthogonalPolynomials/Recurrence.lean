@@ -41,6 +41,7 @@ coefficient forms of `b_n` and `c_n` (DLMF 18.2.11); telescoping the first one g
   `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, for a support of more than `n` points.
 * `X_mul_eq_recurrence`: the second form of the recurrence for an orthogonality measure,
   `x p_0 = a_0 p_1 + b_0 p_0` and `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n`.
+* `recB_C_mul`: rescaling a polynomial by a nonzero constant preserves `b_n`.
 * `recB_eq_coeff`: `b_n = k'_n/k_n - k'_{n+1}/k_{n+1}`.
 * `recC_add_two_eq_coeff`, `recC_one_eq_coeff`: `c_n` in terms of the coefficients of `x^{n-2}`
   in `p_n` and of `x^{n-1}` in `p_{n+1}`.
@@ -94,6 +95,12 @@ theorem recA_def (p : ℕ → ℝ[X]) (n : ℕ) :
 /-- `b_n` is the ratio `h'_n / h_n`. -/
 theorem recB_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     recB μ p n = normSqX μ p n / normSq μ p n := (rfl)
+
+/-- The second-form coefficient `b_n` is unchanged by nonzero rescaling of `p n`, even
+if its squared norm vanishes. -/
+theorem recB_C_mul {q : ℕ → ℝ[X]} {n : ℕ} {c : ℝ} (hc : c ≠ 0) (h : p n = C c * q n) :
+    recB μ p n = recB μ q n := by
+  rw [recB_def, recB_def, normSqX_C_mul h, normSq_C_mul h, mul_div_mul_left _ _ (pow_ne_zero 2 hc)]
 
 /-- `c_n` is `0` for `n = 0` and `a_{n-1} h_n / h_{n-1}` otherwise. -/
 theorem recC_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
@@ -173,8 +180,8 @@ theorem X_mul_eq_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) 
     X * p n = C (recA p n) * p (n + 1) + C (recB μ p n) * p n + C (recC μ p n) * p (n - 1) := by
   set k := (p n).leadingCoeff
   have hk : k ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
-  have hpos (j : ℕ) (hj : j ≤ n) : 0 < normSq μ p j := normSq_pos_of_natDegree_lt hint
-    (hp.ne_zero j) (by rw [hp.natDegree_eq]; exact (Nat.cast_le.2 hj).trans_lt hn)
+  have hne (j : ℕ) (hj : j ≤ n) : normSq μ p j ≠ 0 :=
+    (hp.normSq_eq_zero_iff hint).not.mpr (not_le.mpr ((Nat.cast_le.2 hj).trans_lt hn))
   set R := X * p n - C (recB μ p n) * p n - C (recC μ p n) * p (n - 1)
   -- `R / k_n` is monic of degree `n + 1`
   have hR : IsMonicOfDegree (C k⁻¹ * R) (n + 1) := by
@@ -199,14 +206,12 @@ theorem X_mul_eq_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) 
           hp.pairing_eq_zero m j hj'.ne', mul_zero, sub_zero]
       · -- `j = n - 1`: `⟨x p_n, p_{n-1}⟩ = a_{n-1} h_n = c_n h_{n-1}`
         rw [hp.pairing_X_mul_pred hint, Nat.add_sub_cancel, ← normSq_def, recC_succ,
-          div_mul_cancel₀ _ (hpos j j.le_succ).ne', sub_self]
+          div_mul_cancel₀ _ (hne j j.le_succ), sub_self]
     · -- `j = n`: `⟨x p_n, p_n⟩ = h'_n = b_n h_n`
       have hlow : recC μ p j * pairing μ (p (j - 1)) (p j) = 0 := by
-        rcases j with _ | m
-        · rw [recC_zero, zero_mul]
-        · rw [Nat.add_sub_cancel, hp.pairing_eq_zero m (m + 1) m.succ_ne_self.symm, mul_zero]
+        cases j <;> simp [hp.pairing_eq]
       rw [hlow, sub_zero, ← normSqX_eq_pairing, ← normSq_def, recB_def,
-        div_mul_cancel₀ _ (hpos j le_rfl).ne', sub_self]
+        div_mul_cancel₀ _ (hne j le_rfl), sub_self]
   -- so `R / k_n` is `monic μ (n + 1)`, and `a_n p_{n+1} = k_n monic μ (n + 1)`
   have hn' : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard := by exact_mod_cast Order.add_one_le_of_lt hn
   have hmon := eq_monic hint hn' hR.monic hR.natDegree_eq fun q hq ↦ by

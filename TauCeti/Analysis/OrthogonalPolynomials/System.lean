@@ -40,6 +40,9 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
   form for weighted point masses; `normSq_pos_of_natDegree_lt`: for finite moments, `h_n > 0` when
   `p n ≠ 0` has degree less than the number of points of the support, and
   `IsOrthogonalityMeasure.normSq_pos` for an orthogonality measure.
+* `normSq_C_mul`, `normSqX_C_mul`: both moments scale quadratically, even at scale zero.
+* `IsOrthogonal.normSq_eq_zero_iff`: with finite moments, vanishing is equivalent to the
+  support having at most `n` points for any orthogonal system.
 * `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for finite moments and `p n = monic μ n`,
   `h_n = 0` exactly when the support has at most `n` points, and then `orthonormal μ n = 0`
   (`orthonormal_eq_zero_of_encard_le`).
@@ -131,6 +134,17 @@ theorem normSqX_eq_pairing (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSqX μ p n = pairing μ (X * p n) (p n) := by
   simp only [normSqX_def, pairing_def, eval_mul, eval_X, mul_assoc, sq]
 
+/-- Scaling a polynomial by a constant scales its squared norm by the square of the constant. -/
+theorem normSq_C_mul {q : ℕ → ℝ[X]} {n : ℕ} {c : ℝ} (h : p n = C c * q n) :
+    normSq μ p n = c ^ 2 * normSq μ q n := by
+  rw [normSq_def, normSq_def, h, pairing_C_mul_left, pairing_C_mul_right, ← mul_assoc, sq]
+
+/-- The first moment of the squared polynomial obeys the same scaling law. -/
+theorem normSqX_C_mul {q : ℕ → ℝ[X]} {n : ℕ} {c : ℝ} (h : p n = C c * q n) :
+    normSqX μ p n = c ^ 2 * normSqX μ q n := by
+  rw [normSqX_eq_pairing, normSqX_eq_pairing, h, mul_left_comm, pairing_C_mul_left,
+    pairing_C_mul_right, ← mul_assoc, sq]
+
 /-- `h₀` of the monic system is `μ.real Set.univ = (μ Set.univ).toReal`: the total mass `μ(ℝ)`
 when `μ` is finite, and `0` when it is infinite. -/
 @[simp]
@@ -210,8 +224,7 @@ theorem orthonormal_eq_zero_of_encard_le
 `h_n` of `monic μ n` is `0`, where `orthonormal μ n` is the junk value `0`. -/
 theorem normSq_orthonormal (μ : Measure ℝ) (n : ℕ) :
     normSq μ (orthonormal μ) n = if normSq μ (monic μ) n = 0 then 0 else 1 := by
-  rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
-    ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (normSq_nonneg _ _ _)]
+  rw [normSq_C_mul (orthonormal_def μ n), inv_pow, Real.sq_sqrt (normSq_nonneg _ _ _)]
   split_ifs with h
   · rw [h, mul_zero]
   · exact inv_mul_cancel₀ h
@@ -321,6 +334,13 @@ system is `0`. No moment need be finite; if `pₙ²` is not integrable, then `h�
   rw [← hLa]
   calc L (p n) = L (p n %ₘ w + w * (p n /ₘ w)) := by rw [modByMonic_add_div]
     _ = 0 := by rw [map_add, hr, hq, add_zero]
+
+/-- With finite moments, an orthogonal polynomial has zero squared norm exactly when its
+degree is at least the cardinality of the support. -/
+theorem normSq_eq_zero_iff (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ) {n : ℕ} :
+    normSq μ p n = 0 ↔ μ.support.encard ≤ n := by
+  refine ⟨fun h ↦ le_of_not_gt fun hn ↦ ?_, hp.normSq_eq_zero_of_encard_support_le⟩
+  exact (normSq_pos_of_natDegree_lt hint (hp.ne_zero n) (by rwa [hp.natDegree_eq n])).ne' h
 
 /-- With finite moments, a member `p n` of an orthogonal system is orthogonal to every polynomial
 of degree `< n` (DLMF §18.2(iii)). -/
