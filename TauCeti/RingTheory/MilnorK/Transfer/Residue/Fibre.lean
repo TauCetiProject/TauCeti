@@ -13,7 +13,6 @@ import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Galois
-import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -160,10 +159,14 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot [I
     rw [_root_.map_sub, sub_eq_zero, map_sum, ← hres,
       degreeMap_algebraMap_towerTransfer_of_splits h (fun y ↦ Normal.splits inferInstance y),
       Algebra.IsSeparable.finInsepDegree_eq, one_smul, map_sum]
-    refine Fintype.sum_bijective (f ∘ (algEquivEquivAlgHom F E).symm)
-      (hfb.comp (Equiv.bijective _)) _ _ fun σ ↦ ?_
-    exact degreeMilnorResidue_degreeMap_algEquiv_of_surjective v _ (w j) _ _ _ _ (h' _)
-      ((algEquivEquivAlgHom F E).symm σ) (hf _) (himm _).2 x
+    rw [← (algEquivEquivAlgHom F E).sum_comp]
+    refine Fintype.sum_bijective f hfb _ _ fun σ ↦ ?_
+    have hσ : ((algEquivEquivAlgHom F E σ : E →ₐ[F] E) : E →+* E) = (σ : E →+* E) := by
+      ext
+      simp
+    rw [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, hσ]
+    exact degreeMilnorResidue_degreeMap_algEquiv_of_surjective v _ (w j) _ _ _ _ (h' _) σ (hf σ)
+      (himm _).2 x
   rw [← sub_eq_zero]
   simpa [Algebra.finrank_eq_one_iff_bijective_algebraMap.2 ⟨RingHom.injective _, (himm j).2⟩]
     using finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero key

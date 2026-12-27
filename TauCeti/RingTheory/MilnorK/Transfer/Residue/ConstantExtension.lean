@@ -137,6 +137,8 @@ theorem degreeRatFuncInftyResidue_towerTransfer [FiniteDimensional F E] {l₀ : 
       (fun _ : Unit ↦ (infty E).valuation) (existsUnique_integers_infty_eq hX) _ (ht F)
       (fun _ ↦ _) (fun _ ↦ ht E) h (fun _ ↦ h') (by rwa [finrank_ratFunc_eq_finrank hX]) x,
     Fintype.sum_unique, ← degreeMap_degreeRatFuncInftyResidue _ (ht E)]
-  exact (degreeMap_algebraMap_towerTransfer_of_finrank_eq h₀ h' hd.symm _).symm
+  -- The structure maps of the residue fields over `F` and `E` are these isomorphisms.
+  simpa only [RingHom.algebraMap_toAlgebra] using
+    (degreeMap_algebraMap_towerTransfer_of_finrank_eq h₀ h' hd.symm _).symm
 
 end TauCeti.MilnorK

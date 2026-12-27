@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
+import Mathlib.RingTheory.Polynomial.Ideal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.RingTheory.Valuation.Basic
@@ -59,6 +60,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
+* `ValuationSubring.isIntegral_iff_forall_comap_eq`: the integral closure of `O` in `L` is the
+  intersection of the extensions of `O` to `L`.
 * `ValuationSubring.exists_mk0_valuation_eq` and `ValuationSubring.unitsMap_valuation_surjective`:
   every unit of the value group is the valuation of a nonzero element.
 * `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
@@ -630,6 +633,37 @@ theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x
   isIntegral_iff_forall_algebraMap_mem.trans <| forall_congr' fun B ↦ by
     simp only [IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
       Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
+
+/-- **The integral closure is the intersection of the extensions.** An element of an extension `L`
+of `K`, algebraic or not, is integral over a valuation subring `O` of `K` exactly when it lies in
+every valuation subring of `L` restricting to `O`. -/
+theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x : L} :
+    IsIntegral O x ↔ ∀ W : ValuationSubring L, W.comap (algebraMap K L) = O → x ∈ W := by
+  refine ⟨fun hx W hW ↦ (isIntegral_iff_forall_comap_le O).1 hx W hW.ge, fun h ↦ ?_⟩
+  by_contra hx
+  -- The maximal ideal of `O` and `x⁻¹` generate a proper ideal `I` of `O[x⁻¹]`.
+  have hx0 : x ≠ 0 := by rintro rfl; exact hx isIntegral_zero
+  let := invertibleOfNonzero hx0
+  let B := Algebra.adjoin O {⅟x}
+  let y : B := ⟨⅟x, Algebra.subset_adjoin rfl⟩
+  let I : Ideal B := (IsLocalRing.maximalIdeal O).map (algebraMap O B) ⊔ .span {y}
+  have hI : I ≠ ⊤ := fun eq ↦ hx <| by
+    obtain ⟨p, hp, hpx⟩ :=
+      Algebra.exists_aeval_invOf_eq_zero_of_idealMap_adjoin_sup_span_eq_top (⅟x) _
+        (IsLocalRing.maximalIdeal.isMaximal O).ne_top eq
+    have hu : IsUnit p.leadingCoeff := of_not_not fun hn ↦ by simpa using sub_mem hn hp
+    refine ⟨Polynomial.C (hu.unit⁻¹ : Oˣ).val * p, ?_, ?_⟩
+    · simp [Polynomial.Monic]
+    · rw [invOf_invOf] at hpx
+      rw [← Polynomial.aeval_def, map_mul, hpx, mul_zero]
+  -- A valuation subring `W ⊇ O[x⁻¹]` whose nonunits contain `I` restricts to `O`, and `x ∉ W`.
+  obtain ⟨W, hBW, hW⟩ := Ideal.image_subset_nonunits_valuationSubring (A := B.toSubring) I hI
+  have hxW : x ∉ W := (W.inv_mem_nonunits_iff.1 (invOf_eq_inv x ▸
+    hW ⟨y, Ideal.mem_sup_right (Ideal.subset_span rfl), rfl⟩)).resolve_left hx0
+  have hOW : O ≤ W.comap (algebraMap K L) := fun a ha ↦ hBW (B.algebraMap_mem ⟨a, ha⟩)
+  refine hxW (h W (eq_of_le_of_nonunits_le hOW fun a ha ↦ ?_).symm)
+  obtain ⟨haO, ham⟩ := mem_nonunits_iff_exists_mem_maximalIdeal.1 ha
+  exact mem_nonunits_comap.2 (hW ⟨_, Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ham), rfl⟩)
 
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/

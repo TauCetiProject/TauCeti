@@ -76,17 +76,16 @@ theorem of_isIntegral_valuationSubring {M Θ : Type*} [Field M] [LinearOrderedCo
   have : Algebra.IsAlgebraic K L :=
     isAlgebraic_of_isFractionRing v.valuationSubring w.valuationSubring K L
   -- The valuation subring of `w` is contained in that of `u`, and both restrict to that of `v`.
-  have hle : w.valuationSubring ≤ (u.comap (algebraMap L M)).valuationSubring := fun x hx ↦ by
-    have hint := ((Algebra.IsIntegral.isIntegral (R := v.valuationSubring)
-      (⟨x, hx⟩ : w.valuationSubring)).algebraMap (B := L)).map
-        (IsScalarTower.toAlgHom v.valuationSubring L M)
-    obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.1
-      (hint.tower_top (A := u.valuationSubring))
-    exact (congrArg u hy).ge.trans y.property
-  refine ⟨(isEquiv_iff_valuationSubring _ _).2
-    (ValuationSubring.eq_of_le_of_comap_eq (K := K) hle ?_)⟩
-  rw [comap_valuationSubring_eq v w, valuationSubring_comap,
-    ValuationSubring.comap_comap_algebraMap, comap_valuationSubring_eq v u]
+  have hu : (u.comap (algebraMap L M)).valuationSubring.comap (algebraMap K L) =
+      v.valuationSubring := by
+    rw [valuationSubring_comap, ValuationSubring.comap_comap_algebraMap,
+      comap_valuationSubring_eq v u]
+  have hle : w.valuationSubring ≤ (u.comap (algebraMap L M)).valuationSubring := fun x hx ↦
+    (ValuationSubring.isIntegral_iff_forall_comap_le _).1
+      ((Algebra.IsIntegral.isIntegral (R := v.valuationSubring)
+        (⟨x, hx⟩ : w.valuationSubring)).algebraMap (B := L)) _ hu.ge
+  exact ⟨(isEquiv_iff_valuationSubring _ _).2 (ValuationSubring.eq_of_le_of_comap_eq (K := K) hle
+    ((comap_valuationSubring_eq v w).trans hu.symm))⟩
 
 end HasExtension
 

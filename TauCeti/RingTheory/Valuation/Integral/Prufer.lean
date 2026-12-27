@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Localization.Integral
-import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
@@ -49,8 +48,6 @@ The bound on the number of maximal ideals is the bound `[L : K]` on the number o
   `O`-algebra with fraction field algebraic over `K` are valuation rings.
 * `ValuationSubring.extensionEquivMaximalSpectrum`: the extensions of `O` to `L` correspond to
   the maximal ideals of the integral closure of `O` in `L`.
-* `ValuationSubring.isIntegral_iff_forall_comap_eq`: the integral closure of `O` in `L` is the
-  intersection of the extensions of `O` to `L`.
 * `ValuationSubring.finite_maximalSpectrum_integralClosure`,
   `ValuationSubring.card_maximalSpectrum_integralClosure_le_finrank`: for `L / K` finite, the
   integral closure has finitely many, indeed at most `[L : K]`, maximal ideals.
@@ -138,38 +135,6 @@ private theorem valuation_algebraMap_integralClosure_le_one_of_comap_eq
     W.val.valuation (algebraMap (integralClosure O L) L b) ≤ 1 :=
   (W.val.valuation_le_one_iff _).mpr
     ((integralClosure_toSubring_le_iff W.val).mpr W.property.ge b.property)
-
-variable (O) in
-/-- **The integral closure is the intersection of the extensions.** An element of an extension `L`
-of `K`, algebraic or not, is integral over a valuation subring `O` of `K` exactly when it lies in
-every valuation subring of `L` restricting to `O`. -/
-theorem isIntegral_iff_forall_comap_eq {x : L} :
-    IsIntegral O x ↔ ∀ W : ValuationSubring L, W.comap (algebraMap K L) = O → x ∈ W := by
-  refine ⟨fun hx W hW ↦ (isIntegral_iff_forall_comap_le O).1 hx W hW.ge, fun h ↦ ?_⟩
-  by_contra hx
-  -- The maximal ideal of `O` and `x⁻¹` generate a proper ideal `I` of `O[x⁻¹]`.
-  have hx0 : x ≠ 0 := by rintro rfl; exact hx isIntegral_zero
-  let := invertibleOfNonzero hx0
-  let B := Algebra.adjoin O {⅟x}
-  let y : B := ⟨⅟x, Algebra.subset_adjoin rfl⟩
-  let I : Ideal B := (IsLocalRing.maximalIdeal O).map (algebraMap O B) ⊔ .span {y}
-  have hI : I ≠ ⊤ := fun eq ↦ hx <| by
-    obtain ⟨p, hp, hpx⟩ :=
-      Algebra.exists_aeval_invOf_eq_zero_of_idealMap_adjoin_sup_span_eq_top (⅟x) _
-        (IsLocalRing.maximalIdeal.isMaximal O).ne_top eq
-    have hu : IsUnit p.leadingCoeff := of_not_not fun hn ↦ by simpa using sub_mem hn hp
-    refine ⟨.C (hu.unit⁻¹ : Oˣ).val * p, ?_, ?_⟩
-    · simp [Monic]
-    · rw [invOf_invOf] at hpx
-      rw [← aeval_def, map_mul, hpx, mul_zero]
-  -- A valuation subring `W ⊇ O[x⁻¹]` whose nonunits contain `I` restricts to `O`, and `x ∉ W`.
-  obtain ⟨W, hBW, hW⟩ := Ideal.image_subset_nonunits_valuationSubring (A := B.toSubring) I hI
-  have hxW : x ∉ W := (W.inv_mem_nonunits_iff.1 (invOf_eq_inv x ▸
-    hW ⟨y, Ideal.mem_sup_right (Ideal.subset_span rfl), rfl⟩)).resolve_left hx0
-  have hOW : O ≤ W.comap (algebraMap K L) := fun a ha ↦ hBW (B.algebraMap_mem ⟨a, ha⟩)
-  refine hxW (h W (eq_of_le_of_nonunits_le hOW fun a ha ↦ ?_).symm)
-  obtain ⟨haO, ham⟩ := mem_nonunits_iff_exists_mem_maximalIdeal.1 ha
-  exact mem_nonunits_comap.2 (hW ⟨_, Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ham), rfl⟩)
 
 /-- **Extensions are centred at maximal ideals.** A valuation subring `W` of `L` centred at a prime
 `P` of the integral closure of `O` in `L` restricts to `O` exactly when `P` is maximal. -/
