@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.SatoTate.Rationality
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Group.Center
 import TauCeti.NumberTheory.SatoTate.Hodge.WeightOne
-import TauCeti.NumberTheory.SatoTate.Torus
 
 /-!
 # The Sato–Tate axioms and the Lefschetz condition
@@ -196,7 +195,8 @@ theorem isSatoTateGroup_uSpClosed_two :
     IsSatoTateGroup (HodgeNumbers.weightOne 1) (uSpClosed 2) where
   isSelfDual := (isSelfDual_iff_of_odd odd_one).2 (toSubgroup_uSpClosed 2).le
   hodgeCondition := hodgeCondition_uSpClosed_two
-  isRational := isRational_uSpClosed_two
+  -- The closed numerals `2` and `1 + 1` reduce to each other, so this is the case `g = 1`.
+  isRational := isRational_uSpClosed 1
 
 /-! ### The Lefschetz condition -/
 
@@ -278,11 +278,10 @@ variable (g : ℕ) in
 /-- `USp(g + g)` satisfies the Lefschetz condition: it is connected, so it is its own identity
 component. -/
 theorem isLefschetz_uSpClosed : IsLefschetz (uSpClosed (g + g)) := by
-  refine isLefschetz_of_ambientConnectedComponentOfOne_eq_USp ?_
-  rw [toSubgroup_uSpClosed]
-  refine le_antisymm (Subgroup.ambientConnectedComponentOfOne_le _) fun x hx ↦ ?_
-  rw [← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
-  exact (isConnected_USp g).isPreconnected.subset_connectedComponentIn (one_mem _) subset_rfl hx
+  have := (numComponents_eq_one_iff _).mp (numComponents_uSpClosed g)
+  exact isLefschetz_of_ambientConnectedComponentOfOne_eq_USp <|
+    (le_antisymm (Subgroup.ambientConnectedComponentOfOne_le _)
+      (Subgroup.le_ambientConnectedComponentOfOne le_rfl)).trans (toSubgroup_uSpClosed _)
 
 /-- Conjugation by `g ∈ USp(d)` carries the Lefschetz group of `G` onto that of its conjugate
 `K`. -/

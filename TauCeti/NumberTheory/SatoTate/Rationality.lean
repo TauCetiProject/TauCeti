@@ -53,7 +53,7 @@ the characteristic polynomials of its elements have integer coefficients.
 * `TauCeti.SatoTate.exists_int_integral_prod_coeff_componentMeasure_one`: every mixed moment on
   the identity component is an integer.
 * `TauCeti.SatoTate.isRational_of_preconnectedSpace`: connected closed subgroups are rational;
-  `TauCeti.SatoTate.isRational_uSpClosed_two`: so is `USp(2) = SU(2)`.
+  `TauCeti.SatoTate.isRational_uSpClosed`: so is `USp(g + g)`.
 * `TauCeti.SatoTate.isRational_iff_of_finite`: a finite subgroup is rational exactly when every
   coefficient of every element is an integer.
 * `TauCeti.SatoTate.isRational_conj_iff`: rationality is invariant under conjugation in `U(d)`,
@@ -174,9 +174,9 @@ theorem isRational_of_preconnectedSpace (G : ClosedSubgroup (U d))
   rw [componentMeasure_eq_haarProb]
   exact exists_int_integral_prod_coeff G n
 
-/-- The connected group `USp(2) = SU(2)` is rational. -/
-theorem isRational_uSpClosed_two : IsRational (uSpClosed 2) :=
-  have := (numComponents_eq_one_iff (uSpClosed 2)).mp (numComponents_uSpClosed_two)
+/-- The connected group `USp(g + g)` is rational. -/
+theorem isRational_uSpClosed (g : ℕ) : IsRational (uSpClosed (g + g)) :=
+  have := (numComponents_eq_one_iff _).mp (numComponents_uSpClosed g)
   isRational_of_preconnectedSpace _
 
 /-- **Finite rational groups.** A finite subgroup of `U(d)` is rational exactly when the
