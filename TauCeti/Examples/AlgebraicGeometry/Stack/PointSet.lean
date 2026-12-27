@@ -17,7 +17,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Class
 # Topological spaces of points of stacks: examples
 
 * The identity atlas of a scheme `U` recovers the topology of `U`, and an étale atlas of an
-  algebraic space `F` recovers the topology of `|F|`.
+  algebraic space `F` recovers the topology of the points of its stack, which is that of `|F|`.
 * For a discrete group `G` and a field `k`, the points of the classifying stack `BG` over `Spec k`,
   the quotient stack of the trivial action of `G` on `Spec k`, form a one-point space. Every
   morphism to `BG` from a nonempty scheme, in particular the projection `Spec k ⟶ BG` and its
@@ -48,32 +48,23 @@ theorem isHomeomorph_pointSetOfHom_id (U : Scheme.{u}) :
     (funext pointSetOfHom_id).trans (coe_schemeHomeomorphPointSet U).symm]
   exact (schemeHomeomorphPointSet U).isHomeomorph
 
-/-- An étale atlas of an algebraic space `F` is a smooth atlas of its stack; it induces the topology
-of the points of the stack, which `Spaces.pointSet.homeomorphOfStack` identifies with that of
+/-- An étale atlas of an algebraic space `F` is a smooth atlas of its stack, so it induces the
+topology of the points of the stack. `Spaces.pointSet.homeomorphOfStack` identifies this space with
 `|F|`. -/
 theorem isOpen_iff_of_etaleAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U : Scheme.{u}}
     {a : Scheme.fppfTopology.yoneda.obj U ⟶ F} (ha : Spaces.EtaleAtlas a.hom)
-    {W : Set (Spaces.pointSet F.obj)} :
-    IsOpen W ↔ IsOpen (Spaces.pointSet.ofHom a.hom ⁻¹' W) := by
-  rw [← (Spaces.pointSet.homeomorphOfStack F).isOpen_preimage, ha.smoothAtlas.isOpen_iff]
-  refine iff_of_eq (congrArg IsOpen (Set.ext fun u ↦ ?_))
-  exact iff_of_eq (congrArg (· ∈ W)
-    ((Spaces.pointSet.homeomorphOfStack_apply _).trans
-      (Spaces.pointSet.ofStackEquiv_pointSetOfHom a u)))
+    {W : Set (ofSheaf F).toSchPseudofunctor.pointSet} :
+    IsOpen W ↔ IsOpen (pointSetOfHom (ofSheafMap a) ⁻¹' W) :=
+  ha.smoothAtlas.isOpen_iff
 
 /-! ### The classifying stack of a discrete group over a field -/
 
 variable (G : Type u) [Group G] [TopologicalSpace G] [DiscreteTopology G]
 
-/-- The constant sheaf of groups `G`, whose sections over `T` are the continuous maps `T → G`. -/
-@[expose] def constantGroup : Sheaf Scheme.fppfTopology.{u} GrpCat.{u} :=
-  ⟨continuousMapPresheafGrp G, Presheaf.IsSheaf.of_le Scheme.fppfTopology_le_fpqcTopology
-    (isSheaf_fpqcTopology_continuousMapPresheafGrp G)⟩
-
 variable (S : Scheme.{u})
 
 /-- The trivial action of `G` on a scheme `S`. -/
-@[expose] def trivialAction : Sheaf.MulActionSheaf (constantGroup G) where
+@[expose] def trivialAction : Sheaf.MulActionSheaf (continuousMapSheafGrp G) where
   sheaf := Scheme.fppfTopology.yoneda.obj S
   mulAction _ :=
     { smul _ x := x

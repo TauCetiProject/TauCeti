@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -478,21 +478,14 @@ theorem exists_relativePicardToFppfSheaf_app_eq_map_and_mem_range {T : Over S}
           (relativePicardFppfSheaf f).obj.map g.op σ := by
   have h := Presheaf.imageSieve_mem (Scheme.fppfTopology.over S)
     (relativePicardToFppfSheaf f) σ
-  rw [GrothendieckTopology.mem_over_iff,
-    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at h
-  obtain ⟨R, ⟨hsurj, hprop⟩, hR⟩ := h
-  obtain ⟨_, _, hg, ht⟩ := hsurj t
-  cases hg with
-  | @of Y g hg =>
-    have : Flat g := (hprop hg).1
-    have : LocallyOfFinitePresentation g := (hprop hg).2
-    have hmem := hR Y g hg
-    rw [Sieve.overEquiv_iff] at hmem
-    obtain ⟨b, hb⟩ := hmem
-    obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
-    let U := Over.mk (g ≫ T.hom)
-    let ψ : U ⟶ T := Over.homMk g
-    exact ⟨U, ψ, g.isOpenMap, ht, a, hb⟩
+  rw [GrothendieckTopology.mem_over_iff] at h
+  obtain ⟨Y, g, hopen, hmem, ht⟩ := Scheme.exists_isOpenMap_mem_range_of_mem_fppfTopology h t
+  rw [Sieve.overEquiv_iff] at hmem
+  obtain ⟨b, hb⟩ := hmem
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
+  let U := Over.mk (g ≫ T.hom)
+  let ψ : U ⟶ T := Over.homMk g
+  exact ⟨U, ψ, hopen, ht, a, hb⟩
 
 /-- Restricting a represented Picard sheaf section pulls back its line-bundle class. -/
 @[simp]
