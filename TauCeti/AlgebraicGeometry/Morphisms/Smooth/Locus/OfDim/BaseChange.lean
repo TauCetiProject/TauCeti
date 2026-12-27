@@ -8,9 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -69,23 +67,16 @@ theorem preimage_smoothLocusOfDim_eq_of_etale (f : X' ⟶ X) [Etale f] [f.IsOver
     rw [← h]
     simpa using (inferInstance : SmoothOfRelativeDimension (0 + d)
       (f ∣_ smoothLocusOfDim R X d ≫ (smoothLocusOfDim R X d).toScheme ↘ Spec (.of R)))
-  · -- The image `W` of `X'_sm^{(d)}` is open, and `X'_sm^{(d)} ⟶ W` is an étale surjection.
-    let V' := smoothLocusOfDim R X' d
-    let W : X.Opens := ⟨f '' V', f.isOpenMap _ V'.isOpen⟩
-    have hW : V' ≤ f ⁻¹ᵁ W := fun y hy ↦ ⟨y, hy, rfl⟩
-    let u : V'.toScheme ⟶ W := f.resLE W V' hW
-    have hu : u ≫ W.ι = V'.ι ≫ f := f.resLE_comp_ι hW
-    have : Etale (u ≫ W.ι) := hu ▸ inferInstance
-    have : Etale u := .of_comp u W.ι
-    have : Surjective u := ⟨by
-      rintro ⟨_, y, hy, rfl⟩
-      exact ⟨⟨y, hy⟩, Subtype.ext (f.coe_resLE_apply hW ⟨y, hy⟩)⟩⟩
-    have h : u ≫ W.toScheme ↘ Spec (.of R) = V'.toScheme ↘ Spec (.of R) := by
-      rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, reassoc_of% hu,
-        HomIsOver.comp_over]
-    have : SmoothOfRelativeDimension d (u ≫ W.toScheme ↘ Spec (.of R)) := h ▸ inferInstance
-    exact smoothOfRelativeDimension_iff_le_smoothLocusOfDim.mp
-      (SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective u _) ⟨x, hx, rfl⟩
+  · -- The image `U` of `X'_sm^{(d)}` is open, and `X` is smooth of relative dimension `d` on `U`.
+    have h : SmoothOfRelativeDimension d
+        ((smoothLocusOfDim R X' d).ι ≫ f ≫ X ↘ Spec (.of R)) := by
+      rw [HomIsOver.comp_over, Scheme.Opens.ι_comp_over]
+      infer_instance
+    obtain ⟨U, hU, hUd⟩ :=
+      SmoothOfRelativeDimension.exists_smoothOfRelativeDimension_etale_image f _ _ h
+    rw [Scheme.Opens.ι_comp_over] at hUd
+    have hxU : f x ∈ (U : Set X) := hU ▸ ⟨⟨x, hx⟩, rfl⟩
+    exact smoothOfRelativeDimension_iff_le_smoothLocusOfDim.mp hUd hxU
 
 end Etale
 

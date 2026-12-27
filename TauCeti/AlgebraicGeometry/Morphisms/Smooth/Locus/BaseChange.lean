@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Smooth.FlatDescent
 
 /-!
@@ -59,11 +60,7 @@ theorem preimage_smoothLocus_eq_of_isPullback_of_flat (H : IsPullback g' f' f g)
       T.isBasis_affineOpens.exists_subset_of_mem_open hxW (g ⁻¹ᵁ U).isOpen
     -- The sections over the inverse image `P` of `V` and `W` are a tensor product.
     let P := g' ⁻¹ᵁ V ⊓ f' ⁻¹ᵁ W
-    have hP : IsAffineOpen P := by
-      have : IsAffine _ := hU
-      have : IsAffine _ := hV
-      have : IsAffine _ := hW
-      exact .of_isIso (Scheme.Hom.isPullback_resLE H hWU hVU rfl).isoPullback.hom
+    have hP : IsAffineOpen P := H.isAffineOpen_preimage_inf_preimage hU hV hW hVU hWU
     have hpush : IsPushout (g.appLE U W hWU) (f.appLE U V hVU) (f'.appLE W P inf_le_right)
         (g'.appLE V P inf_le_left) :=
       ((isIso_pushoutSection_iff H hWU hVU rfl).mp
