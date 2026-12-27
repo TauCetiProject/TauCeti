@@ -389,11 +389,15 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
     have hlift := hp.isCoveringMap.universalCoverLift_comp_eq_horizontalLift x₀ hx₀
       hA (hC.mdifferentiable (by simp)) s
     rw [hCs, universalCoverLift_basepointLift] at hlift
-    rw [horizontalPeriod_def, ← hlift, ← pathIntegral_mpullback _
-      (fun _ _ ↦ hsm.mdifferentiable (by simp) _) (fun _ _ ↦ hC.mdifferentiable (by simp) _),
-      ← SmoothForm.coe_mpullback _ hsm,
-      ← mextDerivₗ_horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b,
-      mextDerivₗ_apply, pathIntegral_mextDeriv (f.isSmoothForm.of_le (by simp)) hC, hCt, hCs,
+    have hpb : TauCeti.mpullback IB (IB.prod IG) (universalCoverLift hp.isCoveringMap x₀ hx₀)
+        (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val =
+        mextDeriv (RoughForm.ofFunction IB fun x ↦ f.val x 0) := by
+      rw [← SmoothForm.coe_mpullback _ hsm,
+        ← mextDerivₗ_horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b,
+        mextDerivₗ_apply, ← RoughForm.eq_ofFunction]
+    rw [horizontalPeriod_def, ← hlift,
+      pathIntegral_comp_eq_sub_of_mpullback_eq (hsm.mdifferentiable (by simp))
+        (f.contMDiff_apply_zero.of_le (by simp)) hpb hC, hCt, hCs,
       horizontalPrimitive_basepointLift, sub_zero]
   -- The equivariance of the primitive at `γ⁻¹ • e₀` reads `0 = Ad(ρ γ) f(γ⁻¹ • e₀) + f(γ • e₀)`.
   have h := horizontalPrimitive_smul hβ hA hp x₀ hx₀ b γ
