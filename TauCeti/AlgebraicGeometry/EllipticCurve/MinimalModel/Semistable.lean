@@ -52,6 +52,11 @@ own, or over zero, where the curve has good reduction.
 * `WeierstrassCurve.isSemistable_smul`: semistability is invariant under a change of variables.
 * `WeierstrassCurve.hasGoodReduction_minimal_baseChange_of_Δ_notMem`: an equation over `O` has
   good reduction at every height-one prime not containing its discriminant.
+* `WeierstrassCurve.hasGoodReduction_baseChange_iff_Δ_notMem` and
+  `WeierstrassCurve.hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem`: an equation
+  over `O`, read over the localisation at a height-one prime, has good reduction exactly when the
+  prime does not contain its discriminant, and multiplicative reduction exactly when it contains
+  the discriminant but not `c₄`.
 * `WeierstrassCurve.not_hasAdditiveReduction_minimal_baseChange_of_Δ_notMem_or_c₄_notMem`: an
   equation over `O` has no additive reduction at a height-one prime not containing both its
   discriminant and its `c₄`.
@@ -258,6 +263,28 @@ theorem hasGoodReduction_minimal_baseChange_of_Δ_notMem (W : WeierstrassCurve O
   have hW₀ : W₀.baseChange F = W.baseChange F :=
     W.map_baseChange (IsScalarTower.toAlgHom O (Localization.AtPrime v.asIdeal) F)
   exact hW₀ ▸ h.hasGoodReduction_minimal
+
+/-- **An equation over `O` has good reduction at a height-one prime exactly when the prime does not
+contain its discriminant**, the equation being read over the localisation at that prime. Good
+reduction includes minimality, which a unit discriminant forces. -/
+theorem hasGoodReduction_baseChange_iff_Δ_notMem (W : WeierstrassCurve O)
+    {v : HeightOneSpectrum O} :
+    (W.baseChange F).HasGoodReduction (Localization.AtPrime v.asIdeal) ↔ W.Δ ∉ v.asIdeal := by
+  rw [hasGoodReduction_baseChange_iff_isUnit_algebraMap_Δ,
+    IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal, Ideal.mem_primeCompl_iff]
+
+/-- **An equation over `O` has multiplicative reduction at a height-one prime exactly when the
+prime contains its discriminant but not its `c₄`**, the equation being read over the localisation
+at that prime. Multiplicative reduction includes minimality, which a unit `c₄` forces. -/
+theorem hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem (W : WeierstrassCurve O)
+    {v : HeightOneSpectrum O} :
+    (W.baseChange F).HasMultiplicativeReduction (Localization.AtPrime v.asIdeal) ↔
+      W.Δ ∈ v.asIdeal ∧ W.c₄ ∉ v.asIdeal := by
+  rw [hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄,
+    integralModel_baseChange_eq_map, map_Δ, map_c₄,
+    IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal,
+    IsLocalization.AtPrime.isUnit_to_map_iff _ v.asIdeal, Ideal.mem_primeCompl_iff,
+    Ideal.mem_primeCompl_iff, not_not]
 
 /-- **An equation over `O` has no additive reduction at a height-one prime not containing both its
 discriminant and its `c₄`**: read over the localisation at such a prime, one of the two is a unit,
