@@ -29,8 +29,8 @@ of the point configurations. Without points this is the count of index-zero clas
 (`TauCeti.pointConfigurationCount_of_isEmpty`). The finiteness, area-cutoff and conditional
 comparison statements carry over, and the count does not depend on how the points are labelled
 (`TauCeti.pointConfigurationCount_map_equiv`) or on how the candidates are
-(`TauCeti.pointConfigurations_image_equiv`, `TauCeti.pointConfigurationCount_image_equiv`). If compatible candidates carry disjoint sets of
-points, the components of a point configuration partition the points
+(`TauCeti.pointConfigurations_image_equiv`, `TauCeti.pointConfigurationCount_image_equiv`). If
+compatible candidates carry disjoint sets of points, the components of a point configuration partition the points
 (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count in
 class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
 count vanishes in every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With
