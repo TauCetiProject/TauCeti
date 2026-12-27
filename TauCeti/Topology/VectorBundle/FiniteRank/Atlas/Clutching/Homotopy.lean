@@ -29,8 +29,8 @@ polynomial clutching function over a product with the circle, without changing t
 
 ## Main results
 
-* `TauCeti.FiniteRankAtlas.nonempty_mk_iso_mk_of_finiteRankAtlasHomotopic`: clutching data with
-  homotopic clutching isomorphisms are isomorphic.
+* `TauCeti.FiniteRankAtlas.nonempty_categoricalPullbackMk_iso_of_finiteRankAtlasHomotopic`:
+  clutching data with homotopic clutching isomorphisms are isomorphic.
 * `TauCeti.FiniteRankAtlas.nonempty_iso_of_finiteRankAtlasHomotopic`: two bundles over the pushout
   whose clutching data differ only by a homotopy of the clutching isomorphism are isomorphic.
 * `nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic`: the bundles
@@ -61,7 +61,7 @@ variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g :
 /-- **Homotopic clutching data are isomorphic.** Let `m : S ⟶ A` be a closed embedding into a
 paracompact R₁ space. If two isomorphisms `φ₀, φ₁ : m* E ≅ g* F` are homotopic through
 isomorphisms, then the clutching data `(E, F, φ₀)` and `(E, F, φ₁)` are isomorphic. -/
-theorem nonempty_mk_iso_mk_of_finiteRankAtlasHomotopic (hm : IsClosedEmbedding m)
+theorem nonempty_categoricalPullbackMk_iso_of_finiteRankAtlasHomotopic (hm : IsClosedEmbedding m)
     (h : φ₀.FiniteRankAtlasHomotopic φ₁) :
     Nonempty ((⟨E, F, φ₀⟩ : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) ≅
       ⟨E, F, φ₁⟩) := by
@@ -82,7 +82,7 @@ theorem nonempty_iso_of_finiteRankAtlasHomotopic (sq : IsPushout m g i j)
     (e' : (CategoricalPullback.patchingFunctor
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).obj D' ≅ ⟨E, F, φ₁⟩) :
     Nonempty (D ≅ D') :=
-  (nonempty_mk_iso_mk_of_finiteRankAtlasHomotopic hm h).map fun c ↦
+  (nonempty_categoricalPullbackMk_iso_of_finiteRankAtlasHomotopic hm h).map fun c ↦
     (fullyFaithfulPatchingFunctorOfIsPushout 𝕜 sq).preimageIso (e ≪≫ c ≪≫ e'.symm)
 
 /-- **Bundles clutched along homotopic isomorphisms are isomorphic.** Let `X` be the pushout of a
@@ -93,7 +93,7 @@ theorem nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopi
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) (h : φ₀.FiniteRankAtlasHomotopic φ₁) :
     Nonempty ((clutchingEquivalence 𝕜 sq hm).inverse.obj ⟨E, F, φ₀⟩ ≅
       (clutchingEquivalence 𝕜 sq hm).inverse.obj ⟨E, F, φ₁⟩) :=
-  (nonempty_mk_iso_mk_of_finiteRankAtlasHomotopic hm h).map
+  (nonempty_categoricalPullbackMk_iso_of_finiteRankAtlasHomotopic hm h).map
     (clutchingEquivalence 𝕜 sq hm).inverse.mapIso
 
 end TauCeti.FiniteRankAtlas
