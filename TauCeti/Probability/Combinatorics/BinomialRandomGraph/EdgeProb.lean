@@ -11,10 +11,11 @@ public import Mathlib.Topology.UnitInterval
 # The edge probability `c / n` of a sparse random graph
 
 The sparse binomial random graph on `n` vertices has edge probability `c / n`, so that a vertex has
-about `c` neighbours on average. The number `c / n` is a probability only when `0 ≤ c ≤ n`, whereas
-the random graph `G(n, p)` takes a parameter `p` of the unit interval. We therefore clip `c / n` to
-`[0, 1]`. For `c ≥ 0` this changes nothing once `n ≥ c`, so it does not affect limits as `n → ∞`:
-eventually `n * edgeProb c n = c`.
+about `c` neighbours on average. For `n > 0` the number `c / n` is a probability only when
+`0 ≤ c ≤ n` (for `n = 0` it is `c / 0 = 0`, for every `c`), whereas the random graph `G(n, p)` takes
+a parameter `p` of the unit interval. We therefore clip `c / n` to `[0, 1]`. For `c ≥ 0` this
+changes nothing once `n ≥ c`, so it does not affect limits as `n → ∞`: eventually
+`n * edgeProb c n = c`.
 
 ## Main definitions
 
@@ -64,11 +65,9 @@ theorem coe_edgeProb_of_le (hc : 0 ≤ c) (hn : c ≤ n) : (edgeProb c n : ℝ) 
 /-- For `c ≥ 0`, clipping only decreases `c / n`, so the product `n * edgeProb c n` is at most
 `c`. -/
 theorem natCast_mul_edgeProb_le (hc : 0 ≤ c) (n : ℕ) : n * (edgeProb c n : ℝ) ≤ c := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simpa
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [coe_edgeProb, max_eq_right (le_min zero_le_one (by positivity)), ← le_div_iff₀' hn0]
-  exact min_le_right _ _
+  rw [mul_comm, coe_edgeProb]
+  exact mul_le_of_le_div₀ hc n.cast_nonneg
+    (max_le (div_nonneg hc n.cast_nonneg) (min_le_right _ _))
 
 /-- For `c ≥ 0`, the product `n * edgeProb c n` is equal to `c` for all large `n`. -/
 theorem eventually_natCast_mul_edgeProb_eq (hc : 0 ≤ c) :

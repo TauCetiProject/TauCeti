@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Topology.UnitInterval
 
 /-!
 # Logarithmic time scales for random graph processes
@@ -37,8 +36,8 @@ theorem coe_logTime (a b : ℝ) (n : ℕ) :
     (logTime a b n : ℝ) = max 0 (min 1 ((a * log n + b) / n)) :=
   coe_projIcc _ _ _ _
 
-/-- Without the logarithm, `logTime 0 b n` is the edge probability `b / n` of a sparse random
-graph. -/
+/-- Without the logarithm, `logTime 0 b n` is the edge probability of a sparse random graph, the
+number `b / n` clipped to `[0, 1]`. -/
 @[simp]
 theorem logTime_zero_left (b : ℝ) (n : ℕ) : logTime 0 b n = edgeProb b n := by
   rw [logTime, edgeProb_def, zero_mul, zero_add]

@@ -198,7 +198,7 @@ theorem isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow
   simpa only [Function.comp_def, neg_mul] using
     (isLittleO_exp_neg_mul_rpow_atTop hr (-δ)).isBigO.comp_tendsto tendsto_natCast_atTop_atTop
 
-/-- **Only one component of a supercritical random graph is larger than logarithmic.** Let
+/-- **At most one component of a supercritical random graph is larger than logarithmic.** Let
 `n p_n → c` with `c > 1`. For every `δ` there is `K > 0` such that the probability that `G(n, p_n)`
 has two different components with at least `K log n` vertices each is `O(n^(-δ))`. -/
 theorem exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_componentSize (hc : 1 < c)
@@ -225,10 +225,9 @@ theorem exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_component
     · exact hb.not_gt (one_sub_exp_neg_mul_lt hξ hξ0 h)
   obtain ⟨K, hK, h⟩ := exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc hξ hαξ
     ((hp.eventually_const_lt hbc).mono fun _ ↦ le_of_lt) δ
-  refine ⟨K, hK, IsBigO.trans (.of_bound 1 (.of_forall fun n ↦ ?_))
+  refine ⟨K, hK, IsBigO.trans (.of_norm_le fun n ↦ ?_)
     (h.add (isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow hp hζ0 hζ hα δ))⟩
-  rw [one_mul, norm_of_nonneg measureReal_nonneg,
-    norm_of_nonneg (add_nonneg measureReal_nonneg measureReal_nonneg)]
+  rw [norm_of_nonneg measureReal_nonneg]
   refine (measureReal_mono ?_).trans (measureReal_union_le _ _)
   -- Either one of the two components falls in the gap, or both have more than `α n` vertices.
   rintro G ⟨v, w, hvw, hv, hw⟩
@@ -238,7 +237,7 @@ theorem exists_isBigO_binomialRandom_real_not_reachable_and_mul_log_le_component
   · exact .inl ⟨w, hw, hw'⟩
   · exact .inr ⟨v, w, hvw, hv'.le, hw'.le⟩
 
-/-- **Only one large component of `G(n, c / n)`.** For `c > 1` there are `K > 0` and `δ > 0` such
+/-- **At most one large component of `G(n, c / n)`.** For `c > 1` there are `K > 0` and `δ > 0` such
 that the probability that `G(n, c / n)` has two different components with at least `K log n`
 vertices each is `O(n^(-δ))`. -/
 theorem exists_isBigO_two_large_components (hc : 1 < c) :
