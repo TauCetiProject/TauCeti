@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Triangulated.HomotopyLimit
 import TauCeti.Algebra.Homology.DerivedCategory.Separating
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.CategoryTheory.Functor.InverseSystem
 
 /-!
 # Compatible towers in the derived category under a bound on the projective dimension
@@ -66,17 +67,18 @@ theorem isIso_homologyFunctor_map_of_distTriang_towerDifference
     IsIso ((homologyFunctor C i).map (ι ≫ Pi.π _ n)) := by
   -- It suffices to treat all large indices, since the transitions are isomorphisms on `Hⁱ`.
   suffices H : ∀ k : ℕ, d - i ≤ k → IsIso ((homologyFunctor C i).map (ι ≫ Pi.π _ k)) by
-    rcases le_total (d - i) n with hn | hn
-    · exact H n hn
-    · have hk : n ≤ (d - i).toNat := by lia
-      induction hk using Nat.decreasingInduction with
-      | self => exact H _ (by lia)
-      | of_succ j hj ih =>
-        have := ih (by lia) (by lia)
-        have := hF j i hi
-        have hc := (F.comp_towerDifference_eq_zero_iff ι).1 (comp_distTriang_mor_zero₁₂ _ hL) j
-        rw [← hc, ← Category.assoc, Functor.map_comp]
-        infer_instance
+    let k := max n (d - i).toNat
+    have hn : n ≤ k := le_max_left _ _
+    have := H k (by dsimp [k]; lia)
+    have ht : IsIso ((homologyFunctor C i).map (F.map (homOfLE hn).op)) :=
+      Functor.map_homOfLE_op_mem (F := F ⋙ homologyFunctor C i)
+        (MorphismProperty.isomorphisms C) hn fun m hm _ ↦ hF m i (by lia)
+    have hc := (Functor.coneOfTowerDifference ι (comp_distTriang_mor_zero₁₂ _ hL)).w
+      (homOfLE hn).op
+    have hkn : (ι ≫ Pi.π _ k) ≫ F.map (homOfLE hn).op = ι ≫ Pi.π _ n := by
+      simpa using hc
+    rw [← hkn, Functor.map_comp]
+    infer_instance
   intro k hk
   obtain ⟨K, a, b, hK⟩ := distinguished_cocone_triangle₁ (ι ≫ Pi.π _ k)
   have hzero (m : ℤ) (hm : i ≤ m) : IsZero ((homologyFunctor C m).obj K) := by

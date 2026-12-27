@@ -69,12 +69,11 @@ theorem hom_eq_zero_of_distTriang_towerDifference {T L K : C} {k : ℕ}
       | base => exact hak
       | succ r hr ih =>
         obtain ⟨Z, a', b', hZ, hT⟩ := h r hr
-        obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hZ ((f ≫ a ≫ ι) ≫ Pi.π _ (r + 1))
-          (by simpa using (hcomp r).trans ih)
-        rw [hu, hT u, zero_comp]
-    · induction hn using Nat.decreasingInduction with
-      | self => exact hak
-      | of_succ j hj ih => rw [← hcomp j, ← Category.assoc, ih, zero_comp]
+        exact Triangle.comp_mor₂_injective _ hZ hT (by simpa using (hcomp r).trans ih)
+    · have hc := (coneOfTowerDifference (f ≫ a ≫ ι) (by simp [hι])).w (homOfLE hn).op
+      have hkn : (f ≫ a ≫ ι) ≫ Pi.π _ k ≫ F.map (homOfLE hn).op =
+          (f ≫ a ≫ ι) ≫ Pi.π _ n := by simpa using hc
+      rw [← hkn, ← Category.assoc, hak, zero_comp]
   -- Hence `T ⟶ K ⟶ L` is zero, and so is `T ⟶ K`.
   have hfa : f ≫ a = 0 := Triangle.comp_mor₁_injective_of_surjective _ hL
     (fun y ↦ (F.exists_comp_towerDifference_eq k hsurj 0 y).imp fun _ hx ↦ hx.2)

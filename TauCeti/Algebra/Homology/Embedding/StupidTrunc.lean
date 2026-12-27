@@ -548,9 +548,16 @@ lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n + 1 < i) :
     (by dsimp; rw [CochainComplex.prev]; infer_instance) (by dsimp; infer_instance)
     (by dsimp; infer_instance)
 
+end Homology
+
+section
+
+variable [HasZeroMorphisms C] [HasZeroObject C] (K : CochainComplex C ℤ) (n : ℤ)
+
 /-- The projection `K ⟶ σ^{≤ n} K` onto the brutal truncation in degrees `≤ n` is a
 quasi-isomorphism in every degree `< n`: it is an isomorphism in degrees `≤ n`. -/
-lemma quasiIsoAt_πStupidTruncLE (i : ℤ) (hi : i < n) :
+lemma quasiIsoAt_πStupidTruncLE (i : ℤ) (hi : i < n) [K.HasHomology i]
+    [(K.stupidTrunc (ComplexShape.embeddingUpIntLE n)).HasHomology i] :
     QuasiIsoAt (K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)) i :=
   quasiIsoAt_of_isIso_f _ i fun j _ hj ↦
     K.isIso_πStupidTrunc_f _ (i := (n - j).toNat) (by simp; lia)
@@ -560,10 +567,17 @@ lemma quasiIsoAt_πStupidTruncLE (i : ℤ) (hi : i < n) :
 instance isGE_stupidTrunc_embeddingUpIntLE [K.IsGE n] :
     CochainComplex.IsGE (K.stupidTrunc (ComplexShape.embeddingUpIntLE n)) n := by
   refine (CochainComplex.isGE_iff _ _).2 fun i hi ↦ ?_
-  have := K.quasiIsoAt_πStupidTruncLE n i hi
-  exact (quasiIsoAt_iff_exactAt (K.πStupidTrunc _) i ((K.isGE_iff n).1 inferInstance i hi)).1 this
+  let φ := K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)
+  have h (j : ℤ) (hj : j ≤ n) : IsIso (φ.f j) :=
+    K.isIso_πStupidTrunc_f _ (i := (n - j).toNat) (by simp; lia)
+  have := h (i - 1) (by lia)
+  have := h i hi.le
+  have := h (i + 1) (by lia)
+  exact (HomologicalComplex.exactAt_iff_of_isIso_f φ (i - 1) i (i + 1)
+    (by rw [CochainComplex.prev]) (by rw [CochainComplex.next])).mp
+    ((K.isGE_iff n).1 inferInstance i hi)
 
-end Homology
+end
 
 end CochainComplex
 

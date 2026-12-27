@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
+public import TauCeti.Algebra.Exact.Basic
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 
 /-!
@@ -126,12 +126,13 @@ injective on morphisms `A ⟶ X₁` when every morphism `A⟦1⟧ ⟶ X₃` lift
 theorem Triangle.comp_mor₁_injective_of_surjective (T : Triangle C) (hT : T ∈ distTriang C) {A : C}
     (h : Function.Surjective fun w : A⟦(1 : ℤ)⟧ ⟶ T.obj₂ ↦ w ≫ T.mor₂) :
     Function.Injective fun f : A ⟶ T.obj₁ ↦ f ≫ T.mor₁ := by
-  refine fun f g hfg ↦ sub_eq_zero.1 ((CategoryTheory.shiftFunctor C (1 : ℤ)).map_injective ?_)
-  have hf : (f - g) ≫ T.mor₁ = 0 := by rw [sub_comp]; exact sub_eq_zero.2 hfg
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₁ _ hT ((f - g)⟦(1 : ℤ)⟧') (by
-    rw [← Functor.map_comp, hf, Functor.map_zero])
-  obtain ⟨w, rfl⟩ := h u
-  rw [hu, Functor.map_zero]
-  simp [comp_distTriang_mor_zero₂₃ _ hT]
+  have hr := rot_of_distTriang _ hT
+  have hi := (Function.Exact.surjective_iff_injective
+    (Triangle.exact_rightComp hr (A⟦(1 : ℤ)⟧))
+    (Triangle.exact_rightComp (rot_of_distTriang _ hr) (A⟦(1 : ℤ)⟧))).mp h
+  intro f g hfg
+  apply (CategoryTheory.shiftFunctor C (1 : ℤ)).map_injective
+  apply hi
+  simpa [rightComp] using congrArg (fun u ↦ u⟦(1 : ℤ)⟧') hfg
 
 end CategoryTheory.Pretriangulated
