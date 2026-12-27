@@ -26,8 +26,8 @@ Mayer–Vietoris sequence are given by the following formulas.
   `P = (W diag(1, 0) W⋆, diag(1, 0))`, where `W` is any unitary over `A⁺` which lifts `diag(u, v)`
   for some `v`.
 
-The second formula is the one which defines the boundary map of a Milnor square in algebraic
-`K`-theory.
+The second formula is the C⋆-algebraic analogue of the boundary map of a Milnor square in algebraic
+`K`-theory. The two boundary maps are not compared here.
 
 ## Main results
 

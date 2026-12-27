@@ -46,10 +46,10 @@ ladder of six-term sequences, in which every third map is an identity
 
 ## Main results
 
-* `TauCeti.CStarPullback.unitizationKZero_exact_prod_sub`,
+* `TauCeti.CStarPullback.exact_unitizationKZero_map_prod_sub`,
   `TauCeti.CStarPullback.exact_sub_exponentialBoundary`,
   `TauCeti.CStarPullback.exact_exponentialBoundary_prod`,
-  `TauCeti.CStarPullback.unitizationKOne_exact_prod_sub`,
+  `TauCeti.CStarPullback.exact_unitizationKOne_map_prod_sub`,
   `TauCeti.CStarPullback.exact_sub_indexBoundary`,
   `TauCeti.CStarPullback.exact_indexBoundary_prod`: exactness at the six positions. At
   `K_i(A) × K_i(B)` it is enough that one of `φ` and `ψ` is surjective.
@@ -239,7 +239,7 @@ private theorem indexMap_comp_map_eq :
 
 include hφ in
 /-- Exactness at `K₀(A) × K₀(B)` when `φ` is surjective. -/
-private theorem unitizationKZero_exact_prod_sub_of_left :
+private theorem exact_unitizationKZero_map_prod_sub_of_left :
     Function.Exact
       ((UnitizationKZero.map (fstHom φ ψ)).prod (UnitizationKZero.map (sndHom φ ψ)))
       ((UnitizationKZero.map φ).comp
@@ -259,7 +259,7 @@ private theorem unitizationKZero_exact_prod_sub_of_left :
 
 include hφ in
 /-- Exactness at `K₁(A) × K₁(B)` when `φ` is surjective. -/
-private theorem unitizationKOne_exact_prod_sub_of_left :
+private theorem exact_unitizationKOne_map_prod_sub_of_left :
     Function.Exact
       ((MonoidHom.toAdditive (UnitizationKOne.map (fstHom φ ψ))).prod
         (MonoidHom.toAdditive (UnitizationKOne.map (sndHom φ ψ))))
@@ -401,7 +401,7 @@ variable (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C)
 /-- **The Mayer–Vietoris sequence at `K₀(A) × K₀(B)`.** If one of `φ : A → C` and `ψ : B → C` is
 surjective, classes `x` in `K₀(A)` and `y` in `K₀(B)` have the same image in `K₀(C)` exactly when
 they are the images of one class of `K₀(A ×_C B)`. -/
-theorem unitizationKZero_exact_prod_sub (h : Function.Surjective φ ∨ Function.Surjective ψ) :
+theorem exact_unitizationKZero_map_prod_sub (h : Function.Surjective φ ∨ Function.Surjective ψ) :
     Function.Exact
       ((UnitizationKZero.map (fstHom φ ψ)).prod (UnitizationKZero.map (sndHom φ ψ)))
       ((UnitizationKZero.map φ).comp
@@ -409,17 +409,17 @@ theorem unitizationKZero_exact_prod_sub (h : Function.Surjective φ ∨ Function
         (UnitizationKZero.map ψ).comp
         (AddMonoidHom.snd (UnitizationKZero ℂ A) (UnitizationKZero ℂ B))) := by
   obtain hφ | hψ := h
-  · exact unitizationKZero_exact_prod_sub_of_left ψ hφ
+  · exact exact_unitizationKZero_map_prod_sub_of_left ψ hφ
   · -- `A ×_C B` is `B ×_C A` with the two factors exchanged.
     rw [← sndHom_comp_swap φ ψ, ← fstHom_comp_swap φ ψ, UnitizationKZero.map_comp,
       UnitizationKZero.map_comp]
-    exact (unitizationKZero_exact_prod_sub_of_left φ hψ).prod_sub_swap
+    exact (exact_unitizationKZero_map_prod_sub_of_left φ hψ).prod_sub_swap
       (UnitizationKZero.map_starAlgEquiv_bijective (swap φ ψ)).surjective
 
 /-- **The Mayer–Vietoris sequence at `K₁(A) × K₁(B)`.** If one of `φ : A → C` and `ψ : B → C` is
 surjective, classes `x` in `K₁(A)` and `y` in `K₁(B)` have the same image in `K₁(C)` exactly when
 they are the images of one class of `K₁(A ×_C B)`. -/
-theorem unitizationKOne_exact_prod_sub (h : Function.Surjective φ ∨ Function.Surjective ψ) :
+theorem exact_unitizationKOne_map_prod_sub (h : Function.Surjective φ ∨ Function.Surjective ψ) :
     Function.Exact
       ((MonoidHom.toAdditive (UnitizationKOne.map (fstHom φ ψ))).prod
         (MonoidHom.toAdditive (UnitizationKOne.map (sndHom φ ψ))))
@@ -428,11 +428,11 @@ theorem unitizationKOne_exact_prod_sub (h : Function.Surjective φ ∨ Function.
         (MonoidHom.toAdditive (UnitizationKOne.map ψ)).comp
         (AddMonoidHom.snd (Additive (UnitizationKOne ℂ A)) (Additive (UnitizationKOne ℂ B)))) := by
   obtain hφ | hψ := h
-  · exact unitizationKOne_exact_prod_sub_of_left ψ hφ
+  · exact exact_unitizationKOne_map_prod_sub_of_left ψ hφ
   · -- `A ×_C B` is `B ×_C A` with the two factors exchanged.
     rw [← sndHom_comp_swap φ ψ, ← fstHom_comp_swap φ ψ, UnitizationKOne.map_comp,
       UnitizationKOne.map_comp, MonoidHom.toAdditive_comp, MonoidHom.toAdditive_comp]
-    exact (unitizationKOne_exact_prod_sub_of_left φ hψ).prod_sub_swap
+    exact (exact_unitizationKOne_map_prod_sub_of_left φ hψ).prod_sub_swap
       (MonoidHom.toAdditive_surjective_iff.2
         (UnitizationKOne.map_starAlgEquiv_bijective (swap φ ψ)).surjective)
 

@@ -13,9 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 /-!
 # Matrices over the unitization of a pullback of C⋆-algebras
 
-Let `D = A ×_C B` be the pullback of `φ : A → C` and `ψ : B → C`. Its unitization is the pullback of
-the unitizations: a matrix over `D⁺` is the same thing as a pair of matrices over `A⁺` and `B⁺` with
-the same image over `C⁺`. These are the matrices which represent classes in the `K`-theory of `D`.
+Let `D = A ×_C B` be the pullback of `φ : A → C` and `ψ : B → C`. A matrix over the unitization `D⁺`
+is the same thing as a pair of matrices over `A⁺` and `B⁺` with the same image over `C⁺`. These are
+the matrices which represent classes in the `K`-theory of `D`.
 
 ## Main results
 

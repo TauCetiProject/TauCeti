@@ -332,7 +332,11 @@ theorem map_exp_two_pi_I_smul_eq_one {R S F l : Type*} [NormedRing R] [NormedAlg
     [DecidableEq l] {f : F} {M : Matrix l l R} (hM : IsIdempotentElem (M.map f)) :
     (exp ((2 * Real.pi * Complex.I) • M)).map f = 1 := by
   open scoped Matrix.Norms.Operator in
-  exact IsIdempotentElem.map_exp_two_pi_I_smul (f := (f : R →+* S).mapMatrix) hM
+  have h := IsIdempotentElem.map_exp_two_pi_I_smul (f := (f : R →+* S).mapMatrix) (x := M)
+    (by simpa only [RingHom.mapMatrix_apply, RingHom.coe_coe] using hM)
+  rw [RingHom.mapMatrix_apply, RingHom.coe_coe] at h
+  -- The topology of the operator norm in `h` is by definition the product topology of the goal.
+  exact h
 
 section StrictBlockTriangular
 

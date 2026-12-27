@@ -57,6 +57,6 @@ example {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨z, rfl⟩ := (exact_indexBoundary_prod ψ hφ x).1 hx
     rw [Subsingleton.elim z 0, map_zero]
-  · exact (unitizationKZero_exact_prod_sub φ ψ (.inl hφ) y).1 (Subsingleton.elim _ _)
+  · exact (exact_unitizationKZero_map_prod_sub φ ψ (.inl hφ) y).1 (Subsingleton.elim _ _)
 
 end TauCeti.CStarPullback

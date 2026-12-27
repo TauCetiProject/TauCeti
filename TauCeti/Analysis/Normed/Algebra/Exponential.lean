@@ -380,11 +380,12 @@ theorem _root_.IsIdempotentElem.map_exp_two_pi_I_smul {S F : Type*} [NormedAlgeb
     (hx : IsIdempotentElem (f x)) : f (exp ((2 * Real.pi * Complex.I) • x)) = 1 := by
   let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ 𝔸
   have hE : exp ((2 * Real.pi * Complex.I) • (x - 1)) = exp ((2 * Real.pi * Complex.I) • x) := by
-    rw [smul_sub, sub_eq_add_neg, ← smul_neg,
-      exp_add_of_commute (((Commute.one_right _).neg_right).smul_right _), smul_neg, ← neg_smul,
-      (IsIdempotentElem.one (M := 𝔸)).exp_smul, ← Complex.exp_eq_exp_ℂ, Complex.exp_neg,
-      Complex.exp_two_pi_mul_I]
-    simp
+    have h := exp_add_of_commute
+      (((Commute.one_right (x - 1)).smul_right (2 * Real.pi * Complex.I)).smul_left
+        (2 * Real.pi * Complex.I))
+    rw [← smul_add, sub_add_cancel, (IsIdempotentElem.one (M := 𝔸)).exp_two_pi_I_smul,
+      mul_one] at h
+    exact h.symm
   obtain ⟨a, ha⟩ := dvd_exp_sub_one ((2 * Real.pi * Complex.I) • x)
   obtain ⟨b, hb⟩ := dvd_exp_sub_one ((2 * Real.pi * Complex.I) • (x - 1))
   rw [smul_mul_assoc, ← mul_smul_comm] at ha

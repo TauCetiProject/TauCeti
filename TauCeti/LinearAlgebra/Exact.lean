@@ -118,10 +118,12 @@ theorem comp_prod {R U' U V B A : Type*} [Semiring R] [AddCommMonoid U']
     [Module R U] [Module R V] [Module R B] [Module R A] {f' : U' →ₗ[R] U} {g' : U →ₗ[R] B}
     {f : U →ₗ[R] V} {g : V →ₗ[R] A} {h : V →ₗ[R] B} (hfg' : Exact f' g')
     (hfg : Exact f g) (hhf : h ∘ₗ f = g') :
-    Exact (f ∘ₗ f') (h.prod g) :=
-  addMonoidHom_comp_prod (δ := f'.toAddMonoidHom) (i' := f.toAddMonoidHom)
+    Exact (f ∘ₗ f') (h.prod g) := by
+  have key := addMonoidHom_comp_prod (δ := f'.toAddMonoidHom) (i' := f.toAddMonoidHom)
     (j' := g'.toAddMonoidHom) (p₁' := h.toAddMonoidHom) (p₂' := g.toAddMonoidHom) hfg' hfg
-    (congrArg LinearMap.toAddMonoidHom hhf)
+    (AddMonoidHom.ext fun u ↦ LinearMap.congr_fun hhf u)
+  simpa only [AddMonoidHom.coe_comp, AddMonoidHom.coe_prod, LinearMap.toAddMonoidHom_coe,
+    LinearMap.coe_comp, LinearMap.coe_prod] using key
 
 section ProdMapId
 
