@@ -68,37 +68,6 @@ namespace TauCeti
 
 open LocalCoefficientSystem
 
-section Generic
-
-variable {P Q : TopPair.{w}} (g : P ⟶ Q) {R : Type u} [Ring R] {s : P.fst ⟶ Q.fst}
-  (hs : s = TopPair.Hom.fst g) {N N₀ N₁ : LocalCoefficientSystem.{u, w, max w v} R P.fst}
-  {M S : LocalCoefficientSystem.{u, w, max w v} R Q.fst}
-
-/-- The step of the comparison of cellular coboundaries before the connecting morphisms: the map
-from relative to absolute cohomology, followed by the pullback along the map of ambient spaces, is
-the pullback along the map of pairs followed by the map to absolute cohomology. It is stated for an
-arbitrary map `s` equal to the ambient component of the map of pairs, so that it applies to the
-restriction of a cellular map to the subspace of the pair `(Xⁿ⁺¹, Xⁿ)`, which is the ambient space
-of `(Xⁿ, Xⁿ⁻¹)` only after unfolding the skeletal pairs. -/
-private lemma directCohomologyπ_comp_cohomologyPullback_comp_coefficientMap
-    (c : M ⟶ S) (a₁ : (pullback s.hom).obj S ⟶ N₀) (a₂ : N₀ ⟶ N)
-    (γ₁ : (pullback (TopPair.Hom.fst g).hom).obj M ⟶ N₁) (γ₂ : N₁ ⟶ N)
-    (hγ : γ₁ ≫ γ₂ = eqToHom (congrArg (fun t : P.fst ⟶ Q.fst ↦ (pullback t.hom).obj M) hs.symm) ≫
-      (pullback s.hom).map c ≫ a₁ ≫ a₂) (k : ℕ) :
-    Q.directCohomologyπ M k ≫ cohomologyCoefficientMap c k ≫ cohomologyPullback s S k ≫
-        cohomologyCoefficientMap a₁ k ≫ cohomologyCoefficientMap a₂ k =
-      TopPair.directCohomologyMap g M k ≫ P.directCohomologyCoefficientMap γ₁ k ≫
-        P.directCohomologyπ N₁ k ≫ cohomologyCoefficientMap γ₂ k := by
-  subst hs
-  rw [eqToHom_refl, Category.id_comp] at hγ
-  rw [← TopPair.directCohomologyπ_naturality_coefficient,
-    ← TopPair.directCohomologyCoefficientMap_comp_assoc, hγ,
-    TopPair.directCohomologyπ_naturality_coefficient, TopPair.directCohomologyπ_naturality_assoc,
-    cohomologyPullback_coefficient_naturality_assoc, cohomologyCoefficientMap_comp,
-    cohomologyCoefficientMap_comp]
-
-end Generic
-
 variable {X Y : Type w} [TopologicalSpace X] [T2Space X]
   [TopologicalSpace Y] [T2Space Y] {D : Set X} {E : Set Y}
   (C : Set X) [RelCWComplex C D] (C' : Set Y) [RelCWComplex C' E]
@@ -141,7 +110,7 @@ lemma directCellularCoboundary_comp_directCellularCochainGroupMap (n : ℕ) :
   have e : TopPair.Hom.snd (skeletonPairMap C C' hf (n + 1)) =
       TopPair.Hom.fst (skeletonPairMap C C' hf n) :=
     (skeletonPairMap_snd C C' hf (n + 1)).trans (skeletonPairMap_fst C C' hf n).symm
-  have key := directCohomologyπ_comp_cohomologyPullback_comp_coefficientMap
+  have key := TopPair.directCohomologyπ_comp_cohomologyPullback_comp_coefficientMap
     (skeletonPairMap C C' hf n) e (skeletonPairSubspaceSystemIso C' L (n + 1)).inv
     (TopPair.subspaceSystemPullbackIso (skeletonPairMap C C' hf (n + 1))
       (skeletonSystem C' L (n + 1 + 1))).inv
