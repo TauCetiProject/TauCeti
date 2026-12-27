@@ -13,13 +13,10 @@ import TauCeti.RepresentationTheory.Quiver.Zigzag.Dimension
 /-!
 # Exactness of the fixed-term zigzag bimodule tensor actions
 
-The vertex ideals are cyclic over the zigzag algebra. Its canonical finiteness instance
-and their tensor factorization make the actual vertex bimodule finite over the coefficient
-ring and hence over the algebra on the right. The regular bimodule is finite directly
-through its canonical equivalence with the regular right module. Together with the
-established right projectivity, the general finite-projective graded tensor theorem
-proves homology preservation for the actual vertex bimodule, the regular bimodule,
-and internal shifts of the vertex bimodule.
+The actual vertex bimodule, the regular bimodule and the internal shifts of the vertex
+bimodule are projective as right modules over the zigzag algebra. The general projective
+graded tensor theorem therefore gives homology preservation for each of them; exactness
+needs no finiteness of the bimodule.
 
 This is a fixed-term tensor result. Preservation of quasi-isomorphisms by the totalized
 braid complexes, localization and derived action transfer require further steps.

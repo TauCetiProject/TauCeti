@@ -79,25 +79,15 @@ theorem bimoduleModuleTensorHomEquiv_naturality
     (f.hom.compRight k).comp (bimoduleModuleTensorHomEquiv Γ Δ M N).toLinearMap =
       (bimoduleModuleTensorHomEquiv Γ Δ M N').toLinearMap.comp
         ((((GradedModuleCat.bimoduleModuleTensor Γ Δ).obj M).map f).hom.restrictScalars k) := by
-  apply (LinearMap.cancel_right
-    (g := (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.toLinearMap)
-    (GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.surjective).mp
-  apply BalancedTensorProduct.hom_ext
-  intro m n
-  apply LinearMap.ext
-  intro p
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    GradedModuleCat.bimoduleModuleTensorUnderlyingEquiv_symm_tmul]
-  -- The curried functor uses bimoduleModuleTensorMap with the identity in the bimodule
-  -- variable. Expose that map and the linear-map coercions for its pure-tensor equation.
-  change f.hom (bimoduleModuleTensorHomEquiv Γ Δ M N
-    (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n) p) =
-    bimoduleModuleTensorHomEquiv Γ Δ M N'
-      ((GradedModuleCat.bimoduleModuleTensorMap Γ Δ (𝟙 M) f).hom
-        (GradedModuleCat.bimoduleModuleTensorTmul Γ Δ M N m n)) p
-  rw [GradedModuleCat.bimoduleModuleTensorMap_tmul, GradedModuleCat.hom_id,
-    LinearMap.id_apply, bimoduleModuleTensorHomEquiv_tmul, bimoduleModuleTensorHomEquiv_tmul]
-  exact f.hom.map_smul _ _
+  have hbase : (f.hom.compRight k).comp
+        (BalancedTensorProduct.rightDualHomEquivBase k B M N).toLinearMap =
+      (BalancedTensorProduct.rightDualHomEquivBase k B M N').toLinearMap.comp
+        (BalancedTensorProduct.lTensor k M f.hom) := by
+    refine BalancedTensorProduct.hom_ext fun m n ↦ LinearMap.ext fun p ↦ ?_
+    simp [BalancedTensorProduct.rightDualHomEquivBase_tmul]
+  refine LinearMap.ext fun z ↦ (LinearMap.congr_fun hbase _).trans ?_
+  exact congrArg (BalancedTensorProduct.rightDualHomEquivBase k B M N')
+    (LinearMap.congr_fun (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ f) z)
 
 /-- A graded bimodule projective over the balancing algebra on the right, not necessarily finite,
 acts by a functor preserving homology of graded left modules. -/
@@ -111,24 +101,9 @@ theorem bimoduleModuleTensor_preservesHomology
   apply GradedModuleCat.exact_iff.mpr
   have H := GradedModuleCat.exact_iff.mp hS
   -- The induced maps are the balanced tensor maps, through the identification of the carriers.
-  have hnat {N N' : GradedModuleCat.{vN} Δ.piece} (f : N ⟶ N') :
-      (BalancedTensorProduct.lTensor k M f.hom).comp
-          (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).toLinearMap =
-        (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N').toLinearMap.comp
-          ((((bimoduleModuleTensor Γ Δ).obj M).map f).hom.restrictScalars k) := by
-    apply (LinearMap.cancel_right
-      (g := (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.toLinearMap)
-      (bimoduleModuleTensorUnderlyingEquiv Γ Δ M N).symm.surjective).mp
-    refine BalancedTensorProduct.hom_ext fun m n ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      bimoduleModuleTensorUnderlyingEquiv_symm_tmul, bimoduleModuleTensorUnderlyingEquiv_tmul,
-      BalancedTensorProduct.lTensor_tmul]
-    -- The curried functor uses `bimoduleModuleTensorMap` with the identity of the bimodule.
-    change _ = bimoduleModuleTensorUnderlyingEquiv Γ Δ M N'
-      ((bimoduleModuleTensorMap Γ Δ (𝟙 M) f).hom (bimoduleModuleTensorTmul Γ Δ M N m n))
-    rw [bimoduleModuleTensorMap_tmul, hom_id, LinearMap.id_apply,
-      bimoduleModuleTensorUnderlyingEquiv_tmul]
-  exact (Function.Exact.iff_of_ladder_linearEquiv (hnat S.f) (hnat S.g)).mp
+  exact (Function.Exact.iff_of_ladder_linearEquiv
+    (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ S.f)
+    (bimoduleModuleTensorUnderlyingEquiv_naturality Γ Δ S.g)).mp
     (BalancedTensorProduct.lTensor_exact_of_projective H)
 
 end TauCeti.GradedModuleCat
