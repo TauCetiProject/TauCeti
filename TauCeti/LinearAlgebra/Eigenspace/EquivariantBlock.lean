@@ -135,12 +135,9 @@ variable [IsDomain R] [IsTorsionFree R V]
 `χ a`. -/
 theorem apply_eq_of_mem_maxGenCharSubmodule {χ : A → R} {v : V}
     (hv : v ∈ ρ.maxGenCharSubmodule χ) (hv₀ : v ≠ 0) {a : A} {c : R} (h : ρ a v = c • v) :
-    χ a = c := by
-  by_contra hne
-  exact hv₀ <| Submodule.disjoint_def.mp
-    (disjoint_genEigenspace (Algebra.lsmul R R V (ρ a)) (Ne.symm hne) 1 ⊤) v
-    (mem_eigenspace_iff.mpr h) <| maxGenCharSpace_le ((Algebra.lsmul R R V).comp ρ) χ a <|
-      ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv
+    χ a = c :=
+  apply_eq_of_mem_maxGenCharSpace (ρ.mem_maxGenCharSubmodule_iff_mem_maxGenCharSpace.mp hv) hv₀
+    (by simpa using h)
 
 /-- The blocks for the characters of `A` are independent. -/
 theorem iSupIndep_maxGenCharSubmodule :

@@ -26,8 +26,9 @@ algebras.
 
 The following results hold for every representation. A linear map that intertwines two
 representations sends generalized character spaces to generalized character spaces. Over a domain
-acting torsion-freely, the generalized character spaces of distinct characters `A →ₐ[R] R` are
-independent, and only finitely many of them are nonzero on a Noetherian module.
+acting torsion-freely, an eigenvector of `ρ a` in `ρ.maxGenCharSpace χ` has eigenvalue `χ a`, the
+generalized character spaces of distinct characters `A →ₐ[R] R` are independent, and only finitely
+many of them are nonzero on a Noetherian module.
 
 The other main results are for representations whose operators `ρ a` commute with each other. Then
 the generalized character spaces are invariant. Over a domain acting torsion-freely, only characters
@@ -54,6 +55,8 @@ generalized eigenspaces of the generators alone.
 
 * `AlgHom.maxGenCharSpace_le_comap`, `AlgHom.maxGenCharSpace_eq_comap_of_injective`: functoriality
   for linear maps that intertwine two representations.
+* `AlgHom.apply_eq_of_mem_maxGenCharSpace`: over a domain acting torsion-freely, an eigenvector of
+  `ρ a` in the generalized character space for `χ` has eigenvalue `χ a`.
 * `AlgHom.maxGenCharSpace_eq_biInf_of_adjoin_eq_top`: for a character, it suffices to intersect
   over a generating set.
 * `AlgHom.iSupIndep_maxGenCharSpace`: the generalized character spaces of the characters are
@@ -169,6 +172,15 @@ theorem maxGenCharSpace_eq_biInf_of_adjoin_eq_top (hρ : ∀ a b, Commute (ρ a)
 section Domain
 
 variable [IsDomain R] [IsTorsionFree R M]
+
+variable {ρ} in
+/-- If a nonzero vector of the generalized character space for `χ` is an eigenvector of `ρ a`, then
+its eigenvalue is `χ a`. -/
+theorem apply_eq_of_mem_maxGenCharSpace {χ : A → R} {m : M} (hm : m ∈ ρ.maxGenCharSpace χ)
+    (hm₀ : m ≠ 0) {a : A} {c : R} (h : ρ a m = c • m) : χ a = c := by
+  by_contra hne
+  exact hm₀ <| Submodule.disjoint_def.mp (disjoint_genEigenspace (ρ a) (Ne.symm hne) 1 ⊤) m
+    (mem_eigenspace_iff.mpr h) (ρ.maxGenCharSpace_le χ a hm)
 
 /-- The **character of a nonzero generalized character space**: if `ρ.maxGenCharSpace χ ≠ ⊥`
 for a commuting representation `ρ`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. -/
@@ -307,11 +319,8 @@ theorem maxGenCharSpace_ne_bot_iff (hρ : ∀ a b, Commute (ρ a) (ρ b)) (χ : 
       -- The restriction acts on `v` through `ρ a`.
       rw [mem_eigenspace_iff, ← Submodule.coe_smul, ← mem_eigenspace_iff.mp (hχ' a)]
       exact (LinearMap.coe_restrict_apply _ v).symm
-    have heq : χ' a = χ a := by
-      by_contra hne
-      exact hv <| Submodule.coe_eq_zero.mp <| Submodule.disjoint_def.mp
-        (disjoint_genEigenspace (ρ a) hne 1 ⊤) _ hva (ρ.maxGenCharSpace_le χ a v.property)
-    rwa [← heq]
+    rwa [apply_eq_of_mem_maxGenCharSpace v.property (by simpa using hv)
+      (mem_eigenspace_iff.mp hva)]
   exact (Submodule.ne_bot_iff _).mpr
     ⟨v, (Submodule.mem_iInf _).mpr hmem, by simpa using hv⟩
 
