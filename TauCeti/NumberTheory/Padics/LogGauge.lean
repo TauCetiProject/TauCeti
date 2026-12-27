@@ -177,11 +177,4 @@ theorem padicRealValuation_ratCast {x : ℚ} (hx : x ≠ 0) :
   rw [padicRealValuation_eq_map, Padic.addValuation.apply (by exact_mod_cast hx),
     WithTop.map_coe, Padic.valuation_ratCast]
 
-/-- The pullback of the real `p`-adic valuation to `ℚ` evaluates at the rational cast. -/
-@[simp]
-theorem comap_padicRealValuation_apply (x : ℚ) :
-    (padicRealValuation p).comap (algebraMap ℚ ℚ_[p]) x = padicRealValuation p (x : ℚ_[p]) :=
-  -- The additive pullback is defined by the multiplicative pullback.
-  Valuation.comap_apply (algebraMap ℚ ℚ_[p]) (padicRealValuation p) x
-
 end TauCeti

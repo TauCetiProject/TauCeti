@@ -13,6 +13,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.NumberTheory.NewtonPolygon.Mul
 import TauCeti.NumberTheory.Padics.LogGauge
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
+import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
 # Newton polygons of the truncated exponential and Schur's theorem
@@ -70,7 +71,7 @@ private theorem addValuation_coeff_trunc_exp {n j : ℕ} (hj : j ≤ n) :
     (padicRealValuation p).comap (algebraMap ℚ ℚ_[p]) ((trunc (n + 1) (exp ℚ)).coeff j) =
       ((-(multiplicity p j ! : ℝ) : ℝ) : WithTop ℝ) := by
   have hc : (trunc (n + 1) (exp ℚ)).coeff j = (j ! : ℚ)⁻¹ := by simp [coeff_trunc_exp, hj]
-  rw [comap_padicRealValuation_apply, hc, padicRealValuation_ratCast (by positivity),
+  rw [AddValuation.comap_apply, eq_ratCast, hc, padicRealValuation_ratCast (by positivity),
     padicValRat.inv, padicValRat.of_nat, Int.cast_neg, Int.cast_natCast]
 
 /-- The line through `(N_t, -v_p(N_t!))`, `N_t = pᵗ ⌊n / pᵗ⌋`, of slope
@@ -197,7 +198,7 @@ theorem exists_eq_of_mem_newtonSlopes_trunc_exp {p : ℕ} {v : AddValuation ℚ 
       AddValuation.ext fun x ↦ by
         rcases eq_or_ne x 0 with rfl | hx
         · simp
-        · rw [hv x hx, comap_padicRealValuation_apply, padicRealValuation_ratCast hx]
+        · rw [hv x hx, AddValuation.comap_apply, eq_ratCast, padicRealValuation_ratCast hx]
     exact exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk hm
   -- For `p ≤ 1` the valuation vanishes on nonzero rationals, so the polygon is flat.
   have hv0 (x : ℚ) (hx : x ≠ 0) : v x = 0 := by
@@ -238,8 +239,9 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
   obtain ⟨t, hkt, rfl⟩ := exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk
     (Multiset.mem_of_le (newtonSlopes_le_of_dvd (newtonPolygon_ne_top_of_ne_zero hv0 hf) hg)
       (Multiset.mem_toFinset.1 hσ))
-  have hden := den_dvd_count_newtonSlopes (f := g) (fun x hx ↦ by
-      rw [comap_padicRealValuation_apply (p := p)]
+  have hden := den_dvd_count_newtonSlopes (f := g)
+    (v := (padicRealValuation p).comap (algebraMap ℚ ℚ_[p])) (fun x hx ↦ by
+      rw [AddValuation.comap_apply, eq_ratCast]
       exact exists_int_padicRealValuation (by exact_mod_cast hx))
     (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)))
   push_cast at hden
