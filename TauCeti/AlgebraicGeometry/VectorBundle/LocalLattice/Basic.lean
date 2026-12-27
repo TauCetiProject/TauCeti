@@ -639,6 +639,12 @@ instance isFullLattice_modifiedLattice (x : X) :
   rw [modifiedLattice_eq_modelLattice]
   infer_instance
 
+/-- The modified lattice is free over the stalk subring. -/
+instance free_modifiedLattice (x : X) :
+    Module.Free (X.stalkSubring x) (modifiedLattice g x) := by
+  rw [modifiedLattice_eq_modelLattice]
+  infer_instance
+
 @[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
     v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
   rw [modifiedLattice_eq_modelLattice, mem_modelLattice_iff,
@@ -697,6 +703,23 @@ theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
     ← map_localLattice_eq_iff_modelLattice_eq, ModuleCat.fullSubcategory_toLinearEquiv_symm,
     ← ModuleCat.fullSubcategory_toLinearEquiv_trans]
   rw [ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.trans_hom, Iso.symm_hom]
+
+/-- The rational comparison extends to a unique bundle map exactly when the modified
+lattices are ordered by inclusion at every point. -/
+theorem existsUnique_genericFiber_map_eq_iff_forall_modifiedLattice_le :
+    (∃! φ : F ⟶ H, (genericFiber X).map φ = g.inv ≫ k.hom) ↔
+      ∀ x : X, modifiedLattice g x ≤ modifiedLattice k x := by
+  rw [existsUnique_genericFiber_map_eq_iff_forall_point]
+  exact forall_congr' (mapsTo_localLattice_iff_modifiedLattice_le g k)
+
+/-- In dimension at most one, the rational comparison extends to a unique bundle map
+exactly when the modified lattices are ordered by inclusion at codimension-one points. -/
+theorem existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint_modifiedLattice_le
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ⟶ H, (genericFiber X).map φ = g.inv ≫ k.hom) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p ≤ modifiedLattice k p := by
+  rw [existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ mapsTo_localLattice_iff_modifiedLattice_le g k p
 
 /-- Two modifications are regularly isomorphic via the rational comparison exactly
 when they prescribe the same lattices in the source generic fiber. -/

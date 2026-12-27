@@ -162,6 +162,13 @@ theorem finite_setOfPred_map_localLattice_ne {E F : FiniteLocallyFreeSheaf X}
     he] using E.finite_setOfPred_image_localLattice_ne F
       ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
 
+/-- On a Noetherian space, a rational change of bundle modifies the local lattice
+at only finitely many codimension-one points. -/
+theorem finite_setOfPred_modifiedLattice_ne {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    {p : CodimensionOnePoint X | modifiedLattice g p ≠ E.localLattice p}.Finite := by
+  simpa only [modifiedLattice_def, Iso.symm_hom] using finite_setOfPred_map_localLattice_ne g.symm
+
 /-- Any finite generating set of the generic fiber spans all but finitely many of the
 codimension-one lattices. -/
 theorem finite_setOfPred_localLattice_ne_span {s : Set ((genericFiber X).obj E).obj} (hs : s.Finite)
