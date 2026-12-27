@@ -469,6 +469,15 @@ noncomputable def homologicalFiltrationSpectralSequenceFirstPageXIso (p q : ℤ)
       (cokernelFiltrationFunctorMapIso _ _ _ ≪≫
         Subobject.cokernelOfLEIsoOfEq (filtrationEInt_coe F (p - 1)) (filtrationEInt_coe F p) _ _)
 
+/-- If the graded piece `F p ⧸ F (p - 1)` has zero homology in degree `p + q`, the entry at
+`(p, q)` vanishes on the first homological page and every later page. -/
+lemma isZero_homologicalFiltrationSpectralSequence_page_X {r p q : ℤ} (hr : 1 ≤ r)
+    (h : IsZero ((cokernel (Subobject.ofLE (F (p - 1)) (F p) (hF (by lia)))).homology
+      (-(p + q)))) :
+    IsZero (((homologicalFiltrationSpectralSequence F hF).page r).X (p, q)) := by
+  refine (homologicalFiltrationSpectralSequence F hF).isZero_page_X_of_le le_rfl ?_ r hr
+  exact h.of_iso (homologicalFiltrationSpectralSequenceFirstPageXIso F hF p q)
+
 /-- `CochainComplex.homologicalFiltrationSpectralSequenceFirstPageXIso` is the identification
 `CochainComplex.homologicalFiltrationSpectralSequencePageXIso` with page `2` of the spectral
 sequence of `F`, followed by the identification of that first page with the cohomology of its
