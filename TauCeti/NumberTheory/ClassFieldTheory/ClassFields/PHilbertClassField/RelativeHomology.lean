@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.PGroup
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PHilbertClassField.Decomposition
 public import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
@@ -131,7 +131,7 @@ theorem mk_stabilizer_eq_zero_of_forall_apply_eq [IsGalois K L] (hodd : Odd p) (
     (hur : ∀ w : HeightOneSpectrum (𝓞 L), w.asIdeal.under (𝓞 K) ≠ P.under (𝓞 K) →
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     (M : Rep.{w} k Gal(L/F)) (hM : ∀ σ : Gal(L/K), M.ρ (σ.restrictScalars F) = 1)
-    (htors : ∀ m : M.V, ∃ j, p ^ j • m = 0)
+    (htors : IsAddPGroup p M.V)
     {σ : Gal(L/F)} (hσ : ∀ x : H, σ (algebraMap H L x) = algebraMap H L x) :
     RelativeBarH1.mk (stabilizer Gal(L/F) P) M σ = 0 := by
   refine LinearMap.ext fun m ↦ ?_
@@ -181,7 +181,7 @@ theorem relativeBarH1_map_restrictNormalHom_bijective (hodd : Odd p) (P : Ideal 
     (hur : ∀ w : HeightOneSpectrum (𝓞 L), w.asIdeal.under (𝓞 K) ≠ P.under (𝓞 K) →
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     (M : Rep.{w} k Gal(H/F)) (hM : ∀ σ : Gal(H/K), M.ρ (σ.restrictScalars F) = 1)
-    (htors : ∀ m : M.V, ∃ j, p ^ j • m = 0) :
+    (htors : IsAddPGroup p M.V) :
     Function.Bijective (RelativeBarH1.map (AlgEquiv.restrictNormalHom H)
       (Subgroup.map_le_iff_le_comap.1 (Ideal.map_stabilizer_restrictNormalHom P).le) (𝟙 _) :
       RelativeBarH1 (stabilizer Gal(L/F) P) (Rep.res (AlgEquiv.restrictNormalHom H) M) →ₗ[k]
@@ -241,7 +241,7 @@ def relativeBarH1StabilizerEquivZPowers [IsCyclotomicExtension {p ^ n} ℚ K] (h
     (hur : ∀ w : HeightOneSpectrum (𝓞 L), (p : 𝓞 L) ∉ w.asIdeal →
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     (M : Rep.{w} k Gal(H/F)) (hM : ∀ σ : Gal(H/K), M.ρ (σ.restrictScalars F) = 1)
-    (htors : ∀ m : M.V, ∃ j, p ^ j • m = 0) {c : Gal(H/F)}
+    (htors : IsAddPGroup p M.V) {c : Gal(H/F)}
     (hc : c ∈ stabilizer Gal(H/F) (P.under (𝓞 H))) (hneg : ∀ m, M.ρ c m = -m) :
     RelativeBarH1 (stabilizer Gal(L/F) P) (Rep.res (AlgEquiv.restrictNormalHom H) M) ≃ₗ[k]
       RelativeBarH1 (Subgroup.zpowers c) M :=
@@ -252,10 +252,11 @@ def relativeBarH1StabilizerEquivZPowers [IsCyclotomicExtension {p ^ n} ℚ K] (h
     (P := P.under (𝓞 H)) (by simpa [Ideal.under_def] using hP) M hc
     fun m ↦ by
       -- `c - 1` is multiplication by `-2`.
-      obtain ⟨x, hx⟩ := (nsmul_right_bijective_of_forall_exists_pow_nsmul_eq_zero htors
-        (Nat.coprime_two_left.2 ((Fact.out : p.Prime).odd_of_ne_two hodd))).surjective (-m)
+      obtain ⟨x, hx⟩ := (htors.nsmulEquiv
+        (Nat.coprime_two_right.2 ((Fact.out : p.Prime).odd_of_ne_two hodd))).surjective (-m)
+      rw [IsAddPGroup.nsmulEquiv_apply] at hx
       refine ⟨x, ?_⟩
-      dsimp only at hx ⊢
+      dsimp only
       rw [hneg, ← neg_add', ← two_nsmul, hx, neg_neg])).symm
 
 @[simp]
@@ -264,7 +265,7 @@ theorem relativeBarH1StabilizerEquivZPowers_mk [IsCyclotomicExtension {p ^ n} �
     (hur : ∀ w : HeightOneSpectrum (𝓞 L), (p : 𝓞 L) ∉ w.asIdeal →
       Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     (M : Rep.{w} k Gal(H/F)) (hM : ∀ σ : Gal(H/K), M.ρ (σ.restrictScalars F) = 1)
-    (htors : ∀ m : M.V, ∃ j, p ^ j • m = 0) {c : Gal(H/F)}
+    (htors : IsAddPGroup p M.V) {c : Gal(H/F)}
     (hc : c ∈ stabilizer Gal(H/F) (P.under (𝓞 H))) (hneg : ∀ m, M.ρ c m = -m)
     (g : Gal(L/F)) (m : M.V) :
     relativeBarH1StabilizerEquivZPowers n e hodd hP hur M hM htors hc hneg
