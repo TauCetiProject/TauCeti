@@ -221,6 +221,19 @@ theorem hadamardPerronGraph_subset_hadamardPerronBox [E.HasOrthogonalProjection]
   obtain ⟨hz₁, hz₂⟩ := (mem_hadamardPerronGraph_iff_projection hEF).1 hz
   exact ⟨hz₁, hz₂ ▸ mem_ball_zero_iff.1 (hφ (mem_ball_zero_iff.2 hz₁))⟩
 
+/-- The box of radius `r` lies in the ball of radius `2 r`. -/
+theorem hadamardPerronBox_subset_ball [E.HasOrthogonalProjection] :
+    hadamardPerronBox E Eᗮ r ⊆ ball (0 : V) (2 * r) := by
+  intro z hz
+  rw [mem_ball_zero_iff]
+  have h := norm_add_le (E.orthogonalProjectionOnto z : V) (Eᗮ.orthogonalProjectionOnto z : V)
+  have hsum : (E.orthogonalProjectionOnto z : V) + (Eᗮ.orthogonalProjectionOnto z : V) = z :=
+    E.starProjection_add_starProjection_orthogonal z
+  rw [hsum] at h
+  obtain ⟨h₁, h₂⟩ := mem_hadamardPerronBox.1 hz
+  rw [Submodule.norm_coe, Submodule.norm_coe] at h
+  linarith
+
 end BoxGraph
 
 /-! ### Transport to the product -/
@@ -480,13 +493,14 @@ theorem IsHadamardPerronFamily.fderiv_zero_eq_zero [CompleteSpace E] [CompleteSp
 
 end Transport
 
-/-- **Perturbations of the derivative at zero.** Let `f` be a map of a finite-dimensional space with
-`f 0 = 0`, whose derivative at zero maps `U` and `Uᗮ` into themselves, expands the vectors of `U` at
-least by `μ` and those of `Uᗮ` at most by `λ`. If `f` is `C¹` on the box and its derivatives there
-differ by at most `δ` from that at zero, then `f` satisfies the hypotheses of the Hadamard–Perron
-theorem, and the split linear map in them is the derivative at zero. -/
-theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le [FiniteDimensional ℝ V]
-    {U : Submodule ℝ V} {f : V → V} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} (h0 : f 0 = 0)
+/-- **Perturbations of the derivative at zero.** Let `U` be a subspace with an orthogonal
+projection, and let `f` be a map with `f 0 = 0`, whose derivative at zero maps `U` and `Uᗮ` into
+themselves, expands the vectors of `U` at least by `μ` and those of `Uᗮ` at most by `λ`. If `f` is
+`C¹` on the box and its derivatives there differ by at most `δ` from that at zero, then `f`
+satisfies the hypotheses of the Hadamard–Perron theorem, and the split linear map in them is the
+derivative at zero. -/
+theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le {U : Submodule ℝ V}
+    [U.HasOrthogonalProjection] {f : V → V} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} (h0 : f 0 = 0)
     (hf : ContDiffOn ℝ 1 f (hadamardPerronBox U Uᗮ r)) (hU : ∀ u ∈ U, fderiv ℝ f 0 u ∈ U)
     (hU' : ∀ u ∈ Uᗮ, fderiv ℝ f 0 u ∈ Uᗮ) (hμ : ∀ u ∈ U, μ * ‖u‖ ≤ ‖fderiv ℝ f 0 u‖)
     (hlam₀ : 0 ≤ lam) (hlam : ∀ u ∈ Uᗮ, ‖fderiv ℝ f 0 u‖ ≤ lam * ‖u‖)
@@ -512,7 +526,8 @@ theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le [FiniteDimensional ℝ V
     ext1 z
     simp only [ContinuousLinearMap.comp_apply]
     rw [hTz z, U.orthogonalProjectionOnto_orthogonal_coe_add]
-  have hcomp (W : Submodule ℝ V) {z : V} (hz : z ∈ hadamardPerronBox U Uᗮ r) :
+  have hcomp (W : Submodule ℝ V) [W.HasOrthogonalProjection] {z : V}
+      (hz : z ∈ hadamardPerronBox U Uᗮ r) :
       ‖W.orthogonalProjectionOnto ∘L fderiv ℝ f z - W.orthogonalProjectionOnto ∘L T‖ ≤ δ := by
     rw [← ContinuousLinearMap.comp_sub]
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_

@@ -36,13 +36,16 @@ closed balls of a common radius, intersected with the range of the model, with t
 (`IsCompact.exists_pos_forall_closedBall_inter_range_subset`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
 closed ball inside the chart target
-(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). For a boundaryless model, the balls
+of a small radius around the coordinates of the points of a compact set lie in the chart target and
+are mapped into a given open neighbourhood of the set
+(`IsCompact.eventually_ball_extChartAt_subset`).
 -/
 
 public section
 
 open Set
-open scoped Manifold
+open scoped Manifold Topology
 
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M]
@@ -119,6 +122,27 @@ theorem IsCompact.exists_pos_forall_closedBall_inter_range_subset {K : Set E} (h
   obtain ⟨R, hR, hRW⟩ := hK.exists_cthickening_subset_open hW fun z hz => (hWt ▸ hKU hz).1
   exact ⟨R, hR, fun z hz => hWt ▸ inter_subset_inter_left _
     ((Metric.closedBall_subset_cthickening hz R).trans hRW)⟩
+
+/-- **Uniform balls in a chart.** For a boundaryless model, let `O` be open in `M` and let `N` be a
+compact subset of `O` and of the source of the extended chart at `p`. The balls of every small
+radius around the coordinates of the points of `N` lie in the chart target and are mapped into `O`
+by the inverse chart. -/
+theorem IsCompact.eventually_ball_extChartAt_subset {N O : Set M} (hN : IsCompact N)
+    (hO : IsOpen O) (hNO : N ⊆ O) {p : M} (hNs : N ⊆ (extChartAt I p).source) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ N,
+      Metric.ball (extChartAt I p x) ρ ⊆ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O := by
+  obtain ⟨R, hR, h⟩ := (hN.image_of_continuousOn
+    ((continuousOn_extChartAt p).mono hNs)).exists_pos_forall_closedBall_inter_range_subset
+      (I := I) hO p (by
+        rintro _ ⟨x, hx, rfl⟩
+        refine ⟨(extChartAt I p).map_source (hNs hx), ?_⟩
+        rw [mem_preimage, (extChartAt I p).left_inv (hNs hx)]
+        exact hNO hx)
+  filter_upwards [Ioo_mem_nhdsGT hR] with ρ hρ x hx a ha
+  refine h _ (mem_image_of_mem _ hx) ⟨Metric.ball_subset_closedBall
+    (Metric.ball_subset_ball hρ.2.le ha), ?_⟩
+  rw [I.range_eq_univ]
+  exact mem_univ a
 
 omit [I.Boundaryless] in
 /-- **Uniform continuity in a chart on a closed ball.** Let `g : M → Y` be continuous into a

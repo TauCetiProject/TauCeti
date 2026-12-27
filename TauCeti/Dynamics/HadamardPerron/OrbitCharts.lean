@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HadamardPerron.Perm
-import Mathlib.Tactic.Positivity
 
 /-!
 # Local manifolds from the Hadamard–Perron theorem in charts along orbits
@@ -49,8 +48,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- `IsOrbitChart f e pt s F K ρ r` says that the maps `s i : V → M` are parametrisations around the
 points `pt i`, with constants that do not depend on `i`, in which `f⁻¹` is expressed by the maps
 `F i`: on the ball of radius `ρ` the map `s i` is bi-Lipschitz with constant `K`, and its image
-contains the points at distance less than `ρ` from `pt i`; and on the ball of radius `2 r`, which is
-contained in it, `f⁻¹ ∘ s i = s (e i) ∘ F i`, with values of `F i` in the ball of radius `ρ`. -/
+contains the points `y` with `d (pt i) y < ρ` and `K * d (pt i) y < ρ`, which for `1 ≤ K` are those
+at distance less than `ρ / K` from `pt i`; and on the ball of radius `2 r`, which is contained in
+it, `f⁻¹ ∘ s i = s (e i) ∘ F i`, with values of `F i` in the ball of radius `ρ`. -/
 structure IsOrbitChart (f : M ≃ M) (e : Equiv.Perm ι) (pt : ι → M) (s : ι → V → M)
     (F : ι → V → V) (K : ℝ≥0) (ρ r : ℝ) : Prop where
   pos : 0 < r
@@ -70,25 +70,11 @@ def plaque {U : Submodule ℝ V} (r : ℝ) (s : V → M) (φ : U → Uᗮ) (t : 
   s '' {z ∈ hadamardPerronGraph r φ | ‖U.orthogonalProjectionOnto z‖ ≤ t}
 
 omit [PseudoEMetricSpace M] in
+@[simp]
 theorem mem_plaque_iff {U : Submodule ℝ V} {r : ℝ} {s : V → M} {φ : U → Uᗮ} {t : ℝ} {y : M} :
     y ∈ plaque r s φ t ↔
       ∃ z ∈ hadamardPerronGraph r φ, ‖U.orthogonalProjectionOnto z‖ ≤ t ∧ s z = y := by
   simp only [plaque, mem_image, mem_ofPred_eq, and_assoc]
-
-omit [FiniteDimensional ℝ V] in
-/-- The box of radius `r` lies in the ball of radius `2 r`. -/
-theorem hadamardPerronBox_subset_ball {U : Submodule ℝ V}
-    [U.HasOrthogonalProjection] {r : ℝ} :
-    hadamardPerronBox U Uᗮ r ⊆ ball (0 : V) (2 * r) := by
-  intro z hz
-  rw [mem_ball_zero_iff]
-  have h := norm_add_le (U.orthogonalProjectionOnto z : V) (Uᗮ.orthogonalProjectionOnto z : V)
-  have hsum : (U.orthogonalProjectionOnto z : V) + (Uᗮ.orthogonalProjectionOnto z : V) = z :=
-    U.starProjection_add_starProjection_orthogonal z
-  rw [hsum] at h
-  obtain ⟨h₁, h₂⟩ := mem_hadamardPerronBox.1 hz
-  rw [Submodule.norm_coe, Submodule.norm_coe] at h
-  linarith
 
 namespace IsOrbitChart
 

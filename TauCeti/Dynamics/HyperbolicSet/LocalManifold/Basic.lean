@@ -82,24 +82,13 @@ variable {g : RiemannianMetric (TangentSpace I : M → Type _)}
   {P : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))} {φ : ∀ x : Λ, P x → M} {x : Λ} {r s : ℝ}
   {y : M}
 
+@[simp]
 theorem mem_localPlaque_iff :
     y ∈ localPlaque g φ x r ↔ ∃ v : P x, √(g.inner x v v) ≤ r ∧ φ x v = y :=
   Iff.rfl
 
 theorem localPlaque_mono (h : r ≤ s) : localPlaque g φ x r ⊆ localPlaque g φ x s :=
   image_mono fun _ hv ↦ hv.trans h
-
-/-- The closed balls of a Riemannian metric in a subspace of a tangent space are compact. -/
-theorem isCompact_setOf_sqrt_inner_le [FiniteDimensional ℝ E]
-    (g : RiemannianMetric (TangentSpace I : M → Type _)) {x : M}
-    (p : Submodule ℝ (TangentSpace I x)) (r : ℝ) : IsCompact {v : p | √(g.inner x v v) ≤ r} := by
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : ProperSpace p := FiniteDimensional.proper_real p
-  convert isCompact_closedBall (0 : p) r using 1
-  ext v
-  rw [mem_closedBall_zero_iff, ← Submodule.norm_coe, RiemannianMetric.norm_eq_sqrt_inner g]
-  rfl
 
 /-- `IsGraphInCharts g P Q r₀ φ` says that the maps `φ x : P x → M` are graph parametrisations in
 charts around the points of `Λ`: for every `x ∈ Λ` there is an extended chart `ψ` whose source
@@ -221,7 +210,8 @@ theorem isEmbedding [FiniteDimensional ℝ E]
     (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ) :
     Topology.IsEmbedding fun v : {v : P x | √(g.inner x v v) ≤ r₀} ↦ φ x v := by
   have := I.t1Space M
-  have := isCompact_iff_compactSpace.1 (isCompact_setOf_sqrt_inner_le g (P x) r₀)
+  have : FiniteDimensional ℝ (TangentSpace I (x : M)) := inferInstanceAs (FiniteDimensional ℝ E)
+  have := isCompact_iff_compactSpace.1 (g.isCompact_setOf_sqrt_inner_le (P x) r₀)
   refine (Continuous.isClosedEmbedding ?_ ?_).isEmbedding
   · exact continuousOn_iff_continuous_domRestrict.1
       fun v hv ↦ (h.contMDiffAt x v hv).continuousAt.continuousWithinAt
