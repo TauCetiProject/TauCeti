@@ -141,10 +141,16 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
         (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i)
         (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j) ↔
         i.val + 1 = j.val ∨ j.val + 1 = i.val := by
-      convert e8Plumbing_adj_chain (Fin.castLE hk i) (Fin.castLE hk j) using 1
+      have hcast (a : Fin k) :
+          Fin.castLE (by decide : 7 ≤ 8) (Fin.castLE hk a) =
+            Fin.castLE (hk.trans (by decide : 7 ≤ 8)) a := by
+        apply Fin.ext
+        simp only [Fin.val_castLE]
+      simpa only [hcast, Fin.val_castLE] using
+        e8Plumbing_adj_chain (Fin.castLE hk i) (Fin.castLE hk j)
     simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
       e8Plumbing.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
-      Matrix.of_apply, if_neg hij]
+      Matrix.of_apply, ite_eq_right hij]
     split_ifs <;> norm_num
 
 /-- The positive leading determinants, including the empty block. -/
