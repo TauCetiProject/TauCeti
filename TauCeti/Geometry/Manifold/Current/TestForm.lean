@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.TestDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DualDensityTest
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
@@ -135,10 +135,19 @@ theorem formEquiv_apply_eq_zero_iff {s : TestForm I M k} {x : M} :
   DualDensityTest.doubleDualEquiv_apply_eq_zero_iff (F := E [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
 
+/-- The form of a test form vanishes off the support of the test. -/
+theorem formEquiv_eq_zero_of_notMem_tsupport {s : TestForm I M k} {x : M}
+    (hx : x ∉ closure {x | s x ≠ 0}) : formEquiv s x = 0 :=
+  formEquiv_apply_eq_zero_iff.2 (Bundle.apply_eq_zero_of_notMem_closure hx)
+
 /-- A test form and its `k`-form have the same closed support. -/
 theorem closure_support_formEquiv (s : TestForm I M k) :
     closure {x | formEquiv s x ≠ 0} = closure {x | s x ≠ 0} :=
   congrArg closure (Set.ext fun _ ↦ not_congr formEquiv_apply_eq_zero_iff)
+
+/-- The `k`-form of a test form is smooth. -/
+theorem isSmoothForm_formEquiv (s : TestForm I M k) : IsSmoothForm I ∞ ⇑(formEquiv s) :=
+  (isSmoothForm_def ∞ _).2 (formEquiv s).contMDiff
 
 /-- A test `k`-form is zero when `k` exceeds the dimension. -/
 theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (s : TestForm I M k) : s = 0 := by
@@ -164,6 +173,12 @@ theorem formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
   ext x : 1
   rw [ContinuousLinearEquiv.symm_apply_apply, BundleTest.smulLeftCLM_apply, formEquiv_symm_apply,
     BundleTest.smulLeftCLM_apply, map_smul, formDensityDoubleDualEquiv_formEquiv_apply]
+
+/-- A functional on the forms at `x` takes on `ρ s` the value `ρ x` times its value on `s`. -/
+theorem apply_formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) {x : M}
+    (τ : StrongDual ℝ (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :
+    τ (formEquiv (BundleTest.smulLeftCLM ρ s) x) = ρ x * τ (formEquiv s x) := by
+  rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply, map_smul, smul_eq_mul]
 
 /-- The test zero-form of a compactly supported smooth function `χ`: its zero-form at `x` is the
 constant `χ x`. -/

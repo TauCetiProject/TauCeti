@@ -45,6 +45,9 @@ The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`
 * `Chow.cubicalFace_single_apply`: the coefficients of a face of an integral closed subscheme `W`
   are orders of vanishing of `x_i - ε` on `W`;
 * `Chow.cubicalFace_comp_cubicalFace`: the cubical identity;
+* `Chow.coe_cubicalFace_eq_pullback`: the faces of the pullback of a cycle along a flat map of
+  cubes over `k`, of pure relative dimension, when the equation of a face pulls back to the equation
+  of a face;
 * `Chow.cubicalCyclesPullback_cubicalFace` and `Chow.cubicalCyclesRestrict_cubicalFace`: the face
   maps commute with flat pullback and with open restriction;
 * `Chow.cubicalCyclesMap_cubicalFace`: the face maps commute with proper pushforward.
@@ -182,6 +185,28 @@ section Functoriality
 variable {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
+/-- **Faces of a pulled-back cycle.** Let `g` be a flat map of cubes over `k`, of pure relative
+dimension `e`, that restricts to a map `g'` from a face of the source to a face of the target, and
+suppose that the equation of the face of the target pulls back to the equation of the face of the
+source. If a cubical cycle `β` is the pullback of `α` along `g`, then the face of `β` is the
+pullback of the face of `α` along `g'`. -/
+theorem coe_cubicalFace_eq_pullback {j' : ℤ} {m : ℕ} {i : Fin (n + 1)} {l : Fin (m + 1)}
+    {ε : Bool} {g : 𝔸(ULift.{u} (Fin (m + 1)); Y) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); X)}
+    {g' : 𝔸(ULift.{u} (Fin m); Y) ⟶ 𝔸(ULift.{u} (Fin n); X)} [Flat g]
+    [g.IsOver (Spec (.of k))] (e : ℕ) [PureRelativeDimension e g]
+    (w : cubeFace Y l (if ε then 1 else 0) ≫ g = g' ≫ cubeFace X i (if ε then 1 else 0))
+    (hg : g.appTop (cubeFaceEquation X i (if ε then 1 else 0)) =
+      cubeFaceEquation Y l (if ε then 1 else 0))
+    {α : cubicalCycles X j (n + 1)} {β : cubicalCycles Y j' (m + 1)}
+    (hβ : (β : AlgebraicCycle _ ℤ) = AlgebraicCycle.pullback g (α : AlgebraicCycle _ ℤ)) :
+    (cubicalFace k j' l ε β : AlgebraicCycle _ ℤ) =
+      AlgebraicCycle.pullback g' (cubicalFace k j i ε α : AlgebraicCycle _ ℤ) := by
+  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
+    (cubeFace Y l (if ε then 1 else 0)) ?_
+  rw [map_cubicalFace, hβ, AlgebraicCycle.map_height_pullback_of_isClosedImmersion
+      (isPullback_cubeFace_of_appTop_cubeFaceEquation w hg),
+    map_cubicalFace, pullback_principalIntersection k g e, hg]
+
 /-- **The face maps commute with flat pullback** of cubical cycles: for `f` flat of pure relative
 dimension `e`, `∂_i^ε (f^* α) = f^* (∂_i^ε α)`. -/
 theorem cubicalCyclesPullback_cubicalFace (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))] (e : ℕ)
@@ -190,14 +215,12 @@ theorem cubicalCyclesPullback_cubicalFace (f : Y ⟶ X) [Flat f] [f.IsOver (Spec
       cubicalFace k (j + e) i ε (cubicalCyclesPullback k f e j (n + 1) α) := by
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
-  have H := isPullback_map_cubeFace (n := n) i (if ε then 1 else 0) f
-  rw [he] at H
+  have w := map_cubeFace (n := n) i (if ε then 1 else 0) f
+  rw [he] at w
   apply Subtype.ext
-  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
-    (cubeFace Y i (if ε then 1 else 0)) ?_
-  rw [map_cubicalFace, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
-    AlgebraicCycle.map_height_pullback_of_isClosedImmersion H.flip, map_cubicalFace,
-    pullback_principalIntersection k _ e, map_appTop_cubeFaceEquation, he]
+  rw [coe_cubicalCyclesPullback]
+  exact (coe_cubicalFace_eq_pullback k e w.symm (by rw [map_appTop_cubeFaceEquation, he])
+    (coe_cubicalCyclesPullback ..)).symm
 
 /-- The face maps commute with restriction of cubical cycles to an open subscheme. -/
 theorem cubicalCyclesRestrict_cubicalFace (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1))

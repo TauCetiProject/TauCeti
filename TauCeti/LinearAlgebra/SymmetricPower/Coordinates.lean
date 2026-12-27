@@ -41,6 +41,19 @@ finite basis. So a ring homomorphism carrying the matrix of `f` to that of `f'` 
 of `Sym^n f` to that of `Sym^n f'`; this is how a characteristic polynomial or a trace on a
 symmetric power is moved along an extension of scalars or a change of basis.
 
+For a line `M` with a trivialisation `e : M ≃ₗ[R] R`, the induced basis of `Sym[R]^n M` has a
+single vector, and the constant-index formula reads off its only coordinate: the pure tensor of
+`x₁, …, xₙ` has coordinate `∏ i, e xᵢ`. This trivialises every symmetric power of a line, for
+instance of a top exterior power.
+
+## Main definitions
+
+* `SymmetricPower.equivBaseRingOfEquiv`: a trivialisation `M ≃ₗ[R] R` of a line trivialises each
+  of its symmetric powers, multiplying the values on the factors
+  (`SymmetricPower.equivBaseRingOfEquiv_tprod`); an endomorphism acting by `c` acts on the `n`-th
+  symmetric power by `c ^ n`
+  (`SymmetricPower.equivBaseRingOfEquiv_map`).
+
 ## Main results
 
 * `Module.Basis.symmetricPower_repr_mk`: the coordinate at `s` of the class of any tensor is the sum
@@ -137,6 +150,34 @@ theorem _root_.Module.Basis.symmetricPower_repr_tprod_apply_ofFn_const (v : Fin 
     ext p
     exact ⟨hconst, fun h => by simp [Set.mem_singleton_iff.mp h]⟩
   rw [hindex, finsum_mem_singleton]
+
+/-- A trivialisation `e` of a line `M` trivialises each of its symmetric powers: the pure tensor
+of `x₁, …, xₙ` goes to the product of the values `e xᵢ`
+(`SymmetricPower.equivBaseRingOfEquiv_tprod`). -/
+noncomputable def equivBaseRingOfEquiv (e : M ≃ₗ[R] R) (n : ℕ) : Sym[R]^n M ≃ₗ[R] R :=
+  (((Basis.singleton Unit R).map e.symm).symmetricPower n).equivFun ≪≫ₗ
+    LinearEquiv.funUnique (Sym Unit n) R R
+
+/-- The trivialisation of `Sym[R]^n M` induced by `e` multiplies the values of `e` on the
+factors. -/
+@[simp]
+theorem equivBaseRingOfEquiv_tprod (e : M ≃ₗ[R] R) (x : Fin n → M) :
+    equivBaseRingOfEquiv e n (⨂ₛ[R] i, x i) = ∏ i, e (x i) := by
+  have h : (default : Sym Unit n) = Sym.ofFn fun _ ↦ () := Subsingleton.elim _ _
+  simp only [equivBaseRingOfEquiv, LinearEquiv.trans_apply, LinearEquiv.funUnique_apply,
+    Function.eval, Basis.equivFun_apply, h, Basis.symmetricPower_repr_tprod_apply_ofFn_const,
+    Basis.map_repr, LinearEquiv.symm_symm, Basis.singleton_repr]
+
+/-- If an endomorphism `f` of the line `M` acts through the trivialisation `e` by the scalar `c`,
+then `Symⁿ f` acts through the induced trivialisation of `Sym[R]^n M` by `c ^ n`. -/
+theorem equivBaseRingOfEquiv_map (e : M ≃ₗ[R] R) {f : M →ₗ[R] M} {c : R}
+    (hf : ∀ x, e (f x) = c * e x) (x : Sym[R]^n M) :
+    equivBaseRingOfEquiv e n (map f x) = c ^ n * equivBaseRingOfEquiv e n x := by
+  have h : (equivBaseRingOfEquiv e n).toLinearMap ∘ₗ map f =
+      c ^ n • (equivBaseRingOfEquiv e n).toLinearMap := by
+    ext x
+    simp [map_tprod, hf, Finset.prod_mul_distrib]
+  simpa using LinearMap.congr_fun h x
 
 end CommSemiring
 

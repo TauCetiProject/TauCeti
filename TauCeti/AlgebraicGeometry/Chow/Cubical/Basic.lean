@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
@@ -158,6 +159,22 @@ lemma mem_admissibleCubePoints_iff_of_isClosed {x : 𝔸(ULift.{u} (Fin (n + 1))
     isAdmissibleCubeSupport_succ_iff]
   simp [hj, height_eq_zero.mp (Scheme.height_of_isClosed hx),
     isAdmissibleCubeSupport_iff_of_neg hface, Set.preimage_singleton_eq_empty]
+
+/-- An admissible generic point does not lie on a face: its closure meets the face in smaller
+dimension. -/
+lemma notMem_range_cubeFace_of_mem_admissibleCubePoints {x : 𝔸(ULift.{u} (Fin (n + 1)); X)}
+    (hx : x ∈ admissibleCubePoints X j (n + 1)) (i : Fin (n + 1)) (ε : Bool) :
+    x ∉ Set.range (cubeFace X i (if ε then 1 else 0)) := by
+  rintro ⟨y, rfl⟩
+  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp hx
+  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
+  obtain ⟨b, hb, hbj⟩ := ((isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε).exists_height_le
+    (y := y) (subset_closure rfl)
+  rw [Scheme.Hom.height_apply_eq_height] at hm
+  rw [hm] at hb
+  norm_cast at hb
+  push_cast at hmj
+  omega
 
 /-- The raw dimension-`j` cubical cycles in degree `n`, as a subgroup of native integral
 algebraic cycles. Their coefficients may be nonzero only at admissible generic points. -/
