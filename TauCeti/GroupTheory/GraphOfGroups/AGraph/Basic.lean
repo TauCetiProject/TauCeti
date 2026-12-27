@@ -164,7 +164,7 @@ abbrev toGraphOfGroups : GraphOfGroups.{u', v', w, 0} B.graph where
   ω _ := 1
   ω_injective _ _ _ _ := Subsingleton.elim _ _
 
-@[simp] theorem toGraphOfGroups_ω (e : B.graph.E)
+theorem toGraphOfGroups_ω (e : B.graph.E)
     (c : B.toGraphOfGroups.edgeGroup (B.graph.toGeomEdge e)) : B.toGraphOfGroups.ω e c = 1 :=
   (rfl)
 
@@ -186,7 +186,7 @@ rewriting and simplification. -/
   vertexHom z := (B.grp z).subtype
   edgeHom _ := 1
   twist f := MulEquiv.cast (M := 𝔸.vertexGroup) (B.typ.map_src f) (B.labelα f)
-  edgeHom_rev _ _ := by simp only [MonoidHom.one_apply, map_one]
+  edgeHom_rev _ _ := by simp only [one_apply, map_one]
   vertexHom_α _ c := by
     obtain rfl : c = 1 := Subsingleton.elim _ _
     simp only [map_one, mul_one, mul_inv_cancel]

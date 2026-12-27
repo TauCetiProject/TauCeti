@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
 
 /-!
 # The spatial C*-norm on an algebraic tensor product of operator algebras
@@ -400,7 +399,7 @@ tensor homomorphism. -/
 theorem coe_minTensor :
     (minTensor A B : Set (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F))) =
       closure (Set.range (spatialTensorHom A B)) := by
-  rw [minTensor_def, topologicalClosure_coe, NonUnitalStarAlgHom.coe_range]
+  rw [minTensor_def, coe_topologicalClosure, NonUnitalStarAlgHom.coe_range]
 
 /-- An operator lies in the spatial tensor product iff it is a norm limit of images of the
 algebraic tensor product. -/

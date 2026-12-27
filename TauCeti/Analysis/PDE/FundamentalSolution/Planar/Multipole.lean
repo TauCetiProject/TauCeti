@@ -210,7 +210,7 @@ theorem coeff_planarMultipolePolynomial (x : ℂ) (N k : ℕ) :
         else ((2 * Real.pi * k : ℝ) : ℂ)⁻¹ * (x ^ k)⁻¹
       else 0 := by
   rw [planarMultipolePolynomial_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 /-- `planarMultipolePolynomial x N` has degree at most `N - 1`. -/
 theorem natDegree_planarMultipolePolynomial_le (x : ℂ) (N : ℕ) :

@@ -35,6 +35,9 @@ in an arbitrary universe `u` and the coefficients in any ring `R : Type u`.
   `ContinuousMap.ker_singularHomologyMap_one_toAddSubgroup`: a continuous map of path-connected
   spaces that is surjective on fundamental groups is surjective on first integral homology, and
   its kernel there is spanned by the Hurewicz classes of the loops it kills.
+* `ContinuousMap.surjective_fundamentalGroupMap_of_singularHomologyMap_one_surjective`: conversely,
+  a map surjective on first integral homology is surjective on fundamental groups if the
+  fundamental group of the target is commutative.
 
 ## References
 
@@ -142,15 +145,9 @@ theorem hurewicz₁_fundamentalGroupMulEquivOfPath {x x' : X} (p : Path x x')
   rw [← Path.Homotopic.Quotient.mk_symm,
     ← Path.Homotopic.Quotient.mk_trans, ← Path.Homotopic.Quotient.mk_trans, hurewicz₁_mk,
     hurewicz₁_mk]
-  congr 1
-  refine (loopClass_eq_iff _ _).2 ?_
-  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ R p.symm (γ.trans p)
-  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ R γ p
-  have h₃ := pathChain_add_symm_mem_boundaries₁ R p.symm
-  rw [Path.symm_symm] at h₃
-  have := add_mem (sub_mem (neg_mem h₁) h₂) h₃
-  convert this using 1
-  abel
+  have h := loopClass_trans_trans_symm (R := R) p.symm γ
+  rw [Path.symm_symm] at h
+  rw [h]
 
 /-- Changing the base point along a path does not change the singular homology class supplied
 by the degree-one Hurewicz isomorphism. -/
@@ -198,6 +195,23 @@ theorem singularHomologyMap_one_surjective
   rw [singularHomologyMap, homologyMap_hurewiczHomologyAddEquiv (TopCat.ofHom g) e, toMul_ofMul,
     Group.Abelianization.map_of]
   simp only [TopCat.hom_ofHom]
+
+/-- **A map surjective on `H₁` is surjective on `π₁` if the target group is commutative.** A
+continuous map of path-connected spaces that is surjective on first singular homology with integer
+coefficients, read through a ring `R ≃+* ℤ`, is surjective on fundamental groups at every base point
+where the fundamental group of the target is commutative. -/
+theorem surjective_fundamentalGroupMap_of_singularHomologyMap_one_surjective
+    [IsMulCommutative (FundamentalGroup Z (g y))]
+    (hg : Function.Surjective (singularHomologyMap R 1 g)) :
+    Function.Surjective (FundamentalGroup.map g y) := by
+  intro b
+  obtain ⟨c, hc⟩ := hg (hurewiczHomologyAddEquiv (X := TopCat.of Z) (g y) e (.ofMul (.of b)))
+  obtain ⟨a, rfl⟩ := (hurewiczHomologyAddEquiv (X := TopCat.of Y) y e).surjective c
+  obtain ⟨a, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of a
+  rw [singularHomologyMap, homologyMap_hurewiczHomologyAddEquiv (TopCat.ofHom g) e, toMul_ofMul,
+    Group.Abelianization.map_of] at hc
+  exact ⟨a, Group.Abelianization.of_injective <| Additive.ofMul.injective <|
+    (hurewiczHomologyAddEquiv (X := TopCat.of Z) (g y) e).injective hc⟩
 
 /-- **The kernel on `H₁` of a map surjective on `π₁`.** For a continuous map `g` of path-connected
 spaces that is surjective on fundamental groups at `y`, the kernel of the induced map on first

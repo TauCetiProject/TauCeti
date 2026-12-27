@@ -29,6 +29,9 @@ The main example is the multiset of eigenvalues, with algebraic multiplicity, of
 multiplier `c` of a nondegenerate bilinear form: it is stable under `x ↦ c / x`, which gives the
 determinant of the similitude up to the sign `(-1) ^ count (-s) S`.
 
+For `c ≠ 0`, stability under `x ↦ c / x` says that each `a` and `c / a` occur equally often
+(`Multiset.map_div_eq_self_iff`).
+
 ## References
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), (2.6).
@@ -39,6 +42,17 @@ public section
 namespace Multiset
 
 variable {K : Type*} [Field K] {c s : K}
+
+/-- For `c ≠ 0`, a multiset is stable under the involution `x ↦ c / x` exactly when each `a` and
+`c / a` occur in it equally often. -/
+theorem map_div_eq_self_iff [DecidableEq K] (hc : c ≠ 0) {S : Multiset K} :
+    S.map (c / ·) = S ↔ ∀ a, S.count (c / a) = S.count a := by
+  have hinv : Function.Involutive (c / · : K → K) := fun x ↦ div_div_cancel₀ hc
+  -- each `a` is the image of `c / a`, so it occurs in the image as often as `c / a` occurs in `S`
+  have hcount (a : K) : (S.map (c / ·)).count a = S.count (c / a) := by
+    conv_lhs => rw [← hinv a]
+    exact count_map_eq_count' _ _ hinv.injective _
+  simp only [Multiset.ext, hcount]
 
 /-- **Induction on a multiset stable under `x ↦ c / x`.** A multiset of nonzero elements stable
 under `x ↦ c / x` is built from `0` by adding fixed points `a` of the involution (`a * a = c`) and

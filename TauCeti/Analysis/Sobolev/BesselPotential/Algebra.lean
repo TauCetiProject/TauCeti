@@ -82,7 +82,9 @@ estimate with `C = 2 ^ (s + 1) ‖⟨·⟩ ^ (-s)‖₂`.
 * `TemperedDistribution.mul_mem_realSobolevFunctions`: the same for pointwise representatives.
 * `BesselPotentialSpace.mulCLM`: the product on `H^s(E)` as a continuous bilinear map, whose
   `L²` functions are the pointwise products (`BesselPotentialSpace.coeFn_toLp_inclusion_mulCLM`,
-  `BesselPotentialSpace.coeFn_inclusionLp_mulCLM`); it is commutative and associative.
+  `BesselPotentialSpace.coeFn_inclusionLp_mulCLM`); it is commutative and associative, and on
+  Schwartz functions it is the pointwise product
+  (`BesselPotentialSpace.mulCLM_toBesselPotentialSpaceCLM`).
 
 ## References
 
@@ -430,5 +432,22 @@ theorem mulCLM_assoc (hs : finrank ℝ E < 2 * s) (u v w : H^{s}(E)) :
     coeFn_toLp_inclusion_mulCLM hs h u (mulCLM hs v w), coeFn_toLp_inclusion_mulCLM hs h u v,
     coeFn_toLp_inclusion_mulCLM hs h v w] with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄, mul_assoc]
+
+/-- On Schwartz functions the product of `H^s(E)` is the pointwise product: if `h = f g`, then
+`mulCLM hs` sends the Schwartz functions `f` and `g` of `H^s(E)` to `h`. -/
+theorem mulCLM_toBesselPotentialSpaceCLM (hs : finrank ℝ E < 2 * s) {f g h : 𝓢(E, ℂ)}
+    (hfg : ∀ x, h x = f x * g x) :
+    mulCLM hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 f)
+        (SchwartzMap.toBesselPotentialSpaceCLM s 2 g) =
+      SchwartzMap.toBesselPotentialSpaceCLM s 2 h := by
+  have h0 := nonneg_of_finrank_lt_two_mul hs
+  refine toLp_inclusion_injective h0 (Lp.ext ?_)
+  simp only [inclusion_toBesselPotentialSpaceCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
+  filter_upwards [coeFn_toLp_inclusion_mulCLM hs h0 (SchwartzMap.toBesselPotentialSpaceCLM s 2 f)
+      (SchwartzMap.toBesselPotentialSpaceCLM s 2 g), f.coeFn_toLp two_ne_zero,
+    g.coeFn_toLp two_ne_zero, h.coeFn_toLp two_ne_zero] with x h₁ h₂ h₃ h₄
+  simp only [inclusion_toBesselPotentialSpaceCLM,
+    SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero] at h₁
+  rw [h₁, h₂, h₃, h₄, hfg]
 
 end BesselPotentialSpace

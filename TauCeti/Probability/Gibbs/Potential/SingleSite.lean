@@ -41,7 +41,7 @@ the single-site laws.
 * `TauCeti.Potential.singleSiteLaw_eq_smul`: the single-site law is `Z_{{i}}(ω)⁻¹` times the
   Boltzmann weight times `ρ`.
 * `TauCeti.Potential.map_gibbsKernelWith_singleton`: the single-site marginal of the Gibbs
-  kernel.
+  kernel, and `TauCeti.Potential.gibbsKernelWith_singleton_apply_setOf_mem` its masses.
 * `TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`: locality of the single-site
   density of a nearest-neighbour potential.
 
@@ -184,6 +184,16 @@ section Kernel
 
 variable [Countable I] [SigmaFinite ρ] {Φ ρ}
   (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+
+/-- The mass that `γ_{{i}}(· | ω)` gives to the spin at `i` lying in a measurable set `A` is the
+single-site law of `A`. -/
+theorem gibbsKernelWith_singleton_apply_setOf_mem (hΦ : Φ.IsAdmissible ρ) (i : I)
+    (ω : (⊤ : Subshift Γ I E)) {A : Set E} (hA : MeasurableSet A) :
+    gibbsKernelWith Γ hΦ {i} ω {x | x.val i ∈ A} = Φ.singleSiteLaw ρ i ω.val A := by
+  rw [← map_eval_gibbsDistributionWith_singleton, Measure.map_apply (measurable_pi_apply i) hA,
+    ← gibbsKernelWith_apply_preimage Γ hΦ]
+  -- `{x | x.val i ∈ A}` is the preimage of `A` under `x ↦ x.val i`, by definition.
+  rfl
 
 /-- **The single-site marginal of the Gibbs kernel.** For an admissible potential and a σ-finite
 nonzero a priori measure, the law of the spin at `i` under `γ_{{i}}(· | ω)` is the single-site

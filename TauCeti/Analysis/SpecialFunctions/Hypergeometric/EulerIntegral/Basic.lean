@@ -54,10 +54,17 @@ value can vanish when a Gamma factor has a pole.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
-* `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a power
-  series in `z t` against the normalized Beta weight; shared with Kummer's integral.
+* `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a series
+  in powers of `z t`, over any countable index type, against the normalized Beta weight; shared
+  with Kummer's integral and Euler's integral for Appell's `F₁`.
 * `Complex.regularizedGaussHGFun_eq_eulerIntegral` — `𝐅(a, b; c; z) = eulerIntegral a b c z` on
   `‖z‖ < 1` when `0 < b.re < c.re` (DLMF 15.6.1).
+* `Complex.integral_eulerIntegrand_ofReal`,
+  `Complex.Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal` — for real parameters and argument,
+  Euler's integral is the coercion of a real integral.
+* `Real.hasSum_integral_rpow_mul_inv`, `Real.hasSum_integral_one_sub_rpow_mul_rpow` — for `0 < a`
+  and `|z| < 1`, the integrals over `[0, 1]` of `t ^ (a - 1) / (1 - z t)` and of
+  `(1 - t) ^ (a - 1) (1 - z t) ^ (-a)` both equal `∑ zⁿ / (a + n)`.
 * `Complex.eulerIntegral_one` — `eulerIntegral a b c 1 = Γ(c - a - b) / (Γ(c - a) Γ(c - b))` when
   `0 < b.re` and `(a + b).re < c.re`.
 * `Complex.continuousOn_eulerIntegral_closedBall` — continuity of `eulerIntegral a b c` on
@@ -217,36 +224,38 @@ private theorem inv_Gamma_mul_integral_mul_pow {b c : ℂ} (hb : 0 < b.re) (hbc 
   rw [hint, betaIntegral_eq_Gamma_mul_div (b + n) (c - b) hbn_re hcb, hbnc, ← hpoch]
   field_simp [Gamma_ne_zero_of_re_pos hb, Gamma_ne_zero_of_re_pos hcb]
 
-/-- **Termwise integration against the Beta weight**: if `g t = ∑ dₙ (z t)ⁿ` for `t ∈ (0, 1]`
-with `∑ ‖dₙ‖ ‖z‖ⁿ < ∞`, then for `0 < re b < re c`
-`(Γ(b) Γ(c - b))⁻¹ ∫₀¹ t ^ (b - 1) (1 - t) ^ (c - b - 1) g(t) dt = ∑ dₙ (b)ₙ zⁿ / Γ(c + n)`.
-The interchange of sum and integral is dominated convergence against `‖dₙ‖ ‖z‖ⁿ` times the
-integrable Beta weight. -/
+/-- **Termwise integration against the Beta weight**: if `g t = ∑ᵢ dᵢ (z t) ^ kᵢ` for
+`t ∈ (0, 1]`, over a countable index type, with `∑ ‖dᵢ‖ ‖z‖ ^ kᵢ < ∞`, then for `0 < re b < re c`
+`(Γ(b) Γ(c - b))⁻¹ ∫₀¹ t ^ (b - 1) (1 - t) ^ (c - b - 1) g(t) dt = ∑ᵢ dᵢ (b)ₖᵢ z ^ kᵢ / Γ(c + kᵢ)`.
+A power series is the case `k = id` over `ℕ`; a double series in `z t` indexed by `ℕ × ℕ` with
+`k (m, n) = m + n` is another. The interchange of sum and integral is dominated convergence
+against `‖dᵢ‖ ‖z‖ ^ kᵢ` times the integrable Beta weight. -/
 theorem hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow {b c z : ℂ} (hb : 0 < b.re)
-    (hbc : b.re < c.re) {d : ℕ → ℂ} {g : ℝ → ℂ} (hd : Summable fun n => ‖d n‖ * ‖z‖ ^ n)
-    (hg : ∀ t ∈ Ioc (0 : ℝ) 1, HasSum (fun n => d n * (z * (t : ℂ)) ^ n) (g t)) :
-    HasSum (fun n => d n * (ascPochhammer ℂ n).eval b / Gamma (c + n) * z ^ n)
+    (hbc : b.re < c.re) {ι : Type*} [Countable ι] {k : ι → ℕ} {d : ι → ℂ} {g : ℝ → ℂ}
+    (hd : Summable fun i => ‖d i‖ * ‖z‖ ^ k i)
+    (hg : ∀ t ∈ Ioc (0 : ℝ) 1, HasSum (fun i => d i * (z * (t : ℂ)) ^ k i) (g t)) :
+    HasSum (fun i => d i * (ascPochhammer ℂ (k i)).eval b / Gamma (c + k i) * z ^ k i)
       ((Gamma b * Gamma (c - b))⁻¹ *
         ∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) * g t) := by
   have hcb : 0 < (c - b).re := by simpa using sub_pos.mpr hbc
   let w : ℝ → ℂ := fun t => (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1)
   have hw_int : IntervalIntegrable w volume 0 1 := betaIntegral_convergent hb hcb
-  have hpoly_cont (n : ℕ) : Continuous fun t : ℝ => d n * (z * (t : ℂ)) ^ n := by fun_prop
+  have hpoly_cont (i : ι) : Continuous fun t : ℝ => d i * (z * (t : ℂ)) ^ k i := by fun_prop
   have hdct := intervalIntegral.hasSum_integral_of_dominated_convergence
-    (F := fun n t => w t * (d n * (z * (t : ℂ)) ^ n))
+    (F := fun i t => w t * (d i * (z * (t : ℂ)) ^ k i))
     (f := fun t => w t * g t)
     (μ := volume) (a := 0) (b := 1)
-    (fun n t => ‖w t‖ * (‖d n‖ * ‖z‖ ^ n))
-    (fun n => by
+    (fun i t => ‖w t‖ * (‖d i‖ * ‖z‖ ^ k i))
+    (fun i => by
       rw [uIoc_of_le zero_le_one]
       exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-        (hw_int.mul_continuousOn (hpoly_cont n).continuousOn)).aestronglyMeasurable)
-    (fun n => ae_of_all _ fun t ht => by
+        (hw_int.mul_continuousOn (hpoly_cont i).continuousOn)).aestronglyMeasurable)
+    (fun i => ae_of_all _ fun t ht => by
       rw [uIoc_of_le zero_le_one] at ht
       have hzt : ‖z * (t : ℂ)‖ ≤ ‖z‖ := by
         rw [norm_mul, Complex.norm_of_nonneg ht.1.le]
         exact mul_le_of_le_one_right (norm_nonneg z) ht.2
-      rw [norm_mul (w t), norm_mul (d n), norm_pow]
+      rw [norm_mul (w t), norm_mul (d i), norm_pow]
       gcongr)
     (ae_of_all _ fun t _ => hd.mul_left ‖w t‖)
     (by
@@ -255,8 +264,8 @@ theorem hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow {b c z : ℂ} (hb : 0 < 
     (ae_of_all _ fun t ht => by
       rw [uIoc_of_le zero_le_one] at ht
       exact (hg t ht).mul_left (w t))
-  exact (hdct.mul_left (Gamma b * Gamma (c - b))⁻¹).congr_fun fun n =>
-    (inv_Gamma_mul_integral_mul_pow hb hbc (d n) z n).symm
+  exact (hdct.mul_left (Gamma b * Gamma (c - b))⁻¹).congr_fun fun i =>
+    (inv_Gamma_mul_integral_mul_pow hb hbc (d i) z (k i)).symm
 
 /-- When the first upper parameter is `-n` and `0 < b.re < c.re`, the normalized Euler integral
 `eulerIntegral (-n) b c z` equals the terminating series `regularizedGaussHGFun (-n) b c z` at
@@ -304,6 +313,60 @@ theorem regularizedGaussHGFun_eq_eulerIntegral (a : ℂ) {b c z : ℂ}
   rw [coeff_regularizedGaussHGFunSeries,
     TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   ring
+
+/-- For real parameters and real `z ≤ 1`, the complex Euler integrand integrates to the coercion
+of the real integral. -/
+theorem integral_eulerIntegrand_ofReal (a b c : ℝ) {z : ℝ} (hz : z ≤ 1) :
+    ∫ t : ℝ in 0..1, (t : ℂ) ^ ((b : ℂ) - 1) * (1 - (t : ℂ)) ^ ((c : ℂ) - b - 1) *
+      (1 - (z : ℂ) * t) ^ (-(a : ℂ)) =
+    ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
+  rw [← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  have h1 : 0 ≤ 1 - t := by linarith [ht.2]
+  have h2 : 0 ≤ 1 - z * t := by nlinarith [ht.1, ht.2]
+  simp only [ofReal_mul, ofReal_cpow ht.1, ofReal_cpow h1, ofReal_cpow h2]
+  push_cast
+  ring
+
+/-- Euler's integral for real parameters `0 < b < c` and real `|z| < 1`, as a real integral. -/
+theorem Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal (a : ℝ) {b c z : ℝ} (hb : 0 < b)
+    (hbc : b < c) (hz : |z| < 1) :
+    Gamma b * Gamma ((c : ℂ) - b) * regularizedGaussHGFun a b c z =
+      ((∫ t : ℝ in 0..1, t ^ (b - 1) * (1 - t) ^ (c - b - 1) * (1 - z * t) ^ (-a) : ℝ) : ℂ) := by
+  have hb' : 0 < (b : ℂ).re := by simpa using hb
+  have hcb : 0 < ((c : ℂ) - b).re := by simpa using hbc
+  rw [regularizedGaussHGFun_eq_eulerIntegral _ hb' (by simpa using hbc) (by simpa using hz),
+    eulerIntegral_def, integral_eulerIntegrand_ofReal a b c (abs_lt.mp hz).2.le, ← mul_assoc,
+    mul_inv_cancel₀, one_mul]
+  exact mul_ne_zero (Gamma_ne_zero_of_re_pos hb') (Gamma_ne_zero_of_re_pos hcb)
+
+/-- `∫₀¹ t ^ (a - 1) / (1 - z t) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and `|z| < 1`. -/
+theorem _root_.Real.hasSum_integral_rpow_mul_inv {a z : ℝ} (ha : 0 < a) (hz : |z| < 1) :
+    HasSum (fun n : ℕ => z ^ n / (a + n)) (∫ t : ℝ in 0..1, t ^ (a - 1) * (1 - z * t)⁻¹) := by
+  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal 1 (b := a) (c := a + 1)
+    ha (by linarith) hz
+  simp only [show a + 1 - a - 1 = 0 by ring, Real.rpow_zero, mul_one, Real.rpow_neg_one] at h
+  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one
+    (ne_neg_natCast_of_re_pos (b := a) (by simpa using ha)) (z := (z : ℂ)) (by simpa using hz)
+  push_cast at h
+  rw [show (a : ℂ) + 1 - a = 1 by ring, Gamma_one, mul_one, regularizedGaussHGFun_symm] at h
+  rw [h] at hs
+  exact Complex.hasSum_ofReal.mp (by simpa using hs)
+
+/-- `∫₀¹ (1 - t) ^ (a - 1) (1 - z t) ^ (-a) dt = ∑ₙ zⁿ / (a + n)` for `0 < a` and `|z| < 1`. -/
+theorem _root_.Real.hasSum_integral_one_sub_rpow_mul_rpow {a z : ℝ} (ha : 0 < a) (hz : |z| < 1) :
+    HasSum (fun n : ℕ => z ^ n / (a + n))
+      (∫ t : ℝ in 0..1, (1 - t) ^ (a - 1) * (1 - z * t) ^ (-a)) := by
+  have h := Gamma_mul_Gamma_mul_regularizedGaussHGFun_ofReal a (b := 1) (c := a + 1)
+    one_pos (by linarith) hz
+  simp only [sub_self, Real.rpow_zero, one_mul, show a + 1 - 1 - 1 = a - 1 by ring] at h
+  have hs := hasSum_Gamma_mul_regularizedGaussHGFun_self_one_self_add_one
+    (ne_neg_natCast_of_re_pos (b := a) (by simpa using ha)) (z := (z : ℂ)) (by simpa using hz)
+  push_cast at h
+  rw [show (a : ℂ) + 1 - 1 = a by ring, Gamma_one, one_mul] at h
+  rw [h] at hs
+  exact Complex.hasSum_ofReal.mp (by simpa using hs)
 
 /-- At `z = 1`, Euler's normalized integral reduces to Euler's Beta integral when `0 < b.re` and
 `(a + b).re < c.re`. -/

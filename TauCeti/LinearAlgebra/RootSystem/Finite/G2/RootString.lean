@@ -86,6 +86,19 @@ theorem pairingIn_eq_neg_one_of_pairingIn_swap_eq_neg_three (h : P.pairingIn ℤ
   simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at this
   omega
 
+/-- The `α`-string through `β` has at least three ascending steps exactly when
+`⟨β, α^∨⟩ = -3`. -/
+theorem three_le_chainTopCoeff_iff_pairingIn_eq_neg_three :
+    3 ≤ P.chainTopCoeff α β ↔ P.pairingIn ℤ β α = -3 := by
+  refine ⟨pairingIn_eq_neg_three_of_three_le_chainTopCoeff, fun h ↦ ?_⟩
+  have hswap := pairingIn_eq_neg_one_of_pairingIn_swap_eq_neg_three h
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have hli : LinearIndependent R ![P.root α, P.root β] := by
+    rw [P.linearIndependent_iff_coxeterWeightIn_ne_four ℤ]
+    norm_num [coxeterWeightIn, h, hswap]
+  have hp := P.chainBotCoeff_sub_chainTopCoeff hli
+  omega
+
 private theorem mem_allCoeffs_of_root_eq (h : P.pairingIn ℤ β α = -3) {a b : ℤ} {k : ι}
     (hk : P.root k = a • P.root α + b • P.root β) : ![a, b] ∈ EmbeddedG2.allCoeffs := by
   have h' := pairingIn_eq_neg_one_of_pairingIn_swap_eq_neg_three h

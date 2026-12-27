@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 
 /-!
 # Naturality of the field-points dictionary
@@ -20,6 +21,9 @@ including inseparable extensions and field endomorphisms.
 The corresponding comparison for the scheme-theoretic group of points and its torsion
 identifies geometric base change with transport of affine coordinates. This lets constructions
 on torsion points be compared over different fields without unfolding either dictionary.
+
+The dictionary also commutes with changes of variables over a fixed field
+(`projModelPointsEquiv_symm_projModelVariableChangeIso_hom`).
 
 ## References
 
@@ -37,6 +41,26 @@ namespace WeierstrassCurve
 variable {K L : Type u} [Field K] [Field L] (W : WeierstrassCurve K) [W.IsElliptic]
   (f : K →+* L)
 
+/-- The section of a point on a transformed equation, followed by the change of variables
+on projective models, is the section of the corresponding point on the original equation. -/
+@[reassoc (attr := simp)]
+theorem projModelPointsEquiv_symm_projModelVariableChangeIso_hom (C : VariableChange K)
+    (P : (C • W).toAffine.Point) :
+    ((C • W).projModelPointsEquiv.symm P).val ≫ (W.projModelVariableChangeIso C).hom =
+      (W.projModelPointsEquiv.symm (Affine.Point.equivVariableChange W C P)).val := by
+  cases P with
+  | zero =>
+    simp only [← Affine.Point.zero_def, Affine.Point.equivVariableChange_zero,
+      projModelPointsEquiv_symm_zero]
+    exact W.projModelZero_projModelVariableChangeIso_hom C
+  | some x y h =>
+    rw [Affine.Point.equivVariableChange_some,
+      (C • W).projModelPointsEquiv.symm_apply_eq.mpr
+        ((C • W).projModelPointsEquiv_projModelAffinePoint h).symm,
+      W.projModelPointsEquiv.symm_apply_eq.mpr (W.projModelPointsEquiv_projModelAffinePoint
+        ((Affine.variableChange_nonsingular W C x y).mpr h)).symm]
+    exact W.projModelAffinePoint_projModelVariableChangeIso_hom C h.1
+
 /-- The section associated to a field-valued point is natural under a field embedding:
 transporting coordinates and then projecting to the original model agrees with extending
 the original section along `Spec f`. -/
@@ -48,9 +72,8 @@ theorem projModelPointsEquiv_symm_mapAlong_projModelBaseChange (P : W.toAffine.P
   classical
   cases P with
   | zero =>
-    simp only [← Affine.Point.zero_def, Affine.Point.mapAlong_zero]
-    rw [← (W.map f).projModelPointsEquiv_projModelZero,
-      ← W.projModelPointsEquiv_projModelZero, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+    simp only [← Affine.Point.zero_def, Affine.Point.mapAlong_zero,
+      projModelPointsEquiv_symm_zero]
     exact W.projModelZero_projModelBaseChange f
   | some x y h =>
     rw [Affine.Point.mapAlong_some,

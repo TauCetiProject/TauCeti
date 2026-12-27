@@ -184,11 +184,18 @@ theorem codiscPairMap_snd_apply (z : cosphereBundle I M) :
     (TopPair.Hom.snd (codiscPairMap I M) z).val = z.val :=
   (rfl)
 
+omit [IsManifold I 1 M] in
+variable (I M) in
+/-- The unit codisc bundle `D*M` is the disc bundle of the norm of covectors. -/
+theorem codiscBundle_eq_gaugeDiscBundle :
+    codiscBundle I M = gaugeDiscBundle fun z : CotangentBundle I M ↦ ‖z.snd‖ := by
+  ext; simp
+
 variable (I M) in
 /-- The pair `(D*M, S*M)` is the disc-sphere pair of the norm of covectors. -/
 theorem codiscPair_eq_gaugeDiscSpherePair :
     codiscPair I M = gaugeDiscSpherePair fun z : CotangentBundle I M ↦ ‖z.snd‖ :=
-  TopPair.ofInclusion_congr _ _ (by ext; simp) (by ext; simp)
+  TopPair.ofInclusion_congr _ _ (by ext; simp) (codiscBundle_eq_gaugeDiscBundle I M)
 
 /-- Transport along the identification of `D*M` with the disc bundle of the norm of covectors does
 not move the underlying covector. -/
@@ -226,14 +233,14 @@ theorem isFiberGauge_norm_snd : IsFiberGauge fun z : CotangentBundle I M ↦ ‖
 theorem isCollared_inclusion_cosphereBundle :
     IsCollared (Set.inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))) :=
   (isFiberGauge_norm_snd (I := I) (M := M)).isCollared_inclusion_of_eq (by ext; simp)
-    (by ext; simp) _
+    (codiscBundle_eq_gaugeDiscBundle I M) _
 
 variable (I M) in
 /-- **The unit codisc bundle is homotopy equivalent to the base** through the projection, with
 homotopy inverse the zero section (`TauCeti.gaugeDiscBundleProjHomotopyEquiv` for the fibre gauge
 `z ↦ ‖z.2‖`). -/
 def codiscBundleProjHomotopyEquiv : ContinuousMap.HomotopyEquiv (codiscBundle I M) M :=
-  (Homeomorph.setCongr (by ext; simp)).toHomotopyEquiv.trans
+  (Homeomorph.setCongr (codiscBundle_eq_gaugeDiscBundle I M)).toHomotopyEquiv.trans
     (gaugeDiscBundleProjHomotopyEquiv (isFiberGauge_norm_snd (I := I) (M := M)))
 
 @[simp]

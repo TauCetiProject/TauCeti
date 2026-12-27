@@ -61,7 +61,8 @@ theorem finrank_quotient_sqrt_two_three {tr : ∀ n : ℕ, TemperleyLieb ℂ ((�
 theorem pathAlgebraTrace_one_hasse_two :
     pathAlgebraTrace (hasse ℕ) 0 (genericPathWeight 2) (1 : PathAlgebra ℂ (hasse ℕ) 0 2) = 4 := by
   rw [pathAlgebraTrace_one (genericPathWeight_ne_zero (δ := 2) le_rfl 0)
-    (sum_neighborFinset_genericPathWeight_sq (δ := 2) le_rfl)]; norm_num
+    (.of_forall (sum_neighborFinset_genericPathWeight_sq (δ := 2) le_rfl) 2)]
+  norm_num
 private theorem finrank_pathAlgebra_hasse :
     Module.finrank ℂ (PathAlgebra ℂ (hasse ℕ) 0 2) = 2 ∧
       Module.finrank ℂ (PathAlgebra ℂ (hasse ℕ) 0 3) = 5 := by

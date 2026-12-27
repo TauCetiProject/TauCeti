@@ -237,15 +237,15 @@ theorem finiteConductor_dvd_finitePart (χ : Grossencharacter K 𝔪) :
 /-- **The finite conductor of a presentation, as a modulus without real places, divides the
 finite part of its modulus**, also taken without real places. -/
 theorem mk_finiteConductor_dvd_mk_finitePart (χ : Grossencharacter K 𝔪) :
-    (⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩ :
-      Modulus K) ∣ ⟨𝔪.finitePart, 𝔪.finitePart_ne_bot, ∅⟩ :=
+    Modulus.ofIdeal χ.toHeckeCharacter.finiteConductor
+      χ.toHeckeCharacter.finiteConductor_ne_bot ∣ ⟨𝔪.finitePart, 𝔪.finitePart_ne_bot, ∅⟩ :=
   Modulus.dvd_iff.mpr ⟨χ.finiteConductor_dvd_finitePart, Finset.Subset.refl _⟩
 
 /-- **The finite conductor of a presentation, as a modulus without real places, divides the
 modulus of the presentation.** -/
 theorem mk_finiteConductor_dvd (χ : Grossencharacter K 𝔪) :
-    (⟨χ.toHeckeCharacter.finiteConductor, χ.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩ :
-      Modulus K) ∣ 𝔪 :=
+    Modulus.ofIdeal χ.toHeckeCharacter.finiteConductor
+      χ.toHeckeCharacter.finiteConductor_ne_bot ∣ 𝔪 :=
   Modulus.dvd_trans χ.mk_finiteConductor_dvd_mk_finitePart
     (Modulus.dvd_iff.mpr ⟨dvd_rfl, Finset.empty_subset _⟩)
 

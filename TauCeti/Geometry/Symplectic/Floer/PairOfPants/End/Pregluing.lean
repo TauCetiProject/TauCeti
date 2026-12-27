@@ -91,9 +91,9 @@ other end of the cylinder `v`.
   made.
 * **The pre-gluing error of a Floer pair of pants.** If `u` solves the Floer equation
   `(du - X_K)^{0,1} = 0` on all of `S`, for a perturbation `K` equal to `H_q(t) dt` beyond a height
-  `T₀ > 0` on each end and an almost complex structure which is `J_q(t, ·)` there, then `U` solves
-  the cylindrical Floer equation beyond `T₀`, and the bound holds on `(T₀, ∞) × [0, 1]` with the
-  equation of `u` on `S` as hypothesis
+  `T₀ > 0` on the end `q` and an almost complex structure which is `J_q(t, ·)` there, then `U`
+  solves the cylindrical Floer equation beyond `T₀`, and the bound holds on `(T₀, ∞) × [0, 1]` with
+  the equation of `u` on `S` as hypothesis
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer`).
 
 The hypotheses on `U` are what the asymptotic analysis of the ends supplies for a finite-energy
@@ -269,6 +269,17 @@ theorem preglueEnd_positiveEndChart_of_add_one_le (hx : Periodic x 1)
     preglueEnd q x u v R (positiveEndChart q (s, t)) = v (s - 2 * R, t) :=
   preglueEndChart_chart_of_add_one_le (isEndChart_positiveEndChart q) hx hv hR hs t
 
+/-- **The cylinder in the pre-glued pair of pants.** If the loop `x` and the map `v` have period one
+in `t` and `R ≥ 0`, then the pre-glued pair of pants, read in the positive end chart and translated
+by `2R`, is `v` at every point `(s, t)` with `s + R ≥ 1`. -/
+theorem preglueEnd_positiveEndChart_add_of_one_le (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : 1 ≤ ζ.1 + R) :
+    preglueEnd q x u v R (positiveEndChart q (ζ + (2 * R, 0))) = v ζ := by
+  have h := preglueEnd_positiveEndChart_of_add_one_le (q := q) (u := u) hx hv hR
+    (by linarith : R + 1 ≤ ζ.1 + 2 * R) ζ.2
+  rw [add_sub_cancel_right] at h
+  rwa [show ζ + (2 * R, 0) = (ζ.1 + 2 * R, ζ.2) from Prod.ext rfl (add_zero _)]
+
 /-- **The pre-glued pair of pants is smooth at a point of the end chart.** If the loop `x` is `Cⁿ`,
 `x` and the map `v` have period one in `t`, and `R ≥ 1`, then the pre-glued pair of pants is `Cⁿ`
 at `φ'_q(y)` whenever `u` is `Cⁿ` there and `v` is `Cⁿ` at `y - (2R, 0)`. -/
@@ -423,24 +434,10 @@ signed longitudinal coordinate on `q` is at most `2R`: on the neck both pieces a
 theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
     (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : (positiveEndCoord q z).1 ≤ 2 * R) :
-    preglueEnd q x u v R z = u z := by
-  rcases le_or_gt (positiveEndCoord q z).1 (R - 1) with h₁ | h₁
-  · exact preglueEnd_of_le h₁
-  rw [fst_positiveEndCoord] at h h₁
-  have hz' := positiveEndChart_endSign_mul_endCoord hz
-  set σ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re
-  set τ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im
-  have huz : u z = x τ := by
-    rw [← hz']
-    exact hux (σ, τ) (by dsimp only; linarith)
-  have h₂ : (u ∘ positiveEndChart q) ((σ - R, τ) + (R, 0)) = x τ := by
-    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply, hz', huz]
-  have h₃ : v ((σ - R, τ) - (R, 0)) = x τ := by
-    rw [Prod.mk_sub_mk, sub_zero]
-    exact hvx _ (by dsimp only; linarith)
-  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), huz]
-  exact preglue_eq_of_eq h₂ h₃
+    (h : (positiveEndCoord q z).1 ≤ 2 * R) :
+    preglueEnd q x u v R z = u z :=
+  preglueEndChart_of_le_two_mul (isEndChart_positiveEndChart q) hT₀ hux hvx hR
+    (by rwa [fst_positiveEndCoord] at h)
 
 /-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
 that `u ∘ φ'_q` is the loop `x` beyond the height `T₀` of the end `q`, and that `v` has period one
@@ -449,22 +446,8 @@ end chart of `q` is the translate `v(s - 2R, t)` at every point `(s, t)` with `s
 theorem preglueEnd_positiveEndChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
-    preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) := by
-  -- The loop `x = v(0, ·)` has period one.
-  have hxp : Periodic x 1 := fun t ↦ by
-    rw [← hvx (0, t + 1) le_rfl, ← hvx (0, t) le_rfl]
-    exact hvp 0 t
-  rcases le_or_gt (R + 1) ζ.1 with h | h
-  · exact preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) h ζ.2
-  have h₂ : (u ∘ positiveEndChart q) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
-    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply]
-    exact hux _ hζ
-  have h₃ : v ((ζ.1 - R, ζ.2) - (R, 0)) = x ζ.2 := by
-    rw [Prod.mk_sub_mk, sub_zero]
-    exact hvx _ (by dsimp only; linarith)
-  have hv₂ : v (ζ.1 - 2 * R, ζ.2) = x ζ.2 := hvx _ (by dsimp only; linarith)
-  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hv₂]
-  exact preglue_eq_of_eq h₂ h₃
+    preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) :=
+  preglueEndChart_chart_of_le (isEndChart_positiveEndChart q) hvp hT₀ hux hvx hR hζ
 
 end Floer
 
@@ -589,7 +572,7 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_Iio (ω : Sym
   linarith [hz.1.2]
 
 /-- **The pre-gluing error of a Floer pair of pants.** Let `K` be a perturbation equal to
-`H_q(t) dt` beyond `T₀ > 0` on each end `q`, for one-periodic `C²` Hamiltonians `H_q`, and let `u`
+`H_q(t) dt` beyond `T₀ > 0` on the end `q`, for a one-periodic `C²` Hamiltonian `H_q`, and let `u`
 be differentiable on `S` and solve the Floer equation `(du - X_K)^{0,1} = 0` there for an almost
 complex structure `J(z, y)` depending on the point `z` of `S` and the target point `y`, which is
 `J_q(t, y)` on the part `s ≥ T₀` of the positive end chart of `q`, with `J_q` continuous. Let `x` be
@@ -603,9 +586,9 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
     {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ}
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
     {C κ T₀ : ℝ}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (hT₀ : 0 < T₀)
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q))) (hT₀ : 0 < T₀)
     (hJq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Jq ζ.2)
     (hJc : Continuous (uncurry fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap))
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
@@ -635,8 +618,8 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
       ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ positiveEndHamiltonian H q p.2)
         (preglueEnd q x u v R ∘ positiveEndChart q) z‖ ≤ C' * Real.exp (-(κ * R)) := by
-  have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
-    ((hHs q).differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
+    (hHs.differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
   -- On the part `s > 0` of the positive end chart, `u ∘ φ'_q` is differentiable.
   have hud (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : DifferentiableAt ℝ (u ∘ positiveEndChart q) ζ := by
     have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ
@@ -644,7 +627,7 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
       ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
   refine ω.exists_eventually_norm_floerOperator_preglueEnd_comp_le q
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
-    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) hJc hx hxper hκ
+    (contDiff_uncurry_positiveEndHamiltonian hHs) hJc hx hxper hκ
     ((eventually_gt_atTop 0).mono fun s hs t _ ↦ hud (s, t) hs) hu' hdu
     (fun ζ hζ ↦ ?_) hvd hv hdv hvper hvF
   -- The Floer equation on `S` reads, in the positive end chart, as the cylinder equation.
@@ -655,14 +638,15 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_floer
 /-- **The pre-glued pair of pants solves the Floer equation far out on the glued end.** Let
 `(J, K_s, K_t)` be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `R₁` of the end `q` are
 the structures `J_q(t)`, read in the positive end chart, and the pair-of-pants perturbation of
-period-one Hamiltonians `H` differentiable in the target point. Let `u` be `C¹` on `S`, and let `v`
-be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`, like the `C¹` loop
-`x`. Then for `R > 1` the pre-glued pair of pants `w_R = preglueEnd q x u v R` solves the Floer
-equation at every point of `S` whose signed longitudinal coordinate on `q` is at least
-`max R₁ (R + 2)`, where it is the translate `v(s - 2R, t)`. No equation is assumed for `u`. -/
+Hamiltonians `H`, with `H_q` of period one and differentiable in the target point. Let `u` be `C¹`
+on `S`, and let `v` be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`,
+like the `C¹` loop `x`. Then for `R > 1` the pre-glued pair of pants `w_R = preglueEnd q x u v R`
+solves the Floer equation at every point of `S` whose signed longitudinal coordinate on `q` is at
+least `max R₁ (R + 2)`, where it is the translate `v(s - 2R, t)`. No equation is assumed for
+`u`. -/
 theorem isComplexLinearMap_perturbedFDeriv_preglueEnd_self (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
+    {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hH : Periodic (H q) 1)
+    (hHd : ∀ t, Differentiable ℝ (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -700,7 +684,7 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd_self (ω : SymplecticForm 
       z hz).differentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
   have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
     (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
+    (fun _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
     (by linarith) hw).1 hcyl
   obtain ⟨hKs, hKt⟩ := hK z hz hR₁
   rw [comp_apply, hz', ← hJeq ζ hR₁, hz'] at hpants
@@ -711,15 +695,16 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueEnd_self (ω : SymplecticForm 
 /-- **The pre-glued pair of pants solves the Floer equation far out on every end.** Let
 `(J, K_s, K_t)` be Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `R₁` of the end `q` are
 the structures `J_q(t)`, read in the positive end chart, and the pair-of-pants perturbation of
-period-one Hamiltonians `H` differentiable in the target point. Let `u` be `C¹` on `S` and solve
-the Floer equation beyond the height `R₁` on the ends other than `q`, and let `v` be a `C¹` Floer
-cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`, like the `C¹` loop `x`. Then for
-`R > 1` the pre-glued pair of pants `w_R = preglueEnd q x u v R` solves the Floer equation at every
-point of `S` whose signed longitudinal coordinate on some end is at least `max R₁ (R + 2)`: on the
-ends `p ≠ q` it is `u` there, and on the end `q` the translate `v(s - 2R, t)`. -/
+Hamiltonians `H`, with `H_q` of period one and differentiable in the target point. Let `u` be `C¹`
+on `S` and solve the Floer equation beyond the height `R₁` on the ends other than `q`, and let `v`
+be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period one in `t`, like the `C¹` loop
+`x`. Then for `R > 1` the pre-glued pair of pants `w_R = preglueEnd q x u v R` solves the Floer
+equation at every point of `S` whose signed longitudinal coordinate on some end is at least
+`max R₁ (R + 2)`: on the ends `p ≠ q` it is `u` there, and on the end `q` the translate
+`v(s - 2R, t)`. -/
 theorem isComplexLinearMap_perturbedFDeriv_preglueEnd (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) {q : Puncture}
+    {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hH : Periodic (H q) 1)
+    (hHd : ∀ t, Differentiable ℝ (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {Ks Kt : ℝ × ℝ → V → ℝ}

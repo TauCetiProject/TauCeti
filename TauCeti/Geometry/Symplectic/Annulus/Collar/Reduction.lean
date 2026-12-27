@@ -279,7 +279,7 @@ theorem exists_isotopy_stripBoundaryInterpolation_comp_eq_self_on_strip_collars 
     (hgS.congr hvg.symm) (hginj.congr hvg.symm) hGinv hη
   refine ⟨H, δ, hδ, hHc, fun p hp ↦ ?_, fun t ht ↦ ?_, hH1⟩
   · rw [hH0, hvg hp, hBg p hp]
-  · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hH t ht
+  · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, -⟩ := hH t ht
     exact ⟨h₁, h₂, h₃, h₄, h₅, fun p hp₁ hp₂ ↦ by rw [h₆ p hp₁ hp₂, hH0]⟩
 
 end TauCeti

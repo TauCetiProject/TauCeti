@@ -161,12 +161,12 @@ theorem toMatrix_rep_k_normalizedBasis :
       Matrix.diagonal (fun i : Fin (m + 1) => (q : ℂ) ^ ((m : ℤ) - 2 * i)) := by
   ext i j
   rw [LinearMap.toMatrix_apply, ← smul_def, k_smul_normalizedBasis]
-  simp only [map_smul, Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply,
+  simp only [map_smul, Basis.repr_self, smul_apply, Finsupp.single_apply,
     smul_eq_mul, Matrix.diagonal_apply]
   by_cases hij : i = j
   · subst j
     simp
-  · simp [hij, Ne.symm hij]
+  · simp [hij]
 
 /-- The raising matrix in the normalized basis; its only possible nonzero entries are
 on the first superdiagonal. -/
@@ -179,18 +179,18 @@ theorem toMatrix_rep_e_normalizedBasis (i j : Fin (m + 1)) :
           (Real.sqrt (innerWeight q m j) : ℂ) else 0 := by
   rw [LinearMap.toMatrix_apply, ← smul_def, e_smul_normalizedBasis]
   by_cases h : 0 < (j : ℕ)
-  · simp only [dite_eq_left h, map_smul, Basis.repr_self, Finsupp.smul_apply,
+  · simp only [dite_eq_left h, map_smul, Basis.repr_self, smul_apply,
       Finsupp.single_apply, smul_eq_mul]
     by_cases hij : (j : ℕ) = i + 1
     · have heq : (⟨j - 1, by omega⟩ : Fin (m + 1)) = i := by ext; dsimp; omega
-      rw [ite_eq_left heq, ite_eq_left hij]
+      rw [ite_eq_left heq.symm, ite_eq_left hij]
       rw [show (j : ℕ) - 1 = i by omega,
         show (m : ℤ) - j + 1 = (m : ℤ) - i by omega]
       simp
     · have heq : (⟨j - 1, by omega⟩ : Fin (m + 1)) ≠ i := by
         intro he; have := congrArg Fin.val he; dsimp at this; omega
-      simp only [ite_eq_right heq, ite_eq_right hij, mul_zero]
-  · simp only [dite_eq_right h, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+      simp only [ite_eq_right (Ne.symm heq), ite_eq_right hij, mul_zero]
+  · simp only [dite_eq_right h, map_zero, FunLike.coe_zero, Pi.zero_apply,
       ite_eq_right (show ¬(j : ℕ) = i + 1 by omega)]
 
 /-- The lowering matrix in the normalized basis; its only possible nonzero entries are
@@ -204,17 +204,17 @@ theorem toMatrix_rep_f_normalizedBasis (i j : Fin (m + 1)) :
           (Real.sqrt (innerWeight q m j) : ℂ) else 0 := by
   rw [LinearMap.toMatrix_apply, ← smul_def, f_smul_normalizedBasis]
   by_cases h : (j : ℕ) < m
-  · simp only [dite_eq_left h, map_smul, Basis.repr_self, Finsupp.smul_apply,
+  · simp only [dite_eq_left h, map_smul, Basis.repr_self, smul_apply,
       Finsupp.single_apply, smul_eq_mul]
     by_cases hij : (i : ℕ) = j + 1
     · have heq : (⟨j + 1, by omega⟩ : Fin (m + 1)) = i := by ext; dsimp; omega
-      rw [ite_eq_left heq, ite_eq_left hij]
+      rw [ite_eq_left heq.symm, ite_eq_left hij]
       rw [← hij, show (j : ℤ) + 1 = (i : ℤ) by omega]
       simp
     · have heq : (⟨j + 1, by omega⟩ : Fin (m + 1)) ≠ i := by
         intro he; have := congrArg Fin.val he; dsimp at this; omega
-      simp only [ite_eq_right heq, ite_eq_right hij, mul_zero]
-  · simp only [dite_eq_right h, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+      simp only [ite_eq_right (Ne.symm heq), ite_eq_right hij, mul_zero]
+  · simp only [dite_eq_right h, map_zero, FunLike.coe_zero, Pi.zero_apply,
       ite_eq_right (show ¬(i : ℕ) = j + 1 by omega)]
 
 /-- The fundamental weight matrix in the normalized basis. -/

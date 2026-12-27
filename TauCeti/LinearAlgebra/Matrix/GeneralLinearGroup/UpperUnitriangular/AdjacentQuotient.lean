@@ -35,7 +35,9 @@ filtration by conjugation.
   reading off the first superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_transvection`: the first superdiagonal of a
   transvection.
-* `TauCeti.UpperUnitriangularGroup.sparseLift`: the section `a ↦ 1 + ∑ᵢ aᵢ E_{i,i+1}`.
+* `TauCeti.UpperUnitriangularGroup.sparseLift`: the section `a ↦ 1 + ∑ᵢ aᵢ E_{i,i+1}`, and
+  `TauCeti.UpperUnitriangularGroup.sparseLift_sub_one_apply`: the entries of `sparseLift R a - 1`
+  on the first superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.ker_adjacentHom`: the kernel is `U^2`.
 * `TauCeti.UpperUnitriangularGroup.adjacentQuotientEquiv`: `U ⧸ U^2 ≃* Multiplicative (Fin n → R)`.
 * `TauCeti.UpperUnitriangularGroup.adjacentHom_comp_map` and
@@ -148,6 +150,17 @@ theorem sparseLift_apply_castSucc_succ (a : Fin n → R) (i : Fin n) :
   · intro k _ hki
     exact Matrix.single_apply_of_ne _ _ _ _ _ fun h ↦ hki (Fin.castSucc_injective n h.1)
   · simp
+
+/-- The entry of `sparseLift R a - 1` at a position `(i, k)` with `k = i + 1` is `aᵢ`. -/
+theorem sparseLift_sub_one_apply (a : Fin n → R) {i k : Fin (n + 1)}
+    (hk : (k : ℕ) = i + 1) :
+    (((sparseLift R a : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) - 1) i k =
+      a ⟨i, by omega⟩ := by
+  obtain ⟨t, rfl⟩ : ∃ t : Fin n, i = t.castSucc := ⟨⟨i, by omega⟩, rfl⟩
+  obtain rfl : k = t.succ := Fin.ext (by simpa using hk)
+  rw [Matrix.sub_apply, sparseLift_apply_castSucc_succ,
+    Matrix.one_apply_ne (Fin.castSucc_lt_succ (i := t)).ne, sub_zero]
+  exact congrArg a (Fin.ext (Fin.val_castSucc t).symm)
 
 /-- The sparse lift is a section of `adjacentHom`. -/
 @[simp]

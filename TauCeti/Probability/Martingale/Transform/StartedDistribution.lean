@@ -108,7 +108,7 @@ namespace MartingaleOnCover
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The transform on `(k, b]` of `f` started at time `k` on `A` and stopped at time `b` is `1_A`
 times the transform of `f` on `(k, b]`. -/
-private theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → Ω → E) (k b : ℤ)
+theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → Ω → E) (k b : ℤ)
     (A : Set Ω) :
     (fun ω ↦ ∑ j ∈ Ioc k b, v j ω (A.indicator (f (min j b) - f (min j k)) ω -
         A.indicator (f (min (j - 1) b) - f (min (j - 1) k)) ω)) =
@@ -191,9 +191,8 @@ private theorem measure_inter_lt_eNorm_sum_le_of_lt_top {v : ℤ → Ω → E �
     · simp [min_eq_right hj, min_eq_right (hkb.trans hj), min_eq_right hkb]
     · refine (memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_of_le_of_lt ?_ (hmax.trans_lt
         (ENNReal.mul_lt_top hM.lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) hAμ.ne))))
-      exact eLpNorm_mono_eNorm
+      exact eLpNorm_le_eLpNorm_runningMax (f := g) le_rfl
         (((hf.indicator_sub_min hkb hA).stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable
-        fun ω ↦ (eNorm_le_runningMax (f := g) le_rfl).trans_eq (eNorm_eq_self _).symm
   -- The event is the set where `1_A S` exceeds `α M`.
   have hset : A ∩ {ω | α * M < ‖S ω‖ₑ} = {ω | α * M < ‖A.indicator S ω‖ₑ} := by
     ext ω

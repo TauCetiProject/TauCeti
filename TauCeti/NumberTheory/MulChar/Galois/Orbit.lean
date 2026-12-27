@@ -285,7 +285,7 @@ theorem mem_galoisOrbit_iff_exists_algHom {χ ψ : MulChar M K} :
   · rintro h
     obtain ⟨a, ha, rfl⟩ := mem_galoisOrbit_iff_exists_pow.mp h
     -- Send the generator `χ u` to the root `χ u ^ a` of its minimal polynomial `Φ_m`.
-    have hint : IsIntegral ℚ (χ u) := (hu.isIntegral χ.orderOf_pos).tower_top
+    have hint : IsIntegral ℚ (χ u) := hu.isIntegral χ.orderOf_pos
     have hroot : χ u ^ a ∈ (minpoly ℚ (χ u)).aroots K := by
       rw [← Polynomial.cyclotomic_eq_minpoly_rat hu χ.orderOf_pos, Polynomial.mem_aroots,
         Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_cyclotomic]

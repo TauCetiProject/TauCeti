@@ -748,7 +748,7 @@ theorem commutationHexagonCoefficient_def (C : ColumnCommutationData G) (x y : G
 coefficients. -/
 theorem commutationHomotopy_single_apply (C : ColumnCommutationData G) (x y : GridState n) :
     G.commutationHomotopy R C (Finsupp.single x 1) y = G.commutationHexagonCoefficient R C x y := by
-  rw [commutationHomotopy_apply, Finsupp.add_apply, hexagonMap_single_apply,
+  rw [commutationHomotopy_apply, add_apply, hexagonMap_single_apply,
     initialHexagonMap_single_apply, commutationHexagonCoefficient_def]
 
 /-- The coefficient formula for the commutation homotopy on an arbitrary chain: it is the
@@ -758,7 +758,7 @@ theorem commutationHomotopy_apply_apply (C : ColumnCommutationData G) (c : GridC
     (y : GridState n) :
     G.commutationHomotopy R C c y =
       c.sum fun x p => p * G.commutationHexagonCoefficient R C x y := by
-  simp only [commutationHomotopy_apply, Finsupp.add_apply, hexagonMap_apply_apply,
+  simp only [commutationHomotopy_apply, add_apply, hexagonMap_apply_apply,
     initialHexagonMap_apply_apply, commutationHexagonCoefficient_def, mul_add, Finsupp.sum_add]
 
 end GridDiagram

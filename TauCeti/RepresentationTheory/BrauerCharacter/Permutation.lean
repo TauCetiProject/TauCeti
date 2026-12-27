@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Augmentation.BaseChange
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.QuotientGroup.Basic
-import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.RepresentationTheory.OfMulAction.Charpoly
-public import TauCeti.RepresentationTheory.Augmentation.Basic
 
 /-!
 # Brauer characters of permutation modules
@@ -30,18 +29,19 @@ For `Ω = G ⧸ H` this gives the induction formula for the trivial module, the 
 on `G ⧸ H` being the module induced from the trivial module of `H`:
 `|H| φ(g) = #{x ∈ G | x⁻¹ g x ∈ H}` (`Representation.natCard_mul_brauerCharacter_ofMulAction`).
 
-The augmentation subrepresentation of `k[Ω]`, the vectors whose coefficients sum to zero, has the
-trivial quotient `k`, so at a `p`-regular element its Brauer character is that of `k[Ω]` less `1`
-(`Representation.brauerCharacter_augmentationSubrepresentation`), in every characteristic.
+For nonempty `Ω`, the vectors in `k[Ω]` whose coefficients sum to zero form the augmentation
+subrepresentation with trivial quotient `k`. At a `p`-regular element its Brauer character is
+therefore that of `k[Ω]` less `1`, in every characteristic
+(`Representation.brauerCharacter_augmentationSubrepresentation`).
 
 The scalar extension `K ⊗ k[Ω]` is `K[Ω]` (`TauCeti.baseChangeOfMulActionEquiv`), so its Brauer
 character is that of `K[Ω]` by `Representation.Equiv.brauerCharacter_eq`. The characteristic
-polynomial of the augmentation subrepresentation does not depend on the field beyond the change of
-coefficients. So for every field `k`, which need not contain a primitive `m`-th root of unity, and
-every extension `K` of `k`, the scalar extension `K ⊗ ker(sum)` has the Brauer character, computed
-over `K`, of the augmentation subrepresentation of `K[Ω]`
-(`Representation.brauerCharacter_baseChange_augmentationSubrepresentation`). When `K` contains a
-primitive `m`-th root of unity, the results above evaluate both.
+polynomial of the augmentation subrepresentation commutes with change of coefficients
+(`TauCeti.charpoly_augmentationSubrepresentation_map`), even for empty `Ω` and monoid
+actions. Thus for every field extension `K` of `k`, the scalar extension `K ⊗ ker(sum)` has the
+same Brauer character over `K` as the augmentation subrepresentation of `K[Ω]`
+(`Representation.brauerCharacter_baseChange_augmentationSubrepresentation`). Only `K` needs a
+primitive `m`-th root of unity to apply the fixed-point formulas above.
 
 ## Main results
 
@@ -69,6 +69,8 @@ open Module Polynomial
 namespace Representation
 
 open TauCeti
+
+section Group
 
 variable {k L G Ω : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZero m]
   [Group G] [MulAction G Ω] [Finite Ω] (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
@@ -138,41 +140,18 @@ theorem brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one
       Nat.card (MulAction.fixedBy Ω g) - 1 := by
   rw [brauerCharacter_augmentationSubrepresentation p τ hg, brauerCharacter_ofMulAction p τ hg hgm]
 
-section BaseChange
+end Group
 
-variable {K : Type*} [Field K] [Algebra k K]
-
-/-- The characteristic polynomial of `g` on the augmentation subrepresentation of `k[Ω]`, mapped
-to an extension `K` of `k`, is its characteristic polynomial on the augmentation
-subrepresentation of `K[Ω]`. -/
-theorem charpoly_augmentationSubrepresentation_map (g : G) :
-    ((augmentationSubrepresentation k G Ω).toRepresentation g).charpoly.map (algebraMap k K) =
-      ((augmentationSubrepresentation K G Ω).toRepresentation g).charpoly := by
-  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
-  · -- `k[Ω]` and `K[Ω]` are zero modules, so both characteristic polynomials are `1`.
-    have : Subsingleton (augmentationSubrepresentation k G Ω).toSubmodule :=
-      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
-    have : Subsingleton (augmentationSubrepresentation K G Ω).toSubmodule :=
-      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
-    rw [LinearMap.charpoly_eq_one_of_subsingleton, LinearMap.charpoly_eq_one_of_subsingleton,
-      Polynomial.map_one]
-  have h := congrArg (Polynomial.map (algebraMap k K))
-    (charpoly_augmentationSubrepresentation_mul_X_sub_one (k := k) (X := Ω) g)
-  rw [Polynomial.map_mul, charpoly_ofMulAction_map,
-    ← charpoly_augmentationSubrepresentation_mul_X_sub_one (k := K) (X := Ω) g] at h
-  simpa using mul_right_cancel₀ (X_sub_C_ne_zero (1 : K)) (by simpa using h)
-
-omit [IsDomain L] in
 /-- **The Brauer character of the scalar extension of the augmentation subrepresentation** of
 `k[Ω]` to a field extension `K` of `k` is that of the augmentation subrepresentation of `K[Ω]`,
-at every element: `k` need not contain any root of unity. -/
+at every monoid element, even if `k` has no primitive `m`-th root of unity. -/
 theorem brauerCharacter_baseChange_augmentationSubrepresentation
+    {k L G Ω : Type*} [Field k] [CommRing L] {m : ℕ} [NeZero m]
+    [Monoid G] [MulAction G Ω] [Finite Ω] (p : ℕ) {K : Type*} [Field K] [Algebra k K]
     (τ' : rootsOfUnity m K ≃* rootsOfUnity m L) (g : G) :
     ((augmentationSubrepresentation k G Ω).toRepresentation.baseChange K).brauerCharacter p τ' g =
       (augmentationSubrepresentation K G Ω).toRepresentation.brauerCharacter p τ' g :=
   brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ'
-    (charpoly_augmentationSubrepresentation_map g).symm
-
-end BaseChange
+    (TauCeti.charpoly_augmentationSubrepresentation_map (algebraMap k K) g).symm
 
 end Representation

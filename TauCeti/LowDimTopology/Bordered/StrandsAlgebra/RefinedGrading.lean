@@ -172,6 +172,19 @@ theorem pushBoundary_comp_equiv {γ : Type*} [Fintype γ] (e : γ ≃ α) (M : �
   simp only [pushBoundary_apply, Function.comp_apply]
   exact sum_equiv e (by simp) fun _ _ ↦ rfl
 
+/-- `M_*` can be computed along a restriction: if `M ∘ e = f ∘ M'` for injective `e` and `f`, and
+every point that `M` sends to `f b` comes from `e`, then the coefficient of `M'_*(δ ∘ e)` at `b` is
+that of `M_*(δ)` at `f b`. -/
+theorem pushBoundary_comp_apply {γ β' : Type*} [Fintype γ] [DecidableEq β'] {e : γ → α}
+    (he : e.Injective) {f : β' → β} (hf : f.Injective) {M : α → β} {M' : γ → β'}
+    (hM : ∀ x, M (e x) = f (M' x)) (δ : α → ℤ) {b : β'}
+    (hb : ∀ x, M x = f b → x ∈ Set.range e) :
+    pushBoundary M' (δ ∘ e) b = pushBoundary M δ (f b) := by
+  simp only [pushBoundary_apply, Function.comp_apply]
+  refine sum_nbij e (fun x hx ↦ by simp_all) he.injOn (fun y hy ↦ ?_) fun _ _ ↦ rfl
+  obtain ⟨x, rfl⟩ := hb y (mem_filter.1 hy).2
+  exact ⟨x, by simpa [hM, hf.eq_iff] using hy, rfl⟩
+
 /-- A boundary carried to `0` by `M_*` has total sum zero. -/
 theorem sum_eq_zero_of_pushBoundary_eq_zero {M : α → β} {δ : α → ℤ}
     (hδ : pushBoundary M δ = 0) : ∑ x, δ x = 0 := by

@@ -22,10 +22,10 @@ public import TauCeti.Geometry.Symplectic.Wirtinger
 # The standard compatible triple on the complex line
 
 The complex line serves both as the local model for holomorphic-curve domains and as the
-one-dimensional target model for elementary checks. `TauCeti.Geometry.Symplectic.StandardCompatible`
-builds the standard compatible triple on a doubled real inner-product space `V × V`; this file
-transports the case `V = ℝ` across Mathlib's real-linear equivalence
-`Complex.equivRealProdCLM.symm`.
+one-dimensional target model for elementary checks.
+`TauCeti.Geometry.Symplectic.Standard.Compatible` builds the standard compatible triple on a
+doubled real inner-product space `V × V`; this file transports the case `V = ℝ` across Mathlib's
+real-linear equivalence `Complex.equivRealProdCLM.symm`.
 
 The resulting almost complex structure on `ℂ` is multiplication by `Complex.I`, and the
 transported symplectic form is the standard area form
@@ -270,12 +270,6 @@ theorem stdComplexSymplecticForm_tames_iff_im_pos (J : AlmostComplexStructure �
       ring
     rw [ha]
     exact mul_pos hsq h
-
-/-- The opposite standard structure lies outside the positive component. -/
-theorem stdComplexSymplecticForm_not_tames_neg :
-    ¬ stdComplexSymplecticForm.Tames (-(AlmostComplexStructure.ofComplexModule ℂ)) := by
-  rw [stdComplexSymplecticForm_tames_iff_im_pos]
-  simp [AlmostComplexStructure.ofComplexModule_apply]
 
 /-- Conjugating the real chart puts exactly the negative component in the positive chart.
 Thus the scalar unit-disc chart is used only after choosing the complex orientation. -/

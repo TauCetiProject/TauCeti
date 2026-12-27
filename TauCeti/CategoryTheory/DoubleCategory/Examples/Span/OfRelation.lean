@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Examples.Span.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Examples.Rel
+public import TauCeti.CategoryTheory.DoubleCategory.Examples.Rel.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 

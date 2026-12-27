@@ -27,7 +27,8 @@ For a standard complex coordinate, the real variances are `1 / 2`, the squared m
 rate-one exponential law, and the Rayleigh scale is `Real.sqrt (1 / 2)`; its absolute moment of
 order `r > -2` is `Γ (1 + r / 2)` (`integral_norm_rpow_properComplexGaussianScalar`).
 `map_re_im_properComplexGaussianScalar` gives the joint law of the real and imaginary parts
-of the standard scalar law.
+of the standard scalar law. After scaling both coordinates by `Real.sqrt 2`,
+`map_finTwo_sqrt_two_re_im_properComplexGaussianScalar` gives independent standard real Gaussians.
 
 The proofs reuse real Gaussian coordinate independence, `map_sum_sq_pi_gaussianReal`, and
 `map_norm_pi_gaussianReal`.
@@ -98,6 +99,26 @@ theorem map_re_im_properComplexGaussianScalar :
   rw [properComplexGaussianScalar_def,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simpa [Function.comp_def, Matrix.one_apply_eq, Real.toNNReal_inv] using h
+
+/-- Scaling the real and imaginary parts of a standard circular Gaussian by `Real.sqrt 2` gives
+independent standard real Gaussians, indexed by `Fin 2`. -/
+theorem map_finTwo_sqrt_two_re_im_properComplexGaussianScalar :
+    properComplexGaussianScalar.map (fun z ↦ ![Real.sqrt 2 * z.re, Real.sqrt 2 * z.im]) =
+      Measure.pi (fun _ : Fin 2 ↦ gaussianReal 0 1) := by
+  have hs : (gaussianReal 0 (1 / 2)).map (Real.sqrt 2 * ·) = gaussianReal 0 1 := by
+    rw [gaussianReal_map_const_mul, mul_zero]
+    congr 1
+    ext
+    simp [Real.sq_sqrt]
+  have hcomp : (fun z : ℂ ↦ ![Real.sqrt 2 * z.re, Real.sqrt 2 * z.im]) =
+      MeasurableEquiv.finTwoArrow.symm ∘ Prod.map (Real.sqrt 2 * ·) (Real.sqrt 2 * ·) ∘
+      fun z : ℂ ↦ (z.re, z.im) := by
+    funext z b
+    fin_cases b <;> simp
+  rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop), ← Measure.map_map (by fun_prop)
+    (by fun_prop), map_re_im_properComplexGaussianScalar, ← Measure.map_prod_map _ _
+    (by fun_prop) (by fun_prop), hs]
+  exact (MeasurePreserving.symm _ (measurePreserving_finTwoArrow (gaussianReal 0 1))).map_eq
 
 /-- The centered real and imaginary coordinates, indexed by `Fin 2`, have the product
 Gaussian law with variance half the complex variance, including zero variance. -/

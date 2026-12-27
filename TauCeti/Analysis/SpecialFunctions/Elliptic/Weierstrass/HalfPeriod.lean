@@ -111,6 +111,11 @@ theorem add_notMem_lattice_of_sub_notMem (h2u₁ : 2 * u₁ ∈ L.lattice)
     (h₂₁ : u₂ - u₁ ∉ L.lattice) : u₂ + u₁ ∉ L.lattice := fun h ↦
   h₂₁ (by simpa [two_mul, sub_add_eq_sub_sub] using sub_mem h h2u₁)
 
+/-- The halving point `t / 2 ^ j` is a torsion point: `2 ^ (j + 1) (t / 2 ^ j) = 2 t ∈ Λ`. -/
+theorem two_pow_succ_mul_div_two_pow_mem {t : ℂ} (ht : 2 * t ∈ L.lattice) (j : ℕ) :
+    ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
+  convert ht using 1; push_cast; rw [pow_succ]; field_simp
+
 /-- At two points of order two that differ modulo `Λ`, the values `e₁ = ℘(u₁)`, `e₂ = ℘(u₂)`
 satisfy `g₂ = 4 (e₁² + e₁ e₂ + e₂²)`: this is the divided difference of `4 X³ - g₂ X - g₃` at its
 roots `e₁ ≠ e₂`. -/
@@ -336,7 +341,7 @@ private lemma scaledDiscr_mul_scaledDiscr_eq_of_mem_iff (hu₁ : u₁ ∉ L.latt
     (hu₂ : u₂ ∉ L.lattice) (h2u₂ : 2 * u₂ ∈ L.lattice) (h₁₂ : u₁ - u₂ ∉ L.lattice)
     (hM : ∀ x, x ∈ M.lattice ↔ x ∈ L.lattice ∨ x + u₁ ∈ L.lattice) :
     L.scaledDiscr u₁ * M.scaledDiscr u₂ = 2 ^ 12 := by
-  have h2u₁ := two_mul_mem_lattice_of_mem_iff hu₁ hM
+  have h2u₁ := two_mul_mem_lattice_of_mem_iff hM
   -- the third point of order two is `u₃ = u₂ + u₁`
   have h₂₁ : u₂ - u₁ ∉ L.lattice := sub_mem_comm_iff.not.mp h₁₂
   have hu₃ := L.add_notMem_lattice_of_sub_notMem h2u₁ h₂₁

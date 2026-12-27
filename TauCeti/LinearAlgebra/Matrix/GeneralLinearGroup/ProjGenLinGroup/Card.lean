@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+import Mathlib.Algebra.GroupWithZero.Units.Fintype
 -- Non-public: Mathlib's `Matrix.card_GL_field` and the factored order of `GL₂` are read off in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -56,6 +57,12 @@ theorem GeneralLinearGroup.card_center :
     Nat.card (Subgroup.center (GL n R)) = Nat.card Rˣ := by
   rw [GeneralLinearGroup.center_eq_range_scalar]
   exact (Nat.card_congr (MonoidHom.ofInjective GeneralLinearGroup.scalar_injective).toEquiv).symm
+
+/-- In positive dimension the kernel of the integral projective quotient has order two. -/
+theorem ProjGenLinGroup.card_ker_mk_int :
+    Nat.card (ProjGenLinGroup.mk (n := n) (R := ℤ)).ker = 2 := by
+  rw [ProjGenLinGroup.ker_mk, GeneralLinearGroup.card_center, Nat.card_eq_fintype_card,
+    Fintype.card_units_int]
 
 /-- **The order of `PGL(n, R)` times the number of units is the order of `GL n R`**, for nonempty
 `n`. -/

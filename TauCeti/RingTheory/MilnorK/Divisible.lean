@@ -49,8 +49,12 @@ modulo `m`.
 
 ## Main results
 
+* `TauCeti.MilnorK.exists_mem_span_mul_nsmul_eq`: if every element of `S` is the `m`-th power of an
+  element of `T`, then `S · K_nᴹ(R) ⊆ m (T · K_nᴹ(R))`.
 * `TauCeti.MilnorK.exists_nsmul_eq_of_mem_span_mul`: if every element of `S` is an `m`-th power,
   then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
+* `TauCeti.MilnorK.surjective_nsmul_degree_of_forall_symbol`: if every symbol of length `k` is
+  divisible by `m` in `K_kᴹ(R)`, then `K_nᴹ(R)` is `m`-divisible for all `n ≥ k`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
   `a ⊗ b = n • ∑ᵢ cᵢ ⊗ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`; here
   `n` is the multiplier.
@@ -123,28 +127,56 @@ namespace MilnorK
 
 open Function
 
+/-- Every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` lies in `K_{n+1}ᴹ(R)`. -/
+theorem span_ofUnit_mul_degree_le (S : Set Rˣ) (n : ℕ) :
+    Submodule.span ℤ (ofUnit '' S) * degree R n ≤ degree R (n + 1) := by
+  have hS : Submodule.span ℤ (ofUnit '' S) ≤ degree R 1 :=
+    Submodule.span_le.2 (Set.image_subset_iff.2 fun a _ ↦ ofUnit_mem_degree_one a)
+  exact Submodule.mul_le.2 fun z hz w hw ↦ by
+    simpa [add_comm] using SetLike.mul_mem_graded (hS hz) hw
+
+/-- If every element of a set `S` of units is the `m`-th power of an element of `T`, then
+`S · K_nᴹ(R) ⊆ m (T · K_nᴹ(R))`: every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is
+`m` times a sum of products `{b} y` with `b ∈ T` and `y ∈ K_nᴹ(R)`. -/
+theorem exists_mem_span_mul_nsmul_eq {S T : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ S, ∃ b ∈ T, b ^ m = a)
+    {n : ℕ} {x : MilnorK R} (hx : x ∈ Submodule.span ℤ (ofUnit '' S) * degree R n) :
+    ∃ y ∈ Submodule.span ℤ (ofUnit '' T) * degree R n, m • y = x := by
+  have hle : Submodule.span ℤ (ofUnit '' S) ≤
+      (Submodule.span ℤ (ofUnit '' T)).map (DistribSMul.toLinearMap ℤ (MilnorK R) m) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨b, hb, rfl⟩ := hS a ha
+    exact ⟨ofUnit b, Submodule.subset_span ⟨b, hb, rfl⟩, (ofUnit_pow b m).symm⟩
+  refine Submodule.mul_induction_on hx (fun z hz w hw ↦ ?_) fun x x' ⟨y, hy, hyx⟩ ⟨y', hy', hyx'⟩ ↦
+    ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx']⟩
+  obtain ⟨z', hz', rfl⟩ := hle hz
+  exact ⟨z' * w, Submodule.mul_mem_mul hz' hw, (smul_mul_assoc m z' w).symm⟩
+
 /-- If every element of a set `S` of units is an `m`-th power, then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`:
 every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is `m` times an element of
 `K_{n+1}ᴹ(R)`. -/
 theorem exists_nsmul_eq_of_mem_span_mul {S : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ S, ∃ b, b ^ m = a)
     {n : ℕ} {x : MilnorK R} (hx : x ∈ Submodule.span ℤ (ofUnit '' S) * degree R n) :
     ∃ y ∈ degree R (n + 1), m • y = x := by
-  refine Submodule.mul_induction_on hx (fun z hz w hw ↦ ?_) fun x x' ⟨y, hy, hyx⟩ ⟨y', hy', hyx'⟩ ↦
-    ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx']⟩
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, ha, rfl⟩ := hz
-    obtain ⟨b, rfl⟩ := hS a ha
-    refine ⟨ofUnit b * w, ?_, by rw [ofUnit_pow, smul_mul_assoc]⟩
-    simpa [add_comm] using SetLike.mul_mem_graded (ofUnit_mem_degree_one b) hw
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add z z' _ _ h h' =>
-    obtain ⟨y, hy, hyx⟩ := h
-    obtain ⟨y', hy', hyx'⟩ := h'
-    exact ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx', add_mul]⟩
-  | smul r z _ h =>
-    obtain ⟨y, hy, hyx⟩ := h
-    exact ⟨r • y, zsmul_mem hy r, by rw [smul_comm, hyx, smul_mul_assoc]⟩
+  obtain ⟨y, hy, hyx⟩ := exists_mem_span_mul_nsmul_eq (T := .univ) (by simpa using hS) hx
+  exact ⟨y, span_ofUnit_mul_degree_le _ n hy, hyx⟩
+
+/-- If every symbol of length `k` is `m` times an element of `K_kᴹ(R)`, then multiplication by `m`
+is onto `K_nᴹ(R)` for every `n ≥ k`. -/
+theorem surjective_nsmul_degree_of_forall_symbol {m k n : ℕ}
+    (h : ∀ l : List Rˣ, l.length = k → ∃ y ∈ degree R k, m • y = symbol l) (hkn : k ≤ n) :
+    Function.Surjective fun x : degree R n ↦ m • x := by
+  rintro ⟨x, hx⟩
+  obtain ⟨y, hy, hyx⟩ := surjOn_degree_of_symbol_mem_image
+    (DistribSMul.toAddMonoidHom (MilnorK R) m) (A := degree R n) (fun l hl ↦ by
+      -- Split off the first `k` entries of the symbol.
+      obtain ⟨y, hy, hyl⟩ := h (l.take k) (by simp [hl, hkn])
+      have hlen : k + (l.drop k).length = n := by simp [hl, hkn]
+      refine ⟨y * symbol (l.drop k),
+        hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree _), ?_⟩
+      rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyl, ← symbol_append,
+        List.take_append_drop]) hx
+  exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)

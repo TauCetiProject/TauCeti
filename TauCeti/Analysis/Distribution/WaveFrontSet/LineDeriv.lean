@@ -169,9 +169,9 @@ smooth complex coefficients. -/
 theorem waveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset {ι : Type*}
     (s : Finset ι) (c : ι → ℂ) {a : ι → E → ℝ} (ha : ∀ i, ContDiff ℝ ∞ (a i)) {k : ι → ℕ}
     (m : ∀ i, Fin (k i) → E) (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ s, c i • smulLeftCLM (ha i) (∂^{m i} T)).waveFrontSet ⊆ T.waveFrontSet :=
+    (∑ i ∈ s, c i • smulLeftCLM Ω ℂ ⊤ (a i) (∂^{m i} T)).waveFrontSet ⊆ T.waveFrontSet :=
   (waveFrontSet_sum_subset s _).trans <| iUnion₂_subset fun i _ ↦
-    (waveFrontSet_smul_subset _ _).trans <| (waveFrontSet_smulLeftCLM_subset _ _).trans <|
+    (waveFrontSet_smul_subset _ _).trans <| (waveFrontSet_smulLeftCLM_subset _ (ha i)).trans <|
       inter_subset_left.trans (waveFrontSet_iteratedLineDerivOp_subset T (m i))
 
 /-- **Constant-coefficient differential operators do not enlarge the wave front set**: for

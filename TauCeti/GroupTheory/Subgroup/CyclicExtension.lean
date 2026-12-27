@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.Group.Subgroup.Finite
 public import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
@@ -18,6 +19,13 @@ If `x` normalizes a subgroup `H` and `x^m ∈ H` for `m > 0`, every element of
 Thus adjoining `x` to a finite subgroup multiplies its order by at most `m`.
 Neither the ambient group nor `x` is assumed finite, and the representatives need not
 be distinct. This is the individual extension step in power-conjugate order bounds.
+
+For `m = 2` the description is a union of two cosets: if `x` normalizes `H` and `x ^ 2 ∈ H`, then
+`g ∈ H ⊔ zpowers x` exactly when `g ∈ H` or `x * g ∈ H`, and a subgroup `K` that contains `H` but
+not `x` then meets `H ⊔ zpowers x` in `H`. For every subgroup `K` containing `H` and every `x`
+normalizing `H`, with no condition on the powers of `x`, the intersection `K ∩ (H ⊔ zpowers x)`
+is normal in `H ⊔ zpowers x`. This is the shape of the monomial subgroup `N = T ∪ n T` of a group
+with a Tits system of rank one, where `K` is the Borel subgroup.
 
 When `K = N ⊔ zpowers x` with `N` normal in `K`, the class of `x` generates the quotient
 `K ⧸ N.subgroupOf K`, whose cardinality `n := Nat.card (K ⧸ N.subgroupOf K)` (`n = 0` when the
@@ -58,6 +66,50 @@ theorem mem_sup_zpowers_iff_exists_mul_pow (H : Subgroup G) {x : G} {m : ℕ}
   · rintro ⟨h, k, rfl⟩
     exact mul_mem (mem_sup_left h.property) (mem_sup_right (pow_mem (mem_zpowers x) _))
 
+/-- **Adjoining a normalizing element whose square belongs to `H` adds one coset**: an element
+lies in `H ⊔ zpowers x` exactly when it or its product with `x` lies in `H`. -/
+theorem mem_sup_zpowers_iff_of_sq_mem (H : Subgroup G) {x : G} (hx : x ∈ normalizer H)
+    (hsq : x ^ 2 ∈ H) {g : G} : g ∈ H ⊔ zpowers x ↔ g ∈ H ∨ x * g ∈ H := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · obtain ⟨h, k, rfl⟩ := (H.mem_sup_zpowers_iff_exists_mul_pow two_pos hx hsq).mp hg
+    fin_cases k
+    · exact Or.inl (by simp)
+    · refine Or.inr ?_
+      have hconj : x * h * x⁻¹ * x ^ 2 ∈ H :=
+        mul_mem ((mem_normalizer_iff.mp hx h).mp h.property) hsq
+      simpa [sq, mul_assoc] using hconj
+  · rintro (hg | hg)
+    · exact mem_sup_left hg
+    · rw [← inv_mul_cancel_left x g]
+      exact mul_mem (mem_sup_right (inv_mem (mem_zpowers x))) (mem_sup_left hg)
+
+/-- If `x` normalizes `H` and `x ^ 2 ∈ H`, a subgroup `K` that contains `H` but not `x` meets
+`H ⊔ zpowers x` in `H`. -/
+theorem inf_sup_zpowers_eq_of_sq_mem {H K : Subgroup G} {x : G} (hHK : H ≤ K) (hxK : x ∉ K)
+    (hx : x ∈ normalizer H) (hsq : x ^ 2 ∈ H) : K ⊓ (H ⊔ zpowers x) = H := by
+  refine le_antisymm (fun g ⟨hgK, hg⟩ ↦ ?_) (le_inf hHK le_sup_left)
+  exact ((H.mem_sup_zpowers_iff_of_sq_mem hx hsq).mp hg).resolve_right fun h ↦
+    hxK ((K.mul_mem_cancel_right hgK).mp (hHK h))
+
+/-- If `x` normalizes `H` and the subgroup `K` contains `H`, then the intersection of `K` with
+`H ⊔ zpowers x` is normal in `H ⊔ zpowers x`. Neither `x ∉ K` nor a power of `x` in `H` is
+needed: an element `h * x ^ k` with `h ∈ H` lies in `K` exactly when `x ^ k` does, and
+conjugation by `x` fixes `x ^ k`. -/
+theorem normal_subgroupOf_sup_zpowers_of_le_of_mem_normalizer {H K : Subgroup G} {x : G}
+    (hHK : H ≤ K) (hx : x ∈ normalizer H) : (K.subgroupOf (H ⊔ zpowers x)).Normal := by
+  rw [normal_subgroupOf_iff_le_normalizer_inf]
+  refine sup_le ((le_inf hHK le_sup_left).trans le_normalizer) (zpowers_le.mpr ?_)
+  have hxmem : x ∈ H ⊔ zpowers x := mem_sup_right (mem_zpowers x)
+  refine mem_normalizer_iff.mpr fun g ↦ ?_
+  rw [mem_inf, mem_inf, mul_mem_cancel_right (inv_mem hxmem), mul_mem_cancel_left hxmem]
+  refine and_congr_left fun hg ↦ ?_
+  obtain ⟨h, hh, y, hy, rfl⟩ := (mem_sup_of_right_le_normalizer_left (zpowers_le.mpr hx)).mp hg
+  obtain ⟨k, rfl⟩ := mem_zpowers_iff.mp hy
+  have hconj : x * (h * x ^ k) * x⁻¹ = x * h * x⁻¹ * x ^ k := by
+    simp only [mul_assoc, ((Commute.refl x).inv_right.zpow_left k).eq]
+  rw [hconj, K.mul_mem_cancel_left (hHK hh),
+    K.mul_mem_cancel_left (hHK ((mem_normalizer_iff.mp hx h).mp hh))]
+
 -- One finite surjection supplies both public conclusions below.
 private theorem cyclic_extension_bound (H : Subgroup G) [Finite H] {x : G} {m : ℕ}
     (hm : 0 < m) (hx : x ∈ normalizer H) (hpow : x ^ m ∈ H) :
@@ -96,15 +148,10 @@ theorem zpowers_mk_eq_top_of_eq_sup_zpowers (K : Subgroup G) {N : Subgroup G}
     [(N.subgroupOf K).Normal] {x : G} (hgen : K = N ⊔ zpowers x) :
     zpowers (QuotientGroup.mk ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ :
       K ⧸ N.subgroupOf K) = ⊤ := by
-  have htop : N.subgroupOf K ⊔ (zpowers x).subgroupOf K = ⊤ := by
-    subst hgen
-    exact codisjoint_iff.mp (codisjoint_subgroupOf_sup N (zpowers x))
-  have hz : (zpowers x).subgroupOf K = zpowers ⟨x, hgen ▸ mem_sup_right (mem_zpowers x)⟩ := by
-    apply map_subtype_inj.mp
-    rw [map_subgroupOf_eq_of_le (hgen ▸ le_sup_right), MonoidHom.map_zpowers, coe_subtype]
-  have hmap := congrArg (map (QuotientGroup.mk' (N.subgroupOf K))) (hz ▸ htop)
-  simpa [map_sup, MonoidHom.map_zpowers,
-    map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] using hmap
+  rw [zpowers_eq_closure, ← Set.image_singleton]
+  refine closure_image_mk_eq_top_of_eq_sup_closure K ?_
+  rw [Set.image_singleton, ← zpowers_eq_closure]
+  exact hgen
 
 /-- If `K = N ⊔ zpowers x` with `N` normal in `K`, then `Nat.card (K ⧸ N.subgroupOf K)` equals the
 order of the class of `x` in `K ⧸ N.subgroupOf K` (both `0` when the quotient is infinite). -/

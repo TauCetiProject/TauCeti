@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Places attached to points with discrete valuation ring stalks
@@ -112,6 +115,14 @@ theorem _root_.AlgebraicGeometry.Scheme.mem_toPlace_integers_iff_exists_stalk (X
     Subring.mem_map]
   simp
 
+/-- The valuation ring of the place at a DVR point is the image of its stalk. -/
+theorem _root_.AlgebraicGeometry.Scheme.toPlace_integers_toSubring_eq_stalkSubring
+    (X : Scheme.{u}) [IsIntegral X] [X.Over (Spec (.of k))]
+    (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)] :
+    (X.toPlace (k := k) y).integers.toSubring = X.stalkSubring y :=
+  SetLike.ext fun z ↦ (X.mem_toPlace_integers_iff_exists_stalk (k := k) y z).trans
+    (Scheme.mem_stalkSubring_iff y z).symm
+
 /-- The stalk at a point with discrete valuation ring stalk is canonically the valuation ring of
 its associated place. -/
 def _root_.AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv (X : Scheme.{u}) [IsIntegral X]
@@ -132,12 +143,24 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
     ((X.stalkToPlaceIntegersAlgEquiv (k := k) x a :
       (X.toPlace (k := k) x).integers) : X.functionField) =
       algebraMap (X.presheaf.stalk x) X.functionField a := by
-  -- Mathlib has no coercion lemma for `IsDiscreteValuationRing.equivValuationSubring`, so it is
-  -- unfolded into its constituent equivalences, each of which has one.
   simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofCommutes_apply,
-    RingEquiv.trans_apply, IsDiscreteValuationRing.equivValuationSubring]
-  rw [RingEquiv.coe_subringCongr_apply, RingEquiv.coe_subringCongr_apply,
-    Subring.coe_equivMapOfInjective_apply, Subring.topEquiv_symm_apply_coe]
+    RingEquiv.trans_apply]
+  rw [RingEquiv.coe_subringCongr_apply,
+    IsDiscreteValuationRing.coe_equivValuationSubring]
+
+/-- An invertible regular function has order zero at every point of its domain
+whose stalk is a discrete valuation ring. -/
+theorem _root_.AlgebraicGeometry.Scheme.ord_germToFunctionField_eq_zero_of_isUnit (X : Scheme.{u})
+    [IsIntegral X] [X.Over (Spec (.of k))] {y : X}
+    [IsDiscreteValuationRing (X.presheaf.stalk y)] {W : X.Opens} [Nonempty W]
+    (hy : y ∈ W) {a : Γ(X, W)} (ha : IsUnit a) :
+    (X.toPlace (k := k) y).ord (X.germToFunctionField W a) = 0 := by
+  rw [← X.algebraMap_germ_eq_germToFunctionField hy,
+    ← X.coe_stalkToPlaceIntegersAlgEquiv (k := k)]
+  apply (Place.isUnit_iff_ord_eq_zero _ ?_).mp
+  · exact (ha.map (X.presheaf.germ _ _ hy).hom).map (X.stalkToPlaceIntegersAlgEquiv (k := k) y)
+  · rw [X.coe_stalkToPlaceIntegersAlgEquiv, X.algebraMap_germ_eq_germToFunctionField hy]
+    exact (ha.map (X.germToFunctionField W).hom).ne_zero
 
 /-- Two points with discrete valuation ring stalks and the same function-field place have
 isomorphic stalks, by an isomorphism compatible with the maps to the function field. -/
@@ -170,14 +193,14 @@ def _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv (X : Scheme.{u})
   Place.quotientAlgEquivResidueFieldOfPrime k X.functionField
     (IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x))
 
-/-- The residue-field equivalence sends the residue class of a stalk element to its residue at
-the associated place. -/
+/-- The residue-field equivalence sends the residue at `x` of a germ to its residue at the
+associated place. The scheme residue map `X.residue x` is by definition the quotient map by the
+maximal ideal of the stalk, which is the form the place-side computation is stated in. -/
 @[simp]
-theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_mk (X : Scheme.{u})
+theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_residue (X : Scheme.{u})
     [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
     [IsDiscreteValuationRing (X.presheaf.stalk x)] (a : X.presheaf.stalk x) :
-    X.toPlaceResidueFieldAlgEquiv (k := k) x
-        (Ideal.Quotient.mk (IsLocalRing.maximalIdeal (X.presheaf.stalk x)) a) =
+    X.toPlaceResidueFieldAlgEquiv (k := k) x (X.residue x a) =
       IsLocalRing.residue (X.toPlace (k := k) x).integers
         (X.stalkToPlaceIntegersAlgEquiv (k := k) x a) := by
   have h := Place.quotientAlgEquivResidueFieldOfPrime_mk k X.functionField

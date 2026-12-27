@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Sum
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Representable
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.MultiplicativeAbel
 
 /-!
@@ -66,7 +66,7 @@ degree-zero part of the Picard functor, are not treated here.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -75,6 +75,25 @@ open _root_.AlgebraicGeometry
 universe u
 
 noncomputable section
+
+section RepresentingDivisor
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [RelativeDimensionLE 1 f]
+
+/-- Pulling back the Abel class of a universal divisor gives the Abel class of the
+divisor classified by the test morphism. -/
+theorem relativePicardPresheaf_map_abelMap_homEquiv_id {d : ℕ} {D T : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
+    (a : T ⟶ D) :
+    (relativePicardPresheaf f).map a.op
+      ((abelMap f).app (op D) (ULift.up (rD.homEquiv (𝟙 D)).val)) =
+        (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) := by
+  refine (relativePicardPresheaf_map_abelMap_app f a _).trans ?_
+  rw [rD.homEquiv_eq a]
+  -- Pullback by the degree subfunctor acts on the underlying divisor by the ambient pullback.
+  rfl
+
+end RepresentingDivisor
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [RelativeDimensionLE 1 f]
   [SmoothOfRelativeDimension 1 f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
@@ -97,9 +116,7 @@ private lemma relativePicardPresheaf_map_abelJacobiClassOfDegree (d : ℕ) {T T'
   have hD (E : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
       (relativePicardPresheaf f).map φ ((abelMap f).app T (ULift.up E)) =
         (abelMap f).app T' (ULift.up ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ E)) :=
-    (NatTrans.naturality_apply (abelMap f) φ
-      (ULift.up E : ((relativeEffectiveCartierSubfunctor f).toFunctor ⋙
-        uliftFunctor.{u + 1}).obj T)).symm
+    relativePicardPresheaf_map_abelMap_app f φ.unop E
   rw [abelJacobiClassOfDegree, abelJacobiClassOfDegree, map_div, map_pow, hD, hD,
     ← graphDivisor_app_comp, comp_basePoint hx₀ φ.unop]
   -- The divisor underlying the pullback of `D` in `Div^d_{X/S}` is the pullback of the divisor
@@ -173,6 +190,21 @@ lemma graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_ob
       (relativeEffectiveCartierDegreeSubfunctor f n).obj T := by
   simpa using pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f
     ((range_graphDivisor f).le T ⟨basePoint hx₀ T.unop, rfl⟩) n
+
+/-- The `d`-fold base-point divisor pulls back to the corresponding divisor on the new base. -/
+theorem relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint (d : ℕ)
+    {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.map φ
+      ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩ =
+      ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
+        f hx₀ d T'⟩ := by
+  apply Subtype.ext
+  rw [Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+  -- Project out the degree witness; keep the relative divisor map folded for its product laws.
+  change (relativeEffectiveCartierSubfunctor f).toFunctor.map φ
+    ((graphDivisor f).app T (basePoint hx₀ T.unop) ^ d) =
+      (graphDivisor f).app T' (basePoint hx₀ T'.unop) ^ d
+  rw [relativeEffectiveCartier_map_pow, ← comp_basePoint hx₀ φ.unop, graphDivisor_app_comp]
 
 /-- **The Abel–Jacobi map of degree `d` sends `d • x₀_T` to the identity**:
 `𝒪(d • x₀_T - d • x₀_T) = 𝒪`. -/

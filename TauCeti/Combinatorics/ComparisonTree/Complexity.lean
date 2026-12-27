@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ComparisonTree.Basic
+import Mathlib.Data.List.FinRange
+import Mathlib.Data.List.Sort
 
 /-!
 # Comparison complexity
@@ -37,6 +39,10 @@ admissible ranking. With no admissible ranking no number is the comparison compl
 
 * `TauCeti.CompTree.Solves.injOn_eval`: a tree that solves a problem in which an output is correct
   for at most one admissible ranking gives pairwise different outputs on the admissible rankings.
+* `TauCeti.CompTree.exists_map_solves_of_injOn`: conversely, a tree with pairwise different
+  outputs on a set of rankings can be relabelled to output the ranking itself.
+* `TauCeti.CompTree.exists_solves_depth_le_of_perm_of_pairwise`: a list-valued tree that outputs
+  all items sorted by each ranking of a set can be relabelled to output the ranking itself.
 * `TauCeti.IsComparisonComplexity.unique`: a problem has at most one comparison complexity.
 * `TauCeti.isComparisonComplexity_iff_isLeast`: for nonempty `A`, the comparison complexity is
   the least depth of a tree that solves the problem.
@@ -86,6 +92,15 @@ theorem Solves.injOn_eval {t : CompTree n α} {A : Set (Equiv.Perm (Fin n))}
   rw [← h] at hτ'
   exact hR σ hσ τ hτ _ (solves_iff.1 ht σ hσ) hτ'
 
+/-- A tree that gives pairwise different outputs on a set `A` of rankings can be relabelled so that
+its output on every ranking of `A` is that ranking. -/
+theorem exists_map_solves_of_injOn (t : CompTree n α) {A : Set (Equiv.Perm (Fin n))}
+    (h : Set.InjOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A) :
+    ∃ f : α → Equiv.Perm (Fin n), (t.map f).Solves A fun σ τ => τ = σ := by
+  refine ⟨Function.invFunOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A, fun σ hσ => ?_⟩
+  rw [eval_map]
+  exact h.leftInvOn_invFunOn hσ
+
 /-- Pruning for rankings: a tree that solves a problem with a nonempty set of admissible rankings
 can be replaced by a tree that solves it, has the same cost on every admissible ranking, and has
 as depth the largest cost of the original tree on an admissible ranking. -/
@@ -98,6 +113,37 @@ theorem Solves.exists_prune {t : CompTree n α} {A : Set (Equiv.Perm (Fin n))}
   refine ⟨t', ht.of_eval_eq fun τ hτ => (ht' τ ⟨τ, hτ, rfl⟩).1,
     fun τ hτ => (ht' τ ⟨τ, hτ, rfl⟩).2, σ, hσ, fun τ hτ => hmax τ ⟨τ, hτ, rfl⟩,
     hdepth⟩
+
+/-! ### From sorted lists to rankings -/
+
+/-- If a list-valued tree outputs, on every ranking of `A`, a list of all items sorted by that
+ranking, then it gives pairwise different outputs on `A`. -/
+theorem injOn_eval_of_perm_of_pairwise (t : CompTree n (List (Fin n)))
+    {A : Set (Equiv.Perm (Fin n))}
+    (hp : ∀ σ ∈ A, (t.eval ⇑σ).Perm (List.finRange n))
+    (hs : ∀ σ ∈ A, (t.eval ⇑σ).Pairwise fun i j => σ i ≤ σ j) :
+    Set.InjOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A := by
+  -- A ranking sends the `r`-th entry of a list of all items sorted by it to `r`.
+  have key (σ) (hσ : σ ∈ A) : (t.eval ⇑σ).map σ = List.finRange n :=
+    (((hp σ hσ).map σ).trans σ.map_finRange_perm).eq_of_sortedLE
+      (List.pairwise_map.2 (hs σ hσ)).sortedLE (List.sortedLT_finRange n).sortedLE
+  intro σ hσ τ hτ h
+  have hσ' := key σ hσ
+  dsimp only at h
+  rw [h] at hσ'
+  ext i
+  have hi : i ∈ t.eval ⇑τ := (hp τ hτ).mem_iff.2 (List.mem_finRange i)
+  exact congrArg Fin.val (List.map_eq_map_iff.1 (hσ'.trans (key τ hτ).symm) i hi)
+
+/-- A list-valued tree that outputs, on every ranking of `A`, a list of all items sorted by that
+ranking can be relabelled into a tree of no greater depth that outputs every ranking of `A`. -/
+theorem exists_solves_depth_le_of_perm_of_pairwise (s : CompTree n (List (Fin n)))
+    {A : Set (Equiv.Perm (Fin n))}
+    (hp : ∀ σ ∈ A, (s.eval ⇑σ).Perm (List.finRange n))
+    (hs : ∀ σ ∈ A, (s.eval ⇑σ).Pairwise fun i j => σ i ≤ σ j) :
+    ∃ t : CompTree n (Equiv.Perm (Fin n)), t.Solves A (fun σ τ => τ = σ) ∧ t.depth ≤ s.depth := by
+  obtain ⟨f, hf⟩ := s.exists_map_solves_of_injOn (s.injOn_eval_of_perm_of_pairwise hp hs)
+  exact ⟨s.map f, hf, (depth_map f s).le⟩
 
 end CompTree
 

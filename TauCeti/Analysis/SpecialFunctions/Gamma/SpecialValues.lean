@@ -7,7 +7,8 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
-public import TauCeti.NumberTheory.LSeries.ComplexHurwitzSeries
+public import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Series
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -30,6 +31,8 @@ trigamma function `ψ′` at the half-integers `n - 1/2`.
 * `Complex.polygamma_apply_one_half`: for `n ≥ 1`,
   `ψ⁽ⁿ⁾(1/2) = (-1)ⁿ⁺¹ n! (2ⁿ⁺¹ - 1) ζ(n + 1)`.
 * `Complex.deriv_digamma_one` and `Real.deriv_digamma_one`: `ψ′(1) = π² / 6`.
+* `Real.abs_digamma_add_sub_digamma_add_le`: for `x ≥ 1` and `a, b ≥ 0`,
+  `|ψ(x + a) - ψ(x + b)| ≤ 2 |a - b|`.
 * `Complex.deriv_digamma_one_half`: `ψ′(1/2) = π² / 2`.
 * `Complex.deriv_digamma_nat_sub_half`: for `n ≥ 1`,
   `ψ′(n - 1/2) = π² / 2 - 4 ∑_{k = 1}^{n - 1} 1 / (2k - 1)²`.
@@ -148,5 +151,15 @@ theorem deriv_digamma_one : deriv digamma 1 = π ^ 2 / 6 := by
   have h := TauCeti.iteratedDeriv_digamma_ofReal 1 (ne_neg_natCast_of_pos one_pos)
   rw [iteratedDeriv_one, iteratedDeriv_one, Complex.ofReal_one, Complex.deriv_digamma_one] at h
   exact_mod_cast h.symm
+
+/-- Real digamma is `2`-Lipschitz to the right of `1`: for `x ≥ 1` and `a, b ≥ 0`,
+`|ψ(x + a) - ψ(x + b)| ≤ 2 |a - b|`, since `ψ′(1) = π² / 6 ≤ 2`. -/
+theorem abs_digamma_add_sub_digamma_add_le {a b x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hx : 1 ≤ x) : |digamma (x + a) - digamma (x + b)| ≤ 2 * |a - b| := by
+  have h := abs_digamma_sub_digamma_le one_pos (by linarith : (1 : ℝ) ≤ x + a)
+    (by linarith : (1 : ℝ) ≤ x + b)
+  rw [deriv_digamma_one, add_sub_add_left_eq_sub] at h
+  have hpi : π ^ 2 / 6 ≤ 2 := by nlinarith [pi_pos, pi_lt_d2]
+  exact h.trans (mul_le_mul_of_nonneg_right hpi (abs_nonneg _))
 
 end Real

@@ -77,6 +77,8 @@ regularity theory for weak solutions of the adjoint equation.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le`:
   zeroth-order operators with coefficients supported in a band `T₀ < s < T₁` are compact on
   `W^{1,p}`.
+* `TauCeti.CylinderSobolev.isFredholm_and_index_eq_of_tendsto_zero`: such a zeroth-order
+  perturbation vanishing at infinity preserves the Fredholm property and the index.
 
 ## References
 
@@ -168,6 +170,30 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
   rcases lt_abs.1 hR with h | h
   · exact Or.inr ((le_abs_self T₁).trans ((le_max_right _ _).trans h.le))
   · exact Or.inl (by linarith [neg_abs_le T₀, le_max_left |T₀| |T₁|])
+
+/-- **Zeroth-order perturbations vanishing at infinity preserve the Fredholm index.** Let
+`1 ≤ p < ∞`, and let `M` and `M'` be essentially bounded coefficient fields that agree on the
+derivatives, `M z (0, a, b) = M' z (0, a, b)`, and whose difference tends to zero as `|s| → ∞`.
+If the operator of `M` is Fredholm from `W1p V p` to `Lᵖ`, then so is the operator of `M'`, with
+the same index: the difference of the two operators is compact
+(`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`). -/
+theorem isFredholm_and_index_eq_of_tendsto_zero [FiniteDimensional ℝ V] [CompleteSpace W]
+    (hp : p ≠ ∞) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    (hM' : MemLp M' ∞ stripMeasure)
+    (hval : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = M' z (0, a, b))
+    (hlim : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < |z.1| → ‖M z - M' z‖ ≤ ε)
+    (hF : ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).IsFredholm) :
+    ((jetOperator p stripMeasure M').comp (W1p V p).subtypeL).IsFredholm ∧
+      ((jetOperator p stripMeasure M').comp (W1p V p).subtypeL).index =
+        ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).index := by
+  have hG := isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero hp (hM'.sub hM)
+    (hval.mono fun z hz a b ↦ by rw [Pi.sub_apply, sub_apply, hz, sub_self])
+    fun ε hε ↦ (hlim ε hε).imp fun _ h ↦ h.mono fun z hz hzR ↦ by
+      rw [Pi.sub_apply, norm_sub_rev]
+      exact hz hzR
+  rw [show M' = M + (M' - M) from (add_sub_cancel M M').symm, jetOperator_add hM (hM'.sub hM),
+    ContinuousLinearMap.add_comp]
+  exact ⟨hF.add_of_isCompactOperator hG, ContinuousLinearMap.index_add_of_isCompactOperator hF hG⟩
 
 end Operator
 

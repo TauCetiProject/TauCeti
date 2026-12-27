@@ -36,7 +36,7 @@ Edges are parametrized by the standard identification `StdSimplex.homeomorphI` o
 the right and bottom edges minus the cube on the top and left edges, and the triangulation of a
 cube whose opposite edges agree, a map of the torus, is a singular cycle. On a map of the torus
 the two triangles compute its first Chern numbers through an obstruction cocycle
-(`TauCeti.exists_addMonoidHom_freeLoopTorusClassHom_eq_freeLoopClutchingNumberHom`).
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`).
 -/
 
 public section

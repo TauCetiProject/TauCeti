@@ -263,7 +263,7 @@ theorem coefficientComparison_geometric {A : S} (hA : 0 < ω A) (r : R) :
     coefficientComparison q hω (geometric ω hA r) =
       geometric (-Ω) (h := -q A) (by simpa [hω] using hA) r := by
   rw [coefficientComparison_apply, map_geometric]
-  simp only [AddMonoidHom.neg_apply, RingHom.toAddMonoidHom_id, AddMonoidHom.id_apply]
+  simp only [neg_apply, RingHom.toAddMonoidHom_id, AddMonoidHom.id_apply]
 
 end Geometric
 

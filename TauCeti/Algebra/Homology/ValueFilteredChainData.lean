@@ -50,7 +50,8 @@ the motivating example. This file filters such data by values.
   which gives Poincaré–Lefschetz duality for the bands of a Morse function.
 
 The projection onto the chains with values in `s` is the projection `TauCeti.restrictProj` onto the
-generators with value in `s`, with classical decidability.
+generators with value in `s`. The lemma `TauCeti.ValueFilteredChainData.restrict_eq_restrictProj`
+lets one use any decidable predicate selecting those generators.
 
 ## Main declarations
 
@@ -166,6 +167,15 @@ theorem restrict_apply_of_mem {s : Set α} (c : ∀ i, N i) {i : ι} (hi : D.val
 theorem restrict_apply_of_notMem {s : Set α} (c : ∀ i, N i) {i : ι} (hi : D.value i ∉ s) :
     D.restrict s c i = 0 := by
   simp [restrict, hi]
+
+variable (D) in
+/-- Restriction to values in `s` is the coordinate projection for any decidable predicate `P`
+selecting exactly the generators whose values belong to `s`. -/
+theorem restrict_eq_restrictProj (s : Set α) (P : ι → Prop) [DecidablePred P]
+    (hP : ∀ i, D.value i ∈ s ↔ P i) :
+    D.restrict s = restrictProj R P := by
+  ext c i
+  simp [restrict, hP]
 
 /-- The projection onto the chains with values in `s` lands in them. -/
 theorem restrict_mem_chainsOn (s : Set α) (c : ∀ i, N i) : D.restrict s c ∈ D.chainsOn s :=

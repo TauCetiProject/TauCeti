@@ -444,13 +444,20 @@ theorem eLpNorm_comp_mul_right_of_regular (f : G → E) (g : G) (p : ℝ≥0∞)
   exact h.symm
 
 omit [NormedSpace ℝ E] in
+/-- If right translation by `g` rescales `μ` by at most a finite scalar `c`, then the unweighted
+right translate of an `Lᵖ` function is in `Lᵖ`. -/
+theorem MemLp.comp_mul_right_of_map_le {G E : Type*} [Mul G] [MeasurableSpace G]
+    [MeasurableMul G] [NormedAddCommGroup E] {μ : Measure G} {p : ℝ≥0∞} {f : G → E}
+    (hf : MemLp f p μ) {g : G} {c : ℝ≥0} (hμ : μ.map (· * g) ≤ (c : ℝ≥0∞) • μ) :
+    MemLp (fun x => f (x * g)) p μ :=
+  ((hf.smul_measure ENNReal.coe_ne_top).mono_measure hμ).comp_of_map
+    (measurable_mul_const g).aemeasurable
+
+omit [NormedSpace ℝ E] in
 /-- The unweighted right translate of an `Lᵖ` function is in `Lᵖ`. -/
 theorem MemLp.comp_mul_right_of_regular {f : G → E} (hf : MemLp f p μ) (g : G) :
-    MemLp (fun x => f (x * g)) p μ := by
-  have hmap : MemLp f p (μ.map (· * g)) := by
-    rw [map_right_mul_eq_modularCharacter_smul_of_regular]
-    exact hf.smul_measure ENNReal.coe_ne_top
-  exact hmap.comp_of_map (measurable_mul_const g).aemeasurable
+    MemLp (fun x => f (x * g)) p μ :=
+  hf.comp_mul_right_of_map_le (map_right_mul_eq_modularCharacter_smul_of_regular μ g).le
 
 omit [NormedSpace ℝ E] in
 /-- A function is in `Lᵖ` exactly when its unweighted right translate is. -/

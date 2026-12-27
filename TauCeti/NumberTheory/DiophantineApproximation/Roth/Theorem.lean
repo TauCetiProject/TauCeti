@@ -210,6 +210,20 @@ theorem _root_.IsAlgebraic.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg {α
     linarith [mul_lt_mul_of_pos_right hκε (by positivity : (0 : ℝ) < n)]
   linarith [mul_le_mul_of_nonneg_left hn₁ hε₀.le]
 
+/-- At the real place alone Roth's inequality has finitely many rational solutions
+even with the error truncated at one. -/
+theorem _root_.IsAlgebraic.finite_setOfPred_min_one_abs_sub_le_mulHeight₁_rpow_neg {α : ℝ}
+    (hα : IsAlgebraic ℚ α) {κ : ℝ} (hκ : 2 < κ) :
+    {x : ℚ | min 1 |α - x| ≤ mulHeight₁ x ^ (-κ)}.Finite := by
+  refine ((NumberField.finite_setOfPred_mulHeight₁_le ℚ 1).union
+    (hα.finite_setOfPred_abs_sub_le_mulHeight₁_rpow_neg hκ)).subset fun x hx ↦ ?_
+  rw [Set.mem_ofPred_eq, min_le_iff] at hx
+  rcases hx with h | h
+  · exact Or.inl (le_of_not_gt fun hx ↦
+      (Real.rpow_lt_one_of_one_lt_of_neg hx (by linarith : -κ < 0)).not_ge h)
+  · rw [abs_sub_comm] at h
+    exact Or.inr h
+
 /-- **Roth's theorem** as a lower bound (Evertse, Theorem 6.2). If `α` is a real algebraic
 number and `κ > 2`, then there is `c > 0` with `c H(ξ) ^ (-κ) ≤ |ξ - α|` for every `ξ ∈ ℚ` with
 `ξ ≠ α`. For irrational `α` the condition `ξ ≠ α` always holds, by `Irrational.ne_rat`. -/

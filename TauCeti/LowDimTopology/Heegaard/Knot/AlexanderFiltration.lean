@@ -124,12 +124,12 @@ def knotMinusAlexanderFiltration (a : ℤ) :
   carrier := {c | ∀ x (k : ℕ), (c x).coeff k ≠ 0 → A x - k ≤ a}
   zero_mem' := by simp
   add_mem' {c d} hc hd x k hk := by
-    rw [Finsupp.add_apply, coeff_add] at hk
+    rw [add_apply, coeff_add] at hk
     by_cases h : (c x).coeff k = 0
     · exact hd x k (by simpa [h] using hk)
     · exact hc x k h
   smul_mem' p c hc x k hk := by
-    rw [Finsupp.smul_apply, smul_eq_mul, coeff_mul] at hk
+    rw [smul_apply, smul_eq_mul, coeff_mul] at hk
     obtain ⟨⟨i, j⟩, hij, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
     have := hc x j (right_ne_zero_of_mul hne)
     rw [Finset.mem_antidiagonal] at hij
@@ -151,7 +151,7 @@ theorem X_smul_mem_knotMinusAlexanderFiltration {a : ℤ} {c : H.Generator →�
     (hc : c ∈ H.knotMinusAlexanderFiltration A a) :
     (X : (ZMod 2)[X]) • c ∈ H.knotMinusAlexanderFiltration A (a - 1) := by
   intro x k hk
-  rw [Finsupp.smul_apply, smul_eq_mul] at hk
+  rw [smul_apply, smul_eq_mul] at hk
   cases k with
   | zero => simp at hk
   | succ k =>
@@ -227,7 +227,7 @@ private theorem sub_topPart_mem {a : ℤ} {c : H.Generator →₀ (ZMod 2)[X]}
     (hc : c ∈ H.knotMinusAlexanderFiltration A a) :
     c - topPart (A := A) a c ∈ H.knotMinusAlexanderFiltration A (a - 1) := by
   intro x k hk
-  rw [Finsupp.sub_apply, coeff_sub, coeff_topPart] at hk
+  rw [sub_apply, coeff_sub, coeff_topPart] at hk
   by_cases h : A x - k = a
   · simp [h] at hk
   · have := hc x k (by simpa [h] using hk)
@@ -391,7 +391,7 @@ theorem minusDifferential_withBasepoints_sub_knotMinusDifferential_mem_knotMinus
         H.knotMinusDifferential χ w z c)
     (fun x y => (H.withBasepoints fun _ : Unit => H.basepoint w).minusCoefficient χ x y -
       H.knotMinusCoefficient χ w z x y) (fun c y => ?_) (fun x y j hj => ?_) hc
-  · rw [Finsupp.sub_apply, minusDifferential_apply, knotMinusDifferential_apply,
+  · rw [sub_apply, minusDifferential_apply, knotMinusDifferential_apply,
       ← Finsupp.sum_sub]
     simp only [mul_sub]
   · -- A term that keeps the level has the same coefficient in both differentials.

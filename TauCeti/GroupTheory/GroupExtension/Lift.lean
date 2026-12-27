@@ -74,8 +74,7 @@ noncomputable def lift : E →* H := by
     let r := S.rightHom e'
     have he : e * e' = S.inl (a * S.conjAct (s q) b * factorSetFun s (q, r)) * s (q * r) := by
       rw [ha, hb]
-      simp only [q, r, map_mul, S.inl_conjAct_comm, inl_factorSetFun]
-      group
+      exact s.inl_mul_section_mul_inl_mul_section a b q r
     rw [he, hcoord]
     simp only [map_mul, S.rightHom_inl, rightHom_section, one_mul]
     rw [ha, hb, hcoord, hcoord]

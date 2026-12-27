@@ -31,14 +31,14 @@ theorem poissonBinomialMeasure_real_Ici_mono {ι : Type*} [Fintype ι]
     (poissonBinomialMeasure p).real (Ici k) ≤ (poissonBinomialMeasure q).real (Ici k) := by
   let μ := Measure.pi fun _ : ι ↦ uniformMeasure 0 1
   have hmass (r : unitInterval) : (uniformMeasure 0 1).real (Iio (r : ℝ)) = r := by
-    rw [measureReal_def, uniformMeasure_Iio zero_lt_one r.property.2]
+    rw [measureReal_def, uniformMeasure_Iio zero_le_one r.property.2]
     simp [ENNReal.toReal_ofReal r.property.1]
   have hlaw (r : ι → unitInterval) :
       HasLaw (fun x : ι → ℝ ↦ (Finset.univ.filter fun i ↦ x i < r i).card)
         (poissonBinomialMeasure r) μ := by
     simpa only [μ, mem_Iio, hmass, Subtype.coe_eta] using
       (hasLaw_card_filter_mem_pi (fun _ : ι ↦ uniformMeasure 0 1)
-        (s := fun i ↦ Iio (r i : ℝ)) (fun _ ↦ measurableSet_Iio))
+        (s := fun i ↦ Iio (r i : ℝ)) (fun _ ↦ measurableSet_Iio.nullMeasurableSet))
   simp only [Ici]
   rw [← (hlaw p).measureReal_eq (p := fun j ↦ k ≤ j) .of_discrete,
     ← (hlaw q).measureReal_eq (p := fun j ↦ k ≤ j) .of_discrete]

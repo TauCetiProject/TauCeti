@@ -12,12 +12,16 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 /-!
 # Exponential moments from bounded support
 
+For a real function `X` that is a.e. measurable and bounded above almost everywhere,
+multiplication by `exp (t * X)` preserves integrability at every nonnegative rate `t`.
+
 If a measure is concentrated, up to a null set, on a closed ball `‖x‖ ≤ R` centred at the origin,
 then the exponential weight `exp (a * ‖x‖)` is essentially bounded by `exp (|a| * R)`, so
 multiplying an integrable function by it preserves integrability, for every rate `a : ℝ`.
 
 ## Main results
 
+* `MeasureTheory.Integrable.mul_exp_of_ae_le` gives the one-sided result for real functions.
 * `MeasureTheory.Integrable.exp_norm_smul_of_ae_norm_le`: the statement for a seminormed group
   domain and a scalar weight in any `RCLike` field.
 * `MeasureTheory.Integrable.exp_abs_smul_of_ae_abs_le`: the real-line form, with `|x|` in place
@@ -28,6 +32,17 @@ multiplying an integrable function by it preserves integrability, for every rate
 public section
 
 namespace MeasureTheory
+
+/-- If `X` is a.e. measurable and bounded above a.e., multiplying an integrable function by
+`exp (t * X)` preserves integrability for every `t ≥ 0`. -/
+theorem Integrable.mul_exp_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {f X : Ω → ℝ} {b t : ℝ} (hf : Integrable f μ) (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ x ∂μ, X x ≤ b) (ht : 0 ≤ t) :
+    Integrable (fun x ↦ f x * Real.exp (t * X x)) μ := by
+  refine hf.mul_bdd (c := Real.exp (t * b)) (by fun_prop) ?_
+  filter_upwards [hb] with x hx
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hx ht)
 
 variable {α 𝕜 β : Type*} [SeminormedAddGroup α] [MeasurableSpace α] [OpensMeasurableSpace α]
 variable [RCLike 𝕜] [NormedAddCommGroup β] [Module 𝕜 β] [IsBoundedSMul 𝕜 β]

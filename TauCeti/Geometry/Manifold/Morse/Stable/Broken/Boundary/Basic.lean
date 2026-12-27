@@ -61,6 +61,12 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`). When
   `ind x ≤ ind y + 1` nothing is broken and this manifold has dimension zero, so `L(x, y)` is
   discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`).
+* **The interior is a level slice.** For a level `c i` of the family strictly between `f y` and
+  `f x`, reading an unbroken trajectory on that level is a homeomorphism from the complement of the
+  boundary onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`
+  (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceLevelHomeomorph`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`), the space on which the
+  trajectories are oriented.
 
 ## Main results
 
@@ -74,6 +80,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   boundaries.
 * `disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ`: a face misses the
   concatenations at a critical point of no larger value whose first factor is unbroken.
+* `IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken trajectories are
+  dense in the space of broken trajectories.
 * `IsMorseSmale.morseBrokenTrajectorySpace_eq_closure`: a space of broken trajectories is the
   closure of the unbroken ones.
 * `IsMorseSmale.compactSpace_morseBrokenTrajectorySpace`: the spaces of broken trajectories are
@@ -287,7 +295,26 @@ end Faces
 namespace IsMorseSmale
 
 variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {c : ι → ℝ}
+
+include h hf in
+/-- **The unbroken trajectories are dense in `L(x, y)`.** Every broken trajectory is a limit of
+unbroken ones by gluing
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
+theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : criticalPoints 𝓘(ℝ, E) f) :
+    Dense (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
+  intro b
+  obtain ⟨hxy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
+  rw [closure_subtype]
+  refine closure_mono (fun v hv ↦ ?_)
+    (h.morseBrokenTrajectoryRecords_subset_closure hf hxy (fun i ↦ i.property) hb)
+  exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy _ hv⟩⟩,
+    notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
+
+variable (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 include h hf hc
 
 /-- **A space of broken trajectories is the closure of the unbroken ones.** For distinct points

@@ -9,17 +9,21 @@ public import TauCeti.InformationTheory.Coding.Equivalence
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Basic
 
 /-!
-# Sign changes preserve the checkerboard lattice
+# Signed permutations preserve the checkerboard lattice
 
 Changing the signs of some coordinates of `ℚⁿ` maps the checkerboard carrier `Dₙ` onto itself:
 it keeps a vector integral, and changes its coordinate sum by twice the sum of the negated
 coordinates. Together with `TauCeti.dotProduct_signedEquiv`, this makes every such sign change a
-symmetry of the checkerboard lattice.
+symmetry of the checkerboard lattice. Permuting the coordinates also preserves `Dₙ`, so every
+signed permutation in `WreathProduct ℤˣ (Fin n)` does.
 
 ## Main results
 
 * `TauCeti.IntegralLattice.signedEquiv_mem_checkerboardCarrier_iff`: a sign change of
   coordinates preserves membership in `Dₙ`.
+* `TauCeti.IntegralLattice.comp_perm_mem_checkerboardCarrier_iff`: a permutation of coordinates
+  preserves membership in `Dₙ`.
+* `TauCeti.IntegralLattice.smul_mem_checkerboardCarrier_iff`: signed permutations preserve `Dₙ`.
 
 ## References
 
@@ -57,5 +61,20 @@ theorem signedEquiv_mem_checkerboardCarrier_iff (u : Fin n → ℤˣ) (x : Fin n
     signedEquiv u (Equiv.refl _) x ∈ checkerboardCarrier n ↔ x ∈ checkerboardCarrier n :=
   ⟨fun hx ↦ signedEquiv_signedEquiv u x ▸ signedEquiv_mem_checkerboardCarrier u hx,
     signedEquiv_mem_checkerboardCarrier u⟩
+
+/-- Permuting the coordinates preserves the checkerboard lattice. -/
+theorem comp_perm_mem_checkerboardCarrier_iff (σ : Equiv.Perm (Fin n))
+    (x : Fin n → ℚ) : (fun k ↦ x (σ k)) ∈ checkerboardCarrier n ↔ x ∈ checkerboardCarrier n := by
+  simp only [mem_checkerboardCarrier_iff, Equiv.sum_comp σ x]
+  rw [σ.forall_congr_right (q := fun k ↦ ∃ z : ℤ, x k = z)]
+
+/-- **Signed permutations preserve the checkerboard lattice `Dₙ`**: they keep a vector integral,
+and they change its coordinate sum by an even integer. -/
+theorem smul_mem_checkerboardCarrier_iff (w : WreathProduct ℤˣ (Fin n)) (x : Fin n → ℚ) :
+    w • x ∈ checkerboardCarrier n ↔ x ∈ checkerboardCarrier n := by
+  have h : w • x = signedEquiv w.left (Equiv.refl _) (fun k ↦ x (w.right⁻¹ k)) := by
+    funext k
+    simp [Units.smul_def, zsmul_eq_mul]
+  rw [h, signedEquiv_mem_checkerboardCarrier_iff, comp_perm_mem_checkerboardCarrier_iff]
 
 end TauCeti.IntegralLattice

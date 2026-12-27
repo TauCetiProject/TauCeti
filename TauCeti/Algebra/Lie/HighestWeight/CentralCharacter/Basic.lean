@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Casimir
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
--- Non-public: the eigenvector criterion appears only inside proofs.
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
+-- Non-public: the injectivity of Verma homomorphisms and the eigenvector criterion appear only
+-- inside proofs.
+import TauCeti.Algebra.Lie.HighestWeight.Verma.Hom
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
@@ -65,10 +68,15 @@ eigenvector of the centre with eigenvalue `chi_lam`. In particular the irreducib
   property**, on any highest weight vector of weight `lam` in any module, and
   `TauCeti.IsHighestWeightVector.representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top`,
   on the whole module when that vector generates it.
+* `TauCeti.IsHighestWeightVector.hasInfinitesimalCharacter`: a highest weight module of weight
+  `lam` has infinitesimal character `chi_lam`; in particular the Verma module `M(lam)` does
+  (`TauCeti.VermaModule.hasInfinitesimalCharacter`).
 * `TauCeti.IsHighestWeightVector.vermaCentralCharacter_eq_of_representation_eq_smul`: the central
   character is the *only* scalar with that property, which is how its values are computed.
 * `TauCeti.vermaCentralCharacter_casimirElement`: **the central character sends the Casimir
   element to the Casimir scalar** `⟨lam + rho, lam + rho⟩ - ⟨rho, rho⟩`.
+* `TauCeti.VermaModule.vermaCentralCharacter_eq_of_ne_zero`: a nonzero homomorphism `M(mu) → M(lam)`
+  forces `chi_mu = chi_lam`.
 
 ## Implementation notes
 
@@ -173,7 +181,7 @@ scalar by which a central element of `U(L)` acts on the canonical generator. By
 which the centre acts on *any* highest weight vector of weight `lam`. -/
 noncomputable def vermaCentralCharacter : Subalgebra.center K U →ₐ[K] K :=
   centralCharacterAux (isHighestWeightVector_vermaGenerator b lam)
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)
+    (lieSpan_vermaGenerator_eq_top b lam)
 
 variable (b lam) in
 private theorem representation_vermaGenerator_eq_vermaCentralCharacter_smul
@@ -182,7 +190,7 @@ private theorem representation_vermaGenerator_eq_vermaCentralCharacter_smul
         (vermaGenerator b lam) =
       vermaCentralCharacter b lam u • vermaGenerator b lam :=
   representation_eq_centralScalarAux_smul (isHighestWeightVector_vermaGenerator b lam)
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) u
+    (lieSpan_vermaGenerator_eq_top b lam) u
 
 /-- **The defining property of the central character**: a central element of `U(L)` acts on any
 highest weight vector of weight `lam`, in any module, by `chi_lam`. The vector is not assumed to
@@ -222,6 +230,23 @@ theorem IsHighestWeightVector.representation_eq_vermaCentralCharacter_smul_of_li
     (by simpa only [Set.mem_singleton_iff, forall_eq] using
       hv.representation_eq_vermaCentralCharacter_smul u) hgen m
 
+/-- **A highest weight module of weight `lam` has infinitesimal character `chi_lam`**: the centre of
+`U(L)` acts on it through the central character of `lam`. -/
+theorem IsHighestWeightVector.hasInfinitesimalCharacter (hv : IsHighestWeightVector b lam v)
+    (hgen : LieSubmodule.lieSpan K L {v} = ⊤) :
+    UniversalEnvelopingAlgebra.HasInfinitesimalCharacter K L M (vermaCentralCharacter b lam) :=
+  UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff.mpr fun z m ↦ by
+    rw [UniversalEnvelopingAlgebra.centralAction_apply]
+    exact hv.representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top hgen z m
+
+variable (b lam) in
+/-- **The Verma module `M(lam)` has infinitesimal character `chi_lam`.** -/
+theorem VermaModule.hasInfinitesimalCharacter :
+    UniversalEnvelopingAlgebra.HasInfinitesimalCharacter K L (VermaModule b lam)
+      (vermaCentralCharacter b lam) :=
+  (isHighestWeightVector_vermaGenerator b lam).hasInfinitesimalCharacter
+    (lieSpan_vermaGenerator_eq_top b lam)
+
 /-! ### The Casimir element -/
 
 variable (b lam) in
@@ -235,5 +260,18 @@ theorem vermaCentralCharacter_casimirElement :
   have hv := isHighestWeightVector_vermaGenerator b lam
   hv.vermaCentralCharacter_eq_of_representation_eq_smul
     (casimir_smul_of_isHighestWeightVector hv)
+
+/-! ### Homomorphisms between Verma modules -/
+
+/-- **A nonzero homomorphism between Verma modules preserves the central character.** The centre
+acts on each Verma module `M(nu)` through `chi_nu`, a nonzero homomorphism `M(mu) → M(lam)` is
+injective (`TauCeti.VermaModule.injective_of_ne_zero`), and a nonzero module has only one
+infinitesimal character (`TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.eq`). -/
+theorem VermaModule.vermaCentralCharacter_eq_of_ne_zero {mu : Dual K H}
+    {φ : VermaModule b mu →ₗ⁅K,L⁆ VermaModule b lam} (hφ : φ ≠ 0) :
+    vermaCentralCharacter b mu = vermaCentralCharacter b lam :=
+  (VermaModule.hasInfinitesimalCharacter b mu).eq <|
+    (VermaModule.hasInfinitesimalCharacter b lam).of_injective φ
+      (VermaModule.injective_of_ne_zero hφ)
 
 end TauCeti

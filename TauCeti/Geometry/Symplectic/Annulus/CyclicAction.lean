@@ -22,7 +22,8 @@ be generating functions for them in the mixed coordinates `(x, X)`, with the con
 This is the convention of `TauCeti.stripGeneratingFunction`; it is the negative of the convention
 `p = d₁S`, `P = -d₂S` of `TauCeti.CotangentBundle.generatingSource`. The point
 `(x, -∂₁ S(x, X))` is `TauCeti.stripGeneratingSource S (x, X)` and the point `(X, ∂₂ S(x, X))` is
-`TauCeti.stripGeneratingTarget S (x, X)`.
+`TauCeti.stripGeneratingTarget S (x, X)`. Negating `S` negates both momenta
+(`TauCeti.stripGeneratingSource_neg_snd`, `TauCeti.stripGeneratingTarget_neg_snd`).
 
 The **cyclic action** `W(x) = Σ_i S_i(x_i, x_(i+1))` (`TauCeti.cyclicAction`) of a configuration
 `x : ℤ/N → ℝ` has partial derivatives `∂_(x_i) W = Y_(i-1) - y_i`
@@ -102,6 +103,16 @@ theorem stripGeneratingTarget_fst (x : ℝ × ℝ) : (stripGeneratingTarget S x)
 theorem stripGeneratingTarget_snd (x : ℝ × ℝ) :
     (stripGeneratingTarget S x).2 = fderiv ℝ S x (0, 1) :=
   (rfl)
+
+/-- Negating the generating function negates the momentum of the source point. -/
+theorem stripGeneratingSource_neg_snd (x : ℝ × ℝ) :
+    (stripGeneratingSource (fun z ↦ -S z) x).2 = -(stripGeneratingSource S x).2 := by
+  rw [stripGeneratingSource_snd, stripGeneratingSource_snd, fderiv_fun_neg, neg_apply]
+
+/-- Negating the generating function negates the momentum of the target point. -/
+theorem stripGeneratingTarget_neg_snd (x : ℝ × ℝ) :
+    (stripGeneratingTarget (fun z ↦ -S z) x).2 = -(stripGeneratingTarget S x).2 := by
+  rw [stripGeneratingTarget_snd, stripGeneratingTarget_snd, fderiv_fun_neg, neg_apply]
 
 /-- If `S` has derivative `Y dX - y dx` at `(x, X)`, that is `∂₁ S = -y` and `∂₂ S = Y`, then
 its source point over `(x, X)` is `(x, y)`. -/

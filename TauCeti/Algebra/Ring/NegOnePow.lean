@@ -25,6 +25,7 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
 
 ## Main results
 
+* `TauCeti.map_val_neg_one_zpow`: ring homomorphisms preserve the integer powers of the unit `-1`.
 * `TauCeti.negOnePowCast_eq_of_even_sub`: exponents of the same parity give the same sign.
 * `TauCeti.negOnePowCast_mul_finsum`: multiplication by a ground-ring sign commutes with `finsum`.
 * `TauCeti.negOnePowCast_sum`: the sign of a finite sum is the product of the signs of its terms.
@@ -38,6 +39,8 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   the ground ring.
 * `Int.negOnePow_smul_negOnePow_smul`, `TauCeti.neg_one_pow_smul_neg_one_pow_smul`: the
   unit-valued sign and the power `(-1) ^ n` act as involutions.
+* `TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul`: left multiplication by `(-1) ^ n` in a ring is
+  the action of the scalar sign `(-1) ^ n`.
 * `TauCeti.neg_one_pow_smul_mem`: the power `(-1) ^ j` from the scalars preserves every additive
   subgroup.
 * `TauCeti.neg_one_pow_mul_succ_div_two_succ`: the signs of successive triangular numbers, as
@@ -83,6 +86,11 @@ theorem val_neg_one_zpow_eq_negOnePowCast (k : ℤ) :
   have hpow : φ (k.negOnePow) = (-1 : Rˣ) ^ k := by rw [Int.negOnePow_def, map_zpow, hφ]
   rw [negOnePowCast_eq_intCast]
   exact (congrArg (fun u : Rˣ ↦ (u : R)) hpow).symm
+
+/-- A ring homomorphism sends the integer powers of the unit `-1` to those of the unit `-1`. -/
+theorem map_val_neg_one_zpow {S F : Type*} [Ring S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    (k : ℤ) : f ↑((-1 : Rˣ) ^ k) = ↑((-1 : Sˣ) ^ k) := by
+  simp only [val_neg_one_zpow_eq_negOnePowCast, negOnePowCast_eq_intCast, map_intCast]
 
 @[simp]
 theorem negOnePowCast_zero : negOnePowCast R 0 = 1 := by simp [negOnePowCast]
@@ -192,6 +200,14 @@ theorem neg_one_pow_smul_neg_one_pow_smul {R : Type uR} [Monoid R] [HasDistribNe
     {B : Type uA} [MulAction R B] (n : ℕ) (b : B) :
     (-1 : R) ^ n • (-1 : R) ^ n • b = b := by
   rw [smul_smul, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_smul]
+
+/-- Left multiplication by the sign `(-1) ^ n` in a ring `B` is the action of the sign
+`(-1) ^ n` of the scalars `R`. -/
+theorem neg_one_pow_mul_eq_neg_one_pow_smul (R : Type uR) {B : Type uA} [Ring R] [Ring B]
+    [Module R B] [IsScalarTower R B B] (n : ℕ) (x : B) :
+    (-1 : B) ^ n * x = (-1 : R) ^ n • x := by
+  rw [← smul_one_mul]
+  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 /-- A sign `(-1) ^ j` from the scalars preserves membership in any set closed under negation, such
 as an additive subgroup, even one that is not closed under the scalar action. -/

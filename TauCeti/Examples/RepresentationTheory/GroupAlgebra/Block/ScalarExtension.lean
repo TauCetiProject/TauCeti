@@ -58,7 +58,7 @@ theorem blockTwoS₃_mul_classSumCenter (g : S₃) :
     blockTwoS₃ * classSumCenter (ConjClasses.mk g) =
       (if g ≠ 1 ∧ g * g = 1 then 0 else 1 : ZMod 2) • blockTwoS₃ := by
   refine Subtype.ext (ext (Finsupp.ext fun h ↦ ?_))
-  rw [Subalgebra.coe_mul, coeff_mul_eq_sum, Subalgebra.coe_smul, coeff_smul, Finsupp.smul_apply,
+  rw [Subalgebra.coe_mul, coeff_mul_eq_sum, Subalgebra.coe_smul, coeff_smul_apply,
     coeff_blockTwoS₃, classSumCenter_coe]
   simp only [classSum_coeff, ConjClasses.mk_eq_mk_iff_isConj, isConj_iff, smul_eq_mul]
   revert g h

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Smooth
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
+import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -63,7 +64,8 @@ actions of Lie groups.
   chart of the torus lifts the kernel torus near the identity to angles `t` with
   `β_ℝ t ∈ 2π i(N)`, and as this lattice is discrete, `β_ℝ t` is constant along the lift, so every
   tangent vector of the kernel torus at the identity lies in `𝔫`
-  (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`), and every element `t` of
+  (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`; its coordinates are the
+  angle velocities `TauCeti.Toric.facetAngleVelocity`), and every element `t` of
   `𝔫` is such a tangent vector, the velocity of the one-parameter subgroup
   `s ↦ [s t]` (`TauCeti.Toric.IsIntegralLattice.exists_mfderiv_toAdd_coe_kernelTorus_eq`).
   Hence the orbit directions, and so the vertical vectors, are exactly those carried into `𝔫 · x`
@@ -80,7 +82,10 @@ generality (`TauCeti.Toric.contMDiffSMul_kernelTorus`,
 Lerman–Tolman, whose kernel tori act only locally freely. In that generality the orbit tangent
 space at `x` consists exactly of the tangent vectors carried into `𝔫 · x`
 (`TauCeti.Toric.orbitTangent_fundamental_kernelTorus`), and the isotropy algebra at every point of
-the level is trivial (`TauCeti.Toric.isotropy_fundamental_kernelTorus_eq_bot`).
+the level is trivial (`TauCeti.Toric.isotropy_fundamental_kernelTorus_eq_bot`), so the stabilizers
+of the kernel torus are finite (`TauCeti.Toric.finite_stabilizer_kernelTorus`). If some point of
+`Δ` lies on no facet, the points of the level with trivial stabilizer are dense
+(`TauCeti.Toric.dense_setOf_stabilizer_kernelTorus_eq_bot`).
 
 The atlas is modelled on `ℝ^(d + n - k)`, where `d` is the number of facets, `n = dim V` and `k`
 is the dimension of the Lie algebra of the kernel torus. The inclusion carries the vertical tangent
@@ -268,6 +273,31 @@ theorem IsIntegralLattice.exists_mfderiv_toAdd_coe_kernelTorus_eq (hi : IsIntegr
   -- The derivative `s ↦ s • t`, followed by the identity, sends `1` to `1 • t`.
   exact h.symm.trans (one_smul ℝ t)
 
+/-! ### The angle velocities of the kernel torus -/
+
+variable (u) in
+/-- **The `j`-th angle velocity** `ξ ↦ t_j` on the Lie algebra of the kernel torus `N_Δ`: the
+`j`-th coordinate of the derivative at the identity of the inclusion of `N_Δ` into the torus
+`(ℝ / 2πℤ)^ι`, read in the angle coordinates `ℝ^ι`. -/
+def facetAngleVelocity (hi : IsIntegralLattice i) (j : ι) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :=
+  letI := (kernelTorusData i u hi).chartedSpace
+  (LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+    (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+    (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap
+
+/-- The `j`-th angle velocity of `ξ` is the `j`-th coordinate of the image of `ξ` in `ℝ^ι`. -/
+theorem facetAngleVelocity_apply (hi : IsIntegralLattice i) (j : ι)
+    (ξ : letI := (kernelTorusData i u hi).chartedSpace
+      GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    facetAngleVelocity u hi j ξ = mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j := by
+  rw [facetAngleVelocity]
+  rfl
+
 /-! ### The action of the kernel torus on the level -/
 
 /-- An element of the kernel torus acts on the level through its angles. -/
@@ -294,6 +324,20 @@ theorem properSMul_kernelTorus (hi : IsIntegralLattice i) :
   have : CompactSpace (kernelTorus i u) :=
     isCompact_iff_compactSpace.1 (isClosed_kernelTorus hi).isCompact
   properSMul_of_compactSpace _ _
+
+/-- **The kernel torus acts freely on a dense set of points of the level**, if some point of the
+polyhedron `Δ` lies on no facet: at a point with no vanishing coordinate, the whole torus
+`(ℝ / 2πℤ)^ι` has trivial stabilizer. -/
+theorem dense_setOf_stabilizer_kernelTorus_eq_bot
+    (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
+    Dense {z : delzantLevel i u c | MulAction.stabilizer (kernelTorus i u) z = ⊥} := by
+  refine (dense_setOf_forall_ne_zero_delzantLevel hne).mono fun z hz ↦
+    (Subgroup.eq_bot_iff_forall _).2 fun k hk ↦ Subtype.ext ?_
+  -- The kernel torus acts through `(ℝ / 2πℤ)^ι`, by rotations of the coordinates.
+  have h : torusRotation (k : Multiplicative (ι → AddCircle (2 * π))).toAdd z.val = z := by
+    rw [← coe_kernelTorus_smul, MulAction.mem_stabilizer_iff.1 hk]
+  exact congrArg Multiplicative.ofAdd
+    (funext fun j ↦ (torusRotation_apply_eq_self_iff _ _).1 h j (hz j))
 
 /-! ### The orbit directions of the kernel torus in `ℂ^ι` -/
 
@@ -329,6 +373,12 @@ theorem mk_eq_mk_iff_exists_smul {x y : delzantLevel i u c} :
   refine ⟨fun ⟨θ, hθ, h⟩ ↦ ⟨⟨Multiplicative.ofAdd θ, mem_kernelTorus.2 hθ⟩, h⟩,
     fun ⟨θ, h⟩ ↦
       ⟨(θ : Multiplicative (ι → AddCircle (2 * π))).toAdd, mem_kernelTorus.1 θ.property, h⟩⟩
+
+/-- The projection onto the Delzant quotient is constant on the orbits of the multiplicative copy
+of the kernel torus. -/
+@[simp]
+theorem mk_smul (θ : kernelTorus i u) (x : delzantLevel i u c) : mk (θ • x) = mk x :=
+  mk_eq_mk_iff_exists_smul.2 ⟨θ, rfl⟩
 
 variable (i u c) in
 /-- The Delzant quotient is homeomorphic to the orbit space of the multiplicative copy of the
@@ -553,6 +603,21 @@ theorem isotropy_fundamental_kernelTorus_eq_bot (hi : IsIntegralLattice i)
   -- The angles of the kernel torus are its points, so `ht` says that the differential at `1` of
   -- the inclusion of the kernel torus kills `ξ`; that differential is injective.
   exact (kernelTorusData i u hi).injective_mfderiv_subtypeVal 1 (ht.trans (map_zero _).symm)
+
+include hΔ hβ in
+/-- The kernel torus acts on the level of a simple presentation with finite stabilizers: it is
+compact and acts locally freely. -/
+theorem finite_stabilizer_kernelTorus (hi : IsIntegralLattice i) (z : delzantLevel i u c) :
+    Finite (MulAction.stabilizer (kernelTorus i u) z) := by
+  let _ := delzantLevelChartedSpace hΔ hβ
+  let _ := (kernelTorusData i u hi).chartedSpace
+  have := (kernelTorusData i u hi).lieGroup
+  have := isManifold_delzantLevel hΔ hβ ∞
+  have := contMDiffSMul_kernelTorus hΔ hβ hi
+  have := properSMul_kernelTorus (u := u) (c := c) hi
+  exact (ProperSMul.finite_stabilizer_of_isotropy_eq_bot (I := 𝓘(ℝ, kernelTorusLieAlgebra i u))
+    (I' := 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ))
+    (isotropy_fundamental_kernelTorus_eq_bot hΔ hβ hi z)).to_subtype
 
 end Simple
 

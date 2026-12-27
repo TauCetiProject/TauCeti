@@ -393,7 +393,7 @@ theorem relIndex_homologicallyTrivialStabilizer_prod_self_onePoint
     rw [hAτ]
     exact Diffeomorph.singularHomologyAction_toHomeomorphHom_prodComm_ne_one two_ne_zero
   have hττ : A τ * A τ = 1 := by
-    rw [← map_mul, show τ * τ = 1 from Diffeomorph.ext fun x ↦ by simp [τ], map_one]
+    rw [← map_mul, show τ * τ = 1 from Diffeomorph.prodComm_mul_prodComm, map_one]
   clear_value τ
   rw [Subgroup.relIndex, Subgroup.index_eq_two_iff]
   refine ⟨⟨τ, hτmem⟩, fun ⟨φ, hφ⟩ ↦ ?_⟩

@@ -124,16 +124,8 @@ First singular homology with integer coefficients is transported along
 def lieExpFirstHomologyEquiv :
     ((singularChains ℤ).obj (TopCat.of G)).homology 1 ≃ₗ[ℤ]
       (lieExpAddMonoidHom (I := I) (G := G)).ker :=
-  -- The homology groups are written as `(singularChains ℤ).obj X).homology 1` rather than through
-  -- `singularHomologyFunctor`, as in `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`, so that
-  -- `LinearEquiv.trans_apply` unfolds the composite.
-  LinearEquiv.trans
-    (M₁ := ((singularChains ℤ).obj (TopCat.of G)).homology 1)
-    (M₂ := ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient
-      (lieExpAddMonoidHom (I := I) (G := G)).ker (LeftInvariantDerivation I G)))).homology 1)
-    ((lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toHomotopyEquiv.singularHomologyIso
-      (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv
-    (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv
+  (lieExpAddMonoidHom (I := I) (G := G)).ker.firstHomologyEquivOfHomeomorph
+    (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G))
 
 /-- `TauCeti.lieExpFirstHomologyEquiv` moves a class to the orbit space along the inverse of
 `TauCeti.lieExpOrbitRelQuotientHomeomorph` and applies
@@ -142,17 +134,8 @@ theorem lieExpFirstHomologyEquiv_apply (c : ((singularChains ℤ).obj (TopCat.of
     lieExpFirstHomologyEquiv (I := I) (G := G) c =
       (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv
         (ContinuousMap.singularHomologyMap ℤ 1
-          (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm.toContinuousMap c) := by
-  rw [lieExpFirstHomologyEquiv]
-  -- The composite is typed at `((singularChains ℤ).obj X).homology 1` while `singularHomologyIso`
-  -- is typed at `singularHomologyFunctor`, so `rw` cannot match the lemmas about the composite and
-  -- the iso; they are chained by `Eq.trans` instead.
-  refine (LinearEquiv.trans_apply c).trans
-    (congrArg _ ((CategoryTheory.Iso.toLinearEquiv_apply _ c).trans ?_))
-  rw [CategoryTheory.Iso.symm_hom, ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  -- The homotopy inverse `invFun` of `e.toHomotopyEquiv` is the continuous map `e.symm`.
-  exact LinearMap.congr_fun
-    (ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map ℤ 1 _).symm c
+          (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm.toContinuousMap c) :=
+  AddSubgroup.firstHomologyEquivOfHomeomorph_apply _ _ c
 
 /-- The inverse of `TauCeti.lieExpFirstHomologyEquiv` sends `λ` to the class that
 `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` attaches to `λ` on the orbit space, carried to `G`
@@ -161,17 +144,8 @@ theorem lieExpFirstHomologyEquiv_symm_apply (l : (lieExpAddMonoidHom (I := I) (G
     (lieExpFirstHomologyEquiv (I := I) (G := G)).symm l =
       ContinuousMap.singularHomologyMap ℤ 1
         (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap
-        ((lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv.symm l) := by
-  rw [lieExpFirstHomologyEquiv]
-  -- As in `TauCeti.lieExpFirstHomologyEquiv_apply`, the lemmas are chained by `Eq.trans`; the
-  -- inverse of `i.symm.toLinearEquiv` is `i.toLinearEquiv`
-  -- (`CategoryTheory.Iso.toLinearEquiv_symm`).
-  refine (LinearEquiv.symm_trans_apply l).trans
-    ((CategoryTheory.Iso.toLinearEquiv_apply _ _).trans ?_)
-  rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom]
-  -- The forward map `toFun` of `e.toHomotopyEquiv` is the continuous map `e`.
-  exact LinearMap.congr_fun
-    (ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map ℤ 1 _).symm _
+        ((lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv.symm l) :=
+  AddSubgroup.firstHomologyEquivOfHomeomorph_symm_apply _ _ l
 
 /-- On a class carried from the orbit space by `TauCeti.lieExpOrbitRelQuotientHomeomorph`,
 `TauCeti.lieExpFirstHomologyEquiv` is `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`. -/
@@ -182,9 +156,8 @@ theorem lieExpFirstHomologyEquiv_singularHomologyMap_lieExpOrbitRelQuotientHomeo
     lieExpFirstHomologyEquiv (I := I) (G := G)
         (ContinuousMap.singularHomologyMap ℤ 1
           (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).toContinuousMap c) =
-      (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv c := by
-  rw [lieExpFirstHomologyEquiv_apply, ← ContinuousMap.singularHomologyMap_comp,
-    Homeomorph.symm_comp_toContinuousMap, ContinuousMap.singularHomologyMap_id]
+      (lieExpAddMonoidHom (I := I) (G := G)).ker.orbitRelQuotientFirstHomologyEquiv c :=
+  AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap _ _ c
 
 /-- **Period displacement.** The homology class of a loop `γ` in `G` corresponds to `Γ 1 - Γ 0`,
 for any continuous lift `Γ` of `γ` through the exponential. -/
@@ -193,10 +166,7 @@ theorem lieExpFirstHomologyEquiv_loopClass {g : G} (γ : Path g g)
     (lieExpFirstHomologyEquiv (I := I) (G := G)
         (H₁AddEquivHomology ℤ (TopCat.of G) (loopClass ℤ (X := TopCat.of G) γ)) :
           LeftInvariantDerivation I G) = Γ 1 - Γ 0 := by
-  rw [lieExpFirstHomologyEquiv_apply, ContinuousMap.singularHomologyMap_loopClass]
-  refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
-  change _ = (lieExpOrbitRelQuotientHomeomorph (I := I) (G := G)).symm (γ t)
-  simp [← hΓ t]
+  exact AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass _ _ γ Γ fun t ↦ by simp [← hΓ t]
 
 /-- **Naturality.** Let `ψ : G → G'` be a continuous map and `f : 𝔤 → 𝔤'` a continuous additive
 map of Lie algebras with `ψ (exp X) = exp (f X)`. On first homology, `ψ` acts as `f` on the kernels

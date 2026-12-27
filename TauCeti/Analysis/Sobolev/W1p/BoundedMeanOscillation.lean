@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The borderline Sobolev embedding `W^{1,n} ⊆ BMO`
@@ -53,9 +55,9 @@ every `u ∈ W^{1,n}(Ω)`: there are constants `A > 0` and `C`, depending only o
 
 `∫_{B'} exp (σ |u - u_{B'}|) ≤ C |B'|`.
 
-The mean oscillation bound is the Poincaré–Wirtinger inequality in `L¹` on the ball
-(`TauCeti.W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset`), followed by Hölder's
-inequality on the ball to pass from `‖∇u‖_{L¹(B)}` to `‖∇u‖_{Lᵖ(B)}`.
+The mean oscillation bounds are those for weakly differentiable maps with values in a normed space,
+`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow` and
+`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`.
 
 ## Main declarations
 
@@ -107,47 +109,9 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow {x :
     ⨍⁻ y in ball x r, ‖W1p.value u y - ⨍ z in ball x r, W1p.value u z ∂mu‖ₑ ∂mu ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * mu (ball x r) ^ (-p.toReal⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
-  rcases le_or_gt r 0 with hr | hr
-  · -- The ball is empty.
-    simp [ball_eq_empty.2 hr]
-  set B := ball x r
-  set m := ⨍ z in B, W1p.value u z ∂mu
-  have hB0 : mu B ≠ 0 := (measure_ball_pos mu x hr).ne'
-  have hBtop : mu B ≠ ∞ := measure_ball_lt_top.ne
-  have : IsFiniteMeasure (mu.restrict B) := isFiniteMeasure_restrict.2 hBtop
-  have hle : mu.restrict B ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
-  have hint : IntegrableOn (fun y ↦ W1p.value u y - m) B mu :=
-    (((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out).sub (integrable_const m)
-  have hgint : IntegrableOn (W1p.gradient u) B mu :=
-    ((Lp.memLp (W1p.gradient u)).mono_measure hle).integrable Fact.out
-  -- Poincaré–Wirtinger in `L¹`, written in `ℝ≥0∞`.
-  have hPW : ∫⁻ y in B, ‖W1p.value u y - m‖ₑ ∂mu ≤
-      ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * eLpNorm (W1p.gradient u) 1 (mu.restrict B) := by
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm hint,
-      eLpNorm_one_eq_lintegral_eNorm ((Lp.aestronglyMeasurable _).mono_measure hle),
-      ← ofReal_integral_norm_eq_lintegral_eNorm hgint, ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    simpa only [Real.norm_eq_abs] using
-      W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset hball u
-  -- Hölder's inequality on the ball.
-  have hH : eLpNorm (W1p.gradient u) 1 (mu.restrict B) ≤
-      eLpNorm (W1p.gradient u) p (mu.restrict B) * mu B ^ (1 - p.toReal⁻¹) := by
-    simpa [Measure.restrict_apply_univ] using
-      eLpNorm_le_eLpNorm_mul_rpow_measure_univ (Fact.out : 1 ≤ p)
-        ((Lp.aestronglyMeasurable (W1p.gradient u)).mono_measure hle)
-  have hpow : mu B ^ (1 - p.toReal⁻¹) / mu B = mu B ^ (-p.toReal⁻¹) := by
-    rw [div_eq_mul_inv, ← ENNReal.rpow_neg_one, ← ENNReal.rpow_add _ _ hB0 hBtop]
-    ring_nf
-  calc ⨍⁻ y in B, ‖W1p.value u y - m‖ₑ ∂mu
-      = (∫⁻ y in B, ‖W1p.value u y - m‖ₑ ∂mu) / mu B := setLAverage_eq ..
-    _ ≤ ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) *
-          (eLpNorm (W1p.gradient u) p (mu.restrict B) * mu B ^ (1 - p.toReal⁻¹)) / mu B := by
-        gcongr
-        exact hPW.trans (by gcongr)
-    _ = ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * mu B ^ (-p.toReal⁻¹) *
-          eLpNorm (W1p.gradient u) p (mu.restrict B) := by
-        rw [mul_div_assoc, mul_div_assoc, hpow]
-        ring
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
+  exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hball
+    Fact.out
 
 /-- **`W^{1,n}(Ω)` has bounded mean oscillation.** If `u ∈ W^{1,n}(Ω)`, where `n` is the
 dimension, then on every ball `B ⊆ Ω`
@@ -162,33 +126,9 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le (hp : p = finrank ℝ
     ⨍⁻ y in ball x r, ‖W1p.value u y - ⨍ z in ball x r, W1p.value u z ∂mu‖ₑ ∂mu ≤
       2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
-  rcases le_or_gt r 0 with hr | hr
-  · -- The ball is empty.
-    simp [ball_eq_empty.2 hr]
-  set n := finrank ℝ E
-  have hn : n ≠ 0 := by
-    rintro h
-    have h1 : (1 : ℝ≥0∞) ≤ p := Fact.out
-    simp [hp, h] at h1
-  have hpn : p.toReal = n := by rw [hp, ENNReal.toReal_natCast]
-  have htop : mu (ball (0 : E) 1) ≠ ∞ := measure_ball_lt_top.ne
-  -- The radius cancels: `r (rⁿ)^(-1/n) = 1`.
-  have hrad : ENNReal.ofReal r * ENNReal.ofReal (r ^ n) ^ (-(n : ℝ)⁻¹) = 1 := by
-    rw [ENNReal.ofReal_rpow_of_pos (by positivity), ← ENNReal.ofReal_mul hr.le,
-      Real.rpow_neg (by positivity), Real.pow_rpow_inv_natCast hr.le hn,
-      mul_inv_cancel₀ hr.ne', ENNReal.ofReal_one]
-  -- The measure of the ball scales out: `r μ(B(x, r))^(-1/n) = ω^(-1/n)`.
-  have hscale : ENNReal.ofReal (2 ^ (n + 1) * r) * mu (ball x r) ^ (-p.toReal⁻¹) =
-      2 ^ (n + 1) * mu (ball (0 : E) 1) ^ (-(n : ℝ)⁻¹) := by
-    rw [Measure.addHaar_ball_of_pos mu x hr, hpn,
-      ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top htop, ENNReal.ofReal_mul (by positivity)]
-    calc _ = ENNReal.ofReal (2 ^ (n + 1)) *
-          (ENNReal.ofReal r * ENNReal.ofReal (r ^ n) ^ (-(n : ℝ)⁻¹)) *
-          mu (ball (0 : E) 1) ^ (-(n : ℝ)⁻¹) := by ring
-      _ = 2 ^ (n + 1) * mu (ball (0 : E) 1) ^ (-(n : ℝ)⁻¹) := by
-        rw [hrad, mul_one, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-  rw [← hscale]
-  exact W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow hball u
+  subst hp
+  rw [← eLpNorm_innerSL_comp (𝕜 := ℝ) (W1p.gradient u)]
+  exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hball
 
 /-- **The embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)`.** If `u ∈ W^{1,n}` on the whole space, where `n` is
 the dimension, then the BMO seminorm of `u` is bounded by the `Lⁿ` norm of its gradient:
@@ -217,9 +157,8 @@ theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (
     have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
     refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
       (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
-    refine ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp) ?_) hgrad.lt_top
-    exact (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 one_pos).ne'
-      measure_ball_lt_top.ne).lt_top
+    exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp)
+      (mu.addHaar_ball_rpow_ne_top 0 one_pos _).lt_top) hgrad.lt_top
   rcases eq_or_ne p ∞ with rfl | hptop
   · -- `p = ∞`: `u` is essentially bounded.
     exact hmem.memBMO
@@ -291,10 +230,8 @@ theorem W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le :
   set K : ℝ≥0∞ := 2 ^ (n + 1) * mu (ball (0 : EuclideanSpace ℝ ι) 1) ^ (-(n : ℝ)⁻¹) * N
   have hN : N ≠ ∞ := ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
     (Lp.eLpNorm_lt_top (W1p.gradient u))).ne
-  have hω0 : mu (ball (0 : EuclideanSpace ℝ ι) 1) ≠ 0 := (measure_ball_pos mu 0 one_pos).ne'
-  have hK : K ≠ ∞ := by
-    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) ?_) hN
-    exact ENNReal.rpow_ne_top_of_ne_zero hω0 measure_ball_lt_top.ne
+  have hK : K ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (mu.addHaar_ball_rpow_ne_top 0 one_pos _)) hN
   have hint : IntegrableOn (W1p.value u) (ball x₀ R) mu := by
     have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
       isFiniteMeasure_restrict.2 measure_ball_lt_top.ne

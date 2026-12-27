@@ -43,6 +43,8 @@ introducing normed-group moments or inner product spaces:
 * `TauCeti.expect_sum_units_smul_comp_equiv`, `TauCeti.expect_sum_units_smul_units_smul`,
   `TauCeti.expect_sum_units_smul_sumElim_zero`, `TauCeti.expect_sum_units_smul_extend_zero`,
   `TauCeti.expect_sum_units_smul_unique`: sign-cube average invariances.
+* `TauCeti.expect_sum_units_smul_row` and `TauCeti.expect_sum_units_smul_prod`:
+  row averaging and independent block randomization.
 * `TauCeti.sum_units_smul_units_smul` and `TauCeti.sum_units_smul_sum_units_smul`: sign-cube
   orthogonality for module actions.
 * `TauCeti.expect_units_apply_mul_apply` and
@@ -62,6 +64,8 @@ introducing normed-group moments or inner product spaces:
 
 * G. Pisier, *Grothendieck's theorem, past and present*, Bull. Amer. Math. Soc. 49 (2012), §9.
 * F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, §6.2.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, Theorem 7.3.8 (block randomization).
 -/
 
 public section
@@ -116,6 +120,46 @@ theorem expect_sum_units_smul_extend_zero {ι κ M : Type*} [Fintype ι] [Decida
     · simp [e, hf.extend_apply]
     · simp [e, Function.extend_apply' _ _ _ hi]
   rw [← expect_sum_units_smul_comp_equiv e g, h, expect_sum_units_smul_sumElim_zero]
+
+/-- Averaging a function of one row's signed sum over all matrix signs agrees with
+averaging over just the signs in that row. -/
+theorem expect_sum_units_smul_row {ι κ M : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] [AddCommGroup M] (g : M → ℝ) (y : ι × κ → M) (i : ι) :
+    (𝔼 ε : (ι × κ) → ℤˣ, g (∑ j, ε (i, j) • y (i, j))) =
+      𝔼 ε : κ → ℤˣ, g (∑ j, ε j • y (i, j)) := by
+  let z := Function.extend (Prod.mk i) (fun j ↦ y (i, j)) (0 : ι × κ → M)
+  have hsum (ε : (ι × κ) → ℤˣ) : ∑ k, ε k • z k = ∑ j, ε (i, j) • y (i, j) := by
+    refine (Fintype.sum_of_injective (Prod.mk i) (Prod.mk_right_injective i) _ _ ?_ ?_).symm
+    · intro k hk
+      dsimp only [z]
+      rw [Function.extend_apply' _ _ _ hk]
+      exact smul_zero _
+    · intro j
+      dsimp only [z]
+      rw [(Prod.mk_right_injective i).extend_apply]
+  calc
+    _ = 𝔼 ε : (ι × κ) → ℤˣ, g (∑ k, ε k • z k) := by simp only [hsum]
+    _ = _ := expect_sum_units_smul_extend_zero (Prod.mk_right_injective i) g (fun j ↦ y (i, j))
+
+/-- Independent signs within blocks and independent signs on the blocks preserve
+averages of any function of the full signed sum. -/
+theorem expect_sum_units_smul_prod {ι κ M : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] [AddCommGroup M] (g : M → ℝ) (y : ι × κ → M) :
+    (𝔼 δ : (ι × κ) → ℤˣ, g (∑ k, δ k • y k)) =
+      𝔼 δ : (ι × κ) → ℤˣ, 𝔼 ε : ι → ℤˣ, g (∑ i, ε i • ∑ j, δ (i, j) • y (i, j)) := by
+  rw [expect_comm]
+  have h (ε : ι → ℤˣ) := expect_sum_units_smul_units_smul
+    (fun k : ι × κ ↦ ε k.1) g y
+  have hsum (ε : ι → ℤˣ) (δ : (ι × κ) → ℤˣ) :
+      ∑ i, ε i • ∑ j, δ (i, j) • y (i, j) =
+        ∑ k : ι × κ, δ k • ε k.1 • y k := by
+    simp only [smul_sum, Fintype.sum_prod_type]
+    congr 1
+    funext i
+    congr 1
+    funext j
+    rw [smul_comm]
+  simp_rw [hsum, h, Fintype.expect_const]
 
 /-- On a single-element index type, the sign-cube average of an even function `g` evaluated at
 the signed sum equals `g (y default)`. -/

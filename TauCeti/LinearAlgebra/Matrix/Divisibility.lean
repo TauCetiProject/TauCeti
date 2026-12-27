@@ -23,7 +23,9 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 A common divisor of the entries of a matrix survives multiplication on either side: every
 entry of `P * A * Q` is an `S`-combination of entries of `A`, so anything dividing all of
 those divides all of these. Likewise a common divisor of the coordinates of a vector divides
-every coordinate of its product with a matrix.
+every coordinate of its product with a matrix, and a common divisor of the entries of a row
+vector times a matrix, `c ᵥ* M`, divides `c ⬝ᵥ (M *ᵥ a)` for every `a`; this last statement does
+not need commutativity.
 
 Nothing in the entrywise statements needs invertibility, a square shape, or a diagonal target —
 only that the products are conformable — so they are at `NonUnitalCommSemiring` and
@@ -49,6 +51,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
   `P * A * Q`.
 * `Matrix.dvd_mulVec_apply`: a common divisor of the coordinates of `v` divides every
   coordinate of `N *ᵥ v`.
+* `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`: a common divisor of the entries of `c ᵥ* M`
+  divides `c ⬝ᵥ (M *ᵥ a)` for every `a`.
 * `Matrix.pow_dvd_dotProduct_pow_of_dvd_sub_pow`: the Frobenius dot-product divisibility
   from `Matrix.pow_dvd_dotProduct_pow` still holds for a right vector congruent to a vector
   of powers modulo `d^(p^e)`.
@@ -60,8 +64,8 @@ proves the uniqueness of the Smith normal form, from one diagonal factor to two.
 * `Matrix.exists_diagonal_mul_eq_mul_diagonal_iff`: `diagonal a * W = v * diagonal a` for some
   matrix `W` exactly when `a i ∣ v i j * a j` for all `i` and `j` (over a domain with every `a i`
   nonzero, this says `diagonal a⁻¹ * v * diagonal a`, computed in the fraction field, is
-  integral); by `Matrix.isUnit_det_of_diagonal_mul_eq_mul_diagonal`, over a domain with every
-  `a i` nonzero, such a `W` has unit determinant when `v` does.
+  integral); by `Matrix.isUnit_det_of_diagonal_mul_eq_mul_diagonal`, over a commutative ring in
+  which no `a i` is a zero divisor, such a `W` has unit determinant when `v` does.
 * `Matrix.dvd_of_forall_dvd_vecMul`: a common divisor of the entries of `r ᵥ* τ`, with `det τ` a
   unit, divides every entry of `r`.
 * `Matrix.dvd_apply_mul_of_dvd_row`: if `a i * b i` divides row `i` of
@@ -98,6 +102,14 @@ every coordinate of `v`, then it divides every coordinate of `N *ᵥ v`. -/
 theorem dvd_mulVec_apply [Fintype n] {v : n → S} {c : S} (hc : ∀ j, c ∣ v j) (N : Matrix m n S)
     (i : m) : c ∣ (N *ᵥ v) i :=
   Finset.dvd_sum fun j _ ↦ (hc j).mul_left _
+
+/-- If `d` divides every entry of the row vector `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every
+`a`. -/
+theorem dvd_dotProduct_mulVec_of_dvd_vecMul {R : Type*} [NonUnitalSemiring R] [Fintype m]
+    [Fintype n] (M : Matrix m n R) {c : m → R} {d : R} (hc : ∀ j, d ∣ (c ᵥ* M) j) (a : n → R) :
+    d ∣ c ⬝ᵥ (M *ᵥ a) := by
+  rw [dotProduct_mulVec, dotProduct]
+  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_left (hc j) (a j)
 
 /-- If `d` divides a dot product and `d^(p^e)` divides the prime `p`, then `d^(p^e)` divides
 the dot product of the entrywise `p^e`-th powers. -/
@@ -175,17 +187,18 @@ theorem exists_diagonal_mul_eq_mul_diagonal_iff [Fintype m] [DecidableEq m] {a :
   choose W hW using h
   exact ⟨Matrix.of W, by ext i j; simp [hW]⟩
 
-/-- An integral conjugate `W` of a matrix `v` of unit determinant by a diagonal matrix with
-nonzero entries, `diagonal a * W = v * diagonal a`, also has unit determinant. -/
-theorem isUnit_det_of_diagonal_mul_eq_mul_diagonal {R : Type*} [CommRing R] [IsDomain R]
-    [Fintype n] [DecidableEq n] {a : n → R} (ha₀ : ∀ i, a i ≠ 0) {v W : Matrix n n R}
-    (hv : IsUnit v.det) (h : diagonal a * W = v * diagonal a) : IsUnit W.det := by
+/-- An integral conjugate `W` of a matrix `v` of unit determinant by a diagonal matrix whose
+entries are not zero divisors, `diagonal a * W = v * diagonal a`, also has unit determinant. -/
+theorem isUnit_det_of_diagonal_mul_eq_mul_diagonal {R : Type*} [CommRing R]
+    [Fintype n] [DecidableEq n] {a : n → R} (ha₀ : ∀ i, a i ∈ nonZeroDivisors R)
+    {v W : Matrix n n R} (hv : IsUnit v.det) (h : diagonal a * W = v * diagonal a) :
+    IsUnit W.det := by
   have hdet := congrArg det h
   rw [det_mul, det_mul, mul_comm v.det] at hdet
-  have hne : (diagonal a).det ≠ 0 := by
+  have hreg : (diagonal a).det ∈ nonZeroDivisors R := by
     rw [det_diagonal]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ ha₀ i
-  rwa [mul_left_cancel₀ hne hdet]
+    exact prod_mem fun i _ ↦ ha₀ i
+  rwa [(mul_cancel_left_mem_nonZeroDivisors hreg).1 hdet]
 
 /-- A common divisor of the entries of `r ᵥ* τ`, for `τ` of unit determinant, divides every
 entry of `r`: `r ᵥ* τ ᵥ* adjugate τ = det τ • r`. -/

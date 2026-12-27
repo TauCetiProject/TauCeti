@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 
 /-!
 # Geometric connectedness of the symplectic group
@@ -82,13 +82,10 @@ private theorem mapValue_rootPath
       (baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K).symm
         (root.hom (Multiplicative.ofAdd c)) := by
   rw [rootPath, AlgHom.mapValue_baseChangePointsMulEquiv,
-    mapValue_rootSubgroupPoints, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply]
-  apply (baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K).injective
-  simp only [baseChangeSymplecticPointsMulEquiv, Polynomial.aevalTower_id, toAdd_ofAdd,
-    AlgHom.coe_restrictScalars', Polynomial.aeval_X, MulEquiv.trans_apply,
-    MulEquiv.symm_apply_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
-    MulEquiv.apply_symm_apply]
-  rw [pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply]
+    mapValue_rootSubgroupPoints_parameter]
+  simp only [baseChangeSymplecticPointsMulEquiv, Polynomial.aevalTower_id,
+    AlgHom.coe_restrictScalars', Polynomial.aeval_X, MulEquiv.symm_trans_apply,
+    MulEquiv.symm_symm]
 
 private theorem rightTranslationAlgHom_eq_self_of_root
     (m : ℕ) [IsAlgClosed K] (e : K ⊗[k] coordinateHopfAlgebra k m)

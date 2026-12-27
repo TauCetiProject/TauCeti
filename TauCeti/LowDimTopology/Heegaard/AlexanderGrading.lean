@@ -842,7 +842,7 @@ theorem hatDifferential_withBasepoints_sub_hatDifferential_mem_supported
   rw [Finsupp.mem_supported']
   intro y hy
   rw [Set.mem_ofPred_eq, not_lt] at hy
-  rw [Finsupp.sub_apply, hatDifferential_apply, hatDifferential_apply, sub_eq_zero]
+  rw [sub_apply, hatDifferential_apply, hatDifferential_apply, sub_eq_zero]
   refine Finsupp.sum_congr fun x hx => ?_
   have hxk : A x ≤ k := (Finsupp.mem_supported _ _).mp hc hx
   rw [hA.hatCoefficient_withBasepoints_of_le (hxk.trans hy)]

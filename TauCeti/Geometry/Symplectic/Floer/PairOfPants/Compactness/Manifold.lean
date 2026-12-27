@@ -214,11 +214,11 @@ namespace SmoothTwoForm.IsNondegenerate
 open Floer
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [FiniteDimensional ℝ E]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V}
 
-omit ω [IsManifold I ⊤ M] in
+omit ω [IsManifold I (⊤ : ℕ∞) M] in
 /-- **The Hamiltonian vector fields of the perturbation are `C²` in every chart.** For period-one
 `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component `z ↦ K_z(w)` of the
 pair-of-pants perturbation, read in the real coordinates of `S = ℂ ∖ {0, 1}` and in the chart of

@@ -150,6 +150,12 @@ theorem coe_frameSpan_eq_range_linearCombination (f : finiteFullRankFrame 𝕜 r
       LinearMap.range (Fintype.linearCombination 𝕜 f.val) := by
   rw [Fintype.range_linearCombination, coe_frameSpan]
 
+/-- The span of the frame of an injective linear map `A : 𝕜ʳ → 𝕜ᴺ` is the range of `A`. -/
+theorem coe_frameSpan_ofInjective {A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜} (hA : Function.Injective A) :
+    (frameSpan (finiteFullRankFrame.ofInjective A hA) : Submodule 𝕜 (Fin N → 𝕜)) =
+      LinearMap.range A := by
+  rw [coe_frameSpan_eq_range_linearCombination, finiteFullRankFrame.linearCombination_ofInjective]
+
 /-- Every `r`-dimensional subspace is spanned by a frame. -/
 theorem frameSpan_surjective :
     Function.Surjective (frameSpan : finiteFullRankFrame 𝕜 r N → _) := by

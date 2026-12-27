@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.IsoCat
 # Tight transformations into the terminal pseudo double category
 
 Between any two pseudo double functors into the terminal pseudo double category `Discrete PUnit`,
-there is a unique tight transformation (`PseudoDoubleFunctor.uniqueToTerminalHom`). Thus the
+there is a unique tight transformation (`PseudoDoubleFunctor.uniqueToTerminalHom`), an instance of
+`PseudoDoubleFunctor.uniqueHomOfUnique` for any target with unique tight arrows and cells. Thus the
 category of pseudo double functors into `Discrete PUnit` is isomorphic to the discrete singleton
 category (`PseudoDoubleFunctor.terminalHomIso`), with independent universes for source and target.
 
@@ -25,30 +26,41 @@ category (`PseudoDoubleFunctor.terminalHomIso`), with independent universes for 
 
 public section
 
-universe u v w x u' w' x'
+universe u v w x u' v' w' x'
 
 namespace TauCeti
 
-open CategoryTheory
+open CategoryTheory PseudoDoubleCategoryStruct
 
 namespace PseudoDoubleFunctor
 
 variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
+/-- When `E` has unique tight arrows and unique cells, there is exactly one tight transformation
+between any two pseudo double functors into `E`. -/
+@[instance_reducible]
+def uniqueHomOfUnique {E : Type u'} [Category.{v'} E] [PseudoDoubleCategory.{u', v', w', x'} E]
+    [∀ a b : E, Unique (a ⟶ b)]
+    [∀ {a b c d : E} (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d),
+      Unique (Cell m n f g)]
+    (F G : PseudoDoubleFunctor.{u, v, w, x, u', v', w', x'} D E) : Unique (F ⟶ G) where
+  default :=
+    { app _ := default
+      naturality _ _ _ := Subsingleton.elim _ _
+      appLoose _ := default
+      naturality_cell _ := Subsingleton.elim _ _
+      mapUnit_compat _ := Subsingleton.elim _ _
+      mapComp_compat _ _ := Subsingleton.elim _ _ }
+  uniq _ := LaxTightTrans.ext (fun _ ↦ Subsingleton.elim _ _) (fun _ ↦ Subsingleton.elim _ _)
+
 /-- There is exactly one tight transformation between pseudo double functors to the terminal
 double category. -/
 instance uniqueToTerminalHom
     (F G : PseudoDoubleFunctor.{u, v, w, x, u', u', w', x'}
-      D (Discrete PUnit.{u' + 1})) : Unique (F ⟶ G) where
-  default :=
-    { app _ := eqToHom (Subsingleton.elim _ _)
-      naturality := by intros; exact Subsingleton.elim _ _
-      appLoose _ := PUnit.unit
-      naturality_cell _ := rfl
-      mapUnit_compat _ := rfl
-      mapComp_compat _ _ := rfl }
-  uniq _ := LaxTightTrans.ext (fun _ ↦ Subsingleton.elim _ _)
-    (fun _ ↦ Subsingleton.elim _ _)
+      D (Discrete PUnit.{u' + 1})) : Unique (F ⟶ G) :=
+  letI (a b : Discrete PUnit.{u' + 1}) : Unique (a ⟶ b) :=
+    uniqueOfSubsingleton (eqToHom (Subsingleton.elim _ _))
+  uniqueHomOfUnique D F G
 
 /-- The hom-category into the terminal double category is isomorphic to a singleton category. -/
 def terminalHomIso :

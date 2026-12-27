@@ -57,6 +57,8 @@ vectors span `S` (`Submodule.span_setOf_isSupportMinimal`).
 * `Submodule.isSupportMinimal_span_singleton_iff`, `Submodule.isSupportMinimal_top_iff`: the
   support-minimal vectors of a line are its nonzero vectors, and those of the whole space are the
   nonzero multiples of the basis vectors.
+* `Submodule.exists_isSupportMinimal_apply_eq_one`: a nonzero `S` has a support-minimal vector
+  with a coordinate equal to `1`.
 * `Submodule.exists_isSupportMinimal_support_subset`, `Submodule.span_setOf_isSupportMinimal`:
   existence of support-minimal vectors, and that they span `S`.
 
@@ -218,7 +220,7 @@ theorem IsSupportMinimal.apply_eq_apply_of_smul_mem (hv : S.IsSupportMinimal v) 
   have heq := hv.eq_smul_of_support_subset hf hsupp hi
   have hcoord {k : ι} (hk : k ∈ v.support) : f k = (f • v) i * (v i)⁻¹ := by
     have := congr($heq k)
-    simp only [Finsupp.coe_pointwise_smul, smul_eq_mul, Finsupp.smul_apply] at this
+    simp only [Finsupp.coe_pointwise_smul, smul_eq_mul, smul_apply] at this
     exact mul_right_cancel₀ (Finsupp.mem_support_iff.mp hk) this
   rw [hcoord hi, hcoord hj]
 
@@ -232,6 +234,15 @@ theorem isSupportMinimal_smul_iff {c : K} (hc : c ≠ 0) :
   intro w hw hw0 hwv
   rw [← hsupp] at hwv ⊢
   exact h.support_eq_of_support_subset hw hw0 hwv
+
+/-- A nonzero submodule has a support-minimal vector with a coordinate equal to `1`. -/
+theorem exists_isSupportMinimal_apply_eq_one (hS : S ≠ ⊥) :
+    ∃ v i, S.IsSupportMinimal v ∧ v i = 1 := by
+  obtain ⟨v₀, hv₀, hv₀0⟩ := S.ne_bot_iff.1 hS
+  obtain ⟨v, hv, -⟩ := exists_isSupportMinimal_support_subset hv₀ hv₀0
+  obtain ⟨i, hi⟩ := hv.support_nonempty
+  have hvi := Finsupp.mem_support_iff.1 hi
+  exact ⟨(v i)⁻¹ • v, i, (isSupportMinimal_smul_iff (inv_ne_zero hvi)).2 hv, by simp [hvi]⟩
 
 /-- In the line spanned by a vector, every nonzero vector is support-minimal. -/
 @[simp]

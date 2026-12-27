@@ -81,7 +81,6 @@ theorem differentExponent_eq_zero_of_pow_sub_self_eq_of_mem_integers
     exact_mod_cast (Fact.out : p.Prime).one_lt
   have hcoeff : ∀ i, ψ.coeff i ∈ (P'.restrict k F).integers := by
     have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-    have hp1 : p ≠ 1 := (Fact.out : p.Prime).ne_one
     intro i
     simp only [ψ, coeff_sub, coeff_X_pow, coeff_add, coeff_X, coeff_C]
     split_ifs <;> simp_all

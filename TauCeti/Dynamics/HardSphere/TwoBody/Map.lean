@@ -114,6 +114,28 @@ theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2�
     exact LinearIsometryEquiv.norm_map _ _
   · rw [twoBodyMap_of_not_hasCollisionBy h]
 
+/-- The collision condition does not change when position and velocity change sign. -/
+@[simp]
+theorem hasCollisionBy_neg_neg {ε s : ℝ} {a u : E} :
+    HasCollisionBy ε s (-a) (-u) ↔ HasCollisionBy ε s a u := by
+  simp [hasCollisionBy_iff]
+
+/-- **Exchange symmetry of the two-body map**: `B_s(−a, −u) = −B_s(a, u)`. -/
+@[simp]
+theorem twoBodyMap_neg_neg (ε s : ℝ) (a u : E) :
+    twoBodyMap ε s (-a) (-u) = -twoBodyMap ε s a u := by
+  by_cases h : HasCollisionBy ε s a u
+  · rw [twoBodyMap_of_hasCollisionBy h, twoBodyMap_of_hasCollisionBy (hasCollisionBy_neg_neg.2 h)]
+    have hspan : (ℝ ∙ -collisionPoint ε a u) = ℝ ∙ collisionPoint ε a u := by
+      rw [← Set.neg_singleton, Submodule.span_neg]
+    simp only [collisionPoint_neg_neg, collisionTime_neg_neg, hspan, map_neg, Prod.neg_mk]
+    congr 1
+    module
+  · rw [twoBodyMap_of_not_hasCollisionBy h,
+      twoBodyMap_of_not_hasCollisionBy (hasCollisionBy_neg_neg.not.2 h), Prod.neg_mk]
+    congr 1
+    module
+
 /-- Starting outside the collision sphere, being strictly inside it at a nonnegative free-flight
 time `s` forces a nongrazing collision by time `s`. -/
 theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)

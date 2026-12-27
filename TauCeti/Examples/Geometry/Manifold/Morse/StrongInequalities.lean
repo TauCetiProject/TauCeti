@@ -79,7 +79,7 @@ example {E H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
     ¬∀ j, criticalCount I f j = ([2, 0, 0, 2].getD j 0 : ℕ) ∧
       bettiNumber k M j = [1, 0, 0, 1].getD j 0 := by
   intro h
-  obtain ⟨Q, hQ⟩ := morse_inequalities hf k
+  obtain ⟨Q, hQ, -⟩ := morse_inequalities hf k
   -- In degree `0` the identity gives `Q₀ = c₀ - b₀ = 1`, and in degree `1` it gives
   -- `Q₁ + Q₀ = c₁ - b₁ = 0`.
   have h₀ := hQ 0

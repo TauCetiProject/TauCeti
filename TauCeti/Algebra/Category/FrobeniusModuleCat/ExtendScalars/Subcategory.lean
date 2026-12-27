@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Coherence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
+import Mathlib.RingTheory.Finiteness.Descent
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Scalar extension on full subcategories of linearized Frobenius modules
 
 Scalar extension restricts to braided monoidal functors on the finitely generated,
-finite projective and finite free full subcategories.
+finite projective and finite free full subcategories. Along a faithfully flat morphism it also
+reflects finite generation (`isFG_extendScalars_obj_iff`).
+The square comparison `extendScalarsFiniteProjectiveSquareIso` is monoidal.
 
 ## References
 
@@ -22,7 +26,7 @@ finite projective and finite free full subcategories.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -38,6 +42,20 @@ theorem isFG_extendScalars :
     isFG σ ≤ (isFG τ).inverseImage (extendScalars f h) := fun M hM ↦ by
   have : Module.Finite R M.carrier := isFG_iff.mp hM
   exact isFG_iff.mpr inferInstance
+
+/-- Along a faithfully flat morphism, a linearized Frobenius module is finitely generated exactly
+when its scalar extension is. -/
+theorem isFG_extendScalars_obj_iff (hf : f.FaithfullyFlat) (M : FrobeniusModuleCat σ) :
+    isFG τ ((extendScalars f h).obj M) ↔ isFG σ M := by
+  refine ⟨fun hM ↦ isFG_iff.mpr ?_, isFG_extendScalars f h M⟩
+  rw [isFG_iff, extendScalars_obj_carrier] at hM
+  algebraize [f]
+  -- `algebraMap R S` is `f` by definition, so `extendScalarsAlgebraMapIso` identifies the scalar
+  -- extension along `f` with the tensor product `S ⊗[R] M` for this algebra structure.
+  have : Module.Finite S (TensorProduct R S M.carrier) :=
+    Module.Finite.equiv
+      (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M.carrier).toLinearEquiv
+  exact .of_finite_tensorProduct_of_faithfullyFlat S
 
 /-- Scalar extension preserves finite projective linearized Frobenius modules. -/
 theorem isFiniteProjective_extendScalars :
@@ -118,5 +136,95 @@ noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.co
     (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
 
 end Square
+
+section RingEquiv
+
+variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
+
+/-- Scalar extension along an intertwining ring isomorphism restricts to an equivalence on the
+finite projective subcategories. -/
+noncomputable def extendScalarsFiniteProjectiveEquivalence (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (isFiniteProjective σ).FullSubcategory ≌ (isFiniteProjective τ).FullSubcategory :=
+  let eqv := extendScalarsEquivalence e h
+  let h' := (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm
+  eqv.congrFullSubcategory (P := isFiniteProjective σ) (Q := isFiniteProjective τ) <|
+    le_antisymm
+      (fun M hM ↦ (isFiniteProjective σ).prop_of_iso (eqv.unitIso.app M).symm
+        (isFiniteProjective_extendScalars e.symm.toRingHom h' _ hM))
+      (isFiniteProjective_extendScalars e.toRingHom h)
+
+/-- The forward functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_functor (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).functor =
+      extendScalarsFiniteProjective e.toRingHom h :=
+  (rfl)
+
+/-- The inverse functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e.symm`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_inverse (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).inverse =
+      extendScalarsFiniteProjective e.symm.toRingHom
+        (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm :=
+  (rfl)
+
+end RingEquiv
+
+section SquareMonoidal
+
+variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+  {σ : R →+* R} {τ : S →+* S} {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f : R →+* S} {hf : f.comp σ = τ.comp f}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- The tensor comparison of `extendScalarsFiniteProjective g hg` has underlying morphism
+the tensor comparison of `extendScalars g hg`. -/
+@[simp] theorem extendScalarsFiniteProjective_μ_hom {A B : Type u} [CommRing A] [CommRing B]
+    {α : A →+* A} {β : B →+* B} (g : A →+* B) (hg : g.comp α = β.comp g)
+    (X Y : (isFiniteProjective α).FullSubcategory) :
+    (Functor.LaxMonoidal.μ (extendScalarsFiniteProjective g hg) X Y).hom =
+      Functor.LaxMonoidal.μ (extendScalars g hg) X.obj Y.obj := by
+  have h := ObjectProperty.lift_μ_hom (isFiniteProjective β)
+    ((isFiniteProjective α).ι ⋙ extendScalars g hg)
+    (fun M ↦ isFiniteProjective_extendScalars g hg M.obj M.property) X Y
+  rw [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id,
+    Category.comp_id] at h
+  exact h
+
+/-- The square comparison isomorphism restricted to finite projective modules is monoidal. -/
+instance isMonoidal_extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.comp f) :
+    NatTrans.IsMonoidal
+      (extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom :=
+  NatTrans.IsMonoidal.of_tensor _ fun M N ↦ ObjectProperty.hom_ext _ <| by
+    have h := NatTrans.IsMonoidal.tensor
+      (τ := (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom)
+      M.obj N.obj
+    simp only [Functor.LaxMonoidal.comp_μ, Category.assoc] at h
+    simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.FullSubcategory.comp_hom,
+      extendScalarsFiniteProjective_map_hom, extendScalarsFiniteProjectiveSquareIso_hom_app_hom,
+      extendScalarsFiniteProjective_μ_hom, Category.assoc]
+    have hsq_app := extendScalarsSquareIso_hom_app
+      (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+    have ht : (((extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M ⊗ₘ
+      (extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app N).hom) =
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.obj ⊗ₘ
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app N.obj := by
+      exact congrArg₂ (· ⊗ₘ ·)
+        ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq M).trans (hsq_app M.obj).symm)
+        ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq N).trans (hsq_app N.obj).symm)
+    rw [← hsq_app, ht]
+    exact h
+
+end SquareMonoidal
 
 end TauCeti.FrobeniusModuleCat

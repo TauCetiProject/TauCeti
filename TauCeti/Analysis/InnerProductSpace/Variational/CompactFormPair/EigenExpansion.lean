@@ -216,8 +216,8 @@ theorem exists_inclusion_eq_and_hasSum_of_summable {x : H}
   let f : lp (fun _ : ι ↦ 𝕜) 2 := ⟨fun k ↦ (s k : 𝕜) * ⟪b k, x⟫_𝕜, memℓp_gen (by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hsum)⟩
   have h := (e.hasSum_repr_symm f).mapL (a.toEnergySpace.symm : a.EnergySpace →L[𝕜] V)
-  simp only [f, mul_comm (s _ : 𝕜), mul_smul, hse, map_smul, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply] at h
+  simp only [f, lp.coe_mk, mul_comm (s _ : 𝕜), mul_smul, hse, map_smul,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] at h
   refine ⟨_, (h.mapL P.inclusion).unique ?_, h⟩
   simpa only [map_smul, hb, b.repr_apply_apply] using b.hasSum_repr x
 

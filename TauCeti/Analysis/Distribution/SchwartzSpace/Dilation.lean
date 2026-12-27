@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+import Mathlib.Data.Set.Pointwise.Support
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Tactic.Module
 
 /-!
 # Dilation of Schwartz functions by a commutative group
@@ -43,9 +45,11 @@ vanishes on an open ball is seen to vanish on the closed ball.
 
 ## Main results
 
+* `SchwartzMap.exists_comp_const_sub_smul`: affine changes `x ↦ t - c • x` for `c ≠ 0`.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
+* `SchwartzMap.support_dilate`: the support of a dilate is `c⁻¹ • support φ`.
 
 ## References
 
@@ -56,6 +60,7 @@ vanishes on an open ball is seen to vanish on the closed ball.
 public noncomputable section
 
 open Filter Topology
+open scoped Pointwise
 
 namespace SchwartzMap
 
@@ -103,6 +108,20 @@ theorem dilate_apply (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (x : E) : f.dilat
 /-- As a function, dilation is precomposition by scalar multiplication. -/
 theorem coe_dilate (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) : (f.dilate hc : E → F) = fun x ↦ f (c • x) :=
   funext (f.dilate_apply hc)
+
+/-- The support of the dilate `x ↦ φ (c x)`, `c ≠ 0`, is the image of the support of `φ` under
+`x ↦ c⁻¹ • x`. -/
+theorem support_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
+    Function.support (φ.dilate hc) = c⁻¹ • Function.support φ := by
+  simpa only [coe_dilate, inv_inv] using support_comp_inv_smul₀ (inv_ne_zero hc) φ
+
+/-- Precomposing a Schwartz function by `x ↦ t - c • x` preserves rapid decay for `c ≠ 0`. -/
+theorem exists_comp_const_sub_smul (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (t : E) :
+    ∃ g : 𝓢(E, F), ∀ x, g x = f (t - c • x) := by
+  refine ⟨(compSubConstCLM ℝ (-t) f).dilate (neg_ne_zero.mpr hc), fun x ↦ ?_⟩
+  rw [dilate_apply, compSubConstCLM_apply]
+  apply congrArg f
+  module
 
 /-- Dilation by `1` fixes every Schwartz function. -/
 @[simp]

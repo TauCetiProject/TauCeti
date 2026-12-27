@@ -49,8 +49,7 @@ def finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
   zero_mem' := by simp
   add_mem' hx hy t ht := by simpa only [mul_add] using add_mem (hx t ht) (hy t ht)
   smul_mem' a x hx t ht := by
-    -- The subtype scalar acts by multiplication in the ambient adele ring.
-    change (↑t⁻¹ : 𝔸ᶠ[R, K]) * ((a : 𝔸ᶠ[R, K]) * x) ∈ integralAdeles R K
+    rw [Subalgebra.smul_def, smul_eq_mul]
     simpa only [mul_left_comm] using mul_mem a.property (hx t ht)
 
 /-- Any representing finite idele computes membership in the adelic extension. -/
@@ -195,5 +194,16 @@ theorem single_mem_finiteAdelicIdeal_iff (I : (FractionalIdeal R⁰ K)ˣ) (v : H
     single_mem_integralAdeles_iff, mem_adicCompletionIntegers, map_mul,
     valued_coe_units_inv_apply, count_coe_toFractionalIdeal, adicOrd_def, neg_neg,
     WithZero.exp_log h0, inv_mul_le_one₀ (pos_iff_ne_zero.mpr h0)]
+
+/-- Around any finite adele there is a neighbourhood whose diagonal field points are
+pairwise congruent modulo the given nonzero fractional ideal. -/
+theorem exists_mem_nhds_sub_mem_fractionalIdeal (z : 𝔸ᶠ[R, K]) (I : (FractionalIdeal R⁰ K)ˣ) :
+    ∃ U ∈ nhds z, ∀ x y : K, algebraMap K 𝔸ᶠ[R, K] x ∈ U →
+      algebraMap K 𝔸ᶠ[R, K] y ∈ U → x - y ∈ (I : FractionalIdeal R⁰ K) := by
+  refine ⟨(· - z) ⁻¹' (finiteAdelicIdeal I : Set _),
+    ((isOpen_finiteAdelicIdeal I).preimage (continuous_sub_right z)).mem_nhds
+      (by simp), fun x y hx hy ↦ ?_⟩
+  rw [← algebraMap_mem_finiteAdelicIdeal_iff, map_sub, ← sub_sub_sub_cancel_right _ _ z]
+  exact sub_mem hx hy
 
 end IsDedekindDomain.FiniteAdeleRing

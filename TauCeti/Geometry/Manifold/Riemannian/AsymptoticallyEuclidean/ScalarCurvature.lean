@@ -31,9 +31,10 @@ quadratic in `g - δ` and its derivatives, which are `O(|x|^(-2t-2))`
 (`TauCeti.isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature`). When `2t + 2 > n`, that
 is `t > (n - 2) / 2`, these terms are integrable at infinity
 (`TauCeti.integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature`). Hence if
-the coordinate scalar curvature is integrable at infinity, so is the linearized scalar curvature,
-and the divergence identity of `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn` shows
-that the normalized ADM flux converges as the radius tends to infinity: **the ADM mass exists**
+the coordinate scalar curvature is integrable at infinity, so is the linearized scalar curvature
+(`TauCeti.integrableAtFilter_linearizedScalarCurvature`), and the divergence identity of
+`TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn` shows that the normalized ADM flux
+converges as the radius tends to infinity: **the ADM mass exists**
 (`TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter`).
 
 ## Main declarations
@@ -45,6 +46,8 @@ that the normalized ADM flux converges as the radius tends to infinity: **the AD
   is `O(|x|^(-2t-2))`.
 * `TauCeti.integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature`: it is
   integrable at infinity when `2t + 2 > n`.
+* `TauCeti.integrableAtFilter_linearizedScalarCurvature`: so is the linearized scalar curvature
+  when the coordinate scalar curvature is.
 * `TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter`: existence of the mass.
 
 ## References
@@ -236,6 +239,19 @@ theorem integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvatu
   rw [cobounded_eq_cocompact] at hO hm hint ⊢
   exact hO.integrableAtFilter hm hint
 
+/-- **The linearized scalar curvature is integrable at infinity.** If the metric coefficients
+satisfy `g_ij - δ_ij = O₂(|x|^(-t))` with `t > 0` and `2t + 2 > n`, and their coordinate scalar
+curvature is integrable at infinity, then so is their linearized scalar curvature. -/
+theorem integrableAtFilter_linearizedScalarCurvature (ht : 0 < t) (htn : (n : ℝ) < 2 * t + 2)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
+    (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
+    IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
+  -- The linearized scalar curvature is the coordinate scalar curvature minus the remainder.
+  have h := hS.sub
+    (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
+  rwa [show coordinateScalarCurvature g - _ = linearizedScalarCurvature g from
+    funext fun x ↦ sub_sub_cancel _ _] at h
+
 /-- **Existence of the mass.** If the metric coefficients satisfy `g_ij - δ_ij = O₂(|x|^(-t))`
 with `t > 0` and `2t + 2 > n`, and their coordinate scalar curvature is integrable at infinity,
 then the normalized ADM flux converges as the radius tends to infinity. -/
@@ -244,12 +260,7 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter (ht : 0 < 
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
-  -- The linearized scalar curvature is the coordinate scalar curvature minus the remainder.
-  obtain ⟨s, hs, hL⟩ : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _) := by
-    have h := hS.sub
-      (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
-    rwa [show coordinateScalarCurvature g - _ = linearizedScalarCurvature g from
-      funext fun x ↦ sub_sub_cancel _ _] at h
+  obtain ⟨s, hs, hL⟩ := integrableAtFilter_linearizedScalarCurvature ht htn hg hS
   obtain ⟨R, -, hR⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
       (inter_mem hs (eventually_contDiffAt_of_isSymbolAtInfinity hg))

@@ -172,7 +172,7 @@ theorem torusRestriction_fullWeightTorusRestriction
 
 /-- If the value ring has divisible units, every torus point of the smaller lattice extends
 to the larger lattice. No such assertion holds for general fields. -/
-theorem torusRestriction_surjective [RootableBy Aˣ ℕ]
+theorem torusRestriction_surjective [IsRootableBy Aˣ ℕ]
     (h : E.weightLattice ≤ D.weightLattice) :
     Function.Surjective (D.torusRestriction E (A := A) h) :=
   torusPointMap_surjective_of_injective (D.weightLatticeInclusion_injective E h)

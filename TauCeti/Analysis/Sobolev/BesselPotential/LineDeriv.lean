@@ -55,7 +55,8 @@ Parseval's identity `∑ᵢ ⟪ξ, eᵢ⟫² = ‖ξ‖²` in `E` makes the weig
   Fourier transform of `u`); on tempered distributions this is
   `TemperedDistribution.smulLeftCLM_fourier_lineDerivOp_eq`. On the unweighted Fourier transforms
   `BesselPotentialSpace.fourierFun`, `∂_m` is volume-almost everywhere multiplication by
-  `2πi ⟪ξ, m⟫` (`BesselPotentialSpace.fourierFun_lineDerivCLM`).
+  `2πi ⟪ξ, m⟫` (`BesselPotentialSpace.fourierFun_lineDerivCLM`), so the Laplacian is
+  multiplication by `-4π² ‖ξ‖²` (`BesselPotentialSpace.fourierFun_laplacianCLM`).
 * `BesselPotentialSpace.norm_lineDerivCLM_le`, `BesselPotentialSpace.norm_lineDerivCLM_apply_le`:
   `‖∂_m u‖_{H^r} ≤ 2π ‖m‖ ‖u‖_{H^{r+1}}`.
 * `BesselPotentialSpace.norm_sq_eq_norm_inclusion_sq_add_mul_sum_norm_lineDerivCLM_sq`: the
@@ -205,6 +206,32 @@ theorem fourierFun_lineDerivCLM (m : E) (u : H^{r + 1}(E, F)) :
     TauCeti.one_add_norm_sq_rpow_add]
   push_cast
   ring_nf
+
+/-- **The Fourier transform of the Laplacian**: `𝓕 (Δu) = -4π² ‖ξ‖² 𝓕 u`. -/
+theorem fourierFun_laplacianCLM (u : H^{r + 2}(E, F)) :
+    ∀ᵐ ξ ∂volume, (laplacianCLM r u).fourierFun ξ =
+      ((-(4 * π ^ 2 * ‖ξ‖ ^ 2) : ℝ) : ℂ) • u.fourierFun ξ := by
+  set b := stdOrthonormalBasis ℝ E
+  set u' : H^{r + 1 + 1}(E, F) := u.copy (r + 1 + 1) (by ring)
+  have hd (i : Fin (Module.finrank ℝ E)) : ∀ᵐ ξ ∂volume,
+      (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i)
+        (lineDerivCLM (s := r + 1) ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) u')).fourierFun ξ =
+        ((2 * π * Complex.I) * ((⟪ξ, b i⟫_ℝ : ℝ) : ℂ)) ^ 2 • u.fourierFun ξ := by
+    filter_upwards [fourierFun_lineDerivCLM (b i)
+      (lineDerivCLM (s := r + 1) ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) u'),
+      fourierFun_lineDerivCLM (b i) u'] with ξ h₁ h₂
+    rw [h₁, h₂, fourierFun_copy, smul_smul, sq]
+  rw [laplacianCLM_eq_sum_lineDerivCLM b u]
+  filter_upwards [fourierFun_sum Finset.univ fun i ↦ lineDerivCLM ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top (b i) (lineDerivCLM (s := r + 1) ENNReal.one_lt_two
+      ENNReal.ofNat_ne_top (b i) u'), ae_all_iff.2 hd] with ξ h₁ h₂
+  rw [h₁, Finset.sum_congr rfl fun i _ ↦ h₂ i, ← Finset.sum_smul]
+  congr 1
+  have hsum : ∑ i, ((⟪ξ, b i⟫_ℝ : ℝ) : ℂ) ^ 2 = ((‖ξ‖ ^ 2 : ℝ) : ℂ) := by
+    exact_mod_cast b.sum_sq_inner_left ξ
+  simp_rw [mul_pow, ← Finset.mul_sum, hsum]
+  push_cast
+  linear_combination (4 * π ^ 2 * ‖ξ‖ ^ 2 : ℂ) * Complex.I_sq
 
 /-- **The Plancherel identity for Bessel-potential norms.** For `u ∈ H^{r+1}(E, F)` and every
 orthonormal basis `(eᵢ)` of `E`,

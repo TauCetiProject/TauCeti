@@ -35,11 +35,11 @@ public section
 
 open IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω]
+variable (K : Type u) (Ω : Type v) [Field K] [Field Ω] [Algebra K Ω]
 
 /-- Over a field, the map induced by the pointings embeds the pointed étale colimit in the
 target field. No algebraicity assumption on the target is needed. -/

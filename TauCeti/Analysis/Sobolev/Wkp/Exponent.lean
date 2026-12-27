@@ -38,6 +38,8 @@ is unchanged up to almost everywhere equality.
 * `TauCeti.Wkp.lowerOrder_ofExponentLEL`, `TauCeti.Wkp.toOrderL_ofExponentLEL`,
   `TauCeti.Wkp.restrictL_ofExponentLEL`: compatibility with lower-order and order-truncation
   projections and with restriction.
+* `TauCeti.Wkp.iteratedGradient_lowerOrder_ofExponentLEL_ae`: the highest weak derivative of the
+  lower-order part is unchanged almost everywhere.
 * `TauCeti.Wkp.ofExponentLEL_injective`: the inclusion is injective.
 * `TauCeti.Wkp.opNorm_ofExponentLEL_le`, `TauCeti.Wkp.norm_ofExponentLEL_apply_le`: the bound
   `μ(Ω) ^ (1/p - 1/q)` on the operator norm.
@@ -165,6 +167,15 @@ theorem lowerOrder_ofExponentLEL (hpq : p ≤ q) (k : ℕ) (u : Wkp mu Omega q (
     lowerOrder k (ofExponentLEL hpq (k + 1) u) = ofExponentLEL hpq k (lowerOrder k u) :=
   lowerOrder_ofExponentLEFun hpq k u
 
+/-- Lowering the exponent does not change the highest weak derivative of the lower-order part of
+a Sobolev function. -/
+theorem iteratedGradient_lowerOrder_ofExponentLEL_ae (hpq : p ≤ q) (k : ℕ)
+    (u : Wkp mu Omega q (k + 2)) :
+    ⇑(iteratedGradient k (lowerOrder (k + 1) (ofExponentLEL hpq (k + 2) u)))
+      =ᵐ[mu.restrict Omega] iteratedGradient k (lowerOrder (k + 1) u) := by
+  rw [lowerOrder_ofExponentLEL]
+  exact iteratedGradient_ofExponentLEL_ae hpq k _
+
 /-- A Sobolev function `v` of exponent `p` is the image of a Sobolev function `u` of exponent `q`
 exactly when their values agree almost everywhere. -/
 theorem ofExponentLEL_eq_iff (hpq : p ≤ q) (k : ℕ) {u : Wkp mu Omega q k}
@@ -244,8 +255,7 @@ theorem norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow (hpr : p ≤ r) (hqr : q �
         norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ k u,
         lowerOrder_ofExponentLEL, lowerOrder_ofExponentLEL, iteratedGradient_ofExponentLEL,
         iteratedGradient_ofExponentLEL]
-      exact Real.sq_add_sq_le_rpow_mul_rpow hθ (norm_nonneg _) (norm_nonneg _) (norm_nonneg _)
-        (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hlow hgrad
+      exact Real.sq_add_sq_le_rpow_mul_rpow hθ (norm_nonneg _) (norm_nonneg _) hlow hgrad
 
 /-- The operator norm of `W^{k,q}(Ω) → W^{k,p}(Ω)` is at most `μ(Ω) ^ (1/p - 1/q)`. -/
 theorem opNorm_ofExponentLEL_le (hpq : p ≤ q) (k : ℕ) :

@@ -54,6 +54,8 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
   subgroup.
 * `Rep.coindBotEquivPi`, `Rep.indBotEquivFinsupp`: the underlying modules as functions `G → X`
   and finitely supported functions `G →₀ X`.
+* `Rep.exists_forall_eq_sum_coindBot`: for a finite group, the identity of `coindBot k G X` is a
+  norm `x ↦ ∑ g, g φ(g⁻¹ x)`.
 * `Rep.indBotIsoCoindBot`: for a finite group, `indBot k G X ≅ coindBot k G X`.
 * `Rep.indBotIsoLeftRegular`: `indBot k G k ≅ k[G]`.
 * `Rep.leftRegularIsoCoindBot`: for a finite group, `k[G] ≅ coindBot k G k`.
@@ -301,6 +303,31 @@ theorem comp_toCoindBot_of_leftInverse {A B : Rep k G} (f : A ⟶ B) {r : B.V �
   change ((toCoindBot B r).hom (f.hom a)).val g = ((coindBotUnit A).hom a).val g
   rw [toCoindBot_hom_apply_coe, coindBotUnit_hom_apply_coe, ← hom_comm_apply, hr]
 
+/-- For a finite group, the identity of `Coind_⊥^G X` is the norm of a `k`-linear map, namely of the
+projection onto the functions supported at `1`. -/
+theorem exists_forall_eq_sum_coindBot [Fintype G] (X : Type u) [AddCommGroup X] [Module k X] :
+    ∃ φ : (coindBot k G X).V →ₗ[k] (coindBot k G X).V,
+      ∀ x, x = ∑ g : G, (coindBot k G X).ρ g (φ ((coindBot k G X).ρ g⁻¹ x)) := by
+  classical
+  -- `φ` sends a function to the function supported at `1` with the same value there.
+  set φ : (coindBot k G X : Type u) →ₗ[k] coindBot k G X :=
+    (coindBotEquivPi k G X).symm.toLinearMap ∘ₗ LinearMap.single k (fun _ : G ↦ X) 1 ∘ₗ
+      LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap with hφ
+  have hφ_coe : ∀ v : coindBot k G X, (φ v).val = Pi.single 1 (v.val 1) := fun v ↦ by
+    rw [hφ, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply,
+      LinearMap.proj_apply, LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
+  refine ⟨φ, fun f ↦ Subtype.ext (funext fun h ↦ ?_)⟩
+  -- The `g`-th summand is the function supported at `g⁻¹` with value `f g⁻¹`.
+  have hval : ∀ g : G, (((coindBot k G X).ρ g) (φ (((coindBot k G X).ρ g⁻¹) f))).val h =
+      if h * g = 1 then f.val g⁻¹ else 0 := fun g ↦ by
+    rw [Representation.coe_coind_apply, hφ_coe, Representation.coe_coind_apply, one_mul,
+      Pi.single_apply]
+  simp only [Submodule.coe_sum, Finset.sum_apply, hval]
+  rw [Finset.sum_eq_single h⁻¹ (fun g _ hg ↦ ite_eq_right fun H ↦ hg (eq_inv_of_mul_eq_one_right H))
+    (fun H ↦ (H (Finset.mem_univ _)).elim)]
+  simp
+
 end Coinduction
 
 section Induction
@@ -494,8 +521,10 @@ trivial subgroup by right translation: `(g • v) h = v (h * g)`. -/
 theorem indBotEquivFinsupp_ρ_apply (X : Type u) [AddCommGroup X] [Module k X] (g : G)
     (v : indBot k G X) (h : G) :
     indBotEquivFinsupp k G X ((indBot k G X).ρ g v) h = indBotEquivFinsupp k G X v (h * g) := by
-  refine LinearMap.congr_fun (f := Finsupp.lapply h ∘ₗ (indBotEquivFinsupp k G X).toLinearMap ∘ₗ
-      (indBot k G X).ρ g) (g := Finsupp.lapply (h * g) ∘ₗ (indBotEquivFinsupp k G X).toLinearMap)
+  refine LinearMap.congr_fun
+    (f := FunLike.evalLinearMap k (G →₀ X) h ∘ₗ (indBotEquivFinsupp k G X).toLinearMap ∘ₗ
+      (indBot k G X).ρ g)
+    (g := FunLike.evalLinearMap k (G →₀ X) (h * g) ∘ₗ (indBotEquivFinsupp k G X).toLinearMap)
     (IndV.hom_ext _ _ fun h' ↦ LinearMap.ext fun x ↦ ?_) v
   -- On the generator `⟦h' ⊗ₜ x⟧` both sides are values of single functions. The goal is restated
   -- with the generator folded: `IndV.mk` is a reducible abbreviation for a composite of linear
@@ -508,7 +537,7 @@ theorem indBotEquivFinsupp_ρ_apply (X : Type u) [AddCommGroup X] [Module k X] (
       (IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) h' x) (h * g)
   rw [Representation.ind_mk, indBotEquivFinsupp_mk, indBotEquivFinsupp_mk, Finsupp.single_apply,
     Finsupp.single_apply]
-  simp only [mul_inv_eq_iff_eq_mul]
+  simp only [eq_mul_inv_iff_mul_eq]
 
 /-- For any group, `k[G]` is induced from the trivial subgroup: `Ind_⊥^G k ≅ k[G ⧸ ⊥] ≅ k[G]`. -/
 def indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G :=
@@ -522,9 +551,9 @@ theorem indBotIsoLeftRegular_hom_hom_apply_coeff (v : indBot k G k) (g : G) :
         (((indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G).hom.hom v).coeff g)) =
       indBotEquivFinsupp k G k v g⁻¹ := by
   refine LinearMap.congr_fun
-    (f := Finsupp.lapply g ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap ∘ₗ
+    (f := FunLike.evalLinearMap k (G →₀ k) g ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap ∘ₗ
       (indBotIsoLeftRegular : indBot k G k ≅ leftRegular k G).hom.hom.toLinearMap)
-    (g := Finsupp.lapply g⁻¹ ∘ₗ (indBotEquivFinsupp k G k).toLinearMap)
+    (g := FunLike.evalLinearMap k (G →₀ k) g⁻¹ ∘ₗ (indBotEquivFinsupp k G k).toLinearMap)
     (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun a ↦ ?_) v
   -- Keep `IndV.mk` folded while exposing the two composed representation maps: rewriting the
   -- composition directly unfolds this reducible generator, after which the generator lemmas below

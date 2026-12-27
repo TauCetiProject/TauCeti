@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+public import TauCeti.Analysis.Polynomial.HasseDerivBound
+public import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
+
+/-!
+# Hadamard bounds for confluent Vandermonde minors
+
+For a Hasse jet of order `k` at a node `a i`, the Euclidean row norm depends only on
+`‖a i‖` and the selected monomial degrees. Keeping the separate binomial weights in
+`Matrix.norm_det_submatrix_confluentVandermonde_le` lets degrees below `k` contribute zero.
+For the full matrix this bounds the product of pairwise distances with multiplicities.
+
+See M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, pp. 100–101,
+for confluent Vandermonde matrices and Hadamard's inequality.
+-/
+
+public section
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {r : ℕ} {ι : Type*} [Fintype ι]
+  {a : Fin r → 𝕜} {m : Fin r → ℕ} {N : Fin r → ℝ}
+
+/-- Euclidean norm of a Hasse jet row on a finite family of monomial columns.
+Repeated degrees contribute once for each occurrence. -/
+theorem norm_toLp_confluentVandermonde_row (a : Fin r → 𝕜) (m : Fin r → ℕ)
+    (x : Σ i, Fin (m i)) (c : ι → Fin (∑ i, m i)) :
+    ‖WithLp.toLp 2 (fun j => confluentVandermonde a m (finSigmaFinEquiv x) (c j))‖ =
+      √(∑ j, (((c j : ℕ).choose x.2 : ℝ) * ‖a x.1‖ ^ ((c j : ℕ) - x.2)) ^ 2) := by
+  simp [PiLp.norm_eq_of_L2, confluentVandermonde_finSigmaFinEquiv, norm_mul, norm_pow]
+
+/-- A radius bound at the selected node bounds the Euclidean norm of its jet row. -/
+theorem norm_toLp_confluentVandermonde_row_le {R : Type*} [SeminormedRing R] [NormOneClass R]
+    {a : Fin r → R} (x : Σ i, Fin (m i)) (c : ι → Fin (∑ i, m i)) {B : ℝ}
+    (hB : ‖a x.1‖ ≤ B) :
+    ‖WithLp.toLp 2 (fun j => confluentVandermonde a m (finSigmaFinEquiv x) (c j))‖ ≤
+      √(∑ j, (((c j : ℕ).choose x.2 : ℝ) * B ^ ((c j : ℕ) - x.2)) ^ 2) := by
+  rw [PiLp.norm_eq_of_L2]
+  refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun j _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
+  rw [PiLp.toLp_apply, confluentVandermonde_apply, Equiv.symm_apply_apply]
+  exact (Polynomial.norm_eval_hasseDeriv_X_pow_le x.2 (c j) (a x.1)).trans (by gcongr)
+
+/-- Hadamard's inequality for any square selection of jets and monomials, with a
+separate radius for each row. Neither selection needs to be injective. -/
+theorem norm_det_submatrix_confluentVandermonde_le [DecidableEq ι]
+    (x : ι → Σ i, Fin (m i)) (c : ι → Fin (∑ i, m i)) {B : ι → ℝ}
+    (hB : ∀ t, ‖a (x t).1‖ ≤ B t) :
+    ‖((confluentVandermonde a m).submatrix (finSigmaFinEquiv ∘ x) c).det‖ ≤
+      ∏ t, √(∑ j, (((c j : ℕ).choose (x t).2 : ℝ) *
+        B t ^ ((c j : ℕ) - (x t).2)) ^ 2) := by
+  refine (norm_det_le_prod_norm_toLp _).trans ?_
+  exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun t _ =>
+    norm_toLp_confluentVandermonde_row_le (x t) c (hB t)
+
+/-- The product of node distances weighted by pairs of multiplicities is bounded
+by the product of the binomial row bounds, including when some nodes coincide. -/
+theorem confluentVandermonde.prod_norm_sub_pow_le_prod_sqrt_of_norm_le
+    (hN : ∀ i, ‖a i‖ ≤ N i) (m : Fin r → ℕ) :
+    (∏ i, ∏ j, if i < j then ‖a j - a i‖ ^ (m i * m j) else 1) ≤
+      ∏ i, ∏ k : Fin (m i), √(∑ j : Fin (∑ i, m i),
+        (((j : ℕ).choose k : ℝ) * N i ^ ((j : ℕ) - k)) ^ 2) := by
+  have h := norm_det_submatrix_confluentVandermonde_le (m := m) (a := a)
+    finSigmaFinEquiv.symm id (fun t => hN (finSigmaFinEquiv.symm t).1)
+  simp only [id_eq] at h
+  rw [Equiv.self_comp_symm, submatrix_id_id, det_confluentVandermonde,
+    finSigmaFinEquiv.symm.prod_comp (fun x => √(∑ j : Fin (∑ i, m i),
+      (((j : ℕ).choose x.2 : ℝ) * N x.1 ^ ((j : ℕ) - x.2)) ^ 2))] at h
+  simpa [Fintype.prod_sigma, norm_prod, apply_ite norm, norm_pow] using h
+
+end Matrix

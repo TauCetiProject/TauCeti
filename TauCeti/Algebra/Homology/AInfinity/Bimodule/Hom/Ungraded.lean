@@ -390,7 +390,7 @@ theorem toRightModuleHom_id [CharP R 2] :
 variable (Mm Mm') in
 /-- The left-hand side of the relation with `i` left and `j` right inputs for a family of
 components `F`, as in the field `TauCeti.UngradedAInfinityBimoduleHom.stasheff`. -/
-private noncomputable def relationLHS
+noncomputable def relationLHS
     (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
     (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) : M' :=
@@ -399,6 +399,25 @@ private noncomputable def relationLHS
     ungradedStasheffMul (ungradedBimoduleLeftFamily F j a) i b m +
     ungradedStasheffDiff (fun n => F i n b) dA j a m +
     ungradedStasheffMul (fun n => F i n b) j a m
+
+/-- The definition of `relationLHS`, for unfolding it outside this file. -/
+theorem relationLHS_def
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    relationLHS Mm Mm' F i j b a m =
+      ungradedBimoduleComp F Mm.act i j b a m + ungradedBimoduleComp Mm'.act F i j b a m +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily F j a) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily F j a) i b m +
+        ungradedStasheffDiff (fun n => F i n b) dA j a m +
+        ungradedStasheffMul (fun n => F i n b) j a m :=
+  (rfl)
+
+/-- The relation of a morphism, through `relationLHS`, which is by definition the left-hand side of
+the field `TauCeti.UngradedAInfinityBimoduleHom.stasheff`. -/
+theorem relationLHS_eq_zero (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ)
+    (b : Fin i → B) (a : Fin j → A) (m : M) : relationLHS Mm Mm' f.map i j b a m = 0 :=
+  f.stasheff i j b a m
 
 /-- Every term of the relations is additive in the components, so the left-hand side of a
 relation for `F + G` is the sum of those for `F` and `G`. -/
@@ -450,7 +469,7 @@ variable {f g k : UngradedAInfinityBimoduleHom Mm Mm'}
 
 /-- The homotopy relation, through `relationLHS`, which is by definition the left-hand side of the
 field `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.stasheff`. -/
-private theorem relationLHS_eq (H : Homotopy f g) (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
+theorem relationLHS_eq (H : Homotopy f g) (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
     (m : M) : relationLHS Mm Mm' H.map i j b a m = f.map i j b a m + g.map i j b a m :=
   H.stasheff i j b a m
 
@@ -741,12 +760,6 @@ private theorem relationLHS_seqBlock
     ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock, ungradedStasheffDiff_seqBlock,
     ungradedStasheffMul_seqBlock]
   simp only [LinearMap.sum_apply, ungradedBimoduleLeftFamily_apply, ← blockOp.eq_1]
-
-/-- The relation of a morphism, through `relationLHS`, which is by definition the left-hand side of
-the field `TauCeti.UngradedAInfinityBimoduleHom.stasheff`. -/
-private theorem relationLHS_eq_zero (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ)
-    (b : Fin i → B) (a : Fin j → A) (m : M) : relationLHS Mm Mm' f.map i j b a m = 0 :=
-  f.stasheff i j b a m
 
 /-- The composite terms of two families `φ` after `ψ`: the component with `i` left and `j` right
 inputs is the sum over the splits of the left inputs after the `p`-th and of the right inputs after

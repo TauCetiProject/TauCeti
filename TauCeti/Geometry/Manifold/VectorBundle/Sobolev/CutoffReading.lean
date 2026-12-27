@@ -264,7 +264,7 @@ theorem exists_norm_ofContMDiffSection_le_sum_norm_toBesselPotentialSpaceCLM (k 
         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
         LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
       conv_lhs => rw [← b.sum_repr (A.coord i u y)]
-      rw [map_sum, Finsupp.finsetSum_apply]
+      rw [map_sum, sum_apply]
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
     rw [mul_assoc]

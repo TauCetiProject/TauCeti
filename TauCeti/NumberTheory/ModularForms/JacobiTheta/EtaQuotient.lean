@@ -51,7 +51,7 @@ noncomputable def thetaEtaExp : ℕ →₀ ℤ :=
 `δ = 1` or `δ = 4`, and `0` elsewhere. -/
 theorem thetaEtaExp_def (δ : ℕ) :
     thetaEtaExp δ = if δ = 2 then 5 else if δ = 1 ∨ δ = 4 then -2 else 0 := by
-  simp only [thetaEtaExp, Finsupp.add_apply, Finsupp.single_apply]
+  simp only [thetaEtaExp, add_apply, Finsupp.single_apply]
   split_ifs <;> omega
 
 /-- The support of `thetaEtaExp` is `{1, 2, 4}`. -/

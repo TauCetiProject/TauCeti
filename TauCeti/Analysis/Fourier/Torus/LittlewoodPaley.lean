@@ -224,7 +224,7 @@ theorem mFourierCoeff_sum_littlewoodPaleyBlock_range (N : ℕ) (f : L²(UnitAddT
     mFourierCoeff ((∑ j ∈ Finset.range (N + 1), littlewoodPaleyBlock φ j) f) n =
       φ (((2 : ℝ) ^ N)⁻¹ • latticePoint n) * mFourierCoeff f n := by
   simp only [littlewoodPaleyBlock_eq_fourierMultiplier, ← map_sum,
-    mFourierCoeff_fourierMultiplier, lp.coeFn_sum, Finset.sum_apply, littlewoodPaleySymbol_apply]
+    mFourierCoeff_fourierMultiplier, FunLike.coe_sum, Finset.sum_apply, littlewoodPaleySymbol_apply]
   rw [← Complex.ofReal_sum, φ.sum_inhomogeneousLittlewoodPaley_range]
 
 /-- The low-pass truncation `∑_{k ≤ M} Δₖ f` has no Fourier coefficients at frequencies of norm
@@ -251,7 +251,7 @@ theorem tendsto_sum_littlewoodPaleyBlock (f : L²(UnitAddTorus d)) :
     refine lp.norm_le_of_forall_le zero_le_one fun n ↦ ?_
     rcases N with _ | N
     · simp
-    · simp only [lp.coeFn_sum, Finset.sum_apply, littlewoodPaleySymbol_apply,
+    · simp only [FunLike.coe_sum, Finset.sum_apply, littlewoodPaleySymbol_apply,
         ← Complex.ofReal_sum, φ.sum_inhomogeneousLittlewoodPaley_range, Complex.norm_real,
         Real.norm_eq_abs, abs_of_nonneg (φ.nonneg)]
       exact φ.le_one
@@ -259,7 +259,7 @@ theorem tendsto_sum_littlewoodPaleyBlock (f : L²(UnitAddTorus d)) :
   simpa using tendsto_fourierMultiplier_apply (m₀ := 1) (Eventually.of_forall hbound)
     (fun n ↦ ((Complex.continuous_ofReal.tendsto 1).comp
         (φ.hasSum_inhomogeneousLittlewoodPaley (latticePoint n)).tendsto_sum_nat).congr fun N ↦ by
-      rw [lp.coeFn_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       simp) f
 
 /-! ### Almost orthogonality -/
@@ -319,7 +319,7 @@ theorem sum_littlewoodPaleyBlock_littlewoodPaleyBlock
   have hsym : (∑ k ∈ Finset.Ico (j + 1 - L) (j + L), littlewoodPaleySymbol φ k) *
       littlewoodPaleySymbol φ j = littlewoodPaleySymbol φ j := by
     ext n
-    simp only [lp.infty_coeFn_mul, Pi.mul_apply, lp.coeFn_sum, Finset.sum_apply,
+    simp only [FunLike.coe_mul, Pi.mul_apply, FunLike.coe_sum, Finset.sum_apply,
       littlewoodPaleySymbol_apply, ← Complex.ofReal_sum, ← Complex.ofReal_mul,
       ← φ.enlargedLittlewoodPaley_apply,
       φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley hL]
@@ -453,7 +453,7 @@ theorem eLpNorm_sum_littlewoodPaleyBlock_range_le (N : ℕ) {p : ℝ≥0∞} (hp
     simp [σ, ← Complex.ofReal_sum, φ.sum_inhomogeneousLittlewoodPaley_range]
   have h := eLpNorm_fourierMultiplier_le σ
     (m := ∑ j ∈ Finset.range (N + 1), littlewoodPaleySymbol φ j) (fun n ↦ by
-      rw [hσ, lp.coeFn_sum, Finset.sum_apply]
+      rw [hσ, FunLike.coe_sum, Finset.sum_apply]
       simp [← Complex.ofReal_sum, φ.sum_inhomogeneousLittlewoodPaley_range]) hp f
   rw [hσ, TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ)) hc] at h
   simpa only [littlewoodPaleyBlock_eq_fourierMultiplier, map_sum] using h

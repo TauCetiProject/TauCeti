@@ -45,6 +45,8 @@ orientations of `M` to those of `N` with `φ (-o) = -φ o` transports orientatio
 * `LinearEquiv.orientationLineCongr`: transport of orientation lines along a linear isomorphism.
 * `TauCeti.orientationLineCongrOfMap`: transport of orientation lines along a map of
   orientations commuting with negation.
+* `TauCeti.orientationLineSelf`: the generator of the orientation line of the scalars, with value
+  `1` at the orientation of the basis `1`.
 
 ## Main results
 
@@ -303,5 +305,30 @@ theorem orientationLineCongrOfMap_map (e : M ≃ₗ[𝕜] N) (hN' : Fintype.card
     rw [orientationLineCongrOfMap_apply_map, LinearEquiv.orientationLineCongr_apply_map])
 
 end MapNeg
+
+/-! ### The orientation line of the scalars -/
+
+section Self
+
+variable (R : Type*) [Ring R] (𝕜 : Type*) [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+
+/-- The generator of the orientation line of the scalar field `𝕜`, viewed as a line over itself:
+the element with value `1` at the orientation of the basis `1`
+(`TauCeti.orientationLineSelf_apply_singleton`). When a trajectory space is cut out by a
+comparison map whose flow-line component takes values in `𝕜`, it is the coefficient of that
+canonically oriented line. -/
+noncomputable def orientationLineSelf : orientationLine R 𝕜 𝕜 (Fin 1) :=
+  ((Basis.singleton (Fin 1) 𝕜).orientation.orientationLineEquiv R
+    ((Fintype.card_fin 1).trans (finrank_self 𝕜).symm)).symm 1
+
+/-- The generator of the orientation line of the scalars takes the value `1` at the orientation of
+the basis `1`. -/
+@[simp]
+theorem orientationLineSelf_apply_singleton :
+    (orientationLineSelf R 𝕜 : Orientation 𝕜 𝕜 (Fin 1) → R)
+      (Basis.singleton (Fin 1) 𝕜).orientation = 1 :=
+  Orientation.orientationLineEquiv_symm_apply_self 1
+
+end Self
 
 end TauCeti

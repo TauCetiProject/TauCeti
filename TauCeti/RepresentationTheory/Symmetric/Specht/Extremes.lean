@@ -13,17 +13,16 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 /-!
 # The Specht modules of the one-row and the one-column shape
 
-The two extreme partitions of `n` are the single row `(n)` and the single column `(1ⁿ)`, and their
-Specht modules are the two representations of `Sₙ` that are visible without any representation
-theory: the trivial one and the sign one.  This file proves that for the **polytabloid**
-presentation `S^μ`, the span of the polytabloids inside the Young permutation module `M^μ`, and
-then for the partition-indexed packaging `TauCeti.spechtModule` that the classification of the
-irreducibles is stated in.  It also reads off the two rows `χ^{(n)} = 1` and `χ^{(1ⁿ)} = sgn` of
-the integer character table of `Sₙ`.
+Over any commutative ring `R`, the Specht modules of the single row `(n)` and the single column
+`(1ⁿ)` carry the trivial and sign actions of `Sₙ`, respectively.  We prove this first for the
+**polytabloid** presentation `S^μ`, the span of the polytabloids inside the Young permutation
+module `M^μ`, and then for the partition-indexed packaging `TauCeti.spechtModule`.  Specializing
+to `ℚ` gives the two rows `χ^{(n)} = 1` and `χ^{(1ⁿ)} = sgn` of the integer character table of `Sₙ`.
 
 The mechanism is the same on both shapes: the orbit of a single polytabloid `e_t` consists of
-scalar multiples of `e_t`, so the Specht module is the line `ℚ ∙ e_t` and the symmetric group acts
-on it through those scalars.  What differs is where the scalars come from.
+scalar multiples of `e_t`, so the Specht module is `R ∙ e_t` and the symmetric group acts on it
+through those scalars.  The coefficient of `{t}` in `r • e_t` is `r`, so the span is free of rank
+one even when `R` has zero divisors.  What differs is where the scalars come from.
 
 * On a shape with **at most one row** the column group of `t` is trivial, so `e_t` is the bare
   tabloid `{t}` (`TauCeti.YoungTableau.polytabloid_eq_single_of_colSubgroup_eq_bot`); and the row
@@ -44,22 +43,22 @@ about `spechtSubrepresentation μ` alone is stated on the diagram, as `μ.colLen
 below feed those hypotheses with `YoungDiagram.colLen_ofPartition_indiscrete_le_one` and
 `YoungDiagram.rowLen_ofPartition_ones_le_one`.  The two hypotheses are compatible rather than
 exclusive: on the empty diagram both hold, and there `Sₙ` is trivial and so are both characters.
+In characteristic two the sign action is trivial for every `n`.
 
 "Is the trivial representation" and "is the sign representation" are stated the way the ideal file
-states them, as the action formula together with the dimension: a line on which `σ` acts by `1`
-resp. by `sgn σ`.  No isomorphism with a separately constructed model object is built here.  The
-third named small irreducible, the standard representation `S^{(n-1,1)}`, is not treated here
-either; it is not a line and needs the tabloid combinatorics of the two-row shape, which is
+states them, as the action formula together with the rank: a line on which `σ` acts by `1`
+resp. by `sgn σ`.  No isomorphism with a separately constructed model object is built here.
+For the standard representation `S^{(n-1,1)}` over `ℚ`, see
 `TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow`.
 
 ## Main results
 
 * `TauCeti.spechtSubrepresentation_toRepresentation_eq_trivial`: **`S^{(n)}` is the trivial
-  representation**, and `TauCeti.finrank_spechtSubrepresentation_of_colLen_le_one` that it is a
-  line.
+  representation**. `TauCeti.finrank_spechtSubrepresentation_of_colLen_le_one` shows that it
+  has rank one.
 * `TauCeti.spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one`: **`S^{(1ⁿ)}` is the
-  sign representation**, and `TauCeti.finrank_spechtSubrepresentation_of_rowLen_le_one` that it too
-  is a line.
+  sign representation**. `TauCeti.finrank_spechtSubrepresentation_of_rowLen_le_one` shows that
+  it has rank one.
 * `TauCeti.spechtModule_indiscrete_ρ_apply`, `TauCeti.finrank_spechtModule_indiscrete`,
   `TauCeti.spechtModule_ones_ρ_apply` and `TauCeti.finrank_spechtModule_ones`: the same four
   statements for the partition-indexed Specht modules `S^{(n)}` and `S^{(1ⁿ)}`.
@@ -81,9 +80,11 @@ namespace TauCeti
 
 open Module
 
-namespace YoungTableau
+section CommRing
 
-variable {μ : YoungDiagram}
+variable {R : Type*} [CommRing R] {μ : YoungDiagram}
+
+namespace YoungTableau
 
 /-! ## The polytabloids of the two extreme shapes -/
 
@@ -96,8 +97,8 @@ polytabloid is the bare tabloid, and the row group, which is everything, is its 
 @[simp]
 theorem permutationModule_ρ_polytabloid_of_rowSubgroup_eq_top (t : YoungTableau μ)
     (h : rowSubgroup t = ⊤) (σ : Equiv.Perm (Fin μ.card)) :
-    (dsimp% only ((permutationModule (R := ℚ) (shapePartition μ)).ρ σ (polytabloid (R := ℚ) t)))
-      = polytabloid (R := ℚ) t := by
+    (dsimp% only ((permutationModule (R := R) (shapePartition μ)).ρ σ (polytabloid (R := R) t))) =
+      polytabloid (R := R) t := by
   have hmem : σ ∈ rowSubgroup t := by rw [h]; exact Subgroup.mem_top σ
   rw [polytabloid_eq_single_of_colSubgroup_eq_bot t
       (colSubgroup_eq_bot_of_rowSubgroup_eq_top t h),
@@ -108,8 +109,8 @@ sign: every permutation is then a column permutation of `t`. -/
 @[simp]
 theorem permutationModule_ρ_polytabloid_of_colSubgroup_eq_top (t : YoungTableau μ)
     (h : colSubgroup t = ⊤) (σ : Equiv.Perm (Fin μ.card)) :
-    (dsimp% only ((permutationModule (R := ℚ) (shapePartition μ)).ρ σ (polytabloid (R := ℚ) t))) =
-      ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) t := by
+    (dsimp% only ((permutationModule (R := R) (shapePartition μ)).ρ σ (polytabloid (R := R) t))) =
+      ((Equiv.Perm.sign σ : ℤ) : R) • polytabloid (R := R) t := by
   have hmem : σ ∈ colSubgroup t := by rw [h]; exact Subgroup.mem_top σ
   rw [← polytabloid_relabel σ t, polytabloid_relabel_of_mem_colSubgroup hmem]
 
@@ -117,44 +118,42 @@ end YoungTableau
 
 open YoungTableau
 
-variable {μ : YoungDiagram}
+/-! ## A Specht module whose generating polytabloid is scaled by the group
 
-/-! ## A Specht module whose generating polytabloid is a group eigenvector
+Both extreme shapes are instances of one situation: every group element `σ` scales `e_t` by `χ σ`.
+Then the orbit of `e_t` spans the line through it, so that line is the whole Specht module and
+the group acts on it through `χ`. -/
 
-Both extreme shapes are instances of one situation: the polytabloid `e_t` is an eigenvector of
-every group element, with eigenvalue `χ σ`.  Then the orbit of `e_t` spans the line through it, so
-that line is the whole Specht module and the group acts on it through `χ`. -/
-
-variable {χ : Equiv.Perm (Fin μ.card) → ℚ}
+variable {χ : Equiv.Perm (Fin μ.card) → R}
 
 /-- If the group scales the polytabloid of `t`, the Specht module is the line through it: the
 Specht module is the span of that orbit. -/
 private theorem spechtSubrepresentation_toSubmodule_eq_span (t : YoungTableau μ)
-    (h : ∀ σ, (permutationModule (R := ℚ) (shapePartition μ)).ρ σ (polytabloid (R := ℚ) t) = χ σ
-      • polytabloid (R := ℚ) t) :
-    (spechtSubrepresentation (R := ℚ) μ).toSubmodule = ℚ ∙ polytabloid (R := ℚ) t := by
+    (h : ∀ σ, (permutationModule (R := R) (shapePartition μ)).ρ σ (polytabloid (R := R) t) =
+      χ σ • polytabloid (R := R) t) :
+    (spechtSubrepresentation (R := R) μ).toSubmodule = R ∙ polytabloid (R := R) t := by
   rw [spechtSubrepresentation_eq_span_orbit t]
   refine le_antisymm (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun σ => ?_)) ?_
   · exact SetLike.mem_coe.mpr (Submodule.mem_span_singleton.mpr ⟨χ σ, (h σ).symm⟩)
   · rw [Submodule.span_singleton_le_iff_mem]
     exact Submodule.subset_span ⟨1, by simp⟩
 
-/-- A Specht module generated by a group eigenvector is a line. -/
+/-- If a single polytabloid spans the Specht module, the module has rank one over `R`. -/
 private theorem finrank_spechtSubrepresentation_eq_one (t : YoungTableau μ)
-    (h : ∀ σ, (permutationModule (R := ℚ) (shapePartition μ)).ρ σ (polytabloid (R := ℚ) t) = χ σ
-      • polytabloid (R := ℚ) t) :
-    finrank ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule = 1 := by
-  rw [spechtSubrepresentation_toSubmodule_eq_span t h]
-  exact finrank_span_singleton (polytabloid_ne_zero t)
+    (h : (spechtSubrepresentation (R := R) μ).toSubmodule = R ∙ polytabloid (R := R) t) :
+    finrank R (spechtSubrepresentation (R := R) μ).toSubmodule = 1 := by
+  rw [h, LinearMap.span_singleton_eq_range,
+    LinearMap.finrank_range_of_inj (toSpanSingleton_polytabloid_injective (R := R) t),
+    CommSemiring.finrank_self]
 
-/-- A Specht module generated by a group eigenvector carries the action by that eigenvalue. -/
+/-- If the group scales a polytabloid, it acts by the same scalars on the Specht module. -/
 private theorem spechtSubrepresentation_toRepresentation_apply (t : YoungTableau μ)
-    (h : ∀ σ, (permutationModule (R := ℚ) (shapePartition μ)).ρ σ (polytabloid (R := ℚ) t) = χ σ
-      • polytabloid (R := ℚ) t)
-    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) :
-    (spechtSubrepresentation (R := ℚ) μ).toRepresentation σ x = χ σ • x := by
-  have hx : (x : (permutationModule (R := ℚ) (shapePartition μ)).V) ∈ ℚ ∙ polytabloid (R := ℚ) t
-    := by
+    (h : ∀ σ, (permutationModule (R := R) (shapePartition μ)).ρ σ (polytabloid (R := R) t) =
+      χ σ • polytabloid (R := R) t)
+    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    (spechtSubrepresentation (R := R) μ).toRepresentation σ x = χ σ • x := by
+  have hx : (x : (permutationModule (R := R) (shapePartition μ)).V) ∈
+      R ∙ polytabloid (R := R) t := by
     rw [← spechtSubrepresentation_toSubmodule_eq_span t h]
     exact x.property
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hx
@@ -168,36 +167,36 @@ private theorem spechtSubrepresentation_toRepresentation_apply (t : YoungTableau
 polytabloids. -/
 theorem spechtSubrepresentation_toSubmodule_eq_span_of_rowSubgroup_eq_top (t : YoungTableau μ)
     (h : rowSubgroup t = ⊤) :
-    (spechtSubrepresentation (R := ℚ) μ).toSubmodule = ℚ ∙ polytabloid (R := ℚ) t :=
-  spechtSubrepresentation_toSubmodule_eq_span (χ := fun _ => 1) t fun σ => by
+    (spechtSubrepresentation (R := R) μ).toSubmodule = R ∙ polytabloid (R := R) t :=
+  spechtSubrepresentation_toSubmodule_eq_span (χ := fun _ => (1 : R)) t fun σ => by
     rw [one_smul, permutationModule_ρ_polytabloid_of_rowSubgroup_eq_top t h]
 
-/-- The Specht module of a shape with at most one row is a line. -/
+/-- The Specht module of a shape with at most one row has rank one. -/
 theorem finrank_spechtSubrepresentation_of_colLen_le_one (h : μ.colLen 0 ≤ 1) :
-    finrank ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule = 1 := by
+    finrank R (spechtSubrepresentation (R := R) μ).toSubmodule = 1 := by
   obtain ⟨t⟩ := YoungTableau.nonempty μ
-  exact finrank_spechtSubrepresentation_eq_one (χ := fun _ => 1) t fun σ => by
-    rw [one_smul,
-      permutationModule_ρ_polytabloid_of_rowSubgroup_eq_top t ((rowSubgroup_eq_top_iff t).mpr h)]
+  exact finrank_spechtSubrepresentation_eq_one t
+    (spechtSubrepresentation_toSubmodule_eq_span_of_rowSubgroup_eq_top t
+      ((rowSubgroup_eq_top_iff t).mpr h))
 
 /-- The symmetric group fixes the Specht module of a shape with at most one row pointwise. -/
 theorem spechtSubrepresentation_toRepresentation_apply_of_colLen_le_one (h : μ.colLen 0 ≤ 1)
-    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) :
-    (spechtSubrepresentation (R := ℚ) μ).toRepresentation σ x = x := by
+    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    (spechtSubrepresentation (R := R) μ).toRepresentation σ x = x := by
   obtain ⟨t⟩ := YoungTableau.nonempty μ
-  refine (spechtSubrepresentation_toRepresentation_apply (χ := fun _ => 1) t (fun σ => ?_) σ
-    x).trans (one_smul ℚ x)
+  refine (spechtSubrepresentation_toRepresentation_apply (χ := fun _ => (1 : R)) t
+    (fun σ => ?_) σ x).trans (one_smul R x)
   rw [one_smul,
     permutationModule_ρ_polytabloid_of_rowSubgroup_eq_top t ((rowSubgroup_eq_top_iff t).mpr h)]
 
 /-- **`S^{(n)}` is the trivial representation**: on a shape with at most one row the symmetric
 group acts trivially on the span of the polytabloids.  Together with
 `TauCeti.finrank_spechtSubrepresentation_of_colLen_le_one` this identifies it as the
-one-dimensional trivial representation. -/
+rank-one trivial representation. -/
 theorem spechtSubrepresentation_toRepresentation_eq_trivial (h : μ.colLen 0 ≤ 1) :
-    (spechtSubrepresentation (R := ℚ) μ).toRepresentation =
-      Representation.trivial ℚ (Equiv.Perm (Fin μ.card))
-        (spechtSubrepresentation (R := ℚ) μ).toSubmodule := by
+    (spechtSubrepresentation (R := R) μ).toRepresentation =
+      Representation.trivial R (Equiv.Perm (Fin μ.card))
+        (spechtSubrepresentation (R := R) μ).toSubmodule := by
   refine DFunLike.ext _ _ fun σ => LinearMap.ext fun x => ?_
   rw [spechtSubrepresentation_toRepresentation_apply_of_colLen_le_one h,
     Representation.trivial_apply]
@@ -208,30 +207,30 @@ theorem spechtSubrepresentation_toRepresentation_eq_trivial (h : μ.colLen 0 ≤
 polytabloids. -/
 theorem spechtSubrepresentation_toSubmodule_eq_span_of_colSubgroup_eq_top (t : YoungTableau μ)
     (h : colSubgroup t = ⊤) :
-    (spechtSubrepresentation (R := ℚ) μ).toSubmodule = ℚ ∙ polytabloid (R := ℚ) t :=
+    (spechtSubrepresentation (R := R) μ).toSubmodule = R ∙ polytabloid (R := R) t :=
   spechtSubrepresentation_toSubmodule_eq_span
-    (χ := fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ)) t
+    (χ := fun σ => ((Equiv.Perm.sign σ : ℤ) : R)) t
     (permutationModule_ρ_polytabloid_of_colSubgroup_eq_top t h)
 
-/-- The Specht module of a shape with at most one column is a line. -/
+/-- The Specht module of a shape with at most one column has rank one. -/
 theorem finrank_spechtSubrepresentation_of_rowLen_le_one (h : μ.rowLen 0 ≤ 1) :
-    finrank ℚ (spechtSubrepresentation (R := ℚ) μ).toSubmodule = 1 := by
+    finrank R (spechtSubrepresentation (R := R) μ).toSubmodule = 1 := by
   obtain ⟨t⟩ := YoungTableau.nonempty μ
-  exact finrank_spechtSubrepresentation_eq_one
-    (χ := fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ)) t
-    (permutationModule_ρ_polytabloid_of_colSubgroup_eq_top t ((colSubgroup_eq_top_iff t).mpr h))
+  exact finrank_spechtSubrepresentation_eq_one t
+    (spechtSubrepresentation_toSubmodule_eq_span_of_colSubgroup_eq_top t
+      ((colSubgroup_eq_top_iff t).mpr h))
 
 /-- **`S^{(1ⁿ)}` is the sign representation**: on a shape with at most one column the symmetric
 group acts on the span of the polytabloids through the sign character.  Together with
 `TauCeti.finrank_spechtSubrepresentation_of_rowLen_le_one` this identifies it as the
-one-dimensional sign representation. -/
+rank-one sign representation. -/
 theorem spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one (h : μ.rowLen 0 ≤ 1)
-    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := ℚ) μ).toSubmodule) :
-    (spechtSubrepresentation (R := ℚ) μ).toRepresentation σ x = ((Equiv.Perm.sign σ : ℤ) : ℚ) •
-      x := by
+    (σ : Equiv.Perm (Fin μ.card)) (x : (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    (spechtSubrepresentation (R := R) μ).toRepresentation σ x =
+      ((Equiv.Perm.sign σ : ℤ) : R) • x := by
   obtain ⟨t⟩ := YoungTableau.nonempty μ
   exact spechtSubrepresentation_toRepresentation_apply
-    (χ := fun σ => ((Equiv.Perm.sign σ : ℤ) : ℚ)) t
+    (χ := fun σ => ((Equiv.Perm.sign σ : ℤ) : R)) t
     (permutationModule_ρ_polytabloid_of_colSubgroup_eq_top t ((colSubgroup_eq_top_iff t).mpr h))
     σ x
 
@@ -241,10 +240,10 @@ theorem spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one (h : μ.
 -- of the Specht subrepresentation by `FGModuleCat.of_carrier`, and then, wherever
 -- `TauCeti.finrank_spechtSubrepresentation` is imported, the dimension to a `standardCount`, so
 -- the plain left-hand side is never looked up. The pattern follows #8642.
-/-- **`S^{(n)}` is a line.** -/
+/-- **`S^{(n)}` has rank one.** -/
 @[simp↓]
 theorem finrank_spechtModule_indiscrete (n : ℕ) :
-    finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.indiscrete n)) = 1 :=
+    finrank R (spechtModule (R := R) (Nat.Partition.indiscrete n)) = 1 :=
   finrank_spechtSubrepresentation_of_colLen_le_one
     (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
 
@@ -254,25 +253,25 @@ This is not a `simp` lemma: `TauCeti.spechtModule` is an `abbrev` for an `FDRep.
 `FDRep.of_ρ'` already rewrites its left-hand side to the action of
 `TauCeti.spechtSubrepresentation` along the relabelling. -/
 theorem spechtModule_indiscrete_ρ_apply (n : ℕ) (σ : Equiv.Perm (Fin n))
-    (x : spechtModule (R := ℚ) (Nat.Partition.indiscrete n)) :
-    (spechtModule (R := ℚ) (Nat.Partition.indiscrete n)).ρ σ x = x :=
-  spechtSubrepresentation_toRepresentation_apply_of_colLen_le_one
-    (YoungDiagram.colLen_ofPartition_indiscrete_le_one n) _ x
+    (x : spechtModule (R := R) (Nat.Partition.indiscrete n)) :
+    (spechtModule (R := R) (Nat.Partition.indiscrete n)).ρ σ x = x := by
+  rw [spechtModule_ρ_apply, spechtSubrepresentation_toRepresentation_apply_of_colLen_le_one
+    (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)]
 
 /-- **`S^{(n)}` is the trivial representation**, in the extensional form its character is read
 off. -/
 theorem spechtModule_indiscrete_ρ_eq_trivial (n : ℕ) :
-    (spechtModule (R := ℚ) (Nat.Partition.indiscrete n)).ρ =
-      Representation.trivial ℚ (Equiv.Perm (Fin n))
-        (spechtModule (R := ℚ) (Nat.Partition.indiscrete n)) :=
+    (spechtModule (R := R) (Nat.Partition.indiscrete n)).ρ =
+      Representation.trivial R (Equiv.Perm (Fin n))
+        (spechtModule (R := R) (Nat.Partition.indiscrete n)) :=
   DFunLike.ext _ _ fun σ => LinearMap.ext fun x => by
     rw [spechtModule_indiscrete_ρ_apply, Representation.trivial_apply]
 
 -- A pre-lemma (`simp↓`), for the reason given at `finrank_spechtModule_indiscrete`.
-/-- **`S^{(1ⁿ)}` is a line.** -/
+/-- **`S^{(1ⁿ)}` has rank one.** -/
 @[simp↓]
 theorem finrank_spechtModule_ones (n : ℕ) :
-    finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.ones n)) = 1 :=
+    finrank R (spechtModule (R := R) (Nat.Partition.ones n)) = 1 :=
   finrank_spechtSubrepresentation_of_rowLen_le_one
     (YoungDiagram.rowLen_ofPartition_ones_le_one n 0)
 
@@ -283,12 +282,12 @@ character.  The sign is unchanged by the relabelling
 This is not a `simp` lemma, for the reason given at
 `TauCeti.spechtModule_indiscrete_ρ_apply`. -/
 theorem spechtModule_ones_ρ_apply (n : ℕ) (σ : Equiv.Perm (Fin n))
-    (x : spechtModule (R := ℚ) (Nat.Partition.ones n)) :
-    (spechtModule (R := ℚ) (Nat.Partition.ones n)).ρ σ x = ((Equiv.Perm.sign σ : ℤ) : ℚ) • x := by
-  have h := spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one
-    (YoungDiagram.rowLen_ofPartition_ones_le_one n 0)
-    ((finCongr (YoungDiagram.card_ofPartition (Nat.Partition.ones n)).symm).permCongrHom σ) x
-  rwa [Equiv.permCongrHom_coe, Equiv.Perm.sign_permCongr] at h
+    (x : spechtModule (R := R) (Nat.Partition.ones n)) :
+    (spechtModule (R := R) (Nat.Partition.ones n)).ρ σ x = ((Equiv.Perm.sign σ : ℤ) : R) • x := by
+  rw [spechtModule_ρ_apply, spechtSubrepresentation_toRepresentation_apply_of_rowLen_le_one
+    (YoungDiagram.rowLen_ofPartition_ones_le_one n 0), Equiv.Perm.sign_permCongr]
+
+end CommRing
 
 /-! ## The two extreme rows of the character table of `Sₙ` -/
 

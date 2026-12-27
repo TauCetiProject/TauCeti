@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
+import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
 
 /-!
 # Evaluating power series at a root of a distinguished polynomial

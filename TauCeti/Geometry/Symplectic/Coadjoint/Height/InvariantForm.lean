@@ -28,7 +28,7 @@ Write `μ x = B q`; for a separating `B` such a `q ∈ 𝔤` exists and is uniqu
 * at a critical point the Morse index of `f_X` is the negative index of the height Hessian
   `h_(q,X)(A, C) = -B(⁅A, q⁆, ⁅C, X⁆)` (`LinearMap.BilinForm.heightHessian`)
   (`manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sigNeg`), and the critical point
-  is nondegenerate exactly when the kernel of `h_(q,X)` is the centralizer of `q`
+  is nondegenerate exactly when the kernel of `h_(q,X)` is the infinitesimal stabilizer of `B q`
   (`isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff_ker`).
 
 The evaluation of these statements at torus points of a root-plane decomposition is in
@@ -41,7 +41,7 @@ The evaluation of these statements at torus points of a root-plane decomposition
 * `Module.Dual.manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sigNeg`: the Morse
   index of a height is the negative index of the height Hessian.
 * `Module.Dual.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff_ker`:
-  nondegenerate critical points of a height through a separating invariant form.
+  nondegenerate critical points of a height through an invariant form.
 
 ## References
 
@@ -99,24 +99,27 @@ theorem manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sigNeg
       rw [LinearMap.BilinMap.toQuadraticMap_apply, hq,
         LinearMap.BilinForm.heightHessian_apply_eq_apply_lie_lie hB]
 
-/-- **Nondegenerate critical points of a height through an invariant form.** If `μ x = B q` for a
-separating invariant form `B` and `⁅X, q⁆ = 0`, then `x` is a nondegenerate critical point of the
-height `f_X` exactly when the kernel of the height Hessian `h_(q,X)` is the centralizer of `q`. -/
+/-- **Nondegenerate critical points of a height through an invariant form.** If `μ x = B q`
+and `X` fixes `B q` infinitesimally, then `x` is a nondegenerate critical point of `f_X` exactly
+when the kernel of `h_(q,X)` is the infinitesimal stabilizer of `B q`. -/
 theorem isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff_ker
-    (hB : B.lieInvariant (GroupLieAlgebra I G)) (hsep : B.SeparatingLeft)
-    (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) (hXq : ⁅X, q⁆ = 0) :
+    (hB : B.lieInvariant (GroupLieAlgebra I G))
+    (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) (hXq : ⁅X, B q⁆ = 0) :
     IsManifoldNondegenerateCriticalPoint
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) x ↔
-      LinearMap.ker (B.heightHessian q X) = LinearMap.ker (LieAlgebra.ad ℝ _ q) := by
+      LinearMap.ker (B.heightHessian q X) =
+        (lieAnnihilator ℝ (GroupLieAlgebra I G) (B q)).toSubmodule := by
+  have hle : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B q)).toSubmodule ≤
+      LinearMap.ker (B.heightHessian q X) := by
+    intro ξ hξ
+    rw [LieSubalgebra.mem_toSubmodule, hB.mem_lieAnnihilator_iff] at hξ
+    ext η
+    simp [hξ]
   rw [isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff
-      (by rw [hq, hB.lie_apply_eq, hXq, map_zero]),
-    le_antisymm_iff, and_iff_left LinearMap.BilinForm.ker_ad_le_ker_heightHessian]
-  -- Both sides say that every `ξ` in the kernel of `h_(q,X)` commutes with `q`.
+      (by rw [hq, hXq]), le_antisymm_iff, and_iff_left hle]
   refine forall_congr' fun ξ ↦ ?_
-  rw [LinearMap.mem_ker, LinearMap.mem_ker, LieAlgebra.ad_apply, ← lie_skew, neg_eq_zero, hq,
-    hB.lie_apply_eq, ← LinearMap.mem_ker (f := B), LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep,
-    Submodule.mem_bot]
+  rw [LinearMap.mem_ker, LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, hq]
   refine imp_congr ⟨fun h ↦ LinearMap.ext fun η ↦ ?_, fun h η ↦ ?_⟩ Iff.rfl
   · rw [LinearMap.BilinForm.heightHessian_apply_eq_apply_lie_lie hB, h η, LinearMap.zero_apply]
   · rw [← LinearMap.BilinForm.heightHessian_apply_eq_apply_lie_lie hB, h, LinearMap.zero_apply]

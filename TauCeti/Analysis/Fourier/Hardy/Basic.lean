@@ -156,7 +156,7 @@ def hardyBasis : HilbertBasis ℕ ℂ HardySpace :=
     rw [map_zero]
     apply lp.ext
     funext n
-    simp only [lp.coeFn_zero, Pi.zero_apply, AddCircle.fourierBasis_repr]
+    simp only [FunLike.coe_zero, Pi.zero_apply, AddCircle.fourierBasis_repr]
     by_cases hn : 0 ≤ n
     · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
       rw [← inner_fourierBasis_left]
@@ -327,7 +327,7 @@ private theorem orthogonal_span_negativeMode_eq_bot :
   rw [map_zero]
   apply lp.ext
   funext n
-  simp only [lp.coeFn_zero, Pi.zero_apply, AddCircle.fourierBasis_repr]
+  simp only [FunLike.coe_zero, Pi.zero_apply, AddCircle.fourierBasis_repr]
   by_cases hn : n < 0
   · obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -n - 1)
     have heq : n = -(k : ℤ) - 1 := by omega

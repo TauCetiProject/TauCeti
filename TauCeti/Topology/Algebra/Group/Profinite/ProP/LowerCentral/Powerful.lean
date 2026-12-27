@@ -155,7 +155,7 @@ theorem IsPowerful.gradedPow_gradedBracket_zero_zero (hp : p.Prime) (hG : IsPowe
   rcases hp.eq_two_or_odd' with rfl | hodd
   · -- Both sides vanish: `[x, y] = 0`, and then `[π x, y] = π [x, y] + [[x, y], x] = 0`.
     have h := gradedPow_gradedBracket_zero_zero x y
-    simp only [hG.gradedBracket_zero_zero_eq_zero_of_two x y, map_zero, AddMonoidHom.zero_apply,
+    simp only [hG.gradedBracket_zero_zero_eq_zero_of_two x y, map_zero, zero_apply,
       smul_zero, add_zero, gradedPow_zero] at h ⊢
     exact h
   · exact gradedPow_gradedBracket_left_zero_of_odd hodd x y

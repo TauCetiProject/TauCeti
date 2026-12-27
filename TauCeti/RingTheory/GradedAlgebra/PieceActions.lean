@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.RingTheory.GradedAlgebra.Internal
 
 /-!
 # Multiplication actions on homogeneous pieces
@@ -35,6 +36,18 @@ section DegreeZero
 variable [CommSemiring k] [Semiring A] [Algebra k A]
     {ι : Type*} [AddMonoid ι] [DecidableEq ι]
     (G : InternalGrading k A ι) [SetLike.GradedMonoid G.piece]
+
+attribute [local instance] gradedAlgebra
+
+/-- The ground action agrees with the regular left action on the degree-zero algebra. -/
+local instance gradeZeroLeftTower : IsScalarTower k (G.piece 0) (G.piece 0) :=
+  inferInstanceAs (IsScalarTower k (SetLike.GradeZero.subalgebra G.piece)
+    (SetLike.GradeZero.subalgebra G.piece))
+
+/-- The ground action agrees with the regular right action on the degree-zero algebra. -/
+local instance gradeZeroRightTower : IsScalarTower k (G.piece 0)ᵐᵒᵖ (G.piece 0) :=
+  inferInstanceAs (IsScalarTower k (SetLike.GradeZero.subalgebra G.piece)ᵐᵒᵖ
+    (SetLike.GradeZero.subalgebra G.piece))
 
 /-- The degree-zero semiring acts on each piece by multiplication on the left. -/
 local instance pieceLeftModule (p : ι) : Module (G.piece 0) (G.piece p) := by

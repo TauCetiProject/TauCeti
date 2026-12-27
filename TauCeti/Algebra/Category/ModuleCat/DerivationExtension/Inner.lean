@@ -18,9 +18,9 @@ of the additive center. On a module with strict central character `χ`, they are
 comparing representatives of outer derivations.
 
 This file also lifts the inner comparisons to isomorphisms of the actual short complexes in
-the category of discrete modules, with identity, composition and inverse laws. No topology on
-the center or continuity of the map `c ↦ ad c` is required for these comparisons: continuity
-is required only of the derivations indexing the discrete self-extensions.
+the category of discrete modules, natural in the module, with identity, composition and inverse
+laws. No topology on the center or continuity of the map `c ↦ ad c` is required for these
+comparisons: continuity is required only of the derivations indexing the discrete self-extensions.
 
 The constructions use `DerivationExtension.innerEquiv`, `innerEquiv_trans` and
 `functorInnerIso` from `DerivationExtension.Basic`.
@@ -176,40 +176,34 @@ variable [TopologicalSpace A]
 /-- An actual inner change gives an isomorphism of short complexes in the category of
 discrete modules, fixing both endpoints. Its middle map is the specified inner comparison. -/
 def discreteInnerIso : discreteShortComplex hδ M ≅ discreteShortComplex hδ' M :=
-  ShortComplex.isoMk (Iso.refl _)
-    (ObjectProperty.isoMk (discreteModules A) (innerEquiv M.obj h).toModuleIso) (Iso.refl _)
-    (by
-      apply InducedCategory.hom_ext
-      simpa using ModuleCat.hom_ext (innerEquiv_comp_inlHom M.obj h).symm)
-    (by
-      apply InducedCategory.hom_ext
-      simpa using ModuleCat.hom_ext (sndHom_comp_innerEquiv M.obj h))
+  discreteShortComplexIsoMk hδ hδ' M (innerEquiv M.obj h)
+    (innerEquiv_comp_inlHom M.obj h) (sndHom_comp_innerEquiv M.obj h)
 
 @[simp]
 theorem discreteInnerIso_hom_τ₁ : (discreteInnerIso hδ hδ' h M).hom.τ₁ = 𝟙 M := by
-  rfl
+  rw [discreteInnerIso, discreteShortComplexIsoMk_hom_τ₁]
 
 @[simp]
 theorem discreteInnerIso_hom_τ₂ : (discreteInnerIso hδ hδ' h M).hom.τ₂ =
     ObjectProperty.homMk (ModuleCat.ofHom (innerEquiv M.obj h).toLinearMap) := by
-  rfl
+  simp [discreteInnerIso]
 
 @[simp]
 theorem discreteInnerIso_hom_τ₃ : (discreteInnerIso hδ hδ' h M).hom.τ₃ = 𝟙 M := by
-  rfl
+  rw [discreteInnerIso, discreteShortComplexIsoMk_hom_τ₃]
 
 @[simp]
 theorem discreteInnerIso_inv_τ₁ : (discreteInnerIso hδ hδ' h M).inv.τ₁ = 𝟙 M := by
-  rfl
+  rw [discreteInnerIso, discreteShortComplexIsoMk_inv_τ₁]
 
 @[simp]
 theorem discreteInnerIso_inv_τ₂ : (discreteInnerIso hδ hδ' h M).inv.τ₂ =
     ObjectProperty.homMk (ModuleCat.ofHom (innerEquiv M.obj h).symm.toLinearMap) := by
-  rfl
+  simp [discreteInnerIso]
 
 @[simp]
 theorem discreteInnerIso_inv_τ₃ : (discreteInnerIso hδ hδ' h M).inv.τ₃ = 𝟙 M := by
-  rfl
+  rw [discreteInnerIso, discreteShortComplexIsoMk_inv_τ₃]
 
 /-- The inclusion into all modules recovers the specified natural inner comparison, including
 both endpoint maps. -/
@@ -222,46 +216,52 @@ theorem mapShortComplex_discreteInnerIso :
   -- identifies these maps after reducing the short-complex object projections and wrappers.
   ext : 2 <;> simp <;> rfl
 
+/-- The isomorphisms `discreteInnerIso` are natural in the discrete module. -/
+def discreteFunctorInnerIso :
+    (discreteFunctor hδ : (discreteModules.{v} A).FullSubcategory ⥤ _) ≅ discreteFunctor hδ' :=
+  NatIso.ofComponents (discreteInnerIso hδ hδ' h) fun f ↦ by
+    ext : 1
+    · rw [ShortComplex.comp_τ₁, ShortComplex.comp_τ₁, discreteInnerIso_hom_τ₁,
+        discreteInnerIso_hom_τ₁]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+    · rw [ShortComplex.comp_τ₂, ShortComplex.comp_τ₂, discreteInnerIso_hom_τ₂,
+        discreteInnerIso_hom_τ₂]
+      exact InducedCategory.hom_ext <| ModuleCat.hom_ext (map_comp_innerEquiv _ h f.hom.hom).symm
+    · rw [ShortComplex.comp_τ₃, ShortComplex.comp_τ₃, discreteInnerIso_hom_τ₃,
+        discreteInnerIso_hom_τ₃]
+      exact (Category.comp_id f).trans (Category.id_comp f).symm
+
+@[simp]
+theorem discreteFunctorInnerIso_hom_app :
+    (discreteFunctorInnerIso hδ hδ' h).hom.app M = (discreteInnerIso hδ hδ' h M).hom :=
+  (rfl)
+
+@[simp]
+theorem discreteFunctorInnerIso_inv_app :
+    (discreteFunctorInnerIso hδ hδ' h).inv.app M = (discreteInnerIso hδ hδ' h M).inv :=
+  (rfl)
+
 /-- The discrete inner comparison for zero is the identity of the whole short complex. -/
 @[simp]
 theorem discreteInnerIso_zero (h : δ = δ + innerDerivation R (0 : A)) :
     discreteInnerIso hδ hδ h M = Iso.refl _ := by
-  ext : 2
-  · simp [discreteShortComplex]
-  · rw [discreteInnerIso_hom_τ₂, innerEquiv_zero, Iso.refl_hom, ShortComplex.id_τ₂]
-    -- Normalize the middle object so the underlying ModuleCat identity lemma applies.
-    dsimp only [discreteShortComplex]
-    apply InducedCategory.hom_ext
-    apply ModuleCat.hom_ext
-    simp only [LinearEquiv.refl_toLinearMap, ObjectProperty.FullSubcategory.id_hom,
-      ModuleCat.hom_id]
-    exact ConcreteCategory.hom_ofHom (C := ModuleCat A) _
-  · simp [discreteShortComplex]
+  apply discreteShortComplexIsoMk_eq_refl
+  exact innerEquiv_zero M.obj h
 
 /-- Successive inner changes compose by adding their actual indexing elements. -/
 theorem discreteInnerIso_trans (hδ'' : Continuous (δ'' : Module.End R A))
     (h' : δ'' = δ' + innerDerivation R b') :
     discreteInnerIso hδ hδ' h M ≪≫ discreteInnerIso hδ' hδ'' h' M =
       discreteInnerIso hδ hδ'' (b := b + b') (by rw [h', h, map_add, add_assoc]) M := by
-  ext : 2
-  · simp only [Iso.trans_hom, ShortComplex.comp_τ₁, discreteInnerIso_hom_τ₁]
-    exact Category.id_comp _
-  · apply InducedCategory.hom_ext
-    apply ModuleCat.hom_ext
-    exact congrArg LinearEquiv.toLinearMap (innerEquiv_trans M.obj h h')
-  · simp only [Iso.trans_hom, ShortComplex.comp_τ₃, discreteInnerIso_hom_τ₃]
-    exact Category.id_comp _
+  apply discreteShortComplexIsoMk_trans
+  exact innerEquiv_trans M.obj h h'
 
 /-- The inverse discrete comparison is indexed by the negative element. -/
 theorem discreteInnerIso_symm :
     (discreteInnerIso hδ hδ' h M).symm =
       discreteInnerIso hδ' hδ (b := -b) (by rw [h, map_neg, add_neg_cancel_right]) M := by
-  ext : 2
-  · rw [Iso.symm_hom, discreteInnerIso_inv_τ₁, discreteInnerIso_hom_τ₁]
-  · apply InducedCategory.hom_ext
-    apply ModuleCat.hom_ext
-    exact congrArg LinearEquiv.toLinearMap (innerEquiv_symm M.obj h)
-  · rw [Iso.symm_hom, discreteInnerIso_inv_τ₃, discreteInnerIso_hom_τ₃]
+  apply discreteShortComplexIsoMk_symm
+  exact innerEquiv_symm M.obj h
 
 end Discrete
 

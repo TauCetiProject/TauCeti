@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Statistics.Completeness.Symmetric
+public import TauCeti.Statistics.Samples.EmpiricalMean
 public import TauCeti.Statistics.Samples.UStatistic
 import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Symmetric UMVU estimators and U-statistics
@@ -25,7 +27,8 @@ mean) is the UMVU estimator of the mean in such a model whose laws have finite s
 the U-statistic with kernel `(x₁ - x₂)² / 2` (which is the sample variance with divisor `n - 1`)
 is the UMVU estimator of the variance in such a model whose laws have finite fourth moments; these
 moment conditions are what make the estimators square-integrable under every `Pⁿ`. This file
-does not prove these identifications of the U-statistics with the sample mean and variance.
+does not prove these identifications of the U-statistics with the sample mean and variance; it
+proves directly that the empirical mean of a square-integrable real observable is UMVU.
 
 ## Main results
 
@@ -35,6 +38,9 @@ does not prove these identifications of the U-statistics with the sample mean an
   square-integrable unbiased estimator is UMVU.
 * `TauCeti.isMinimumVarianceUnbiasedEstimator_uStatistic`: a square-integrable U-statistic is the
   UMVU estimator of `P ↦ ∫ h dPᵐ`.
+* `TauCeti.isMinimumVarianceUnbiasedEstimator_empiricalMean`: for a nonempty sample and a
+  measurable real observable with finite second moment under every `P ∈ C`, the empirical mean is
+  the UMVU estimator of `P ↦ ∫ x, f x ∂P`.
 
 ## Implementation notes
 
@@ -165,5 +171,32 @@ theorem isMinimumVarianceUnbiasedEstimator_uStatistic
     (isUnbiasedEstimator_uStatistic (fun P : C ↦ ((P : ProbabilityMeasure X) : Measure X)) hmn hh
       fun P ↦ hint P P.property)
     (fun P ↦ h2 P P.property) fun σ x ↦ uStatistic_comp_perm h x σ
+
+/-- **The empirical mean is UMVU.** Let `C` be a set of probability laws on `X` that is closed
+under binary mixtures and for which the identity statistic is complete, and let `f : X → ℝ` be
+measurable and square-integrable under every `P ∈ C`. Then for a nonempty i.i.d. sample of
+size `n`, the empirical mean `empiricalMean f` is the uniformly minimum variance unbiased
+estimator of `P ↦ ∫ x, f x ∂P` in the `n`-sample model `P ↦ Pⁿ`. -/
+theorem isMinimumVarianceUnbiasedEstimator_empiricalMean [NeZero n]
+    (hc : IsCompleteStatistic (fun P : C ↦ ((P : ProbabilityMeasure X) : Measure X)) id)
+    (hconv : ∀ P ∈ C, ∀ Q ∈ C, ∀ a : ℝ≥0, a ≤ 1 →
+      ∃ R ∈ C, (R : Measure X) = (a : ℝ≥0∞) • (P : Measure X) +
+        ((1 - a : ℝ≥0) : ℝ≥0∞) • (Q : Measure X))
+    {f : X → ℝ} (hf : Measurable f)
+    (h2 : ∀ P ∈ C, MemLp f 2 (P : Measure X)) :
+    IsMinimumVarianceUnbiasedEstimator
+      (fun P : C ↦ Measure.pi fun _ : Fin n ↦ ((P : ProbabilityMeasure X) : Measure X))
+      (empiricalMean f)
+      (fun P : C ↦ ∫ x, f x ∂((P : ProbabilityMeasure X) : Measure X)) := by
+  refine isMinimumVarianceUnbiasedEstimator_pi_of_isCompleteStatistic_of_convex hc hconv ?_ ?_ ?_
+  · exact IsUnbiasedEstimator.mk (measurable_empiricalMean hf)
+      (fun P ↦ integrable_empiricalMean _ ((h2 P P.property).integrable one_le_two))
+      (fun P ↦ integral_empiricalMean _ ((h2 P P.property).integrable one_le_two))
+  · intro P
+    rw [funext (empiricalMean_eq_finiteMean (n := n) f)]
+    exact (h2 P P.property).finiteMean_pi
+  · intro σ x
+    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
+    exact finiteMean_comp_equiv (R := ℝ) (f ∘ x) σ
 
 end TauCeti

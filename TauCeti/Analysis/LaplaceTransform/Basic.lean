@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The one-sided Laplace transform
@@ -46,7 +47,10 @@ the integral to `z`.
   `differentiableOn_of_hasLaplace`, and `differentiableOn_of_hasLaplace_re_gt` (holomorphic
   differentiation under the integral sign with respect to `s`, producing the transform of
   `t ↦ -(t : ℂ) • f t`); `hasLaplace_neg_smul_deriv` and `hasLaplace_neg_smul_deriv_of_re_gt`
-  state that `F'(s)` is that transform.
+  state that `F'(s)` is that transform. For `q : ℝ → E` with `e^{-ct} q(t)` integrable on
+  `(0, ∞)`, `continuousOn_setIntegral_cexp_neg_mul_smul` and
+  `differentiableOn_setIntegral_cexp_neg_mul_smul` give continuity of `z ↦ ∫₀^∞ e^{-zt} q(t) dt` on
+  the closed half-plane `c ≤ Re z` and holomorphy on the open one (DLMF 2.4.2).
 * Higher derivatives: `hasLaplace_neg_pow_smul_iteratedDeriv` (the `n`-th derivative is the
   transform of `t ↦ (-t) ^ n • f t`) and `hasLaplace_pow_div_factorial_smul_iteratedDeriv` (the
   normalised coefficient `(-1) ^ n / n ! • F⁽ⁿ⁾` is the transform of `t ↦ (t ^ n / n !) • f t`).
@@ -54,7 +58,10 @@ the integral to `z`.
   Taylor term of the transform at `b - t` as the real integral of
   `u ↦ (t * u) ^ n / n ! * (exp (-b * u) * f u)`.
 * Transform of a derivative: `intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral`
-  establishes the finite-cutoff identity on `[0, T]`; `TauCeti.hasLaplace_deriv_of_primitive` proves
+  establishes the finite-cutoff identity on `[0, T]`; for `σ < Re s`,
+  `tendsto_intervalIntegral_cexp_neg_mul_smul` lets `T → ∞` when `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for
+  `T ≥ 0`, where the integral `∫₀^∞ exp (-s t) • g t dt` need only converge conditionally;
+  `TauCeti.hasLaplace_deriv_of_primitive` proves
   `HasLaplace g s (s • z - f 0)` for a primitive `f(t) = f(0) + ∫₀ᵗ g(u) du` on `[0, ∞)` assuming
   only `HasLaplace f s z` and integrability of `exp (-s * t) • g t` on `(0, ∞)`, with no growth
   bound and no sign condition on `Re s`; `TauCeti.hasLaplace_deriv` deduces the rule for functions
@@ -70,6 +77,10 @@ the integral to `z`.
   open half-planes.
 * Jiří Lebl, *Notes on Diffy Qs: Differential Equations for Engineers*, version 6.11 (2026),
   §6.2.1, for the Laplace transform of a derivative.
+* NIST *Digital Library of Mathematical Functions*, Chapter 2 (F. W. J. Olver and R. Wong),
+  §2.4(ii), <https://dlmf.nist.gov/2.4.ii>, equation 2.4.2, for continuity and holomorphy of the
+  transform on half-planes; adapted from B. Braams, `lean-DLMF`
+  (<https://github.com/bjbraams/lean-DLMF>), `DLMF/AsymptoticApproximations/Integrals/Watson.lean`.
 -/
 
 public section
@@ -270,8 +281,7 @@ theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
-  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real R E).symm
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c
@@ -577,6 +587,51 @@ theorem differentiableOn_of_hasLaplace_re_gt {E : Type*}
     DifferentiableOn ℂ F {s : ℂ | a < s.re} :=
   differentiableOn_of_hasLaplace (isOpen_lt continuous_const Complex.continuous_re) hF
 
+/-- Integrability at the real boundary point gives integrability on the closed half-plane. -/
+private theorem integrableOn_cexp_neg_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {q : ℝ → E} {c : ℝ} (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0))
+    {z : ℂ} (hz : c ≤ z.re) :
+    IntegrableOn (fun t : ℝ => Complex.exp (-z * t) • q t) (Ioi 0) := by
+  refine integrable_cexp_neg_mul_smul_of_re_le (s₀ := c) ?_
+    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht => le_of_lt ht) hz
+  refine hq.congr (.of_forall fun t => ?_)
+  simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← Complex.ofReal_exp, Complex.coe_smul]
+
+/-- On `(0, ∞)` and for `c ≤ Re z`, the Laplace integrand is dominated by `e^{-ct} ‖q(t)‖`. -/
+private theorem norm_cexp_neg_mul_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {q : ℝ → E} {c : ℝ} {z : ℂ} (hz : c ≤ z.re) {t : ℝ}
+    (ht : 0 ≤ t) : ‖Complex.exp (-z * t) • q t‖ ≤ ‖Real.exp (-c * t) • q t‖ := by
+  rw [norm_smul, Complex.norm_exp, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  simp only [Complex.re_mul_ofReal, Complex.neg_re]
+  nlinarith
+
+/-- **Continuity of the Laplace transform.** If `e^{-ct} q(t)` is integrable on `(0, ∞)`, then
+`z ↦ ∫₀^∞ e^{-zt} q(t) dt` is continuous on the closed half-plane `c ≤ Re z`. -/
+theorem continuousOn_setIntegral_cexp_neg_mul_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {q : ℝ → E} {c : ℝ}
+    (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0)) :
+    ContinuousOn (fun z : ℂ => ∫ t in Ioi (0 : ℝ), Complex.exp (-z * t) • q t)
+      {z | c ≤ z.re} := by
+  refine continuousOn_of_dominated (fun z hz => ?_) (fun z hz => ?_) hq.norm
+    (.of_forall fun t => ?_)
+  · exact (integrableOn_cexp_neg_mul_smul hq hz).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    exact norm_cexp_neg_mul_smul_le hz (le_of_lt ht)
+  · exact (by fun_prop : Continuous fun z : ℂ => Complex.exp (-z * t) • q t).continuousOn
+
+/-- **Holomorphy of the Laplace transform.** If `e^{-ct} q(t)` is integrable on `(0, ∞)`, then
+`z ↦ ∫₀^∞ e^{-zt} q(t) dt` is holomorphic on the open half-plane `c < Re z`. -/
+theorem differentiableOn_setIntegral_cexp_neg_mul_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {q : ℝ → E} {c : ℝ}
+    (hq : IntegrableOn (fun t => Real.exp (-c * t) • q t) (Ioi 0)) :
+    DifferentiableOn ℂ (fun z : ℂ => ∫ t in Ioi (0 : ℝ), Complex.exp (-z * t) • q t)
+      {z | c < z.re} := by
+  exact differentiableOn_of_hasLaplace_re_gt (f := q) fun z hz =>
+    HasLaplace.intro (integrableOn_cexp_neg_mul_smul hq hz.le) rfl
+
 /-- **Derivatives of a Laplace transform.** If `F` is the one-sided Laplace transform of `f` near
 `s`, then the `n`-th derivative of `F` at `s` is the Laplace transform of `u ↦ (-u) ^ n • f u`. -/
 theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -701,6 +756,43 @@ theorem intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral {f g : ℝ
     eq_sub_of_add_eq' (add_eq_of_eq_sub hibp)
   rw [heq, smul_sub, sub_smul, one_smul, neg_smul]
   abel
+
+omit [CompleteSpace E] in
+/-- **Laplace integrals of a function with primitive of exponential growth.** If `g` is integrable
+on `[0, T]` and `‖∫₀ᵀ g(u) du‖ ≤ M exp (σ T)` for every `T ≥ 0`, then for `Re s > σ` the truncated
+Laplace integrals `∫₀ᵀ exp (-s t) • g t dt` converge, as `T → ∞`, to `s` times the Laplace transform
+of the primitive `t ↦ ∫₀ᵗ g(u) du`. The case `σ = 0` is that of a bounded primitive. -/
+theorem tendsto_intervalIntegral_cexp_neg_mul_smul {g : ℝ → E} {σ M : ℝ} {s : ℂ}
+    (hg : ∀ T, 0 ≤ T → IntervalIntegrable g volume 0 T)
+    (hB : ∀ T, 0 ≤ T → ‖∫ u in (0 : ℝ)..T, g u‖ ≤ M * Real.exp (σ * T)) (hs : σ < s.re) :
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, Complex.exp (-s * t) • g t) atTop
+      (𝓝 (s • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • ∫ u in (0 : ℝ)..t, g u)) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [intervalIntegral, integral_of_not_completeSpace hE]
+  set G : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, g u
+  have hG0 : G 0 = 0 := intervalIntegral.integral_same
+  have hGc : ContinuousOn G (Ioi 0) := fun t (ht : 0 < t) ↦ by
+    have h := intervalIntegral.continuousOn_primitive_interval' (hg (t + 1) (by linarith))
+      left_mem_uIcc
+    rw [uIcc_of_le (by linarith)] at h
+    exact (h.continuousAt (Icc_mem_nhds ht (by linarith))).continuousWithinAt
+  have hint : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • G t) (Ioi 0) :=
+    integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (hGc.aestronglyMeasurable measurableSet_Ioi)
+      ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hB t (le_of_lt ht)) hs
+  have hbd : Tendsto (fun T : ℝ ↦ Complex.exp (-s * T) • G T) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun T hT ↦
+      norm_cexp_neg_mul_smul_le_mul_exp (hB T hT)) ?_
+    simpa only [Function.comp_def, id, neg_mul, mul_zero] using
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+        (tendsto_id.const_mul_atTop (sub_pos.2 hs))).const_mul M
+  have hlim := hbd.add
+    ((intervalIntegral_tendsto_integral_Ioi 0 hint tendsto_id).const_smul s)
+  rw [zero_add] at hlim
+  refine hlim.congr' ((eventually_ge_atTop 0).mono fun T hT ↦ ?_)
+  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := G) s hT
+    (hg T hT) fun t _ ↦ by rw [hG0, zero_add]
+  simp only [id, hparts, hG0, sub_zero]
 
 /-- **The Laplace transform of a derivative, primitive form.** If `f(t) = f(0) + ∫₀ᵗ g(u) du` for
 every `t ≥ 0`, `HasLaplace f s z`, and `t ↦ exp (-s * t) • g t` is integrable on `(0, ∞)`, then

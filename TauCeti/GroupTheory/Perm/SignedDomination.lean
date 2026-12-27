@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Preorder.Finite
+import TauCeti.GroupTheory.Perm.Transporter
 
 /-!
 # Signed counts of the permutations carrying one antitone sequence above another
@@ -54,8 +55,8 @@ theorem sum_sign_filter_forall_le_of_antitone [DecidablePred fun τ : Perm ι =>
   set M : Matrix ι ι ℤ := Matrix.of fun j i => if β j ≤ η i then 1 else 0 with hM
   -- The signed count is the determinant of the matrix of comparisons.
   have hdet : M.det = ∑ τ : Perm ι with (∀ j, β j ≤ η (τ j)), (Perm.sign τ : ℤ) := by
-    rw [← M.det_transpose, Matrix.det_apply', Finset.sum_filter]
-    exact Finset.sum_congr rfl fun τ _ => by simp [hM, Fintype.prod_boole]
+    rw [← M.det_transpose, sum_sign_filter_forall_eq_det fun i j => β j ≤ η i, hM,
+      Matrix.transpose_of]
   rw [← hdet]
   split_ifs with h
   · -- The complete flag: the matrix is lower triangular with unit diagonal.

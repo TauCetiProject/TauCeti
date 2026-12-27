@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Cotangent
 import TauCeti.NumberTheory.LSeries.ZMod
 
@@ -145,9 +146,7 @@ theorem generalizedBernoulli_one_ne_zero (hχ : χ.IsPrimitive) (hodd : χ.Odd) 
   have hχ1 : χ ≠ 1 := by
     rintro rfl
     exact Odd.not_even 1 hodd even_one
-  have hinv : χ⁻¹.Odd := by
-    rw [Odd, MulChar.inv_apply_eq_inv', hodd, inv_neg, inv_one]
-  have hL := χ⁻¹.two_mul_LFunction_one_eq_sum_mul_cot hinv
+  have hL := χ⁻¹.two_mul_LFunction_one_eq_sum_mul_cot ((odd_inv_iff χ).2 hodd)
   have hsum := hχ.sum_inv_mul_pi_mul_cot (dvd_refl N) hχ1
   simp only [ZMod.natCast_zmod_val] at hsum
   simp_rw [div_mul_eq_mul_div] at hL

@@ -317,14 +317,14 @@ theorem iterateSumCircleTimesSphereChainPiEquiv_single (k : ℕ) (x : H.Generato
   funext δ
   ext y
   have hinj := (H.iterateSumCircleTimesSphereGenerator_injective r₀ k).eq_iff
-    (a := (x, ε)) (b := (y, δ))
+    (a := (y, δ)) (b := (x, ε))
   simp only [Prod.mk.injEq] at hinj
   rw [iterateSumCircleTimesSphereChainPiEquiv_apply, Finsupp.single_apply]
   simp only [hinj]
   by_cases hε : ε = δ
   · subst hε
     simp [Finsupp.single_apply]
-  · simp [hε]
+  · simp [Ne.symm hε]
 
 end Chain
 

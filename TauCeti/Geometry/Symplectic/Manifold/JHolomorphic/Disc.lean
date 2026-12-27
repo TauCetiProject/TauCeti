@@ -25,11 +25,12 @@ gives such a disc in coordinates; a coordinate solution of the Cauchy–Riemann 
 pseudoholomorphic on `Y` (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
 
 When `Z` is closed, the disc restricted to `𝔻` is a continuous disc `σ : 𝔻 → Y` with compact
-preimage `σ⁻¹(Z)`, nonconstant, pseudoholomorphic and meeting `Z` at `σ 0 = y`
-(`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`): exactly the kind of disc
-on which a positive cohomology assignment (`TauCeti.PositiveCohomologyAssignment`) to `Z` must
-be positive. So a positive cohomology assignment to a closed set `Z` of locally finite area has a
-disc of positive charge through every point of `Z`
+preimage `σ⁻¹(Z)`, nonconstant, pseudoholomorphic, meeting `Z` at `σ 0 = y` and with image in
+the prescribed neighbourhood (`TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`):
+exactly the kind of disc on which a positive cohomology assignment
+(`TauCeti.PositiveCohomologyAssignment`) to `Z` must be positive. So a positive cohomology
+assignment to a closed set `Z` of locally finite area has a disc of positive charge through every
+point of `Z`, inside any neighbourhood of it
 (`TauCeti.PositiveCohomologyAssignment.exists_charge_pos_of_mem`), and all its charges vanish
 exactly when `Z` is empty (`TauCeti.PositiveCohomologyAssignment.forall_charge_eq_zero_iff`). In
 Taubes's analysis of the large-parameter limits of the Seiberg–Witten equations, this is how a
@@ -41,7 +42,8 @@ support.
 * `TauCeti.exists_isPseudoholomorphicOn_and_norm_le_of_mem`: a nonconstant `J`-holomorphic disc
   through `y` whose preimage of `Z` lies in a closed disc of radius less than `1`.
 * `TauCeti.exists_isCompact_preimage_and_isPseudoholomorphicOn`: for closed `Z`, a
-  nonconstant pseudoholomorphic disc `σ : 𝔻 → Y` through `y` with compact preimage of `Z`.
+  nonconstant pseudoholomorphic disc `σ : 𝔻 → Y` through `y`, with image in a prescribed
+  neighbourhood of `y` and compact preimage of `Z`.
 * `TauCeti.PositiveCohomologyAssignment.exists_charge_pos_of_mem`: a disc of positive charge
   through every point of the support.
 * `TauCeti.PositiveCohomologyAssignment.forall_charge_eq_zero_iff`: the charges of a positive
@@ -118,22 +120,23 @@ at least `4`, and let `Z ⊆ Y` be closed, with image of `Z ∩ U` in the extend
 of finite two-dimensional Hausdorff measure for some neighbourhood `U` of `y`. Then some
 continuous disc `σ : 𝔻 → Y` with `σ 0 = y` has compact preimage `σ⁻¹(Z)`, is not constant, and
 is the restriction of a map `u : ℂ → Y` pseudoholomorphic on the unit disc for multiplication by
-`i`. These are the discs on which a positive cohomology assignment to `Z` is positive when
-`y ∈ Z`. -/
+`i`, and its image lies in `U`. These are the discs on which a positive cohomology assignment to
+`Z` is positive when `y ∈ Z`. -/
 theorem exists_isCompact_preimage_and_isPseudoholomorphicOn (hE : 4 ≤ finrank ℝ E)
     (J : SmoothAlmostComplexStructure I Y) (hZc : IsClosed Z) {y : Y} {U : Set Y} (hU : U ∈ 𝓝 y)
     (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
-    ∃ σ : C(𝔻, Y), IsCompact (σ ⁻¹' Z) ∧ σ 0 = y ∧ (∃ z w, σ z ≠ σ w) ∧
+    ∃ σ : C(𝔻, Y), IsCompact (σ ⁻¹' Z) ∧ σ 0 = y ∧ range σ ⊆ U ∧ (∃ z w, σ z ≠ σ w) ∧
       ∃ u : ℂ → Y, (∀ z : 𝔻, u z = σ z) ∧
         IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
           (ball 0 1) := by
-  obtain ⟨u, hu0, hhol, ⟨w, hw, hwy⟩, -, ρ, hρ, hT⟩ :=
+  obtain ⟨u, hu0, hhol, ⟨w, hw, hwy⟩, hmaps, ρ, hρ, hT⟩ :=
     exists_isPseudoholomorphicOn_and_norm_le_of_mem hE J hU hZ
   have hball (z : 𝔻) : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 z.norm_lt_one
   let σ : C(𝔻, Y) := ⟨fun z ↦ u z,
     hhol.continuousOn.comp_continuous Complex.UnitDisc.continuous_coe hball⟩
   refine ⟨σ, (Complex.UnitDisc.isCompact_setOf_norm_le hρ).of_isClosed_subset
     (hZc.preimage σ.continuous) fun z hz ↦ hT z (hball z) hz, ?_,
+    range_subset_iff.2 fun z ↦ hmaps (hball z),
     ⟨0, .mk w (mem_ball_zero_iff.1 hw), ?_⟩, u, fun _ ↦ rfl, hhol⟩
   · simp [σ, hu0]
   · simpa [σ, hu0] using hwy.symm
@@ -146,14 +149,14 @@ variable (A : PositiveCohomologyAssignment J Z)
 cohomology assignment to a closed subset `Z` of an almost complex manifold without boundary,
 modelled on a finite-dimensional space of dimension at least `4`, and let `y ∈ Z`, with image of
 `Z ∩ U` in the extended chart at `y` of finite two-dimensional Hausdorff measure for some
-neighbourhood `U` of `y`. Then some disc `σ` through `y` with compact preimage of `Z` has positive
-charge. -/
+neighbourhood `U` of `y`. Then some disc `σ` through `y` with image in `U` and compact preimage of
+`Z` has positive charge. -/
 theorem exists_charge_pos_of_mem (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z) {y : Y} (hy : y ∈ Z)
     {U : Set Y} (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
-    ∃ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)), σ 0 = y ∧ 0 < A.charge σ h := by
-  obtain ⟨σ, hσ, hσ0, hnc, u, hu, hhol⟩ :=
+    ∃ (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)), σ 0 = y ∧ range σ ⊆ U ∧ 0 < A.charge σ h := by
+  obtain ⟨σ, hσ, hσ0, hσU, hnc, u, hu, hhol⟩ :=
     exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZ
-  exact ⟨σ, hσ, hσ0, A.charge_pos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩⟩
+  exact ⟨σ, hσ, hσ0, hσU, A.charge_pos σ hσ u hu hhol hnc ⟨0, hσ0 ▸ hy⟩⟩
 
 /-- **The charges vanish exactly on the empty set.** The charges of a positive cohomology
 assignment to a closed subset `Z` of an almost complex manifold without boundary, modelled on a
@@ -166,7 +169,7 @@ theorem forall_charge_eq_zero_iff (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
   refine ⟨fun h ↦ eq_empty_of_forall_notMem fun y hy ↦ ?_, fun h σ hσ ↦
     A.charge_eq_zero σ hσ fun z ↦ by simp [h]⟩
   obtain ⟨U, hU, hZU⟩ := hZ y hy
-  obtain ⟨σ, hσ, -, hpos⟩ := A.exists_charge_pos_of_mem hE hZc hy hU hZU
+  obtain ⟨σ, hσ, -, -, hpos⟩ := A.exists_charge_pos_of_mem hE hZc hy hU hZU
   exact (h σ hσ).not_gt hpos
 
 end PositiveCohomologyAssignment

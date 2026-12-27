@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.ConvexSpace.Cube
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Topology.Homotopy.HomotopyGroup.TransAt
 
 /-!

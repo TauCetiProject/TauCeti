@@ -190,7 +190,7 @@ theorem _root_.TauCeti.RiemannSurface.MeromorphicFunction.exists_order_eq_neg_of
   -- The bounds of `L(D)` and `L(D + [x])` differ only at `x`, so `f` violates the first there,
   -- which pins its order at `x` to `-(D(x) + 1)`.
   have hyE := hfE y
-  simp only [E, Finsupp.add_apply] at hyE
+  simp only [E, add_apply] at hyE
   rcases eq_or_ne y x with rfl | hyx
   · have hp : WeilDivisor.ofPoint y y = 1 := WeilDivisor.coeff_ofPoint_self y
     rw [hp] at hyE
@@ -229,7 +229,7 @@ theorem eq_zero_of_degree_neg [CompactSpace X] [T2Space X] (hD : WeilDivisor.deg
   have hne : toMeromorphic D f ≠ 0 := (map_ne_zero_iff _ (toMeromorphic_injective D)).2 hf
   let u : Additive (MeromorphicFunction X)ˣ := Additive.ofMul (Units.mk0 _ hne)
   have hle : -D ≤ (MeromorphicFunction.orderSystem X).principalDivisor u := fun x ↦ by
-    rw [Finsupp.neg_apply, ← WithTop.coe_le_coe]
+    rw [neg_apply, ← WithTop.coe_le_coe]
     exact (neg_le_order_toMeromorphic f x).trans_eq
       (MeromorphicFunction.coe_coeff_principalDivisor_orderSystem u x).symm
   have h := WeilDivisor.degree_nonneg (sub_nonneg.2 hle)

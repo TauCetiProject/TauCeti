@@ -141,7 +141,7 @@ theorem conductor_dvd_eight_mul_of_sq_eq_one {m k : ℕ}
   by_cases hp : p = 2
   · subst p
     have hχ₂ := factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same]
     omega
   · have h := (Nat.factorization_le_iff_dvd χ.conductor_ne_zero hN).mpr
       χ.conductor_dvd_level p

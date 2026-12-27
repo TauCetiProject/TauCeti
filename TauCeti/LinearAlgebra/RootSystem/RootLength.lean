@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 /-!
 # Long and short simple roots of a Dynkin type
@@ -59,6 +60,8 @@ transposed matrix instead would make that identity false.
 * `TauCeti.DynkinType.rootLength`: the relative squared length of each simple root of a type.
 * `TauCeti.DynkinType.IsLongSimpleRoot`: the nodes its family calls long, which for a valid type
   are exactly those carrying a simple root of maximal length.
+* `TauCeti.DynkinType.toSymmetrizableDatumTranspose`: packages `t.cartanMatrixᵀ` with the root
+  length vector `t.rootLength` as a `TauCeti.SymmetrizableDatum`.
 
 ## Main results
 
@@ -227,6 +230,37 @@ theorem cartanMatrix_mul_rootLength (t : DynkinType) (i j : Fin t.rank) :
       simp only [cartanMatrix_B, cartanMatrix_C, rootLength_B, rootLength_C, CartanMatrix.B,
         CartanMatrix.C, Matrix.of_apply, Fin.ext_iff]
       split_ifs <;> omega
+
+section
+
+open scoped Matrix
+
+/-- Package the transposed Cartan matrix `t.cartanMatrixᵀ` with the root length vector
+`t.rootLength` as a `TauCeti.SymmetrizableDatum`. -/
+def toSymmetrizableDatumTranspose (t : DynkinType) :
+    SymmetrizableDatum (Fin t.rank) where
+  cartan := t.cartanMatrixᵀ
+  isGeneralizedCartan :=
+    { diag i := by simp
+      offDiag_nonpos _ _ hij := t.cartanMatrix_apply_le_zero_of_ne hij.symm
+      zero_comm i j := by
+        simpa only [Matrix.transpose_apply] using t.cartanMatrix_apply_eq_zero_iff_symm j i }
+  symmetrizer i := (t.rootLength i).toNat
+  symmetrizer_pos i := Int.pos_iff_toNat_pos.mp (t.rootLength_pos i)
+  symmetrizes i j := by
+    rw [Int.toNat_of_nonneg (t.rootLength_pos i).le,
+      Int.toNat_of_nonneg (t.rootLength_pos j).le]
+    simpa only [Matrix.transpose_apply, mul_comm] using t.cartanMatrix_mul_rootLength j i
+
+@[simp]
+theorem toSymmetrizableDatumTranspose_cartan (t : DynkinType) :
+    t.toSymmetrizableDatumTranspose.cartan = t.cartanMatrixᵀ := (rfl)
+
+@[simp]
+theorem toSymmetrizableDatumTranspose_symmetrizer (t : DynkinType) (i : Fin t.rank) :
+    t.toSymmetrizableDatumTranspose.symmetrizer i = (t.rootLength i).toNat := (rfl)
+
+end
 
 /-- A simple root of a Dynkin type is **long** when its type's family calls that node long, in the
 Bourbaki numbering of `TauCeti.DynkinType.cartanMatrix`: simply-laced types have all their simple

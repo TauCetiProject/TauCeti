@@ -156,7 +156,6 @@ theorem stabilizeXOffCenterToCenter_single_X :
   refine Finsupp.ext fun x => ?_
   rw [stabilizeXOffCenterToCenter_single_apply, XHomotopyCoefficient_stabilizeX_X_insertPoint,
     Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 end Coefficient
 

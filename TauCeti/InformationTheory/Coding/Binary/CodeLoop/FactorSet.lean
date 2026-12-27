@@ -82,6 +82,17 @@ theorem associatorForm_comm (d e : C) : associatorForm C d e = associatorForm C 
   ext f
   rw [associatorForm_apply, associatorForm_apply, mul_comm]
 
+/-- The associator form is symmetric in its last two codewords. -/
+theorem associatorForm_apply_right_comm (d e f : C) :
+    associatorForm C d e f = associatorForm C d f e := by
+  simp only [associatorForm_apply, dotProduct, Pi.mul_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ mul_right_comm _ _ _
+
+/-- The associator form is symmetric in its first and last codewords. -/
+theorem associatorForm_apply_swap (d e f : C) :
+    associatorForm C d e f = associatorForm C f e d := by
+  rw [associatorForm_apply_right_comm, associatorForm_comm, associatorForm_apply_right_comm]
+
 /-- The associator form of a self-orthogonal code vanishes on a repeated codeword. -/
 theorem associatorForm_self (hC : C.IsSelfOrthogonal) (d : C) : associatorForm C d d = 0 := by
   ext f
@@ -188,6 +199,20 @@ alternative law of the code loop. -/
 theorem apply_add_self (d e : C) : θ (d + e) e = θ d e + θ e e := by
   have h := θ.cocycle d e e
   rw [mul_dotProduct_right, θ.dotProduct_eq_zero, ZModModule.add_self, apply_zero_right] at h
+  grind
+
+/-- The symmetrization of a factor set, which gives the commutators of the code loop, is additive
+in each variable up to the associator form. -/
+theorem apply_add_add_apply_add_swap (d e f : C) :
+    θ (d + e) f + θ f (d + e) =
+      θ d f + θ f d + (θ e f + θ f e) + associatorForm C d e f := by
+  have h₁ := θ.cocycle d e f
+  have h₂ := θ.cocycle d f e
+  have h₃ := θ.cocycle f d e
+  -- The three right-hand sides are the same value of the associator form.
+  rw [← associatorForm_apply] at h₁ h₂ h₃
+  rw [← associatorForm_apply_right_comm, add_comm f e] at h₂
+  rw [associatorForm_comm, ← associatorForm_apply_right_comm, add_comm f d] at h₃
   grind
 
 end LoopFactorSet

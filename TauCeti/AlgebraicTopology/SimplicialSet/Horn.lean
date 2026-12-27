@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
+public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 
@@ -38,6 +39,11 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 (`SSet.horn.IsCompatible.of_δ_succ`). An edge of a face of a horn is an edge of the horn
 (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and `Λ[3, 0]` are edges
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
+The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
+these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
+exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`). The first source of `Λ[2, 2]`, Mathlib's vertex
+`SSet.horn.const 0 2 0`, is the source of its edge from `0` to `2`
+(`SSet.horn₂₂.const_horn_const_zero`).
 -/
 
 public section
@@ -197,6 +203,134 @@ lemma horn.isIso_ι_one (i j : Fin 2) (hij : j ≠ i) : IsIso (horn.ι.{u} i j h
       obtain rfl : k = j := by omega
       rw [← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext (horn.ι i k hk ≫ _) (𝟙 _),
         Category.id_comp, Category.comp_id]⟩
+
+/-- Restricting an edge to a one-dimensional horn specifies its corresponding vertex. -/
+lemma horn.δ_yonedaEquiv_eq_iff_one {i j : Fin 2} (hj : j ≠ i)
+    {a : (Λ[1, i] : SSet) ⟶ X} {b : Δ[1] ⟶ X} :
+    X.δ j (yonedaEquiv b) = yonedaEquiv (horn.ι i j hj ≫ a) ↔ Λ[1, i].ι ≫ b = a := by
+  have := horn.isIso_ι_one i j hj
+  rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
+    Equiv.apply_eq_iff_eq]
+
+namespace horn₂₀
+
+/-- The inclusion of the two targets `1` and `2` of the span `Λ[2, 0]`. -/
+noncomputable def ιTargets : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
+  coprod.desc (stdSimplex.δ 0 ≫ ι₀₁) (stdSimplex.δ 0 ≫ ι₀₂)
+
+@[reassoc (attr := simp)]
+lemma inl_ιTargets : coprod.inl ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₁ :=
+  coprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+lemma inr_ιTargets : coprod.inr ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₂ :=
+  coprod.inr_desc _ _
+
+end horn₂₀
+
+namespace horn₂₂
+
+/-- The inclusion of the two sources `0` and `1` of the cospan `Λ[2, 2]`. -/
+noncomputable def ιSources : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
+  coprod.desc (stdSimplex.δ 1 ≫ ι₀₂) (stdSimplex.δ 1 ≫ ι₁₂)
+
+@[reassoc (attr := simp)]
+lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀₂ :=
+  coprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
+  coprod.inr_desc _ _
+
+/-- The vertex `0` of `Λ[2, 2]` is the source of its edge from `0` to `2`. -/
+lemma const_horn_const_zero :
+    (const (horn.const 0 2 0 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₀₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
+
+/-- The vertex `1` of `Λ[2, 2]` is the source of its edge from `1` to `2`. -/
+lemma const_horn_const_one :
+    (const (horn.const 0 2 1 (.op ⦋0⦌)) : Δ[0] ⟶ (Λ[2, 2] : SSet.{u})) =
+      stdSimplex.δ 1 ≫ ι₁₂ := by
+  rw [← yonedaEquiv_symm_zero, Equiv.symm_apply_eq]
+  apply Subtype.ext
+  ext i
+  fin_cases i
+  rfl
+
+/-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
+`SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the
+span `Λ[2, 0]`, in swapped order. -/
+lemma ιSources_comp_opIso_inv :
+    ιSources.{u} ≫ (horn.opIso 2 0).inv =
+      ((coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
+        coprod.map (stdSimplex.opIso ⦋0⦌).inv (stdSimplex.opIso ⦋0⦌).inv ≫
+          coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]) ≫ opFunctor.map horn₂₀.ιTargets := by
+  -- The two vertex identities, with each side written through Mathlib's face inclusions.
+  have h₁ : stdSimplex.δ 1 ≫ ι₀₂ ≫ (horn.opIso 2 0).inv =
+      (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂) :=
+    horn.map_ι_comp_opIso_inv (i := 0) (SimplexCategory.δ 0) (SimplexCategory.δ 1)
+      1 (by decide) 1 (by decide) (by decide)
+  have h₂ : stdSimplex.δ 1 ≫ ι₁₂ ≫ (horn.opIso 2 0).inv =
+      (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) :=
+    horn.map_ι_comp_opIso_inv (i := 0) (SimplexCategory.δ 0) (SimplexCategory.δ 1)
+      2 (by decide) 0 (by decide) (by decide)
+  apply coprod.hom_ext
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc, coprod.inr_map_assoc,
+      inr_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inr_ιTargets,
+      inl_ιSources_assoc] using h₁
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
+      inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
+      inr_ιSources_assoc] using h₂
+
+/-- The edge of the cospan `Λ[2, 2]` from `0` to `2`. -/
+noncomputable def edge₀₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₀₂) rfl rfl
+
+/-- The edge of the cospan `Λ[2, 2]` from `1` to `2`. -/
+noncomputable def edge₁₂ : (Λ[2, 2] : SSet.{u}).Edge
+    ((Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂)) ((Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂)) :=
+  Edge.mk (yonedaEquiv ι₁₂) rfl (by
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← stdSimplex.yonedaEquiv_δ_comp, isPushout.w])
+
+@[simp]
+lemma edge₀₂_edge : edge₀₂.{u}.edge = yonedaEquiv ι₀₂ := (rfl)
+
+@[simp]
+lemma edge₁₂_edge : edge₁₂.{u}.edge = yonedaEquiv ι₁₂ := (rfl)
+
+/-- The vertices of the cospan `Λ[2, 2]` are its two sources and its target. -/
+lemma vertex_cases (k : (Λ[2, 2] : SSet.{u}) _⦋0⦌) :
+    k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) ∨
+      k = (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) ∨
+        k = (Λ[2, 2] : SSet.{u}).δ 0 (yonedaEquiv ι₀₂) := by
+  obtain ⟨i, hi⟩ := stdSimplex.obj₀Equiv.symm.surjective k.val
+  fin_cases i
+  · refine .inl (Subtype.ext (hi.symm.trans ?_))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inl (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+  · refine .inr (.inr (Subtype.ext (hi.symm.trans ?_)))
+    ext t; fin_cases t; rfl
+
+/-- The source of the edge of the cospan from `0` to `2` is the vertex `0`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₀₂`. -/
+lemma δ_one_yonedaEquiv_ι₀₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₀₂) =
+    horn.const 0 2 0 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_zero, yonedaEquiv_const]
+
+/-- The source of the edge of the cospan from `1` to `2` is the vertex `1`. Not a `simp` lemma: the
+left side occurs in the type of `SSet.horn₂₂.edge₁₂`. -/
+lemma δ_one_yonedaEquiv_ι₁₂ : (Λ[2, 2] : SSet.{u}).δ 1 (yonedaEquiv ι₁₂) =
+    horn.const 0 2 1 (.op ⦋0⦌) := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, ← const_horn_const_one, yonedaEquiv_const]
+
+end horn₂₂
 
 /-- A quasicategory in which all outer horns `Λ[n + 2, 0]` and `Λ[n + 2, Fin.last (n + 2)]` extend
 to `Δ[n + 2]` is a Kan complex. -/

@@ -209,10 +209,12 @@ theorem mul_norm_sq_le_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
     (hA : AEStronglyMeasurable A P) {c C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C)
     (hco : ∀ᵐ θ ∂P, ∀ v, c * ‖v‖ ^ 2 ≤ A θ v v) (X : Lp U 2 P) :
     c * ‖X‖ ^ 2 ≤ stochasticForm A X X := by
-  rw [← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
-  refine integral_mono_ae (((Lp.memLp X).integrable_norm_pow two_ne_zero).const_mul c)
-    (integrable_stochasticForm hA hbd X X) ?_
-  filter_upwards [hco] with θ hθ using hθ _
+  have hAmem := memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd
+  rw [stochasticForm_eq_lpBilinearMap hAmem]
+  refine mul_norm_sq_le_lpBilinearMap (hAmem.toLp A) ?_ X
+  filter_upwards [hco, MemLp.coeFn_toLp (E := U →L[ℝ] U →L[ℝ] ℝ) hAmem] with θ hθ heq v
+  rw [heq]
+  exact hθ v
 
 /-- For a strongly measurable family with `‖A(θ)‖ ≤ C` almost everywhere, the averaged form is a
 continuous bilinear form on `L²(Θ, P; U)`. -/

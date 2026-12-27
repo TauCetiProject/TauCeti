@@ -20,10 +20,11 @@ coordinate `t`, with `w (0, ·) = γ₀` and `w (1, ·) = γ₁`. Cylinders comp
 (`TauCeti.IsLoopCylinder.symm`), and their images under `C²` maps are cylinders
 (`TauCeti.IsLoopCylinder.comp`). A **cap** of `γ` (`TauCeti.IsCap`) is a cylinder from `γ` to a
 constant loop: a disc bounding `γ`, with the centre of the disc at `s = 1`; images of caps under
-`C²` maps are caps (`TauCeti.IsCap.comp`). A `C²` map of period one in `t` sweeps out a cylinder
-between any two of its loops (`TauCeti.isLoopCylinder_comp_prodMap`), so if one of its loops has a
-cap, every loop does (`TauCeti.exists_isCap_of_exists_isCap`); the same holds for the loops
-`s > a` of a map that is `C²` only on a half-cylinder `s > a`
+`C²` maps are caps (`TauCeti.IsCap.comp`), and reflecting a cap of `γ` in `t` gives a cap of the
+reversed loop `t ↦ γ (-t)` (`TauCeti.IsCap.comp_prodMap_id_one_sub`). A `C²` map of period one in
+`t` sweeps out a cylinder between any two of its loops (`TauCeti.isLoopCylinder_comp_prodMap`), so
+if one of its loops has a cap, every loop does (`TauCeti.exists_isCap_of_exists_isCap`); the same
+holds for the loops `s > a` of a map that is `C²` only on a half-cylinder `s > a`
 (`TauCeti.exists_isCap_of_contMDiffOn`). Every `C²` map of the
 plane, read in polar coordinates on the closed unit disc, caps its boundary loop
 (`TauCeti.isLoopCylinder_comp_polar`). A cylinder between two constant loops is a **sphere**.
@@ -62,9 +63,10 @@ continuous form is weakly exact exactly when the capped action never depends on 
 from `γ₀` to `γ₁` it changes by the area of `w` and the Hamiltonian terms
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_sub`); this is how the energy of a Floer cylinder
 is identified with the action difference of its ends. A constant loop at `x` has cap area `0` and
-action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`). For an exact
-form `ω = dλ` it is `A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt`
-(`TauCeti.contractibleLoopAction_mextDeriv`). These signs
+action `-∫₀¹ H(t, x) dt` (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`), which is
+`-H₀(x)` for an autonomous Hamiltonian `H₀`
+(`TauCeti.IsWeaklyExact.contractibleLoopAction_const_autonomous`). For an exact form `ω = dλ` it is
+`A_H(γ) = -∫_γ λ - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.contractibleLoopAction_mextDeriv`). These signs
 are chosen so that, with the convention `ι_{X_H} ω = dH` for Hamiltonian vector fields, the first
 variation of the action is `dA_H(γ) ξ = ∫₀¹ ω(γ' - X_H(γ), ξ) dt`, whose zeros for a
 nondegenerate `ω` are the `1`-periodic orbits of `X_H`; this variational formula and the
@@ -263,6 +265,15 @@ theorem comp {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [To
     (hu : IsCap I u γ) {f : M → M'} (hf : ContMDiff I I' 2 f) : IsCap I' (f ∘ u) (f ∘ γ) := by
   obtain ⟨_, hu⟩ := hu
   exact (hu.comp hf).isCap
+
+/-- The reflection `(s, t) ↦ u (s, 1 - t)` of a cap of `γ` is a cap of the reversed loop
+`t ↦ γ (-t)`. -/
+theorem comp_prodMap_id_one_sub (hu : IsCap I u γ) :
+    IsCap I (u ∘ Prod.map id fun t ↦ 1 - t) fun t ↦ γ (-t) := by
+  obtain ⟨x, hx⟩ := isCap_iff.1 hu
+  have hγ : (fun t ↦ γ (1 - t)) = fun t ↦ γ (-t) := funext fun t ↦ by
+    rw [← hx.periodic_left (-t), neg_add_eq_sub]
+  exact hγ ▸ hx.comp_prodMap_id_one_sub.isCap
 
 end IsCap
 
@@ -521,6 +532,14 @@ theorem IsWeaklyExact.contractibleLoopAction_const
     (hw : IsWeaklyExact ω) (H : ℝ → M → ℝ) (x : M) :
     contractibleLoopAction ω H (fun _ ↦ x) = -∫ t in 0..1, H t x := by
   rw [contractibleLoopAction_def, hw.capArea_const, zero_sub]
+
+omit [IsManifold I 1 M] in
+/-- For a weakly exact form, the action of the constant loop at `x` for an autonomous Hamiltonian
+`Ham₀` is `-Ham₀ x`. -/
+theorem IsWeaklyExact.contractibleLoopAction_const_autonomous {Ham₀ : M → ℝ}
+    (hw : IsWeaklyExact ω) (x : M) :
+    contractibleLoopAction ω (fun _ ↦ Ham₀) (fun _ ↦ x) = -Ham₀ x := by
+  rw [hw.contractibleLoopAction_const, intervalIntegral.integral_const, sub_zero, one_smul]
 
 end Continuous
 

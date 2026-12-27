@@ -49,6 +49,11 @@ their restrictions to the module.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
+* `LinearMap.le_range_of_le_range_sup_smul`: a submodule `N` with `N ≤ range f + J N` lies in the
+  range of `f`, given precompleteness of the source and separatedness of the target.
+* `Submodule.le_of_le_sup_smul_of_fg`: Nakayama's lemma for a submodule `N'` with
+  `N' ≤ N ⊔ I • N'` of a separated module over a precomplete ring, where `N` rather than `N'` is
+  finitely generated.
 * `Module.Finite.of_finite_quotient_smul_top_of_map_le_jacobson` and
   `Module.Finite.of_finite_quotient_maximalIdeal_smul_top`: finiteness from a residual fibre. A
   finite module over a Noetherian algebra `S` in whose Jacobson radical `I S` lies, for instance a
@@ -110,7 +115,8 @@ variable (M)
 /-- Every free module over an `I`-adically separated ring is `I`-adically separated. -/
 theorem IsHausdorff.of_free [IsHausdorff I R] [Module.Free R M] : IsHausdorff I M :=
   .of_injective I
-    (LinearMap.pi fun i ↦ Finsupp.lapply i ∘ₗ (Module.Free.chooseBasis R M).repr.toLinearMap)
+    (LinearMap.pi fun i ↦
+      FunLike.evalLinearMap _ _ i ∘ₗ (Module.Free.chooseBasis R M).repr.toLinearMap)
     fun _ _ h ↦ (Module.Free.chooseBasis R M).repr.injective (Finsupp.ext fun i ↦ congrFun h i)
 
 /-- Over an `I`-adically separated domain, every finite torsion-free module is
@@ -136,6 +142,42 @@ theorem Module.Finite.of_finite_quotient_smul_top [IsPrecomplete I R] [IsHausdor
     (Submodule.mkQ_surjective _)
   have : IsPrecomplete I (Fin n → R) := .of_finite I _
   exact .of_surjective g (surjective_of_mkQ_comp_surjective (I := I) (hg ▸ hf))
+
+/-- **Successive approximation for submodules.** Let `f : A → B` be linear with `A` `J`-adically
+precomplete and `B` `J`-adically separated. A submodule `N` of `B` contained in `range f + J N` is
+contained in the range of `f`. -/
+theorem LinearMap.le_range_of_le_range_sup_smul {R A B : Type*} [CommRing R] [AddCommGroup A]
+    [Module R A] [AddCommGroup B] [Module R B] (f : A →ₗ[R] B) (J : Ideal R) [IsPrecomplete J A]
+    [IsHausdorff J B] {N : Submodule R B} (h : N ≤ LinearMap.range f ⊔ J • N) :
+    N ≤ LinearMap.range f := by
+  let P := LinearMap.range f ⊔ N
+  let f' : A →ₗ[R] P :=
+    f.codRestrict P fun x ↦ Submodule.mem_sup_left (LinearMap.mem_range_self f x)
+  have hmap : (J • ⊤ ⊔ LinearMap.range f').map P.subtype = J • P ⊔ LinearMap.range f := by
+    simp only [f', Submodule.map_sup, Submodule.map_smul'', Submodule.map_subtype_top,
+      ← LinearMap.range_comp, LinearMap.subtype_comp_codRestrict]
+  have hP : P ≤ J • P ⊔ LinearMap.range f :=
+    sup_le le_sup_right <| h.trans <| sup_le le_sup_right <|
+      le_sup_of_le_left <| Submodule.smul_mono le_rfl le_sup_right
+  have hf' : Function.Surjective f' := by
+    refine surjective_of_mkQ_comp_surjective (I := J) ?_
+    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.map_mkQ_eq_top, eq_top_iff,
+      ← Submodule.map_le_map_iff_of_injective P.injective_subtype, hmap, Submodule.map_subtype_top]
+    exact hP
+  intro y hy
+  obtain ⟨a, ha⟩ := hf' ⟨y, Submodule.mem_sup_right hy⟩
+  exact ⟨a, (LinearMap.codRestrict_apply P f a).symm.trans (congrArg Subtype.val ha)⟩
+
+/-- **Nakayama's lemma for submodules over a precomplete ring.** Let `M` be an `I`-adically
+separated module over an `I`-adically precomplete ring, and let `N` be a finitely generated
+submodule. If `N' ≤ N ⊔ I • N'`, then `N' ≤ N`. The submodule `N'` need not be finitely generated,
+unlike in Mathlib's `Submodule.le_of_le_smul_of_le_jacobson`. -/
+theorem Submodule.le_of_le_sup_smul_of_fg {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {I : Ideal R} [IsPrecomplete I R] [IsHausdorff I M] {N N' : Submodule R M} (hN : N.FG)
+    (h : N' ≤ N ⊔ I • N') : N' ≤ N := by
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  have : IsPrecomplete I N := .of_finite I N
+  simpa using N.subtype.le_range_of_le_range_sup_smul I (by simpa using h)
 
 /-- **Finiteness from a residual fibre.** Let `S` be a Noetherian `R`-algebra such that `I S` lies
 in the Jacobson radical of `S`. A finite `S`-module `M` is finite over the `I`-adically precomplete

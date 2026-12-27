@@ -92,23 +92,28 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] [Fintype G] [IsAlgClosed 
 
 include hind
 
-/-- **The primitive central idempotents of a pairwise inequivalent family are orthogonal.** -/
+omit [IsAlgClosed k] [Invertible (Nat.card G : k)] in
+/-- **The primitive central idempotents of a pairwise inequivalent family are orthogonal**, over any
+field. -/
 @[simp]
 theorem primitiveCentralIdempotent_mul_eq_zero {i j : ι} (hij : i ≠ j) :
-    primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 := by
-  classical
-  rw [primitiveCentralIdempotent_mul_primitiveCentralIdempotent,
-    ite_eq_right (fun h => hij ((nonempty_equiv_iff_eq ρ hind).mp h))]
+    primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 :=
+  Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
 
+omit [Invertible (Nat.card G : k)] in
 /-- **A member of the family other than `ρ i` sees `e_{ρ i}` as `0`.** -/
 @[simp]
 theorem centralCharacter_primitiveCentralIdempotentCenter_eq_zero [∀ i, FiniteDimensional k (V i)]
     {i j : ι} (hij : i ≠ j) :
     centralCharacter (ρ j) (primitiveCentralIdempotentCenter (ρ i)) = 0 := by
   classical
+  by_cases h0 : (Nat.card G : k) = 0
+  · rw [(ρ i).primitiveCentralIdempotentCenter_eq_zero h0, map_zero]
+  let := invertibleOfNonzero h0
   rw [centralCharacter_primitiveCentralIdempotentCenter,
     ite_eq_right (fun h => hij ((nonempty_equiv_iff_eq ρ hind).mp h))]
 
+omit [Invertible (Nat.card G : k)] in
 /-- **The idempotents of the family are a family of orthogonal idempotents.** -/
 theorem orthogonalIdempotents_primitiveCentralIdempotent :
     OrthogonalIdempotents fun i => primitiveCentralIdempotent (ρ i) where
@@ -184,15 +189,15 @@ theorem sum_primitiveCentralIdempotent :
   refine MonoidAlgebra.ext (Finsupp.ext fun y => ?_)
   have hcoeff : (∑ i, primitiveCentralIdempotent (ρ i)).coeff y =
       (Nat.card G : k)⁻¹ * ∑ i, (ρ i).character 1 * (ρ i).character y⁻¹ := by
-    rw [MonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.mul_sum]
+    rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by
       rw [primitiveCentralIdempotent_coeff, mul_assoc]
   simp_rw [hcoeff, _root_.Representation.char_one]
   rw [sum_finrank_mul_character ρ hind hcard y⁻¹, MonoidAlgebra.one_def,
     MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases hy : (1 : G) = y
-  · rw [ite_eq_left hy, ite_eq_left (by rw [← hy, inv_one]), inv_mul_cancel₀ (Invertible.ne_zero _)]
-  · rw [ite_eq_right hy, ite_eq_right (by rwa [inv_eq_one, eq_comm]), mul_zero]
+  by_cases hy : y = (1 : G)
+  · rw [ite_eq_left hy, ite_eq_left (by rw [hy, inv_one]), inv_mul_cancel₀ (Invertible.ne_zero _)]
+  · rw [ite_eq_right hy, ite_eq_right (by rwa [inv_eq_one]), mul_zero]
 
 /-- **The primitive central idempotents of a complete family sum to `1`**, read in the centre of
 the group algebra. -/

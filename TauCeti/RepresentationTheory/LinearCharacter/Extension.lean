@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Extending eigenvalue characters of a representation
@@ -19,8 +20,8 @@ For a representation `ρ` of a group `G` on a `k`-module `V` over a commutative 
 
 When `c ↦ c • v` is injective, the unique unit eigenvalue defines a linear character
 `Representation.eigenCharacter ρ hv : ρ.eigenSubgroup v →* kˣ`. When `G` is commutative and `kˣ`
-is divisible (`RootableBy kˣ ℕ`, e.g. an algebraically closed field via
-`TauCeti.IsAlgClosed.unitsRootableByNat`), Baer's criterion extends `eigenCharacter` to a global
+is divisible (`IsRootableBy kˣ ℕ`, e.g. an algebraically closed field via
+`TauCeti.IsAlgClosed.unitsIsRootableByNat`), Baer's criterion extends `eigenCharacter` to a global
 character `χ : G →* kˣ` agreeing with every unit eigenvalue (`exists_monoidHom_eq_of_apply_eq_smul`)
 and, over a field with `v ≠ 0`, with every scalar eigenvalue
 (`exists_monoidHom_coe_eq_of_apply_eq_smul`).
@@ -128,13 +129,13 @@ theorem eigenCharacter_eq_one_of_apply_eq {v : V} (hv : Function.Injective (· �
 
 end EigenSubgroup
 
-/-- If `G` is commutative, `kˣ` is divisible (`RootableBy kˣ ℕ`), and `c ↦ c • v` is injective,
+/-- If `G` is commutative, `kˣ` is divisible (`IsRootableBy kˣ ℕ`), and `c ↦ c • v` is injective,
 some linear character `χ : G →* kˣ` agrees with every unit scalar by which `G` acts on `v`. -/
 theorem exists_monoidHom_eq_of_apply_eq_smul {k G V : Type*} [CommSemiring k] [CommGroup G]
-    [AddCommMonoid V] [Module k V] [RootableBy kˣ ℕ] (ρ : Representation k G V) {v : V}
+    [AddCommMonoid V] [Module k V] [IsRootableBy kˣ ℕ] (ρ : Representation k G V) {v : V}
     (hv : Function.Injective (· • v : k → V)) :
     ∃ χ : G →* kˣ, ∀ (g : G) (c : kˣ), ρ g v = (c : k) • v → χ g = c := by
-  obtain ⟨χ, hχ⟩ := ((ρ.eigenSubgroup v).subtype.exists_comp_eq_iff_ker_le_ker_of_rootableBy
+  obtain ⟨χ, hχ⟩ := ((ρ.eigenSubgroup v).subtype.exists_comp_eq_iff_ker_le_ker_of_isRootableBy
     (ρ.eigenCharacter hv)).mpr (by simp)
   exact ⟨χ, fun g c hc ↦ (DFunLike.congr_fun hχ ⟨g, ⟨c, hc⟩⟩).trans
     (Units.ext (ρ.coe_eigenCharacter_eq_of_apply_eq_smul hv hc))⟩
@@ -152,11 +153,12 @@ theorem mem_eigenSubgroup_iff_exists_smul [Group G] (ρ : Representation k G V) 
   · exact ⟨1, by simp [hv]⟩
   · refine ⟨Units.mk0 c ?_, hc⟩
     rintro rfl
-    exact hv (by simpa [hc] using (ρ.inv_self_apply g v).symm)
+    exact ρ.apply_ne_zero g hv (hc.trans (zero_smul k v))
 
-/-- Over a field `k` with divisible unit group (`RootableBy kˣ ℕ`), for a commutative group `G` and
-`v ≠ 0`, some linear character `χ : G →* kˣ` agrees with every scalar eigenvalue of `G` on `v`. -/
-theorem exists_monoidHom_coe_eq_of_apply_eq_smul [CommGroup G] [RootableBy kˣ ℕ]
+/-- Over a field `k` with divisible unit group (`IsRootableBy kˣ ℕ`), for a commutative group `G`
+and `v ≠ 0`, some linear character `χ : G →* kˣ` agrees with every scalar eigenvalue of `G` on
+`v`. -/
+theorem exists_monoidHom_coe_eq_of_apply_eq_smul [CommGroup G] [IsRootableBy kˣ ℕ]
     (ρ : Representation k G V) {v : V} (hv : v ≠ 0) :
     ∃ χ : G →* kˣ, ∀ (g : G) (c : k), ρ g v = c • v → (χ g : k) = c := by
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k

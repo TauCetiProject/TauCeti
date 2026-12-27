@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
 
 /-!
 # Stochastic comparison of Poisson laws
@@ -24,6 +25,8 @@ ordered common-uniform quantile coupling. Its marginals are the two real-cast Po
 * `cdf_map_cast_poissonMeasure_le`: cdfs decrease as the rate increases.
 * `quantile_map_cast_poissonMeasure_le`: interior quantiles increase with the rate.
 * `ae_fst_le_snd_quantileCoupling_map_cast_poissonMeasure`: the common-uniform ordered coupling.
+* `TauCeti.likelihoodRatioLE_map_cast_poissonMeasure`: in the likelihood ratio order, Poisson
+  laws increase with the rate, including the rate `0`; this comes from the point-mass criterion.
 
 ## References
 
@@ -69,3 +72,32 @@ theorem ae_fst_le_snd_quantileCoupling_map_cast_poissonMeasure (hrs : r ≤ s) :
   Measure.ae_fst_le_snd_quantileCoupling _ _ (cdf_map_cast_poissonMeasure_le hrs)
 
 end TauCeti.Probability
+
+namespace TauCeti
+
+open Real
+
+/-- **Poisson laws increase in the likelihood ratio order with the rate**, including the rate `0`:
+the ratio of the point masses at `k` of rates `s` and `r` is `(s / r) ^ k e ^ (r - s)`. -/
+theorem likelihoodRatioLE_map_cast_poissonMeasure {r s : ℝ≥0} (hrs : r ≤ s) :
+    LikelihoodRatioLE ((poissonMeasure r).map (Nat.cast : ℕ → ℝ))
+      ((poissonMeasure s).map (Nat.cast : ℕ → ℝ)) := by
+  refine likelihoodRatioLE_map_natCast_of_forall fun k n hkn ↦ ?_
+  simp only [poissonMeasure_singleton]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  -- `r ^ n s ^ k ≤ r ^ k s ^ n`, since `r ^ (n - k) ≤ s ^ (n - k)`.
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkn
+  have key : (r : ℝ) ^ (k + d) * s ^ k ≤ r ^ k * s ^ (k + d) := by
+    calc (r : ℝ) ^ (k + d) * s ^ k = r ^ k * s ^ k * r ^ d := by ring
+      _ ≤ r ^ k * s ^ k * s ^ d := by gcongr
+      _ = r ^ k * s ^ (k + d) := by ring
+  calc exp (-r) * r ^ (k + d) / ((k + d).factorial : ℝ) * (exp (-s) * s ^ k / k.factorial)
+      = exp (-r) * exp (-s) / ((k + d).factorial * k.factorial) * (r ^ (k + d) * s ^ k) := by
+        ring
+    _ ≤ exp (-r) * exp (-s) / ((k + d).factorial * k.factorial) * (r ^ k * s ^ (k + d)) := by
+        gcongr
+    _ = exp (-r) * r ^ k / k.factorial * (exp (-s) * s ^ (k + d) / (k + d).factorial) := by
+        ring
+
+end TauCeti

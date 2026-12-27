@@ -59,9 +59,12 @@ composition maps of the trajectory spaces
 cell of `x` is in the image of the composition map at its first break
 (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`), so
 when the levels are dense between the critical values, the boundary is exactly the union of their
-images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). Every critical
-point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`, as a point of
-its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
+images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). When `f` has
+finitely many critical points, every point of the boundary is also in the image of the composition
+map at its last break, with an unbroken second factor
+(`exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`).
+Every critical point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`,
+as a point of its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
 spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain system
 (`TauCeti.CellChainSystem`), and the decomposition of the boundary of `U x` into the faces
 `L(x, y) × U y` along which its gluing condition is checked. How these faces fit together is
@@ -80,6 +83,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   indexed by the critical points.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`: the trivial half-trajectory at a
   critical point, as a point of its Latour cell.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCellOfMemUnstableSet`: the unbroken half-trajectory
+  ending at a point of the unstable manifold, as a point of the Latour cell.
 
 ## Main results
 
@@ -102,6 +107,10 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
   `TauCeti.IsAdaptedPseudoGradient`: the first break of a broken half-trajectory.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCell_induction`: induction on the first break of a
+  half-trajectory.
+* `exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary` in
+  `TauCeti.IsAdaptedPseudoGradient`: the last break of a broken half-trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`: the boundary of a
   Latour cell is the union of the images of the composition maps.
 
@@ -522,6 +531,32 @@ theorem coe_morseLatourCellComp_apply (x y : criticalPoints 𝓘(ℝ, E) f)
         (w.2 : M × (c ⁻¹' Iio (f y) → M)).2) :=
   (rfl)
 
+variable {hX} in
+/-- A composite ends where its second factor does. -/
+theorem fst_morseLatourCellComp {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) :
+    (hX.morseLatourCellComp hc x z w).val.1 = w.2.val.1 := by
+  rw [coe_morseLatourCellComp_apply]
+
+variable {hX} in
+/-- Above the level of `z`, the recorded points of a composite at `z` are those of the first
+factor. -/
+theorem snd_apply_morseLatourCellComp_of_lt {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
+    (hi : f z < c i) :
+    (hX.morseLatourCellComp hc x z w).val.2 i = w.1.val ⟨i, hi, i.property⟩ := by
+  rw [coe_morseLatourCellComp_apply]
+  exact concatUnstableRecords_of_lt (fun i ↦ hc i z) _ _ hi
+
+variable {hX} in
+/-- Below the level of `z`, the recorded points of a composite at `z` are those of the second
+factor. -/
+theorem snd_apply_morseLatourCellComp_of_gt {x z : criticalPoints 𝓘(ℝ, E) f}
+    (w : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z) {i : c ⁻¹' Iio (f x)}
+    (hi : c i < f z) : (hX.morseLatourCellComp hc x z w).val.2 i = w.2.val.2 ⟨i, hi⟩ := by
+  rw [coe_morseLatourCellComp_apply]
+  exact concatUnstableRecords_of_gt (fun i ↦ hc i z) _ _ hi
+
 /-- **The composition maps of the Latour cells are associative** with those of the trajectory
 spaces, in the form of the hypothesis on the composition maps of a cell chain system
 (`TauCeti.cubicalChainDifferential_cellChainSum`). -/
@@ -534,6 +569,16 @@ theorem morseLatourCellComp_assoc (x y z : criticalPoints 𝓘(ℝ, E) f)
     simp only [coe_morseLatourCellComp_apply, coe_morseBrokenTrajectorySpaceComp_apply]
     exact concatUnstableRecords_assoc _ _
       (value_lt_of_mem_morseBrokenTrajectorySpace b.property).le _ _ _
+
+variable {hX} in
+/-- If the second factor of a composite breaks at `q`, so does the composite. -/
+theorem mem_range_morseLatourCellComp_of_snd {x z q : criticalPoints 𝓘(ℝ, E) f}
+    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseLatourCell c z}
+    (hb : b ∈ range (hX.morseLatourCellComp hc z q)) :
+    hX.morseLatourCellComp hc x z (a, b) ∈ range (hX.morseLatourCellComp hc x q) := by
+  obtain ⟨⟨b₁, b₂⟩, rfl⟩ := hb
+  exact ⟨(hX.morseBrokenTrajectorySpaceComp hc x z q (a, b₁), b₂),
+    hX.morseLatourCellComp_assoc hc x z q a b₁ b₂⟩
 
 /-- **The composition maps take values in the boundary.** If the levels of `c` are dense between
 `f y` and `f x`, a broken trajectory from `x` to `y` followed by a broken half-trajectory leaving
@@ -569,6 +614,76 @@ theorem exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary
       hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hx hq hqx.symm _ h₁⟩⟩,
     ⟨yw₂, mem_morseLatourCell.2 h₂⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 h₁,
     Subtype.ext (by rw [coe_morseLatourCellComp_apply]; exact heq)⟩
+
+variable {hX} in
+/-- **Induction on the first break of a half-trajectory.** A property of broken half-trajectories
+holds for all of them if it holds for the unbroken ones, and passes from `b` to the half-trajectory
+that runs along an unbroken trajectory `a` and then along `b`. -/
+@[elab_as_elim]
+theorem morseLatourCell_induction [Finite (criticalPoints 𝓘(ℝ, E) f)]
+    {P : ∀ x : criticalPoints 𝓘(ℝ, E) f, hX.morseLatourCell c x → Prop}
+    (unbroken : ∀ (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x),
+      w ∉ hX.morseLatourCellBoundary c x → P x w)
+    (comp : ∀ (x z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseLatourCell c z), a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z → P z b →
+        P x (hX.morseLatourCellComp hc x z (a, b)))
+    (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x) : P x w := by
+  let r : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Prop := fun y x ↦ f y < f x
+  have : IsTrans _ r := ⟨fun _ _ _ ↦ lt_trans⟩
+  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
+  induction x using (Finite.wellFounded_of_trans_of_irrefl r).induction with | _ x ih
+  by_cases hw : w ∈ hX.morseLatourCellBoundary c x
+  · obtain ⟨z, a, b, ha, rfl⟩ :=
+      hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+    exact comp x z a b ha (ih z (value_lt_of_mem_morseBrokenTrajectorySpace a.property) b)
+  · exact unbroken x w hw
+
+/-- **A broken half-trajectory breaks last at a critical point.** When `f` has finitely many
+critical points, a point of the boundary of the Latour cell of `x` is the concatenation, at some
+critical point `z`, of a broken trajectory from `x` to `z` and an unbroken half-trajectory leaving
+`z`: the point `z` is the start of the last component. -/
+theorem exists_morseLatourCellComp_eq_and_notMem_morseLatourCellBoundary
+    [Finite (criticalPoints 𝓘(ℝ, E) f)] {x : criticalPoints 𝓘(ℝ, E) f}
+    {w : hX.morseLatourCell c x} (hw : w ∈ hX.morseLatourCellBoundary c x) :
+    ∃ (z : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z)
+      (b : hX.morseLatourCell c z),
+      hX.morseLatourCellComp hc x z (a, b) = w ∧ b ∉ hX.morseLatourCellBoundary c z := by
+  -- Split `w` at its first break `z`, and split the rest at its last break.
+  induction x, w using morseLatourCell_induction hc with
+  | unbroken x w hwb => exact absurd hw hwb
+  | comp x z a b _ ih => ?_
+  by_cases hb : b ∈ hX.morseLatourCellBoundary c z
+  · obtain ⟨y, a', b', rfl, hb'⟩ := ih hb
+    exact ⟨y, hX.morseBrokenTrajectorySpaceComp hc x z y (a, a'), b',
+      hX.morseLatourCellComp_assoc hc x z y a a' b', hb'⟩
+  · exact ⟨z, a, b, rfl, hb⟩
+
+/-- **A broken half-trajectory through a stable manifold first breaks there.** If every critical
+value below `f x` lies below the level `c j`, a point of the boundary of the Latour cell of `x`
+whose record on `c j` lies in the stable manifold of a critical point `q` is an unbroken trajectory
+from `x` to `q` followed by a broken half-trajectory leaving `q`. -/
+theorem exists_morseLatourCellComp_eq_of_apply_mem_stableSet
+    {x q : criticalPoints 𝓘(ℝ, E) f} {j : c ⁻¹' Iio (f x)}
+    (hj : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y < f x → f y < c j)
+    {w : hX.morseLatourCell c x} (hw : w ∈ hX.morseLatourCellBoundary c x)
+    (hq : (w : M × (c ⁻¹' Iio (f x) → M)).2 j ∈ hX.flow.stableSet q) :
+    ∃ (a : hX.morseBrokenTrajectorySpace c x q) (b : hX.morseLatourCell c q),
+      a ∉ hX.morseBrokenTrajectorySpaceBoundary c x q ∧
+        hX.morseLatourCellComp hc x q (a, b) = w := by
+  obtain ⟨z, a, b, ha, rfl⟩ :=
+    hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+  have hzj : f z < c j := hj z z.property (value_lt_of_mem_morseBrokenTrajectorySpace a.property)
+  obtain ⟨p, hp, hap⟩ :=
+    hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
+  rw [coe_morseLatourCellComp_apply] at hq
+  dsimp only at hq
+  rw [concatUnstableRecords_of_lt _ _ _ hzj] at hq
+  obtain ⟨-, t, ht⟩ := hap ⟨j, hzj, j.property⟩
+  obtain rfl : z = q := Subtype.ext <| by
+    by_contra hne
+    exact (Flow.disjoint_stableSet hne).notMem_of_mem_left
+      ((Flow.apply_mem_stableSet_iff _ t).2 hp.2) (ht ▸ hq)
+  exact ⟨a, b, ha, rfl⟩
 
 /-- **The boundary of a Latour cell is the union of the images of the composition maps.** If no
 level of `c` is a critical value and the levels are dense between the value at `x` and the values
@@ -606,6 +721,69 @@ theorem coe_morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) :
   (rfl)
 
 end Base
+
+/-! ### The unbroken half-trajectories -/
+
+section Unbroken
+
+variable (c : ι → ℝ)
+
+/-- **The unbroken half-trajectory ending at a point of the unstable manifold**: the record of the
+unbroken half-trajectory leaving `x` and ending at a point `q` of `W^u(x)`, as a point of the Latour
+cell of `x`. -/
+noncomputable def morseLatourCellOfMemUnstableSet {x q : M} (hq : q ∈ hX.flow.unstableSet x) :
+    hX.morseLatourCell c x :=
+  ⟨(q, fun i : c ⁻¹' Iio (f x) ↦ hX.upperLevelPoint (c i) q), mem_morseLatourCell.2 <|
+    hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property)
+      (hX.mk_mem_morseUnstableRecords hq _)⟩
+
+/-- The unbroken half-trajectory ending at `q` ends at `q`, with its records the points of the
+trajectory of `q` on the levels. -/
+@[simp]
+theorem coe_morseLatourCellOfMemUnstableSet {x q : M} (hq : q ∈ hX.flow.unstableSet x) :
+    (hX.morseLatourCellOfMemUnstableSet c hq : M × (c ⁻¹' Iio (f x) → M)) =
+      (q, fun i : c ⁻¹' Iio (f x) ↦ hX.upperLevelPoint (c i) q) :=
+  (rfl)
+
+/-- The unbroken half-trajectory ending at a point of `W^u(x)` is not in the boundary of the Latour
+cell of `x`. -/
+theorem morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary {x q : M}
+    (hq : q ∈ hX.flow.unstableSet x) :
+    hX.morseLatourCellOfMemUnstableSet c hq ∉ hX.morseLatourCellBoundary c x :=
+  notMem_morseLatourCellBoundary.2 (hX.mk_mem_morseUnstableRecords hq _)
+
+variable {c}
+
+/-- A point of the Latour cell of `x` outside its boundary ends at a point of `W^u(x)`. -/
+theorem fst_mem_unstableSet_of_notMem_morseLatourCellBoundary {x : M}
+    {w : hX.morseLatourCell c x} (hw : w ∉ hX.morseLatourCellBoundary c x) :
+    (w : M × (c ⁻¹' Iio (f x) → M)).1 ∈ hX.flow.unstableSet x :=
+  (hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hw)).1
+
+/-- The records of a point of the Latour cell of `x` outside its boundary are the points of the
+trajectory of its end point on the levels. -/
+theorem apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary {x : M}
+    {w : hX.morseLatourCell c x} (hw : w ∉ hX.morseLatourCellBoundary c x)
+    (i : c ⁻¹' Iio (f x)) :
+    (w : M × (c ⁻¹' Iio (f x) → M)).2 i =
+      hX.upperLevelPoint (c i) (w : M × (c ⁻¹' Iio (f x) → M)).1 := by
+  simpa only [Set.domRestrict_apply] using
+    (hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hw)).2 i
+
+/-- **A point of the Latour cell outside its boundary is unbroken**: it is the unbroken
+half-trajectory `TauCeti.IsAdaptedPseudoGradient.morseLatourCellOfMemUnstableSet` ending at its end
+point, the converse of
+`TauCeti.IsAdaptedPseudoGradient.morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary`
+(the end point lies in `W^u(x)` by
+`TauCeti.IsAdaptedPseudoGradient.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary`). -/
+theorem eq_morseLatourCellOfMemUnstableSet_of_notMem_morseLatourCellBoundary {x : M}
+    {w : hX.morseLatourCell c x} (hw : w ∉ hX.morseLatourCellBoundary c x) :
+    w = hX.morseLatourCellOfMemUnstableSet c
+      (hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hw) :=
+  Subtype.ext <| Prod.ext rfl
+    (funext (hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hw))
+
+end Unbroken
 
 end IsAdaptedPseudoGradient
 

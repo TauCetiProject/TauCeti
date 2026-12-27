@@ -52,7 +52,7 @@ private noncomputable def finrankInvariant :
     -- Rank-nullity for the first projection, whose kernel is the image of the second inclusion.
     have h := (LinearMap.ker (LinearMap.fst R M.obj N.obj)).finrank_quotient_add_finrank
     rw [((LinearMap.fst R M.obj N.obj).quotKerEquivOfSurjective
-        LinearMap.fst_surjective).finrank_eq, LinearMap.ker_fst,
+        LinearMap.fst_surjective).finrank_eq, LinearMap.ker_fst, ← LinearMap.range_inr,
       (LinearEquiv.ofInjective _ (LinearMap.inr_injective (R := R))).finrank_eq.symm] at h
     rw [(biprodLieModuleEquiv M N).toLinearEquiv.finrank_eq, ← h, Nat.cast_add]
 

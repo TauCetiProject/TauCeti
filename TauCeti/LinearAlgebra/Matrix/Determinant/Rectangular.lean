@@ -5,32 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
 # Determinants of rectangular products
 
-Multilinearity of the determinant in its rows expands `det (A * B)`, for a rectangular middle
-factor, as a weighted sum of determinants of row selections of `B`. When the middle index type
-is strictly smaller, every such row selection repeats a row, so the product has determinant
-zero over any commutative ring; no field or rank theory is needed. This also handles oversized
-minors of pairing matrices. For a weighted Hermitian square `A * diagonal d * Aᴴ` over a star
+Over a commutative semiring, group the permutation terms of each sign in a rectangular
+product `A * B` by the row selections of `B`. When the middle index type is strictly smaller,
+every selection repeats a row, so the two sums agree. Subtracting the sums gives the ring
+special cases `Matrix.det_mul_eq_sum_prod_mul_det_submatrix` and
+`Matrix.det_mul_eq_zero_of_card_lt`. This also handles oversized minors of pairing matrices.
+For a weighted Hermitian square `A * diagonal d * Aᴴ` over a star
 ring, regrouping the expansion along the permutations of the rows gives the expansion of
 `(card ι)! * det (A * diagonal d * Aᴴ)` as a sum of weighted squared column minors of `A`, over all
 maps into the column index type.
 
 ## Main results
 
+* `Matrix.detp_mul_eq_sum_prod_mul_detp_submatrix` expands the sum for either sign
+  by choosing one row of the second factor for each row of the product.
+* `Matrix.detp_mul_eq_of_card_lt` gives equality of the two sums when every choice
+  must repeat a row.
 * `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
   rectangular middle factor, as a sum over maps into the middle index type.
+* `Matrix.det_map_mul_mul_eq_sum_smul`: the same expansion of `det ((M * Y) * Z)` along the rows
+  of the middle factor `Y`, for `M`, `Y` over `R` and `Z` over an `R`-algebra.
+* `Matrix.exists_det_submatrix_ne_zero_of_det_mul_ne_zero` selects a nonzero entry in each
+  row of the first factor so the corresponding rows of the second form a nonzero minor.
+* `Matrix.det_mul_map_ne_zero_of_linearIndependent_pow`: if `B` has a nonzero minor and
+  enough powers of `x` are linearly independent, then the product of the matrix `(x ^ (l * n ^ b))`
+  with `B` has nonzero determinant.
 * `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
   determinant zero.
+* `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
+  `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
+  of a nonzero minor.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
   is the sum over all maps `f` of `∏ i, d (f i)` times the squared column minor of `A` at `f`.
+
+## Attribution
+
+`Matrix.det_map_mul_mul_eq_sum_smul` is adapted from the proof of
+`New.Rows.realPairWeil_mem_span_pairedDetProd` in `src/Lib/SiegelWeil/Reproduction.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -42,6 +66,33 @@ public section
 
 namespace Matrix
 
+section CommSemiring
+
+variable {ι m R : Type*} [Fintype ι] [DecidableEq ι] [Fintype m] [CommSemiring R]
+
+/-- The determinant terms of sign `s` in a rectangular product, grouped by row selections
+of the second factor and weighted by the corresponding entries of the first. -/
+theorem detp_mul_eq_sum_prod_mul_detp_submatrix (A : Matrix ι m R) (B : Matrix m ι R)
+    (s : ℤˣ) :
+    (A * B).detp s = ∑ f : ι → m, (∏ i, A i (f i)) * (B.submatrix f id).detp s := by
+  simp only [detp, Matrix.mul_apply, Fintype.prod_sum, Finset.prod_mul_distrib,
+    submatrix_apply, id_eq, Finset.mul_sum]
+  rw [Finset.sum_comm]
+
+/-- If a square matrix factors through a smaller index type, the sum of permutation
+terms is independent of the chosen sign over any commutative semiring. -/
+theorem detp_mul_eq_of_card_lt (A : Matrix ι m R) (B : Matrix m ι R)
+    (h : Fintype.card m < Fintype.card ι) (s : ℤˣ := 1) (t : ℤˣ := -1) :
+    (A * B).detp s = (A * B).detp t := by
+  rw [detp_mul_eq_sum_prod_mul_detp_submatrix, detp_mul_eq_sum_prod_mul_detp_submatrix]
+  refine Finset.sum_congr rfl fun f _ => congrArg (_ * ·) ?_
+  obtain ⟨i, j, hij, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
+  refine detp_eq_of_row_eq hij ?_ s t
+  ext k
+  simp only [row_apply, submatrix_apply, hf]
+
+end CommSemiring
+
 variable {ι m R : Type*} [CommRing R]
 
 /-- **The determinant of a product through a rectangular middle factor.** For `A : ι × m` and
@@ -52,19 +103,53 @@ terms by the image of `f` gives the Cauchy–Binet formula. -/
 theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fintype m]
     (A : Matrix ι m R) (B : Matrix m ι R) :
     (A * B).det = ∑ f : ι → m, (∏ i, A i (f i)) * (B.submatrix f id).det := by
-  have hrows : (A * B : ι → ι → R) = fun i ↦ ∑ j, A i j • (B j : ι → R) := by
-    funext i
-    rw [Matrix.mul_apply_eq_vecMul, Matrix.vecMul_eq_sum]
-  have hsum := (detRowAlternating (R := R) (n := ι)).toMultilinearMap.map_sum
-    (fun i j ↦ A i j • (B j : ι → R))
-  simp only [AlternatingMap.coe_multilinearMap, MultilinearMap.map_smul_univ] at hsum
-  rw [det, hrows, hsum]
-  refine Finset.sum_congr rfl fun f _ ↦ ?_
-  -- Identify the row family `i ↦ B (f i)` with the row-selection matrix `B.submatrix f id`.
-  have hsub : (fun i ↦ B (f i)) = B.submatrix f id := by
-    funext i j
-    simp only [Matrix.submatrix_apply, id_eq]
-  simp only [smul_eq_mul, det, hsub, RingHom.id_apply]
+  simp only [det_eq_detp_sub_detp, detp_mul_eq_sum_prod_mul_detp_submatrix, mul_sub,
+    Finset.sum_sub_distrib]
+
+/-- **Expanding a determinant along the rows of a middle factor.** For `M : ι × k` and
+`Y : k × m` over `R` and `Z : m × ι` over an `R`-algebra `S`, the determinant of `(M * Y) * Z` is
+the sum, over all maps `r : ι → k`, of `∏ a, M a (r a)` times the determinant of the rows `r` of
+`Y` times `Z`. -/
+theorem det_map_mul_mul_eq_sum_smul {S k : Type*} [CommRing S] [Algebra R S] [Fintype ι]
+    [DecidableEq ι] [Fintype k] [Fintype m] (M : Matrix ι k R) (Y : Matrix k m R)
+    (Z : Matrix m ι S) :
+    ((M * Y).map (algebraMap R S) * Z).det =
+      ∑ r : ι → k, (∏ a, M a (r a)) • ((Y.submatrix r id).map (algebraMap R S) * Z).det := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, det_mul_eq_sum_prod_mul_det_submatrix]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Algebra.smul_def, map_prod, submatrix_mul _ _ r id id Function.bijective_id, submatrix_id_id,
+    submatrix_map]
+  simp only [map_apply]
+
+/-- A nonzero determinant of a rectangular product selects a nonzero entry in each row
+of the first factor such that the corresponding rows of the second form a nonzero minor. -/
+theorem exists_det_submatrix_ne_zero_of_det_mul_ne_zero [Fintype ι] [DecidableEq ι] [Fintype m]
+    {A : Matrix ι m R} {B : Matrix m ι R} (h : (A * B).det ≠ 0) :
+    ∃ f : ι → m, (∀ i, A i (f i) ≠ 0) ∧ (B.submatrix f id).det ≠ 0 := by
+  rw [det_mul_eq_sum_prod_mul_det_submatrix] at h
+  obtain ⟨f, -, hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨f, fun i hz ↦ left_ne_zero_of_mul hf (Finset.prod_eq_zero (Finset.mem_univ i) hz),
+    right_ne_zero_of_mul hf⟩
+
+/-- Let `B` be an `n × k` matrix over `R` with a nonzero `k × k` minor, and let the powers of
+`x ∈ A` of exponent less than `n ^ k` be linearly independent over `R`. Then the product of the
+`k × n` matrix with entries `x ^ (l * n ^ b)` and `B` has nonzero determinant. -/
+theorem det_mul_map_ne_zero_of_linearIndependent_pow {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {k n : ℕ} {x : A} (hx : LinearIndependent R fun i : Fin (n ^ k) ↦ x ^ (i : ℕ))
+    {B : Matrix (Fin n) (Fin k) R} {g : Fin k → Fin n} (hg : (B.submatrix g id).det ≠ 0) :
+    ((of fun (b : Fin k) (l : Fin n) ↦ x ^ ((l : ℕ) * n ^ (b : ℕ))) *
+      B.map (algebraMap R A)).det ≠ 0 := by
+  -- The determinant is `∑ f, x ^ (∑ b, f b * n ^ b) * det (B.submatrix f id)`, and the exponents
+  -- are the numbers less than `n ^ k`, each occurring once.
+  have hterm (f : Fin k → Fin n) :
+      (∏ b, x ^ ((f b : ℕ) * n ^ (b : ℕ))) * ((B.map (algebraMap R A)).submatrix f id).det =
+        (B.submatrix f id).det • x ^ (finFunctionFinEquiv f : ℕ) := by
+    rw [finFunctionFinEquiv_apply, ← Finset.prod_pow_eq_pow_sum, Algebra.smul_def, RingHom.map_det,
+      RingHom.mapMatrix_apply, submatrix_map, mul_comm]
+  intro h
+  simp only [det_mul_eq_sum_prod_mul_det_submatrix, of_apply, hterm] at h
+  exact hg (Fintype.linearIndependent_iff.1 ((linearIndependent_equiv finFunctionFinEquiv).2 hx)
+    (fun f ↦ (B.submatrix f id).det) h g)
 
 /-- A submatrix with a repeated row index has determinant zero: if `f i = f j` for `i ≠ j`, rows
 `i` and `j` of `A.submatrix f g` agree. -/
@@ -73,16 +158,26 @@ theorem det_submatrix_eq_zero_of_apply_eq {n : Type*} [Fintype ι] [DecidableEq 
     (A.submatrix f g).det = 0 :=
   det_zero_of_row_eq hij (by ext k; simp [hf])
 
+/-- The row indices of a nonzero minor are distinct. -/
+theorem injective_row_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective f :=
+  fun _ _ he ↦ by_contra fun hne ↦ h (det_submatrix_eq_zero_of_apply_eq A g hne he)
+
+/-- The column indices of a nonzero minor are distinct. -/
+theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix m n R} {f : ι → m} {g : ι → n} (h : (A.submatrix f g).det ≠ 0) :
+    Function.Injective g := by
+  rw [← det_transpose, transpose_submatrix] at h
+  exact injective_row_indices_of_det_submatrix_ne_zero h
+
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
 theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
     (M : Matrix ι m R) (N : Matrix m ι R)
     (h : Fintype.card m < Fintype.card ι) : (M * N).det = 0 := by
-  rw [det_mul_eq_sum_prod_mul_det_submatrix]
-  apply Finset.sum_eq_zero
-  intro f _
-  obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
-  rw [det_submatrix_eq_zero_of_apply_eq N id hab hf, mul_zero]
+  rw [det_eq_detp_sub_detp, sub_eq_zero]
+  exact detp_mul_eq_of_card_lt M N h
 
 /-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
 and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is

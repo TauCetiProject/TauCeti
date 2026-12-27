@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microloc
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Pseudodifferential operators between vector bundles on the `H^{s,p}` scale
@@ -324,10 +325,7 @@ theorem besselPotentialPairing_besselPotentialSectionPseudodifferentialDualCLM [
     B.besselPotentialPairing (s - m) p v
         (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top T) =
       A.besselPotentialPairing s p (P v) T := by
-  have hPv : sectionPseudodifferentialCLM P hP (ofCompactSpace _ V E v) =
-      ofCompactSpace _ W F (P v) :=
-    BundleTest.ext fun x ↦ by simp
-  simp [hPv]
+  simp
 
 /-- **`H^{s,p}` elliptic regularity between bundles.** On a compact manifold, let `A` and `B` be
 square chart partitions of `F` and `E`, let `P : Γ(E) → Γ(F)` be an elliptic classical

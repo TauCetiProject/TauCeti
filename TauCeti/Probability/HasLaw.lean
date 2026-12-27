@@ -89,6 +89,8 @@ representations.
   `ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast` — real random variables whose law is
   pushed forward from `ℕ` along `Nat.cast` recover that `ℕ`-law under `Nat.floor` and are almost
   surely natural-valued;
+* `ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero` — a random variable whose law is a measure on
+  `ℕ` not charging `0` is almost surely at least `1`;
 * `ProbabilityTheory.IndepFun.hasLaw_apply_bind` — applying an indexed family to an independent
   selector and noise variable gives a measure bind;
 * `ProbabilityTheory.HasLaw.eval_bind` — evaluating a countable family at an independent selector
@@ -104,6 +106,8 @@ representations.
 * `TauCeti.Probability.hasLaw_dirac_of_prob_eq_one` — an a.e. measurable map whose level set
   `{T = y}` has mass one, under a measure that is zero or a probability measure, has law
   `Measure.dirac y`;
+* `ProbabilityTheory.HasLaw.exists_mem_of_measure_univ_lt_add` finds a point of the source set
+  mapped into the target event when their masses sum to more than the total mass.
 * `ProbabilityTheory.HasLaw.mapsTo_support_of_continuousOn` — a map continuous on a carrier of
   `μ` inside its support sends that carrier into the support of its law;
 * `ProbabilityTheory.HasLaw.measure_eq_zero_or_measure_eq_zero_of_continuousOn` — a map
@@ -180,6 +184,17 @@ variable with that law, without a measurability assumption on the property. -/
 protected theorem _root_.ProbabilityTheory.HasLaw.ae (hT : HasLaw T ν μ) {p : Y → Prop}
     (hp : ∀ᵐ y ∂ν, p y) : ∀ᵐ x ∂μ, p (T x) :=
   ae_of_ae_map hT.aemeasurable (hT.map_eq ▸ hp)
+
+/-- If the mass of `A` and the mass of `B` under the law of `T` sum to more than the total
+mass, some point of `A` maps into `B`. The source set need not be measurable. -/
+theorem _root_.ProbabilityTheory.HasLaw.exists_mem_of_measure_univ_lt_add
+    (hT : HasLaw T ν μ) {A : Set X} {B : Set Y} (hB : MeasurableSet B)
+    (h : μ Set.univ < μ A + ν B) : ∃ x ∈ A, T x ∈ B := by
+  by_contra! hAB
+  have hd : Disjoint A (T ⁻¹' B) := Set.disjoint_left.2 fun x hx ↦ hAB x hx
+  have hpre : μ (T ⁻¹' B) = ν B := hT.measure_eq (p := fun y ↦ y ∈ B) hB
+  rw [← hpre, ← measure_union₀ (hT.aemeasurable.nullMeasurable hB) hd.aedisjoint] at h
+  exact h.not_ge (measure_mono (Set.subset_univ _))
 
 /-- The probability that a real random variable is at most `x` is the cdf of its law at `x`. -/
 theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
@@ -298,6 +313,13 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_exists_nat_eq_of_map_natCast
     exact ae_map_mem_range (Set.countable_range _).measurableSet hc.aemeasurable
   filter_upwards [ae_of_ae_map hX.aemeasurable hmem] with ω ⟨n, hn⟩
   exact ⟨n, hn.symm⟩
+
+/-- If a measure `μ` on `ℕ` does not charge `0`, then a random variable with law `μ` is almost
+surely at least `1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℕ} {μ : Measure ℕ} (hX : HasLaw X μ P) (h0 : μ {0} = 0) :
+    ∀ᵐ ω ∂P, 1 ≤ X ω :=
+  (hX.ae_iff .of_discrete).2 (by simpa [ae_iff] using h0)
 
 /-- Completing the source measure does not change a random variable's law. -/
 theorem _root_.ProbabilityTheory.HasLaw.completion (hT : HasLaw T ν μ) :

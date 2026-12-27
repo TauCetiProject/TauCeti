@@ -38,6 +38,11 @@ in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K�
 * `TauCeti.mul_sub_norm_tikhonov_sub_le`: for every real `α`, `α (‖y‖ - r) ≤ ‖K‖² r` for the
   residual `r`.
 * `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system for `α > 0`.
+* `TauCeti.smul_add_adjoint_apply_tikhonov_sub`: the exact-data error `w = R_α K x - x` solves
+  `α w + K* K w = -α x` whenever `α I + K* K` is invertible.
+* `ContinuousLinearMap.norm_tikhonov_sub_le_norm`: `‖R_α K x - x‖ ≤ ‖x‖` for `α ≥ 0`.
+* `ContinuousLinearMap.norm_tikhonov_sub_le_of_adjoint_eq`: `‖R_α K x - x‖ ≤ √α ‖z‖ / 2` for
+  `x = K* z` and `α > 0`.
 * `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
   solution of the normal equation `α x + K* K x = K* y`.
 * `ContinuousLinearMap.mul_norm_le_of_smul_add_adjoint_apply_eq`: a solution of
@@ -305,6 +310,15 @@ theorem mul_sub_norm_tikhonov_sub_le (α : ℝ) (y : Y) :
     _ ≤ ‖K‖ * (‖K‖ * ‖K v - y‖) := mul_le_mul_of_nonneg_left hop (norm_nonneg _)
     _ = ‖K‖ ^ 2 * ‖K v - y‖ := by ring
 
+/-- The exact-data error `w = R_α K x - x` of Tikhonov regularization solves
+`α w + K* K w = -α x`, whenever `α I + K* K` is invertible. -/
+theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ}
+    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (x : X) :
+    (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
+      -((α : 𝕜) • x) := by
+  rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
+  abel
+
 /-- **The Tikhonov filter.** In a singular system `(σ, e, g)` of `K` and for `α > 0`,
 `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`. -/
 theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ : ι → ℝ} {e : ι → X}
@@ -324,3 +338,44 @@ theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ :
   linear_combination -hi
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+variable (K : X →L[𝕜] Y)
+
+/-- The exact-data error of Tikhonov regularization is at most the datum: `‖R_α K x - x‖ ≤ ‖x‖`
+for `α ≥ 0`. -/
+theorem norm_tikhonov_sub_le_norm {α : ℝ} (hα : 0 ≤ α) (x : X) :
+    ‖tikhonov K α (K x) - x‖ ≤ ‖x‖ := by
+  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
+  swap
+  · -- `R_α = 0` when `α I + K* K` is not invertible.
+    simp [tikhonov_def, Ring.inverse_non_unit _ hA]
+  rcases hα.eq_or_lt with rfl | hα
+  · -- For `α = 0` and `K* K` invertible, `R_0 K x = x`.
+    rw [← eq_tikhonov_of_smul_add_adjoint_apply_eq K hA (x := x) (by simp), sub_self, norm_zero]
+    exact norm_nonneg x
+  have h := K.mul_norm_le_of_smul_add_adjoint_apply_eq (smul_add_adjoint_apply_tikhonov_sub K hA x)
+  rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_pos hα] at h
+  exact le_of_mul_le_mul_left h hα
+
+/-- **The rate `O(√α)` in the range of `K*`.** For `x = K* z` and `α > 0`,
+`‖R_α K x - x‖ ≤ √α ‖z‖ / 2`. -/
+theorem norm_tikhonov_sub_le_of_adjoint_eq {α : ℝ} (hα : 0 < α) {x : X} {z : Y}
+    (hx : adjoint K z = x) : ‖tikhonov K α (K x) - x‖ ≤ √α * ‖z‖ / 2 := by
+  have hA := (tikhonov_spec K hα z).1
+  -- The error solves the normal equation with datum `-α z`, so it is `-α R_α z`.
+  have he : tikhonov K α (K x) - x = tikhonov K α (-((α : 𝕜) • z)) :=
+    eq_tikhonov_of_smul_add_adjoint_apply_eq K hA (by
+      rw [smul_add_adjoint_apply_tikhonov_sub K hA, map_neg, map_smul, hx])
+  calc ‖tikhonov K α (K x) - x‖ ≤ 1 / (2 * √α) * (α * ‖z‖) := by
+        rw [he]
+        refine ((tikhonov K α).le_of_opNorm_le (norm_tikhonov_le K hα).2 _).trans_eq ?_
+        rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_pos hα]
+    _ = √α * ‖z‖ / 2 := by
+        field_simp
+        rw [Real.sq_sqrt hα.le]
+
+end ContinuousLinearMap

@@ -472,8 +472,7 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
   have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH (hu.of_le (by simp))
     (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
     (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ) hJ hfloer
-  have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
-    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
+  have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer
   rw [hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH hHc hu hE hA hR
     hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁
     ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ] at hmono

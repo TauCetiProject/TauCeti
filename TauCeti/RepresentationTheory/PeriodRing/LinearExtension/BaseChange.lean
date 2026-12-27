@@ -93,13 +93,13 @@ theorem periodBaseChangeEquiv_periodLinearExt_apply (bS : Module.Basis ι R S)
       (ρ.restrictScalars F).periodLinearExt B E hbij T (periodBaseChangeEquiv B bS y i) :=
   LinearMap.congr_fun
     (((ρ.baseChange S).restrictScalars F).comp_periodLinearExt_eq hbijS hbij
-      (ψ := (Finsupp.lapply (R := B) i).comp (periodBaseChangeEquiv B bS).toLinearMap)
+      (ψ := (FunLike.evalLinearMap B _ i).comp (periodBaseChangeEquiv B bS).toLinearMap)
       (fun x ↦ by
-        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
           ← coe_periodInvariantsBaseChangeEquiv_apply B E bS ρ]
         exact (periodInvariantsBaseChangeEquiv B E bS ρ x i).prop)
       fun x ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
           ← coe_periodInvariantsBaseChangeEquiv_apply B E bS ρ, hT x i]) y
 
 /-- If `T_S` on `D_B(S ⊗[R] V)` corresponds coordinatewise to `T` on `D_B(V)` under
@@ -167,7 +167,7 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
   rw [Polynomial.eval₂_map]
   simpa [Polynomial.map_id] using LinearMap.congr_fun
     (LinearMap.comp_eval₂_eq_eval₂_map_comp
-      ((Finsupp.lapply (R := B) i).comp (periodBaseChangeEquiv B bS).toLinearMap)
+      ((FunLike.evalLinearMap B _ i).comp (periodBaseChangeEquiv B bS).toLinearMap)
       (LinearMap.ext fun z ↦
         periodBaseChangeEquiv_periodLinearExt_apply B E bS ρ hbij hbijS T T_S hT z i)
       (φ := RingHom.id R)
@@ -202,7 +202,7 @@ theorem eval₂_map_periodLinearExt_baseChange_eq_zero_iff [Nonempty ι] (bS : M
     obtain ⟨i⟩ := ‹Nonempty ι›
     have hy := periodBaseChangeEquiv_eval₂_periodLinearExt B E bS ρ hbij hbijS T T_S hT P
       ((periodBaseChangeEquiv B bS).symm (Finsupp.single i y)) i
-    simp only [h, LinearMap.zero_apply, map_zero, Finsupp.zero_apply,
+    simp only [h, LinearMap.zero_apply, map_zero, zero_apply,
       LinearEquiv.apply_symm_apply, Finsupp.single_eq_same] at hy
     exact hy.symm
   · intro h

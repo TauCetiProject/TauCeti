@@ -15,6 +15,7 @@ import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Recurrences of the Catalan numbers
@@ -33,6 +34,7 @@ the Möbius function `μ(0̂, 1̂)` of the lattice of noncrossing partitions.
 ## Main results
 
 * `Nat.catalan_le_four_pow` — the exponential bound `Cₙ ≤ 4ⁿ`.
+* `Nat.catalan_mul_factorial_mul_factorial` — the factorial form `Cₙ (n + 1)! n! = (2n)!`.
 * `Nat.add_two_mul_catalan_succ` — the first-order recurrence `(n + 2) Cₙ₊₁ = 2 (2n + 1) Cₙ`.
 * `Nat.catalan_pos`, `Nat.catalan_lt_catalan_succ`, `Nat.catalan_succ_lt_four_mul`,
   `Nat.monotone_catalan`, `Nat.self_le_catalan` — growth of the Catalan numbers read off from
@@ -55,6 +57,14 @@ theorem catalan_le_four_pow (n : ℕ) : catalan n ≤ 4 ^ n := by
       rw [catalan_eq_centralBinom_div]
       exact Nat.div_le_self _ _
     _ ≤ 4 ^ n := centralBinom_le_four_pow n
+
+/-- The Catalan numbers as a quotient of factorials, `Cₙ = (2n)! / ((n + 1)! n!)`, stated without
+the division. -/
+theorem catalan_mul_factorial_mul_factorial (n : ℕ) :
+    catalan n * (n + 1).factorial * n.factorial = (2 * n).factorial := by
+  rw [two_mul, ← add_choose_mul_factorial_mul_factorial n n, ← two_mul,
+    ← centralBinom_eq_two_mul_choose, ← succ_mul_catalan_eq_centralBinom, factorial_succ]
+  ring
 
 /-- The first-order recurrence `(n + 2) Cₙ₊₁ = 2 (2n + 1) Cₙ` of the Catalan numbers. -/
 theorem add_two_mul_catalan_succ (n : ℕ) :
@@ -118,22 +128,24 @@ is `(2α choose α) · 4 ^ j · (α + 1/2) ⋯ (α + j - 1/2)`. -/
 theorem catalan_add_mul_prod_range {K : Type*} [Field K] [NeZero (2 : K)] (α j : ℕ) :
     (catalan (α + j) : K) * ∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1)) =
       α.centralBinom * 4 ^ j * ∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2)) := by
-  induction j with
-  | zero =>
-    rw [← succ_mul_catalan_eq_centralBinom]
-    simp only [add_zero, zero_add, Finset.range_one, Finset.prod_singleton, pow_zero, mul_one,
-      Finset.prod_range_zero]
-    push_cast
-    ring
-  | succ j ih =>
-    have h := congrArg (Nat.cast : ℕ → K) (add_two_mul_catalan_succ (α + j))
+  have hrec (k : ℕ) : ((k : K) + 2) * catalan (k + 1) = 4 * ((k : K) + 1 / 2) * catalan k := by
+    have h := congrArg (Nat.cast : ℕ → K) (add_two_mul_catalan_succ k)
     have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ two_ne_zero
-    rw [Finset.prod_range_succ,
-      Finset.prod_range_succ (fun m : ℕ => (α : K) + ((m : K) + 1 / 2)), ← add_assoc]
-    push_cast at h ⊢
-    linear_combination (∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1))) * h +
-      2 * (2 * ((α : K) + j) + 1) * ih -
-      2 * α.centralBinom * 4 ^ j * (∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2))) * h2
+    push_cast at h
+    linear_combination h - 2 * catalan k * h2
+  have h := TauCeti.prod_range_mul_eq_prod_range_mul (a := fun k : ℕ ↦ (k : K) + 2)
+    (b := fun k : ℕ ↦ 4 * ((k : K) + 1 / 2)) (t := fun k ↦ (catalan k : K)) hrec α j
+  have hA : ∏ i ∈ Finset.range j, ((↑(α + i) : K) + 2) =
+      ∏ m ∈ Finset.range j, ((α : K) + ((↑(m + 1) : K) + 1)) :=
+    Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring
+  have hB : ∏ i ∈ Finset.range j, 4 * ((↑(α + i) : K) + 1 / 2) =
+      4 ^ j * ∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2)) := by
+    rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
+    exact congrArg _ (Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring)
+  rw [hA, hB] at h
+  rw [Finset.prod_range_succ', ← succ_mul_catalan_eq_centralBinom, Nat.cast_mul, Nat.cast_succ,
+    Nat.cast_zero]
+  linear_combination ((α : K) + 1) * h
 
 end Nat
 

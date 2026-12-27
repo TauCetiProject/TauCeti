@@ -150,6 +150,14 @@ theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
   ext c
   simp [letter, Fin.ext_iff, and_comm]
 
+/-- The weight monomial of a bounded semistandard tableau is the product over the cells of its shape
+of the variables given by its entries. -/
+theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R] (T : BoundedSSYT N μ) :
+    monomial T.weight (1 : R) = ∏ c : μ.cells,
+      X ⟨T.val c.val.1 c.val.2, T.entry_lt ((YoungDiagram.mem_cells _).mp c.property)⟩ := by
+  rw [monic_monomial_eq, Finsupp.prod_fintype _ _ fun _ => pow_zero _,
+    prod_pow_weight_eq_prod_cells]
+
 /-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
 `μ`. -/
 theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
@@ -275,7 +283,7 @@ theorem coeff_diagramSchurPoly (d : Fin N →₀ ℕ) :
   classical
   rw [diagramSchurPoly]
   rw [coeff_sum]
-  simp only [coeff_monomial]
+  simp only [coeff_monomial, eq_comm (a := d)]
   rw [Finset.sum_boole, ← BoundedSSYT.card_weight_eq d, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
 
@@ -333,7 +341,7 @@ monomial. -/
 theorem diagramSchurPoly_bot : diagramSchurPoly N R (⊥ : YoungDiagram) = 1 := by
   have hw : BoundedSSYT.weight (default : BoundedSSYT N (⊥ : YoungDiagram)) = 0 := by
     ext i
-    rw [BoundedSSYT.weight_apply, Finsupp.coe_zero, Pi.zero_apply,
+    rw [BoundedSSYT.weight_apply, FunLike.coe_zero, Pi.zero_apply,
       SemistandardYoungTableau.content_apply]
     simp
   rw [diagramSchurPoly, Finset.univ_unique, Finset.sum_singleton, hw, monomial_zero']

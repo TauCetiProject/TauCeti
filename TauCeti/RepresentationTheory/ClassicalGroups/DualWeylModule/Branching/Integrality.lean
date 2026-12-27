@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Young.OfRowLens
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.JetInverse
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeightVector
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 
 /-!
 # Integrality of the branching product with a small denominator
@@ -89,9 +88,7 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
     convert this using 2
     funext s
     simp [hγκ]
-  obtain ⟨ζ, hζ⟩ := exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul
-    (gramMatrix_mul_jetPairingMatrix hνN hνn) hνn hmem
-  rw [← gramPoly_apply] at hζ
+  obtain ⟨ζ, hζ⟩ := exists_gramPoly_eq_hookNumber_smul hνN hνn hmem
   refine ⟨ζ, hζ, fun x ↦ (schurMatrix_mulVec_eq_smul_iff_gramPoly hνn (diagonal x) ζ _).mpr ?_⟩
   -- `ζ` is a weight vector since both factors are.
   have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ := by
@@ -208,10 +205,7 @@ theorem exists_gramPoly_eq_hookNumber_smul_mvPolynomialMulLeft_mul
     exists_gramPoly_eq_hookNumber_smul_gramPoly_mul hγκ hνN hνn hγN hγn hκN hκn σ
   -- The multiplication matrix splits off the permuted highest-weight vector of `β`.
   obtain ⟨b, hb⟩ := exists_mulMatrix_mulVec_eq_evalVector_permMatrix hν hβN σ hζw hw
-  have hP := gramPoly_schurMatrix_mulVec hγn (σ.permMatrix ℤ)
-    (Pi.single (BoundedSSYT.highestWeight γ hγN) 1)
-  rw [schurMatrix_mulVec_single_highestWeight, gramPoly_single_highestWeight] at hP
-  simpa only [hP, gramPoly_single_highestWeight] using
+  simpa only [gramPoly_evalVector hγN hγn (σ.permMatrix ℤ), gramPoly_single_highestWeight] using
     exists_gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hνN hνn hαN hαn hζ hb
       (gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hγ hνN hνn hγN hγn hβN hαn hγ'N
         hγ'n σ hζ hb)
@@ -319,11 +313,8 @@ theorem exists_gramPoly_eq_smul_mvPolynomialMulLeft_mul {γ κ ν : YoungDiagram
     rw [α.card_eq_sum_range_rowLen hαN, Finset.filter_congr hcol, ν.card_filter_cells _ hνN]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hα, hrange, Finset.card_range]
-  refine ⟨hookNumber ℤ α hαN hαn, ?_, fun L hL ↦ ?_, η, hη⟩
-  · rw [hookNumber_def]
-    exact jetPairing_bideterminant_highestWeight_pos ℤ α hαN hαn
-  · rw [hookNumber_def]
-    exact jetPairing_bideterminant_self_le_pow_three ℤ α hαn _ (hcard.trans_le hL)
+  exact ⟨hookNumber ℤ α hαN hαn, hookNumber_pos hαN hαn,
+    fun L hL ↦ hookNumber_le_pow_three hαN hαn (hcard.trans_le hL), η, hη⟩
 
 end DualWeylModule
 

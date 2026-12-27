@@ -9,8 +9,10 @@ public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 public import TauCeti.Analysis.BoundedVariation.Weighted.VariationMeasure
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Topology.ConnectedComponents
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Measure.Regular
+import TauCeti.Analysis.BoundedVariation.OneDimensional.Structure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -35,6 +37,11 @@ perimeter both sides are `∞`, so this holds for every null-measurable `s`), an
 `e^{−W} = φ` is the standard normal density (`TauCeti.Real.exp_neg_gaussianWeight`), so the
 Gaussian perimeter of `s` is `Σ_{t ∈ ∂ᵉs} φ(t)`
 (`TauCeti.Real.gaussianPerimeter_eq_tsum_essentialBoundary`).
+
+A set of finite Gaussian perimeter therefore has locally finite perimeter
+(`TauCeti.Real.exists_perimeter_ne_top_of_gaussianPerimeter_ne_top`), so it agrees almost
+everywhere with an open set `W` whose components have pairwise disjoint closures, and its Gaussian
+perimeter is `Σ_{t ∈ ∂W} φ(t)` (`TauCeti.Real.exists_isOpen_ae_eq_of_gaussianPerimeter_ne_top`).
 
 ## References
 
@@ -159,5 +166,36 @@ theorem gaussianPerimeter_eq_tsum_essentialBoundary (hs : NullMeasurableSet s) :
   simp only [Opens.coe_top, exp_neg_gaussianWeight]
   exact (Equiv.subtypeEquivRight fun x => by simp).tsum_eq
     fun x : ↥(essentialBoundary volume s) => ENNReal.ofReal (gaussianPDFReal 0 1 x)
+
+/-- **Finite Gaussian perimeter gives locally finite perimeter on the line.** A null-measurable
+set `s ⊆ ℝ` of finite Gaussian perimeter has locally finite perimeter: every compact `K ⊆ ℝ` has
+an open neighbourhood `U` with `P(s; U) < ∞`. -/
+theorem exists_perimeter_ne_top_of_gaussianPerimeter_ne_top (hs : NullMeasurableSet s)
+    (h : gaussianPerimeter s ≠ ∞) (K : Set ℝ) (hK : IsCompact K) :
+    ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧ perimeter volume U s ≠ ∞ := by
+  rw [gaussianPerimeter_def, weightedPerimeter_def] at h
+  simpa only [perimeter_def] using exists_totalVariationOn_ne_top_of_weightedVariation_ne_top
+    contDiff_gaussianWeight (indicator_one_locallyIntegrableOn hs) h K hK (subset_univ K)
+
+/-- **Sets of finite Gaussian perimeter on the line.** A null-measurable set `s ⊆ ℝ` of finite
+Gaussian perimeter agrees almost everywhere with an open set `W` whose components have pairwise
+disjoint closures and whose Gaussian perimeter is `Σ_{t ∈ ∂W} φ(t)`. -/
+theorem exists_isOpen_ae_eq_of_gaussianPerimeter_ne_top (hs : NullMeasurableSet s)
+    (h : gaussianPerimeter s ≠ ∞) :
+    ∃ W : Set ℝ, IsOpen W ∧
+      (Pairwise fun c d : ConnectedComponents W =>
+        Disjoint (closure c.carrierIn) (closure d.carrierIn)) ∧
+      gaussianPerimeter s = ∑' t : frontier W, ENNReal.ofReal (gaussianPDFReal 0 1 t) ∧
+      s =ᵐ[volume] W := by
+  obtain ⟨W, ho, hd, hfr, -, hae⟩ := exists_isOpen_ae_eq_inter_of_locallyFinite_perimeter
+    (Ω := ⊤) hs fun K hK _ => exists_perimeter_ne_top_of_gaussianPerimeter_ne_top hs h K hK
+  simp only [Opens.coe_top, inter_univ] at hfr hae
+  refine ⟨W, ho, fun c d hcd => ?_, by rw [gaussianPerimeter_eq_tsum_essentialBoundary hs, hfr],
+    hae⟩
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+  obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe d
+  rw [ConnectedComponents.carrierIn_mk, ConnectedComponents.carrierIn_mk]
+  exact hd x y fun h => hcd (ConnectedComponents.carrierIn_injective
+    (by rw [ConnectedComponents.carrierIn_mk, ConnectedComponents.carrierIn_mk, h]))
 
 end TauCeti.Real

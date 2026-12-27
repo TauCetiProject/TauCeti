@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Rescale
 public import TauCeti.Geometry.RicciFlow.ParabolicRescale
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Parabolic noncollapse
@@ -18,6 +19,7 @@ in the given flow domain. Restricting the domain or scale and decreasing the non
 constant preserve the estimate. Under parabolic rescaling by a positive metric factor `c²`,
 the domain undergoes affine
 time transport and the noncollapse scale is multiplied by `c`.
+A positive lower bound for the terminal curvature norm bounds the radius of the test.
 
 ## References
 
@@ -32,6 +34,10 @@ open Bundle Manifold Set TauCeti.WithMetric
 open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti.Manifold
+
+/-- The terminal time belongs to the backward parabolic time interval of nonzero radius. -/
+theorem mem_parabolicTime_Ioc {t r : ℝ} (hr : r ≠ 0) : t ∈ Ioc (t - r ^ 2) t :=
+  right_mem_Ioc.mpr (sub_lt_self _ (sq_pos_of_ne_zero hr))
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -57,6 +63,24 @@ theorem parabolicCurvatureBound_iff (t : ℝ) (x : M) (r : ℝ) :
         riemannianEDist I (toWithMetric (g t) y) (toWithMetric (g t) x) < ENNReal.ofReal r →
           (g s).riemannCurvatureNorm y ≤ r⁻¹ ^ 2 :=
   Iff.rfl
+
+/-- If the terminal curvature norm is at least `K / a` for positive `K` and `a`,
+the radius of a curvature-tested cylinder is at most `√(a / K)`. -/
+theorem ParabolicCurvatureBound.radius_le_sqrt_div {t r a K : ℝ} {x : M}
+    (h : ParabolicCurvatureBound g t x r) (ha : 0 < a) (hK : 0 < K)
+    (hcurv : a⁻¹ * K ≤ (g t).riemannCurvatureNorm x) : r ≤ Real.sqrt (a / K) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact hr.trans (Real.sqrt_nonneg _)
+  have hself : riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) x) <
+      ENNReal.ofReal r := by
+    rw [riemannianEDist_self]
+    exact ENNReal.ofReal_pos.mpr hr
+  have htest : a⁻¹ * K ≤ r⁻¹ ^ 2 := hcurv.trans
+    (h t ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩ x hself)
+  apply (Real.le_sqrt' hr).2
+  apply (le_div_iff₀ hK).2
+  field_simp at htest
+  nlinarith only [htest]
 
 /-- The curvature test depends only on the metrics at the test times and at the terminal
 time, which fixes the ball. -/
@@ -164,7 +188,7 @@ theorem IsKappaNoncollapsedOn.congr {J : Set ℝ} {κ R : ℝ≥0∞}
     (hg : IsKappaNoncollapsedOn g J κ R) (h : EqOn g g' J) :
     IsKappaNoncollapsedOn g' J κ R := by
   intro t x r hr hR ht hcurv
-  have hterminal : t ∈ J := ht ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
+  have hterminal : t ∈ J := ht (mem_parabolicTime_Ioc hr.ne')
   -- The terminal metric indexes WithMetric and its manifold instance.
   -- The predicate supplies a motive for transport across the metric equality.
   let VolumeBound (k : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y)) : Prop :=

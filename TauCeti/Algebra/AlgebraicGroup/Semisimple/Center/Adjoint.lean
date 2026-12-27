@@ -47,6 +47,6 @@ theorem adjointSemisimple_centerQuotient (hH : semisimpleCommHopfAlgProperty k H
   apply (adjointSemisimpleCommHopfAlgProperty_iff _).mpr
   exact CommHopfAlgCat.IsIsogeny.centerDefiningIdeal_eq_augmentation_of_kernel_eq_center
     hH.isCentralIsogeny_centerQuotientι.isIsogeny hH.geometricallyConnected
-    hH.reductive.kernelHopfIdeal_centerQuotientι_eq
+    H.kernelHopfIdeal_centerQuotientι_eq
 
 end TauCeti.semisimpleCommHopfAlgProperty

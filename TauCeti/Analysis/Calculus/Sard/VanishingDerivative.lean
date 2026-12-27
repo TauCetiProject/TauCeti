@@ -84,8 +84,7 @@ private theorem addHaar_image_vanishingFDeriv_eq_zero_pi {m : ℕ} {u : (Fin m �
   refine measure_union_null ((hA₀.image u).measure_zero _) ?_
   rw [sUnion_eq_biUnion, image_iUnion₂]
   refine (measure_biUnion_null_iff hP).mpr fun S hS ↦ ?_
-  exact addHaar_image_eq_zero_of_oscillation_pow ν (hmod S hS).1 (by simpa using hdim)
-    (hmod S hS).2
+  exact addHaar_image_eq_zero_of_oscillation_pow ν (by simpa using hdim) (hmod S hS).2
 
 /-- **Sard's theorem on the locus where the derivative vanishes.** Let `f` be a map between
 finite-dimensional real normed spaces with nontrivial target, and let `s` be a set at each point
@@ -99,7 +98,7 @@ theorem addHaar_image_eq_zero_of_fderiv_eq_zero {n : ℕ∞ω} (hf : ∀ x ∈ s
   clear hk
   rcases k with _ | k
   · have : Subsingleton E := Module.finrank_zero_iff.mp (by simpa using hdim)
-    exact (Set.Subsingleton.image (fun x _ y _ ↦ Subsingleton.elim x y) f).measure_zero ν
+    exact (Set.Subsingleton.image f (fun x _ y _ ↦ Subsingleton.elim x y)).measure_zero ν
   refine measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof _)
     fun x hx ↦ ?_
   -- Near `x`, replace `f` by a globally `C^(k+1)` map with the same values and derivatives.

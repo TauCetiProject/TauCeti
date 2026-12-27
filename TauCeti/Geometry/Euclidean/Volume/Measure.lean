@@ -20,8 +20,11 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Isodiametric
 
 Mathlib's Euclidean Hausdorff measure `μHE[d]` is the raw Hausdorff measure `μH[d]` rescaled by
 the constant that makes it agree with Lebesgue measure on `d`-dimensional Euclidean space. This
-constant is positive and finite, so the two normalizations have the same null sets and the same
-sets of finite measure, and lower Lebesgue integrals pull out this finite scalar factor
+constant is positive and finite, so the two normalizations have the same null sets, the same
+almost-everywhere filters, also after restriction to a set
+(`MeasureTheory.Measure.ae_euclideanHausdorffMeasure`,
+`MeasureTheory.Measure.ae_restrict_euclideanHausdorffMeasure`), the same sets of finite measure,
+and lower Lebesgue integrals pull out this finite scalar factor
 (`TauCeti.lintegral_euclideanHausdorffMeasure`); statements of either kind may be proved with
 either normalization. Since `μHE[finrank ℝ E]` is Lebesgue volume on a finite-dimensional real
 inner product space `E` and Hausdorff measure decreases with the dimension parameter, every
@@ -95,6 +98,11 @@ points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ 
 them measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
 (`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
 
+The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
+use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
+Lipschitz constant (`LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le`
+and `AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le`).
+
 ## References
 
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
@@ -104,7 +112,37 @@ them measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`),
 public section
 
 open MeasureTheory Module Set
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+section LpSeminorm
+
+variable {X Y : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {K : ℝ≥0} {f : X → Y} {s : Set X}
+  {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {g : Y → ε}
+
+/-- Pullback by a map with inverse Lipschitz constant `K` on `s` increases the
+Euclidean Hausdorff Lᵖ seminorm by at most `(K ^ n) ^ (1 / p).toReal`. -/
+theorem AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le
+    (hf : AntilipschitzWith K (s.domRestrict f)) (n : ℕ)
+    (hfm : AEMeasurable f (μH[(n : ℝ)].restrict s)) (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p (μHE[n].restrict s) ≤
+      ((K : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal * eLpNorm g p (μHE[n].restrict (f '' s)) := by
+  simpa only [Measure.euclideanHausdorffMeasure_def] using
+    hf.eLpNorm_comp_restrict_smul_hausdorffMeasure_le hfm n.cast_nonneg (g := g) p
+
+/-- The Euclidean Hausdorff Lᵖ seminorm on a `K`-Lipschitz image is at most
+`(K ^ n) ^ (1 / p).toReal` times the seminorm of the pullback. -/
+theorem LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le
+    (hf : LipschitzOnWith K f s) (n : ℕ)
+    (hfm : AEMeasurable f (μH[(n : ℝ)].restrict s))
+    (hg : AEStronglyMeasurable g ((μHE[n].restrict s).map f)) (p : ℝ≥0∞) :
+    eLpNorm g p (μHE[n].restrict (f '' s)) ≤
+      ((K : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal * eLpNorm (g ∘ f) p (μHE[n].restrict s) := by
+  simpa only [Measure.euclideanHausdorffMeasure_def] using
+    hf.eLpNorm_restrict_image_smul_hausdorffMeasure_le hfm n.cast_nonneg
+      (by simpa only [Measure.euclideanHausdorffMeasure_def] using hg) p
+
+end LpSeminorm
 
 namespace MeasureTheory.Measure
 
@@ -128,6 +166,19 @@ theorem euclideanHausdorffMeasure_lt_top_iff {d : ℕ} {s : Set X} :
     μHE[d] s < ∞ ↔ μH[d] s < ∞ := by
   rw [euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul]
   simp [lt_top_iff_ne_top, ENNReal.mul_eq_top, addHaarScalarFactor_volume_hausdorffMeasure_ne_zero]
+
+/-- The Euclidean Hausdorff measure `μHE[d]` and the raw Hausdorff measure `μH[d]` have the same
+almost-everywhere filter. -/
+theorem ae_euclideanHausdorffMeasure {d : ℕ} : ae (μHE[d] : Measure X) = ae μH[d] := by
+  rw [euclideanHausdorffMeasure_def,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
+
+/-- The restrictions of the Euclidean Hausdorff measure `μHE[d]` and of the raw Hausdorff measure
+`μH[d]` to any set have the same almost-everywhere filter. -/
+theorem ae_restrict_euclideanHausdorffMeasure {d : ℕ} (s : Set X) :
+    ae ((μHE[d] : Measure X).restrict s) = ae (μH[d].restrict s) := by
+  rw [euclideanHausdorffMeasure_def, restrict_smul,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
 
 end Comparison
 

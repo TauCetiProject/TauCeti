@@ -23,8 +23,10 @@ Its nonzero semisimple quotients are necessarily simple and unique up to isomorp
 semiring, a surjection from a projective module with local endomorphism ring onto a nonzero module
 is a projective cover (`TauCeti.isProjectiveCover_of_isLocalRing_end`). Without any
 hypothesis on the ring, every proper submodule of a projective module with local endomorphism ring
-lies in its radical. Conversely, a projective cover of a simple module has a local endomorphism ring
-(`TauCeti.IsProjectiveCover.isLocalRing_end`).
+lies in its radical (`Module.Projective.le_jacobson_of_isLocalRing_end`). Conversely, a
+projective cover of a simple module has a local endomorphism ring
+(`TauCeti.IsProjectiveCover.isLocalRing_end`) and is indecomposable
+(`TauCeti.IsProjectiveCover.isIndecomposableModule`).
 
 The locality argument uses `Ideal.endMapQ`: projectivity makes reduction of endomorphisms
 surjective, so the endomorphism ring of the head is local as well.
@@ -55,36 +57,10 @@ theorem isProjectiveCover_of_isLocalRing_end {R P S : Type*} [Semiring R]
 variable {R P S : Type*} [Ring R] [AddCommGroup P] [Module R P]
   [AddCommGroup S] [Module R S]
 
-/-- **Every proper submodule of a projective module with local endomorphism ring lies in its
-radical.** -/
-theorem le_jacobson_of_ne_top_of_isLocalRing_end [Module.Projective R P]
-    [IsLocalRing (Module.End R P)] {N : Submodule R P} (hN : N ≠ ⊤) : N ≤ Module.jacobson R P := by
-  -- If `N` is not contained in a maximal submodule `K`, then `N` maps onto `P / K`, and
-  -- projectivity gives `φ : P ⟶ N ⊆ P` agreeing with the identity modulo `K`. By locality `φ` or
-  -- `1 - φ` is invertible; the first forces `N = P`, the second `K = P`.
-  refine le_sInf fun K hK ↦ ?_
-  by_contra hNK
-  have hsup : N ⊔ K = ⊤ := hK.2 _ (lt_of_le_of_ne le_sup_right fun h ↦ hNK (h ▸ le_sup_left))
-  have hsurj : Function.Surjective (K.mkQ ∘ₗ N.subtype) := by
-    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype,
-      Submodule.map_mkQ_eq_top, sup_comm, hsup]
-  obtain ⟨h, hh⟩ := Module.projective_lifting_property _ K.mkQ hsurj
-  let φ : Module.End R P := N.subtype ∘ₗ h
-  have hφ (x : P) : (1 - φ) x ∈ K := by
-    rw [← Submodule.Quotient.mk_eq_zero]
-    simpa [φ, sub_eq_zero] using LinearMap.congr_fun hh.symm x
-  rcases IsLocalRing.isUnit_or_isUnit_one_sub_self φ with hu | hu
-  · refine hN (Submodule.eq_top_iff'.2 fun x ↦ ?_)
-    obtain ⟨y, rfl⟩ := (Module.End.isUnit_iff φ).1 hu |>.2 x
-    exact (h y).property
-  · refine hK.1 (Submodule.eq_top_iff'.2 fun x ↦ ?_)
-    obtain ⟨y, rfl⟩ := (Module.End.isUnit_iff _).1 hu |>.2 x
-    exact hφ y
-
 /-- A projective module with local endomorphism ring and coatomic submodule lattice has
 simple head, provided the ring's radical quotient is semisimple. -/
 theorem isSimpleModule_quotient_jacobson_smul_top_of_isLocalRing_end
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] [IsCoatomic (Submodule R P)]
+    [IsSemilocalRing R] [IsCoatomic (Submodule R P)]
     [Module.Projective R P] [IsLocalRing (Module.End R P)] :
     IsSimpleModule R (P ⧸ Ring.jacobson R • (⊤ : Submodule R P)) := by
   have := nontrivial_of_nontrivial_end (R := R) (M := P)
@@ -99,7 +75,7 @@ theorem isSimpleModule_quotient_jacobson_smul_top_of_isLocalRing_end
 /-- An indecomposable projective module of finite length has simple head over any ring whose
 radical quotient is semisimple. -/
 theorem IsIndecomposableModule.isSimpleModule_quotient_jacobson_smul_top
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] [Module.Projective R P]
+    [IsSemilocalRing R] [Module.Projective R P]
     (hP : IsIndecomposableModule R P) (hfin : IsFiniteLength R P) :
     IsSimpleModule R (P ⧸ Ring.jacobson R • (⊤ : Submodule R P)) := by
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hfin
@@ -136,24 +112,10 @@ theorem isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top
         (hJ.eq_top_of_sup_eq_top h)
     exact hJ.mono (le_sup_right.trans ((hcoatom.le_iff_eq hsup).mp le_sup_left).le)
 
-/-- A projective cover of a simple module is indecomposable. No finiteness or assumption on
-the radical of the ring is needed. -/
+/-- A projective cover of a simple module is indecomposable. -/
 theorem IsProjectiveCover.isIndecomposableModule [IsSimpleModule R S] {f : P →ₗ[R] S}
-    (hf : IsProjectiveCover f) : IsIndecomposableModule R P := by
-  have := IsSimpleModule.nontrivial R S
-  have : Nontrivial P := hf.surjective.nontrivial
-  refine isIndecomposableModule_of_forall_isCompl fun N Q hNQ ↦ ?_
-  have hsup : N.map f ⊔ Q.map f = ⊤ := by
-    rw [← Submodule.map_sup, hNQ.sup_eq_top, Submodule.map_top,
-      LinearMap.range_eq_top.mpr hf.surjective]
-  have htop {L : Submodule R P} (hL : L.map f = ⊤) : L = ⊤ := by
-    apply hf.isSuperfluous_ker.eq_top_of_sup_eq_top
-    rw [sup_comm, ← Submodule.comap_map_eq, hL, Submodule.comap_top]
-  rcases eq_bot_or_eq_top (N.map f) with hN | hN
-  · have hQ := htop (by simpa [hN] using hsup)
-    exact Or.inl (by simpa [hQ] using hNQ.inf_eq_bot)
-  · have hN' := htop hN
-    exact Or.inr (by simpa [hN'] using hNQ.inf_eq_bot)
+    (hf : IsProjectiveCover f) : IsIndecomposableModule R P :=
+  isIndecomposableModule_of_isSuperfluous_ker hf.surjective hf.isSuperfluous_ker
 
 /-- **The cover of a simple module has a local endomorphism ring.** -/
 theorem IsProjectiveCover.isLocalRing_end [IsSimpleModule R S] {p : P →ₗ[R] S}

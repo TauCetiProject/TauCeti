@@ -36,7 +36,8 @@ following the earlier Tau Ceti work in [#42](https://github.com/TauCetiProject/T
 The final section shows with the same tubes that null-homotopy of a continuous family of loops,
 with varying basepoints, is locally constant in the parameter (`isClopen_setOf_homotopic_refl`):
 a loop near a given one lies in the same tube and is conjugate to it by a short path between the
-basepoints. This is how contractibility of the periodic orbits of a flow is seen to be locally
+basepoints (`TauCeti.eventually_exists_path_trans_homotopic_trans_of_semilocallySimplyConnectedOn`).
+This is how contractibility of the periodic orbits of a flow is seen to be locally
 constant along its fixed points.
 -/
 
@@ -267,12 +268,13 @@ namespace TauCeti
 
 /-- In a locally path-connected space, let `γ y` be a loop at `a y` depending continuously on a
 parameter `y`, and suppose the space is semilocally simply connected along `γ y₀`. Then for `y`
-near `y₀` the loop `γ y` is null-homotopic exactly when `γ y₀` is. -/
-public theorem eventually_homotopic_refl_iff_of_semilocallySimplyConnectedOn
+near `y₀` the loop `γ y` is conjugate to `γ y₀`: there is a path `ρ` from `a y₀` to `a y` with
+`γ y₀ · ρ` homotopic to `ρ · γ y`. -/
+public theorem eventually_exists_path_trans_homotopic_trans_of_semilocallySimplyConnectedOn
     [LocallyPathConnectedSpace X] {Y : Type*} [TopologicalSpace Y] {a : Y → X}
     (γ : ∀ y, Path (a y) (a y)) (hγ : Continuous ↿γ) {y₀ : Y}
     (hslsc : SemilocallySimplyConnectedOn (range (γ y₀))) :
-    ∀ᶠ y in 𝓝 y₀, (γ y).Homotopic (Path.refl (a y)) ↔ (γ y₀).Homotopic (Path.refl (a y₀)) := by
+    ∀ᶠ y in 𝓝 y₀, ∃ ρ : Path (a y₀) (a y), ((γ y₀).trans ρ).Homotopic (ρ.trans (γ y)) := by
   obtain ⟨n, part, T, hT⟩ := (γ y₀).exists_isInTube_of_semilocallySimplyConnectedOn hslsc
   -- Nearby loops lie in the same tube, with basepoints joined to `a y₀` inside the path component
   -- of `a y₀` in the intersection of the first and last vertex sets.
@@ -295,8 +297,19 @@ public theorem eventually_homotopic_refl_iff_of_semilocallySimplyConnectedOn
   filter_upwards [htube, hW] with y hy hyW
   have hρ : range hyW.somePath ⊆ T.V 0 ∩ T.V (Fin.last n) :=
     range_subset_iff.mpr hyW.somePath_mem
-  have h := hT.trans_homotopic_trans hy (hρ.trans inter_subset_left)
-    (hρ.trans inter_subset_right)
+  exact ⟨hyW.somePath, hT.trans_homotopic_trans hy (hρ.trans inter_subset_left)
+    (hρ.trans inter_subset_right)⟩
+
+/-- In a locally path-connected space, let `γ y` be a loop at `a y` depending continuously on a
+parameter `y`, and suppose the space is semilocally simply connected along `γ y₀`. Then for `y`
+near `y₀` the loop `γ y` is null-homotopic exactly when `γ y₀` is. -/
+public theorem eventually_homotopic_refl_iff_of_semilocallySimplyConnectedOn
+    [LocallyPathConnectedSpace X] {Y : Type*} [TopologicalSpace Y] {a : Y → X}
+    (γ : ∀ y, Path (a y) (a y)) (hγ : Continuous ↿γ) {y₀ : Y}
+    (hslsc : SemilocallySimplyConnectedOn (range (γ y₀))) :
+    ∀ᶠ y in 𝓝 y₀, (γ y).Homotopic (Path.refl (a y)) ↔ (γ y₀).Homotopic (Path.refl (a y₀)) := by
+  filter_upwards [eventually_exists_path_trans_homotopic_trans_of_semilocallySimplyConnectedOn γ
+    hγ hslsc] with y ⟨_, h⟩
   constructor
   · intro hnull
     exact Path.Homotopic.trans_right_cancel <| h.trans <|

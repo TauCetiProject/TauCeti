@@ -23,10 +23,12 @@ For pairwise commuting fields, such as a coordinate frame, the bracket terms dro
 formula holds in every degree (`TauCeti.mextDeriv_apply_vectorField_of_mlieBracket_eq_zero`).
 The within-set statements also apply at boundary and corner points.
 
-For vector fields `V` and `W` tangent to the kernel of a real one-form `α` near `x`, the formula
-reduces to `α_x ([V, W]_x) = -dα_x (V_x, W_x)`
-(`TauCeti.RoughForm.apply_mlieBracket_eq_neg_mextDeriv`), so the bracket stays in the kernel
-exactly when `dα` vanishes on the fields (`TauCeti.RoughForm.mlieBracket_mem_ker_iff`).
+For vector fields `V` and `W` on which a one-form `φ` vanishes near `x`, the formula reduces to
+`φ_x ([V, W]_x) = -dφ_x (V_x, W_x)`
+(`TauCeti.RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero`). For a real
+one-form `α` this is `TauCeti.RoughForm.apply_mlieBracket_eq_neg_mextDeriv`, so the bracket stays
+in the kernel exactly when `dα` vanishes on the fields
+(`TauCeti.RoughForm.mlieBracket_mem_ker_iff`).
 
 On a boundaryless model, if one of the fields `V i₀` vanishes at `x`, the derivative at `x` of the
 evaluation of a form on the fields only differentiates `V i₀`, read in the preferred chart at `x`
@@ -357,9 +359,28 @@ theorem mextDeriv_apply_two {φ : RoughForm I M F 2}
 
 section Kernel
 
-variable {α : RoughForm I M ℝ 1} {V W : (y : M) → TangentSpace I y}
+variable {V W : (y : M) → TangentSpace I y}
 
 namespace RoughForm
+
+/-- **Cartan's formula on the kernel of a vector-valued one-form.** For vector fields `V` and `W`
+on which a one-form `φ` vanishes near `x`, `φ_x ([V, W]_x) = -dφ_x (V_x, W_x)`. -/
+theorem apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero {φ : RoughForm I M F 1}
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) y (φ y)) x)
+    (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x)
+    (hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x)
+    (hVφ : ∀ᶠ y in 𝓝 x, φ y ![V y] = 0) (hWφ : ∀ᶠ y in 𝓝 x, φ y ![W y] = 0) :
+    φ x ![mlieBracket I V W x] = -mextDeriv φ x ![V x, W x] := by
+  have hzero {U : (y : M) → TangentSpace I y} (hU : ∀ᶠ y in 𝓝 x, φ y ![U y] = 0) :
+      mvfderiv I (fun y ↦ φ y ![U y]) x = 0 := by
+    have hU' : (fun y ↦ φ y ![U y]) =ᶠ[𝓝 x] fun _ ↦ (0 : F) := hU
+    ext v
+    simp [mvfderiv, hU'.mfderiv_eq]
+  rw [mextDeriv_apply_one hφ hV hW, hzero hVφ, hzero hWφ]
+  simp
+
+variable {α : RoughForm I M ℝ 1}
 
 /-- **Cartan's formula for the Levi form.** For vector fields `V` and `W` tangent to the kernel of
 a one-form `α` near `x`, `α_x ([V, W]_x) = -dα_x (V_x, W_x)`. -/
@@ -369,15 +390,9 @@ theorem apply_mlieBracket_eq_neg_mextDeriv
     (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x)
     (hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x)
     (hVα : ∀ᶠ y in 𝓝 x, V y ∈ α.ker y) (hWα : ∀ᶠ y in 𝓝 x, W y ∈ α.ker y) :
-    α x ![mlieBracket I V W x] = -mextDeriv α x ![V x, W x] := by
-  have hzero {U : (y : M) → TangentSpace I y} (hU : ∀ᶠ y in 𝓝 x, U y ∈ α.ker y) :
-      mvfderiv I (fun y ↦ α y ![U y]) x = 0 := by
-    have hU' : (fun y ↦ α y ![U y]) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-      filter_upwards [hU] with y hy using mem_ker.mp hy
-    ext v
-    simp [mvfderiv, hU'.mfderiv_eq]
-  rw [mextDeriv_apply_one hα hV hW, hzero hVα, hzero hWα]
-  simp
+    α x ![mlieBracket I V W x] = -mextDeriv α x ![V x, W x] :=
+  apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero hα hV hW
+    (hVα.mono fun _ ↦ mem_ker.mp) (hWα.mono fun _ ↦ mem_ker.mp)
 
 /-- For vector fields `V` and `W` tangent to the kernel of a one-form `α` near `x`, the bracket
 `[V, W]_x` lies in `ker α_x` exactly when `dα_x (V_x, W_x) = 0`. -/

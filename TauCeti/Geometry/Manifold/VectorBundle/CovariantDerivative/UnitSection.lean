@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
@@ -24,8 +25,10 @@ component along `u` vanishes, and the component along `J u` is the real one-form
 
 `θ(v) = ⟪J u, ∇_v u⟫`
 
-(`CovariantDerivative.phaseForm`), the phase of `∇u` along the line. Twisting `∇` by
-`-θ ⊗ J` gives the **connection adapted to `u`**
+(`CovariantDerivative.phaseForm`), the phase of `∇u` along the line. When `J` is the multiplication
+by `i` of complex fibres, it is the imaginary part `Im ⟪u, ∇_v u⟫` of the Hermitian pairing
+(`CovariantDerivative.phaseForm_apply_eq_im_inner`). Twisting `∇` by `-θ ⊗ J` gives the
+**connection adapted to `u`**
 
 `∇'_v σ = ∇_v σ - θ(v) J σ`
 
@@ -38,7 +41,10 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.phaseForm_unitSectionConnection`), so `∇'_v u ⊥ J u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`); for a metric `∇`
   and `u` of constant length `1` near `x`, also `∇'_v u ⊥ u`
-  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). Twisting by a scalar
+  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). On complex fibres, with
+  `J` the multiplication by `i`, a metric `∇` for which the phase form of such a `u` vanishes at `x`
+  has `∇_v u` Hermitian orthogonal to `u` there
+  (`CovariantDerivative.IsMetricCompatible.inner_complex_apply_self_eq_zero`). Twisting by a scalar
   one-form `φ ⊗ J` adds `‖J u‖² φ` to the phase form
   (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm`), so the phase form of `u` for
   `∇' + φ ⊗ J` is `φ`
@@ -119,6 +125,14 @@ def phaseForm (x : M) : TangentSpace I x →L[ℝ] ℝ :=
 theorem phaseForm_apply (x : M) (v : TangentSpace I x) :
     cov.phaseForm J u x v = inner ℝ (J x (u x)) (cov u x v) := by
   simp [phaseForm]
+
+/-- **The phase form is the imaginary part of the Hermitian pairing.** If the fibres are also
+complex inner product spaces for the same norm and `J` is the multiplication by `i`, then
+`θ(v) = ⟪i u, ∇_v u⟫ = Im ⟪u, ∇_v u⟫`. -/
+theorem phaseForm_apply_eq_im_inner [∀ x, InnerProductSpace ℂ (V x)]
+    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) (x : M) (v : TangentSpace I x) :
+    cov.phaseForm J u x v = (inner ℂ (u x) (cov u x v)).im := by
+  rw [phaseForm_apply, hJ, im_inner_eq_real_inner_I_smul]
 
 /-- **The phase form of a rescaled section.** If `J` is skew-adjoint at `x`, multiplying `u` by a
 function `g` differentiable at `x` multiplies the phase form there by `g x ^ 2`. -/
@@ -271,6 +285,24 @@ theorem inner_unitSectionConnection_apply_self_eq_zero [FiniteDimensional ℝ F]
   have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   rw [unitSectionConnection_apply, inner_sub_left, inner_smul_left, h₀, hJu]
   simp
+
+/-- **A unit section with vanishing phase form has covariant derivative Hermitian orthogonal to
+it.** Let the fibres also be complex inner product spaces for the same norm, with `J` the
+multiplication by `i`. For a metric connection `∇` and a section `u` of unit length near `x`,
+differentiable at `x`, whose phase form vanishes at `x`, `⟪∇_v u, u⟫ = 0` there: the real part
+vanishes because `∇` is metric, and the imaginary part is the phase form. -/
+theorem IsMetricCompatible.inner_complex_apply_self_eq_zero [FiniteDimensional ℝ F]
+    [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I] [IsContMDiffRiemannianBundle I 1 F V]
+    [∀ x, InnerProductSpace ℂ (V x)] {cov : _root_.CovariantDerivative I F V}
+    (hcov : cov.IsMetricCompatible) (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) {x : M}
+    (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1) (hθ : cov.phaseForm J u x = 0)
+    (v : TangentSpace I x) :
+    inner ℂ (cov u x v) (u x) = 0 := by
+  have hre := hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hu hu₁ v
+  rw [inner_real_eq_re_inner ℂ] at hre
+  have him := cov.phaseForm_apply_eq_im_inner J u hJ x v
+  rw [hθ, zero_apply, ← inner_conj_symm, Complex.conj_im] at him
+  exact Complex.ext hre (neg_eq_zero.mp him.symm)
 
 /-- **The adapted connection of a metric connection is metric**, for a field `J` of skew-adjoint
 endomorphisms. -/

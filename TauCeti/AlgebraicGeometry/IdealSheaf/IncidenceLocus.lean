@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 

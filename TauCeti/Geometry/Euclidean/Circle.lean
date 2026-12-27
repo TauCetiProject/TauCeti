@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
 public import TauCeti.Geometry.Sphere.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
 # Planar circles and arclength parametrizations
@@ -21,7 +23,9 @@ This file provides two parametrizations of circles in Euclidean planes:
   Euclidean plane through cosine and sine. It is complex exponentiation followed by the inverse
   of `TauCeti.EuclideanSpace.sphereHomeomorphCircle`, using real orthonormal coordinates.
   The inner product of two such vectors is the cosine of their angle difference, allowing
-  circular kernels to be read as kernels on the planar sphere.
+  circular kernels to be read as kernels on the planar sphere. The point with complex polar
+  coordinates `(r, θ)` is `r` times the unit vector at the angle `θ`
+  (`TauCeti.orthonormalBasisOneI_repr_polarCoord_symm`).
 * `Orientation.circleCurve` parametrizes the circle of center `c`, starting radial vector `e`, and
   radius `R` in any oriented two-dimensional real inner product space `E` by
   `s ↦ c + R • (cos (s / R) • e + sin (s / R) • J e) = c + R • o.rotation (s / R) e` using
@@ -32,6 +36,10 @@ This file provides two parametrizations of circles in Euclidean planes:
   (`Orientation.inner_circleCurve_sub_deriv_eq_zero_iff`). In the complex plane with its standard
   orientation and starting vector `1`, it is Mathlib's `circleMap` reparametrized by arclength,
   `s ↦ circleMap c R (s / R)` (`Complex.orientation_circleCurve_one`).
+
+Without a choice of orientation, `TauCeti.exists_continuous_periodic_range_eq_sphere` says that a
+circle of positive radius in a Euclidean plane is the image of a continuous map of period `2 π` that
+is injective on every half-open interval of that length.
 
 It also records the derivative of a rotating curve `s ↦ o.rotation (θ s) (c s)`
 (`Orientation.hasDerivAt_rotation`).
@@ -70,6 +78,27 @@ theorem circleSphereHomeomorph_coe (t : ℝ) :
   rw [coe_circleSphereHomeomorph, WithLp.ext_iff, Complex.orthonormalBasisOneI_repr_apply, ht]
   simp [Complex.cos_ofReal_re, Complex.sin_ofReal_re]
 
+/-- In real orthonormal coordinates, the complex number with polar coordinates `p = (r, θ)` is `r`
+times the unit vector at the angle `θ`. -/
+theorem orthonormalBasisOneI_repr_polarCoord_symm (p : ℝ × ℝ) :
+    Complex.orthonormalBasisOneI.repr (Complex.polarCoord.symm p) =
+      p.1 • (circleSphereHomeomorph p.2 : EuclideanSpace ℝ (Fin 2)) := by
+  have hp : Complex.polarCoord.symm p = p.1 • ((Real.Angle.toCircle p.2 : Circle) : ℂ) := by
+    rw [Complex.polarCoord_symm_apply, Real.Angle.coe_toCircle, Real.Angle.cos_coe,
+      Real.Angle.sin_coe, Complex.real_smul]
+  rw [hp, map_smul]
+  exact congrArg (p.1 • ·) (coe_circleSphereHomeomorph p.2).symm
+
+/-- Adding half a turn to the angle gives the antipodal unit vector. -/
+@[simp]
+theorem circleSphereHomeomorph_add_pi (ψ : AddCircle (2 * π)) :
+    (circleSphereHomeomorph (ψ + (π : AddCircle (2 * π))) : EuclideanSpace ℝ (Fin 2)) =
+      -(circleSphereHomeomorph ψ : EuclideanSpace ℝ (Fin 2)) := by
+  induction ψ using QuotientAddGroup.induction_on with | H ψ =>
+  rw [← AddCircle.coe_add, circleSphereHomeomorph_coe, circleSphereHomeomorph_coe]
+  ext i
+  fin_cases i <;> simp
+
 /-- The inner product of the two parametrized directions is the cosine of their angle difference. -/
 @[simp]
 theorem inner_circleSphereHomeomorph (a b : AddCircle (2 * π)) :
@@ -80,6 +109,21 @@ theorem inner_circleSphereHomeomorph (a b : AddCircle (2 * π)) :
   induction b using QuotientAddGroup.induction_on with | H b =>
   rw [← AddCircle.coe_sub, Function.Periodic.lift_coe]
   simp [EuclideanSpace.inner_eq_star_dotProduct, cos_sub, mul_comm]
+
+/-- A circle of positive radius in a Euclidean plane is parametrized by the angle: it is the image
+of a continuous map of period `2 π` that is injective on every half-open interval of that length. -/
+theorem exists_continuous_periodic_range_eq_sphere {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (hE : Module.finrank ℝ E = 2) (c : E) {r : ℝ} (hr : 0 < r) :
+    ∃ γ : ℝ → E, Continuous γ ∧ Function.Periodic γ (2 * π) ∧ range γ = sphere c r ∧
+      ∀ a, InjOn γ (Ioc a (a + 2 * π)) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  let e : ℂ ≃ₗᵢ[ℝ] E :=
+    Complex.isometryOfOrthonormal ((stdOrthonormalBasis ℝ E).reindex (finCongr hE))
+  refine ⟨e ∘ circleMap (e.symm c) r, e.continuous.comp (continuous_circleMap _ _),
+    (periodic_circleMap _ _).comp e, ?_, fun a θ hθ θ' hθ' h ↦ ?_⟩
+  · rw [range_comp, range_circleMap, abs_of_pos hr, e.image_sphere, e.apply_symm_apply]
+  · exact eq_of_circleMap_eq hr.ne'
+      (abs_lt.2 ⟨by linarith [hθ.1, hθ'.2], by linarith [hθ.2, hθ'.1]⟩) (e.injective h)
 
 end TauCeti
 

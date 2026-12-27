@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
-import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Scaled Sobolev trace bounds on simplex facets
@@ -49,23 +49,17 @@ private theorem norm_facetTrace_le_of_continuous (K : Simplex ℝ 𝔼 (n + 1))
     ‖K.facetTrace finrank_euclideanSpace_fin hp i u‖ ≤
       (‖K.cellJacobian.toContinuousLinearMap‖ ^ n) ^ (1 / p).toReal *
         ‖K̂.facetTrace finrank_euclideanSpace_fin hp i v‖ := by
-  have hfin : Module.finrank ℝ 𝔼 - 1 = n := by simp
   have ht := K.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp i hf.continuousOn hu
   have ht₀ := K̂.facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp i
     (hf.comp K.cellMap.continuous_of_finiteDimensional).continuousOn hv
   simp only [Lp.norm_def]
-  rw [eLpNorm_congr_ae ht, eLpNorm_congr_ae ht₀, hfin]
-  have h := K.lipschitzWith_cellMap.lipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le
-    (s := (K̂.faceOpposite i).closedInterior) (d := n)
-    (c := Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin n)))
-      μH[(n : ℝ)])
-    K.cellMap.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg hf.aestronglyMeasurable p
-  rw [K.cellMap_image_closedInterior_faceOpposite, ← Measure.euclideanHausdorffMeasure_def] at h
-  have hfinite :
-      eLpNorm (f ∘ K.cellMap) p (μHE[n].restrict (K̂.faceOpposite i).closedInterior) ≠ ⊤ := by
-    have hne := Lp.eLpNorm_ne_top (K̂.facetTrace finrank_euclideanSpace_fin hp i v)
-    rw [eLpNorm_congr_ae ht₀] at hne
-    simpa only [hfin] using hne
+  rw [eLpNorm_congr_ae ht, eLpNorm_congr_ae ht₀]
+  have hLip := K.lipschitzWith_cellMap.lipschitzOnWith (s := (K̂.faceOpposite i).closedInterior)
+  have h := hLip.eLpNorm_restrict_image_euclideanHausdorffMeasure_le n
+    K.cellMap.continuous_of_finiteDimensional.aemeasurable hf.aestronglyMeasurable p
+  rw [K.cellMap_image_closedInterior_faceOpposite] at h
+  have hfinite := Lp.eLpNorm_ne_top (K̂.facetTrace finrank_euclideanSpace_fin hp i v)
+  rw [eLpNorm_congr_ae ht₀] at hfinite
   have hfactor : ((‖K.cellJacobian.toContinuousLinearMap‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^
       (1 / p).toReal ≠ ⊤ := by
     exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg

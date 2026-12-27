@@ -126,7 +126,7 @@ theorem Flat.of_isZero (hF : IsZero F) : F.Flat where
     rw [Finset.univ_eq_empty, Finset.sum_empty]
     simpa only [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, ConcreteCategory.id_apply,
       ObjectProperty.zero_hom, NatTrans.app_zero, AddCommGrpCat.hom_zero,
-      AddMonoidHom.zero_apply] using
+      zero_apply] using
       congrArg (fun f : F ⟶ F ↦ f.hom.app (op (Y j)) (y j)) ((IsZero.iff_id_eq_zero F).mp hF)
 
 /-- Flatness as an object property on the category of modules. -/

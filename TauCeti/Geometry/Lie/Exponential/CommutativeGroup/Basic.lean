@@ -214,11 +214,6 @@ theorem lieExp_surjective_of_preconnectedSpace [PreconnectedSpace G] :
 
 /-! ### The exponential as a quotient map, and the lattice of a compact group -/
 
-/-- The Lie algebra is finite-dimensional; a local instance for the rest of this file. -/
-noncomputable local instance : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-  finiteDimensional_leftInvariantDerivation
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-
 omit [IsTopologicalGroup G] in
 /-- **The exponential lattice of a commutative Lie group is finitely generated**, being discrete
 in the finite-dimensional Lie algebra. -/

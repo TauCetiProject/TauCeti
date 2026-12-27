@@ -309,7 +309,7 @@ private theorem eLpNorm_inv_le_ofReal_rpow_mul_of_eLpNorm_rpow_neg_le
       ENNReal.ofReal (B ^ (2 / P)) *
         eLpNorm (fun x => (W1p.value u x)⁻¹) (ENNReal.ofReal P) (mu.restrict t) := by
   have hq' : (q : ℝ≥0∞) * ENNReal.ofReal (P / 2) = ENNReal.ofReal (χ * P) := by
-    rw [← ENNReal.ofReal_coe_nnreal, hq, ← ENNReal.ofReal_mul (by rw [← hq]; exact q.property)]
+    rw [← ENNReal.ofReal_coe_nnreal, hq, ← ENNReal.ofReal_mul (by rw [← hq]; exact q.val_nonneg)]
     ring_nf
   have h2 : (2 : ℝ≥0∞) * ENNReal.ofReal (P / 2) = ENNReal.ofReal P := by
     rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]

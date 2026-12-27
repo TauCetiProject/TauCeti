@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.LinearAlgebra.Matrix.Block.Frame
+public import TauCeti.LinearAlgebra.Matrix.CyclicLaplacian
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Transvection.Pow
@@ -45,8 +47,17 @@ order and both sign products `σ τ = ±1`:
   `IsPrimitiveRoot.separable_charpoly_switchMonodromyWord_two_of_charP`);
 * in characteristic three, for every nonzero `u` with `u²⁰ ≠ 1`, the word of length `k = 1` is
   regular (`TauCeti.separable_charpoly_switchMonodromyWord_one_of_charP_three`). This rests on
-  the fact that in characteristic three `c(u)² = 4` forces `u⁴ = 1` and `c(u)² = -4` forces
-  `u¹⁰ = 1`. It applies to characters of every prime order `p > 5`.
+  the fact that in characteristic three `c(u)² = 4` forces `u⁴ = 1` for `u ≠ 0`, and
+  `c(u)² = -4` forces `u¹⁰ = 1`. It applies to characters of every prime order `p > 5`.
+
+The two opposite unipotents are the restrictions to a character part of the monodromies on the whole
+first homology. By Theorem 4.5 of the preprint, in an integral symplectic basis
+`(a_i, b_i)_{i ∈ ℤ/m}` on which the deck generator acts by `i ↦ i + 1`, the two monodromies are the
+block matrices `[[1, σ L], [0, 1]]` and `[[1, 0], [τ L, 1]]` in the cyclic Laplacian
+`L = TauCeti.cyclicLaplacian m`. For an additive character `ψ` of `ℤ/m`, the word
+`[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` maps the span of `(ψ, 0)` and `(0, ψ)`, the columns of
+`TauCeti.blockFrame ψ`, into itself, and acts there by the switch monodromy word with coefficient
+`c(ψ 1)` (`TauCeti.blockFrame_mul_switchMonodromyWord_switchCoefficient`).
 
 ## Main definitions
 
@@ -63,7 +74,12 @@ order and both sign products `σ τ = ±1`:
 * `TauCeti.separable_charpoly_switchMonodromyWord_iff`: the regularity criterion.
 * `IsPrimitiveRoot.separable_charpoly_switchMonodromyWord_two`,
   `TauCeti.separable_charpoly_switchMonodromyWord_one_of_charP_three`: one regular word for all
-  characters of order three, respectively for all `u` with `u²⁰ ≠ 1` in characteristic three.
+  characters of order three, respectively for all nonzero `u` with `u²⁰ ≠ 1` in characteristic
+  three.
+* `TauCeti.blockFrame_mul_switchMonodromyWord_switchCoefficient`: on the span of `(ψ, 0)` and
+  `(0, ψ)`, for an additive character `ψ` of `ℤ/m`, the word
+  `[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` in the cyclic Laplacian `L` acts by the switch
+  monodromy word with coefficient `c(ψ 1)`.
 
 ## References
 
@@ -143,8 +159,8 @@ theorem _root_.IsPrimitiveRoot.switchCoefficient_eq_three (hu : IsPrimitiveRoot 
   rw [← mul_right_inj' hu0, mul_switchCoefficient hu0]
   linear_combination (-1 : K) * h
 
-/-- In characteristic three, `c(u)² = 4` forces `u⁴ = 1`. Indeed `u² (c(u)² - 4)` is then
-`(u² + 1) (u + 1)²`. -/
+/-- In characteristic three, `c(u)² = 4` forces `u⁴ = 1` for `u ≠ 0`. Indeed `u² (c(u)² - 4)` is
+then `(u² + 1) (u + 1)²`. The hypothesis `u ≠ 0` is needed, because `c(0)² = 4`. -/
 theorem pow_four_eq_one_of_switchCoefficient_sq_eq_four [CharP K 3] (hu : u ≠ 0)
     (h : switchCoefficient u ^ 2 = 4) : u ^ 4 = 1 := by
   have h3 : (3 : K) = 0 := CharP.cast_eq_zero K 3
@@ -158,11 +174,14 @@ theorem pow_four_eq_one_of_switchCoefficient_sq_eq_four [CharP K 3] (hu : u ≠ 
     rw [h']
     norm_num
 
-/-- In characteristic three, `c(u)² = -4` forces `u¹⁰ = 1`. Indeed `u² (c(u)² + 4)` is then
-`u⁴ - u³ + u² - u + 1`, which divides `u⁵ + 1`. -/
-theorem pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four [CharP K 3] (hu : u ≠ 0)
+/-- In characteristic three, `c(u)² = -4` forces `u¹⁰ = 1`. Indeed `u ≠ 0`, because
+`c(0)² = 4 ≠ -4`, and `u² (c(u)² + 4)` is then `u⁴ - u³ + u² - u + 1`, which divides `u⁵ + 1`. -/
+theorem pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four [CharP K 3]
     (h : switchCoefficient u ^ 2 = -4) : u ^ 10 = 1 := by
   have h3 : (3 : K) = 0 := CharP.cast_eq_zero K 3
+  rcases eq_or_ne u 0 with rfl | hu
+  · rw [switchCoefficient_def, _root_.inv_zero] at h
+    linear_combination h - 3 * h3
   have hc := mul_switchCoefficient hu
   linear_combination (u ^ 5 - 1) * (u + 1) *
     ((-(u * switchCoefficient u - (u - 1) ^ 2)) * hc + u ^ 2 * h + (u ^ 3 - 3 * u ^ 2 + u) * h3)
@@ -297,9 +316,44 @@ theorem separable_charpoly_switchMonodromyWord_one_of_charP_three [CharP K 3] (h
     exact hu rfl
   · intro h
     rw [show 20 = 10 * 2 by rfl, pow_mul,
-      pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four hu₀ h, one_pow] at hu
+      pow_ten_eq_one_of_switchCoefficient_sq_eq_neg_four h, one_pow] at hu
     exact hu rfl
 
 end Regular
+
+section Character
+
+variable {m : ℕ} [NeZero m]
+
+/-- **The switch monodromy word on a character part**: let `L` be the cyclic Laplacian of `ℤ/m`
+and `ψ` an additive character of `ℤ/m` with values in `R`. For the block matrices
+`T_a = [[1, σ L], [0, 1]]` and `T_b = [[1, 0], [τ L, 1]]`, the word `T_a T_bᵏ` maps the span of
+the two columns of `blockFrame ψ`, which are `ψ` in each of the two blocks of `ℤ/m ⊕ ℤ/m`, into
+itself, and acts there, in the basis of these columns, by the switch monodromy word with
+coefficient `2 - ψ 1 - ψ (-1)`. -/
+theorem blockFrame_mul_switchMonodromyWord {R : Type*} [CommRing R] (σ τ : R) (k : ℕ)
+    (ψ : AddChar (ZMod m) R) :
+    blockFrame ⇑ψ * switchMonodromyWord (2 - ψ 1 - ψ (-1)) σ τ k =
+      fromBlocks 1 (σ • cyclicLaplacian m R) 0 1 *
+        fromBlocks 1 0 (τ • cyclicLaplacian m R) 1 ^ k * blockFrame ⇑ψ := by
+  have hL (s : R) :
+      (s • cyclicLaplacian m R) *ᵥ ⇑ψ = (s * (2 - ψ 1 - ψ (-1))) • ⇑ψ := by
+    rw [smul_mulVec, cyclicLaplacian_mulVec_addChar, smul_smul]
+  rw [switchMonodromyWord_def, ← Matrix.mul_assoc, blockFrame_mul_transvection_zero_one (hL σ),
+    Matrix.mul_assoc, blockFrame_mul_transvection_one_zero_pow (hL τ), Matrix.mul_assoc]
+
+/-- **The switch monodromy word on a character part, over a field**: the word
+`[[1, σ L], [0, 1]] [[1, 0], [τ L, 1]]ᵏ` in the cyclic Laplacian `L` of `ℤ/m` maps the span of
+the two columns of `blockFrame ψ` into itself, and acts there by the switch monodromy word whose
+coefficient is the switch coefficient `c(ψ 1)` of the character value `ψ 1`. -/
+theorem blockFrame_mul_switchMonodromyWord_switchCoefficient {K : Type*} [Field K] (σ τ : K)
+    (k : ℕ) (ψ : AddChar (ZMod m) K) :
+    blockFrame ⇑ψ * switchMonodromyWord (switchCoefficient (ψ 1)) σ τ k =
+      fromBlocks 1 (σ • cyclicLaplacian m K) 0 1 *
+        fromBlocks 1 0 (τ • cyclicLaplacian m K) 1 ^ k * blockFrame ⇑ψ := by
+  rw [switchCoefficient_def, ← AddChar.map_neg_eq_inv]
+  exact blockFrame_mul_switchMonodromyWord σ τ k ψ
+
+end Character
 
 end TauCeti

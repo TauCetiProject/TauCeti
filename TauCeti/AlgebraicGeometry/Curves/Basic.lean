@@ -13,6 +13,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Normalization.Finite
+import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
+import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 
 /-!
 # Proper integral curves over a field
@@ -20,9 +23,9 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 A curve over a field is an integral scheme that is proper and one-dimensional over that field.
 Its function field is therefore an algebraic function field of one variable. The two-chart model
 of any algebraic function field provides a regular proper curve with that function field. A
-rational point of a curve is a point of codimension one, that is, the generic point of a prime
-divisor. A curve has more than one point, so it is not affine: an integral affine scheme proper
-over a field is a single point.
+rational section of a curve defines a point of codimension one, that is, the generic point of a
+prime divisor. A curve has more than one point, so it is not affine: an integral affine scheme
+proper over a field is a single point.
 -/
 
 public section
@@ -30,6 +33,32 @@ public section
 open CategoryTheory AlgebraicGeometry
 
 universe u
+
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+/-- An integral scheme of dimension one, locally of finite type over a field `k`, has a point other
+than the generic point whose local ring is a discrete valuation ring: the ring of sections of a
+nonempty affine open is N-1, so it becomes integrally closed after inverting a nonzero element. -/
+theorem exists_ne_genericPoint_isDiscreteValuationRing (k : Type u) [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X = 1) :
+    ∃ p : X, p ≠ genericPoint X ∧ IsDiscreteValuationRing (X.presheaf.stalk p) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
+  have : Nontrivial X := nontrivial_of_topologicalKrullDim_pos (by rw [hX]; decide)
+  obtain ⟨A, hA, hηA, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (genericPoint X))
+  have : Nonempty A := ⟨⟨_, hηA⟩⟩
+  have := isJapanese_sections_of_locallyOfFiniteType (X ↘ Spec (.of k)) hA
+  obtain ⟨s, hs, _⟩ := hA.exists_basicOpen_nonempty_isIntegrallyClosed
+  obtain ⟨p, hp, hpη⟩ := exists_mem_ne_genericPoint hs
+  have : Nonempty (X.basicOpen s) := ⟨⟨p, hp⟩⟩
+  have := (hA.basicOpen s).isIntegrallyClosed_iff_forall_stalk.mp ‹_› p hp
+  refine ⟨p, hpη, IsDiscreteValuationRing.of_ringKrullDim_eq_one ?_⟩
+  rw [ringKrullDim_stalk_eq_coheight, (coheight_eq_one_iff_ne_genericPoint hX.le).mpr hpη,
+    WithBot.coe_one]
+
+end TauCeti.AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme
 
@@ -138,5 +167,20 @@ theorem IsCurveOver.coheight_section_eq_one [X.IsCurveOver k] {s : Spec (.of k) 
     rfl
   rw [← TauCeti.topologicalKrullDim_eq_iSup_coheight, hX] at this
   exact absurd this (by decide)
+
+variable (k) in
+/-- The codimension-one point given by a section of the structure morphism of a curve. -/
+noncomputable def IsCurveOver.codimensionOnePointOfSection [X.IsCurveOver k]
+    {s : Spec (.of k) ⟶ X}
+    (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) : TauCeti.AlgebraicGeometry.CodimensionOnePoint X :=
+  ⟨s (IsLocalRing.closedPoint k), IsCurveOver.coheight_section_eq_one k hs⟩
+
+variable (k) in
+/-- The underlying point of `codimensionOnePointOfSection` is the image of the field's point. -/
+@[simp]
+theorem IsCurveOver.coe_codimensionOnePointOfSection [X.IsCurveOver k]
+    {s : Spec (.of k) ⟶ X} (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
+    (IsCurveOver.codimensionOnePointOfSection k hs : X) = s (IsLocalRing.closedPoint k) := by
+  rfl
 
 end AlgebraicGeometry.Scheme

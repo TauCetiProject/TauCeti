@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 
 /-!
 # Joins of standard simplices
@@ -39,6 +40,8 @@ projections are right and left fibrations.
   `SSet.join.joinVertexIso_zero` identifies `joinVertexIso ⦋0⦌` with `coneIso 0`.
 * `SSet.join.coneEdgeEquiv x y`: maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base
   to `x` are the edges from `y` to `x`.
+* `SSet.join.lastCocone n`: the cocone `Δ[n] ⋆ Δ[0] ⟶ Δ[n]` that is the identity on the base
+  (`SSet.join.lastCocone_inl`) and has the last vertex as its apex (`SSet.join.lastCocone_inr`).
 
 ## Main results
 
@@ -47,6 +50,9 @@ projections are right and left fibrations.
   `j` of `Δ[n]` is the vertex `j` of `Δ[n + m + 1]` and the vertex `j` of `Δ[m]` is the vertex
   `n + 1 + j`. In particular (`SSet.join.yonedaEquiv_inl_comp_stdSimplexIso_hom_eq_edge`),
   `Δ[1]` is the edge of `Δ[1 + m + 1]` from `0` to `1`.
+* `SSet.join.val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom`,
+  `SSet.join.val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom`: a simplex of `Δ[n]` keeps its
+  vertices in `Δ[n + m + 1]`, and the vertices of a simplex of `Δ[m]` are shifted by `n + 1`.
 * `SSet.join.inl_comp_stdSimplexIso_hom`, `SSet.join.mkOfSucc_zero_comp_stdSimplexIso_inv`,
   `SSet.join.mkOfSucc_succ_comp_stdSimplexIso_inv`: under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the cone point
   is the vertex `0`, the first edge of the spine is the cone on the vertex `0` of `Δ[n]`, and the
@@ -62,6 +68,14 @@ projections are right and left fibrations.
 * `SSet.join.hom_ext_of_isStrictSegal`: maps from the cone `Δ[0] ⋆ Δ[n]` to a strict Segal
   simplicial set are determined by their restrictions to the base `Δ[n]` and to the edge from the
   cone point to the vertex `0`.
+* `SSet.join.exists_eq_map_const`: an edge of `X ⋆ K` from the first factor to the second is the
+  join of its two end points.
+* `SSet.join.hom_ext_of_edge`: maps from a join to a strict Segal simplicial set agree when they
+  agree on the two factors and on the edges between them.
+* `SSet.join.exists_iso_stdSimplex`: a standard simplex over `Δ[1]` whose vertex `0` lies over `0`
+  is the join of a standard simplex with an empty simplicial set or a standard simplex.
+* `SSet.join.exists_eq_comp_map`: a map from such a join `Δ[a] ⋆ Y` to `Δ[k] ⋆ L` over `Δ[1]` is
+  the join of an operator `⦋a⦌ ⟶ ⦋k⦌` with a map `Y ⟶ L`.
 * `SSet.join.preimage_unionJoin_horn_boundary`: `(Λ[n, i] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` corresponds to
   `Λ[n + m + 1, i]`, for `n ≠ 0`.
 * `SSet.join.preimage_unionJoin_boundary_horn`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` corresponds to
@@ -378,6 +392,61 @@ lemma yonedaEquiv_inr_comp_stdSimplexIso_hom (j : Fin (m + 1)) :
     JoinData.precomp_right_app]
   exact congrArg (fun v : Δ[m] _⦋0⦌ ↦ n + 1 + (v 0 : ℕ)) (univ_right_app_inr_app _ _)
 
+/-- The value in `ℕ` of `SSet.join.yonedaEquiv_inl_comp_stdSimplexIso_hom`: under
+`Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the vertex `j` of `Δ[n]` is the vertex `j`. -/
+lemma val_yonedaEquiv_inl_comp_stdSimplexIso_hom (j : Fin (n + 1)) :
+    (yonedaEquiv (inl Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = j :=
+  congrArg Fin.val (yonedaEquiv_inl_comp_stdSimplexIso_hom j)
+
+/-- The value in `ℕ` of `SSet.join.yonedaEquiv_inr_comp_stdSimplexIso_hom`: under
+`Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the vertex `j` of `Δ[m]` is the vertex `n + 1 + j`. -/
+lemma val_yonedaEquiv_inr_comp_stdSimplexIso_hom (j : Fin (m + 1)) :
+    (yonedaEquiv (inr Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = n + 1 + j :=
+  congrArg Fin.val (yonedaEquiv_inr_comp_stdSimplexIso_hom j)
+
+/-- A simplex `F` of `Δ[n]`, pushed into `Δ[n + m + 1]` through `Δ[n] ⋆ Δ[m]`, has the same
+vertices as `F`. -/
+lemma val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[n]) (j : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ inl Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = yonedaEquiv F j := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inl_comp_stdSimplexIso_hom]
+
+/-- A simplex `F` of `Δ[m]`, pushed into `Δ[n + m + 1]` through `Δ[n] ⋆ Δ[m]`, has its vertices
+shifted by `n + 1`. -/
+lemma val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[m]) (j : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ inr Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) =
+      n + 1 + yonedaEquiv F j := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inr_comp_stdSimplexIso_hom]
+
+/-- The cocone on a standard simplex whose apex is its last vertex. -/
+noncomputable def lastCocone (n : ℕ) : join (Δ[n] : SSet.{u}) Δ[0] ⟶ Δ[n] :=
+  (join.stdSimplexIso n 0).hom ≫ stdSimplex.σ (Fin.last n)
+
+/-- The restriction of the last-vertex cocone to its base is the identity. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inl (n : ℕ) : join.inl _ _ ≫ lastCocone.{u} n = 𝟙 _ := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inl_comp_stdSimplexIso_hom (n := n) (m := 0), stdSimplex.yonedaEquiv_id_apply]
+  exact Fin.predAbove_last_castSucc
+
+/-- The apex of the last-vertex cocone is the last vertex. -/
+@[reassoc (attr := simp)]
+lemma lastCocone_inr (n : ℕ) : join.inr _ _ ≫ lastCocone.{u} n =
+    const (stdSimplex.const n (Fin.last n) _) := by
+  apply yonedaEquiv.injective
+  apply stdSimplex.ext
+  intro j
+  obtain rfl : j = 0 := Fin.fin_one_eq_zero j
+  rw [lastCocone, ← Category.assoc, yonedaEquiv_comp, stdSimplex.σ_app_apply,
+    join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0),
+    yonedaEquiv_const, stdSimplex.const_apply]
+  have h : Fin.cast (by omega) (Fin.natAdd (n + 1) (0 : Fin 1)) = Fin.last (n + 1) := by
+    ext
+    simp
+  rw [h, Fin.predAbove_right_last]
+
 section cone
 
 /-! ### Cones `Δ[0] ⋆ Δ[n]` -/
@@ -615,6 +684,90 @@ theorem hom_ext_of_isStrictSegal {X : SSet.{u}} [X.IsStrictSegal] {n : ℕ}
 
 end cone
 
+/-- An edge of a join from the first factor to the second is the join of its two end points. -/
+lemma exists_eq_map_const {X K : SSet.{u}} (y : Δ[1] ⟶ join X K)
+    (h₀ : yonedaEquiv (y ≫ π X K) 0 = 0) (h₁ : yonedaEquiv (y ≫ π X K) 1 = 1) :
+    ∃ (x : X _⦋0⦌) (k : K _⦋0⦌), y = (stdSimplexIso.{u} 0 0).inv ≫
+      map (const x : Δ[0] ⟶ X) (const k : Δ[0] ⟶ K) := by
+  have hy : y ≫ π X K = (stdSimplexIso.{u} 0 0).inv ≫ π _ _ := by
+    apply yonedaEquiv.injective
+    refine stdSimplex.ext _ _ fun t ↦ ?_
+    refine Eq.trans ?_ (yonedaEquiv_stdSimplexIso_inv_comp_π.{u} (n := 0) (m := 0) t).symm
+    fin_cases t
+    · simpa using h₀
+    · simpa using h₁
+  obtain ⟨a, b, hab⟩ := exists_eq_map (F := (stdSimplexIso.{u} 0 0).hom ≫ y)
+    (by rw [Category.assoc, hy, Iso.hom_inv_id_assoc])
+  refine ⟨yonedaEquiv a, yonedaEquiv b, ?_⟩
+  rw [← yonedaEquiv_symm_zero, ← yonedaEquiv_symm_zero, Equiv.symm_apply_apply,
+    Equiv.symm_apply_apply, ← hab, Iso.inv_hom_id_assoc]
+
+/-- Maps from a join to a strict Segal simplicial set agree when they agree on the two factors and
+on the edges between them. -/
+lemma hom_ext_of_edge {X K C : SSet.{u}} [C.IsStrictSegal] {f g : join X K ⟶ C}
+    (hl : inl X K ≫ f = inl X K ≫ g) (hr : inr X K ≫ f = inr X K ≫ g)
+    (h : ∀ (x : X _⦋0⦌) (k : K _⦋0⦌), map (const x : Δ[0] ⟶ X) (const k : Δ[0] ⟶ K) ≫ f =
+      map (const x) (const k) ≫ g) : f = g := by
+  refine IsStrictSegal.hom_ext fun y ↦ ?_
+  obtain ⟨y, rfl⟩ := yonedaEquiv.surjective y
+  rw [← yonedaEquiv_comp, ← yonedaEquiv_comp]
+  congr 1
+  have hm : yonedaEquiv (y ≫ π X K) 0 ≤ yonedaEquiv (y ≫ π X K) 1 :=
+    stdSimplex.monotone_apply _ (Fin.zero_le _)
+  -- The edge lies in the first factor, in the second factor, or goes from the first to the second.
+  have hconst (i : Fin 2) (h₀ : yonedaEquiv (y ≫ π X K) 0 = i)
+      (h₁ : yonedaEquiv (y ≫ π X K) 1 = i) : y ≫ π X K = const (stdSimplex.const 1 i _) :=
+    stdSimplex.eq_const_of_forall_yonedaEquiv_apply (Fin.forall_fin_two.2 ⟨h₀, h₁⟩)
+  by_cases h₁ : yonedaEquiv (y ≫ π X K) 1 = 0
+  · obtain ⟨a, rfl⟩ := exists_comp_inl_eq_iff.2 (hconst 0 (Fin.le_zero_iff.1 (hm.trans h₁.le)) h₁)
+    rw [Category.assoc, Category.assoc, hl]
+  replace h₁ := Fin.eq_one_of_ne_zero _ h₁
+  by_cases h₀ : yonedaEquiv (y ≫ π X K) 0 = 0
+  · obtain ⟨x, k, rfl⟩ := exists_eq_map_const y h₀ h₁
+    rw [Category.assoc, Category.assoc, h]
+  · obtain ⟨a, rfl⟩ := exists_comp_inr_eq_iff.2 (hconst 1 (Fin.eq_one_of_ne_zero _ h₀) h₁)
+    rw [Category.assoc, Category.assoc, hr]
+
+/-- A standard simplex over `Δ[1]` whose vertex `0` lies over `0` is, over `Δ[1]`, the join of the
+standard simplex on its vertices over `0` with a simplicial set which is either empty or a standard
+simplex. -/
+lemma exists_iso_stdSimplex {n : ℕ} (p : Δ[n] ⟶ Δ[1]) (hp : yonedaEquiv p 0 = 0) :
+    ∃ (a : ℕ) (Y : SSet.{u}) (e : Δ[n] ≅ join Δ[a] Y), e.hom ≫ π _ _ = p ∧
+      (¬ Y.Nonempty ∨ ∃ b, Y = Δ[b]) := by
+  by_cases h : ∃ j, yonedaEquiv p j = 1
+  · -- The first vertex over `1` is the successor of some vertex `a`.
+    obtain ⟨j₀, h₁, hmin⟩ := WellFounded.has_min wellFounded_lt {j | yonedaEquiv p j = 1} h
+    obtain ⟨a, ha⟩ : ∃ a, (j₀ : ℕ) = a + 1 := Nat.exists_eq_succ_of_ne_zero fun h₀ ↦ by
+      have : yonedaEquiv p j₀ = 1 := h₁
+      simp [show j₀ = 0 from Fin.ext h₀, hp] at this
+    obtain ⟨b, rfl⟩ : ∃ b, n = a + b + 1 := ⟨n - (a + 1), by omega⟩
+    have ha (j) : yonedaEquiv p j = if (j : ℕ) ≤ a then 0 else 1 := by
+      split_ifs with hj
+      · by_contra h'
+        exact hmin j (Fin.eq_one_of_ne_zero _ h') (Fin.lt_def.2 (by omega))
+      · have h₂ : yonedaEquiv p j₀ ≤ yonedaEquiv p j :=
+          stdSimplex.monotone_apply _ (Fin.le_def.2 (by omega))
+        exact le_antisymm (Fin.le_last _) (h₁ ▸ h₂)
+    exact ⟨a, Δ[b], (stdSimplexIso a b).symm,
+      yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ by simp [ha j]), .inr ⟨b, rfl⟩⟩
+  · have := isIso_inl (K := (Δ[n] : SSet.{u})) (Subcomplex.not_nonempty_bot (X := Δ[0]))
+    refine ⟨n, _, asIso (inl Δ[n] ((⊥ : (Δ[0] : SSet.{u}).Subcomplex) : SSet.{u})), ?_,
+      .inl Subcomplex.not_nonempty_bot⟩
+    rw [asIso_hom, inl_π]
+    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    rw [stdSimplex.yonedaEquiv_eq_app_id, stdSimplex.const_app_apply]
+    have := fun h' ↦ h ⟨j, Fin.eq_one_of_ne_zero _ h'⟩
+    exact .symm (by simpa using this)
+
+/-- A simplex of `Δ[k] ⋆ L` whose domain is identified with `Δ[a] ⋆ Y` over `Δ[1]` is the join of
+an operator `⦋a⦌ ⟶ ⦋k⦌` with a map `Y ⟶ L`. -/
+lemma exists_eq_comp_map {n a k : ℕ} {Y L : SSet.{u}} {e : Δ[n] ≅ join Δ[a] Y}
+    {z : Δ[n] ⟶ join Δ[k] L} (h : e.hom ≫ π _ _ = z ≫ π _ _) :
+    ∃ (u : ⦋a⦌ ⟶ ⦋k⦌) (ρ : Y ⟶ L), z = e.hom ≫ map (stdSimplex.map u) ρ := by
+  obtain ⟨u, ρ, hu⟩ := exists_eq_map (F := e.inv ≫ z) (by simp [← h])
+  obtain ⟨u, rfl⟩ := stdSimplex.map_surjective u
+  exact ⟨u, ρ, by simp [← hu]⟩
+
 section joinVertex
 
 /-! ### Joins `Δ[n] ⋆ Δ[0]` with a final vertex -/
@@ -710,6 +863,26 @@ lemma joinVertex_map_comp_joinVertexIso_inv (f : k ⟶ k') :
     stdSimplex.map (SimplexCategory.joinVertex.map f) ≫ (joinVertexIso.{u} k').inv =
       (joinVertexIso k).inv ≫ map (stdSimplex.map f) (𝟙 Δ[0]) := by
   rw [Iso.comp_inv_eq, Category.assoc, map_comp_joinVertexIso_hom, Iso.inv_hom_id_assoc]
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face opposite to the last vertex is `Δ[n]`. -/
+@[reassoc]
+lemma δ_last_comp_stdSimplexIso_inv (n : ℕ) :
+    stdSimplex.δ (Fin.last (n + 1)) ≫ (stdSimplexIso.{u} n 0).inv = inl Δ[n] Δ[0] := by
+  have h := joinVertexInl_comp_joinVertexIso_inv.{u} ⦋n⦌
+  rw [SimplexCategory.joinVertexInl_mk] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face of `Δ[n + 2]` opposite to a vertex `i` other than the
+last one is the join of the face of `Δ[n + 1]` opposite to `i` with the last vertex. -/
+@[reassoc]
+lemma δ_castSucc_comp_stdSimplexIso_inv {n : ℕ} (i : Fin (n + 2)) :
+    stdSimplex.δ i.castSucc ≫ (stdSimplexIso.{u} (n + 1) 0).inv =
+      (stdSimplexIso n 0).inv ≫ map (stdSimplex.δ i) (𝟙 Δ[0]) := by
+  have h := joinVertex_map_comp_joinVertexIso_inv.{u} (SimplexCategory.δ i)
+  rw [SimplexCategory.joinVertex_map_δ] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
 
 end joinVertex
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Self-adjoint scaling of finite adeles of a CM field

@@ -69,8 +69,7 @@ matrix. -/
 noncomputable def polarUnitary (A : GLSymplectic n ℝ) :
     ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ)) :=
   ⟨Unitary.toUnits (Units.polarUnitary (A : GL (n ⊕ n) ℝ)),
-    mem_iff_mem_symplecticGroup.2 (SymplecticGroup.polarUnitary_mem
-      (mem_iff_mem_symplecticGroup.1 A.property)), by simp [Units.unitary_eq]⟩
+    toUnits_polarUnitary_mem A.property, by simp [Units.unitary_eq]⟩
 
 /-- The orthogonal polar factor, as a matrix, is the unitary polar factor `Units.polarUnitary`. -/
 @[simp]
@@ -90,6 +89,11 @@ theorem polarUnitary_inclusion (U : ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (
     (v := ⟨_, hU⟩) (one_mul _)
   refine Subtype.ext (Units.ext ?_)
   rw [coe_polarUnitary, Subgroup.coe_inclusion, h]
+
+/-- The orthogonal polar factor of the identity is the identity. -/
+@[simp]
+theorem polarUnitary_one : polarUnitary (1 : GLSymplectic n ℝ) = 1 := by
+  simpa using polarUnitary_inclusion (1 : ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ)))
 
 /-- The orthogonal polar factor depends continuously on the symplectic matrix. -/
 theorem continuous_polarUnitary :
@@ -129,6 +133,13 @@ theorem coe_polarHomotopy_apply (p : I × GLSymplectic n ℝ) :
     ((polarHomotopy p : GLSymplectic n ℝ) : GL (n ⊕ n) ℝ) =
       polarDeformation (p.2 : GL (n ⊕ n) ℝ) p.1 := by
   rfl
+
+/-- The symplectic polar homotopy fixes the identity at every time. -/
+@[simp]
+theorem polarHomotopy_mk_one (s : I) : polarHomotopy (s, (1 : GLSymplectic n ℝ)) = 1 :=
+  Subtype.ext (by
+    rw [coe_polarHomotopy_apply]
+    simpa using polarDeformation_toUnits (s : ℝ) (1 : unitaryGroup (n ⊕ n) ℝ))
 
 /-- The orthogonal polar factor of a direct sum is the direct sum of the orthogonal polar
 factors. -/

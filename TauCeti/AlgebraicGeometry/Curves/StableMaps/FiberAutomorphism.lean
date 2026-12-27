@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Conj
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Automorphism groups of the geometric fibres of a prestable map
@@ -130,12 +131,6 @@ automorphism group of the fibre of `F ≫ h` at `x` is that of the fibre of `F` 
 def fiberAutPostcomp (F : PrestableMap q n) {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q) [Mono h]
     (x : Spec (.of Ω) ⟶ S) :
     (F.postcomp h hh).fiberAut x ≃* F.fiberAut x :=
-  -- The base change `V ×_S Spec Ω ⟶ W ×_S Spec Ω` of `h` is a monomorphism: a morphism into
-  -- the fibre product is determined by its two projections, and `h` is a monomorphism.
-  have : Mono (pullback.map q x r x h (𝟙 _) (𝟙 S) (by simp [hh]) (by simp)) :=
-    ⟨fun a b hab ↦ pullback.hom_ext
-      ((cancel_mono h).1 (by simpa using congr($hab ≫ pullback.fst r x)))
-      (by simpa using congr($hab ≫ pullback.snd r x))⟩
   (F.pullbackPostcompIso h hh x).conjAut.trans ((F.pullback x).postcompAut _ _).symm
 
 /-- `fiberAutPostcomp` keeps the automorphism of the source curve. -/

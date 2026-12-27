@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.ChevalleyRelations
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootGeneration
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # Perfectness of the standard symplectic group
@@ -146,6 +146,17 @@ is not one, in every rank, including rank zero. -/
 theorem commutator_eq_top {a : K} (ha : a ≠ 0) (hasq : a ^ 2 ≠ 1) :
     commutator (GLSymplecticFin m K) = ⊤ :=
   eq_top_of_root_subgroups _ (rootSubgroup_mem_commutator ha hasq)
+
+/-- The standard symplectic group over a field with at least four elements is perfect. -/
+theorem commutator_eq_top_of_four_le_enatCard (hK : 4 ≤ ENat.card K) :
+    commutator (GLSymplecticFin m K) = ⊤ := by
+  obtain ⟨a, ha, hasq⟩ := TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard (R := K) hK
+  exact commutator_eq_top ha hasq
+
+/-- The standard symplectic group over an infinite field is perfect in every rank. -/
+theorem commutator_eq_top_of_infinite [Infinite K] :
+    commutator (GLSymplecticFin m K) = ⊤ :=
+  commutator_eq_top_of_four_le_enatCard (by simp)
 
 section CommRing
 

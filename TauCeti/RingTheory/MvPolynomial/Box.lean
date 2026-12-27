@@ -148,7 +148,7 @@ theorem coeff_ofBox (x : (∀ j, Fin (d j + 1)) → R) (I : ∀ j, Fin (d j + 1)
     (ofBox d x).coeff (boxMonomial d I) = x I := by
   rw [ofBox_apply, coeff_sum, sum_eq_single I (fun J _ hJ ↦ ?_) (by simp)]
   · simp
-  · simp [coeff_monomial, boxMonomial_injective.ne hJ]
+  · simp [coeff_monomial, (boxMonomial_injective.ne hJ).symm]
 
 /-- Outside the box, the polynomial with a given coefficient vector has no coefficients. -/
 theorem coeff_ofBox_of_not_le (x : (∀ j, Fin (d j + 1)) → R) {ν : σ →₀ ℕ}
@@ -156,7 +156,7 @@ theorem coeff_ofBox_of_not_le (x : (∀ j, Fin (d j + 1)) → R) {ν : σ →₀
   rw [ofBox_apply, coeff_sum]
   refine sum_eq_zero fun I _ ↦ ?_
   have hI : boxMonomial d I ≠ ν := fun h ↦ hν (h ▸ boxMonomial_le d I)
-  simp [coeff_monomial, hI]
+  simp [coeff_monomial, hI.symm]
 
 /-- The polynomial with a coefficient vector on the box has its support in the box. -/
 theorem ofBox_mem_restrictSupport (x : (∀ j, Fin (d j + 1)) → R) :

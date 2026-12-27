@@ -203,7 +203,7 @@ noncomputable def twoByTwoSimplyBlockedCycle : GridChainHat R 2 0 :=
 theorem twoByTwoSimplyBlockedCycle_apply (x : GridState 2) :
     twoByTwoSimplyBlockedCycle R x = if x = GridState.twoByTwoSwap then 1 else 0 := by
   classical
-  simp [twoByTwoSimplyBlockedCycle, Finsupp.single_apply, eq_comm]
+  simp [twoByTwoSimplyBlockedCycle, Finsupp.single_apply]
 
 /-- The named surviving chain is killed by the simply blocked differential. -/
 @[simp high]
@@ -226,7 +226,7 @@ theorem twoByTwoSimplyBlockedCycle_mem_bigradedChainHatPiece :
   subst x
   have hezero : e = 0 := by
     by_contra h
-    simp [twoByTwoSimplyBlockedCycle, MvPolynomial.coeff_one, Ne.symm h] at he
+    simp [twoByTwoSimplyBlockedCycle, MvPolynomial.coeff_one, h] at he
   subst e
   rw [Prod.ext_iff]
   simp [Finsupp.degree_apply, OddComponentGridDiagram.bidegree_twoByTwo_twoByTwoSwap]

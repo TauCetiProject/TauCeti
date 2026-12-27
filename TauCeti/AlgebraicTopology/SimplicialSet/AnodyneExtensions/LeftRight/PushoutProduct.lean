@@ -14,6 +14,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.PushoutProduct
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Pairing
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Op
 
 /-!
 # Left and right anodyne extensions and pushout-products
@@ -26,6 +27,9 @@ then the map from `Y₁ ⟶[SSet] E` to the pullback of `X₁ ⟶[SSet] E` and `
 `X₁ ⟶[SSet] B` is a left (resp. right) fibration (`SSet.leftFibration_pullbackObjObjπ`,
 `SSet.rightFibration_pullbackObjObjπ`). In particular, postcomposition with a left (resp. right)
 fibration `p` gives a left (resp. right) fibration `(ihom X).map p` of functor simplicial sets.
+If the inclusion of a vertex `y` of `Y` is left (resp. right) anodyne, then so is the inclusion of
+`B × {y}` in `B × Y` (`SSet.leftAnodyneExtensions.lift_const`,
+`SSet.rightAnodyneExtensions.lift_const`).
 
 The generating case is the inclusion of `(Λ[m + 1, k] ⊗ Δ[n]) ∪ (Δ[m + 1] ⊗ ∂Δ[n])` into
 `Δ[m + 1] ⊗ Δ[n]`. Mathlib constructs a regular pairing for it, in the sense of Moss, to show
@@ -48,7 +52,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits
+open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits MorphismProperty
 
 open scoped Simplicial
 
@@ -79,14 +83,13 @@ lemma rightAnodyneExtensions_unionProd_ι {m : ℕ} (k : Fin (m + 2)) (hk : 0 < 
     -- The opposite reverses the face indices, which avoid the last face before reversal.
     subst hk'
     let e : (Δ[m + 1] ⊗ Δ[n] : SSet.{u}) ≅ opFunctor.obj (Δ[m + 1] ⊗ Δ[n]) :=
-      ((stdSimplex.opIso _).symm ⊗ᵢ (stdSimplex.opIso _).symm) ≪≫
-        Functor.Monoidal.μIso opFunctor _ _
+      (prodStdSimplex.opIso (m + 1) n).symm
     have hA : (Subcomplex.unionProd.{u} Λ[m + 1, (0 : Fin (m + 1)).castSucc] ∂Δ[n]).op.preimage
         e.hom =
         Subcomplex.unionProd.{u} Λ[m + 1, Fin.last (m + 1)] ∂Δ[n] := by
-      dsimp [e]
-      rw [Subcomplex.preimage_comp, Subcomplex.preimage_op_unionProd,
-        Subcomplex.preimage_unionProd, op_boundary, op_horn, Fin.rev_zero]
+      rw [Iso.symm_hom, prodStdSimplex.opIso_inv, Subcomplex.preimage_comp,
+        Subcomplex.preimage_op_unionProd, Subcomplex.preimage_unionProd, op_boundary, op_horn,
+        Fin.castSucc_zero, Fin.rev_zero]
     refine ((pairingCore (0 : Fin (m + 1)) n).pairing.op.ofIso e hA).rightAnodyneExtensions ?_
     rintro ⟨b, hb⟩ d hd
     obtain ⟨a, rfl⟩ := (Subcomplex.N.orderIsoOfIso e hA).symm.surjective b
@@ -193,6 +196,26 @@ lemma rightAnodyneExtensions_pushoutObjObjι'
     (rightAnodyneExtensions_pushoutObjObjι sq₁₂.flipTensor hi)
   exact Arrow.isoMk (Iso.refl _) (β_ _ _)
 
+/-- Restricting along a right anodyne extension against a right fibration gives
+a trivial fibration of internal homs. -/
+theorem rightAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : rightAnodyneExtensions i) [RightFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (rightAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
+
+/-- Restricting along a left anodyne extension against a left fibration gives
+a trivial fibration of internal homs. -/
+theorem leftAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : leftAnodyneExtensions i) [LeftFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (leftAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
+
 end
 
 lemma leftAnodyneExtensions_unionProd_ι {X Y : SSet.{u}} (A : X.Subcomplex) (B : Y.Subcomplex)
@@ -238,6 +261,27 @@ lemma rightAnodyneExtensions.whiskerLeft {X Y : SSet.{u}} {f : X ⟶ Y}
     rightAnodyneExtensions (Z ◁ f) :=
   rightAnodyneExtensions_pushoutObjObjι
     (.ofIsInitialLeft (curriedTensor _) (initial.to Z) f initialIsInitial) hf
+
+private lemma lift_id_const {Y : SSet.{u}} (y : Y _⦋0⦌) (B : SSet.{u}) :
+    CartesianMonoidalCategory.lift (𝟙 B) (const y) =
+      (fstStdSimplexZeroIso B).inv ≫ B ◁ const y := by
+  simp
+
+/-- If the inclusion of the vertex `y` of `Y` is left anodyne, then so is the inclusion of
+`B × {y}` in `B × Y`. -/
+lemma leftAnodyneExtensions.lift_const {Y : SSet.{u}} {y : Y _⦋0⦌}
+    (hy : leftAnodyneExtensions (const y : Δ[0] ⟶ Y)) (B : SSet.{u}) :
+    leftAnodyneExtensions (CartesianMonoidalCategory.lift (𝟙 B) (const y)) := by
+  rw [lift_id_const, cancel_left_of_respectsIso leftAnodyneExtensions]
+  exact hy.whiskerLeft B
+
+/-- If the inclusion of the vertex `y` of `Y` is right anodyne, then so is the inclusion of
+`B × {y}` in `B × Y`. -/
+lemma rightAnodyneExtensions.lift_const {Y : SSet.{u}} {y : Y _⦋0⦌}
+    (hy : rightAnodyneExtensions (const y : Δ[0] ⟶ Y)) (B : SSet.{u}) :
+    rightAnodyneExtensions (CartesianMonoidalCategory.lift (𝟙 B) (const y)) := by
+  rw [lift_id_const, cancel_left_of_respectsIso rightAnodyneExtensions]
+  exact hy.whiskerLeft B
 
 /-- Postcomposition with a left fibration is a left fibration of functor simplicial sets. -/
 instance {E B X : SSet.{u}} (p : E ⟶ B) [LeftFibration p] :

@@ -75,6 +75,8 @@ vectors span those subspaces.
   identification of maps out of a coordinate space with their values on the standard basis.
 * `IsCompact.exists_continuousLinearEquiv_mapsTo_ball`: linear coordinates sending a compact set
   into a given ball around the origin.
+* `TauCeti.exists_sq_opNorm_le_mul_sum_sq`: the values of a continuous linear map on a spanning
+  subfamily of finitely many given vectors control its norm, uniformly in the subfamily.
 * `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
   `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
 * `ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id`,
@@ -107,7 +109,7 @@ theorem _root_.ContinuousLinearMap.surjective_compL_flip_of_injective {F : Type*
 /-- In finite dimensions a subspace `S` and its annihilator `S°` in the continuous dual have
 complementary dimensions: `dim S + dim S° = dim E`. -/
 theorem _root_.StrongDual.finrank_add_finrank_polarSubmodule (S : Submodule 𝕜 E) :
-    Module.finrank 𝕜 S + Module.finrank 𝕜 (StrongDual.polarSubmodule 𝕜 S) =
+    Module.finrank 𝕜 S + Module.finrank 𝕜 (S.orthogonalBilin (topDualPairing 𝕜 E).flip) =
       Module.finrank 𝕜 E := by
   -- Restriction to `S` is onto the continuous dual of `S`, with kernel `S°`.
   let res : (E →L[𝕜] 𝕜) →L[𝕜] S →L[𝕜] 𝕜 := (ContinuousLinearMap.compL 𝕜 S E 𝕜).flip S.subtypeL
@@ -115,9 +117,9 @@ theorem _root_.StrongDual.finrank_add_finrank_polarSubmodule (S : Submodule 𝕜
     LinearMap.range_eq_top.mpr
       (ContinuousLinearMap.surjective_compL_flip_of_injective S.injective_subtype)
   have hker : LinearMap.ker (res : (E →L[𝕜] 𝕜) →ₗ[𝕜] S →L[𝕜] 𝕜) =
-      StrongDual.polarSubmodule 𝕜 S := by
+      S.orthogonalBilin (topDualPairing 𝕜 E).flip := by
     ext p
-    simp [res, StrongDual.mem_polarSubmodule, ContinuousLinearMap.ext_iff]
+    simp [res, ContinuousLinearMap.ext_iff]
   have hrn := LinearMap.finrank_range_add_finrank_ker (res : (E →L[𝕜] 𝕜) →ₗ[𝕜] S →L[𝕜] 𝕜)
   rwa [hrange, hker, finrank_top, ContinuousLinearMap.dual_finrank_eq,
     ContinuousLinearMap.dual_finrank_eq] at hrn
@@ -125,13 +127,13 @@ theorem _root_.StrongDual.finrank_add_finrank_polarSubmodule (S : Submodule 𝕜
 /-- In finite dimensions a vector lies in a subspace `S` exactly when every functional of the
 annihilator `S°` in the continuous dual vanishes on it: `S` is the common kernel of `S°`. -/
 theorem _root_.StrongDual.mem_iff_forall_mem_polarSubmodule (S : Submodule 𝕜 E) {v : E} :
-    v ∈ S ↔ ∀ p ∈ StrongDual.polarSubmodule 𝕜 S, p v = 0 := by
-  refine ⟨fun hv p hp ↦ (StrongDual.mem_polarSubmodule 𝕜 S p).mp hp v hv, fun h ↦ ?_⟩
+    v ∈ S ↔ ∀ p ∈ S.orthogonalBilin (topDualPairing 𝕜 E).flip, p v = 0 := by
+  refine ⟨fun hv p hp ↦ Submodule.mem_orthogonalBilin.mp hp v hv, fun h ↦ ?_⟩
   by_contra hv
   -- A linear functional separating `v` from `S` is continuous in finite dimensions.
   obtain ⟨a, ha, haS⟩ := Submodule.exists_le_ker_of_notMem hv
   exact ha (h (LinearMap.toContinuousLinearMap a)
-    ((StrongDual.mem_polarSubmodule 𝕜 S _).mpr fun w hw ↦ LinearMap.mem_ker.mp (haS hw)))
+    (Submodule.mem_orthogonalBilin.mpr fun w hw ↦ LinearMap.mem_ker.mp (haS hw)))
 
 /-- Over a complete field, two complements of the same space `V` in a finite-dimensional space `W`
 are continuously linearly isomorphic: both have dimension `finrank W - finrank V`. -/
@@ -272,6 +274,39 @@ theorem _root_.IsCompact.exists_continuousLinearEquiv_mapsTo_ball {X : Type*}
     _ < r := by
       rw [ht, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith [abs_nonneg R]
+
+/-- Finitely many vectors `eₖ` being given, the values of a continuous linear map on any spanning
+subfamily control its norm, with a constant independent of the subfamily. -/
+theorem exists_sq_opNorm_le_mul_sum_sq {κ F G : Type*} [Finite κ] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : κ → F) :
+    ∃ C : ℝ, 0 < C ∧ ∀ s : Finset κ, Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by
+  classical
+  have := Fintype.ofFinite κ
+  have h (s : Finset κ) : ∃ C : ℝ, 0 ≤ C ∧ (Submodule.span 𝕜 (e '' s) = ⊤ → ∀ D : F →L[𝕜] G,
+      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, ‖D (e k)‖ ^ 2) := by
+    by_cases hs : Submodule.span 𝕜 (e '' s) = ⊤
+    swap
+    · exact ⟨0, le_rfl, fun h ↦ (hs h).elim⟩
+    -- Extract a basis from the spanning subfamily; its members are values `e k` with `k ∈ s`.
+    have : FiniteDimensional 𝕜 F := .of_fg_top (hs ▸ Submodule.fg_span (s.finite_toSet.image e))
+    let b := Module.Basis.ofSpan hs.ge
+    have : Finite _ := Module.Finite.finite_basis b
+    obtain ⟨C, -, hC⟩ := b.exists_opNorm_le (F := G)
+    refine ⟨C ^ 2, sq_nonneg C, fun _ D ↦ ?_⟩
+    have hS : 0 ≤ ∑ k ∈ s, ‖D (e k)‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    have hD : ‖D‖ ≤ C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2) := hC (Real.sqrt_nonneg _) fun i ↦ by
+      obtain ⟨k, hk, hki⟩ := Module.Basis.ofSpan_subset hs.ge (Set.mem_range_self i)
+      rw [← hki]
+      exact Real.le_sqrt_of_sq_le
+        (Finset.single_le_sum (f := fun k ↦ ‖D (e k)‖ ^ 2) (fun _ _ ↦ sq_nonneg _) hk)
+    calc ‖D‖ ^ 2 ≤ (C * √(∑ k ∈ s, ‖D (e k)‖ ^ 2)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hD 2
+      _ = C ^ 2 * ∑ k ∈ s, ‖D (e k)‖ ^ 2 := by rw [mul_pow, Real.sq_sqrt hS]
+  choose C hC hCs using h
+  refine ⟨∑ s, C s + 1, by positivity [Finset.sum_nonneg fun s (_ : s ∈ Finset.univ) ↦ hC s],
+    fun s hs D ↦ (hCs s hs D).trans ?_⟩
+  refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+  linarith [Finset.single_le_sum (fun s _ ↦ hC s) (Finset.mem_univ s)]
 
 end TauCeti
 

@@ -43,7 +43,9 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If a translate `g (· + c)` agrees near `x`
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If `f y = 0` whenever `b y` lies outside a
+closed set, for a continuous `b`, then so does every iterated derivative of `f`
+(`Continuous.iteratedFDeriv_eq_zero_of_forall_notMem`). If a translate `g (· + c)` agrees near `x`
 with `T ∘ f` for a continuous linear equivalence `T`, the iterated derivatives of `g` at `x + c`
 are those of `f` at `x` followed by `T`, without differentiability assumptions
 (`ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually`). Hölder bounds for iterated
@@ -73,10 +75,11 @@ adding `L` to a differentiable function adds them to its derivatives of positive
 (`ContDiff.hasFDerivAt_iteratedFDeriv`). The derivative of
 `(D^j g) ∘ f` is the bilinear expression `(D^{j+1} g ∘ f) ∘ Df`
 (`TauCeti.fderiv_iteratedFDeriv_comp`), and the derivatives of `(D^0 g) ∘ f` have the same norms as
-those of `g ∘ f` (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_zero_comp`). Along a filter, the
-zeroth derivative of `f` is `O(ρ)` exactly when `f` is
-(`TauCeti.isBigO_iteratedFDeriv_zero_iff`), and where `Df` agrees locally with a map `g` whose
-`n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
+those of `g ∘ f` (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_zero_comp`). The `n`-th derivative
+of a map which is `C^n` at a point is bounded near that point
+(`ContDiffAt.isBigO_iteratedFDeriv_one`). Along a filter, the zeroth derivative of `f` is `O(ρ)`
+exactly when `f` is (`TauCeti.isBigO_iteratedFDeriv_zero_iff`), and where `Df` agrees locally with a
+map `g` whose `n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
 (`TauCeti.isBigO_iteratedFDeriv_succ_of_eventuallyEq`); for power bounds the order goes up by one
 (`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`).
 Derivatives within `s ∩ u`, for an open set `u` on which `s` agrees with a subset `t`, are
@@ -466,6 +469,13 @@ theorem isBigO_iteratedFDeriv_zero_iff {l : Filter E} {f : E → F} {R : Type*} 
   simp only [norm_iteratedFDeriv_zero]
 
 open Asymptotics in
+/-- The `n`-th derivative of a map `Cⁿ` at `x` is `O(1)`, that is bounded, near `x`. The `one` in
+the name is this bound, not the order of the derivative. -/
+theorem _root_.ContDiffAt.isBigO_iteratedFDeriv_one {f : E → F} {x : E} {n : ℕ}
+    (hf : ContDiffAt 𝕜 n f x) : iteratedFDeriv 𝕜 n f =O[𝓝 x] fun _ ↦ (1 : ℝ) :=
+  (hf.continuousAt_iteratedFDeriv le_rfl).tendsto.isBigO_one ℝ
+
+open Asymptotics in
 /-- If `fderiv 𝕜 f` agrees near every point of a set of the filter `l` with a map `g` whose `n`-th
 derivative is `O(ρ)` along `l`, then the `(n + 1)`-th derivative of `f` is `O(ρ)` along `l`: the
 two derivatives have the same norm. -/
@@ -528,6 +538,18 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- **Derivatives vanish outside a closed range of a coordinate.** If `f y = 0` whenever `b y` lies
+outside a closed set `T`, for a continuous `b`, then every iterated derivative of `f` vanishes at
+such `y`: `f` vanishes on the open neighbourhood `b⁻¹ Tᶜ` of `y`. -/
+theorem _root_.Continuous.iteratedFDeriv_eq_zero_of_forall_notMem {𝕜 E F Y : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [TopologicalSpace Y] {b : E → Y} (hb : Continuous b) {T : Set Y}
+    (hT : IsClosed T) {f : E → F} (hf : ∀ y, b y ∉ T → f y = 0) (j : ℕ) {y : E} (hy : b y ∉ T) :
+    iteratedFDeriv 𝕜 j f y = 0 := by
+  have h : f =ᶠ[𝓝 y] 0 :=
+    Filter.mem_of_superset ((hT.isOpen_compl.preimage hb).mem_nhds hy) fun y' hy' ↦ hf y' hy'
+  rw [(h.iteratedFDeriv 𝕜 j).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]
 
 /-- If a translate `g (· + c)` agrees near `x` with `T ∘ f` for a continuous linear equivalence
 `T`, the iterated derivatives of `g` at `x + c` are those of `f` at `x` followed by `T`. No

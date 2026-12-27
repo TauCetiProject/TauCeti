@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeRham.Presentation
+public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
@@ -30,6 +31,7 @@ along the differential-symbol presentation `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`
 
 * `TauCeti.DeRham.freeDifferential A B n`: the `A`-linear map `Sₙ → Ωⁿ⁺¹` on free symbols.
 * `TauCeti.DeRham.d A B n`: the de Rham differential `Ωⁿ →ₗ[A] Ωⁿ⁺¹`.
+* `TauCeti.DeRham.dlogForm A B u`: the closed ordinary `1`-form `u⁻¹ du` of a unit `u : Bˣ`.
 
 ## Main results
 
@@ -45,6 +47,8 @@ along the differential-symbol presentation `Sₙ ⧸ Rₙ ≃ₗ[A] Ωⁿ`
 * `TauCeti.DeRham.d_algebraMap`: `d` in degree zero annihilates base-ring constants.
 * `TauCeti.DeRham.d_leibniz`: graded Leibniz rule in `ExteriorAlgebra B Ω[B⁄A]`.
 * `TauCeti.DeRham.d_smul`: scalar Leibniz rule `d (b • ω) = Db ∧ ω + b • d ω`.
+* `TauCeti.DeRham.dlogForm_mul`, `TauCeti.DeRham.unit_smul_dlogForm`,
+  `TauCeti.DeRham.d_dlogForm`: multiplicativity, scaling, and closedness of `dlogForm`.
 
 ## References
 
@@ -192,7 +196,6 @@ theorem coe_d (ω : Forms A B n) :
         KaehlerDeRham.extDeriv_ι_D, zero_mul, zero_add]
       simp [Matrix.vecTail, Function.comp_def, ih]
   induction ω using induction_elementary with
-  | zero => simp
   | add ω₁ ω₂ h₁ h₂ => simp [h₁, h₂]
   | elem c v =>
     rw [d_elementary, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_succ_apply,
@@ -220,6 +223,20 @@ theorem d_leibniz {m n : ℕ} (α : Forms A B m) (β : Forms A B n) :
     KaehlerDeRham.extDeriv_mul_of_mem_exteriorPower α.property, ← Int.cast_smul_eq_zsmul B]
   simp
 
+/-- The graded Leibniz rule in the homogeneous component of degree `m + n + 1`. -/
+theorem d_wedge {m n : ℕ} (α : Forms A B m) (β : Forms A B n) :
+    d A B (m + n) (exteriorPower.wedge B Ω[B⁄A] m n α β) =
+      cast (congrArg (Forms A B) (Nat.succ_add m n))
+        (exteriorPower.wedge B Ω[B⁄A] (m + 1) n (d A B m α) β) +
+      (-1 : ℤ) ^ m • exteriorPower.wedge B Ω[B⁄A] m (n + 1) α (d A B n β) := by
+  apply Subtype.ext
+  -- The second wedge has degree `m + (n + 1)`, definitionally `(m + n) + 1`.
+  let P (k : ℕ) : Set (ExteriorAlgebra B Ω[B⁄A]) := ⋀[B]^k Ω[B⁄A]
+  erw [AddMemClass.coe_add,
+    set_coe_cast (congrArg P (Nat.succ_add m n)) (congrArg (Forms A B) (Nat.succ_add m n)),
+    Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge]
+  exact d_leibniz α β
+
 /-- **Scalar Leibniz rule**: for `b : B` and `ω : Forms A B n`,
 `d (b • ω) = Db ∧ ω + b • d ω`. -/
 theorem d_smul (b : B) (ω : Forms A B n) :
@@ -230,10 +247,65 @@ theorem d_smul (b : B) (ω : Forms A B n) :
 /-- The de Rham differential commutes with multiplication by a scalar whose Kähler
 differential vanishes. -/
 theorem d_smul_of_D_eq_zero {b : B} (hb : D A B b = 0) (ω : Forms A B n) :
-    d A B n (b • ω) = b • d A B n ω := by
-  have hw : TauCeti.ExteriorAlgebra.wedgeLeft (D A B b) n ω = 0 :=
-    Subtype.ext (by simp [hb])
-  rw [d_smul, hw, zero_add]
+    d A B n (b • ω) = b • d A B n ω :=
+  Subtype.ext (by simpa using KaehlerDeRham.extDeriv_smul_of_D_eq_zero hb ω)
+
+section Dlog
+
+variable (A B : Type*) [CommRing A] [CommRing B] [Algebra A B]
+
+/-- The **logarithmic differential `du / u`** of a unit `u : Bˣ`, as a closed ordinary `1`-form
+in `Forms A B 1`. -/
+noncomputable def dlogForm (u : Bˣ) : Forms A B 1 :=
+  (exteriorPower.oneEquiv B Ω[B⁄A]).symm ((D A B).logDeriv (.ofMul u))
+
+variable {A B}
+
+/-- Under `exteriorPower.oneEquiv`, `dlogForm A B u` is `(D A B).logDeriv (.ofMul u)`. -/
+@[simp]
+theorem oneEquiv_dlogForm (u : Bˣ) :
+    exteriorPower.oneEquiv B Ω[B⁄A] (dlogForm A B u) = (D A B).logDeriv (.ofMul u) :=
+  (exteriorPower.oneEquiv B Ω[B⁄A]).apply_symm_apply _
+
+/-- The defining formula of `dlogForm`. -/
+theorem dlogForm_def (u : Bˣ) :
+    dlogForm A B u = ((u⁻¹ : Bˣ) : B) • exteriorPower.ιMulti B 1 ![D A B (u : B)] := by
+  apply (exteriorPower.oneEquiv B Ω[B⁄A]).injective
+  simp [dlogForm, Derivation.logDeriv_apply]
+
+/-- In `ExteriorAlgebra B Ω[B⁄A]`, `dlogForm A B u` is `(u⁻¹ : B) • ι (D A B u)`. -/
+@[simp]
+theorem coe_dlogForm (u : Bˣ) :
+    (dlogForm A B u : ExteriorAlgebra B Ω[B⁄A]) =
+      ((u⁻¹ : Bˣ) : B) • ExteriorAlgebra.ι B (D A B (u : B)) := by
+  simp [dlogForm_def, ExteriorAlgebra.ιMulti_apply]
+
+/-- Multiplying `dlogForm A B u` by `(u : B)` yields `du`. -/
+@[simp]
+theorem unit_smul_dlogForm (u : Bˣ) :
+    (u : B) • dlogForm A B u = exteriorPower.ιMulti B 1 ![D A B (u : B)] := by
+  apply (exteriorPower.oneEquiv B Ω[B⁄A]).injective
+  simp only [map_smul, oneEquiv_dlogForm, Derivation.val_smul_logDeriv,
+    exteriorPower.oneEquiv_ιMulti, Matrix.cons_val_zero]
+
+/-- The logarithmic differential of `1` is `0`. -/
+@[simp]
+theorem dlogForm_one : dlogForm A B 1 = 0 := by
+  simp [dlogForm]
+
+/-- The logarithmic differential turns multiplication of units into addition:
+`d (u * v) / (u * v) = du / u + dv / v`. -/
+@[simp]
+theorem dlogForm_mul (u v : Bˣ) :
+    dlogForm A B (u * v) = dlogForm A B u + dlogForm A B v := by
+  simp [dlogForm, ofMul_mul]
+
+/-- Every `dlogForm A B u` is closed: `d (du / u) = 0`. -/
+@[simp]
+theorem d_dlogForm (u : Bˣ) : d A B 1 (dlogForm A B u) = 0 := Subtype.ext <| by
+  rw [coe_d, coe_dlogForm, TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D, ZeroMemClass.coe_zero]
+
+end Dlog
 
 end
 

@@ -411,7 +411,7 @@ private theorem cauchySeq_apply_of_cauchySeq_linearCombination (he : IsTOrthogon
   obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.1 hc _ (mul_pos hε hei)
   refine ⟨N, fun n hn ↦ ?_⟩
   have h := he.isTOrthogonalFamily.mul_norm_smul_le_norm_linearCombination (c n - c N) i
-  simp only [map_sub, Finsupp.coe_sub, Pi.sub_apply, norm_smul] at h
+  simp only [map_sub, FunLike.coe_sub, Pi.sub_apply, norm_smul] at h
   have h' := hN n hn
   rw [dist_eq_norm] at h' ⊢
   have : ‖c n i - c N i‖ * (t * ‖e i‖) < ε * (t * ‖e i‖) := by linarith

@@ -41,6 +41,15 @@ The stabilization criteria for degeneration, under which the map from the page `
 `F_{q+2} H^n` is the whole abutment, the abutment is an extension of `X.EInfty (q + 1) n` by
 `X.EInfty q n` (`EInftyToAbutment_shortExact`).
 
+For a first-quadrant spectral object, whose spectral sequence vanishes outside the first quadrant
+(`isZero_spectralSequence_page_X_of_isFirstQuadrant`), the edge morphism from the bottom row
+`E₂^{n,0} ↠ E_∞^{n,0} ↪ H^n(⊥ ≤ ⊤)` consists of two isomorphisms as soon as the page `2` vanishes
+above the bottom row in total degrees `n - 1` and `n`
+(`isIso_spectralSequencePageXToEInfty_of_isFirstQuadrant`,
+`isIso_EInftyToAbutment_of_isFirstQuadrant`), and the spectral sequence degenerates at the page
+`2` when its page `2` is concentrated on the bottom row
+(`spectralSequence_degeneratesAt_two_of_isFirstQuadrant`).
+
 The classes coming from `H^n(⊥ ≤ q + 1)` factor through the canonical map
 `H^n(⊥ ≤ q + 1) ⟶ E^n(⊥ ≤ q ≤ q + 1 ≤ q + 1)` (`H_map_comp_spectralSequenceFirstPageXIso_inv`),
 so they are always cycles of the first page (`H_map_comp_spectralSequenceFirstPageXIso_inv_d`).
@@ -69,6 +78,10 @@ into the abutment, are the map `H^n(⊥ ≤ q + 1) ⟶ H^n(⊥ ≤ ⊤)`
   `abutmentFiltrationι_abutmentToEInfty`, with kernel `F_q H^n` (`abutmentToEInfty_exact`).
 * `CategoryTheory.Abelian.SpectralObject.EInftyToAbutment_shortExact`: the short exact sequence
   of a two-step filtration.
+* `CategoryTheory.Abelian.SpectralObject.isIso_spectralSequencePageXToEInfty_of_isFirstQuadrant`,
+  `CategoryTheory.Abelian.SpectralObject.isIso_EInftyToAbutment_of_isFirstQuadrant` and
+  `CategoryTheory.Abelian.SpectralObject.spectralSequence_degeneratesAt_two_of_isFirstQuadrant`:
+  collapse of a first-quadrant spectral sequence onto its bottom row.
 -/
 
 public section
@@ -500,5 +513,80 @@ theorem EInftyToAbutment_shortExact (q n : ℤ) (h : IsZero (X.abutmentFiltratio
       abutmentToEInfty_def]
     -- the terms of `ShortComplex.cokernelSequence` are only definitionally those of the cokernel
     exact IsIso.hom_inv_id_assoc (X.abutmentFiltrationι (q + 1 + 1) n) _
+
+section FirstQuadrant
+
+/-! ### The bottom row of a first-quadrant spectral object -/
+
+variable [X.IsFirstQuadrant]
+
+/-- On every page `r ≥ 2`, the spectral sequence of a first-quadrant spectral object vanishes
+outside the first quadrant: its object at `(p, q)` is zero when `p < 0` or `q < 0`. -/
+lemma isZero_spectralSequence_page_X_of_isFirstQuadrant (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : pq.1 < 0 ∨ pq.2 < 0) :
+    IsZero (((X.spectralSequence coreE₂Cohomological).page r hr).X pq) := by
+  refine X.isZero_spectralSequence_page_X_of_isZero_H' coreE₂Cohomological r hr pq ?_
+  rcases h with h | h
+  · exact X.isZero₂_of_isFirstQuadrant _ _ _ _ (WithBotTop.coe_lt_coe.2 (by dsimp; lia))
+  · exact X.isZero₁_of_isFirstQuadrant _ _ _ (WithBotTop.coe_le_coe.2 (by lia)) _
+
+/-- **No differential changes the bottom row.** For a first-quadrant spectral object, if the
+objects at `(n - 1 - q, q)` of the page `2` vanish for `0 < q < n`, the epimorphism from the object
+at `(n, 0)` of the page `2` onto `X.EInfty 0 n` is an isomorphism: the differentials leaving
+`(n, 0)` end below the bottom row, and those reaching it start at these objects. -/
+theorem isIso_spectralSequencePageXToEInfty_of_isFirstQuadrant (n : ℤ)
+    (h : ∀ q : ℤ, 0 < q → q < n →
+      IsZero (((X.spectralSequence coreE₂Cohomological).page 2).X (n - 1 - q, q))) :
+    IsIso (X.spectralSequencePageXToEInfty 2 le_rfl (n, 0) n (add_zero n).symm
+      (X.isZero₁_of_isFirstQuadrant _ _ _ (by simp) _)) := by
+  have h₁ := le_max_left (n + 1) 2
+  have h₂ := le_max_right (n + 1) 2
+  refine X.isIso_spectralSequencePageXToEInfty_of_isZero (max (n + 1) 2) (n, 0) n
+    (add_zero n).symm 2 le_rfl h₂
+    (fun r' hr' _ ↦ X.isZero₁_of_isFirstQuadrant _ _ _ (WithBotTop.coe_le_coe.2 (by lia)) _)
+    (X.isZero₂_of_isFirstQuadrant _ _ _ _ (WithBotTop.coe_lt_coe.2 (by lia)))
+    fun r' hr' _ ↦ ⟨?_, X.isZero_spectralSequence_page_X_of_isFirstQuadrant 2 le_rfl _
+      (Or.inr (by dsimp; lia))⟩
+  -- the source `(n - r', r' - 1)` of the differential of the page `r'` reaching `(n, 0)`
+  rw [show ((n, 0).1 - r', (n, 0).2 + r' - 1) = (n - 1 - (r' - 1), r' - 1) from
+    Prod.ext (by dsimp; lia) (by dsimp; lia)]
+  by_cases hn : r' - 1 < n
+  · exact h (r' - 1) (by lia) hn
+  · exact X.isZero_spectralSequence_page_X_of_isFirstQuadrant 2 le_rfl _ (Or.inl (by dsimp; lia))
+
+/-- **The bottom row embeds onto the abutment.** For a first-quadrant spectral object, if the
+objects at `(n - q, q)` of the page `2` vanish for `0 < q ≤ n`, the edge map from `X.EInfty 0 n`
+into the abutment `H^n(⊥ ≤ ⊤)` is an isomorphism: all graded pieces of the abutment in degree `n`
+above the bottom row vanish. -/
+theorem isIso_EInftyToAbutment_of_isFirstQuadrant (n : ℤ)
+    (h : ∀ q : ℤ, 0 < q → q ≤ n →
+      IsZero (((X.spectralSequence coreE₂Cohomological).page 2).X (n - q, q))) :
+    IsIso (X.EInftyToAbutment 0 n
+      (X.isZero_abutmentFiltration (X.isZero₁_of_isFirstQuadrant _ _ _ le_rfl _))) := by
+  have h₁ := le_max_left (n + 1) 1
+  have h₂ := le_max_right (n + 1) 1
+  -- the piece `F_1 H^n` is the whole abutment, since `E_∞^{n - s, s}` vanishes for `1 ≤ s ≤ n`
+  have : IsIso (X.abutmentFiltrationι (0 + 1) n) :=
+    X.isIso_abutmentFiltrationι_of_isZero_EInfty (b := max (n + 1) 1) (by lia)
+      (X.isIso_abutmentFiltrationι
+        (X.isZero₂_of_isFirstQuadrant _ _ _ _ (WithBotTop.coe_lt_coe.2 (by lia))))
+      fun s hs hs' ↦ X.isZero_EInfty_of_isZero_page_two (n - s, s) n (by dsimp; lia)
+        (h s (by lia) (by lia))
+  exact X.isIso_EInftyToAbutment 0 n _
+
+/-- **Degeneration on the bottom row.** If the page `2` of the spectral sequence of a
+first-quadrant spectral object vanishes above the row `q = 0`, the spectral sequence degenerates
+at the page `2`. -/
+theorem spectralSequence_degeneratesAt_two_of_isFirstQuadrant
+    (h : ∀ pq : ℤ × ℤ, 0 < pq.2 →
+      IsZero (((X.spectralSequence coreE₂Cohomological).page 2).X pq)) :
+    (X.spectralSequence coreE₂Cohomological).DegeneratesAt 2 :=
+  (X.spectralSequence coreE₂Cohomological).degeneratesAt_two_of_isZero_of_d_eq_zero 0
+    (fun pq _ _ ↦ (lt_or_ge pq.2 0).elim
+      (fun hq ↦ X.isZero_spectralSequence_page_X_of_isFirstQuadrant 2 le_rfl pq (Or.inr hq))
+      fun hq ↦ h pq (by lia))
+    fun p ↦ (h _ (by dsimp; lia)).eq_of_src _ _
+
+end FirstQuadrant
 
 end CategoryTheory.Abelian.SpectralObject

@@ -1,0 +1,115 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Convex.Basic
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.Multilinear.Polarization
+
+/-!
+# Mixed volumes
+
+The mixed volume of `n` subsets `P 0, …, P (n-1)` of `Fin n → ℝ` is defined by
+inclusion–exclusion over the Minkowski sums of their subfamilies,
+
+  `mixedVolume P = ∑_{I ⊆ {0, …, n-1}} (-1)^(n + #I) vol (∑_{i ∈ I} P i)`,
+
+the empty Minkowski sum being `{0}`, where `vol` is `volume.real`, which sends infinite volumes to
+`0`. It is normalized so that `n` copies of a nonempty convex set `P` have mixed volume `n!` times
+`volume.real P` (`mixedVolume_const`), that is `n!` times the volume of `P` when `P` is bounded;
+many texts on convex geometry divide by `n!`. In this normalization the mixed volume of the Newton
+polytopes of `n` Laurent polynomials in `n` variables is the number of their common zeros on the
+torus for generic coefficients (Bernstein's theorem).
+
+The formula makes sense for arbitrary sets, and symmetry (`mixedVolume_comp_perm`) holds in that
+generality. Its properties as a mixed volume need nonempty compact convex sets (convex bodies):
+unbounded convex sets can have Minkowski sums of infinite volume, which `volume.real` truncates to
+`0`; for `n ≥ 1` and finite point sets every Minkowski sum in the formula is null; and with an
+empty argument every Minkowski sum containing it is empty. For `n = 0` the only subfamily is the
+empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
+
+## Main definitions
+
+* `TauCeti.mixedVolume P`: the mixed volume of a family `P : Fin n → Set (Fin n → ℝ)`.
+
+## Main results
+
+* `Convex.nsmul_eq_smul`: the Minkowski sum of `k` copies of a nonempty convex set is its
+  dilation by `k`.
+* `TauCeti.mixedVolume_fin_zero`: the mixed volume of the empty family is `1`.
+* `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
+* `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
+  `n!` times `volume.real P`.
+
+## References
+
+* P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
+  geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
+  formula (6) for the mixed volume.
+* The inclusion–exclusion definition over all subfamilies, the empty one included, is that of
+  `Convex.mixedVolume` in google-deepmind/formal-papers (`PaperLib/Geometry/Convex/MixedVolume/`),
+  which divides by `n!` and works in `EuclideanSpace ℝ (Fin n)`.
+-/
+
+public section
+
+open MeasureTheory
+open scoped Pointwise Finset
+
+/-- The Minkowski sum of `k` copies of a nonempty convex set `s` is its dilation by `k`. -/
+theorem Convex.nsmul_eq_smul {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] {s : Set E} (hs : Convex 𝕜 s) (hne : s.Nonempty) (k : ℕ) :
+    k • s = (k : 𝕜) • s := by
+  induction k with
+  | zero => simp [Set.zero_smul_set hne]
+  | succ k ih => rw [succ_nsmul, ih, Nat.cast_succ, hs.add_smul k.cast_nonneg zero_le_one, one_smul]
+
+namespace TauCeti
+
+/-- The mixed volume of `n` subsets of `Fin n → ℝ`, by inclusion–exclusion over the Minkowski sums
+of subfamilies: `∑_I (-1)^(n + #I) volume.real (∑_{i ∈ I} P i)`, the empty sum being `{0}`. With
+this normalization the mixed volume of `n` copies of a nonempty convex set `P` is `n!` times
+`volume.real P`. The mixed-volume properties need convex bodies, since `volume.real` sends infinite
+volumes to `0`. -/
+noncomputable def mixedVolume {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) : ℝ :=
+  ∑ I : Finset (Fin n), (-1 : ℝ) ^ (n + #I) * volume.real (∑ i ∈ I, P i)
+
+theorem mixedVolume_def {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) :
+    mixedVolume P = ∑ I : Finset (Fin n), (-1 : ℝ) ^ (n + #I) * volume.real (∑ i ∈ I, P i) :=
+  (rfl)
+
+/-- The mixed volume of the empty family is `vol {0} = 1`. -/
+@[simp]
+theorem mixedVolume_fin_zero (P : Fin 0 → Set (Fin 0 → ℝ)) : mixedVolume P = 1 := by
+  rw [mixedVolume_def, Fintype.sum_eq_single ∅ fun I hI => absurd (Subsingleton.elim I ∅) hI]
+  simp [← Set.singleton_zero, Subsingleton.eq_univ_of_nonempty (Set.singleton_nonempty _),
+    Measure.real, volume_pi]
+
+/-- The mixed volume is symmetric in its arguments. This holds for all families of sets. -/
+theorem mixedVolume_comp_perm {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) (σ : Equiv.Perm (Fin n)) :
+    mixedVolume (P ∘ σ) = mixedVolume P := by
+  rw [mixedVolume_def, mixedVolume_def]
+  exact Fintype.sum_equiv (Equiv.finsetCongr σ) _ _ fun I => by
+    simp [Equiv.finsetCongr_apply, Finset.sum_map]
+
+/-- **The diagonal of the mixed volume.** The mixed volume of `n` copies of a nonempty convex set
+`P` is `n!` times `volume.real P`, which is its volume when `P` is bounded. -/
+theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) (hne : P.Nonempty) :
+    mixedVolume (fun _ : Fin n => P) = n.factorial * volume.real P := by
+  -- Polarizing `(t₁, …, tₙ) ↦ t₁ ⋯ tₙ` at `(1, …, 1)` gives `n! = ∑_I (-1)^(n + #I) #I^n`.
+  have hpol := factorial_nsmul_eq_sum_neg_one_pow_zsmul (ι := Fin n) (K := ℝ) (N := ℝ)
+    (fun t => ∏ i, t i) (fun t j a b => by
+      simp only [Finset.prod_update_of_mem (Finset.mem_univ j), add_mul])
+    (fun _ => 1) fun _ => rfl
+  simp only [Finset.prod_const_one, Fintype.card_fin, nsmul_eq_mul, mul_one, Finset.sum_const,
+    Finset.prod_const, Finset.card_univ, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+    Int.cast_one] at hpol
+  rw [mixedVolume_def, hpol, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun I _ => ?_
+  simp [hP.nsmul_eq_smul hne, Measure.real, Measure.addHaar_smul, mul_assoc]
+
+end TauCeti

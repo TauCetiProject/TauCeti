@@ -59,7 +59,7 @@ variable {F : Type*} [Field F]
 
 section Spread
 
-variable [PerfectField F] {A₁ A₂ B M₁ M₂ : Type*} [CommRing A₁] [CommRing A₂] [CommRing B]
+variable {A₁ A₂ B M₁ M₂ : Type*} [CommRing A₁] [CommRing A₂] [CommRing B]
   [Algebra A₁ B] [Algebra A₂ B]
   [AddCommGroup M₁] [Module A₁ M₁] [TopologicalSpace M₁] [Module.Free A₁ M₁] [Module.Finite A₁ M₁]
   [AddCommGroup M₂] [Module A₂ M₂] [TopologicalSpace M₂] [Module.Free A₂ M₂] [Module.Finite A₂ M₂]

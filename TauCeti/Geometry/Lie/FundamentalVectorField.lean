@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
@@ -37,7 +37,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.fundamentalVectorField_add`, `TauCeti.fundamentalVectorField_smul`: `ξ ↦ ξ_M` is
   linear.
 * `TauCeti.contMDiff_fundamentalVectorField`: for a `C^n` action, `ξ_M` is a `C^m` vector field
-  whenever `m + 1 ≤ n`.
+  whenever `m + 1 ≤ n`; `TauCeti.contMDiff_fundamentalVectorField_comp` is the joint version, in
+  which `ξ` and the point vary.
 * `TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`: `ξ_M` vanishes at fixed points, so
   the infinitesimal action of a trivial action is zero
   (`TauCeti.InfinitesimalAction.fundamental_eq_zero_of_forall_smul_eq`).
@@ -54,6 +55,11 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`; it
   vanishes at points fixed by `φ K`
   (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
+* `MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap`: along a homomorphism
+  `φ : K →* G` with surjective differential, `G` acts locally freely wherever `K` does; and, for
+  `φ` differentiable at the identity, `dφ` is injective as soon as `K` acts locally freely at one
+  point
+  (`MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
@@ -318,40 +324,53 @@ theorem mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant {F : Type*} [N
   rw [mvfderiv, ContinuousLinearMap.comp_apply,
     mfderiv_fundamentalVectorField_eq_zero_of_smul_invariant hf horbit hfx ξ, map_zero]
 
+/-- **Joint smoothness of fundamental vector fields.** For a `C^n` action and `m + 1 ≤ n`, the
+value `(ξ y)_M (f y)` depends `C^m` on `y` when `ξ : N → Lie(G)` and `f : N → M` are `C^m`. -/
+theorem contMDiff_fundamentalVectorField_comp {m n : ℕ∞ω} [IsManifold I 1 G] [IsManifold I' 1 M]
+    [ContMDiffSMul I I' n G M] (hmn : m + 1 ≤ n) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace K N] {ξ : N → E} {f : N → M}
+    (hξ : ContMDiff J 𝓘(𝕜, E) m ξ) (hf : ContMDiff J I' m f) :
+    ContMDiff J I'.tangent m (fun y : N =>
+      (⟨f y, fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y)⟩ : TangentBundle I' M)) := by
+  /- The value at `y` is the tangent map of the action `A : G × M → M` applied to the tangent
+  vector `(ξ y, 0)` at `(1, f y)`, and the tangent map of a `C^n` map is `C^m`. -/
+  have hA : ContMDiff (I.prod I') I' n (fun p : G × M => p.1 • p.2) :=
+    ContMDiffSMul.contMDiff_smul
+  have hT := (hA.contMDiff_tangentMap hmn).comp
+    (contMDiff_equivTangentBundleProd_symm (I := I) (M := G) (I' := I') (M' := M))
+  have hF : ContMDiff J (I.tangent.prod I'.tangent) m
+      (fun y : N => ((⟨1, ξ y⟩ : TangentBundle I G), (⟨f y, 0⟩ : TangentBundle I' M))) :=
+    (contMDiff_tangentBundle_mk_constBase hξ (1 : G)).prodMk (contMDiff_tangentBundle_mk_zero hf)
+  refine (hT.comp hF).congr fun y => ?_
+  have hdiff : MDifferentiableAt (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, f y) :=
+    (hA.of_le (le_add_self.trans hmn)).mdifferentiableAt one_ne_zero
+  have key : mfderiv (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, f y) (ξ y, 0) =
+      fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y) := by
+    refine (mfderiv_prod_eq_add_apply (v := ((ξ y, 0) : E × E')) hdiff).trans ?_
+    have h0 : mfderiv I' I' (fun z : M => (1 : G) • z) (f y) (0 : E') = 0 :=
+      ContinuousLinearMap.map_zero _
+    dsimp only
+    rw [h0, add_zero]
+    exact (fundamentalVectorField_apply (I := I) (ξ y) (f y)).symm
+  simp +instances only [comp_apply, tangentMap, equivTangentBundleProd, Equiv.coe_fn_symm_mk]
+  -- The base point of the computed tangent vector is `1 • f y`; generalize it to avoid a
+  -- dependent rewrite.
+  have hmk : ∀ (z : M) (v : E'), z = f y →
+      v = fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y) →
+      (⟨f y, fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y)⟩ : TangentBundle I' M) =
+        ⟨z, v⟩ := by
+    rintro z v rfl rfl
+    rfl
+  exact hmk _ _ (one_smul G (f y)) key
+
 /-- For a `C^n` action, the fundamental vector field of `ξ` is a `C^m` vector field when
 `m + 1 ≤ n`. -/
 theorem contMDiff_fundamentalVectorField {m n : ℕ∞ω} [IsManifold I 1 G] [IsManifold I' 1 M]
     [ContMDiffSMul I I' n G M] (hmn : m + 1 ≤ n) (ξ : GroupLieAlgebra I G) :
     ContMDiff I' I'.tangent m
-      (fun x : M => (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) := by
-  /- The value at `x` is the tangent map of the action `A : G × M → M` applied to the tangent
-  vector `(ξ, 0)` at `(1, x)`, and the tangent map of a `C^n` map is `C^m`. -/
-  have hA : ContMDiff (I.prod I') I' n (fun p : G × M => p.1 • p.2) :=
-    ContMDiffSMul.contMDiff_smul
-  have hT := (hA.contMDiff_tangentMap hmn).comp
-    (contMDiff_equivTangentBundleProd_symm (I := I) (M := G) (I' := I') (M' := M))
-  have hF : ContMDiff I' (I.tangent.prod I'.tangent) m
-      (fun x : M => ((⟨1, ξ⟩ : TangentBundle I G), (⟨x, 0⟩ : TangentBundle I' M))) :=
-    (contMDiff_tangentBundle_mk_constBase contMDiff_const (1 : G)).prodMk
-      (contMDiff_tangentBundle_mk_zero contMDiff_id)
-  refine (hT.comp hF).congr fun x => ?_
-  have hdiff : MDifferentiableAt (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, x) :=
-    (hA.of_le (le_add_self.trans hmn)).mdifferentiableAt one_ne_zero
-  have key : mfderiv (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, x) (ξ, 0) =
-      fundamentalVectorField I' ξ x := by
-    refine (mfderiv_prod_eq_add_apply (v := ((ξ, 0) : E × E')) hdiff).trans ?_
-    have h0 : mfderiv I' I' (fun z : M => (1 : G) • z) x (0 : E') = 0 :=
-      ContinuousLinearMap.map_zero _
-    dsimp only
-    rw [h0, add_zero, fundamentalVectorField_apply]
-  simp +instances only [comp_apply, tangentMap, equivTangentBundleProd, Equiv.coe_fn_symm_mk]
-  -- The base point of the computed tangent vector is `1 • x`; generalize it to avoid a dependent
-  -- rewrite.
-  have hmk : ∀ (y : M) (v : E'), y = x → v = fundamentalVectorField I' ξ x →
-      (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M) = ⟨y, v⟩ := by
-    rintro y v rfl rfl
-    rfl
-  exact hmk _ _ (one_smul G x) key
+      (fun x : M => (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) :=
+  contMDiff_fundamentalVectorField_comp hmn contMDiff_const contMDiff_id
 
 /-- Each orbit map `h ↦ h • x` relates the right-invariant vector field of `ξ` on `G` to the
 fundamental vector field `ξ_M`. -/
@@ -963,6 +982,35 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_mem_isotropy_fundamental_iff (φ : K
       η ∈ (InfinitesimalAction.fundamental J K I' M).isotropy x := by
   simp only [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
     φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul]
+
+/-- **The differential at a locally free point is injective.** If `K` acts through a homomorphism
+`φ : K →* G` that is differentiable at the identity, `k • y = φ k • y`, and the isotropy algebra
+`𝔨_x` is trivial at some point `x`, then the differential `dφ` is injective: its kernel lies in
+`𝔨_x`. -/
+theorem _root_.MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot (φ : K →* G)
+    (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) {x : M}
+    (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
+    Injective (φ.groupLieAlgebraMap J I) := by
+  refine (injective_iff_map_eq_zero _).2 fun η hη ↦ ?_
+  have hmem := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul (I' := I')
+    (x := x)).1 (hη ▸ zero_mem _)
+  rwa [hx, LieSubalgebra.mem_bot] at hmem
+
+/-- **Local freeness along a surjective differential.** If `K` acts through a homomorphism
+`φ : K →* G` with surjective differential `dφ`, `k • y = φ k • y`, then `G` acts locally freely
+wherever `K` does: a trivial isotropy algebra `𝔨_x` forces a trivial `𝔤_x`. If `φ` is not
+differentiable at the identity, then `dφ = 0`, so its surjectivity forces `Lie(G) = 0`. -/
+theorem _root_.MonoidHom.isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap (φ : K →* G)
+    (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) (hdφ : Surjective (φ.groupLieAlgebraMap J I))
+    {x : M} (hx : (InfinitesimalAction.fundamental J K I' M).isotropy x = ⊥) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  refine (LieSubalgebra.eq_bot_iff _).2 fun ξ hξ ↦ ?_
+  obtain ⟨η, rfl⟩ := hdφ ξ
+  by_cases hφ : MDifferentiableAt J I φ 1
+  · have hη := (φ.groupLieAlgebraMap_mem_isotropy_fundamental_iff hφ hsmul).1 hξ
+    rw [hx, LieSubalgebra.mem_bot] at hη
+    rw [hη, map_zero]
+  · rw [φ.groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt hφ, FunLike.coe_zero, Pi.zero_apply]
 
 end Homomorphism
 

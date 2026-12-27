@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
-import TauCeti.Analysis.LocallyConvex.Polar
+import TauCeti.Analysis.LocallyConvex.Polar.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.QuotientRange
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -105,17 +105,19 @@ variable (I) in
 `D x`. -/
 def annihilatorSpace (D : Π x : M, Submodule 𝕜 (TangentSpace I x)) (x : M) :
     Submodule 𝕜 (TangentSpace I x →L[𝕜] 𝕜) :=
-  StrongDual.polarSubmodule 𝕜 (D x)
+  (D x).orthogonalBilin (topDualPairing 𝕜 (TangentSpace I x)).flip
 
-/-- The annihilator of `D` at `x` is the polar `StrongDual.polarSubmodule` of `D x`. -/
+/-- The annihilator of `D` at `x` is the annihilator `Submodule.orthogonalBilin` of `D x` for the
+pairing `(topDualPairing 𝕜 _).flip`. -/
 theorem annihilatorSpace_def (x : M) :
-    annihilatorSpace I D x = StrongDual.polarSubmodule 𝕜 (D x) := (rfl)
+    annihilatorSpace I D x = (D x).orthogonalBilin (topDualPairing 𝕜 (TangentSpace I x)).flip :=
+  (rfl)
 
 /-- A covector lies in the annihilator of `D` at `x` when it vanishes on `D x`. -/
 @[simp]
 theorem mem_annihilatorSpace_iff {x : M} {p : TangentSpace I x →L[𝕜] 𝕜} :
     p ∈ annihilatorSpace I D x ↔ ∀ v ∈ D x, p v = 0 :=
-  StrongDual.mem_polarSubmodule 𝕜 (D x) p
+  Submodule.mem_orthogonalBilin
 
 /-- A covector lies in the annihilator of `D` at `x` when its kernel contains `D x`. -/
 theorem mem_annihilatorSpace_iff_le_ker {x : M} {p : TangentSpace I x →L[𝕜] 𝕜} :

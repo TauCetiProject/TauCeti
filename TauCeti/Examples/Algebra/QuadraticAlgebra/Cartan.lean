@@ -10,6 +10,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.Algebra.QuadraticAlgebra.Split
 
 /-!
 # Orders and normalizers of Cartan subgroups over small rings
@@ -129,5 +130,39 @@ example :
   · rw [mem_cartan_iff, Units.val_mul, hgv, coe_starGL] at h1
     revert h1
     decide
+
+/-! Over `ℤ/pʳ` the order is read off from the reduction modulo `p`. Modulo `25`, the algebra
+`ω² = 2`, whose reduction modulo `5` is the field `𝔽₂₅`, the split algebra `ω² = ω` and the
+ramified algebra `ω² = 0` give Cartan subgroups of orders `25 · 24 = 600`, `φ(25)² = 400` and
+`φ(25) · 25 = 500`; over `ℤ/8` the algebra `ω² = 1 + ω`, unramified at `2`, gives `2⁴ · 3 = 48`.
+The extended non-split Cartan subgroup of `GL₂(𝔽₁₃)` has order `2 · (13² - 1) = 336`, and so
+index `26208 / 336 = 78`. -/
+
+example : Nat.card (cartan (2 : ZMod (5 ^ 2)) 0) = 600 :=
+  natCard_cartan_zmod_prime_pow_of_no_root two_ne_zero (by simp only [map_ofNat, map_zero]; decide)
+
+example : Nat.card (extendedCartan (2 : ZMod (5 ^ 2)) 0) = 1200 :=
+  natCard_extendedCartan_zmod_prime_pow_of_no_root two_ne_zero
+    (by simp only [map_ofNat, map_zero]; decide)
+
+example : Nat.card (cartan (0 : ZMod (5 ^ 2)) 1) = 400 := by
+  rw [natCard_cartan_zmod_pow_of_algEquiv_prod two_ne_zero
+    (by rw [map_zero, map_one]; exact algEquivProdOfIdempotent)]
+  decide
+
+example : Nat.card (cartan (0 : ZMod (5 ^ 2)) 0) = 500 := by
+  rw [natCard_cartan_zmod_pow_of_double_root two_ne_zero 0 (by simp) (by simp)]
+  decide
+
+local instance instPrimeTwo : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+
+example : Nat.card (cartan (1 : ZMod (2 ^ 3)) 1) = 48 :=
+  natCard_cartan_zmod_prime_pow_of_no_root three_ne_zero (by simp only [map_one]; decide)
+
+local instance instPrimeThirteen : Fact (Nat.Prime 13) := ⟨by decide⟩
+
+example : Nat.card (extendedCartan (2 : ZMod (13 ^ 1)) 0) = 336 :=
+  natCard_extendedCartan_zmod_prime_pow_of_no_root one_ne_zero
+    (by simp only [map_ofNat, map_zero]; decide)
 
 end TauCeti.QuadraticAlgebraCartanExamples

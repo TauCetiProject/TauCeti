@@ -85,25 +85,26 @@ universe u
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B}
   {H : Type*} {R : Type*} [CommRing R] {P : Type*} {ind : P → ℤ}
 
-/-- **The fibration comparison preserves the skeletal filtrations.** If the image of every
-generator `x` of a Brown model `M` lies over the `(ind x)`-skeleton of the relative CW complex
+/-- **The fibration comparison preserves the skeletal filtrations.** Let `φ : P → ℤ` assign a
+filtration index to the generators, for instance their index `ind`. If the image of every
+generator `x` of a Brown model `M` lies over the `(φ x)`-skeleton of the relative CW complex
 `C ⊆ B`, then the fibration comparison of `M` sends the coefficient vectors carried by generators
-of index at most `q` to chains of the total space of the Moore-path replacement of `p` supported
-over the preimage of the `q`-skeleton of `C` under its end point map. -/
+of filtration index at most `q` to chains of the total space of the Moore-path replacement of `p`
+supported over the preimage of the `q`-skeleton of `C` under its end point map. -/
 theorem fibrationComparison_mem_cubicalChainModuleSupportedIn {C D : Set B} [RelCWComplex C D]
-    (M : BrownModel B b H R P ind) (p : C(E, B))
-    (hM : ∀ x, M.comparison x ∈ pathFromChainSkeleton b C H R (ind x)) {q : ℤ}
+    (M : BrownModel B b H R P ind) (p : C(E, B)) {φ : P → ℤ}
+    (hM : ∀ x, M.comparison x ∈ pathFromChainSkeleton b C H R (φ x)) {q : ℤ}
     {f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R}
-    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind q) :
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) φ q) :
     M.fibrationComparison p f ∈
       cubicalChainModuleSupportedIn H R (preimageSkeleton C (MooreReplacement.endpoint p) q) := by
   rw [fibrationComparison_def]
   refine coefficientPairing_mem_cubicalChainModuleSupportedIn
     (T := preimageSkeleton C (MoorePathFrom.endpoint B b) q) (fun σ δ hδ ↦ ?_) fun x hx ↦ ?_
   · simpa [mem_preimageSkeleton_iff, MoorePathFrom.endpoint_apply] using hδ
-  · -- A generator carrying a nonzero coefficient has index at most `q`.
-    have hx' : ind x ≤ q := not_lt.1 fun h ↦
-      Finsupp.mem_support_iff.1 hx ((mem_rowFiniteIndexFiltration_iff ind).1 hf x h)
+  · -- A generator carrying a nonzero coefficient has filtration index at most `q`.
+    have hx' : φ x ≤ q := not_lt.1 fun h ↦
+      Finsupp.mem_support_iff.1 hx ((mem_rowFiniteIndexFiltration_iff φ).1 hf x h)
     exact mem_pathFromChainSkeleton.1 (monotone_pathFromChainSkeleton b C H R hx' (hM x))
 
 /-- **Brown's theorem reduces to the graded pieces of the skeletal filtrations.** Let `C ⊆ B`

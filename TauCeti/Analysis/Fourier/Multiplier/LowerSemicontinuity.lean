@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 import TauCeti.Analysis.Fourier.Multiplier.Limit
+import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
 
 /-!
@@ -19,8 +20,11 @@ supplies it from the multiplier bounds.
 
 The optimal multiplier norm of the limit is at most the liminf of the multiplier norms.
 This permits limits of regularized symbols without loss of the operator bound, for example
-when a frequency coordinate in a Riesz symbol is frozen. The results hold at every nonzero
-extended exponent, for arbitrary complex Banach fibres, without reflexivity or separability.
+when a frequency coordinate in a Riesz symbol is frozen. Since dilations preserve multiplier
+bounds, the bound of a symbol also passes to every strong limit of its high-frequency dilates
+(`TauCeti.FourierMultiplierBound.of_ae_tendsto_natCast_add_one_smul`). The results hold at every
+nonzero extended exponent, for arbitrary complex Banach fibres, without reflexivity or
+separability.
 
 ## References
 
@@ -96,5 +100,21 @@ theorem fourierMultiplierNorm_le_liminf (hp : p ≠ 0)
     exact (hξ x).comp hφ.tendsto_atTop
   exact (not_lt_of_ge (FourierMultiplierBound.of_ae_tendsto hp (fun n ↦ hM (φ n))
     hb hl).norm_le) hCm
+
+/-- **High-frequency dilation.** A multiplier bound for an operator-norm Bochner-measurable
+symbol passes, with the same constant, to every strong almost-everywhere limit of its dilates
+`ξ ↦ m₀ ((n + 1) • ξ)`: each dilate has the same multiplier bound. -/
+theorem FourierMultiplierBound.of_ae_tendsto_natCast_add_one_smul (hp : p ≠ 0)
+    {m₀ : V → X →L[ℂ] Y} (h : FourierMultiplierBound p m₀ C)
+    (hm₀ : AEStronglyMeasurable m₀ volume)
+    (hlim : ∀ᵐ ξ ∂volume, ∀ x,
+      Tendsto (fun n : ℕ ↦ m₀ (((n : ℝ) + 1) • ξ) x) atTop (𝓝 (m ξ x))) :
+    FourierMultiplierBound p m C := by
+  refine FourierMultiplierBound.of_ae_tendsto hp (M := fun n ξ ↦ m₀ (((n : ℝ) + 1) • ξ))
+    (fun n ↦ hm₀.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul volume (by positivity))) (fun n ↦ ?_) hlim
+  let e : V ≃L[ℝ] V := ContinuousLinearEquiv.smulLeft (Units.mk0 ((n : ℝ) + 1) (by positivity))
+  have he (ξ : V) : e ξ = ((n : ℝ) + 1) • ξ := by simp [e, Units.smul_def]
+  simpa only [he, add_zero] using h.comp_affine e 0
 
 end TauCeti

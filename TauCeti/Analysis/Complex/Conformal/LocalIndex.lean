@@ -9,10 +9,13 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 public import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import Mathlib.LinearAlgebra.Complex.Determinant
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.FrameChange
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Holomorphic
 import TauCeti.Analysis.Analytic.IsolatedCriticalPoints
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Complex.IsolatedZero
+import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
 # The local index of a holomorphic map is its order of vanishing
@@ -44,7 +47,9 @@ monomial `c * (z - z₀) ^ m`, where `m` is the order of `σ`
 (`TauCeti.HomologicalOrientation.localIndex_eq_of_eventually_eq_mul_pow`,
 `TauCeti.HomologicalOrientation.localIndex_eq_analyticOrderNatAt_of_eventually_eq_mul`). This is
 how the zeros of solutions of linear Cauchy–Riemann equations, which the similarity principle writes
-in this form, acquire positive multiplicities.
+in this form, acquire positive multiplicities: such a zero has positive local index unless the map
+vanishes identically near it
+(`TauCeti.HomologicalOrientation.localIndex_comap_pos_of_eventually_eq_mul`).
 
 The same statements hold for a map `f : M → N` read near a point `x` through open embeddings
 `j : M → ℂ` and `k : N → ℂ`, oriented by pulling back `o`, as a map `φ : ℂ → ℂ` with
@@ -62,6 +67,15 @@ possibly at `z₀`. The local index of `f` at `z₀` is then the number of solut
 the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order of `f - f z₀` at
 `z₀` (`TauCeti.localDegree_card`, a Rouché argument).
 
+For a continuous map `g : M → ℂ` on any surface `M`, vanishing at `x`, the power law of the
+local index holds with no analyticity: `g ^ m` has `m` times the local index of `g` at `x`
+(`TauCeti.HomologicalOrientation.localIndex_pow_of_apply_eq_zero`), by multiplicativity of local
+indices under composition with `z ↦ z ^ m`, and so does any map equal near `x` to `u * g ^ m`,
+for `m ≠ 0` and `u` continuous and nonzero at `x`
+(`TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`),
+multiplication by `u` being a change of frame of `ℂ` of positive determinant. This is the local
+index of a section vanishing to order `m` along the zero set of a defining function `g`.
+
 ## Main results
 
 * `TauCeti.HomologicalOrientation.localIndex_eq_one_of_hasDerivAt`: at a point with nonzero
@@ -71,6 +85,10 @@ the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order o
 * `TauCeti.HomologicalOrientation.localIndex_pos_iff_of_analyticAt`: it is positive exactly when
   `f` is not constant near `z₀`.
 * `TauCeti.HomologicalOrientation.localIndex_pow`: `z ↦ z ^ m` has local index `m` at `0`.
+* `TauCeti.HomologicalOrientation.localIndex_pow_of_apply_eq_zero`,
+  `TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`: for
+  `g : M → ℂ` vanishing at `x`, `g ^ m` and any map equal near `x` to `u * g ^ m`, with `u`
+  continuous and nonzero at `x` and `m ≠ 0`, have `m` times the local index of `g` at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_eq_of_eventually_eq_mul_pow`: a map which is near `z₀`
   the power `(z - z₀) ^ m`, `m ≠ 0`, times a factor continuous and nonzero at `z₀` has local index
   `m` at `z₀`.
@@ -83,6 +101,9 @@ the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order o
   `TauCeti.HomologicalOrientation.localIndex_comap_pos_iff_of_analyticAt`,
   `TauCeti.HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul`: the
   same for maps read through open embeddings into `ℂ`, such as maps between open subsets of `ℂ`.
+* `TauCeti.HomologicalOrientation.localIndex_comap_pos_of_eventually_eq_mul`: a zero of such a
+  product, read through open embeddings, has positive local index unless the map vanishes
+  identically near it.
 
 ## References
 
@@ -333,7 +354,87 @@ theorem localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul
     o.exists_eventuallyEq_and_localIndex_comap_eq o finrank_real_complex hj hk hφ
   rw [h, o.localIndex_eq_analyticOrderNatAt_of_eventually_eq_mul hv hv₀ hσ hσ₀ (hGφ.trans hφvσ)]
 
+/-- **Positivity of the local index of a holomorphic map times a nonvanishing factor, in open
+coordinates.** Let `j : M → ℂ` and `k : N → ℂ` be open embeddings, with the orientations pulled back
+from `o`, and let `f : M → N` be given near `x` by a map `φ : ℂ → ℂ`, so that `φ (j z) = k (f z)`
+near `x`. If `φ` vanishes at `j x`, agrees near `j x` with `v * σ` for `v` continuous and nonzero at
+`j x` and `σ` analytic at `j x`, and does not vanish identically near `j x`, then the local index of
+`f` at `x` is positive. -/
+theorem localIndex_comap_pos_of_eventually_eq_mul (hφ : ∀ᶠ z in 𝓝 x, φ (j z) = k (f z))
+    {v σ : ℂ → ℂ} (hv : ContinuousAt v (j x)) (hv₀ : v (j x) ≠ 0) (hσ : AnalyticAt ℂ σ (j x))
+    (hφ₀ : φ (j x) = 0) (hne : ∃ᶠ z in 𝓝 (j x), φ z ≠ 0)
+    (hφvσ : ∀ᶠ z in 𝓝 (j x), φ z = v z * σ z) :
+    0 < (o.comap hj).localIndex (o.comap hk) f x := by
+  have hσ₀ : σ (j x) = 0 := by
+    have h := hφvσ.self_of_nhds
+    rw [hφ₀] at h
+    exact (mul_eq_zero.1 h.symm).resolve_left hv₀
+  rw [o.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul hj hk hφ hv hv₀ hσ hσ₀ hφvσ,
+    Nat.cast_pos]
+  -- The order of `σ` is positive since `σ (j x) = 0`, and finite since otherwise `σ`, hence `φ`,
+  -- would vanish near `j x`.
+  refine ENat.toNat_pos (hσ.analyticOrderAt_ne_zero.2 hσ₀) fun htop ↦ ?_
+  obtain ⟨z, hz, hσz, hφz⟩ :=
+    (hne.and_eventually ((analyticOrderAt_eq_top.1 htop).and hφvσ)).exists
+  exact hz (by rw [hφz, hσz, mul_zero])
+
 end OpenEmbedding
+
+end HomologicalOrientation
+
+/-! ### Maps from an oriented surface to `ℂ` -/
+
+namespace HomologicalOrientation
+
+section Surface
+
+variable {M E : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [ChartedSpace E M] (o : HomologicalOrientation M E 2)
+  (oℂ : HomologicalOrientation ℂ ℂ 2)
+
+/-- **The local index of a power.** If `g : M → ℂ` vanishes at `x`, then the local index of
+`g ^ m` at `x` is `m` times that of `g`: the power map `z ↦ z ^ m` has local index `m` at the
+origin and, for `m ≠ 0`, no other zero. For `m = 0` both sides vanish, `g ^ 0 = 1` being
+constant. -/
+theorem localIndex_pow_of_apply_eq_zero {g : C(M, ℂ)} {x : M} (hg : g x = 0) (m : ℕ) :
+    o.localIndex oℂ (g ^ m) x = m * o.localIndex oℂ g x := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- A constant map has local index `0`, at a point of a surface as at an isolated point.
+    rw [Nat.cast_zero, zero_mul]
+    by_cases hE : finrank ℝ E = 2
+    · have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (R := ℝ) hE
+      have : (𝓝[≠] x).NeBot := (chartAt E x).nhdsNE_neBot (mem_chart_source E x)
+      exact o.localIndex_of_frequently_eq oℂ _ (Frequently.of_forall fun _ ↦ by simp)
+    · exact o.localIndex_eq_zero_of_finrank_ne oℂ hE finrank_real_complex _ x
+  have hpow : g ^ m = (⟨(· ^ m), continuous_pow m⟩ : C(ℂ, ℂ)).comp g :=
+    ContinuousMap.ext fun _ ↦ by simp
+  rw [hpow, o.localIndex_comp oℂ oℂ finrank_real_complex, hg, oℂ.localIndex_pow]
+  · -- `z ↦ z ^ m` has no other zero near `0`.
+    rw [hg]
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    simpa [zero_pow hm] using pow_ne_zero m hz
+
+/-- **The local index of a power times a nonvanishing factor.** If `g : M → ℂ` vanishes at `x`, and
+near `x` the map `G : M → ℂ` is `u * g ^ m` for a factor `u` continuous and nonzero at `x`, then
+for `m ≠ 0` the local index of `G` at `x` is `m` times that of `g`. This is the local index of a
+section vanishing to order `m` along the zero set of a defining function `g`. For `m = 0` it fails,
+since `u` itself may have nonzero local index at `x`. -/
+theorem localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow {G g : C(M, ℂ)} {u : M → ℂ} {x : M}
+    {m : ℕ} (hu : ContinuousAt u x) (hux : u x ≠ 0) (hg : g x = 0) (hm : m ≠ 0)
+    (hG : ∀ᶠ p in 𝓝 x, G p = u p * g p ^ m) : o.localIndex oℂ G x = m * o.localIndex oℂ g x := by
+  -- Multiplication by `u p` is a change of frame of `ℂ`, of positive determinant at `x`.
+  let T : M → ℂ →L[ℝ] ℂ := fun p ↦ u p • ContinuousLinearMap.id ℝ ℂ
+  have hdet : 0 < (T x).det := by
+    have hT : T x = (u x • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ :=
+      ContinuousLinearMap.ext fun _ ↦ by simp [T]
+    rw [hT]
+    exact LinearMap.det_restrictScalars_pos_iff_injective.2 (smul_right_injective ℂ hux)
+  rw [o.localIndex_eq_sign_det_mul_of_eventually_eq_apply oℂ finrank_real_complex (F := g ^ m)
+      (T := T) (hG.mono fun _ hp ↦ by simp [T, hp]) (hu.smul continuousAt_const)
+      hdet.ne' (by simp [hg, zero_pow hm]), sign_pos hdet, SignType.coe_one, one_mul,
+    o.localIndex_pow_of_apply_eq_zero oℂ hg m]
+
+end Surface
 
 end HomologicalOrientation
 

@@ -48,7 +48,7 @@ theorem factorsThrough_pow_of_sq_eq_one {R : Type*} [CommMonoidWithZero R] {m j 
     ((Nat.dvd_of_mem_primeFactors hp).trans χ.conductor_dvd_level)
   have hsq : 2 ≤ (m ^ j).factorization p := by
     have hpos := hprime.factorization_pos_of_dvd hm hpm
-    simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    simp only [Nat.factorization_pow, smul_apply, smul_eq_mul]
     exact hj.trans (Nat.le_mul_of_pos_right _ hpos)
   rcases eq_or_ne p 2 with rfl | hp₂
   · rcases factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ with

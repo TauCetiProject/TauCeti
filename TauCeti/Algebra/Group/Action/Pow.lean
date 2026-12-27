@@ -17,7 +17,7 @@ import Mathlib.Data.Nat.Find
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
-# Powers of an element acting on strings and on translated families
+# Powers of an element acting on strings, systems of divisions and translated families
 
 For a monoid `M` acting on a type `V` with a zero, an element `x : M` and a vector `w : V`, the
 `x`-string of `w` is the sequence `w, x • w, x² • w, …`. This file shows that if the string
@@ -27,6 +27,9 @@ again. Raising and lowering operators of representations, such as `E` and `F` fo
 use this to produce highest- and lowest-weight vectors. When the action fixes the zero, once a
 term of the string vanishes all later terms vanish.
 
+In the other direction, a system of divisions of a point `x₀` by an element `a` is a sequence with
+`a • xₙ₊₁ = xₙ`. Then `aⁿ • xₙ = x₀`, and if `a` acts surjectively every point has such a system.
+
 An element `g` that translates a family `c : A → α`, indexed by an additive monoid, by `t`, in
 the sense that `g • c n = c (n + t)` for all `n`, translates it by `k • t` under its power `gᵏ`;
 for a group acting and an additive group of indices this holds for integer powers as well. An
@@ -35,7 +38,9 @@ automorphism of a tree acting on its axis, parametrized by the integers, is an e
 If the action of `g` commutes with an action of scalars and `g • v = μ • v`, then the powers of
 `g` act on `v` by the powers of `μ`; likewise, if two commuting elements of one monoid map a point
 to the same point, then so do their powers. A map intertwining the actions of two group elements
-intertwines the actions of their integer powers.
+intertwines the actions of their integer powers. Scalars correct power relations in a monoid: if
+`Aⁿ = a • 1` and `λⁿ a = 1`, then `(λ • A)ⁿ = 1`; if `(A B)ᵐ = b • Aⁿ` and `(λ μ)ᵐ b = λⁿ`, then
+`((λ • A) (μ • B))ᵐ = (λ • A)ⁿ`.
 
 Along a path `a 0, a 1, …, a n` whose step `i` is carried back by `g i` to a translate by `l`, in
 the sense that `g i • a (i + 1) = l • a i`, with `l` commuting with every `g i`, the product
@@ -54,11 +59,17 @@ its second argument into `l'⁻¹` turns `l ^ m` on its first argument into `l' 
   then `xⁿ • w ≠ 0` and `x • xⁿ • w = 0` for some `n`.
 * `TauCeti.pow_smul_eq_zero_of_le`: for an action fixing `0`, if `xᵐ • w = 0` and `m ≤ n`, then
   `xⁿ • w = 0`.
+* `TauCeti.pow_smul_eq_of_forall_smul_succ_eq`: if `a • xₙ₊₁ = xₙ` for all `n`, then
+  `aⁿ • xₙ = x₀`.
+* `TauCeti.exists_forall_smul_succ_eq`: if `a` acts surjectively, every point is the `x₀` of such a
+  sequence.
 * `TauCeti.pow_smul_eq_add_nsmul`, `TauCeti.zpow_smul_eq_add_zsmul`: if `g • c n = c (n + t)` for
   all `n`, then `gᵏ • c n = c (n + k • t)`.
 * `TauCeti.pow_smul_eq_of_smul_eq`: if `g • v = μ • v`, then `gˡ • v = μˡ • v`.
 * `Commute.pow_smul_eq_pow_smul`: if `h` and `c` commute and `h • y = c • y`, then
   `hˡ • y = cˡ • y`.
+* `TauCeti.smul_pow_eq_one`, `TauCeti.smul_mul_smul_pow_eq_smul_pow`: scalar corrections
+  `λ • A`, `μ • B` of power relations `Aⁿ = a • 1` and `(A B)ᵐ = b • Aⁿ` in a monoid.
 * `TauCeti.apply_zpow_smul`: if `f (a • x) = b • f x` for all `x`, then `f (aᶻ • x) = bᶻ • f x` for
   every integer `z`.
 * `TauCeti.prod_ofFn_smul_eq_pow_smul`: if `g i • a (i + 1) = l • a i` along a path of length `n`,
@@ -95,6 +106,26 @@ theorem pow_smul_eq_zero_of_le {M N : Type*} [Monoid M] [Zero N] [SMulZeroClass 
     x ^ n • w = 0 := by
   rw [← Nat.sub_add_cancel hmn, pow_add, ← smul_eq_mul, smul_assoc, h, smul_zero]
 
+section Division
+
+variable {S M : Type*} {a : S}
+
+/-- In a system `a • xₙ₊₁ = xₙ` of divisions by `a`, `aⁿ • xₙ = x₀`. -/
+theorem pow_smul_eq_of_forall_smul_succ_eq [Monoid S] [MulAction S M] {x : ℕ → M}
+    (hx : ∀ n, a • x (n + 1) = x n) (n : ℕ) : a ^ n • x n = x 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, mul_smul, hx, ih]
+
+/-- If `a` acts surjectively on `M`, every element of `M` has a compatible system of divisions by
+the powers of `a`. -/
+theorem exists_forall_smul_succ_eq [SMul S M] (ha : Function.Surjective fun m : M ↦ a • m)
+    (m : M) : ∃ x : ℕ → M, x 0 = m ∧ ∀ n, a • x (n + 1) = x n :=
+  ⟨fun n ↦ (Function.surjInv ha)^[n] m, rfl, fun n ↦ by
+    simpa only [Function.iterate_succ_apply'] using Function.surjInv_eq ha _⟩
+
+end Division
+
 section Translate
 
 variable {α A : Type*}
@@ -120,6 +151,19 @@ theorem zpow_smul_eq_add_zsmul {G : Type*} [Group G] [MulAction G α] [AddGroup 
 
 end Translate
 
+/-- If a power of `g` carries a family entry to another only within the same slot and at exponent
+zero, then two translates of family entries coincide only in the same slot and at the same
+exponent. -/
+theorem eq_and_eq_of_zpow_smul_eq_zpow_smul {G I J α : Type*} [Group G] [MulAction G α]
+    {g : G} {a : I → J → α}
+    (h : ∀ i j u v (m : ℤ), g ^ m • a i u = a j v → i = j ∧ m = 0)
+    {i j : I} {u v : J} {m k : ℤ} (he : g ^ m • a i u = g ^ k • a j v) : i = j ∧ m = k := by
+  have he' : g ^ (m - k) • a i u = a j v := by
+    simpa only [← mul_smul, ← zpow_neg, ← zpow_add, neg_add_eq_sub] using
+      (inv_smul_eq_iff (g := g ^ k)).mpr he
+  obtain ⟨hij, hmk⟩ := h i j u v (m - k) he'
+  exact ⟨hij, sub_eq_zero.mp hmk⟩
+
 /-- If the action of `g` commutes with the scalars and `g • v = μ • v`, then the powers of `g` act
 on `v` by the powers of `μ`. -/
 theorem pow_smul_eq_of_smul_eq {G K α : Type*} [Monoid G] [Monoid K] [MulAction G α]
@@ -137,6 +181,24 @@ theorem _root_.Commute.pow_smul_eq_pow_smul {M X : Type*} [Monoid M] [MulAction 
   | zero => rw [pow_zero, pow_zero]
   | succ l ih => rw [pow_succ, mul_smul, hy, smul_smul, (hhc.pow_left l).eq, mul_smul, ih,
       smul_smul, ← pow_succ']
+
+section ScalarCorrection
+
+variable {k M : Type*} [Monoid k] [Monoid M] [MulAction k M] [IsScalarTower k M M]
+  [SMulCommClass k M M] {A B : M} {a b lam mu : k} {m n : ℕ}
+
+/-- **Scalar correction of `Aⁿ = a • 1`.** If `Aⁿ = a • 1` and `λⁿ a = 1`, then
+`(λ • A)ⁿ = 1`. -/
+theorem smul_pow_eq_one (h : A ^ n = a • 1) (hc : lam ^ n * a = 1) : (lam • A) ^ n = 1 := by
+  rw [smul_pow, h, smul_smul, hc, one_smul]
+
+/-- **Scalar correction of `(A B)ᵐ = b • Aⁿ`.** If `(A B)ᵐ = b • Aⁿ` and `(λ μ)ᵐ b = λⁿ`, then
+`((λ • A) (μ • B))ᵐ = (λ • A)ⁿ`. -/
+theorem smul_mul_smul_pow_eq_smul_pow (h : (A * B) ^ m = b • A ^ n)
+    (hc : (lam * mu) ^ m * b = lam ^ n) : (lam • A * mu • B) ^ m = (lam • A) ^ n := by
+  rw [smul_mul_smul_comm, smul_pow, h, smul_smul, hc, smul_pow]
+
+end ScalarCorrection
 
 /-- A map intertwining the actions of group elements `a` and `b`, `f (a • x) = b • f x`,
 intertwines the actions of their integer powers. This is `Function.Semiconj.perm_zpow_right`

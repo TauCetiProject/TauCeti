@@ -92,7 +92,7 @@ theorem coe_decompose_polynomialNilCoxeterLengthPiece
 /-- A polynomial on one colour summand followed by `T_w` has crossing degree `length w`. -/
 theorem polynomialNilCoxeterTerm_mem_polynomialNilCoxeterLengthPiece (i : Fin n → I)
     (w : Equiv.Perm (Fin n)) (p : MvPolynomial (Fin n) R) :
-    polynomialNilCoxeterTerm R I n i w p ∈
+    polynomialNilCoxeterTerm R (Fin n → I) n (sequenceLabelAction n I) i w p ∈
       polynomialNilCoxeterLengthPiece R I n ((permCoxeterSystem n).length w) := by
   classical
   rw [polynomialNilCoxeterLengthPiece, Submodule.restrictScalars_mem,
@@ -103,7 +103,7 @@ theorem polynomialNilCoxeterTerm_mem_polynomialNilCoxeterLengthPiece (i : Fin n 
 /-- The monomial–permutation basis is homogeneous for crossing degree. -/
 theorem polynomialNilCoxeterBasis_mem_polynomialNilCoxeterLengthPiece [Finite I]
     (b : (Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n)) :
-    polynomialNilCoxeterBasis R I n b ∈
+    polynomialNilCoxeterBasis R (Fin n → I) n (sequenceLabelAction n I) b ∈
       polynomialNilCoxeterLengthPiece R I n ((permCoxeterSystem n).length b.2) := by
   obtain ⟨⟨i, a⟩, w⟩ := b
   rw [polynomialNilCoxeterBasis_apply]
@@ -115,13 +115,14 @@ permutation has the chosen crossing degree. -/
 theorem polynomialNilCoxeterBasis_repr_decompose [Finite I]
     (x : polynomialNilCoxeterAlgebra R I n) (d : ℕ)
     (b : (Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n)) :
-    (polynomialNilCoxeterBasis R I n).repr
+    (polynomialNilCoxeterBasis R (Fin n → I) n (sequenceLabelAction n I)).repr
         (DirectSum.decompose ((permCoxeterSystem n).skewNilCoxeterLengthPiece
           (sequencePolynomialAction R I n)) x d) b =
       if (permCoxeterSystem n).length b.2 = d then
-        (polynomialNilCoxeterBasis R I n).repr x b else 0 := by
+        (polynomialNilCoxeterBasis R (Fin n → I) n (sequenceLabelAction n I)).repr x b
+      else 0 := by
   rw [← coe_decompose_polynomialNilCoxeterLengthPiece]
-  exact (polynomialNilCoxeterBasis R I n).repr_decompose_apply
+  exact (polynomialNilCoxeterBasis R (Fin n → I) n (sequenceLabelAction n I)).repr_decompose_apply
     (polynomialNilCoxeterBasis_mem_polynomialNilCoxeterLengthPiece R I n) x d b
 
 end TauCeti.KLR

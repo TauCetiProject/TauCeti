@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.Embedding.Restriction
+public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.CategoryTheory.ConcreteCategory.Elementwise
 
 /-!
@@ -35,6 +36,10 @@ degrees `N - 1 - •`.
   differentials of `K.extend e` and of `K`.
 * `HomologicalComplex.extendMap_f_comp_extendXIso_hom`: the identifications intertwine
   `extendMap φ e` and `φ`.
+* `HomologicalComplex.extendMap_smul`: extension by zero commutes with scalar multiplication
+  of chain maps.
+* `HomologicalComplex.extendFamily`: the extension by zero of a family of morphisms `K_i ⟶ L_i`
+  which need not commute with the differentials, compatible with composition and sums.
 * `ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso`: restriction along `e` is a left
   inverse of extension along `e`.
 * `ComplexShape.Embedding.extendFunctorCompExtendFunctorIso`: extending along two embeddings in
@@ -46,6 +51,26 @@ public section
 open CategoryTheory Limits
 
 namespace HomologicalComplex
+
+section Linear
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C R : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
+  [Semiring R] [Linear R C] {K L : HomologicalComplex C c}
+
+/-- Extension by zero commutes with scalar multiplication of chain maps. -/
+@[simp]
+theorem extendMap_smul (a : R) (φ : K ⟶ L) (e : c.Embedding c') :
+    extendMap (a • φ) e = a • extendMap φ e := by
+  apply Hom.ext
+  funext i'
+  by_cases hi : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := hi
+    rw [smul_f_apply, extendMap_f _ _ rfl, extendMap_f _ _ rfl, smul_f_apply]
+    simp [Linear.comp_smul, Linear.smul_comp]
+  · simp [extendMap_f_eq_zero _ _ _ (not_exists.mp hi)]
+
+end Linear
 
 variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
   {C : Type*} [Category* C] [HasZeroObject C] [HasZeroMorphisms C] (e : c.Embedding c')
@@ -65,6 +90,69 @@ theorem extendMap_f_comp_extendXIso_hom {K L : HomologicalComplex C c} (φ : K �
     {i : ι} (h : e.f i = i') :
     (extendMap φ e).f i' ≫ (L.extendXIso e h).hom = (K.extendXIso e h).hom ≫ φ.f i := by
   rw [extendMap_f φ e h, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-! ### Extending families of morphisms -/
+
+section ExtendFamily
+
+variable {K L M : HomologicalComplex C c}
+
+open Classical in
+/-- The extension by zero of a family of morphisms `a i : K.X i ⟶ L.X i` which need not commute with
+the differentials, such as the components of a degreewise splitting. For a chain map it is
+`extendMap` (`HomologicalComplex.extendFamily_f`). -/
+noncomputable def extendFamily (a : ∀ i, K.X i ⟶ L.X i) (i' : ι') :
+    (K.extend e).X i' ⟶ (L.extend e).X i' :=
+  if h : ∃ i, e.f i = i' then
+    (K.extendXIso e h.choose_spec).hom ≫ a h.choose ≫ (L.extendXIso e h.choose_spec).inv
+  else 0
+
+/-- In a degree in the image of `e.f`, the extension of a family is the family, up to the
+identifications of the extended complexes with the original ones. -/
+lemma extendFamily_eq (a : ∀ i, K.X i ⟶ L.X i) {i : ι} {i' : ι'} (h : e.f i = i') :
+    extendFamily e a i' = (K.extendXIso e h).hom ≫ a i ≫ (L.extendXIso e h).inv := by
+  have h' : ∃ i, e.f i = i' := ⟨i, h⟩
+  obtain rfl : h'.choose = i := e.injective_f (h'.choose_spec.trans h.symm)
+  exact dite_eq_left h'
+
+/-- Outside the image of `e.f`, the extension of a family is zero. -/
+lemma extendFamily_eq_zero (a : ∀ i, K.X i ⟶ L.X i) {i' : ι'} (h : ∀ i, e.f i ≠ i') :
+    extendFamily e a i' = 0 :=
+  dite_eq_right (not_exists.2 h)
+
+/-- The extension of the components of a chain map gives the components of its extension. -/
+@[simp]
+lemma extendFamily_f (φ : K ⟶ L) (i' : ι') : extendFamily e φ.f i' = (extendMap φ e).f i' := by
+  by_cases h : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := h
+    rw [extendFamily_eq e _ hi, extendMap_f φ e hi]
+  · rw [extendFamily_eq_zero e _ (not_exists.1 h), extendMap_f_eq_zero φ e i' (not_exists.1 h)]
+
+@[simp]
+lemma extendFamily_id (i' : ι') : extendFamily e (fun i ↦ 𝟙 (K.X i)) i' = 𝟙 _ := by
+  by_cases h : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := h
+    simp [extendFamily_eq e _ hi]
+  · exact (K.isZero_extend_X e i' (not_exists.1 h)).eq_of_src _ _
+
+@[reassoc, simp]
+lemma extendFamily_comp (a : ∀ i, K.X i ⟶ L.X i) (b : ∀ i, L.X i ⟶ M.X i) (i' : ι') :
+    extendFamily e (fun i ↦ a i ≫ b i) i' = extendFamily e a i' ≫ extendFamily e b i' := by
+  by_cases h : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := h
+    simp [extendFamily_eq e _ hi]
+  · simp [extendFamily_eq_zero e _ (not_exists.1 h)]
+
+@[simp]
+lemma extendFamily_add {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C]
+    {K L : HomologicalComplex C c} (a b : ∀ i, K.X i ⟶ L.X i) (i' : ι') :
+    extendFamily e (fun i ↦ a i + b i) i' = extendFamily e a i' + extendFamily e b i' := by
+  by_cases h : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := h
+    simp [extendFamily_eq e _ hi]
+  · simp [extendFamily_eq_zero e _ (not_exists.1 h)]
+
+end ExtendFamily
 
 /-! ### Extending along two embeddings in turn -/
 

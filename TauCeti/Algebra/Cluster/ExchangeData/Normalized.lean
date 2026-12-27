@@ -74,6 +74,22 @@ together. -/
       ofNormalizedBinomials (ExchangeMatrix.reindex eI eK h B) (y ∘ eK.symm) := by
   exact ExchangeData.ext (by simp) (funext fun k ↦ by simp)
 
+/-- Mapping normalized binomial exchange data along a coefficient-semifield homomorphism maps the
+coefficients pointwise. -/
+@[simp] theorem map_ofNormalizedBinomials {Q : Type*} [CoefficientSemifield Q]
+    (f : CoefficientSemifieldHom P Q) :
+    (ofNormalizedBinomials B y).map f.withZeroMap.toMonoidWithZeroHom =
+      ofNormalizedBinomials B (f ∘ y) := by
+  refine ExchangeData.ext (by simp) (funext fun k ↦ ?_)
+  simp only [map_polynomial, ofNormalizedBinomials_polynomial, ExchangePolynomial.map_scale,
+    ExchangePolynomial.map_binomial]
+  have hmap (a : P) :
+      Units.map f.withZeroMap.toMonoidWithZeroHom.toMonoidHom (unitsWithZeroRingEquiv.symm a) =
+        unitsWithZeroRingEquiv.symm (f a) :=
+    Units.ext (by simp)
+  rw [hmap, hmap, map_inv, map_add, map_one]
+  simp only [Function.comp_apply]
+
 end Data
 
 section Realization

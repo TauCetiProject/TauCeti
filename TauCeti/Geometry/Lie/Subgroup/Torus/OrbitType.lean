@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.OrbitSpace
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
+import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -101,6 +102,10 @@ starting with `IsRootPlane.` are in the namespace `TauCeti`.
   the stabilizer of `X` is the torus exactly when `X` is regular.
 * `stabilizer_coadjointRepresentation_apply_eq_iff`: the coadjoint stabilizer of `B X` is the torus
   exactly when `X` is regular.
+* `mem_lieSubalgebraOfSubgroup_of_lie_eq_zero`: a derivation commuting with a regular element
+  belongs to the Lie algebra of any subgroup whose tangent Lie algebra contains `t`.
+* `isMaximalTorus_of_forall_apply_ne_zero`: a torus whose Lie algebra contains `t` is maximal
+  if `t` contains a regular element. The ambient group may be disconnected or noncompact.
 * `stabilizer_adjointRepresentation_le_iff`, `stabilizer_coadjointRepresentation_apply_le_iff`: the
   same comparison of stabilizers by vanishing roots in the tangent Lie algebra and for the
   covectors `B X`.
@@ -173,6 +178,44 @@ theorem le_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_if
 end IsRootPlane
 
 namespace IsRootPlaneDecomposition
+
+section Maximality
+
+variable {ι : Type*} {T : Subgroup G} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+  {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
+  {V : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (V i)}
+
+/-- **A derivation commuting with a regular element belongs to the subgroup Lie algebra.**
+Suppose the tangent Lie algebra of `T` contains `t`. If the image `X` of `D` lies in `t` and no
+root of a nonzero plane vanishes there, every derivation commuting with `D` lies in `Lie(T)`. -/
+theorem mem_lieSubalgebraOfSubgroup_of_lie_eq_zero (hD : IsRootPlaneDecomposition B t α V J)
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) {D : LeftInvariantDerivation I G}
+    (hDX : leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint D = X)
+    {Y : LeftInvariantDerivation I G} (hY : ⁅D, Y⁆ = 0) :
+    Y ∈ lieSubalgebraOfSubgroup (I := I) T := by
+  have hYt := hD.mem_of_lie_eq_zero hX (q := leftInvariantDerivationLieEquivGroupLieAlgebra
+    (I := I) (G := G) BoundarylessManifold.isInteriorPoint Y)
+    (by rw [← hDX, ← LieEquiv.map_lie, hY, map_zero])
+  simpa only [LieEquiv.symm_apply_apply] using mem_map_lieSubalgebraOfSubgroup_iff.mp (ht hYt)
+
+/-- **A torus containing a regular element of a root-plane decomposition is maximal.**
+Suppose `t` lies in the tangent Lie algebra of a torus `T`, and no root of a nonzero plane
+vanishes at `X ∈ t`. Then `T` is a maximal torus, even for a disconnected or noncompact ambient
+group. -/
+theorem isMaximalTorus_of_forall_apply_ne_zero
+    (hD : IsRootPlaneDecomposition B t α V J) (hT : IsTorus T)
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) : IsMaximalTorus T :=
+  hT.isMaximalTorus_of_forall_lie_eq_zero fun _ ↦
+    hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (LieEquiv.apply_symm_apply _ _)
+
+end Maximality
 
 variable {ι : Type*} [Finite ι] {α : ι → Dual ℝ t}
   {V : ι → Submodule ℝ (LeftInvariantDerivation I G)} {J : (i : ι) → Module.End ℝ (V i)}

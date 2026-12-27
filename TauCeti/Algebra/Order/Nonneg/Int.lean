@@ -30,10 +30,10 @@ def nonnegIntOrderAddMonoidIsoNat : Nonneg ℤ ≃+o ℕ :=
       left_inv := fun n ↦ by simp
       right_inv := fun n ↦ by
         ext
-        simp [Int.toNat_of_nonneg n.property]
+        simp [Int.toNat_of_nonneg n.val_nonneg]
       map_add' := fun a b ↦ Nat.cast_add a b
       map_le_map_iff' := fun {a b} ↦ by
-        rw [← Subtype.coe_le_coe, Nonneg.coe_natCast, Nonneg.coe_natCast, Nat.cast_le]
+        rw [← Nonneg.val_le_val, Nonneg.coe_natCast, Nonneg.coe_natCast, Nat.cast_le]
     }
   e.symm
 

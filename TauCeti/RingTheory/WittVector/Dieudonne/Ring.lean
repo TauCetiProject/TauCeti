@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Dieudonné ring
@@ -112,11 +113,11 @@ def subring : Subring (SkewLaurent p k) where
       simp
     · exact dvd_zero _
   add_mem' hf hg a := by
-    rw [SkewMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [SkewMonoidAlgebra.coeff_add, add_apply]
     exact dvd_add (hf a) (hg a)
   zero_mem' a := by simp
   neg_mem' hf a := by
-    rw [SkewMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+    rw [SkewMonoidAlgebra.coeff_neg, neg_apply]
     exact (hf a).neg_right
 
 /-- Membership in `TauCeti.DieudonneRing.subring`: the coefficient of `F⁻ⁿ` is divisible by `pⁿ`
@@ -131,7 +132,7 @@ private lemma single_mem_subring (n : ℤ) {ξ : 𝕎 k} (h : (p : 𝕎 k) ^ (-n
   refine mem_subring.2 fun a ↦ ?_
   rw [SkewMonoidAlgebra.coeff_single, Finsupp.single_apply]
   split_ifs with ha
-  · subst ha
+  · rw [ha]
     simpa using h
   · exact dvd_zero _
 
@@ -322,29 +323,18 @@ private lemma zpowFV_mul_zpowFV {f v : R} (hfv : f * v = p) (hvf : v * f = p) (m
       zpowFV_neg_natCast, zpowFV_neg_natCast, ← pow_add,
       show wordExp (-a) (-b) = 0 by unfold wordExp; omega, pow_zero, one_mul]
 
-omit [CharP k p] [PerfectRing k p] in
-private lemma pow_mul_map {g : 𝕎 k →+* R} {x : R} {τ : RingAut (𝕎 k)}
-    (h : ∀ ξ : 𝕎 k, x * g ξ = g (τ ξ) * x) (n : ℕ) (ξ : 𝕎 k) :
-    x ^ n * g ξ = g ((τ ^ n) ξ) * x ^ n := by
-  induction n generalizing ξ with
-  | zero => simp
-  | succ n ih =>
-    simp only [pow_succ, ← mul_assoc]
-    rw [mul_assoc, h, ← mul_assoc, ih]
-    simp [mul_assoc]
-
 private lemma zpowFV_mul_map {g : 𝕎 k →+* R} {f v : R}
     (hF : ∀ ξ : 𝕎 k, f * g ξ = g (frobenius ξ) * f)
     (hV : ∀ ξ : 𝕎 k, v * g (frobenius ξ) = g ξ * v) (m : ℤ) (ξ : 𝕎 k) :
     zpowFV f v m * g ξ = g (((frobeniusEquiv p k : RingAut (𝕎 k)) ^ m) ξ) * zpowFV f v m := by
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · rw [zpowFV_natCast, zpow_natCast]
-    exact pow_mul_map hF n ξ
+  · rw [zpowFV_natCast, zpow_natCast, RingAut.coe_pow]
+    exact (SemiconjBy.pow_left_iterate (f := g) hF n ξ).eq
   · have hV' (ξ : 𝕎 k) : v * g ξ = g ((frobeniusEquiv p k)⁻¹ ξ) * v := by
       rw [← hV, RingAut.inv_apply, frobenius_frobeniusEquiv_symm]
     rw [zpowFV_neg_natCast, zpow_neg, zpow_natCast,
-      ← inv_pow (frobeniusEquiv p k : RingAut (𝕎 k))]
-    exact pow_mul_map hV' n ξ
+      ← inv_pow (frobeniusEquiv p k : RingAut (𝕎 k)), RingAut.coe_pow]
+    exact (SemiconjBy.pow_left_iterate (f := g) hV' n ξ).eq
 
 private lemma zpowFV_mul_map_mul_zpowFV {g : 𝕎 k →+* R} {f v : R}
     (hF : ∀ ξ : 𝕎 k, f * g ξ = g (frobenius ξ) * f)
@@ -416,7 +406,7 @@ private lemma coeff_val_linearCombination (l : ℤ →₀ 𝕎 k) (n : ℤ) :
   rw [SkewMonoidAlgebra.coeff_finsuppSum, Finsupp.sum_apply]
   simp only [SkewMonoidAlgebra.coeff_single, Finsupp.single_apply,
     EmbeddingLike.apply_eq_iff_eq]
-  rw [Finsupp.sum_ite_eq']
+  rw [Finsupp.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [Finsupp.notMem_support_iff.1 h, zero_mul]
@@ -427,7 +417,7 @@ private lemma linearIndependent_word :
   intro l hl
   refine Finsupp.ext fun n ↦ ?_
   have h := coeff_val_linearCombination l n
-  rw [hl, map_zero, SkewMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h
+  rw [hl, map_zero, SkewMonoidAlgebra.coeff_zero, zero_apply] at h
   have hp : IsRightRegular (p : 𝕎 k) :=
     isRightRegular_iff_left_eq_zero_of_mul.2 (eq_zero_of_p_mul_eq_zero (p := p))
   exact isRightRegular_iff_left_eq_zero_of_mul.1 (hp.pow _) _ h.symm

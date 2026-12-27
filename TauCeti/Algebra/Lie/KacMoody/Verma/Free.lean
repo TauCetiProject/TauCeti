@@ -39,6 +39,9 @@ the root-space decomposition of a semisimple Lie algebra.
 * `TauCeti.KacMoody.universalEnvelopingEquivVermaModule_apply` and
   `TauCeti.KacMoody.universalEnvelopingEquivVermaModule_mul`: the equivalence sends `y` to
   `y · v_λ` and is `U(n⁻)`-linear.
+* `TauCeti.KacMoody.vermaGenerator_ne_zero_iff`: for any integer matrix, `v_λ ≠ 0` exactly when
+  `λ` vanishes on the kernel of `TauCeti.KacMoody.cartanElement`, so the hypothesis of the
+  equivalence is sharp.
 * `TauCeti.KacMoody.map_incl_smul_vermaGenerator_eq_zero_iff`: `y · v_λ = 0` only for `y = 0`.
 * `TauCeti.KacMoody.pow_toEnd_vermaGenerator_ne_zero`: `f^k · v_λ ≠ 0` for every nonzero `f ∈ n⁻`;
   in particular `fᵢ^k · v_λ ≠ 0` whenever `fᵢ ≠ 0`
@@ -91,6 +94,24 @@ theorem universalEnvelopingEquivVermaModule_apply
 theorem universalEnvelopingEquivVermaModule_one :
     universalEnvelopingEquivVermaModule lam hker 1 = vermaGenerator R lam := by
   simp
+
+variable {lam} in
+omit hker in
+/-- **Nonvanishing of Verma modules, for any integer matrix**: the canonical generator of `M(lam)`
+is nonzero exactly when `lam` vanishes on the kernel of `TauCeti.KacMoody.cartanElement`. For a
+generalized Cartan matrix that kernel is zero (`TauCeti.KacMoody.cartanElement_injective`), so
+every Verma module is nonzero, as `TauCeti.KacMoody.vermaGenerator_ne_zero` also shows. -/
+theorem vermaGenerator_ne_zero_iff :
+    vermaGenerator R lam ≠ 0 ↔ LinearMap.ker (cartanElement R) ≤ LinearMap.ker lam := by
+  refine ⟨fun h x hx => LinearMap.mem_ker.mpr ?_, fun hlam => ?_⟩
+  · have hx' := lie_cartanElement_vermaGenerator R lam x
+    rw [LinearMap.mem_ker.mp hx, zero_lie] at hx'
+    exact (smul_eq_zero.mp hx'.symm).resolve_right h
+  · rw [← universalEnvelopingEquivVermaModule_one lam hlam, LinearEquiv.map_ne_zero_iff]
+    -- `U(n⁻)` is nontrivial: its augmentation maps `1` to `1`.
+    have := (UniversalEnvelopingAlgebra.lift K
+      (0 : LieCharacter K (negativeSubalgebra R))).toRingHom.domain_nontrivial
+    exact one_ne_zero
 
 /-- **The equivalence `U(n⁻) ≃ M(λ)` is `U(n⁻)`-linear**: it carries left multiplication by `y` on
 `U(n⁻)` to the action of `y` on `M(λ)`. -/

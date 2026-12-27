@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 
 /-!
@@ -18,8 +19,12 @@ exactly when the rank-one representation `A(χ)` (`Representation.ofLinearCharac
 and twisting a representation by a smooth character (`Representation.charTwist`) preserves and
 reflects smoothness.
 
+Over a commutative ring, `TauCeti.IsSmoothCharacter.smoothRep` bundles the character line
+as an object of the smooth category.
+
 ## Main results
 
+* `Representation.isOpen_ker_ofLinearCharacter`: if the kernel of `χ` is open, so is that of `A(χ)`.
 * `TauCeti.isSmooth_ofLinearCharacter_iff`: `A(χ)` is smooth exactly when `χ` is.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
@@ -36,7 +41,16 @@ public section
 
 open Representation
 
+/-- The one-dimensional representation of a character with open kernel has open kernel. -/
+theorem Representation.isOpen_ker_ofLinearCharacter {A G : Type*} [CommSemiring A] [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (χ : TauCeti.openKerHom G Aˣ) :
+    IsOpen ((ofLinearCharacter χ.val).ker : Set G) := by
+  rw [ker_ofLinearCharacter]
+  exact TauCeti.mem_openKerHom.mp χ.property
+
 namespace TauCeti
+
+section Semiring
 
 variable {A G V : Type*} [Group G] [TopologicalSpace G] [CommSemiring A]
   [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
@@ -64,5 +78,21 @@ theorem IsSmoothCharacter.isSmooth_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoo
   refine ⟨fun h ↦ ?_, fun _ ↦ hχ.isSmooth_charTwist ρ⟩
   have := hχ.inv.isSmooth_charTwist (charTwist χ ρ)
   rwa [charTwist_charTwist, show χ⁻¹ * χ = 1 by ext; simp, charTwist_one] at this
+
+end Semiring
+
+universe u
+
+variable {A : Type u} [CommRing A] {G : Type*} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {χ : G →* Aˣ}
+
+/-- The character line `A(χ)` as an object of the smooth category. -/
+noncomputable abbrev IsSmoothCharacter.smoothRep (hχ : IsSmoothCharacter χ) : SmoothRep.{u} A G :=
+  letI := isSmooth_ofLinearCharacter_iff.mpr hχ
+  SmoothRep.of (ofLinearCharacter χ)
+
+/-- The action on the character line is the representation associated to the character. -/
+@[simp] theorem IsSmoothCharacter.smoothRep_obj_ρ (hχ : IsSmoothCharacter χ) :
+    hχ.smoothRep.obj.ρ = ofLinearCharacter χ := rfl
 
 end TauCeti

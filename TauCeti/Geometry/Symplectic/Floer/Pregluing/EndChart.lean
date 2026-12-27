@@ -36,6 +36,12 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   (`TauCeti.Floer.preglueEndChart_comp_chart_eventuallyEq`). At any point `φ(s, t)` with `s > 0`
   the pre-glued map is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
   (`TauCeti.Floer.norm_preglueEndChart_chart_sub_le`).
+* **Through a common stationary piece there is no interpolation.** If `u ∘ φ` is the loop `x`
+  beyond a height `T₀` and `v` is `x` for `s ≤ 0`, then for `R ≥ T₀ + 1` the pre-glued map is
+  exactly `u` up to the height `2R` (`TauCeti.Floer.preglueEndChart_of_le_two_mul`) and exactly
+  `v(s - 2R, t)` beyond `T₀` (`TauCeti.Floer.preglueEndChart_chart_of_le`): on the neck both
+  pieces are `x`. This is how a continuation cylinder from `x` to another orbit is glued to a map
+  ending at `x` with no pre-gluing error.
 * **Moving the end.** If `g` is a bijection of `ℝ × ℝ` with inverse `g'`, then `g ∘ φ` is an end
   chart with end coordinates `e ∘ g'` (`TauCeti.Floer.IsEndChart.comp_left`), and the pre-glued
   map for it is the pre-glued map of `u ∘ g` for `φ`, read through `g'`
@@ -182,6 +188,50 @@ theorem preglueEndChart_chart_of_add_one_le (hφ : IsEndChart φ e) (hx : Period
     preglueEndChart φ e x u v R (φ (s, t)) = v (s - 2 * R, t) := by
   rw [preglueEndChart_chart hφ hx hv (by linarith) t, preglue_of_one_le (by dsimp only; linarith),
     Prod.mk_sub_mk, sub_zero, sub_sub, ← two_mul]
+
+/-- **Pre-gluing through a common stationary piece, up to the height `2R`.** Suppose that
+`u ∘ φ` is the loop `x` beyond the height `T₀ ≥ 0` of the end and that `v` is `x` for `s ≤ 0`. For
+`R ≥ T₀ + 1`, the pre-glued map is `u` at every point of height at most `2R`: on the neck both
+pieces are `x`. -/
+theorem preglueEndChart_of_le_two_mul (hφ : IsEndChart φ e) {T₀ : ℝ} (hT₀ : 0 ≤ T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (φ ζ) = x ζ.2) (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2)
+    (hR : T₀ + 1 ≤ R) (h : (e z).1 ≤ 2 * R) : preglueEndChart φ e x u v R z = u z := by
+  rcases le_or_gt (e z).1 (R - 1) with h₁ | h₁
+  · exact preglueEndChart_of_le hφ h₁
+  -- Beyond the height `R - 1 ≥ T₀`, `u` is the loop `x` at the end coordinates of `z`.
+  have huz : u z = x (e z).2 :=
+    (congrArg u (hφ.chart_endCoord z (by linarith))).symm.trans (hux (e z) (by linarith))
+  have h₂ : (u ∘ φ) (((e z).1 - R, (e z).2) + (R, 0)) = x (e z).2 := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply, hφ.chart_endCoord z (by linarith),
+      huz]
+  have h₃ : v (((e z).1 - R, (e z).2) - (R, 0)) = x (e z).2 := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  rw [preglueEndChart_def, ite_eq_left (show 0 < (e z).1 by linarith), huz]
+  exact preglue_eq_of_eq h₂ h₃
+
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
+that `u ∘ φ` is the loop `x` beyond the height `T₀` of the end, and that `v` has period one in `t`
+and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued map read in the end chart is the translate
+`v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEndChart_chart_of_le (hφ : IsEndChart φ e) (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {T₀ : ℝ} (hT₀ : 0 < T₀) (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (φ ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueEndChart φ e x u v R (φ ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  -- The loop `x = v(0, ·)` has period one.
+  have hx : Periodic x 1 := fun t ↦ by
+    rw [← hvx (0, t + 1) le_rfl, ← hvx (0, t) le_rfl]
+    exact hv 0 t
+  rcases le_or_gt (R + 1) ζ.1 with h | h
+  · exact preglueEndChart_chart_of_add_one_le hφ hx hv (by linarith) h ζ.2
+  have h₂ : (u ∘ φ) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply]
+    exact hux _ hζ
+  have h₃ : v ((ζ.1 - R, ζ.2) - (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  rw [preglueEndChart_chart hφ hx hv (by linarith), hvx _ (by dsimp only; linarith)]
+  exact preglue_eq_of_eq h₂ h₃
 
 /-- **Far out on the end the pre-glued map is locally the translated cylinder.** If the loop `x`
 and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s, t)` with

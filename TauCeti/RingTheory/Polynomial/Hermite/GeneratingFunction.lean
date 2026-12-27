@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
 # The exponential generating function of the probabilists' Hermite polynomials
@@ -30,7 +31,8 @@ completeness arguments for the Hermite functions.
   `∑ Hₙ(x) · tⁿ / n!` converges to `exp (x · t - t² / 2)` (`HasSum` form).
 * `TauCeti.summable_norm_aeval_hermite_mul_pow_div_factorial`: absolute summability of the
   Hermite exponential generating series for all `x t : ℂ`.
-* `Polynomial.hermite_generating_function`: the real `tsum` form, obtained by casting `ℝ → ℂ`.
+* `Polynomial.hasSum_hermite_generating_function_real`, `Polynomial.hermite_generating_function`:
+  the real `HasSum` and `tsum` forms, obtained by casting `ℝ → ℂ`.
 
 ## Proof outline
 
@@ -58,12 +60,6 @@ namespace TauCeti
 open Polynomial Complex
 open scoped Nat
 
-/-- Derivative of the entire function `z ↦ exp (x·z - z²/2)`: its value at `z` times `x - z`. -/
-private theorem hasDerivAt_cexp_quadratic (x z : ℂ) :
-    HasDerivAt (fun w : ℂ => cexp (x * w - w ^ 2 / 2)) (cexp (x * z - z ^ 2 / 2) * (x - z)) z :=
-  (((hasDerivAt_id' z).const_mul x).sub ((hasDerivAt_pow 2 z).div_const 2)).cexp.congr_deriv
-    (by norm_num)
-
 /-- Closed form for the iterated derivatives of `z ↦ exp (x·z - z²/2)`: the `n`-th derivative at
 `z` is `Hₙ(x - z)` times the function value. -/
 private theorem iteratedDeriv_cexp_quadratic (x : ℂ) (n : ℕ) (z : ℂ) :
@@ -74,7 +70,7 @@ private theorem iteratedDeriv_cexp_quadratic (x : ℂ) (n : ℕ) (z : ℂ) :
   | succ n ih =>
     have hP := ((hermite n).hasDerivAt_aeval (x - z)).comp z ((hasDerivAt_id' z).const_sub x)
     rw [iteratedDeriv_succ, funext ih]
-    refine (hP.mul (hasDerivAt_cexp_quadratic x z)).deriv.trans ?_
+    refine (hP.mul (hasDerivAt_cexp_mul_sub_sq_div_two x z)).deriv.trans ?_
     simp only [Function.comp_apply, hermite_succ, map_sub, map_mul, aeval_X]
     ring
 
@@ -93,19 +89,27 @@ theorem summable_norm_aeval_hermite_mul_pow_div_factorial (x t : ℂ) :
     Summable fun n : ℕ => ‖aeval x (hermite n) * t ^ n / n.factorial‖ :=
   (Polynomial.hasSum_hermite_generating_function x t).summable.norm
 
-/-- **Exponential generating function of the probabilists' Hermite polynomials.** For all real `x`
-and `t`,
-`∑' n, Hₙ(x) · tⁿ / n! = exp (x · t - t² / 2)`,
-where `Hₙ = Polynomial.hermite n`. This is the real specialization of
+/-- **Exponential generating function of the probabilists' Hermite polynomials, real summable
+form.** For all real `x` and `t`, the family `Hₙ(x) · tⁿ / n!` is summable with sum
+`exp (x · t - t² / 2)`, where `Hₙ = Polynomial.hermite n`. This is the real specialization of
 `hasSum_hermite_generating_function`. -/
-theorem _root_.Polynomial.hermite_generating_function (x t : ℝ) :
-    ∑' n : ℕ, aeval x (hermite n) * t ^ n / n ! = Real.exp (x * t - t ^ 2 / 2) := by
-  refine (Complex.hasSum_ofReal.mp ?_).tsum_eq
+theorem _root_.Polynomial.hasSum_hermite_generating_function_real (x t : ℝ) :
+    HasSum (fun n : ℕ => aeval x (hermite n) * t ^ n / n !) (Real.exp (x * t - t ^ 2 / 2)) := by
+  refine Complex.hasSum_ofReal.mp ?_
   convert hasSum_hermite_generating_function x t using 1
   · ext n
     push_cast
     congr 2
     exact (aeval_algebraMap_apply ℂ x (hermite n)).symm
   · simp
+
+/-- **Exponential generating function of the probabilists' Hermite polynomials.** For all real `x`
+and `t`,
+`∑' n, Hₙ(x) · tⁿ / n! = exp (x · t - t² / 2)`,
+where `Hₙ = Polynomial.hermite n`. This is the real specialization of
+`hasSum_hermite_generating_function`. -/
+theorem _root_.Polynomial.hermite_generating_function (x t : ℝ) :
+    ∑' n : ℕ, aeval x (hermite n) * t ^ n / n ! = Real.exp (x * t - t ^ 2 / 2) :=
+  (Polynomial.hasSum_hermite_generating_function_real x t).tsum_eq
 
 end TauCeti

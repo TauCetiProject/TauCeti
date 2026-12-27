@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Base change of comodules and their coefficient coalgebras
@@ -38,7 +42,11 @@ needed to compare geometric unipotence before and after a field extension.
 * `TauCeti.Comodule.baseChangeCoact_tmul`: the coaction formula on pure tensors.
 * `TauCeti.Comodule.baseChange_self`: base change of the regular comodule agrees with the
   regular comodule of the base-changed coalgebra.
+* `TauCeti.Comodule.baseChange_corestrict`: base change commutes with corestriction along a
+  coalgebra morphism.
 * `TauCeti.Comodule.Hom.baseChange`: base change of a comodule morphism.
+* `LinearMap.map_coact_of_baseChange`: a linear map between comodules is colinear if its
+  scalar extension along a faithfully flat algebra is colinear.
 
 ## References
 
@@ -196,6 +204,28 @@ theorem baseChange_self :
   rw [baseChangeCoact_tmul, instSelf_coact,
     TauCeti.Coalgebra.baseChange_comul_tmul]
 
+/-- **Base change commutes with corestriction.** For a coalgebra morphism `f : H → K`, extending
+scalars in the `K`-comodule obtained from `M` by corestriction along `f` gives the corestriction of
+the base-changed `H`-comodule along the base change `A ⊗ f` of `f`. -/
+theorem baseChange_corestrict {K : Type*} [AddCommMonoid K] [Module R K] [Coalgebra R K]
+    (f : H →ₗc[R] K) :
+    letI : Comodule R K M := Corestrict f
+    baseChange (R := R) (H := K) (M := M) A =
+      letI := baseChange (R := R) (H := H) (M := M) A
+      Corestrict (M := A ⊗[R] M) (Coalgebra.TensorProduct.map (CoalgHom.id A A) f) := by
+  let _ : Comodule R K M := Corestrict f
+  apply Comodule.ext
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro a m
+  rw [baseChange_coact, baseChangeCoact_tmul]
+  rw [corestrict_coact_apply (M := M)]
+  let _ := baseChange (R := R) (H := H) (M := M) A
+  rw [corestrict_coact_apply (M := A ⊗[R] M)]
+  rw [baseChange_coact, baseChangeCoact_tmul]
+  induction coact (R := R) (C := H) (M := M) m using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+  | tmul n h => simp
+
 namespace Hom
 
 variable {N : Type y} [AddCommMonoid N] [Module R N] [Comodule R H N]
@@ -266,5 +296,29 @@ theorem baseChange_tmul (f : Hom R H M N) (a : A) (m : M) :
     baseChange_toLinearMap, LinearMap.baseChange_tmul]
 
 end Hom
+
+/-- **Reflection of colinearity under faithfully flat base change.** Let `S` be a faithfully flat
+commutative `R`-algebra. An `R`-linear map `f : M → N` between right `H`-comodules is colinear
+if its scalar extension `f.baseChange S` is colinear for the base-changed coactions over
+`S ⊗[R] H`. -/
+theorem _root_.LinearMap.map_coact_of_baseChange {R S H M N : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S] [AddCommMonoid H] [Module R H]
+    [Coalgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M] [AddCommMonoid N] [Module R N]
+    [Comodule R H N] (f : M →ₗ[R] N)
+    (hS : TensorProduct.map (f.baseChange S) LinearMap.id ∘ₗ
+        baseChangeCoact (R := R) (H := H) (M := M) S =
+      baseChangeCoact (R := R) (H := H) (M := N) S ∘ₗ f.baseChange S) :
+    TensorProduct.map f LinearMap.id ∘ₗ coact (R := R) (C := H) (M := M) =
+      coact (R := R) (C := H) (M := N) ∘ₗ f := by
+  refine LinearMap.baseChange_injective (A := S) (LinearMap.ext fun x ↦
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R S N H).injective ?_)
+  have hnat := LinearMap.congr_fun
+    (f.distribBaseChange_comp_baseChange_map (A := S) (LinearMap.id : H →ₗ[R] H))
+    ((coact (R := R) (C := H) (M := M)).baseChange S x)
+  have hx := LinearMap.congr_fun hS x
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeCoact_apply,
+    LinearMap.baseChange_id] at hnat hx
+  simp only [LinearMap.baseChange_comp, LinearMap.comp_apply]
+  exact hnat.trans hx
 
 end TauCeti.Comodule

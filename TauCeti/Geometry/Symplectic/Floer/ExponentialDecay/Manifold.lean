@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
@@ -133,8 +134,8 @@ private theorem setLIntegral_floerEnergyDensity_comp_ne_top (hω : ω.IsNondegen
 
 /-- **Exponential decay of the energy at a nondegenerate end in a symplectic chart.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V`, pulling the symplectic form `ω₀`
-back to the nondegenerate form `ω` at the points of `B ⊆ φ.source`, and let `H'` be a `C²`,
-`1`-periodic Hamiltonian on `V` with `H t = H' t ∘ φ` near every point of `B`. Let `u` be a `C²`
+back to the nondegenerate form `ω` at the points of `B ⊆ φ.source`, and let `H'` be a `C²`
+Hamiltonian on `V` with `H t = H' t ∘ φ` near every point of `B`. Let `u` be a `C²`
 solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the half-cylinder `s > a`,
 with `1`-periodic loops in `B` and finite energy, for structures `J z` whose readings `J' z` in the
 chart, `dφ ∘ J z = J' z ∘ dφ`, satisfy `c ‖v‖² ≤ ω₀(v, J' z v)` and `‖J' z v‖ ≤ M' ‖v‖` with
@@ -149,8 +150,7 @@ theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp (hω : 
     (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
       ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
     (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ) (hH' : ContDiff ℝ 2 (uncurry H'))
-    (hH'per : Periodic H' 1) (hBφ : B ⊆ φ.source)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ))
+    (hBφ : B ⊆ φ.source) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ))
     (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1) (huB : ∀ s, a < s → ∀ t, u (s, t) ∈ B)
     (hJJ' : ∀ z ∈ Ioi a ×ˢ Icc 0 1,
       IsComplexLinearMap (J z (u z)) (J' z) (mvfderiv I φ (u z)).toLinearMap)
@@ -174,7 +174,7 @@ theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp (hω : 
       hH'1 hBφ (isOpen_Ioi.prod isOpen_univ) hu ⟨hz, mem_univ _⟩ (huB z.1 hz z.2)
   obtain ⟨κ, hκ, C, hdecay⟩ :=
     TauCeti.SymplecticForm.exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
-      (ω := ω₀) (u := φ ∘ u) (J := J') hH' hH'per
+      (ω := ω₀) (u := φ ∘ u) (J := J') hH'
       (φ.contDiffOn_comp_of_contMDiffOn (WithTop.coe_le_coe.2 le_top) hu fun z hz ↦
         hBφ (huB z.1 hz.1 z.2))
     (fun s hs t ↦ congrArg φ (hper s hs t)) hc hJc hJM
@@ -198,8 +198,7 @@ theorem exists_pos_eventually_norm_sub_le_exp (hω : ω.IsNondegenerate)
     (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
       ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
     (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ) (hH' : ContDiff ℝ 2 (uncurry H'))
-    (hH'per : Periodic H' 1) (hBφ : B ⊆ φ.source)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ))
+    (hBφ : B ⊆ φ.source) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u (Ioi a ×ˢ univ))
     (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1) (huB : ∀ s, a < s → ∀ t, u (s, t) ∈ B)
     (hJJ' : ∀ z ∈ Ioi a ×ˢ Icc 0 1,
       IsComplexLinearMap (J z (u z)) (J' z) (mvfderiv I φ (u z)).toLinearMap)
@@ -218,7 +217,7 @@ theorem exists_pos_eventually_norm_sub_le_exp (hω : ω.IsNondegenerate)
     ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∀ t, ‖φ (u (s, t)) - x t‖ ≤ C * Real.exp (-(κ * s)) := by
   have hH'1 : ContDiff ℝ 1 (uncurry H') := hH'.of_le (by norm_num)
   exact TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_le_exp
-    (ω := ω₀) (u := φ ∘ u) (J := J') hH' hH'per
+    (ω := ω₀) (u := φ ∘ u) (J := J') hH'
     (φ.contDiffOn_comp_of_contMDiffOn (WithTop.coe_le_coe.2 le_top) hu fun z hz ↦
       hBφ (huB z.1 hz.1 z.2))
     (fun s hs t ↦ congrArg φ (hper s hs t)) hc hJc hJM
@@ -341,12 +340,9 @@ theorem contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp (ω : 
   have hclosed : IsClosed (φ '' B) :=
     (hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)).isClosed
   have hyB : ∀ t, y t ∈ φ '' B := fun t ↦ by
-    refine hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (f (s, t))) ?_
+    exact hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (f (s, t)))
+      (tendsto_of_forall_eventually_norm_sub_add_norm_le hconv t)
       (hfB.mono fun s hs ↦ mem_image_of_mem φ (hs t))
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ ?_
-    rw [dist_eq_norm]
-    linarith [hs t, norm_nonneg (D (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
   have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
     simpa using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
   refine ⟨hyC, hyB, fun t ↦ ?_, hfB.mono fun s hs t ↦ hBφ (hs t), hconv⟩

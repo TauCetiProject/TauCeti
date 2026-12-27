@@ -11,6 +11,8 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
+import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+import TauCeti.Topology.Homotopy.SerreFibration.FundamentalGroup
 
 /-!
 # Connectivity of the total space of a Serre fibration
@@ -49,6 +51,11 @@ orientation local systems over them are trivial.
   `n`-connected when the base and one fibre are.
 * `TauCeti.TopCat.simplyConnectedSpace_of_mem_serreFibrations`: the total space is simply
   connected when the base and one fibre are.
+* `TauCeti.surjective_fundamentalGroupMap_of_exists_trivialization`: the projection of a locally
+  trivial map with path-connected model fibre induces a surjection on fundamental groups.
+* `TauCeti.simplyConnectedSpace_base_of_exists_trivialization`: simple connectedness descends
+  along a locally trivial map with path-connected model fibre. The corresponding Serre fibration
+  base-descent result is in `TauCeti.Topology.Homotopy.SerreFibration.FundamentalGroup`.
 * `TauCeti.subsingleton_homotopyGroup_of_exists_trivialization`,
   `TauCeti.pathConnectedSpace_of_exists_trivialization`,
   `TauCeti.forall_subsingleton_homotopyGroup_of_exists_trivialization`,
@@ -157,6 +164,73 @@ private noncomputable def uliftHomFiberHomeomorph
     (h : ∀ b, ∃ e : Trivialization F p, b ∈ e.baseSet) {b : B} {e : Trivialization F p}
     (hb : b ∈ e.baseSet) : (uliftHom h).fiber (ULift.up b) ≃ₜ F :=
   (Homeomorph.ulift.subtype fun _ ↦ ULift.up_inj).trans (e.preimageSingletonHomeomorph hb)
+
+private theorem fundamentalGroupMap_eq_comp_uliftHom
+    (h : ∀ y, ∃ e : Trivialization F p, y ∈ e.baseSet) (x : E) :
+    (⇑(FundamentalGroup.map ⟨p, continuous_of_forall_exists_trivialization h⟩ x)) =
+      (FundamentalGroup.homeomorphMulEquivOfEq (Homeomorph.ulift.{u} (X := B))
+        (rfl : (Homeomorph.ulift.{u} (X := B)) (ULift.up (p x)) = p x)) ∘
+        (FundamentalGroup.mapOfEq (uliftHom h).hom
+          (rfl : (uliftHom h).hom (ULift.up x) = ULift.up (p x))) ∘
+        (FundamentalGroup.homeomorphMulEquivOfEq (Homeomorph.ulift.{v} (X := E)).symm
+          (rfl : (Homeomorph.ulift.{v} (X := E)).symm x = ULift.up x)) := by
+  let e : E ≃ₜ ULift.{v} E := Homeomorph.ulift.symm
+  let b : ULift.{u} B ≃ₜ B := Homeomorph.ulift
+  let q : C(ULift.{v} E, ULift.{u} B) := (uliftHom h).hom
+  have he : e x = ULift.up x := rfl
+  have hq : q (ULift.up x) = ULift.up (p x) := rfl
+  have hb : b (ULift.up (p x)) = p x := rfl
+  funext a
+  -- Read the composite as applications at the three explicit lifted basepoints.
+  -- This only unfolds function composition and the local names `e`, `b` and `q`.
+  change _ = FundamentalGroup.homeomorphMulEquivOfEq b hb
+    (FundamentalGroup.mapOfEq q hq (FundamentalGroup.homeomorphMulEquivOfEq e he a))
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply,
+    FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  have h₁ := FundamentalGroup.mapOfEq_comp q e.toContinuousMap he hq a
+  have h₂ := FundamentalGroup.mapOfEq_comp b.toContinuousMap (q.comp e.toContinuousMap)
+    (rfl : (q.comp e.toContinuousMap) x = ULift.up (p x)) hb a
+  calc
+    FundamentalGroup.map ⟨p, continuous_of_forall_exists_trivialization h⟩ x a =
+        FundamentalGroup.mapOfEq (⟨p, continuous_of_forall_exists_trivialization h⟩ : C(E, B))
+          (rfl : p x = p x) a :=
+      (DFunLike.congr_fun (FundamentalGroup.mapOfEq_rfl
+        (⟨p, continuous_of_forall_exists_trivialization h⟩ : C(E, B))) a).symm
+    _ = FundamentalGroup.mapOfEq b.toContinuousMap hb
+        (FundamentalGroup.mapOfEq (q.comp e.toContinuousMap)
+          (rfl : (q.comp e.toContinuousMap) x = ULift.up (p x)) a) := h₂.symm
+    _ = _ := congrArg (FundamentalGroup.mapOfEq b.toContinuousMap hb) h₁.symm
+
+/-- A locally trivial map with path-connected model fibre induces a surjection on fundamental
+groups. -/
+theorem surjective_fundamentalGroupMap_of_exists_trivialization [PathConnectedSpace F]
+    (h : ∀ y, ∃ e : Trivialization F p, y ∈ e.baseSet) (x : E) :
+    Function.Surjective
+      (FundamentalGroup.map ⟨p, continuous_of_forall_exists_trivialization h⟩ x) := by
+  obtain ⟨e, he⟩ := h (p x)
+  have : PathConnectedSpace ((uliftHom h).fiber ((uliftHom h) (ULift.up x))) :=
+    (uliftHomFiberHomeomorph h he).symm.pathConnectedSpace
+  rw [fundamentalGroupMap_eq_comp_uliftHom h]
+  refine (MulEquiv.surjective _).comp (?_ : _)
+  refine Function.Surjective.comp ?_ (MulEquiv.surjective _)
+  have hs := TopCat.surjective_fundamentalGroupMap_of_mem_serreFibrations
+    (ULift.up x) (mem_serreFibrations_uliftHom h)
+  rw [← FundamentalGroup.mapOfEq_rfl] at hs
+  exact hs
+
+/-- The base of a locally trivial map with simply connected total space and path-connected
+model fibre is simply connected. -/
+theorem simplyConnectedSpace_base_of_exists_trivialization [PathConnectedSpace F]
+    [SimplyConnectedSpace E] (h : ∀ y, ∃ e : Trivialization F p, y ∈ e.baseSet) :
+    SimplyConnectedSpace B := by
+  have hs : Function.Surjective p := by
+    intro b
+    obtain ⟨e, he⟩ := h b
+    exact e.proj_surjOn_baseSet.subset_range he
+  obtain ⟨x⟩ := (inferInstance : Nonempty E)
+  exact ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap
+    ⟨p, continuous_of_forall_exists_trivialization h⟩ hs x
+    (surjective_fundamentalGroupMap_of_exists_trivialization h x)
 
 /-- **The homotopy of the total space of a locally trivial map is bounded by that of the base and
 of the fibre.** Let `p : E → B` be a map for which every point of the base lies in the base set of

@@ -57,25 +57,6 @@ variable (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB)
   (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC)
   (P : DGBimoduleCat.{uR, uC, uD, uP} hC hD)
 
--- Transport the graded actions through the characteristic equation of `ofDecomposition`.
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒞).opposite.piece
-    (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul 𝒞 (InternalGrading.ofDecomposition P.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 local notation "G" => InternalGrading.ofDecomposition M.grading
 local notation "H" => InternalGrading.ofDecomposition N.grading
 local notation "I" => InternalGrading.ofDecomposition P.grading

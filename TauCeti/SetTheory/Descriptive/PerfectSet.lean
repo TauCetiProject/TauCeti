@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Constructions.Polish.Analytic
+public import TauCeti.SetTheory.Cardinal.Continuum
 public import TauCeti.SetTheory.Descriptive.CantorScheme
 public import TauCeti.Topology.MetricSpace.Perfect
 
@@ -40,7 +41,10 @@ closure-antitone scheme of vanishing diameter in a complete metric on the domain
   theorem for analytic sets**.
 * `MeasureTheory.AnalyticSet.mk_eq_continuum_of_not_countable`: an uncountable analytic subset of
   a Hausdorff space has exactly `𝔠` points; the upper bound is
-  `MeasureTheory.AnalyticSet.mk_le_continuum`.
+  `MeasureTheory.AnalyticSet.mk_le_continuum`, and `MeasureTheory.AnalyticSet.mk_eq_continuum_iff`
+  states the resulting dichotomy as an equivalence.
+* `Setoid.mk_quotient_ker_eq_continuum_iff`: the kernel of a continuous map from a Polish space to
+  a Hausdorff space has exactly `𝔠` classes if and only if the map has uncountable range.
 
 ## References
 
@@ -118,4 +122,20 @@ theorem AnalyticSet.mk_eq_continuum_of_not_countable [T2Space X] {s : Set X} (hs
     fun a b hab => hf (congrArg Subtype.val hab)
   simpa using lift_mk_le_lift_mk_of_injective hinj
 
+/-- An analytic subset of a Hausdorff space has exactly continuum many points if and only if it is
+uncountable. -/
+theorem AnalyticSet.mk_eq_continuum_iff [T2Space X] {s : Set X} (hs : AnalyticSet s) :
+    #s = 𝔠 ↔ ¬s.Countable :=
+  ⟨fun h hc => (le_aleph0_iff_set_countable.2 hc).not_gt (h ▸ aleph0_lt_continuum),
+    hs.mk_eq_continuum_of_not_countable⟩
+
 end MeasureTheory
+
+/-- The kernel of a continuous map from a Polish space to a Hausdorff space has exactly continuum
+many classes if and only if the map has uncountable range. Its classes correspond to the points of
+the range, so otherwise it has countably many classes. -/
+theorem Setoid.mk_quotient_ker_eq_continuum_iff [TopologicalSpace Y] [PolishSpace Y] [T2Space X]
+    {f : Y → X} (hf : Continuous f) :
+    #(Quotient (Setoid.ker f)) = 𝔠 ↔ ¬(range f).Countable := by
+  rw [← lift_eq_continuum.{v, u}, mk_congr_lift (Setoid.quotientKerEquivRange f),
+    lift_eq_continuum, (MeasureTheory.analyticSet_range_of_polishSpace hf).mk_eq_continuum_iff]

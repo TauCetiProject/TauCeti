@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.InformationTheory.Hamming
-public import TauCeti.LowDimTopology.Heegaard.Domain
+public import TauCeti.LowDimTopology.Heegaard.CrossingPairing
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.LinearCombination
@@ -149,22 +149,24 @@ theorem cornerRegion_eq (p : Point) :
   (rfl)
 
 /-- The point measure `n_p(D)`: the average multiplicity of the domain `D` at the four corners
-at the intersection point `p`. -/
-def pointMeasure : (Region → ℤ) →+ Point → ℚ where
-  toFun D p := (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp [sum_add_distrib, add_div]
-
-theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
-    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 :=
-  (rfl)
+at the intersection point `p`, read along the `α`-arcs ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def pointMeasure : (Region → ℤ) →+ Point → ℚ :=
+  crossingPointMeasure H.alphaNext H.alphaLeft H.alphaRight id
 
 @[simp]
 theorem pointMeasure_apply (D : Region → ℤ) (p : Point) :
     H.pointMeasure D p =
       ((D (H.alphaLeft (H.alphaNext.symm p)) : ℚ) + D (H.alphaRight (H.alphaNext.symm p)) +
         D (H.alphaLeft p) + D (H.alphaRight p)) / 4 := by
-  simp [pointMeasure_apply_eq_sum, cornerRegion, Fin.sum_univ_four]
+  rw [pointMeasure, crossingPointMeasure_apply, id]
+  push_cast
+  ring
+
+theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
+    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 := by
+  rw [pointMeasure_apply, cornerRegion_eq, Fin.sum_univ_four]
+  rfl
 
 /-- The four corners at a crossing are also the regions on the two sides of the `β`-arc ending
 there and of the `β`-arc starting there, so the point measure can be read off along `β`. -/
@@ -183,16 +185,15 @@ theorem pointMeasure_apply_mem_zmultiples_inv_four (D : Region → ℤ) (p : Poi
   AddSubgroup.mem_zmultiples_iff.mpr ⟨∑ i, D (H.cornerRegion p i), by
     rw [pointMeasure_apply_eq_sum, zsmul_eq_mul, div_eq_mul_inv, Int.cast_sum]⟩
 
-/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`. -/
-def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ i, H.pointMeasure D (H.point x i)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ :=
+  sumPointMeasure H.pointMeasure (H.point x)
 
 @[simp]
 theorem generatorPointMeasure_apply (x : H.Generator) (D : Region → ℤ) :
     H.generatorPointMeasure x D = ∑ i, H.pointMeasure D (H.point x i) :=
-  (rfl)
+  sumPointMeasure_apply H.pointMeasure (H.point x) D
 
 /-- The whole surface has multiplicity one at all four corners of every point. -/
 @[simp]
@@ -202,15 +203,15 @@ theorem pointMeasure_one : H.pointMeasure 1 = 1 := by
   norm_num
 
 /-- The point measure of the whole surface at a generator is the number of its points. -/
-theorem generatorPointMeasure_one (x : H.Generator) : H.generatorPointMeasure x 1 = n := by
-  simp only [generatorPointMeasure_apply, pointMeasure_one, Pi.one_apply, sum_const, card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one]
+theorem generatorPointMeasure_one (x : H.Generator) : H.generatorPointMeasure x 1 = n :=
+  sumPointMeasure_one H.pointMeasure_one (H.point x)
 
 /-- The point measure of a generator is the pairing of its `0`-chain with the point
 measures. -/
 theorem generatorPointMeasure_eq_sum_generatorChain [Fintype Point] (x : H.Generator)
     (D : Region → ℤ) :
     H.generatorPointMeasure x D = ∑ q, (H.generatorChain x q : ℚ) * H.pointMeasure D q := by
+  rw [generatorPointMeasure_apply]
   exact (H.sum_generatorChain_mul x (H.pointMeasure D)).symm
 
 end PointMeasure

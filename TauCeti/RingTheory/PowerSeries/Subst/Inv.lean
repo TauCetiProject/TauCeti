@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Catalan
 
 /-!
 # Power series with a left inverse for substitution
@@ -42,6 +43,9 @@ satisfies `y + a y² = X` by the quadratic identity `C = 1 + X C²`
 * `PowerSeries.map_substInvOfIsUnit`: coefficient maps commute with the explicit construction
   `substInvOfIsUnit` for any series with a unit linear coefficient; it is a compositional inverse
   when the constant coefficient is zero.
+* `PowerSeries.substInvOfIsUnit_add_C`: adding a constant to the input series does not change
+  `substInvOfIsUnit`, whose recursion only reads the coefficients of positive degree.
+  `PowerSeries.map_substInvOfIsUnit_add_C` combines this with a coefficient map.
 * `PowerSeries.substInvOfIsUnit_congr`: `substInvOfIsUnit` respects equality of the input series,
   independently of the `IsUnit` proof witnesses.
 * `PowerSeries.substInvOfIsUnit_ne_zero`: over a nontrivial ring the compositional inverse of a
@@ -90,14 +94,22 @@ theorem subst_eq_iff_eq_subst_substInvOfIsUnit {P : R⟦X⟧} (hP : constantCoef
   · rw [subst_comp_subst_apply hP₀ hQ, P.subst_substInvOfIsUnit_right hP hP', X_subst]
   · rw [subst_comp_subst_apply hQ hP₀, P.subst_substInvOfIsUnit_left hP hP', X_subst]
 
-/-- The coefficients of the explicit construction `substInvFun` commute with ring homomorphisms,
-for any series with an invertible linear coefficient. -/
-private theorem map_substInvFun {S : Type*} [CommRing S] (f : R →+* S) (P : R⟦X⟧)
-    [Invertible (coeff 1 P)] [Invertible (coeff 1 (P.map f))] (n : ℕ) :
-    f (substInvFun P n) = substInvFun (P.map f) n := by
-  have hinv : f (⅟(coeff 1 P)) = ⅟(coeff 1 (P.map f)) := by
+/-- The explicit construction `substInvOfIsUnit` respects equality of the input series,
+independently of the `IsUnit` proof witnesses. -/
+theorem substInvOfIsUnit_congr {P Q : R⟦X⟧} (h : P = Q)
+    (hP : IsUnit (coeff 1 P)) (hQ : IsUnit (coeff 1 Q)) :
+    P.substInvOfIsUnit hP = Q.substInvOfIsUnit hQ := by
+  subst h; rfl
+
+/-- The coefficients of the explicit construction `substInvFun` commute with ring homomorphisms
+and ignore the constant coefficient of the input series, for any series with an invertible linear
+coefficient. -/
+private theorem map_substInvFun_add_C {S : Type*} [CommRing S] (f : R →+* S) (P : R⟦X⟧) (c : S)
+    [Invertible (coeff 1 P)] [Invertible (coeff 1 (P.map f + C c))] (n : ℕ) :
+    f (substInvFun P n) = substInvFun (P.map f + C c) n := by
+  have hinv : f (⅟(coeff 1 P)) = ⅟(coeff 1 (P.map f + C c)) := by
     let _ : Invertible (f (coeff 1 P)) :=
-      ‹Invertible (coeff 1 (P.map f))›.copy _ (coeff_map f 1 P).symm
+      ‹Invertible (coeff 1 (P.map f + C c))›.copy _ (by simp)
     convert map_invOf f (coeff 1 P) using 1
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -105,22 +117,45 @@ private theorem map_substInvFun {S : Type*} [CommRing S] (f : R →+* S) (P : R�
     | 0, _ => simp [substInvFun]
     | 1, _ => simp [substInvFun, hinv]
     | m + 2, ih =>
-      have hS : HasSubst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) := by
-        refine .of_constantCoeff_zero' ?_
+      have hS0 : constantCoeff (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) = 0 := by
         rw [map_sum]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
         rcases i with ⟨_ | k, hk⟩
         · simp [substInvFun]
         · simp [map_pow]
+      have hS : HasSubst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) :=
+        .of_constantCoeff_zero' hS0
+      have hSf : HasSubst (map f (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val)) :=
+        .of_constantCoeff_zero' (by
+          rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply,
+            hS0, map_zero])
       have key : map f (P.subst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val)) =
           ((P.map f).subst (map f (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val))) :=
         map_subst hS P
       have hSm : map f (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) =
-          ∑ i : Fin (m + 2), C (substInvFun (P.map f) i.val) * X ^ i.val := by
+          ∑ i : Fin (m + 2), C (substInvFun (P.map f + C c) i.val) * X ^ i.val := by
         simp only [map_sum, map_mul, map_C, map_pow, map_X]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [ih i (by omega)]
-      rw [substInvFun, substInvFun, map_mul, map_neg, hinv, ← coeff_map, key, hSm]
+      rw [substInvFun, substInvFun, map_mul, map_neg, hinv, ← coeff_map, key, ← hSm,
+        subst_add hSf, subst_C, ← C_apply]
+      · congr 1
+        simp
       all_goals omega
+
+/-- Applying a ring homomorphism `f` to the coefficients commutes with the explicit construction
+`substInvOfIsUnit`, which moreover ignores the constant coefficient: the image under `f` of the
+construction for `P` is the construction for `P.map f + C c`, for any constant `c`. Only the linear
+coefficient of `P` needs to be a unit. -/
+theorem map_substInvOfIsUnit_add_C {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X⟧} (c : S)
+    (hP' : IsUnit (coeff 1 P)) :
+    (P.substInvOfIsUnit hP').map f =
+      (P.map f + C c).substInvOfIsUnit (by simpa [coeff_C] using hP'.map f) := by
+  have hPf : IsUnit (coeff 1 (P.map f + C c)) := by simpa [coeff_C] using hP'.map f
+  let := hP'.invertible
+  let := hPf.invertible
+  ext n
+  simp only [substInvOfIsUnit, substInv, coeff_map, coeff_mk]
+  exact map_substInvFun_add_C f P c n
 
 /-- Applying a ring homomorphism to the coefficients commutes with the explicit construction
 `substInvOfIsUnit`, for any series `P` whose linear coefficient is a unit; no condition on the
@@ -131,19 +166,21 @@ theorem map_substInvOfIsUnit {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X
     (hP' : IsUnit (coeff 1 P)) :
     (P.substInvOfIsUnit hP').map f =
       (P.map f).substInvOfIsUnit (by simpa only [coeff_map] using hP'.map f) := by
-  have hPf : IsUnit (coeff 1 (P.map f)) := by simpa only [coeff_map] using hP'.map f
-  let := hP'.invertible
-  let := hPf.invertible
-  ext n
-  simp only [substInvOfIsUnit, substInv, coeff_map, coeff_mk]
-  exact map_substInvFun f P n
+  rw [map_substInvOfIsUnit_add_C f 0 hP']
+  exact substInvOfIsUnit_congr (by simp) _ _
 
-/-- The explicit construction `substInvOfIsUnit` respects equality of the input series,
-independently of the `IsUnit` proof witnesses. -/
-theorem substInvOfIsUnit_congr {P Q : R⟦X⟧} (h : P = Q)
-    (hP : IsUnit (coeff 1 P)) (hQ : IsUnit (coeff 1 Q)) :
-    P.substInvOfIsUnit hP = Q.substInvOfIsUnit hQ := by
-  subst h; rfl
+/-- The explicit construction `substInvOfIsUnit` ignores the constant coefficient of the input
+series: adding a constant `c` to `P` does not change it. -/
+@[simp]
+theorem substInvOfIsUnit_add_C (P : R⟦X⟧) (c : R) (h : IsUnit (coeff 1 (P + C c))) :
+    (P + C c).substInvOfIsUnit h = P.substInvOfIsUnit (by simpa [coeff_C] using h) := by
+  have hP : IsUnit (coeff 1 P) := by simpa [coeff_C] using h
+  -- `map_substInvOfIsUnit_add_C` at the identity ring homomorphism, using `map_id` on both sides.
+  calc (P + C c).substInvOfIsUnit h
+      = (P.map (RingHom.id R) + C c).substInvOfIsUnit (by simpa [coeff_C] using hP) :=
+        substInvOfIsUnit_congr (by rw [map_id, id_eq]) _ _
+    _ = (P.substInvOfIsUnit hP).map (RingHom.id R) := (map_substInvOfIsUnit_add_C _ c hP).symm
+    _ = P.substInvOfIsUnit hP := by rw [map_id, id_eq]
 
 /-- Over a nontrivial commutative ring, the compositional inverse of a power series with unit
 linear coefficient is nonzero, its linear coefficient being a unit. -/
@@ -162,9 +199,8 @@ theorem substInvOfIsUnit_X_add_C_mul_X_sq (a : R) (h : IsUnit (coeff 1 (X + C a 
     (X + C a * X ^ 2).substInvOfIsUnit h =
       X * rescale (-a) (catalanSeries.map (Nat.castRingHom R)) := by
   -- the quadratic identity `C = 1 + X C²`, rescaled by `-a`
-  have hc := congrArg (fun f ↦ rescale (-a) (f.map (Nat.castRingHom R)))
-    catalanSeries_sq_mul_X_add_one
-  simp only [map_add, map_mul, map_pow, map_one, map_X, rescale_X, map_neg] at hc
+  have hc := congrArg (rescale (-a)) (X_mul_map_catalanSeries_sq_sub_add_one R)
+  simp only [map_add, map_sub, map_mul, map_pow, map_one, map_zero, rescale_X, map_neg] at hc
   generalize rescale (-a) (catalanSeries.map (Nat.castRingHom R)) = c at hc ⊢
   have hy : HasSubst (X * c) := .of_constantCoeff_zero' (by simp)
   refine (eq_substInvOfIsUnit_of_subst_eq_X _ (by simp) h hy ?_).symm

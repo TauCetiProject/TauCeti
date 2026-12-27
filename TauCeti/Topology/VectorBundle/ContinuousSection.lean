@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.FiberBundle.Trivial
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
 
 /-!
 # The Banach space of continuous sections of a vector bundle
@@ -50,6 +51,8 @@ each orbit is continuous since the base is compact.
   sup norm over a compact base.
 * `TauCeti.ContinuousSection.toSubmodule`: the identification with
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
+* The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
+  multiplication (`TauCeti.ContinuousSection.continuousMap_smul_apply`).
 * `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
@@ -192,6 +195,33 @@ theorem sub_apply (s t : ContinuousSection 𝕜 F E) (x : B) : (s - t) x = s x -
 
 theorem smul_apply (c : 𝕜) (s : ContinuousSection 𝕜 F E) (x : B) : (c • s) x = c • s x :=
   (rfl)
+
+/-! ### The module over the continuous functions -/
+
+/-- A continuous scalar function acts on a continuous section by pointwise multiplication. -/
+instance : SMul C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul f s := mk 𝕜 (fun x ↦ f x • s x) <| continuous_iff_continuousAt.2 fun _ ↦
+    f.continuous.continuousAt.smul_section s.continuous.continuousAt
+
+/-- The action of a continuous scalar function on a continuous section is pointwise. -/
+@[simp]
+theorem continuousMap_smul_apply (f : C(B, 𝕜)) (s : ContinuousSection 𝕜 F E) (x : B) :
+    (f • s) x = f x • s x :=
+  (rfl)
+
+/-- The continuous sections of a vector bundle over `B` form a module over the ring `C(B, 𝕜)` of
+continuous scalar functions, by pointwise multiplication. -/
+instance : Module C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  one_smul s := ext fun x ↦ by simp
+  mul_smul f g s := ext fun x ↦ by simp [mul_smul]
+  smul_zero f := ext fun x ↦ by simp
+  smul_add f s t := ext fun x ↦ by simp
+  add_smul f g s := ext fun x ↦ by simp [add_smul]
+  zero_smul s := ext fun x ↦ by simp
+
+/-- The action of the scalars is the action of the constant functions. -/
+instance : IsScalarTower 𝕜 C(B, 𝕜) (ContinuousSection 𝕜 F E) where
+  smul_assoc c f s := ext fun x ↦ by simp [mul_smul]
 
 /-! ### The sup norm -/
 
@@ -490,22 +520,12 @@ theorem continuous_compBundleMap_apply (s : ContinuousSection 𝕜 F E) :
     Continuous fun g ↦
       compBundleMap (A g) (fun s hs ↦ (hcont s hs).comp (.prodMk_right g)) s := by
   refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hΦ := hcont s s.continuous
-  -- The fibre norm of the difference of the transported sections is continuous in `(g, y)`.
-  have hΦ₀ : Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A g₀ q.2 (s (ψ g₀ q.2))) :=
-    hΦ.comp (continuous_const.prodMk continuous_snd)
-  have hD : Continuous fun q : G × N ↦
-      ‖A q.1 q.2 (s (ψ q.1 q.2)) - A g₀ q.2 (s (ψ g₀ q.2))‖ :=
-    (hΦ.sub_totalSpace 𝕜 hΦ₀).norm_bundle_of_continuousFiberNorm
-  -- By compactness of `N`, the difference is uniformly small for `g` near `g₀`.
-  have hunif : ∀ᶠ g in 𝓝 g₀, ∀ y ∈ (univ : Set N),
-      ‖A g y (s (ψ g y)) - A g₀ y (s (ψ g₀ y))‖ < ε / 2 :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦
-      hD.continuousAt.eventually (gt_mem_nhds (by simpa using half_pos hε))
-  filter_upwards [hunif] with g hg
+  -- By compactness of `N`, the transported sections converge uniformly in the fibre norm.
+  filter_upwards [(hcont s s.continuous).eventually_forall_norm_sub_lt 𝕜
+    (t := fun g y ↦ A g y (s (ψ g y))) g₀ (half_pos hε)] with g hg
   rw [dist_eq_norm]
   refine ((norm_le_iff (half_pos hε).le).2 fun y ↦ ?_).trans_lt (half_lt_self hε)
-  simpa using (hg y (mem_univ y)).le
+  simpa using (hg y).le
 
 include hcont in
 /-- **Joint continuity of transport along a continuous family of bundle maps.** Under the

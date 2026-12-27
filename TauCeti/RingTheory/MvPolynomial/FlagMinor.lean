@@ -149,7 +149,7 @@ noncomputable def flagDiagonalExponent (I : Finset (Fin n)) : Fin n ×ₗ Fin n 
 theorem flagDiagonalExponent_apply (I : Finset (Fin n)) (r c : Fin n) :
     flagDiagonalExponent I (toLex (r, c)) =
       if h : (c : ℕ) < #I then if I.orderEmbOfFin rfl ⟨c, h⟩ = r then 1 else 0 else 0 := by
-  rw [flagDiagonalExponent, Finsupp.finsetSum_apply]
+  rw [flagDiagonalExponent, sum_apply]
   split_ifs with hc hr
   · rw [Fintype.sum_eq_single ⟨c, hc⟩ fun d hd ↦ Finsupp.single_eq_of_ne fun h ↦ hd ?_]
     · simp [← hr]

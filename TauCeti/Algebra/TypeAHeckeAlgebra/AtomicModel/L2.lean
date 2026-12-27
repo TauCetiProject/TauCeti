@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR.L2
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
-import Mathlib.Tactic.Module
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The atomic tensor representation of the type-A Hecke algebra on `ℓ²`
@@ -63,14 +64,7 @@ noncomputable def l2SignedChecked :
     TypeAHeckeAlgebra 𝕜 q n →ₐ[𝕜] ℓ²(Fin n → ι, 𝕜) →L[𝕜] ℓ²(Fin n → ι, 𝕜) :=
   lift (fun i ↦ ((q⁻¹ : 𝕜ˣ) : 𝕜) •
       l2SignedCheckedR pos (q : 𝕜) (BraidGroup.strand i) (BraidGroup.strandSucc i))
-    (fun i ↦ ContinuousLinearMap.ext fun v ↦ by
-      have hq : (q : 𝕜) ≠ 0 := q.ne_zero
-      have hR := congr($(l2SignedCheckedR_mul_self pos (q : 𝕜) (BraidGroup.strand i)
-        (BraidGroup.strandSucc i)) v)
-      simp only [mul_apply_eq_comp, _root_.add_apply, _root_.smul_apply, one_apply_eq_self,
-        map_smul, Units.val_inv_eq_inv_val] at hR ⊢
-      rw [hR]
-      match_scalars <;> field_simp)
+    (fun i ↦ inv_smul_mul_self_of_mul_self q (l2SignedCheckedR_mul_self pos (q : 𝕜) _ _))
     (fun {i j} h ↦ ContinuousLinearMap.ext fun v ↦ by
       have hij : i ≠ j := by
         rintro rfl
@@ -121,8 +115,7 @@ theorem l2SignedChecked_star [hq : Fact (IsSelfAdjoint (q : 𝕜))] (x : TypeAHe
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨i, rfl⟩ := hy
-    have hinv : IsSelfAdjoint ((q⁻¹ : 𝕜ˣ) : 𝕜) := by
-      simpa only [Ring.inverse_unit] using hq.out.ringInverse
+    have hinv : IsSelfAdjoint ((q⁻¹ : 𝕜ˣ) : 𝕜) := Units.isSelfAdjoint_coe_inv hq.out
     rw [star_T, l2SignedChecked_T,
       (hinv.smul (isSelfAdjoint_l2SignedCheckedR pos hq.out _ _)).star_eq]
   | algebraMap r => simp [← algebraMap_star_comm]

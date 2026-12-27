@@ -317,7 +317,7 @@ theorem exists_eq_twist_iff_exists_lieEquiv (s : ι → ℤˣ) :
     simp only [LieEquiv.map_lie, map_smul, hr, smul_lie, lie_smul,
       root_lie_root_of_root_eq_add c' hk, smul_smul] at h
     have h' := congrArg (fun x ↦ (equivProd c' x).2 k) h
-    simp only [map_smul, equivProd_root, Prod.smul_snd, Finsupp.smul_apply,
+    simp only [map_smul, equivProd_root, Prod.smul_snd, smul_apply,
       Finsupp.single_eq_same, smul_eq_mul, mul_one] at h'
     rw [c.twist_structConst_of_root_eq_add s hs hk]
     have hi := Int.units_coe_mul_self (s i)

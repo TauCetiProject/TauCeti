@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Puncture.Coherence
 
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.EvaluationBasis
 
 /-!
 # Information sets of linear codes
@@ -18,10 +18,15 @@ extends to exactly one codeword. The inverse is a systematic encoder, without ma
 canonical choice of information coordinates.
 
 This file characterizes information sets by puncturing and shortening, constructs the
-restriction equivalence, and proves that every finite-length linear code has an information
-set of cardinality equal to its dimension. A set of that many coordinates is an information set
+restriction equivalence and the dual basis of the code (`TauCeti.IsInformationSet.basis`), and
+proves that every finite-length linear code has an information set of cardinality equal to its
+dimension. A set of that many coordinates is an information set
 exactly when no nonzero codeword vanishes on it. Information sets are preserved by coordinate
 reindexing. These results provide the intrinsic input for systematic matrix presentations.
+
+Applied in coordinates, they show that every subspace of a module with a finite basis `e` has a
+basis indexed by some of the indices of `e` whose coordinates are the matching `e`-coordinates
+(`Module.Basis.exists_basis_submodule_repr_eq`).
 
 ## References
 
@@ -192,21 +197,7 @@ canonical; finite-length codes are a special case. -/
 theorem exists_isInformationSet (C : LinearCode F ι) [FiniteDimensional F C] :
     ∃ s : Set ι, s.Finite ∧ IsInformationSet C s := by
   classical
-  let v : ι → Module.Dual F C := fun i ↦ (LinearMap.proj i).comp C.subtype
-  have hv : Submodule.span F (Set.range v) = ⊤ := by
-    apply Submodule.span_eq_top_of_ne_zero
-    intro x hx
-    have hx' : (x : ι → F) ≠ 0 := by simpa using hx
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx'
-    exact ⟨v i, Set.mem_range_self i, hi⟩
-  obtain ⟨s, _, _, hspan, hli⟩ :=
-    exists_linearIndepOn_extension (linearIndepOn_empty F v) (Set.empty_subset Set.univ)
-  have hs : Submodule.span F (Set.range fun i : s ↦ v i) = ⊤ := by
-    rw [← Set.image_eq_range]
-    apply top_unique
-    rw [← hv]
-    exact Submodule.span_le.mpr (by simpa using hspan)
-  let b : Module.Basis s F (Module.Dual F C) := Module.Basis.mk hli hs.ge
+  obtain ⟨s, b, -, hb⟩ := C.exists_basis_dual_proj_comp_subtype (linearIndepOn_empty F _)
   have : Finite s := Module.Finite.finite_basis b
   let e : C ≃ₗ[F] (s → F) := (Module.evalEquiv F C).trans b.dualBasis.equivFun
   have he : ∀ x : C, e x = fun i : s ↦ (x : ι → F) i := by
@@ -214,10 +205,30 @@ theorem exists_isInformationSet (C : LinearCode F ι) [FiniteDimensional F C] :
     funext i
     simp only [e, LinearEquiv.trans_apply, Module.Basis.dualBasis_equivFun,
       Module.evalEquiv_apply, Module.Dual.eval_apply]
-    exact congrArg (fun f : Module.Dual F C ↦ f x) (Module.Basis.mk_apply hli hs.ge i)
+    exact congrArg (fun f : Module.Dual F C ↦ f x) (hb i).symm
   refine ⟨s, Set.toFinite s, ?_⟩
   rw [isInformationSet_def, ← funext he]
   exact e.bijective
+
+/-- The basis of a code dual to a finite information set `s`: its `j`-th vector is the codeword
+whose restriction to `s` is the `j`-th standard basis vector. Its coordinates are the
+coordinates at `s`. -/
+noncomputable def IsInformationSet.basis {C : LinearCode F ι} {s : Set ι} [Finite s]
+    (h : IsInformationSet C s) : Module.Basis s F C :=
+  (Pi.basisFun F s).map h.equiv.symm
+
+/-- The vectors of the basis dual to an information set are the encodings of the standard basis
+vectors. -/
+theorem IsInformationSet.basis_apply [DecidableEq ι] {C : LinearCode F ι} {s : Set ι} [Finite s]
+    (h : IsInformationSet C s) (j : s) : h.basis j = h.equiv.symm (Pi.single j 1) := by
+  simp [IsInformationSet.basis]
+
+/-- The coordinates of a codeword in the basis dual to an information set are its retained
+coordinates. -/
+@[simp]
+theorem IsInformationSet.basis_repr_apply {C : LinearCode F ι} {s : Set ι} [Finite s]
+    (h : IsInformationSet C s) (x : C) (j : s) : h.basis.repr x j = (x : ι → F) j := by
+  simp [IsInformationSet.basis]
 
 /-- A coordinate reindexing carries an information set to its inverse image. -/
 theorem IsInformationSet.reindex {C : LinearCode F ι} {s : Set ι}
@@ -239,3 +250,19 @@ theorem isInformationSet_reindex_iff {C : LinearCode F ι} {s : Set ι}
   · exact fun h ↦ h.reindex e
 
 end TauCeti
+
+namespace Module.Basis
+
+variable {F ι : Type*} [Field F]
+
+/-- Every subspace `W` of a module with a finite basis `e` has a basis indexed by a set `s` of
+indices of `e`, whose coordinate functionals are the `e`-coordinates at `s`: the basis dual to an
+information set of the image of `W` in coordinates. -/
+theorem exists_basis_submodule_repr_eq [Finite ι] {N : Type*} [AddCommGroup N] [Module F N]
+    (e : Basis ι F N) (W : Submodule F N) :
+    ∃ (s : Set ι) (b : Basis s F W), ∀ (x : W) (j : s), b.repr x j = e.repr x j := by
+  obtain ⟨s, -, hs⟩ := TauCeti.exists_isInformationSet (W.map e.equivFun.toLinearMap)
+  refine ⟨s, hs.basis.map (e.equivFun.submoduleMap W).symm, fun x j ↦ ?_⟩
+  simp
+
+end Module.Basis

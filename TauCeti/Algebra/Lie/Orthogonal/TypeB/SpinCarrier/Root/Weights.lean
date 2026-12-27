@@ -143,7 +143,7 @@ theorem rootGeneratorWeight_mem_nontrivialAdjointWeights (k : Fin (n + 1) ⊕ Fi
   · intro h
     have hdiag := congrArg
       (fun c : Multiplicative (Fin (n + 1) →₀ ℤ) ↦ Multiplicative.toAdd c (Sum.elim id id k)) h
-    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, Finsupp.zero_apply] at hdiag
+    simp only [SplitTorus.toAdd_weightCharacter, toAdd_one, zero_apply] at hdiag
     cases k <;> simp at hdiag
   · intro hbot
     have hv := rootVector_mem_adjointWeightSpace n k

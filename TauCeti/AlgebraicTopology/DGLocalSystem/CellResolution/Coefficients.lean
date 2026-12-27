@@ -178,7 +178,7 @@ theorem cycleCellCocycle_coefficientDifferential_single_inl (α : 𝓕) :
         (Finsupp.single (Sum.inl ()) α) =
       Finsupp.single (Sum.inl ()) (𝓕.differential α) := by
   ext z
-  rw [← sub_eq_zero, ← Finsupp.sub_apply]
+  rw [← sub_eq_zero, ← sub_apply]
   exact (cycleCellCocycle R n x hx hdx).coefficientDifferential_single_sub_apply_of_m_eq_zero
     𝓕.isDGRightModule _ α (by simp)
 
@@ -257,7 +257,8 @@ private theorem coefficientCochainComplexXEquiv_inlX (t : ℤ)
 private def sndX (t : ℤ) :
     (𝒦).X t →ₗ[R] (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule ((n : ℤ) + 1)).X t :=
   (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t).symm.toLinearMap ∘ₗ
-    ((Finsupp.lapply (R := R) (M := 𝓕) (Sum.inr ()) ∘ₗ
+    ((({ toFun f := f (Sum.inr ()), map_add' _ _ := rfl, map_smul' _ _ := rfl } :
+        (Unit ⊕ Unit →₀ 𝓕) →ₗ[R] 𝓕) ∘ₗ
       (rowFiniteTotalGrading 𝓕.grading ι t).subtype).codRestrict
         _ fun f ↦ by rw [LinearMap.comp_apply]; exact apply_inr_mem 𝓕 f.property) ∘ₗ
     (𝒦e t).toLinearMap
@@ -266,8 +267,8 @@ private theorem shiftedModuleComplexXEquiv_sndX (t : ℤ) (f : (𝒦).X t) :
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t (sndX 𝓕 hx hdx t f) : 𝓕) =
       (𝒦e t f : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
   simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lapply_apply,
-    Submodule.coe_subtype]
+    LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype]
+  rfl
 
 /-- **The inclusion of the `0`-cell**: the morphism of complexes from `𝓕` to the twisted complex
 of `TauCeti.cycleCellCocycle R n x` with coefficients in `𝓕` sending `α` to `α e₀`. -/

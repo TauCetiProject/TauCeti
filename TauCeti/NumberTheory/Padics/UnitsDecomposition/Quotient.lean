@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.Topology.Algebra.Group.Torsion
 
@@ -18,7 +19,9 @@ by the chosen generator becomes translation by `+1`, as used in continuous diffe
 
 The finite factor is the image of `padicUnitsSection p`: the `(p - 1)`-st roots of unity for
 odd primes, but `{±1}` at `2`. In particular the dyadic quotient removes the sign factor,
-not merely the trivial group of first roots of unity.
+not merely the trivial group of first roots of unity. Its exponent divides `φ(q)`, `q = p` for odd
+`p` and `q = 4` for `p = 2`, so a homomorphism to `ℤ_[p]ˣ` has finite order exactly when each of its
+values does (`isOfFinOrder_monoidHom_padicIntUnits_iff`).
 
 We use the logarithmic splitting `padicIntUnitsEquivZModUnitsProd` and the general topological
 torsion-quotient construction `quotientTorsionContinuousMulEquiv`.
@@ -80,6 +83,25 @@ theorem torsion_padicIntUnits_eq_range_section :
     exact hu
   · rintro ⟨δ, rfl⟩
     simp
+
+variable {p} in
+/-- **A homomorphism to `ℤ_pˣ` has finite order exactly when each of its values does.** The
+torsion of `ℤ_pˣ` consists of roots of unity of order dividing `φ(q)`, `q = p` for odd `p` and
+`q = 4` for `p = 2`, so such a homomorphism with values of finite order has `φ(q)`-th power `1`. -/
+theorem isOfFinOrder_monoidHom_padicIntUnits_iff {G : Type*} [MulOneClass G]
+    (ψ : G →* ℤ_[p]ˣ) : IsOfFinOrder ψ ↔ ∀ g, IsOfFinOrder (ψ g) := by
+  rw [MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one]
+  refine ⟨fun ⟨n, hn, hψn⟩ g ↦ isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, hψn g⟩, fun h ↦
+    ⟨(p ^ padicUnitsDepth p).totient, Nat.totient_pos.2 (pow_pos (Fact.out : p.Prime).pos _),
+      fun g ↦ ?_⟩⟩
+  obtain ⟨δ, hδ⟩ : ψ g ∈ (padicUnitsSection p).range := by
+    rw [← torsion_padicIntUnits_eq_range_section, mem_torsion]
+    exact h g
+  rw [← hδ, padicUnitsSection_pow_totient]
+
+/-- The torsion subgroup of the p-adic units is finite, including at `p = 2`. -/
+instance finite_torsion_padicIntUnits : Finite (torsion ℤ_[p]ˣ) :=
+  finite_torsion_of_mulEquiv (unitsTorsionDecomposition p).toMulEquiv
 
 /-- The topological logarithmic coordinate on the units modulo their full torsion subgroup. -/
 noncomputable def padicIntUnitsQuotientTorsionEquiv :

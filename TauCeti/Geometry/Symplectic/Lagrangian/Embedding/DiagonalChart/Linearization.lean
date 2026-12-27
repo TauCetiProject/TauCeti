@@ -18,7 +18,7 @@ Let `σ` be a two-form on a manifold `M` and let `φ : U ≃ V` be a chart from 
 `M × M` to an open set `V` of `T*M` which sends each diagonal point `(x, x)` to the zero covector
 at `x`, with normal identification `(u, v) ↦ σ(·, v - u)` at `(x, x)`: the vertical part of
 `dφ(u, v)` in the splitting `T_(0_x)(T*M) ≅ T_x M × T*_x M` is the covector `σ(·, v - u)`. The
-Weinstein chart of the diagonal of a compact symplectic manifold is such a chart
+Weinstein chart of the diagonal of a symplectic manifold, compact or not, is such a chart
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). In it, a map
 `k` of `M` close to the identity is read as the one-form `θ` whose graph `φ` carries onto the graph
 of `k` (`Diffeomorph.exists_contMDiff_symm_section_eq_graph`).

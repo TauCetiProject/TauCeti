@@ -109,6 +109,14 @@ section CommRing
 
 variable {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime]
 
+/-- The new cyclotomic factor reduces to `p` modulo the full relation at level `n`. -/
+theorem X_pow_sub_one_dvd_cyclotomic_prime_pow_sub (n : ℕ) :
+    (X ^ p ^ n - 1 : R[X]) ∣ cyclotomic (p ^ (n + 1)) R - p := by
+  rw [cyclotomic_prime_pow_eq_geom_sum hp.out]
+  have h : (∑ _ ∈ Finset.range p, (1 : R[X])) = p := by simp
+  rw [← h, ← Finset.sum_sub_distrib]
+  exact Finset.dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one _ _
+
 /-- `ω_{n+1} = ξ_{n+1} ω_n`, that is,
 `Φ_{p ^ (n + 1)}(X + 1) ((1 + X) ^ p ^ n - 1) = (1 + X) ^ p ^ (n + 1) - 1`. -/
 theorem cyclotomic_prime_pow_comp_X_add_one_mul (n : ℕ) :

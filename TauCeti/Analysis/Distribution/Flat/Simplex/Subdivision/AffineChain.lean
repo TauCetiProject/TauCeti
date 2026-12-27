@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.AffineChain
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
+import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 
 /-!
 # Currents of affine chains in a coordinate simplex
@@ -69,12 +70,10 @@ theorem isNormal_vertexCurrent (v : V[k, m]) : IsNormal (vertexCurrent v) := by
 /-- An affine simplex current is supported in the target coordinate simplex. -/
 theorem dsupport_vertexCurrent_subset (v : V[k, m]) :
     dsupport (vertexCurrent v) ⊆ fullSimplex m := by
+  rw [vertexCurrent_def]
   obtain ⟨L, hL⟩ := exists_lipschitzWith_coordinateAffineMap v
-  exact (dsupport_lipschitzPushforward_subset (isNormal_simplexCurrent k ⊤)
-    (isCompact_dsupport_simplexCurrent k) (by simp)
-    hL.lipschitzOnWith univ_mem).trans
-      (image_subset_iff.2 ((mapsTo_coordinateAffineMap v).mono
-        (dsupport_simplexCurrent_subset _) subset_rfl))
+  exact (dsupport_lipschitzPushforward_simplexCurrent_subset hL.lipschitzOnWith).trans
+    (image_subset_iff.2 (mapsTo_coordinateAffineMap v))
 
 /-- An affine simplex current has compact support. -/
 theorem isCompact_dsupport_vertexCurrent (v : V[k, m]) : IsCompact (dsupport (vertexCurrent v)) :=

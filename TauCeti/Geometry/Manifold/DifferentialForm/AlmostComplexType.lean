@@ -50,8 +50,9 @@ and it holds at boundary and corner points as well.
 
 ## Main declarations
 
-* `IsSmoothForm.alternatingDerivation`: the derivation along a `C^n` endomorphism field preserves
-  `C^n` forms.
+* `IsSmoothForm.alternatingDerivation`, `ContMDiffWithinAt.alternatingDerivation_sectionAlong`: the
+  derivation along a `C^n` endomorphism field preserves `C^n` forms, and `C^n` families of forms
+  along a map.
 * `ContMDiffSection.alternatingDerivation`, `ContMDiffSection.realAlternatingDerivation`: the
   derivation of complex- and real-valued smooth forms along a smooth endomorphism field of the
   tangent bundle.
@@ -65,9 +66,14 @@ and it holds at boundary and corner points as well.
   the type decomposition.
 * `TauCeti.SmoothAlmostComplexStructure.map_eq_of_forall_isOfType`: additive maps agreeing on the
   forms of each type agree.
+* `TauCeti.SmoothAlmostComplexStructure.typeProjection_eq_zero_of_alternatingDerivation_eq_smul`:
+  an eigenform of the derivation of `J` has no component of a type of another eigenvalue.
 * `TauCeti.SmoothForm.isOfType_one_zero_iff_eigenspace_le_ker`,
   `TauCeti.SmoothForm.isOfType_zero_one_iff_eigenspace_le_ker`: one-forms of type `(1,0)` and
   `(0,1)` through their complex-linear extensions to the complexified tangent spaces.
+* `TauCeti.SmoothForm.isOfType_one_one_iff`,
+  `TauCeti.SmoothForm.isOfType_mapCoeff_ofRealCLM_one_one_iff`: a two-form, or the complexification
+  of a real two-form, has type `(1,1)` exactly when it is invariant under `J`.
 * `TauCeti.SmoothAlmostComplexStructure.mapCoeff_typeProjection_of_map_smul_conj`: conjugation.
 * `TauCeti.SmoothAlmostComplexStructure.mpullback_typeProjection`: pullback along
   pseudoholomorphic maps.
@@ -76,6 +82,8 @@ and it holds at boundary and corner points as well.
   `mpullbackType_comp`.
 * `TauCeti.SmoothForm.IsOfType.alternatingDerivation_fderivWithin_inChartAt`: the derivative of
   the type equation in a chart.
+* `TauCeti.SmoothForm.IsOfType.inChartAt`: chart coordinates preserve the type for the almost
+  complex structure read in the chart.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero`,
   `TauCeti.SmoothForm.IsOfType.mextDerivₗ_eq_typeProjection_add`: the exterior derivative of a form
   of type `(p,q)` splits into its four bidegrees.
@@ -84,6 +92,9 @@ and it holds at boundary and corner points as well.
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
   Sections 1.2 and 2.6.
+* [Paul-Lez/HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicGeometry/Hodge/HolomorphicPoincare.lean#L146),
+  `chartEvaluation_fixedChartTransition`, describes the related covariance of form evaluation
+  under holomorphic chart transitions.
 -/
 
 public section
@@ -102,13 +113,14 @@ namespace TauCeti
 variable [IsManifold I 1 M]
 
 /-- In the trivialization of the tangent bundle at `x₀`, the coordinates of the derivation of a
-form along an endomorphism field are the derivative of pullback at the identity, applied to the
-coordinates of the form in the direction of the coordinates of the endomorphism. -/
+form `φ` on `T_y M` along an endomorphism field are the derivative of pullback at the identity,
+applied to the coordinates of the form in the direction of the coordinates of the endomorphism. -/
 theorem inCoordinates_alternatingDerivation
-    (A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x) (φ : RoughForm I M F k) (x₀ y : M)
+    (A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x) (x₀ y : M)
+    (φ : TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y)
     (hy : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
-    ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y ((A y).alternatingDerivation (φ y)) =
-      (ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y (φ y)).fderivCompContinuousLinearMap
+    ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y ((A y).alternatingDerivation φ) =
+      (ContinuousAlternatingMap.inCoordinates E F x₀ y x₀ y φ).fderivCompContinuousLinearMap
         (.id ℝ E) (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
           x₀ y x₀ y (A y)) := by
   rw [← ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
@@ -118,31 +130,36 @@ theorem inCoordinates_alternatingDerivation
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.coe_comp, Function.comp_apply]
   exact (Trivialization.symmL_continuousLinearMapAt _ hy _).symm
 
-/-- The derivation of a `C^n` form along a `C^n` endomorphism field of the tangent bundle is
-`C^n`, within an arbitrary set. -/
-theorem _root_.ContMDiffWithinAt.alternatingDerivation_form {n : WithTop ℕ∞} {s : Set M} {x : M}
-    {A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x} {φ : RoughForm I M F k}
-    (hA : ContMDiffWithinAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)) s x)
-    (hφ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) s x) :
-    ContMDiffWithinAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y ((A y).alternatingDerivation (φ y))) s x := by
+/-- The derivation of a `C^n` family of forms along a map `b : N → M`, by a `C^n` endomorphism
+field of the tangent bundle read along the same map, is `C^n`, within an arbitrary set. For `b` the
+identity this is the derivation of a `C^n` form; for `b` the projection of the bundle of forms it is
+the fibrewise derivation as a map of total spaces. -/
+theorem _root_.ContMDiffWithinAt.alternatingDerivation_sectionAlong {EN HN N : Type*}
+    [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : WithTop ℕ∞}
+    {b : N → M} {s : Set N} {z₀ : N} {A : (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x}
+    {φ : (z : N) → TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Bundle.Trivial M F (b z)}
+    (hA : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) s z₀)
+    (hφ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z) (φ z)) s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z)
+        ((A (b z)).alternatingDerivation (φ z))) s z₀ := by
   rw [contMDiffWithinAt_hom_bundle] at hA
   rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
   refine ⟨hφ.1, ?_⟩
   have h := ((ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM F
     (ContinuousLinearMap.id ℝ E) (ι := Fin k)).contDiff.comp_contMDiffWithinAt hφ.2).clm_apply hA.2
-  have heq : (fun y ↦ ContinuousAlternatingMap.inCoordinates E F x y x y
-      ((A y).alternatingDerivation (φ y))) =ᶠ[𝓝 x]
-      (fun y ↦ (ContinuousAlternatingMap.inCoordinates E F x y x y
-        (φ y)).fderivCompContinuousLinearMap (.id ℝ E)
-          (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-            x y x y (A y))) := by
-    filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) x)] with y hy
-    exact inCoordinates_alternatingDerivation A φ x y hy
-  exact h.congr_of_eventuallyEq (heq.filter_mono nhdsWithin_le_nhds) heq.eq_of_nhds
+  refine h.congr_of_eventuallyEq ?_ (inCoordinates_alternatingDerivation A _ _ (φ z₀)
+    (FiberBundle.mem_baseSet_trivializationAt E _ _))
+  filter_upwards [hφ.1.continuousWithinAt.preimage_mem_nhdsWithin
+    ((trivializationAt E (TangentSpace I) (b z₀)).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (b z₀)))] with z hz
+  exact inCoordinates_alternatingDerivation A _ _ (φ z) hz
 
 /-- The derivation of a `C^n` form along a `C^n` endomorphism field of the tangent bundle is a
 `C^n` form. -/
@@ -153,7 +170,7 @@ theorem IsSmoothForm.alternatingDerivation {n : WithTop ℕ∞}
     IsSmoothForm I n (fun y ↦ (A y).alternatingDerivation (φ y)) := by
   rw [isSmoothForm_def] at hφ ⊢
   exact fun y ↦ contMDiffWithinAt_univ.mp
-    ((hA y).contMDiffWithinAt.alternatingDerivation_form (hφ y).contMDiffWithinAt)
+    ((hA y).contMDiffWithinAt.alternatingDerivation_sectionAlong (hφ y).contMDiffWithinAt)
 
 end TauCeti
 
@@ -280,6 +297,20 @@ theorem isOfType_zero_one_iff {α : SmoothForm I M F 1} :
     α.IsOfType J 0 1 ↔ ∀ x v, α.val x ![J x v] = -Complex.I • α.val x ![v] := by
   simp only [isOfType_iff_forall, ContinuousAlternatingMap.isOfType_zero_one_iff, true_and]
 
+/-- A smooth two-form has type `(1,1)` exactly when it is invariant under `J` at every point. -/
+theorem isOfType_one_one_iff {α : SmoothForm I M F 2} :
+    α.IsOfType J 1 1 ↔
+      ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w] :=
+  isOfType_iff_forall.trans <| (and_iff_right rfl).trans <| forall_congr' fun x ↦
+    ContinuousAlternatingMap.isOfType_one_one_iff (J.apply_apply x)
+
+/-- The complexification of a real two-form has type `(1,1)` exactly when the form is invariant
+under `J` at every point. -/
+theorem isOfType_mapCoeff_ofRealCLM_one_one_iff {α : SmoothForm I M ℝ 2} :
+    (α.mapCoeff Complex.ofRealCLM).IsOfType J 1 1 ↔
+      ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w] := by
+  simp [isOfType_one_one_iff]
+
 /-- A smooth one-form has type `(1,0)` exactly when, at every point, its complex-linear extension
 vanishes on the complexified tangent vectors of type `(0,1)`. -/
 theorem isOfType_one_zero_iff_eigenspace_le_ker {α : SmoothForm I M F 1} :
@@ -319,6 +350,12 @@ theorem mem_typeForms (p q : ℕ) (φ : SmoothForm I M F (p + q)) :
     φ ∈ J.typeForms p q ↔ φ.IsOfType J p q := by
   simp [typeForms, SmoothForm.isOfType_iff]
 
+/-- A smooth form has type `(p,q)` exactly when its value at every point lies in the forms of
+type `(p,q)` for the almost complex structure of that tangent space. -/
+theorem mem_typeForms_iff_forall_mem (p q : ℕ) (φ : SmoothForm I M F (p + q)) :
+    φ ∈ J.typeForms p q ↔ ∀ x, φ.val x ∈ (J.toEndomorphism x).typeForms p q := by
+  simp [SmoothForm.isOfType_iff_forall]
+
 /-- The projection of complex-valued smooth `k`-forms onto the forms of type `(p,q)` for `J`. It
 is the fibrewise type polynomial evaluated at the derivation induced by `J`, and it vanishes
 unless `p + q = k`. -/
@@ -333,10 +370,6 @@ theorem coe_typeProjection (p q : ℕ) (φ : SmoothForm I M F k) :
   rw [typeProjection, ContMDiffSection.aeval_alternatingDerivation_apply,
     ContinuousLinearMap.typeProjection_eq_aeval]
 
-private theorem square_neg_apply (x : M) (v : TangentSpace I x) :
-    J.toEndomorphism x (J.toEndomorphism x v) = -v :=
-  J.apply_apply x v
-
 /-- Every complex-valued smooth form is the sum of its components of each type. -/
 theorem sum_typeProjection (φ : SmoothForm I M F k) :
     ∑ pq ∈ Finset.antidiagonal k, J.typeProjection pq.1 pq.2 φ = φ := by
@@ -349,7 +382,7 @@ theorem isOfType_typeProjection (hpq : p + q = k) (φ : SmoothForm I M F k) :
     (J.typeProjection p q φ).IsOfType J p q :=
   SmoothForm.isOfType_iff_forall.2 ⟨hpq, fun x ↦ by
     simpa only [coe_typeProjection] using
-      ContinuousLinearMap.isOfType_typeProjection (J.square_neg_apply x) hpq (φ.val x)⟩
+      ContinuousLinearMap.isOfType_typeProjection (J.apply_apply x) hpq (φ.val x)⟩
 
 /-- Two additive maps out of the smooth `k`-forms agree if they agree on the forms of each type
 `(p,q)`, `p + q = k`. -/
@@ -376,7 +409,7 @@ theorem map_eq_zero_of_forall_isOfType {G 𝓕 : Type*} [AddCommMonoid G]
 theorem typeProjection_eq_zero (hpq : p + q ≠ k) :
     (J.typeProjection p q : Module.End ℂ (SmoothForm I M F k)) = 0 := by
   ext φ x : 3
-  simp [ContinuousLinearMap.typeProjection_eq_zero (J.square_neg_apply x) hpq]
+  simp [ContinuousLinearMap.typeProjection_eq_zero (J.apply_apply x) hpq]
 
 /-- The type projections of smooth forms are complementary idempotents. -/
 @[simp]
@@ -385,7 +418,17 @@ theorem typeProjection_typeProjection (φ : SmoothForm I M F k) :
       if (p', q') = (p, q) then J.typeProjection p q φ else 0 := by
   refine Subtype.ext <| funext fun x ↦ ?_
   split_ifs with h <;>
-  simp [ContinuousLinearMap.typeProjection_typeProjection (J.square_neg_apply x), h]
+  simp [ContinuousLinearMap.typeProjection_typeProjection (J.apply_apply x), h]
+
+/-- The type-`(p,q)` component of an eigenform of the derivation induced by `J` vanishes unless its
+eigenvalue is `(p - q) * I`, the eigenvalue on the forms of type `(p,q)`. -/
+theorem typeProjection_eq_zero_of_alternatingDerivation_eq_smul {c : ℂ}
+    (hφ : J.toEndomorphism.alternatingDerivation φ = c • φ) (hc : c ≠ ((p : ℂ) - q) * Complex.I) :
+    J.typeProjection p q φ = 0 := by
+  refine Subtype.ext <| funext fun x ↦ ?_
+  rw [coe_typeProjection]
+  exact (J.toEndomorphism x).typeProjection_eq_zero_of_alternatingDerivation_eq_smul
+    (J.apply_apply x) (congrArg (·.val x) hφ) hc
 
 end SmoothAlmostComplexStructure
 
@@ -489,13 +532,6 @@ end SmoothAlmostComplexStructure
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
 
-omit [IsManifold I ∞ M] in
-/-- At every point, a coefficient map of a rough form composes its value with the map. -/
-private theorem mapCoeff_eq_compContinuousAlternatingMap (L : F →L[ℝ] G) (φ : RoughForm I M F k)
-    (x : M) : RoughForm.mapCoeff L φ x = L.compContinuousAlternatingMap (φ x) := by
-  ext v
-  simp
-
 namespace SmoothAlmostComplexStructure
 
 variable (J : SmoothAlmostComplexStructure I M) {p q : ℕ}
@@ -506,7 +542,7 @@ theorem mapCoeff_typeProjection {L : F →L[ℝ] G} (hL : ∀ (c : ℂ) v, L (c 
     SmoothForm.mapCoeff L (J.typeProjection p q φ) =
       J.typeProjection p q (SmoothForm.mapCoeff L φ) :=
   Subtype.ext <| funext fun x ↦ by
-    simp [mapCoeff_eq_compContinuousAlternatingMap,
+    simp [-SmoothForm.coe_mapCoeff, SmoothForm.mapCoeff_val_apply,
       ContinuousLinearMap.typeProjection_compContinuousAlternatingMap hL]
 
 /-- A conjugate-linear coefficient map, such as complex conjugation, sends the type-`(p,q)`
@@ -516,7 +552,7 @@ theorem mapCoeff_typeProjection_of_map_smul_conj {L : F →L[ℝ] G}
     SmoothForm.mapCoeff L (J.typeProjection p q φ) =
       J.typeProjection q p (SmoothForm.mapCoeff L φ) :=
   Subtype.ext <| funext fun x ↦ by
-    simp [mapCoeff_eq_compContinuousAlternatingMap,
+    simp [-SmoothForm.coe_mapCoeff, SmoothForm.mapCoeff_val_apply,
       ContinuousLinearMap.typeProjection_compContinuousAlternatingMap_of_map_smul_conj hL]
 
 end SmoothAlmostComplexStructure
@@ -529,7 +565,7 @@ variable {φ : SmoothForm I M F k} {J : SmoothAlmostComplexStructure I M} {p q :
 theorem IsOfType.mapCoeff {L : F →L[ℝ] G} (hL : ∀ (c : ℂ) v, L (c • v) = c • L v)
     (h : φ.IsOfType J p q) : (mapCoeff L φ).IsOfType J p q :=
   isOfType_iff_forall.2 ⟨h.1, fun x ↦ by
-    rw [coe_mapCoeff, mapCoeff_eq_compContinuousAlternatingMap]
+    rw [mapCoeff_val_apply]
     exact (h.apply x).compContinuousAlternatingMap hL⟩
 
 /-- A conjugate-linear coefficient map, such as complex conjugation, exchanges the types `(p,q)`
@@ -538,7 +574,7 @@ theorem IsOfType.mapCoeff_of_map_smul_conj {L : F →L[ℝ] G}
     (hL : ∀ (c : ℂ) v, L (c • v) = conj c • L v) (h : φ.IsOfType J p q) :
     (SmoothForm.mapCoeff L φ).IsOfType J q p :=
   isOfType_iff_forall.2 ⟨by rw [add_comm, h.1], fun x ↦ by
-    rw [coe_mapCoeff, mapCoeff_eq_compContinuousAlternatingMap]
+    rw [mapCoeff_val_apply]
     exact (h.apply x).compContinuousAlternatingMap_of_map_smul_conj hL⟩
 
 end SmoothForm
@@ -630,15 +666,16 @@ namespace SmoothForm
 
 variable {J : SmoothAlmostComplexStructure I M} {φ : SmoothForm I M F k} {p q P Q : ℕ}
 
-/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` satisfies the type
-equation for the almost complex structure read in the chart. -/
-private theorem IsOfType.fderivCompContinuousLinearMap_inChartAt (hφ : φ.IsOfType J p q)
+/-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)`
+for the almost complex structure read in that chart. -/
+theorem IsOfType.inChartAt (hφ : φ.IsOfType J p q)
     (x : M) {z : E} (hz : z ∈ (extChartAt I x).target) :
-    (RoughForm.inChartAt φ.val x z).fderivCompContinuousLinearMap (.id ℝ E) (J.inChart x z) =
-      (((p : ℂ) - q) * Complex.I) • RoughForm.inChartAt φ.val x z := by
+    (RoughForm.inChartAt φ.val x z).IsOfType (J.inChart x z) p q := by
+  refine ContinuousAlternatingMap.isOfType_iff.2 ⟨hφ.1, ?_⟩
+  rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap]
   have hy := (extChartAt I x).map_target hz
   have hy' := TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
-  have h₁ := inCoordinates_alternatingDerivation (fun y ↦ J.toEndomorphism y) φ.val x _ hy'
+  have h₁ := inCoordinates_alternatingDerivation (fun y ↦ J.toEndomorphism y) x _ (φ.val _) hy'
   have h₂ := RoughForm.inCoordinates_eq_inChartAt ((((p : ℂ) - q) * Complex.I) • φ.val) hy
   have h₃ := RoughForm.inCoordinates_eq_inChartAt φ.val hy
   rw [(hφ.apply _).alternatingDerivation_eq] at h₁
@@ -670,8 +707,10 @@ theorem IsOfType.alternatingDerivation_fderivWithin_inChartAt (hφ : φ.IsOfType
     (ContinuousLinearMap.id ℝ E) (ι := Fin k)
   have heq : (fun z ↦ G (RoughForm.inChartAt φ.val x z) (J.inChart x z)) =ᶠ[𝓝[Set.range I] z₀]
       fun z ↦ (((p : ℂ) - q) * Complex.I) • RoughForm.inChartAt φ.val x z := by
-    filter_upwards [extChartAt_target_mem_nhdsWithin x] with z hz using
-      hφ.fderivCompContinuousLinearMap_inChartAt x hz
+    filter_upwards [extChartAt_target_mem_nhdsWithin x] with z hz
+    have h := (hφ.inChartAt x hz).alternatingDerivation_eq
+    rw [ContinuousLinearMap.alternatingDerivation_eq_fderivCompContinuousLinearMap] at h
+    simpa only [G, ContinuousAlternatingMap.fderivCompContinuousLinearMapCLM_apply] using h
   have h := (I.uniqueDiffOn.uniqueDiffWithinAt (Set.mem_range_self _)).eq
     ((G.hasFDerivWithinAt_of_bilinear hd.hasFDerivWithinAt
       (J.differentiableWithinAt_inChart x).hasFDerivWithinAt).congr_of_eventuallyEq heq.symm

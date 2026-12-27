@@ -56,7 +56,7 @@ variable {R : Type*} [CommRing R]
 exponents vanishing at `k`: it agrees with `Λ` on these exponents and pairs `e_k` with them by
 `l`, namely `Λ'(a, b) = Λ(a°, b°) + a_k * l(b°) - b_k * l(a°)` with `a° = a - a_k e_k`. -/
 noncomputable def exchange (Λ : LinearMap.BilinForm R (I →₀ R)) (k : I)
-    (l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker) : LinearMap.BilinForm R (I →₀ R) :=
+    (l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker) : LinearMap.BilinForm R (I →₀ R) :=
   let erase : (I →₀ R) →ₗ[R] I →₀ R :=
     { Finsupp.eraseAddHom k with
       map_smul' := fun r a ↦ by
@@ -65,12 +65,13 @@ noncomputable def exchange (Λ : LinearMap.BilinForm R (I →₀ R)) (k : I)
         simp [Finsupp.eraseAddHom, Finsupp.erase_apply] }
   let l' := l ∘ₗ erase.codRestrict _ fun _ ↦ LinearMap.mem_ker.mpr Finsupp.erase_same
   Λ.compl₁₂ erase erase +
-    (Finsupp.lapply k).smulRight l' - ((Finsupp.lapply k).smulRight l').flip
+    (FunLike.evalLinearMap R (I →₀ R) k).smulRight l' -
+      ((FunLike.evalLinearMap R (I →₀ R) k).smulRight l').flip
 
 /-- The exchanged form is `Λ'(a, b) = Λ(a°, b°) + a_k * l(b°) - b_k * l(a°)`. -/
 @[simp low]
 theorem exchange_apply (Λ : LinearMap.BilinForm R (I →₀ R)) (k : I)
-    (l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker) (a b : I →₀ R) :
+    (l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker) (a b : I →₀ R) :
     Λ.exchange k l a b = Λ (a.erase k) (b.erase k) +
       a k * l ⟨b.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩ -
         b k * l ⟨a.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩ := by
@@ -80,13 +81,13 @@ theorem exchange_apply (Λ : LinearMap.BilinForm R (I →₀ R)) (k : I)
 vanishing at `k`, in particular when `Λ` is alternating. -/
 theorem isAlt_exchange {Λ : LinearMap.BilinForm R (I →₀ R)} (k : I)
     (hΛ : ∀ a : I →₀ R, a k = 0 → Λ a a = 0)
-    (l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker) : (Λ.exchange k l).IsAlt :=
+    (l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker) : (Λ.exchange k l).IsAlt :=
   fun a ↦ by rw [exchange_apply, hΛ _ Finsupp.erase_same, zero_add, sub_self]
 
 /-- The exchanged form agrees with `Λ` on exponents vanishing at `k`. -/
 @[simp]
 theorem exchange_apply_of_apply_eq_zero (Λ : LinearMap.BilinForm R (I →₀ R)) {k : I}
-    (l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker) {a b : I →₀ R} (ha : a k = 0)
+    (l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker) {a b : I →₀ R} (ha : a k = 0)
     (hb : b k = 0) : Λ.exchange k l a b = Λ a b := by
   rw [exchange_apply, ha, hb, zero_mul, zero_mul, add_zero, sub_zero,
     Finsupp.erase_of_notMem_support (Finsupp.notMem_support_iff.mpr ha),
@@ -95,19 +96,19 @@ theorem exchange_apply_of_apply_eq_zero (Λ : LinearMap.BilinForm R (I →₀ R)
 /-- The exchanged form pairs `e_k` with `b` by `l(b°)`. -/
 @[simp]
 theorem exchange_single_self_apply (Λ : LinearMap.BilinForm R (I →₀ R)) (k : I)
-    (l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker) (b : I →₀ R) :
+    (l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker) (b : I →₀ R) :
     Λ.exchange k l (Finsupp.single k 1) b =
       l ⟨b.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩ := by
-  have hzero : (⟨0, (Finsupp.lapply (R := R) (M := R) k).map_zero⟩ :
-      (Finsupp.lapply (R := R) (M := R) k).ker) = 0 := Subtype.ext rfl
+  have hzero : (⟨0, (FunLike.evalLinearMap R (I →₀ R) k).map_zero⟩ :
+      (FunLike.evalLinearMap R (I →₀ R) k).ker) = 0 := Subtype.ext rfl
   simp [exchange_apply, hzero]
 
 /-- An alternating form that agrees with `Λ` on the exponents vanishing at `k` and pairs `e_k`
 with them by `l` is the exchanged form `Λ.exchange k l`. -/
 theorem IsAlt.eq_exchange {Λ Λ' : LinearMap.BilinForm R (I →₀ R)} (hΛ' : Λ'.IsAlt) {k : I}
-    {l : Module.Dual R (Finsupp.lapply (R := R) (M := R) k).ker}
+    {l : Module.Dual R (FunLike.evalLinearMap R (I →₀ R) k).ker}
     (hΛΛ' : ∀ a b : I →₀ R, a k = 0 → b k = 0 → Λ' a b = Λ a b)
-    (hl : ∀ b : (Finsupp.lapply (R := R) (M := R) k).ker, Λ' (Finsupp.single k 1) b = l b) :
+    (hl : ∀ b : (FunLike.evalLinearMap R (I →₀ R) k).ker, Λ' (Finsupp.single k 1) b = l b) :
     Λ' = Λ.exchange k l :=
   LinearMap.BilinForm.ext fun a b ↦ by
     rw [hΛ'.apply_eq_erase k, exchange_apply, hΛΛ' _ _ Finsupp.erase_same Finsupp.erase_same,

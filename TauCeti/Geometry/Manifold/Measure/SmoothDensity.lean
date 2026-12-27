@@ -64,7 +64,8 @@ supplies a continuous weight. In a chart `e` of the maximal atlas the two measur
 `w(y) dy` and `w'(y) dy`, while `ρ μ` reads as `ρ(e⁻¹ y) w(y) dy`. Two continuous densities of the
 same measure on an open set agree everywhere there, so `ρ ∘ e⁻¹ = w' / w` on the chart target, and
 `ρ` is smooth. Weighting by such a `ρ` compares a smooth positive density with a reference one, for
-instance with the Riemannian volume of an auxiliary metric.
+instance with the Riemannian volume of an auxiliary metric. Only the preferred charts of `μ'` enter
+this argument (`TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity_of_forall_chartAt`).
 
 ## Main definitions
 
@@ -100,6 +101,8 @@ instance with the Riemannian volume of an auxiliary metric.
   continuous density measure.
 * `TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity`: two measures with smooth positive
   densities that are finite on compact sets differ by a smooth positive weight.
+* `TauCeti.HasSmoothPositiveDensity.exists_eq_withDensity_of_forall_chartAt`: the same, when the
+  second measure is only known to read as a smooth positive density in the preferred charts.
 
 ## References
 
@@ -204,11 +207,11 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
     (U : TopologicalSpace.Opens M) :
     HasSmoothPositiveDensity E (μ.comap (Subtype.val : U → M)) := by
   intro e he
-  obtain ⟨ρ, hρ, hρpos, hint⟩ := hμ _ (e.lift_openEmbedding_mem_maximalAtlas he)
+  obtain ⟨ρ, hρ, hρpos, hint⟩ := hμ _ (e.liftOpenEmbedding_mem_maximalAtlas he)
   refine ⟨ρ, hρ, hρpos, fun f hf hfc hfs ↦ ?_⟩
   -- Extend `f` by zero to `M`; its support lies in the source of the extended chart.
   set g : M → ℂ := Subtype.val.extend f 0
-  have hgs : tsupport g ⊆ (e.lift_openEmbedding U.isOpenEmbedding').source := by
+  have hgs : tsupport g ⊆ (e.liftOpenEmbedding U.isOpenEmbedding').source := by
     rw [hfc.tsupport_extend_zero continuous_subtypeVal Subtype.val_injective]
     exact image_mono hfs
   have hg0 : ∀ x ∉ (U : Set M), g x = 0 := fun x hx ↦
@@ -217,11 +220,11 @@ theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M
         simp only [g, Subtype.val_injective.extend_apply]
     _ = ∫ x, g x ∂μ := (integral_eq_subtype_comap_of_ae_eq_zero U.isOpen.measurableSet
         (ae_restrict_of_forall_mem U.isOpen.measurableSet.compl hg0)).symm
-    _ = ∫ y in e.target, (ρ y : ℂ) * g ((e.lift_openEmbedding U.isOpenEmbedding').symm y) :=
+    _ = ∫ y in e.target, (ρ y : ℂ) * g ((e.liftOpenEmbedding U.isOpenEmbedding').symm y) :=
         hint g (hfc.continuous_extend_zero U.isOpen hf) (hfc.extend_zero continuous_subtypeVal)
           hgs
     _ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
-        simp only [g, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+        simp only [g, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply,
           Subtype.val_injective.extend_apply]
 
 /-! ### Densities read in a chart -/
@@ -420,23 +423,33 @@ theorem HasSmoothPositiveDensity.isPositiveDensityMeasure
   exact ⟨ρ, by simpa using hρ.continuousOn, by simpa using hρ0, by simpa using h⟩
 
 omit [OpensMeasurableSpace M] in
-/-- **Comparison of smooth densities.** On a second countable manifold, two measures with smooth
-positive densities that are finite on compact sets differ by a smooth positive weight:
-`μ' = ρ μ`. -/
-theorem HasSmoothPositiveDensity.exists_eq_withDensity [IsManifold 𝓘(ℝ, E) ∞ M]
-    [(volume : Measure E).IsAddHaarMeasure] [BorelSpace M] [SecondCountableTopology M]
-    {μ' : Measure M} [IsFiniteMeasureOnCompacts μ'] (hμ : HasSmoothPositiveDensity E μ)
-    (hμ' : HasSmoothPositiveDensity E μ') :
+/-- **Smooth chart densities give a smooth weight.** On a second countable manifold, let `μ` have a
+smooth positive density and be finite on compact sets, and let `μ'` read in the preferred chart at
+every point as `w'(y) dy` on the chart target, for a function `w'` smooth and positive there. Then
+`μ'` is `μ` weighted by a smooth positive function: `μ' = ρ μ`. Only the preferred charts of `μ'`
+are tested, so this also shows that `μ'` has a smooth positive density
+(`TauCeti.hasSmoothPositiveDensity_of_forall_chartAt`). -/
+theorem HasSmoothPositiveDensity.exists_eq_withDensity_of_forall_chartAt
+    [IsManifold 𝓘(ℝ, E) ∞ M] [(volume : Measure E).IsAddHaarMeasure] [BorelSpace M]
+    [SecondCountableTopology M] {μ' : Measure M} (hμ : HasSmoothPositiveDensity E μ)
+    (hμ' : ∀ x, ∃ w' : E → ℝ, ContDiffOn ℝ ∞ w' (chartAt E x).target ∧
+      (∀ y ∈ (chartAt E x).target, 0 < w' y) ∧
+      (μ'.restrict (chartAt E x).source).map (chartAt E x) =
+        (volume.restrict (chartAt E x).target).withDensity fun y ↦ ENNReal.ofReal (w' y)) :
     ∃ ρ : M → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ ρ ∧ (∀ x, 0 < ρ x) ∧
       μ' = μ.withDensity fun x ↦ ENNReal.ofReal (ρ x) := by
-  obtain ⟨ρ, hρc, hρpos, rfl⟩ :=
-    hμ.isPositiveDensityMeasure.exists_eq_withDensity hμ'.isPositiveDensityMeasure
+  have hμ'pos : IsPositiveDensityMeasure 𝓘(ℝ, E) μ' :=
+    (isPositiveDensityMeasure_iff_of_isAddHaarMeasure volume).2 fun x ↦ by
+      obtain ⟨w', hw', hw'pos, hw'μ⟩ := hμ' x
+      rw [extChartAt_modelWithCornersSelf_eq]
+      exact ⟨w', hw'.continuousOn, hw'pos, hw'μ⟩
+  obtain ⟨ρ, hρc, hρpos, rfl⟩ := hμ.isPositiveDensityMeasure.exists_eq_withDensity hμ'pos
   refine ⟨ρ, fun x ↦ ?_, hρpos, rfl⟩
   let e := chartAt E x
   have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M := IsManifold.chart_mem_maximalAtlas x
   have hsrc : MeasurableSet e.source := e.open_source.measurableSet
   obtain ⟨w, hw, hwpos, hwμ⟩ := hμ.exists_map_restrict_source_eq_withDensity he
-  obtain ⟨w', hw', hw'pos, hwμ'⟩ := hμ'.exists_map_restrict_source_eq_withDensity he
+  obtain ⟨w', hw', hw'pos, hwμ'⟩ := hμ' x
   -- Read in the chart, `ρ μ` has density `(ρ ∘ e⁻¹) w`.
   have hh : ContinuousOn (fun y ↦ ρ (e.symm y)) e.target :=
     hρc.comp_continuousOn e.continuousOn_symm
@@ -472,6 +485,19 @@ theorem HasSmoothPositiveDensity.exists_eq_withDensity [IsManifold 𝓘(ℝ, E) 
   have h := heq (e.map_source hz)
   simp only [e.left_inv hz] at h
   exact h
+
+omit [OpensMeasurableSpace M] in
+/-- **Comparison of smooth densities.** On a second countable manifold, two measures with smooth
+positive densities that are finite on compact sets differ by a smooth positive weight:
+`μ' = ρ μ`. -/
+theorem HasSmoothPositiveDensity.exists_eq_withDensity [IsManifold 𝓘(ℝ, E) ∞ M]
+    [(volume : Measure E).IsAddHaarMeasure] [BorelSpace M] [SecondCountableTopology M]
+    {μ' : Measure M} [IsFiniteMeasureOnCompacts μ'] (hμ : HasSmoothPositiveDensity E μ)
+    (hμ' : HasSmoothPositiveDensity E μ') :
+    ∃ ρ : M → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ ρ ∧ (∀ x, 0 < ρ x) ∧
+      μ' = μ.withDensity fun x ↦ ENNReal.ofReal (ρ x) :=
+  hμ.exists_eq_withDensity_of_forall_chartAt fun x ↦
+    hμ'.exists_map_restrict_source_eq_withDensity (IsManifold.chart_mem_maximalAtlas x)
 
 end Chart
 

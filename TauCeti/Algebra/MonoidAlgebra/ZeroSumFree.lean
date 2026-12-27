@@ -48,7 +48,7 @@ theorem lift_eq_zero_iff {R A M : Type*} [CommSemiring R] [Semiring A] [Monoid M
   rw [lift_apply', Finsupp.sum, Finset.sum_eq_zero_iff] at h
   apply coeff_injective
   ext m
-  rw [coeff_zero, Finsupp.zero_apply]
+  rw [coeff_zero, zero_apply]
   by_cases hm : m ∈ p.coeff.support
   · exact hR _ ((mul_right_mem_nonZeroDivisorsRight_eq_zero_iff (hf m)).mp (h m hm))
   · exact Finsupp.notMem_support_iff.mp hm

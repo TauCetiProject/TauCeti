@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Set.Function
+public import Mathlib.Algebra.Notation.Pi.Basic
 
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Data.Fintype.EquivFin
@@ -56,6 +57,10 @@ Applying an involution at one coordinate of a dependent function is itself an in
   exactly when `n j` is positive and subtracting one at `j` takes `n` to `m`.
 * `Function.update_update_sub_one_add_one_eq_iff`: for `ℕ`-valued functions, moving one unit from
   `j` to `k ≠ j` takes `n` to `m` exactly when moving one unit from `k` to `j` takes `m` to `n`.
+* `Function.update_update_sub_one_add_one_inj`: for `ℕ`-valued functions, moving one unit from
+  `j` to `k ≠ j` out of a positive entry is determined by `j` and `k`.
+* `Function.update_update_sub_one_add_one_add_single`: for `ℕ`-valued functions, moving one unit
+  from a positive entry `j` to `k ≠ j` is subtracting `Pi.single j 1` and adding `Pi.single k 1`.
 -/
 
 public section
@@ -274,5 +279,27 @@ theorem update_update_sub_one_add_one_eq_iff {n m : α → ℕ} {j k : α} :
     refine ⟨hjk, by simp, funext fun i ↦ ?_⟩
     simp only [update_apply]
     split_ifs <;> grind
+
+/-- For functions with values in `ℕ` and `n j > 0`, moving one unit from `j` to `k ≠ j` is
+determined by the two points: it gives the same function as moving one unit from `a` to `b`
+exactly when `a = j` and `b = k`. -/
+theorem update_update_sub_one_add_one_inj {n : α → ℕ} {a b j k : α} (hjk : j ≠ k)
+    (hj : 0 < n j) :
+    update (update n a (n a - 1)) b (n b + 1) = update (update n j (n j - 1)) k (n k + 1) ↔
+      a = j ∧ b = k := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  have hj' := congrFun h j
+  have hk' := congrFun h k
+  simp only [update_apply, ite_eq_right hjk, ite_eq_right hjk.symm, ite_true] at hj' hk'
+  constructor <;> split_ifs at hj' hk' <;> grind
+
+/-- For functions with values in `ℕ` and `n j > 0`, moving one unit from `j` to `k ≠ j` and then
+adding one at `j` is adding one at `k`. -/
+theorem update_update_sub_one_add_one_add_single {n : α → ℕ} {j k : α} (hjk : j ≠ k)
+    (hj : 0 < n j) :
+    update (update n j (n j - 1)) k (n k + 1) + Pi.single j 1 = n + Pi.single k 1 := by
+  funext i
+  simp only [Pi.add_apply, update_apply, Pi.single_apply]
+  split_ifs <;> grind
 
 end Function

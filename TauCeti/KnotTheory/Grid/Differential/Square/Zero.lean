@@ -187,7 +187,7 @@ generator. -/
 theorem unblockedDifferential_sq_single_eq_zero (x : GridState n) :
     G.unblockedDifferential R (G.unblockedDifferential R (Finsupp.single x 1)) = 0 := by
   refine Finsupp.ext fun z => ?_
-  rw [Finsupp.coe_zero, Pi.zero_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply]
   exact G.unblockedDifferential_sq_single_apply_eq_zero R x z
 
 /-- The unblocked grid differential squares to zero in characteristic two. -/

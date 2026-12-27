@@ -55,8 +55,6 @@ theorem HasTransverseEdges.isMorseSmalePair_mpullback (hedge : HasTransverseEdge
     (hd : ∀ y, MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y)) :
     IsMorseSmalePair hX₀ (hX₁.mpullback Θ) := by
   refine (isMorseSmalePair_mpullback_iff hX₁ Θ).2 fun a b y hy ↦ ?_
-  -- The tangent spaces are the model space `E`, so `d(Φ l)_y` is a linear map `E → E`.
-  let F : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y).toLinearMap
   have hΦl : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y := hΘ ▸ Θ.mdifferentiable (by simp) y
   -- On a vector `(0, w)` with no parameter component, the derivative of the family is
   -- `d(Φ l)_y w`, so it carries the tangent space of `W^u_{X₀}(a)` into the tangent space of its
@@ -68,12 +66,8 @@ theorem HasTransverseEdges.isMorseSmalePair_mpullback (hedge : HasTransverseEdge
     rintro _ ⟨⟨μ, w⟩, hw, rfl⟩
     obtain ⟨hμ, hw⟩ := Submodule.mem_prod.1 hw
     obtain rfl : μ = 0 := (Submodule.mem_bot ℝ).1 hμ
-    have hFw : F w ∈
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y)).map F :=
-      Submodule.mem_map_of_mem hw
-    rw [Submodule.map_span] at hFw
-    exact ((hd y).mfderiv_uncurry_apply_zero_mk w).symm ▸ Submodule.span_mono
-      hΦl.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt.image_subset hFw
+    exact ((hd y).mfderiv_uncurry_apply_zero_mk w).symm ▸
+      hΦl.hasMFDerivAt.hasMFDerivWithinAt.map_span_mtangentConeAt_le (Submodule.mem_map_of_mem hw)
   have hz : (l, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b :=
     mem_parametrizedPairSlice_of_edge hl (by rwa [← hΘ])
   have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Θ '' hX₀.flow.unstableSet a) (Θ y)) ⊔

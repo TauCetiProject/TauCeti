@@ -46,6 +46,14 @@ this file supplies that argument, degree by degree, on the chain carriers:
   degree-`a` component (`TauCeti.completedMonomialHomologyEquivPi_homologyπ`). When `U` lowers
   every degree by `δ`, `U` acts on the product by moving the entry of degree `a + δ` to degree `a`
   (`TauCeti.coe_completedMonomialHomologyEquivPi_X_smul`).
+* **Completed chain maps.** A completion `fc` of an `S[U]`-linear map `f` between two such
+  complexes, agreeing with `f` on polynomial chains and commuting with homogeneous components up
+  to a shift `s`, is a chain map as soon as `f` is
+  (`TauCeti.comp_eq_comp_of_completedMonomialComponent`). On homology, written as products of
+  graded pieces, the map induced by `fc` sends the degree-`a` entry to the degree-`(s + a)` entry
+  by the map induced by `f`
+  (`TauCeti.completedMonomialHomologyEquivPi_homologyMap`): the continuous extension of a chain map
+  is computed degree by degree on the polynomial complexes.
 
 No equality of the completion of the homology of `d` with the homology of the completion is assumed;
 the finitely many monomials in each degree are what make each homogeneous component of a completed
@@ -67,6 +75,10 @@ chain a polynomial chain (`TauCeti.exists_mem_monomialGradedPiece_coe_eq`).
 * `TauCeti.completedMonomialHomologyEquivPi_homologyπ`: the product decomposition on classes of
   cycles.
 * `TauCeti.coe_completedMonomialHomologyEquivPi_X_smul`: the action of `U` on the product.
+* `TauCeti.comp_eq_comp_of_completedMonomialComponent`: the completion of a chain map is a chain
+  map.
+* `TauCeti.completedMonomialHomologyEquivPi_homologyMap`: completed chain maps act on the product
+  degree by degree.
 
 ## References
 
@@ -343,12 +355,88 @@ theorem coe_completedMonomialHomologyEquivPi_X_smul (hdc : dc ∘ₗ dc = 0) {δ
       completedMonomialComponent S deg a ((X : S⟦X⟧) • c) := by
     rw [hX, ← coe_componentChain hfin]
     funext x
-    simp only [Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul, Polynomial.coe_mul,
+    simp only [smul_apply, Pi.smul_apply, smul_eq_mul, Polynomial.coe_mul,
       Polynomial.coe_X]
   rw [LinearMap.smul_homologyπ,
     completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc _
       (Submodule.smul_mem _ _ hz) hXc,
     completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc hc hz
       (coe_componentChain hfin _ _), LinearMap.smul_homologyπ]
+
+/-! ### Chain maps -/
+
+section ChainMap
+
+variable {τ : Type*} {deg' : τ → ℕ → ι}
+  {d' : (τ →₀ Polynomial S) →ₗ[Polynomial S] τ →₀ Polynomial S}
+  {dc' : (τ → S⟦X⟧) →ₗ[S⟦X⟧] τ → S⟦X⟧}
+  (hext' : ∀ p : τ →₀ Polynomial S, dc' (fun y => (p y : S⟦X⟧)) = fun y => (d' p y : S⟦X⟧))
+  (hcomp' : ∀ a c, completedMonomialComponent S deg' (a + r) (dc' c) =
+    dc' (completedMonomialComponent S deg' a c))
+  (hfin' : ∀ a, {yk : τ × ℕ | deg' yk.1 yk.2 = a}.Finite)
+  {s : ι} {f : (σ →₀ Polynomial S) →ₗ[Polynomial S] τ →₀ Polynomial S}
+  {fc : (σ → S⟦X⟧) →ₗ[S⟦X⟧] τ → S⟦X⟧}
+  (hfext : ∀ p : σ →₀ Polynomial S, fc (fun x => (p x : S⟦X⟧)) = fun y => (f p y : S⟦X⟧))
+  (hfcomp : ∀ a c, completedMonomialComponent S deg' (s + a) (fc c) =
+    fc (completedMonomialComponent S deg a c))
+
+include hext hcomp hfin hext' hcomp' hfext hfcomp in
+/-- **The completion of a chain map is a chain map.** Let `dc` and `dc'` be completions of `d` and
+`d'`, both shifting the degree by `r`, with finitely many chains `U ^ k x` of each degree on the
+source, and let `fc` be a completion of `f`: it agrees with `f` on polynomial chains (`hfext`) and
+commutes with homogeneous components, shifting the degree by `s` (`hfcomp`). If `f` is a chain map,
+`f ∘ d = d' ∘ f`, then so is `fc`. The shift `s` is written on the left of the degrees, so that
+`s + (a + r) = (s + a) + r` holds without commutativity of the degrees. -/
+theorem comp_eq_comp_of_completedMonomialComponent (hf : f ∘ₗ d = d' ∘ₗ f) :
+    fc ∘ₗ dc = dc' ∘ₗ fc := by
+  refine LinearMap.ext fun c => ext_completedMonomialComponent (R := S) (deg := deg') fun e => ?_
+  -- The degree-`a` component of `c`, for `s + (a + r) = e`, is a polynomial chain `z`, and both
+  -- sides have degree-`e` component the image of `f (d z) = d' (f z)`.
+  obtain ⟨z, -, hz⟩ := exists_mem_monomialGradedPiece_coe_eq (hfin (-s + e - r))
+    (completedMonomialComponent_mem (R := S) (deg := deg) (-s + e - r) c)
+  have he : e = s + ((-s + e - r) + r) := by rw [sub_add_cancel, add_neg_cancel_left]
+  have he' : e = (s + (-s + e - r)) + r := by rw [add_assoc, ← he]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  conv_lhs => rw [he, hfcomp, hcomp, ← hz, hext, hfext]
+  conv_rhs => rw [he', hcomp', hfcomp, ← hz, hfext, hext']
+  rw [← LinearMap.comp_apply, hf, LinearMap.comp_apply]
+
+variable {hd' : d' ∘ₗ d' = 0} {K' : InternalGrading S (d'.homology hd') ι}
+  (hK' : ∀ a y, y ∈ K'.piece a ↔
+    ∃ z : LinearMap.ker d', (z : τ →₀ Polynomial S) ∈ monomialGradedPiece S deg' a ∧
+      d'.homologyπ hd' z = y)
+
+include hfext hfcomp in
+/-- **Completed chain maps act on completed homology degree by degree.** In the setting of
+`TauCeti.comp_eq_comp_of_completedMonomialComponent`, write the homology of the completions `dc`
+and `dc'` as the products of the graded pieces of the homology of `d` and `d'`
+(`TauCeti.completedMonomialHomologyEquivPi`). Then the degree-`(s + a)` entry of the image of a
+class under the map induced by `fc` is the image of its degree-`a` entry under the map induced by
+`f`: on homology, the completion of `f` is the product of the maps that `f` induces between the
+graded pieces. -/
+theorem completedMonomialHomologyEquivPi_homologyMap (hdc : dc ∘ₗ dc = 0)
+    (hdc' : dc' ∘ₗ dc' = 0) (hf : f ∘ₗ d = d' ∘ₗ f) (y : dc.homology hdc) (a : ι) :
+    (completedMonomialHomologyEquivPi hext' hcomp' hfin' hK' hdc'
+        (LinearMap.homologyMap fc hdc hdc'
+          (comp_eq_comp_of_completedMonomialComponent hext hcomp hfin hext' hcomp' hfext hfcomp hf)
+          y) (s + a) :
+        d'.homology hd') =
+      LinearMap.homologyMap f hd hd' hf
+        (completedMonomialHomologyEquivPi hext hcomp hfin hK hdc y a : d.homology hd) := by
+  obtain ⟨⟨c, hc⟩, rfl⟩ := LinearMap.homologyπ_surjective _ _ y
+  obtain ⟨z, -, hdz, hzc⟩ :=
+    (mem_ker_iff_forall_exists_completedMonomialComponent hext hcomp hfin).mp hc a
+  have hz : z ∈ LinearMap.ker d := LinearMap.mem_ker.mpr hdz
+  -- The degree-`(s + a)` component of `fc c` is `fc` of the degree-`a` component `z` of `c`, which
+  -- is the polynomial chain `f z`.
+  have hfzc : (fun y => (f z y : S⟦X⟧)) = completedMonomialComponent S deg' (s + a) (fc c) := by
+    rw [hfcomp, ← hzc, hfext]
+  rw [LinearMap.homologyMap_homologyπ,
+    completedMonomialHomologyEquivPi_homologyπ hext' hcomp' hfin' hK' hdc' _
+      (LinearMap.map_mem_ker_of_comp_eq (d := d) (e := d') f hf hz) hfzc,
+    completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc hc hz hzc,
+    LinearMap.homologyMap_homologyπ]
+
+end ChainMap
 
 end TauCeti

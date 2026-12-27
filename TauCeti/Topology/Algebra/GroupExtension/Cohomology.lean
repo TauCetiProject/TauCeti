@@ -105,6 +105,8 @@ a profinite group computes with.
 * `TauCeti.FactorSet.contCohomologyClass_eq_iff` and
   `TauCeti.FactorSet.exists_contCohomologyClass_eq`: the class is a complete invariant modulo
   continuous coboundaries, and it takes every value.
+* `TauCeti.FactorSet.contCohomologyClass_mul`: the class of a product of continuous factor sets is
+  the sum of their classes.
 * `TauCeti.GroupExtension.contCohomologyClass_factorSet_eq`: the class of the factor set of a
   continuous normalized section does not depend on the section.
 * `GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_eq`: **`H²(G, M)` classifies
@@ -231,6 +233,16 @@ theorem contCohomologyClass_trivial (h : Continuous ⇑(trivial G M)) :
     (trivial G M).contCohomologyClass h = 0 := by
   have hz : (trivial G M).toZ2 h = 0 := Subtype.ext (funext fun _ => by simp)
   rw [contCohomologyClass_def, hz, map_zero]
+
+/-- **The class of a product of continuous factor sets is the sum of their classes**: read
+additively, the product is the sum of the two continuous `2`-cocycles. -/
+@[simp]
+theorem contCohomologyClass_mul :
+    (α * β).contCohomologyClass (FactorSet.continuous_mul hα hβ) =
+      α.contCohomologyClass hα + β.contCohomologyClass hβ := by
+  have h : (α * β).toZ2 (FactorSet.continuous_mul hα hβ) = α.toZ2 hα + β.toZ2 hβ :=
+    Subtype.ext (funext fun p => by simp [ofMul_mul])
+  rw [contCohomologyClass_def, contCohomologyClass_def, contCohomologyClass_def, h, map_add]
 
 /-- **The class of a continuous factor set vanishes exactly when it is the coboundary of a
 continuous function.** -/

@@ -13,7 +13,7 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -63,6 +63,8 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
+* `TestFunction.measureReal_le_integral`: such a measure gives a set at most the integral of a
+  nonnegative test function that is at least one on it.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
   integrable for a measure on `Ω` and a continuous bilinear or sesquilinear map `B`.
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
@@ -206,6 +208,13 @@ on compact sets. -/
 theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
+
+/-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
+the integral of a nonnegative test function that is at least one on `K`. -/
+theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
+    [IsFiniteMeasureOnCompacts ν] (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
+    ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂ν := by
+  exact ψ.integrable_subtype.measureReal_le_integral (ae_of_all _ fun x ↦ hψ x) fun x hx ↦ hK x hx
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/
@@ -388,7 +397,7 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
     EqOn d 0 U := by
   -- The test integrands are continuous with compact support, so restricting the measure
   -- to the Borel σ-algebra preserves their integrals and lets us use Mathlib's a.e. lemma.
-  have hm := OpensMeasurableSpace.borel_le (α := E)
+  have hm := OpensMeasurableSpace.borel_le (X := E)
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
   have : IsFiniteMeasureOnCompacts (μ.trim hm) :=

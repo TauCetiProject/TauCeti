@@ -562,10 +562,9 @@ lemma chainFiltrationMap_app_comp_filtrationFunctorObjIsoOfEqMk_hom (q : ℤ) :
           (chainFiltrationι F X q) (chainFiltration_def F X q)).hom ≫
         extendMap (F.map (TopPair.Hom.snd (TopPair.ofSubsetMap g (hg q))) ≫ α.app _)
           ComplexShape.embeddingDownNat := by
-  refine (cancel_mono (chainFiltrationι G X' q)).1 ?_
-  simp only [Category.assoc, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp,
-    ← chainFiltrationι_comp_extendMap, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
-  exact (chainFiltrationMap_app_comp α hX hX' g hg q).trans (Category.assoc _ _ _)
+  rw [chainFiltrationMap_def]
+  apply CochainComplex.filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+  rw [← chainFiltrationι_comp_extendMap]
 
 /-- If `α` is a quasi-isomorphism on every subset `X q`, for instance on every space, then on every
 stage of the filtrations of a filtered space the morphism of filtrations induced by `α` is a
@@ -604,6 +603,30 @@ lemma chainFiltrationMap_comp [∀ P : TopPair.{w}, Mono (H.map P.map)] (β : G 
       (by rw [← extendMap_comp]; simp),
     CochainComplex.filtrationFunctorMap_comp _ _ (factors_chainFiltration α g hg)
       (factors_chainFiltration β g' hg')]
+
+/-- The maps on chain filtrations induced by `g` commute with the comparison induced by `α`. -/
+@[reassoc]
+lemma chainFiltrationMap_naturality :
+    chainFiltrationMap (𝟙 F) hX hX' g hg ≫ chainFiltrationMap α hX' hX' (𝟙 Y') (fun _ _ h ↦ h) =
+      chainFiltrationMap α hX hX (𝟙 Y) (fun _ _ h ↦ h) ≫ chainFiltrationMap (𝟙 G) hX hX' g hg := by
+  have h₁ := chainFiltrationMap_comp (𝟙 F) hX hX' hX' g hg α (𝟙 Y') (fun _ _ h ↦ h) hg
+  have h₂ := chainFiltrationMap_comp α hX hX hX' (𝟙 Y) (fun _ _ h ↦ h) (𝟙 G) g hg hg
+  simp only [Category.id_comp, Category.comp_id] at h₁ h₂
+  exact h₁.symm.trans h₂
+
+/-- On spectral sequences the comparison induced by `α` is natural in filtered spaces. -/
+@[reassoc]
+lemma spectralSequenceMap_chainFiltrationMap_naturality :
+    spectralSequenceMap coreE₂Cohomological
+        (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 F) hX hX' g hg)) ≫
+      spectralSequenceMap coreE₂Cohomological (CochainComplex.spectralObjectMap
+        (chainFiltrationMap α hX' hX' (𝟙 Y') fun _ _ h ↦ h)) =
+    spectralSequenceMap coreE₂Cohomological (CochainComplex.spectralObjectMap
+        (chainFiltrationMap α hX hX (𝟙 Y) fun _ _ h ↦ h)) ≫
+      spectralSequenceMap coreE₂Cohomological
+        (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 G) hX hX' g hg)) := by
+  simp only [← spectralSequenceMap_comp, ← CochainComplex.spectralObjectMap_comp,
+    chainFiltrationMap_naturality]
 
 /-- **The morphism of spectral objects of filtered spaces on the abutment.** Under the
 identifications `TauCeti.chainFiltrationAbutmentIso` of the abutments in degree `-n` with the

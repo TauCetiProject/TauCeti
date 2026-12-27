@@ -90,9 +90,7 @@ theorem stationaryKernel_apply_singleton (π : S → PMF A) (s s' : S) :
 values over the actions drawn from `π s`. -/
 theorem integral_stationaryKernel (π : S → PMF A) (v : BoundedFn S) (s : S) :
     ∫ s', v s' ∂(M.stationaryKernel π s) = ∑ a, (π s a).toReal * M.expect v s a := by
-  have hv : Integrable v (M.stationaryKernel π s) :=
-    Integrable.of_bound (measurable_of_countable v).aestronglyMeasurable ‖v‖
-      (Filter.Eventually.of_forall fun t ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero v t)
+  have hv : Integrable v (M.stationaryKernel π s) := v.integrable _
   rw [stationaryKernel_apply, PMF.toMeasure_bind_eq_sum] at hv ⊢
   rw [integral_sum_measure hv, tsum_fintype]
   simp only [integral_smul_measure, smul_eq_mul, expect_eq_integral]
@@ -145,6 +143,15 @@ theorem coe_bellmanEval_eq_meanReward_add_mulVec (γ : ℝ≥0) (π : S → PMF 
 
 variable [DecidableEq S]
 
+/-- On a finite state space, the probability that `n` steps of the state kernel of `π` lead from
+`s` to `s'` is the entry at `(s, s')` of the `n`-th power of the transition matrix of the weight
+table of `π`. -/
+theorem stationaryKernel_pow_real_singleton (π : S → PMF A) (n : ℕ) (s s' : S) :
+    ((M.stationaryKernel π ^ n) s).real {s'} =
+      (M.transMatrix (fun s a ↦ (π s a).toReal) ^ n) s s' := by
+  rw [transMatrix_toReal_eq_transitionMatrix, ← Kernel.transitionMatrix_pow,
+    Kernel.transitionMatrix_apply]
+
 /-- **The value as a resolvent.** On a finite state space and for `γ < 1`, the value of a
 randomized stationary policy `π` is `V^π = (1 - γ P^π)⁻¹ r^π`, the value `M.policyValue` of the
 weight table of `π`. -/
@@ -156,7 +163,7 @@ theorem coe_value_eq_policyValue {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A
   have hw : M.bellmanEval γ π w = w := by
     refine lp.ext ?_
     rw [coe_bellmanEval_eq_meanReward_add_mulVec, hw']
-    exact (policyValue_eq_meanReward_add hγ (isPolicy_toReal π)).symm
+    exact (policyValue_eq_meanReward_add hγ (isChannel_toReal π)).symm
   rw [← (M.bellmanEval_eq_self_iff hγ π).1 hw, hw']
 
 /-- On a finite state space and for `γ < 1`, the value of `π` is the sum of its discounted mean
@@ -164,7 +171,7 @@ rewards after `k` steps: `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`. -/
 theorem hasSum_value {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) :
     HasSum (fun k ↦ (γ : ℝ) ^ k • (M.transMatrix (fun s a ↦ (π s a).toReal) ^ k *ᵥ
       M.meanReward (fun s a ↦ (π s a).toReal))) ⇑(M.value γ π) :=
-  M.coe_value_eq_policyValue hγ π ▸ hasSum_policyValue hγ (isPolicy_toReal π)
+  M.coe_value_eq_policyValue hγ π ▸ hasSum_policyValue hγ (isChannel_toReal π)
 
 end Finite
 

@@ -55,7 +55,7 @@ theorem eq_zero_of_finsupp_comul_comp_eq (d f : C →ₗ[R] (κ →₀ R))
     d = 0 := by
   refine LinearMap.ext fun c => Finsupp.ext fun i => ?_
   -- Project to the coordinate `i` and argue in the commutative convolution algebra `C → R`.
-  let p : (κ →₀ R) →ₗ[R] R := Finsupp.lapply i
+  let p : (κ →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (κ →₀ R) i
   -- The coordinate projection `p` is comultiplicative, and `mul' R R` undoes the
   -- comultiplication `r ↦ 1 ⊗ r` of the coalgebra `R`.
   have hpc : comul ∘ₗ p = TensorProduct.map p p ∘ₗ comul := Finsupp.comul_comp_lapply R κ R i

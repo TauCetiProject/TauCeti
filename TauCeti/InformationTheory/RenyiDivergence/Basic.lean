@@ -40,6 +40,9 @@ the divergence behind Rényi differential privacy.
   `(1 - α) D_α(P ‖ Q) = α D_{1-α}(Q ‖ P)` for `0 < α < 1`.
 * `renyiDiv_eq_top_of_not_absolutelyContinuous`: for `α > 1` the divergence is `∞` unless
   `P ≪ Q`.
+* `renyiDiv_eq_top_of_mutuallySingular`: the divergence of mutually singular σ-finite measures is
+  `∞` for every order `α` with `0 < α`, `α ≠ 1`.
+* `renyiDiv_one`: at `α = 1` the definition gives `0` for a nonzero finite `P` and a σ-finite `Q`.
 * `renyiDiv_eq_zero_iff`: for probability measures and an order `α`, the divergence vanishes
   exactly when `P = Q`.
 * `renyiDiv_eq_top_iff_mutuallySingular`: for `0 < α < 1` the divergence of finite measures is
@@ -64,7 +67,14 @@ variable {X : Type*} [MeasurableSpace X]
 /-- The Rényi divergence of order `α` from `P` to `Q`. For probability measures and
 `0 < α` with `α ≠ 1`, this is the divergence of van Erven and Harremoës (Definition 2).
 It is infinite when `hellingerIntegral α P Q` is zero or infinite, and otherwise is
-`ENNReal.ofReal` of the real logarithm of that integral divided by `α - 1`. -/
+`ENNReal.ofReal` of the real logarithm of that integral divided by `α - 1`.
+
+At the other orders the value is a convention, not the divergence of that order in the source.
+For probability measures the Hellinger integral of order `0` or `1` is `1`, so
+`renyiDiv 0 P Q = 0` and `renyiDiv 1 P Q = 0`. These are neither the order `0` divergence
+`-log Q(p > 0)` of the source nor the Kullback–Leibler divergence, which is the limit of
+`renyiDiv α P Q` as `α` increases to `1`. For `α < 0` the truncation by `ENNReal.ofReal` makes the
+divergence of probability measures `0` or `∞`. -/
 noncomputable def renyiDiv (α : ℝ) (P Q : Measure X) : ℝ≥0∞ :=
   if hellingerIntegral α P Q = 0 ∨ hellingerIntegral α P Q = ∞ then ∞
   else ENNReal.ofReal (Real.log (hellingerIntegral α P Q).toReal / (α - 1))
@@ -184,6 +194,15 @@ theorem renyiDiv_self (α : ℝ) (P : Measure X) [IsProbabilityMeasure P] : reny
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp) (by simp)]
   simp
 
+/-- The value of `renyiDiv` at the order `1` is `0` for a nonzero finite measure `P` and a σ-finite
+measure `Q`: the Hellinger integral is `P(X)`, neither `0` nor `∞`, and the formula divides by
+`1 - 1 = 0`. In general this is not the Kullback–Leibler divergence. -/
+@[simp]
+theorem renyiDiv_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P] [SigmaFinite Q] :
+    renyiDiv 1 P Q = 0 := by
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top (by simp [NeZero.ne P]) (by simp), sub_self,
+    div_zero, ENNReal.ofReal_zero]
+
 /-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is `-log Q(A)`
 for every order `α` with `0 < α`, `α ≠ 1`, when `A` is measurable with `Q(A) ≠ 0`: the Hellinger
 integral is `Q(A)^(1-α)`. -/
@@ -206,6 +225,19 @@ theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQ
 theorem renyiDiv_eq_top_of_not_absolutelyContinuous [SigmaFinite P] [SigmaFinite Q]
     (hα : 1 < α) (hPQ : ¬P ≪ Q) : renyiDiv α P Q = ∞ :=
   renyiDiv_eq_top_iff.mpr (.inr (hellingerIntegral_eq_top_of_not_absolutelyContinuous hα hPQ))
+
+/-- The Rényi divergence of mutually singular σ-finite measures is `∞` for every order `α` with
+`0 < α`, `α ≠ 1`. -/
+theorem renyiDiv_eq_top_of_mutuallySingular [SigmaFinite P] [SigmaFinite Q] (hα0 : 0 < α)
+    (hα1 : α ≠ 1) (hPQ : P ⟂ₘ Q) : renyiDiv α P Q = ∞ := by
+  rcases hα1.lt_or_gt with hα1 | hα1
+  · exact renyiDiv_eq_top_of_hellingerIntegral_eq_zero
+      ((hellingerIntegral_eq_zero_iff hα0 hα1).mpr hPQ)
+  by_cases hac : P ≪ Q
+  · exact renyiDiv_eq_top_of_hellingerIntegral_eq_zero
+      ((hellingerIntegral_eq_zero_iff_of_one_le hα1.le).mpr
+        (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular hac hPQ))
+  · exact renyiDiv_eq_top_of_not_absolutelyContinuous hα1 hac
 
 /-- For probability measures and `α ≥ 0`, the Rényi divergence vanishes exactly when the
 Hellinger integral is `1`. -/

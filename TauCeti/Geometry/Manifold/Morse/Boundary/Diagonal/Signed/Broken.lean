@@ -392,22 +392,6 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
     (hX₀.morseYSlice hX₁ hX₂ p q r).Finite)
 
-/-- When `ind p = ind q + ind r` and the Y-slice is finite, the coefficient of the integral Morse
-diagonal is the sum of the signs over the Y-slice, written with the index condition inside. -/
-private theorem signedMorseDiagonalCoeff_eq_finsum_mem {p : criticalPoints 𝓘(ℝ, E) f₀}
-    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
-    (hpqr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
-    hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r =
-      ∑ᶠ y ∈ hX₀.morseYSlice hX₁ hX₂ p q r,
-        if h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-            manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r then
-          hX₀.morseYSign hX₁ hX₂ (𝔬₀.chart p) (𝔬₁.chart q) (𝔬₂.chart r) (𝔬₀.orientation p)
-            (𝔬₁.orientation q) (𝔬₂.orientation r) h y
-        else 0 := by
-  rw [signedMorseDiagonalCoeff_eq_signedMorseYCount hpqr, signedMorseYCount_def]
-  exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpqr]
-
 include h₀ hS in
 /-- **`Δ ∘ ∂₀` counts Y-flow lines broken at the root with signs.** When the Y-slices with
 `ind p' = ind q + ind r` are finite, the `(q, r)`-coefficient of the integral Morse diagonal of the
@@ -547,7 +531,7 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff :
   refine (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect hf₀ hf₁
     hf₂).trans (forall₃_congr fun p q r ↦ ?_)
   rw [← finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply_sub hf₀ hf₁
-      hf₂, LinearMap.add_apply, map_add, Finsupp.add_apply,
+      hf₂, LinearMap.add_apply, map_add, add_apply,
     finsuppTensorFinsupp'_signedMorseDiagonalMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ hf₂ hS,
     finsuppTensorFinsupp'_rTensor_signedMorseBoundary_signedMorseDiagonalMap_single_apply h₁ hf₁ hf₂
       hS,

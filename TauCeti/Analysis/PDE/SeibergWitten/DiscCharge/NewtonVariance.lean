@@ -65,6 +65,9 @@ to such a model
   Newton variance of a slice of bounded total variation is bounded by its mass.
 * `TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_le`:
   the compact moment lemma for slices `L¹`-close to model slices of small Newton variance.
+* `TauCeti.SeibergWitten.integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_prodMk`
+  states that, on a tube, the Newton variance of the normal slice is that of the slice of
+  `Θ / 2π`.
 
 ## References
 
@@ -228,5 +231,34 @@ theorem exists_forall_abs_setIntegral_mul_sub_sum_roots_le_of_integral_abs_sub_l
         (mul_div_cancel₀ _ (by linarith))
     refine (hK f g _ hf hg hV hδ (min_le_left _ _)).trans ?_
     nlinarith
+
+/-! ### The Newton variance of the normal slices of a tube -/
+
+section Tube
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {χ : ℝ → ℝ}
+  {b : X × ℂ → (X × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : X × ℂ → ℂ}
+
+/-- **The Newton variance of a normalized slice.** Under the hypotheses of
+`TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`,
+the Newton variance of the normalized slice over `z`, the integral of `‖P(w)‖²` against the
+positive slice measure for the Newton polynomial `P` of degree `m` of its moments, is the
+integral of `‖P(w)‖²` against the positive part of the slice of `Θ / 2π`, with `P` the Newton
+polynomial of the slice moments of `Θ / 2π`. -/
+theorem integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_prodMk
+    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hΘ : ∀ z, ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) (z : X) (m : ℕ) :
+    ∫ w, ‖(newtonPolynomial (fun k ↦
+        ∫ w, w ^ k ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R -
+          ∫ w, w ^ k ∂negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R) m).eval w‖ ^ 2
+        ∂posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R =
+      ∫ w, max (((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, Complex.I)]) 0 *
+        ‖(newtonPolynomial (fun k ↦ sliceMoment ((2 * π)⁻¹ • cutoffCurrent χ b α) (· ^ k) z)
+          m).eval w‖ ^ 2 := by
+  simp_rw [integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk hα hb hχ hχ₀
+    hΘ z (continuous_pow _), integral_posSliceMeasure_sliceDensity_prodMk hα hb hχ hχ₀ (hΘ z),
+    smul_eq_mul]
+
+end Tube
 
 end TauCeti.SeibergWitten

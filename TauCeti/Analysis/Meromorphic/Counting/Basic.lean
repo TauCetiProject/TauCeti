@@ -89,6 +89,11 @@ theorem zeroCount_support_finite
 @[simp] theorem zeroCount_const (c : E) (U R : Set 𝕜) :
     zeroCount (fun _ ↦ c) U R = 0 := by simp [zeroCount_def]
 
+/-- Scaling by a nonzero constant leaves the zero count unchanged. -/
+@[simp] theorem zeroCount_const_smul {c : 𝕜} (hc : c ≠ 0) (U R : Set 𝕜) :
+    zeroCount (c • f) U R = zeroCount f U R := by
+  simp only [zeroCount_def, MeromorphicOn.divisor_const_smul hc]
+
 /-- Without negative divisor values, the signed count agrees with the natural zero count. -/
 theorem divisorCount_eq_zeroCount
     (hnonneg : ∀ z ∈ R, 0 ≤ MeromorphicOn.divisor f U z) :

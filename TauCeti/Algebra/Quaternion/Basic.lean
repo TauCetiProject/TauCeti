@@ -19,12 +19,16 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
 
 * `QuaternionAlgebra.instStarModule`: scalars from a ring with trivial star commute with the
   quaternion conjugation, so for example `ℍ` is a real star module.
+* `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
+  quadruple `1, i, j, k`.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
   because the quaternion `r + r i` squares to `2 r² i`.
 * `Quaternion.normSq_mk_div`: the norm of `(a + b i + c j + d k) / e` is
   `(a² + b² + c² + d²) / e²`.
 * `Quaternion.normSq_mk_div_two`: the norm of `(a + b i + c j + d k) / 2` is
   `(a² + b² + c² + d²) / 4`, as used for quaternions with half-integer coordinates.
+* `Quaternion.re_mul_star_pos`: over an ordered ring, `(a * star a).re > 0` for a nonzero
+  quaternion `a`.
 * `Quaternion.exists_star_mul_mul_eq_neg_smul_of_star_eq_neg`: over an ordered field, every pure
   quaternion `a` is carried to a negative multiple of itself by a congruence `a ↦ star γ * a * γ`.
 -/
@@ -40,6 +44,18 @@ variable {R : Type*} [CommRing R] [Star R] [TrivialStar R] {c₁ c₂ c₃ : R}
 /-- Quaternion conjugation commutes with scalars from a ring with trivial star. -/
 instance : StarModule R ℍ[R,c₁,c₂,c₃] where
   star_smul r a := by rw [QuaternionAlgebra.star_smul, star_trivial r]
+
+end QuaternionAlgebra
+
+namespace QuaternionAlgebra
+
+variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
+
+/-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
+theorem coe_basisOneIJK :
+    ⇑(basisOneIJK c₁ c₂ c₃) = ![1, ⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩] := by
+  ext1 i
+  fin_cases i <;> ext <;> simp [basisOneIJK]
 
 end QuaternionAlgebra
 
@@ -68,6 +84,13 @@ theorem normSq_mk_div_two {K : Type*} [Field K] (a b c d : K) :
     normSq (⟨a / 2, b / 2, c / 2, d / 2⟩ : ℍ[K]) = (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) / 4 := by
   rw [normSq_mk_div]
   norm_num
+
+/-- Over an ordered ring, the real part of `a * star a`, the norm of `a`, is positive for a
+nonzero quaternion `a`. -/
+theorem re_mul_star_pos [LinearOrder R] [IsStrictOrderedRing R] {a : ℍ[R]} (ha : a ≠ 0) :
+    0 < (a * star a).re := by
+  rw [self_mul_star, re_coe]
+  exact normSq_nonneg.lt_of_ne' (normSq_ne_zero.mpr ha)
 
 /-- Over an ordered field, every pure quaternion `a` (that is, `star a = -a`) is carried to a
 negative multiple of itself by a congruence `a ↦ star γ * a * γ`: for `a = b i + c j + d k` take

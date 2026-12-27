@@ -134,18 +134,10 @@ state `0`. -/
 theorem productWeight_engset (l μ : ℝ) (n : ℕ) :
     productWeight (fun k ↦ ((M - k : ℕ) : ℝ) * l) (fun k ↦ (k : ℝ) * μ) n =
       M.choose n * (l / μ) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [productWeight_succ]
-    have hc : ((M.choose (n + 1) : ℕ) : ℝ) * (n + 1) = M.choose n * ((M - n : ℕ) : ℝ) := by
-      exact_mod_cast Nat.choose_succ_right_eq M n
-    have hn : (n + 1 : ℝ) ≠ 0 := n.cast_add_one_ne_zero
-    rw [productWeight_succ, ih, Nat.cast_add_one,
-      show ((M.choose (n + 1) : ℕ) : ℝ) = M.choose n * ((M - n : ℕ) : ℝ) / (n + 1) by
-        rw [eq_div_iff hn, hc], pow_succ]
-    field_simp
+  have h : ∏ k ∈ range n, ((M - k : ℕ) : ℝ) * l / μ = M.descFactorial n * (l / μ) ^ n := by
+    simp [mul_div_assoc, prod_mul_distrib, Nat.descFactorial_eq_prod_range, div_pow]
+  rw [productWeight_linear_death, h, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+  field_simp
 
 /-- **Stationary law of the Engset system.** With `M` sources, each idle source calling at rate
 `λ ≥ 0`, and `c` servers of rate `μ > 0`, the Engset law with load `λ / μ` is the unique
@@ -182,8 +174,8 @@ theorem engsetLaw_eq_cond_binomial_real {p : I} (hp : (p : ℝ) ≠ 1) (M c n : 
     · rw [div_pow, ← pow_sub_mul_pow (1 - (p : ℝ)) hk]
       field_simp
     · simp [Nat.choose_eq_zero_of_lt hk]
-  rw [cond_real_apply .of_discrete, ← Finset.coe_Iic, ← sum_measureReal_singleton,
-    ← Nat.range_succ_eq_Iic]
+  rw [cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet, ← Finset.coe_Iic,
+    ← sum_measureReal_singleton, ← Nat.range_succ_eq_Iic]
   simp_rw [hodds, ← mul_sum]
   rcases le_or_gt n c with h | h
   · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 (by simpa using h)), hodds,
@@ -201,7 +193,8 @@ theorem engsetLaw_eq_binomial_real {p : I} (hp : (p : ℝ) ≠ 1) (hc : M ≤ c)
     rw [← mem_ae_iff]
     filter_upwards [ae_le_of_hasLaw_binomial HasLaw.id] with k hk
     exact Set.mem_Iic.2 (hk.trans hc)
-  rw [engsetLaw_eq_cond_binomial_real hp, cond_real_apply .of_discrete, Set.inter_comm]
+  rw [engsetLaw_eq_cond_binomial_real hp,
+    cond_real_apply MeasurableSet.of_discrete.nullMeasurableSet, Set.inter_comm]
   simp [measureReal_def, measure_inter_conull hc', (prob_compl_eq_zero_iff .of_discrete).1 hc']
 
 /-- **Many servers, in the rates of the system.** For `c ≥ M`, an idle-source calling rate

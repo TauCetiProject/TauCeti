@@ -80,6 +80,11 @@ theorem opposite_piece_eq_bot_iff (G : InternalGrading R M ℤ) (p : ℤ) :
     G.opposite.piece p = ⊥ ↔ G.piece p = ⊥ := by
   simp
 
+/-- If the original grading vanishes in negative degrees, so does its opposite. -/
+theorem opposite_piece_eq_bot_of_neg (G : InternalGrading R M ℤ)
+    (hn : ∀ p < 0, G.piece p = ⊥) : ∀ p < 0, G.opposite.piece p = ⊥ :=
+  fun p hp => (G.opposite_piece_eq_bot_iff p).2 (hn p hp)
+
 /-- An opposite element belongs to degree `p` exactly when the original element does. This is the
 special case of `mem_opposite_piece_iff` that `simp` already reaches. -/
 theorem op_mem_opposite_piece_iff (G : InternalGrading R M ℤ) (p : ℤ) (x : M) :
@@ -105,6 +110,15 @@ theorem isHomogeneous_unop (G : InternalGrading R M ℤ) :
     LinearMap.IsHomogeneous
       (opLinearEquiv R).symm.toLinearMap G.opposite.piece G.piece 0 :=
   G.isHomogeneous_map_symm (opLinearEquiv R)
+
+/-- Taking a homogeneous component commutes with returning from the multiplicative opposite. -/
+theorem unop_decompose_opposite (G : InternalGrading R M ℤ) (p : ℤ) (y : Mᵐᵒᵖ) :
+    (_root_.DirectSum.decompose G.opposite.piece y p : Mᵐᵒᵖ).unop =
+      (_root_.DirectSum.decompose G.piece y.unop p : M) := by
+  have h := G.isHomogeneous_unop.map_decompose p y
+  simp only [coe_opLinearEquiv_symm_toLinearMap] at h
+  exact h.trans (congrArg (fun q => (_root_.DirectSum.decompose G.piece y.unop q : M))
+    (add_zero p))
 
 end Opposite
 

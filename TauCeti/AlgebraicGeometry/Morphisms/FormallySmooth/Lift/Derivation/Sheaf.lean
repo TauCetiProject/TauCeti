@@ -314,6 +314,45 @@ variable (i a f) in
 noncomputable abbrev liftDerivationSheaf : TopCat.Sheaf AddCommGrpCat.{u} T'.carrier :=
   ⟨liftDerivationPresheaf i a f, isSheaf_liftDerivationPresheaf i a f⟩
 
+namespace LiftDerivation
+
+/-- A global lift derivation is a local lift derivation over the top open. -/
+def equivLocalTop : LiftDerivation i a f ≃+ LocalLiftDerivation i a f ⊤ where
+  toFun D := ⟨fun V U x ↦ D.val V ⟨U.val, U.property.2⟩ x,
+    let hD := D.isLiftDerivation
+    (mem_localLiftDerivations i a f).2
+      ⟨fun V U _ x y ↦ hD.map_add V U _ x y,
+        fun V U _ x ↦ hD.app_apply_eq_zero V U _ x,
+        fun _ _ hV hU x ↦ hD.apply_map _ _ hV hU x,
+        fun V U _ x y x' y' hx hy ↦ hD.leibniz V U _ x y x' y' hx hy,
+        fun W V U _ e s ↦ hD.map_appLE W V U _ e s⟩⟩
+  invFun D := ⟨fun V U x ↦ D.val V ⟨U.val, le_top, U.property⟩ x,
+    let hD := D.isLocalLiftDerivation
+    (mem_liftDerivations i a f).2
+      ⟨fun V U _ x y ↦ hD.map_add V U _ x y,
+        fun V U _ x ↦ hD.app_apply_eq_zero V U _ x,
+        fun _ _ hV hU x ↦ hD.apply_map _ _ hV hU x,
+        fun V U _ x y x' y' hx hy ↦ hD.leibniz V U _ x y x' y' hx hy,
+        fun W V U _ e s ↦ hD.map_appLE W V U _ e s⟩⟩
+  left_inv _ := Subtype.ext (funext fun _ ↦ funext fun ⟨_, _⟩ ↦ rfl)
+  right_inv _ := LocalLiftDerivation.ext fun _ ⟨_, _⟩ _ ↦ rfl
+  map_add' _ _ := LocalLiftDerivation.ext fun _ _ _ ↦ rfl
+
+/-- Evaluate the associated top-open derivation on a local section. -/
+@[simp]
+theorem equivLocalTop_apply_val (D : LiftDerivation i a f) (V : X.Opens) (U) (x : Γ(X, V)) :
+    (equivLocalTop D).val V U x = D.val V ⟨U.val, U.property.2⟩ x :=
+  (rfl)
+
+/-- Evaluate the global derivation associated to one over the top open. -/
+@[simp]
+theorem equivLocalTop_symm_apply_val (D : LocalLiftDerivation i a f ⊤) (V : X.Opens) (U)
+    (x : Γ(X, V)) :
+    (equivLocalTop.symm D).val V U x = D.val V ⟨U.val, le_top, U.property⟩ x :=
+  (rfl)
+
+end LiftDerivation
+
 namespace LocalLiftDerivation
 
 /-! ### Local derivations as derivations of the restricted data -/

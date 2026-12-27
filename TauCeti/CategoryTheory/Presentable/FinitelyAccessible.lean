@@ -26,9 +26,6 @@ presentable objects (`TauCeti.equivIndFinitelyPresented`).
 We also record general presentability helpers used along the way:
 * finitely presentable objects are closed under finite coproducts
   (`CategoryTheory.isClosedUnderFiniteCoproducts_isFinitelyPresentable`);
-* an object of a full subcategory whose inclusion preserves filtered colimits is finitely
-  presentable whenever its underlying object is
-  (`CategoryTheory.ObjectProperty.isFinitelyPresentable_of_obj`);
 * `Presheaf.restrictedShrinkYoneda F` preserves filtered colimits when every `F.obj c` is
   finitely presentable (`CategoryTheory.Functor.preservesFilteredColimits_restrictedShrinkYoneda`),
   and satisfies `F ⋙ Presheaf.restrictedShrinkYoneda F ≅ yoneda` when `F` is fully faithful
@@ -71,22 +68,6 @@ instance isClosedUnderFiniteCoproducts_isFinitelyPresentable :
         have hfin : HasCardinalLT (Arrow (Discrete J)) (ℵ₀ : Cardinal.{w}) :=
           (hasCardinalLT_aleph0_iff _).mpr inferInstance
         exact isCardinalPresentable_of_isColimit' _ hX.isColimit (ℵ₀ : Cardinal.{w}) hfin }
-
-/-- In a full subcategory whose inclusion preserves filtered colimits, any object whose
-underlying object is finitely presentable is finitely presentable. -/
-theorem ObjectProperty.isFinitelyPresentable_of_obj {P : ObjectProperty C}
-    [PreservesFilteredColimitsOfSize.{w, w} P.ι] {X : P.FullSubcategory}
-    (hX : IsFinitelyPresentable.{w} X.obj) : IsFinitelyPresentable.{w} X := by
-  have hpres : PreservesFilteredColimitsOfSize.{w, w} (coyoneda.obj (op X.obj)) :=
-    isFinitelyPresentable_iff_preservesFilteredColimitsOfSize.mp hX
-  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
-  refine ⟨fun J _ _ ↦ ?_⟩
-  let e : coyoneda.obj (op X) ≅ P.ι ⋙ coyoneda.obj (op X.obj) :=
-    NatIso.ofComponents (fun Y ↦ Equiv.toIso (ObjectProperty.fullyFaithfulι P).homEquiv)
-      (fun _ ↦ rfl)
-  have : PreservesColimitsOfShape J (coyoneda.obj (op X.obj)) :=
-    hpres.preserves_filtered_colimits J
-  exact preservesColimitsOfShape_of_natIso e.symm
 
 end PresentabilityHelpers
 

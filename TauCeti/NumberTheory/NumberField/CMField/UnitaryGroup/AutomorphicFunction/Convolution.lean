@@ -72,9 +72,7 @@ private def boundedAutomorphicInfiniteConvAux (hk : Integrable k μ)
         exact congrArg (infiniteConv μ k · g) (funext fun x ↦ F.rationalPoint_mul hγ x),
       by
         obtain ⟨K, hK⟩ := F.exists_openSubgroup
-        refine ⟨K, fun a ha g ↦ ?_⟩
-        simp only [coe_ofNormedAddCommGroup, ← infiniteConv_comp_mul_ofFinite]
-        exact congrArg (infiniteConv μ k · g) (funext fun x ↦ hK a ha x)⟩⟩
+        exact ⟨K, by simpa using infiniteConv_mul_ofFinite_eq_of_forall (μ := μ) (k := k) hK⟩⟩⟩
 
 /-- `R(k)` as a linear map on bounded automorphic functions. -/
 private def boundedAutomorphicInfiniteConvₗ (hk : Integrable k μ) :
@@ -125,15 +123,7 @@ theorem boundedAutomorphicInfiniteConv_mem_boundedAutomorphicFunctionsOfLevel
     {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.boundedAutomorphicFunctionsOfLevel K) :
     V.boundedAutomorphicInfiniteConv hk F ∈ V.boundedAutomorphicFunctionsOfLevel K := by
   rw [mem_boundedAutomorphicFunctionsOfLevel_iff] at hF ⊢
-  intro a ha g
-  -- `F` is fixed by `a`, and `R(k)` commutes with the action of `a`.
-  have hFa : V.boundedAutomorphicRepresentation a F = F :=
-    BoundedAutomorphicFunction.ext fun x ↦ (boundedAutomorphicRepresentation_apply a F x).trans
-      (hF a ha x)
-  have h := congrArg (· g) (boundedAutomorphicInfiniteConv_boundedAutomorphicRepresentation hk a F)
-  rw [hFa] at h
-  rw [← boundedAutomorphicRepresentation_apply]
-  exact h.symm
+  simpa using infiniteConv_mul_ofFinite_eq_of_forall (μ := μ) (k := k) (K := K) hF
 
 /-- **The forms of type `k` are the fixed points of `R(k)`.** -/
 theorem mem_formsOfType_iff_boundedAutomorphicInfiniteConv_eq (hk : Integrable k μ)

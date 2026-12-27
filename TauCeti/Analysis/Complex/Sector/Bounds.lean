@@ -66,6 +66,12 @@ wider sector at infinity. In particular, such translations eventually lie in the
 nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
 The positive real ray tends to infinity in every such nonempty sector
 (`Complex.tendsto_ofReal_atTop_cobounded_sector`).
+
+Multiplication by `u ≠ 0` carries infinity along a set to infinity in a closed sector as soon as
+it carries the nonzero points of the set into the sector
+(`Complex.tendsto_const_mul_cobounded_sector`). For `c > 0`, `z ↦ (c z)⁻¹` carries infinity in a
+closed sector to the vertex of the same sector
+(`Complex.tendsto_inv_ofReal_mul_cobounded_sector`).
 -/
 
 public section
@@ -540,5 +546,28 @@ theorem eventually_add_mem_slitPlane_cobounded_sector (a : ℂ) {δ : ℝ} (hδ 
     (eventually_mem_principal {z : ℂ | |arg z| ≤ π - δ / 2}).filter_mono inf_le_right]
     with z hz0 hz
   exact mem_slitPlane_of_abs_arg_le (half_pos hδ) hz hz0
+
+/-- Multiplication by `u ≠ 0` carries the filter at infinity along a set `S` to the filter at
+infinity in the closed sector `|arg w| ≤ θ`, when it carries the nonzero points of `S` into the
+sector. -/
+theorem tendsto_const_mul_cobounded_sector {u : ℂ} (hu : u ≠ 0) {S : Set ℂ} {θ : ℝ}
+    (hS : ∀ z ∈ S, z ≠ 0 → |arg (u * z)| ≤ θ) :
+    Tendsto (fun z : ℂ => u * z) (cobounded ℂ ⊓ 𝓟 S) (cobounded ℂ ⊓ 𝓟 {w : ℂ | |arg w| ≤ θ}) := by
+  refine tendsto_inf.2 ⟨(tendsto_mul_left_cobounded hu).mono_left inf_le_left,
+    tendsto_principal.2 ?_⟩
+  filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
+    mem_inf_of_right (mem_principal_self S)] with z hz0 hz
+  exact hS z hz hz0
+
+/-- For `c > 0`, as `z → ∞` in the closed sector `|arg z| ≤ θ`, `(c z)⁻¹ → 0` in the same
+sector. -/
+theorem tendsto_inv_ofReal_mul_cobounded_sector {c : ℝ} (hc : 0 < c) (θ : ℝ) :
+    Tendsto (fun z : ℂ => (c * z)⁻¹) (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ})
+      (𝓝 0 ⊓ 𝓟 {w : ℂ | |arg w| ≤ θ}) := by
+  refine tendsto_inf.2 ⟨(tendsto_inv₀_cobounded.comp
+    (tendsto_mul_left_cobounded (ofReal_ne_zero.2 hc.ne'))).mono_left inf_le_left,
+    tendsto_principal.2 ?_⟩
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
+  simpa only [Set.mem_ofPred_eq, abs_arg_inv, arg_ofReal_mul hc z] using hz
 
 end Complex

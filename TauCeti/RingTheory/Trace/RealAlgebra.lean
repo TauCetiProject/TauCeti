@@ -13,6 +13,7 @@ import Mathlib.Data.Set.Card
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.FieldTheory.RealClosure.AlgebraicClosed
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.Trace.Form
@@ -304,16 +305,9 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
   · exact (hsq φ.val h).2 φ.property.le
   · rw [← map_neg, hsq, map_neg, neg_nonneg]
     exact φ.property.not_ge
-  · -- Two maps with the same kernel agree, since `x - φ x` lies in the kernel of `φ`.
-    intro φ ψ hφψ
-    have hker : RingHom.ker (φ.val : A →+* R) = RingHom.ker (ψ.val : A →+* R) :=
+  · intro φ ψ hφψ
+    exact Subtype.ext <| AlgHom.ker_injective_of_surjective Function.surjective_id <|
       congr_arg MaximalSpectrum.asIdeal (congr_arg Subtype.val hφψ)
-    refine Subtype.ext (AlgHom.ext fun x ↦ ?_)
-    have hx : x - algebraMap R A (φ.val x) ∈ RingHom.ker (ψ.val : A →+* R) := by
-      rw [← hker]
-      simp
-    rw [eq_comm, ← sub_eq_zero]
-    simpa using hx
   · -- A maximal ideal at which the residue of `-h` is not a square has residue field `R`,
     -- not `R[i]`.
     rintro ⟨𝔪, hh, hsq𝔪, hnsq⟩

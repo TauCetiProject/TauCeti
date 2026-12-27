@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Boundary
+public import TauCeti.Topology.ImplicitAtlas.Boundary.DeformationSpace
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.HomotopyKSheaf
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
+import TauCeti.Algebra.BigOperators.Finset.SDiff
 
 /-!
 # The absolute partial virtual complexes of an implicit atlas with boundary
@@ -56,17 +57,34 @@ closed invariant subset of the points `(e, t, x)` of `D` with `x ∈ ∂X_J`, is
   (`isHomotopyKSheaf_absolutePartialVirtualComplex`). This is the part of Pardon's partial purity
   (Pardon, Section 4.3) that holds without orientation hypotheses.
 
-The interval arrows of the absolute complexes, the identification of `∂ₓD` with the deformation
-space of the boundary atlas (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`), and the purity of
-the absolute complexes of a locally orientable atlas are not treated here.
+* **The interval arrows** (Pardon, Definition 4.2.6). For `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the comparison
+  map `(e, t, x) ↦ (e, t, ψ_J'J(x))` of deformation spaces carries `∂ₓD_(I,J,B)` into
+  `∂ₓD_(I',J',B)` (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundaryMap`), so it gives a
+  comparison of the physical boundary pairs (`boundaryPairArrow`) and of the boundary complexes
+  `N'_IJ ⟶ N'_I'J'` (`boundaryPartialComplexMap`), compatible with the inclusions `i_*`
+  (`boundaryPartialComplexInclusion_comp_partialVirtualComplexMap`). Weighted by
+  `|Γ_(J ∖ J')|⁻¹` as the interval arrows of the relative complexes are, these give the interval
+  arrows of the boundary complexes (`boundaryPartialComplexArrow`), and the induced maps of mapping
+  cones are the interval arrows `cone (i_*)_IJ ⟶ cone (i_*)_I'J'` of the absolute complexes
+  (`TauCeti.ImplicitAtlasWithBoundary.absolutePartialVirtualComplexArrow`). Identities and
+  composites are strict, so the absolute complexes form an interval diagram on the subsets of `B`
+  (`TauCeti.ImplicitAtlasWithBoundary.absolutePartialVirtualDiagram`), and the restrictions
+  `R_IJ ⟶ cone (i_*)_IJ` form a map of interval diagrams from the relative partial complexes
+  (`TauCeti.ImplicitAtlasWithBoundary.partialVirtualDiagramToAbsolute`). The absolute virtual
+  complex, the flag total of this diagram, is in
+  `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Absolute`.
+
+The identification of `∂ₓD` with the deformation space of the boundary atlas
+(`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`) and the purity of the absolute complexes of a
+locally orientable atlas are not treated here.
 
 ## References
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
   pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 4.2.1 (deformation
   spaces and their physical boundary), Definition 4.2.5 (the relative and absolute partial
-  complexes), equation (4.2.6) (the restriction from the relative to the absolute complex) and
-  Section 4.3 (partial purity).
+  complexes), equation (4.2.6) (the restriction from the relative to the absolute complex),
+  Definition 4.2.6 (the weighted interval arrows) and Section 4.3 (partial purity).
 -/
 
 public section
@@ -117,6 +135,17 @@ theorem mapsTo_val_compl_boundarySupportHom (I : Finset A) {J B : Finset A} (hJB
     MapsTo Subtype.val (𝒜.boundarySupportHom I hJB K)ᶜ (𝒜.deformationSupport I hJB K)ᶜ :=
   fun _ hp ↦ hp
 
+/-- The comparison map of physical boundary pieces `∂ₓD_(I,J,B) → ∂ₓD_(I',J',B)` maps the
+complement of `Z_K ∩ ∂ₓD_(I,J,B)` into the complement of `Z_K ∩ ∂ₓD_(I',J',B)`
+(`deformationMap_mem_deformationSupport_iff`). -/
+theorem mapsTo_deformationBoundaryMap_compl_boundarySupportHom {I I' J J' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : Compacts (TopCat.of X)) :
+    MapsTo (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB) (𝒜.boundarySupportHom I hJB K)ᶜ
+      (𝒜.boundarySupportHom I' (hJ'J.trans hJB) K)ᶜ := fun p hp h ↦ by
+  rw [boundarySupportHom_apply, mem_preimage, coe_deformationBoundaryMap_apply,
+    deformationMap_mem_deformationSupport_iff] at h
+  exact hp h.1
+
 /-- **The pairs on the physical boundary** `(∂ₓD, ∂ₓD ∖ Z_K)`, with the action of `Γ_B`, as a
 contravariant functor of the compact set `K ⊆ X`, whose restrictions are induced by the identity
 of `∂ₓD`: the pairs along the invariant family of supports `K ↦ Z_K ∩ ∂ₓD`. -/
@@ -159,6 +188,107 @@ theorem boundaryPairInclusion_app_app_fst_apply (I : Finset A) {J B : Finset A} 
     (p : 𝒜.deformationBoundary I hJB) :
     TopPair.Hom.fst (((𝒜.boundaryPairInclusion I hJB).app K).app Y) p = p.val :=
   TopPair.ofSubsetMap_fst_apply (X := TopCat.of (𝒜.deformationBoundary I hJB)) _ _ p
+
+/-! ### The comparison of the physical boundary pairs -/
+
+/-- **The comparison of the physical boundary pairs.** For `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the comparison
+map of physical boundary pieces `∂ₓD_(I,J,B) → ∂ₓD_(I',J',B)`, `(e, t, x) ↦ (e, t, ψ_J'J(x))`
+(`deformationBoundaryMap`), is an equivariant map of pairs
+`(∂ₓD_(I,J,B), ∂ₓD_(I,J,B) ∖ Z_K) ⟶ (∂ₓD_(I',J',B), ∂ₓD_(I',J',B) ∖ Z_K)`, natural in the compact
+set `K`: the comparison of deformation pairs (`TauCeti.ImplicitAtlas.Core.deformationPairArrow`)
+on the physical boundaries. -/
+def boundaryPairArrow {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J)
+    (hJB : J ⊆ B) : 𝒜.boundaryPairPresheaf I hJB ⟶ 𝒜.boundaryPairPresheaf I' (hJ'J.trans hJB) where
+  app K :=
+    { app _ := TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB))
+        (𝒜.mapsTo_deformationBoundaryMap_compl_boundarySupportHom hII' hI'J' hJ'J hJB K.unop)
+      naturality x y g := by
+        obtain rfl : x = SingleObj.star _ := rfl
+        obtain rfl : y = SingleObj.star _ := rfl
+        -- Both composites send `p` to `g • (e, t, ψ_J'J(x))`, as the comparison map is
+        -- equivariant.
+        exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq (h := ConcreteCategory.hom_ext _ _
+          fun p ↦ deformationBoundaryMap_smul hII' hI'J' hJ'J hJB g p) .. }
+  naturality K L h := by
+    refine NatTrans.ext (funext fun _ ↦ ?_)
+    -- Both composites are the comparison map, as the restrictions are identities.
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _
+      (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
+
+/-- The components of the comparison of the physical boundary pairs are the maps of pairs induced
+by the comparison map of physical boundary pieces. -/
+theorem boundaryPairArrow_app_app {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : (Compacts (TopCat.of X))ᵒᵖ)
+    (Y : SingleObj ((α : B) → Γ α)) :
+    ((𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB).app K).app Y =
+      TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB))
+        (𝒜.mapsTo_deformationBoundaryMap_compl_boundarySupportHom hII' hI'J' hJ'J hJB K.unop) :=
+  (rfl)
+
+/-- The comparison of the physical boundary pairs is the comparison map of physical boundary
+pieces. -/
+@[simp]
+theorem boundaryPairArrow_app_app_fst_apply {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : (Compacts (TopCat.of X))ᵒᵖ)
+    (Y : SingleObj ((α : B) → Γ α)) (p : 𝒜.deformationBoundary I hJB) :
+    TopPair.Hom.fst (((𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB).app K).app Y) p =
+      𝒜.deformationBoundaryMap hII' hI'J' hJ'J hJB p := by
+  rw [boundaryPairArrow_app_app]
+  exact TopPair.ofSubsetMap_fst_apply (X := TopCat.of (𝒜.deformationBoundary I hJB)) _ _ p
+
+variable {𝒜}
+
+/-- **The comparison of the physical boundary pairs commutes with the inclusion of the physical
+boundaries**: on the physical boundary of `D_(I,J,B)`, the comparison of deformation pairs is
+the comparison of the physical boundary pairs. -/
+@[reassoc]
+theorem boundaryPairArrow_app_comp_boundaryPairInclusion_app {I I' J J' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B)
+    (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB).app K ≫
+        (𝒜.boundaryPairInclusion I' (hJ'J.trans hJB)).app K =
+      (𝒜.boundaryPairInclusion I hJB).app K ≫
+        𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K.unop := by
+  refine NatTrans.ext (funext fun Y ↦ ?_)
+  -- The second composite passes through `(deformationPairPresheaf I hJB).obj K`, which is the
+  -- domain `deformationPairFunctor I hJB K.unop` of `deformationPairArrow` only by definition, so
+  -- its `NatTrans.comp_app` is given its arguments explicitly.
+  rw [NatTrans.comp_app, NatTrans.comp_app ((𝒜.boundaryPairInclusion I hJB).app K)
+    (𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K.unop), boundaryPairArrow_app_app,
+    deformationPairArrow_app]
+  -- Both composites are maps of pairs `TopPair.ofSubsetMap` with ambient map
+  -- `p ↦ (e, t, ψ_J'J(x))`.
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (ConcreteCategory.hom_ext _ _
+    fun p ↦ coe_deformationBoundaryMap_apply hII' hI'J' hJ'J hJB p)
+
+/-- The comparison of the physical boundary pairs of an interval with itself is the identity
+(`deformationBoundaryMap_self`). -/
+@[simp]
+theorem boundaryPairArrow_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPairArrow subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
+  refine NatTrans.ext (funext fun K ↦ NatTrans.ext (funext fun Y ↦
+    TopPair.hom_ext_of_fst _ ?_))
+  rw [NatTrans.id_app, NatTrans.id_app, TopPair.Hom.fst_id, boundaryPairArrow_app_app,
+    TopPair.ofSubsetMap_fst]
+  exact
+    ((congrArg TopCat.ofHom (deformationBoundaryMap_self (𝒜 := 𝒜) hIJ hJB)).trans TopCat.ofHom_id)
+
+/-- Comparisons of the physical boundary pairs compose
+(`deformationBoundaryMap_comp_deformationBoundaryMap`). -/
+@[reassoc (attr := simp)]
+theorem boundaryPairArrow_comp_boundaryPairArrow {I I' I'' J J' J'' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hI'I'' : I' ⊆ I'') (hI''J'' : I'' ⊆ J'')
+    (hJ''J' : J'' ⊆ J') (hJB : J ⊆ B) :
+    𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB ≫
+        𝒜.boundaryPairArrow hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB) =
+      𝒜.boundaryPairArrow (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J) hJB := by
+  refine NatTrans.ext (funext fun K ↦ NatTrans.ext (funext fun Y ↦ ?_))
+  rw [NatTrans.comp_app, NatTrans.comp_app, boundaryPairArrow_app_app, boundaryPairArrow_app_app,
+    boundaryPairArrow_app_app]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ ((TopCat.ofHom_comp _ _).symm.trans
+    (congrArg TopCat.ofHom (deformationBoundaryMap_comp_deformationBoundaryMap (𝒜 := 𝒜) ..)))
+
+variable (𝒜)
 
 /-! ### The boundary and absolute partial complexes -/
 
@@ -289,6 +419,266 @@ theorem isIso_partialVirtualComplexToAbsolute_app_of_boundary_eq_empty (I : Fins
     ).map_of_exact ((evaluation _ _).obj K)).isIso_f_iff.2
       ((shiftFunctor _ (1 : ℤ)).map_isZero
         (𝒜.isZero_boundaryPartialComplex_obj_of_boundary_eq_empty k I hJB hJ K))
+
+/-! ### The comparison maps of the boundary partial complexes -/
+
+/-- **The comparison of boundary partial complexes** `N'_IJ ⟶ N'_I'J'`, for
+`I ⊆ I' ⊆ J' ⊆ J ⊆ B`, induced on invariant chains by the comparison of the physical boundary
+pairs, without weight. -/
+def boundaryPartialComplexMap {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplex k I hJB ⟶ 𝒜.boundaryPartialComplex k I' (hJ'J.trans hJB) :=
+  Functor.whiskerRight (𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB) _
+
+variable {𝒜 k}
+
+/-- The component at `K` of the comparison of boundary partial complexes is the map of invariant
+chains induced by the comparison of the physical boundary pairs of `K`. -/
+theorem boundaryPartialComplexMap_app {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB).app K =
+      (invariantChainsFunctor ρ k B _).map ((𝒜.boundaryPairArrow hII' hI'J' hJ'J hJB).app K) :=
+  (rfl)
+
+/-- The comparison of a boundary partial complex with itself is the identity. -/
+@[simp]
+theorem boundaryPartialComplexMap_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexMap k subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
+  rw [boundaryPartialComplexMap, boundaryPairArrow_self, Functor.whiskerRight_id']
+  -- This is the identity of `boundaryPairPresheaf ⋙ invariantChainsFunctor`, which is the
+  -- boundary partial complex by definition (`boundaryPartialComplex_def`).
+  rfl
+
+/-- Comparisons of boundary partial complexes compose. -/
+@[reassoc (attr := simp)]
+theorem boundaryPartialComplexMap_comp_boundaryPartialComplexMap {I I' I'' J J' J'' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hI'I'' : I' ⊆ I'') (hI''J'' : I'' ⊆ J'')
+    (hJ''J' : J'' ⊆ J') (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB ≫
+        𝒜.boundaryPartialComplexMap k hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB) =
+      𝒜.boundaryPartialComplexMap k (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J) hJB := by
+  exact (Functor.whiskerRight_comp _ _ _).symm.trans (congrArg (Functor.whiskerRight · _)
+    (boundaryPairArrow_comp_boundaryPairArrow hII' hI'J' hJ'J hI'I'' hI''J'' hJ''J' hJB))
+
+/-- **The inclusion of the boundary chains commutes with the comparisons**: the comparison of
+partial virtual complexes restricts on the chains of the physical boundary to the comparison of
+boundary partial complexes. -/
+@[reassoc]
+theorem boundaryPartialComplexInclusion_comp_partialVirtualComplexMap {I I' J J' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexInclusion k I hJB ≫ 𝒜.partialVirtualComplexMap k d hII' hI'J' hJ'J hJB =
+      𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB ≫
+        𝒜.boundaryPartialComplexInclusion k I' (hJ'J.trans hJB) := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  simp only [NatTrans.comp_app, partialVirtualComplexMap_app, boundaryPartialComplexInclusion_app,
+    boundaryPartialComplexMap_app]
+  -- Both sides are the images under the invariant chains `F` of the two equal composites of maps
+  -- of pairs (`boundaryPairArrow_app_comp_boundaryPairInclusion_app`). They are composed at the
+  -- values of `boundaryPartialComplex` and `partialVirtualComplex`, which are values of `F` only by
+  -- definition, so `rw [← F.map_comp]` finds no instance of its pattern; `F.map_comp` is applied
+  -- as a term on each side instead.
+  let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+  have h := congrArg F.map
+    (boundaryPairArrow_app_comp_boundaryPairInclusion_app (𝒜 := 𝒜) hII' hI'J' hJ'J hJB K)
+  exact (F.map_comp _ _).symm.trans (h.symm.trans (F.map_comp _ _))
+
+/-! ### The interval arrows of the absolute partial complexes -/
+
+section Arrows
+
+variable (k) (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
+
+variable (𝒜) in
+/-- **The interval arrow of boundary partial complexes** `N'_IJ ⟶ N'_I'J'`, for
+`I ⊆ I' ⊆ J' ⊆ J ⊆ B`: the comparison of boundary partial complexes multiplied by
+`|Γ_(J ∖ J')|⁻¹`, the weight of the interval arrow of the partial virtual complexes
+(`TauCeti.ImplicitAtlas.Core.partialVirtualComplexArrow`). -/
+def boundaryPartialComplexArrow {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J')
+    (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplex k I hJB ⟶ 𝒜.boundaryPartialComplex k I' (hJ'J.trans hJB) :=
+  (↑(∏ α ∈ J \ J', (hΓ α).unit)⁻¹ : k) • 𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB
+
+variable {k}
+
+/-- The interval arrow of boundary partial complexes is the weighted comparison. -/
+theorem boundaryPartialComplexArrow_def {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB =
+      (↑(∏ α ∈ J \ J', (hΓ α).unit)⁻¹ : k) • 𝒜.boundaryPartialComplexMap k hII' hI'J' hJ'J hJB :=
+  (rfl)
+
+/-- The interval arrow of boundary partial complexes of an interval to itself is the identity. -/
+@[simp]
+theorem boundaryPartialComplexArrow_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexArrow k hΓ subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
+  simp [boundaryPartialComplexArrow_def]
+
+/-- The interval arrows of boundary partial complexes compose: the comparisons compose and the
+weights multiply. -/
+@[reassoc (attr := simp)]
+theorem boundaryPartialComplexArrow_comp_boundaryPartialComplexArrow
+    {I I' I'' J J' J'' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J)
+    (hI'I'' : I' ⊆ I'') (hI''J'' : I'' ⊆ J'') (hJ''J' : J'' ⊆ J') (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB ≫
+        𝒜.boundaryPartialComplexArrow k hΓ hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB) =
+      𝒜.boundaryPartialComplexArrow k hΓ (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J) hJB := by
+  simp [boundaryPartialComplexArrow_def, smul_smul, ← Units.val_mul, ← mul_inv_rev,
+    Finset.prod_sdiff_mul_prod_sdiff hJ'J hJ''J']
+
+/-- **The inclusion of the boundary chains commutes with the interval arrows**, which carry the
+same weight `|Γ_(J ∖ J')|⁻¹` on `N'` and on `R`. -/
+@[reassoc]
+theorem boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow {I I' J J' B : Finset A}
+    (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.boundaryPartialComplexInclusion k I hJB ≫
+        𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB =
+      𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB ≫
+        𝒜.boundaryPartialComplexInclusion k I' (hJ'J.trans hJB) := by
+  rw [partialVirtualComplexArrow_def, boundaryPartialComplexArrow_def, Linear.comp_smul,
+    Linear.smul_comp, boundaryPartialComplexInclusion_comp_partialVirtualComplexMap]
+
+variable (𝒜 k) in
+/-- **The interval arrow of absolute partial virtual complexes** `cone (i_*)_IJ ⟶ cone (i_*)_I'J'`,
+for `I ⊆ I' ⊆ J' ⊆ J ⊆ B` (Pardon, Definition 4.2.6): the map of mapping cones induced by the
+interval arrows `N'_IJ ⟶ N'_I'J'` and `R_IJ ⟶ R_I'J'`, both weighted by `|Γ_(J ∖ J')|⁻¹`, which
+commute with the inclusions of the boundary chains
+(`boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow`). -/
+def absolutePartialVirtualComplexArrow {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.absolutePartialVirtualComplex k I hJB ⟶
+      𝒜.absolutePartialVirtualComplex k I' (hJ'J.trans hJB) where
+  app K := CochainComplex.mappingCone.map _ _
+    ((𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K)
+    ((𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB).app K)
+    (NatTrans.congr_app
+      (boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow hΓ hII' hI'J' hJ'J hJB) K)
+  naturality K L h := by
+    -- Both composites are the map of mapping cones induced by the composite squares.
+    rw [absolutePartialVirtualComplex_map, absolutePartialVirtualComplex_map]
+    refine (CochainComplex.mappingCone.map_comp ..).symm.trans
+      (Eq.trans ?_ (CochainComplex.mappingCone.map_comp ..))
+    congr 1 <;> exact NatTrans.naturality _ _
+
+/-- On a compact set `K`, the interval arrow of absolute partial virtual complexes is the map of
+mapping cones induced by the interval arrows of the boundary and relative partial complexes. -/
+theorem absolutePartialVirtualComplexArrow_app {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) (K : (Compacts (TopCat.of X))ᵒᵖ) :
+    (𝒜.absolutePartialVirtualComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K =
+      CochainComplex.mappingCone.map _ _
+        ((𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K)
+        ((𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB).app K)
+        (NatTrans.congr_app
+          (boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow hΓ hII' hI'J' hJ'J hJB)
+          K) :=
+  (rfl)
+
+/-- **The interval arrow of an absolute partial complex to itself is the identity.** -/
+@[simp]
+theorem absolutePartialVirtualComplexArrow_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
+    𝒜.absolutePartialVirtualComplexArrow k hΓ subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  rw [absolutePartialVirtualComplexArrow_app, NatTrans.id_app]
+  refine Eq.trans ?_ (CochainComplex.mappingCone.map_id _)
+  congr 1 <;> simp
+
+/-- **The interval arrows of absolute partial complexes compose**, for
+`I ⊆ I' ⊆ I'' ⊆ J'' ⊆ J' ⊆ J ⊆ B`, as those of the boundary and relative partial complexes do. -/
+@[reassoc (attr := simp)]
+theorem absolutePartialVirtualComplexArrow_comp_absolutePartialVirtualComplexArrow
+    {I I' I'' J J' J'' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J)
+    (hI'I'' : I' ⊆ I'') (hI''J'' : I'' ⊆ J'') (hJ''J' : J'' ⊆ J') (hJB : J ⊆ B) :
+    𝒜.absolutePartialVirtualComplexArrow k hΓ hII' hI'J' hJ'J hJB ≫
+        𝒜.absolutePartialVirtualComplexArrow k hΓ hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB) =
+      𝒜.absolutePartialVirtualComplexArrow k hΓ (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J)
+        hJB := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  rw [NatTrans.comp_app, absolutePartialVirtualComplexArrow_app,
+    absolutePartialVirtualComplexArrow_app, absolutePartialVirtualComplexArrow_app]
+  refine (CochainComplex.mappingCone.map_comp ..).symm.trans ?_
+  congr 1
+  · exact NatTrans.congr_app (boundaryPartialComplexArrow_comp_boundaryPartialComplexArrow hΓ
+      hII' hI'J' hJ'J hI'I'' hI''J'' hJ''J' hJB) K
+  · exact NatTrans.congr_app (partialVirtualComplexArrow_comp_partialVirtualComplexArrow hΓ
+      hII' hI'J' hJ'J hI'I'' hI''J'' hJ''J' hJB) K
+
+/-- **The restriction from the relative to the absolute partial complexes commutes with the
+interval arrows**: the inclusion `R_IJ ⟶ cone (i_*)_IJ` followed by the interval arrow of the
+absolute complexes is the interval arrow of the relative complexes followed by the inclusion
+`R_I'J' ⟶ cone (i_*)_I'J'`. -/
+@[reassoc]
+theorem partialVirtualComplexToAbsolute_comp_absolutePartialVirtualComplexArrow
+    {I I' J J' B : Finset A} (hII' : I ⊆ I') (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    𝒜.partialVirtualComplexToAbsolute k I hJB ≫
+        𝒜.absolutePartialVirtualComplexArrow k hΓ hII' hI'J' hJ'J hJB =
+      𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB ≫
+        𝒜.partialVirtualComplexToAbsolute k I' (hJ'J.trans hJB) := by
+  refine NatTrans.ext (funext fun K ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, partialVirtualComplexToAbsolute_app,
+    partialVirtualComplexToAbsolute_app, absolutePartialVirtualComplexArrow_app]
+  exact CochainComplex.mappingCone.inr_desc _ _ _ _
+
+variable (𝒜 k) in
+/-- **The interval diagram of absolute partial virtual complexes** of a finite set `B` of indices
+(Pardon, Definition 4.2.6): the absolute partial virtual complex `cone (i_*)_IJ` on each interval
+`I ⊆ J` of subsets of `B`, and the weighted interval arrow on each inclusion of intervals
+`I ⊆ I' ⊆ J' ⊆ J`. -/
+-- The body is exposed so that the values are definitionally the absolute partial complexes: the
+-- statement of `partialVirtualDiagramToAbsolute_app`, a map into these values, typechecks only
+-- then.
+@[expose]
+def absolutePartialVirtualDiagram (B : Finset A) :
+    IntervalDiagram (Set.Iic B)
+      (TopCat.KPresheaf (CochainComplex (ModuleCat.{u} k) ℤ) (TopCat.of X)) where
+  obj x := 𝒜.absolutePartialVirtualComplex k x.unop.fst.val x.unop.snd.property
+  map {x y} f := 𝒜.absolutePartialVirtualComplexArrow k hΓ
+    (NonemptyInterval.le_def.1 (leOfHom f.unop)).1 y.unop.fst_le_snd
+    (NonemptyInterval.le_def.1 (leOfHom f.unop)).2 x.unop.snd.property
+  map_id _ := absolutePartialVirtualComplexArrow_self hΓ _ _
+  map_comp _ _ :=
+    (absolutePartialVirtualComplexArrow_comp_absolutePartialVirtualComplexArrow hΓ _ _ _ _ _ _
+      _).symm
+
+/-- The value of the interval diagram of absolute partial complexes on an interval `I ⊆ J` of
+subsets of `B` is the absolute partial virtual complex `cone (i_*)_IJ`. -/
+@[simp]
+theorem absolutePartialVirtualDiagram_obj (B : Finset A)
+    (x : (NonemptyInterval (Set.Iic B))ᵒᵖ) :
+    (𝒜.absolutePartialVirtualDiagram k hΓ B).obj x =
+      𝒜.absolutePartialVirtualComplex k x.unop.fst.val x.unop.snd.property :=
+  (rfl)
+
+/-- The arrows of the interval diagram of absolute partial complexes are the weighted interval
+arrows. -/
+theorem absolutePartialVirtualDiagram_map (B : Finset A)
+    {x y : (NonemptyInterval (Set.Iic B))ᵒᵖ} (f : x ⟶ y) :
+    (𝒜.absolutePartialVirtualDiagram k hΓ B).map f =
+      𝒜.absolutePartialVirtualComplexArrow k hΓ (NonemptyInterval.le_def.1 (leOfHom f.unop)).1
+        y.unop.fst_le_snd (NonemptyInterval.le_def.1 (leOfHom f.unop)).2 x.unop.snd.property :=
+  (rfl)
+
+variable (𝒜 k) in
+/-- **The restriction from the relative to the absolute partial complexes as a map of interval
+diagrams** (Pardon, (4.2.6)): on each interval `I ⊆ J` of subsets of `B`, the inclusion
+`R_IJ ⟶ cone (i_*)_IJ`, which commutes with the interval arrows
+(`partialVirtualComplexToAbsolute_comp_absolutePartialVirtualComplexArrow`). -/
+def partialVirtualDiagramToAbsolute (B : Finset A) :
+    𝒜.partialVirtualDiagram k hΓ d B ⟶ 𝒜.absolutePartialVirtualDiagram k hΓ B where
+  app x := 𝒜.partialVirtualComplexToAbsolute k x.unop.fst.val x.unop.snd.property
+  naturality _ _ _ :=
+    (partialVirtualComplexToAbsolute_comp_absolutePartialVirtualComplexArrow hΓ _ _ _ _).symm
+
+/-- The component of the restriction from the relative to the absolute partial complexes at an
+interval `I ⊆ J` is the inclusion `R_IJ ⟶ cone (i_*)_IJ`. -/
+@[simp]
+theorem partialVirtualDiagramToAbsolute_app (B : Finset A)
+    (x : (NonemptyInterval (Set.Iic B))ᵒᵖ) :
+    (𝒜.partialVirtualDiagramToAbsolute k hΓ B).app x =
+      𝒜.partialVirtualComplexToAbsolute k x.unop.fst.val x.unop.snd.property :=
+  (rfl)
+
+end Arrows
+
+variable (𝒜 k)
 
 /-! ### Homotopy K-sheaves -/
 

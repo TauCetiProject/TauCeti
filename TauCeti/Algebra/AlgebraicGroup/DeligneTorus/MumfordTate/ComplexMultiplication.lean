@@ -231,7 +231,7 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_centralizerHopfIdeal_of_sq_eq
       rw [hb0, hb1, Complex.real_smul, mul_one]
       exact Complex.ext (by simp) (by simp [h])
     have h1 := congrArg (fun v ↦ b.repr v 1) hb
-    simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same] at h1
+    simp only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same] at h1
     simp at h1
   refine mumfordTateHopfIdeal_comoduleDeligneHom_eq_centralizerHopfIdeal b hτ' ?_
   have h0 : b.repr (τ * b 0) = Finsupp.single 1 1 := by

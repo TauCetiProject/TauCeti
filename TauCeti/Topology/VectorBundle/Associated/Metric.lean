@@ -116,6 +116,17 @@ theorem toContinuousLinearEquiv_mkLinearIsometryEquiv [NormedSpace 𝕜 F]
   simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv, mkLinearIsometryEquiv_apply]
   exact (mkContinuousLinearEquiv_apply (𝕜 := 𝕜) (G := G) p v).symm
 
+/-- Reading a fibre vector in a principal frame does not depend on the scalar field: the inverse of
+the continuous linear frame identification over `𝕜₀` agrees with the inverse of the isometric one
+over `𝕜`. -/
+theorem mkContinuousLinearEquiv_symm_apply_eq_mkLinearIsometryEquiv_symm
+    {𝕜₀ : Type*} [NontriviallyNormedField 𝕜₀] [NormedSpace 𝕜₀ F] [SMulCommClass G 𝕜₀ F]
+    [NormedSpace 𝕜 F] [SMulCommClass G 𝕜 F] {b : B} (p : P b) (y : AssociatedBundle G P F b) :
+    (mkContinuousLinearEquiv 𝕜₀ G p).symm y = (mkLinearIsometryEquiv 𝕜 G p).symm y := by
+  apply (mkLinearIsometryEquiv 𝕜 G p).injective
+  rw [LinearIsometryEquiv.apply_symm_apply, mkLinearIsometryEquiv_apply,
+    ← mkContinuousLinearEquiv_apply (𝕜 := 𝕜₀), ContinuousLinearEquiv.apply_symm_apply]
+
 /-- Reading a class in a principal frame acts by the principal division element. -/
 @[simp]
 theorem mkLinearIsometryEquiv_symm_apply_mk [NormedSpace 𝕜 F] [SMulCommClass G 𝕜 F]

@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Lie.BracketNorm
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.LinearAlgebra.CrossProduct
 public import TauCeti.LinearAlgebra.Matrix.CrossProduct
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -96,8 +95,8 @@ gives `|u ⨯₃ v| ≤ |u| |v|`, with equality for orthonormal `u` and `v`.
 * `TauCeti.kksForm_soThreeDualEquiv_mk`, `TauCeti.dotProduct_self_mul_kksForm_soThreeDualEquiv_mk`:
   the KKS form is the triple product, and it is `1 / ‖n‖` times the area form of the sphere.
 * `TauCeti.isSymm_soThreeForm`, `TauCeti.lieInvariant_soThreeForm`,
-  `TauCeti.separatingLeft_soThreeForm`: the dot product on `so(3)` is a symmetric, invariant,
-  nondegenerate form.
+  `TauCeti.separatingLeft_soThreeForm`, `TauCeti.nondegenerate_soThreeForm`: the dot product on
+  `so(3)` is a symmetric, invariant, nondegenerate form.
 * `TauCeti.lieBracketNorm_soThreeForm`: for the dot product, the bracket of `so(3)` has norm `1`.
 
 ## References
@@ -322,32 +321,10 @@ theorem soThreeDualEquiv_mem_range_coadjointTangentMap_iff {n : Fin 3 → K} (hn
     (m : Fin 3 → K) :
     soThreeDualEquiv K m ∈ LinearMap.range (soThreeDualEquiv K n).coadjointTangentMap ↔
       n ⬝ᵥ m = 0 := by
-  -- The pullback `T` of the image lies in the plane `n^⊥ = ker (n ⬝ᵥ ·)`, and both are
-  -- two-dimensional.
-  set T : Submodule K (Fin 3 → K) :=
-    (LinearMap.range (soThreeDualEquiv K n).coadjointTangentMap).comap
-      (soThreeDualEquiv K).toLinearMap with hT_def
-  have hle : T ≤ LinearMap.ker (dotProductEquiv K (Fin 3) n) := by
-    rintro m ⟨y, hy⟩
-    induction y using Submodule.Quotient.induction_on with
-    | H A =>
-      obtain ⟨ξ, rfl⟩ := (soThreeEquiv K).surjective A
-      rw [Dual.coadjointTangentMap_mk, lie_soThreeEquiv_soThreeDualEquiv] at hy
-      rw [LinearMap.mem_ker, dotProductEquiv_apply_apply, ← (soThreeDualEquiv K).injective hy,
-        dot_cross_self]
-  have hT : finrank K T = 2 := by
-    rw [← finrank_quotient_lieAnnihilator_soThreeDualEquiv hn,
-      ← LinearMap.finrank_range_of_inj (soThreeDualEquiv K n).coadjointTangentMap_injective]
-    exact (Submodule.equivMapOfInjective _ (soThreeDualEquiv K).injective T).finrank_eq.trans
-      (by rw [hT_def, Submodule.map_comap_eq_of_surjective (soThreeDualEquiv K).surjective])
-  have hP : finrank K (LinearMap.ker (dotProductEquiv K (Fin 3) n)) = 2 := by
-    have h := Dual.finrank_ker_add_one_of_ne_zero
-      ((dotProductEquiv K (Fin 3)).map_ne_zero_iff.mpr hn)
-    rw [finrank_fin_fun] at h
-    omega
-  have hm := SetLike.ext_iff.mp (Submodule.eq_of_le_of_finrank_eq hle (hT.trans hP.symm)) m
-  rwa [hT_def, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearMap.mem_ker,
-    dotProductEquiv_apply_apply] at hm
+  rw [← exists_cross_eq_iff_dotProduct_eq_zero hn, LinearMap.mem_range,
+    (Submodule.Quotient.mk_surjective _).exists, (soThreeEquiv K).surjective.exists]
+  simp only [Dual.coadjointTangentMap_mk, lie_soThreeEquiv_soThreeDualEquiv,
+    (soThreeDualEquiv K).injective.eq_iff]
 
 end Coadjoint
 
@@ -420,6 +397,11 @@ theorem lieInvariant_soThreeForm : (soThreeForm R).lieInvariant (so (Fin 3) R) :
 /-- The dot product on `so(3)` is nondegenerate: `û ↦ ν_u` is a linear equivalence. -/
 theorem separatingLeft_soThreeForm : (soThreeForm R).SeparatingLeft :=
   LinearMap.separatingLeft_iff_ker_eq_bot.mpr (LinearEquiv.ker _)
+
+/-- The dot product on `so(3)` is nondegenerate: it is separating and symmetric. -/
+theorem nondegenerate_soThreeForm : (soThreeForm R).Nondegenerate :=
+  (LinearMap.IsRefl.nondegenerate_iff_separatingLeft (isSymm_soThreeForm (R := R)).isRefl).mpr
+    separatingLeft_soThreeForm
 
 end Form
 

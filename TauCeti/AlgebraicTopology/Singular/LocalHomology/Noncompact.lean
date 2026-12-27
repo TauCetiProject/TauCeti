@@ -53,6 +53,9 @@ subset of a preconnected `n`-manifold has vanishing homology in degrees `k ≥ n
 * `TauCeti.eq_zero_of_forall_isCompact_singularHomologyπ_eq_zero`: in a weakly locally compact
   Hausdorff space whose compact subsets have vanishing local homology in degree `k + 1`, a class in
   `Hₖ(M; N)` vanishing in `Hₖ(M, M ∖ L; N)` for all compact `L` is zero.
+* `TauCeti.isZero_singularHomology_of_forall_isCompact_isZero_localHomology`: in a weakly locally
+  compact Hausdorff space whose local homology along compact sets vanishes above degree `n`,
+  `Hₖ(M; N) = 0` for `k > n`; this covers manifolds with boundary or corners.
 * `TauCeti.isZero_singularHomology_of_lt`: `Hₖ(M; N) = 0` for `k > n` on every Hausdorff
   `n`-manifold without boundary.
 * `TauCeti.isZero_singularHomology_of_forall_not_isCompact_connectedComponent`: `Hₖ(M; N) = 0` for
@@ -144,6 +147,18 @@ theorem eq_zero_of_forall_isCompact_singularHomologyπ_eq_zero
     ⟨β, hβ⟩
   rw [← hαK, ← ConcreteCategory.comp_apply, ← SSet.homologyMap_comp, ← toSSet.map_comp,
     TopCat.ofHom_inclusion_comp_ofHom_subtypeVal]
+
+/-- **Homology vanishes above the local dimension** (Hatcher, Lemma 3.27(b) and
+Proposition 3.33). In a weakly locally compact Hausdorff space `M` whose local homology along
+compact sets vanishes above degree `n`, the singular homology `Hₖ(M; N)` vanishes for `k > n`. -/
+theorem isZero_singularHomology_of_forall_isCompact_isZero_localHomology
+    [T2Space M] [WeaklyLocallyCompactSpace M] {n : ℕ}
+    (h : ∀ K : Set M, IsCompact K → ∀ k, n < k → IsZero (localHomology N K k)) {k : ℕ}
+    (hk : n < k) : IsZero ((toSSet.obj (of M)).homology N k) := by
+  refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun α ↦ ?_)
+  exact eq_zero_of_forall_isCompact_singularHomologyπ_eq_zero N
+    (fun D hD ↦ h D hD (k + 1) (by lia)) α
+    fun L hL ↦ (ModuleCat.subsingleton_of_isZero (h L hL k hk)).elim _ _
 
 end TopologicalSpace
 
@@ -258,10 +273,10 @@ private lemma isZero_singularHomology_of_forall_singularHomologyπ_compl_eq_zero
     hUK u (hπ hU hK hUK u)
 
 private lemma isZero_singularHomology_of_lt_aux (hn : finrank ℝ E = n) {k : ℕ} (hk : n < k) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj (of M)) :=
-  isZero_singularHomology_of_forall_singularHomologyπ_compl_eq_zero N hn hk.le
-    fun _ _ _ hK _ _ ↦
-      (ModuleCat.subsingleton_of_isZero (isZero_localHomology_of_isCompact N hn hK hk)).elim _ 0
+    IsZero (((singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj (of M)) := by
+  have := ChartedSpace.locallyCompactSpace E M
+  exact isZero_singularHomology_of_forall_isCompact_isZero_localHomology N
+    (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact N hn hK hk) hk
 
 private lemma isZero_singularHomology_of_forall_not_isCompact_connectedComponent_aux
     (hn : finrank ℝ E = n) (hnc : ∀ x : M, ¬ IsCompact (connectedComponent x)) {k : ℕ}

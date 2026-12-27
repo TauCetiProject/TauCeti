@@ -362,8 +362,7 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (hρm
     (0 : Unit →L[ℝ] Lp W 2 stripMeasure)
   obtain ⟨δ, hδ, R₀, hbij⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
     hβN hτ hβ1 hρ hM hN hMG hNG (T := 0)
-    (fun _ ↦ (Lp.coeFn_zero W 2 _).mono fun z hz _ ↦ by rw [zero_apply]; exact hz)
-    (fun σ ↦ ae_zero_apply_eq_zero σ)
+    (fun σ ↦ ae_zero_apply_eq_zero σ) (fun σ ↦ ae_zero_apply_eq_zero σ)
     ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₁).trans hQ₁)
     ((ContinuousLinearMap.coprod_zero_comp_prod_zero (M₂ := Unit) _ Q₂).trans hQ₂) B C
   refine ⟨δ, hδ, R₀, fun R hR M' hM' hMB hcore hend Q hQ hQn ↦ ?_⟩

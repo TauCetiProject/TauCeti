@@ -38,6 +38,12 @@ the pullback is `C^n`.
 * `OpenPartialHomeomorph.fderiv_symm_comp_add_pullbackEnd_eq_zero`: a map `u` with
   `Du x + J(u) (Du y) = 0`, such as a solution of the Cauchy–Riemann equation
   `∂ₛu + J(u) ∂ₜu = 0`, read in the chart `e`, satisfies the same equation for `e.pullbackEnd J`.
+* `OpenPartialHomeomorph.fderivWithin_symm_comp_apply_eq_pullbackEnd`,
+  `OpenPartialHomeomorph.fderivWithin_comp_apply_eq_of_pullbackEnd`: an equation
+  `Du a = J(u) (Du b)` for derivatives within a set, such as the Cauchy–Riemann equation on a
+  closed half-plane, read into and out of a chart.
+* `OpenPartialHomeomorph.pullbackEnd_transOpenPartialHomeomorph`: precomposing `e` with a
+  continuous linear equivalence `T` conjugates the pullback by `T`.
 -/
 
 public noncomputable section
@@ -161,5 +167,59 @@ theorem fderiv_symm_comp_add_pullbackEnd_eq_zero {X : Type*} [NormedAddCommGroup
     simpa only [hep] using e.fderiv_apply_fderiv_symm_apply_of_mem_source hp he hes' v
   rw [pullbackEnd_apply, hD, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hep,
     hinv, ← map_add, h, map_zero]
+
+/-- **An equation `Du a = J(u) (Du b)` read in a chart, within a set.** Let `u : X → F` be
+differentiable within `s` at `x`, a point of unique differentiability of `s`, with `u x` in the
+target of `e`, and let `e` and `e.symm` be differentiable at `e.symm (u x)` and at `u x`. If
+`Du a = J(u x) (Du b)` for the derivatives within `s`, then `e.symm ∘ u` satisfies the same
+equation for the pulled-back field `e.pullbackEnd J`. For `X = ℂ`, `a = i` and `b = 1` this
+transports the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` on a closed half-plane into the chart. -/
+theorem fderivWithin_symm_comp_apply_eq_pullbackEnd {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {J : F → F →L[𝕜] F} {u : X → F} {s : Set X} {x a b : X}
+    (ht : u x ∈ e.target) (hu : DifferentiableWithinAt 𝕜 u s x) (hs : UniqueDiffWithinAt 𝕜 s x)
+    (he : DifferentiableAt 𝕜 e (e.symm (u x))) (hes : DifferentiableAt 𝕜 e.symm (u x))
+    (h : fderivWithin 𝕜 u s x a = J (u x) (fderivWithin 𝕜 u s x b)) :
+    fderivWithin 𝕜 (fun y ↦ e.symm (u y)) s x a =
+      e.pullbackEnd J (e.symm (u x)) (fderivWithin 𝕜 (fun y ↦ e.symm (u y)) s x b) := by
+  have hD : fderivWithin 𝕜 (fun y ↦ e.symm (u y)) s x =
+      (fderiv 𝕜 e.symm (u x)).comp (fderivWithin 𝕜 u s x) :=
+    fderiv_comp_fderivWithin x hes hu hs
+  rw [pullbackEnd_apply, hD, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    e.right_inv ht, e.fderiv_apply_fderiv_symm_apply ht he hes, h]
+
+/-- **An equation `Dw a = (e^* J)(w) (Dw b)` read out of a chart, within a set.** Let
+`w : X → E` be differentiable within `s` at `x`, a point of unique differentiability of `s`, with
+`w x` in the source of `e`, and let `e` and `e.symm` be differentiable at `w x` and at `e (w x)`.
+If `Dw a = (e^* J)(w x) (Dw b)` for the derivatives within `s`, then `e ∘ w` satisfies
+`D(e ∘ w) a = J(e (w x)) (D(e ∘ w) b)`. This is the converse of
+`OpenPartialHomeomorph.fderivWithin_symm_comp_apply_eq_pullbackEnd`. -/
+theorem fderivWithin_comp_apply_eq_of_pullbackEnd {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {J : F → F →L[𝕜] F} {w : X → E} {s : Set X} {x a b : X}
+    (hx : w x ∈ e.source) (hw : DifferentiableWithinAt 𝕜 w s x) (hs : UniqueDiffWithinAt 𝕜 s x)
+    (he : DifferentiableAt 𝕜 e (w x)) (hes : DifferentiableAt 𝕜 e.symm (e (w x)))
+    (h : fderivWithin 𝕜 w s x a = e.pullbackEnd J (w x) (fderivWithin 𝕜 w s x b)) :
+    fderivWithin 𝕜 (fun y ↦ e (w y)) s x a =
+      J (e (w x)) (fderivWithin 𝕜 (fun y ↦ e (w y)) s x b) := by
+  have hD : fderivWithin 𝕜 (fun y ↦ e (w y)) s x =
+      (fderiv 𝕜 e (w x)).comp (fderivWithin 𝕜 w s x) :=
+    fderiv_comp_fderivWithin x he hw hs
+  rw [hD, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h]
+  simpa only [ContinuousLinearMap.comp_apply] using
+    DFunLike.congr_fun (e.fderiv_comp_pullbackEnd J hx he hes) (fderivWithin 𝕜 w s x b)
+
+/-- **Pulling back along a linear change of coordinates.** Precomposing `e` with a continuous
+linear equivalence `T` conjugates the pulled-back field by `T`:
+`(e ∘ T)^* J = T⁻¹ ∘ (e^* J ∘ T) ∘ T`. -/
+theorem pullbackEnd_transOpenPartialHomeomorph {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (T : G ≃L[𝕜] E) (J : F → F →L[𝕜] F) (p : G) :
+    (T.toHomeomorph.transOpenPartialHomeomorph e).pullbackEnd J p =
+      (T.symm : E →L[𝕜] G).comp ((e.pullbackEnd J (T p)).comp (T : G →L[𝕜] E)) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [pullbackEnd_apply, ContinuousLinearMap.comp_apply,
+    Homeomorph.transOpenPartialHomeomorph_apply, Homeomorph.transOpenPartialHomeomorph_symm_apply,
+    ContinuousLinearEquiv.coe_toHomeomorph, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+    Function.comp_apply]
+  rw [T.symm.comp_fderiv, T.comp_right_fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe]
 
 end OpenPartialHomeomorph

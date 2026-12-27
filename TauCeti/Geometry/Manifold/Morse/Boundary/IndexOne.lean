@@ -239,7 +239,7 @@ theorem signedMorseBoundary_single_eq_zero_of_unique_index_zero {R : Type*} [Rin
       manifoldMorseIndex 𝓘(ℝ, E) f x = 0}.Subsingleton)
     (a : R) : hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) = 0 := by
   ext q
-  rw [signedMorseBoundary_single_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [signedMorseBoundary_single_apply, FunLike.coe_zero, Pi.zero_apply]
   by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
   · have hqm (y : M) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0)
         (hy0 : manifoldMorseIndex 𝓘(ℝ, E) f y = 0) : y = q :=

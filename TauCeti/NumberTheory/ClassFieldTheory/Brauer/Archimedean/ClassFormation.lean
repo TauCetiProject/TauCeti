@@ -41,6 +41,8 @@ invariants, rather than merely providing abstract class formations on the same c
   archimedean Brauer invariant after inflation.
 * `TauCeti.ClassFieldTheory.infiniteClassFormationOfIsComplex_artinMap`: every finite-layer Artin
   map at a complex place is zero.
+* `TauCeti.ClassFieldTheory.natCard_eq_two_or_subsingleton_absoluteGaloisGroup`: the absolute
+  Galois group of an infinite completion has order two or is trivial.
 * `TauCeti.ClassFieldTheory.finite_absoluteGaloisGroup`: the absolute Galois group of every
   infinite completion is finite.
 * `TauCeti.ClassFieldTheory.subsingleton_fieldAbsoluteGaloisGroup_of_isComplex`,
@@ -92,6 +94,13 @@ variable {K : Type*} [Field K]
 theorem subsingleton_absoluteGaloisGroup_of_isComplex (w : InfinitePlace K) (hw : w.IsComplex) :
     Subsingleton (AbsoluteGaloisGroup w.Completion) :=
   (Completion.ringEquivComplexOfIsComplex hw).absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
+
+/-- The absolute Galois group of an infinite completion has order two or is trivial. -/
+theorem natCard_eq_two_or_subsingleton_absoluteGaloisGroup (w : InfinitePlace K) :
+    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 ∨
+      Subsingleton (AbsoluteGaloisGroup w.Completion) :=
+  w.isReal_or_isComplex.imp (natCard_absoluteGaloisGroup_of_isReal w)
+    (subsingleton_absoluteGaloisGroup_of_isComplex w)
 
 /-- Every subgroup of the absolute Galois group of an infinite completion is either trivial
 or the whole group. -/
@@ -213,7 +222,7 @@ theorem range_realLayerInv (w : InfinitePlace K) (hw : w.IsReal)
   rcases L.top_eq_ground_or_eq_realLayer_of_isReal w hw with hL | hL
   · rw [realLayerInv_of_top_eq_ground w hw L hL, L.degree_eq_one_of_top_eq_ground hL]
     ext x
-    simp [AddSubgroup.torsionBy, eq_comm]
+    simp [AddSubgroup.torsionBy]
   · subst L
     rw [realLayerInv_realLayer, AddMonoidHom.coe_comp, Set.range_comp,
       (brInfl_surjective_of_toSubgroup_eq_bot (realOpenNormalSubgroup_toSubgroup w hw)).range_eq,
@@ -238,7 +247,7 @@ theorem realLayerInv_cohomologyRes (w : InfinitePlace K) (hw : w.IsReal)
         have hdegree := T.degree_mul_relativeDegree
         rw [small.degree_eq_one_of_top_eq_ground hsmall, degree_realLayer] at hdegree
         omega
-      rw [realLayerInv_of_top_eq_ground w hw small hsmall, AddMonoidHom.zero_apply,
+      rw [realLayerInv_of_top_eq_ground w hw small hsmall, zero_apply,
         hrel]
       have hx : realLayerInv w hw
           (NormalLayer.ofOpenNormal (realOpenNormalSubgroup w hw)) x ∈

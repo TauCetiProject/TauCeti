@@ -449,6 +449,19 @@ theorem mpullback_comp_on {f : M → M'} {g : M' → M''} {s : Set M}
       mpullback I I' f (mpullback I' I'' g ω) x :=
   bundleMpullback_comp_on hf hg ω
 
+/-- If at the relevant points `g` pulls `ω₁` back to `a • ω₂` and `f` pulls `ω₂` back to
+`b • ω₃`, then `g ∘ f` pulls `ω₁` back to `(a * b) • ω₃` at `x`. -/
+theorem mpullback_comp_apply_eq_smul {f : M → M'} {g : M' → M''} {ω₁ : RoughForm I'' M'' F k}
+    {ω₂ : RoughForm I' M' F k} {ω₃ : RoughForm I M F k} {x : M} {a b : ℝ}
+    (hf : MDifferentiableAt I I' f x) (hg : MDifferentiableAt I' I'' g (f x))
+    (hga : mpullback I' I'' g ω₁ (f x) = a • ω₂ (f x))
+    (hfb : mpullback I I' f ω₂ x = b • ω₃ x) :
+    mpullback I I'' (g ∘ f) ω₁ x = (a * b) • ω₃ x := by
+  rw [mpullback_comp_at hf hg]
+  ext v
+  rw [mpullback_apply, hga, smul_apply, ← mpullback_apply, hfb,
+    smul_apply, smul_apply, mul_smul]
+
 /-- Pullback reverses composition of differentiable maps. -/
 theorem mpullback_comp {f : M → M'} {g : M' → M''}
     (hf : MDifferentiable I I' f) (hg : MDifferentiable I' I'' g)

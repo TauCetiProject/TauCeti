@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Order.SuccPred.Fin
 import Mathlib.Order.SuccPred.LinearLocallyFinite
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Combinatorics.Young.Dominance
 
 /-!
 # The dominance order on tableaux
@@ -176,15 +177,12 @@ lengths of the diagram of its labels below `m`, so the dominance order compares 
 for every cutoff. -/
 theorem rowCount_eq_sum_take_rowLens_initialDiagram (T : StandardYoungTableau μ) (m : Fin μ.card)
     (i : ℕ) : rowCount T.toTableau m i = ((T.initialDiagram m).rowLens.take (i + 1)).sum := by
-  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst, rowCount_def]
-  refine card_bij (fun x _ => (rowIndex T.toTableau x, colIndex T.toTableau x))
-    (fun x hx => ?_) (fun x _ y _ h => rowIndex_colIndex_injective T.toTableau h) fun c hc => ?_
-  · rw [mem_filter] at hx ⊢
-    exact ⟨(YoungDiagram.mem_cells _).mpr (mem_initialDiagram.mpr ⟨x, hx.2.1, rfl⟩),
-      Nat.lt_succ_of_le hx.2.2⟩
-  · rw [mem_filter, YoungDiagram.mem_cells, mem_initialDiagram] at hc
-    obtain ⟨⟨j, hj, rfl⟩, hr⟩ := hc
-    exact ⟨j, mem_filter.mpr ⟨mem_univ _, hj, Nat.le_of_lt_succ hr⟩, rfl⟩
+  have h : T.initialDiagram m = μ.strictSublevel (fun c => (T.toTableau c : ℕ))
+      (Fin.val_strictMono.comp T.strictMono_toTableau).monotone m :=
+    SetLike.ext fun c => by
+      simp only [mem_initialDiagram_iff_exists_lt, YoungDiagram.mem_strictSublevel,
+        YoungDiagram.mem_cells, toTableau_apply, Fin.lt_def]
+  rw [h, YoungTableau.sum_take_rowLens_strictSublevel_eq_rowCount]
 
 /-- The row-reading tableau is the greatest standard tableau. -/
 theorem le_rowSuperstandard (T : StandardYoungTableau μ) : T ≤ rowSuperstandard μ := by

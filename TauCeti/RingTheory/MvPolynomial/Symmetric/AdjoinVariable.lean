@@ -151,7 +151,7 @@ theorem aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd (a : Fin n)
   apply AddMonoidAlgebra.coeff_eq_zero.mp
   apply Finsupp.ext
   intro i
-  simp only [Finsupp.zero_apply]
+  simp only [zero_apply]
   by_cases hi : i < n
   · exact hc ⟨i, hi⟩
   · exact Polynomial.coeff_eq_zero_of_degree_lt

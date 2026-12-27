@@ -63,13 +63,13 @@ includes the weight torus in the group generated over `R`. -/
 def generatedCorootCocharacter (i : Fin 4) :
     generatedCoordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative
 
 /-- The simple cocharacter is induced by its fundamental-weight coordinate. -/
 theorem generatedCorootCocharacter_def (i : Fin 4) :
     generatedCorootCocharacter R i =
       (generatedWeightTorusCoordinateMap R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot of the simply connected D₄ datum,

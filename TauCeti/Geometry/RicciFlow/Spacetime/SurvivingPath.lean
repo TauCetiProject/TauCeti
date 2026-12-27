@@ -61,11 +61,27 @@ variable {J : Set ℝ} {T a b c d : ℝ} (q : ProductBackwardPath g J T a b)
 /-- Extend the spatial curve by its endpoint values. -/
 def spatialCurve : ℝ → M := IccExtend q.ordered q.spatial
 
+/-- The endpoint-extended spatial curve is continuously differentiable on the path interval. -/
+theorem contMDiffOn_spatialCurve : ContMDiffOn 𝓘(ℝ) I 1 q.spatialCurve (Icc a b) :=
+  q.contMDiffOn_spatial
+
+/-- The action density of the endpoint-extended spatial curve is interval integrable. -/
+theorem intervalIntegrable_backwardReducedActionDensity_spatialCurve :
+    IntervalIntegrable (backwardReducedActionDensity g T q.spatialCurve) volume a b :=
+  q.intervalIntegrable_backwardReducedActionDensity
+
 /-- On the interval the extension evaluates to the stored spatial curve. -/
 @[simp]
 theorem spatialCurve_apply {s : ℝ} (hs : s ∈ Icc a b) :
     q.spatialCurve s = q.spatial ⟨s, hs⟩ :=
   IccExtend_of_mem q.ordered q.spatial hs
+
+/-- The stored spatial value at the clamped parameter is the endpoint-extended value.
+This rule takes priority over the spatial projection formulas of constructed paths. -/
+@[simp high]
+theorem spatial_projIcc (s : ℝ) :
+    q.spatial (projIcc a b q.ordered s) = q.spatialCurve s := by
+  simp only [spatialCurve, IccExtend, Function.comp_apply]
 
 /-- A backward path is determined by its spatial values on the parameter interval. -/
 @[ext]
@@ -92,6 +108,14 @@ theorem curve_snd (s : ℝ) : (q.curve s).2 = q.spatialCurve s :=
 /-- The projected spacetime curve is the endpoint-extended spatial curve. -/
 @[simp]
 theorem snd_comp_curve : Prod.snd ∘ q.curve = q.spatialCurve := funext q.curve_snd
+
+/-- The horizontal velocity of a surviving path is represented by its extended spatial velocity. -/
+@[simp high]
+theorem productHorizontalEquiv_productHorizontalVelocity_curve (s : ℝ) :
+    productHorizontalEquiv I (q.curve s) (productHorizontalVelocity I q.curve s) =
+      curveVelocity I q.spatialCurve s := by
+  unfold curve
+  exact productHorizontalEquiv_productHorizontalVelocity_productBackwardCurve T q.spatialCurve s
 
 private theorem curve_eq_prodMk : q.curve = fun s ↦ (T - s, q.spatialCurve s) :=
   funext fun s ↦ Prod.ext (q.curve_fst s) (q.curve_snd s)
@@ -150,9 +174,9 @@ def restrict (hcd : c ≤ d) (hsub : Icc c d ⊆ Icc a b) : ProductBackwardPath 
     have hsub' : uIcc c d ⊆ uIcc a b := by
       simpa only [uIcc_of_le hcd, uIcc_of_le q.ordered] using hsub
     have hInt := q.intervalIntegrable_backwardReducedActionDensity.mono_set hsub'
-    apply hInt.backwardReducedActionDensity_congr_uIcc
-    rw [uIcc_of_le hcd]
-    exact (TauCeti.eqOn_IccExtend hcd _).symm
+    apply hInt.backwardReducedActionDensity_congr_uIoo
+    rw [uIoo_of_le hcd]
+    exact (TauCeti.eqOn_IccExtend hcd _).symm.mono Ioo_subset_Icc_self
 
 /-- The stored spatial values of a restriction come from the parent path. -/
 @[simp]
@@ -186,9 +210,8 @@ theorem productBackwardAction_restrict_curve (hcd : c ≤ d) (hsub : Icc c d ⊆
   rw [(q.restrict hcd hsub).productBackwardAction_curve,
     productBackwardAction_eq_backwardReducedAction g (fun t _ ↦ q.curve_fst t) hdiff,
     q.snd_comp_curve]
-  apply backwardReducedAction_congr_uIcc
-  rw [uIcc_of_le hcd]
-  exact q.restrict_spatialCurve_eqOn hcd hsub
+  exact ((q.restrict_spatialCurve_eqOn hcd hsub).mono
+    (uIoo_of_le hcd ▸ Ioo_subset_Icc_self)).backwardReducedAction_congr_uIoo
 
 /-- The actions on the two surviving pieces at an intermediate parameter sum to the full action. -/
 theorem productBackwardAction_add_adjacent_intervals {s : ℝ} (hs : s ∈ Icc a b) :
@@ -224,9 +247,9 @@ def lift (γ : ℝ → M) (hab : a ≤ b)
   mapsTo_clock := hJ
   contMDiffOn_spatial := hγ.congr (TauCeti.eqOn_IccExtend hab γ)
   intervalIntegrable_backwardReducedActionDensity := by
-    apply hInt.backwardReducedActionDensity_congr_uIcc
-    rw [uIcc_of_le hab]
-    exact (TauCeti.eqOn_IccExtend hab γ).symm
+    apply hInt.backwardReducedActionDensity_congr_uIoo
+    rw [uIoo_of_le hab]
+    exact (TauCeti.eqOn_IccExtend hab γ).symm.mono Ioo_subset_Icc_self
 
 /-- The stored spatial values of a lift agree with the input curve. -/
 @[simp]
@@ -256,9 +279,8 @@ theorem productBackwardAction_lift_curve (γ : ℝ → M) (hab : a ≤ b)
     productBackwardAction g (lift (g := g) γ hab hJ hγ hInt).curve a b =
       backwardReducedAction I g T γ a b := by
   rw [(lift γ hab hJ hγ hInt).productBackwardAction_curve]
-  apply backwardReducedAction_congr_uIcc
-  rw [uIcc_of_le hab]
-  exact TauCeti.eqOn_IccExtend hab γ
+  exact ((TauCeti.eqOn_IccExtend hab γ).mono
+    (uIoo_of_le hab ▸ Ioo_subset_Icc_self)).backwardReducedAction_congr_uIoo
 
 end ProductBackwardPath
 

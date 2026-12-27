@@ -23,7 +23,9 @@ open `Q` of `W` pulled back to `V` along the inclusion and pushed forward to `X`
 of `Q` in `X`. The inclusion of `V` into `W` is an open embedding,
 and an open subset of a Hausdorff space is Hausdorff. A compact subset of `X` lying in an open set
 `U` is the image of a compact subset of `U`. For an injective open map `f`, the point `f y` lies in
-the image of an open `V` exactly when `y` lies in `V`.
+the image of an open `V` exactly when `y` lies in `V`. For an open embedding `f : X ⟶ Y`, the opens
+of the open range of `f` correspond to opens of `X` along the homeomorphism of `X` with that range,
+compatibly with taking images in `Y`.
 
 For opens `V ≤ U` of `X`, the opens of `V` can be viewed in the subspace `U` in two ways: by
 direct image along the inclusion of `V` into `U`, or through the open `V` of `U`, which is
@@ -44,6 +46,8 @@ homeomorphic to `V`. The two descriptions agree, as do the resulting image opens
   `U`, the image in `X` of an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`.
 * `TopologicalSpace.Opens.exists_compacts_map_inclusion'_eq`: a compact subset of `X` lying in an
   open set `U` is the image of a compact subset of `U` under its inclusion.
+* `TopologicalSpace.Opens.exists_compacts_map_inclusion'_eq_sdiff`: a compact subset of `X` minus
+  an open neighborhood of `X ∖ U` is the image of a compact subset of `U`.
 * `TopologicalSpace.Opens.inclusionSites`, `TopologicalSpace.Opens.inclusionSitesCompIso`: for
   `V ≤ U`, the opens of `V` viewed in `U`, and the identification of their images in `X`;
   `TopologicalSpace.Opens.coe_inclusionSites_obj` and
@@ -57,6 +61,9 @@ homeomorphic to `V`. The two descriptions agree, as do the resulting image opens
   and in `X`, agree.
 * `IsOpenMap.apply_mem_functor_obj_iff`: for an injective open map `f`, the point `f y` lies in the
   image of an open `V` exactly when `y` lies in `V`.
+* `Topology.IsOpenEmbedding.opensMapCompFunctorIso`: for an open embedding `f`, an open of the
+  range of `f`, pulled back to the source along the homeomorphism onto the range and pushed
+  forward along `f`, is that open read in the target.
 * `Homeomorph.opensCongr_inverse_refl`, `Homeomorph.opensCongr_inverse_trans`,
   `Homeomorph.opensCongr_inverse_op_trans`: the inverse-opens functors of the order equivalences
   `Homeomorph.opensCongr`, possibly across base universes, satisfy identity and composition laws.
@@ -117,6 +124,15 @@ lemma exists_compacts_map_inclusion'_eq {U : Opens X} {K : Compacts X} (hK : (K 
   obtain ⟨K', hK'⟩ := (Compacts.range_map U.isOpenEmbedding.isInducing).ge
     (by rwa [set_range_inclusion'])
   exact ⟨K', congrArg SetLike.coe hK'⟩
+
+/-- A compact subset of `X` minus an open neighborhood of the complement of an open set `U` is the
+image of a compact subset of `U`. -/
+lemma exists_compacts_map_inclusion'_eq_sdiff {U : Opens X} (K : Compacts X) {N : Opens X}
+    (hN : (U : Set X)ᶜ ⊆ N) :
+    ∃ K' : Compacts ((toTopCat X).obj U),
+      (K'.map (inclusion' U) (map_continuous _) : Set X) = (K : Set X) \ N :=
+  exists_compacts_map_inclusion'_eq (K := ⟨_, K.isCompact.diff N.isOpen⟩)
+    fun _ hx ↦ by_contra fun h ↦ hx.2 (hN h)
 
 /-- For a closed subset `S` of `X` with trace `T = j⁻¹ S` on an open set `U`, the image in `X` of
 an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`. -/
@@ -284,6 +300,27 @@ theorem apply_mem_functor_obj_iff {X Y : TopCat.{u}} {f : Y ⟶ X} (hf : IsOpenM
   hf'.mem_set_image
 
 end IsOpenMap
+
+namespace Topology.IsOpenEmbedding
+
+open TopologicalSpace
+
+/-- For an open embedding `f : X ⟶ Y`, an open subset of the open range of `f`, pulled back to `X`
+along the homeomorphism of `X` with that range and pushed forward along `f`, is that open subset
+read in `Y`. -/
+noncomputable def opensMapCompFunctorIso {X Y : TopCat.{u}} {f : X ⟶ Y} (hf : IsOpenEmbedding f) :
+    Opens.map (TopCat.ofHom hf.isEmbedding.toHomeomorph.toContinuousMap :
+        X ⟶ (Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩) ⋙ hf.isOpenMap.functor ≅
+      (⟨Set.range f, hf.isOpen_range⟩ : Opens Y).isOpenEmbedding.isOpenMap.functor :=
+  NatIso.ofComponents fun V ↦ eqToIso <| Opens.ext <| by
+    ext x
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      exact ⟨_, hz, rfl⟩
+    · rintro ⟨⟨_, z, rfl⟩, hz, rfl⟩
+      exact ⟨z, hz, rfl⟩
+
+end Topology.IsOpenEmbedding
 
 namespace Homeomorph
 

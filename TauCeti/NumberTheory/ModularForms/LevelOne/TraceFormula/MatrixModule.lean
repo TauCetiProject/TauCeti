@@ -26,7 +26,8 @@ Inverse right multiplication is written as a left action. Its representative for
 (`TauCeti.toGL_traceFormulaMatrixRight`). On the upper-triangular representatives
 `FixedDetMatrices.reps n`, `n ≠ 0`, of `SL(2, ℤ) \ ℳₙ`, it is read as `TauCeti.repsRightMul`,
 the representative of the coset of `A g⁻¹`; this is injective on the representatives
-(`TauCeti.repsRightMul_injOn`), so it permutes the cosets. It preserves the primitive
+(`TauCeti.repsRightMul_injOn`), so it permutes the cosets
+(`TauCeti.image_repsRightMul_reps`). It preserves the primitive
 representatives `FixedDetMatrices.primitiveReps n` and permutes them
 (`TauCeti.image_repsRightMul_primitiveReps`).
 
@@ -240,6 +241,19 @@ theorem repsRightMul_injOn (hn : n ≠ 0) (g : SL(2, ℤ)) :
         (Matrix.SpecialLinearGroup.mapGL ℚ g⁻¹)⁻¹) hGL
   exact (FixedDetMatrices.eq_of_smul_eq_of_mem_reps hB hA
     (FixedDetMatrices.toGL_injective hn hAB).symm).symm
+
+/-- Right multiplication by `g⁻¹` permutes the `SL(2, ℤ)`-orbits of determinant-`n` matrices: the
+representatives of the right translates of `FixedDetMatrices.reps n` are again all of
+`FixedDetMatrices.reps n`. -/
+theorem image_repsRightMul_reps [DecidableEq (FixedDetMatrix (Fin 2) ℤ n)] (hn : n ≠ 0)
+    (g : SL(2, ℤ)) :
+    (FixedDetMatrices.reps n).toFinset.image (repsRightMul hn g) =
+      (FixedDetMatrices.reps n).toFinset := by
+  refine Finset.eq_of_subset_of_card_le ?_ (Finset.card_image_of_injOn ?_).ge
+  · intro B hB
+    obtain ⟨A, -, rfl⟩ := Finset.mem_image.1 hB
+    exact Set.mem_toFinset.2 (repsRightMul_mem_reps hn g A)
+  · exact (repsRightMul_injOn hn g).mono fun A hA ↦ Set.mem_toFinset.1 hA
 
 /-- Right multiplication by `g⁻¹` preserves the primitive representatives. -/
 theorem repsRightMul_mem_primitiveReps (hn : n ≠ 0) (g : SL(2, ℤ)) {A : TraceFormulaMatrix n}
@@ -763,12 +777,13 @@ theorem ofWeight_eq_sum (hn : n ≠ 0)
       exact (smul_eq_zero.mp h₁).resolve_left two_ne_zero
     rw [← C.property, h₀]
     simp
-  rw [coeff_ofWeight_mk, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [coeff_ofWeight_mk, MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_add C (-C) hC]
   · simp
   · intro A _ hA
     have : ¬(A = C ∨ A = -C) := by tauto
-    simpa [Finsupp.single_apply, mk_eq_iff] using fun h ↦ (this h).elim
+    simpa [Finsupp.single_apply, mk_eq_iff] using
+      fun h ↦ (this (h.imp Eq.symm fun h ↦ by rw [h, neg_neg])).elim
   · intro hCs
     by_contra h
     exact hCs (hs C (by simpa using h))
@@ -795,11 +810,11 @@ theorem mapDomain_orbitRel_mk_coeff_ofWeight (hn : n ≠ 0)
     rw [ofWeight_eq_sum hn w B hw F hF, MonoidAlgebra.coeff_sum]
     rfl
   have hq (y : TraceFormulaMatrixModule n) :
-      (Quotient.mk (orbitRel PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule n)) y = ⟦x⟧) ↔
+      (⟦x⟧ = Quotient.mk (orbitRel PSL(2, ℤ)ᵐᵒᵖ (TraceFormulaMatrixModule n)) y) ↔
         y ∈ orbit PSL(2, ℤ)ᵐᵒᵖ x :=
-    Quotient.eq.trans orbitRel_apply
+    eq_comm.trans (Quotient.eq.trans orbitRel_apply)
   rw [hcoeff, Finsupp.mapDomain_finsetSum]
-  simp only [Finsupp.mapDomain_single, Finsupp.finsetSum_apply, Finsupp.single_apply, hq]
+  simp only [Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply, hq]
   rw [← Finset.sum_filter]
   refine (finsum_mem_eq_sum_of_subset _ (fun A hA ↦ ?_) fun A hA ↦ ?_).symm
   · exact Finset.mem_filter.mpr ⟨hF A hA.2, hA.1⟩

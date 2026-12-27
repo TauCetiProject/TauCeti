@@ -66,6 +66,21 @@ namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat} {mode : RoundingMode} {rnd : ℝ → EReal} {x : ℝ}
 
+/-- Nearest rounding within the finite range incurs at most one top-binade spacing
+of absolute error. -/
+theorem IsRoundToNearest.abs_sub_le_value_one_emax {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd)
+    (hx : |x| ≤ F.maxFinite) : |rnd x - x| ≤ F.value 1 F.emax := by
+  obtain rfl | hx0 := eq_or_ne x 0
+  · rw [h.eq_of_mem F.zero_mem_numbers, sub_self, abs_zero, value_def]
+    rw [Int.cast_one, one_mul]
+    exact (zpow_pos F.radix_pos _).le
+  obtain ⟨y, -, hy, hq, -⟩ := (F.isRounding_nearest_coe h).exists_eq_coe_abs_sub_lt_quantum hx
+  rw [EReal.coe_eq_coe_iff.mp hy, abs_sub_comm]
+  refine hq.le.trans ?_
+  rw [quantum_def, value_def, Int.cast_one, one_mul]
+  have := exponent_le_emax_of_abs_le_maxFinite hx0 hx
+  exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+
 /-- The error of a value `y ∈ {l, r}` assigned to a point `l < x < r`, a nearest one for
 rounding to nearest, when `r - l ≤ β ^ (1 - p) m`: it is at most `u m`, strictly less for a
 directed rounding, and for rounding to nearest `(1 + u) |y - x| ≤ u (m + min (x - l) (r - x))`. -/

@@ -293,16 +293,15 @@ with `ω² g(z, z) ≥ 0` for the complex bilinear square
 `g(z, z) = ‖z.re‖² - ‖z.im‖² + 2 i ⟪z.re, z.im⟫`. -/
 theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X) :
     ∃ ω : ℂ, ‖ω‖ = 1 ∧ ⟪(ω • z).re, (ω • z).im⟫_ℝ = 0 ∧ ‖(ω • z).im‖ ≤ ‖(ω • z).re‖ := by
-  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_sq_eq_neg_norm
-    (-⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩)
-  have hre : (_ * ω ^ 2).re ≤ 0 := (congrArg Complex.re hγω).trans_le (by simp)
+  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_pow_eq_norm
+    ⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩ two_ne_zero
+  have hre : 0 ≤ (_ * ω ^ 2).re := (norm_nonneg _).trans_eq (congrArg Complex.re hγω).symm
   have him := congrArg Complex.im hγω
-  simp only [neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
-    pow_two, Complex.ofReal_im] at hre him
+  simp only [Complex.mul_re, Complex.mul_im, pow_two, Complex.ofReal_im] at hre him
   refine ⟨ω, hω, ?_, ?_⟩
   · simp only [smul_re, smul_im, inner_sub_left, inner_add_right, real_inner_smul_left,
       real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
-    linear_combination -him / 2
+    linear_combination him / 2
   · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
     simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq_real_inner]
     nlinarith [hre]
@@ -450,6 +449,39 @@ theorem complexifyL2_comp (T : Y →L[ℝ] Z) (S : X →L[ℝ] Y) :
   apply ofLp_injective 2
   simp
 
+/-- Complexifying a real operator preserves and reflects injectivity. -/
+@[simp]
+theorem injective_complexifyL2_iff {T : X →L[ℝ] Y} :
+    Function.Injective T.complexifyL2 ↔ Function.Injective T := by
+  rw [← T.injective_complexify_iff]
+  constructor
+  · intro h z w hzw
+    have h' : toLp 2 z = toLp 2 w := h <| ofLp_injective 2 <| by
+      simpa only [ofLp_complexifyL2_apply, ofLp_toLp] using hzw
+    simpa only [ofLp_toLp] using congrArg ofLp h'
+  · intro h z w hzw
+    exact ofLp_injective 2 <| h <| by
+      simpa only [ofLp_complexifyL2_apply] using congrArg ofLp hzw
+
+/-- The range of `T.complexifyL2` is the `L²`-complexification of the range of `T`. -/
+@[simp]
+theorem range_complexifyL2 (T : X →L[ℝ] Y) :
+    T.complexifyL2.range = T.range.complexifyL2 := by
+  ext z
+  simp only [LinearMap.mem_range, Submodule.mem_complexifyL2, ContinuousLinearMap.coe_coe]
+  constructor
+  · rintro ⟨w, rfl⟩
+    exact ⟨⟨w.ofLp.re, by simp⟩, ⟨w.ofLp.im, by simp⟩⟩
+  · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
+    exact ⟨toLp 2 ⟨x₁, x₂⟩, ofLp_injective 2 (Complexification.ext (by simpa) (by simpa))⟩
+
+/-- Complexifying a real operator preserves and reflects having dense range. -/
+@[simp]
+theorem denseRange_complexifyL2_iff {T : X →L[ℝ] Y} :
+    DenseRange T.complexifyL2 ↔ DenseRange T := by
+  rw [DenseRange, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, range_complexifyL2,
+    Submodule.dense_complexifyL2_iff, LinearMap.coe_range, ContinuousLinearMap.coe_coe, DenseRange]
+
 end NormedSpace
 
 section InnerProductSpace
@@ -524,7 +556,7 @@ theorem isClosedEmbedding_complexifyL2StarAlgHom [CompleteSpace X] :
   have : ⇑(complexifyL2StarAlgHom X) = complexifyL2ₗᵢ X X := funext fun _ ↦ by simp
   -- Naming the codomain lets its metric instance be synthesized before unification.
   exact this ▸ (complexifyL2ₗᵢ X X).isometry.isClosedEmbedding
-    (γ := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
+    (Z := WithLp 2 (Complexification X) →L[ℂ] WithLp 2 (Complexification X))
 
 /-- A bounded operator on a real Hilbert space is self-adjoint exactly when its complexification
 is. -/

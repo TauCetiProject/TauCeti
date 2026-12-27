@@ -13,6 +13,7 @@ This file completes the conditional actual-function endpoint described in Roadma
 noncomputable section
 public section
 open Function Matrix UpperHalfPlane
+open TauCeti.PrincipalPartsOfVectorValuedModularForms
 open scoped BigOperators Manifold MatrixGroups Topology
 namespace TauCeti.ModularForm.VectorValued
 namespace ActualPrincipalFamily
@@ -20,7 +21,7 @@ variable {d : ℕ} {k : ℤ} {ρ : Representation d} (S : ActualPrincipalFamily 
 /-- Any two compatible logarithm vectors differ by an integral vector. -/
 theorem integerGauge_nonempty (e μ : Exponent ρ) : Nonempty (IntegerGauge e μ) := by
   have hdifference (j : Fin d) : ∃ n : ℤ, μ.value j = e.value j + n := by
-    have hdiagonal := congrArg (fun A ↦ A j j) (μ.translation_eq.symm.trans e.translation_eq)
+    have hdiagonal := congrArg (fun A ↦ A j j) ((isExponent_iff.mp μ.translation_eq).symm.trans (isExponent_iff.mp e.translation_eq))
     simp only [Matrix.diagonal_apply_eq] at hdiagonal
     obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hdiagonal
     refine ⟨n, ?_⟩
@@ -234,7 +235,7 @@ theorem IntegerGauge.applyRows_negativePart {e μ : Exponent ρ}
   apply exponent_eq_of_value_eq
   funext j
   unfold IntegerGauge.lowerExponent Exponent.addInt
-  dsimp only
+  simp only [Pi.add_apply]
   push_cast
   ring
 /-- The target exponent is the positive-part forward shift of the common lower exponent. -/
@@ -245,7 +246,7 @@ theorem IntegerGauge.applyRows_positivePart {e μ : Exponent ρ}
   apply exponent_eq_of_value_eq
   funext j
   unfold IntegerGauge.lowerExponent Exponent.addInt
-  dsimp only
+  simp only [Pi.add_apply]
   rw [g.value_eq, ← g.positivePart_sub_negativePart j]
   push_cast
   ring
@@ -332,36 +333,29 @@ private theorem exists_terminating_rows_of_finrank_le {η : Exponent ρ}
     Module.finrank ℂ (S.Kernel e) ≤ n → Function.Surjective (S.principalMap e) →
       ∃ rows : List (Fin d), Function.Bijective (S.principalMap (applyRows e rows)) ∧
         rows.length = Module.finrank ℂ (S.Kernel e) := by
+  have hinj_zero (e : Exponent ρ) (hz : Module.finrank ℂ (S.Kernel e) = 0) :
+      Function.Injective (S.principalMap e) := by
+    let _ := S.kernel_finiteDimensional I e
+    intro F G hFG
+    have hmem : F - G ∈ LinearMap.ker (S.principalMap e) := by
+      change S.principalMap e (F - G) = 0
+      rw [map_sub, hFG, sub_self]
+    have hzero : (⟨F - G, hmem⟩ : S.Kernel e) = 0 :=
+      ((finrank_zero_iff_forall_zero (K := ℂ) (V := S.Kernel e)).mp hz) _
+    apply sub_eq_zero.mp
+    exact congrArg Subtype.val hzero
   intro n
   induction n with
   | zero =>
       intro e hdim hsurj
       let _ := S.kernel_finiteDimensional I e
       have hz : Module.finrank ℂ (S.Kernel e) = 0 := by omega
-      have hinj : Function.Injective (S.principalMap e) := by
-        intro F G hFG
-        have hmem : F - G ∈ LinearMap.ker (S.principalMap e) := by
-          change S.principalMap e (F - G) = 0
-          rw [map_sub, hFG, sub_self]
-        have hzero : (⟨F - G, hmem⟩ : S.Kernel e) = 0 :=
-          ((finrank_zero_iff_forall_zero (K := ℂ) (V := S.Kernel e)).mp hz) _
-        apply sub_eq_zero.mp
-        exact congrArg Subtype.val hzero
-      exact ⟨[], ⟨hinj, hsurj⟩, by simpa using hz.symm⟩
+      exact ⟨[], ⟨hinj_zero e hz, hsurj⟩, by simpa using hz.symm⟩
   | succ n ih =>
       intro e hdim hsurj
       let _ := S.kernel_finiteDimensional I e
       by_cases hz : Module.finrank ℂ (S.Kernel e) = 0
-      · have hinj : Function.Injective (S.principalMap e) := by
-          intro F G hFG
-          have hmem : F - G ∈ LinearMap.ker (S.principalMap e) := by
-            change S.principalMap e (F - G) = 0
-            rw [map_sub, hFG, sub_self]
-          have hzero : (⟨F - G, hmem⟩ : S.Kernel e) = 0 :=
-            ((finrank_zero_iff_forall_zero (K := ℂ) (V := S.Kernel e)).mp hz) _
-          apply sub_eq_zero.mp
-          exact congrArg Subtype.val hzero
-        exact ⟨[], ⟨hinj, hsurj⟩, by simpa using hz.symm⟩
+      · exact ⟨[], ⟨hinj_zero e hz, hsurj⟩, by simpa using hz.symm⟩
       · have hpos : 0 < Module.finrank ℂ (S.Kernel e) := Nat.pos_of_ne_zero hz
         obtain ⟨j, hsurj', hdrop⟩ :=
           S.exists_surjective_addRow_finrank_drop hsurj hpos

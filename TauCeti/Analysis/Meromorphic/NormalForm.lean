@@ -19,6 +19,8 @@ supplies basic properties of `toMeromorphicNFAt` and `toMeromorphicNFOn`:
   at `x` and `f` agrees with `g` off `x`, then `toMeromorphicNFAt f x = g`.
 * `MeromorphicAt.toMeromorphicNFAt_apply_eq_of_tendsto`: if `f` is meromorphic at `x` and
   converges to `a` on `𝓝[≠] x`, then its normal-form representative at `x` evaluates to `a` at `x`.
+* `MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg`: a function in normal form vanishes
+  at its poles.
 * `TauCeti.toMeromorphicNFAt_comp_add_const`, `TauCeti.toMeromorphicNFAt_comp_sub_const`:
   conversion to normal form commutes with translation in the argument, whether or not `f` is
   meromorphic at the shifted centre.
@@ -65,6 +67,12 @@ theorem MeromorphicAt.toMeromorphicNFAt_apply_eq_of_tendsto {f : 𝕜 → E} {x 
   have hlim' : Tendsto f (𝓝[≠] x) (𝓝 (toMeromorphicNFAt f x x)) :=
     han.continuousAt.continuousWithinAt.tendsto.congr' hf.eq_nhdsNE_toMeromorphicNFAt.symm
   exact tendsto_nhds_unique hlim' hlim
+
+/-- A function in meromorphic normal form at `x` vanishes at `x` if `x` is a pole. -/
+theorem MeromorphicNFAt.apply_eq_zero_of_meromorphicOrderAt_neg {f : 𝕜 → E} {x : 𝕜}
+    (hf : MeromorphicNFAt f x) (ho : meromorphicOrderAt f x < 0) : f x = 0 :=
+  ((meromorphicNFAt_iff_analyticAt_or.1 hf).resolve_left fun han ↦
+    han.meromorphicOrderAt_nonneg.not_gt ho).2.2
 
 end Pointwise
 

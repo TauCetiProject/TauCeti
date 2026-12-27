@@ -9,7 +9,7 @@ public import Mathlib.Topology.Baire.Lemmas
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Convexity, continuity and growth of the real Legendre transform

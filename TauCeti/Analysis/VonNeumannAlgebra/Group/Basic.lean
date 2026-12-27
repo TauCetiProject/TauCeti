@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Analysis.CStarAlgebra.TracialFunctional
 public import TauCeti.Analysis.VonNeumannAlgebra.Cyclic
 public import TauCeti.Analysis.VonNeumannAlgebra.Finite
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
@@ -14,6 +15,7 @@ public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.RepresentationTheory.Continuous.RightRegular
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.CStarAlgebra.DedekindFinite
+import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 /-!
@@ -525,6 +527,26 @@ theorem groupVonNeumannTrace_mul_comm :
   exact hxy.unique <|
     ((Equiv.inv Γ).hasSum_iff.2 hyx).congr_fun fun h => by simp [Equiv.inv, mul_comm]
 
+variable (Γ) in
+/-- The canonical trace of `L(Γ)` as a positive tracial functional for use in the GNS
+construction and the Haagerup property. -/
+noncomputable def groupVonNeumannPositiveTracialFunctional :
+    PositiveTracialFunctional (groupVonNeumannAlgebra Γ).toStarSubalgebra where
+  toPositiveLinearMap := PositiveLinearMap.mk₀ (groupVonNeumannTrace Γ) fun a ha ↦ by
+    rw [groupVonNeumannTrace_def, innerLinearMap_apply,
+      ← ContinuousLinearMap.innerPositiveLinearMap_apply]
+    exact PositiveLinearMap.map_nonneg _ ha
+  map_mul_comm' := groupVonNeumannTrace_mul_comm
+
+@[simp]
+theorem groupVonNeumannPositiveTracialFunctional_toLinearMap :
+    (groupVonNeumannPositiveTracialFunctional Γ).toLinearMap = groupVonNeumannTrace Γ := (rfl)
+
+@[simp]
+theorem groupVonNeumannPositiveTracialFunctional_apply
+    (a : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
+    groupVonNeumannPositiveTracialFunctional Γ a = groupVonNeumannTrace Γ a := (rfl)
+
 /-- The canonical trace on `groupVonNeumannAlgebra Γ` is a normal functional. -/
 theorem isNormalFunctional_groupVonNeumannTrace :
     (groupVonNeumannAlgebra Γ).IsNormalFunctional (groupVonNeumannTrace Γ) :=
@@ -578,7 +600,7 @@ theorem groupVonNeumannCoeff_groupAlgebraToVonNeumannAlgebra (f : MonoidAlgebra 
       MonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with hgh
     · subst hgh; simp
-    · simp [groupVonNeumannCoeff_leftRegular_of_ne (Ne.symm hgh)]
+    · simp [groupVonNeumannCoeff_leftRegular_of_ne hgh]
 
 @[simp]
 theorem groupVonNeumannTrace_groupAlgebraToVonNeumannAlgebra (f : MonoidAlgebra ℂ Γ) :

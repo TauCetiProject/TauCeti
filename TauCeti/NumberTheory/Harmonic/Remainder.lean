@@ -41,6 +41,8 @@ the remainder is `-log X - γ` and is bounded by elementary inequalities for the
 
 * `TauCeti.tendsto_harmonicRemainder_natCast`: `R₁(n) → 0` along the natural numbers.
 * `TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`: `R₁(n) ≤ 1 / (2n)`.
+* `TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`: the weaker but simpler
+  `Hₙ < log n + γ + 1 / n`.
 * `TauCeti.one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant`:
   `1 / (2n + 2/5) ≤ R₁(n)` for `n ≥ 1`.
 * `TauCeti.harmonic_sub_eulerMascheroniConstant_le_log_div_two`:
@@ -122,11 +124,15 @@ theorem tendsto_harmonicRemainder_natCast :
     Tendsto (fun n : ℕ ↦ harmonicRemainder n) atTop (𝓝 0) := by
   simpa using tendsto_sub_nhds_zero_iff.mpr tendsto_harmonic_sub_log
 
-/-- The decrement of the harmonic remainder between consecutive positive integers. -/
-private theorem harmonic_sub_log_sub_succ {n : ℕ} (hn : n ≠ 0) :
+/-- The decrement of the harmonic remainder between consecutive natural numbers. At `n = 0` both
+sides are `-1`, since `log 0 = 0` and `0⁻¹ = 0`. -/
+private theorem harmonic_sub_log_sub_succ (n : ℕ) :
     ((harmonic n : ℝ) - log n - eulerMascheroniConstant) -
         ((harmonic (n + 1) : ℝ) - log ↑(n + 1) - eulerMascheroniConstant) =
       log (1 + (n : ℝ)⁻¹) - ((n : ℝ) + 1)⁻¹ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · norm_num [harmonic_succ]
+    ring
   have hn' : (0 : ℝ) < n := by positivity
   have h1 : 1 + (n : ℝ)⁻¹ = (n + 1) / n := by field_simp
   rw [harmonic_succ, h1, log_div (by positivity) hn'.ne']
@@ -144,7 +150,7 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
   · simp only [one_div]
     exact (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2)).inv_tendsto_atTop
   · have hk' : (0 : ℝ) < k := by exact_mod_cast hn.bot_lt.trans_le hk
-    rw [harmonic_sub_log_sub_succ (by omega)]
+    rw [harmonic_sub_log_sub_succ]
     have h := log_one_add_inv_le hk'
     have he : 1 / (2 * (k : ℝ)) - 1 / (2 * ↑(k + 1)) =
         (2 * k + 1) / (2 * k * (k + 1)) - ((k : ℝ) + 1)⁻¹ := by
@@ -153,6 +159,19 @@ theorem harmonic_sub_log_sub_eulerMascheroniConstant_le (n : ℕ) :
       ring
     rw [he]
     linarith
+
+/-- A simpler weakening of `harmonic n - log n - γ ≤ 1 / (2n)`:
+`harmonic n < log n + γ + 1 / n`. At `n = 0` it reads `0 < γ`. -/
+theorem harmonic_lt_log_add_eulerMascheroniConstant_add_inv (n : ℕ) :
+    (harmonic n : ℝ) < log n + eulerMascheroniConstant + (n : ℝ)⁻¹ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using one_half_lt_eulerMascheroniConstant.trans' (by norm_num)
+  have hn₀ : (0 : ℝ) < n := by positivity
+  have h := harmonic_sub_log_sub_eulerMascheroniConstant_le n
+  have h2 : 1 / (2 * (n : ℝ)) < (n : ℝ)⁻¹ := by
+    rw [one_div, inv_lt_inv₀ (by positivity) hn₀]
+    linarith
+  linarith
 
 /-- A logarithmic upper bound for the harmonic numbers:
 `Hₙ - γ ≤ (1/2) log (n² + n + 1/2)`. This form controls the maximum of the smooth remainder
@@ -215,7 +234,7 @@ theorem one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant {n :
     exact ((tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2)).atTop_add
       tendsto_const_nhds).inv_tendsto_atTop
   · have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hn.bot_lt.trans_le hk
-    rw [harmonic_sub_log_sub_succ (by omega)]
+    rw [harmonic_sub_log_sub_succ]
     have h := two_div_add_two_div_le_log_one_add_inv (zero_lt_one.trans_le hk')
     refine le_trans ?_ (sub_le_sub_right h _)
     -- the difference of the two sides is

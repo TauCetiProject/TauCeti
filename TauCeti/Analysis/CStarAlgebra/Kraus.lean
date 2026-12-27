@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.LinearAlgebra.Matrix.Choi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
@@ -19,9 +19,15 @@ Rectangular complex matrices `V k : Matrix n m ℂ` define the completely positi
 `a ↦ ∑ k, (V k)ᴴ * a * V k`. Its value at one is the Kraus normalization sum.
 The trace dual is `ρ ↦ ∑ k, V k * ρ * (V k)ᴴ`; it preserves trace exactly when
 that normalization sum is one. Isometric changes of Kraus family preserve the map.
+The single Kraus operator `1` gives the identity (`Matrix.krausMap_const_one`), and the matrix
+units `single i j c`, over all `i, j`, give `a ↦ (star c * c * trace a) • 1`
+(`Matrix.krausMap_single_apply`).
 
 `krausMapLinearMap` is `Matrix.krausMap` on ordinary matrices, and its Choi matrix is
 `∑ i, Matrix.vecMulVec (V i)ᴴ.vec (star (V i)ᴴ.vec)` by `choiMatrix_krausMapLinearMap`.
+Equivalently it is the Gram matrix `Aᴴ * A` of the matrix `A` with rows `(V i)ᵀ.vec`
+(`choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self`); `choiMatrix_krausMap` reads the same
+Choi matrix off `Matrix.krausMap V` on `CStarMatrix`.
 
 The normalization criterion connects the Heisenberg and Schrödinger pictures of
 a finite-dimensional quantum channel.
@@ -111,6 +117,28 @@ theorem krausMap_apply (V : ι → Matrix n m ℂ) (a : CStarMatrix n n ℂ) :
   simp only [LinearMap.sum_apply]
   rfl
 
+/-- The Kraus map of the single Kraus operator `1` is the identity. -/
+@[simp]
+theorem krausMap_const_one [Unique ι] [DecidableEq n] :
+    krausMap (fun _ : ι => (1 : Matrix n n ℂ)) = CompletelyPositiveMap.id _ :=
+  DFunLike.ext _ _ fun a => by simp [krausMap_apply]
+
+/-- The Kraus map of the matrix units `single i j c`, over all `i, j`, is
+`a ↦ (star c * c * trace a) • 1`. -/
+theorem krausMap_single_apply [DecidableEq n] [DecidableEq m] (c : ℂ) (a : CStarMatrix n n ℂ) :
+    krausMap (fun p : n × m => single p.1 p.2 c) a =
+      (star c * c * (ofMatrix.symm a).trace) • 1 := by
+  ext x y
+  simp only [krausMap_apply, conjTranspose_single, RCLike.star_def, single_mul_mul_single,
+    ofMatrix_symm_apply, Fintype.sum_prod_type, ofMatrix_apply, Matrix.sum_apply, single_apply,
+    trace, diag_apply, Finset.mul_sum, CStarMatrix.smul_apply, CStarMatrix.one_apply, smul_eq_mul,
+    mul_ite, mul_one, mul_zero]
+  rcases eq_or_ne x y with rfl | h
+  · simp [mul_right_comm]
+  · rw [ite_eq_right h]
+    exact Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ =>
+      ite_eq_right fun hj => h (hj.1.symm.trans hj.2)
+
 end Matrix
 
 namespace TauCeti
@@ -140,6 +168,22 @@ theorem choiMatrix_krausMapLinearMap [DecidableEq n] (V : ι → Matrix n m ℂ)
   refine Finset.sum_congr rfl fun i _ => ?_
   simpa only [Matrix.conjTranspose_conjTranspose] using
     ((V i)ᴴ).choiMatrix_mul_mul_conjTranspose
+
+/-- The Choi matrix of a Kraus map is the Gram matrix `Aᴴ * A` of the matrix `A` whose `k`-th row
+is the column-stacked transpose of the `k`-th Kraus operator. -/
+theorem choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self [DecidableEq n]
+    (V : ι → Matrix n m ℂ) :
+    choiMatrix (krausMapLinearMap V) =
+      (Matrix.of fun k => (V k)ᵀ.vec)ᴴ * Matrix.of fun k => (V k)ᵀ.vec := by
+  rw [choiMatrix_krausMapLinearMap]
+  ext p q
+  simp [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.sum_apply, Matrix.vec]
+
+/-- The Choi matrix of the Kraus map of `V`, read on `M_n(ℂ)`, is that of `krausMapLinearMap V`. -/
+theorem choiMatrix_krausMap [DecidableEq n] (V : ι → Matrix n m ℂ) :
+    choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix) =
+      choiMatrix (krausMapLinearMap V) :=
+  congrArg choiMatrix (funext fun X => by simp [Matrix.krausMap_apply])
 
 end TauCeti
 

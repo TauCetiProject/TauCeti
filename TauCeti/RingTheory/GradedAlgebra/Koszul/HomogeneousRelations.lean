@@ -9,15 +9,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.FirstPresentation
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
+public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Basic
 public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Homogeneous reduction of the first-letter syzygies
 
 For a right Koszul grading, the multiplication kernel in suffix degree `p + 1` is spanned
-over the ground ring by quadratic relations followed by degree-`p` suffixes. Projection onto
-the suffix degree splits the inclusion of each balanced strand.
+over the ground ring by quadratic relations followed by degree-`p` suffixes.
 
 ## References
 
@@ -43,34 +42,6 @@ attribute [local instance] pieceRightModule pieceLeftModule degreeZeroModule deg
 local notation "S₀" => G.piece 0
 local notation "V₁" => G.piece 1
 
-/-- Homogeneous projection of the suffix of a balanced first-letter tensor. -/
-def firstLetterProjection (p : ℤ) : G.firstLetterModule →ₗ[k] G.firstLetterStrand p :=
-  BalancedTensorProduct.map LinearMap.id (homogeneousProj G.piece p) (fun _ _ => rfl)
-    (fun s a => by
-      let : GradedAlgebra G.piece := G.isInternal.gradedAlgebra
-      simp only [homogeneousProj_apply]
-      exact Subtype.ext (DirectSum.coe_decompose_mul_of_left_mem_zero G.piece s.prop))
-
--- Omit bundled linear-map types from the simp keys, as for firstLetterInclusion_tmul.
-/-- Projection of a pure first-letter tensor projects its suffix. -/
-@[simp] theorem firstLetterProjection_tensor (p : ℤ) (v : V₁) (a : A) :
-    DFunLike.coe (F := no_index (_)) (G.firstLetterProjection p) (G.firstLetterTensor v a) =
-      BalancedTensorProduct.tmul k S₀ v (homogeneousProj G.piece p a) := by
-  rw [firstLetterProjection, G.firstLetterTensor_eq_tmul, BalancedTensorProduct.map_tmul,
-    LinearMap.id_apply]
-
--- The bundled intermediate carrier is the projection's domain and the inclusion's codomain.
--- Omit both occurrences from the simp key so it can match across imports.
-/-- Including a strand and projecting back is the identity. -/
-@[simp] theorem firstLetterProjection_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
-    DFunLike.coe (F := no_index (_)) (α := no_index (_)) (G.firstLetterProjection p)
-      (DFunLike.coe (F := no_index (_)) (β := no_index (_)) (G.firstLetterInclusion p) z) = z := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht v a =>
-    rw [G.firstLetterInclusion_tmul, G.firstLetterProjection_tensor,
-      homogeneousProj_apply_of_mem G.piece a.prop]
-  | ha x y hx hy => simp only [map_add, hx, hy]
-
 private def appendLetter {p : ℤ} (a : G.piece p) : V₁ →ₗ[k] G.piece (p + 1) :=
   (((LinearMap.mul k A).flip a.val).comp (G.piece 1).subtype).codRestrict _
     (fun x => by
@@ -91,14 +62,15 @@ def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
   BalancedTensorProduct.map_tmul ..
 
 /-- Appending in a strand agrees with the outer right action on the induced module. -/
-theorem firstLetterInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
+theorem rightInducedInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
     (z : G.firstLetterStrand 1) :
-    G.firstLetterInclusion (p + 1) (G.appendQuadraticSuffix a z) =
-      op a.val • G.firstLetterInclusion 1 z := by
+    RightInduced.inclusion G V₁ (p + 1) (G.appendQuadraticSuffix a z) =
+      op a.val • RightInduced.inclusion G V₁ 1 z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht v w =>
-    simp only [G.appendQuadraticSuffix_tmul a v w, G.firstLetterInclusion_tmul,
-      G.smul_firstLetterTensor]
+    rw [G.appendQuadraticSuffix_tmul a v w, RightInduced.inclusion_tmul G V₁,
+      RightInduced.inclusion_tmul G V₁]
+    exact (BalancedTensorProduct.smul_tmul_right (k := k) (A := S₀) Aᵐᵒᵖ (op a.val) v w.val).symm
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 /-- All homogeneous first-letter syzygies are the ground-linear span of actual degree-two
@@ -114,33 +86,30 @@ theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
     w ∈ G.degreeTwoRelations ∧ G.appendQuadraticSuffix a w = z}
   have hL := h.isGeneratedInDegree_two_kernelObj_firstPresentationMap
   refine le_antisymm (fun z hz => ?_) (Submodule.span_le.2 ?_)
-  · let t : L := ⟨G.firstLetterInclusion _ z,
-      (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
+  · let t : L := ⟨RightInduced.inclusion G (G.piece 1) _ z,
+      (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ z).2 (LinearMap.mem_ker.mp hz)⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
-      apply (mem_ker_piece _ _).2
-      rw [← one_add_one_eq_two, ← add_assoc, G.firstLetterModule_piece]
-      exact ⟨z, rfl⟩
+      rw [← one_add_one_eq_two, ← add_assoc]
+      exact (G.mem_kernelObj_firstPresentationMap_piece_iff (p + 1) t).2 ⟨z, hz, rfl⟩
     rw [hL.piece_add_eq_smul G.opposite.piece] at ht
-    suffices he : G.firstLetterProjection _ t.val ∈ U by
-      simpa only [t, G.firstLetterProjection_inclusion] using he
+    suffices he : RightInduced.projection G (G.piece 1) _ t.val ∈ U by
+      simpa only [t, RightInduced.projection_inclusion G (G.piece 1)] using he
     refine Submodule.smul_induction_on ht (fun b hb l hl => ?_) (fun x y hx hy => ?_)
     · let a : G.piece p := ⟨b.unop, (G.mem_opposite_piece_iff _ _).1 hb⟩
-      have hl' := (mem_ker_piece _ _).1 hl
-      rw [← one_add_one_eq_two, G.firstLetterModule_piece] at hl'
-      obtain ⟨w, hw⟩ := hl'
-      have hr : w ∈ G.degreeTwoRelations := (G.mem_degreeTwoRelations_iff w).2
-        ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).1 (hw ▸ l.prop))
+      obtain ⟨w, hw, he⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 l).1 hl
+      have hr : w ∈ G.degreeTwoRelations :=
+        (G.mem_degreeTwoRelations_iff w).2 (LinearMap.mem_ker.mp hw)
       have ha : op a.val = b := op_unop b
-      rw [Submodule.coe_smul, ← ha, ← hw, ← G.firstLetterInclusion_appendQuadraticSuffix,
-        G.firstLetterProjection_inclusion]
+      rw [Submodule.coe_smul, ← ha, ← he, ← G.rightInducedInclusion_appendQuadraticSuffix,
+        RightInduced.projection_inclusion G (G.piece 1)]
       exact Submodule.subset_span ⟨w, a, hr, rfl⟩
     · rw [Submodule.coe_add, map_add]
       exact U.add_mem hx hy
   · rintro _ ⟨w, a, hw, rfl⟩
     apply LinearMap.mem_ker.mpr
-    apply (G.firstLetterInclusion_mem_ker_firstPresentationMap_iff _ _).1
-    rw [G.firstLetterInclusion_appendQuadraticSuffix]
-    exact Submodule.smul_mem _ _ ((G.firstLetterInclusion_mem_ker_firstPresentationMap_iff 1 w).2
+    apply (G.rightInducedInclusion_mem_ker_firstPresentationMap_iff _ _).1
+    rw [G.rightInducedInclusion_appendQuadraticSuffix]
+    exact Submodule.smul_mem _ _ ((G.rightInducedInclusion_mem_ker_firstPresentationMap_iff 1 w).2
       ((G.mem_degreeTwoRelations_iff w).1 hw))
 
 end TauCeti.InternalGrading

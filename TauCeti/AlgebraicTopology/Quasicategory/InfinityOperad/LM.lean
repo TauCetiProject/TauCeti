@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Assoc
 public import TauCeti.CategoryTheory.CategoryOfOperators.LM
 
 /-!
@@ -19,20 +19,35 @@ of one color, and the morphisms over the inert projections are the projections `
 Segal condition is the decomposition `TauCeti.LM.homLiftEquiv` of a morphism into colored
 single-output lifts.
 
+Every edge of `N(LM^⊗)` over an inert map is coCartesian (`TauCeti.LM.isCoCartesian_of_inert`), as
+is every edge of `N(Assoc^⊗)` over an inert map. So the inclusion `Assoc^⊗ ⥤ LM^⊗` of the algebra
+color and the functor `LM^⊗ ⥤ Assoc^⊗` forgetting colors give maps of `∞`-operads
+(`TauCeti.Assoc.toLMOperadHom` and `TauCeti.LM.toAssocOperadHom`), whose composite
+`N(Assoc^⊗) ⟶ N(Assoc^⊗)` is the identity. Restriction along the first takes a left-tensored
+quasicategory to the monoidal quasicategory acting on it; base change along the second makes a
+monoidal quasicategory left-tensored over itself.
+
+## Main definitions
+
+* `TauCeti.LM.Color.vertex`: the vertex of `N(LM^⊗)` given by a color.
+* `TauCeti.Assoc.toLMOperadHom`: the map of `∞`-operads `N(Assoc^⊗) ⟶ N(LM^⊗)`.
+* `TauCeti.LM.toAssocOperadHom`: the map of `∞`-operads `N(LM^⊗) ⟶ N(Assoc^⊗)`.
+
 ## Main results
 
 * `TauCeti.LM.infinityOperad`: the nerve of `LM^⊗ ⥤ Fin_*` is an `∞`-operad.
+* `TauCeti.LM.isCoCartesian_of_inert`: every edge over an inert map is coCartesian.
 
 ## References
 
-* J. Lurie, *Higher Algebra*, §2.1.1 and Definition 4.2.1.7 (the `∞`-operad `LM`).
+* J. Lurie, *Higher Algebra*, §2.1.1, Definition 4.2.1.7 and §4.2.1 (the `∞`-operad `LM`).
 -/
 
 public section
 
 universe u
 
-open CategoryTheory Functor TauCeti
+open CategoryTheory Functor Simplicial TauCeti
 
 namespace TauCeti
 
@@ -70,6 +85,58 @@ instance infinityOperad : SSet.InfinityOperad.{u} (nerveMap toFinPointed.{u}) :=
         hom_ext ((hφ' i).trans (ρ_toAssoc i).symm)
       exact ⟨homLiftEquiv e, homLiftEquiv_apply_val e⟩)
 
+/-- The edge of `N(LM^⊗)` given by a morphism over an inert map is coCartesian. -/
+lemma isCoCartesian_edgeMk_of_isInert {a b : LM.{u}} (φ : a ⟶ b) (hφ : φ.toAssoc.base.IsInert) :
+    (nerve.edgeMk φ).IsCoCartesian (nerveMap toFinPointed.{u}) :=
+  have := isStronglyCocartesian_of_isInert φ hφ
+  nerve.isCoCartesian_edgeMk_of_isStronglyCocartesian toFinPointed φ.toAssoc.base φ
+
+/-- Every edge of `N(LM^⊗)` over an inert map of finite pointed sets is coCartesian. -/
+lemma isCoCartesian_of_inert {x y : (nerve LM.{u}) _⦋0⦌} (e : SSet.Edge x y)
+    (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
+    e.IsCoCartesian (nerveMap toFinPointed.{u}) :=
+  nerve.isCoCartesian_of_inert toFinPointed isStronglyCocartesian_of_isInert e he
+
+/-- The vertex of `N(LM^⊗)` given by the word of length one of color `c`: the colors of the
+`∞`-operad `LM` are `Color.a.vertex` and `Color.m.vertex`. -/
+abbrev Color.vertex (c : Color) : (nerve LM.{u}) _⦋0⦌ :=
+  nerveEquiv.symm ⟨1, fun _ ↦ c⟩
+
+/-- The map of `∞`-operads `N(LM^⊗) ⟶ N(Assoc^⊗)` forgetting colors. It sends both colors to the
+unique color of `Assoc`. -/
+def toAssocOperadHom :
+    SSet.InfinityOperad.Hom.{u} (nerveMap toFinPointed.{u}) (nerveMap Assoc.toFinPointed.{u}) where
+  hom := nerveMap toAssoc
+  hom_comp := (nerveMap_comp _ _).symm
+  isCoCartesian_map f _ hinert := Assoc.isCoCartesian_of_inert _ (by
+    rwa [f.map_map_edge_of_comp_eq (nerveMap_comp toAssoc Assoc.toFinPointed).symm])
+
+@[simp]
+lemma toAssocOperadHom_hom : toAssocOperadHom.{u}.hom = nerveMap toAssoc :=
+  (rfl)
+
 end LM
+
+namespace Assoc
+
+/-- The map of `∞`-operads `N(Assoc^⊗) ⟶ N(LM^⊗)` including `Assoc` as the algebra color. -/
+def toLMOperadHom :
+    SSet.InfinityOperad.Hom.{u} (nerveMap toFinPointed.{u}) (nerveMap LM.toFinPointed.{u}) where
+  hom := nerveMap toLM
+  hom_comp := (nerveMap_comp _ _).symm
+  isCoCartesian_map f _ hinert := LM.isCoCartesian_of_inert _ (by
+    rwa [f.map_map_edge_of_comp_eq (nerveMap_comp toLM LM.toFinPointed).symm])
+
+@[simp]
+lemma toLMOperadHom_hom : toLMOperadHom.{u}.hom = nerveMap toLM :=
+  (rfl)
+
+/-- Including `Assoc` into `LM` and then forgetting colors is the identity map of `∞`-operads. -/
+@[simp]
+lemma toLMOperadHom_comp_toAssocOperadHom :
+    toLMOperadHom.{u}.comp LM.toAssocOperadHom = .id _ :=
+  SSet.InfinityOperad.Hom.ext (by simp [← nerveMap_comp])
+
+end Assoc
 
 end TauCeti

@@ -83,8 +83,8 @@ theorem coeff_laurentQuantumBinomial_eq_card (n k : ℕ) (d : ℤ) :
       (((range n).powersetCard k).filter fun (s : Finset ℕ) ↦
         2 * (∑ i ∈ s, (i : ℤ)) - (k : ℤ) * ((n : ℤ) - 1) = d).card := by
   rw [laurentQuantumBinomial_eq_sum_powersetCard, AddMonoidAlgebra.coeff_sum]
-  simp only [T_apply, Finsupp.finsetSum_apply]
-  simp
+  simp only [T_apply, sum_apply]
+  simp [eq_comm]
 
 /-- Symmetric Laurent quantum binomials have nonnegative integral coefficients. -/
 theorem coeff_laurentQuantumBinomial_nonneg (n k : ℕ) (d : ℤ) :

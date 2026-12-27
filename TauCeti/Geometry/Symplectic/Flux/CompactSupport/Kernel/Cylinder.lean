@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Cylinder
-public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.FiniteDimensional
+public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Symplectic
 public import TauCeti.Geometry.Symplectic.Flux.Cylinder
 
 /-!
@@ -14,17 +14,18 @@ public import TauCeti.Geometry.Symplectic.Flux.Cylinder
 
 Let `N` be a compact connected boundaryless finite-dimensional manifold and let `σ` be a
 symplectic form on the cylinder `ℝ × N`, exact or not: for instance the area form `dr ∧ dθ` of
-`ℝ × S¹`, or `dr ∧ dθ₁ + dθ₂ ∧ dθ₃` on `ℝ × T³`, whose class does not vanish. Here `H¹_c(ℝ × N)`
-is a line (`TauCeti.finrank_compactlySupportedDeRhamCohomology_prod_real`), so the kernel of the
-compactly supported endpoint flux `Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c)` is exactly
-`Ham_c(ℝ × N, σ)` (`TauCeti.ker_compactEndpointFlux`), and a compactly supported isotopy
+`ℝ × S¹`, or `dr ∧ dθ₁ + dθ₂ ∧ dθ₃` on `ℝ × T³`, whose class does not vanish. As on every
+connected symplectic manifold, the kernel of the compactly supported endpoint flux
+`Symp_(c,0)(ℝ × N, σ) → H¹_c(ℝ × N) / Γ_(σ,c)` is exactly `Ham_c(ℝ × N, σ)`
+(`TauCeti.ker_compactEndpointFlux`), and a compactly supported isotopy
 preserving `σ` ends in `Ham_c` exactly when its compactly supported flux lies in the flux group
 `Γ_(σ,c)`
 (`TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_iff_compactFlux_mem_compactFluxGroup`).
 Unlike in `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer` the last term of the exact
 sequence does not vanish.
 
-The class in `H¹_c(ℝ × N)` is detected by the integral along a line `r ↦ (r, x₀)`
+Here `H¹_c(ℝ × N)` is a line (`TauCeti.finrank_compactlySupportedDeRhamCohomology_prod_real`), and
+a class in it is detected by the integral along a line `r ↦ (r, x₀)`
 (`TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`). For an exact form
 `Γ_(σ,c)` is trivial (`TauCeti.compactFluxGroup_eq_bot_of_mem_exactForms`), so an isotopy ends in
 `Ham_c` exactly when its flux form integrates to zero along one line

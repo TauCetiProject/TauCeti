@@ -74,7 +74,7 @@ theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
       (a := (Nat.card G : ℂ) • e) (v := x) (fun g _ ↦ ?_) (fun g _ ↦ hclear x hx g t ι ht)
     · simpa only [Submodule.mem_comap, f, LinearMap.restrictScalars_apply, LinearMap.smul_apply,
         map_smul, P, smul_comm (Nat.card G : ℂ) (γ t)] using hp
-    · simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+    · simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
       exact PrimePadicIso.mem_integers.mpr <|
         IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
           ((he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom)

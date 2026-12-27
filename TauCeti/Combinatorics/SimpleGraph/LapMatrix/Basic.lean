@@ -20,6 +20,12 @@ The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In par
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph, so the
 Laplacian of the complement is `nI - J - L` (`SimpleGraph.lapMatrix_compl`).
 For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
+For a connected graph, the real Laplacian kernel is the line spanned by the all-ones vector
+(`SimpleGraph.Connected.ker_mulVecLin_lapMatrix_eq_span`); so for a connected `k`-regular graph
+the adjacency eigenspace at `k` is that line
+(`SimpleGraph.Connected.eigenspace_adjMatrix_eq_span`).
+For a preconnected graph, a symmetric real matrix `M` with `L M = 0` has all entries equal
+(`SimpleGraph.Preconnected.eq_of_lapMatrix_mul_eq_zero`).
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference of the endpoint
@@ -31,6 +37,8 @@ The trace identity for `(D + bA)²` is adapted from
 (https://github.com/bjbraams/lean-ASGT).
 
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
+If `L f = θ f` and `f` vanishes at a vertex `z`, then `f` sums to `0` over the neighbours of `z`
+(`SimpleGraph.sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul`).
 -/
 
 public section
@@ -111,6 +119,41 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
   simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
+/-- The kernel of the real Laplacian of a connected graph is the line spanned by the all-ones
+vector. -/
+theorem Connected.ker_mulVecLin_lapMatrix_eq_span {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Connected) : LinearMap.ker (G.lapMatrix ℝ).mulVecLin = ℝ ∙ (1 : V → ℝ) := by
+  ext x
+  rw [LinearMap.mem_ker, mulVecLin_apply, lapMatrix_mulVec_eq_zero_iff_forall_reachable,
+    Submodule.mem_span_singleton]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨v⟩ := hG.nonempty
+    exact ⟨x v, funext fun w ↦ by simp [h v w (hG.preconnected v w)]⟩
+  · rintro ⟨c, rfl⟩ i j -
+    simp
+
+omit [DecidableEq V] in
+/-- In a connected `k`-regular graph, the real adjacency eigenspace at `k` is the line spanned
+by the all-ones vector. -/
+theorem Connected.eigenspace_adjMatrix_eq_span {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Connected) {k : ℕ} (hk : G.IsRegularOfDegree k) :
+    Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) = ℝ ∙ (1 : V → ℝ) := by
+  classical
+  rw [hk.eigenspace_adjMatrix_eq_ker_lapMatrix, hG.ker_mulVecLin_lapMatrix_eq_span]
+
+/-- A symmetric real matrix annihilated on the left by a preconnected graph's Laplacian
+has equal entries. -/
+theorem Preconnected.eq_of_lapMatrix_mul_eq_zero {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Preconnected) {M : Matrix V V ℝ} (hM : M.IsSymm) (h : G.lapMatrix ℝ * M = 0)
+    (u v x y : V) : M u v = M x y := by
+  -- Each column of `M` is in the kernel of `L`, hence constant; symmetry makes the rows constant.
+  have hcol (i j w : V) : M i w = M j w := by
+    have hw := congrArg (fun N ↦ N.col w) h
+    simp only [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply] at hw
+    simpa only [col_apply] using
+      (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 hw i j (hG i j)
+  rw [hcol u x v, ← hM.apply x v, hcol v y x, hM.apply]
+
 /-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
 theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : G.IsRegularOfDegree d) :
@@ -189,6 +232,15 @@ theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj]
   simp only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
   rw [← Finset.sum_mul, Finset.sum_congr rfl fun x _ ↦ (isSymm_lapMatrix R G).apply z x, h,
     zero_mul]
+
+/-- If `L f = θ f` and `f` vanishes at `z`, then `f` sums to `0` over the neighbours of `z`. -/
+theorem sum_neighborFinset_eq_zero_of_lapMatrix_mulVec_eq_smul {G : SimpleGraph V}
+    [DecidableRel G.Adj] {R : Type*} [NonAssocRing R] {θ : R} {f : V → R}
+    (hf : G.lapMatrix R *ᵥ f = θ • f) {z : V} (hz : f z = 0) :
+    ∑ u ∈ G.neighborFinset z, f u = 0 := by
+  have h := congrFun hf z
+  rw [lapMatrix_mulVec_apply', Pi.smul_apply, hz, smul_zero] at h
+  simpa [Finset.sum_neg_distrib] using h
 
 variable {W : Type*} [Fintype W] [DecidableEq W]
   {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]

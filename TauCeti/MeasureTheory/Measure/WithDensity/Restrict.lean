@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
+
+/-!
+# Weighted measures and restrictions
+
+The formula for a weighted measure on an arbitrary set holds when the set has finite
+reference measure, even if the reference measure is not s-finite.
+An almost everywhere measurable density gives the same null sets as restricting the
+reference measure to the set where the density is nonzero.
+A density with a positive lower bound almost everywhere on a set gives a measure which dominates
+the reference measure there, up to a finite factor
+(`MeasureTheory.Measure.exists_restrict_le_smul_withDensity`).
+-/
+
+public section
+
+open scoped ENNReal
+
+namespace MeasureTheory
+
+/-- Weighting by an almost everywhere measurable density gives the same almost-everywhere
+filter as restricting to the set where the density is nonzero. -/
+theorem ae_withDensity_eq_ae_restrict {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
+    ae (μ.withDensity f) = ae (μ.restrict {x | f x ≠ 0}) := by
+  ext s
+  exact ae_withDensity_iff_ae_restrict' hf
+
+/-- On a set of finite reference measure, the weighted measure equals the lower integral
+of the density, without a measurability assumption on the set. -/
+theorem withDensity_apply_of_ne_top {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (f : α → ℝ≥0∞) {s : Set α} (hs : μ s ≠ ∞) :
+    μ.withDensity f s = ∫⁻ a in s, f a ∂μ := by
+  refine le_antisymm ((measure_mono (subset_toMeasurable μ s)).trans ?_) (withDensity_apply_le f s)
+  rw [withDensity_apply _ (measurableSet_toMeasurable μ s), Measure.restrict_toMeasurable hs]
+
+/-- Weighting commutes with restriction to any set of finite reference measure. -/
+theorem restrict_withDensity_of_ne_top {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (f : α → ℝ≥0∞) {s : Set α} (hs : μ s ≠ ∞) :
+    (μ.withDensity f).restrict s = (μ.restrict s).withDensity f := by
+  ext t ht
+  rw [Measure.restrict_apply ht, withDensity_apply _ ht, Measure.restrict_restrict ht,
+    withDensity_apply_of_ne_top _ (ne_top_of_le_ne_top hs (measure_mono Set.inter_subset_right))]
+
+/-- **A weight bounded below dominates the reference measure.** If `w` is at least `c ≠ 0` almost
+everywhere for `ν` restricted to `K`, then this restriction is at most a finite multiple of `ν` with
+density `w`. Neither `K` nor `w` needs to be measurable. -/
+theorem Measure.exists_restrict_le_smul_withDensity {X : Type*} [MeasurableSpace X] (ν : Measure X)
+    {w : X → ℝ≥0∞} {K : Set X} {c : ℝ≥0∞} (hc : c ≠ 0) (hw : ∀ᵐ x ∂ν.restrict K, c ≤ w x) :
+    ∃ C ≠ ∞, ν.restrict K ≤ C • ν.withDensity w := by
+  -- The lower bound may be infinite, so replace it by a finite one.
+  have h0 : min c 1 ≠ 0 := by simp [hc]
+  have ht : min c 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+  have h : min c 1 • ν.restrict K ≤ ν.withDensity w := by
+    rw [← withDensity_const]
+    exact (withDensity_mono (hw.mono fun x hx ↦ (min_le_left _ _).trans hx)).trans
+      (withDensity_mono_measure Measure.restrict_le_self)
+  refine ⟨(min c 1)⁻¹, ENNReal.inv_ne_top.2 h0, ?_⟩
+  calc ν.restrict K = (min c 1)⁻¹ • min c 1 • ν.restrict K := by
+        rw [smul_smul, ENNReal.inv_mul_cancel h0 ht, one_smul]
+    _ ≤ (min c 1)⁻¹ • ν.withDensity w := by gcongr
+
+end MeasureTheory

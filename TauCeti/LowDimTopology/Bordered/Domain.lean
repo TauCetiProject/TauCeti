@@ -737,6 +737,15 @@ theorem mem_provincialPeriodicDomains_iff_forall_borderRegion {P : Region → �
   · rintro ⟨h, hα, hβ⟩
     exact ⟨⟨h 0, hα, hβ⟩, by ext i; simp [h]⟩
 
+variable {H} in
+/-- A diagram in which every region meets the boundary has no nonzero provincial periodic
+domain. -/
+theorem provincialPeriodicDomains_eq_bot_of_surjective (h : Function.Surjective H.borderRegion) :
+    H.provincialPeriodicDomains = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ funext fun r ↦ ?_
+  obtain ⟨i, rfl⟩ := h r
+  exact (H.mem_provincialPeriodicDomains_iff_forall_borderRegion.1 hP).1 i
+
 /-- **The boundary of a provincial periodic domain contains no `α`-arc.** The coefficient of its
 boundary is constant along each arc and vanishes on the initial segment, whose two sides lie along
 the boundary. -/
@@ -805,6 +814,19 @@ domain is zero. -/
 theorem provinciallyAdmissible_iff :
     H.ProvinciallyAdmissible ↔ ∀ P ∈ H.provincialPeriodicDomains, 0 ≤ P → P = 0 :=
   H.provincialPeriodicDomains.forall_exists_pos_and_neg_iff_forall_nonneg_eq_zero
+
+variable {H} in
+/-- A diagram with no nonzero provincial periodic domain is provincially admissible. -/
+theorem provinciallyAdmissible_of_provincialPeriodicDomains_eq_bot
+    (h : H.provincialPeriodicDomains = ⊥) : H.ProvinciallyAdmissible := by
+  rw [provinciallyAdmissible_iff, h]
+  exact fun P hP _ ↦ hP
+
+variable {H} in
+/-- A diagram with a nonzero periodic domain with no negative coefficient is not admissible. -/
+theorem not_admissible_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (h0 : 0 ≤ P) (hne : P ≠ 0) : ¬H.Admissible :=
+  fun h ↦ hne (H.admissible_iff.mp h P hP h0)
 
 /-- An admissible diagram is provincially admissible. -/
 theorem Admissible.provinciallyAdmissible (h : H.Admissible) : H.ProvinciallyAdmissible :=

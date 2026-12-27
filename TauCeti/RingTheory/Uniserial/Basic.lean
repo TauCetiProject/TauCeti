@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 public import TauCeti.RingTheory.SimpleModule.Socle
 
 /-!
@@ -54,13 +55,37 @@ theorem submodule_le_total_of_surjective [Std.Total (α := Submodule R M) (· �
 
 end LinearMap
 
+/-- Corresponding submodules under a lattice isomorphism are simultaneously uniserial. -/
+@[simp]
+theorem OrderIso.submodule_le_total_iff {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
+    (e : Submodule R M ≃o Submodule S N) (U : Submodule R M) :
+    Std.Total (α := Submodule S (e U)) (· ≤ ·) ↔ Std.Total (α := Submodule R U) (· ≤ ·) := by
+  let f := U.mapIic.trans ((e.Iic U).trans (e U).mapIic.symm)
+  exact ⟨fun _ ↦ f.toRelEmbedding.total, fun _ ↦ f.symm.toRelEmbedding.total⟩
+
 namespace Submodule
+
+/-- The zero module has only one submodule, so its submodule order is total. -/
+instance instTotalSubmoduleBot {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] :
+    Std.Total (α := Submodule R (⊥ : Submodule R M)) (· ≤ ·) :=
+  ⟨fun U V ↦ Or.inl (le_of_eq (Subsingleton.elim U V))⟩
 
 /-- Every submodule of a uniserial module is uniserial. -/
 instance instTotalSubmodule {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [Std.Total (α := Submodule R M) (· ≤ ·)]
     (U : Submodule R M) : Std.Total (α := Submodule R U) (· ≤ ·) :=
   U.subtype.submodule_le_total_of_injective U.subtype_injective
+
+/-- A submodule of `P` is uniserial precisely when its image in the ambient module is uniserial. -/
+@[simp]
+theorem submodule_le_total_map_subtype_iff {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {P : Submodule R M} (W : Submodule R P) :
+    Std.Total (α := Submodule R (W.map P.subtype)) (· ≤ ·) ↔
+      Std.Total (α := Submodule R W) (· ≤ ·) := by
+  let e := orderIsoMapComap (W.equivMapOfInjective P.subtype P.subtype_injective)
+  exact ⟨fun _ ↦ e.toRelEmbedding.total, fun _ ↦ e.symm.toRelEmbedding.total⟩
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]
@@ -80,6 +105,13 @@ theorem le_jacobson_of_ne_top_of_total (U : Submodule R M) (hU : U ≠ ⊤) :
 end Submodule
 
 namespace TauCeti
+
+/-- A nonzero uniserial module is indecomposable. -/
+theorem isIndecomposableModule_of_total (R M : Type*) [Semiring R] [AddCommMonoid M]
+    [Module R M] [Nontrivial M] [Std.Total (α := Submodule R M) (· ≤ ·)] :
+    IsIndecomposableModule R M := by
+  refine isIndecomposableModule_of_forall_isCompl fun U V h ↦ ?_
+  exact (total_of (· ≤ ·) U V).imp h.disjoint.eq_bot_of_le h.disjoint.eq_bot_of_ge
 
 variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]

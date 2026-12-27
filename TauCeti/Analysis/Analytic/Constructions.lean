@@ -43,6 +43,9 @@ vector-valued series, scalar multiplication `f • g` over a normed algebra, and
 `HasFPowerSeriesWithinOnBall.smul`, `HasFPowerSeriesOnBall.smul`,
 `HasFPowerSeriesWithinOnBall.mul`, `HasFPowerSeriesOnBall.mul`).
 
+Evaluating an analytic family of continuous linear maps on an analytic vector field preserves
+analyticity (`AnalyticAt.clm_apply`).
+
 For a fixed pole `w`, the reciprocal kernel `z ↦ (w - z)⁻¹` is analytic near `s` if and only if
 `w ∉ s` (`TauCeti.analyticOnNhd_sub_inv_iff`).
 -/
@@ -50,6 +53,14 @@ For a fixed pole `w`, the reciprocal kernel `z ↦ (w - z)⁻¹` is analytic nea
 public section
 
 open Filter Topology
+
+/-- An analytic family of continuous linear maps applied to an analytic vector field is analytic. -/
+theorem AnalyticAt.clm_apply {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {x : D} {B : D → E →L[𝕜] F} {v : D → E}
+    (hB : AnalyticAt 𝕜 B x) (hv : AnalyticAt 𝕜 v x) : AnalyticAt 𝕜 (fun z ↦ B z (v z)) x :=
+  ((ContinuousLinearMap.apply 𝕜 F : E →L[𝕜] (E →L[𝕜] F) →L[𝕜] F).analyticAt_bilinear _).comp
+    (hv.prod hB)
 
 section Products
 
@@ -286,7 +297,7 @@ theorem HasFPowerSeriesWithinOnBall.clm_apply
     apply FormalMultilinearSeries.le_radius_of_summable_norm
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) hconv
     rw [TauCeti.norm_mkPiRingSeries]
-    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.property n).trans_eq
+    exact (TauCeti.norm_sum_range_clm_apply_mul_pow_le p.coeff q.coeff R.val_nonneg n).trans_eq
       (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
   · have hyA := Metric.eball_subset_eball hA.r_le hy
     have hyv := Metric.eball_subset_eball hv.r_le hy

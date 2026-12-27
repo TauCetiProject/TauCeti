@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Dynamics.Ergodic.Action.Mixing.Order
+public import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -136,10 +136,9 @@ noncomputable def haar : Measure ledrappier :=
   Measure.addHaarMeasure (⊤ : PositiveCompacts ledrappier)
 
 /-- The Haar measure of the compact group `ledrappier` is normalized to total mass `1`. -/
-instance instIsProbabilityMeasureHaar : IsProbabilityMeasure haar :=
-  ⟨by
-    unfold haar
-    simpa using Measure.addHaarMeasure_self (K₀ := (⊤ : PositiveCompacts ledrappier))⟩
+instance instIsProbabilityMeasureHaar : IsProbabilityMeasure haar := by
+  unfold haar
+  infer_instance
 
 /-- The Haar measure is a Haar measure: translation invariant and finite on compact sets. -/
 instance instIsAddHaarMeasureHaar : haar.IsAddHaarMeasure := by

@@ -28,7 +28,7 @@ noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*
   let f : Multiplicative ℝ ≃ ℝ≥0ˣ :=
     Multiplicative.toAdd.trans (Real.expOrderIso.toEquiv.trans toUnits)
   have hUnits (r : Set.Ioi (0 : ℝ)) : ((toUnits r).val : ℝ) = (r : ℝ) :=
-    Nonneg.val_unitsEquivPos_symm_apply_coe ℝ r
+    Nonneg.val_unitsEquivPos_symm_apply_val ℝ r
   have hf (x : Multiplicative ℝ) : ((f x).val : ℝ) = Real.exp x.toAdd := by
     simp only [f, Equiv.trans_apply, OrderIso.coe_toEquiv, hUnits, Real.coe_expOrderIso_apply]
   let e : Multiplicative ℝ ≃*o ℝ≥0ˣ :=

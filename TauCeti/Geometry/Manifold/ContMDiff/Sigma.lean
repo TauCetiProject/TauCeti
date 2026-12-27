@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sigma
+public import TauCeti.Topology.ContinuousMap.Sigma
 
 /-!
 # Smooth maps on disjoint unions of manifolds
@@ -21,6 +22,8 @@ This is the indexed form of Mathlib's lemmas for the binary disjoint union `M �
 ## Main results
 
 * `contMDiff_sigmaMk`: the inclusion of a component is `C^n`.
+* `contMDiff_sigmaRetraction`: the retraction onto a component, constant on all other
+  components, is `C^n`.
 * `contMDiffAt_sigma_iff`, `contMDiff_sigma_iff`: a map out of a disjoint union is `C^n` exactly
   when its restriction to each component is.
 * `ContMDiff.sigmaMap`: a family of `C^n` maps between components induces a `C^n` map of
@@ -56,7 +59,7 @@ theorem extChartAt_sigmaMk_symm {i : ι} {x : M i} :
     ⇑(extChartAt I (⟨i, x⟩ : Σ i, M i)).symm = Sigma.mk i ∘ (extChartAt I x).symm := by
   have : Nonempty H := nonempty_of_chartedSpace x
   simp only [extChartAt, OpenPartialHomeomorph.extend_coe_symm, ChartedSpace.sigma_chartAt,
-    OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_assoc]
+    OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_assoc]
 
 /-- **Restriction to a component.** A map out of a disjoint union is `C^n` at a point of the
 component `M i` exactly when its restriction to `M i` is `C^n` there. -/
@@ -86,6 +89,18 @@ theorem contMDiff_sigmaMk (i : ι) : ContMDiff I I n (Sigma.mk i : M i → Σ i,
       OpenPartialHomeomorph.extend_coe_symm, id]
     rw [ChartedSpace.sigma_chartAt_mk_apply, (chartAt H x).right_inv hy.1, I.right_inv hy.2]
   · simp
+
+/-- The retraction onto one component of a disjoint union is smooth, being the identity on that
+component and constant on the others. -/
+theorem contMDiff_sigmaRetraction (i : ι) (x : M i) :
+    ContMDiff I I n (ContinuousMap.sigmaRetraction i x) := by
+  apply contMDiff_sigma_iff.mpr
+  intro j
+  by_cases hj : j = i
+  · subst j
+    exact contMDiff_id.congr fun y ↦ ContinuousMap.sigmaRetraction_sigmaMk i x y
+  · exact (contMDiff_const (c := x)).congr fun y ↦
+      ContinuousMap.sigmaRetraction_apply_of_ne x y hj
 
 /-- A map into one component is smooth exactly when its composite with the component inclusion
 is smooth. -/

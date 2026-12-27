@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -70,7 +71,7 @@ theorem weightInitialForm_eq_zero_iff (p : MvPolynomial σ R) :
   have hdw : weight w d = p.weightedTotalDegree w := he.symm
   have hc := congrArg (fun q : MvPolynomial σ R ↦ q.coeff d) h
   rw [coeff_weightInitialForm, ite_eq_left hdw] at hc
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact mem_support_iff.mp hd hc
 
 theorem isWeightedHomogeneous_weightInitialForm (p : MvPolynomial σ R) :
@@ -116,6 +117,14 @@ theorem weightInitialForm_zero_weight (p : MvPolynomial σ R) :
     intro d _
     simp [Finsupp.weight_apply, Finsupp.sum]
   exact hp.weightInitialForm _
+
+/-- When every variable has weight one, the initial form of a polynomial is its homogeneous
+component in its total degree. -/
+theorem weightInitialForm_one_weight (p : MvPolynomial σ R) :
+    weightInitialForm (1 : σ → ℕ) p = homogeneousComponent p.totalDegree p := by
+  -- Mathlib defines ordinary homogeneous components as weighted components at weight one.
+  rw [weightInitialForm_def, weightedTotalDegree_one]
+  rfl
 
 /-- Taking an initial form preserves the maximal weight, with both degrees totalized to zero
 for the zero polynomial. -/
@@ -210,13 +219,19 @@ section Map
 
 variable [CommSemiring S] (φ : R →+* S)
 
-/-- Injective coefficient maps commute with taking initial forms. -/
-theorem weightInitialForm_map_of_injective (hφ : Function.Injective φ) (p : MvPolynomial σ R) :
+/-- A coefficient map that preserves the weighted total degree of `p` commutes with taking the
+initial form of `p`. -/
+theorem weightInitialForm_map {p : MvPolynomial σ R}
+    (h : (map φ p).weightedTotalDegree w = p.weightedTotalDegree w) :
     weightInitialForm w (map φ p) = map φ (weightInitialForm w p) := by
   ext d
-  simp only [coeff_weightInitialForm, weightedTotalDegree_map_of_injective w φ hφ,
-    coeff_map]
+  simp only [coeff_weightInitialForm, h, coeff_map]
   split_ifs <;> simp
+
+/-- Injective coefficient maps commute with taking initial forms. -/
+theorem weightInitialForm_map_of_injective (hφ : Function.Injective φ) (p : MvPolynomial σ R) :
+    weightInitialForm w (map φ p) = map φ (weightInitialForm w p) :=
+  weightInitialForm_map w φ (weightedTotalDegree_map_of_injective w φ hφ p)
 
 end Map
 
@@ -236,7 +251,7 @@ also covers the case where the difference is zero, even in weight zero. -/
 theorem weight_lt_of_mem_support_sub_weightInitialForm (p : MvPolynomial σ A)
     {d : σ →₀ ℕ} (hd : d ∈ (p - weightInitialForm w p).support) :
     weight w d < p.weightedTotalDegree w := by
-  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
     coeff_weightInitialForm] at hd
   have hp : p.coeff d ≠ 0 := by
     intro hp
@@ -281,7 +296,7 @@ theorem weightInitialForm_eq_leadingTerm (m : MonomialOrder σ) (w : σ → ℕ)
       intro heq
       by_contra hn
       exact (ne_of_lt (h a (mem_support_iff.2 hn) ha)) heq
-    simp only [Ne.symm ha, ↓reduceIte]
+    simp only [ha, ↓reduceIte]
     split_ifs with heq
     · exact hzero heq
     · rfl

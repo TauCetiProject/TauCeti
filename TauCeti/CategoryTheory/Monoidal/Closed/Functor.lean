@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Braided.Reflection
 public import TauCeti.CategoryTheory.Adjunction.Mates
-public import TauCeti.CategoryTheory.Functor.TwoSquare
 public import TauCeti.CategoryTheory.Monoidal.Functor
--- Non-public: the mate through the identity adjunctions and the invertibility of precomposing an
--- internal Hom with an isomorphism are used only inside the proofs of the declarations below.
+-- Non-public: the invertibility of whiskered two-squares, the mate through the identity adjunctions
+-- and the invertibility of precomposing an internal Hom with an isomorphism are used only inside
+-- the proofs of the declarations below.
+import TauCeti.CategoryTheory.Functor.TwoSquare
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
@@ -132,7 +134,7 @@ theorem coev_ihomComparison (A B : C) [Closed A] [Closed (F.obj A)] :
 evaluation. -/
 @[simp]
 theorem uncurry_ihomComparison (A B : C) [Closed A] [Closed (F.obj A)] :
-    uncurry ((ihomComparison F A).app B) =
+    MonoidalClosed.uncurry ((ihomComparison F A).app B) =
       Functor.LaxMonoidal.μ F A ((ihom A).obj B) ≫ F.map ((ihom.ev A).app B) := by
   rw [uncurry_eq, ihomComparison_ev]
 
@@ -140,7 +142,7 @@ theorem uncurry_ihomComparison (A B : C) [Closed A] [Closed (F.obj A)] :
 the image of evaluation. -/
 theorem ihomComparison_app_eq_curry (A B : C) [Closed A] [Closed (F.obj A)] :
     (ihomComparison F A).app B =
-      curry (Functor.LaxMonoidal.μ F A ((ihom A).obj B) ≫
+      MonoidalClosed.curry (Functor.LaxMonoidal.μ F A ((ihom A).obj B) ≫
         F.map ((ihom.ev A).app B)) := by
   rw [← uncurry_ihomComparison F A B, curry_uncurry]
 
@@ -181,6 +183,12 @@ theorem map_pre_app_comp_ihomComparison_app {A A' : C} [Closed A] [Closed A']
   simpa only [TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app] using
     congrArg (fun s ↦ s.app B) (F.ihomComparison_whiskerLeft f).symm
 
+/-- A lax monoidal functor sends internal-Hom precomposition by an arrow with epimorphic
+image to a monomorphism, provided the internal-Hom comparison for its target is monic. -/
+theorem mono_map_pre_app [BraidedCategory D] [MonoidalClosed D]
+    {A A' : C} [Closed A] [Closed A'] (f : A' ⟶ A) [Epi (F.map f)] (B : C)
+    [Mono ((F.ihomComparison A).app B)] : Mono (F.map ((pre f).app B)) :=
+  mono_of_mono_fac (F.map_pre_app_comp_ihomComparison_app f B)
 
 section InternalHomComparison
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
-public import TauCeti.Combinatorics.SimpleGraph.Johnson
+public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Combinatorics.Design.StronglyRegular
 import TauCeti.Data.Set.PowersetCard

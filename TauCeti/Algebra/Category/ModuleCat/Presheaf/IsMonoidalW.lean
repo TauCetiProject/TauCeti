@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Localization
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
+import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 import TauCeti.CategoryTheory.Sites.Grothendieck
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
@@ -98,7 +99,7 @@ theorem _root_.PresheafOfModules.isLocallyInjective_free_whiskerLeft (F : Cᵒ�
         (F := (PresheafOfModules.toPresheaf _).obj N) (e t z) 0 ∈ J U.unop := fun z _ ↦
       Presheaf.equalizerSieve_mem J ((PresheafOfModules.toPresheaf _).map f) _ _ <| by
         have := congrArg (fun s ↦ finsuppScalarLeft (R.obj U) (N'.obj U) (F.obj U) s z) ht
-        simp only [finsuppScalarLeft_lTensor_apply, map_zero, Finsupp.coe_zero,
+        simp only [finsuppScalarLeft_lTensor_apply, map_zero, FunLike.coe_zero,
           Pi.zero_apply] at this
         exact this.trans (map_zero _).symm
     refine J.superset_covering ?_ (J.finset_inf_mem hz)
@@ -173,20 +174,18 @@ theorem _root_.PresheafOfModules.inverseImage_W_toPresheaf_whiskerLeft
   exact inverseImage_W_toPresheaf_whiskerLeft_of_isColimit J
     P.isColimitFreeYonedaCoproductsCokernelCofork f (by rintro (_ | _) <;> exact hcoprod _)
 
+/-- Local isomorphisms of presheaves of modules form a monoidal morphism property. -/
+instance _root_.PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf :
+    MorphismProperty.IsMonoidal ((J.W (A := AddCommGrpCat.{u})).inverseImage
+      (PresheafOfModules.toPresheaf.{u} (R ⋙ forget₂ _ _))) :=
+  .of_whiskerLeft fun P _ _ _ hf ↦ PresheafOfModules.inverseImage_W_toPresheaf_whiskerLeft J P hf
+
 /-- Tensoring with a presheaf of modules on the right preserves local isomorphisms. -/
 theorem _root_.PresheafOfModules.inverseImage_W_toPresheaf_whiskerRight
     {N N' : PresheafOfModules.{u} (R ⋙ forget₂ _ _)} {f : N ⟶ N'}
     (hf : (J.W (A := AddCommGrpCat.{u})).inverseImage (PresheafOfModules.toPresheaf _) f)
     (P : PresheafOfModules.{u} (R ⋙ forget₂ _ _)) :
     (J.W (A := AddCommGrpCat.{u})).inverseImage (PresheafOfModules.toPresheaf _) (f ▷ P) :=
-  (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk (β_ N P) (β_ N' P))).2
-    (PresheafOfModules.inverseImage_W_toPresheaf_whiskerLeft J P hf)
-
-/-- Local isomorphisms of presheaves of modules form a monoidal morphism property. -/
-instance _root_.PresheafOfModules.isMonoidal_inverseImage_W_toPresheaf :
-    MorphismProperty.IsMonoidal ((J.W (A := AddCommGrpCat.{u})).inverseImage
-      (PresheafOfModules.toPresheaf.{u} (R ⋙ forget₂ _ _))) where
-  whiskerLeft P _ _ _ hg := PresheafOfModules.inverseImage_W_toPresheaf_whiskerLeft J P hg
-  whiskerRight _ hf P := PresheafOfModules.inverseImage_W_toPresheaf_whiskerRight J hf P
+  MorphismProperty.whiskerRight_mem _ f hf P
 
 end TauCeti

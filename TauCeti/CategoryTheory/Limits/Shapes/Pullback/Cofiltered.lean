@@ -20,6 +20,10 @@ Let `D : I ⥤ C` be a diagram in a category with pullbacks, `i : I`, and `r : Z
 `c.pt ×_{Dᵢ} Z`. When `I` is cofiltered, the base change of a limit cone is a limit cone
 (`CategoryTheory.Limits.IsLimit.pullbackOver`).
 
+For a connected diagram in `Over S`, base change along `r : X ⟶ S` followed by postcomposition
+back to `Over S` also preserves limit cones detected in the underlying category
+(`CategoryTheory.Limits.IsLimit.overPullbackCompMap`).
+
 Objectwise, `D.pullbackOver r` is the composite `Over.post D ⋙ Over.pullback r ⋙ Over.forget Z`,
 and the limit statement is transported from that composite. It is stated with the objects
 `pullback (D.map j.hom) r` and the transition maps `pullback.map` so that the pullback projections
@@ -45,6 +49,18 @@ public section
 open CategoryTheory Limits
 
 namespace CategoryTheory.Limits
+
+/-- Base change in `Over S`, with the resulting cone viewed over `S` again, preserves limits
+detected by the forgetful functor when the diagram is connected. -/
+noncomputable def IsLimit.overPullbackCompMap
+    {C : Type*} [Category* C] [HasPullbacks C] {I : Type*} [Category* I] [IsConnected I]
+    {S X : C} (r : X ⟶ S) {D : I ⥤ Over S} {c : Cone D}
+    (hc : IsLimit ((Over.forget S).mapCone c)) :
+    IsLimit ((Over.forget S).mapCone ((Over.pullback r ⋙ Over.map r).mapCone c)) := by
+  have hc' : IsLimit c := isLimitOfReflects (Over.forget S) hc
+  -- Postcomposition changes the structure maps, keeping the pullback objects and cone legs.
+  change IsLimit ((Over.forget X).mapCone ((Over.pullback r).mapCone c))
+  exact isLimitOfPreserves (Over.forget X) (isLimitOfPreserves (Over.pullback r) hc')
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {I : Type*} [Category* I] (D : I ⥤ C) {i : I}
   {Z : C} (r : Z ⟶ D.obj i)
@@ -99,6 +115,47 @@ noncomputable def IsLimit.pullbackOver [IsCofilteredOrEmpty I] {c : Cone D}
       (isLimitOfPreserves (Over.pullback r ⋙ Over.forget Z) (Over.isLimitConePost i hc))
     |>.ofIsoLimit (Cone.ext (Iso.refl _) fun j ↦ by
       ext <;> simp [Cone.pullbackOver, e, Over.conePost])
+
+section
+
+variable {r} {X : C} {a : X ⟶ Z}
+
+/-- Base change of a cone with a specified pullback object `X` as cone point. -/
+noncomputable abbrev Cone.pullbackOverOfIsPullback (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) : Cone (D.pullbackOver r) :=
+  (c.pullbackOver r).extend sq.flip.isoPullback.hom
+
+/-- The cone with the specified pullback point is limiting when the original cone is. -/
+noncomputable def IsLimit.pullbackOverOfIsPullback [IsCofilteredOrEmpty I] {c : Cone D}
+    (hc : IsLimit c) {f : X ⟶ c.pt} (sq : IsPullback a f r (c.π.app i)) :
+    IsLimit (c.pullbackOverOfIsPullback sq) :=
+  (hc.pullbackOver r).ofIsoLimit ((c.pullbackOver r).extendIso sq.flip.isoPullback.symm)
+
+/-- The first projection of a leg is the original leg precomposed with the map to the cone
+point. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_fst (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.fst _ _ = f ≫ c.π.app j.left := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg projects to the specified map to the base change source. -/
+@[reassoc]
+lemma Cone.pullbackOverOfIsPullback_π_app_snd (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    (c.pullbackOverOfIsPullback sq).π.app j ≫ pullback.snd _ _ = a := by
+  simp [pullbackOverOfIsPullback]
+
+/-- Each leg of the base-changed cone forms a pullback square over the original leg. -/
+lemma Cone.isPullback_pullbackOverOfIsPullback_π_app (c : Cone D) {f : X ⟶ c.pt}
+    (sq : IsPullback a f r (c.π.app i)) (j : Over i) :
+    IsPullback ((c.pullbackOverOfIsPullback sq).π.app j) f
+      (pullback.fst (D.map j.hom) r) (c.π.app j.left) := by
+  refine IsPullback.of_right ?_ (c.pullbackOverOfIsPullback_π_app_fst sq j)
+    (IsPullback.of_hasPullback (D.map j.hom) r).flip
+  simpa only [pullbackOverOfIsPullback_π_app_snd, c.w] using sq
+
+end
 
 /-- Pulling a stage base change back to the point of a cone agrees with direct base change
 along the cone projection. -/

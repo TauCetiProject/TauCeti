@@ -31,7 +31,10 @@ source of homotopies between collapse maps.
 * `TauCeti.onePointCollapse_apply`, `TauCeti.onePointCollapse_eq_infty_iff`: its values.
 * `TauCeti.onePointCollapse_eq_onePointCollapse_iff`: its fibres, for injective `e` and `g`.
 * `TauCeti.preimage_onePointCollapse`: the preimage of a set not containing `∞`.
-* `TauCeti.onePointCollapse_equiv_comp`: transport of the collapse along a bijection of `M`.
+* `TauCeti.onePointCollapse_comp_of_comp_eq`: naturality of the collapse under maps pulling the
+  range of `e` back into the range of another injection; reparametrization of the domain
+  (`TauCeti.onePointCollapse_comp`) and transport along a bijection of `M`
+  (`TauCeti.onePointCollapse_equiv_comp`) are special cases.
 * `TauCeti.continuous_onePointCollapse`: continuity for an open embedding `e` into a Hausdorff
   space and a proper map `g`.
 * `TauCeti.continuous_onePointCollapse_slice`: continuity of a family of collapses.
@@ -124,30 +127,34 @@ theorem map_onePointCollapse (he : Injective e) (φ : V → W) (m : M) :
     simp [he]
   · simp [onePointCollapse_of_notMem_range hm]
 
+/-- **Naturality of the collapse.** If `k : M' → M` carries `e' : X' → M'` to `e` along `φ`,
+`k ∘ e' = e ∘ φ`, and pulls the range of `e` back into the range of `e'`, then the collapse along
+`e` and `g` after `k` is the collapse along `e'` and `g ∘ φ`. -/
+theorem onePointCollapse_comp_of_comp_eq {X' M' : Type*} {e' : X' → M'} (he : Injective e)
+    (he' : Injective e') {k : M' → M} {φ : X' → X} (hk : k ∘ e' = e ∘ φ)
+    (hpre : k ⁻¹' range e ⊆ range e') :
+    onePointCollapse e g ∘ k = onePointCollapse e' (g ∘ φ) := by
+  ext1 m
+  by_cases hm : m ∈ range e'
+  · obtain ⟨x, rfl⟩ := hm
+    exact (congrArg (onePointCollapse e g) (congrFun hk x)).trans
+      ((onePointCollapse_apply he g (φ x)).trans (onePointCollapse_apply he' (g ∘ φ) x).symm)
+  · rw [comp_apply, onePointCollapse_of_notMem_range hm,
+      onePointCollapse_of_notMem_range fun hkm ↦ hm (hpre hkm)]
+
 /-- Reparametrizing the domain of `e` and `g` by a bijection does not change the collapse. -/
 theorem onePointCollapse_comp {Y : Type*} (he : Injective e) {φ : Y → X} (hφ : Bijective φ) :
-    onePointCollapse (e ∘ φ) (g ∘ φ) = onePointCollapse e g := by
-  ext1 m
-  by_cases hm : m ∈ range e
-  · obtain ⟨x, rfl⟩ := hm
-    obtain ⟨y, rfl⟩ := hφ.2 x
-    exact (onePointCollapse_apply (he.comp hφ.1) (g ∘ φ) y).trans
-      (onePointCollapse_apply he g (φ y)).symm
-  · rw [onePointCollapse_of_notMem_range hm, onePointCollapse_of_notMem_range]
-    rwa [range_comp, hφ.2.range_eq, image_univ]
+    onePointCollapse (e ∘ φ) (g ∘ φ) = onePointCollapse e g :=
+  (onePointCollapse_comp_of_comp_eq (k := id) he (he.comp hφ.1) rfl
+    (hφ.2.range_comp e).superset).symm
 
 /-- **Transport of the collapse along a bijection of the target.** Following `e` by a bijection
 `ψ : M ≃ M'` precomposes the collapse along `e` and `g` with `ψ⁻¹`. -/
 theorem onePointCollapse_equiv_comp {M' : Type*} (he : Injective e) (ψ : M ≃ M') :
-    onePointCollapse (ψ ∘ e) g = onePointCollapse e g ∘ ψ.symm := by
-  ext1 m
-  by_cases hm : ψ.symm m ∈ range e
-  · obtain ⟨x, hx⟩ := hm
-    obtain rfl : m = ψ (e x) := by rw [hx, ψ.apply_symm_apply]
-    rw [comp_apply, ψ.symm_apply_apply, onePointCollapse_apply he]
-    exact onePointCollapse_apply (ψ.injective.comp he) g x
-  · have hm' : m ∉ range (ψ ∘ e) := fun ⟨x, hx⟩ ↦ hm ⟨x, by simp [← hx]⟩
-    rw [comp_apply, onePointCollapse_of_notMem_range hm, onePointCollapse_of_notMem_range hm']
+    onePointCollapse (ψ ∘ e) g = onePointCollapse e g ∘ ψ.symm :=
+  (onePointCollapse_comp_of_comp_eq (φ := id) he (ψ.injective.comp he)
+    (funext fun x ↦ ψ.symm_apply_apply (e x))
+    fun m ⟨x, hx⟩ ↦ ⟨x, by rw [comp_apply, hx, ψ.apply_symm_apply]⟩).symm
 
 /-- The collapse along the slices `x ↦ e (t, x)` of a map `e : T × X → M`, as a function of
 `(t, m)`, is the collapse of `T × M` along `(t, x) ↦ (t, e (t, x))`. -/

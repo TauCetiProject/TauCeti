@@ -58,9 +58,9 @@ def diagonalProjection :
     rw [Matrix.diagonal_mul_diagonal]
     congr 2
     funext k
-    exact Matrix.mul_apply_diag_of_isUpperTriangular
+    simpa only [Pi.mul_apply, Matrix.diag_apply] using congrFun (Matrix.IsUpperTriangular.diag_mul
       (UpperTriangularGroup.mem_comap_toGL_iff.mp g.property)
-      (UpperTriangularGroup.mem_comap_toGL_iff.mp h.property) k
+      (UpperTriangularGroup.mem_comap_toGL_iff.mp h.property)) k
 
 /-- The projection retains precisely the diagonal entries of the original matrix. -/
 @[simp]

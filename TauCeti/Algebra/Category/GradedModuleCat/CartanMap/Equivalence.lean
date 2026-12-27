@@ -267,7 +267,7 @@ algebra isomorphism `e : A ≃ₐ[k] B`, the graded Cartan map of `A` is bijecti
 of `B` is. -/
 theorem gradedCartanMap_bijective_iff_of_algEquiv :
     Function.Bijective (gradedCartanMap 𝒜) ↔ Function.Bijective (gradedCartanMap ℬ) := by
-  have σ := restrictScalarsShiftIso.{u} e.toAlgHom (map_mem_of_algEquiv he)
+  have σ := restrictScalarsShiftIso.{u} e.toAlgHom (map_mem_of_algEquiv he) 1
   rw [← restrictScalarsEquivalenceOfAlgEquiv_functor e he] at σ
   exact ((restrictScalarsEquivalenceOfAlgEquiv e he).gradedCartanMap_bijective_iff σ
     (gradedFiniteModules_inverseImage_restrictScalars e he)

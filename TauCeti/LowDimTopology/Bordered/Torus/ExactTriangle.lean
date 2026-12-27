@@ -84,7 +84,7 @@ theorem exists_exact_typeABoxTensor_torusRho₂₃TypeD_torusChainTypeD_zero
       Function.Exact
           (LinearMap.homologyMap
             (typeABoxTensorMap (torusRho₂₃TypeD R) (torusChainTypeD R 0) Mm hMm _
-              (torusSurgeryMap_mem_morphisms R 0))
+              (mul_idMorphism (torusSurgeryMap_mem_morphisms R 0)))
             (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm _ hK)
             (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm _ hK)
             (typeABoxTensorMap_comp_typeABoxTensorDifferential
@@ -93,7 +93,7 @@ theorem exists_exact_typeABoxTensor_torusRho₂₃TypeD_torusChainTypeD_zero
         Function.Exact v
           (LinearMap.homologyMap
             (typeABoxTensorMap (torusRho₂₃TypeD R) (torusChainTypeD R 0) Mm hMm _
-              (torusSurgeryMap_mem_morphisms R 0))
+              (mul_idMorphism (torusSurgeryMap_mem_morphisms R 0)))
             (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm _ hK)
             (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm _ hK)
             (typeABoxTensorMap_comp_typeABoxTensorDifferential
@@ -104,8 +104,8 @@ theorem exists_exact_typeABoxTensor_torusRho₂₃TypeD_torusChainTypeD_zero
   have h₀ : (torusRho₁₂TypeD R).morphismDifferential (torusRho₁₂TypeD R) 0 =
       F * G + (torusRho₁₂TypeD R).idMorphism := by
     rw [map_zero, hFG, add_self_eq_zero_of_charTwo R]
-  exact ⟨_, _, exact_typeABoxTensor_of_homotopyEquiv_cone hMm _ hK hF hF' hG hG'
-    (zero_mem _) h₀ hH hH'⟩
+  exact ⟨_, _, exact_typeABoxTensor_of_homotopyEquiv_cone hMm _ hK
+    (mul_idMorphism hF) hF' (mul_idMorphism hG) hG' (zero_mul _) h₀ (mul_idMorphism hH) hH'⟩
 
 end StrandsAlgebra
 

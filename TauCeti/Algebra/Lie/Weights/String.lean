@@ -175,15 +175,6 @@ theorem exists_genWeightSpace_add_zsmul_eq_bot_of_le_natAbs {alpha : Dual K H}
   · obtain ⟨j, rfl⟩ : ∃ j : ℕ, i = -(j : ℤ) := ⟨(-i).toNat, by omega⟩
     simpa only [neg_zsmul, natCast_zsmul, smul_neg] using hN₂ j (by omega)
 
-/-- The string is contained in an initial segment of `ℕ`. -/
-theorem weightString_subset_range {alpha : Dual K H} (halpha : alpha ≠ 0) (mu : Dual K H) :
-    weightString M halpha mu ⊆ Finset.range ((weightString M halpha mu).sup id + 1) := by
-  intro j hj
-  have hle := Finset.le_sup (f := id) hj
-  simp only [id_eq] at hle
-  simp only [Finset.mem_range]
-  omega
-
 /-- The string is empty exactly when no translate of `μ` by a multiple of `α` is a weight. -/
 theorem weightString_eq_empty_iff {alpha : Dual K H} (halpha : alpha ≠ 0) (mu : Dual K H) :
     weightString M halpha mu = ∅ ↔

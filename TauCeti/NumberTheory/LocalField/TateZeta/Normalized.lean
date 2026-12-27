@@ -362,7 +362,7 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
         coe_compactlySupportedRep_units, coe_indicatorInteger]
       rw [indicator_integer_sub_indicator_integer_inv_mul hϖ]
       exact congrFun hU1 x
-  rw [hext, map_sub, (mem_eigendistributions_iff.1 hT) ϖ, MonoidHom.one_apply, Units.val_one,
+  rw [hext, map_sub, (mem_eigendistributions_iff.1 hT) ϖ, one_apply, Units.val_one,
     one_mul, sub_self]
   have hU : ∫ x, (compactOpenIndicator U (1 : ℂ)) x ∂ν =
       ν.real (unitFiltration K 0 : Set Kˣ) := by

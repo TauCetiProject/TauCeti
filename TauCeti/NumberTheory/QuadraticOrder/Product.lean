@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Prod
 public import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.Algebra.Ring.Subring.Units
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Congruence subalgebras of a product ring
@@ -87,10 +88,8 @@ theorem productLift_injective (s : R) (hs : IsLeftRegular s) :
 
 /-- The congruence subalgebra is a finite module. -/
 instance instFiniteProductSubalgebra (s : R) : Module.Finite R (productSubalgebra s) := by
-  have h := Module.Finite.of_surjective (productLift s).rangeRestrict.toLinearMap
-    (productLift s).rangeRestrict_surjective
-  rw [range_productLift] at h
-  exact h
+  rw [← range_productLift]
+  infer_instance
 
 /-- The quadratic model is isomorphic to the congruence product subalgebra. -/
 noncomputable def equivProductSubalgebra (s : R) (hs : IsLeftRegular s) :

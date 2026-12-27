@@ -281,6 +281,16 @@ theorem scale_mul_sqrt_le_of_mul_sq_le {ζ : ℝ × ℝ} {ρ c : ℝ} (hc : 0 �
     _ ≤ √(c ^ 2) := Real.sqrt_le_sqrt h
     _ = c := Real.sqrt_sq hc
 
+/-- **An upper bound on the area factor.** If the weighted conformal scale `r(ζ) √ρ` of a metric
+`ρ (ds² + dt²)` read in the chart is at most `c`, then its area factor `ρ r(ζ)²` is at most `c²`.
+This is the converse of `scale_mul_sqrt_le_of_mul_sq_le`. -/
+theorem mul_sq_scale_le_sq_of_scale_mul_sqrt_le {ζ : ℝ × ℝ} {ρ c : ℝ}
+    (h : Φ.scale ζ * √ρ ≤ c) : ρ * Φ.scale ζ ^ 2 ≤ c ^ 2 := by
+  rcases le_or_gt 0 ρ with hρ | hρ
+  · calc ρ * Φ.scale ζ ^ 2 = (Φ.scale ζ * √ρ) ^ 2 := by rw [mul_pow, Real.sq_sqrt hρ, mul_comm]
+      _ ≤ c ^ 2 := pow_le_pow_left₀ (mul_nonneg (Φ.scale_pos ζ).le (Real.sqrt_nonneg _)) h 2
+  · exact (mul_nonpos_of_nonpos_of_nonneg hρ.le (sq_nonneg _)).trans (sq_nonneg c)
+
 section Weighted
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

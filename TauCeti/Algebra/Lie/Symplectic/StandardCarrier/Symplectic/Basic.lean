@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.BaseChange
 public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.Generation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Basic
 import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.TorusGeneration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 
 /-!
 # The type C carrier over commutative rings

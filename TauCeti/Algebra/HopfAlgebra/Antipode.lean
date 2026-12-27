@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Convolution
+import Mathlib.Algebra.Group.Units.Opposite
 
 /-!
 # Antipode identities for Hopf algebras
@@ -33,6 +34,8 @@ commutative affine group.
   `TauCeti.HopfAlgebra.antipode_involutive_of_isCocomm`,
   `TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm`: the antipode of a cocommutative Hopf
   algebra is involutive, hence bijective.
+* `TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`: the antipode of a cocommutative Hopf
+  algebra preserves and reflects units.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv`: the antipode as an algebra equivalence in the
   commutative case.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv_toAlgHom`: the underlying algebra homomorphism is
@@ -205,6 +208,14 @@ theorem antipode_involutive_of_isCocomm :
 theorem antipode_bijective_of_isCocomm :
     Function.Bijective (HopfAlgebra.antipode R : C →ₗ[R] C) :=
   antipode_involutive_of_isCocomm.bijective
+
+/-- **The antipode of a cocommutative Hopf algebra preserves units, and reflects them**: it
+reverses products, and it is involutive. -/
+@[simp]
+theorem isUnit_antipode_iff_of_isCocomm {c : C} :
+    IsUnit (HopfAlgebraStruct.antipode R c) ↔ IsUnit c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;>
+    simpa using (h.map (_root_.HopfAlgebra.antipodeAlgHomOp R C)).unop
 
 end Cocommutative
 

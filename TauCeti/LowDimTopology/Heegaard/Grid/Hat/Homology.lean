@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.Invariance
+public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.InternalGrading
 public import TauCeti.LowDimTopology.Heegaard.Grid.Hat.Differential
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
-import TauCeti.KnotTheory.Grid.Grading.Complex
 
 /-!
 # The hat homology of the Heegaard diagram of a grid diagram
@@ -201,22 +201,22 @@ homogeneous of bidegree `p` for the grid bigrading. -/
 theorem domLCongr_mem_hatChainGrading_piece_iff {p : ℤ × ℤ} {c : GridChain F n} :
     ι c ∈ G.hatChainGrading.piece p ↔
       c ∈ LinearMap.range (G.bigradedChainInclusion F p) := by
-  rw [mem_hatChainGrading_piece_iff]
+  rw [G.range_bigradedChainInclusion, InternalGrading.mem_finsupp_piece_iff,
+    mem_hatChainGrading_piece_iff]
   refine G.val.gridStateEquivGenerator.surjective.forall.trans ?_
   simp only [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
     Equiv.symm_apply_apply]
-  constructor
-  · intro h
-    refine ⟨G.bigradedChainProjection F p c, Finsupp.ext fun x => ?_⟩
-    rw [bigradedChainInclusion_apply]
-    split_ifs with hx
-    · rw [bigradedChainProjection_apply]
-    · exact (not_not.mp (mt (h x) hx)).symm
-  · rintro ⟨d, rfl⟩ x hx
-    rw [bigradedChainInclusion_apply] at hx
-    split_ifs at hx with h
-    · exact h
-    · exact absurd rfl hx
+
+/-- The identification of chains of grid states with chains of generators is homogeneous of
+degree zero, from the free grading of the grid chains by bidegree to the bigrading of the chain
+group of the Heegaard diagram. -/
+theorem isHomogeneous_domLCongr :
+    LinearMap.IsHomogeneous (ι).toLinearMap (InternalGrading.finsupp F G.bidegree).piece
+      G.hatChainGrading.piece 0 :=
+  LinearMap.isHomogeneous_def.2 fun p c hc => by
+    rw [add_zero, LinearEquiv.coe_toLinearMap, G.domLCongr_mem_hatChainGrading_piece_iff,
+      G.range_bigradedChainInclusion]
+    exact hc
 
 /-- **The hat differential has bidegree `(-1, 0)`.** For the `(O-Maslov, Alexander)` bigrading of
 the chain group, the hat differential of the Heegaard diagram of a grid diagram lowers the
@@ -225,20 +225,11 @@ theorem isHomogeneous_hatDifferential :
     (G.val.heegaardRegionSystem.hatDifferential 1).IsHomogeneous G.hatChainGrading.piece
       G.hatChainGrading.piece (-1, 0) := by
   refine LinearMap.isHomogeneous_def.2 fun p c hc => ?_
-  rw [mem_hatChainGrading_piece_iff] at hc ⊢
-  intro h hh
-  rw [HeegaardRegionSystem.hatDifferential_apply] at hh
-  -- Some generator `g` of `c` has a nonzero coefficient to `h`, so a fully blocked rectangle
-  -- joins their grid states.
-  obtain ⟨g, hg, hgh⟩ := Finset.exists_ne_zero_of_sum_ne_zero hh
-  have hcoef := right_ne_zero_of_mul hgh
-  obtain ⟨x, rfl⟩ := G.val.gridStateEquivGenerator.surjective g
-  obtain ⟨y, rfl⟩ := G.val.gridStateEquivGenerator.surjective h
-  rw [hatCoefficient_gridStateEquivGenerator] at hcoef
-  have hx := hc _ (Finsupp.mem_support_iff.mp hg)
-  simp only [Equiv.symm_apply_apply] at hx ⊢
-  rw [G.bidegree_eq_sub_of_fullyBlockedRectangleCount_ne_zero hcoef, hx, sub_eq_add_neg,
-    Prod.neg_mk, neg_zero]
+  obtain ⟨c, rfl⟩ := (ι).surjective c
+  rw [G.domLCongr_mem_hatChainGrading_piece_iff, G.range_bigradedChainInclusion] at hc
+  rw [G.val.hatDifferential_domLCongr, G.domLCongr_mem_hatChainGrading_piece_iff,
+    G.range_bigradedChainInclusion]
+  exact G.isHomogeneous_fullyBlockedDifferential.map_mem hc
 
 /-- The **bigrading of the hat homology** of the Heegaard diagram of a grid diagram with an odd
 number of components, by the `O`-Maslov and Alexander gradings of grid states: the piece of
@@ -268,19 +259,16 @@ theorem hatHomologyEquivFullyBlockedHomology_mem_bigradedFullyBlockedHomologyPie
     {y : G.val.heegaardRegionSystem.hatHomology 1 G.val.hatDifferential_comp_self_eq_zero} :
     G.val.hatHomologyEquivFullyBlockedHomology y ∈ G.bigradedFullyBlockedHomologyPiece p ↔
       y ∈ G.hatHomologyGrading.piece p := by
-  rw [mem_bigradedFullyBlockedHomologyPiece_iff_exists, mem_hatHomologyGrading_piece_iff]
-  constructor
-  · rintro ⟨z, hz, hzy⟩
-    refine ⟨⟨ι z, LinearMap.map_mem_ker_of_comp_eq _ G.val.hatDifferential_comp_domLCongr.symm
-        (G.val.fullyBlockedCycles_eq_ker ▸ z.property)⟩,
-      (G.domLCongr_mem_hatChainGrading_piece_iff).2 hz, ?_⟩
-    rw [LinearMap.homologyπ_apply, ← hatHomologyEquivFullyBlockedHomology_symm_mk, hzy,
-      LinearEquiv.symm_apply_apply]
-  · rintro ⟨z, hz, rfl⟩
-    refine ⟨⟨_, G.val.domLCongr_symm_mem_fullyBlockedCycles z.property⟩, ?_,
-      by rw [LinearMap.homologyπ_apply, hatHomologyEquivFullyBlockedHomology_mk]⟩
-    rw [← G.domLCongr_mem_hatChainGrading_piece_iff, LinearEquiv.apply_symm_apply]
-    exact hz
+  -- Transport along the chain isomorphism `ι`, homogeneous of degree zero, and use the
+  -- description of the bigrading of `GH~` as a graded homology.
+  obtain ⟨x, rfl⟩ := ((ι).homologyEquiv G.val.fullyBlockedDifferential_comp_self_eq_zero
+    G.val.hatDifferential_comp_self_eq_zero G.val.hatDifferential_comp_domLCongr.symm).surjective y
+  rw [hatHomologyGrading, (InternalGrading.isHomogeneous_homologyEquiv _ _
+    G.isHomogeneous_fullyBlockedDifferential G.isHomogeneous_hatDifferential
+    G.val.fullyBlockedDifferential_comp_self_eq_zero G.val.hatDifferential_comp_self_eq_zero
+    G.val.hatDifferential_comp_domLCongr.symm G.isHomogeneous_domLCongr).linearEquiv_mem_piece_iff,
+    ← G.map_bigradedFullyBlockedHomologyPiece_eq_homology_piece, Submodule.mem_map_equiv,
+    hatHomologyEquivFullyBlockedHomology, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-- **The identification of the hat homology with `GH~` respects the bigradings.** Transported
 along `TauCeti.GridDiagram.hatHomologyEquivFullyBlockedHomology`, the `(O-Maslov, Alexander)`

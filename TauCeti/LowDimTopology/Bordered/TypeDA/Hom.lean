@@ -1036,6 +1036,37 @@ theorem exists_forall_ge_toConeHom_coeff_eq_zero (hH : ∃ K, ∀ k, K ≤ k →
     rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι (by omega), hK k (by omega)]
     simp⟩
 
+section ToConeLevel
+
+omit [Fintype Y] [Fintype Y'] [DecidableEq Y]
+
+variable (Y Y') in
+/-- The level of the generators of the mapping cone of `(id, h) : P → cone (f + g)`: `0` on those
+of `P`, `1` on those of the copy of `P` in `cone (f + g)`, and `2` on those of `P'`. -/
+def toConeLevel : Y ⊕ (Y ⊕ Y') → ℕ :=
+  Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => 2)
+
+@[simp]
+theorem toConeLevel_inl (y : Y) : toConeLevel Y Y' (.inl y) = 0 :=
+  (rfl)
+
+@[simp]
+theorem toConeLevel_inr_inl (y : Y) : toConeLevel Y Y' (.inr (.inl y)) = 1 :=
+  (rfl)
+
+@[simp]
+theorem toConeLevel_inr_inr (y' : Y') : toConeLevel Y Y' (.inr (.inr y')) = 2 :=
+  (rfl)
+
+end ToConeLevel
+
+/-- **The mapping cone of `(id, h)` does not lower its level**
+`TauCeti.TypeDAHom.Homotopy.toConeLevel`. -/
+theorem toConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (a : Fin n → A) (v v' : Y ⊕ (Y ⊕ Y'))
+    (h : toConeLevel Y Y' v' < toConeLevel Y Y' v) :
+    (H.toConeHom hι hdι).cone.coeff n a v v' = 0 := by
+  rcases v with v | v | v <;> rcases v' with v' | v' | v' <;> simp_all
+
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 

@@ -150,8 +150,7 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
     letI := (mapDomainRingHom R p).toModule
     Module.Finite (MonoidAlgebra R M) (MonoidAlgebra R N) := by
   let := (mapDomainRingHom R p).toModule
-  have : IsScalarTower R (MonoidAlgebra R M) (MonoidAlgebra R N) := ⟨fun c a b ↦ by
-    simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
+  have := p.isScalarTower_mapDomain (R := R)
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
 
 end TauCeti.MonoidAlgebra

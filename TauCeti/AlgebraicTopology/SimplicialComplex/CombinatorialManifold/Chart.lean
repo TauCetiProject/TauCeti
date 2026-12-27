@@ -31,7 +31,7 @@ preferred vertex charts of `AbstractSimplicialComplex.sphereLinkChartedSpace`.
 
 The local homeomorphisms come from
 `IsCombinatorialSphere.exists_homeomorph_openStar_ball`. Their extension to charts uses
-Mathlib's `OpenPartialHomeomorph.lift_openEmbedding` and the open inclusion of a ball.
+Mathlib's `OpenPartialHomeomorph.liftOpenEmbedding` and the open inclusion of a ball.
 
 ## References
 
@@ -60,7 +60,7 @@ def sphereLinkChart
   let e := h.exists_homeomorph_openStar_ball.choose
   let b := isOpen_ball.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph
     (Subtype.val : ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 → _)
-  exact (e.toOpenPartialHomeomorph.trans b).lift_openEmbedding
+  exact (e.toOpenPartialHomeomorph.trans b).liftOpenEmbedding
     (K.isOpen_openStarRealization v).isOpenEmbedding_subtypeVal
 
 variable (h : PreAbstractSimplicialComplex.IsCombinatorialSphere
@@ -83,7 +83,7 @@ theorem sphereLinkChart_target :
 theorem norm_sphereLinkChart (x : K.openStarRealization v) :
     ‖K.sphereLinkChart v h x.val‖ = 1 - x.val.val v := by
   unfold sphereLinkChart
-  rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
+  rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
   simpa only [OpenPartialHomeomorph.coe_trans, Function.comp_apply,
     Homeomorph.toOpenPartialHomeomorph_apply,
     Topology.IsOpenEmbedding.toOpenPartialHomeomorph_apply] using

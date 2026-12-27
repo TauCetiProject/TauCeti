@@ -56,7 +56,7 @@ theorem mul_dvd_iff_forall_not_pow_dvd {f d h : ℕ} (hh : h ≠ 0) (hf : f ∣ 
   have hfh := (factorization_le_iff_dvd hf0 hh).2 hf p
   by_cases hp : p ∈ f.primeFactors
   · rw [(prime_of_mem_primeFactors hp).pow_dvd_iff_le_factorization hd0]
-    simp only [Finsupp.coe_add, Pi.add_apply, hp, forall_const]
+    simp only [FunLike.coe_add, Pi.add_apply, hp, forall_const]
     omega
   · have : f.factorization p = 0 := by rwa [← Finsupp.notMem_support_iff, support_factorization]
     simpa [hp, this] using (factorization_le_iff_dvd hd0 hh).2 hd p

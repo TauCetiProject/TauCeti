@@ -44,6 +44,8 @@ of `X`.
   `m + 1 = n`, characterized by `TopCat.homologyMap_ι_comp_mayerVietorisδ`. The other two maps
   of the sequence are `SSet.mayerVietorisToBiprod` and `SSet.mayerVietorisFromBiprod` applied to
   the maps of singular simplicial sets induced by the inclusions.
+* `TauCeti.mayerVietorisToBiprod_eq_lift` and `TauCeti.mayerVietorisFromBiprod_eq_desc` express
+  the two maps in terms of the singular homology functor.
 * `TopCat.mayerVietoris_exact₁`, `TopCat.mayerVietoris_exact₂`, `TopCat.mayerVietoris_exact₃`:
   exactness at `Hₘ(U ∩ V)`, at `Hₙ(U) ⊞ Hₙ(V)` and at `Hₙ(X)`.
 * `TopCat.epi_mayerVietorisFromBiprod_zero`: surjectivity at the degree-zero endpoint.
@@ -69,6 +71,37 @@ noncomputable section
 open CategoryTheory Limits Topology
 
 universe w v u
+
+namespace TauCeti
+
+open _root_.TopCat AlgebraicTopology
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+  {X Y Z : TopCat.{w}}
+
+/-- On singular simplicial sets the first Mayer–Vietoris map pairs the induced homology map
+of `f` with the negative of that of `g`. -/
+lemma mayerVietorisToBiprod_eq_lift (f : X ⟶ Y) (g : X ⟶ Z) (n : ℕ) :
+    SSet.mayerVietorisToBiprod R (toSSet.map f) (toSSet.map g) n =
+      biprod.lift (((singularHomologyFunctor C n).obj R).map f)
+        (-((singularHomologyFunctor C n).obj R).map g) := by
+  rw [singularHomologyFunctor_obj_map, singularHomologyFunctor_obj_map]
+  exact biprod.hom_ext _ _
+    ((SSet.mayerVietorisToBiprod_fst R _ _ n).trans (biprod.lift_fst _ _).symm)
+    ((SSet.mayerVietorisToBiprod_snd R _ _ n).trans (biprod.lift_snd _ _).symm)
+
+/-- On singular simplicial sets the second Mayer–Vietoris map is the sum of the maps induced
+by `f` and `g` on singular homology. -/
+lemma mayerVietorisFromBiprod_eq_desc (f : X ⟶ Z) (g : Y ⟶ Z) (n : ℕ) :
+    SSet.mayerVietorisFromBiprod R (toSSet.map f) (toSSet.map g) n =
+      biprod.desc (((singularHomologyFunctor C n).obj R).map f)
+        (((singularHomologyFunctor C n).obj R).map g) := by
+  rw [singularHomologyFunctor_obj_map, singularHomologyFunctor_obj_map]
+  exact biprod.hom_ext' _ _
+    ((SSet.inl_mayerVietorisFromBiprod R _ _ n).trans (biprod.inl_desc _ _).symm)
+    ((SSet.inr_mayerVietorisFromBiprod R _ _ n).trans (biprod.inr_desc _ _).symm)
+
+end TauCeti
 
 namespace TopCat
 
@@ -355,11 +388,7 @@ lemma isIso_biprodDesc_singularHomologyFunctor_map_of_disjoint (hd : Disjoint U 
   have : IsEmpty ↥(U ∩ V) := ⟨fun x ↦ Set.disjoint_left.1 hd x.property.1 x.property.2⟩
   have h (m : ℕ) := TauCeti.isZero_singularHomology_of_isEmpty R (of ↥(U ∩ V)) m
   have := isIso_mayerVietorisFromBiprod_of_isZero R hU hV hUV n (h n) fun m _ ↦ h m
-  -- The Mayer–Vietoris map is this map: singular homology is by definition the homology of the
-  -- singular simplicial set (`TauCeti.singularHomologyFunctor_obj_map`).
-  rwa [show SSet.mayerVietorisFromBiprod R _ _ n = biprod.desc _ _ from biprod.hom_ext' _ _
-    ((SSet.inl_mayerVietorisFromBiprod R _ _ n).trans (biprod.inl_desc _ _).symm)
-    ((SSet.inr_mayerVietorisFromBiprod R _ _ n).trans (biprod.inr_desc _ _).symm)] at this
+  rwa [TauCeti.mayerVietorisFromBiprod_eq_desc] at this
 
 variable {Y : TopCat.{w}} {U' V' : Set Y} (hU' : IsOpen U') (hV' : IsOpen V')
   (hUV' : U' ∪ V' = Set.univ) (f : X ⟶ Y) (hfU : Set.MapsTo f U U') (hfV : Set.MapsTo f V V')

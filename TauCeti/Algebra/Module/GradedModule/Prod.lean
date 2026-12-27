@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Graded.Prod
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.GradedMulAction
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Products of internally graded modules
 
@@ -19,6 +21,10 @@ Its pieces are the containment product grading `TauCeti.Graded.prod` of the two 
 (`TauCeti.InternalGrading.prod_piece_eq`), so the degrees of the projections, the inclusions and
 products of maps (`LinearMap.isHomogeneous_inl`, `LinearMap.IsHomogeneous.prodMap`) are those of
 `TauCeti.LinearAlgebra.Graded.Prod`.
+
+For decompositions `𝒜` and `ℬ`, the coordinatewise pieces `(𝒜 i).prod (ℬ i)` form a decomposition
+(`DirectSum.instDecompositionProd`), whose components are the pairs of components
+(`DirectSum.coe_decompose_prod`).
 -/
 
 public section
@@ -113,3 +119,33 @@ instance instGradedSMulProd {A S κ : Type*} [SetLike S A] [SMul A M] [SMul A N]
     exact ⟨SetLike.GradedSMul.smul_mem ha hz.1, SetLike.GradedSMul.smul_mem ha hz.2⟩
 
 end TauCeti.InternalGrading
+
+variable {R ι A B : Type*} [Semiring R] [DecidableEq ι]
+  [AddCommMonoid A] [AddCommMonoid B] [Module R A] [Module R B]
+  (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B)
+  [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+
+/-- Coordinatewise product pieces form an internal decomposition. -/
+noncomputable instance DirectSum.instDecompositionProd :
+    DirectSum.Decomposition (fun i ↦ (𝒜 i).prod (ℬ i)) := by
+  let G := TauCeti.InternalGrading.ofDecomposition 𝒜
+  let H := TauCeti.InternalGrading.ofDecomposition ℬ
+  have hpieces : (G.prod H).piece = fun i ↦ (𝒜 i).prod (ℬ i) := by
+    funext i
+    simp only [G, H, TauCeti.InternalGrading.prod_piece,
+      TauCeti.InternalGrading.ofDecomposition_piece]
+  rw [← hpieces]
+  exact (G.prod H).isInternal.chooseDecomposition
+
+/-- The homogeneous component of a pair is the pair of its homogeneous components. -/
+@[simp]
+theorem DirectSum.coe_decompose_prod (x : A × B) (i : ι) :
+    (DirectSum.decompose (fun i ↦ (𝒜 i).prod (ℬ i)) x i : A × B) =
+      ((DirectSum.decompose 𝒜 x.1 i : A), (DirectSum.decompose ℬ x.2 i : B)) := by
+  apply Prod.ext
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) 𝒜
+      (LinearMap.fst R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).1) i x
+  · exact DirectSum.map_decompose_shift (fun i ↦ (𝒜 i).prod (ℬ i)) ℬ
+      (LinearMap.snd R A B).toAddMonoidHom id Function.injective_id
+      (fun _ _ hx ↦ (Submodule.mem_prod.mp hx).2) i x

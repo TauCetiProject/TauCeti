@@ -238,7 +238,7 @@ theorem exists_dyadicTime_eq_of_le (T : ℝ≥0) {m n : ℕ} (k : Fin (2 ^ m + 1
 theorem exists_dyadicTime_mem_open {T s : ℝ≥0} (hsT : s ≤ T) {U : Set ℝ≥0} (hU : IsOpen U)
     (hs : s ∈ U) : ∃ n : ℕ, ∃ k : Fin (2 ^ n + 1), dyadicTime T n k ∈ U := by
   obtain ⟨x, hx_grid, hxU⟩ := (dense_iUnion_range_dyadicPoint T.coe_nonneg).exists_mem_open
-    (hU.preimage (Continuous.subtype_mk continuous_subtypeVal _ :
+    (hU.preimage (continuous_subtypeVal.nnRealMk _ :
       Continuous fun x : Icc (0 : ℝ) T ↦ NNReal.mk x.val x.property.1))
     ⟨⟨s, s.coe_nonneg, hsT⟩, hs⟩
   rcases mem_iUnion.mp hx_grid with ⟨n, k, rfl⟩; exact ⟨n, k, hxU⟩

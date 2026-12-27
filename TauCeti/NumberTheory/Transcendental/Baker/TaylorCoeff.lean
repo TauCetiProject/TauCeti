@@ -24,7 +24,9 @@ For an entire function `f : ℂⁿ → ℂ`, the mixed partial derivative `D^σ 
 `D^σ f (x) = D^{‖σ‖} f (x) (e_{v₁}, …, e_{v_{‖σ‖}})` for any tuple `v` of coordinates in which each
 `i` appears `σᵢ` times (`TauCeti.Baker.mDeriv_apply_eq_iteratedFDeriv`), together with the
 corresponding formula for Taylor coefficients (`AnalyticAt.prod_factorial_smul_mvTaylorCoeff`).
-In particular `D^σ f (x)` and `mvTaylorCoeff f x σ` vanish together.
+In particular `D^σ f (x)` and `mvTaylorCoeff f x σ` vanish together, and Cauchy's inequality
+gives `‖D^σ f (x)‖ ≤ σ! M ρ ^ (-‖σ‖)` when `‖f‖ ≤ M` on the polydisc of radius `ρ` about `x`
+(`TauCeti.Baker.norm_mDeriv_le`).
 
 This lets the vanishing conditions of the transcendence method of Schneider, Lang and Baker be
 stated in Taylor coefficients, where linear changes of variables and Cauchy's inequalities are
@@ -106,6 +108,17 @@ theorem mDeriv_apply_eq_zero_iff {f : (Fin n → ℂ) → ℂ} (hf : Differentia
     (σ : Fin n → ℕ) (x : Fin n → ℂ) : mDeriv σ f x = 0 ↔ mvTaylorCoeff f x σ = 0 := by
   rw [mDeriv_apply_eq_prod_factorial_mul_mvTaylorCoeff hf, mul_eq_zero,
     or_iff_right (prod_ne_zero_iff.2 fun i _ ↦ Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))]
+
+/-- **Cauchy's inequality for mixed partial derivatives.** If `f : ℂⁿ → ℂ` is entire and
+`‖f‖ ≤ M` on the open polydisc of radius `ρ > 0` about `x`, then
+`‖D^σ f (x)‖ ≤ σ! M ρ ^ (-‖σ‖)`, where `σ! = ∏ i, (σ i)!` and `‖σ‖ = ∑ i, σ i`. -/
+theorem norm_mDeriv_le {f : (Fin n → ℂ) → ℂ} (hf : Differentiable ℂ f) {x : Fin n → ℂ}
+    {ρ M : ℝ} (hρ : 0 < ρ) (hM : ∀ w ∈ ball x ρ, ‖f w‖ ≤ M) (σ : Fin n → ℕ) :
+    ‖mDeriv σ f x‖ ≤ (∏ i, ((σ i).factorial : ℝ)) * (M * ρ⁻¹ ^ (∑ i, σ i)) := by
+  rw [mDeriv_apply_eq_prod_factorial_mul_mvTaylorCoeff hf, norm_mul, norm_prod]
+  simp only [Complex.norm_natCast]
+  exact mul_le_mul_of_nonneg_left (hf.differentiableOn.norm_mvTaylorCoeff_le hρ hM σ)
+    (by positivity)
 
 /-! ### Schwarz's lemma for Cartesian products in Taylor coefficients -/
 

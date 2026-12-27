@@ -50,6 +50,16 @@ instance : CoeFun (Seq ν) (fun _ => Fin ν.degree → I) := ⟨Subtype.val⟩
 theorem ext {i j : Seq ν} (h : ∀ r, i r = j r) : i = j :=
   Subtype.ext (funext h)
 
+/-- A fixed-content sequence is determined by its underlying colour function. -/
+theorem coe_injective : Function.Injective (fun i : Seq ν => (i : Fin ν.degree → I)) :=
+  fun _ _ h => ext (congrFun h)
+
+/-- Equality of underlying colour functions is equality of fixed-content sequences. -/
+@[simp]
+theorem coe_inj {i j : Seq ν} :
+    (i : Fin ν.degree → I) = (j : Fin ν.degree → I) ↔ i = j :=
+  coe_injective.eq_iff
+
 /-- The multiset of colours of a sequence is its prescribed content. -/
 @[simp]
 theorem ofFn_eq (i : Seq ν) : (List.ofFn i : Multiset I) = ν.toMultiset :=
@@ -103,9 +113,18 @@ theorem prod_comp {M : Type*} [CommMonoid M]
 
 instance [DecidableEq I] : DecidableEq (Seq ν) := inferInstanceAs (DecidableEq (Subtype _))
 
-instance : Finite (Seq ν) := by
-  let f (i : Seq ν) : Fin ν.degree → ν.support := fun r => ⟨i r, i.apply_mem_support r⟩
-  exact Finite.of_injective f fun i j h => ext fun r => congrArg Subtype.val (congrFun h r)
+/-- A sequence of content `ν`, read as a sequence with values in the support of `ν`. -/
+def toSupport (i : Seq ν) : Fin ν.degree → ν.support :=
+  fun r => ⟨i r, i.apply_mem_support r⟩
+
+@[simp]
+theorem coe_toSupport_apply (i : Seq ν) (r : Fin ν.degree) : (i.toSupport r : I) = i r := (rfl)
+
+/-- A sequence is determined by its support-valued sequence. -/
+theorem toSupport_injective : Function.Injective (toSupport (ν := ν)) :=
+  fun _ _ h => ext fun r => by rw [← coe_toSupport_apply, h, coe_toSupport_apply]
+
+instance : Finite (Seq ν) := Finite.of_injective _ toSupport_injective
 
 noncomputable instance : Fintype (Seq ν) := Fintype.ofFinite _
 
@@ -124,6 +143,11 @@ instance : MulAction (Equiv.Perm (Fin ν.degree)) (Seq ν) where
 @[simp]
 theorem smul_apply (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) (r : Fin ν.degree) :
     (w • i) r = i (w.symm r) := (rfl)
+
+/-- Reading a permuted sequence in the support permutes the support-valued sequence. -/
+theorem toSupport_smul (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
+    (w • i).toSupport = i.toSupport ∘ ⇑w⁻¹ :=
+  funext fun r => Subtype.ext (by simp [Equiv.Perm.inv_def])
 
 /-- A permutation fixes a sequence exactly when it preserves the colour of every strand. -/
 theorem smul_eq_self_iff (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :

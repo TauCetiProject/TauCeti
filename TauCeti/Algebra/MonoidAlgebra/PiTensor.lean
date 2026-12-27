@@ -86,8 +86,8 @@ theorem piTensor_single [Fintype ι] (g : (i : ι) → G i) (r : ι → R) :
   ext h; by_cases hgh : g = h
   · subst hgh; simp
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp hgh
-    simp only [coeff_piTensor, coeff_single, Finsupp.single_apply, hgh, ↓reduceIte]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)
+    simp only [coeff_piTensor, coeff_single, Finsupp.single_apply, Ne.symm hgh, ↓reduceIte]
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right (Ne.symm hi))
 
 /-- Two external tensor products multiply to zero as soon as one factor product vanishes. -/
 theorem piTensor_mul_eq_zero {x y : (i : ι) → MonoidAlgebra R (G i)} (i : ι)

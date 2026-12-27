@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.SquareClassGroup.Height
+public import TauCeti.FieldTheory.SquareClassGroup.Height.Basic
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
 
 /-!

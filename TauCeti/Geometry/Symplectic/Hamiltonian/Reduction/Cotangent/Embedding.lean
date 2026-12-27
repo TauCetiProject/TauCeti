@@ -242,8 +242,8 @@ theorem mpullback_pullbackCotangentMap_symplecticForm_add_mpullback
       SmoothForm.mpullback (fun w ↦ (Pullback.lift σ w, w.proj))
         ((Bundle.Pullback.contMDiff_lift σ hσ).prodMk (contMDiff_proj _))
         (SmoothTwoForm.prod (symplecticForm IB B) β) := by
-  rw [map_add, mpullback_pullbackCotangentMap_symplecticForm hσ, SmoothTwoForm.prod_def, map_add,
-    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  rw [map_add, mpullback_pullbackCotangentMap_symplecticForm hσ, SmoothTwoForm.mpullback_prod,
+    SmoothForm.mpullback_mpullback]
   -- The components of `w ↦ (lift w, π w)` are `lift` and `π`, and `w ↦ w ∘ dσ` lies over `π`.
   exact congrArg₂ (· + ·) rfl
     (SmoothForm.mpullback_congr _ _ (funext fun w ↦ proj_pullbackCotangentMap w) β)

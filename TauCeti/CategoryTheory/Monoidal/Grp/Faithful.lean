@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Grp.OfMap
+import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Monoid and group objects along faithful monoidal functors
@@ -102,9 +103,9 @@ variable [MonoidalCategory C] [MonoidalCategory D] [BraidedCategory C] [BraidedC
   (F : C ⥤ D) [F.Braided] [F.Faithful]
 
 /-- A faithful braided functor reflects commutativity of monoid objects. -/
-theorem isCommMonObj_obj_iff (X : C) [MonObj X] : IsCommMonObj (F.obj X) ↔ IsCommMonObj X := by
-  refine ⟨fun h ↦ ⟨F.map_injective ?_⟩, fun _ ↦ inferInstance⟩
-  simpa [Functor.map_braiding, ← cancel_epi (LaxMonoidal.μ F X X)] using h.mul_comm
+theorem isCommMonObj_obj_iff (X : C) [MonObj X] : IsCommMonObj (F.obj X) ↔ IsCommMonObj X :=
+  (F.isCommMonObj_obj_iff_map_braiding_comp_mul_eq X).trans
+    ⟨fun h ↦ ⟨F.map_injective h⟩, fun _ ↦ by rw [IsCommMonObj.mul_comm]⟩
 
 end Braided
 

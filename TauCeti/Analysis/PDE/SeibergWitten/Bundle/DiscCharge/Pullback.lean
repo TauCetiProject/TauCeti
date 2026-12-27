@@ -119,8 +119,7 @@ theorem integralTopForm_smul_mpullback_cutoffCurrent_eq_two_pi_mul_degree
     {W : Set N} (hW : IsOpen W) (hbW : g '' closedBall 0 b ⊆ W) (he₁ : ∀ y ∈ W, ‖e y‖ = 1)
     (d : C(Circle, Circle))
     (hd : ∀ (ζ : Circle) (y : N), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
-      (d ζ : ℂ) = inner ℝ (e y) (‖α (f y)‖⁻¹ • α (f y)) +
-        inner ℝ (J (f y) (e y)) (‖α (f y)‖⁻¹ • α (f y)) * Complex.I) :
+      (d ζ : ℂ) = frameCoord (J (f y)) (e y) (‖α (f y)‖⁻¹ • α (f y))) :
     integralTopForm o (fun y ↦ ψ y • mpullback IN I f (cov.cutoffCurrent J χ α) y) =
       2 * π * Circle.degree d.toBasedLoop := by
   -- The fibres of `f*V` are `V (f y)` by definition, so `α ∘ f` and `e` are sections of `f*V`, and

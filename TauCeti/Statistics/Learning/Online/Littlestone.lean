@@ -39,6 +39,36 @@ theorem IsShatteredTree.iff_forall :
       ∀ y : Fin d → Bool, ∃ h ∈ H, ∀ i : Fin d, h (t ((List.ofFn y).take i)) = y i :=
   Iff.rfl
 
+/-- If all nodes at level `i < d` carry `x i`, shattering the tree to depth `d` is equivalent
+to realizing every labelling of `x`. The values of the tree from level `d` onwards are free. -/
+theorem isShatteredTree_iff_of_constant_on_levels {x : Fin d → X}
+    (ht : ∀ (i : Fin d) (l : List Bool), l.length = i → t l = x i) :
+    H.IsShatteredTree d t ↔ ∀ y : Fin d → Bool, ∃ h ∈ H, ∀ i, h (x i) = y i := by
+  have hnode (y : Fin d → Bool) (i : Fin d) : t ((List.ofFn y).take i) = x i :=
+    ht i _ (by simp [List.length_take])
+  simp only [IsShatteredTree.iff_forall, hnode]
+
+/-- A shattered tree constant on each level below `d` exists exactly when there is an instance
+for the root and a sequence of `d` instances on which `H` realizes every labelling.
+The root condition matters only at depth zero. For the construction from a sequence, see
+Shalev-Shwartz and Ben-David, *Understanding Machine Learning* (2014), Theorem 21.9. -/
+theorem exists_isShatteredTree_constant_on_levels_iff :
+    (∃ t, H.IsShatteredTree d t ∧
+      ∀ l r : List Bool, l.length < d → l.length = r.length → t l = t r) ↔
+    Nonempty X ∧ ∃ x : Fin d → X, ∀ y : Fin d → Bool, ∃ h ∈ H, ∀ i, h (x i) = y i := by
+  constructor
+  · rintro ⟨t, ht, heq⟩
+    refine ⟨⟨t []⟩, fun i ↦ t (List.replicate i false), ?_⟩
+    refine (isShatteredTree_iff_of_constant_on_levels ?_).1 ht
+    intro i l hl
+    exact heq _ _ (hl.trans_lt i.isLt) (by simp [hl])
+  · rintro ⟨hne, x, hx⟩
+    obtain ⟨f, hf⟩ := Fin.val_injective.surjective_comp_right x
+    refine ⟨f ∘ List.length, (isShatteredTree_iff_of_constant_on_levels ?_).2 hx,
+      fun _ _ _ h ↦ congrArg f h⟩
+    intro i l hl
+    simpa only [Function.comp_apply, hl] using congrFun hf i
+
 /-- At depth zero, shattering requires only that the class `H` have a member. -/
 @[simp]
 theorem isShatteredTree_zero_iff : H.IsShatteredTree 0 t ↔ H.Nonempty := by

@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.Function.Topology
 import TauCeti.Analysis.Convex.SingularSet

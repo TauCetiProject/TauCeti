@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
-public import TauCeti.LinearAlgebra.Matrix.DegreeComponent
+public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 
 /-!
 # The string map on graded lattices

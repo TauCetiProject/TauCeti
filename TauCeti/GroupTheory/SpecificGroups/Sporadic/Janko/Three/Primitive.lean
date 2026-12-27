@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Transversal
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
 /-!

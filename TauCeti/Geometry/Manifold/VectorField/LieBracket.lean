@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -281,9 +282,8 @@ theorem lieBracket_mpullback_extChartAt_symm_eventuallyEq
     have h := continuousAt_extChartAt_symm (I := I) x
     rwa [ContinuousAt, extChartAt_to_inv] at h
   -- At an interior point the model range is a neighbourhood, so the chart target is one too.
-  have ht : (extChartAt I x).target ∈ 𝓝 (extChartAt I x x) := by
-    rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hx)]
-    exact extChartAt_target_mem_nhdsWithin x
+  have ht := TauCeti.extChartAt_target_mem_nhds_of_mem_interior
+    ((extChartAt I x).map_source (mem_extChartAt_source x)) hx
   filter_upwards [hc.eventually hV, hc.eventually hW, interior_mem_nhds.2 ht] with z hzV hzW hzt
   have hf : ContMDiffAt 𝓘(𝕜, E) I (minSmoothness 𝕜 2) (extChartAt I x).symm z :=
     (contMDiffOn_extChartAt_symm x).contMDiffAt (mem_interior_iff_mem_nhds.1 hzt)
@@ -440,6 +440,6 @@ theorem contMDiff_mlieBracket [IsRCLikeNormedField 𝕜] [IsManifold I ∞ M]
     IsManifold.of_le (m := minSmoothness 𝕜 2) (n := ∞) (by simp)
   let _ : IsManifold I ((∞ : ℕ∞ω) + 1) M :=
     IsManifold.of_le (m := (∞ : ℕ∞ω) + 1) (n := ∞) (by simp)
-  exact ContDiff.mlieBracket_vectorField (m := (⊤ : ℕ∞)) (n := (⊤ : ℕ∞)) hV hW (by simp)
+  exact ContMDiff.mlieBracket_vectorField (m := (⊤ : ℕ∞)) (n := (⊤ : ℕ∞)) hV hW (by simp)
 
 end VectorField

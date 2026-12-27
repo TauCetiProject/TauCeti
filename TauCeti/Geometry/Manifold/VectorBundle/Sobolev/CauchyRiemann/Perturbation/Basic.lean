@@ -38,6 +38,8 @@ Multiplication by `α` is `TauCeti.SobolevSection.homMulL`, which lands in the `
 
 * `TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_perturbationL`: for a fixed coefficient,
   the perturbation is compact.
+* `TauCeti.IsRealCauchyRiemannOperator.exists_forall_norm_perturbationL_le`: the perturbation is
+  bounded by a constant multiple of the `L^p` norm of its coefficient.
 * `TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_perturbedSobolevL_sub`: the realizations
   of `D₀ + α` and of `D₀` differ by a compact operator.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_perturbedSobolevL_ae`: in chart `i`, the
@@ -114,6 +116,24 @@ theorem perturbationL_apply (hp : 2 < p) (hqp : q ≤ p)
       (SobolevSection.homMulL A A.tangentHom.closure_dom_subset_baseSet μ (by simpa using hp) hqp
         α ξ) :=
   (rfl)
+
+/-- **The rough zeroth-order term depends boundedly on its coefficient.** There is one constant
+`C` such that `‖ξ ↦ (α ξ)^{0,1}‖ ≤ C ‖α‖` for every `L^p` coefficient `α`, as an operator from
+`W^{1,q}` sections to `L^q` `(0,1)`-forms. -/
+theorem exists_forall_norm_perturbationL_le (hp : 2 < p) (hqp : q ≤ p) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ α : SobolevSection (A.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) μ p 0,
+        ‖perturbationL A μ hp hqp α‖ ≤ C * ‖α‖ := by
+  obtain ⟨C, hC, h⟩ := SobolevSection.exists_norm_homMulL_apply_le A
+    A.tangentHom.closure_dom_subset_baseSet μ (finrank_lt hp) hqp
+  refine ⟨‖zeroOnePartSobolevL A μ q 0‖ * C, by positivity, fun α ↦ ?_⟩
+  have hm : ‖homMulTangentL A μ hp hqp α‖ ≤ C * ‖α‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) (h α)
+  calc ‖perturbationL A μ hp hqp α‖
+      ≤ ‖zeroOnePartSobolevL A μ q 0‖ * ‖homMulTangentL A μ hp hqp α‖ :=
+        ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖zeroOnePartSobolevL A μ q 0‖ * (C * ‖α‖) := by gcongr
+    _ = ‖zeroOnePartSobolevL A μ q 0‖ * C * ‖α‖ := by ring
 
 /-- **Compact perturbation** (McDuff–Salamon, Lemma C.2.2, at `ℓ = k = 1`). For a fixed `L^p`
 coefficient with `p > 2`, the rough zeroth-order term is compact from `W^{1,q}` to `L^q`, for every

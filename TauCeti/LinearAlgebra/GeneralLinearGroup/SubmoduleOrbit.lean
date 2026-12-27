@@ -28,6 +28,8 @@ the subspaces of a given dimension through the stabiliser of one of them.
 
 ## Main results
 
+* `Submodule.units_smul_eq_map_toLinearEquiv`: an automorphism acts on a submodule by taking the
+  image under its linear equivalence.
 * `Submodule.finrank_units_smul`: automorphisms preserve the dimension of subspaces.
 * `Submodule.units_smul_eq_of_forall_mem`: an automorphism mapping `U` into a subspace `Y` of the
   same dimension maps `U` onto `Y`.
@@ -57,6 +59,13 @@ open Module MulAction
 open scoped Pointwise
 
 namespace Submodule
+
+/-- The action of an automorphism `g` on a submodule `U` is the image of `U` under the linear
+equivalence of `g`. -/
+theorem units_smul_eq_map_toLinearEquiv {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (g : (Module.End R M)ˣ) (U : Submodule R M) :
+    g • U = U.map (LinearMap.GeneralLinearGroup.toLinearEquiv g : M →ₗ[R] M) :=
+  (rfl)
 
 /-- An automorphism stabilising `U` leaves `U` invariant. -/
 theorem mem_invtSubmodule_of_mem_stabilizer {R M : Type*} [Semiring R] [AddCommMonoid M]

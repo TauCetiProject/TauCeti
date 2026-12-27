@@ -47,6 +47,12 @@ theorem coe_id : ⇑(ContMDiffMap.id : C^n⟮I, M; I, M⟯) = _root_.id :=
 theorem id_apply (x : M) : (ContMDiffMap.id : C^n⟮I, M; I, M⟯) x = x :=
   rfl
 
+/-- The composition of bundled `C^n` maps coerces to function composition. -/
+@[simp]
+theorem coe_comp (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) :
+    ⇑(g.comp f) = g ∘ f :=
+  funext (g.comp_apply f)
+
 /-- The constant `C^n` map with value `y` takes the value `y` at every point. -/
 @[simp, grind =]
 theorem const_apply (y : M') (x : M) : (const y : C^n⟮I, M; I', M'⟯) x = y :=
@@ -90,8 +96,9 @@ theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff 
 
 /-- **The chain rule** for bundled `C^n` maps with `n ≠ 0`: `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`. -/
 theorem mfderiv_comp (hn : n ≠ 0) (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) (x : M) :
-    mfderiv I J (g.comp f) x = (mfderiv I' J g (f x)).comp (mfderiv I I' f x) :=
-  _root_.mfderiv_comp x (g.contMDiff.mdifferentiableAt hn) (f.contMDiff.mdifferentiableAt hn)
+    mfderiv I J (g.comp f) x = (mfderiv I' J g (f x)).comp (mfderiv I I' f x) := by
+  rw [coe_comp]
+  exact _root_.mfderiv_comp x (g.contMDiff.mdifferentiableAt hn) (f.contMDiff.mdifferentiableAt hn)
 
 section Exp
 

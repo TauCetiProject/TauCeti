@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.Basic
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.CharTwo
 
 /-!
 # Chevalley commutators for orthogonal roots with a root sum
@@ -92,9 +93,7 @@ theorem commute_chevalleyRootSubgroup_of_pairingIn_eq_zero_of_char_two
       (chevalleyRootSubgroup ρ M hM hnil β A (Multiplicative.ofAdd v)) := by
   rw [← commutatorElement_eq_one_iff_commute,
     commutatorElement_chevalleyRootSubgroup_of_pairingIn_eq_zero ρ M hM hnil hγ horth]
-  have htwo : (2 : A) = 0 := by simpa using CharP.cast_eq_zero (↑A) 2
-  rcases structureConstant_eq_two_or_neg_two_of_pairingIn_eq_zero ⟨γ, hγ⟩ horth with hc | hc <;>
-    simp [hc, htwo, ofAdd_zero]
+  simp [intCast_structureConstant_eq_zero_of_pairingIn_eq_zero (A := A) horth, ofAdd_zero]
 
 end
 

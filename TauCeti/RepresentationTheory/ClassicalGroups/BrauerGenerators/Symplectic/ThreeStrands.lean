@@ -279,7 +279,7 @@ theorem symplecticThreeStrandCup_injective (p : Fin 3) :
   have coord (w : Fin 3 → Fin n ⊕ Fin n) := congrArg
     (fun t => (Basis.piTensorProduct (fun _ : Fin 3 =>
       Pi.basisFun R (Fin n ⊕ Fin n))).repr t w) hv
-  simp only [piTensorProduct_repr_symplecticThreeStrandCup, map_zero, Finsupp.zero_apply]
+  simp only [piTensorProduct_repr_symplecticThreeStrandCup, map_zero, zero_apply]
     at coord
   fin_cases p
   · simpa [Matrix.J] using coord ![Sum.inr i, Sum.inl i, x]
@@ -319,8 +319,8 @@ theorem symplecticThreeStrandCup_rankOne_zero_sub_one_add_two_eq_zero :
   apply (Basis.piTensorProduct (fun _ : Fin 3 => Pi.basisFun R (Fin 1 ⊕ Fin 1))).repr.injective
   ext w
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.zero_apply, map_add, map_sub,
-    Finsupp.add_apply, Finsupp.sub_apply, piTensorProduct_repr_symplecticThreeStrandCup, map_zero,
-    Finsupp.zero_apply]
+    add_apply, sub_apply, piTensorProduct_repr_symplecticThreeStrandCup, map_zero,
+    zero_apply]
   rcases w 0 with a | a <;> rcases w 1 with b | b <;> rcases w 2 with c | c <;>
     fin_cases a <;> fin_cases b <;> fin_cases c <;> simp [Matrix.J]
 
@@ -334,8 +334,8 @@ theorem symplecticThreeStrandCupSum_rankOne_eq_zero_iff (v : Fin 3 → ((Fin 1 �
     have coord (w : Fin 3 → Fin 1 ⊕ Fin 1) := congrArg
       (fun t => (Basis.piTensorProduct (fun _ : Fin 3 =>
         Pi.basisFun R (Fin 1 ⊕ Fin 1))).repr t w) h
-    simp only [symplecticThreeStrandCupSum_apply, map_add, Finsupp.add_apply,
-      piTensorProduct_repr_symplecticThreeStrandCup, map_zero, Finsupp.zero_apply] at coord
+    simp only [symplecticThreeStrandCupSum_apply, map_add, add_apply,
+      piTensorProduct_repr_symplecticThreeStrandCup, map_zero, zero_apply] at coord
     have h₁ := coord ![Sum.inl 0, Sum.inl 0, Sum.inr 0]
     have h₂ := coord ![Sum.inl 0, Sum.inr 0, Sum.inl 0]
     have h₃ := coord ![Sum.inl 0, Sum.inr 0, Sum.inr 0]

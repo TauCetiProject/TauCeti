@@ -76,6 +76,10 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
   `N / q ^ v_q(N)`.
 * `TauCeti.Nat.coprime_primePow_prodPrimePow`: `p ^ v_p(N)` is prime to `∏ q ∈ s, q ^ v_q(N)` for
   `p ∉ s`.
+* `TauCeti.Nat.prod_divisors_filter_isExactDivisor`,
+  `TauCeti.Nat.sum_divisors_filter_isExactDivisor`: for `N ≠ 0`, a product, or a sum, over the
+  exact divisors of `N` is a product, or a sum, over the powerset of `N.primeFactors`. Mathlib's
+  `Nat.sum_divisors_filter_squarefree` is the analogue for the squarefree divisors of `N`.
 -/
 
 public section
@@ -271,6 +275,11 @@ def prodPrimePow (N : ℕ) (s : Finset ℕ) : ℕ := ∏ p ∈ s, p ^ N.factoriz
 
 variable {s t : Finset ℕ}
 
+/-- `prodPrimePow N s` is the product `∏ p ∈ s, p ^ v_p(N)`. Each member of
+`s ∩ N.primeFactors` contributes its maximal prime power in `N`, and each other member of `s`
+contributes `1`. -/
+theorem prodPrimePow_def : prodPrimePow N s = ∏ p ∈ s, p ^ N.factorization p := (rfl)
+
 /-- The empty set cuts out the exact divisor `1`. -/
 @[simp]
 theorem prodPrimePow_empty : prodPrimePow N ∅ = 1 := Finset.prod_empty
@@ -293,7 +302,7 @@ theorem factorization_prodPrimePow (q : ℕ) :
     (prodPrimePow N s).factorization q = if q ∈ s then N.factorization q else 0 := by
   rw [prodPrimePow,
     Nat.factorization_prod fun p _ ↦ (Nat.ordProj_pos N p).ne',
-    Finset.sum_apply', ← Finset.sum_ite_eq' s q (fun p ↦ N.factorization p)]
+    sum_apply, ← Finset.sum_ite_eq s q (fun p ↦ N.factorization p)]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hp : p.Prime
   · simp [hp.factorization, Finsupp.single_apply]
@@ -487,7 +496,7 @@ theorem primeFactors_mul (Q R : ExactDivisor N) :
   simp only [val_mul, Finset.mem_symmDiff, ← Nat.support_factorization, Finsupp.mem_support_iff,
     sq, Nat.factorization_div (mul_dvd_mul (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _)),
     Nat.factorization_mul hQ0 hR0, Nat.factorization_mul hg0 hg0, Nat.factorization_gcd hQ0 hR0,
-    Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.inf_apply]
+    Finsupp.tsub_apply, add_apply, Finsupp.inf_apply]
   omega
 
 /-- Exact divisors form a Boolean commutative group under symmetric-difference multiplication;
@@ -530,6 +539,27 @@ theorem val_primeFactorsEquiv_symm (s : {s : Finset ℕ // s ⊆ N.primeFactors}
   simp [primeFactorsEquiv]
 
 end ExactDivisor
+
+/-- **A product over the exact divisors of `N ≠ 0` is a product over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/
+@[to_additive /-- **A sum over the exact divisors of `N ≠ 0` is a sum over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/]
+theorem prod_divisors_filter_isExactDivisor {M : Type*} [CommMonoid M] (hN : N ≠ 0)
+    (f : ℕ → M) :
+    ∏ d ∈ N.divisors with IsExactDivisor d N, f d =
+      ∏ s ∈ N.primeFactors.powerset, f (prodPrimePow N s) := by
+  let e : {d // d ∈ N.divisors.filter (IsExactDivisor · N)} ≃ ExactDivisor N :=
+    { toFun d := ⟨d.val, (Finset.mem_filter.mp d.property).2⟩
+      invFun Q := ⟨Q.val, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨Q.property.dvd, hN⟩, Q.property⟩⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have he (Q : ExactDivisor N) : (e.symm Q).val = Q.val := rfl
+  rw [← Finset.prod_coe_sort, ← Finset.prod_coe_sort N.primeFactors.powerset]
+  refine (Fintype.prod_equiv ((e.trans (ExactDivisor.primeFactorsEquiv N)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_powerset.symm)).symm _ _ fun s ↦ ?_).symm
+  simp only [Equiv.symm_trans_apply, he, ExactDivisor.val_primeFactorsEquiv_symm,
+    Equiv.subtypeEquivRight_symm_apply]
 
 end Nat
 

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import TauCeti.RingTheory.MatlisDuality.Basic
 import TauCeti.Algebra.Module.Injective.DivisionRing
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.RingTheory.Idempotents.Matrix
 import TauCeti.RingTheory.Idempotents.Projective
 
 /-!
@@ -60,6 +62,12 @@ theorem coe_diagonalUnit (i : Fin 2) :
 /-- The diagonal matrix units are idempotent. -/
 theorem isIdempotentElem_diagonalUnit (i : Fin 2) : IsIdempotentElem (diagonalUnit k i) :=
   Subtype.ext (by simp [Matrix.single_mul_single_same])
+
+/-- The diagonal matrix units `E₀₀` and `E₁₁` are orthogonal idempotents with sum `1`. -/
+theorem completeOrthogonalIdempotents_diagonalUnit :
+    CompleteOrthogonalIdempotents (diagonalUnit k) :=
+  (CompleteOrthogonalIdempotents.map_injective_iff (Subalgebra.val T₂[k]).toRingHom
+    Subtype.val_injective).1 Matrix.completeOrthogonalIdempotents_single_one
 
 /-- Each column ideal is a projective module over the upper triangular algebra. -/
 instance instProjectiveColumn (i : Fin 2) :
@@ -224,9 +232,9 @@ theorem eq_zero_of_diagonalUnit_smul_eq_self_of_upperUnit_smul_eq_zero {Q : Type
   rw [map_zero]
   refine Finsupp.ext fun i ↦ ?_
   have e₁ : diagonalUnit k 1 * s w i = s w i := by
-    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₁]
+    rw [← smul_eq_mul, ← smul_apply, ← map_smul, h₁]
   have e₀₁ : upperUnit k * s w i = 0 := by
-    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₀₁, map_zero, Finsupp.zero_apply]
+    rw [← smul_eq_mul, ← smul_apply, ← map_smul, h₀₁, map_zero, zero_apply]
   refine ext_entry k ?_ ?_ ?_
   · simpa [entry] using (congrArg (entry k · 0 0) e₁).symm
   · simpa [entry] using (congrArg (entry k · 0 1) e₁).symm

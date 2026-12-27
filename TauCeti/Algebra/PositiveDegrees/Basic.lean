@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
+public import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Positive degree data
@@ -196,6 +197,16 @@ noncomputable def hasAntidiagonal : Finset.HasAntidiagonal d.monoid where
   antidiagonal n := (d.finite_add_fiber n).toFinset
   mem_antidiagonal := by simp
 
+/-- The nonzero allowed degrees are closed under addition. -/
+def positiveSupport : AddSubsemigroup N where
+  carrier := {n | n ∈ d.monoid ∧ n ≠ 0}
+  add_mem' := by
+    rintro n m ⟨hn, hne⟩ ⟨hm, _⟩
+    exact ⟨d.monoid.add_mem hn hm, d.add_ne_zero hn hm hne⟩
+
+@[simp]
+theorem mem_positiveSupport {n : N} : n ∈ positiveSupport d ↔ n ∈ d.monoid ∧ n ≠ 0 := Iff.rfl
+
 section Group
 
 variable {G : Type*} [AddCommGroup G] (d : PositiveDegrees G)
@@ -241,21 +252,21 @@ theorem nonnegIntegers_degree (n : ℤ) : nonnegIntegers.degree n = n := (rfl)
 The empty coordinate type is allowed. -/
 def orthant (ι : Type*) [Fintype ι] : PositiveDegrees (ι → ℤ) where
   monoid := AddSubmonoid.nonneg (ι → ℤ)
-  degree :=
-    { toFun := fun n => ∑ i, n i
-      map_zero' := by simp
-      map_add' := by intros; simp [Finset.sum_add_distrib] }
+  degree := Fintype.sumAddMonoidHom
   degree_pos := by
     intro n hn hne
+    rw [Fintype.sumAddMonoidHom_apply]
     exact Fintype.sum_pos (lt_of_le_of_ne hn (Ne.symm hne))
   finite_le := by
     intro k
     apply (Set.Finite.pi (fun _ : ι => Set.finite_Icc (a := (0 : ℤ)) (b := k))).subset
     intro n hn
+    have h := hn.2
+    rw [Fintype.sumAddMonoidHom_apply] at h
     simp only [Set.mem_pi, Set.mem_univ, true_imp_iff, Set.mem_Icc]
     intro i
     exact ⟨hn.1 i, (Finset.single_le_sum (fun j _ => hn.1 j)
-      (Finset.mem_univ i)).trans hn.2⟩
+      (Finset.mem_univ i)).trans h⟩
 
 /-- The standard orthant consists of the coordinatewise nonnegative vectors. -/
 @[simp]
@@ -265,7 +276,7 @@ theorem mem_orthant_monoid {ι : Type*} [Fintype ι] {n : ι → ℤ} :
 /-- The standard degree is the coordinate sum. -/
 @[simp]
 theorem orthant_degree {ι : Type*} [Fintype ι] (n : ι → ℤ) :
-    (orthant ι).degree n = ∑ i, n i := (rfl)
+    (orthant ι).degree n = ∑ i, n i := Fintype.sumAddMonoidHom_apply n
 
 end PositiveDegrees
 end TauCeti

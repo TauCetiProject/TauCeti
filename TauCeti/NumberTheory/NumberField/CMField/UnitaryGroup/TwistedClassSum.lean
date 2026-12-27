@@ -31,7 +31,7 @@ norm-one idele (`TauCeti.finiteAdelicUnitaryGroup.ofNormOne`) pulls it back to `
 pullback is trivial on the principal ideles, as `Γ` contains the rational points, and continuous,
 as `K` contains the open principal level. On integral ideles it is trivial on the kernel of
 reduction at `S`, so it is the product of residue characters at the places of `S`
-(`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy`).
+(`MonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy`).
 
 ## Main results
 
@@ -99,7 +99,7 @@ theorem exists_normOneTameCharacter_apply_detNormOneIdele
       ((isOpen_principalUnitaryLevel hN).mem_nhds (by simp))] with x hx
     exact (map_one χ₀).trans (hχ₀ x (hK hx)).symm
   -- On integral ideles, `χ₀` factors through the reduction at the places of `S`.
-  obtain ⟨F, hF⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy
+  obtain ⟨F, hF⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy
     (normOneResidueReduction (maximalRealSubfield E) E S)
     (χ₀.comp (normOneIntegralIdeles _ E).subtype)).2 fun x hx ↦
       hχ₀ x (hK (ofNormOne_mem_principalUnitaryLevel x hx))

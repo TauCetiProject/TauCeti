@@ -236,7 +236,7 @@ theorem exists_memLp_and_fourierCoeff_eq_and_eLpNorm_le {c : ℤ → ℂ} {p : �
   set F : Lp ℂ 2 (haarAddCircle (T := T)) := AddCircle.fourierBasis.repr.symm ⟨c,
       hc.of_exponent_ge hp₂⟩
   have hF : AddCircle.fourierCoeff F = c := funext fun n ↦ by
-    rw [← AddCircle.fourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
+    rw [← AddCircle.fourierBasis_repr, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   refine ⟨F, Lp.memLp F, hF, ?_⟩
   -- The partial sums `G s` of its Fourier series converge to `F` in `L²`.
   set G : Finset ℤ → AddCircle T → ℂ := fun s x ↦ ∑ n ∈ s, AddCircle.fourier n x • c n

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 public import TauCeti.Analysis.Semigroups.Generator.Similarity
 public import TauCeti.Analysis.Semigroups.Generation.LumerPhillips
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Analysis.Semigroups.Orbit.Continuity
 
 /-!
 # The bounded perturbation theorem
@@ -176,7 +177,7 @@ private def liftLinearMap (B : X →L[ℝ] X) :
 include hb in
 private theorem norm_weightedOrbit_le (x : X)
     (t : ℝ≥0) : ‖Real.exp (-(omega * (t : ℝ))) • S t x‖ ≤ M * ‖x‖ := by
-  have ht : 0 ≤ (t : ℝ) := t.property
+  have ht : 0 ≤ (t : ℝ) := t.val_nonneg
   have hbound := hb.bound (t : ℝ) ht
   rw [S.realOperator_coe] at hbound
   have hSx : ‖S t x‖ ≤ M * Real.exp (omega * (t : ℝ)) * ‖x‖ := by
@@ -203,14 +204,9 @@ namespace GrowthRenorm
 variable (S : StronglyContinuousSemigroup X) {omega M : ℝ} (hb : S.HasGrowthBound omega M)
 
 private theorem continuous_weightedOrbit (x : X) :
-    Continuous (fun t : ℝ≥0 => Real.exp (-(omega * (t : ℝ))) • S t x) := by
-  have hS : Continuous (fun t : ℝ≥0 => S t x) := by
-    have h := (S.realOperator_continuousOn_Ici x).comp_continuous
-      continuous_subtypeVal (fun t => t.property)
-    exact h.congr fun t => by
-      exact congrArg (fun f : X →L[ℝ] X => f x) (S.realOperator_coe t)
-  exact (Real.continuous_exp.comp
-    ((continuous_const.mul continuous_subtypeVal).neg)).smul hS
+    Continuous (fun t : ℝ≥0 => Real.exp (-(omega * (t : ℝ))) • S t x) :=
+  (Real.continuous_exp.comp
+    ((continuous_const.mul NNReal.continuous_coe).neg)).smul (S.continuous_orbit x)
 
 include hb
 

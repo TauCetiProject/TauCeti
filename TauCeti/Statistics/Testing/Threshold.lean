@@ -25,6 +25,8 @@ which traps `1 - β` between `P(T < c)` and `P(T ≤ c)`, and randomize at `c` t
 * `TauCeti.exists_integral_thresholdTest_quantile_eq`: for an almost everywhere measurable real
   statistic, every `β ∈ (0, 1)` is the integral of a threshold test at the `(1 - β)`-quantile of
   the law of `T`, with randomization in `[0, 1]`.
+* `AEMeasurable.integral_thresholdTest_quantile`: for an atomless statistic, the quantile
+  threshold attains the prescribed size without randomization.
 * `TauCeti.exists_isSimilarTest_thresholdTest_quantile`: for a measurable real statistic in a
   parametric family, the same test is similar of size `β` at a null parameter `θ₀`.
 
@@ -89,3 +91,20 @@ theorem exists_isSimilarTest_thresholdTest_quantile {Θ : Type*} (P : Θ → Mea
     rw [mem_singleton_iff.1 hθ, testPower_def, h]⟩
 
 end TauCeti
+
+open TauCeti
+
+/-- If the law of a real statistic has no atoms, rejecting strictly above its
+`(1 - β)`-quantile gives size `β` without randomization at the threshold. -/
+theorem AEMeasurable.integral_thresholdTest_quantile {X : Type*} [MeasurableSpace X]
+    {P : Measure X} [IsProbabilityMeasure P] {T : X → ℝ} (hT : AEMeasurable T P)
+    [NullSingletonClass (P.map T)] {β : ℝ} (hβ : β ∈ Ioo 0 1) :
+    ∫ x, thresholdTest T ((P.map T).quantile (1 - β)) 0 x ∂P = β := by
+  have : IsProbabilityMeasure (P.map T) :=
+    (Measure.isProbabilityMeasure_map_iff hT).mpr inferInstance
+  rw [integral_thresholdTest (hT.nullMeasurableSet_preimage measurableSet_Ioi)
+    (hT.nullMeasurableSet_preimage (measurableSet_singleton _)) (measure_ne_top _ _)
+    (measure_ne_top _ _), zero_mul, add_zero,
+    ← map_measureReal_apply_of_aemeasurable hT measurableSet_Ioi,
+    Measure.measureReal_Ioi_eq_one_sub_cdf,
+    Measure.cdf_quantile_of_noAtoms _ (sub_pos.mpr hβ.2) (sub_lt_self _ hβ.1), sub_sub_cancel]

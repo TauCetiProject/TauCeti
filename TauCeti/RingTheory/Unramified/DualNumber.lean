@@ -19,12 +19,13 @@ composite of its base point `A → k[ε] → k` with the inclusion `k → k[ε]`
 closed field `k`, a `k`-algebra of finite type all of whose `k[ε]`-points are constant is
 formally unramified, hence a finite product of copies of `k`.
 
-The proof reads a `k[ε]`-point over a `k`-point `x` as `x + ε D` for a `k`-derivation
-`D : A → k`, with `k` an `A`-module through `x`. If `Ω[A⁄k]` were nonzero, it would be a nonzero
-finite `A`-module, hence would map onto a nonzero cyclic module `A ⧸ I`; by the Nullstellensatz
-some `k`-point `x` kills `I`, and the composite `Ω[A⁄k] → A ⧸ I → k` is a nonzero `A`-linear map.
-Composed with the universal derivation `A → Ω[A⁄k]` it gives a nonzero `k`-derivation
-`A → k`, hence a non-constant `k[ε]`-point.
+The relative criterion requires every `k[ε]`-point of a finite-type `k`-algebra `B` whose
+restriction to the base algebra `A` is constant to be constant itself. If `Ω[B⁄A]` were
+nonzero, it would surject onto a nonzero cyclic `B`-module `B ⧸ I`. By the Nullstellensatz
+some `k`-point `x` kills `I`, and the composite `Ω[B⁄A] → B ⧸ I → k` is a nonzero
+`B`-linear map. Its composite with the universal derivation gives a nonzero `A`-derivation
+`B → k`, so the dual-number lifts `x + ε D` and `x` are distinct. The absolute criterion
+is the case `A = k`.
 
 Conversely, every `R`-algebra map from a formally unramified `R`-algebra into a trivial
 square-zero extension `TrivSqZeroExt R M` (for instance `R[ε]`) is constant, because the
@@ -39,6 +40,9 @@ from `A` into a field over `k` factors through one of them
 
 ## Main results
 
+* `Algebra.FormallyUnramified.eq_inlHom_comp_of_snd_algebraMap_eq_zero`: a ring map from a
+  formally unramified `A`-algebra to a trivial square-zero extension `K ⊕ M` whose `M`-component
+  vanishes on `A` is the constant lift of its projection to `K`.
 * `AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified`: every `R`-algebra map from a formally
   unramified `R`-algebra into a trivial square-zero extension of `R` is constant.
 * `TauCeti.formallyUnramified_of_forall_dualNumber`: a finite-type algebra over an algebraically
@@ -47,6 +51,7 @@ from `A` into a field over `k` factors through one of them
   algebraically closed field and for an algebra of finite type.
 * `TauCeti.isFiniteSplit_of_forall_dualNumber`: such an algebra is a finite product of copies
   of `k`.
+* `Algebra.FormallyUnramified.of_constant_tangent`: the relative constant-lift criterion.
 
 ## References
 
@@ -54,7 +59,11 @@ from `A` into a field over `k` factors through one of them
 * Corresponding statements in a formal proof: the folder `grh` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
   `Lib/Cohomology/Hodge/FixedPointFormula` (`New.Variety.ConstIfCoincident`,
-  `New.Variety.exists_isCoincidenceSet`).
+  `New.Variety.exists_isCoincidenceSet`); and, for
+  `Algebra.FormallyUnramified.eq_inlHom_comp_of_snd_algebraMap_eq_zero`,
+  `src/Lib/General/Geometry/SmoothnessCriterion.lean`
+  (`New.Variety.eq_zero_of_fderiv_ofSection_eq_zero`) at the same commit (Apache 2.0, Copyright
+  2026 Anthropic, PBC).
 -/
 
 public section
@@ -76,6 +85,75 @@ theorem AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified [FormallyUnramifie
     ψ = (ofId R (TrivSqZeroExt R M)).comp ((fstHom R R M).comp ψ) :=
   FormallyUnramified.lift_unique' (fstHom R R M) ⟨2, kerIdeal_sq R M⟩ _ _ (by ext; simp)
 
+namespace Algebra.FormallyUnramified
+
+/-- A map into a finite-type algebra over an algebraically closed field is formally unramified
+if a dual-number point whose restriction to the base algebra is constant is itself constant. -/
+theorem of_constant_tangent {k B : Type*} [Field k] [IsAlgClosed k] [CommRing B]
+    [Algebra k A] [Algebra k B] [Algebra A B] [IsScalarTower k A B]
+    [FiniteType k B]
+    (h : ∀ ψ : B →ₐ[k] DualNumber k,
+      ψ.comp (IsScalarTower.toAlgHom k A B) =
+        ((ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)).comp
+          (IsScalarTower.toAlgHom k A B) →
+      ψ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)) : FormallyUnramified A B := by
+  have := Algebra.FiniteType.of_restrictScalars_finiteType k A B
+  refine ⟨not_nontrivial_iff_subsingleton.mp fun _ ↦ ?_⟩
+  obtain ⟨I, f, hI, hf⟩ := Module.exists_surjective_quotient_of_finite B Ω[B⁄A]
+  have h1 : (1 : B) ∉ I.radical := fun h1 ↦
+    hI (I.radical_eq_top.mp ((Ideal.eq_top_iff_one _).mpr h1))
+  obtain ⟨x, hIx, -⟩ := TauCeti.exists_algHom_apply_ne_zero_of_notMem_radical
+    (k := k) (K := k) I h1
+  let : Algebra B k := x.toAlgebra
+  let : Algebra A k := ((algebraMap B k).comp (algebraMap A B)).toAlgebra
+  have : IsScalarTower k B k := .of_algHom x
+  have : IsScalarTower A B k := .of_algebraMap_eq' rfl
+  have : IsScalarTower k A k := IsScalarTower.to₁₂₄ k A B k
+  have hker (b : B) (hb : b ∈ I) : ofId B k b = 0 := by
+    simpa [RingHom.algebraMap_toAlgebra] using RingHom.mem_ker.mp (hIx hb)
+  let g : B ⧸ I →ₗ[B] k := (Ideal.Quotient.liftₐ I (ofId B k) hker).toLinearMap
+  let equiv := TauCeti.derivationToTrivSqZeroExtEquivLift A B k (M := k)
+  let D := (g ∘ₗ f).compDer (KaehlerDifferential.D A B)
+  have hconst : (ofId k (DualNumber k)).comp
+      ((fstHom k k k).comp ((equiv D).val.restrictScalars k)) =
+      (equiv 0).val.restrictScalars k := by
+    ext b : 1
+    apply TrivSqZeroExt.ext <;>
+      simp [equiv, IsScalarTower.algebraMap_apply B k (DualNumber k), algebraMap_eq_inl]
+  have heq : (equiv D).val.restrictScalars k = (equiv 0).val.restrictScalars k := by
+    rw [← hconst]
+    apply h
+    rw [hconst]
+    apply AlgHom.ext
+    intro a
+    simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, IsScalarTower.coe_toAlgHom']
+    rw [(equiv D).val.commutes, (equiv 0).val.commutes]
+  have hD : D = 0 := equiv.injective (Subtype.ext (AlgHom.restrictScalars_injective k heq))
+  obtain ⟨ω, hω⟩ := hf 1
+  have : g ∘ₗ f = 0 := Derivation.liftKaehlerDifferential_unique _ _ (by
+    ext b
+    exact DFunLike.congr_fun hD b)
+  have hv := DFunLike.congr_fun this ω
+  simp [g, hω] at hv
+
+/-- A ring map `θ` from a formally unramified `A`-algebra `B` to a trivial square-zero extension
+`K ⊕ M` whose `M`-component vanishes on the image of `A` is the constant lift of its projection to
+`K`. -/
+theorem eq_inlHom_comp_of_snd_algebraMap_eq_zero {A B K M : Type*} [CommRing A]
+    [CommRing B] [CommRing K] [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
+    [Algebra A B] [FormallyUnramified A B] (θ : B →+* TrivSqZeroExt K M)
+    (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) :
+    θ = (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ) := by
+  let : Algebra A (TrivSqZeroExt K M) := (θ.comp (algebraMap A B)).toAlgebra
+  let θ₀ : B →ₐ[A] TrivSqZeroExt K M :=
+    { toRingHom := (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ)
+      commutes' := fun a ↦ TrivSqZeroExt.ext rfl (hθ a).symm }
+  have θ_eq : θ₀ = { toRingHom := θ, commutes' := fun _ ↦ rfl } :=
+    FormallyUnramified.ext' _ ⟨2, TrivSqZeroExt.kerIdeal_sq K M⟩ _ _ fun y ↦ by simp [θ₀]
+  exact congrArg AlgHom.toRingHom θ_eq.symm
+
+end Algebra.FormallyUnramified
+
 namespace TauCeti
 
 variable {k : Type*} [Field k]
@@ -85,28 +163,8 @@ finite type. If every `k`-algebra map `ψ : A → k[ε]` is constant, that is, e
 `A → k` followed by `k → k[ε]`, then `A` is formally unramified over `k`. -/
 theorem formallyUnramified_of_forall_dualNumber [IsAlgClosed k] [Algebra k A] [FiniteType k A]
     (h : ∀ ψ : A →ₐ[k] DualNumber k, ψ = (ofId k (DualNumber k)).comp ((fstHom k k k).comp ψ)) :
-    FormallyUnramified k A := by
-  refine ⟨not_nontrivial_iff_subsingleton.mp fun _ ↦ ?_⟩
-  obtain ⟨I, f, hI, hf⟩ := Module.exists_surjective_quotient_of_finite A Ω[A⁄k]
-  have h1 : (1 : A) ∉ I.radical := fun h1 ↦
-    hI (I.radical_eq_top.mp ((Ideal.eq_top_iff_one _).mpr h1))
-  -- By the Nullstellensatz some `k`-point `x` kills `I`.
-  obtain ⟨x, hIx, -⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k) I h1
-  let : Algebra A k := x.toAlgebra
-  have : IsScalarTower k A k := .of_algHom x
-  -- The point `x` kills `I`, so `A ⧸ I → k` is `A`-linear for the module structure through `x`.
-  have hker (a : A) (ha : a ∈ I) : ofId A k a = 0 := by
-    simpa [RingHom.algebraMap_toAlgebra] using RingHom.mem_ker.mp (hIx ha)
-  let g : A ⧸ I →ₗ[A] k := (Ideal.Quotient.liftₐ I (ofId A k) hker).toLinearMap
-  let D : Derivation k A k := (g ∘ₗ f).compDer (KaehlerDifferential.D k A)
-  have hD : (g ∘ₗ f).compDer (KaehlerDifferential.D k A) =
-      (0 : Ω[A⁄k] →ₗ[A] k).compDer (KaehlerDifferential.D k A) := by
-    ext a
-    have := congr(snd ($(h (derivationToTrivSqZeroExtEquivLift k A k D).val) a))
-    simpa [D, algebraMap_eq_inl'] using this
-  obtain ⟨ω, hω⟩ := hf 1
-  have := congr($(Derivation.liftKaehlerDifferential_unique _ _ hD) ω)
-  simp [g, hω] at this
+    FormallyUnramified k A :=
+  Algebra.FormallyUnramified.of_constant_tangent (k := k) fun ψ _ ↦ h ψ
 
 /-- **The dual-number criterion, as an equivalence.** A finite-type algebra over an
 algebraically closed field `k` is formally unramified if and only if all its `k[ε]`-points are

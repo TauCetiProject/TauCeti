@@ -56,6 +56,8 @@ product space, the transfer property holds between any two finite bundle atlases
   readings in `A'` of any section of `w`.
 * `TauCeti.SobolevSection.toSection_changeAtlas`: the change of atlas keeps the continuous
   representative.
+* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_transfersTo`: when sections transfer
+  from `A'` to `A` and the elements for `A` have continuous representatives, so do those for `A'`.
 * `TauCeti.SobolevSection.exists_norm_changeAtlas_le`: when sections transfer in both directions the
   norms of the two atlases are equivalent.
 * `TauCeti.SobolevSection.transfersTo`: the transfer property for `Cⁿ` bundles over surfaces at
@@ -233,6 +235,23 @@ theorem toSection_changeAtlas (hc : HasContinuousRepresentatives A μ p k)
     toSection (changeAtlas h w) = toSection w :=
   (eq_toSection (continuous_toSection hc w)
     (chartValueL_changeAtlas_ae h (chartValueL_ae_eq_coord_toSection hc w))).symm
+
+/-- **Continuous representatives do not depend on the atlas.** If sections transfer from `A'` to
+`A` and the elements of `W^{k,p}(V)` for `A` have continuous representatives, so do those for `A'`:
+the continuous representative of `w'` is that of its image for `A`. -/
+theorem HasContinuousRepresentatives.of_transfersTo (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A' A μ p k) : HasContinuousRepresentatives A' μ p k :=
+    hasContinuousRepresentatives_iff.2 fun w ↦ by
+  obtain ⟨s, hs⟩ := w.exists_ae_eq_coord
+  refine ⟨toSection (changeAtlas h w), continuous_toSection hc _, fun i' ↦ ?_⟩
+  -- The section `s` of `w` and the continuous representative have the same readings in `A`.
+  have hst := (A.sectionChartData_determines A' μ).coord_ae_eq (fun i ↦
+    (A.sectionChartData_coord_ae_eq μ i s).trans <|
+      (chartValueL_changeAtlas_ae h hs i).symm.trans <|
+        (chartValueL_ae_eq_coord_toSection hc _ i).trans
+          (A.sectionChartData_coord_ae_eq μ i _).symm) i'
+  exact (hs i').trans <| (A'.ae_eq_sectionChartData_coord_iff μ).1 <|
+    (A'.sectionChartData_coord_ae_eq μ i' s).symm.trans hst
 
 /-- **Independence of the atlas.** If sections transfer between `A` and `A'` in both directions,
 the Sobolev spaces of sections for the two atlases are isomorphic Banach spaces, an element

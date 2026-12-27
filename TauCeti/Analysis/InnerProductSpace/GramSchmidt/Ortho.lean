@@ -72,6 +72,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
+  commutes with `gramSchmidt`.
 -/
 
 public section
@@ -91,7 +93,7 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
     b.repr (gramSchmidt 𝕜 b i) i = 1 := by
   have h := congrArg (fun x ↦ b.repr x i) (gramSchmidt_def'' 𝕜 (b : ι → E) i)
   simp only [Basis.repr_self, Finsupp.single_eq_same, map_add, map_sum, map_smul,
-    Finsupp.add_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply,
+    add_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul] at h
   rw [Finset.sum_eq_zero (fun j hj ↦ ?_), add_zero] at h
   · exact h.symm
@@ -113,6 +115,32 @@ theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u :
   simp only [inner_add_right, inner_sum, inner_smul_right] at he
   rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
   exact he.symm
+
+open InnerProductSpace in
+/-- Two linearly independent vectors admit an orthonormal normalization by a shear of the
+second vector and nonzero scalings of both vectors. -/
+theorem _root_.LinearIndependent.exists_orthonormal_normalization
+    {u v : E} (h : LinearIndependent 𝕜 ![u, v]) :
+    ∃ a b c : 𝕜, a ≠ 0 ∧ b ≠ 0 ∧ Orthonormal 𝕜 ![a • u, b • (v + c • u)] := by
+  let f : Fin 2 → E := ![u, v]
+  have h0 : gramSchmidt 𝕜 f 0 = u := gramSchmidt_bot 𝕜 f
+  have hi : Finset.Iio (1 : Fin 2) = {0} := by decide
+  let c : 𝕜 := -(inner 𝕜 u v / (‖u‖ : 𝕜) ^ 2)
+  have h1 : gramSchmidt 𝕜 f 1 = v + c • u := by
+    rw [gramSchmidt_def, hi, Finset.sum_singleton, h0, Submodule.starProjection_singleton]
+    simp [f, c, sub_eq_add_neg, neg_smul]
+  refine ⟨((‖u‖⁻¹ : ℝ) : 𝕜), ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜), c,
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (h.ne_zero 0))),
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (gramSchmidt_ne_zero 1 h))), ?_⟩
+  convert gramSchmidtNormed_orthonormal h using 1
+  funext i
+  fin_cases i
+  · -- Evaluate the first entry of the pair at the unchanged Gram–Schmidt direction.
+    change ((‖u‖⁻¹ : ℝ) : 𝕜) • u = gramSchmidtNormed 𝕜 f 0
+    rw [gramSchmidtNormed, h0, RCLike.ofReal_inv]
+  · -- Evaluate the second entry of the pair at the sheared Gram–Schmidt direction.
+    change ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜) • (v + c • u) = gramSchmidtNormed 𝕜 f 1
+    rw [gramSchmidtNormed, ← h1, RCLike.ofReal_inv]
 
 end TauCeti
 
@@ -153,6 +181,18 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
+
+/-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
+@[simp]
+theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≃o ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
+    congr 1
+    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
+      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]

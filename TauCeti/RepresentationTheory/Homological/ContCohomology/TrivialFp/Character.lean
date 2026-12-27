@@ -163,7 +163,7 @@ theorem cohomFpLinearEquivContinuousZModDual_cohomFpMap (f : H →ₜ* G)
     _ = cohomFpMap p f 1 (π (trivialFp p G) 1 (characterCocycle p χ)) := by
       rw [cohomFpLinearEquivContinuousZModDual_symm_apply]
     _ = π (trivialFp p H) 1
-        (_root_.ContinuousCohomology.cocyclesMap f
+        (_root_.ContinuousCohomology.cocyclesResMap f
           (eqToHom (res_trivialFp_hom p f.toMonoidHom)) 1 (characterCocycle p χ)) := by
       rw [cohomFpMap_def, ContinuousCohomology.map_π_apply]
     _ = π (trivialFp p H) 1 (characterCocycle p (f.continuousZModDualMap χ)) := by

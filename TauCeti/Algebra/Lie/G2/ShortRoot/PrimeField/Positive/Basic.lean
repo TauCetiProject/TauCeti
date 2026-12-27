@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.ClosedGenerators
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Generated
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Equalizer
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
@@ -225,8 +225,7 @@ instance algebraSmooth_coordinateHopfAlgebra : Algebra.Smooth (ZMod 3) coordinat
   let : ∀ j, IsReduced (generatorCodomain j) := by
     rintro (_ | ⟨⟩) <;> exact inferInstance
   exact (smoothCommHopfAlgProperty_iff _).mp
-    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_perfectField
-      generator)
+    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal generator)
 
 /-- The positive subgroup has smooth structural morphism. -/
 instance smooth_groupScheme : Smooth groupScheme.X.hom :=

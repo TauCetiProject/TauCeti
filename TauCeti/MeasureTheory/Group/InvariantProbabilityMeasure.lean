@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Prod
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Invariant probability measures on measurable groups
@@ -23,9 +26,14 @@ file draws the consequences that averaging arguments over such a group use.
 * `μ`, and more generally every finite left-invariant measure, is also right-invariant, since its
   right translates are again left-invariant with the same mass, and hence inversion-invariant.
   These are instances.
-* Convolving `μ` with any probability measure, on either side, gives back `μ`.
+* Convolving `μ` with any probability measure, on either side, gives back `μ`; in particular every
+  convolution power `μ^{*n}` with `n ≥ 1` is `μ`.
 * A measurable surjective homomorphism onto a measurable group carries a left-invariant
   probability measure on its source to the left-invariant probability measure on its target.
+* On a compact group there is exactly one right-invariant probability measure, so a measurable
+  surjective homomorphism onto a compact group carries every right-invariant probability measure
+  on its source to it, and means over the target can be computed on the source. This computes
+  means over compact quotients in stages or along a change of variables.
 * For a probability space `(Ω, P)` and a measurable `g : Ω → G`, the map `(x, ω) ↦ x * g ω` carries
   `μ ⊗ P` to `μ`, and even `(x, ω) ↦ (x * g ω, ω)` preserves `μ ⊗ P`. Averages of
   `F (x * g ω)` over `x` and `ω` therefore reduce to the average of `F` over `μ`, whatever `g` is.
@@ -49,14 +57,29 @@ file draws the consequences that averaging arguments over such a group use.
   `MeasureTheory.Measure.IsMulLeftInvariant.isInvInvariant_of_isFiniteMeasure`: instances.
 * `MeasureTheory.Measure.mconv_eq_right_of_isMulLeftInvariant`,
   `MeasureTheory.Measure.mconv_eq_left_of_isMulRightInvariant`: `ν ∗ₘ μ = μ` and `μ ∗ₘ ν = μ`.
+* `MeasureTheory.Measure.mconvolutionPower_eq_self_of_isMulLeftInvariant`: `μ^{*n} = μ` for
+  `n ≠ 0`.
 * `MonoidHom.measurePreserving_of_isProbabilityMeasure`: surjective measurable homomorphisms are
   measure-preserving.
+* `MeasureTheory.Measure.map_eq_of_isMulRightInvariant`,
+  `MeasureTheory.Measure.integral_comp_eq_of_isMulRightInvariant`: a measurable surjective
+  homomorphism `f` onto a compact group carries a right-invariant probability measure `μ` to the
+  right-invariant probability measure `ν` of the target, and `∫ F (f x) dμ(x) = ∫ F dν`.
 * `MeasureTheory.measurePreserving_mul_comp`, `MeasureTheory.measurePreserving_mul_comp_prod`:
   translating by a measurable function of an independent variable.
 * `MeasureTheory.Measure.pi_mconv_inv_eq_map_div`: the law of the coordinatewise quotient of two
   independent product samples.
 * `MeasureTheory.measurePreserving_mul_comp_prod_div`: the change of variables to a base point
   and coordinatewise quotients.
+
+## Provenance
+
+`MeasureTheory.Measure.map_eq_of_isMulRightInvariant` and
+`MeasureTheory.Measure.integral_comp_eq_of_isMulRightInvariant` generalise the stage and transport
+lemmas `New.quotMean_quotMean` and `New.quotMean_comp` for means over quotients of the adeles in the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -84,6 +107,16 @@ theorem mconv_eq_right_of_isMulLeftInvariant (ν μ : Measure M) [IsProbabilityM
     rw [← lintegral_map hind (measurable_const_mul x), map_mul_left_eq_self]
   simp_rw [← lintegral_indicator_one hs, lintegral_mconv hind, htr, lintegral_const, measure_univ,
     mul_one]
+
+/-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+powers of positive order is the measure itself. -/
+@[to_additive convolutionPower_eq_self_of_isAddLeftInvariant
+  /-- A left-invariant probability measure is idempotent under convolution: each of its convolution
+  powers of positive order is the measure itself. -/]
+theorem mconvolutionPower_eq_self_of_isMulLeftInvariant (μ : Measure M) [IsProbabilityMeasure μ]
+    [μ.IsMulLeftInvariant] {n : ℕ} (hn : n ≠ 0) : μ.mconvolutionPower n = μ := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [mconvolutionPower_succ, mconv_eq_right_of_isMulLeftInvariant]
 
 end Monoid
 
@@ -190,6 +223,51 @@ theorem _root_.MonoidHom.measurePreserving_of_isProbabilityMeasure {G H : Type*}
   map_eq := by
     have := isMulLeftInvariant_map (μ := μ) f.toMulHom hf hsurj
     exact Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
+
+namespace Measure
+
+section CompactImage
+
+variable {G H : Type*} [Monoid G] [MeasurableSpace G] [MeasurableMul G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [CompactSpace H] [MeasurableSpace H] [BorelSpace H]
+  (μ : Measure G) (ν : Measure H) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+  [μ.IsMulRightInvariant] [ν.IsMulRightInvariant]
+
+/-- A measurable surjective homomorphism `f : G → H` onto a compact group carries a
+right-invariant probability measure `μ` of `G` to the right-invariant probability measure `ν` of
+`H`. -/
+@[to_additive /-- A measurable surjective additive homomorphism `f : G → H` onto a compact
+additive group carries a right-invariant probability measure `μ` of `G` to the right-invariant
+probability measure `ν` of `H`. -/]
+theorem map_eq_of_isMulRightInvariant (f : G →* H) (hf : Measurable f)
+    (hsurj : Surjective f) : μ.map f = ν := by
+  -- The image of the right-invariant `μ` under the surjective `f` is right invariant.
+  have := isMulRightInvariant_map (μ := μ) f.toMulHom hf hsurj
+  -- After inversion both measures are left invariant probability measures, and the inverse of
+  -- `ν` is a Haar measure since `H` is compact.
+  have : ν.inv.IsHaarMeasure := isHaarMeasure_of_isCompact_nonempty_interior ν.inv univ
+    isCompact_univ (by simp) (by simp) (by simp)
+  have : IsFiniteMeasure ν.inv := ⟨by simp⟩
+  rw [← (μ.map f).inv_inv, ← ν.inv_inv,
+    isMulLeftInvariant_eq_of_measure_univ_eq (μ.map f).inv ν.inv (by simp)]
+
+/-- **Means along a measurable surjective homomorphism**: for right-invariant probability measures
+`μ` on `G` and `ν` on a compact group `H` and a measurable surjective homomorphism `f : G → H`,
+`∫ F (f x) dμ(x) = ∫ F dν` for every `F` that is a.e. strongly measurable for `ν`. -/
+@[to_additive /-- **Means along a measurable surjective additive homomorphism**: for right-invariant
+probability measures `μ` on `G` and `ν` on a compact additive group `H` and a measurable
+surjective additive homomorphism `f : G → H`, `∫ F (f x) dμ(x) = ∫ F dν` for every `F` that is a.e.
+strongly measurable for `ν`. -/]
+theorem integral_comp_eq_of_isMulRightInvariant {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (f : G →* H) (hf : Measurable f) (hsurj : Surjective f) {F : H → E}
+    (hF : AEStronglyMeasurable F ν) : ∫ x, F (f x) ∂μ = ∫ y, F y ∂ν := by
+  rw [← map_eq_of_isMulRightInvariant μ ν f hf hsurj] at hF ⊢
+  exact (integral_map hf.aemeasurable hF).symm
+
+end CompactImage
+
+end Measure
 
 section DivisionLaw
 

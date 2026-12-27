@@ -7,12 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-public import TauCeti.LinearAlgebra.LinearMap.EqOn
+public import TauCeti.LinearAlgebra.Submodule.EqOn
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Eigenspace
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.LinearAlgebra.Dual.Exp
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Exp
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
@@ -179,18 +180,13 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
       refine algHom_ext (LinearMap.ext fun φ ↦ ?_)
       simp [Subsingleton.elim _ φ]
     simp [hid]
-  -- A nontrivial `L` forces characteristic zero: in positive characteristic it would be trivial.
-  have : CharZero K := by
-    obtain ⟨q, hq⟩ := CharP.exists K
-    rcases q.eq_zero_or_pos with rfl | hq0
-    · exact (CharP.charP_zero_iff_charZero K).mp hq
-    · exact absurd (subsingleton_of_isInternal_eigenspace_of_charP_pos hh hq0) (not_subsingleton L)
+  have : CharZero K := Module.End.charZero_of_isInternal_eigenspace_intCast hh
   -- A functional of weight `j` for the coadjoint action of `h` vanishes outside `L(-j)`, so the
   -- transpose of the grading automorphism at `s` scales it by `s⁻¹ ^ j`.
   have hg (j : ℤ) (φ : Dual K L)
       (hφ : φ ∈ (LieModule.toEnd K L (Dual K L) h).eigenspace (j : K)) :
       (gradingAut hh s : L →ₗ[K] L).dualMap φ = ((s⁻¹ ^ j : Kˣ) : K) • φ := by
-    refine LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
+    refine Submodule.hom_ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun k y hy ↦ ?_
     have hφy : -φ ⁅h, y⁆ = (j : K) * φ y := by
       simpa using LinearMap.congr_fun (Module.End.mem_eigenspace_iff.1 hφ) y
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy

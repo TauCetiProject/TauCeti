@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # One-sided directional derivatives of extended-real functions
@@ -41,6 +41,8 @@ is already the subgradient inequality.
   `t > 0`.
 * `Convex.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
   `dirDeriv f x d` as `t ↓ 0`.
+* `ConvexOn.tendsto_slope_dirDeriv`: the same limit for a convex real function, with the
+  difference quotients `(f (x + t • d) - f x) / t` taken in `ℝ`.
 * `TauCeti.mem_subdifferential_iff_forall_le_dirDeriv`: subgradients are the `y` with
   `B d y ≤ dirDeriv f x d` for every `d`.
 
@@ -233,6 +235,17 @@ theorem _root_.Convex.tendsto_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 �
       (𝓝 (dirDeriv f x d)) := by
   have h := (hf.monotoneOn_ray_slope x d).tendsto_nhdsGT (OrderBot.bddBelow _)
   rwa [sInf_image', ← dirDeriv_def] at h
+
+/-- For a real convex function, the difference quotients `(f (x + t • d) - f x) / t` converge, as
+`t ↓ 0`, to the directional derivative of `f` viewed as an extended-real function. -/
+theorem _root_.ConvexOn.tendsto_slope_dirDeriv {f : E → ℝ} (hf : ConvexOn ℝ univ f) (x d : E) :
+    Tendsto (fun t : ℝ ↦ (((f (x + t • d) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 (dirDeriv (fun y ↦ (f y : EReal)) x d)) := by
+  have hq (t : ℝ) : ((t⁻¹ : ℝ) : EReal) * ((f (x + t • d) : EReal) - f x) =
+      (((f (x + t • d) - f x) / t : ℝ) : EReal) := by
+    rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
+  simpa only [hq] using
+    Convex.tendsto_dirDeriv (f := fun y ↦ (f y : EReal)) hf.convex_epigraph_coe x d
 
 end Module
 

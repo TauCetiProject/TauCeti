@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Primitive.Basic
+import Mathlib.Algebra.Module.Torsion.Field
 
 /-!
 # Primitive vectors from rational saturation
@@ -45,3 +46,14 @@ theorem isPrimitive_of_forall_smul_mem {V : Type*} [AddCommGroup V] [Module ℚ 
   rwa [hvw']
 
 end Submodule
+
+/-- A vector proportional over ℚ to a primitive vector is an integral multiple. -/
+theorem TauCeti.IsPrimitive.mem_span_singleton_of_coe_eq_smul
+    {V : Type*} [AddCommGroup V] [Module ℚ V] {M : Submodule ℤ V} {v x : M}
+    (hprim : TauCeti.IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
+  have : Module.IsTorsionFree ℤ V := Module.IsTorsionFree.trans ℚ
+  have hclear : (q.den : ℤ) • (x : M) = q.num • v := Subtype.ext <| by
+    simp only [Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul,
+      Int.cast_natCast, Rat.den_mul_eq_num]
+  exact hprim.mem_span_singleton_of_zsmul_mem (Int.natCast_ne_zero.mpr q.den_nz)
+    (Submodule.mem_span_singleton.mpr ⟨q.num, hclear.symm⟩)

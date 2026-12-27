@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.GaussSum
 public import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.GaussSum.Trigonometric
 
 /-!
@@ -36,9 +37,7 @@ theorem Even.intervalSum_mul_gaussSum_eq_sum_re (hχ : χ.Even) (hprim : χ.IsPr
     (e : AddChar (ZMod q) ℂ) (M : ℤ) (N : ℕ) :
     χ.intervalSum M N * gaussSum χ⁻¹ e =
       ∑ b : ZMod q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), (e ((n : ZMod q) * b)).re := by
-  have hneg : χ (-1) = 1 := hχ
-  have hinv : χ⁻¹.Even := by
-    simp only [Even, MulChar.inv_apply_eq_inv', hneg, inv_one]
+  have hinv : χ⁻¹.Even := (even_inv_iff χ).2 hχ
   have hshift (a : ZMod q) : gaussSum χ⁻¹ (e.mulShift a) = χ a * gaussSum χ⁻¹ e := by
     simpa only [inv_inv] using gaussSum_mulShift_of_isPrimitive e hprim.inv a
   rw [intervalSum_def, sum_mul]
@@ -53,9 +52,7 @@ theorem Odd.intervalSum_mul_gaussSum_eq_I_mul_sum_im (hχ : χ.Odd) (hprim : χ.
     (e : AddChar (ZMod q) ℂ) (M : ℤ) (N : ℕ) :
     χ.intervalSum M N * gaussSum χ⁻¹ e =
       Complex.I * ∑ b : ZMod q, χ⁻¹ b * ∑ n ∈ Ioc M (M + N), (e ((n : ZMod q) * b)).im := by
-  have hneg : χ (-1) = -1 := hχ
-  have hinv : χ⁻¹.Odd := by
-    simp only [Odd, MulChar.inv_apply_eq_inv', hneg, inv_neg, inv_one]
+  have hinv : χ⁻¹.Odd := (odd_inv_iff χ).2 hχ
   have hshift (a : ZMod q) : gaussSum χ⁻¹ (e.mulShift a) = χ a * gaussSum χ⁻¹ e := by
     simpa only [inv_inv] using gaussSum_mulShift_of_isPrimitive e hprim.inv a
   rw [intervalSum_def, sum_mul]

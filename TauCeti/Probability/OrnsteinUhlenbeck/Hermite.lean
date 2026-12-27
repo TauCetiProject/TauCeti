@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Generator
@@ -14,9 +15,11 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
@@ -61,6 +64,7 @@ For `t < 0` the semigroup statement fails: there `P_t H_α x = H_α (e^(-t) • 
 public section
 
 open MeasureTheory ProbabilityTheory Polynomial Function InnerProductSpace Laplacian
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -98,6 +102,19 @@ theorem contDiff_hermiteProd (α : ι → ℕ) {n : WithTop ℕ∞} : ContDiff �
   rw [hermiteProd_eq_comp]
   exact (contDiff_prod_aeval_hermite α).comp PiLp.contDiff_ofLp
 
+/-- The multivariate Hermite polynomials have temperate growth. -/
+theorem hasTemperateGrowth_hermiteProd (α : ι → ℕ) : (hermiteProd α).HasTemperateGrowth := by
+  rw [show hermiteProd α = fun x ↦ ∏ i, aeval (x i) (hermite (α i)) from
+    funext (hermiteProd_def α)]
+  exact Function.HasTemperateGrowth.prod _ fun i _ ↦
+    (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasTemperateGrowth.aeval _
+
+/-- The multivariate Hermite polynomials have finite moments of every order under the standard
+Gaussian law. -/
+theorem memLp_hermiteProd (α : ι → ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (hermiteProd α) p (stdGaussian (EuclideanSpace ℝ ι)) :=
+  (hasTemperateGrowth_hermiteProd α).memLp_of_isGaussian _ hp
+
 /-- The Laplacian of a multivariate Hermite polynomial, differentiating each factor twice in
 turn. -/
 private theorem laplacian_hermiteProd [DecidableEq ι] (α : ι → ℕ) (x : EuclideanSpace ℝ ι) :
@@ -106,7 +123,7 @@ private theorem laplacian_hermiteProd [DecidableEq ι] (α : ι → ℕ) (x : Eu
   rw [hermiteProd_eq_comp, Function.comp_def,
     laplacian_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i)))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j y ↦ aeval y (hermite (α j))) (fun j ↦ (contDiff_aeval _ _).contDiffAt) i,
     ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), update_self]
   congr 1
@@ -150,7 +167,7 @@ theorem ouSemigroup_hermiteProd {t : ℝ} (ht : 0 ≤ t) (α : ι → ℕ) (x : 
   have hρσ : Real.exp (-t) ^ 2 + √(1 - Real.exp (-2 * t)) ^ 2 = 1 := by
     rw [Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))), ← Real.exp_natCast_mul]
     norm_num
-  rw [ouSemigroup_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
+  rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
     integral_map (f := fun z ↦ hermiteProd α (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z))
       (by fun_prop)
       ((contDiff_hermiteProd α (n := 0)).continuous.comp (by fun_prop)).aestronglyMeasurable]

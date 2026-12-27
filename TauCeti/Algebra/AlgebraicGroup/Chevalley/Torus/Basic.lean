@@ -22,7 +22,8 @@ The factorization `ChevalleyDatum.kostantTorusMatrix_weight` and the range crite
 identifying them over an arbitrary ring. The kernel consists precisely of the characters of `P`
 that annihilate `Λ(D)`. If the units are divisible, restriction is surjective and the two images
 agree. This applies in particular over an algebraically closed field, but not in general over
-`ℚ`.
+`ℚ`. If instead the weights span the full weight lattice, restriction is bijective over every
+commutative ring.
 
 Over every commutative ring the actual torus is injective on points
 (`ChevalleyDatum.torusPoints_injective`), because the coordinate weights span the character
@@ -90,6 +91,17 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 /-- The coordinate lattice inclusion is injective, even when the weight lattice is proper. -/
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
+
+/-- The coordinate roots of the simple roots are linearly independent in the chosen coordinates of
+`Λ(D)`, because the lattice inclusion carries them to the simple roots. -/
+theorem linearIndependent_coordinateRoot_simpleIndex :
+    LinearIndependent ℤ fun i => D.coordinateRoot (t.simpleIndex ht i) :=
+  LinearIndependent.of_comp D.weightLatticeEmbedding (by
+    simpa only [Function.comp_def, weightLatticeEmbedding_coordinateRoot] using
+      (t.simplyConnectedBase ht).linearIndepOn_root.comp
+        (fun i => ⟨t.simpleIndex ht i, by
+          rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
+        (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
 
 variable (A : Type*) [CommRing A]
 
@@ -162,7 +174,7 @@ theorem kostantTorusMatrix_mem_fullWeight_range_iff (s : Fin t.rank → Aˣ) :
 
 /-- Divisible units let every character of `Λ(D)` extend to `P`, so full-weight restriction is
 surjective. In particular this applies to algebraically closed fields. -/
-theorem fullWeightTorusRestriction_surjective [RootableBy Aˣ ℕ] :
+theorem fullWeightTorusRestriction_surjective [IsRootableBy Aˣ ℕ] :
     Function.Surjective (D.fullWeightTorusRestriction A) :=
   torusPointMap_surjective_of_injective D.weightLatticeEmbedding_injective
 
@@ -176,9 +188,25 @@ theorem fullWeightTorusRestriction_surjective_of_weightLattice_eq_top
       LinearMap.range_eq_top.mp (D.range_weightLatticeEmbedding.trans hD)⟩
   exact torusPointMap_surjective_of_leftInverse e.symm.toLinearMap e.symm_comp
 
+/-- If the weights span the full weight lattice, full-weight restriction is injective over every
+commutative ring, so together with `fullWeightTorusRestriction_surjective_of_weightLattice_eq_top`
+it is bijective: the actual torus is the full-weight torus. -/
+theorem fullWeightTorusRestriction_injective_of_weightLattice_eq_top
+    (hD : D.weightLattice = ⊤) :
+    Function.Injective (D.fullWeightTorusRestriction A) := by
+  let e := LinearEquiv.ofBijective D.weightLatticeEmbedding
+    ⟨D.weightLatticeEmbedding_injective,
+      LinearMap.range_eq_top.mp (D.range_weightLatticeEmbedding.trans hD)⟩
+  -- `e` is the embedding `Λ(D) → P` itself, so `e.comp_symm` states that `e.symm` is its inverse.
+  have hc : D.weightLatticeEmbedding ∘ₗ e.symm.toLinearMap = LinearMap.id := e.comp_symm
+  have h : (torusPointMap e.symm.toLinearMap).comp (D.fullWeightTorusRestriction A) =
+      MonoidHom.id _ := by
+    rw [fullWeightTorusRestriction, ← torusPointMap_comp, hc, torusPointMap_id]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun h)
+
 /-- Over a ring with divisible units, the full-weight parametrization reaches every point of the
 actual torus of a Chevalley datum. No equality over general rings is asserted. -/
-theorem range_kostantTorusMatrix_weight_eq [RootableBy Aˣ ℕ] :
+theorem range_kostantTorusMatrix_weight_eq [IsRootableBy Aˣ ℕ] :
     (kostantTorusMatrix D.lattice D.basis D.weight (A := A)).range =
       (kostantTorusMatrix D.lattice D.basis D.coordinateWeight (A := A)).range := by
   simpa only [weightLatticeEmbedding_coordinateWeight] using

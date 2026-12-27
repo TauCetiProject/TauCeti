@@ -9,19 +9,21 @@ public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Transpose
 public import TauCeti.RingTheory.Morita.FiniteProjective.Dual
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # `Tor` of the Auslander–Reiten transpose over a ring
 
-For a ring `A`, a finite projective presentation `P₁ ⟶ P₀ ⟶ X ⟶ 0` of a left `A`-module and any
-left `A`-module `N`, this file proves the Auslander–Bridger formula
+For an algebra `A` over a commutative ring `R`, a finite projective presentation
+`P₁ ⟶ P₀ ⟶ X ⟶ 0` of a left `A`-module and any left `A`-module `N`, this file proves the
+Auslander–Bridger formula
 
-  `stable Hom_A(X, N) ≃ Tor₁^A(Tr X, N)`,
+  `stable Hom_A(X, N) ≃ₗ[R] Tor₁^A(Tr X, N)`,
 
-additively and naturally in `N` (`TauCeti.stableHomAddEquivBalancedTorTranspose` and
-`TauCeti.stableHomAddEquivBalancedTorTranspose_naturality`). Here `Tr X` is the right module
+naturally in `N` (`TauCeti.stableHomLinearEquivBalancedTorTranspose` and
+`TauCeti.stableHomLinearEquivBalancedTorTranspose_naturality`). Here `Tr X` is the right module
 `TauCeti.AuslanderReitenTranspose`, the cokernel of the dual map `P₀* ⟶ P₁*`, and the stable Hom
-group is the group of morphisms in the projective stable category of `ModuleCat A`.
+module is the `R`-module of morphisms in the projective stable category of `ModuleCat A`.
 
 The formula is deduced from its preadditive version over the one-object category `SingleObj Aᵐᵒᵖ`,
 `TauCeti.ModCat.stableHomAddEquivTorTranspose`. Under `moduleCatMulOppositeEquivModCatOp`, the
@@ -30,13 +32,16 @@ transpose of a morphism `u` of finitely generated projective modules corresponds
 (`TauCeti.moduleCatMulOppositeEquivModCatOpTransposeIso`), since both are cokernels of dual maps
 and the duals correspond (`TauCeti.finiteProjectiveModulesEquivProjDualIso`). The equivalence
 `moduleCatEquivModCat` identifies the projective stable categories, and `BalancedTor` corresponds
-to `ModCat.tor` (`TauCeti.balancedTorForgetIso`).
+to `ModCat.tor` (`TauCeti.balancedTorForgetIso`). This gives the formula additively and
+naturally in `N`. It is then `R`-linear, because on both sides a scalar `r` acts through the image
+of `r • 𝟙 N` (`CategoryTheory.Functor.map_smul_of_naturality`).
 
 ## References
 
 * M. Auslander, *Functors and morphisms determined by objects*, in: Representation theory of
   algebras (Philadelphia, 1976), Lecture Notes in Pure Appl. Math. 37, Dekker, 1978, 1–244,
-  Part I, Proposition 3.2.
+  Part I, Proposition 3.2, and the observation after Proposition 3.3 that these isomorphisms are
+  linear over every ring acting on `Tr X`.
 * M. Auslander, M. Bridger, *Stable module theory*, Mem. Amer. Math. Soc. 94 (1969), Chapter 2,
   §1, for the transpose.
 * H. Krause, *A short proof for Auslander's defect formula*, Linear Algebra Appl. 365 (2003),
@@ -208,11 +213,8 @@ variable {P₀ P₁ : Type u} [AddCommGroup P₀] [Module A P₀] [Module.Finite
   [Module.Projective A P₀] [AddCommGroup P₁] [Module A P₁] [Module.Finite A P₁]
   [Module.Projective A P₁] {X : ModuleCat.{u} A} {f : P₁ →ₗ[A] P₀} {π : P₀ →ₗ[A] X}
 
-/-- **The Auslander–Bridger formula over a ring.** For a presentation `P₁ ⟶ P₀ ⟶ X ⟶ 0` by
-finitely generated projective left modules and any left module `N`, the group of morphisms from
-`X` to `N` in the projective stable category is isomorphic to `Tor₁^A(Tr X, N)`, where `Tr X` is
-the Auslander–Reiten transpose of `f`. -/
-def stableHomAddEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+/-- The Auslander–Bridger isomorphism over a ring, as an additive isomorphism. -/
+private def stableHomAddEquivBalancedTorTranspose (hfπ : Function.Exact f π)
     (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
     ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
         (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃+
@@ -226,8 +228,7 @@ def stableHomAddEquivBalancedTorTranspose (hfπ : Function.Exact f π)
     (ModCat.stableHomAddEquivTorTranspose _ _).trans
       ((torTransposeIso R u).app N).addCommGroupIsoToAddEquiv
 
-/-- The Auslander–Bridger isomorphism over a ring is natural in the left module. -/
-theorem stableHomAddEquivBalancedTorTranspose_naturality (hfπ : Function.Exact f π)
+private theorem stableHomAddEquivBalancedTorTranspose_naturality (hfπ : Function.Exact f π)
     (hπ : Function.Surjective π) {N N' : ModuleCat.{u} A} (g : N ⟶ N')
     (φ : (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
       (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) :
@@ -241,5 +242,53 @@ theorem stableHomAddEquivBalancedTorTranspose_naturality (hfπ : Function.Exact 
     ModCat.stableHomAddEquivTorTranspose_naturality]
   rw [Iso.addCommGroupIsoToAddEquiv_apply, Iso.addCommGroupIsoToAddEquiv_apply]
   exact torTransposeIso_app_hom_naturality R _ g _
+
+open scoped ModuleCat.Algebra
+
+/-- **The Auslander–Bridger formula over a ring.** For an `R`-algebra `A`, a presentation
+`P₁ ⟶ P₀ ⟶ X ⟶ 0` by finitely generated projective left modules and any left module `N`, the
+`R`-module of morphisms from `X` to `N` in the projective stable category is isomorphic to the
+`R`-module `Tor₁^A(Tr X, N)`, where `Tr X` is the Auslander–Reiten transpose of `f`. -/
+def stableHomLinearEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
+    ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+        (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃ₗ[R]
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).obj N :=
+  (stableHomAddEquivBalancedTorTranspose R hfπ hπ N).toLinearEquiv fun r φ ↦
+    Functor.map_smul_of_naturality
+      (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f)))
+      (fun N r z ↦ by rw [Functor.map_smul]; simp)
+      (fun N ↦ (stableHomAddEquivBalancedTorTranspose R hfπ hπ N).toAddMonoidHom)
+      (stableHomAddEquivBalancedTorTranspose_naturality R hfπ hπ) r φ
+
+/-- The `R`-linear Auslander–Bridger isomorphism over a ring has the additive one as underlying
+function. -/
+private theorem coe_stableHomLinearEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
+    ⇑(stableHomLinearEquivBalancedTorTranspose R hfπ hπ N) =
+      stableHomAddEquivBalancedTorTranspose R hfπ hπ N :=
+  AddEquiv.coe_toLinearEquiv _ _
+
+/-- The Auslander–Bridger isomorphism over a ring is natural in the left module. -/
+theorem stableHomLinearEquivBalancedTorTranspose_naturality (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) {N N' : ModuleCat.{u} A} (g : N ⟶ N')
+    (φ : (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+      (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) :
+    stableHomLinearEquivBalancedTorTranspose R hfπ hπ N'
+        (φ ≫ (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g) =
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).map g
+        (stableHomLinearEquivBalancedTorTranspose R hfπ hπ N φ) := by
+  rw [coe_stableHomLinearEquivBalancedTorTranspose, coe_stableHomLinearEquivBalancedTorTranspose]
+  exact stableHomAddEquivBalancedTorTranspose_naturality R hfπ hπ g φ
+
+/-- **The Auslander–Bridger formula over a ring**, in existence form: the `R`-module of
+morphisms from `X` to `N` in the projective stable category is isomorphic to `Tor₁^A(Tr X, N)`. -/
+theorem nonempty_stableHomEquivBalancedTorTranspose (hfπ : Function.Exact f π)
+    (hπ : Function.Surjective π) (N : ModuleCat.{u} A) :
+    Nonempty (((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+        (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃ₗ[R]
+      ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).obj N) :=
+  ⟨stableHomLinearEquivBalancedTorTranspose R hfπ hπ N⟩
 
 end TauCeti

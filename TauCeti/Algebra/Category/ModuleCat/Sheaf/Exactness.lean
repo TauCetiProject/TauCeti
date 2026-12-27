@@ -21,6 +21,7 @@ public import Mathlib.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Forgetting and extending scalars for sheaves of modules
@@ -45,6 +46,10 @@ sectionwise composition and sheafification then preserve the required finite lim
   finite colimits;
 * `TauCeti.SheafOfModules.shortExact_map_toSheaf`: a short exact sequence of sheaves of modules
   stays short exact after forgetting the module structures.
+* `SheafOfModules.epi_iff_isLocallySurjective`: a morphism of sheaves of modules is an epimorphism
+  if and only if it is locally surjective, that is, every section of the target lifts locally.
+* `SheafOfModules.isLocallySurjective_val_of_epi`: an epimorphism of sheaves of modules is locally
+  surjective on sections.
 * `CategoryTheory.Sheaf.mem_ker_sheafCompose_forget₂_map_iff`: a section of a sheaf of
   `R`-modules restricts to zero exactly when it does in the underlying abelian sheaf;
 * `CategoryTheory.Sheaf.preservesEpimorphisms_sheafCompose_forget₂_moduleCat` and
@@ -54,9 +59,10 @@ sectionwise composition and sheafification then preserve the required finite lim
 * `CategoryTheory.Sheaf.preservesHomology_sheafCompose_forget₂_moduleCat`: forgetting the module
   structures sectionwise preserves homology, so it commutes with the homology of complexes of
   sheaves of `R`-modules.
-* `CategoryTheory.Sheaf.preservesFiniteLimits_sheafCompose_forget₂_moduleCat` and
-  `CategoryTheory.Sheaf.preservesFiniteColimits_sheafCompose_forget₂_moduleCat`: this sectionwise
-  forgetful functor is exact, so it induces maps on `Ext` groups.
+* `CategoryTheory.Sheaf.preservesFiniteColimits_sheafCompose_forget₂_moduleCat`: this
+  sectionwise forgetful functor is right exact. With the left exactness given by
+  `CategoryTheory.Sheaf.preservesFiniteLimits_sheafCompose` it is exact, so it induces maps on
+  `Ext` groups.
 * `RingHom.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat` and
   `RingHom.shortExact_map_composeAndSheafify_extendScalars_of_flat`: sheafifying sectionwise
   scalar extension preserves finite limits and short exact sequences when the coefficient
@@ -124,6 +130,22 @@ theorem shortExact_map_toSheaf [HasSheafify J AddCommGrpCat.{v}]
     (S.map (toSheaf.{v} R)).ShortExact :=
   hS.map_of_exact _
 
+/-- **Epimorphisms of sheaves of modules are the locally surjective morphisms.** A morphism
+`f : M ⟶ N` of sheaves of modules is an epimorphism if and only if every section of `N` lifts to `M`
+locally. -/
+theorem _root_.SheafOfModules.epi_iff_isLocallySurjective [HasWeakSheafify J AddCommGrpCat.{v}]
+    {M N : _root_.SheafOfModules.{v} R} (f : M ⟶ N) :
+    Epi f ↔ PresheafOfModules.IsLocallySurjective J f.val := by
+  have := hasSheafify_of_hasWeakSheafify J AddCommGrpCat.{v}
+  -- By definition `((toSheaf R).map f).hom` is `(PresheafOfModules.toPresheaf R.obj).map f.val`.
+  exact ((toSheaf R).epi_map_iff_epi f).symm.trans (Sheaf.isLocallySurjective_iff_epi' _ _).symm
+
+/-- An epimorphism of sheaves of modules is locally surjective on sections. -/
+instance _root_.SheafOfModules.isLocallySurjective_val_of_epi [HasWeakSheafify J AddCommGrpCat.{v}]
+    {M N : _root_.SheafOfModules.{v} R} (φ : M ⟶ N) [Epi φ] :
+    PresheafOfModules.IsLocallySurjective J φ.val :=
+  (epi_iff_isLocallySurjective φ).1 inferInstance
+
 end SheafOfModules
 
 end TauCeti
@@ -179,12 +201,6 @@ is additive and preserves kernels and epimorphisms. -/
 instance preservesHomology_sheafCompose_forget₂_moduleCat :
     (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).PreservesHomology :=
   Functor.preservesHomology_of_preservesEpis_and_kernels _
-
-/-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves finite
-limits. -/
-instance preservesFiniteLimits_sheafCompose_forget₂_moduleCat :
-    PreservesFiniteLimits (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})) :=
-  Functor.preservesFiniteLimits_of_preservesHomology _
 
 /-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves finite
 colimits, since it preserves homology. -/

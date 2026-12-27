@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Semisimple.Character
+public import TauCeti.CategoryTheory.Semisimple.Rigid
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Character
 
 /-!
@@ -32,9 +32,9 @@ hypotheses give the same ring homomorphism (`TauCeti.SplitK0.eq_frobeniusPerronC
 
 The **Frobenius–Perron dimension** `TauCeti.frobeniusPerronDim k X` of an object `X` is the value
 of the character at the class of `X`. It is multiplicative on tensor products, additive on
-biproducts, `1` on the tensor unit, and invariant under taking duals, since the character is
-real and characters of the Grothendieck ring intertwine duality with complex conjugation
-(`TauCeti.SplitK0.ringHom_apply_dual`). It is the sum of the dimensions of the simple summands of
+biproducts, `1` on the tensor unit, and invariant under taking duals, since composing the
+character with duality gives a ring homomorphism which is again nonnegative on the simple classes.
+It is the sum of the dimensions of the simple summands of
 `X`, counted with multiplicity, so it is nonnegative and monotone along monomorphisms and
 epimorphisms. A nonzero object `X` has Frobenius–Perron dimension at least `1`, because the
 coevaluation embeds the unit into `X ⊗ Xᘁ`, whose dimension is the square of that of `X`. So the
@@ -56,6 +56,8 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.frobeniusPerronDim k X`: the Frobenius–Perron dimension of an object.
 * `TauCeti.frobeniusPerronDim_tensorObj`, `TauCeti.frobeniusPerronDim_tensorUnit` and
   `TauCeti.frobeniusPerronDim_biprod`: it is multiplicative, normalized and additive.
+* `TauCeti.frobeniusPerronDim_biproduct`: additivity on finite biproducts.
+* `CategoryTheory.Functor.frobeniusPerronDim_obj`: additive strong monoidal functors preserve it.
 * `TauCeti.frobeniusPerronDim_rightDual` and `TauCeti.frobeniusPerronDim_leftDual`: it is
   invariant under duality.
 * `TauCeti.frobeniusPerronDim_eq_sum`: it is the sum over the simple summands.
@@ -64,7 +66,7 @@ counterpart of the global dimension of a pivotal structure, which it bounds in a
 * `TauCeti.frobeniusPerronDim_le_of_mono` and `TauCeti.frobeniusPerronDim_le_of_epi`: it is
   monotone along monomorphisms and epimorphisms.
 * `TauCeti.one_le_frobeniusPerronDim`, `TauCeti.frobeniusPerronDim_eq_zero_iff` and
-  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects, and vanishes
+  `TauCeti.frobeniusPerronDim_pos_iff`: it is at least one on nonzero objects, and it vanishes
   exactly on zero objects.
 * `TauCeti.frobeniusPerronGlobalDim k C`: the Frobenius–Perron dimension of the category, the sum
   of the squared Frobenius–Perron dimensions of the simple classes.
@@ -229,6 +231,14 @@ theorem frobeniusPerronDim_biprod (X Y : C) :
   rw [← SplitK0.frobeniusPerronChar_of, SplitK0.of_biprod, map_add,
     SplitK0.frobeniusPerronChar_of, SplitK0.frobeniusPerronChar_of]
 
+/-- The Frobenius–Perron dimension of a finite biproduct is the sum of the dimensions of its
+summands. -/
+@[simp]
+theorem frobeniusPerronDim_biproduct {J : Type*} [Fintype J] (X : J → C) [HasBiproduct X] :
+    frobeniusPerronDim k (⨁ X) = ∑ j, frobeniusPerronDim k (X j) := by
+  rw [← SplitK0.frobeniusPerronChar_of, SplitK0.of_biproduct, map_sum]
+  simp only [SplitK0.frobeniusPerronChar_of]
+
 /-- A zero object has Frobenius–Perron dimension zero. -/
 theorem frobeniusPerronDim_eq_zero_of_isZero {X : C} (hX : IsZero X) :
     frobeniusPerronDim k X = 0 := by
@@ -242,15 +252,27 @@ theorem frobeniusPerronDim_zero : frobeniusPerronDim k (0 : C) = 0 :=
 
 /-- A right dual has the same Frobenius–Perron dimension as the object. -/
 @[simp]
-theorem frobeniusPerronDim_rightDual [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_rightDual (X : C) :
     frobeniusPerronDim k Xᘁ = frobeniusPerronDim k X := by
-  rw [← SplitK0.frobeniusPerronChar_of, ← SplitK0.dual_of,
-    SplitK0.ringHom_apply_dual k (SplitK0.frobeniusPerronChar k C), RCLike.conj_to_real,
-    SplitK0.frobeniusPerronChar_of]
+  -- Duality reverses products, so composed with the character it is again a character.
+  let χ : SplitK0 C →+* ℝ :=
+    { toFun := fun x ↦ SplitK0.frobeniusPerronChar k C (SplitK0.dual x)
+      map_one' := by rw [SplitK0.dual_one, map_one]
+      map_mul' := fun x y ↦ by rw [SplitK0.dual_mul, map_mul, mul_comm]
+      map_zero' := by rw [map_zero, map_zero]
+      map_add' := fun x y ↦ by rw [map_add, map_add] }
+  have hχ_apply (x : SplitK0 C) : χ x = SplitK0.frobeniusPerronChar k C (SplitK0.dual x) := rfl
+  have hχ : χ = SplitK0.frobeniusPerronChar k C :=
+    SplitK0.eq_frobeniusPerronChar k fun S ↦ by
+      rw [hχ_apply, SplitK0.dual_simpleBasis]
+      exact (SplitK0.frobeniusPerronChar_simpleBasis_pos k _).le
+  have h := DFunLike.congr_fun hχ (SplitK0.of X)
+  rwa [hχ_apply, SplitK0.dual_of, SplitK0.frobeniusPerronChar_of,
+    SplitK0.frobeniusPerronChar_of] at h
 
 /-- A left dual has the same Frobenius–Perron dimension as the object. -/
 @[simp]
-theorem frobeniusPerronDim_leftDual [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_leftDual (X : C) :
     frobeniusPerronDim k (ᘁX) = frobeniusPerronDim k X := by
   -- `X` and the chosen right dual of `ᘁX` are both right duals of `ᘁX`, hence isomorphic.
   rw [← frobeniusPerronDim_rightDual k (ᘁX)]
@@ -334,7 +356,7 @@ theorem frobeniusPerronDim_le_of_epi {X Y : C} (f : X ⟶ Y) [Epi f] :
     fun g h hgh ↦ (cancel_epi f).1 hgh
 
 /-- A nonzero object has Frobenius–Perron dimension at least one. -/
-theorem one_le_frobeniusPerronDim [MonoidalLinear k C] {X : C} (hX : ¬IsZero X) :
+theorem one_le_frobeniusPerronDim {X : C} (hX : ¬IsZero X) :
     1 ≤ frobeniusPerronDim k X := by
   -- The coevaluation is a nonzero morphism out of the simple unit, hence a monomorphism.
   have : Mono (η_ X Xᘁ) := CategoryTheory.mono_of_ne_zero_from_simple (coevaluation_ne_zero hX)
@@ -345,17 +367,47 @@ theorem one_le_frobeniusPerronDim [MonoidalLinear k C] {X : C} (hX : ¬IsZero X)
 
 /-- An object has Frobenius–Perron dimension zero exactly when it is a zero object. -/
 @[simp]
-theorem frobeniusPerronDim_eq_zero_iff [MonoidalLinear k C] (X : C) :
-    frobeniusPerronDim k X = 0 ↔ IsZero X :=
+theorem frobeniusPerronDim_eq_zero_iff (X : C) : frobeniusPerronDim k X = 0 ↔ IsZero X :=
   ⟨fun h ↦ by_contra fun hX ↦ by linarith [one_le_frobeniusPerronDim k hX],
     frobeniusPerronDim_eq_zero_of_isZero k⟩
 
 /-- An object has positive Frobenius–Perron dimension exactly when it is nonzero. -/
-theorem frobeniusPerronDim_pos_iff [MonoidalLinear k C] (X : C) :
+theorem frobeniusPerronDim_pos_iff (X : C) :
     0 < frobeniusPerronDim k X ↔ ¬IsZero X := by
   rw [(frobeniusPerronDim_nonneg k X).lt_iff_ne', Ne, frobeniusPerronDim_eq_zero_iff]
 
 end Dim
+
+section Functor
+
+universe wD vD uD
+
+variable {k : Type w'} [Field k] [IsAlgClosed k]
+  {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [Linear k C] [IsFiniteSemisimpleCategory C]
+  [∀ X Y : C, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ C)]
+  [EssentiallySmall.{w} C] [Finite (SimpleClasses C)]
+  {D : Type uD} [Category.{vD} D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
+  [RigidCategory D] [Linear k D] [IsFiniteSemisimpleCategory D]
+  [∀ X Y : D, FiniteDimensional k (X ⟶ Y)] [Simple (𝟙_ D)]
+  [EssentiallySmall.{wD} D] [Finite (SimpleClasses D)]
+
+/-- An additive strong monoidal functor between fusion categories preserves the Frobenius–Perron
+dimension of every object (the fusion case of EGNO, Proposition 4.5.7). -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.frobeniusPerronDim_obj
+    (F : C ⥤ D) [F.Additive] [F.Monoidal] (X : C) :
+    frobeniusPerronDim.{wD} k (F.obj X) = frobeniusPerronDim.{w} k X := by
+  let χ : SplitK0.{w} C →+* ℝ :=
+    (SplitK0.frobeniusPerronChar.{wD} k D).comp (SplitK0.mapRingHom F)
+  have hχ : χ = SplitK0.frobeniusPerronChar k C :=
+    SplitK0.eq_frobeniusPerronChar k fun S ↦ by
+      simpa only [χ, RingHom.comp_apply, SplitK0.simpleBasis_apply, SplitK0.mapRingHom_of,
+        SplitK0.frobeniusPerronChar_of] using frobeniusPerronDim_nonneg.{wD} k (F.obj S.repr)
+  simpa only [χ, RingHom.comp_apply, SplitK0.mapRingHom_of, SplitK0.frobeniusPerronChar_of] using
+    DFunLike.congr_fun hχ (SplitK0.of X)
+
+end Functor
 
 section GlobalDim
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Extensions built from 2-cocycles
@@ -24,10 +25,15 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofProdLinearEquiv`: the identification `LieAlgebra.ofProd` with `L × M` as a linear
   equivalence, so that finiteness transfers to `LieAlgebra.ofTwoCocycle c`;
 * `LieAlgebra.ofTwoCocycle.proj`: the projection onto `L` as a surjective Lie algebra
-  homomorphism, whose kernel `0 × M` is an abelian ideal;
+  homomorphism, whose kernel `0 × M` is an abelian ideal, central for trivial coefficients
+  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`), so that `(x, m)` is ad-nilpotent exactly when
+  `x` is (`LieAlgebra.ofTwoCocycle.isNilpotent_ad_ofProd_iff`);
 * `LieAlgebra.ofTwoCocycle.map` and `LieAlgebra.ofTwoCocycle.mapEquiv`: for trivial coefficients,
   the morphisms and isomorphisms of central extensions `(x, m) ↦ (φ x, e m)` induced by a map `φ`
   of the quotients and a linear map `e` of the kernels carrying one cocycle to the other;
+* `LieAlgebra.ofTwoCocycle.mapEquivAdd`: for trivial coefficients, the isomorphism
+  `(x, m) ↦ (φ x, e m + l x)` when `φ` and `e` carry one cocycle to the other up to the coboundary
+  of a cochain `l`;
 * `LieAlgebra.ofTwoCocycle.sectionOfVanishing` and
   `LieAlgebra.ofTwoCocycle.splitEquivOfVanishing`: the zero-coefficient Lie section over a
   subalgebra where the cocycle vanishes, and, for trivial coefficients, the direct-product
@@ -109,6 +115,21 @@ instance : IsLieAbelian (proj c).ker where
     have hb := (mem_ker_proj c).1 b.property
     refine Subtype.ext ((ofProd c).symm.injective ?_)
     simp [bracket_ofTwoCocycle, ha, hb]
+
+/-- For trivial coefficients the kernel `0 × M` of the projection is central. -/
+lemma ker_proj_le_center [LieModule.IsTrivial L M] : (proj c).ker ≤ center R (ofTwoCocycle c) :=
+  fun x hx ↦ (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun y ↦ by
+    simp only [bracket_ofTwoCocycle, (mem_ker_proj c).1 hx, lie_zero, trivial_lie_zero, map_zero,
+      sub_zero, add_zero]
+    exact of_zero c
+
+/-- For trivial coefficients, an element `(x, m)` of the extension is ad-nilpotent if and only if
+its projection `x` is. -/
+@[simp]
+lemma isNilpotent_ad_ofProd_iff [LieModule.IsTrivial L M] {x : L} {m : M} :
+    IsNilpotent (ad R (ofTwoCocycle c) (ofProd c (x, m))) ↔ IsNilpotent (ad R L x) :=
+  ⟨fun h ↦ by simpa using (proj c).isNilpotent_ad_of_surjective (proj_surjective c) h,
+    fun h ↦ (proj c).isNilpotent_ad_of_ker_le_center (ker_proj_le_center c) (by simpa using h)⟩
 
 /-- The zero-coefficient Lie section over a subalgebra on which the cocycle vanishes.
 No triviality assumption on the coefficient action is needed. -/
@@ -261,6 +282,77 @@ lemma mapEquiv_symm_ofProd (x : L') (m : M') :
 lemma toLieHom_mapEquiv :
     (mapEquiv c φ e c' h).toLieHom = map c φ.toLieHom e.toLinearMap c' h :=
   (rfl)
+
+section MapEquivAdd
+
+variable (l : L →ₗ[R] M')
+  (hl : ∀ x y, (c' : twoCochain R L' M') (φ x) (φ y) =
+    e ((c : twoCochain R L M) x y) + l ⁅x, y⁆)
+
+/-- The isomorphism of central extensions `(x, m) ↦ (φ x, e m + l x)` induced by isomorphisms `φ`
+of the quotients and `e` of the kernels which carry the cocycle `c` to `c'` up to the coboundary
+of the cochain `l`, that is `c' (φ x) (φ y) = e (c x y) + l ⁅x, y⁆`.
+
+For `l = 0` it is `LieAlgebra.ofTwoCocycle.mapEquiv` (`LieAlgebra.ofTwoCocycle.mapEquivAdd_zero`).
+For `φ` and `e` the identities it is the comparison of cohomologous cocycles,
+`LieAlgebra.LieEquiv.ofCoboundary` for the cochain `-l`. -/
+def mapEquivAdd : ofTwoCocycle c ≃ₗ⁅R⁆ ofTwoCocycle c' where
+  toFun v := ofProd c' (φ ((ofProd c).symm v).1, e ((ofProd c).symm v).2 + l ((ofProd c).symm v).1)
+  invFun w := ofProd c (φ.symm ((ofProd c').symm w).1,
+    e.symm (((ofProd c').symm w).2 - l (φ.symm ((ofProd c').symm w).1)))
+  map_add' _ _ := by
+    simp only [of_symm_add, Prod.fst_add, Prod.snd_add, map_add, ← of_add, Prod.mk_add_mk]
+    congr 2
+    abel
+  map_smul' _ _ := by simp [← of_smul, smul_add]
+  map_lie' {v w} := by simp [bracket_ofTwoCocycle, trivial_lie_zero, hl, LieEquiv.map_lie]
+  left_inv v := (ofProd c).symm.injective (by simp)
+  right_inv w := (ofProd c').symm.injective (by simp)
+
+@[simp]
+lemma mapEquivAdd_ofProd (x : L) (m : M) :
+    mapEquivAdd c φ e c' l hl (ofProd c (x, m)) = ofProd c' (φ x, e m + l x) :=
+  (rfl)
+
+@[simp]
+lemma ofProd_symm_mapEquivAdd (v : ofTwoCocycle c) :
+    (ofProd c').symm (mapEquivAdd c φ e c' l hl v) =
+      (φ ((ofProd c).symm v).1, e ((ofProd c).symm v).2 + l ((ofProd c).symm v).1) :=
+  (rfl)
+
+@[simp]
+lemma mapEquivAdd_symm_ofProd (x : L') (m : M') :
+    (mapEquivAdd c φ e c' l hl).symm (ofProd c' (x, m)) =
+      ofProd c (φ.symm x, e.symm (m - l (φ.symm x))) :=
+  (rfl)
+
+/-- The isomorphism lies over `φ`. -/
+lemma proj_mapEquivAdd (v : ofTwoCocycle c) :
+    proj c' (mapEquivAdd c φ e c' l hl v) = φ (proj c v) :=
+  (rfl)
+
+/-- With the zero cochain, `mapEquivAdd` is `mapEquiv`. -/
+lemma mapEquivAdd_zero :
+    mapEquivAdd c φ e c' 0 (fun x y ↦ by simpa using h x y) = mapEquiv c φ e c' h :=
+  LieEquiv.ext fun v ↦ (ofProd c').symm.injective (by simp)
+
+/-- The isomorphisms `mapEquivAdd` compose by composing the maps of quotients and of kernels, the
+cochains adding up as `e' ∘ l + l' ∘ φ`. -/
+lemma mapEquivAdd_trans {L'' M'' : Type*} [LieRing L''] [LieAlgebra R L''] [AddCommGroup M'']
+    [Module R M''] [LieRingModule L'' M''] [LieModule R L'' M''] [LieModule.IsTrivial L'' M'']
+    (φ' : L' ≃ₗ⁅R⁆ L'') (e' : M' ≃ₗ[R] M'') (c'' : twoCocycle R L'' M'') (l' : L' →ₗ[R] M'')
+    (hl' : ∀ x y, (c'' : twoCochain R L'' M'') (φ' x) (φ' y) =
+      e' ((c' : twoCochain R L' M') x y) + l' ⁅x, y⁆) :
+    (mapEquivAdd c φ e c' l hl).trans (mapEquivAdd c' φ' e' c'' l' hl') =
+      mapEquivAdd c (φ.trans φ') (e.trans e') c''
+        (e'.toLinearMap ∘ₗ l + l' ∘ₗ φ.toLinearEquiv.toLinearMap) (fun x y ↦ by
+          simp only [LieEquiv.trans_apply, hl', hl, map_add, LinearEquiv.trans_apply,
+            LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
+            LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, LieEquiv.map_lie]
+          abel) :=
+  LieEquiv.ext fun v ↦ (ofProd c'').symm.injective (by simp [add_assoc])
+
+end MapEquivAdd
 
 section Derivation
 
@@ -472,10 +564,7 @@ theorem ofProd_symm_centralElement :
 
 /-- The element `K` is central. -/
 theorem centralElement_mem_center : centralElement c ∈ center R (ofTwoCocycle c) :=
-  (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun v ↦ by
-    simp only [centralElement, bracket_ofTwoCocycle, Equiv.symm_apply_apply, lie_zero,
-      trivial_lie_zero, map_zero, sub_zero, add_zero]
-    exact of_zero c
+  ker_proj_le_center c ((mem_ker_proj c).2 (by rw [ofProd_symm_centralElement]))
 
 /-- The element `K` is nonzero over a nontrivial ring. -/
 theorem centralElement_ne_zero [Nontrivial R] : centralElement c ≠ 0 := by

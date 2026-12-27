@@ -35,7 +35,7 @@ theorem.
 ## References
 
 * J. Zuiddam, *Algebraic complexity, asymptotic spectra and entanglement polytopes*, PhD thesis,
-  University of Amsterdam, 2018, Lemma 2.5.
+  University of Amsterdam, 2018, Lemmas 2.5–2.7.
 * V. Strassen, *The asymptotic spectrum of tensors*, J. Reine Angew. Math. 384 (1988), 102–152.
 -/
 
@@ -163,5 +163,16 @@ theorem isStrassenPreorder_extendLE (hc : ∀ x y, asympLE le x y → le x y) {a
   exists_le_unaryCast_mul x y hy := by
     obtain ⟨r, hr⟩ := hP.exists_le_unaryCast_mul x y fun h => hy (extendLE_of_le hP h)
     exact ⟨r, extendLE_of_le hP hr⟩
+
+omit hP in
+/-- A maximal Strassen preorder compares every pair of elements. -/
+theorem IsStrassenPreorder.total_of_maximal (hm : Maximal IsStrassenPreorder le) :
+    Std.Total le := by
+  constructor
+  intro a b
+  refine or_iff_not_imp_right.mpr fun hba => ?_
+  have he := isStrassenPreorder_extendLE hm.1
+    (IsStrassenPreorder.asympLE_eq_of_maximal hm).le hba
+  exact hm.2 he (fun _ _ => extendLE_of_le hm.1) a b (extendLE_self hm.1)
 
 end TauCeti

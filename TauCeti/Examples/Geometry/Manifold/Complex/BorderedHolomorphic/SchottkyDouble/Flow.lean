@@ -307,14 +307,14 @@ local instance sumBorderedHolomorphic : HasGroupoid (B ⊕ B) borderedHolomorphi
   compatible {e} e' he he' := by
     obtain (⟨f, hf, rfl⟩ | ⟨f, hf, rfl⟩) := ChartedSpace.mem_atlas_sum he
     · obtain (⟨g, hg, rfl⟩ | ⟨g, _hg, rfl⟩) := ChartedSpace.mem_atlas_sum he'
-      · rw [OpenPartialHomeomorph.lift_openEmbedding_trans]
+      · rw [OpenPartialHomeomorph.liftOpenEmbedding_symm_trans]
         exact borderedHolomorphicGroupoid.compatible hf hg
       · exact mem_borderedHolomorphicGroupoid_of_source_eq_empty
           fun _ ⟨_, _, _, hxy⟩ ↦ by cases hxy
     · obtain (⟨g, _hg, rfl⟩ | ⟨g, hg, rfl⟩) := ChartedSpace.mem_atlas_sum he'
       · exact mem_borderedHolomorphicGroupoid_of_source_eq_empty
           fun _ ⟨_, _, _, hxy⟩ ↦ by cases hxy
-      · rw [OpenPartialHomeomorph.lift_openEmbedding_trans]
+      · rw [OpenPartialHomeomorph.liftOpenEmbedding_symm_trans]
         exact borderedHolomorphicGroupoid.compatible hf hg
 
 local instance sumRealManifold : IsManifold J 1 (SchottkyDouble (B ⊕ B)) :=

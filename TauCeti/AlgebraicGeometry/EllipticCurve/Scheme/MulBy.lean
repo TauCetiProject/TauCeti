@@ -22,6 +22,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Multiplication by an integer on the projective Weierstrass model
@@ -123,8 +124,8 @@ noncomputable def projModelMulBy (n : ℤ) : W.projModel ⟶ W.projModel :=
 `Spec R`, to `x ^ n`. -/
 @[reassoc (attr := simp)]
 theorem comp_projModelMulBy {Z : Over (Spec (.of R))} (x : Z ⟶ Over.mk W.projModelOver)
-    (n : ℤ) : x.left ≫ W.projModelMulBy n = (x ^ n).left := by
-  rw [projModelMulBy, ← Over.comp_left, GrpObj.comp_zpow, Category.comp_id]
+    (n : ℤ) : x.left ≫ W.projModelMulBy n = (x ^ n).left :=
+  x.left_comp_zpow_left n
 
 /-- Multiplication by `n` lies over `Spec R`. -/
 @[reassoc (attr := simp)]
@@ -376,10 +377,7 @@ theorem projModelPoint_projModelMulBy_of_zsmul_eq_zero [DecidableEq L] {x y : L}
       Spec.map (CommRingCat.ofHom g) ≫ W.projModelZero := by
   rw [← projModelPointsEquiv_symm_some_projModelBaseChange W g h, Category.assoc,
     projModelPointsEquiv_symm_projModelBaseChange_projModelMulBy, hn,
-    ← projModelZero_projModelBaseChange]
-  congr 2
-  exact congrArg Subtype.val
-    ((Equiv.symm_apply_eq _).mpr (projModelPointsEquiv_projModelZero _).symm)
+    projModelPointsEquiv_symm_zero, projModelZero_projModelBaseChange]
 
 end FieldPoints
 

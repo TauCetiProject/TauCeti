@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Choose.Central
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -25,6 +29,10 @@ Product formulas for factorials:
 
 * `Nat.cast_prod_range_add_mul_factorial`: in a commutative semiring,
   `(α + 1) ⋯ (α + n) · α! = (α + n)!`, the cast of `Nat.factorial_mul_ascFactorial`.
+* `Nat.prod_range_add_mul_add_one_modEq`: if `b * q ≡ a [MOD M]`, then
+  `(a + b) (a + 2b) ⋯ (a + nb) ≡ b ^ n * n ! * (q + n).choose n [MOD M]`; and
+  `Nat.prod_range_add_mul_add_one_eq_mod`: if moreover `(a + b n) ^ n < M`, the product is the
+  remainder of the right side modulo `M`.
 * `Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div`: in a field of characteristic zero,
   `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)`.
 * `Nat.prod_range_factorial_mul_prod_range_add_factorial`:
@@ -33,6 +41,8 @@ Product formulas for factorials:
 * `Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`: in a field in which `2 ≠ 0`,
   `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
   product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
+* `Nat.cast_descFactorial_div_pow`: `q (q - 1) ⋯ (q - n + 1) / qⁿ = ∏_{i < n} (1 - i / q)` in a
+  field in which `q ≠ 0`.
 * `Nat.prod_Ico_natCast_sub`: `∏_{a < k ≤ n} (k - a) = (n - a)!` in a commutative ring.
 * `Nat.prod_erase_abs_natCast_sub`: `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n` in an
   ordered commutative ring.
@@ -40,6 +50,20 @@ Product formulas for factorials:
   in an ordered commutative ring with a floor function; products of distances from a point of
   `[0, n]` to the integer nodes `0, …, n`, such as those in Lagrange basis polynomials of equally
   spaced points, are at most `n!`.
+* `Nat.factorial_div_two_pow_le_factorial_div_two_pow`: `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an
+  ordered field.
+* `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
+  least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
+* `Finset.factorial_card_le_prod_natAbs_sub`: integers all on one side of `i` have product of
+  distances to `i` at least the factorial of their number.
+* `Finset.factorial_mul_factorial_le_prod_natAbs_sub`: if `i` is a point of a set of `k + 1`
+  integers with `r` of them below it, the product of its distances to the others is at least
+  `r! (k - r)!`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.prod_range_add_mul_add_one_modEq` and `Nat.prod_range_add_mul_add_one_eq_mod`.
 -/
 
 public section
@@ -57,6 +81,30 @@ theorem cast_prod_range_add_mul_factorial {R : Type*} [CommSemiring R] (α n : �
   rw [mul_comm]
   congr 1
   exact prod_congr rfl fun m _ => by ring
+
+/-- **Products of arithmetic progressions modulo `M`.** If `b * q ≡ a [MOD M]`, then
+`∏_{k = 1}^{n} (a + b k) ≡ b ^ n * n ! * (q + n).choose n [MOD M]`: each factor is congruent to
+`b (q + k)`, and `∏_{k = 1}^{n} (q + k) = n ! * (q + n).choose n`. -/
+theorem prod_range_add_mul_add_one_modEq {a b q M : ℕ} (h : b * q ≡ a [MOD M]) (n : ℕ) :
+    ∏ k ∈ range n, (a + b * (k + 1)) ≡ b ^ n * n ! * (q + n).choose n [MOD M] :=
+  calc ∏ k ∈ range n, (a + b * (k + 1)) ≡ ∏ k ∈ range n, b * (q + 1 + k) [MOD M] :=
+        ModEq.prod fun k _ => by
+          rw [show b * (q + 1 + k) = b * q + b * (k + 1) by ring]
+          exact h.symm.add_right _
+    _ = b ^ n * n ! * (q + n).choose n := by
+        rw [prod_mul_distrib, prod_const, card_range, ← ascFactorial_eq_prod_range,
+          ascFactorial_eq_factorial_mul_choose, mul_assoc]
+
+/-- **Products of arithmetic progressions as remainders.** If `(a + b n) ^ n < M` and
+`b * q ≡ a [MOD M]`, then `∏_{k = 1}^{n} (a + b k)` is the remainder of
+`b ^ n * n ! * (q + n).choose n` modulo `M`, the product being at most `(a + b n) ^ n`. -/
+theorem prod_range_add_mul_add_one_eq_mod {a b q n M : ℕ} (hM : (a + b * n) ^ n < M)
+    (h : b * q ≡ a [MOD M]) :
+    ∏ k ∈ range n, (a + b * (k + 1)) = b ^ n * n ! * (q + n).choose n % M := by
+  have hle : ∏ k ∈ range n, (a + b * (k + 1)) ≤ (a + b * n) ^ n := by
+    simpa using prod_le_pow_card (range n) _ _ fun k hk =>
+      Nat.add_le_add_left (Nat.mul_le_mul_left b (mem_range.1 hk)) a
+  rw [← prod_range_add_mul_add_one_modEq h n, mod_eq_of_lt (hle.trans_lt hM)]
 
 /-- `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)` in a field of characteristic
 zero. -/
@@ -99,6 +147,13 @@ theorem four_pow_mul_prod_range_add_three_halves_mul_factorial {K : Type*} [Fiel
     push_cast
     linear_combination (4 * ((n : K) + 3 / 2) * (n + 1)) * ih +
       6 * ((n : K) + 1) * ((2 * n + 1).factorial : K) * h2
+
+/-- The falling factorial `q (q - 1) ⋯ (q - n + 1)` divided by `qⁿ` is `∏_{i < n} (1 - i / q)`, in
+a field in which `q ≠ 0`. Both sides vanish when `q < n`. -/
+theorem cast_descFactorial_div_pow {K : Type*} [Field K] {q : ℕ} (hq : (q : K) ≠ 0) (n : ℕ) :
+    (q.descFactorial n : K) / (q : K) ^ n = ∏ i ∈ range n, (1 - (i : K) / q) := by
+  rw [descFactorial_eq_prod_range, ← Finset.prod_range_natCast_sub, eq_comm,
+    prod_congr rfl fun i _ ↦ one_sub_div hq, prod_div_distrib, prod_const, card_range]
 
 section IntegerNodes
 
@@ -219,4 +274,77 @@ theorem prod_erase_abs_sub_natCast_le_factorial [CommRing R] [LinearOrder R]
 
 end IntegerNodes
 
+/-- `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an ordered field: passing from `m` to `k` multiplies the
+factorial by `(m + 1) ⋯ k ≥ 2 ^ (k - m)`. -/
+theorem factorial_div_two_pow_le_factorial_div_two_pow {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m k : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) :
+    (m ! : K) / 2 ^ m ≤ k ! / 2 ^ k := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hmk
+  have hfac : m ! * 2 ^ j ≤ (m + j)! :=
+    (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)).trans
+      Nat.factorial_mul_pow_le_factorial
+  rw [div_le_div_iff₀ (by positivity) (by positivity), pow_add, ← mul_assoc, mul_right_comm]
+  gcongr
+  exact_mod_cast hfac
+
 end Nat
+
+namespace Finset
+
+/-- The product of `n` distinct positive natural numbers is at least `n!`: the `m`-th smallest of
+them is at least `m`. -/
+theorem factorial_card_le_prod_id {s : Finset ℕ} (hs : 0 ∉ s) : (#s).factorial ≤ ∏ x ∈ s, x := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert m t hlt ih =>
+    have hm : m ∉ t := fun h ↦ lt_irrefl m (hlt m h)
+    -- `t` lies in `(0, m)`, so `m` exceeds the cardinality of `t`
+    have hcard : #t + 1 ≤ m := by
+      have := card_le_card fun x hx ↦ mem_Ioo.2
+        ⟨Nat.pos_of_ne_zero fun h ↦ hs (h ▸ mem_insert_of_mem hx), hlt x hx⟩
+      have hm0 : m ≠ 0 := fun h ↦ hs (h ▸ mem_insert_self m t)
+      rw [Nat.card_Ioo] at this
+      omega
+    rw [card_insert_of_notMem hm, prod_insert hm, Nat.factorial_succ]
+    exact Nat.mul_le_mul hcard (ih fun h ↦ hs (mem_insert_of_mem h))
+
+/-- Distinct integers on one side of `i` have distinct positive distances to `i`, so their product
+is at least the factorial of their number. -/
+theorem factorial_card_le_prod_natAbs_sub {t : Finset ℤ} {i : ℤ}
+    (ht : (∀ j ∈ t, j < i) ∨ ∀ j ∈ t, i < j) :
+    (#t).factorial ≤ ∏ j ∈ t, (i - j).natAbs := by
+  have hinj : Set.InjOn (fun j ↦ (i - j).natAbs) t := by
+    intro a ha b hb hab
+    simp only at hab
+    rcases ht with h | h <;> have := h a ha <;> have := h b hb <;> omega
+  have hprod := prod_image (f := fun x : ℕ ↦ x) hinj
+  rw [← card_image_of_injOn hinj, ← hprod]
+  refine factorial_card_le_prod_id fun h0 ↦ ?_
+  obtain ⟨j, hj, hj0⟩ := mem_image.1 h0
+  rcases ht with h | h <;> have := h j hj <;> omega
+
+/-- If `i ∈ s` has `r` points of `s` below it and `k` other points in all, the product of its
+distances to the other points is at least `r! (k - r)!`. -/
+theorem factorial_mul_factorial_le_prod_natAbs_sub {s : Finset ℤ} {k : ℕ}
+    (hs : #s = k + 1) {i : ℤ} (hi : i ∈ s) :
+    (#(s.filter (· < i))).factorial * (k - #(s.filter (· < i))).factorial ≤
+      ∏ j ∈ s.erase i, (i - j).natAbs := by
+  classical
+  rw [← prod_filter_mul_prod_filter_not (s.erase i) (· < i)]
+  have hlow : (s.erase i).filter (· < i) = s.filter (· < i) := by
+    ext j
+    simp only [mem_filter, mem_erase]
+    exact ⟨fun h ↦ ⟨h.1.2, h.2⟩, fun h ↦ ⟨⟨h.2.ne, h.1⟩, h.2⟩⟩
+  have hhigh : #((s.erase i).filter (¬ · < i)) = k - #(s.filter (· < i)) := by
+    have := card_filter_add_card_filter_not (s := s.erase i) (· < i)
+    rw [card_erase_of_mem hi, hs, hlow] at this
+    omega
+  refine Nat.mul_le_mul ?_ ?_
+  · rw [← hlow]
+    exact factorial_card_le_prod_natAbs_sub (Or.inl fun j hj ↦ (mem_filter.1 hj).2)
+  · rw [← hhigh]
+    refine factorial_card_le_prod_natAbs_sub (Or.inr fun j hj ↦ ?_)
+    obtain ⟨hj, hji⟩ := mem_filter.1 hj
+    exact lt_of_le_of_ne (not_lt.1 hji) (mem_erase.1 hj).1.symm
+
+end Finset

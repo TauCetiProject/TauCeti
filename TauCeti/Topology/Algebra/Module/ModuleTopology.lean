@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Maps.Strict.Module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -17,6 +18,9 @@ import TauCeti.Topology.Algebra.Module.DualContinuity
 
 /-!
 # Module topology in coordinates and presentations
+
+Sets compact in the module topology remain compact in every topology making addition and
+scalar multiplication continuous (`IsCompact.of_moduleTopology`).
 
 The module topology on a module with a basis over a Hausdorff topological semiring is Hausdorff.
 Its basis coordinates give a continuous injection into a product of copies of the scalars; the
@@ -85,6 +89,15 @@ organizational `ModuleTopology` namespace.
 -/
 
 public section
+
+/-- A set compact in the module topology is compact in any topology for which addition and
+scalar multiplication are continuous. -/
+theorem IsCompact.of_moduleTopology {R M : Type*} [TopologicalSpace R] [Add M] [SMul R M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M] {s : Set M}
+    (hs : @IsCompact M (moduleTopology R M) s) : IsCompact s := by
+  rw [← Set.image_id s]
+  exact @IsCompact.image M M (moduleTopology R M) _ s id hs
+    (continuous_id_of_le (moduleTopology_le R M))
 
 namespace IsModuleTopology
 
@@ -318,6 +331,36 @@ theorem symm_toContinuousLinearEquivOfIsModuleTopology (e : M ≃ₗ[R] N) :
       e.symm.toContinuousLinearEquivOfIsModuleTopology := (rfl)
 
 end LinearEquiv
+
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [TopologicalSpace R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A] [CompactSpace A]
+  [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
+  [T2Space B]
+
+/-- An algebra equivalence from a compact algebra with the module topology to a Hausdorff
+topological module is a continuous algebra equivalence. -/
+def toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) : A ≃A[R] B :=
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
+  ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩
+
+/-- The continuous equivalence has the original underlying algebra equivalence. -/
+@[simp]
+theorem toAlgEquiv_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    e.toContinuousAlgEquivOfIsModuleTopology.toAlgEquiv = e := (rfl)
+
+/-- The continuous equivalence has the same forward map as `e`. -/
+@[simp]
+theorem coe_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology = e := (rfl)
+
+/-- The continuous equivalence has the same inverse map as `e`. -/
+@[simp]
+theorem coe_symm_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology.symm = e.symm := (rfl)
+
+end AlgEquiv
 
 namespace LinearMap
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
 public import TauCeti.Topology.PL.Map
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Coords
 
 /-!
 # PL structures
@@ -59,6 +60,8 @@ compact space with a triangulation by a combinatorial `n`-manifold carries a PL 
 * `TauCeti.PLStructure.isPLMap_id`, `TauCeti.PLStructure.IsPLMap.comp`,
   `TauCeti.PLStructure.IsPLMap.continuous`: piecewise-linear maps include the identity, compose,
   and are continuous.
+* `TauCeti.PLStructure.IsPLMap.symm`: the inverse of a piecewise-linear homeomorphism is piecewise
+  linear.
 * `TauCeti.PLStructure.isPLMap_map_left_iff`, `TauCeti.PLStructure.isPLMap_map_right_iff`,
   `TauCeti.PLStructure.isPLMap_map`: how piecewise linearity reads after transporting a PL
   structure, and that a homeomorphism is piecewise linear onto the structure it transports to.
@@ -235,6 +238,18 @@ theorem IsPLMap.continuous {s : PLStructure M m} {t : PLStructure N n} {f : M �
   have hg : Continuous fun y : Realization s.K => t.e.symm (f (s.e y)) :=
     (t.K.isClosedEmbedding_realization_coe (Set.toFinite _)).continuous_iff.mpr hcoord
   exact t.e.symm.comp_continuous_iff.mp (s.e.comp_continuous_iff'.mp hg)
+
+/-- **The inverse of a piecewise-linear homeomorphism is piecewise linear.** This is
+`TauCeti.AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph` read through the triangulations. -/
+theorem IsPLMap.symm {s : PLStructure M m} {t : PLStructure N n} {f : M ≃ₜ N}
+    (hf : s.IsPLMap t f) : t.IsPLMap s f.symm := by
+  obtain ⟨F, hF, hFf⟩ := hf
+  obtain ⟨-, hsymm⟩ := AbstractSimplicialComplex.isPLHomeomorph_iff.mp <|
+    AbstractSimplicialComplex.IsPLOnCoords.isPLHomeomorph (H := s.e.trans (f.trans t.e.symm)) <|
+      AbstractSimplicialComplex.isPLOnCoords_iff.mpr ⟨F, by rwa [image_univ], fun y _ => hFf y⟩
+  obtain ⟨G, hG, hGf⟩ := AbstractSimplicialComplex.isPLOnCoords_iff.mp hsymm
+  rw [image_univ] at hG
+  exact ⟨G, hG, fun z => hGf z (mem_univ _)⟩
 
 /-- Transporting the source structure along `g` replaces the map by its composite with `g`. -/
 @[simp]

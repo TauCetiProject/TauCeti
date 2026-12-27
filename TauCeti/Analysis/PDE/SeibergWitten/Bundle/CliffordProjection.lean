@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Spinor
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
 
 /-!
 # The eigenprojections `P_α`, `P_β` and Taubes's splitting `ψ = α u₀ + β` on the bundle
@@ -34,16 +35,20 @@ For a two-form `ω` of the fibre over `x`, the **Clifford projection**
 
 **The canonical `Spinᶜ` structure.** On a rank-four bundle with an orthogonal complex structure
 `J`, the Kähler two-vector `ω` of `J` has `‖ω‖² = 2` on every fibre
-(`TauCeti.OrthonormalFrameBundle.norm_kahlerForm_sq_eq_two`). Taubes writes a positive spinor of
-the canonical `Spinᶜ` structure as `ψ = α u₀ + β`, where `u₀` is the canonical spinor
-(`TauCeti.OrthonormalFrameBundle.canonicalSpinor`), a unit section of the `-2i`-eigenline of
-`c₂(ω)`, and `β` lies in the complementary line `K⁻¹`. With `P_α = P_x(ω)` and
+(`TauCeti.OrthonormalFrameBundle.norm_kahlerForm_sq_eq_two`), and when the Kähler form of the
+model is self-dual, `ω` is self-dual on every fibre for the orientation that the canonical
+`Spinᶜ` structure induces (`TauCeti.OrthonormalFrameBundle.hodgeStar_kahlerForm`). Taubes
+writes a positive spinor of the canonical `Spinᶜ` structure as `ψ = α u₀ + β`, where `u₀` is the
+canonical spinor (`TauCeti.OrthonormalFrameBundle.canonicalSpinor`), a unit section of the
+`-2i`-eigenline of `c₂(ω)`, and `β` lies in the complementary line `K⁻¹`. With `P_α = P_x(ω)` and
 `P_β = P_x(-ω)`, when the Kähler form of the model is self-dual and the positive half-spinors
 have complex rank two:
 
 * `P_α ψ = ⟪u₀, ψ⟫ u₀` and `P_β ψ = ψ - ⟪u₀, ψ⟫ u₀`
   (`TauCeti.OrthonormalFrameBundle.cliffordProjection_kahlerForm_apply`,
-  `TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm_apply`), so `P_α` and `P_β`
+  `TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm_apply`), hence
+  `‖P_α ψ‖ = |⟪u₀, ψ⟫|`
+  (`TauCeti.OrthonormalFrameBundle.norm_cliffordProjection_kahlerForm_apply`), so `P_α` and `P_β`
   are the orthogonal projections onto the line `ℂ u₀` and its orthogonal complement
   (`TauCeti.OrthonormalFrameBundle.cliffordProjection_kahlerForm`,
   `TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm`,
@@ -239,6 +244,18 @@ theorem inner_quadraticTwoForm (s : SpinCStructure F E 4) {x : X} [FiniteDimensi
   conv_lhs => rw [hω]
   exact exteriorPower.inner_map_map (s.vectorFrame b p).symm.toLinearIsometry _ _
 
+/-- **The `ω`-component of `q_x(√r ψ)`**: `⟪q_x(√r ψ), ω⟫ = (r / 2) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²)`
+for every two-form `ω` of the fibre and `r ≥ 0`. -/
+theorem inner_quadraticTwoForm_sqrt_smul (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (ω : ⋀[ℝ]^2 (E x)) {r : ℝ} (hr : 0 ≤ r)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ), ω⟫_ℝ =
+      r / 2 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
+        ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) := by
+  rw [quadraticTwoForm_smul, real_inner_smul_left, inner_quadraticTwoForm, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
+  ring
+
 /-- **The projection of `q_x(√r ψ) - (r / 4) ω` onto `ℝ ω`**: for a two-form `ω` of the fibre with
 `‖ω‖² = 2`, it is `(r / 4) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖² - 1) ω`. -/
 theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul (s : SpinCStructure F E 4) {x : X}
@@ -247,9 +264,8 @@ theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul (s : SpinCStructure F
     (ℝ ∙ ω).starProjection (s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ) - (r / 4) • ω) =
       (r / 4 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
         ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2 - 1)) • ω := by
-  rw [Submodule.starProjection_singleton, real_inner_comm, inner_sub_left, quadraticTwoForm_smul,
-    real_inner_smul_left, real_inner_smul_left, inner_quadraticTwoForm, real_inner_self_eq_norm_sq,
-    hω, Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
+  rw [Submodule.starProjection_singleton, real_inner_comm, inner_sub_left,
+    inner_quadraticTwoForm_sqrt_smul s ω hr, real_inner_smul_left, real_inner_self_eq_norm_sq, hω]
   congr 1
   simp only [RCLike.ofReal_real_eq_id, id_eq]
   ring
@@ -341,11 +357,34 @@ omit [ContinuousFiberNorm F E] in
 include hF hJx in
 /-- The Kähler two-vector of `J` on a fibre of the rank-four bundle has `‖ω‖² = 2`. -/
 theorem norm_kahlerForm_sq_eq_two : ‖Jx.kahlerForm‖ ^ 2 = 2 := by
-  have h4 : finrank ℝ (E x) = 4 := hF ▸ ((trivializationAt F E x).continuousLinearEquivAt ℝ x
-    (mem_baseSet_trivializationAt F E x)).toLinearEquiv.finrank_eq
   rw [AlmostComplexStructure.norm_kahlerForm_sq
-    (fun v w ↦ by rw [hJx, hJx, LinearIsometryEquiv.inner_map_map]), h4]
+    (fun v w ↦ by rw [hJx, hJx, LinearIsometryEquiv.inner_map_map]),
+    (VectorBundle.finrank_eq ℝ F E x).trans hF]
   norm_num
+
+/-- The Hodge star of two-forms on the fibre `E x`, for the orientation induced by the canonical
+`Spinᶜ` structure, abbreviated in this file. -/
+local notation "⋆ₓ" =>
+  Orientation.hodgeStar (OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure F E 4)
+    (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x)
+    (Eq.symm (Fact.out : finrank ℝ (E x) = 4) : 2 + 2 = finrank ℝ (E x))
+
+include hJV hω hJx in
+/-- **The Kähler two-vector is self-dual**: when the Kähler form of the model is self-dual for `o`,
+on every fibre the Kähler two-vector `ω` of `J` is fixed by the Hodge star of the orientation
+induced by the canonical `Spinᶜ` structure. -/
+theorem hodgeStar_kahlerForm [Fact (finrank ℝ (E x) = 4)] :
+    ⋆ₓ Jx.kahlerForm = Jx.kahlerForm := by
+  -- `SpinCStructure.map_vectorFrame_hodgeStar` takes the dimension of every fibre as a `Fact`.
+  have hE : ∀ y, Fact (finrank ℝ (E y) = 4) := fun y ↦ ⟨(VectorBundle.finrank_eq ℝ F E y).trans hF⟩
+  -- A frame of the canonical structure carries `ω` to the Kähler form of the model, which is
+  -- self-dual, and it intertwines the two Hodge stars.
+  obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := inferInstance
+  set q := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
+  have hmap := map_vectorFrame_canonicalSpinCStructureInl_kahlerForm hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p
+    hJx
+  refine exteriorPower.map_injective_field ((𝔰).vectorFrame b q).injective ?_
+  rw [SpinCStructure.map_vectorFrame_hodgeStar (o := o) (𝔰) q, hmap, hω]
 
 include hJV hu hu₁ hω hrank hJx in
 /-- **`P_α` is the projection onto the line of the canonical spinor**: on the positive
@@ -363,6 +402,14 @@ theorem cliffordProjection_kahlerForm_apply (ψ : (𝔰).halfSpinorBundle o hQ b
       (by rw [LinearIsometryEquiv.norm_map, hu₁]),
     AssociatedBundle.inner_mk, LinearIsometryEquiv.inner_map_map, _root_.map_smul,
     LinearIsometryEquiv.symm_apply_apply, AssociatedBundle.mk_smul_scalar]
+
+include hJV hu hu₁ hω hrank hJx in
+/-- **`P_α ψ` has norm `|α|`**: `‖P_α ψ‖ = ‖⟪u₀, ψ⟫‖` for the Kähler two-vector `ω` of `J`, since
+`P_α ψ = ⟪u₀, ψ⟫ u₀` and `u₀` is a unit spinor. -/
+theorem norm_cliffordProjection_kahlerForm_apply (ψ : (𝔰).halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ‖(𝔰).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ‖ = ‖⟪u₀, ψ⟫_ℂ‖ := by
+  rw [cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hω hrank hJx,
+    norm_smul, norm_canonicalSpinor, hu₁, mul_one]
 
 include hJV hu hu₁ hω hrank hJx in
 /-- **`P_β` is the projection onto the orthogonal complement of the canonical spinor**:
@@ -495,9 +542,8 @@ with `α = ⟪u₀, ψ⟫` and `β = P_β ψ`. -/
 theorem inner_quadraticTwoForm_kahlerForm (ψ : (𝔰).halfSpinorBundle o hQ b ρ hρ 1 x) :
     ⟪(𝔰).quadraticTwoForm o hQ b ρ hρ x ψ, Jx.kahlerForm⟫_ℝ =
       (‖⟪u₀, ψ⟫_ℂ‖ ^ 2 - ‖(𝔰).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2) / 2 := by
-  rw [SpinCStructure.inner_quadraticTwoForm,
-    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hω hrank hJx,
-    norm_smul, norm_canonicalSpinor, hu₁, mul_one]
+  rw [SpinCStructure.inner_quadraticTwoForm, norm_cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀
+    hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hω hrank hJx]
 
 include hJV hu hu₁ hω hrank hJx in
 /-- **The projected curvature term of Taubes's equations**: for `Ψ = √r ψ`, the orthogonal
@@ -505,7 +551,8 @@ projection of `q_x(Ψ) - (r / 4) ω` onto the line `ℝ ω` is `(r / 4) (|α|² 
 `α = ⟪u₀, ψ⟫` and `β = P_β ψ`. The left side indexes `F_A⁺ - F_{A₀}⁺ - η` under the perturbed
 curvature equation `F_A⁺ = q(Ψ) + F_{A₀}⁺ - i r ω / 4 + η`, so this is the pointwise identity
 behind Taubes's `π_ω (F_A - F_{A₀} - η) = (r / 4) (|α|² - |β|² - 1)` once the curvature equation
-holds; that equation is not treated here. -/
+holds; see `TauCeti.OrthonormalFrameBundle.starProjection_two_smul_add_eq_of_add_hodgeStar_eq` and
+its `_twist` form in `Bundle/ProjectedCurvature.lean` for the projected curvature equation. -/
 theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul {r : ℝ} (hr : 0 ≤ r)
     (ψ : (𝔰).halfSpinorBundle o hQ b ρ hρ 1 x) :
     (ℝ ∙ Jx.kahlerForm).starProjection
@@ -514,7 +561,7 @@ theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul {r : ℝ} (hr : 0 ≤
         ‖(𝔰).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2 - 1)) • Jx.kahlerForm := by
   rw [SpinCStructure.starProjection_quadraticTwoForm_sqrt_smul_sub_smul _
       (norm_kahlerForm_sq_eq_two hF hJx) hr,
-    cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hω hrank hJx,
-    norm_smul, norm_canonicalSpinor, hu₁, mul_one]
+    norm_cliffordProjection_kahlerForm_apply hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hω hrank
+      hJx]
 
 end TauCeti.OrthonormalFrameBundle

@@ -52,7 +52,7 @@ theorem eigenvalues₀_sampleCovariance (X : Matrix m n 𝕜) (i : Fin (Fintype.
     (isHermitian_mul_conjTranspose_self _)) i,
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
   simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_smul, LinearMap.singularValues_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   simp [abs_of_nonneg (Real.sqrt_nonneg (Fintype.card n : ℝ)),
     mul_pow, inv_pow, Real.sq_sqrt, div_eq_inv_mul]
 

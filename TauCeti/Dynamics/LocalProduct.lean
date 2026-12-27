@@ -215,14 +215,12 @@ when its orbit stays within `δ` of that of `x` at every integer time. -/
 theorem mem_localStableSet_inter_localUnstableSet_iff :
     y ∈ localStableSet f x δ ∩ f.localUnstableSet x δ ↔
       ∀ n : ℤ, dist ((f ^ n) x) ((f ^ n) y) ≤ δ := by
-  have hneg (n : ℕ) : ⇑(f ^ (-(n : ℤ))) = f.symm^[n] := by
-    rw [zpow_neg, zpow_natCast, inv_def, coe_pow_symm]
   refine ⟨fun ⟨hs, hu⟩ n ↦ ?_, fun h ↦ ⟨fun n ↦ ?_, fun n ↦ ?_⟩⟩
   · obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
     · simpa only [zpow_natCast, coe_pow] using hs n
-    · simpa only [hneg] using hu n
+    · simpa only [coe_zpow_neg_natCast] using hu n
   · simpa only [zpow_natCast, coe_pow] using h n
-  · simpa only [hneg] using h (-n)
+  · simpa only [coe_zpow_neg_natCast] using h (-n)
 
 end LocalUnstableSet
 

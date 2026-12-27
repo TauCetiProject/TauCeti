@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Class
+import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 
 /-!
@@ -24,7 +25,9 @@ configurations `TauCeti.embeddedCurveConfigurations J A`: finite families of pai
 embedded `J`-holomorphic images `S` with positive multiplicities `l S` and `∑ l S • [S] = A`. This
 file shows that if `ω_v` has zero period on `A`, then every component of every such configuration
 is an orbit torus `(ℝ / ℤ) × γ` over a primitive closed orbit `γ` of the suspension flow
-(`TauCeti.SmoothMappingTorus.eq_range_orbitTorus_of_mem_embeddedCurveConfigurations`). So the
+(`TauCeti.SmoothMappingTorus.eq_range_orbitTorus_of_mem_embeddedCurveConfigurations`), and `γ` has
+positive period (`TauCeti.SmoothMappingTorus.minimalPeriod_pos_of_mem_embeddedCurveConfigurations`).
+So the
 configurations in class `A` are exactly the configurations of the orbit-torus images
 (`TauCeti.SmoothMappingTorus.compatibleConfigurations_orbitTorus_eq_embeddedCurveConfigurations`),
 and the weighted count in class `A` may be computed over the orbit tori alone
@@ -50,6 +53,8 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 
 * `eq_range_orbitTorus_of_mem_embeddedCurveConfigurations`: if `ω_v` has zero period on `A`, each
   component of a configuration in class `A` is the orbit torus through any of its points.
+* `minimalPeriod_pos_of_mem_embeddedCurveConfigurations`: that orbit torus lies over a periodic
+  point.
 * `compatibleConfigurations_orbitTorus_eq_embeddedCurveConfigurations`: the configurations in such
   a class are the configurations of the orbit-torus images.
 * `configurationCount_orbitTorus_eq`: the weighted count in such a class is the count over the
@@ -107,6 +112,52 @@ private theorem integralTopForm_verticalForm_nonneg (hσc : σ.IsClosed)
     (fun c ↦ hJtame _)
 
 open EmbeddedPseudoholomorphicCurve in
+/-- Under the hypotheses of
+`TauCeti.SmoothMappingTorus.eq_range_orbitTorus_of_mem_embeddedCurveConfigurations`, every component
+of a configuration in class `A` is the image of an embedded pseudoholomorphic curve of zero vertical
+area. -/
+private theorem exists_range_eq_integralTopForm_eq_zero_of_mem_embeddedCurveConfigurations
+    (hσc : σ.IsClosed)
+    (hJs : ∀ q, J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hJV : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, J q v ∈ suspensionVerticalSubspace φ q)
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    (hA : closedFormHomologyPeriod (verticalForm hσ hσc)
+      ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom A) = 0)
+    {l : Set (UnitAddCircle × SmoothMappingTorus φ) →₀ ℕ}
+    (hl : l ∈ embeddedCurveConfigurations J A) {S : Set (UnitAddCircle × SmoothMappingTorus φ)}
+    (hS : S ∈ l.support) :
+    ∃ C : EmbeddedPseudoholomorphicCurve J, range C.toFun = S ∧
+      integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (SmoothForm.mpullback C.toFun C.contMDiff
+          (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val = 0 := by
+  obtain ⟨himg, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
+  -- Minus the vertical period is additive, and on the class of a component it is the vertical
+  -- area, which is nonnegative.
+  let f := areaHom (verticalForm hσ hσc)
+  have hfC (C : EmbeddedPseudoholomorphicCurve J) : f (embeddedCurveClass J (range C.toFun)) =
+      integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
+    rw [embeddedCurveClass_range, areaHom_homologyClass]
+  have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
+      0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
+    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+    exact (hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C
+  -- These areas, weighted by the multiplicities, add up to minus the vertical period of `A`,
+  -- which is zero, so each of them vanishes.
+  have hA' : f A = 0 := by rw [areaHom_apply, hA, neg_zero]
+  have hfS : f (embeddedCurveClass J S) = 0 :=
+    le_antisymm ((area_le_of_mem_compatibleConfigurations hnonneg
+      (embeddedCurveConfigurations_def (J := J) A ▸ hl) hS).trans_eq hA')
+      (hnonneg S (himg S hS))
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (himg S hS)
+  rw [hfC, coe_verticalForm, ← SmoothForm.coe_mpullback C.toFun C.contMDiff] at hfS
+  exact ⟨C, rfl, hfS⟩
+
 /-- **Components of a configuration of zero vertical period are orbit tori.** Let `J` be an almost
 complex structure on `X_φ = (ℝ / ℤ) × Y_φ` of block form everywhere (`J ∂_s = T`, `J` preserves
 the vertical subbundle `V`) with vertical restriction tamed by `ω_v`, and let `A ∈ H₂(X_φ; ℤ)` be a
@@ -126,47 +177,46 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
       ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom A) = 0)
     {l : Set (UnitAddCircle × SmoothMappingTorus φ) →₀ ℕ}
     (hl : l ∈ embeddedCurveConfigurations J A) {S : Set (UnitAddCircle × SmoothMappingTorus φ)}
-    (hS : S ∈ l.support) {q : UnitAddCircle × SmoothMappingTorus φ} (hq : q ∈ S) {t : ℝ} {x : M}
+    (hS : S ∈ l.support)
+    {q : UnitAddCircle × SmoothMappingTorus φ} (hq : q ∈ S) {t : ℝ} {x : M}
     (hqx : q.2 = mk φ t x) :
     S = range (orbitTorus φ (isPeriodicPt_minimalPeriod φ x)) := by
-  obtain ⟨himg, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
-  -- Minus the vertical period is additive, and on the class of a component it is the vertical
-  -- area, which is nonnegative.
-  let f : secondHomology (UnitAddCircle × SmoothMappingTorus φ) →+ ℝ :=
-    -(closedFormHomologyPeriod (verticalForm hσ hσc)).comp
-      (LinearMap.toAddMonoidHom
-        (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom)
-  -- The codomain of `uliftIntHomologyIso` is `((singularChains ℤ).obj X).homology 2` only up to
-  -- unfolding, so `AddMonoidHom.comp_apply` does not fire; the value of `f` is unfolded here, once.
-  have hf (B : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) : f B =
-      -closedFormHomologyPeriod (verticalForm hσ hσc)
-        ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom B) :=
-    rfl
-  have hfC (C : EmbeddedPseudoholomorphicCurve J) : f (embeddedCurveClass J (range C.toFun)) =
-      integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
-        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
-    rw [hf, embeddedCurveClass_range, closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm,
-      _root_.neg_neg]
-  have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
-      0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
-    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
-    exact (hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C
-  -- These areas, weighted by the multiplicities, add up to minus the vertical period of `A`,
-  -- which is zero, so each of them vanishes.
-  have hA' : f A = 0 := by rw [hf, hA, neg_zero]
-  have hfS : f (embeddedCurveClass J S) = 0 :=
-    le_antisymm ((area_le_of_mem_compatibleConfigurations hnonneg
-      (embeddedCurveConfigurations_def (J := J) A ▸ hl) hS).trans_eq hA')
-      (hnonneg S (himg S hS))
+  obtain ⟨C, rfl, h0⟩ := exists_range_eq_integralTopForm_eq_zero_of_mem_embeddedCurveConfigurations
+    hσc hJs hJV hJtame hA hl hS
   -- An embedded curve is an immersion, so a component of zero vertical area fills an orbit torus.
-  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (himg S hS)
   obtain ⟨c, rfl⟩ := hq
-  rw [hfC, coe_verticalForm, ← SmoothForm.coe_mpullback C.toFun C.contMDiff] at hfS
   exact range_eq_range_orbitTorus_of_integralTopForm_eq_zero C.contMDiff
     (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold _)
     (isPseudoholomorphic_iff.1 C.isPseudoholomorphic) (fun c ↦ hJs _) (fun c ↦ hJV _)
-    (fun c ↦ hJtame _) hfS (fun c ↦ C.isImmersion.mfderiv_injective one_ne_zero c) hqx
+    (fun c ↦ hJtame _) h0 (fun c ↦ C.isImmersion.mfderiv_injective one_ne_zero c) hqx
+
+/-- **Components of a configuration of zero vertical period lie over periodic orbits.** Under the
+hypotheses of `TauCeti.SmoothMappingTorus.eq_range_orbitTorus_of_mem_embeddedCurveConfigurations`,
+for every point `(s, [t, x])` of a component `S` of a configuration of embedded `J`-holomorphic
+curves in class `A`, the point `x` is a periodic point of `φ`: its least period is positive. So
+`S` is the image of an embedded orbit torus over a closed orbit of positive period. -/
+theorem minimalPeriod_pos_of_mem_embeddedCurveConfigurations (hσc : σ.IsClosed)
+    (hJs : ∀ q, J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hJV : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, J q v ∈ suspensionVerticalSubspace φ q)
+    (hJtame : ∀ q, ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    (hA : closedFormHomologyPeriod (verticalForm hσ hσc)
+      ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom A) = 0)
+    {l : Set (UnitAddCircle × SmoothMappingTorus φ) →₀ ℕ}
+    (hl : l ∈ embeddedCurveConfigurations J A) {S : Set (UnitAddCircle × SmoothMappingTorus φ)}
+    (hS : S ∈ l.support)
+    {q : UnitAddCircle × SmoothMappingTorus φ} (hq : q ∈ S) {t : ℝ} {x : M}
+    (hqx : q.2 = mk φ t x) :
+    0 < minimalPeriod φ x := by
+  obtain ⟨C, rfl, h0⟩ := exists_range_eq_integralTopForm_eq_zero_of_mem_embeddedCurveConfigurations
+    hσc hJs hJV hJtame hA hl hS
+  obtain ⟨c, rfl⟩ := hq
+  exact minimalPeriod_pos_of_integralTopForm_eq_zero C.contMDiff
+    (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold _)
+    (isPseudoholomorphic_iff.1 C.isPseudoholomorphic) (fun c ↦ hJs _) (fun c ↦ hJV _)
+    (fun c ↦ hJtame _) h0 (fun c ↦ C.isImmersion.mfderiv_injective one_ne_zero c) hqx
 
 /-- **The configurations of zero vertical period are configurations of orbit tori.** Let `J` be an
 almost complex structure on `X_φ` of block form everywhere with vertical restriction tamed by `ω_v`,

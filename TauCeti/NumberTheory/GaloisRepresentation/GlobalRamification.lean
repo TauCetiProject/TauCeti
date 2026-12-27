@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.BaseChange
@@ -50,9 +54,13 @@ finiteness of the ramification set for a representation with open kernel is not 
   perfect field, respectively a number field, one maximal ideal above `v` suffices.
 * `TauCeti.ContinuousRep.IsUnramifiedAt.exists_apply_eq_conj`: at an unramified place, the images
   of arithmetic Frobenius lifts above it are conjugate.
-* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: at an unramified place, all
-  arithmetic Frobenius lifts above it have the same characteristic polynomial, hence the same
-  trace and determinant (`IsUnramifiedAt.trace_apply_eq`, `IsUnramifiedAt.det_apply_eq`).
+* `TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`: arithmetic Frobenius lifts at an
+  unramified place have the same trace on any module over a commutative ring.
+* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: on a finite free module they also
+  have the same characteristic polynomial and determinant (`IsUnramifiedAt.det_apply_eq`).
+* `TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`: a homomorphism `G_F →* GL_n(R)` that
+  is trivial on inertia above `v` has the same characteristic polynomial at all arithmetic
+  Frobenius lifts at primes above `v`.
 * `TauCeti.ContinuousRep.ramificationSet_trivial`: the trivial representation is unramified
   everywhere.
 * `TauCeti.ContinuousRep.ramificationSet_prod`: `Ram(ρ × ρ') = Ram ρ ∪ Ram ρ'`.
@@ -190,11 +198,7 @@ theorem isUnramifiedAt_iff_of_isMaximal [PerfectField F]
   refine ⟨fun h ↦ h Q hQ hQv, fun h Q' hQ' hQ'v ↦ ?_⟩
   have := hQ.isPrime
   have := hQ'.isPrime
-  obtain ⟨σ, hσ⟩ := GaloisRep.exists_inertiaGroup_eq_map_conj Q Q' (hQv.trans hQ'v.symm)
-  rw [hσ, Subgroup.map_le_iff_le_comap]
-  intro g hg
-  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply]
-  exact (MonoidHom.normal_ker ρ.toRepresentation).conj_mem g (h hg) σ
+  exact GaloisRep.inertiaGroup_le_of_under_eq (hQv.trans hQ'v.symm) h
 
 /-- **`isUnramifiedAt_iff_exists`**: over a number field, `ρ` is unramified at `v` exactly when the
 inertia group at some maximal ideal of the integral closure of `𝓞 F` in `F^alg` above `v` acts
@@ -274,24 +278,19 @@ theorem IsUnramifiedOutside.of_surjective {S : Set (HeightOneSpectrum (𝓞 F))}
   rw [isUnramifiedOutside_iff_ramificationSet_subset] at h ⊢
   exact (ramificationSet_subset_of_surjective f hf).trans h
 
-open Pointwise in
 /-- At a place `v` where `ρ` is unramified, the images of arithmetic Frobenius lifts `Φ`, `Φ'` at
 maximal ideals `Q`, `Q'` of `O` above `v` are conjugate: `ρ Φ' = ρ (τ Φ τ⁻¹)` for some `τ`. -/
-theorem IsUnramifiedAt.exists_apply_eq_conj [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
     ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
-  -- `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at `Q'` and differ by inertia there.
   have := hQ.isPrime
   have := hQ'.isPrime
-  obtain ⟨τ, rfl⟩ := GaloisRep.exists_smul_eq_of_under_eq Q Q' (hQv.trans hQ'v.symm)
-  have hi : Φ' * (τ * Φ * τ⁻¹)⁻¹ ∈ GaloisRep.inertiaGroup F (τ • Q) :=
-    hΦ'.mul_inv_mem_inertia (hΦ.conj τ)
-  have h1 : ρ (Φ' * (τ * Φ * τ⁻¹)⁻¹) = 1 := isUnramifiedAt_iff.1 h _ hQ' hQ'v _ hi
-  refine ⟨τ, ?_⟩
-  rw [← one_mul (ρ (τ * Φ * τ⁻¹)), ← h1, ← map_mul, inv_mul_cancel_right]
+  simpa only [coe_toRepresentation] using
+    GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker (φ := ρ.toRepresentation) hQv hQ'v
+      (h Q' hQ' hQ'v) hΦ hΦ'
 
 end Predicates
 
@@ -304,7 +303,7 @@ variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSp
 /-- **The Frobenius polynomial at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same characteristic polynomial under `ρ`. -/
-theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.charpoly_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
@@ -313,21 +312,23 @@ theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt
   obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
   rw [hτ, charpoly_apply_conj]
 
+omit [Module.Free A M] [Module.Finite A M] in
 /-- **The Frobenius trace at an unramified place is well defined.** If `ρ` is unramified at `v`,
 then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have the same
 trace under `ρ`. -/
-theorem IsUnramifiedAt.trace_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.trace_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) :=
-  LinearMap.trace_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
+    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) := by
+  obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
+  exact (congrArg (LinearMap.trace A M) hτ).trans (ρ.toRepresentation.char_conj Φ τ)
 
 /-- **The Frobenius determinant at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same determinant under `ρ`. -/
-theorem IsUnramifiedAt.det_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.det_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
@@ -431,3 +432,33 @@ theorem IsUnramifiedOutside.baseChange {ρ : ContinuousRep (Field.absoluteGalois
 end BaseChange
 
 end TauCeti.ContinuousRep
+
+namespace TauCeti.GaloisRep
+
+open Matrix
+
+variable {F : Type*} [Field F]
+
+/-- **Frobenius characteristic polynomials at an unramified place.** If the inertia group at every
+maximal ideal of `O` above `v` lies in the kernel of `ρ : G_F →* GL_n(R)`, then `ρ σ` and `ρ τ`
+have the same characteristic polynomial for any two arithmetic Frobenius lifts `σ, τ` at primes
+above `v`. -/
+theorem charpoly_apply_eq_of_mem_frobeniusSet {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {ρ : Field.absoluteGaloisGroup F →* GL n R}
+    {v : HeightOneSpectrum (𝓞 F)}
+    (hin : ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+      Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρ.ker)
+    {σ τ : Field.absoluteGaloisGroup F} (hσ : σ ∈ frobeniusSet {v}) (hτ : τ ∈ frobeniusSet {v}) :
+    (ρ σ : Matrix n n R).charpoly = (ρ τ : Matrix n n R).charpoly := by
+  obtain ⟨w, hw, Q, hQ, hQw, hσQ⟩ := mem_frobeniusSet.1 hσ
+  obtain ⟨w', hw', Q', hQ', hQ'w', hτQ'⟩ := mem_frobeniusSet.1 hτ
+  rw [Set.mem_singleton_iff] at hw hw'
+  subst hw hw'
+  have := hQ.isPrime
+  have := hQ'.isPrime
+  obtain ⟨g, hg⟩ :=
+    exists_apply_eq_conj_of_inertiaGroup_le_ker hQw hQ'w' (hin Q' hQ' hQ'w') hσQ hτQ'
+  rw [hg, map_mul, map_mul, map_inv, Units.val_mul, Units.val_mul, coe_units_inv,
+    charpoly_units_conj]
+
+end TauCeti.GaloisRep

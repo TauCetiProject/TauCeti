@@ -84,7 +84,7 @@ theorem exists_support_subset_subset_support_of_map_apply_ne_zero
     ∃ y : Realization K, y.val.support ⊆ c.val.val ∧ c.val.val ⊆ (φ y).val.support := by
   -- Some cell `d` of `s c` is mapped by `a` onto `c`.
   rw [← (s (Finsupp.single c 1)).sum_single, Finsupp.sum, map_sum,
-    Finsupp.finsetSum_apply] at hc
+    sum_apply] at hc
   obtain ⟨d, hd, hdc⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
   have hcd := OrderedSimplicialChain.val_eq_image_of_mem_support_map_single a
     (Finsupp.mem_support_iff.2 hdc)

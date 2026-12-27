@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.RingTheory.Ideal.AffineBlowup.Regular
@@ -151,6 +152,17 @@ theorem isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton {x : X}
   have hφ : (φ ≫ pullback.fst _ _) (inv φ w) = z := by
     rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id_assoc, hw]
   exact hφ ▸ (φ ≫ pullback.fst _ _).isRegularLocalRing_stalk_of_flat (inv φ w)
+
+/-- Blowing up the kernel of `Spec κ(x) ⟶ X` gives regular local rings over `x` when
+`𝒪_{X,x}` is regular of dimension two. The point `x` need not be closed. -/
+theorem isRegularLocalRing_stalk_blowup_ker_fromSpecResidueField {x : X}
+    [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2)
+    {z : (X.fromSpecResidueField x).ker.blowup}
+    (hz : (X.fromSpecResidueField x).ker.blowupToBase z = x) :
+    IsRegularLocalRing ((X.fromSpecResidueField x).ker.blowup.presheaf.stalk z) := by
+  revert z
+  rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal]
+  exact fun hz ↦ isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hdim hz
 
 /-- **The blowup of a regular surface at a closed point is regular.** Let `x` be a closed point of a
 regular scheme `X` whose local ring has dimension two. The blowup of `X` at `x`, with its reduced

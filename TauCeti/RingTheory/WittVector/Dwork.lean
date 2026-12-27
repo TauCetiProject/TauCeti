@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.WittVector.Frobenius
+public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.Algebra.Ring.Divisibility
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 /-!
-# Dwork's criterion at finite length and divisibility by `p`
+# Dwork's criterion at finite length, divisibility by `p`, and the Dwork lift
 
 Let `σ` be a ring endomorphism of a commutative ring `R` lifting the `p`-th power map modulo `p`.
 Dwork's criterion `TauCeti.WittVector.mem_range_ghostMap_iff` says that a sequence `(y_k)` is the
@@ -35,6 +38,13 @@ Divisibility by `p` is not detected by the ghost components without the hypothes
 `R = 𝔽_p[t] / (t ^ 2)` the element `V(t) = (0, t)` of `W_2(R)` has both ghost components zero, but
 `p W_2(R)` consists of the vectors `(0, a ^ p)` and `t` is not a `p`-th power.
 
+When `p` is a nonzerodivisor of `R`, the sequence `(σ^[n] a)_n` satisfies Dwork's criterion with
+equalities, and the Witt vectors with these ghost components assemble into a ring homomorphism
+`R → W(R)`, the *Dwork lift* of `σ`. Its zeroth coordinate is the identity, and it intertwines `σ`
+with the Witt vector Frobenius. For `R = W(k)`, with `k` perfect of characteristic `p` and `σ` the
+Witt vector Frobenius, it is the coefficient diagonal `W(k) → W(W(k))`, which sends `[a]` to
+`[[a]]`.
+
 ## Main results
 
 * `TruncatedWittVector.exists_ghostComponent_eq_iff`: Dwork's criterion for Witt vectors of
@@ -47,11 +57,20 @@ Divisibility by `p` is not detected by the ghost components without the hypothes
   `WittVector.dvd_ghostComponent_of_natCast_dvd`.
 * `TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent`: the same in `W_(n+1)(R)`, whose forward
   implication is `TruncatedWittVector.dvd_ghostComponent_of_natCast_dvd`.
+* `TauCeti.WittVector.dworkLift`, `TauCeti.WittVector.ghostComponent_dworkLift`: the Dwork lift
+  `R →+* W(R)` of a Frobenius lift `σ` on a `p`-torsion-free ring, with `n`-th ghost component
+  `σ^[n]`; it is unique with this property (`TauCeti.WittVector.dworkLift_unique`), satisfies
+  `F ∘ s = s ∘ σ` (`TauCeti.WittVector.frobenius_dworkLift`) and is natural
+  (`TauCeti.WittVector.map_dworkLift`); it is the Teichmüller representative on every `a` with
+  `σ a = a ^ p` (`TauCeti.WittVector.dworkLift_eq_teichmuller`).
 
 ## References
 
 * L. Hesselholt and I. Madsen, *On the K-theory of local fields*, Ann. of Math. 158 (2003),
   §3.1.
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
+  §1.2.1, Lemma 1.2.3, for the Dwork lift; `TauCeti.RamifiedWittVector.dworkLift` is its ramified
+  analogue.
 -/
 
 public section
@@ -206,3 +225,93 @@ theorem natCast_dvd_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ : R →+*
   rw [ghostComponent_wittVector_truncate, hy _ (Nat.le_of_lt_succ i.isLt), hz]
 
 end TruncatedWittVector
+
+/-! ### The Dwork lift of a Frobenius lift -/
+
+namespace TauCeti.WittVector
+
+open _root_.WittVector
+
+variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+
+local notation "𝕎" => _root_.WittVector p
+
+/-- Dwork's criterion supplies a Witt vector with ghost components `σ^[n] a`: its successive
+congruences are equalities. -/
+private theorem exists_ghostComponent_eq_iterate (σ : R →+* R)
+    (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) (a : R) : ∃ x : 𝕎 R, ∀ n, ghostComponent n x = σ^[n] a := by
+  obtain ⟨x, hx⟩ := (mem_range_ghostMap_iff σ hσ fun n ↦ σ^[n] a).2 fun n ↦ by
+    simp [Function.iterate_succ_apply']
+  exact ⟨x, fun n ↦ by rw [← ghostMap_apply, hx]⟩
+
+/-- A choice of the Witt vector with ghost components `σ^[n] a`, before torsion-freeness makes the
+choice a ring homomorphism. -/
+private noncomputable def dworkFun (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) (a : R) : 𝕎 R :=
+  (exists_ghostComponent_eq_iterate σ hσ a).choose
+
+private theorem ghostComponent_dworkFun (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) (a : R)
+    (n : ℕ) : ghostComponent n (dworkFun σ hσ a) = σ^[n] a :=
+  (exists_ghostComponent_eq_iterate σ hσ a).choose_spec n
+
+/-- **The Dwork lift** of a Frobenius lift. Let `p` be a nonzerodivisor of `R` and `σ` a ring
+endomorphism of `R` lifting the `p`-th power map modulo `p`. The Dwork lift is the ring
+homomorphism `R →+* W(R)` whose `n`-th ghost component is `σ^[n]`; its zeroth coordinate is the
+identity. For `R = W(k)` with `k` perfect of characteristic `p` and `σ` the Witt vector Frobenius,
+it is the coefficient diagonal `W(k) → W(W(k))`. -/
+noncomputable def dworkLift (hp : (p : R) ∈ R⁰) (σ : R →+* R)
+    (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) : R →+* 𝕎 R where
+  toFun := dworkFun σ hσ
+  map_zero' := ghostMap_injective hp <| funext fun n ↦ by
+    simp [ghostMap_apply, ghostComponent_dworkFun]
+  map_one' := ghostMap_injective hp <| funext fun n ↦ by
+    simp [ghostMap_apply, ghostComponent_dworkFun]
+  map_add' a b := ghostMap_injective hp <| funext fun n ↦ by
+    simp [ghostMap_apply, ghostComponent_dworkFun]
+  map_mul' a b := ghostMap_injective hp <| funext fun n ↦ by
+    simp [ghostMap_apply, ghostComponent_dworkFun]
+
+variable (hp : (p : R) ∈ R⁰) (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ σ a - a ^ p)
+
+/-- The `n`-th ghost component of the Dwork lift is the `n`-th iterate of the Frobenius lift. -/
+@[simp]
+theorem ghostComponent_dworkLift (a : R) (n : ℕ) :
+    ghostComponent n (dworkLift hp σ hσ a) = σ^[n] a :=
+  ghostComponent_dworkFun σ hσ a n
+
+/-- The Dwork lift is a section of the zeroth coordinate. -/
+@[simp]
+theorem coeff_zero_dworkLift (a : R) : (dworkLift hp σ hσ a).coeff 0 = a := by
+  simpa [ghostComponent_apply, wittPolynomial_zero] using ghostComponent_dworkLift hp σ hσ a 0
+
+/-- The Dwork lift is the only ring homomorphism `R →+* W(R)` whose `n`-th ghost component is the
+`n`-th iterate of `σ`. -/
+theorem dworkLift_unique (f : R →+* 𝕎 R) (hf : ∀ a n, ghostComponent n (f a) = σ^[n] a) :
+    f = dworkLift hp σ hσ :=
+  RingHom.ext fun a ↦ ghostMap_injective hp <| funext fun n ↦ by
+    rw [ghostMap_apply, ghostMap_apply, hf, ghostComponent_dworkLift]
+
+/-- The Dwork lift intertwines `σ` with the Witt vector Frobenius: `F (s a) = s (σ a)`. -/
+@[simp]
+theorem frobenius_dworkLift (a : R) : frobenius (dworkLift hp σ hσ a) = dworkLift hp σ hσ (σ a) :=
+  ghostMap_injective hp <| funext fun n ↦ by
+    rw [ghostMap_apply, ghostMap_apply, ghostComponent_frobenius, ghostComponent_dworkLift,
+      ghostComponent_dworkLift, Function.iterate_succ_apply]
+
+/-- On an element `a` with `σ a = a ^ p`, the Dwork lift is the Teichmüller representative. -/
+theorem dworkLift_eq_teichmuller {a : R} (ha : σ a = a ^ p) :
+    dworkLift hp σ hσ a = teichmuller p a :=
+  ghostMap_injective hp <| funext fun n ↦ by
+    rw [ghostMap_apply, ghostMap_apply, ghostComponent_dworkLift, ghostComponent_teichmuller]
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Function.iterate_succ_apply', ih, map_pow, ha, ← pow_mul, pow_succ']
+
+/-- The Dwork lift is natural for ring homomorphisms intertwining the Frobenius lifts. -/
+theorem map_dworkLift (hpS : (p : S) ∈ S⁰) (τ : S →+* S) (hτ : ∀ b, (p : S) ∣ τ b - b ^ p)
+    (f : R →+* S) (hf : Function.Semiconj f σ τ) (a : R) :
+    map f (dworkLift hp σ hσ a) = dworkLift hpS τ hτ (f a) :=
+  ghostMap_injective hpS <| funext fun n ↦ by
+    rw [ghostMap_apply, ghostMap_apply, ghostComponent_map, ghostComponent_dworkLift,
+      ghostComponent_dworkLift, (hf.iterate_right n).eq]
+
+end TauCeti.WittVector

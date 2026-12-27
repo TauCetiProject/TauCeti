@@ -14,7 +14,8 @@ import TauCeti.Algebra.Polynomial.Bivariate.Basic
 # Evaluation of a bivariate polynomial in meromorphic functions
 
 At a point where two meromorphic functions on a connected Riemann surface take finite values,
-evaluation commutes with substitution into a complex bivariate polynomial.
+evaluation commutes with substitution into a bivariate polynomial over a commutative semiring
+acting on `ℂ`.
 
 ## Provenance
 
@@ -35,21 +36,26 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
   [ConnectedSpace S]
 
 /-- If both meromorphic functions take finite values at a point, evaluating a bivariate
-polynomial at those functions gives the polynomial in the two values there. -/
-theorem aevalAeval_apply_of_eq_coe {f g : MeromorphicFunction S} {t : S}
-    {x y : ℂ} (hf : f t = x) (hg : g t = y) (p : ℂ[X][Y]) :
+polynomial at those functions gives the polynomial in the two values there. The coefficient
+ring acts through the complex constants. -/
+theorem aevalAeval_apply_of_eq_coe {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    [Algebra R (MeromorphicFunction S)] [IsScalarTower R ℂ (MeromorphicFunction S)]
+    {f g : MeromorphicFunction S} {t : S}
+    {x y : ℂ} (hf : f t = x) (hg : g t = y) (p : R[X][Y]) :
     aevalAeval f g p t = (aevalAeval x y p : ℂ) := by
   let A := holomorphicSubalgebra ({t} : Set S)
   let F : A := ⟨f, by simp [A, mem_holomorphicSubalgebra, hf]⟩
   let G : A := ⟨g, by simp [A, mem_holomorphicSubalgebra, hg]⟩
-  let e := evalFiniteOn (Set.mem_singleton t)
+  let e := (evalFiniteOn (Set.mem_singleton t)).restrictScalars R
   let v := aevalAeval F G p
   have hv : (v : MeromorphicFunction S) t = (e v : ℂ) := by
-    rw [evalFiniteOn_apply, coe_finitePart
+    rw [AlgHom.restrictScalars_apply, evalFiniteOn_apply, coe_finitePart
       ((mem_holomorphicSubalgebra.mp v.property) t (Set.mem_singleton t))]
   have h : aevalAeval f g p = (v : MeromorphicFunction S) := by
-    simpa only [Subalgebra.val_apply, F, G, v] using aevalAeval_algHom_apply A.val F G p
+    simpa only [AlgHom.restrictScalars_apply, Subalgebra.val_apply, F, G, v] using
+      aevalAeval_algHom_apply (A.val.restrictScalars R) F G p
   rw [h, hv, ← aevalAeval_algHom_apply e F G p]
-  simp only [e, evalFiniteOn_apply, F, G, finitePart_of_eq_coe hf, finitePart_of_eq_coe hg]
+  simp only [e, AlgHom.restrictScalars_apply, evalFiniteOn_apply, F, G,
+    finitePart_of_eq_coe hf, finitePart_of_eq_coe hg]
 
 end TauCeti.RiemannSurface.MeromorphicFunction

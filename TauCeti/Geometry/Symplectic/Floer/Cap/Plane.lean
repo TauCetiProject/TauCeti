@@ -77,10 +77,14 @@ plane is counted
 
 * `TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`: the end loops of a continuous family
   of planes trace a continuous family of free homotopies of loops, whose asymptotic loops may move.
+* `TauCeti.Floer.PSSPlane.exists_continuous_rawCap_family`: the caps of a continuous family of
+  planes are the classes of a continuous family of paths of loops.
 * `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
   continuous family of planes with a fixed asymptotic loop.
+* `TauCeti.Floer.PSSPlane.exists_isSmoothBasedCap`: the asymptotic loop of a plane has a smooth
+  based cap, if the end loops converge to a smooth loop through a chart.
 * `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
   `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`: a plane glued into an input of a seamed
   pair of pants gives a seamed cylinder.
@@ -266,6 +270,34 @@ theorem continuous_endLoopHomotopy_family (p : PSSPlane) {Λ : Type*} [Topologic
       fun q ↦ (Path.refl_apply _ q.2).symm) hγc
     (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hU.continuousAt _) Hγ
 
+/-- **The caps of a continuous family of planes are the classes of a continuous family of paths of
+loops.** For maps `u μ` of the plane as in
+`TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`, whose end loops converge to the loops
+`γ μ`, there are paths `e μ` from `γ μ` to the constant loops, continuous jointly in the member and
+their two variables, whose classes are the raw caps of the `u μ`. -/
+theorem exists_continuous_rawCap_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} (hU : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2)
+    (hu : ∀ μ, Continuous (u μ)) {y : Λ → X} {γ : ∀ μ, Path (y μ) (y μ)}
+    (hγc : Continuous fun w : Λ × unitInterval ↦ γ w.1 w.2)
+    (hγ : ∀ μ (t : unitInterval), Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ))
+      (𝓝 (γ μ t)))
+    (Hγ : ∀ μ (t : unitInterval), Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
+    ∃ e : ∀ μ, Path (γ μ) (Path.refl (y μ)),
+      (Continuous fun x : Λ × unitInterval × unitInterval ↦ e x.1 x.2.1 x.2.2) ∧
+      ∀ μ, p.rawCap (hu μ) (hγ μ) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
+  -- Each cap is the trivial cap at the image of the pole transported along the end loops.
+  obtain ⟨e, he, hE⟩ := RawCap.exists_continuous_transportAlong_fromPath_mk
+    (fun μ ↦ Path.refl (Path.refl (u μ 0)))
+    ((hU.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+      fun _ ↦ by simp)
+    (fun μ ↦ p.endLoopHomotopy (hu μ) (hγ μ)) (p.continuous_endLoopHomotopy_family hU hu hγc hγ Hγ)
+  refine ⟨e, he.comp (f := fun x : Λ × unitInterval × unitInterval ↦ ((x.1, x.2.1), x.2.2))
+    (by fun_prop), fun μ ↦ ?_⟩
+  rw [rawCap_def]
+  exact hE μ
+
 /-- **The cap of a plane is constant along a continuous family of planes** with a fixed
 asymptotic loop. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the plane, continuous jointly in `μ` and
 the point, whose end loops converge to the loop `γ`, jointly with the angular coordinate and
@@ -308,6 +340,30 @@ theorem contMDiff_endLoopMap (p : PSSPlane) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (p.endLoopMap u) :=
   hu.comp ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
     ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)).contMDiff
+
+/-- **A plane converging along its end caps its asymptotic loop smoothly.** If the end loops of a
+continuous plane `u` converge to `γ`, and converge pointwise through a chart `Φ` to a smooth
+periodic `ξ`, then `γ = Φ⁻¹ ∘ ξ` is smooth, and it is null-homotopic since `u` caps it, so `γ` has a
+smooth based cap. -/
+theorem exists_isSmoothBasedCap [FiniteDimensional ℝ E] [I.Boundaryless]
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {y : M} {γ : Path y y}
+    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V} (p : PSSPlane)
+    (hu : Continuous u)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Function.Periodic ξ 1)
+    (hξΦ : ∀ t, ξ t ∈ Φ.target) (hsrc : ∀ t, ∀ᶠ s in atTop, p.endLoopMap u (s, t) ∈ Φ.source)
+    (hconv : ∀ t, Tendsto (fun s ↦ Φ (p.endLoopMap u (s, t))) atTop (𝓝 (ξ t))) :
+    ∃ w, IsSmoothBasedCap I γ w := by
+  refine exists_isSmoothBasedCap_iff.2 ⟨RawCap.nonempty_iff.1 ⟨p.rawCap hu hγ⟩,
+    fun t ↦ Φ.symm (ξ t), Φ.symm.contMDiffOn.comp_contMDiff hξ.contMDiff hξΦ,
+    fun t ↦ by simp only [hξp t], fun t ↦ ?_⟩
+  -- Along the end, `u` is `Φ⁻¹` of `Φ ∘ u`, which tends to `ξ`.
+  refine tendsto_nhds_unique (((Φ.symm.contMDiffOn.continuousOn.continuousAt
+    (Φ.open_target.mem_nhds (hξΦ t))).tendsto.comp (hconv t)).congr' ?_)
+    ((hγ t).comp (tendsto_id.prodMk tendsto_const_nhds))
+  filter_upwards [hsrc t] with s hs
+  exact Φ.left_inv hs
 
 end Smooth
 

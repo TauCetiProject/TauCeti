@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -89,6 +90,13 @@ open scoped Distributions BoundedContinuousFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
+
+/-- Scalar multiplication by a constant `c : R` is continuous on test functions whenever it is
+continuous on `F` and commutes with real scalar multiplication. -/
+instance {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] : ContinuousConstSMul R 𝓓^{n}(Ω, F) where
+  continuous_const_smul c :=
+    (postcompCLM (𝕜 := ℝ) (c • ContinuousLinearMap.id ℝ F)).continuous
 
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
@@ -261,7 +269,7 @@ noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSp
   have hs := tsupport_comp_subset_preimage (ψ : E → F) hfp.continuous
   ⟨ψ ∘ f, (ψ.contDiff.comp_contDiffOn hf).contDiff_of_tsupport_subset
       (Ω.isOpen.preimage hfp.continuous) (hs.trans (Set.preimage_mono ψ.tsupport_subset)),
-    (hfp.isCompact_preimage ψ.hasCompactSupport.isCompact).of_isClosed_subset isClosed_closure hs,
+    ψ.hasCompactSupport.comp_isProperMap hfp,
     hs.trans ((Set.preimage_mono ψ.tsupport_subset).trans hΩ)⟩
 
 /-- The composite of a test function `ψ` with a proper map `f` is the function `ψ ∘ f`. -/

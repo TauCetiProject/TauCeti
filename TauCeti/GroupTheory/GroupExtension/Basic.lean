@@ -19,8 +19,12 @@ This file provides operations on an existing group extension.
 
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
+* `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
+  when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term.
+* `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
+  term is surjective.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -50,6 +54,13 @@ universe u v w
 namespace GroupExtension
 
 variable {N : Type u} {E : Type v} {G : Type w} [Group N] [Group E] [Group G]
+
+/-- An element of the total group projects to `1` exactly when it comes from the kernel. -/
+@[to_additive /-- An element of the total group projects to `0` exactly when it comes from the
+kernel. -/]
+theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
+    S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
+  rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
@@ -83,6 +94,16 @@ term. -/
 theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.card G := by
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
+
+/-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
+surjective. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is trivial, the inclusion of the kernel
+  term is surjective. -/]
+theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Surjective S.inl :=
+  fun w ↦ by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
@@ -369,6 +390,33 @@ theorem conjAct_eq_one_of_le_center (h : S.inl.range ≤ Subgroup.center E) (e :
 theorem conj_inl_of_le_center (h : S.inl.range ≤ Subgroup.center E) (m : M) (e : E) :
     e * S.inl m * e⁻¹ = S.inl m :=
   mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (h ⟨m, rfl⟩) e)
+
+variable (S) in
+/-- **An extension whose kernel has no nontrivial automorphism is central**: conjugation by an
+element of `E` is an automorphism of the kernel, hence the identity. This applies in particular to
+every extension with a kernel of order two. -/
+theorem range_inl_le_center_of_subsingleton_mulAut [Subsingleton (MulAut M)] :
+    S.inl.range ≤ Subgroup.center E := by
+  rintro _ ⟨m, rfl⟩
+  refine Subgroup.mem_center_iff.2 fun e => ?_
+  rw [← mul_inv_eq_iff_eq_mul, ← GroupExtension.inl_conjAct_comm,
+    Subsingleton.elim (S.conjAct e) 1, MulAut.one_apply]
+
+variable (S) in
+/-- **An automorphism stabilising a kernel without nontrivial automorphisms fixes it pointwise**:
+if the kernel of an extension has no nontrivial automorphism, then an automorphism of `E` that maps
+the kernel onto itself restricts to the identity on it. This applies in particular to every
+extension with a kernel of order two. -/
+theorem apply_inl_of_subsingleton_mulAut [Subsingleton (MulAut M)] {α : MulAut E}
+    (hα : S.inl.range.map (α : E →* E) = S.inl.range) (m : M) : α (S.inl m) = S.inl m := by
+  -- The restriction of `α` to the kernel, as an automorphism `β` of `M`.
+  have hf : Function.Injective ((α : E →* E).comp S.inl) := α.injective.comp S.inl_injective
+  have hr : ((α : E →* E).comp S.inl).range = S.inl.range := by rw [← MonoidHom.map_range, hα]
+  let β : MulAut M := (MonoidHom.ofInjective hf).trans
+    ((MulEquiv.subgroupCongr hr).trans (MonoidHom.ofInjective S.inl_injective).symm)
+  have h : S.inl (β m) = α (S.inl m) := by
+    simp [β, MonoidHom.apply_ofInjective_symm, MonoidHom.ofInjective_apply]
+  rw [← h, Subsingleton.elim β 1, MulAut.one_apply]
 
 variable (S) in
 /-- The extension `S` conjugates its kernel by the ambient action of `G` on `M`. When the kernel

@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cohomology
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Pullback
 public import TauCeti.Topology.Sheaves.Exact
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -117,6 +118,8 @@ constructed here. The comparison of `C^∞(-, AddCircle p)` with Mathlib's multi
   kernel of the stalk map exactly when it is the germ of such a function.
 * `TauCeti.smoothSheafAddCommGroup.exponentialShortComplex_shortExact`: the smooth exponential
   sequence is a short exact sequence of sheaves.
+* `TauCeti.smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom`: the map
+  `n ↦ n • p` commutes with pullback of functions along a smooth map.
 * `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective`,
   `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective` and
   `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_bijective`: its connecting maps in
@@ -321,6 +324,36 @@ theorem ofLocallyConstant_app_apply {U : Opens (TopCat.of M)} (n : LocallyConsta
     @DFunLike.coe (no_index C^∞⟮IM, U; 𝓘(ℝ), ℝ⟯) (no_index ↥U) (fun _ ↦ ℝ) _
         (no_index ((ofLocallyConstant IM M p).hom.app (op U) n)) x = n x • p :=
   (rfl)
+
+section Pullback
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] {HN : Type*}
+  [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type} [TopologicalSpace N]
+  [ChartedSpace HN N]
+
+omit [Fact (0 < p)] in
+variable {IM M p} in
+/-- **`n ↦ n • p` commutes with pullback.** For a smooth map `f : N → M`, pulling a locally
+constant integer-valued function back along `f` and then mapping it to `n • p` is mapping it to
+`n • p` and then pulling the smooth real function back along `f`. -/
+theorem ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom {f : N → M}
+    (hf : ContMDiff IN IM ∞ f) :
+    (ofLocallyConstant IM M p).hom ≫ (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom =
+      (TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ ≫
+        (TopCat.Presheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).map
+          (ofLocallyConstant IN N p).hom := by
+  refine NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (n : LocallyConstant U.unop ℤ) ↦
+    ContMDiffMap.ext fun x ↦ ?_
+  -- `rw` cannot match the pointwise lemmas inside the composite components, whose types only
+  -- agree up to unfolding, so both sides are evaluated by chaining the lemmas themselves.
+  refine (((hf.smoothSheafAddCommGroupHom_hom_app_apply _ x).trans
+    (ofLocallyConstant_app_apply _ _)).trans ?_).trans
+      (ofLocallyConstant_app_apply (p := p) _ x).symm
+  congr 1
+  exact (LocallyConstant.congr_fun
+    ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap_app_apply U n) x).symm
+
+end Pullback
 
 /-- The composite `ℤ_M ⟶ C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` vanishes: `n • p` has zero class
 modulo `pℤ`. -/

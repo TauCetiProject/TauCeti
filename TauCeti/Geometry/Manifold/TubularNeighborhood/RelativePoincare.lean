@@ -88,7 +88,7 @@ private theorem exists_tube (f : SmoothEmbedding I J ∞ M N) {O : Set N} (hO : 
   let P := EuclideanSpace ℝ (Fin (Module.finrank ℝ V - Module.finrank ℝ E))
   have hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E := by simp [P]
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  obtain ⟨W, hWO, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
+  obtain ⟨W, hWO, Φ, hΦ, -⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)

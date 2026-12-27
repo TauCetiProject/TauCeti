@@ -124,10 +124,10 @@ private theorem eq_sum_morseCrossProduct_torusSlice (hδ' : 0 < δ')
       →₀ R) →ₗ[R] R) :
     Φ = ∑ j : Fin 2, morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
           (torusSlice hX hY Φ (circleCosTwoMaxCrit δ' r' j))
-          (Finsupp.lapply (circleCosTwoMaxCrit δ' r' j)) +
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) +
         ∑ j : Fin 2, morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
           (torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j))
-          (Finsupp.lapply (circleCosTwoMinCrit δ' r' j)) := by
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j)) := by
   classical
   refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
   obtain ⟨⟨x, y⟩, rfl⟩ :=
@@ -152,17 +152,18 @@ private theorem comp_signedMorseBoundary_prod_eq_sum_torusSlice (hδ' : 0 < δ')
         (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R =
       ∑ j : Fin 2, morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
           (torusSlice hX hY Φ (circleCosTwoMaxCrit δ' r' j) ∘ₗ hX.signedMorseBoundary 𝔬 hf R)
-          (Finsupp.lapply (circleCosTwoMaxCrit δ' r' j)) +
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) +
         ∑ j : Fin 2, (morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
           (torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j) ∘ₗ hX.signedMorseBoundary 𝔬 hf R)
-          (Finsupp.lapply (circleCosTwoMinCrit δ' r' j)) -
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j)) -
           morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
             (torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j))
-            (Finsupp.lapply (circleCosTwoMinCrit δ' r' j) ∘ₗ hY.signedMorseBoundary 𝔬' hg R)) := by
+            (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j) ∘ₗ
+              hY.signedMorseBoundary 𝔬' hg R)) := by
   have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
   have hYs := hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)
   -- The dual forms of the maxima have top degree, so they vanish on boundaries.
-  have htop (j : Fin 2) : Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ' r' j) ∘ₗ
+  have htop (j : Fin 2) : FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j) ∘ₗ
       hY.signedMorseBoundary 𝔬' hg R = 0 :=
     comp_signedMorseBoundary_eq_zero_of_finrank_le (finrank_self ℝ).le
       fun _ hq ↦ lapply_circleCosTwoMaxCrit_single_eq_zero hδ' j hq
@@ -256,7 +257,7 @@ private theorem exists_sub_smul_morseCrossProduct_signedMorseAugmentation_mem_ra
   have hCe (k : Fin 2) : torusSlice hX hY Ψ (circleCosTwoMaxCrit δ' r' k) = κ k • ε :=
     eq_smul_signedMorseAugmentation_circleCosTwo hδ hX 𝔬 hf (hC k) (hCd k)
   -- So `Ψ = ε × b` for `b = Σₖ κₖ p'ₖ*`, a form of degree one.
-  set b := ∑ k : Fin 2, κ k • Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ' r' k)
+  set b := ∑ k : Fin 2, κ k • FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' k)
   have hb (q : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r'))
       (hq : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') q ≠ 1) : b (Finsupp.single q 1) = 0 := by
     have hq' (j : Fin 2) : q ≠ circleCosTwoMaxCrit δ' r' j := by
@@ -289,13 +290,13 @@ private theorem exists_sum_smul_lapply_eq_smul_signedMorseAugmentation (hδ' : 0
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R = 0) :
     ∃ κ : R, ∑ j : Fin 2, torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j)
         (hX.signedMorseFundamentalChain 𝔬 oS hf R) •
-        Finsupp.lapply (R := R) (M := R) (circleCosTwoMinCrit δ' r' j) =
+        FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j) =
       κ • 𝔬'.signedMorseAugmentation R := by
   classical
   have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
   set q' := circleCosTwoMinCrit δ' r'
   set Λ := ∑ j : Fin 2, torusSlice hX hY Φ (q' j) (hX.signedMorseFundamentalChain 𝔬 oS hf R) •
-    Finsupp.lapply (R := R) (M := R) (q' j)
+    FunLike.evalLinearMap R (_ →₀ R) (q' j)
   have hΛ (y : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r'))
       (hy : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') y ≠ 0) : Λ (Finsupp.single y 1) = 0 := by
     have hy' (j : Fin 2) : y ≠ q' j := by
@@ -312,9 +313,9 @@ private theorem exists_sum_smul_lapply_eq_smul_signedMorseAugmentation (hδ' : 0
     simp only [Fin.sum_univ_two, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
       morseCrossProduct_apply_symm_tmul,
       hXs.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf, map_zero,
-      zero_mul, zero_add, zero_sub, LinearMap.zero_apply, Finsupp.lapply_apply] at h
+      zero_mul, zero_add, zero_sub, LinearMap.zero_apply, FunLike.evalLinearMap_apply] at h
     simp only [Λ, Fin.sum_univ_two, LinearMap.comp_apply, LinearMap.add_apply,
-      LinearMap.smul_apply, Finsupp.lapply_apply, LinearMap.zero_apply, smul_eq_mul,
+      LinearMap.smul_apply, FunLike.evalLinearMap_apply, LinearMap.zero_apply, smul_eq_mul,
       Finsupp.lsingle_apply]
     linear_combination -h
   exact ⟨_, eq_smul_signedMorseAugmentation_circleCosTwo hδ' hY 𝔬' hg hΛ hΛ₀⟩
@@ -395,19 +396,19 @@ private theorem exists_sub_smul_morseCrossProduct_sub_comp_apply_eq_zero (hδ : 
     (α := torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j) - τ j • u)
     (fun p hp ↦ by simp [hA j p hp, hu p hp]) (by simp [hτ, hu₁])
   choose η hηdeg hAη using hη
-  refine ⟨κ, ∑ j : Fin 2, μ (η j) (Finsupp.lapply (circleCosTwoMinCrit δ' r' j)),
+  refine ⟨κ, ∑ j : Fin 2, μ (η j) (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j)),
     fun x y hxy ↦ ?_⟩
   -- What is left is `Σⱼ Φ(·, p'ⱼ) × p'ⱼ* - Σⱼ ηⱼ × (q'ⱼ* ∘ ∂)`.
   have hA' (j : Fin 2) : torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j) =
       τ j • u + η j ∘ₗ hX.signedMorseBoundary 𝔬 hf R := by
     rw [← hAη j]; abel
   have hΨ : Φ - κ • μ u (𝔬'.signedMorseAugmentation R) - (∑ j : Fin 2, μ (η j)
-      (Finsupp.lapply (circleCosTwoMinCrit δ' r' j))) ∘ₗ (hX.prod hY).signedMorseBoundary
-        (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+      (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j))) ∘ₗ
+        (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
         (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R =
       ∑ j : Fin 2, μ (torusSlice hX hY Φ (circleCosTwoMaxCrit δ' r' j))
-          (Finsupp.lapply (circleCosTwoMaxCrit δ' r' j)) -
-        ∑ j : Fin 2, μ (η j) (Finsupp.lapply (circleCosTwoMinCrit δ' r' j) ∘ₗ
+          (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ' r' j)) -
+        ∑ j : Fin 2, μ (η j) (FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMinCrit δ' r' j) ∘ₗ
           hY.signedMorseBoundary 𝔬' hg R) := by
     rw [← map_smul, ← hκ]
     conv_lhs => rw [eq_sum_morseCrossProduct_torusSlice (hX := hX) (hY := hY) hδ' Φ]
@@ -575,7 +576,7 @@ theorem span_range_homologyπ_circleCosTwo_eq_top (hδ : 0 < δ) (hδ' : 0 < δ'
   obtain ⟨z, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ 1 x
   obtain ⟨s, t, y, hy⟩ :=
     exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circleCosTwo hX hY 𝔬 𝔬' hf
-      hg hMS hδ hδ' oS α β hα hβ _ (HomologicalComplex.iCycles_d_apply _ 1 2 z)
+      hg hMS hδ hδ' oS α β hα hβ _ (HomologicalComplex.moduleCat_d_iCycles_apply _ 1 2 z)
   -- The class of `z - s z₁ - t z₂` vanishes, since its underlying cocycle is the coboundary `δy`.
   have h := (HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ (m := 0) (by simp)
     (z - s • z₁ - t • z₂)).2 ⟨y, by

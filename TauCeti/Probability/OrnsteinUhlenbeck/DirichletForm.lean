@@ -78,7 +78,7 @@ private theorem integral_mul_fderiv_fderiv_sub_apply_mul [DecidableEq ι]
   have hprod (x : EuclideanSpace ℝ ι) : fderiv ℝ (fun y ↦ f y * fderiv ℝ g y e) x e =
       fderiv ℝ f x e * fderiv ℝ g x e + f x * fderiv ℝ (fderiv ℝ g) x e e := by
     rw [fderiv_fun_mul (hf x) (hdg x), fderiv_clm_apply (hg x) (differentiableAt_const _)]
-    simp only [fderiv_fun_const, Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add, add_apply,
+    simp only [fderiv_fun_const, ContinuousLinearMap.comp_zero, zero_add, add_apply,
       smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul]
     ring
   -- Stein's identity `∫ xᵢ h dγ = ∫ ∂ᵢ h dγ` for `γ = N(0, I)`, with `h = f ∂ᵢ g`.

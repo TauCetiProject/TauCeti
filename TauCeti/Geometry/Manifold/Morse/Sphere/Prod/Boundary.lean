@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedUniqueExtremum
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Prod.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Orientation.Prod
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 
 /-!
 # The Morse complexes of the sum of two height functions on a product of spheres

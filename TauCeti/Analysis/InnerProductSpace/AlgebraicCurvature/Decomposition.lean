@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSqua
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Multilinear.CurvatureDimThree
 
 /-!
@@ -154,6 +155,26 @@ theorem ricciEndomorphism_apply (r : FourTensor V) :
 /-- Pairing `ricciEndomorphism r u` with `v` recovers `ricci r u v`. -/
 @[simp] theorem inner_ricciEndomorphism_left (r : FourTensor V) (u v : V) :
     ⟪ricciEndomorphism r u, v⟫ = ricci r u v := (ricci r).inner_bilinFormToEnd_left u v
+
+/-- Contracting the first slot against Ricci in an orthonormal basis applies the Ricci
+endomorphism in that slot. -/
+theorem sum_ricci_mul_first {ι : Type*} [Fintype ι]
+    (r : FourTensor V) (e : OrthonormalBasis ι ℝ V) (u v z w : V) :
+    (∑ i, ricci r u (e i) * r ![e i, v, z, w]) = r ![ricciEndomorphism r u, v, z, w] := by
+  simpa only [ContinuousMultilinearMap.toContinuousLinearMap_apply, Matrix.update_vec4_zero,
+    ricciEndomorphism_apply] using
+    (ricci r).sum_mul_apply_eq_apply_bilinFormToEnd e u
+      (r.toContinuousLinearMap ![u, v, z, w] 0)
+
+/-- Contracting the second slot against Ricci in an orthonormal basis applies the Ricci
+endomorphism in that slot. -/
+theorem sum_ricci_mul_second {ι : Type*} [Fintype ι]
+    (r : FourTensor V) (e : OrthonormalBasis ι ℝ V) (u v z w : V) :
+    (∑ i, ricci r v (e i) * r ![u, e i, z, w]) = r ![u, ricciEndomorphism r v, z, w] := by
+  simpa only [ContinuousMultilinearMap.toContinuousLinearMap_apply, Matrix.update_vec4_one,
+    ricciEndomorphism_apply] using
+    (ricci r).sum_mul_apply_eq_apply_bilinFormToEnd e v
+      (r.toContinuousLinearMap ![u, v, z, w] 1)
 
 /-- Lowering `ricciEndomorphism r` with `innerₗ V` recovers `ricci r`. -/
 @[simp] theorem innerₗ_comp_ricciEndomorphism (r : FourTensor V) :

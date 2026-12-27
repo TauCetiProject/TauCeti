@@ -163,6 +163,6 @@ theorem StronglyContinuousSemigroup.apply_eq_exp_smul_of_generator_eq_smul
     (hx : S.generator x = μ • (x : X)) (t : NNReal) :
     S t x = Real.exp (μ * t) • (x : X) := by
   rw [← S.realOperator_coe]
-  exact S.realOperator_apply_eq_exp_smul_of_generator_eq_smul x hx t.property
+  exact S.realOperator_apply_eq_exp_smul_of_generator_eq_smul x hx t.val_nonneg
 
 end TauCeti.Semigroups

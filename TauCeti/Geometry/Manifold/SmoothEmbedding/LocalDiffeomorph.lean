@@ -147,6 +147,21 @@ theorem val_comp_codRestrict [IsManifold J n N] (f : SmoothEmbedding I J n M N)
     (U : Opens N) (h : ∀ x, f x ∈ U) : Subtype.val ∘ f.codRestrict U h = f :=
   funext (f.val_codRestrict_apply U h)
 
+/-- Corestricting a smooth embedding to an open subset does not change its differential. -/
+@[simp]
+theorem mfderiv_codRestrict_apply [IsManifold J n N] (f : SmoothEmbedding I J n M N)
+    (U : Opens N) (h : ∀ x, f x ∈ U) (x : M) (v : TangentSpace I x) :
+    mfderiv I J (f.codRestrict U h) x v = mfderiv I J f x v := by
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, val_comp_codRestrict]
+
+/-- The points of the open subset `U` lying on the image of `f` form the image of the
+corestriction of `f` to `U`; the bundled form of `Set.range_codRestrict`. -/
+theorem preimage_val_range_eq_range_codRestrict [IsManifold J n N]
+    (f : SmoothEmbedding I J n M N) (U : Opens N) (h : ∀ x, f x ∈ U) :
+    Subtype.val ⁻¹' range f = range (f.codRestrict U h) := by
+  rw [codRestrict, coe_ofIsSmoothEmbedding]
+  exact (range_codRestrict h).symm
+
 /-- A smooth embedding restricted to an open subset `U` of its source. -/
 def restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
     SmoothEmbedding I J n U N :=

@@ -16,7 +16,8 @@ public import Mathlib.Logic.Equiv.Sum
 A subtype of the lexicographic sum `α ⊕ₗ β` is order isomorphic to the lexicographic sum of its
 part in `α` and its part in `β`: `OrderIso.subtypeSumLex`. This is the order version of Mathlib's
 `Equiv.subtypeSum`. For finite ordinals, `OrderIso.sumLexFinSuccAbove` removes one
-index from each summand using `finSuccAboveOrderIso`.
+index from each summand using `finSuccAboveOrderIso`, and `OrderIso.finSuccSumLex` splits
+`Fin (k + 1)` into its first element and the remaining `k` elements.
 -/
 
 public section
@@ -93,5 +94,45 @@ theorem sumLexFinSuccAbove_apply {m n : ℕ} (i : Fin (m + 1)) (j : Fin (n + 1))
       finSuccAboveOrderIso_apply, ofLex_toLex, Sum.map_inl, Sum.map_inr] <;>
     rw [← OrderIso.coe_toEquiv] <;>
     simp only [Equiv.subtypeEquivRight_apply]
+
+-- Exposed: downstream families indexed through this isomorphism are compared by unfolding it on
+-- `toLex (Sum.inl ())` and `toLex (Sum.inr j)`.
+/-- `Fin (k + 1)` as the lexicographic sum of its first element and the remaining `k` elements.
+Both directions are defined by cases, so that `0` corresponds to the left summand and `j.succ` to
+`j` in the right summand by definition. -/
+@[expose]
+def finSuccSumLex (k : ℕ) : Fin (k + 1) ≃o Unit ⊕ₗ Fin k where
+  toFun := Fin.cases (toLex (Sum.inl ())) fun j ↦ toLex (Sum.inr j)
+  invFun s := Sum.elim (fun _ ↦ 0) Fin.succ (ofLex s)
+  left_inv i := by cases i using Fin.cases <;> rfl
+  right_inv s := by rcases s with (_ | j) <;> rfl
+  map_rel_iff' {i j} := by
+    cases i using Fin.cases <;> cases j using Fin.cases
+    · exact iff_of_true le_rfl le_rfl
+    · exact iff_of_true (Sum.Lex.inl_le_inr _ _) (Fin.zero_le _)
+    · exact iff_of_false Sum.Lex.not_inr_le_inl (Fin.succ_pos _).not_ge
+    · exact Sum.Lex.inr_le_inr_iff.trans Fin.succ_le_succ_iff.symm
+
+/-- `OrderIso.finSuccSumLex` sends `0` to the left summand. -/
+@[simp]
+theorem finSuccSumLex_zero (k : ℕ) : finSuccSumLex k 0 = toLex (Sum.inl ()) :=
+  (rfl)
+
+/-- `OrderIso.finSuccSumLex` sends `j.succ` to `j` in the right summand. -/
+@[simp]
+theorem finSuccSumLex_succ {k : ℕ} (j : Fin k) : finSuccSumLex k j.succ = toLex (Sum.inr j) :=
+  (rfl)
+
+/-- The inverse of `OrderIso.finSuccSumLex` sends the left summand to `0`. -/
+@[simp]
+theorem finSuccSumLex_symm_inl (k : ℕ) (u : Unit) :
+    (finSuccSumLex k).symm (toLex (Sum.inl u)) = 0 :=
+  (rfl)
+
+/-- The inverse of `OrderIso.finSuccSumLex` sends `j` in the right summand to `j.succ`. -/
+@[simp]
+theorem finSuccSumLex_symm_inr {k : ℕ} (j : Fin k) :
+    (finSuccSumLex k).symm (toLex (Sum.inr j)) = j.succ :=
+  (rfl)
 
 end OrderIso

@@ -21,7 +21,6 @@ import TauCeti.Topology.CWComplex.Comparison
 import TauCeti.Topology.Homotopy.Extension.Basepoint
 import TauCeti.Topology.Homotopy.Extension.CWComplex
 import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
-import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 
 /-!
 # Maps from a CW space into an aspherical space
@@ -174,8 +173,7 @@ theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsinglet
   -- Replace `X` by a homotopy equivalent CW complex `D`, which is Hausdorff.
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
   have : PathConnectedSpace D := e.pathConnectedSpace
-  let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
-    MulEquiv.ofBijective (map e.toFun x) (e.fundamentalGroup_map_bijective x)
+  let eπ := e.fundamentalGroupMulEquiv x
   -- Replace `Y` by `ULift Y`, in the universe `max u v`.
   let eY : Y ≃ₜ ULift.{u} Y := Homeomorph.ulift.symm
   let down : C(ULift.{u} Y, Y) := eY.symm.toContinuousMap
@@ -186,7 +184,7 @@ theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsinglet
   have h := map_fundamentalGroupMulEquivOfPath down γ (map f (e.toFun x) (eπ a))
   simp only [hγ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at h
   rw [← mapOfEq_rfl down] at h
-  simp only [map_comp, MonoidHom.comp_apply]
+  simp only [map_comp, MonoidHom.comp_apply, ← e.fundamentalGroupMulEquiv_apply x]
   exact h.symm.trans ((homeomorphMulEquiv_symm_apply eY y _).symm.trans
     ((homeomorphMulEquiv eY y).symm_apply_apply (φ a)))
 
@@ -229,13 +227,11 @@ theorem exists_mapOfEq_of_cwType
     ∃ (f : C(X, Y)) (hf : f x = y), mapOfEq f hf = φ := by
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
   have : PathConnectedSpace D := e.pathConnectedSpace
-  let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
-    MulEquiv.ofBijective (mapOfEq e.toFun rfl)
-      (e.isWeakHomotopyEquivalence.mapOfEq_bijective rfl)
+  let eπ := e.fundamentalGroupMulEquiv x
   obtain ⟨f, hf, hfπ⟩ := exists_mapOfEq hY (φ.comp eπ.symm.toMonoidHom)
   refine ⟨f.comp e.toFun, by rw [ContinuousMap.comp_apply, hf], MonoidHom.ext fun a ↦ ?_⟩
-  rw [← mapOfEq_comp f e.toFun rfl hf a, hfπ, MonoidHom.comp_apply]
-  exact congrArg φ (eπ.symm_apply_apply a)
+  rw [← mapOfEq_comp f e.toFun rfl hf a, hfπ, MonoidHom.comp_apply, mapOfEq_rfl]
+  exact congrArg φ (eπ.symm_apply_eq.2 (e.fundamentalGroupMulEquiv_apply x a).symm)
 
 section CW
 

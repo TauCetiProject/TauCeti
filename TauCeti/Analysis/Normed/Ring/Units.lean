@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Tactic.Linarith
 
 /-!
 # Units of normed rings
@@ -18,7 +20,9 @@ In a normed ring with summable geometric series, the units form an open subspace
 inversion (`NormedRing.instIsOpenUnits`), so the results of
 `TauCeti.Topology.Algebra.IsOpenUnits` and `TauCeti.Topology.Algebra.Ring.MaximalIdeals` apply:
 `Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
-closed.
+closed. Inversion is continuous on the set of units of any seminormed ring
+(`NormedRing.continuousOn_inverse`), so the units have the subspace topology
+(`NormedRing.isEmbedding_unitsVal`).
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
@@ -38,8 +42,14 @@ If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the 
 satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
-near `1`). Summability of geometric series
-ensures that `u + D` is a unit under this relative smallness condition.
+near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
+
+For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
+(`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
+`Units.norm_commutator_sub_one_le` gives `‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`.
+If also `‖g - 1‖ < 1 / 16`, then `Units.norm_commutator_sub_one_le_half` bounds the left
+side by `‖h - 1‖ / 2`. This contraction gives small centralizing elements in discrete
+linear groups.
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 
@@ -53,6 +63,8 @@ G. Horváth and T. Kania, *Twisting exponential spectra*, Lemma 2.1.
 -/
 
 public section
+
+open Filter Topology
 
 namespace NormedRing
 
@@ -131,6 +143,30 @@ theorem norm_inverse_add_mul_sub_one_le (u : Rˣ) {D : R}
   rw [mul_assoc, hfactor]
   exact Ring.inverse_mul_cancel _ huD
 
+/-- **Inversion is continuous on the units of a seminormed ring**, complete or not. When geometric
+series are summable, `NormedRing.inverse_continuousAt` gives continuity at the units in the whole
+ring. -/
+theorem continuousOn_inverse : ContinuousOn Ring.inverse {x : R | IsUnit x} := by
+  rintro _ ⟨u, rfl⟩
+  -- The relative inverse `x⁻¹ * u` tends to `1`.
+  have hθ : Tendsto (fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖) (𝓝[{x : R | IsUnit x}] u) (𝓝 0) := by
+    have h : Continuous fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖ := by fun_prop
+    simpa using (h.tendsto (u : R)).mono_left nhdsWithin_le_nhds
+  have h1 : Tendsto (fun x : R ↦ Ring.inverse x * u) (𝓝[{x : R | IsUnit x}] u) (𝓝 1) := by
+    have hdiv : Tendsto (fun x : R ↦ ‖(↑u⁻¹ : R) * (x - u)‖ / (1 - ‖(↑u⁻¹ : R) * (x - u)‖))
+        (𝓝[{x : R | IsUnit x}] u) (𝓝 0) := by
+      simpa [Pi.div_def] using hθ.div (hθ.const_sub 1) (by simp)
+    refine tendsto_iff_norm_sub_tendsto_zero.2
+      (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hdiv)
+    filter_upwards [hθ.eventually_lt_const one_pos, self_mem_nhdsWithin] with x hx hxu
+    simpa using norm_inverse_add_mul_sub_one_le u (D := x - u) (by simpa using hxu) hx
+  simpa [ContinuousWithinAt, mul_assoc] using h1.mul_const (↑u⁻¹ : R)
+
+/-- The units of a seminormed ring, complete or not, have the subspace topology. When geometric
+series are summable they are moreover open, by `Units.isOpenEmbedding_val`. -/
+theorem isEmbedding_unitsVal : IsEmbedding (Units.val : Rˣ → R) :=
+  Units.isEmbedding_val_mk' continuousOn_inverse Ring.inverse_unit
+
 /-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 1`, then
 `‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖)`. -/
 theorem norm_units_inv_sub_one_le (u : Rˣ) (hu : ‖(u : R) - 1‖ < 1) :
@@ -144,6 +180,17 @@ theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹
   refine (norm_units_inv_sub_one_le u (hu.trans (by norm_num))).trans_lt ?_
   rw [div_lt_one (by linarith)]
   linarith
+
+/-- Multiplication on the right by the inverse of a unit within distance
+`1 / 2` of `1` at most doubles the norm, even when `‖1‖ ≠ 1`. -/
+theorem _root_.Units.norm_mul_inv_le_two_mul (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) (x : R) :
+    ‖x * (↑u⁻¹ : R)‖ ≤ 2 * ‖x‖ := by
+  have h := norm_units_inv_sub_one_lt_one u hu
+  rw [two_mul]
+  refine (norm_le_norm_sub_add _ x).trans (add_le_add ?_ le_rfl)
+  rw [← mul_sub_one]
+  exact (_root_.norm_mul_le x ((↑u⁻¹ : R) - 1)).trans
+    (mul_le_of_le_one_right (norm_nonneg x) h.le)
 
 end
 
@@ -241,6 +288,47 @@ theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : 
     _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
+
+open scoped commutatorElement
+
+namespace Units
+
+variable {R : Type*} [SeminormedRing R]
+
+/-- For units `g` and `h` within distance `1 / 2` of `1`, the Zassenhaus bound is
+`‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`. -/
+theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
+  -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
+  -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
+  set a := (g : R) - 1 with ha
+  set b := (h : R) - 1 with hb
+  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
+    simp only [ha, hb, sub_one_mul, mul_sub_one]
+    abel
+  have he : (↑⁅g, h⁆ : R) - 1 =
+      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
+    rw [hc]
+    simp only [commutatorElement_def, Units.val_mul, sub_mul]
+    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  have hab := (norm_sub_le (a * b) (b * a)).trans
+    (add_le_add (norm_mul_le a b) (norm_mul_le b a))
+  rw [mul_comm ‖b‖ ‖a‖] at hab
+  have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
+  have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
+  rw [he]
+  linarith only [hh', hg', hab]
+
+/-- A commutator with a first element within distance `1 / 16` of `1` contracts
+the distance of the second element to `1` by a factor of at least two. -/
+theorem norm_commutator_sub_one_le_half {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 1 / 16)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ ‖(h : R) - 1‖ / 2 := by
+  refine (norm_commutator_sub_one_le (g := g) (h := h) (hg.trans (by norm_num)) hh).trans ?_
+  linarith only [mul_le_mul_of_nonneg_right hg.le (norm_nonneg ((h : R) - 1))]
+
+end Units
 
 namespace TauCeti
 

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -104,6 +105,9 @@ The second simple root is handled without a second induction: `σᵢ' σᵢ` is 
   `CoxeterSystem.orderOf_simple_mul_simple`: **the entry `M i i'` is the exact order of
   `s i * s i'`**, not merely a multiple of it.
 * `CoxeterSystem.simple_injective`: **distinct indices give distinct simple reflections**.
+* `CoxeterSystem.IsReduced.eq_singleton_of_wordProd_eq_simple`: the only reduced word for a
+  simple reflection is its one-letter word. In particular, the chosen reduced word has this form
+  (`CoxeterSystem.reducedWord_simple`).
 
 ## What is not proved here
 
@@ -357,34 +361,39 @@ private theorem pow_geometricReflection_mul_apply_single
       cos_rotation_step hs hsc, sin_rotation_step hs]
 
 /-- At `k = M i i'` the angle `2 k θ` is `2 π`, so the rotation returns the first simple root. -/
-private theorem pow_geometricReflection_mul_apply_single_left
-    (hs : sin (π / M i i') ≠ 0) (hm : (M i i' : ℝ) ≠ 0) :
+private theorem pow_geometricReflection_mul_apply_single_left (hs : sin (π / M i i') ≠ 0) :
     ((M.geometricReflection i * M.geometricReflection i') ^ M i i') (Finsupp.single i 1) =
       Finsupp.single i (1 : ℝ) := by
+  have hm : (M i i' : ℝ) ≠ 0 := fun h ↦ hs (by simp [h])
   have hangle : 2 * (M i i' : ℝ) * (π / M i i') = 2 * π := by field_simp
   rw [M.pow_geometricReflection_mul_apply_single i i' hs, hangle, Real.cos_two_pi,
     Real.sin_two_pi]
   simp
 
 /-- The same for the second simple root, by the inverse rotation with the indices exchanged. -/
-private theorem pow_geometricReflection_mul_apply_single_right
-    (hs : sin (π / M i i') ≠ 0) (hm : (M i i' : ℝ) ≠ 0) :
+private theorem pow_geometricReflection_mul_apply_single_right (hs : sin (π / M i i') ≠ 0) :
     ((M.geometricReflection i * M.geometricReflection i') ^ M i i') (Finsupp.single i' 1) =
       Finsupp.single i' (1 : ℝ) := by
   have hsym : M i' i = M i i' := M.symmetric i' i
-  have hswap := M.pow_geometricReflection_mul_apply_single_left i' i (by rwa [hsym]) (by rwa [hsym])
+  have hswap := M.pow_geometricReflection_mul_apply_single_left i' i (by rwa [hsym])
   rw [hsym] at hswap
   have hinv := LinearMap.congr_fun (pow_mul_pow_eq_one (M i i')
     (M.geometricReflection_mul_mul_geometricReflection_mul i i')) (Finsupp.single i' 1)
   rwa [mul_apply_eq_comp, hswap, one_apply_eq_self] at hinv
 
-/-- **The braid relation in the geometric representation**, for a finite Coxeter-matrix entry at
-least two: the rotation through `2 π / M i i'` has order dividing `M i i'`. The plane spanned by
-the two simple roots is Euclidean, so it splits off its orthogonal complement, on which the
-rotation is the identity. -/
-private theorem geometricReflection_mul_pow_eq_one (hm : 2 ≤ M i i') :
-    (M.geometricReflection i * M.geometricReflection i') ^ M i i' = 1 := by
-  have hm0 : (M i i' : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+/-- **The simple reflections of the geometric representation satisfy the Coxeter relations**:
+`(σᵢ σᵢ') ^ M i i' = 1` for all `i`, `i'`, the relation being vacuous when `M i i' = 0`, read as
+`∞`. Hence they lift along `CoxeterSystem.lift`. -/
+theorem isLiftable_geometricReflection : M.IsLiftable M.geometricReflection := by
+  intro i i'
+  -- For `i = i'` a reflection is an involution.
+  rcases eq_or_ne i i' with rfl | hne
+  · rw [M.diagonal i, pow_one, M.geometricReflection_mul_self]
+  rcases eq_or_ne (M i i') 0 with h0 | h0
+  · rw [h0, pow_zero]
+  -- Now `2 ≤ M i i'` and the plane of the two simple roots is Euclidean, so it splits off its
+  -- orthogonal complement.
+  have hm : 2 ≤ M i i' := by have := M.off_diagonal i i' hne; omega
   have hs : sin (π / M i i') ≠ 0 :=
     (TauCeti.sin_pi_div_pos (by exact_mod_cast hm : (1 : ℝ) < M i i')).ne'
   have hden : (1 : ℝ) - cos (π / M i i') ^ 2 ≠ 0 := by
@@ -412,8 +421,8 @@ private theorem geometricReflection_mul_pow_eq_one (hm : 2 ≤ M i i') :
   -- the orthogonal part is fixed by every power, the planar part by the `M i i'`-th one
   rw [← sub_add_cancel v (x • Finsupp.single i (1 : ℝ) + y • Finsupp.single i' (1 : ℝ)),
     map_add, M.pow_geometricReflection_mul_apply_eq_self i i' hx hy, map_add, map_smul, map_smul,
-    M.pow_geometricReflection_mul_apply_single_left i i' hs hm0,
-    M.pow_geometricReflection_mul_apply_single_right i i' hs hm0]
+    M.pow_geometricReflection_mul_apply_single_left i i' hs,
+    M.pow_geometricReflection_mul_apply_single_right i i' hs]
 
 /-- **The parabolic rotation formula.** When `M i i' = 0`, read as `∞`, the plane spanned by the
 two simple roots carries a degenerate form and the rotation is a shear: its `k`-th power moves the
@@ -472,20 +481,9 @@ private theorem pow_geometricReflection_mul_eq_one_iff (n : ℕ) :
       exact Int.natCast_dvd_natCast.1
         ((Real.cos_two_mul_pi_div_eq_one_iff_dvd (by omega)).1 (by exact_mod_cast hcos))
   · obtain ⟨k, rfl⟩ := hdvd
-    rcases eq_or_ne i i' with rfl | hne
-    · rw [M.diagonal i, one_mul, M.geometricReflection_mul_self, one_pow]
-    rcases Nat.lt_or_ge (M i i') 2 with hlt | hge
-    · have hzero : M i i' = 0 := by
-        have := M.off_diagonal i i' hne
-        omega
-      rw [hzero, zero_mul, pow_zero]
-    · rw [pow_mul, M.geometricReflection_mul_pow_eq_one i i' hge, one_pow]
+    rw [pow_mul, M.isLiftable_geometricReflection i i', one_pow]
 
 end RankTwo
-
-/-- **The simple reflections of the geometric representation satisfy the Coxeter relations.** -/
-theorem isLiftable_geometricReflection : M.IsLiftable M.geometricReflection := fun i i' ↦
-  (M.pow_geometricReflection_mul_eq_one_iff i i' (M i i')).2 dvd_rfl
 
 end CoxeterMatrix
 
@@ -560,5 +558,19 @@ theorem orderOf_simple_mul_simple (i i' : B) :
 theorem simple_injective : Function.Injective cs.simple := fun i i' h ↦
   by_contra fun hne ↦ M.off_diagonal i i' hne <| by
     rw [← cs.orderOf_simple_mul_simple, h, cs.simple_mul_simple_self, orderOf_one]
+
+variable {cs} in
+/-- The only reduced expression for a simple reflection is its one-letter word. -/
+theorem IsReduced.eq_singleton_of_wordProd_eq_simple {ω : List B} (h : cs.IsReduced ω)
+    {i : B} (he : cs.wordProd ω = cs.simple i) : ω = [i] := by
+  have hl : ω.length = 1 := by rw [← h.eq, he, cs.length_simple]
+  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hl
+  rw [cs.wordProd_singleton] at he
+  rw [cs.simple_injective he]
+
+/-- The chosen reduced word for a simple reflection is its one-letter word. -/
+@[simp]
+theorem reducedWord_simple (i : B) : cs.reducedWord (cs.simple i) = [i] :=
+  (cs.isReduced_reducedWord _).eq_singleton_of_wordProd_eq_simple (cs.wordProd_reducedWord _)
 
 end CoxeterSystem

@@ -221,9 +221,7 @@ theorem barraudCorneaContinuationCocycle_ν_eq_one_of_le (hMS : hX.IsMorseSmale)
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) :
     (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y =
       (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
-  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy]
-    infer_instance
+  have := hMS.isEmpty_morseBrokenTrajectorySpace_of_le (c := c) hf hxy
   rw [barraudCorneaContinuationCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero, add_zero]
 
 /-- **The continuation cocycle of a homotopy is invertible** under the Morse–Smale condition, for

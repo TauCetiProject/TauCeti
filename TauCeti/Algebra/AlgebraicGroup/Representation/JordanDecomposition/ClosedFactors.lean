@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
@@ -80,13 +80,13 @@ noncomputable instance instIsCocommUnipotentFactor :
 noncomputable instance instSmoothSemisimpleFactor : Algebra.Smooth k (semisimpleFactor k H) :=
   (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty.image _
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
 
 /-- The closed unipotent factor is smooth. -/
 noncomputable instance instSmoothUnipotentFactor : Algebra.Smooth k (unipotentFactor k H) :=
   (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty.image _
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
 
 private theorem semisimplePart_idempotent :
     _root_.CommHopfAlgCat.ofHom (semisimplePartBialgHom k H) ≫
@@ -195,20 +195,16 @@ private theorem mapDomain_semisimplePart_mapDomain_unipotentPart
     BialgHom.mapDomain (semisimplePartBialgHom k H)
         (BialgHom.mapDomain (unipotentPartBialgHom k H) g) = 1 := by
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    unipotentPartBialgHom_comp_semisimplePartBialgHom]
-  apply ofConv_injective
-  ext x
-  simp [Bialgebra.unitBialgHom, AlgHom.convOne_apply]
+    unipotentPartBialgHom_comp_semisimplePartBialgHom,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 private theorem mapDomain_unipotentPart_mapDomain_semisimplePart
     (g : WithConv (H →ₐ[k] A)) :
     BialgHom.mapDomain (unipotentPartBialgHom k H)
         (BialgHom.mapDomain (semisimplePartBialgHom k H) g) = 1 := by
   rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    semisimplePartBialgHom_comp_unipotentPartBialgHom]
-  apply ofConv_injective
-  ext x
-  simp [Bialgebra.unitBialgHom, AlgHom.convOne_apply]
+    semisimplePartBialgHom_comp_unipotentPartBialgHom,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 /-- Multiplication identifies ambient points with the product of the two closed Jordan
 factor subgroups over every commutative test algebra. The forward map applies the two

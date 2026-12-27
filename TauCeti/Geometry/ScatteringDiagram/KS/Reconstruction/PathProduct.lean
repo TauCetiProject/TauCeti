@@ -17,7 +17,8 @@ A path through the finite reconstruction of a group element computes the negativ
 its target times the inverse negative factor at its source. At a wall, the change in negative
 factors is the middle factor, inverted for a crossing of positive coorientation. Consequently
 the reconstructed complex is consistent, and a path from the positive to the negative chamber
-recovers the original group element.
+recovers the original group element, so that element is the chamber transport of its
+reconstruction.
 
 ## References
 
@@ -151,9 +152,9 @@ private theorem exists_radius_crossingLetter_reconstructFinite (g : G)
 negative factors, with the target factor on the left. -/
 theorem pathProduct_reconstructFinite (g : G) {x y : WallComplement W}
     (p : AdmissiblePLPath x y) :
-    (d.reconstructFinite s ℒ g).pathProduct p =
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p =
       s.signFactor d ℒ g y.val .neg * (s.signFactor d ℒ g x.val .neg)⁻¹ := by
-  rw [KSComplex.pathProduct_def]
+  rw [KSComplex.pathProduct_toFiniteWallDiagram]
   exact p.lift_crossingWord_eq_mul_inv_of_local _ _
     (fun _ hx => d.eventually_signFactor_eq_of_off_walls s ℒ g .neg hx)
     (d.exists_radius_crossingLetter_reconstructFinite s ℒ g)
@@ -165,14 +166,16 @@ theorem truncationMap_pathProduct_reconstructFinite {l : ℕ} (hkl : k ≤ l)
     {x y : WallComplement (fun P : (d.arrangementComplex h l).walls => (P : Set V))}
     {x' y' : WallComplement W} (hx : x'.val = x.val) (hy : y'.val = y.val)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath x' y') :
-    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).pathProduct p) =
-      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).pathProduct q := by
+    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p) =
+      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).toFiniteWallDiagram.pathProduct
+        q := by
   simp only [pathProduct_reconstructFinite, map_mul, map_inv, KSSpace.truncationMap_signFactor,
     hx, hy]
 
 /-- Reconstruction from a truncated BCH element gives a consistent KS complex. -/
-theorem isConsistent_reconstructFinite (g : G) : (d.reconstructFinite s ℒ g).IsConsistent := by
-  rw [KSComplex.isConsistent_iff_pathProduct_eq_one]
+theorem isConsistent_reconstructFinite (g : G) :
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.IsConsistent := by
+  rw [FiniteWallDiagram.isConsistent_iff_pathProduct_eq_one]
   intro x p
   rw [pathProduct_reconstructFinite, mul_inv_cancel]
 
@@ -182,7 +185,7 @@ theorem pathProduct_reconstructFinite_of_pos_of_neg (g : G) {x y : WallComplemen
     (p : AdmissiblePLPath x y)
     (hx : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation x.val n)
     (hy : ∀ n ∈ d.cutoff k \ {0}, s.evaluation y.val n < 0) :
-    (d.reconstructFinite s ℒ g).pathProduct p = g := by
+    (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p = g := by
   rw [pathProduct_reconstructFinite,
     s.signFactor_of_forall_sign_eq d ℒ g (fun n hn => sign_pos (hx n hn)) .neg,
     s.signFactor_of_forall_sign_eq d ℒ g (fun n hn => sign_neg (hy n hn)) .neg]
@@ -191,22 +194,25 @@ theorem pathProduct_reconstructFinite_of_pos_of_neg (g : G) {x y : WallComplemen
 /-- The two degree points are joined by an admissible path whose product is the
 truncated group element being reconstructed. -/
 theorem exists_pathProduct_reconstructFinite_eq (g : G) :
-    ∃ (x y : WallComplement W) (p : AdmissiblePLPath x y),
-      x.val = s.degreePoint d ∧ y.val = -s.degreePoint d ∧
-        (d.reconstructFinite s ℒ g).pathProduct p = g := by
+    ∃ p : AdmissiblePLPath (d.reconstructFinite s ℒ g).degreePoint
+      (d.reconstructFinite s ℒ g).negDegreePoint,
+        (d.reconstructFinite s ℒ g).toFiniteWallDiagram.pathProduct p = g := by
   let D := d.reconstructFinite s ℒ g
-  let x : WallComplement W := ⟨s.degreePoint d, D.degreePoint_not_mem⟩
-  let y : WallComplement W := ⟨-s.degreePoint d, D.neg_degreePoint_not_mem⟩
   have hcell (P : Walls) := FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property
   obtain ⟨p, _⟩ := AdmissiblePLPath.exists_length_eq_two
-    (fun P => FinitePolyhedralComplex.isConvexPolyhedron C (hcell P).1) (fun P => (hcell P).2) x y
-  refine ⟨x, y, p, rfl, rfl, d.pathProduct_reconstructFinite_of_pos_of_neg s ℒ g p ?_ ?_⟩
-  · intro n hn
-    simpa only [x, ← s.normal_apply] using s.normal_degreePoint_pos d
-      (d.mem_cutoff.mp hn.1).1 hn.2
-  · intro n hn
-    simp only [y, map_neg, AddMonoidHom.neg_apply, neg_lt_zero]
-    simpa only [s.normal_apply] using s.normal_degreePoint_pos d
-      (d.mem_cutoff.mp hn.1).1 hn.2
+    (fun P => FinitePolyhedralComplex.isConvexPolyhedron C (hcell P).1) (fun P => (hcell P).2)
+    D.degreePoint D.negDegreePoint
+  exact ⟨p, d.pathProduct_reconstructFinite_of_pos_of_neg s ℒ g p
+    (D.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
+    (D.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k)⟩
+
+/-- Transport of a finite reconstruction from the positive to the negative degree point
+recovers the element being reconstructed. -/
+@[simp]
+theorem transport_reconstructFinite (g : G) :
+    (d.isConsistent_reconstructFinite s ℒ g).transport (d.reconstructFinite s ℒ g).degreePoint
+      (d.reconstructFinite s ℒ g).negDegreePoint = g := by
+  obtain ⟨p, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
+  rw [← (d.isConsistent_reconstructFinite s ℒ g).pathProduct_eq_transport p, hp]
 
 end TauCeti.PositiveDegrees

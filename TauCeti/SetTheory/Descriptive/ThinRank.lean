@@ -43,7 +43,7 @@ theorem countable_antichain_of_boundedRankOn (E : Setoid X)
     (hbound : TauCeti.BoundedRankOn r B) : B.Countable := by
   obtain ⟨β, hβ, hr⟩ := TauCeti.boundedRankOn_iff.1 hbound
   have hcount : ((r ∘ Subtype.val : B → Ordinal.{o}) ⁻¹' Iio β).Countable := by
-    refine TauCeti.countable_preimage_Iio_of_lt_omega_one hβ fun α hα => ?_
+    refine (TauCeti.countable_preimage_Iio_iff hβ).2 fun α hα => ?_
     have hsub : B ∩ r ⁻¹' {α} ⊆ A ∩ r ⁻¹' {α} := inter_subset_inter_left _ hBA
     have h := hfib α (hα.trans hβ) hsub (hB.mono inter_subset_left)
     apply (h.preimage (f := (Subtype.val : B → X)) Subtype.val_injective).mono

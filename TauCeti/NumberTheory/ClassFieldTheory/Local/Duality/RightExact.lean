@@ -56,14 +56,14 @@ theorem coeffMap_two_surjective (hn : IsUnit (n : F)) {B C : GalRep n F}
     [DiscreteTopology C.V] [Finite B.V]
     [Fact (IsSmoothDiscrete (ZMod n) B)]
     (f : B ⟶ C) (hf : Function.Surjective f.hom) :
-    Function.Surjective (ContinuousCohomology.coeffMap f 2).hom := by
+    Function.Surjective ((continuousCohomologyFunctor _ _ 2).map f).hom := by
   have := (Fact.out : IsSmoothDiscrete (ZMod n) B).discreteTopology
   have : NeZero n := NeZero.of_neZero_natCast F (h := ⟨hn.ne_zero⟩)
   have : Finite C.V := Finite.of_surjective f.hom hf
   have : Fact (IsSmoothDiscrete (ZMod n) C) :=
     ⟨.of_surjective f hf (IsSmoothDiscrete.stabilizer_isOpen Fact.out)⟩
   let tr := h2MuEquivZMod F hn
-  let ι := (ContinuousCohomology.coeffMap (tateDualMap f) 0).hom.toAddMonoidHom
+  let ι := ((continuousCohomologyFunctor _ _ 0).map (tateDualMap f)).hom.toAddMonoidHom
   -- On H⁰ the dual map is its restriction to invariants, hence is injective.
   have hι : Function.Injective ι := by
     intro x y hxy
@@ -75,7 +75,7 @@ theorem coeffMap_two_surjective (hn : IsUnit (n : F)) {B C : GalRep n F}
     have hnat := ContinuousCohomology.coeffMap_comp_zeroIso_hom (tateDualMap f)
     have hx := ConcreteCategory.congr_hom hnat x
     have hy := ConcreteCategory.congr_hom hnat y
-    simpa only [ι, ConcreteCategory.comp_apply, TopModuleCat.hom_ofHom,
+    simpa only [ι, ConcreteCategory.comp_apply, TopRep.invariantsMap_hom,
       ContIntertwiningMap.mapInvariants_apply] using
       (congrArg Subtype.val hx).symm.trans (h.trans (congrArg Subtype.val hy))
   intro y
@@ -93,12 +93,13 @@ theorem coeffMap_two_surjective (hn : IsUnit (n : F)) {B C : GalRep n F}
   apply (tateDualityPairing_flip_perfect hn C tr 0 2 rfl).1
   intro x
   have hpair : tateDualityPairing C tr 0 2 rfl x
-      ((ContinuousCohomology.coeffMap f 2).hom b) = tateDualityPairing C tr 0 2 rfl x y := by
+      (((continuousCohomologyFunctor _ _ 2).map f).hom b) =
+        tateDualityPairing C tr 0 2 rfl x y := by
     rw [← tateDualityPairing_tateDualMap, hb]
     exact DFunLike.congr_fun hψ x
   -- Additivity turns equality of all evaluations into annihilation of the difference.
   have hadd := tateDualityPairing_add_right C tr 0 2 rfl x
-    ((ContinuousCohomology.coeffMap f 2).hom b - y) y
+    (((continuousCohomologyFunctor _ _ 2).map f).hom b - y) y
   rw [sub_add_cancel, hpair] at hadd
   exact add_eq_right.mp hadd.symm
 
@@ -124,11 +125,12 @@ theorem explicitCoeff2_surjective (hn : IsUnit (n : F)) {B C : GalRep n F}
     (C.explicitH2AddEquivContinuousCohomologyOfDiscrete y)
   refine ⟨B.explicitH2AddEquivContinuousCohomologyOfDiscrete.symm x,
     C.explicitH2AddEquivContinuousCohomologyOfDiscrete.injective ?_⟩
-  -- Naturality of the degree-two comparison carries the explicit map to `coeffMap g 2`.
+  -- Naturality of the degree-two comparison carries the explicit map to the coefficient map
+  -- `(continuousCohomologyFunctor _ _ 2).map g`.
   have hnat := TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map B C
     (ContinuousMonoidHom.id _) g φ.toAddMonoidHom (fun b ↦ (hφ b).symm)
     (B.explicitH2AddEquivContinuousCohomologyOfDiscrete.symm x)
-  rw [AddEquiv.apply_symm_apply, ← ContinuousCohomology.coeffMap_def, hx] at hnat
+  rw [AddEquiv.apply_symm_apply, ← continuousCohomologyFunctor_map, hx] at hnat
   rw [explicitCoeff2_eq_explicitMap2]
   exact hnat.symm
 

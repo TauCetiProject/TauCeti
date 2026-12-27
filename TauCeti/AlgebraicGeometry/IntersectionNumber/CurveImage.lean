@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
-public import TauCeti.AlgebraicGeometry.Curves.Image
+public import TauCeti.AlgebraicGeometry.Curves.Image.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 import TauCeti.AlgebraicGeometry.Curves.Morphism
 import TauCeti.AlgebraicGeometry.Curves.Normalization
@@ -62,15 +62,48 @@ theorem intersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsCurveOv
       Module.finrank i.toImage.functionFieldMap.hom.fieldRange C.functionField *
         intersectionNumber k i.imageι a := by
   have : i.image.IsCurveOver k := i.isCurveOver_image_of_not_subsingleton hi
-  have : i.toImage.IsOver (Spec (.of k)) := ⟨by
-    rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, i.toImage_imageι,
-      comp_over]⟩
   have : IsFinite i.toImage := i.toImage.isFinite_of_isDominant_of_isCurveOver (k := k)
   have : RelativeDimensionLE 1 (i.image ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
   simpa only [intersectionNumber_pullback, Category.id_comp] using
     intersectionNumber_pullback_of_isDominant k i.toImage i.imageι i
       (ι' := 𝟙 C) (by simp) a
+
+/-- **The projection formula between reduced point closures.** Let `f : Y ⟶ X` be a morphism and
+`x` a point of `Y` with `f x = y`, and let `C′` and `C` be the reduced closures of `x` and `y`.
+Suppose `C` is a proper curve over `k`, `C′` lies over `k`, and the morphism `C′ ⟶ C` induced by `f`
+is finite and defined over `k`. Then the pullback along `f` of every line-bundle class `a` on `X`
+has degree `[κ(x) : κ(y)] · (a · C)` on `C′`. Neither `X` nor `Y` need be a scheme over `k`. -/
+theorem intersectionNumber_pullback_eq_residueDegree_mul_of_isFinite {X : Scheme.{u}}
+    (f : Y ⟶ X) {x : Y} {y : X} (hxy : f x = y)
+    (hle : vanishingIdeal ⟨closure {y}, isClosed_closure⟩ ≤
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).map f)
+    [(vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme.Over (Spec (.of k))]
+    [(vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme.Over (Spec (.of k))]
+    [(subschemeMap _ _ f hle).IsOver (Spec (.of k))] [IsFinite (subschemeMap _ _ f hle)]
+    [IsProper ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme ↘ Spec (.of k))]
+    [RelativeDimensionLE 1
+      ((vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme ↘ Spec (.of k))]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme).obj 0)]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme).obj 1)]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme).obj 0)]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subscheme).obj 1)]
+    (a : LineBundleClass X) :
+    intersectionNumber k (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι
+        (pullback f a) =
+      f.residueDegree x *
+        intersectionNumber k (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι a := by
+  have hg := subschemeMap_subschemeι _ _ f hle
+  have := isDominant_subschemeMap_vanishingIdeal_closure_singleton f hxy hle
+  -- The finite projection formula, with `[K(C′) : K(C)]` the residue degree of `f` at `x`.
+  rw [intersectionNumber_pullback_of_isDominant k _ _ f hg.symm,
+    (subschemeMap _ _ f hle).finrank_fieldRange_functionFieldMap_eq_residueDegree,
+    Scheme.Hom.residueDegree_eq_of_comp_eq hg,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 variable {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
   [Y.Over (Spec (.of k))]
@@ -127,13 +160,7 @@ theorem intersectionNumber_pullback_eq_residueDegree_mul (f : Y ⟶ X) [f.IsOver
     rw [over_eq_subschemeι_comp]; infer_instance
   have : IsProper (J.subscheme ↘ Spec (.of k)) := by
     rw [over_eq_subschemeι_comp]; infer_instance
-  have hgen : g (genericPoint I.subscheme) = genericPoint J.subscheme := by
-    have h := congrArg (fun φ ↦ φ (genericPoint I.subscheme)) hg
-    simp only [Scheme.Hom.comp_apply] at h
-    rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, hxy] at h
-    exact J.subschemeι.isClosedEmbedding.injective
-      (h.trans (subschemeι_genericPoint_vanishingIdeal_closure_singleton _).symm)
-  have : IsDominant g := isDominant_iff_genericPoint_eq.mpr hgen
+  have := isDominant_subschemeMap_vanishingIdeal_closure_singleton f hxy hle
   have : I.subscheme.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hI⟩
   have : J.subscheme.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hJ⟩
   have : IsFinite g := g.isFinite_of_isDominant_of_isCurveOver (k := k)
@@ -143,10 +170,6 @@ theorem intersectionNumber_pullback_eq_residueDegree_mul (f : Y ⟶ X) [f.IsOver
     (X := I.subscheme) hI.le
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
     (X := J.subscheme) hJ.le
-  -- The finite projection formula, with `[K(C') : K(C)]` the residue degree of `g`, hence of `f`.
-  rw [intersectionNumber_pullback_of_isDominant k g J.subschemeι f hg.symm,
-    g.finrank_fieldRange_functionFieldMap_eq_residueDegree,
-    Scheme.Hom.residueDegree_eq_of_comp_eq hg,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+  exact intersectionNumber_pullback_eq_residueDegree_mul_of_isFinite k f hxy hle a
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

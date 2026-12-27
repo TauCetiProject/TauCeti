@@ -142,7 +142,7 @@ private def coefficientEvalX (x : P) (n : ℤ) :
     (m.coefficientCochainComplex hM).X n →ₗ[R]
       (shiftedModuleComplex.{uR, uA, uM, uP} hM (ind x)).X n :=
   (shiftedModuleComplexXEquiv hM (ind x) n).symm.toLinearMap ∘ₗ
-    ((Finsupp.lapply x ∘ₗ (rowFiniteTotalGrading ℳ ind n).subtype).codRestrict
+    ((FunLike.evalLinearMap _ _ x ∘ₗ (rowFiniteTotalGrading ℳ ind n).subtype).codRestrict
         (ℳ (n + ind x)) fun f ↦ (mem_rowFiniteTotalGrading_iff _ _).1 f.property x) ∘ₗ
     (m.coefficientCochainComplexXEquiv hM n).toLinearMap
 

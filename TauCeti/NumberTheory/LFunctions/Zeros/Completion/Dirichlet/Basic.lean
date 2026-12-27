@@ -63,7 +63,7 @@ theorem dirichletData_entireCompletion_of_ne_one (hne : χ ≠ 1) :
     (dirichletData χ hχ).entireCompletion = (dirichletData χ hχ).completed := by
   ext s
   rw [(dirichletData_hasMeromorphicContinuation χ hχ).entireCompletion_eq
-    (by simp only [dirichletData_polarOrder_eq_zero χ hχ hne, Finsupp.zero_apply]),
+    (by simp only [dirichletData_polarOrder_eq_zero χ hχ hne, zero_apply]),
     dirichletData_polarPolynomial_of_ne_one χ hχ hne, Polynomial.eval_one, one_mul]
 
 /-- For the principal primitive character (necessarily of conductor `1`), the entire completion

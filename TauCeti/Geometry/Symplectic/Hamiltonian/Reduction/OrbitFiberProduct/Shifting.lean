@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.ReducedForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
+import TauCeti.Algebra.GroupAction.DiagonalOrbits
 import TauCeti.Geometry.Manifold.Diffeomorph.Subtype
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
@@ -33,7 +34,11 @@ Unless stated otherwise, the declarations named below are in the namespace
 
 * `Ψ(x, o) = μ(x) - ι_O(o)` is a coadjoint-equivariant moment map of `σ ⊞ (-ω_KKS)` for the
   diagonal action of `G` on `M × O` (`prod_neg_coadjointOrbitForm`). Its zero level is the set
-  of pairs with `μ(x) = ι_O(o)` (`mem_levelSubMulAction_prod_neg_coadjointOrbitForm`).
+  of pairs with `μ(x) = ι_O(o)` (`mem_levelSubMulAction_prod_neg_coadjointOrbitForm`). On it the
+  stabilizer of `(x, o)` is that of `x` (`stabilizer_eq_stabilizer_fst_of_apply_eq_orbitMap`), and
+  `g • x = x'` implies `g • (x, o) = (x', o')` (`smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap`). If
+  `G` preserves `σ`, it preserves `σ ⊞ (-ω_KKS)`
+  (`TauCeti.SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm`).
 * The opposite sign `Ψ⁺(x, o) = μ(x) + ι_O(o)` is a coadjoint-equivariant moment map of
   `σ ⊞ ω_KKS` (`prod_coadjointOrbitForm`), whose zero level is the set of pairs with
   `μ(x) = -ι_O(o)` (`mem_levelSubMulAction_prod_coadjointOrbitForm`): it reduces `M` at the orbit
@@ -82,16 +87,23 @@ Unless stated otherwise, the declarations named below are in the namespace
   So the reduced form of `M` at `c` alone supplies the direct reduced form of `M × O⁻` at zero,
   without invoking the existence part of the Marsden–Weinstein–Meyer theorem for `M × O⁻`; this
   is the form that reduction in stages at zero
-  (`exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`) takes for `Ψ`.
+  (`NormalSecondStageData.exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel`) takes
+  for `Ψ`.
 
 All Lie group structures on the stabilizers `G_c` and `G_0` are arbitrary, and the theorem holds
 for every value `c`, whether or not it is fixed by the coadjoint action.
 
 ## Main results
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+Unless stated otherwise, the declarations are in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `prod_neg_coadjointOrbitForm`: `Ψ` is a coadjoint-equivariant moment map on `M × O⁻`.
+* `stabilizer_eq_stabilizer_fst_of_apply_eq_orbitMap`,
+  `smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap`: stabilizers on `Ψ⁻¹(0)`, and the projection of
+  `Ψ⁻¹(0)` to `M` is injective and equivariant.
+* `TauCeti.SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm`: if `g ∈ G` preserves `σ`, its
+  diagonal action preserves `σ ⊞ (-ω_KKS)`.
 * `prod_coadjointOrbitForm`, `mem_levelSubMulAction_prod_coadjointOrbitForm`: the moment map
   `μ + ι_O` of the opposite sign on `M × O` and its zero level.
 * `mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_forall`,
@@ -175,6 +187,55 @@ theorem mem_levelSubMulAction_prod_neg_coadjointOrbitForm
     p ∈ (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 ↔
       μ p.1 = (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 := by
   rw [mem_levelSubMulAction, sub_eq_zero]
+
+omit [I.Boundaryless] in
+include h in
+/-- **Stabilizers on the zero level of the shifting map.** A point `(x, o)` of `M × O` with
+`μ(x) = ι_O(o)` has the stabilizer of `x`: an element fixing `x` fixes `μ(x) = ι_O(o)`, hence `o`,
+since the orbit map `ι_O` is injective and equivariant. -/
+theorem stabilizer_eq_stabilizer_fst_of_apply_eq_orbitMap
+    {p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    (hp : μ p.1 = (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2) :
+    MulAction.stabilizer G p = MulAction.stabilizer G p.1 := by
+  obtain ⟨x, o⟩ := p
+  rw [TauCeti.MulAction.stabilizer_prod, inf_eq_left]
+  intro g hg
+  rw [MulAction.mem_stabilizer_iff] at hg ⊢
+  refine (Lie.coadjointRepresentation ℝ I G).orbitMap_injective c ?_
+  rw [Representation.orbitMap_smul, ← hp, ← h.apply_smul, hg]
+
+omit [I.Boundaryless] in
+include h in
+/-- **The projection of the zero level of the shifting map to `M` is injective and equivariant.**
+If `g • x = x'` for points `(x, o)` and `(x', o')` of `M × O` with `μ(x) = ι_O(o)` and
+`μ(x') = ι_O(o')`, then `g • (x, o) = (x', o')`. For `g = 1` this says that a point of the zero
+level is determined by its projection to `M`. -/
+theorem smul_eq_of_smul_fst_eq_of_apply_eq_orbitMap
+    {p p' : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c}
+    (hp : μ p.1 = (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2)
+    (hp' : μ p'.1 = (Lie.coadjointRepresentation ℝ I G).orbitMap c p'.2) {g : G}
+    (hg : g • p.1 = p'.1) : g • p = p' := by
+  refine Prod.ext hg ((Lie.coadjointRepresentation ℝ I G).orbitMap_injective c ?_)
+  rw [Prod.smul_snd, Representation.orbitMap_smul, ← hp, ← hp', ← h.apply_smul, hg]
+
+omit [CompleteSpace E'] in
+/-- **The diagonal action preserves the shifted form.** If `g ∈ G` preserves `σ`, then its
+diagonal action on `M × O` preserves `σ ⊞ (-ω_KKS)`, since `G` acts on the coadjoint orbit `O` by
+symplectomorphisms of the Kirillov–Kostant–Souriau form. -/
+theorem _root_.TauCeti.SmoothTwoForm.mpullback_smul_prod_neg_coadjointOrbitForm {g : G}
+    (hg : SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    SmoothForm.mpullback (fun p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦ g • p)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) (σ.prod (-c.coadjointOrbitForm)) =
+      σ.prod (-c.coadjointOrbitForm) := by
+  -- The diagonal action of `g` is the product of its actions on the two factors.
+  have hprod : (fun p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦ g • p) =
+      Prod.map (g • ·) (g • ·) := rfl
+  rw [SmoothForm.mpullback_congr _ ((ContMDiffSMul.contMDiff_const_smul (I := I) g).prodMap
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g)) hprod,
+    mpullback_prodMap_prod (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g), hg, map_neg,
+    c.mpullback_smul_coadjointOrbitForm]
 
 /-- **The section of the zero level of the shifting moment map**: for `x` in the level `μ⁻¹(c)`,
 the pair `(x, G_c)` lies in `Ψ⁻¹(0)`, since `ι_O(G_c) = c = μ(x)`. -/
@@ -738,7 +799,7 @@ private theorem mpullback_prodMk_one_prod_neg_coadjointOrbitForm :
         σ := by
   let _ := h.levelSubMulActionChartedSpace c hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
-  rw [prod_def, map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  rw [mpullback_prod]
   -- The first summand is the right-hand side: `Prod.fst ∘ (fun z ↦ (↑z, 1))` is `Subtype.val` by
   -- unfolding `Function.comp` and `Prod.fst`, so it remains to kill the second summand.
   refine add_eq_left.2 (Subtype.ext ?_)

@@ -22,7 +22,8 @@ isomorphisms in `TauCeti.NumberTheory.ClassFieldTheory.Brauer.Congr`.
 Subextensions of the chosen separable closures are transported by
 `IntermediateField.separableClosureCongr`. This preserves degree, finiteness and normality.
 The induced automorphism equivalence commutes with restriction from the absolute Galois
-groups and identifies the corresponding fixing subgroups.
+groups and identifies the corresponding fixing subgroups. Transport of intermediate fields is
+also packaged as an order isomorphism between the lattices of intermediate fields.
 
 ## Main definitions
 
@@ -30,6 +31,9 @@ groups and identifies the corresponding fixing subgroups.
   field isomorphism.
 * `RingEquiv.absoluteGaloisGroupCongr`: the continuous group equivalence induced by a field
   isomorphism.
+* `RingEquiv.intermediateFieldCongr`: the order isomorphism between the intermediate fields of
+  `Kˢ/K` and of `Lˢ/L` induced by a field isomorphism `e : K ≃+* L`, sending `E` to
+  `E.separableClosureCongr e`.
 * `IsSepClosure.galEquivAbsoluteGaloisGroup`: the Galois group of any separable closure `Ω` of `K`
   is isomorphic to `AbsoluteGaloisGroup K` as a topological group.
 -/
@@ -198,6 +202,13 @@ theorem separableClosureCongrEquiv_algebraMap (r : K) :
   apply Subtype.val_injective
   simp
 
+/-- The inverse restricted identification extends the inverse base-field isomorphism. -/
+@[simp]
+theorem separableClosureCongrEquiv_symm_algebraMap (y : L) :
+    (E.separableClosureCongrEquiv e).symm (algebraMap L (E.separableClosureCongr e) y) =
+      algebraMap K E (e.symm y) := by
+  rw [RingEquiv.symm_apply_eq, separableClosureCongrEquiv_algebraMap, e.apply_symm_apply]
+
 private theorem separableClosureCongr_algebraMap_comp :
     (algebraMap L (E.separableClosureCongr e)).comp e.toRingHom =
       (E.separableClosureCongrEquiv e).toRingHom.comp (algebraMap K E) := by
@@ -311,6 +322,49 @@ theorem fixingSubgroup_separableClosureCongr :
     rwa [RingEquiv.absoluteGaloisGroupCongr_apply, RingEquiv.symm_apply_apply] at this
 
 end IntermediateField
+
+namespace RingEquiv
+
+variable {K L : Type*} [Field K] [Field L] (e : K ≃+* L)
+
+/-- A field isomorphism `e : K ≃+* L` identifies the intermediate fields of `Kˢ/K` with those of
+`Lˢ/L`. The intermediate field `E` goes to its transport `E.separableClosureCongr e`, its image
+under the inverse of the chosen identification `e.separableClosureCongr : Lˢ ≃+* Kˢ`, which
+extends `e.symm`. -/
+def intermediateFieldCongr :
+    IntermediateField K (SeparableClosure K) ≃o IntermediateField L (SeparableClosure L) where
+  toFun E := E.separableClosureCongr e
+  invFun F := (F.toSubfield.comap e.separableClosureCongr.symm.toRingHom).toIntermediateField
+    fun x ↦ by simp
+  -- Membership in `invFun F` is by definition membership in `F` of the image under
+  -- `e.separableClosureCongr.symm`; each `change` below unfolds it.
+  left_inv E := IntermediateField.ext fun x ↦ by
+    change e.separableClosureCongr.symm x ∈ E.separableClosureCongr e ↔ x ∈ E
+    rw [IntermediateField.mem_separableClosureCongr, apply_symm_apply]
+  right_inv F := IntermediateField.ext fun y ↦ by
+    rw [IntermediateField.mem_separableClosureCongr]
+    change e.separableClosureCongr.symm (e.separableClosureCongr y) ∈ F ↔ y ∈ F
+    rw [symm_apply_apply]
+  map_rel_iff' := IntermediateField.separableClosureCongr_le_iff e
+
+/-- The transport of `E` is `E.separableClosureCongr e`, so the degree, finiteness, normality,
+Galois and automorphism API of `IntermediateField.separableClosureCongr` applies to it. -/
+@[simp]
+theorem intermediateFieldCongr_apply (E : IntermediateField K (SeparableClosure K)) :
+    e.intermediateFieldCongr E = E.separableClosureCongr e :=
+  (rfl)
+
+variable {e}
+
+/-- An element of `Kˢ` lies in the inverse transport of an intermediate field of `Lˢ/L` exactly
+when its image under the inverse identification lies in that intermediate field. -/
+@[simp]
+theorem mem_intermediateFieldCongr_symm {F : IntermediateField L (SeparableClosure L)}
+    {x : SeparableClosure K} :
+    x ∈ e.intermediateFieldCongr.symm F ↔ e.separableClosureCongr.symm x ∈ F :=
+  Iff.rfl
+
+end RingEquiv
 
 namespace IsSepClosure
 

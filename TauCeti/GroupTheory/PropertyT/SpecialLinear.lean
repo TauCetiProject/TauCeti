@@ -684,8 +684,8 @@ theorem relativePropertyT_inl_of_injective_of_not_hasFoelnerSets.{u, v}
     let D : ProbabilityMeasure (OnePoint ℝ) → ℝ := fun ν ↦
       (∫ y, Fg y ∂(ν : Measure (OnePoint ℝ))) - ∫ y, F y ∂(ν : Measure (OnePoint ℝ))
     have hD_cont : Continuous D :=
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction Fg).sub
-        (ProbabilityMeasure.continuous_integral_boundedContinuousFunction F)
+      (ProbabilityMeasure.continuous_integral Fg).sub
+        (ProbabilityMeasure.continuous_integral F)
     obtain ⟨δ, c, hc_pos, hc_le, hS_equiv⟩ := exists_small_box_symplecticProj_equiv (ι g)
     have hbound_tendsto : Tendsto
         (fun p ↦ 2 * ‖F‖ *

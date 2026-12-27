@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.LinearAlgebra.Alternating.Derivation
+public import TauCeti.LinearAlgebra.Alternating.PairedWedge
+import TauCeti.LinearAlgebra.Alternating.Basic
+import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!
 # The Lie module of alternating maps
@@ -23,6 +26,17 @@ the Lie derivative of `ω` along `x`.
 Inserting a first argument intertwines the action up to the action on that argument
 (`AlternatingMap.curryLeft_lie`); this is the identity `[L_x, ι_y] = ι_{[x, y]}` between Lie
 derivatives and interior products.
+
+If a second Lie algebra `L'` acts on `M`, `N` and `L` through derivations of the action of `L`
+(`IsLieTower L' L M` and `IsLieTower L' L N`), then it also acts on alternating maps through
+derivations of the action of `L` (`AlternatingMap.instIsLieTower`). For an ideal `L` of `L'`,
+this is how `L'` acts on the Chevalley–Eilenberg cochains of `L`.
+
+The action commutes with reindexing the arguments (`AlternatingMap.lie_domDomCongr`), and for a
+pairing `μ` of coefficient modules on which `L` acts by derivations, it is a derivation of the
+paired wedge (`AlternatingMap.lie_pairedWedge`):
+`⁅x, φ ∧ ψ⁆ = ⁅x, φ⁆ ∧ ψ + φ ∧ ⁅x, ψ⁆`. This is the Lie derivative half of the Leibniz rule for
+the cup product of Chevalley–Eilenberg cochains.
 
 The action is natural: maps of arguments and values intertwining the action of `y` with that of
 `x` intertwine `⁅y, -⁆` with `⁅x, -⁆` on alternating maps
@@ -104,6 +118,39 @@ instance instLieModule : LieModule R L (M [⋀^ι]→ₗ[R] N) where
     ext v
     simp [Finset.smul_sum, smul_sub]
 
+/-- If a second Lie algebra `L'` acts on `L`, `M` and `N` so that `L'` acts on `M` and on `N`
+through derivations of the action of `L` (`IsLieTower L' L M`, `IsLieTower L' L N`), then it acts on
+alternating maps from `M` to `N` through derivations of the action of `L`. For an ideal `L` of a Lie
+algebra `L'`, this is the action of `L'` on the Chevalley–Eilenberg cochains of `L`. -/
+instance instIsLieTower {L' : Type*} [LieRing L'] [LieAlgebra R L'] [Bracket L' L]
+    [LieRingModule L' M] [LieModule R L' M] [LieRingModule L' N] [LieModule R L' N]
+    [IsLieTower L' L M] [IsLieTower L' L N] : IsLieTower L' L (M [⋀^ι]→ₗ[R] N) where
+  leibniz_lie x y ω := by
+    -- As for `instLieRingModule`, the actions on values commute with the derivations, so only the
+    -- commutators of the actions on values and of the derivations remain.
+    have hcomm (g : N →ₗ[R] N) (f : M →ₗ[R] M) (ω : M [⋀^ι]→ₗ[R] N) :
+        LinearMap.compAlternatingMapₗ R g (f.alternatingDerivation ω) =
+          f.alternatingDerivation (LinearMap.compAlternatingMapₗ R g ω) :=
+      (f.alternatingDerivation_compAlternatingMap _ ω).symm
+    have hval : LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L' N x)
+        (LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N y) ω) =
+          LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N ⁅x, y⁆) ω +
+            LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L N y)
+              (LinearMap.compAlternatingMapₗ R (LieModule.toEnd R L' N x) ω) := by
+      ext v
+      simp [leibniz_lie x y]
+    have hXY : LieModule.toEnd R L M ⁅x, y⁆ =
+        LieModule.toEnd R L' M x ∘ₗ LieModule.toEnd R L M y -
+          LieModule.toEnd R L M y ∘ₗ LieModule.toEnd R L' M x := by
+      ext m
+      simp [leibniz_lie x y m]
+    have hder := (LieModule.toEnd R L' M x).alternatingDerivation_alternatingDerivation_sub
+      (LieModule.toEnd R L M y) ω
+    rw [sub_eq_iff_eq_add] at hder
+    simp only [lie_def, map_sub, hXY, LinearMap.alternatingDerivation_sub, LinearMap.sub_apply,
+      hcomm, hval, hder]
+    abel
+
 /-- Inserting `y` as the first argument of `⁅x, ω⁆` is the action of `x` on `ω.curryLeft y`,
 corrected by inserting `⁅x, y⁆` instead. -/
 theorem curryLeft_lie {n : ℕ} (x : L) (ω : M [⋀^Fin (n + 1)]→ₗ[R] N) (y : M) :
@@ -125,5 +172,52 @@ theorem compLinearMap_lie_eq_compAlternatingMap_lie {L' M' N' : Type*} [LieRing 
   have h' (w : ι → M') : ω (fun i ↦ g (w i)) = f (ω' w) := by simpa using congr($h w)
   ext v
   simp [← h', hf, apply_update (fun _ ↦ ⇑g), hg]
+
+/-- The action commutes with reindexing the arguments. -/
+@[simp]
+theorem lie_domDomCongr {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (x : L)
+    (ω : M [⋀^ι]→ₗ[R] N) (e : ι ≃ ι') :
+    ⁅x, ω.domDomCongr e⁆ = ⁅x, ω⁆.domDomCongr e := by
+  ext v
+  simp only [lie_apply, domDomCongr_apply]
+  congr 1
+  refine (Fintype.sum_equiv e _ _ fun i ↦ ?_).symm
+  simp only [Function.comp_def]
+  congr 1
+  ext j
+  by_cases h : j = i <;> simp [h]
+
+/-- For a pairing `μ` on which `x` acts as a derivation, the action of `x` is a derivation of the
+paired wedge: `⁅x, φ ∧ ψ⁆ = ⁅x, φ⁆ ∧ ψ + φ ∧ ⁅x, ψ⁆`. -/
+theorem lie_pairedWedge {N₁ N₂ : Type*} [AddCommGroup N₁] [Module R N₁] [LieRingModule L N₁]
+    [LieModule R L N₁] [AddCommGroup N₂] [Module R N₂] [LieRingModule L N₂] [LieModule R L N₂]
+    (μ : N₁ →ₗ[R] N₂ →ₗ[R] N) (x : L) (hμ : ∀ m n, ⁅x, μ m n⁆ = μ ⁅x, m⁆ n + μ m ⁅x, n⁆)
+    {k l : ℕ} (φ : M [⋀^Fin k]→ₗ[R] N₁) (ψ : M [⋀^Fin l]→ₗ[R] N₂) :
+    ⁅x, pairedWedge μ φ ψ⁆ = pairedWedge μ ⁅x, φ⁆ ψ + pairedWedge μ φ ⁅x, ψ⁆ := by
+  -- Induction on the degrees through the interior products, which are antiderivations of the
+  -- paired wedge and commute with the action up to the action on the inserted argument.
+  induction k generalizing l with
+  | zero =>
+    simp only [pairedWedge_fin_zero_left, lie_domDomCongr, ← domDomCongr_add]
+    congr 1
+    ext v
+    simp only [lie_apply, LinearMap.compAlternatingMap_apply, hμ, Finset.univ_eq_empty,
+      Matrix.empty_eq, Finset.sum_const, Finset.card_empty, zero_nsmul, sub_zero, add_apply,
+      map_sub, map_sum]
+    abel
+  | succ k ih =>
+    induction l with
+    | zero =>
+      simp only [pairedWedge_fin_zero_right]
+      ext v
+      simp only [Nat.add_zero, lie_apply, LinearMap.compAlternatingMap_apply, LinearMap.flip_apply,
+        hμ, Finset.univ_eq_empty, Finset.sum_empty, sub_zero, add_apply, map_sub, map_sum]
+      abel
+    | succ l ihl =>
+      refine curryLeft_injective (LinearMap.ext fun y ↦ ?_)
+      simp only [curryLeft_lie, curryLeft_pairedWedge, curryLeft_add, lie_add, lie_zsmul,
+        lie_domDomCongr, ih, ihl, map_sub, LinearMap.sub_apply, LinearMap.add_apply,
+        domDomCongr_add, domDomCongr_sub, smul_add, smul_sub]
+      abel
 
 end AlternatingMap

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Concatenation
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Trapping
 public import TauCeti.Topology.Closure
 public import TauCeti.Topology.PathSpace.Moore
+public import TauCeti.Topology.PathSpace.Moore.Level
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -91,15 +92,19 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   point on one level agree on the levels of its orbit.
 * `morseLevelPoint_mem_of_mem_morseTrajectoryRecords`: on an unbroken record, the points strictly
   between the ends lie on a trajectory from `p` to `r`.
-* `apply_morseLevelPoint`, `morseLevelPoint_apply_level`: it lies on the level `a`, and on the
-  recorded levels it is the recorded point.
+* `apply_morseLevelPoint_eq_max_min`, `apply_morseLevelPoint`, `morseLevelPoint_apply_level`: it
+  lies on the level `a`, clamped between the levels of the ends, and on the recorded levels it is
+  the recorded point.
 * `continuousOn_morseLevelPoint`: it depends continuously on the record and the level.
 * `continuous_morseLevelPoint`: for a fixed record, it depends continuously on the level.
 * `morseLevelPoint_eqOn_Icc`: records whose points agree on levels dense in an interval agree on
   its closure.
 * `morseLevelPath_apply`, `length_morseLevelPath`, `source_morseLevelPath`,
   `target_morseLevelPath`: the Moore path of a record.
+* `apply_morseLevelPath_mem_Icc`: along that path, `f` stays between its values at the ends.
 * `morseLevelPath_injective`: a record is determined by its Moore path.
+* `morseLevelPath_eq_ofLevel`: the Moore path of an unbroken trajectory is its orbit parametrized by
+  the values of `f`, `TauCeti.MoorePath.ofLevel`.
 * `morseLevelPoint_concatLevelRecords_of_le`, `morseLevelPoint_concatLevelRecords_of_ge`: the
   points of a concatenation at `q` are those of the first broken trajectory above the level of `q`,
   and of the second below.
@@ -677,12 +682,18 @@ theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ
   rw [hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 
+/-- **The level of the points of a recorded broken trajectory**: the point on the level `a` lies on
+the level `a` clamped between the levels of the ends. -/
+theorem apply_morseLevelPoint_eq_max_min (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) (a : ℝ) :
+    f (hX.morseLevelPoint p r c w a) = max (f r) (min a (f p)) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, h⟩ := isLevelPoint_morseLevelPoint hw a
+  exact h
+
 /-- The point on the level `a`, between the levels of the ends, of a recorded broken trajectory
 lies on the level `a`. -/
 theorem apply_morseLevelPoint (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
     (ha : a ∈ Icc (f r) (f p)) : f (hX.morseLevelPoint p r c w a) = a := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, h⟩ := isLevelPoint_morseLevelPoint hw a
-  rw [h, min_eq_left ha.2, max_eq_right ha.1]
+  rw [hX.apply_morseLevelPoint_eq_max_min hw, min_eq_left ha.2, max_eq_right ha.1]
 
 /-- **On a recorded level, the point of a recorded broken trajectory is the recorded point.** -/
 theorem morseLevelPoint_apply_level (hf : IsMorse 𝓘(ℝ, E) f)
@@ -802,6 +813,14 @@ theorem target_morseLevelPath : (hX.morseLevelPath hf hdense w).target = r := by
   rw [MoorePath.target_def, morseLevelPath_apply, length_morseLevelPath,
     hX.morseLevelPoint_of_le_apply w.property (sub_le_comm.1 (Real.le_coe_toNNReal (f p - f r)))]
 
+/-- Along the Moore path of a recorded broken trajectory from `p` to `r`, the function `f` stays
+between its values at the ends. -/
+theorem apply_morseLevelPath_mem_Icc (t : ℝ≥0) :
+    f (hX.morseLevelPath hf hdense w t) ∈ Icc (f r) (f p) := by
+  rw [morseLevelPath_apply, hX.apply_morseLevelPoint_eq_max_min w.property]
+  exact ⟨le_max_left _ _, max_le (hX.value_le_of_mem_morseBrokenTrajectoryRecords w.property)
+    (min_le_right _ _)⟩
+
 /-- **A recorded broken trajectory is determined by its Moore path**: the recorded point on the
 level `c i` is the point of the path at time `f p - c i`. -/
 theorem morseLevelPath_injective : Injective (hX.morseLevelPath hf hdense) := fun w w' h ↦
@@ -812,6 +831,32 @@ theorem morseLevelPath_injective : Injective (hX.morseLevelPath hf hdense) := fu
       hX.morseLevelPoint_apply_level hf hdense w.property,
       hX.morseLevelPoint_apply_level hf hdense w'.property] at h'
     exact h'
+
+/-- **The Moore path of an unbroken trajectory is its orbit parametrized by the values of `f`.**
+If the record `w` lies on the orbit of a point `y` of a trajectory from the critical point `p` to a
+different critical point `r`, its Moore path is the orbit `t ↦ φ_t(y)` read at the speed at which
+`f` decreases along it, `TauCeti.MoorePath.ofLevel`. -/
+theorem morseLevelPath_eq_ofLevel (hpr : p ≠ r) {y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
+    (hwy : ∀ i, ∃ t, hX.flow t y = w.val i) :
+    hX.morseLevelPath hf hdense w =
+      MoorePath.ofLevel (hX.flow.continuous continuous_id continuous_const)
+        (hX.strictAnti_flow_of_mfderiv_ne_zero
+          (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hy))
+        (hf.contMDiff.continuous.comp (hX.flow.continuous continuous_id continuous_const))
+        ((hf.contMDiff.continuous.tendsto p).comp (Flow.mem_unstableSet.1 hy.1))
+        ((hf.contMDiff.continuous.tendsto r).comp (Flow.mem_stableSet.1 hy.2))
+        (Flow.mem_unstableSet.1 hy.1) (Flow.mem_stableSet.1 hy.2) := by
+  refine MoorePath.eq_ofLevel _ _ _ _ _ _ _ (length_morseLevelPath ..) fun s ↦ ?_
+  -- The time `f p - f (φ_s y)` is nonnegative, and the point on the level `f (φ_s y)` is `φ_s y`.
+  have hle : f (hX.flow s y) ≤ f p :=
+    (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpr
+      (hX.flow.isInvariant_unstableSet_inter_stableSet p r s hy)).2.le
+  rw [morseLevelPath_apply, Real.coe_toNNReal _ (sub_nonneg.2 hle), sub_sub_cancel]
+  exact hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
+    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) hpr hy
+    (fun i ↦ ⟨hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords w.property i, hwy i⟩)
+    (Or.inr (Or.inr ⟨s, rfl⟩))
 
 end LevelPath
 

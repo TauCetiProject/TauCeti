@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # The Mumford correspondence on Picard functors
@@ -108,7 +109,7 @@ private theorem toLineBundleClass_injective_baseChangeUnit (T : Over S) :
 bundle along the base change induced by `a`. -/
 theorem mumfordPicardMap_app (L : InvertibleSheaf G.left) {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨a⟩ = RigidifiedLineBundleClass.pullback
-      (baseChangeSection_comp_pullback_map G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) a)
       (RigidifiedLineBundleClass.mk (mumfordRigidifiedLineBundle L)) := by
   rw [← rigidifiedPicardFunctor_map_apply]
   have h := uliftYonedaEquiv_symm_apply_app.{u + 1}
@@ -122,10 +123,8 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pullback (L : InvertibleSheaf 
     (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pullback (a ▷ G).left (mumfordClass G (LineBundleClass.mk L)) := by
-  have hmap : ((Over.pullback G.hom).map a).left = (a ▷ G).left := by
-    apply pullback.hom_ext <;> simp
   rw [mumfordPicardMap_app, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-    RigidifiedLineBundleClass.toLineBundleClass_mk, hmap]
+    RigidifiedLineBundleClass.toLineBundleClass_mk, baseChangeMap_eq_whiskerRight_left]
   exact congrArg (LineBundleClass.pullback (a ▷ G).left) (mk_mumfordLineBundle G L)
 
 /-- The underlying line-bundle class of the Mumford family at a point `a : T ⟶ G` is the
@@ -134,8 +133,7 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G
     {T : Over S} (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pairing (LineBundleClass.mk L) (fst T G ≫ a) (snd T G) := by
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, pullback_whiskerRight_mumfordClass]
 
 /-- Two line bundles have the same Mumford family exactly when they have the same normalized
 Mumford class on `G ×ₛ G`. -/
@@ -214,7 +212,7 @@ theorem mumfordPicardMap_app_pullback {H : Over S} [MonObj H] (f : G ⟶ H) [IsM
     (L : InvertibleSheaf H.left) {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap ((InvertibleSheaf.pullback f.left).obj L)).app (op T) ⟨a⟩ =
       (rigidifiedPicardFunctorPullback (η[G].w.trans Over.tensorUnit_hom)
-        (η[H].w.trans Over.tensorUnit_hom) f (by rw [← Over.comp_left, IsMonHom.one_hom])).app
+        (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f)).app
         (op T) ((mumfordPicardMap L).app (op T) ⟨a ≫ f⟩) := by
   refine Eq.trans ?_ (rigidifiedPicardFunctorPullback_app_apply _ _ f _ (op T) _).symm
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
@@ -233,7 +231,7 @@ theorem mumfordPicardMap_pullback {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHo
     mumfordPicardMap ((InvertibleSheaf.pullback f.left).obj L) =
       uliftYoneda.{u + 1}.map f ≫ mumfordPicardMap L ≫
         Functor.whiskerRight (rigidifiedPicardFunctorPullback (η[G].w.trans Over.tensorUnit_hom)
-          (η[H].w.trans Over.tensorUnit_hom) f (by rw [← Over.comp_left, IsMonHom.one_hom]))
+          (η[H].w.trans Over.tensorUnit_hom) f (Over.one_hom_left f))
           (forget CommGrpCat) := by
   ext T ⟨a⟩
   -- Composites of maps of types apply their components in turn, and `uliftYoneda.map f` sends

@@ -31,7 +31,8 @@ as an isomorphism on function fields.
 Multiplicativity under composition is the `finrank` tower formula, applied to
 `F(W₃) → F(W₂) → F(W₁)`. The pulled-back copies of `F(W₂)` and `F(W₃)` are subfields of
 `F(W₁)`, so the tower is stated through `TauCeti.Isogeny.degree_eq_finrank`, which reads a
-degree off any algebra structure whose structure map is the pullback.
+degree off any algebra structure whose structure map is the pullback. Since every degree is
+positive, composing on the left preserves the degree only if the left factor has degree one.
 
 ## Main definitions
 
@@ -47,12 +48,15 @@ degree off any algebra structure whose structure map is the pullback.
 * `TauCeti.Isogeny.finiteDimensional_functionField`: the function-field extension is finite, for
   any algebra structure whose structure map is the pullback.
 * `TauCeti.Isogeny.degree_pos`: an isogeny has positive degree.
-* `TauCeti.Isogeny.degree_eq_one_iff`: degree one means the function-field pullback is onto;
+* `TauCeti.Isogeny.degree_eq_one_iff`: degree one means the function-field pullback is onto,
+  equivalently bijective (`TauCeti.Isogeny.degree_eq_one_iff_bijective`);
   `TauCeti.Isogeny.degree_id` is the identity's case, and is the `@[simp]` normal form of a
   degree.
 * `TauCeti.Isogeny.finrank_map_ratFuncRange_fieldPullback`: the pulled-back coordinate subfield
   sits `2 · deg φ` below the function field.
 * `TauCeti.Isogeny.degree_comp`: **the tower formula** `deg (ψ ∘ φ) = deg ψ * deg φ`.
+* `TauCeti.Isogeny.degree_eq_one_of_comp_eq_of_degree_le`: if `i ∘ φ = ψ` and
+  `deg ψ ≤ deg φ`, then `deg i = 1`.
 
 The mathematics is Silverman, *The Arithmetic of Elliptic Curves*, II.2.4(a) and II.2.4(c),
 where finiteness of the extension is exactly what makes a nonconstant map of curves finite.
@@ -176,6 +180,12 @@ theorem degree_eq_one_iff (φ : Isogeny W₁ W₂) :
     φ.degree = 1 ↔ Function.Surjective φ.fieldPullback := by
   rw [degree_def, IntermediateField.finrank_eq_one_iff_eq_top, AlgHom.fieldRange_eq_top]
 
+/-- An isogeny has degree one exactly when its function-field pullback is bijective; injectivity
+is automatic. -/
+theorem degree_eq_one_iff_bijective (φ : Isogeny W₁ W₂) :
+    φ.degree = 1 ↔ Function.Bijective φ.fieldPullback :=
+  φ.degree_eq_one_iff.trans (and_iff_right φ.fieldPullback.injective).symm
+
 /-- The identity isogeny has degree one: its function-field pullback is the identity, so the
 extension it measures is trivial. -/
 @[simp]
@@ -212,6 +222,12 @@ theorem finrank_map_ratFuncRange_fieldPullback (φ : Isogeny W₁ W₂) :
       W₁.FunctionField = 2 * φ.degree :=
   (WeierstrassCurve.Affine.finrank_map_ratFuncRange W₂ φ.fieldPullback).trans
     (congrArg (2 * ·) (φ.degree_def).symm)
+
+/-- If `i ∘ φ = ψ` and the degree of `ψ` is at most that of `φ`, then `i` has degree one. -/
+theorem degree_eq_one_of_comp_eq_of_degree_le {i : Isogeny W₂ W₃} {φ : Isogeny W₁ W₂}
+    {ψ : Isogeny W₁ W₃} (h : i.comp φ = ψ) (hd : ψ.degree ≤ φ.degree) : i.degree = 1 := by
+  refine le_antisymm ?_ (Nat.one_le_iff_ne_zero.mpr i.degree_ne_zero)
+  rwa [← mul_le_iff_le_one_left φ.degree_pos, ← degree_comp, h]
 
 /-- **Both factors of an identity composite have degree one.** Degree is multiplicative and the
 identity has degree one, and `1` factors in `ℕ` only as `1 * 1`. -/

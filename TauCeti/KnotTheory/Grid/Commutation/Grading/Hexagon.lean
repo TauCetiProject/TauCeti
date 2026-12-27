@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Hexagon
-public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Collapsed
 import Mathlib.Tactic.Linarith
 
 /-!

@@ -25,6 +25,11 @@ along the end.
 
 This is the setting of translates along a cylindrical end, as for Floer cylinders: of a single
 map `u i = u`, or of a sequence of solutions translated along their necks.
+
+Fields on the strip that agree up to the translation by `2R` of a long neck, for every long neck,
+are eventually constant in `s` at both ends, so they converge uniformly there to the same field
+(`TauCeti.tendstoUniformlyOn_of_eq_translate`). This is how the coefficient fields of the two
+pieces of an operator glued along a neck are seen to have matching ends.
 -/
 
 public section
@@ -75,5 +80,30 @@ theorem apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add [l.NeBot] [T2Space 
     (hv.tendsto_at ⟨mem_univ r, ht₁⟩)
   filter_upwards [hper] with i hi
   simpa using hi
+
+/-- **Fields that agree up to the translation by `2R`.** Let `M` and `N` be fields on the strip
+such that, for every `R ≥ T₀ + 1`, `M(s, t) = N(s - 2R, t)` whenever `T₀ < s < 2R`. Then `M(s, ·)`
+as `s → ∞` and `N(s, ·)` as `s → -∞` are eventually the field `N(-T₀ - 2, ·)`, so both converge
+to it uniformly. -/
+theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [UniformSpace E] {T₀ : ℝ}
+    (hT₀ : 0 ≤ T₀) {M N : ℝ × ℝ → E}
+    (h : ∀ R, T₀ + 1 ≤ R → ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → ζ.1 < 2 * R → M ζ = N (ζ.1 - 2 * R, ζ.2)) :
+    TendstoUniformlyOn (fun s t ↦ M (s, t)) (fun t ↦ N (-T₀ - 2, t)) atTop (Icc 0 1) ∧
+      TendstoUniformlyOn (Function.curry N) (fun t ↦ N (-T₀ - 2, t)) atBot (Icc 0 1) := by
+  -- `N(σ, t)` for `σ ≤ -T₀ - 1` is `M(T₀ + 1, t)`, with `R = (T₀ + 1 - σ) / 2`.
+  have hconst (σ : ℝ) (hσ : σ ≤ -T₀ - 1) (t : ℝ) : N (σ, t) = M (T₀ + 1, t) := by
+    rw [h ((T₀ + 1 - σ) / 2) (by linarith) (T₀ + 1, t) (by dsimp only; linarith)
+      (by dsimp only; linarith)]
+    congr 2
+    dsimp only
+    ring
+  refine ⟨fun U hU ↦ ?_, fun U hU ↦ ?_⟩
+  · filter_upwards [eventually_gt_atTop T₀] with s hs t _
+    rw [h ((s + T₀ + 2) / 2) (by linarith) (s, t) hs (by dsimp only; linarith),
+      show (s, t).1 - 2 * ((s + T₀ + 2) / 2) = -T₀ - 2 by dsimp only; ring]
+    exact refl_mem_uniformity hU
+  · filter_upwards [eventually_le_atBot (-T₀ - 2)] with σ hσ t _
+    rw [Function.curry_apply, hconst σ (by linarith), hconst (-T₀ - 2) (by linarith)]
+    exact refl_mem_uniformity hU
 
 end TauCeti

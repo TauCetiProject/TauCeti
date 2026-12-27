@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The Kalman controllability decomposition
@@ -26,11 +27,21 @@ columns of `B`, so in the new coordinates
 
 and the pair `(A₁₁, B₁)` is controllable. In particular the characteristic polynomial of `A` is
 the product of those of `A₁₁` and `A₂₂`; the eigenvalues of `A₂₂` are called the uncontrollable
-modes of the pair.
+modes of the pair. Every closed loop `A + B * F` is block upper triangular in the same
+coordinates, with the same lower diagonal block `A₂₂`, so state feedback cannot move the
+uncontrollable modes.
 
 ## Main results
 
 * `Matrix.exists_kalmanDecomposition`: the Kalman controllability decomposition.
+* `Matrix.exists_projection_of_reindex_eq_fromBlocks`: over any semiring, the block equations
+  imply that there is a split surjection onto the second block's state space that intertwines
+  `A` with `A₂₂` and annihilates `B`.
+* `Matrix.reindex_units_conj_add_mul_eq_fromBlocks`,
+  `Matrix.charpoly_add_mul_eq_of_reindex_eq_fromBlocks`: in such coordinates every closed loop
+  `A + B * F` is block upper triangular with lower diagonal block `A₂₂`, so `charpoly A₂₂` divides
+  its characteristic polynomial.
+* `Matrix.exists_monic_dvd_charpoly_add_mul`: the uncontrollable modes are fixed by feedback.
 
 ## References
 
@@ -42,7 +53,7 @@ modes of the pair.
 
 public section
 
-open Module
+open Module Polynomial
 
 namespace Matrix
 
@@ -152,5 +163,110 @@ theorem exists_kalmanDecomposition (A : Matrix n n K) (B : Matrix n m K) :
     isControllable_toBlocks₁₁ hQQ' hQ'Q hA hB (by rw [Fintype.card_fin, hr]), ?_⟩
   rw [← charpoly_fromBlocks_zero₂₁, hblocks, ← hPA, charpoly_reindex, coe_units_inv,
     charpoly_units_conj']
+
+/-! ### Closed loops in Kalman coordinates -/
+
+section ClosedLoop
+
+variable {R : Type*} {ι₁ ι₂ : Type*}
+
+section Semiring
+
+variable [Semiring R] {A : Matrix n n R} {B : Matrix n m R}
+  {e : ι₁ ⊕ ι₂ ≃ n} {P : (Matrix n n R)ˣ} {A₁₁ : Matrix ι₁ ι₁ R} {A₁₂ : Matrix ι₁ ι₂ R}
+  {A₂₂ : Matrix ι₂ ι₂ R} {B₁ : Matrix ι₁ m R}
+
+omit [Fintype m] in
+/-- In Kalman coordinates there exists a split surjection onto the second block's state
+space that intertwines `A` with `A₂₂` and annihilates the input matrix. -/
+theorem exists_projection_of_reindex_eq_fromBlocks [Fintype ι₂] [DecidableEq ι₂]
+    (hA : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * A * (P : Matrix n n R)) =
+      fromBlocks A₁₁ A₁₂ 0 A₂₂)
+    (hB : reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n R) * B) = fromRows B₁ 0) :
+    ∃ (Q : Matrix ι₂ n R) (S : Matrix n ι₂ R), Q * S = 1 ∧ Q * A = A₂₂ * Q ∧ Q * B = 0 := by
+  classical
+  let : Fintype ι₁ := Fintype.ofInjective _ (e.injective.comp Sum.inl_injective)
+  let U := (↑P⁻¹ : Matrix n n R).submatrix e id
+  let V := (P : Matrix n n R).submatrix id e
+  have hUV : U * V = 1 := submatrix_mul_submatrix_eq_one e.injective (Units.inv_mul P)
+  have hVU : V * U = 1 := by simp [V, U, submatrix_mul_equiv]
+  have hUA : U * A * V = fromBlocks A₁₁ A₁₂ 0 A₂₂ := by
+    simpa only [U, V, submatrix_mul_mul_submatrix, reindex_apply, Equiv.symm_symm] using hA
+  have hUB : U * B = fromRows B₁ 0 := by
+    simpa [U, reindex_apply, submatrix_mul _ _ _ id _ Function.bijective_id] using hB
+  -- In the new coordinates the second block of rows is selected by [0, I].
+  let D := fromCols (0 : Matrix ι₂ ι₁ R) (1 : Matrix ι₂ ι₂ R)
+  refine ⟨D * U, V * fromRows 0 1, ?_, ?_, ?_⟩
+  · rw [Matrix.mul_assoc, ← Matrix.mul_assoc U, hUV, Matrix.one_mul]
+    simp [D, fromCols_mul_fromRows]
+  · have hD : D * (U * A * V) = A₂₂ * D := by
+      rw [hUA]
+      simp [D, fromCols_mul_fromBlocks]
+    simpa only [Matrix.mul_assoc, hVU, Matrix.mul_one] using congrArg (· * U) hD
+  · rw [Matrix.mul_assoc, hUB]
+    simp [D, fromCols_mul_fromRows]
+
+/-- In coordinates `P` and `e` where `A` is block upper triangular and `B` vanishes on the second
+block of rows, as in the Kalman decomposition, every closed loop `A + B * F` is block upper
+triangular with the same lower diagonal block `A₂₂`; here `fromCols G₁ G₂` is `F * P` reindexed
+along `e`. -/
+theorem reindex_units_conj_add_mul_eq_fromBlocks
+    (hA : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * A * (P : Matrix n n R)) =
+      fromBlocks A₁₁ A₁₂ 0 A₂₂)
+    (hB : reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n R) * B) = fromRows B₁ 0)
+    {F : Matrix m n R} {G₁ : Matrix m ι₁ R} {G₂ : Matrix m ι₂ R}
+    (hF : reindex (Equiv.refl m) e.symm (F * (P : Matrix n n R)) = fromCols G₁ G₂) :
+    reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * (A + B * F) * (P : Matrix n n R)) =
+      fromBlocks (A₁₁ + B₁ * G₁) (A₁₂ + B₁ * G₂) 0 A₂₂ := by
+  have h : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * (A + B * F) * (P : Matrix n n R)) =
+      reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * A * (P : Matrix n n R)) +
+        reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n R) * B) *
+          reindex (Equiv.refl m) e.symm (F * (P : Matrix n n R)) := by
+    simp only [reindex_apply, submatrix_mul_equiv, submatrix_add, Pi.add_apply, Matrix.mul_add,
+      Matrix.add_mul, Matrix.mul_assoc]
+  rw [h, hA, hB, hF, fromRows_mul_fromCols, fromBlocks_add]
+  simp only [Matrix.zero_mul, add_zero]
+
+end Semiring
+
+section CommRing
+
+variable [CommRing R] {A : Matrix n n R} {B : Matrix n m R}
+  {e : ι₁ ⊕ ι₂ ≃ n} {P : (Matrix n n R)ˣ} {A₁₁ : Matrix ι₁ ι₁ R} {A₁₂ : Matrix ι₁ ι₂ R}
+  {A₂₂ : Matrix ι₂ ι₂ R} {B₁ : Matrix ι₁ m R}
+
+/-- In coordinates `P` and `e` where `A` is block upper triangular and `B` vanishes on the second
+block of rows, the characteristic polynomial of every closed loop `A + B * F` is that of
+`A₁₁ + B₁ * G₁` times that of the fixed block `A₂₂`; here `fromCols G₁ G₂` is `F * P` reindexed
+along `e`. -/
+theorem charpoly_add_mul_eq_of_reindex_eq_fromBlocks [Fintype ι₁] [DecidableEq ι₁]
+    [Fintype ι₂] [DecidableEq ι₂]
+    (hA : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n R) * A * (P : Matrix n n R)) =
+      fromBlocks A₁₁ A₁₂ 0 A₂₂)
+    (hB : reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n R) * B) = fromRows B₁ 0)
+    {F : Matrix m n R} {G₁ : Matrix m ι₁ R} {G₂ : Matrix m ι₂ R}
+    (hF : reindex (Equiv.refl m) e.symm (F * (P : Matrix n n R)) = fromCols G₁ G₂) :
+    (A + B * F).charpoly = (A₁₁ + B₁ * G₁).charpoly * A₂₂.charpoly := by
+  rw [← charpoly_fromBlocks_zero₂₁ _ (A₁₂ + B₁ * G₂), ← reindex_units_conj_add_mul_eq_fromBlocks
+    hA hB hF, charpoly_reindex, coe_units_inv, charpoly_units_conj']
+
+end CommRing
+
+end ClosedLoop
+
+/-- **The uncontrollable modes are fixed by feedback.** There is a monic polynomial `p`, of degree
+`Fintype.card n` minus the dimension of the reachable subspace, that divides the characteristic
+polynomial of `A + B * F` for every state feedback `F`: the characteristic polynomial of the
+lower diagonal block of the Kalman decomposition
+(`Matrix.charpoly_add_mul_eq_of_reindex_eq_fromBlocks`). -/
+theorem exists_monic_dvd_charpoly_add_mul (A : Matrix n n K) (B : Matrix n m K) :
+    ∃ p : K[X], p.Monic ∧ p.natDegree + finrank K (reachableSubspace A B) = Fintype.card n ∧
+      ∀ F : Matrix m n K, p ∣ (A + B * F).charpoly := by
+  obtain ⟨r, s, e, P, A₁₁, A₁₂, A₂₂, B₁, hr, hA, hB, -, -⟩ := exists_kalmanDecomposition A B
+  refine ⟨A₂₂.charpoly, charpoly_monic _, ?_, fun F => ?_⟩
+  · rw [charpoly_natDegree_eq_dim, ← hr, ← Fintype.card_congr e, Fintype.card_sum]
+    simp [add_comm]
+  rw [charpoly_add_mul_eq_of_reindex_eq_fromBlocks hA hB (fromCols_toCols _).symm]
+  exact dvd_mul_left _ _
 
 end Matrix

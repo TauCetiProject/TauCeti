@@ -46,9 +46,13 @@ second derivative vanishes.
 
 * `TauCeti.CycloCompletion.evalRoot_fromPoly`, `TauCeti.CycloCompletion.evalRoot_root`:
   evaluation on polynomials and at the universal root.
+* `TauCeti.CycloCompletion.evalRoot_root_eq_zero_iff_dvd`: the elements which vanish at the
+  universal root of `Φ_n` are the multiples of `Φ_n`.
 * `TauCeti.CycloCompletion.coeff_taylorAt_of_proj_eq_mk`: Taylor coefficients through finite
   projections, as Hasse derivatives of representatives.
-* `TauCeti.CycloCompletion.taylorAt_fromPoly`: the polynomial Taylor equation.
+* `TauCeti.CycloCompletion.taylorAt_fromPoly`, `TauCeti.CycloCompletion.coeff_taylorAt_fromPoly`:
+  the polynomial Taylor equation, and the Taylor coefficients of a polynomial as values at `ζ` of
+  its Hasse derivatives.
 * `TauCeti.CycloCompletion.constantCoeff_taylorAt`: the constant coefficient is `evalRoot`.
 * `TauCeti.CycloCompletion.trunc_taylorAt_of_proj_eq_mk`: truncations of the Taylor expansion are
   computed by any representative modulo the corresponding power of `Φ_n`.
@@ -119,6 +123,13 @@ theorem evalRoot_root :
   obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (cyclotomicIndex hn) x)
   rw [evalRoot_eq_aeval_of_proj_eq_mk hn _ _ (f := cyclotomicIndex hn) dvd_rfl hp.symm,
     AdjoinRoot.aeval_eq, hp]
+
+/-- An element vanishes at the universal root of `Φ_n` exactly when `Φ_n` divides it. -/
+theorem evalRoot_root_eq_zero_iff_dvd {x : CycloCompletion R S} :
+    evalRoot hn (AdjoinRoot.root (cyclotomic n R))
+        (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x = 0 ↔
+      fromPoly R S (cyclotomic n R) ∣ x := by
+  rw [evalRoot_root, proj_eq_zero_iff_dvd ⟨_, cyclotomic_mem_cycloIndex hn⟩]
 
 /-- Root evaluation is locally constant: it factors through a discrete quotient. -/
 theorem isLocallyConstant_evalRoot : IsLocallyConstant (evalRoot hn ζ hζ) :=
@@ -249,6 +260,12 @@ theorem coeff_taylorAt_of_proj_eq_mk {f : cycloIndex R S} {k : ℕ}
 theorem taylorAt_fromPoly (p : R[X]) :
     taylorAt hn ζ hζ (fromPoly R S p) = (taylor ζ (p.map (algebraMap R B)) : B⟦X⟧) :=
   taylorSeries_fromPoly hn hζ p
+
+/-- The coefficient of `X ^ k` in the Taylor expansion at `ζ` of a polynomial `p` is the value at
+`ζ` of the `k`-th Hasse derivative of `p`. -/
+theorem coeff_taylorAt_fromPoly (p : R[X]) (k : ℕ) :
+    PowerSeries.coeff k (taylorAt hn ζ hζ (fromPoly R S p)) = aeval ζ (hasseDeriv k p) := by
+  rw [taylorAt_fromPoly, Polynomial.coeff_coe, coeff_taylor_map_algebraMap]
 
 /-- The constant coefficient of the Taylor expansion at `ζ` is the value at `ζ`. -/
 @[simp]

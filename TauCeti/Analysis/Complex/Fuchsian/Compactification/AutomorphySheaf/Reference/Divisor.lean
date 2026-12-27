@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
@@ -369,7 +369,7 @@ def referenceDivisor : WeilDivisor Γ.CompactifiedQuotient :=
 theorem referenceDivisor_apply (x : Γ.CompactifiedQuotient) :
     hr.referenceDivisor ω hΓ hω hω₀ x =
       (hr.referenceFunctionDivisor ω hΓ hω hω₀ x + automorphyDivisor ω k x) / 2 := by
-  rw [referenceDivisor, Finsupp.mapRange_apply, Finsupp.add_apply]
+  rw [referenceDivisor, Finsupp.mapRange_apply, add_apply]
 
 /-- **The bound of `D_k` is the bound of `D_{2 k}` for the square.** A meromorphic function `φ`
 satisfies `ord_x φ ≥ -D_k(x)` exactly when `ord_x (φ ^ 2 ψ) ≥ -D_{2 k}(x)`. -/
@@ -399,10 +399,10 @@ lift `(φ ^ 2 ψ ∘ π) f ^ k`, a global section of weight `2 k`. -/
 theorem comap_mul_ofMeromorphic_sq_eq :
     (compactifiedQuotientUpperHalfPlaneComap Γ φ *
         MeromorphicFunction.ofMeromorphic hr.meromorphicAt) ^ 2 =
-      MeromorphicFunction.ofMeromorphic fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt
-        (.of_forall (mdifferentiable_meromorphicLift ω hω hω₀
-          fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x))) := by
-  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀, ofMeromorphic_meromorphicLift]
+      MeromorphicFunction.ofMDifferentiable (mdifferentiable_meromorphicLift ω hω hω₀
+        fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)) := by
+  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀,
+    ← MeromorphicFunction.ofMeromorphic_eq_ofMDifferentiable, ofMeromorphic_meromorphicLift]
 
 include hφ in
 /-- Under the bound of `D_k`, `(φ ∘ π) r` has no poles: twice its order is the order of a
@@ -413,9 +413,7 @@ theorem comap_mul_ofMeromorphic_ne_infty (τ : ℍ) :
   have hG := mdifferentiable_meromorphicLift ω hω hω₀
     fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)
   have h0 := MeromorphicFunction.order_nonneg_iff.mpr <|
-    (MeromorphicFunction.ofMeromorphic_apply_of_continuousAt
-      (fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hG))
-      (hG τ).continuousAt).trans_ne (OnePoint.coe_ne_infty _)
+    (MeromorphicFunction.ofMDifferentiable_apply hG τ).trans_ne (OnePoint.coe_ne_infty _)
   rw [← hr.comap_mul_ofMeromorphic_sq_eq ω hΓ hω hω₀ hφ, sq, AddValuation.map_mul] at h0
   rw [← MeromorphicFunction.order_nonneg_iff]
   generalize MeromorphicFunction.order τ _ = a at h0 ⊢
@@ -437,14 +435,12 @@ include hφ in
 theorem referenceLift_mul_self :
     hr.referenceLift φ * hr.referenceLift φ =
       meromorphicLift ω hω k (φ ^ 2 * hr.referenceFunction ω hΓ hω) := by
-  have hG := mdifferentiable_meromorphicLift ω hω hω₀
-    fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)
   funext τ
   have h1 := (MeromorphicFunction.coe_finitePart
     (hr.comap_mul_ofMeromorphic_ne_infty ω hΓ hω hω₀ hφ τ)).symm
   have h2 := MeromorphicFunction.mul_apply_of_eq_coe h1 h1
   rw [← sq, hr.comap_mul_ofMeromorphic_sq_eq ω hΓ hω hω₀ hφ,
-    MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ (hG τ).continuousAt] at h2
+    MeromorphicFunction.ofMDifferentiable_apply] at h2
   exact (OnePoint.coe_injective h2).symm
 
 include hΓ hφ in
@@ -455,8 +451,8 @@ theorem referenceLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
     hr.referenceLift φ (g • τ) =
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (k : ℤ) * hr.referenceLift φ τ := by
   have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
-  refine apply_smul_of_eventually_nhdsNE
-    (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous ?_
+  have hc := (hr.mdifferentiable_referenceLift ω hΓ hω hω₀ hφ).continuous
+  refine apply_smul_of_eventually_nhdsNE hc.continuousAt hc.continuousAt ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     (hr.meromorphicAt τ).eventually_contMDiffAt,
     htr.eventually (hr.meromorphicAt (g • τ)).eventually_contMDiffAt] with σ h1 h2 h3

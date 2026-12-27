@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Quiver.BoundedPaths
-public import TauCeti.Combinatorics.Quiver.LoopPower
+public import TauCeti.Combinatorics.Quiver.Path.Power
 public import TauCeti.RepresentationTheory.Quiver.Acyclic.Basic
 
 /-!

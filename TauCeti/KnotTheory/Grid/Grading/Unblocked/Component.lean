@@ -136,9 +136,9 @@ theorem monomialComponentAlexander_single_add (x : GridState n) (i : Fin n)
     G.monomialComponentAlexander x (Finsupp.single i 1 + e) =
       G.monomialComponentAlexander x e - Pi.single (G.componentOfColumn i) 1 := by
   funext q
-  simp only [monomialComponentAlexander_apply, Pi.sub_apply, Finsupp.add_apply, Nat.cast_add,
+  simp only [monomialComponentAlexander_apply, Pi.sub_apply, add_apply, Nat.cast_add,
     Finset.sum_add_distrib, Finsupp.single_apply, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
-    Finset.sum_ite_eq, mem_componentColumns, Pi.single_apply]
+    Finset.sum_ite_eq', mem_componentColumns, Pi.single_apply]
   by_cases h : q = G.componentOfColumn i
   · subst h
     simp only [ite_true, add_comm (1 : ℚ)]
@@ -158,9 +158,9 @@ theorem monomialComponentAlexander_add_of_mem_unblockedRectangles {x y : GridSta
   have hO : ∑ c ∈ G.componentColumns q,
       ((∑ d ∈ G.OColumns r.toGridRectangle, Finsupp.single d 1 : Fin n →₀ ℕ) c : ℚ) =
         ((G.componentColumns q ∩ G.OColumns r.toGridRectangle).card : ℚ) := by
-    simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq', Nat.cast_ite,
+    simp only [sum_apply, Finsupp.single_apply, Finset.sum_ite_eq, Nat.cast_ite,
       Nat.cast_one, Nat.cast_zero, Finset.sum_boole, Finset.filter_mem_eq_inter]
-  simp only [monomialComponentAlexander_apply, Finsupp.add_apply, Nat.cast_add,
+  simp only [monomialComponentAlexander_apply, add_apply, Nat.cast_add,
     Finset.sum_add_distrib, hO]
   linarith
 

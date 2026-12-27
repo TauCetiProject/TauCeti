@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -30,6 +30,9 @@ The subgroup corresponds to `New.maxCompact` and its compactness to `New.isCompa
 in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of [ShortProof], the folder `grh` of
 https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
 (Apache 2.0). The proofs here are independent of that formalization.
+`TauCeti.adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral` corresponds to
+`New.mem_maxCompact_iff_isOrthoIntegral_adeleMatrix` there; here the archimedean and finite
+components are treated separately.
 -/
 
 public section
@@ -152,6 +155,19 @@ theorem adelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ} (g : adelicUnit
       adelicUnitaryGroup.infinitePart E s g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ∧
       adelicUnitaryGroup.finitePart E s g ∈ integralAdelicUnitaryGroup E ι :=
   Iff.rfl
+
+/-- An element `κ` of `G(s)` lies in the standard compact subgroup `K_max = K_∞(s) × K₀` exactly
+when its matrix is orthonormal at the infinite places and integral at the finite places. -/
+theorem adelicUnitaryGroup.mem_maxCompact_iff_isOrthoIntegral {s : ι → ℤˣ}
+    {κ : adelicUnitaryGroup E s} :
+    κ ∈ adelicUnitaryGroup.maxCompact E s ↔
+      IsOrthoIntegral ((κ.val.1 : Matrix ι ι (InfiniteAdeleRing E)),
+        (κ.val.2 : Matrix ι ι 𝔸ᶠ[E])) := by
+  rw [adelicUnitaryGroup.mem_maxCompact_iff, infiniteAdelicUnitaryGroup.mem_maxCompact_iff,
+    mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff', star_eq_conjTranspose,
+    mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_infinitePart,
+    adelicUnitaryGroup.coe_finitePart]
+  exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- The infinite component of `g` lies in `K_∞(s)` exactly when the matrix of `g` at every
 infinite place is unitary for the identity form. -/

@@ -28,11 +28,15 @@ computable pieces:
 * `REPred.and`, `REPred.or`, `REPred.forall_mem_finset`, `REPred.exists_mem_finset`,
   `REPred.exists`: closure of c.e. predicates under binary and finite conjunction/disjunction and
   existential quantification over any primitive-codable type;
+* `REPred.exists_partrec_choice`: a c.e. relation is uniformized by a partial computable function;
 * `Partrec.rePred_mem_graph`, `Partrec.rePred_mem_ran`, `Partrec.rePred_mem_image`,
   `Partrec.rePred_mem_preimage`, `Computable.rePred_mem_range`, `Computable.rePred_mem_image`:
   graphs, ranges, partial images, and partial preimages of c.e. sets are c.e.;
+* `Computable.partrec_res_iff`: the restriction of a computable function to a set is partial
+  computable exactly when the set is c.e.;
 * `Set.Finite.computablePred`, `Set.Infinite.of_not_computablePred`: membership in a finite set is
   computable, so every noncomputable set is infinite;
+* `Set.computablePred_mem_setOf_even`: the set of even numbers is computable;
 * `Nat.computablePred_mem_pairColumn`: membership in a fixed column `e.pairColumn` is computable.
 
 ## References
@@ -135,35 +139,49 @@ theorem exists_mem_finset {ι : Type*} {s : Finset ι} {p : ι → α → Prop}
     exact ((hp i (Finset.mem_insert_self i s)).or
       (ih fun j hj => hp j (Finset.mem_insert_of_mem hj))).of_eq fun x => by simp
 
-/-- C.e. predicates are closed under existential quantification over any primitive-codable type. -/
-protected theorem «exists» {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : REPred r) :
-    REPred fun x => ∃ y : β, r (x, y) := by
+/-- **Uniformization of c.e. relations.** For a c.e. relation `r` there is a partial computable `f`
+that finds, for each `x`, some `y` with `r (x, y)`, and diverges when there is none. -/
+theorem exists_partrec_choice {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : REPred r) :
+    ∃ f : α →. β, Partrec f ∧ (∀ x, (f x).Dom ↔ ∃ y, r (x, y)) ∧ ∀ x, ∀ y ∈ f x, r (x, y) := by
   have hg : REPred fun n : ℕ =>
       ((Part.ofOption (decode (α := α × β) n)).bind fun p =>
         Part.assert (r p) fun _ => Part.some ()).Dom :=
     (Computable.decode.ofOption.bind (hr.comp Computable.snd).to₂).dom_re
   obtain ⟨c, hc⟩ := TauCeti.Enumeration.rePred_iff_exists_code.1 hg
-  have hdec : ∀ (x : α) (y : β), r (x, y) ↔ (c.eval (encode (x, y))).Dom := fun x y => by
-    simpa [encodek, Part.dom_iff_mem] using hc (encode (x, y))
-  have heval : Computable fun p : (α × ℕ) × β =>
-      (c.evaln p.1.2.unpair.2 (encode (p.1.1, p.2))).isSome :=
-    Primrec.option_isSome.to_comp.comp <| Nat.Partrec.Code.primrec_evaln.to_comp.comp <|
+  have hdec : ∀ (x : α) (y : β), r (x, y) ↔ ∃ s, (c.evaln s (encode (x, y))).isSome := fun x y => by
+    have h : r (x, y) ↔ (c.eval (encode (x, y))).Dom := by
+      simpa [encodek, Part.dom_iff_mem] using hc (encode (x, y))
+    simp only [h, Nat.Partrec.Code.eval_eq_rfindOpt, Nat.rfindOpt_dom, Option.mem_def,
+      ← Option.isSome_iff_exists]
+  -- search for a pair consisting of a code of `y` and a number of steps
+  let F (x : α) (k : ℕ) : Option β := (decode (α := β) k.unpair.1).bind fun y =>
+    (c.evaln k.unpair.2 (encode (x, y))).map fun _ => y
+  have heval : Computable₂ fun (q : α × ℕ) (y : β) => c.evaln q.2.unpair.2 (encode (q.1, y)) :=
+    Nat.Partrec.Code.primrec_evaln.to_comp.comp <|
       ((Computable.snd.comp (Computable.unpair.comp (Computable.snd.comp Computable.fst))).pair
         (Computable.const c)).pair
         (Computable.encode.comp ((Computable.fst.comp Computable.fst).pair Computable.snd))
-  have htest : ComputablePred fun q : α × ℕ =>
-      ∃ y : β, decode (α := β) q.2.unpair.1 = some y ∧
-        (c.evaln q.2.unpair.2 (encode (q.1, y))).isSome = true :=
-    ComputablePred.exists_eq_some_and
+  have hF : Computable₂ F :=
+    Computable.option_bind
       (Computable.decode.comp (Computable.fst.comp (Computable.unpair.comp Computable.snd)))
-      heval.computablePred
-  refine (ComputablePred.rePred_exists
-    (p := fun x k => ∃ y : β, decode (α := β) k.unpair.1 = some y ∧
-      (c.evaln k.unpair.2 (encode (x, y))).isSome = true) htest).of_eq fun x => ?_
-  simp only [hdec, Nat.Partrec.Code.eval_eq_rfindOpt, Nat.rfindOpt_dom, Option.mem_def,
-    ← Option.isSome_iff_exists]
-  exact ⟨fun ⟨k, y, _, hk⟩ => ⟨y, k.unpair.2, hk⟩,
-    fun ⟨y, s, hs⟩ => ⟨Nat.pair (encode y) s, y, by simp [encodek], by simpa using hs⟩⟩
+      (Computable.option_map heval (Computable.snd.comp Computable.fst).to₂).to₂
+  have hmem : ∀ x k y, y ∈ F x k ↔
+      decode k.unpair.1 = some y ∧ (c.evaln k.unpair.2 (encode (x, y))).isSome := fun x k y => by
+    simp only [F, Option.mem_def, Option.bind_eq_some_iff, Option.map_eq_some_iff,
+      Option.isSome_iff_exists]
+    exact ⟨fun ⟨_, hy, z, hz, h⟩ => h ▸ ⟨hy, z, hz⟩, fun ⟨hy, z, hz⟩ => ⟨y, hy, z, hz, rfl⟩⟩
+  refine ⟨fun x => Nat.rfindOpt (F x), Partrec.rfindOpt hF, fun x => ?_, fun x y hy => ?_⟩
+  · simp only [Nat.rfindOpt_dom, hmem, hdec]
+    exact ⟨fun ⟨k, y, _, hk⟩ => ⟨y, k.unpair.2, hk⟩,
+      fun ⟨y, s, hs⟩ => ⟨Nat.pair (encode y) s, y, by simp [encodek], by simpa using hs⟩⟩
+  · obtain ⟨k, hk⟩ := Nat.rfindOpt_spec hy
+    exact (hdec x y).2 ⟨_, ((hmem x k y).1 hk).2⟩
+
+/-- C.e. predicates are closed under existential quantification over any primitive-codable type. -/
+protected theorem «exists» {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : REPred r) :
+    REPred fun x => ∃ y : β, r (x, y) := by
+  obtain ⟨f, hf, hdom, -⟩ := hr.exists_partrec_choice
+  exact hf.dom_re.of_eq hdom
 
 end REPred
 
@@ -217,6 +235,17 @@ theorem rePred_mem_image {β : Type*} [Primcodable β] {f : α → β} {S : Set 
   (hf.partrec.rePred_mem_image hS).of_eq fun y => by
     simp [PFun.mem_image, Set.mem_image, PFun.coe_val, eq_comm]
 
+/-- The restriction `PFun.res f S` of a computable function to a set `S` is partial computable
+exactly when `S` is c.e.: its domain is `S`, and on `S` it can wait for `a ∈ S` to be confirmed
+before returning `f a`. -/
+theorem partrec_res_iff {β : Type*} [Primcodable β] {f : α → β} (hf : Computable f)
+    {S : Set α} : Partrec (PFun.res f S) ↔ REPred (· ∈ S) := by
+  refine ⟨fun h => h.dom_re.of_eq fun a => ?_, fun h => (Partrec.map h (hf.comp
+    Computable.fst).to₂).of_eq fun a => ?_⟩
+  · simp [Part.dom_iff_mem, PFun.mem_res]
+  · ext b
+    simp [PFun.mem_res, Part.mem_assert_iff]
+
 end Computable
 
 namespace Set
@@ -228,6 +257,11 @@ theorem Finite.computablePred {A : Set α} (hA : A.Finite) : ComputablePred (· 
 /-- Every set whose membership predicate is not computable is infinite. -/
 theorem Infinite.of_not_computablePred {A : Set α} (h : ¬ComputablePred (· ∈ A)) : A.Infinite :=
   fun hfin => h hfin.computablePred
+
+/-- The set of even numbers is computable. -/
+theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
+  (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
+    (Primrec.const 0)).computablePred.of_eq fun _ => Nat.even_iff.symm
 
 end Set
 

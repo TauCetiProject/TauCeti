@@ -17,8 +17,8 @@ import TauCeti.Topology.FiberBundle.Separation
 # The minimal coupling model of a neighbourhood of a symplectic submanifold
 
 Let `θ` be a closed nondegenerate two-form on a Hausdorff, second-countable manifold `M` without
-boundary, and let `i : Q → M` be an embedding of a compact boundaryless manifold with symplectic
-tangent images, so that `(Q, i^* θ)` is a compact symplectic submanifold. Its symplectic normal
+boundary, and let `i : Q → M` be an embedding of a boundaryless manifold, compact or not, with
+symplectic tangent images, so that `(Q, i^* θ)` is a symplectic submanifold. Its symplectic normal
 bundle `TQ^θ`, whose fibre at `q` is the `θ`-orthogonal of the tangent image `di_q(T_q Q)`, is a
 smooth vector bundle with the fibrewise symplectic form `Ω` restricted from `θ`
 (`TauCeti.SmoothEmbedding.symplecticNormalContMDiffVectorBundle`,
@@ -32,7 +32,7 @@ model** of the submanifold. This file proves that it models a neighbourhood of t
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_minimalCouplingForm`): there are open
 neighbourhoods `U₀` of `i(Q)` in `M` and `U₁` of the zero section in `TQ^θ`, and a diffeomorphism
 `φ : U₀ → U₁` with `φ (i q) = 0_q` and `φ^* ω_∇ = θ`. In particular `ω_∇` is symplectic on `U₁`.
-So near a compact symplectic submanifold, the symplectic form is determined up to
+So near a symplectic submanifold, the symplectic form is determined up to
 symplectomorphism by the submanifold with its induced form and its symplectic normal bundle, and
 every connection on that bundle gives an explicit model.
 
@@ -56,7 +56,7 @@ target form only needs to be closed, then gives `φ`.
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_minimalCouplingForm`: a
-  neighbourhood of a compact symplectic submanifold is symplectomorphic to a neighbourhood of the
+  neighbourhood of a symplectic submanifold is symplectomorphic to a neighbourhood of the
   zero section of its symplectic normal bundle with the minimal coupling form of any smooth
   connection, by a map sending each point of the submanifold to the zero vector over it, with the
   canonical differential there.
@@ -186,16 +186,16 @@ private theorem eval₂_minimalCouplingForm_zeroSectionTangentEquiv_symm_prod [T
   simp only [SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right, horth, horth',
     add_zero, zero_add]
 
-/-- **The minimal coupling model of a neighbourhood of a compact symplectic submanifold.** Let
+/-- **The minimal coupling model of a neighbourhood of a symplectic submanifold.** Let
 `θ` be a closed nondegenerate two-form on a Hausdorff, second-countable boundaryless manifold `M`,
-let `i : Q → M` be an embedding of a compact boundaryless manifold with symplectic tangent images,
-of codimension `r`, and let `∇` be a smooth connection on its symplectic normal bundle `TQ^θ`.
-Then there are open neighbourhoods `U₀` of `i(Q)` and `U₁` of the zero section of `TQ^θ` and a
-diffeomorphism `φ : U₀ → U₁` pulling the minimal coupling form `ω_∇` of `i^* θ` back to `θ`, with
+let `i : Q → M` be an embedding of a boundaryless manifold, compact or not, with symplectic tangent
+images, of codimension `r`, and let `∇` be a smooth connection on its symplectic normal bundle
+`TQ^θ`. Then there are open neighbourhoods `U₀` of `i(Q)` and `U₁` of the zero section of `TQ^θ` and
+a diffeomorphism `φ : U₀ → U₁` pulling the minimal coupling form `ω_∇` of `i^* θ` back to `θ`, with
 `φ (i q) = 0_q`, whose differential at `i q` sends `v` to the tangent vector at `0_q` with base
 component the tangential part of `v` and fibre component its symplectic projection. -/
 theorem exists_diffeomorph_opens_mfderiv_eq_minimalCouplingForm [I.Boundaryless] [J.Boundaryless]
-    [CompactSpace Q] [T2Space M] [SecondCountableTopology M] (hθc : θ.IsClosed) :
+    [T2Space M] [SecondCountableTopology M] (hθc : θ.IsClosed) :
     letI := i.symplecticNormalFiberBundle hi hn (m := ∞) ENat.coe_top_add_one.le
       ENat.coe_top_add_one.le hr
     letI := i.symplecticNormalVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le

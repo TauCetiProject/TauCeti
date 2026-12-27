@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.AlgebraTower
 
 /-!
@@ -13,7 +14,8 @@ import Mathlib.RingTheory.AlgebraTower
 
 The length over the base ring of a free module in a scalar tower is its rank over the middle
 ring times the length of that ring over the base. The formula includes infinite rank and is the
-restriction-of-scalars form of `Module.length_of_free`.
+restriction-of-scalars form of `Module.length_of_free`. Over a division ring, the natural-number
+length of any module is its dimension (`Module.toNat_length_eq_finrank`).
 -/
 
 public section
@@ -44,3 +46,10 @@ theorem Module.toNat_length_eq_finrank_mul_of_free (R S M : Type*) [Ring R] [Rin
     (Module.length R M).toNat = Module.finrank S M * (Module.length R S).toNat := by
   rw [Module.length_eq_rank_mul_length_of_free R S, ENat.toNat_mul, Cardinal.toNat_toENat,
     Module.finrank]
+
+/-- Over a division ring, the `ENat.toNat` of the length of a module is its `finrank`; both are
+`0` for an infinite-dimensional module. This is the case `R = S` of
+`Module.toNat_length_eq_finrank_mul_of_free`. -/
+theorem Module.toNat_length_eq_finrank (K M : Type*) [DivisionRing K] [AddCommGroup M]
+    [Module K M] : (Module.length K M).toNat = Module.finrank K M := by
+  simpa using Module.toNat_length_eq_finrank_mul_of_free K K M

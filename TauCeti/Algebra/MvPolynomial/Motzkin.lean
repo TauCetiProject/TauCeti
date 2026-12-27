@@ -104,7 +104,7 @@ theorem support_motzkin_subset :
   rw [MvPolynomial.mem_support_iff, motzkin_eq_monomial_add] at hα
   simp only [Finset.mem_insert, Finset.mem_singleton]
   by_contra! h
-  simp [coeff_monomial, coeff_one, h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.symm] at hα
+  simp [coeff_monomial, coeff_one, h.1, h.2.1, h.2.2.1, h.2.2.2] at hα
 
 /-- The coefficient of `x²y²` in the Motzkin polynomial is `−3`. -/
 theorem coeff_motzkin_two_two : (motzkin R).coeff (single 0 2 + single 1 2) = -3 := by
@@ -152,7 +152,7 @@ theorem not_isSumSq_motzkin [IsFormallyReal R] [Nontrivial R] : ¬ IsSumSq (motz
       obtain ⟨hb₁, hb₂, hb₃⟩ := mem_triangle_of_motzkin_eq hq hi hb
       have h₀ := congr($he 0)
       have h₁ := congr($he 1)
-      simp only [coe_add, Pi.add_apply, single_apply] at h₀ h₁
+      simp only [FunLike.coe_add, Pi.add_apply, single_apply] at h₀ h₁
       norm_num at h₀ h₁
       refine ⟨?_, ?_⟩ <;> ext i <;> fin_cases i <;> simp <;> omega)
   have hβ : single 0 1 + single 1 1 + (single 0 1 + single 1 1) =

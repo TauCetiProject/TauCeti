@@ -39,7 +39,8 @@ immersions and isomorphisms are locally of weakly finite type, as is the morphis
 spaces induced by a morphism of Huber pairs whose ring homomorphism is topologically of finite
 type. Being locally of weakly finite type is not a global condition on affinoids: the ring
 homomorphism of an affinoid morphism locally of weakly finite type need not be topologically of
-finite type (Wedhorn, Remark 8.52), so the last statement has no converse.
+finite type (Wedhorn, Remark 8.52), so the last statement has no converse. Composites of
+morphisms locally of weakly finite type are locally of weakly finite type.
 
 A morphism is *of weakly finite type* if it is locally of weakly finite type and quasi-compact
 (`TauCeti.AdicSpace.QuasiCompact`; Wedhorn, Definition 8.48(1)). Identities, open immersions with
@@ -91,6 +92,13 @@ finite type) to its source.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_completeAffinoidOpen_isStablySheafyRing`: if
   moreover the source is locally stably sheafy, the source rings of these charts can be taken
   stably sheafy.
+* `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_openImmersion_over_rationalLocalization`:
+  around a point mapped into a complete affinoid open `CY` of the target, there is a complete
+  affinoid chart over a rational localisation of `CY`, induced by a Huber-pair morphism
+  topologically of finite type.
+* `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.comp`,
+  `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.isMultiplicative`: morphisms locally of weakly
+  finite type are stable under composition.
 * `TauCeti.AdicSpace.IsLocallyNoetherian.of_locallyOfWeaklyFiniteType` and
   `TauCeti.AdicSpace.IsLocallyNoetherian.of_locallyOfFiniteType`: locally noetherian structure
   ascends along morphisms locally of weakly finite type and locally of finite type.
@@ -492,6 +500,76 @@ theorem IsLocallyStablySheafy.of_locallyOfFiniteType {f : X ⟶ Y}
   hY.of_locallyOfWeaklyFiniteType hf.locallyOfWeaklyFiniteType
 
 end Ascent
+
+/-! ### Composition -/
+
+section Composition
+
+open CompleteAffinoidOpen
+
+variable {Z : AdicSpace.{u}}
+
+/-- **Composition of morphisms locally of weakly finite type** (Huber 1996, §1.2): if
+`f : X ⟶ Y` and `g : Y ⟶ Z` are locally of weakly finite type, then so is `f ≫ g`. -/
+theorem LocallyOfWeaklyFiniteType.comp {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : LocallyOfWeaklyFiniteType f) (hg : LocallyOfWeaklyFiniteType g) :
+    LocallyOfWeaklyFiniteType (f ≫ g) :=
+  -- homomorphisms topologically of finite type compose and cancel on the right, and rational
+  -- localisations are topologically of finite type
+  (locallyOfWeaklyFiniteType_iff_chartLocally _).mpr <| chartLocally_comp
+    (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
+    (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
+    (fun h ↦ by
+      rw [Pair.Hom.toRingHom_comp] at h
+      exact h.of_comp (Pair.Hom.continuous_toRingHom _) (Pair.Hom.continuous_toRingHom _))
+    ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf)
+    ((locallyOfWeaklyFiniteType_iff_chartLocally g).mp hg)
+
+/-- `LocallyOfWeaklyFiniteType` is stable under composition. -/
+instance LocallyOfWeaklyFiniteType.isStableUnderComposition :
+    LocallyOfWeaklyFiniteType.{u}.IsStableUnderComposition where
+  comp_mem _ _ hf hg := hf.comp hg
+
+/-- `LocallyOfWeaklyFiniteType` is multiplicative: it contains identities and is stable under
+composition. -/
+instance LocallyOfWeaklyFiniteType.isMultiplicative :
+    LocallyOfWeaklyFiniteType.{u}.IsMultiplicative where
+
+end Composition
+
+/-! ### Charts over a complete affinoid open of the target -/
+
+section CompleteChart
+
+open CompleteAffinoidOpen
+
+/-- **Chart refinement over a prescribed target open for `LocallyOfWeaklyFiniteType`**: given
+`f : X ⟶ Y` locally of weakly finite type, a complete affinoid open `CY` of `Y`, and a point
+`x ∈ X` whose image `f(x)` is hit by `a₀ ∈ CY.space`, there is a rational localisation
+`CY₁ = CY.rationalLocalization TA sA hTA` containing `a₀` and a complete affinoid open `CX` of `X`
+covering `x` over `CY₁` via a Huber-pair morphism `β` whose ring homomorphism is topologically of
+finite type. -/
+theorem LocallyOfWeaklyFiniteType.exists_openImmersion_over_rationalLocalization {f : X ⟶ Y}
+    (hf : LocallyOfWeaklyFiniteType f) (CY : CompleteAffinoidOpen Y.obj) (x : X.obj)
+    {a₀ : CY.space} (ha₀ : CY.hom.base a₀ = f.hom.base x) : ∃ (TA : Finset CY.Ring) (sA : CY.Ring)
+      (hTA : IsOpen (Ideal.span (TA : Set CY.Ring) : Set CY.Ring)),
+      a₀ ∈ spaBasicOpen CY.pair.plus TA sA ∧
+      let CY₁ := CY.rationalLocalization TA sA hTA
+      ∃ (CX : CompleteAffinoidOpen X.obj) (β : Pair.Hom CY₁.pair CX.pair)
+        (_ : IsTopologicallyFiniteType β.toRingHom) (c₀ : CX.space),
+        CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom :=
+  -- homomorphisms topologically of finite type compose and cancel on the right, and rational
+  -- localisations are topologically of finite type
+  exists_openImmersion_over_rationalLocalization_of_chartLocally
+    (Q := fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
+    (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
+    (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
+    (fun h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
+    ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf) CY x ha₀
+
+end CompleteChart
 
 end AdicSpace
 

@@ -8,23 +8,30 @@ module
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Top-degree continuous alternating forms
 
 Top-degree scalar-valued continuous alternating forms over a commutative ring are determined
 by their basis coefficient, which vanishes only for the zero form. Pullback by a continuous
-linear endomorphism multiplies that coefficient by its determinant. Pullback along a continuous
-linear map `A : E → F` multiplies it by the determinant of `C⁻¹ ∘ A` for any continuous linear
-equivalence `C : E ≃ F`, the target coefficient being taken in the transported basis. Above the
+linear endomorphism multiplies that coefficient, and so the form itself, by its determinant.
+Pullback along a continuous linear map `A : E → F` multiplies the coefficient by the determinant
+of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the target coefficient being taken
+in the transported basis. Above the
 top degree, continuous alternating maps on a finite-dimensional space over a division ring vanish,
 and so do their pullbacks along continuous linear maps of rank less than the degree.
+A top-degree form on `ι → R`, with values in any module, that is the determinant times a fixed
+vector vanishes exactly when that vector does
+(`ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul`).
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
 `W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every block family
 `((u, 0), (0, w))`.
 On a plane, a linear map intertwining two rotations `J`, `J'` tamed by two-forms `ω`, `ω'` pulls
 `ω'` back to a nonnegative multiple of `ω`.
-No compatibility between the topology and the module structure is required for those statements.
+No compatibility between the topology and the module structure is required for those statements,
+except that writing the pullback as a scalar multiple of the form needs continuous scalar
+multiplication on the ring.
 -/
 
 public section
@@ -64,6 +71,16 @@ theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] 
   simp only [← ContinuousLinearMap.coe_coe A, b.det_comp, b.det_self, mul_one]
 
 omit [Fintype ι] [DecidableEq ι] in
+/-- **An endomorphism scales a top-degree continuous alternating form by its determinant.** Here
+`ω` is of top degree in the sense that its index type indexes a basis `b` of `E`; the basis does
+not occur in the conclusion. -/
+theorem compContinuousLinearMap_eq_det_smul [Finite ι] [ContinuousConstSMul R R]
+    (b : Module.Basis ι R E) (ω : E [⋀^ι]→L[R] R) (A : E →L[R] E) :
+    ω.compContinuousLinearMap A = A.toLinearMap.det • ω :=
+  toAlternatingMap_injective <| AlternatingMap.compLinearMap_eq_det_smul b ω.toAlternatingMap
+    A.toLinearMap
+
+omit [Fintype ι] [DecidableEq ι] in
 /-- Pullback along a continuous linear map `A : E → F` multiplies the coefficient of a
 top-degree form by the determinant of `A` read in `E` through a continuous linear equivalence
 `C : E ≃ F`: the coefficient of `A^* ω` in a basis `b` of `E` is `det (C⁻¹ ∘ A)` times the
@@ -94,6 +111,16 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
+
+/-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
+a fixed vector `c`, vanishes exactly when `c` does. -/
+theorem eq_zero_iff_of_apply_eq_det_smul {F : Type*} [AddCommGroup F] [Module R F]
+    [TopologicalSpace F] {ω : (ι → R) [⋀^ι]→L[R] F} {c : F}
+    (h : ∀ v, ω v = (Matrix.of v).det • c) : ω = 0 ↔ c = 0 := by
+  refine ⟨fun hω ↦ ?_, fun hc ↦ ext fun v ↦ by simp [h, hc]⟩
+  have hI : (Matrix.of fun i : ι ↦ (Pi.single i 1 : ι → R)) = 1 :=
+    Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
+  simpa [hω, hI] using (h fun i ↦ Pi.single i 1).symm
 
 section AboveTopDegree
 

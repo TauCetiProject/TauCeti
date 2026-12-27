@@ -335,8 +335,8 @@ private theorem norm_weightedCoeff_le {t₀ t₁ : ℝ} {K L : ℝ≥0}
       ‖euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ‖ ≤ weightedCoeffBound ι K L := by
   simp only [weightedCoeffBound, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one, NNReal.coe_pow,
     NNReal.coe_natCast, NNReal.coe_ofNat]
-  have hK : (0 : ℝ) ≤ K := K.property
-  have hL : (0 : ℝ) ≤ L := L.property
+  have hK : (0 : ℝ) ≤ K := K.val_nonneg
+  have hL : (0 : ℝ) ≤ L := L.val_nonneg
   have hn : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hb (i : ι) : ‖euclideanWeightedFirstOrderCoeff a b dℓ i‖ ≤
       K + Fintype.card ι * (2 * K * L) := by

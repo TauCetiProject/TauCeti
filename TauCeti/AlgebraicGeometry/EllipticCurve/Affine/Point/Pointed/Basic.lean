@@ -44,6 +44,7 @@ isomorphism classes is in
 
 * `TauCeti.PointedWeierstrassCurve R`: a Weierstrass curve over `R` with a marked point.
 * `TauCeti.PointedWeierstrassCurve.instMulActionVariableChange`: the action of changes of variables.
+* `TauCeti.PointedWeierstrassCurve.curveMulActionHom`: the equivariant map forgetting the point.
 * `TauCeti.PointedWeierstrassCurve.exactOrder F N`: over a field `F`, the elliptic curves with a
   marked point of exact order `N`, as a sub-action.
 * `TauCeti.PointedWeierstrassCurve.nsmulExactOrder N M`: multiplying the marked point by `M`, as
@@ -159,6 +160,14 @@ instance instMulActionVariableChange :
     rw [smul_point C (C' • X), Equiv.eq_symm_apply, smul_point C' X, Equiv.eq_symm_apply]
     exact (equivVariableChange_mul X.curve C C' _).symm.trans
       (equivVariableChange_smul_point _ _))
+
+/-- Forgetting the marked point commutes with changes of variables. -/
+def curveMulActionHom : PointedWeierstrassCurve R →[VariableChange R] WeierstrassCurve R where
+  toFun := curve
+  map_smul' := smul_curve
+
+@[simp]
+theorem curveMulActionHom_apply : curveMulActionHom X = X.curve := (rfl)
 
 section Field
 

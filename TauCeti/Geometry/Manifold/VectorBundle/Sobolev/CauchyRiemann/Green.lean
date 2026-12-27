@@ -42,9 +42,6 @@ measure on `M`.
 
 * `TauCeti.IsRealCauchyRiemannOperator.integralL_sobolevL`: Green's formula for Sobolev sections,
   for any continuous covector fields satisfying it on smooth sections.
-* `TauCeti.IsRealCauchyRiemannOperator.continuousOn_innerSL_formalAdjoint_comp_symmL`: the
-  covector field `⟪D* η, ·⟫` of a smooth `(0,1)`-form `η` can be integrated against Sobolev
-  sections.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneHilbertSchmidtL_sobolevL`: Green's formula
   `∫ ⟪η, D w⟫ dV = ∫ ⟪D* η, w⟫ dV` for `w ∈ W^{1,p}`.
 * `TauCeti.IsRealCauchyRiemannOperator.range_sobolevL_le_ker_zeroOneHilbertSchmidtL`: the range of
@@ -144,12 +141,7 @@ local instance instVectorBundleRealCauchyRiemannPairing : VectorBundle ℝ F V :
   VectorBundle.restrictScalars ℝ ℂ F V
 
 variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [MeasurableSpace M] [BorelSpace M]
-
-section Green
-
-variable [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
+  [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   {A : FiniteBundleAtlas ℂ M F V} {μ : Measure ℂ} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -157,7 +149,9 @@ variable [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)]
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-  [∀ x, ContinuousSMul ℂ (V x)] [LindelofSpace M]
+  [∀ x, ContinuousSMul ℂ (V x)]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
 
 local instance instIsContinuousRiemannianBundleCauchyRiemannPairing :
     IsContinuousRiemannianBundle F V :=
@@ -168,24 +162,6 @@ local instance instIsContinuousRiemannianBundleTangentCauchyRiemannPairing :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := ∞)
 
 namespace IsRealCauchyRiemannOperator
-
-include hDs in
-omit [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
-/-- The covector field `⟪D* η x, ·⟫` of the formal adjoint of a smooth `(0,1)`-form is continuous
-in the preferred trivializations of `V`, so it can be integrated against Sobolev sections
-(`TauCeti.SobolevSection.integralL`). -/
-theorem continuousOn_innerSL_formalAdjoint_comp_symmL
-    (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
-      ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
-    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
-    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    (hη : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦
-      TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x))
-    (hη01 : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) (x₀ : M) :
-    ContinuousOn (fun x ↦ innerSL ℝ (hD.formalAdjoint cov η x) ∘L
-      (trivializationAt F V x₀).symmL ℝ x) (trivializationAt F V x₀).baseSet :=
-  (trivializationAt F V x₀).continuousOn_innerSL_comp_symmL subset_rfl
-    (hD.contMDiff_formalAdjoint cov hDs hJ hV hη hη01).continuous.continuousOn
 
 /-- **Green's formula for Sobolev sections** (McDuff–Salamon, Lemma C.1.9, on a closed surface).
 For compatible metrics, a smooth metric connection, the Riemannian volume `dV` and a smooth
@@ -205,7 +181,10 @@ theorem zeroOneHilbertSchmidtL_sobolevL (hp_top : p ≠ ⊤) (hcov : cov.IsMetri
         (hD.sobolevL A hDs μ p w) =
       SobolevSection.integralL A μ p 1 isPositiveDensityMeasure_riemannianVolume
         (L := fun x ↦ innerSL ℝ (hD.formalAdjoint cov η x))
-        (continuousOn_innerSL_formalAdjoint_comp_symmL hD hDs cov hJ hV hη hη01) w := by
+        (fun x₀ ↦ by
+          simpa only [univ_inter] using hD.continuousOn_innerSL_formalAdjoint_comp_symmL cov
+            isOpen_univ hDs (hη.of_le ENat.LEInfty.out).contMDiffOn
+            (trivializationAt F V x₀)) w := by
   have := A.compactSpace
   rw [zeroOneHilbertSchmidtL_apply_eq_integralL]
   refine hD.integralL_sobolevL A hDs hp_top _ _ _ (fun σ ↦ ?_) w
@@ -237,8 +216,6 @@ theorem range_sobolevL_le_ker_zeroOneHilbertSchmidtL (hp_top : p ≠ ⊤)
   simp [hDη]
 
 end IsRealCauchyRiemannOperator
-
-end Green
 
 end Pairing
 

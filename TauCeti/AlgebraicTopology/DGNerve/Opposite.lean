@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Functor
+public import TauCeti.AlgebraicTopology.SimplicialSet.Op
+public import TauCeti.CategoryTheory.DG.Opposite.Cycles
 public import TauCeti.CategoryTheory.DG.Opposite.Functor
-public import Mathlib.AlgebraicTopology.SimplicialSet.Op
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Finset.Basic
 
@@ -300,12 +301,11 @@ theorem Simplex.op_vertex (X : C) : (Simplex.vertex (R := R) X).op =
 /-- Reflection reverses a closed edge and retains its underlying degree-zero morphism. -/
 @[simp]
 theorem Simplex.op_edge {X Y : C} (f : dgCycles R X Y) :
-    (Simplex.edge f).op = Simplex.edge (X := Opposite.op Y) (Y := Opposite.op X)
-      ⟨f.val, by simpa only [mem_dgCycles, dgDifferential_op] using f.property⟩ := by
+    (Simplex.edge f).op = Simplex.edge (opDGCycle f) := by
   rw [Simplex.eq_edge (Simplex.edge f).op]
   congr 1
   apply Subtype.ext
-  simp only [Simplex.op_coh, card_empty, Nat.choose_zero_succ, Nat.cast_zero,
+  simp only [Simplex.op_coh, opDGCycle_val, card_empty, Nat.choose_zero_succ, Nat.cast_zero,
     Int.negOnePow_zero, one_smul, image_empty]
   exact Simplex.edge_coh_zero_one f
 
@@ -349,6 +349,21 @@ theorem opIso_hom_app_dgNerveEquiv_symm (X : C) :
       (dgNerveEquiv R Cᵒᵖ).symm (op X) := by
   rw [opIso_hom_app, Equiv.apply_symm_apply, dgNerveEquiv_symm_apply, dgNerveEquiv_symm_apply]
   exact DGNerve.Simplex.op_vertex X
+
+/-- The transported opposite edge is the edge of the opposite cycle. -/
+@[simp]
+theorem opEquiv_edgeMk_map_opIso_hom_ofEq {X Y : C} (f : dgCycles R X Y) :
+    ((SSet.Edge.opEquiv (edgeMk R C f)).map (opIso R C).hom).ofEq
+        (opIso_hom_app_dgNerveEquiv_symm R Y)
+        (opIso_hom_app_dgNerveEquiv_symm R X) =
+      edgeMk R Cᵒᵖ (opDGCycle f) := by
+  apply SSet.Edge.ext
+  -- `SSet.Edge.ofEq_edge` and `SSet.Edge.map_edge` make no progress on this goal (checked with
+  -- `simp only`), so the projections of `ofEq` and `map` are unfolded definitionally here.
+  change (opIso R C).hom.app _ (SSet.Edge.opEquiv (edgeMk R C f)).edge =
+    (edgeMk R Cᵒᵖ (opDGCycle f)).edge
+  rw [SSet.Edge.opEquiv_edge, opIso_hom_app,
+    Equiv.apply_symm_apply, edgeMk_edge, edgeMk_edge, DGNerve.Simplex.op_edge]
 
 end dgNerve
 

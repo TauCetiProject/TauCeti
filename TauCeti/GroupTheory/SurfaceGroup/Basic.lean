@@ -13,6 +13,7 @@ public import Mathlib.Data.Fintype.Sum
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.Tactic.DeriveFintype
+public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
@@ -72,8 +73,12 @@ surface glued from two pieces along a boundary curve.
 
 * `TauCeti.SurfaceGroup.card_orientableGenerator`: the presentation of `S⁺(g, m)` has `2g + m`
   generators.
+* `TauCeti.SurfaceGroup.orientableWord_inv_eq_commutatorProduct`: the closed orientable surface
+  word of the inverses of a tuple of pairs is its ordered commutator product.
 * `TauCeti.SurfaceGroup.orientableRelator_mem_commutator`: the relator `[a₁, b₁] ⋯ [a_g, b_g]` of
   the closed orientable surface group `S⁺(g, 0)` lies in the commutator subgroup of the free group.
+* `TauCeti.SurfaceGroup.Orientable.prod_map_peripheral_eq_one`: under a homomorphism making each
+  `aᵢ` commute with `bᵢ`, the ordered product of the images of the peripheral elements is trivial.
 * `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
   `S⁺(g, m)` is equivariant for conjugation in the target.
 * `TauCeti.SurfaceGroup.Nonorientable.commute_c_iff`: two generators `cᵢ` and `cⱼ` of `S⁻(g, m)`
@@ -128,6 +133,14 @@ theorem map_orientableWord (f : G →* H) (α β : Fin g → G) (γ : Fin m → 
     f (orientableWord α β γ) =
       orientableWord (fun i ↦ f (α i)) (fun i ↦ f (β i)) fun j ↦ f (γ j) := by
   simp [orientableWord, map_list_prod, List.map_ofFn, Function.comp_def]
+
+open scoped commutatorElement in
+/-- The orientable surface word of the inverses `x₁⁻¹, y₁⁻¹, …, x_g⁻¹, y_g⁻¹` of a tuple of pairs,
+with no boundary elements, is the ordered commutator product `⁅x₁, y₁⁆ ⋯ ⁅x_g, y_g⁆` of the tuple
+in Mathlib's convention `⁅x, y⁆ = x y x⁻¹ y⁻¹`. -/
+theorem orientableWord_inv_eq_commutatorProduct (x : Fin g → G × G) :
+    orientableWord (fun j ↦ (x j).1⁻¹) (fun j ↦ (x j).2⁻¹) Fin.elim0 = commutatorProduct g x := by
+  simp [orientableWord_def, commutatorProduct_apply, commutatorElement_def]
 
 /-- Replacing `βᵢ` by `αᵢ ^ k * βᵢ` does not change the orientable surface word. -/
 theorem orientableWord_update_right (α β : Fin g → G) (γ : Fin m → G) (i : Fin g) (k : ℤ) :
@@ -516,6 +529,20 @@ theorem lift_b (α β : Fin g → G) (γ : Fin m → G) (h : orientableWord α �
 theorem lift_peripheral (α β : Fin g → G) (γ : Fin m → G) (h : orientableWord α β γ = 1)
     (j : Fin m) : lift α β γ h (peripheral g m j) = γ j :=
   PresentedGroup.toGroup.of _
+
+/-- If each image `φ aᵢ` commutes with `φ bᵢ`, for instance if `φ` kills the handle generators, the
+ordered product of the images of the peripheral elements of `S⁺(g, m)` is trivial. -/
+theorem prod_map_peripheral_eq_one {φ : Orientable g m →* G}
+    (h : ∀ i, Commute (φ (a g m i)) (φ (b g m i))) :
+    (List.ofFn fun j ↦ φ (peripheral g m j)).prod = 1 := by
+  rw [← orientableWord_of_commute h, ← map_orientableWord, orientableWord_a_b_peripheral, map_one]
+
+/-- If each image `φ aᵢ` commutes with `φ bᵢ`, for instance if `φ` kills the handle generators, the
+two peripheral elements of `S⁺(g, 2)` have inverse images: `φ p₂ = (φ p₁)⁻¹`. -/
+theorem map_peripheral_one_eq_inv {φ : Orientable g 2 →* G}
+    (h : ∀ i, Commute (φ (a g 2 i)) (φ (b g 2 i))) :
+    φ (peripheral g 2 1) = (φ (peripheral g 2 0))⁻¹ :=
+  eq_inv_of_mul_eq_one_right (by simpa [List.ofFn_succ] using prod_map_peripheral_eq_one h)
 
 /-- A homomorphism out of `S⁺(g, m)` is determined by its values on the generators. -/
 @[ext]

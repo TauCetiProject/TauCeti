@@ -24,7 +24,8 @@ infinite place `v` of `K`. Through the extension embeddings `K_v → ℂ` and `L
 * If `w` is ramified over `v`, so that `w` is complex and `v` is real, then the norm is
   `z ↦ |z|²`, and the norm group `N_{L_w/K_v}(L_wˣ)` consists of the positive elements.
 
-At a complex place every unit is moreover an `n`-th power for every `n ≠ 0`.
+At a complex place every unit is moreover an `n`-th power for every `n ≠ 0`. Hence it is a norm from
+`K_w ⊗[K] L` for every nonzero finite `K`-algebra `L`, as is every positive unit at a real place.
 
 These formulas compute the archimedean components of the norm map of ideles. The norm preserves
 the normalized absolute value: at a complex place over a real place the source uses the square
@@ -32,6 +33,8 @@ of the ordinary absolute value, exactly as the norm does.
 
 ## Main results
 
+* `NumberField.InfinitePlace.Completion.exists_algebraMap_eq_and_norm_eq`: at an unramified
+  place, every element of `L_w` comes from an element of `K_v`, which is its norm.
 * `NumberField.InfinitePlace.completionNormalizedAbsValue_norm`: the norm preserves normalized
   absolute values at infinite places.
 * `NumberField.InfinitePlace.Completion.extensionEmbedding_norm_of_isUnramified`: at an
@@ -47,6 +50,10 @@ of the ordinary absolute value, exactly as the norm does.
   a real place, the norms are the positive elements.
 * `NumberField.InfinitePlace.Completion.mem_range_powMonoidHom`: a unit of an archimedean
   completion that is positive at a real place is an `n`-th power.
+* `TauCeti.mem_normGroup_completion_of_pos`: at an infinite place every unit that is positive
+  when the place is real is a local norm, for every nonzero finite algebra `L/K`.
+* `TauCeti.mem_normGroup_completion_of_isComplex`: at a complex place every unit is a local
+  norm, for every nonzero finite algebra `L/K`.
 
 ## References
 
@@ -63,9 +70,10 @@ namespace NumberField.InfinitePlace.Completion
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] {v : InfinitePlace K}
   {w : InfinitePlace L} [w.LiesOver v]
 
-/-- At an unramified place every element of `L_w` comes from `K_v`, and its norm is that
-element. -/
-private theorem exists_algebraMap_eq_and_norm_eq (h : w.IsUnramified K) (y : w.Completion) :
+/-- **The local norm inverts the completion map at an unramified infinite place.** If `w` is
+unramified over `K`, every `y` in `L_w` is the image of an element `a` of `K_v`, and the norm
+`N_{L_w/K_v}(y)` is `a`. -/
+theorem exists_algebraMap_eq_and_norm_eq (h : w.IsUnramified K) (y : w.Completion) :
     ∃ a : v.Completion, algebraMap v.Completion w.Completion a = y ∧
       Algebra.norm v.Completion y = a := by
   obtain ⟨a, rfl⟩ :=
@@ -127,12 +135,9 @@ theorem mem_normGroup_iff_of_isRamified (h : w.IsRamified K) (hv : v.IsReal)
   · -- a positive real number is `|√x|²`
     obtain ⟨z, hz⟩ := surjective_extensionEmbedding_of_isComplex h.isComplex
       (√(extensionEmbeddingOfIsReal hv (x : v.Completion)) : ℂ)
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      rw [map_zero, eq_comm, Complex.ofReal_eq_zero, Real.sqrt_eq_zero hx.le] at hz
-      exact hx.ne' hz
-    refine ⟨Units.mk0 z hz0, (extensionEmbeddingOfIsReal hv).injective ?_⟩
-    rw [Units.val_mk0, extensionEmbeddingOfIsReal_norm_of_isRamified h hv, hz,
+    refine TauCeti.mem_normGroup_iff.1 (TauCeti.mem_normGroup_of_norm_eq (x := z)
+      ((extensionEmbeddingOfIsReal hv).injective ?_))
+    rw [extensionEmbeddingOfIsReal_norm_of_isRamified h hv, hz,
       Complex.normSq_ofReal, Real.mul_self_sqrt hx.le]
 
 end NumberField.InfinitePlace.Completion
@@ -151,10 +156,8 @@ theorem completionNormalizedAbsValue_norm (v : InfinitePlace K) (w : InfinitePla
     completionNormalizedAbsValue v (Algebra.norm v.Completion x) =
       completionNormalizedAbsValue w x := by
   by_cases hw : w.IsUnramified K
-  · obtain ⟨a, rfl⟩ :=
-      (Module.Free.bijective_algebraMap_of_finrank_eq_one (hw.finrank_eq_one v)).2 x
-    rw [Algebra.norm_algebraMap, hw.finrank_eq_one v, pow_one,
-      AbsoluteValue.Completion.algebraMap_apply_of_liesOver]
+  · obtain ⟨a, rfl, ha⟩ := exists_algebraMap_eq_and_norm_eq (v := v) hw x
+    rw [ha, AbsoluteValue.Completion.algebraMap_apply_of_liesOver]
     simpa only [hw.finrank_eq_one v, pow_one] using
       (completionNormalizedAbsValue_completionMap (w := w) a).symm
   · have hr : w.IsRamified K := hw
@@ -200,3 +203,33 @@ theorem mem_range_powMonoidHom {n : ℕ} (hn : n ≠ 0) (y : w.Completionˣ)
       RingEquiv.symm_apply_apply]
 
 end NumberField.InfinitePlace.Completion
+
+/-! ### Norms from the algebra `K_w ⊗[K] L` -/
+
+namespace TauCeti
+
+open NumberField.InfinitePlace
+open scoped TensorProduct
+
+variable {K : Type*} [Field K] (L : Type*) [Ring L] [Nontrivial L] [Algebra K L] [Module.Finite K L]
+
+/-- **Positive units are local norms at an infinite place.** For a nonzero finite `L/K` and an
+infinite place `w` of `K`, a unit `a` of `K_w` that is positive under `K_w ≅ ℝ` when `w` is real is
+the norm of a unit of the algebra `K_w ⊗[K] L`: it is an `[L : K]`-th power, and the
+`[L : K]`-th power of `b ∈ K_wˣ` is the norm of `b ⊗ 1`. At a complex place the hypothesis is
+empty. -/
+theorem mem_normGroup_completion_of_pos {w : InfinitePlace K} (a : w.Completionˣ)
+    (ha : ∀ hw : w.IsReal, 0 < Completion.extensionEmbeddingOfIsReal hw a) :
+    a ∈ normGroup w.Completion (w.Completion ⊗[K] L) :=
+  range_powMonoidHom_le_normGroup_baseChange K L w.Completion <|
+    Completion.mem_range_powMonoidHom Module.finrank_pos.ne' a ha
+
+/-- **Every unit is a local norm at a complex place.** At a complex place `w` of `K` every unit of
+`K_w ≅ ℂ` is the norm of a unit of `K_w ⊗[K] L`, for `L/K` nonzero finite: it is an `[L : K]`-th
+power, and the `[L : K]`-th power of `b ∈ K_wˣ` is the norm of `b ⊗ 1`. -/
+theorem mem_normGroup_completion_of_isComplex {w : InfinitePlace K} (hw : w.IsComplex)
+    (a : w.Completionˣ) :
+    a ∈ normGroup w.Completion (w.Completion ⊗[K] L) :=
+  mem_normGroup_completion_of_pos L a fun hr ↦ (not_isReal_iff_isComplex.mpr hw hr).elim
+
+end TauCeti

@@ -149,11 +149,10 @@ theorem mapsTo_add_exp_verticalClosedStrip (z₀ : ℂ) (r₁ : ℝ) {r₂ : ℝ
 at every point, including on both vertical boundary lines `Re z = a` and `Re z = b`. -/
 theorem uniqueDiffOn_verticalClosedStrip (hab : a < b) :
     UniqueDiffOn ℂ (verticalClosedStrip a b) := by
-  have hconv : Convex ℝ (verticalClosedStrip a b) :=
-    (convex_Icc a b).linear_preimage reLm
   have hsub : verticalStrip a b ⊆ interior (verticalClosedStrip a b) :=
     interior_maximal (verticalStrip_subset_verticalClosedStrip a b) (isOpen_verticalStrip a b)
-  refine uniqueDiffOn_convex_of_isRCLikeNormedField hconv ⟨(((a + b) / 2 : ℝ) : ℂ), hsub ?_⟩
+  refine uniqueDiffOn_convex_of_isRCLikeNormedField (convex_verticalClosedStrip a b)
+    ⟨(((a + b) / 2 : ℝ) : ℂ), hsub ?_⟩
   simp only [mem_verticalStrip_iff, mem_Ioo, ofReal_re]
   constructor <;> linarith
 

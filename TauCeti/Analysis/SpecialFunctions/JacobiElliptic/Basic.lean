@@ -38,7 +38,8 @@ We prove the basic theory:
   and `(cn dn)′ = -sn (1 + k² - 2 k² sn²)`, and the first-order identity
   `(sn′)² = (cn dn)² = (1 - sn²)(1 - k² sn²)`, with `hasDerivAt_deriv_jacobiSn_sq`
   giving the second derivative of `sn²`;
-* the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, and the
+* the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, the
+  reflections `sn(2K - u) = sn(u)`, `cn(2K - u) = -cn(u)`, `dn(2K - u) = dn(u)`, and the
   values at `u = K`;
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
   the principal interval `(-K, K)` into `(-1, 1)` and is strictly increasing on `[-K, K]`, `sn²` is
@@ -389,6 +390,21 @@ theorem jacobiCn_periodic {k : ℝ} (hk : k ^ 2 < 1) :
 theorem jacobiDn_periodic {k : ℝ} (hk : k ^ 2 < 1) :
     Function.Periodic (jacobiDn k) (2 * legendreK k) := fun u ↦ by
   rw [jacobiDn_def, jacobiSn_antiperiodic hk, neg_sq, jacobiDn_def]
+
+/-- `sn` is symmetric about `K`: `sn(2K - u) = sn(u)`. -/
+theorem jacobiSn_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
+    jacobiSn k (2 * legendreK k - u) = jacobiSn k u := by
+  rw [sub_eq_neg_add, jacobiSn_antiperiodic hk, jacobiSn_neg, neg_neg]
+
+/-- `cn` is antisymmetric about `K`: `cn(2K - u) = -cn(u)`. -/
+theorem jacobiCn_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
+    jacobiCn k (2 * legendreK k - u) = -jacobiCn k u := by
+  rw [sub_eq_neg_add, jacobiCn_antiperiodic hk, jacobiCn_neg]
+
+/-- `dn` is symmetric about `K`: `dn(2K - u) = dn(u)`. -/
+theorem jacobiDn_two_mul_legendreK_sub {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
+    jacobiDn k (2 * legendreK k - u) = jacobiDn k u := by
+  rw [sub_eq_neg_add, jacobiDn_periodic hk, jacobiDn_neg]
 
 @[simp]
 theorem jacobiSn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiSn k (legendreK k) = 1 := by

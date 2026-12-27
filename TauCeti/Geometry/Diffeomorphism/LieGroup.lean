@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Diffeomorphism.Inversion
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 
 /-!
 # Evaluation on the diffeomorphism group of a compact Lie group
 
 Let `G` be a compact `C^n` Lie group, and give its group `Diff(G)` of `C^n` self-diffeomorphisms
 the weak Whitney topology. A `C^n` action of a Lie group on a compact manifold `M` is a continuous
-homomorphism into `Diff(M)` (`Diffeomorph.smulContinuousMonoidHom`), since a jointly `C^n` family
-of diffeomorphisms is continuous for the weak Whitney topology. In particular the left translations
+homomorphism into `Diff(M)` (`Diffeomorph.smulContinuousMonoidHom`). Its underlying homomorphism
+is `Diffeomorph.smulMonoidHom`, and joint smoothness gives continuity in the weak Whitney
+topology. In particular the left translations
 `L_a : x ↦ a * x` of `G` form a continuous homomorphism `G →ₜ* Diff(G)`. Two such actions, of `G`
 on `M` and of `G'` on `M'`, act factorwise on `M × M'`, giving a continuous homomorphism
 `G × G' →ₜ* Diff(M × M')` (`Diffeomorph.prodSMulContinuousMonoidHom`).
@@ -78,17 +78,19 @@ variable (I I' n G M) in
 of a group `G`, modelled on `I`, on a compact `C^n` manifold `M` sends `g` to the diffeomorphism
 `x ↦ g • x` of `M`. This is a homomorphism `G →* Diff(M)`, and it is continuous for the weak Whitney
 topology on `Diff(M)`, since the family `(g, x) ↦ g • x` is jointly `C^n`. -/
-def smulContinuousMonoidHom : G →ₜ* (M ≃ₘ^n⟮I', I'⟯ M) where
-  toFun g := Diffeomorph.smul I I' n g
-  map_one' := Diffeomorph.ext fun x ↦ one_smul G x
-  map_mul' g h := Diffeomorph.ext fun x ↦ mul_smul g h x
-  continuous_toFun := ContMDiff.continuous_diffeomorphWeakWhitney (I' := I)
-    (f := fun g ↦ Diffeomorph.smul I I' n g) contMDiff_smul
+def smulContinuousMonoidHom : G →ₜ* (M ≃ₘ^n⟮I', I'⟯ M) :=
+  letI : ContMDiffConstSMul I' n G M := ContMDiffSMul.contMDiffConstSMul I
+  { toMonoidHom := smulMonoidHom I' n G M
+    continuous_toFun := by
+      apply ContMDiff.continuous_diffeomorphWeakWhitney (I' := I) (f := smulMonoidHom I' n G M)
+      simp only [smulMonoidHom_apply_apply]
+      exact contMDiff_smul }
 
 @[simp]
 theorem smulContinuousMonoidHom_apply_apply (g : G) (x : M) :
-    smulContinuousMonoidHom I I' n G M g x = g • x :=
-  (rfl)
+    smulContinuousMonoidHom I I' n G M g x = g • x := by
+  have : ContMDiffConstSMul I' n G M := ContMDiffSMul.contMDiffConstSMul I
+  exact smulMonoidHom_apply_apply g x
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
   {H'' : Type*} [TopologicalSpace H''] {J : ModelWithCorners 𝕜 E'' H''}
@@ -145,7 +147,7 @@ def leftTranslationSection (x₀ : G) : C(G, G ≃ₘ^n⟮I, I⟯ G) :=
 @[simp]
 theorem leftTranslationSection_apply_apply (x₀ z x : G) :
     leftTranslationSection I n x₀ z x = z * x₀⁻¹ * x :=
-  (rfl)
+  Diffeomorph.smulContinuousMonoidHom_apply_apply (I := I) (I' := I) (n := n) (z * x₀⁻¹) x
 
 /-- The left-translation section of evaluation at `x₀` takes `x₀` to the prescribed point. -/
 theorem leftTranslationSection_apply_self (x₀ z : G) : leftTranslationSection I n x₀ z x₀ = z := by

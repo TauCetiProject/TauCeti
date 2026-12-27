@@ -110,6 +110,8 @@ makes the moment function Morse–Bott.
   one critical point of each index `j ≤ n`.
 * `TauCeti.subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real`: in particular, no
   two of them have the same index.
+* `TauCeti.eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank`: so the negative
+  of the moment function on `ℝℙⁿ` has at most one critical point of top index.
 * `TauCeti.le_projectiveMomentFunction` and `TauCeti.projectiveMomentFunction_le`: its values lie
   between the smallest and the largest weight.
 * `TauCeti.lt_projectiveMomentFunction_of_notMem_affineOpen`: outside the affine open `v k ≠ 0`,
@@ -1094,6 +1096,16 @@ theorem criticalCount_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ} (h
   simp only [criticalCount_projectiveMomentFunction hw, Module.finrank_self, one_mul,
     encard_setOf_ncard_setOf_lt_eq hw, Nat.card_eq_fintype_card, Fintype.card_fin, Nat.lt_succ_iff]
 
+/-- For distinct weights, the moment function on `ℝℙⁿ` has exactly one critical point of each index
+`k ≤ n`. -/
+theorem exists_forall_eq_projectiveMomentFunction_real {w : Fin (n + 1) → ℝ}
+    (hw : Injective w) {k : ℕ} (hk : k ≤ n) :
+    ∃ p : {p : criticalPoints 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) //
+        manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) p = k}, ∀ q, q = p :=
+  Nat.card_eq_one_iff_exists.1 <| by
+    rw [natCard_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount,
+      criticalCount_projectiveMomentFunction_real hw, ite_eq_left hk, ENat.toNat_one]
+
 /-- **One critical point of each even index on `ℂℙⁿ`.** For pairwise distinct weights the moment
 function on complex projective space has exactly one critical point of each even index `m ≤ 2n`,
 and none of odd index or of index above `2n`. -/
@@ -1109,18 +1121,17 @@ theorem criticalCount_projectiveMomentFunction_complex {w : Fin (n + 1) → ℝ}
     rw [Complex.finrank_real_complex] at hjm
     exact ⟨⟨j, by lia⟩, by lia⟩
 
-/-- **The Morse indices on `ℂℙⁿ` are lacunary.** For pairwise distinct weights, no two critical
-points of the moment function on complex projective space have Morse indices differing by one:
-the indices are all even. -/
-theorem manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one {w : Fin (n + 1) → ℝ}
-    (hw : Injective w) :
+/-- **The Morse indices on `ℂℙⁿ` are lacunary.** For arbitrary weights, no two critical points of
+the moment function on complex projective space have Morse indices differing by one: the indices are
+all even. -/
+theorem manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one {w : Fin (n + 1) → ℝ} :
     ∀ x ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w),
       ∀ y ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w),
         manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) x ≠
           manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) y + 1 := by
-  rw [criticalPoints_projectiveMomentFunction hw]
-  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-  rw [manifoldMorseIndex_projectiveMomentFunction, manifoldMorseIndex_projectiveMomentFunction,
+  intro x hx y hy
+  rw [manifoldMorseIndex_projectiveMomentFunction_of_mem_criticalPoints hx,
+    manifoldMorseIndex_projectiveMomentFunction_of_mem_criticalPoints hy,
     Complex.finrank_real_complex]
   omega
 
@@ -1136,6 +1147,30 @@ theorem subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real
   simp only [mem_criticalPoints_iff_mfderiv_eq_zero] at h
   rw [h]
   split_ifs <;> simp
+
+/-- For pairwise distinct weights, the negative of the moment function on `ℝℙⁿ` has at most one
+critical point of top index: such a point is the minimum of the moment function. -/
+theorem eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank
+    {w : Fin (n + 1) → ℝ} (hw : Injective w)
+    {x y : criticalPoints 𝓘(ℝ, Fin n → ℝ) (-projectiveMomentFunction ℝ w)}
+    (hx : manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (-projectiveMomentFunction ℝ w) x =
+      Module.finrank ℝ (Fin n → ℝ))
+    (hy : manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (-projectiveMomentFunction ℝ w) y =
+      Module.finrank ℝ (Fin n → ℝ)) :
+    x = y := by
+  have hf : IsMorse 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) :=
+    isMorse_projectiveMomentFunction_iff.2 hw
+  -- A critical point of top index of `-f` is a critical point of index `0` of `f`.
+  have hmin (z : criticalPoints 𝓘(ℝ, Fin n → ℝ) (-projectiveMomentFunction ℝ w))
+      (hz : manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (-projectiveMomentFunction ℝ w) z =
+        Module.finrank ℝ (Fin n → ℝ)) :
+      (z : ℙ ℝ (Fin (n + 1) → ℝ)) ∈ {x | mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ)
+        (projectiveMomentFunction ℝ w) x = 0 ∧
+          manifoldMorseIndex 𝓘(ℝ, Fin n → ℝ) (projectiveMomentFunction ℝ w) x = 0} :=
+    ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (Set.equivOfEq criticalPoints_neg z).property,
+      hf.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hz⟩
+  exact Subtype.ext (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
+    (hmin x hx) (hmin y hy))
 
 /-! ### The standard weights -/
 

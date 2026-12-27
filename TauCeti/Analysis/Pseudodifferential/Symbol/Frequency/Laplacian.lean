@@ -65,7 +65,9 @@ theorem IsUniform.oneSubFrequencyLaplacian {a : Symbol n V W m} (ha : a.IsUnifor
 theorem IsUniform.iterate_oneSubFrequencyLaplacian {a : Symbol n V W m} (ha : a.IsUniform) :
     ∀ N : ℕ, ((Symbol.oneSubFrequencyLaplacian (m := m))^[N] a).IsUniform
   | 0 => ha
-  | N + 1 => ha.oneSubFrequencyLaplacian.iterate_oneSubFrequencyLaplacian N
+  | N + 1 => by
+    rw [Function.iterate_succ_apply]
+    exact ha.oneSubFrequencyLaplacian.iterate_oneSubFrequencyLaplacian N
 
 theorem HasCompactSpatialSupport.oneSubFrequencyLaplacian {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) :
@@ -80,7 +82,9 @@ theorem HasCompactSpatialSupport.iterate_oneSubFrequencyLaplacian {a : Symbol n 
     (ha : a.HasCompactSpatialSupport) :
     ∀ N : ℕ, ((Symbol.oneSubFrequencyLaplacian (m := m))^[N] a).HasCompactSpatialSupport
   | 0 => ha
-  | N + 1 => ha.oneSubFrequencyLaplacian.iterate_oneSubFrequencyLaplacian N
+  | N + 1 => by
+    rw [Function.iterate_succ_apply]
+    exact ha.oneSubFrequencyLaplacian.iterate_oneSubFrequencyLaplacian N
 
 theorem spatialDeriv_oneSubFrequencyLaplacian (j : Fin n) (a : Symbol n V W m) :
     spatialDeriv j (oneSubFrequencyLaplacian a) = oneSubFrequencyLaplacian (spatialDeriv j a) := by
@@ -113,7 +117,9 @@ theorem coefficient_iterate_oneSubFrequencyLaplacian_congr {m₁ m₂ : ℝ} {a�
     ∀ N : ℕ, ((oneSubFrequencyLaplacian (m := m₁))^[N] a₁).coefficient =
       ((oneSubFrequencyLaplacian (m := m₂))^[N] a₂).coefficient
   | 0 => h
-  | N + 1 => coefficient_iterate_oneSubFrequencyLaplacian_congr
+  | N + 1 => by
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    exact coefficient_iterate_oneSubFrequencyLaplacian_congr
       (funext fun ⟨x, ξ⟩ ↦ by simp [h]) N
 
 @[simp]

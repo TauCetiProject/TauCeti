@@ -104,8 +104,7 @@ theorem riemannZetaData_dual : riemannZetaData.dual = riemannZetaData := by
   · simp
   · simp
   · simp [completedRiemannZeta_conj]
-  · simp [Finsupp.single_apply, eq_comm (a := (0 : ℂ)), eq_comm (a := (1 : ℂ)),
-      map_eq_one_iff _ (starRingEnd ℂ).injective]
+  · simp [Finsupp.single_apply, map_eq_one_iff _ (starRingEnd ℂ).injective]
 
 /-- On `Re s > 1`, the completed Riemann zeta function is `Γ_ℝ(s) ζ(s)`, the completion of the
 Dirichlet series with all coefficients `1`. -/
@@ -145,10 +144,10 @@ theorem riemannZetaData_hasFunctionalEquation : riemannZetaData.HasFunctionalEqu
   polarOrder_one_sub_conj s := by
     have hconj (z : ℂ) : riemannZetaData.polarOrder (conj z) = riemannZetaData.polarOrder z := by
       rw [← AnalyticLFunctionData.dual_polarOrder_apply, riemannZetaData_dual]
-    have e0 : (0 : ℂ) = 1 - s ↔ 1 = s := by rw [eq_comm, sub_eq_zero]
-    have e1 : (1 : ℂ) = 1 - s ↔ 0 = s := by rw [eq_comm, sub_eq_self, eq_comm]
+    have e0 : 1 - s = 0 ↔ s = 1 := by rw [sub_eq_zero, eq_comm]
+    have e1 : 1 - s = 1 ↔ s = 0 := sub_eq_self
     rw [← map_one (starRingEnd ℂ), ← map_sub, hconj]
-    simp only [riemannZetaData_polarOrder, Finsupp.add_apply, Finsupp.single_apply, e0, e1]
+    simp only [riemannZetaData_polarOrder, add_apply, Finsupp.single_apply, e0, e1]
     rw [add_comm]
   completed_eq s _ _ := by
     rw [riemannZetaData_dual, riemannZetaData_rootNumber, one_mul, riemannZetaData_completed,

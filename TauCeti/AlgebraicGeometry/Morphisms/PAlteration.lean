@@ -50,6 +50,8 @@ fails for `Spec k[t, ε] ⧸ (ε²)`; the projection
   degrees are `P`-numbers.
 * `AlgebraicGeometry.Scheme.Hom.IsSeparableAlteration f`: `f` is a noetherian alteration whose
   residue field extensions at the component-generic points of its source are separable.
+* `AlgebraicGeometry.Scheme.separableAlterations`: the separable alterations, as a
+  `CategoryTheory.MorphismProperty`.
 
 ## Main results
 
@@ -254,6 +256,17 @@ structure IsSeparableAlteration (f : X ⟶ Y) : Prop extends f.IsNoetherianAlter
   isSeparable_residueField : ∀ x ∈ genericPoints X,
     letI := (f.residueFieldMap x).hom.toAlgebra
     Algebra.IsSeparable (Y.residueField (f x)) (X.residueField x)
+
+/-- The separable alterations, as a class of morphisms of schemes. -/
+def _root_.AlgebraicGeometry.Scheme.separableAlterations : MorphismProperty Scheme.{u} :=
+  fun _ _ f ↦ f.IsSeparableAlteration
+
+/-- A morphism lies in `AlgebraicGeometry.Scheme.separableAlterations` exactly when it is a
+separable alteration. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.separableAlterations_iff (f : X ⟶ Y) :
+    Scheme.separableAlterations f ↔ f.IsSeparableAlteration :=
+  Iff.rfl
 
 /-- A separable alteration is a noetherian alteration whose residue field extensions at the
 component-generic points of its source are separable. -/

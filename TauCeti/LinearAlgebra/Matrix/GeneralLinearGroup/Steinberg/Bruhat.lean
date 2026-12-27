@@ -26,8 +26,8 @@ matrices and `W_ι(F)` into the monomial matrices. So the matrix shadow of the t
 decomposition: every matrix in the image, which for a field is `SL_ι(F)`, is `u n u'` with `u` and
 `u'` upper unitriangular and `n` monomial. Compare `TauCeti.exists_mem_doubleCoset_permutationGL`,
 the Bruhat decomposition of `GLₘ` of a field into double cosets of the upper triangular subgroup,
-and `TauCeti.UpperTriangularGroup.mem_diagonalTorus_of_mem`: over a field with a unit other than
-`1`, an upper triangular monomial matrix is diagonal.
+and `TauCeti.UpperTriangularGroup.mem_diagonalTorus_of_mem_monomialGL`: an upper triangular
+monomial matrix is diagonal.
 
 ## Proof
 

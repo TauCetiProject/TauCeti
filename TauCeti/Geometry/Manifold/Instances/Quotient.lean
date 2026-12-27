@@ -133,8 +133,8 @@ theorem contMDiff_chartedSpaceOfRightInverse [IsManifold I n M] (h : ContMDiffTr
 include hg in
 /-- A local inverse of a local homeomorphism satisfying `ContMDiffTransitions` is `C^n` on its
 source, for the charts the map pushes forward from a `C^n` manifold. -/
-private theorem contMDiffOn_localInverseAt [IsManifold I n M] (h : ContMDiffTransitions I n f)
-    (x : M) :
+private theorem contMDiffOn_localInverseAt_chartedSpaceOfRightInverse [IsManifold I n M]
+    (h : ContMDiffTransitions I n f) (x : M) :
     letI := hf.chartedSpaceOfRightInverse (H := H) hg
     ContMDiffOn I I n (hf.localInverseAt x) (hf.localInverseAt x).source := by
   let := hf.chartedSpaceOfRightInverse (H := H) hg
@@ -176,7 +176,7 @@ theorem isLocalDiffeomorph_chartedSpaceOfRightInverse [IsManifold I n M]
       open_source := L.open_target
       open_target := L.open_source
       contMDiffOn_toFun := (hf.contMDiff_chartedSpaceOfRightInverse hg h).contMDiffOn
-      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt hg h x }
+      contMDiffOn_invFun := hf.contMDiffOn_localInverseAt_chartedSpaceOfRightInverse hg h x }
   exact Φ.isLocalDiffeomorphAt I I n hf.self_mem_localInverseAt_target
 
 end IsLocalHomeomorph

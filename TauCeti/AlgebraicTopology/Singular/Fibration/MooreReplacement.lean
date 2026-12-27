@@ -32,6 +32,11 @@ in the base
 (`TauCeti.TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl`). This carries what is
 proved about the Serre spectral sequence of the Moore-path replacement, which has a transitive
 lifting function and the strict action of the Moore loops on its fibre, to every Serre fibration.
+A map `h : E → E''` over `B` acts on the Moore-path replacements by
+`TauCeti.MooreReplacement.mapOver`, and on Serre spectral sequences it commutes with the inclusions
+into the replacements
+(`TauCeti.TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl`), so
+naturality statements are carried along these isomorphisms too.
 
 ## Main results
 
@@ -39,6 +44,8 @@ lifting function and the strict action of the Moore loops on its fibre, to every
   fibre homology of a Serre fibration and of its Moore-path replacement are isomorphic.
 * `TauCeti.TopCat.isIso_serreSpectralSequenceMapOver_mooreReplacementIncl`: the Serre spectral
   sequences of a Serre fibration and of its Moore-path replacement are isomorphic.
+* `TauCeti.TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl`: on Serre
+  spectral sequences, a map over `B` commutes with the inclusions into the Moore-path replacements.
 
 ## References
 
@@ -79,8 +86,41 @@ sequences, so in particular on every object of every page `r ≥ 2`. -/
 theorem isIso_serreSpectralSequenceMapOver_mooreReplacementIncl (hp : serreFibrations p) :
     IsIso (serreSpectralSequenceMapOver C R (p' := _root_.TopCat.ofHom (endpoint p.hom))
       (f := _root_.TopCat.ofHom (incl p.hom)) (_root_.TopCat.hom_ext (endpoint_comp_incl p.hom))) :=
-  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom) R _ fun b _ q ↦
-    (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp b).isIso_singularHomologyMap
-      (ModuleCat.of R R) q
+  isIso_serreSpectralSequenceMapOver hp (mem_serreFibrations_endpoint p.hom) R _ fun k j q ↦
+    (isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl hp
+      (RelCWComplex.map k j 0)).isIso_singularHomologyMap (ModuleCat.of R R) q
+
+end TauCeti.TopCat
+
+namespace TauCeti.TopCat
+
+open MooreReplacement
+
+variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [TopologicalSpace B]
+  [T2Space B] {C D : Set B} [RelCWComplex C D] (R : Type u) [Ring R]
+
+/-- **The inclusions into the Moore-path replacements commute with a map over `B` on Serre spectral
+sequences.** For a map `h : E → E''` over `B`, from `p` to `p''`, the morphism of Serre spectral
+sequences induced by `h` followed by the one induced by the inclusion of `p''` into its Moore-path
+replacement is the morphism induced by the inclusion of `p` followed by the one induced by the map
+`TauCeti.MooreReplacement.mapOver h hh` of the replacements. -/
+@[reassoc]
+theorem serreSpectralSequenceMapOver_comp_serreSpectralSequenceMapOver_incl
+    {p : C(E, B)} {p'' : C(E'', B)} (h : C(E, E'')) (hh : p''.comp h = p) :
+    serreSpectralSequenceMapOver C R (p := _root_.TopCat.ofHom p)
+        (p' := _root_.TopCat.ofHom p'') (f := _root_.TopCat.ofHom h) (_root_.TopCat.hom_ext hh) ≫
+      serreSpectralSequenceMapOver C R (p := _root_.TopCat.ofHom p'')
+        (p' := _root_.TopCat.ofHom (endpoint p'')) (f := _root_.TopCat.ofHom (incl p''))
+        (_root_.TopCat.hom_ext (endpoint_comp_incl p'')) =
+      serreSpectralSequenceMapOver C R (p := _root_.TopCat.ofHom p)
+          (p' := _root_.TopCat.ofHom (endpoint p)) (f := _root_.TopCat.ofHom (incl p))
+          (_root_.TopCat.hom_ext (endpoint_comp_incl p)) ≫
+        serreSpectralSequenceMapOver C R (p := _root_.TopCat.ofHom (endpoint p))
+          (p' := _root_.TopCat.ofHom (endpoint p'')) (f := _root_.TopCat.ofHom (mapOver h hh))
+          (_root_.TopCat.hom_ext (endpoint_comp_mapOver h hh)) := by
+  rw [← filteredSpaceSpectralSequenceMap_comp, ← filteredSpaceSpectralSequenceMap_comp]
+  · congr 1
+    rw [← _root_.TopCat.ofHom_comp, ← _root_.TopCat.ofHom_comp, mapOver_comp_incl]
+  all_goals exact fun q x hx ↦ by simpa [mem_preimageSkeleton_iff, ← hh] using hx
 
 end TauCeti.TopCat

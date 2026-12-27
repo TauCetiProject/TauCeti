@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Fourier coefficients of trigonometric series on the torus
@@ -65,6 +65,10 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp`: Parseval's identity for a
   square-integrable function, and `MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq`, its form
   `‖f̂‖_{ℓ²(ℤᵈ)} = ‖f‖_{L²}` for the counting measure on `ℤᵈ`.
+* `TauCeti.UnitAddTorus.mFourierCoeff_eq_zero_of_infinite`: by Parseval, a Fourier coefficient of a
+  square-integrable function shared by infinitely many frequencies is zero.
+* `TauCeti.UnitAddTorus.not_sum_mul_mFourier_ae_eq_const`: a trigonometric polynomial with a
+  nonzero coefficient at a nonzero frequency is not almost everywhere constant.
 * `TauCeti.UnitAddTorus.eNorm_mFourierCoeff_le_eLpNorm_one`,
   `TauCeti.UnitAddTorus.eLpNorm_mFourierCoeff_top_le`: `‖f̂‖_{ℓ^∞(ℤᵈ)} ≤ ‖f‖_{L¹}`.
 * `TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le`: a trigonometric polynomial is bounded
@@ -272,16 +276,11 @@ theorem hasSum_mFourierCoeff_mul {g : C(UnitAddTorus d, ℂ)} (hg : Summable (mF
 section Lp
 
 -- Mathlib's monomials `mFourierLp` and Fourier basis `mFourierBasis` live on `Lᵖ` for the
--- product of the Haar probability measures on the circle factors, given by this instance; state
--- the results on that same space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- The volume for this instance is a probability measure, but Mathlib only records this with a
--- file-local instance, and TauCeti's global instance concerns the volume of the global
--- `AddCircle.measureSpace`, a different instance; without this instance the Fourier coefficients
--- are not bounded by the `Lᵖ` norms, `1 ≤ p`, below.
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+-- product of the Haar probability measures on the circle factors, the volume this scope gives;
+-- state the results on that same space. The scope also records that the volume on each circle
+-- factor is a probability measure, without which the Fourier coefficients are not bounded by the
+-- `Lᵖ` norms, `1 ≤ p`, below.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- The volume of the torus, for the measure given by `instMeasureSpaceUnitAddCircle` on each
 circle factor, is a probability measure. That volume is by definition the product
@@ -418,7 +417,7 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (mFourierLp p 0 : Lp ℂ p (volume : Measure (UnitAddTorus d))) =
       indicatorConstLp p MeasurableSet.univ (measure_ne_top _ _) (1 : ℂ) := by
   refine Lp.ext ?_
-  -- Under the local instance `instMeasureSpaceUnitAddCircle` of this file, the volume of the torus
+  -- Under the instance `instMeasureSpaceUnitAddCircle` of the open scope, the volume of the torus
   -- is by definition `Measure.pi fun _ ↦ AddCircle.haarAddCircle`, the measure for which
   -- `coeFn_mFourierLp` holds, so both almost-everywhere statements concern the same measure.
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
@@ -464,6 +463,31 @@ theorem _root_.MeasureTheory.MemLp.eLpNorm_mFourierCoeff_two_eq {f : UnitAddToru
   -- Mathlib's `L²(UnitAddTorus d)` is built with its file-local volume on the circle, the Haar
   -- probability measure, so its volume is this product measure by definition.
   rfl
+
+/-- **Square-summable Fourier coefficients vanish on infinite level sets.** If `f` is square
+integrable on the torus and its Fourier coefficient at `n` is also its coefficient at every
+frequency of an infinite set `S`, that coefficient is zero. -/
+theorem mFourierCoeff_eq_zero_of_infinite {f : UnitAddTorus d → ℂ} (hf : MemLp f 2 volume)
+    {S : Set (d → ℤ)} (hS : S.Infinite) {n : d → ℤ}
+    (h : ∀ m ∈ S, mFourierCoeff f m = mFourierCoeff f n) : mFourierCoeff f n = 0 := by
+  by_contra hc
+  have hfin := (hasSum_sq_mFourierCoeff_of_memLp hf).summable.tendsto_cofinite_zero
+    |>.eventually (gt_mem_nhds (pow_pos (norm_pos_iff.2 hc) 2))
+  rw [Filter.eventually_cofinite] at hfin
+  exact hS (hfin.subset fun m hm ↦ by simp [h m hm])
+
+/-- **Trigonometric polynomials with a nonzero frequency are not constant.** A trigonometric
+polynomial `∑ m ∈ O, a m * eₘ` whose coefficient `a n` at a frequency `n ≠ 0` is nonzero is not
+almost everywhere equal to a constant. -/
+theorem not_sum_mul_mFourier_ae_eq_const {O : Finset (d → ℤ)} {a : (d → ℤ) → ℂ} {n : d → ℤ}
+    (hn : n ≠ 0) (hnO : n ∈ O) (ha : a n ≠ 0) (c : ℂ) :
+    ¬ (fun x ↦ ∑ m ∈ O, a m * mFourier m x) =ᵐ[volume] fun _ ↦ c := by
+  intro hc
+  rw [volume_eq_pi_haarAddCircle] at hc
+  have h := congrFun (mFourierCoeff_congr_ae hc) n
+  simp only [mFourierCoeff_sum_mul_mFourier, mFourierCoeff_const, Pi.single_eq_of_ne hn, hnO,
+    ↓reduceIte] at h
+  exact ha h
 
 omit [CompleteSpace E] in
 /-- Every Fourier coefficient of a function on the torus is bounded by its `L¹` norm. -/

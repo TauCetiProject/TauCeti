@@ -292,14 +292,22 @@ theorem continuous_coord : Continuous φ.coord := by
   exact φ.coordL.continuous.congr φ.coordL_apply
 
 open Filter in
+/-- The points of the chart source whose coordinates have norm less than `ρ` form a
+neighbourhood of each such point. -/
+theorem eventually_mem_source_norm_coord_lt_of_mem {ρ : ℝ} {y : M} (hy : y ∈ φ.toChart.source)
+    (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
+    ∀ᶠ w in 𝓝 y, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
+  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
+    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt hy)
+  filter_upwards [φ.toChart.open_source.mem_nhds hy, hcont.eventually_lt continuousAt_const hyρ]
+    with w hw hwρ using ⟨hw, hwρ⟩
+
+open Filter in
 /-- The points of the chart source whose coordinates have norm less than `ρ > 0` form a
 neighbourhood of the centre. -/
 theorem eventually_mem_source_norm_coord_lt {ρ : ℝ} (hρ : 0 < ρ) :
-    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ := by
-  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) x :=
-    (φ.continuous_coord.norm.continuousAt).comp (φ.toChart.continuousAt φ.mem_source)
-  filter_upwards [φ.toChart.open_source.mem_nhds φ.mem_source,
-    hcont.eventually (gt_mem_nhds (by simpa [φ.apply_self] using hρ))] with w hw hwρ using ⟨hw, hwρ⟩
+    ∀ᶠ w in 𝓝 x, w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < ρ :=
+  φ.eventually_mem_source_norm_coord_lt_of_mem φ.mem_source (by simpa [φ.apply_self] using hρ)
 
 open Filter in
 /-- The point with coordinates `w` tends to the centre as `w` tends to `0`. -/

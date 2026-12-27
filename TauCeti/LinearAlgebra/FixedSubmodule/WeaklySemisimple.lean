@@ -51,6 +51,13 @@ semisimple.
   property (for instance any commutative ring), surjectivity of the invariants-to-coinvariants
   map already implies bijectivity; in particular vanishing coinvariants force vanishing
   invariants (`Module.End.fixedSubmodule_eq_bot_of_range_sub_one_eq_top`).
+* `Module.End.IsWeaklySemisimple.restrict`, `Module.End.IsWeaklySemisimple.mapQ` and
+  `Module.End.IsWeaklySemisimple.mapQ_restrict`: on a finite module over a ring with the Orzech
+  property, weak semisimplicity passes to invariant submodules, quotients and subquotients. The
+  key input is `Module.End.IsWeaklySemisimple.mem_of_sub_one_apply_mem`: on the range of `f - 1`,
+  the map `f - 1` is injective modulo any invariant submodule. The finiteness hypothesis cannot be
+  dropped (`TauCeti.isWeaklySemisimple_three_rat`,
+  `TauCeti.not_isWeaklySemisimple_restrict_three_int`).
 * `TauCeti.not_isWeaklySemisimple_toLin'_unipotent`,
   `TauCeti.isWeaklySemisimple_toLin'_jordanBlock_two` and
   `TauCeti.not_isSemisimple_toLin'_jordanBlock_two`: the two-dimensional unipotent Jordan block
@@ -215,6 +222,84 @@ theorem isWeaklySemisimple_piMap_iff {ι : Type*} {W : ι → Type*} [∀ i, Add
   simp only [isWeaklySemisimple_iff_isCompl, fixedSubmodule_eq_ker, ← one_eq_id, hsub, ker_piMap,
     range_piMap, Submodule.isCompl_pi_univ_iff]
 
+/-- If the fixed vectors of `f` and the range of `f - 1` together span `M`, then every vector is
+a fixed vector plus a vector in the range of `f - 1`. -/
+theorem exists_add_eq_of_codisjoint {f : End R M}
+    (h : Codisjoint f.fixedSubmodule (range (f - 1))) (y : M) :
+    ∃ k i, f k = k ∧ i ∈ range (f - 1) ∧ k + i = y := by
+  obtain ⟨k, i, hk, hi, rfl⟩ := codisjoint_iff_exists_add_eq.mp h y
+  exact ⟨k, i, mem_fixedSubmodule_iff.mp hk, hi, rfl⟩
+
+/-- If the fixed vectors of `f` and the range of `f - 1` together span `M`, then `f - 1` maps
+its range onto itself. -/
+theorem surjective_restrict_sub_one_of_codisjoint {f : End R M}
+    (h : Codisjoint f.fixedSubmodule (range (f - 1))) :
+    Function.Surjective
+      ((f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x : End R (range (f - 1))) := by
+  rintro ⟨_, x, rfl⟩
+  obtain ⟨k, i, hk, hi, rfl⟩ := exists_add_eq_of_codisjoint h x
+  exact ⟨⟨i, hi⟩, Subtype.ext (by simp [hk])⟩
+
+/-- A weakly semisimple endomorphism remains weakly semisimple on an invariant submodule `N`
+that contains every vector `x` in the range of `f - 1` with `(f - 1) x ∈ N`. -/
+private theorem isWeaklySemisimple_restrict_of_forall {f : End R M} (hf : f.IsWeaklySemisimple)
+    {N : Submodule R M} (hN : ∀ x ∈ N, f x ∈ N)
+    (hdiv : ∀ x ∈ range (f - 1), (f - 1) x ∈ N → x ∈ N) :
+    IsWeaklySemisimple (f.restrict hN) := by
+  have hc := (isWeaklySemisimple_iff_isCompl f).mp hf
+  rw [isWeaklySemisimple_iff_isCompl]
+  constructor
+  · rw [Submodule.disjoint_def]
+    rintro x hx ⟨y, rfl⟩
+    rw [mem_fixedSubmodule_iff] at hx
+    refine Subtype.ext (Submodule.disjoint_def.mp hc.disjoint _ ?_ ⟨y, ?_⟩)
+    · rw [mem_fixedSubmodule_iff]
+      exact congrArg Subtype.val hx
+    · simp
+  · rw [codisjoint_iff_exists_add_eq]
+    rintro ⟨x, hxN⟩
+    obtain ⟨k, i, hk, hi, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint x
+    -- The `range (f - 1)` component `i` lies in `N`, and is the image of some `j ∈ N`.
+    have hiN : i ∈ N := hdiv i hi (by simpa [hk] using N.sub_mem (hN _ hxN) hxN)
+    obtain ⟨⟨j, hj⟩, hji⟩ := surjective_restrict_sub_one_of_codisjoint hc.codisjoint ⟨i, hi⟩
+    replace hji : (f - 1) j = i := congrArg Subtype.val hji
+    have hjN : j ∈ N := hdiv j hj (hji ▸ hiN)
+    refine ⟨⟨k, by simpa using N.sub_mem hxN hiN⟩, ⟨i, hiN⟩, ?_, ⟨⟨j, hjN⟩, ?_⟩, rfl⟩
+    · rw [mem_fixedSubmodule_iff]
+      exact Subtype.ext hk
+    · exact Subtype.ext (by simpa using hji)
+
+/-- A weakly semisimple endomorphism induces a weakly semisimple endomorphism on the quotient by
+an invariant submodule `N` that contains every vector `x` in the range of `f - 1` with
+`(f - 1) x ∈ N`. -/
+private theorem isWeaklySemisimple_mapQ_of_forall {f : End R M} (hf : f.IsWeaklySemisimple)
+    {N : Submodule R M} (hN : N ≤ N.comap f)
+    (hdiv : ∀ x ∈ range (f - 1), (f - 1) x ∈ N → x ∈ N) :
+    IsWeaklySemisimple (N.mapQ N f hN) := by
+  have hc := (isWeaklySemisimple_iff_isCompl f).mp hf
+  have hsub (x : M) : (N.mapQ N f hN - 1) (N.mkQ x) = N.mkQ ((f - 1) x) := by simp
+  rw [isWeaklySemisimple_iff_isCompl]
+  constructor
+  · rw [Submodule.disjoint_def]
+    rintro _ hx ⟨w, rfl⟩
+    obtain ⟨y, rfl⟩ := N.mkQ_surjective w
+    -- Replace `y` by its component `y'` in the range of `f - 1`; then `(f - 1) y` is
+    -- `(f - 1) y'`, and the class of `(f - 1) ((f - 1) y')` vanishes.
+    obtain ⟨k, y', hk, -, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint y
+    have hz : (f - 1) (k + y') = (f - 1) y' := by simp [hk]
+    rw [hsub, hz] at hx ⊢
+    have hx' : (N.mapQ N f hN - 1) (N.mkQ ((f - 1) y')) = 0 := by
+      rw [mem_fixedSubmodule_iff] at hx
+      rw [LinearMap.sub_apply, one_apply_eq_self, hx, sub_self]
+    rw [hsub, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx'
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact hdiv _ (mem_range_self _ _) hx'
+  · rw [codisjoint_iff_exists_add_eq]
+    rintro ⟨x⟩
+    obtain ⟨k, i, hk, ⟨y, rfl⟩, rfl⟩ := exists_add_eq_of_codisjoint hc.codisjoint x
+    refine ⟨N.mkQ k, N.mkQ ((f - 1) y), ?_, ⟨N.mkQ y, hsub y⟩, rfl⟩
+    rw [mem_fixedSubmodule_iff, Submodule.mkQ_apply, Submodule.mapQ_apply, hk]
+
 end Ring
 
 section Finite
@@ -230,16 +315,10 @@ theorem isWeaklySemisimple_iff_surjective (f : End R M) :
   -- `f - 1` maps its range `I` onto itself, since `M = ker (f - 1) + I`. The range is a
   -- finite module, so this surjective endomorphism `ψ` of `I` is injective, and
   -- `ker ψ = ker (f - 1) ⊓ I`.
-  rw [surjective_invariantCoinvariantMap_iff, codisjoint_iff_exists_add_eq] at h
+  rw [surjective_invariantCoinvariantMap_iff] at h
   rw [injective_invariantCoinvariantMap_iff, Submodule.disjoint_def]
-  let ψ : range (f - 1) →ₗ[R] range (f - 1) :=
-    (f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x
-  have hψ : Function.Surjective ψ := by
-    rintro ⟨_, x, rfl⟩
-    obtain ⟨k, i, hk, hi, rfl⟩ := h x
-    refine ⟨⟨i, hi⟩, Subtype.ext ?_⟩
-    rw [mem_fixedSubmodule_iff] at hk
-    simp [ψ, hk]
+  let ψ : End R (range (f - 1)) := (f - 1).restrict fun x _ ↦ mem_range_self (f - 1) x
+  have hψ : Function.Surjective ψ := surjective_restrict_sub_one_of_codisjoint h
   intro x hx hxr
   rw [mem_fixedSubmodule_iff] at hx
   have hψx : ψ ⟨x, hxr⟩ = ψ 0 := Subtype.ext (by simp [ψ, hx])
@@ -252,6 +331,66 @@ theorem fixedSubmodule_eq_bot_of_range_sub_one_eq_top {f : End R M}
   rw [fixedSubmodule_eq_ker, ← one_eq_id]
   exact LinearMap.ker_eq_bot.mpr
     (OrzechProperty.injective_of_surjective_endomorphism _ (LinearMap.range_eq_top.mp hf))
+
+/-- Let `f` be weakly semisimple on a finite module over a ring with the Orzech property, and let
+`N` be an `f`-invariant submodule. Then a vector in the range of `f - 1` whose image under
+`f - 1` lies in `N` already lies in `N`: on the range, `f - 1` is invertible modulo `N`. -/
+theorem IsWeaklySemisimple.mem_of_sub_one_apply_mem {f : End R M} (hf : f.IsWeaklySemisimple)
+    {N : Submodule R M} (hN : ∀ x ∈ N, f x ∈ N) {x : M} (hx : x ∈ range (f - 1))
+    (hfx : (f - 1) x ∈ N) : x ∈ N := by
+  -- `f - 1` restricts to a surjective endomorphism `ψ` of its range `I`, which preserves
+  -- `N' = N ∩ I`. The endomorphism that `ψ` induces on the finite module `I ⧸ N'` is again
+  -- surjective, hence injective, and it kills the class of `x`.
+  let I := range (f - 1)
+  let ψ : End R I := (f - 1).restrict fun y _ ↦ mem_range_self (f - 1) y
+  let N' : Submodule R I := N.comap I.subtype
+  have hN' : N' ≤ N'.comap ψ := fun y hy ↦ by
+    simpa [N', ψ] using N.sub_mem (hN _ hy) hy
+  have hψ : Function.Surjective ψ :=
+    surjective_restrict_sub_one_of_codisjoint ((isWeaklySemisimple_iff_isCompl f).mp hf).codisjoint
+  have hsurj : Function.Surjective (N'.mapQ N' ψ hN') := by
+    rw [← LinearMap.range_eq_top, Submodule.range_mapQ, LinearMap.range_eq_top.mpr hψ,
+      Submodule.map_top, Submodule.range_mkQ]
+  have hinj := OrzechProperty.injective_of_surjective_endomorphism _ hsurj
+  have hclass : N'.mapQ N' ψ hN' (N'.mkQ ⟨x, hx⟩) = N'.mapQ N' ψ hN' 0 := by
+    rw [Submodule.mkQ_apply, Submodule.mapQ_apply, map_zero, Submodule.Quotient.mk_eq_zero]
+    exact hfx
+  simpa [N'] using (Submodule.Quotient.mk_eq_zero N').mp (hinj hclass)
+
+/-- On a finite module over a ring with the Orzech property, such as any commutative ring, the
+restriction of a weakly semisimple endomorphism to an invariant submodule is weakly semisimple.
+The submodule need not be finite. -/
+theorem IsWeaklySemisimple.restrict {f : End R M} (hf : f.IsWeaklySemisimple)
+    {N : Submodule R M} (hN : ∀ x ∈ N, f x ∈ N) : IsWeaklySemisimple (f.restrict hN) :=
+  isWeaklySemisimple_restrict_of_forall hf hN fun _ hx hfx ↦
+    hf.mem_of_sub_one_apply_mem hN hx hfx
+
+/-- On a finite module over a ring with the Orzech property, such as any commutative ring, the
+endomorphism induced by a weakly semisimple endomorphism on the quotient by an invariant
+submodule is weakly semisimple. -/
+theorem IsWeaklySemisimple.mapQ {f : End R M} (hf : f.IsWeaklySemisimple) {N : Submodule R M}
+    (hN : N ≤ N.comap f) : IsWeaklySemisimple (N.mapQ N f hN) :=
+  isWeaklySemisimple_mapQ_of_forall hf hN fun _ hx hfx ↦
+    hf.mem_of_sub_one_apply_mem hN hx hfx
+
+/-- On a finite module over a ring with the Orzech property, such as any commutative ring, a
+weakly semisimple endomorphism induces a weakly semisimple endomorphism on every invariant
+subquotient `N ⧸ P`. Neither `N` nor `P` needs to be finite. -/
+theorem IsWeaklySemisimple.mapQ_restrict {f : End R M} (hf : f.IsWeaklySemisimple)
+    {N : Submodule R M} (hN : ∀ x ∈ N, f x ∈ N) {P : Submodule R N}
+    (hP : P ≤ P.comap (f.restrict hN)) :
+    IsWeaklySemisimple (P.mapQ P (f.restrict hN) hP) := by
+  -- The restriction to `N` is weakly semisimple, and the divisibility property of the image of
+  -- `P` in `M` passes to `P` inside `N`.
+  refine isWeaklySemisimple_mapQ_of_forall (hf.restrict hN) hP ?_
+  rintro x ⟨y, rfl⟩ hy
+  have hPM : ∀ z ∈ P.map N.subtype, f z ∈ P.map N.subtype := by
+    rintro _ ⟨z, hz, rfl⟩
+    exact ⟨f.restrict hN z, hP hz, rfl⟩
+  have hmem : ((f.restrict hN - 1) y : M) ∈ P.map N.subtype :=
+    hf.mem_of_sub_one_apply_mem hPM ⟨y, rfl⟩ ⟨_, hy, by simp⟩
+  obtain ⟨z, hz, hzy⟩ := hmem
+  rwa [← Subtype.ext hzy]
 
 end Finite
 
@@ -325,5 +464,52 @@ theorem not_isSemisimple_toLin'_jordanBlock_two [Nontrivial R] :
     (hsub ▸ isSemisimple_sub_algebraMap_iff.mpr h)
   rw [map_eq_zero_iff _ toLinAlgEquiv'.injective] at h0
   simpa using congrFun (congrFun h0 0) 1
+
+/-- Multiplication by `3` on `ℚ`, viewed as a `ℤ`-module, is weakly semisimple, because `3 - 1`
+is invertible on `ℚ`. -/
+theorem isWeaklySemisimple_three_rat : IsWeaklySemisimple (3 : Module.End ℤ ℚ) := by
+  apply isWeaklySemisimple_of_isUnit_sub_one
+  have h (x : ℚ) : ((3 : Module.End ℤ ℚ) - 1) x = 2 * x := by
+    rw [LinearMap.sub_apply, Module.End.ofNat_apply, one_apply_eq_self]
+    ring
+  rw [Module.End.isUnit_iff]
+  refine ⟨fun x y hxy ↦ ?_, fun y ↦ ⟨y / 2, ?_⟩⟩
+  · rw [h, h] at hxy
+    linarith
+  · rw [h]
+    ring
+
+/-- The restriction of multiplication by `3` on `ℚ` to the invariant submodule
+`1 : Submodule ℤ ℚ`, the image of `ℤ`, is not weakly semisimple: it fixes no nonzero vector, but
+`1` is not twice an integer. Together with
+`TauCeti.isWeaklySemisimple_three_rat`, this shows that `Module.End.IsWeaklySemisimple.restrict`
+fails without its finiteness hypothesis. -/
+theorem not_isWeaklySemisimple_restrict_three_int
+    (hN : ∀ x ∈ (1 : Submodule ℤ ℚ), (3 : Module.End ℤ ℚ) x ∈ (1 : Submodule ℤ ℚ)) :
+    ¬ IsWeaklySemisimple ((3 : Module.End ℤ ℚ).restrict hN) := by
+  rw [isWeaklySemisimple_iff_isCompl]
+  intro hc
+  have hfix : ((3 : Module.End ℤ ℚ).restrict hN).fixedSubmodule = ⊥ := by
+    rw [eq_bot_iff]
+    intro x hx
+    rw [LinearMap.mem_fixedSubmodule_iff] at hx
+    have hx' : (3 : ℚ) * x = x := by
+      simpa [Module.End.ofNat_apply] using congrArg Subtype.val hx
+    rw [Submodule.mem_bot]
+    exact Subtype.ext (by simp only [Submodule.coe_zero]; linarith)
+  rw [hfix] at hc
+  have hone : (⟨1, Submodule.one_le.mp le_rfl⟩ : (1 : Submodule ℤ ℚ)) ∈
+      LinearMap.range ((3 : Module.End ℤ ℚ).restrict hN - 1) := by
+    rw [eq_top_of_isCompl_bot hc.symm]
+    exact Submodule.mem_top
+  obtain ⟨⟨y, hy⟩, hy1⟩ := hone
+  obtain ⟨n, rfl⟩ := Submodule.mem_one.mp hy
+  have h2 : (3 * n - n : ℚ) = 1 := by
+    simpa [Module.End.ofNat_apply] using congrArg Subtype.val hy1
+  have h3 : ((2 * n : ℤ) : ℚ) = 1 := by
+    push_cast
+    linarith
+  have : 2 * n = 1 := by exact_mod_cast h3
+  omega
 
 end TauCeti

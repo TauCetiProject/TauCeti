@@ -46,9 +46,15 @@ lifting to characteristic zero.
 
 * `Representation.Equiv.dualTensorHomOfProjective`: for `V` finitely generated and projective
   over `k`, the contraction `V^* ⊗ W ≃ Hom_k(V, W)` is an equivalence of representations.
+* `Representation.linHom_apply_apply_eq_of_eq_smul`: evaluation at a vector on which `g` acts by the
+  same scalar as on `W` is invariant under `g`.
 * `Representation.nonempty_linHom_leftRegular_asModule_linearEquiv`: the conjugation module
   `Hom_k(k[G], W)` is isomorphic to `k[G] ⊗[k] W`.
 * `Representation.instProjectiveAsModuleLinHom`: `Hom_k(V, W)` is a projective `k[G]`-module.
+* `Representation.linHom_trivial_eq_dual`: `Hom_k(V, k)`, for the trivial representation on `k`, is
+  the contragredient representation.
+* `Representation.instProjectiveAsModuleDual`: the contragredient representation of a finitely
+  generated projective representation is projective.
 * `Representation.instFiniteAsModuleLinHom`: `Hom_k(V, W)` is a finitely generated
   `k[G]`-module when `V` is finite projective and `W` is finite over `k`.
 * `Representation.natCard_linearMap_eq_natCard_invariants_linHom`: the `k[G]`-linear maps `M → S`
@@ -95,6 +101,11 @@ theorem dualTensorHomOfProjective_apply [Module.Finite k V] [Module.Projective k
   (rfl)
 
 end Equiv
+
+/-- The contragredient representation is `Hom_k(ρ, k)` for the trivial representation on `k`. -/
+theorem linHom_trivial_eq_dual (ρ : Representation k G V) : linHom ρ (trivial k G k) = ρ.dual := by
+  ext g f x
+  simp [dual_apply, Module.Dual.transpose_apply]
 
 variable (σ : Representation k G W)
 
@@ -186,6 +197,14 @@ instance instProjectiveAsModuleLinHom [Module.Finite k[G] ρ.asModule]
     .of_equiv' DFinsupp.linearEquivFunOnFintype
   exact .of_split i s h
 
+/-- **The contragredient of a projective representation is projective.** For a finite group `G`, if
+`ρ.asModule` is a finitely generated projective `k[G]`-module, then so is the module of `ρ.dual`,
+which is `Hom_k(V, k)` for the trivial representation on `k`. -/
+instance instProjectiveAsModuleDual [Module.Finite k[G] ρ.asModule]
+    [Module.Projective k[G] ρ.asModule] : Module.Projective k[G] ρ.dual.asModule := by
+  rw [← linHom_trivial_eq_dual]
+  infer_instance
+
 section Invariants
 
 /-- The `k[G]`-linear maps `M → S` are counted by the invariants of the conjugation
@@ -203,6 +222,16 @@ theorem natCard_linearMap_eq_natCard_invariants_linHom {k : Type*} [CommRing k] 
     (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ)).toAddEquiv.trans
       ((TauCeti.Representation.ofModule'AsModuleEquiv (k := k) (G := G) M).arrowCongrAddEquiv
         (TauCeti.Representation.ofModule'AsModuleEquiv (k := k) (G := G) S))).toEquiv).symm
+
+/-- If `g` multiplies `m` and all of `N` by the same scalar `x`, then evaluation at `m` is invariant
+under the action of `g` on the linear maps from `M` to `N`. -/
+theorem linHom_apply_apply_eq_of_eq_smul {k G M N : Type*} [CommSemiring k] [Group G]
+    [AddCommMonoid M] [Module k M] [AddCommMonoid N] [Module k N] {ρM : Representation k G M}
+    {ρN : Representation k G N} {g : G} {x : k} {m : M} (hm : ρM g m = x • m)
+    (hN : ∀ y, ρN g y = x • y) (f : M →ₗ[k] N) : linHom ρM ρN g f m = f m := by
+  -- `x • ρM g⁻¹ m = ρM g⁻¹ (ρM g m) = m`.
+  have h : x • ρM g⁻¹ m = m := by rw [← map_smul, ← hm, ρM.inv_self_apply]
+  rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, hN, ← map_smul, h]
 
 /-- **Functoriality of the conjugation representation in an equivariant isomorphism.** An
 isomorphism `e : ρ.comp f ≅ ρ'.comp f` of representations restricted along `f : H →* G` induces

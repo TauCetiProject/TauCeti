@@ -294,21 +294,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   calc 2 * ‖Q‖ * _ ≤ 2 * C₁ * (CF * exp (-(κ * R))) := by gcongr
     _ = 2 * C₁ * CF * exp (-(κ * R)) := by ring
 
-/-- Where the structures `J` on the plane are, beyond the height `r` of the end lift, the family
-`J_e(t)` of the end, `J_e` is as regular as `J`. -/
-private theorem contDiff_uncurry_endStructure_of_eq {n : WithTop ℕ∞}
-    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
-    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
-  have h : (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) =
-      (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∘
-        fun q : ℝ × V ↦ (realChart positive.cylindricalEndLift (r + 1, q.1), q.2) := by
-    ext1 ⟨t, y⟩
-    simp [hJeq (r + 1, t) (lt_add_one r)]
-  rw [h]
-  exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd)
-
 /-- **Gluing a Floer cylinder to the end of a PSS plane gives classical Floer planes.** Under the
 hypotheses of
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, with
@@ -381,22 +366,11 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     rw [← continuousOn_univ, ← univ_prod_univ]
     exact ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
       (ω.contDiffOn_uncurry_floerZerothOrder isOpen_univ hJℓ' hKsℓ' hKtℓ').continuousOn
-  -- So do those on the derivatives `J'` and `G'` in the target point, which are the derivatives of
-  -- the `y`-slices of the `C¹` maps `J` and `ρ^(-1/2) G`.
-  have hJ1 := hJℓ.of_le hℓ'
-  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
-    (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
-  have hJ'c : Continuous (uncurry J') :=
-    (continuous_fderiv_slice_right (f := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv
-  have hG'c : Continuous (uncurry G') :=
-    (((continuous_cylindricalWeight.comp continuous_fst).sqrt.inv₀ fun q ↦
-      (sqrt_pos.2 (isWeight_cylindricalWeight.pos q.1 (mem_univ _))).ne').smul
-        (continuous_fderiv_slice_right (f := ω.floerZerothOrder
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt) hG1)).congr fun q ↦
-      ((ω.hasFDerivAt_floerConformalZerothOrder cylindricalWeight
-        (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique
-          (hG q.1 q.2))
+  -- So do those on the derivatives `J'` and `G'` in the target point.
+  obtain ⟨hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
+    continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _))
+    (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
+    hJ hG
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH
     (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJeq hK
     (contDiff_uncurry_endStructure_of_eq hJeq hJℓ).continuous hx hxp (hu.of_le hℓ') huF

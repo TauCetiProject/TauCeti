@@ -202,20 +202,20 @@ theorem continuous_eviFlow (x : X) : Continuous fun t : ℝ≥0 ↦ eviFlow lam 
   by_cases hx : x ∈ eviDomain lam φ
   · obtain ⟨u, hu, -, hflow⟩ := exists_isEVISolution_eviFlow_eq hx
     simp only [hflow]
-    exact hu.continuousOn.comp_continuous NNReal.continuous_coe fun t ↦ mem_Ici.2 t.property
+    exact hu.continuousOn.comp_continuous NNReal.continuous_coe fun t ↦ mem_Ici.2 t.val_nonneg
   · simpa only [eviFlow_of_notMem hx] using continuous_const
 
 /-- The flow preserves `TauCeti.eviDomain λ φ`. -/
 theorem mapsTo_eviFlow (t : ℝ≥0) :
     MapsTo (eviFlow lam φ t) (eviDomain lam φ) (eviDomain lam φ) := fun x hx ↦ by
-  simpa using (isEVISolution_eviFlow hx).apply_mem_eviDomain t.property
+  simpa using (isEVISolution_eviFlow hx).apply_mem_eviDomain t.val_nonneg
 
 /-- **`λ`-contraction of the `EVI_λ` flow.** For a lower semicontinuous energy and two points of
 `TauCeti.eviDomain λ φ`, `d(S_t x, S_t y) ≤ e^{-λt} d(x, y)`. -/
 theorem dist_eviFlow_le (hφ : LowerSemicontinuous φ) (hx : x ∈ eviDomain lam φ)
     (hy : y ∈ eviDomain lam φ) (t : ℝ≥0) :
     dist (eviFlow lam φ t x) (eviFlow lam φ t y) ≤ exp (-(lam * t)) * dist x y := by
-  simpa using (isEVISolution_eviFlow hx).dist_le (isEVISolution_eviFlow hy) hφ t.property
+  simpa using (isEVISolution_eviFlow hx).dist_le (isEVISolution_eviFlow hy) hφ t.val_nonneg
 
 /-- The `EVI_λ` flow at time `t` is `e^{-λt}`-Lipschitz on `TauCeti.eviDomain λ φ`, for a lower
 semicontinuous energy. -/
@@ -254,7 +254,7 @@ variable [MetricSpace X] {lam : ℝ} {φ : X → EReal} {u : ℝ → X} {x : X}
 of an `EVI_λ` solution `u` is `u`: `S_t (u 0) = u t`. -/
 theorem IsEVISolution.eviFlow_eq (h : IsEVISolution lam φ u) (hφ : LowerSemicontinuous φ)
     (t : ℝ≥0) : eviFlow lam φ t (u 0) = u t := by
-  simpa using (isEVISolution_eviFlow ⟨u, h, rfl⟩).eqOn h hφ (by simp) (mem_Ici.2 t.property)
+  simpa using (isEVISolution_eviFlow ⟨u, h, rfl⟩).eqOn h hφ (by simp) (mem_Ici.2 t.val_nonneg)
 
 /-- **The semigroup law of the `EVI_λ` flow.** For a lower semicontinuous energy on a metric space,
 `S_{s + t} x = S_s (S_t x)`. -/
@@ -263,7 +263,7 @@ theorem eviFlow_add (hφ : LowerSemicontinuous φ) (s t : ℝ≥0) (x : X) :
   by_cases hx : x ∈ eviDomain lam φ
   · -- The time translate by `t` of the flow from `x` is the solution starting at `S_t x`.
     rw [eq_comm]
-    simpa [add_comm] using ((isEVISolution_eviFlow hx).comp_add_const t.property).eviFlow_eq hφ s
+    simpa [add_comm] using ((isEVISolution_eviFlow hx).comp_add_const t.val_nonneg).eviFlow_eq hφ s
   · simp only [eviFlow_of_notMem hx]
 
 /-- The `EVI_λ` flow of a lower semicontinuous energy on a metric space, as a continuous semiflow

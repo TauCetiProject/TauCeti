@@ -97,6 +97,9 @@ between `f` and `g` induces a homotopy between the induced morphisms
   `M ⊠ N` as finite sums over paths of generators, in general and under each boundedness
   hypothesis.
 * `TauCeti.TypeDStructure.typeAABoxModule_act`: the operations of the module over `Bᵐᵒᵖ`.
+* `TauCeti.TypeDStructure.typeAABoxAct_eq_zero` and
+  `TauCeti.TypeDStructure.typeAABoxModule_act_eq_zero`: the operations of `M ⊠ N` with `i` left
+  inputs vanish when the operations of `M` with `i` left inputs do, on the paths that contribute.
 * `TauCeti.TypeDStructure.typeAABoxAct_zero` and `TauCeti.TypeDStructure.typeAABoxModule_act_zero`:
   the operation `m₁` of `M ⊠ N` is the box tensor differential of the underlying right module.
 * `TauCeti.TypeDStructure.typeAABoxAct_mem_typeABoxTensor`: for a strictly unital bimodule, the
@@ -205,6 +208,16 @@ theorem typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure d
     exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl)
     b φ z
 
+/-- The operation `m_{i+1}` of `M ⊠ N` vanishes when the operations `m_{i,1,n}(b, ·, δ, …, δ)` of
+the matrix bimodule vanish for `n ≥ K` and the operations `m_{i,1,n}` of `M` vanish for `n < K`. -/
+theorem typeAABoxAct_eq_zero (N : TypeDStructure dA ι X) (Mm : UngradedAInfinityBimodule dB dA M)
+    {i K : ℕ} (hK : ∀ n, K ≤ n → ∀ b : Fin i → B, (Mm.matrixAct X i n b fun _ => N.coeff) = 0)
+    (hi : ∀ n < K, Mm.act i n = 0) : N.typeAABoxAct Mm i = 0 := by
+  refine MultilinearMap.ext fun b => LinearMap.ext fun φ => funext fun z => ?_
+  rw [N.typeAABoxAct_apply_eq_sum Mm hK]
+  refine sum_eq_zero fun n hn => sum_eq_zero fun x _ => ?_
+  simp [hi n (mem_range.1 hn)]
+
 /-- Under either boundedness hypothesis, the path sums `Fm` of a family `F` of components vanish
 for all large numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and
 of its derivative. -/
@@ -281,6 +294,17 @@ theorem typeAABoxModule_act_zero (N : TypeDStructure dA ι X)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (c : Fin 0 → Bᵐᵒᵖ) :
     (N.typeAABoxModule Mm h).act 0 c = N.typeABoxDifferential Mm.toRightModule := by
   rw [typeAABoxModule_act, typeAABoxAct_zero]
+
+/-- The box tensor product `M ⊠ N` has no operation with `k` left inputs when `M` has none with
+`k` left inputs. -/
+theorem typeAABoxModule_act_eq_zero (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M)
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) {k : ℕ}
+    (hk : ∀ n, Mm.act k n = 0) : (N.typeAABoxModule Mm h).act k = 0 := by
+  refine MultilinearMap.ext fun c => ?_
+  rw [typeAABoxModule_act, N.typeAABoxAct_eq_zero Mm (K := 0) (fun n _ b => by
+    rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hk n), zero_apply, zero_apply]) fun n hn =>
+    absurd hn n.not_lt_zero, zero_apply, zero_apply]
 
 /-! ### Strictly unital bimodules -/
 

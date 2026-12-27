@@ -24,6 +24,9 @@ level `k` is contained in that of `p(f)` at `p(μ)`
 `X - μ`, and the quotient evaluated at `f` commutes with `f - μ`. This is the eigenspace form of
 the spectral mapping theorem for the characteristic roots of `p(f)`.
 
+The generalized eigenspace of `f` at `μ` of finite level `k` is the kernel of `(X - μ) ^ k`
+evaluated at `f` (`Module.End.genEigenspace_nat_eq_ker_aeval`).
+
 Along a divisibility `p ∣ q`, a vector killed by `p(f)` is killed by `q(f)`
 (`Module.End.aeval_apply_eq_zero_of_dvd`), and one killed by a power of `p(f)` is killed by the
 same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
@@ -58,6 +61,13 @@ theorem MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector
 open Polynomial
 
 namespace Module.End
+
+/-- The generalized eigenspace of `f` at `μ` of finite level `k` is the kernel of `(X - μ) ^ k`
+evaluated at `f`. This is `Module.End.genEigenspace_nat` in terms of a polynomial in `f`. -/
+theorem genEigenspace_nat_eq_ker_aeval {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (f : End R M) (μ : R) (k : ℕ) :
+    f.genEigenspace μ k = LinearMap.ker (aeval f ((X - C μ) ^ k)) := by
+  rw [genEigenspace_nat, map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
 
 /-- The generalized eigenspace of an endomorphism `f` at `μ` of level `k` is contained in the
 generalized eigenspace of `p(f)` at `p(μ)` of the same level. -/

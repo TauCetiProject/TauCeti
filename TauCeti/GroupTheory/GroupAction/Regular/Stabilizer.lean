@@ -248,7 +248,7 @@ theorem isPreprimitive_iff_of_regular_normal :
       IsTrivialBlock (invariantSubgroupOrderIsoBlockMem N a M : Set Ω) ↔
         M.val = ⊥ ∨ M.val = ⊤ := by
     have hbot : (regularEquiv N a '' (M.val : Set N)).Subsingleton ↔ M.val = ⊥ :=
-      (regularEquiv N a).injective.subsingleton_image_iff.trans
+      (regularEquiv N a).injective.injOn.subsingleton_image_iff.trans
         ⟨fun h ↦ have : Subsingleton M.val := h.coe_sort
           M.val.eq_bot_of_subsingleton,
           fun h ↦ h ▸ Set.subsingleton_singleton⟩

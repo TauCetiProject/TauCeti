@@ -193,10 +193,4 @@ theorem hilbertSymbol_completion_mul_left (w : InfinitePlace K) (a a' c : w.Comp
       ← hilbertSymbol_units_map_ringEquiv e a' c, map_mul, hilbertSymbol_real_mul_left]
   · simp [hilbertSymbol_completion_eq_one_of_isComplex hw]
 
-/-- Over the completion at an infinite place, the symbol with first argument `1` is `1`. -/
-theorem hilbertSymbol_completion_one_left (w : InfinitePlace K) (c : w.Completionˣ) :
-    hilbertSymbol 1 c = 1 := by
-  have h := hilbertSymbol_completion_mul_left w 1 1 c
-  rwa [one_mul, left_eq_mul] at h
-
 end TauCeti

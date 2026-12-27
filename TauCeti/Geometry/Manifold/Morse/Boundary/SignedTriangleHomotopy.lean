@@ -191,7 +191,7 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_iff
               hX₀.signedContinuationCoeff hX₂ 𝔬₀ 𝔬₂ Θ p r : ℤ) : R) := by
   rw [signedMorseBoundary_comp_signedDegreeOneMap_add_eq_iff h₀ hf₀ h₂ hf₂ hS]
   refine forall₂_congr fun p r ↦ ?_
-  rw [LinearMap.sub_apply, LinearMap.comp_apply, Finsupp.sub_apply,
+  rw [LinearMap.sub_apply, LinearMap.comp_apply, sub_apply,
     signedContinuationMap_signedContinuationMap_single_apply, signedContinuationMap_single_apply,
     one_mul, one_mul, ← Int.cast_add, ← Int.cast_sub]
   by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r

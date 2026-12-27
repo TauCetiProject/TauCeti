@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 import TauCeti.Probability.Process.Adapted
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The two-sided Davis decomposition
@@ -54,6 +55,10 @@ of `y (n + 1)`, whose norm is at most `Mₙ`, which gives the jump bound for `g`
 ## Main results
 
 * `TauCeti.MartingaleOnCover.exists_davis_decomposition`: the two-sided Davis decomposition.
+* `TauCeti.MartingaleOnCover.exists_davis_decomposition_Icc`: the decomposition of a martingale
+  that moves only in a finite window `[a, b]`. There `g` vanishes up to time `a`, its jumps have
+  the real-valued `ℱ (j - 1)`-measurable majorant `2 max_{a ≤ i < j} ‖f i‖`, and all estimates are
+  stated with the maximum of `‖f‖` over the window.
 
 ## References
 
@@ -509,5 +514,192 @@ theorem MartingaleOnCover.exists_davis_decomposition [CompleteSpace E] [SigmaFin
     exact (Measurable.max (Measurable.iSup fun j ↦ Measurable.iSup fun _ ↦
       ((hfV j).sub (hV j)).eNorm) (measurable_const.mul
       (Measurable.iSup fun j ↦ Measurable.iSup fun _ ↦ (hfV j).eNorm))).aemeasurable
+
+/-! ### Finite windows -/
+
+section Window
+
+variable {a b : ℤ}
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- A process that is almost everywhere constant up to time `a` and from time `b` on agrees, on
+a common set of full measure, with its values at the times clamped to `[a, b]`. -/
+private theorem ae_eq_clamp (hab : a ≤ b) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a)
+    (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) : ∀ᵐ ω ∂μ, ∀ j, f j ω = f (max a (min j b)) ω := by
+  rw [ae_all_iff]
+  intro j
+  rcases le_or_gt j a with hja | haj
+  · rw [max_eq_left (min_le_of_left_le hja)]
+    exact ha j hja
+  rcases le_or_gt b j with hbj | hjb
+  · rw [min_eq_right hbj, max_eq_right hab]
+    exact hb j hbj
+  · rw [min_eq_left hjb.le, max_eq_right haj.le]
+    exact Eventually.of_forall fun _ ↦ rfl
+
+omit [NormedSpace ℝ E] in
+/-- Along a path that agrees with its values at the times clamped to `[a, b]`, the running
+maximum up to a time `n ≥ a` is the maximum over `[a, min n b]`, and so at most the maximum over
+`[a, n]` and at most the maximum over `[a, b]`. -/
+private theorem iSup_le_eNorm_le_of_clamp {ω : Ω}
+    (hω : ∀ j, f j ω = f (max a (min j b)) ω) {n c : ℤ} (hac : a ≤ c) (hc : min n b ≤ c) :
+    ⨆ j ≤ n, ‖f j ω‖ₑ ≤ ⨆ j ∈ Icc a c, ‖f j ω‖ₑ :=
+  iSup₂_le fun j hj ↦ (hω j).symm ▸ le_iSup₂ (f := fun j (_ : j ∈ Icc a c) ↦ ‖f j ω‖ₑ)
+    (max a (min j b)) (mem_Icc.2 ⟨le_max_left _ _, by omega⟩)
+
+omit [NormedSpace ℝ E] in
+/-- Along a path that agrees with its values at the times clamped to `[a, b]`, the running maximum
+up to time `b` is the maximum over `[a, b]`. -/
+private theorem iSup_le_eNorm_eq_of_clamp (hab : a ≤ b) {ω : Ω}
+    (hω : ∀ j, f j ω = f (max a (min j b)) ω) :
+    ⨆ j ≤ b, ‖f j ω‖ₑ = ⨆ j ∈ Icc a b, ‖f j ω‖ₑ :=
+  le_antisymm (iSup_le_eNorm_le_of_clamp hω hab (min_le_right _ _))
+    (biSup_mono fun _ hj ↦ (mem_Icc.1 hj).2)
+
+omit [NormedSpace ℝ E] in
+/-- A path that agrees with its values at the times clamped to `[a, b]` tends to `f a` backward. -/
+private theorem tendsto_atBot_of_clamp {ω : Ω} (hω : ∀ j, f j ω = f (max a (min j b)) ω) :
+    Tendsto (fun n ↦ f n ω) atBot (𝓝 (f a ω)) :=
+  tendsto_const_nhds.congr' (eventually_atBot.2 ⟨a, fun n hn ↦ by
+    simp only [hω n, max_eq_left (min_le_of_left_le hn)]⟩)
+
+omit [NormedSpace ℝ E] in
+/-- A process that does not move before time `a` and tends to `0` backward vanishes up to time
+`a`. -/
+private theorem ae_forall_le_eq_zero {g : ℤ → Ω → E}
+    (hmove : ∀ n < a, g (n + 1) =ᵐ[μ] g n)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ g n ω) atBot (𝓝 0)) :
+    ∀ᵐ ω ∂μ, ∀ j ≤ a, g j ω = 0 := by
+  have hmove' (n : ℤ) : ∀ᵐ ω ∂μ, n < a → g (n + 1) ω = g n ω := by
+    by_cases hn : n < a
+    · exact (hmove n hn).mono fun ω hω _ ↦ hω
+    · exact Eventually.of_forall fun ω h ↦ absurd h hn
+  filter_upwards [ae_all_iff.2 hmove', hlim] with ω hω hlimω
+  have hconst (j : ℤ) (hj : j ≤ a) : g j ω = g a ω :=
+    Pred.rec (P := fun n _ ↦ g n ω = g a ω) rfl (fun n hn ih ↦ by
+      rw [Order.pred_eq_sub_one, ← ih, ← hω (n - 1) (by omega), sub_add_cancel]) hj
+  have h0 : g a ω = 0 := tendsto_nhds_unique (tendsto_const_nhds.congr'
+    (eventually_atBot.2 ⟨a, fun n hn ↦ (hconst n hn).symm⟩)) hlimω
+  exact fun j hj ↦ (hconst j hj).trans h0
+
+/-- A martingale on a cover that vanishes almost everywhere up to time `a` has a version, again a
+martingale on a cover, that vanishes identically up to time `a`. -/
+private theorem MartingaleOnCover.exists_eq_zero_of_le {g₀ : ℤ → Ω → E}
+    (hg₀ : MartingaleOnCover g₀ ℱ μ) (h : ∀ᵐ ω ∂μ, ∀ j ≤ a, g₀ j ω = 0) :
+    ∃ g : ℤ → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ j ≤ a, g j = 0) ∧
+      ∀ᵐ ω ∂μ, ∀ j, g j ω = g₀ j ω := by
+  set g : ℤ → Ω → E := fun j ↦ if j ≤ a then 0 else g₀ j
+  have hgg₀ : ∀ᵐ ω ∂μ, ∀ j, g j ω = g₀ j ω := h.mono fun ω hω j ↦ by
+    by_cases hj : j ≤ a <;> simp [g, hj, hω j]
+  refine ⟨g, hg₀.congr (fun j ↦ ?_) fun j ↦ hgg₀.mono fun ω hω ↦ (hω j).symm,
+    fun j hj ↦ by simp [g, hj], hgg₀⟩
+  by_cases hj : j ≤ a
+  · simpa only [g, hj, ite_true] using stronglyMeasurable_zero
+  · simpa only [g, hj, ite_false] using hg₀.stronglyAdapted j
+
+omit [NormedSpace ℝ E] in
+/-- Twice the maximum of `‖f i‖` over `a ≤ i < j`: the predictable majorant of the jumps of the
+good part of the Davis decomposition of a window starting at `a`. -/
+private def windowMajorant (f : ℤ → Ω → E) (a j : ℤ) (ω : Ω) : ℝ≥0 :=
+  2 * (Icc a (j - 1)).sup fun i ↦ ‖f i ω‖₊
+
+omit [NormedSpace ℝ E] in
+private theorem coe_windowMajorant (j : ℤ) (ω : Ω) :
+    (windowMajorant f a j ω : ℝ≥0∞) = 2 * ⨆ i ∈ Icc a (j - 1), ‖f i ω‖ₑ := by
+  simp [windowMajorant, ENNReal.coe_finset_sup, Finset.sup_eq_iSup, eNorm_eq_nnNorm]
+
+omit [NormedSpace ℝ E] in
+private theorem stronglyMeasurable_windowMajorant (hf : StronglyAdapted ℱ f) (j : ℤ) :
+    StronglyMeasurable[ℱ (j - 1)] (windowMajorant f a j) := by
+  refine Measurable.stronglyMeasurable (Measurable.const_mul ?_ 2)
+  have hsup : (fun ω ↦ (Icc a (j - 1)).sup fun i ↦ ‖f i ω‖₊) =
+      (Icc a (j - 1)).sup fun i ω ↦ ‖f i ω‖₊ := by
+    ext ω
+    rw [Finset.sup_apply]
+  rw [hsup]
+  exact Finset.sup_induction (p := fun F : Ω → ℝ≥0 ↦ Measurable[ℱ (j - 1)] F) measurable_const
+    (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun i hi ↦ ((hf i).mono (ℱ.mono (mem_Icc.1 hi).2)).nnNorm.measurable
+
+/-- **The Davis decomposition of a finite window.** Let `f` be a martingale on a cover indexed by
+`ℤ` on a filtration with σ-finite levels, which is almost everywhere constant up to time `a` and
+from time `b ≥ a` on, and suppose that for one exponent `1 ≤ p₀ < ∞` the maximum
+`M = max_{a ≤ j ≤ b} ‖f j‖` has finite `Lᵖ⁰` seminorm. Then `f = g + h` for two martingales on a
+cover `g` and `h` for the same filtration such that:
+
+* `g j = 0` for `j ≤ a`, so that `h j = f j` for `j ≤ a`;
+* the jumps of `g` in the window have a predictable majorant: for `a < j ≤ b`,
+  `‖g j - g (j - 1)‖ₑ ≤ w j` almost everywhere, where `w j = 2 max_{a ≤ i < j} ‖f i‖` is
+  `ℱ (j - 1)`-measurable;
+* for every `1 ≤ p`, the variation of `h` in the window, including the starting value `f a`, has
+  `Lᵖ` seminorm at most `(p + 1) ‖M‖ₚ`;
+* for every `1 ≤ p`, the larger of the maximum of `‖g‖` over the window and the maximum of the
+  majorants `w j`, `a < j ≤ b`, has `Lᵖ` seminorm at most `(p + 2) ‖M‖ₚ`.
+
+This is `TauCeti.MartingaleOnCover.exists_davis_decomposition` restricted to the window `[a, b]`,
+with the majorant of the jumps of `g` real-valued. -/
+theorem MartingaleOnCover.exists_davis_decomposition_Icc [CompleteSpace E]
+    [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b)
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) {p₀ : ℝ≥0∞} (hp₀ : 1 ≤ p₀)
+    (hp₀_top : p₀ ≠ ∞) (hM : eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p₀ μ ≠ ∞) :
+    ∃ (g h : ℤ → Ω → E) (w : ℤ → Ω → ℝ≥0), MartingaleOnCover g ℱ μ ∧
+      MartingaleOnCover h ℱ μ ∧ g + h = f ∧ (∀ j ≤ a, g j = 0) ∧
+      (∀ j, StronglyMeasurable[ℱ (j - 1)] (w j)) ∧
+      (∀ j ∈ Ioc a b, ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ₑ ≤ w j ω) ∧
+      ∀ {p : ℝ≥0∞}, 1 ≤ p →
+        eLpNorm (fun ω ↦ ‖f a ω‖ₑ + ∑ j ∈ Ioc a b, ‖h j ω - h (j - 1) ω‖ₑ) p μ ≤
+            (p + 1) * eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ ∧
+          eLpNorm (fun ω ↦ max (⨆ j ∈ Icc a b, ‖g j ω‖ₑ) (⨆ j ∈ Ioc a b, (w j ω : ℝ≥0∞))) p μ ≤
+            (p + 2) * eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
+  have hfa := hf.stronglyAdapted
+  have hclamp := ae_eq_clamp hab ha hb
+  -- The backward limit is `f a`, and every running maximum is dominated by `M`.
+  have hu := hclamp.mono fun ω hω ↦ tendsto_atBot_of_clamp hω
+  have hMn (n : ℤ) : eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) p₀ μ ≠ ∞ :=
+    ((eLpNorm_mono_eNorm_ae ((hfa.measurable_biSup_eNorm n).mono (ℱ.le n)
+      le_rfl).aestronglyMeasurable (hclamp.mono fun ω hω ↦ by
+        simpa only [eNorm_eq_self] using iSup_le_eNorm_le_of_clamp hω hab
+          (min_le_right n b))).trans_lt hM.lt_top).ne
+  have hMeq (p : ℝ≥0∞) : eLpNorm (fun ω ↦ ⨆ j ≤ b, ‖f j ω‖ₑ) p μ =
+      eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ :=
+    eLpNorm_congr_ae (hclamp.mono fun ω hω ↦ iSup_le_eNorm_eq_of_clamp hab hω)
+  obtain ⟨g₀, h₀, hg₀, -, hgh₀, hstep, hlim, hjump, hbd⟩ :=
+    hf.exists_davis_decomposition hu hp₀ hp₀_top hMn
+  -- `g` is `g₀`, which vanishes almost everywhere up to time `a`, set to zero there.
+  obtain ⟨g, hg, hga, hgg₀⟩ := hg₀.exists_eq_zero_of_le (ae_forall_le_eq_zero
+    (fun n hn ↦ (hstep n ((ha (n + 1) (by omega)).trans (ha n hn.le).symm)).1)
+    (hlim.mono fun _ h ↦ h.1))
+  have hh : MartingaleOnCover (f - g) ℱ μ := hf.sub hg
+  have hhm (j : ℤ) : StronglyMeasurable ((f - g) j) := (hh.stronglyAdapted j).mono (ℱ.le j)
+  refine ⟨g, f - g, windowMajorant f a, hg, hh, add_sub_cancel g f, hga,
+    stronglyMeasurable_windowMajorant hfa, fun j hj ↦ ?_, fun {p} hp ↦ ⟨?_, ?_⟩⟩
+  · -- The jump bound of the decomposition, with the running maximum taken from time `a`.
+    filter_upwards [hjump (j - 1), hgg₀, hclamp] with ω hω hgω hcl
+    rw [sub_add_cancel] at hω
+    rw [hgω, hgω, coe_windowMajorant]
+    exact hω.trans (mul_le_mul_right (iSup_le_eNorm_le_of_clamp hcl
+      (by have := (mem_Ioc.1 hj).1; omega) (min_le_left _ _)) 2)
+  · -- The variation in the window is part of the variation of the decomposition.
+    refine le_trans (eLpNorm_mono_eNorm_ae ((hfa a).mono (ℱ.le a) |>.eNorm.add
+      (Finset.measurable_sum _ fun j _ ↦ ((hhm j).sub (hhm (j - 1))).eNorm)).aestronglyMeasurable
+      (hgg₀.mono fun ω hω ↦ ?_)) ((hbd b hp).1.trans_eq (by rw [hMeq]))
+    have hhω (j : ℤ) : (f - g) j ω = h₀ j ω := by simp [← sub_eq_of_eq_add' hgh₀.symm, hω]
+    simp only [eNorm_eq_self, hhω]
+    gcongr
+    exact sum_Ioc_le_tsum_sub (fun _ _ ↦ zero_le) CompleteLattice.summable
+  · -- The maxima over the window are at most those of the decomposition.
+    refine le_trans (eLpNorm_mono_eNorm_ae ((Measurable.iSup fun j ↦ Measurable.iSup fun _ ↦
+      ((hg.stronglyAdapted j).mono (ℱ.le j)).eNorm).max (Measurable.iSup fun j ↦
+        Measurable.iSup fun _ ↦ measurable_coe_nnreal_ennreal.comp
+          ((stronglyMeasurable_windowMajorant hfa j).measurable.mono (ℱ.le _) le_rfl))
+      ).aestronglyMeasurable (hgg₀.mono fun ω hω ↦ ?_)) ((hbd b hp).2.trans_eq (by rw [hMeq]))
+    simp only [eNorm_eq_self]
+    refine max_le_max (iSup₂_le fun j hj ↦ ?_) (iSup₂_le fun j hj ↦ ?_)
+    · rw [hω j]
+      exact le_iSup₂ (f := fun j (_ : j ≤ b) ↦ ‖g₀ j ω‖ₑ) j (mem_Icc.1 hj).2
+    · rw [coe_windowMajorant]
+      exact mul_le_mul_right (biSup_mono fun i hi ↦ by
+        have := (mem_Ioc.1 hj).2; have := (mem_Icc.1 hi).2; omega) 2
+
+end Window
 
 end TauCeti

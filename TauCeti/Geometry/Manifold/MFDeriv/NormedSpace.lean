@@ -72,6 +72,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
+* `mfderiv_comp_eq_mvfderiv_comp`: composing a continuous linear map with `mfderiv` is composing it
+  with `mvfderiv`.
 * `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
   the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
@@ -187,6 +189,16 @@ theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
     (f : M → F) (x : M) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
 
+/-- For a normed vector-space target, composing a continuous linear map `A` into the tangent space
+at `x` with `mfderiv` is composing it with `mvfderiv`, the tangent space of `F` at `f x` being
+identified with `F`. -/
+theorem _root_.mfderiv_comp_eq_mvfderiv_comp {V : Type*} [TopologicalSpace V] [AddCommMonoid V]
+    [Module 𝕜 V] (f : M → F) {x : M} (A : V →L[𝕜] TangentSpace I x) :
+    (mfderiv I 𝓘(𝕜, F) f x).comp A = (mvfderiv I f x).comp A :=
+  ContinuousLinearMap.ext fun v ↦
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (A v)).trans
+      (NormedSpace.fromTangentSpace_apply (f x) _)).symm
+
 /-- The image of a tangent submodule under the vector-valued derivative is the image of its image
 under the manifold derivative, under the canonical identification of the target tangent space with
 its model. -/
@@ -262,6 +274,18 @@ theorem mvfderiv_comp_apply_of_differentiableAt {g : M → F} {φ : F → F'} {x
   rw [mvfderiv_comp_apply x hφ.mdifferentiableAt hg, mvfderiv_eq_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
+
+open ContinuousLinearMap in
+/-- **Leibniz rule along the kernel of a weight.** The derivative of a weighted map
+`z ↦ φ (f z) • g z` along a tangent vector killed by the derivative of `f` is the weight times the
+derivative of `g`. -/
+theorem mvfderiv_fun_smul_apply_of_mvfderiv_eq_zero {f : M → 𝕜} {g : M → F} {φ : 𝕜 → 𝕜} {x : M}
+    (hφ : DifferentiableAt 𝕜 φ (f x)) (hf : MDiffAt f x) (hg : MDiffAt g x)
+    {v : TangentSpace I x} (hv : mvfderiv I f x v = 0) :
+    mvfderiv I (fun z ↦ φ (f z) • g z) x v = φ (f x) • mvfderiv I g x v := by
+  have hφf : MDifferentiableAt I 𝓘(𝕜) (fun z ↦ φ (f z)) x := hφ.mdifferentiableAt.comp x hf
+  rw [mvfderiv_fun_smul hφf hg, add_apply, smul_apply, smulRight_apply, ← Function.comp_def φ f,
+    mvfderiv_comp_apply_of_differentiableAt hφ hf, hv, map_zero, zero_smul, add_zero]
 
 /-- **The chain rule through a chart.** On a manifold modelled on a normed space `E` without
 boundary, the derivative at `x` of a function read in the chart at `c` is the derivative of its

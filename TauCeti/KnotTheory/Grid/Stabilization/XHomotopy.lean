@@ -163,7 +163,7 @@ theorem stabilizeXOffCenterToCenter_apply (g : G.StabilizeXOffCenterState s →�
         s.succ y (x.insertPoint s.succ (G.X s).succ) := by
   conv_lhs => rw [← Finsupp.sum_single g, map_finsuppSum, Finsupp.sum_apply]
   refine Finsupp.sum_congr fun y _ => ?_
-  rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [← Finsupp.smul_single_one, map_smul, smul_apply, smul_eq_mul,
     stabilizeXOffCenterToCenter_single_apply]
 
 /-- The `X₂`-homotopy of an off-center chain has center part `H_I^N`. -/

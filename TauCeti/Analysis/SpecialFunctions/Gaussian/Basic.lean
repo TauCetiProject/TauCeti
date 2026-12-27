@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -25,14 +27,18 @@ the linear growth `α r exp (-α r²) t ≤ exp (-α (r - t)²) - exp (-α r²)`
 `0 ≤ t ≤ r`, which makes a Gaussian a barrier with a positive inward slope at a sphere,
 the cocompact decay of `t ↦ exp (c - δ * t ^ 2)`, and modulus and vertical-shift bounds for
 `z ↦ exp (δ * (z - θ) ^ 2)`, the real derivatives of `e^{∓x²/2}`, together with the complex
-derivative of `w ↦ exp (a (w - b)²)`.
+derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
 
 ## Main results
 
 * `TauCeti.one_add_pow_mul_exp_neg_mul_sq_le`: an explicit upper bound for
   `(1 + r) ^ m * exp (-a r²)`.
+* `TauCeti.abs_pow_mul_exp_neg_mul_sq_le`: the bound `√(n! / (2 a) ^ n)` for
+  `|y| ^ n * exp (-a y²)`.
+* `TauCeti.isBigO_pow_mul_exp_neg_mul_sq`: `x ^ n * exp (-b x²) = O(exp (-a x²))` for `a < b`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
+* `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
   `exp (-b u² - c u)` when `0 < b`.
 * `TauCeti.mul_exp_neg_mul_sq_mul_le_exp_neg_mul_sub_sq_sub`: moving inward from radius `r`, the
@@ -48,14 +54,18 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
+  `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
   complex `a` and `b`; Gaussian kernels such as `z ↦ exp (-(c (t - z))²)` and
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
+* `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
+  the generating function of the probabilists' Hermite polynomials.
 -/
 
 public section
 
-open Filter
+open Asymptotics Filter
 open scoped Nat Topology
 
 namespace TauCeti
@@ -104,6 +114,36 @@ theorem one_add_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (m : ℕ) {r : 
         rw [mul_assoc, mul_left_comm (Real.exp (a / 2 * u ^ 2)), ← Real.exp_add, add_neg_cancel,
           Real.exp_zero, mul_one]
 
+/-- For `0 < a`, a Gaussian absorbs a monomial with an explicit constant:
+`|y| ^ n * exp (-a y²) ≤ √(n! / (2 a) ^ n)`. -/
+theorem abs_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (n : ℕ) (y : ℝ) :
+    |y| ^ n * Real.exp (-a * y ^ 2) ≤ √(n ! / (2 * a) ^ n) := by
+  rw [Real.le_sqrt (by positivity) (by positivity), le_div_iff₀ (by positivity)]
+  have h := Real.pow_div_factorial_le_exp (x := 2 * a * y ^ 2) (by positivity) n
+  rw [div_le_iff₀ (by positivity)] at h
+  have he : Real.exp (-a * y ^ 2) ^ 2 * Real.exp (2 * a * y ^ 2) = 1 := by
+    rw [← Real.exp_natCast_mul, ← Real.exp_add,
+      show ((2 : ℕ) : ℝ) * (-a * y ^ 2) + 2 * a * y ^ 2 = 0 by push_cast; ring, Real.exp_zero]
+  calc (|y| ^ n * Real.exp (-a * y ^ 2)) ^ 2 * (2 * a) ^ n
+      = (2 * a * y ^ 2) ^ n * Real.exp (-a * y ^ 2) ^ 2 := by
+        rw [mul_pow, pow_right_comm, sq_abs]
+        ring
+    _ ≤ Real.exp (2 * a * y ^ 2) * n ! * Real.exp (-a * y ^ 2) ^ 2 := by gcongr
+    _ = n ! := by linear_combination (n ! : ℝ) * he
+
+/-- A Gaussian absorbs a monomial at the cost of a smaller rate: for `a < b`,
+`x ^ n * exp (-b x²) = O(exp (-a x²))` along every filter on `ℝ`. -/
+theorem isBigO_pow_mul_exp_neg_mul_sq {a b : ℝ} (hab : a < b) (n : ℕ) (l : Filter ℝ) :
+    (fun x : ℝ => x ^ n * Real.exp (-b * x ^ 2)) =O[l] fun x => Real.exp (-a * x ^ 2) := by
+  refine .of_bound (√(n ! / (2 * (b - a)) ^ n)) (.of_forall fun x => ?_)
+  have hexp : Real.exp (-b * x ^ 2) = Real.exp (-(b - a) * x ^ 2) * Real.exp (-a * x ^ 2) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.norm_of_nonneg (Real.exp_nonneg _), hexp, ← mul_assoc]
+  gcongr
+  exact abs_pow_mul_exp_neg_mul_sq_le (sub_pos.2 hab) n x
+
 /-- The monomial of degree `j` times the standard Gaussian is bounded in absolute value by
 `j! exp(1 - |x|)`. -/
 theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
@@ -121,6 +161,11 @@ theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
       have hπ : 0 ≤ Real.pi - 1 := by linarith [Real.two_le_pi]
       nlinarith [sq_nonneg (|x| - 1), mul_nonneg hπ (sq_nonneg |x|)]
     _ = _ := by rw [Real.exp_add, mul_assoc]
+
+/-- The Gaussian weight `exp (c y²)` cancels `exp (-c y²)`. -/
+theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
+    Real.exp (c * y ^ 2) * Real.exp (-c * y ^ 2) = 1 := by
+  rw [← Real.exp_add]; simp
 
 /-- For `0 < b`, `exp (-b u² - c u) ≤ exp (c² / (2 b)) * exp (-(b / 2) u²)` uniformly in
 `c u : ℝ`. -/
@@ -278,6 +323,22 @@ theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
   ring
 
+/-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
+theorem hasDerivAt_mul_pow_mul_exp (c r : ℝ) (d : ℕ) {τ : ℝ} (hτ : τ ≠ 0) :
+    HasDerivAt (fun τ ↦ c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2))
+      (τ⁻¹ * (c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2) * (d - τ ^ 2 * r))) τ := by
+  have h1 := ((hasDerivAt_pow d τ).const_mul c).mul
+    ((((hasDerivAt_pow 2 τ).mul_const r).neg.div_const 2).exp)
+  convert h1 using 1
+  have hpow : (d : ℝ) * τ ^ (d - 1) * τ = d * τ ^ d := by
+    rcases Nat.eq_zero_or_pos d with h | h
+    · simp [h]
+    · rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel h]
+  simp only [Pi.neg_apply]
+  generalize Real.exp (-(τ ^ 2 * r) / 2) = X
+  field_simp
+  linear_combination (-(2 : ℝ)) * c * X * hpow
+
 end TauCeti
 
 namespace Complex
@@ -290,5 +351,11 @@ theorem hasDerivAt_cexp_mul_sub_sq (a b w : ℂ) :
   have h := (((hasDerivAt_id' w).sub_const b).fun_pow 2).const_mul a |>.cexp
   convert h using 1
   ring
+
+/-- The complex derivative of `w ↦ exp (z w - w²/2)` is `exp (z w - w²/2) · (z - w)`. -/
+theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
+  (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
+    (by norm_num)
 
 end Complex

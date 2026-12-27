@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Values
 public import TauCeti.RepresentationTheory.Symmetric.Partitions
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
+import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 
 /-!
 # The integer character of a Specht module, and the character table of `Sₙ`
@@ -53,6 +54,8 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
 * `TauCeti.spechtChar_cast`: the integer character casts to the rational character of `S^μ`.
 * `TauCeti.spechtChar_eq_of_partition_eq`: it depends only on the cycle type.
 * `TauCeti.spechtChar_one`: the value at the identity is the degree `dim_ℚ S^μ`.
+* `TauCeti.spechtChar_one_eq_finrank`: this ordinary degree is the rank of `S^μ` over any
+  nontrivial commutative ring.
 * `TauCeti.spechtChar_one_pos`: that degree is positive.
 * `TauCeti.spechtChar_shapePartition`: the character of the Specht module of a Young diagram `D`
   is `χ^μ` for the shape partition `μ` of `D`.
@@ -123,6 +126,13 @@ theorem spechtChar_eq_of_partition_eq (μ : n.Partition) {σ τ : Equiv.Perm (Fi
 @[simp]
 theorem spechtChar_one (μ : n.Partition) : spechtChar μ 1 = finrank ℚ (spechtModule (R := ℚ) μ) :=
   FDRep.intCharacter_one (spechtModule (R := ℚ) μ)
+
+/-- The ordinary degree `χ^μ(1)` equals the rank of the Specht module over any nontrivial
+commutative ring `R`: both count the standard tableaux of shape `μ` by
+`TauCeti.finrank_spechtModule`. -/
+theorem spechtChar_one_eq_finrank (R : Type*) [CommRing R] [Nontrivial R] (μ : n.Partition) :
+    spechtChar μ 1 = finrank R (spechtModule (R := R) μ) := by
+  rw [spechtChar_one, finrank_spechtModule, finrank_spechtModule]
 
 /-- **The value at the identity is positive**, the Specht module `S^μ` being nonzero. -/
 theorem spechtChar_one_pos (μ : n.Partition) : 0 < spechtChar μ 1 := by

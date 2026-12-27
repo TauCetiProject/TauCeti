@@ -38,6 +38,8 @@ product space carries these types to the complementary ones when `J` is orthogon
 * `exteriorPower.typeSubmodule`: the complexified `k`-vectors of type `(p,q)` for `J`.
 * `exteriorPower.mem_typeSubmodule`: the eigenvalue characterization of the type in degree
   `p + q`.
+* `exteriorPower.typeSubmodule_eq_eigenspace`: in degree `p + q`, the type `(p,q)` is an
+  eigenspace of the derivation action.
 * `exteriorPower.typeSubmodule_eq_bot`: there are no nonzero vectors of type `(p,q)` in a degree
   other than `p + q`.
 * `exteriorPower.tmulConj_mem_typeSubmodule_iff`: conjugation exchanges the types `(p,q)` and
@@ -72,6 +74,13 @@ variable {J : Module.End ℝ V} {k p q : ℕ} {x : ℂ ⊗[ℝ] ⋀[ℝ]^k V}
 action of `J` on it is multiplication by `(p - q) * I`. -/
 theorem mem_typeSubmodule (h : p + q = k) :
     x ∈ typeSubmodule k J p q ↔ (lieMap k J).baseChange ℂ x = (((p : ℂ) - q) * I) • x := by
+  simp [typeSubmodule, h]
+
+/-- In degree `k = p + q`, the complexified `k`-vectors of type `(p,q)` form the
+`(p - q) * I`-eigenspace of the complexified derivation action of `J`. -/
+theorem typeSubmodule_eq_eigenspace (h : p + q = k) :
+    typeSubmodule k J p q =
+      Module.End.eigenspace ((lieMap k J).baseChange ℂ) (((p : ℂ) - q) * I) := by
   simp [typeSubmodule, h]
 
 /-- There are no nonzero complexified `k`-vectors of type `(p,q)` unless `p + q = k`. -/

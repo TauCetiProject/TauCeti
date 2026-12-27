@@ -258,7 +258,6 @@ theorem range_contract_flip_ιMulti {v : Fin (r + 1) → V} (hv : LinearIndepend
         simp [Basis.span_apply]
       rw [hvj, ← LinearMap.comp_apply, hg, Basis.coord_apply, Basis.repr_self,
         Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
     refine ⟨(-1 : K) ^ (p + r : ℕ) • ιMulti K r (g ∘ p.succAbove), ?_⟩
     rw [LinearMap.flip_apply, map_smul, LinearMap.smul_apply,
       contract_ιMulti_comp_succAbove_ιMulti hgv, smul_smul, ← mul_pow]
@@ -313,7 +312,7 @@ theorem mem_range_ιMulti_iff_forall_ι_contract_mul_eq_zero (θ : ⋀[K]^(r + 1
         have hey : e ⟨y, hs'.subset_extend _ hy⟩ = y := Basis.extend_apply_self hs' _
         rw [SetLike.mem_coe, LinearMap.mem_ker, ← hey, Basis.coord_apply, Basis.repr_self,
           Finsupp.single_apply]
-        simp [hyx]
+        simp [Ne.symm hyx]
       exact hle (hcA η)
     · by_contra hxt
       refine ht (basis_repr_eq_zero_of_mul_ι_eq_zero e θ ?_ hxt)

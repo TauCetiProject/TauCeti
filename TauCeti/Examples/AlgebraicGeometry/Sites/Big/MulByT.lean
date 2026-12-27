@@ -161,10 +161,6 @@ local instance : (tilde.functor (R k)).PreservesEpimorphisms := by
   have h (A : CommRingCat.{u}) : (tilde.functor A).PreservesEpimorphisms := inferInstance
   exact h _
 
-local instance : PreservesFiniteColimits (tilde.functor (R k)) := by
-  have h (A : CommRingCat.{u}) : PreservesFiniteColimits (tilde.functor A) := inferInstance
-  exact h _
-
 /-- The exact sequence `k[t] --t--> k[t] ⟶ k[t]/(t)` of `k[t]`-modules, Mathlib's
 `ModuleCat.smulShortComplex` for `t` acting on `k[t]`. -/
 noncomputable abbrev mulTComplex : ShortComplex (ModuleCat.{u} (R k)) :=

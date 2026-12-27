@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 -- `Function.Injective.isDomain`, pulling `IsDomain` back along an injective algebra map.
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Extension of scalars of a root pairing
@@ -56,9 +58,13 @@ can be written on `κ → S` without tensor products, see
   tensors.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+* `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
+  of the extension kills `a ⊗ z`.
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
   the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
   `R`-algebra `S` and any coweight space.
+* `RootPairing.root'_baseChange_reflectionPerm_self`: reflecting a root in itself negates its root
+  functional on the extension.
 * `RootPairing.isValuedIn_baseChange` and `RootPairing.baseChange_pairingIn`: the extension of a
   pairing valued in `T` is valued in `T`, with the same values; in particular extension of scalars
   preserves being crystallographic.
@@ -71,6 +77,10 @@ can be written on `κ → S` without tensor products, see
   roots, and preserves reducedness, with no flatness hypothesis.
 * `RootPairing.rootSpan_baseChange` and `RootPairing.corootSpan_baseChange`: the root and coroot
   spans of the extension are the extensions of the root and coroot spans.
+* `RootPairing.mem_rootSpan_baseChange_iff`: the `R`-span of the roots of the extension is the image
+  of the `R`-span of the roots.
+* `RootPairing.ker_baseChange_mkQ_rootSpan`: the quotient by the root span commutes with extension
+  of scalars.
 
 ## References
 
@@ -181,6 +191,13 @@ theorem mem_closure_coroot_baseChange_iff {s : Set ι} {y : N} :
 theorem baseChange_reflectionPerm : (P.baseChange S).reflectionPerm = P.reflectionPerm :=
   (rfl)
 
+/-- Reflecting a root of `P` in itself negates its root functional on the extended coweight
+space. -/
+@[simp]
+theorem root'_baseChange_reflectionPerm_self (i : ι) :
+    (P.baseChange S).root' (P.reflectionPerm i i) = -(P.baseChange S).root' i := by
+  rw [root', ← P.baseChange_reflectionPerm S, root_reflectionPerm, reflection_apply_self, map_neg]
+
 @[simp]
 theorem baseChange_pairing (i j : ι) :
     (P.baseChange S).pairing i j = algebraMap R S (P.pairing i j) := by
@@ -223,6 +240,16 @@ theorem baseChange_reflection_tmul (i : ι) (a : S) (x : M) :
 theorem baseChange_coreflection_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).coreflection i (a ⊗ₜ y) = a ⊗ₜ P.coreflection i y := by
   simp [coreflection_apply, tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
+
+variable {P} in
+/-- **Extension of scalars keeps a coweight killed by every root**: if every root kills `z`, every
+root of `P.baseChange S` kills `a ⊗ z`. -/
+theorem tmul_mem_corootKer_flip_baseChange {z : N} (hz : z ∈ P.flip.corootKer) (a : S) :
+    a ⊗ₜ z ∈ (P.baseChange S).flip.corootKer := by
+  refine mem_corootKer.mpr fun i ↦ ?_
+  have h := mem_corootKer.mp hz i
+  simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot] at h ⊢
+  rw [← root', baseChange_root'_tmul, root', h, map_zero, mul_zero]
 
 section IsValuedIn
 
@@ -289,6 +316,33 @@ theorem isReduced_baseChange_of_charZero [Finite ι] [IsDomain S] [CharZero S] [
 theorem rootSpan_baseChange : (P.baseChange S).rootSpan S = (P.rootSpan R).baseChange S := by
   rw [Submodule.baseChange_span, ← range_comp]
   exact congrArg (fun f ↦ span S (range f)) (funext (P.baseChange_root S)).symm
+
+variable {P S} in
+/-- The `R`-span of the roots of the extension is the image of the `R`-span of the roots. For a root
+datum this describes the root lattice of its rational extension. -/
+theorem mem_rootSpan_baseChange_iff {y : S ⊗[R] M} :
+    y ∈ (P.baseChange S).rootSpan R ↔ ∃ x ∈ P.rootSpan R, 1 ⊗ₜ x = y := by
+  have h : (P.baseChange S).rootSpan R = (P.rootSpan R).map (TensorProduct.mk R S M 1) := by
+    rw [rootSpan, Submodule.map_span, ← range_comp]
+    exact congrArg (fun f ↦ span R (range f)) (funext (P.baseChange_root S))
+  rw [h, Submodule.mem_map]
+  simp only [TensorProduct.mk_apply]
+
+/-- **The quotient by the roots commutes with extension of scalars**: the kernel of the extension of
+the projection `M → M ⧸ RΦ` is the root span of the extension. -/
+theorem ker_baseChange_mkQ_rootSpan :
+    LinearMap.ker ((P.rootSpan R).mkQ.baseChange S) = (P.baseChange S).rootSpan S := by
+  rw [LinearMap.ker_baseChange_of_surjective _ _ (Submodule.mkQ_surjective _), Submodule.ker_mkQ,
+    rootSpan_baseChange]
+
+variable {P} in
+/-- Two weights of the extension have the same image in `S ⊗ (M ⧸ RΦ)` exactly when they agree
+modulo the root span of the extension. -/
+theorem baseChange_mkQ_rootSpan_eq_iff {x y : S ⊗[R] M} :
+    (P.rootSpan R).mkQ.baseChange S x = (P.rootSpan R).mkQ.baseChange S y ↔
+      (Submodule.Quotient.mk x : (S ⊗[R] M) ⧸ (P.baseChange S).rootSpan S) =
+        Submodule.Quotient.mk y := by
+  rw [Submodule.Quotient.eq, ← ker_baseChange_mkQ_rootSpan, LinearMap.sub_mem_ker_iff]
 
 /-- The coroot span of the extension is the extension of the coroot span. -/
 theorem corootSpan_baseChange :

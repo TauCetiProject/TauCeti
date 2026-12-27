@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Points
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 
 /-!
 # The group of points of a group scheme
@@ -40,6 +41,10 @@ lives on the type `Points`, on which the point topology and the analytic familie
   homomorphism of monoid schemes.
 * `TauCeti.SchemePointTopology.mapAlgHomMonoidHom`: the homomorphism of monoids of points induced
   by a homomorphism of coefficient algebras.
+* `TauCeti.SchemePointTopology.sectionPointHom`: a section of a monoid scheme over `Spec k` as an
+  `R`-point, multiplicatively, compatibly with morphisms of the scheme
+  (`TauCeti.SchemePointTopology.sectionPointHom_comp`) and with change of coefficient algebra
+  (`TauCeti.SchemePointTopology.mapAlgHom_sectionPointHom`).
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv`: the value at `R` of
   `TauCeti.GroupScheme.algebraPointsFunctor k G` is the group of `R`-points of `G`.
 
@@ -54,6 +59,10 @@ lives on the type `Points`, on which the point topology and the analytic familie
   `TauCeti.SchemePointTopology.mapAlgHomMonoidHom_comp`: the two functorialities are compatible
   with composition, and `TauCeti.SchemePointTopology.mapMonoidHom_comp_mapAlgHomMonoidHom`: they
   commute with each other.
+* `TauCeti.SchemePointTopology.mapAlgHom_one`, `TauCeti.SchemePointTopology.mapAlgHom_mul`,
+  `TauCeti.SchemePointTopology.mapAlgHom_pow`, `TauCeti.SchemePointTopology.mapAlgHom_inv`,
+  `TauCeti.SchemePointTopology.mapAlgHom_div`, `TauCeti.SchemePointTopology.mapAlgHom_zpow`:
+  point-level preservation of monoid and group operations under `mapAlgHom`.
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv_map`: the comparison with the functor of
   algebra-valued points is natural in the algebra.
 
@@ -155,6 +164,15 @@ theorem map_mul_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R :=
   rw [← (overHomEquiv R X).apply_symm_apply q, ← overHomEquiv_comp, MonObj.comp_mul,
     overHomEquiv_mul, overHomEquiv_comp, overHomEquiv_comp]
 
+/-- The `n`-th power of a morphism from a scheme over `Spec k` to a monoid scheme sends a point to
+the `n`-th power of its image. -/
+@[simp]
+theorem map_pow_left {X : Over (Spec (.of k))} (x : X ⟶ A) (n : ℕ) (q : Points (R := R) X.hom) :
+    map (x ^ n).left (Over.w _) q = map x.left (Over.w _) q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
+
 /-- The product of two points `x` and `y` of a monoid scheme is the point `(x, y)` of the fibre
 product followed by the multiplication. -/
 theorem mul_val (x y : Points (R := R) A.hom) :
@@ -216,6 +234,20 @@ theorem mapAlgHom_one {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[
     mapAlgHom ψ (1 : Points (R := R) A.hom) = 1 := by
   rw [← mapAlgHomMonoidHom_apply, map_one]
 
+/-- A change of coefficient algebra preserves products of points. -/
+@[simp]
+theorem mapAlgHom_mul {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x y : Points (R := R) A.hom) :
+    mapAlgHom ψ (x * y) = mapAlgHom ψ x * mapAlgHom ψ y := by
+  rw [← mapAlgHomMonoidHom_apply, map_mul, mapAlgHomMonoidHom_apply, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves natural powers of points. -/
+@[simp]
+theorem mapAlgHom_pow {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) (n : ℕ) :
+    mapAlgHom ψ (x ^ n) = mapAlgHom ψ x ^ n := by
+  rw [← mapAlgHomMonoidHom_apply, map_pow, mapAlgHomMonoidHom_apply]
+
 /-- The identity of the coefficient algebra induces the identity of the monoid of points. -/
 @[simp]
 theorem mapAlgHomMonoidHom_id :
@@ -237,6 +269,49 @@ theorem mapMonoidHom_comp_mapAlgHomMonoidHom {R' : Type u} [CommRing R'] [Algebr
     (mapMonoidHom g).comp (mapAlgHomMonoidHom ψ) =
       (mapAlgHomMonoidHom (A := B) ψ).comp (mapMonoidHom (R := R) g) :=
   MonoidHom.ext fun x ↦ by simp [map_mapAlgHom]
+
+section Section
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable (R A) in
+/-- **Sections are points.** A section of `A` over `Spec k`, that is a morphism from the monoidal
+unit of `Over (Spec k)`, gives an `R`-point of `A` for every `k`-algebra `R`, multiplicatively:
+restriction of integral points (`TauCeti.GroupScheme.restrictIntegralPointsHom`) followed by the
+identification of morphisms from `Spec R` with points. -/
+noncomputable def sectionPointHom : (𝟙_ (Over (Spec (.of k))) ⟶ A) →* Points (R := R) A.hom :=
+  (overHomMulEquiv R A).toMonoidHom.comp (GroupScheme.restrictIntegralPointsHom A R)
+
+/-- The `R`-point of a section is the structure map of `Spec R` followed by the section. -/
+@[simp]
+theorem sectionPointHom_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom R A s).val = Spec.algebraMap k R ≫ s.left := by
+  simp only [sectionPointHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    coe_overHomMulEquiv, overHomEquiv_apply_val, GroupScheme.restrictIntegralPointsHom_apply_left]
+
+/-- The `k`-point of a section is its underlying morphism. -/
+theorem sectionPointHom_self_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (sectionPointHom k A s).val = s.left := by
+  rw [sectionPointHom_val, show Spec.algebraMap k k = 𝟙 _ by simp [Spec.algebraMap],
+    Category.id_comp]
+
+/-- The point of a section composed with a morphism `f` is the image of its point under `f`. -/
+@[simp]
+theorem sectionPointHom_comp (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) (f : A ⟶ B) :
+    sectionPointHom R B (s ≫ f) = map f.left (Over.w f) (sectionPointHom R A s) :=
+  Subtype.ext (by simp)
+
+/-- Changing the coefficient algebra along `ψ` sends the `R`-point of a section to its
+`R'`-point. -/
+@[simp]
+theorem mapAlgHom_sectionPointHom {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    mapAlgHom ψ (sectionPointHom R A s) = sectionPointHom R' A s :=
+  Subtype.ext <| by
+    rw [mapAlgHom_val, sectionPointHom_val, sectionPointHom_val, ← Category.assoc]
+    exact congrArg (· ≫ s.left) (Spec.map_algHom_comp_map_algebraMap ψ)
+
+end Section
 
 end Monoid
 
@@ -282,10 +357,38 @@ theorem map_div_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R :=
     map (x / y).left (Over.w _) q = map x.left (Over.w _) q / map y.left (Over.w _) q := by
   rw [div_eq_mul_inv, map_mul_left, map_inv_left, div_eq_mul_inv]
 
+/-- The `n`-th power, for an integer `n`, of a morphism from a scheme over `Spec k` to a group
+scheme sends a point to the `n`-th power of its image. -/
+@[simp]
+theorem map_zpow_left {X : Over (Spec (.of k))} (x : X ⟶ A) (n : ℤ) (q : Points (R := R) X.hom) :
+    map (x ^ n).left (Over.w _) q = map x.left (Over.w _) q ^ n := by
+  cases n <;> simp [zpow_negSucc]
+
 /-- The inverse of a point of a group scheme is its image under the inversion. -/
 theorem inv_eq_map_inv (x : Points (R := R) A.hom) :
     x⁻¹ = map ι[A].left (Over.w ι[A]) x :=
   Subtype.ext (by rw [inv_val, map_val])
+
+/-- A change of coefficient algebra preserves inverses of points. -/
+@[simp]
+theorem mapAlgHom_inv {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) :
+    mapAlgHom ψ x⁻¹ = (mapAlgHom ψ x)⁻¹ := by
+  rw [← mapAlgHomMonoidHom_apply, map_inv, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves quotients of points. -/
+@[simp]
+theorem mapAlgHom_div {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x y : Points (R := R) A.hom) :
+    mapAlgHom ψ (x / y) = mapAlgHom ψ x / mapAlgHom ψ y := by
+  rw [← mapAlgHomMonoidHom_apply, map_div, mapAlgHomMonoidHom_apply, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves integer powers of points. -/
+@[simp]
+theorem mapAlgHom_zpow {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) (n : ℤ) :
+    mapAlgHom ψ (x ^ n) = mapAlgHom ψ x ^ n := by
+  rw [← mapAlgHomMonoidHom_apply, map_zpow, mapAlgHomMonoidHom_apply]
 
 /-- The points of a commutative group scheme form a commutative group. -/
 noncomputable instance [IsCommMonObj A] : CommGroup (Points (R := R) A.hom) where

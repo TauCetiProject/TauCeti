@@ -109,6 +109,16 @@ theorem map_comp (P : IntegralPointsPresentation n I A)
   exact mapHopfIdealPointsSubgroupCongr_comp n I
     P.property Q.property S.property f.toIntAlgHom g.toIntAlgHom
 
+/-- If two ring homomorphisms agree after composition with `f`, their induced point maps
+agree on every point in the image of the map induced by `f`. -/
+theorem map_map_eq_of_comp_eq (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C)
+    {f : A →+* B} {i j : B →+* C} (h : i.comp f = j.comp f) (x : P.val) :
+    Q.map S i (P.map Q f x) = Q.map S j (P.map Q f x) := by
+  have he := congrArg (P.map S) h
+  rw [P.map_comp Q, P.map_comp Q] at he
+  exact DFunLike.congr_fun he x
+
 /-- An injective homomorphism of value rings induces an injective map of presented points. -/
 theorem map_injective (P : IntegralPointsPresentation n I A)
     (Q : IntegralPointsPresentation n I B) {f : A →+* B} (hf : Function.Injective f) :
@@ -234,6 +244,18 @@ theorem coe_mulEquiv_apply (P : IntegralPointsPresentation n I A)
       pointsMulEquiv n (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra ℤ n) I A q) := by
   simp only [mulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply]
   exact coe_hopfIdealPointsSubgroupMulEquiv_apply n I A q
+
+/-- A homomorphism `f` to the closed subgroup of `GLₙ` defined by `I`, evaluated at a point and read
+as a matrix, is the composite homomorphism to `GLₙ` evaluated at that point. -/
+-- Not `@[simp]`: `coe_mulEquiv_apply` already rewrites the left side.
+theorem coe_mulEquiv_mapDomain (P : IntegralPointsPresentation n I A) {K : _root_.CommHopfAlgCat ℤ}
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I ⟶ K)
+    (q : HopfAlgebra.points (R := ℤ) (H := K) A) :
+    (P.mulEquiv (f.hom.mapDomain q) : Matrix.GeneralLinearGroup (Fin n) A) =
+      pointsMulEquiv n
+        ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra ℤ n) I ≫ f).hom.mapDomain q) := by
+  rw [coe_mulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 /-- The inverse representing equivalence recovers the ambient point of the underlying matrix. -/
 @[simp↓]

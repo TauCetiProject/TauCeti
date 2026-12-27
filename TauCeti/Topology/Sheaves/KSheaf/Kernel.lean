@@ -43,6 +43,8 @@ along a morphism which is an isomorphism on stalks.
 
 * `TopCat.KPresheaf.isIso_colimit_desc_coconeOfCompacts_iff`: the colimit axiom at `K` holds
   exactly when its comparison map is an isomorphism.
+* `TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_iff_of_iso`: the colimit axiom is invariant
+  under isomorphisms of K-presheaves.
 * `TopCat.KPresheaf.preservesFiniteColimits_colimNhds`: the colimit over the compact
   neighbourhoods of `K` is right exact.
 * `TopCat.KPresheaf.preservesFiniteLimits_colimNhds`: it is left exact when filtered colimits are
@@ -65,6 +67,15 @@ open CategoryTheory Limits Opposite TopologicalSpace
 universe w v u
 
 namespace TopCat.KPresheaf
+
+/-- The colimit axiom at `K` holds for a K-presheaf exactly when it holds for an isomorphic one. -/
+lemma nonempty_isColimit_coconeOfCompacts_iff_of_iso {X : TopCat.{w}} {C : Type u}
+    [Category.{v} C] (K : Compacts X) {P Q : KPresheaf C X} (e : P ≅ Q) :
+    Nonempty (IsColimit (P.coconeOfCompacts K)) ↔ Nonempty (IsColimit (Q.coconeOfCompacts K)) :=
+  (IsColimit.equivOfNatIsoOfIso
+    (Functor.isoWhiskerLeft (Set.subtypeVal_monotone K.compactNhds).functor.op e)
+    (P.coconeOfCompacts K) (Q.coconeOfCompacts K)
+    (Cocone.ext (e.app (op K)) fun L ↦ by simp [coconeOfCompacts])).nonempty_congr
 
 section Comparison
 

@@ -97,7 +97,7 @@ theorem det_one_add_algebraMap_sq (u : A) (c : R) :
     module
   rw [hsq]
   simp only [det_apply, det_fin_three, toMatrix_apply, Algebra.algebraMap_eq_smul_one,
-    map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, cons_val_zero,
+    map_add, map_smul, add_apply, smul_apply, smul_eq_mul, cons_val_zero,
     cons_val_one, cons_val_two, tail_cons, head_cons]
   ring
 
@@ -152,7 +152,7 @@ theorem det_one_smul_add_smul_sq (x y : R) :
     module
   rw [hsq]
   simp only [indexForm_a, indexForm_b, indexForm_c, indexForm_d, det_apply, det_fin_three,
-    toMatrix_apply, map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+    toMatrix_apply, map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
     cons_val_zero, cons_val_one, cons_val_two, tail_cons, head_cons]
   ring
 
@@ -206,7 +206,7 @@ private theorem polynomialAction_indexForm_aux (hb : b 0 = 1) (u v : A) :
     b.det_vecCons_one hb, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
     cons_val_fin_one, sq, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
     Algebra.algebraMap_eq_smul_one, one_mul, mul_one, mul_comm (b 2) (b 1), map_add, map_smul,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, h1, repr_self, Finsupp.single_apply] <;>
+    add_apply, smul_apply, smul_eq_mul, h1, repr_self, Finsupp.single_apply] <;>
   simp <;> ring
 
 /-- **Change of basis for the index form, coefficientwise.** Let `b` be a basis with `b 0 = 1`, let

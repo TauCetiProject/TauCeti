@@ -7,10 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 
 /-!
 # Polynomial chart points of the projective line
@@ -18,8 +19,14 @@ import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 Evaluating one affine coordinate gives a point in a standard chart over any commutative ring.
 On the overlap, reciprocal coordinates give the same point. The evaluation maps are natural
 in the target ring and under extension of coefficients. The universal evaluations identify
-the base-change squares of the polynomial charts. An endomorphism of `ℙ¹_S` over `Spec S` that
+the base-change squares of the polynomial charts. The origins of the two charts give sections
+of the projective line and of its base changes. An endomorphism of `ℙ¹_S` over `Spec S` that
 fixes the universal point of the second chart of the special fibre fixes the special fibre.
+Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
+point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
+Over a nontrivial ring, two distinct chart points show that `ℙ¹_R ⟶ Spec R` is not an
+isomorphism (`not_isIso_projToSpec`), so no scheme isomorphic over the base to the projective line
+on the dual of `R²` is the base (`not_isIso_of_nonempty_iso_projectiveLine`).
 -/
 
 public section
@@ -222,6 +229,34 @@ lemma polynomialPoint_over (f : R →+* A) (i : Fin 2) (a : A) :
   ext r
   simp
 
+/-- **The projective line is not the base.** Over a nontrivial ring `R`, the structure morphism
+`ℙ¹_R ⟶ Spec R` is not an isomorphism: the chart points `0` and `1` are two distinct sections. -/
+theorem not_isIso_projToSpec [Nontrivial R] : ¬ IsIso (projToSpec R (Fin 2 → R)) := fun _ ↦ by
+  have h : polynomialPoint R (RingHom.id R) 0 0 = polynomialPoint R (RingHom.id R) 0 1 := by
+    rw [← cancel_mono (projToSpec R (Fin 2 → R)), ← over_eq_projToSpec, polynomialPoint_over,
+      polynomialPoint_over]
+  exact zero_ne_one ((polynomialPoint_injective R (RingHom.id R) 0) h)
+
+/-- A scheme isomorphic over the base to the projective line is not the base point.
+This holds over every nontrivial commutative ring, and no action or homogeneity assumptions
+on the scheme are needed. -/
+theorem not_isIso_of_nonempty_iso_projectiveLine [Nontrivial R]
+    {Y : Over (Spec (CommRingCat.of R))}
+    (h : Nonempty (Y ≅ Over.mk (projToSpec R (Module.Dual R (Fin 2 → R))))) :
+    ¬ IsIso Y.hom := by
+  intro hiso
+  obtain ⟨e⟩ := h
+  have hline : IsIso (projToSpec R (Module.Dual R (Fin 2 → R))) := by
+    -- Expose the structure map of the over-category object to use the triangle identity.
+    change IsIso (Over.mk (projToSpec R (Module.Dual R (Fin 2 → R)))).hom
+    rw [← Over.w e.inv]
+    infer_instance
+  -- Transport along the identification of `R²` with its dual.
+  apply not_isIso_projToSpec R
+  rw [← (Iso.inv_comp_eq _).mpr (Proj.symmetricAlgebraMapIso_hom_projToSpec R
+    (Pi.basisFun R (Fin 2)).toDualEquiv).symm]
+  infer_instance
+
 /-- Polynomial chart points are natural under a homomorphism of target rings. -/
 @[reassoc]
 lemma SpecMap_polynomialPoint {B : Type u} [CommRing B] (f : R →+* A)
@@ -327,5 +362,95 @@ lemma comp_eq_self_of_polynomialPoint_comp_eq {R S : Type u} [CommRing R] [CommR
     (projectiveLine S ↘ Spec (.of S))
   · rw [Category.assoc, hg]
   · rw [reassoc_of% key, hgX, key]
+
+section FunctionField
+
+variable [IsDomain R]
+
+/-- Identifying `k(ℙ¹_R)` with `R(X)` identifies the generic-point morphism `Spec k(ℙ¹_R) ⟶ ℙ¹_R`
+with the universal affine point `X` on the first polynomial chart. -/
+theorem SpecMap_functionFieldEquiv_fromSpecStalk :
+    Spec.map (CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫
+        (projectiveLine R).fromSpecStalk (genericPoint (projectiveLine R)) =
+      polynomialPoint R (algebraMap R (RatFunc R)) 0 RatFunc.X := by
+  let hU := isAffineOpen_image_awayι_top R 0
+  have hmem : genericPoint (projectiveLine R) ∈ awayι R 0 ''ᵁ ⊤ :=
+    TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem _
+  have hring : (projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
+      CommRingCat.ofHom (functionFieldEquiv R).toRingHom =
+      CommRingCat.ofHom (chartSectionsEquiv R 0).toRingHom ≫
+        CommRingCat.ofHom (algebraMap R[X] (RatFunc R)) :=
+    CommRingCat.hom_ext <| RingHom.ext fun a ↦ functionFieldEquiv_germToFunctionField R a
+  rw [← hU.fromSpecStalk_eq_fromSpecStalk hmem, IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc]
+  -- `IsAffineOpen.fromSpecStalk` produces the germ into the stalk at the generic point, whose
+  -- composite with `functionFieldEquiv` is typed through `k(ℙ¹_R)`; `germToFunctionField` is the
+  -- reducible abbreviation for that germ, so `change` only retypes the middle object.
+  change Spec.map ((projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤) ≫
+      CommRingCat.ofHom (functionFieldEquiv R).toRingHom) ≫ hU.fromSpec = _
+  rw [hring, Spec.map_comp_assoc, SpecMap_chartSectionsEquiv_fromSpec R 0, ← polynomialPoint_X,
+    SpecMap_polynomialPoint, RatFunc.algebraMap_comp_C, ← RatFunc.algebraMap_eq_C,
+    RatFunc.algebraMap_X]
+
+end FunctionField
+
+section ChartOrigin
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+local notation "f" => (X ↘ Spec (CommRingCat.of R))
+local notation "p" => (projectiveLine R ↘ Spec (CommRingCat.of R))
+local notation "Y" => Limits.pullback p f
+local notation "p₁" => (pullback.fst p f)
+local notation "p₂" => (pullback.snd p f)
+
+/-- The section of the projective line at the origin of the `i`th chart. -/
+noncomputable def chartOrigin (i : Fin 2) :
+    𝟙_ (Over (Spec (.of R))) ⟶ projectiveLine.toOver R :=
+  Over.homMk (projectiveLine.polynomialPoint R (RingHom.id R) i 0) (by
+    -- The two over-category structure maps are the projective-line projection and the identity.
+    change projectiveLine.polynomialPoint R (RingHom.id R) i 0 ≫ p = 𝟙 _
+    simpa using projectiveLine.polynomialPoint_over R (RingHom.id R) i 0)
+
+/-- The underlying scheme map of a coordinate parameter is its polynomial chart point. -/
+@[simp]
+theorem chartOrigin_left (i : Fin 2) :
+    (chartOrigin R i).left = projectiveLine.polynomialPoint R (RingHom.id R) i 0 :=
+  (rfl)
+
+/-- The inclusion of the fibre over the origin of the `i`th projective-line chart. -/
+noncomputable def chartOriginBaseChangeSection (i : Fin 2) : X ⟶ Y :=
+  pullback.lift (f ≫ projectiveLine.polynomialPoint R (RingHom.id R) i 0) (𝟙 X) (by
+    rw [Category.assoc, projectiveLine.polynomialPoint_over]
+    simp)
+
+/-- The base projection of the coordinate fiber inclusion is the identity. -/
+@[reassoc (attr := simp)]
+theorem chartOriginBaseChangeSection_snd (i : Fin 2) :
+    chartOriginBaseChangeSection (X := X) R i ≫ p₂ = 𝟙 X :=
+  pullback.lift_snd _ _ _
+
+/-- The projective-line projection of the coordinate fiber inclusion is the chosen chart point. -/
+@[reassoc (attr := simp)]
+theorem chartOriginBaseChangeSection_fst (i : Fin 2) :
+    chartOriginBaseChangeSection (X := X) R i ≫ p₁ =
+      f ≫ projectiveLine.polynomialPoint R (RingHom.id R) i 0 :=
+  pullback.lift_fst _ _ _
+
+/-- Pulling back the chart origin gives the base-change section after the unit projection. -/
+theorem pullback_map_chartOrigin_left (i : Fin 2) :
+    ((Over.pullback f).map (chartOrigin R i)).left =
+      pullback.snd (𝟙 _) f ≫ chartOriginBaseChangeSection (X := X) R i := by
+  refine (Over.pullback_map_left f (k := chartOrigin R i) _).trans ?_
+  dsimp only [Over.tensorUnit_hom]
+  apply (IsPullback.of_hasPullback p f).hom_ext
+  · refine (pullback.lift_fst _ _ _).trans ?_
+    simp only [chartOrigin_left, Category.assoc, chartOriginBaseChangeSection_fst]
+    rw [← pullback.condition_assoc, Category.id_comp]
+  · refine (pullback.lift_snd _ _ _).trans ?_
+    simp only [Category.assoc, chartOriginBaseChangeSection_snd, Category.comp_id]
+
+end ChartOrigin
 
 end TauCeti.AlgebraicGeometry.projectiveLine

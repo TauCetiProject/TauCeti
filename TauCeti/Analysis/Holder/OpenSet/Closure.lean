@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+public import TauCeti.Analysis.Holder.OpenSet.Const
 public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -36,6 +38,10 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
   element extends by zero (`TauCeti.CkHolderSpaceOn.closureExtend_zero`).
 * `TauCeti.CkHolderSpaceOn.closureExtend_eq_of_continuousWithinAt`: it is the value at the point
   of any function agreeing with the element on `Ω` and continuous within `Ω` there.
+* `TauCeti.CkHolderSpaceOn.holderWith_fderiv_extend`: the derivative of an element of
+  `C^{1,α}(Ω)` is `α`-Hölder on `Ω` with constant its norm.
+* `TauCeti.CkHolderSpaceOn.norm_sub_const_le`: the distance of an element of `C^{1,α}(Ω)` to a
+  constant, in terms of bounds on its values and derivative.
 * `TauCeti.CkHolderSpaceOn.differentiableOn_closureExtend`: from order one on, the extension to the
   closure is differentiable on `Ω`.
 * `TauCeti.CkHolderSpaceOn.lipschitzOnWith_extend`: on a convex open set an element of
@@ -43,8 +49,13 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
 * `TauCeti.CkHolderSpaceOn.tendsto_closureExtend`,
   `TauCeti.CkHolderSpaceOn.lipschitzOnWith_closureExtend`: the element converges at each point of
   the closure to its extension, which is Lipschitz on the closure with the same constant.
+* `TauCeti.CkHolderSpaceOn.closureExtend_const`: a constant element extends by the constant.
 * `TauCeti.CkHolderSpaceOn.closureEvalL`: the value of the extension at a point of the closure,
   as a continuous linear functional on `C^{k+1,α}(Ω)` of norm at most one.
+* `TauCeti.CkHolderSpaceOn.eventually_forall_dist_closureExtend_lt`,
+  `TauCeti.CkHolderSpaceOn.eventually_forall_closureExtend_mem`: elements close to `u₀` have
+  extensions uniformly close to that of `u₀`; near a constant they take their values on the
+  closure near the constant.
 * `TauCeti.exists_ckHolderSpaceOn_one_of_isCompact_closure`: an element of `C^{1,α}(Ω)` from a
   function differentiable on `Ω` whose value and derivative are continuous on the compact closure,
   with derivative `α`-Hölder on `Ω`. Unlike
@@ -89,14 +100,66 @@ theorem closureExtend_eventuallyEq_extend (f : CkHolderSpaceOn k α Ω F) {x : E
   filter_upwards [Ω.isOpen.mem_nhds hx] with y hy
   exact (f.closureExtend_apply ⟨y, hy⟩).trans (f.extend_apply_of_mem hy).symm
 
+/-- The first derivative of the extension by zero is bounded on the domain by the norm
+of an element of positive differentiability order. -/
+theorem norm_fderiv_extend_le (f : CkHolderSpaceOn k α Ω F) (hk : 1 ≤ k)
+    {x : E} (hx : x ∈ Ω) : ‖fderiv ℝ f.extend x‖ ≤ ‖f‖ := by
+  simpa only [norm_iteratedFDeriv_one] using f.norm_iteratedFDeriv_extend_le hk ⟨x, hx⟩
+
 /-- **Elements of `C^{k+1,α}(Ω)` are Lipschitz.** On a convex open set, an element of
 `C^{k+1,α}(Ω)` is Lipschitz on `Ω` with constant its norm, which bounds its derivative. -/
 theorem lipschitzOnWith_extend (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F) :
     LipschitzOnWith ‖f‖₊ f.extend Ω := by
   refine hΩ.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (fun x hx ↦ ?_) fun x hx ↦ ?_
   · exact f.differentiableAt_extend hx
-  · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, ← norm_iteratedFDeriv_one (𝕜 := ℝ)]
-    exact f.norm_iteratedFDeriv_extend_le (i := 1) (by omega) ⟨x, hx⟩
+  · exact_mod_cast f.norm_fderiv_extend_le (by omega) hx
+
+/-- On a convex open set, an element of positive differentiability order is Lipschitz
+as a map on the domain subtype, with constant its norm. -/
+theorem lipschitzWith (hΩ : Convex ℝ (Ω : Set E)) (hk : 1 ≤ k)
+    (f : CkHolderSpaceOn k α Ω F) : LipschitzWith ‖f‖₊ (f : Ω → F) := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [Set.domRestrict_def, extend_apply] using (f.lipschitzOnWith_extend hΩ).to_restrict
+
+/-- On a convex open set, the derivative of the extension by zero of an element of order
+at least two is Lipschitz on the domain, with constant the norm of the element. -/
+theorem lipschitzOnWith_fderiv_extend (hΩ : Convex ℝ (Ω : Set E))
+    (f : CkHolderSpaceOn (k + 2) α Ω F) : LipschitzOnWith ‖f‖₊ (fderiv ℝ f.extend) Ω := by
+  have hnorm : ‖fderivL (k + 1) α Ω F f‖ ≤ ‖f‖ := by
+    simpa only [one_mul] using
+      (fderivL (k + 1) α Ω F).le_of_opNorm_le norm_fderivL_le_one f
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  have h := ((fderivL (k + 1) α Ω F f).lipschitzOnWith_extend hΩ).dist_le_mul x hx y hy
+  rw [extend_apply_of_mem _ hx, extend_apply_of_mem _ hy, fderivL_apply, fderivL_apply] at h
+  exact h.trans (mul_le_mul_of_nonneg_right hnorm dist_nonneg)
+
+/-- The derivative of the extension by zero of an element of `C^{1,α}(Ω)` is `α`-Hölder on `Ω`,
+as a map on the domain subtype, with constant the norm of the element. -/
+theorem holderWith_fderiv_extend (f : CkHolderSpaceOn 1 α Ω F) :
+    HolderWith ‖f‖₊ α fun x : Ω ↦ fderiv ℝ f.extend x :=
+  (holderOnWith_iteratedFDeriv_one_iff.1 (f.holderOnWith_iteratedFDeriv_extend.mono_const
+    (show _ ≤ ‖f‖₊ from f.nnHolderNorm_iteratedFDeriv_le))).holderWith
+
+/-- **The distance to a constant.** If an element of `C^{1,α}(Ω)` stays within `A` of `c` on `Ω`,
+and its derivative is bounded by `A` and has Hölder constant at most `A` there, then it is within
+`3 A` of the constant `c` in the norm of `C^{1,α}(Ω)`. -/
+theorem norm_sub_const_le {f : CkHolderSpaceOn 1 α Ω F} {c : F} {A : ℝ≥0}
+    (h₀ : ∀ x ∈ Ω, dist (f.extend x) c ≤ A) (h₁ : ∀ x ∈ Ω, ‖fderiv ℝ f.extend x‖ ≤ A)
+    (hH : HolderOnWith A α (fderiv ℝ f.extend) Ω) : ‖f - const 1 α Ω c‖ ≤ 3 * A := by
+  have hfd : fderiv ℝ (fun x ↦ f.extend x - c) = fderiv ℝ f.extend := by
+    funext x
+    exact fderiv_sub_const c
+  have h := norm_le_of_forall_norm_iteratedFDeriv_le (f := f - const 1 α Ω c)
+    (g := fun x ↦ f.extend x - c) (N := A) (fun x ↦ by simp [coe_sub, f.extend_apply])
+    (fun i hi x ↦ ?_) ?_
+  · exact h.trans_eq (by norm_num)
+  · interval_cases i
+    · rw [_root_.norm_iteratedFDeriv_zero, ← dist_eq_norm]
+      exact h₀ x x.property
+    · rw [_root_.norm_iteratedFDeriv_one, hfd]
+      exact h₁ x x.property
+  · rw [holderOnWith_iteratedFDeriv_one_iff, hfd]
+    exact hH
 
 /-- From order one on, the extension to the closure is differentiable on `Ω`. -/
 theorem differentiableOn_closureExtend (f : CkHolderSpaceOn (k + 1) α Ω F) :
@@ -121,6 +184,13 @@ theorem closureExtend_zero {x : E} (hx : x ∈ closure (Ω : Set E)) :
   refine extendFrom_eq hx (tendsto_const_nhds.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with y hy
   rw [extend_apply _ ⟨y, hy⟩, coe_zero, Pi.zero_apply]
+
+/-- The extension of a constant element of `C^{k,α}(Ω)` is that constant on the closure of `Ω`. -/
+@[simp]
+theorem closureExtend_const (c : F) {x : E} (hx : x ∈ closure (Ω : Set E)) :
+    (const k α Ω c).closureExtend x = c :=
+  closureExtend_eq_of_continuousWithinAt _ (g := fun _ ↦ c) (const_apply c) hx
+    continuousWithinAt_const
 
 variable [CompleteSpace F]
 
@@ -197,6 +267,27 @@ theorem closureEvalL_apply (hΩ : Convex ℝ (Ω : Set E)) {x : E} (hx : x ∈ c
 theorem norm_closureEvalL_le (hΩ : Convex ℝ (Ω : Set E)) {x : E}
     (hx : x ∈ closure (Ω : Set E)) : ‖closureEvalL (k := k) (α := α) (F := F) hΩ hx‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- On a convex open set, the extensions to the closure of elements of `C^{k+1,α}(Ω)` close to
+`u₀` are uniformly close to that of `u₀` on the closure of `Ω`. -/
+theorem eventually_forall_dist_closureExtend_lt (hΩ : Convex ℝ (Ω : Set E))
+    (u₀ : CkHolderSpaceOn (k + 1) α Ω F) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ u in 𝓝 u₀, ∀ x ∈ closure (Ω : Set E), dist (u.closureExtend x) (u₀.closureExtend x) < ε := by
+  filter_upwards [Metric.ball_mem_nhds u₀ hε] with u hu x hx
+  rw [dist_eq_norm, ← closureEvalL_apply hΩ hx u, ← closureEvalL_apply hΩ hx u₀, ← map_sub,
+    closureEvalL_apply]
+  exact (norm_closureExtend_le hΩ _ hx).trans_lt (mem_ball_iff_norm.1 hu)
+
+/-- On a convex open set, elements of `C^{k+1,α}(Ω)` close to the constant `c` take all their
+values on the closure of `Ω` in a given neighbourhood of `c`. -/
+theorem eventually_forall_closureExtend_mem (hΩ : Convex ℝ (Ω : Set E)) (c : F) {V : Set F}
+    (hV : V ∈ 𝓝 c) :
+    ∀ᶠ u in 𝓝 (const (k + 1) α Ω c), ∀ x ∈ closure (Ω : Set E), u.closureExtend x ∈ V := by
+  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
+  filter_upwards [eventually_forall_dist_closureExtend_lt hΩ _ hε] with u hu x hx
+  have h := hu x hx
+  rw [closureExtend_const c hx] at h
+  exact hεV h
 
 end TauCeti.CkHolderSpaceOn
 

@@ -58,13 +58,8 @@ theorem Uniformizes.norm_coeff_le {f : PowerSeries K} {G : ℂ → ℂ} {R M : �
     (h : Uniformizes id f G) (hG : DifferentiableOn ℂ G (ball 0 R)) (hR : 0 < R)
     (hM : ∀ z ∈ ball 0 R, ‖G z‖ ≤ M) (n : ℕ) :
     ‖algebraMap K ℂ (PowerSeries.coeff n f)‖ ≤ M / R ^ n := by
-  have hG0 : AnalyticAt ℂ G 0 := hG.analyticAt (ball_mem_nhds 0 hR)
-  rw [← PowerSeries.coeff_map, ← h.taylorSeries_eq_of_id,
-    hG0.coeff_taylorSeries_eq_iteratedDeriv_div, norm_div, Complex.norm_natCast,
-    div_le_iff₀ (by positivity)]
-  calc ‖iteratedDeriv n G 0‖ ≤ n.factorial * M / R ^ n :=
-        hG.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le hR hM n
-    _ = M / R ^ n * n.factorial := by ring
+  rw [← PowerSeries.coeff_map, ← h.taylorSeries_eq_of_id]
+  exact hG.norm_coeff_taylorSeries_le_of_forall_mem_ball_norm_le hR hM n
 
 /-- **Common Cauchy estimate for uniformized series.** Let `φ` be analytic at `0` with `φ 0 = 0`
 and `deriv φ 0 ≠ 0`, and let `U` be a neighbourhood of `0`. There is `r > 0` such that whenever

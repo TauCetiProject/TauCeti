@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletSineSum
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Fejér polynomials
@@ -88,7 +89,7 @@ private theorem fejerPolyCoeff_eq_sub_sum (m n : ℕ) :
       (∑ j ∈ Icc 1 m, if m - j = n then (j : ℝ)⁻¹ else 0) -
         ∑ j ∈ Icc 1 m, if m + j = n then (j : ℝ)⁻¹ else 0 := by
   simp only [fejerPolyCoeff, fejerRealPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_sub,
-    Polynomial.coeff_monomial, Finsupp.single_apply, sum_sub_distrib]
+    Polynomial.coeff_monomial, Finsupp.single_apply, sum_sub_distrib, @eq_comm _ n]
 
 private theorem sum_Icc_ite_inv_eq {p : ℕ → Prop} [DecidablePred p] (m k : ℕ)
     (hk : k ∈ Icc 1 m) (hp : ∀ j ∈ Icc 1 m, p j ↔ j = k) :
@@ -214,11 +215,8 @@ theorem fejerPoly_exp_mul_I (m : ℕ) (θ : ℝ) :
     ring
   have hsin : exp (-((j : ℂ) * θ * I)) - exp ((j : ℂ) * θ * I) =
       -2 * I * ((Real.sin (j * θ) : ℝ) : ℂ) := by
-    have htwo := congrArg (· * (-I)) (Complex.two_sin ((j * θ : ℝ) : ℂ))
-    simp only [mul_assoc, neg_mul, mul_neg, Complex.I_mul_I, neg_neg, mul_one] at htwo
-    rw [← Complex.ofReal_sin] at htwo
-    push_cast at htwo ⊢
-    linear_combination -htwo
+    push_cast
+    exact (neg_two_mul_I_mul_sin _).symm
   rw [h1, h2, ← mul_sub, hsin, ofReal_div, ofReal_natCast]
   ring
 

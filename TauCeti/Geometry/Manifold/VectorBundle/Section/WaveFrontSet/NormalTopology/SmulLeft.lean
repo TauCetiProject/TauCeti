@@ -76,10 +76,10 @@ space, the same for every `T`. -/
 private theorem exists_restrictCLM_chartReading_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (α : M)
     {z : E} (hz : z ∈ (scalarDensityChart I α).target) :
     ∃ (B : Opens E) (_ : z ∈ B) (_ : (B : Set E) ⊆ (scalarDensityChart I α).target)
-      (g' : E → ℝ) (hg' : ContDiff ℝ ∞ g'), ∀ T : BundleDistribution I M ℝ (Trivial M ℝ),
+      (g' : E → ℝ) (_ : ContDiff ℝ ∞ g'), ∀ T : BundleDistribution I M ℝ (Trivial M ℝ),
         (Distribution.restrictCLM (chartReading (BundleTest.smulLeftDualCLM g T) α) :
           𝓓'(B, ℂ)) =
-          Distribution.restrictCLM (Distribution.smulLeftCLM hg' (T.chartReading α)) := by
+          Distribution.restrictCLM (Distribution.smulLeftCLM _ _ _ g' (T.chartReading α)) := by
   have hg := g.contDiffOn_comp_scalarDensityChart_symm α
   -- A smooth function on the model space agreeing with `g ∘ c_α⁻¹` near `z`.
   obtain ⟨g', hg', -, hgg'⟩ := hg.exists_contDiff_eventuallyEq_of_finiteDimensional (n := ⊤)
@@ -91,7 +91,7 @@ private theorem exists_restrictCLM_chartReading_smulLeftDualCLM (g : C^∞⟮I, 
     fun _ hy ↦ hy.2
   refine ⟨B, ⟨hzt, hz⟩, inter_subset_right, g', hg', fun T ↦ ?_⟩
   rw [chartReading_smulLeftDualCLM, Distribution.restrictCLM_smulLeftCLMOfContDiffOn _ hB,
-    Distribution.restrictCLM_smulLeftCLM, ← Distribution.smulLeftCLMOfContDiffOn_eq_smulLeftCLM,
+    Distribution.restrictCLM_smulLeftCLM, ← Distribution.smulLeftCLMOfContDiffOn_eq_smulLeftCLM hg',
     Distribution.smulLeftCLMOfContDiffOn_congr (Ω := B) _ hg'.contDiffOn
       fun y (hy : y ∈ (B : Set E)) ↦ (ht y hy.1).symm]
 

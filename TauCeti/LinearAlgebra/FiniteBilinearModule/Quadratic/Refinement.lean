@@ -115,9 +115,8 @@ private theorem exists_two_nsmul_eq_pairing_self {n : ℕ} {x : A} (hx : n • x
     ∃ c : AddCircle (1 : ℚ), 2 • c = A.pairing x x ∧ n • n • c = 0 := by
   have hn : n • A.pairing x x = 0 := by rw [← pairing_nsmul_left, hx, pairing_zero_left]
   rcases Nat.even_or_odd n with ⟨t, rfl⟩ | hodd
-  · have h2 : 2 • DivisibleBy.div (A.pairing x x) (2 : ℤ) = A.pairing x x := by
-      rw [two_nsmul, ← two_zsmul, DivisibleBy.div_cancel _ two_ne_zero]
-    have ht : (t + t) • DivisibleBy.div (A.pairing x x) (2 : ℤ) = t • A.pairing x x := by
+  · obtain ⟨c, h2⟩ := IsDivisibleBy.exists_div (A.pairing x x) (two_ne_zero : (2 : ℕ) ≠ 0)
+    have ht : (t + t) • c = t • A.pairing x x := by
       rw [← two_mul, mul_comm, mul_smul, h2]
     exact ⟨_, h2, by rw [ht, smul_comm, hn, smul_zero]⟩
   · exact ⟨((n + 1) / 2) • A.pairing x x, by rw [smul_comm, nsmul_two_nsmul_of_odd hodd hn],

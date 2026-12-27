@@ -460,7 +460,7 @@ same factor. -/
 theorem IsLowerConvexEnvelope.map_mul (hh : IsLowerConvexEnvelope a h) {c : ℝ} (hc : 0 < c) :
     IsLowerConvexEnvelope (fun n => (a n).map (c * ·)) (fun n => (h n).map (c * ·)) := by
   have hmono {r : ℝ} (hr : 0 < r) {x y : WithTop ℝ} : x.map (r * ·) ≤ y.map (r * ·) ↔ x ≤ y :=
-    WithTop.map_le_iff _ (mul_le_mul_iff_right₀ hr)
+    WithTop.map_le_map_iff _ (mul_le_mul_iff_right₀ hr)
   refine ⟨hh.isConvexSeq.map_mul hc.le, fun n => (hmono hc).mpr (hh.le n), fun g hg hga n => ?_⟩
   -- Scaling `g` back by `c⁻¹` gives a convex minorant of `a`.
   have hle := hh.greatest (hg.map_mul (inv_nonneg.mpr hc.le)) fun k => by

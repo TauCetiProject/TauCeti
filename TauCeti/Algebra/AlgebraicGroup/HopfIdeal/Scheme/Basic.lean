@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 
@@ -36,10 +37,14 @@ in the same universe, which is reflected in all scheme-level declarations in thi
 * `TauCeti.CommHopfAlgCat.isAffine_quotientSpec`: its underlying scheme is affine.
 * `TauCeti.CommHopfAlgCat.quotientSpecι`: its group-object morphism to the group scheme
   represented by `H`.
+* `CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι`: on points, the inclusion of the closed
+  subgroup cut out by a Hopf ideal is the map of points `quotientPointsHom`.
 * `TauCeti.CommHopfAlgCat.isClosedImmersion_quotientSpecι`: the underlying scheme morphism of
   `quotientSpecι` is a closed immersion.
 * `TauCeti.CommHopfAlgCat.quotientSpecMapOfLe`: the closed subgroup morphism induced by
   `I ≤ J`.
+* `TauCeti.CommHopfAlgCat.surjective_quotientSpecMapOfLe_of_le_nilradical`: it is surjective
+  when the image of `J` in `H ⧸ I` is nil.
 * `CommHopfAlgCat.Hom.quotientSpecQuotientIsoQuotientSpec`: for `I ≤ J`, the subgroup scheme of
   `Spec (H ⧸ I)` cut out by the image of `J` is that of `J`.
 * `CommHopfAlgCat.locallyOfFiniteType_quotientSpec`: a finite-type commutative Hopf algebra has
@@ -107,6 +112,17 @@ lemma _root_.CommHopfAlgCat.quotientSpecι_hom_hom
   rw [quotientSpecι_def]
   rfl
 
+/-- On `A`-points, the inclusion `Spec (H ⧸ I) ⟶ Spec H` of the closed subgroup cut out by `I`
+is the map of points `quotientPointsHom H I A`. -/
+@[reassoc]
+theorem _root_.CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι
+    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (A : CommAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := H.quotient I) A) :
+    Spec.mapMulEquiv g ≫ (quotientSpecι H I).hom.hom =
+      Spec.mapMulEquiv (quotientPointsHom H I A g) := by
+  rw [_root_.CommHopfAlgCat.quotientSpecι_hom_hom, coe_quotientPointsHom]
+  exact (mapMulEquiv_mapDomain A _ g).symm
+
 /-- A morphism into a quotient Hopf spectrum, followed by its inclusion, is represented by
 precomposing the coordinate morphism with the quotient map. -/
 lemma hopfSpec_map_comp_quotientSpecι {H K : _root_.CommHopfAlgCat.{u} R}
@@ -161,6 +177,25 @@ instance isClosedImmersion_quotientSpecMapOfLe (H : _root_.CommHopfAlgCat.{u} R)
   intro q
   obtain ⟨h, rfl⟩ := Ideal.Quotient.mkₐ_surjective R J.toIdeal q
   exact ⟨Ideal.Quotient.mkₐ R I.toIdeal h, quotientMapOfLe_mk H hIJ h⟩
+
+/-- If the image of `J` in `H ⧸ I` consists of nilpotent elements, the closed subgroup inclusion
+`Spec(H ⧸ J) ⟶ Spec(H ⧸ I)` is surjective: both quotients have the same prime ideals. This
+applies when `J` cuts out the reduction of `H ⧸ I`. -/
+theorem surjective_quotientSpecMapOfLe_of_le_nilradical (H : _root_.CommHopfAlgCat.{u} R)
+    {I J : HopfIdeal R H} (hIJ : I ≤ J)
+    (hJ : (J.map (mkQuotient H I).hom).toIdeal ≤ nilradical (quotient H I)) :
+    Surjective (quotientSpecMapOfLe H hIJ).hom.hom.left := by
+  rw [quotientSpecMapOfLe_def, hopfSpec_map_hom_hom_left]
+  refine ⟨fun x ↦ ?_⟩
+  have hx : x ∈ Set.range
+      (PrimeSpectrum.comap (quotientMapOfLe H hIJ).hom.toAlgHom.toRingHom) := by
+    rw [range_comap_of_surjective _ _ (quotientMapOfLe_surjective H hIJ),
+      quotientMapOfLe_ker H hIJ]
+    apply PrimeSpectrum.zeroLocus_anti_mono_ideal hJ
+    rw [PrimeSpectrum.zeroLocus_nilradical]
+    trivial
+  obtain ⟨y, hy⟩ := hx
+  exact ⟨y, (Spec.map_apply (CommRingCat.ofHom _) y).trans hy⟩
 
 /-- The inclusion associated to `I ≤ J`, followed by the inclusion into the ambient group scheme,
 is the inclusion associated to `J`. -/

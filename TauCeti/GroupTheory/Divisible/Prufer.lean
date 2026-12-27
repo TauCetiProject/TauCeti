@@ -42,8 +42,6 @@ abbrev ratCirclePrimaryComponent (p : ℕ) := AddCommGroup.primaryComponent (Add
 /-- Every primary component of the rational circle is divisible. -/
 theorem isDivisible_ratCirclePrimaryComponent (p : ℕ) :
     (ratCirclePrimaryComponent p).IsDivisible := by
-  let : DivisibleBy (AddCircle (1 : ℚ)) ℕ :=
-    AddGroup.divisibleByNatOfDivisibleByInt _
   exact AddCommGroup.isDivisible_primaryComponent p
 
 end TauCeti

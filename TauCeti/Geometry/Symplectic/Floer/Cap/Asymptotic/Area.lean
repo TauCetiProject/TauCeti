@@ -75,6 +75,9 @@ those along `t` are bounded, when `Φ ∘ u` is `ε`-close to the stationary cyl
   `TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`: for an integrable
   pullback, lifting a raw cap or a cap class along `u` subtracts the integral of `φ` over the
   half-cylinder from its area.
+* `TauCeti.Floer.ConvergentEnd.source_and_conv_of_eqOn`,
+  `TauCeti.Floer.ConvergentEnd.source_and_conv_of_forall_ge_eq`: the convergence hypothesis holds
+  for an end that agrees beyond some height with an end satisfying it, or with a loop.
 
 ## References
 
@@ -773,6 +776,65 @@ private theorem tendsto_rectangleIntegral_blend [IsManifold I 1 M] [FiniteDimens
     (fun s hs t ↦ hs₀ s (by linarith) t) hu hξ hB hL hC hε'
   rw [dist_zero_right]
   exact h.trans_lt (collar_lt hB₀ hL₀ hC₀ hη hε.le (min_le_left _ _) (min_le_right _ _))
+
+end ConvergentEnd
+
+namespace ConvergentEnd
+
+/-! ### The convergence hypothesis under changes of the end -/
+
+section Hypothesis
+
+variable {n : WithTop ℕ∞} {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n} {ξ : ℝ → V}
+  {v w : ℝ × ℝ → M} {a : ℝ}
+
+/-- **The convergence hypothesis only depends on the end at large heights.** If `v` agrees with
+`w` beyond the height `a` and the loops of `w` converge in `C¹` to `ξ` through the chart `Φ`, then
+so do the loops of `v`. -/
+theorem source_and_conv_of_eqOn (h : EqOn v w {z | a < z.1})
+    (hsrc : ∀ᶠ s in atTop, ∀ t, w (s, t) ∈ Φ.source)
+    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (w (s, t)) - ξ t‖ +
+      ‖fderiv ℝ (Φ ∘ w) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
+    (∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source) ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - ξ t‖ +
+        ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
+  have hO : IsOpen {z : ℝ × ℝ | a < z.1} := isOpen_lt continuous_const continuous_fst
+  refine ⟨(hsrc.and (eventually_gt_atTop a)).mono fun s hs t ↦ ?_, fun ε hε ↦
+    ((hconv ε hε).and (eventually_gt_atTop a)).mono fun s hs t ↦ ?_⟩
+  · rw [h (x := (s, t)) hs.2]
+    exact hs.1 t
+  · have he : Φ ∘ v =ᶠ[𝓝 (s, t)] Φ ∘ w :=
+      Filter.eventuallyEq_of_mem (hO.mem_nhds (x := (s, t)) hs.2) fun z hz ↦ congrArg Φ (h hz)
+    rw [h (x := (s, t)) hs.2, he.fderiv_eq]
+    exact hs.1 t
+
+/-- **An end which is eventually constant in the height converges in `C¹`**: if beyond the height
+`a` the end is the loop `ℓ`, which lies in the source of the chart `Φ` and is differentiable read
+through it, then its loops converge to `ℓ` in `C¹` through `Φ`. -/
+theorem source_and_conv_of_forall_ge_eq {ℓ : ℝ → M} (hℓ : ∀ t, ℓ t ∈ Φ.source)
+    (hv : ∀ s t, a ≤ s → v (s, t) = ℓ t) (hd : Differentiable ℝ fun t ↦ Φ (ℓ t)) :
+    (∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source) ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - Φ (ℓ t)‖ +
+        ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (deriv (fun t ↦ Φ (ℓ t)) t)‖ ≤ ε := by
+  refine ⟨(eventually_ge_atTop a).mono fun s hs t ↦ by rw [hv s t hs]; exact hℓ t,
+    fun ε hε ↦ (eventually_gt_atTop a).mono fun s hs t ↦ ?_⟩
+  -- Beyond `a` the end read through `Φ` is the loop read through `Φ`, constant in the height.
+  have he : Φ ∘ v =ᶠ[𝓝 (s, t)] fun z ↦ Φ (ℓ z.2) :=
+    Filter.eventuallyEq_of_mem ((continuous_fst.isOpen_preimage _ isOpen_Ioi).mem_nhds
+      (x := (s, t)) (mem_Ioi.2 hs)) fun z hz ↦ by simp [hv z.1 z.2 (le_of_lt hz)]
+  have hD : HasFDerivAt (fun z : ℝ × ℝ ↦ Φ (ℓ z.2))
+      ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (fun t ↦ Φ (ℓ t)) t)) (s, t) := by
+    have h₁ : HasFDerivAt (fun t ↦ Φ (ℓ t))
+        ((1 : ℝ →L[ℝ] ℝ).smulRight (deriv (fun t ↦ Φ (ℓ t)) t)) t := (hd t).hasDerivAt.hasFDerivAt
+    have h₂ : HasFDerivAt (Prod.snd : ℝ × ℝ → ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ) (s, t) :=
+      hasFDerivAt_snd
+    refine (h₁.comp (s, t) h₂).congr_fderiv ?_
+    ext <;> simp
+  rw [hv s t hs.le, sub_self, norm_zero, he.fderiv_eq, hD.fderiv, sub_self, norm_zero, add_zero]
+  exact hε.le
+
+end Hypothesis
 
 end ConvergentEnd
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution
 public import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
-public import TauCeti.Algebra.Category.GradedModuleCat.DegreeQuotient
+public import TauCeti.Algebra.Category.GradedModuleCat.Degree.Quotient
 public import TauCeti.Algebra.Module.GradedModule.Linearity
 
 /-!
@@ -103,12 +103,7 @@ theorem IsMinimal.isLinear_iff_subsingleton_ext_of_finite (hr : r.IsMinimal)
       ∀ N : GradedModuleCat.{v} 𝒜,
         (∀ q, q ≠ p → N.grading.piece q = ⊥) →
         Subsingleton (Ext.{w} M N n) := by
-  classical
-  choose b hb using fun n ↦ (r.grading n).finite_piece_ne_bot.bddBelow
-  apply hr.isLinear_iff_subsingleton_ext hneg b
-  intro n p hp
-  by_contra hne
-  have := hb n hne
-  omega
+  choose b hb using fun n ↦ (r.grading n).exists_piece_eq_bot_of_lt_of_finite
+  exact hr.isLinear_iff_subsingleton_ext hneg b hb
 
 end TauCeti.GradedProjectiveResolution

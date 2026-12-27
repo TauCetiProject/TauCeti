@@ -26,14 +26,20 @@ whose stalks are integral domains, this map sends a point to the component conta
 through `h x`.
 
 An irreducible component has nonempty interior when there are only finitely many components, and
-more generally when it meets an open subset with finitely many components.
+more generally when it meets an open subset with finitely many components. In both cases it is the
+closure of its interior (`TauCeti.closure_interior_of_mem_irreducibleComponents`). The complement
+of a component has the same closure as the union of the other components
+(`TauCeti.closure_compl_of_mem_irreducibleComponents`), and this closure is the union itself when
+there are finitely many components (`Set.Finite.closure_compl_of_mem_irreducibleComponents`).
 
 A map sending components onto components by closure of image induces a map
 `TauCeti.irreducibleComponentsMap`. The identity induces the identity on components, and
 vertex maps compose when the outer map is continuous.
 
 Under a map with discrete fibres, a preirreducible set is a single point at most exactly when its
-image is (`IsPreirreducible.subsingleton_image_iff`).
+image is (`IsPreirreducible.subsingleton_image_iff`). A space is preirreducible when it injects
+into a space in which the image of every nonempty open set has dense interior
+(`Function.Injective.isPreirreducible_univ_of_dense_interior_image`).
 -/
 
 public section
@@ -155,6 +161,45 @@ theorem _root_.Homeomorph.irreducibleComponentsEquiv_irreducibleComponentOf (h :
     rw [Homeomorph.coe_irreducibleComponentsEquiv_apply]
     exact Set.mem_image_of_mem h (mem_irreducibleComponentOf x))).symm
 
+/-- The complement of an irreducible component has the same closure as the union of the other
+irreducible components. -/
+theorem closure_compl_of_mem_irreducibleComponents {C : Set X}
+    (hC : C ∈ irreducibleComponents X) :
+    closure Cᶜ = closure (⋃₀ (irreducibleComponents X \ {C})) := by
+  refine Subset.antisymm (closure_mono ?_)
+    (closure_minimal (sUnion_subset fun D hD ↦ ?_) isClosed_closure)
+  · rw [compl_subset_iff_union, ← sUnion_insert, insert_sdiff_self_of_mem hC,
+      sUnion_irreducibleComponents]
+  · -- `D` is not contained in `C`, so the open set `Cᶜ` is dense in `D`.
+    have h : (D ∩ Cᶜ).Nonempty := inter_compl_nonempty_iff.mpr fun h ↦
+      hD.2 (Maximal.eq_of_subset hD.1 hC.1 h)
+    exact (subset_closure_inter_of_isPreirreducible_of_isOpen hD.1.1.2
+      (isClosed_of_mem_irreducibleComponents C hC).isOpen_compl h).trans
+        (closure_mono inter_subset_right)
+
+/-- If a space has finitely many irreducible components, the closure of the complement of one of
+them is the union of the others. -/
+theorem _root_.Set.Finite.closure_compl_of_mem_irreducibleComponents
+    (hfin : (irreducibleComponents X).Finite) {C : Set X} (hC : C ∈ irreducibleComponents X) :
+    closure Cᶜ = ⋃₀ (irreducibleComponents X \ {C}) :=
+  (TauCeti.closure_compl_of_mem_irreducibleComponents hC).trans
+    (isOpen_compl_iff.mp
+      (hfin.sdiff.isOpen_compl_sUnion_of_subset_irreducibleComponents sdiff_subset)).closure_eq
+
+/-- The interior of a preirreducible set, if nonempty, has the same closure as the set. -/
+theorem _root_.IsPreirreducible.closure_interior_eq_closure_of_nonempty_interior {s : Set X}
+    (hs : IsPreirreducible s) (h : (_root_.interior s).Nonempty) :
+    closure (_root_.interior s) = closure s := by
+  refine (closure_mono interior_subset).antisymm (closure_minimal ?_ isClosed_closure)
+  exact (subset_closure_inter_of_isPreirreducible_of_isOpen hs isOpen_interior
+    (h.mono fun _ hx ↦ ⟨interior_subset hx, hx⟩)).trans (closure_mono inter_subset_right)
+
+/-- An irreducible component with nonempty interior is the closure of its interior. -/
+theorem closure_interior_of_mem_irreducibleComponents {C : Set X}
+    (hC : C ∈ irreducibleComponents X) (h : (interior C).Nonempty) : closure (interior C) = C :=
+  (hC.1.2.closure_interior_eq_closure_of_nonempty_interior h).trans
+    (isClosed_of_mem_irreducibleComponents C hC).closure_eq
+
 section Maps
 
 variable {Z : Type*} [TopologicalSpace Z]
@@ -247,3 +292,17 @@ theorem IsPreirreducible.subsingleton_image_iff {f : X → Y} {s : Set X} (hs : 
   · exact subsingleton_empty
   exact ((hf (f a)).mono fun b hb ↦
     h (mem_image_of_mem f hb) (mem_image_of_mem f ha)).subsingleton_of_isPreirreducible hs
+
+/-- A space is preirreducible when it injects into a space in which the image of every nonempty
+open set has dense interior: the images of two nonempty open sets then meet. -/
+theorem Function.Injective.isPreirreducible_univ_of_dense_interior_image {f : X → Y}
+    (hf : Function.Injective f)
+    (h : ∀ V : Set X, IsOpen V → V.Nonempty → Dense (interior (f '' V))) :
+    IsPreirreducible (univ : Set X) := by
+  intro V W hV hW hVne hWne
+  simp only [univ_inter] at hVne hWne ⊢
+  obtain ⟨y, hyV, hyW⟩ := (h W hW hWne).inter_open_nonempty _ isOpen_interior
+    ((h V hV hVne).nonempty_iff.mpr ⟨f hVne.some⟩)
+  obtain ⟨x, hx, rfl⟩ := interior_subset hyV
+  obtain ⟨x', hx', hxx'⟩ := interior_subset hyW
+  exact ⟨x, hx, hf hxx' ▸ hx'⟩

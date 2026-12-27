@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # The Japanese bracket in `Lᵖ` and the `L¹` bound by a weighted `L²` norm
@@ -24,7 +25,9 @@ import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 Let `V` be a finite-dimensional real normed space of dimension `d`. For `2s > d` the negative
 power `(1 + ‖x‖ ^ 2) ^ (-s / 2)` of the Japanese bracket is square integrable for every additive
 Haar measure (`TauCeti.memLp_rpow_neg_one_add_norm_sq`), since its square is the integrable
-function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). More generally, on a
+function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). For `s = 2` this says
+that `(1 + ‖x‖ ^ 2)⁻¹` is square integrable when `d < 4`
+(`TauCeti.memLp_inv_one_add_norm_sq`). More generally, on a
 nontrivial space and for `0 < p < ∞`, the power lies in `Lᵖ` exactly when `d < p s`
 (`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`), and so does every function dominated by a
 multiple of it (`TauCeti.memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq`); in particular, the
@@ -39,7 +42,10 @@ Cauchy–Schwarz inequality gives
 
 `‖v‖₁ ≤ ‖(1 + ‖·‖ ^ 2) ^ (-s / 2)‖₂ ‖(1 + ‖·‖ ^ 2) ^ (s / 2) v‖₂`
 
-(`TauCeti.eLpNorm_one_le_eLpNorm_rpow_neg_one_add_norm_sq_mul_eLpNorm_one_add_norm_sq_rpow_smul`).
+(`TauCeti.eLpNorm_one_le_eLpNorm_rpow_neg_one_add_norm_sq_mul_eLpNorm_one_add_norm_sq_rpow_smul`),
+and on the line, with the weight centred at any point `c`, its lower-integral form
+`(∫⁻ ‖g‖ₑ)² ≤ (∫⁻ σ, (1 + σ ^ 2) ^ (-b)) * ∫⁻ τ, (1 + (τ - c) ^ 2) ^ b ‖g τ‖ₑ ²`
+(`TauCeti.sq_lintegral_enorm_le_lintegral_one_add_sq_rpow_neg_mul_lintegral`).
 Together these bound the `L¹` norm of a function by a weighted `L²` norm when `2s > d`. Applied
 to the Fourier transform of a function in the Bessel-potential space `H^s`, whose `H^s` norm is
 the weighted `L²` norm of its Fourier transform, this is the estimate behind the Sobolev embedding
@@ -84,6 +90,16 @@ theorem memLp_rpow_neg_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional �
   rw [← ofReal_norm, Real.norm_of_nonneg (by positivity), ENNReal.toReal_ofNat,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.rpow_mul hpos.le]
   ring_nf
+
+/-- In dimension less than four `(1 + ‖x‖ ^ 2)⁻¹` is square integrable. -/
+theorem memLp_inv_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional ℝ V] [BorelSpace V]
+    (μ : Measure V) [μ.IsAddHaarMeasure] (hd : finrank ℝ V < 4) :
+    MemLp (fun x : V ↦ (1 + ‖x‖ ^ 2)⁻¹) 2 μ := by
+  have hd' : (finrank ℝ V : ℝ) < 2 * 2 := by
+    norm_num
+    exact_mod_cast hd
+  simpa only [neg_div, div_self (two_ne_zero' ℝ), Real.rpow_neg_one] using
+    memLp_rpow_neg_one_add_norm_sq μ hd'
 
 /-- **Exact `Lᵖ` integrability of the Japanese bracket.** On a nontrivial finite-dimensional real
 normed space of dimension `d`, for `0 < p < ∞`, `x ↦ (1 + ‖x‖ ^ 2) ^ (-s / 2)` lies in `Lᵖ` of an
@@ -171,6 +187,25 @@ theorem eLpNorm_one_le_eLpNorm_rpow_neg_one_add_norm_sq_mul_eLpNorm_one_add_norm
     rw [Pi.smul_apply', smul_smul, one_add_norm_sq_rpow_neg_mul_rpow, one_smul]
   conv_lhs => rw [h]
   exact eLpNorm_smul_le_mul_eLpNorm_of_pos one_pos
+
+/-- **The `L¹` norm on the line is bounded by a shifted weighted `L²` norm**, as lower integrals.
+For every centre `c`, every exponent `b` and every almost everywhere strongly measurable
+function `g : ℝ → E`,
+`(∫⁻ ‖g‖ₑ)² ≤ (∫⁻ σ, (1 + σ ^ 2) ^ (-b)) * ∫⁻ τ, (1 + (τ - c) ^ 2) ^ b ‖g τ‖ₑ ²`, by the
+Cauchy–Schwarz inequality `MeasureTheory.sq_lintegral_le` for `(1 + (τ - c) ^ 2) ^ (-b)` and
+`(1 + (τ - c) ^ 2) ^ b ‖g‖ₑ ²`, whose product is `‖g‖ₑ ²`, and translation invariance. The first
+factor is finite when `b > 1 / 2`. -/
+theorem sq_lintegral_enorm_le_lintegral_one_add_sq_rpow_neg_mul_lintegral {E : Type*}
+    [NormedAddCommGroup E] {g : ℝ → E} (hg : AEStronglyMeasurable g) (c b : ℝ) :
+    (∫⁻ τ, ‖g τ‖ₑ) ^ 2 ≤ (∫⁻ σ, ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) *
+      ∫⁻ τ, ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b) * ‖g τ‖ₑ ^ 2 := by
+  -- Cauchy–Schwarz for `⟨τ - c⟩^{-2b}` and `⟨τ - c⟩^{2b} ‖g‖²`, whose product is `‖g‖²`.
+  rw [← lintegral_sub_right_eq_self (fun σ => ENNReal.ofReal ((1 + σ ^ 2) ^ (-b))) c]
+  refine sq_lintegral_le (by fun_prop)
+    ((by fun_prop : AEMeasurable (fun τ : ℝ => ENNReal.ofReal ((1 + (τ - c) ^ 2) ^ b))).mul
+      (hg.eNorm.pow_const 2)) (.of_forall fun τ => ?_)
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), Real.rpow_neg (by positivity),
+    inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
 
 /-- **Rescaled Japanese-bracket integrability** on a finite-dimensional real normed space: for
 `0 < c` and `finrank ℝ E < r`, `v ↦ (1 + c * ‖v‖ ^ 2) ^ (-r / 2)` is `μ`-integrable. -/

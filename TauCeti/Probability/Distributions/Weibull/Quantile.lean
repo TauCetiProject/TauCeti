@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Weibull.Basic
 public import TauCeti.Probability.Quantile
-public import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Quantiles of Weibull laws
@@ -78,15 +77,9 @@ theorem tendsto_quantile_weibullMeasure_nhdsGT_zero (hk : 0 < k) (hs : 0 < s) :
 
 /-- Weibull quantiles tend to plus infinity as the level tends to `1` from below. -/
 theorem tendsto_quantile_weibullMeasure_nhdsLT_one (hk : 0 < k) (hs : 0 < s) :
-    Tendsto (fun u ↦ ((weibullMeasure k s).quantile u : EReal)) (𝓝[<] 1) (𝓝 ⊤) := by
-  let := isProbabilityMeasure_weibullMeasure hk hs
-  apply EReal.tendsto_coe_nhds_top_iff.2
-  refine tendsto_atTop.2 fun b ↦ ?_
-  have hb : cdf (weibullMeasure k s) b < 1 := by
+    Tendsto (fun u ↦ ((weibullMeasure k s).quantile u : EReal)) (𝓝[<] 1) (𝓝 ⊤) :=
+  Measure.tendsto_quantile_nhdsLT_one_of_cdf_lt_one _ fun b ↦ by
     rw [cdf_weibullMeasure_eq hk hs]
     split_ifs <;> linarith [exp_pos (-(b / s) ^ k)]
-  filter_upwards [Ioo_mem_nhdsLT hb] with u hu
-  exact ((Measure.lt_quantile_iff _
-    ((cdf_nonneg (weibullMeasure k s) b).trans_lt hu.1) hu.2).2 hu.1).le
 
 end TauCeti.Probability

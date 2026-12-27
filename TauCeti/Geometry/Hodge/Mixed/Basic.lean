@@ -307,6 +307,21 @@ noncomputable def tateMixed (m : ℤ) :
       isBaseChange_tateLatticeMap :=
   MixedHodgeStructure.ofPure _ _ (tate m)
 
+/-- The Hodge filtration of the mixed Tate structure jumps at `-m`. -/
+@[simp]
+theorem tateMixed_F (m p : ℤ) :
+    (tateMixed m).F p = if p ≤ -m then (⊤ : Submodule ℂ ℂ) else ⊥ := by
+  simp only [tateMixed, MixedHodgeStructure.ofPure_F, tate_F]
+
+/-- The complexified weight filtration of the mixed Tate structure jumps at `-2m`. -/
+@[simp]
+theorem tateMixed_WC (m k : ℤ) :
+    (tateMixed m).WC k = if -2 * m ≤ k then (⊤ : Submodule ℂ ℂ) else ⊥ := by
+  unfold tateMixed
+  split
+  · exact MixedHodgeStructure.ofPure_WC_eq_top_of_le _ _ _ ‹_›
+  · exact MixedHodgeStructure.ofPure_WC_eq_bot_of_lt _ _ _ (lt_of_not_ge ‹_›)
+
 end OfPure
 
 end TauCeti.Hodge

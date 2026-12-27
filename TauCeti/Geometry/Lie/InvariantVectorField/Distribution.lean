@@ -262,7 +262,7 @@ theorem isInvolutiveDistribution_mulInvariantDistribution [CompleteSpace 𝕜]
   refine mlieBracket_sum_smul_mem (fun i _ ↦ mdifferentiableAt_mulInvariantVectorField _)
     (fun i _ ↦ mulInvariantVectorField_mem_mulInvariantDistribution (b i).property x)
     (fun i _ j _ ↦ ?_) (fun i _ ↦ hcoeff hV i) (fun i _ ↦ hcoeff hW i)
-  rw [← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def]
+  rw [← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def]
   exact mulInvariantVectorField_mem_mulInvariantDistribution (hS _ (b i).property _
       (b j).property) x
 

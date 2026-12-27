@@ -306,7 +306,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact
 end
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
 
 /-- **The energy identity on the pair of pants, for a manifold target.** Let `K` be the
@@ -514,8 +514,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_l
     hfloer
   have h := abs_le.1
     (hω.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le hH hHs hB hu hx hE hA)
-  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ
-    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer).trans ?_
+  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer).trans ?_
   linarith [h.2]
 
 /-- **The one-sided lower bound on the topological energy of a pair-of-pants solution, for a

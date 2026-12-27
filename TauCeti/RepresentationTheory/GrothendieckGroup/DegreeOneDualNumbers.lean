@@ -154,13 +154,13 @@ otherwise. -/
 private theorem finrank_trivSqZeroExtGrading_dualNumber (p : ℤ) :
     (Module.finrank k (trivSqZeroExtGrading k k k p) : ℤ) =
       (1 + T 1 : LaurentPolynomial ℤ).coeff p := by
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_one, T_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_one, T_apply]
   rcases eq_or_ne p 0 with rfl | h0
   · simp [(trivSqZeroExtGradingZeroEquiv k k k).finrank_eq]
   rcases eq_or_ne p 1 with rfl | h1
   · simp [(trivSqZeroExtGradingOneEquiv k k k).finrank_eq]
   rw [trivSqZeroExtGrading_eq_bot h0 h1, finrank_bot]
-  simp [h0, Ne.symm h1]
+  simp [h0, h1]
 
 /-- **The graded Cartan matrix of the dual numbers with `ε` in degree one is `1 + q`**, in the
 bases `[A]` and `[S]`: the regular module has the graded composition factors `S` and `S{1}`. At

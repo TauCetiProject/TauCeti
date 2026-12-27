@@ -159,7 +159,7 @@ theorem exists_range_id_prod_fderiv_sup_eq_top_and_apply_add_sub_eq_timeDependen
     exact surjective_fderiv_timeDependentFlow hv (hvs.of_le (by exact_mod_cast le_add_self)) _ _ _
   · exact contDiff_timeDependentFlowBoxPushforward hv τ₀ n hvs
       (contDiff_displacementIsotopyGenerator hlip hε1 hρ h.contDiff
-        (hρs.of_le (by exact_mod_cast le_top)) (by exact_mod_cast hn))
+        (hρs.of_le (by exact_mod_cast le_top)))
   · -- Off the support of `h - id`, the generator vanishes and `v'` is `v`.
     by_contra hW'
     exact hy (timeDependentFlowBoxPushforward_apply_of_eq_zero hv τ₀

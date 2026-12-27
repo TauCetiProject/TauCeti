@@ -62,11 +62,11 @@ def signSubalgebra (s : SignType) : LieSubalgebra R L :=
       rw [map_add]
       cases s with
       | zero => simp_all
-      | neg =>
-        simp only [SignType.neg_eq_neg_one, sign_eq_neg_one_iff] at hn hm ⊢
+      | neg_one =>
+        simp only [sign_eq_neg_one_iff] at hn hm ⊢
         exact Left.add_neg_of_neg_of_nonpos hn hm.le
-      | pos =>
-        simp only [SignType.pos_eq_one, sign_eq_one_iff] at hn hm ⊢
+      | one =>
+        simp only [sign_eq_one_iff] at hn hm ⊢
         exact Left.add_pos_of_pos_of_nonneg hn hm.le
   }
 

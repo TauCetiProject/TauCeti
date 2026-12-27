@@ -86,7 +86,7 @@ theorem coact_eq_tmul_one_iff_forall_endOfPoint_tmul_eq (m : M) :
     have hz'zero : z' = 0 := by
       apply (TensorProduct.equivFinsuppOfBasisLeft b).injective
       ext i
-      rw [map_zero, Finsupp.zero_apply, TensorProduct.equivFinsuppOfBasisLeft_apply]
+      rw [map_zero, zero_apply, TensorProduct.equivFinsuppOfBasisLeft_apply]
       obtain ⟨φ, hφ⟩ := LinearMap.exists_extend (b.coord i)
       rw [← hφ, LinearMap.rTensor_comp_apply, hz']
       simpa [z, matrixCoefficient_def, LinearMap.rTensor_def] using

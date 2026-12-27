@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.LocalContraction
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
@@ -20,9 +21,9 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 /-!
 # Castelnuovo's contraction of an exceptional curve
 
-Let `X` be an integral scheme, proper over a Noetherian ring `R`, and let `E ⊆ X` be an
-exceptional curve of the first kind. If `X` carries an ample line bundle, then `E` can be
-contracted to a regular point: there is a contraction `c : X ⟶ Y`
+Let `X` be a scheme, proper over a Noetherian ring `R`, and let `E ⊆ X` be an exceptional curve of
+the first kind. If `X` carries an ample line bundle, then `E` can be contracted to a regular point:
+there is a contraction `c : X ⟶ Y`
 (`TauCeti.AlgebraicGeometry.IsContraction`) onto a scheme `Y` proper over `R`, whose centre is a
 single closed point `q`, whose scheme-theoretic fibre over `q` is `E`, and such that the local ring
 of `Y` at `q` is a regular local ring of dimension two.
@@ -112,13 +113,13 @@ private theorem exists_mk_eq_and_sections_of_subsingleton_cohomology_one
     whiskerRightIso (eqToIso hE.isEffectiveCartier.toInvertibleSheaf_obj) M.obj
   exact ⟨φ.hom.app ⊤ t, by rwa [nonvanishingLocus_hom_app]⟩
 
-/-- **Castelnuovo's contraction from a line bundle.** Let `X` be an integral scheme proper over a
-Noetherian ring `R`, and `E` an exceptional curve of the first kind on `X`, with `e : ℙ¹_κ ≅ E`.
-Let `L` be a line bundle with `H¹(X, L) = 0` and positive degree on `E` over `κ`, whose global
-sections cover `X` by affine nonvanishing loci. Then there is a contraction `c : X ⟶ Y` over `R`,
-with `Y` proper over `R`, whose centre is a closed point `q` with scheme-theoretic fibre `E`, and
-the local ring of `Y` at `q` is regular of dimension two. -/
-theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [IsIntegral X]
+/-- **Castelnuovo's contraction from a line bundle.** Let `X` be a scheme proper over a Noetherian
+ring `R`, and `E` an exceptional curve of the first kind on `X`, with `e : ℙ¹_κ ≅ E`. Let `L` be a
+line bundle with `H¹(X, L) = 0` and positive degree on `E` over `κ`, whose global sections cover `X`
+by affine nonvanishing loci. Then there is a contraction `c : X ⟶ Y` over `R`, with `Y` projective
+over `R`, whose centre is a closed point `q` with scheme-theoretic fibre `E`, and the local ring of
+`Y` at `q` is regular of dimension two. -/
+theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R]
     (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Spec (.of R)) [IsProper f]
     {κ : Type u} [Field κ] (e : projectiveLine κ ≅ E.subscheme) (L : InvertibleSheaf X)
     (hL : Subsingleton (Cohomology L.obj 1))
@@ -127,7 +128,8 @@ theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [
     (hcover : ∀ x : X, ∃ s : Γ(L.obj, ⊤), x ∈ L.obj.nonvanishingLocus s ∧
       IsAffineOpen (L.obj.nonvanishingLocus s)) :
     ∃ (Y : Scheme.{u}) (c : X ⟶ Y) (g : Y ⟶ Spec (.of R)) (q : Y),
-      IsContraction c ∧ IsProper g ∧ c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
+      IsContraction c ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
+      c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
       (Y.fromSpecResidueField q).ker.comap c = E ∧
       IsRegularLocalRing (Y.presheaf.stalk q) ∧ ringKrullDim (Y.presheaf.stalk q) = 2 := by
   -- `n + 1` is the degree of `L` on `E`, and `M` is a line bundle in the class of `L((n + 1)E)`.
@@ -148,26 +150,30 @@ theorem exists_contraction_of_subsingleton_cohomology_one [IsNoetherianRing R] [
   have hqc : IsClosed ({q} : Set g.normalization) := hc ▸ g.toNormalization.isClosed_centre
   have : IsLocallyNoetherian g.normalization :=
     LocallyOfFiniteType.isLocallyNoetherian (g.fromNormalization ≫ Proj.toSpecCoeff _)
-  have hreg := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two g.toNormalization hqc hq (by
-    intro y hy
-    have hy' : y ∉ ((g.normalization.fromSpecResidueField q).ker.support : Set _) := hy
-    rw [Scheme.support_ker_fromSpecResidueField_of_isClosed hqc] at hy'
-    rw [← SetLike.mem_coe, ← g.toNormalization.compl_centre, hc]
-    exact hy')
+  have hreg := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two g.toNormalization hqc hq
+    (((g.toNormalization).support_compl_ker_fromSpecResidueField_eq_isoLocus hc).le)
+  have hproj : letI : g.normalization.Over (Spec (.of R)) :=
+      ⟨g.fromNormalization ≫ Proj.toSpecCoeff _⟩
+      g.normalization.IsProjectiveOver R := by
+    let : g.normalization.Over (Spec (.of R)) := ⟨g.fromNormalization ≫ Proj.toSpecCoeff _⟩
+    have : g.fromNormalization.IsOver (Spec (.of R)) := ⟨rfl⟩
+    exact Scheme.IsProjectiveOver.of_isRelativelyAmple R g.fromNormalization
+      (LineBundleClass.isRelativelyAmple_of_isAffineHom g.fromNormalization 1)
   exact ⟨g.normalization, g.toNormalization, g.fromNormalization ≫ Proj.toSpecCoeff _, q,
-    inferInstance, inferInstance, by rw [g.toNormalization_fromNormalization_assoc, hgf], hqc, hc,
-    hq, hreg⟩
+    inferInstance, hproj, by rw [g.toNormalization_fromNormalization_assoc, hgf],
+    hqc, hc, hq, hreg⟩
 
-/-- **Castelnuovo's contraction.** Let `X` be an integral scheme proper over a Noetherian ring `R`
+/-- **Castelnuovo's contraction.** Let `X` be a scheme proper over a Noetherian ring `R`
 and carrying an ample line bundle, and let `E` be an exceptional curve of the first kind on `X`.
-Then there is a contraction `c : X ⟶ Y` over `R`, with `Y` proper over `R`, whose centre is a
+Then there is a contraction `c : X ⟶ Y` over `R`, with `Y` projective over `R`, whose centre is a
 closed point `q` with scheme-theoretic fibre `E`, and the local ring of `Y` at `q` is regular of
 dimension two. -/
-theorem exists_contraction_of_isAmple [IsNoetherianRing R] [IsIntegral X]
+theorem exists_contraction_of_isAmple [IsNoetherianRing R]
     (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Spec (.of R)) [IsProper f]
     {a : LineBundleClass X} (ha : a.IsAmple) :
     ∃ (Y : Scheme.{u}) (c : X ⟶ Y) (g : Y ⟶ Spec (.of R)) (q : Y),
-      IsContraction c ∧ IsProper g ∧ c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
+      IsContraction c ∧ (letI : Y.Over (Spec (.of R)) := ⟨g⟩; Y.IsProjectiveOver R) ∧
+      c ≫ g = f ∧ IsClosed ({q} : Set Y) ∧ c.centre = {q} ∧
       (Y.fromSpecResidueField q).ker.comap c = E ∧
       IsRegularLocalRing (Y.presheaf.stalk q) ∧ ringKrullDim (Y.presheaf.stalk q) = 2 := by
   obtain ⟨L₀, rfl⟩ := LineBundleClass.mk_surjective a

@@ -132,19 +132,16 @@ theorem isomorphic_of_linearEquiv {Q : GradedPair T d} (M : P.ImageModel)
     (hoperator : ∀ v : LinearMap.range P.operator,
       e (P.operator.rangeRestrict (v : S.Carrier)) = Q.operator.rangeRestrict (e v : T.Carrier)) :
     M.pair.Isomorphic M'.pair := by
-  -- On the ranges, the model operators are the restricted ambient operators.
-  have hM (v : M.space.Carrier) :
-      M.equiv (M.pair.operator v) = P.operator.rangeRestrict (M.equiv v : S.Carrier) :=
-    Subtype.ext (by simp)
   refine GradedPairEquiv.isomorphic
     { toLinearEquiv := M.equiv.trans (e.trans M'.equiv.symm)
       mem_grade_iff' := fun a v ↦ ?_
-      map_operator' := fun v ↦ M'.embed_injective ?_ }
+      map_operator' := fun v ↦ M'.equiv.injective ?_ }
   · rw [← M.embed_mem_grade_iff, ← M'.embed_mem_grade_iff, ← M.coe_equiv_apply, hgrade]
     simp
-  · simp only [LinearEquiv.trans_apply, SubmoduleModel.embed_equiv_symm_apply,
-      SubmoduleModel.embed_operator, hM, hoperator, LinearMap.rangeRestrict,
-      LinearMap.codRestrict_apply]
+  · simp only [LinearEquiv.trans_apply, SubmoduleModel.equiv_operator, LinearEquiv.apply_symm_apply,
+      LinearMap.restrict_eq_domRestrict_codRestrict (LinearMap.mem_range_self P.operator),
+      LinearMap.restrict_eq_domRestrict_codRestrict (LinearMap.mem_range_self Q.operator),
+      LinearMap.domRestrict_apply, hoperator]
 
 end ImageModel
 

@@ -12,6 +12,7 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.Artinian.Finite
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
@@ -119,13 +120,9 @@ theorem pointMultiplicity_eq_finrank_localization {I : Ideal (MvPolynomial σ K)
   let S := Localization.AtPrime 𝔪
   let B := S ⧸ I.map (algebraMap (MvPolynomial σ K) S)
   have : P.LiesOver 𝔪 := ⟨by rw [Ideal.under_def, Ideal.Quotient.algebraMap_eq, hP]⟩
-  have hM : Algebra.algebraMapSubmonoid (MvPolynomial σ K ⧸ I) 𝔪.primeCompl = P.primeCompl :=
-    Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective P 𝔪 Ideal.Quotient.mk_surjective
-  have hB : IsLocalization P.primeCompl B := hM ▸ inferInstance
   have : IsScalarTower K (MvPolynomial σ K ⧸ I) B :=
     IsScalarTower.to₁₃₄ K (MvPolynomial σ K) (MvPolynomial σ K ⧸ I) B
-  exact ((IsLocalization.algEquiv P.primeCompl B
-    (Localization.AtPrime P)).restrictScalars K).toLinearEquiv.finrank_eq
+  exact ((Localization.AtPrime.quotientEquiv I 𝔪 P).symm.restrictScalars K).toLinearEquiv.finrank_eq
 
 /-- The multiplicity of `a` is positive exactly when `a` is a point of `I` and the quotient of
 the local ring at `a` defining it is finite-dimensional over `K`. -/

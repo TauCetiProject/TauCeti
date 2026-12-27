@@ -45,6 +45,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   invertible.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
+* `Matrix.jacobiMatrix_map`, `Matrix.sorMatrix_map`: a local ring homomorphism applied entrywise,
+  such as the coercion of real to complex matrices, commutes with the iteration matrices.
 * `Matrix.jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart`: the Jacobi
   matrix is `-(D⁻¹ * L + D⁻¹ * U)` when the diagonal entries of `A` are units.
 * `Matrix.sorMatrix A ω`, `Matrix.sorIterate A ω b x₀`: the SOR iteration matrix and the SOR
@@ -55,6 +57,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   diagonal entries of `A` are units.
 * `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
   the diagonal entries of `A` are units.
+* `Matrix.diagonal_add_strictLowerPart_mul_sorMatrix_one`: the Gauss–Seidel splitting
+  `(D + L) * sorMatrix A 1 = -U`.
 * `Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`:
   `sorMatrix A ω = 1 - ω • ((D + ω • L)⁻¹ * A)`.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
@@ -62,6 +66,10 @@ that need an inverse assume that the diagonal entries of `A` are units.
   `det (t - sorMatrix A ω) = det ((t + ω - 1) • 1 + ω • (t • (D⁻¹ * L) + D⁻¹ * U))`.
 * `Matrix.isFixedPt_sorMatrix_iff`: the fixed points of the SOR map are the solutions of
   `A *ᵥ x = b`.
+* `Matrix.strictLowerPart_jacobiMatrix`, `Matrix.strictUpperPart_jacobiMatrix`: the strictly
+  triangular parts of the Jacobi matrix are `-(D⁻¹ * L)` and `-(D⁻¹ * U)`.
+* `Matrix.sorMatrix_one_eq_inv_one_sub_strictLowerPart_mul`: the Gauss–Seidel matrix is
+  `(1 - L')⁻¹ * U'` for the strictly triangular parts `L'` and `U'` of the Jacobi matrix.
 
 ## References
 
@@ -161,6 +169,16 @@ theorem jacobiMatrix_eq_nonsing_inv_mul_sub {A : Matrix ι ι R} (hD : IsUnit (d
     jacobiMatrix A = (diagonal A.diag)⁻¹ * (diagonal A.diag - A) := by
   rw [jacobiMatrix_def, inv_mul_eq_one_sub_inv_mul (sub_sub_cancel _ A).symm hD, sub_sub_cancel]
 
+/-- A local ring homomorphism applied entrywise commutes with the Jacobi matrix. For instance,
+the Jacobi matrix of a real matrix, viewed as a complex matrix, is the Jacobi matrix of the
+complex matrix. -/
+@[simp]
+theorem jacobiMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) : (jacobiMatrix A).map f = jacobiMatrix (A.map f) := by
+  rw [jacobiMatrix_def, jacobiMatrix_def, Matrix.map_sub _ (map_sub f),
+    Matrix.map_one _ (map_zero f) (map_one f), Matrix.map_mul, map_nonsing_inv,
+    diagonal_map (map_zero f), diag_map, Function.comp_def]
+
 /-- If the diagonal entries of `A` are units, the fixed points of the Jacobi map
 `x ↦ jacobiMatrix A *ᵥ x + D⁻¹ *ᵥ b` are exactly the solutions of `A *ᵥ x = b`. -/
 theorem isFixedPt_jacobiMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i))
@@ -250,6 +268,16 @@ theorem sorMatrix_zero {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)) : sorMa
   rw [sorMatrix]
   simpa using nonsing_inv_mul _ (isUnit_det_diagonal_diag hA)
 
+/-- A local ring homomorphism applied entrywise commutes with the SOR matrix, the relaxation
+parameter being mapped too. -/
+@[simp]
+theorem sorMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S] (f : F)
+    [IsLocalHom f] (A : Matrix ι ι R) (ω : R) :
+    (sorMatrix A ω).map f = sorMatrix (A.map f) (f ω) := by
+  rw [sorMatrix_def, sorMatrix_def, Matrix.map_mul, map_nonsing_inv]
+  congr 2 <;> ext i j <;> by_cases h : i = j <;>
+    simp [h, strictLowerPart_apply, strictUpperPart_apply, apply_ite f]
+
 end SOR
 
 section SORLinearOrder
@@ -300,6 +328,13 @@ theorem diagonal_add_smul_strictLowerPart_mul_sorMatrix {A : Matrix ι ι R}
       (1 - ω) • diagonal A.diag - ω • strictUpperPart A := by
   rw [sorMatrix,
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hA ω)]
+
+/-- The Gauss–Seidel splitting: `(D + L) * sorMatrix A 1 = -U` when the diagonal entries of `A`
+are units. -/
+theorem diagonal_add_strictLowerPart_mul_sorMatrix_one {A : Matrix ι ι R}
+    (hA : ∀ i, IsUnit (A i i)) :
+    (diagonal A.diag + strictLowerPart A) * sorMatrix A 1 = -strictUpperPart A := by
+  simpa using diagonal_add_smul_strictLowerPart_mul_sorMatrix hA 1
 
 /-- The SOR matrix is `1 - ω • ((D + ω • L)⁻¹ * A)` when the diagonal entries of `A` are units,
 where `D` and `L` are the diagonal and the strictly lower triangular parts of `A`. -/
@@ -368,6 +403,67 @@ theorem isFixedPt_sorMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i)
       (eq_sub_of_add_eq (diagonal_add_smul_strictLowerPart_eq A ω).symm)
   rw [← mulVec_smul, isFixedPt_mulVec_add_nonsing_inv_mulVec_iff
     (isUnit_det_diagonal_add_smul_strictLowerPart hA ω) hG, smul_mulVec, hω'.eq_iff]
+
+/-- The strictly lower triangular part of the Jacobi matrix is `-(D⁻¹ * L)`, where `D` and `L` are
+the diagonal and the strictly lower triangular parts of `A`. When a diagonal entry of `A` is not a
+unit, both sides are `0`, as `D⁻¹ = 0` and `jacobiMatrix A = 1`. -/
+theorem strictLowerPart_jacobiMatrix (A : Matrix ι ι R) :
+    strictLowerPart (jacobiMatrix A) = -((diagonal A.diag)⁻¹ * strictLowerPart A) := by
+  by_cases hA : ∀ i, IsUnit (A i i)
+  · rw [jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart hA, inv_diagonal]
+    ext i j
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [diagonal_mul, h.not_gt]
+    · simp [diagonal_mul]
+    · simp [diagonal_mul, h, h.not_gt]
+  · have hD : ¬ IsUnit (diagonal A.diag).det := by rwa [det_diagonal, IsUnit.prod_univ_iff]
+    rw [jacobiMatrix_def, nonsing_inv_apply_not_isUnit _ hD]
+    ext i j
+    simp only [strictLowerPart_apply, Matrix.zero_mul, sub_zero, neg_zero, Matrix.zero_apply]
+    split_ifs with h
+    exacts [one_apply_ne h.ne', rfl]
+
+/-- The strictly upper triangular part of the Jacobi matrix is `-(D⁻¹ * U)`, where `D` and `U` are
+the diagonal and the strictly upper triangular parts of `A`. When a diagonal entry of `A` is not a
+unit, both sides are `0`, as `D⁻¹ = 0` and `jacobiMatrix A = 1`. -/
+theorem strictUpperPart_jacobiMatrix (A : Matrix ι ι R) :
+    strictUpperPart (jacobiMatrix A) = -((diagonal A.diag)⁻¹ * strictUpperPart A) := by
+  by_cases hA : ∀ i, IsUnit (A i i)
+  · rw [jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart hA, inv_diagonal]
+    ext i j
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [diagonal_mul, h, h.not_gt]
+    · simp [diagonal_mul]
+    · simp [diagonal_mul, h.not_gt]
+  · have hD : ¬ IsUnit (diagonal A.diag).det := by rwa [det_diagonal, IsUnit.prod_univ_iff]
+    rw [jacobiMatrix_def, nonsing_inv_apply_not_isUnit _ hD]
+    ext i j
+    simp only [strictUpperPart_apply, Matrix.zero_mul, sub_zero, neg_zero, Matrix.zero_apply]
+    split_ifs with h
+    exacts [one_apply_ne h.ne, rfl]
+
+/-- The Gauss–Seidel matrix is `(1 - L')⁻¹ * U'`, where `L'` and `U'` are the strictly lower and
+upper triangular parts of the Jacobi matrix. When a diagonal entry of `A` is not a unit, both sides
+are `0`. -/
+theorem sorMatrix_one_eq_inv_one_sub_strictLowerPart_mul (A : Matrix ι ι R) :
+    sorMatrix A 1 =
+      (1 - strictLowerPart (jacobiMatrix A))⁻¹ * strictUpperPart (jacobiMatrix A) := by
+  by_cases hA : ∀ i, IsUnit (A i i)
+  · have hD : IsUnit (diagonal A.diag).det := isUnit_det_diagonal_diag hA
+    -- `1 - L' = D⁻¹ * (D + L)`, so `(1 - L')⁻¹ = (D + L)⁻¹ * D`.
+    have h1 : 1 - strictLowerPart (jacobiMatrix A) =
+        (diagonal A.diag)⁻¹ * (diagonal A.diag + strictLowerPart A) := by
+      rw [strictLowerPart_jacobiMatrix, Matrix.mul_add, nonsing_inv_mul _ hD, sub_neg_eq_add]
+    rw [h1, mul_inv_rev, nonsing_inv_nonsing_inv _ hD, strictUpperPart_jacobiMatrix,
+      Matrix.mul_neg, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hD, sorMatrix_def]
+    simp
+  · -- Both `D` and `D + L` are singular, so both sides vanish.
+    have hDL : ¬ IsUnit (diagonal A.diag + (1 : R) • strictLowerPart A).det := by
+      rwa [det_diagonal_add_smul_strictLowerPart, IsUnit.prod_univ_iff]
+    have hD : ¬ IsUnit (diagonal A.diag).det := by rwa [det_diagonal, IsUnit.prod_univ_iff]
+    rw [strictUpperPart_jacobiMatrix, nonsing_inv_apply_not_isUnit _ hD, sorMatrix_def,
+      nonsing_inv_apply_not_isUnit _ hDL]
+    simp
 
 end SORLinearOrder
 

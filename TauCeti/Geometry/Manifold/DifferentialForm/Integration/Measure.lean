@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 public import TauCeti.MeasureTheory.Measure.Glue
@@ -66,6 +67,8 @@ this construction gives the Liouville measure of a symplectic manifold.
 * `TauCeti.RoughForm.measure_eq_zero_of_isNullSet`: chartwise null sets are null for `|φ|`.
 * `TauCeti.RoughForm.measure_eq_withDensity_addHaar`: on the model space `E`, `|φ|` is the Haar
   measure of a basis `b` with density `|φ(b)|`.
+* `TauCeti.RoughForm.measure_smul_continuousDet`: on `E`, the top form `f • det_b` has measure the
+  Haar measure of `b` with density `|f|`.
 * `Homeomorph.measurePreserving_measure_mpullback`: a differentiable homeomorphism `Φ` carries
   `|Φ^* ψ|` to `|ψ|`.
 * `MeasurableEmbedding.map_measure_mpullback`, `MeasurableEmbedding.measure_mpullback`: a
@@ -400,6 +403,28 @@ theorem measure_eq_smul_addHaar [MeasurableSpace E] [BorelSpace E]
     {φ : RoughForm 𝓘(ℝ, E) E ℝ k} (b : Basis (Fin k) ℝ E) {c : ℝ} (h : ∀ x, φ x b = c) :
     φ.measure = ENNReal.ofReal |c| • b.addHaar := by
   simp_rw [measure_eq_withDensity_addHaar φ b, h, withDensity_const]
+
+omit [FiniteDimensional ℝ E] hk in
+/-- A density `f` times the determinant of a basis `b` of `E`, read as a top form on the model
+space, takes the value `f x` on `b` at `x`. -/
+theorem smul_continuousDet_apply_self (b : Basis (Fin k) ℝ E) (f : E → ℝ) (x : E) :
+    (fun y ↦ f y • b.continuousDet : RoughForm 𝓘(ℝ, E) E ℝ k) x b = f x := by
+  -- The value at `x` is a form on the tangent space at `x`, which is `E` itself; `change` reads
+  -- it as a form on `E`, where the scalar action unfolds.
+  change (f x • b.continuousDet) b = _
+  rw [_root_.smul_apply, b.continuousDet_self, smul_eq_mul, mul_one]
+
+/-- **The measure of a density times a determinant.** On `E`, the top form `x ↦ f x • det_b`
+built from a function `f` and a basis `b` has measure the Haar measure normalized by `b`, with
+density `|f|`. -/
+theorem measure_smul_continuousDet [MeasurableSpace E] [BorelSpace E] (b : Basis (Fin k) ℝ E)
+    (f : E → ℝ) :
+    RoughForm.measure (I := 𝓘(ℝ, E)) (fun x ↦ f x • b.continuousDet : RoughForm 𝓘(ℝ, E) E ℝ k) =
+      b.addHaar.withDensity fun x ↦ ENNReal.ofReal |f x| := by
+  -- The coefficient of `f • det_b` in `b` is `f`. The form is a function on `E` only up to
+  -- unfolding `TangentSpace`, so the rewriting tactics cannot see it and the steps are explicit.
+  exact (measure_eq_withDensity_addHaar _ b).trans (congrArg _ (funext fun x ↦
+    congrArg (fun t ↦ ENNReal.ofReal |t|) (smul_continuousDet_apply_self b f x)))
 
 end ModelSpace
 

@@ -92,7 +92,8 @@ theorem semisimple_coinvariants_solvableRadical
   intro hR Q
   exact semisimpleCommHopfAlgProperty_of_kernel_eq_solvableRadical (Q := Q)
     (CommHopfAlgCat.coinvariantsι hR) (CommHopfAlgCat.faithfullyFlat_coinvariantsι hR)
-    inferInstance hconnected (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq hR)
+    inferInstance hconnected
+    (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hR)
 
 end FiniteTypeCommHopfAlgCat
 

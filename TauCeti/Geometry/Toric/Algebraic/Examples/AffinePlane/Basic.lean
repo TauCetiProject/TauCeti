@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.Cone.Face.Exposed
 public import TauCeti.Geometry.Toric.Algebraic.Examples.AffineRay
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision.Basic
 
 /-!
 # The standard affine-plane fan
@@ -101,7 +100,7 @@ theorem mem_affinePlaneBlowUpLowerCone_iff (x : (Fin 1 → ℝ) × (Fin 1 → �
   rw [affinePlaneBlowUpLowerCone_def, Submodule.mem_span_pair]
   constructor
   · rintro ⟨a, b, rfl⟩
-    simp [← Nonneg.coe_smul, a.property, b.property]
+    simp [← Nonneg.coe_smul, a.val_nonneg, b.val_nonneg]
   · rintro ⟨h0, h1⟩
     refine ⟨⟨x.1 0 - x.2 0, sub_nonneg.2 h1⟩, ⟨x.2 0, h0⟩, ?_⟩
     ext j <;> simp [Nonneg.mk_smul, Subsingleton.elim j 0]
@@ -113,7 +112,7 @@ theorem mem_affinePlaneBlowUpUpperCone_iff (x : (Fin 1 → ℝ) × (Fin 1 → �
   rw [affinePlaneBlowUpUpperCone_def, Submodule.mem_span_pair]
   constructor
   · rintro ⟨a, b, rfl⟩
-    simp [← Nonneg.coe_smul, a.property, b.property]
+    simp [← Nonneg.coe_smul, a.val_nonneg, b.val_nonneg]
   · rintro ⟨h0, h1⟩
     refine ⟨⟨x.2 0 - x.1 0, sub_nonneg.2 h1⟩, ⟨x.1 0, h0⟩, ?_⟩
     ext j <;> simp [Nonneg.mk_smul, Subsingleton.elim j 0]

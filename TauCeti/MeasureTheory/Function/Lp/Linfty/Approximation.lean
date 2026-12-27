@@ -5,18 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Approximation in Bochner `L∞`
 
-Finitely-valued simple functions are not norm dense in Banach-valued `L∞`: a class whose values
-fill a ball of an infinite-dimensional space is not uniformly close to any function with finitely
-many values. This file records the two approximation statements that replace simple-function
-density at the exponent `∞`.
+Finitely-valued simple functions are in general not norm dense in Banach-valued `L∞`. A class
+`f ∈ L∞` lies in their closure exactly when, for every `ε > 0`, almost all values of `f` lie within
+`ε` of a fixed finite set (`MeasureTheory.Lp.mem_closure_simpleFunc_top_iff`). Simple functions
+are dense when closed balls of `E` are compact (`MeasureTheory.SimpleFunc.denseRange_toLpTop`).
+They are not dense when `E` is infinite-dimensional over a complete nontrivially normed field `𝕜`
+and `μ` has infinitely many pairwise disjoint measurable sets of nonzero measure
+(`MeasureTheory.Lp.simpleFunc.not_dense_top`): by Riesz's lemma a bounded sequence `(eₙ)` with
+`‖eₘ - eₙ‖ ≥ 1` for `m ≠ n` exists, and the class of `∑ₙ 𝟙_{Aₙ} eₙ`
+(`TauCeti.linftyDisjointIndicatorₗᵢ`) is not in the closure. Over `ℝ` or `ℂ`, for such a
+measure, density is therefore equivalent to finite dimension of `E`
+(`MeasureTheory.Lp.simpleFunc.dense_top_iff`).
+
+This file also records the two approximation statements that replace simple-function density at
+the exponent `∞`.
 
 * In the support-restricted space `L∞_σ` (`TauCeti.linftySigma`), bounded countably-valued
   functions `∑ₙ 𝟙_{Aₙ} cₙ`, with pairwise disjoint measurable `Aₙ` of finite measure, are norm
@@ -27,6 +40,8 @@ density at the exponent `∞`.
   `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a representation
   `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`, and the others
   can be replaced by zero (`Pairwise.exists_norm_le_ae_hasSum_indicator`).
+* With values in a proper space, simple functions approximate every `Lᵖ` function, including at
+  `p = ∞` (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_properSpace`).
 * In native `L∞`, simple functions approximate locally in measure: on a set of finite measure and
   outside a set of arbitrarily small measure, a simple function of finite-measure support bounded
   by `‖f‖` is uniformly close to `f`
@@ -169,4 +184,115 @@ theorem exists_simpleFunc_norm_le_measure_inter_dist_ge_lt (f : Lp E ∞ μ) {B 
   · simp [h]
   · simpa using h
 
+/-- **The closure of the simple functions in `L∞`.** A class `f ∈ L∞` is a norm limit of
+finitely-valued simple functions exactly when, for every `ε > 0`, almost all values of `f` lie
+within `ε` of a fixed finite set. -/
+theorem mem_closure_simpleFunc_top_iff {f : Lp E ∞ μ} :
+    f ∈ closure (Lp.simpleFunc E ∞ μ : Set (Lp E ∞ μ)) ↔
+      ∀ ε > 0, ∃ t : Finset E, ∀ᵐ x ∂μ, ∃ c ∈ t, dist (f x) c < ε := by
+  refine Metric.mem_closure_iff.trans ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
+  · obtain ⟨g, hg, hfg⟩ := h ε hε
+    set φ := simpleFunc.toSimpleFunc (⟨g, hg⟩ : Lp.simpleFunc E ∞ μ)
+    refine ⟨φ.range, ?_⟩
+    filter_upwards [Lp.ae_dist_le_dist_top f g, simpleFunc.toSimpleFunc_eq_toFun ⟨g, hg⟩]
+      with x hx hφx
+    exact ⟨φ x, φ.mem_range_self x, hφx ▸ hx.trans_lt hfg⟩
+  · -- List `t` as `e 0, e 1, …`; the nearest of `e 0, …, e #t` to `f x` is within `ε / 2`.
+    obtain ⟨t, ht⟩ := h (ε / 2) (half_pos hε)
+    borelize E
+    have hf := Lp.aestronglyMeasurable f
+    set e : ℕ → E := fun n ↦ t.toList[n]?.getD 0
+    set φ := (SimpleFunc.nearestPt e t.card).comp _ hf.stronglyMeasurable_mk.measurable
+    set g := SimpleFunc.toLp φ (SimpleFunc.memLp_top φ μ)
+    have hg : ((g : Lp E ∞ μ) : α → E) =ᵐ[μ] φ := by
+      rw [simpleFunc.toLp_eq_toLp]
+      exact MemLp.coeFn_toLp _
+    refine ⟨g, g.property, (Lp.dist_le_of_ae_dist_le_top (half_pos hε).le ?_).trans_lt
+      (half_lt_self hε)⟩
+    filter_upwards [ht, hf.ae_eq_mk, hg] with x ⟨c, hc, hxc⟩ hfx hgx
+    rw [hfx] at hxc ⊢
+    rw [hgx]
+    obtain ⟨n, hn, rfl⟩ : ∃ n ≤ t.card, e n = c := by
+      obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 (Finset.mem_toList.2 hc)
+      exact ⟨n, ((List.getElem?_eq_some_iff.1 hn).1.trans_eq t.length_toList).le, by simp [e, hn]⟩
+    have hφx := SimpleFunc.edist_nearestPt_le e (hf.mk f x) hn
+    rw [edist_dist, edist_dist, ENNReal.ofReal_le_ofReal_iff dist_nonneg] at hφx
+    rw [dist_comm]
+    exact hφx.trans ((dist_comm _ _).trans_lt hxc).le
+
+section NotDense
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+
+/-- **Simple functions are not dense in `L∞` with infinite-dimensional values.** If `E` is an
+infinite-dimensional normed space over a complete field and `μ` has infinitely many pairwise
+disjoint measurable sets of nonzero measure, then finitely-valued simple functions are not norm
+dense in `L∞(μ; E)`. -/
+theorem simpleFunc.not_dense_top [CompleteSpace 𝕜] (hE : ¬FiniteDimensional 𝕜 E)
+    {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n)) (hAd : Pairwise (Disjoint on A))
+    (hμA : ∀ n, μ (A n) ≠ 0) : ¬Dense (Lp.simpleFunc E ∞ μ : Set (Lp E ∞ μ)) := by
+  -- Riesz's lemma gives a bounded sequence `e` with `‖e m - e n‖ ≥ 1` for `m ≠ n`, and the class
+  -- of `∑ₙ 𝟙_{Aₙ} eₙ` (`linftyDisjointIndicatorₗᵢ`) is almost everywhere `eₙ` on `Aₙ`.
+  obtain ⟨R, e, -, he, hsep⟩ := exists_seq_norm_le_one_le_norm_sub hE
+  set ê : lp (fun _ : ℕ ↦ E) ∞ := ⟨e, memℓp_infty_iff.2 ⟨R, forall_mem_range.2 he⟩⟩
+  intro hdense
+  obtain ⟨t, ht⟩ := mem_closure_simpleFunc_top_iff.1
+    (hdense (TauCeti.linftyDisjointIndicatorₗᵢ 𝕜 hA hμA hAd ê)) (1 / 2) one_half_pos
+  -- Each `eₙ` is within `1 / 2` of the finite set `t`, since `Aₙ` is not null.
+  have hex (n : ℕ) : ∃ c ∈ t, dist (e n) c < 1 / 2 := by
+    obtain ⟨x, -, hx, hFx⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (hμA n)
+      ((ae_restrict_of_ae ht).and
+        (TauCeti.linftyDisjointIndicatorₗᵢ_ae_eq_on (𝕜 := 𝕜) hA hμA hAd ê n))
+    rw [hFx] at hx
+    exact hx
+  -- Two of the `eₙ` share a nearby point of `t`, so they are closer than `1`.
+  choose c hct hc using hex
+  obtain ⟨m, n, hmn, hcmn⟩ := Finite.exists_ne_map_eq_of_infinite fun n ↦ (⟨c n, hct n⟩ : t)
+  have hcmn' : c m = c n := congrArg Subtype.val hcmn
+  have h₁ : 1 ≤ dist (e m) (e n) := by
+    rw [_root_.dist_eq_norm]
+    exact hsep hmn
+  have h₂ := hc m
+  rw [hcmn'] at h₂
+  linarith [hc n, dist_triangle_right (e m) (e n) (c n)]
+
+/-- **Simple-function density in `L∞` detects finite dimension.** Over a locally compact field
+such as `ℝ` or `ℂ`, and for a measure with infinitely many pairwise disjoint measurable sets of
+nonzero measure, finitely-valued simple functions are norm dense in `L∞(μ; E)` exactly when `E`
+is finite-dimensional. -/
+theorem simpleFunc.dense_top_iff [LocallyCompactSpace 𝕜] {A : ℕ → Set α}
+    (hA : ∀ n, MeasurableSet (A n)) (hAd : Pairwise (Disjoint on A)) (hμA : ∀ n, μ (A n) ≠ 0) :
+    Dense (Lp.simpleFunc E ∞ μ : Set (Lp E ∞ μ)) ↔ FiniteDimensional 𝕜 E := by
+  have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
+  refine ⟨fun h ↦ of_not_not fun hE ↦ not_dense_top hE hA hAd hμA h, fun _ ↦ ?_⟩
+  have : ProperSpace E := FiniteDimensional.proper 𝕜 E
+  refine (SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := 𝕜)).mono (range_subset_iff.2 fun s ↦ ?_)
+  rw [Lp.ext ((SimpleFunc.coeFn_toLpTop s).trans (s.memLp_top μ).coeFn_toLp.symm)]
+  exact (SimpleFunc.toLp s (s.memLp_top μ)).property
+
+end NotDense
+
 end MeasureTheory.Lp
+
+namespace MeasureTheory.MemLp
+
+/-- **Simple approximation at every exponent.** An `Lᵖ` function with values in a proper space is
+within any positive `Lᵖ` distance of a simple function, including at `p = ∞`, where this is
+uniform approximation off a null set. For `p < ∞` no properness is needed
+(`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt`). -/
+theorem exists_simpleFunc_eLpNorm_sub_lt_of_properSpace [ProperSpace E]
+    {p : ℝ≥0∞} {f : α → E} (hf : MemLp f p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ g : SimpleFunc α E, eLpNorm (f - ⇑g) p μ < ε := by
+  rcases ne_or_eq p ∞ with hp | rfl
+  · obtain ⟨g, hg, -⟩ := hf.exists_simpleFunc_eLpNorm_sub_lt hp hε
+    exact ⟨g, hg⟩
+  -- the density of simple functions in `L∞` is stated for a linear map; the scalars `ℤ`, which
+  -- act boundedly on every normed group, avoid assuming any module structure on `E`
+  have : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
+  obtain ⟨_, ⟨g, rfl⟩, hg⟩ := EMetric.mem_closure_iff.1
+    ((SimpleFunc.denseRange_toLpTop (μ := μ) (𝕜 := ℤ)) (hf.toLp f)) ε (pos_iff_ne_zero.2 hε)
+  refine ⟨g, (eLpNorm_congr_ae ?_).trans_lt ((Lp.edist_def _ _).symm.trans_lt hg)⟩
+  filter_upwards [hf.coeFn_toLp, SimpleFunc.coeFn_toLpTop (μ := μ) (𝕜 := ℤ) g] with x h₁ h₂
+  simp [h₁, h₂]
+
+end MeasureTheory.MemLp

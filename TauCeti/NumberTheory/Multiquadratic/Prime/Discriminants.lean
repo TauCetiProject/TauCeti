@@ -63,6 +63,9 @@ generate the same quadratic field `ℚ(√D)`.
 * `TauCeti.Multiquadratic.prod_ne_zero_of_forall_isPrimeDiscriminant` and
   `TauCeti.Multiquadratic.neZero_natAbs_prod_of_forall_isPrimeDiscriminant`: a product of prime
   discriminants is nonzero, so its absolute value is a legitimate Dirichlet character level.
+* `TauCeti.Multiquadratic.forall_pos_iff_forall_prime_dvd_mod_four_ne_three`: the factors of a
+  positive product of prime discriminants, at most one even, are all positive exactly when no prime
+  `p ≡ 3 (mod 4)` divides the product.
 -/
 
 public section
@@ -617,5 +620,47 @@ theorem lcm_natAbs_eq_natAbs_prod_of_forall_isPrimeDiscriminant_of_not_both_even
     (isCoprime_primeDiscriminant_of_ne_of_not_both_even (hs P hP) (hs Q hQ) hPQ
       fun h ↦ hPQ (heven P hP Q hQ h.1 h.2))]
   exact (map_prod Int.natAbsHom _ s).symm
+
+/-- **The factors of a positive product of prime discriminants are positive exactly when no prime
+`p ≡ 3 (mod 4)` divides it.** Let `D > 0` be the product of a finite set `s` of prime discriminants
+with at most one even member. An odd factor `p*` is negative exactly when `p ≡ 3 (mod 4)`, and the
+sign of an even factor is then forced by the sign of `D`. Both side conditions are needed:
+`-4` has no prime divisor `p ≡ 3 (mod 4)` but is negative, and so is the factor `-4` of the
+positive product `(-4) · (-8) = 32`. -/
+theorem forall_pos_iff_forall_prime_dvd_mod_four_ne_three {s : Finset ℤ} {D : ℤ}
+    (hs : ∀ P ∈ s, IsPrimeDiscriminant P)
+    (heven : ∀ P ∈ s, ∀ Q ∈ s, IsEvenPrimeDiscriminant P → IsEvenPrimeDiscriminant Q → P = Q)
+    (hprod : ∏ P ∈ s, P = D) (hD : 0 < D) :
+    (∀ P ∈ s, 0 < P) ↔ ∀ p : ℕ, p.Prime → (p : ℤ) ∣ D → p % 4 ≠ 3 := by
+  refine ⟨fun hpos p hp hpD hp3 => ?_, fun h => ?_⟩
+  · -- The prime `p` lies under some factor `P`, which is `8` or `p*` with `p ≡ 1 (mod 4)`.
+    rw [← hprod] at hpD
+    obtain ⟨P, hP, hpP⟩ := (Nat.prime_iff_prime_int.mp hp).exists_mem_finset_dvd hpD
+    rw [natCast_dvd_primeDiscriminant_iff (hs P hP) hp] at hpP
+    rcases hs P hP with hev | ⟨q, -, hq, rfl⟩
+    · rw [primeDiscriminantPrime_of_isEvenPrimeDiscriminant hev] at hpP
+      omega
+    · rw [primeDiscriminantPrime_oddPrimeDiscriminant hq] at hpP
+      have := oddPrimeDiscriminant_pos_iff.mp (hpos _ hP)
+      omega
+  · -- Odd factors lie over primes `p ≢ 3 (mod 4)`, so they are positive.
+    have hodd : ∀ P ∈ s, ¬ IsEvenPrimeDiscriminant P → 0 < P := by
+      intro P hP hPe
+      rcases hs P hP with hev | ⟨q, hq, hqodd, rfl⟩
+      · exact absurd hev hPe
+      have hqD : (q : ℤ) ∣ D :=
+        hprod ▸ (dvd_oddPrimeDiscriminant_iff.mpr dvd_rfl).trans (Finset.dvd_prod_of_mem _ hP)
+      have := h q hq hqD
+      have := Nat.odd_iff.mp hqodd
+      exact oddPrimeDiscriminant_pos_iff.mpr (by omega)
+    intro P hP
+    by_cases hPe : IsEvenPrimeDiscriminant P
+    · -- The other factors are odd, so the even factor has the sign of `D`.
+      have hrest : 0 < ∏ Q ∈ s.erase P, Q := Finset.prod_pos fun Q hQ =>
+        hodd Q (Finset.mem_of_mem_erase hQ) fun hQe =>
+          Finset.ne_of_mem_erase hQ (heven Q (Finset.mem_of_mem_erase hQ) P hP hQe hPe)
+      rw [← hprod, ← Finset.mul_prod_erase s (fun Q => Q) hP] at hD
+      exact pos_of_mul_pos_left hD hrest.le
+    · exact hodd P hP hPe
 
 end TauCeti.Multiquadratic

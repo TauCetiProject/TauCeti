@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -322,7 +322,7 @@ private theorem restrictCLM_re_inner_quantizeDistribution_eq [SigmaCompactSpace 
     (TestFunction.monoCLM ℝ φ' : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ))
   -- `Op(b) U` paired with `φ v` is `U` paired with `Op(a') (φ v) = eW ∘ Op(a) (φ eV⁻¹ v)`.
   rw [Distribution.restrictCLM_apply, Distribution.restrictCLM_apply, Distribution.mapCLM_apply,
-    Distribution.mapCLM_apply, chartComponent_apply,
+    Distribution.mapCLM_apply, chartComponent_apply, coe_algebraMap,
     sectionPseudodifferentialDualCLM_smulLeftDualCLM_chartTestCLM hP hc hcE hcF ha hΘs hρ hΘ1 T
       hχφ (eV.symm v)
       (u := (w.hasCompactSupport.toSchwartzMap w.contDiff).postcompCLM (eV.symm : V' →L[ℂ] V))
@@ -1100,21 +1100,21 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     (ClassicalSymbol.toSymbol_properAdjoint _ ha').symm ▸ ha'.properAdjoint (lt_add_one R)
   have htest := quantizeTestFunctionCLM_map_eq_smulLeftCLM eW hc hcF hφ₁F hψ₁F hΨ ha hΘφ₁ hχψ₁
     hΦ ha' hcE'
-  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM ψ₁.contDiff
-      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM φ₁.contDiff U)) := by
+  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM _ _ _ ⇑ψ₁
+      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM _ _ _ ⇑φ₁ U)) := by
     simp only [ClassicalSymbol.toSymbol_properAdjoint] at htest ⊢
     exact Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
       (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U
   refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), hQξ',
     Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y ζ hζ ↦ ?_⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ hp).1
-    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _
+    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ ψ₁.contDiff hp).1
+    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ φ₁.contDiff
       (Symbol.vectorWaveFrontSet_quantizeDistribution_subset hcE _ hp')).1⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _ hp).1
+    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ ψ₁.contDiff hp).1
     rw [← sub_zero s] at hp'
-    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _
+    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ φ₁.contDiff
       (Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset hcE s _ hp')).1
   -- Step 8. `T ∘ Q = (ρ T) ∘ Q` lives over `c⁻¹(supp ψ₁)`, where it is read through `S`.
   by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)
@@ -1155,7 +1155,7 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F)
+    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ)
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
@@ -1223,7 +1223,7 @@ private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWa
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) s
+    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ) s
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt

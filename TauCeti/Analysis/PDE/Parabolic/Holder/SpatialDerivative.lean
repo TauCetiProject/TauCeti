@@ -250,7 +250,7 @@ private theorem exists_tendsto_and_abs_euclideanParabolicOperatorL_smul_translat
       ∑ i, (‖b' i‖ * δ ^ (α : ℝ) * N₁ + ‖b' i‖ * (N₂ * δ)) +
       (‖c'‖ * δ ^ (α : ℝ) * ‖valueL u‖ + ‖c'‖ * (N₁ * δ)) with hK
   refine ⟨K, ?_, fun h hh q ↦ ?_⟩
-  · have : Continuous fun δ : ℝ ↦ δ ^ (α : ℝ) := Real.continuous_rpow_const α.property
+  · have : Continuous fun δ : ℝ ↦ δ ^ (α : ℝ) := Real.continuous_rpow_const α.val_nonneg
     have hKc : Continuous K := by
       rw [hK]
       fun_prop

@@ -11,10 +11,13 @@ public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Operator.Prod
 
@@ -38,10 +41,15 @@ is `C^n` over `ℝ` in real coordinates (`TauCeti.Complex.contDiff_realChart`), 
 point (`TauCeti.Complex.contDiffAt_realChart`); a map `C^n` over `ℝ` at a point is `C^n` in
 real coordinates there (`TauCeti.Complex.contDiffAt_realChart_of_real`). The inversion `w ↦ w⁻¹`
 in real coordinates is an involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the
-Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the
+Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), and sends the
+punctured disc `0 < |w| < r⁻¹ / 2` outside the closed sup-norm disc of radius `r`
+(`TauCeti.Complex.realChart_inv_notMem_closedBall`), so it carries the
 neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
 (`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
-`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
+`TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`). So a map of the plane which, read in the
+chart `w ↦ w⁻¹` at `∞` and given a value `y` at `0`, is continuous at `0` tends to `y` at infinity
+(`TauCeti.Complex.tendsto_cocompact_of_continuousAt_update_realChart_inv`). Away from `0` the
+inversion is smooth
 (`TauCeti.Complex.contDiffAt_realChart_inv`) with Jacobian determinant `|w⁻¹|⁴`
 (`TauCeti.Complex.det_fderiv_realChart_inv`). Read through the inversion, a function vanishing on
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
@@ -57,17 +65,22 @@ An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by 
 (`TauCeti.Complex.realChart_add_mul_injective`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
-`TauCeti.Complex.tendsto_realChart_sub_div`). The translation `w ↦ c + 1 w` by a real number
-`c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
+`TauCeti.Complex.tendsto_realChart_sub_div`). After a differentiable map, the derivative of
+`w ↦ c + a w` in real coordinates is multiplication by `a`
+(`TauCeti.Complex.fderiv_realChart_add_mul_comp_apply`). The translation `w ↦ c + 1 w` by a real
+number `c` adds `(c, 0)` in real coordinates (`TauCeti.Complex.realChart_ofReal_add_one_mul`), its
 inverse `w ↦ (w - c) / 1` subtracts `(c, 0)` (`TauCeti.Complex.realChart_sub_ofReal_div_one`), and
-`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`).
+`w ↦ 0 + 1 w` is the identity there (`TauCeti.Complex.realChart_zero_add_one_mul`,
+`TauCeti.Complex.realChart_zero_add_one_mul_eq_id`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), so the translation `w ↦ c + w` is
 `z ↦ z + (c, 0)` (`TauCeti.Complex.realChart_ofReal_add`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
-large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
+large as desired (`TauCeti.exists_le_exp_lt_norm_subset`). For any weight `ρ`, a cutoff `β` with
+`|β| ≤ 1` satisfies `|w - p| √ρ |β| ≤ √K` wherever `ρ |w - p|² ≤ K` on its support
+(`TauCeti.norm_sub_mul_sqrt_mul_le`).
 The translated chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`) is a homeomorphism
 `ℂ ≃ ℝ × ℝ`, smooth with smooth inverse (`TauCeti.contDiff_translateChart`,
 `TauCeti.contDiff_translateChart_symm`). Read through it, the derivative of a map along `v` is its
@@ -261,10 +274,37 @@ theorem tendsto_realChart_inv_nhdsNE_zero :
     exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
   exact h₂.comp (Filter.tendsto_inv₀_nhdsNE_zero.comp h₁)
 
+/-- **A map continuous at `∞` tends to its value there.** If the map `u` of the plane, read in the
+chart `w ↦ w⁻¹` at `∞` and given the value `y` at `0`, is continuous at `0`, then `u` tends to `y`
+along the cocompact filter. -/
+theorem tendsto_cocompact_of_continuousAt_update_realChart_inv {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {y : X}
+    (hu : ContinuousAt (Function.update (fun w ↦ u (realChart (·⁻¹) w)) 0 y) 0) :
+    Filter.Tendsto u (Filter.cocompact (ℝ × ℝ)) (nhds y) := by
+  have h := (hu.tendsto.mono_left nhdsWithin_le_nhds).comp tendsto_realChart_inv_cocompact
+  rw [Function.update_self] at h
+  refine h.congr' ?_
+  filter_upwards [tendsto_realChart_inv_cocompact self_mem_nhdsWithin] with z hz
+  rw [Function.comp_apply, Function.update_of_ne hz, realChart_inv_involutive z]
+
 /-- The inversion inverts the Euclidean norm. -/
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (realChart (·⁻¹) w)‖ = ‖Complex.equivRealProdCLM.symm w‖⁻¹ := by
   rw [equivRealProdCLM_symm_realChart, norm_inv]
+
+/-- The inversion sends a point `y ≠ 0` with `|y| < r⁻¹ / 2` outside the closed sup-norm disc
+of radius `r`. -/
+theorem realChart_inv_notMem_closedBall {r : ℝ} {y : ℝ × ℝ} (hy₀ : y ≠ 0)
+    (hy : ‖Complex.equivRealProdCLM.symm y‖ < r⁻¹ / 2) :
+    realChart (·⁻¹) y ∉ Metric.closedBall (0 : ℝ × ℝ) r := by
+  have hpos : 0 < ‖Complex.equivRealProdCLM.symm y‖ := norm_pos_iff.2 (by simpa using hy₀)
+  have hr : 0 < r := inv_pos.1 (by linarith)
+  have h2 := norm_equivRealProdCLM_symm_le_two_mul (realChart (·⁻¹) y)
+  rw [norm_equivRealProdCLM_symm_realChart_inv] at h2
+  have h2y : 2 * r < ‖Complex.equivRealProdCLM.symm y‖⁻¹ :=
+    (lt_inv_comm₀ (by positivity) hpos).2 (by rwa [mul_inv_rev, ← div_eq_mul_inv])
+  rw [mem_closedBall_zero_iff, not_le]
+  linarith
 
 /-- Away from `0`, the Jacobian determinant of the inversion at `w` is `|w|⁻⁴ = |w⁻¹|⁴`. -/
 theorem det_fderiv_realChart_inv {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ≠ 0) :
@@ -411,12 +451,27 @@ theorem realChart_sub_ofReal_div_one (c : ℝ) (z : ℝ × ℝ) :
 theorem realChart_zero_add_one_mul (z : ℝ × ℝ) : realChart (fun w ↦ 0 + 1 * w) z = z := by
   simp [realChart_apply]
 
+/-- The identity written as the affine map `w ↦ 0 + 1 w` is, as a map, the identity in real
+coordinates. -/
+theorem realChart_zero_add_one_mul_eq_id : realChart (fun w ↦ 0 + 1 * w) = id :=
+  funext realChart_zero_add_one_mul
+
 /-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
 theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
     IsOpenMap (realChart fun w ↦ c + a * w) := fun U hU ↦ by
   rw [image_eq_preimage_of_inverse (realChart_sub_div_realChart_add_mul (c := c) ha)
     (realChart_add_mul_realChart_sub_div ha)]
   exact hU.preimage (contDiff_realChart (n := 0) (by fun_prop)).continuous
+
+/-- After a map `g` differentiable at `x`, the derivative of the affine map `w ↦ c + a w` in real
+coordinates is multiplication by `a`. -/
+theorem fderiv_realChart_add_mul_comp_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : E → ℝ × ℝ} {x : E} (hg : DifferentiableAt ℝ g x) (c a : ℂ) (v : E) :
+    fderiv ℝ (fun y ↦ realChart (fun w ↦ c + a * w) (g y)) x v =
+      Complex.equivRealProdCLM (a * Complex.equivRealProdCLM.symm (fderiv ℝ g x v)) := by
+  have hA := (hasDerivAt_const_mul (x := Complex.equivRealProdCLM.symm (g x)) a).const_add c
+  rw [fderiv_fun_comp x (hasFDerivAt_realChart hA).differentiableAt hg,
+    ContinuousLinearMap.comp_apply, fderiv_realChart_apply hA]
 
 end Affine
 
@@ -433,6 +488,28 @@ theorem exists_le_exp_lt_norm_subset (T₀ r : ℝ) :
   have h := Real.tendsto_exp_atTop.comp (Filter.tendsto_id.const_mul_atTop Real.two_pi_pos)
   obtain ⟨a, ha, hr⟩ := ((Filter.eventually_ge_atTop T₀).and (h.eventually_ge_atTop r)).exists
   exact ⟨a, ha, fun _ hz ↦ hr.trans_lt hz⟩
+
+/-- **A weighted cutoff is bounded by the weighted distance on its support.** For any weight `ρ`
+on the real coordinates of `ℂ` and a point `p`, if `|β| ≤ 1` everywhere and `ρ |w - p|² ≤ K` at
+every point `w ≠ p` where `β` does not vanish, then `|w - p| √ρ |β| ≤ √K` everywhere. -/
+theorem norm_sub_mul_sqrt_mul_le {ρ β : ℝ × ℝ → ℝ} {p : ℂ} {K : ℝ} (hβ : ∀ z, |β z| ≤ 1)
+    (hK : ∀ z ∈ Function.support β, Complex.equivRealProdCLM.symm z ≠ p →
+      ρ z * ‖Complex.equivRealProdCLM.symm z - p‖ ^ 2 ≤ K) (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm z - p‖ * (√(ρ z) * |β z|) ≤ √K := by
+  set w := Complex.equivRealProdCLM.symm z
+  rcases eq_or_ne w p with hwp | hwp
+  · rw [hwp, sub_self, norm_zero, zero_mul]
+    positivity
+  by_cases hβ0 : β z = 0
+  · rw [hβ0, abs_zero, mul_zero, mul_zero]
+    positivity
+  have hs : ‖w - p‖ * √(ρ z) ≤ √K := by
+    rw [← Real.sqrt_sq (norm_nonneg (w - p)), ← Real.sqrt_mul (sq_nonneg _)]
+    exact Real.sqrt_le_sqrt (by linarith [hK z hβ0 hwp])
+  calc ‖w - p‖ * (√(ρ z) * |β z|)
+      = ‖w - p‖ * √(ρ z) * |β z| := by ring
+    _ ≤ √K * 1 := mul_le_mul hs (hβ z) (abs_nonneg _) (Real.sqrt_nonneg _)
+    _ = √K := mul_one _
 
 /-! ### The translated chart -/
 

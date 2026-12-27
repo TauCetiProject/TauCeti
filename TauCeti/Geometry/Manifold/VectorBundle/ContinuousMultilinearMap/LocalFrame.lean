@@ -111,7 +111,7 @@ theorem contMDiffOn_continuousMultilinearMap_of_localFrame {u : Set M}
   have hprod (k : ι → J) :
       (∏ i, (Finsupp.single (v i) (1 : 𝕜)) (k i)) = if v = k then 1 else 0 := by
     simp only [Finsupp.single_apply, Finset.prod_boole, Finset.mem_univ, true_implies,
-      funext_iff]
+      funext_iff, eq_comm]
   simp [P, ContinuousMultilinearMap.smulRight_apply, ContinuousMultilinearMap.mkPiAlgebra_apply,
     hprod]
 

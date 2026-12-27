@@ -26,6 +26,12 @@ and for `n ≠ 0` its derivative is invertible, hence surjective, at interior po
 `ModelWithCorners.surjective_fderiv_extend_comp_extend_symm`). These are the hypotheses under
 which change-of-variables results transport a class of functions read in the chart `φ` to the
 chart `φ'`.
+
+More generally, a map `v` into the part of the source of `φ` over a set `s` becomes, after
+`φ.extend I`, a map into the part of the target of `φ.extend I` over `s`
+(`OpenPartialHomeomorph.mapsTo_extend_comp`). This is the form in which a map read in the chart
+`φ` lands in the domain of a coordinate expression `g ∘ (φ.extend I).symm` of a map `g` defined
+on `s`.
 -/
 
 public section
@@ -49,6 +55,15 @@ theorem OpenPartialHomeomorph.mapsTo_extend_comp_extend_symm (I : ModelWithCorne
     Set.MapsTo (φ.extend I ∘ (φ'.extend I).symm)
       ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source) (φ.extend I).target :=
   fun _ hy ↦ (φ.extend I).map_source (φ.extend_source (I := I) ▸ hy.2)
+
+/-- If `v` maps the points of `W` into `φ.source ∩ s`, then `φ.extend I ∘ v` maps them into the
+part of the target of `φ.extend I` over `s`. -/
+theorem OpenPartialHomeomorph.mapsTo_extend_comp {I : ModelWithCorners 𝕜 E H} {α : Type*}
+    {φ : OpenPartialHomeomorph M H} {s : Set M} {v : α → M} {W : Set α}
+    (hmaps : Set.MapsTo v W (φ.source ∩ s)) :
+    Set.MapsTo (φ.extend I ∘ v) W ((φ.extend I).target ∩ (φ.extend I).symm ⁻¹' s) :=
+  (φ.extend I).image_source_inter_eq' s ▸
+    (Set.mapsTo_image _ _).comp (φ.extend_source (I := I) ▸ hmaps)
 
 /-- The change of extended charts `φ.extend I ∘ (φ'.extend I).symm` between two charts of the
 `C^n` maximal atlas is `C^n` on the part of the target of `φ'.extend I` that corresponds to the

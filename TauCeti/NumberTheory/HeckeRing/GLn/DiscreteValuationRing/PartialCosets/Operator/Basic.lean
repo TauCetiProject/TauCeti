@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Basic
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import TauCeti.RepresentationTheory.HeckeOperator.Retraction
 
@@ -142,7 +142,7 @@ theorem partialMinusculeOperator_apply_mem_weightSpace_parahoric (hϖ : Irreduci
   classical
   rw [Representation.mem_weightSpace]
   rintro ⟨_, ⟨k, hk, rfl⟩⟩
-  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.one_apply, one_smul]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, one_apply, one_smul]
   rw [partialMinusculeOperator_def,
     ← Representation.heckeOperator_apply_comp_inv_mul
       (fun _ _ hl ↦ partialMinusculeCosets_indicator_mul_right R π r j hl) hv]

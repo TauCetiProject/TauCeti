@@ -51,6 +51,8 @@ integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
 * `TauCeti.integrableOn_sq_div_sq_add_sq_mul_sq_add_sq_iff`: `y² / ((y² + a²) (y² + c²))` is
   integrable on `(0, ∞)` iff `a` and `c` are not both zero;
 * `TauCeti.integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq`: the value of that integral;
+* `TauCeti.integral_Ioi_inv_sq_add_sq`: `∫_{y > 0} (y² + a²)⁻¹ dy = π / (2 |a|)` for every real `a`,
+  where for `a = 0` both sides are zero by convention;
 * `TauCeti.integrableOn_Ioi_one_div_add_pow_iff` and `TauCeti.integral_Ioi_one_div_add_pow`:
   integrability criterion and exact value of `∫_{t > 0} 1 / (a + t) ^ (j + 2) dt`;
 * `TauCeti.integrableOn_Ioi_one_div_ofReal_add_pow` and
@@ -179,6 +181,18 @@ theorem integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq (a c : ℝ) :
   · rw [integral_undef (mt integrableOn_sq_div_sq_add_sq_mul_sq_add_sq_iff.mp h)]
     obtain ⟨rfl, rfl⟩ : a = 0 ∧ c = 0 := by simpa using h
     simp
+
+/-- `∫_{y > 0} (y² + a²)⁻¹ dy = π / (2 |a|)` for every real `a`. For `a = 0` the integrand `y⁻²` is
+not integrable and both sides are `0` by convention. -/
+theorem integral_Ioi_inv_sq_add_sq (a : ℝ) :
+    ∫ y in Ioi 0, (y ^ 2 + a ^ 2)⁻¹ = π / (2 * |a|) := by
+  have h := integral_Ioi_sq_div_sq_add_sq_mul_sq_add_sq a 0
+  rw [abs_zero, add_zero] at h
+  rw [← h]
+  refine setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
+  have hy0 : y ≠ 0 := (mem_Ioi.1 hy).ne'
+  field_simp
+  simp
 
 /-- The shifted inverse power `1 / (a + t) ^ (j + 2)` is integrable on `(0, ∞)` if and only if
 `0 < a`: for `a ≤ 0` the pole `t = -a` lies in `[0, ∞)` and has order `j + 2 ≥ 2`. -/

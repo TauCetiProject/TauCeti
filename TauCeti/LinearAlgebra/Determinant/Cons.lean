@@ -30,7 +30,10 @@ families that single out the first basis vector `b 0`.
   (`Module.Basis.det_cons_add_smul`). This is the determinant of a unitriangular change of basis
   when `x` has coordinate `1` along `b 0`.
 * For a basis indexed by `Fin 2`, the family `![b 0, b 1]` has determinant `1`
-  (`Module.Basis.det_vecCons_fin_two_self`).
+  (`Module.Basis.det_vecCons_fin_two_self`), and a pair `![v, w]` has determinant `v₀ w₁ - v₁ w₀`
+  in the coordinates of `b` (`Module.Basis.det_vecCons_fin_two`). The rank-two Cramer identity
+  `det_b [u, w] • v = det_b [v, w] • u - det_b [v, u] • w` follows
+  (`Module.Basis.det_vecCons_fin_two_smul_eq_sub`).
 
 These are the changes of basis by which a based chain complex splits off an elementary two-term
 complex, as in the cancellation of a pair of generators joined by an invertible entry of the
@@ -169,6 +172,22 @@ theorem det_vecCons_fin_two_self (b : Basis (Fin 2) R M) : b.det ![b 0, b 1] = 1
     ext i
     fin_cases i <;> rfl
   rw [hb, det_self]
+
+/-- The determinant in a basis `b` indexed by `Fin 2` of a pair `![v, w]` is `v₀ w₁ - v₁ w₀` in
+the coordinates of `b`. -/
+theorem det_vecCons_fin_two (b : Basis (Fin 2) R M) (v w : M) :
+    b.det ![v, w] = b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 := by
+  rw [det_apply, Matrix.det_fin_two]
+  simp [toMatrix_apply, mul_comm]
+
+/-- **The rank-two Cramer identity.** For a basis `b` indexed by `Fin 2` and vectors `u`, `w`, `v`,
+`det_b [u, w] • v = det_b [v, w] • u - det_b [v, u] • w`. When `det_b [u, w]` is a unit, this
+expresses `v` in the basis `(u, w)`. -/
+theorem det_vecCons_fin_two_smul_eq_sub (b : Basis (Fin 2) R M) (u w v : M) :
+    b.det ![u, w] • v = b.det ![v, w] • u - b.det ![v, u] • w := by
+  refine b.repr.injective (Finsupp.ext fun i ↦ ?_)
+  simp only [det_vecCons_fin_two]
+  fin_cases i <;> simp <;> ring
 
 end Module.Basis
 

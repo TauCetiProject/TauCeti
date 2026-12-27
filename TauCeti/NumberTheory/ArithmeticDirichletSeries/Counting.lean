@@ -134,7 +134,7 @@ theorem one_le_absNorm_real_of_nonZeroDivisors (I : (Ideal (𝓞 K))⁰) :
 /-- The absolute norm of a height-one prime is at least `2`, as a real number. -/
 theorem two_le_absNorm_asIdeal_real (v : HeightOneSpectrum (𝓞 K)) :
     (2 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
-  exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v
+  exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
 
 /-- The absolute norm of a prime-power ideal is at least `2`, as a real number. -/
 theorem two_le_absNorm_idealPrimePower_real (A : IdealPrimePower K) :

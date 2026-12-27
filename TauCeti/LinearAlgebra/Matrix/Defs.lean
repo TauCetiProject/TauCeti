@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.LinearAlgebra.Matrix.Defs
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Data.Int.Cast.Lemmas
 
 /-!
 # Entrywise maps and extensionality of matrices
@@ -20,6 +23,10 @@ adds an extensionality lemma for matrices indexed by `Fin (m + 1)` and `Fin (n +
   transposition, so it lifts symmetric matrices to symmetric matrices.
 * `Matrix.ext_fin_succ`: matrices indexed by `Fin (m + 1)` and `Fin (n + 1)` are equal when their
   four blocks agree.
+* `Matrix.map_map_intCastRingHom`: composing an entrywise integer cast with any ring homomorphism
+  yields the integer cast into the target ring.
+* `Matrix.map_sum_smul`: applying a ring homomorphism entrywise to a linear combination of matrices
+  applies it to the coefficients and to the matrices.
 -/
 
 public section
@@ -50,5 +57,23 @@ theorem ext_fin_succ {m n : ℕ} {M N : Matrix (Fin (m + 1)) (Fin (n + 1)) α}
   ext p q
   induction p using Fin.cases <;> induction q using Fin.cases
   exacts [h₀₀, h₀ₛ _, hₛ₀ _, hₛₛ _ _]
+
+/-- Composing an entrywise integer cast with any ring homomorphism yields the integer cast into
+the target ring. -/
+theorem map_map_intCastRingHom {R S : Type*} [NonAssocRing R] [NonAssocRing S] (φ : R →+* S)
+    (B : Matrix m n ℤ) :
+    (B.map (Int.castRingHom R)).map φ = B.map (Int.castRingHom S) := by
+  rw [Matrix.map_map, ← RingHom.coe_comp,
+    RingHom.ext_int (φ.comp (Int.castRingHom R)) (Int.castRingHom S)]
+
+/-- Applying a ring homomorphism `f` entrywise to a linear combination of matrices applies `f` to
+the coefficients and to the matrices. -/
+@[simp]
+theorem map_sum_smul {F κ : Type*} [NonUnitalNonAssocSemiring α] [NonUnitalNonAssocSemiring β]
+    [FunLike F α β] [NonUnitalRingHomClass F α β] (f : F) (s : Finset κ) (c : κ → α)
+    (M : κ → Matrix m n α) :
+    (∑ k ∈ s, c k • M k).map f = ∑ k ∈ s, f (c k) • (M k).map f := by
+  ext i j
+  simp [Matrix.sum_apply]
 
 end Matrix

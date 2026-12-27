@@ -120,6 +120,13 @@ theorem stdBasis_repr_apply (x : FormSpace A) (i : Fin n) :
 theorem inner_stdBasis (i j : Fin n) : ⟪stdBasis A i, stdBasis A j⟫_ℝ = A.val i j := by
   simp [inner_eq_pairing, pairing_apply]
 
+/-- The inner product of `x ∈ FormSpace A` with the `i`-th standard basis vector is the `i`-th
+coordinate of `Ax`. -/
+theorem inner_stdBasis_right (x : FormSpace A) (i : Fin n) :
+    ⟪x, stdBasis A i⟫_ℝ = (A.val *ᵥ toCoords A x) i := by
+  rw [inner_eq_pairing, pairing_eq_mulVec_dotProduct, toCoords_stdBasis, dotProduct_single,
+    mul_one]
+
 /-- The Gram matrix of the standard basis of `FormSpace A` is `A`. -/
 @[simp]
 theorem gram_stdBasis : Matrix.gram ℝ (stdBasis A) = A.val := by
@@ -169,9 +176,34 @@ theorem intCast_add (v w : Fin n → ℤ) : intCast (v + w) = intCast v + intCas
 theorem intCast_neg (v : Fin n → ℤ) : intCast (-v) = -intCast v := by
   ext; simp
 
+/-- The real vector of a concatenated integer vector is the concatenation of the real vectors. -/
+@[simp]
+theorem intCast_append {m : ℕ} (u : Fin n → ℤ) (v : Fin m → ℤ) :
+    intCast (Fin.append u v) = Fin.append (intCast u) (intCast v) := by
+  ext i
+  induction i using Fin.addCases <;> simp
+
 @[simp]
 theorem intCast_sub (v w : Fin n → ℤ) : intCast (v - w) = intCast v - intCast w := by
   ext; simp
+
+/-- Casting commutes with integer scalar multiplication. Not a `simp` lemma: `simp` first rewrites
+`d • v` to `↑d * v`. -/
+theorem intCast_zsmul (d : ℤ) (v : Fin n → ℤ) : intCast (d • v) = (d : ℝ) • intCast v := by
+  ext; simp
+
+/-- The cast of the integer vector `c eᵢ` is the real vector `c eᵢ`. -/
+@[simp]
+theorem intCast_single (i : Fin n) (c : ℤ) :
+    intCast (Pi.single i c : Fin n → ℤ) = Pi.single i (c : ℝ) := by
+  ext j
+  rcases eq_or_ne j i with rfl | h <;> simp [*]
+
+@[simp]
+theorem intCast_cons (t : ℤ) (v : Fin n → ℤ) :
+    intCast (Fin.cons t v : Fin (n + 1) → ℤ) = Fin.cons (t : ℝ) (intCast v) := by
+  ext i
+  cases i using Fin.cases <;> simp
 
 /-- Casting the entries of an integer matrix commutes with multiplying an integer vector. -/
 @[simp]

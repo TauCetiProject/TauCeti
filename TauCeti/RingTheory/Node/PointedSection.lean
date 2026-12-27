@@ -336,6 +336,31 @@ theorem det_sectionMatrix : (sectionMatrix γ δ s t).det = 0 := by
   rw [sectionMatrix_def, BinaryQuadraticForm.det_sectionMatrix, eval_coordX_coordY,
     eval_nodeForm_map, sub_self]
 
+/-- The expanded determinant relation `cb + da = 0` of the pointed node. -/
+theorem coordX_sub_mul_add_coordY_sub_mul_eq_zero :
+    (coordX γ δ s t - algebraMap A _ s) *
+        (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) +
+      (coordY γ δ s t - algebraMap A _ t) *
+        (algebraMap A _ δ * coordY γ δ s t + algebraMap A _ δ * algebraMap A _ t +
+          algebraMap A _ γ * coordX γ δ s t) = 0 := by
+  have h := det_sectionMatrix γ δ s t
+  simp [sectionMatrix_def, Matrix.det_fin_two] at h
+  linear_combination h
+
+/-- Multiplying an element of the section ideal by `b = u + s + γt` gives a multiple of
+`d = v - t`. -/
+theorem coordY_sub_dvd_mul_sectionIdeal (j : sectionIdeal γ δ s t) :
+    coordY γ δ s t - algebraMap A _ t ∣
+      (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) *
+        (j : PointedNodeRing γ δ s t) := by
+  obtain ⟨j, hj⟩ := j
+  rw [sectionIdeal_def, Ideal.mem_span_pair] at hj
+  obtain ⟨x, y, rfl⟩ := hj
+  refine ⟨y * (coordX γ δ s t + algebraMap A _ s + algebraMap A _ γ * algebraMap A _ t) -
+    x * (algebraMap A _ δ * coordY γ δ s t + algebraMap A _ δ * algebraMap A _ t +
+      algebraMap A _ γ * coordX γ δ s t), ?_⟩
+  linear_combination x * coordX_sub_mul_add_coordY_sub_mul_eq_zero γ δ s t
+
 /-- On the pointed node ring the node-section factorization becomes `Φ * Ψ = 0`. -/
 theorem sectionMatrix_mul_adjugate :
     sectionMatrix γ δ s t * (sectionMatrix γ δ s t).adjugate = 0 := by

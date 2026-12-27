@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Reflection
 import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 
 /-!
@@ -18,7 +20,8 @@ distinct nodes, `TauCeti.coxeterOrder (A i j * A j i)` (`2, 3, 4, 6` for
 `A i j * A j i = 0, 1, 2, 3`) when `A i j * A j i < 4`, and `0` (Mathlib's encoding of `∞`)
 otherwise. This file characterizes the infinite entries off the diagonal: they are exactly the
 pairs whose Cartan product lies outside `{0, 1, 2, 3}`, that is, for a nonnegative Cartan product,
-the pairs with `4 ≤ A i j * A j i`.
+the pairs with `4 ≤ A i j * A j i`. It also proves the Coxeter relation `(r₁ r₂)^mᵢⱼ = 1` for two
+reflections whose cross values are the entries `aᵢⱼ`, `aⱼᵢ`, over any commutative ring.
 
 This file also exports the rank-two Chebyshev nonnegativity inequalities attached to an integer
 `c : ℤ` and its Coxeter order `coxeterOrder c`: over any ordered commutative ring `R`, the
@@ -31,6 +34,10 @@ when `3 < c`).
 * `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff_not_mem`,
   `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff`: characterization of the
   infinite (`0`) entries of `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix A`.
+* `TauCeti.cartan_product_cases`: a Cartan product in `[0, 4)` is `0`, `1`, `2` or `3`.
+* `TauCeti.reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix`: two reflections
+  whose cross values are entries of `A` satisfy the Coxeter relation of
+  `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix A`.
 * `TauCeti.chebyshevS_eval_sub_two_nonneg`, `TauCeti.chebyshevS_sub_one_eval_sub_two_nonneg`,
   `TauCeti.chebyshevS_add_sub_one_eval_sub_two_nonneg`: nonnegativity of rescaled Chebyshev
   evaluations at `(c : R) - 2` below the rank-two Coxeter bound.
@@ -72,6 +79,46 @@ theorem coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff {i j : I} (hij 
   rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff_not_mem A hij]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   omega
+
+omit [DecidableEq I] in
+/-- A Cartan product in `[0, 4)` of entries vanishing together is one of `0`, `1`, `2`, `3`, the
+first only when both entries vanish. -/
+theorem cartan_product_cases {i j : I} (hzero : A i j = 0 ↔ A j i = 0)
+    (h0 : 0 ≤ A i j * A j i) (h4 : A i j * A j i < 4) :
+    (A i j = 0 ∧ A j i = 0) ∨ A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by
+  rcases eq_or_ne (A i j * A j i) 0 with h | h
+  · have hij0 : A i j = 0 := (mul_eq_zero.mp h).elim id hzero.mpr
+    exact .inl ⟨hij0, hzero.mp hij0⟩
+  · omega
+
+/-- **The Coxeter relation for two reflections.** Let `r₁ z = z − f(z) x` and `r₂ z = z − g(z) y`
+be reflections of a module over a commutative ring, whose cross values `f(y) = aᵢⱼ` and
+`g(x) = aⱼᵢ` are two entries of an integer matrix `A` that vanish together. Then
+`(r₁ r₂)^mᵢⱼ = 1` for the entry `mᵢⱼ` of `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix A`. -/
+theorem reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix {R M : Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] {i j : I} (hij : i ≠ j)
+    (hzero : A i j = 0 ↔ A j i = 0) {x y : M} {f g : Module.Dual R M} (hf : f x = 2)
+    (hg : g y = 2) (hfy : f y = A i j) (hgx : g x = A j i) :
+    (Module.reflection hf * Module.reflection hg) ^
+      coxeterMatrixOfGeneralizedCartanMatrix A i j = 1 := by
+  rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_ne A hij]
+  split_ifs with h4
+  swap
+  · exact pow_zero _
+  have hc : f y * g x = ((A i j * A j i : ℤ) : R) := by rw [hfy, hgx, Int.cast_mul]
+  rcases lt_or_ge (A i j * A j i) 0 with hneg | hnonneg
+  · rw [coxeterOrder_eq_zero_iff.mpr
+      (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega), pow_zero]
+  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases A hzero hnonneg h4
+  · rw [hij0, zero_mul, coxeterOrder_zero]
+    exact Module.reflection_mul_reflection_pow_two_eq_one hf hg
+      (by rw [hfy, hij0, Int.cast_zero]) (by rw [hgx, hji0, Int.cast_zero])
+  · rw [h, coxeterOrder_one]
+    exact Module.reflection_mul_reflection_pow_three_eq_one hf hg (by rw [hc, h, Int.cast_one])
+  · rw [h, coxeterOrder_two]
+    exact Module.reflection_mul_reflection_pow_four_eq_one hf hg (by rw [hc, h]; norm_num)
+  · rw [h, coxeterOrder_three]
+    exact Module.reflection_mul_reflection_pow_six_eq_one hf hg (by rw [hc, h]; norm_num)
 
 end CoxeterMatrixEntries
 

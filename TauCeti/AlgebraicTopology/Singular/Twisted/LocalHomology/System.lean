@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
-public import TauCeti.Analysis.Convex.Parallel
-import TauCeti.Topology.OpenPartialHomeomorph.Ball
+import TauCeti.AlgebraicTopology.LocalCoefficient.Chart
 
 /-!
 # The local homology system with local coefficients
@@ -47,7 +45,8 @@ A thickening `V` of `K` in `φ.target` is still star-convex about `φ x`
 (`StarConvex.thickening`), so straight lines to `φ x` contract the part `U` of the source of `φ`
 lying over `V` onto `x`
 (`OpenPartialHomeomorph.starConvexHomotopy`), and the restriction of `L` to `U` is the constant
-system with fibre `L_x` (`TauCeti.LocalCoefficientSystem.pullbackIsoConstantOfHomotopy`).
+system with fibre `L_x` (`TauCeti.LocalCoefficientSystem.pullbackIsoConstantOfHomotopy`); this
+is `TauCeti.LocalCoefficientSystem.exists_iso_constant_of_isCompact`.
 Relative homology modulo the complement of a set only sees the coefficients near its closure
 (`TopPair.twistedHomologyComplIsoOfRestrictIso`), and these identifications commute with
 restriction, so the restriction for `L` is the restriction for the constant system `L_x`. That is
@@ -87,27 +86,8 @@ theorem isIso_twistedHomologyComplRestriction_symm_image (φ : OpenPartialHomeom
     IsIso (L.twistedHomologyComplRestriction
       (singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩ : {x} ⊆ φ.symm '' K) k) := by
   have hxS : ({x} : Set M) ⊆ φ.symm '' K := singleton_subset_iff.2 ⟨φ x, hxK, φ.left_inv hx⟩
-  -- The part `U` of the source of `φ` over a star-convex thickening `V` of `K` inside the target.
-  obtain ⟨δ, hδ, hδK⟩ := hKc.exists_cthickening_subset_open φ.open_target hKφ
-  have hVt : thickening δ K ⊆ φ.target := (thickening_subset_cthickening δ K).trans hδK
-  let U : Set (TopCat.of M) := φ.source ∩ φ ⁻¹' thickening δ K
-  have hU : IsOpen U := φ.isOpen_inter_preimage isOpen_thickening
-  have hKU : closure (φ.symm '' K) ⊆ U := by
-    rw [(hKc.image_of_continuousOn (φ.continuousOn_symm.mono hKφ)).isClosed.closure_eq]
-    rintro _ ⟨z, hz, rfl⟩
-    refine ⟨φ.map_target (hKφ hz), ?_⟩
-    rw [Set.mem_preimage, φ.right_inv (hKφ hz)]
-    exact self_subset_thickening hδ K hz
-  -- On `U`, straight lines to `φ x` identify `L` with the constant system at its fibre over `x`.
-  let N := L.obj (FundamentalGroupoid.mk (X := TopCat.of M) x)
-  let H := φ.starConvexHomotopy hx (hK.thickening δ) hVt
-    (g := (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, TopCat.of M)))
-    fun z ↦ z.property
-  let e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of U, TopCat.of M))).obj L ≅
-      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N) :=
-    pullbackIsoConstantOfHomotopy H L ≪≫ (pullbackConstantIso _ N).symm
+  -- Near `φ.symm '' K`, `L` is identified with a constant system with some fibre `N`.
+  obtain ⟨U, hU, hKU, N, ⟨e⟩⟩ := exists_iso_constant_of_isCompact L φ hK hKc hKφ hxK
   -- So the restriction for `L` is the restriction of local homology with coefficients in `N`.
   have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
     hU hKU hxS e k

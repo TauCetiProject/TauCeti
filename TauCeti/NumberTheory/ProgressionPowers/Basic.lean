@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Data.Int.Progression
 public import TauCeti.NumberTheory.Padics.PadicVal.Int
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Perfect powers in primitive arithmetic progressions
@@ -21,11 +22,17 @@ The strict three-term progression triples `progressionTriples k` index the tripl
 `(n + i d, n + j d, n + h d)` that are themselves in arithmetic progression, `i + h = 2 j`; each
 such triple of terms gives a Frey curve.
 
+The equal-sum quadruples `equalSumQuadruples k` index the outer pairs `(j₁, j₂)` and inner pairs
+`(i₁, i₂)`, `j₁ < i₁ ≤ i₂ < j₂`, with `i₁ + i₂ = j₁ + j₂`. The products of the corresponding terms
+(`progressionPairProduct`) then differ by `κ d²`, where
+`κ = j₁ j₂ - i₁ i₂` (`quadrupleKappa`) is negative and less than `k²` in absolute value; each such
+quadruple gives a second Frey curve.
+
 The predicates `PrimitiveSolution.H` and `PrimitiveSolution.HPlus` impose a
 `Real.exp` lower bound on the exponent and successive lower bounds on the length.
 
 See M. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
-sums*, Lemma 3.1.
+sums*, Lemma 3.1 and §§3.1–3.2.
 -/
 
 public section
@@ -146,5 +153,128 @@ theorem progressionTriples_eq_empty_iff : progressionTriples k = ∅ ↔ k ≤ 2
   · ext ⟨i, j, h⟩
     simp only [mem_progressionTriples, Finset.notMem_empty, iff_false]
     omega
+
+/-- The quadruples `(j₁, i₁, i₂, j₂)` of indices below `k` with `j₁ < i₁ ≤ i₂ < j₂` and
+`i₁ + i₂ = j₁ + j₂`: an outer pair and an inner pair of indices with equal sums. The inner indices
+may coincide. -/
+def equalSumQuadruples (k : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ) :=
+  (Finset.range k ×ˢ Finset.range k ×ˢ Finset.range k ×ˢ Finset.range k).filter
+    fun q ↦ q.1 < q.2.1 ∧ q.2.1 ≤ q.2.2.1 ∧ q.2.2.1 < q.2.2.2 ∧ q.2.1 + q.2.2.1 = q.1 + q.2.2.2
+
+variable {j₁ i₁ i₂ j₂ : ℕ}
+
+@[simp]
+theorem mem_equalSumQuadruples :
+    (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k ↔
+      j₁ < k ∧ i₁ < k ∧ i₂ < k ∧ j₂ < k ∧ j₁ < i₁ ∧ i₁ ≤ i₂ ∧ i₂ < j₂ ∧ i₁ + i₂ = j₁ + j₂ := by
+  simp [equalSumQuadruples, and_assoc]
+
+/-- The inner and outer index pairs of an equal-sum quadruple have equal sums. -/
+theorem add_eq_of_mem_equalSumQuadruples (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
+    i₁ + i₂ = j₁ + j₂ :=
+  ((mem_equalSumQuadruples ..).mp hm).2.2.2.2.2.2.2
+
+theorem equalSumQuadruples_mono : Monotone equalSumQuadruples := by
+  intro k K hk ⟨j₁, i₁, i₂, j₂⟩
+  simp only [mem_equalSumQuadruples]
+  omega
+
+/-- There are equal-sum quadruples below `k` exactly when `k ≥ 3`. -/
+@[simp]
+theorem equalSumQuadruples_eq_empty_iff : equalSumQuadruples k = ∅ ↔ k ≤ 2 := by
+  refine ⟨fun he ↦ not_lt.mp fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · have : (0, 1, 1, 2) ∈ equalSumQuadruples k := by
+      rw [mem_equalSumQuadruples]
+      omega
+    simp [he] at this
+  · ext ⟨j₁, i₁, i₂, j₂⟩
+    simp only [mem_equalSumQuadruples, Finset.notMem_empty, iff_false]
+    omega
+
+/-- The only equal-sum quadruple below `3` is `(0, 1, 1, 2)`. -/
+theorem equalSumQuadruples_three : equalSumQuadruples 3 = {(0, 1, 1, 2)} := by
+  decide
+
+/-- The signed product difference `κ = j₁ j₂ - i₁ i₂` of the outer and inner index pairs of a
+quadruple `(j₁, i₁, i₂, j₂)`. -/
+def quadrupleKappa (j₁ i₁ i₂ j₂ : ℕ) : ℤ := j₁ * j₂ - i₁ * i₂
+
+theorem quadrupleKappa_def : quadrupleKappa j₁ i₁ i₂ j₂ = j₁ * j₂ - i₁ * i₂ :=
+  (rfl)
+
+/-- For index pairs with equal sums, `κ = -(i₁ - j₁) (i₂ - j₁)`. -/
+theorem quadrupleKappa_eq_neg_mul_of_add_eq (hs : i₁ + i₂ = j₁ + j₂) :
+    quadrupleKappa j₁ i₁ i₂ j₂ = -(((i₁ : ℤ) - j₁) * ((i₂ : ℤ) - j₁)) := by
+  have hs' : (i₁ : ℤ) + i₂ = j₁ + j₂ := by exact_mod_cast hs
+  rw [quadrupleKappa_def]
+  linear_combination -(j₁ : ℤ) * hs'
+
+variable (n d) in
+/-- The product `t_r t_s` of the terms at two indices `r` and `s`. For an equal-sum quadruple
+`(j₁, i₁, i₂, j₂)` it gives the outer product `A = t_{j₁} t_{j₂}` and the inner product
+`B = t_{i₁} t_{i₂}`. -/
+def progressionPairProduct (r s : ℕ) : ℤ := n.progressionTerm d r * n.progressionTerm d s
+
+theorem progressionPairProduct_def {r s : ℕ} :
+    progressionPairProduct n d r s = n.progressionTerm d r * n.progressionTerm d s :=
+  (rfl)
+
+/-- **The product relation of index pairs with equal sums.** The outer and inner products differ
+by `κ d²`: `A - B = t_{j₁} t_{j₂} - t_{i₁} t_{i₂} = κ d²`. -/
+theorem progressionPairProduct_sub_progressionPairProduct (hs : i₁ + i₂ = j₁ + j₂) :
+    progressionPairProduct n d j₁ j₂ - progressionPairProduct n d i₁ i₂ =
+      quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
+  rw [progressionPairProduct_def, progressionPairProduct_def,
+    n.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq d
+      hs.symm, quadrupleKappa_def]
+
+/-- The product of the terms at two indices below the length of a primitive solution is
+nonzero. -/
+theorem PrimitiveSolution.progressionPairProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
+    {r s : ℕ} (hr : r < k) (hs : s < k) : progressionPairProduct n d r s ≠ 0 := by
+  rw [progressionPairProduct_def]
+  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hr) (hS.progressionTerm_ne_zero hs)
+
+/-- At a prime at least the progression length, the exponent of a primitive progression power
+divides the valuation of the product of the terms at any two indices below the length. -/
+theorem dvd_padicValInt_progressionPairProduct (h : n.gcd d = 1)
+    (hprod : ∏ j ∈ Finset.range k, n.progressionTerm d j = y ^ ℓ) (hp : q.Prime) (hq : k ≤ q)
+    {r s : ℕ} (hr : r < k) (hs : s < k) :
+    ℓ ∣ padicValInt q (progressionPairProduct n d r s) := by
+  rw [progressionPairProduct_def]
+  rcases eq_or_ne (n.progressionTerm d r) 0 with h₀ | h₀
+  · simp [h₀]
+  rcases eq_or_ne (n.progressionTerm d s) 0 with h₁ | h₁
+  · simp [h₁]
+  have := Fact.mk hp
+  rw [padicValInt.mul h₀ h₁]
+  exact dvd_add (dvd_padicValInt_progressionTerm h hprod hp hq hr)
+    (dvd_padicValInt_progressionTerm h hprod hp hq hs)
+
+/-- The signed product difference of an equal-sum quadruple is negative. -/
+theorem quadrupleKappa_neg (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
+    quadrupleKappa j₁ i₁ i₂ j₂ < 0 := by
+  obtain ⟨-, -, -, -, hj, hi, -, hs⟩ := (mem_equalSumQuadruples ..).mp hm
+  rw [quadrupleKappa_eq_neg_mul_of_add_eq hs, neg_neg_iff_pos]
+  exact mul_pos (by omega) (by omega)
+
+/-- The signed product difference of an equal-sum quadruple is nonzero. -/
+theorem quadrupleKappa_ne_zero (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
+    quadrupleKappa j₁ i₁ i₂ j₂ ≠ 0 :=
+  (quadrupleKappa_neg hm).ne
+
+/-- The signed product difference of an equal-sum quadruple below `k` is less than `k²` in
+absolute value. -/
+theorem abs_quadrupleKappa_lt (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
+    |quadrupleKappa j₁ i₁ i₂ j₂| < (k : ℤ) ^ 2 := by
+  rw [abs_of_neg (quadrupleKappa_neg hm), quadrupleKappa_def]
+  obtain ⟨-, hi₁, hi₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
+  have h1 : (i₁ : ℤ) < k := by exact_mod_cast hi₁
+  have h2 : (i₂ : ℤ) < k := by exact_mod_cast hi₂
+  have hlt : (i₁ : ℤ) * i₂ < k ^ 2 := by
+    rw [sq]
+    exact mul_lt_mul'' h1 h2 (by positivity) (by positivity)
+  have : (0 : ℤ) ≤ j₁ * j₂ := by positivity
+  linarith
 
 end TauCeti.ProgressionPowers

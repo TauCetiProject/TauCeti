@@ -137,7 +137,7 @@ theorem ofPath_smul_mem_vertexComponent {a b : Q} (p : _root_.Quiver.Path a b) (
 theorem ofPath_smul_eq_zero_of_ne_of_mem_vertexComponent {a b c : Q} (p : _root_.Quiver.Path a b)
     (h : c ≠ a) {x : M} (hx : x ∈ vertexComponent k M c) :
     (ofPath ⟨a, b, p⟩ : pathAlgebra k Q) • x = 0 :=
-  smul_eq_zero_of_mul_eq_zero_of_mem_smul_top (ofPath_mul_vertexIdempotent_of_ne _ h)
+  smul_eq_zero_of_mul_eq_zero_of_mem_smul (ofPath_mul_vertexIdempotent_of_ne _ h)
     (by rwa [vertexComponent_def] at hx)
 
 variable (k M)

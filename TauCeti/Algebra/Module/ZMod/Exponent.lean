@@ -19,13 +19,33 @@ that divisibility, and it is what recovers the group-theoretic hypothesis from a
 that some other construction supplied. The additive form is the same statement, through
 `AddMonoid.exponent_additive`.
 
+In the other direction, the multiplicative copy of a `ZMod n`-module has exponent dividing `n`:
+the `n`-th power of each of its elements is trivial. Conversely, `Additive.zmodModule` is
+`AddCommGroup.zmodModule` for the additive copy of a commutative group written multiplicatively:
+it builds the module structure from the hypothesis `x ^ n = 1`.
+
+## Main definitions
+
+* `Additive.zmodModule`: the `ZMod n`-module structure on the additive copy of a commutative group
+  in which `x ^ n = 1` for all `x`.
+
 ## Main results
 
 * `TauCeti.exponent_dvd_of_module_zmod`: a commutative monoid whose additive copy is a
   `ZMod n`-module has exponent dividing `n`.
+* `Multiplicative.pow_eq_one_of_module_zmod`: the `n`-th power of an element of the multiplicative
+  copy of a `ZMod n`-module is trivial.
 -/
 
 public section
+
+/-- The `ZMod n`-module structure on the additive copy `Additive G` of a commutative group `G` in
+which `x ^ n = 1` for all `x`. It is `AddCommGroup.zmodModule` for `Additive G`; for `n = 0` there
+is no condition, and it is the structure of `ℤ`-module.
+See note [reducible non-instances]. -/
+abbrev Additive.zmodModule {n : ℕ} {G : Type*} [CommGroup G] (h : ∀ x : G, x ^ n = 1) :
+    Module (ZMod n) (Additive G) :=
+  AddCommGroup.zmodModule fun x ↦ by rw [← ofMul_toMul x, ← ofMul_pow, h, ofMul_one]
 
 namespace TauCeti
 
@@ -37,3 +57,10 @@ theorem exponent_dvd_of_module_zmod {n : ℕ} {W : Type*} [CommMonoid W]
     rw [ofMul_pow, ofMul_one, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]
 
 end TauCeti
+
+/-- The `n`-th power of an element of the multiplicative copy of a `ZMod n`-module is trivial,
+since `n` kills every `ZMod n`-module. -/
+theorem Multiplicative.pow_eq_one_of_module_zmod {n : ℕ} {G : Type*} [AddCommMonoid G]
+    [Module (ZMod n) G] (x : Multiplicative G) : x ^ n = 1 :=
+  Multiplicative.toAdd.injective <| by
+    rw [toAdd_pow, toAdd_one, ← Nat.cast_smul_eq_nsmul (ZMod n), ZMod.natCast_self, zero_smul]

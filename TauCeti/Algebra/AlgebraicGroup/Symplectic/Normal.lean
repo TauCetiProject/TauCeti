@@ -56,19 +56,11 @@ theorem isCentral_of_isNormal_of_isReduced
   let e := pointsMulEquiv k m (A := K)
   have hS := CommHopfAlgCat.quotientPointsSubgroup_normal H I hn (CommAlgCat.of k K)
   let _ : (S.map e.toMonoidHom).Normal := hS.map _ e.surjective
-  have hpS : S ≠ ⊤ := by
-    intro ht
-    apply hp
-    have : IsReduced (CommHopfAlgCat.quotient H (⊥ : HopfIdeal k H)) :=
-      (Ideal.isRadical_iff_quotient_reduced (⊥ : Ideal H)).mp (Ideal.isRadical_bot (R := H))
-    exact le_bot_iff.mp (HopfIdeal.le_of_quotientPointsSubgroup_le (K := K) (J := ⊥) (I := I)
-      (le_top.trans ht.ge))
+  have hpS : S ≠ ⊤ := fun ht ↦
+    hp (HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (K := K) (I := I) ht)
   have hpM : S.map e.toMonoidHom ≠ ⊤ := fun ht ↦
     hpS (Subgroup.map_injective e.injective (ht.trans (Subgroup.map_equiv_top e).symm))
-  obtain ⟨a, ha⟩ := ({0, 1, -1} : Finset K).exists_notMem
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  have hperfect := GLSymplecticFin.commutator_eq_top (m := m) ha.1
-    (fun h ↦ (sq_eq_one_iff.mp h).elim ha.2.1 ha.2.2)
+  have hperfect := GLSymplecticFin.commutator_eq_top_of_infinite (m := m) (K := K)
   have hcenter := GLSymplecticFin.le_center_of_normal_of_ne_top hperfect _ hpM
   apply (CommHopfAlgCat.centerDefiningIdeal_le_iff H I).mp
   apply HopfIdeal.le_of_quotientPointsSubgroup_le (K := K)

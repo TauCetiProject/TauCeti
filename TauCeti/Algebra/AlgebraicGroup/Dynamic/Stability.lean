@@ -129,15 +129,7 @@ theorem IsCocharacterStable.pointsHom_mul_mul_inv_mem (hI : I.IsCocharacterStabl
         (CommAlgCat.of R A) := by
   -- Specialize generic conjugation along the evaluation `T ↦ t`.
   set e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have ht : Units.map e.toMonoidHom (LaurentPolynomial.genericUnit A) = t := by
-    ext
-    simp [e]
-  have he : e.comp (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) = AlgHom.id R A := by
-    ext a
-    simp [e]
-  have hmap := mapValue_conjugate l e g
-  rw [ht, he, AlgHom.mapValue_id, MonoidHom.id_apply] at hmap
-  rw [← hmap]
+  rw [← l.mapValue_laurentEval_conjugate t g]
   exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I e
     (hI.conjugate_mem hg)
 

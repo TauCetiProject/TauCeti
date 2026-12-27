@@ -28,6 +28,11 @@ ordinary map that is locally diffeomorphic and injective on a compact closed sou
 the forward bound `‖v‖ ≤ C * ‖df v‖` on the open source ball gives a preimage in that
 open ball with the same radial distance bound.
 
+For maps from a reference manifold into targets indexed by a filter, the
+images of the radius-`R` ball eventually cover the target balls of any positive radius `r`
+when the injective local-diffeomorphism and lower tangent norm bounds hold eventually
+with factor `R / r`, the radius `R` is positive, and the closed reference ball is compact.
+
 This is the local coverage argument used in pointed geometric convergence, adapted from
 [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture), with
 [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions) as a
@@ -36,7 +41,7 @@ supporting formalization reference.
 
 public section
 
-open Bundle Function Manifold Set
+open Bundle Filter Function Manifold Metric Set
 open scoped ContDiff ENNReal Manifold Topology NNReal
 
 namespace PartialDiffeomorph
@@ -228,3 +233,47 @@ theorem eball_subset_image_eball_of_norm_le_mul_norm_mfderiv {f : M → N}
   exact ⟨x, hx, hxy⟩
 
 end IsLocalDiffeomorphOn
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {A : Type*} {N : A → Type*} [∀ a, PseudoEMetricSpace (N a)]
+  [∀ a, ChartedSpace K (N a)]
+  [∀ a, RiemannianBundle (fun y : N a ↦ TangentSpace J y)]
+  [∀ a, IsRiemannianManifold J (N a)]
+
+/-- The images of a fixed ball of positive radius `R` eventually contain the target balls of
+positive radius `r` if the closed reference ball is compact and the maps are eventually
+injective local diffeomorphisms whose inverse tangent norm is bounded by `R / r`.
+The target manifolds may vary with the index. -/
+theorem eventually_eball_subset_image_ball_of_norm_le_mul_norm_mfderiv
+    {l : Filter A} (f : ∀ a, M → N a) (p : M) {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
+    (hcompact : IsCompact (closedBall p R))
+    (hcomp : ∀ᶠ a in l,
+      IsLocalDiffeomorphOn I J 1 (f a) (closedBall p R) ∧
+      InjOn (f a) (closedBall p R) ∧
+      ∀ x ∈ ball p R, ∀ v : TangentSpace I x, ‖v‖ ≤ (R / r) * ‖mfderiv I J (f a) x v‖) :
+    ∀ᶠ a in l, eball (f a p) (ENNReal.ofReal r) ⊆ f a '' ball p R := by
+  let C : ℝ≥0 := ⟨R / r, (div_pos hR hr).le⟩
+  have hCval : (C : ℝ) = R / r := rfl
+  have hC₀ : C ≠ 0 := NNReal.coe_ne_zero.1 (div_pos hR hr).ne'
+  have hmul : (C : ℝ) * r = R := div_mul_cancel₀ _ hr.ne'
+  have hscale : (C : ℝ≥0∞) * ENNReal.ofReal r = ENNReal.ofReal R := by
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg, hmul]
+  filter_upwards [hcomp] with a ⟨hf, hi, hnorm⟩
+  have hclosed : closedEBall p (ENNReal.ofReal R) = closedBall p R :=
+    closedEBall_ofReal hR.le
+  have hcover := IsLocalDiffeomorphOn.eball_subset_image_eball_of_norm_le_mul_norm_mfderiv
+    (f := f a) (p := p) (R := ENNReal.ofReal R) (r := ENNReal.ofReal r) (C := C)
+    (by rwa [hclosed]) (by rwa [hclosed]) hC₀
+    (by rwa [hclosed]) hscale.le
+    (by simpa only [eball_ofReal, hCval] using hnorm)
+  simpa only [eball_ofReal] using hcover
+
+end TauCeti

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The symplectic similitude group `GSp`
@@ -35,9 +38,11 @@ determinant: `γᵀ J γ = det(γ) • J` (`Matrix.transpose_mul_J_mul_eq_det_sm
 
 The multiplier condition can be written as `γ J γᵀ = c • J` or as `γᵀ J γ = c • J`
 (`TauCeti.GSp.mem_iff'`); the inverse of a similitude is `-c⁻¹ • J γᵀ J`
-(`TauCeti.GSp.coe_inv_eq_neg_smul_J_mul_transpose_mul_J`). A ring morphism `f : R →+* S` induces
-`TauCeti.GSp.map l f`, the restriction of `Matrix.GeneralLinearGroup.map`, and the multiplier
-commutes with it; this is the reduction map used to define congruence level subgroups.
+(`TauCeti.GSp.coe_inv_eq_neg_smul_J_mul_transpose_mul_J`), and the entries of `J γᵀ J` are those of
+`γ` at the swapped and transposed positions up to sign (`Matrix.J_mul_transpose_mul_J_apply`). A
+ring morphism `f : R →+* S` induces `TauCeti.GSp.map l f`, the restriction of
+`Matrix.GeneralLinearGroup.map`, and the multiplier commutes with it; this is the reduction map used
+to define congruence level subgroups.
 
 ## Main definitions
 
@@ -53,6 +58,8 @@ commutes with it; this is the reduction map used to define congruence level subg
 
 ## Main results
 
+* `Matrix.J_mul_transpose_mul_J_apply`: the entries of `J Aᵀ J`, those of `A` at the swapped and
+  transposed positions up to sign.
 * `TauCeti.GSp.mul_J_mul_transpose` and `TauCeti.GSp.transpose_mul_J_mul`: the defining
   identities `γ J γᵀ = c(γ) • J` and `γᵀ J γ = c(γ) • J`.
 * `TauCeti.GSp.mem_iff_exists_smul`: an invertible matrix scaling `J` by any scalar is a
@@ -60,6 +67,9 @@ commutes with it; this is the reduction map used to define congruence level subg
   an entry of `γ J γᵀ`.
 * `TauCeti.GSp.map_mem_iff`: along an injective ring morphism, similitudes are detected after
   change of value ring.
+* `TauCeti.GSp.apply_swap_eq_zero_of_forall_apply_eq_zero`: a similitude that maps `e_a` to a
+  multiple of `e_b` maps the orthogonal complement of `e_a` into that of `e_b`;
+  `TauCeti.GSp.apply_swap_mem_of_forall_apply_mem` is the same statement modulo an ideal.
 * `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group;
   `TauCeti.GSp.range_ofSymplecticGroup` states the same for `TauCeti.GSp.ofSymplecticGroup`.
 * `TauCeti.GSp.multiplier_surjective`: the multiplier is surjective.
@@ -78,6 +88,23 @@ commutes with it; this is the reduction map used to define congruence level subg
 public section
 
 open Matrix
+
+namespace Matrix
+
+variable {l : Type*} [DecidableEq l] [Fintype l] {R : Type*} [CommRing R]
+
+/-- **The entries of `J Aᵀ J`**: the `(a, b)` entry is `-sgn(a) sgn(b) A_{b.swap, a.swap}`, where
+`b.swap` and `a.swap` are the coordinates paired with `b` and `a` and the signs are those of
+`TauCeti.Symplectic.coordSign`. This is the entrywise form of
+`Matrix.J_mul_transpose_single_mul_J`. -/
+theorem J_mul_transpose_mul_J_apply (A : Matrix (l ⊕ l) (l ⊕ l) R) (a b : l ⊕ l) :
+    (J l R * Aᵀ * J l R) a b =
+      -((TauCeti.Symplectic.coordSign a * TauCeti.Symplectic.coordSign b : ℤ) : R) *
+        A b.swap a.swap := by
+  rcases a with x | x <;> rcases b with y | y <;>
+    simp [Matrix.mul_apply, J, Fintype.sum_sum_type, Matrix.one_apply]
+
+end Matrix
 
 namespace TauCeti
 
@@ -172,6 +199,28 @@ theorem coe_ofMatrix (A : Matrix (l ⊕ l) (l ⊕ l) R) (c : Rˣ)
     (h : A * J l R * Aᵀ = (c : R) • J l R) :
     ((ofMatrix A c h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = A :=
   (rfl)
+
+/-- **Similitudes preserve orthogonality.** If a similitude `M` maps `e_a` to a multiple of `e_b`,
+then it maps the orthogonal complement of `e_a` into that of `e_b`: the row of `M` with index
+`b.swap` vanishes outside `a.swap`. -/
+theorem apply_swap_eq_zero_of_forall_apply_eq_zero {M : GSp l R} {a b : l ⊕ l}
+    (hM : ∀ k, k ≠ b → ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) k a = 0) {e : l ⊕ l}
+    (he : e ≠ a.swap) : ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) b.swap e = 0 := by
+  have hu : IsUnit (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) b a) := by
+    have h := congrFun (congrFun (Units.inv_mul (M : GL (l ⊕ l) R)) a) a
+    rw [Matrix.mul_apply, Finset.sum_eq_single b
+      (fun k _ hk ↦ mul_eq_zero_of_right _ (hM k hk)) (by simp), Matrix.one_apply_eq] at h
+    exact IsUnit.of_mul_eq_one_right _ h
+  -- The `(a, e)` entry of `Mᵀ J M = c • J` reads `± M_{b, a} M_{b.swap, e} = 0`.
+  obtain ⟨c, hc⟩ := mem_iff'.1 M.property
+  have h := congrFun (congrFun hc a) e
+  rw [Matrix.smul_apply, J_apply_eq_zero_of_ne_swap l R he, smul_zero, Matrix.mul_assoc,
+    Matrix.mul_apply] at h
+  simp only [Matrix.transpose_apply] at h
+  rw [Finset.sum_eq_single b (fun k _ hk ↦ mul_eq_zero_of_left (hM k hk) _) (by simp),
+    hu.mul_right_eq_zero, Matrix.mul_apply, Finset.sum_eq_single b.swap (fun k _ hk ↦ by
+      rw [J_apply_eq_zero_of_ne_swap l R hk, zero_mul]) (by simp)] at h
+  rcases b with b | b <;> simpa [J] using h
 
 variable (l R) in
 /-- Every symplectic matrix is a similitude, with multiplier `1`. -/
@@ -451,6 +500,37 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
 theorem multiplier_map [Nonempty l] (f : R →+* S) (M : GSp l R) :
     multiplier l S (map l f M) = Units.map f (multiplier l R M) :=
   multiplier_eq_iff.2 (map_mul_J_mul_transpose_map_eq_smul f (mul_J_mul_transpose M))
+
+/-- **Similitudes preserve orthogonality modulo an ideal**: if, modulo `I`, a similitude `M` maps
+`e_a` to a multiple of `e_b`, then modulo `I` the row of `M` with index `b.swap` vanishes outside
+`a.swap`. For `I = 0` this is `TauCeti.GSp.apply_swap_eq_zero_of_forall_apply_eq_zero`. -/
+theorem apply_swap_mem_of_forall_apply_mem {I : Ideal R} {M : GSp l R} {a b : l ⊕ l}
+    (hM : ∀ k, k ≠ b → ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) k a ∈ I) {e : l ⊕ l}
+    (he : e ≠ a.swap) : ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) b.swap e ∈ I := by
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using
+    apply_swap_eq_zero_of_forall_apply_eq_zero (M := map l (Ideal.Quotient.mk I) M) (b := b)
+      (fun k hk ↦ by simpa [Ideal.Quotient.eq_zero_iff_mem] using hM k hk) he
+
+/-- Let `M` and `N` be similitudes that, modulo an ideal `I`, stabilise the line of `e_{a.swap}`.
+Modulo `I²`, only two of the terms `M_{a, k} N_{k, a.swap}` contribute to the entry of `M N` at
+`(a, a.swap)`, those for `k = a` and `k = a.swap`. -/
+theorem mul_apply_swap_sub_mem_sq {I : Ideal R} {M N : GSp l R} {a : l ⊕ l}
+    (hM : ∀ k, k ≠ a.swap → ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) k a.swap ∈ I)
+    (hN : ∀ k, k ≠ a.swap → ((N : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) k a.swap ∈ I) :
+    (((M * N : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a a.swap -
+      (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a a *
+          ((N : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a a.swap +
+        ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a a.swap *
+          ((N : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) a.swap a.swap) ∈ I ^ 2 := by
+  have ha : a.swap ≠ a := by rcases a with a | a <;> simp
+  rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply,
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ a),
+    ← Finset.add_sum_erase _ _ (Finset.mem_erase.2 ⟨ha, Finset.mem_univ a.swap⟩), ← add_assoc,
+    add_sub_cancel_left, pow_two]
+  refine Ideal.sum_mem _ fun k hk ↦ Ideal.mul_mem_mul ?_ (hN k (Finset.ne_of_mem_erase hk))
+  -- `M` preserves orthogonality modulo `I`, so its `a`-th row vanishes modulo `I` outside `a`.
+  simpa using apply_swap_mem_of_forall_apply_mem hM (e := k)
+    (by simpa using Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hk))
 
 /-- The Siegel cocharacter commutes with change of value ring. -/
 @[simp]

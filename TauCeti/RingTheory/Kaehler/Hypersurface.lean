@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.FittingIdeal.Content
 import TauCeti.RingTheory.FittingIdeal.Matrix
-import Mathlib.RingTheory.Kaehler.Polynomial
+import TauCeti.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -167,7 +167,7 @@ theorem exists_basis_kaehlerDifferential_quotient {κ₁ κ₂ : Type*}
     rw [Derivation.liftKaehlerDifferential_comp_D, ← Ideal.Quotient.mkₐ_eq_mk K]
     simp only [δ]
     rw [Derivation.liftOfSurjective_apply]
-    simp [← hb, Finsupp.single_apply]
+    simp [← hb, Finsupp.single_apply, eq_comm]
   have hli : LinearIndependent (P ⧸ J) v := by
     rw [linearIndependent_iff']
     intro s c hc j hj
@@ -214,8 +214,8 @@ theorem _root_.Module.Basis.mem_span_range_sq_of_D_mem {ι : Type*} {x : ι → 
     have h := b.mem_smul_top_iff.mp hDg j
     simp only [Finsupp.sum, map_sum, Derivation.leibniz, ← hb, map_add, map_smul,
       Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, Finset.sum_add_distrib,
-      Finsupp.coe_add, Finsupp.coe_finsetSum, Finsupp.coe_smul, Pi.add_apply, Finset.sum_apply,
-      Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff, ne_eq, hj,
+      FunLike.coe_add, FunLike.coe_sum, FunLike.coe_smul, Pi.add_apply, Finset.sum_apply,
+      Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff, ne_eq, hj,
       not_false_eq_true, ↓reduceIte, Pi.smul_apply] at h
     exact (I.add_mem_iff_left (Ideal.sum_mem _ fun i _ ↦ I.mul_mem_right _ (hx i))).mp h
   rw [sq]
@@ -299,12 +299,10 @@ open Polynomial in
 theorem fittingIdeal_kaehlerDifferential_adjoinRoot {R : Type*} [CommRing R] (f : R[X]) :
     fittingIdeal (AdjoinRoot f) Ω[AdjoinRoot f⁄R] 0 =
       Ideal.span {AdjoinRoot.mk f (derivative f)} := by
-  let b : Module.Basis Unit R[X] Ω[R[X]⁄R] :=
-    (Module.Basis.singleton Unit R[X]).map (polynomialEquiv R).symm
-  have h := fittingIdeal_kaehlerDifferential_quotient_span_singleton (K := R) f b
+  have h := fittingIdeal_kaehlerDifferential_quotient_span_singleton (K := R) f
+    (polynomialBasis R)
   simp only [Fintype.card_unit, tsub_self, Ideal.map_span, Module.Basis.coord_apply,
-    Module.Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply, polynomialEquiv_D,
-    Module.Basis.singleton_repr, Set.range_const, Set.image_singleton, b] at h
+    polynomialBasis_repr_apply, Set.range_const, Set.image_singleton] at h
   -- `AdjoinRoot f` is by definition the quotient `R[X] ⧸ (f)`, with quotient map `AdjoinRoot.mk f`.
   exact h
 

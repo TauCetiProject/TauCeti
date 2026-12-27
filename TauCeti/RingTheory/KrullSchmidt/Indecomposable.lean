@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.LinearAlgebra.End.Basic
+public import TauCeti.Order.Superfluous
 public import TauCeti.RingTheory.LocalRing.Basic
+
+import TauCeti.Algebra.Module.Submodule.Superfluous
 
 /-!
 # Indecomposable modules and Fitting's lemma
@@ -37,6 +40,8 @@ local-endomorphism-ring theorem. Both are supplied here.
   together, are indecomposable together.
 * `TauCeti.isIndecomposableModule_iff_isIndecomposableModule_of_algebraMap_surjective`:
   indecomposability is unchanged by restricting scalars along a surjective algebra map.
+* `TauCeti.isIndecomposableModule_of_isSuperfluous_ker`: a surjection onto a simple module
+  with superfluous kernel has indecomposable source.
 * `TauCeti.IsIndecomposableModule.bijective_of_bijective_comp`: a split injection into an
   indecomposable module is an isomorphism, that is, if `g ∘ₗ f` is bijective and the module `f`
   lands in is indecomposable, then `f` is bijective.
@@ -223,6 +228,24 @@ theorem IsSimpleModule.isIndecomposableModule [IsSimpleModule A M] :
   · refine Or.inr ?_
     have hdisj : Disjoint (⊤ : Submodule A M) P := hN ▸ hNP.disjoint
     simpa using hdisj
+
+/-- The source of a surjection onto a simple module is indecomposable if the kernel is
+superfluous. -/
+theorem isIndecomposableModule_of_isSuperfluous_ker {S : Type w} [AddCommGroup S] [Module A S]
+    [IsSimpleModule A S] {p : M →ₗ[A] S}
+    (hp : Function.Surjective p) (hker : IsSuperfluous (LinearMap.ker p)) :
+    IsIndecomposableModule A M := by
+  have := IsSimpleModule.nontrivial A S
+  have : Nontrivial M := hp.nontrivial
+  refine isIndecomposableModule_of_forall_isCompl fun N Q hNQ ↦ ?_
+  by_contra! h
+  have hN : N ≠ ⊤ := fun htop ↦ h.2 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hQ : Q ≠ ⊤ := fun htop ↦ h.1 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hle : N ⊔ Q ≤ LinearMap.ker p :=
+    sup_le (le_ker_of_ne_top_of_isSuperfluous_ker hker hN)
+      (le_ker_of_ne_top_of_isSuperfluous_ker hker hQ)
+  rw [hNQ.sup_eq_top] at hle
+  exact hker.ne_top (top_le_iff.mp hle)
 
 /-- An indecomposable semisimple module is simple. -/
 theorem IsIndecomposableModule.isSimpleModule [IsSemisimpleModule A M]

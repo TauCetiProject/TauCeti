@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Opposite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Rank-one Kostant bases for the full Chevalley lattice
@@ -40,10 +41,8 @@ private noncomputable def rankOneIndices (s : Fin 2 ≃ ι) : Fin (r + 2) ≃ (F
   (finCongr (by omega : r + 2 = 1 + (r + 1))).trans <|
     finSumFinEquiv.symm.trans <|
       ((Equiv.refl (Fin 1)).sumCongr (finSumFinEquiv.symm : Fin (r + 1) ≃ _)).trans <|
-        (Equiv.sumAssoc (Fin 1) (Fin r) (Fin 1)).symm.trans <|
-          ((Equiv.sumComm (Fin 1) (Fin r)).sumCongr (Equiv.refl (Fin 1))).trans <|
-            (Equiv.sumAssoc (Fin r) (Fin 1) (Fin 1)).trans <|
-              (Equiv.refl (Fin r)).sumCongr (finSumFinEquiv.trans s)
+        (Equiv.sumLeftComm (Fin 1) (Fin r) (Fin 1)).trans <|
+          (Equiv.refl (Fin r)).sumCongr (finSumFinEquiv.trans s)
 
 omit [Finite ι] in
 private theorem rankOneIndices_symm_inl (s : Fin 2 ≃ ι) (j : Fin r) :

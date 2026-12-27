@@ -50,12 +50,14 @@ theorem splitHeckeOperator_conjPlace_apply {ϖ : w.adicCompletionIntegers E}
         (minusculeDiag π n j)⁻¹ v := by
   have hw' := conjPlace_conjPlace_ne hw
   let e := adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)
-  let e₀ := e.restrict (w.adicCompletionIntegers E) (w.conjPlace.adicCompletionIntegers E)
-    (fun _ ↦ (adicCompletionCongr_mem_adicCompletionIntegers_iff _).symm)
+  let e₀ := adicCompletionIntegersCongr w w.conjPlace (complexConj E).toRingEquiv
+    (valuation_conjPlace w)
   let π' := Units.map e.toMonoidHom π
   have hϖ' : Irreducible (e₀ ϖ) := hϖ.map e₀
-  -- The coercions of the restricted ring equivalence and mapped unit both apply `e`.
-  have hπ' : algebraMap _ (w.conjPlace.adicCompletion E) (e₀ ϖ) = π' := congrArg e hπ
+  have hπ' : algebraMap _ (w.conjPlace.adicCompletion E) (e₀ ϖ) = π' := by
+    rw [ValuationSubring.algebraMap_apply, coe_adicCompletionIntegersCongr_apply, ←
+      ValuationSubring.algebraMap_apply, hπ]
+    simp [π', e]
   have hη : proj E (Fin n) w.conjPlace
       (ofSplitPlace E (Fin n) w hw (minusculeDiag π n j)⁻¹) = minusculeDiag π' n j := by
     rw [proj_conjPlace_ofSplitPlace, minusculeDiag_def, minusculeDiag_def, ← map_inv,
@@ -81,11 +83,9 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
       B (ρ (ofSplitPlace E (Fin n) w hw g) x) (ρ' (ofSplitPlace E (Fin n) w hw g) y) = B x y) :
     B (ρ.splitHeckeOperator w hw j v) v' =
       B v (ρ'.splitHeckeOperator w.conjPlace (conjPlace_conjPlace_ne hw) j v') := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (w.adicCompletionIntegers E)
-  let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
-    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
-  rw [splitHeckeOperator_eq hw ρ hϖ (π := π) rfl, splitHeckeOperator_conjPlace_apply hw hϖ
-    (π := π) rfl j hv', doubleCosetOperator_def, doubleCosetOperator_def]
+  obtain ⟨ϖ, π, hϖ, hπ, hT⟩ := ρ.exists_splitHeckeOperator_eq hw
+  rw [hT, splitHeckeOperator_conjPlace_apply hw hϖ hπ j hv',
+    doubleCosetOperator_def, doubleCosetOperator_def]
   set O := w.adicCompletionIntegers E
   set K := integralGL O (w.adicCompletion E) (Fin n)
   set η := minusculeDiag π n j

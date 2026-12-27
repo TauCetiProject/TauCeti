@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.Algebra.Bialgebra.Primitive
 
 /-!
@@ -108,6 +109,9 @@ monomial `xⁿ`. -/
 noncomputable def coeff (n : ℕ) : SymmetricAlgebra R R →ₗ[R] R :=
   (monomialBasis R).coord n
 
+/-- The `n`-th coefficient functional is the `n`-th coordinate of the basis of monomials. -/
+theorem coeff_eq_coord (n : ℕ) : coeff R n = (monomialBasis R).coord n := (rfl)
+
 @[simp]
 theorem coeff_pow (m n : ℕ) :
     coeff R n ((ι R R 1 : SymmetricAlgebra R R) ^ m) = if m = n then 1 else 0 := by
@@ -122,10 +126,25 @@ theorem coeff_zero_eq_counit :
   simp only [Bialgebra.counitAlgHom_apply, SymmetricAlgebra.counit_ι]
   cases n <;> simp
 
+/-- Under the identification `SymmetricAlgebra.equivPolynomial` of the coordinate algebra of `𝔾ₐ`
+with the polynomial algebra, the `n`-th coefficient functional is the coefficient of `Xⁿ`. -/
+theorem coeff_equivPolynomial (n : ℕ) (a : SymmetricAlgebra R R) :
+    (equivPolynomial a).coeff n = coeff R n a := by
+  have h : Polynomial.lcoeff R n ∘ₗ (equivPolynomial (R := R)).toLinearMap = coeff R n :=
+    (monomialBasis R).ext fun m ↦ by simp [Polynomial.coeff_X_pow, eq_comm]
+  exact congr($h a)
+
+/-- **The coefficients of a product in the coordinate algebra of `𝔾ₐ`**: the coefficient of `xⁿ`
+in `a * b` is the sum of the products of the coefficient of `xⁱ` in `a` with the coefficient of
+`xʲ` in `b`, over `i + j = n`. -/
+theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
+    coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
+  simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
+
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th
 coefficient. -/
-private theorem coeff_comp_tensorComponent_comp_comul (i j : ℕ) :
+theorem coeff_comp_tensorComponent_comp_comul (i j : ℕ) :
     coeff R i ∘ₗ _root_.LinearMap.tensorComponent (coeff R j) ∘ₗ
         Coalgebra.comul (R := R) (A := SymmetricAlgebra R R) =
       ((i + j).choose i) • coeff R (i + j) := by
@@ -152,6 +171,28 @@ private theorem coeff_comp_tensorComponent_comp_comul (i j : ℕ) :
     · have : mn.2 ≠ j := fun hmj => hn (by omega)
       simp [hmi, this]
     · simp [hmi]
+
+variable {R} in
+/-- The coordinates of a tensor `t ∈ M ⊗ R[x]` in the monomial basis are its contractions with
+the coefficient functionals. -/
+theorem _root_.TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply
+    {M : Type*} [AddCommMonoid M] [Module R M] (t : M ⊗[R] SymmetricAlgebra R R) (n : ℕ) :
+    TensorProduct.equivFinsuppOfBasisRight (monomialBasis R) t n =
+      _root_.LinearMap.tensorComponent (coeff R n) t := by
+  rw [TensorProduct.equivFinsuppOfBasisRight_apply, _root_.LinearMap.tensorComponent_def, coeff,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+variable {R} in
+/-- **The coefficient functionals separate tensors**: two elements of `M ⊗ R[x]` with the same
+contraction against every coefficient functional are equal. -/
+theorem tensor_eq_of_forall_tensorComponent_coeff_eq {M : Type*} [AddCommMonoid M] [Module R M]
+    {s t : M ⊗[R] SymmetricAlgebra R R}
+    (h : ∀ n, _root_.LinearMap.tensorComponent (coeff R n) s =
+      _root_.LinearMap.tensorComponent (coeff R n) t) :
+    s = t :=
+  (TensorProduct.equivFinsuppOfBasisRight (monomialBasis R)).injective <| Finsupp.ext fun n ↦ by
+    rw [TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply,
+      TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, h n]
 
 end MonomialBasis
 
@@ -207,9 +248,8 @@ noncomputable def coactDecomposition : V →ₗ[R] (ℕ →₀ V) :=
 @[simp]
 theorem coactDecomposition_apply (v : V) (n : ℕ) :
     coactDecomposition R V v n = coactComponent R V n v := by
-  simp only [coactDecomposition, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.equivFinsuppOfBasisRight_apply, coactComponent_apply,
-    LinearMap.tensorComponent_def, coeff]
+  rw [coactDecomposition, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TensorProduct.equivFinsuppOfBasisRight_additiveGroupMonomialBasis_apply, coactComponent_apply]
 
 /-- The coaction is recovered from its divided-power components: `ρ v = ∑ₙ Nₙ v ⊗ xⁿ`. -/
 theorem coact_eq_sum (v : V) :

@@ -88,7 +88,8 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace X M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
   {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {e : M → F}
 
@@ -189,7 +190,7 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
     (h₀.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le J₁ J₂ hJ₁ hJ₂ hG hH
       hGs hHs hGB hHB hΔ hu hx harea hfl htop (iUnion_subset hUS))
 
-omit [CompactSpace M] in
+omit [I.Boundaryless] [CompactSpace M] in
 /-- On one solution of the continuation family for neck positions `L` with `T ≤ L q` and
 `c ≤ L q`, the energy densities of the pieces at the long-neck end are nonnegative and integrable:
 on a measurable window `Ω ⊆ S_T` the energy density for the pair-of-pants perturbation of `G`, and

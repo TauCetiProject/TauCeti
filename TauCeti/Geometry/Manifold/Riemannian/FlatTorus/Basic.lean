@@ -58,6 +58,7 @@ and it satisfies `IsRiemannianManifold`. This follows the construction of the ro
   `TauCeti.FlatTorus.exists_eventuallyEq_sub_of_mem_atlas`: the inverse of a chart is the
   projection, and the projection read in a chart is locally a translation by a lattice vector.
 * `TauCeti.FlatTorus.hasMFDerivAt_mk`: the differential of the projection is the identity of `ℝⁿ`.
+* `TauCeti.FlatTorus.mfderiv_vadd`: the translations by the lattice have derivative the identity.
 * `TauCeti.FlatTorus.inner_mfderiv_mk`, `TauCeti.FlatTorus.norm_mfderiv_mk`,
   `TauCeti.FlatTorus.norm_tangentSpace_mk`: the flat metric is the Euclidean inner product.
 * `TauCeti.FlatTorus.isLocalRiemannianIsometry_mk`: the projection is a local isometry.
@@ -162,9 +163,10 @@ closed unit ball is one. -/
 theorem successiveMin_lattice (h : 0 < finrank ℝ (ℝ^n)) :
     ZLattice.successiveMin (lattice n) (ConvexBody.closedUnitBall (ℝ^n)) ⟨0, h⟩ = 1 := by
   have hn : 0 < n := by rwa [finrank_euclideanSpace_fin] at h
-  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n) h
-    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   have hb0 : EuclideanSpace.single (⟨0, hn⟩ : Fin n) ((1 : ℤ) : ℝ) ≠ 0 := by simp
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm (lattice n)
+    ((lattice n).ne_bot_iff.2 ⟨_, single_mem_lattice ⟨0, hn⟩ 1, hb0⟩) h
+    fun _ hx hx0 ↦ one_le_norm_of_mem_lattice hx hx0)
   simpa using ZLattice.firstMinimum_le_norm (lattice n) h (single_mem_lattice ⟨0, hn⟩ 1) hb0
 
 end FlatTorus
@@ -324,6 +326,14 @@ theorem hasMFDerivAt_mk (x : ℝ^n) :
 theorem mfderiv_mk (x : ℝ^n) :
     mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (mk : (ℝ^n) → FlatTorus n) x = ContinuousLinearMap.id ℝ (ℝ^n) :=
   (hasMFDerivAt_mk x).mfderiv
+
+/-- A translation of `ℝⁿ` by a vector of the integer lattice has derivative the identity. -/
+theorem mfderiv_vadd (l : lattice n) (x : ℝ^n) :
+    mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (l +ᵥ · : (ℝ^n) → ℝ^n) x = ContinuousLinearMap.id ℝ (ℝ^n) := by
+  have ht : (l +ᵥ · : (ℝ^n) → ℝ^n) = fun u ↦ (l : ℝ^n) + u :=
+    funext fun u ↦ by rw [Submodule.vadd_def, vadd_eq_add]
+  rw [ht]
+  exact ((hasFDerivAt_id x).const_add (l : ℝ^n)).hasMFDerivAt.mfderiv
 
 /-- **The flat metric is the Euclidean inner product**: the differential of the projection
 preserves inner products. -/

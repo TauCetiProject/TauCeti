@@ -42,7 +42,11 @@ analogues on `X_φ` of the admissible almost complex structures of Hutchings and
 `J ↦ J_X` is a homeomorphism onto its image for the `C^n` topologies
 (`TauCeti.SmoothMappingTorus.isEmbedding_blockOfCompatible_frameTopology`), the set of block
 structures is contractible for the `C^n` topology on `C^n` almost complex structures on `X_φ`
-(`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_frameTopology`). So
+(`TauCeti.SmoothMappingTorus.contractibleSpace_compatibleBlockStructures_frameTopology`). Every
+smooth almost complex structure sending `∂_s` to `T` and compatible with `Ω` preserves `V`
+(`TauCeti.SmoothMappingTorus.apply_mem_suspensionVerticalSubspace`) and is, at every regularity
+`n`, one of these block structures
+(`TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`). So
 choices of such structures can always be joined, and families of them deformed to a given one,
 through block structures with `ω_v`-compatible vertical part, continuously in every `C^n` topology.
 
@@ -72,6 +76,8 @@ without σ-compactness of `M`.
   `contractibleSpace_tameComplexStructures_suspensionVertical_frameTopology` and
   `contractibleSpace_compatibleComplexStructures_suspensionVertical_frameTopology`: the `ω_v`-tame
   and the `ω_v`-compatible `C^n` complex structures on `V` form contractible spaces.
+* `TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`: a smooth almost complex
+  structure sending `∂_s` to `T` and compatible with `Ω` is such a block structure.
 * `TauCeti.SmoothMappingTorus.blockOfCompatible_apply_inj`: two block structures agree at a point
   exactly when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isEmbedding_blockOfCompatible_frameTopology`: taking block
@@ -201,6 +207,43 @@ theorem mem_compatibleBlockStructures_iff {hσn : σ.IsNondegenerate}
             (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)),
         J.toEndomorphism = blockSection φ S :=
   Iff.rfl
+
+/-- **Smooth block structures compatible with `Ω` have compatible vertical part.** Let `σ` be
+nondegenerate. A smooth almost complex structure `J` on `X_φ` which sends `∂_s` to the suspension
+vector field `T` and is compatible with `Ω = ds ∧ dt + σ_v` preserves the vertical bundle `V`;
+viewed as a `C^n` almost complex structure, it is the block structure of an `ω_v`-compatible `C^n`
+complex structure on `V`. -/
+theorem toContMDiff_mem_compatibleBlockStructures (hσn : σ.IsNondegenerate)
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hs : ∀ q, J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hc : (suspensionForm φ σ hσ).Compatible J) :
+    J.toContMDiff n ∈ compatibleBlockStructures (hσ := hσ) φ n hσn := by
+  have hT q := apply_symm_zero_timeVectorField (J := J) (hs q)
+  have hV q ξ (hξ : ξ ∈ suspensionVerticalSubspace φ q) :=
+    apply_mem_suspensionVerticalSubspace (hs q) (hc.invariant.apply q) hξ
+  obtain ⟨S, hS⟩ := (exists_eq_blockSection_iff J.toEndomorphism).2 ⟨hs, hT, hV⟩
+  -- The vertical part `S` acts as `J` on vertical vectors.
+  have hSJ (q : UnitAddCircle × SmoothMappingTorus φ) (v : suspensionVerticalSubspace φ q) :
+      (S q v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) = J q v := by
+    rw [← blockSection_apply_of_mem S q v.property, ← hS]
+  let K : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q) :=
+    { toFun := fun q ↦ S q
+      comp_self := fun q ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext <| by
+        rw [ContinuousLinearMap.comp_apply, hSJ, hSJ, SmoothAlmostComplexStructure.apply_apply,
+          neg_apply, ContinuousLinearMap.id_apply, Submodule.coe_neg]
+      continuous := S.contMDiff.continuous }
+  -- `J` is the block structure of `K`, so its compatibility with `Ω` restricts to `V`.
+  have hJK : J = blockAlmostComplexStructure φ K S.contMDiff :=
+    (eq_blockAlmostComplexStructure_iff K S.contMDiff J).2 ⟨hs, fun q ξ hξ ↦ (hSJ q ⟨ξ, hξ⟩).symm⟩
+  refine ⟨⟨fun q ↦ S q, S.contMDiff.of_le (WithTop.coe_le_coe.2 le_top)⟩,
+    Bundle.mem_compatibleComplexStructures (J := K) (fun _ ↦ rfl)
+      ((compatible_suspensionForm_blockAlmostComplexStructure_iff K S.contMDiff hσn).1
+        (hJK ▸ hc)), (eq_blockSection_iff _ _).2 ?_⟩
+  simp only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply]
+  exact ⟨hs, hT, fun q ξ hξ ↦ (hSJ q ⟨ξ, hξ⟩).symm⟩
 
 variable (φ) in
 /-- The block `C^n` almost complex structure of an `ω_v`-compatible `C^n` complex structure on the

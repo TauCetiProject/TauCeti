@@ -81,6 +81,10 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `TauCeti.differentiableAt_integral_Ioc_cpow_smul_of_isBigO`,
   `TauCeti.differentiableAt_integral_Ioi_cpow_smul_of_isBigO`: absolute convergence and
   holomorphy of the Mellin integrals over `(0, 1]` and `(1, ∞)` from power bounds.
+* `TauCeti.mellinConvergent_indicator_Ioc_of_isBigO`,
+  `TauCeti.mellinConvergent_indicator_Ioi_of_isBigO`: the half-planes of convergence of the
+  Mellin transforms of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` (DLMF
+  Table 2.5.1).
 * `TauCeti.integrableOn_Ioc_cpow_smul_of_le`, `TauCeti.continuousOn_integral_Ioc_cpow_smul`:
   absolute convergence and continuity of the Mellin integral over `(0, 1]` on a closed half-plane
   `σ ≤ Re z` where `t ^ (σ - 1) g(t)` is integrable.
@@ -96,6 +100,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `(0, ∞)` with compact positive closed support `tsupport f ∩ Ioi 0` is Mellin convergent at every
   exponent, and the Mellin transform of any function with compact positive closed support is
   entire.
+* `ContinuousLinearMap.map_mellin`: continuous linear maps commute with convergent Mellin
+  transforms.
 * `TauCeti.mellinConvergent_ofReal_of_support_inter_Ioi_subset_Icc`: a real function vanishing on
   `(0, ∞)` off a compact interval `[a, b]` with `0 < a`, with `x ↦ f x / x` integrable on
   `(0, ∞)`, converges at every exponent.
@@ -103,6 +109,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   absolute convergence and value of the Mellin transform in logarithmic coordinates.
 * `TauCeti.mellinConvergent_inv_smul_comp_inv`, `TauCeti.mellin_inv_smul_comp_inv`: the Mellin
   transform of `t⁻¹ f(t⁻¹)` at `s` is that of `f` at `1 - s`.
+* `TauCeti.mellin_sub_eq_of_one_div`: if `f (1 / t) = (ε t^k) • g(t)` on `(0, ∞)`, then
+  `mellin f (k - z) = ε • mellin g z`.
 * `TauCeti.mellinConvergent_conj_iff`, `TauCeti.mellin_conj`: the Mellin transform of
   `t ↦ conj (f t)` at `s` is the conjugate of that of `f` at `conj s`, with the same convergence.
 * `TauCeti.intervalIntegral_mul_exp_comp_exp`: logarithmic coordinates turn a finite real Mellin
@@ -192,14 +200,21 @@ theorem mellin_indicator_Ioi (f : ℝ → E) {a : ℝ} (ha : 0 ≤ a) (s : ℂ) 
     mellin ((Ioi a).indicator f) s = ∫ (u : ℝ) in Ioi a, (u : ℂ) ^ (s - 1) • f u :=
   mellin_indicator_of_subset_Ioi f measurableSet_Ioi (Ioi_subset_Ioi ha) s
 
+/-- On a measurable subset of the positive half-line the absolute moment at `Re s`
+bounds the norm of the corresponding Mellin integral. -/
+theorem norm_mellin_indicator_le_integral_rpow_mul_norm (f : ℝ → E) {u : Set ℝ}
+    (hu : MeasurableSet u) (hu₀ : u ⊆ Ioi 0) (s : ℂ) :
+    ‖mellin (u.indicator f) s‖ ≤ ∫ t in u, t ^ (s.re - 1) * ‖f t‖ := by
+  rw [mellin_indicator_of_subset_Ioi _ hu hu₀]
+  refine (norm_integral_le_integral_norm _).trans_eq ?_
+  refine setIntegral_congr_fun hu fun t ht ↦ ?_
+  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (hu₀ ht), sub_re, one_re]
+
 /-- Bound the norm of a truncated Mellin transform by the absolute moment at `Re s`.
 On the imaginary axis this is the `dt / t` mass of the kernel's norm above the cutoff. -/
 theorem norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm (f : ℝ → E) {r : ℝ} (hr : 0 ≤ r)
-    (s : ℂ) : ‖mellin ((Ioi r).indicator f) s‖ ≤ ∫ t in Ioi r, t ^ (s.re - 1) * ‖f t‖ := by
-  rw [mellin_indicator_Ioi _ hr]
-  refine (norm_integral_le_integral_norm _).trans_eq ?_
-  refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (hr.trans_lt ht), sub_re, one_re]
+    (s : ℂ) : ‖mellin ((Ioi r).indicator f) s‖ ≤ ∫ t in Ioi r, t ^ (s.re - 1) * ‖f t‖ :=
+  norm_mellin_indicator_le_integral_rpow_mul_norm f measurableSet_Ioi (Ioi_subset_Ioi hr) s
 
 /-- The Mellin transform of an upper closed-ray indicator equals the upper Mellin integral.
 The boundary point has measure zero; the cutoff may be zero. -/
@@ -536,6 +551,24 @@ theorem integrableOn_Ioi_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0)
   exact (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioi
     (Ioi_subset_Ioi zero_le_one)).mp (mellinConvergent_of_isBigO_rpow h₁ h₂ hz h₃ (sub_one_lt _))
 
+/-- **DLMF Table 2.5.1, first row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^α)` as `t → 0+`, the Mellin transform of the truncation `f₁ = (Ioc 0 1).indicator f`
+converges absolutely on `Re z > -α`. -/
+theorem mellinConvergent_indicator_Ioc_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {α : ℝ} (hf0 : f =O[𝓝[>] 0] (· ^ α)) {z : ℂ} (hz : -α < z.re) :
+    MellinConvergent ((Ioc 0 1).indicator f) z :=
+  (mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ioc Ioc_subset_Ioi_self).mpr
+    (integrableOn_Ioc_cpow_smul_of_isBigO hf (by rwa [neg_neg]) hz)
+
+/-- **DLMF Table 2.5.1, second row.** If `f` is locally integrable on `(0, ∞)` and
+`f(t) = O(t^{-b})` as `t → +∞`, the Mellin transform of the truncation
+`f₂ = (Ioi 1).indicator f` converges absolutely on `Re z < b`. -/
+theorem mellinConvergent_indicator_Ioi_of_isBigO {f : ℝ → E} (hf : LocallyIntegrableOn f (Ioi 0))
+    {b : ℝ} (hf1 : f =O[atTop] (· ^ (-b))) {z : ℂ} (hz : z.re < b) :
+    MellinConvergent ((Ioi 1).indicator f) z :=
+  (mellinConvergent_indicator_Ioi_iff zero_le_one).mpr
+    (integrableOn_Ioi_cpow_smul_of_isBigO hf hf1 hz)
+
 /-- The Mellin integral over `(0, 1]` is holomorphic on `b < Re z` when the function is locally
 integrable on `(0, ∞)` and `O(t^{-b})` as `t → 0+`. -/
 theorem differentiableAt_integral_Ioc_cpow_smul_of_isBigO (hg : LocallyIntegrableOn g (Ioi 0))
@@ -630,6 +663,12 @@ theorem mellinConvergent_iff_integrable_exp_smul (f : ℝ → E) (s : ℂ) :
     ← integrable_comp_mul_left_iff _ (neg_ne_zero.mpr one_ne_zero)]
   simp only [exp_smul_cpow_smul_comp_neg]
 
+/-- At a real parameter the logarithmic change of variables uses a real exponential weight. -/
+theorem mellinConvergent_ofReal_iff_integrable_exp_smul (f : ℝ → E) (c : ℝ) :
+    MellinConvergent f c ↔ Integrable (fun u : ℝ ↦ Real.exp (-c * u) • f (Real.exp (-u))) := by
+  rw [mellinConvergent_iff_integrable_exp_smul]
+  simp only [← Complex.ofReal_neg, ← Complex.ofReal_mul, ← ofReal_exp, Complex.coe_smul]
+
 /-- The Mellin transform in logarithmic coordinates: `𝓜f(s) = ∫_ℝ e^{-su} f(e^{-u}) du`. -/
 theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
     mellin f s = ∫ u : ℝ, cexp (-s * u) • f (Real.exp (-u)) := by
@@ -661,6 +700,19 @@ theorem mellin_inv_smul_comp_inv (f : ℝ → E) (s : ℂ) :
   have h := mellin_cpow_smul (fun t ↦ f t⁻¹) s (-1)
   simp only [cpow_neg_one] at h
   rw [h, mellin_comp_inv, neg_add, neg_neg, ← sub_eq_neg_add]
+
+/-- Substituting `t ↦ 1 / t` in a Mellin transform: if `f (1 / t) = (ε t^k) • g(t)` for `0 < t`,
+then `mellin f (k - z) = ε • mellin g z`. No convergence hypothesis is needed. -/
+theorem mellin_sub_eq_of_one_div {f g : ℝ → E} {ε : ℂ} {k : ℝ}
+    (h : ∀ t : ℝ, 0 < t → f (1 / t) = (ε * ↑(t ^ k)) • g t) (z : ℂ) :
+    mellin f (k - z) = ε • mellin g z := by
+  have h' : mellin (fun t ↦ f t⁻¹) (-(k - z)) =
+      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) := by
+    rw [mellin, mellin]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      rw [← one_div, h t ht, ofReal_cpow ht.le, mul_smul]
+  rw [← neg_neg (k - z : ℂ), ← mellin_comp_inv, h', mellin_const_smul, mellin_cpow_smul,
+    neg_sub, sub_add_cancel]
 
 /-- On `(0, ∞)` the Mellin integrand of `t ↦ conj (f t)` at `s` is the conjugate of the Mellin
 integrand of `f` at `conj s`. -/
@@ -752,6 +804,15 @@ theorem IsCompact.differentiable_mellin_of_tsupport_inter_Ioi
   · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun h ↦
       hf (MellinConvergent.locallyIntegrableOn (s := s) h)]
     exact differentiable_const 0
+
+/-- A continuous linear map commutes with the Mellin transform of a function whose Mellin
+transform converges. -/
+theorem ContinuousLinearMap.map_mellin {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (L : E →L[ℂ] F)
+    {f : ℝ → E}
+    {s : ℂ} (hf : MellinConvergent f s) : L (mellin f s) = mellin (fun t ↦ L (f t)) s := by
+  rw [mellin, mellin, ← L.integral_comp_comm hf]
+  simp only [map_smul]
 
 namespace TauCeti
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Bochner
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
+public import TauCeti.Probability.Martingale.Difference.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Haar projections on Bochner spaces
@@ -59,6 +61,23 @@ theorem haarProjection_of_pos {n : ℕ} (hn : 0 < n) : haarProjection 𝕜 E p n
     TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration (n + 1)) p volume -
       TauCeti.MeasureTheory.condExpLp 𝕜 (dyadicFiltration n) p volume := by
   simp [haarProjection, hn.ne']
+
+/-- Haar projections are the differences, including the initial value, of the
+dyadic conditional-expectation martingale that splits one parent at a time. -/
+theorem haarProjection_ae_eq_jumpDiff_condExp (n : ℕ)
+    (f : Lp E p (volume : Measure I)) :
+    haarProjection 𝕜 E p n f =ᵐ[volume]
+      fun x ↦ jumpDiff (fun j ↦ volume[f | dyadicFiltration (j + 1)]) n x := by
+  cases n with
+  | zero =>
+    simpa only [haarProjection_zero, jumpDiff_zero] using
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
+  | succ n =>
+    rw [haarProjection_of_pos (Nat.succ_pos n), sub_apply]
+    simp only [jumpDiff_succ]
+    exact Lp.coeFn_sub_ae_eq_of_ae_eq
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
+      (TauCeti.MeasureTheory.condExpLp_ae_eq (𝕜 := 𝕜) f)
 
 /-- The Haar projection is represented by the Haar function times its vector coefficient. -/
 theorem haarProjection_ae_eq (n : ℕ) (f : Lp E p (volume : Measure I)) :
@@ -132,6 +151,29 @@ theorem haarProjectionFamily_partialSum_ae_eq (s : Finset ℕ)
     (fun n ↦ (haarProjectionFamily 𝕜 E p).component n f),
     ae_all_iff.mpr (fun n ↦ haarProjection_ae_eq (𝕜 := 𝕜) n f)] with x hx h
   exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
+
+/-- A finite scalar-weighted Haar projection sum is represented by the corresponding
+weighted coefficient sum. The scalar coefficients are arbitrary. -/
+theorem haarProjectionFamily_sum_smul_component_ae_eq (s : Finset ℕ)
+    (f : Lp E p (volume : Measure I)) (a : ℕ → 𝕜) :
+    (∑ k ∈ s, a k • (haarProjectionFamily 𝕜 E p).component k f) =ᵐ[volume]
+      fun x ↦ ∑ k ∈ s, haarFun k x • a k • haarCoeff f k := by
+  refine (Lp.coeFn_fun_finsetSum s _).trans ?_
+  filter_upwards [ae_all_iff.mpr fun k ↦
+    Lp.coeFn_smul_ae_eq_of_ae_eq (a k) (haarProjection_ae_eq (𝕜 := 𝕜) k f)] with x hx
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa only [Pi.smul_apply, haarProjectionFamily_component,
+      smul_comm (a k) (_ : ℝ)] using hx k
+
+/-- Ordered Haar projection sums, including the mean component, are contractive
+in Bochner `Lᵖ` for `p ≥ 1`. -/
+theorem norm_haarProjectionFamily_partialSum_range_le
+    (f : Lp E p (volume : Measure I)) (n : ℕ) :
+    ‖(haarProjectionFamily 𝕜 E p).partialSum (Finset.range n) f‖ ≤ ‖f‖ := by
+  have hb := eLpNorm_sum_range_haarFun_smul_haarCoeff_le Fact.out (Lp.memLp f) n
+  rw [← eLpNorm_congr_ae
+    (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) (Finset.range n) f)] at hb
+  simpa only [Lp.norm_def] using ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hb
 
 /-- Ordered finite sums of the Haar projections converge strongly to the identity,
 including at exponent one. -/

@@ -39,11 +39,18 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 
 * `LaurentSeries.expand R d`: the `R`-algebra map `R⸨X⸩ → R⸨X⸩` substituting `X ↦ X ^ d`, the
   exponent embedding along `Int.mulOrderEmbedding d` (`LaurentSeries.expand_apply`).
+* `LaurentSeries.expandMonoidHom R`: these substitutions as an action of `ℕ+` by ring endomorphisms.
 * `LaurentSeries.contract`: the exponent-congruence component of a Laurent series.
 * `LaurentSeries.ramifiedEmbedding R n`: the `R`-algebra map `R⸨X⸩ → HahnSeries ℚ R` substituting
   `X ↦ t ^ (1 / n)`.
 
 ## Main results
+
+* `LaurentSeries.coeff_single_mul_expand` and `_mul_add`: exact coefficients after expansion
+  and multiplication by an integer monomial.
+* `LaurentSeries.support_single_mul_expand`: the image of the support under the index change.
+* `LaurentSeries.coeff_single_mul_expand_eq_zero_of_lt`: the transported Laurent lower bound.
+* `LaurentSeries.single_mul_expand_injective`: supported coefficients recover the input.
 
 * `LaurentSeries.coeff_expand_mul`, `LaurentSeries.coeff_expand_of_not_dvd`,
   `LaurentSeries.coeff_expand_of_lt_mul_order`: the coefficients of `expand R d f`.
@@ -62,6 +69,9 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 * `LaurentSeries.mapRingHom_frobenius_expand`: over a commutative semiring of exponential
   characteristic `d`, applying `frobenius R d` to the coefficients of `expand R d f` gives
   `f ^ (d : ℕ)`.
+* `LaurentSeries.coeff_pow_expChar_mul` computes the coefficient of `f ^ p` at each multiple
+  of the exponential characteristic `p`, including negative exponents.
+  `LaurentSeries.coeff_zero_pow_expChar` specializes this to the constant term.
 * `LaurentSeries.sum_single_mul_expand_contract`: reconstruction from congruence components.
 * `LaurentSeries.contract_eq_of_sum_eq`: uniqueness of the congruence components.
 * `LaurentSeries.contract_expand_mul`: `contract d (expand d g * h) r = g * contract d h r`.
@@ -195,6 +205,18 @@ theorem expand_expand (d e : ℕ+) (f : R⸨X⸩) :
   ext k
   simp [mul_assoc]
 
+variable (R) in
+/-- The substitutions `X ↦ X ^ d` as an action of the multiplicative monoid of positive integers on
+`R⸨X⸩` by ring endomorphisms. -/
+noncomputable def expandMonoidHom : ℕ+ →* (R⸨X⸩ →+* R⸨X⸩) where
+  toFun d := expand R d
+  map_one' := RingHom.ext fun f ↦ by simp
+  map_mul' d e := RingHom.ext fun f ↦ (expand_expand d e f).symm
+
+@[simp]
+theorem expandMonoidHom_apply (d : ℕ+) (f : R⸨X⸩) : expandMonoidHom R d f = expand R d f :=
+  (rfl)
+
 /-- Coefficientwise ring homomorphisms commute with `LaurentSeries.expand`. -/
 @[simp]
 theorem mapRingHom_expand {S : Type*} [CommSemiring S] (φ : R →+* S) (d : ℕ+) (f : R⸨X⸩) :
@@ -285,6 +307,23 @@ theorem mapRingHom_frobenius_expand (d : ℕ+) [ExpChar R d] (f : R⸨X⸩) :
       by_cases hk : k = (d : ℤ) * f.order <;> simp [hk]
     rw [map_mul, map_mul, expand_single, hsingle, expand_coe, mapRingHom_apply, map_ofPowerSeries,
       PowerSeries.map_frobenius_expand, map_pow, mul_pow, single_pow, one_pow, nsmul_eq_mul]
+
+/-- In exponential characteristic `p`, the coefficient of `X ^ (p * j)` in `f ^ p` is the
+`p`-th power of the coefficient of `X ^ j` in `f`. -/
+@[simp↓] -- Match the product before multiplication by 1 or -1 simplifies.
+theorem coeff_pow_expChar_mul (p : ℕ) [ExpChar R p] (f : R⸨X⸩) (j : ℤ) :
+    (f ^ p).coeff ((p : ℤ) * j) = f.coeff j ^ p := by
+  let d : ℕ+ := ⟨p, expChar_pos R p⟩
+  have hd : (d : ℕ) = p := by simp [d]
+  have : ExpChar R d := ExpChar.congr R p hd.symm
+  rw [← hd, ← mapRingHom_frobenius_expand d, coeff_mapRingHom, coeff_expand_mul, frobenius_def]
+
+/-- In exponential characteristic `p`, taking the constant coefficient of a Laurent series
+commutes with raising it to the `p`-th power. -/
+@[simp]
+theorem coeff_zero_pow_expChar (p : ℕ) [ExpChar R p] (f : R⸨X⸩) :
+    (f ^ p).coeff 0 = f.coeff 0 ^ p := by
+  simpa only [mul_zero] using coeff_pow_expChar_mul p f 0
 
 /-! ### Contraction by exponent congruence classes -/
 
@@ -452,6 +491,61 @@ theorem contract_single_mul_self {A : Type*} [Semiring A] (d : ℕ+) (f : A⸨X�
     contract d (single (r : ℤ) 1 * f) r = contract d f 0 := by
   ext k
   simp [coeff_single_mul]
+
+
+
+/-! ### Expansion and integer monomial shifts -/
+
+section SingleMulExpand
+
+variable {R : Type*} [CommSemiring R]
+
+/-- Exact coefficient conversion.  Unsupported residue classes are zero, while supported
+indices retain the coefficient at `(ell - z) / t`, including negative and zero indices. -/
+theorem coeff_single_mul_expand (t : ℕ+) (z ell : ℤ) (a : LaurentSeries R) :
+    (HahnSeries.single z 1 * LaurentSeries.expand R t a).coeff ell =
+      if (t : ℤ) ∣ ell - z then a.coeff ((ell - z) / t) else 0 := by
+  rw [HahnSeries.coeff_single_mul, one_mul]
+  split_ifs with h
+  · obtain ⟨n, hn⟩ := h
+    rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero),
+      LaurentSeries.coeff_expand_mul]
+  · exact LaurentSeries.coeff_expand_of_not_dvd t a h
+
+/-- A supported scalar coefficient is exactly the original coefficient. -/
+@[simp]
+theorem coeff_single_mul_expand_mul_add (t : ℕ+) (z n : ℤ) (a : LaurentSeries R) :
+    (HahnSeries.single z 1 * LaurentSeries.expand R t a).coeff ((t : ℤ) * n + z) = a.coeff n := by
+  rw [HahnSeries.coeff_single_mul, add_sub_cancel_right, one_mul,
+    LaurentSeries.coeff_expand_mul]
+
+/-- Expansion followed by a monomial shift sends the support through `n ↦ t * n + z`. -/
+theorem support_single_mul_expand (t : ℕ+) (z : ℤ) (a : LaurentSeries R) :
+    (HahnSeries.single z 1 * LaurentSeries.expand R t a).support =
+      (fun n : ℤ ↦ (t : ℤ) * n + z) '' a.support := by
+  ext l
+  rw [HahnSeries.mem_support, HahnSeries.coeff_single_mul, one_mul,
+    ← HahnSeries.mem_support, LaurentSeries.support_expand]
+  simp only [Set.mem_image, eq_sub_iff_add_eq]
+
+/-- Reindexing transports the Laurent lower bound from `a.order` to `t * a.order + z`. -/
+theorem coeff_single_mul_expand_eq_zero_of_lt (t : ℕ+) (z ell : ℤ) (a : LaurentSeries R)
+    (hell : ell < (t : ℤ) * a.order + z) :
+    (HahnSeries.single z 1 * LaurentSeries.expand R t a).coeff ell = 0 := by
+  rw [HahnSeries.coeff_single_mul, one_mul]
+  exact LaurentSeries.coeff_expand_of_lt_mul_order t (by omega)
+
+/-- The reindexing loses no coefficient information: coefficients in the supported residue class
+recover every coefficient of the original Laurent series. -/
+theorem single_mul_expand_injective (t : ℕ+) (z : ℤ) :
+    Function.Injective (fun a : LaurentSeries R ↦
+      HahnSeries.single z 1 * LaurentSeries.expand R t a) := by
+  intro a b hab
+  ext n
+  have h := congrArg (fun s : LaurentSeries R ↦ s.coeff ((t : ℤ) * n + z)) hab
+  simpa only [coeff_single_mul_expand_mul_add] using h
+
+end SingleMulExpand
 
 /-! ### Ramified levels in rational exponents -/
 

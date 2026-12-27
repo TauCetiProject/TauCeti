@@ -351,13 +351,11 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedCompari
     hbub⟩ := hacc hRC hu hfl hA harea
   refine ⟨φ, hφ, R₀, hR₀, hRφ, Z, v, m, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm, hmE,
     fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
   -- The bubble is holomorphic for the frozen structure, a smooth structure tamed by `σ`.
-  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
-    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hσc
-      (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _)
-      (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _) he he_inj
-      (hw.of_le (by simp)) hhol (hκ _) hκw hwm hwconv
-  exact ⟨ψ, c', ε, b, hψ, hε, hc', hε0, hbconv, hb, hbhol, hbS⟩
+  have hJ₀ := h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R₀
+    (equivRealProdCLM.symm z)
+  exact hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hσc hJ₀
+    (SmoothAlmostComplexStructure.almostComplexStructureAt_apply _) (hκ _)
+    (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hz)
 
 end TauCeti.SmoothTwoForm.Compatible

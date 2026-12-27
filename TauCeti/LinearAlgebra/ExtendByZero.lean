@@ -20,9 +20,11 @@ extension by zero, giving a linear equivalence with the submodule of functions v
 the range of `e`.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
 basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its first coordinate times
-`e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a set `s`, the extension of
-the restriction of a function `v` to `s` agrees with `v` on `s`, and for a finset `s` a sum over
-the coordinates of an extension by zero reduces to a sum over `s`.
+`e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a subtype, the extension
+takes the value of the coordinate on the subtype and vanishes off it
+(`Function.ExtendByZero.linearMap_val_apply`); the extension of the restriction of a function `v`
+to a set `s` agrees with `v` on `s`, and for a finset `s` a sum over the coordinates of an
+extension by zero reduces to a sum over `s`.
 -/
 
 public section
@@ -94,6 +96,14 @@ noncomputable def linearEquivRange {ι κ : Type*} {e : ι → κ} (he : Injecti
 theorem linearMap_val_apply_of_domRestrict_eq {α : Type*} {s : Set α} {g : s → M} {v : α → M}
     (hv : s.domRestrict v = g) {a : α} (ha : a ∈ s) : linearMap R M Subtype.val g a = v a := by
   rw [linearMap_apply, Function.extend_val_apply ha, ← hv, Set.domRestrict_apply]
+
+/-- Extension by zero along the inclusion of a subtype takes the value of the coordinate on the
+subtype, and vanishes off it. -/
+theorem linearMap_val_apply {α : Type*} {p : α → Prop} [DecidablePred p] (v : Subtype p → M)
+    (a : α) : linearMap R M Subtype.val v a = if h : p a then v ⟨a, h⟩ else 0 := by
+  split_ifs with h
+  · exact linearMap_apply_of_injective R Subtype.val_injective v ⟨a, h⟩
+  · exact linearMap_apply_of_notMem_range R v (by simpa using h)
 
 /-- Extension by zero along an injective index map sends the basis vector at `i` to the basis
 vector at `e i`. -/

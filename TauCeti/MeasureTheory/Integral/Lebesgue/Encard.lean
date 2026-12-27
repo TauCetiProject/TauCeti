@@ -16,24 +16,31 @@ import Mathlib.MeasureTheory.MeasurableSpace.NCard
 /-!
 # Lebesgue integrals of counting functions
 
-For a countable family of measurable predicates `P k` on a measure space, the number of indices
-`k` with `P k x` is a function of `x` with values in `ℕ∞`. Its Lebesgue integral is the sum of the
-measures of the sets `{x | P k x}`, by exchanging the sum and the integral. For a countable family
-of arbitrary sets, Markov's inequality bounds the outer measure of points in more than `k` sets
-by the sum of their outer measures divided by `k + 1`.
+For a countable family of null-measurable predicates `P k` on a measure space, the number of
+indices `k` with `P k x` is a function of `x` with values in `ℕ∞`. Its Lebesgue integral is the
+sum of the measures of the sets `{x | P k x}`, by exchanging the sum and the integral. For a
+countable family of arbitrary sets, Markov's inequality bounds the outer measure of points in
+more than `k` sets by the sum of their outer measures divided by `k + 1`.
 
 ## Main statements
 
-* `MeasureTheory.lintegral_encard_setOf_eq_tsum` and
-  `MeasureTheory.lintegral_encard_setOf_le_tsum`: `∫⁻ x, #{k | P k x} ∂μ` equals
-  `∑' k, μ {x | P k x}` for measurable predicates and is bounded above by that outer-measure sum in
-  general.
+* `MeasureTheory.lintegral_encard_setOf_eq_tsum₀`, `MeasureTheory.lintegral_encard_setOf_eq_tsum`
+  and `MeasureTheory.lintegral_encard_setOf_le_tsum`: `∫⁻ x, #{k | P k x} ∂μ` equals
+  `∑' k, μ {x | P k x}` for null-measurable (in particular measurable) predicates and is bounded
+  above by that outer-measure sum in general.
 * `MeasureTheory.measure_lt_encard_setOf_le`: the outer measure of points in more than `k` sets
   of a countable family is at most the sum of their outer measures divided by `k + 1`.
 * `MeasureTheory.measure_lt_card_filter_le`: the finite-family version using `Finset.filter`.
-* `MeasureTheory.lintegral_enat_eq_tsum` and `MeasureTheory.lintegral_enat_le_tsum`:
-  `∫⁻ x, (f x : ℝ≥0∞) ∂μ` equals `∑' k, μ {x | (k : ℕ∞) < f x}` when strict superlevel sets are
-  measurable, and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
+* `MeasureTheory.lintegral_enat_eq_tsum₀`, `MeasureTheory.lintegral_enat_eq_tsum` and
+  `MeasureTheory.lintegral_enat_le_tsum`: `∫⁻ x, (f x : ℝ≥0∞) ∂μ` equals
+  `∑' k, μ {x | (k : ℕ∞) < f x}` when strict superlevel sets are null-measurable (in particular
+  measurable), and is bounded above by `∑' k, μ {x | (k : ℕ∞) < f x}` for arbitrary `f : β → ℕ∞`.
+* `AEMeasurable.lintegral_sum_range_eq_tsum`: the weighted version for an `ℕ`-valued function `f`,
+  `∫⁻ x, ∑ i < f x, g i ∂μ = ∑' i, g i * μ {x | i < f x}`.
+* `AEMeasurable.lintegral_choose_two_eq_tsum`: the case `g i = i`, a tail-sum formula for the
+  second binomial moment, `∫⁻ x, (f x).choose 2 ∂μ = ∑' i, i * μ {x | i < f x}`.
+* `MeasureTheory.Measure.measure_Ioi_eq_tsum_singleton`: for a measure on `ℕ`, the tail
+  `ν {k | j < k}` is the sum of the masses `ν {i + j + 1}`.
 * `ENNReal.le_encard_setOf_natCast_lt`: an extended nonnegative number is at most the number of
   natural numbers below it.
 * `MeasureTheory.lintegral_le_tsum_measure_natCast_lt`: for an arbitrary `f : β → ℝ≥0∞`,
@@ -46,17 +53,24 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-/-- The mean number of indices `k` with `P k x` is `∑' k, μ {x | P k x}`. -/
-theorem lintegral_encard_setOf_eq_tsum {ι β : Type*} [Countable ι] [MeasurableSpace β]
-    (μ : Measure β) {P : ι → β → Prop} (hP : ∀ k, MeasurableSet {x | P k x}) :
+/-- The mean number of indices `k` with `P k x` is `∑' k, μ {x | P k x}`, for null-measurable
+events `{x | P k x}`. -/
+theorem lintegral_encard_setOf_eq_tsum₀ {ι β : Type*} [Countable ι] [MeasurableSpace β]
+    (μ : Measure β) {P : ι → β → Prop} (hP : ∀ k, NullMeasurableSet {x | P k x} μ) :
     ∫⁻ x, ({k | P k x}.encard : ℝ≥0∞) ∂μ = ∑' k, μ {x | P k x} := by
   have hcount : ∀ x, ({k | P k x}.encard : ℝ≥0∞) = ∑' k, {x | P k x}.indicator (fun _ => 1) x :=
     fun x => by
     rw [← ENNReal.tsum_indicator_one]
     exact tsum_congr fun k => by simp only [Set.indicator, Set.mem_ofPred_eq]
   simp_rw [hcount]
-  rw [lintegral_tsum fun k => (measurable_const.indicator (hP k)).aemeasurable]
-  simp_rw [lintegral_indicator_const (hP _), one_mul]
+  rw [lintegral_tsum fun k => aemeasurable_const.indicator₀ (hP k)]
+  simp_rw [lintegral_indicator_const₀ (hP _), one_mul]
+
+/-- The mean number of indices `k` with `P k x` is `∑' k, μ {x | P k x}`. -/
+theorem lintegral_encard_setOf_eq_tsum {ι β : Type*} [Countable ι] [MeasurableSpace β]
+    (μ : Measure β) {P : ι → β → Prop} (hP : ∀ k, MeasurableSet {x | P k x}) :
+    ∫⁻ x, ({k | P k x}.encard : ℝ≥0∞) ∂μ = ∑' k, μ {x | P k x} :=
+  lintegral_encard_setOf_eq_tsum₀ μ fun k => (hP k).nullMeasurableSet
 
 /-- For an arbitrary countable family of (not necessarily measurable) predicates `P k`, the lower
 Lebesgue integral of `#{k | P k x}` is bounded above by the sum of the outer measures
@@ -74,11 +88,19 @@ theorem lintegral_encard_setOf_le_tsum {ι β : Type*} [Countable ι] [Measurabl
     _ = ∑' k, μ {x | P k x} := tsum_congr fun k => measure_toMeasurable _
 
 /-- **Tail-sum formula for `ℕ∞`-valued functions.** The Lebesgue integral of an `ℕ∞`-valued
+function whose strict superlevel sets are null-measurable is
+`∑' k : ℕ, μ {x | (k : ℕ∞) < f x}`. -/
+theorem lintegral_enat_eq_tsum₀ {β : Type*} [MeasurableSpace β] (μ : Measure β)
+    {f : β → ℕ∞} (hf : ∀ k : ℕ, NullMeasurableSet {x | (k : ℕ∞) < f x} μ) :
+    ∫⁻ x, (f x : ℝ≥0∞) ∂μ = ∑' k : ℕ, μ {x | (k : ℕ∞) < f x} :=
+  (lintegral_congr fun _ => by simp).trans (lintegral_encard_setOf_eq_tsum₀ μ hf)
+
+/-- **Tail-sum formula for `ℕ∞`-valued functions.** The Lebesgue integral of an `ℕ∞`-valued
 function whose strict superlevel sets are measurable is `∑' k : ℕ, μ {x | (k : ℕ∞) < f x}`. -/
 theorem lintegral_enat_eq_tsum {β : Type*} [MeasurableSpace β] (μ : Measure β)
     {f : β → ℕ∞} (hf : ∀ k : ℕ, MeasurableSet {x | (k : ℕ∞) < f x}) :
     ∫⁻ x, (f x : ℝ≥0∞) ∂μ = ∑' k : ℕ, μ {x | (k : ℕ∞) < f x} :=
-  (lintegral_congr fun _ => by simp).trans (lintegral_encard_setOf_eq_tsum μ hf)
+  lintegral_enat_eq_tsum₀ μ fun k => (hf k).nullMeasurableSet
 
 /-- **Outer-measure tail-sum bound for `ℕ∞`-valued functions.** For any (not necessarily
 measurable) `f : β → ℕ∞`, the lower Lebesgue integral of `f` is bounded above by the sum of the
@@ -87,6 +109,40 @@ theorem lintegral_enat_le_tsum {β : Type*} [MeasurableSpace β] (μ : Measure �
     ∫⁻ x, (f x : ℝ≥0∞) ∂μ ≤ ∑' k : ℕ, μ {x | (k : ℕ∞) < f x} :=
   (lintegral_congr fun _ => by simp).trans_le
     (lintegral_encard_setOf_le_tsum μ fun (k : ℕ) x => (k : ℕ∞) < f x)
+
+/-- **Weighted tail-sum formula.** For an almost everywhere measurable `ℕ`-valued function `f` and
+weights `g i : ℝ≥0∞`, the integral of `∑ i < f x, g i` is the sum of the weights `g i` times the
+measures of the sets `{x | i < f x}`. The weights `g i = 1` give the integral of `f` itself. -/
+theorem _root_.AEMeasurable.lintegral_sum_range_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) (g : ℕ → ℝ≥0∞) :
+    ∫⁻ x, ∑ i ∈ Finset.range (f x), g i ∂μ = ∑' i, g i * μ {x | i < f x} := by
+  have hm (i : ℕ) : NullMeasurableSet {x | i < f x} μ := nullMeasurableSet_lt aemeasurable_const hf
+  have hsum (x : β) : ∑ i ∈ Finset.range (f x), g i =
+      ∑' i, {x | i < f x}.indicator (fun _ ↦ g i) x := by
+    rw [sum_eq_tsum_indicator]
+    exact tsum_congr fun i ↦ by simp [Set.indicator_apply]
+  simp only [hsum]
+  rw [lintegral_tsum fun i ↦ aemeasurable_const.indicator₀ (hm i)]
+  simp only [lintegral_indicator_const₀ (hm _)]
+
+/-- **Tail-sum formula for the second binomial moment.** For an almost everywhere measurable
+`ℕ`-valued function `f`, the integral of `f x * (f x - 1) / 2` is the sum over `i` of `i` times the
+measure of the set `{x | i < f x}`. -/
+theorem _root_.AEMeasurable.lintegral_choose_two_eq_tsum {β : Type*} [MeasurableSpace β]
+    {μ : Measure β} {f : β → ℕ} (hf : AEMeasurable f μ) :
+    ∫⁻ x, ((f x).choose 2 : ℝ≥0∞) ∂μ = ∑' i : ℕ, (i : ℝ≥0∞) * μ {x | i < f x} := by
+  rw [← hf.lintegral_sum_range_eq_tsum]
+  exact lintegral_congr fun x ↦ by rw [← Nat.cast_sum, Finset.sum_range_id, Nat.choose_two_right]
+
+/-- The mass that a measure on `ℕ` gives to the integers above `j` is the sum of the masses of the
+points `i + j + 1`. -/
+theorem Measure.measure_Ioi_eq_tsum_singleton (ν : Measure ℕ) (j : ℕ) :
+    ν (Set.Ioi j) = ∑' i : ℕ, ν {i + j + 1} := by
+  have hIoi : Set.Ioi j = ⋃ i : ℕ, {i + j + 1} := by
+    ext k
+    simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_singleton_iff]
+    exact ⟨fun h ↦ ⟨k - j - 1, by lia⟩, fun ⟨i, hi⟩ ↦ by lia⟩
+  rw [hIoi, measure_iUnion (fun a b hab ↦ by simpa using hab) fun i ↦ measurableSet_singleton _]
 
 /-- An extended nonnegative number `r` is at most the number of natural numbers below it. -/
 theorem _root_.ENNReal.le_encard_setOf_natCast_lt (r : ℝ≥0∞) :

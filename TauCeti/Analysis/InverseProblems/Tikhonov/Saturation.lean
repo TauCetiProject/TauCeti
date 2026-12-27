@@ -52,15 +52,6 @@ namespace TauCeti
 
 variable (K : X →L[𝕜] Y)
 
-/-- The exact-data error `w = R_α K x - x` of Tikhonov regularization solves
-`α w + K* K w = -α x`, whenever `α I + K* K` is invertible. -/
-theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ}
-    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (x : X) :
-    (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
-      -((α : 𝕜) • x) := by
-  rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
-  abel
-
 /-- For `α > 0`, `z_α = α⁻¹ (x - R_α K x)` solves `α z_α + K* K z_α = x`: it is
 `(α + K* K)⁻¹ x`. -/
 theorem smul_add_adjoint_apply_inv_smul_sub_tikhonov {α : ℝ} (hα : 0 < α) (x : X) :
@@ -177,7 +168,10 @@ private theorem exists_adjoint_apply_eq_of_isBigO {x : X}
     exact (hNmono (Nat.le_add_right n n₀)).trans
       (pow_le_pow_left₀ (norm_nonneg _) (hzb _ (Nat.le_add_left n₀ n)) 2)⟩
   obtain ⟨zl, hzl⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_dist_sq_le_sub
-    (fun m n hmn ↦ (dist_eq_norm (z n) (z m)).symm ▸ hmono m n hmn) hbdd)
+    (fun m n hmn ↦ by
+      rcases hmn.eq_or_lt with rfl | hlt
+      · simp
+      · exact (dist_eq_norm (z n) (z m)).symm ▸ hmono m n hlt) hbdd)
   -- `K* K z n = x - a n z n → x`, since `a n → 0` and `z n` is eventually bounded.
   have hsmall : Tendsto (fun n ↦ (a n : 𝕜) • z n) atTop (𝓝 0) := by
     refine squeeze_zero_norm' ((eventually_ge_atTop n₀).mono fun n hn ↦ ?_)

@@ -8,7 +8,11 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Algebra.MvPolynomial.Rename
-import TauCeti.Data.Finsupp.Single
+public import TauCeti.Combinatorics.Enumerative.Composition
+public import TauCeti.RingTheory.MvPowerSeries.Quasisymmetric
+import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.MvPowerSeries.Rename
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -53,6 +57,8 @@ alphabet `Fin d` carries compatible families of quasisymmetric polynomials to co
 ## Main results
 
 * `MvPolynomial.isQuasisymmetric_iff`: the defining condition, for downstream use.
+* `MvPowerSeries.isQuasisymmetric_coe`: a polynomial is quasisymmetric exactly when it is
+  quasisymmetric as a power series.
 * `MvPolynomial.isQuasisymmetric_iff_coeff_mapDomain`: the condition also holds for exponents that
   are allowed to vanish.
 * `MvPolynomial.isQuasisymmetric_iff_killCompl`: the form through `MvPolynomial.killCompl`.
@@ -69,6 +75,8 @@ alphabet `Fin d` carries compatible families of quasisymmetric polynomials to co
   reversing the variables commutes with setting the last variable to zero.
 * `MvPolynomial.IsQuasisymmetric.homogeneousComponent`: the homogeneous components of a
   quasisymmetric polynomial are quasisymmetric.
+* `MvPolynomial.IsQuasisymmetric.eq_of_aeval_snoc_zero_eq`: a quasisymmetric polynomial of total
+  degree at most `d` in `d + 1` variables is determined by its value at `x_d = 0`.
 
 ## References
 
@@ -88,18 +96,25 @@ variable {σ τ R S : Type*} [LinearOrder σ] [CommSemiring R] [CommSemiring S]
 
 /-- A polynomial in a linearly ordered alphabet is **quasisymmetric** when, for every sequence of
 positive exponents `a : Fin k → ℕ`, the monomial `∏ᵢ x_(φ i)^(aᵢ)` has the same coefficient for
-every order embedding `φ : Fin k ↪o σ`, that is, for every strictly increasing choice of letters. -/
+every order embedding `φ : Fin k ↪o σ`, that is, for every strictly increasing choice of letters
+(`MvPolynomial.isQuasisymmetric_iff`). This is the condition `MvPowerSeries.IsQuasisymmetric` on the
+polynomial as a power series. -/
 def IsQuasisymmetric (p : MvPolynomial σ R) : Prop :=
-  ∀ (k : ℕ) (a : Fin k → ℕ), (∀ i, 0 < a i) → ∀ φ ψ : Fin k ↪o σ,
-    p.coeff (∑ i, single (φ i) (a i)) = p.coeff (∑ i, single (ψ i) (a i))
+  (p : MvPowerSeries σ R).IsQuasisymmetric
+
+/-- A polynomial is quasisymmetric exactly when it is quasisymmetric as a power series. -/
+@[simp]
+theorem _root_.MvPowerSeries.isQuasisymmetric_coe {p : MvPolynomial σ R} :
+    (p : MvPowerSeries σ R).IsQuasisymmetric ↔ p.IsQuasisymmetric :=
+  Iff.rfl
 
 /-- The defining condition of `MvPolynomial.IsQuasisymmetric`: for positive exponents
 `a : Fin k → ℕ`, the coefficient of `∏ᵢ x_(φ i)^(aᵢ)` does not depend on the order embedding
 `φ : Fin k ↪o σ`. -/
 theorem isQuasisymmetric_iff {p : MvPolynomial σ R} :
     p.IsQuasisymmetric ↔ ∀ (k : ℕ) (a : Fin k → ℕ), (∀ i, 0 < a i) → ∀ φ ψ : Fin k ↪o σ,
-      p.coeff (∑ i, single (φ i) (a i)) = p.coeff (∑ i, single (ψ i) (a i)) :=
-  Iff.rfl
+      p.coeff (∑ i, single (φ i) (a i)) = p.coeff (∑ i, single (ψ i) (a i)) := by
+  simp only [← MvPowerSeries.isQuasisymmetric_coe, MvPowerSeries.isQuasisymmetric_iff, coeff_coe]
 
 /-- **Quasisymmetry with vanishing exponents**: a polynomial is quasisymmetric exactly when, for
 every exponent vector `s` on `Fin k`, whose entries may vanish, the coefficients at
@@ -107,23 +122,8 @@ every exponent vector `s` on `Fin k`, whose entries may vanish, the coefficients
 theorem isQuasisymmetric_iff_coeff_mapDomain {p : MvPolynomial σ R} :
     p.IsQuasisymmetric ↔ ∀ (k : ℕ) (φ ψ : Fin k ↪o σ) (s : Fin k →₀ ℕ),
       p.coeff (s.mapDomain φ) = p.coeff (s.mapDomain ψ) := by
-  refine ⟨fun hp k φ ψ s => ?_, fun hp k a _ φ ψ => ?_⟩
-  · -- Enumerate the support of `s` increasingly by `ι`; on it the exponents of `s` are positive.
-    set ι := s.support.orderEmbOfFin rfl
-    have hs : (equivFunOnFinite.symm fun i => s (ι i)).mapDomain ι = s := by
-      have hι : equivFunOnFinite.symm (fun i => s (ι i)) = s.comapDomain ι ι.injective.injOn := by
-        ext i
-        simp only [coe_equivFunOnFinite_symm, comapDomain_apply]
-      rw [hι]
-      exact mapDomain_comapDomain ι ι.injective s (by rw [Finset.range_orderEmbOfFin])
-    have key : ∀ χ : Fin k ↪o σ, s.mapDomain χ = ∑ i, single ((ι.trans χ) i) (s (ι i)) := by
-      intro χ
-      rw [← mapDomain_equivFunOnFinite_symm, RelEmbedding.coe_trans, mapDomain_comp, hs]
-    rw [key, key]
-    exact hp _ _ (fun i => Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp
-      (s.support.orderEmbOfFin_mem rfl i))) _ _
-  · rw [← mapDomain_equivFunOnFinite_symm, ← mapDomain_equivFunOnFinite_symm]
-    exact hp k φ ψ _
+  simpa only [coeff_coe] using
+    MvPowerSeries.isQuasisymmetric_coe.symm.trans MvPowerSeries.isQuasisymmetric_iff_coeff_mapDomain
 
 /-- **Quasisymmetry through `killCompl`**: a polynomial is quasisymmetric exactly when discarding
 the letters outside the range of an order embedding `φ : Fin k ↪o σ`, and renaming `x_(φ i)` to
@@ -131,7 +131,8 @@ the letters outside the range of an order embedding `φ : Fin k ↪o σ`, and re
 theorem isQuasisymmetric_iff_killCompl {p : MvPolynomial σ R} :
     p.IsQuasisymmetric ↔
       ∀ (k : ℕ) (φ ψ : Fin k ↪o σ), killCompl φ.injective p = killCompl ψ.injective p := by
-  simp only [isQuasisymmetric_iff_coeff_mapDomain, MvPolynomial.ext_iff, coeff_killCompl]
+  simp only [← MvPowerSeries.isQuasisymmetric_coe, MvPowerSeries.isQuasisymmetric_iff_killCompl,
+    MvPowerSeries.killCompl_coe, coe_inj, RelEmbedding.coe_toEmbedding]
 
 namespace IsQuasisymmetric
 
@@ -150,44 +151,49 @@ theorem killCompl_eq (hp : p.IsQuasisymmetric) {k : ℕ} (φ ψ : Fin k ↪o σ)
   isQuasisymmetric_iff_killCompl.mp hp k φ ψ
 
 @[simp]
-theorem C (r : R) : IsQuasisymmetric (C r : MvPolynomial σ R) :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ _ _ => by rw [killCompl_C, killCompl_C]
+theorem C (r : R) : IsQuasisymmetric (C r : MvPolynomial σ R) := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe, coe_C]
+  exact .C r
 
 @[simp]
 theorem zero : IsQuasisymmetric (0 : MvPolynomial σ R) := by
-  simpa only [map_zero] using C (σ := σ) (0 : R)
+  rw [← MvPowerSeries.isQuasisymmetric_coe, coe_zero]
+  exact .zero
 
 @[simp]
 theorem one : IsQuasisymmetric (1 : MvPolynomial σ R) := by
-  simpa only [map_one] using C (σ := σ) (1 : R)
+  rw [← MvPowerSeries.isQuasisymmetric_coe, coe_one]
+  exact .one
 
-theorem add (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p + q).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ => by
-    rw [map_add, map_add, hp.killCompl_eq φ ψ, hq.killCompl_eq φ ψ]
+theorem add (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p + q).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe] at hp hq ⊢
+  rw [coe_add]
+  exact hp.add hq
 
-theorem mul (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p * q).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ => by
-    rw [map_mul, map_mul, hp.killCompl_eq φ ψ, hq.killCompl_eq φ ψ]
+theorem mul (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p * q).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe] at hp hq ⊢
+  rw [coe_mul]
+  exact hp.mul hq
 
 theorem smul (r : R) (hp : p.IsQuasisymmetric) : (r • p).IsQuasisymmetric := by
-  simpa only [smul_eq_C_mul] using (C r).mul hp
+  rw [← MvPowerSeries.isQuasisymmetric_coe] at hp ⊢
+  rw [coe_smul]
+  exact hp.smul r
 
 /-- Changing the coefficients along a ring homomorphism preserves quasisymmetry. -/
 @[simp]
-theorem map (hp : p.IsQuasisymmetric) (f : R →+* S) : (map f p).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun k φ ψ => by
-    rw [killCompl_map, killCompl_map, hp.killCompl_eq φ ψ]
+theorem map (hp : p.IsQuasisymmetric) (f : R →+* S) : (map f p).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe] at hp ⊢
+  rw [coe_map]
+  exact hp.map f
 
 /-- **Discarding letters preserves quasisymmetry**: for a strictly increasing map of alphabets
 `f : τ → σ`, discarding the letters outside the range of `f` and renaming `x_(f j)` to `x_j` sends
 quasisymmetric polynomials to quasisymmetric polynomials. -/
 theorem killCompl [LinearOrder τ] (hp : p.IsQuasisymmetric) {f : τ → σ} (hf : StrictMono f) :
-    (killCompl hf.injective p).IsQuasisymmetric :=
-  isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => by
-    have h := hp.coeff_mapDomain_eq (.ofStrictMono _ (hf.comp φ.strictMono))
-      (.ofStrictMono _ (hf.comp ψ.strictMono)) s
-    simp only [OrderEmbedding.coe_ofStrictMono, mapDomain_comp] at h
-    simpa only [coeff_killCompl] using h
+    (killCompl hf.injective p).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe, ← MvPowerSeries.killCompl_coe ⟨f, hf.injective⟩]
+  exact (MvPowerSeries.isQuasisymmetric_coe.mpr hp).killCompl (by simpa using hf)
 
 /-- **Setting the last variable to zero preserves quasisymmetry**: evaluating a quasisymmetric
 polynomial in `d + 1` variables at `x_0, …, x_(d-1), 0` gives a quasisymmetric polynomial in `d`
@@ -234,9 +240,48 @@ theorem aeval_snoc_zero_rename_rev {d : ℕ} {p : MvPolynomial (Fin (d + 1)) R}
 
 /-- The homogeneous components of a quasisymmetric polynomial are quasisymmetric. -/
 theorem homogeneousComponent (hp : p.IsQuasisymmetric) (n : ℕ) :
-    (homogeneousComponent n p).IsQuasisymmetric :=
-  isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => by
-    simp only [coeff_homogeneousComponent, degree_mapDomain, hp.coeff_mapDomain_eq φ ψ s]
+    (homogeneousComponent n p).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe] at hp ⊢
+  rw [coe_homogeneousComponent]
+  exact hp.homogeneousComponent n
+
+/-- **Moving a monomial along the alphabet**: a quasisymmetric polynomial has the same coefficient
+at an exponent vector `t` of degree `n` as at the monomial `∏ᵢ x_(φ i)^(aᵢ)` of the composition
+`(a_0, …, a_(k-1))` of `t` (`Composition.ofFinsupp`), along any order embedding
+`φ : Fin k ↪o σ`. -/
+theorem coeff_eq_coeff_sum_single_ofFinsupp (hp : p.IsQuasisymmetric) {n : ℕ} {t : σ →₀ ℕ}
+    (ht : t.degree = n) (φ : Fin (Composition.ofFinsupp t ht).length ↪o σ) :
+    p.coeff t = p.coeff (∑ i, single (φ i) ((Composition.ofFinsupp t ht).blocksFun i)) := by
+  simpa only [coeff_coe] using
+    (MvPowerSeries.isQuasisymmetric_coe.mpr hp).coeff_eq_coeff_sum_single_ofFinsupp ht φ
+
+/-- **A quasisymmetric polynomial of total degree at most `d` in `d + 1` variables is determined by
+its value at `x_d = 0`.** Each of its monomials involves at most `d` letters, and by quasisymmetry
+its coefficient does not change when these letters are moved, in order, onto the first `d`
+letters. -/
+theorem eq_of_aeval_snoc_zero_eq {d : ℕ} {p q : MvPolynomial (Fin (d + 1)) R}
+    (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) (hpd : p.totalDegree ≤ d)
+    (hqd : q.totalDegree ≤ d)
+    (h : aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p =
+      aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) q) : p = q := by
+  rw [aeval_snoc_X_zero_eq_killCompl] at h
+  ext t
+  by_cases ht : t.support.card ≤ d
+  · -- Move the letters of `t` onto the first `d` letters, which survive `x_d = 0`.
+    have hk : (Composition.ofFinsupp t rfl).length ≤ d :=
+      (Composition.ofFinsupp_length t rfl).trans_le ht
+    have key (r : MvPolynomial (Fin (d + 1)) R) (hr : r.IsQuasisymmetric) :
+        r.coeff t = (MvPolynomial.killCompl (Fin.castSucc_injective d) r).coeff
+          (∑ i, single (Fin.castLE hk i) ((Composition.ofFinsupp t rfl).blocksFun i)) := by
+      rw [coeff_killCompl, mapDomain_finsetSum, hr.coeff_eq_coeff_sum_single_ofFinsupp rfl
+        ((Fin.castLEOrderEmb hk).trans Fin.castSuccOrderEmb)]
+      simp only [mapDomain_single, RelEmbedding.coe_trans, Fin.coe_castLEOrderEmb,
+        Fin.coe_castSuccOrderEmb, Function.comp_apply]
+    rw [key p hp, key q hq, h]
+  · -- Otherwise `t` has degree more than `d`, so it is a monomial of neither polynomial.
+    have hdeg : d < t.degree := (not_le.mp ht).trans_le t.card_support_le_degree
+    rw [coeff_eq_zero_of_totalDegree_lt (by simpa [degree_apply] using hpd.trans_lt hdeg),
+      coeff_eq_zero_of_totalDegree_lt (by simpa [degree_apply] using hqd.trans_lt hdeg)]
 
 end IsQuasisymmetric
 
@@ -244,8 +289,10 @@ namespace IsQuasisymmetric
 
 variable {R : Type*} [CommRing R] {p q : MvPolynomial σ R}
 
-theorem neg (hp : p.IsQuasisymmetric) : (-p).IsQuasisymmetric :=
-  isQuasisymmetric_iff_killCompl.mpr fun _ φ ψ => by rw [map_neg, map_neg, hp.killCompl_eq φ ψ]
+theorem neg (hp : p.IsQuasisymmetric) : (-p).IsQuasisymmetric := by
+  rw [← MvPowerSeries.isQuasisymmetric_coe, ← coeToMvPowerSeries.ringHom_apply] at hp ⊢
+  rw [map_neg]
+  exact hp.neg
 
 theorem sub (hp : p.IsQuasisymmetric) (hq : q.IsQuasisymmetric) : (p - q).IsQuasisymmetric := by
   simpa only [sub_eq_add_neg] using hp.add hq.neg
@@ -277,24 +324,22 @@ open MvPolynomial
 
 variable (σ R : Type*) [LinearOrder σ] [CommSemiring R]
 
-/-- The subalgebra of quasisymmetric polynomials. -/
-def quasisymmetricSubalgebra : Subalgebra R (MvPolynomial σ R) where
-  carrier := Set.ofPred IsQuasisymmetric
-  algebraMap_mem' := IsQuasisymmetric.C
-  mul_mem' := IsQuasisymmetric.mul
-  add_mem' := IsQuasisymmetric.add
+/-- The subalgebra of quasisymmetric polynomials: the polynomials that lie in the subalgebra
+`MvPowerSeries.quasisymmetricSubalgebra` of quasisymmetric power series. -/
+noncomputable def quasisymmetricSubalgebra : Subalgebra R (MvPolynomial σ R) :=
+  (MvPowerSeries.quasisymmetricSubalgebra σ R).comap (coeToMvPowerSeries.algHom R)
 
 variable {σ R}
 
 @[simp]
 theorem mem_quasisymmetricSubalgebra (p : MvPolynomial σ R) :
-    p ∈ quasisymmetricSubalgebra σ R ↔ p.IsQuasisymmetric :=
-  Iff.rfl
+    p ∈ quasisymmetricSubalgebra σ R ↔ p.IsQuasisymmetric := by
+  simp [quasisymmetricSubalgebra]
 
 /-- The symmetric polynomials form a subalgebra of the quasisymmetric polynomials. -/
 theorem symmetricSubalgebra_le_quasisymmetricSubalgebra :
     symmetricSubalgebra σ R ≤ quasisymmetricSubalgebra σ R :=
-  fun _ => IsSymmetric.isQuasisymmetric
+  fun p hp => (mem_quasisymmetricSubalgebra p).mpr (IsSymmetric.isQuasisymmetric hp)
 
 variable (σ R) in
 /-- **The quasisymmetric polynomials of degree `n`**: those polynomials in the alphabet `σ` over
@@ -307,6 +352,6 @@ conditions defining it. -/
 @[simp]
 theorem mem_quasisymmetricHomogeneousSubmodule {n : ℕ} {p : MvPolynomial σ R} :
     p ∈ quasisymmetricHomogeneousSubmodule σ R n ↔ p.IsQuasisymmetric ∧ p.IsHomogeneous n :=
-  Iff.rfl
+  and_congr_left' (mem_quasisymmetricSubalgebra p)
 
 end TauCeti

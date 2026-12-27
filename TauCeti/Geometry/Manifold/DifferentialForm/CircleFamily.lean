@@ -65,6 +65,8 @@ direction in which the normalized angle is constant, fixes the extension.
 * `TauCeti.CircleFamily.totalForm_apply_ne_zero`: the total form vanishes nowhere.
 * `TauCeti.CircleFamily.eval₂_totalForm_mfderiv_mk`: on a fiber, the total form is
   `dp(u) * dt_p(w)`.
+* `TauCeti.CircleFamily.eval₂_totalForm_eq_mul`: read through the normalization, the total form
+  is `p` times the coordinate area form of `ℝ_{>0} × AddCircle 1`.
 -/
 
 public section
@@ -401,6 +403,49 @@ theorem eval₂_totalForm_mfderiv_mk (p : PositivePeriod) (x : AddCircle (p : �
     exact hc.symm
   rw [SmoothBundleForm.eval₂_apply, coe_totalForm, RoughForm.wedge_apply_one_one, hη, hp,
     zero_mul, sub_zero]
+
+/-- **The total form in normalized coordinates.** Read through the normalization
+`N : C → ℝ_{>0} × AddCircle 1`, whose tangent spaces are `ℝ × ℝ`, the total form `dp ∧ η` at a
+point of period `p` is `p` times the coordinate area form: it pairs `v` and `w` to
+`p * (a.1 * b.2 - b.1 * a.2)`, where `a = dN(v)` and `b = dN(w)`. -/
+theorem eval₂_totalForm_eq_mul (n : ℕ∞ω) (z : CircleFamily)
+    (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+    SmoothBundleForm.eval₂ totalForm z v w =
+      z.period * ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z v).1 *
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z w).2 -
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z w).1 *
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z v).2) := by
+  rw [coe_normalization n ∞]
+  have hN : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z :=
+    (normalization ∞).contMDiff.mdifferentiableAt (by simp)
+  -- The period is the first normalized coordinate.
+  have hp (u : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+      mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
+          fun z : CircleFamily ↦ (z.period : ℝ)) z ![u] =
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z u).1 := by
+    have hfst : (fun z : CircleFamily ↦ (z.period : ℝ)) =
+        (fun q : PositivePeriod × AddCircle (1 : ℝ) ↦ (q.1 : ℝ)) ∘ normalization ∞ := by
+      funext z
+      simp
+    have hg : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ)
+        (fun q : PositivePeriod × AddCircle (1 : ℝ) ↦ (q.1 : ℝ)) (normalization ∞ z) :=
+      (contMDiff_subtypeVal.comp contMDiff_fst).mdifferentiableAt (n := 1) one_ne_zero
+    rw [mextDeriv_ofFunction_apply, hfst]
+    refine (mfderiv_comp_apply z hg hN u).trans ?_
+    rw [← mextDeriv_ofFunction_apply, mextDeriv_ofFunction_coe_fst_apply]
+  -- The angle form is the differential of the second normalized coordinate.
+  have hβ (u : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+      angleForm.val z ![u] =
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z u).2 := by
+    rw [angleForm_apply]
+    have hsnd : (fun z : CircleFamily ↦ (normalization ∞ z).2) = Prod.snd ∘ normalization ∞ :=
+      (rfl)
+    rw [hsnd, mfderiv_comp_apply z mdifferentiableAt_snd hN, mfderiv_snd]
+    -- Tangent vectors of the product are pairs.
+    rfl
+  rw [SmoothBundleForm.eval₂_apply, coe_totalForm, RoughForm.wedge_apply_one_one, hp, hp,
+    timeForm_apply, timeForm_apply, hβ, hβ]
+  ring
 
 end CircleFamily
 

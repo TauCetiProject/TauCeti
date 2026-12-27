@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Basic
+public import TauCeti.Analysis.Fourier.Multiplier.Periodic
+import TauCeti.Algebra.Polynomial.Eval.Infinity
+import TauCeti.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.Coeff.Basic
+import Mathlib.Algebra.Polynomial.Roots
+
+/-!
+# Hilbert transforms of separated frequencies
+
+An adapted mean-zero trigonometric polynomial at stage `j` has frequencies supported in
+coordinates at most `j`, with nonzero `j`-th coordinate. Substituting
+`tᵢ = rᵢ Nⁱ t`, where each `rᵢ` is a sign, makes the sign of each resulting frequency equal
+to the sign of `rⱼ kⱼ` for all sufficiently large integers `N`. A single circle Hilbert
+transform therefore acts on these restricted polynomials as the signed sum of the
+coordinate Hilbert transforms.
+
+The identities here use finite Fourier synthesis in Bochner `Lp`. They require only the
+Fourier-coefficient law of the Hilbert transform. The resulting norm estimate retains
+any bound on its mean-zero subspace; no loss from the constant projection is incurred.
+These are the algebraic identities used to transfer Hilbert estimates to adapted
+polynomials on products of circles.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
+  Springer, 2016, §5.4 (necessity of the UMD property).
+-/
+
+public noncomputable section
+
+open MeasureTheory Filter
+open AddCircle (haarAddCircle)
+open Int (periodicHilbertSymbol)
+open scoped Topology ENNReal
+
+namespace TauCeti
+
+/-- The Hilbert symbol of an integer polynomial frequency eventually equals the symbol of
+its highest nonzero coefficient. Coefficients above `j` must vanish. -/
+theorem eventually_periodicHilbertSymbol_sum_mul_pow_eq {d : ℕ} (a : Fin d → ℤ) (j : Fin d)
+    (ha : a j ≠ 0) (hupper : ∀ i, j < i → a i = 0) :
+    ∀ᶠ N : ℕ in atTop,
+      periodicHilbertSymbol (∑ i, a i * (N : ℤ) ^ (i : ℕ)) =
+        periodicHilbertSymbol (a j) := by
+  let P := Polynomial.ofFn d (fun i ↦ (a i : ℝ))
+  have hcoeff : P.coeff j = (a j : ℝ) := by simp [P]
+  have hdeg : P.natDegree = (j : ℕ) := by
+    apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+    · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+      intro m hm
+      by_cases hmd : m < d
+      · simpa [P, hmd] using congrArg (fun z : ℤ ↦ (z : ℝ)) (hupper ⟨m, hmd⟩ hm)
+      · simp [P, Nat.le_of_not_gt hmd]
+    · simpa [hcoeff] using ha
+  have hlc : P.leadingCoeff = (a j : ℝ) := by rw [Polynomial.leadingCoeff, hdeg, hcoeff]
+  have heval (N : ℕ) : P.eval (N : ℝ) = ((∑ i, a i * (N : ℤ) ^ (i : ℕ) : ℤ) : ℝ) := by
+    simp [P, Polynomial.eval_ofFn]
+  obtain ⟨B, hB⟩ := P.exists_sign_atTop
+  have ht := (tendsto_natCast_atTop_atTop :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)) atTop atTop).eventually (eventually_gt_atTop B)
+  filter_upwards [ht] with N hN
+  have hsign := hB (N : ℝ) hN
+  rw [hlc, heval] at hsign
+  simp only [sign_intCast] at hsign
+  have hsym (n : ℤ) := Int.periodicHilbertSymbol_mul 1 n
+  simp only [one_mul, Int.sign_eq_sign] at hsym
+  rw [hsym (∑ i, a i * (N : ℤ) ^ (i : ℕ)), hsym (a j), hsign]
+
+/-- For frequencies supported up to `j` with nonzero last coordinate, the Hilbert symbol
+of the separated integer frequency eventually equals its signed coordinate symbol. -/
+theorem eventually_periodicHilbertSymbol_sum_mul_pow_eq_mul {d : ℕ}
+    (r : Fin d → ℤ) (k : Fin d → ℤ) (j : Fin d)
+    (hr : r j = 1 ∨ r j = -1) (hk : k j ≠ 0)
+    (hupper : ∀ i, j < i → k i = 0) :
+    ∀ᶠ N : ℕ in atTop,
+      periodicHilbertSymbol (∑ i, k i * (r i * (N : ℤ) ^ (i : ℕ))) =
+        (r j : ℂ) * periodicHilbertSymbol (k j) := by
+  have hr0 : r j ≠ 0 := by grind
+  have h := eventually_periodicHilbertSymbol_sum_mul_pow_eq (fun i ↦ k i * r i) j
+    (mul_ne_zero hk hr0) (fun i hi ↦ by simp [hupper i hi])
+  have hrs : (r j).sign = r j := by rcases hr with h | h <;> simp [h]
+  simpa only [mul_assoc, Int.periodicHilbertSymbol_mul, hrs] using h
+
+section Transfer
+
+variable {d : ℕ} {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [CompleteSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ} [Fact (0 < T)]
+
+/-- On a finite family of adapted mean-zero polynomial frequencies, a circle Hilbert
+realization eventually agrees exactly with the signed coordinate Hilbert transforms.
+Terms may have coinciding separated frequencies; Fourier synthesis sums them automatically. -/
+theorem _root_.LinearMap.eventually_apply_sum_fourierModeLp_of_periodicHilbert
+    (H : Lp E p (haarAddCircle (T := T)) →ₗ[ℂ] Lp E p (haarAddCircle (T := T)))
+    (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
+      periodicHilbertSymbol n • AddCircle.fourierCoeff f n)
+    (r : Fin d → ℤ) (s : Finset ι) (j : ι → Fin d) (k : ι → Fin d → ℤ) (c : ι → E)
+    (hr : ∀ b ∈ s, r (j b) = 1 ∨ r (j b) = -1)
+    (hk : ∀ b ∈ s, k b (j b) ≠ 0)
+    (hupper : ∀ b ∈ s, ∀ i, j b < i → k b i = 0) :
+    ∀ᶠ N : ℕ in atTop,
+      H (∑ b ∈ s, fourierModeLp (T := T) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)) =
+        ∑ b ∈ s, fourierModeLp (T := T) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ)))
+          ((r (j b) : ℂ) • periodicHilbertSymbol (k b (j b)) • c b) := by
+  have hsym : ∀ b ∈ s, ∀ᶠ N : ℕ in atTop,
+      periodicHilbertSymbol (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) =
+        (r (j b) : ℂ) * periodicHilbertSymbol (k b (j b)) :=
+    fun b hb ↦ eventually_periodicHilbertSymbol_sum_mul_pow_eq_mul r (k b) (j b)
+      (hr b hb) (hk b hb) (hupper b hb)
+  filter_upwards [s.eventually_all.mpr hsym] with N hN
+  simp only [map_sum]
+  apply Finset.sum_congr rfl
+  intro b hb
+  rw [H.apply_fourierModeLp_of_fourierCoeff
+    (m := fun n ↦ periodicHilbertSymbol n • ContinuousLinearMap.id ℂ E)
+    (by simpa using hH), hN b hb]
+  simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, mul_smul]
+
+/-- Restricting polynomial frequencies along the separated circle curves produces a mean-zero
+polynomial for all sufficiently large parameters if each weighted frequency has a nonzero
+coordinate. -/
+theorem eventually_fourierCoeff_sum_fourierModeLp_zero
+    (r : Fin d → ℤ) (s : Finset ι) (j : ι → Fin d) (k : ι → Fin d → ℤ) (c : ι → E)
+    (hr : ∀ b ∈ s, r (j b) ≠ 0)
+    (hk : ∀ b ∈ s, k b (j b) ≠ 0) :
+    ∀ᶠ N : ℕ in atTop,
+      AddCircle.fourierCoeff
+        (∑ b ∈ s, fourierModeLp (T := T) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b) :
+          Lp E p (haarAddCircle (T := T))) 0 = 0 := by
+  have hne : ∀ b ∈ s, ∀ᶠ N : ℕ in atTop,
+      (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) ≠ 0 := by
+    intro b hb
+    let P := Polynomial.ofFn d (fun i ↦ k b i * r i)
+    have hP : P ≠ 0 := by
+      apply Polynomial.ne_zero_of_coeff_ne_zero (n := (j b : ℕ))
+      simpa [P] using mul_ne_zero (hk b hb) (hr b hb)
+    have ht : Tendsto (fun N : ℕ ↦ (N : ℤ)) atTop cofinite :=
+      tendsto_natCast_atTop_atTop.mono_right atTop_le_cofinite
+    simpa [P, Polynomial.eval_ofFn, mul_assoc] using
+        ht.eventually (Polynomial.eventually_eval_ne_zero_cofinite hP)
+  filter_upwards [s.eventually_all.mpr hne] with N hN
+  rw [← fourierCoeffCLM_apply, map_sum]
+  apply Finset.sum_eq_zero
+  intro b hb
+  rw [fourierCoeffCLM_apply, fourierCoeff_fourierModeLp]
+  simp [(hN b hb).symm]
+
+/-- Any bound for a periodic Hilbert transform on the mean-zero subspace also bounds the
+signed coordinate Hilbert output after sufficiently large integer frequency separation. -/
+theorem _root_.LinearMap.eventually_norm_sum_fourierModeLp_le_of_periodicHilbert
+    (H : Lp E p (haarAddCircle (T := T)) →ₗ[ℂ] Lp E p (haarAddCircle (T := T)))
+    (hH : ∀ f n, AddCircle.fourierCoeff (H f) n =
+      periodicHilbertSymbol n • AddCircle.fourierCoeff f n)
+    (C : ℝ) (hC : ∀ f : Lp E p (haarAddCircle (T := T)),
+      AddCircle.fourierCoeff f 0 = 0 → ‖H f‖ ≤ C * ‖f‖)
+    (r : Fin d → ℤ) (s : Finset ι) (j : ι → Fin d) (k : ι → Fin d → ℤ) (c : ι → E)
+    (hr : ∀ b ∈ s, r (j b) = 1 ∨ r (j b) = -1)
+    (hk : ∀ b ∈ s, k b (j b) ≠ 0)
+    (hupper : ∀ b ∈ s, ∀ i, j b < i → k b i = 0) :
+    ∀ᶠ N : ℕ in atTop,
+      ‖∑ b ∈ s, fourierModeLp (T := T) p (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ)))
+        ((r (j b) : ℂ) • periodicHilbertSymbol (k b (j b)) • c b)‖ ≤
+      C * ‖∑ b ∈ s, fourierModeLp (T := T) p
+        (∑ i, k b i * (r i * (N : ℤ) ^ (i : ℕ))) (c b)‖ := by
+  filter_upwards [H.eventually_apply_sum_fourierModeLp_of_periodicHilbert
+    hH r s j k c hr hk hupper,
+    eventually_fourierCoeff_sum_fourierModeLp_zero (p := p) (T := T) r s j k c
+      (fun b hb ↦ by grind [hr b hb]) hk]
+    with N he hzero
+  rw [← he]
+  exact hC _ hzero
+
+end Transfer
+
+end TauCeti

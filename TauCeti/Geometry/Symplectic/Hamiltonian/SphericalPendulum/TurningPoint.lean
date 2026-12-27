@@ -20,8 +20,8 @@ On the fibre `F⁻¹(h, j)` of the energy–momentum map `F = (H, J)` of the sph
 height `z = q₃` and the vertical momentum satisfy `p₃² = 2 (h - z) (1 - z²) - j²`
 (`TauCeti.sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace`). The heights occurring in the fibre
 are therefore those `z ∈ [-1, 1]` with `z ≤ h` where this cubic radicand is nonnegative
-(`TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentum`), and the motion of the height
-turns around at its lowest and highest values `z₋` and `z₊`, the **turning points**
+(`TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentumMap`), and the motion of the
+height turns around at its lowest and highest values `z₋` and `z₊`, the **turning points**
 (`TauCeti.sphericalPendulumLowerTurningPoint`, `TauCeti.sphericalPendulumUpperTurningPoint`),
 defined as the infimum and the supremum of the heights of the fibre.
 
@@ -50,7 +50,7 @@ focus–focus value `(1, 0)`.
 
 * `TauCeti.sphericalPendulumLowerTurningPoint`, `TauCeti.sphericalPendulumUpperTurningPoint`: the
   lowest and the highest height on the fibre `F⁻¹(h, j)`.
-* `TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentum_eq_Icc`: the heights of the
+* `TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentumMap_eq_Icc`: the heights of the
   fibre form the interval `[z₋, z₊]`.
 * `TauCeti.two_mul_sub_mul_one_sub_sq_sub_sq_eq`: the factorization of the radicand.
 * `TauCeti.two_mul_sub_mul_one_sub_sq_sub_sq_pos`,
@@ -150,14 +150,14 @@ momentum `j`: the infimum of the heights `q₃` of the points of the fibre `F⁻
 energy–momentum map. -/
 noncomputable def sphericalPendulumLowerTurningPoint (h j : ℝ) : ℝ :=
   sInf ((fun x ↦ x.1 2) ''
-    (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)}))
+    (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)}))
 
 /-- The **upper turning point** `z₊` of the spherical pendulum at energy `h` and vertical angular
 momentum `j`: the supremum of the heights `q₃` of the points of the fibre `F⁻¹(h, j)` of the
 energy–momentum map. -/
 noncomputable def sphericalPendulumUpperTurningPoint (h j : ℝ) : ℝ :=
   sSup ((fun x ↦ x.1 2) ''
-    (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)}))
+    (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)}))
 
 /-- The heights `z ∈ [-1, 1]` with `z ≤ h` and `j² ≤ 2 (h - z) (1 - z²)`, which are the heights
 of the fibre over `(h, j)`. -/
@@ -169,14 +169,16 @@ private def fibreHeights (h j : ℝ) : Set ℝ :=
 theorem sphericalPendulumLowerTurningPoint_eq_sInf (h j : ℝ) :
     sphericalPendulumLowerTurningPoint h j =
       sInf {z | z ∈ Icc (-1) 1 ∧ z ≤ h ∧ j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)} := by
-  rw [sphericalPendulumLowerTurningPoint, image_apply_two_preimage_sphericalPendulumEnergyMomentum]
+  rw [sphericalPendulumLowerTurningPoint,
+    image_apply_two_preimage_sphericalPendulumEnergyMomentumMap]
 
 /-- The upper turning point is the supremum of the heights `z ∈ [-1, 1]` with `z ≤ h` and
 `j² ≤ 2 (h - z) (1 - z²)`. -/
 theorem sphericalPendulumUpperTurningPoint_eq_sSup (h j : ℝ) :
     sphericalPendulumUpperTurningPoint h j =
       sSup {z | z ∈ Icc (-1) 1 ∧ z ≤ h ∧ j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)} := by
-  rw [sphericalPendulumUpperTurningPoint, image_apply_two_preimage_sphericalPendulumEnergyMomentum]
+  rw [sphericalPendulumUpperTurningPoint,
+    image_apply_two_preimage_sphericalPendulumEnergyMomentumMap]
 
 /-! ### The heights of a fibre -/
 
@@ -562,17 +564,17 @@ theorem integral_div_sqrt_two_mul_sub_mul_one_sub_sq_sub_sq_eq_integral_sin (hj 
 /-- **The heights of a fibre.** Above the curve of relative equilibria, the heights `q₃` of the
 points of the fibre `F⁻¹(h, j)` of the energy–momentum map form the interval `[z₋, z₊]` between
 the turning points. -/
-theorem image_apply_two_preimage_sphericalPendulumEnergyMomentum_eq_Icc (hj : j ≠ 0)
+theorem image_apply_two_preimage_sphericalPendulumEnergyMomentumMap_eq_Icc (hj : j ≠ 0)
     (hz₀ : z₀ ∈ Ioo (-1) 1) (hV : sphericalPendulumEffectivePotential j z₀ < h) :
     (fun x ↦ x.1 2) ''
-        (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentum ⁻¹' {(h, j)}) =
+        (sphericalPendulumPhaseSpace ∩ sphericalPendulumEnergyMomentumMap ⁻¹' {(h, j)}) =
       Icc (sphericalPendulumLowerTurningPoint h j) (sphericalPendulumUpperTurningPoint h j) := by
   have hfac := two_mul_sub_mul_one_sub_sq_sub_sq_eq hj hz₀ hV
   have ha := neg_one_lt_sphericalPendulumLowerTurningPoint hj hz₀ hV
   have hb := sphericalPendulumUpperTurningPoint_lt_one hj hz₀ hV
   have hc := one_lt_sub_sphericalPendulumLowerTurningPoint_sub_sphericalPendulumUpperTurningPoint
     hj hz₀ hV
-  rw [image_apply_two_preimage_sphericalPendulumEnergyMomentum (h, j)]
+  rw [image_apply_two_preimage_sphericalPendulumEnergyMomentumMap (h, j)]
   refine Subset.antisymm (fun z hz ↦ ⟨?_, ?_⟩) fun z hz ↦ ?_
   · rw [sphericalPendulumLowerTurningPoint_eq_sInf]
     exact csInf_le (bddBelow_fibreHeights h j) hz
@@ -597,14 +599,14 @@ height lies strictly between the turning points. -/
 theorem snd_two_ne_zero_iff_apply_two_mem_Ioo_of_mem_sphericalPendulumPhaseSpace (hj : j ≠ 0)
     (hz₀ : z₀ ∈ Ioo (-1) 1) (hV : sphericalPendulumEffectivePotential j z₀ < h)
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)} (hx : x ∈ sphericalPendulumPhaseSpace)
-    (hF : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hF : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     x.2 2 ≠ 0 ↔ x.1 2 ∈ Ioo (sphericalPendulumLowerTurningPoint h j)
       (sphericalPendulumUpperTurningPoint h j) := by
   have hsq := sq_snd_two_eq_of_mem_sphericalPendulumPhaseSpace hx
   rw [hF] at hsq
   have hz : x.1 2 ∈ Icc (sphericalPendulumLowerTurningPoint h j)
       (sphericalPendulumUpperTurningPoint h j) := by
-    rw [← image_apply_two_preimage_sphericalPendulumEnergyMomentum_eq_Icc hj hz₀ hV]
+    rw [← image_apply_two_preimage_sphericalPendulumEnergyMomentumMap_eq_Icc hj hz₀ hV]
     exact ⟨x, ⟨hx, hF⟩, rfl⟩
   refine ⟨fun hp ↦ ?_, fun hz hp ↦ ?_⟩
   · by_contra hz'

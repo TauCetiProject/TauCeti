@@ -51,7 +51,7 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semi
   {i j : K}
 
 private noncomputable def pairDegree (k l : I) (ε δ : ℤ) : (I →₀ ℤ) →+ ℤ × ℤ :=
-  (ε • applyAddHom k).prod (δ • applyAddHom l)
+  (ε • FunLike.evalAddMonoidHom (I →₀ ℤ) k).prod (δ • FunLike.evalAddMonoidHom (I →₀ ℤ) l)
 
 private theorem pairDegree_apply (k l : I) (ε δ : ℤ) (a : I →₀ ℤ) :
     pairDegree k l ε δ a = (ε * a k, δ * a l) := (rfl)

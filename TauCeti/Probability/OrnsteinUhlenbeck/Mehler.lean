@@ -78,7 +78,7 @@ theorem mehlerKernel_comm (t : ℝ) (x y : EuclideanSpace ℝ ι) :
 /-- For `t > 0` Mehler's kernel is positive. -/
 theorem mehlerKernel_pos {t : ℝ} (ht : 0 < t) (x y : EuclideanSpace ℝ ι) :
     0 < mehlerKernel t x y := by
-  have hv : 0 < 1 - Real.exp (-2 * t) := sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
+  have hv : 0 < 1 - Real.exp (-2 * t) := Real.one_sub_exp_neg_two_mul_pos ht
   rw [mehlerKernel_def]
   positivity
 
@@ -94,12 +94,10 @@ Mehler's kernel `mehlerKernel t x`. -/
 theorem ouKernel_apply_eq_withDensity {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ ι) :
     ouKernel t x = (stdGaussian (EuclideanSpace ℝ ι)).withDensity
       fun y ↦ ENNReal.ofReal (mehlerKernel t x y) := by
-  have hv : 0 < 1 - Real.exp (-2 * t) := sub_pos.2 (Real.exp_lt_one_iff.2 (by linarith))
+  have hv : 0 < 1 - Real.exp (-2 * t) := Real.one_sub_exp_neg_two_mul_pos ht
   set σ := √(1 - Real.exp (-2 * t))
   have hσ : σ ≠ 0 := (Real.sqrt_pos.2 hv).ne'
   have hσ2 : σ ^ 2 = 1 - Real.exp (-2 * t) := Real.sq_sqrt hv.le
-  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   -- The kernel is the image of `γ` under the scaling by `σ` followed by the translation by
   -- `e^(-t) • x`, so its Lebesgue density is that of `N(e^(-t) • x, σ² • 1)`.
   have hcomp : (fun z ↦ Real.exp (-t) • x + σ • z) =
@@ -119,7 +117,7 @@ theorem ouKernel_apply_eq_withDensity {t : ℝ} (ht : 0 < t) (x : EuclideanSpace
       -(Real.exp (-2 * t) * ‖x‖ ^ 2 - 2 * Real.exp (-t) * ⟪x, y⟫ + Real.exp (-2 * t) * ‖y‖ ^ 2) /
         (2 * (1 - Real.exp (-2 * t))) := by
     rw [norm_sub_sq_real, norm_smul, inner_smul_right, real_inner_comm, mul_pow,
-      Real.norm_of_nonneg (Real.exp_pos _).le, hρ, hσ2]
+      Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg_sq, hσ2]
     generalize Real.exp (-2 * t) = a at hv ⊢
     have hv' : 1 - a ≠ 0 := hv.ne'
     field_simp

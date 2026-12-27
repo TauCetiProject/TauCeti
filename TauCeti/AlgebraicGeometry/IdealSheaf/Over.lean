@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Over
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Closed subschemes of a scheme over a base
@@ -25,6 +26,10 @@ scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is t
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.over_eq_subschemeι_comp`: the structure morphism of
   `V(I)` is the inclusion followed by the structure morphism of `X`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isProper_subscheme`: a closed subscheme of a scheme
+  proper over `S` is proper over `S`.
+* `AlgebraicGeometry.Scheme.Hom.isOver_toImage`: the factorization of a morphism over `S` through
+  its scheme-theoretic image is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isFinite_subschemeι_comp_of_finite_support`: a closed
   subscheme with finitely many points of a scheme locally of finite type over a field is finite
   over the field.
@@ -57,6 +62,11 @@ theorem over_eq_subschemeι_comp : I.subscheme ↘ S = I.subschemeι ≫ X ↘ S
 instance isOver_subschemeι : I.subschemeι.IsOver S :=
   ⟨rfl⟩
 
+/-- A closed subscheme of a scheme proper over `S` is proper over `S`. -/
+instance isProper_subscheme [IsProper (X ↘ S)] : IsProper (I.subscheme ↘ S) := by
+  rw [over_eq_subschemeι_comp]
+  infer_instance
+
 /-- A closed subscheme with finitely many points of a scheme locally of finite type over a field is
 finite over the field. -/
 theorem isFinite_subschemeι_comp_of_finite_support (k : Type u) [Field k] {X : Scheme.{u}}
@@ -75,5 +85,16 @@ theorem isFinite_subschemeι_comp_of_finite_support (k : Type u) [Field k] {X : 
   exact IsFinite.of_locallyQuasiFinite _
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The factorization of a morphism over `S` through its scheme-theoretic image is a morphism
+over `S`. -/
+instance isOver_toImage {X Y S : Scheme.{u}} [X.Over S] [Y.Over S] (f : X ⟶ Y) [f.IsOver S] :
+    f.toImage.IsOver S :=
+  ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, f.toImage_imageι,
+    comp_over]⟩
+
+end AlgebraicGeometry.Scheme.Hom
 
 end

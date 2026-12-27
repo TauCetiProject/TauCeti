@@ -81,6 +81,16 @@ lemma coe_isomSubfunctorObjEquiv_symm_apply (M N : F.obj (.mk (op U))) (T : (Ove
       (F.map T.unop.hom.op.toLoc).toFunctor.obj N) :
     dsimp% ((F.isomSubfunctorObjEquiv M N T).symm e).val = e.hom := (rfl)
 
+/-- Restricting a section of `Isom(M, N)` along `g : T ⟶ T'` pulls its isomorphism back along
+`g`. -/
+lemma isomSubfunctorObjEquiv_map_hom (M N : F.obj (.mk (op U))) {T T' : Over U} (g : T ⟶ T')
+    (φ : (F.isomSubfunctor M N).toFunctor.obj (op T')) :
+    (F.isomSubfunctorObjEquiv M N (op T) ((F.isomSubfunctor M N).toFunctor.map g.op φ)).hom =
+      pullHom (F.isomSubfunctorObjEquiv M N (op T') φ).hom g.left T.hom T.hom (Over.w g)
+        (Over.w g) :=
+  -- The restriction maps of `F.presheafHom M N` are `pullHom` by definition.
+  (rfl)
+
 /-- The presheaf `Isom(M, N)` of a prestack is a sheaf. -/
 lemma isSheaf_isomSubfunctor (J : GrothendieckTopology C) [F.IsPrestack J]
     (M N : F.obj (.mk (op U))) : Presheaf.IsSheaf (J.over U) (F.isomSubfunctor M N).toFunctor := by
@@ -93,14 +103,6 @@ namespace StrongTrans
 
 variable {F} {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans F G)
   (M N : F.obj (.mk (op U)))
-
-/-- The image of a local morphism `φ` under `η` is an isomorphism exactly when the component of `η`
-sends `φ` to an isomorphism. -/
-lemma isIso_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
-    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
-    IsIso (η.mapPullHom φ) ↔ IsIso ((η.app _).toFunctor.map φ) := by
-  rw [mapPullHom_def, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- The morphism `Isom(M, N) ⟶ Isom(η M, η N)` induced by a strong transformation `η`. -/
 def isomMap : (F.isomSubfunctor M N).toFunctor ⟶
@@ -123,6 +125,29 @@ lemma isomMap_ι : η.isomMap M N ≫ (G.isomSubfunctor _ _).ι =
 lemma coe_isomMap_app_apply (T : (Over U)ᵒᵖ) (φ : (F.isomSubfunctor M N).toFunctor.obj T) :
     dsimp% ((η.isomMap M N).app T φ).val = η.mapPullHom φ.val :=
   η.presheafHomMap_app_apply M N T φ.val
+
+/-- The identity strong transformation induces the identity on the Isom presheaf. -/
+@[simp]
+lemma id_isomMap :
+    (𝟙 F : F ⟶ F).isomMap M N = 𝟙 (F.isomSubfunctor M N).toFunctor := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [coe_isomMap_app_apply, id_mapPullHom]
+  -- The identity natural transformation acts by the identity function on sections.
+  rfl
+
+/-- A composite of strong transformations induces the composite of the maps on Isom presheaves. -/
+@[simp]
+lemma comp_isomMap {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (θ : G ⟶ H) :
+    (η ≫ θ).isomMap M N = η.isomMap M N ≫
+      θ.isomMap ((η.app (.mk (op U))).toFunctor.obj M)
+        ((η.app (.mk (op U))).toFunctor.obj N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [NatTrans.comp_app]
+  -- The component of `η ≫ θ` is definitionally the composite of the component functors.
+  erw [CategoryTheory.comp_apply, coe_isomMap_app_apply,
+    coe_isomMap_app_apply, coe_isomMap_app_apply, comp_mapPullHom]
 
 variable (J : GrothendieckTopology C)
 
@@ -177,6 +202,7 @@ instance isIso_sheafifyLift_isomMap [η.IsLocallyFull J] [η.IsLocallyFaithful J
     refine (J.over U).W.of_precomp _ _ ((J.over U).W_toSheafify (F.isomSubfunctor M N).toFunctor) ?_
     exact (toSheafify_sheafifyLift (J.over U) (η.isomMap M N) _).symm ▸
       (J.over U).W_of_isLocallyBijective_type (η.isomMap M N)
+  -- `(sheafToPresheaf _ _).map φ` is `φ.hom`, which is the `sheafifyLift` above by definition.
   exact inferInstanceAs (IsIso ((sheafToPresheaf (J.over U) _).map φ))
 
 /-- A locally fully faithful strong transformation `η` into a prestack exhibits `Isom(η M, η N)` as

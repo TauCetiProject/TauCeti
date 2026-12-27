@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ClosedImmers
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Diagonalizable.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.RingTheory.TensorProduct.Reduced
@@ -107,7 +107,7 @@ theorem isIso_coinvariantsι_unipotentRadical_comp_mkQuotient_of_torus
       CommHopfAlgCat.mkQuotient G.obj I) := by
   have : Algebra.Smooth k G :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k G.obj)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k G.obj)
   exact isIso_coinvariantsι_comp_mkQuotient G
     ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k G.obj).mpr inferInstance) _
     (hI.smooth k _) ((hI.geometricallyConnected k _).connectedSpace)

@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Lipschitz
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
+import Mathlib.Analysis.Calculus.Deriv.Comp
+
+/-!
+# Affine formulas and derivatives along lattice coordinate lines
+
+The multilinear interpolator is affine along each coordinate within a cell,
+for any dimension and mesh. On the interior its derivative is the difference of the
+face values divided by the mesh. In one dimension these faces are lattice points.
+The formulas use the existing interpolator, so its continuity, hat-function
+representation, and interpolation at lattice points apply directly.
+-/
+
+public noncomputable section
+
+open Filter Set Topology
+
+namespace TauCeti.SymmetricHyperbolic.LatticeGrid
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Inside a coordinate cell, the derivative of the interpolant is the difference of
+its face values divided by the mesh, in any dimension. No completeness is needed. -/
+theorem hasDerivAt_interp_update {n : ℕ} (h : ℝ) (v : (Fin n → ℤ) → E)
+    (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) (k : ℤ) {t : ℝ}
+    (ht : t / h ∈ Ioo (k : ℝ) (k + 1)) :
+    HasDerivAt (fun s : ℝ ↦
+      interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i s)))
+      (h⁻¹ • (interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k + h))) -
+        interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k))))) t := by
+  have hd := (AffineMap.hasDerivAt_lineMap
+    (a := interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k))))
+    (b := interp h v (WithLp.toLp 2 (Function.update (WithLp.ofLp x) i (h * k + h))))).scomp t
+      (((hasDerivAt_id t).div_const h).sub_const (k : ℝ))
+  simp only [one_div] at hd
+  apply hd.congr_of_eventuallyEq
+  have hn := (continuous_id.div_const h).continuousAt.preimage_mem_nhds
+    (isOpen_Ioo.mem_nhds ht)
+  filter_upwards [hn] with s hs
+  have hf : ⌊s / h⌋ = k := Int.floor_eq_iff.mpr ⟨hs.1.le, hs.2⟩
+  simp only [Function.comp_apply, id_eq]
+  rw [interp_update_eq, AffineMap.lineMap_apply_module, Int.fract, hf]
+
+/-- Inside a unit cell, the derivative of the interpolant is the forward difference
+of its lattice values. No completeness of the value space is needed. -/
+theorem hasDerivAt_interp_one (v : (Fin 1 → ℤ) → E) (k : ℤ) {t : ℝ}
+    (ht : t ∈ Ioo (k : ℝ) (k + 1)) :
+    HasDerivAt (fun s : ℝ ↦ interp 1 v (WithLp.toLp 2 fun _ : Fin 1 ↦ s))
+      (v (fun _ ↦ k + 1) - v (fun _ ↦ k)) t := by
+  have hd := hasDerivAt_interp_update 1 v (0 : EuclideanSpace ℝ (Fin 1)) 0 k
+    (by simpa using ht)
+  have hi (j : ℤ) : interp 1 v (WithLp.toLp 2 fun _ : Fin 1 ↦ (j : ℝ)) =
+      v (fun _ ↦ j) := by
+    simpa only [one_mul] using interp_toLp_mul (by norm_num : (1 : ℝ) ≠ 0) v (fun _ ↦ j)
+  have hi' : interp 1 v (WithLp.toLp 2 fun _ : Fin 1 ↦ (k : ℝ) + 1) =
+      v (fun _ ↦ k + 1) := by
+    simpa only [Int.cast_add, Int.cast_one] using hi (k + 1)
+  have hup (s : ℝ) : Function.update (0 : Fin 1 → ℝ) 0 s = fun _ ↦ s :=
+    Function.update_eq_const_of_subsingleton ..
+  simpa only [WithLp.ofLp_zero, hup, one_mul, inv_one, one_smul, hi, hi'] using hd
+
+end TauCeti.SymmetricHyperbolic.LatticeGrid

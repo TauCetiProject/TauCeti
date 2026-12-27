@@ -25,6 +25,10 @@ On a densely ordered Archimedean group, a function having every period in an int
 constant (`Function.apply_eq_of_forall_periodic_Ioo`): each point differs from `0` by a multiple of
 such a period `c` plus its remainder modulo `c`, which lies in `[0, c)` and so is either `0` or
 another such period.
+
+On the circle `α ⧸ zmultiples p`, with its circular order, a point `b` lies strictly between `a`
+and `a + δ`, for `0 < δ < p`, exactly when its representative in `[a, a + p)` lies in
+`(a, a + δ)` (`QuotientAddGroup.sbtw_coe_add_iff`).
 -/
 
 public section
@@ -84,3 +88,44 @@ theorem apply_eq_of_forall_periodic_Ioo [DenselyOrdered α] {ε : α} (hε : 0 <
   rw [h₀ x, h₀ y]
 
 end Function
+
+namespace QuotientAddGroup
+
+variable {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α] [Archimedean α]
+  {p : α} [hp : Fact (0 < p)]
+
+/-- **Strict betweenness on a circle.** For `0 < δ < p`, a point `b` of the circle
+`α ⧸ zmultiples p` lies strictly between `a` and `a + δ` in its circular order exactly when the
+representative of `b` in `[a, a + p)` lies in the open interval `(a, a + δ)`. -/
+theorem sbtw_coe_add_iff {a b δ : α} (hδ₀ : 0 < δ) (hδ : δ < p) :
+    sbtw (a : α ⧸ AddSubgroup.zmultiples p) b ↑(a + δ) ↔
+      a < toIcoMod hp.out a b ∧ toIcoMod hp.out a b < a + δ := by
+  have hδp : a + δ < a + p := by gcongr
+  have hpδ : a + p ≤ a + δ + p := by
+    gcongr; exact le_add_of_nonneg_right hδ₀.le
+  have hIoc : toIocMod hp.out a (a + δ) = a + δ :=
+    (toIocMod_eq_self _).2 ⟨lt_add_of_pos_right a hδ₀, hδp.le⟩
+  -- Seen from `a + δ`, the point `a` has the representative `a + p` in `(a + δ, a + δ + p]`.
+  have hIoc' : toIocMod hp.out (a + δ) a = a + p :=
+    (toIocMod_eq_iff _).2 ⟨⟨hδp, hpδ⟩, -1, by rw [neg_one_zsmul, add_neg_cancel_right]⟩
+  obtain ⟨⟨ht₀, ht₁⟩, z, hz⟩ := (toIcoMod_eq_iff hp.out).1 (rfl : toIcoMod hp.out a b = _)
+  set t := toIcoMod hp.out a b
+  -- Seen from `a + δ`, the representative `t ∈ [a, a + p)` of `b` moves up to `t + p` when
+  -- `t < a + δ`, and stays otherwise.
+  have hlow (htδ : t < a + δ) : toIcoMod hp.out (a + δ) b = t + p :=
+    (toIcoMod_eq_iff _).2 ⟨⟨hδp.le.trans (by gcongr), by gcongr⟩, z - 1, by
+        rw [hz, sub_zsmul, one_zsmul]; abel⟩
+  have hhigh (htδ : a + δ ≤ t) : toIcoMod hp.out (a + δ) b = t :=
+    (toIcoMod_eq_iff _).2 ⟨⟨htδ, ht₁.trans_le hpδ⟩, z, hz⟩
+  rw [sbtw_iff_btw_not_btw, btw_coe_iff, btw_coe_iff, hIoc, hIoc', not_le]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun ⟨h₁, h₂⟩ ↦ ⟨h₂.le, ?_⟩⟩
+  · rcases h₁.lt_or_eq with h₁ | h₁
+    · refine ⟨ht₀.lt_of_ne fun h ↦ ?_, h₁⟩
+      rw [hlow h₁, ← h] at h₂
+      exact h₂.false
+    · rw [hhigh h₁.ge] at h₂
+      exact absurd h₂ (not_lt.2 (h₁.le.trans hδp.le))
+  · rw [hlow h₂]
+    gcongr
+
+end QuotientAddGroup

@@ -72,11 +72,11 @@ theorem coeff_enhancedStateSum_eq_zero_of_mod_two_ne (hD : D.toPDCode.IsPlanar) 
     (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) :
     D.enhancedStateSum.coeff j = 0 := by
   classical
-  rw [enhancedStateSum_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [enhancedStateSum_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun e _ ↦ ?_
   have hne : D.enhancedQuantumDegree e ≠ j := fun h ↦
     hj (h ▸ D.enhancedQuantumDegree_mod_two hD e)
   rw [AddMonoidAlgebra.coeff_smul_apply, LaurentPolynomial.T_apply]
-  simp [hne]
+  simp [hne.symm]
 
 end TauCeti.OrientedPDCode

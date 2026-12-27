@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
@@ -172,7 +172,7 @@ is meromorphic and of finite order everywhere, `D_2 - C` is therefore a canonica
 theorem automorphyDivisor_one_sub_cuspDivisor :
     automorphyDivisor ω 1 - cuspDivisor Γ = ω.divisor := by
   refine Finsupp.ext fun x ↦ ?_
-  rw [Finsupp.sub_apply, automorphyDivisor_apply]
+  rw [sub_apply, automorphyDivisor_apply]
   cases x with
   | ofQuotient q =>
     have he := cardStabilizerOnOrbit_pos q

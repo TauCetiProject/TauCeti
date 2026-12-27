@@ -275,6 +275,67 @@ theorem ChevalleyDatum.injOn_steinbergLift_steinbergSubsystemSubgroup (D : Cheva
     (Finset.nodup_toList _) degree fun γ hγ => (hS γ).mpr ((hlS γ).mp hγ)] at hgg'
   exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [hgg' γ hγ])
 
+namespace ChevalleyDatum
+
+variable (D : ChevalleyDatum t ht) {R S : Type*} [CommRing R] [CommRing S]
+variable {f : R →+* S} {i j : S →+* A}
+
+/-- For the roots of strictly positive degree, every point of the subgroup they generate
+is an ordered product with one factor per root, in any prescribed order. This applies to both
+unipotent radicals by taking height and its negative. -/
+theorem mem_subsystemPoints_iff_exists_list_prod_of_degree {P : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hP : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ P)
+    {l : List (Fin t.numRoots)} (hl : l.Nodup) (hlP : ∀ γ, γ ∈ l ↔ γ ∈ P)
+    {g : D.points S} :
+    g ∈ D.subsystemPoints P S ↔ ∃ u : Fin t.numRoots → S,
+      (l.map fun γ => D.rootSubgroupPoints γ S (ofAdd (u γ))).prod = g := by
+  rw [← D.map_steinbergLift_steinbergSubsystemSubgroup, Subgroup.mem_map]
+  simp only [mem_steinbergSubsystemSubgroup_iff_exists_list_prod degree hP hl hlP,
+    ← exists_and_right]
+  rw [exists_comm]
+  simp only [exists_eq_left', map_list_prod, List.map_map, Function.comp_def,
+    steinbergRootSubgroup_apply, toAdd_ofAdd, steinbergLift_of]
+
+/-- **Descent for a subgroup of roots of positive degree.** When the image of `f` is the
+equalizer of `i` and `j`, a unipotent point comes from the source exactly when its two images
+agree. No injectivity or flatness of `f` is required. -/
+theorem mem_map_subsystemPoints_iff_of_degree {P : Set (Fin t.numRoots)}
+    (degree : (Fin t.rank → ℤ) →+ ℚ)
+    (hP : ∀ γ, 0 < degree ((t.simplyConnectedRootDatum ht).root γ) ↔ γ ∈ P)
+    (hf : Set.range f = i.eqLocus j) {u : D.points S} (hu : u ∈ D.subsystemPoints P S) :
+    u ∈ (D.subsystemPoints P R).map ((D.pointsPresentation R).map (D.pointsPresentation S) f) ↔
+      (D.pointsPresentation S).map (D.pointsPresentation A) i u =
+        (D.pointsPresentation S).map (D.pointsPresentation A) j u := by
+  classical
+  constructor
+  · rintro ⟨x, _, rfl⟩
+    have hcomp : i.comp f = j.comp f := RingHom.ext fun a => hf.le (Set.mem_range_self a)
+    exact (D.pointsPresentation R).map_map_eq_of_comp_eq (D.pointsPresentation S)
+      (D.pointsPresentation A) hcomp x
+  intro he
+  let l := P.toFinset.toList
+  have hl : l.Nodup := Finset.nodup_toList _
+  have hlP (γ) : γ ∈ l ↔ γ ∈ P := by simp [l]
+  obtain ⟨x, hx⟩ :=
+    (D.mem_subsystemPoints_iff_exists_list_prod_of_degree degree hP hl hlP).mp hu
+  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
+    D.map_rootSubgroupPoints, toAdd_ofAdd] at he
+  have he' := (D.list_prod_map_rootSubgroupPoints_inj_of_degree A hl degree
+    (fun γ hγ => (hP γ).mpr ((hlP γ).mp hγ)) (u := i ∘ x) (v := j ∘ x)).mp he
+  -- Only the parameters at roots in the list have to lift.
+  have hy (γ) (hγ : γ ∈ l) : x γ ∈ Set.range f :=
+    hf.ge (RingHom.mem_eqLocus.mpr (he' γ hγ))
+  choose! y hy using hy
+  have hy' := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree
+    (S := R) degree hP hl hlP).mpr ⟨y, rfl⟩
+  refine ⟨_, hy', ?_⟩
+  simp only [← hx, map_list_prod, List.map_map, Function.comp_def,
+    D.map_rootSubgroupPoints, toAdd_ofAdd]
+  exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [hy γ hγ])
+
+end ChevalleyDatum
+
 variable (t ht A) in
 /-- **The root-set subgroup `Û_S` of Steinberg's presented group is isomorphic to the root-set
 points `U_S(A)` of `G_sc(t)`** when `S` is the set of roots of positive degree for a degree map on

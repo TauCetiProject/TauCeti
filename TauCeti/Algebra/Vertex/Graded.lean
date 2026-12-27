@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.Axioms
+public import TauCeti.Algebra.Vertex.FieldDegree
 public import Mathlib.Algebra.DirectSum.Module
 
 /-!
@@ -74,7 +75,89 @@ structure GradedFormalVertexAxioms extends FormalVertexAxioms R V where
 namespace GradedFormalVertexAxioms
 
 variable {R V}
+
+/-- Restrict an internal integer grading with no negative pieces to its natural pieces.
+Only the all-state field weights are used; no conformal state or finiteness is required. -/
+def ofIntGrading (A : FormalVertexAxioms R V) (G : ℤ → Submodule R V)
+    (hG : DirectSum.IsInternal G) (hzero : G 0 = R ∙ A.vacuum)
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
+    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
+      VertexOperator.HasWeight G d (A.field v)) : GradedFormalVertexAxioms R V where
+  toFormalVertexAxioms := A
+  grading n := G (n : ℤ)
+  isInternal_grading := by
+    apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    · exact hG.submodule_iSupIndep.comp Nat.cast_injective
+    · apply top_unique
+      rw [← hG.submodule_iSup_eq_top]
+      refine iSup_le fun d ↦ ?_
+      by_cases hd : 0 ≤ d
+      · simpa only [Int.toNat_of_nonneg hd] using
+          (le_iSup (fun n : ℕ ↦ G (n : ℤ)) d.toNat)
+      · rw [hneg d (by omega)]
+        exact bot_le
+  grading_zero := by simpa only [Nat.cast_zero] using hzero
+  ncoeff_field_apply_mem_grading := by
+    intro p q r n v w hv hw hr
+    have h := (hweight hv).map_mem n hw
+    have heq : (q : ℤ) + p - n - 1 = (r : ℤ) := by omega
+    rw [heq] at h
+    exact h
+  ncoeff_field_apply_eq_zero := by
+    intro p q n v w hv hw hn
+    have h := (hweight hv).map_mem n hw
+    rw [hneg _ (by omega), Submodule.mem_bot] at h
+    exact h
+
+/-- Integer-to-natural transport retains its original formal vertex algebra. -/
+@[simp]
+theorem ofIntGrading_toFormalVertexAxioms (A : FormalVertexAxioms R V)
+    (G : ℤ → Submodule R V) (hG : DirectSum.IsInternal G)
+    (hzero : G 0 = R ∙ A.vacuum) (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
+    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
+      VertexOperator.HasWeight G d (A.field v)) :
+    (ofIntGrading A G hG hzero hneg hweight).toFormalVertexAxioms = A := by rfl
+
+/-- Integer-to-natural transport restricts the original grading. -/
+@[simp]
+theorem ofIntGrading_grading (A : FormalVertexAxioms R V)
+    (G : ℤ → Submodule R V) (hG : DirectSum.IsInternal G)
+    (hzero : G 0 = R ∙ A.vacuum) (hneg : ∀ d : ℤ, d < 0 → G d = ⊥)
+    (hweight : ∀ {d : ℤ} {v : V}, v ∈ G d →
+      VertexOperator.HasWeight G d (A.field v)) (n : ℕ) :
+    (ofIntGrading A G hG hzero hneg hweight).grading n = G (n : ℤ) := by rfl
+
 variable (A : GradedFormalVertexAxioms R V)
+
+/-- A natural grading determines field weights for any integer extension whose negative pieces
+vanish. This is the common mode-shift argument used by characteristic-zero VOA constructors. -/
+theorem hasWeight_field_of_naturalPieces (G : ℤ → Submodule R V)
+    (hG : ∀ n : ℕ, A.grading n = G (n : ℤ))
+    (hneg : ∀ d : ℤ, d < 0 → G d = ⊥) {d : ℤ} {v : V} (hv : v ∈ G d) :
+    VertexOperator.HasWeight G d (A.field v) := by
+  rw [VertexOperator.hasWeight_def]
+  intro q n w hw
+  by_cases hd : 0 ≤ d
+  · by_cases hq : 0 ≤ q
+    · have hv' : v ∈ A.grading d.toNat := by
+        simpa only [hG, Int.toNat_of_nonneg hd] using hv
+      have hw' : w ∈ A.grading q.toNat := by
+        simpa only [hG, Int.toNat_of_nonneg hq] using hw
+      by_cases ht : 0 ≤ q + d - n - 1
+      · have hout := A.ncoeff_field_apply_mem_grading hv' hw'
+            (r := (q + d - n - 1).toNat) (n := n) (by omega)
+        simpa only [hG, Int.toNat_of_nonneg ht] using hout
+      · have hout := A.ncoeff_field_apply_eq_zero hv' hw' (n := n) (by omega)
+        rw [hout]
+        exact Submodule.zero_mem _
+    · rw [hneg q (lt_of_not_ge hq), Submodule.mem_bot] at hw
+      subst w
+      simp only [map_zero]
+      exact Submodule.zero_mem _
+  · rw [hneg d (lt_of_not_ge hd), Submodule.mem_bot] at hv
+    subst v
+    simp only [map_zero]
+    exact Submodule.zero_mem _
 
 /-- A graded formal vertex algebra is determined by its underlying formal vertex algebra and its
 weight spaces. -/
@@ -103,6 +186,28 @@ theorem translation_apply_mem_grading {p : ℕ} {a : V} (ha : a ∈ A.grading p)
     A.translation a ∈ A.grading (p + 1) := by
   rw [A.translation_apply]
   exact A.ncoeff_field_apply_mem_grading ha A.vacuum_mem_grading_zero (by push_cast; ring)
+
+/-- If the first conformal mode acts by natural degree, its zero mode equals translation. -/
+theorem ncoeff_zero_field_eq_translation_of_ncoeff_one_field_apply
+    (B : GradedFormalVertexAxioms R V) (ω : V)
+    (hzero : ∀ {d : ℕ} {v : V}, v ∈ B.grading d → ((B.field ω)[[1]]) v = (d : R) • v) :
+    (B.field ω)[[0]] = B.translation := by
+  ext v
+  have hv : v ∈ ⨆ d, B.grading d := by
+    rw [B.isInternal_grading.submodule_iSup_eq_top]
+    trivial
+  refine Submodule.iSup_induction B.grading
+    (motive := fun v ↦ ((B.field ω)[[0]]) v = B.translation v)
+    hv (fun d v hv ↦ ?_) (by simp) (fun x y hx hy ↦ ?_)
+  · have h := LinearMap.congr_fun (B.lie_translation_ncoeff ω 1) v
+    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+      VertexOperator.ncoeff_derivative, sub_self, neg_smul, one_smul] at h
+    rw [hzero hv, hzero (B.translation_apply_mem_grading hv), map_smul] at h
+    simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul,
+      sub_add_eq_sub_sub, sub_self, zero_sub] at h
+    exact neg_injective h.symm
+  · simpa only [map_add] using congrArg₂ (· + ·) hx hy
+
 
 end GradedFormalVertexAxioms
 

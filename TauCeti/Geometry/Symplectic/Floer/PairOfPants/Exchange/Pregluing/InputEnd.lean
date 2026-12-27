@@ -75,8 +75,25 @@ and `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot
   recentred output end,
   `eventually_surjective_floerConformalSobolevOperator_exchangePerturbation_preglueAffineEnd`.
 
-The target is a symplectic vector space. A bound on a right inverse of `D_{w_R}` uniform in `R`,
-which the Newton iteration of the gluing theorem needs, is not treated here.
+* **The end form for gluing.** For `0 ≤ c ≤ 1`, in the positive end chart `φ'_q`, beyond the
+  height `0` the components of `K_c` are those of the pair-of-pants datum
+  (`TauCeti.Floer.exchangePerturbation_components_positiveEndChart_eq_of_pos_fst`). This is the
+  end-form hypothesis `hK` of the uniformly bounded right inverses and the additivity of index and
+  kernel at an end of the pair of pants
+  (`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`,
+  `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`,
+  `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd` and
+  `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd` in the
+  namespace `TauCeti.SymplecticForm`). The gluing from regular pieces at an end,
+  `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`,
+  takes `hK` in the coordinate form that
+  `TauCeti.Floer.exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord` supplies, and its
+  smoothness hypotheses `hKsℓ`/`hKtℓ` are supplied by
+  `TauCeti.Floer.contDiffOn_uncurry_exchangePerturbation`. The remaining hypotheses of these
+  theorems on the Floer data, such as the bounds and Lipschitz constants of the derivatives of the
+  zeroth-order term, are not discharged here.
+
+The target is a symplectic vector space.
 
 ## References
 
@@ -139,6 +156,25 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart_inf_add {x : 
     (fun _ hζ ↦ preglueEnd_eventuallyEq_add_of_ne_inf hq hc
       (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) hδ
 
+/-- **The input-exchange family in the end chart of an input end.** For `0 ≤ c ≤ 1` and an input
+end `q ≠ ∞`, at every point `φ'_q(ζ)` with `ζ.1 > 0` the components of the member `c` of the family
+are those of the pair-of-pants perturbation. This is the end form, in the positive end chart, that
+the linear gluing theorems at the end `q` of the pair of pants (right inverse, index and kernel)
+ask of their Floer data. The nonlinear gluing theorem takes the coordinate form instead,
+`exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord`. -/
+theorem exchangePerturbation_components_positiveEndChart_eq_of_pos_fst {M : Type*}
+    {H : Puncture → ℝ → M → ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) :
+    (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1) =
+        (fun x ↦ pairOfPantsPerturbation H
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1) ∧
+      (fun x ↦ exchangePerturbation H c
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x Complex.I) =
+        fun x ↦ pairOfPantsPerturbation H
+          (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x Complex.I :=
+  exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
+    (by rwa [fst_positiveEndCoord_positiveEndChart])
+
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
@@ -168,10 +204,8 @@ private theorem isComplexLinearMap_perturbedFDeriv_pairOfPantsPerturbation (ω :
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
         (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨hKs, hKt⟩ := exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord (H := H)
-    hc₀ hc₁ hq (z := positiveEndChart q ζ) (by
-      rw [fst_positiveEndCoord_positiveEndChart]
-      exact zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
+  obtain ⟨hKs, hKt⟩ := exchangePerturbation_components_positiveEndChart_eq_of_pos_fst (H := H)
+    hc₀ hc₁ hq (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
   rw [← ω.perturbedFDeriv_congr
     (Ks := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y 1)
     (Kt := fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
@@ -290,8 +324,9 @@ section ClosedRange
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The map pre-glued at an input end of the input-exchange family solves the Floer equation far
-out on every end.** Let `H` be period-one Hamiltonians differentiable in the target point,
-`0 ≤ c ≤ 1`, and `q ≠ ∞` an input end on which the structure is `J_q(t)` beyond the height `R₁`.
+out on every end.** Let `0 ≤ c ≤ 1`, and let `q ≠ ∞` be an input end on which the Hamiltonian `H_q`
+is of period one and differentiable in the target point, and the structure is `J_q(t)` beyond the
+height `R₁`.
 Let `u` be `C¹` on `S` and solve the Floer equation of the input-exchange datum
 `TauCeti.Floer.exchangePerturbation H c` beyond the height `R₁` on the input ends and on the output
 end recentred at `c`, and let `v` be a `C¹` Floer cylinder for `J_q(t)` and `H'_q(t) dt`, of period
@@ -299,8 +334,8 @@ one in `t` like the `C¹` loop `x`. Then for `R > 1` the map `w_R = preglueEnd q
 beyond the height `max (R₁ + 2) (R + 2)` on the input ends, where it is the translate of `v` on the
 end `q` and `u` on the other one, and on the recentred output end, where it is `u`. -/
 theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
-    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : Periodic (H q) 1)
+    (hHd : ∀ t, Differentiable ℝ (H q t)) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (hq : q ≠ inf)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart q ζ) = Je ζ.2)
     {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
@@ -439,8 +474,8 @@ theorem memLp_floerConformalJetCoeff_exchangePerturbation_preglueEnd (ω : Sympl
   have hHd (p : Puncture) (t : ℝ) : Differentiable ℝ (H p t) :=
     ((hHs p).comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num)
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
-  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd hH
-    hHd hc₀ hc₁ hq (hJeq q hq) hx hxp hu hF hF_inf hv hvp hvF hR
+  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
+    (hH q) (hHd q) hc₀ hc₁ hq (hJeq q hq) hx hxp hu hF hF_inf hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : R₁ ≤ r := by
     linarith [le_max_left (R₁ + 2) (R + 2)]
   have h1 {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : 1 < r := by
@@ -542,8 +577,8 @@ theorem isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglu
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hx₁ : ContDiff ℝ 1 (x q) := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
     (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num))) (hx q)
-  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd hH
-    hHd hc₀ hc₁ hq (hJeq q hq) hx₁ hxp hu hF hF_inf hv hvp hvF hR
+  obtain ⟨hFw, hFw_inf⟩ := ω.isComplexLinearMap_perturbedFDeriv_exchangePerturbation_preglueEnd
+    (hH q) (hHd q) hc₀ hc₁ hq (hJeq q hq) hx₁ hxp hu hF hF_inf hv hvp hvF hR
   have hR₁ {r : ℝ} (hr : max (R₁ + 2) (R + 2) ≤ r) : R₁ ≤ r := by
     linarith [le_max_left (R₁ + 2) (R + 2)]
   -- The orbits at the ends of `w_R` are those of `u` on the ends other than `q`, and `y` on `q`.

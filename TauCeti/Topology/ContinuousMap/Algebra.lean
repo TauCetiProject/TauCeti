@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import Mathlib.Topology.ContinuousMap.Algebra
@@ -17,6 +18,13 @@ import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 When a bundled continuous map `f : C(X, M₀)` into a topological monoid with zero is a unit,
 evaluating `f⁻¹ʳ` at `x : X` agrees with `(f x)⁻¹ʳ` (`ContinuousMap.ringInverse_apply`). Without
 `IsUnit f`, `f⁻¹ʳ` vanishes globally even at points where `f x` is individually invertible.
+A continuous map whose values are all non-zero-divisors of `M₀` is a non-zero-divisor of
+`C(X, M₀)` (`ContinuousMap.mem_nonZeroDivisors_of_forall`).
+
+Postcomposition `ContinuousLinearMap.compLeftContinuous` with a continuous linear map `L` sends `u`
+to `x ↦ L (u x)` (`ContinuousLinearMap.compLeftContinuous_apply_apply`), and postcomposition
+`RingHom.compLeftContinuous` with a continuous ring homomorphism is continuous
+(`RingHom.continuous_compLeftContinuous`).
 
 For a continuous map `f : s → X` on a subset `s` of a topological additive group, the
 *displacement* `ContinuousMap.displacement f` is the continuous map `z ↦ z - f z`, whose zeros are
@@ -26,21 +34,49 @@ For continuous maps `i : C(S, X)` and `j : C(S, Y)`, a pair `(f, g)` of function
 topological algebra lies in the fibre product `AlgHom.pullback` of the restrictions
 `ContinuousMap.compRightAlgHom R A i` and `ContinuousMap.compRightAlgHom R A j` exactly when
 `f ∘ i = g ∘ j` (`ContinuousMap.mem_pullback_compRightAlgHom_iff`).
+
+For a topological semiring `R`, not necessarily commutative or associative,
+`ContinuousMap.constRingHom X R` is the ring homomorphism `R →+* C(X, R)` taking an element to the
+constant function with that value. Evaluation at a point, `FunLike.evalRingHom`, is a left inverse
+of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
+Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 -/
 
 public section
 
 open Set TopologicalSpace
-open scoped Ring
+open scoped Ring nonZeroDivisors
 
 namespace ContinuousMap
+
+/-- Postcomposition with a continuous linear map is computed pointwise. -/
+theorem _root_.ContinuousLinearMap.compLeftContinuous_apply_apply {R X M N : Type*} [Semiring R]
+    [TopologicalSpace X] [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] [Module R M]
+    [ContinuousConstSMul R M] [AddCommMonoid N] [TopologicalSpace N] [ContinuousAdd N] [Module R N]
+    [ContinuousConstSMul R N] (L : M →L[R] N) (u : C(X, M)) (x : X) :
+    L.compLeftContinuous R X u x = L (u x) := (rfl)
+
+/-- Postcomposition with a continuous ring homomorphism is continuous. -/
+theorem _root_.RingHom.continuous_compLeftContinuous (X : Type*) {R S : Type*} [TopologicalSpace X]
+    [TopologicalSpace R] [Semiring R] [IsTopologicalSemiring R] [TopologicalSpace S] [Semiring S]
+    [IsTopologicalSemiring S] (f : R →+* S) (hf : Continuous f) :
+    Continuous (f.compLeftContinuous X hf) :=
+  continuous_postcomp ⟨f, hf⟩
 
 /-- Evaluating `f⁻¹ʳ` at a point `x` gives `(f x)⁻¹ʳ` whenever `f : C(X, M₀)` is a unit. -/
 theorem ringInverse_apply {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
     [TopologicalSpace M₀] [ContinuousMul M₀] {f : C(X, M₀)} (hf : IsUnit f) (x : X) :
     f⁻¹ʳ x = (f x)⁻¹ʳ :=
   hf.map_ringInverse
-    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀) X (fun _ ↦ M₀)))
+    ((Pi.evalMonoidHom (fun _ ↦ M₀) x).comp (FunLike.coeMonoidHom C(X, M₀)))
+
+/-- A continuous map whose values are all non-zero-divisors is a non-zero-divisor. -/
+theorem mem_nonZeroDivisors_of_forall {X M₀ : Type*} [TopologicalSpace X] [MonoidWithZero M₀]
+    [TopologicalSpace M₀] [ContinuousMul M₀] {g : C(X, M₀)} (hg : ∀ x, g x ∈ M₀⁰) :
+    g ∈ C(X, M₀)⁰ := by
+  simp only [mem_nonZeroDivisors_iff] at hg ⊢
+  exact ⟨fun f hf ↦ ext fun x ↦ (hg x).1 _ (by simpa using DFunLike.congr_fun hf x),
+    fun f hf ↦ ext fun x ↦ (hg x).2 _ (by simpa using DFunLike.congr_fun hf x)⟩
 
 section Displacement
 
@@ -82,5 +118,41 @@ theorem mem_pullback_compRightAlgHom_iff {R A X Y S : Type*} [CommSemiring R] [S
     p ∈ AlgHom.pullback (compRightAlgHom R A i) (compRightAlgHom R A j) ↔
       ∀ s, p.1 (i s) = p.2 (j s) := by
   simp [ContinuousMap.ext_iff]
+
+section ConstRingHom
+
+variable (X R : Type*) [TopologicalSpace X] [NonAssocSemiring R] [TopologicalSpace R]
+  [IsTopologicalSemiring R]
+
+/-- The constant functions, as a ring homomorphism `R →+* C(X, R)`. -/
+def constRingHom : R →+* C(X, R) where
+  toFun := const X
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+variable {X R}
+
+/-- The value of `constRingHom X R` at `r` is the constant function `r`. -/
+@[simp]
+theorem constRingHom_apply (r : R) : constRingHom X R r = const X r :=
+  (rfl)
+
+/-- Evaluation at a point is continuous, for the bundled ring homomorphism. -/
+theorem continuous_evalRingHom (x : X) : Continuous (FunLike.evalRingHom C(X, R) x) :=
+  continuous_eval_const x
+
+/-- Evaluation at a point is a left inverse of the inclusion of the constant functions. -/
+@[simp]
+theorem evalRingHom_comp_constRingHom (x : X) :
+    (FunLike.evalRingHom C(X, R) x).comp (constRingHom X R) = RingHom.id R :=
+  RingHom.ext fun _ ↦ rfl
+
+/-- The inclusion of the constant functions is continuous. -/
+theorem continuous_constRingHom : Continuous (constRingHom X R) :=
+  continuous_const'
+
+end ConstRingHom
 
 end ContinuousMap

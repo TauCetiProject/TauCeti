@@ -101,7 +101,8 @@ private theorem exists_zeroCell_differential_eq_and_add_eq
     (f := (Finsupp.linearCombination (loopChainAlgebra B b R)
       (fun _ : P ↦ cubicalChainModulePoint (MoorePathFrom B b) H R
         (MoorePathFrom.refl B b))).restrictScalars R)
-    (εM := (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ Finsupp.lapply default)
+    (εM := (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ
+      FunLike.evalLinearMap R (P →₀ loopChainAlgebra B b R) default)
     ((forall_linearCombination_rowFiniteTwistedDifferential_iff
       (pathFromChain_isDGLeftModule B b H R) _ _).2 fun _ ↦ by simp)
     (fun v ↦ by

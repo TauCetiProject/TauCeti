@@ -95,7 +95,7 @@ private theorem eq_zero_of_forall_form_eq_zero_of_moduleFinite_dualCarrier
       rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, Int.cast_natCast, mul_inv_cancel₀,
         one_smul]
       exact_mod_cast hp.ne_zero
-    rw [← hsmul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [← hsmul, map_smul, smul_apply, smul_eq_mul]
   have hrepr : b.repr xd = 0 := by
     ext j
     simpa using hcoord j

@@ -45,6 +45,8 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.isUnit_iff_norm_coe_eq_one`, `PadicComplexInt.dvd_iff_norm_coe_le`: units and
+  divisibility in `𝓞_ℂ_[p]` read off from the norm.
 * `PadicComplexInt.integerEquiv`: hence the identity ring isomorphism from `𝓞_ℂ_[p]` to the
   valuation ring `𝒪[ℂ_[p]]` of `NormedField.valuation`.
 * `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
@@ -64,8 +66,7 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
   `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
-* `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
-  are densely normed fields.
+* `PadicComplex.denselyNormedField`: the completed field `ℂ_[p]` is densely normed.
 * `PadicAlgCl.integerValuationSubring`: the ring of integers of `PadicAlgCl p` as a valuation
   subring, characterised by `PadicAlgCl.mem_integerValuationSubring` (norm at most `1`) and
   `PadicAlgCl.mem_nonunits_integerValuationSubring` (nonunits: norm less than `1`).
@@ -105,6 +106,21 @@ theorem _root_.PadicComplexInt.integers_normedFieldValuation :
   { hom_inj := Subtype.val_injective
     map_le_one x := (hmem x).1 x.property
     exists_of_le_one {x} hx := ⟨⟨x, (hmem x).2 hx⟩, rfl⟩ }
+
+variable {p} in
+/-- An element of `𝓞_ℂ_[p]` is a unit exactly when its norm is `1`. -/
+theorem _root_.PadicComplexInt.isUnit_iff_norm_coe_eq_one {x : 𝓞_ℂ_[p]} :
+    IsUnit x ↔ ‖(x : ℂ_[p])‖ = 1 := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).isUnit_iff_valuation_eq_one,
+    ValuationSubring.algebraMap_apply, NormedField.valuation_apply, ← NNReal.coe_eq_one,
+    coe_nnNorm]
+
+variable {p} in
+/-- In `𝓞_ℂ_[p]`, `x` divides `y` exactly when `‖y‖ ≤ ‖x‖`. -/
+theorem _root_.PadicComplexInt.dvd_iff_norm_coe_le {x y : 𝓞_ℂ_[p]} :
+    x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ := by
+  rw [(PadicComplexInt.integers_normedFieldValuation p).dvd_iff_le, ← NNReal.coe_le_coe]
+  simp only [ValuationSubring.algebraMap_apply, NormedField.valuation_apply, coe_nnNorm]
 
 section NormValuation
 
@@ -243,7 +259,7 @@ theorem dense_setOf_isAlgebraic : Dense {x : ℂ_[p] | IsAlgebraic ℚ x} := by
     rw [show ⇑(algebraMap ℚ ℚ_[p]) = Rat.cast from funext (eq_ratCast _)]
     exact Padic.denseRange_ratCast p
   refine dense_closure.mp <|
-    Dense.mono ?_ (UniformSpace.Completion.denseRange_coe (α := PadicAlgCl p))
+    Dense.mono ?_ (UniformSpace.Completion.denseRange_coe (X := PadicAlgCl p))
   rintro _ ⟨x, rfl⟩
   rw [coe_eq]
   exact ((Algebra.IsAlgebraic.isAlgebraic x).algebraMap (A := ℂ_[p])).mem_closure_setOf_isAlgebraic
@@ -278,19 +294,6 @@ variable (p : ℕ) [Fact p.Prime]
 theorem norm_p_lt_one : ‖(p : PadicAlgCl p)‖ < 1 := by
   rw [← PadicComplex.norm_extends, PadicComplex.coe_natCast]
   exact PadicComplex.norm_p_lt_one p
-
-/-- **`PadicAlgCl p` is densely normed**: as an algebraically closed nontrivially normed field, its
-positive norms are dense in `(0, ∞)`. -/
-noncomputable instance denselyNormedField : DenselyNormedField (PadicAlgCl p) where
-  -- `by` enters a private proof context, keeping `Analysis.Normed.Field.Basic` a private import
-  lt_norm_lt _ _ := by exact NormedField.exists_lt_norm_lt_of_isAlgClosed (PadicAlgCl p)
-
--- Ensure that `DenselyNormedField` induces the existing nontrivially normed field instance on
--- `PadicAlgCl p`.
-example :
-    (inferInstance : NontriviallyNormedField (PadicAlgCl p)) =
-      PadicAlgCl.nontriviallyNormedField p := by
-  with_reducible_and_instances rfl
 
 /-- The ring of integers of `PadicAlgCl p`, as a valuation subring: the elements of norm at
 most `1` for the `p`-adic valuation. -/

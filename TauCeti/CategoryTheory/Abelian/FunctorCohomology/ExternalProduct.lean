@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.Ext.Map.NatTrans
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # External products of Ext groups of functors
@@ -27,9 +28,11 @@ biadditive (`CategoryTheory.Abelian.Ext.add_externalProduct`,
 as `CategoryTheory.Abelian.Ext.externalProductAddHom`), natural
 in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and in the coefficients
 (`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`,
-`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), commutes with
-restriction along a functor, and comparison maps (`CategoryTheory.Functor.extComparison`) carry
-external products to external products when they carry the pairing to the pairing
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), moves past a connecting
+class up to a sign (`CategoryTheory.Abelian.Ext.externalProduct_extClass_comp_of_sign_comm`),
+commutes with restriction along a functor, and comparison maps
+(`CategoryTheory.Functor.extComparison`) carry external products to external products when they
+carry the pairing to the pairing
 (`CategoryTheory.Functor.extComparison_externalProduct`), including the whiskered form along a
 natural transformation `η : Θ' ⟶ φ ⋙ Θ`
 (`CategoryTheory.Functor.extComparison_externalProduct_whiskerRight`).
@@ -126,7 +129,7 @@ lemma neg_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).
     (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
     externalProduct μ (-x) y h = -externalProduct μ x y h := by
   have := DFunLike.congr_fun ((externalProductAddHom μ h).map_neg x) y
-  rwa [AddMonoidHom.neg_apply, externalProductAddHom_apply_apply,
+  rwa [neg_apply, externalProductAddHom_apply_apply,
     externalProductAddHom_apply_apply] at this
 
 @[simp]
@@ -139,7 +142,7 @@ lemma sub_externalProduct [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).
     (x x' : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
     externalProduct μ (x - x') y h = externalProduct μ x y h - externalProduct μ x' y h := by
   have := DFunLike.congr_fun ((externalProductAddHom μ h).map_sub x x') y
-  rwa [AddMonoidHom.sub_apply, externalProductAddHom_apply_apply,
+  rwa [sub_apply, externalProductAddHom_apply_apply,
     externalProductAddHom_apply_apply, externalProductAddHom_apply_apply] at this
 
 lemma externalProduct_sub [M.HasFlatValues] [G.HasFlatValues] (μ : ((T).obj F).obj G ⟶ K)
@@ -206,6 +209,37 @@ lemma mk₀_comp_externalProduct [M.HasFlatValues] [G.HasFlatValues]
     mk₀_comp_mk₀_assoc, comp_assoc_of_first_deg_zero]
   rw [Functor.flip_obj_map, hτ, mk₀_comp_mk₀_assoc,
     ← hγ, Category.assoc, objectwiseTensor.map_app_comp_map]
+
+/-- **External product with a connecting class.** Let `S` be a short exact sequence whose ends have
+flat values, `ω : S.X₁ ⟶ G`, and `x ∈ Extᵃ(M, F)` commuting up to the sign `(-1)^a` with the
+connecting classes of `S` tensored with `M` and with `F`. Then the external product of `x` with
+`δ(ω)` is `(-1)^a` times `x ⊗ S.X₃` followed by the connecting class of `F ⊗ S` and by
+`(F ⊗ ω) ≫ μ`. -/
+lemma externalProduct_extClass_comp_of_sign_comm [M.HasFlatValues] [G.HasFlatValues]
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hS : S.ShortExact) [S.X₁.HasFlatValues]
+    [S.X₃.HasFlatValues] (μ : ((T).obj F).obj G ⟶ K) (x : Ext.{t} M F a) (ω : S.X₁ ⟶ G)
+    (h : a + 1 = n)
+    (hx : (x.mapExactFunctor ((T).flip.obj S.X₃)).comp
+        (objectwiseTensor.shortExact_map_obj hS F).extClass rfl =
+      (-1 : ℤ) ^ a • (objectwiseTensor.shortExact_map_obj hS M).extClass.comp
+        (x.mapExactFunctor ((T).flip.obj S.X₁)) (add_comm 1 a)) :
+    externalProduct μ x (hS.extClass.comp (mk₀ ω) (add_zero 1)) h =
+      (-1 : ℤ) ^ a • (x.mapExactFunctor ((T).flip.obj S.X₃)).comp
+        ((objectwiseTensor.shortExact_map_obj hS F).extClass.comp
+          (mk₀ (((T).obj F).map ω ≫ μ)) (add_zero 1)) h := by
+  subst h
+  have h₁ := externalProduct_comp_mk₀_left_right (𝟙 F) ω μ x hS.extClass (n := a + 1) rfl
+  rw [comp_mk₀_id, Functor.map_id, NatTrans.id_app, Category.id_comp] at h₁
+  rw [h₁, externalProduct_def, mapExactFunctor_extClass]
+  have h₂ : (objectwiseTensor.shortExact_map_obj hS M).extClass.comp
+      (x.mapExactFunctor ((T).flip.obj S.X₁)) (add_comm 1 a) = (-1 : ℤ) ^ a •
+        (x.mapExactFunctor ((T).flip.obj S.X₃)).comp
+          (objectwiseTensor.shortExact_map_obj hS F).extClass rfl := by
+    rw [hx, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
+  -- `hS.map_of_exact ((T).obj M)` and `objectwiseTensor.shortExact_map_obj hS M` are proofs of
+  -- the same statement.
+  refine (congrArg (fun e ↦ comp e (mk₀ (((T).obj F).map ω ≫ μ)) (add_zero (a + 1))) h₂).trans ?_
+  rw [zsmul_comp, comp_assoc_of_third_deg_zero]
 
 /-- Restriction along a functor `φ : C' ⥤ C` commutes with external products: the restriction of
 the external product of `x` and `y` along `μ` is the external product of the restrictions along the

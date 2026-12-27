@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.Comparison
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
-public import TauCeti.Dynamics.Billiard.ConvexTable.PhaseMeasure
-public import TauCeti.Dynamics.Billiard.Measure
+public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine.Measure
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -25,16 +24,19 @@ proves:
   `TauCeti.ConvexTable.exitParam`;
 * `TauCeti.measurePreserving_cosPhaseHomeomorph`: `Ψ(s, δ) = (s, cos δ)` carries the phase measure
   `TauCeti.phaseMeasureOn ℓ` read on `A` to `ds ⊗ dv` on `AddCircle ℓ × (-1, 1)`;
+* `TauCeti.measurePreserving_phaseReversal`: the time reversal `I(s, δ) = (s, π − δ)` preserves the
+  phase measure on `A`;
 * `TauCeti.ConvexTable.measurePreserving_billiardHomeomorph` and
-  `TauCeti.ConvexTable.measurePreserving_billiardMap`: for a table of class `C²`, the billiard
+  `TauCeti.ConvexTable.measurePreserving_billiardMap`: for every table of class `C¹`, the billiard
   ball map preserves the phase measure `μ_A = ds ⊗ sin δ dδ` (`TauCeti.phaseMeasure`), on `A` and
   as a self-map of `AddCircle ℓ × ℝ`.
 
-The proof for `C²` tables reads the area preservation
-`TauCeti.StrictConvexBilliardTable.measurePreserving_billiardMap` of the billiard map in the
-coordinates `(s, cos δ)` through the conjugacy `T = Ψ⁻¹ ∘ β ∘ Ψ`
-(`TauCeti.ConvexTable.billiardHomeomorph_eq_trans`). Tables of class `C¹` need the route through
-oriented lines instead.
+The proof needs no derivative of the billiard map, which for a table of class `C¹` need not be
+differentiable. The billiard ball map is `T = I ∘ Λ⁻¹ ∘ R ∘ Λ`
+(`TauCeti.ConvexTable.billiardHomeomorph`), where `Λ` sends a state to its oriented line and `R`
+reverses the orientation of lines. The map `Λ` carries `μ_A` to the measure `dθ ⊗ dc` on the
+oriented lines meeting the table (`TauCeti.ConvexTable.measurePreserving_orientedLineHomeomorph`),
+which `R` preserves (`TauCeti.measurePreserving_orientedLineReversal`), and `I` preserves `μ_A`.
 
 ## References
 
@@ -109,9 +111,6 @@ theorem measurePreserving_cosPhaseHomeomorph :
   have hB : MeasurableEmbedding (Prod.map (id : AddCircle ℓ → AddCircle ℓ)
       ((↑) : Ioo (-1 : ℝ) 1 → ℝ)) :=
     MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal measurableSet_Ioo)
-  have hΨ : Measurable (cosPhaseHomeomorph ℓ) := (cosPhaseHomeomorph ℓ).continuous.measurable
-  have hcos : Measurable (Prod.map (id : AddCircle ℓ → AddCircle ℓ) Real.cos) :=
-    measurable_id.prodMap Real.continuous_cos.measurable
   have hcomm : Prod.map id Subtype.val ∘ cosPhaseHomeomorph ℓ =
       Prod.map id Real.cos ∘ Prod.map id Subtype.val :=
     funext fun x => Prod.ext (cosPhaseHomeomorph_apply_fst ℓ x)
@@ -121,10 +120,25 @@ theorem measurePreserving_cosPhaseHomeomorph :
     rw [(measurePreserving_prodMap_subtype_coe (volume : Measure (AddCircle ℓ)) volume
       (measurableSet_Ioo (a := (-1 : ℝ)) (b := 1))).map_eq, ← Measure.prod_restrict,
       Measure.restrict_univ]
-  refine ⟨hΨ, ?_⟩
-  rw [← hB.comap_map ((phaseMeasureOn ℓ).map (cosPhaseHomeomorph ℓ)),
-    Measure.map_map hB.measurable hΨ, hcomm, ← Measure.map_map hcos hA.measurable, hA.map_eq,
-    map_cos_phaseMeasure, ← hν, hB.comap_map]
+  refine .of_comp_eq_comp hA.measurable hB ?_ hcomm
+  rw [hA.map_eq, hν]
+  exact measurePreserving_cos_phaseMeasure ℓ
+
+/-- **The phase measure is invariant under time reversal.** The time reversal
+`I(s, δ) = (s, π − δ)` of the phase cylinder (`TauCeti.phaseReversal`) preserves
+`TauCeti.phaseMeasureOn ℓ`. -/
+theorem measurePreserving_phaseReversal :
+    MeasurePreserving (phaseReversal ℓ) (phaseMeasureOn ℓ) (phaseMeasureOn ℓ) := by
+  have hι := measurePreserving_prodMap_val_phaseMeasureOn (ℓ := ℓ)
+  have hB : MeasurableEmbedding (Prod.map (id : AddCircle ℓ → AddCircle ℓ)
+      ((↑) : Ioo 0 Real.pi → ℝ)) :=
+    MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal measurableSet_Ioo)
+  have hcomm : Prod.map id Subtype.val ∘ phaseReversal ℓ =
+      Prod.map id (fun δ => Real.pi - δ) ∘ Prod.map id Subtype.val :=
+    funext fun x => Prod.ext (phaseReversal_apply_fst ℓ x) (coe_phaseReversal_apply_snd ℓ x)
+  refine .of_comp_eq_comp hι.measurable hB ?_ hcomm
+  rw [hι.map_eq]
+  exact measurePreserving_pi_sub_phaseMeasure ℓ
 
 namespace ConvexTable
 
@@ -132,26 +146,31 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 variable {k : ℕ∞} (T : ConvexTable k ℓ)
 
-/-- **The billiard ball map preserves `sin δ dδ ds` on the phase cylinder**, for a table of
-class `C²`: it preserves `TauCeti.phaseMeasureOn ℓ`. -/
-theorem measurePreserving_billiardHomeomorph (hk : 2 ≤ k) :
+/-- **The billiard ball map preserves `sin δ dδ ds` on the phase cylinder**, for every table of
+class `C¹`: it preserves `TauCeti.phaseMeasureOn ℓ`. -/
+theorem measurePreserving_billiardHomeomorph :
     MeasurePreserving T.billiardHomeomorph (phaseMeasureOn ℓ) (phaseMeasureOn ℓ) := by
-  have hΨ := measurePreserving_cosPhaseHomeomorph (ℓ := ℓ)
-  have hβ := T.toStrictConvexBilliardTable.measurePreserving_billiardMap
-    (by simpa using T.differentiable_deriv hk)
-  have hΨ' := hΨ.symm (cosPhaseHomeomorph ℓ).toMeasurableEquiv
-  rw [← StrictConvexBilliardTable.coe_billiardHomeomorph] at hβ
-  rw [Homeomorph.toMeasurableEquiv_symm_coe] at hΨ'
-  rw [T.billiardHomeomorph_eq_trans]
-  -- The coercion of a `Homeomorph.trans` is the composition of the coercions.
-  exact hΨ'.comp (hβ.comp hΨ)
+  have hΛ := T.measurePreserving_orientedLineHomeomorph
+  have hR := measurePreserving_orientedLineReversal (isOpen_interior (s := T.region))
+  have hΛ' := hΛ.symm T.orientedLineHomeomorph.toMeasurableEquiv
+  rw [Homeomorph.toMeasurableEquiv_symm_coe] at hΛ'
+  -- `T = I ∘ Λ⁻¹ ∘ R ∘ Λ`, since `I ∘ T` reverses oriented lines and `I` is an involution.
+  have hT : ⇑T.billiardHomeomorph = phaseReversal ℓ ∘ T.orientedLineHomeomorph.symm ∘
+      orientedLineReversal (interior T.region) ∘ T.orientedLineHomeomorph := funext fun x => by
+    have h : T.orientedLineHomeomorph (phaseReversal ℓ (T.billiardHomeomorph x)) =
+        orientedLineReversal (interior T.region) (T.orientedLineHomeomorph x) :=
+      Subtype.ext (by rw [T.coe_orientedLineHomeomorph_phaseReversal_billiardHomeomorph,
+        coe_orientedLineReversal_apply])
+    simp only [Function.comp_apply, ← h, Homeomorph.symm_apply_apply, phaseReversal_phaseReversal]
+  rw [hT]
+  exact measurePreserving_phaseReversal.comp (hΛ'.comp (hR.comp hΛ))
 
-/-- **The billiard ball map preserves `sin δ dδ ds`.** For a table of class `C²`, the billiard
-map `T` of `AddCircle ℓ × ℝ` preserves the phase measure `μ_A = ds ⊗ sin δ dδ`. -/
-theorem measurePreserving_billiardMap (hk : 2 ≤ k) :
+/-- **The billiard ball map preserves `sin δ dδ ds`.** For every table of class `C¹`, the
+billiard map `T` of `AddCircle ℓ × ℝ` preserves the phase measure `μ_A = ds ⊗ sin δ dδ`. -/
+theorem measurePreserving_billiardMap :
     MeasurePreserving T.billiardMap (phaseMeasure ℓ) (phaseMeasure ℓ) := by
   have hι := measurePreserving_prodMap_val_phaseMeasureOn (ℓ := ℓ)
-  have hT := T.measurePreserving_billiardHomeomorph hk
+  have hT := T.measurePreserving_billiardHomeomorph
   refine ⟨T.measurable_billiardMap, ?_⟩
   have hcomm : T.billiardMap ∘ Prod.map id Subtype.val =
       Prod.map id Subtype.val ∘ T.billiardHomeomorph :=

@@ -49,6 +49,8 @@ these are the automorphisms of the smooth points of the ramification divisor.
 
 * `TauCeti.card_cuspMarkedStabilizer_dvd_orderOf`: the order of the marked cusp stabilizer of
   `(u, h)` divides the order of `⁅u, h⁆`.
+* `TauCeti.commutatorElement_ne_one_of_mem_cuspMarkedStabilizer`: a nontrivial marked cusp
+  stabilizer forces `⁅u, h⁆ ≠ 1`.
 * `TauCeti.center_inf_zpowers_le_cuspMarkedStabilizer`: if `⁅u, h⁆` is conjugate to `c`, then
   `Z(G) ∩ ⟨c⟩` lies in the marked cusp stabilizer of `(u, h)`.
 * `TauCeti.cuspVerticalExponent_dvd_iff`, `TauCeti.orderOf_dvd_cuspVerticalExponent` and
@@ -107,6 +109,14 @@ theorem cuspMarkedStabilizer_le_cuspAutomorphismGroup :
 
 theorem cuspMarkedStabilizer_le_zpowers : cuspMarkedStabilizer u h ≤ zpowers ⁅u⁻¹, h⁻¹⁆ :=
   inf_le_right
+
+/-- A nontrivial element of the marked cusp stabilizer of `(u, h)` forces `⁅u, h⁆ ≠ 1`, as the
+stabilizer lies in `⟨⁅u⁻¹, h⁻¹⁆⟩` and `⁅u⁻¹, h⁻¹⁆` is conjugate to `⁅u, h⁆`. -/
+theorem commutatorElement_ne_one_of_mem_cuspMarkedStabilizer (hx : x ∈ cuspMarkedStabilizer u h)
+    (hx1 : x ≠ 1) : ⁅u, h⁆ ≠ 1 := by
+  intro h1
+  have h2 : IsConj ⁅u⁻¹, h⁻¹⁆ 1 := h1 ▸ isConj_commutatorElement_inv_inv u h
+  exact hx1 (by simpa [isConj_one_left.mp h2] using cuspMarkedStabilizer_le_zpowers hx)
 
 /-- The marked cusp stabilizer is cyclic, as a subgroup of the cyclic group `⟨⁅u⁻¹, h⁻¹⁆⟩`. -/
 instance (u h : G) : IsCyclic (cuspMarkedStabilizer u h) :=

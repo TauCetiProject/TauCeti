@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Discrete
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Topology.Instances.ZMod
 
 /-!
 # Examples of the discrete formal-spectrum comparison
@@ -52,11 +53,6 @@ end Discrete
 
 section Nonreduced
 
-/-- The discrete topology for the nonreduced comparison check. -/
-local instance comparisonZModFourTopology : TopologicalSpace (ZMod 4) := ⊥
-/-- Discreteness of the topology used in the nonreduced comparison check. -/
-local instance comparisonZModFourDiscreteTopology : DiscreteTopology (ZMod 4) := ⟨rfl⟩
-
 -- The comparison cannot lose the nonzero nilpotent coefficient `2`.
 example :
     have := (IsAdicRing.ideal_spec (ZMod 4)).2.2
@@ -82,11 +78,6 @@ example :
 end Nonreduced
 
 section Zero
-
-/-- The discrete topology for the empty-spectrum comparison check. -/
-local instance comparisonZModOneTopology : TopologicalSpace (ZMod 1) := ⊥
-/-- Discreteness of the topology used in the empty-spectrum comparison check. -/
-local instance comparisonZModOneDiscreteTopology : DiscreteTopology (ZMod 1) := ⟨rfl⟩
 
 -- The zero-ideal inclusion is invertible even when the spectra are empty.
 example : IsIso (fromSpecQuotient (is_bot_adic_iff.mpr inferInstance :

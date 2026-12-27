@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flags of finite Laurent coefficient windows
@@ -26,6 +29,10 @@ submodules of successively larger windows.
 All scalar extension comparisons use finite coefficient products, so apply to arbitrary
 coefficient algebras. The coefficient-ring action is the native coefficientwise Hahn-module
 action, and power series act by convolution. No Laurent-series algebra instance is used.
+
+The map `LinearMap.latticeQuotientMap` changes the coefficient module on a finite window.
+The jets `latticeJet` commute with projections and coefficient maps. The window comparison
+`latticeQuotientBaseChange` is compatible with successive extensions of the coefficient ring.
 -/
 
 public section
@@ -66,7 +73,7 @@ noncomputable def latticeQuotientInclusion (h : a' ≤ a) (b : ℤ) :
 @[simp]
 theorem latticeQuotientInclusion_mk (h : a' ≤ a) (f : lattice R V a) :
     latticeQuotientInclusion R V h b (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk (Submodule.inclusion (lattice_antitone R V h) f) :=
+      Submodule.Quotient.mk ⟨f.val, lattice_antitone R V h f.property⟩ :=
   Submodule.mapQ_apply _ _ _ f
 
 /-- In coefficient coordinates the projection is restriction. -/
@@ -91,8 +98,7 @@ theorem latticeQuotientEquiv_inclusion (h : a' ≤ a) (q : latticeQuotient R V a
       else 0 := by
   induction q using Submodule.Quotient.induction_on with
   | _ f =>
-    simp only [latticeQuotientInclusion_mk, latticeQuotientEquiv_mk,
-      Submodule.coe_inclusion]
+    simp only [latticeQuotientInclusion_mk, latticeQuotientEquiv_mk]
     split_ifs with hk
     · rfl
     · exact (mem_lattice_iff R V).mp f.property k (by omega)
@@ -112,10 +118,7 @@ theorem latticeQuotientInclusion_comp (h : a' ≤ a) (h' : a ≤ b) :
       latticeQuotientInclusion R V (h.trans h') c := by
   apply Submodule.quot_hom_ext
   intro f
-  simp only [LinearMap.comp_apply, latticeQuotientInclusion_mk]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp
 
 /-- Changing the lower and upper bounds in either order gives the same map. -/
 theorem latticeQuotientProjection_comp_inclusion (ha : a' ≤ a) (hb : b ≤ b') :
@@ -138,10 +141,7 @@ theorem latticeQuotientInclusion_refl :
     latticeQuotientInclusion R V (le_refl a) b = LinearMap.id := by
   apply Submodule.quot_hom_ext
   intro f
-  simp only [latticeQuotientInclusion_mk, LinearMap.id_apply]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp
 
 end Maps
 
@@ -256,9 +256,7 @@ theorem latticeQuotientInclusionCokerEquiv_mk (hab : a ≤ b) (hbc : b ≤ c)
     (q : latticeQuotient R V a c) :
     latticeQuotientInclusionCokerEquiv R V hab hbc (Submodule.Quotient.mk q) =
       latticeQuotientProjection R V a hbc q := by
-  simp [latticeQuotientInclusionCokerEquiv,
-    Submodule.quotientQuotientEquivQuotient, Submodule.quotientQuotientEquivQuotientAux_mk,
-    latticeQuotientProjection]
+  simp [latticeQuotientInclusionCokerEquiv, latticeQuotientProjection]
 
 /-- The inverse cokernel comparison is the class of the coefficient-linear section of the upper
 projection. -/
@@ -317,12 +315,7 @@ theorem latticeQuotientProjectionKerSingleEquiv_symm_coe (hab : a ≤ b) (v : V)
       latticeQuotient R V a (b + 1)) =
       Submodule.Quotient.mk ⟨of R (HahnSeries.single b v),
         of_single_mem_lattice R V hab v⟩ := by
-  simp only [latticeQuotientProjectionKerSingleEquiv, LinearEquiv.trans_symm,
-    LinearEquiv.trans_apply, latticeQuotientSingleEquiv_symm,
-    latticeQuotientProjectionKerEquiv_symm_coe, latticeQuotientInclusion_mk]
-  apply congrArg Submodule.Quotient.mk
-  apply Subtype.ext
-  simp only [Submodule.coe_inclusion]
+  simp [latticeQuotientProjectionKerSingleEquiv]
 
 /-- The cokernel of a lower inclusion across one degree is the coefficient module. -/
 noncomputable def latticeQuotientInclusionCokerSingleEquiv (hab : a + 1 = b) (hbc : b ≤ c) :
@@ -373,11 +366,7 @@ theorem latticeQuotientInclusion_smul (h : a' ≤ a) (p : R⟦X⟧)
     latticeQuotientInclusion R V h b (p • q) =
       p • latticeQuotientInclusion R V h b q := by
   induction q using Submodule.Quotient.induction_on with
-  | _ f =>
-    simp only [smul_latticeQuotient_mk, latticeQuotientInclusion_mk]
-    apply congrArg Submodule.Quotient.mk
-    apply Subtype.ext
-    simp only [Submodule.coe_inclusion]
+  | _ f => simp
 
 /-- Upper projections intertwine truncated multiplication by `X`. -/
 theorem latticeQuotientProjection_shift (h : b ≤ b') (q : latticeQuotient R V a b') :
@@ -435,6 +424,169 @@ theorem mk_latticeQuotientShift_eq_zero
 
 end Shift
 
+end TauCeti.HahnModule
+
+namespace LinearMap
+
+open TauCeti.HahnModule
+
+variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+
+/-- Apply a coefficient map to the finite window `[a,b)`. -/
+noncomputable def latticeQuotientMap (a b : ℤ) :
+    latticeQuotient R V a b →ₗ[R] latticeQuotient R W a b :=
+  Submodule.mapQ _ _ (f.hahnModuleMap.toLinearMap.restrict
+    (fun _ hx ↦ f.hahnModuleMap_mem_lattice hx)) (fun _ hx ↦ f.hahnModuleMap_mem_lattice hx)
+
+@[simp]
+theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
+    latticeQuotientMap f a b (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (⟨f.hahnModuleMap x.val, f.hahnModuleMap_mem_lattice x.property⟩ :
+        lattice R W a) := by
+  exact Submodule.mapQ_apply _ _ _ x
+
+/-- Coefficient maps on a finite window commute with multiplication by power series. -/
+@[simp]
+theorem latticeQuotientMap_smul (a b : ℤ) (p : R⟦X⟧) (x : latticeQuotient R V a b) :
+    latticeQuotientMap f a b (p • x) = p • latticeQuotientMap f a b x := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ y =>
+    rw [smul_latticeQuotient_mk, latticeQuotientMap_mk, latticeQuotientMap_mk,
+      smul_latticeQuotient_mk]
+    apply congrArg Submodule.Quotient.mk
+    apply Subtype.ext
+    exact f.hahnModuleMap_powerSeries_smul p y.val
+
+@[simp]
+theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : Finset.Ico a b) :
+    latticeQuotientEquiv R W a b (latticeQuotientMap f a b x) k =
+      f (latticeQuotientEquiv R V a b x k) := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ y =>
+    rw [latticeQuotientMap_mk, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
+      coeff_hahnModuleMap]
+
+/-- The window coordinates identify the induced map with the product of coefficient maps. -/
+theorem piMap_comp_latticeQuotientEquiv (a b : ℤ) :
+    (LinearMap.piMap fun _ : Finset.Ico a b ↦ f).comp
+      (latticeQuotientEquiv R V a b).toLinearMap =
+    (latticeQuotientEquiv R W a b).toLinearMap.comp (latticeQuotientMap f a b) := by
+  ext x k
+  simp
+
+@[simp]
+theorem latticeQuotientMap_id (a b : ℤ) :
+    latticeQuotientMap (LinearMap.id : V →ₗ[R] V) a b = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  apply (latticeQuotientEquiv R V a b).injective
+  funext k
+  simp
+
+theorem latticeQuotientMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : U →ₗ[R] V) (a b : ℤ) :
+    latticeQuotientMap (f.comp g) a b =
+      (latticeQuotientMap f a b).comp (latticeQuotientMap g a b) := by
+  apply LinearMap.ext
+  intro x
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  simp
+
+theorem latticeQuotientProjection_map (a : ℤ) {b c : ℤ} (h : b ≤ c)
+    (x : latticeQuotient R V a c) :
+    latticeQuotientProjection R W a h (latticeQuotientMap f a c x) =
+      latticeQuotientMap f a b (latticeQuotientProjection R V a h x) := by
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  simp only [latticeQuotientEquiv_projection, latticeQuotientEquiv_map]
+
+theorem latticeQuotientInclusion_map {a c : ℤ} (h : c ≤ a) (b : ℤ)
+    (x : latticeQuotient R V a b) :
+    latticeQuotientInclusion R W h b (latticeQuotientMap f a b x) =
+      latticeQuotientMap f c b (latticeQuotientInclusion R V h b x) := by
+  apply (latticeQuotientEquiv R W c b).injective
+  funext k
+  simp only [latticeQuotientEquiv_inclusion, latticeQuotientEquiv_map]
+  split <;> simp
+
+theorem latticeQuotientShift_map (a b : ℤ) (x : latticeQuotient R V a b) :
+    latticeQuotientShift R W a b (latticeQuotientMap f a b x) =
+      latticeQuotientMap f a b (latticeQuotientShift R V a b x) := by
+  simp only [latticeQuotientShift_apply, latticeQuotientMap_smul]
+
+end LinearMap
+
+open LinearMap
+namespace TauCeti.HahnModule
+
+open _root_.HahnModule
+
+section Jets
+
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+
+/-- The window of length `n` starting at `a` of an element of the lattice. -/
+noncomputable def latticeJet (a : ℤ) (n : ℕ) :
+    powerSeriesLattice R V a →ₗ[R⟦X⟧] latticeQuotient R V a (a + n) where
+  toFun x := Submodule.Quotient.mk (⟨x.val,
+    (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a)
+  map_add' _ _ := by rfl
+  map_smul' p x := by
+    rw [RingHom.id_apply, smul_latticeQuotient_mk]
+    exact congrArg Submodule.Quotient.mk (Subtype.ext (Submodule.coe_smul p x))
+
+/-- The finite window is represented by the same underlying Laurent series. -/
+theorem latticeJet_apply (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
+    latticeJet R V a n x = Submodule.Quotient.mk (⟨x.val,
+      (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a) := by
+  rfl
+
+/-- Jet coordinates are the original Laurent coefficients in the window. -/
+@[simp]
+theorem latticeQuotientEquiv_latticeJet (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a)
+    (k : Finset.Ico a (a + n)) :
+    latticeQuotientEquiv R V a (a + n) (latticeJet R V a n x) k = ((of R).symm x.val).coeff k := by
+  rw [latticeJet_apply, latticeQuotientEquiv_mk]
+
+/-- Two series in a lattice give the same jet exactly when their difference belongs
+to the lattice shifted by the length of the window. -/
+theorem latticeJet_eq_iff_sub_mem (a : ℤ) (n : ℕ) (x y : powerSeriesLattice R V a) :
+    latticeJet R V a n x = latticeJet R V a n y ↔
+      x.val - y.val ∈ powerSeriesLattice R V (a + n) := by
+  rw [mem_powerSeriesLattice, latticeJet_apply, latticeJet_apply, Submodule.Quotient.eq,
+    Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub]
+
+/-- Every finite window is represented by a series in the lattice. -/
+theorem latticeJet_surjective (a : ℤ) (n : ℕ) :
+    Function.Surjective (latticeJet R V a n) :=
+  fun q ↦ by
+    induction q using Submodule.Quotient.induction_on with
+    | _ y => exact ⟨⟨y.val, (mem_powerSeriesLattice R V).mpr y.property⟩, rfl⟩
+
+@[simp]
+theorem latticeQuotientProjection_latticeJet (a : ℤ) {m n : ℕ} (h : a + m ≤ a + n)
+    (x : powerSeriesLattice R V a) :
+    latticeQuotientProjection R V a h (latticeJet R V a n x) = latticeJet R V a m x := by
+  rw [latticeJet_apply, latticeJet_apply, latticeQuotientProjection_mk]
+
+variable {R V}
+
+/-- Passing to a jet commutes with coefficient maps. -/
+theorem _root_.LinearMap.latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+    (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
+    latticeJet R W a n (powerSeriesLatticeMap f a x) =
+      latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by
+  apply (latticeQuotientEquiv R W a (a + n)).injective
+  funext k
+  rw [latticeQuotientEquiv_map, latticeQuotientEquiv_latticeJet,
+    latticeQuotientEquiv_latticeJet]
+  simp only [powerSeriesLatticeMap_apply, LinearMap.coeff_hahnModuleMap]
+
+end Jets
+
+
 section BaseChange
 
 variable (R V A : Type*) [CommRing R] [AddCommGroup V] [Module R V]
@@ -476,12 +628,7 @@ theorem latticeQuotientBaseChange_comp_projection {a b b' : ℤ} (h : b ≤ b') 
         ((latticeQuotientProjection R V a h).baseChange A) =
       (latticeQuotientProjection A (A ⊗[R] V) a h).comp
         (latticeQuotientBaseChange R V A a b').toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp
@@ -501,12 +648,7 @@ theorem latticeQuotientBaseChange_comp_inclusion {a a' b : ℤ} (h : a' ≤ a) :
         ((latticeQuotientInclusion R V h b).baseChange A) =
       (latticeQuotientInclusion A (A ⊗[R] V) h b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a' b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a' b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a' b).injective
   ext k
   by_cases hk : a ≤ (k : ℤ) <;> simp [hk]
@@ -526,12 +668,7 @@ theorem latticeQuotientBaseChange_comp_shift (a b : ℤ) :
         ((latticeQuotientShift R V a b).baseChange A) =
       (latticeQuotientShift A (A ⊗[R] V) a b).comp
         (latticeQuotientBaseChange R V A a b).toLinearMap := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
   ext k
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
@@ -553,12 +690,7 @@ theorem latticeQuotientBaseChange_comp_split {a b c : ℤ} (hab : a ≤ b) (hbc 
         (latticeQuotientBaseChange R V A b c)).toLinearMap.comp
           ((TensorProduct.prodRight R A A _ _).toLinearMap.comp
             ((latticeQuotientSplit R V hab hbc).toLinearMap.baseChange A)) := by
-  let : Module R (latticeQuotient A (A ⊗[R] V) a b × latticeQuotient A (A ⊗[R] V) b c) :=
-    Module.compHom _ (algebraMap R A)
-  let : IsScalarTower R A (latticeQuotient A (A ⊗[R] V) a b × latticeQuotient A (A ⊗[R] V) b c) :=
-    IsScalarTower.of_compHom R A _
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro x q
+  refine LinearMap.ext_one_tmul fun q ↦ ?_
   apply Prod.ext
   · apply (latticeQuotientEquiv A (A ⊗[R] V) a b).injective
     ext k
@@ -588,6 +720,55 @@ theorem latticeQuotientBaseChange_split_tmul {a b c : ℤ} (hab : a ≤ b) (hbc 
         (x ⊗ₜ[R] (latticeQuotientSplit R V hab hbc q).2)) := by
   simpa using latticeQuotientBaseChange_split R V A hab hbc (x ⊗ₜ[R] q)
 
+variable {R V} {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- The window comparison is natural in the coefficient module. -/
+theorem latticeQuotientBaseChange_comp_map (f : V →ₗ[R] W) (a b : ℤ) :
+    (latticeQuotientBaseChange R W A a b).toLinearMap.comp
+        ((latticeQuotientMap f a b).baseChange A) =
+      (latticeQuotientMap (f.baseChange A) a b).comp
+        (latticeQuotientBaseChange R V A a b).toLinearMap := by
+  refine LinearMap.ext_one_tmul fun x ↦ ?_
+  apply (latticeQuotientEquiv A (A ⊗[R] W) a b).injective
+  funext k
+  simp
+
+/-- Extending a coefficient map on windows agrees with applying the extended map. -/
+theorem latticeQuotientBaseChange_map (f : V →ₗ[R] W) (a b : ℤ)
+    (x : A ⊗[R] latticeQuotient R V a b) :
+    latticeQuotientBaseChange R W A a b ((latticeQuotientMap f a b).baseChange A x) =
+      latticeQuotientMap (f.baseChange A) a b (latticeQuotientBaseChange R V A a b x) :=
+  LinearMap.congr_fun (latticeQuotientBaseChange_comp_map A f a b) x
+
 end BaseChange
+
+section Tower
+
+variable (R V A : Type*) [CommRing R] [AddCommGroup V] [Module R V]
+  [CommRing A] [Algebra R A]
+
+open TensorProduct.AlgebraTensorModule
+
+variable (B : Type*) [Ring B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+
+/-- Comparing windows twice agrees with comparing them over the composite algebra. -/
+theorem latticeQuotientBaseChange_trans (a b : ℤ)
+    (x : B ⊗[A] (A ⊗[R] latticeQuotient R V a b)) :
+    latticeQuotientMap (cancelBaseChange R A B B V).toLinearMap a b
+      (latticeQuotientBaseChange A (A ⊗[R] V) B a b
+        (((latticeQuotientBaseChange R V A a b).baseChange A B _ _) x)) =
+    latticeQuotientBaseChange R V B a b (cancelBaseChange R A B B (latticeQuotient R V a b) x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul r y =>
+    induction y using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul s z =>
+      apply (latticeQuotientEquiv B (B ⊗[R] V) a b).injective
+      funext k
+      simp only [latticeQuotientEquiv_map, LinearEquiv.baseChange_tmul,
+        latticeQuotientEquiv_baseChange_tmul, LinearEquiv.coe_toLinearMap, cancelBaseChange_tmul]
+
+end Tower
 
 end TauCeti.HahnModule

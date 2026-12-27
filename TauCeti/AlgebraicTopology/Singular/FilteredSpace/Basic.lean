@@ -1143,15 +1143,8 @@ morphism of coefficients commute. -/
 @[reassoc]
 lemma chainFiltrationMap_comp_filteredSpaceCoefficientFiltrationMap :
     chainFiltrationMap (𝟙 _) hX hX' g hg ≫ filteredSpaceCoefficientFiltrationMap hX' φ =
-      filteredSpaceCoefficientFiltrationMap hX φ ≫ chainFiltrationMap (𝟙 _) hX hX' g hg := by
-  ext a : 2
-  rw [← cancel_mono (CochainComplex.filtrationFunctorArrow _
-    (monotone_chainFiltration ((singularChainComplexFunctor A).obj R') hX') a)]
-  simp only [NatTrans.comp_app, Category.assoc, filteredSpaceCoefficientFiltrationMap_app_comp,
-    chainFiltrationMap_app_comp, chainFiltrationMap_app_comp_assoc,
-    filteredSpaceCoefficientFiltrationMap_app_comp_assoc, ← extendMap_comp, NatTrans.id_app,
-    Category.comp_id]
-  rw [((singularChainComplexFunctor A).map φ).naturality]
+      filteredSpaceCoefficientFiltrationMap hX φ ≫ chainFiltrationMap (𝟙 _) hX hX' g hg :=
+  chainFiltrationMap_naturality ((singularChainComplexFunctor A).map φ) hX hX' g hg
 
 /-- **The spectral sequence of a filtered space is a bifunctor**: the morphisms of spectral
 sequences induced by a map of filtered spaces and by a morphism of coefficients commute. -/
@@ -1161,13 +1154,9 @@ lemma filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoeffic
         filteredSpaceSpectralSequenceCoefficientMap hX' φ =
       filteredSpaceSpectralSequenceCoefficientMap hX φ ≫
         filteredSpaceSpectralSequenceMap R' hX hX' g hg := by
-  rw [filteredSpaceSpectralSequenceMap_def, filteredSpaceSpectralSequenceMap_def,
-    filteredSpaceSpectralSequenceCoefficientMap_def,
-    filteredSpaceSpectralSequenceCoefficientMap_def,
-    ← Abelian.SpectralObject.spectralSequenceMap_comp,
-    ← Abelian.SpectralObject.spectralSequenceMap_comp, ← CochainComplex.spectralObjectMap_comp,
-    ← CochainComplex.spectralObjectMap_comp,
-    chainFiltrationMap_comp_filteredSpaceCoefficientFiltrationMap]
+  simp only [filteredSpaceSpectralSequenceMap_def, filteredSpaceSpectralSequenceCoefficientMap_def]
+  exact spectralSequenceMap_chainFiltrationMap_naturality ((singularChainComplexFunctor A).map φ)
+    hX hX' g hg
 
 end Bifunctoriality
 
@@ -1197,3 +1186,34 @@ theorem isZero_singularHomology_ofInclusion_of_forall_mem_Ico {A : Type*} [Categ
       (h b (Finset.mem_Ico.2 ⟨hab, lt_add_one b⟩))
 
 end Monotone
+
+namespace TauCeti
+
+variable {A : Type u} [Category.{v} A] [Abelian A] {Y : TopCat.{w}} [HasCoproducts.{w} A] (R : A)
+  {X : ℤ → Set Y} (hX : Monotone X)
+
+/-- **A constant step contributes nothing to the spectral sequence of a filtered space.** If
+`X (b + 1) = X b`, the object at `(a, b)` of every page of the spectral sequence of the filtration
+`X` vanishes. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (h : X (pq.2 + 1) = X pq.2) :
+    IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  CochainComplex.isZero_spectralSequence_page_X_of_eq _ _ r hr pq
+    ((chainFiltration_mono _ h.subset).antisymm (chainFiltration_mono _ h.superset))
+
+/-- **The spectral sequence of a filtration of the empty space vanishes**: every object of every
+page is zero. -/
+theorem isZero_filteredSpaceSpectralSequence_page_X_of_isEmpty [IsEmpty Y] (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) : IsZero (((filteredSpaceSpectralSequence R hX).page r).X pq) :=
+  isZero_filteredSpaceSpectralSequence_page_X_of_eq R hX r hr pq (Subsingleton.elim _ _)
+
+/-- The abutment of the spectral sequence of a filtration of the empty space vanishes
+in every integer degree. -/
+theorem isZero_filteredSpaceSpectralObject_abutment_of_isEmpty [IsEmpty Y] (m : ℤ) :
+    IsZero ((filteredSpaceSpectralObject R hX).abutment m) := by
+  refine IsZero.of_iso ?_ (CochainComplex.filtrationAbutmentIso _ _ m)
+  exact (HomologicalComplex.homologyFunctor A _ m).map_isZero
+    ((ComplexShape.embeddingDownNat.extendFunctor A).map_isZero
+      ((TopCat.toSSet.obj Y).isZero_chainComplex R))
+
+end TauCeti

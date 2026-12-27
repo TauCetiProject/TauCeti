@@ -114,7 +114,7 @@ theorem trace_adjoint_map_basis_mul_basis {I : Type*} [Fintype I] [LinearOrder I
   rw [trace_adjoint_map_mul_eq_sum hQ hn ρ hρ e]
   simp only [Module.Basis.repr_self]
   rw [Finsupp.sum_single_index (by simp)]
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 /-- Under the inverse Chevalley map, the exterior Gram metric is carried to `1 / dim S`
 times the Hilbert–Schmidt pairing. Here it is stated without division, so it also applies to

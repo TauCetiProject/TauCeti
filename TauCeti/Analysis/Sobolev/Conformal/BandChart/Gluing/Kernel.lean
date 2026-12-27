@@ -70,6 +70,9 @@ half of the kernel comparison for two cylinder operators glued along a long neck
 * `TauCeti.ConformalBandChart.endPreglue`: pregluing a cylinder section into the end.
 * `TauCeti.ConformalBandChart.endGluingKerMap`: the gluing map `E₁ × E₂ → E'` of the stabilized
   kernels.
+* `TauCeti.ConformalBandChart.endPreglueKerEquiv`: for unstabilized kernels, the projection of
+  the pregluing to the kernel of the glued operator, when it is a bijection, as a linear
+  isomorphism.
 
 ## Main results
 
@@ -186,6 +189,51 @@ theorem coe_endGluingKerMap_apply (Tr : CylinderSobolev.H1 V →L[ℝ] Conformal
         Q ((((jetOperator 2 (volume.restrict U) M').comp
           (ConformalSobolev.H1 V U ρ).subtypeL).coprod (Φ.endGluedStabilizer ι₁ ι₂ R))
             (endPreglue Tr R ((k.1 : _ × S₁), (k.2 : _ × S₂)))) :=
+  (rfl)
+
+/-- **The gluing isomorphism of unstabilized kernels at an end.** Let `K₁` be a subspace of
+`W^{1,2}_0(U, V)` and `K₂` one of `W^{1,2}(ℝ × S¹, V)`, such as the kernels of surjective operators
+on `U` and on the cylinder, and let `Q` be a right inverse of an operator `D'` on `U`. If pregluing
+`(k₁, k₂)` (`TauCeti.ConformalBandChart.endPreglue`, with no stabilizers) and projecting the result
+`p` to the kernel of `D'` along `Q`, `p ↦ p - Q (D' p)`, is a bijection `K₁ × K₂ → ker D'`, as it
+is for long necks and right inverses of bounded norm, this is that bijection as a linear
+isomorphism (`TauCeti.ConformalBandChart.endPreglueKerEquiv_apply`). -/
+def endPreglueKerEquiv {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ) (R : ℝ)
+    {K₁ : Submodule ℝ (ConformalSobolev.H1 V U ρ)} {K₂ : Submodule ℝ (CylinderSobolev.H1 V)}
+    {D' : ConformalSobolev.H1 V U ρ →L[ℝ] F} {Q : F →L[ℝ] ConformalSobolev.H1 V U ρ}
+    (hQ : Function.RightInverse Q D')
+    (h : Function.Bijective fun k : K₁ × K₂ ↦ D'.projKerOfRightInverse Q hQ
+      (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R (((k.1 : _), ()), ((k.2 : _), ()))).1) :
+    (K₁ × K₂) ≃ₗ[ℝ] D'.ker := by
+  -- Elaborating `h` against the bijectivity goal only once the linear map is built avoids a slow
+  -- unification of the two functions while the map still has metavariables.
+  refine LinearEquiv.ofBijective
+    { toFun := fun k ↦ D'.projKerOfRightInverse Q hQ
+        (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R (((k.1 : _), ()), ((k.2 : _), ()))).1
+      map_add' := fun k k' ↦ by
+        rw [← map_add, ← Prod.fst_add, ← map_add]
+        -- The pairs `((k₁, ()), (k₂, ()))` add componentwise, and `Unit` has a single element.
+        rfl
+      map_smul' := fun c k ↦ by
+        rw [RingHom.id_apply, ← map_smul, ← Prod.smul_fst, ← map_smul]
+        -- Scalars act on the pairs `((k₁, ()), (k₂, ()))` componentwise.
+        rfl } ?_
+  exact h
+
+/-- `TauCeti.ConformalBandChart.endPreglueKerEquiv` sends `(k₁, k₂)` to the projection
+`p - Q (D' p)` to the kernel of `D'` of the pregluing `p` of `(k₁, k₂)`. -/
+@[simp]
+theorem endPreglueKerEquiv_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ) (R : ℝ)
+    {K₁ : Submodule ℝ (ConformalSobolev.H1 V U ρ)} {K₂ : Submodule ℝ (CylinderSobolev.H1 V)}
+    {D' : ConformalSobolev.H1 V U ρ →L[ℝ] F} {Q : F →L[ℝ] ConformalSobolev.H1 V U ρ}
+    (hQ : Function.RightInverse Q D')
+    (h : Function.Bijective fun k : K₁ × K₂ ↦ D'.projKerOfRightInverse Q hQ
+      (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (k : K₁ × K₂) :
+    endPreglueKerEquiv Tr R hQ h k = D'.projKerOfRightInverse Q hQ
+      (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R (((k.1 : _), ()), ((k.2 : _), ()))).1 :=
   (rfl)
 
 /-! ### The pregluing error and the control of the pieces -/

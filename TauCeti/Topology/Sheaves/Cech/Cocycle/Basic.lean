@@ -73,6 +73,9 @@ the Čech complex exist. For `ι = Fin 2` this allows modules in any universe.
   cohomology induced by a refinement `φ`.
 * `TauCeti.Topology.CechOne.toHomology_cocyclesMap₁OfHom`: compatibility with the map induced by a
   morphism of presheaves.
+* `TauCeti.Topology.CechOne.exists_cocyclesMap₁OfHom_eq`: a morphism of presheaves which is
+  bijective on the sections over every open contained in the intersection of two distinct members is
+  onto on cocycles.
 * `TauCeti.Topology.CechOne.subsingleton_homology_one_iff`: the degree one cohomology vanishes if
   and only if every cocycle is a coboundary.
 * `TauCeti.Topology.CechOne.subsingleton_homology_one_fin_two_iff`: for a family of two opens, the
@@ -725,6 +728,21 @@ theorem toHomology_eq_homologyπ (c : cocycles₁ P U) (z : ((cechComplexFunctor
   rw [HomologicalComplex.iCycles_moduleCatCyclesMk]
   exact ext_coord P U fun a ↦ (coord_ofCochains₁ P U c a).trans (hz a).symm
 
+/-- **A cocycle as a Čech cycle.** Every cocycle `c` is a Čech one-cycle `z` whose coordinate
+indexed by `a : Fin 2 → ι` is the restriction of `c (a 0) (a 1)` to the product of `U (a 0)` and
+`U (a 1)`; by `TauCeti.Topology.CechOne.toHomology_eq_homologyπ`, the class of `z` is the class of
+`c`. -/
+theorem exists_π_iCycles_eq (c : cocycles₁ P U) :
+    ∃ z : ((cechComplexFunctor U).obj P).cycles 1, ∀ a : Fin 2 → ι,
+      Pi.π (fun a : Fin 2 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj P).iCycles 1 z) =
+        P.map (homOfLE (le_inf (leOfHom (Pi.π _ 0)) (leOfHom (Pi.π _ 1)))).op
+          ((c : ∀ i j, P.obj (op (U i ⊓ U j))) (a 0) (a 1)) :=
+  ⟨(K P U).moduleCatCyclesMk (ofCochains₁ P U c) 2 (CochainComplex.next ℕ 1)
+      (d_ofCochains₁ P U c.property),
+    fun a ↦ (congrArg (coord P U a)
+      (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans (coord_ofCochains₁ P U c a)⟩
+
 /-- Every degree one Čech cohomology class is the class of a cocycle. -/
 theorem toHomology_surjective : Function.Surjective (toHomology P U) :=
   (K P U).moduleCatHomologyClass_surjective _ _ _ fun x hx ↦
@@ -851,6 +869,34 @@ theorem toHomology_cocyclesMap₁OfHom (c : cocycles₁ P U) :
     toHomology Q U (cocyclesMap₁OfHom U α c) =
       HomologicalComplex.homologyMap ((cechComplexFunctor U).map α) 1 (toHomology P U c) :=
   (homologyMap_toHomology _ _ (toCochains₁_cechComplexFunctor_map U α) _ (fun _ ↦ rfl) c).symm
+
+/-- **Lifting cocycles off the diagonal.** If a morphism of presheaves is bijective on the
+sections over every open contained in the intersection of two distinct members of the family `U`,
+then every cocycle of the target is the image of a cocycle of the source. No condition is needed
+over the members themselves, since a cocycle vanishes on the diagonal. -/
+theorem exists_cocyclesMap₁OfHom_eq
+    (hα : ∀ i j, i ≠ j → ∀ W ≤ U i ⊓ U j, Function.Bijective (α.app (op W)))
+    (c : cocycles₁ Q U) : ∃ b, cocyclesMap₁OfHom U α b = c := by
+  have h (i j : ι) : ∃ b, α.app (op (U i ⊓ U j)) b = c.val i j ∧ (i = j → b = 0) := by
+    by_cases hij : i = j
+    · subst hij
+      exact ⟨0, by rw [map_zero, apply_self_eq_zero c.property], fun _ ↦ rfl⟩
+    · obtain ⟨b, hb⟩ := (hα i j hij _ le_rfl).2 (c.val i j)
+      exact ⟨b, hb, fun h ↦ absurd h hij⟩
+  choose b hb hb₀ using h
+  refine ⟨⟨b, (mem_cocycles₁_iff P U).2 fun i j k ↦ ?_⟩,
+    Subtype.ext (funext fun i ↦ funext fun j ↦ by simp [hb])⟩
+  by_cases hijk : i = j ∧ j = k
+  · obtain ⟨rfl, rfl⟩ := hijk
+    simp [hb₀]
+  · have hinj : Function.Injective (α.app (op (U i ⊓ U j ⊓ U k))) := by
+      by_cases hij : i = j
+      · exact (hα j k (fun h ↦ hijk ⟨hij, h⟩) _
+          (le_inf (inf_le_left.trans inf_le_right) inf_le_right)).1
+      · exact (hα i j hij _ inf_le_left).1
+    apply hinj
+    simpa only [map_add, map_sub, map_zero, NatTrans.naturality_apply, hb]
+      using (mem_cocycles₁_iff Q U).1 c.property i j k
 
 end Presheaf
 

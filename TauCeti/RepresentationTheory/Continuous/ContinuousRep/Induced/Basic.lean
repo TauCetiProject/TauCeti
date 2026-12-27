@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Complement
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Continuity
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -50,9 +51,6 @@ coset of `H`.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.continuous_of_apply_mul`: an `H`-equivariant function out of `Γ` is
-  continuous; `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul` is the version jointly in a
-  parameter on which it depends continuously.
 * `TauCeti.ContinuousRep.toContRepresentation_ind`: the operators of `ind H σ` are those of
   Mathlib's `ContRepresentation.coind`.
 * `TauCeti.ContinuousRep.isModuleTopology_indV`: for a finite right transversal, the topology of
@@ -60,9 +58,13 @@ coset of `H`.
 * `TauCeti.ContinuousRep.moduleFinite_indV`,
   `TauCeti.ContinuousRep.isModuleTopology_indV_of_finiteIndex`: for `H` of finite index, the
   induced module of a finite module is finite, and carries the module topology when `U` does.
-* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `[Γ : H] · rank U`.
+* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `|S| · rank U` for a finite
+  right transversal `S`; `TauCeti.ContinuousRep.finrank_indV_of_finiteIndex`: for `H` of finite
+  index, it has rank `[Γ : H] · rank U`.
 * `TauCeti.ContinuousRep.ind_apply_indSingle`: `h • e_u = e_{σ h u}` for `h ∈ H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
+* `TauCeti.ContinuousRep.ker_ind`: for `U ≠ 0`, the kernel of `ind H σ` is the normal core in `Γ`
+  of the image of the kernel of `σ`.
 * `TauCeti.ContinuousRep.finsum_ind_indSingle`: every element of the induced module is the sum of
   its pieces on the cosets of `H`.
 * `TauCeti.ContinuousRep.indTrivialEquiv_ind`: `Ind 1` is the permutation representation on
@@ -78,44 +80,10 @@ namespace TauCeti
 
 namespace ContinuousRep
 
-section Continuity
+section Transversal
 
 variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [Semiring A]
   [AddCommMonoid U] [Module A U] [TopologicalSpace U] {H : Subgroup Γ}
-
-/-- **Equivariant functions are continuous.** Let `H` be an open subgroup of `Γ` and `σ` a jointly
-continuous representation of `H`. A family `F p : Γ → U` with `F p (h * x) = σ h (F p x)`,
-continuous in `p` at each point of `Γ`, is jointly continuous: near `(p₀, x)` it is
-`(p, y) ↦ σ (y * x⁻¹) (F p x)`. -/
-theorem continuous_uncurry_of_apply_mul {P : Type*} [TopologicalSpace P]
-    (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) {F : P → Γ → U}
-    (hF : ∀ p (h : H) x, F p (h * x) = σ h (F p x))
-    (hc : ∀ x, Continuous fun p => F p x) : Continuous fun q : P × Γ => F q.1 q.2 := by
-  refine continuous_iff_continuousAt.2 fun ⟨p₀, x⟩ => ?_
-  -- on `P × H`, the translate `(p, y) ↦ F p (y * x)` is `σ y (F p x)`
-  have hk : ContinuousOn (fun q : P × Γ => F q.1 (q.2 * x)) (Set.univ ×ˢ (H : Set Γ)) := by
-    have e : (Set.univ ×ˢ (H : Set Γ)).domRestrict (fun q : P × Γ => F q.1 (q.2 * x)) =
-        fun q => σ ⟨q.val.2, q.property.2⟩ (F q.val.1 x) :=
-      funext fun q => hF q.val.1 ⟨q.val.2, q.property.2⟩ x
-    rw [continuousOn_iff_continuous_domRestrict, e]
-    exact Continuous.continuousRep_apply σ
-      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
-      ((hc x).comp (continuous_fst.comp continuous_subtypeVal))
-  have h1 : ContinuousAt (fun q : P × Γ => F q.1 (q.2 * x)) (p₀, 1) :=
-    hk.continuousAt (prod_mem_nhds Filter.univ_mem (hH.mem_nhds H.one_mem))
-  have h2 : ContinuousAt (fun q : P × Γ => (q.1, q.2 * x⁻¹)) (p₀, x) := by fun_prop
-  have := ContinuousAt.comp_of_eq h1 h2 (by simp)
-  simpa [Function.comp_def] using this
-
-/-- **Equivariant functions are continuous.** For an open subgroup `H` of `Γ`, every function
-`f : Γ → U` with `f (h * x) = σ h (f x)` is continuous. -/
-theorem continuous_of_apply_mul (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
-    {f : Γ → U} (hf : ∀ (h : H) x, f (h * x) = σ h (f x)) : Continuous f :=
-  (continuous_uncurry_of_apply_mul (P := Unit) σ hH (F := fun _ => f) (fun _ => hf)
-    fun _ => continuous_const).comp
-    (continuous_const.prodMk continuous_id : Continuous fun x : Γ => ((), x))
-
-section Transversal
 
 variable {S : Set Γ} (σ : ContinuousRep H A U) (hS : Subgroup.IsComplement (H : Set Γ) S)
 
@@ -162,7 +130,6 @@ theorem continuous_transversalExtend (hH : IsOpen (H : Set Γ)) :
 
 end Transversal
 
-end Continuity
 
 section Ring
 
@@ -379,6 +346,35 @@ theorem Hom.ind_indSingle {V : Type*} [AddCommGroup V] [Module A V] [Topological
   · rw [indSingle_apply_of_mem σ hH u hx, indSingle_apply_of_mem τ hH _ hx, f.isIntertwining]
   · rw [indSingle_apply_of_notMem σ hH u hx, indSingle_apply_of_notMem τ hH _ hx, map_zero]
 
+include hH in
+/-- **The kernel of an induced representation.** For `U ≠ 0`, the elements of `Γ` acting trivially
+on the induced module form the normal core in `Γ` of the image of the kernel of `σ`, the largest
+normal subgroup of `Γ` contained in that image. For `U = 0` the kernel is all of `Γ` instead. -/
+theorem ker_ind [Nontrivial U] :
+    (ind H σ).toRepresentation.ker = (σ.toRepresentation.ker.map H.subtype).normalCore := by
+  -- An element acting trivially fixes every `e_u`; evaluating at `1`, it lies in `H` and acts
+  -- trivially on `U`.
+  have mem_map {y : Γ} (hy : y ∈ (ind H σ).toRepresentation.ker) :
+      y ∈ σ.toRepresentation.ker.map H.subtype := by
+    have key (u : U) : (indSingle σ hH u : C(Γ, U)) y = u := by
+      have h := congr((($(MonoidHom.mem_ker.1 hy) (indSingle σ hH u) : indV H σ) : C(Γ, U)) 1)
+      simp only [coe_toRepresentation, ind_apply_apply, one_mul, one_apply_eq_self,
+        indSingle_apply_of_mem σ hH u H.one_mem] at h
+      exact h.trans congr($(map_one σ) u)
+    obtain ⟨u, hu⟩ := exists_ne (0 : U)
+    by_cases hm : y ∈ H
+    · refine ⟨⟨y, hm⟩, MonoidHom.mem_ker.2 (LinearMap.ext fun u ↦ ?_), rfl⟩
+      simpa [indSingle_apply_of_mem σ hH u hm] using key u
+    · exact (hu ((indSingle_apply_of_notMem σ hH u hm).symm.trans (key u)).symm).elim
+  refine le_antisymm (fun y hy b ↦ mem_map ((MonoidHom.normal_ker _).conj_mem y hy b)) fun y hy ↦
+    MonoidHom.mem_ker.2 (LinearMap.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ ?_))
+  -- `x * y = (x * y * x⁻¹) * x`, and `x * y * x⁻¹` is the image of an element of `ker σ`.
+  obtain ⟨h, hh, hhy⟩ := hy x
+  have hf := (mem_indV _).1 f.property h x
+  have hσ : σ h = 1 := MonoidHom.mem_ker.1 hh
+  rw [hσ, one_apply_eq_self, show (h : Γ) = x * y * x⁻¹ from hhy, inv_mul_cancel_right] at hf
+  simpa using hf
+
 /-- **Decomposition along the cosets.** For `H` open of finite index, every element `φ` of the
 induced module is the sum over `x H ∈ Γ / H` of the translates `x • e_{φ x⁻¹}`, the piece of `φ`
 supported on the coset `H x⁻¹`. -/
@@ -477,6 +473,15 @@ theorem isModuleTopology_indV_of_finiteIndex [IsModuleTopology A U] :
   haveI hT := (default : H.RightTransversal).property
   haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
   isModuleTopology_indV σ hH hT
+
+include hH in
+/-- **The rank of the induced module.** For an open subgroup `H` of finite index, the induced
+module of a finite free module `U` has rank `[Γ : H] · rank U`. -/
+theorem finrank_indV_of_finiteIndex [StrongRankCondition A] [Module.Free A U]
+    [Module.Finite A U] : Module.finrank A (indV H σ) = H.index * Module.finrank A U := by
+  have hT := (default : H.RightTransversal).property
+  have := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  rw [finrank_indV σ hH hT, hT.card_right]
 
 end FiniteIndex
 

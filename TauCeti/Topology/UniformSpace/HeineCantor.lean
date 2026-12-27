@@ -34,6 +34,8 @@ over a compact set `K` is uniformly continuous there: `f (p, y)` is close to `f 
   parameter tends to `q`, for a family jointly continuous at every point of the fibre over `q`.
 * `IsCompact.exists_pos_forall_dist_lt`: uniform continuity in the fibre direction at a graph over
   a compact set.
+* `IsCompact.eventually_forall_dist_lt_of_continuousOn`: for a family jointly continuous on
+  `s × k`, closeness within any `δ > 0` on the compact set `k` near a parameter in `s`.
 -/
 
 public section
@@ -91,5 +93,16 @@ theorem exists_pos_forall_dist_lt {α β γ : Type*} [PseudoMetricSpace α] [Pse
     rwa [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, dist_comm]
   rw [dist_comm]
   exact h hd (mem_image_of_mem _ hp)
+
+/-- **Uniform closeness near a parameter on a compact set.** Let `f` be jointly continuous on
+`s × k` with `k` compact. For every `δ > 0`, the functions `f p` with `p ∈ s` near `q ∈ s` are
+within `δ` of `f q` at every point of `k`. -/
+theorem eventually_forall_dist_lt_of_continuousOn {α β γ : Type*} [TopologicalSpace α]
+    [TopologicalSpace β] [PseudoMetricSpace γ] {f : α → β → γ} {s : Set α} {k : Set β}
+    (hk : IsCompact k) (hf : ContinuousOn (Function.uncurry f) (s ×ˢ k)) {q : α} (hq : q ∈ s)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ p in 𝓝[s] q, ∀ x ∈ k, dist (f p x) (f q x) < δ := by
+  obtain ⟨v, hv, hvp⟩ := hk.mem_uniformity_of_prod hf hq (Metric.dist_mem_uniformity hδ)
+  filter_upwards [hv] with p hp x hx using hvp p hp x hx
 
 end IsCompact

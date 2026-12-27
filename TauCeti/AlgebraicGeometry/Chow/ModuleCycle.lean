@@ -218,7 +218,7 @@ theorem moduleCycle_eq_add_of_exact (f : N →ₗ[R] M) (g : M →ₗ[R] P)
     (Module.isFiniteLength_localizedModule_of_ringKrullDim_quotient_eq hN hp))
     (Module.length_ne_top_iff.2
       (Module.isFiniteLength_localizedModule_of_ringKrullDim_quotient_eq hP hp))] at hlen
-  simp only [map_add, Finsupp.add_apply, cyclesOfDimensionEquivFinsupp_apply]
+  simp only [map_add, add_apply, cyclesOfDimensionEquivFinsupp_apply]
   refine (moduleCycle_apply M hM hp).trans (Eq.trans ?_
     (congrArg₂ (· + ·) (moduleCycle_apply N hN hp) (moduleCycle_apply P hP hp)).symm)
   exact_mod_cast hlen

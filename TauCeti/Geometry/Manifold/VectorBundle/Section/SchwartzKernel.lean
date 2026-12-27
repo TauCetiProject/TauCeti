@@ -576,7 +576,7 @@ private def tensorCoord (k : Fin (Module.finrank ℝ F) × Fin (Module.finrank �
 private theorem tensorCoord_tensorBasis
     (k k' : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F')) :
     tensorCoord k (tensorBasis F F' k') = if k' = k then 1 else 0 := by
-  simp [tensorCoord, Finsupp.single_apply]
+  simp [tensorCoord, Finsupp.single_apply, eq_comm]
 
 /-- Extending `(u, u') ↦ ψ u' φ u • (fₐ ⊗ g_b)` through the product chart `p` gives the external
 tensor product of the extensions of `φ • fₐ` and `ψ • g_b`. -/

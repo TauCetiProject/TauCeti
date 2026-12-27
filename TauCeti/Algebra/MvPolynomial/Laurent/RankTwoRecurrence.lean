@@ -47,11 +47,11 @@ namespace TauCeti.LaurentRing
 variable {D : Type*} [CommSemiring D] [NoZeroDivisors D] [Nontrivial D]
 
 private def rankTwoVec (b c : ℕ) (n : ℕ) : Fin 2 →₀ ℤ :=
-  Finsupp.single 0 (rankTwoDenom b c 1 c n) + Finsupp.single 1 (rankTwoDenom b c 0 1 n)
+  Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n) + Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n)
 
 private def rankTwoNatVec (b c : ℕ) (n : ℕ) : Fin 2 →₀ ℕ :=
-  Finsupp.single 0 (rankTwoDenom b c 1 c n).toNat +
-    Finsupp.single 1 (rankTwoDenom b c 0 1 n).toNat
+  Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n).toNat +
+    Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n).toNat
 
 private theorem rankTwoVec_zero (b c : ℕ) : rankTwoVec b c 0 = Finsupp.single 0 1 := by
   ext i
@@ -66,7 +66,7 @@ private theorem rankTwoVec_add_two (b c n : ℕ) :
     rankTwoVec b c (n + 2) =
       ((if Even n then (b : ℤ) else (c : ℤ)) • rankTwoVec b c (n + 1)) - rankTwoVec b c n := by
   ext i
-  fin_cases i <;> simp only [rankTwoVec, Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.add_apply,
+  fin_cases i <;> simp only [rankTwoVec, sub_apply, smul_apply, add_apply,
     smul_eq_mul, rankTwoDenom_add_two] <;> by_cases h : Even n <;> simp [h]
 
 private theorem mapRange_rankTwoNatVec {b c : ℕ} (hb : 1 ≤ b) (hc : 1 ≤ c) (hbc : 4 ≤ b * c)
@@ -85,8 +85,8 @@ private theorem rankTwoNatVec_ne_zero {b c : ℕ} (hc : 1 ≤ c) (hbc : 4 ≤ b 
     (by exact_mod_cast hbc) n
   intro h
   have h0 := congrArg (fun v : Fin 2 →₀ ℕ ↦ v 0) h
-  simp only [rankTwoNatVec, Finsupp.add_apply, Finsupp.single_eq_same,
-    Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, Finsupp.zero_apply] at h0
+  simp only [rankTwoNatVec, add_apply, Finsupp.single_eq_same,
+    Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero, zero_apply] at h0
   omega
 
 omit [NoZeroDivisors D] in
@@ -276,7 +276,8 @@ theorem denominatorVector_and_isUnit_constantCoeff_of_rankTwoRecurrence {b c : �
       X m * X (m + 2) = (u : D) • X (m + 1) ^ (if Even m then b else c) + (v : D) • 1) :
     ∀ n : ℕ, X (n + 2) ≠ 0 ∧
       LaurentRing.denominatorVector (X (n + 2)) =
-        Finsupp.single 0 (rankTwoDenom b c 1 c n) + Finsupp.single 1 (rankTwoDenom b c 0 1 n) ∧
+        Finsupp.single 0 (rankTwoDenom (b : ℤ) c 1 c n) +
+          Finsupp.single 1 (rankTwoDenom (b : ℤ) c 0 1 n) ∧
       IsUnit (MvPolynomial.constantCoeff (LaurentRing.reducedNumerator (X (n + 2))))
   | 0 =>
     have hb : 1 ≤ b := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ by simp [h0] at hbc
@@ -309,7 +310,7 @@ theorem injective_odd_of_rankTwoRecurrence {b c : ℕ} (hbc : 4 ≤ b * c)
   have h2 := (denominatorVector_and_isUnit_constantCoeff_of_rankTwoRecurrence
     hbc hX0 hX1 hrec (2 * m₂ + 1)).2.1
   rw [h1, h2] at hdv
-  simp only [Finsupp.add_apply, Finsupp.single_eq_same,
+  simp only [add_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), zero_add] at hdv
   exact (strictMono_rankTwoDenom_second_odd (b := (b : ℤ)) (c := (c : ℤ))
     (by exact_mod_cast hbc)).injective hdv

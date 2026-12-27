@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Sums over the orbits of a free action
@@ -61,10 +62,7 @@ theorem exists_sum_eq_sum_smul_of_stabilizer_eq_bot {B : Finset α}
   rcases B.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
   · exact ⟨∅, empty_subset _, by simp⟩
   -- The orbit of `a` is the image of `g ↦ g • a`, which is injective.
-  have hinj : Function.Injective fun g : G ↦ g • a := fun g g' (h : g • a = g' • a) ↦ by
-    have hmem : g'⁻¹ * g ∈ _root_.MulAction.stabilizer G a := by
-      rw [_root_.MulAction.mem_stabilizer_iff, mul_smul, h, inv_smul_smul]
-    rwa [hfree a ha, Subgroup.mem_bot, inv_mul_eq_one, eq_comm] at hmem
+  have hinj := _root_.MulAction.smul_left_injective_of_stabilizer_eq_bot (hfree a ha)
   set O : Finset α := univ.image fun g : G ↦ g • a with hO
   have hOB : O ⊆ B := image_subset_iff.2 fun g _ ↦ hB g a ha
   have haO : a ∈ O := mem_image.2 ⟨1, mem_univ _, one_smul _ _⟩

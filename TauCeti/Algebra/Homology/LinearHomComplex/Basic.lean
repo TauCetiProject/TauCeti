@@ -187,6 +187,20 @@ lemma linearHomComplexPostcomp_comp (F : CochainComplex C ℤ) (ψ : G₁ ⟶ G�
     linearHomComplexPostcomp_f_apply, Cochain.ofHom_comp]
   exact (Cochain.comp_assoc _ _ _ (add_zero n) (zero_add 0) (by omega)).symm
 
+/-- Precomposition by the zero morphism is zero. -/
+@[simp]
+lemma linearHomComplexPrecomp_zero (F G H : CochainComplex C ℤ) :
+    linearHomComplexPrecomp R (0 : F ⟶ G) H = 0 := by
+  ext n (z : ModuleCat.of R (Cochain G H n))
+  simp
+
+/-- Postcomposition by the zero morphism is zero. -/
+@[simp]
+lemma linearHomComplexPostcomp_zero (F G H : CochainComplex C ℤ) :
+    linearHomComplexPostcomp R F (0 : G ⟶ H) = 0 := by
+  ext n (z : ModuleCat.of R (Cochain F G n))
+  simp
+
 /-- Precomposition and postcomposition commute. -/
 lemma linearHomComplexPrecomp_postcomp_comm (φ : F₁ ⟶ F₂) (ψ : G₁ ⟶ G₂) :
     linearHomComplexPrecomp R φ G₁ ≫ linearHomComplexPostcomp R F₁ ψ =
@@ -210,6 +224,11 @@ def linearHomComplexFunctor :
       naturality _ _ ψ := (linearHomComplexPrecomp_postcomp_comm R φ.unop ψ).symm }
   map_id F := by ext G : 2; exact linearHomComplexPrecomp_id R F.unop G
   map_comp φ φ' := by ext G : 2; exact linearHomComplexPrecomp_comp R φ'.unop φ.unop G
+
+/-- Precomposition by an isomorphism of cochain complexes is an isomorphism of Hom complexes. -/
+instance isIso_linearHomComplexPrecomp (φ : F₁ ⟶ F₂) [IsIso φ] (G : CochainComplex C ℤ) :
+    IsIso (linearHomComplexPrecomp R φ G) :=
+  inferInstanceAs (IsIso (((linearHomComplexFunctor R).map φ.op).app G))
 
 end Functoriality
 

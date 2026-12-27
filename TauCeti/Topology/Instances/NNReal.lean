@@ -7,12 +7,17 @@ module
 
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Topology.EMetricSpace.Weak
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Topology and continuous homomorphisms in `ℝ≥0`
 
 The real half-line `[0, ∞)` is isometric to `ℝ≥0`
 (`NNReal.isometryEquivFromIciZero`).
+Multiplication by `t` on `ℝ≥0` multiplies distances by `t` (`NNReal.edist_mul_left`).
+Two points of the interval between `p` and `q` are at most `dist p q` apart
+(`NNReal.dist_le_of_mem_uIcc`).
 
 For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are continuous on `ℝ≥0`
 (`NNReal.continuous_inv_add`, `NNReal.continuous_mul_inv_add`).
@@ -44,7 +49,7 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
   toFun s := ⟨s.val, s.property⟩
   invFun t := ⟨(t : ℝ), t.coe_nonneg⟩
   left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
+  right_inv _ := Nonneg.ext rfl
   isometry_toFun := Isometry.of_dist_eq fun s t ↦
     (isometry_coe.dist_eq _ _).symm.trans (isometry_subtypeVal.dist_eq s t)
 
@@ -58,11 +63,25 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
     (isometryEquivFromIciZero.symm t : ℝ) = (t : ℝ) :=
   (rfl)
 
+/-- Two points of the interval between `p` and `q` are at most `dist p q` apart. -/
+theorem dist_le_of_mem_uIcc {x y p q : ℝ≥0} (hx : x ∈ Set.uIcc p q) (hy : y ∈ Set.uIcc p q) :
+    dist x y ≤ dist p q := by
+  rw [Set.mem_uIcc] at hx hy
+  rw [NNReal.dist_eq, NNReal.dist_eq, ← Real.dist_eq, ← Real.dist_eq]
+  exact Real.dist_le_of_mem_uIcc (Set.mem_uIcc.2 (by exact_mod_cast hx))
+    (Set.mem_uIcc.2 (by exact_mod_cast hy))
+
+/-- Multiplication by `t` on `ℝ≥0` multiplies distances by `t`. -/
+protected theorem edist_mul_left (t a b : ℝ≥0) :
+    edist (t * a) (t * b) = t * edist a b := by
+  rw [← ENNReal.edist_coe, ENNReal.coe_mul, ENNReal.coe_mul,
+    ENNReal.edist_mul_left _ _ ENNReal.coe_ne_top, ENNReal.edist_coe]
+
 /-- For a positive `c : ℝ≥0`, the shifted reciprocal `t ↦ (c + t)⁻¹` is continuous on `ℝ≥0`. -/
 @[fun_prop]
 theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ (c + t)⁻¹) :=
-  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.property).ne'
+  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.val_nonneg).ne'
 
 /-- For a positive `c : ℝ≥0`, the bounded rational map `t ↦ t * (c + t)⁻¹` is continuous on
 `ℝ≥0`. -/

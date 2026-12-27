@@ -10,7 +10,11 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
@@ -45,7 +49,8 @@ degree of `p`: the reversal is `p` read in the reciprocal coordinate. Conversely
 
 The file also records how reversal interacts with products of monic polynomials and with the
 binomials `X ^ n - C a`, which together compute the reverse of a characteristic polynomial that
-factors into such binomials, and that reflection at a sum of degree bounds is multiplicative on
+factors into such binomials, that reflection at a fixed bound commutes with finite sums
+(`Polynomial.reflect_sum`), and that reflection at a sum of degree bounds is multiplicative on
 finite products (`Polynomial.reflect_prod`) and, over a semiring without zero divisors, so is
 reversal (`Polynomial.reverse_prod_of_domain`); these compute the reflection or reversal of a
 determinant of polynomials term by term. The reverse of a scalar multiple of a product of linear
@@ -64,7 +69,9 @@ it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
-is nonzero.
+is nonzero. Conversely the reflection of `(1 - C a * X) ^ n` at the degree bound `n` is
+`(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`, and `Polynomial.reflect_one_sub_X_pow`
+for `a = 1`).
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -83,6 +90,24 @@ with degree at most `d` and degree-`d` coefficient `P.eval 0`
 (`Polynomial.eval_reflect_comp_X_sub_C`, `Polynomial.natDegree_reflect_comp_X_sub_C_le`,
 `Polynomial.coeff_reflect_comp_X_sub_C`).
 
+When `p.coeff 0 ≠ 0`, rescaling the roots of the reversal by `c` is the reflection of `p(c X)` at
+the degree of `p` (`Polynomial.scaleRoots_reverse_eq_reflect_comp_C_mul_X`), and it commutes
+with a coefficient map that keeps the leading and trailing coefficients
+(`Polynomial.map_scaleRoots_reverse`). Over a field, rescaling the reversal by `c ≠ 0` moves each
+nonzero root `α` to `c / α`, keeping its multiplicity
+(`Polynomial.rootMultiplicity_scaleRoots_reverse`); when `p.coeff 0 ≠ 0` this holds at every
+point, including `0` (`Polynomial.rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero`).
+Likewise, over a field with `p.coeff 0 ≠ 0`, the root multiset of the reversal is the image of that
+of `p` under inversion (`Polynomial.roots_reverse`).
+
+If `f` splits over a field, `f.coeff 0 ≠ 0` and the roots of `f` are stable under `α ↦ q / α`, then
+`f(0) * reverse f (X) = lc(f) * f(q X)`, where `lc(f)` is the leading coefficient
+(`Polynomial.Splits.C_coeff_zero_mul_reverse_of_roots_map_div`). For a polynomial over a ring `R`
+it is enough that this holds in a field in which `R` embeds
+(`Polynomial.C_coeff_zero_mul_reverse_of_aroots_map_div`). Under the same hypotheses
+`q ^ n * (reverse f (X)) ^ 2 = f(q X) ^ 2`, where `n` is the degree of `f`
+(`Polynomial.C_pow_natDegree_mul_reverse_sq_of_aroots_map_div`).
+
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
 
@@ -91,6 +116,10 @@ Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
 an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
 degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
 `∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
+
+A polynomial of degree strictly below half a reflection bound is determined by the difference
+between its reflection and itself (`Polynomial.eq_of_reflect_sub_self_eq`). This separates the low
+and high coefficients in reciprocal polynomial characterizations.
 -/
 
 public section
@@ -195,6 +224,12 @@ theorem reflect_pow [Semiring R] (p : R[X]) {N : ℕ} (hN : p.natDegree ≤ N) (
     rw [pow_succ, Nat.succ_mul, reflect_mul _ _ (natDegree_pow_le_of_le k hN) hN,
       ih, pow_succ]
 
+/-- Reflection at a fixed bound commutes with finite sums. -/
+theorem reflect_sum [Semiring R] {ι : Type*} (s : Finset ι) (f : ι → R[X]) (N : ℕ) :
+    (∑ i ∈ s, f i).reflect N = ∑ i ∈ s, (f i).reflect N := by
+  ext k
+  simp only [coeff_reflect, finsetSum_coeff]
+
 /-- Reflection of a finite product, at the sum of degree bounds for its factors, is the product
 of the reflections of the factors at their bounds. -/
 theorem reflect_prod [CommSemiring R] {ι : Type*} (s : Finset ι) (f : ι → R[X]) (N : ι → ℕ)
@@ -249,6 +284,13 @@ theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algeb
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
     (p.reflect N).coeff N = p.coeff 0 := by
   rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self]
+
+/-- The coefficients of an anti-reciprocal polynomial are antisymmetric under the exponent
+reversal `revAt d`. -/
+theorem coeff_revAt_of_reflect_eq_neg [Ring R] {f : R[X]} {d : ℕ}
+    (hanti : f.reflect d = -f) (k : ℕ) :
+    f.coeff (revAt d k) = -f.coeff k := by
+  rw [← coeff_reflect, hanti, coeff_neg]
 
 /-- When a ring homomorphism preserves `p.natDegree`, polynomial reversal commutes with
 `Polynomial.map f`. -/
@@ -435,6 +477,66 @@ theorem rootMultiplicity_reverse [Field R] (p : R[X]) {a : R} (ha : a ≠ 0) :
   simpa only [Units.val_inv_eq_inv_val, Units.val_mk0, reverse] using
     p.rootMultiplicity_reflect le_rfl (Units.mk0 a ha)
 
+/-- Over a field, if `p.coeff 0 ≠ 0` the roots of the reversal of `p` are the inverses of the roots
+of `p`, with multiplicity. Without the hypothesis the root `0` of `p` would be lost: `X.reverse = 1`
+has no roots. -/
+theorem roots_reverse [Field R] {p : R[X]} (h0 : p.coeff 0 ≠ 0) :
+    p.reverse.roots = p.roots.map (·⁻¹) := by
+  classical
+  have hp : p ≠ 0 := fun h ↦ h0 (by rw [h, coeff_zero])
+  ext a
+  conv_rhs => rw [← inv_inv a]
+  rw [Multiset.count_map_eq_count' _ _ inv_injective, count_roots, count_roots]
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [inv_zero, rootMultiplicity_eq_zero, rootMultiplicity_eq_zero]
+    · rwa [IsRoot.def, ← coeff_zero_eq_eval_zero]
+    · rw [IsRoot.def, ← coeff_zero_eq_eval_zero, coeff_zero_reverse]
+      exact leadingCoeff_ne_zero.2 hp
+  · rw [← rootMultiplicity_reverse p (inv_ne_zero ha), inv_inv]
+
+/-- If `p.coeff 0 ≠ 0`, rescaling the roots of the reversal of `p` by `c` gives the reflection of
+`p(c X)` at the degree of `p`: both have `X ^ k`-coefficient `p.coeff (d - k) * c ^ (d - k)`. -/
+theorem scaleRoots_reverse_eq_reflect_comp_C_mul_X [Semiring R] (p : R[X]) (c : R)
+    (h0 : p.coeff 0 ≠ 0) : p.reverse.scaleRoots c = (p.comp (C c * X)).reflect p.natDegree := by
+  ext k
+  rw [coeff_scaleRoots, coeff_reverse, reverse_natDegree, natTrailingDegree_eq_zero.2 (.inr h0),
+    Nat.sub_zero, coeff_reflect, comp_C_mul_X_coeff]
+  rcases le_or_gt k p.natDegree with hk | hk
+  · rw [revAt_le hk]
+  · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt hk, zero_mul, zero_mul]
+
+/-- If a ring homomorphism `f` kills neither the leading nor the trailing coefficient of `p`, then
+mapping by `f` commutes with reversal followed by rescaling of the roots. -/
+theorem map_scaleRoots_reverse [Semiring R] [Semiring S] (p : R[X]) (c : R) {f : R →+* S}
+    (hl : f p.leadingCoeff ≠ 0) (ht : f p.trailingCoeff ≠ 0) :
+    (p.reverse.scaleRoots c).map f = (p.map f).reverse.scaleRoots (f c) := by
+  rw [map_scaleRoots _ _ _ (by rwa [reverse_leadingCoeff]),
+    reverse_map_of_leadingCoeff_ne_zero _ hl]
+
+/-- Over a field, rescaling the reversal of `p` by `c ≠ 0` sends each nonzero root `α` of `p` to
+`c / α` with the same multiplicity: at a nonzero point `a`, the multiplicity in
+`p.reverse.scaleRoots c` is that of `p` at `c / a`. -/
+theorem rootMultiplicity_scaleRoots_reverse [Field R] (p : R[X]) {c a : R} (hc : c ≠ 0)
+    (ha : a ≠ 0) : (p.reverse.scaleRoots c).rootMultiplicity a = p.rootMultiplicity (c / a) := by
+  rw [← rootMultiplicity_reverse p (div_ne_zero hc ha), inv_div,
+    ← rootMultiplicity_scaleRoots p.reverse (a := a / c) (isRegular_iff_ne_zero.2 hc).left,
+    mul_div_cancel₀ _ hc]
+
+/-- Over a field, if `p.coeff 0 ≠ 0` and `c ≠ 0`, then at every point `a` the multiplicity in
+`p.reverse.scaleRoots c` is that of `p` at `c / a`. At `a = 0` both multiplicities vanish, since
+`c / 0 = 0`. -/
+theorem rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero [Field R] (p : R[X]) {c : R}
+    (hc : c ≠ 0) (h0 : p.coeff 0 ≠ 0) (a : R) :
+    (p.reverse.scaleRoots c).rootMultiplicity a = p.rootMultiplicity (c / a) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have hp : p ≠ 0 := fun h ↦ h0 (by rw [h, coeff_zero])
+    -- the values at `0` are `p.leadingCoeff * c ^ p.natDegree` and `p.coeff 0`
+    rw [div_zero, rootMultiplicity_eq_zero, rootMultiplicity_eq_zero]
+    · rwa [IsRoot.def, ← coeff_zero_eq_eval_zero]
+    · rw [IsRoot.def, ← coeff_zero_eq_eval_zero, coeff_scaleRoots, coeff_zero_reverse, Nat.sub_zero]
+      exact mul_ne_zero (leadingCoeff_ne_zero.2 hp) (pow_ne_zero _ hc)
+  · exact p.rootMultiplicity_scaleRoots_reverse hc ha
+
 /-- Specializing a formal reversal preserves the multiplicities of invertible roots of the
 specialized polynomial, even when specialization lowers the degree or gives zero. -/
 @[simp]
@@ -496,6 +598,22 @@ theorem reverse_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
   have h' := reverse_multiset_prod_of_monic (s := Multiset.replicate n (X - C a))
     fun p hp ↦ Multiset.eq_of_mem_replicate hp ▸ monic_X_sub_C a
   rwa [Multiset.prod_replicate, Multiset.map_replicate, h, Multiset.prod_replicate] at h'
+
+/-- The reflection of `(1 - C a * X) ^ n` at the degree bound `n` is `(X - C a) ^ n`. -/
+@[simp]
+theorem reflect_one_sub_C_mul_X_pow [Ring R] (a : R) (n : ℕ) :
+    ((1 - C a * X) ^ n).reflect n = (X - C a) ^ n := by
+  have h : (1 - C a * X).natDegree ≤ 1 :=
+    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
+      ((natDegree_C_mul_le a X).trans natDegree_X_le)
+  simpa [reflect_one] using reflect_pow _ h n
+
+/-- The reflection of `(1 - X) ^ n` at the degree bound `n` is `(X - 1) ^ n`. This is the form
+`reflect_one_sub_C_mul_X_pow` takes for `a = 1`, after `C 1 * X` simplifies to `X`. -/
+@[simp]
+theorem reflect_one_sub_X_pow [Ring R] (n : ℕ) :
+    ((1 - X : R[X]) ^ n).reflect n = (X - 1) ^ n := by
+  simpa using reflect_one_sub_C_mul_X_pow (1 : R) n
 
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/
@@ -622,15 +740,24 @@ theorem coeff_reflect_comp_X_sub_C [Ring R] (a₀ : R) {d : ℕ} {Q : R[X]}
     coeff_taylor_eq_coeff_of_natDegree_le (natDegree_reflect_le_of_natDegree_le hQ),
     coeff_reflect_self, coeff_zero_eq_eval_zero]
 
+/-- The reverse of a split polynomial `f` over a domain is its leading coefficient times the
+product of the factors `1 - α * X` over the roots `α` of `f`. -/
+theorem Splits.reverse_eq_C_mul_prod_roots {R : Type*} [CommRing R] [IsDomain R] {f : R[X]}
+    (hf : f.Splits) :
+    f.reverse = C f.leadingCoeff * (f.roots.map fun α => 1 - C α * X).prod := by
+  conv_lhs => rw [hf.eq_prod_roots]
+  rw [reverse_mul_of_domain, reverse_C,
+    reverse_multiset_prod_of_monic (by simp [monic_X_sub_C]), Multiset.map_map]
+  exact congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => by
+    simpa using reverse_X_sub_C_pow α 1))
+
 /-- Over a field, the reverse of a split polynomial splits: each linear factor `X + C a` reverses
 to `1 + C a * X`, of degree at most one. -/
 theorem Splits.reverse {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) : p.reverse.Splits := by
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hp
-  rw [hm, reverse_mul_of_domain, reverse_C,
-    reverse_multiset_prod_of_monic (by simp [monic_X_add_C]), Multiset.map_map]
+  rw [hp.reverse_eq_C_mul_prod_roots]
   refine (Splits.C _).mul (.multisetProd fun q hq ↦ ?_)
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hq
-  exact .of_natDegree_le_one ((reverse_natDegree_le _).trans (natDegree_X_add_C a).le)
+  exact .of_natDegree_le_one (natDegree_one_sub_C_mul_X_le a)
 
 /-- Over a field, the reflection of a split polynomial at a bound on its degree splits: it is
 the reverse times a power of `X`. -/
@@ -641,5 +768,79 @@ theorem Splits.reflect {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) {N : ℕ
   rw [mul_one, Nat.add_sub_cancel' hN, reflect_one, ← Polynomial.reverse] at h
   rw [h]
   exact hp.reverse.mul (.X_pow _)
+
+/-- When both the polynomial degree and the coefficient index are strictly below half the
+reflection bound, the coefficient of the reflection minus the polynomial is the negative of
+the original coefficient. -/
+theorem coeff_reflect_sub_self_of_two_mul_lt [Ring R] {p : R[X]} {d k : ℕ}
+    (hp : 2 * p.natDegree < d) (hk : 2 * k < d) :
+    (p.reflect d - p).coeff k = -p.coeff k := by
+  have hkd : k ≤ d := by omega
+  have hz : p.coeff (d - k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp only [coeff_sub, coeff_reflect, revAt_le hkd, hz, zero_sub]
+
+/-- Below half the reflection bound, a polynomial is determined by the difference between
+its bounded reciprocal and itself. This is the uniqueness step in reciprocal polynomial
+characterizations such as that of Kazhdan–Lusztig polynomials. -/
+theorem eq_of_reflect_sub_self_eq [Ring R] {p q : R[X]} {d : ℕ}
+    (hp : 2 * p.natDegree < d) (hq : 2 * q.natDegree < d)
+    (h : p.reflect d - p = q.reflect d - q) : p = q := by
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk => ?_
+  have hk' : 2 * k < d := by omega
+  have hc := congrArg (fun f : R[X] => f.coeff k) h
+  simpa only [coeff_reflect_sub_self_of_two_mul_lt hp hk',
+    coeff_reflect_sub_self_of_two_mul_lt hq hk', neg_inj] using hc
+
+/-- **The functional equation of a split polynomial.** Let `f` split over a field, let `f(0) ≠ 0`
+and let the roots of `f` be stable under `α ↦ q / α`. Then `f(0) * reverse f (X) = lc(f) * f(q X)`,
+where `lc(f)` is the leading coefficient. -/
+theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {f : K[X]}
+    (hf : f.Splits) {q : K} (h0 : f.coeff 0 ≠ 0) (h : f.roots.map (q / ·) = f.roots) :
+    C (f.coeff 0) * f.reverse = C f.leadingCoeff * f.comp (C q * X) := by
+  have hfac := hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero h0
+  have hcomp : f.comp (C q * X) =
+      C (f.coeff 0) * (f.roots.map fun α => 1 - C α * X).prod := by
+    conv_lhs => arg 1; rw [hfac]
+    conv_rhs => rw [← h]
+    rw [mul_comp, C_comp, multiset_prod_comp, Multiset.map_map, Multiset.map_map]
+    refine congrArg _ (congrArg _ (Multiset.map_congr rfl fun α _ => ?_))
+    simp only [Function.comp_apply, sub_comp, one_comp, mul_comp, C_comp, X_comp]
+    rw [div_eq_inv_mul, C_mul, mul_assoc]
+  rw [hf.reverse_eq_C_mul_prod_roots, hcomp]
+  ring
+
+/-- **The functional equation from the stability of the roots.** Let `P` be a polynomial over `R`
+that splits over a field `K` in which `R` embeds. If `P(0) ≠ 0` and the roots of `P` in `K` are
+stable under `α ↦ q / α`, then `P(0) * reverse P (X) = lc(P) * P(q X)`, where `lc(P)` is the leading
+coefficient. -/
+theorem C_coeff_zero_mul_reverse_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} (hs : (P.map (algebraMap R K)).Splits)
+    (hP0 : P.coeff 0 ≠ 0) (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) :
+    C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp (C q * X) := by
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  apply map_injective (algebraMap R K) hinj
+  have h := hs.C_coeff_zero_mul_reverse_of_roots_map_div (q := algebraMap R K q)
+    (by rwa [coeff_map, map_ne_zero_iff _ hinj]) (by simpa only [aroots_def] using hP)
+  rw [coeff_map, leadingCoeff_map_of_injective hinj, reverse_map_of_natDegree_eq _
+    (natDegree_map_eq_of_injective hinj P)] at h
+  simpa only [Polynomial.map_mul, map_C, map_comp, map_X] using h
+
+/-- **The squared functional equation from the stability of the roots.** Let `P` be a polynomial of
+degree `n` over `R` that splits over a field `K` in which `R` embeds. If `P(0) ≠ 0` and the roots of
+`P` in `K` are stable under `α ↦ q / α`, then `q ^ n * (reverse P (X)) ^ 2 = P(q X) ^ 2`. Unlike
+`C_coeff_zero_mul_reverse_of_aroots_map_div`, this form does not contain the end coefficients
+of `P`. -/
+theorem C_pow_natDegree_mul_reverse_sq_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} (hs : (P.map (algebraMap R K)).Splits)
+    (hP0 : P.coeff 0 ≠ 0) (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) :
+    C (q ^ P.natDegree) * P.reverse ^ 2 = P.comp (C q * X) ^ 2 := by
+  have := (FaithfulSMul.algebraMap_injective R K).isDomain
+  have h := C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP
+  have hl : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (by rintro rfl; simp at hP0)
+  have hcoeff : P.coeff 0 ^ 2 = P.leadingCoeff ^ 2 * q ^ P.natDegree := by
+    simpa [coeff_reverse, comp_C_mul_X_coeff, sq, mul_assoc] using
+      congrArg (·.coeff P.natDegree) h
+  apply mul_left_cancel₀ (C_ne_zero.2 (pow_ne_zero 2 hl))
+  rw [← mul_assoc, ← C_mul, ← hcoeff, C_pow, C_pow, ← mul_pow, h, mul_pow]
 
 end Polynomial

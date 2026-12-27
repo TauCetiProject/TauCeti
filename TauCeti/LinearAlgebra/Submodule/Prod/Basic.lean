@@ -14,9 +14,7 @@ import Mathlib.RingTheory.Finiteness.Basic
 # Products of submodules
 
 Products of submodules commute with indexed suprema, and a family of products is independent
-exactly when both families of factors are. The two coordinate copies `Submodule.fst` and
-`Submodule.snd` of the factors of a product module are cut out by the vanishing of the other
-coordinate.
+exactly when both families of factors are.
 
 ## Main declarations
 
@@ -24,8 +22,6 @@ coordinate.
 * `TauCeti.iSup_prod_submodule`: products commute with indexed suprema.
 * `TauCeti.iSupIndep_prod_iff`, `iSupIndep.prod`: a family of products is independent exactly
   when both families of factors are.
-* `Submodule.mem_fst_iff`, `Submodule.mem_snd_iff`: membership in the coordinate copies of the
-  factors.
 * `Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top`: transversality of a family of
   linear maps passes to a family inverse to it at each parameter.
 -/
@@ -43,18 +39,6 @@ variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [AddCommMonoid N] [Modul
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hP, hQ⟩ ↦ hP.prod hQ⟩
   · simpa only [prod_map_fst] using h.map (LinearMap.fst R M N)
   · simpa only [prod_map_snd] using h.map (LinearMap.snd R M N)
-
-/-- A vector of a product module lies in the copy of the first factor exactly when its second
-coordinate vanishes. -/
-@[simp]
-theorem mem_fst_iff {x : M × N} : x ∈ Submodule.fst R M N ↔ x.2 = 0 :=
-  mem_comap.trans (mem_bot R)
-
-/-- A vector of a product module lies in the copy of the second factor exactly when its first
-coordinate vanishes. -/
-@[simp]
-theorem mem_snd_iff {x : M × N} : x ∈ Submodule.snd R M N ↔ x.1 = 0 :=
-  mem_comap.trans (mem_bot R)
 
 /-- **Reversing a transverse family of linear maps.** Let `D : P × N → N'` and `D' : P × N' → N`
 be linear maps with `D' (μ, D (μ, v)) = v`, as for the derivatives of two families of maps that

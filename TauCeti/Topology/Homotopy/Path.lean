@@ -46,6 +46,12 @@ those traced by reversed pullbacks with their ends rewritten by
 `Topology/Homotopy/Homotopic/Homotopy.lean` reads homotopy of homotopies between constant maps
 through `evalAtEquiv`.
 
+`Path.exists_homotopy_trans` slides the endpoint of a path `γ` along a path `δ`: it is a homotopy
+from `γ` to `γ.trans δ` fixing the starting point, whose endpoint at time `s` is `δ s`. The
+classification of nondegenerate symplectic paths in
+`Analysis/Matrix/SymplecticGroup/ConleyZehnder/Classification.lean` uses it to move the endpoint of
+a path within the nondegenerate matrices.
+
 `Path.homotopic_of_continuous_square` is likewise adapted from Kim Morrison's
 [#38292](https://github.com/leanprover-community/mathlib4/pull/38292). It is used by
 `AlgebraicTopology/UniversalCover/BasedPath.lean`, where it previously lived privately, and by
@@ -70,6 +76,9 @@ space of paths; it compares families of loops on spheres with products of loops 
 `Path.Homotopic.refl_of_compact_nullhomotopic` specializes it to spaces in which every map from a
 compact space is null-homotopic, and `TauCeti.simplyConnectedSpace_of_compact_nullhomotopic`
 upgrades compact-source null-homotopy on a path-connected space to `SimplyConnectedSpace`.
+`Path.Homotopic.homotopicWith` promotes a path homotopy between paths with equal endpoints to a
+homotopy through maps `I → X` taking the same value at `0` and at `1`; it is used in
+`Topology/MappingSpace/FreeLoop/Length.lean`.
 
 `Path.exists_monotone_range_subpath_subset` subdivides a path, by the Lebesgue number lemma on the
 unit interval, so that each consecutive subpath lies in a member of a given family of sets. It is
@@ -109,7 +118,8 @@ mapping a composite class and casting its endpoints composes the cast images of 
 Mathlib's `Path.Homotopy.trans_refl_reparam`, and `map_trans_cast` are used by the gluing of caps
 along a pair of pants in `Geometry/Symplectic/Floer/Cap/Loop.lean`.
 `Path.Homotopic.of_coe_eq` transfers a homotopy to paths with the same values whose end points are
-written differently.
+written differently, and `Path.coe_trans_congr` says that concatenating such paths gives paths
+with the same values.
 `Path.Homotopy.reflTransSymm_apply` evaluates Mathlib's homotopy from the constant path to
 `p.trans p.symm`, which has no `simps` lemmas of its own.
 `Path.symm_apply_continuous_family` and `Path.trans_apply_continuous_family` reverse and
@@ -420,6 +430,38 @@ theorem homotopic_of_unitInterval {a b : I} {γ₀ γ₁ : Path a b} (A B : Path
   refine homotopic_of_continuous_square K K.continuous (fun s => ?_) (fun s => ?_) (fun w => ?_)
     (fun w => ?_) <;> ext t <;> simp [K, Icc.convexComb_zero, Icc.convexComb_one, Icc.convexComb_eq]
 
+/-- **Sliding the endpoint of a path along a path.** For paths `γ` from `x` to `y` and `δ` from `y`
+to `z`, there is a homotopy from `γ` to `γ.trans δ` that fixes the starting point `x` and moves the
+endpoint along `δ`: at time `s` its endpoint is `δ s`. -/
+theorem exists_homotopy_trans {x y z : X} (γ : Path x y) (δ : Path y z) :
+    ∃ F : ContinuousMap.Homotopy γ.toContinuousMap (γ.trans δ).toContinuousMap,
+      (∀ s, F (s, 0) = x) ∧ ∀ s, F (s, 1) = δ s := by
+  -- `Γ` runs through `γ` on `[0, 1]` and through `δ` on `[1, 2]`, and `F (s, t) = Γ ((1 + s) t)`.
+  let Γ : ℝ → X := fun u ↦ if u ≤ 1 then γ.extend u else δ.extend (u - 1)
+  have hΓ : Continuous Γ :=
+    Continuous.if_le γ.continuous_extend (δ.continuous_extend.comp (by fun_prop))
+      continuous_id continuous_const fun u hu ↦ by simp [hu]
+  obtain ⟨G, hG₀, hG₁, hGs₀, hGs₁⟩ : ∃ G : C(I × I, X), (∀ t, G (0, t) = γ t) ∧
+      (∀ t, G (1, t) = γ.trans δ t) ∧ (∀ s, G (s, 0) = x) ∧ ∀ s, G (s, 1) = δ s := by
+    refine ⟨⟨fun p ↦ Γ ((1 + p.1) * p.2), hΓ.comp (by fun_prop)⟩, fun t ↦ ?_, fun t ↦ ?_,
+      fun s ↦ by simp [Γ], fun s ↦ ?_⟩
+    · simp [Γ, t.property.2]
+    · simp only [ContinuousMap.coe_mk, Γ, Path.trans_apply, Set.Icc.coe_one]
+      split_ifs with h₁ h₂ h₂
+      · rw [Path.extend_apply _ ⟨by nlinarith [t.property.1], h₁⟩]
+        norm_num
+      · exact absurd (by linarith) h₂
+      · exact absurd (by linarith) h₁
+      · rw [Path.extend_apply _ ⟨by linarith, by linarith [t.property.2]⟩]
+        norm_num
+    · simp only [ContinuousMap.coe_mk, Γ, Set.Icc.coe_one, mul_one]
+      split_ifs with hs
+      · obtain rfl : s = 0 :=
+          Subtype.ext (by simp only [Set.Icc.coe_zero]; linarith [s.property.1])
+        simp
+      · rw [add_sub_cancel_left, Path.extend_extends']
+  exact ⟨⟨G, hG₀, hG₁⟩, hGs₀, hGs₁⟩
+
 /-- **A homotopy through closed paths is a square.** If the loop `γ₀` at `x` is homotopic to the
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,
 `γ₀ · δ` and `δ · γ₁` are homotopic paths from `x` to `y`. -/
@@ -443,6 +485,19 @@ theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x 
   · simp only [Path.trans_apply, Path.cast_coe, Path.map_coe, Function.comp_apply, Path.id,
       ContinuousMap.Homotopy.evalAt_apply]
     split_ifs <;> rfl
+
+/-- A path homotopy between two paths with equal endpoints is a homotopy through maps `I → X`
+taking the same value at `0` and at `1`. -/
+theorem Homotopic.homotopicWith {x y : X} (hxy : x = y) {γ γ' : Path x y}
+    (h : γ.Homotopic γ') :
+    γ.toContinuousMap.HomotopicWith γ'.toContinuousMap fun p ↦ p 0 = p 1 := by
+  obtain ⟨H⟩ := h
+  exact ⟨{
+    toFun := fun z ↦ H z
+    continuous_toFun := H.continuous
+    map_zero_left := fun t ↦ H.map_zero_left t
+    map_one_left := fun t ↦ H.map_one_left t
+    prop' := fun s ↦ (H.source s).trans (hxy.trans (H.target s).symm) }⟩
 
 section Conjugation
 
@@ -926,6 +981,16 @@ theorem refl_trans_eq_reparam {y z : X} (p : Path y z) :
     exact p.source.symm
   · exact congrArg p (Set.projIcc_of_mem _ ⟨by linarith, by linarith [t.property.2]⟩).symm
 
+/-- **Concatenations of paths with the same values have the same values.** If `p` and `q` have the
+same values as `p'` and `q'`, possibly with end points written differently, then so do
+`p.trans q` and `p'.trans q'`. -/
+theorem coe_trans_congr {a b c a' b' c' : X} {p : Path a b} {q : Path b c} {p' : Path a' b'}
+    {q' : Path b' c'} (hp : ⇑p = ⇑p') (hq : ⇑q = ⇑q') : ⇑(p.trans q) = ⇑(p'.trans q') := by
+  obtain rfl : a = a' := p.source.symm.trans ((congrFun hp 0).trans p'.source)
+  obtain rfl : b = b' := p.target.symm.trans ((congrFun hp 1).trans p'.target)
+  obtain rfl : c = c' := q.target.symm.trans ((congrFun hq 1).trans q'.target)
+  rw [Path.ext hp, Path.ext hq]
+
 /-- The value of Mathlib's `Path.Homotopy.reflTransSymm p` at `(s, t)`: the path `p` at time
 `Path.Homotopy.reflTransSymmAux (s, t)`. Mathlib defines `reflTransSymm` as a plain `def` with no
 `simps` lemmas. -/
@@ -1289,6 +1354,27 @@ theorem refl_of_compact_nullhomotopic.{u} {X : Type u} [TopologicalSpace X]
     isCompact_iff_compactSpace.mp (isCompact_range γ.continuous)
   exact refl_of_forall_mem_of_nullhomotopic
     (hnull (ContinuousMap.subtypeVal (Set.range γ))) γ Set.mem_range_self
+
+/-- If `f` carries `γ` to `γ'` and `g` carries `γ'` to `γ''`, each up to homotopy after recasting
+the endpoints, then `k = g ∘ f` carries `γ` to `γ''`. -/
+theorem cast_map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {f : C(X, Y)} {g : C(Y, Z)} {k : C(X, Z)} (hk : g.comp f = k)
+    {x₀ x₁ : X} {y₀ y₁ : Y} {z₀ z₁ : Z} {γ : Path x₀ x₁} {γ' : Path y₀ y₁} {γ'' : Path z₀ z₁}
+    {hf₀ : y₀ = f x₀} {hf₁ : y₁ = f x₁} {hg₀ : z₀ = g y₀} {hg₁ : z₁ = g y₁}
+    (hf : ((γ.map f.continuous).cast hf₀ hf₁).Homotopic γ')
+    (hg : ((γ'.map g.continuous).cast hg₀ hg₁).Homotopic γ'') (hk₀ : z₀ = k x₀)
+    (hk₁ : z₁ = k x₁) :
+    ((γ.map k.continuous).cast hk₀ hk₁).Homotopic γ'' := by
+  subst hk hf₀ hf₁ hg₀ hg₁
+  rw [Path.cast_rfl_rfl] at hf hg
+  -- Mapping along `g ∘ f` is mapping along `f` and then along `g`.
+  have hmap : (γ.map (g.comp f).continuous).cast hk₀ hk₁ =
+      (γ.map f.continuous).map g.continuous := by
+    rw [Path.map_map]
+    ext t
+    simp
+  rw [hmap]
+  exact (hf.map g).trans hg
 
 end Path.Homotopic
 

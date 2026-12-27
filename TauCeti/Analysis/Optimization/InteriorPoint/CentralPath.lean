@@ -20,6 +20,9 @@ finite at the strictly feasible points, those `x ∈ S` with `g i x < 0` for eve
 *central point* for a parameter `t > 0` is a strictly feasible minimizer of `t f₀ + φ` over the
 strictly feasible points.
 
+The barrier tends to infinity along the strictly feasible points at every point where some
+constraint function is nonnegative, if the constraint functions are continuous there.
+
 This file proves, from convexity alone, that central points are near-optimal. If `f₀` and every
 `g i` are convex on `S`, `m` is the number of constraints and `x` is a central point for `t`, then
 `f₀ x - m / t ≤ f₀ z` for every feasible `z`; more precisely `f₀ x - m / t` is at most the
@@ -41,6 +44,11 @@ points are `ε`-optimal.
 
 ## Main results
 
+* `TauCeti.tendsto_logBarrier_atTop`: the logarithmic barrier tends to infinity along the strictly
+  feasible points at a point where some constraint function is nonnegative and all are continuous.
+* `TauCeti.tendsto_logBarrier_atTop_of_mem_frontier`: it tends to infinity at a frontier point of
+  the strictly feasible set that is interior to `S` and at which the constraint functions are
+  continuous.
 * `TauCeti.centralPath_bound`: at a central point `x` for `t > 0`,
   `f₀ x - m / t ≤ f₀ z + ∑ i, g i z / (-(t * g i x))` for every `z ∈ S`.
 * `TauCeti.centralPath_sub_le`: at a central point `x` for `t > 0`, `f₀ x - m / t ≤ f₀ z` for
@@ -117,6 +125,45 @@ theorem logBarrier_sub_logBarrier {g : ι → E → ℝ} {x y : E} (hx : ∀ i, 
   simp only [logBarrier, Real.log_neg_eq_log]
   rw [sum_congr rfl fun i _ => Real.log_div (hy i).ne (hx i).ne, sum_sub_distrib]
   ring
+
+/-- **The logarithmic barrier tends to infinity at the boundary.** If some constraint function is
+nonnegative at `y`, and every constraint function is continuous at `y` within the strictly feasible
+set, then the logarithmic barrier tends to infinity at `y` along the strictly feasible set. -/
+theorem tendsto_logBarrier_atTop [TopologicalSpace E] {S : Set E} {g : ι → E → ℝ} {y : E}
+    (hg : ∀ i, ContinuousWithinAt (g i) (strictFeasibleSet S g) y) {i : ι} (hi : 0 ≤ g i y) :
+    Tendsto (logBarrier g) (𝓝[strictFeasibleSet S g] y) atTop := by
+  rcases eq_or_neBot (𝓝[strictFeasibleSet S g] y) with hbot | _
+  · simp [hbot]
+  have hneg : ∀ᶠ x in 𝓝[strictFeasibleSet S g] y, ∀ j, g j x < 0 :=
+    eventually_mem_nhdsWithin.mono fun x hx ↦ (mem_strictFeasibleSet.1 hx).2
+  -- The value `g i y` is also a limit of negative values, so it is `0`.
+  have hi0 : g i y = 0 :=
+    (le_of_tendsto (hg i).tendsto (hneg.mono fun x hx ↦ (hx i).le)).antisymm hi
+  -- The barrier is `-log (∏ j, -g j x)`, and the product tends to `0` from the right.
+  have hprod : Tendsto (fun x ↦ ∏ j, -g j x) (𝓝[strictFeasibleSet S g] y) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2
+      ⟨?_, hneg.mono fun x hx ↦ Set.mem_Ioi.2 (prod_pos fun j _ ↦ neg_pos.2 (hx j))⟩
+    simpa [prod_eq_zero (mem_univ i), hi0] using
+      tendsto_finsetProd univ fun j _ ↦ (hg j).tendsto.neg
+  refine (tendsto_neg_atBot_atTop.comp (Real.tendsto_log_nhdsGT_zero.comp hprod)).congr' ?_
+  filter_upwards [hneg] with x hx
+  simp [logBarrier_def, Real.log_prod fun j _ ↦ (neg_pos.2 (hx j)).ne']
+
+/-- The logarithmic barrier tends to infinity along the strictly feasible set at every point `y` of
+its frontier, if `S` is a neighbourhood of `y` and every constraint function is continuous at
+`y`. -/
+theorem tendsto_logBarrier_atTop_of_mem_frontier [TopologicalSpace E] {S : Set E}
+    {g : ι → E → ℝ} {y : E} (hS : S ∈ 𝓝 y) (hg : ∀ i, ContinuousAt (g i) y)
+    (hy : y ∈ frontier (strictFeasibleSet S g)) :
+    Tendsto (logBarrier g) (𝓝[strictFeasibleSet S g] y) atTop := by
+  -- If every constraint function were negative at `y`, then `y` would be an interior point.
+  obtain ⟨i, hi⟩ : ∃ i, 0 ≤ g i y := by
+    by_contra! h
+    refine disjoint_interior_frontier.notMem_of_mem_right hy (mem_interior_iff_mem_nhds.2 ?_)
+    filter_upwards [hS, eventually_all.2 fun i ↦ (hg i).tendsto.eventually_lt_const (h i)]
+      with x hxS hx
+    exact mem_strictFeasibleSet.2 ⟨hxS, hx⟩
+  exact tendsto_logBarrier_atTop (fun j ↦ (hg j).continuousWithinAt) hi
 
 /-- A convex combination `(1 - s) a + s b` with `a ≠ 0` is `a` times `1 + s (b / a - 1)`. -/
 private lemma sub_mul_add_mul_eq_mul {a b s : ℝ} (ha : a ≠ 0) :

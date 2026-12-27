@@ -69,6 +69,10 @@ In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 * `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsContinuation`: at a point of
   the end `q` with `2 ≤ s ≤ L_q`, the reading of a solution solves the Floer equation of
   `G'_q(t) dt` and `J₁ q (±t)`;
+* `integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsContinuation`: on a band
+  `[a, b]`, `2 ≤ a`, where the datum of the family is the pair-of-pants datum of `Hb`, the energy
+  of the reading at height `ρ` for the datum `H'_q(t) dt` of `H'_q = positiveEndHamiltonian Hb q`
+  is at most `A + ∑ q, (B_q + Δ_q)`, on either side of the neck;
 * `isComplexLinearMap_and_integrableOn_and_setIntegral_le_pantsContinuation_band`: on the band
   `2 - ρ ≤ s ≤ L_q - ρ` the reading at height `ρ` is a Floer band of the inner end data, with
   energy at most `A + ∑ q, (B_q + Δ_q)`;
@@ -139,7 +143,7 @@ open Floer
 
 variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [TopologicalSpace M] [ChartedSpace X M]
-  [IsManifold I ⊤ M] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M}
   {J₀ : SmoothAlmostComplexStructure I M}
 
 /-- On a band `[a, b]` of heights of the end `q`, with `2 ≤ a`, the reading `z ↦ φ'_q(z + (ρ, 0))`
@@ -260,7 +264,7 @@ the family is the pair-of-pants datum of period-one `C¹` Hamiltonians `Hb`. The
 of the reading `w(z) = u(φ'_q(z + (ρ, 0)))` for the cylindrical datum `H'_q(t) dt` of
 `H'_q = positiveEndHamiltonian Hb q` is integrable over `[a - ρ, b - ρ] × [0, 1)`, with integral at
 most `A + ∑ q, (B_q + Δ_q)`. -/
-private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsContinuation
+theorem integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsContinuation
     (h₀ : σ.Compatible J₀) {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
     {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)}
     (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)

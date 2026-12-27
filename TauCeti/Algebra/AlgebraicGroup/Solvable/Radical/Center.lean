@@ -12,10 +12,11 @@ import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 /-!
 # The radical as the reduced connected center of a reductive group
 
-Over an algebraically closed field, in every characteristic, the solvable radical `R(G)` of a
-reductive affine group `G` is its reduced connected center `Z(G)°_red`, the identity component of
-the reduced center. With `TauCeti.reductiveCommHopfAlgProperty.torus_solvableRadical`, this
-shows that the reduced connected center of a reductive group is a torus.
+Over a perfect field, in every characteristic, the solvable radical `R(G)` of a reductive affine
+group `G` is its reduced connected center `Z(G)°_red`, the identity component of the reduced
+center. With `TauCeti.reductiveCommHopfAlgProperty.torus_solvableRadical`, this shows that the
+reduced connected center of a reductive group is a torus. The field need not be algebraically
+closed, so the group need not be split and the torus `R(G)` need not be split either.
 
 For every finite-type affine group the reduced connected center is a smooth connected central
 closed subgroup, hence a connected normal smooth solvable one, and lies in the radical. For a
@@ -27,6 +28,10 @@ characteristic `p` is connected and not reduced, while the radical of `SL_p` is 
 characteristic zero the center is smooth, and the radical is the identity component of the
 scheme-theoretic center.
 
+Perfectness of the field enters only through the reduced connected center: over a perfect field
+the reduction of the center is a closed subgroup, and it is smooth. The radical itself, and the
+facts that it is a central torus, are available over every field.
+
 ## Main declarations
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.
@@ -34,10 +39,11 @@ scheme-theoretic center.
   the reduced connected center of a finite-type affine group lies in its solvable radical.
 * `TauCeti.reductiveCommHopfAlgProperty.
     solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal`:
-  the solvable radical of a reductive group is its reduced connected center.
+  over a perfect field, the solvable radical of a reductive group is its reduced connected
+  center.
 * `TauCeti.reductiveCommHopfAlgProperty.
     solvableRadicalDefiningIdeal_eq_identityComponent_centerDefiningIdeal`:
-  in characteristic zero, it is the identity component of the center.
+  over a field of characteristic zero, it is the identity component of the center.
 
 ## References
 
@@ -53,15 +59,15 @@ universe u
 
 noncomputable section
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 namespace FiniteTypeCommHopfAlgCat
 
-/-- Over an algebraically closed field, the reduced connected center of a finite-type affine
-group lies in its solvable radical. The inequality is reversed on defining ideals. No hypothesis
-on the group is needed: the reduced connected center is smooth, connected and central, hence a
-connected normal smooth solvable closed subgroup. -/
-theorem solvableRadicalDefiningIdeal_le_reducedConnectedCenterDefiningIdeal
+/-- Over a perfect field, the reduced connected center of a finite-type affine group lies in its
+solvable radical. The inequality is reversed on defining ideals. No hypothesis on the group is
+needed: the reduced connected center is smooth, connected and central, hence a connected normal
+smooth solvable closed subgroup. -/
+theorem solvableRadicalDefiningIdeal_le_reducedConnectedCenterDefiningIdeal [PerfectField k]
     (G : FiniteTypeCommHopfAlgCat.{u, u} k) :
     solvableRadicalDefiningIdeal G ≤ reducedConnectedCenterDefiningIdeal G :=
   solvableRadicalDefiningIdeal_le G _
@@ -74,10 +80,10 @@ namespace reductiveCommHopfAlgProperty
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- **The radical of a reductive group is its reduced connected center.** Over an algebraically
-closed field, in every characteristic, the solvable radical of a reductive affine group is the
-identity component of its reduced center. -/
-theorem solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal
+/-- **The radical of a reductive group is its reduced connected center.** Over a perfect field,
+in every characteristic, the solvable radical of a reductive affine group is the identity
+component of its reduced center. -/
+theorem solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal [PerfectField k]
     (hH : reductiveCommHopfAlgProperty k H) :
     FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H =
       FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal H := by
@@ -91,9 +97,9 @@ theorem solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal
     (FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal_le_of_isCentral H
       hH.isCentral_solvableRadicalDefiningIdeal hR.geometricallyConnected)
 
-/-- Over an algebraically closed field of characteristic zero, the solvable radical of a
-reductive affine group is the identity component of its scheme-theoretic center. The center is
-smooth in characteristic zero, so it is its own reduction. -/
+/-- Over a field of characteristic zero, the solvable radical of a reductive affine group is the
+identity component of its scheme-theoretic center. The center is smooth in characteristic zero,
+so it is its own reduction. -/
 theorem solvableRadicalDefiningIdeal_eq_identityComponent_centerDefiningIdeal [CharZero k]
     (hH : reductiveCommHopfAlgProperty k H) :
     FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal H =

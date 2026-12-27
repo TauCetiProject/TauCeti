@@ -5,6 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
@@ -21,15 +22,20 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# Volume bounds for small Riemannian balls
+# Volume bounds for Riemannian balls
 
 At a fixed centre, the volume of a sufficiently small geodesic ball lies between any
 two strict multiplicative margins around the Euclidean volume of the same radius.
+Consequently, dividing the volume by the radius to the power of the dimension gives a
+quantity tending to the Euclidean unit ball volume as the radius decreases to zero.
 
 On a smooth Riemannian manifold, sufficiently small metric balls have volume at least any
 fixed fraction less than one of the Euclidean ball volume. The radius can be chosen uniformly
 on an open neighbourhood of any compact set of centres. No completeness or curvature bound
 is required, and the result includes dimension zero and the empty compact set.
+
+On a compact manifold, a smaller positive volume ratio gives a uniform lower bound for
+all positive radii up to any prescribed finite bound.
 
 The proof uses one normal chart near each centre, continuity of its Riemannian Jacobian at
 the origin, and the change-of-variables formula for the native Riemannian volume. Coordinate
@@ -154,6 +160,59 @@ theorem eventually_riemannianVolume_ball_toReal_bounds_of_finrank_eq_two (p : M)
     ENNReal.toReal_ofReal (inv_nonneg.mpr hb0.le), ENNReal.toReal_ofReal hb0.le,
     ENNReal.toReal_ofReal (le_of_lt hr0), ENNReal.toReal_ofReal Real.pi_pos.le] using
     And.intro hlow hhigh
+
+open Metric
+
+/-- Every coefficient strictly below the Euclidean unit-ball volume gives a strict lower bound
+for the volume of all sufficiently small positive-radius balls about `p`. -/
+theorem eventually_mul_pow_lt_riemannianVolume_ball (p : M) {c : ℝ≥0∞}
+    (hc : c < unitBallVolume (Module.finrank ℝ E)) :
+    ∀ᶠ s in 𝓝[>] (0 : ℝ),
+      c * ENNReal.ofReal s ^ Module.finrank ℝ E < riemannianVolume I M (ball p s) := by
+  let eucl := unitBallVolume (Module.finrank ℝ E)
+  have hsep : c * 1 < 1 * eucl := by simpa only [one_mul, mul_one] using hc
+  obtain ⟨a, hcoeff, ha⟩ := ENNReal.exists_rat_mul_lt_of_mul_lt_mul
+    (hc.trans_le le_top).ne ENNReal.one_ne_top hsep
+  have ha' : (a : ℝ) < 1 := ENNReal.ofReal_lt_one.mp (by simpa only [mul_one] using ha)
+  filter_upwards [self_mem_nhdsWithin, eventually_riemannianVolume_ball_bounds
+    (I := I) p ha' (by norm_num : (1 : ℝ) < 2)] with s hs hb
+  rw [volume_ball_eq_unitBallVolume_mul _ hs, finrank_euclideanSpace_fin, ← mul_assoc] at hb
+  exact (ENNReal.mul_lt_mul_left (pow_ne_zero _ (ENNReal.ofReal_pos.mpr hs).ne')
+    (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) hcoeff).trans_le hb.1
+
+/-- At a fixed center the quotient of ball volume by radius to the dimension
+tends to the Euclidean unit-ball volume as the positive radius tends to zero. -/
+theorem tendsto_riemannianVolume_ball_div_pow_nhdsGT_zero (p : M) :
+    Tendsto (fun r : ℝ ↦ riemannianVolume I M (ball p r) /
+      ENNReal.ofReal r ^ Module.finrank ℝ E) (𝓝[>] 0)
+      (𝓝 (unitBallVolume (Module.finrank ℝ E))) := by
+  let n := Module.finrank ℝ E
+  let eucl := unitBallVolume n
+  have hω₀ : eucl ≠ 0 := unitBallVolume_ne_zero _
+  have hωt : eucl ≠ (⊤ : ℝ≥0∞) := unitBallVolume_ne_top _
+  refine tendsto_order.mpr ⟨?_, ?_⟩
+  · intro a ha
+    filter_upwards [self_mem_nhdsWithin, eventually_mul_pow_lt_riemannianVolume_ball (I := I) p ha]
+      with r hr h
+    have hr' : 0 < r := hr
+    exact (ENNReal.lt_div_iff_mul_lt (.inl (pow_ne_zero _ (ENNReal.ofReal_pos.mpr hr').ne'))
+      (.inl (ENNReal.pow_ne_top ENNReal.ofReal_ne_top))).mpr h
+  · intro c hc
+    obtain ⟨d, hωd, hdc⟩ := exists_between hc
+    let b := (d / eucl).toReal
+    have hbt : d / eucl ≠ (⊤ : ℝ≥0∞) := ENNReal.div_ne_top (hdc.trans_le le_top).ne hω₀
+    have hb : 1 < b := by
+      rw [← ENNReal.ofReal_lt_ofReal_iff_of_nonneg zero_le_one, ENNReal.ofReal_one,
+        ENNReal.ofReal_toReal hbt]
+      exact (ENNReal.lt_div_iff_mul_lt (.inl hω₀) (.inl hωt)).mpr (by rwa [one_mul])
+    filter_upwards [self_mem_nhdsWithin,
+      eventually_riemannianVolume_ball_bounds (I := I) p zero_lt_one hb] with r hr h
+    have hr' : 0 < r := hr
+    have hu := h.2
+    rw [volume_ball_eq_unitBallVolume_mul _ hr', finrank_euclideanSpace_fin, ← mul_assoc,
+      ENNReal.ofReal_toReal hbt, ENNReal.div_mul_cancel hω₀ hωt] at hu
+    exact ((ENNReal.div_le_iff_le_mul (Or.inl (pow_ne_zero _ (ENNReal.ofReal_pos.mpr hr').ne'))
+      (Or.inl (ENNReal.pow_ne_top ENNReal.ofReal_ne_top))).mpr hu).trans_lt hdc
 
 end FixedCentre
 
@@ -340,5 +399,60 @@ theorem exists_pos_riemannianVolume_eball_lower_bound
     IsCompact.exists_pos_exists_isOpen_superset_riemannianVolume_eball_lower_bound
       (I := I) (isCompact_univ (X := TauCeti.WithMetric g)) hc
   exact ⟨R, hR, fun x ↦ hbound x (hU (mem_univ x))⟩
+
+open TauCeti TauCeti.WithMetric in
+/-- A compact smooth reference metric has a uniform positive volume ratio for intrinsic
+balls up to any prescribed finite radius. -/
+theorem exists_pos_riemannianVolume_eball_lower_bound_of_le
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (R : ℝ) :
+    letI : EMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+    ∃ κ : ℝ≥0∞, 0 < κ ∧ κ < ⊤ ∧ ∀ x : WithMetric g, ∀ r : ℝ, 0 < r → r ≤ R →
+      κ * ENNReal.ofReal r ^ Module.finrank ℝ E ≤
+        riemannianVolume I _ (Metric.eball x (ENNReal.ofReal r)) := by
+  let : EMetricSpace (WithMetric g) := .ofRiemannianMetric I _
+  by_cases hR : R ≤ 0
+  · exact ⟨1, zero_lt_one, ENNReal.one_lt_top,
+      fun _ r hr hrR ↦ (hr.not_ge (hrR.trans hR)).elim⟩
+  have hR := lt_of_not_ge hR
+  obtain ⟨ε, hε, hsmall⟩ := g.exists_pos_riemannianVolume_eball_lower_bound
+    (c := 1 / 2) (by norm_num)
+  let δ := min ε R
+  let n := Module.finrank ℝ E
+  let C := ((1 / 2 : ℝ≥0) : ℝ≥0∞) * unitBallVolume n
+  let q := ENNReal.ofReal (δ / R) ^ n
+  have hδ : 0 < δ := lt_min hε hR
+  have hq₁ : q ≤ 1 := pow_le_one₀ zero_le (by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal ((div_le_one hR).2 (min_le_right _ _)))
+  have hκC : C * q ≤ C := by simpa only [mul_one] using mul_le_mul_right hq₁ C
+  have hκ : C * q = ((1 / 2 : ℝ≥0) : ℝ≥0∞) * (unitBallVolume n * q) := mul_assoc _ _ _
+  refine ⟨C * q, ?_, ?_, ?_⟩
+  · rw [hκ]
+    exact ENNReal.mul_pos (by norm_num)
+      (unitBallVolume_mul_ofReal_pow_ne_zero n (div_pos hδ hR))
+  · rw [hκ]
+    exact ENNReal.mul_lt_top (by norm_num)
+      (unitBallVolume_mul_ofReal_pow_ne_top n (δ / R)).lt_top
+  intro x r hr hrR
+  have hsmall' (y : WithMetric g) (s : ℝ) (hs : 0 < s) (hsε : s ≤ ε) :
+      C * ENNReal.ofReal s ^ n ≤ riemannianVolume I _ (Metric.eball y (ENNReal.ofReal s)) := by
+    simpa only [C, n, unitBallVolume_def] using hsmall y s hs hsε
+  by_cases h : r ≤ δ
+  · exact (mul_le_mul_left hκC _).trans (hsmall' x r hr (h.trans (min_le_left _ _)))
+  · have hδr := (not_le.mp h).le
+    have hprod : q * ENNReal.ofReal r ^ n ≤ ENNReal.ofReal δ ^ n := by
+      rw [← mul_pow, ← ENNReal.ofReal_mul (div_nonneg hδ.le hR.le)]
+      gcongr
+      calc
+        δ / R * r ≤ δ / R * R := mul_le_mul_of_nonneg_left hrR (div_nonneg hδ.le hR.le)
+        _ = δ := div_mul_cancel₀ _ hR.ne'
+    calc
+      C * q * ENNReal.ofReal r ^ n ≤ C * ENNReal.ofReal δ ^ n := by
+        rw [mul_assoc]
+        exact mul_le_mul_right hprod _
+      _ ≤ riemannianVolume I _ (Metric.eball x (ENNReal.ofReal δ)) :=
+        hsmall' x δ hδ (min_le_left _ _)
+      _ ≤ _ := measure_mono (Metric.eball_subset_eball (ENNReal.ofReal_le_ofReal hδr))
 
 end Bundle.ContMDiffRiemannianMetric

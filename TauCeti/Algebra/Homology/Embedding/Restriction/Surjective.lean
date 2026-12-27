@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Boundary
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
@@ -24,7 +25,9 @@ is Mathlib's `HomologicalComplex.restrictionHomologyIso`, whose compatibility hy
 previous and next indices then hold at every index. It is the map in homology of the
 identification of the short complexes of the restriction at `j` and of the complex at `e.f j`
 (`HomologicalComplex.restrictionScIsoOfSurjective`,
-`HomologicalComplex.homologyMap_restrictionScIsoOfSurjective_hom`). Such embeddings are given by
+`HomologicalComplex.homologyMap_restrictionScIsoOfSurjective_hom`). In particular, restriction
+along such an embedding preserves and reflects quasi-isomorphisms
+(`HomologicalComplex.quasiIso_restrictionMap_iff_of_surjective`). Such embeddings are given by
 bijections of indices compatible with the relations (`ComplexShape.Embedding.mk'`); they are used
 to read a complex, or the pages of a spectral sequence, in other coordinates.
 
@@ -92,6 +95,24 @@ lemma homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
     homologyMap (restrictionMap φ e) j ≫ (L.restrictionHomologyIsoOfSurjective e he j j' hj).hom =
       (K.restrictionHomologyIsoOfSurjective e he j j' hj).hom ≫ homologyMap φ j' :=
   restrictionHomologyIso_hom_naturality φ e ..
+
+include he in
+/-- Restriction along a surjective embedding of complex shapes which reflects the relations
+preserves and reflects quasi-isomorphisms. -/
+lemma quasiIso_restrictionMap_iff_of_surjective [CategoryWithHomology C]
+    {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    QuasiIso (restrictionMap φ e) ↔ QuasiIso φ := by
+  simp only [quasiIso_iff, quasiIsoAt_iff_isIso_homologyMap]
+  refine ⟨fun h j' ↦ ?_, fun h j ↦ ?_⟩
+  · obtain ⟨j, rfl⟩ := he j'
+    have hφ := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom e he φ j _ rfl
+    rw [← Iso.inv_comp_eq] at hφ
+    rw [← hφ]
+    infer_instance
+  · have hφ := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom e he φ j _ rfl
+    rw [← Iso.eq_comp_inv] at hφ
+    rw [hφ]
+    infer_instance
 
 /-- The comparison `restrictionHomologyIsoOfSurjective` on cycles: the class of a cycle `x` of the
 restriction at `j` is sent to the class of the same cycle of the complex at `j' = e.f j`. -/

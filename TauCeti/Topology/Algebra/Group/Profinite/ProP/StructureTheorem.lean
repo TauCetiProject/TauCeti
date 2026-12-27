@@ -30,7 +30,7 @@ exponentiation `TauCeti.IsProP.module`, with the torsion submodule as finite fac
 `TauCeti.IsProP.exists_continuousLinearEquiv_pi_padicInt_prod_torsion`. The rank `r` and the
 exponents `e i`, up to reindexing, are invariants of `A`.
 The identification of `T` with the torsion subgroup and the uniqueness results are proved in
-`TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion`. In particular,
+`TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic`. In particular,
 `TauCeti.exists_equiv_exponents_of_continuousMulEquiv_pi_padicInt_prod_pi_zmod` compares the
 exponents in any two decompositions with positive exponents; its algebraic input is
 `ZMod.exists_equiv_exponents_of_pi_pow_addEquiv`.

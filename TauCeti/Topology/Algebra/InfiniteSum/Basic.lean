@@ -37,8 +37,12 @@ the defining predicates.
   the factors (summands).
 * `tprod_subtype_int_le`, `tsum_subtype_int_le`: a product (sum) over the integers up to `n` is
   the product (sum) over `ℕ` of the factors (summands) at `n - i`.
+* `hasProd_ite_dvd_iff`, `hasSum_ite_dvd_iff`: a product (sum) reindexed by left multiplication
+  by a nonzero divisor agrees with the product (sum) extended by one (zero) away from its multiples.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
+* `tprod_not_disjoint_singleton_and_mem`, `tsum_not_disjoint_singleton_and_mem`: the finite sets
+  meeting `{i}` and containing `j` are the finite sets containing both `i` and `j`.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
 * `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
@@ -101,6 +105,22 @@ theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
     ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) p).tprod_eq fun x ↦ g x.val))
   refine tprod_congr fun x ↦ ?_
   by_cases h : p x.val <;> simp [Set.mulIndicator, h]
+
+/-- A product over the multiples of a nonzero divisor, indexed by left multiplication,
+agrees with the product of the same factors extended by one outside those multiples. -/
+@[to_additive (dont_translate := ι) /-- A sum over the multiples of a nonzero divisor,
+indexed by left multiplication, agrees with the sum of the same terms extended by zero
+outside those multiples. -/]
+theorem hasProd_ite_dvd_iff {ι A : Type*} [Semigroup ι] [Zero ι]
+    [IsLeftCancelMulZero ι] [CommMonoid A] [TopologicalSpace A]
+    {d : ι} [DecidablePred (d ∣ ·)] (hd : d ≠ 0) (F : ι → A) (s : A) :
+    HasProd (fun j ↦ F (d * j)) s ↔ HasProd (fun m ↦ if d ∣ m then F m else 1) s := by
+  have houtside : ∀ x ∉ Set.range (fun j : ι ↦ d * j),
+      (if d ∣ x then F x else 1) = 1 := by
+    intro x hx
+    exact ite_eq_right fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
+  rw [← (mul_right_injective₀ hd).hasProd_iff houtside]
+  simp only [Function.comp_def, dvd_mul_right, ite_true]
 
 /-- A product of the factors selected by `p ∧ b = x` is the factor at `x` if `p` holds, and `1`
 otherwise. -/
@@ -165,6 +185,17 @@ theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] 
        right_inv j := Subtype.ext (by have := j.property; simp; omega) } :
       ℕ ≃ {k : ℤ // k ≤ n})
     fun j ↦ f j).symm
+
+/-- The product over the sets meeting `{i}` and containing `j` is the product over the sets
+containing both `i` and `j`. -/
+@[to_additive /-- The sum over the sets meeting `{i}` and containing `j` is the sum over the sets
+containing both `i` and `j`. -/]
+theorem tprod_not_disjoint_singleton_and_mem {I α : Type*} [CommMonoid α] [TopologicalSpace α]
+    (f : Finset I → α) (i j : I) :
+    ∏' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, f B =
+      ∏' B : {B : Finset I // i ∈ B ∧ j ∈ B}, f B :=
+  (Equiv.subtypeEquivRight fun B ↦ by simp [Finset.disjoint_singleton_right]).tprod_eq
+    fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ f B
 
 end TauCeti
 

@@ -115,6 +115,11 @@ theorem toLp_top_eq_toLpTop [IsFiniteMeasure μ] :
 theorem norm_toLpTop_le (f : α →ᵇ E) : ‖toLpTop μ 𝕜 f‖ ≤ ‖f‖ :=
   norm_toAEEqFun_le μ f
 
+/-- The constant function one goes to the constant class one in `L∞`. -/
+@[simp]
+theorem toLpTop_one [One E] : toLpTop μ 𝕜 (1 : α →ᵇ E) = 1 :=
+  Lp.ext ((coeFn_toLpTop μ 1).trans Lp.coeFn_one.symm)
+
 variable [μ.IsOpenPosMeasure]
 
 /-- If `μ` is positive on nonempty open sets, the essential supremum norm of a bounded continuous
@@ -244,11 +249,6 @@ theorem toLpTopLinearIsometryEquiv_symm_le_symm_iff [DiscreteTopology α] [μ.Is
     (toLpTopLinearIsometryEquiv μ ℝ).symm φ ≤ (toLpTopLinearIsometryEquiv μ ℝ).symm ψ ↔ φ ≤ ψ := by
   rw [← toLpTop_le_toLpTop_iff μ, toLpTop_toLpTopLinearIsometryEquiv_symm,
     toLpTop_toLpTopLinearIsometryEquiv_symm]
-
-/-- The constant function one goes to the constant class one in `L∞`. -/
-@[simp]
-theorem toLpTop_one : toLpTop μ ℝ (1 : α →ᵇ ℝ) = 1 :=
-  Lp.ext ((coeFn_toLpTop μ 1).trans Lp.coeFn_one.symm)
 
 /-- On a discrete space, if `μ` charges every point, the constant class one in `L∞` is
 represented by the constant function one. -/

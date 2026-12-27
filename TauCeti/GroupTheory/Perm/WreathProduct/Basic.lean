@@ -106,6 +106,17 @@ theorem inv_left (a : PermutationWreathProduct D Q X) (x : X) :
   rw [SemidirectProduct.inv_left, mulAutArrow_apply_apply_eq_apply_inv_smul, Pi.inv_apply,
     inv_inv]
 
+/-- Powers in a permutation wreath product, written in base coordinates: for `a = (f, q)`, the
+coordinate of `a ^ n` at `x` is the ordered product
+`f x * f (q⁻¹ • x) * ⋯ * f (q⁻¹ ^ (n - 1) • x)`. -/
+theorem pow_left (a : PermutationWreathProduct D Q X) (n : ℕ) (x : X) :
+    (a ^ n).left x = (List.ofFn fun t : Fin n ↦ a.left (a.right⁻¹ ^ (t : ℕ) • x)).prod := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_left, ih, List.ofFn_succ, List.prod_cons]
+    simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_succ, pow_succ, mul_smul]
+
 /-- The natural cardinality of a permutation wreath product with finite index type. -/
 theorem card [Finite X] : Nat.card (PermutationWreathProduct D Q X) =
     Nat.card D ^ Nat.card X * Nat.card Q := by
@@ -678,6 +689,21 @@ theorem product_inl_mulSingle_smul [DecidableEq ι] (i : ι) (g : D) (x : ι →
   · subst j
     simp
   · simp [hji]
+
+variable {D ι} in
+/-- The product action moves a function supported at `i` to one supported at the image of `i`
+under the top permutation, scaled there by the base coordinate. -/
+@[simp]
+theorem smul_single [DecidableEq ι] {M : Type*} [AddMonoid M] [DistribMulAction D M]
+    (w : WreathProduct D ι) (i : ι) (a : M) :
+    w • (Pi.single i a : ι → M) = Pi.single (w.right i) (w.left (w.right i) • a) := by
+  funext k
+  rw [product_smul]
+  by_cases hk : k = w.right i
+  · subst hk
+    simp
+  · have hk' : w.right⁻¹ k ≠ i := fun h ↦ hk (by rw [← h]; simp)
+    rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne hk', smul_zero]
 
 /-- The permutation representation of the product wreath-product action on `ι → Λ`. -/
 def productToPerm : WreathProduct D ι →* Equiv.Perm (ι → Λ) :=

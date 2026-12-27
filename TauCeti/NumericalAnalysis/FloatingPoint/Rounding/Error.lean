@@ -14,6 +14,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Matrix.BackwardError
 
 /-!
 # Accumulated rounding factors
@@ -33,6 +34,8 @@ junk value `0`).
 
 * `TauCeti.hasRelativeError_prod_zpow`: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n` for
   `|δᵢ| ≤ u`, `ρᵢ = ±1` and `n u < 1`.
+* `TauCeti.one_add_pow_sub_one_le_roundingGamma`: `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and
+  `n u < 1`.
 * `TauCeti.hasRelativeError_mul_of_roundingGamma`: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and
   `(k + j) u < 1`, `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`.
 * `TauCeti.hasRelativeError_div_of_roundingGamma`: `(1 + θ_k) / (1 + θ_j)` is `1 + θ_{k+j}` for
@@ -43,7 +46,8 @@ junk value `0`).
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
 * `TauCeti.abs_sum_sub_sum_one_add_mul_le`: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g` has
-  forward error at most `g ∑ |fᵢ|`.
+  forward error at most `g ∑ |fᵢ|`; `TauCeti.exists_eq_sum_one_add_mul_of_abs_sub_sum_le` is the
+  converse.
 
 ## References
 
@@ -269,6 +273,34 @@ theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b|
   rw [abs_mul]
   nlinarith [mul_le_mul ha hδ (abs_nonneg _) ((abs_nonneg _).trans ha)]
 
+/-- The growth of the first accumulator `s` and of the sum `A` of the magnitudes of the rounding
+errors in one step, relative to the sum `T` of the magnitudes of the terms. -/
+theorem abs_le_mul_one_add_and_add_abs_le {u a s s' x e A T : ℝ} (hu : 0 ≤ u) (ha : 1 ≤ a)
+    (hs : |s| ≤ a * T) (hA : A ≤ (a - 1) * T) (hs' : |s'| ≤ (1 + u) * |s + x|)
+    (he : |e| ≤ u * |s + x|) :
+    |s'| ≤ a * (1 + u) * (T + |x|) ∧ A + |e| ≤ (a * (1 + u) - 1) * (T + |x|) := by
+  have hsx : |s + x| ≤ a * T + a * |x| :=
+    (abs_add_le s x).trans (add_le_add hs (le_mul_of_one_le_left (abs_nonneg x) ha))
+  have hx := mul_nonneg (sub_nonneg.2 ha) (abs_nonneg x)
+  constructor
+  · nlinarith [mul_le_mul_of_nonneg_left hsx (add_nonneg zero_le_one hu)]
+  · nlinarith [mul_le_mul_of_nonneg_left hsx hu]
+
+/-- Adding `d` with relative error at most `u` updates the absolute error coefficient
+from `b - 1` to `b * (1 + u) - 1` and the magnitude bound from `A` to `A + |d|`. -/
+theorem HasRelativeError.abs_sub_add_le {u b e e' E d A : ℝ}
+    (he' : HasRelativeError u (e + d) e') (hb : 1 ≤ b)
+    (hE : |E| ≤ A) (he : |e - E| ≤ (b - 1) * A) :
+    |e' - (E + d)| ≤ (b * (1 + u) - 1) * (A + |d|) := by
+  obtain ⟨δ, hδ, rfl⟩ := he'
+  have hprev : |e + d - (E + d)| ≤ (b - 1) * (A + |d|) := by
+    rw [add_sub_add_right_eq_sub]
+    exact he.trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (abs_nonneg d))
+      (sub_nonneg.mpr hb))
+  refine (abs_mul_one_add_sub_le_of_abs_sub_le hprev
+    ((abs_add_le E d).trans (add_le_add hE le_rfl)) hδ).trans_eq ?_
+  ring
+
 /-- `|(1 + θ₁)(1 + θ₂) - 1| ≤ γ_{k+j}` for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`. -/
 theorem abs_one_add_mul_one_add_sub_one_le {u θ₁ θ₂ : ℝ} {k j : ℕ}
     (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
@@ -284,6 +316,29 @@ theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     (h₂ : |θ₂| ≤ roundingGamma u j) :
     HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) :=
   hasRelativeError_one_left_iff.2 (abs_one_add_mul_one_add_sub_one_le h h₁ h₂)
+
+/-- A rounded sum `r` of the rounded products `a' w` and `b' z`, with `a'`, `b'` within `η |a|`,
+`η |b|` of `a`, `b`, is within `((1 + η)(1 + γ₂) - 1) (|a| |w| + |b| |z|)` of `a w + b z`. -/
+theorem abs_sub_mul_add_mul_le_of_hasRelativeError {u η a a' b b' w z α β r : ℝ} (h2 : 2 * u < 1)
+    (ha : |a' - a| ≤ η * |a|) (hb : |b' - b| ≤ η * |b|) (hα : HasRelativeError u (a' * w) α)
+    (hβ : HasRelativeError u (b' * z) β) (hr : HasRelativeError u (α + β) r) :
+    |r - (a * w + b * z)| ≤ ((1 + η) * (1 + roundingGamma u 2) - 1) * (|a| * |w| + |b| * |z|) := by
+  obtain ⟨δ₁, hδ₁, rfl⟩ := hα
+  obtain ⟨δ₂, hδ₂, rfl⟩ := hβ
+  obtain ⟨δ₃, hδ₃, rfl⟩ := hr
+  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
+  have hγ {δ : ℝ} (hδ : |δ| ≤ u) : |(1 + δ) * (1 + δ₃) - 1| ≤ roundingGamma u 2 :=
+    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
+      (hδ.trans hu1) (hδ₃.trans hu1)
+  have h₁ := abs_mul_one_add_sub_le_of_abs_sub_le ha le_rfl (hγ hδ₁)
+  have h₂ := abs_mul_one_add_sub_le_of_abs_sub_le hb le_rfl (hγ hδ₂)
+  rw [show (a' * w * (1 + δ₁) + b' * z * (1 + δ₂)) * (1 + δ₃) - (a * w + b * z) =
+      (a' * (1 + ((1 + δ₁) * (1 + δ₃) - 1)) - a) * w +
+        (b' * (1 + ((1 + δ₂) * (1 + δ₃) - 1)) - b) * z by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (abs_nonneg w))
+    (mul_le_mul_of_nonneg_right h₂ (abs_nonneg z))).trans_eq (by ring)
 
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
@@ -329,6 +384,15 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
     refine (abs_mul_sub_one_le (abs_zpow_one_add_sub_one_le hu1 (hδ 0) (hρ 0)) ih').trans ?_
     have := roundingGamma_add_add_mul_le (j := 1) (k := n) (by rwa [add_comm])
     rwa [add_comm 1 n] at this
+
+/-- `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and `n u < 1`: the growth of `n` rounding factors
+`1 + u` is bounded by `γ_n`. -/
+theorem one_add_pow_sub_one_le_roundingGamma {u : ℝ} {n : ℕ} (hu : 0 ≤ u)
+    (hn : (n : ℝ) * u < 1) : (1 + u) ^ n - 1 ≤ roundingGamma u n := by
+  have h := hasRelativeError_one_left_iff.1 (hasRelativeError_prod_zpow hn (δ := fun _ ↦ u)
+    (fun _ ↦ (abs_of_nonneg hu).le) (ρ := fun _ ↦ 1) fun _ ↦ Or.inl rfl)
+  simp only [zpow_one, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
+  exact (le_abs_self _).trans h
 
 /-- `|(1 + θ₁) / (1 + θ₂) - 1| ≤ (g₁ + g₂) / (1 - g₂)` when `|θ₁| ≤ g₁` and `|θ₂| ≤ g₂ < 1`. -/
 theorem abs_one_add_div_one_add_sub_one_le {θ₁ θ₂ g₁ g₂ : ℝ} (h₁ : |θ₁| ≤ g₁) (h₂ : |θ₂| ≤ g₂)
@@ -424,5 +488,35 @@ theorem abs_sum_sub_sum_one_add_mul_le {ι : Type*} (s : Finset ι) {f θ : ι �
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
   simp only [add_mul, one_mul, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul]
   exact mul_le_mul_of_nonneg_right (hθ i hi) (abs_nonneg _)
+
+/-- **Backward error from a forward error**, the converse of `abs_sum_sub_sum_one_add_mul_le`: a
+number `a` that differs from `∑ fᵢ` by at most `g ∑ |fᵢ|`, with `0 ≤ g`, is a sum `∑ (1 + θᵢ) fᵢ`
+with `|θᵢ| ≤ g`. -/
+theorem exists_eq_sum_one_add_mul_of_abs_sub_sum_le {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+    {a g : ℝ} (hg : 0 ≤ g) (h : |a - ∑ i ∈ s, f i| ≤ g * ∑ i ∈ s, |f i|) :
+    ∃ θ : ι → ℝ, a = ∑ i ∈ s, (1 + θ i) * f i ∧ ∀ i, |θ i| ≤ g := by
+  classical
+  -- the system with the single equation `∑ xᵢ = a`, whose right-hand side is not perturbed
+  let A : Matrix Unit s ℝ := .of fun _ _ ↦ 1
+  have hr (i : Unit) : ((fun _ ↦ a) - A.mulVec (fun j ↦ f j) : Unit → ℝ) i = a - ∑ i ∈ s, f i := by
+    simp [A, Matrix.mulVec, dotProduct, Finset.sum_attach s f]
+  have hD (i : Unit) : ∑ j, A i j * ‖f j‖ + (0 : Unit → ℝ) i = ∑ i ∈ s, |f i| := by
+    simp [A, Finset.sum_attach s fun i ↦ |f i|]
+  obtain ⟨Δ, Δb, hΔ, hΔb, hsum⟩ := Matrix.exists_norm_le_div_mul_and_add_mulVec_eq_add
+    A (fun j ↦ f j) (fun _ ↦ a) A 0 (fun _ _ ↦ zero_le_one) (fun _ ↦ le_rfl) fun i h0 ↦ by
+      rw [hD] at h0
+      simpa [hr, h0] using h
+  simp only [hr, hD] at hΔ hΔb
+  refine ⟨fun i ↦ if hi : i ∈ s then Δ () ⟨i, hi⟩ else 0, ?_, fun i ↦ ?_⟩
+  · have hb : Δb () = 0 := by simpa using hΔb ()
+    have := congrFun hsum ()
+    rw [Pi.add_apply, hb, add_zero] at this
+    rw [← this, ← Finset.sum_coe_sort s]
+    simp [A, Matrix.mulVec, dotProduct]
+  · dsimp only
+    split_ifs with hi
+    · refine le_trans (by simpa [A] using hΔ () ⟨i, hi⟩)
+        (div_le_of_le_mul₀ (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) hg h)
+    · simpa using hg
 
 end TauCeti

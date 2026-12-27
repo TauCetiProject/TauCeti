@@ -41,17 +41,33 @@ homotopies of complex structures on `V` relative to parameters and to regions of
   point of `X_φ` where they agree
   (`TauCeti.SmoothMappingTorus.exists_homotopyRel_compatibleBlockStructures`).
 
-The homotopy statement concerns families that are continuous into the `C^n` topology. The cutoff
-construction (`TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn`) produces
-jointly smooth families with values prescribed on closed regions and faces; this file does not
-show that such families are continuous into the `C^n` topology, so it does not apply to them
-directly. No `φ`-invariant structure, no σ-compactness and no compactness of `M` is used.
+The homotopy statement concerns families that are continuous into the `C^n` topology. Smooth
+constructions with parameters, such as the cutoff construction
+(`TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eqOn`), produce instead
+families `J p` of smooth almost complex structures that are jointly smooth in the parameter and
+the point of `X_φ`. Such a family, if each `J p` sends `∂_s` to `T` and is compatible with `Ω`,
+consists of block structures with `ω_v`-compatible vertical part
+(`TauCeti.SmoothMappingTorus.toContMDiff_mem_compatibleBlockStructures`), and joint `C^n`
+regularity makes it continuous into the `C^n` topology
+(`TauCeti.SmoothMappingTorus.continuous_toContMDiff_compatibleBlockStructures`), by the continuity
+of jointly `C^n` families of sections
+(`ContMDiffSection.continuous_frameTopology_of_contMDiff`). So two such families over a parameter
+manifold are joined by a homotopy of block structures which is stationary where they agree and
+keeps their common values on `X_φ`
+(`TauCeti.SmoothMappingTorus.exists_homotopy_compatibleBlockStructures_of_contMDiff`). No
+`φ`-invariant structure, no σ-compactness and no compactness of `M` is used.
 
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.exists_homotopyRel_compatibleBlockStructures`: two continuous
   families of such block structures are homotopic through such block structures relative to the
   parameters where they agree, keeping their common values on `X_φ`.
+* `TauCeti.SmoothMappingTorus.continuous_toContMDiff_compatibleBlockStructures`: a jointly `C^n`
+  family of smooth block structures compatible with `Ω` is a continuous family of block `C^n`
+  structures with `ω_v`-compatible vertical part.
+* `TauCeti.SmoothMappingTorus.exists_homotopy_compatibleBlockStructures_of_contMDiff`: two such
+  jointly `C^n` families are homotopic through such block structures relative to the parameters
+  where they agree, keeping their common values on `X_φ`.
 
 ## References
 
@@ -156,5 +172,101 @@ theorem exists_homotopyRel_compatibleBlockStructures (hσn : σ.IsNondegenerate)
   rw [hH', hΦ, hf]
   exact blockOfCompatible_apply_inj.2 (Bundle.compatibleCayleyHomotopy_apply_of_eq e₀ U₀ hU₀
     hcover (Φ.symm.toContinuousMap.comp f) (Φ.symm.toContinuousMap.comp g) t p hpq)
+
+/-! ### Jointly smooth families of block structures -/
+
+section Family
+
+variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP n P]
+
+/-- **Jointly `C^n` families of block structures are continuous.** Let `σ` be nondegenerate and
+`n ≤ ∞`. Let `J p` be smooth almost complex structures on `X_φ`, indexed by a `C^n` manifold `P`,
+such that `(p, y) ↦ J p y` is `C^n` from `P × X_φ` to the total space of the tangent endomorphism
+bundle, and such that each `J p` sends `∂_s` to the suspension vector field `T` and is compatible
+with `Ω = ds ∧ dt + σ_v`. Then, viewed as block `C^n` structures with `ω_v`-compatible vertical
+part, they depend continuously on `p` for the `C^n` topology of any frame system. -/
+theorem continuous_toContMDiff_compatibleBlockStructures (hσn : σ.IsNondegenerate)
+    {J : P → SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hJ : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))) n
+      (fun z : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))
+          (E := fun y : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y) z.2
+          ((J z.1).toEndomorphism z.2)))
+    (hs : ∀ p q, J p q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hc : ∀ p, (suspensionForm φ σ hσ).Compatible (J p)) :
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
+    Continuous fun p ↦ (⟨(J p).toContMDiff n,
+      toContMDiff_mem_compatibleBlockStructures hσn (hs p) (hc p)⟩ :
+        compatibleBlockStructures (hσ := hσ) φ n hσn) := by
+  intro _
+  refine Continuous.subtype_mk ?_ _
+  exact ContMDiffAlmostComplexStructure.continuous_frameTopology_of_contMDiff e' U' hU'
+    (J := fun p ↦ (J p).toContMDiff n)
+    (by simpa only [SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply] using hJ)
+
+/-- **Jointly `C^n` families of block structures are homotopic relative to faces and regions.**
+Let `σ` be nondegenerate and `n ≤ ∞`, and let `J₀ p` and `J₁ p` be two families of smooth almost
+complex structures on `X_φ` over a `C^n` manifold `P`, each jointly `C^n` on `P × X_φ`, sending
+`∂_s` to the suspension vector field `T` and compatible with `Ω = ds ∧ dt + σ_v`. For the `C^n`
+topology of any covering frame system, there is a homotopy `H (t, p)` from `J₀` to `J₁` through
+block `C^n` structures with `ω_v`-compatible vertical part which, at every time and parameter
+`p`, agrees with `J₀ p` at each point of `X_φ` where `J₀ p` and `J₁ p` agree. In particular it
+is stationary at every parameter where the two families agree, for instance on a closed face of
+`P` on which both take prescribed values, and it keeps the common value on any region of `X_φ`
+where they agree. -/
+theorem exists_homotopy_compatibleBlockStructures_of_contMDiff (hσn : σ.IsNondegenerate)
+    (hcover' : ∀ q, ∃ j, q ∈ U' j)
+    {J₀ J₁ : P → SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hJ₀ : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))) n
+      (fun z : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))
+          (E := fun y : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y) z.2
+          ((J₀ z.1).toEndomorphism z.2)))
+    (hJ₁ : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))) n
+      (fun z : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ × (ℝ × E))
+          (E := fun y : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) y) z.2
+          ((J₁ z.1).toEndomorphism z.2)))
+    (hs₀ : ∀ p q, J₀ p q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hs₁ : ∀ p q, J₁ p q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hc₀ : ∀ p, (suspensionForm φ σ hσ).Compatible (J₀ p))
+    (hc₁ : ∀ p, (suspensionForm φ σ hσ).Compatible (J₁ p)) :
+    let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e' U' hU'
+    ∃ H : C(unitInterval × P, compatibleBlockStructures (hσ := hσ) φ n hσn),
+      (∀ p, (H (0, p) : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+        (UnitAddCircle × SmoothMappingTorus φ)) = (J₀ p).toContMDiff n) ∧
+      (∀ p, (H (1, p) : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+        (UnitAddCircle × SmoothMappingTorus φ)) = (J₁ p).toContMDiff n) ∧
+      ∀ t p q, J₀ p q = J₁ p q →
+        (H (t, p) : ContMDiffAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+          (UnitAddCircle × SmoothMappingTorus φ)) q = J₀ p q := by
+  intro _
+  obtain ⟨H, hH⟩ := exists_homotopyRel_compatibleBlockStructures e' U' hU' hσn hcover'
+    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₀ hs₀ hc₀⟩
+    ⟨_, continuous_toContMDiff_compatibleBlockStructures e' U' hU' hσn hJ₁ hs₁ hc₁⟩
+  refine ⟨H.toContinuousMap, fun p ↦ congrArg Subtype.val (H.apply_zero p),
+    fun p ↦ congrArg Subtype.val (H.apply_one p), fun t p q h ↦ ?_⟩
+  -- Viewing a smooth structure at regularity `n` leaves its values unchanged.
+  simpa only [ContinuousMap.coe_mk, SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply,
+    ContinuousMap.HomotopyWith.coe_toContinuousMap] using hH t p q (by
+      simpa only [ContinuousMap.coe_mk,
+        SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply] using h)
+
+end Family
 
 end TauCeti.SmoothMappingTorus

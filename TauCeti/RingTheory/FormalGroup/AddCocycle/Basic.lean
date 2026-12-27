@@ -155,7 +155,7 @@ theorem isAddCocycle₂_iff_isAddCocycleCoeff :
   -- Compare the coefficients of `X₀^(d 0) X₁^(d 1) X₂^(d 2)`.
   rw [isAddCocycle₂_iff]
   ext d
-  simpa only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_aeval_X_zero_X_one,
+  simpa only [AddMonoidAlgebra.coeff_add, add_apply, coeff_aeval_X_zero_X_one,
     coeff_aeval_X_add_X_X, coeff_aeval_X_X_add_X, coeff_aeval_X_one_X_two, nsmul_eq_mul] using
     h (d 0) (d 1) (d 2)
 

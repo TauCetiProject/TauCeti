@@ -12,8 +12,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 # The standard representation of the general linear group
 
 This file defines the tautological representation of `GL n k` on column vectors, together with
-its finite-dimensional and dual forms.  Its action and character are identified with matrix-vector
-multiplication and the matrix trace.
+its finite-dimensional and dual forms. Over a commutative ring, the standard and dual characters
+are the traces of the matrix and its inverse, respectively.
 
 ## Main definitions
 
@@ -83,18 +83,23 @@ noncomputable abbrev stdFDRep : FDRep k (GL (Fin n) k) :=
 noncomputable abbrev stdDualFDRep : FDRep k (GL (Fin n) k) :=
   FDRep.of (stdDualRep k n)
 
+/-- The character of the standard representation is the matrix trace. -/
+@[simp]
+theorem char_stdRep (g : GL (Fin n) k) :
+    (stdRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
+  rw [Representation.character, stdRep_apply, Matrix.trace_mulVecLin_eq]
+
+/-- The character of the dual standard representation is the trace at the inverse matrix. -/
+@[simp]
+theorem char_stdDualRep (g : GL (Fin n) k) : (stdDualRep k n).character g =
+      Matrix.trace ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
+  rw [stdDualRep, Representation.char_dual, char_stdRep]
+
 end CommRing
 
 section Field
 
 variable [Field k]
-
-/-- The character of the standard representation is the matrix trace. -/
-@[simp]
-theorem char_stdRep (g : GL (Fin n) k) :
-    (stdRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
-  rw [Representation.character, stdRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n) (Fin n) k)
 
 /-- The character of the bundled standard representation is the matrix trace. -/
 @[simp]
@@ -102,12 +107,6 @@ theorem char_stdFDRep (g : GL (Fin n) k) :
     (stdFDRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_stdRep k n g
-
-/-- The character of the dual standard representation is the trace at the inverse matrix. -/
-@[simp]
-theorem char_stdDualRep (g : GL (Fin n) k) : (stdDualRep k n).character g =
-      Matrix.trace ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) := by
-  rw [stdDualRep, Representation.char_dual, char_stdRep]
 
 /-- The character of the bundled dual standard representation is the inverse matrix trace. -/
 @[simp]

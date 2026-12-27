@@ -26,7 +26,8 @@ of the fundamental group. It also proves that these constructions interact in th
 In particular, a morphism of local systems induces an intertwining map on monodromy representations,
 and transport along a path identifies
 the monodromy at its endpoints.  Homotopic maps have canonically isomorphic pullback functors,
-with components given by transport along the pointwise paths of the homotopy.
+with components given by transport along the pointwise paths of the homotopy; on a system pulled
+back along a map which is constant along these paths, the comparison is the identity.
 
 The functorial definition and the monodromy interpretation follow Hatcher, *Algebraic Topology*,
 Section 3.H.
@@ -142,6 +143,17 @@ theorem pullback_obj_map_mk_eq_of_forall_apply_eq {X : TopCat.{v₁}} {Y : TopCa
       ((pullback (R := R) f).obj L).map (Path.Homotopic.Quotient.mk Q) :=
   pullback_obj_map_mk_eq_of_homotopic f L <|
     (Path.ext (funext h) : P.map f.continuous = Q.map f.continuous) ▸ .refl _
+
+/-- Transport in a local system along a path whose points all lie at its start is the
+identification of the fibres at its two ends. -/
+theorem map_mk_eq_eqToHom (L : LocalCoefficientSystem.{u, v, w} R X) {a c : X} (γ : Path a c)
+    (hγ : ∀ t, γ t = γ 0) :
+    L.map (⟦γ⟧ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk c) =
+      eqToHom (congrArg (fun z ↦ L.obj (FundamentalGroupoid.mk z))
+        (γ.source.symm.trans ((hγ 1).symm.trans γ.target))) := by
+  obtain rfl : a = c := γ.source.symm.trans ((hγ 1).symm.trans γ.target)
+  obtain rfl : γ = Path.refl a := Path.ext (funext fun t ↦ (hγ t).trans γ.source)
+  exact (L.map_id _).trans (eqToHom_refl _ _).symm
 
 /-- Transport along corresponding morphisms, with propositionally equal targets, gives
 corresponding coefficients. -/
@@ -340,6 +352,21 @@ theorem pullbackTensorIso_inv_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C
     (pullbackTensorIso f L K).inv.app x = 𝟙 _ := by
   rfl
 
+/-- The pullback `f^* L ⊗ f^* K ⟶ f^* P` of a pairing `μ : L ⊗ K ⟶ P` along `f`, through the
+identification `f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
+def pullbackPairing {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) :
+    (pullback f).obj L ⊗ (pullback f).obj K ⟶ (pullback f).obj P :=
+  (pullbackTensorIso f L K).inv ≫ (pullback f).map μ
+
+/-- The pulled-back pairing is the pairing at the image point. -/
+@[simp]
+theorem pullbackPairing_app {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
+    {L K P : LocalCoefficientSystem.{w, v₂, w} S Y} (μ : L ⊗ K ⟶ P) (x : FundamentalGroupoid X) :
+    (pullbackPairing f μ).app x = μ.app ((FundamentalGroupoid.map f).obj x) := by
+  rw [pullbackPairing, NatTrans.comp_app, pullbackTensorIso_inv_app, pullback_map_app]
+  exact Category.id_comp _
+
 /-- The tensor product of the constant system `M` with the pullback of `K` along `f` is the
 pullback of the tensor product of the constant system `M` with `K`. -/
 def pullbackConstantTensorIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))
@@ -497,6 +524,20 @@ theorem pullbackHomotopyIso_inv_app_app (H : f.Homotopy g)
     Quotient.sound (Path.Homotopic.trans_symm _)
   rw [Iso.app_hom, Iso.app_hom, pullbackHomotopyIso_hom_app_app]
   exact (L.map_comp _ _).symm.trans ((congrArg L.map h).trans (L.map_id _))
+
+/-- The pullback comparison along a homotopy `H` is the identity on a system pulled back along
+`q` when `q` is constant along each path traced by `H`: transport along the image of such a path
+is the identification of the fibres at its ends. -/
+theorem pullbackHomotopyIso_hom_app_eq_eqToHom {Z : TopCat.{v₃}} (H : f.Homotopy g)
+    {M : LocalCoefficientSystem.{u, v₂, w} R Y} (q : C(Y, Z))
+    (L : LocalCoefficientSystem.{u, v₃, w} R Z) (hM : M = (pullback q).obj L)
+    (hq : ∀ t x, q (H (t, x)) = q (f x)) (h : (pullback f).obj M = (pullback g).obj M) :
+    (pullbackHomotopyIso (R := R) H).hom.app M = eqToHom h := by
+  subst hM
+  ext x : 2
+  rw [pullbackHomotopyIso_hom_app_app, eqToHom_app]
+  -- Transport in `q*L` along the path traced by `H` is transport in `L` along its image under `q`.
+  exact map_mk_eq_eqToHom L ((H.evalAt x.as).map q.continuous) fun t ↦ by simp [hq]
 
 end Homotopy
 

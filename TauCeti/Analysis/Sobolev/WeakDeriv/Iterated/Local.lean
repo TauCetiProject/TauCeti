@@ -100,7 +100,7 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
   have hzero := AddMonoidHom.eq_zero_of_locally_vanishing T fun x hx ↦ ?_
   · refine hasWeakIteratedLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
     have hφ := DFunLike.congr_fun hzero φ
-    rw [hT, AddMonoidHom.zero_apply] at hφ
+    rw [hT, zero_apply] at hφ
     exact sub_eq_zero.1 hφ
   · obtain ⟨V, hxV, hV⟩ := h x hx
     refine ⟨V, V.isOpen, hxV, fun φ hφ ↦ ?_⟩

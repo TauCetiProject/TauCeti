@@ -56,7 +56,9 @@ deeper digits of the factors do not enter.
 ## Main results
 
 * `TauCeti.factorialPoly_succ`: `P_{N + 1} = P_N (1 - X ^ (N + 1))`.
-* `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
+* `TauCeti.X_mul_sum_sum_mul_X_pow_mul_factorialPoly`: summation by parts, a formula for `X` times
+  the sum of the terms `(b_0 + ⋯ + b_n) X ^ n P_n`, and its special case
+  `TauCeti.X_mul_sum_X_pow_mul_factorialPoly`: the telescoping identity
   `X ∑_{n < N} X ^ n P_n = 1 - P_N`.
 * `TauCeti.map_factorialPoly`: coefficient change.
 * `TauCeti.factorialPoly_dvd_factorialPoly`: `P_M ∣ P_N` for `M ≤ N`, and
@@ -66,11 +68,14 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.natDegree_factorialIndex`: the index `(-1) ^ N P_N` has degree `N (N + 1) / 2` over a
+  nontrivial ring.
 * `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
   `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
 * `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
+* `TauCeti.cyclotomic_dvd_factorialPoly`: `Φ_d ∣ P_N` once `d ≤ N`, over every commutative ring.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
   every cyclotomic index divides some `P_N`, and `(-1) ^ N P_N` is a cyclotomic index for any
   set of orders containing `1, …, N`.
@@ -162,14 +167,23 @@ theorem factorialPoly_succ (N : ℕ) :
     factorialPoly R (N + 1) = factorialPoly R N * (1 - X ^ (N + 1)) := by
   simp [factorialPoly_def, prod_range_succ]
 
-/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`. In a ring where `P_N` becomes
-negligible it exhibits `∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
+/-- The telescoping identity `X ∑_{n < N} X ^ n P_n = 1 - P_N`, the case `x = q = X` of
+`TauCeti.sum_range_mul_pow_mul_qPochhammer`. In a ring where `P_N` becomes negligible it exhibits
+`∑_{n ≥ 0} X ^ n P_n` as an inverse of `X`. -/
 theorem X_mul_sum_X_pow_mul_factorialPoly (N : ℕ) :
     X * ∑ n ∈ range N, X ^ n * factorialPoly R n = 1 - factorialPoly R N := by
   simpa only [mul_sum, mul_assoc, factorialPoly_eq_qPochhammer] using
     sum_range_mul_pow_mul_qPochhammer (X : R[X]) X N
 
 variable {R}
+
+/-- **Summation by parts for factorial sums.** With the partial sums `s_n = ∑_{m ≤ n} b_m` of the
+coefficients, `X ∑_{n < N} s_n X ^ n P_n = ∑_{n < N} b_n P_n - (∑_{n < N} b_n) P_N`. In a ring where
+`P_N` becomes negligible, dividing `∑ b_n P_n` by `X` thus replaces `b_n` by `s_n X ^ n`. -/
+theorem X_mul_sum_sum_mul_X_pow_mul_factorialPoly (b : ℕ → R[X]) (N : ℕ) :
+    X * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * X ^ n * factorialPoly R n =
+      ∑ n ∈ range N, b n * factorialPoly R n - (∑ n ∈ range N, b n) * factorialPoly R N := by
+  simpa only [factorialPoly_eq_qPochhammer] using mul_sum_sum_mul_pow_mul_qPochhammer X X b N
 
 /-- The factorial polynomial commutes with coefficient change. -/
 @[simp]
@@ -197,6 +211,11 @@ theorem factorialPoly_dvd_factorialPoly {M N : ℕ} (h : M ≤ N) :
     factorialPoly R M ∣ factorialPoly R N := by
   rw [factorialPoly_def, factorialPoly_def]
   exact prod_dvd_prod_of_subset _ _ _ (range_subset_range.mpr h)
+
+variable (R) in
+/-- The factorial polynomials are directed for divisibility. -/
+theorem directed_dvd_factorialPoly : Directed (· ∣ ·) (factorialPoly R) :=
+  directed_of_isDirected_le fun _ _ ↦ factorialPoly_dvd_factorialPoly
 
 /-- The terms `c_n P_n` with `M ≤ n` of a factorial sum add up to a multiple of `P_M`. -/
 theorem factorialPoly_dvd_sum_Ico_mul_factorialPoly (c : ℕ → R[X]) (M N : ℕ) :
@@ -291,6 +310,11 @@ theorem cyclotomic_pow_dvd_factorialPoly {d k N : ℕ} (h : d * k ≤ N) :
   simpa using prod_cyclotomic_pow_dvd_factorialPoly (R := R) (s := {d}) (e := fun _ ↦ k)
     (by simpa using h)
 
+/-- `Φ_d ∣ P_N` once `d ≤ N`. -/
+theorem cyclotomic_dvd_factorialPoly {d N : ℕ} (h : d ≤ N) :
+    cyclotomic d R ∣ factorialPoly R N := by
+  simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (k := 1) ((mul_one d).trans_le h)
+
 /-- The cofinal chain of cyclotomic indices is dominated by the factorial polynomials:
 `∏_{d ∈ S, 1 ≤ d ≤ N} Φ_d ^ N ∣ P_{N²}`. -/
 theorem cycloChain_dvd_factorialPoly (S : Set ℕ) (N : ℕ) :
@@ -323,6 +347,42 @@ noncomputable def factorialIndex (N : ℕ) : cycloIndex R {n | 0 < n} :=
 theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
+
+/-- The index `(-1) ^ N P_N` has degree `N(N+1)/2`, the degree of `P_N`. -/
+theorem natDegree_factorialIndex [Nontrivial R] (N : ℕ) :
+    (factorialIndex R N : R[X]).natDegree = N * (N + 1) / 2 := by
+  rw [coe_factorialIndex]
+  rcases neg_one_pow_eq_or R[X] N with h | h <;> simp [h, natDegree_factorialPoly]
+
+/-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
+of its orders. -/
+theorem coe_factorialIndex_two :
+    (factorialIndex R 2 : R[X]) = cyclotomic 1 R ^ 2 * cyclotomic 2 R := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 2 = {1, 2} by decide, Finset.prod_pair (by norm_num : (1 : ℕ) ≠ 2)]
+  norm_num
+
+/-- `(-1) ^ 3 P_3 = Φ₁³ Φ₂ Φ₃`: the index `factorialIndex R 3` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_three :
+    (factorialIndex R 3 : R[X]) = cyclotomic 1 R ^ 3 * (cyclotomic 2 R * cyclotomic 3 R) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 3 = {1, 2, 3} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3)]
+  norm_num
+
+/-- `(-1) ^ 4 P_4 = Φ₁⁴ Φ₂² Φ₃ Φ₄`: the index `factorialIndex R 4` factors into the cyclotomic
+polynomials of its orders. -/
+theorem coe_factorialIndex_four :
+    (factorialIndex R 4 : R[X]) =
+      cyclotomic 1 R ^ 4 * (cyclotomic 2 R ^ 2 * (cyclotomic 3 R * cyclotomic 4 R)) := by
+  rw [coe_factorialIndex, neg_one_pow_mul_factorialPoly_eq_prod_cyclotomic,
+    show Finset.Ioc 0 4 = {1, 2, 3, 4} by decide,
+    Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3, 4} : Finset ℕ)),
+    Finset.prod_insert (by decide : (2 : ℕ) ∉ ({3, 4} : Finset ℕ)),
+    Finset.prod_pair (by norm_num : (3 : ℕ) ≠ 4)]
+  norm_num
 
 /-- The index `(-1) ^ N P_N` is associated to `P_N`. -/
 theorem associated_factorialIndex (N : ℕ) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
+public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import Mathlib.Probability.UniformOn
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -52,11 +52,10 @@ theorem norm_toLp_sum_units_smul (hp0 : p ≠ 0) (hp : p ≠ ∞) (x : ι → E)
     ‖(MemLp.of_discrete (p := p) (μ := uniformOn (Set.univ : Set (ι → ℤˣ)))
       (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)).toLp (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)‖ =
       rademacherMoment p.toReal x := by
-  rw [Lp.norm_toLp, MemLp.eLpNorm_eq_integral_rpow_norm hp0 hp MemLp.of_discrete,
-    ENNReal.toReal_ofReal (by positivity), rademacherMoment_def]
-  simp only [one_div]
-  congr 1
-  exact Probability.integral_uniformOn_univ_eq_expect _
+  have hm := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
+    (ENNReal.toReal_pos hp0 hp) x
+  rw [ENNReal.ofReal_toReal hp] at hm
+  rw [Lp.norm_toLp, hm, ENNReal.toReal_ofReal (rademacherMoment_nonneg _ _)]
 
 private def rademacherSummand (p : ℝ≥0∞) (x : ι → E) (i : ι) :
     Lp E p (uniformOn (Set.univ : Set (ι → ℤˣ))) :=
@@ -177,8 +176,10 @@ theorem ofReal_rademacherMoment_toLp {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
     ENNReal.ofReal (rademacherMoment p.toReal (fun i ↦ (hd i).toLp (d i))) =
       rademacherELpNorm d p μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  rw [← norm_toLp_sum_units_smul hp0 hp, Lp.norm_toLp,
-    ENNReal.ofReal_toReal (MemLp.eLpNorm_ne_top MemLp.of_discrete), rademacherELpNorm_def]
+  have hm := eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
+    (ENNReal.toReal_pos hp0 hp) (fun i ↦ (hd i).toLp (d i))
+  rw [ENNReal.ofReal_toReal hp] at hm
+  rw [← hm, rademacherELpNorm_def]
   refine eLpNorm_congr_eNorm_ae
     (f := fun ε : ι → ℤˣ ↦ ∑ i, ε i • (hd i).toLp (d i))
     (g := fun ε : ι → ℤˣ ↦ eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ)

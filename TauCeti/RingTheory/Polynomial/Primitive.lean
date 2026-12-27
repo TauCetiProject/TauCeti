@@ -18,7 +18,8 @@ coefficients and hence preserves primitivity. Together these facts compare primi
 polynomials after inversion of a root.
 
 A polynomial with a unit leading coefficient is primitive
-(`Polynomial.isPrimitive_of_isUnit_leadingCoeff`).
+(`Polynomial.isPrimitive_of_isUnit_leadingCoeff`), and a primitive polynomial that is not a unit
+has positive degree (`Polynomial.IsPrimitive.natDegree_pos_of_not_isUnit`).
 
 A polynomial with two relatively prime coefficients is primitive
 (`Polynomial.isPrimitive_of_isRelPrime_coeff`). A primitive polynomial whose leading coefficient
@@ -82,6 +83,14 @@ theorem isPrimitive_of_isRelPrime_coeff {R : Type*} [CommSemiring R] {p : R[X]} 
 theorem isPrimitive_of_isUnit_leadingCoeff {R : Type*} [CommSemiring R] {p : R[X]}
     (h : IsUnit p.leadingCoeff) : p.IsPrimitive := fun r hr ↦
   isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr p.natDegree) h
+
+/-- A primitive polynomial that is not a unit has positive degree: a primitive constant is a
+unit. -/
+theorem IsPrimitive.natDegree_pos_of_not_isUnit {R : Type*} [CommSemiring R] {p : R[X]}
+    (hp : p.IsPrimitive) (hu : ¬IsUnit p) : 0 < p.natDegree := by
+  refine Nat.pos_of_ne_zero fun h0 ↦ hu ?_
+  rw [eq_C_of_natDegree_eq_zero h0] at hp ⊢
+  exact isUnit_C.2 (isPrimitive_iff_isUnit_of_C_dvd.1 hp _ dvd_rfl)
 
 /-- **Relative primality by specialization.** Let `p` be primitive and let `φ : R →+* S` keep its
 leading coefficient nonzero. If the images of `p` and `q` under `φ` are coprime, then `p` and `q`

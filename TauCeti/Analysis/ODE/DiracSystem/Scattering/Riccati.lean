@@ -117,6 +117,13 @@ theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ
   field_simp
   linarith
 
+/-- On the closed upper half-plane, the finite reflection coefficient satisfies `|ρ(T, z)| < 1`. -/
+theorem norm_diracScatteringRho_lt_one {T : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) (hz : 0 ≤ z.im) : ‖diracScatteringRho q T z‖ < 1 := by
+  rw [diracScatteringRho_def, norm_div,
+    div_lt_one (norm_pos_iff.2 (diracScatteringA_ne_zero_of_im_nonneg hq hT hz))]
+  exact norm_diracScatteringB_lt_norm_diracScatteringA hq hT hz
+
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=
   phase z s * diracScatteringMatrix q s z 0 1

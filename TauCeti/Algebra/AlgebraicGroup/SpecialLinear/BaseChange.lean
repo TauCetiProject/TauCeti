@@ -113,6 +113,17 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
   rw [CommHopfAlgCat.baseChangeMap_apply_tmul (K := K)] at h
   exact h
 
+/-- The special-linear base-change isomorphism sends the scalar extension of an entry of the generic
+matrix to the corresponding entry over the new base. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_genericMatrix (i j : Fin n) :
+    (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
+        (1 ⊗ₜ[R] (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j) =
+      (GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom i j := by
+  rw [Matrix.map_apply, coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap,
+    GeneralLinear.genericMatrix_apply,
+    GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X, Matrix.map_apply,
+    GeneralLinear.genericMatrix_apply]
+
 /-- The finite-type coordinate Hopf algebra of `SLₙ` commutes with base change. -/
 noncomputable def finiteTypeCoordinateHopfAlgebraBaseChangeIso :
     FiniteTypeCommHopfAlgCat.baseChange (K := K) (finiteTypeCoordinateHopfAlgebra R n) ≅

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Pi.BlockTuple
 public import TauCeti.LinearAlgebra.Pi.FunLeft
-public import TauCeti.NumberTheory.LocalField.AdditiveCharacter
+public import TauCeti.NumberTheory.LocalField.SigmaAnalyticCharacter
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -28,12 +28,19 @@ of standard parabolics:
 * the constant tuples, the characters `ψ ∘ det` pulled back from the centre, have dimension
   `1 + d`;
 * for a block map `b : Fin n → κ` onto `r` blocks, the characters smooth up to twists by the block
-  determinants, `Hom_sm(T(K), E) + ∑ᵢ {ψᵢ ∘ detᵢ}`, have dimension `n + r d`.
+  determinants, `Hom_sm(T(K), E) + ∑ᵢ {ψᵢ ∘ detᵢ}`, have dimension `n + r d`;
+* for an embedding `σ : K → E`, the locally `σ`-analytic characters of `T(K)`, the tuples of locally
+  `σ`-analytic characters of `Kˣ` (`AlgHom.sigmaAnalyticAddHom`), that are smooth up to twists by
+  the block determinants have dimension `n + r`; for a single block this is the space
+  `Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`, of dimension `n + 1`. Here
+  `g′ = 𝔰𝔩_n` is the derived Lie algebra of `𝔤𝔩_n`, and `Hom_{g′}(T(K), E)`, the characters whose
+  derivative vanishes on the trace-zero diagonal matrices, is the single-block case
+  `Hom_sm(T(K), E) + {ψ ∘ det}` of the previous bullet.
 
 ## References
 
 * Y. Ding, *p-adic Hodge parameters in the crystabelline representations of `GL_n`*,
-  Publ. Math. IHÉS 142 (2025), §2.1, Corollary 2.15 and proof of Theorem 3.21.
+  Publ. Math. IHÉS 142 (2025), §2.1, Corollary 2.15, §3.1.4 and proof of Theorem 3.21.
 -/
 
 public section
@@ -76,5 +83,25 @@ theorem finrank_pi_ker_addLogDeriv_sup_range_funLeft {ι κ : Type*} [Fintype ι
   have := finite_continuousAddHom_units p K E
   rw [Submodule.finrank_pi_sup_range_funLeft _ hb, finrank_ker_addLogDeriv K E,
     finrank_continuousAddHom_units p K E, mul_one, Nat.add_sub_cancel_left]
+
+/-- For an embedding `σ : K → E` and a block map `b : ι → κ` onto the blocks of a Levi subgroup,
+the tuples of locally `σ`-analytic characters that are smooth up to tuples constant on each block
+form a space of dimension `card ι + card κ`. For the diagonal torus of `GL_n(K)` and a single block
+this is `dim_E Hom_{σ,g′}(T(K), E) = n + 1`, where
+`Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`. Here `g′ = 𝔰𝔩_n` is the derived Lie
+algebra of `𝔤𝔩_n`, and `Hom_{g′}(T(K), E) = Hom_sm(T(K), E) + {ψ ∘ det}` is the space of characters
+smooth up to a twist by `ψ ∘ det`, which for `κ = Unit` is the first factor
+`pi ker ⊔ range funLeft` of the statement. -/
+theorem finrank_pi_ker_addLogDeriv_sup_range_funLeft_inf_pi_sigmaAnalyticAddHom {ι κ : Type*}
+    [Fintype ι] [Fintype κ] {b : ι → κ} (hb : Function.Surjective b) (σ : K →ₐ[ℚ_[p]] E) :
+    finrank E ↥((Submodule.pi univ (fun _ ↦ LinearMap.ker (addLogDeriv p K E)) ⊔
+      LinearMap.range (LinearMap.funLeft E (continuousAddHom (Additive Kˣ) E E) b)) ⊓
+        Submodule.pi univ fun _ ↦ σ.sigmaAnalyticAddHom) =
+      Fintype.card ι + Fintype.card κ := by
+  have := finite_continuousAddHom_units p K E
+  rw [Submodule.pi_sup_range_funLeft_inf_pi σ.ker_addLogDeriv_le_sigmaAnalyticAddHom,
+    Submodule.finrank_pi_sup_map_funLeft σ.ker_addLogDeriv_le_sigmaAnalyticAddHom hb,
+    finrank_ker_addLogDeriv K E, σ.finrank_sigmaAnalyticAddHom]
+  omega
 
 end TauCeti

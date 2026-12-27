@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Order.Partition.Finpartition
 public import TauCeti.Data.Finset.Basic
+import TauCeti.Order.Partition.Cover
 
 /-!
 # Noncrossing partitions
@@ -356,32 +357,31 @@ private theorem IsNoncrossing.false_of_mem_union (hP : P.IsNoncrossing) {i j : �
     rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> exact ⟨‹_›, ‹_›⟩
 
 /-- Merging the parts through two adjacent positions `i ≤ j` of a noncrossing partition `P` keeps
-it noncrossing: a partition `Q` in which two positions share a part exactly when they lie in a
-common part of `P` or both lie in the union of the parts through `i` and `j` is noncrossing. -/
-private theorem IsNoncrossing.of_mem_part_iff (hP : P.IsNoncrossing) {i j : α} (hi : i ∈ s)
-    (hj : j ∈ s) (hij : i ≤ j) (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) {Q : Finpartition s}
-    (hQ : ∀ {x y}, y ∈ Q.part x ↔ x ∈ s ∧ y ∈ s ∧
-      (P.part x = P.part y ∨ x ∈ P.part i ∪ P.part j ∧ y ∈ P.part i ∪ P.part j)) :
-    Q.IsNoncrossing := by
+it noncrossing. -/
+private theorem IsNoncrossing.mergeParts (hP : P.IsNoncrossing) {i j : α} (hi : i ∈ s)
+    (hj : j ∈ s) (hij : i ≤ j) (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) :
+    (P.mergeParts (P.part_mem.2 hi) (P.part_mem.2 hj)).IsNoncrossing := by
   refine isNoncrossing_iff_part.2 fun a ha b hb c hc d hd hab hbc hcd => ?_
-  obtain ⟨-, hcs, hac⟩ := hQ.1 hc
-  obtain ⟨-, hds, hbd⟩ := hQ.1 hd
-  refine (Q.mem_part_iff_part_eq_part ha hb).1 (hQ.2 ⟨hb, ha, ?_⟩)
+  have hcs := part_subset _ _ hc
+  have hds := part_subset _ _ hd
+  rw [mem_part_mergeParts_iff] at hc hd
+  refine (mem_part_iff_part_eq_part _ ha hb).1 ((mem_part_mergeParts_iff _ _).2 ?_)
   -- Unless `a` and `b` both lie in the merged part, each of the pairs `a, c` and `b, d` lies in a
   -- part of `P` or in the merged part; a crossing would cross `P` or the merged part.
   by_cases habM : b ∈ P.part i ∪ P.part j ∧ a ∈ P.part i ∪ P.part j
   · exact Or.inr habM
-  rcases hac with hac | ⟨haM, hcM⟩ <;> rcases hbd with hbd | ⟨hbM, hdM⟩
-  · exact Or.inl (hP.part_eq_part ha hb hac hbd hab hbc hcd).symm
+  rcases hc with hac | ⟨haM, hcM⟩ <;> rcases hd with hbd | ⟨hbM, hdM⟩
+  · exact Or.inl ((P.mem_part_iff_part_eq_part ha hb).2 (hP.part_eq_part ha hb
+      ((P.mem_part_iff_part_eq_part hcs ha).1 hac).symm
+      ((P.mem_part_iff_part_eq_part hds hb).1 hbd).symm hab hbc hcd))
   · have haM : a ∉ P.part i ∪ P.part j := fun haM => habM ⟨hbM, haM⟩
-    refine (hP.false_of_mem_union hi hj hij hadj hbM hdM hcs ?_ ?_ hbc hcd (Or.inl hab)).elim
-    · rwa [P.mem_part_union_part_iff hi hj, ← hac, ← P.mem_part_union_part_iff hi hj]
-    · exact P.mem_part_iff_part_eq_part ha hcs |>.2 hac
+    have hca := (P.mem_part_iff_part_eq_part hcs ha).1 hac
+    refine (hP.false_of_mem_union hi hj hij hadj hbM hdM hcs ?_ (P.mem_part_comm.1 hac)
+      hbc hcd (Or.inl hab)).elim
+    rwa [P.mem_part_union_part_iff hi hj, hca, ← P.mem_part_union_part_iff hi hj]
   · have hbM : b ∉ P.part i ∪ P.part j := fun hbM => habM ⟨hbM, haM⟩
-    exact (hP.false_of_mem_union hi hj hij hadj haM hcM hb hbM
-      (P.mem_part_iff_part_eq_part hds hb |>.2 hbd.symm) hab hbc (Or.inr hcd)).elim
+    exact (hP.false_of_mem_union hi hj hij hadj haM hcM hb hbM hbd hab hbc (Or.inr hcd)).elim
   · exact Or.inr ⟨hbM, haM⟩
-
 
 /-- Merging the parts through two positions `i ≤ j` of `s` with no position of `s` strictly
 between them keeps a noncrossing partition noncrossing: there is a coarser noncrossing partition
@@ -390,38 +390,11 @@ empty and `P` itself works.) -/
 theorem IsNoncrossing.exists_part_eq_union (hP : P.IsNoncrossing) {i j : α} (hi : i ∈ s)
     (hij : i ≤ j) (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) :
     ∃ Q : Finpartition s, Q.IsNoncrossing ∧ P ≤ Q ∧ Q.part i = P.part i ∪ P.part j := by
-  classical
   by_cases hj : j ∈ s
-  swap
+  · exact ⟨_, hP.mergeParts hi hj hij hadj, le_mergeParts _ _,
+      part_mergeParts_of_mem _ _ (mem_union_left _ (P.mem_part hi))⟩
   · -- the part through a position outside `s` is empty
     exact ⟨P, hP, le_rfl, by rw [(P.part_eq_empty).2 hj, union_empty]⟩
-  -- Label each position by its part, relabelling the part through `j` as the part through `i`.
-  let key : α → Finset α := fun x => if P.part x = P.part j then P.part i else P.part x
-  let Q := ofSetSetoid (Setoid.ker key) s
-  have hkey : ∀ {x y}, key x = key y ↔
-      P.part x = P.part y ∨ x ∈ P.part i ∪ P.part j ∧ y ∈ P.part i ∪ P.part j := by
-    intro x y
-    rw [P.mem_part_union_part_iff hi hj, P.mem_part_union_part_iff hi hj]
-    simp only [key]
-    split_ifs <;> grind
-  have hQ : ∀ {x y}, y ∈ Q.part x ↔ x ∈ s ∧ y ∈ s ∧
-      (P.part x = P.part y ∨ x ∈ P.part i ∪ P.part j ∧ y ∈ P.part i ∪ P.part j) := fun {x y} => by
-    rw [mem_part_ofSetSetoid_iff_rel, Setoid.ker_def]
-    exact and_congr_right fun _ => and_congr_right fun _ => hkey
-  refine ⟨Q, hP.of_mem_part_iff hi hj hij hadj hQ, ?_, ?_⟩
-  · refine fun B hB => ?_
-    obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB
-    refine ⟨Q.part x, Q.part_mem.2 (P.le hB hx), fun y hy => hQ.2 ⟨P.le hB hx, P.le hB hy, ?_⟩⟩
-    exact Or.inl ((P.part_eq_of_mem hB hx).trans (P.part_eq_of_mem hB hy).symm)
-  · ext x
-    rw [hQ]
-    refine ⟨fun ⟨_, hx, h⟩ => ?_, fun h => ?_⟩
-    · rcases h with h | ⟨-, h⟩
-      · exact mem_union_left _ (h ▸ P.mem_part_self.2 hx)
-      · exact h
-    · have hxs : x ∈ s := by
-        rcases mem_union.1 h with h | h <;> exact P.part_subset _ h
-      exact ⟨hi, hxs, Or.inr ⟨mem_union_left _ (P.mem_part_self.2 hi), h⟩⟩
 
 /-- The partition with one pair part `{i, j}` and singletons elsewhere is noncrossing. -/
 theorem isNoncrossing_pairPartition {i j : α} (hij : {i, j} ⊆ s) :

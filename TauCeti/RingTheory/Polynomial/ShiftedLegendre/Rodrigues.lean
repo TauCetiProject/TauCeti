@@ -52,6 +52,11 @@ theorem shiftedLegendre_zero : shiftedLegendre 0 = 1 := by
 theorem shiftedLegendre_one : shiftedLegendre 1 = 1 - 2 * X := by
   norm_num [shiftedLegendre, Finset.sum_range_succ, sub_eq_add_neg]
 
+/-- The Legendre polynomial of degree one evaluates to its argument when `2 ≠ 0`. -/
+theorem legP_one {K : Type*} [Field K] [NeZero (2 : K)] (z : K) :
+    ((shiftedLegendre 1).map (Int.castRingHom K)).eval ((1 - z) / 2) = z := by
+  simp [mul_div_cancel₀ _ (NeZero.ne (2 : K))]
+
 /-- The shifted Legendre polynomial takes the value `1` at `0`, that is `Pₙ(1) = 1`. -/
 @[simp]
 theorem eval_zero_shiftedLegendre (n : ℕ) : (shiftedLegendre n).eval 0 = 1 := by

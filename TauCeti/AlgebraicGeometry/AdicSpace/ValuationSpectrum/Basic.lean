@@ -35,11 +35,15 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   `TauCeti.ValuationSpectrum.comap_ofValuation_valuation` and
   `TauCeti.ValuationSpectrum.valuationSubring_valuation_comap` : over a field, a point is the
   point of its valuation subring, compatibly with pullback.
+* `TauCeti.ValuationSpectrum.mem_basicOpen_iff_mul_inv_mem` : over a field, the basic open set of
+  `f` and `s ≠ 0` consists of the points whose valuation subring contains `f / s`.
 * `TauCeti.ValuationSpectrum.valuationSubring_valuation_injective` and
   `TauCeti.ValuationSpectrum.comap_eq_comap_iff_valuationSubring_comap_eq` : over fields, points
   and their pullbacks are compared through valuation subrings.
 * `TauCeti.ValuationSpectrum.basicOpenFinset_inter` : **Wedhorn's step (i)** in the proof of
   Lemma 7.5, that the rational opens are stable under finite intersection.
+* `TauCeti.ValuationSpectrum.isTopologicalBasis_setOf_subset_valuationSubring` : over a field `K`,
+  the sets of points whose valuation subring contains a finite set form a basis of `Spv K`.
 * `TauCeti.ValuationSpectrum.basicOpenFinset_image_mul_right` : scaling every numerator and the
   denominator by a unit gives the same rational open.
 * `TauCeti.ValuationSpectrum.comap_preimage_basicOpenFinset` : a rational open pulls back to the
@@ -51,6 +55,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
   specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+* `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
+  by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with
   `𝔞 ≤ supp v` to `Spv (A ⧸ 𝔞)`.
 * `TauCeti.ValuationSpectrum.localizationComapSection S B v hS` : Lift `v` to a localization
@@ -429,6 +435,18 @@ lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : 
     v.valuation f = 0 ↔ w.valuation f = 0 := by
   rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
 
+/-- **Generizations preserve the bound by `1`.** A generization `w` of a point `v` of `Spv A`
+bounded by `1` is bounded by `1`: each `v(f) ≤ v(1)` puts `v` in a basic open, which then
+contains `w`. -/
+theorem valuation_le_one_of_specializes {v w : Spv A} (h : w ⤳ v) (hv : ∀ f, v.valuation f ≤ 1)
+    (f : A) : w.valuation f ≤ 1 := by
+  rw [← map_one w.valuation, valuation_le_iff]
+  refine vle_of_specializes h ?_ fun h0 ↦ ?_
+  · rw [← valuation_le_iff, map_one]
+    exact hv f
+  · rw [← valuation_le_iff, map_one, map_zero] at h0
+    exact one_ne_zero (le_antisymm h0 zero_le)
+
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
     (comap φ v).supp = v.supp.comap φ :=
@@ -450,6 +468,12 @@ lemma valuation_map_le_one_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Sp
 lemma valuation_map_lt_one_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Spv A} {w : Spv B}
     (hw : comap φ w = v) (a : A) : w.valuation (φ a) < 1 ↔ v.valuation a < 1 := by
   simpa [not_le] using (valuation_map_le_iff hw 1 a).not
+
+/-- If `w` pulls back to `v` along `φ`, then `w(φ a) = 0` iff `v(a) = 0`. -/
+lemma valuation_map_eq_zero_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Spv A} {w : Spv B}
+    (hw : comap φ w = v) (a : A) : w.valuation (φ a) = 0 ↔ v.valuation a = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, ← mem_supp_iff_valuation_eq_zero, ← hw, supp_comap,
+    Ideal.mem_comap]
 
 /-- An element `b` outside a maximal ideal `𝔮` has an inverse `y` modulo `𝔮`, and
 `w(y) * w(b) = 1` at every point `w` with support `𝔮`. -/
@@ -488,6 +512,20 @@ theorem ofValuation_valuationSubring_valuation (w : Spv K) :
     ofValuation w.valuation.valuationSubring.valuation = w :=
   (ofValuation_eq_of_isEquiv
     (Valuation.isEquiv_valuation_valuationSubring w.valuation).symm).trans (ofValuation_valuation w)
+
+/-- An element lies in the valuation subring of a point of `Spv K` if and only if its valuation is
+at most `1`. -/
+theorem mem_valuationSubring_iff_vle {w : Spv K} {x : K} :
+    x ∈ w.valuation.valuationSubring ↔ w.toValuativeRel.vle x 1 := by
+  rw [Valuation.mem_valuationSubring_iff, ← map_one w.valuation, valuation_le_iff]
+
+/-- Over a field, the basic open set `{v | v(f) ≤ v(s) ≠ 0}` with `s ≠ 0` is the set of points
+whose valuation subring contains `f / s`. -/
+theorem mem_basicOpen_iff_mul_inv_mem {w : Spv K} {f s : K} (hs : s ≠ 0) :
+    w ∈ basicOpen f s ↔ f * s⁻¹ ∈ w.valuation.valuationSubring := by
+  have hs' : w.valuation s ≠ 0 := (Valuation.ne_zero_iff _).mpr hs
+  rw [mem_basicOpen_iff_valuation, and_iff_left hs', Valuation.mem_valuationSubring_iff, map_mul,
+    map_inv₀, ← div_eq_mul_inv, div_le_one₀ (pos_iff_ne_zero.mpr hs')]
 
 /-- Pulling back the valuation of a valuation subring along a field homomorphism gives the point
 of the pulled-back valuation subring. -/
@@ -748,6 +786,13 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
 lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
   congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
 
+/-- The pullback of the trivial valuation of a prime `q` along `φ` is the trivial valuation of
+`φ⁻¹(q)`. -/
+@[simp]
+lemma comap_trivialSection {B : Type*} [CommRing B] (φ : A →+* B) (q : PrimeSpectrum B) :
+    comap φ (trivialSection q) = trivialSection (PrimeSpectrum.comap φ q) :=
+  ext' fun a a' ↦ by simp [comap_vle]
+
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/
 lemma trivialSection_preimage_basicOpen (f s : A) :
@@ -802,6 +847,17 @@ theorem mem_range_trivialSection_iff (v : Spv A) :
       obtain hx | hx := h x
       · exact hx.trans zero_le
       · exact hx.2.trans hy'.1
+
+/-- A point of `Spv A` bounded by `1` that is not a trivial valuation takes a value strictly
+between `0` and `1`. -/
+theorem exists_valuation_ne_zero_lt_one {v : Spv A} (hv : ∀ a, v.valuation a ≤ 1)
+    (h : v ∉ Set.range trivialSection) : ∃ a, v.valuation a ≠ 0 ∧ v.valuation a < 1 := by
+  rw [mem_range_trivialSection_iff] at h
+  push Not at h
+  obtain ⟨a, ha0, ha1⟩ := h
+  rw [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at ha0
+  rw [← valuation_le_iff, ← valuation_le_iff, map_one] at ha1
+  exact ⟨a, ha0, lt_of_le_of_ne (hv a) fun h ↦ ha1 h.ge (hv a)⟩
 
 end PrimeSpectrum
 
@@ -929,6 +985,37 @@ lemma basicOpenFinset_inter (T₁ T₂ : Finset A) (s₁ s₂ : A) :
     · refine v.toValuativeRel.vle_mul_cancel hs₁ ?_
       have := hT _ (Finset.mul_mem_mul h₁ ht₂)
       rwa [mul_comm s₁ t₂, mul_comm s₁ s₂] at this
+
+open TopologicalSpace in
+/-- **A basis of the valuation spectrum of a field.** The sets of points of `Spv K` whose valuation
+subring contains a finite set `s ⊆ K` form a basis of the topology of `Spv K`. -/
+theorem isTopologicalBasis_setOf_subset_valuationSubring {K : Type*} [Field K] :
+    IsTopologicalBasis (Set.range fun s : Finset K ↦
+      {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring}) := by
+  classical
+  refine isTopologicalBasis_of_subbasis_of_finiteInter (le_antisymm ?_ ?_) ⟨⟨∅, by simp⟩, ?_⟩
+  · -- the set of points containing `s` is the rational open `{v | v(t) ≤ 1 for t ∈ s}`
+    refine le_generateFrom ?_
+    rintro _ ⟨s, rfl⟩
+    have hs : {w : Spv K | (s : Set K) ⊆ w.valuation.valuationSubring} = basicOpenFinset s 1 := by
+      ext w
+      simp only [Set.mem_ofPred_eq, Set.subset_def, SetLike.mem_coe, mem_valuationSubring_iff_vle,
+        mem_basicOpenFinset_iff, w.toValuativeRel.not_vle_one_zero, not_false_eq_true, and_true]
+    exact (congrArg IsOpen hs).mpr (isOpen_basicOpenFinset s 1)
+  · -- a basic open is empty or the set of points containing one element
+    rw [instTopologicalSpace_eq_generateFrom]
+    refine le_generateFrom ?_
+    rintro _ ⟨f, s, rfl⟩
+    rcases eq_or_ne s 0 with rfl | hs
+    · have h : basicOpen f (0 : K) = ∅ :=
+        Set.eq_empty_of_forall_notMem fun w hw ↦
+          ((mem_basicOpen_iff _ _ _).mp hw).2 (w.toValuativeRel.vle_refl 0)
+      exact h ▸ @isOpen_empty _ (generateFrom _)
+    · refine isOpen_generateFrom_of_mem ⟨{f * s⁻¹}, ?_⟩
+      ext w
+      simp [mem_basicOpen_iff_mul_inv_mem hs, -mem_basicOpen_iff]
+  · rintro _ ⟨s, rfl⟩ _ ⟨t, rfl⟩
+    exact ⟨s ∪ t, by ext w; simp [Set.union_subset_iff]⟩
 
 end RationalOpenFinset
 end ValuationSpectrum

@@ -37,7 +37,8 @@ the generator `a`: it sends `x` to `x + single b (x a * c)`, so `single a r` to
 `LinearEquiv.transvection` for the coordinate form at `a` and the vector `single b c`, which this
 form kills because `a ≠ b`. -/
 noncomputable def transvection (hab : a ≠ b) (c : R) : (ι →₀ R) ≃ₗ[R] (ι →₀ R) :=
-  LinearEquiv.transvection (f := lapply a) (v := single b c) (by simp [hab])
+  LinearEquiv.transvection (f := FunLike.evalLinearMap R (ι →₀ R) a) (v := single b c)
+    (by simp [hab])
 
 variable (hab : a ≠ b) (c : R)
 

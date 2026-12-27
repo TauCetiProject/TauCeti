@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Moebius
 public import TauCeti.Analysis.Complex.UnitDisc.Basic
+public import Mathlib.Analysis.Calculus.DiffContOnCl
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Normed.Ring.Basic
 
@@ -184,6 +185,16 @@ lemma continuousAt_unitDiscStandardAutomorphismFormula (u : ℂ) {a : ℂ} (ha :
     ContinuousAt (fun w : ℂ => u * ((w - a) / (1 - conj a * w))) ζ :=
   continuousAt_const.mul (ContinuousAt.div (by fun_prop) (by fun_prop)
     (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hζ ha))
+
+/-- For an interior centre `a` and any complex factor `u`, the function
+`z ↦ u * ((z - a) / (1 - conj a * z))` is holomorphic on the unit disc and continuous on its
+closure. -/
+lemma diffContOnCl_unitDiscStandardAutomorphismFormula (u : ℂ) {a : ℂ} (ha : ‖a‖ < 1) :
+    DiffContOnCl ℂ (fun z : ℂ ↦ u * ((z - a) / (1 - conj a * z)))
+      (Metric.ball 0 1) :=
+  .mk_ball (differentiableOn_unitDiscStandardAutomorphismFormula_of_norm_lt_one u ha) fun _ hz ↦
+    (continuousAt_unitDiscStandardAutomorphismFormula u ha
+      (by simpa using hz)).continuousWithinAt
 
 /-- A standard disc automorphism `ζ ↦ u (ζ - a) / (1 - conj a ζ)` which agrees on the disc with a
 map tending to `1` at `1` and to `-1` at `-1` has `u = 1` and real `a`. The formula is continuous

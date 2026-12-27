@@ -28,7 +28,7 @@ of `M` with the normal space `N_x = T_{f x} N ⧸ df_x(T_x M)` of the embedding 
 
 `v ↦ [J df_x v]`
 
-(`TauCeti.SmoothEmbedding.tangentEquivNormalSpaceOfIsLagrangianMap`), since `J` carries the
+(`TauCeti.IsMaximalTotallyRealMap.tangentEquivNormalSpace`), since `J` carries the
 Lagrangian tangent image to a complement of itself. These fibrewise isomorphisms are continuous on
 total spaces (`TauCeti.SmoothEmbedding.continuous_tangentEquivNormalSpaceOfIsLagrangianMap`), so
 they form an isomorphism of vector bundles `TM ≅ ν`.
@@ -58,8 +58,6 @@ number with the homological self-intersection needs a tubular neighbourhood and 
 
 ## Main definitions
 
-* `TauCeti.SmoothEmbedding.tangentEquivNormalSpaceOfIsLagrangianMap`: the identification
-  `v ↦ [J df_x v]` of the tangent space of a Lagrangian embedding with its normal space.
 * `TauCeti.SmoothEmbedding.lagrangianNormalOrientation`: the orientation of the normal
   bundle induced by an orientation of `M` and the symplectic orientation of `N`.
 
@@ -107,53 +105,6 @@ variable {σ : SmoothTwoForm I' N} {J : SmoothAlmostComplexStructure I' N} (hJ :
 
 include hJ hf
 
-/-- **The tangent space of a Lagrangian embedding is its normal space.** For a Lagrangian
-embedding `f` into a manifold with a two-form taming an almost complex structure `J`, the
-identification `v ↦ [J df_x v]` of the tangent space `T_x M` with the normal space
-`T_{f x} N ⧸ df_x(T_x M)`. -/
-def tangentEquivNormalSpaceOfIsLagrangianMap (x : M) :
-    TangentSpace I x ≃L[ℝ] f.isImmersion.NormalSpace x hn :=
-  let e : TangentSpace I x ≃ₗ[ℝ] f.isImmersion.NormalSpace x hn :=
-    (f.isImmersion.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
-      (IsMaximalTotallyReal.normalEquiv (L := f.isImmersion.tangentRange x hn)
-        (by exact isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x)
-        ((J.almostComplexStructureAt (f x)).injective_domRestrict _))
-  e.toContinuousLinearEquiv
-
-/-- The identification of the tangent and normal spaces is the composite of the differential
-`T_x M ≃ range (df_x)` with the normal identification `range (df_x) ≃ N_x` of the maximal totally
-real subspace `range (df_x)`. -/
-theorem toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap (x : M) :
-    (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv =
-      (f.isImmersion.tangentSpaceEquivTangentRange x hn).toLinearEquiv.trans
-        (IsMaximalTotallyReal.normalEquiv (L := f.isImmersion.tangentRange x hn)
-          (by exact isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x)
-          ((J.almostComplexStructureAt (f x)).injective_domRestrict _)) :=
-  LinearEquiv.toLinearEquiv_toContinuousLinearEquiv _
-
-/-- The identification of the tangent and normal spaces sends `v` to the normal class of
-`J df_x v`. -/
-@[simp]
-theorem tangentEquivNormalSpaceOfIsLagrangianMap_apply (x : M) (v : TangentSpace I x) :
-    f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x v =
-      f.isImmersion.normalClass x hn (J (f x) (mfderiv I I' f x v)) := by
-  rw [← ContinuousLinearEquiv.coe_toLinearEquiv,
-    toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap]
-  refine (IsMaximalTotallyReal.normalEquiv_apply _ _ _).trans ?_
-  rw [Manifold.IsImmersion.normalClass_apply, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv,
-    Manifold.IsImmersion.coe_tangentSpaceEquivTangentRange_apply]
-  exact congrArg Submodule.Quotient.mk (J.almostComplexStructureAt_apply (f x) _)
-
-/-- The inverse of the identification of the tangent and normal spaces sends the normal class of
-`J df_x v` back to `v`. -/
-@[simp]
-theorem tangentEquivNormalSpaceOfIsLagrangianMap_symm_normalClass (x : M) (v : TangentSpace I x) :
-    (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).symm
-        (f.isImmersion.normalClass x hn (J (f x) (mfderiv I I' f x v))) = v :=
-  (ContinuousLinearEquiv.symm_apply_eq _).2
-    (tangentEquivNormalSpaceOfIsLagrangianMap_apply f hn hJ hf x v).symm
-
 variable {k : ℕ} (hk : finrank ℝ V = k + k)
 
 /-- **The induced normal orientation of a Lagrangian embedding.** The orientation of the normal
@@ -165,12 +116,13 @@ theorem cokerOfExact_eq_units_smul_map_tangentEquivNormalSpaceOfIsLagrangianMap 
     Orientation.cokerOfExact (f.isImmersion.mfderiv_injective hn x)
         (f.isImmersion.exact_mfderiv_normalClass x hn) (f.isImmersion.normalClass_surjective x hn) o
         ((hJ.isNondegenerate.symplecticFormAt (f x)).orientation hk) hE
-        ((f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv.finrank_eq.symm.trans
-          hE) =
+        ((((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn
+          x).toLinearEquiv.finrank_eq.symm.trans hE)) =
       (-1 : ℝˣ) ^ k.choose 2 •
         Orientation.map (Fin k)
-          (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv o := by
-  rw [toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap]
+          ((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn
+            x).toLinearEquiv o := by
+  rw [IsMaximalTotallyRealMap.toLinearEquiv_tangentEquivNormalSpace]
   have hL : IsMaximalTotallyReal _ (f.isImmersion.tangentRange x hn) :=
     isMaximalTotallyRealMap_iff.1 (hf.isMaximalTotallyRealMap hJ) x
   set L := f.isImmersion.tangentRange x hn
@@ -184,8 +136,8 @@ theorem cokerOfExact_eq_units_smul_map_tangentEquivNormalSpaceOfIsLagrangianMap 
     (fun u ↦ (f.isImmersion.coe_tangentSpaceEquivTangentRange_apply x hn u).symm)
     (f.isImmersion.normalClass_apply x hn) o
     ((hJ.isNondegenerate.symplecticFormAt (f x)).orientation hk) hE
-    ((f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv.finrank_eq.symm.trans
-      hE)
+    ((((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn
+      x).toLinearEquiv.finrank_eq.symm.trans hE))
   refine (DFunLike.congr_fun (Orientation.map_refl (R := ℝ)
     (M := f.isImmersion.NormalSpace x hn) (Fin k)) _).symm.trans (hmap.trans ?_)
   rw [Orientation.map_refl, Equiv.refl_apply,
@@ -219,7 +171,8 @@ quotient topology of the normal bundle, is continuous. -/
 theorem continuous_tangentEquivNormalSpaceOfIsLagrangianMap :
     Continuous fun v : TangentBundle I M ↦
       TotalSpace.mk' P (E := fun x ↦ f.isImmersion.NormalSpace x hn) v.proj
-        (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf v.proj v.snd) := by
+        ((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn v.proj
+          v.snd) := by
   have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
   have h1 : (0 : ℕ∞ω) + 1 ≤ n := by
     rw [zero_add]
@@ -237,7 +190,8 @@ theorem continuous_tangentEquivNormalSpaceOfIsLagrangianMap :
       ⟨contMDiff_proj _, hJtot.comp (f.contMDiff.contMDiff_tangentMap h1)⟩
   refine ((f.isQuotientMap_normalQuotientMap (K := P) hn).continuous.comp hT.continuous).congr
     fun v ↦ ?_
-  rw [Function.comp_apply, normalQuotientMap_apply, tangentEquivNormalSpaceOfIsLagrangianMap_apply]
+  rw [Function.comp_apply, normalQuotientMap_apply,
+    IsMaximalTotallyRealMap.tangentEquivNormalSpace_apply, J.almostComplexStructureAt_apply]
 
 variable (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E) {k : ℕ} (hE : finrank ℝ E = k)
   (hk : finrank ℝ V = k + k) (oM : Manifold.Orientation I M (Fin k))
@@ -253,7 +207,7 @@ def normalOrientationOfIsLagrangianMap :
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   oM.toVectorBundleOrientation.comap (g := ContinuousMap.id M)
-    (φ := fun x ↦ (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).symm)
+    (φ := fun x ↦ ((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn x).symm)
     (by rw [Fintype.card_fin, hdim, hk, hE, Nat.add_sub_cancel])
     (continuous_bundle_symm _ (f.continuous_tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf))
 
@@ -264,7 +218,8 @@ theorem normalOrientationOfIsLagrangianMap_apply (x : M) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     f.normalOrientationOfIsLagrangianMap hn hJ hf hdim hE hk oM x =
-      Orientation.map (Fin k) (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv
+      Orientation.map (Fin k)
+        ((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn x).toLinearEquiv
         (oM.orientationAt x) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
@@ -301,8 +256,8 @@ theorem lagrangianNormalOrientation_apply (x : M) :
       Orientation.cokerOfExact (f.isImmersion.mfderiv_injective hn x)
         (f.isImmersion.exact_mfderiv_normalClass x hn) (f.isImmersion.normalClass_surjective x hn)
         (oM.orientationAt x) ((hJ.isNondegenerate.symplecticFormAt (f x)).orientation hk) hE
-        ((f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).toLinearEquiv.finrank_eq.symm.trans
-          hE) := by
+        ((((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn
+          x).toLinearEquiv.finrank_eq.symm.trans hE)) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   rw [f.cokerOfExact_eq_units_smul_map_tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf hk]
@@ -351,7 +306,8 @@ theorem eulerClass_lagrangianNormalOrientation :
   have hc : (f.normalOrientationOfIsLagrangianMap hn hJ hf hdim hE hk oM).eulerClass
       (by rw [hdim, hk, hE, Nat.add_sub_cancel]) = oM.toVectorBundleOrientation.eulerClass hE :=
     VectorBundleOrientation.eulerClass_comap_id
-      (φ := fun x ↦ (f.tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf x).symm)
+      (φ := fun x ↦
+        ((hf.isMaximalTotallyRealMap hJ).tangentEquivNormalSpace f.isImmersion hn x).symm)
       oM.toVectorBundleOrientation hE
       (by rw [hdim, hk, hE, Nat.add_sub_cancel] : finrank ℝ P = k + 1)
       (continuous_bundle_symm _ (f.continuous_tangentEquivNormalSpaceOfIsLagrangianMap hn hJ hf))

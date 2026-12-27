@@ -287,7 +287,7 @@ theorem toeplitz_fourierLp_neg_natCast_hardyBasis (m n : ℕ) :
   rcases le_or_gt m n with h | h
   · simp only [h, ite_true, HilbertBasis.repr_self, lp.single_apply, Pi.single_apply]
     split_ifs <;> first | rfl | (exfalso; omega)
-  · simp only [h.not_ge, ite_false, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  · simp only [h.not_ge, ite_false, map_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs <;> first | rfl | (exfalso; omega)
 
 /-- For `m ≥ 0`, the Toeplitz operator of `e_(-m)` is a left inverse to that of `e_m`:

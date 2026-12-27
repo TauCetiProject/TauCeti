@@ -5,7 +5,6 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Dynamics.BirkhoffSum.Semiconj
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.TopologicalEntropy.Semiconj
 public import Mathlib.Topology.UniformSpace.Equiv
@@ -18,7 +17,7 @@ surjective, every `(U, n)`-dynamical net of `S` lifts, through a right inverse o
 dynamical net of `T` for the pulled-back entourage `Prod.map h h ⁻¹' U`
 (`Dynamics.IsDynNetIn.image_of_semiconj`), with the same weights
 `exp (birkhoffSum S ψ n y) = exp (birkhoffSum T (ψ ∘ h) n x)`
-(`Function.Semiconj.birkhoffSum_comp_apply`). Hence the pressure of a factor is at
+(Mathlib's `Function.Semiconj.birkhoffSum_comp`). Hence the pressure of a factor is at
 most the pressure of the lifted potential, `P(S, ψ) ≤ P(T, ψ ∘ h)`, when `h` is uniformly
 continuous and surjective, and pressure is invariant under uniform conjugacy:
 `P(S, ψ) = P(T, ψ ∘ e)` for `e : X ≃ᵤ Y` conjugating `T` to `S`.
@@ -61,7 +60,7 @@ theorem pressureNetSum_le_of_semiconj (hsc : Semiconj h T S) (hs : Surjective h)
   refine le_trans (le_of_eq ?_) hnet.sum_le_pressureNetSum
   rw [Finset.sum_image fun _ _ _ _ h' ↦ hhg.injective h']
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [hsc.birkhoffSum_comp_apply, hhg y]
+  rw [hsc.birkhoffSum_comp, hhg y]
 
 variable [UniformSpace X] [UniformSpace Y]
 

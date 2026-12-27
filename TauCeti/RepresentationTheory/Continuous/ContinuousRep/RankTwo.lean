@@ -55,13 +55,14 @@ variable [TopologicalSpace A] [IsTopologicalRing A] [T2Space A] [IsModuleTopolog
 topological commutative ring, two continuous representations on free modules of rank two with the
 same traces and determinants on a dense subset `s` have the same characteristic polynomials at
 every `g`. -/
-theorem charpoly_eq_of_trace_eq_of_det_eq_of_dense [Nontrivial A] (h₁ : finrank A M₁ = 2)
+theorem charpoly_eq_of_trace_eq_of_det_eq_of_dense (h₁ : finrank A M₁ = 2)
     (h₂ : finrank A M₂ = 2) {s : Set Γ} (hs : Dense s)
     (htr : ∀ g ∈ s, LinearMap.trace A M₁ (ρ₁ g) = LinearMap.trace A M₂ (ρ₂ g))
     (hdet : ∀ g ∈ s,
       LinearMap.det (ρ₁ g : M₁ →ₗ[A] M₁) = LinearMap.det (ρ₂ g : M₂ →ₗ[A] M₂)) (g : Γ) :
-    (ρ₁ g).charpoly = (ρ₂ g).charpoly :=
-  charpoly_eq_of_dense ρ₁ ρ₂ hs (fun x hx ↦
+    (ρ₁ g).charpoly = (ρ₂ g).charpoly := by
+  nontriviality A
+  exact charpoly_eq_of_dense ρ₁ ρ₂ hs (fun x hx ↦
     (LinearMap.charpoly_eq_charpoly_iff_of_finrank_eq_two h₁ h₂ _ _).2
       ⟨htr x hx, hdet x hx⟩) g
 

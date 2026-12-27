@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # `Cᵏ` sections are Sobolev sections
@@ -177,6 +178,42 @@ theorem lowerOrdersL_ofContMDiffSection (d : ℕ)
       ⟨s, s.contMDiff.of_le (by exact_mod_cast Nat.le_add_right k d)⟩ i
 
 end FixedOrder
+
+/-- **Uniform bound at order zero.** There is a constant `C`, depending only on the atlas, the
+measure and the exponent, such that the `Lᵖ` norm of a continuous section whose chart coordinates
+are bounded by `δ` on the chart images is at most `C δ`. -/
+theorem exists_forall_norm_ofContMDiffSection_zero_le [IsManifold 𝓘(ℝ, E) (0 : ℕ) M]
+    [ContMDiffVectorBundle (0 : ℕ) F V 𝓘(ℝ, E)] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (s : Cₛ^(0 : ℕ)⟮𝓘(ℝ, E); F, V⟯) {δ : ℝ}, 0 ≤ δ →
+      (∀ i, ∀ y ∈ A.image i, ‖A.coord i s y‖ ≤ δ) → ‖ofContMDiffSection A μ p 0 s‖ ≤ C * δ := by
+  -- The norm of the `j`th coordinate functional, and the `Lᵖ` norm of `1` on the image of chart
+  -- `i`.
+  set K : Fin (finrank ℝ F) → ℝ :=
+    fun j ↦ ‖LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)‖
+  set m : Fin A.n → ℝ := fun i ↦ lpNorm (fun _ : E ↦ (1 : ℝ)) p (μ.restrict (A.image i))
+  refine ⟨∑ i, ∑ j, K j * m i, Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦
+    mul_nonneg (norm_nonneg _) lpNorm_nonneg, fun s δ hδ hs ↦ ?_⟩
+  refine (norm_ofContMDiffSection_le A μ p 0 s).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  rw [zero_add, Finset.sum_range_one]
+  set f : E → ContinuousMultilinearMap ℝ (fun _ : Fin 0 ↦ E) ℝ :=
+    iteratedFDeriv ℝ 0 fun y ↦ (finBasis ℝ F).coord j (A.coord i s y)
+  -- On the image of chart `i` the coordinate is bounded by `K j * δ`.
+  have hf : ∀ᵐ y ∂μ.restrict (A.image i), ‖f y‖ ≤ K j * δ :=
+    ae_restrict_of_forall_mem (A.image i).isOpen.measurableSet fun y hy ↦ by
+      rw [norm_iteratedFDeriv_zero]
+      exact ((LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)).le_opNorm _).trans
+        (mul_le_mul_of_nonneg_left (hs i y hy) (norm_nonneg _))
+  by_cases hfm : AEStronglyMeasurable f (μ.restrict (A.image i))
+  · calc lpNorm f p (μ.restrict (A.image i)) ≤ K j * δ * m i :=
+          lpNorm_le_mul_lpNorm_of_ae_le_mul hfm (memLp_const (1 : ℝ))
+            (hf.mono fun y h ↦ by simpa using h)
+      _ = K j * m i * δ := by ring
+  · rw [lpNorm_of_not_aestronglyMeasurable hfm]
+    exact mul_nonneg (mul_nonneg (norm_nonneg _) lpNorm_nonneg) hδ
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 

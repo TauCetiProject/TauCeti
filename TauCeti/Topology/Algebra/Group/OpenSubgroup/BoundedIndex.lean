@@ -18,8 +18,9 @@ Let `G` be a group with a topology, with only finitely many open subgroups of fi
 group `Q` with `#Q ≤ n`. The property passes to open subgroups of finite index.
 
 For the Galois group of the maximal extension of a number field unramified outside a finite set
-of places, Hermite's theorem gives this property, and these two statements turn it into the
-finiteness of its first cohomology with finite coefficients.
+of places, Hermite's theorem gives this property. The homomorphism and subgroup results yield
+finiteness of its first cohomology with finite coefficients. An open surjection onto this group
+also gives a finiteness bound for open subgroups of the domain containing the kernel.
 
 ## Main results
 
@@ -27,6 +28,8 @@ finiteness of its first cohomology with finite coefficients.
   subgroups of index at most `#Q` give finitely many continuous homomorphisms to `Q`.
 * `TauCeti.finite_setOf_isOpen_index_le_of_isOpen`: the property passes to an open subgroup of
   finite index.
+* `MonoidHom.finite_setOf_isOpen_index_le_ker_le`: an open surjection pulls bounded-index
+  finiteness back to open subgroups containing its kernel.
 -/
 
 public section
@@ -81,3 +84,17 @@ theorem finite_setOf_isOpen_index_le_of_isOpen {V : Subgroup G} (hV : IsOpen (V 
     exact Nat.mul_le_mul_left _ hn
 
 end TauCeti
+
+/-- An open surjection pulls a finiteness bound on open subgroups of a given index
+back to the subgroups containing its kernel. -/
+theorem MonoidHom.finite_setOf_isOpen_index_le_ker_le {G Q : Type*} [Group G] [Group Q]
+    [TopologicalSpace G] [TopologicalSpace Q] (f : G →* Q) (hf : Function.Surjective f)
+    (ho : IsOpenMap f) {n : ℕ}
+    (h : {H : Subgroup Q | IsOpen (H : Set Q) ∧ H.index ≤ n}.Finite) :
+    {H : Subgroup G | IsOpen (H : Set G) ∧ H.index ≤ n ∧ f.ker ≤ H}.Finite := by
+  refine (h.image (Subgroup.comap f)).subset ?_
+  rintro H ⟨hH, hn, hk⟩
+  refine ⟨H.map f, ⟨?_, ?_⟩, Subgroup.comap_map_eq_self hk⟩
+  · rw [Subgroup.coe_map]
+    exact ho _ hH
+  · rwa [H.index_map_eq hf hk]

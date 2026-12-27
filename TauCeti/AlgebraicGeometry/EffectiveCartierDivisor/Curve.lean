@@ -173,7 +173,7 @@ theorem multiplicities_mul {I J : X.IdealSheafData}
     multiplicities f (isEffectiveCartier_mul hI hJ) =
       multiplicities f hI + multiplicities f hJ := by
   ext x
-  rw [Finsupp.add_apply, multiplicities_apply_eq_iff]
+  rw [add_apply, multiplicities_apply_eq_iff]
   rw [stalkIdeal_mul, stalkIdeal_eq_maximalIdeal_pow_multiplicities f hI,
     stalkIdeal_eq_maximalIdeal_pow_multiplicities f hJ, pow_add]
 

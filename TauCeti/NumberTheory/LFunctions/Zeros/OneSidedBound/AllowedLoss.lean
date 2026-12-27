@@ -58,6 +58,15 @@ theorem primeLoss_nonneg (m f a b p : ℕ) : 0 ≤ primeLoss m f a b p := by
   rw [primeLoss_def]
   split_ifs <;> positivity
 
+/-- For a chain length `m ≥ 1`, the local loss is at least the unamplified `fa(log b)²/p`. -/
+theorem div_le_primeLoss {m : ℕ} (hm : 1 ≤ m) (f a b p : ℕ) :
+    (f : ℝ) * a * Real.log b ^ 2 / p ≤ primeLoss m f a b p := by
+  rw [primeLoss_def, div_eq_mul_one_div]
+  split_ifs
+  · gcongr
+    exact_mod_cast hm
+  · exact le_rfl
+
 /-- The allowed loss is twice the local loss on small nonsplit primes, and `2mfb` at the
 level prime `N` (which in the application is outside the small-prime range). It is zero
 elsewhere, including at every nonprime. -/

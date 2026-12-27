@@ -62,8 +62,12 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   compatible with the actions on `M`.
 * `TauCeti.FactorSet.comapExtension`: the homomorphism `⟨a, g'⟩ ↦ ⟨a, f g'⟩` from the twisted
   product of the pullback to the twisted product of the factor set, over `f`.
+* `TauCeti.FactorSet.instMul`: the pointwise product of two factor sets with values in the same
+  module.
 * `TauCeti.FactorSet.ofBimultiplicative`: the factor set of a map `G →* G →* M`, for a trivial
   action.
+* `LinearMap.BilinMap.toBimultiplicative`: a bilinear map on `Additive A` read as a map
+  `A →* A →* Multiplicative W`, the input of `TauCeti.FactorSet.ofBimultiplicative`.
 * `TauCeti.FactorSet.extendHom`: for a trivial action, the homomorphism `x ↦ χ x.left` attached to
   a homomorphism `χ` out of `M` that kills every value of the factor set.
 * `TauCeti.FactorSet.ofIsCocycle₂`: the factor set named by a normalized additive `2`-cocycle
@@ -248,6 +252,30 @@ theorem comap_apply (α : FactorSet G M) (p : G' × G') :
   (rfl)
 
 end Comap
+
+/-! ### The product of two factor sets -/
+
+section Mul
+
+/-- **The product of two factor sets** with values in the same module: the pointwise product
+`(g, h) ↦ α (g, h) * β (g, h)`. It is again a factor set because `M` is commutative and `G` acts
+by group homomorphisms. Read additively it is the sum of the two `2`-cocycles, and the extension
+it builds is the Baer sum of the extensions built from `α` and `β`. -/
+instance instMul : Mul (FactorSet G M) where
+  mul α β :=
+    { toFun := fun p => α p * β p
+      isMulCocycle₂' := fun g h j => by
+        rw [mul_mul_mul_comm, α.isMulCocycle₂, β.isMulCocycle₂, mul_mul_mul_comm, smul_mul']
+      map_one_one' := by simp }
+
+@[simp]
+theorem mul_apply (α β : FactorSet G M) (p : G × G) : (α * β) p = α p * β p :=
+  (rfl)
+
+theorem coe_mul (α β : FactorSet G M) : ⇑(α * β) = ⇑α * ⇑β :=
+  (rfl)
+
+end Mul
 
 /-- The **twisted product** `M × G` attached to a factor set `α`: the underlying set of the group
 extension of `G` by `M` that `α` determines, with multiplication
@@ -772,12 +800,35 @@ that is multiplicative in each variable, both sides of the cocycle identity are 
 def ofBimultiplicative (β : G →* G →* M) (h : ∀ (g : G) (a : M), g • a = a) : FactorSet G M where
   toFun p := β p.1 p.2
   isMulCocycle₂' g k j := by
-    simp only [map_mul, MonoidHom.mul_apply, h, mul_comm, mul_left_comm]
+    simp only [map_mul, _root_.mul_apply, h, mul_comm, mul_left_comm]
   map_one_one' := by simp
 
 @[simp]
 theorem ofBimultiplicative_apply (β : G →* G →* M) (h : ∀ (g : G) (a : M), g • a = a)
     (p : G × G) : ofBimultiplicative β h p = β p.1 p.2 :=
+  (rfl)
+
+/-- **A bilinear map read as a bimultiplicative map.** A bilinear map `β` on the additive group
+`Additive A` of a commutative monoid `A`, with values in `W`, is the map
+`A →* A →* Multiplicative W` sending `a` and `b` to `ofAdd (β (ofMul a) (ofMul b))`, the input
+shape of `TauCeti.FactorSet.ofBimultiplicative`. -/
+def _root_.LinearMap.BilinMap.toBimultiplicative {R A W : Type*} [CommSemiring R] [CommMonoid A]
+    [AddCommMonoid W] [Module R (Additive A)] [Module R W]
+    (β : LinearMap.BilinMap R (Additive A) W) : A →* A →* Multiplicative W where
+  toFun a :=
+    { toFun b := Multiplicative.ofAdd (β (Additive.ofMul a) (Additive.ofMul b))
+      map_one' := by simp
+      map_mul' x y := by simp [← ofAdd_add] }
+  map_one' := by ext; simp
+  map_mul' x y := by ext; simp [← ofAdd_add]
+
+/-- `LinearMap.BilinMap.toBimultiplicative β` sends `a` and `b` to
+`ofAdd (β (ofMul a) (ofMul b))`. -/
+@[simp]
+theorem _root_.LinearMap.BilinMap.toBimultiplicative_apply {R A W : Type*} [CommSemiring R]
+    [CommMonoid A] [AddCommMonoid W] [Module R (Additive A)] [Module R W]
+    (β : LinearMap.BilinMap R (Additive A) W) (a b : A) :
+    β.toBimultiplicative a b = Multiplicative.ofAdd (β (Additive.ofMul a) (Additive.ofMul b)) :=
   (rfl)
 
 end Bimultiplicative

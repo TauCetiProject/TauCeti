@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Analytic.Constructions
 
 /-!
 # Laurent subspaces of the circle Sobolev spaces and holomorphic extension to the disc
@@ -422,8 +423,7 @@ theorem analyticAt_diskFunction {X : Type*} [NormedAddCommGroup X] [NormedSpace 
     {f : X → CircleSobolev s E} {g : X → ℂ} {x : X}
     (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g x) (hx : ‖g x‖ < 1) :
     AnalyticAt ℂ (fun z ↦ diskFunction (f z) (g z)) x := by
-  have he := ((ContinuousLinearMap.apply ℂ E).analyticAt_bilinear _).comp
-    (hf.prod ((analyticAt_diskFunctionCLM hx).comp hg))
+  have he := ((analyticAt_diskFunctionCLM hx).comp hg).clm_apply hf
   apply he.congr
   filter_upwards [hg.continuousAt.norm.eventually_lt continuousAt_const hx] with z hz
   exact diskFunctionCLM_apply hz (f z)

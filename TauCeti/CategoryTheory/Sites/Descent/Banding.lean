@@ -230,6 +230,13 @@ instance id : BandPreserving bF bF (StrongTrans.id F) where
     rfl
 
 open scoped Pseudofunctor.StrongTrans in
+variable (bF) in
+/-- The identity `𝟙 F` of the bicategory of pseudofunctors preserves every banding. It is
+`StrongTrans.id F`, but instance search does not identify the two spellings. -/
+instance categoryStruct_id : BandPreserving bF bF (𝟙 F) :=
+  BandPreserving.id bF
+
+open scoped Pseudofunctor.StrongTrans in
 /-- The restriction of a band-preserving transformation `η` to the slice site over `U`, the
 whiskering of `η` by `(Over.forget U).op`, preserves the restricted bands. -/
 instance over (η : F ⟶ G) [BandPreserving bF bG η] (U : C) :
@@ -288,6 +295,16 @@ bands. -/
 lemma bandCompatible_id_iff {bG : G.AbelianBanding J A} (η : StrongTrans F G) :
     BandCompatible (𝟙 A) bF bG η ↔ BandPreserving bF bG η :=
   ⟨fun h ↦ ⟨h.mapAut_mulEquiv⟩, fun h ↦ ⟨h.mapAut_mulEquiv⟩⟩
+
+/-- Band preservation can be checked on the underlying morphisms of band automorphisms. -/
+lemma bandPreserving_iff_map_mulEquiv_hom
+    {bG : G.AbelianBanding J A} (η : StrongTrans F G) :
+    BandPreserving bF bG η ↔ ∀ (U : C) (x : F.obj (.mk (op U)))
+      (a : Multiplicative (A.obj.obj (op U))),
+      (η.app (.mk (op U))).toFunctor.map (bF.mulEquiv U x a).asIso.hom =
+        (bG.mulEquiv U ((η.app (.mk (op U))).toFunctor.obj x) a).asIso.hom := by
+  rw [← bandCompatible_id_iff η, bandCompatible_iff_map_mulEquiv_hom bG]
+  rfl
 
 /-- A band-preserving transformation is compatible with the identity of the band. -/
 instance BandPreserving.bandCompatible {bG : G.AbelianBanding J A} (η : StrongTrans F G)

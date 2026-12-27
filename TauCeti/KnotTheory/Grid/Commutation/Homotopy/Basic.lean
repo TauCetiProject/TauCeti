@@ -172,10 +172,14 @@ theorem unblockedDifferential_commutationHomotopy_add_eq_iff :
             ∑ y : GridState n,
               rename (Equiv.swap C.column b) (G.commutationPentagonCoefficient R C x y) *
                 (G.swapColumns C.column b).commutationPentagonCoefficient R C.reverse y z := by
+  have hδ (x z : GridState n) :
+      (if x = z then 1 else 0) = (Finsupp.single x 1 : GridChainMinus R n) z := by
+    rw [Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   simp_rw [Finset.sum_add_distrib, ← unblockedDifferential_commutationHomotopy_single_apply,
     ← commutationHomotopy_unblockedDifferential_single_apply,
-    ← reverse_commutationMap_commutationMap_single_apply, ← Finsupp.single_apply,
-    ← Finsupp.add_apply, ← Finsupp.ext_iff]
+    ← reverse_commutationMap_commutationMap_single_apply, hδ,
+    ← add_apply, ← Finsupp.ext_iff]
   refine ⟨fun h x => h _, fun h c => ?_⟩
   induction c using Finsupp.induction_linear with
   | zero => simp only [map_zero, add_zero]

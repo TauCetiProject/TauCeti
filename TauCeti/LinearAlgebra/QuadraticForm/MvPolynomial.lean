@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 
 /-!
 # Multivariate polynomial representation of coordinate quadratic forms
@@ -26,6 +27,8 @@ Gram matrix.
 * `QuadraticMap.toMvPolynomial`: the multivariate polynomial in `MvPolynomial ι R` representing a
   coordinate quadratic form `Q : QuadraticForm R (ι → R)`.
 * `QuadraticMap.eval_toMvPolynomial`: evaluating `Q.toMvPolynomial` at `x : ι → R` recovers `Q x`.
+* `QuadraticMap.anisotropic_toMvPolynomial_iff`: `Q` is anisotropic exactly when
+  `Q.toMvPolynomial` is.
 * `QuadraticMap.toMvPolynomial_isHomogeneous`: `Q.toMvPolynomial` is homogeneous of degree two.
 * `QuadraticMap.totalDegree_toMvPolynomial_le`: `Q.toMvPolynomial` has total degree at most `2`.
 * `QuadraticMap.toMvPolynomial_injective`: `toMvPolynomial` is injective.
@@ -87,6 +90,13 @@ theorem eval_toMvPolynomial (Q : QuadraticForm R (ι → R)) (x : ι → R) :
       simp only [offDiagMonomial, Sym2.lift_mk, map_mul, eval_C, eval_X, Sym2.map_mk,
         polarSym2_sym2Mk, polar_smul_left, polar_smul_right, smul_eq_mul]
       ring
+
+/-- A quadratic form is anisotropic exactly when its coordinate polynomial has no nontrivial
+zero. -/
+@[simp]
+theorem anisotropic_toMvPolynomial_iff (Q : QuadraticForm R (ι → R)) :
+    Q.toMvPolynomial.Anisotropic ↔ Q.Anisotropic := by
+  simp [MvPolynomial.anisotropic_iff, QuadraticMap.Anisotropic]
 
 /-- The coordinate polynomial of a quadratic form is homogeneous of degree two. -/
 theorem toMvPolynomial_isHomogeneous (Q : QuadraticForm R (ι → R)) :

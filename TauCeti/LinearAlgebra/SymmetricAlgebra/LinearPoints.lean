@@ -18,11 +18,16 @@ linear map `N →ₗ[R] M`. Thus scalar equivariance already forces additivity. 
 reducedness or characteristic assumption on the base ring, and no freeness or finiteness
 assumption on the modules.
 
-Naturality expresses every value in terms of the universal point `M → Sym_R M`. Testing
-scalar equivariance in `(Sym_R M)[X]`, at the indeterminate `X`, gives equivariance for
-`SymmetricAlgebra.scalarCoaction`. Its recognition theorem
-`SymmetricAlgebra.map_scalarCoaction_eq_iff_existsUnique` recovers the linear map.
-Testing only scalars in `R` would not suffice over finite rings.
+It suffices to check one equality. Extend the universal point `ι : M → Sym_R M` to the
+point `p = C ∘ ι` with values in `(Sym_R M)[X]`. The condition `PreservesUniversalSMul` asks
+that the transformation send `X • p` to `X` times the image of `p` (`preservesUniversalSMul_iff`).
+By naturality this puts its value at `ι` in degree one. The criterion
+`SymmetricAlgebra.existsUnique_map_eq_iff` then recovers the unique linear map. Thus this single
+identity characterizes full scalar equivariance (`preservesUniversalSMul_iff_linearPoints_smul`).
+
+Testing only scalars in `R` can fail. For example, over `𝔽_p` the Frobenius `x ↦ x^p` on points
+of the affine line commutes with all base scalars but fails to commute with multiplication
+by `X` in `𝔽_p[X]`.
 
 ## References
 
@@ -32,11 +37,15 @@ Testing only scalars in `R` would not suffice over finite rings.
 
 public section
 
-open CategoryTheory Polynomial
+open CategoryTheory
+open SymmetricAlgebra (ι ι_injective lift lift_comp_ι lift_ι_apply scalarCoaction
+  scalarCoaction_ι scalarCoaction_apply)
 
 namespace TauCeti.SymmetricAlgebra
 
 universe u v
+
+/-! ## Linear points and precomposition -/
 
 variable (R : Type u) [CommRing R]
 variable (M : Type v) [AddCommMonoid M] [Module R M]
@@ -47,8 +56,9 @@ variable (M : Type v) [AddCommMonoid M] [Module R M]
 abbrev linearPoints : CommAlgCat.{max u v} R ⥤ Type (max u v) where
   obj S := M →ₗ[R] S
   map h := TypeCat.ofHom fun g ↦ h.hom.toLinearMap.comp g
-  map_id S := by ext g m; rfl
-  map_comp h k := by ext g m; rfl
+  map_id _ := ConcreteCategory.ext_apply fun g ↦ LinearMap.id_comp g
+  map_comp h k :=
+    ConcreteCategory.ext_apply fun g ↦ LinearMap.comp_assoc g h.hom.toLinearMap k.hom.toLinearMap
 
 /-- The points of a linear spectrum over `S` are linear functionals with values in `S`. -/
 @[simp]
@@ -65,8 +75,9 @@ variable {M} {N : Type v} [AddCommMonoid N] [Module R N]
 
 /-- A linear map induces a transformation of linear point functors by precomposition. -/
 def linearPointsMap (f : N →ₗ[R] M) : linearPoints R M ⟶ linearPoints R N where
-  app S := TypeCat.ofHom fun g ↦ g.comp f
-  naturality S T h := by ext g n; rfl
+  app _ := TypeCat.ofHom fun g ↦ g.comp f
+  naturality _ _ h :=
+    ConcreteCategory.ext_apply fun g ↦ LinearMap.comp_assoc f g h.hom.toLinearMap
 
 /-- The transformation induced by `f` precomposes every test-algebra-valued functional with `f`. -/
 @[simp]
@@ -76,169 +87,163 @@ theorem linearPointsMap_app_apply (f : N →ₗ[R] M)
 
 /-- Precomposition with the identity is the identity transformation. -/
 @[simp]
-theorem linearPointsMap_id : linearPointsMap R (LinearMap.id : M →ₗ[R] M) = 𝟙 _ := by
-  ext S g m
-  rfl
+theorem linearPointsMap_id : linearPointsMap R (LinearMap.id : M →ₗ[R] M) = 𝟙 _ :=
+  NatTrans.ext (funext fun _ ↦ ConcreteCategory.ext_apply fun g ↦ LinearMap.comp_id g)
 
 /-- Precomposition reverses composition of linear maps. -/
 @[simp]
 theorem linearPointsMap_comp {P : Type v} [AddCommMonoid P] [Module R P]
     (f : N →ₗ[R] M) (g : P →ₗ[R] N) :
-    linearPointsMap R (f.comp g) = linearPointsMap R f ≫ linearPointsMap R g := by
-  ext S h m
-  rfl
+    linearPointsMap R (f.comp g) = linearPointsMap R f ≫ linearPointsMap R g :=
+  NatTrans.ext (funext fun _ ↦ ConcreteCategory.ext_apply fun h ↦
+    (LinearMap.comp_assoc g f h).symm)
 
 /-- Precomposition commutes with scalars in every test algebra. -/
 @[simp]
 theorem linearPointsMap_app_smul (f : N →ₗ[R] M)
     (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S) :
-    (linearPointsMap R f).app S (c • g) = c • (linearPointsMap R f).app S g := by
-  ext n
-  rfl
+    (linearPointsMap R f).app S (c • g) = c • (linearPointsMap R f).app S g :=
+  LinearMap.smul_comp c g f
+
+/-! ## Evaluation at the universal point -/
+
+variable (τ : linearPoints R M ⟶ linearPoints R N)
+
+/-- The value of a transformation at the universal point `M → Sym_R M`. -/
+def linearPointsUniversalValue : N →ₗ[R] SymmetricAlgebra R M :=
+  τ.app (.of R (SymmetricAlgebra R M)) (ι R M)
+
+/-- The universal value is evaluation at the canonical map into the symmetric algebra. -/
+@[simp]
+theorem linearPointsUniversalValue_eq :
+    linearPointsUniversalValue R τ =
+      τ.app (.of R (SymmetricAlgebra R M)) (ι R M) := (rfl)
+
+/-- Naturality at an algebra homomorphism out of the symmetric algebra expresses the
+transformation on the images of the generators in terms of its universal value. -/
+theorem linearPoints_app_comp_ι (S : CommAlgCat.{max u v} R)
+    (φ : SymmetricAlgebra R M →ₐ[R] S) :
+    τ.app S (φ.toLinearMap.comp (ι R M)) =
+      φ.toLinearMap.comp (linearPointsUniversalValue R τ) :=
+  τ.naturality_apply (CommAlgCat.ofHom φ) (ι R M)
+
+/-- Every component is obtained by postcomposing the universal value with the lift of its
+argument. -/
+theorem linearPoints_app_eq_lift_comp_universalValue (S : CommAlgCat.{max u v} R)
+    (g : M →ₗ[R] S) :
+    τ.app S g = (lift g).toLinearMap.comp (linearPointsUniversalValue R τ) := by
+  simpa only [AlgHom.toLinearMap_eq_coe, lift_comp_ι] using linearPoints_app_comp_ι R τ S (lift g)
+
+/-- A transformation of linear point functors is determined by its universal value. -/
+theorem linearPointsUniversalValue_injective :
+    Function.Injective (linearPointsUniversalValue R (M := M) (N := N)) := by
+  intro σ ρ h
+  refine NatTrans.ext (funext fun _ ↦ ConcreteCategory.ext_apply fun g ↦ ?_)
+  rw [linearPoints_app_eq_lift_comp_universalValue, h,
+    ← linearPoints_app_eq_lift_comp_universalValue]
 
 /-- A linear map is determined by its transformation on linear point functors. -/
 theorem linearPointsMap_injective :
     Function.Injective (linearPointsMap R : (N →ₗ[R] M) → _) := by
   intro f g h
-  ext n
-  apply SymmetricAlgebra.ι_injective R M
-  exact congrArg (fun τ ↦ (τ.app (.of R (_root_.SymmetricAlgebra R M))
-    (_root_.SymmetricAlgebra.ι R M)) n) h
+  apply (LinearMap.cancel_left (ι_injective R M)).mp
+  simpa only [linearPointsUniversalValue_eq, linearPointsMap_app_apply R f,
+    linearPointsMap_app_apply R g] using congrArg (linearPointsUniversalValue R) h
 
-/-- The value of a transformation at the universal point `M → Sym_R M`. -/
-def linearPointsUniversalValue (τ : linearPoints R M ⟶ linearPoints R N) :
-    N →ₗ[R] _root_.SymmetricAlgebra R M :=
-  τ.app (.of R (_root_.SymmetricAlgebra R M)) (_root_.SymmetricAlgebra.ι R M)
+/-! ## Recognition by scalar equivariance -/
 
-/-- The universal value is evaluation at the canonical map into the symmetric algebra. -/
-@[simp]
-theorem linearPointsUniversalValue_eq (τ : linearPoints R M ⟶ linearPoints R N) :
-    linearPointsUniversalValue R τ =
-      τ.app (.of R (_root_.SymmetricAlgebra R M)) (_root_.SymmetricAlgebra.ι R M) := (rfl)
+section ScalarEquivariance
 
-/-- Every component is obtained by postcomposing the universal value with the lift of its
-argument. -/
-theorem linearPoints_app_eq_lift_comp_universalValue
-    (τ : linearPoints R M ⟶ linearPoints R N)
-    (S : CommAlgCat.{max u v} R) (g : M →ₗ[R] S) :
-    τ.app S g = (_root_.SymmetricAlgebra.lift g).toLinearMap.comp
-      (linearPointsUniversalValue R τ) := by
-  let h : CommAlgCat.of R (_root_.SymmetricAlgebra R M) ⟶ S :=
-    ConcreteCategory.ofHom (_root_.SymmetricAlgebra.lift g)
-  have hn : τ.app S ((_root_.SymmetricAlgebra.lift g).toLinearMap.comp
-      (_root_.SymmetricAlgebra.ι R M)) =
-      (_root_.SymmetricAlgebra.lift g).toLinearMap.comp
-        (linearPointsUniversalValue R τ) :=
-    ConcreteCategory.congr_hom (τ.naturality h) (_root_.SymmetricAlgebra.ι R M)
-  simpa only [AlgHom.toLinearMap_eq_coe, _root_.SymmetricAlgebra.lift_comp_ι] using hn
+open Polynomial
 
-private theorem map_scalarCoaction_of_linearPoints_smul
-    (τ : linearPoints R M ⟶ linearPoints R N)
-    (hτ : ∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
-      τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S)) :
-    ∀ a, Polynomial.map (_root_.SymmetricAlgebra.lift
-        (linearPointsUniversalValue R τ)).toRingHom
-        (_root_.SymmetricAlgebra.scalarCoaction R N a) =
-      _root_.SymmetricAlgebra.scalarCoaction R M (_root_.SymmetricAlgebra.lift
-        (linearPointsUniversalValue R τ) a) := by
-  let A := _root_.SymmetricAlgebra R M
-  let p := linearPointsUniversalValue R τ
-  let φ : _root_.SymmetricAlgebra R N →ₐ[R] A := _root_.SymmetricAlgebra.lift p
-  intro a
-  let C : A →ₐ[R] A[X] := Polynomial.CAlgHom
-  let j : M →ₗ[R] A[X] := C.toLinearMap.comp (_root_.SymmetricAlgebra.ι R M)
-  have hC : τ.app (.of R A[X]) j = C.toLinearMap.comp p := by
-    exact ConcreteCategory.congr_hom (τ.naturality (CommAlgCat.ofHom C))
-      (_root_.SymmetricAlgebra.ι R M)
-  have hi : (_root_.SymmetricAlgebra.scalarCoaction R M).toLinearMap.comp
-      (_root_.SymmetricAlgebra.ι R M) = (Polynomial.X : A[X]) • j := by
-    apply LinearMap.ext
-    intro m
-    simp only [j, C, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      _root_.SymmetricAlgebra.scalarCoaction_ι, LinearMap.smul_apply,
-      Polynomial.CAlgHom_apply, smul_eq_mul]
-    rw [mul_comm, Polynomial.C_mul_X_eq_monomial]
-  have hs : (_root_.SymmetricAlgebra.scalarCoaction R M).toLinearMap.comp p =
-      (Polynomial.X : A[X]) • C.toLinearMap.comp p := by
-    have hn : τ.app (.of R A[X])
-        ((_root_.SymmetricAlgebra.scalarCoaction R M).toLinearMap.comp
-          (_root_.SymmetricAlgebra.ι R M)) =
-        (_root_.SymmetricAlgebra.scalarCoaction R M).toLinearMap.comp p :=
-      ConcreteCategory.congr_hom (τ.naturality
-        (CommAlgCat.ofHom (_root_.SymmetricAlgebra.scalarCoaction R M)))
-        (_root_.SymmetricAlgebra.ι R M)
-    rw [← hn, hi, hτ, hC]
-  have he : (Polynomial.mapAlgHom φ).comp (_root_.SymmetricAlgebra.scalarCoaction R N) =
-      (_root_.SymmetricAlgebra.scalarCoaction R M).comp φ := by
-    apply _root_.SymmetricAlgebra.algHom_ext
-    apply LinearMap.ext
-    intro n
-    have h := congrArg (fun g : N →ₗ[R] A[X] ↦ g n) hs
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.smul_apply,
-      C, Polynomial.CAlgHom_apply, smul_eq_mul] at h
-    simp only [LinearMap.comp_apply, ← AlgHom.toLinearMap_eq_coe,
-      AlgHom.toLinearMap_apply, AlgHom.comp_apply,
-      _root_.SymmetricAlgebra.scalarCoaction_ι, Polynomial.coe_mapAlgHom,
-      Polynomial.map_monomial, φ, _root_.SymmetricAlgebra.lift_ι_apply]
-    calc
-      _ = Polynomial.monomial 1 (p n) :=
-        congrArg (Polynomial.monomial 1) (_root_.SymmetricAlgebra.lift_ι_apply p n)
-      _ = _ := by
-        simpa only [← Polynomial.C_mul_X_eq_monomial, mul_comm] using h.symm
-  exact _root_.AlgHom.congr_fun he a
+/-- The transformation `τ` commutes with multiplication by `X` at the constant extension
+of the universal point to `(Sym_R M)[X]`. -/
+def PreservesUniversalSMul : Prop :=
+  let A := SymmetricAlgebra R M
+  let S := CommAlgCat.of R A[X]
+  let i : A →ₐ[R] A[X] := CAlgHom
+  let p := i.toLinearMap.comp (ι R M)
+  τ.app S ((X : A[X]) • p) = (X : A[X]) • (τ.app S p : N →ₗ[R] A[X])
 
-/-- A scalar-equivariant natural transformation of affine linear-spectrum point functors is
-precomposition with a unique linear map. Scalars range over every test algebra, so this holds
-also in positive characteristic and over nonreduced base rings. -/
-theorem existsUnique_linearMap_of_linearPoints_smul
-    (τ : linearPoints R M ⟶ linearPoints R N)
-    (hτ : ∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
-      τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S)) :
+/-- The universal scalar test is the equality at the point `C ∘ ι` over `(Sym_R M)[X]`. -/
+theorem preservesUniversalSMul_iff :
+    PreservesUniversalSMul R τ ↔
+      τ.app (.of R (SymmetricAlgebra R M)[X])
+          ((X : (SymmetricAlgebra R M)[X]) • CAlgHom.toLinearMap.comp (ι R M)) =
+        (X : (SymmetricAlgebra R M)[X]) •
+          τ.app (.of R (SymmetricAlgebra R M)[X]) (CAlgHom.toLinearMap.comp (ι R M)) :=
+  Iff.rfl
+
+variable (hτ : PreservesUniversalSMul R τ)
+
+include hτ
+
+private theorem linearPointsUniversalValue_mem_homogeneousSubmodule (n : N) :
+    linearPointsUniversalValue R τ n ∈ homogeneousSubmodule R M 1 := by
+  let A := SymmetricAlgebra R M
+  let i : A →ₐ[R] A[X] := CAlgHom
+  -- The scalar coaction sends the universal point to X times its constant extension.
+  have hi : (scalarCoaction R M).toLinearMap.comp (ι R M) =
+      (X : A[X]) • i.toLinearMap.comp (ι R M) := by
+    ext m : 1
+    simp only [i, LinearMap.comp_apply, AlgHom.toLinearMap_apply, scalarCoaction_ι,
+      LinearMap.smul_apply, CAlgHom_apply, smul_eq_mul]
+    rw [mul_comm, C_mul_X_eq_monomial]
+  have hs := linearPoints_app_comp_ι R τ (.of R A[X]) (scalarCoaction R M)
+  rw [hi, (preservesUniversalSMul_iff R τ).mp hτ, linearPoints_app_comp_ι] at hs
+  apply GradedAlgebra.toPolynomial_eq_monomial_iff.mp
+  rw [← scalarCoaction_apply, ← C_mul_X_eq_monomial, mul_comm]
+  simpa only [i, LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.smul_apply,
+    CAlgHom_apply, smul_eq_mul] using LinearMap.congr_fun hs.symm n
+
+/-- Commuting with multiplication by `X` at the constant extension of the universal point
+suffices for a transformation to be precomposition with a unique linear map. -/
+theorem existsUnique_linearMap_of_preservesUniversalSMul :
     ∃! f : N →ₗ[R] M, τ = linearPointsMap R f := by
-  let p := linearPointsUniversalValue R τ
-  let φ := _root_.SymmetricAlgebra.lift p
-  obtain ⟨f, hf, _⟩ :=
-    (_root_.SymmetricAlgebra.map_scalarCoaction_eq_iff_existsUnique R φ).mp
-      (map_scalarCoaction_of_linearPoints_smul R τ hτ)
-  have hp (n : N) : p n = _root_.SymmetricAlgebra.ι R M (f n) := by
-    have h := _root_.AlgHom.congr_fun hf (_root_.SymmetricAlgebra.ι R N n)
-    simpa only [φ, _root_.SymmetricAlgebra.map_apply_ι,
-      _root_.SymmetricAlgebra.lift_ι_apply] using h.symm
-  have hτf : τ = linearPointsMap R f := by
-    apply NatTrans.ext
-    funext S
-    apply ConcreteCategory.hom_ext
-    intro g
-    rw [linearPoints_app_eq_lift_comp_universalValue, linearPointsMap_app_apply]
-    ext n
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-    rw [hp, _root_.SymmetricAlgebra.lift_ι_apply]
-  refine ⟨f, hτf, ?_⟩
-  intro f' hf'
-  apply linearPointsMap_injective R
-  rw [← hf', ← hτf]
+  have h := (SymmetricAlgebra.existsUnique_map_eq_iff R
+    (lift (linearPointsUniversalValue R τ))).mpr (by
+      intro n
+      rw [lift_ι_apply]
+      exact linearPointsUniversalValue_mem_homogeneousSubmodule R τ hτ n)
+  refine (existsUnique_congr ?_).mp h
+  intro f
+  rw [eq_comm, ← SymmetricAlgebra.map_unique, ← (linearPointsUniversalValue_injective R).eq_iff]
+  simp only [lift_ι_apply, linearPointsUniversalValue_eq, linearPointsMap_app_apply R f,
+    LinearMap.ext_iff, LinearMap.comp_apply]
+
+/-- The single scalar identity at the universal point forces additivity on every test algebra. -/
+theorem linearPoints_add_of_preservesUniversalSMul
+    (S : CommAlgCat.{max u v} R) (p q : M →ₗ[R] S) :
+    τ.app S (p + q) = τ.app S p + τ.app S q := by
+  obtain ⟨f, rfl⟩ := (existsUnique_linearMap_of_preservesUniversalSMul R τ hτ).exists
+  simp only [linearPointsMap_app_apply R f, LinearMap.add_comp]
+
+end ScalarEquivariance
+
+/-- Commuting with `X` at the constant extension of the universal point is equivalent to
+commuting with every scalar at every point over every test algebra. -/
+theorem preservesUniversalSMul_iff_linearPoints_smul :
+    PreservesUniversalSMul R τ ↔
+      ∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
+        τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S) := by
+  constructor
+  · intro h
+    obtain ⟨f, rfl⟩ := (existsUnique_linearMap_of_preservesUniversalSMul R τ h).exists
+    exact linearPointsMap_app_smul R f
+  · intro h
+    exact (preservesUniversalSMul_iff R τ).mpr (h _ _ _)
 
 /-- A transformation of linear point functors commutes with every test-algebra scalar exactly
 when it is induced by a linear map. -/
-theorem linearPoints_smul_iff_exists_linearMap
-    (τ : linearPoints R M ⟶ linearPoints R N) :
+theorem linearPoints_smul_iff_exists_linearMap :
     (∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
       τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S)) ↔
       ∃ f : N →ₗ[R] M, τ = linearPointsMap R f := by
   constructor
   · intro hτ
-    exact (existsUnique_linearMap_of_linearPoints_smul R τ hτ).exists
+    exact (existsUnique_linearMap_of_preservesUniversalSMul R τ
+      ((preservesUniversalSMul_iff_linearPoints_smul R τ).mpr hτ)).exists
   · rintro ⟨f, rfl⟩ S c g
     exact linearPointsMap_app_smul R f S c g
-
-/-- Scalar equivariance of a natural transformation of linear point functors forces
-additivity on every test algebra. -/
-theorem linearPoints_add_of_smul (τ : linearPoints R M ⟶ linearPoints R N)
-    (hτ : ∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
-      τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S))
-    (S : CommAlgCat.{max u v} R) (p q : M →ₗ[R] S) :
-    τ.app S (p + q) = τ.app S p + τ.app S q := by
-  obtain ⟨f, rfl⟩ := (linearPoints_smul_iff_exists_linearMap R τ).mp hτ
-  simp only [linearPointsMap_app_apply R f, LinearMap.add_comp]
 
 end TauCeti.SymmetricAlgebra

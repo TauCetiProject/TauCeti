@@ -84,6 +84,15 @@ theorem monomialMulRescaleSub_apply (q : 𝕜ˣ) (d : ℕ) (D : Matrix ι ι �
       coordinate (0 : 𝕜) ^ d * ∑ j, D i j • rescale q (x j) - x i := by
   simp [monomialMulRescaleSub, smul_eq_mul]
 
+/-- The normalized positive-slope operator in matrix form: `x ↦ z^d D x(qz) - x`, where `D` acts
+through its entrywise image in the meromorphic germs. -/
+theorem monomialMulRescaleSub_eq_mulVec (q : 𝕜ˣ) (d : ℕ) (D : Matrix ι ι 𝕜) (x : ι → K) :
+    monomialMulRescaleSub q d D x =
+      coordinate (0 : 𝕜) ^ d • (D.map (algebraMap 𝕜 K)).mulVec (rescale q ∘ x) - x := by
+  funext i
+  rw [Pi.sub_apply, Pi.smul_apply, monomialMulRescaleSub_apply, smul_eq_mul]
+  simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
+
 /-- The Laurent coefficient of the normalized positive-slope operator in each coordinate. -/
 theorem coeff_laurentSeries_monomialMulRescaleSub (q : 𝕜ˣ) (d : ℕ) (D : Matrix ι ι 𝕜)
     (x : ι → K) (i : ι) (m : ℤ) :

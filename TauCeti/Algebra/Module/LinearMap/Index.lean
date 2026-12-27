@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Flat.Equalizer
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
 
 /-!
@@ -24,15 +25,22 @@ additivity under binary products and finite coordinatewise maps (`LinearMap.inde
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
 `finrank K L`. For instance, the realification of a complex-linear map has twice its complex index.
 
+Transporting `f` along linear equivalences `e₁` and `e₂` also maps its range by `e₂` and keeps the
+dimension of its cokernel (`LinearEquiv.range_arrowCongr`,
+`LinearMap.finrank_quotient_range_arrowCongr`), so solvability statements transfer between
+operators conjugate through isomorphisms of their domains and codomains.
+
 It also compares the kernels, cokernels and indices of two linear maps `f : M → N` and
 `f' : M' → N'` related by injective maps `i : M' → M` and `j : N' → N` with
 `f (i x) = j (f' x)`, when every `x` with `f x` in the image of `j` lies in the image of `i`
 (and, for the cokernels and indices, `range f ⊔ range j = ⊤`)
 (`LinearMap.kerEquivOfRegularity`, `LinearMap.cokerEquivOfRegularity`,
-`LinearMap.index_eq_of_regularity`). This is the algebra behind the independence of the kernel,
-cokernel and index of an elliptic operator `H^(s+m) → H^s` from the Sobolev order `s`, where `f'`
-is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is elliptic
-regularity.
+`LinearMap.index_eq_of_regularity`), and such squares compose: stacking a second one under `f'`
+gives a square with the regularity property for `f`
+(`LinearMap.exists_comp_apply_eq_of_regularity`). This is the algebra behind the independence of
+the kernel, cokernel and index of an elliptic operator `H^(s+m) → H^s` from the Sobolev order `s`,
+where `f'` is the same operator `H^(t+m) → H^t` at a higher order `t` and the hypothesis is
+elliptic regularity.
 
 Over a division ring, a linear map with finite-dimensional cokernel whose index is the dimension of
 its kernel is surjective (`LinearMap.surjective_of_index_eq_finrank_ker`), the converse of
@@ -90,6 +98,15 @@ lemma index_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S] [AddCommGrou
     ext x
     simp
   rw [h, index_equiv_comp, index_comp_equiv]
+
+/-- Transporting a linear map along linear equivalences of its domain and codomain leaves the
+dimension of its cokernel unchanged. -/
+theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommRing S]
+    [AddCommGroup M₁] [Module S M₁] [AddCommGroup M₂] [Module S M₂] [AddCommGroup N₁]
+    [Module S N₁] [AddCommGroup N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂)
+    (f : M₁ →ₗ[S] N₁) :
+    Module.finrank S (N₂ ⧸ range (e₁.arrowCongr e₂ f)) = Module.finrank S (N₁ ⧸ range f) :=
+  (Submodule.Quotient.equiv _ _ e₂ (LinearEquiv.range_arrowCongr e₁ e₂ f).symm).finrank_eq.symm
 
 /-- The index is additive under Cartesian products when the kernels and cokernels are finite
 free modules. -/
@@ -210,6 +227,29 @@ theorem index_eq_of_regularity (hcomm : ∀ x, f (i x) = j (f' x))
     (cokerEquivOfRegularity hcomm hj hreg hsup).finrank_eq]
 
 end Regularity
+
+section RegularityComp
+
+variable {S M₁ N₁ M₂ N₂ M₃ N₃ : Type*} [Semiring S] [AddCommMonoid M₁] [Module S M₁]
+  [AddCommMonoid N₁] [Module S N₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₂]
+  [Module S N₂] [AddCommMonoid M₃] [Module S M₃] [AddCommMonoid N₃] [Module S N₃]
+  {f : M₁ →ₗ[S] N₁} {f' : M₂ →ₗ[S] N₂} {i : M₂ →ₗ[S] M₁} {j : N₂ →ₗ[S] N₁}
+  {i' : M₃ →ₗ[S] M₂} {j' : N₃ →ₗ[S] N₂}
+
+/-- **Regularity squares compose.** If the squares `f (i x) = j (f' x)` and
+`f' (i' x) = j' (f'' x)` have the regularity property and `j` is injective, then the composite
+square `f ((i ∘ i') x) = (j ∘ j') (f'' x)` has the regularity property. Only the square of `f` and
+`f'` needs to commute, so `f''` does not appear. -/
+theorem exists_comp_apply_eq_of_regularity (hcomm : ∀ x, f (i x) = j (f' x))
+    (hj : Function.Injective j) (hreg : ∀ x y, f x = j y → ∃ x', i x' = x)
+    (hreg' : ∀ x y, f' x = j' y → ∃ x', i' x' = x) :
+    ∀ x y, f x = (j ∘ₗ j') y → ∃ x', (i ∘ₗ i') x' = x := by
+  intro x y h
+  obtain ⟨x₁, rfl⟩ := hreg x (j' y) h
+  obtain ⟨x', rfl⟩ := hreg' x₁ y (hj ((hcomm x₁).symm.trans h))
+  exact ⟨x', rfl⟩
+
+end RegularityComp
 
 section DivisionRing
 

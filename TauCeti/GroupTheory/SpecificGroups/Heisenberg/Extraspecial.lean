@@ -40,7 +40,9 @@ nondegenerate quadratic forms of both types over `ZMod 2`.
 
 When `B - Bᵀ` has trivial left radical the centre is the kernel of the projection to `W`, so the
 quotient of `E_B` by its centre is `W`
-(`TauCeti.HeisenbergGroup.Bilinear.quotientCenterEquiv`).
+(`TauCeti.HeisenbergGroup.Bilinear.quotientCenterEquiv`). An automorphism of a finite extraspecial
+`E_B` is therefore determined by the map it induces on `W` up to an inner automorphism
+(`TauCeti.HeisenbergGroup.Bilinear.exists_eq_conj_mul_of_forall_right_eq`).
 
 ## Main results
 
@@ -57,11 +59,15 @@ quotient of `E_B` by its centre is `W`
   characteristic `2`, squares and commutators in terms of the quadratic map of `B`.
 * `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_two_bilinearExtension_iff`: the extraspecial
   criterion for the prime `2` in terms of the polar form of the quadratic map of `B`.
+* `TauCeti.HeisenbergGroup.Bilinear.exists_eq_conj_mul_of_forall_right_eq`: two automorphisms of a
+  finite extraspecial `E_B` inducing the same map on `W` differ by an inner automorphism.
 
 ## References
 
 * D. Gorenstein, *Finite Groups*, second edition, Chelsea, 1980, Chapter 5, §5.
 * M. Aschbacher, *Finite Group Theory*, second edition, Cambridge University Press, 2000, §23.
+* D. L. Winter, *The automorphism group of an extraspecial `p`-group*, Rocky Mountain J. Math.
+  **2** (1972), 159--168.
 -/
 
 public section
@@ -165,6 +171,23 @@ theorem isExtraspecial_bilinearExtension_iff {p : ℕ} [Fact p.Prime] :
   refine h.center_ne_top (eq_top_iff.2 fun x _ ↦ ?_)
   rw [hcenter, FactorSet.mem_range_inl_iff]
   exact Subsingleton.elim _ _
+
+/-- **Automorphisms of a finite extraspecial Heisenberg group that induce the same map on `W`
+differ by an inner automorphism.** Here `C` has order `p`, the skew part `B - Bᵀ` is
+left-separating and `W` is finite and nontrivial, so that the Heisenberg group of `B` is a finite
+extraspecial group with centre the coefficient group and quotient `W`. -/
+theorem exists_eq_conj_mul_of_forall_right_eq {p : ℕ} [Fact p.Prime] [Nontrivial W] [Finite W]
+    (hC : Nat.card C = p) (hB : (B - B.flip).SeparatingLeft)
+    {φ ψ : MulAut (bilinearFactorSet B).Extension} (hφψ : ∀ x, (φ x).right = (ψ x).right) :
+    ∃ a, φ = MulAut.conj a * ψ := by
+  have : Finite C := Nat.finite_of_card_ne_zero (hC ▸ (Fact.out : p.Prime).ne_zero)
+  have hE := isExtraspecial_bilinearExtension hC hB
+  -- The automorphism `φ * ψ⁻¹` moves every element within its coset of the centre.
+  obtain ⟨a, ha⟩ := hE.exists_conj_eq_of_forall_inv_mul_mem_center (φ := φ * ψ⁻¹) fun y ↦ by
+    obtain ⟨x, rfl⟩ := ψ.surjective y
+    rw [bilinearExtension_center_eq_range_iff.2 hB, FactorSet.mem_range_inl_iff]
+    simp [hφψ]
+  exact ⟨a, by rw [ha, inv_mul_cancel_right]⟩
 
 end Semiring
 

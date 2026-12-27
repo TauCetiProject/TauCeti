@@ -157,7 +157,7 @@ end Sequence
 
 section WholeEnd
 
-variable [IsManifold I ⊤ M] [I.Boundaryless] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless] {ω : SmoothTwoForm I M}
 
 /-- **A finite-energy solution of the capping datum off finitely many points converges along each
 whole end to a nondegenerate orbit.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,

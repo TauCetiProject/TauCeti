@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -118,6 +119,51 @@ theorem affineFamily_update (A₀ : V →L[ℂ] V) {Ψ : ℕ → V →L[ℂ] V} 
     rcases eq_or_ne k j with rfl | hk <;> simp [*]
   rw [affineFamily_def, affineFamily_def, h, (hz.hasSum.update j (ζ • Ψ j)).tsum_eq, sub_smul]
   abel
+
+/-- If the real part of the affine family is coercive with constant `r > 0` on the closed
+unit polydisc, then for each finite set `s` of coordinates there is a common radius `R > 1`
+on which the family restricted to `s` remains coercive with constant `r / 2`. -/
+theorem exists_coercive_finset_polydisc {A₀ : V →L[ℂ] V} {Ψ : ℕ → V →L[ℂ] V}
+    (s : Finset ℕ) {r : ℝ} (hr : 0 < r)
+    (h : ∀ z : ℕ → ℂ, (∀ i, ‖z i‖ ≤ 1) →
+      ∀ v, r * ‖v‖ ^ 2 ≤ RCLike.re ⟪v, affineFamily A₀ Ψ z v⟫_ℂ) :
+    ∃ R > 1, ∀ z : ℕ → ℂ, (∀ i, ‖z i‖ ≤ R) →
+      ∀ v, r / 2 * ‖v‖ ^ 2 ≤ RCLike.re ⟪(A₀ + ∑ i ∈ s, z i • Ψ i) v, v⟫_ℂ := by
+  let M := ∑ i ∈ s, ‖Ψ i‖
+  have : 0 ≤ M := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  let δ := r / 2 / (M + 1)
+  have hδ : 0 < δ := by unfold δ; positivity
+  let R := 1 + δ
+  have hR : 0 < R := by unfold R; positivity
+  refine ⟨R, lt_add_of_pos_right _ hδ, fun z hz v ↦ ?_⟩
+  let y (i : ℕ) : ℂ := if i ∈ s then z i / R else 0
+  have hy (i) : ‖y i‖ ≤ 1 := by
+    by_cases hi : i ∈ s
+    · simpa [y, hi, norm_div, abs_of_pos hR] using (div_le_one hR).mpr (hz i)
+    · simp [y, hi]
+  let D := ∑ i ∈ s, y i • Ψ i
+  have hD : ‖D‖ ≤ M := (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
+    rw [norm_smul]
+    exact mul_le_of_le_one_left (norm_nonneg _) (hy i))
+  have he : A₀ + ∑ i ∈ s, z i • Ψ i = affineFamily A₀ Ψ y + (δ : ℂ) • D := by
+    rw [affineFamily_def, tsum_eq_sum (s := s) (fun i hi ↦ by simp [y, hi]), add_assoc]
+    congr 1
+    unfold D
+    conv_rhs => lhs; rw [← one_smul ℂ (∑ i ∈ s, y i • Ψ i)]
+    rw [← add_smul, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [smul_smul, ← Complex.ofReal_one, ← Complex.ofReal_add]
+    unfold y
+    rw [ite_eq_left hi, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr hR.ne')]
+  have hpert : ‖(δ : ℂ) • D‖ ≤ r / 2 := by
+    rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hδ]
+    exact (mul_le_mul_of_nonneg_left (hD.trans (le_add_of_nonneg_right zero_le_one))
+      hδ.le).trans_eq (div_mul_cancel₀ _ (by positivity))
+  have hb := (neg_le_abs _).trans (((δ : ℂ) • D).abs_re_inner_map_self_le_opNorm v)
+  have hh := h y hy v
+  rw [inner_re_symm] at hh
+  rw [he, add_apply, inner_add_left, map_add]
+  linarith [hb.trans (mul_le_mul_of_nonneg_right hpert (sq_nonneg ‖v‖))]
 
 /-- **Holomorphy on a polydisc.** Let `∑ⱼ ‖Ψⱼ‖ < ∞`, and let the real part of
 `T(z) = A₀ + ∑ⱼ zⱼ Ψⱼ` be coercive with constant `r > 0` at every `z` of the closed unit polydisc.

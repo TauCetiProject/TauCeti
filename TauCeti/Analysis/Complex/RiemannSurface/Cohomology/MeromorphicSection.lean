@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Meromorphic
 # Nonzero meromorphic sections of holomorphic vector bundles
 
 Let `V` be a nonzero holomorphic vector bundle of finite rank on a compact Hausdorff Riemann surface
-`X` with finite-dimensional `H¹`, for instance a line bundle
-(`TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one`), and let `p : X`.
-Along the staircase `V(p), V(2p), V(3p), …` some twist `V((n + 1) p)` has a nonzero global
+`X`, and let `p : X`. Since `H¹(X, 𝒪(V))` is finite-dimensional
+(`TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one`), along the
+staircase `V(p), V(2p), V(3p), …` some twist `V((n + 1) p)` has a nonzero global
 holomorphic section `t`
 (`TauCeti.holomorphicSectionCechCohomology.exists_ne_zero_iteratedPointTwist`).
 Read as a section of `V` through `TauCeti.iteratedPointTwistDiv`, it is a nonzero holomorphic
@@ -24,7 +24,7 @@ section of `V` over the complement of `p`. In the charts at `p` its coordinate i
 `t` divided by the `(n + 1)`-th power of the centred chart coordinate
 (`TauCeti.pointTwistCoord_pow_smul_trivializationAt_iteratedPointTwistDiv`), so it is meromorphic
 at `p` (`TauCeti.RiemannSurface.meromorphicAt_trivializationAt_iteratedPointTwistDiv`). Thus every
-such bundle has a nonzero meromorphic section, with its only pole at a prescribed point; for line
+such bundle has a nonzero meromorphic section with no poles outside the prescribed point; for line
 bundles this is the step that makes an arbitrary holomorphic line bundle the sheaf of a divisor
 (Forster, §29).
 
@@ -55,15 +55,13 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
   [CompactSpace X] [T2Space X] [ContMDiffVectorBundle ω F V 𝓘(ℂ)]
 
 /-- **A holomorphic vector bundle has a nonzero meromorphic section.** On a compact Hausdorff
-Riemann surface, every nonzero holomorphic vector bundle `V` of finite rank with finite-dimensional
-`H¹` (for instance a line bundle, by
-`TauCeti.RiemannSurface.finiteDimensional_holomorphicSectionCechCohomology_one`) has, for every
+Riemann surface, every nonzero holomorphic vector bundle `V` of finite rank has, for every
 point `p`, a nonzero holomorphic section over the complement of `p` whose coordinate in the chart of
 `V` at `p` is meromorphic at `p`. It is a nonzero global section of a twist `V((n + 1) p)`
 (`TauCeti.holomorphicSectionCechCohomology.exists_ne_zero_iteratedPointTwist`) read as a section of
 `V`. -/
 theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDimensional ℂ F]
-    [FiniteDimensional ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) F V 1)] (p : X) :
+    (p : X) :
     ∃ s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj
         (op (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens X)),
       s ≠ 0 ∧
@@ -81,7 +79,7 @@ theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDime
       (op (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens X)) :=
     ofContMDiff (fun z ↦ iteratedPointTwistDiv F V p n z (extendSectionByZero ⇑t z))
       fun z ↦ (contMDiffAt_mk_subtype_iff _ _ (fun _ ↦ rfl) z).2
-        (contMDiffAt_iteratedPointTwistDiv_section z.property (hτ z))
+        ((contMDiffAt_iteratedPointTwist_section_iff_of_ne z.property).1 (hτ z))
   have hs (z : X) (hz : z ≠ p) :
       s ⟨z, hz⟩ = iteratedPointTwistDiv F V p n z (extendSectionByZero ⇑t z) :=
     ofContMDiff_apply _ _ _
@@ -94,7 +92,7 @@ theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDime
         ((congrArg (fun s ↦ s ⟨(z : X), hz⟩) h).trans (holomorphicSectionSheaf.zero_apply _))
     rw [holomorphicSectionSheaf.zero_apply]
     exact (extendSectionByZero_apply_coe ⇑t z).symm.trans
-      (iteratedPointTwistDiv_injective (F := F) (E := V) hz n (hz'.trans (map_zero _).symm))
+      ((iteratedPointTwistDiv_bijective (F := F) (E := V) hz n).1 (hz'.trans (map_zero _).symm))
   · refine (meromorphicAt_trivializationAt_iteratedPointTwistDiv (E := V)
       (τ := extendSectionByZero ⇑t) (meromorphicAt_of_eventually_mdifferentiableAt ?_)).congr ?_
     · filter_upwards

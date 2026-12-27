@@ -167,11 +167,11 @@ private theorem segmentDesc_cylinder_false
 `segmentSpanLeft f` and the lifted free-end inclusion `segmentSpanRight g`. -/
 theorem segmentIsPushout :
     IsPushout (segmentSpanLeft f) (segmentSpanRight g)
-      (TopCat.ofHom (ContinuousMap.comp (β := A) ((segment f g).vertexIncl false)
+      (TopCat.ofHom (ContinuousMap.comp (Y := A) ((segment f g).vertexIncl false)
         Homeomorph.ulift.toContinuousMap))
       (TopCat.ofHom (segmentMappingCylinderMap f g)) := by
   have h : segmentSpanLeft f ≫
-        TopCat.ofHom (ContinuousMap.comp (β := A) ((segment f g).vertexIncl false)
+        TopCat.ofHom (ContinuousMap.comp (Y := A) ((segment f g).vertexIncl false)
           Homeomorph.ulift.toContinuousMap) =
       segmentSpanRight g ≫ TopCat.ofHom (segmentMappingCylinderMap f g) := by
     apply TopCat.ext

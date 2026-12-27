@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.VectorField.Derivation
 public import TauCeti.Topology.Instances.AddCircle.Flow
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -44,6 +46,8 @@ the time-`(p⁻¹ * q) t` translation of `AddCircle q`.
   `∂_t`.
 * `AddCircle.contMDiff_timeVectorField`: `∂_t` is a `C^n` section of the tangent bundle for every
   `n`, including analytic.
+* `AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero`: on a product
+  `AddCircle p × N`, the circle direction `(∂_t, 0)` is a `C^n` vector field.
 * `AddCircle.isCompleteVectorField_timeVectorField`, `AddCircle.globalFlow_timeVectorField`:
   `∂_t` is complete, and its flow is the translation flow.
 * `AddCircle.diffeomorphAddCircle_translationFlow`: the rescalings intertwine the translation
@@ -107,6 +111,20 @@ theorem contMDiff_timeVectorField {n : ℕ∞ω} :
   -- Both sides are `⟨↑t, 1⟩`: `ContinuousLinearMap.id ℝ ℝ 1` is `1` by definition, but `simp`
   -- cannot rewrite it inside the tangent-bundle point, whose fibre is `TangentSpace 𝓘(ℝ) ↑t`.
   rfl
+
+/-- On a product `AddCircle p × N`, the circle direction `(∂_t, 0)`, the vector `(1, 0)` at every
+point, is a `C^n` vector field for every `n`, including analytic. -/
+theorem contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero {n : ℕ∞ω} {F G N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+    [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N] :
+    ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent n fun q : AddCircle p × N ↦
+      (⟨q, (TauCeti.Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)⟩ :
+        TangentBundle (𝓘(ℝ).prod J) (AddCircle p × N)) :=
+  (TauCeti.Manifold.contMDiff_prodVectorField (contMDiff_timeVectorField p)
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J))).congr fun q ↦
+      congrArg (Bundle.TotalSpace.mk q)
+        ((TauCeti.Manifold.tangentSpaceProdEquiv q).symm_apply_eq.2 <| by
+          rw [TauCeti.Manifold.tangentSpaceProdEquiv_prodVectorField, timeVectorField_apply])
 
 /-- The unit vector field `∂_t` of the circle is complete. -/
 theorem isCompleteVectorField_timeVectorField : TauCeti.IsCompleteVectorField (timeVectorField p) :=

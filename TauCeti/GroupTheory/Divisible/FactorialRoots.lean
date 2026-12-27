@@ -63,24 +63,26 @@ theorem pow_succ_factorial_eq {y : ℕ → M} {x : M} (h0 : y 0 = x)
   simpa [h0] using pow_succ_factorial_div_succ_factorial_eq hy (Nat.zero_le n)
 
 /-- The compatible system of factorial roots of `x` in an `ℕ`-rootable monoid, obtained by taking
-roots one after the other: `factorialRoots x 0 = x`, and `factorialRoots x (n + 1)` is the chosen
-`(n + 1)`-th root `RootableBy.root` of `factorialRoots x n`. -/
-noncomputable def factorialRoots [RootableBy M ℕ] (x : M) : ℕ → M
+roots one after the other: `factorialRoots x 0 = x`, and `factorialRoots x (n + 1)` is an
+`(n + 1)`-th root of `factorialRoots x n`, chosen with `Classical.choose`. -/
+noncomputable def factorialRoots [IsRootableBy M ℕ] (x : M) : ℕ → M
   | 0 => x
-  | n + 1 => RootableBy.root (factorialRoots x n) (n + 1)
+  | n + 1 => Classical.choose (IsRootableBy.exists_root (factorialRoots x n) n.succ_ne_zero)
 
 @[simp]
-theorem factorialRoots_zero [RootableBy M ℕ] (x : M) : factorialRoots x 0 = x := by
+theorem factorialRoots_zero [IsRootableBy M ℕ] (x : M) : factorialRoots x 0 = x := by
   rw [factorialRoots]
 
-/-- The term of `factorialRoots x` at level `n + 1` is the root chosen by `RootableBy.root`. -/
-theorem factorialRoots_succ [RootableBy M ℕ] (x : M) (n : ℕ) :
-    factorialRoots x (n + 1) = RootableBy.root (factorialRoots x n) (n + 1) := by
+/-- The term of `factorialRoots x` at level `n + 1` is the root chosen by `Classical.choose`. -/
+theorem factorialRoots_succ [IsRootableBy M ℕ] (x : M) (n : ℕ) :
+    factorialRoots x (n + 1) =
+      Classical.choose (IsRootableBy.exists_root (factorialRoots x n) n.succ_ne_zero) := by
   rw [factorialRoots]
 
 @[simp]
-theorem factorialRoots_succ_pow [RootableBy M ℕ] (x : M) (n : ℕ) :
+theorem factorialRoots_succ_pow [IsRootableBy M ℕ] (x : M) (n : ℕ) :
     factorialRoots x (n + 1) ^ (n + 1) = factorialRoots x n := by
-  rw [factorialRoots, RootableBy.root_cancel _ n.succ_ne_zero]
+  rw [factorialRoots_succ]
+  exact Classical.choose_spec (IsRootableBy.exists_root (factorialRoots x n) n.succ_ne_zero)
 
 end TauCeti

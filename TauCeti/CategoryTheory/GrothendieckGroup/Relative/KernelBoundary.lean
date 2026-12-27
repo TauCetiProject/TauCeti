@@ -136,7 +136,7 @@ private lemma DefectIso.tripleBiprod {x x' y y' : T ⊡ T} :
         (biprod.mapIso u u') (biprod.mapIso v v')) =
           BassK1.of (biprod.mapIso (defect u v) (defect u' v')) := by
       refine BassK1.of_congr (T.mapBiprod x.fst y.fst) ?_
-      dsimp only [defect, RelativeK0.tripleBiprod]
+      simp only [defect, RelativeK0.tripleBiprod, Functor.mapBiprodIso_def]
       have hf {A B A' B' : C} (f : A ⟶ A') (g : B ⟶ B') :
           T.map (biprod.map f g) ≫ T.map biprod.fst = T.map biprod.fst ≫ T.map f := by
         rw [← T.map_comp, ← T.map_comp, biprod.map_fst]
@@ -163,12 +163,12 @@ private lemma defectIso_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj
   have := preservesBinaryBiproducts_of_preservesBiproducts T
   refine ⟨Iso.refl _, biprod.braiding Q S, ?_⟩
   let e : T.obj (Q ⊞ Q) ≅ T.obj (P ⊞ Q) :=
-    T.mapBiprod Q Q ≪≫ biprod.mapIso α.symm (Iso.refl _) ≪≫ (T.mapBiprod P Q).symm
+    Functor.mapBiprodIso α.symm (Iso.refl (T.obj Q))
   have he : defect (x := tripleBiprod T ⟨P, Q, α⟩ ⟨Q, S, β⟩)
       (y := tripleBiprod T ⟨P, S, α ≪≫ β⟩ ⟨Q, Q, Iso.refl _⟩) (Iso.refl _)
       (biprod.braiding Q S) = e.symm ≪≫ T.mapIso (biprod.braiding Q Q) ≪≫ e := by
     ext
-    dsimp only [defect, RelativeK0.tripleBiprod, e]
+    simp only [defect, RelativeK0.tripleBiprod, e, Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
       simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Functor.mapIso_hom,
         biprod.mapIso_hom, biprod.mapIso_inv, Iso.refl_hom, Iso.refl_inv, Category.assoc,
@@ -206,8 +206,8 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
 identifications `T (X ⊞ S) ≅ T X ⊞ T S`. -/
 theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj Q) :
     (of ⟨P, Q, α⟩ : RelativeK0.{w} T) = 0 ↔ ∃ (S : C) (g : Q ⊞ S ≅ P ⊞ S),
-      BassK1.of (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm ≪≫
-        T.mapIso g) ∈ (BassK1.map T).range := by
+      BassK1.of (Functor.mapBiprodIso α (Iso.refl (T.obj S)) ≪≫ T.mapIso g) ∈
+        (BassK1.map T).range := by
   refine ⟨fun h ↦ ?_, fun ⟨S, g, z, hz⟩ ↦ ?_⟩
   · rw [← of_refl (T := T) P] at h
     obtain ⟨S, S', u, v, hd⟩ := (defectTripleCongruence T).exists_r_of_of_eq h
@@ -216,25 +216,20 @@ theorem of_eq_zero_iff_exists_bassK1_mem_range {P Q : C} (α : T.obj P ≅ T.obj
     let v' : Q ⊞ S ≅ P ⊞ S' := v
     refine ⟨S, v' ≪≫ u'.symm, ?_⟩
     -- The defect of `(u, v)` is `(α ⊞ 1_S)`, followed by `T v` and the return along `T u⁻¹`.
-    have he : BassK1.of (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-        (T.mapBiprod Q S).symm ≪≫ T.mapIso (v' ≪≫ u'.symm)) = BassK1.of (defect u v) := by
+    have he : BassK1.of (Functor.mapBiprodIso α (Iso.refl (T.obj S)) ≪≫
+        T.mapIso (v' ≪≫ u'.symm)) = BassK1.of (defect u v) := by
       refine congrArg BassK1.of ?_
       rw [Functor.mapIso_trans, defect, tripleBiprod_refl_iso]
       ext
-      dsimp only [tripleBiprod]
-      simp only [Iso.trans_hom, Iso.symm_hom, Iso.refl_inv, Category.id_comp, Category.assoc]
+      simp only [tripleBiprod]
+      simp only [Iso.trans_hom, Iso.symm_hom, Iso.refl_inv, Category.id_comp]
       -- The two sides differ only in writing `u` and `v` as `u'` and `v'`.
       rfl
     rw [he]
     exact hd
   · -- After adding `(S, 1, S)`, the isomorphism `T g` turns `(P, α, Q)` into the triple of an
     -- automorphism, whose class is the boundary of a class coming from `K₁ᴮ(C)`.
-    have he : T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm =
-        (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm ≪≫
-          T.mapIso g) ≪≫ T.mapIso g.symm := by
-      ext
-      simp
-    rw [← of_biprod_refl α S, he, of_trans, of_mapIso, add_zero, ← boundary_of_obj, ← hz,
+    rw [← of_biprod_refl_trans_mapIso α S g, ← boundary_of_obj, ← hz,
       boundary_bassK1Map_eq_zero]
 
 variable (T) in
@@ -248,7 +243,7 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   · -- Without objects the Bass group is zero.
     refine ⟨0, ?_⟩
     have h : AddMonoidHom.id (BassK1 D) = 0 := BassK1.hom_ext fun {X} _ ↦ (IsEmpty.false X).elim
-    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, AddMonoidHom.zero_apply]
+    rw [map_zero, ← AddMonoidHom.id_apply (BassK1 D) z, h, zero_apply]
   obtain ⟨X, α, rfl⟩ := BassK1.exists_eq_of z
   obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso T X
   rw [boundary_of e, of_eq_zero_iff_exists_bassK1_mem_range] at hz
@@ -257,8 +252,7 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   have hc := BassK1.of_conjugate (T.mapBiprod P S).symm
     (biprod.mapIso (e.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ e) (Iso.refl _))
   rw [Iso.symm_symm_eq] at hc
-  rw [map_sub, hy, BassK1.map_of, ← Iso.trans_assoc, ← Iso.trans_assoc, BassK1.of_trans,
-    Iso.trans_assoc, hc]
+  rw [map_sub, hy, BassK1.map_of, BassK1.of_trans, Functor.mapBiprodIso_def, hc]
   simp
 
 end Criterion

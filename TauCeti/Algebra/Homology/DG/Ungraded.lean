@@ -116,6 +116,10 @@ structure IsUngradedDGRightModule [AddCommGroup M] [Module R M] [Module Aᵐᵒ�
 
 namespace IsUngradedDGAlgebra
 
+/-- The zero map is a differential on any algebra. -/
+@[simp]
+theorem zero : IsUngradedDGAlgebra (0 : A →ₗ[R] A) := ⟨by simp, by simp⟩
+
 variable {d : A →ₗ[R] A}
 
 /-- The differential of an ungraded differential algebra kills the unit. -/

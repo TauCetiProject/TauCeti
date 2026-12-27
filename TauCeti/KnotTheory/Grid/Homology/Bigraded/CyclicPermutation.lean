@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.RestrictScalars.OfAlgEquiv
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.CyclicPermutation
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Basic
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Collapsed
 public import TauCeti.KnotTheory.Grid.Homology.CyclicPermutation
 
 /-!
@@ -23,6 +25,12 @@ commutative rings of characteristic two. As in the chain and homology bigradings
 of components ensures integral Alexander degrees. No knot hypothesis or field assumption is
 needed.
 
+For a diagram with any number of components the two equivalences also identify each homogeneous
+piece of the (`O`-Maslov, collapsed Alexander) bigrading of `GH⁻`
+(`TauCeti.GridDiagram.unblockedHomologyRelabelRowsFinRotateEquiv_mem_collapsedBigradedPiece_iff`,
+`TauCeti.GridDiagram.unblockedHomologyRelabelColumnsFinRotateEquiv_mem_collapsedBigradedPiece_iff`);
+for an odd number of components the knot-normalized statements are derived from these.
+
 ## References
 
 Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Sections 4.3, 4.6 and Chapter 5.
@@ -33,6 +41,42 @@ The underlying equivalences are `GridDiagram.unblockedHomologyRelabelRowsFinRota
 public section
 
 open MvPolynomial
+
+namespace TauCeti.GridDiagram
+
+variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
+
+/-- The specified row-move homology equivalence identifies every homogeneous piece of the
+(`O`-Maslov, collapsed Alexander) bigrading. -/
+@[simp]
+theorem unblockedHomologyRelabelRowsFinRotateEquiv_mem_collapsedBigradedPiece_iff
+    {g : ℤ × ℤ} {y : G.unblockedHomology R} :
+    G.unblockedHomologyRelabelRowsFinRotateEquiv R y ∈
+        ((G.relabelRows (finRotate n)).collapsedBigradedUnblockedHomologyGrading R).piece g ↔
+      y ∈ (G.collapsedBigradedUnblockedHomologyGrading R).piece g :=
+  G.unblockedHomologyEquiv_mem_collapsedBigradedPiece_iff R _
+    (GridChain.relabelRowsEquiv (finRotate n))
+    (G.unblockedDifferential_relabelRows_finRotate_apply R)
+    (G.unblockedHomologyRelabelRowsFinRotateEquiv R)
+    (G.unblockedHomologyRelabelRowsFinRotateEquiv_unblockedHomologyClass R)
+    (fun _ _ => G.relabelRowsEquiv_mem_collapsedBigradedChainMinusPiece_iff R)
+
+/-- The specified column-move homology equivalence identifies every homogeneous piece of the
+(`O`-Maslov, collapsed Alexander) bigrading. -/
+@[simp]
+theorem unblockedHomologyRelabelColumnsFinRotateEquiv_mem_collapsedBigradedPiece_iff
+    {g : ℤ × ℤ} {y : G.unblockedHomology R} :
+    G.unblockedHomologyRelabelColumnsFinRotateEquiv R y ∈
+        ((G.relabelColumns (finRotate n)).collapsedBigradedUnblockedHomologyGrading R).piece g ↔
+      y ∈ (G.collapsedBigradedUnblockedHomologyGrading R).piece g :=
+  G.unblockedHomologyEquiv_mem_collapsedBigradedPiece_iff R _
+    (GridChain.relabelColumnsRenameEquiv R (finRotate n))
+    (G.unblockedDifferential_relabelColumns_finRotate_apply R)
+    (G.unblockedHomologyRelabelColumnsFinRotateEquiv R)
+    (G.unblockedHomologyRelabelColumnsFinRotateEquiv_unblockedHomologyClass R)
+    (fun _ _ => G.relabelColumnsRenameEquiv_mem_collapsedBigradedChainMinusPiece_iff R)
+
+end TauCeti.GridDiagram
 
 namespace TauCeti.OddComponentGridDiagram
 
@@ -56,15 +100,10 @@ theorem unblockedHomologyRelabelRowsFinRotateEquiv_mem_bigradedPiece_iff
     G.val.unblockedHomologyRelabelRowsFinRotateEquiv R y ∈
         bigradedUnblockedHomologyPiece Gᵣ R g ↔
       y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  refine G.unblockedHomologyEquiv_mem_bigradedPiece_iff R Gᵣ
-    (GridChain.relabelRowsEquiv (finRotate n))
-    (G.val.unblockedDifferential_relabelRows_finRotate_apply R)
-    (G.val.unblockedHomologyRelabelRowsFinRotateEquiv R)
-    (G.val.unblockedHomologyRelabelRowsFinRotateEquiv_unblockedHomologyClass R) ?_
-  have hG : G.relabelRows (finRotate n) = Gᵣ := Subtype.ext (G.val_relabelRows _)
-  intro g c
-  rw [← hG]
-  exact G.relabelRowsEquiv_mem_bigradedChainMinusPiece_iff R
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq,
+    ← collapsedBigradedUnblockedHomologyGrading_piece_add_eq]
+  simp only [GridDiagram.componentCount_relabelRows]
+  exact G.val.unblockedHomologyRelabelRowsFinRotateEquiv_mem_collapsedBigradedPiece_iff R
 
 /-- The specified column-move homology equivalence identifies every Maslov--Alexander piece. -/
 @[simp]
@@ -73,15 +112,10 @@ theorem unblockedHomologyRelabelColumnsFinRotateEquiv_mem_bigradedPiece_iff
     G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R y ∈
         bigradedUnblockedHomologyPiece Gc R g ↔
       y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  refine G.unblockedHomologyEquiv_mem_bigradedPiece_iff R Gc
-    (GridChain.relabelColumnsRenameEquiv R (finRotate n))
-    (G.val.unblockedDifferential_relabelColumns_finRotate_apply R)
-    (G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R)
-    (G.val.unblockedHomologyRelabelColumnsFinRotateEquiv_unblockedHomologyClass R) ?_
-  have hG : G.relabelColumns (finRotate n) = Gc := Subtype.ext (G.val_relabelColumns _)
-  intro g c
-  rw [← hG]
-  exact G.relabelColumnsRenameEquiv_mem_bigradedChainMinusPiece_iff R
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq,
+    ← collapsedBigradedUnblockedHomologyGrading_piece_add_eq]
+  simp only [GridDiagram.componentCount_relabelColumns]
+  exact G.val.unblockedHomologyRelabelColumnsFinRotateEquiv_mem_collapsedBigradedPiece_iff R
 
 /-- Cyclic row permutation gives a specified linear equivalence in each bidegree of `GH⁻`. -/
 noncomputable def bigradedUnblockedHomologyRelabelRowsFinRotateEquiv (g : ℤ × ℤ) :
@@ -119,16 +153,11 @@ noncomputable def bigradedUnblockedHomologyRelabelColumnsFinRotateEquiv (g : ℤ
     (fun _ => (G.unblockedHomologyRelabelColumnsFinRotateEquiv_mem_bigradedPiece_iff R).symm)
   map_add' x y := Subtype.ext
     ((G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).map_add x y)
-  map_smul' r y := Subtype.ext (by
-    have hr : ((renameEquiv R (finRotate n)).toRingEquiv :
-        MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R)
-          (algebraMap R (MvPolynomial (Fin n) R) r) =
-        algebraMap R (MvPolynomial (Fin n) R) r :=
-      (renameEquiv R (finRotate n)).commutes r
-    have h := (G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).map_smulₛₗ
-      (algebraMap R (MvPolynomial (Fin n) R) r) y
-    rw [hr, algebraMap_smul, algebraMap_smul] at h
-    exact h)
+  map_smul' r y := Subtype.ext <| by
+    have h :=
+      (G.val.unblockedHomologyRelabelColumnsFinRotateEquiv R).restrictScalarsOfAlgEquiv.map_smul r y
+    rw [LinearEquiv.coe_restrictScalarsOfAlgEquiv] at h
+    exact h
 
 /-- On underlying classes the column-piece equivalence is the original column equivalence. -/
 @[simp]

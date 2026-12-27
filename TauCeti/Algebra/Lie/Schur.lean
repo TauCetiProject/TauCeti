@@ -90,15 +90,21 @@ variable [AddCommGroup M] [Module R M] [LieRingModule L M]
 variable [AddCommGroup N] [Module R N] [LieRingModule L N]
 variable [_root_.LieModule.IsIrreducible R L M] [_root_.LieModule.IsIrreducible R L N]
 
+omit [_root_.LieModule.IsIrreducible R L N] in
+/-- A nonzero Lie module morphism with irreducible source is injective over any commutative
+ring. No irreducibility of the target or finite-dimensionality is required. -/
+theorem injective_of_ne_zero {f : M →ₗ⁅R,L⁆ N} (hf : f ≠ 0) : Function.Injective f := by
+  rw [← LieModuleHom.ker_eq_bot]
+  refine (IsSimpleOrder.eq_bot_or_eq_top f.ker).resolve_right fun h ↦ hf ?_
+  ext m
+  simpa using LieModuleHom.mem_ker.1 (h ▸ LieSubmodule.mem_top m)
+
 /-- **Schur's lemma for Lie modules, in its bijectivity form**: a nonzero morphism between
 irreducible Lie modules is bijective. Its kernel is a Lie submodule of `M` other than `⊤` and its
 range is a Lie submodule of `N` other than `⊥`, and irreducibility leaves no other option. -/
 theorem bijective_of_ne_zero {f : M →ₗ⁅R,L⁆ N} (hf : f ≠ 0) : Function.Bijective f := by
   constructor
-  · rw [← LieModuleHom.ker_eq_bot]
-    refine (IsSimpleOrder.eq_bot_or_eq_top f.ker).resolve_right fun h ↦ hf ?_
-    ext m
-    simpa using LieModuleHom.mem_ker.1 (h ▸ LieSubmodule.mem_top m)
+  · exact injective_of_ne_zero hf
   · rw [← LieModuleHom.range_eq_top]
     refine (IsSimpleOrder.eq_bot_or_eq_top f.range).resolve_left fun h ↦ hf ?_
     ext m

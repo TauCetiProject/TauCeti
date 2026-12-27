@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.LocalPowers
+import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import TauCeti.Analysis.Normed.Field.Powers
 
 /-!
 # The index of the finite ideles that are `n`-th powers at finitely many places
@@ -26,6 +28,8 @@ in `S`.
   that are `n`-th powers at the places of `S` have index at most `n ^ (2 #S + [K : ℚ])`.
 * `IsDedekindDomain.FiniteAdeleRing.instFiniteIndexLocalPowerSubgroup`: for `n ≠ 0` they have
   finite index.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_localPowerSubgroup`: for a finite set `W` of finite
+  places and `n ≠ 0`, `localPowerSubgroup K W n` is open in `𝔸_{K,f}^×`.
 
 ## References
 
@@ -62,5 +66,22 @@ instance instFiniteIndexLocalPowerSubgroup (S : Finset (HeightOneSpectrum (𝓞 
   intro v _
   rw [← Subgroup.index_eq_card]
   exact Subgroup.FiniteIndex.index_ne_zero
+
+/-- For a finite set `W` of finite places of a number field `K` and `n ≠ 0`, the finite ideles
+that are `n`-th powers at every place of `W` form an open subgroup of `𝔸_{K,f}^×`. -/
+theorem isOpen_localPowerSubgroup {W : Set (HeightOneSpectrum (𝓞 K))} (hW : W.Finite)
+    {n : ℕ} (hn : n ≠ 0) :
+    IsOpen (localPowerSubgroup K W n : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
+  have hcoe : (localPowerSubgroup K W n : Set (FiniteAdeleRing (𝓞 K) K)ˣ) =
+      ⋂ v ∈ W, unitsProj K v ⁻¹'
+        ((powMonoidHom n : (v.adicCompletion K)ˣ →* _).range : Set (v.adicCompletion K)ˣ) := by
+    ext x
+    simp [mem_localPowerSubgroup_iff]
+  rw [hcoe]
+  refine hW.isOpen_biInter fun v _ ↦ ?_
+  refine (TauCeti.isOpen_range_powMonoidHom_units (K := v.adicCompletion K) ?_).preimage
+    (continuous_unitsProj v)
+  rw [← map_natCast (algebraMap K (v.adicCompletion K))]
+  exact (_root_.map_ne_zero _).mpr (Nat.cast_ne_zero.mpr hn)
 
 end IsDedekindDomain.FiniteAdeleRing

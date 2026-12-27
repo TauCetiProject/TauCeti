@@ -33,6 +33,7 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
   coordinates, with coefficients cast to any ring.
 * `RootPairing.Base.actsBy_weylGroupToMatrix`: the integer matrix of a Weyl-group element
   describes its action on the simple roots.
+* `RootPairing.Base.weylGroupToMatrix_injective`: the integer matrix representation is faithful.
 * `RootPairing.Base.actsBy_wordProd`: a word in the simple reflections acts by the product of the
   corresponding reflection matrices.
 * `RootPairing.Base.ActsBy.orderOf_eq`: if `w` acts by `W`, then `orderOf w = orderOf W`.
@@ -48,6 +49,8 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
 * `RootPairing.Base.orderOf_wordProd_of_cartanMatrix_eq`: for a base whose Cartan matrix is `A` up
   to a relabelling `e`, the Coxeter element spelled in the order `e` has the order of
   `coxeterElement A`.
+* `RootPairing.Base.exists_weylGroupToMatrix_eq_reindex`: two Weyl groups whose bases have the
+  same Cartan matrix up to relabelling act by the same integer matrices.
 -/
 
 public section
@@ -186,6 +189,14 @@ theorem actsBy_weylGroupToMatrix [CharZero R] (b : P.Base) (w : P.weylGroup) :
   simpa only [weylGroupToMatrix_apply, ← Int.coe_castRingHom, Int.castRingHom_int,
     RingHom.id_apply] using actsBy_rootCoefficients b w j
 
+/-- **The integer matrix representation of the Weyl group is faithful.** -/
+theorem weylGroupToMatrix_injective [CharZero R] [Finite ι] [IsDomain R] (b : P.Base) :
+    Function.Injective (b.weylGroupToMatrix ℤ) := by
+  intro v w h
+  refine inv_mul_eq_one.1 (ActsBy.eq_one (b := b) ?_)
+  have h₁ := actsBy_weylGroupToMatrix b (v⁻¹ * w)
+  rwa [map_mul, ← h, ← map_mul, inv_mul_cancel, map_one] at h₁
+
 /-- If `w` acts by the integer matrix `W`, then `w` and `W` have the same order. -/
 theorem ActsBy.orderOf_eq [CharZero R] [Finite ι] [IsDomain R] {b : P.Base}
     {w : P.weylGroup} {W : Matrix b.support b.support ℤ} (h : ActsBy b w W) :
@@ -309,6 +320,28 @@ theorem orderOf_wordProd_of_cartanMatrix_eq [CharZero R] [Finite ι] [IsDomain R
   rw [(actsBy_wordProd b _).orderOf_eq, prod_reflMatrix_eq b A e hA]
   exact orderOf_injective (reindexAlgEquiv ℤ ℤ e.symm).toRingEquiv.toMulEquiv.toMonoidHom
     (reindexAlgEquiv ℤ ℤ e.symm).injective _
+
+/-- **Weyl groups with the same Cartan matrix act by the same integer matrices.** Let `e`
+identify the simple roots of a base `b` of `P` with those of a base `b₂` of `P₂`, compatibly
+with their Cartan matrices; the two root pairings may have different coefficient rings. Then
+the integer matrix by which an element of the Weyl group of `P` acts on the simple roots of `b`,
+relabelled along `e`, is the integer matrix of an element of the Weyl group of `P₂`. -/
+theorem exists_weylGroupToMatrix_eq_reindex [CharZero R] [Finite ι] [IsDomain R] [P.IsReduced]
+    {ι₂ R₂ M₂ N₂ : Type*} [DecidableEq ι₂] [CommRing R₂] [CharZero R₂] [AddCommGroup M₂]
+    [Module R₂ M₂] [AddCommGroup N₂] [Module R₂ N₂] {P₂ : RootPairing ι₂ R₂ M₂ N₂}
+    [P₂.IsCrystallographic] (b : P.Base) (b₂ : P₂.Base) (e : b.support ≃ b₂.support)
+    (he : ∀ i j, b₂.cartanMatrix (e i) (e j) = b.cartanMatrix i j) (w : P.weylGroup) :
+    ∃ w₂ : P₂.weylGroup,
+      b₂.weylGroupToMatrix ℤ w₂ = reindexAlgEquiv ℤ ℤ e (b.weylGroupToMatrix ℤ w) := by
+  obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
+  refine ⟨wordProd P₂ b₂ (l.map e), ?_⟩
+  -- The Cartan matrix of `b₂` is that of `b` relabelled along `e`, and so are its simple
+  -- reflection matrices (`Matrix.reflMatrix_submatrix`).
+  have hC : b₂.cartanMatrix = reindex e e b.cartanMatrix := by
+    ext i j; simpa using he (e.symm i) (e.symm j)
+  rw [(actsBy_weylGroupToMatrix b₂ _).unique (actsBy_wordProd b₂ _),
+    (actsBy_weylGroupToMatrix b _).unique (actsBy_wordProd b _), hC]
+  simp [map_list_prod, Function.comp_def, reflMatrix_submatrix]
 
 end RootPairing.Base
 

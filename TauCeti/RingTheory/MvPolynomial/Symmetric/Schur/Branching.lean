@@ -121,13 +121,13 @@ theorem weight_eq_mapDomain_add_single (T : BoundedSSYT (n + 1) μ) (hν : restr
   ext i
   induction i using Fin.lastCases with
   | last =>
-    rw [Finsupp.add_apply, Finsupp.single_eq_same,
+    rw [add_apply, Finsupp.single_eq_same,
       Finsupp.mapDomain_of_notMem_range _ _
         (by rintro ⟨j, hj⟩; exact absurd hj (Fin.castSucc_lt_last j).ne),
       zero_add]
   | cast j =>
     have hne : Fin.castSucc j ≠ Fin.last n := (Fin.castSucc_lt_last j).ne
-    rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective n),
+    rw [add_apply, Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective n),
       Finsupp.single_eq_of_ne hne, add_zero, weight_restrict T hν j]
 
 /-- **The weight-refined branching rule for tableaux.**  The tableaux of shape `μ` in the letters

@@ -45,6 +45,8 @@ additivity of length and closure of Noetherian objects under extensions.
 
 * `CategoryTheory.ShortComplex.homologyPresentation_mapsTo`: naturality of the presentation in
   morphisms of short complexes.
+* `CategoryTheory.ShortComplex.π_trans_homologyPresentation`: the projection of the presentation
+  of the homology inside an object in which `S.X₂` is itself presented.
 
 ## References
 
@@ -113,6 +115,31 @@ lemma π_homologyPresentation' :
       S.kernelSubobjectIsoCycles.hom ≫ S.homologyπ :=
   TauCeti.SubquotientPresentation.π_ofEpi' _ _ _
 
+/-- A presentation `P` of `S.X₂` inside `A` maps the larger subobject of the presentation of the
+homology of `S` inside `A` into the cycles of `S`. -/
+@[reassoc (attr := simp)]
+lemma ofLE_trans_homologyPresentation_π_g {A : C}
+    (P : TauCeti.SubquotientPresentation A S.X₂) :
+    ofLE _ _ (P.trans_Z_le S.homologyPresentation) ≫ P.π ≫ S.g = 0 := by
+  rw [← Category.assoc, ← kernelSubobject_factors_iff, ← P.factors_preimage_iff, ofLE_arrow]
+  exact factors_self _
+
+/-- The projection of the presentation of the homology of `S` inside an object `A`, obtained from a
+presentation `P` of `S.X₂` inside `A`: restrict the projection of `P` to the preimage of the
+cycles, and take homology classes. -/
+lemma π_trans_homologyPresentation {A : C} (P : TauCeti.SubquotientPresentation A S.X₂) :
+    (P.trans S.homologyPresentation).π =
+      S.liftCycles (ofLE _ _ (P.trans_Z_le S.homologyPresentation) ≫ P.π)
+        (by simp) ≫ S.homologyπ := by
+  have h : P.preimageπ (kernelSubobject S.g) ≫ S.kernelSubobjectIsoCycles.hom =
+      S.liftCycles (ofLE _ _ (P.preimage_le_Z (kernelSubobject S.g)) ≫ P.π)
+        (by rw [← P.preimageπ_arrow, Category.assoc, kernelSubobject_arrow_comp, comp_zero]) := by
+    simp [← cancel_mono S.iCycles]
+  rw [TauCeti.SubquotientPresentation.π_trans, π_homologyPresentation]
+  -- The cycles appear as `kernelSubobject S.g` or as `S.homologyPresentation.Z`, which are equal by
+  -- definition (`homologyPresentation_Z`).
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ S.homologyπ) h)
+
 /-- A morphism of short complexes maps the presentation of the homology of its source to that of
 its target, through its middle component and over the induced morphism in homology. -/
 lemma homologyPresentation_mapsTo {S' : ShortComplex C} (α : S ⟶ S') :
@@ -131,7 +158,7 @@ along `(S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf`. -/
 lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
     S.homologyPresentation = (TauCeti.SubquotientPresentation.refl S.X₂).mapIso
       ((S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf) := by
-  refine TauCeti.SubquotientPresentation.ext (by simp [hf]) (by simp [hg]) ?_
+  refine TauCeti.SubquotientPresentation.ext (by simp [hg]) ?_
   calc S.homologyPresentation.π
       = S.homologyPresentation.Z.arrow ≫ (S.cyclesIsoX₂ hg).inv ≫ S.homologyπ := by
         rw [π_homologyPresentation', ← Category.assoc, ← Category.assoc]
@@ -142,6 +169,33 @@ lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
         rw [TauCeti.SubquotientPresentation.π_mapIso', TauCeti.SubquotientPresentation.π_refl,
           Subobject.ofLE_comp_ofLE_assoc, Subobject.ofLE_arrow_assoc]
         simp [asIsoHomologyπ_hom]
+
+/-- Two short complexes with the same middle object `A` and the same kernel in it present their
+homologies by the same presentation inside `A`, up to an isomorphism `e` of the homologies that
+sends the class of a cycle to its class. -/
+lemma homologyPresentation_mapIso_eq {A X₁ X₃ X₁' X₃' : C} {f : X₁ ⟶ A} {g : A ⟶ X₃}
+    {f' : X₁' ⟶ A} {g' : A ⟶ X₃'} (w : f ≫ g = 0) (w' : f' ≫ g' = 0)
+    (e : (ShortComplex.mk f g w).homology ≅ (ShortComplex.mk f' g' w').homology)
+    (hZ : kernelSubobject g = kernelSubobject g')
+    (he : ∀ h : (ShortComplex.mk f g w).iCycles ≫ g' = 0,
+      (ShortComplex.mk f g w).homologyπ ≫ e.hom =
+        (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h ≫
+          (ShortComplex.mk f' g' w').homologyπ) :
+    (ShortComplex.mk f g w).homologyPresentation.mapIso e =
+      (ShortComplex.mk f' g' w').homologyPresentation := by
+  have h : (ShortComplex.mk f g w).iCycles ≫ g' = 0 := by
+    rw [← kernelSubobject_factors_iff, ← hZ, kernelSubobject_factors_iff]
+    exact (ShortComplex.mk f g w).iCycles_g
+  have hk : (ShortComplex.mk f g w).kernelSubobjectIsoCycles.hom ≫
+      (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h =
+        ofLE _ _ hZ.le ≫ (ShortComplex.mk f' g' w').kernelSubobjectIsoCycles.hom := by
+    simp [← cancel_mono (ShortComplex.mk f' g' w').iCycles]
+  refine TauCeti.SubquotientPresentation.ext hZ ?_
+  rw [TauCeti.SubquotientPresentation.π_mapIso, π_homologyPresentation, π_homologyPresentation]
+  -- The cycles appear as `kernelSubobject _` or as `(homologyPresentation _).Z`, which are equal by
+  -- definition (`homologyPresentation_Z`).
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (he h)).trans ((reassoc_of% hk) (homologyπ _)))
 
 /-- Naturality of `homologyPresentation`: the induced map is `ShortComplex.homologyMap φ`. -/
 lemma mapInduced_homologyPresentation {S S' : ShortComplex C} (φ : S ⟶ S') :
@@ -156,24 +210,25 @@ variable {S : ShortComplex C} (hS : S.ShortExact)
 include hS
 
 /-- For a short exact sequence `S`, the subobjects of `S.X₂` below the kernel of `S.g` are the
-subobjects of `S.X₁`: by exactness that kernel is the subobject represented by `S.f`. -/
+subobjects of `S.X₁`. By exactness that kernel is the subobject represented by `S.f`, so this is the
+correspondence theorem for the presentation `TauCeti.SubquotientPresentation.ofMono S.f` of `S.X₁`
+inside `S.X₂`. -/
 noncomputable def subobjectIicOrderIso : Set.Iic (kernelSubobject S.g) ≃o Subobject S.X₁ :=
   haveI := hS.mono_f
-  (subobjectOrderIso _).symm.trans <| mapIsoToOrderIso <| isoOfEqMk _ S.f <| by
-    rw [← imageSubobject_mono]
-    exact (S.exact_iff_image_eq_kernel.1 hS.exact).symm
+  (Set.orderIsoOfEq _ _ (by
+    rw [TauCeti.SubquotientPresentation.ofMono_B, TauCeti.SubquotientPresentation.ofMono_Z,
+      Set.Icc_bot, ← imageSubobject_mono, S.exact_iff_image_eq_kernel.1 hS.exact])).trans
+    (TauCeti.SubquotientPresentation.ofMono S.f).orderIso.symm
 
 /-- For a short exact sequence `S`, the subobjects of `S.X₂` above the kernel of `S.g` are the
-subobjects of `S.X₃`. This is the correspondence theorem for the presentation of `S.X₃` inside
-`S.X₂` by `kernelSubobject S.g ≤ ⊤` with projection `S.g`. -/
+subobjects of `S.X₃`. This is the correspondence theorem for the presentation
+`TauCeti.SubquotientPresentation.ofEpiTop S.g` of `S.X₃` inside `S.X₂`. -/
 noncomputable def subobjectIciOrderIso : Set.Ici (kernelSubobject S.g) ≃o Subobject S.X₃ :=
   haveI := hS.epi_g
   (Set.orderIsoOfEq _ _ (by
-    rw [TauCeti.SubquotientPresentation.ofEpi_B, TauCeti.SubquotientPresentation.ofEpi_Z,
+    rw [TauCeti.SubquotientPresentation.ofEpiTop_B, TauCeti.SubquotientPresentation.ofEpiTop_Z,
       Set.Icc_top])).trans
-    (TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
-      ((⊤ : Subobject S.X₂).arrow ≫ S.g)
-      (by rw [← pullback_bot, pullback_comp, pullback_bot])).orderIso.symm
+    (TauCeti.SubquotientPresentation.ofEpiTop S.g).orderIso.symm
 
 /-- A subobject `T` of `S.X₁` corresponds to its image `(Subobject.map S.f).obj T` in `S.X₂`. -/
 @[simp]
@@ -183,13 +238,10 @@ lemma coe_subobjectIicOrderIso_symm_apply (T : Subobject S.X₁) :
       (Subobject.map S.f).obj T := by
   have := hS.mono_f
   rw [subobjectIicOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
-  -- Unfold `subobjectOrderIso` and the inverse of `mapIsoToOrderIso`, which are images under
-  -- `(kernelSubobject S.g).arrow` and under the inverse of the isomorphism onto `S.X₁`.
-  change Subobject.mk (_ ≫ _) = _
-  rw [← Subobject.map_mk, mk_arrow]
-  change (Subobject.map _).obj ((Subobject.map _).obj T) = _
-  rw [← Subobject.map_comp]
-  simp only [isoOfEqMk_inv, ofMkLE_arrow]
+  -- `Set.orderIsoOfEq` does not change the underlying subobject.
+  change ((TauCeti.SubquotientPresentation.ofMono S.f).orderIso T).val = _
+  rw [TauCeti.SubquotientPresentation.coe_orderIso_apply,
+    TauCeti.SubquotientPresentation.preimage_ofMono]
 
 /-- A subobject `T` of `S.X₂` below the kernel of `S.g` corresponds to its pullback along `S.f`. -/
 @[simp]
@@ -207,14 +259,9 @@ lemma coe_subobjectIciOrderIso_symm_apply (T : Subobject S.X₃) :
   have := hS.epi_g
   rw [subobjectIciOrderIso, OrderIso.symm_trans_apply, OrderIso.symm_symm]
   -- `Set.orderIsoOfEq` does not change the underlying subobject.
-  change ((TauCeti.SubquotientPresentation.ofEpi (le_top : kernelSubobject S.g ≤ ⊤)
-    ((⊤ : Subobject S.X₂).arrow ≫ S.g) _).orderIso T).val = _
+  change ((TauCeti.SubquotientPresentation.ofEpiTop S.g).orderIso T).val = _
   rw [TauCeti.SubquotientPresentation.coe_orderIso_apply,
-    ← map_pullback_arrow_of_le (TauCeti.SubquotientPresentation.preimage_le_Z _ T),
-    TauCeti.SubquotientPresentation.pullback_Z_arrow_preimage,
-    TauCeti.SubquotientPresentation.π_ofEpi', pullback_comp, pullback_comp, ← pullback_comp,
-    ofLE_arrow]
-  exact map_pullback_arrow_of_le le_top
+    TauCeti.SubquotientPresentation.preimage_ofEpiTop]
 
 /-- A subobject `T` of `S.X₂` above the kernel of `S.g` corresponds to its image along `S.g`. -/
 @[simp]

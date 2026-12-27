@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
-# The tautological action of the diffeomorphism group
+# Group actions by diffeomorphisms
 
 The self-diffeomorphism group `M ≃ₘ^n⟮I, I⟯ M` acts on the underlying manifold by evaluation:
 `φ • x = φ x`. This file records that action, its faithfulness, and continuity in the point.
@@ -23,6 +24,9 @@ API relating the abstract group `Diff(M)` to the space it acts on: faithfulness 
 diffeomorphism with the permutation of `M` it induces, and continuity in the point records that
 each diffeomorphism acts by a homeomorphism.
 
+Conversely, whenever each element of a group acts by a `C^n` map, the action defines a
+homomorphism to the group of self-diffeomorphisms. No topology on the acting group is needed.
+
 ## Main definitions
 
 * `Diffeomorph.applyMulAction`: the `MulAction (M ≃ₘ^n⟮I, I⟯ M) M` with
@@ -31,6 +35,8 @@ each diffeomorphism acts by a homeomorphism.
 * `Diffeomorph.applyContinuousConstSMul`: each diffeomorphism acts continuously.
 * `Diffeomorph.applySubgroupContinuousConstSMul`: subgroups inherit continuity in the
   point.
+* `Diffeomorph.smulMonoidHom`: the homomorphism to the diffeomorphism group induced by an
+  action by `C^n` maps.
 
 ## Main statements
 
@@ -40,6 +46,8 @@ each diffeomorphism acts by a homeomorphism.
   of `f` consists of its iterates below the minimal period.
 * `Diffeomorph.apply_zpow_apply_of_invariant`: a function invariant under `f` is invariant under
   every integer power of `f`.
+* `Diffeomorph.contMDiff_apply_of_contMDiff_symm_apply`: a homomorphism `ρ` from a Lie group to a
+  diffeomorphism group is jointly smooth as `(g, x) ↦ ρ g x` once `(g, x) ↦ (ρ g)⁻¹ x` is.
 -/
 
 public section
@@ -51,7 +59,10 @@ namespace Diffeomorph
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+section Evaluation
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
 
 /-- The tautological action of the self-diffeomorphism group on the manifold by evaluation. -/
 instance applyMulAction : MulAction (M ≃ₘ^n⟮I, I⟯ M) M where
@@ -120,5 +131,50 @@ generic subgroup transfer for `ContinuousConstSMul`. -/
 abbrev applySubgroupContinuousConstSMul (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) :
     ContinuousConstSMul G M :=
   inferInstance
+
+end Evaluation
+
+section LieGroup
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {m n : ℕ∞ω}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H' G] [Group G] [LieGroup J n G]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **Smoothness of an action from smoothness of its inverses.** For a homomorphism `ρ` from a
+`C^n` Lie group `G` to the diffeomorphism group of `M`, if `(g, x) ↦ (ρ g)⁻¹ x` is jointly `C^n`
+then so is `(g, x) ↦ ρ g x`, since `ρ g = (ρ g⁻¹)⁻¹` and inversion on `G` is `C^n`. -/
+theorem contMDiff_apply_of_contMDiff_symm_apply {ρ : G →* (M ≃ₘ^m⟮I, I⟯ M)}
+    (hρ : ContMDiff (J.prod I) I n fun p : G × M ↦ (ρ p.1).symm p.2) :
+    ContMDiff (J.prod I) I n fun p : G × M ↦ ρ p.1 p.2 :=
+  (hρ.comp (((contMDiff_inv J n).comp contMDiff_fst).prodMk contMDiff_snd)).congr fun p ↦ by
+    simp only [Function.comp_apply, map_inv]
+    rw [← inv_def, inv_inv]
+
+end LieGroup
+
+variable {n : ℕ∞ω} {G M : Type*} [Group G] [TopologicalSpace M] [ChartedSpace H M]
+  [MulAction G M] [ContMDiffConstSMul I n G M]
+
+variable (I n G M) in
+/-- An action by `C^n` maps defines a homomorphism into the group of `C^n` self-diffeomorphisms.
+The individual maps are `Diffeomorph.constSmul`, with inverses given by the inverse elements. -/
+-- The body is exposed for the reason given at `Diffeomorph.constSmul`: fibres of bundles at the
+-- values of the action must reduce.
+@[expose]
+def smulMonoidHom : G →* (M ≃ₘ^n⟮I, I⟯ M) where
+  toFun := constSmul I n
+  map_one' := constSmul_one.trans one_def.symm
+  map_mul' g h := (constSmul_mul g h).trans (mul_def _ _).symm
+
+/-- The action homomorphism sends each element to its fixed-action diffeomorphism. -/
+theorem smulMonoidHom_apply (g : G) :
+    smulMonoidHom I n G M g = constSmul I n g := (rfl)
+
+/-- The diffeomorphism attached to a group element acts by scalar multiplication. -/
+@[simp]
+theorem smulMonoidHom_apply_apply (g : G) (x : M) :
+    smulMonoidHom I n G M g x = g • x := by
+  rw [smulMonoidHom_apply, constSmul_apply]
 
 end Diffeomorph

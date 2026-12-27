@@ -8,6 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.TraceInversion
 public import TauCeti.NumberTheory.EffectiveBounds.WorkedExamples
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import TauCeti.FieldTheory.GaloisGroups.Cubic
+import TauCeti.NumberTheory.NumberField.Index.PureCubic
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Examples of the trace inversion condition
@@ -19,6 +23,9 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
   localization of a ring away from `6` is also a localization away from `12`. The condition is on
   the chosen integer, not on the coefficient ring. The coefficient ring has rank two over
   `ℤ[1/12]`.
+* For `F = ℚ(∛2)`, where `𝓞 F = ℤ[∛2]` and `discr F = -108 = -2² · 3³`, the admissible integers
+  are the positive multiples of `108`; neither `36` nor `54` is admissible. The integer `108`
+  gives the coefficient ring `ℤ[∛2][1/6]`, of rank three over `ℤ[1/108]`.
 -/
 
 public section
@@ -83,5 +90,87 @@ example {A R : Type*} [CommRing A] [Algebra ℤ A] [CommRing R]
     (Polynomial.cyclotomic.irreducible_rat (by norm_num)) using 2
   · decide
   · convert this; exact Subsingleton.elim _ _
+
+/-! ### The cube root of two -/
+
+section CubeRootTwo
+
+open _root_.Polynomial
+
+-- In any cubic field containing a cube root `θ` of `2`, the ring of integers is `ℤ[θ]` and the
+-- discriminant is `-27 · 2² = -108`, since `2` is squarefree and `2² ≢ 1 (mod 9)`.
+example {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 3) {θ : 𝓞 K}
+    (hθ : θ ^ 3 = 2) : Algebra.adjoin ℤ {θ} = ⊤ ∧ discr K = -108 := by
+  have hθ' : θ ^ 3 = ((2 : ℤ) : 𝓞 K) := by rw [hθ, Int.cast_ofNat]
+  refine ⟨(NumberField.adjoin_int_eq_top_iff_of_pow_three_eq hK hθ' Int.prime_two.squarefree
+    Int.prime_two.not_isUnit).mpr (by decide), ?_⟩
+  rw [NumberField.discr_eq_of_pow_three_eq_of_not_modEq hK hθ' Int.prime_two.squarefree
+    (by decide)]
+  norm_num
+
+-- The admissible integers for such a field are the positive multiples of `108`.
+example {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 3) {θ : 𝓞 K}
+    (hθ : θ ^ 3 = 2) {Δ : ℤ} : TraceInversion K Δ ↔ 0 < Δ ∧ 108 ∣ Δ := by
+  have hθ' : θ ^ 3 = ((2 : ℤ) : 𝓞 K) := by rw [hθ, Int.cast_ofNat]
+  rw [traceInversion_iff, NumberField.discr_eq_of_pow_three_eq_of_not_modEq hK hθ'
+    Int.prime_two.squarefree (by decide)]
+  norm_num
+  omega
+
+/-- `X³ - 2` is irreducible over `ℚ`. -/
+local instance : Fact (Irreducible (X ^ 3 - C (2 : ℚ))) :=
+  ⟨by simpa [C_ofNat] using irreducible_X_pow_three_sub_two⟩
+
+/-- The cube root of two in `ℚ(∛2) = ℚ[X]/(X³ - 2)`, as an algebraic integer. -/
+private noncomputable def cubeRootTwo : 𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ))) :=
+  ⟨AdjoinRoot.root _, X ^ 3 - C 2, monic_X_pow_sub_C _ (by norm_num), by
+    simp [AdjoinRoot.root_X_pow_sub_C_pow]⟩
+
+private theorem cubeRootTwo_pow_three :
+    cubeRootTwo ^ 3 = ((2 : ℤ) : 𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ)))) := by
+  apply RingOfIntegers.ext
+  push_cast [cubeRootTwo, RingOfIntegers.coe_mk]
+  exact (AdjoinRoot.root_X_pow_sub_C_pow 3 (2 : ℚ)).trans (map_ofNat _ 2)
+
+private theorem finrank_adjoinRoot_X_pow_three_sub_two :
+    Module.finrank ℚ (AdjoinRoot (X ^ 3 - C (2 : ℚ))) = 3 := by
+  rw [(AdjoinRoot.powerBasis (Fact.out : Irreducible (X ^ 3 - C (2 : ℚ))).ne_zero).finrank,
+    AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C]
+
+-- `ℚ(∛2)` has discriminant `-108`, so `108` is admissible.
+example : TraceInversion (AdjoinRoot (X ^ 3 - C (2 : ℚ))) 108 := by
+  rw [traceInversion_iff, NumberField.discr_eq_of_pow_three_eq_of_not_modEq
+    finrank_adjoinRoot_X_pow_three_sub_two cubeRootTwo_pow_three Int.prime_two.squarefree
+    (by decide)]
+  norm_num
+
+-- Neither `36 = 2² · 3²` nor `54 = 2 · 3³` is admissible: `discr ℚ(∛2) = -2² · 3³`.
+example : ¬ TraceInversion (AdjoinRoot (X ^ 3 - C (2 : ℚ))) 36 ∧
+    ¬ TraceInversion (AdjoinRoot (X ^ 3 - C (2 : ℚ))) 54 := by
+  rw [traceInversion_iff, traceInversion_iff, NumberField.discr_eq_of_pow_three_eq_of_not_modEq
+    finrank_adjoinRoot_X_pow_three_sub_two cubeRootTwo_pow_three Int.prime_two.squarefree
+    (by decide)]
+  norm_num
+
+-- Every localization of a ring away from `6` is also a localization away from `108`, so
+-- `Δ = 108` gives the coefficient ring `ℤ[∛2][1/6]`.
+example {𝒪 R : Type*} [CommRing 𝒪] [CommRing R] [Algebra 𝒪 R]
+    [IsLocalization.Away (algebraMap ℤ 𝒪 6) R] : IsLocalization.Away (algebraMap ℤ 𝒪 108) R := by
+  -- `108 ∣ 6³` and `6 ∣ 108`.
+  exact IsLocalization.Away.of_dvd_pow_of_dvd_pow (x := algebraMap ℤ 𝒪 6) (m := 3) (n := 1)
+    (by rw [← map_pow]; exact map_dvd _ (by norm_num))
+    (by rw [← map_pow]; exact map_dvd _ (by norm_num))
+
+-- The coefficient ring `ℤ[∛2][1/108]` has rank three over `ℤ[1/108]`.
+example {A R : Type*} [CommRing A] [Algebra ℤ A] [CommRing R]
+    [Algebra (𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ)))) R] [Algebra A R]
+    [IsLocalization.Away (108 : ℤ) A]
+    [IsLocalization.Away (algebraMap ℤ (𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ)))) 108) R] :
+    Module.finrank A R = 3 := by
+  rw [finrank_localizationLocalization (AdjoinRoot (X ^ 3 - C (2 : ℚ)))
+    (𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ)))) (Δ := 108) (by norm_num),
+    finrank_adjoinRoot_X_pow_three_sub_two]
+
+end CubeRootTwo
 
 end TauCeti
