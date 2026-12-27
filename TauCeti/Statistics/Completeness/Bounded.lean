@@ -33,7 +33,7 @@ integrable has integral `0` by convention.
 
 * `TauCeti.IsBoundedlyCompleteStatistic.ae_eq_zero`: the elimination rule.
 * `TauCeti.IsCompleteStatistic.isBoundedlyCompleteStatistic`: for a family of finite measures,
-  completeness implies bounded completeness.
+  a complete measurable statistic is boundedly complete.
 * `TauCeti.isBoundedlyCompleteStatistic_map_id_iff`: a measurable `T` is boundedly complete for
   `P` iff the identity is boundedly complete for the laws `(P θ).map T`.
 * `TauCeti.IsBoundedlyCompleteStatistic.comp`: a measurable function of a boundedly complete
