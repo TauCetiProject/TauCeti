@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightLim
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Order.ModularLattice.Cover
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -128,10 +129,8 @@ variable [LinearOrder ι] {f : ι → E}
 theorem HasNoJumps.comp_min_const [OrderClosedTopology ι] (hf : HasNoJumps f) (u : ι) :
     HasNoJumps fun t ↦ f (min t u) := by
   refine ⟨hf.continuous.comp (continuous_id.min continuous_const), fun s t hst ↦ ?_⟩
-  rcases le_or_gt t u with htu | hut
-  · rw [min_eq_left htu, min_eq_left (hst.le.trans htu)]
-    exact hf.eq_of_covBy hst
-  · rw [min_eq_right hut.le, min_eq_right (hst.le_of_lt hut)]
+  exact (hst.wcovBy.inf_right u).covBy_or_eq.elim (fun h ↦ hf.eq_of_covBy h)
+    fun h ↦ congrArg f h.symm
 
 /-- On a time set in which any two times are finitely many successors apart, such as `ℕ` or `ℤ`, the
 functions without jumps are the constant functions. -/

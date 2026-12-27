@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
 import TauCeti.Probability.Martingale.SecondMoment
@@ -20,7 +19,8 @@ import TauCeti.Probability.Process.Predictable.Basic
 Let `E` be a Hilbert space. A square-integrable martingale `N` with values in `E` is purely
 discontinuous if it is orthogonal, in the Hilbert space `ℳ²(E)`, to every square-integrable
 martingale `M` without jumps. This is one equation between expectations, `E⟪M_∞, N_∞⟫ = 0`. This
-file proves that `M` and `N` are then *strongly* orthogonal: the process `⟪M, N⟫` is a martingale.
+file proves that `M` and `N` are then *strongly* orthogonal if `N` is strongly adapted: the process
+`⟪M, N⟫` is a martingale.
 
 For the proof, let `s ≤ t` and let `A` be an event known at time `s`. The process
 `r ↦ 1_A (M_{t ∧ r} - M_{s ∧ r})` is again a square-integrable martingale without jumps, and it is
@@ -37,18 +37,15 @@ predictable quadratic variations.
 ## Main statements
 
 * `TauCeti.IsPurelyDiscontinuous.martingale_inner`: `⟪M, N⟫` is a martingale if `M` is a
-  square-integrable martingale without jumps and `N` is purely discontinuous.
-* `TauCeti.IsAESquareIntegrable.isPurelyDiscontinuous_iff_martingale_inner`: for a time set with a
-  first time `⊥`, `N` is purely discontinuous if and only if `N_⊥ = 0` almost surely and `⟪M, N⟫` is
-  a martingale for all such `M`.
-* `TauCeti.IsPurelyDiscontinuous.martingale_norm_add_sq_sub`: `‖M + N‖² - (‖M‖² + ‖N‖²)` is a
-  martingale.
-* `TauCeti.IsPurelyDiscontinuous.martingale_norm_add_sq_sub_add`: the sum of a compensator of
-  `‖M‖²` and a compensator of `‖N‖²` is a compensator of `‖M + N‖²`.
+  square-integrable martingale without jumps and `N` is strongly adapted and purely discontinuous.
+* `TauCeti.IsAESquareIntegrable.isPurelyDiscontinuous_iff_ae_bot_eq_zero_and_martingale_inner`: for
+  a time set with a first time `⊥`, a strongly adapted a.e. square-integrable process `N` is purely
+  discontinuous if and only if `N_⊥ = 0` almost surely and `⟪M, N⟫` is a martingale for all such
+  `M`.
 * `TauCeti.IsPurelyDiscontinuous.setIntegral_norm_add_sub_add_sq`: the second moments of the
-  increments add up.
-* `TauCeti.IsSquareIntegrable.martingale_inner_continuousPart_discontinuousPart`: `⟪Xᶜ, Yᵈ⟫` is a
-  martingale.
+  increments of `M` and `N` add up. Here `N` need not be strongly adapted.
+* `TauCeti.IsSquareIntegrable.martingale_norm_sq_sub_add`: the sum of a compensator of `‖Xᶜ‖²` and
+  a compensator of `‖Xᵈ‖²` is a compensator of `‖X‖²`.
 * `TauCeti.IsSquareIntegrable.indist_add_of_martingale_norm_sq_sub`: the predictable compensator of
   `‖X‖²` is the sum of those of `‖Xᶜ‖²` and `‖Xᵈ‖²`.
 
@@ -68,7 +65,7 @@ namespace TauCeti
 
 variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
-  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {M N X Y : ι → Ω → E}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {M N X : ι → Ω → E}
 
 /-! ### Strong orthogonality -/
 
@@ -106,8 +103,8 @@ private theorem setIntegral_inner_sub_eq_zero [SigmaFiniteFiltration P 𝓕]
   by_cases hωA : ω ∈ A <;> simp [hωA]
 
 /-- **Martingales without jumps and purely discontinuous martingales are strongly orthogonal.** If
-`M` is a square-integrable martingale whose paths almost surely have no jumps and `N` is adapted and
-purely discontinuous, then `⟪M, N⟫` is a martingale. -/
+`M` is a square-integrable martingale whose paths almost surely have no jumps and `N` is strongly
+adapted and purely discontinuous, then `⟪M, N⟫` is a martingale. -/
 theorem martingale_inner [SigmaFiniteFiltration P 𝓕] (hN : IsPurelyDiscontinuous N 𝓕 P)
     (hNa : StronglyAdapted 𝓕 N) (hM : IsSquareIntegrable M 𝓕 P)
     (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) : Martingale (fun t ω ↦ ⟪M t ω, N t ω⟫_ℝ) 𝓕 P := by
@@ -128,74 +125,48 @@ theorem martingale_inner [SigmaFiniteFiltration P 𝓕] (hN : IsPurelyDiscontinu
   rw [integral_sub (hint _ _).integrableOn (hint _ _).integrableOn, sub_eq_zero] at h1 h2
   rw [h2, h1]
 
-/-- If `M` is a square-integrable martingale without jumps and `N` is adapted and purely
-discontinuous, then `‖M + N‖² - (‖M‖² + ‖N‖²)` is a martingale. -/
-theorem martingale_norm_add_sq_sub [SigmaFiniteFiltration P 𝓕] (hN : IsPurelyDiscontinuous N 𝓕 P)
-    (hNa : StronglyAdapted 𝓕 N) (hM : IsSquareIntegrable M 𝓕 P)
-    (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) :
-    Martingale (fun t ω ↦ ‖M t ω + N t ω‖ ^ 2 - (‖M t ω‖ ^ 2 + ‖N t ω‖ ^ 2)) 𝓕 P := by
-  convert (hN.martingale_inner hNa hM hMj).smul (2 : ℝ) using 3 with t ω
-  simp only [Pi.smul_apply, smul_eq_mul, norm_add_sq_real]
-  ring
-
-/-- The increments of a square-integrable martingale `M` without jumps and of an adapted purely
-discontinuous process `N` between `s` and `t` are orthogonal on every event known at time `s`. -/
+/-- The increments of a square-integrable martingale `M` without jumps and of a purely discontinuous
+process `N` between `s` and `t` are orthogonal on every event known at time `s`. -/
 theorem setIntegral_inner_sub_sub_eq_zero [SigmaFiniteFiltration P 𝓕]
-    (hN : IsPurelyDiscontinuous N 𝓕 P) (hNa : StronglyAdapted 𝓕 N) (hM : IsSquareIntegrable M 𝓕 P)
+    (hN : IsPurelyDiscontinuous N 𝓕 P) (hM : IsSquareIntegrable M 𝓕 P)
     (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) {s t : ι} (hst : s ≤ t) {A : Set Ω}
     (hA : MeasurableSet[𝓕 s] A) : ∫ ω in A, ⟪M t ω - M s ω, N t ω - N s ω⟫_ℝ ∂P = 0 := by
-  have h := hM.martingale.integral_smul_bilin_sub_sub
-    (hN.isAESquareIntegrable.martingale hNa) (innerSL ℝ) hst (hM.memLp_two t)
-    (hN.isAESquareIntegrable.memLp_two t) (g := A.indicator fun _ ↦ 1) (C := 1)
-    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
-    (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
-  simp only [integral_indicator_one_smul (𝓕.le s A hA), innerSL_real_apply_apply] at h
-  have hMN := hN.martingale_inner hNa hM hMj
-  rw [h, integral_sub (hMN.integrable t).integrableOn (hMN.integrable s).integrableOn, sub_eq_zero]
-  exact (hMN.setIntegral_eq hst hA).symm
+  -- Replace `N` by a square-integrable martingale, which is strongly adapted.
+  obtain ⟨N', hN', h⟩ := isAESquareIntegrable_def.1 hN.isAESquareIntegrable
+  rw [← hM.martingale.setIntegral_inner_sub_sub_eq_zero hN'.martingale
+    ((hN.congr h).martingale_inner hN'.martingale.stronglyAdapted hM hMj) hst (hM.memLp_two t)
+    (hN'.memLp_two t) hA]
+  exact integral_congr_ae (ae_restrict_of_ae (h.mono fun ω hω ↦ by simp only [hω]))
 
 /-- **The second moments of the increments add up.** If `M` is a square-integrable martingale
-without jumps and `N` is adapted and purely discontinuous, then for `s ≤ t` and an event `A` known
-at time `s`, the second moment on `A` of the increment of `M + N` between `s` and `t` is the sum of
-those of the increments of `M` and `N`. -/
+without jumps and `N` is purely discontinuous, then for `s ≤ t` and an event `A` known at time `s`,
+the second moment on `A` of the increment of `M + N` between `s` and `t` is the sum of those of the
+increments of `M` and `N`. -/
 theorem setIntegral_norm_add_sub_add_sq [SigmaFiniteFiltration P 𝓕]
-    (hN : IsPurelyDiscontinuous N 𝓕 P) (hNa : StronglyAdapted 𝓕 N) (hM : IsSquareIntegrable M 𝓕 P)
+    (hN : IsPurelyDiscontinuous N 𝓕 P) (hM : IsSquareIntegrable M 𝓕 P)
     (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) {s t : ι} (hst : s ≤ t) {A : Set Ω}
     (hA : MeasurableSet[𝓕 s] A) :
     ∫ ω in A, ‖(M t ω + N t ω) - (M s ω + N s ω)‖ ^ 2 ∂P =
       ∫ ω in A, ‖M t ω - M s ω‖ ^ 2 ∂P + ∫ ω in A, ‖N t ω - N s ω‖ ^ 2 ∂P := by
-  have hMi : MemLp (fun ω ↦ M t ω - M s ω) 2 P := (hM.memLp_two t).sub (hM.memLp_two s)
-  have hNi : MemLp (fun ω ↦ N t ω - N s ω) 2 P :=
-    (hN.isAESquareIntegrable.memLp_two t).sub (hN.isAESquareIntegrable.memLp_two s)
-  have hMN : Integrable (fun ω ↦ 2 * ⟪M t ω - M s ω, N t ω - N s ω⟫_ℝ) P :=
-    (hMi.integrable_inner hNi).const_mul 2
-  simp only [add_sub_add_comm, norm_add_sq_real]
-  rw [integral_add (hMi.norm.integrable_sq.fun_add hMN).integrableOn
-      hNi.norm.integrable_sq.integrableOn,
-    integral_add hMi.norm.integrable_sq.integrableOn hMN.integrableOn]
-  simp [integral_const_mul, hN.setIntegral_inner_sub_sub_eq_zero hNa hM hMj hst hA]
-
-/-- If `A` compensates `‖M‖²` and `B` compensates `‖N‖²`, where `M` is a square-integrable
-martingale without jumps and `N` is adapted and purely discontinuous, then `A + B` compensates
-`‖M + N‖²`: the process `‖M + N‖² - (A + B)` is a martingale. -/
-theorem martingale_norm_add_sq_sub_add [SigmaFiniteFiltration P 𝓕]
-    (hN : IsPurelyDiscontinuous N 𝓕 P) (hNa : StronglyAdapted 𝓕 N) (hM : IsSquareIntegrable M 𝓕 P)
-    (hMj : ∀ᵐ ω ∂P, HasNoJumps (M · ω)) {A B : ι → Ω → ℝ}
-    (hA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
-    (hB : Martingale (fun t ω ↦ ‖N t ω‖ ^ 2 - B t ω) 𝓕 P) :
-    Martingale (fun t ω ↦ ‖M t ω + N t ω‖ ^ 2 - (A t ω + B t ω)) 𝓕 P := by
-  convert ((hN.martingale_norm_add_sq_sub hNa hM hMj).add hA).add hB using 3 with t ω
-  simp only [Pi.add_apply]
-  ring
+  obtain ⟨N', hN', h⟩ := isAESquareIntegrable_def.1 hN.isAESquareIntegrable
+  have h' := hM.martingale.setIntegral_norm_add_sub_add_sq hN'.martingale
+    ((hN.congr h).martingale_inner hN'.martingale.stronglyAdapted hM hMj) hst (hM.memLp_two t)
+    (hN'.memLp_two t) hA
+  convert h' using 1
+  · exact integral_congr_ae (ae_restrict_of_ae (h.mono fun ω hω ↦ by simp only [hω]))
+  · congr 1
+    exact integral_congr_ae (ae_restrict_of_ae (h.mono fun ω hω ↦ by simp only [hω]))
 
 end IsPurelyDiscontinuous
 
 /-- **Characterization of the purely discontinuous martingales by strong orthogonality.** Let the
-time set have a first time `⊥` and let the measure be finite. An adapted a.e. square-integrable
-process `N` is purely discontinuous if and only if `N_⊥ = 0` almost surely and `⟪M, N⟫` is a
-martingale for every square-integrable martingale `M` whose paths almost surely have no jumps. -/
-theorem IsAESquareIntegrable.isPurelyDiscontinuous_iff_martingale_inner [OrderBot ι]
-    [IsFiniteMeasure P] (hN : IsAESquareIntegrable N 𝓕 P) (hNa : StronglyAdapted 𝓕 N) :
+time set have a first time `⊥` and let the filtration be σ-finite. A strongly adapted a.e.
+square-integrable process `N` is purely discontinuous if and only if `N_⊥ = 0` almost surely and
+`⟪M, N⟫` is a martingale for every square-integrable martingale `M` whose paths almost surely have
+no jumps. -/
+theorem IsAESquareIntegrable.isPurelyDiscontinuous_iff_ae_bot_eq_zero_and_martingale_inner
+    [OrderBot ι] [SigmaFiniteFiltration P 𝓕] (hN : IsAESquareIntegrable N 𝓕 P)
+    (hNa : StronglyAdapted 𝓕 N) :
     IsPurelyDiscontinuous N 𝓕 P ↔ N ⊥ =ᵐ[P] 0 ∧ ∀ M : ι → Ω → E, IsSquareIntegrable M 𝓕 P →
       (∀ᵐ ω ∂P, HasNoJumps (M · ω)) → Martingale (fun t ω ↦ ⟪M t ω, N t ω⟫_ℝ) 𝓕 P := by
   refine ⟨fun h ↦ ⟨h.ae_bot_eq_zero, fun M hM hMj ↦ h.martingale_inner hNa hM hMj⟩,
@@ -218,51 +189,19 @@ namespace IsSquareIntegrable
 
 variable [IsFiniteMeasure P] [𝓕.IsComplete P]
 
-/-- The continuous part of a square-integrable martingale and the purely discontinuous part of
-another one are strongly orthogonal: `⟪Xᶜ, Yᵈ⟫` is a martingale. -/
-theorem martingale_inner_continuousPart_discontinuousPart (X : ι → Ω → E)
-    (hY : IsSquareIntegrable Y 𝓕 P) :
-    Martingale (fun t ω ↦ ⟪continuousPart X 𝓕 P t ω, TauCeti.discontinuousPart Y 𝓕 P t ω⟫_ℝ) 𝓕 P :=
-  hY.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart.martingale_inner
-    hY.discontinuousPart.martingale.stronglyAdapted (isSquareIntegrable_continuousPart X 𝓕 P)
-    (ae_hasNoJumps_continuousPart X 𝓕 P)
-
-/-- For a square-integrable martingale `X`, the process `‖X‖² - (‖Xᶜ‖² + ‖Xᵈ‖²)` is a
-martingale. -/
-theorem martingale_norm_sq_sub_continuousPart_add_discontinuousPart
-    (hX : IsSquareIntegrable X 𝓕 P) :
-    Martingale (fun t ω ↦ ‖X t ω‖ ^ 2 -
-      (‖continuousPart X 𝓕 P t ω‖ ^ 2 + ‖TauCeti.discontinuousPart X 𝓕 P t ω‖ ^ 2)) 𝓕 P := by
-  simpa [discontinuousPart_def] using
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart.martingale_norm_add_sq_sub
-      hX.discontinuousPart.martingale.stronglyAdapted (isSquareIntegrable_continuousPart X 𝓕 P)
-      (ae_hasNoJumps_continuousPart X 𝓕 P)
-
-/-- On an event `A` known at time `s ≤ t`, the second moment of the increment between `s` and `t` of
-a square-integrable martingale `X` is the sum of those of the increments of its continuous part and
-of its purely discontinuous part. -/
-theorem setIntegral_norm_sub_sq_eq_continuousPart_add_discontinuousPart
-    (hX : IsSquareIntegrable X 𝓕 P) {s t : ι} (hst : s ≤ t) {A : Set Ω}
-    (hA : MeasurableSet[𝓕 s] A) :
-    ∫ ω in A, ‖X t ω - X s ω‖ ^ 2 ∂P =
-      ∫ ω in A, ‖continuousPart X 𝓕 P t ω - continuousPart X 𝓕 P s ω‖ ^ 2 ∂P +
-      ∫ ω in A, ‖TauCeti.discontinuousPart X 𝓕 P t ω -
-        TauCeti.discontinuousPart X 𝓕 P s ω‖ ^ 2 ∂P := by
-  simpa [discontinuousPart_def] using
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart.setIntegral_norm_add_sub_add_sq
-      hX.discontinuousPart.martingale.stronglyAdapted (isSquareIntegrable_continuousPart X 𝓕 P)
-      (ae_hasNoJumps_continuousPart X 𝓕 P) hst hA
-
 /-- For a square-integrable martingale `X`, the sum of a process `A` compensating `‖Xᶜ‖²` and of a
 process `B` compensating `‖Xᵈ‖²` compensates `‖X‖²`. -/
 theorem martingale_norm_sq_sub_add (hX : IsSquareIntegrable X 𝓕 P) {A B : ι → Ω → ℝ}
     (hA : Martingale (fun t ω ↦ ‖continuousPart X 𝓕 P t ω‖ ^ 2 - A t ω) 𝓕 P)
     (hB : Martingale (fun t ω ↦ ‖TauCeti.discontinuousPart X 𝓕 P t ω‖ ^ 2 - B t ω) 𝓕 P) :
     Martingale (fun t ω ↦ ‖X t ω‖ ^ 2 - (A t ω + B t ω)) 𝓕 P := by
-  simpa [discontinuousPart_def] using
-    hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart.martingale_norm_add_sq_sub_add
-      hX.discontinuousPart.martingale.stronglyAdapted (isSquareIntegrable_continuousPart X 𝓕 P)
-      (ae_hasNoJumps_continuousPart X 𝓕 P) hA hB
+  -- `Xᶜ` and `Xᵈ` are strongly orthogonal, and `X = Xᶜ + Xᵈ`.
+  have h := (hX.isAESquareIntegrable.isPurelyDiscontinuous_discontinuousPart.martingale_inner
+    hX.discontinuousPart.martingale.stronglyAdapted (isSquareIntegrable_continuousPart X 𝓕 P)
+    (ae_hasNoJumps_continuousPart X 𝓕 P)).norm_add_sq_sub
+  convert (h.add hA).add hB using 3 with t ω
+  simp only [discontinuousPart_def, Pi.add_apply, Pi.sub_apply, add_sub_cancel]
+  ring
 
 /-- **The predictable compensator of `‖X‖²` is the sum of those of `‖Xᶜ‖²` and `‖Xᵈ‖²`.** Let `X` be
 a square-integrable martingale, and let `A`, `B` and `C` be predictable processes with nondecreasing
