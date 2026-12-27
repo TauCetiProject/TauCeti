@@ -34,6 +34,8 @@ containing `v` and closed under adjacency bounds it from above.
 * `SimpleGraph.componentSize_deleteEdges_of_not_reachable`: deleting the edges that meet the
   component of `v` keeps the component size of every vertex outside it.
 * `SimpleGraph.Iso.componentSize_eq`: graph isomorphisms preserve component sizes.
+* `SimpleGraph.card_le_ncard_setOf_exists_reachable`: at least `#A` vertices are reachable from a
+  set `A` of vertices.
 -/
 
 public section
@@ -80,6 +82,14 @@ theorem card_le_componentSize {v : V} [Finite (G.connectedComponentMk v).supp] {
   rw [componentSize, Nat.card_coe_set_eq, ← Set.ncard_coe_finset]
   exact Set.ncard_le_ncard (fun w hw ↦ ConnectedComponent.mem_supp_connectedComponentMk_iff.2
     (hs w hw)) (Set.toFinite _)
+
+/-- The vertices reachable from `A` include `A`, so when they are finitely many there are at least
+`#A` of them. -/
+theorem card_le_ncard_setOf_exists_reachable {A : Finset V}
+    (h : {x | ∃ a ∈ A, G.Reachable a x}.Finite) :
+    #A ≤ {x | ∃ a ∈ A, G.Reachable a x}.ncard := by
+  rw [← Set.ncard_coe_finset]
+  exact Set.ncard_le_ncard (fun a ha ↦ ⟨a, ha, .rfl⟩) h
 
 /-- A finite set of vertices that contains `v` and every neighbour of each of its vertices
 contains the component of `v`, so it has at least `G.componentSize v` elements. -/

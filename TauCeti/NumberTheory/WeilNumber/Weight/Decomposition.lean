@@ -66,6 +66,8 @@ equal weights both nonzero maps and nonsplit extensions occur.
   root has weight `n`.
 * `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
   which `F` is pure of weight `n`.
+* `TauCeti.mem_weightPart_neg_two_of_apply_eq_inv_smul`: a vector on which `F` acts by `q⁻¹` has
+  weight `-2`.
 * `TauCeti.isPure_iff_forall_isPure_restrict`: purity is tested on a spanning family of stable
   subspaces.
 * `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
@@ -447,6 +449,13 @@ theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x 
     (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
   rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
   exact h ⟨1, Submodule.mem_top, by simp⟩
+
+/-- Let `1 < q` be a natural number. A vector on which `F` acts by `q⁻¹` lies in the weight-`-2`
+part of `F`. -/
+theorem mem_weightPart_neg_two_of_apply_eq_inv_smul {q : ℕ} (hq : 1 < q) {x : V}
+    (hx : F x = (q : K)⁻¹ • x) : x ∈ weightPart q (-2) F := by
+  refine mem_weightPart_of_apply_eq_smul ?_ hx
+  simpa using isWeilNumber_ratCast_zpow (K := K) (q := (q : ℚ)) (by exact_mod_cast hq) (-1)
 
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`
