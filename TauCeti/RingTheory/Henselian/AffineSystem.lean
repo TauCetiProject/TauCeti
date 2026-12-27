@@ -46,6 +46,7 @@ theorem existsUnique_eval_eq_zero_of_map_eq_affine
     simp
   obtain ⟨x, ⟨-, hx⟩, hu⟩ := existsUnique_aeval_eq_zero hroot
     (by rw [hjac]; exact B.isUnit_iff_isUnit_det.mp hB)
+  simp only [MvPolynomial.aeval_eq_eval] at hx hu
   refine ⟨x, hx, fun y hy ↦ hu y ⟨?_, hy⟩⟩
   suffices residue R ∘ y = a from congrFun this
   apply mulVec_injective_of_isUnit hB

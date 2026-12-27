@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.Solutions
 public import Mathlib.RingTheory.Henselian
 import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 import TauCeti.RingTheory.Henselian.AffineSystem
@@ -128,7 +129,7 @@ private lemma mixed_term_lt (hi : i < p) (hx : x ∈ v.periodFiltrationIdeal p i
   have h := pow_mul_pow_le_of_mem_periodFiltrationIdeal hx hd k (p - 1 - k)
   rw [Nat.add_sub_of_le (by omega : k ≤ p - 1)] at h
   rw [mul_comm]
-  exact map_natCast_mul_lt_of_pow_le hp1 hi (pow_pos hpos i) h
+  exact mul_lt_pow_of_pow_le hp1 hi (pow_pos hpos i) h
 
 include hp0 hp1 in
 private lemma exists_scaled_coeff (hi : i ≤ r) (hir : i < p)

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -131,23 +132,6 @@ theorem map_pow_sub_self_of_one_lt (v : Valuation R Γ₀) {x : R} {q : ℕ} (hq
     rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hq.le, one_mul]
   rw [hfac, map_mul, h1, ← pow_succ, Nat.sub_add_cancel hq.le]
 
-/-- Strict bound for a cross term of degree `p - 1` after multiplication by `v p`.
-The hypothesis on `m ^ p` applies both to a mixed monomial and to a power of a common bound. -/
-theorem map_natCast_mul_lt_of_pow_le {v : Valuation R Γ₀} {p w : ℕ} (hp1 : v (p : R) < 1)
-    (hw : w < p) (hpos : 0 < v (p : R) ^ w) {m : Γ₀} (hm : m ^ p ≤ (v (p : R) ^ w) ^ (p - 1)) :
-    v (p : R) * m < v (p : R) ^ w := by
-  rcases eq_or_ne (v (p : R)) 0 with h0 | h0
-  · rw [h0, zero_mul]
-    exact h0 ▸ hpos
-  refine lt_of_pow_lt_pow_left₀ p zero_le ?_
-  rw [mul_pow]
-  calc
-    _ ≤ v (p : R) ^ p * (v (p : R) ^ w) ^ (p - 1) := mul_le_mul' le_rfl hm
-    _ < v (p : R) ^ w * (v (p : R) ^ w) ^ (p - 1) :=
-      mul_lt_mul_of_pos_right (pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.mpr h0) hp1 hw)
-        (pow_pos hpos _)
-    _ = _ := by rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ p)]
-
 end Ring
 
 section GroupWithZero
@@ -205,7 +189,7 @@ theorem map_add_pow_sub_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : �
     rw [hMdef, max_pow_of_nonneg zero_le zero_le]
     exact max_le hy ((pow_le_pow_right_of_le_one hD1 (Nat.sub_le p 1)).trans hD.le)
   have hcross : v (p : R) * M ^ (p - 1) < v (p : R) ^ w := by
-    apply map_natCast_mul_lt_of_pow_le hp1 hw (zero_le.trans_lt hD)
+    apply TauCeti.mul_lt_pow_of_pow_le hp1 hw (zero_le.trans_lt hD)
     rw [pow_right_comm]
     exact pow_le_pow_left₀ zero_le hM _
   rw [add_pow_prime_eq' hp.out, add_assoc, add_sub_cancel_left]
