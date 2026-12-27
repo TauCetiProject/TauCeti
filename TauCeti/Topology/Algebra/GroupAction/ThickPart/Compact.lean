@@ -22,7 +22,7 @@ estimates of nondivergence along trajectories that meet the compact set.
 
 public section
 
-open Set
+open Filter Set
 open scoped Topology
 
 namespace MulAction
@@ -38,28 +38,26 @@ theorem exists_subset_compl_thinPart_of_isCompact (x : X) [DiscreteTopology (sta
     (ho : IsOpenMap (fun g : G ↦ g • (⟨x, mem_orbit_self x⟩ : orbit G x)))
     {S : Set X} (hS : IsCompact S) (hs : S ⊆ orbit G x) :
     ∃ V ∈ 𝓝 (1 : G), S ⊆ (thinPart X V)ᶜ := by
-  refine hS.induction_on (p := fun s ↦ ∃ V ∈ 𝓝 (1 : G), s ⊆ (thinPart X V)ᶜ)
-    ⟨univ, Filter.univ_mem, empty_subset _⟩ ?_ ?_ ?_
-  · rintro s t hst ⟨V, hv, ht⟩
-    exact ⟨V, hv, hst.trans ht⟩
-  · rintro s t ⟨V, hv, hv'⟩ ⟨W, hw, hw'⟩
-    exact ⟨V ∩ W, Filter.inter_mem hv hw, union_subset
-      (hv'.trans (compl_subset_compl.mpr (thinPart_mono inter_subset_left)))
-      (hw'.trans (compl_subset_compl.mpr (thinPart_mono inter_subset_right)))⟩
-  · intro y hy
-    obtain ⟨g, rfl⟩ := hs hy
-    let z : orbit G x := ⟨x, mem_orbit_self x⟩
-    have : DiscreteTopology (stabilizer G (g • z)) := by
-      rw [TauCeti.stabilizer_orbit_coe]
-      exact TauCeti.discreteTopology_stabilizer_of_mem_orbit (g • z).property
-    have hopen : IsOpenMap (fun a : G ↦ a • (g • z)) := by
-      simpa only [Function.comp_def, mul_smul] using ho.comp (isOpenMap_mul_right g)
-    obtain ⟨V, hv, W, hw, hinj⟩ := hopen.exists_uniform_injOn_smul_const
-    have hw' := mem_nhds_subtype_iff_nhdsWithin.mp hw
-    refine ⟨_, nhdsWithin_mono _ hs hw', V, hv, ?_⟩
-    rintro _ ⟨w, hw, rfl⟩
-    refine mem_compl_thinPart_iff.mpr fun a ha hfix ↦ ?_
-    exact hinj w hw ha (mem_of_mem_nhds hv)
-      ((Subtype.ext hfix : a • w = w).trans (one_smul G w).symm)
+  let P (a : G) (y : X) := y ∈ orbit G x → a • y = y → a = 1
+  suffices h : ∀ᶠ a in 𝓝 (1 : G), ∀ y ∈ S, P a y by
+    refine ⟨{a | ∀ y ∈ S, P a y}, h, fun y hy ↦ mem_compl_thinPart_iff.mpr ?_⟩
+    exact fun _ ha ↦ ha y hy (hs hy)
+  apply hS.eventually_forall_of_forall_eventually (P := P)
+  intro y hy
+  obtain ⟨g, rfl⟩ := hs hy
+  let z : orbit G x := ⟨x, mem_orbit_self x⟩
+  have : DiscreteTopology (stabilizer G (g • z)) := by
+    rw [TauCeti.stabilizer_orbit_coe]
+    exact TauCeti.discreteTopology_stabilizer_of_mem_orbit (g • z).property
+  have hopen : IsOpenMap (fun a : G ↦ a • (g • z)) := by
+    simpa only [Function.comp_def, mul_smul] using ho.comp (isOpenMap_mul_right g)
+  obtain ⟨V, hv, W, hw, hinj⟩ := hopen.exists_uniform_injOn_smul_const
+  have hw' := mem_nhds_subtype_iff_nhdsWithin.mp hw
+  rw [nhds_prod_eq, Filter.eventually_prod_iff]
+  refine ⟨(· ∈ V), hv, _, mem_nhdsWithin_iff_eventually.mp hw', ?_⟩
+  intro a ha u hu hu' hfix
+  obtain ⟨w, hw, rfl⟩ := hu hu'
+  exact hinj w hw ha (mem_of_mem_nhds hv)
+    ((Subtype.ext hfix : a • w = w).trans (one_smul G w).symm)
 
 end MulAction

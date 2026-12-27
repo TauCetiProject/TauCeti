@@ -106,8 +106,8 @@ theorem eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel [X.IsCurveOve
   have h₂ : ((InvertibleSheaf.toFixedRankOne X).obj ((determinant X r).obj F)).obj.obj =
       ((determinant X r).obj F).obj := by
     rw [InvertibleSheaf.toFixedRankOne_obj_obj, ObjectProperty.ιOfLE_obj_obj]
-  have h := vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
-    (TauCeti.cokernelSequence_shortExact
+  have h := vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (TauCeti.cokernelSequence_shortExact
       (eqToHom h₁ ≫ ((determinant X r).map φ).hom ≫ eqToHom h₂.symm))
   rw [vectorBundleDegree_toFixedRankOne_obj, vectorBundleDegree_toFixedRankOne_obj, hcongr,
     determinant_map_hom] at h
@@ -127,7 +127,8 @@ private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono [X.Is
     ((determinant X r).obj F).eulerDegree k - vectorBundleDegree k F =
       ((determinant X r).obj E).eulerDegree k - vectorBundleDegree k E := by
   rw [eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel k φ,
-    vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_isCurveOver k
+    vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one k
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
       (TauCeti.cokernelSequence_shortExact φ.hom.hom)]
   ring
 
