@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.MapActions
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Basic
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
-public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
 # Scalar-linear equivariant groupoid transport
@@ -16,9 +15,6 @@ public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 `EquivariantGroupoidLift.IsLinear` requires the transport functors on the prescribed fibers
 to be scalar-linear. It imposes no linear structure on the auxiliary categories of the joint
 pseudofunctor. Thus it constrains the actual fiber transport, not a choice of presentation.
-When the fibers are given by actions of `H` on linear categories, through
-`CategoryTheory.MonoidalCategory.MonoidalLeftAction.pseudofunctor`, they have the linear structures
-of these categories.
 
 A strong transformation between the normalized transport pseudofunctors, with scalar-linear
 component equivalences, preserves and reflects this condition. So does following the fiber
@@ -41,23 +37,6 @@ where an arbitrary equivalence could instead be semilinear.
 public section
 
 universe w v u₂ v₁ u₁ u₃ v₃
-
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
-variable {H : Type u₂} [Monoid H] {C : Type w} [Category.{v} C] [Preadditive C]
-  -- The action is found by unification, since it is part of the type.
-  {_ : MonoidalLeftAction (Discrete H) C} (x : LocallyDiscrete (SingleObj H))
-
-/-- The value of the pseudofunctor of an action on a preadditive category is preadditive. -/
-instance preadditivePseudofunctorObj : Preadditive ((pseudofunctor H C).obj x) :=
-  inferInstanceAs (Preadditive C)
-
-/-- The value of the pseudofunctor of an action on an `R`-linear category is `R`-linear. -/
-instance linearPseudofunctorObj (R : Type*) [Semiring R] [CategoryTheory.Linear R C] :
-    CategoryTheory.Linear R ((pseudofunctor H C).obj x) :=
-  inferInstanceAs (CategoryTheory.Linear R C)
-
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 namespace TauCeti.EquivariantGroupoidLift
 

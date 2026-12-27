@@ -179,7 +179,8 @@ equivariant for the twisting actions. The lineators are those of
 noncomputable def relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
-      Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+      Subalgebra.comp_centerCongr_symm_of_one_tmul
+        (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor.LeftLinear
       (Discrete H) :=
   letI := a.restrictScalarsMonoidalLeftAction.{w}
@@ -187,7 +188,8 @@ noncomputable def relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear :
     b).restrictScalarsMonoidalLeftAction.{w}
   haveI := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
   haveI := b.isStableUnderLeftAction_discreteCentralCharacterModules.{w} χ₀ hb fun h ↦
-    Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+    Subalgebra.comp_centerCongr_symm_of_one_tmul
+      (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
   letI := RingHom.leftLinearRestrictScalars.{w}
     (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
       (a := (MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b) (b := a)
@@ -206,7 +208,8 @@ lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
-      Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+      Subalgebra.comp_centerCongr_symm_of_one_tmul
+        (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w}
       hk hχ ha hR hz hb hab
     (μₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
@@ -216,7 +219,8 @@ lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom
     b).restrictScalarsMonoidalLeftAction.{w}
   have := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
   have := b.isStableUnderLeftAction_discreteCentralCharacterModules.{w} χ₀ hb fun h ↦
-    Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+    Subalgebra.comp_centerCongr_symm_of_one_tmul
+      (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
   let := RingHom.leftLinearRestrictScalars.{w}
     (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
       (a := (MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b) (b := a)
@@ -244,14 +248,16 @@ lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_δₗ_hom_hom
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
-      Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+      Subalgebra.comp_centerCongr_symm_of_one_tmul
+        (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w}
       hk hχ ha hR hz hb hab
     (δₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
       m := by
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
   let := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
-    Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
+    Subalgebra.comp_centerCongr_symm_of_one_tmul
+      (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
   let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w} hk hχ ha hR hz hb hab
   let E := (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor
   -- The oplax lineators are the inverses of the lax ones.
@@ -292,13 +298,15 @@ action of `H R` on `C_R(p)` prescribed by the family of relative character fiber
 -- the statements about the naturality isomorphisms and about `basePoint` require.
 @[expose] noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
     letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-      Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
+      Subalgebra.comp_centerCongr_symm_of_one_tmul
+        (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
     Pseudofunctor.StrongTrans (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R p)
       (pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory) :=
   letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
     (hz R)
   letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-    Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
+    Subalgebra.comp_centerCongr_symm_of_one_tmul
+      (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
   letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
     (hz R) hb hab
   (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R p).vcomp
@@ -334,7 +342,8 @@ lemma prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom
           M).obj) (r • m) := by
   let := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R) (hz R)
   let := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-    Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
+    Subalgebra.comp_centerCongr_symm_of_one_tmul
+      (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
   let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
     (hz R) hb hab
   let E := (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor
@@ -388,7 +397,8 @@ the actions of `H R` by twists on the categories of discrete `Λ`-modules with c
 noncomputable def basePoint :
     EquivariantGroupoidLift (Γ.obj R) fun p ↦
       letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-        Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
+        Subalgebra.comp_centerCongr_symm_of_one_tmul
+          (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
       pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory :=
   (L.lift R).mapActions
     (prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hab) fun p ↦
@@ -463,7 +473,8 @@ theorem isLinear_basePoint_iff :
   have (p : Γ.obj R) : Functor.Linear k (show EquivariantGroupoidLift.fiber (prescribedAction
       (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p ⥤ EquivariantGroupoidLift.fiber (fun p ↦
         letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-          Subalgebra.comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
+          Subalgebra.comp_centerCongr_symm_of_one_tmul
+            (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
         pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory) p
       from ((φ p).app ⟨SingleObj.star _⟩).toFunctor) :=
     linear_relativeDiscreteCentralCharacterModulesEquivalence_functor.{u} hk (hχ₀ p)
