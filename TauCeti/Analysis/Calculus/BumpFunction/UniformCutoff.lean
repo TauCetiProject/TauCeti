@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!

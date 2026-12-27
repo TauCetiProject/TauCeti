@@ -264,9 +264,8 @@ theorem exists_countable_pairwiseDisjoint_convexSection :
   obtain ⟨s, hst, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
     (fun i => convexSection Ω u (c i) (ℓ i) (h i)) t h 2 one_lt_two (fun i hi => (hh i hi).le) H
     (fun i hi => by nlinarith [hh i hi, hhH i hi]) hne
-  refine ⟨s, hst, hdisj.countable_of_isOpen (fun i _ => isOpen_convexSection hΩ
-    (hu.continuousOn hΩ) (ℓ i).continuous_of_finiteDimensional) fun i hi => hne i (hst hi),
-    hdisj, fun i hi => ?_⟩
+  refine ⟨s, hst, hdisj.countable_of_isOpen (fun i _ => hu.isOpen_convexSection hΩ)
+    fun i hi => hne i (hst hi), hdisj, fun i hi => ?_⟩
   obtain ⟨j, hj, hij, hhij⟩ := hcov i hi
   have hjt := hst hj
   exact ⟨j, hj, hC Ω u D H lam Lam (c i) (c j) (ℓ i) (ℓ j) (h i) (h j) hΩ hu hD hlam hMA hMA'
@@ -326,8 +325,7 @@ theorem exists_countable_pairwiseDisjoint_convexSection_measure_le :
     exact hA Ω u (c j) (ℓ j) (h j) K lam Lam hΩ hu (hc j hjt) (hℓ j hjt) hK hloc.1 hloc.2 hlam
       hMA hMA'
   have hmeas : ∀ j ∈ s, MeasurableSet (convexSection Ω u (c j) (ℓ j) (h j)) := fun j _ =>
-    (isOpen_convexSection hΩ (hu.continuousOn hΩ)
-      (ℓ j).continuous_of_finiteDimensional).measurableSet
+    (hu.isOpen_convexSection hΩ).measurableSet
   calc μ (⋃ i ∈ t, convexSection Ω u (c i) (ℓ i) (h i))
       ≤ μ (⋃ j ∈ s, convexSection Ω u (c j) (ℓ j) (2 * (1 + C * Lam / lam) ^ 2 * h j)) := by
         refine measure_mono (iUnion₂_subset fun i hi => ?_)
@@ -342,13 +340,12 @@ theorem exists_countable_pairwiseDisjoint_convexSection_measure_le :
     _ = _ := by rw [ENNReal.tsum_mul_left, measure_biUnion hs hdisj hmeas]
 
 /-- **Comparison of measures through sections.** For every `κ` there is `q ≥ 1`, depending only on
-`E`, `μ` and `κ`, with the following property. Let `u` be convex on an open set `Ω`, with
-`λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where
-`0 < λ` and `Λ ≤ κ λ`. Let `O ⊆ Ω` be such that every section of height `H` centred at a point of
-`O`, with any supporting slope, is bounded with closure inside `Ω`. Let `V` and `ν` be measures and
-`F ⊆ O`, and suppose that for every `y ∈ F` there are a supporting slope `m` of `u` at `y` and a
-height `0 < k ≤ H` with `S(y, k / q) ⊆ O` and `V (S(y, k)) ≤ b ν(S(y, k / q))`. Then
-`V F ≤ b ν(O)`. -/
+`E`, `μ` and `κ`, with the following property. Let `u` be convex on an open set `Ω`, with `λ μ ≤
+MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where `0 < λ` and `Λ
+≤ κ λ`. Let `O ⊆ Ω` be such that every section of height `H` centred at a point of `O`, with any
+supporting slope, is bounded with closure inside `Ω`. Let `V` and `ν` be measures and `F ⊆ O`, and
+suppose that for every `y ∈ F` there are a supporting slope `m` of `u` at `y` and a height `0 < k ≤
+H` with `S(y, k / q) ⊆ O` and `V (S(y, k)) ≤ b ν(S(y, k / q))`. Then `V F ≤ b ν(O)`. -/
 theorem _root_.MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection
     (κ : ℝ≥0) :
     ∃ q : ℝ≥0, 1 ≤ q ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ) (lam Lam : ℝ≥0)

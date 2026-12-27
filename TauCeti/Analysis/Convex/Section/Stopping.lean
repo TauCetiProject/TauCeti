@@ -128,8 +128,7 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
   have key (w : E) : H / K * r * ‖T₂.linear w‖ ≤ 2 * 1 * ‖T₁.linear w‖ := by
     have h := T₁.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := y) hr
       (div_pos hH hK).le h₁ h₂ (fun z hz => by
-        have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK)
-          ((div_le_one hK).2 hHK)
+        have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK) ((div_le_one hK).2 hHK)
         rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
     rwa [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap] at h
   have hc : 0 < H / K * r := by positivity
@@ -165,13 +164,12 @@ theorem _root_.ConvexOn.div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy 
   calc h / 2 ^ j * L ^ 2 ≤ h / 2 ^ j * (2 * θ * 2 ^ j * L₀) ^ 2 := by gcongr
     _ = 4 * θ ^ 2 * 2 ^ j * (h * L₀ ^ 2) := by field_simp; ring
 
-/-- **Small sections see the Hessian.** Let `u` be convex on `Ω` and let
-`u z = u y + m (z - y) + ⟪A (z - y), z - y⟫ / 2 + o(‖z - y‖ ^ 2)` as `z → y`, with `A` a positive
-operator. Suppose that the sections `S(y, k)` with slope `m` shrink to `y` as `k → 0`, and that
-`y + t (y - z) ∈ S(y, k)` for all `z ∈ S(y, k)` and `0 < k ≤ 2 h`, with a fixed `t > 0`. For every
-`j` let some affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, with
-`r > 0` fixed. If `0 < M < ‖A‖`, then for some `j` there is such a `T` with
-`(t r / (1 + t))² / 64 * M < (h / 2 ^ j) ‖T.linear‖²`. -/
+/-- **Small sections see the Hessian.** Let `u` be convex on `Ω` and let `u z = u y + m (z - y) + ⟪A
+(z - y), z - y⟫ / 2 + o(‖z - y‖ ^ 2)` as `z → y`, with `A` a positive operator. Suppose that the
+sections `S(y, k)` with slope `m` shrink to `y` as `k → 0`, and that `y + t (y - z) ∈ S(y, k)` for
+all `z ∈ S(y, k)` and `0 < k ≤ 2 h`, with a fixed `t > 0`. For every `j` let some affine equivalence
+`T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, with `r > 0` fixed. If `0 < M < ‖A‖`, then
+for some `j` there is such a `T` with `(t r / (1 + t))² / 64 * M < (h / 2 ^ j) ‖T.linear‖²`. -/
 theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u)
     (hh : 0 < h) (hr : 0 < r) {A : E →L[ℝ] E} (hA : A.IsPositive)
     (hexp : (fun z => u z - u y - m (z - y) - inner ℝ (A (z - y)) (z - y) / 2)

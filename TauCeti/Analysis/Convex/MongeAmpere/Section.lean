@@ -145,7 +145,7 @@ theorem mongeAmpereMeasure_ite_convexSection_add_linearMap {Ω : Set E} [Decidab
         (convexSection Ω u x ℓ h) := by
   rw [mongeAmpereMeasure_ite_add_linearMap μ u L c,
     mongeAmpereMeasure_ite_eq_restrict μ
-      (isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional)
+      (hu.isOpen_convexSection hΩ)
       (convex_convexSection hu) convexSection_subset hu]
 
 /-- A lower bound `a μ ≤ MA_u` on `Ω` gives the lower bound `a μ ≤ MA_{u + L + c}` on a section
@@ -159,8 +159,7 @@ theorem smul_restrict_le_mongeAmpereMeasure_ite_convexSection_add_linearMap {Ω 
     a • μ.restrict (convexSection Ω u x ℓ h) ≤ mongeAmpereMeasure μ
       (fun y => if y ∈ convexSection Ω u x ℓ h then ((u y + L y + c : ℝ) : EReal) else ⊤) := by
   rw [mongeAmpereMeasure_ite_convexSection_add_linearMap μ hΩ hu L c]
-  have hS : IsOpen (convexSection Ω u x ℓ h) :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hS : IsOpen (convexSection Ω u x ℓ h) := hu.isOpen_convexSection hΩ
   have hSΩ : convexSection Ω u x ℓ h ⊆ Ω := convexSection_subset
   simpa only [Measure.restrict_smul, Measure.restrict_restrict hS.measurableSet, inter_self] using
     Measure.restrict_mono_measure (Measure.smul_restrict_le_of_subset hSΩ hMA)
@@ -602,8 +601,7 @@ theorem _root_.MeasureTheory.Measure.isBounded_convexSection_of_smul_restrict_le
     Bornology.IsBounded (convexSection Ω u x ℓ h) := by
   have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
   set S := convexSection Ω u x ℓ h
-  have hSo : IsOpen S :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hSo : IsOpen S := hu.isOpen_convexSection hΩ
   have hSc : Convex ℝ S := convex_convexSection hu
   obtain hS | ⟨z, hz⟩ := S.eq_empty_or_nonempty
   · rw [hS]

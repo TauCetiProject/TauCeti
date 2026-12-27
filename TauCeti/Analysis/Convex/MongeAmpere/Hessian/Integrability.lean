@@ -284,11 +284,10 @@ and `c > 0`, depending only on `E`, `μ` and `κ`, with the following property. 
 an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤`
 off `Ω`, where `0 < λ` and `Λ ≤ κ λ`. Let `ℓ` be a supporting slope of `u` at `x ∈ Ω` and `h > 0`,
 and suppose that every section of height `Θ h` centred at a point of `S(x, 4h)`, with any supporting
-slope, is bounded with closure inside `Ω`. Let the affine equivalence `T` satisfy
-`B(0, 1) ⊆ T '' S(x, h)`. If `1 ≤ ρ < s ≤ 2` and `M > 0` satisfies
-`C (h ‖T.linear‖²) (s - ρ) ^ (-γ) ≤ M`, then the integral of `‖D(∇ u)‖` over the part of `S(x, ρ h)`
-where it exceeds `M` is at most `B M` times the measure of the part of `S(x, s h)` where `‖D(∇ u)‖`
-exceeds `c M`. -/
+slope, is bounded with closure inside `Ω`. Let the affine equivalence `T` satisfy `B(0, 1) ⊆ T ''
+S(x, h)`. If `1 ≤ ρ < s ≤ 2` and `M > 0` satisfies `C (h ‖T.linear‖²) (s - ρ) ^ (-γ) ≤ M`, then the
+integral of `‖D(∇ u)‖` over the part of `S(x, ρ h)` where it exceeds `M` is at most `B M` times the
+measure of the part of `S(x, s h)` where `‖D(∇ u)‖` exceeds `c M`. -/
 theorem exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le (κ : ℝ≥0) :
     ∃ (Θ γ : ℝ) (C B c : ℝ≥0), 4 ≤ Θ ∧ 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →

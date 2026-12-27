@@ -293,8 +293,7 @@ theorem exists_convexSection_subset_convexSection :
     hm z hz => ?_⟩
   have hh : 0 < h := pos_of_mem_convexSection (hℓx y (convexSection_subset hy)) hy
   set G := convexSection Ω u x ℓ (2 * h)
-  have hGo : IsOpen G :=
-    isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
+  have hGo : IsOpen G := hu.isOpen_convexSection hΩ
   have hyG : y ∈ G := convexSection_mono_height (by linarith) hy
   have hzG : z ∈ G := convexSection_mono_height (by linarith) hz
   -- The upper bound `Λ` is positive, since `G` is a nonempty open set.

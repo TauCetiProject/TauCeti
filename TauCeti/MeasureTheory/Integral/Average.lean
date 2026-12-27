@@ -413,14 +413,10 @@ theorem measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le {s t : Set X
   have hcov : μ s ≤ μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t) := by
     refine (measure_mono_ae ?_).trans (measure_union_le _ _)
     filter_upwards [ht] with x hx hxs
-    rcases le_or_gt c (f x) with h | h
-    · exact Or.inl ⟨hxs, h⟩
-    · exact Or.inr ⟨hxs, hx hxs h⟩
+    exact (le_or_gt c (f x)).imp (fun h ↦ ⟨hxs, h⟩) fun h ↦ ⟨hxs, hx hxs h⟩
   refine (ENNReal.add_le_add_iff_left hs).1 ?_
-  calc μ s + μ s = 2 * μ s := (two_mul _).symm
-    _ ≤ 2 * (μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t)) := by gcongr
-    _ = 2 * μ (s ∩ {x | c ≤ f x}) + 2 * μ (s ∩ t) := mul_add _ _ _
-    _ ≤ μ s + 2 * μ (s ∩ t) := by gcongr
+  calc μ s + μ s ≤ 2 * (μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t)) := by rw [← two_mul]; gcongr
+    _ ≤ μ s + 2 * μ (s ∩ t) := by rw [mul_add]; gcongr
 
 /-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
 be measurable. -/
