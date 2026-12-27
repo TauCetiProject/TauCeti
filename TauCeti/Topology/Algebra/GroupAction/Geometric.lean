@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
-public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
+public import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Cobounded, metrically proper and geometric actions
@@ -214,17 +213,21 @@ section Subgroup
 
 open scoped Pointwise
 
-variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MulAction G X]
+variable {G X : Type*} [Group G] [PseudoMetricSpace X]
 
 /-- Metric properness passes to every subgroup. -/
 @[to_additive /-- Metric properness passes to every additive subgroup. -/]
-theorem IsMetricallyProperAction.subgroup (h : IsMetricallyProperAction G X) (H : Subgroup G) :
+theorem IsMetricallyProperAction.subgroup [SMul G X]
+    (h : IsMetricallyProperAction G X) (H : Subgroup G) :
     IsMetricallyProperAction H X :=
   fun B hB ↦ (h B hB).preimage (Subtype.val_injective.injOn)
 
-/-- Finitely many translates of a bounded covering set suffice for a finite-index subgroup. -/
-@[to_additive /-- Finitely many translates of a bounded
-covering set suffice for a finite-index additive subgroup. -/]
+variable [MulAction G X]
+
+/-- Restricting a cobounded isometric action to a finite-index subgroup preserves
+coboundedness. -/
+@[to_additive /-- Restricting a cobounded isometric additive action to a finite-index
+additive subgroup preserves coboundedness. -/]
 theorem IsCoboundedAction.of_finiteIndex [IsIsometricSMul G X] (h : IsCoboundedAction G X)
     (H : Subgroup G) [H.FiniteIndex] : IsCoboundedAction H X := by
   obtain ⟨B, hB, hcover⟩ := h
@@ -232,11 +235,9 @@ theorem IsCoboundedAction.of_finiteIndex [IsIsometricSMul G X] (h : IsCoboundedA
   obtain ⟨g, b, hb, rfl⟩ := hcover x
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul H g⁻¹
   refine ⟨k, _, mem_iUnion.mpr ⟨QuotientGroup.mk g⁻¹, _, hb, rfl⟩, ?_⟩
-  change (k : G) • (((QuotientGroup.mk g⁻¹ : G ⧸ H).out)⁻¹ • b) = g • b
-  rw [hk, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
+  simp only [Subgroup.smul_def, hk, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
 
-/-- In a metrically proper action on a nonempty space, a cobounded subgroup has finite index.
-Each left coset has a representative moving the bounded covering set to meet a fixed point. -/
+/-- In a metrically proper action on a nonempty space, a cobounded subgroup has finite index. -/
 @[to_additive IsMetricallyProperAddAction.finiteIndex_of_isCoboundedAddAction
   /-- In a metrically proper additive action on a nonempty space, a cobounded subgroup has
   finite index. -/]
@@ -252,8 +253,8 @@ theorem IsMetricallyProperAction.finiteIndex_of_isCoboundedAction [Nonempty X]
   obtain ⟨k, b, hb, hk⟩ := hcover (g⁻¹ • x)
   refine ⟨g * k, ⟨x, ⟨b, mem_insert_of_mem _ hb, ?_⟩, mem_insert _ _⟩,
     QuotientGroup.mk_mul_of_mem g k.property⟩
-  change (g * (k : G)) • b = x
-  rw [mul_smul, show (k : G) • b = g⁻¹ • x from hk, smul_inv_smul]
+  rw [Subgroup.smul_def] at hk
+  simp only [mul_smul, hk, smul_inv_smul]
 
 /-- A subgroup of a group acting geometrically acts geometrically exactly when its index
 is finite. -/
@@ -265,7 +266,7 @@ theorem IsGeometricAction.subgroup_iff_finiteIndex (h : IsGeometricAction G X) (
   let := h.nonempty
   refine ⟨fun hH ↦ h.isMetricallyProperAction.finiteIndex_of_isCoboundedAction
     hH.isCoboundedAction, fun _ ↦ ?_⟩
-  exact ⟨h.nonempty, ⟨fun k ↦ isometry_smul X (k : G)⟩, h.isMetricallyProperAction.subgroup H,
+  exact ⟨h.nonempty, inferInstance, h.isMetricallyProperAction.subgroup H,
     h.isCoboundedAction.of_finiteIndex H⟩
 
 end Subgroup
