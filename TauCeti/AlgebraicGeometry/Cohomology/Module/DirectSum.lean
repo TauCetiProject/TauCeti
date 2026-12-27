@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
-public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.Algebra.Category.Grp.Products
 
 /-!
@@ -20,8 +19,8 @@ cohomology of the coproduct. Its restriction to each summand is
 
 ## References
 
-* The Stacks Project, Lemma 30.19.3, Tag 0897, for the use of this comparison in graded
-  cohomology.
+* The Stacks Project, Lemma 30.19.3, Tag 0897, for the motivation from finiteness of graded
+  cohomology and uniform vanishing.
 -/
 
 public section
@@ -52,13 +51,14 @@ lemma cohomologyDirectSum_lof (i : ι) (x : Cohomology (F i) n) :
 /-- The underlying additive map is the comparison for the cohomology functor. -/
 private lemma cohomologyDirectSum_toAddMonoid :
     (cohomologyDirectSum R X F n).toAddMonoidHom =
-      DirectSum.toAddMonoid fun j ↦ ((cohomologyFunctor X n).map (Sigma.ι F j)).hom :=
-  DirectSum.addHom_ext fun j x ↦ by
-    rw [LinearMap.toAddMonoidHom_coe, ← DirectSum.lof_eq_of R,
-      cohomologyDirectSum_lof, cohomologyMapBaseLinear_apply]
-    -- The cohomology functor takes values in the underlying groups of the cohomology modules.
-    exact (DirectSum.toAddMonoid_of
-      (fun i ↦ ((cohomologyFunctor X n).map (Sigma.ι F i)).hom) j x).symm
+      DirectSum.toAddMonoid fun j ↦ ((cohomologyFunctor X n).map (Sigma.ι F j)).hom := by
+  have h : (fun i ↦ (cohomologyMapBaseLinear R X (Sigma.ι F i) n).toAddMonoidHom) =
+      fun i ↦ ((cohomologyFunctor X n).map (Sigma.ι F i)).hom := by
+    funext i
+    exact DFunLike.ext _ _ (cohomologyMapBaseLinear_apply R X (Sigma.ι F i) n)
+  rw [← h]
+  exact DFunLike.coe_injective (DirectSum.coe_toModule_eq_coe_toAddMonoid R ι _
+    (fun i ↦ cohomologyMapBaseLinear R X (Sigma.ι F i) n))
 
 /-- Applying cohomology to a coproduct projection recovers the corresponding component. -/
 @[simp]
@@ -67,7 +67,10 @@ lemma cohomologyMap_π_cohomologyDirectSum (i : ι) (z : ⨁ j, Cohomology (F j)
       DirectSum.component R ι _ i z := by
   have h := AddCommGrpCat.map_π_toAddMonoid F (cohomologyFunctor X n) i z
   rw [← cohomologyDirectSum_toAddMonoid R, cohomologyFunctor_map] at h
-  -- The linear component is the coordinate projection by definition.
+  -- The carrier of the cohomology group uses the semireducible identification of
+  -- `X.Modules` with sheaves of modules, so `rw` cannot match `hom_ofHom` here.
+  erw [AddCommGrpCat.hom_ofHom (cohomologyMap (Sigma.π F i) n),
+    LinearMap.toAddMonoidHom_coe, DirectSum.apply_eq_component R z i] at h
   exact h
 
 /-- The comparison from the direct sum of cohomology modules to the cohomology of the coproduct
