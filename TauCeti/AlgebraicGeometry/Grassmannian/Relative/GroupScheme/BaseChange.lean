@@ -135,32 +135,6 @@ theorem isPullback_pullbackGrassmannianHom :
       (Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) :=
   (pullbackFunctionAlgebraIso G f).hom.isPullback_grassmannianPullbackHom k
 
-section FunctionAlgebra
-
-variable {U : X.Opens} {V : Y.Opens} (h : V ≤ f ⁻¹ᵁ U)
-  (hV : ((Over.pullback f).obj G).hom ⁻¹ᵁ V ≤ Limits.pullback.fst G.hom f ⁻¹ᵁ (G.hom ⁻¹ᵁ U))
-
-/-- `CategoryTheory.Over.pullbackFunctionAlgebraIso` sends the pullback along `f` of a function of
-`G` over `U` to its pullback along the projection `G ×_X Y ⟶ G`. Here a section of the function
-algebra `π_* 𝒪_G` over `U` is, by definition of the direct image, a function on `π⁻¹ U`. -/
-private theorem pullbackFunctionAlgebraIso_hom_app_pullbackSectionsLE
-    (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
-    (pullbackFunctionAlgebraIso G f).hom.app V
-        (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h s) =
-      (Limits.pullback.fst G.hom f).appLE (G.hom ⁻¹ᵁ U) _ hV s := by
-  have e₁ := Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE
-    (IsPullback.of_hasPullback G.hom f).toCommSq (MonoidalCategoryStruct.tensorUnit _) U V h s
-  have e₂ := Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE
-    (Limits.pullback.fst G.hom f) _ _ hV s
-  have hcomp := (pullbackFunctionAlgebraIso_hom G f).trans
-    (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso_hom
-  exact (congrArg (fun φ ↦ φ.app V
-      (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h s)) hcomp).trans
-    ((congrArg (fun y ↦ (Scheme.Modules.pullbackObjUnitIso (Limits.pullback.fst G.hom f)).hom.app _
-      y) e₁).trans e₂)
-
-end FunctionAlgebra
-
 section HopfData
 
 variable [GrpObj G] {U : X.affineOpens} {V : Y.affineOpens} (h : V.val ≤ f ⁻¹ᵁ U.val)
@@ -193,7 +167,8 @@ private theorem pullbackAffineOpenBialgEquiv_one_tmul
     rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage]
     exact Scheme.Hom.preimage_mono _ h
   -- the function algebra iso sends a pulled-back section to the pullback of functions along `g'`
-  have hα := pullbackFunctionAlgebraIso_hom_app_pullbackSectionsLE G f h hV s
+  have hα :=
+    (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso_hom_app_pullbackSectionsLE h s
   have h₁ := pullbackBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv G U.property
     (f.appLE U.val V.val h) (V.property.fromSpec ≫ f)
     (IsAffineOpen.SpecMap_appLE_fromSpec f U.property V.property h) s
