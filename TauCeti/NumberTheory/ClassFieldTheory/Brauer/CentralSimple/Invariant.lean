@@ -131,12 +131,7 @@ theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (L : Type) [Field L] [
     [FiniteDimensional K L] [Algebra.IsSeparable K L] (A : CSA.{0, 0} K) :
     Algebra.IsSplittingField K A L ↔
       Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) = 0 := by
-  -- `L` is a local field for the valuation and the topology of the spectral norm.
-  let : ValuativeRel L := algebraicExtensionValuativeRel K L
-  let : TopologicalSpace L := algebraicExtensionNormedFieldTopology K L
-  have : IsNonarchimedeanLocalField L := finiteExtension_isNonarchimedeanLocalField K L
-  have : ValuativeExtension K L := algebraicExtension_valuativeExtension K L
-  rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff, ← (invMap L).map_eq_zero_iff,
-    brBaseChange_eq_brRes K L IsSepClosed.lift, invMap_brRes]
+  rw [← brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff,
+    brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero, ← (invMap K).map_eq_zero_iff, map_nsmul]
 
 end TauCeti.BrauerGroup
