@@ -181,9 +181,7 @@ theorem IsWeakArithmeticForm.exists_apply_tateMarkedCurve_eq_mapRingHom
     (hξ : IsPrimitiveSection ξ) {u : L⸨X⸩ˣ}
     (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     ∃ γ : SL(2, ℤ), f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu) =
-      HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (tateMarkedCurve
-        (hζ.isPrimitiveSection.pullback (Spec.map (CommRingCat.ofHom (algebraMap K K⸨X⸩)))) N
-        _ (orderOf_mk_tateCuspParameter_row hζ γ))) := by
+      HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
   obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (algebraMap K L) hζ hξ hu
   let φ : K⸨X⸩ →ₐ[K] L⸨X⸩ :=
     { toRingHom := HahnSeries.mapRingHom (algebraMap K L)
@@ -196,10 +194,9 @@ parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(�
 powers of `X`. -/
 theorem IsWeakArithmeticForm.isArithmeticForm_iff (hf : IsWeakArithmeticForm k f) {ζ : K}
     (hζ : IsPrimitiveRoot ζ N) : IsArithmeticForm k f ↔
-      ∀ γ : SL(2, ℤ), 0 ≤ HahnSeries.orderTop (f (.of K K⸨X⸩) (tateMarkedCurve
-        (hζ.isPrimitiveSection.pullback (Spec.map (CommRingCat.ofHom (algebraMap K K⸨X⸩)))) N
-        _ (orderOf_mk_tateCuspParameter_row hζ γ))) := by
-  refine ⟨fun h γ ↦ h.zero_le_orderTop K _ _ _, fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
+      ∀ γ : SL(2, ℤ), 0 ≤ HahnSeries.orderTop (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_le_orderTop K _ _ _,
+    fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
   obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom hζ L hξ hu
   rw [he, HahnSeries.orderTop_mapRingHom_of_injective _ (algebraMap K L).injective]
   exact h γ
@@ -210,10 +207,9 @@ parameters `ζ ^ d X ^ c`, for the bottom rows `(c, d)` of matrices in `SL₂(�
 powers of `X`. -/
 theorem IsWeakArithmeticForm.isArithmeticCuspForm_iff (hf : IsWeakArithmeticForm k f) {ζ : K}
     (hζ : IsPrimitiveRoot ζ N) : IsArithmeticCuspForm k f ↔
-      ∀ γ : SL(2, ℤ), 0 < HahnSeries.orderTop (f (.of K K⸨X⸩) (tateMarkedCurve
-        (hζ.isPrimitiveSection.pullback (Spec.map (CommRingCat.ofHom (algebraMap K K⸨X⸩)))) N
-        _ (orderOf_mk_tateCuspParameter_row hζ γ))) := by
-  refine ⟨fun h γ ↦ h.zero_lt_orderTop K _ _ _, fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
+      ∀ γ : SL(2, ℤ), 0 < HahnSeries.orderTop (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
+  refine ⟨fun h γ ↦ cuspTateMarkedCurve_def hζ γ ▸ h.zero_lt_orderTop K _ _ _,
+    fun h ↦ ⟨hf, fun L _ _ _ hξ u hu ↦ ?_⟩⟩
   obtain ⟨γ, he⟩ := hf.exists_apply_tateMarkedCurve_eq_mapRingHom hζ L hξ hu
   rw [he, HahnSeries.orderTop_mapRingHom_of_injective _ (algebraMap K L).injective]
   exact h γ

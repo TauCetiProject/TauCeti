@@ -51,26 +51,23 @@ variable {N : ℕ} [NeZero N] {k : ℤ} {f : ∀ A : CommAlgCat.{0} ℂ, MuMarke
 the avatar in `q = exp (2 π i z)` is the value of `f` at the Tate curve over `ℂ⸨q⸩` with parameter
 `q`, marked by the canonical embedding `μ_N ⊆ 𝔾_m`, which carries `exp (2 π i / N)` to its own
 class. -/
-theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) (hu) :
+theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) :
     laurentQExpansion 1 (analyticAvatar k f) =
-      f (.of ℂ ℂ⸨X⸩) (tateMarkedCurve
-        ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection.pullback
-          (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) 1
-        (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity 1 0)
-          hu) := by
+      f (.of ℂ ℂ⸨X⸩)
+        (canonicalTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N))) := by
+  rw [canonicalTateMarkedCurve_def]
   simpa only [Nat.cast_one, SlashAction.slash_one, Matrix.SpecialLinearGroup.coe_one,
-    Matrix.one_apply_eq] using hf.laurentQExpansion_slash_analyticAvatar 1 1 (b := 0) (by simp) hu
+    Matrix.one_apply_eq] using hf.laurentQExpansion_slash_analyticAvatar 1 1 (b := 0) (by simp)
+      (by simpa using
+        orderOf_mk_tateCuspParameter_one_zero (Complex.isPrimitiveRoot_exp N (NeZero.ne N)))
 
 /-- The Tate expansion of `f` with parameter `exp (2 π i d / N) X ^ c`, for the bottom row `(c, d)`
 of `γ`, is the expansion of the translate of the avatar by `γ`, at the strict level of `Γ₁(N)`. -/
-private theorem apply_tateMarkedCurve_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (hu) :
-    f (.of ℂ ℂ⸨X⸩) (tateMarkedCurve
-        ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection.pullback
-          (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) N
-        (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
-          (γ 1 1) (γ 1 0)) hu) =
+private theorem apply_cuspTateMarkedCurve_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) :
+    f (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ) =
       laurentQExpansion (Gamma1 N).strictLevel (analyticAvatar k f ∣[k] γ) := by
-  rw [strictLevel_Gamma1, hf.laurentQExpansion_slash_analyticAvatar N γ rfl hu]
+  rw [strictLevel_Gamma1, hf.laurentQExpansion_slash_analyticAvatar N γ rfl _,
+    cuspTateMarkedCurve_def]
 
 /-- **Arithmetic modular forms over `ℂ` are holomorphic modular forms.** A weak arithmetic modular
 form of weight `k` on `Γ₁(N)` over `ℂ` is an arithmetic modular form exactly when its avatar is a
@@ -80,7 +77,7 @@ theorem isArithmeticForm_iff_exists_modularForm (hf : IsWeakArithmeticForm k f) 
   rw [exists_modularForm_coe_eq_iff, and_iff_right hf.isWeakForm_analyticAvatar,
     hf.isArithmeticForm_iff (Complex.isPrimitiveRoot_exp N (NeZero.ne N))]
   refine forall_congr' fun γ ↦ ?_
-  rw [hf.isWeakForm_analyticAvatar.isBoundedAtImInfty_slash_iff, hf.apply_tateMarkedCurve_eq]
+  rw [hf.isWeakForm_analyticAvatar.isBoundedAtImInfty_slash_iff, hf.apply_cuspTateMarkedCurve_eq]
 
 /-- **Arithmetic cusp forms over `ℂ` are holomorphic cusp forms.** A weak arithmetic modular form of
 weight `k` on `Γ₁(N)` over `ℂ` is an arithmetic cusp form exactly when its avatar is a cusp form of
@@ -90,7 +87,7 @@ theorem isArithmeticCuspForm_iff_exists_cuspForm (hf : IsWeakArithmeticForm k f)
   rw [exists_cuspForm_coe_eq_iff, and_iff_right hf.isWeakForm_analyticAvatar,
     hf.isArithmeticCuspForm_iff (Complex.isPrimitiveRoot_exp N (NeZero.ne N))]
   refine forall_congr' fun γ ↦ ?_
-  rw [hf.isWeakForm_analyticAvatar.isZeroAtImInfty_slash_iff, hf.apply_tateMarkedCurve_eq]
+  rw [hf.isWeakForm_analyticAvatar.isZeroAtImInfty_slash_iff, hf.apply_cuspTateMarkedCurve_eq]
 
 end IsWeakArithmeticForm
 
