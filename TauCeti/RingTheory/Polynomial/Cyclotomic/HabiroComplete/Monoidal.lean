@@ -83,6 +83,19 @@ objects. -/
 instance instBraidedReflector : (reflector (habiroComplete.{w} R).ι).Braided :=
   inferInstanceAs (reflector (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).ι).Braided
 
+/-- The unit of the Habiro-complete objects is `L_H(R[X])`, the Habiro completion of the complex
+given by `R[X]` in degree `0`. -/
+theorem tensorUnit_eq : 𝟙_ (habiroComplete.{w} R).FullSubcategory =
+    (reflector (habiroComplete.{w} R).ι).obj
+      ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (𝟙_ (ModuleCat.{u} R[X]))) :=
+  (rfl)
+
+/-- The unit comparison of the Habiro completion is the identity of the Habiro completion of
+`R[X]`. -/
+@[simp]
+theorem ε_reflector :
+    Functor.LaxMonoidal.ε (reflector (habiroComplete.{w} R).ι) = 𝟙 _ := (rfl)
+
 /-- The inclusion of the Habiro-complete objects into `D(R[X])` is lax symmetric monoidal. -/
 instance instLaxBraidedι : (habiroComplete.{w} R).ι.LaxBraided :=
   inferInstanceAs (derivedCompleteAt.{w} (xPowSubOneSubmonoid R)).ι.LaxBraided
@@ -95,6 +108,14 @@ def xPowSubOneCompletionBraided {m : ℕ} (hm : 0 < m) :
       reflector (derivedCompleteAt.{w} (Submonoid.powers (X ^ m - 1 : R[X]))).ι).Braided :=
   derivedCompletionAtBraidedOfLESaturation (powers_X_pow_sub_one_le_saturation R hm)
 
+/-- The lax monoidal structure underlying `xPowSubOneCompletionBraided` is that of the composite of
+the inclusion into `D(R[X])` with the derived completion at the powers of `X ^ m - 1`. -/
+theorem xPowSubOneCompletionBraided_toLaxMonoidal {m : ℕ} (hm : 0 < m) :
+    (xPowSubOneCompletionBraided.{w} R hm).toLaxMonoidal =
+      Functor.LaxMonoidal.comp (habiroComplete.{w} R).ι
+        (reflector (derivedCompleteAt.{w} (Submonoid.powers (X ^ m - 1 : R[X]))).ι) :=
+  derivedCompletionAtBraidedOfLESaturation_toLaxMonoidal (powers_X_pow_sub_one_le_saturation R hm)
+
 end habiroComplete
 
 /-- The tensor product `M ⊗̂_H N = L_H(M ⊗^L N)` of Habiro-complete objects is the tensor product of
@@ -104,5 +125,13 @@ def habiroCompletedTensorIsoCurriedTensor :
         (habiroComplete R).ι ≅
       curriedTensor (habiroComplete.{w} R).FullSubcategory :=
   derivedCompleteAtTensorIsoCurriedTensor (xPowSubOneSubmonoid R)
+
+/-- The isomorphism `habiroCompletedTensorIsoCurriedTensor` is the case `S = ⟨X ^ m - 1⟩` of
+`TauCeti.derivedCompleteAtTensorIsoCurriedTensor`. So it is compatible with braidings and
+unitors. -/
+theorem habiroCompletedTensorIsoCurriedTensor_eq :
+    habiroCompletedTensorIsoCurriedTensor.{w} R =
+      derivedCompleteAtTensorIsoCurriedTensor (xPowSubOneSubmonoid R) :=
+  (rfl)
 
 end TauCeti

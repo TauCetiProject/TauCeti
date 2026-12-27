@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.RingTheory.Almost.Elements
 import TauCeti.CategoryTheory.Localization.Monoidal.Preadditive
-import TauCeti.CategoryTheory.Localization.Monoidal.Reflective
+import TauCeti.CategoryTheory.Monoidal.Braided.Reflection
 
 /-!
 # The symmetric monoidal structure on almost modules

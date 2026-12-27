@@ -43,7 +43,6 @@ derivability structure.
 ## Main results
 
 * `CochainComplex.KFlat.hasLeftResolutions_arrow_localizerMorphism`,
-  `CochainComplex.KFlat.isLocalizedEquivalence_localizerMorphism`,
   `CochainComplex.KFlat.isConnected_leftResolution_localizerMorphism`,
   `CochainComplex.KFlat.isLeftDerivabilityStructure_localizerMorphism`: when sequential
   colimits in `C` are exact, sequential colimits and countable coproducts commute with tensoring on
@@ -158,7 +157,7 @@ all complexes, because they form a full subcategory. -/
 instance isLocalizedEquivalence_localizerMorphism_of_isLeftDerivabilityStructure
     [(localizerMorphism C).IsLeftDerivabilityStructure] :
     (localizerMorphism C).IsLocalizedEquivalence :=
-  (localizerMorphism C).isLocalizedEquivalence_of_isLeftDerivabilityStructure
+  (localizerMorphism C).isLocalizedEquivalence_of_isLeftDerivabilityStructure_of_fullyFaithful
 
 section ToDerivedCategory
 
@@ -218,17 +217,6 @@ theorem hasLeftResolutions_arrow_localizerMorphism :
   (localizerMorphism C).hasLeftResolutions_arrow_of_functorial_resolutions
     (ρ := liftedResolutionFunctor E p) (kFlatResolutionNatTrans E p)
     fun K ↦ (HomologicalComplex.mem_quasiIso_iff _).2 (quasiIso_kFlatResolutionNatTrans_app E p K)
-
-/-- When sequential colimits in `C` are exact, sequential colimits and countable coproducts commute
-with tensoring on the right, and `(E, p)` is a functorial flat epimorphic cover, the inclusion of
-K-flat complexes induces an equivalence on localized categories with respect to
-quasi-isomorphisms. -/
-theorem isLocalizedEquivalence_localizerMorphism :
-    (localizerMorphism C).IsLocalizedEquivalence :=
-  (localizerMorphism C).isLocalizedEquivalence_of_functorial_left_resolutions
-    (ρ := liftedResolutionFunctor E p) (kFlatResolutionNatTrans E p)
-    (fun K ↦ (HomologicalComplex.mem_quasiIso_iff _).2
-      (quasiIso_kFlatResolutionNatTrans_app E p K)) rfl
 
 /-- When sequential colimits in `C` are exact, sequential colimits and countable coproducts commute
 with tensoring on the right, and `(E, p)` is a functorial flat epimorphic cover, the category of
