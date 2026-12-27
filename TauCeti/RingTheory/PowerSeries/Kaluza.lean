@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Ring.LogConvexSequence
 
 /-!
 # Kaluza's lemma
@@ -63,53 +63,12 @@ private theorem coeff_mul_coeff_zero_mul_coeff_succ (h : f * g = 1) (n : ℕ) :
 
 variable [LinearOrder R] [IsStrictOrderedRing R]
 
--- Log-convexity of neighbouring coefficients gives it for all pairs.
-private theorem coeff_mul_coeff_succ_le (hf : ∀ n, 0 < coeff n f)
-    (hlog : ∀ n, coeff (n + 1) f ^ 2 ≤ coeff n f * coeff (n + 2) f) {i n : ℕ} (hin : i ≤ n) :
-    coeff n f * coeff (i + 1) f ≤ coeff (n + 1) f * coeff i f := by
-  induction n, hin using Nat.le_induction with
-  | base => rw [mul_comm]
-  | succ n _ ih =>
-    refine le_of_mul_le_mul_left ?_ (hf n)
-    have h₁ := mul_le_mul_of_nonneg_left ih (hf (n + 1)).le
-    have h₂ := mul_le_mul_of_nonneg_right (hlog n) (hf i).le
-    linarith
-
-private theorem coeff_mul_coeff_succ_lt (hf : ∀ n, 0 < coeff n f)
-    (hlog : ∀ n, coeff (n + 1) f ^ 2 < coeff n f * coeff (n + 2) f) {i n : ℕ} (hin : i < n) :
-    coeff n f * coeff (i + 1) f < coeff (n + 1) f * coeff i f := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hin)
-  refine lt_of_mul_lt_mul_left ?_ (hf n).le
-  have h₁ := mul_le_mul_of_nonneg_left
-    (coeff_mul_coeff_succ_le hf (fun n ↦ (hlog n).le) (Nat.lt_succ_iff.1 hin)) (hf (n + 1)).le
-  have h₂ := mul_lt_mul_of_pos_right (hlog n) (hf i)
-  linarith
-
--- If one coefficient of `f` vanishes, then `f` is constant.
-private theorem forall_coeff_pos_or_forall_coeff_succ_eq_zero (hf : ∀ n, 0 ≤ coeff n f)
-    (hlog : ∀ n, coeff (n + 1) f ^ 2 ≤ coeff n f * coeff (n + 2) f) (h : f * g = 1) :
-    (∀ n, 0 < coeff n f) ∨ ∀ n, coeff (n + 1) f = 0 := by
-  have hsq {n : ℕ} (hn : coeff n f * coeff (n + 2) f = 0) : coeff (n + 1) f = 0 :=
-    (pow_eq_zero_iff two_ne_zero).1 (((hlog n).trans_eq hn).antisymm (sq_nonneg _))
-  by_cases h₁ : coeff 1 f = 0
-  · refine Or.inr fun n ↦ ?_
-    induction n with
-    | zero => exact h₁
-    | succ n ih => exact hsq (by rw [ih, zero_mul])
-  · have H (n : ℕ) : coeff n f ≠ 0 ∧ coeff (n + 1) f ≠ 0 := by
-      induction n with
-      | zero =>
-        rw [coeff_zero_eq_constantCoeff_apply]
-        exact ⟨(isUnit_constantCoeff f (.of_mul_eq_one g h)).ne_zero, h₁⟩
-      | succ n ih => exact ⟨ih.2, fun h₂ ↦ ih.2 (hsq (by rw [h₂, mul_zero]))⟩
-    exact Or.inl fun n ↦ (hf n).lt_of_ne' (H n).1
-
 /-- **Kaluza's lemma.** If `f` has nonnegative log-convex coefficients, then the coefficients of its
 inverse `g`, except the constant one, are nonpositive. -/
 theorem coeff_nonpos_of_mul_eq_one_of_sq_le (hf : ∀ n, 0 ≤ coeff n f)
     (hlog : ∀ n, coeff (n + 1) f ^ 2 ≤ coeff n f * coeff (n + 2) f) (h : f * g = 1) {n : ℕ}
     (hn : n ≠ 0) : coeff n g ≤ 0 := by
-  rcases forall_coeff_pos_or_forall_coeff_succ_eq_zero hf hlog h with hpos | hzero
+  rcases TauCeti.forall_pos_or_forall_succ_eq_zero_of_sq_le_mul hf hlog with hpos | hzero
   · induction n using Nat.strong_induction_on with
     | _ n ih =>
       obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
@@ -120,7 +79,7 @@ theorem coeff_nonpos_of_mul_eq_one_of_sq_le (hf : ∀ n, 0 ≤ coeff n f)
         split_ifs <;> simp
       refine sub_nonpos_of_le ((sum_nonpos fun i hi ↦ ?_).trans (mul_nonneg (hf _) hone))
       have hi := mem_range.1 hi
-      have hw := coeff_mul_coeff_succ_le hpos hlog (show n - 1 - i ≤ n by lia)
+      have hw := TauCeti.mul_succ_le_succ_mul_of_sq_le_mul hf hlog (show n - 1 - i ≤ n by lia)
       rw [show n - 1 - i + 1 = n - i by lia] at hw
       exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hw) (ih _ (by lia) (by lia))
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
@@ -153,7 +112,8 @@ theorem coeff_neg_of_mul_eq_one_of_sq_lt (hf : ∀ n, 0 ≤ coeff n f)
     rw [ite_eq_right hn₀, mul_zero, sub_zero]
     refine sum_neg (fun i hi ↦ ?_) (nonempty_range_iff.2 hn₀)
     have hi := mem_range.1 hi
-    have hw := coeff_mul_coeff_succ_lt hf hlog (show n - 1 - i < n by lia)
+    have hw := TauCeti.mul_succ_lt_succ_mul_of_sq_lt_mul (fun n ↦ (hf n).le) hlog
+        (show n - 1 - i < n by lia)
     rw [show n - 1 - i + 1 = n - i by lia] at hw
     exact mul_neg_of_pos_of_neg (sub_pos.2 hw) (ih _ (by lia) (by lia))
 

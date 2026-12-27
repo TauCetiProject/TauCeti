@@ -37,13 +37,37 @@ open Polynomial TauCeti TauCeti.LinearMultistepMethod
 noncomputable def simpson : TauCeti.LinearMultistepMethod 2 :=
   ⟨![-1, 0, 1], ![1 / 3, 4 / 3, 1 / 3]⟩
 
+/-- The coefficients `α` of Simpson's method. -/
+@[simp]
+theorem simpson_α : simpson.α = ![-1, 0, 1] := (rfl)
+
+/-- The coefficients `β` of Simpson's method. -/
+@[simp]
+theorem simpson_β : simpson.β = ![1 / 3, 4 / 3, 1 / 3] := (rfl)
+
 /-- A three-step method with `α₃ = 0`. -/
 noncomputable def vanishingLeadingCoeff : TauCeti.LinearMultistepMethod 3 :=
   ⟨![-33, -24, 57, 0], ![10, 57, 24, -1]⟩
 
+/-- The coefficients `α` of the method with `α₃ = 0`. -/
+@[simp]
+theorem vanishingLeadingCoeff_α : vanishingLeadingCoeff.α = ![-33, -24, 57, 0] := (rfl)
+
+/-- The coefficients `β` of the method with `α₃ = 0`. -/
+@[simp]
+theorem vanishingLeadingCoeff_β : vanishingLeadingCoeff.β = ![10, 57, 24, -1] := (rfl)
+
 /-- The three-step method of Süli, Example 4 c). -/
 noncomputable def threeStep : TauCeti.LinearMultistepMethod 3 :=
   ⟨![-11, -27, 27, 11], ![3, 27, 27, 3]⟩
+
+/-- The coefficients `α` of the three-step method. -/
+@[simp]
+theorem threeStep_α : threeStep.α = ![-11, -27, 27, 11] := (rfl)
+
+/-- The coefficients `β` of the three-step method. -/
+@[simp]
+theorem threeStep_β : threeStep.β = ![3, 27, 27, 3] := (rfl)
 
 /-! ### The bound is attained -/
 
@@ -66,22 +90,19 @@ theorem rootCondition_trapezoid : trapezoid.RootCondition := by
 /-- **Check: Simpson's method** has order `k + 2 = 4`. -/
 theorem orderConditions_simpson : simpson.OrderConditions 4 := by
   refine (orderConditions_iff _).2 fun q hq ↦ ?_
-  interval_cases q <;> norm_num [simpson, Fin.sum_univ_succ]
+  interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
 /-- **Check: Simpson's method** satisfies the root condition. -/
 theorem rootCondition_simpson : simpson.RootCondition := by
   refine (rootCondition_iff _).2 fun z hz ↦ ?_
   have h₁ : z ^ 2 = 1 := by
-    simp only [aeval_rho, simpson, Fin.sum_univ_succ] at hz
+    simp only [aeval_rho, simpson_α, Fin.sum_univ_succ] at hz
     simp at hz
     linear_combination hz
-  have hnorm : ‖z‖ = 1 := by
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero, ← norm_pow, h₁, norm_one]
+  have hnorm := Complex.norm_eq_one_of_pow_eq_one h₁ two_ne_zero
   refine ⟨hnorm.le, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 ?_⟩
-  have hz₀ : z ≠ 0 := by
-    rintro rfl
-    simp at hnorm
-  simpa [aeval_derivative_rho, simpson, Fin.sum_univ_succ] using hz₀
+  have hz₀ : z ≠ 0 := norm_ne_zero_iff.1 (hnorm.trans_ne one_ne_zero)
+  simpa [aeval_derivative_rho, Fin.sum_univ_succ] using hz₀
 
 /-! ### Two-step methods -/
 
@@ -113,8 +134,8 @@ theorem orderConditions_four_iff (l : ℝ) :
     simp [Fin.sum_univ_succ] at h₄
     linarith
   · rintro rfl
-    refine (orderConditions_iff _).2 fun q hq ↦ ?_
-    interval_cases q <;> norm_num [Fin.sum_univ_succ]
+    convert orderConditions_simpson using 1
+    norm_num [simpson]
 
 /-! ### `α_k ≠ 0` is needed -/
 
@@ -122,20 +143,20 @@ theorem orderConditions_four_iff (l : ℝ) :
 and order `k + 2`. -/
 theorem orderConditions_vanishingLeadingCoeff : vanishingLeadingCoeff.OrderConditions 5 := by
   refine (orderConditions_iff _).2 fun q hq ↦ ?_
-  interval_cases q <;> norm_num [vanishingLeadingCoeff, Fin.sum_univ_succ]
+  interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
 /-- **Check: `α_k ≠ 0` is needed.** The method `vanishingLeadingCoeff` satisfies the root
 condition: the roots of `ρ` are `1` and `-11 / 19`. -/
 theorem rootCondition_vanishingLeadingCoeff : vanishingLeadingCoeff.RootCondition := by
   refine (rootCondition_iff _).2 fun z hz ↦ ?_
   have h₁ : (z - 1) * (19 * z + 11) = 0 := by
-    simp only [aeval_rho, vanishingLeadingCoeff, Fin.sum_univ_succ] at hz
+    simp only [aeval_rho, vanishingLeadingCoeff_α, Fin.sum_univ_succ] at hz
     simp at hz
     linear_combination hz / 3
   rcases mul_eq_zero.1 h₁ with h | h
   · obtain rfl := sub_eq_zero.1 h
     refine ⟨norm_one.le, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 ?_⟩
-    norm_num [aeval_derivative_rho, vanishingLeadingCoeff, Fin.sum_univ_succ]
+    norm_num [aeval_derivative_rho, Fin.sum_univ_succ]
   · have hz' : z = ((-(11 / 19) : ℝ) : ℂ) := by
       push_cast
       linear_combination h / 19
@@ -150,10 +171,10 @@ theorem rootCondition_vanishingLeadingCoeff : vanishingLeadingCoeff.RootConditio
 `k + 3`. -/
 theorem orderConditions_threeStep : threeStep.OrderConditions 6 := by
   refine (orderConditions_iff _).2 fun q hq ↦ ?_
-  interval_cases q <;> norm_num [threeStep, Fin.sum_univ_succ]
+  interval_cases q <;> norm_num [Fin.sum_univ_succ]
 
 -- So it does not satisfy the root condition.
 example : ¬ threeStep.RootCondition := fun h ↦
-  (not_orderConditions_of_rootCondition (by simp [threeStep]) h).1 orderConditions_threeStep
+  (not_orderConditions_of_rootCondition (by simp) h).1 orderConditions_threeStep
 
 end TauCeti.Examples.LinearMultistepMethod
