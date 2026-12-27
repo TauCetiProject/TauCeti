@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Riemannian.PathELength
+public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
@@ -23,7 +24,9 @@ critical points the trajectory meets. Neither assertion requires a Hausdorff man
 boundaryless model.
 
 On the same time sets, differentiability of `f` along the trajectory suffices for weak
-monotonicity. This uses only a `C¹` atlas and a pointwise metric.
+monotonicity. This uses only a `C¹` atlas and a pointwise metric. For a differentiable
+potential, each forward value of the maximal curve lies in the initial sublevel, even
+without uniqueness.
 
 Suppose a forward curve for a `C¹` metric on a Hausdorff manifold has a cluster point `p` as
 time tends to infinity. Assume `f` is lower semicontinuous at `p` and `C²` at the critical points
@@ -41,6 +44,8 @@ to `p` are positive at every time in its domain.
   `IsMIntegralCurve.strictAnti_comp_neg_mgradient` give strict decrease.
 * `IsMIntegralCurveOn.antitoneOn_comp_neg_mgradient` and
   `IsMIntegralCurve.antitone_comp_neg_mgradient` give weak monotonicity.
+* `MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic` gives the initial
+  sublevel bound at every nonnegative time.
 * `IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient` gives the
   dichotomy for forward trajectories.
 -/
@@ -79,6 +84,22 @@ theorem IsMIntegralCurve.antitone_comp_neg_mgradient
     (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t)) : Antitone (f ∘ γ) :=
   antitoneOn_univ.mp <| (hγ.isMIntegralCurveOn univ).antitoneOn_comp_neg_mgradient
     isPreconnected_univ fun t _ ↦ hf t
+
+/-- **The forward maximal curve stays in its initial sublevel.** For a differentiable potential
+and a pointwise metric, the value at each nonnegative time in the domain comes from a solution
+along which the potential is nonincreasing. The solutions chosen at different times need not
+agree. Outside the domain the maximal curve returns the initial point. -/
+theorem MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic {x : M}
+    (hf : MDifferentiable I 𝓘(ℝ) f) :
+    MapsTo (maximalIntegralCurve (-mgradient I f) x) (Ici 0) (f ⁻¹' Iic (f x)) := by
+  intro s hs
+  rw [mem_preimage, mem_Iic]
+  by_cases ht : s ∈ maximalIntegralCurveInterval (-mgradient I f) x
+  · obtain ⟨γ, a, b, hγ, hx, h₀, hₛ, he⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    rw [he, ← hx]
+    exact hγ.antitoneOn_comp_neg_mgradient isPreconnected_Ioo (fun _ _ ↦ hf _) h₀ hₛ hs
+  · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
 end Monotonicity
 
