@@ -39,8 +39,9 @@ away from degree zero, since the difference of the dimensions in degrees `n` and
 multiplicity of the standard `sl₂`-module `V(n)` in `L`
 (`TauCeti.IsSl2TripleOrZero.isotypicMultiplicity_add_finrank_eigenspace`).
 
-Together, every zero-inclusive triple has exactly one characteristic, and it is a candidate
-characteristic (`TauCeti.IsSl2TripleOrZero.existsUnique_mem_candidateCharacteristics`). In the
+Together, the characteristic of a zero-inclusive triple is the only candidate characteristic read
+off an `Int(L)`-conjugate of its neutral element in `H`
+(`TauCeti.IsSl2TripleOrZero.existsUnique_mem_candidateCharacteristics`). In the
 exceptional types the adjoint root profile is injective on the candidate characteristics (for
 instance `TauCeti.DynkinType.adjointRootProfile_E8_injOn_candidateCharacteristics`), so there the
 characteristic of a triple is determined by its adjoint root profile.
@@ -51,8 +52,9 @@ characteristic of a triple is determined by its adjoint root profile.
   zero-inclusive triple is conjugate under `Int(L)` to exactly one dominant element of `H`.
 * `TauCeti.IsSl2TripleOrZero.mem_candidateCharacteristics`: the labels of a dominant neutral
   element form a candidate characteristic.
-* `TauCeti.IsSl2TripleOrZero.existsUnique_mem_candidateCharacteristics`: every zero-inclusive
-  triple has exactly one characteristic, and it is a candidate characteristic.
+* `TauCeti.IsSl2TripleOrZero.existsUnique_mem_candidateCharacteristics`: exactly one candidate
+  characteristic is read off an `Int(L)`-conjugate in `H` of the neutral element of a
+  zero-inclusive triple.
 
 ## References
 
@@ -143,9 +145,9 @@ theorem existsUnique_dominant_mem_orbit {h e f : L} (T : IsSl2TripleOrZero h e f
 
 /-- **The characteristic of a zero-inclusive triple.** Let `σ` number the simple roots of `b` so
 that the Cartan matrix is the Bourbaki-numbered one of the Dynkin type `t`. For every
-zero-inclusive `sl₂` triple `(h, e, f)` there is exactly one labelling `a` of the nodes of `t` by
-`0`, `1`, `2` such that some `Int(L)`-conjugate of `h` in `H` takes the value `a (σ i)` at every
-simple root `i`; this labelling is a candidate characteristic of `t`. -/
+zero-inclusive `sl₂` triple `(h, e, f)` there is exactly one candidate characteristic `a` of `t`,
+a labelling of the nodes of `t` by `0`, `1`, `2`, such that some `Int(L)`-conjugate of `h` in `H`
+takes the value `a (σ i)` at every simple root `i`. -/
 theorem existsUnique_mem_candidateCharacteristics {h e f : L} (T : IsSl2TripleOrZero h e f)
     {t : DynkinType} (ht : t.Valid) (σ : b.support ≃ Fin t.rank)
     (hσ : ∀ i j, b.cartanMatrix i j = t.cartanMatrix (σ i) (σ j)) :
