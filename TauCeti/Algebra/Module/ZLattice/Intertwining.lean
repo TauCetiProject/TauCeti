@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.LinearAlgebra.Matrix.Basis
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
@@ -36,18 +36,23 @@ variable {E F : Type*} [AddCommGroup E] [AddCommGroup F]
   {ι ι' κ κ' : Type*} [Fintype ι'] [Fintype κ] [Finite κ']
   [DecidableEq κ]
 
+private theorem col_toMatrix_mul_periodMatrix (v : ι → E) (e : Basis κ K E)
+    (d : Basis κ' K F) (f : E →ₗ[K] F) (j : ι) :
+    (LinearMap.toMatrix e d f * e.toMatrix v).col j = d.repr (f (v j)) := by
+  have hv : (e.toMatrix v).col j = e.repr (v j) := e.toMatrix_transpose_apply v j
+  rw [Matrix.col_mul_eq_mulVec_col, hv, LinearMap.toMatrix_mulVec_repr]
+
 /-- Columnwise period test. The column of the integral matrix gives the coordinates
 of the image of the corresponding source generator in the target lattice basis. -/
-theorem mul_periodMatrix_eq_iff (L : Submodule ℤ E) (M : Submodule ℤ F)
-    (b : Basis ι ℤ L) (c : Basis ι' ℤ M) (e : Basis κ K E) (d : Basis κ' K F)
+theorem mul_periodMatrix_eq_iff (M : Submodule ℤ F) (v : ι → E)
+    (c : Basis ι' ℤ M) (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) (ρ : Matrix ι' ι ℤ) :
-    LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
+    LinearMap.toMatrix e d f * e.toMatrix v =
       d.toMatrix (M.subtype ∘ c) * ρ.map (Int.castRingHom K) ↔
-      ∀ j, f (b j) = (c.equivFun.symm (ρ.col j) : F) := by
+      ∀ j, f (v j) = (c.equivFun.symm (ρ.col j) : F) := by
   have left (i : κ') (j : ι) :
-      (LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b)) i j =
-        d.repr (f (b j)) i := by
-    exact congrFun (LinearMap.toMatrix_mulVec_repr e d f (b j)) i
+      (LinearMap.toMatrix e d f * e.toMatrix v) i j = d.repr (f (v j)) i :=
+    congrFun (col_toMatrix_mul_periodMatrix v e d f j) i
   have right (i : κ') (j : ι) :
       (d.toMatrix (M.subtype ∘ c) * ρ.map (Int.castRingHom K)) i j =
         d.repr (c.equivFun.symm (ρ.col j) : F) i := by
@@ -71,10 +76,9 @@ theorem toMatrix_mul_periodMatrix_eq_iff [Fintype ι] [DecidableEq ι]
     LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
       d.toMatrix (M.subtype ∘ c) * (LinearMap.toMatrix b c u).map (Int.castRingHom K) ↔
       ∀ x : L, f x = (u x : F) := by
-  rw [L.mul_periodMatrix_eq_iff M b c e d]
-  have col (j : ι) : (LinearMap.toMatrix b c u).col j = c.equivFun (u (b j)) := by
-    ext i
-    simp [LinearMap.toMatrix_apply]
+  simp only [M.mul_periodMatrix_eq_iff (L.subtype ∘ b) c e d, Function.comp_apply, subtype_apply]
+  have col (j : ι) : (LinearMap.toMatrix b c u).col j = c.equivFun (u (b j)) :=
+    LinearMap.toMatrix_transpose_apply b c u j
   simp only [col, LinearEquiv.symm_apply_apply]
   constructor
   · intro h
@@ -84,34 +88,36 @@ theorem toMatrix_mul_periodMatrix_eq_iff [Fintype ι] [DecidableEq ι]
 
 /-- A linear map carries the source subgroup into the target exactly when its matrix
 satisfies the period equation for a unique integral matrix. -/
-theorem mapsTo_iff_existsUnique_periodMatrix
+theorem mapsTo_iff_existsUnique_mul_periodMatrix_eq
     (L : Submodule ℤ E) (M : Submodule ℤ F)
     (b : Basis ι ℤ L) (c : Basis ι' ℤ M) (e : Basis κ K E) (d : Basis κ' K F)
     (f : E →ₗ[K] F) :
     Set.MapsTo f L M ↔ ∃! ρ : Matrix ι' ι ℤ,
       LinearMap.toMatrix e d f * e.toMatrix (L.subtype ∘ b) =
         d.toMatrix (M.subtype ∘ c) * ρ.map (Int.castRingHom K) := by
-  simp only [L.mul_periodMatrix_eq_iff M b c e d]
+  simp only [M.mul_periodMatrix_eq_iff (L.subtype ∘ b) c e d, Function.comp_apply, subtype_apply]
   constructor
   · intro h
-    let u : L →ₗ[ℤ] M := (f.restrictScalars ℤ).restrict (fun _ hx => h hx)
+    have hmap : ∀ x ∈ L, (f.restrictScalars ℤ) x ∈ M := fun _ hx => h hx
+    let u : L →ₗ[ℤ] M := (f.restrictScalars ℤ).restrict hmap
+    have hu (x : L) : (u x : F) = f x :=
+      (LinearMap.coe_restrict_apply hmap x).trans (LinearMap.restrictScalars_apply ℤ f x)
     refine ⟨c.toMatrix (u ∘ b), ?_, ?_⟩
     · intro j
-      have hc : (c.toMatrix (u ∘ b)).col j = c.equivFun (u (b j)) := by
-        ext i
-        simp [Basis.toMatrix_apply]
-      rw [hc, LinearEquiv.symm_apply_apply]
-      rfl
+      have hc : (c.toMatrix (u ∘ b)).col j = c.equivFun (u (b j)) :=
+        c.toMatrix_transpose_apply (u ∘ b) j
+      rw [hc, LinearEquiv.symm_apply_apply, hu]
     · intro ρ hρ
       ext i j
-      have he : c.equivFun.symm (ρ.col j) = u (b j) := Subtype.ext (hρ j).symm
+      have he : c.equivFun.symm (ρ.col j) = u (b j) :=
+        Subtype.ext ((hρ j).symm.trans (hu (b j)).symm)
       exact congrFun (c.equivFun.symm_apply_eq.mp he) i
   · rintro ⟨ρ, hρ, _⟩
     have hle : L ≤ M.comap (f.restrictScalars ℤ) := by
-      rw [← L.map_subtype_top, ← b.span_eq, Submodule.map_span, Submodule.span_le]
-      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      simpa only [SetLike.mem_coe, mem_comap, LinearMap.restrictScalars_apply,
-        coe_subtype, hρ] using (c.equivFun.symm (ρ.col j)).property
+      rw [← Submodule.comap_subtype_eq_top, Submodule.eq_top_iff_forall_basis_mem b]
+      intro j
+      rw [mem_comap, mem_comap, LinearMap.restrictScalars_apply, coe_subtype, hρ]
+      exact (c.equivFun.symm (ρ.col j)).property
     exact fun _ hx => hle hx
 
 /-- If the source subgroup spans, an integral matrix can correspond to at most one
@@ -126,29 +132,12 @@ theorem eq_of_mul_periodMatrix_eq (L : Submodule ℤ E) (b : Basis ι ℤ L)
     intro j
     apply d.repr.injective
     ext i
-    have hc : LinearMap.toMatrix e d f *ᵥ e.repr (b j : E) =
-        LinearMap.toMatrix e d g *ᵥ e.repr (b j : E) :=
-      funext fun k => congrArg (fun A => A k j) h
-    rw [LinearMap.toMatrix_mulVec_repr, LinearMap.toMatrix_mulVec_repr] at hc
+    have hc := congrArg (fun A => Matrix.col A j) h
+    rw [col_toMatrix_mul_periodMatrix, col_toMatrix_mul_periodMatrix] at hc
     exact congrFun hc i
   exact fun x hx => DFunLike.congr_fun hfg ⟨x, hx⟩
 
 end Submodule
-
-namespace Matrix
-
-variable {R : Type*} [Ring R] {ι κ : Type*} [Fintype ι] [Fintype κ]
-  [DecidableEq ι] [DecidableEq κ]
-
-/-- For normalized periods `(1 | τ)` and `(1 | σ)`, the first block determines the
-analytic matrix, and the second tests whether the integral blocks are compatible. -/
-theorem mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff
-    (τ : Matrix ι ι R) (σ : Matrix κ κ R) (A a b c d : Matrix κ ι R) :
-    A * fromCols 1 τ = fromCols 1 σ * fromBlocks a (-b) (-c) d ↔
-      A = a - σ * c ∧ A * τ = σ * d - b := by
-  simp [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff, sub_eq_add_neg, add_comm]
-
-end Matrix
 
 namespace Submodule
 
@@ -168,9 +157,9 @@ theorem trace_toMatrix_eq_two_mul_re_of_periodMatrix (L : Submodule ℤ E)
   have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   rw [← LinearMap.trace_eq_matrix_trace ℂ e, ← Algebra.trace_complex_apply,
     ← LinearMap.trace_restrictScalars, LinearMap.trace_eq_matrix_trace ℝ (b.ofZLatticeBasis ℝ L)]
-  simp only [Matrix.trace, Matrix.diag_apply, Int.cast_sum]
-  apply Finset.sum_congr rfl
-  intro i _
+  refine (AddMonoidHom.map_trace (Int.castRingHom ℝ) (LinearMap.toMatrix b b u)).trans ?_
+  apply congrArg Matrix.trace
+  ext i j
   simp [LinearMap.toMatrix_apply, hf]
 
 end Submodule

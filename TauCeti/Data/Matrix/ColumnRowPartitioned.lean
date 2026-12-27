@@ -21,6 +21,9 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 
 ## Main results
 
+* `Matrix.mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff` characterizes a block
+  equation between normalized frames with rectangular second blocks.
+
 * `Matrix.reindex_fromRows_mulVec`: stacking the rows of `A₁` above those of `A₂` stacks the
   products `A₁ v` and `A₂ v`.
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
@@ -177,5 +180,15 @@ theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
   ext; rfl
 
 end Blocks
+
+/-- For normalized periods `(1 | τ)` and `(1 | σ)`, the first block determines the
+analytic matrix, and the second tests whether the integral blocks are compatible. -/
+theorem mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff
+    [Ring R] {ι ι' κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
+    [DecidableEq ι] [DecidableEq κ] (τ : Matrix ι ι' R) (σ : Matrix κ κ' R)
+    (A a : Matrix κ ι R) (b : Matrix κ ι' R) (c : Matrix κ' ι R) (d : Matrix κ' ι' R) :
+    A * fromCols 1 τ = fromCols 1 σ * fromBlocks a (-b) (-c) d ↔
+      A = a - σ * c ∧ A * τ = σ * d - b := by
+  simp [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff, sub_eq_add_neg, add_comm]
 
 end Matrix
