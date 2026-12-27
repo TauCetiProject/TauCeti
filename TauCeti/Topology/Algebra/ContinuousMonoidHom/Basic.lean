@@ -410,6 +410,15 @@ theorem _root_.Subgroup.inverseConjugationHom_mul [SeparatelyContinuousMul G] (N
   ext n
   simp [_root_.Subgroup.inverseConjugationHom_apply, mul_assoc]
 
+/-- Inverse conjugation `g⁻¹ * n * g` on a normal subgroup of a topological group is jointly
+continuous in `g` and `n`. -/
+theorem _root_.Subgroup.continuous_uncurry_inverseConjugationHom [IsTopologicalGroup G]
+    (N : Subgroup G) [N.Normal] :
+    Continuous fun p : G × N => _root_.Subgroup.inverseConjugationHom N p.1 p.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, _root_.Subgroup.inverseConjugationHom_apply]
+  fun_prop
+
 /-- The conjugation compatible-pair identity on coefficients. -/
 theorem _root_.Subgroup.inverseConjugationHom_smul [SeparatelyContinuousMul G]
     {M : Type*} [AddMonoid M] [DistribMulAction G M] (N : Subgroup G) [N.Normal]

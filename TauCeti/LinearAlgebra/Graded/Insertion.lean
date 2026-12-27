@@ -47,8 +47,9 @@ proves that insertion adds the degrees of the outer and inner operations.
 The operation `TauCeti.replaceBlock`, which collapses a consecutive block in a natural-indexed
 family, and its elementary lemmas are in `TauCeti/Data/Nat/SeqBlock.lean`.  Here, collapsing a block
 of homogeneous entries to a homogeneous entry keeps the family homogeneous
-(`TauCeti.replaceBlock_mem`), and collapsing a block of a family in a monoid to the product of its
-entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`).
+(`TauCeti.replaceBlock_mem`), the sum of a family with a collapsed block splits at the collapsed
+entry (`TauCeti.sum_range_replaceBlock`), and collapsing a block of a family in a monoid to the
+product of its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`).
 
 ## References
 
@@ -223,6 +224,20 @@ theorem sum_range_replaceBlock_one {β : Type*} [AddCommGroup β] (x : ℕ → �
       Finset.sum_eq_add_sum_sdiff_singleton_of_mem (Finset.mem_range.2 h)]
     abel
   · rw [Finset.sum_update_of_notMem (by simpa using h), add_zero]
+
+/-- The sum of a family with a block replaced by one entry `v` is the sum of the entries before the
+block, `v`, and the sum of the entries after the block. -/
+theorem sum_range_replaceBlock {β : Type*} [AddCommMonoid β] (x : ℕ → β) (p s : ℕ) (v : β)
+    (t : ℕ) :
+    ∑ i ∈ Finset.range (p + 1 + t), replaceBlock x p s v i =
+      ∑ i ∈ Finset.range p, x i + v + ∑ i ∈ Finset.range t, x (p + s + i) := by
+  rw [Finset.sum_range_add, Finset.sum_range_succ, replaceBlock_self]
+  congr 1
+  · exact congrArg (· + v) (Finset.sum_congr rfl fun i hi ↦
+      replaceBlock_of_lt _ _ _ _ (Finset.mem_range.1 hi))
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [replaceBlock_of_gt _ _ _ _ (by omega)]
+    exact congrArg x (by omega)
 
 /-- Collapsing a block of a family of homogeneous entries to a homogeneous entry gives a family of
 homogeneous entries, whose degrees are collapsed in the same way. -/

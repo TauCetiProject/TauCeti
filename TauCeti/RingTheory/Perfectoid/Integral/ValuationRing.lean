@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Integral perfectoid valuation rings and their tilts

@@ -8,11 +8,23 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Basic
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FourierType.SecondMean
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
-# Interpolating Fourier operators on a Bochner couple
+# Fourier type of the complex interpolation space
+
+Let `(X₀, X₁)` be a compatible couple of complex Banach spaces and `0 < θ < 1`. If `Xⱼ` has the
+Fourier bound `Aⱼ` at the exponents `(pⱼ, qⱼ)` with `pⱼ < ∞` (`TauCeti.FourierBound`), then
+Calderón's complex interpolation space `[X₀, X₁]_θ` has the Fourier bound `A₀ ^ (1 - θ) A₁ ^ θ`
+at `1 / p = (1 - θ) / p₀ + θ / p₁`, `1 / q = (1 - θ) / q₀ + θ / q₁`
+(`TauCeti.CompatibleCouple.fourierBound_complexMethodSpace`). For conjugate exponents
+`qⱼ = pⱼ'` with `pⱼ ≤ 2`, the space `[X₀, X₁]_θ` thus has Fourier type `p`. The corresponding
+statement for the Lions–Peetre mean space is `TauCeti.CompatibleCouple.fourierBound_meanSpace`.
+
+## The argument
 
 For finite source exponents, Fourier extensions on two fibres of a Banach couple agree
 on the intersection of the two source spaces, even though a common function need not be
@@ -23,9 +35,14 @@ the transform of an integrable sum whose two summands need not be integrable.
 Applying `ComplexMethodSpace.map` to these compatible operators and precomposing with
 `lpToBochnerComplexMethod` gives an operator from `Lᵖ([X₀, X₁]θ)` to
 `[L^{q₀}(X₀), L^{q₁}(X₁)]θ` with the geometric mean bound
-(`TauCeti.CompatibleCouple.exists_fourier_bochnerComplexMethod`). To deduce a Fourier
-bound on the interpolated fibre one still needs the isometric identification of this
-target with `L^q([X₀, X₁]θ)` at the interpolated exponent `q`.
+(`TauCeti.CompatibleCouple.exists_fourier_bochnerComplexMethod`). For `q < ∞` the target is
+isometric to `L^q([X₀, X₁]θ)` by a map that keeps the underlying function
+(`TauCeti.CompatibleCouple.bochnerComplexMethodEquiv`), and this gives the Fourier bound.
+
+For `q = ∞`, that is `q₀ = q₁ = ∞`, a Fourier bound only depends on the scalar transform:
+`‖𝓕 f ξ‖ ≤ ∫ ‖f‖ = 𝓕 ‖f‖ 0`, so a bound for `ℂ` is a bound for every fibre
+(`TauCeti.FourierBound.of_complex_top`). The bounds of `X₀` and `X₁` restrict to `ℂ`, where they
+are interpolated by the mean space of the couple `(ℂ, ℂ)`.
 
 ## References
 
@@ -150,6 +167,59 @@ theorem exists_fourier_bochnerComplexMethod
   · rw [ContinuousLinearMap.comp_apply, toSum_map]
     exact fourier_sumLift_ae_eq hU₀ hU₁ hp₀ hp₁ C hT₁ hc hf _
       (C.sumSpaceEmbed_toSum_lpToBochnerComplexMethod hθ hp hp' f)
+
+/-- At `q₀ = q₁ = ∞` the estimate reduces to the scalar one: the mean space of `(ℂ, ℂ)` has the
+interpolated bound, and at an infinite target exponent scalar bounds pass to every fibre. -/
+private theorem fourierBound_complexMethodSpace_top
+    (h₀ : FourierBound X₀ V p₀ ∞ A₀) (h₁ : FourierBound X₁ V p₁ ∞ A₁)
+    (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    FourierBound (C.ComplexMethodSpace θ) V p ∞ (A₀ ^ (1 - θ) * A₁ ^ θ) := by
+  have hp' : p ≠ ∞ := ne_top_of_inv_eq hθ hp₀ hp
+  rcases subsingleton_or_nontrivial (C.ComplexMethodSpace θ) with _ | _
+  · refine fourierBound_of_forall_eLpNorm_fourier_le hp' fun f _ _ ↦ ?_
+    rw [Subsingleton.elim (𝓕 f) 0, eLpNorm_zero]
+    exact zero_le
+  -- If an endpoint vanished, so would the interpolation space.
+  have : Nontrivial X₀ := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    not_subsingleton _ (subsingleton_of_subsingleton_fst (C := C) θ)
+  have : Nontrivial X₁ := not_subsingleton_iff_nontrivial.1 fun _ ↦
+    not_subsingleton _ (subsingleton_of_subsingleton_snd (C := C) θ)
+  have : Fact (θ ∈ Ioo (0 : ℝ) 1) := ⟨hθ⟩
+  have h := fourierBound_meanSpace (C := refl ℂ ℂ) (q := ∞) hp₀ hp₁ le_top le_top hp (by simp)
+    (h₀.complex hp₀) (h₁.complex hp₁)
+  have : Nontrivial ((refl ℂ ℂ).MeanSpace θ p₀ p₁) := by
+    refine ⟨MeanSpace.ofInter θ p₀ p₁ ⟨(1, 1), by simp [mem_inter_iff]⟩, 0, fun h ↦ ?_⟩
+    exact one_ne_zero ((refl ℂ ℂ).fstToSum_injective (by simpa using congrArg MeanSpace.toSumₗ h))
+  exact (h.complex hp').of_complex_top hp'
+
+/-- **Fourier type of the complex interpolation space.** Let `0 < θ < 1`, let `Xⱼ` have the
+Fourier bound `Aⱼ` at the exponents `(pⱼ, qⱼ)` with `pⱼ < ∞`, and let
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`. Then `[X₀, X₁]_θ` has the
+Fourier bound `A₀ ^ (1 - θ) A₁ ^ θ` at `(p, q)`. In particular, taking `qⱼ` conjugate to
+`pⱼ ≤ 2` shows that `[X₀, X₁]_θ` has Fourier type `p`. -/
+theorem fourierBound_complexMethodSpace [T2Space W] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (h₀ : FourierBound X₀ V p₀ q₀ A₀) (h₁ : FourierBound X₁ V p₁ q₁ A₁)
+    (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) :
+    FourierBound (C.ComplexMethodSpace θ) V p q (A₀ ^ (1 - θ) * A₁ ^ θ) := by
+  rcases eq_or_ne q ∞ with rfl | hq'
+  · obtain ⟨rfl, rfl⟩ := (eq_top_iff_of_inv_eq hθ hq).1 rfl
+    exact C.fourierBound_complexMethodSpace_top h₀ h₁ hp₀ hp₁ hθ hp
+  obtain ⟨T, hT, hTF⟩ :=
+    C.exists_fourier_bochnerComplexMethod h₀ h₁ hp₀ hp₁ (Ioo_subset_Icc_self hθ) hp
+  let e := C.bochnerComplexMethodEquiv (μ := (volume : Measure V)) hθ hq hq'
+  refine .intro ((e : _ →L[ℂ] _).comp T) ?_ fun f hf ↦ ?_
+  · rw [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
+    exact_mod_cast hT
+  -- The isometry keeps the underlying function, so `e (T f)` and `𝓕 f` agree in `X₀ + X₁`.
+  have he := congrArg (L1AddLinfty.toAEEqFun ℂ)
+    (C.ofLp_toSum_compLp_bochnerComplexMethodEquiv hθ hq hq' (T f))
+  rw [L1AddLinfty.toAEEqFun_ofLp] at he
+  filter_upwards [ComplexMethodSpace.toSum.coeFn_compLp (e (T f)), AEEqFun.ext_iff.mp he,
+    hTF f hf] with ξ hJ hξ hF
+  exact ComplexMethodSpace.toSum_injective (hJ.symm.trans (hξ.trans hF))
 
 end CompatibleCouple
 
