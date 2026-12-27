@@ -8,6 +8,8 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
 public import TauCeti.AlgebraicTopology.CyclicObject.TwoDegrees
+public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
+public import TauCeti.Algebra.Ring.GeomSum
 public import TauCeti.LinearAlgebra.CyclicVector
 import TauCeti.LinearAlgebra.End.CyclicNorm
 
@@ -58,26 +60,6 @@ section Ring
 
 variable (k : Type u) [Ring k] (X : CyclicObject Pointed.{u}) {n : ℕ}
 
-/-- The degenerate chains of the reduced free cyclic module are spanned by the degenerate
-simplices. -/
-lemma degenerateChains_map_reducedFree (m : ℕ) :
-    (X.map (reducedFree k)).toSimplicial.degenerateChains (m + 1) =
-      Submodule.span k (M := (reducedFree k).obj (X.toSimplicial _⦋m + 1⦌))
-        (reducedFreeMk '' ⋃ i, Set.range (X.toSimplicial.σ i).toFun) := by
-  rw [Set.image_iUnion, Submodule.span_iUnion]
-  -- The degeneracies of `X.map (reducedFree k)` are the images of those of `X` by definition.
-  exact (SimplicialObject.degenerateChains_succ _ m).trans
-    (iSup_congr fun i ↦ range_reducedFree_map k (X.toSimplicial.σ i))
-
-/-- If every simplex of degree `m + 1` is degenerate, then so is every reduced chain. -/
-lemma degenerateChains_map_reducedFree_eq_top {m : ℕ}
-    (h : ∀ z, ∃ i y, (X.toSimplicial.σ (n := m) i).toFun y = z) :
-    (X.map (reducedFree k)).toSimplicial.degenerateChains (m + 1) = ⊤ := by
-  have : (⋃ i, Set.range (X.toSimplicial.σ (n := m) i).toFun) = Set.univ :=
-    Set.eq_univ_of_forall fun z ↦ Set.mem_iUnion.2 (h z)
-  rw [degenerateChains_map_reducedFree, this, Set.image_univ]
-  exact span_range_reducedFreeMk k _
-
 /-- If every simplex of degree `n + 1` is degenerate or a value of the extra degeneracy, and only
 the basepoint is both, then the reduced chains of degree `n + 1` are the direct sum of the image of
 the extra degeneracy and of the degenerate chains. -/
@@ -90,9 +72,13 @@ lemma isCompl_range_extraDegeneracy_degenerateChains
   have hr : LinearMap.range ((X.map (reducedFree k)).extraDegeneracy n).hom =
       Submodule.span k (M := (reducedFree k).obj (X.toSimplicial _⦋n + 1⦌))
         (reducedFreeMk '' Set.range (X.extraDegeneracy n).toFun) := by
-    rw [extraDegeneracy_map]
+    rw [map_extraDegeneracy]
     exact range_reducedFree_map k (X.extraDegeneracy n)
-  rw [hr, degenerateChains_map_reducedFree]
+  have hd : (X.map (reducedFree k)).toSimplicial.degenerateChains (n + 1) =
+      Submodule.span k (M := (reducedFree k).obj (X.toSimplicial _⦋n + 1⦌))
+        (reducedFreeMk '' ⋃ i, Set.range (X.toSimplicial.σ i).toFun) :=
+    SimplicialObject.degenerateChains_comp_reducedFree k X.toSimplicial n
+  rw [hr, hd]
   refine ⟨disjoint_span_reducedFreeMk_image k ?_, codisjoint_iff.2 ?_⟩
   · rintro _ ⟨⟨y, rfl⟩, hy⟩
     obtain ⟨i, y', h⟩ := Set.mem_iUnion.1 hy
@@ -111,14 +97,21 @@ map. -/
 lemma iterate_t_toFun (X : CyclicObject Pointed.{u}) (n j : ℕ) :
     (X.t n).asHom.toFun^[j] = (X.t n ^ j).asHom.toFun := by
   induction j with
-  | zero => rfl
-  | succ j ih => rw [Function.iterate_succ, ih, pow_succ]; rfl
+  | zero => rw [Function.iterate_zero, pow_zero, End.one_asHom, Pointed.Hom.id_toFun']
+  | succ j ih =>
+    rw [Function.iterate_succ, ih, pow_succ, End.mul_asHom, Pointed.Hom.comp_toFun']
 
 /-- The `(n + 1)`-st iterate of the cyclic operator in degree `n` is the identity. -/
 lemma iterate_t_toFun_succ (X : CyclicObject Pointed.{u}) (n : ℕ) :
     (X.t n).asHom.toFun^[n + 1] = id := by
-  rw [X.iterate_t_toFun, X.t_pow]
-  rfl
+  rw [X.iterate_t_toFun, X.t_pow, End.one_asHom, Pointed.Hom.id_toFun']
+
+/-- The extra degeneracy of a cyclic pointed set is the last degeneracy followed by the cyclic
+operator, on simplices. -/
+lemma extraDegeneracy_toFun (X : CyclicObject Pointed.{u}) {n : ℕ} (y : X.toSimplicial _⦋n⦌) :
+    (X.extraDegeneracy n).toFun y =
+      (X.t (n + 1)).asHom.toFun ((X.toSimplicial.σ (Fin.last n)).toFun y) := by
+  rw [extraDegeneracy_def, Pointed.Hom.comp_toFun', Function.comp_apply]
 
 section Operator
 
@@ -151,12 +144,6 @@ lemma reducedCyclicOperator_pow_mk (j : ℕ) (y : X.toSimplicial _⦋n⦌) :
   | succ j ih =>
     rw [pow_succ', mul_apply_eq_comp, ih, map_smul, h, smul_smul, Function.iterate_succ_apply',
       mul_add_one, pow_add]
-
-/-- If `n + 1 = s i` and `ε = (-1)ⁿˢ`, then `(1 - ε) (1 + ε + ⋯ + ε ^ (i - 1)) = 0`. -/
-lemma one_sub_mul_geom_sum_eq_zero {s i : ℕ} (hi : n + 1 = s * i) :
-    (1 - (-1 : k) ^ (n * s)) * ∑ j ∈ Finset.range i, ((-1) ^ (n * s)) ^ j = 0 := by
-  rw [mul_neg_geom_sum, ← pow_mul, mul_assoc, ← hi, (Nat.even_mul_succ_self n).neg_one_pow,
-    sub_self]
 
 end Operator
 
@@ -199,6 +186,8 @@ lemma isCyclicVector_reducedFreeMk {y : X.toSimplicial _⦋n⦌}
     reducedFreeBasis_apply, Equiv.ofBijective_apply]
   have h := reducedCyclicOperator_pow_mk k (j : ℕ) y
   rw [pow_apply_eq_iterate] at h
+  -- As an element of `AddMonoid.End`, the underlying additive map of the operator has the same
+  -- underlying function by definition.
   exact h.symm.trans (congrFun (AddMonoid.End.coe_pow _
     (X.reducedCyclicOperator k n).toAddMonoidHom j) _).symm
 
@@ -222,6 +211,8 @@ variable (X) in
 private lemma one_sub_cyclicOperator_apply (x : (reducedFree k).obj (X.toSimplicial _⦋n⦌)) :
     (1 - (X.map (reducedFree k)).toPrecyclic.cyclicOperator n).asHom.hom x =
       (1 - X.reducedCyclicOperator k n) x :=
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition, and the
+  -- identity and the difference in `End` are those of linear maps.
   (rfl)
 
 private lemma isZero_map_reducedFree_obj {m : ℕ} [Subsingleton (X.toSimplicial _⦋m⦌)] :
@@ -236,7 +227,7 @@ from the two-term mixed complex `1 - ε : k ⟶ k` with `B = 1 + ε + ⋯ + ε ^
 noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimplicial _⦋m⦌))
     {y : X.toSimplicial _⦋n⦌} {s i : ℕ} (hi : n + 1 = s * i)
     (hy : (X.t n).asHom.toFun^[s] y = y) :
-    MixedComplex.scalarDouble n (one_sub_mul_geom_sum_eq_zero k hi) ⟶
+    MixedComplex.scalarDouble n (one_sub_neg_one_pow_mul_geom_sum_eq_zero k hi) ⟶
       (X.map (reducedFree k)).mixedComplex :=
   MixedComplex.doubleMap n _ _ _ _
     (ofHom (LinearMap.toSpanSingleton k _ (reducedFreeMk y)))
@@ -263,6 +254,44 @@ noncomputable def orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpl
   (X.map (reducedFree k)).doubleToMixedComplex n fun m hm ↦
     have := h m hm
     isZero_map_reducedFree_obj k
+
+section OrbitCellHom
+
+variable (h : ∀ m, m + 1 = n → Subsingleton (X.toSimplicial _⦋m⦌)) {y : X.toSimplicial _⦋n⦌}
+  {s i : ℕ} (hi : n + 1 = s * i) (hy : (X.t n).asHom.toFun^[s] y = y)
+
+private lemma comp_inv_comp_hom_comp {C : Type*} [Category* C] {A B D E F : C} (a : A ⟶ B)
+    (φ : B ⟶ D) (e : E ≅ D) (f : D ⟶ F) : (a ≫ φ ≫ e.inv) ≫ e.hom ≫ f = a ≫ φ ≫ f := by
+  simp
+
+/-- In degree `n`, the morphism `orbitCellHom` sends `1` to the generator of `y`. -/
+@[simp]
+lemma orbitCellHom_hom_f :
+    (orbitCellHom k h hi hy).hom.f n = (MixedComplex.doubleXIso ..).hom ≫
+      ofHom (LinearMap.toSpanSingleton k _ (reducedFreeMk y)) ≫
+        ((X.map (reducedFree k)).toPrecyclic.hochschildComplex.extendXIso _
+          (ComplexShape.embeddingDownNatDownInt_f n)).inv := by
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
+  exact (congrArg₂ (CategoryStruct.comp (obj := ModuleCat.{u} k)) (MixedComplex.doubleMap_hom_f ..)
+    (doubleToMixedComplex_hom_f ..)).trans (comp_inv_comp_hom_comp ..)
+
+/-- In degree `n + 1`, the morphism `orbitCellHom` sends `1` to the value of `(1 - T) s` at
+`∑_{j < s} Tʲ y`, where `s` is the extra degeneracy. -/
+@[simp]
+lemma orbitCellHom_hom_f_succ :
+    (orbitCellHom k h hi hy).hom.f (n + 1) = (MixedComplex.doubleXSuccIso ..).hom ≫
+      ofHom (LinearMap.toSpanSingleton k _
+        (∑ j ∈ Finset.range s, (X.reducedCyclicOperator k n ^ j) (reducedFreeMk y))) ≫
+        (X.map (reducedFree k)).extraDegeneracy n ≫
+          (1 - (X.map (reducedFree k)).toPrecyclic.cyclicOperator (n + 1)).asHom ≫
+            ((X.map (reducedFree k)).toPrecyclic.hochschildComplex.extendXIso _
+              (ComplexShape.embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
+  exact (congrArg₂ (CategoryStruct.comp (obj := ModuleCat.{u} k))
+    (MixedComplex.doubleMap_hom_f_succ ..) (doubleToMixedComplex_hom_f_succ ..)).trans
+      (comp_inv_comp_hom_comp ..)
+
+end OrbitCellHom
 
 /-- **One orbit of cells.** Let `X` be a cyclic pointed set which is trivial in the degrees less
 than `n`, whose simplices of degree `n` other than the basepoint form a single orbit of the cyclic
@@ -298,7 +327,8 @@ theorem quasiIso_orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpli
   · exact (hc.smul_sum_pow_apply_eq_zero_iff hp (a := x)).1 hx
   · exact (hc.mem_ker_one_sub_iff hε (x := z)).1 hz
   · obtain ⟨m, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
-    exact X.degenerateChains_map_reducedFree_eq_top k (hd m (by omega))
+    exact SimplicialObject.degenerateChains_comp_reducedFree_eq_top k X.toSimplicial
+      (hd m (by omega))
 
 end CommRing
 

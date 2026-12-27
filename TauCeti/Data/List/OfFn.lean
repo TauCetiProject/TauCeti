@@ -17,6 +17,9 @@ The number of occurrences of a letter `s` among the first `j` letters of the wor
 `f 0, …, f (k - 1)` is the number of positions `a < j` with `f a = s`
 (`List.count_take_ofFn`). This is the occurrence-count form of `List.sum_take_ofFn`.
 
+A list of length `n` is the `List.ofFn` of its entries, indexed by `Fin n`
+(`List.ofFn_get_cast`).
+
 The lemma `List.take_succ_ofFn` extends a prefix by the next entry. For consecutive blocks
 of possibly different lengths, `List.val_finSigmaFinEquiv_eq_sum_take_ofFn` computes the index
 of an entry as the sum of the preceding block lengths plus its offset in the current block.
@@ -75,6 +78,12 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- A list of length `n` is the list of the values of its entries, as a tuple indexed by `Fin n`. -/
+theorem ofFn_get_cast (w : List α) (hn : w.length = n) :
+    ofFn (fun i : Fin n ↦ w.get (i.cast hn.symm)) = w := by
+  subst hn
+  exact ofFn_get w
 
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :

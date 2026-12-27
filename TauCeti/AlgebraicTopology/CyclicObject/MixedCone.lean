@@ -475,6 +475,29 @@ noncomputable def mixedComplexHomologyIso : X.mixedComplex.complex.homology n �
   X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n) ≪≫
     (homologyFunctor _ _ n).mapIso X.hochschildComplexIso
 
+/-- The identification `mixedComplexHomologyIso` is that of the cycles of the two complexes. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_mixedComplexHomologyIso_hom :
+    X.mixedComplex.complex.homologyπ n ≫ (X.mixedComplexHomologyIso n).hom =
+      (X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
+        cyclesMap X.hochschildComplexIso.hom n ≫
+          ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homologyπ n := by
+  rw [mixedComplexHomologyIso, Iso.trans_hom, Functor.mapIso_hom, homologyFunctor_map,
+    ← homologyπ_naturality]
+  exact homologyπ_extendHomologyIso_hom_assoc _ _ _ _
+
+/-- The identification `mixedComplexHomologyIso` is natural. -/
+@[reassoc]
+lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
+    homologyMap (mixedComplexMap f).hom n ≫ (Y.mixedComplexHomologyIso n).hom =
+      (X.mixedComplexHomologyIso n).hom ≫
+        homologyMap ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial) n := by
+  rw [mixedComplexHomologyIso, mixedComplexHomologyIso, Iso.trans_hom, Iso.trans_hom,
+    Functor.mapIso_hom, Functor.mapIso_hom, homologyFunctor_map, homologyFunctor_map,
+    Category.assoc, ← homologyMap_comp, ← hochschildComplexIso_hom_naturality, homologyMap_comp,
+    mixedComplexMap_hom]
+  exact extendHomologyIso_hom_naturality_assoc _ _ _ _
+
 /-- Connes' operator on the homology of the simplicial object underlying a cyclic object. -/
 noncomputable def homologyB :
     ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).homology n ⟶
@@ -488,6 +511,21 @@ lemma mixedComplexHomologyIso_hom_homologyB :
     (X.mixedComplexHomologyIso n).hom ≫ X.homologyB n =
       X.mixedComplex.homologyB n (n + 1) ≫ (X.mixedComplexHomologyIso (n + 1)).hom :=
   Iso.hom_inv_id_assoc _ _
+
+/-- Connes' operator on the homology of cyclic objects is natural. -/
+@[reassoc]
+lemma homologyB_naturality {X Y : CyclicObject C} (f : X ⟶ Y) (n : ℕ) :
+    homologyMap ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial) n ≫
+        Y.homologyB n =
+      X.homologyB n ≫
+        homologyMap ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial)
+          (n + 1) := by
+  rw [← cancel_epi (X.mixedComplexHomologyIso n).hom,
+    ← mixedComplexHomologyIso_hom_naturality_assoc, mixedComplexHomologyIso_hom_homologyB,
+    mixedComplexHomologyIso_hom_homologyB_assoc,
+    ← mixedComplexHomologyIso_hom_naturality]
+  -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
+  exact MixedComplex.homologyB_naturality_assoc n (n + 1) (mixedComplexMap f) _
 
 /-- Connes' operator on the homology of a cyclic object squares to zero. -/
 @[reassoc (attr := simp)]

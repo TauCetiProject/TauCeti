@@ -34,10 +34,10 @@ degree `n` and the kernel of `d` in degree `n + 1`, with Connes' operator induce
 
 ## Main results
 
-* `TauCeti.MixedComplex.isZero_homology_double`: the homology vanishes in the other degrees.
-* `TauCeti.MixedComplex.doubleHomologySuccEquiv_homologyB`,
-  `TauCeti.MixedComplex.scalarDoubleHomologySuccEquiv_homologyB`: Connes' operator on homology is
-  induced by `β`, and is the multiplication by `b` for `scalarDouble`.
+* `TauCeti.MixedComplex.isZero_double_homology`: the homology vanishes in the other degrees.
+* `TauCeti.MixedComplex.coe_doubleHomologySuccEquiv_homologyB`,
+  `TauCeti.MixedComplex.coe_scalarDoubleHomologySuccEquiv_homologyB`: Connes' operator on homology
+  is induced by `β`, and is the multiplication by `b` for `scalarDouble`.
 * `TauCeti.MixedComplex.doubleHomologyEquiv_homologyMap_doubleMap`,
   `TauCeti.MixedComplex.coe_doubleHomologySuccEquiv_homologyMap_doubleMap`: the maps on homology
   induced by a morphism of two-term mixed complexes of modules.
@@ -115,8 +115,8 @@ lemma double_B :
     (double n d β hdβ hβd).B n (n + 1) =
       (doubleXIso n d β hdβ hβd).hom ≫ β ≫ (doubleXSuccIso n d β hdβ hβd).inv := by
   refine (dite_eq_left (c := n = n ∧ n + 1 = n + 1) ⟨rfl, rfl⟩).trans ?_
-  simp only [XIsoOfEq_rfl, Iso.refl_hom, Iso.refl_inv, Category.id_comp, Category.comp_id]
-  rfl
+  simp only [XIsoOfEq_rfl, Iso.refl_hom, Iso.refl_inv, Category.id_comp, Category.comp_id,
+    doubleXIso, doubleXSuccIso]
 
 section Desc
 
@@ -208,7 +208,7 @@ lemma doubleMap_hom_f_succ :
 end Map
 
 /-- The homology of `double n d β` vanishes in the degrees other than `n` and `n + 1`. -/
-lemma isZero_homology_double {i : ℤ} [(double n d β hdβ hβd).complex.HasHomology i] (h₀ : i ≠ n)
+lemma isZero_double_homology {i : ℤ} [(double n d β hdβ hβd).complex.HasHomology i] (h₀ : i ≠ n)
     (h₁ : i ≠ n + 1) : IsZero ((double n d β hdβ hβd).complex.homology i) :=
   have : (HomologicalComplex.double d (down_rel n)).HasHomology i := ‹_›
   HomologicalComplex.isZero_double_homology d (down_rel n) i h₁ h₀
@@ -254,7 +254,7 @@ lemma coe_doubleHomologySuccEquiv_homologyπ
     (hi₀₁ := down_rel n) (by simp) (ModuleCat.kernelIsLimit d)) z
 
 /-- Connes' operator on the homology of `double n d β` sends the class of `x : X₀` to `β x`. -/
-theorem doubleHomologySuccEquiv_homologyB (x : X₀) :
+theorem coe_doubleHomologySuccEquiv_homologyB (x : X₀) :
     ((doubleHomologySuccEquiv n d β hdβ hβd ((double n d β hdβ hβd).homologyB n (n + 1)
       ((doubleHomologyEquiv n d β hdβ hβd).symm (Submodule.Quotient.mk x))) :
         LinearMap.ker d.hom) : X₁) = β x := by
@@ -351,8 +351,8 @@ theorem quasiIso_doubleMap
         (doubleHomologySuccEquiv n d' β' hdβ' hβd').injective (Subtype.ext ?_)⟩
       rw [hE, LinearEquiv.apply_symm_apply]
       exact hxw
-  · exact (isZero_homology_double n d β hdβ hβd hi hi').isIso
-      (isZero_homology_double n d' β' hdβ' hβd' hi hi') _
+  · exact (isZero_double_homology n d β hdβ hβd hi hi').isIso
+      (isZero_double_homology n d' β' hdβ' hβd' hi hi') _
 
 end Map
 
@@ -384,13 +384,41 @@ noncomputable def scalarDoubleHomologySuccEquiv :
   doubleHomologySuccEquiv n (X₀ := .of k k) (X₁ := .of k k) .. ≪≫ₗ
     LinearEquiv.ofEq _ _ (by ext x; simp)
 
+/-- The equivalence `scalarDoubleHomologyEquiv` sends the class of a cycle `z` to the class of the
+element of `k` given by `z`. -/
+@[simp]
+lemma scalarDoubleHomologyEquiv_homologyπ (z : (scalarDouble n h).complex.cycles n) :
+    scalarDoubleHomologyEquiv n h ((scalarDouble n h).complex.homologyπ n z) =
+      Ideal.Quotient.mk (Ideal.span {a})
+        ((doubleXIso .. : (scalarDouble n h).complex.X n ≅ .of k k).hom
+          ((scalarDouble n h).complex.iCycles n z)) := by
+  rw [scalarDoubleHomologyEquiv, LinearEquiv.trans_apply, doubleHomologyEquiv_homologyπ,
+    Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk]
+
+/-- The equivalence `scalarDoubleHomologySuccEquiv` sends the class of a cycle `z` to the element of
+`k` given by `z`. -/
+@[simp]
+lemma coe_scalarDoubleHomologySuccEquiv_homologyπ
+    (z : (scalarDouble n h).complex.cycles (n + 1)) :
+    (scalarDoubleHomologySuccEquiv n h ((scalarDouble n h).complex.homologyπ (n + 1) z) : k) =
+      (doubleXSuccIso .. : (scalarDouble n h).complex.X (n + 1) ≅ .of k k).hom
+        ((scalarDouble n h).complex.iCycles (n + 1) z) := by
+  rw [scalarDoubleHomologySuccEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_doubleHomologySuccEquiv_homologyπ]
+
 /-- Connes' operator on the homology of `scalarDouble n h` is the multiplication by `b`, from
 `k / a` to the `a`-torsion of `k`. -/
 @[simp]
-theorem scalarDoubleHomologySuccEquiv_homologyB (x : k) :
+theorem coe_scalarDoubleHomologySuccEquiv_homologyB (x : k) :
     (scalarDoubleHomologySuccEquiv n h ((scalarDouble n h).homologyB n (n + 1)
-      ((scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x))) : k) = b * x :=
-  doubleHomologySuccEquiv_homologyB n (X₀ := .of k k) (X₁ := .of k k) _ _ _ _ x
+      ((scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x))) : k) = b * x:= by
+  have hx : (scalarDoubleHomologyEquiv n h).symm (Ideal.Quotient.mk _ x) =
+      (doubleHomologyEquiv ..).symm (Submodule.Quotient.mk x) := by
+    rw [LinearEquiv.symm_apply_eq, scalarDoubleHomologyEquiv, LinearEquiv.trans_apply,
+      LinearEquiv.apply_symm_apply, Submodule.quotEquivOfEq_mk, Ideal.Quotient.mk_eq_mk]
+  rw [hx, scalarDoubleHomologySuccEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    coe_doubleHomologySuccEquiv_homologyB, ModuleCat.ofHom_apply, LinearMap.lsmul_apply,
+    smul_eq_mul]
 
 end Scalar
 

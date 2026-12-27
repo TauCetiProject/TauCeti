@@ -608,7 +608,7 @@ lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
 
 /-- Postcomposition with a functor sends the extra degeneracy to the extra degeneracy. -/
 @[simp]
-lemma extraDegeneracy_map {D : Type*} [Category* D] (F : C ⥤ D) :
+lemma map_extraDegeneracy {D : Type*} [Category* D] (F : C ⥤ D) :
     (X.map F).extraDegeneracy n = F.map (X.extraDegeneracy n) := by
   rw [extraDegeneracy, extraDegeneracy, F.map_comp]
   -- The degeneracies and rotations of `X.map F` are the images of those of `X` by definition.
@@ -642,6 +642,19 @@ lemma hochschildComplexIso_hom_f :
 @[simp]
 lemma hochschildComplexIso_inv_f :
     X.hochschildComplexIso.inv.f n = 𝟙 (X.toSimplicial _⦋n⦌) := (rfl)
+
+/-- The identification of the Hochschild complex with the alternating face map complex is
+natural. -/
+@[reassoc]
+lemma hochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
+    PrecyclicObject.hochschildComplexMap (toPrecyclicMap f) ≫ Y.hochschildComplexIso.hom =
+      X.hochschildComplexIso.hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial := by
+  ext n
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, hochschildComplexIso_hom_f,
+    hochschildComplexIso_hom_f, PrecyclicObject.hochschildComplexMap_f, toPrecyclicMap_app,
+    AlgebraicTopology.alternatingFaceMapComplex_map_f]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- `b' s = 1` in degree zero. -/
 @[reassoc]

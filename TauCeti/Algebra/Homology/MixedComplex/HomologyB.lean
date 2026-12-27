@@ -45,16 +45,6 @@ universe v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] (M : MixedComplex C) {N : MixedComplex C}
 
-/-- `b B = -B b`, for all indices. -/
-lemma neg_B_comp_d (i i' j j' : ℤ) (hi : i + 1 = i') (hj : j + 1 = j') :
-    (-M.B i' j') ≫ M.complex.d j' j = M.complex.d i' i ≫ M.B i j := by
-  by_cases h : i + 1 = j
-  · obtain rfl : i' = j := by omega
-    have := M.d_B_add_B_d_of_eq (i := i') (j := i) (j' := j') (k := i') (by omega) (by omega) rfl
-    rw [Preadditive.neg_comp, eq_comm]
-    exact eq_neg_of_add_eq_zero_left this
-  · rw [M.shape_B i j h, M.shape_B i' j' (by omega), neg_zero, zero_comp, comp_zero]
-
 /-- The operator `B` as a morphism between the short complexes which compute the homology in the
 degrees `i` and `j`, with signs since `B` anticommutes with `b`. -/
 private noncomputable def shortComplexB (i j : ℤ) : M.complex.sc i ⟶ M.complex.sc j where
