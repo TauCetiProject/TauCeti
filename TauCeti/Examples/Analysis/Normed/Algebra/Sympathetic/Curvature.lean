@@ -57,10 +57,8 @@ theorem exists_mono_bDeRhamPlus_module (W : SympatheticVectorSpace.{u, v} p C) :
     { app Λ := ModuleCat.ofHom
         (TensorProduct.mk ℚ_[p] (BDeRhamPlus (powerBoundedSubring Λ) p) (W.obj Λ) 1)
       naturality Λ Λ' f := by ext x; simp [W'] }
-  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (i.app Λ) := by
-    have : Nontrivial (BDeRhamPlus (powerBoundedSubring Λ) p) :=
-      (bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ).domain_nontrivial
-    exact (ModuleCat.mono_iff_injective _).mpr
+  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (i.app Λ) :=
+    (ModuleCat.mono_iff_injective _).mpr
       (Module.FaithfullyFlat.tensorProduct_mk_injective (W.obj Λ))
   refine ⟨W', fun Λ : SympatheticAlgebra.{u, v} p C ↦ inferInstanceAs
       (Module _ (BDeRhamPlus (powerBoundedSubring Λ) p ⊗[ℚ_[p]] W.obj Λ)), i,

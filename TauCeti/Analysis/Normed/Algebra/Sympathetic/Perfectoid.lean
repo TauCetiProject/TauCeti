@@ -198,19 +198,24 @@ instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
 include Λ
 
 omit [Fact p.Prime] [NormedAlgebra ℚ_[p] C] in
-/-- A normed field `C` which has a sympathetic algebra `Λ` is complete: a point `Λ → C` makes `C` a
-closed subspace of `Λ`. -/
+/-- A normed field `C` which has a sympathetic algebra `Λ` is complete. -/
 theorem completeSpace_base : CompleteSpace C := by
+  -- A point `Λ → C` makes `C` a closed subspace of `Λ`.
   obtain ⟨φ, -⟩ := Λ.isSympathetic.exists_apply_ne_zero 1 one_ne_zero
   refine (algebraMap_isometry C Λ).isUniformInducing.completeSpace (IsClosed.isComplete ?_)
   convert isClosed_eq ((continuous_algebraMap C Λ).comp φ.continuous) continuous_id using 1
   ext x
   exact ⟨fun ⟨c, hc⟩ ↦ hc ▸ congrArg _ (AlgHomClass.commutes φ c), fun h ↦ ⟨φ x, h⟩⟩
 
-/-- A normed extension `C` of `ℚ_p` which has a sympathetic algebra `Λ` is perfectoid: a point
-`Λ → C` carries `p`-th roots in `Λ` to `p`-th roots in `C`. -/
-theorem isPerfectoidTateRing_base [CompleteSpace C] [IsTateRing C] :
-    IsPerfectoidTateRing p C := by
+/-- A normed extension `C` of `ℚ_p` which has a sympathetic algebra `Λ` is a complete Tate ring, and
+it is perfectoid. -/
+theorem isPerfectoidTateRing_base :
+    ∃ (_ : CompleteSpace C) (_ : IsTateRing C), IsPerfectoidTateRing p C := by
+  have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
+  have := Λ.completeSpace_base
+  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
+  refine ⟨‹_›, ‹_›, ?_⟩
+  -- A point `Λ → C` carries `p`-th roots in `Λ` to `p`-th roots in `C`.
   obtain ⟨φ, -⟩ := Λ.isSympathetic.exists_apply_ne_zero 1 one_ne_zero
   refine isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq (A := C)
     (fun x n _ ↦ norm_pow x n) norm_natCast_p_lt_one fun x hx ↦ ?_

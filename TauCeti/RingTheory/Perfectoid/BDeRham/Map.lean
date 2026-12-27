@@ -52,6 +52,7 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
   `BDeRham`.
 * `TauCeti.isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring`: over a perfectoid field `K` of
   characteristic zero, `BDeRhamPlus K° p` is a discrete valuation ring.
+* `TauCeti.maximalIdeal_bDeRhamPlus_powerBoundedSubring`: its maximal ideal is the kernel of `θ`.
 
 ## Provenance
 
@@ -451,6 +452,24 @@ valuation ring. -/
 instance isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring :
     IsDiscreteValuationRing (BDeRhamPlus (powerBoundedSubring K) p) :=
   (exists_isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring p K).choose_spec
+
+/-- Over a perfectoid field `K` of characteristic zero, the maximal ideal of `BDeRhamPlus K° p` is
+the kernel of `θ`. -/
+theorem maximalIdeal_bDeRhamPlus_powerBoundedSubring :
+    IsLocalRing.maximalIdeal (BDeRhamPlus (powerBoundedSubring K) p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring K) p) := by
+  have hp : (p : powerBoundedSubring K) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have : IsDomain (Localization.Away (p : powerBoundedSubring K)) :=
+    Localization.Away.isDomain hp
+  obtain ⟨ξ, -, hξ⟩ :=
+    Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span
+      (p := p) (A := powerBoundedSubring K)
+  have hker := ker_fontaineThetaBDeRhamPlus_eq_span (powerBoundedSubring K) p hξ
+  -- The kernel of `θ` is a prime ideal, and it is nonzero as its generator is a nonzerodivisor.
+  refine (IsLocalRing.eq_maximalIdeal ((RingHom.ker_isPrime _).isMaximal ?_)).symm
+  rw [hker, Ne, span_singleton_eq_bot]
+  exact (Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+    hker).ne_zero
 
 end PerfectoidField
 

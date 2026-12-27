@@ -262,8 +262,6 @@ theorem hasNegativeCurvature_const (V : ModuleCat.{v} ℚ_[p]) [Module.Finite �
     { app Λ := ModuleCat.ofHom ((Algebra.linearMap ℚ_[p] _).comp (b.coord i))
       naturality Λ Λ' f := by ext; simp }) fun T g hg ↦ ?_
   ext Λ x
-  have : Nontrivial (BDeRhamPlus (powerBoundedSubring Λ) p) :=
-    (bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ).domain_nontrivial
   refine b.ext_elem fun i ↦ (algebraMap ℚ_[p] (BDeRhamPlus (powerBoundedSubring Λ) p)).injective ?_
   simpa using congr(($(hg i).app Λ).hom x)
 
@@ -274,10 +272,11 @@ theorem hasAffineCurvature_bDeRhamPlusQuotientPow (m : ℕ) :
     hasAffineCurvature p C (bDeRhamPlusQuotientPow.{u, v} p C m) :=
   prop_bDeRhamPlusQuotientPow (ExactStructure.le_hasFiniteFlag _ _ _ (by simp)) m
 
-/-- **Positive curvature implies nonnegative curvature.** A map into `B_dR⁺` is determined by its
-composites with the maps `B_dR⁺ ⟶ B_m`, and `B_m` is a successive extension of copies of `𝕍¹`. -/
+/-- **Positive curvature implies nonnegative curvature.** -/
 theorem hasPositiveCurvature_le_hasNonnegativeCurvature :
     hasPositiveCurvature.{u, v} p C ≤ hasNonnegativeCurvature p C := fun W hW ↦
+  -- A map into `B_dR⁺` is determined by its composites with the maps `B_dR⁺ ⟶ B_m`, and `B_m` is a
+  -- successive extension of copies of `𝕍¹`.
   hasNonnegativeCurvature_iff.mpr fun f ↦ hom_ext_bDeRhamPlusToQuotientPow fun m ↦ by
     rw [zero_comp]
     exact hW.hom_eq_zero_of_hasAffineCurvature (hasAffineCurvature_bDeRhamPlusQuotientPow m) _
@@ -316,22 +315,38 @@ instance : (hasNonpositiveCurvature.{u, v} p C).IsClosedUnderBinaryProducts :=
 
 instance : (hasNonpositiveCurvature.{u, v} p C).IsClosedUnderFiniteProducts := .mk'
 
+/-- `B_dR⁺` has nonpositive curvature. -/
+theorem hasNonpositiveCurvature_bDeRhamPlus :
+    hasNonpositiveCurvature p C (bDeRhamPlus.{u, v} p C) :=
+  prop_of_perfectoid fun Λ _ _ _ _ ↦
+    have := Λ.small_bDeRhamPlus
+    let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
+      (BDeRhamPlus (powerBoundedSubring C) p)
+    have := Module.Finite.equiv e.symm
+    ObjectProperty.prop_of_iso _ (periodModuleSelfIso (M := .of _ _) e)
+      (hasNonpositiveCurvature_periodModule _)
+
 /-- Negative curvature implies nonpositive curvature. -/
 theorem hasNegativeCurvature_le_hasNonpositiveCurvature :
-    hasNegativeCurvature.{u, u} p C ≤ hasNonpositiveCurvature p C := fun _ ⟨_, i, _⟩ ↦
+    hasNegativeCurvature.{u, v} p C ≤ hasNonpositiveCurvature p C := fun _ ⟨_, i, _⟩ ↦
   ObjectProperty.prop_of_mono _ i <| ObjectProperty.prop_of_isLimit_fan _
-    (biproduct.isLimit _) fun _ ↦ ObjectProperty.prop_of_iso _ (periodModuleSelfIso p C)
-      (hasNonpositiveCurvature_periodModule _)
+    (biproduct.isLimit _) fun _ ↦ hasNonpositiveCurvature_bDeRhamPlus
 
 /-- `B_m` has nonpositive curvature. -/
 theorem hasNonpositiveCurvature_bDeRhamPlusQuotientPow (m : ℕ) :
-    hasNonpositiveCurvature p C (bDeRhamPlusQuotientPow.{u, u} p C m) :=
-  ObjectProperty.prop_of_iso _ (periodModuleQuotientPowIso p C m)
-    (hasNonpositiveCurvature_periodModule _)
+    hasNonpositiveCurvature p C (bDeRhamPlusQuotientPow.{u, v} p C m) :=
+  prop_of_perfectoid fun Λ _ _ _ _ ↦
+    have := Λ.small_bDeRhamPlus
+    let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
+      (BDeRhamPlus (powerBoundedSubring C) p ⧸
+        RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)
+    have := Module.Finite.equiv e.symm
+    ObjectProperty.prop_of_iso _ (periodModuleQuotientPowIso (M := .of _ _) m e)
+      (hasNonpositiveCurvature_periodModule _)
 
 /-- `𝕍^d` has nonpositive curvature. -/
 theorem hasNonpositiveCurvature_affine (d : ℕ) :
-    hasNonpositiveCurvature p C (affine.{u, u} p C d) := by
+    hasNonpositiveCurvature p C (affine.{u, v} p C d) := by
   induction d with
   | zero => exact ObjectProperty.prop_of_isZero _ (isZero_affine_zero p C)
   | succ d ih =>
@@ -341,12 +356,12 @@ theorem hasNonpositiveCurvature_affine (d : ℕ) :
           (hasNonpositiveCurvature_bDeRhamPlusQuotientPow 1)
 
 /-- The period Vector Space of a `B_dR⁺(C)`-module of finite length is affine. -/
-theorem hasAffineCurvature_periodModule {M : ModuleCat.{u} (BDeRhamPlus (powerBoundedSubring C) p)}
+theorem hasAffineCurvature_periodModule {M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
     (hM : IsFiniteLength (BDeRhamPlus (powerBoundedSubring C) p) M) :
     hasAffineCurvature p C (periodModule M) :=
   prop_periodModule_of_isFiniteLength hM (ExactStructure.le_hasFiniteFlag _ _ _ (by simp))
 
-variable {W W' : SympatheticVectorSpace.{u, u} p C}
+variable {W W' : SympatheticVectorSpace.{u, v} p C}
 
 /-- `Hom_VS(W, W') = 0` if `W` has positive and `W'` has nonpositive curvature. -/
 theorem hasPositiveCurvature.hom_eq_zero (hW : hasPositiveCurvature p C W)

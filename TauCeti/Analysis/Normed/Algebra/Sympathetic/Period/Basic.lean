@@ -101,6 +101,9 @@ namespace SympatheticAlgebra
 
 variable (Λ : SympatheticAlgebra.{u, v} p C) {Λ' : SympatheticAlgebra.{u, v} p C}
 
+instance nontrivial_bDeRhamPlus : Nontrivial (BDeRhamPlus (powerBoundedSubring Λ) p) :=
+  (bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ).domain_nontrivial
+
 variable {Λ} in
 /-- Fontaine's map `θ : B_dR⁺(Λ°) → Λ` is natural in the sympathetic algebra `Λ`. -/
 @[simp]

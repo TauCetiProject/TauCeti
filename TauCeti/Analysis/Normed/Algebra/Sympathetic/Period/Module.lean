@@ -16,7 +16,9 @@ import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.CategoryTheory.Exact.ExtensionClosed
+import TauCeti.RingTheory.Length
 
 /-!
 # The period Vector Space of a module over `B_dR⁺(C)`
@@ -43,14 +45,16 @@ obtains a dévissage to `B_dR⁺` and `𝕍¹`, and for `M` of finite length a d
 * `TauCeti.SympatheticVectorSpace.periodModule`: the period Vector Space of a module.
 * `TauCeti.SympatheticVectorSpace.periodModuleFunctor`: its functoriality in the module.
 * `TauCeti.SympatheticVectorSpace.periodModuleSelfIso`,
-  `TauCeti.SympatheticVectorSpace.periodModuleQuotientPowIso`: the period Vector Spaces of
-  `B_dR⁺(C)` and `B_dR⁺(C) / (ker θ)^m` are `B_dR⁺` and `B_m`.
+  `TauCeti.SympatheticVectorSpace.periodModuleQuotientPowIso`: the period Vector Spaces of modules
+  isomorphic to `B_dR⁺(C)` and to `B_dR⁺(C) / (ker θ)^m` are `B_dR⁺` and `B_m`.
 
 ## Main results
 
 * `TauCeti.SympatheticAlgebra.flat_bDeRhamPlus`: `B_dR⁺(Λ)` is flat over `B_dR⁺(C)`.
 * `TauCeti.SympatheticVectorSpace.shortExact_map_periodModuleFunctor`: the functor
   `M ↦ (Λ ↦ B_dR⁺(Λ) ⊗ M)` is exact.
+* `TauCeti.SympatheticVectorSpace.prop_of_perfectoid`: a property of Vector Spaces which holds for
+  zero may be proved under the assumption that `C` is complete and perfectoid.
 * `TauCeti.SympatheticVectorSpace.prop_periodModule_of_finite`,
   `TauCeti.SympatheticVectorSpace.prop_periodModule_of_isFiniteLength`,
   `TauCeti.SympatheticVectorSpace.prop_bDeRhamPlusQuotientPow`: a class of Vector Spaces which
@@ -162,74 +166,64 @@ instance : (periodModuleFunctor.{u, v} p C).Additive where
   map_add {M N f g} := NatTrans.ext <| funext fun Λ ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
     simp [LinearMap.lTensor_add]
 
-variable (p C) in
-/-- The period Vector Space of `B_dR⁺(C)` is `B_dR⁺`. -/
-noncomputable def periodModuleSelfIso :
-    periodModule.{u, u} (ModuleCat.of _ (BDeRhamPlus (powerBoundedSubring C) p)) ≅
-      bDeRhamPlus p C :=
-  NatIso.ofComponents (fun Λ ↦ ((TensorProduct.AlgebraTensorModule.rid
-      (BDeRhamPlus (powerBoundedSubring C) p) (BDeRhamPlus (powerBoundedSubring C) p)
-      (BDeRhamPlus (powerBoundedSubring Λ) p)).restrictScalars ℚ_[p]).toModuleIso)
+section SelfIso
+
+variable {M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
+  (e : M ≃ₗ[BDeRhamPlus (powerBoundedSubring C) p] BDeRhamPlus (powerBoundedSubring C) p)
+
+/-- The period Vector Space of a module isomorphic to `B_dR⁺(C)` is `B_dR⁺`. -/
+noncomputable def periodModuleSelfIso : periodModule.{u, v} M ≅ bDeRhamPlus p C :=
+  NatIso.ofComponents (fun Λ ↦ (((e.lTensor (BDeRhamPlus (powerBoundedSubring Λ) p)).restrictScalars
+      ℚ_[p]).trans ((TensorProduct.AlgebraTensorModule.rid
+        (BDeRhamPlus (powerBoundedSubring C) p) (BDeRhamPlus (powerBoundedSubring C) p)
+        (BDeRhamPlus (powerBoundedSubring Λ) p)).restrictScalars ℚ_[p])).toModuleIso)
     fun {Λ Λ'} f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
       x.inductionOn (fun b m ↦ by simp [Algebra.smul_def, algebraMap_bDeRhamPlus_apply])
         fun x y hx hy ↦ by rw [map_add, map_add, hx, hy]
 
-/-- `B_dR⁺(Λ) ⊗ B_dR⁺(C) ≅ B_dR⁺(Λ)` sends `x ⊗ b` to `b x`. -/
+/-- The isomorphism `B_dR⁺(Λ) ⊗ M ≅ B_dR⁺(Λ)` given by `e : M ≃ B_dR⁺(C)` sends `x ⊗ m` to
+`e(m) x`. -/
 @[simp]
-theorem periodModuleSelfIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, u} p C)
-    (x : BDeRhamPlus (powerBoundedSubring Λ) p) (b : BDeRhamPlus (powerBoundedSubring C) p) :
-    ((periodModuleSelfIso p C).hom.app Λ).hom (x ⊗ₜ b) =
-      bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x := (rfl)
+theorem periodModuleSelfIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, v} p C)
+    (x : BDeRhamPlus (powerBoundedSubring Λ) p) (m : M) :
+    ((periodModuleSelfIso e).hom.app Λ).hom (x ⊗ₜ m) =
+      bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (e m) * x := (rfl)
 
-/-- `B_dR⁺(Λ) ≅ B_dR⁺(Λ) ⊗ B_dR⁺(C)` sends `x` to `x ⊗ 1`. -/
+/-- The isomorphism `B_dR⁺(Λ) ≅ B_dR⁺(Λ) ⊗ M` given by `e : M ≃ B_dR⁺(C)` sends `x` to
+`x ⊗ e⁻¹(1)`. -/
 @[simp]
-theorem periodModuleSelfIso_inv_app_apply (Λ : SympatheticAlgebra.{u, u} p C)
+theorem periodModuleSelfIso_inv_app_apply (Λ : SympatheticAlgebra.{u, v} p C)
     (x : BDeRhamPlus (powerBoundedSubring Λ) p) :
-    ((periodModuleSelfIso p C).inv.app Λ).hom x =
-      x ⊗ₜ[BDeRhamPlus (powerBoundedSubring C) p] (1 : BDeRhamPlus (powerBoundedSubring C) p) :=
-  (rfl)
+    ((periodModuleSelfIso e).inv.app Λ).hom x =
+      x ⊗ₜ[BDeRhamPlus (powerBoundedSubring C) p] e.symm 1 := (rfl)
+
+end SelfIso
 
 end SympatheticVectorSpace
 
 end Definition
 
-section Perfectoid
+section Reduction
 
-variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [NormedAlgebra ℚ_[p] C] [IsTateRing C] [IsPerfectoidTateRing p C]
+namespace SympatheticVectorSpace
 
-namespace SympatheticAlgebra
+variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [NormedAlgebra ℚ_[p] C]
 
-variable (p C)
-
-/-- `B_dR⁺(C)` is a domain. -/
-instance isDomain_bDeRhamPlus : IsDomain (BDeRhamPlus (powerBoundedSubring C) p) :=
+/-- To show that a Vector Space over `C` has a property which holds for zero, one may assume that
+there is a sympathetic algebra over `C`, and hence that `C` is complete and perfectoid. -/
+theorem prop_of_perfectoid {P : ObjectProperty (SympatheticVectorSpace.{u, v} p C)}
+    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {W : SympatheticVectorSpace.{u, v} p C}
+    (h : ∀ (_ : SympatheticAlgebra.{u, v} p C) [CharZero C] [CompleteSpace C] [IsTateRing C]
+      [IsPerfectoidTateRing p C], P W) : P W := by
+  rcases isEmpty_or_nonempty (SympatheticAlgebra.{u, v} p C) with _ | ⟨⟨Λ⟩⟩
+  · exact P.prop_of_isZero (Functor.isZero _ isEmptyElim)
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
   have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
-  inferInstance
+  exact h Λ
 
-/-- `B_dR⁺(C)` is a discrete valuation ring. -/
-instance isDiscreteValuationRing_bDeRhamPlus :
-    IsDiscreteValuationRing (BDeRhamPlus (powerBoundedSubring C) p) :=
-  have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
-  inferInstance
+end SympatheticVectorSpace
 
-/-- The kernel of `θ` is the maximal ideal of `B_dR⁺(C)`. -/
-theorem ker_fontaineThetaBDeRhamPlus_eq_maximalIdeal :
-    RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) =
-      IsLocalRing.maximalIdeal (BDeRhamPlus (powerBoundedSubring C) p) := by
-  rw [← ker_bDeRhamPlusResidue (powerBoundedSubring C) p C]
-  exact IsLocalRing.eq_maximalIdeal <| RingHom.ker_isMaximal_of_surjective _ <|
-    surjective_bDeRhamPlusResidue (powerBoundedSubring C) p C
-      IsIntegralPerfectoid.surjective_fontaineTheta
-
-/-- The kernel of `θ` on `B_dR⁺(C)` is generated by one element. -/
-theorem exists_ker_fontaineThetaBDeRhamPlus_eq_span :
-    ∃ t, RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) = span {t} :=
-  (IsPrincipalIdealRing.principal _).principal
-
-end SympatheticAlgebra
-
-end Perfectoid
+end Reduction
 
 section Exact
 
@@ -244,10 +238,10 @@ theorem map_ker_fontaineThetaBDeRhamPlus_pow (Λ : SympatheticAlgebra.{u, v} p C
     (RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m).map
         (algebraMap _ (BDeRhamPlus (powerBoundedSubring Λ) p)) =
       RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p) ^ m := by
-  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
-  have := Λ.completeSpace_base
-  have := Λ.isPerfectoidTateRing_base
-  obtain ⟨t, ht⟩ := exists_ker_fontaineThetaBDeRhamPlus_eq_span p C
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  obtain ⟨ξ, -, hξ⟩ := IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span
+    (p := p) (A := powerBoundedSubring C)
+  have ht := ker_fontaineThetaBDeRhamPlus_eq_span _ p hξ
   rw [Ideal.map_pow, ht, Ideal.map_span, Set.image_singleton, algebraMap_bDeRhamPlus_apply,
     IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
       (powerBoundedAlgebraMap Λ) ht]
@@ -256,24 +250,29 @@ theorem map_ker_fontaineThetaBDeRhamPlus_pow (Λ : SympatheticAlgebra.{u, v} p C
 instance flat_bDeRhamPlus (Λ : SympatheticAlgebra.{u, v} p C) :
     Module.Flat (BDeRhamPlus (powerBoundedSubring C) p)
       (BDeRhamPlus (powerBoundedSubring Λ) p) := by
-  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
-  have := Λ.completeSpace_base
-  have := Λ.isPerfectoidTateRing_base
-  obtain ⟨t, ht⟩ := exists_ker_fontaineThetaBDeRhamPlus_eq_span p C
-  have hirr : Irreducible t := (IsDiscreteValuationRing.irreducible_iff_uniformizer t).mpr <|
-    (ker_fontaineThetaBDeRhamPlus_eq_maximalIdeal p C).symm.trans ht
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
+  obtain ⟨t, hirr⟩ :=
+    IsDiscreteValuationRing.exists_irreducible (BDeRhamPlus (powerBoundedSubring C) p)
+  have ht := (maximalIdeal_bDeRhamPlus_powerBoundedSubring p C).symm.trans hirr.maximalIdeal_eq
+  -- The image of the uniformizer `t` is a nonzerodivisor.
   have : Module.IsTorsionFree (BDeRhamPlus (powerBoundedSubring C) p)
-      (BDeRhamPlus (powerBoundedSubring Λ) p) := by
-    refine ⟨fun b hb ↦ ?_⟩
-    -- Up to a unit, `b` is a power of `t`, whose image is a nonzerodivisor.
-    obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.associated_pow_irreducible hb.ne_zero hirr
-    have hreg := (IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-      (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
-        (powerBoundedAlgebraMap Λ) ht)).pow n
-    rw [← map_pow, ← hu, map_mul] at hreg
-    refine fun x y hxy ↦ hreg.of_mul_left.left ?_
-    simpa [Algebra.smul_def, algebraMap_bDeRhamPlus_apply] using hxy
+      (BDeRhamPlus (powerBoundedSubring Λ) p) :=
+    (TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible hirr).mpr
+      fun x y hxy ↦ (IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+        (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
+          (powerBoundedAlgebraMap Λ) ht)).left <| by
+        simpa [Algebra.smul_def, algebraMap_bDeRhamPlus_apply] using hxy
   infer_instance
+
+/-- If there is a sympathetic algebra `Λ` over `C`, then `B_dR⁺(C)` is small relative to the
+universe of `Λ`. -/
+theorem small_bDeRhamPlus (Λ : SympatheticAlgebra.{u, v} p C) :
+    Small.{v} (BDeRhamPlus (powerBoundedSubring C) p) := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
+  exact small_of_injective (FaithfulSMul.algebraMap_injective _
+    (BDeRhamPlus (powerBoundedSubring Λ) p))
 
 end SympatheticAlgebra
 
@@ -304,67 +303,56 @@ instance : Limits.PreservesFiniteLimits (periodModuleFunctor.{u, v} p C) :=
 instance : Limits.PreservesFiniteColimits (periodModuleFunctor.{u, v} p C) :=
   preservesFiniteLimits_and_colimits_periodModuleFunctor.2
 
-variable (p C) in
-/-- The period Vector Space of `B_dR⁺(C) / (ker θ)^m` is `B_m`. -/
-noncomputable def periodModuleQuotientPowIso (m : ℕ) :
-    periodModule.{u, u} (ModuleCat.of (BDeRhamPlus (powerBoundedSubring C) p)
-        (BDeRhamPlus (powerBoundedSubring C) p ⧸
-          RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)) ≅
-      bDeRhamPlusQuotientPow p C m :=
+section QuotientPowIso
+
+variable {M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)} (m : ℕ)
+  (e : M ≃ₗ[BDeRhamPlus (powerBoundedSubring C) p] BDeRhamPlus (powerBoundedSubring C) p ⧸
+    RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)
+
+/-- The period Vector Space of a module isomorphic to `B_dR⁺(C) / (ker θ)^m` is `B_m`. -/
+noncomputable def periodModuleQuotientPowIso :
+    periodModule.{u, v} M ≅ bDeRhamPlusQuotientPow p C m :=
   (NatIso.ofComponents (fun Λ ↦
-    (((Ideal.quotientEquivAlgOfEq (BDeRhamPlus (powerBoundedSubring Λ) p)
+    ((((Ideal.quotientEquivAlgOfEq (BDeRhamPlus (powerBoundedSubring Λ) p)
         (map_ker_fontaineThetaBDeRhamPlus_pow Λ m).symm).trans
       (Algebra.TensorProduct.quotIdealMapEquivTensorQuot (BDeRhamPlus (powerBoundedSubring Λ) p)
         (RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m))).toLinearEquiv
-          |>.restrictScalars ℚ_[p]).toModuleIso)
+          |>.restrictScalars ℚ_[p]).trans
+      ((e.symm.lTensor (BDeRhamPlus (powerBoundedSubring Λ) p)).restrictScalars
+        ℚ_[p])).toModuleIso)
     fun {Λ Λ'} f ↦ ModuleCat.hom_ext <| LinearMap.ext <|
       Ideal.Quotient.mk_surjective.forall.mpr fun x ↦ by
         simp).symm
 
-/-- `B_dR⁺(Λ) ⊗ B_dR⁺(C) / (ker θ)^m ≅ B_m(Λ)` sends `x ⊗ b` to the class of `b x`. -/
+/-- The isomorphism `B_m(Λ) ≅ B_dR⁺(Λ) ⊗ M` given by `e : M ≃ B_dR⁺(C) / (ker θ)^m` sends the class
+of `x` to `x ⊗ e⁻¹(1)`. -/
 @[simp]
-theorem periodModuleQuotientPowIso_hom_app_tmul (m : ℕ) (Λ : SympatheticAlgebra.{u, u} p C)
-    (x : BDeRhamPlus (powerBoundedSubring Λ) p) (b : BDeRhamPlus (powerBoundedSubring C) p) :
-    ((periodModuleQuotientPowIso p C m).hom.app Λ).hom (x ⊗ₜ Ideal.Quotient.mk _ b) =
-      Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x) := (rfl)
-
-/-- `B_m(Λ) ≅ B_dR⁺(Λ) ⊗ B_dR⁺(C) / (ker θ)^m` sends the class of `x` to `x ⊗ 1`. -/
-@[simp]
-theorem periodModuleQuotientPowIso_inv_app_mk (m : ℕ) (Λ : SympatheticAlgebra.{u, u} p C)
+theorem periodModuleQuotientPowIso_inv_app_mk (Λ : SympatheticAlgebra.{u, v} p C)
     (x : BDeRhamPlus (powerBoundedSubring Λ) p) :
-    ((periodModuleQuotientPowIso p C m).inv.app Λ).hom (Ideal.Quotient.mk _ x) =
-      x ⊗ₜ[BDeRhamPlus (powerBoundedSubring C) p]
-        (1 : BDeRhamPlus (powerBoundedSubring C) p ⧸
-          RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m) := (rfl)
+    ((periodModuleQuotientPowIso m e).inv.app Λ).hom (Ideal.Quotient.mk _ x) =
+      x ⊗ₜ[BDeRhamPlus (powerBoundedSubring C) p] e.symm 1 := (rfl)
 
-omit [IsUltrametricDist C]
-  [IsAdicComplete (span {(p : powerBoundedSubring C)}) (powerBoundedSubring C)] in
-/-- `B_m` belongs to every class of Vector Spaces which contains zero and `𝕍¹` and is closed under
-extensions. -/
-theorem prop_bDeRhamPlusQuotientPow {P : ObjectProperty (SympatheticVectorSpace.{u, v} p C)}
-    [P.ContainsZero] [P.IsClosedUnderExtensions]
-    (hV : P (affine p C 1)) (m : ℕ) :
-    P (bDeRhamPlusQuotientPow p C m) := by
-  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
-  rcases isEmpty_or_nonempty (SympatheticAlgebra.{u, v} p C) with _ | ⟨⟨Λ⟩⟩
-  · exact P.prop_of_isZero (Functor.isZero _ isEmptyElim)
-  have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
-  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
-  have := Λ.completeSpace_base
-  have := Λ.isPerfectoidTateRing_base
-  induction m with
-  | zero => exact P.prop_of_isZero (isZero_bDeRhamPlusQuotientPow_zero p C)
-  | succ m ih =>
-    obtain ⟨t, ht⟩ := exists_ker_fontaineThetaBDeRhamPlus_eq_span p C
-    rw [Nat.add_comm m 1]
-    exact P.prop_X₂_of_shortExact (shortExact_bDeRhamPlusQuotientPowMul_factor ht 1 m) ih
-      (P.prop_of_iso (asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero)).symm hV)
+/-- The isomorphism `B_dR⁺(Λ) ⊗ M ≅ B_m(Λ)` given by `e : M ≃ B_dR⁺(C) / (ker θ)^m` sends
+`x ⊗ e⁻¹(b)` to the class of `b x`. -/
+@[simp]
+theorem periodModuleQuotientPowIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, v} p C)
+    (x : BDeRhamPlus (powerBoundedSubring Λ) p) (b : BDeRhamPlus (powerBoundedSubring C) p) :
+    ((periodModuleQuotientPowIso m e).hom.app Λ).hom (x ⊗ₜ e.symm (Ideal.Quotient.mk _ b)) =
+      Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x) := by
+  have h : x ⊗ₜ e.symm (Ideal.Quotient.mk _ b) = ((periodModuleQuotientPowIso m e).inv.app Λ).hom
+      (Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x)) := by
+    rw [periodModuleQuotientPowIso_inv_app_mk, ← algebraMap_bDeRhamPlus_apply, ← Algebra.smul_def,
+      TensorProduct.smul_tmul, ← map_smul, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
+  rw [h]
+  simp
+
+end QuotientPowIso
 
 section Devissage
 
-variable {P : ObjectProperty (SympatheticVectorSpace.{u, u} p C)} [P.ContainsZero]
+variable {P : ObjectProperty (SympatheticVectorSpace.{u, v} p C)} [P.ContainsZero]
   [P.IsClosedUnderExtensions]
-  {M : ModuleCat.{u} (BDeRhamPlus (powerBoundedSubring C) p)}
+  {M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
 
 /-- If `P` holds for `𝕍¹`, then it holds for the period Vector Space of a module isomorphic to the
 residue field `B_dR⁺(C) / ker θ`. -/
@@ -374,10 +362,9 @@ private theorem prop_periodModule_of_quotient_ker
     (e : M ≃ₗ[BDeRhamPlus (powerBoundedSubring C) p] BDeRhamPlus (powerBoundedSubring C) p ⧸ I)
     (hV : P (affine p C 1)) : P (periodModule M) :=
   have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
-  P.prop_of_iso ((periodModuleFunctor p C).mapIso
-    (e.trans (Submodule.quotEquivOfEq _ _ (hI.trans (pow_one _).symm))).toModuleIso ≪≫
-      periodModuleQuotientPowIso p C 1 ≪≫
-        asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero)).symm hV
+  P.prop_of_iso (periodModuleQuotientPowIso 1
+    (e.trans (Submodule.quotEquivOfEq _ _ (hI.trans (pow_one _).symm))) ≪≫
+      asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero)).symm hV
 
 /-- **Dévissage for period Vector Spaces.** A property of Vector Spaces which holds for zero, for
 `B_dR⁺` and for `𝕍¹`, and which passes to extensions, holds for the period Vector Space of every
@@ -385,12 +372,8 @@ finitely generated `B_dR⁺(C)`-module. -/
 theorem prop_periodModule_of_finite [Module.Finite (BDeRhamPlus (powerBoundedSubring C) p) M]
     (hB : P (bDeRhamPlus p C)) (hV : P (affine p C 1)) : P (periodModule M) := by
   have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
-  rcases isEmpty_or_nonempty (SympatheticAlgebra.{u, u} p C) with _ | ⟨⟨Λ⟩⟩
-  · exact P.prop_of_isZero (Functor.isZero _ isEmptyElim)
-  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
-  have := Λ.completeSpace_base
-  have := Λ.isPerfectoidTateRing_base
-  suffices key : ∀ (N : Type u) [AddCommGroup N] [Module (BDeRhamPlus (powerBoundedSubring C) p) N]
+  refine prop_of_perfectoid fun _ _ _ _ _ ↦ ?_
+  suffices key : ∀ (N : Type v) [AddCommGroup N] [Module (BDeRhamPlus (powerBoundedSubring C) p) N]
       [Module.Finite (BDeRhamPlus (powerBoundedSubring C) p) N],
       P ((periodModuleFunctor p C).obj (ModuleCat.of _ N)) from key M
   intro N _ _ hN
@@ -400,11 +383,11 @@ theorem prop_periodModule_of_finite [Module.Finite (BDeRhamPlus (powerBoundedSub
   | quotient N q e =>
     -- The prime ideals of the discrete valuation ring `B_dR⁺(C)` are zero and the kernel of `θ`.
     by_cases hq : q.asIdeal = ⊥
-    · exact P.prop_of_iso ((periodModuleFunctor p C).mapIso
-        (e.trans (Submodule.quotEquivOfEqBot _ hq)).toModuleIso ≪≫ periodModuleSelfIso p C).symm hB
+    · exact P.prop_of_iso (periodModuleSelfIso (M := ModuleCat.of _ N)
+        (e.trans (Submodule.quotEquivOfEqBot _ hq))).symm hB
     · exact prop_periodModule_of_quotient_ker (M := ModuleCat.of _ N)
         ((IsLocalRing.eq_maximalIdeal (q.isPrime.isMaximal hq)).trans
-          (ker_fontaineThetaBDeRhamPlus_eq_maximalIdeal p C).symm) e hV
+          (maximalIdeal_bDeRhamPlus_powerBoundedSubring p C)) e hV
   | exact N₁ N₂ N₃ f g hf hg hfg h₁ h₃ =>
     exact P.prop_X₂_of_shortExact (shortExact_map_periodModuleFunctor
       (ModuleCat.shortComplex_shortExact (.mk (ModuleCat.ofHom f) (ModuleCat.ofHom g)
@@ -417,18 +400,34 @@ theorem prop_periodModule_of_isFiniteLength
     (hM : IsFiniteLength (BDeRhamPlus (powerBoundedSubring C) p) M) (hV : P (affine p C 1)) :
     P (periodModule M) := by
   have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
-  rcases isEmpty_or_nonempty (SympatheticAlgebra.{u, u} p C) with _ | ⟨⟨Λ⟩⟩
-  · exact P.prop_of_isZero (Functor.isZero _ isEmptyElim)
-  have : IsTateRing C := .of_normedAlgebra ℚ_[p] C
-  have := Λ.completeSpace_base
-  have := Λ.isPerfectoidTateRing_base
+  refine prop_of_perfectoid fun _ _ _ _ _ ↦ ?_
   exact ModuleCat.prop_of_isFiniteLength M hM (P.inverseImage (periodModuleFunctor p C))
     (fun _ hN ↦ P.prop_of_isZero (Functor.map_isZero _ hN))
     (fun _ hN ↦
       have ⟨_, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp hN
       prop_periodModule_of_quotient_ker ((IsLocalRing.eq_maximalIdeal hI).trans
-        (ker_fontaineThetaBDeRhamPlus_eq_maximalIdeal p C).symm) e hV)
+        (maximalIdeal_bDeRhamPlus_powerBoundedSubring p C)) e hV)
     fun hS h₁ h₃ ↦ P.prop_X₂_of_shortExact (shortExact_map_periodModuleFunctor hS) h₁ h₃
+
+omit [IsUltrametricDist C]
+  [IsAdicComplete (span {(p : powerBoundedSubring C)}) (powerBoundedSubring C)] in
+/-- `B_m` belongs to every class of Vector Spaces which contains zero and `𝕍¹` and is closed under
+extensions. -/
+theorem prop_bDeRhamPlusQuotientPow (hV : P (affine p C 1)) (m : ℕ) :
+    P (bDeRhamPlusQuotientPow p C m) := by
+  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
+  have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
+  refine prop_of_perfectoid fun Λ _ _ _ _ ↦ ?_
+  have := Λ.small_bDeRhamPlus
+  -- `B_m` is the period Vector Space of a copy of `B_dR⁺(C) / (ker θ)^m` in the universe of `Λ`.
+  let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
+    (BDeRhamPlus (powerBoundedSubring C) p ⧸
+      RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)
+  have hlen := isFiniteLength_quotient_maximalIdeal_pow
+    (A := BDeRhamPlus (powerBoundedSubring C) p) m
+  rw [maximalIdeal_bDeRhamPlus_powerBoundedSubring] at hlen
+  exact P.prop_of_iso (periodModuleQuotientPowIso (M := ModuleCat.of _ _) m e)
+    (prop_periodModule_of_isFiniteLength (hlen.of_injective e.injective) hV)
 
 end Devissage
 
