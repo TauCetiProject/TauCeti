@@ -144,9 +144,9 @@ theorem affineMatroidOn_ground : (affineMatroidOn K S).E = S := (rfl)
 `S`. -/
 @[simp]
 theorem affineMatroidOn_indep_iff {I : Set P} :
-    (affineMatroidOn K S).Indep I ↔ AffineIndependent K ((↑) : I → P) ∧ I ⊆ S := by
-  rw [affineMatroidOn, restrict_indep_iff, linearMatroid_indep_iff]
-  exact and_congr_left' (linearIndependent_ofPoint_iff (p := ((↑) : I → P)))
+    (affineMatroidOn K S).Indep I ↔ AffineIndepOn K id I ∧ I ⊆ S := by
+  rw [affineMatroidOn, restrict_indep_iff,
+    (isLinearMatroid_linearMatroid K ofPoint).indep_ofPoint_iff (p := id)]
 
 /-- The affine matroid of a set of points is finitary. -/
 instance : (affineMatroidOn K S).Finitary := restrict_finitary S

@@ -19,8 +19,8 @@ For a set `S` of vectors, the intersections of `S` with the linear subspaces for
 flats of `TauCeti.linearMatroidOn K S`, and for a set `S` of points, the intersections with the
 affine subspaces form the lattice of flats of `TauCeti.affineMatroidOn K S`. This file records that
 these lattices are geometric for finite `S`, and works out small cases: the vectors `(1, 0)`,
-`(0, 1)`, `(1, 1)` have five flats, two parallel vectors do not give one-element flats, and three
-collinear points with a point off their line have ten affine flats.
+`(0, 1)`, `(1, 1)` have five flats, the set `{(1, 0)}` is not a flat of `{(1, 0), (2, 0)}`, and
+three collinear points with a point off their line have ten affine flats.
 
 ## References
 
@@ -53,8 +53,8 @@ noncomputable example (S : Set V) :
     (linearMatroid K ((↑) : S → V)).Flat ≃o (linearMatroidOn K S).Flat :=
   (isLinearMatroid_linearMatroid K _).flatOrderIsoLinearMatroidOn Subtype.range_coe
 
-/-- The vectors `(1, 0)` and `(2, 0)` are parallel, so `{(1, 0)}` is not a flat: the line through
-`(1, 0)` contains `(2, 0)`. -/
+/-- The set `{(1, 0)}` is not a flat of `{(1, 0), (2, 0)}`: the line through `(1, 0)` contains
+`(2, 0)`, which is a different vector in every characteristic, and is zero in characteristic `2`. -/
 example : ¬ (linearMatroidOn K {((1 : K), (0 : K)), (2, 0)}).IsFlat {(1, 0)} := by
   rw [isFlat_linearMatroidOn_iff_eq_inter_span]
   intro h
