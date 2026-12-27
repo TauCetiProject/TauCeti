@@ -291,6 +291,8 @@ theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).dotCounit i h r =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom := by
   rw [dotCounit_def, dotCounit_def]
+  -- The dependent whiskering blocks simplification by `map_F`. Reduce the `Family.map`
+  -- projections together and expand the counit's `Iso.homCongr`, retaining `End.of` for powers.
   change Φ.map (G.F i h) ◁ (End.of (Φ.map₂ (G.dot i h)) ^ r).asHom ≫
     (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.counit i h) ≫ (Φ.mapId _).hom = _
   simp only [Φ.toPrelaxFunctor.asHom_pow_map₂, PrelaxFunctor.map₂_comp,
@@ -302,6 +304,8 @@ theorem map_unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).unitDot i h r =
       (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom := by
   rw [unitDot_def, unitDot_def]
+  -- The dependent whiskering blocks simplification by `map_F`. Reduce the `Family.map`
+  -- projections together and expand the unit's `Iso.homCongr`, retaining `End.of` for powers.
   change ((Φ.mapId _).inv ≫ Φ.map₂ (G.unit i h) ≫ (Φ.mapComp _ _).hom) ≫
     (End.of (Φ.map₂ (G.dot i h)) ^ r).asHom ▷ Φ.map (G.F i h) = _
   simp only [Φ.toPrelaxFunctor.asHom_pow_map₂, PrelaxFunctor.map₂_comp,
