@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.QuotientSpan
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import TauCeti.LinearAlgebra.Basis.SpanImage
+import TauCeti.LinearAlgebra.Basis.Span.Image
 
 /-!
 # Subquotients of a module by spans of parts of a basis

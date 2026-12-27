@@ -41,13 +41,13 @@ variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (b : Basis
 
 /-- The `b i` with `i ∈ t`, as a basis of their span. -/
 noncomputable def spanImage : Basis t R (span R (b '' t)) :=
-  (Basis.span (b.linearIndependent.comp _ Subtype.val_injective)).map
-    (.ofEq _ _ (by rw [Set.range_comp, Subtype.range_coe]))
+  ofSpanEq (b.linearIndependent.comp _ Subtype.val_injective)
+    (by rw [Set.range_comp, Subtype.range_coe])
 
 /-- The basis vector at an index `i` is `b i`. -/
 @[simp]
 theorem spanImage_apply (i : t) : (b.spanImage t i : M) = b i := by
-  rw [spanImage, map_apply, LinearEquiv.coe_ofEq_apply, Basis.coe_span_apply, Function.comp_apply]
+  rw [spanImage, coe_ofSpanEq, Function.comp_apply]
 
 /-- The coordinates of a vector of the span are its coordinates in `b`. -/
 @[simp]

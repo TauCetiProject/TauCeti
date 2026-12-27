@@ -177,22 +177,21 @@ theorem map_stringLengthQuotientBasis_lowering
 
 /-- **The lowering operator beyond the end of a string.** Let `F` be an endomorphism that maps the
 spans of the `G b` with `ε b + φ b ≥ l` and of those with `ε b + φ b > l` into themselves. Let
-`b = fʲ b₀` with `ε b + φ b = l`, let `f` lower `φ` by one, and let `φ b₀ < j + k`, so that `fᵏ b`
-is not defined. If `F (G b)` is a combination of the `G b'` with `ε b' + φ b' > l`, then the induced
-endomorphism of the quotient maps the basis vector at `b` to `0`. The hypothesis on `F (G b)` has
-the same form as in `TauCeti.map_stringLengthQuotientBasis_lowering`. -/
+`b = fʲ b₀` with `ε b + φ b = l`, let every step of `f` lower `φ`, and let `φ b₀ < j + k`, so that
+`fᵏ b` is not defined. If `F (G b)` is a combination of the `G b'` with `ε b' + φ b' > l`, then the
+induced endomorphism of the quotient maps the basis vector at `b` to `0`. The hypothesis on
+`F (G b)` has the same form as in `TauCeti.map_stringLengthQuotientBasis_lowering`. -/
 theorem map_stringLengthQuotientBasis_lowering_eq_zero
     (h₁ : span A (G '' {b | l ≤ ε b + φ b}) ≤ (span A (G '' {b | l ≤ ε b + φ b})).comap F)
     (h₂ : span A (G '' {b | l < ε b + φ b}) ≤ (span A (G '' {b | l < ε b + φ b})).comap F)
     (hF : F (G b) - c (ε b) • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l < ε b + φ b}))
-    (hφ : ∀ {b b'}, f b = some b' → φ b = φ b' + 1)
+    (hφ : ∀ {b b'}, f b = some b' → φ b' < φ b)
     (hb : Option.iterate f j b₀ = some b.val) (hjk : φ b₀ < j + k) :
     Subquotient.map F h₁ h₂ (stringLengthQuotientBasis ε φ G l b) = 0 := by
   refine map_stringLengthQuotientBasis_of_iterate_eq_none h₁ h₂ ?_ hF
   refine Option.eq_none_iff_forall_ne_some.2 fun b' hb' => ?_
-  have h := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb
-  have h' := Option.add_nsmul_eq_of_iterate_eq_some (fun _ _ hf => (hφ hf).symm) hb'
-  rw [smul_eq_mul, mul_one] at h h'
+  have h := Option.add_le_of_iterate_eq_some (fun _ _ => hφ) hb
+  have h' := Option.add_le_of_iterate_eq_some (fun _ _ => hφ) hb'
   omega
 
 /-- **The raising operator on a string.** Let `E` be an endomorphism that maps the spans of the
