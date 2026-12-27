@@ -49,6 +49,8 @@ supersingular at `0` in the sense of `WeierstrassCurve.IsSupersingular`; the com
   zero, for a base change `E'` of `E` to an algebraically closed field `Ω`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isSupersingular_iff_of_isAlgClosed`: the case
   where `K` itself is algebraically closed.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isSupersingular_pow_iff`: for `n ≠ 0`, `E[p ^ n]` is
+  connected if and only if `E[p]` is.
 * `WeierstrassCurve.isSupersingular_toEllipticCurveGeom_iff`: for `p ≠ 0`, the elliptic curve of
   an elliptic Weierstrass equation `W` is supersingular at `p` if and only if `W` is.
 
@@ -121,6 +123,51 @@ theorem isSupersingular_iff_of_isAlgClosed [IsAlgClosed K] {p : ℕ} (hp : p ≠
     E.IsSupersingular p ↔ ∀ y : 𝟙_ (Over (Spec (.of K))) ⟶ (E.torsion p).X, y = 1 := by
   exact isSupersingular_iff_of_isPullback (g := 𝟙 _)
     (by rw [Spec.map_algebraMap_self]; exact IsPullback.of_id_fst) (by simp) hp
+
+section Dvd
+
+/-- **Supersingularity in terms of points of `E`.** For `p ≠ 0`, `E` is supersingular at `p` if and
+only if zero is the only point of `E` killed by `p` with values in an algebraic closure of `K`. -/
+theorem isSupersingular_iff_forall_pow_eq_one {p : ℕ} (hp : p ≠ 0) :
+    E.IsSupersingular p ↔ ∀ x : 𝟙_ (Over (Spec (.of (AlgebraicClosure K)))) ⟶
+      Over.mk (E.baseChange
+        (Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K))))).structureMap,
+        x ^ p = 1 → x = 1 := by
+  rw [isSupersingular_iff_of_isPullback (Ω := AlgebraicClosure K) (E.isPullback_baseChange _)
+    (by simp) hp, forall_torsion_eq_one_iff]
+  simp only [zpow_natCast]
+
+/-- **`E[p ^ n]` is connected when `E[p]` is.** For a supersingular elliptic curve every `E[p ^ n]`
+is connected. The case `n = 0` is included, `E[1]` being the zero section. -/
+theorem IsSupersingular.pow {p : ℕ} (h : E.IsSupersingular p) (n : ℕ) :
+    E.IsSupersingular (p ^ n) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · rcases eq_or_ne n 0 with rfl | hn
+    · exact (isSupersingular_iff_forall_pow_eq_one one_ne_zero).mpr fun x hx ↦ by simpa using hx
+    · rwa [zero_pow hn]
+  · rw [isSupersingular_iff_forall_pow_eq_one (pow_ne_zero n hp)]
+    rw [isSupersingular_iff_forall_pow_eq_one hp] at h
+    induction n with
+    | zero => simp
+    | succ n ih => exact fun x hx ↦ ih x (h _ (by rwa [← pow_mul, ← pow_succ]))
+
+/-- If `E[n]` is connected and `n ≠ 0`, then `E[m]` is connected for every divisor `m` of `n`. -/
+theorem IsSupersingular.of_dvd {m n : ℕ} (h : E.IsSupersingular n) (hn : n ≠ 0) (hmn : m ∣ n) :
+    E.IsSupersingular m := by
+  rw [isSupersingular_iff_forall_pow_eq_one hn] at h
+  exact (isSupersingular_iff_forall_pow_eq_one (ne_zero_of_dvd_ne_zero hn hmn)).mpr fun x hx ↦
+    h x (orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_of_pow_eq_one hx).trans hmn))
+
+/-- For `n ≠ 0`, `E[p ^ n]` is connected exactly when `E[p]` is. -/
+@[simp]
+theorem isSupersingular_pow_iff {p n : ℕ} (hn : n ≠ 0) :
+    E.IsSupersingular (p ^ n) ↔ E.IsSupersingular p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.pow n⟩
+  rcases eq_or_ne p 0 with rfl | hp
+  · rwa [zero_pow hn] at h
+  · exact h.of_dvd (pow_ne_zero n hp) (dvd_pow_self p hn)
+
+end Dvd
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
 

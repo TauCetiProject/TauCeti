@@ -19,6 +19,9 @@ free of rank `N`. If `P` has exact order `N` in the sense of Drinfeld, this divi
 commutative subgroup scheme. Deligne's rank theorem therefore kills the entire subgroup by
 `N`, including its infinitesimal points, and gives its scheme-theoretic containment in `E[N]`.
 
+The same argument applies to every finite locally free subgroup scheme of `E` of constant rank `N`
+(`TauCeti.AlgebraicGeometry.EllipticCurveGeom.subschemeι_comp_mulBy_of_finrank`).
+
 The rank computation does not require exact order. The killing statement holds over arbitrary,
 possibly nonreduced bases and is an equality of scheme morphisms. Containment in `E[N]` is stated
 as an inclusion of ideal sheaves, so the existing closed-subscheme factorization API applies
@@ -88,31 +91,35 @@ theorem finrank_multiplesDivisor :
 
 variable {P N}
 
+/-- **A finite locally free subgroup scheme of rank `N` is killed by `N`** (Deligne). If the closed
+subscheme of `E` cut out by `I` is a subgroup scheme, finite and flat of constant rank `N` over
+`S`, then multiplication by `N` on `E` restricts to the zero section on it. This is an equality of
+scheme morphisms, not only an equality on geometric points. -/
+theorem subschemeι_comp_mulBy_of_finrank {I : E.carrier.IdealSheafData}
+    (hgrp : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    (hfinite : IsFinite (I.subschemeι ≫ E.structureMap))
+    (hflat : Flat (I.subschemeι ≫ E.structureMap))
+    (hN : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N) :
+    I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
+    Over.homMk I.subschemeι
+  obtain ⟨_, _⟩ := hgrp
+  have : Mono i := Over.mono_of_mono_left i
+  have hiN : i ≫ E.mulBy N = 1 := by
+    rw [comp_mulBy, zpow_natCast]
+    exact GroupScheme.pow_eq_one_of_finrank_of_mono i hfinite hflat hN
+  simpa only [Over.comp_left, hom_one_left, i, Over.homMk_left, Over.mk_hom, Category.assoc]
+    using congrArg Over.Hom.left hiN
+
 /-- Multiplication by `N` kills the entire subgroup divisor of a point of exact order `N`,
 scheme-theoretically, including all its infinitesimal points. -/
 theorem IsOfExactOrder.subschemeι_comp_mulBy (h : E.IsOfExactOrder P N) :
     (E.multiplesDivisor P N).subschemeι ≫ (E.mulBy N).left =
-      (E.multiplesDivisor P N).subschemeι ≫ E.structureMap ≫ E.zero := by
-  let i : Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
-      Over.mk E.structureMap := Over.homMk (E.multiplesDivisor P N).subschemeι
-  have : IsClosedImmersion i.left := by
-    simpa only [i, Over.homMk_left] using
-      (inferInstanceAs (IsClosedImmersion (E.multiplesDivisor P N).subschemeι))
-  have hgrp : ∃ grp : GrpObj (Over.mk
-      ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap)), let := grp; IsMonHom i := by
-    rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le i]
-    simpa only [i, Over.homMk_left, Scheme.IdealSheafData.ker_subschemeι, one_left]
-      using isOfExactOrder_iff.mp h
-  obtain ⟨grp, hi⟩ := hgrp
-  let := grp
-  let := hi
-  have : Mono i := Over.mono_of_mono_left i
-  have hiN : i ≫ E.mulBy N = 1 := by
-    rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i inferInstance inferInstance inferInstance
-      fun s ↦ congrFun (finrank_multiplesDivisor P N) s
-  simpa only [Over.comp_left, hom_one_left, i, Over.homMk_left, Over.mk_hom, Category.assoc]
-    using congrArg Over.Hom.left hiN
+      (E.multiplesDivisor P N).subschemeι ≫ E.structureMap ≫ E.zero :=
+  subschemeι_comp_mulBy_of_finrank (isOfExactOrder_def.mp h) inferInstance inferInstance
+    fun s ↦ congrFun (finrank_multiplesDivisor P N) s
 
 /-- The subgroup divisor of a point of exact order `N` is contained in `E[N]` as a closed
 subscheme. The order on ideal sheaves reverses containment of their closed subschemes. -/

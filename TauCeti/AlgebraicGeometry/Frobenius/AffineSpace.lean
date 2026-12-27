@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Frobenius.Etale
+public import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import Mathlib.Algebra.Field.ULift
 import TauCeti.AlgebraicGeometry.AffineSpace.Expand
 import TauCeti.AlgebraicGeometry.Frobenius.Iterate
@@ -38,13 +39,12 @@ along the structure morphism `S ⟶ Spec 𝔽_p` (`AlgebraicGeometry.Scheme.toSp
 
 ## Main results
 
-* `AlgebraicGeometry.AffineSpace.flat_relativeFrobenius`,
-  `AlgebraicGeometry.AffineSpace.isFinite_relativeFrobenius` and
-  `AlgebraicGeometry.AffineSpace.locallyOfFinitePresentation_relativeFrobenius`: the relative
-  Frobenius of `𝔸(σ; S)` is flat, and finite and locally of finite presentation for finite `σ`.
+* `AlgebraicGeometry.AffineSpace.flat_relativeFrobenius`: the relative Frobenius of `𝔸(σ; S)` is
+  flat.
 * `AlgebraicGeometry.AffineSpace.finrank_relativeFrobenius`: its rank is `p ^ Nat.card σ`.
-* `AlgebraicGeometry.AffineSpace.finrank_relativeFrobenius_of_etale` and its companions: the same
-  for the relative Frobenius of an `S`-scheme étale over `𝔸(σ; S)`.
+* `AlgebraicGeometry.AffineSpace.flat_relativeFrobenius_of_etale` and
+  `AlgebraicGeometry.AffineSpace.finrank_relativeFrobenius_of_etale`: the same for the relative
+  Frobenius of an `S`-scheme étale over `𝔸(σ; S)`.
 * `AlgebraicGeometry.Scheme.Hom.finrank_relativeFrobenius_pullbackMap_of_etale`: over the
   Frobenius twist of a scheme étale over `X` with étale coordinates in `σ`, the relative Frobenius
   of `X` has rank `p ^ Nat.card σ`.
@@ -121,21 +121,6 @@ instance flat_relativeFrobenius : Flat ((𝔸(σ; S) ↘ S).relativeFrobenius p 
 
 variable [Finite σ]
 
-/-- **The relative Frobenius of affine space in finitely many variables is finite.** -/
-instance isFinite_relativeFrobenius : IsFinite ((𝔸(σ; S) ↘ S).relativeFrobenius p hS) := by
-  obtain ⟨a, b, h⟩ := exists_isPullback_relativeFrobenius σ hS
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  exact of_isPullback h inferInstance
-
-/-- The relative Frobenius of affine space in finitely many variables is locally of finite
-presentation. -/
-instance locallyOfFinitePresentation_relativeFrobenius :
-    LocallyOfFinitePresentation ((𝔸(σ; S) ↘ S).relativeFrobenius p hS) := by
-  obtain ⟨a, b, h⟩ := exists_isPullback_relativeFrobenius σ hS
-  refine of_isPullback h ?_
-  rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation), CommRingCat.hom_ofHom]
-  exact TauCeti.MvPolynomial.finitePresentation_expand p
-
 /-- **The relative Frobenius of affine space has rank `p ^ n`.** The relative Frobenius of the
 affine space `𝔸(σ; S)` in finitely many variables over a scheme `S` in which `p` vanishes is
 finite locally free of constant rank `p ^ Nat.card σ`. -/
@@ -156,17 +141,6 @@ include hg
 omit [Finite σ] in
 /-- The relative Frobenius of a scheme étale over affine space is flat. -/
 theorem flat_relativeFrobenius_of_etale : Flat (π.relativeFrobenius p hS) :=
-  of_isPullback (Hom.isPullback_relativeFrobenius_of_etale hS _ g hg).flip inferInstance
-
-/-- The relative Frobenius of a scheme étale over affine space in finitely many variables is
-finite. -/
-theorem isFinite_relativeFrobenius_of_etale : IsFinite (π.relativeFrobenius p hS) :=
-  of_isPullback (Hom.isPullback_relativeFrobenius_of_etale hS _ g hg).flip inferInstance
-
-/-- The relative Frobenius of a scheme étale over affine space in finitely many variables is
-locally of finite presentation. -/
-theorem locallyOfFinitePresentation_relativeFrobenius_of_etale :
-    LocallyOfFinitePresentation (π.relativeFrobenius p hS) :=
   of_isPullback (Hom.isPullback_relativeFrobenius_of_etale hS _ g hg).flip inferInstance
 
 /-- **The relative Frobenius in étale coordinates has rank `p ^ n`.** If `X` is étale over the

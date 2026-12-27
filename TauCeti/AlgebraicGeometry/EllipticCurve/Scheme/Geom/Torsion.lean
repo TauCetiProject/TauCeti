@@ -213,6 +213,14 @@ theorem torsionPointsMulEquiv_symm_apply_torsionι
     (E.torsionPointsMulEquiv n Z).symm x ≫ E.torsionι n = x := by
   rw [← coe_torsionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- The only point of `E[n]` with values in `Z` is zero exactly when the only point `x` of `E` with
+values in `Z` and `x ^ n = 1` is zero. -/
+theorem forall_torsion_eq_one_iff :
+    (∀ y : Z ⟶ (E.torsion n).X, y = 1) ↔ ∀ x : Z ⟶ Over.mk E.structureMap, x ^ n = 1 → x = 1 := by
+  refine ⟨fun h x hx ↦ ?_, fun h y ↦ torsion_hom_ext ?_⟩
+  · rw [← torsionLift_torsionι x ((E.comp_mulBy x n).trans hx), h (torsionLift x _), one_comp]
+  · rw [h _ (E.comp_torsionι_zpow n y), one_comp]
+
 /-- The points `x` of `E` with values in `Z` with `x ^ n = 1` are the points of `E[n]` with values
 in `Z`. This is `torsionPointsMulEquiv`, with the kernel of `[n]` written as a subtype. -/
 noncomputable def torsionPointsEquiv :

@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Quotient
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
@@ -141,10 +142,11 @@ fibre of `A` has dimension zero, for instance if `n` is invertible on `S`
 `n ≠ 0`. -/
 theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMonObj A.toOver]
     [GrpObj H] (i : H ⟶ A.toOver) [IsMonHom i] [Mono i] [IsFinite H.hom] [Flat H.hom]
-    [LocallyOfFinitePresentation H.hom] {n : ℕ} [IsAffineHom (A.mulBy n).left]
+    {n : ℕ} [IsAffineHom (A.mulBy n).left]
     (hH : ∀ s, H.hom.finrank s = n) :
     ∃ (B : AbelianScheme S) (q : A ⟶ B), IsCommMonObj B.toOver ∧ IsIsogeny q ∧
       IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i) := by
+  have := H.hom.locallyOfFinitePresentation_of_finrank_eq hH
   -- by Deligne's theorem the subgroup scheme is killed by its rank
   have hi : i ≫ A.mulBy n = 1 := by
     -- Deligne's theorem is stated for group objects written `Over.mk p`
@@ -152,7 +154,7 @@ theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMo
     let : GrpObj (Over.mk A.toOver.hom) := A.grpObj
     have : IsCommMonObj (Over.mk A.toOver.hom) := ‹IsCommMonObj A.toOver›
     rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› ‹_› hH
+    exact GroupScheme.pow_eq_one_of_finrank_of_mono i ‹_› ‹_› hH
   exact A.exists_isIsogeny_isKernelPair_of_comp_eq_one i (A.mulBy n) hi
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
