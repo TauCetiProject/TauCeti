@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.Group.Hom.SurjectionCount

@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
+public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Finite sums of integers
@@ -22,7 +26,11 @@ of terms equal to `1` minus the number of terms equal to `-1`
 (`Finset.sum_units_eq_card_filter_sub_card_filter`). Over a finite type, the `finsum` form expresses
 this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`). Every finset
 carries signs `±1` whose sum is the parity of its cardinality
-(`Finset.exists_sum_units_eq_card_mod_two`).
+(`Finset.exists_sum_units_eq_card_mod_two`). The same sum is twice the number of terms equal to
+`1` minus the cardinality (`Finset.sum_units_eq_two_mul_card_filter_sub_card`). Weighting each sign
+function by a power of `x` for the number of positive signs gives `(1 + x) ^ Fintype.card ι`
+(`Int.sum_units_pow_card_filter_eq_one_add_pow`). For a tuple of signs,
+`Fin.partialSum_last_units` gives its final partial sum in terms of the positive signs.
 
 The natural-number truncation `Int.toNat` of a finite sum of nonnegative integers is the sum of the
 truncations (`Int.toNat_sum_of_nonneg`).
@@ -53,6 +61,14 @@ theorem sum_units_eq_card_filter_sub_card_filter {ι : Type*} (t : Finset ι) (s
   rw [sum_units_eq_card_sub_two_mul_card_filter, hnot] at *
   omega
 
+/-- The sum of a family of integer units over a finset is twice the number of indices at which
+it is `1` minus the cardinality of the finset. -/
+theorem sum_units_eq_two_mul_card_filter_sub_card {ι : Type*} (t : Finset ι) (s : ι → ℤˣ) :
+    ∑ i ∈ t, (s i : ℤ) = 2 * (t.filter fun i ↦ s i = 1).card - (t.card : ℤ) := by
+  have h₁ := sum_units_eq_card_filter_sub_card_filter t s
+  have h₂ := sum_units_eq_card_sub_two_mul_card_filter t s
+  omega
+
 /-- Every finite set carries a sign function whose sum over the set is the parity of its
 cardinality. -/
 theorem exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
@@ -70,6 +86,19 @@ theorem exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
 
 end Finset
 
+namespace Fin
+
+open Finset
+
+/-- The final partial sum of a tuple of integer units is twice the number of positive signs
+minus the length of the tuple. -/
+theorem partialSum_last_units {n : ℕ} (s : Fin n → ℤˣ) :
+    partialSum (fun i ↦ (s i : ℤ)) (last n) = 2 * #{i | s i = 1} - n := by
+  rw [partialSum_last, Finset.sum_units_eq_two_mul_card_filter_sub_card, Finset.card_univ,
+    Fintype.card_fin]
+
+end Fin
+
 namespace Int
 
 /-- The sum of a family of integer units over a finite type is the number of indices at which it
@@ -79,6 +108,20 @@ theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤ
   have := Fintype.ofFinite ι
   simp only [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_filter_sub_card_filter,
     Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+
+/-- The generating function of sign assignments on a finite type, weighted by `x` to the number
+of positive signs, is `(1 + x) ^ Fintype.card ι`. -/
+theorem sum_units_pow_card_filter_eq_one_add_pow {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] (x : R) :
+    ∑ s : ι → ℤˣ, x ^ (Finset.univ.filter fun i ↦ s i = 1).card =
+      (1 + x) ^ Fintype.card ι := by
+  have h : ∑ u : ℤˣ, (if u = 1 then x else 1) = 1 + x := by
+    rw [UnitsInt.univ, Finset.sum_pair (by decide)]
+    have hne : (-1 : ℤˣ) ≠ 1 := by decide
+    simp [hne, add_comm]
+  rw [← Finset.card_univ, ← Finset.prod_const (s := (Finset.univ : Finset ι)), ← h,
+    Fintype.prod_sum]
+  simp [Finset.prod_ite]
 
 /-- The natural-number truncation of a finite sum of nonnegative integers is the sum of the
 truncations. -/
