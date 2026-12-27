@@ -89,12 +89,12 @@ private theorem continuous_localized_retraction (P : PairOfDefinition A)
     rw [IsScalarTower.algebraMap_apply P'.ringOfDefinition B S',
       Algebra.algebraMap_ofSubsemiring_apply]
   refine ⟨m, fun x hx b hb ↦ hn ?_⟩
-  rw [← hcoeff b]
-  refine Submodule.map_mul_mem_of_mem_span r N (P'.idealOfDefinition ^ m) ?_
+  rw [← hcoeff b, mul_comm, ← Algebra.smul_def]
+  refine Submodule.map_smul_mem_of_mem_span r N.toAddSubmonoid (P'.idealOfDefinition ^ m) ?_
     (locSubring_subset_span_image P P' T s S S' hx) b hb
   intro z hz i hi
   obtain ⟨a, ha, rfl⟩ := hz
-  rw [hrF, hcoeff, hrB]
+  rw [Algebra.smul_def, mul_comm, hrF, hcoeff, hrB]
   obtain ⟨j, hj, hje⟩ := (P.mem_idealImage _).mp (hm ((P'.mem_idealImage _).mpr ⟨i, hi, rfl⟩))
   rw [← hje]
   rw [mul_comm]
@@ -142,10 +142,13 @@ private theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     infer_instance
   set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars (.powers s)
     (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
-  -- The linear map on the base is the underlying map of the algebra homomorphism.
-  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) :=
-    IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
+  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
+    have h := IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
       (Algebra.linearMap A S) σ b
+    rw [← IsLocalizedModule.mapExtendScalars_apply_apply (.powers s)
+      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
+    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
+    exact h
   have hrF (x : S) (y : S') : r (F x * y) = x * r y := by
     rw [← RingHom.smul_toAlgebra F]
     exact r.map_smul x y

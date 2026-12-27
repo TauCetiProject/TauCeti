@@ -133,12 +133,11 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     rw [IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
       Algebra.algebraMap_ofSubsemiring_apply]
   intro c hc
-  rw [← hcoeff c]
-  refine Submodule.map_mul_mem_of_mem_span f.toAddMonoidHom G.toAddSubgroup
+  rw [← hcoeff c, mul_comm, ← Algebra.smul_def]
+  refine Submodule.map_smul_mem_of_mem_span f.toAddMonoidHom G.toAddSubgroup.toAddSubmonoid
     (P.idealOfDefinition ^ m) ?_ hx' c hc
   intro μ hμmem b hb
-  rw [OpenAddSubgroup.mem_toAddSubgroup, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  rw [hcoeff, mul_comm, map_mul]
+  rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Algebra.smul_def, hcoeff, map_mul]
   have hb' := hm 1 (Subring.one_mem _) b hb
   rw [one_mul] at hb'
   exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
@@ -188,11 +187,11 @@ private theorem exists_pow_mul_locSubring_mem {B : Type*} [Ring B] [TopologicalS
 
 /-- If `f` sends every `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`, then it sends `r · d` into `W`
 for every `r ∈ D` and every `d` in the `D`-span of the image of `Iᵐ`. `W` is an arbitrary additive
-subgroup. -/
-private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
+submonoid. -/
+private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddMonoid B]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (f : S →+ B) (W : AddSubgroup B) {m : ℕ}
+    (f : S →+ B) (W : AddSubmonoid B) {m : ℕ}
     (hm : ∀ x ∈ locSubring P T s S, ∀ b ∈ P.idealOfDefinition ^ m,
       f (x * algebraMap A S (b : A)) ∈ (W : Set B))
     {d : locSubring P T s S}
@@ -200,14 +199,17 @@ private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
       ((P.idealOfDefinition ^ m : Ideal P.ringOfDefinition) : Set P.ringOfDefinition))) :
     ∀ r : locSubring P T s S, f ((locSubring P T s S).subtype (r * d)) ∈ (W : Set B) := by
   intro r
-  rw [mul_comm]
-  refine Submodule.map_mul_mem_of_mem_span (f.comp (locSubring P T s S).subtype.toAddMonoidHom)
-    W (⊤ : Ideal (locSubring P T s S)) ?_ hd r trivial
-  rintro _ ⟨b, hb, rfl⟩ y _
-  -- Unfold the composite and the identity algebra map to expose the subtype product.
-  change f ((locSubring P T s S).subtype (toLocSubring P T s S b * y)) ∈ W
-  rw [mul_comm, Subring.coe_subtype, MulMemClass.coe_mul, toLocSubring_apply]
-  exact hm y.val y.property b hb
+  have h := Submodule.map_smul_mem_of_mem_span
+    (f.comp (locSubring P T s S).subtype.toAddMonoidHom) W (⊤ : Ideal (locSubring P T s S))
+    (by
+      rintro _ ⟨b, hb, rfl⟩ y _
+      rw [smul_eq_mul, AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
+        AddMonoidHom.coe_ofClass]
+      rw [Subring.coe_subtype, MulMemClass.coe_mul, toLocSubring_apply]
+      exact hm y.val y.property b hb) hd r trivial
+  rw [smul_eq_mul, AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_ofClass] at h
+  exact h
 
 /-- An additive map `f` from `Aₛ` to a nonarchimedean additive group is continuous for the
 localisation topology if, for every open additive subgroup `G`, there is an `m` such that
@@ -233,7 +235,8 @@ theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
   obtain ⟨d, hd, rfl⟩ := (mem_locIdealImage_iff P T s S m).mp hx
   refine hWV ?_
   rw [locIdeal_pow_eq_span] at hd
-  simpa using map_mul_mem_of_mem_span_locIdeal_pow P T s S f W.toAddSubgroup hm hd 1
+  simpa using map_mul_mem_of_mem_span_locIdeal_pow P T s S f
+    W.toAddSubgroup.toAddSubmonoid hm hd 1
 
 /-- **A continuity criterion for maps out of `Aₛ`**, for an arbitrary numerator set `T`: a ring
 homomorphism out of `Aₛ` is continuous for the localisation topology as soon as its restriction
