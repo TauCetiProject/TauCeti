@@ -26,10 +26,10 @@ cofibrant objects, which is the input for its left derived functor: the localize
 
 ## Main results
 
-* `HomotopicalAlgebra.map_mem_of_isCofibrant`, `HomotopicalAlgebra.map_mem_of_isFibrant`:
-  Ken Brown's lemma and its dual.
-* `HomotopicalAlgebra.CofibrantObject.localizerMorphism_derives`,
-  `HomotopicalAlgebra.FibrantObject.localizerMorphism_derives`: a functor which inverts trivial
+* `CategoryTheory.Functor.map_mem_of_isCofibrant`,
+  `CategoryTheory.Functor.map_mem_of_isFibrant`: Ken Brown's lemma and its dual.
+* `CategoryTheory.Functor.cofibrantObject_localizerMorphism_derives`,
+  `CategoryTheory.Functor.fibrantObject_localizerMorphism_derives`: a functor which inverts trivial
   cofibrations between cofibrant objects (trivial fibrations between fibrant objects) is derived
   by the inclusion of cofibrant (fibrant) objects.
 
@@ -41,9 +41,9 @@ cofibrant objects, which is the input for its left derived functor: the localize
 
 public section
 
-open CategoryTheory
+open HomotopicalAlgebra
 
-namespace HomotopicalAlgebra
+namespace CategoryTheory.Functor
 
 variable {C D H : Type*} [Category* C] [ModelCategory C] [Category* D] [Category* H]
 
@@ -85,7 +85,7 @@ theorem map_mem_of_isFibrant (F : C ⥤ D) (W : MorphismProperty D)
 
 /-- A functor which inverts the trivial cofibrations between cofibrant objects is derived by the
 inclusion of cofibrant objects: it inverts all weak equivalences between cofibrant objects. -/
-theorem CofibrantObject.localizerMorphism_derives (F : C ⥤ H)
+theorem cofibrantObject_localizerMorphism_derives (F : C ⥤ H)
     (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [IsCofibrant X] [IsCofibrant Y] [Cofibration f]
       [WeakEquivalence f], IsIso (F.map f)) :
     (CofibrantObject.localizerMorphism C).Derives F := by
@@ -95,7 +95,7 @@ theorem CofibrantObject.localizerMorphism_derives (F : C ⥤ H)
 
 /-- A functor which inverts the trivial fibrations between fibrant objects is derived by the
 inclusion of fibrant objects: it inverts all weak equivalences between fibrant objects. -/
-theorem FibrantObject.localizerMorphism_derives (F : C ⥤ H)
+theorem fibrantObject_localizerMorphism_derives (F : C ⥤ H)
     (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [IsFibrant X] [IsFibrant Y] [Fibration f]
       [WeakEquivalence f], IsIso (F.map f)) :
     (FibrantObject.localizerMorphism C).Derives F := by
@@ -106,21 +106,21 @@ theorem FibrantObject.localizerMorphism_derives (F : C ⥤ H)
 /-- If `F` sends the trivial cofibrations between cofibrant objects into `W`, and `L` inverts `W`,
 for example because `L` is a localization functor for `W`, then `F ⋙ L` is derived by the inclusion
 of cofibrant objects. -/
-theorem CofibrantObject.localizerMorphism_derives_comp (F : C ⥤ D) {W : MorphismProperty D}
+theorem cofibrantObject_localizerMorphism_derives_comp (F : C ⥤ D) {W : MorphismProperty D}
     (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [IsCofibrant X] [IsCofibrant Y] [Cofibration f]
       [WeakEquivalence f], W (F.map f))
     {L : D ⥤ H} (hL : W.IsInvertedBy L) :
     (CofibrantObject.localizerMorphism C).Derives (F ⋙ L) :=
-  localizerMorphism_derives _ fun _ _ f _ _ _ _ ↦ hL _ (hF f)
+  cofibrantObject_localizerMorphism_derives _ fun _ _ f _ _ _ _ ↦ hL _ (hF f)
 
 /-- If `F` sends the trivial fibrations between fibrant objects into `W`, and `L` inverts `W`,
 for example because `L` is a localization functor for `W`, then `F ⋙ L` is derived by the inclusion
 of fibrant objects. -/
-theorem FibrantObject.localizerMorphism_derives_comp (F : C ⥤ D) {W : MorphismProperty D}
+theorem fibrantObject_localizerMorphism_derives_comp (F : C ⥤ D) {W : MorphismProperty D}
     (hF : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) [IsFibrant X] [IsFibrant Y] [Fibration f]
       [WeakEquivalence f], W (F.map f))
     {L : D ⥤ H} (hL : W.IsInvertedBy L) :
     (FibrantObject.localizerMorphism C).Derives (F ⋙ L) :=
-  localizerMorphism_derives _ fun _ _ f _ _ _ _ ↦ hL _ (hF f)
+  fibrantObject_localizerMorphism_derives _ fun _ _ f _ _ _ _ ↦ hL _ (hF f)
 
-end HomotopicalAlgebra
+end CategoryTheory.Functor

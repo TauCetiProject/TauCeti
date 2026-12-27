@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerivedTwo
-public import Mathlib.CategoryTheory.Functor.TwoSquare
 
 /-!
 # Postcomposition absoluteness and one-variable specialization for derived functors
@@ -155,8 +154,8 @@ lemma isRightDerivedFunctor_hComp [Φ.IsRightDerivabilityStructure]
     infer_instance
   have hd : Φ.Derives ((F ⋙ F') ⋙ L'') := by
     intro X Y f hf
-    have := Localization.inverts L W₂ _ (Φ.map _ hf)
-    have : IsIso ((L ⋙ RF ⋙ RF').map (Φ.functor.map f)) := by dsimp; infer_instance
+    have : IsIso ((L ⋙ RF ⋙ RF').map (Φ.functor.map f)) :=
+      MorphismProperty.IsInvertedBy.of_comp W₁ _ (Φ.inverts L) (RF ⋙ RF') f hf
     exact IsIso.of_isIso_fac_right ((α ≫ₕ α').naturality (Φ.functor.map f))
   exact hd.isRightDerivedFunctor_of_isIso _ hα
 

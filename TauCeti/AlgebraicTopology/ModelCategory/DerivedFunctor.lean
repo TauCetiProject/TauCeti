@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import TauCeti.AlgebraicTopology.ModelCategory.BrownLemma
 import Mathlib.AlgebraicTopology.ModelCategory.DerivabilityStructureCofibrant
 import Mathlib.AlgebraicTopology.ModelCategory.DerivabilityStructureFibrant
@@ -16,8 +15,8 @@ import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 
 Let `C` be a model category and `G : C ⥤ H` a functor which inverts the weak equivalences between
 cofibrant objects. By Ken Brown's lemma it is enough that `G` inverts the trivial cofibrations
-between cofibrant objects (`HomotopicalAlgebra.CofibrantObject.localizerMorphism_derives`). Since
-the inclusion of cofibrant objects is a left derivability structure, `G` has a pointwise left
+between cofibrant objects (`CategoryTheory.Functor.cofibrantObject_localizerMorphism_derives`).
+Since the inclusion of cofibrant objects is a left derivability structure, `G` has a pointwise left
 derived functor (`CategoryTheory.LocalizerMorphism.Derives.hasPointwiseLeftDerivedFunctor`), which
 is preserved by postcomposition with any functor
 (`CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor_comp`). This file adds that the left
@@ -27,9 +26,9 @@ about right derived functors and fibrant objects.
 
 ## Main results
 
-* `HomotopicalAlgebra.CofibrantObject.isLeftDerivedFunctor_iff`,
-  `HomotopicalAlgebra.FibrantObject.isRightDerivedFunctor_iff`: recognition of derived functors on
-  cofibrant and on fibrant objects.
+* `CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor_iff_isIso_of_isCofibrant`,
+  `CategoryTheory.LocalizerMorphism.Derives.isRightDerivedFunctor_iff_isIso_of_isFibrant`:
+  recognition of derived functors on cofibrant and on fibrant objects.
 * `HomotopicalAlgebra.CofibrantObject.isLeftDerivedFunctor_vComp`,
   `HomotopicalAlgebra.FibrantObject.isRightDerivedFunctor_hComp`: composition of derived functors.
 
@@ -53,22 +52,24 @@ variable {C C' D H H' H'' : Type*} [Category* C] [ModelCategory C] [Category* C'
 /-- Let `G` invert the weak equivalences between cofibrant objects. A functor `LG` on the homotopy
 category with `α : L ⋙ LG ⟶ G` is a left derived functor of `G` if and only if `α` is invertible on
 cofibrant objects. -/
-theorem CofibrantObject.isLeftDerivedFunctor_iff {G : C ⥤ H'}
+lemma _root_.CategoryTheory.LocalizerMorphism.Derives.isLeftDerivedFunctor_iff_isIso_of_isCofibrant
+    {G : C ⥤ H'}
     (hG : (CofibrantObject.localizerMorphism C).Derives G) {LG : H ⥤ H'} (α : L ⋙ LG ⟶ G) :
     LG.IsLeftDerivedFunctor α (weakEquivalences C) ↔
       ∀ (X : C) [IsCofibrant X], IsIso (α.app X) :=
   (hG.isLeftDerivedFunctor_iff_isIso α).trans
-    ⟨fun h X _ ↦ h (.mk X), fun h X ↦ h ((localizerMorphism C).functor.obj X)⟩
+    ⟨fun h X _ ↦ h (.mk X), fun h X ↦ h ((CofibrantObject.localizerMorphism C).functor.obj X)⟩
 
 /-- Let `G` invert the weak equivalences between fibrant objects. A functor `RG` on the homotopy
 category with `α : G ⟶ L ⋙ RG` is a right derived functor of `G` if and only if `α` is invertible on
 fibrant objects. -/
-theorem FibrantObject.isRightDerivedFunctor_iff {G : C ⥤ H'}
+lemma _root_.CategoryTheory.LocalizerMorphism.Derives.isRightDerivedFunctor_iff_isIso_of_isFibrant
+    {G : C ⥤ H'}
     (hG : (FibrantObject.localizerMorphism C).Derives G) {RG : H ⥤ H'} (α : G ⟶ L ⋙ RG) :
     RG.IsRightDerivedFunctor α (weakEquivalences C) ↔
       ∀ (X : C) [IsFibrant X], IsIso (α.app X) :=
   (hG.isRightDerivedFunctor_iff_isIso α).trans
-    ⟨fun h X _ ↦ h (.mk X), fun h X ↦ h ((localizerMorphism C).functor.obj X)⟩
+    ⟨fun h X _ ↦ h (.mk X), fun h X ↦ h ((FibrantObject.localizerMorphism C).functor.obj X)⟩
 
 variable {L' : C' ⥤ H'} [L'.IsLocalization (weakEquivalences C')] {L'' : D ⥤ H''}
 
@@ -90,9 +91,10 @@ theorem CofibrantObject.isLeftDerivedFunctor_vComp {F : C ⥤ C'} {F' : C' ⥤ D
     [LF'.IsLeftDerivedFunctor α' (weakEquivalences C')] :
     (LF ⋙ LF').IsLeftDerivedFunctor (α ≫ᵥ α') (weakEquivalences C) :=
   LocalizerMorphism.Derives.isLeftDerivedFunctor_vComp
-    (localizerMorphism_derives_comp F (fun _ _ f _ _ _ _ ↦ (weakEquivalence_iff _).1 (hF f))
+    (F.cofibrantObject_localizerMorphism_derives_comp
+      (fun _ _ f _ _ _ _ ↦ (weakEquivalence_iff _).1 (hF f))
       (Localization.inverts L' (weakEquivalences C')))
-    (localizerMorphism_derives_comp F' hF' hL'')
+    (F'.cofibrantObject_localizerMorphism_derives_comp hF' hL'')
     (fun X ↦
       have := hF₀ ((localizerMorphism C).functor.obj X)
       (localizerMorphism C').functor.obj_mem_essImage (.mk (F.obj _))) α α'
@@ -115,9 +117,10 @@ theorem FibrantObject.isRightDerivedFunctor_hComp {F : C ⥤ C'} {F' : C' ⥤ D}
     [RF'.IsRightDerivedFunctor α' (weakEquivalences C')] :
     (RF ⋙ RF').IsRightDerivedFunctor (α ≫ₕ α') (weakEquivalences C) :=
   LocalizerMorphism.Derives.isRightDerivedFunctor_hComp
-    (localizerMorphism_derives_comp F (fun _ _ f _ _ _ _ ↦ (weakEquivalence_iff _).1 (hF f))
+    (F.fibrantObject_localizerMorphism_derives_comp
+      (fun _ _ f _ _ _ _ ↦ (weakEquivalence_iff _).1 (hF f))
       (Localization.inverts L' (weakEquivalences C')))
-    (localizerMorphism_derives_comp F' hF' hL'')
+    (F'.fibrantObject_localizerMorphism_derives_comp hF' hL'')
     (fun X ↦
       have := hF₀ ((localizerMorphism C).functor.obj X)
       (localizerMorphism C').functor.obj_mem_essImage (.mk (F.obj _))) α α'
