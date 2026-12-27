@@ -48,8 +48,9 @@ depends on the number `d` of bits in which `x` and `y` differ.
 
 * `TauCeti.mixer_apply_eq_ite`, `TauCeti.mixer_apply_self`: the mixer is the adjacency matrix of
   the hypercube, with zero diagonal.
-* `TauCeti.mixer_mulVec_mixerEigenbasis`, `TauCeti.hasEigenvector_mixer`: the vector of `S` is an
-  eigenvector with eigenvalue `n - 2 |S|`.
+* `TauCeti.pauliX_mulVec_mixerEigenbasis`, `TauCeti.mixer_mulVec_mixerEigenbasis`,
+  `TauCeti.hasEigenvector_mixer`: the vector of `S` is an eigenvector of `X_i` with eigenvalue
+  `±1` and of the mixer with eigenvalue `n - 2 |S|`.
 * `TauCeti.star_mixerEigenbasis_dotProduct`: the eigenbasis is orthogonal.
 * `TauCeti.eigenspace_mixer`, `TauCeti.finrank_eigenspace_mixer`: the eigenspace of `n - 2 k` is
   spanned by the vectors of the sets of size `k`, and has dimension `n.choose k`.
@@ -63,6 +64,9 @@ depends on the number `d` of bits in which `x` and `y` differ.
   unit vector; `TauCeti.plusState_re_pos` gives its positive entries.
 * `TauCeti.toMatrix_mixer_mixerEigenbasis`, `TauCeti.spectrum_mixer_complex`: the diagonal
   matrix in the eigenbasis and the complex spectrum.
+* `TauCeti.exp_smul_pauliX`, `TauCeti.exp_neg_mul_I_smul_pauliX`: the single-qubit exponentials
+  `exp (z • X_i) = cosh z • 1 + sinh z • X_i` and
+  `exp (-(β I) • X_i) = cos β • 1 - (sin β * I) • X_i`.
 * `TauCeti.exp_smul_mixer`: the entry of `exp (z • mixer)` at `(x, y)` is the product over the
   qubits of `cosh z` where `x` and `y` agree and `sinh z` where they differ.
 * `TauCeti.exp_smul_mixer_apply`, `TauCeti.exp_neg_mul_I_smul_mixer_apply`: the entry of
@@ -217,16 +221,21 @@ theorem star_mixerEigenbasis_dotProduct (S T : Finset ι) :
   rw [← dotProduct_prod_spin]
   simp [dotProduct]
 
+/-- The vector of `S` in the eigenbasis is an eigenvector of `X_i` with eigenvalue `-1` if `i ∈ S`
+and `1` otherwise. -/
+theorem pauliX_mulVec_mixerEigenbasis (i : ι) (S : Finset ι) :
+    pauliX i *ᵥ mixerEigenbasis ι S =
+      (if i ∈ S then (-1 : ℂ) else 1) • mixerEigenbasis ι S := by
+  ext x
+  simpa [apply_ite] using congr(($(prod_spin_bitFlip S i x) : ℂ))
+
 /-- The vector of `S` in the eigenbasis is an eigenvector of the mixer with eigenvalue
 `n - 2 |S|`. -/
 theorem mixer_mulVec_mixerEigenbasis (S : Finset ι) :
     mixer ι *ᵥ mixerEigenbasis ι S =
       ((Fintype.card ι : ℂ) - 2 * #S) • mixerEigenbasis ι S := by
-  ext x
-  have h (i : ι) : ∏ j ∈ S, (spin (bitFlip i x) j : ℂ) =
-      (if i ∈ S then -1 else 1) * ∏ j ∈ S, (spin x j : ℂ) := by
-    simpa [apply_ite] using congr(($(prod_spin_bitFlip S i x) : ℂ))
-  simp only [mixer_mulVec, mixerEigenbasis_apply, h, ← sum_mul, Pi.smul_apply, smul_eq_mul]
+  rw [mixer_def, sum_mulVec]
+  simp_rw [pauliX_mulVec_mixerEigenbasis, ← sum_smul]
   rw [sum_ite_mem_neg S 1, mul_one]
 
 /-- The Hermitian inner products of the mixer eigenbasis express its orthogonality. -/
@@ -405,6 +414,28 @@ theorem hasEigenvector_mixer_plusState :
       plusState_ne_zero⟩
 
 /-! ### The exponential -/
+
+/-- The exponential of `z • X_i` is `cosh z • 1 + sinh z • X_i`. -/
+theorem exp_smul_pauliX (z : ℂ) (i : ι) :
+    NormedSpace.exp (z • pauliX i) = Complex.cosh z • 1 + Complex.sinh z • pauliX i := by
+  refine toLin'.injective ((mixerEigenbasis ι).ext fun S ↦ ?_)
+  have hA : (z • pauliX i) *ᵥ mixerEigenbasis ι S =
+      ((if i ∈ S then (-1 : ℂ) else 1) * z) • mixerEigenbasis ι S := by
+    rw [smul_mulVec, pauliX_mulVec_mixerEigenbasis, smul_smul, mul_comm]
+  simp only [toLin'_apply', mulVecLin_apply, add_mulVec, smul_mulVec, one_mulVec,
+    pauliX_mulVec_mixerEigenbasis]
+  rw [Matrix.exp_mulVec_of_mulVec_eq_smul hA, ← Complex.exp_eq_exp_ℂ, smul_smul, ← add_smul]
+  congr 1
+  by_cases hi : i ∈ S
+  · simp [hi, ← Complex.cosh_sub_sinh, sub_eq_add_neg]
+  · simp [hi, ← Complex.cosh_add_sinh]
+
+/-- The single-qubit mixing operator is `cos β • 1 - (sin β * I) • X_i`. -/
+theorem exp_neg_mul_I_smul_pauliX (β : ℂ) (i : ι) :
+    NormedSpace.exp (-(β * Complex.I) • pauliX i) =
+      Complex.cos β • 1 - (Complex.sin β * Complex.I) • pauliX i := by
+  rw [exp_smul_pauliX, Complex.cosh_neg, Complex.sinh_neg, Complex.cosh_mul_I, Complex.sinh_mul_I,
+    neg_smul, sub_eq_add_neg]
 
 /-- The matrix with entry `∏ i, (cosh z if x i = y i, sinh z otherwise)` at `(x, y)` scales the
 vector of `S` in the eigenbasis by `exp ((n - 2 |S|) z)`. -/

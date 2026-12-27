@@ -115,6 +115,8 @@ exponential of its eigenvalue.
   in both orientations.
 * `Matrix.exp_mem_unitary_of_mem_skewAdjoint`: the exponential of a skew-adjoint matrix is
   unitary.
+* `Matrix.IsHermitian.exp_neg_mul_I_smul_mem_unitary`: for a Hermitian complex matrix `H` and
+  real `t`, `exp (-(t * I) • H)` is unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
 * `Matrix.list_prod_map_exp_conj`: conjugation by an invertible matrix passes inside a product of
@@ -700,6 +702,13 @@ theorem exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply (d : m → ℝ) (B
   ring
 
 namespace IsHermitian
+
+/-- For a Hermitian complex matrix `H` and real `t`, the exponential `exp (-(t * I) • H)` is
+unitary. -/
+theorem exp_neg_mul_I_smul_mem_unitary {H : Matrix m m ℂ} (hH : H.IsHermitian) (t : ℝ) :
+    NormedSpace.exp (-(t * Complex.I) • H) ∈ unitary (Matrix m m ℂ) :=
+  exp_mem_unitary_of_mem_skewAdjoint
+    (hH.isSelfAdjoint.smul_mem_skewAdjoint (by simp [skewAdjoint.mem_iff, Complex.conj_ofReal]))
 
 variable {𝕜 : Type*} [RCLike 𝕜] {K : Matrix m m 𝕜}
 
