@@ -20,6 +20,9 @@ including degree `-1`.
 
 * `SSet.quasiIso_augmentedChainComplexMap`: if `f` induces a quasi-isomorphism of chain complexes,
   then it induces a quasi-isomorphism of augmented chain complexes.
+* `SSet.isIso_homologyMap_augmentedChainComplexMap_one_of_isIso_homologyMap_zero`,
+  `SSet.isIso_homologyMap_augmentedChainComplexMap_zero_of_isIso_homologyMap_zero`: if `f` induces
+  an isomorphism on `H₀`, then it induces isomorphisms on reduced homology in degrees `0` and `-1`.
 
 ## References
 
@@ -37,8 +40,11 @@ namespace SSet
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
   [CategoryWithHomology C] {X Y : SSet.{w}} (f : X ⟶ Y) (R : C)
 
-/-- Reduced homology in degree `0` is the kernel of the augmentation of `H₀`. -/
-private lemma isIso_homologyMap_augmentedChainComplexMap_one [IsIso (SSet.homologyMap f R 0)] :
+/-- A map which induces an isomorphism on `H₀` induces an isomorphism on reduced homology in degree
+`0`, which is the kernel of the augmentation of `H₀`. The degrees of the augmented chain complex are
+larger by one. -/
+lemma isIso_homologyMap_augmentedChainComplexMap_one_of_isIso_homologyMap_zero
+    [IsIso (SSet.homologyMap f R 0)] :
     IsIso (HomologicalComplex.homologyMap (augmentedChainComplexMap f R) 1) := by
   let φ : Arrow.mk (X.homology₀ε R) ≅ Arrow.mk (Y.homology₀ε R) :=
     Arrow.isoMk (asIso (SSet.homologyMap f R 0)) (Iso.refl R) (by simp)
@@ -55,9 +61,12 @@ private lemma isIso_homologyMap_augmentedChainComplexMap_one [IsIso (SSet.homolo
     exact hι.symm
   exact he ▸ e.isIso_hom
 
-/-- Reduced homology in degree `-1` is `R` for the empty simplicial set and zero otherwise. If `X`
-is empty and `Y` is not, then `R` is a retract of `H₀(Y; R)`, which is zero. -/
-private lemma isIso_homologyMap_augmentedChainComplexMap_zero [IsIso (SSet.homologyMap f R 0)] :
+/-- A map which induces an isomorphism on `H₀` induces an isomorphism on reduced homology in degree
+`-1`, which is degree `0` of the augmented chain complex. This homology is `R` for the empty
+simplicial set and zero otherwise. If `X` is empty and `Y` is not, then `R` is a retract of
+`H₀(Y; R)`, which is zero. -/
+lemma isIso_homologyMap_augmentedChainComplexMap_zero_of_isIso_homologyMap_zero
+    [IsIso (SSet.homologyMap f R 0)] :
     IsIso (HomologicalComplex.homologyMap (augmentedChainComplexMap f R) 0) := by
   have hf := augmentedHomologyZeroπ_naturality f R
   by_cases hX : X.Nonempty
@@ -87,8 +96,8 @@ theorem quasiIso_augmentedChainComplexMap [QuasiIso (chainComplexMap f R)] :
       inferInstanceAs (IsIso (HomologicalComplex.homologyMap (chainComplexMap f R) n))
     rw [quasiIsoAt_iff_isIso_homologyMap]
     match k with
-    | 0 => exact isIso_homologyMap_augmentedChainComplexMap_zero f R
-    | 1 => exact isIso_homologyMap_augmentedChainComplexMap_one f R
+    | 0 => exact isIso_homologyMap_augmentedChainComplexMap_zero_of_isIso_homologyMap_zero f R
+    | 1 => exact isIso_homologyMap_augmentedChainComplexMap_one_of_isIso_homologyMap_zero f R
     | n + 2 =>
       have h := augmentedHomologyι_naturality f R (n + 1)
       have : IsIso (HomologicalComplex.homologyMap (augmentedChainComplexMap f R) (n + 1 + 1) ≫
