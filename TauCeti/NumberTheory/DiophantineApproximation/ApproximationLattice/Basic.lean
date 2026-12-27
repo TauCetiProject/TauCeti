@@ -17,10 +17,13 @@ To show that a linear form `Λ(x) = ∑ i, xᵢ θᵢ` with real coefficients is
 vectors `x` of bounded size, one scales it by a large constant `C`, rounds the coefficients `C θᵢ`
 to integers `φᵢ`, and studies the lattice of all vectors
 `(W₀ x₀, …, W_(n-1) x_(n-1), ∑ i, xᵢ φᵢ)`, where `x` runs over the integer vectors with `n + 1`
-coordinates and the `Wᵢ` are integer weights. If `x` is bounded and `Λ(x)` is very small, then this
-vector is short, so a lower bound for the length of the nonzero vectors of the lattice is a lower
-bound for `|Λ(x)|`. For an inhomogeneous form `β + Λ(x)` one uses instead the distance from the
-lattice to the point `(0, …, 0, -ψ)`, where `ψ` is an integer close to `C β`.
+coordinates and the `Wᵢ` are integer weights. The last coordinate of this vector differs from
+`C Λ(x)` by a rounding error, which is at most `∑ i, |xᵢ|` if every `φᵢ` is within `1` of `C θᵢ`.
+Suppose that `x` is bounded and that the vector is nonzero. If the nonzero vectors of the lattice
+are long enough compared with the bounds for the coordinates `Wᵢ xᵢ` and for the rounding error,
+then `C |Λ(x)|` cannot be small, which gives a lower bound for `|Λ(x)|` after division by `C`. For
+an inhomogeneous form `β + Λ(x)` one uses instead the distance from the lattice to the point
+`(0, …, 0, -ψ)`, where `ψ` is an integer close to `C β`.
 
 This file defines the matrix and the lattice and proves the identities relating the length of a
 lattice vector to the rounded form `∑ i, xᵢ φᵢ`, and the rounded form to `C Λ(x)`. The resulting
