@@ -9,6 +9,8 @@ public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
 public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
 
+import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Topology.Order.LeftRightLim
 
@@ -47,6 +49,13 @@ through the values of the path. They are jointly Borel measurable in the path an
 (`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf_apply`,
 `TauCeti.Cadlag.measurable_reflected_apply`).
 
+The first-passage time below a level is a stopping time for the right-continuous hull
+`ℱ.rightCont` of every filtration `ℱ` to which the coordinate process is adapted
+(`MeasureTheory.Adapted.isStoppingTime_firstPassageBelow`). It need not be one for `ℱ` itself.
+If moreover every increment `x t - x s`, `s ≤ t`, is independent of `ℱ s`, the hull inherits these
+properties of `ℱ`, so results on processes with increments independent of the past apply to the
+hull and its stopping times (`MeasureTheory.Filtration.isStoppingTime_firstPassageBelow`).
+
 ## References
 
 * J. Bertoin, *Lévy Processes*, Cambridge University Press, 1996, Chapter VI, and §VII.1 (for the
@@ -57,7 +66,7 @@ through the values of the path. They are jointly Borel measurable in the path an
 
 public section
 
-open Filter Function Set
+open Filter Function MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Pointwise Topology
 
 namespace TauCeti.Cadlag
@@ -369,5 +378,45 @@ theorem measurable_reflected_apply (t : ℝ≥0) :
   (measurable_eval t).comp measurable_reflected
 
 end Measurability
+
+section StoppingTime
+
+/-- The first-passage time below `-a` is a stopping time for the right-continuous hull
+`ℱ.rightCont` of every filtration `ℱ` to which the coordinate process is adapted. It need not be a
+stopping time for `ℱ` itself: `t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their
+first-passage times below `-1` are `1` and `∞`. -/
+theorem _root_.MeasureTheory.Adapted.isStoppingTime_firstPassageBelow
+    {ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ))}
+    (hℱ : Adapted ℱ fun t (x : Cadlag ℝ) ↦ x t) (a : ℝ) :
+    IsStoppingTime ℱ.rightCont (firstPassageBelow a) := by
+  simp_rw [funext (firstPassageBelow_eq_hittingAfter a)]
+  exact Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+    (fun t ↦ (hℱ t).mono (ℱ.le_rightCont t) le_rfl) (fun x ↦ x.isCadlag.isRightContinuous)
+    isOpen_Iio 0
+
+/-- **First passage below a level and the right-continuous hull.** Let the coordinate process be
+adapted to a filtration `ℱ`, and let every increment `x t - x s`, `s ≤ t`, be independent of `ℱ s`
+under a probability measure `Q`. Then both properties hold for the right-continuous hull
+`ℱ.rightCont`, and for every real `a` the first-passage time below `-a` is a stopping time for
+`ℱ.rightCont`. The zero measure is allowed as well. -/
+theorem _root_.MeasureTheory.Filtration.isStoppingTime_firstPassageBelow
+    {Q : Measure (Cadlag ℝ)} [IsZeroOrProbabilityMeasure Q]
+    (ℱ : Filtration ℝ≥0 (inferInstance : MeasurableSpace (Cadlag ℝ)))
+    (hℱ : StronglyAdapted ℱ fun t (x : Cadlag ℝ) ↦ x t)
+    (hind : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+      Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ s) Q) :
+    StronglyAdapted ℱ.rightCont (fun t (x : Cadlag ℝ) ↦ x t) ∧
+      (∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+        Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance) (ℱ.rightCont s) Q) ∧
+      ∀ a : ℝ, IsStoppingTime ℱ.rightCont (firstPassageBelow a) := by
+  refine ⟨fun t ↦ (hℱ t).mono (ℱ.le_rightCont t), fun s t hst ↦ ?_,
+    hℱ.adapted.isStoppingTime_firstPassageBelow⟩
+  -- The increment over `[s, t]` is one coordinate of the process of all increments after `s`.
+  exact indep_of_indep_of_le_left
+    (hℱ.adapted.indep_comap_sub_Ici_rightCont hind
+      (ae_of_all _ fun x ↦ x.isCadlag.isRightContinuous s))
+    (MeasurableSpace.comap_le_comap_pi (g := fun (u : Ici s) (x : Cadlag ℝ) ↦ x u - x s) ⟨t, hst⟩)
+
+end StoppingTime
 
 end TauCeti.Cadlag
