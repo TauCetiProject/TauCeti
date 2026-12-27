@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
+public import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorBasis
 public import TauCeti.QuantumGroups.UqSl2.TensorProduct
 
 import Mathlib.LinearAlgebra.Basis.SMul
@@ -80,8 +80,7 @@ variable (q m ε) in
 /-- The basis `w ⊗ v_j` of `L_0^- ⊗ L_m^ε`. -/
 private def signTensorBasis :
     Basis (Fin (m + 1)) ℂ (Tensor ℂ (UqSl2 q) (LadderModule q 0 (-1)) (LadderModule q m ε)) :=
-  (((basis q 0 (-1)).tensorProduct (basis q m ε)).reindex
-    (Equiv.uniqueProd (Fin (m + 1)) (Fin 1))).map (tensorEquiv ℂ (UqSl2 q) _ _).symm
+  (tensorBasis (q := q) 0 (-1) m ε).reindex (Equiv.uniqueProd (Fin (m + 1)) (Fin 1))
 
 variable (q m ε) in
 /-- The complex-linear map `v_j ↦ w ⊗ v_j`. -/
@@ -95,7 +94,7 @@ private theorem signTensorLinearEquiv_vec (j : ℤ) :
       tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j) := by
   by_cases hj : 0 ≤ j ∧ j ≤ m
   · obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), (i : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
-    simp [signTensorLinearEquiv, signTensorBasis, vec_coe, vec_sign, Basis.tensorProduct_apply]
+    simp [signTensorLinearEquiv, signTensorBasis, vec_coe, vec_sign, tensorBasis_apply]
   · have h₁ : vec q m (-ε) j = 0 := vec_eq_zero_iff.mpr (by omega)
     have h₂ : vec q m ε j = 0 := vec_eq_zero_iff.mpr (by omega)
     rw [h₁, h₂, map_zero, tmul_zero]
@@ -149,8 +148,8 @@ variable (q m ε) in
 /-- The basis `(-1)^j v_j ⊗ w` of `L_m^ε ⊗ L_0^-`. -/
 private def tensorSignBasis :
     Basis (Fin (m + 1)) ℂ (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q 0 (-1))) :=
-  ((((basis q m ε).tensorProduct (basis q 0 (-1))).reindex
-    (Equiv.prodUnique (Fin (m + 1)) (Fin 1))).map (tensorEquiv ℂ (UqSl2 q) _ _).symm).unitsSMul
+  ((tensorBasis (q := q) m ε 0 (-1)).reindex
+    (Equiv.prodUnique (Fin (m + 1)) (Fin 1))).unitsSMul
     fun i => (-1) ^ (i : ℕ)
 
 variable (q m ε) in
@@ -165,7 +164,7 @@ private theorem tensorSignLinearEquiv_vec (j : ℤ) :
       (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0) := by
   by_cases hj : 0 ≤ j ∧ j ≤ m
   · obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), (i : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
-    simp [tensorSignLinearEquiv, tensorSignBasis, vec_coe, vec_sign, Basis.tensorProduct_apply,
+    simp [tensorSignLinearEquiv, tensorSignBasis, vec_coe, vec_sign, tensorBasis_apply,
       Basis.unitsSMul_apply, Units.smul_def]
   · have h₁ : vec q m (-ε) j = 0 := vec_eq_zero_iff.mpr (by omega)
     have h₂ : vec q m ε j = 0 := vec_eq_zero_iff.mpr (by omega)

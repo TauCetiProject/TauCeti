@@ -409,22 +409,17 @@ equals `ζ^((m + n - k) / 2)`, reflecting the `K⁻¹` factor in `ΔF = F ⊗ K�
 private def tripleRightCoord [Fact (q ≠ 0)] (ε δ ζ : ℤˣ) (i j k : Fin 2) :
     Tensor ℂ (UqSl2 q) (LadderModule q 1 ε)
       (Tensor ℂ (UqSl2 q) (LadderModule q 1 δ) (LadderModule q 1 ζ)) →ₗ[ℂ] ℂ :=
-  ((FunLike.evalLinearMap _ _ (i, (j, k))).comp
-    ((basis q 1 ε).tensorProduct ((basis q 1 δ).tensorProduct (basis q 1 ζ))).repr.toLinearMap).comp
-    (((TensorProduct.congr (LinearEquiv.refl ℂ _)
-      (tensorEquiv ℂ (UqSl2 q) (LadderModule q 1 δ) (LadderModule q 1 ζ))).toLinearMap).comp
-      (tensorEquiv ℂ (UqSl2 q) (LadderModule q 1 ε) _).toLinearMap)
+  (BialgebraModule.tensorBasis ℂ (UqSl2 q) (basis q 1 ε)
+    (LadderModule.tensorBasis (q := q) 1 δ 1 ζ)).coord (i, (j, k))
 
 private theorem tripleRightCoord_tmul [Fact (q ≠ 0)] (ε δ ζ : ℤˣ) (i j k : Fin 2) (a b c : ℤ) :
     tripleRightCoord ε δ ζ i j k
         (tmul ℂ (UqSl2 q) (vec q 1 ε a) (tmul ℂ (UqSl2 q) (vec q 1 δ b) (vec q 1 ζ c))) =
       (if (i : ℤ) = a then 1 else 0) *
         ((if (j : ℤ) = b then 1 else 0) * (if (k : ℤ) = c then 1 else 0)) := by
-  simp only [tripleRightCoord, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
-      LinearEquiv.coe_toLinearMap,
-    TensorProduct.congr_tmul, LinearEquiv.refl_apply, tensorEquiv_tmul,
-    Module.Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul]
-  split_ifs <;> simp_all
+  simp only [tripleRightCoord, Module.Basis.coord_apply,
+    BialgebraModule.tensorBasis_repr_tmul, LadderModule.tensorBasis_repr_tmul,
+    basis_repr_vec]
 
 private def rightVecZero [Fact (q ≠ 0)] (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :=
   clebschGordanRightInclusion (m := 1) (n := 1) (p := 1) (ε := ε) (δ := δ) (ζ := ζ) hq
