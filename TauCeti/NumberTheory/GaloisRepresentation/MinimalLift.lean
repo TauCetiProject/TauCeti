@@ -41,13 +41,15 @@ rank, are constrained: over `A = ℤ/9` with inertia acting through `diag(4, 1)`
 
 When `A` is Henselian with finite residue field, the determinant condition says that the
 determinant of a minimal lift is the Teichmüller lift of the residual determinant
-(`MonoidHom.det_comp_eq_teichmullerCharacter_iff`): `|k| - 1` is prime to `p`, so above each
+(`TauCeti.det_comp_eq_teichmullerCharacter_iff`): `|k| - 1` is prime to `p`, so above each
 residual value there is a unique `(|k| - 1)`-st root of unity. Without it, a lift such as
 `4 ∈ (ℤ/9)ˣ` of the residual determinant `1 ∈ 𝔽₃ˣ` would be allowed although `4² ≠ 1`.
 
 ## Main definitions
 
-* `MonoidHom.IsVexingAt ρbar ℓ Q`: `Q` is a vexing prime above `ℓ` for `ρbar`.
+* `MonoidHom.IsVexingAt ρbar ℓ Q`: `(ℓ : k) = -1`, `ρbar` is absolutely irreducible on the
+  stabilizer of `Q` and absolutely reducible on `Q.inertia G`. That `Q` is prime and lies over
+  `(ℓ)` are separate hypotheses wherever the predicate is used.
 * `MonoidHom.IsMinimalLift ρ R e ρbar`: `ρ` is a minimal lift of `ρbar`.
 
 ## Main results
@@ -55,7 +57,7 @@ residual value there is a unique `(|k| - 1)`-st root of unity. Without it, a lif
 * `MonoidHom.isVexingAt_iff_dvd`: in characteristic `p`, the congruence `ℓ ≡ -1 mod p`.
 * `MonoidHom.isVexingAt_smul_iff`, `MonoidHom.isVexingAt_conj_iff`: being vexing does not depend
   on the prime in a Galois orbit, nor on conjugating `ρbar`.
-* `MonoidHom.det_comp_eq_teichmullerCharacter_iff`,
+* `TauCeti.det_comp_eq_teichmullerCharacter_iff`,
   `MonoidHom.IsMinimalLift.det_comp_eq_teichmullerCharacter`: over a Henselian local ring with
   finite residue field, the determinant of a lift of any rank is the Teichmüller lift of `det ρbar`
   exactly when its values are `(|k| - 1)`-st roots of unity, as they are for a minimal lift.
@@ -87,10 +89,11 @@ section Vexing
 
 variable {k : Type*} [Field k]
 
-/-- A prime `Q` of `R` above `ℓ` is **vexing** for a residual representation `ρbar : G →* GL₂(k)`
+/-- An ideal `Q` of `R` is **vexing** at `ℓ` for a residual representation `ρbar : G →* GL₂(k)`
 if `ℓ ≡ -1` modulo the characteristic of `k` (that is, `(ℓ : k) = -1`), `ρbar` is absolutely
 irreducible on the decomposition group of `Q` (the stabilizer of `Q`), and absolutely reducible on
-the inertia group of `Q`. -/
+the inertia group of `Q`. The predicate encodes neither primality of `Q` nor that `Q` lies over
+`(ℓ)`; its uses (such as `MonoidHom.IsMinimalLift`) assume both as separate hypotheses. -/
 def IsVexingAt (ρbar : G →* GL (Fin 2) k) (ℓ : ℕ) (Q : Ideal R) : Prop :=
   (ℓ : k) = -1 ∧ ¬ρbar.HasAbsoluteInvariantLineOn (MulAction.stabilizer G Q) ∧
     ρbar.HasAbsoluteInvariantLineOn (Q.inertia G)
@@ -152,7 +155,7 @@ structure IsMinimalLift (ρ : G →* GL (Fin 2) A) (e : ResidueField A ≃+* k)
   /-- The lift reduces to the residual representation through `e`. -/
   map_comp : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar
   /-- Every determinant value is a `(|k| - 1)`-st root of unity. -/
-  det_pow_card_sub_one (g : G) : GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1
+  det_pow_card_sub_one_eq_one (g : G) : GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1
   /-- The lift is unramified wherever the residual representation is. -/
   isUnramifiedAt {ℓ : ℕ} (hℓ : ℓ.Prime) : ρbar.IsUnramifiedAt R ℓ → ρ.IsUnramifiedAt R ℓ
   /-- At a vexing prime above a residually ramified prime, reduction is injective on the inertial
@@ -212,7 +215,7 @@ theorem IsMinimalLift.conj (h : ρ.IsMinimalLift R e ρbar) (M : GL (Fin 2) A) :
     fun hℓ hram Q hQ hQℓ hred ↦ ?_, fun hℓ hram Q hQ hQℓ hred ↦ ?_⟩
   · ext g : 1
     exact (hf (ρ g)).trans (congrArg (MulAut.conj (f M)) (h.map_apply g))
-  · simpa using h.det_pow_card_sub_one g
+  · simpa using h.det_pow_card_sub_one_eq_one g
   · exact (isUnramifiedAt_conj_iff M).2 (h.isUnramifiedAt hℓ ((isUnramifiedAt_conj_iff _).1 hun))
   · rw [isUnramifiedAt_conj_iff] at hram
     rw [isVexingAt_conj_iff] at hvex
@@ -247,8 +250,8 @@ theorem isMinimalLift_conj_iff_of_map_eq_one {M : GL (Fin 2) A}
     (hM : GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) M = 1) :
     ((MulAut.conj M : GL (Fin 2) A →* GL (Fin 2) A).comp ρ).IsMinimalLift R e ρbar ↔
       ρ.IsMinimalLift R e ρbar := by
-  rw [← isMinimalLift_conj_iff (ρ := ρ) M, hM, map_one]
-  rfl
+  rw [← isMinimalLift_conj_iff (ρ := ρ) M, hM, map_one, MulAut.one_def,
+    MulEquiv.toMonoidHom_refl, MonoidHom.id_comp]
 
 /-- **Minimal lifts over a field.** Let `K` be a field whose residue field is identified with `k`
 by `e`, and `ρ : G →* GL₂(K)` a lift of `ρbar`. Then `ρ` is a minimal lift of `ρbar` exactly when,
@@ -292,7 +295,7 @@ variable {A k : Type*} [CommRing A] [HenselianLocalRing A] [Finite (ResidueField
 residue field and `ρ : G →* GL_n(A)` a lift of `ρbar : G →* GL_n(k)` through `e`. Then `det ρ` is
 the Teichmüller lift of the residual determinant `det ρbar`, read in the residue field of `A`
 through `e`, exactly when the determinant values of `ρ` are `(|k| - 1)`-st roots of unity. -/
-theorem det_comp_eq_teichmullerCharacter_iff {n : Type*} [Fintype n] [DecidableEq n]
+theorem _root_.TauCeti.det_comp_eq_teichmullerCharacter_iff {n : Type*} [Fintype n] [DecidableEq n]
     {ρ : G →* GL n A} {ρbar : G →* GL n k}
     (hmap : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
@@ -308,7 +311,7 @@ theorem IsMinimalLift.det_comp_eq_teichmullerCharacter {ρ : G →* GL (Fin 2) A
     {ρbar : G →* GL (Fin 2) k} (h : ρ.IsMinimalLift R e ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
       ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) :=
-  (det_comp_eq_teichmullerCharacter_iff h.map_comp).2 h.det_pow_card_sub_one
+  (TauCeti.det_comp_eq_teichmullerCharacter_iff h.map_comp).2 h.det_pow_card_sub_one_eq_one
 
 end Teichmuller
 
