@@ -21,7 +21,7 @@ function `g` on `R` which is a functional of the noise, and which is almost sure
 sequence `(Gₙ)` is, in the `L¹` sense of `TauCeti.IsSkorokhodIntegral`. Only integrability of `g`
 over `R` is asked, not square integrability. This is what makes the notion usable for Wick-ordered
 stochastic heat equations, whose integrands are products of a heat kernel with an integrable random
-field.
+field, integrated over time when the noise is only in space.
 
 ## Main definitions
 

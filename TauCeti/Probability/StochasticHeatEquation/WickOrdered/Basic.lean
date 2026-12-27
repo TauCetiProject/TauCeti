@@ -20,9 +20,10 @@ with
 `u z = u₀ z + β ∫ K u z dW` almost surely, for almost every `z`,
 
 the integral being the Skorokhod integral in `L¹` form of `TauCeti.WhiteNoise`. For the stochastic
-heat equation `u₀` is the heat flow of the initial measure and `K u (x, t)` is a heat kernel times
-`u`; the planar equation with noise in space and the equation with space-time white noise differ
-only in `(R, μ)` and `K`. This file proves what the two equations share.
+heat equation `u₀` is the heat flow of the initial measure. For space-time white noise `K u (x, t)`
+is a heat kernel times `u`, and for noise in space it is the integral of such a product over time.
+The two equations are instances of the notion with different `(R, μ)`, `(Z, κ)`, `K` and `u₀`; this
+file proves what they share.
 
 ## Main definitions
 
@@ -38,8 +39,9 @@ only in `(R, μ)` and `K`. This file proves what the two equations share.
   the free part, for a fixed noise and basis.
 * `TauCeti.IsWickMildSolution.congr_ae`: being a solution depends only on the class of `u` in `L¹`.
 * `TauCeti.IsWickMildSolution.ae_eq_of_coupling_zero` and
-  `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero`: for `β = 0` the free part is the only
-  solution.
+  `TauCeti.IsIsonormal.isWickMildSolution_coupling_zero`: for `β = 0` every solution is almost
+  surely equal to its free part, at almost every point. The free part is a solution when it is
+  measurable and integrable and its integrand is measurable and in `L¹ ∩ L²` at almost every point.
 
 ## References
 
