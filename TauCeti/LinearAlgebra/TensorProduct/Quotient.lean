@@ -498,7 +498,7 @@ theorem exact_comp_baseChange_quotient_span_singleton {R M N : Type*} [CommRing 
 /-- The base change of a linear map `g : N → P` to `R ⧸ J` vanishes exactly when the range of `g`
 lies in `J • P`. -/
 theorem baseChange_quotient_eq_zero_iff {R N P : Type*} [CommRing R] {J : Ideal R}
-    [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P] (g : N →ₗ[R] P) :
+    [AddCommMonoid N] [Module R N] [AddCommGroup P] [Module R P] (g : N →ₗ[R] P) :
     g.baseChange (R ⧸ J) = 0 ↔ LinearMap.range g ≤ J • (⊤ : Submodule R P) := by
   -- Under `(R ⧸ J) ⊗ P ≃ P ⧸ J • P`, the element `1 ⊗ g n = (g.baseChange _) (1 ⊗ n)` is the class
   -- of `g n`.
