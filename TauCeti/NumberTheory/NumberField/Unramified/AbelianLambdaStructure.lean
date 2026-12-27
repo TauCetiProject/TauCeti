@@ -99,7 +99,6 @@ theorem localizationAut_sub_pow_mem_span (hΔ : discr K ∣ Δ) {p : ℕ} (hp : 
     (hσ : ∀ (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})], IsArithFrobAt ℤ σ Q)
     (a : R) : localizationAut Δ R σ a - a ^ p ∈ span {(p : R)} := by
   have := Fact.mk hp
-  have hmax : (span {(p : ℤ)}).IsMaximal := Int.ideal_span_isMaximal_of_prime p
   have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
   have hred : IsReduced (R ⧸ span {(p : R)}) := by
     have := TauCeti.isReduced_quotient_map_of_smooth ℤ R (span {(p : ℤ)})
@@ -118,10 +117,9 @@ theorem localizationAut_sub_pow_mem_span (hΔ : discr K ∣ Δ) {p : ℕ} (hp : 
   -- As `R / p` is reduced, it suffices to work modulo the primes of `R` that contain `p`.
   rw [← ((isRadical_iff_quotient_reduced _).mpr hred).radical, radical_eq_sInf, mem_sInf]
   rintro P ⟨hP, _⟩
-  have hpP : (p : ℤ) ∈ (P.under (𝓞 K)).under ℤ := by
-    simpa [mem_under] using hP (mem_span_singleton_self _)
   have : (P.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
-    ⟨hmax.eq_of_le IsPrime.ne_top' (by simpa [span_le] using hpP)⟩
+    (liesOver_span_iff IsPrime.ne_top' (Nat.prime_iff_prime_int.mp hp)).mpr
+      (by simpa [mem_under] using hP (mem_span_singleton_self _))
   have hx := hσ (P.under (𝓞 K)) x
   rw [natCard_quotient_under_of_liesOver (n := p)] at hx
   simpa [mem_under] using hx
@@ -147,11 +145,9 @@ private theorem isUnramifiedAt_primesEquiv_symm (hΔ : discr K ∣ Δ) {p : Nat.
     [Q.LiesOver ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal] :
     Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
   rw [isUnramifiedAt_ringOfIntegers_rat_iff]
-  have : ((p : ℕ) : 𝓞 ℚ) ∈ Q.under (𝓞 ℚ) := by
-    rw [← Q.over_def ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal,
-      Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm]
-    exact mem_span_singleton_self _
-  exact isUnramifiedAt_int hΔ hp Q (by simpa [mem_under] using this)
+  have := (Rat.HeightOneSpectrum.liesOver_asIdeal_iff IsPrime.ne_top' _).mp ‹_›
+  rw [Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm] at this
+  exact isUnramifiedAt_int hΔ hp Q this
 
 open scoped Classical in
 /-- **Artin automorphisms.** Let `K / ℚ` be abelian and `discr K ∣ Δ`. This is the monoid
@@ -174,10 +170,9 @@ theorem isArithFrobAt_artinAut (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] :
     IsArithFrobAt ℤ (artinAut hΔ (p : ℕ+)) Q := by
   have : Q.LiesOver ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal := by
-    rw [Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm]
-    refine ⟨?_⟩
-    rw [under_ringOfIntegers_rat_eq_map, ← Q.over_def (span {((p : ℕ) : ℤ)}), map_span]
-    simp
+    rw [Rat.HeightOneSpectrum.liesOver_asIdeal_iff IsPrime.ne_top',
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm]
+    exact (natCast_mem_iff_dvd_of_liesOver Q).mpr dvd_rfl
   rw [← isArithFrobAt_ringOfIntegers_rat_iff]
   have e : artinAut (K := K) hΔ p = _ :=
     (pnatPrimesLift_apply_prime _ _ p).trans (dite_eq_right h)

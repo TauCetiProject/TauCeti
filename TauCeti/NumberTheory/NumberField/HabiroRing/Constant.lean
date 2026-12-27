@@ -23,11 +23,6 @@ multiplication by a power of `Δ` we may assume that `a` is an algebraic integer
 every prime not containing `Δ` is then fixed by the Frobenius, so by Kronecker's theorem
 (`NumberField.RingOfIntegers.exists_intCast_eq_of_eventually_pow_sub_mem`) it is a rational integer.
 
-## Main definitions
-
-* `NumberField.habiroRing.constAlgebra R A hΔ`: the `A`-algebra structure on the Habiro ring of `K`
-  given by the constant families, for example for `A = ℤ[1/Δ]`.
-
 ## Main results
 
 * `NumberField.algebraMap_mem_habiroRing_iff`: the constant families in the Habiro ring of `K`.
@@ -45,27 +40,6 @@ open Ideal TauCeti
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- The `A`-algebra structure on the Habiro ring of `K` given by the constant families, for a ring
-`A` that is epi over `ℤ`, in particular for `A = ℤ[1/Δ]`. It is not an instance, as for `A = ℤ`
-there is already the canonical `ℤ`-algebra structure. -/
-@[implicit_reducible]
-noncomputable def habiroRing.constAlgebra {Δ : ℤ} (R : Type*) [CommRing R] [Algebra (𝓞 K) R]
-    (A : Type*) [CommRing A] [Algebra.IsEpi ℤ A] [Algebra A R] (hΔ : discr K ∣ Δ)
-    [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R] : Algebra A (habiroRing R hΔ) :=
-  haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  (((algebraMap R (TaylorProduct R)).comp (algebraMap A R)).codRestrict _ fun a ↦ by
-    rw [habiroRing_eq_arithmeticHabiroRing]
-    exact algebraMap_algebraMap_mem_arithmeticHabiroRing a).toAlgebra
-
-/-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
-@[simp]
-theorem habiroRing.coe_algebraMap_constAlgebra {Δ : ℤ} (R : Type*) [CommRing R] [Algebra (𝓞 K) R]
-    (A : Type*) [CommRing A] [Algebra.IsEpi ℤ A] [Algebra A R] (hΔ : discr K ∣ Δ)
-    [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R] (a : A) :
-    letI := constAlgebra R A hΔ
-    (algebraMap A (habiroRing R hΔ) a : TaylorProduct R) = algebraMap R _ (algebraMap A R a) :=
-  (rfl)
 
 /-- **Constant families.** Let `K` be a number field and `R = (𝓞 K)[1/Δ]`. The constant family of
 `a : R` belongs to the Habiro ring of `K` exactly when `a` comes from `A = ℤ[1/Δ]`. -/
