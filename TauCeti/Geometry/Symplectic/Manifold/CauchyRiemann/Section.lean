@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ContinuousW1p
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Tautological
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart.Overlap
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 
 /-!
 # The universal Cauchy–Riemann section over a manifold of almost complex structures
