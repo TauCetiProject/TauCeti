@@ -30,8 +30,9 @@ statements, with seminorms over compact sets of positions, are in
 * `TauCeti.Symbol.uniformSharpRemainder`: the remainder `R_N(a, b)`, a uniform symbol of order
   `m' + m - N`, with
   `TauCeti.Symbol.uniformSharp_eq_sum_sharpTerm_add_uniformSharpRemainder`. It is bilinear in
-  `(a, b)`, satisfies the Leibniz rules, and agrees with `TauCeti.Symbol.sharpRemainder` when `b`
-  has compact spatial support.
+  `(a, b)`, satisfies the Leibniz rules, agrees with `TauCeti.Symbol.sharpRemainder` when `b` has
+  compact spatial support, and vanishes when the frequency derivatives of `a` of order `N` vanish
+  (`TauCeti.Symbol.uniformSharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero`).
 * `TauCeti.Symbol.exists_norm_mixedDeriv_uniformSharpRemainder_le` and
   `TauCeti.Symbol.exists_norm_mixedDeriv_uniformSharp_le`: **the bilinear estimates**. For all
   words `α`, `β` there are finitely many pairs of words and a constant `C` such that, if the
@@ -141,6 +142,15 @@ theorem uniformSharpRemainder_eq_sharpRemainder (ha : a.IsUniform)
   ext1
   simp [uniformSharp_eq_sharp hb]
 
+/-- If the frequency derivatives of `a` of order `N` vanish, so that `a(x, ξ)` is a polynomial of
+degree less than `N` in `ξ`, then the remainder of the composition expansion after `N` terms
+vanishes. -/
+theorem uniformSharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero {N : ℕ}
+    (haN : ∀ β : List (Fin n), β.length = N → ∀ x ξ, mixedDeriv [] β a.coefficient x ξ = 0)
+    (ha : a.IsUniform) (hb : b.IsUniform) : a.uniformSharpRemainder b ha hb N = 0 := by
+  ext1
+  simp [uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero haN ha hb]
+
 /-- **The Leibniz rule for the remainder in the position.**
 `∂_{xⱼ} R_N(a, b) = R_N(∂_{xⱼ} a, b) + R_N(a, ∂_{xⱼ} b)`. -/
 theorem spatialDeriv_uniformSharpRemainder (ha : a.IsUniform) (hb : b.IsUniform) (N : ℕ)
@@ -205,21 +215,17 @@ theorem uniformSharpRemainder_add (ha : a.IsUniform) {b₁ b₂ : Symbol n V W m
 @[simp]
 theorem smul_uniformSharpRemainder (c : ℂ) (ha : a.IsUniform) (hb : b.IsUniform) (N : ℕ) :
     (c • a).uniformSharpRemainder b (ha.smul c) hb N = c • a.uniformSharpRemainder b ha hb N := by
-  have h (k : ℕ) : ((c • a).sharpTerm b k).coefficient = c • (a.sharpTerm b k).coefficient := by
-    simpa using coefficient_sharpTerm_eq_sum_left {()} (fun _ ↦ c) (fun _ ↦ a) (by simp) b k
   ext1
-  simp only [coefficient_smul, coefficient_uniformSharpRemainder, smul_uniformSharp, h,
-    ← Finset.smul_sum, smul_sub]
+  simp only [coefficient_smul, coefficient_uniformSharpRemainder, smul_uniformSharp,
+    coefficient_smul_sharpTerm, ← Finset.smul_sum, smul_sub]
 
 /-- The remainder of the composition expansion is homogeneous in the right symbol. -/
 @[simp]
 theorem uniformSharpRemainder_smul (ha : a.IsUniform) (hb : b.IsUniform) (c : ℂ) (N : ℕ) :
     a.uniformSharpRemainder (c • b) ha (hb.smul c) N = c • a.uniformSharpRemainder b ha hb N := by
-  have h (k : ℕ) : (a.sharpTerm (c • b) k).coefficient = c • (a.sharpTerm b k).coefficient := by
-    simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ c) (fun _ ↦ b) (by simp) a k
   ext1
-  simp only [coefficient_smul, coefficient_uniformSharpRemainder, uniformSharp_smul a hb, h,
-    ← Finset.smul_sum, smul_sub]
+  simp only [coefficient_smul, coefficient_uniformSharpRemainder, uniformSharp_smul a hb,
+    coefficient_sharpTerm_smul, ← Finset.smul_sum, smul_sub]
 
 @[simp]
 theorem zero_uniformSharpRemainder (hb : b.IsUniform) (N : ℕ) :
@@ -342,18 +348,6 @@ theorem exists_norm_mixedDeriv_uniformSharp_le (α β : List (Fin n)) :
   exact ⟨s, C, hC0, fun a b ha hb A B hA hB ↦ by simpa using hC a b ha hb A B hA hB⟩
 
 /-! ### Joint continuity -/
-
-omit [CompleteSpace V] [CompleteSpace W] in
-/-- Finitely many of the estimates of a uniform symbol hold with a common constant. -/
-private theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m}
-    (ha : a.IsUniform) (s : Finset (List (Fin n) × List (Fin n))) :
-    ∃ A, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
-      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
-  choose A hA0 hA using isUniform_iff.1 ha
-  refine ⟨∑ i ∈ s, A i.1 i.2, Finset.sum_nonneg fun i _ ↦ hA0 _ _, fun i hi x ξ ↦
-    (hA i.1 i.2 x ξ).trans ?_⟩
-  gcongr
-  exact Finset.single_le_sum (f := fun i ↦ A i.1 i.2) (fun i _ ↦ hA0 _ _) hi
 
 /-- **Joint continuity of the remainders of the composition expansion.** If the uniform symbols
 `a t` of order `m'` and `b t` of order `m` converge to the uniform symbols `a₀` and `b₀` along a

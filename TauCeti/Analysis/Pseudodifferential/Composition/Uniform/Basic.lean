@@ -74,6 +74,8 @@ side `∑ⱼ Op(p # aⱼ) u (x) = Op(c) u (x)` by dominated convergence in the f
   the composition**. The symbol `c = p.uniformSharp a ha` of `Op(p) ∘ Op(a)` satisfies
   `c ∼ ∑ₖ sharpTerm p a k` with remainders `c - ∑_{k < N} sharpTerm p a k` of order `m' + m - N`
   whose estimates are uniform in the position.
+* `TauCeti.Symbol.uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: the expansion is exact
+  after `N` terms when the frequency derivatives of `p` of order `N` vanish.
 * `TauCeti.Symbol.exists_forall_norm_mixedDeriv_sub_sum_sharpTerm_le`: the constants of these
   remainder estimates are common to a family of pairs `pᵢ`, `aᵢ` whose own estimates have common
   constants.
@@ -119,26 +121,6 @@ section Sharp
 
 variable {ι : Type*} {z : ι → CoordinateSpace n} {r : ℝ}
 
-/-- The symbols `p i` of order `m'` satisfy the symbol estimates with constants independent of the
-position and of `i`. -/
-private def HasCommonBounds (p : ι → Symbol n W U m') : Prop :=
-  ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-    ‖mixedDeriv α β (p i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)
-
-private theorem HasCommonBounds.spatialDeriv {p : ι → Symbol n W U m'} (hp : HasCommonBounds p)
-    (j : Fin n) : HasCommonBounds fun i ↦ Symbol.spatialDeriv j (p i) := fun α β ↦ by
-  simpa only [mixedDeriv_spatialDeriv] using hp (α ++ [j]) β
-
-private theorem HasCommonBounds.frequencyDeriv {p : ι → Symbol n W U m'} (hp : HasCommonBounds p)
-    (j : Fin n) : HasCommonBounds fun i ↦ Symbol.frequencyDeriv j (p i) := fun α β ↦
-  (hp α (β ++ [j])).imp fun _ hC i x ξ ↦ by
-    rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
-    exact hC i x ξ
-
-private theorem IsUniform.hasCommonBounds {p : Symbol n W U m'} (hp : p.IsUniform) :
-    HasCommonBounds fun _ : ι ↦ p := fun α β ↦
-  (isUniform_iff.1 hp α β).imp fun _ hC _ ↦ hC.2
-
 /-- **The shifted composition integrals are bounded uniformly in the family.** If the symbols `pᵢ`
 of order `m'` have common estimates uniform in the position and `c` is a ball family of order `m`,
 then `‖∫ sharpIntegrand pᵢ cᵢ s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)` with `C` independent of `i`, of `x`
@@ -147,7 +129,7 @@ private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : ι → 
     (hp : HasCommonBounds p) {c : ι → Symbol n V W m} (hc : IsBallFamily z r c) (R : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ i, ∀ s : ℝ, |s| ≤ R → ∀ x ξ,
       ‖∫ η, sharpIntegrand (p i) (c i) s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨Cp, hCp⟩ := hp [] []
+  obtain ⟨Cp, hCp⟩ := hasCommonBounds_iff.1 hp [] []
   obtain ⟨D, hD⟩ := hc.exists_norm_fourier_le_rpow ((n : ℝ) + 1 + |m'|)
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have : 0 ≤ I := integral_nonneg fun η ↦ by positivity
@@ -526,21 +508,16 @@ of `i`, and let `cᵢ` be the uniform symbols of order `m' + m` with `Op(pᵢ) �
 for every `N`, the estimates of order `m' + m - N` of the remainders
 `cᵢ - ∑_{k < N} sharpTerm pᵢ aᵢ k` hold with constants independent of the position and of `i`. -/
 theorem exists_forall_norm_mixedDeriv_sub_sum_sharpTerm_le {ι : Type*}
-    {p : ι → Symbol n W U m'} (hp : ∀ i, (p i).IsUniform)
-    (hpbd : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (p i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2))
-    {a : ι → Symbol n V W m} (ha : ∀ i, (a i).IsUniform)
-    (habd : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    {p : ι → Symbol n W U m'} (hp : ∀ i, (p i).IsUniform) (hpbd : HasCommonBounds p)
+    {a : ι → Symbol n V W m} (ha : ∀ i, (a i).IsUniform) (habd : HasCommonBounds a)
     {c : ι → Symbol n V U (m' + m)} (hc : ∀ i, (c i).IsUniform)
     (h : ∀ i, quantizeUniformCLM (p i) (hp i) ∘L quantizeUniformCLM (a i) (ha i) =
       quantizeUniformCLM (c i) (hc i)) (N : ℕ) (α β : List (Fin n)) :
     ∃ C, ∀ i x ξ, ‖mixedDeriv α β
       ((c i).coefficient - ∑ k ∈ Finset.range N, ((p i).sharpTerm (a i) k).coefficient) x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - N - β.length) / 2) := by
-  have hfam := isBallFamily_latticePiece_of_forall_exists_le habd
-  have hle := hfam.exists_norm_mixedDeriv_sharpRemainder_le (p := fun i ↦ p i.1)
-    (fun α β ↦ (hpbd α β).imp fun _ hC i ↦ hC i.1) N
+  have hfam := isBallFamily_latticePiece_of_hasCommonBounds habd
+  have hle := hfam.exists_norm_mixedDeriv_sharpRemainder_le (hpbd.reindex Prod.fst) N
   obtain ⟨C, hC0, hC⟩ := hle α β
   exact ⟨_, fun i ↦ norm_mixedDeriv_le_of_hasSum_coefficient
     (fun j ↦ (p i).sharpRemainder _ (hfam.hasCompactSpatialSupport (i, j)) N)
@@ -559,6 +536,24 @@ theorem IsUniform.isUniformAsymptoticSum_uniformSharp {p : Symbol n W U m'} (hp 
       (Symbol.inclusion (by simp) (p.uniformSharp a ha)) (p.sharpTerm a) :=
   hp.isUniformAsymptoticSum_sharpTerm_of_comp_eq ha (hp.uniformSharp ha)
     (quantizeUniformCLM_uniformSharp hp ha).symm
+
+/-- **Exact composition with a uniform symbol polynomial in the frequency.** If the frequency
+derivatives of `p` of order `N` vanish, so that `p(x, ξ)` is a polynomial of degree less than `N` in
+`ξ`, then the composition expansion is exact after `N` terms: `p # a = ∑_{k < N} sharpTerm p a k`.
+No compact spatial support is assumed for either symbol. -/
+theorem uniformSharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero {p : Symbol n W U m'} {N : ℕ}
+    (hpN : ∀ β : List (Fin n), β.length = N → ∀ x ξ, mixedDeriv [] β p.coefficient x ξ = 0)
+    (hp : p.IsUniform) {a : Symbol n V W m} (ha : a.IsUniform) :
+    p.uniformSharp a ha = ∑ k ∈ Finset.range N,
+      Symbol.inclusion (sub_le_self _ (Nat.cast_nonneg k)) (p.sharpTerm a k) := by
+  ext1
+  funext q
+  have h := hp.hasSum_coefficient_sharpRemainder_latticePiece ha (hp.uniformSharp ha)
+    (quantizeUniformCLM_uniformSharp hp ha).symm N q
+  -- The remainder of the expansion with each lattice piece of `a` vanishes.
+  simp only [sharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero hpN, coefficient_zero,
+    Pi.zero_apply] at h
+  simpa [sub_eq_zero] using h.unique hasSum_zero
 
 end Composition
 

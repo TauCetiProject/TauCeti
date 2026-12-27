@@ -293,6 +293,20 @@ theorem IsUniform.spatialDeriv {a : Symbol n V W m} (ha : a.IsUniform) (j : Fin 
   rw [mixedDeriv_spatialDeriv]
   exact hCa x ξ
 
+/-- The frequency derivatives of a family with common bounds have common bounds. -/
+theorem HasCommonBounds.frequencyDeriv {ι : Type*} {a : ι → Symbol n V W m}
+    (ha : HasCommonBounds a) (j : Fin n) :
+    HasCommonBounds fun i ↦ Symbol.frequencyDeriv j (a i) := hasCommonBounds_iff.2 fun α β ↦
+  (hasCommonBounds_iff.1 ha α (β ++ [j])).imp fun _ hC i x ξ ↦ by
+    rw [mixedDeriv_frequencyDeriv, order_sub_one_sub_length]
+    exact hC i x ξ
+
+/-- The position derivatives of a family with common bounds have common bounds. -/
+theorem HasCommonBounds.spatialDeriv {ι : Type*} {a : ι → Symbol n V W m}
+    (ha : HasCommonBounds a) (j : Fin n) :
+    HasCommonBounds fun i ↦ Symbol.spatialDeriv j (a i) := hasCommonBounds_iff.2 fun α β ↦ by
+  simpa only [mixedDeriv_spatialDeriv] using hasCommonBounds_iff.1 ha (α ++ [j]) β
+
 /-- The frequency Laplacian `Δ_ξ a = ∑ⱼ ∂²_{ξ_j} a` of a symbol of order `m`, a symbol of order
 `m - 2`. -/
 def frequencyLaplacian : Symbol n V W m →ₗ[ℂ] Symbol n V W (m - 2) :=

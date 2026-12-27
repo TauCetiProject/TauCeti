@@ -41,7 +41,9 @@ space, and construct the basic order inclusions and elementary symbol families:
 
 The estimates are only required locally uniformly in `x`. The predicate `TauCeti.Symbol.IsUniform`
 asks for constants independent of `x`, and `TauCeti.Symbol.HasCompactSpatialSupport` asks that the
-symbol vanish for `x` outside a fixed compact set. Symbols with compact spatial support are uniform
+symbol vanish for `x` outside a fixed compact set. The version of uniformity for a family of
+symbols, `TauCeti.Symbol.HasCommonBounds`, asks for constants independent of `x` and of the member
+of the family. Symbols with compact spatial support are uniform
 (`TauCeti.Symbol.HasCompactSpatialSupport.isUniform`), but not conversely: in positive dimension a
 nonzero constant symbol is uniform without compact spatial support
 (`TauCeti.Symbol.not_hasCompactSpatialSupport_const`). The symbol of multiplication by `f` is
@@ -144,6 +146,12 @@ def IsUniform (a : Symbol n V W m) : Prop :=
   ∀ α β : List (Fin n), ∃ C : ℝ, 0 ≤ C ∧ ∀ x ξ,
     ‖mixedDeriv α β a.coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)
 
+/-- The symbols `a i` of order `m` satisfy their estimates with constants uniform in the position
+and in `i`. This is the version of `TauCeti.Symbol.IsUniform` for families. -/
+def HasCommonBounds {ι : Type*} (a : ι → Symbol n V W m) : Prop :=
+  ∀ α β : List (Fin n), ∃ C : ℝ, ∀ i x ξ,
+    ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)
+
 /-- A symbol has compact spatial support if it vanishes, for every frequency, at every position
 outside some compact set. -/
 def HasCompactSpatialSupport (a : Symbol n V W m) : Prop :=
@@ -152,6 +160,28 @@ def HasCompactSpatialSupport (a : Symbol n V W m) : Prop :=
 theorem isUniform_iff {a : Symbol n V W m} :
     a.IsUniform ↔ ∀ α β : List (Fin n), ∃ C : ℝ, 0 ≤ C ∧ ∀ x ξ,
       ‖mixedDeriv α β a.coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := Iff.rfl
+
+theorem hasCommonBounds_iff {ι : Type*} {a : ι → Symbol n V W m} :
+    HasCommonBounds a ↔ ∀ α β : List (Fin n), ∃ C : ℝ, ∀ i x ξ,
+      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := Iff.rfl
+
+/-- The constant family at a uniform symbol has common bounds. -/
+theorem IsUniform.hasCommonBounds {ι : Type*} {a : Symbol n V W m} (ha : a.IsUniform) :
+    HasCommonBounds fun _ : ι ↦ a := fun α β ↦
+  (ha α β).imp fun _ hC _ ↦ hC.2
+
+/-- Each member of a family with common bounds is uniform. -/
+theorem HasCommonBounds.isUniform {ι : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (i : ι) : (a i).IsUniform := fun α β ↦ by
+  obtain ⟨C, hC⟩ := ha α β
+  refine ⟨max C 0, le_max_right _ _, fun x ξ ↦ (hC i x ξ).trans ?_⟩
+  gcongr
+  exact le_max_left _ _
+
+/-- Reindexing a family with common bounds gives a family with common bounds. -/
+theorem HasCommonBounds.reindex {ι κ : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (f : κ → ι) : HasCommonBounds fun k ↦ a (f k) := fun α β ↦
+  (ha α β).imp fun _ hC k ↦ hC (f k)
 
 theorem hasCompactSpatialSupport_iff {a : Symbol n V W m} :
     a.HasCompactSpatialSupport ↔
@@ -249,6 +279,17 @@ theorem IsUniform.exists_bound_coefficient {a : Symbol n V W m} (ha : a.IsUnifor
     ∃ C, 0 ≤ C ∧ ∀ x ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   obtain ⟨C, hC0, hC⟩ := ha [] []
   exact ⟨C, hC0, fun x ξ ↦ by simpa [mixedDeriv_nil_nil] using hC x ξ⟩
+
+/-- Finitely many of the estimates of a uniform symbol hold with a common constant. -/
+theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m}
+    (ha : a.IsUniform) (s : Finset (List (Fin n) × List (Fin n))) :
+    ∃ A, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
+      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
+  choose A hA0 hA using ha
+  refine ⟨∑ i ∈ s, A i.1 i.2, Finset.sum_nonneg fun i _ ↦ hA0 _ _, fun i hi x ξ ↦
+    (hA i.1 i.2 x ξ).trans ?_⟩
+  gcongr
+  exact Finset.single_le_sum (f := fun i ↦ A i.1 i.2) (fun i _ ↦ hA0 _ _) hi
 
 section Module
 
@@ -374,13 +415,13 @@ theorem IsUniform.sum {ι : Type*} {s : Finset ι} {a : ι → Symbol n V W m}
 /-- If the first `k + 1` constants of the uniform symbol `a k`, in an enumeration `f` of the pairs
 of words, are at most `A k`, then the estimates of the rescaled symbols `(A k)⁻¹ • a k` have common
 constants: each constant is at most `1` for all but finitely many `k`. -/
-private theorem exists_forall_norm_mixedDeriv_inv_smul_le {f : ℕ → List (Fin n) × List (Fin n)}
+private theorem hasCommonBounds_inv_smul {f : ℕ → List (Fin n) × List (Fin n)}
     (hf : Function.Surjective f) {a : ℕ → Symbol n V W m} (ha : ∀ k, (a k).IsUniform) {A : ℕ → ℝ}
     (hA : ∀ k, 0 < A k)
     (hb : ∀ k, ∀ i ≤ k, ∀ x ξ, ‖mixedDeriv (f i).1 (f i).2 (a k).coefficient x ξ‖ ≤
-      A k * (1 + ‖ξ‖ ^ 2) ^ ((m - (f i).2.length) / 2)) (α β : List (Fin n)) :
-    ∃ C, ∀ k x ξ, ‖mixedDeriv α β ((((A k)⁻¹ : ℝ) : ℂ) • a k).coefficient x ξ‖ ≤
-      C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+      A k * (1 + ‖ξ‖ ^ 2) ^ ((m - (f i).2.length) / 2)) :
+    HasCommonBounds fun k ↦ (((A k)⁻¹ : ℝ) : ℂ) • a k := by
+  intro α β
   obtain ⟨i, hi⟩ := hf (α, β)
   choose D hD0 hD using fun k ↦ isUniform_iff.1 ((ha k).smul (((A k)⁻¹ : ℝ) : ℂ)) α β
   refine ⟨1 + ∑ k ∈ Finset.range i, D k, fun k x ξ ↦ ?_⟩
@@ -421,8 +462,7 @@ theorem exists_finset_forall_le_of_forall_seq_isUniform {X : Type*}
     (hsmul : ∀ (c : ℝ), 0 < c → ∀ a (ha : a.IsUniform) x, F ((c : ℂ) • a) (ha.smul c) x =
       c * F a ha x)
     (hseq : ∀ (a : ℕ → Symbol n V W m) (ha : ∀ k, (a k).IsUniform),
-      (∀ α β : List (Fin n), ∃ C, ∀ k x ξ, ‖mixedDeriv α β (a k).coefficient x ξ‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) → ∃ C, ∀ k x, F (a k) (ha k) x ≤ C * w x) :
+      HasCommonBounds a → ∃ C, ∀ k x, F (a k) (ha k) x ≤ C * w x) :
     ∃ (s : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
       ∀ (a : Symbol n V W m) (ha : a.IsUniform) (A : ℝ),
         (∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
@@ -445,7 +485,7 @@ theorem exists_finset_forall_le_of_forall_seq_isUniform {X : Type*}
   choose a ha A hA hb x hx using fun k : ℕ ↦
     H ((Finset.range (k + 1)).image f) k (Nat.cast_nonneg k)
   obtain ⟨C, hC⟩ := hseq _ (fun k ↦ (ha k).smul _)
-    (exists_forall_norm_mixedDeriv_inv_smul_le hf ha hA fun k i hi ↦
+    (hasCommonBounds_inv_smul hf ha hA fun k i hi ↦
       hb k (f i) (Finset.mem_image_of_mem f (Finset.mem_range.2 (Nat.lt_succ_of_le hi))))
   obtain ⟨k, hk⟩ := exists_nat_ge C
   have h := (hC k (x k)).trans (mul_le_mul_of_nonneg_right hk (hw _))
@@ -468,10 +508,7 @@ theorem exists_finset_forall_le_of_forall_seq_isUniform₂ {V' W' : Type*} [Norm
       F a ((c : ℂ) • b) ha (hb.smul c) x = c * F a b ha hb x)
     (hseq : ∀ (a : ℕ → Symbol n V W m) (b : ℕ → Symbol n V' W' m') (ha : ∀ k, (a k).IsUniform)
       (hb : ∀ k, (b k).IsUniform),
-      (∀ α β : List (Fin n), ∃ C, ∀ k x ξ, ‖mixedDeriv α β (a k).coefficient x ξ‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) →
-      (∀ α β : List (Fin n), ∃ C, ∀ k x ξ, ‖mixedDeriv α β (b k).coefficient x ξ‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)) →
+      HasCommonBounds a → HasCommonBounds b →
       ∃ C, ∀ k x, F (a k) (b k) (ha k) (hb k) x ≤ C * w x) :
     ∃ (s : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
       ∀ (a : Symbol n V W m) (b : Symbol n V' W' m') (ha : a.IsUniform) (hb : b.IsUniform)
@@ -508,8 +545,8 @@ theorem exists_finset_forall_le_of_forall_seq_isUniform₂ {V' W' : Type*} [Norm
   have hmem {k i : ℕ} (hi : i ≤ k) : f i ∈ (Finset.range (k + 1)).image f :=
     Finset.mem_image_of_mem f (Finset.mem_range.2 (Nat.lt_succ_of_le hi))
   obtain ⟨C, hC⟩ := hseq _ _ (fun k ↦ (ha k).smul _) (fun k ↦ (hb k).smul _)
-    (exists_forall_norm_mixedDeriv_inv_smul_le hf ha hA fun k i hi ↦ ha' k (f i) (hmem hi))
-    (exists_forall_norm_mixedDeriv_inv_smul_le hf hb hB fun k i hi ↦ hb' k (f i) (hmem hi))
+    (hasCommonBounds_inv_smul hf ha hA fun k i hi ↦ ha' k (f i) (hmem hi))
+    (hasCommonBounds_inv_smul hf hb hB fun k i hi ↦ hb' k (f i) (hmem hi))
   obtain ⟨k, hk⟩ := exists_nat_ge C
   have h := (hC k (x k)).trans (mul_le_mul_of_nonneg_right hk (hw _))
   rw [hsmul_left _ (inv_pos.2 (hA k)) _ _ (ha k), hsmul_right _ (inv_pos.2 (hB k)) _ _ _ (hb k),

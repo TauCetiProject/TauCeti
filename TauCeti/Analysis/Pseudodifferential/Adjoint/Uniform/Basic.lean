@@ -509,7 +509,7 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_adjointRemainder_le_rpow
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
   obtain ⟨s, C, hC0, hC⟩ := exists_norm_mixedDeriv_adjointRemainder_le_sum_seminorm (V := V)
     (W := W) (m := m) r N α β
-  choose D hD using hc.exists_norm_mixedDeriv_le
+  choose D hD using hasCommonBounds_iff.1 hc.hasCommonBounds
   refine ⟨C * ∑ p ∈ s, max (D p.1 p.2) 0, mul_nonneg hC0 (Finset.sum_nonneg fun _ _ ↦
     le_max_right _ _), fun i x ξ ↦ ?_⟩
   refine (hC ⟨closedBall (z i) r, isCompact_closedBall _ _⟩ (z i) subset_rfl (c i)
@@ -614,9 +614,7 @@ compactly supported Schwartz functions. Then, for every `N`, the estimates of or
 remainders `bᵢ - ∑_{k < N} adjointTerm aᵢ k` hold with constants independent of the position and
 of `i`. -/
 theorem exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le {ι : Type*} {a : ι → Symbol n V W m}
-    (ha : ∀ i, (a i).IsUniform)
-    (hbd : ∀ α β : List (Fin n), ∃ C, ∀ i x ξ,
-      ‖mixedDeriv α β (a i).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    (ha : ∀ i, (a i).IsUniform) (hbd : HasCommonBounds a)
     {b : ι → Symbol n W V m} (hb : ∀ i, (b i).IsUniform)
     (h : ∀ i (u : 𝓢(CoordinateSpace n, V)) (v : 𝓢(CoordinateSpace n, W)), HasCompactSupport u →
       HasCompactSupport v →
@@ -625,7 +623,7 @@ theorem exists_forall_norm_mixedDeriv_sub_sum_adjointTerm_le {ι : Type*} {a : �
     ∃ C, ∀ i x ξ, ‖mixedDeriv α β
       ((b i).coefficient - ∑ k ∈ Finset.range N, ((a i).adjointTerm k).coefficient) x ξ‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
-  have hfam := isBallFamily_latticePiece_of_forall_exists_le hbd
+  have hfam := isBallFamily_latticePiece_of_hasCommonBounds hbd
   have hle := hfam.exists_norm_mixedDeriv_adjointRemainder_le N
   obtain ⟨C, hC0, hC⟩ := hle α β
   exact ⟨_, fun i ↦ norm_mixedDeriv_le_of_hasSum_coefficient
