@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
-import TauCeti.LinearAlgebra.SesquilinearForm.IsotropicFamily
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Family
 
 /-!
 # Hyperbolic spaces, isotropic vectors and hyperbolic frames
@@ -378,7 +378,7 @@ theorem exists_isHyperbolicFrame (hσ : ∃ z, σ z ≠ z) {ι : Type*} [Finite 
     ∃ y, H.IsHyperbolicFrame x y := by
   -- Dual vectors `u j` with `h (u j) (x i) = δᵢⱼ`.
   choose u hu using H.exists_form_apply_eq_ite hx
-  obtain ⟨y, hyx, hyy⟩ := H.form.exists_dual_isotropic_family (ε := ((ε : ℤ) : K))
+  obtain ⟨y, hyx, hyy, -⟩ := H.form.exists_dual_isotropic_family (ε := ((ε : ℤ) : K))
     (fun v w ↦ by rw [H.form_swap w v, Int.units_smul_eq_cast_mul]) x u
     (fun i ↦ by
       obtain ⟨s, hs⟩ := exists_units_add_smul_eq hσ (H.apply_form_self (u i))
