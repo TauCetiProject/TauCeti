@@ -11,11 +11,11 @@ public import TauCeti.Analysis.Analytic.SeriesJet
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Matrix.Block.Polynomial
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Power series of matrices
@@ -71,7 +71,7 @@ private theorem summable_aeval_seriesMonomial_jordanBlock_iff {𝕜 : Type*} [Co
     · exact summable_zero
 
 private theorem hasSum_aeval_seriesMonomial_jordanBlock {𝕜 : Type*}
-    [NontriviallyNormedField 𝕜] [CharZero 𝕜] (a : ℕ → 𝕜) (α μ : 𝕜) (m : ℕ)
+    [Field 𝕜] [TopologicalSpace 𝕜] [CharZero 𝕜] (a : ℕ → 𝕜) (α μ : 𝕜) (m : ℕ)
     {L : SummationFilter ℕ} (h : ∀ j < m, Summable (seriesHasseDerivTerm a α μ j) L) :
     HasSum (fun k ↦ aeval (jordanBlock m μ) (C (a k) * (X - C α) ^ k))
       (jetToeplitz m (seriesJet a α L μ)) L := by
@@ -108,15 +108,16 @@ private theorem exists_jordanForm_series {𝕜 : Type*} [Field 𝕜] [IsAlgClose
 /-- The matrix series is summable with respect to `L` exactly when the corresponding scalar
 derivative series are summable at each eigenvalue for every order below its Jordan index. -/
 theorem summable_smul_sub_pow_iff_forall_lt_jordanIndex {𝕜 : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [IsAlgClosed 𝕜] (a : ℕ → 𝕜) (α : 𝕜)
+    [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [IsAlgClosed 𝕜] (a : ℕ → 𝕜) (α : 𝕜)
     (A : Matrix n n 𝕜) (L : SummationFilter ℕ) :
     Summable (fun k ↦ a k • (A - α • 1) ^ k) L ↔
       ∀ μ ∈ spectrum 𝕜 A, ∀ j < jordanIndex A μ, Summable (seriesHasseDerivTerm a α μ j) L := by
   classical
   obtain ⟨p, m, μ, e, hm, _, hindex, hterm⟩ := exists_jordanForm_series a α A
-  let E := e.toLinearEquiv.toContinuousLinearEquiv
+  let E := e.toLinearEquiv.toContinuousLinearEquivOfIsModuleTopology
   have he (B) : e B = E B := by
-    simp only [E, LinearEquiv.coe_toContinuousLinearEquiv', AlgEquiv.coe_toLinearEquiv]
+    simp only [E, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+      AlgEquiv.coe_toLinearEquiv]
   simp only [hterm, he, E.summable, summable_matrix_blockDiagonal', Pi.summable,
     summable_aeval_seriesMonomial_jordanBlock_iff]
   have hle (i : Fin p) : m i ≤ jordanIndex A (μ i) := by
@@ -131,16 +132,17 @@ theorem summable_smul_sub_pow_iff_forall_lt_jordanIndex {𝕜 : Type*}
 
 /-- If the matrix series is `L`-summable, its sum is the primary function of the corresponding
 scalar jet. This applies both to unconditional summation and to ordinary partial sums. -/
-theorem hasSum_smul_sub_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+theorem hasSum_smul_sub_pow {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
     [IsAlgClosed 𝕜] [CharZero 𝕜] (a : ℕ → 𝕜) (α : 𝕜) (A : Matrix n n 𝕜)
     {L : SummationFilter ℕ} (h : Summable (fun k ↦ a k • (A - α • 1) ^ k) L) :
     HasSum (fun k ↦ a k • (A - α • 1) ^ k) (primaryFunction A (seriesJet a α L)) L := by
   classical
   obtain ⟨p, m, μ, e, _, hA, _, hterm⟩ := exists_jordanForm_series a α A
   simp only [hterm] at h ⊢
-  let E := e.toLinearEquiv.toContinuousLinearEquiv
+  let E := e.toLinearEquiv.toContinuousLinearEquivOfIsModuleTopology
   have he (B) : e B = E B := by
-    simp only [E, LinearEquiv.coe_toContinuousLinearEquiv', AlgEquiv.coe_toLinearEquiv]
+    simp only [E, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+      AlgEquiv.coe_toLinearEquiv]
   rw [hA, primaryFunction_algEquiv, primaryFunction_blockDiagonal']
   simp only [he, E.summable, summable_matrix_blockDiagonal', Pi.summable] at h
   simp only [he, E.hasSum', primaryFunction_jordanBlock]
@@ -163,7 +165,7 @@ private theorem summable_smul_sub_pow_iff_radius (a : ℕ → ℂ) (α : ℂ) (A
   refine forall_congr' fun μ ↦ imp_congr_right fun hμ ↦ ?_
   have hpos := (jordanIndex_pos_iff A μ).mpr hμ
   refine ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
-  · have hle := le_radius_ofScalars_of_tendsto_seriesHasseDerivTerm_zero (hzero μ (h 0 hpos))
+  · have hle := (hzero μ (h 0 hpos)).le_radius_ofScalars_of_seriesHasseDerivTerm_zero
     exact hle.lt_or_eq.imp_right fun heq ↦ ⟨heq, h _ (by omega)⟩
   · rcases h with hr | ⟨_, hs⟩
     · exact (summable_seriesHasseDerivTerm_of_lt_radius a hr j).mono_filter L.le_atTop
@@ -181,7 +183,7 @@ theorem summable_smul_sub_pow_iff (a : ℕ → ℂ) (α : ℂ) (A : Matrix n n �
           (‖μ - α‖ₑ = (FormalMultilinearSeries.ofScalars ℂ a).radius ∧
             Summable (seriesHasseDerivTerm a α μ (jordanIndex A μ - 1))) :=
   summable_smul_sub_pow_iff_radius a α A
-    (fun _ h ↦ h.tendsto_atTop_zero) (fun _ _ ↦ summable_seriesHasseDerivTerm_of_succ)
+    (fun _ h ↦ h.tendsto_atTop_zero) (fun _ _ h ↦ h.seriesHasseDerivTerm_of_succ)
 
 /-- Ordinary partial sums converge exactly when each eigenvalue is either strictly inside the
 scalar radius or on its boundary with convergent scalar partial sums for the derivative of
@@ -199,6 +201,6 @@ theorem tendsto_sum_smul_sub_pow_iff (a : ℕ → ℂ) (α : ℂ) (A : Matrix n 
     simpa only [sub_self, Function.comp_apply, Finset.sum_range_succ_sub_sum] using
       (hS.comp (tendsto_add_atTop_nat 1)).sub hS
   exact summable_conditional_nat_iff.symm.trans (summable_smul_sub_pow_iff_radius a α A hzero
-    fun _ _ ↦ summable_conditional_seriesHasseDerivTerm_of_succ)
+    fun _ _ h ↦ h.conditional_seriesHasseDerivTerm_of_succ)
 
 end TauCeti

@@ -33,37 +33,37 @@ namespace TauCeti
 /-- The `k`-th term of the order-`j` Hasse derivative of the power series with coefficients
 `a` and centre `α`, evaluated at `μ`. Over a characteristic-zero field this is the
 ordinary differentiated term divided by `j!`. -/
-def seriesHasseDerivTerm {R : Type*} [CommRing R] (a : ℕ → R) (α μ : R) (j k : ℕ) : R :=
+def seriesHasseDerivTerm {R : Type*} [Ring R] (a : ℕ → R) (α μ : R) (j k : ℕ) : R :=
   a k * (k.choose j : R) * (μ - α) ^ (k - j)
 
 /-- The binomial coefficient in a differentiated term includes the normalization by `j!`. -/
-theorem seriesHasseDerivTerm_def {R : Type*} [CommRing R]
+theorem seriesHasseDerivTerm_def {R : Type*} [Ring R]
     (a : ℕ → R) (α μ : R) (j k : ℕ) :
     seriesHasseDerivTerm a α μ j k = a k * (k.choose j : R) * (μ - α) ^ (k - j) :=
   (rfl)
 
 /-- The jet obtained by summing the termwise differentiated series with respect to `L`.
 The corresponding component is zero if that differentiated series fails to sum. -/
-noncomputable def seriesJet {R : Type*} [CommRing R] [TopologicalSpace R] (a : ℕ → R) (α : R)
+noncomputable def seriesJet {R : Type*} [Ring R] [TopologicalSpace R] (a : ℕ → R) (α : R)
     (L : SummationFilter ℕ) (μ : R) (j : ℕ) : R :=
   (j.factorial : R) * ∑'[L] k, seriesHasseDerivTerm a α μ j k
 
 /-- Each component is the scalar sum multiplied by the factorial of the derivative order. -/
-theorem seriesJet_def {R : Type*} [CommRing R] [TopologicalSpace R]
+theorem seriesJet_def {R : Type*} [Ring R] [TopologicalSpace R]
     (a : ℕ → R) (α : R) (L : SummationFilter ℕ) (μ : R) (j : ℕ) :
     seriesJet a α L μ j = (j.factorial : R) * ∑'[L] k, seriesHasseDerivTerm a α μ j k :=
   (rfl)
 
 /-- The order-zero term is the original power series term. -/
 @[simp]
-theorem seriesHasseDerivTerm_zero_order {R : Type*} [CommRing R]
+theorem seriesHasseDerivTerm_zero_order {R : Type*} [Ring R]
     (a : ℕ → R) (α μ : R) (k : ℕ) :
     seriesHasseDerivTerm a α μ 0 k = a k * (μ - α) ^ k := by
   simp [seriesHasseDerivTerm_def]
 
 /-- The zeroth component of the jet is the sum of the original power series. -/
 @[simp]
-theorem seriesJet_zero_order {R : Type*} [CommRing R] [TopologicalSpace R]
+theorem seriesJet_zero_order {R : Type*} [Ring R] [TopologicalSpace R]
     (a : ℕ → R) (α μ : R) (L : SummationFilter ℕ) :
     seriesJet a α L μ 0 = ∑'[L] k, a k * (μ - α) ^ k := by
   simp [seriesJet_def]
@@ -109,7 +109,8 @@ private theorem seriesHasseDerivTerm_succ_relation {𝕜 : Type*} [RCLike 𝕜]
 
 /-- Absolute summability of the termwise derivative of order `j + 1` implies absolute
 summability at order `j`. -/
-theorem summable_seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜] {a : ℕ → 𝕜} {α μ : 𝕜} {j : ℕ}
+theorem _root_.Summable.seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜]
+    {a : ℕ → 𝕜} {α μ : 𝕜} {j : ℕ}
     (h : Summable (seriesHasseDerivTerm a α μ (j + 1))) :
     Summable (seriesHasseDerivTerm a α μ j) := by
   apply (summable_nat_add_iff (j + 1)).mp
@@ -122,7 +123,7 @@ theorem summable_seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜] {a : 
 
 /-- If the original series terms tend to zero at a point, its distance to the centre is at
 most the scalar radius of convergence. -/
-theorem le_radius_ofScalars_of_tendsto_seriesHasseDerivTerm_zero {𝕜 : Type*}
+theorem _root_.Filter.Tendsto.le_radius_ofScalars_of_seriesHasseDerivTerm_zero {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] {a : ℕ → 𝕜} {α μ : 𝕜}
     (h : Tendsto (seriesHasseDerivTerm a α μ 0) atTop (𝓝 0)) :
     ‖μ - α‖ₑ ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius := by
@@ -147,7 +148,7 @@ private theorem summable_conditional_nat_add_iff {G : Type*} [AddCommGroup G]
 
 /-- Convergence of ordinary partial sums of the termwise derivative of order `j + 1`
 implies convergence at order `j`. -/
-theorem summable_conditional_seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜]
+theorem _root_.Summable.conditional_seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜]
     {a : ℕ → 𝕜} {α μ : 𝕜} {j : ℕ}
     (h : Summable (seriesHasseDerivTerm a α μ (j + 1)) (conditional ℕ)) :
     Summable (seriesHasseDerivTerm a α μ j) (conditional ℕ) := by
