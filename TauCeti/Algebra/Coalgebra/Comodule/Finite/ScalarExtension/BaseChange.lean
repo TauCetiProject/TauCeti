@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
-public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -25,6 +25,8 @@ is a bialgebra, the functor is monoidal: the comparisons are the canonical equiv
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.baseChange`: the scalar extension of finite comodules as a functor.
+* `TauCeti.FGComoduleCat.baseChangeCompForget₂Iso`: scalar extension followed by the functor that
+  forgets the coaction is `TauCeti.FGComoduleCat.scalarExtensionFunctor`.
 * `TauCeti.FGComoduleCat.instMonoidalBaseChange`: its monoidal structure for a bialgebra.
 
 ## Main results
@@ -96,6 +98,32 @@ underlying `f`. -/
 theorem baseChange_map_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
     ((baseChange R C A).map f).hom.toLinearMap = f.hom.toLinearMap.baseChange A :=
   ComoduleCat.baseChange_map_toLinearMap R C A f.hom
+
+/-- Forgetting the coaction of the scalar extension of a finite comodule gives the scalar extension
+of the underlying semimodule. The components are the identifications of both sides with
+`A ⊗[R] M`. -/
+noncomputable def baseChangeCompForget₂Iso :
+    baseChange.{u, v, w, x} R C A ⋙
+        forget₂ (FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) (SemimoduleCat.{max x w} A) ≅
+      scalarExtensionFunctor R C A :=
+  NatIso.ofComponents (fun M ↦ (eqToIso (scalarExtensionFunctor_obj R C A M)).symm)
+    fun {M N} f ↦ by
+      rw [scalarExtensionFunctor_map]
+      simp
+
+/-- The components of `baseChangeCompForget₂Iso` are the identifications with `A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeCompForget₂Iso_hom_app (M : FGComoduleCat.{u, v, w} R C) :
+    (baseChangeCompForget₂Iso R C A).hom.app M =
+      eqToHom (scalarExtensionFunctor_obj R C A M).symm :=
+  (rfl)
+
+/-- The inverse components of `baseChangeCompForget₂Iso` are the identifications with
+`A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeCompForget₂Iso_inv_app (M : FGComoduleCat.{u, v, w} R C) :
+    (baseChangeCompForget₂Iso R C A).inv.app M = eqToHom (scalarExtensionFunctor_obj R C A M) :=
+  (rfl)
 
 end CommSemiring
 

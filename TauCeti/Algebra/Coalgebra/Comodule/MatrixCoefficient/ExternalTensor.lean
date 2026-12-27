@@ -107,6 +107,7 @@ theorem map₂_matrixCoefficientSubmodule_le_externalTensor :
 /-- **The matrix coefficients of an external tensor product.** If `M` is projective over `R`, the
 span of the matrix coefficients of `M ⊠ N` consists of the sums of `b ⊗ c`, for `b` in the span of
 the matrix coefficients of `M` and `c` in that of `N`. -/
+@[simp]
 theorem matrixCoefficientSubmodule_externalTensor [Module.Projective R M] :
     matrixCoefficientSubmodule (R := R) (C := B ⊗[R] C) (M := M ⊗[R] N) =
       Submodule.map₂ (TensorProduct.mk R B C) (matrixCoefficientSubmodule (M := M))

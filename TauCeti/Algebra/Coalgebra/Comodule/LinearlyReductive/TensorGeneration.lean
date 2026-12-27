@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Cover
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
@@ -33,8 +32,7 @@ projective modules are exactly the retracts of finite sums of tensor powers of `
 external tensor products of members of two spanning families are a spanning family.
 
 The first step holds over a commutative semiring `R` in place of `k`, if `H` is projective over `R`
-and has a normalized left invariant integral. It is Maschke's theorem over `A ⊗[R] H`
-(`TauCeti.Comodule.Hom.exists_rightInverse_of_surjective`).
+and has a normalized left invariant integral (`TauCeti.FGComoduleCat.exists_retract_baseChange`).
 
 Linear reductivity is needed: in characteristic `2` the representation of `SL₂` on binary quadratic
 forms is not a retract of a finite sum of tensor powers of the standard representation, see
@@ -42,10 +40,6 @@ forms is not a retract of a finite sum of tensor powers of the standard represen
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_surjective_baseChange`: a finite comodule over `A ⊗[R] H` is a
-  quotient of the scalar extension of a finite comodule over `H`.
-* `TauCeti.FGComoduleCat.exists_retract_baseChange`: with a normalized integral, a finite projective
-  comodule over `A ⊗[R] H` is a retract of such a scalar extension.
 * `TauCeti.Coalgebra.IsLinearlyReductive.exists_retract_biproduct_baseChange`: generation by the
   scalar extensions of a spanning family.
 * `TauCeti.Coalgebra.IsLinearlyReductive.tensorPowRetractHull_baseChange_obj`: generation by the
@@ -74,44 +68,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u v w x y
-
-namespace FGComoduleCat
-
-variable {R : Type u} [CommSemiring R] {A : Type x} [CommSemiring A] [Algebra R A] {H : Type v}
-
-/-- Let the bialgebra `H` be projective over `R`. A comodule over `A ⊗[R] H` that is finitely
-generated over `A` is a quotient of the scalar extension of an `H`-comodule that is finitely
-generated over `R`. -/
-theorem exists_surjective_baseChange [Semiring H] [Bialgebra R H] [Module.Projective R H]
-    (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] H)) :
-    ∃ (V : FGComoduleCat.{u, v, max x w} R H) (p : (baseChange R H A).obj V ⟶ M),
-      Function.Surjective p := by
-  let : Module R M := Module.compHom M (algebraMap R A)
-  have : IsScalarTower R A M := .of_compHom R A M
-  let := Comodule.restrictScalars (R := R) (A := A) (C := H) (M := M)
-  obtain ⟨V, hV, p, hp, -⟩ :=
-    Comodule.exists_finite_subcomodule_surjective_baseChange (A := A) (H := H) R M
-  have : Module.Finite R V := hV
-  let := Comodule.baseChange (R := R) (H := H) (M := V) A
-  -- The object `(baseChange R H A).obj (of V)` is `A ⊗[R] V` by definition.
-  let p' : of (A ⊗[R] V) ⟶ M := ofHom p
-  exact ⟨of V, p', hp⟩
-
-/-- **Finite projective comodules are retracts of scalar extensions.** Let `H` be projective over
-`R` with a left invariant integral `φ` such that `φ 1 = 1`. A comodule over `A ⊗[R] H` that is
-finitely generated and projective over `A` is a retract of the scalar extension of an `H`-comodule
-that is finitely generated over `R`. -/
-theorem exists_retract_baseChange [CommSemiring H] [HopfAlgebra R H] [Module.Projective R H]
-    {φ : H →ₗ[R] R} (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1)
-    (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] H)) (hM : isProjective A _ M) :
-    ∃ V : FGComoduleCat.{u, v, max x w} R H, Nonempty (Retract M ((baseChange R H A).obj V)) := by
-  obtain ⟨V, p, hp⟩ := exists_surjective_baseChange (R := R) M
-  have : Module.Projective A M := (isProjective_iff M).mp hM
-  obtain ⟨t, ht⟩ := Comodule.Hom.exists_rightInverse_of_surjective
-    (M := (baseChange R H A).obj V) (N := M) hφ h1 p.hom hp
-  exact ⟨V, ⟨⟨ObjectProperty.homMk t, p, ObjectProperty.hom_ext _ ht⟩⟩⟩
-
-end FGComoduleCat
 
 namespace Coalgebra.IsLinearlyReductive
 

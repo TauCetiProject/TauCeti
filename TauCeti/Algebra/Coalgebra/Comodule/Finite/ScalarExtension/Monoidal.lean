@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Basic
 
 /-!
 # Monoidal scalar extension of finite comodules
@@ -17,9 +16,10 @@ For a commutative `R`-algebra `A`, scalar extension from finitely generated como
 distributivity and its unit comparison is `A ≃ A ⊗[R] R`.
 
 The functor is the composite of the monoidal functor `TauCeti.FGComoduleCat.baseChange` with the
-functor that forgets the coaction. The comparisons are those of Mathlib's monoidal structure on
-`ModuleCat.extendScalars` in `Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction`, for
-semimodules and the finite comodule source category.
+functor that forgets the coaction, by `TauCeti.FGComoduleCat.baseChangeCompForget₂Iso`. The
+comparisons are those of Mathlib's monoidal structure on `ModuleCat.extendScalars` in
+`Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction`, for semimodules and the finite comodule
+source category.
 
 ## Main declarations
 
@@ -51,13 +51,7 @@ variable (A : Type u) [CommSemiring A] [Algebra R A]
 composite of the monoidal functors `baseChange` and `forget₂`. -/
 noncomputable instance instMonoidalScalarExtensionFunctor :
     (scalarExtensionFunctor.{u, v, u, u} R H A).Monoidal :=
-  Functor.Monoidal.transport
-    (F := baseChange.{u, v, u, u} R H A ⋙ forget₂ _ (SemimoduleCat.{u} A))
-    (NatIso.ofComponents
-      (fun M ↦ (eqToIso (scalarExtensionFunctor_obj R H A M)).symm)
-      (fun {M N} f ↦ by
-        rw [scalarExtensionFunctor_map]
-        simp))
+  Functor.Monoidal.transport (baseChangeCompForget₂Iso R H A)
 
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
@@ -72,6 +66,9 @@ theorem scalarExtensionMonoidalFunctor_toFunctor :
     (scalarExtensionMonoidalFunctor R H A).toFunctor = scalarExtensionFunctor R H A := by
   rfl
 
+-- In the next four proofs, the rewriting leaves the comparison of the composite
+-- `baseChange ⋙ forget₂`. The comparisons of `forget₂` are identities by definition, and those of
+-- `baseChange` are the displayed linear maps by definition (`baseChange_μ_toLinearMap`).
 /-- Formula for the tensorator of finite-comodule scalar extension. -/
 theorem scalarExtensionFunctor_μ (M N : FGComoduleCat.{u, v, u} R H) :
     μ (scalarExtensionFunctor R H A) M N =
@@ -79,14 +76,21 @@ theorem scalarExtensionFunctor_μ (M N : FGComoduleCat.{u, v, u} R H) :
           eqToHom (scalarExtensionFunctor_obj R H A N)) ≫
         SemimoduleCat.ofHom
           (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap ≫
-          eqToHom (scalarExtensionFunctor_obj R H A (M ⊗ N)).symm := rfl
+          eqToHom (scalarExtensionFunctor_obj R H A (M ⊗ N)).symm := by
+  rw [Functor.Monoidal.transport_μ (baseChangeCompForget₂Iso R H A) M N,
+    baseChangeCompForget₂Iso_inv_app, baseChangeCompForget₂Iso_inv_app,
+    baseChangeCompForget₂Iso_hom_app]
+  rfl
 
 /-- Formula for the unit comparison of finite-comodule scalar extension. -/
 theorem scalarExtensionFunctor_ε :
     ε (scalarExtensionFunctor.{u, v, u, u} R H A) =
       SemimoduleCat.ofHom
           (TensorProduct.AlgebraTensorModule.rid R A A).symm.toLinearMap ≫
-        eqToHom (scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))).symm := rfl
+        eqToHom (scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))).symm := by
+  rw [Functor.Monoidal.transport_ε (baseChangeCompForget₂Iso R H A),
+    baseChangeCompForget₂Iso_hom_app]
+  rfl
 
 /-- Formula for the inverse tensorator of finite-comodule scalar extension. -/
 theorem scalarExtensionFunctor_δ (M N : FGComoduleCat.{u, v, u} R H) :
@@ -95,14 +99,21 @@ theorem scalarExtensionFunctor_δ (M N : FGComoduleCat.{u, v, u} R H) :
         SemimoduleCat.ofHom
           (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).toLinearMap ≫
           (eqToHom (scalarExtensionFunctor_obj R H A M).symm ⊗ₘ
-            eqToHom (scalarExtensionFunctor_obj R H A N).symm) := rfl
+            eqToHom (scalarExtensionFunctor_obj R H A N).symm) := by
+  rw [Functor.Monoidal.transport_δ (baseChangeCompForget₂Iso R H A) M N,
+    baseChangeCompForget₂Iso_inv_app, baseChangeCompForget₂Iso_hom_app,
+    baseChangeCompForget₂Iso_hom_app]
+  rfl
 
 /-- Formula for the inverse unit comparison of finite-comodule scalar extension. -/
 theorem scalarExtensionFunctor_η :
     η (scalarExtensionFunctor.{u, v, u, u} R H A) =
       eqToHom (scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))) ≫
         SemimoduleCat.ofHom
-          (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap := rfl
+          (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap := by
+  rw [Functor.Monoidal.transport_η (baseChangeCompForget₂Iso R H A),
+    baseChangeCompForget₂Iso_inv_app]
+  rfl
 
 /-- A natural endomorphism of scalar extension that is an epimorphism at the tensor unit is
 monoidal when its transported linear components preserve tensor products. Preservation of the
