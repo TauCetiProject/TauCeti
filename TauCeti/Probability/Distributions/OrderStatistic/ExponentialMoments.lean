@@ -21,6 +21,9 @@ parent law is weighted by a beta density with shapes `k + 1` and `n - k`. This c
 allows atoms. For quantiles built from logarithms of `u` and `1 - u`, the two shapes give
 sharp inequalities, including divergence at the finite endpoints. We compute the domains
 for exponential and logistic samples.
+
+For independent observations with marginal laws `hlaw`, transfer the domain using
+`(hindep.hasLaw_orderStatistic hlaw k).integrableExpSet_eq`.
 -/
 
 open MeasureTheory ProbabilityTheory Set Real
@@ -96,18 +99,3 @@ theorem integrableExpSet_id_map_orderStatistic_pi_logisticMeasure (k : Fin n) (m
   rw [mem_ofPred_eq, mem_Ioo, div_lt_iff₀ hs, lt_div_iff₀ hs, mul_comm t]
 
 end TauCeti.Probability
-
-namespace ProbabilityTheory.iIndepFun
-
-open TauCeti
-
-/-- Transfer the domain of the order statistic under the product law to independent
-observations, which may have different laws. -/
-theorem integrableExpSet_orderStatistic {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {n : ℕ} {X : Fin n → Ω → ℝ} {μ : Fin n → Measure ℝ}
-    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (μ i) P) (k : Fin n) :
-    integrableExpSet (fun ω => orderStatistic k fun i => X i ω) P =
-      integrableExpSet id ((Measure.pi μ).map (orderStatistic k)) :=
-  (hindep.hasLaw_orderStatistic hlaw k).integrableExpSet_eq
-
-end ProbabilityTheory.iIndepFun
