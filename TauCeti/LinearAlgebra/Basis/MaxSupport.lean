@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The last basis vector occurring in a vector
