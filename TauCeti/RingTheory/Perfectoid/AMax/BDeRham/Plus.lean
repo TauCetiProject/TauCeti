@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
@@ -201,6 +202,19 @@ theorem toBDeRhamPlus_algebraMap (a : WittVector p (PreTilt A p)) :
   apply (bDeRhamPlusEquiv p hξ hker).injective
   rw [bDeRhamPlusEquiv_toBDeRhamPlus, toBDeRhamPlus_eq_of, bDeRhamPlusEquiv_of]
   exact congrArg (AdicCompletion.of _ _) ((ofInvertP p ε).commutes a).symm
+
+/-- The map `B⁺_max → B_dR⁺` is the structure map on `ℚ_p`. -/
+@[simp]
+theorem toBDeRhamPlus_algebraMap_padic [Algebra ℤ_[p] (WittVector p (PreTilt A p))] (r : ℚ_[p]) :
+    toBDeRhamPlus p hξ hker (algebraMap ℚ_[p] (BMaxPlus p ε) r) =
+      algebraMap ℚ_[p] (BDeRhamPlus A p) r := by
+  refine RingHom.congr_fun (f := (toBDeRhamPlus p hξ hker).comp (algebraMap ℚ_[p] _))
+    (IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) (RingHom.ext fun a ↦ ?_)) r
+  rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, RingHom.comp_apply,
+    IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
+    toBDeRhamPlus_algebraMap, RingHom.comp_apply, PadicInt.algebraMap_apply,
+    algebraMap_bDeRhamPlus_padicInt, PadicInt.ringHom_eq_of_isHausdorff (algebraMap ℤ_[p] _)
+      (TauCeti.WittVector.padicIntHom p (PreTilt A p))]
 
 /-- An element of `B⁺_max` is divisible by `ξ ^ n` if and only if its image in `B_dR⁺` is. -/
 theorem toBDeRhamPlus_xi_pow_dvd_iff {n : ℕ} {y : BMaxPlus p ε} :
