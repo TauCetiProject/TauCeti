@@ -34,10 +34,7 @@ theorem TauCeti.LipschitzSmoothWith.relativeFisherInformation_le {K : ℝ≥0}
     μ.relativeFisherInformation f ≤ ENNReal.ofReal (2 * K) * μ Set.univ := by
   rw [Measure.relativeFisherInformation_def, ← lintegral_const]
   refine lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal ?_
-  rcases (hn x).eq_or_lt with hx | hx
-  · rw [← hx, div_zero]
-    positivity
-  exact (div_le_iff₀ hx).2 (by simpa using hf.norm_gradient_sq_le hn x)
+  exact div_le_of_le_mul₀ (hn x) (by positivity) (by simpa using hf.norm_gradient_sq_le hn x)
 
 /-- The squared pairing of the relative score with a vector field is bounded by the
 relative Fisher information times the squared `L²` norm of the field under the law. -/

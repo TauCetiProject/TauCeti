@@ -61,8 +61,8 @@ theorem DifferentiableAt.tendsto_log_slope
     (hx : f x ≠ 0) (v : E) (δ : ℝ) :
     Tendsto (fun t : ℝ ↦ (log (f (x + t • v) + δ * t) - log (f x + δ * t)) / t)
       (𝓝[>] 0) (𝓝 ⟪∇ (fun z ↦ log (f z)) x, v⟫_ℝ) := by
-  have h : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) ⟪∇ f x, v⟫_ℝ 0 :=
-    hf.hasGradientAt.hasFDerivAt.hasLineDerivAt v
+  have h : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) ⟪∇ f x, v⟫_ℝ 0 := by
+    simpa only [HasLineDerivAt, inner_gradient_left] using hf.hasFDerivAt.hasLineDerivAt v
   have hd := (hasDerivAt_id' (0 : ℝ)).const_mul δ
   have h₁ := (h.add hd).log (by simpa using hx)
   have h₂ := ((hasDerivAt_const (0 : ℝ) (f x)).add hd).log (by simpa using hx)

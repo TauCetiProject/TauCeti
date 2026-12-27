@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.Gradient.SqrtLog
 import TauCeti.Analysis.Optimization.LipschitzSmooth.Log
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -99,9 +100,7 @@ private theorem klDiv_add_integral_log_slope_le
     rw [MeasureTheory.integral_withDensity_ofReal hc.aemeasurable (.of_forall hn)]
     refine integral_mono hlog ((MeasureTheory.integrable_withDensity_ofReal_iff hc.aemeasurable
       (.of_forall hn)).1 (hgi ν)) fun x ↦ ?_
-    rcases (hn x).eq_or_lt with hx | hx
-    · simp [← hx]
-    exact mul_le_mul_of_nonneg_left (log_le_log hx (le_add_of_nonneg_right (by positivity))) hx.le
+    exact Real.mul_log_le_mul_log_add (hn x) (mul_pos hd ht).le
   have hent : (klDiv ν μ).toReal =
       (∫ x, f x * log (f x) ∂μ) + μ.real Set.univ - ∫ x, f x ∂μ :=
     (Measure.toReal_klDiv_withDensity_ofReal (.of_forall hn) hi).trans
@@ -134,10 +133,8 @@ theorem LipschitzSmoothWith.eventually_le_klDiv_map_add_smul
       klDiv (ν.map fun x ↦ x + t • v x) μ := by
   intro ν
   let b := ∫ x, ⟪∇ (fun z ↦ log (f z)) x, v x⟫_ℝ ∂ν
-  have hlim : Tendsto (fun δ : ℝ ↦ b - δ * μ.real Set.univ) (𝓝[>] 0) (𝓝 b) := by
-    have hid : Tendsto (fun δ : ℝ ↦ δ) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-    simpa using (tendsto_const_nhds (x := b)).sub (hid.mul_const (μ.real Set.univ))
-  obtain ⟨δ, hd, hδ⟩ := (eventually_mem_nhdsWithin.and (hlim.eventually (lt_mem_nhds ha))).exists
+  obtain ⟨δ, hd, hsmall⟩ := exists_pos_mul_lt (sub_pos.mpr (show a < b from ha)) (μ.real Set.univ)
+  have hδ : a < b - δ * μ.real Set.univ := by linarith only [hsmall]
   have h := (hf.tendsto_integral_log_slope hn hv hd).sub_const (δ * μ.real Set.univ)
   filter_upwards [self_mem_nhdsWithin, h.eventually (lt_mem_nhds hδ)] with t ht hta
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
