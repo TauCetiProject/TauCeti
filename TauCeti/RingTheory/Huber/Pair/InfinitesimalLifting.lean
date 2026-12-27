@@ -9,6 +9,13 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.Unramified
 public import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
+public import TauCeti.RingTheory.Huber.Pair.Finite.Basic
+import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Huber.ClosedSubmodule
+import TauCeti.RingTheory.Huber.FiniteModuleTopology
+import TauCeti.RingTheory.Huber.OpenMapping
+import TauCeti.RingTheory.Huber.Pair.Finite.MonicRelation
+import TauCeti.Topology.Algebra.Module.Finite
 
 import TauCeti.Topology.Algebra.Ring.Ideal
 
@@ -44,6 +51,10 @@ finiteness condition (locally of finite type, respectively of finite presentatio
 * `TauCeti.Huber.Pair.Hom.not_isFormallySmooth_quotientHom`: the quotient of a complete Hausdorff
   Huber pair by a nonzero ideal of square zero is unramified but not formally smooth, since the
   identity does not factor through it.
+* `TauCeti.Huber.Pair.Hom.isFormallyUnramified_of_formallyUnramified`: a morphism with formally
+  unramified ring map is formally unramified.
+* `TauCeti.Huber.Pair.Hom.IsFinite.isFormallyUnramified_iff`: the converse holds for finite
+  morphisms of complete Hausdorff Huber pairs over a noetherian Tate ring.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.isFormallyEtale`: finite étale morphisms of Huber pairs are
   formally étale.
 * `TauCeti.Huber.Pair.Hom.isFormallyUnramified_ofDiscrete_iff`,
@@ -195,6 +206,23 @@ theorem isFormallyUnramified_quotientHom (J : Ideal B) : (quotientHom T J).IsFor
     rw [toRingHom_quotientHom]
     exact Ideal.Quotient.mk_surjective
 
+/-- A morphism of Huber pairs whose underlying ring map is formally unramified is formally
+unramified. -/
+theorem isFormallyUnramified_of_formallyUnramified (hφ : φ.toRingHom.FormallyUnramified) :
+    φ.IsFormallyUnramified := by
+  intro C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂
+  let _ := φ.toRingHom.toAlgebra
+  have : Algebra.FormallyUnramified A B := hφ
+  let _ := (g₁.toRingHom.comp φ.toRingHom).toAlgebra
+  have hg (x : A) : g₂.toRingHom (φ.toRingHom x) = algebraMap A C x := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+    simpa using congr(($h₁).toRingHom x).symm
+  have := (Algebra.FormallyUnramified.iff_comp_injective.mp ‹_›) I hI
+    (a₁ := { toRingHom := g₁.toRingHom, commutes' := fun _ ↦ rfl })
+    (a₂ := { toRingHom := g₂.toRingHom, commutes' := hg })
+    (AlgHom.ext fun b ↦ by simpa using congr(($h₂).toRingHom b))
+  exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun this b)
+
 section Comp
 
 variable {D : Type v} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D]
@@ -285,6 +313,72 @@ theorem not_isFormallyEtale_quotientHom (S : Pair R) {J : Ideal R} (hJ : J ^ 2 =
 
 end Quotient
 
+section Finite
+
+open KaehlerDifferential TensorProduct
+
+variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [IsTateRing A] [IsNoetherianRing A] [CompleteSpace A] [T2Space A]
+  {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
+  [IsHuberRing B] [CompleteSpace B] [T2Space B] {S : Pair A} {T : Pair B} {φ : Hom S T}
+
+/-- **The finite comparison.** A finite morphism of complete Hausdorff Huber pairs over a
+noetherian Tate ring is formally unramified if and only if its ring map is formally unramified. -/
+theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
+    φ.IsFormallyUnramified ↔ φ.toRingHom.FormallyUnramified := by
+  refine ⟨fun h ↦ ?_, isFormallyUnramified_of_formallyUnramified⟩
+  let _ := φ.toRingHom.toAlgebra
+  have : Module.Finite A B := hφ.finite
+  have : ContinuousSMul A B := continuousSMul_of_algebraMap A B φ.continuous_toRingHom
+  have : (uniformity B).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
+  have : IsModuleTopology A B := IsTateRing.isModuleTopology
+  -- The test ring is `C = (B ⊗[A] B) ⧸ J²`, with `J` the kernel of the multiplication.
+  let J : Ideal (B ⊗[A] B) := KaehlerDifferential.ideal A B
+  let C := (B ⊗[A] B) ⧸ J ^ 2
+  let _ : TopologicalSpace C := moduleTopology A C
+  have : IsModuleTopology A C := ⟨rfl⟩
+  have : IsTopologicalRing C := IsModuleTopology.isTopologicalRing A C
+  have : IsTateRing C := IsTateRing.of_isModuleTopology (A := A) (B := C)
+  let _ : UniformSpace C := IsTopologicalAddGroup.rightUniformSpace C
+  have : IsUniformAddGroup C := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace C := completeSpace_of_isModuleTopology (A := A)
+  have : T2Space C := IsTateRing.t2Space_moduleTopology (A := A) (M := C)
+  have : IsNoetherianRing C := IsNoetherianRing.of_finite A C
+  -- `T` is the Huber pair of the finite algebra `B`, so `A`-algebra maps out of `B` lift.
+  let e : Hom T (S.finiteAlgebra B) :=
+    { toRingHom := RingHom.id B
+      continuous_toRingHom := continuous_id
+      map_mem_plus := fun b hb ↦ (S.mem_finiteAlgebra_plus B).mpr (hφ.isIntegral_plus b hb) }
+  let g (f : B →ₐ[A] C) : Hom T (S.finiteAlgebra C) :=
+    (finiteAlgebra.lift (finiteAlgebra.algebraHom S C) (finiteAlgebra.algebraHom_toRingHom ..)
+      f).comp e
+  let f₁ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeLeft
+  let f₂ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeRight
+  have hgv (f : B →ₐ[A] C) (b : B) : (g f).toRingHom b = f b := by simp [g, e]
+  have hg : g f₁ = g f₂ := by
+    refine h C (S.finiteAlgebra C) J.cotangentIdeal
+      ((isNoetherianRing_iff_forall_isClosed (A := C)).mp ‹_› _) J.cotangentIdeal_square
+      _ _ (Hom.ext (RingHom.ext fun a ↦ ?_)) (Hom.ext (RingHom.ext fun b ↦ ?_))
+    · simp only [toRingHom_comp, RingHom.comp_apply, hgv]
+      exact (f₁.commutes a).trans (f₂.commutes a).symm
+    · simp only [toRingHom_comp, toRingHom_quotientHom, RingHom.comp_apply, hgv]
+      have hb := J.neg_mem (one_smul_sub_smul_one_mem_ideal A b)
+      rw [neg_sub] at hb
+      refine Ideal.Quotient.eq.mpr ?_
+      exact Ideal.mk_mem_cotangentIdeal.mpr hb
+  have hD (b : B) : D A B b = 0 := by
+    have hgb := congr(($hg).toRingHom b)
+    rw [hgv, hgv] at hgb
+    rw [D_apply]
+    exact (Ideal.toCotangent_eq_zero _ _).mpr (Ideal.Quotient.eq.mp hgb.symm)
+  refine ⟨subsingleton_of_forall_eq 0 fun ω ↦ ?_⟩
+  have hω : ω ∈ Submodule.span B (Set.range (D A B)) := by
+    rw [span_range_derivation]
+    trivial
+  exact (Submodule.span_eq_bot.mpr (Set.forall_mem_range.mpr hD)).le hω
+
+end Finite
+
 section Discrete
 
 /-! ### Discrete Huber pairs
@@ -322,17 +416,10 @@ private theorem isFormallyUnramified_ofDiscrete_algebraMap_iff [Algebra A B] :
       (g₁ := Hom.ofDiscrete f₁.toRingHom) (g₂ := Hom.ofDiscrete f₂.toRingHom)
       (Hom.ext (by ext; simp)) (Hom.ext (RingHom.ext fun b ↦ by simpa using AlgHom.congr_fun hf b))
     exact AlgHom.ext fun b ↦ by simpa using congr(($this).toRingHom b)
-  · intro C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂
-    let _ := (g₁.toRingHom.comp (algebraMap A B)).toAlgebra
-    have hg (x : A) : g₂.toRingHom (algebraMap A B x) = algebraMap A C x := by
-      rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-      simpa using congr(($h₁).toRingHom x).symm
-    have := h I hI (a₁ := { toRingHom := g₁.toRingHom, commutes' := fun _ ↦ rfl })
-      (a₂ := { toRingHom := g₂.toRingHom, commutes' := hg })
-      (AlgHom.ext fun b ↦ by simpa using congr(($h₂).toRingHom b))
-    exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun this b)
+  · refine isFormallyUnramified_of_formallyUnramified ?_
+    simpa using RingHom.formallyUnramified_algebraMap.mpr
+      (Algebra.FormallyUnramified.iff_comp_injective.mpr h)
 
-/-- On discrete Huber pairs, formal smoothness is Mathlib's `Algebra.FormallySmooth`. -/
 private theorem isFormallySmooth_ofDiscrete_algebraMap_iff [Algebra A B] :
     (Hom.ofDiscrete (algebraMap A B)).IsFormallySmooth ↔ Algebra.FormallySmooth A B := by
   rw [Algebra.FormallySmooth.iff_comp_surjective]
