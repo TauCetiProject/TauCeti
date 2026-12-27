@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Etale.Kaehler
 import TauCeti.RingTheory.Derivation.Retraction
@@ -195,7 +194,7 @@ theorem span_range_extendOfFormallyEtale_eq_top [Module.Flat S T]
     Submodule.span T (Set.range fun D : Derivation R S S ↦
       ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ :=
   span_range_extendOfFormallyEtale_eq_top_of_surjective
-    (dualTensorHom_bijective_of_finitePresentation_of_flat Ω[S⁄R] T).surjective
+    (TauCeti.dualTensorHom_bijective_of_finitePresentation_of_flat Ω[S⁄R] T).surjective
 
 /-- If `Ω[S⁄R]` is finite projective, the extensions to a formally étale `S`-algebra `T` of the
 `R`-derivations of `S` span the `R`-derivations of `T` over `T` (without assuming flatness). -/
@@ -203,7 +202,7 @@ theorem span_range_extendOfFormallyEtale_eq_top_of_projective [Module.Finite S �
     [Module.Projective S Ω[S⁄R]] :
     Submodule.span T (Set.range fun D : Derivation R S S ↦
       ((Algebra.linearMap S T).compDer D).extendOfFormallyEtale T) = ⊤ :=
-  span_range_extendOfFormallyEtale_eq_top_of_surjective (dualTensorHomEquiv S Ω[S⁄R] T).surjective
+  span_range_extendOfFormallyEtale_eq_top_of_surjective dualTensorHom_bijective.surjective
 
 end Etale
 

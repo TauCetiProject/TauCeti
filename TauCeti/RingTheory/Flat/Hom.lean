@@ -21,7 +21,7 @@ For every `R`-module `Q`, the canonical map `P ⊗[R] (M →ₗ[R] Q) → (M →
 `M` and an arbitrary `P` (`TensorProduct.lTensorHomEquivHomLTensor`), and the analogous statement
 for scalar extension along a flat algebra (`Module.FinitePresentation.isBaseChange_map`).
 Specializing to `Q = R` yields bijectivity of `dualTensorHom R M N` for finitely presented `M`
-and flat `N` (`dualTensorHom_bijective_of_finitePresentation_of_flat`).
+and flat `N` (`TauCeti.dualTensorHom_bijective_of_finitePresentation_of_flat`).
 
 A finite presentation `R^k → R^m → M → 0` gives left exact sequences
 `0 → Hom(M, Q) → Hom(R^m, Q) → Hom(R^k, Q)`, which stay left exact after tensoring with the flat
@@ -80,7 +80,7 @@ end TensorProduct
 open scoped TensorProduct in
 /-- For a finitely presented module `M` and a flat module `N`, the canonical map
 `Module.Dual R M ⊗[R] N → (M →ₗ[R] N)` (`dualTensorHom R M N`) is bijective. -/
-theorem dualTensorHom_bijective_of_finitePresentation_of_flat {R : Type*} [CommRing R]
+theorem TauCeti.dualTensorHom_bijective_of_finitePresentation_of_flat {R : Type*} [CommRing R]
     (M N : Type*) [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [Module.FinitePresentation R M] [Module.Flat R N] :
     Function.Bijective (dualTensorHom R M N) := by
