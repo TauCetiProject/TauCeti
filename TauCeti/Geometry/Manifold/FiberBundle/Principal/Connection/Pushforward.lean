@@ -335,7 +335,7 @@ omit hφ hfφ in
 theorem pushforwardForm_id
     (hid : ContMDiff (IB.prod IG) (IB.prod IG) ∞
       (fiberwiseMap (F := G) (F' := G) fun b ↦ (id : P b → P b))) :
-    PrincipalBundle.pushforwardForm IG IG (fun b ↦ id) hid (MonoidHom.id G) A = A := by
+    PrincipalBundle.pushforwardForm IG IG (fun _ ↦ id) hid (MonoidHom.id G) A = A := by
   refine (hA.eq_pushforwardForm contMDiff_id (fun _ _ _ ↦ rfl) hA ?_).symm
   have hd : (MonoidHom.id G).groupLieAlgebraMap IG IG = ContinuousLinearMap.id ℝ EG := by
     rw [MonoidHom.groupLieAlgebraMap_id]
