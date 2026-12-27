@@ -5,11 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
 
 /-!
-# Distant vertical integrals in Perron inversion
+# Vertical integrals in Perron inversion
+
+On a vertical edge `Re s = c ≠ 0` the mass of the single Perron kernel up to
+height `T` is exactly `2 x^c arsinh (T / |c|)`. This grows only logarithmically
+in the height, allowing the contour to reach `T = x` in a zero-free half-plane.
 
 In the subtracted Perron contour for an interval `(a, b]`, the distant left edge vanishes
 when both endpoints are at least one and the multiplier is sublinear on the edge.
@@ -31,6 +39,82 @@ open Complex Filter MeasureTheory Set
 open scoped Interval NNReal Topology
 
 namespace TauCeti
+
+/-- The exact mass of the Perron kernel between ordinates `-T` and `T` on any
+vertical line off the imaginary axis. The integral is oriented when `T < 0`. -/
+theorem integral_norm_perronIntegrand {x c : ℝ} (hx : 0 ≤ x) (hc : c ≠ 0) (T : ℝ) :
+    (∫ t in -T..T, ‖perronIntegrand x c t‖) = 2 * x ^ c * Real.arsinh (T / |c|) := by
+  obtain rfl | hx := hx.eq_or_lt
+  · simp [perronIntegrand_zero, Real.zero_rpow hc]
+  have hc₀ := abs_pos.mpr hc
+  have hd (t : ℝ) : HasDerivAt (fun u : ℝ ↦ Real.arsinh (u / |c|))
+      (Real.sqrt (c ^ 2 + t ^ 2))⁻¹ t := by
+    have he : 1 + (t / |c|) ^ 2 = (c ^ 2 + t ^ 2) / |c| ^ 2 := by
+      rw [div_pow, sq_abs]
+      field_simp
+    convert ((hasDerivAt_id' t).div_const |c|).arsinh using 1
+    rw [he, Real.sqrt_div (by positivity), Real.sqrt_sq hc₀.le, smul_eq_mul]
+    field_simp
+  have hcont : Continuous (fun t : ℝ ↦ (Real.sqrt (c ^ 2 + t ^ 2))⁻¹) :=
+    (by fun_prop : Continuous (fun t : ℝ ↦ Real.sqrt (c ^ 2 + t ^ 2))).inv₀
+      fun t ↦ (Real.sqrt_pos.2 (by positivity)).ne'
+  simp_rw [norm_perronIntegrand hx, div_eq_mul_inv (x ^ c)]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ ↦ hd t) (hcont.intervalIntegrable _ _), neg_div, Real.arsinh_neg]
+  ring
+
+/-- A bounded multiplier costs its uniform bound times the exact vertical kernel mass. -/
+theorem norm_integral_mul_perronIntegrand_le {F : ℂ → ℂ} {x c T M : ℝ}
+    (hx : 0 ≤ x) (hc : c ≠ 0) (hT : 0 ≤ T)
+    (hM : ∀ t ∈ Icc (-T) T, ‖F (c + t * I)‖ ≤ M) :
+    ‖∫ t in -T..T, F (c + t * I) * perronIntegrand x c t‖ ≤
+      M * (2 * x ^ c * Real.arsinh (T / |c|)) := by
+  rw [← integral_norm_perronIntegrand hx hc, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le (neg_le_self hT)
+    (Eventually.of_forall fun t ht ↦ ?_) ?_
+  · rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (hM t ⟨ht.1.le, ht.2⟩) (norm_nonneg _)
+  · obtain rfl | hx := hx.eq_or_lt
+    · simp [perronIntegrand_zero]
+    exact ((continuous_perronIntegrand hx.ne' hc).norm.const_mul M).intervalIntegrable _ _
+
+/-- Shift a Perron integral between two positive abscissae. Only the horizontal
+edges are charged, so the bound has no factor measuring the length of the vertical
+edges. The right endpoint supplies the power of `x`. -/
+theorem norm_integral_mul_perronIntegrand_sub_le_of_differentiableOn
+    {F : ℂ → ℂ} {x σ c T M : ℝ} (hx : 1 < x) (hσ : 0 < σ) (hσc : σ ≤ c) (hT : 0 < T)
+    (hd : DifferentiableOn ℂ F (Icc σ c ×ℂ Icc (-T) T))
+    (hM : ∀ s : ℂ, s.re ∈ Icc σ c → |s.im| = T → ‖F s‖ ≤ M) :
+    ‖(∫ t in -T..T, F (c + t * I) * perronIntegrand x c t) -
+      ∫ t in -T..T, F (σ + t * I) * perronIntegrand x σ t‖ ≤
+      2 * (M / T * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2))) := by
+  let G (s : ℂ) := F s * ((x : ℂ) ^ s / s)
+  have hdG : DifferentiableOn ℂ G (Icc σ c ×ℂ Icc (-T) T) := by
+    have hp := differentiable_id.const_cpow
+      (Or.inl (ofReal_ne_zero.mpr (zero_lt_one.trans hx).ne'))
+    refine hd.mul (hp.differentiableOn.div differentiableOn_id fun s hs he ↦ ?_)
+    exact hσ.not_ge ((mem_reProdIm.mp hs).1.1.trans_eq (by simp [he]))
+  have hb {t : ℝ} (ht : |t| = T) :
+      ‖∫ u in σ..c, G (u + t * I)‖ ≤
+        M / T * (x ^ c * ((Real.log x)⁻¹ + (Real.log x)⁻¹ ^ 2)) := by
+    refine norm_intervalIntegral_mul_cpow_div_le (f := F) hx hσc fun u hu ↦ ?_
+    let s := (u : ℂ) + t * I
+    have hs : |s.im| = T := by simpa [s] using ht
+    have h := hM s (by simpa [s] using hu) hs
+    rw [norm_div]
+    exact (div_le_div₀ ((norm_nonneg _).trans h) h hT
+      (hs.symm.le.trans (abs_im_le_norm s))).trans
+        (le_mul_of_one_le_right (div_nonneg ((norm_nonneg _).trans h) hT.le) (by linarith [hu.2]))
+  have hrect := integral_boundary_rect_eq_zero_of_differentiableOn G ⟨σ, -T⟩ ⟨c, T⟩
+    (by simpa [uIcc_of_le hσc, uIcc_of_le (neg_le_self hT.le)] using hdG)
+  have he : I * ((∫ t in -T..T, G (c + t * I)) - ∫ t in -T..T, G (σ + t * I)) =
+      (∫ u in σ..c, G (u + T * I)) - ∫ u in σ..c, G (u + (-T) * I) := by
+    simp only [smul_eq_mul, ofReal_neg] at hrect
+    linear_combination hrect
+  simp_rw [perronIntegrand_def]
+  rw [← one_mul ‖_‖, ← norm_I, ← norm_mul, he, two_mul]
+  exact (norm_sub_le ..).trans (add_le_add (hb (abs_of_pos hT))
+    (by simpa only [ofReal_neg] using hb (t := -T) (by rw [abs_neg, abs_of_pos hT])))
 
 /-- Let `x ≥ 0` and `0 < T ≤ H`, let the product of `F` and the Perron integrand on the line
 `Re s = c` be interval integrable over `(-H)..H`, and let `F` be bounded by `B` in modulus at
