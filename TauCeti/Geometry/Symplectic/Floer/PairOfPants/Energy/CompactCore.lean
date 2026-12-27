@@ -273,7 +273,7 @@ theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPertur
               (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ (∑ q, B q) + C := by
   obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
+    hω.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
       hA hD hQ hU hDU hcore hs ht
   refine ⟨C, hC, fun p hp u hu huQ x hx hE harea ↦ ?_⟩
   have hι : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 1
@@ -282,11 +282,8 @@ theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPertur
   have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_add (δs := δs p) (δt := δt p) hH hHs hB
     (hδs.comp hι)
-    (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp) hu hx hE harea, hsub, abs_neg,
-    ← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
-      (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
-  exact (eNorm_integral_le_lintegral_eNorm _).trans
-    ((setLIntegral_le_lintegral _ _).trans (hbound p hp u huQ))
+    (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp) hu hx hE harea, hsub, abs_neg]
+  exact hbound p hp u huQ
 
 /-- **The energy of solutions with core perturbations over parts of `S`, for a manifold target.**
 Under the hypotheses of

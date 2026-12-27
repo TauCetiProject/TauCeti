@@ -52,6 +52,8 @@ symplectic vector space target is its specialization to the constant form
 * `exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the namespace
   `SmoothTwoForm.IsNondegenerate` for a manifold target and in `SymplecticForm` for a vector-space
   target: the uniform bound for a compact family of core perturbations.
+* `exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le`, in the namespace
+  `SmoothTwoForm.IsNondegenerate`: the resulting uniform bound on the integral of the curvature.
 
 ## References
 
@@ -265,6 +267,38 @@ theorem IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsP
   rw [ENNReal.ofReal_add (Finset.sum_nonneg fun q _ ↦ (abs_nonneg _).trans (hB q 0 (u 0))) hC]
   exact (ω.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB
     hD.isClosed hU hDU hcore (hs p hp) (ht p hp) u).trans (add_le_add le_rfl (hbound p hp u hu))
+
+/-- **The integrated curvature of core perturbations is bounded, uniformly over a compact family.**
+Under the hypotheses of
+`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le` there
+is a constant `C ≥ 0` such that, for every `p ∈ A` and every map `u` which sends `D` into `Q`, the
+integral over `S` of the curvature of the perturbed datum along `u` is at most `B₀ + B₁ + B_∞ + C`
+in absolute value. -/
+theorem IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun q : (N × (ℝ × ℝ)) × M ↦ δs q.1.1 q.1.2 q.2))
+    (hδt : ContMDiff ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
+      (fun q : (N × (ℝ × ℝ)) × M ↦ δt q.1.1 q.1.2 q.2))
+    {A : Set N} {D U : Set (ℝ × ℝ)} {Q : Set M}
+    (hA : IsCompact A) (hD : IsCompact D) (hQ : IsCompact Q) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ q : Puncture, (positiveEndCoord q z).1 ≤ 1)
+    (hs : ∀ p ∈ A, ∀ z ∉ D, δs p z = 0) (ht : ∀ p ∈ A, ∀ z ∉ D, δt p z = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ A, ∀ u : ℝ × ℝ → M, (∀ z ∈ D, u z ∈ Q) →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
+          δt p z x) z (u z)| ≤ (∑ q, B q) + C := by
+  obtain ⟨C, hC, hbound⟩ :=
+    hω.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
+      hA hD hQ hU hDU hcore hs ht
+  refine ⟨C, hC, fun p hp u hu ↦ ?_⟩
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
+    (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans
+    ((setLIntegral_le_lintegral _ _).trans (hbound p hp u hu))
 
 end TauCeti.SmoothTwoForm
 
