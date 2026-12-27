@@ -236,12 +236,14 @@ theorem measurable_duhamelIntegrand (hp : Measurable (Function.uncurry p))
   exact Measurable.ite hs (h1.mul h2) measurable_const
 
 /-- The Duhamel integrand of a measurable function is measurable in the integration variables. -/
+@[fun_prop]
 theorem measurable_duhamelIntegrand_right {f : X × ℝ → ℝ} (hp : Measurable (Function.uncurry p))
     (hf : Measurable f) (z : X × ℝ) : Measurable (duhamelIntegrand p f z) :=
   (measurable_duhamelIntegrand (u := fun z' (_ : Unit) ↦ f z') hp (hf.comp measurable_fst)).comp
     (f := fun q : ℝ × X ↦ (z, q, ())) (by fun_prop)
 
 /-- The Duhamel integral of a measurable function is measurable. -/
+@[fun_prop]
 theorem measurable_duhamelIntegral {f : X × ℝ → ℝ} (hp : Measurable (Function.uncurry p))
     (hf : Measurable f) (z : X × ℝ) : Measurable (duhamelIntegral p f z) := by
   simp only [funext (duhamelIntegral_eq_integral_duhamelIntegrand p f z)]
@@ -249,6 +251,7 @@ theorem measurable_duhamelIntegral {f : X × ℝ → ℝ} (hp : Measurable (Func
     hf z).stronglyMeasurable.integral_prod_left'.measurable
 
 /-- The flow of a measure is measurable. -/
+@[fun_prop]
 theorem measurable_kernelFlow (hp : Measurable (Function.uncurry p)) (ς : Measure X) [SFinite ς] :
     Measurable (kernelFlow p ς) := by
   rw [funext (kernelFlow_def p ς)]
@@ -290,7 +293,7 @@ theorem memLp_two_duhamelIntegral_kernelFlow (hp : Measurable (Function.uncurry 
     MemLp (duhamelIntegral p (kernelFlow p ς) z) 2 ρ := by
   have hm : Measurable fun a : X × ℝ ↦ p (z.2 - a.2) (z.1 - a.1) * kernelFlow p ς (a.1, a.2) :=
     (hp.comp (f := fun a : X × ℝ ↦ (z.2 - a.2, z.1 - a.1)) (by fun_prop)).mul
-      ((measurable_kernelFlow hp ς).comp (by fun_prop))
+      (by fun_prop)
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, funext (duhamelIntegral_def p _ z)]
   calc _ ≤ ∫⁻ s in Ioo 0 z.2,
         eLpNorm (fun y ↦ p (z.2 - s) (z.1 - y) * kernelFlow p ς (y, s)) 2 ρ :=
@@ -309,7 +312,7 @@ theorem memLp_two_duhamelIntegrand_kernelFlow (hp : Measurable (Function.uncurry
     (hN : ∀ s ∈ Ioo 0 z.2, ∀ w, ∫⁻ y, ‖p (z.2 - s) (z.1 - y) * p s (y - w)‖ₑ ^ 2 ∂ρ ≤ N s)
     (hN' : ∫⁻ s in Ioo 0 z.2, N s ≠ ∞) :
     MemLp (duhamelIntegrand p (kernelFlow p ς) z) 2 ((volume : Measure ℝ).prod ρ) := by
-  have hm := measurable_duhamelIntegrand_right hp (measurable_kernelFlow hp ς) z
+  have hm : Measurable (duhamelIntegrand p (kernelFlow p ς) z) := by fun_prop
   rw [hm.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top,
     lintegral_prod _ (hm.eNorm.pow_const 2).aemeasurable]
   calc _ ≤ ∫⁻ s in Ioo 0 z.2, (N s ^ (1 / 2 : ℝ) * ς univ) ^ 2 := by
@@ -321,7 +324,7 @@ theorem memLp_two_duhamelIntegrand_kernelFlow (hp : Measurable (Function.uncurry
           · gcongr
             exact eLpNorm_mul_kernelFlow_le hp (hN s hs)
           · exact ((hp.comp (f := fun y ↦ (z.2 - s, z.1 - y)) (by fun_prop)).mul
-              ((measurable_kernelFlow hp ς).comp (by fun_prop))).aestronglyMeasurable
+              (by fun_prop)).aestronglyMeasurable
         · simp [hs]
     _ < ∞ := by
         have hsq (a : ℝ≥0∞) : (a ^ (1 / 2 : ℝ)) ^ 2 = a := by

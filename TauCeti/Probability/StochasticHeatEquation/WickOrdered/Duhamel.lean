@@ -108,9 +108,9 @@ theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelInteg
       MemLp (duhamelIntegrand p (kernelFlow p ς) z) 2 ((volume : Measure ℝ).prod ρ)) :
     IsWickMildSolution P W b (ρ.prod (volume.restrict (Ioc 0 T))) (duhamelIntegrand p) 0
       (kernelFlow p ς) fun z _ ↦ kernelFlow p ς z :=
-  hW.isWickMildSolution_coupling_zero hb (measurable_kernelFlow hp ς)
+  hW.isWickMildSolution_coupling_zero hb (by fun_prop)
     (integrable_kernelFlow hp hC ς)
-    (.of_forall (measurable_duhamelIntegrand_right hp (measurable_kernelFlow hp ς)))
+    (.of_forall fun _ ↦ by fun_prop)
     (ae_integrable_duhamelIntegrand_kernelFlow hp hC) hL2
 
 /-- **The equation without noise, for noise in space.** For `β = 0` the flow of a finite measure is
@@ -125,9 +125,9 @@ theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelInteg
       MemLp (duhamelIntegral p (kernelFlow p ς) z) 2 ρ) :
     IsWickMildSolution P W b (ρ.prod (volume.restrict (Ioc 0 T))) (duhamelIntegral p) 0
       (kernelFlow p ς) fun z _ ↦ kernelFlow p ς z :=
-  hW.isWickMildSolution_coupling_zero hb (measurable_kernelFlow hp ς)
+  hW.isWickMildSolution_coupling_zero hb (by fun_prop)
     (integrable_kernelFlow hp hC ς)
-    (.of_forall (measurable_duhamelIntegral hp (measurable_kernelFlow hp ς)))
+    (.of_forall fun _ ↦ by fun_prop)
     (ae_integrable_duhamelIntegral_kernelFlow hp hC) hL2
 
 end TauCeti.WickOrdered
