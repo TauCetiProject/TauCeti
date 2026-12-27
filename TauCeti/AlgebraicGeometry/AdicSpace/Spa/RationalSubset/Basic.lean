@@ -338,6 +338,13 @@ theorem mem_spaBasicOpen {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa
     v ∈ spaBasicOpen Aplus T s ↔ (v : Spv A) ∈ rationalSubset Aplus T s :=
   Iff.rfl
 
+/-- **Membership in `spaBasicOpen` by inequalities**: `v ∈ R(T/s)` exactly when `v(t) ≤ v(s)` for
+every `t ∈ T` and `v(s) ≠ 0`. -/
+theorem mem_spaBasicOpen_iff_vle {Aplus : Subring A} {T : Finset A} {s : A} {v : ↥(spa Aplus)} :
+    v ∈ spaBasicOpen Aplus T s ↔
+      (∀ t ∈ T, (v : Spv A).toValuativeRel.vle t s) ∧ ¬ (v : Spv A).toValuativeRel.vle s 0 := by
+  simp only [mem_spaBasicOpen, mem_rationalSubset_iff, v.property, true_and]
+
 /-- The basic open `R({1}/1)` is the whole adic spectrum `⊤`. -/
 @[simp]
 theorem spaBasicOpen_singleton_one (Aplus : Subring A) :
