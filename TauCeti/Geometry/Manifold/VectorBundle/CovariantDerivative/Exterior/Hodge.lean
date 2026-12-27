@@ -48,6 +48,19 @@ noncomputable section
 open Bundle Module MeasureTheory TauCeti
 open scoped ContDiff Manifold RealInnerProductSpace
 
+/-- A smooth Riemannian metric on the tangent bundle is of class `C¹`. This is an instance of
+`IsContMDiffRiemannianBundle.of_le`; as a local instance it shortcuts the search for the `C¹` metric
+needed by `leviCivitaConnection`, which otherwise exceeds its limit. -/
+theorem IsContMDiffRiemannianBundle.tangentOneOfInfty {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+    [VectorBundle ℝ E (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+  of_le (n := ∞) (by exact_mod_cast le_top)
+
 namespace CovariantDerivative
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -57,16 +70,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-local instance instIsContinuousRiemannianBundleTangentSpaceExteriorHodge :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceExteriorHodge :
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 

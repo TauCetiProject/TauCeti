@@ -131,10 +131,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     fun x : M ↦ (TangentSpace I x →L[ℝ] V x) →L[ℝ] (TangentSpace I x →L[ℝ] V x) →L[ℝ]
       TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯)
 
-local instance instIsContinuousRiemannianBundleTangentSpaceCoulombZeroLocus :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **The zero locus in the thickening.** A one-form `α` solves `∇* α = 0` and
 `d_∇ α + Q (α, α) = 0` if and only if it lies in the thickening and `Q (α, α)` is `L²`-orthogonal to
@@ -175,16 +172,8 @@ variable {κ : Type*} [Fintype κ]
   {cov : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) F V}
   [ContMDiffCovariantDerivative cov ∞]
 
-local instance instIsContinuousRiemannianBundleTangentSpaceCoulombKuranishi :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceCoulombKuranishi :
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 

@@ -130,10 +130,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
 
-local instance instIsContinuousRiemannianBundleTangentSpaceAssociatedZeroLocus :
-    IsContinuousRiemannianBundle EB (fun x : M ↦ TangentSpace IB x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := IB) (n := ∞) (F := EB) (V := fun x : M ↦ TangentSpace IB x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /- The quadratic term `(a, b) ↦ ½ [a ∧ b]` of the curvature, on `ad(P)`-valued one-forms. -/
 local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)
@@ -186,16 +183,8 @@ variable {κ : Type*} [Fintype κ]
   {Θ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1}
   (hΘ : IsConnectionForm Θ)
 
-local instance instIsContinuousRiemannianBundleTangentSpaceAssociatedKuranishi :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-local instance instIsContMDiffRiemannianBundleOneTangentSpaceAssociatedKuranishi :
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+  IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
