@@ -34,9 +34,9 @@ No flatness of `s` and `t` is needed for this equivalence of categories.
   cocones under the groupoid, without any representability assumption.
 * `TauCeti.AlgebraicGeometry.Stacks.QCoh.presentationEquiv`: quasi-coherent modules on `X ≃ [U/V]`
   are quasi-coherent modules on `U` with descent data.
-* `TauCeti.AlgebraicGeometry.Stacks.QCoh.presentationEquiv_functor_obj_obj`: the quasi-coherent
+* `TauCeti.AlgebraicGeometry.Stacks.QCoh.presentationEquiv_functor_comp_forget`: the quasi-coherent
   module on `U` underlying the descent datum of `F` is the value of `F` at the object of `X(U)`
-  given by `U ⟶ [U/V] ≃ X`.
+  given by `U ⟶ [U/V] ≃ X`, as an equality of functors in `F`.
 
 ## References
 
@@ -80,13 +80,16 @@ def quotientEquiv : QCoh X ≌ GroupoidObject.Cocone.{u + 1} 𝒢 qcohPseudofunc
   (p.equivalenceOfIsEquivalence.precompEquivalence qcohPseudofunctor.{u}).trans
     (Stack.quotient.coconeEquivalence Scheme.fppfTopology 𝒢 qcohPseudofunctor.{u})
 
-/-- The cocone of a quasi-coherent module `F` on `X ≃ [U/R]` is that of the restriction of `F` along
-the morphism from the prestack of `𝒢`. -/
+/-- The functor of `quotientEquiv` sends a quasi-coherent module on `X ≃ [U/R]` to the cocone of its
+restriction along the morphism from the prestack of `𝒢`, and a morphism to its restriction. -/
 @[simp]
-lemma quotientEquiv_functor_obj (F : QCoh X) :
-    (quotientEquiv p).functor.obj F = GroupoidObject.Cocone.ofStrongTrans
-      (Stack.quotient.unit Scheme.fppfTopology 𝒢 ≫ p ≫ F) :=
-  Stack.quotient.coconeEquivalence_functor_obj Scheme.fppfTopology (p ≫ F)
+lemma quotientEquiv_functor :
+    (quotientEquiv p).functor =
+      precomp qcohPseudofunctor.{u} p ⋙
+        precomp qcohPseudofunctor.{u} (Stack.quotient.unit Scheme.fppfTopology 𝒢) ⋙
+          GroupoidObject.Cocone.ofStrongTransFunctor 𝒢 qcohPseudofunctor.{u} :=
+  congrArg (precomp qcohPseudofunctor.{u} p ⋙ ·)
+    (Stack.quotient.coconeEquivalence_functor Scheme.fppfTopology)
 
 variable {U V : Scheme.{u}} (hX : 𝒢.X.RepresentableBy U) (hR : 𝒢.R.RepresentableBy V)
 
@@ -97,25 +100,25 @@ variable {U V : Scheme.{u}} (hX : 𝒢.X.RepresentableBy U) (hR : 𝒢.R.Represe
 def presentationEquiv : QCoh X ≌ QuasicoherentDescentDatum hX hR :=
   (quotientEquiv p).trans (GroupoidObject.Cocone.toDescentDatum hX hR _).asEquivalence
 
-/-- The descent datum of a quasi-coherent module on `X ≃ [U/V]` is that of its cocone. -/
-lemma presentationEquiv_functor_obj (F : QCoh X) :
-    (presentationEquiv p hX hR).functor.obj F =
-      (GroupoidObject.Cocone.toDescentDatum hX hR _).obj ((quotientEquiv p).functor.obj F) :=
+/-- The functor of `presentationEquiv` sends a quasi-coherent module on `X ≃ [U/V]` to the descent
+datum of its cocone. -/
+lemma presentationEquiv_functor :
+    (presentationEquiv p hX hR).functor =
+      (quotientEquiv p).functor ⋙ GroupoidObject.Cocone.toDescentDatum hX hR _ :=
   (rfl)
 
 /-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
-`X ≃ [U/V]` is the value of `F` at the object of `X(U)` given by `U ⟶ [U/V] ≃ X`. -/
-lemma presentationEquiv_functor_obj_obj (F : QCoh X) :
-    ((presentationEquiv p hX hR).functor.obj F).obj =
-      (F.value U).obj (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app
-        (.mk (op U))).toFunctor.obj
-          ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
-  rw [presentationEquiv_functor_obj, quotientEquiv_functor_obj,
-    GroupoidObject.Cocone.toDescentDatum_obj, GroupoidObject.Cocone.toDescentDatumObj_obj,
-    GroupoidObject.Cocone.ofStrongTrans_hom, Stack.quotient.π_def]
-  -- Both sides are the value of `F` at the image of the universal section under `ofObjects 𝒢`,
-  -- `unit` and `p`: `value` is the component of `F`, and the components of a composite of strong
-  -- transformations are the composites of the components, by definition.
+`X ≃ [U/V]` is the value of `F` at the object of `X(U)` given by `U ⟶ [U/V] ≃ X`, and the morphism
+underlying the image of a morphism `φ` is the value of `φ` at this object. -/
+lemma presentationEquiv_functor_comp_forget :
+    (presentationEquiv p hX hR).functor ⋙ GroupoidObject.DescentDatum.forget hX hR _ =
+      evaluation (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app (.mk (op U))).toFunctor.obj
+        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
+  rw [presentationEquiv_functor, quotientEquiv_functor, Stack.quotient.π_def]
+  -- Both sides are evaluation at the image of the universal section under `ofObjects 𝒢`, `unit` and
+  -- `p`: `value` and `valueMap` are the components of strong transformations and of modifications,
+  -- and the components of a composite of strong transformations are the composites of the
+  -- components, by definition.
   rfl
 
 end QCoh

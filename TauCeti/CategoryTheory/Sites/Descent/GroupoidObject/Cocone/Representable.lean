@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.Yoneda
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.Representable
 
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
@@ -16,9 +17,10 @@ import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 Let `G = (X, R, s, t, e, c, i)` be a groupoid object in presheaves of sets on a category `C`, and
 suppose that `X` and `R` are represented by objects `U` and `V` of `C`. The source and the target
 are then morphisms `s t : V ⟶ U`, and composition is a law on the pairs of morphisms
-`f g : T ⟶ V` with `t ∘ f = s ∘ g`. For a pseudofunctor `H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat`, a
-*descent datum* for `G` with values in `H` is an object `M` of `H(U)` with an isomorphism
-`φ : s^* M ≅ t^* M` in `H(V)` that satisfies the cocycle condition
+`f g : T ⟶ V` with `t ∘ f = s ∘ g`
+(`TauCeti.CategoryTheory.Sites.GroupoidObject.Representable`). For a pseudofunctor
+`H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat`, a *descent datum* for `G` with values in `H` is an object `M` of
+`H(U)` with an isomorphism `φ : s^* M ≅ t^* M` in `H(V)` that satisfies the cocycle condition
 `(c f g)^* φ = f^* φ ≫ g^* φ` for all composable `f g : T ⟶ V`. For schemes and quasi-coherent
 modules these are the quasi-coherent modules on the groupoid scheme `(U, V, s, t, c)`.
 
@@ -29,10 +31,6 @@ of cocones to the category of descent data.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.GroupoidObject.sourceHom`,
-  `TauCeti.CategoryTheory.GroupoidObject.targetHom` and
-  `TauCeti.CategoryTheory.GroupoidObject.compHom`: the structure morphisms on the representing
-  objects.
 * `TauCeti.CategoryTheory.GroupoidObject.DescentDatum`: the category of descent data.
 * `TauCeti.CategoryTheory.GroupoidObject.Cocone.toDescentDatum`: evaluation of cocones at the
   universal sections, an equivalence of categories by
@@ -55,73 +53,6 @@ namespace TauCeti.CategoryTheory.GroupoidObject
 
 variable {C : Type u} [Category.{v} C] {G : GroupoidObject.{v} C} {U V : C}
   (hX : G.X.RepresentableBy U) (hR : G.R.RepresentableBy V)
-
-section StructureMorphisms
-
-/-- The source, as a morphism between the objects representing the arrows and the objects of `G`. -/
-def sourceHom : V ⟶ U :=
-  hX.homEquiv.symm (G.s.app _ (hR.homEquiv (𝟙 V)))
-
-/-- The target, as a morphism between the objects representing the arrows and the objects of `G`. -/
-def targetHom : V ⟶ U :=
-  hX.homEquiv.symm (G.t.app _ (hR.homEquiv (𝟙 V)))
-
-/-- Composition with `sourceHom` gives the source of an arrow. -/
-@[simp]
-lemma homEquiv_comp_sourceHom {T : C} (f : T ⟶ V) :
-    hX.homEquiv (f ≫ sourceHom hX hR) = G.s.app _ (hR.homEquiv f) := by
-  rw [hX.homEquiv_comp, sourceHom, Equiv.apply_symm_apply, hR.homEquiv_eq f]
-  exact (NatTrans.naturality_apply G.s f.op _).symm
-
-/-- Composition with `targetHom` gives the target of an arrow. -/
-@[simp]
-lemma homEquiv_comp_targetHom {T : C} (f : T ⟶ V) :
-    hX.homEquiv (f ≫ targetHom hX hR) = G.t.app _ (hR.homEquiv f) := by
-  rw [hX.homEquiv_comp, targetHom, Equiv.apply_symm_apply, hR.homEquiv_eq f]
-  exact (NatTrans.naturality_apply G.t f.op _).symm
-
-/-- `sourceHom` classifies the source of the universal arrow. -/
-@[simp]
-lemma homEquiv_sourceHom : hX.homEquiv (sourceHom hX hR) = G.s.app _ (hR.homEquiv (𝟙 V)) := by
-  rw [sourceHom, Equiv.apply_symm_apply]
-
-/-- `targetHom` classifies the target of the universal arrow. -/
-@[simp]
-lemma homEquiv_targetHom : hX.homEquiv (targetHom hX hR) = G.t.app _ (hR.homEquiv (𝟙 V)) := by
-  rw [targetHom, Equiv.apply_symm_apply]
-
-/-- Morphisms `f g : T ⟶ V` are composable if and only if the arrows which they classify are. -/
-lemma comp_targetHom_eq_comp_sourceHom_iff {T : C} (f g : T ⟶ V) :
-    f ≫ targetHom hX hR = g ≫ sourceHom hX hR ↔
-      G.t.app _ (hR.homEquiv f) = G.s.app _ (hR.homEquiv g) := by
-  rw [← homEquiv_comp_targetHom hX hR, ← homEquiv_comp_sourceHom hX hR,
-    hX.homEquiv.injective.eq_iff]
-
-/-- The composition of `G`, on morphisms to the object representing the arrows. -/
-def compHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) : T ⟶ V :=
-  hR.homEquiv.symm (G.c (hR.homEquiv f) (hR.homEquiv g)
-    ((comp_targetHom_eq_comp_sourceHom_iff hX hR f g).1 h))
-
-/-- `compHom` classifies the composite of arrows. -/
-@[simp]
-lemma homEquiv_compHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) :
-    hR.homEquiv (compHom hX hR f g h) = G.c (hR.homEquiv f) (hR.homEquiv g)
-      ((comp_targetHom_eq_comp_sourceHom_iff hX hR f g).1 h) := by
-  rw [compHom, Equiv.apply_symm_apply]
-
-/-- The source of a composite is the source of its first arrow. -/
-@[reassoc (attr := simp)]
-lemma compHom_sourceHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) :
-    compHom hX hR f g h ≫ sourceHom hX hR = f ≫ sourceHom hX hR :=
-  hX.homEquiv.injective (by simp)
-
-/-- The target of a composite is the target of its second arrow. -/
-@[reassoc (attr := simp)]
-lemma compHom_targetHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) :
-    compHom hX hR f g h ≫ targetHom hX hR = g ≫ targetHom hX hR :=
-  hX.homEquiv.injective (by simp)
-
-end StructureMorphisms
 
 /-- **Descent data for a representable groupoid**: an object `M` of the fibre `H(U)` over the object
 representing the presheaf of objects of `G`, with an isomorphism `φ : s^* M ≅ t^* M` over the object
@@ -337,16 +268,6 @@ noncomputable def toDescentDatumObj (c : Cocone.{w'} G H) : DescentDatum.{w'} hX
 section Hom
 
 variable {c c' : Cocone.{w'} G H} (M : c.hom ⟶ c'.hom)
-
-/-- Compatibility of a modification with the images of an arrow `r`, regarded as an arrow between
-given sections, is compatibility with the components at `r`. -/
-lemma arrowApp_comp_modApp_iff {a : LocallyDiscrete Cᵒᵖ} (r : G.R.obj a.as) {x y : G.X.obj a.as}
-    (hs : G.s.app a.as r = x) (ht : G.t.app a.as r = y) :
-    arrowApp c.iso.hom r hs ht ≫ modApp M y = modApp M x ≫ arrowApp c'.iso.hom r hs ht ↔
-      cellApp c.iso.hom r ≫ modApp M (G.t.app a.as r) =
-        modApp M (G.s.app a.as r) ≫ cellApp c'.iso.hom r := by
-  subst hs ht
-  rw [arrowApp_rfl, arrowApp_rfl]
 
 /-- A modification is compatible with the isomorphisms of the descent data of two cocones if and
 only if it is compatible with their components at the universal arrow. -/

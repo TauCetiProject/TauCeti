@@ -197,6 +197,12 @@ lemma precompCompEvaluationIso_hom_app (α : Q ⟶ P) (x : Q.obj a.as) (h : ofPr
     (precompCompEvaluationIso H α x).hom.app h = 𝟙 _ :=
   (rfl)
 
+/-- The components of the inverse of `precompCompEvaluationIso` are identities. -/
+@[simp]
+lemma precompCompEvaluationIso_inv_app (α : Q ⟶ P) (x : Q.obj a.as) (h : ofPresheaf.{w'} P ⟶ H) :
+    (precompCompEvaluationIso H α x).inv.app h = 𝟙 _ :=
+  (rfl)
+
 end Evaluation
 
 section Arrow

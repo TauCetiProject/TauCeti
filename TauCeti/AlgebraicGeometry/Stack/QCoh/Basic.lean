@@ -42,7 +42,10 @@ In the namespace `TauCeti.AlgebraicGeometry.Stacks`:
 * `QCoh.value F T`: the functor `x ↦ F_x` on the fibre `X(T)`.
 * `QCoh.restrictIso F f x`: the isomorphism `F_{f^* x} ≅ f^* F_x`, with its compatibilities
   `QCoh.restrictIso_hom_naturality`, `QCoh.restrictIso_hom_id` and `QCoh.restrictIso_hom_comp'`.
-* `QCoh.evaluation x`: the functor `F ↦ F_x`.
+* `QCoh.homMk` and `QCoh.isoMk`: morphisms and isomorphisms `F ⟶ G` from families `F_x ⟶ G_x`
+  compatible with the restriction isomorphisms.
+* `QCoh.evaluation x`: the functor `F ↦ F_x`; an isomorphism `x ≅ y` induces an isomorphism of
+  functors (`QCoh.evaluationCongr`).
 * `QCoh.pullback f`: pullback along a morphism of stacks, with `QCoh.pullbackId`,
   `QCoh.pullbackComp` and `QCoh.pullbackCongr`; it is an equivalence if `f` is
   (`QCoh.isEquivalence_pullback`).
@@ -149,6 +152,56 @@ lemma valueMap_app_comp_restrictIso_hom {F G : QCoh X} (φ : F ⟶ G) (f : T' �
         (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((valueMap φ T).app x) :=
   Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom φ f.op.toLoc x
 
+/-- Build a morphism `F ⟶ G` of quasi-coherent modules on a stack from morphisms `F_x ⟶ G_x`,
+natural in the object `x` of `X(T)` and compatible with the restriction isomorphisms. -/
+def homMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ⟶ G.value T)
+    (comm : ∀ ⦃T' T : Scheme.{u}⦄ (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+      (app T').app ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) ≫
+          (G.restrictIso f x).hom =
+        (F.restrictIso f x).hom ≫
+          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).app x)) : F ⟶ G where
+  as :=
+    { app T := (app T.as.unop).toCatHom₂
+      naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
+        have h := comm f.as.unop x
+        rw [restrictIso_def, restrictIso_def, Pseudofunctor.StrongTrans.naturalityObjIso_hom,
+          Pseudofunctor.StrongTrans.naturalityObjIso_hom] at h
+        exact h }
+
+/-- The values of `homMk` are the given morphisms. -/
+@[simp]
+lemma valueMap_homMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ⟶ G.value T) (comm)
+    (T : Scheme.{u}) : valueMap (homMk app comm) T = app T :=
+  (rfl)
+
+/-- Build an isomorphism `F ≅ G` of quasi-coherent modules on a stack from isomorphisms `F_x ≅ G_x`,
+natural in the object `x` of `X(T)` and compatible with the restriction isomorphisms. -/
+def isoMk {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T)
+    (comm : ∀ ⦃T' T : Scheme.{u}⦄ (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+      (app T').hom.app ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x) ≫
+          (G.restrictIso f x).hom =
+        (F.restrictIso f x).hom ≫
+          (qcohPseudofunctor.map f.op.toLoc).toFunctor.map ((app T).hom.app x)) : F ≅ G where
+  hom := homMk (fun T ↦ (app T).hom) comm
+  inv := homMk (fun T ↦ (app T).inv) fun T' T f x ↦
+    (CommSq.horiz_inv (f := (app T').app _)
+      (i := (qcohPseudofunctor.map f.op.toLoc).toFunctor.mapIso ((app T).app x))
+      ⟨comm f x⟩).w
+  hom_inv_id := by ext; simp
+  inv_hom_id := by ext; simp
+
+/-- The values of `isoMk` are the given isomorphisms. -/
+@[simp]
+lemma valueMap_isoMk_hom {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T) (comm)
+    (T : Scheme.{u}) : valueMap (isoMk app comm).hom T = (app T).hom :=
+  (rfl)
+
+/-- The values of the inverse of `isoMk` are the inverses of the given isomorphisms. -/
+@[simp]
+lemma valueMap_isoMk_inv {F G : QCoh X} (app : ∀ T : Scheme.{u}, F.value T ≅ G.value T) (comm)
+    (T : Scheme.{u}) : valueMap (isoMk app comm).inv T = (app T).inv :=
+  (rfl)
+
 /-- The restriction isomorphism along the identity is the unit isomorphism of `X`, up to that of the
 pullback of quasi-coherent modules. -/
 @[reassoc]
@@ -180,6 +233,14 @@ those on `T`. -/
 def evaluation (x : X.toSchPseudofunctor.obj (.mk (op T))) : QCoh X ⥤ QuasicoherentSheaf T where
   obj F := (F.value T).obj x
   map φ := (valueMap φ T).app x
+
+/-- Evaluations at isomorphic objects of `X(T)` are isomorphic: the component at `F` is the value of
+`F` at the isomorphism. -/
+@[expose, simps!]
+def evaluationCongr {x y : X.toSchPseudofunctor.obj (.mk (op T))} (e : x ≅ y) :
+    evaluation x ≅ evaluation y :=
+  NatIso.ofComponents (fun F ↦ (F.value T).mapIso e) fun φ ↦
+    ((valueMap φ T).naturality e.hom).symm
 
 /-- Evaluation at the restriction of an object `x` is the pullback of evaluation at `x`. -/
 def evaluationMapIso (f : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))) :

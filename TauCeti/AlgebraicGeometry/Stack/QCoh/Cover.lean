@@ -27,8 +27,9 @@ isomorphism `s^* M ≅ t^* M` on `V` which satisfies the cocycle condition.
   under the groupoid of isomorphisms of `x`.
 * `TauCeti.AlgebraicGeometry.Stacks.QCoh.coverDescentEquiv x hV`: if `V` represents `U ×_X U`, they
   are quasi-coherent modules on `U` with descent data.
-* `TauCeti.AlgebraicGeometry.Stacks.QCoh.coverDescentEquivObjIso`: the module on `U` underlying the
-  descent datum of `F` is the value of `F` at the object of `X(U)` given by `x`.
+* `TauCeti.AlgebraicGeometry.Stacks.QCoh.coverDescentEquivCompForgetIso x hV`: the module on `U`
+  underlying the descent datum of `F` is the value of `F` at the object of `X(U)` given by `x`,
+  naturally in `F`.
 
 ## References
 
@@ -65,15 +66,18 @@ def coverEquiv : QCoh X ≌ GroupoidObject.Cocone.{u + 1} (isomGroupoid x) qcohP
   have := isEquivalence_isomDesc_isomGroupoid_app x
   quotientEquiv (Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x)
 
-/-- The cocone of a quasi-coherent module `F` on `X` is that of the restriction of `F` along the
-morphism from the prestack of `U ×_X U ⇉ U`. -/
+/-- The functor of `coverEquiv` sends a quasi-coherent module on `X` to the cocone of its
+restriction along the morphism from the prestack of `U ×_X U ⇉ U`, and a morphism to its
+restriction. -/
 @[simp]
-lemma coverEquiv_functor_obj (F : QCoh X) :
-    (coverEquiv x).functor.obj F = GroupoidObject.Cocone.ofStrongTrans
-      (Stack.quotient.unit Scheme.fppfTopology (isomGroupoid x) ≫
-        Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x ≫ F) :=
+lemma coverEquiv_functor :
+    (coverEquiv x).functor =
+      precomp qcohPseudofunctor.{u} (Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x) ⋙
+        precomp qcohPseudofunctor.{u}
+            (Stack.quotient.unit Scheme.fppfTopology (isomGroupoid x)) ⋙
+          GroupoidObject.Cocone.ofStrongTransFunctor (isomGroupoid x) qcohPseudofunctor.{u} :=
   have := isEquivalence_isomDesc_isomGroupoid_app x
-  quotientEquiv_functor_obj _ F
+  quotientEquiv_functor _
 
 end Sheaf
 
@@ -83,6 +87,11 @@ variable {U V : Scheme.{u}} (x : (ofScheme U).Hom X)
 
 -- The stack `ofScheme U` is by definition `ofSheaf (Scheme.fppfTopology.yoneda.obj U)`. Instance
 -- search does not unfold it, so the instances for sheaves are supplied by name in this section.
+
+/-- The prestack instance of `isomGroupoid` for a morphism from the stack of a scheme. -/
+local instance isPrestack_toPseudofunctor_isomGroupoid_ofScheme :
+    (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
+  isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
 
 variable (hV : (isomGroupoid x).R.RepresentableBy V)
   [hx : StrongTrans.IsLocallyEssSurj (F := (ofScheme U).toSchPseudofunctor)
@@ -96,29 +105,75 @@ def coverDescentEquiv :
     QCoh X ≌ QuasicoherentDescentDatum (isomGroupoidRepresentableBy x) hV :=
   have := isEquivalence_isomDesc_isomGroupoid_app
     (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
-  have := isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
   presentationEquiv (Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
     Scheme.fppfTopology x) _ hV
 
-/-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
-`X` is the value of `F` at the object of `X(U)` given by `x : U ⟶ X`. -/
-def coverDescentEquivObjIso (F : QCoh X) :
-    ((coverDescentEquiv x hV).functor.obj F).obj ≅
-      (F.value U).obj ((x.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U))) :=
+/-- The functor of `coverDescentEquiv` sends a quasi-coherent module on `X` to the descent datum of
+its cocone. -/
+lemma coverDescentEquiv_functor :
+    (coverDescentEquiv x hV).functor =
+      (coverEquiv (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x).functor ⋙
+        GroupoidObject.Cocone.toDescentDatum (isomGroupoidRepresentableBy x) hV _ :=
   have := isEquivalence_isomDesc_isomGroupoid_app
     (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
-  have := isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
-  eqToIso (presentationEquiv_functor_obj_obj
-      (Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
-        Scheme.fppfTopology x) _ hV F) ≪≫
-    (F.value U).mapIso ((Cat.Hom.toNatIso (StrongTrans.isoApp
-      (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj U).obj)
-        Scheme.fppfTopology x) (.mk (op U)))).app _) ≪≫
-    eqToIso (by
-      -- The presheaf of objects of `isomGroupoid x` is by definition the presheaf represented by
-      -- `U`, whose section `𝟙 U` appears on both sides.
-      rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, homEquiv_isomGroupoidRepresentableBy]
-      rfl)
+  presentationEquiv_functor (Stack.quotient.isomDesc
+    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x) _ hV
+
+/-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
+`X` is the value of `F` at the image of the identity of `U` under `U ⟶ [U/V] ⟶ X`. -/
+lemma coverDescentEquiv_functor_comp_forget :
+    (coverDescentEquiv x hV).functor ⋙
+        GroupoidObject.DescentDatum.forget (isomGroupoidRepresentableBy x) hV _ =
+      evaluation (((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
+        Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
+          Scheme.fppfTopology x).app (.mk (op U))).toFunctor.obj
+            ((ofScheme.objEquiv U U).symm (𝟙 U))) := by
+  have := isEquivalence_isomDesc_isomGroupoid_app
+    (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
+  refine (presentationEquiv_functor_comp_forget (Stack.quotient.isomDesc
+    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x) _ hV).trans ?_
+  -- The presheaf of objects of `isomGroupoid x` is by definition the presheaf represented by `U`,
+  -- whose section `𝟙 U` appears on both sides.
+  rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, homEquiv_isomGroupoidRepresentableBy]
+  rfl
+
+/-- The isomorphism between the image of the identity of `U` under `U ⟶ [U/V] ⟶ X` and the object
+of `X(U)` given by `x : U ⟶ X`: the component of the isomorphism
+`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `U`. -/
+@[expose]
+def coverObjIso :
+    ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
+        Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
+          Scheme.fppfTopology x).app (.mk (op U))).toFunctor.obj
+            ((ofScheme.objEquiv U U).symm (𝟙 U)) ≅
+      (x.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U)) :=
+  (Cat.Hom.toNatIso (StrongTrans.isoApp
+    (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj U).obj)
+      Scheme.fppfTopology x) (.mk (op U)))).app _
+
+/-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
+`X` is the value of `F` at the object of `X(U)` given by `x : U ⟶ X`, naturally in `F`. -/
+def coverDescentEquivCompForgetIso :
+    (coverDescentEquiv x hV).functor ⋙
+        GroupoidObject.DescentDatum.forget (isomGroupoidRepresentableBy x) hV _ ≅
+      evaluation ((x.app (.mk (op U))).toFunctor.obj ((ofScheme.objEquiv U U).symm (𝟙 U))) :=
+  eqToIso (coverDescentEquiv_functor_comp_forget x hV) ≪≫ evaluationCongr (coverObjIso x)
+
+/-- Up to the identification of objects, the component of `coverDescentEquivCompForgetIso` at `F` is
+the value of `F` at the isomorphism `coverObjIso x`. -/
+lemma coverDescentEquivCompForgetIso_hom_app (F : QCoh X) :
+    (coverDescentEquivCompForgetIso x hV).hom.app F =
+      eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV) F) ≫
+        (F.value U).map (coverObjIso x).hom :=
+  congrArg (· ≫ _) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV) F)
+
+/-- Up to the identification of objects, the component of the inverse of
+`coverDescentEquivCompForgetIso` at `F` is the value of `F` at the inverse of `coverObjIso x`. -/
+lemma coverDescentEquivCompForgetIso_inv_app (F : QCoh X) :
+    (coverDescentEquivCompForgetIso x hV).inv.app F =
+      (F.value U).map (coverObjIso x).inv ≫
+        eqToHom (Functor.congr_obj (coverDescentEquiv_functor_comp_forget x hV).symm F) :=
+  congrArg (_ ≫ ·) (eqToHom_app (coverDescentEquiv_functor_comp_forget x hV).symm F)
 
 end Scheme
 
