@@ -11,7 +11,6 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.RightLimit
 import TauCeti.Probability.Process.SectionTheorem.Optional
-import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Existence of the optional projection
@@ -29,7 +28,10 @@ infinite. Multiplying by the indicator of a Borel set `S` of times, `1_S M` is a
 projection of `1_S ξ`. When `ξ` is the indicator of an event, this gives the projection of the
 indicator of a rectangle, and the general case follows by a monotone class argument.
 
-The usual conditions are only used to choose `M` with càdlàg paths.
+The usual conditions are only used to choose `M` with càdlàg paths. Time is any nonempty
+second-countable linear order with the order topology. Only the bound for almost every path of a
+projection, which uses the optional section theorem, needs a conditionally complete order with a
+least element.
 
 ## Main results
 
@@ -87,12 +89,11 @@ theorem IsStronglyOptional.isOptionalProjection_const [Nonempty ι] (hM : IsStro
   refine ⟨isStronglyOptional_iff.1 hM, fun τ (hτ : IsStoppingTime 𝓕 τ) ↦ ?_⟩
   have hfin : MeasurableSet[hτ.measurableSpace] {ω | τ ω ≠ ⊤} :=
     hτ.measurable (measurableSet_singleton ⊤).compl
-  filter_upwards [hM.isStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp hcont hMξ hτ,
-    condExp_indicator hξ hfin] with ω h₁ h₂
-  rw [hstop, h₂]
-  by_cases hω : τ ω = ⊤
-  · simp [hω]
-  · simpa [hω] using h₁ hω
+  have hfin' : MeasurableSet {ω | τ ω ≠ ⊤} := hτ.measurableSpace_le _ hfin
+  rw [hstop]
+  exact ((ae_eq_restrict_iff_indicator_ae_eq hfin').1 <| (ae_restrict_iff' hfin').2 <|
+    hM.isStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp hcont hMξ hτ).trans
+    (condExp_indicator hξ hfin).symm
 
 /-- **The optional projection of a process constant on a set of times and zero elsewhere.** Let `ξ`
 be an integrable variable and `M` an optional process with almost surely right-continuous paths,
@@ -107,15 +108,17 @@ theorem IsStronglyOptional.isOptionalProjection_indicator [Nonempty ι] [Measura
   have hZ : StronglyMeasurable[𝓕.optional] (uncurry (S.indicator (1 : ι → Ω → ℝ))) := by
     convert (stronglyMeasurable_const (b := (1 : ℝ))).indicator hS' using 1
     ext ⟨t, ω⟩
-    by_cases ht : t ∈ S <;> simp [ht]
+    exact (indicator_apply_apply _ _).trans
+      (indicator_comp_right Prod.fst (g := fun _ ↦ (1 : ℝ)) (x := (t, ω))).symm
   have hZM (N : ι → Ω → E) : S.indicator (1 : ι → Ω → ℝ) • N = S.indicator N := by
-    ext t ω
-    by_cases ht : t ∈ S <;> simp [ht]
+    refine (indicator_smul_left S (1 : ι → Ω → ℝ) N).symm.trans ?_
+    simp only [Pi.one_apply, one_smul]
   have h := (hM.isOptionalProjection_const hcont hξ hMξ).smul_left_of_norm_le
     (ProjectionSetting.isCompatible_optional 𝓕) hZ (C := 1) (fun t ω ↦ ?_)
     fun τ (hτ : IsStoppingTime 𝓕 τ) ↦ ?_
   · rwa [hZM, hZM] at h
-  · by_cases ht : t ∈ S <;> simp [ht]
+  · rw [indicator_apply_apply]
+    exact (norm_indicator_le_norm_self _ t).trans (by simp)
   · exact hξ.indicator (hτ.measurable' (measurableSet_singleton ⊤).compl)
 
 /-- **The optional projection of the indicator of a rectangle.** Let `G` be an event and `M` an
@@ -130,7 +133,10 @@ theorem IsStronglyOptional.isOptionalProjection_indicator_prod [Nonempty ι] [Me
     IsOptionalProjection 𝓕 P (curry ((S ×ˢ G).indicator fun _ ↦ (1 : ℝ))) (S.indicator M) := by
   refine (hM.isOptionalProjection_indicator hcont ((integrable_const 1).indicator hG) hMG
     hS).congr_left (ae_of_all _ fun ω t ↦ ?_)
-  by_cases ht : t ∈ S <;> by_cases hω : ω ∈ G <;> simp [Function.curry, ht, hω]
+  rw [indicator_apply_apply]
+  refine Eq.trans ?_ (indicator_prod_one (M₀ := ℝ) (s := S) (t := G) (i := t) (j := ω)).symm
+  simpa only [Pi.one_def, one_mul] using
+    indicator_mul_const S (fun _ ↦ (1 : ℝ)) (G.indicator (fun _ ↦ 1) ω) t
 
 end Const
 
@@ -157,9 +163,8 @@ theorem IsOptionalProjection.ae_forall_norm_le [SFinite P] (h : IsOptionalProjec
     refine hA.measure_snd_image_eq_zero_of_isStoppingTime fun τ hτ ↦ ?_
     have hbdd : ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω‖ ≤ C := by
       filter_upwards [hX τ hτ] with ω hω
-      by_cases hτω : τ ω = ⊤
-      · simpa [hτω] using hC
-      · simpa [hτω] using hω hτω
+      rw [norm_indicator_eq_indicator_norm]
+      exact indicator_apply_le' hω fun _ ↦ hC
     rw [snd_image_stochGraph_inter, measure_eq_zero_iff_ae_notMem]
     filter_upwards [h.indicator_stoppedValue_ae_eq τ hτ,
       ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂
@@ -175,7 +180,7 @@ end NormBound
 
 section Existence
 
-variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+variable [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} [𝓕.IsRightContinuous] [𝓕.IsComplete P]
 
 variable [MeasurableSpace ι] [BorelSpace ι] {X : ι → Ω → E}
@@ -192,7 +197,8 @@ theorem exists_isOptionalProjection (hX : StronglyMeasurable (uncurry X))
   -- version of the martingale `E[1_G | 𝓕_t]`
   obtain ⟨M, hM, hMc, hMG⟩ :=
     (martingale_condExp (G.indicator fun _ ↦ (1 : ℝ)) 𝓕 P).exists_isCadlag_modification
-  have hMo := hM.stronglyAdapted.isStronglyOptional_of_isCadlag hMc
+  have hMo : IsStronglyOptional 𝓕 M := isStronglyOptional_iff.2
+    (𝓕.measurable_optional hM.stronglyAdapted.adapted hMc).stronglyMeasurable
   exact ⟨_, hMo.isOptionalProjection_indicator_prod
     (ae_of_all P fun ω ↦ (hMc ω).isRightContinuous) hG hMG measurableSet_Icc⟩
 
@@ -204,14 +210,23 @@ theorem exists_isOptionalProjection_of_norm_le (hX : StronglyMeasurable (uncurry
   rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
   · exact ⟨0, ⟨@StronglyMeasurable.of_subsingleton_dom _ _ 𝓕.optional _ _ _,
       fun _ _ ↦ ae_of_all _ isEmptyElim⟩, fun _ ↦ isEmptyElim⟩
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC ⊥ ω₀)
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC (Classical.arbitrary ι) ω₀)
   obtain ⟨Y, hY⟩ := exists_isOptionalProjection (𝓕 := 𝓕) (P := P) hX fun τ hτ ↦
     integrable_indicator_stoppedValue_of_norm_le hX hC hτ.measurable'
-  -- set `Y` to zero where it exceeds the bound, which happens on an evanescent set
+  -- set `Y` to zero where it exceeds the bound: almost surely this does not change its value at a
+  -- given stopping time, which is a conditional expectation of a variable bounded by `C`
   refine ⟨fun t ω ↦ if ‖Y t ω‖ ≤ C then Y t ω else 0,
-    hY.congr_right (hY.stronglyMeasurable.ite_norm_le C) ?_, fun t ω ↦ ?_⟩
-  · filter_upwards [hY.ae_forall_norm_le fun τ _ ↦ ae_of_all _ fun ω _ ↦ hC _ ω] with ω hω t
-    exact (ite_eq_left (hω t)).symm
+    ⟨hY.stronglyMeasurable.ite_norm_le C, fun τ hτ ↦ ?_⟩, fun t ω ↦ ?_⟩
+  · have hbdd : ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω‖ ≤ C :=
+      ae_of_all _ fun ω ↦ (norm_indicator_le_norm_self _ ω).trans (hC _ ω)
+    filter_upwards [hY.indicator_stoppedValue_ae_eq τ hτ,
+      ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂
+    rw [← h₁] at h₂ ⊢
+    by_cases hω : ω ∈ {ω | τ ω ≠ ⊤}
+    · rw [indicator_of_mem hω] at h₂ ⊢
+      rw [indicator_of_mem hω]
+      exact ite_eq_left h₂
+    · simp only [indicator_of_notMem hω]
   · simpa only [indicator_apply, mem_ofPred_eq] using
       TauCeti.norm_indicator_setOf_norm_le_le (Y t) hC₀ ω
 

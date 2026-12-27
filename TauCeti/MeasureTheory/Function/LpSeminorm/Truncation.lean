@@ -112,8 +112,8 @@ theorem StronglyMeasurable.exists_seq_tendsto_norm_le {E : Type*} [SeminormedAdd
     fun n x ↦ ite_eq_or_eq _ _ _, fun n x ↦ ?_, fun n x ↦ ?_, fun x ↦ ?_⟩
   · simpa only [indicator_apply, mem_ofPred_eq] using
       TauCeti.norm_indicator_setOf_norm_le_le f n.cast_nonneg x
-  · dsimp only
-    split_ifs <;> simp
+  · simpa only [indicator_apply, mem_ofPred_eq] using
+      norm_indicator_le_norm_self (s := {x | ‖f x‖ ≤ n}) f x
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f x‖] with n hn
     exact (ite_eq_left hn).symm

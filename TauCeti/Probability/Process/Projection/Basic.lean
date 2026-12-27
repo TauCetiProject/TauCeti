@@ -537,9 +537,7 @@ theorem exists_isProjection_of_integrable [CompleteSpace E] (hS : S.IsCompatible
     (X := curry (Z n)) (hZ n) (hZn' n) (hτ τ h)).aestronglyMeasurable)
     (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
     fun τ _ ↦ ae_of_all _ fun ω ↦ ?_⟩
-  · by_cases hω : τ ω = ⊤
-    · simp [hω]
-    · simpa [hω, stoppedValue] using hZX n (_, ω)
+  · simpa only [norm_indicator_eq_indicator_norm] using indicator_le_indicator (hZX n (_, ω))
   · by_cases hω : τ ω = ⊤
     · simp [hω]
     · simpa [hω, stoppedValue] using hlim (_, ω)

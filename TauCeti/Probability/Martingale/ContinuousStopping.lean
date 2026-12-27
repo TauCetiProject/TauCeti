@@ -12,7 +12,6 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
-import TauCeti.Topology.Order.WithTop
 
 /-!
 # Optional sampling for right-continuous martingales
