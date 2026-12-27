@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
-public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Analysis.PDE.Spectrum.MinMax
-import TauCeti.Analysis.Normed.Operator.Compact.Estimate
-import TauCeti.Analysis.Sobolev.RellichKondrachov
+import TauCeti.Analysis.InnerProductSpace.Variational.Form.Kernel
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
@@ -74,7 +72,10 @@ theorem existsUnique_isDirichletLaplacePair (hOmega : IsBounded (Omega : Set E))
       IsDirichletLaplacePair P := by
   let D := (W1p.gradient (mu := mu) (Omega := Omega) (p := 2)).comp
     (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
-  have hD (u : W1p0 mu Omega 2) : D u = W1p.gradient (u : W1p mu Omega 2) := rfl
+  have hD (u : W1p0 mu Omega 2) : D u = W1p.gradient (u : W1p mu Omega 2) := by simp [D]
+  have hform (u v : W1p0 mu Omega 2) : (innerSL ℝ).bilinearComp D D u v =
+      ⟪W1p.gradient (u : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ := by
+    rw [ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply, hD, hD]
   refine ⟨{
     inclusion := W1p0.valueL
     injective := W1p0.valueL_injective
@@ -83,14 +84,13 @@ theorem existsUnique_isDirichletLaplacePair (hOmega : IsBounded (Omega : Set E))
     form := (innerSL ℝ).bilinearComp D D
     hermitian u v := by simp [real_inner_comm]
     exists_shifted_coercive := ⟨1, one_pos, 1, fun u ↦ ?_⟩ },
-    ⟨fun u ↦ W1p0.valueL_apply u, fun u v ↦ rfl⟩, fun Q hQ ↦ ?_⟩
-  · simp only [one_mul, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
-      RCLike.re_to_real, real_inner_self_eq_norm_sq, hD, W1p0.valueL_apply]
+    ⟨fun u ↦ W1p0.valueL_apply u, hform⟩, fun Q hQ ↦ ?_⟩
+  · simp only [one_mul, hform, RCLike.re_to_real, real_inner_self_eq_norm_sq, W1p0.valueL_apply]
     rw [add_comm, ← W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, Submodule.norm_coe]
   · ext u : 2
     · exact (hQ.inclusion_apply u).trans (W1p0.valueL_apply u).symm
     · ext v
-      exact hQ.form_apply u v
+      exact (hQ.form_apply u v).trans (hform u v).symm
 
 namespace IsDirichletLaplacePair
 
@@ -115,20 +115,15 @@ for some `α > 0`, with the norm of `H¹(Ω)`. This is a Poincaré inequality fo
 that has a Dirichlet Laplace pair, that is, with compact value map; `Ω` need not be bounded. -/
 theorem exists_pos_mul_norm_sq_le_energy [Nontrivial E] (hP : IsDirichletLaplacePair P) :
     ∃ α > 0, ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u := by
-  let D : W1p0 mu Omega 2 →L[ℝ] Lp E 2 (mu.restrict (Omega : Set E)) :=
-    W1p.gradient.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
-  have hD (u : W1p0 mu Omega 2) : D u = W1p.gradient (u : W1p mu Omega 2) := rfl
-  -- The gradient is injective on `H¹₀(Ω)` and bounds the norm up to the compact value map.
-  obtain ⟨c, hc, h⟩ := D.exists_pos_mul_norm_le_of_compact_estimate (C := 1) P.isCompactOperator
-    (fun u ↦ by
-      rw [hD, hP.inclusion_apply, one_mul, add_comm]
-      exact W1p.norm_le_norm_value_add_norm_gradient (u : W1p mu Omega 2))
-    (M := ⊤) isClosed_univ
-    (disjoint_top.2 (LinearMap.ker_eq_bot'.2 fun u hu ↦
-      W1p0.eq_zero_of_gradient_eq_zero (by norm_num) hu))
-  refine ⟨c ^ 2, by positivity, fun u ↦ ?_⟩
-  rw [hP.energy_eq, ← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) (h u Submodule.mem_top) 2
+  -- A function in the kernel of the form has vanishing gradient, so the kernel is trivial.
+  have hker : P.formKernel = ⊥ := (Submodule.eq_bot_iff _).2 fun u hu ↦
+    W1p0.eq_zero_of_gradient_eq_zero (by norm_num)
+      (by simpa [hP.energy_eq] using CompactFormPair.energy_eq_zero_of_mem_formKernel hu)
+  have htop : P.kernelOrthogonal = ⊤ := eq_top_of_bot_isCompl (hker ▸ P.isCompl_formKernel)
+  obtain ⟨c, hc, h⟩ := P.exists_pos_mul_norm_sq_le_energy fun u ↦ by
+    rw [hP.energy_eq]
+    positivity
+  exact ⟨c, hc, fun u ↦ h u (htop ▸ Submodule.mem_top)⟩
 
 end IsDirichletLaplacePair
 

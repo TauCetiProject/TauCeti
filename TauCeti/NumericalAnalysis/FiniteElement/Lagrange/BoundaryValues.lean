@@ -100,6 +100,7 @@ theorem mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff (hp : p ≠ ∞)
 /-- In positive dimension the only Lagrange function of degree `0` with zero boundary values is `0`,
 for every `1 ≤ p ≤ ∞`, because its gradient vanishes. In dimension `0` the frontier of the mesh
 region is empty, and the constants remain. -/
+@[simp]
 theorem lagrangeSubmoduleW1p0_zero [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hM : M.domainOpens = Ω) : M.lagrangeSubmoduleW1p0 0 Ω p = ⊥ := by
   subst hM
