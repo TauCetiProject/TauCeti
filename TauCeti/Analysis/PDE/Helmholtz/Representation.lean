@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Helmholtz.Kernel
 public import TauCeti.Analysis.PDE.Helmholtz.Radiation
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Helmholtz.Distribution
 import TauCeti.Analysis.PDE.Helmholtz.Infinity
@@ -139,44 +139,43 @@ private theorem neg_eq_kernelFlux_add (hd : 2 ≤ finrank ℝ V) (hk : 0 < k) {x
       (hρ.trans (hρr.trans (hrx.trans hxs).le)) hsS hxo fun y _ ↦ hφ.contDiffAt]
 
 omit [MeasurableSpace V] [BorelSpace V] in
-/-- Cutting off a solution outside a ball: for `max R₀ 0 < a < b < c < e` there is a compactly
+/-- Cutting off a solution outside a ball: for `R₀ < a < b` and `c < e` there is a compactly
 supported `C²` function equal to `u` near `b < |y| < c` and to `0` near `|y| < a` and `|y| > e`,
-namely `u` times a smooth radial cut-off. -/
+namely `u` times a smooth Urysohn function (`exists_contDiff_zero_iff_one_iff_of_isClosed`). -/
 private theorem IsHelmholtzOn.exists_cutoff (hu : IsHelmholtzOn k u {y | R₀ < ‖y‖})
-    {a b c e : ℝ} (hR₀a : R₀ < a) (ha : 0 < a) (hab : a < b) (hbc : b < c) (hce : c < e) :
+    {a b c e : ℝ} (hR₀a : R₀ < a) (hab : a < b) (hce : c < e) :
     ∃ φ : V → ℂ, ContDiff ℝ 2 φ ∧ HasCompactSupport φ ∧ (∀ y : V, ‖y‖ < a → φ =ᶠ[𝓝 y] 0) ∧
       (∀ y : V, b < ‖y‖ → ‖y‖ < c → φ =ᶠ[𝓝 y] u) ∧ ∀ y : V, e < ‖y‖ → φ =ᶠ[𝓝 y] 0 := by
-  -- The cut-off `fo - fi` is `0` on `|y| ≤ a`, `1` on `b ≤ |y| ≤ c` and `0` on `|y| ≥ e`.
-  let fi : ContDiffBump (0 : V) := ⟨a, b, ha, hab⟩
-  let fo : ContDiffBump (0 : V) := ⟨c, e, ha.trans (hab.trans hbc), hce⟩
-  set φ : V → ℂ := fun y ↦ ((fo y - fi y : ℝ) : ℂ) * u y
+  -- A smooth Urysohn function, `0` on `|y| ≤ a` and on `|y| ≥ e` and `1` on `b ≤ |y| ≤ c`.
+  obtain ⟨χ, hχ, -, hχ0, hχ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := ⊤)
+    (s := closedBall (0 : V) a ∪ {y | e ≤ ‖y‖}) (t := {y : V | b ≤ ‖y‖ ∧ ‖y‖ ≤ c})
+    (isClosed_closedBall.union (isClosed_le continuous_const continuous_norm))
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const))
+    (Set.disjoint_left.2 fun y hy ht ↦ by
+      rcases hy with hy | (hy : e ≤ ‖y‖)
+      · linarith [mem_closedBall_zero_iff.1 hy, ht.1]
+      · linarith [ht.2])
+  have hχa (z : V) (hz : ‖z‖ ≤ a) : χ z = 0 := (hχ0 z).1 (Or.inl (mem_closedBall_zero_iff.2 hz))
+  have hχbc (z : V) (hz₁ : b ≤ ‖z‖) (hz₂ : ‖z‖ ≤ c) : χ z = 1 := (hχ1 z).1 ⟨hz₁, hz₂⟩
+  have hχe (z : V) (hz : e ≤ ‖z‖) : χ z = 0 := (hχ0 z).1 (Or.inr hz)
+  set φ : V → ℂ := fun y ↦ (χ y : ℂ) * u y
   have h0 (y : V) (hy : ‖y‖ < a) : φ =ᶠ[𝓝 y] 0 := by
     filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
-    have hz' : z ∈ closedBall (0 : V) a := ball_subset_closedBall hz
-    have hz'' : z ∈ closedBall (0 : V) c :=
-      closedBall_subset_closedBall (hab.trans hbc).le hz'
-    simp only [φ, fi.one_of_mem_closedBall hz', fo.one_of_mem_closedBall hz'', sub_self,
-      Complex.ofReal_zero, zero_mul, Pi.zero_apply]
+    simp [φ, hχa z (mem_ball_zero_iff.1 hz).le]
   have h1 (y : V) (hy₁ : b < ‖y‖) (hy₂ : ‖y‖ < c) : φ =ᶠ[𝓝 y] u := by
     filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy₁,
       (isOpen_lt continuous_norm continuous_const).mem_nhds hy₂] with z hz₁ hz₂
-    have hi : fi z = 0 := fi.zero_of_le_dist (by rw [dist_zero_right]; exact hz₁.le)
-    have ho : fo z = 1 := fo.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hz₂.le)
-    simp only [φ, hi, ho, sub_zero, Complex.ofReal_one, one_mul]
+    simp [φ, hχbc z (le_of_lt hz₁) (le_of_lt hz₂)]
   have h2 (y : V) (hy : e < ‖y‖) : φ =ᶠ[𝓝 y] 0 := by
     filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy] with z hz
-    have hz' : e < ‖z‖ := hz
-    have hi : fi z = 0 := fi.zero_of_le_dist (by
-      rw [dist_zero_right]
-      exact ((hbc.trans hce).trans hz').le)
-    have ho : fo z = 0 := fo.zero_of_le_dist (by rw [dist_zero_right]; exact hz'.le)
-    simp only [φ, hi, ho, sub_zero, Complex.ofReal_zero, zero_mul, Pi.zero_apply]
+    simp [φ, hχe z (le_of_lt hz)]
   have hU : IsOpen {y : V | R₀ < ‖y‖} := isOpen_lt continuous_const continuous_norm
   refine ⟨φ, contDiff_iff_contDiffAt.2 fun y ↦ ?_, HasCompactSupport.intro
     (isCompact_closedBall 0 e) fun y hy ↦ (h2 y (by simpa using hy)).self_of_nhds, h0, h1, h2⟩
   rcases lt_or_ge ‖y‖ a with hy | hy
   · exact contDiffAt_const.congr_of_eventuallyEq (h0 y hy)
-  · exact (Complex.ofRealCLM.contDiff.comp (fo.contDiff.sub fi.contDiff)).contDiffAt.mul
+  · exact (Complex.ofRealCLM.contDiff.comp (hχ.of_le (by simp))).contDiffAt.mul
       (hu.contDiffAt hU (hR₀a.trans_le hy))
 
 /-- **Green's formula inside a sphere.** Let `k > 0` and let `u` be a radiating solution of the
@@ -210,8 +209,8 @@ private theorem neg_eq_kernelFlux (hd : 2 ≤ finrank ℝ V) (hk : 0 < k)
   have hρa : ρ < ρ + (r - ρ) / 3 := by linarith
   have hbr : ρ + 2 * (r - ρ) / 3 < r := by linarith
   obtain ⟨φ, hφ, hc, h0, h1, h2⟩ := hu.exists_cutoff (c := ‖x‖ + 2) (e := ‖x‖ + 3)
-    ((le_max_left R₀ 0).trans_lt hρa) ((le_max_right R₀ 0).trans_lt hρa)
-    (by linarith : ρ + (r - ρ) / 3 < ρ + 2 * (r - ρ) / 3) (by linarith) (by linarith)
+    ((le_max_left R₀ 0).trans_lt hρa) (by linarith : ρ + (r - ρ) / 3 < ρ + 2 * (r - ρ) / 3)
+    (by linarith)
   -- `Δφ + k²φ` vanishes off the shells `ρ < |y| < r` and `|x| + 1 < |y| < |x| + 4`.
   have hz (y : V) (hy : y ∉ (ball 0 r \ closedBall 0 ρ) ∪
       (ball 0 (‖x‖ + 4) \ closedBall 0 (‖x‖ + 1))) : Δ φ y + (k : ℂ) ^ 2 * φ y = 0 := by
