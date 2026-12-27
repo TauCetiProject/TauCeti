@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Basic
+import TauCeti.CategoryTheory.Localization.LocalizerMorphism
 
 /-!
 # Fully faithful derivability structures are localized equivalences
@@ -108,17 +109,11 @@ theorem isLocalizedEquivalence_of_isLeftDerivabilityStructure [Φ.IsLeftDerivabi
 /-- A right derivability structure with fully faithful underlying functor induces an equivalence of
 localized categories. -/
 theorem isLocalizedEquivalence_of_isRightDerivabilityStructure [Φ.IsRightDerivabilityStructure]
-    [Φ.functor.Full] [Φ.functor.Faithful] : Φ.IsLocalizedEquivalence where
-  isEquivalence := by
-    let F := Φ.localizedFunctor W₁.Q W₂.Q
-    have : Φ.op.IsLeftDerivabilityStructure := Φ.isRightDerivabilityStructure_iff_op.1 inferInstance
-    have : Φ.op.functor.Full := inferInstanceAs Φ.functor.op.Full
-    have : Φ.op.functor.Faithful := inferInstanceAs Φ.functor.op.Faithful
-    have := Φ.op.isLocalizedEquivalence_of_isLeftDerivabilityStructure
-    let : CatCommSq Φ.op.functor W₁.Q.op W₂.Q.op F.op :=
-      ⟨NatIso.op (CatCommSq.iso Φ.functor W₁.Q W₂.Q F).symm⟩
-    have : F.op.IsEquivalence := Φ.op.isEquivalence W₁.Q.op W₂.Q.op F.op
-    exact inferInstanceAs F.op.asEquivalence.unop.functor.IsEquivalence
+    [Φ.functor.Full] [Φ.functor.Faithful] : Φ.IsLocalizedEquivalence :=
+  have : Φ.op.IsLeftDerivabilityStructure := Φ.isRightDerivabilityStructure_iff_op.1 inferInstance
+  have : Φ.op.functor.Full := inferInstanceAs Φ.functor.op.Full
+  have : Φ.op.functor.Faithful := inferInstanceAs Φ.functor.op.Faithful
+  Φ.isLocalizedEquivalence_iff_op.2 Φ.op.isLocalizedEquivalence_of_isLeftDerivabilityStructure
 
 end LocalizerMorphism
 

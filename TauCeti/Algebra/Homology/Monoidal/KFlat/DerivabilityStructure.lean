@@ -168,6 +168,20 @@ variable [HasDerivedCategory.{w} C]
 @[expose]
 def toDerivedCategory : KFlat C ⥤ DerivedCategory C := ι C ⋙ DerivedCategory.Q
 
+variable {C} in
+/-- The functor from K-flat complexes to the derived category sends `K` to the image of its
+underlying complex. -/
+@[simp]
+lemma toDerivedCategory_obj (K : KFlat C) :
+    (toDerivedCategory C).obj K = DerivedCategory.Q.obj K.obj := (rfl)
+
+variable {C} in
+/-- The functor from K-flat complexes to the derived category sends `f` to the image of its
+underlying morphism of complexes. -/
+@[simp]
+lemma toDerivedCategory_map {K L : KFlat C} (f : K ⟶ L) :
+    (toDerivedCategory C).map f = DerivedCategory.Q.map f.hom := (rfl)
+
 /-- If K-flat complexes have the same localization as all complexes, then the derived category is
 the localization of the category of K-flat complexes at the quasi-isomorphisms. -/
 instance isLocalization_toDerivedCategory [(localizerMorphism C).IsLocalizedEquivalence] :

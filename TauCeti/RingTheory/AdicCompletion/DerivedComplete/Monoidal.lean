@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Monoidal
+public import TauCeti.CategoryTheory.Localization.Bousfield
+public import TauCeti.CategoryTheory.Localization.Monoidal.Reflective
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.TensorProduct
-import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Localization.Monoidal.Basic
 
 /-!
@@ -37,10 +38,10 @@ monoidal category.
 * `TauCeti.derivedCompleteAt.instLaxBraidedι`: the inclusion of the derived `S`-complete objects is
   lax symmetric monoidal, so it takes commutative algebra objects to commutative algebra objects.
 * `TauCeti.derivedCompleteAt.instMonoidalClosed`: the monoidal category of derived `S`-complete
-  objects is closed, with internal Hom `RHom_A(L, -)`.
+  objects is closed, with internal Hom `RHom_A(L, -)` (`TauCeti.derivedCompleteAt.ihom_obj_obj`).
 * `TauCeti.derivedCompleteAtTensorIsoCurriedTensor`: the comparison with the completed derived
   tensor product `TauCeti.derivedCompleteAtTensor S`.
-* `TauCeti.derivedCompleteAt.furtherCompletionBraided`: if every element of `T` divides an element
+* `TauCeti.derivedCompletionAtBraidedOfLESaturation`: if every element of `T` divides an element
   of `S`, the derived completion `L_T` is a symmetric monoidal functor from the derived `S`-complete
   objects to the derived `T`-complete objects.
 
@@ -62,12 +63,6 @@ universe w u
 namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)] (S : Submonoid A)
-
-/-- The reflection onto the derived `S`-complete objects is a localization at the maps inducing
-bijections into all derived `S`-complete objects. -/
-instance isLocalization_reflector_derivedCompleteAt :
-    (reflector (derivedCompleteAt.{w} S).ι).IsLocalization (derivedCompleteAt S).isLocal :=
-  (reflectorAdjunction _).isLocalization_isLocal_of_ι
 
 /-- The maps inducing bijections into all derived `S`-complete objects are stable under tensor
 products in `D(A)`. -/
@@ -102,8 +97,8 @@ instance instBraidedReflector : (reflector (derivedCompleteAt.{w} S).ι).Braided
   inferInstanceAs (Localization.Monoidal.toMonoidalCategory (reflector (derivedCompleteAt.{w} S).ι)
     (derivedCompleteAt.{w} S).isLocal (Iso.refl _)).Braided
 
-/-- The unit of the derived `S`-complete objects is the derived completion of `A`, placed in degree
-`0`. -/
+/-- The unit of the derived `S`-complete objects is `L_S(A[0])`, the derived completion of the complex
+`A[0]` given by `A` in degree `0`. The completion can have cohomology in other degrees. -/
 theorem tensorUnit_eq : 𝟙_ (derivedCompleteAt.{w} S).FullSubcategory =
     (reflector (derivedCompleteAt.{w} S).ι).obj
       ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A))) :=
@@ -129,21 +124,17 @@ end derivedCompleteAt
 /-- The unit comparison `A ⟶ L_S(A)` of the inclusion of the derived `S`-complete objects induces
 bijections into all derived `S`-complete objects. -/
 theorem isLocal_ε_ι_derivedCompleteAt :
-    (derivedCompleteAt.{w} S).isLocal (Functor.LaxMonoidal.ε (derivedCompleteAt.{w} S).ι) := by
-  rw [ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _),
-    ← Adjunction.unit_app_unit_comp_map_η (reflectorAdjunction (derivedCompleteAt.{w} S).ι),
-    Functor.map_comp]
-  infer_instance
+    (derivedCompleteAt.{w} S).isLocal (Functor.LaxMonoidal.ε (derivedCompleteAt.{w} S).ι) :=
+  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).2
+    (reflectorAdjunction _).isIso_map_ε
 
 /-- The tensor comparison `M ⊗^L N ⟶ M ⊗̂ N` of the inclusion of the derived `S`-complete objects
 induces bijections into all derived `S`-complete objects. -/
 theorem isLocal_μ_ι_derivedCompleteAt (M N : (derivedCompleteAt.{w} S).FullSubcategory) :
     (derivedCompleteAt.{w} S).isLocal
-      (Functor.LaxMonoidal.μ (derivedCompleteAt.{w} S).ι M N) := by
-  rw [ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _)]
-  have h := Adjunction.map_μ_comp_counit_app_tensor
-    (reflectorAdjunction (derivedCompleteAt.{w} S).ι) M N
-  exact IsIso.of_isIso_fac_right h
+      (Functor.LaxMonoidal.μ (derivedCompleteAt.{w} S).ι M N) :=
+  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).2
+    ((reflectorAdjunction _).isIso_map_μ M N)
 
 /-- The completed derived tensor product of the derived completions of `M` and `N` is the derived
 completion of the tensor product of `M` and `N` in the monoidal category `D(A)`. -/
@@ -251,37 +242,57 @@ instance derivedCompleteAt.instMonoidalClosed :
         (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L ≪≫
           (BraidedCategory.tensorLeftIsoTensorRight L).symm) }
 
-section FurtherCompletion
+namespace derivedCompleteAt
 
-open Functor.LaxMonoidal
+variable {S}
 
-variable {S} {T : Submonoid A}
+/-- The internal Hom of derived `S`-complete objects is `RHom_A(L, N)`. -/
+@[simp]
+theorem ihom_obj_obj (L N : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((ihom L).obj N).obj = ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L.obj)).obj N.obj :=
+  (rfl)
 
-/-- **Further completion is a symmetric monoidal functor.** If every element of `T` divides an
-element of `S`, for instance if `T ≤ S`, then the derived completion at `T`, as a functor from the
-derived `S`-complete objects to the derived `T`-complete objects, is braided monoidal:
-`L_T(M ⊗̂_S N) ≅ L_T M ⊗̂_T L_T N`. The comparison maps are those of the composite of the lax
-monoidal inclusion into `D(A)` with the monoidal functor `L_T`. -/
+/-- The internal Hom of derived `S`-complete objects acts on morphisms by `RHom_A(L, f)`. -/
+@[simp]
+theorem ihom_map_hom (L : (derivedCompleteAt.{w} S).FullSubcategory)
+    {M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : M ⟶ N) :
+    ((ihom L).map f).hom = ((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L.obj)).map f.hom :=
+  (rfl)
+
+/-- Currying `L ⊗ M ⟶ N` in the closed category of derived `S`-complete objects is the adjunction
+`TauCeti.completedDerivedTensorAtHomAdj` between `- ⊗̂ L` and `RHom_A(L, -)`, after the identification
+`M ⊗̂ L ≅ M ⊗ L ≅ L ⊗ M`. -/
+theorem curry_eq {L M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : L ⊗ M ⟶ N) :
+    MonoidalClosed.curry f = (completedDerivedTensorAtHomAdj S L.obj).homEquiv M N
+      (((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ f) := by
+  rw [← MonoidalClosed.homEquiv_apply_eq]
+  refine (Adjunction.homEquiv_ofNatIsoLeft_apply ..).trans (congrArg _ ?_)
+  rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
+  exact Category.assoc ..
+
+end derivedCompleteAt
+
+/-- **The derived completion at `T` is a symmetric monoidal functor on derived `S`-complete
+objects**, if every element of `T` divides an element of `S`, for instance if `T ≤ S`:
+`L_T(M ⊗̂_S N) ≅ L_T M ⊗̂_T L_T N`. The comparison maps are those of the composite of the lax monoidal
+inclusion into `D(A)` with the monoidal functor `L_T`
+(`TauCeti.derivedCompletionAtBraidedOfLESaturation_toLaxMonoidal`). -/
 @[instance_reducible]
-def derivedCompleteAt.furtherCompletionBraided (h : T ≤ S.saturation.toSubmonoid) :
+def derivedCompletionAtBraidedOfLESaturation {S T : Submonoid A}
+    (h : T ≤ S.saturation.toSubmonoid) :
     ((derivedCompleteAt.{w} S).ι ⋙ reflector (derivedCompleteAt.{w} T).ι).Braided :=
-  let F := (derivedCompleteAt.{w} S).ι ⋙ reflector (derivedCompleteAt.{w} T).ι
-  have hST {X Y : DerivedCategory (ModuleCat.{u} A)} {f : X ⟶ Y}
-      (hf : (derivedCompleteAt S).isLocal f) :
-      IsIso ((reflector (derivedCompleteAt.{w} T).ι).map f) :=
+  have (M : DerivedCategory (ModuleCat.{u} A)) : IsIso ((reflector (derivedCompleteAt.{w} T).ι).map
+      ((reflectorAdjunction (derivedCompleteAt.{w} S).ι).unit.app M)) :=
     (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).1 fun N hN ↦
-      hf N (derivedCompleteAt_mono_of_le_saturation h N hN)
-  have : IsIso (ε F) := by
-    have := hST (isLocal_ε_ι_derivedCompleteAt S)
-    rw [comp_ε]
-    infer_instance
-  have (M N : (derivedCompleteAt.{w} S).FullSubcategory) : IsIso (μ F M N) := by
-    have := hST (isLocal_μ_ι_derivedCompleteAt S M N)
-    rw [comp_μ]
-    infer_instance
-  { Functor.Monoidal.ofLaxMonoidal F with
-    braided := Functor.LaxBraided.braided }
+      isLocal_derivedCompletionAtUnit_app S M N (derivedCompleteAt_mono_of_le_saturation h N hN)
+  (reflectorAdjunction (derivedCompleteAt.{w} S).ι).rightAdjointCompBraided _
 
-end FurtherCompletion
+/-- The lax monoidal structure underlying `derivedCompletionAtBraidedOfLESaturation` is that of the
+composite of the inclusion into `D(A)` with `L_T`. -/
+theorem derivedCompletionAtBraidedOfLESaturation_toLaxMonoidal {S T : Submonoid A}
+    (h : T ≤ S.saturation.toSubmonoid) :
+    (derivedCompletionAtBraidedOfLESaturation.{w} h).toLaxMonoidal =
+      Functor.LaxMonoidal.comp (derivedCompleteAt.{w} S).ι (reflector (derivedCompleteAt.{w} T).ι) := by
+  rw [derivedCompletionAtBraidedOfLESaturation, Adjunction.rightAdjointCompBraided_toLaxMonoidal]
 
 end TauCeti

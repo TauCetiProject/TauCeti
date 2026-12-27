@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Monad.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
@@ -56,8 +57,9 @@ they are local for.
   localization functor is determined up to isomorphism by its essential image.
 * `CategoryTheory.Functor.IsBousfieldLocalization.leftOrthogonal_essImage`: the kernel is the left
   orthogonal of the essential image.
-* `CategoryTheory.Adjunction.isLocalization_isLocal_of_ι` and
-  `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal`: the reflector is a
+* `CategoryTheory.Adjunction.isLocalization_isLocal_of_ι`,
+  `CategoryTheory.ObjectProperty.isLocalization_leftAdjoint_isLocal` and
+  `CategoryTheory.ObjectProperty.isLocalization_reflector_isLocal`: the reflector is a
   localization.
 * `CategoryTheory.ObjectProperty.isLocal_iff_isIso_leftAdjoint_map` and
   `CategoryTheory.ObjectProperty.isLocal_iff_isIso_comp_ι_map`: the morphisms inverted by the
@@ -121,6 +123,12 @@ the objects satisfying `P`. -/
 instance isLocalization_leftAdjoint_isLocal (P : ObjectProperty C) [P.ι.IsRightAdjoint] :
     P.ι.leftAdjoint.IsLocalization P.isLocal :=
   (Adjunction.ofIsRightAdjoint P.ι).isLocalization_isLocal_of_ι
+
+/-- The chosen reflector to a reflective full subcategory `P.FullSubcategory` is a localization at
+the maps inducing bijections into the objects satisfying `P`. -/
+instance isLocalization_reflector_isLocal (P : ObjectProperty C) [Reflective P.ι] :
+    (reflector P.ι).IsLocalization P.isLocal :=
+  (reflectorAdjunction P.ι).isLocalization_isLocal_of_ι
 
 section NatTrans
 

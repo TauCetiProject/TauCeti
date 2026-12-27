@@ -65,7 +65,6 @@ variable [BraidedCategory C] [(KFlat.localizerMorphism C).IsLocalizedEquivalence
 /-- The image in the derived category of the unit of the K-flat complexes is `𝟙_ C` placed in degree
 `0`. This isomorphism is the identity; it chooses the second expression as the unit of the derived
 category. -/
-@[expose]
 def kFlatUnitIso :
     (KFlat.toDerivedCategory C).obj (𝟙_ (KFlat C)) ≅ (singleFunctor C 0).obj (𝟙_ C) :=
   Iso.refl _
@@ -97,8 +96,8 @@ theorem tensorUnit_eq : 𝟙_ (DerivedCategory C) = (singleFunctor C 0).obj (�
 
 /-- The unit comparison of the functor from K-flat complexes to the derived category is the
 identity of `𝟙_ C` placed in degree `0`. -/
-theorem ε_toDerivedCategory :
-    LaxMonoidal.ε (KFlat.toDerivedCategory C) = (kFlatUnitIso C).inv := (rfl)
+@[simp]
+theorem ε_toDerivedCategory : LaxMonoidal.ε (KFlat.toDerivedCategory C) = 𝟙 _ := (rfl)
 
 end Braided
 
@@ -124,13 +123,14 @@ def derivedTensorKFlatIso :
       curriedTensor (KFlat C) ⋙ (whiskeringRight _ _ _).obj (KFlat.toDerivedCategory C) :=
   NatIso.ofComponents
     (fun K ↦ NatIso.ofComponents
-      (fun L ↦
-        -- Elaborating `asIso` first lets instance search see complexes instead of K-flat objects.
-        let e := asIso (((derivedTensorCounit C).app K.obj).app L.obj)
-        e)
-      fun g ↦ ((derivedTensorCounit C).app K.obj).naturality g.hom)
-    fun f ↦ by
+      (fun L ↦ derivedTensorKFlatLeftIso K.obj L.obj)
+      fun g ↦ by
+        rw [derivedTensorKFlatLeftIso_hom, derivedTensorKFlatLeftIso_hom]
+        exact ((derivedTensorCounit C).app K.obj).naturality g.hom)
+    fun {K K'} f ↦ by
       ext L
+      refine congr(_ ≫ $(derivedTensorKFlatLeftIso_hom K'.obj L.obj)).trans ?_
+      refine .trans ?_ congr($(derivedTensorKFlatLeftIso_hom K.obj L.obj) ≫ _).symm
       exact NatTrans.congr_app ((derivedTensorCounit C).naturality f.hom) L.obj
 
 variable {C} in
@@ -138,7 +138,7 @@ variable {C} in
 @[simp]
 lemma derivedTensorKFlatIso_hom_app_app (K L : KFlat C) :
     ((derivedTensorKFlatIso C).hom.app K).app L = ((derivedTensorCounit C).app K.obj).app L.obj :=
-  (rfl)
+  derivedTensorKFlatLeftIso_hom K.obj L.obj
 
 /-- **The derived tensor product is the tensor product of the monoidal category `D(C)`**, naturally
 in both variables. -/
@@ -156,7 +156,8 @@ theorem derivedTensorIsoCurriedTensor_hom_app_app (K L : KFlat C) :
         ((KFlat.toDerivedCategory C).obj L) =
       ((derivedTensorCounit C).app K.obj).app L.obj ≫
         OplaxMonoidal.δ (KFlat.toDerivedCategory C) K L :=
-  Localization.Monoidal.isoCurriedTensor_hom_app_app ..
+  (Localization.Monoidal.isoCurriedTensor_hom_app_app ..).trans
+    congr($(derivedTensorKFlatIso_hom_app_app K L) ≫ _)
 
 /-- The isomorphism `derivedTensorIsoCurriedTensor` takes the braiding of the derived tensor product
 to the braiding of the derived category. -/
@@ -167,7 +168,9 @@ theorem derivedTensorIsoCurriedTensor_braiding (X Y : DerivedCategory C) :
         ((derivedTensorIsoCurriedTensor C).hom.app Y).app X :=
   Localization.Monoidal.isoCurriedTensor_braiding _ _ (derivedTensorKFlatIso C)
     (derivedTensorBraiding C).hom
-    (fun K L ↦ derivedTensorBraiding_hom_app_app_comp_counit K.obj L.obj) X Y
+    (fun K L ↦ by
+      rw [derivedTensorKFlatIso_hom_app_app, derivedTensorKFlatIso_hom_app_app]
+      exact derivedTensorBraiding_hom_app_app_comp_counit K.obj L.obj) X Y
 
 /-- The isomorphism `derivedTensorIsoCurriedTensor` takes the left unitor of the derived tensor
 product to that of the derived category. -/
@@ -177,10 +180,13 @@ theorem derivedTensorIsoCurriedTensor_leftUnitor (X : DerivedCategory C) :
       (derivedTensorLeftUnitor C).hom.app X := by
   refine Localization.Monoidal.isoCurriedTensor_leftUnitor _ _ (derivedTensorKFlatIso C)
     (derivedTensorLeftUnitor C).hom (fun K ↦ ?_) X
-  -- The unit comparison is the identity.
-  refine (derivedTensorLeftUnitor_hom_app_Q C K.obj).trans (Eq.symm ?_)
-  refine congr(($((derivedTensor C).map_id _)).app _ ≫ _).trans ?_
-  exact Category.id_comp _
+  have hε : (derivedTensor C).map (LaxMonoidal.ε (KFlat.toDerivedCategory C)) = 𝟙 _ := by
+    rw [ε_toDerivedCategory]
+    exact (derivedTensor C).map_id _
+  rw [hε, derivedTensorKFlatIso_hom_app_app, KFlat.toDerivedCategory_map]
+  -- The unit and the left unitor of K-flat complexes are those of complexes, by definition of the
+  -- monoidal structure on a full subcategory.
+  exact (derivedTensorLeftUnitor_hom_app_Q C K.obj).trans (Category.id_comp _).symm
 
 /-- The isomorphism `derivedTensorIsoCurriedTensor` takes the right unitor of the derived tensor
 product to that of the derived category. -/
@@ -190,9 +196,13 @@ theorem derivedTensorIsoCurriedTensor_rightUnitor (X : DerivedCategory C) :
       (derivedTensorRightUnitor C).hom.app X := by
   refine Localization.Monoidal.isoCurriedTensor_rightUnitor _ _ (derivedTensorKFlatIso C)
     (derivedTensorRightUnitor C).hom (fun K ↦ ?_) X
-  -- The unit comparison is the identity.
-  refine (derivedTensorRightUnitor_hom_app_Q C K.obj).trans (Eq.symm ?_)
-  refine congr($(((derivedTensor C).obj _).map_id _) ≫ _).trans ?_
-  exact Category.id_comp _
+  have hε : ((derivedTensor C).obj ((KFlat.toDerivedCategory C).obj K)).map
+      (LaxMonoidal.ε (KFlat.toDerivedCategory C)) = 𝟙 _ := by
+    rw [ε_toDerivedCategory]
+    exact ((derivedTensor C).obj _).map_id _
+  rw [hε, derivedTensorKFlatIso_hom_app_app, KFlat.toDerivedCategory_map]
+  -- The unit and the right unitor of K-flat complexes are those of complexes, by definition of the
+  -- monoidal structure on a full subcategory.
+  exact (derivedTensorRightUnitor_hom_app_Q C K.obj).trans (Category.id_comp _).symm
 
 end TauCeti
