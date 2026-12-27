@@ -115,6 +115,7 @@ theorem isStarProjection_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
   exact TauCeti.isStarProjection_cfc_indicator A _
 
 /-- Projections onto distinct eigenspaces are orthogonal. -/
+@[simp]
 theorem eigenspaceProjection_mul_eigenspaceProjection_of_ne (hA : A.IsHermitian)
     {μ ν : ℝ} (h : μ ≠ ν) : hA.eigenspaceProjection μ * hA.eigenspaceProjection ν = 0 := by
   rw [hA.eigenspaceProjection_eq_cfc_indicator, hA.eigenspaceProjection_eq_cfc_indicator,
@@ -131,6 +132,7 @@ theorem toEuclideanLin_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
     Module.End.pointSpectralSubspace_singleton]
 
 /-- The spectral projection vanishes outside the real spectrum. -/
+@[simp]
 theorem eigenspaceProjection_eq_zero_of_notMem_spectrum (hA : A.IsHermitian) {μ : ℝ}
     (hμ : μ ∉ spectrum ℝ A) : hA.eigenspaceProjection μ = 0 := by
   rw [hA.spectrum_real_eq_range_eigenvalues] at hμ

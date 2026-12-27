@@ -204,6 +204,7 @@ theorem toEuclideanLin_adjEigenspaceProjection (θ : ℝ) :
     (G.isHermitian_adjMatrix ℝ).toEuclideanLin_eigenspaceProjection θ
 
 /-- The matrix `adjEigenspaceProjection θ` is zero when `θ` is not an adjacency eigenvalue. -/
+@[simp]
 theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : θ ∉ G.adjSpectrum) :
     G.adjEigenspaceProjection θ = 0 := by
   rw [adjEigenspaceProjection_def]
