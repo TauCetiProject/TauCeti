@@ -80,12 +80,11 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   let T := B ⊗[A] C
   let D := Algebra.TensorProduct.adicCompletion J B C
   let φ := algebraMap T D
-  have hK : (Ideal.span {(p : B)} ⊔ Q.ideal).map (algebraMap B T) = J.map (algebraMap A T) := by
-    change Q.idealOfDefinition.map (algebraMap B T) = _
+  have hK : Q.idealOfDefinition.map (algebraMap B T) = J.map (algebraMap A T) := by
     rw [← f.map_idealOfDefinition, ← RingHom.algebraMap_toAlgebra f.toRingHom,
       Ideal.map_algebraMap_map_algebraMap]
   have hp : (p : T) ∈ J.map (algebraMap A T) := by
-    rw [← hK, Ideal.map_sup, Ideal.map_span_natCast]
+    rw [← hK, idealOfDefinition, Ideal.map_sup, Ideal.map_span_natCast]
     exact Submodule.mem_sup_left (Ideal.mem_span_singleton_self _)
   let := DeltaRing.adicCompletion hp
   have hc : IsDeltaMap p φ := isDeltaMap_algebraMap_adicCompletion hp
