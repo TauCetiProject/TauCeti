@@ -327,16 +327,16 @@ theorem trans (k E F : Type*) [Field k] [Field E] [Field F] [Algebra k E] [Algeb
 end Algebra.IsGeometricallyReduced
 
 /-- **Integral elements of a geometrically reduced algebra are separable**: if `A` is a
-geometrically reduced commutative algebra over a field `k`, then every element of `A` that is
-integral over `k` is separable over `k`. -/
-theorem IsIntegral.isSeparable_of_isGeometricallyReduced {k A : Type*} [Field k] [CommRing A]
+geometrically reduced algebra over a field `k`, not necessarily commutative, then every element of
+`A` that is integral over `k` is separable over `k`. -/
+theorem IsIntegral.isSeparable_of_isGeometricallyReduced {k A : Type*} [Field k] [Ring A]
     [Algebra k A] [Algebra.IsGeometricallyReduced k A] {x : A} (hx : IsIntegral k x) :
     IsSeparable k x := by
-  -- `k[x] ≃ k[X] ⧸ (minpoly k x)` is a subalgebra of `A`, so it is geometrically reduced.
-  have := Algebra.IsGeometricallyReduced.of_injective (Algebra.adjoin k {x}).val
-    Subtype.val_injective
-  have := Algebra.IsGeometricallyReduced.of_algEquiv
-    (AlgEquiv.adjoinSingletonEquivAdjoinRootMinpoly k x)
+  -- `k[X] ⧸ (minpoly k x)` embeds in `A`, so it is geometrically reduced.
+  have := Algebra.IsGeometricallyReduced.of_injective _
+    (Ideal.kerLiftAlg_injective (Polynomial.aeval (R := k) x))
+  have : Algebra.IsGeometricallyReduced k (AdjoinRoot (minpoly k x)) :=
+    .of_algEquiv (Ideal.quotientEquivAlgOfEq k (minpoly.ker_aeval_eq_span_minpoly k x))
   -- Its base change to the algebraic closure of `k` is the quotient by the image of `minpoly k x`.
   have := isReduced_of_injective _
     (AdjoinRoot.algebraTensorAlgEquiv (AlgebraicClosure k) (minpoly k x)).symm.injective
