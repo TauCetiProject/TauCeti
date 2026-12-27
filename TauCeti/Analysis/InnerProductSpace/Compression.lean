@@ -11,8 +11,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Continuous
+import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -31,7 +31,10 @@ subspace does not decrease its norm
 the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span a dense subspace is
 uniquely determined by the compressions `(T ∘L π a).compression X`
 (`TauCeti.eq_of_commute_of_compression_comp_eq`).
-Compression along a linear isometry is contractive in the operator norm. If the ambient operator
+
+Sandwiched compositions obey `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`
+(`ContinuousLinearMap.norm_adjoint_comp_comp_le`), so compression along a linear isometry is
+contractive in the operator norm. If the ambient operator
 is at distance strictly less than one from the identity, its compression along a linear isometry,
 in particular to a complete subspace, is invertible, with an explicit bound on the inverse norm.
 
@@ -136,14 +139,19 @@ theorem compression_one (V : F →ₗᵢ[𝕜] E) :
     (1 : E →L[𝕜] E).compression V.toContinuousLinearMap = 1 := by
   rw [compression_def, one_def, id_comp, LinearIsometry.adjoint_comp_self]
 
+/-- Operator-norm bound `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`. -/
+theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (P : E →L[𝕜] F) (T : H →L[𝕜] F) (Q : G →L[𝕜] H) :
+    ‖adjoint P ∘L T ∘L Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖ := by
+  calc ‖adjoint P ∘L T ∘L Q‖ ≤ ‖adjoint P‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
+        mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
+    _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
+
 /-- Compressing along a bounded operator costs at most the square of its norm. -/
 theorem norm_compression_le : ‖A.compression X‖ ≤ ‖X‖ ^ 2 * ‖A‖ := by
-  calc
-    ‖A.compression X‖ ≤ ‖adjoint X‖ * ‖A ∘L X‖ := opNorm_comp_le _ _
-    _ ≤ ‖X‖ * (‖A‖ * ‖X‖) := by
-      rw [adjoint.norm_map]
-      exact mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
-    _ = ‖X‖ ^ 2 * ‖A‖ := by rw [pow_two]; ac_rfl
+  rw [compression_def]
+  exact (norm_adjoint_comp_comp_le X A X).trans_eq (by ring)
 
 /-- Compressing along a linear isometry does not increase the operator norm. -/
 theorem norm_compression_toContinuousLinearMap_le (V : F →ₗᵢ[𝕜] E) :
@@ -173,12 +181,9 @@ close to the identity. -/
 theorem _root_.LinearIsometry.norm_inverse_compression_le_of_norm_sub_one_lt_one
     (V : F →ₗᵢ[𝕜] E) {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
     ‖(A.compression V.toContinuousLinearMap).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
-  have h := A.norm_compression_toContinuousLinearMap_sub_one_le V
-  have hinv := (isInvertible_id (R := 𝕜) (M := F)).norm_inverse_le_of_mul_norm_sub_lt
-    (B := A.compression V.toContinuousLinearMap) (M := 1) (by rw [inverse_id]; exact norm_id_le)
-    (by rw [one_mul, ← one_def]; exact h.trans_lt hA)
-  rw [one_mul, one_div, ← one_def] at hinv
-  exact hinv.trans (inv_anti₀ (sub_pos.mpr hA) (sub_le_sub_left h 1))
+  have h := norm_inverse_one_sub_le (A := 1 - A.compression V.toContinuousLinearMap)
+    ((norm_sub_rev _ _).trans_le (A.norm_compression_toContinuousLinearMap_sub_one_le V)) hA
+  rwa [sub_sub_cancel] at h
 
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]

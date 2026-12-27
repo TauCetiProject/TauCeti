@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -155,18 +156,20 @@ theorem metricTangentialTrace_eq_matrix_trace_inv_mul [CompleteSpace S]
     S.metricTangentialTrace A B =
       Matrix.trace ((Matrix.of fun i j ↦ ⟪(b i : V), A (b j : V)⟫_ℝ)⁻¹ *
         Matrix.of (fun i j ↦ ⟪(b i : V), A (B (b j : V))⟫_ℝ)) := by
+  let : FiniteDimensional ℝ S := b.finiteDimensional_of_finite
   let G := Matrix.gram ℝ b
   -- The matrix of `⟪x, C y⟫` is the Gram matrix of `b` times the matrix of the compression of `C`.
   have hcomp (C : V →L[ℝ] V) : Matrix.of (fun i j ↦ ⟪(b i : V), C (b j : V)⟫_ℝ) =
       G * LinearMap.toMatrix b b (C.compression S.subtypeL).toLinearMap := by
+    have h := LinearMap.gram_mul_toMatrix_toSesqForm_symm b
+      (LinearMap.toSesqForm ℝ S S (C.compression S.subtypeL).toLinearMap)
+    rw [LinearEquiv.symm_apply_apply] at h
+    refine .trans ?_ h.symm
     ext i j
-    have h := inner_compression_apply C S.subtypeL (b i) (b j)
-    rw [← b.sum_repr (C.compression S.subtypeL (b j)), inner_sum] at h
-    simpa [Matrix.mul_apply, G, Matrix.gram_apply, LinearMap.toMatrix_apply,
-      real_inner_smul_right, mul_comm] using h.symm
+    rw [LinearMap.toMatrix₂_apply, LinearMap.toSesqForm_apply_apply]
+    exact (inner_compression_apply C S.subtypeL (b i) (b j)).symm
   have hG : IsUnit G.det :=
     (Matrix.det_gram_ne_zero_iff_linearIndependent.2 b.linearIndependent).isUnit
-  let : FiniteDimensional ℝ S := b.finiteDimensional_of_finite
   have hAB := hcomp (A * B)
   simp only [mul_apply_eq_comp] at hAB
   rw [hcomp A, hAB, Matrix.mul_inv_rev, Matrix.mul_assoc, Matrix.nonsing_inv_mul_cancel_left _ _ hG,
