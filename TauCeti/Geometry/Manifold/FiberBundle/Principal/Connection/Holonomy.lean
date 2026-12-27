@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Evaluation
 
 /-!
 # Based holonomy of a principal connection
@@ -35,16 +34,18 @@ the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
 written on the left. This order is chosen so that the law for the concatenation of loops
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`) matches Mathlib's convention
 `p * q = q.trans p` for paths. Running backwards gives
-the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`), and holonomy is invariant
-under reparametrization (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a
-periodic path, the lift after one period is the right translate of the lift by the holonomy
+the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`). When the group model is
+complete, holonomy is invariant under differentiable changes of time
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a periodic path, the lift
+after one period is the right translate of the lift by the holonomy
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_add_period`), so moving the base point
 along the loop, together with its point of the fibre, does not change the holonomy
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_add_period_horizontalLift`). Loops staying
 in an open set over which there is a horizontal local section have trivial holonomy
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`).
 
-**Naturality.** A smooth map `f` from the total space of `P` to that of a principal `H`-bundle,
+**Naturality.** Suppose the source group model is complete. A smooth map `f` from the total
+space of `P` to that of a principal `H`-bundle,
 covering a map `h` of the bases and carrying the horizontal vectors of `A` to horizontal vectors
 of `A'`, carries the horizontal lifts of `A` to those of `A'` along `h ∘ γ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`); if `f` is
@@ -128,11 +129,10 @@ variable {B G : Type*}
 
 open Classical in
 /-- The **based holonomy** of `A` along a path `γ : ℝ → B` from time `s` to time `t`, based at a
-point `p` of the total space: the element `g` of `G` with `τ(p) = p · g`, where `τ(p)` is the
-parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from `s`
-to `t`. Whenever the transport of `p` is `p · g` for some `g`, the value is that `g`, which is
-unique because the action is free (`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`).
-For a principal bundle, such a `g` always exists when `γ t = γ s`
+point `p` of the total space, is a chosen element `g` of `G` with `τ(p) = p · g`, where `τ(p)` is
+the parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from
+`s` to `t`. For a principal bundle the action is free, so such a `g` is unique when it exists
+(`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`). It exists whenever `γ t = γ s`
 (`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul`). If there is no such `g`, the
 value is `1`. -/
 def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B) (s t : ℝ)
@@ -288,8 +288,9 @@ theorem holonomy_symm (hA : IsConnectionForm A) :
   rw [holonomy_self] at h
   exact eq_inv_of_mul_eq_one_left h.symm
 
-/-- **Reparametrization.** For a differentiable change of time `φ : ℝ → ℝ`, the holonomy of `γ ∘ φ`
-from `s` to `t` is the holonomy of `γ` from `φ s` to `φ t`. -/
+/-- **Reparametrization.** Suppose the group model is complete, `γ` is `C²` and the change of
+time `φ : ℝ → ℝ` is differentiable. The holonomy of `γ ∘ φ` from `s` to `t` is the holonomy of `γ`
+from `φ s` to `φ t`. -/
 theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {φ : ℝ → ℝ}
     (hφ : Differentiable ℝ φ) :
     holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
@@ -387,37 +388,6 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   [ContMDiffFiberBundle ∞ H Q IB' IH]
   {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q} {h : B → B'}
-
-omit [CompleteSpace EG] [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] in
-/-- A horizontal map carries a projecting lift to the lift of its image path. -/
-private theorem apply_horizontalLift_of_proj_of_mfderiv_mem
-    (hA' : IsConnectionForm A') (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f)
-    (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
-    (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
-      mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
-    (hp : ∀ u, proj G P (horizontalLift A γ s p u) = γ u) (t : ℝ) :
-    f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t := by
-  have hd := mdifferentiable_horizontalLift A γ s p
-  have hhor : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A') (f ∘ horizontalLift A γ s p) :=
-    (isHorizontalMap_horizontalLift A γ s p).comp_left (fun _ ↦ hf _) hd fun _ ↦ hfA _
-  have h' := hA'.eq_horizontalLift (γ := h ∘ γ) (hf.comp hd) hhor
-    (fun t ↦ by rw [comp_apply, hfh, hp, comp_apply]) s
-  rw [comp_apply, horizontalLift_self] at h'
-  exact congrFun h' t
-
-/-- **Parallel transport along a horizontal map.** Let `f` be a differentiable map from the total
-space of `P` to that of a principal `H`-bundle `Q`, covering a base map `h`, which carries the
-horizontal vectors of a connection form `A` on `P` to horizontal vectors of a connection form `A'`
-on `Q`. Then `f` carries the horizontal lift of `γ` for `A` through `p` to the horizontal lift of
-`h ∘ γ` for `A'` through `f p`. -/
-theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
-    (hA' : IsConnectionForm A') (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f)
-    (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
-    (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
-      mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
-    f (horizontalLift A γ s p t) = horizontalLift A' (h ∘ γ) s (f p) t :=
-  apply_horizontalLift_of_proj_of_mfderiv_mem hA' hf hfh hfA (hA.proj_horizontalLift hγ hp) t
 
 /-- **Holonomy along a horizontal map.** Let `f` be as in
 `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
@@ -532,13 +502,8 @@ at `p`. -/
 theorem commute_holonomy_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
     {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) :
     Commute ((u : ManifoldTotalSpace G P → G) p) (holonomy A γ s t p) := by
-  by_cases hts : γ t = γ s
-  case neg =>
-    rw [holonomy_eq_one_of_ne hts]
-    exact Commute.one_right _
-  have h := hA.apply_horizontalLift_of_mem_gaugeStabilizer hu γ s p t
-  rw [horizontalLift_eq_op_holonomy_smul hts, apply_op_smul_of_mem_gaugeGroup u.property,
-    mul_assoc, inv_mul_eq_iff_eq_mul] at h
+  have h := hA.holonomy_mpullback_gaugeMap (γ := γ) (s := s) (t := t) (p := p) u.property
+  rw [mem_gaugeStabilizer_iff.1 hu, mul_assoc, eq_inv_mul_iff_mul_eq] at h
   exact h
 
 end IsConnectionForm

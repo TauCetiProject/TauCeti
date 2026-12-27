@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Horizontal local sections
@@ -46,6 +48,10 @@ projection to the base
   determined by a horizontal local section maps every slice to a horizontal local section.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_apply_eq_zero_of_isHorizontalSectionOn`: a
   function constant along a horizontal local section has zero derivative on horizontal vectors.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_isHorizontalSectionOn`: two horizontal local
+  sections agreeing at a point of a preconnected open set in both of their domains agree on it.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`: two horizontal local
+  sections on open sets which agree at a common point agree near it.
 
 ## References
 
@@ -57,7 +63,7 @@ public section
 
 noncomputable section
 
-open Bundle Function Manifold MulOpposite Set
+open Bundle Filter Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj)
 
@@ -147,9 +153,9 @@ theorem trivializationOfSection_symm [IsTopologicalGroup G] {σ : ∀ b, P b}
 
 end IsHorizontalSectionOn
 
-namespace IsConnectionForm
-
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+
+namespace IsConnectionForm
 
 /-- **Functions constant along a horizontal section are horizontally constant.** If a
 differentiable function `F` on the total space is constant along a horizontal local section `s`
@@ -185,6 +191,33 @@ theorem mfderiv_apply_eq_zero_of_isHorizontalSectionOn (hA : IsConnectionForm A)
   -- same model space `EB`, so no rewrite lemma matches; `rfl` sees through the identification.
   rfl
 
+/-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
+which agree at a point of a preconnected open set contained in both of their domains agree on that
+set. -/
+theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
+    {s s' : B → ManifoldTotalSpace G P} {U U' V : Set B} (hs : IsHorizontalSectionOn A s U)
+    (hs' : IsHorizontalSectionOn A s' U') (hV : IsOpen V) (hVc : IsPreconnected V) (hVU : V ⊆ U)
+    (hVU' : V ⊆ U') {b : B} (hb : b ∈ V) (h : s b = s' b) : EqOn s s' V :=
+  hA.eqOn_of_mfderiv_mem_horizontalDistribution hV hVc
+    ((hs.contMDiffOn.mono hVU).mdifferentiableOn (by simp))
+    ((hs'.contMDiffOn.mono hVU').mdifferentiableOn (by simp))
+    (fun c hc ↦ by rw [hs.proj_apply c (hVU hc), hs'.proj_apply c (hVU' hc)])
+    (fun c hc ↦ hs.mfderiv_mem c (hVU hc)) (fun c hc ↦ hs'.mfderiv_mem c (hVU' hc)) hb h
+
 end IsConnectionForm
+
+/-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
+open sets which agree at a point `b` agree on a neighbourhood of `b`. -/
+theorem IsHorizontalSectionOn.eventuallyEq_of_apply_eq {U V : Set B}
+    {s t : B → ManifoldTotalSpace G P}
+    (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U) (hV : IsOpen V)
+    (ht : IsHorizontalSectionOn A t V) {b : B} (hbU : b ∈ U) (hbV : b ∈ V) (h : s b = t b) :
+    s =ᶠ[𝓝 b] t := by
+  have := IB.locallyPathConnectedSpace_of_chartedSpace B
+  obtain ⟨N, ⟨hN, hbN, hN'⟩, hNUV⟩ :=
+    (LocallyConnectedSpace.open_connected_basis b).mem_iff.1 ((hU.inter hV).mem_nhds ⟨hbU, hbV⟩)
+  exact eventuallyEq_of_mem (hN.mem_nhds hbN) <|
+    hA.eqOn_of_isHorizontalSectionOn hs ht hN hN'.isPreconnected
+      (fun _ hx ↦ (hNUV hx).1) (fun _ hx ↦ (hNUV hx).2) hbN h
 
 end TauCeti.PrincipalBundle
