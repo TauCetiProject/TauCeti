@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
-import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
@@ -70,10 +70,7 @@ theorem IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram
       ((signGraph x).seidelMatrix ℝ + α⁻¹ • 1) = 0 := by
   rcases isEmpty_or_nonempty ι with _ | _
   · exact Subsingleton.elim _ _
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have hne : x i ≠ 0 := fun h ↦ by simpa [h] using hx.norm_eq_one i
-  have hr : (finrank ℝ (Submodule.span ℝ (Set.range x)) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (finrank_span_range_pos_of_ne_zero hne).ne'
+  have hr := finrank_span_range_ne_zero_of_norm_eq_one (𝕜 := ℝ) hx.norm_eq_one
   have hc := eq_card_div_finrank_span_of_gram_mul_gram hx.norm_eq_one hG
   have hρ : ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
       (α * finrank ℝ (Submodule.span ℝ (Set.range x))) = (c - 1) / α := by
@@ -107,11 +104,8 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram
       finrank ℝ (Submodule.span ℝ (Set.range x)) := by
   rcases isEmpty_or_nonempty ι with _ | _
   · rw [Set.range_eq_empty, Submodule.span_empty, finrank_bot, finrank_eq_zero_of_subsingleton]
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  have hne : x i ≠ 0 := fun h ↦ by simpa [h] using hx.norm_eq_one i
-  have hr : (finrank ℝ (Submodule.span ℝ (Set.range x)) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (finrank_span_range_pos_of_ne_zero hne).ne'
-  have hne : ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
+  have hr := finrank_span_range_ne_zero_of_norm_eq_one (𝕜 := ℝ) hx.norm_eq_one
+  have hρne : ((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
       (α * finrank ℝ (Submodule.span ℝ (Set.range x))) ≠ -α⁻¹ := by
     intro heq
     have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
@@ -124,7 +118,7 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram
         field_simp [hα, hr]; ring] at hadd
     exact div_ne_zero hcard (mul_ne_zero hα hr) hzero
   have hsum := (signGraph x).finrank_eigenspace_seidelMatrix_add_finrank_eigenspace
-    (hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG) hne
+    (hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG) hρne
   rw [hx.finrank_eigenspace_seidelMatrix hα] at hsum
   have hle : finrank ℝ (Submodule.span ℝ (Set.range x)) ≤ Fintype.card ι := finrank_range_le_card x
   omega

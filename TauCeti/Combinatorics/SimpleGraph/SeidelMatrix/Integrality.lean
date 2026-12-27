@@ -12,12 +12,10 @@ import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
-import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
-import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
-# Integrality and multiplicities of Seidel eigenvalues
+# Integrality of Seidel eigenvalues
 
 Let `S = J - I - 2A` be the Seidel matrix of a finite graph with adjacency matrix `A`, acting on
 `K^n` for a field `K` of characteristic zero, and let `θ` be an eigenvalue of `S` that is a
@@ -50,12 +48,9 @@ force `ρ₁` to be rational, hence an integer, and an odd integer whenever `m�
 * `SimpleGraph.exists_odd_intCast_eq_of_card_lt_two_mul_finrank_eigenspace_seidelMatrix`: on at
   least two vertices, a Seidel eigenvalue whose eigenspace has dimension more than half the number
   of vertices is an odd integer.
-* `SimpleGraph.finrank_eigenspace_seidelMatrix_add_finrank_eigenspace`: for a Seidel matrix
-  annihilated by `(S - ρ₁ I)(S - ρ₂ I)` with `ρ₁ ≠ ρ₂`, the eigenspace dimensions add up to `n`.
-* `SimpleGraph.finrank_eigenspace_seidelMatrix_mul_add_eq_zero`: the eigenspace dimensions
-  weighted by `ρ₁` and `ρ₂` sum to `0`.
 * `SimpleGraph.exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`: if `ρ₁` is an
-  eigenvalue of such a Seidel matrix and `m₁ ≠ m₂`, then `ρ₁` is an integer.
+  eigenvalue of a Seidel matrix annihilated by `(S - ρ₁ I)(S - ρ₂ I)` and `m₁ ≠ m₂`, then `ρ₁` is
+  an integer.
 * `SimpleGraph.exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`: if moreover
   `m₁ ≥ 2`, then `ρ₁` is an odd integer.
 
@@ -121,36 +116,13 @@ end SingleEigenvalue
 
 section TwoEigenvalues
 
-variable {V K : Type*} [Fintype V] [DecidableEq V] [Field K] (G : SimpleGraph V)
+variable {V K : Type*} [Fintype V] [DecidableEq V] [Field K] [CharZero K] (G : SimpleGraph V)
   [DecidableRel G.Adj] {ρ₁ ρ₂ : K}
-
-/-- If the Seidel matrix `S` of a graph on `n` vertices over a field `K` satisfies
-`(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then the dimensions of the `ρ₁`- and
-`ρ₂`-eigenspaces add up to `n`. -/
-theorem finrank_eigenspace_seidelMatrix_add_finrank_eigenspace
-    (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
-    finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) +
-      finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) =
-      Fintype.card V := by
-  rw [End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
-      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
-    finrank_fintype_fun_eq_card]
-
-/-- If the Seidel matrix `S` of a graph over a field `K` satisfies
-`(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then the eigenspace dimensions weighted by
-`ρ₁` and `ρ₂` sum to `0`, since `S` has trace `0`. -/
-theorem finrank_eigenspace_seidelMatrix_mul_add_eq_zero
-    (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
-    (finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) : K) * ρ₁ +
-      (finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) : K) * ρ₂ = 0 := by
-  have htr := End.trace_eq_of_sub_smul_one_mul_eq_zero (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
-  rw [trace_mulVecLin_eq, G.trace_seidelMatrix K] at htr
-  exact htr.symm
 
 /-- If the Seidel matrix `S` of a graph over a field `K` of characteristic zero satisfies
 `(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0`, `ρ₁` is an eigenvalue of `S`, and the `ρ₁`- and
 `ρ₂`-eigenspaces have different dimensions, then `ρ₁` is an integer. -/
-theorem exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [CharZero K]
+theorem exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
     (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0)
     (hρ₁ : End.HasEigenvalue (G.seidelMatrix K).mulVecLin ρ₁)
     (hne : finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) ≠
@@ -189,7 +161,7 @@ theorem exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [CharZero K]
 /-- If the Seidel matrix `S` of a graph over a field `K` of characteristic zero satisfies
 `(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0`, the `ρ₁`-eigenspace has dimension at least `2`, and the
 `ρ₁`- and `ρ₂`-eigenspaces have different dimensions, then `ρ₁` is an odd integer. -/
-theorem exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [CharZero K]
+theorem exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
     (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0)
     (hm₁ : 1 < finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁))
     (hne : finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) ≠

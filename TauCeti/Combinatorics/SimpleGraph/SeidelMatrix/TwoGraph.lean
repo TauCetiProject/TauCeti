@@ -48,6 +48,9 @@ the eigenvalues of `S`, with `ρ₁ + ρ₂ = n - 2 - 2a` and `ρ₁ ρ₂ = 1 -
   matrix annihilated by `(S - ρ₁ I) (S - ρ₂ I)` are exactly `ρ₁` and `ρ₂`.
 * `SimpleGraph.ne_of_seidelMatrix_sub_smul_one_mul_eq_zero`: over an ordered ring, for `n ≥ 2`,
   `ρ₁ ≠ ρ₂`, so these are two distinct eigenvalues.
+* `SimpleGraph.finrank_eigenspace_seidelMatrix_add_finrank_eigenspace`,
+  `SimpleGraph.finrank_eigenspace_seidelMatrix_mul_add_eq_zero`: over a field, when `ρ₁ ≠ ρ₂`,
+  the eigenspace dimensions add up to `n` and their `ρ₁, ρ₂`-weighted sum is `0`.
 * `SimpleGraph.exists_isRegularTwoGraph_oddTripleSet_iff`: the two-graph of `G` is regular of some
   degree exactly when `(S - ρ₁ I) (S - ρ₂ I) = 0` for some real numbers `ρ₁`, `ρ₂`.
 
@@ -222,6 +225,36 @@ theorem ne_of_seidelMatrix_sub_smul_one_mul_eq_zero [LinearOrder R] [IsStrictOrd
   nlinarith [mul_self_nonneg ρ₁]
 
 end CommRing
+
+section Field
+
+variable {G} {K : Type*} [Field K] {ρ₁ ρ₂ : K}
+
+/-- If the Seidel matrix `S` of a graph on `n` vertices over a field `K` satisfies
+`(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then the dimensions of the `ρ₁`- and
+`ρ₂`-eigenspaces add up to `n`. -/
+theorem finrank_eigenspace_seidelMatrix_add_finrank_eigenspace
+    (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    Module.finrank K (Module.End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) +
+      Module.finrank K (Module.End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) =
+      Fintype.card V := by
+  rw [Module.End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
+    Module.finrank_fintype_fun_eq_card]
+
+/-- If the Seidel matrix `S` of a graph over a field `K` satisfies
+`(S - ρ₁ • 1) * (S - ρ₂ • 1) = 0` with `ρ₁ ≠ ρ₂`, then the eigenspace dimensions weighted by
+`ρ₁` and `ρ₂` sum to `0`, since `S` has trace `0`. -/
+theorem finrank_eigenspace_seidelMatrix_mul_add_eq_zero
+    (h : (G.seidelMatrix K - ρ₁ • 1) * (G.seidelMatrix K - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    (Module.finrank K (Module.End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁) : K) * ρ₁ +
+      (Module.finrank K (Module.End.eigenspace (G.seidelMatrix K).mulVecLin ρ₂) : K) * ρ₂ = 0 := by
+  have htr := Module.End.trace_eq_of_sub_smul_one_mul_eq_zero
+    (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
+  rw [trace_mulVecLin_eq, G.trace_seidelMatrix K] at htr
+  exact htr.symm
+
+end Field
 
 /-- The two-graph of odd triples of a graph is regular of some degree exactly when its real Seidel
 matrix `S` satisfies `(S - ρ₁ I) (S - ρ₂ I) = 0` for some real numbers `ρ₁` and `ρ₂`. For at

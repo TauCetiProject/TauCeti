@@ -30,6 +30,13 @@ most the dimension of the span of the family (`Matrix.rank_gram_le`).
 For equiangular lines, where the Gram matrix is `I + α S` for a Seidel matrix `S`, the kernel
 dimension is the multiplicity of the Seidel eigenvalue `-1/α`.
 
+When the Gram matrix is essentially idempotent (`G * G = c • G`), taking traces and using
+`rank G = r` yields `c * r = ∑ i, ‖v i‖ ^ 2`
+(`Matrix.mul_finrank_span_eq_sum_norm_sq_of_gram_mul_gram`), so `n = c * r` for unit vectors
+(`Matrix.card_eq_mul_finrank_span_of_gram_mul_gram`) and `c = n / r` for a nonempty family
+(`Matrix.eq_card_div_finrank_span_of_gram_mul_gram`). These feed the equality case of the
+relative bound for equiangular lines.
+
 ## References
 
 * A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, §10.6.1.
@@ -112,11 +119,21 @@ theorem mul_finrank_span_eq_sum_norm_sq_of_gram_mul_gram {v : n → E} {c : 𝕜
   classical
   have htr := TauCeti.LinearMap.trace_eq_mul_finrank_range (f := (gram 𝕜 v).mulVecLin) (a := c) (by
     rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hG]
+    -- `Matrix.mulVecLin` abbreviates `mulVecBilin 𝕜 𝕜`, so scalar linearity applies.
     exact map_smul (mulVecBilin 𝕜 𝕜) c (gram 𝕜 v))
   rw [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram] at htr
   have htrace : (gram 𝕜 v).trace = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
-    simp [trace, diag, gram, inner_self_eq_norm_sq_to_K]
+    simp [trace, gram_apply, inner_self_eq_norm_sq_to_K]
   exact htr.symm.trans htrace
+
+omit [Fintype n] in
+/-- A nonempty finite family of unit vectors spans a subspace whose dimension is nonzero in `𝕜`. -/
+theorem _root_.TauCeti.finrank_span_range_ne_zero_of_norm_eq_one [Finite n] [Nonempty n] {v : n → E}
+    (hv : ∀ i, ‖v i‖ = 1) :
+    (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 := by
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
+  exact Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
 
 /-- If the Gram matrix of a finite family `v` of unit vectors satisfies `G * G = c • G`, then
 `card n = c * finrank (span v)`. -/
@@ -130,11 +147,8 @@ theorem card_eq_mul_finrank_span_of_gram_mul_gram {v : n → E} (hv : ∀ i, ‖
 then `c = card n / finrank (span v)`. -/
 theorem eq_card_div_finrank_span_of_gram_mul_gram [Nonempty n] {v : n → E} (hv : ∀ i, ‖v i‖ = 1)
     {c : 𝕜} (hG : gram 𝕜 v * gram 𝕜 v = c • gram 𝕜 v) :
-    c = (Fintype.card n : 𝕜) / finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) := by
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have hne : v i ≠ 0 := fun h ↦ by simpa [h] using hv i
-  have hr : (finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) : 𝕜) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (TauCeti.finrank_span_range_pos_of_ne_zero hne).ne'
-  exact eq_div_of_mul_eq hr (card_eq_mul_finrank_span_of_gram_mul_gram hv hG).symm
+    c = (Fintype.card n : 𝕜) / finrank 𝕜 (Submodule.span 𝕜 (Set.range v)) :=
+  eq_div_of_mul_eq (TauCeti.finrank_span_range_ne_zero_of_norm_eq_one hv)
+    (card_eq_mul_finrank_span_of_gram_mul_gram hv hG).symm
 
 end Matrix
