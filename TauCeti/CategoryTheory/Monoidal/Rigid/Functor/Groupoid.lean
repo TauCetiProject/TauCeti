@@ -24,8 +24,9 @@ For a rigid category of representations and two fibre functors, this says that e
 tensor functors is an isomorphism, so that tensor morphisms and tensor isomorphisms have the same
 representing object.
 
-Preservation of the unit is essential. In a preadditive category the zero transformation is natural
-and compatible with the tensor products, but it is not monoidal when the unit object is nonzero.
+Preservation of the unit is essential. If `D` is monoidal preadditive
+(`CategoryTheory.MonoidalPreadditive`), the zero transformation is natural and compatible with
+tensor products, but it is not monoidal when the unit object of `D` is nonzero.
 
 ## Main declarations
 
