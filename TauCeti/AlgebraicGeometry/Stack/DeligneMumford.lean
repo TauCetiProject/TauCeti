@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 A *Deligne-Mumford stack* is an algebraic stack `X` with an *étale atlas*: a scheme `U` with an
 étale surjective morphism `U ⟶ X` (Stacks, Definition 94.12.2 (03YO)). As étale morphisms are
 smooth, it is enough to ask that the diagonal of `X` is representable by algebraic spaces and that
-`X` has an étale atlas (`isDeligneMumford_iff_diagonal_and_exists_etaleAtlas`).
+`X` has an étale atlas
+(`isDeligneMumford_iff_isRepresentableBySpaces_diagonal_and_exists_etaleAtlas`).
 
 Étale and surjective are properties of morphisms representable by algebraic spaces
 (`RepresentableProperty`), as for the smooth atlases of `IsAlgebraicStack`. Étale atlases of
@@ -143,13 +144,6 @@ theorem etaleAtlas_ofSheafMap_yoneda_map_iff {U V : Scheme.{u}} (f : U ⟶ V) :
 
 end StackInGroupoids
 
-/-- An étale atlas of an algebraic space, in the sense of morphisms representable by schemes, is
-étale and surjective. -/
-theorem Spaces.EtaleAtlas.isEtaleSpace_inf_surjectiveOnPoints {F : SchemePresheaf.{u}}
-    {W : Scheme.{u}} {w : yoneda.obj W ⟶ F} (hw : Spaces.EtaleAtlas w) :
-    (Spaces.IsEtaleSpace ⊓ Spaces.SurjectiveOnPoints) w :=
-  ⟨.of_etale hw.etale, hw.surjectiveOnPoints⟩
-
 /-- An étale atlas of an fppf sheaf, in particular of an algebraic space, induces an étale atlas of
 its stack. -/
 theorem Spaces.EtaleAtlas.etaleAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U : Scheme.{u}}
@@ -175,7 +169,7 @@ variable {X Y Z : StackInGroupoids.{u}}
 
 /-- A stack in groupoids is a Deligne-Mumford stack exactly when its diagonal is representable by
 algebraic spaces and it admits an étale atlas. -/
-theorem isDeligneMumford_iff_diagonal_and_exists_etaleAtlas :
+theorem isDeligneMumford_iff_isRepresentableBySpaces_diagonal_and_exists_etaleAtlas :
     IsDeligneMumford X ↔ IsRepresentableBySpaces (StackInGroupoids.diagonal X) ∧
       ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶
         X.toSchPseudofunctor), EtaleAtlas a :=

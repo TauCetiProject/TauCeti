@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
+public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 
 /-!
 # Cancellation for morphisms representable by algebraic spaces
@@ -14,7 +16,9 @@ A morphism between pseudofunctors representable by algebraic spaces is represent
 spaces. If `g : Y ⟶ Z` and the composite `f ≫ g : X ⟶ Z` are representable by algebraic spaces, so
 is `f : X ⟶ Y`: for a scheme `T` over `Y`, the 2-fibre product `T ×_Y X` is the base change along
 `T ⟶ T ×_Z Y` of the morphism `T ×_Z X ⟶ T ×_Z Y` of algebraic spaces.
-This gives a criterion for morphisms to a 2-fibre product.
+This gives a criterion for morphisms to a 2-fibre product, and shows that representability of the
+diagonal by algebraic spaces passes to 2-fibre products and to stacks in groupoids representable by
+algebraic spaces over a given one.
 
 ## Main results
 
@@ -24,6 +28,9 @@ This gives a criterion for morphisms to a 2-fibre product.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.of_comp_fst_of_comp_snd`: a morphism to a
   2-fibre product `X ×_Z Y` is representable by algebraic spaces if its composites to `X`, `Y` and
   `Z` are.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.isRepresentableBySpaces_diagonal_twoFiberProduct`,
+  `StackInGroupoids.isRepresentableBySpaces_diagonal_of_isRepresentableBySpaces`: stacks in
+  groupoids whose diagonal is representable by algebraic spaces.
 
 ## References
 
@@ -123,5 +130,28 @@ theorem IsRepresentableBySpaces.of_comp_fst_of_comp_snd {S : SchPseudofunctor.{u
   exact (isRepresentableBySpaces_iff_of_iso e).1 (hs.comp (hX.baseChange_snd _))
 
 end TwoFiberProduct
+
+section Diagonal
+
+variable {X Y Z : StackInGroupoids.{u}}
+
+/-- If the diagonals of `X`, `Y` and `Z` are representable by algebraic spaces, so is that of the
+2-fibre product `X ×_Z Y`. -/
+theorem StackInGroupoids.isRepresentableBySpaces_diagonal_twoFiberProduct
+    (hX : IsRepresentableBySpaces (diagonal X)) (hY : IsRepresentableBySpaces (diagonal Y))
+    (hZ : IsRepresentableBySpaces (diagonal Z)) (f : X.toSchPseudofunctor ⟶ Z.toSchPseudofunctor)
+    (g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor) :
+    IsRepresentableBySpaces (diagonal (twoFiberProduct f g)) :=
+  (isRepresentableBySpaces_diagonal_iff _).2 fun _ _ ↦
+    .of_comp_fst_of_comp_snd f g (hX.of_diagonal _) (hY.of_diagonal _) (hZ.of_diagonal _)
+
+/-- If `f : X ⟶ Y` is representable by algebraic spaces and the diagonal of `Y` is, so is the
+diagonal of `X`. In particular this holds for a fibrewise equivalence `f`. -/
+theorem StackInGroupoids.isRepresentableBySpaces_diagonal_of_isRepresentableBySpaces
+    {f : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor} (hf : IsRepresentableBySpaces f)
+    (hY : IsRepresentableBySpaces (diagonal Y)) : IsRepresentableBySpaces (diagonal X) :=
+  (isRepresentableBySpaces_diagonal_iff _).2 fun _ x ↦ hf.of_postcomp (hY.of_diagonal (x ≫ f))
+
+end Diagonal
 
 end TauCeti.AlgebraicGeometry

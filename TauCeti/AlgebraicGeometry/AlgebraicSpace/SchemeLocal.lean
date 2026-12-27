@@ -19,7 +19,9 @@ schemes, to a property of base changes to algebraic spaces.
 
 The étale-local extension of a property of morphisms of schemes stable under base change is tested
 on schemes, so smooth and étale morphisms are; so are representability by schemes with a property
-stable under base change, surjectivity on points, and the conjunction of two such properties.
+stable under base change, surjectivity on points, and the conjunction of two such properties. In
+particular, being smooth and surjective, and being étale and surjective, are tested on schemes;
+étale atlases have both properties.
 
 ## Main declarations
 
@@ -31,6 +33,9 @@ stable under base change, surjectivity on points, and the conjunction of two suc
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.presheaf`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.surjectiveOnPoints`,
   `TauCeti.AlgebraicGeometry.Spaces.IsTestedOnSchemes.inf`: the instances.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.smoothSpace_inf_surjectiveOnPoints`,
+  `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isEtaleSpace_inf_surjectiveOnPoints`: étale atlases
+  are smooth and surjective, and étale and surjective.
 -/
 
 public section
@@ -99,5 +104,18 @@ instance inf (P Q : MorphismProperty SchemePresheaf.{u}) [IsTestedOnSchemes P]
     ⟨fun h _ t ↦ ⟨h.1 t, h.2 t⟩, fun h ↦ ⟨fun _ t ↦ (h t).1, fun _ t ↦ (h t).2⟩⟩⟩
 
 end IsTestedOnSchemes
+
+/-- An étale atlas of an algebraic space is smooth and surjective. -/
+theorem EtaleAtlas.smoothSpace_inf_surjectiveOnPoints {F : SchemePresheaf.{u}}
+    {W : Scheme.{u}} {w : yoneda.obj W ⟶ F} (hw : EtaleAtlas w) :
+    (SmoothSpace ⊓ SurjectiveOnPoints) w :=
+  ⟨(IsEtaleSpace.of_etale hw.etale).smoothSpace, hw.surjectiveOnPoints⟩
+
+/-- An étale atlas of an algebraic space, in the sense of morphisms representable by schemes, is
+étale and surjective. -/
+theorem EtaleAtlas.isEtaleSpace_inf_surjectiveOnPoints {F : SchemePresheaf.{u}}
+    {W : Scheme.{u}} {w : yoneda.obj W ⟶ F} (hw : EtaleAtlas w) :
+    (IsEtaleSpace ⊓ SurjectiveOnPoints) w :=
+  ⟨.of_etale hw.etale, hw.surjectiveOnPoints⟩
 
 end TauCeti.AlgebraicGeometry.Spaces

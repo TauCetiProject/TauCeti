@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Equivalence
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Representability under equivalence of the source and target

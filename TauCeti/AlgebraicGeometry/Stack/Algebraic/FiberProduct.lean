@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Cancel
-public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
 
 /-!
 # Fibre products and equivalences of algebraic stacks
@@ -117,34 +116,9 @@ theorem exists_representableProperty_of_isRepresentableBySpaces
 
 end Pseudofunctor
 
-/-! ### Smooth atlases -/
-
-/-- An étale atlas of an algebraic space is smooth and surjective. -/
-theorem Spaces.EtaleAtlas.smoothSpace_inf_surjectiveOnPoints {F : SchemePresheaf.{u}}
-    {W : Scheme.{u}} {w : yoneda.obj W ⟶ F} (hw : Spaces.EtaleAtlas w) :
-    (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) w :=
-  ⟨(Spaces.IsEtaleSpace.of_etale hw.etale).smoothSpace, hw.surjectiveOnPoints⟩
-
 /-! ### Algebraic stacks -/
 
 variable {X Y Z : StackInGroupoids.{u}}
-
-/-- If the diagonals of `X`, `Y` and `Z` are representable by algebraic spaces, so is that of the
-2-fibre product `X ×_Z Y`. -/
-theorem StackInGroupoids.isRepresentableBySpaces_diagonal_twoFiberProduct
-    (hX : IsRepresentableBySpaces (diagonal X)) (hY : IsRepresentableBySpaces (diagonal Y))
-    (hZ : IsRepresentableBySpaces (diagonal Z)) (f : X.toSchPseudofunctor ⟶ Z.toSchPseudofunctor)
-    (g : Y.toSchPseudofunctor ⟶ Z.toSchPseudofunctor) :
-    IsRepresentableBySpaces (diagonal (twoFiberProduct f g)) :=
-  (isRepresentableBySpaces_diagonal_iff _).2 fun _ _ ↦
-    .of_comp_fst_of_comp_snd f g (hX.of_diagonal _) (hY.of_diagonal _) (hZ.of_diagonal _)
-
-/-- If `f : X ⟶ Y` is representable by algebraic spaces and the diagonal of `Y` is, so is the
-diagonal of `X`. In particular this holds for a fibrewise equivalence `f`. -/
-theorem StackInGroupoids.isRepresentableBySpaces_diagonal_of_isRepresentableBySpaces
-    {f : X.toSchPseudofunctor ⟶ Y.toSchPseudofunctor} (hf : IsRepresentableBySpaces f)
-    (hY : IsRepresentableBySpaces (diagonal Y)) : IsRepresentableBySpaces (diagonal X) :=
-  (isRepresentableBySpaces_diagonal_iff _).2 fun _ x ↦ hf.of_postcomp (hY.of_diagonal (x ≫ f))
 
 namespace IsAlgebraicStack
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
-public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Equivalence
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
