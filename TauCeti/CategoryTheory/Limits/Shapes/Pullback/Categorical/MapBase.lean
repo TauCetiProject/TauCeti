@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 /-!
 # Changing the base of a categorical pullback
@@ -48,11 +47,33 @@ variable {A : Type u₁} {B : Type u₂} {C : Type u₃} {D : Type u₄} {E : Ty
   (F : A ⥤ B) (G : C ⥤ B) (H : B ⥤ D)
 
 /-- The functor `F ⊡ G ⥤ (F ⋙ H) ⊡ (G ⋙ H)` which keeps both components of an object and applies
-`H` to its structural isomorphism. -/
-@[expose, simps]
-def mapBase : F ⊡ G ⥤ (F ⋙ H) ⊡ (G ⋙ H) where
-  obj x := ⟨x.fst, x.snd, H.mapIso x.iso⟩
-  map f := ⟨f.fst, f.snd, by simp [← Functor.map_comp]⟩
+`H` to its structural isomorphism. It is the functor `patchingFunctor` of the canonical square of
+`F ⊡ G`, whiskered with `H`. -/
+-- The projections must reduce in the types of the comparison and the morphism components.
+@[expose]
+def mapBase : F ⊡ G ⥤ (F ⋙ H) ⊡ (G ⋙ H) :=
+  patchingFunctor (P := π₁ F G) (Q := π₂ F G) (Functor.isoWhiskerRight (catCommSq F G).iso H)
+
+@[simp]
+theorem mapBase_obj_fst (x : F ⊡ G) : ((mapBase F G H).obj x).fst = x.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBase_obj_snd (x : F ⊡ G) : ((mapBase F G H).obj x).snd = x.snd :=
+  (rfl)
+
+/-- The structural isomorphism after the change of base is the image under `H`. -/
+@[simp]
+theorem mapBase_obj_iso (x : F ⊡ G) : ((mapBase F G H).obj x).iso = H.mapIso x.iso :=
+  (rfl)
+
+@[simp]
+theorem mapBase_map_fst {x y : F ⊡ G} (f : x ⟶ y) : ((mapBase F G H).map f).fst = f.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBase_map_snd {x y : F ⊡ G} (f : x ⟶ y) : ((mapBase F G H).map f).snd = f.snd :=
+  (rfl)
 
 /-- Changing the base does not change the first component. -/
 @[simp]
@@ -74,20 +95,18 @@ theorem mapBase_comp (K : D ⥤ E) :
     mapBase F G (H ⋙ K) = mapBase F G H ⋙ mapBase (F ⋙ H) (G ⋙ H) K :=
   (rfl)
 
+/-- In the comma categories, changing the base along `H` is postcomposition with `H`. -/
+theorem mapBase_comp_toComma :
+    mapBase F G H ⋙ toComma (F ⋙ H) (G ⋙ H) = toComma F G ⋙ Comma.post F G H :=
+  (rfl)
+
 /-- Changing the base is faithful, because it keeps both components of a morphism. -/
-instance faithful_mapBase : (mapBase F G H).Faithful where
-  map_injective {x y} _ _ h :=
-    hom_ext (congrArg (fun m : (mapBase F G H).obj x ⟶ (mapBase F G H).obj y ↦ m.fst) h)
-      (congrArg (fun m : (mapBase F G H).obj x ⟶ (mapBase F G H).obj y ↦ m.snd) h)
+instance faithful_mapBase : (mapBase F G H).Faithful :=
+  .of_comp_eq (mapBase_comp_toComma F G H)
 
 /-- Changing the base along a faithful functor is full. -/
-instance full_mapBase [H.Faithful] : (mapBase F G H).Full where
-  map_surjective {x y} m := by
-    -- The components of `(mapBase F G H).obj x` are those of `x` by definition. `simp` does not
-    -- rewrite them in the types of the morphisms in `m.w`, so the square is stated for `x` and `y`.
-    have w : H.map (F.map (X := x.fst) (Y := y.fst) m.fst) ≫ H.map y.iso.hom =
-        H.map x.iso.hom ≫ H.map (G.map (X := x.snd) (Y := y.snd) m.snd) := m.w
-    exact ⟨⟨m.fst, m.snd, H.map_injective (by simpa using w)⟩, rfl⟩
+instance full_mapBase [H.Faithful] : (mapBase F G H).Full :=
+  .of_comp_faithful_iso (eqToIso (mapBase_comp_toComma F G H))
 
 variable {F G H}
 
