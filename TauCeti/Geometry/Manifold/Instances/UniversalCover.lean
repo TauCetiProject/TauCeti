@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
 public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Geometry.Manifold.Instances.Comap.MDifferentiable
 public import TauCeti.AlgebraicTopology.UniversalCover.Countable
 public import TauCeti.Geometry.Manifold.Topology
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.AlgebraicTopology.UniversalCover.Compact
@@ -75,6 +78,9 @@ Lie group.
   is continuous and its composite with the projection is `C^n`.
 * `TauCeti.UniversalCover.instLieGroup`: the universal cover of a Lie group is a Lie group.
 * `TauCeti.UniversalCover.instContMDiffConstSMul`: the deck transformations are `C^n`.
+* `TauCeti.UniversalCover.exists_contMDiff_lift_ofCurve`: the `C^n` lift of a `C^n` curve through
+  the base point, whose value at a later return to the base point is the translate of the constant
+  path by the inverse of the loop class of the curve.
 * `TauCeti.UniversalCover.exists_contMDiff_smul_eq_apply`: for an action `φ` of the fundamental
   group of a path-connected σ-compact manifold on a normed space `F` by affine maps, a smooth map
   `f` from the universal cover to `F` with `f (g • p) = φ g (f p)`. It is the sum
@@ -270,6 +276,40 @@ instance instLieGroup : LieGroup I n (UniversalCover (1 : G)) :=
   (isCoveringMap (1 : G)).isLocalHomeomorph.lieGroup_chartedSpaceComap proj_mul
 
 end LieGroup
+
+/-! ### Lifts of curves -/
+
+section Curve
+
+open Function
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
+  [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace X] {x₀ : X}
+
+/-- **Lifts of curves to the universal cover.** A `C^n` curve `c` through `x₀` at the times `s` and
+`t` has a `C^n` lift to the universal cover which is the constant path at time `s`. At time `t` the
+lift is the translate of the constant path by the inverse of the loop class of `c`
+(`TauCeti.FundamentalGroup.ofCurve`). -/
+theorem exists_contMDiff_lift_ofCurve {c : ℝ → X} (hc : ContMDiff 𝓘(ℝ, ℝ) I n c) {s t : ℝ}
+    (hs : c s = x₀) (ht : c t = x₀) :
+    ∃ C : ℝ → UniversalCover x₀, ContMDiff 𝓘(ℝ, ℝ) I n C ∧ proj ∘ C = c ∧
+      C s = basepointLift x₀ ∧
+      C t = (FundamentalGroup.ofCurve hc.continuous hs ht)⁻¹ •
+        (basepointLift x₀ : UniversalCover x₀) := by
+  obtain ⟨C, ⟨hCs, hC⟩, -⟩ := (isCoveringMap x₀).existsUnique_continuousMap_lifts
+    ⟨c, hc.continuous⟩ s (basepointLift x₀) ((proj_basepointLift x₀).trans hs.symm)
+  refine ⟨C, contMDiff_iff.2 ⟨C.continuous, hC.symm ▸ hc⟩, hC, hCs, ?_⟩
+  -- The affine reparametrization of `C` lifts that of `c`, so its end is the monodromy.
+  let Γ : C(unitInterval, UniversalCover x₀) := ⟨fun τ ↦ C (s + τ * (t - s)), by fun_prop⟩
+  have hΓ (γ : Path x₀ x₀) (hγ : ∀ τ : unitInterval, γ τ = c (s + τ * (t - s))) :
+      ((isCoveringMap x₀).monodromy (.mk γ) (basepointLift x₀) : UniversalCover x₀) = Γ 1 :=
+    (isCoveringMap x₀).monodromy_eq_apply_one
+      (funext fun τ ↦ (congrFun hC _).trans (hγ τ).symm) (by simp [Γ, hCs])
+  rw [← monodromy_basepointLift, FundamentalGroup.ofCurve_eq_fromPath]
+  exact (show C t = Γ 1 by simp [Γ]).trans (hΓ _ fun _ ↦ rfl).symm
+
+end Curve
 
 /-! ### Equivariant functions -/
 

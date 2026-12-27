@@ -29,9 +29,8 @@ theorem map_charEigenspace_charAugmentation_inv_zmod_nine :
     ((leftRegular (ZMod 9) (ZMod 9)ˣ).charEigenspace (MonoidHom.id (ZMod 9)ˣ)⁻¹).map
       (charAugmentation (MonoidHom.id (ZMod 9)ˣ)⁻¹).toLinearMap = Ideal.span {(3 : ZMod 9)} := by
   rw [map_charEigenspace_charAugmentation, Nat.card_eq_fintype_card,
-    ZMod.card_units_eq_totient]
-  exact le_antisymm (Ideal.span_singleton_le_span_singleton.mpr ⟨2, by decide⟩)
-    (Ideal.span_singleton_le_span_singleton.mpr ⟨2, by decide⟩)
+    ZMod.card_units_eq_totient, show (Nat.totient 9 : ZMod 9) = -3 by decide,
+    Ideal.span_singleton_neg]
 
 /-- The scalar `1` has no inverse-character lift along the twisted augmentation modulo nine. -/
 theorem one_notMem_map_charEigenspace_charAugmentation_inv_zmod_nine :

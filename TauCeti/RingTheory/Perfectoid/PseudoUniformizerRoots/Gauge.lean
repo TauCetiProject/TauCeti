@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Seminorm
 public import TauCeti.RingTheory.Huber.Uniform
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Basic
 
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -63,6 +63,9 @@ with which the tilt and its sharp map are compared to the ring.
   Hausdorff ring.
 * `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_pow`: in a nonzero Hausdorff ring,
   `|x ^ n|_ϖ = |x|_ϖ ^ n` for every `n`.
+* `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_root_lt_one`,
+  `TauCeti.Perfectoid.PseudoUniformizerRoots.gauge_root_pos`: `0 < |ϖ ^ (1 / p ^ n)|_ϖ < 1`, the
+  first inequality in a nonzero Hausdorff ring.
 
 ## References
 
@@ -220,6 +223,20 @@ before `gauge_root`, which would leave `2 ^ (-1)`. -/
 theorem gauge_root_zero [T1Space R] [Nontrivial R] : ϖ.gauge (ϖ.root 0) = 1 / 2 := by
   simpa using ϖ.gauge_root_zero_mul 1
 
+/-- In a nonzero Hausdorff ring the spectral gauge is one on roots of unity. -/
+theorem gauge_eq_one_of_pow_eq_one [T1Space R] [Nontrivial R] {x : R} {k : ℕ} (hk : k ≠ 0)
+    (hx : x ^ k = 1) : ϖ.gauge x = 1 :=
+  (pow_eq_one_iff_of_nonneg (apply_nonneg _ _) hk).mp (by rw [← gauge_pow, hx, gauge_one])
+
+/-- The roots `ϖ ^ (1 / p ^ n)` have gauge less than one, being topologically nilpotent. -/
+theorem gauge_root_lt_one (n : ℕ) : ϖ.gauge (ϖ.root n) < 1 :=
+  ϖ.gauge_lt_one_iff.mpr (ϖ.isPseudoUniformizer_root n).isTopologicallyNilpotent
+
+/-- In a nonzero Hausdorff ring the roots `ϖ ^ (1 / p ^ n)` have positive gauge, being units. -/
+theorem gauge_root_pos [T1Space R] [Nontrivial R] (n : ℕ) : 0 < ϖ.gauge (ϖ.root n) :=
+  (apply_nonneg _ _).lt_of_ne' <|
+    ϖ.gauge_eq_zero_iff.not.mpr (ϖ.isPseudoUniformizer_root n).isUnit.ne_zero
+
 variable [NeZero p]
 
 /-- **Scaling by the roots.** Multiplication by `ϖ ^ (m / p ^ n)` scales the spectral gauge
@@ -338,25 +355,14 @@ theorem gauge_eq_sInf (hp : 1 < p) (x : R) :
   · exact ϖ.gauge_radius_set_nonempty x
   · rintro _ ⟨q, hq, rfl⟩
     exact (ϖ.gauge_le_rpow_iff q.1 q.2).mpr hq
-  -- Choose `q = m / p ^ n` with `|x|_ϖ < 2 ^ (-q) < c`, i.e. `-log₂ c < q < b` for the bound `b`
-  -- below, using the density of the `m / p ^ n`.
-  have hc0 : 0 < c := (apply_nonneg _ _).trans_lt hc
-  obtain ⟨b, hb, hbx⟩ : ∃ b, -Real.logb 2 c < b ∧ ∀ q : ℝ, q < b → ϖ.gauge x < 2 ^ (-q) := by
-    rcases (apply_nonneg ϖ.gauge x).eq_or_lt with h0 | h0
-    · exact ⟨-Real.logb 2 c + 1, lt_add_one _, fun q _ ↦ by rw [← h0]; positivity⟩
-    · exact ⟨-Real.logb 2 (ϖ.gauge x), neg_lt_neg (Real.logb_lt_logb one_lt_two h0 hc),
-        fun q hq ↦ (Real.logb_lt_iff_lt_rpow one_lt_two h0).mp (by linarith)⟩
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (b - -Real.logb 2 c)⁻¹
-    (by exact_mod_cast hp : (1 : ℝ) < p)
-  obtain ⟨m, hlt, hgt⟩ := exists_div_btwn hb (n := p ^ n) (by exact_mod_cast hn)
-  push_cast at hlt hgt
-  replace hgt := hbx _ hgt
-  have hq := (ϖ.gauge_le_rpow_iff m n).mp hgt.le
-  refine (csInf_lt_iff ?_ ?_).2 ⟨_, ⟨(m, n), hq, rfl⟩, ?_⟩
+  -- Choose `m / p ^ n` with `|x|_ϖ < 2 ^ (-(m / p ^ n)) < c`.
+  obtain ⟨k, n, hlt, hgt⟩ := Real.exists_rpow_div_pow_btwn one_lt_two hp (apply_nonneg ϖ.gauge x) hc
+  obtain ⟨m, rfl⟩ : ∃ m, k = -m := ⟨-k, (neg_neg k).symm⟩
+  rw [Int.cast_neg, neg_div] at hlt hgt
+  have hq := (ϖ.gauge_le_rpow_iff m n).mp hlt.le
+  refine (csInf_lt_iff ?_ ?_).2 ⟨_, ⟨(m, n), hq, rfl⟩, hgt⟩
   · exact ⟨0, by rintro _ ⟨q, -, rfl⟩; positivity⟩
   · exact ⟨_, (m, n), hq, rfl⟩
-  · rw [← Real.lt_logb_iff_rpow_lt one_lt_two hc0]
-    linarith
 
 omit [NeZero p] in
 /-- For `p > 1`, any strict upper bound `d` on `|x|_ϖ` admits a root-system radius

@@ -38,7 +38,8 @@ vector also given in the tangent trivialization at `x₀`.
 
 This operator family is the derivative within the model range of the coordinate expression of `f`
 in the charts at `x₀` and `f x₀`, at every point of the chart overlap where `f` is differentiable
-(`MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates`); on a boundaryless
+(`MDifferentiableAt.hasFDerivWithinAt_writtenInExtChartAt_inTangentCoordinates`,
+`MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinates`); on a boundaryless
 source it is the derivative
 (`MDifferentiableAt.fderiv_writtenInExtChartAt_eq_inTangentCoordinates`).
 Read in the tangent-bundle charts at `p` and at its image, the tangent map of `f` sends `(z, v)` to
@@ -187,6 +188,18 @@ section Chart
 
 variable [IsManifold I 1 M] [IsManifold I' 1 M']
 
+/-- The coordinate expression of `f` in the extended charts at `x₀` and `f x₀` has, within
+`range I` at the chart image of a point `x` of the source chart with `f x` in the target chart, the
+derivative of `f` at `x` in the tangent coordinates at `x₀` and `f x₀`. Boundary and corners are
+allowed. -/
+theorem MDifferentiableAt.hasFDerivWithinAt_writtenInExtChartAt_inTangentCoordinates
+    (hf : MDifferentiableAt I I' f x) (hx : x ∈ (chartAt H x₀).source)
+    (hy : f x ∈ (chartAt H' (f x₀)).source) :
+    HasFDerivWithinAt (writtenInExtChartAt I I' x₀ f)
+      (inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x) (range I) (extChartAt I x₀ x) := by
+  rw [inTangentCoordinates_eq_mfderiv_comp_abuse (f := id) hx hy]
+  exact hf.hasMFDerivAt.hasFDerivWithinAt_of_mem_source hx hy
+
 /-- The derivative within `range I` of the coordinate expression of `f` in the extended charts at
 `x₀` and `f x₀`, at the chart image of a point `x` of the source chart with `f x` in the target
 chart, is the derivative of `f` at `x` in the tangent coordinates at `x₀` and `f x₀`. Boundary and
@@ -198,8 +211,7 @@ theorem MDifferentiableAt.fderivWithin_writtenInExtChartAt_eq_inTangentCoordinat
       inTangentCoordinates I I' id f (mfderiv I I' f) x₀ x := by
   have hz : extChartAt I x₀ x ∈ (extChartAt I x₀).target :=
     (extChartAt I x₀).map_source (by rwa [extChartAt_source])
-  rw [inTangentCoordinates_eq_mfderiv_comp_abuse (f := id) hx hy]
-  exact (hf.hasMFDerivAt.hasFDerivWithinAt_of_mem_source hx hy).fderivWithin
+  exact (hf.hasFDerivWithinAt_writtenInExtChartAt_inTangentCoordinates hx hy).fderivWithin
     (I.uniqueDiffOn _ (extChartAt_target_subset_range x₀ hz))
 
 /-- On a boundaryless source, the derivative of the coordinate expression of `f` in the extended

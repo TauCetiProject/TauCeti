@@ -76,17 +76,11 @@ theorem map_charEigenspace_charAugmentation :
 `Nat.card G` is a unit in the coefficient ring. -/
 theorem charEigenspaceMap_charAugmentation_surjective_iff :
     Function.Surjective ((charAugmentation χ).charEigenspaceMap χ) ↔ IsUnit (Nat.card G : k) := by
-  rw [← Ideal.span_singleton_eq_top, ← map_charEigenspace_charAugmentation χ]
-  constructor
-  · intro h
-    obtain ⟨v, hv⟩ := h ⟨1, by simp⟩
-    rw [Ideal.eq_top_iff_one]
-    refine ⟨v, v.property, ?_⟩
-    simpa only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charEigenspaceMap_apply]
-      using congrArg Subtype.val hv
-  · intro h w
-    obtain ⟨v, hv, hvw⟩ := h.ge (Submodule.mem_top (x := (w : k)))
-    exact ⟨⟨v, hv⟩, Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hvw)⟩
+  have hχ : (ofLinearCharacter χ).charEigenspace χ = ⊤ := by
+    ext
+    simp
+  rw [IntertwiningMap.charEigenspaceMap_surjective_iff, map_charEigenspace_charAugmentation,
+    hχ, Ideal.span_singleton_eq_top]
 
 end Regular
 

@@ -84,7 +84,7 @@ private theorem bijective_charEigenspaceMap_unitsLog (χ : (L ≃ₐ[K] L) →* 
     exact charEigenspace_ofMulAction_le_augmentationSubrepresentation χ hχ v.property
   rw [IntertwiningMap.toLinearMap_apply] at hx
   refine ⟨⟨x, ?_⟩, Subtype.ext ((IntertwiningMap.coe_charEigenspaceMap_apply _ _ _).trans hx)⟩
-  exact (IntertwiningMap.apply_mem_charEigenspace_iff_of_injective χ unitsLog_injective).1
+  exact (IntertwiningMap.apply_mem_charEigenspace_iff χ unitsLog_injective).1
     (by rw [hx]; exact v.property)
 
 /-- **The units and the infinite places have the same eigenspaces for a nontrivial character.**

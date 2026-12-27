@@ -123,6 +123,11 @@ theorem infinite_isFundamentalDiscr_isSquare_div (S : Finset Nat.Primes)
   have : q ≤ D.natAbs := Nat.le_of_dvd (Int.natAbs_pos.mpr hD.ne_zero) (Int.natCast_dvd.mp hdvd)
   omega
 
+/-- There are infinitely many fundamental discriminants. -/
+theorem infinite_setOf_isFundamentalDiscr : {D : ℤ | D.IsFundamentalDiscr}.Infinite := by
+  refine Set.Infinite.mono ?_ (infinite_isFundamentalDiscr_isSquare_div ∅ (fun _ ↦ 1) 1)
+  exact fun _ h ↦ h.1
+
 /-- At any rational prime, the splitting condition on the discriminant character is
 equivalent to the discriminant being a square in the local field. -/
 theorem fundamentalDiscriminantChar_eq_one_iff_isSquare {D : ℤ} (hD : D.IsFundamentalDiscr)
