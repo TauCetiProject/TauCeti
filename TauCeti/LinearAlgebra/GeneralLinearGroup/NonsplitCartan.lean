@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Fintype
 import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.LinearAlgebra.End.Regular
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.RingTheory.Finite.Order
 
 /-!
@@ -226,10 +227,13 @@ theorem IsNonsplitCartan.exists_linearEquiv [Finite k] (hV : finrank k V = 2)
     simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Algebra.coe_lmul_eq_mul, Function.comp_apply,
       LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
       LinearMap.mul_apply_apply, coe_val, mul_apply_eq_comp] at h
-    -- `e` and its inverse are `e₀ ∘ u` and `u⁻¹ ∘ e₀⁻¹` by definition
-    change e₀ ((u : Module.End k V) ((f x : Module.End k V)
-      (((u⁻¹ : (Module.End k V)ˣ) : Module.End k V) (e₀.symm y)))) = x * y
-    rw [← h, LinearEquiv.apply_symm_apply]
+    have hinv (z : V) : (LinearMap.GeneralLinearGroup.generalLinearEquiv k V u).symm z =
+        ((u⁻¹ : (Module.End k V)ˣ) : Module.End k V) z := by
+      rw [LinearEquiv.symm_apply_eq, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+        Module.End.units_apply_inv_apply]
+    rw [LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.trans_apply,
+      LinearEquiv.symm_trans_apply, hinv, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
+      ← h, LinearEquiv.apply_symm_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
   refine ⟨e, ?_⟩
   ext y
   rw [Subalgebra.mem_map, AlgHom.mem_range]
