@@ -62,6 +62,8 @@ consequences for Verdier quotients:
 
 * `CategoryTheory.ObjectProperty.trW_isInvertedBy_iff`: a triangle functor inverts `P.trW` if and
   only if it kills `P`.
+* `CategoryTheory.ObjectProperty.trW_le_isomorphisms_iff`: the morphisms in `P.trW` are isomorphisms
+  if and only if the objects of `P` are zero objects.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isTriangulated_map`: the image of a triangulated
   subcategory `A` is a triangulated subcategory if `A` is left or right localizing for `P` in the
   sense of Verdier.
@@ -123,6 +125,13 @@ theorem trW_isInvertedBy_iff {E : Type*} [Category* E] [HasZeroObject E] [Preadd
     (Triangle.isZero₃_iff_isIso₁ _ (F.map_distinguished _ hT)).1 (hF Z hZ)⟩
   have : IsIso (F.map (0 : 0 ⟶ X)) := hF _ (trW.mk P (contractible_distinguished₁ X) hX)
   exact (F.map_isZero (isZero_zero C)).of_iso (asIso (F.map (0 : 0 ⟶ X))).symm
+
+/-- The morphisms whose cone lies in `P` are all isomorphisms if and only if the objects of `P` are
+zero objects. -/
+theorem trW_le_isomorphisms_iff : P.trW ≤ MorphismProperty.isomorphisms C ↔ P ≤ IsZero :=
+  ⟨fun h X hX ↦ (Triangle.isZero₃_iff_isIso₁ _ (contractible_distinguished₁ X)).2
+      (h _ (trW.mk P (contractible_distinguished₁ X) hX)),
+    fun h _ _ _ ⟨_, _, _, hT, hZ⟩ ↦ (Triangle.isZero₃_iff_isIso₁ _ hT).1 (h _ hZ)⟩
 
 namespace TrWLocalization
 

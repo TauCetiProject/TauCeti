@@ -26,6 +26,7 @@ This applies to `Q = P.rightOrthogonal` if every object `X` sits in a distinguis
 `S ⟶ X ⟶ N ⟶ S⟦1⟧` with `S` in `P` and `N` right orthogonal to `P`, that is, if
 `P.extensionProduct P.rightOrthogonal = ⊤`. Then `D` is locally small if `C` is, and `L` has a right
 adjoint, which sends an object of `D` to the corresponding object right orthogonal to `P`.
+Conversely, if `L` has a right adjoint, then `P.rightOrthogonal.ι ⋙ L` is an equivalence.
 
 The dual of the statement on resolutions holds for left orthogonal classes with morphisms `Y ⟶ X` in
 `P.trW`.
@@ -45,6 +46,8 @@ unbounded derived categories.
   `CategoryTheory.ObjectProperty.isLeftAdjoint_of_extensionProduct_eq_top`,
   `CategoryTheory.ObjectProperty.locallySmall_of_extensionProduct_eq_top`: the equivalence, the
   adjoint and local smallness from decomposition triangles.
+* `CategoryTheory.ObjectProperty.isEquivalence_ι_rightOrthogonal_comp_of_adjunction`: the
+  equivalence from a right adjoint of `L`.
 * `CategoryTheory.ObjectProperty.preservesColimitsOfShape_of_adjunction_of_rightOrthogonal`: the
   right adjoint preserves the colimits under which the right orthogonal is closed.
 
@@ -120,15 +123,35 @@ theorem rightOrthogonalAdjunction_counit [(P.rightOrthogonal.ι ⋙ L).IsEquival
   ext Y
   simp [rightOrthogonalAdjunction]
 
+/-- If a localization `L` with respect to `P.trW` has a right adjoint, then the right orthogonal of
+`P` is equivalent to the localization. -/
+theorem isEquivalence_ι_rightOrthogonal_comp_of_adjunction {R : D ⥤ C} (adj : L ⊣ R) :
+    (P.rightOrthogonal.ι ⋙ L).IsEquivalence where
+  faithful := faithful_ι_comp_of_le_rightOrthogonal L le_rfl
+  full := full_ι_comp_of_le_rightOrthogonal L le_rfl
+  essSurj := ⟨fun Y ↦ by
+    have hY : P.rightOrthogonal (R.obj Y) := by
+      rw [← isLocal_trW]
+      intro A B s hs
+      have := Localization.inverts L P.trW s hs
+      exact (adj.map_comp_bijective_iff s Y).1 (asIso (L.map s)).homFromEquiv.symm.bijective
+    have := Localization.essSurj L P.trW
+    let e := L.objObjPreimageIso Y
+    -- The counit at `Y` is an isomorphism. A section `σ` corresponds to `e` under the adjunction.
+    let σ := e.inv ≫ L.map (adj.homEquiv _ _ e.hom)
+    have hσ : σ ≫ adj.counit.app Y = 𝟙 Y := by simp [σ, ← adj.homEquiv_counit]
+    obtain ⟨g, hg⟩ := (hY.map_bijective_of_isTriangulated L _).surjective (adj.counit.app Y ≫ σ)
+    have hg' : g = 𝟙 _ := (adj.homEquiv _ _).symm.injective (by simp [adj.homEquiv_counit, hg, hσ])
+    exact ⟨⟨R.obj Y, hY⟩, ⟨⟨adj.counit.app Y, σ, by simp [← hg, hg'], hσ⟩⟩⟩⟩
+
 variable (P) in
 include P in
-/-- Let `L` be a localization with respect to `P.trW` that restricts to an equivalence on the right
-orthogonal of `P`. If the right orthogonal is closed under colimits of shape `J`, then every right
-adjoint of `L` preserves these colimits. -/
-theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal
-    [(P.rightOrthogonal.ι ⋙ L).IsEquivalence] {R : D ⥤ C} (adj : L ⊣ R)
+/-- Let `L` be a localization with respect to `P.trW`. If the right orthogonal of `P` is closed
+under colimits of shape `J`, then every right adjoint of `L` preserves these colimits. -/
+theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal {R : D ⥤ C} (adj : L ⊣ R)
     (J : Type*) [Category* J] [HasColimitsOfShape J C]
     [P.rightOrthogonal.IsClosedUnderColimitsOfShape J] : PreservesColimitsOfShape J R :=
+  have := isEquivalence_ι_rightOrthogonal_comp_of_adjunction (P := P) L adj
   preservesColimitsOfShape_of_natIso ((rightOrthogonalAdjunction P L).rightAdjointUniq adj)
 
 section Decomposition
