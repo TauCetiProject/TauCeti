@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.Algebra.Module.Trace.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.RingTheory.Jacobson.LeftPerfect
@@ -54,7 +55,7 @@ theorem IsProjectiveCover.projective_of_trace_eq_top_of_minimal_loewy
     (hd : HasProjectiveDimensionLE (ModuleCat.of A M) 1) : Module.Projective A M := by
   have := hp.projective
   have hC := Module.smul_trace_eq_bot hP C
-  rw [hp.trace_eq_top_iff.mpr hgen] at hC
+  rw [(hp.isSuperfluous_ker.trace_eq_top_iff hp.surjective).mpr hgen] at hC
   have hk : Ring.jacobson A ^ n • (⊤ : Submodule A (LinearMap.ker p)) = ⊥ := by
     apply Submodule.map_injective_of_injective (LinearMap.ker p).subtype_injective
     rw [Submodule.map_smul'', Submodule.map_subtype_top, Submodule.map_bot]

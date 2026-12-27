@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 public import TauCeti.RingTheory.Jacobson.LeftPerfect
+import TauCeti.Algebra.Category.ModuleCat.LeftPerfect
 import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
-import TauCeti.RingTheory.Jacobson.Semiprimary
 
 /-!
 # Primitive idempotents of minimal projective Loewy length
@@ -46,19 +46,12 @@ theorem exists_surjective_isPrimitiveIdempotent (A : Type u) [Ring A] [IsLeftPer
     (P : Type v) [AddCommGroup P] [Module A P] [Module.Projective A P] [Nontrivial P] :
     ∃ e : A, IsPrimitiveIdempotent e ∧
       ∃ f : P →ₗ[A] (Ideal.span {e} : Ideal A), Function.Surjective f := by
-  let N := Ring.jacobson A • (⊤ : Submodule A P)
-  have : Nontrivial (P ⧸ N) := Submodule.Quotient.nontrivial_iff.mpr
-    IsLeftPerfectRing.isLeftTNilpotent.isSuperfluous_smul_top.ne_top
-  have : IsSemisimpleModule A (P ⧸ N) :=
-    isSemisimpleModule_quotient_smul_top A (Ring.jacobson A) P
-  obtain ⟨K, hK, -⟩ :=
-    (eq_top_or_exists_le_coatom (⊥ : Submodule A (P ⧸ N))).resolve_left bot_ne_top
-  have := isSimpleModule_iff_isCoatom.mpr hK
+  obtain ⟨S, hS, q, hq⟩ := ModuleCat.exists_epi_simple_of_isLeftPerfectRing
+    (ModuleCat.of A P) (fun h ↦ not_subsingleton P (ModuleCat.isZero_iff_subsingleton.mp h))
   obtain ⟨m, e, he, hloc⟩ :=
     IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
-  obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc ((P ⧸ N) ⧸ K)
-  obtain ⟨g, -, hg⟩ := hf.exists_surjective (g := K.mkQ ∘ₗ N.mkQ)
-    (K.mkQ_surjective.comp N.mkQ_surjective)
+  obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc S
+  obtain ⟨g, -, hg⟩ := hf.exists_surjective (g := q.hom) ((ModuleCat.epi_iff_surjective q).mp hq)
   exact ⟨e i, isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
     hf.isIndecomposableModule, g, hg⟩
 

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveCover.Basic
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.Algebra.Module.Submodule.Superfluous
 public import TauCeti.Algebra.Module.Trace.Basic
 
 /-!
 # Generation by a projective module
 
-A projective module generates a module exactly when it generates its projective cover.
+Generation by a projective module is preserved and reflected by a surjection with
+superfluous kernel. In particular this applies to a projective cover.
 The Loewy length argument in `ProjectiveCover/Loewy` combines this transfer of generation
 with `Module.smul_trace_eq_bot` to control the radical powers that annihilate the cover.
 -/
@@ -38,15 +40,17 @@ end
 
 variable {P : Type*} [AddCommGroup P] [Module R P] {M : Type*} [AddCommGroup M] [Module R M]
 
-/-- Generation by a projective module passes both ways across a projective cover. -/
-theorem IsProjectiveCover.trace_eq_top_iff [Module.Projective R U] {p : P →ₗ[R] M}
-    (hp : IsProjectiveCover p) : Module.trace R U P = ⊤ ↔ Module.trace R U M = ⊤ := by
-  rw [← Module.map_trace_of_surjective hp.surjective]
-  refine ⟨fun h ↦ by rw [h, Submodule.map_top, LinearMap.range_eq_top.mpr hp.surjective],
+/-- A projective module generates the source of a surjection with superfluous kernel
+if and only if it generates the target. -/
+theorem IsSuperfluous.trace_eq_top_iff [Module.Projective R U] {p : P →ₗ[R] M}
+    (hker : IsSuperfluous (LinearMap.ker p)) (hp : Function.Surjective p) :
+    Module.trace R U P = ⊤ ↔ Module.trace R U M = ⊤ := by
+  rw [← Module.map_trace_of_surjective hp]
+  refine ⟨fun h ↦ by rw [h, Submodule.map_top, LinearMap.range_eq_top.mpr hp],
     fun h ↦ ?_⟩
   have hs : Function.Surjective (p ∘ₗ (Module.trace R U P).subtype) := by
     rwa [← LinearMap.range_eq_top, LinearMap.range_comp, Submodule.range_subtype]
   simpa only [Submodule.range_subtype] using
-    LinearMap.range_eq_top.mpr (hp.isSuperfluous_ker.surjective_of_surjective_comp hs)
+    LinearMap.range_eq_top.mpr (hker.surjective_of_surjective_comp hs)
 
 end TauCeti
