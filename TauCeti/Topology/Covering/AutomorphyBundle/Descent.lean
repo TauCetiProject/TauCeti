@@ -29,33 +29,16 @@ open TauCeti.AutomorphicBundles (AutomorphyFactor)
 
 namespace TauCeti
 
-variable {G Q E : Type*} [Group G] [Group Q] [MulAction G E] [MulAction Q E]
+section Monoid
+
+variable {G Q E : Type*} [Group G] [Monoid Q] [MulAction G E] [MulAction Q E]
   {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ)
-
-/-- Passing to orbits preserves distinct vectors over a chosen lift if and only if its
-whole point stabilizer acts trivially. This test also applies to nonfree effective actions. -/
-theorem injective_automorphyOrbitRel_mk_iff (y : E) :
-    Function.Injective (fun v : F ↦ Quotient.mk (automorphyOrbitRel E J) (y, v)) ↔
-      ∀ g ∈ MulAction.stabilizer G y, J g y = 1 := by
-  constructor
-  · intro hinj g hg
-    apply Units.ext
-    ext v
-    rw [Units.val_one, one_apply_eq_self]
-    apply Eq.symm
-    apply hinj
-    exact Quotient.sound ((automorphyOrbitRel_iff J).2
-      ⟨g, MulAction.mem_stabilizer_iff.mp hg, rfl⟩)
-  · intro h v w hvw
-    obtain ⟨g, hg, he⟩ := (automorphyOrbitRel_iff J).1 (Quotient.exact hvw)
-    simpa only [h g (MulAction.mem_stabilizer_iff.mpr hg), Units.val_one,
-      one_apply_eq_self] using he
-
-variable (q : G →* Q) (hq : Function.Surjective q) (hact : ∀ g (y : E), q g • y = g • y)
+  {H : Type*} [Monoid H] (K : AutomorphyFactor G E Hˣ)
+  (q : G →* Q) (hq : Function.Surjective q) (hact : ∀ g (y : E), q g • y = g • y)
 
 include hq in
-/-- With a free quotient action, descent to the quotient group is equivalent to
+/-- With a free quotient action, descent to the quotient is equivalent to
 injectivity on every model fibre of the original orbit projection. -/
 theorem AutomorphicBundles.AutomorphyFactor.existsUnique_comap_eq_iff_injective
     [IsCancelSMul Q E] :
@@ -67,6 +50,20 @@ theorem AutomorphicBundles.AutomorphyFactor.existsUnique_comap_eq_iff_injective
   exact ⟨fun h y g hg ↦ h g (IsCancelSMul.right_cancel _ _ y (hg.trans (one_smul Q y).symm)) y,
     fun h g hg y ↦ h y g (by rw [hg, one_smul])⟩
 
+/-- Continuity of the underlying values of a unit-valued factor passes to the quotient. -/
+theorem AutomorphicBundles.AutomorphyFactor.continuous_descend [TopologicalSpace E]
+    [TopologicalSpace H] (hker : ∀ g ∈ q.ker, ∀ y, K g y = 1)
+    (hK : ∀ g, Continuous fun y ↦ (K g y).val) :
+    ∀ a, Continuous fun y ↦ (K.descend q hq hact hker a y).val :=
+  (K.forall_descend_iff q hq hact hker (fun f ↦ Continuous fun y ↦ (f y).val)).2 hK
+
+end Monoid
+
+variable {G Q E : Type*} [Group G] [Group Q] [MulAction G E] [MulAction Q E]
+  {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ)
+  (q : G →* Q) (hq : Function.Surjective q) (hact : ∀ g (y : E), q g • y = g • y)
+
 /-- Descending the factor does not change the equivalence relation on the product. -/
 @[simp]
 theorem automorphyOrbitRel_descend (hker : ∀ g ∈ q.ker, ∀ y, J g y = 1) :
@@ -74,14 +71,6 @@ theorem automorphyOrbitRel_descend (hker : ∀ g ∈ q.ker, ∀ y, J g y = 1) :
   apply Setoid.ext
   intro a b
   simp only [automorphyOrbitRel_iff, hq.exists, hact, AutomorphyFactor.descend_apply]
-
-variable [TopologicalSpace E] (hker : ∀ g ∈ q.ker, ∀ y, J g y = 1)
-
-/-- Continuity of the fibre operators passes to the quotient group. -/
-theorem AutomorphicBundles.AutomorphyFactor.continuous_descend
-    (hJ : ∀ g, Continuous fun y ↦ (J g y).val) :
-    ∀ a, Continuous fun y ↦ (J.descend q hq hact hker a y).val :=
-  (J.forall_descend_iff q hq hact hker (fun f ↦ Continuous fun y ↦ (f y).val)).2 hJ
 
 end TauCeti
 

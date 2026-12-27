@@ -29,83 +29,6 @@ public section
 
 namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
-section Comap
-
-variable {G Q X H : Type*} [Monoid G] [Monoid Q] [MulAction G X] [MulAction Q X] [Monoid H]
-  (K : AutomorphyFactor Q X H) (q : G →* Q) (hact : ∀ g (x : X), q g • x = g • x)
-
-/-- Restrict an automorphy factor along a homomorphism compatible with the base actions. -/
-def comap : AutomorphyFactor G X H where
-  toFun g := K (q g)
-  map_one' x := by simp
-  map_mul' g h x := by simp [hact]
-
-@[simp]
-theorem comap_apply (g : G) : K.comap q hact g = K (q g) := (rfl)
-
-/-- A factor is the restriction of a specified factor exactly when their values agree
-on lifts. -/
-theorem comap_eq_iff {J : AutomorphyFactor G X H} :
-    K.comap q hact = J ↔ ∀ g x, K (q g) x = J g x := by
-  constructor
-  · rintro rfl g x
-    rw [comap_apply]
-  · exact fun h ↦ ext fun g x ↦ by rw [comap_apply, h]
-
-@[simp]
-theorem comap_id : K.comap (MonoidHom.id Q) (fun _ _ ↦ rfl) = K :=
-  ext fun _ _ ↦ rfl
-
-@[simp]
-theorem comap_comap {L : Type*} [Monoid L] [MulAction L X] (p : L →* G)
-    (hp : ∀ l (x : X), p l • x = l • x) :
-    (K.comap q hact).comap p hp =
-      K.comap (q.comp p) (fun l x ↦ (hact (p l) x).trans (hp l x)) :=
-  ext fun _ _ ↦ rfl
-
-@[simp]
-theorem map_comap {H' : Type*} [Monoid H'] (φ : H →* H') :
-    (K.comap q hact).map φ = (K.map φ).comap q hact :=
-  ext fun _ _ ↦ by simp
-
-@[simp]
-theorem changeFrame_comap {C : Type*} [Group C] (K : AutomorphyFactor Q X C) (u : X → C) :
-    (K.comap q hact).changeFrame u = (K.changeFrame u).comap q hact := by
-  ext g x
-  simp [hact]
-
-@[simp]
-theorem comap_one : (1 : AutomorphyFactor Q X H).comap q hact = 1 :=
-  ext fun _ _ ↦ rfl
-
-@[simp]
-theorem comap_mul {C : Type*} [CommMonoid C] (K L : AutomorphyFactor Q X C) :
-    (K * L).comap q hact = K.comap q hact * L.comap q hact :=
-  ext fun _ _ ↦ rfl
-
-@[simp]
-theorem comap_zpow {C : Type*} [CommGroup C] (K : AutomorphyFactor Q X C) (k : ℤ) :
-    (K ^ k).comap q hact = K.comap q hact ^ k :=
-  ext fun _ _ ↦ rfl
-
-/-- Restriction along a surjection detects equality of factors. -/
-theorem comap_injective (hq : Function.Surjective q) :
-    Function.Injective (fun K : AutomorphyFactor Q X H ↦ K.comap q hact) := by
-  intro K K' h
-  apply ext
-  rw [hq.forall]
-  intro g x
-  simpa only [comap_apply] using congrArg (fun J : AutomorphyFactor G X H ↦ J g x) h
-
-/-- Restriction along a surjection does not change the transformation law on functions. -/
-theorem sections_comap (hq : Function.Surjective q) (R V : Type*) [Semiring R]
-    [AddCommMonoid V] [Module R V] [DistribMulAction H V] [SMulCommClass H R V] :
-    (K.comap q hact).sections R V = K.sections R V := by
-  ext f
-  simp only [mem_sections_iff, hq.forall, comap_apply, hact]
-
-end Comap
-
 section Descent
 
 variable {G Q X H : Type*} [Group G] [Monoid Q] [MulAction G X] [Monoid H]
@@ -120,7 +43,7 @@ theorem factorsThrough_iff :
     rw [h ((MonoidHom.mem_ker.mp hg).trans (_root_.map_one q).symm), J.map_one]
   · intro h a b hab
     have hk : a * b⁻¹ ∈ q.ker := by
-      rw [MonoidHom.mem_ker, _root_.map_mul, hab, ← _root_.map_mul, mul_inv_cancel, _root_.map_one]
+      simpa only [div_eq_mul_inv] using q.div_mem_ker_iff.mpr hab
     funext x
     simpa only [mul_assoc, inv_mul_cancel, mul_one, h _ hk, one_mul] using J.map_mul (a * b⁻¹) b x
 
@@ -158,9 +81,8 @@ if and only if the kernel acts trivially on every fibre. -/
 theorem existsUnique_comap_eq_iff :
     (∃! K : AutomorphyFactor Q X H, K.comap q hact = J) ↔
       ∀ g ∈ q.ker, ∀ x, J g x = 1 := by
-  refine ⟨fun ⟨K, hK, _⟩ g hg x ↦ ?_, fun h ↦
-    ⟨J.descend q hq hact h, J.comap_descend q hq hact h,
-      fun _ he ↦ comap_injective q hact hq (he.trans (J.comap_descend q hq hact h).symm)⟩⟩
+  rw [(comap_injective (H := H) q hact hq).existsUnique_iff_exists]
+  refine ⟨fun ⟨K, hK⟩ g hg x ↦ ?_, fun h ↦ ⟨J.descend q hq hact h, J.comap_descend q hq hact h⟩⟩
   rw [← hK, comap_apply, MonoidHom.mem_ker.mp hg, K.map_one]
 
 /-- A condition on the function of the base variable, such as continuity or holomorphy,

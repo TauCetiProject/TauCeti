@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Group.AutomorphyFactor.Descent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
@@ -79,36 +78,29 @@ noncomputable def projectiveDenomAutomorphyFactor :
     ((QuotientGroup.mk' _).subgroupMap_surjective Γ) (by simp [Subgroup.smul_def])
     ((denomAutomorphyFactor_zpow_eq_one_on_ker_iff Γ k).2 hk)
 
-/-- Express the projective factor as a descent to apply the general descent laws. -/
-theorem projectiveDenomAutomorphyFactor_eq_descend :
-    projectiveDenomAutomorphyFactor Γ k hk =
-      ((denomAutomorphyFactor ℝ ^ k).comap Γ.subtype (by simp [Subgroup.smul_def])).descend
-        ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ)
-        ((QuotientGroup.mk' _).subgroupMap_surjective Γ) (by simp [Subgroup.smul_def])
-        ((denomAutomorphyFactor_zpow_eq_one_on_ker_iff Γ k).2 hk) := (rfl)
-
 @[simp]
 theorem comap_projectiveDenomAutomorphyFactor :
     (projectiveDenomAutomorphyFactor Γ k hk).comap
       ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def]) =
         (denomAutomorphyFactor ℝ ^ k).comap Γ.subtype (by simp [Subgroup.smul_def]) := by
-  rw [projectiveDenomAutomorphyFactor_eq_descend, AutomorphyFactor.comap_descend]
+  rw [projectiveDenomAutomorphyFactor, AutomorphyFactor.comap_descend]
 
 @[simp]
 theorem projectiveDenomAutomorphyFactor_apply (g : Γ) (τ : ℍ) :
     projectiveDenomAutomorphyFactor Γ k hk
       ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ g) τ =
         denomAutomorphyFactor ℝ g τ ^ k := by
-  rw [projectiveDenomAutomorphyFactor_eq_descend, AutomorphyFactor.descend_apply,
+  rw [← AutomorphyFactor.comap_apply _
+    ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def]),
+    comap_projectiveDenomAutomorphyFactor,
     AutomorphyFactor.comap_apply, AutomorphyFactor.zpow_apply, Subgroup.coe_subtype]
 
 /-- The descended coefficient is holomorphic in the base point for every integer weight. -/
 theorem contMDiff_projectiveDenomAutomorphyFactor {n : ℕ∞ω} :
     ∀ g, CMDiff n (fun τ ↦ (projectiveDenomAutomorphyFactor Γ k hk g τ : ℂ)) := by
-  rw [projectiveDenomAutomorphyFactor_eq_descend,
-    AutomorphyFactor.forall_descend_iff _ _ _ _ _ (fun F : ℍ → ℂˣ ↦ CMDiff n (fun τ ↦ (F τ : ℂ)))]
+  rw [((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap_surjective Γ).forall]
   intro γ
-  simpa only [AutomorphyFactor.comap_apply, Subgroup.coe_subtype, AutomorphyFactor.zpow_apply,
+  simpa only [projectiveDenomAutomorphyFactor_apply,
     Units.val_zpow_eq_zpow_val, coe_denomAutomorphyFactor_apply] using
       contMDiff_denom_zpow (n := n) (mapGL ℝ γ.val) k
 
@@ -116,7 +108,9 @@ theorem contMDiff_projectiveDenomAutomorphyFactor {n : ℕ∞ω} :
 theorem mem_sections_projectiveDenomAutomorphyFactor_iff {f : ℍ → ℂ} :
     f ∈ (projectiveDenomAutomorphyFactor Γ k hk).sections ℂ ℂ ↔
       ∀ g ∈ Γ, ∀ τ, f (g • τ) = denom (mapGL ℝ g) τ ^ k * f τ := by
-  rw [projectiveDenomAutomorphyFactor_eq_descend, AutomorphyFactor.sections_descend]
+  rw [← AutomorphyFactor.sections_comap _
+    ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def])
+    ((QuotientGroup.mk' _).subgroupMap_surjective Γ), comap_projectiveDenomAutomorphyFactor]
   simp only [AutomorphyFactor.mem_sections_iff, AutomorphyFactor.comap_apply,
     AutomorphyFactor.zpow_apply, Subgroup.coe_subtype, Subgroup.smul_def, Subtype.forall,
     Units.smul_def, smul_eq_mul, Units.val_zpow_eq_zpow_val, coe_denomAutomorphyFactor_apply]
