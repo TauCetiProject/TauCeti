@@ -285,7 +285,7 @@ theorem mk_symmetricDiagramSchurPoly_eq_det_esymm (μ : YoungDiagram) {r : ℕ}
       (Matrix.of fun i j : Fin r ↦ elementaryCoefficient (fun i : Fin n ↦
         Ideal.Quotient.mk (grassmannianIdeal n m R) (symmetricEsymm (Fin n) R (i + 1)))
           ((μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))).det := by
-  rw [symmetricDiagramSchurPoly_eq_det_esymmInt n μ hr]
+  rw [symmetricDiagramSchurPoly_eq_det_esymm n μ hr]
   exact RingHom.map_det_elementaryCoefficient (Ideal.Quotient.mk _) _
     (fun i j : Fin r ↦ (μ.colLen i : ℤ) - (i : ℕ) + (j : ℕ))
 

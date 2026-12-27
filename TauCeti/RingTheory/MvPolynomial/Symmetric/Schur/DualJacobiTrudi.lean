@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Chern
+public import TauCeti.Algebra.Polynomial.Chern
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.JacobiTrudi
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Young.BoxShuffle
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Chern
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.ToeplitzMinor
 
 /-!
@@ -226,7 +228,7 @@ theorem diagramSchurPoly_eq_det_esymmInt (N : ℕ) (μ : YoungDiagram) {r : ℕ}
 /-- The dual Jacobi--Trudi identity in the symmetric subalgebra. For a matrix size at least
 the number of columns of `μ`, the entries are elementary symmetric polynomials indexed by
 `μ'ᵢ - i + j`, extended by zero outside the alphabet range and by one at zero. -/
-theorem symmetricDiagramSchurPoly_eq_det_esymmInt (N : ℕ) (μ : YoungDiagram) {r : ℕ}
+theorem symmetricDiagramSchurPoly_eq_det_esymm (N : ℕ) (μ : YoungDiagram) {r : ℕ}
     (hr : μ.rowLen 0 ≤ r) :
     symmetricDiagramSchurPoly N R μ =
       (Matrix.of fun i j : Fin r ↦ elementaryCoefficient
@@ -235,7 +237,8 @@ theorem symmetricDiagramSchurPoly_eq_det_esymmInt (N : ℕ) (μ : YoungDiagram) 
   refine Subtype.ext ?_
   rw [coe_symmetricDiagramSchurPoly, diagramSchurPoly_eq_det_esymmInt N μ hr,
     ← Subalgebra.val_apply, ← AlgHom.coe_toRingHom, RingHom.map_det_elementaryCoefficient]
-  simp
+  simp only [AlgHom.coe_toRingHom, Subalgebra.val_apply,
+    coe_symmetricEsymm, elementaryCoefficient_esymm]
 
 end TauCeti
 
