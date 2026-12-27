@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Signed Laurent quantum Vandermonde convolution
@@ -203,13 +204,13 @@ theorem _root_.RingHom.eq_sum_signedLaurentQuantumBinomial_neg_smul {R M : Type*
       simp only [h s (mem_range_succ_iff.1 hs), smul_sum, smul_smul, map_mul]
   have h2 (m : ℕ) : ∑ k ∈ range (m + 1), f (signedLaurentQuantumBinomial (-c) k *
       signedLaurentQuantumBinomial c (m - k)) • y (k + (m - k)) =
-        (if m = 0 then 1 else 0 : R) • y m := by
+        if m = 0 then y 0 else 0 := by
     rw [sum_congr rfl fun k hk => by rw [Nat.add_sub_cancel' (mem_range_succ_iff.1 hk)],
       ← sum_smul, ← map_sum, sum_range_signedLaurentQuantumBinomial_neg_mul]
-    split_ifs <;> simp
-  rw [h1, ← sum_range_diag_flip (N + 1) fun s t => f (signedLaurentQuantumBinomial (-c) s *
-    signedLaurentQuantumBinomial c t) • y (s + t)]
-  simp only [h2]
-  simp
+    split_ifs with hm <;> simp [hm]
+  rw [h1]
+  exact (Finset.Nat.sum_range_sum_range_sub_eq
+    (g := fun s t => f (signedLaurentQuantumBinomial (-c) s *
+      signedLaurentQuantumBinomial c t) • y (s + t)) h2 N.succ_ne_zero).symm
 
 end TauCeti

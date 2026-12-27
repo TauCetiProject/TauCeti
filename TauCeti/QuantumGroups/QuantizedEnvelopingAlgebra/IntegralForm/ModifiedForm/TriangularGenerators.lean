@@ -421,9 +421,7 @@ theorem equiv_symm_posNeg_dividedF (rel : ModifiedFormRelations D R B) (μ : X)
     (u : PositiveBaseChange D R) (i : ι) (n : ℕ) :
     ((equiv D R B).symm rel).posNeg μ u (negativeDividedF D R i n) =
       rel.positive μ u * rel.negative (μ + n • D.root i) (negativeDividedF D R i n) := by
-  have h := ((equiv D R B).symm rel).negPos_dividedF_one (μ + n • D.root i) i n
-  rw [add_sub_cancel_right, equiv_symm_negPos_one] at h
-  rw [← posNeg_mul_posNeg_self, ← h, equiv_symm_posNeg_one]
+  simpa using (((equiv D R B).symm rel).posNeg_mul_negPos_dividedF (μ + n • D.root i) u i n).symm
 
 /-- `u 1_μ Eᵢ^(n)` is the product of `u 1_μ` and `Eᵢ^(n) 1_(μ-nαᵢ)`. -/
 @[simp]
@@ -431,9 +429,7 @@ theorem equiv_symm_negPos_dividedE (rel : ModifiedFormRelations D R B) (μ : X)
     (u : NegativeBaseChange D R) (i : ι) (n : ℕ) :
     ((equiv D R B).symm rel).negPos μ u (positiveDividedE D R i n) =
       rel.negative μ u * rel.positive (μ - n • D.root i) (positiveDividedE D R i n) := by
-  have h := ((equiv D R B).symm rel).posNeg_dividedE_one (μ - n • D.root i) i n
-  rw [sub_add_cancel, equiv_symm_posNeg_one] at h
-  rw [← negPos_mul_negPos_self, ← h, equiv_symm_negPos_one]
+  simpa using (((equiv D R B).symm rel).negPos_mul_posNeg_dividedE (μ - n • D.root i) u i n).symm
 
 variable [DecidableEq X]
 
