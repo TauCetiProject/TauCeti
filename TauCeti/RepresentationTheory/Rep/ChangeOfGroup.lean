@@ -165,6 +165,7 @@ theorem IsIntertwiningMap.comp_norm {ρ : Representation R G V} {σ : Representa
       fun g ↦ hφ.isIntertwining g x
 
 /-- **The norm does not change along an isomorphism of finite groups.** -/
+@[simp]
 theorem norm_comp_mulEquiv (ρ : Representation R H V) (e : G ≃* H) :
     norm (ρ.comp (e : G →* H)) = ρ.norm := by
   simpa using IsIntertwiningMap.comp_norm (σ := ρ) (e := e) (φ := LinearMap.id) ⟨fun _ _ ↦ rfl⟩
