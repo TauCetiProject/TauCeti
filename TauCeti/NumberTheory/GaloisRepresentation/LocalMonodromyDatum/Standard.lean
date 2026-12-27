@@ -120,16 +120,17 @@ def standard : LocalMonodromyDatum ℓ (Field.absoluteGaloisGroup K) :=
       ⟨(unramifiedQuotientEquivZHat K).trans (ContinuousMulEquiv.inv zHat), by simp⟩
     tame_conj Φ hΦ σ := by
       -- `Φ⁻¹` is an arithmetic Frobenius lift, and conjugating `Φ σ Φ⁻¹` back by it multiplies the
-      -- tame coordinate by `q`.
+      -- tame character by `q`.
       have hΦ' : IsArithFrobeniusLift K Φ⁻¹ :=
         unramifiedDegree_eq_symm_gen_inv_iff.1 ((unramifiedDegree_apply K Φ).trans hΦ)
-      have h := hΦ'.toAdd_inertiaTameCoordinate_conjNormal hℓ T (MulAut.conjNormal Φ σ)
-      rw [map_inv, MulAut.inv_apply_self] at h
-      have hq : (Nat.card 𝓀[K] : ℚ_[ℓ]) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-      rw [ContinuousMonoidHom.coe_mk, toAdd_tameMonodromyCharacter_toContinuousAddEquiv,
-        toAdd_tameMonodromyCharacter_toContinuousAddEquiv, one_mul, one_mul,
-        LinearEquiv.toLinearEquiv_toContinuousLinearEquivOfIsModuleTopology,
-        eq_inv_mul_iff_mul_eq₀ hq, h, PadicInt.coe_mul, PadicInt.coe_natCast] }
+      have hσ : MulAut.conjNormal Φ⁻¹ (MulAut.conjNormal Φ σ) = σ := by
+        rw [map_inv, MulAut.inv_apply_self]
+      have h := (congrArg
+        (fun τ ↦ (tameMonodromyCharacter K hℓ e.toContinuousAddEquiv 1 τ).toAdd)
+        (hσ.symm.trans (Subtype.ext (MulAut.conjNormal_apply Φ⁻¹ _)))).trans
+          (toAdd_tameMonodromyCharacter_conj hℓ e.toContinuousAddEquiv 1 hΦ'
+            (MulAut.conjNormal Φ σ).property)
+      exact (eq_inv_mul_iff_mul_eq₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')).2 h.symm }
 
 /-- The inertia of the standard datum is the inertia subgroup `I_K`. -/
 @[simp]

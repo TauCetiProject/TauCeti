@@ -28,9 +28,6 @@ times the coordinate of `σ`.
 * `TauCeti.inertiaTameCoordinate_surjective`: the tame coordinate is surjective.
 * `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`: conjugation multiplies the tame coordinate by
   the cyclotomic character.
-* `TauCeti.IsArithFrobeniusLift.toAdd_inertiaTameCoordinate_conjNormal`: conjugation by an
-  arithmetic Frobenius lift multiplies the tame coordinate by the cardinality `q` of the residue
-  field.
 * `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: each open subgroup of inertia contains an
   element at which it is not zero.
 * `TauCeti.exists_isUnit_algebraMap_inertiaTameCoordinate`: in a commutative `ℚ_ℓ`-algebra, its
@@ -89,15 +86,6 @@ theorem toAdd_inertiaTameCoordinate_conjNormal (w : Field.absoluteGaloisGroup K)
       (localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) * (inertiaTameCoordinate K hℓ T σ).toAdd := by
   rw [toAdd_inertiaTameCoordinate, inertiaPadicTameCharacter_conjNormal, toAdd_ofAdd, map_smul,
     smul_eq_mul, toAdd_inertiaTameCoordinate]
-
-/-- **Conjugation by an arithmetic Frobenius lift multiplies the tame coordinate by `q`**, the
-cardinality of the residue field: `t(φ σ φ⁻¹) = q t(σ)`. -/
-theorem IsArithFrobeniusLift.toAdd_inertiaTameCoordinate_conjNormal
-    {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ) (σ : inertiaSubgroup K) :
-    (inertiaTameCoordinate K hℓ T (MulAut.conjNormal φ σ)).toAdd =
-      Nat.card 𝓀[K] * (inertiaTameCoordinate K hℓ T σ).toAdd := by
-  rw [toAdd_inertiaTameCoordinate, hφ.inertiaPadicTameCharacter_conjNormal, toAdd_pow, map_nsmul,
-    nsmul_eq_mul, toAdd_inertiaTameCoordinate]
 
 /-- Each open subgroup of inertia contains an element at which the tame coordinate is not zero. -/
 theorem exists_toAdd_inertiaTameCoordinate_ne_zero {J : Subgroup (inertiaSubgroup K)}
