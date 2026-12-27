@@ -7,12 +7,17 @@ module
 
 public import Mathlib.Data.Fintype.Order
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.TowerLimit.Topology
+import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Extend
 
 /-!
 # The coordinate algebra of tuples of Laurent series
@@ -94,6 +99,8 @@ the character of this algebra attached to that oper.
   continuous characters.
 * `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
   topologized algebra with prescribed values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.extendLinear`: the continuous extension of a linear map from the
+  polynomials in the coordinates to a complete Hausdorff module.
 
 ## Main results
 
@@ -130,6 +137,10 @@ the character of this algebra attached to that oper.
   prescribed values of low index, the lift is a polynomial substitution in a single stage.
 * `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are
   determined by their values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.derivation_ext_of_continuous`: continuous derivations are
+  determined by their values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.linearMap_ext_of_continuous`: continuous linear maps are
+  determined by their values on the monomials in the coordinates.
 
 ## References
 
@@ -672,6 +683,12 @@ theorem hasBasis_nhds_zero :
       fun N ↦ {x | proj N x = 0} :=
   (isRingTowerLimit_proj ι k).hasBasis_nhds_zero isUniformInducing_proj.isInducing
 
+/-- The coordinates `q_(i,j)` tend to zero as `j → -∞`, uniformly in `i`. -/
+theorem tendsto_coord :
+    Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
+  ((atBot_basis_Iio_neg_natCast.comap _).tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
+    ⟨N, trivial, fun p hp ↦ proj_coord_of_lt p.1 (by simpa using hp)⟩
+
 /-- The polynomials in all the coordinates are dense in the coordinate algebra. -/
 theorem denseRange_ofMvPolynomial : DenseRange (ofMvPolynomial ι k) := fun x ↦ by
   refine (mem_closure_iff_nhds_basis (hasBasis_nhds_zero.nhds_of_zero x)).2 fun N _ ↦
@@ -852,6 +869,15 @@ theorem algHom_ext_of_continuous {S : Type*} [Semiring S] [Algebra k S] [Topolog
     (((hψ.tendsto x).comp (tendsto_stageLift_proj x)).congr fun N ↦ ?_)
   exact (AlgHom.congr_fun (hstage N) _).symm
 
+/-- Two continuous derivations of the coordinate algebra with values in a Hausdorff module agree as
+soon as they agree on the coordinates. -/
+theorem derivation_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
+    [Module (LaurentCoordinateAlgebra ι k) M] [TopologicalSpace M] [T2Space M]
+    {D₁ D₂ : Derivation k (LaurentCoordinateAlgebra ι k) M} (h₁ : Continuous D₁)
+    (h₂ : Continuous D₂) (h : ∀ i j, D₁ (coord i j) = D₂ (coord i j)) : D₁ = D₂ :=
+  Derivation.ext_of_dense_adjoin dense_adjoin_range_coord h₁ h₂ <|
+    Set.forall_mem_range.2 fun p ↦ h p.1 p.2
+
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for any topology on
 the coefficient algebra. -/
 theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [tR : TopologicalSpace R]
@@ -898,6 +924,50 @@ theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommR
     (χ : {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
     ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
   simp [continuousCharacterEquiv]
+
+/-! ### Extension of linear maps from the polynomials -/
+
+section ExtendLinear
+
+variable {M : Type*} [AddCommGroup M] [Module k M] [UniformSpace M] [IsUniformAddGroup M]
+  [ContinuousConstSMul k M] [CompleteSpace M] [T2Space M]
+
+private theorem existsUnique_extension_ofMvPolynomial (φ : MvPolynomial (ι × ℤ) k →ₗ[k] M)
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U) :
+    ∃! g : LaurentCoordinateAlgebra ι k →L[k] M,
+      ∀ f, g ((ofMvPolynomial ι k).toLinearMap f) = φ f :=
+  φ.existsUnique_continuousLinearMap_extension _ denseRange_ofMvPolynomial <|
+    (hasBasis_nhds_zero.comap _).tendsto_left_iff.2 fun U hU ↦
+      (hφ U hU).imp fun _ hN ↦ ⟨trivial, hN⟩
+
+/-- **Extension of linear maps from the polynomials.** A `k`-linear map from the polynomials in all
+the coordinates to a complete Hausdorff `k`-module extends to a continuous linear map on the
+coordinate algebra, as soon as it is small on the polynomials which vanish in a high stage. -/
+def extendLinear (φ : MvPolynomial (ι × ℤ) k →ₗ[k] M)
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U) :
+    LaurentCoordinateAlgebra ι k →L[k] M :=
+  (existsUnique_extension_ofMvPolynomial φ hφ).choose
+
+/-- The extension of a linear map agrees with it on the polynomials. -/
+@[simp]
+theorem extendLinear_ofMvPolynomial {φ : MvPolynomial (ι × ℤ) k →ₗ[k] M}
+    (hφ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → φ f ∈ U)
+    (f : MvPolynomial (ι × ℤ) k) : extendLinear φ hφ (ofMvPolynomial ι k f) = φ f :=
+  (existsUnique_extension_ofMvPolynomial φ hφ).choose_spec.1 f
+
+end ExtendLinear
+
+/-- Two continuous linear maps from the coordinate algebra to a Hausdorff module are equal if they
+agree on the monomials in the coordinates. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M] [TopologicalSpace M]
+    [T2Space M] {φ ψ : LaurentCoordinateAlgebra ι k →ₗ[k] M} (hφ : Continuous φ)
+    (hψ : Continuous ψ)
+    (h : ∀ m, φ (ofMvPolynomial ι k (monomial m 1)) = ψ (ofMvPolynomial ι k (monomial m 1))) :
+    φ = ψ := by
+  have hpoly : φ ∘ₗ (ofMvPolynomial ι k).toLinearMap = ψ ∘ₗ (ofMvPolynomial ι k).toLinearMap :=
+    (basisMonomials (ι × ℤ) k).ext fun m ↦ by simpa using h m
+  exact DFunLike.coe_injective <| denseRange_ofMvPolynomial.equalizer hφ hψ <|
+    funext (LinearMap.congr_fun hpoly)
 
 end LaurentCoordinateAlgebra
 
