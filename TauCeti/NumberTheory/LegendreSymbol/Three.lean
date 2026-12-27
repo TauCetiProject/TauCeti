@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Algebra.Ring.Card
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The Legendre symbol `(a | 3)`
@@ -55,8 +57,9 @@ theorem FiniteField.natCard_sq_sub_self_add_one_eq_zero (F : Type*) [Field F] [F
     Fintype.card_subtype, ← sum_boole]
   by_cases h : (3 : F) = 0
   · have hd : 3 ∣ Fintype.card F := by
-      have hc := ringChar.dvd (Nat.cast_card_eq_zero F)
-      rwa [CharP.ringChar_of_prime_eq_zero Nat.prime_three (by simpa using h)] at hc
+      by_contra hd
+      exact natCast_ne_zero_of_not_dvd_natCard (R := F) Nat.prime_three
+        (by rwa [Nat.card_eq_fintype_card]) (by simpa using h)
     have he (x : F) : x ^ 2 - x + 1 = 0 ↔ x = -1 := by
       rw [show x ^ 2 - x + 1 = (x + 1) ^ 2 - 3 * x by ring, h, zero_mul, sub_zero,
         sq_eq_zero_iff, eq_neg_iff_add_eq_zero]
@@ -71,12 +74,12 @@ theorem FiniteField.natCard_sq_sub_self_add_one_eq_zero (F : Type*) [Field F] [F
     simp only [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
     constructor
     · intro hu
-      exact ⟨by linear_combination -(↑u + 1) * hu, fun hu' ↦ h (by
-        rw [neg_eq_iff_eq_neg.mp hu'] at hu
-        linear_combination hu)⟩
+      refine ⟨pow_three_eq_one_of_sq_add_add_one_eq_zero (by linear_combination hu), ?_⟩
+      intro hu'
+      rw [neg_eq_iff_eq_neg.mp hu'] at hu
+      exact h (by linear_combination hu)
     · rintro ⟨hu, hu'⟩
-      exact (mul_eq_zero.mp (show (-(u : F) - 1) * ((u : F) ^ 2 - u + 1) = 0 by
-        linear_combination hu)).resolve_left (sub_ne_zero.mpr hu')
+      linear_combination sq_add_add_one_eq_zero_of_pow_three_eq_one hu hu'
   rw [Fintype.sum_eq_add_sum_units]
   simp only [zero_pow (by decide : 2 ≠ 0), sub_zero, zero_add, one_ne_zero, ite_false, he]
   simp only [← Equiv.neg_apply (G := Fˣ)]
