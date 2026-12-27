@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Recollement.Triangle
 public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
-import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 
 /-!
 # Gluing t-structures along a recollement
@@ -200,12 +200,12 @@ instance leftTExact_jR_gluedTStructure [r.jR.CommShift ℤ] [r.jR.IsTriangulated
 is the glued t-structure. -/
 theorem eq_gluedTStructure (t : TStructure D) [i.TExact tZ t] [j.TExact t tU] :
     t = r.gluedTStructure tZ tU := by
-  refine TStructure.eq_of_le_of_ge (fun n X hX ↦ ?_) (fun n X hX ↦ ?_)
-  · have : t.IsLE X n := ⟨hX⟩
+  refine TStructure.eq_of_le_le_of_ge_le 0 (fun X hX ↦ ?_) (fun X hX ↦ ?_)
+  · have : t.IsLE X 0 := ⟨hX⟩
     exact ((r.isLE_gluedTStructure_iff tZ tU).2
-      ⟨r.adjI.adj₁.isLE_obj_of_leftTExact t tZ X n, j.isLE_obj t tU X n⟩).le
-  · have : t.IsGE X n := ⟨hX⟩
+      ⟨r.adjI.adj₁.isLE_obj_of_leftTExact t tZ X 0, j.isLE_obj t tU X 0⟩).le
+  · have : t.IsGE X (0 + 1) := ⟨hX⟩
     exact ((r.isGE_gluedTStructure_iff tZ tU).2
-      ⟨r.adjI.adj₂.isGE_obj_of_rightTExact tZ t X n, j.isGE_obj t tU X n⟩).ge
+      ⟨r.adjI.adj₂.isGE_obj_of_rightTExact tZ t X (0 + 1), j.isGE_obj t tU X (0 + 1)⟩).ge
 
 end TauCeti.CategoryTheory.Recollement

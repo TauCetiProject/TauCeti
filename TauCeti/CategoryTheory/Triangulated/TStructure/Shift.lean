@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
-import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 
 /-!
 # Shifts of a t-structure

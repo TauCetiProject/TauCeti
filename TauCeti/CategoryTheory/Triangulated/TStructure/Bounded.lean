@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
-import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 
 /-!
 # Bounded t-structures are determined by their hearts
@@ -32,13 +32,6 @@ also gives a generation criterion for individual bounded objects.
 
 ## Main results
 
-* `CategoryTheory.Triangulated.TStructure.ext`: t-structures with the same aisles and coaisles
-  are equal.
-* `CategoryTheory.Triangulated.TStructure.le_le_le_iff_ge_le_ge`: an inclusion of aisles of two
-  t-structures is the opposite inclusion of coaisles.
-* `CategoryTheory.Triangulated.TStructure.eq_of_le_le_of_ge_le`: two t-structures are equal if, for
-  one integer `n`, the aisle `≤ n` and the coaisle `≥ n + 1` of the first are contained in those of
-  the second.
 * `CategoryTheory.Triangulated.TStructure.ge_le_ge_of_heart_le`: if every object is bounded
   above for `t` and `t.heart ≤ t'.heart`, then `t.ge n ≤ t'.ge n`.
 * `CategoryTheory.Triangulated.TStructure.le_le_le_of_heart_le`: if every object is bounded
@@ -68,34 +61,6 @@ open Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- Two t-structures with the same aisles `le n` and the same coaisles `ge n` are equal. -/
-@[ext]
-lemma ext {t t' : TStructure C} (hle : t.le = t'.le) (hge : t.ge = t'.ge) : t = t' := by
-  cases t
-  cases t'
-  cases hle
-  cases hge
-  rfl
-
-/-- For two t-structures `t` and `t'`, the aisle `t.le m` is contained in the aisle `t'.le n` if and
-only if the coaisle `t'.ge (n + 1)` is contained in the coaisle `t.ge (m + 1)`. -/
-lemma le_le_le_iff_ge_le_ge {t t' : TStructure C} {m m' n n' : ℤ} (hm : m + 1 = m')
-    (hn : n + 1 = n') : t.le m ≤ t'.le n ↔ t'.ge n' ≤ t.ge m' := by
-  simpa [ObjectProperty.le_def] using
-    Adjunction.id.forall_isLE_obj_iff_forall_isGE_obj t t' hm hn
-
-/-- Two t-structures are equal if, for one integer `n`, the aisle `≤ n` and the coaisle `≥ n + 1` of
-the first are contained in those of the second. -/
-lemma eq_of_le_le_of_ge_le {t t' : TStructure C} (n : ℤ) (hle : t.le n ≤ t'.le n)
-    (hge : t.ge (n + 1) ≤ t'.ge (n + 1)) : t = t' := by
-  have hle' : t.le n = t'.le n := le_antisymm hle ((le_le_le_iff_ge_le_ge rfl rfl).2 hge)
-  have hge' : t.ge (n + 1) = t'.ge (n + 1) :=
-    le_antisymm hge ((le_le_le_iff_ge_le_ge rfl rfl).1 hle)
-  refine ext (funext fun m ↦ ?_) (funext fun m ↦ ?_)
-  · rw [← t.shift_le (m - n) n m (by lia), hle', t'.shift_le (m - n) n m (by lia)]
-  · rw [← t.shift_ge (m - (n + 1)) (n + 1) m (by lia), hge',
-      t'.shift_ge (m - (n + 1)) (n + 1) m (by lia)]
 
 variable (t : TStructure C) {t' : TStructure C}
 

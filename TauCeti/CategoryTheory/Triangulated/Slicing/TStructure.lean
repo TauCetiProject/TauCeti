@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 
 /-!

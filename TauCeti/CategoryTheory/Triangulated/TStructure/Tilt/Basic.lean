@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Shift
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.ObjectProperty.Shift
-import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
+import TauCeti.CategoryTheory.Triangulated.TStructure.Comparison
 
 /-!
 # The tilt of a t-structure along a torsion pair of its heart
@@ -261,8 +261,10 @@ lemma shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt {X : C} (hX : (t.tilt h)
 theorem torsionPair_tilt :
     TorsionPair ((F.map t.heart.ι).inverseImage (t.tilt h).heart.ι)
       (((T.map t.heart.ι).shift (1 : ℤ)).inverseImage (t.tilt h).heart.ι) := by
-  convert torsionPair_inverseImage_heart_ι (t.le_le_tilt_le h 0)
-    (by simpa only [zero_add] using t.ge_le_tilt_ge h 0) using 1
+  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition.
+  let := (t.tilt h).hasHeartFullSubcategory
+  convert torsionPair_inverseImage_ιHeart (H := (t.tilt h).heart.FullSubcategory)
+    (t.le_le_tilt_le h 0) (by simpa only [zero_add] using t.ge_le_tilt_ge h 0) using 1
   · ext X
     exact (t.map_heart_ι_torsionFree_iff_isLE_of_heart_tilt h X.property).trans
       (t.le_iff_isLE _ _).symm

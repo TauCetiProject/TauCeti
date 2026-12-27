@@ -35,7 +35,8 @@ No nondegeneracy assumption on the t-structure is required.
   vanishes outside the t-bounds of an object.
 * `CategoryTheory.Triangulated.TStructure.le_le_inverseImage_homologyZero_shift` and
   `CategoryTheory.Triangulated.TStructure.ge_le_inverseImage_homologyZero_shift`: hence, in those
-  degrees, it is in every class of objects of the heart which contains the zero objects.
+  degrees, it is in every isomorphism-closed class of objects of the heart which contains a zero
+  object.
 * `CategoryTheory.Triangulated.TStructure.homologyZero_shift_map_bijective`: for `X ≤ n` and
   `Y ≥ n`, the functor `Hⁿ` is a bijection from the morphisms `X ⟶ Y` to those of `Hⁿ X ⟶ Hⁿ Y`.
 
@@ -94,16 +95,16 @@ lemma isZero_homologyZero_shift_obj_of_isGE (X : C) (a n : ℤ) [t.IsGE X a]
       ((t.truncGE 0).map_isZero (t.isZero_truncLE_obj_of_isGE 0 1 (by omega) Y))) X (a := a)
     (by omega)
 
-/-- Let `P` be a class of objects of the heart of `t` which contains the zero objects. The
-cohomology of an object `≤ n` in a degree `m > n` is in `P`. -/
+/-- Let `P` be an isomorphism-closed class of objects of the heart of `t` which contains a zero
+object. The cohomology of an object `≤ n` in a degree `m > n` is in `P`. -/
 lemma le_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
     [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : n < m) :
     t.le n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
   have : t.IsLE X n := ⟨hX⟩
   P.prop_of_isZero (t.isZero_homologyZero_shift_obj_of_isLE X n m h)
 
-/-- Let `P` be a class of objects of the heart of `t` which contains the zero objects. The
-cohomology of an object `≥ n` in a degree `m < n` is in `P`. -/
+/-- Let `P` be an isomorphism-closed class of objects of the heart of `t` which contains a zero
+object. The cohomology of an object `≥ n` in a degree `m < n` is in `P`. -/
 lemma ge_le_inverseImage_homologyZero_shift (P : ObjectProperty t.heart.FullSubcategory)
     [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {n m : ℤ} (h : m < n) :
     t.ge n ≤ P.inverseImage (t.homologyZero.shift m) := fun X hX ↦
