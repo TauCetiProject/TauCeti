@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift
+
+/-!
+# Subgroups of the general linear group cut out by a weight shift
+
+Let `w : n → M` give a weight in an ordered abelian group to each index. For an upper set `S` of
+nonnegative elements, the invertible matrices `g` such that `g - 1` and `g⁻¹ - 1` shift the weight
+into `S` form a subgroup, and the commutator of the subgroups for `S` and `T` lies in the subgroup
+for `S + T`. If the elements of `S` are positive, the condition on `g⁻¹` is automatic.
+
+With `S = Set.Ici s` this is the filtration of a filtration-preserving matrix group by the amount
+by which `g - 1` raises the weight. The subgroup for `S = Set.Ici 0` is the parabolic subgroup of
+the filtration.
+
+## Main definitions and results
+
+* `TauCeti.weightShiftSubgroup`: the subgroup.
+* `TauCeti.mem_weightShiftSubgroup_iff_of_subset_Ioi`: membership for positive shifts.
+* `TauCeti.commutator_weightShiftSubgroup_le`: the commutator bound.
+* `TauCeti.commutator_weightShiftSubgroup_Ici_zero_le`: the subgroup for `Set.Ici 0` normalizes
+  the subgroup for `S`.
+
+## References
+
+* P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*, Proposition 4.24.
+-/
+
+public section
+
+open Matrix
+open scoped Pointwise commutatorElement
+
+namespace TauCeti
+
+variable {n M R : Type*} [Fintype n] [DecidableEq n] [AddCommGroup M] [PartialOrder M]
+  [IsOrderedAddMonoid M] [Ring R] {w : n → M} {S T : Set M}
+
+variable (w) in
+/-- The invertible matrices `g` such that `g - 1` and `g⁻¹ - 1` shift the weight `w` into the upper
+set `S` of nonnegative elements. -/
+def weightShiftSubgroup (S : Set M) (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
+    Subgroup (GL n R) where
+  carrier := {g | HasWeightShift w S ((g : Matrix n n R) - 1) ∧
+    HasWeightShift w S (((g⁻¹ : GL n R) : Matrix n n R) - 1)}
+  one_mem' := by simp
+  mul_mem' {g h} hg hh := by
+    refine ⟨?_, ?_⟩
+    · simpa only [Units.val_mul] using hg.1.mul_sub_one hh.1 hS h0
+    · simpa only [_root_.mul_inv_rev, Units.val_mul] using hh.2.mul_sub_one hg.2 hS h0
+  inv_mem' {g} hg := ⟨hg.2, by simpa only [inv_inv] using hg.1⟩
+
+/-- Membership in `weightShiftSubgroup`. -/
+theorem mem_weightShiftSubgroup {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {g : GL n R} :
+    g ∈ weightShiftSubgroup w S hS h0 ↔ HasWeightShift w S ((g : Matrix n n R) - 1) ∧
+      HasWeightShift w S (((g⁻¹ : GL n R) : Matrix n n R) - 1) :=
+  Iff.rfl
+
+/-- For a set `S` of positive shifts, membership in `weightShiftSubgroup` is a condition on `g - 1`
+only. -/
+theorem mem_weightShiftSubgroup_iff_of_subset_Ioi {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0}
+    (h : S ⊆ Set.Ioi 0) {g : GL n R} :
+    g ∈ weightShiftSubgroup w S hS h0 ↔ HasWeightShift w S ((g : Matrix n n R) - 1) :=
+  mem_weightShiftSubgroup.trans (and_iff_left_of_imp fun hg ↦ hg.units_inv_sub_one hS h)
+
+/-- A smaller set of shifts gives a smaller subgroup. -/
+theorem weightShiftSubgroup_mono {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {hT : IsUpperSet T}
+    {h0' : T ⊆ Set.Ici 0} (h : S ⊆ T) :
+    weightShiftSubgroup (R := R) w S hS h0 ≤ weightShiftSubgroup w T hT h0' :=
+  fun _ hg ↦ ⟨hg.1.mono h, hg.2.mono h⟩
+
+/-- If `g` lies in the subgroup for `S` and `v` is supported on the indices with weight in `T`, then
+`(g - 1) *ᵥ v` is supported on the indices with weight in `S + T`. -/
+theorem mem_add_of_mem_weightShiftSubgroup {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {g : GL n R}
+    (hg : g ∈ weightShiftSubgroup w S hS h0) {v : n → R} (hv : ∀ j, v j ≠ 0 → w j ∈ T) {i : n}
+    (hi : (((g : Matrix n n R) - 1) *ᵥ v) i ≠ 0) : w i ∈ S + T :=
+  (mem_weightShiftSubgroup.1 hg).1.mem_add_of_mulVec_ne_zero hv hi
+
+/-- The commutator of the subgroups for the shifts `S` and `T` lies in the subgroup for `S + T`. -/
+theorem commutator_weightShiftSubgroup_le (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0)
+    (hT : IsUpperSet T) (h0' : T ⊆ Set.Ici 0) :
+    ⁅weightShiftSubgroup (R := R) w S hS h0, weightShiftSubgroup (R := R) w T hT h0'⁆ ≤
+      weightShiftSubgroup (R := R) w (S + T) hT.add_left
+        ((hS.add_subset_of_subset_Ici h0').trans h0) := by
+  rw [Subgroup.commutator_le]
+  intro g hg h hh
+  have hg' := hg.2.of_sub_one h0
+  have hh' := hh.2.of_sub_one h0'
+  refine ⟨hg.1.commutator_sub_one hh.1 hT hg' hh', ?_⟩
+  rw [commutatorElement_inv]
+  exact add_comm T S ▸ hh.1.commutator_sub_one hg.1 hS hh' hg'
+
+/-- The subgroup for the shifts `Set.Ici 0` normalizes the subgroup for `S`: their commutator lies
+in the subgroup for `S`. -/
+theorem commutator_weightShiftSubgroup_Ici_zero_le (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
+    ⁅weightShiftSubgroup (R := R) w (Set.Ici 0) (IsUpperSet.Ici 0) subset_rfl,
+      weightShiftSubgroup (R := R) w S hS h0⁆ ≤ weightShiftSubgroup (R := R) w S hS h0 :=
+  (commutator_weightShiftSubgroup_le _ _ hS h0).trans <| weightShiftSubgroup_mono <|
+    add_comm S (Set.Ici 0) ▸ hS.add_subset_of_subset_Ici subset_rfl
+
+end TauCeti
