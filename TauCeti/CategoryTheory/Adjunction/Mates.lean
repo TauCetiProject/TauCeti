@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
+import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!
 # Mates and conjugates
@@ -54,11 +55,16 @@ image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`
 of a two-square `G ⋙ L₂ ⟶ L₁ ⋙ H` with invertible components, when `G` is full and `H` is fully
 faithful:
 its component at `d` is invertible exactly when `R₂.obj (H.obj d)` lies in the essential image of
-`G`.
+`G`. The reason is `CategoryTheory.Adjunction.bijective_map_comp_mateEquiv_app`: composition with
+this component is a bijection from `X ⟶ R₁.obj d` to `G.obj X ⟶ R₂.obj (H.obj d)` as soon as the
+two-square is invertible at `X`, also when `G` is not full.
 
 ## Main declarations
 
 * `CategoryTheory.mateEquiv_adjunction_id`;
+* `CategoryTheory.Adjunction.bijective_map_comp_mateEquiv_app`: for a fully faithful `H` and a
+  two-square invertible at `X`, the map `g ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d` is bijective
+  on morphisms `X ⟶ R₁.obj d`;
 * `CategoryTheory.Adjunction.isIso_mateEquiv_app_iff_mem_essImage`: for a full `G`, a fully
   faithful `H` and a two-square with invertible components, when a component of the mate is
   invertible;
@@ -289,40 +295,44 @@ instance isIso_mateEquiv_symm_of_isEquivalence (adj₁ : L₁ ⊣ R₁) (adj₂ 
   rw [← (mateEquiv adjH adjG).symm_apply_apply α, iterated_mateEquiv_conjugateEquiv_symm]
   infer_instance
 
+section EssImage
+
+variable {C₁ D₁ C₂ D₂ : Type*} [Category* C₁] [Category* D₁] [Category* C₂] [Category* D₂]
+  {L₁ : C₁ ⥤ D₁} {R₁ : D₁ ⥤ C₁} {L₂ : C₂ ⥤ D₂} {R₂ : D₂ ⥤ C₂} (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂)
+  {G : C₁ ⥤ C₂} {H : D₁ ⥤ D₂} [H.Full] [H.Faithful] (α : TwoSquare G L₁ L₂ H)
+
+/-- Let `α : G ⋙ L₂ ⟶ L₁ ⋙ H` be invertible at `X`, with `H` fully faithful. Composition with the
+component at `d` of the mate `R₁ ⋙ G ⟶ H ⋙ R₂` is a bijection from the morphisms `X ⟶ R₁.obj d` to
+the morphisms `G.obj X ⟶ R₂.obj (H.obj d)`. -/
+theorem bijective_map_comp_mateEquiv_app (X : C₁) [IsIso (α.app X)] (d : D₁) :
+    Function.Bijective fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d := by
+  -- The map is a composite of the two hom-set bijections, `H.map` and composition with `α.app X`.
+  have h : (fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d) =
+      adj₂.homEquiv (G.obj X) (H.obj d) ∘
+        ((asIso (α.app X)).homCongr (Iso.refl (H.obj d))).symm ∘
+        H.map ∘ (adj₁.homEquiv X d).symm := by
+    funext g
+    apply (adj₂.homEquiv _ _).symm.injective
+    have hn : L₂.map (G.map g) ≫ α.app _ = α.app X ≫ H.map (L₁.map g) := α.naturality g
+    simp [homEquiv_counit, reassoc_of% hn]
+  rw [h]
+  exact (Equiv.bijective _).comp ((Equiv.bijective _).comp
+    ((Functor.FullyFaithful.ofFullyFaithful H).map_bijective _ _ |>.comp (Equiv.bijective _)))
+
 /-- Let `α : G ⋙ L₂ ⟶ L₁ ⋙ H` have invertible components, with `G` full and `H` fully faithful. The
 component at `d` of the mate `R₁ ⋙ G ⟶ H ⋙ R₂` is invertible if and only if `R₂.obj (H.obj d)`
 lies in the essential image of `G`. -/
-theorem isIso_mateEquiv_app_iff_mem_essImage {C₁ D₁ C₂ D₂ : Type*} [Category* C₁] [Category* D₁]
-    [Category* C₂] [Category* D₂] {L₁ : C₁ ⥤ D₁} {R₁ : D₁ ⥤ C₁} {L₂ : C₂ ⥤ D₂} {R₂ : D₂ ⥤ C₂}
-    (adj₁ : L₁ ⊣ R₁) (adj₂ : L₂ ⊣ R₂) {G : C₁ ⥤ C₂} {H : D₁ ⥤ D₂} [G.Full]
-    [H.Full] [H.Faithful] (α : TwoSquare G L₁ L₂ H) [∀ X, IsIso (α.app X)] (d : D₁) :
+theorem isIso_mateEquiv_app_iff_mem_essImage [G.Full] [∀ X, IsIso (α.app X)] (d : D₁) :
     IsIso ((mateEquiv adj₁ adj₂ α).app d) ↔ G.essImage (R₂.obj (H.obj d)) := by
-  refine ⟨fun _ ↦ ⟨R₁.obj d, ⟨asIso ((mateEquiv adj₁ adj₂ α).app d)⟩⟩, fun ⟨Y, ⟨e⟩⟩ ↦ ?_⟩
-  set f : G.obj (R₁.obj d) ⟶ R₂.obj (H.obj d) := (mateEquiv adj₁ adj₂ α).app d
-  -- Composition with the mate is bijective on morphisms from the image of `G`.
-  have key (X : C₁) : Function.Bijective fun g : X ⟶ R₁.obj d ↦ G.map g ≫ f := by
-    have h : (fun g : X ⟶ R₁.obj d ↦ G.map g ≫ f) =
-        adj₂.homEquiv (G.obj X) (H.obj d) ∘
-          ((asIso (α.app X)).homCongr (Iso.refl (H.obj d))).symm ∘
-          H.map ∘ (adj₁.homEquiv X d).symm := by
-      funext g
-      apply (adj₂.homEquiv _ _).symm.injective
-      have hc : L₂.map f ≫ adj₂.counit.app _ = α.app _ ≫ H.map (adj₁.counit.app d) :=
-        mateEquiv_counit adj₁ adj₂ α d
-      have hn : L₂.map (G.map g) ≫ α.app _ = α.app X ≫ H.map (L₁.map g) := α.naturality g
-      simp [homEquiv_counit, hc, reassoc_of% hn]
-    rw [h]
-    exact (Equiv.bijective _).comp ((Equiv.bijective _).comp
-      ((Functor.FullyFaithful.ofFullyFaithful H).map_bijective _ _ |>.comp (Equiv.bijective _)))
-  obtain ⟨g, hg : G.map g ≫ f = e.hom⟩ := (key Y).surjective e.hom
-  have h₁ : (e.inv ≫ G.map g) ≫ f = 𝟙 _ := by
-    rw [Category.assoc, hg, e.inv_hom_id]
-  have h₂ : f ≫ e.inv ≫ G.map g = 𝟙 _ := by
-    have : G.preimage (f ≫ e.inv ≫ G.map g) = 𝟙 _ := (key _).injective (by
-      simp only [G.map_preimage, G.map_id, Category.assoc, hg, e.inv_hom_id, Category.comp_id,
-        Category.id_comp])
-    simpa using congrArg G.map this
-  exact ⟨e.inv ≫ G.map g, h₂, h₁⟩
+  refine ⟨fun _ ↦ ⟨R₁.obj d, ⟨asIso ((mateEquiv adj₁ adj₂ α).app d)⟩⟩, fun h ↦ ?_⟩
+  -- Both objects lie in the essential image of `G`, so it suffices to test on objects `G.obj X`.
+  refine (G.essImage.isColocal_iff_isIso _ (G.obj_mem_essImage _) h).1 ?_
+  rw [← G.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
+  rintro _ ⟨X, rfl⟩
+  have key := bijective_map_comp_mateEquiv_app adj₁ adj₂ α X d
+  exact ⟨Function.Injective.of_comp_right key.1 G.map_surjective, Function.Surjective.of_comp key.2⟩
+
+end EssImage
 
 end Adjunction
 
