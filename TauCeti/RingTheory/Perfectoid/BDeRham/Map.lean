@@ -50,9 +50,6 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
   every ring homomorphism of nonzero integral perfectoid rings carries the kernel of `θ` onto
   generators of the kernel of `θ`, on `W(R♭)[1/p]` and on `BDeRhamPlus`, so it induces a map on
   `BDeRham`.
-* `TauCeti.isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring`: over a perfectoid field `K` of
-  characteristic zero, `BDeRhamPlus K° p` is a discrete valuation ring.
-* `TauCeti.maximalIdeal_bDeRhamPlus_powerBoundedSubring`: its maximal ideal is the kernel of `θ`.
 
 ## Provenance
 
@@ -420,57 +417,5 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap (f : A →+* B) {t :
     (WittVector.ker_fontaineTheta_eq_span_map f hξ)).trans h
 
 end Perfectoid.IsIntegralPerfectoid
-
-section PerfectoidField
-
-open Huber
-open scoped _root_.NormedField Valued
-
-variable (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K] [IsUltrametricDist K]
-  [CompleteSpace K] [CharZero K] [IsTateRing K] [Perfectoid.IsPerfectoidTateRing p K]
-  [Fact ¬IsUnit (p : powerBoundedSubring K)]
-
-private theorem exists_isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring :
-    ∃ _ : IsDomain (BDeRhamPlus (powerBoundedSubring K) p),
-      IsDiscreteValuationRing (BDeRhamPlus (powerBoundedSubring K) p) := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := K)
-  let : NontriviallyNormedField K :=
-    .ofNormNeOne ⟨ϖ, hϖ.isUnit.ne_zero, (isPseudoUniformizer_iff_norm_lt_one.mp hϖ).2.ne⟩
-  have : Fact ¬IsUnit (p : 𝒪[K]) := ⟨fun h ↦ (Fact.out : ¬IsUnit (p : powerBoundedSubring K)) <| by
-    simpa using h.map powerBoundedSubringEquivInteger.symm⟩
-  let e := bDeRhamPlusMapEquiv p (powerBoundedSubringEquivInteger (K := K))
-  have := e.toMulEquiv.isDomain _
-  exact ⟨this, IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing e.symm⟩
-
-/-- Over a perfectoid field `K` of characteristic zero, the ring `BDeRhamPlus K° p` is a domain. -/
-instance isDomain_bDeRhamPlus_powerBoundedSubring :
-    IsDomain (BDeRhamPlus (powerBoundedSubring K) p) :=
-  (exists_isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring p K).choose
-
-/-- Over a perfectoid field `K` of characteristic zero, the ring `BDeRhamPlus K° p` is a discrete
-valuation ring. -/
-instance isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring :
-    IsDiscreteValuationRing (BDeRhamPlus (powerBoundedSubring K) p) :=
-  (exists_isDiscreteValuationRing_bDeRhamPlus_powerBoundedSubring p K).choose_spec
-
-/-- Over a perfectoid field `K` of characteristic zero, the maximal ideal of `BDeRhamPlus K° p` is
-the kernel of `θ`. -/
-theorem maximalIdeal_bDeRhamPlus_powerBoundedSubring :
-    IsLocalRing.maximalIdeal (BDeRhamPlus (powerBoundedSubring K) p) =
-      RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring K) p) := by
-  have hp : (p : powerBoundedSubring K) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have : IsDomain (Localization.Away (p : powerBoundedSubring K)) :=
-    Localization.Away.isDomain hp
-  obtain ⟨ξ, -, hξ⟩ :=
-    Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span
-      (p := p) (A := powerBoundedSubring K)
-  have hker := ker_fontaineThetaBDeRhamPlus_eq_span (powerBoundedSubring K) p hξ
-  -- The kernel of `θ` is a prime ideal, and it is nonzero as its generator is a nonzerodivisor.
-  refine (IsLocalRing.eq_maximalIdeal ((RingHom.ker_isPrime _).isMaximal ?_)).symm
-  rw [hker, Ne, span_singleton_eq_bot]
-  exact (Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-    hker).ne_zero
-
-end PerfectoidField
 
 end TauCeti

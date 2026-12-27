@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Period.Module
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Analysis.Normed.Algebra.Sympathetic.PerfectoidBase
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Curvature of sympathetic Vector Spaces
@@ -54,7 +56,7 @@ over `ℚ_p`.
   curvature is nonnegative, and negative curvature is nonpositive.
 * `TauCeti.SympatheticVectorSpace.hasNegativeCurvature.exists_mono_bDeRham`: a Vector Space of
   negative curvature embeds into `B_dR^d`.
-* Positive and nonnegative curvature pass to quotients, extensions and finite direct sums;
+* Positive and nonnegative curvature pass to quotients, extensions and colimits of any shape;
   nonpositive and negative curvature pass to subobjects and finite direct sums; affine Vector Spaces
   are closed under extensions. The zero Vector Space belongs to all five classes. These closure
   properties are instances.
@@ -81,23 +83,92 @@ open SympatheticAlgebra
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-section Definitions
+section Algebra
 
-variable (p : ℕ) [Fact p.Prime] (C : Type u) [NormedField C] [NormedAlgebra ℚ_[p] C]
+variable (p : ℕ) [Fact p.Prime] (C : Type u) [NormedField C] [Algebra ℚ_[p] C]
 
 /-- A sympathetic Vector Space `W` has **positive curvature** if every map `W ⟶ 𝕍¹` is zero. -/
 def hasPositiveCurvature : ObjectProperty (SympatheticVectorSpace.{u, v} p C) :=
   (ObjectProperty.singleton (affine p C 1)).leftOrthogonal
 
-/-- A sympathetic Vector Space `W` has **nonnegative curvature** if every map `W ⟶ B_dR⁺` is
-zero. -/
-def hasNonnegativeCurvature : ObjectProperty (SympatheticVectorSpace.{u, v} p C) :=
-  (ObjectProperty.singleton (bDeRhamPlus p C)).leftOrthogonal
-
 /-- A sympathetic Vector Space has **curvature zero**, or is **affine**, if it is a finite
 successive extension of copies of `𝕍¹`. -/
 def hasAffineCurvature : ObjectProperty (SympatheticVectorSpace.{u, v} p C) :=
   (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.singleton (affine p C 1))
+
+variable {p C} {W W' : SympatheticVectorSpace.{u, v} p C}
+
+/-- `W` has positive curvature if and only if every map `W ⟶ 𝕍¹` is zero. -/
+theorem hasPositiveCurvature_iff :
+    hasPositiveCurvature p C W ↔ ∀ f : W ⟶ affine p C 1, f = 0 := by
+  simp [hasPositiveCurvature, ObjectProperty.leftOrthogonal_iff]
+
+/-- `W` is affine if and only if it has a finite flag with graded pieces `𝕍¹`. -/
+theorem hasAffineCurvature_iff :
+    hasAffineCurvature p C W ↔
+      (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.singleton (affine p C 1)) W := .rfl
+
+/-! ### Closure properties of positive curvature and of affine Vector Spaces -/
+
+/-- Positive curvature passes to quotients. -/
+instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderQuotients := by
+  unfold hasPositiveCurvature; infer_instance
+
+instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderExtensions := by
+  unfold hasPositiveCurvature; infer_instance
+
+instance : (hasPositiveCurvature.{u, v} p C).ContainsZero := by
+  unfold hasPositiveCurvature; infer_instance
+
+/-- Positive curvature passes to colimits of any shape. -/
+instance {J : Type*} [Category* J] :
+    (hasPositiveCurvature.{u, v} p C).IsClosedUnderColimitsOfShape J := by
+  unfold hasPositiveCurvature; infer_instance
+
+instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderFiniteCoproducts where
+  isClosedUnderColimitsOfShape _ _ := inferInstance
+
+instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderIsomorphisms := by
+  unfold hasAffineCurvature; infer_instance
+
+instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderExtensions := by
+  unfold hasAffineCurvature; infer_instance
+
+instance : (hasAffineCurvature.{u, v} p C).ContainsZero := by
+  unfold hasAffineCurvature; infer_instance
+
+instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderFiniteCoproducts := by
+  unfold hasAffineCurvature; infer_instance
+
+/-- `Hom_VS(W, W') = 0` if `W` has positive curvature and `W'` is affine. -/
+theorem hasPositiveCurvature.hom_eq_zero_of_hasAffineCurvature (hW : hasPositiveCurvature p C W)
+    (hW' : hasAffineCurvature p C W') (f : W ⟶ W') : f = 0 :=
+  ExactStructure.hasFiniteFlag.hom_eq_zero_of_tgt hW' (fun _ hZ g ↦ hW g hZ) f
+
+/-- An affine Vector Space of positive curvature is zero. -/
+theorem hasPositiveCurvature.isZero_of_hasAffineCurvature (hW : hasPositiveCurvature p C W)
+    (hW' : hasAffineCurvature p C W) : IsZero W :=
+  (IsZero.iff_id_eq_zero W).mpr (hW.hom_eq_zero_of_hasAffineCurvature hW' _)
+
+variable (p C) in
+/-- `𝕍^d` is affine. -/
+theorem hasAffineCurvature_affine (d : ℕ) : hasAffineCurvature p C (affine.{u, v} p C d) := by
+  induction d with
+  | zero => exact ObjectProperty.prop_of_isZero _ (isZero_affine_zero p C)
+  | succ d ih =>
+    exact ObjectProperty.prop_of_iso _ (affineAddIso p C d 1).symm <|
+      ObjectProperty.prop_biprod _ ih (ExactStructure.le_hasFiniteFlag _ _ _ (by simp))
+
+end Algebra
+
+section NormedAlgebra
+
+variable (p : ℕ) [Fact p.Prime] (C : Type u) [NormedField C] [NormedAlgebra ℚ_[p] C]
+
+/-- A sympathetic Vector Space `W` has **nonnegative curvature** if every map `W ⟶ B_dR⁺` is
+zero. -/
+def hasNonnegativeCurvature : ObjectProperty (SympatheticVectorSpace.{u, v} p C) :=
+  (ObjectProperty.singleton (bDeRhamPlus p C)).leftOrthogonal
 
 /-- A sympathetic Vector Space has **negative curvature** if it embeds into `(B_dR⁺)^d` for some
 natural number `d`. -/
@@ -114,20 +185,10 @@ def hasNonpositiveCurvature [IsUltrametricDist C]
 
 variable {p C} {W W' : SympatheticVectorSpace.{u, v} p C}
 
-/-- `W` has positive curvature if and only if every map `W ⟶ 𝕍¹` is zero. -/
-theorem hasPositiveCurvature_iff :
-    hasPositiveCurvature p C W ↔ ∀ f : W ⟶ affine p C 1, f = 0 := by
-  simp [hasPositiveCurvature, ObjectProperty.leftOrthogonal_iff]
-
 /-- `W` has nonnegative curvature if and only if every map `W ⟶ B_dR⁺` is zero. -/
 theorem hasNonnegativeCurvature_iff :
     hasNonnegativeCurvature p C W ↔ ∀ f : W ⟶ bDeRhamPlus p C, f = 0 := by
   simp [hasNonnegativeCurvature, ObjectProperty.leftOrthogonal_iff]
-
-/-- `W` is affine if and only if it has a finite flag with graded pieces `𝕍¹`. -/
-theorem hasAffineCurvature_iff :
-    hasAffineCurvature p C W ↔
-      (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.singleton (affine p C 1)) W := .rfl
 
 /-- `W` has negative curvature if and only if it embeds into some `(B_dR⁺)^d`. -/
 theorem hasNegativeCurvature_iff :
@@ -143,20 +204,7 @@ theorem hasNonpositiveCurvature_iff [IsUltrametricDist C]
         (_ : Module.Finite (BDeRhamPlus (powerBoundedSubring C) p) M)
         (i : W ⟶ periodModule M), Mono i := .rfl
 
-/-! ### Closure properties -/
-
-/-- Positive curvature passes to quotients. -/
-instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderQuotients := by
-  unfold hasPositiveCurvature; infer_instance
-
-instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderExtensions := by
-  unfold hasPositiveCurvature; infer_instance
-
-instance : (hasPositiveCurvature.{u, v} p C).ContainsZero := by
-  unfold hasPositiveCurvature; infer_instance
-
-instance : (hasPositiveCurvature.{u, v} p C).IsClosedUnderFiniteCoproducts where
-  isClosedUnderColimitsOfShape J _ := by unfold hasPositiveCurvature; infer_instance
+/-! ### Closure properties of nonnegative and negative curvature -/
 
 /-- Nonnegative curvature passes to quotients. -/
 instance : (hasNonnegativeCurvature.{u, v} p C).IsClosedUnderQuotients := by
@@ -168,20 +216,13 @@ instance : (hasNonnegativeCurvature.{u, v} p C).IsClosedUnderExtensions := by
 instance : (hasNonnegativeCurvature.{u, v} p C).ContainsZero := by
   unfold hasNonnegativeCurvature; infer_instance
 
+/-- Nonnegative curvature passes to colimits of any shape. -/
+instance {J : Type*} [Category* J] :
+    (hasNonnegativeCurvature.{u, v} p C).IsClosedUnderColimitsOfShape J := by
+  unfold hasNonnegativeCurvature; infer_instance
+
 instance : (hasNonnegativeCurvature.{u, v} p C).IsClosedUnderFiniteCoproducts where
-  isClosedUnderColimitsOfShape J _ := by unfold hasNonnegativeCurvature; infer_instance
-
-instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderIsomorphisms := by
-  unfold hasAffineCurvature; infer_instance
-
-instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderExtensions := by
-  unfold hasAffineCurvature; infer_instance
-
-instance : (hasAffineCurvature.{u, v} p C).ContainsZero := by
-  unfold hasAffineCurvature; infer_instance
-
-instance : (hasAffineCurvature.{u, v} p C).IsClosedUnderFiniteCoproducts := by
-  unfold hasAffineCurvature; infer_instance
+  isClosedUnderColimitsOfShape _ _ := inferInstance
 
 /-- Negative curvature passes to subobjects. -/
 instance : (hasNegativeCurvature.{u, v} p C).IsClosedUnderSubobjects where
@@ -201,13 +242,11 @@ theorem hasNegativeCurvature_of_jointly_mono {ι : Type*} [Finite ι] (f : ι �
   simpa using hg =≫ biproduct.π _ (e i)
 
 instance : (hasNegativeCurvature.{u, v} p C).IsClosedUnderBinaryProducts :=
-  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun W W' ⟨d, i, _⟩ ⟨d', i', _⟩ ↦ by
-    refine hasNegativeCurvature_of_jointly_mono (Sum.elim
-      (fun j : Fin d ↦ biprod.fst ≫ i ≫ biproduct.π _ j)
-      (fun j : Fin d' ↦ biprod.snd ≫ i' ≫ biproduct.π _ j)) fun T g hg ↦ ?_
-    refine biprod.hom_ext _ _ ?_ ?_
-    · exact (cancel_mono i).mp <| biproduct.hom_ext _ _ fun j ↦ by simpa using hg (.inl j)
-    · exact (cancel_mono i').mp <| biproduct.hom_ext _ _ fun j ↦ by simpa using hg (.inr j)
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ ⟨d, i, _⟩ ⟨d', i', _⟩ ↦
+    ⟨d + d', biprod.map i i' ≫ ((biproductSumIso _ _).symm ≪≫
+      biproduct.whiskerEquiv finSumFinEquiv fun
+        | .inl _ => Iso.refl _
+        | .inr _ => Iso.refl _).hom, inferInstance⟩
 
 instance : (hasNegativeCurvature.{u, v} p C).IsClosedUnderFiniteProducts := .mk'
 
@@ -224,34 +263,16 @@ theorem hasNonnegativeCurvature.hom_eq_zero (hW : hasNonnegativeCurvature p C W)
   refine zero_of_comp_mono i <| biproduct.hom_ext _ _ fun j ↦ ?_
   simpa using hasNonnegativeCurvature_iff.mp hW (f ≫ i ≫ biproduct.π _ j)
 
-/-- `Hom_VS(W, W') = 0` if `W` has positive curvature and `W'` is affine. -/
-theorem hasPositiveCurvature.hom_eq_zero_of_hasAffineCurvature (hW : hasPositiveCurvature p C W)
-    (hW' : hasAffineCurvature p C W') (f : W ⟶ W') : f = 0 :=
-  ExactStructure.hasFiniteFlag.hom_eq_zero_of_tgt hW' (fun _ hZ g ↦ hW g hZ) f
-
 /-- A Vector Space of nonnegative and negative curvature is zero. -/
 theorem hasNonnegativeCurvature.isZero (hW : hasNonnegativeCurvature p C W)
     (hW' : hasNegativeCurvature p C W) : IsZero W :=
   (IsZero.iff_id_eq_zero W).mpr (hW.hom_eq_zero hW' _)
-
-/-- An affine Vector Space of positive curvature is zero. -/
-theorem hasPositiveCurvature.isZero_of_hasAffineCurvature (hW : hasPositiveCurvature p C W)
-    (hW' : hasAffineCurvature p C W) : IsZero W :=
-  (IsZero.iff_id_eq_zero W).mpr (hW.hom_eq_zero_of_hasAffineCurvature hW' _)
 
 variable (p C)
 
 /-- `B_dR⁺` has negative curvature. -/
 theorem hasNegativeCurvature_bDeRhamPlus : hasNegativeCurvature p C (bDeRhamPlus.{u, v} p C) :=
   hasNegativeCurvature_of_jointly_mono (fun _ : Unit ↦ 𝟙 _) fun _ g hg ↦ by simpa using hg ()
-
-/-- `𝕍^d` is affine. -/
-theorem hasAffineCurvature_affine (d : ℕ) : hasAffineCurvature p C (affine.{u, v} p C d) := by
-  induction d with
-  | zero => exact ObjectProperty.prop_of_isZero _ (isZero_affine_zero p C)
-  | succ d ih =>
-    exact ObjectProperty.prop_of_iso _ (affineAddIso p C d 1).symm <|
-      ObjectProperty.prop_biprod _ ih (ExactStructure.le_hasFiniteFlag _ _ _ (by simp))
 
 /-- **The constant Vector Space of a finite-dimensional `ℚ_p`-vector space has negative
 curvature.** In particular `ℚ_p` has negative curvature. -/
@@ -281,7 +302,7 @@ theorem hasPositiveCurvature_le_hasNonnegativeCurvature :
     rw [zero_comp]
     exact hW.hom_eq_zero_of_hasAffineCurvature (hasAffineCurvature_bDeRhamPlusQuotientPow m) _
 
-end Definitions
+end NormedAlgebra
 
 section Constants
 

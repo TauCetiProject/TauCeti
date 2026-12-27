@@ -17,7 +17,8 @@ import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
-import TauCeti.CategoryTheory.Exact.ExtensionClosed
+import TauCeti.Analysis.Normed.Algebra.Sympathetic.PerfectoidBase
+import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.RingTheory.Length
 
 /-!
@@ -53,8 +54,6 @@ obtains a dévissage to `B_dR⁺` and `𝕍¹`, and for `M` of finite length a d
 * `TauCeti.SympatheticAlgebra.flat_bDeRhamPlus`: `B_dR⁺(Λ)` is flat over `B_dR⁺(C)`.
 * `TauCeti.SympatheticVectorSpace.shortExact_map_periodModuleFunctor`: the functor
   `M ↦ (Λ ↦ B_dR⁺(Λ) ⊗ M)` is exact.
-* `TauCeti.SympatheticVectorSpace.prop_of_perfectoid`: a property of Vector Spaces which holds for
-  zero may be proved under the assumption that `C` is complete and perfectoid.
 * `TauCeti.SympatheticVectorSpace.prop_periodModule_of_finite`,
   `TauCeti.SympatheticVectorSpace.prop_periodModule_of_isFiniteLength`,
   `TauCeti.SympatheticVectorSpace.prop_bDeRhamPlusQuotientPow`: a class of Vector Spaces which
@@ -149,8 +148,9 @@ noncomputable abbrev periodModule (M : ModuleCat.{v} (BDeRhamPlus (powerBoundedS
 noncomputable abbrev periodModuleMap {M N : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
     (g : M ⟶ N) : periodModule.{u, v} M ⟶ periodModule N where
   app Λ := ModuleCat.ofHom ((g.hom.lTensor _).restrictScalars ℚ_[p])
-  naturality Λ Λ' f := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    x.inductionOn (fun b m ↦ by simp) fun x y hx hy ↦ by rw [map_add, map_add, hx, hy]
+  naturality Λ Λ' f := ModuleCat.hom_ext <| by
+    simp [← LinearMap.restrictScalars_comp, LinearMap.lTensor_comp_rTensor,
+      LinearMap.rTensor_comp_lTensor]
 
 variable (p C) in
 /-- The period Vector Space of a module over `B_dR⁺(C)`, as a functor of the module. -/
@@ -202,28 +202,6 @@ end SelfIso
 end SympatheticVectorSpace
 
 end Definition
-
-section Reduction
-
-namespace SympatheticVectorSpace
-
-variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [NormedAlgebra ℚ_[p] C]
-
-/-- To show that a Vector Space over `C` has a property which holds for zero, one may assume that
-there is a sympathetic algebra over `C`, and hence that `C` is complete and perfectoid. -/
-theorem prop_of_perfectoid {P : ObjectProperty (SympatheticVectorSpace.{u, v} p C)}
-    [P.ContainsZero] [P.IsClosedUnderIsomorphisms] {W : SympatheticVectorSpace.{u, v} p C}
-    (h : ∀ (_ : SympatheticAlgebra.{u, v} p C) [CharZero C] [CompleteSpace C] [IsTateRing C]
-      [IsPerfectoidTateRing p C], P W) : P W := by
-  rcases isEmpty_or_nonempty (SympatheticAlgebra.{u, v} p C) with _ | ⟨⟨Λ⟩⟩
-  · exact P.prop_of_isZero (Functor.isZero _ isEmptyElim)
-  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
-  have : CharZero C := charZero_of_injective_algebraMap (algebraMap ℚ_[p] C).injective
-  exact h Λ
-
-end SympatheticVectorSpace
-
-end Reduction
 
 section Exact
 
@@ -339,12 +317,8 @@ theorem periodModuleQuotientPowIso_hom_app_tmul (Λ : SympatheticAlgebra.{u, v} 
     (x : BDeRhamPlus (powerBoundedSubring Λ) p) (b : BDeRhamPlus (powerBoundedSubring C) p) :
     ((periodModuleQuotientPowIso m e).hom.app Λ).hom (x ⊗ₜ e.symm (Ideal.Quotient.mk _ b)) =
       Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x) := by
-  have h : x ⊗ₜ e.symm (Ideal.Quotient.mk _ b) = ((periodModuleQuotientPowIso m e).inv.app Λ).hom
-      (Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b * x)) := by
-    rw [periodModuleQuotientPowIso_inv_app_mk, ← algebraMap_bDeRhamPlus_apply, ← Algebra.smul_def,
-      TensorProduct.smul_tmul, ← map_smul, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
-  rw [h]
-  simp
+  simp [periodModuleQuotientPowIso, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_symm_tmul,
+    Algebra.smul_def, Ideal.quotientEquivAlgOfEq_mk, algebraMap_bDeRhamPlus_apply]
 
 end QuotientPowIso
 
@@ -361,7 +335,7 @@ private theorem prop_periodModule_of_quotient_ker
     (hI : I = RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p))
     (e : M ≃ₗ[BDeRhamPlus (powerBoundedSubring C) p] BDeRhamPlus (powerBoundedSubring C) p ⧸ I)
     (hV : P (affine p C 1)) : P (periodModule M) :=
-  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   P.prop_of_iso (periodModuleQuotientPowIso 1
     (e.trans (Submodule.quotEquivOfEq _ _ (hI.trans (pow_one _).symm))) ≪≫
       asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero)).symm hV
@@ -371,7 +345,7 @@ private theorem prop_periodModule_of_quotient_ker
 finitely generated `B_dR⁺(C)`-module. -/
 theorem prop_periodModule_of_finite [Module.Finite (BDeRhamPlus (powerBoundedSubring C) p) M]
     (hB : P (bDeRhamPlus p C)) (hV : P (affine p C 1)) : P (periodModule M) := by
-  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   refine prop_of_perfectoid fun _ _ _ _ _ ↦ ?_
   suffices key : ∀ (N : Type v) [AddCommGroup N] [Module (BDeRhamPlus (powerBoundedSubring C) p) N]
       [Module.Finite (BDeRhamPlus (powerBoundedSubring C) p) N],
@@ -390,8 +364,8 @@ theorem prop_periodModule_of_finite [Module.Finite (BDeRhamPlus (powerBoundedSub
           (maximalIdeal_bDeRhamPlus_powerBoundedSubring p C)) e hV
   | exact N₁ N₂ N₃ f g hf hg hfg h₁ h₃ =>
     exact P.prop_X₂_of_shortExact (shortExact_map_periodModuleFunctor
-      (ModuleCat.shortComplex_shortExact (.mk (ModuleCat.ofHom f) (ModuleCat.ofHom g)
-        (ModuleCat.hom_ext hfg.linearMap_comp_eq_zero)) hfg hf hg)) h₁ h₃
+      (ModuleCat.shortComplex_shortExact
+        (ModuleCat.shortComplexOfCompEqZero f g hfg.linearMap_comp_eq_zero) hfg hf hg)) h₁ h₃
 
 /-- **Dévissage for period Vector Spaces of finite length.** A property of Vector Spaces which holds
 for zero and for `𝕍¹`, and which passes to extensions, holds for the period Vector Space of every
@@ -399,7 +373,7 @@ for zero and for `𝕍¹`, and which passes to extensions, holds for the period 
 theorem prop_periodModule_of_isFiniteLength
     (hM : IsFiniteLength (BDeRhamPlus (powerBoundedSubring C) p) M) (hV : P (affine p C 1)) :
     P (periodModule M) := by
-  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   refine prop_of_perfectoid fun _ _ _ _ _ ↦ ?_
   exact ModuleCat.prop_of_isFiniteLength M hM (P.inverseImage (periodModuleFunctor p C))
     (fun _ hN ↦ P.prop_of_isZero (Functor.map_isZero _ hN))
@@ -415,7 +389,7 @@ omit [IsUltrametricDist C]
 extensions. -/
 theorem prop_bDeRhamPlusQuotientPow (hV : P (affine p C 1)) (m : ℕ) :
     P (bDeRhamPlusQuotientPow p C m) := by
-  have := ((ExactStructure.isExtensionClosed_abelian_iff P).mpr ‹_›).isClosedUnderIsomorphisms
+  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
   refine prop_of_perfectoid fun Λ _ _ _ _ ↦ ?_
   have := Λ.small_bDeRhamPlus
