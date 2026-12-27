@@ -68,16 +68,6 @@ theorem detOneAddXSmulPolarization_comp_perm {k : ℕ} (A : Fin k → Matrix n n
   ext i j
   simp
 
-omit [DecidableEq n] in
-/-- In the sum of the determinants of `A.submatrix f f` over all tuples `f`, only the injective
-tuples contribute: the others give a determinant with two equal rows. -/
-private theorem sum_det_submatrix_eq_sum_embedding (A : Matrix n n R) (k : ℕ) :
-    ∑ f : Fin k → n, det (A.submatrix f f) = ∑ e : Fin k ↪ n, det (A.submatrix e e) := by
-  refine (Fintype.sum_of_injective (fun e : Fin k ↪ n ↦ ⇑e) DFunLike.coe_injective _ _
-    (fun f hf ↦ ?_) fun e ↦ rfl).symm
-  by_contra h
-  exact hf ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero h⟩, rfl⟩
-
 /-- The value of `Matrix.detOneAddXSmulPolarization` at `(A, …, A)` is `k!` times the coefficient of
 `X ^ k` in `det (1 + X A)`: each principal minor of size `k` is counted once for each order of its
 indices. -/
@@ -87,7 +77,7 @@ theorem detOneAddXSmulPolarization_apply_const (A : Matrix n n R) (k : ℕ) :
   rw [detOneAddXSmulPolarization_apply, coeff_det_one_add_X_smul_eq_sum_minors, ← nsmul_eq_mul,
     ← TauCeti.sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard fun T : Finset n ↦
       det (A.submatrix (Subtype.val : T → n) (Subtype.val : T → n))]
-  exact (sum_det_submatrix_eq_sum_embedding A k).trans
+  exact (sum_det_submatrix_eq_sum_embedding A).trans
     (sum_congr rfl fun e _ ↦
       det_submatrix_eq_of_range_eq (s := (univ.map e : Finset n)) e.injective (by simp) A)
 

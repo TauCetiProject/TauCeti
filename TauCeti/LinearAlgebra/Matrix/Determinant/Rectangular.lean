@@ -44,6 +44,8 @@ maps into the column index type.
 * `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
   `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
   of a nonzero minor.
+* `Matrix.sum_det_submatrix_eq_sum_embedding`: the sum of `det (A.submatrix f f)` over all maps `f`
+  is the sum over the injective ones.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
@@ -170,6 +172,16 @@ theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] 
     Function.Injective g := by
   rw [← det_transpose, transpose_submatrix] at h
   exact injective_row_indices_of_det_submatrix_ne_zero h
+
+/-- In the sum of the determinants of `A.submatrix f f` over all maps `f : ι → n`, only the
+injective maps contribute: the others give a determinant with two equal rows. -/
+theorem sum_det_submatrix_eq_sum_embedding {n : Type*} [Fintype ι] [DecidableEq ι] [Fintype n]
+    (A : Matrix n n R) :
+    ∑ f : ι → n, (A.submatrix f f).det = ∑ e : ι ↪ n, (A.submatrix e e).det := by
+  refine (Fintype.sum_of_injective (fun e : ι ↪ n ↦ ⇑e) DFunLike.coe_injective _ _
+    (fun f hf ↦ ?_) fun e ↦ rfl).symm
+  by_contra h
+  exact hf ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero h⟩, rfl⟩
 
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
