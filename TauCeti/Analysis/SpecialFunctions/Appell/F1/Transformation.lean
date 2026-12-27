@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Joint
-import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OneSubMul
 
 /-!
 # The transformation of Appell's `F₁` under `(x, y) ↦ (x / (x - 1), y / (y - 1))`
@@ -26,13 +25,11 @@ with principal powers (DLMF 16.16.8, first equality; Matsumoto, Prop. 3.7.1(2)).
 Euler's integral `Complex.appellF1EulerIntegral` satisfies the same identity for all parameters
 (`Complex.appellF1EulerIntegral_transform_16_16_8`): the reflection `u ↦ 1 - u` exchanges the
 exponents `α - 1` and `γ - α - 1` of the Beta weight, and the kernel factors as
-`1 - x u = (1 - x) (1 - (1 - u) x / (x - 1))`. The two factors on the right lie in the slit plane
-on opposite sides of the real axis, so their arguments add without leaving the principal range
-(`Complex.arg_add_arg_mem_Ioo_of_im_mul_nonpos`) and the principal power splits across the
-product. In the region `0 < re α < re γ`, which `α ↦ γ - α` preserves, both sides of the
-transformation of `𝐅₁` are Euler integrals. Joint holomorphy of `𝐅₁` in the parameters
-(`Complex.analyticAt_regularizedAppellF1`) and the identity theorem in `(α, γ)` extend it to all
-parameters.
+`1 - x u = (1 - x) (1 - (1 - u) x / (x - 1))`, across which the principal power splits
+(`Complex.one_sub_mul_ofReal_cpow_eq_one_sub_cpow_mul_cpow`). In the region `0 < re α < re γ`,
+which `α ↦ γ - α` preserves, both sides of the transformation of `𝐅₁` are Euler integrals. Joint
+holomorphy of `𝐅₁` in the parameters (`Complex.analyticAt_regularizedAppellF1`) and the identity
+theorem in `(α, γ)` extend it to all parameters.
 
 ## Main results
 
@@ -57,32 +54,6 @@ open scoped Topology
 
 namespace Complex
 
-/-- For `u ∈ [0, 1]` and `1 - x` in the slit plane, the factor `(1 - x u)^s` of Euler's integral
-splits as `(1 - x)^s (1 - (1 - u) x / (x - 1))^s`: the two factors lie in the slit plane on
-opposite sides of the real axis. -/
-private theorem one_sub_mul_ofReal_cpow_eq_mul {x : ℂ} (hx : 1 - x ∈ slitPlane) {u : ℝ}
-    (hu : u ∈ Icc (0 : ℝ) 1) (s : ℂ) :
-    (1 - x * u) ^ s = (1 - x) ^ s * (1 - x / (x - 1) * ((1 - u : ℝ) : ℂ)) ^ s := by
-  have hx1 : x - 1 ≠ 0 := fun h => slitPlane_ne_zero hx (by rw [← neg_sub, h, neg_zero])
-  have hv : 1 - x / (x - 1) * ((1 - u : ℝ) : ℂ) ∈ slitPlane :=
-    one_sub_mul_ofReal_mem_slitPlane (one_sub_div_sub_one_mem_slitPlane hx)
-      ⟨sub_nonneg.mpr hu.2, sub_le_self _ hu.1⟩
-  have hprod : 1 - x * u = (1 - x) * (1 - x / (x - 1) * ((1 - u : ℝ) : ℂ)) := by
-    push_cast
-    field_simp
-    ring
-  rw [hprod, mul_cpow (Ioo_subset_Ioc_self (arg_add_arg_mem_Ioo_of_im_mul_nonpos hx hv ?_)) s]
-  -- `im (1 - x) = -im x` and `im (1 - (1 - u) x / (x - 1)) = (1 - u) im x / normSq (x - 1)`.
-  have hN : 0 < normSq (x - 1) := normSq_pos.mpr hx1
-  have him : (1 - x / (x - 1) * ((1 - u : ℝ) : ℂ)).im = (1 - u) * x.im / normSq (x - 1) := by
-    simp only [sub_im, one_im, mul_im, ofReal_im, mul_zero, ofReal_re, zero_add, div_im,
-      sub_re, one_re]
-    field_simp
-    ring
-  rw [him, sub_im, one_im, zero_sub, neg_mul, neg_nonpos, ← mul_div_assoc, ← mul_assoc,
-    mul_comm x.im, mul_assoc]
-  exact div_nonneg (mul_nonneg (sub_nonneg.mpr hu.2) (mul_self_nonneg _)) hN.le
-
 /-- **The transformation of Euler's integral for `F₁`** under
 `(x, y) ↦ (x / (x - 1), y / (y - 1))`, for all parameters: on `appellDomain1`,
 `E₁(α; β, β′; γ; x, y) = (1 - x)^{-β} (1 - y)^{-β′} E₁(γ - α; β, β′; γ; x/(x - 1), y/(y - 1))`. -/
@@ -100,9 +71,9 @@ theorem appellF1EulerIntegral_transform_16_16_8 (a b b' c : ℂ) {x y : ℂ}
     mul_comm (Gamma (c - a)) (Gamma a), mul_left_comm]
   congr 1
   rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr fun u hu => ?_
-  rw [uIcc_of_le zero_le_one] at hu
-  simp only [f, one_sub_mul_ofReal_cpow_eq_mul hx hu, one_sub_mul_ofReal_cpow_eq_mul hy hu]
+  refine intervalIntegral.integral_congr fun u _ => ?_
+  simp only [f, one_sub_mul_ofReal_cpow_eq_one_sub_cpow_mul_cpow hx,
+    one_sub_mul_ofReal_cpow_eq_one_sub_cpow_mul_cpow hy]
   push_cast
   rw [sub_sub_cancel]
   ring
@@ -116,20 +87,13 @@ theorem regularizedAppellF1_transform_16_16_8 (a b b' c : ℂ) {x y : ℂ}
       regularizedAppellF1 (c - a) b b' c (x / (x - 1)) (y / (y - 1)) := by
   have h' := mem_appellDomain1_div_sub_one h
   -- Both sides are analytic in `(α, γ)`, as compositions of the jointly analytic `𝐅₁`.
-  have hpar {x y : ℂ} (h : (x, y) ∈ appellDomain1) {a c : ℂ × ℂ → ℂ} (p : ℂ × ℂ)
-      (ha : AnalyticAt ℂ a p) (hc : AnalyticAt ℂ c p) :
-      AnalyticAt ℂ (fun q => regularizedAppellF1 (a q) b b' (c q) x y) p := by
-    have hg : AnalyticAt ℂ (fun q : ℂ × ℂ => ((![a q, b, b', c q] : Fin 4 → ℂ), (x, y))) p := by
-      refine AnalyticAt.prod (analyticAt_pi_iff.2 fun i => ?_) analyticAt_const
-      fin_cases i <;> simp [ha, hc, analyticAt_const]
-    simpa [Function.comp_def] using AnalyticAt.comp
-      (f := fun q : ℂ × ℂ => ((![a q, b, b', c q] : Fin 4 → ℂ), (x, y)))
-      (analyticAt_regularizedAppellF1 h) hg
   have hF : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => regularizedAppellF1 p.1 b b' p.2 x y) univ :=
-    fun p _ => hpar h p analyticAt_fst analyticAt_snd
+    fun _ _ => analyticAt_fst.regularizedAppellF1 analyticAt_const analyticAt_const analyticAt_snd
+      analyticAt_const analyticAt_const h
   have hG : AnalyticOnNhd ℂ (fun p : ℂ × ℂ => (1 - x) ^ (-b) * (1 - y) ^ (-b') *
       regularizedAppellF1 (p.2 - p.1) b b' p.2 (x / (x - 1)) (y / (y - 1))) univ :=
-    fun p _ => analyticAt_const.mul (hpar h' p (analyticAt_snd.sub analyticAt_fst) analyticAt_snd)
+    fun _ _ => analyticAt_const.mul ((analyticAt_snd.sub analyticAt_fst).regularizedAppellF1
+      analyticAt_const analyticAt_const analyticAt_snd analyticAt_const analyticAt_const h')
   -- Near `(α, γ) = (1, 2)`, both sides are Euler integrals.
   have hpos : ∀ᶠ p : ℂ × ℂ in 𝓝 (1, 2), 0 < p.1.re ∧ p.1.re < p.2.re := by
     apply ((isOpen_lt continuous_const (continuous_re.comp continuous_fst)).inter
