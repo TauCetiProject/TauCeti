@@ -307,3 +307,28 @@ theorem centralMoment_two_mul_add_one_gaussianReal
     (hLaw.integral_sub_pow_two_mul_add_one_gaussianReal n)
 
 end ProbabilityTheory.HasGaussianLaw
+
+/-- The expected maximum of two independent centered Gaussian variables, including
+the degenerate case. The absolute difference has the folded law with variance parameter
+`v + w`, and its mean is twice the expected maximum. -/
+theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
+    (hi : IndepFun X Y P) (hX : HasLaw X (gaussianReal 0 v) P)
+    (hY : HasLaw Y (gaussianReal 0 w) P) :
+    ∫ ω, max (X ω) (Y ω) ∂P = √(2 * (↑v + ↑w) / π) / 2 := by
+  have hd : HasLaw (fun ω ↦ Y ω - X ω) (gaussianReal 0 (w + v)) P := by
+    refine ⟨hY.aemeasurable.sub hX.aemeasurable, ?_⟩
+    simpa only [sub_eq_add_neg, Pi.add_def, Pi.neg_def, neg_zero, add_zero] using
+      gaussianReal_add_gaussianReal_of_indepFun hi.symm.neg_right hY (gaussianReal_neg hX)
+  have hx := hX.integrable IsGaussian.integrable_id
+  have hy := hY.integrable IsGaussian.integrable_id
+  have habs := hd.integral_abs_sub_gaussianReal
+  simp only [sub_zero, NNReal.coe_add, add_comm (w : ℝ)] at habs
+  have hm (a b : ℝ) : max a b = (a + b + |b - a|) / 2 := by
+    rw [eq_div_iff (by norm_num : (2 : ℝ) ≠ 0), mul_two]
+    simpa only [two_smul] using two_nsmul_sup_eq_add_add_abs_sub a b
+  simp_rw [hm]
+  have hs : Integrable (fun ω ↦ X ω + Y ω) P := hx.add hy
+  have ht : Integrable (fun ω ↦ |Y ω - X ω|) P := (hy.sub hx).abs
+  rw [integral_div, integral_add hs ht, integral_add hx hy,
+    hX.integral_gaussianReal, hY.integral_gaussianReal, habs, zero_add, zero_add]
