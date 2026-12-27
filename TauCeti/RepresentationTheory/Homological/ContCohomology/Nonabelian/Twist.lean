@@ -232,6 +232,31 @@ theorem map_smul (ψ : G' →ₜ* G) (φ : A →ₜ* A')
   ext
   simp [h]
 
+variable (c) (ψ : G' →ₜ* G) (φ : A →ₜ* A')
+  (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
+
+/-- Surjectivity of the map between twists depends only on the coefficient map. -/
+theorem map_surjective_iff :
+    Function.Surjective (map c ψ φ h) ↔ Function.Surjective φ := by
+  rw [← EquivLike.comp_surjective _ (continuousMulEquiv (c.map ψ φ h)),
+    ← EquivLike.surjective_comp (continuousMulEquiv c) φ]
+  simp [Function.comp_def]
+
+/-- The map between twists is a quotient map precisely when the coefficient map is. -/
+theorem isQuotientMap_map_iff :
+    Topology.IsQuotientMap (map c ψ φ h) ↔ Topology.IsQuotientMap φ := by
+  let e := (continuousMulEquiv c).toHomeomorph
+  let e' := (continuousMulEquiv (c.map ψ φ h)).toHomeomorph
+  constructor
+  · intro hp
+    convert e'.isQuotientMap.comp (hp.comp e.symm.isQuotientMap) using 1
+    ext a
+    simp [e, e']
+  · intro hp
+    convert e'.symm.isQuotientMap.comp (hp.comp e.isQuotientMap) using 1
+    ext x
+    simp [e, e']
+
 end Map
 
 section Ker
@@ -247,6 +272,14 @@ twisted action. For a short exact sequence `1 → A' → A → A'' → 1` it is 
 by `c`, defined although `c` need not take values in `A'`. -/
 def ker : Subgroup (Twist c) :=
   (map c (ContinuousMonoidHom.id G) p h).toMonoidHom.ker
+
+/-- The twisted kernel as the ordinary kernel of the homomorphism of twists. -/
+theorem ker_def : ker c p h = (map c (ContinuousMonoidHom.id G) p h).toMonoidHom.ker :=
+  (rfl)
+
+instance : (ker c p h).Normal := by
+  rw [ker_def]
+  infer_instance
 
 variable {c p h}
 
@@ -279,6 +312,11 @@ instance : MulDistribMulAction G (ker c p h) where
 theorem coe_smul_ker (g : G) (x : ker c p h) :
     ((g • x : ker c p h) : Twist c) = g • (x : Twist c) :=
   (rfl)
+
+/-- The inner action restricts continuously to the twisted kernel with its subspace topology. -/
+instance [ContinuousSMul G (Twist c)] : ContinuousSMul G (ker c p h) :=
+  Topology.IsInducing.subtypeVal.continuousSMul (M := G) (Y := ↥(ker c p h)) continuous_id
+    fun {g x} ↦ coe_smul_ker g x
 
 end Ker
 

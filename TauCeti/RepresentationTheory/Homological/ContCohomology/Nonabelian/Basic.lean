@@ -581,6 +581,18 @@ theorem Cocycle.mapEquiv_symm_apply (f : Cocycle G A') (g : G) :
     (Cocycle.mapEquiv e he).symm f g = e.symm (f g) :=
   (rfl)
 
+/-- A coefficient isomorphism preserves the trivial cocycle. -/
+@[simp]
+theorem Cocycle.mapEquiv_one : Cocycle.mapEquiv e he 1 = 1 :=
+  Cocycle.map_one (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he
+
+/-- A coefficient isomorphism intertwines the gauge actions on cocycles. -/
+@[simp]
+theorem Cocycle.mapEquiv_smul [ContinuousMul A] [ContinuousSMul G A]
+    [ContinuousMul A'] [ContinuousSMul G A'] (a : A) (c : Cocycle G A) :
+    Cocycle.mapEquiv e he (a • c) = e a • Cocycle.mapEquiv e he c :=
+  Cocycle.map_smul (ContinuousMonoidHom.id G) e.toContinuousMonoidHom he a c
+
 /-- The bijection `H¹(G, A) ≃ H¹(G, A')` induced by an equivariant isomorphism of topological
 coefficient groups `e : A ≃ₜ* A'`. -/
 def mapEquiv : NonabelianH1 G A ≃ NonabelianH1 G A' :=
@@ -600,8 +612,7 @@ theorem mapEquiv_symm_mk (f : Cocycle G A') :
 /-- The bijection induced by a coefficient isomorphism preserves the base point. -/
 @[simp]
 theorem mapEquiv_one : mapEquiv e he 1 = 1 := by
-  rw [one_def, mapEquiv_mk]
-  exact congrArg mk (Cocycle.ext fun _ ↦ by simp)
+  rw [one_def, mapEquiv_mk, Cocycle.mapEquiv_one, mk_one]
 
 @[simp]
 theorem mapEquiv_symm_one : (mapEquiv e he).symm 1 = 1 :=
