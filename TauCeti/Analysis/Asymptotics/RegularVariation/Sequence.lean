@@ -36,6 +36,7 @@ identically distributed real random variables converge in distribution to a stab
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
   `n ^ (ρ - ε)` and `n ^ (ρ + ε)` for all large `n`, when `ε > 0`.
+* `TauCeti.IsRegularlyVarying.isLittleO_rpow_of_natCeil`: `a n = o(n ^ σ)` for every `σ > ρ`.
 
 ## References
 
@@ -46,7 +47,7 @@ identically distributed real random variables converge in distribution to a stab
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -122,6 +123,13 @@ theorem IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil
     ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ (ρ - ε) ≤ a n ∧ a n ≤ (n : ℝ) ^ (ρ + ε) := by
   simpa using tendsto_natCast_atTop_atTop.eventually
     (h.eventually_rpow_le_and_le_rpow (measurable_from_nat.comp Nat.measurable_ceil) hε)
+
+/-- A sequence that is regularly varying with index `ρ` is `o(n ^ σ)` for every `σ > ρ`. -/
+theorem IsRegularlyVarying.isLittleO_rpow_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    {σ : ℝ} (hσ : ρ < σ) : a =o[atTop] fun n ↦ (n : ℝ) ^ σ := by
+  simpa [Function.comp_def] using
+    (h.isLittleO_rpow (measurable_from_nat.comp Nat.measurable_ceil) hσ).comp_tendsto
+      tendsto_natCast_atTop_atTop
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero

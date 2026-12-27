@@ -30,6 +30,8 @@ Galton–Watson process, whose exploration walk has steps `ξ - 1 ≥ -1`.
   identically distributed steps.
 * `ProbabilityTheory.iIndepFun.natCast_mul_measureReal_firstHit_eq`: the same with real-valued
   probabilities.
+* `TauCeti.Probability.measureReal_firstHit_eq_zero_of_lt`: for any steps that are at least `-1`,
+  the walk started at `k` does not reach `0` before time `k`.
 * `TauCeti.Probability.natCast_mul_measure_firstHit_eq_convolutionPower`: the hitting-time
   theorem for steps `xᵢ - 1`, where the `xᵢ` are independent with a common law `ν` on `ℕ`, with
   the probability that the walk is at `0` written as a mass of the convolution power `ν^{*t}`.
@@ -175,6 +177,21 @@ theorem _root_.ProbabilityTheory.iIndepFun.natCast_mul_measureReal_firstHit_eq {
   have h := congrArg ENNReal.toReal <| natCast_mul_measure_firstHit_eq hind hident hstep k t
   simpa only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def,
     ← eq_neg_iff_add_eq_zero, add_comm (k : ℤ)] using h
+
+/-- A walk that goes down by at most one unit at a time needs at least `k` steps to go from `k` to
+`0`: if `t < k` and the steps satisfy `Yᵢ ≥ -1` almost surely for `i < t`, then the walk
+`k + Y₀ + ⋯ + Y_{s-1}` first hits `0` at time `s = t` with probability `0`. Nothing is assumed on
+the joint law of the steps. -/
+theorem measureReal_firstHit_eq_zero_of_lt {μ : Measure Ω} {Y : ℕ → Ω → ℤ}
+    {k t : ℕ} (hstep : ∀ i < t, ∀ᵐ ω ∂μ, -1 ≤ Y i ω) (htk : t < k) :
+    μ.real {ω | (∀ s < t, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
+      (k : ℤ) + ∑ i ∈ range t, Y i ω = 0} = 0 := by
+  rw [measureReal_def, measure_eq_zero_iff_ae_notMem.2, ENNReal.toReal_zero]
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hstep i)] with ω hω h
+  have hsum := card_nsmul_le_sum (range t) (Y · ω) (-1) fun i hi ↦ hω i (mem_range.1 hi)
+  rw [card_range, nsmul_eq_mul] at hsum
+  have := h.2
+  omega
 
 /-- The hitting-time theorem for independent offspring numbers `xᵢ` with common law `ν` on `ℕ`,
 in terms of the convolution power `ν^{*(k + m)}`: the walk `k + x₀ + ⋯ + x_{s-1} - s` with steps

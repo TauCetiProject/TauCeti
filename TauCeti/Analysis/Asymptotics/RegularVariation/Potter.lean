@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Potter's bounds
@@ -33,6 +33,7 @@ Let `U` be measurable and regularly varying with index `ρ`.
   and all `x, y ≥ x₁`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow`: for `ε > 0`,
   `x ^ (ρ - ε) ≤ U x ≤ x ^ (ρ + ε)` for all large `x`.
+* `TauCeti.IsRegularlyVarying.isLittleO_rpow`: `U x = o(x ^ σ)` for every `σ > ρ`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop`, `TauCeti.IsRegularlyVarying.tendsto_nhds_zero`: `U`
   tends to `∞` if `ρ > 0`, and to `0` if `ρ < 0`.
 
@@ -46,7 +47,7 @@ Let `U` be measurable and regularly varying with index `ρ`.
 
 public section
 
-open Filter Real Topology
+open Asymptotics Filter Real Topology
 
 namespace TauCeti
 
@@ -216,6 +217,17 @@ theorem IsRegularlyVarying.eventually_rpow_le_and_le_rpow (h : IsRegularlyVaryin
   rw [← log_le_log_iff (by positivity) hUx, ← log_le_log_iff hUx (by positivity),
     log_rpow hx, log_rpow hx]
   constructor <;> linarith [abs_le.mp hbound]
+
+/-- A measurable function that is regularly varying with index `ρ` is `o(x ^ σ)` for every
+`σ > ρ`. -/
+theorem IsRegularlyVarying.isLittleO_rpow (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    {σ : ℝ} (hσ : ρ < σ) : U =o[atTop] fun x ↦ x ^ σ := by
+  obtain ⟨τ, hρτ, hτσ⟩ := exists_between hσ
+  refine (IsBigO.of_bound' ?_).trans_isLittleO (isLittleO_rpow_rpow_atTop hτσ)
+  filter_upwards [h.eventually_rpow_le_and_le_rpow hU (sub_pos.2 hρτ), h.eventually_pos,
+    eventually_gt_atTop 0] with x hx hUx hx0
+  rw [Real.norm_of_nonneg hUx.le, Real.norm_of_nonneg (by positivity)]
+  simpa using hx.2
 
 /-- A measurable function regularly varying with positive index tends to `∞`. -/
 theorem IsRegularlyVarying.tendsto_atTop (h : IsRegularlyVarying ρ U) (hU : Measurable U)
