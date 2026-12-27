@@ -25,7 +25,6 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
-import TauCeti.RingTheory.Flat.Rank.Basic
 
 /-!
 # Pushforward of finite locally free sheaves along finite locally free morphisms
@@ -564,8 +563,8 @@ theorem pushforwardComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) [IsFinite f] [Fl
 /-- **The rank of a direct image.** Let `f : X ⟶ Y` be finite, flat and locally of finite
 presentation, and let `E` be a finite locally free sheaf on `X` that has rank `n` at all points over
 `y`. Then the rank of `f_* E` at `y` is `n` times the rank `Scheme.Hom.finrank f y` of `f`. -/
-theorem rank_pushforward_apply (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
-    {E : FiniteLocallyFreeSheaf X} {n : ℕ} (y : Y) (hE : ∀ x, f x = y → E.rank x = n) :
+theorem rank_pushforward_apply (E : FiniteLocallyFreeSheaf X) (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] {n : ℕ} (y : Y) (hE : ∀ x, f x = y → E.rank x = n) :
     ((pushforward f).obj E).rank y = n * f.finrank y := by
   obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
   obtain ⟨p, rfl⟩ : y ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
@@ -581,14 +580,13 @@ theorem rank_pushforward_apply (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFin
     ← rankAtStalk_sections _ hU p, pushforward_obj_obj]
   algebraize [(f.app U).hom]
   let : _root_.Module Γ(Y, U) Γ(E.obj, f ⁻¹ᵁ U) := .compHom _ (f.app U).hom
-  -- The scalar action was just defined by restriction along `f.app U`.
   have : IsScalarTower Γ(Y, U) Γ(X, f ⁻¹ᵁ U) Γ(E.obj, f ⁻¹ᵁ U) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    IsScalarTower.of_compHom _ _ _
   let e : Γ((Scheme.Modules.pushforward f).obj E.obj, U) ≃ₗ[Γ(Y, U)] Γ(E.obj, f ⁻¹ᵁ U) :=
     { AddEquiv.refl _ with map_smul' := pushforward_obj_smul f E.obj }
   have ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property _ hV
   rw [Module.rankAtStalk_eq_of_equiv e]
-  refine (TauCeti.Module.rankAtStalk_eq_mul_of_forall_comap_eq p fun q hq ↦ ?_).trans
+  refine (p.rankAtStalk_eq_mul_of_forall_comap_eq fun q hq ↦ ?_).trans
     (congrArg (n * ·) (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm)
   rw [rankAtStalk_sections _ hV]
   have h := congr($(IsAffineOpen.SpecMap_appLE_fromSpec f hU hV le_rfl) q)
@@ -602,7 +600,7 @@ morphism `f : X ⟶ Y`, the rank of the finite locally free sheaf `f_* 𝒪_X` a
 theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
     [LocallyOfFinitePresentation f] (y : Y) :
     ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))).rank y = f.finrank y := by
-  rw [rank_pushforward_apply f y fun x _ ↦
+  rw [(𝟙_ (FiniteLocallyFreeSheaf X)).rank_pushforward_apply f y fun x _ ↦
     (isInvertible_iff_forall_rank_eq_one (𝟙_ (FiniteLocallyFreeSheaf X))).mp
       (SheafOfModules.isInvertible_tensorUnit X) x,
     one_mul]

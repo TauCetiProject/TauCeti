@@ -92,8 +92,8 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- **The rank is multiplicative in towers.** Let `A` be a finite flat `R`-algebra and `M` a finite
 flat `A`-module that has rank `n` at all primes of `A` over a prime `p` of `R`. Then the rank of `M`
 over `R` at `p` is `n` times the rank of `A` at `p`. -/
-theorem rankAtStalk_eq_mul_of_forall_comap_eq {R A M : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [Module.Finite R A] [Module.Flat R A] [AddCommGroup M] [Module A M]
+theorem _root_.PrimeSpectrum.rankAtStalk_eq_mul_of_forall_comap_eq {R A M : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [Module.Finite R A] [Module.Flat R A] [AddCommGroup M] [Module A M]
     [Module R M] [IsScalarTower R A M] [Module.Finite A M] [Module.Flat A M] {n : ℕ}
     (p : PrimeSpectrum R)
     (h : ∀ q, q.comap (algebraMap R A) = p → rankAtStalk (R := A) M q = n) :
@@ -107,10 +107,7 @@ theorem rankAtStalk_eq_mul_of_forall_comap_eq {R A M : Type*} [CommRing R] [Comm
     ← (Algebra.IsPushout.cancelBaseChange R κ A (κ ⊗[R] A) M).finrank_eq]
   refine finrank_eq_mul_finrank_of_rankAtStalk_eq fun q ↦ ?_
   rw [rankAtStalk_baseChange]
-  refine h _ ?_
-  rw [← PrimeSpectrum.comap_comp_apply, ← IsScalarTower.algebraMap_eq,
-    IsScalarTower.algebraMap_eq R κ, PrimeSpectrum.comap_comp_apply]
-  exact p.residueField_comap.le (Set.mem_range_self _)
+  exact h _ ((PrimeSpectrum.preimageEquivFiber R A p).symm q).property
 
 /-- If `A` is a finite flat `R`-algebra and `M` is a finite flat `A`-module of constant rank `n`,
 then the rank of `M` over `R` at a prime `p` is `n` times the rank of `A` at `p`. -/
@@ -119,6 +116,6 @@ theorem rankAtStalk_eq_mul_of_rankAtStalk_eq {R A M : Type*} [CommRing R] [CommR
     [Module R M] [IsScalarTower R A M] [Module.Finite A M] [Module.Flat A M] {n : ℕ}
     (h : ∀ q, rankAtStalk (R := A) M q = n) (p : PrimeSpectrum R) :
     rankAtStalk (R := R) M p = n * rankAtStalk (R := R) A p :=
-  rankAtStalk_eq_mul_of_forall_comap_eq p fun q _ ↦ h q
+  p.rankAtStalk_eq_mul_of_forall_comap_eq fun q _ ↦ h q
 
 end TauCeti.Module

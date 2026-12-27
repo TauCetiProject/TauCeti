@@ -5,8 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 
 /-!
@@ -35,7 +34,7 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinite
 @[simp] theorem rank_pushforward_apply (L : InvertibleSheaf X) (y : Y) :
     ((FiniteLocallyFreeSheaf.pushforward f).obj
       ((toFiniteLocallyFree X).obj L)).rank y = f.finrank y := by
-  rw [FiniteLocallyFreeSheaf.rank_pushforward_apply f y fun x _ ↦
+  rw [((toFiniteLocallyFree X).obj L).rank_pushforward_apply f y fun x _ ↦
     rank_toFiniteLocallyFree_apply L x, one_mul]
 
 /-- The ranks of the direct images of an invertible sheaf and the trivial line bundle along a
