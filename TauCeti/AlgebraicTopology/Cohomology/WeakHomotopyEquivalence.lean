@@ -18,7 +18,7 @@ A weak homotopy equivalence `f : X → Y` induces isomorphisms `Hⁿ(Y; R, M) �
 singular cohomology, for any chain coefficients `R` and values in any module `M`, and likewise on
 cohomology with local coefficients in any system `L`. It also induces isomorphisms on the relative
 cohomology of a map of pairs which is a weak homotopy equivalence on the ambient spaces and on the
-subspaces, for projective chain coefficients and for local coefficients with projective fibres.
+subspaces, for any constant chain coefficients and for local coefficients with projective fibres.
 More generally, for projective chain coefficients, a map of pairs inducing isomorphisms on
 relative singular homology in every degree induces isomorphisms on relative singular cohomology.
 No CW structure is needed.
@@ -29,9 +29,10 @@ The proof is at the chain level. The map of singular chains with local coefficie
 the map of singular chains with coefficients in any module
 (`ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquivalences_chainComplexMap`). The functor
 `Hom(-, M)` turns a chain homotopy equivalence into a cochain homotopy equivalence
-(`TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map`). For pairs, the map of
-relative singular chains is a quasi-isomorphism by the five lemma; when its modules are projective
-it is a chain homotopy equivalence
+(`TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map`).
+For constant coefficients the relative cohomology result follows from the long exact sequence
+of the pair. The map of relative singular chains is a quasi-isomorphism by the five lemma.
+When its modules are projective it is a chain homotopy equivalence
 (`ChainComplex.homotopyEquivalences_linearYonedaFunctor_map_of_projective`).
 
 ## Main results
@@ -49,7 +50,8 @@ it is a chain homotopy equivalence
   cochain homotopy equivalence of relative cochains, and isomorphisms on relative cohomology.
 * `TopPair.homotopyEquivalences_singularCochainComplexMap_of_isWeakHomotopyEquivalence`,
   `TopPair.isIso_singularCohomologyMap_of_isWeakHomotopyEquivalence`: the special case of a map
-  of pairs which is a weak homotopy equivalence on the ambient spaces and on the subspaces.
+  of pairs which is a weak homotopy equivalence on both spaces. Only the cochain homotopy
+  equivalence requires projective chain coefficients.
 * `TopPair.homotopyEquivalences_twistedCochainComplexMap_of_isWeakHomotopyEquivalence`,
   `TopPair.isIso_twistedCohomologyMap_of_isWeakHomotopyEquivalence`: the same for relative
   cohomology of pairs with local coefficients.
@@ -155,15 +157,16 @@ theorem homotopyEquivalences_singularCochainComplexMap_of_isWeakHomotopyEquivale
   homotopyEquivalences_singularCochainComplexMap_of_isIso_singularHomologyMap f R k M
     (isIso_singularHomologyMap_of_isWeakHomotopyEquivalence f hfst hsnd R)
 
+omit [Projective R] in
 /-- **A map of pairs which is a weak homotopy equivalence on the ambient spaces and on the
 subspaces induces isomorphisms on relative singular cohomology** `Hⁿ(Y, B; R, M) ≅ Hⁿ(X, A; R, M)`,
-for chain coefficients in a projective module `R` and values in any module `M`. -/
+for chain coefficients in any module `R` and values in any module `M`. -/
 theorem isIso_singularCohomologyMap_of_isWeakHomotopyEquivalence
     (hfst : (Hom.fst f).hom.IsWeakHomotopyEquivalence)
     (hsnd : (Hom.snd f).hom.IsWeakHomotopyEquivalence) (n : ℕ) :
     IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
-  isIso_singularCohomologyMap_of_isIso_singularHomologyMap f R k M
-    (isIso_singularHomologyMap_of_isWeakHomotopyEquivalence f hfst hsnd R) n
+  isIso_singularCohomologyMap_of_forall_isIso f
+    (hfst.isIso_singularCohomologyMap R k M) (hsnd.isIso_singularCohomologyMap R k M) n
 
 section Twisted
 

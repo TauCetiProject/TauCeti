@@ -64,11 +64,9 @@ theorem isIso_singularCohomologyMap_filteredSpaceStepMap {a b : ℤ} (hab : a �
     (n : ℕ) :
     IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
       (filteredSpaceStepMap hX hX' g hg hab) n) :=
-  TopPair.isIso_singularCohomologyMap_of_forall_isIso _
-    ((isWeakHomotopyEquivalence_fst_filteredSpaceStepMap hX hX' g hg hab
-      hb).isIso_singularCohomologyMap R k M)
-    ((isWeakHomotopyEquivalence_snd_filteredSpaceStepMap hX hX' g hg hab
-      ha).isIso_singularCohomologyMap R k M) n
+  TopPair.isIso_singularCohomologyMap_of_isWeakHomotopyEquivalence _ R k M
+    (isWeakHomotopyEquivalence_fst_filteredSpaceStepMap hX hX' g hg hab hb)
+    (isWeakHomotopyEquivalence_snd_filteredSpaceStepMap hX hX' g hg hab ha) n
 
 /-- **A stagewise weak homotopy equivalence induces an isomorphism of cohomology spectral
 sequences**, on every object of every page `r ≥ 1`. -/
