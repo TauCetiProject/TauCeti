@@ -106,14 +106,21 @@ theorem contMDiffOn_of_contMDiffOn_smul_slice {n : ℕ∞ω} {B : Set S}
     hΦ.comp ((contMDiffOn_const (c := (1 : G))).prodMk contMDiffOn_id) fun _ hs ↦ ⟨mem_univ _, hs⟩
 
 /-- **Critical points along a slice.** Let the slice map `(g, s) ↦ g • σ s` be a local
-diffeomorphism at `(1, s₀)`, and let `f` be a `G`-invariant function, differentiable at `σ s₀`. If
-`f ∘ σ` has zero differential at `s₀`, then `f` has zero differential at `σ s₀`: composed with the
-slice map, `f` is `(g, s) ↦ f (σ s)`, and the differential of the slice map is onto. -/
+diffeomorphism at `(1, s₀)`, and let `f` be a `G`-invariant function. If `f ∘ σ` has zero
+differential at `s₀`, then `f` has zero differential at `σ s₀`: composed with the slice map, `f` is
+`(g, s) ↦ f (σ s)`, and the differential of the slice map is onto. -/
 theorem mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero {n : ℕ∞ω}
     (hΦ : IsLocalDiffeomorphAt (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (1, s₀)) (hn : n ≠ 0)
-    {f : M → 𝕜} (hf : MDifferentiableAt I' 𝓘(𝕜) f (σ s₀)) (hfG : ∀ (g : G) m, f (g • m) = f m)
-    (hfσ : MDifferentiableAt J 𝓘(𝕜) (f ∘ σ) s₀) (h : mfderiv J 𝓘(𝕜) (f ∘ σ) s₀ = 0) :
+    {f : M → 𝕜} (hfG : ∀ (g : G) m, f (g • m) = f m) (h : mfderiv J 𝓘(𝕜) (f ∘ σ) s₀ = 0) :
     mfderiv I' 𝓘(𝕜) f (σ s₀) = 0 := by
+  by_cases hf : MDifferentiableAt I' 𝓘(𝕜) f (σ s₀)
+  swap
+  · exact mfderiv_zero_of_not_mdifferentiableAt hf
+  -- `σ` is the restriction of the slice map to `{1} × S`.
+  have hσ : MDifferentiableAt J I' σ s₀ := by
+    simpa only [Function.comp_def, one_smul] using (hΦ.mdifferentiableAt hn).comp s₀
+      ((mdifferentiableAt_const (c := (1 : G))).prodMk mdifferentiableAt_id)
+  have hfσ : MDifferentiableAt J 𝓘(𝕜) (f ∘ σ) s₀ := hf.comp s₀ hσ
   have hcomp : f ∘ (fun p : G × S ↦ p.1 • σ p.2) = (f ∘ σ) ∘ Prod.snd := funext fun p ↦ hfG _ _
   have hzero : mfderiv (I.prod J) 𝓘(𝕜) (f ∘ fun p : G × S ↦ p.1 • σ p.2) (1, s₀) = 0 := by
     rw [hcomp, mfderiv_comp (x := ((1 : G), s₀)) hfσ mdifferentiableAt_snd, h]

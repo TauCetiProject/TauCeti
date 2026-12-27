@@ -90,8 +90,8 @@ variable {EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK]
 `i : 𝔥 → V`, then the derivative of `f` along a slice `s` is onto the annihilator of this image. -/
 private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
     (hloc : IsLocalDiffeomorphAt (IK.prod 𝓘(ℝ, F)) IP ∞ (fun p : K × F ↦ p.1 • s p.2) (1, z₀))
-    {f : P → StrongDual ℝ V} (hf : ContMDiff IP 𝓘(ℝ, StrongDual ℝ V) ∞ f)
-    (hfK : ∀ (k : K) y, f (k • y) = f y) (hs : DifferentiableAt ℝ (f ∘ s) z₀) {i : 𝔥 →L[ℝ] V}
+    {f : P → StrongDual ℝ V} (hfK : ∀ (k : K) y, f (k • y) = f y)
+    (hs : DifferentiableAt ℝ (f ∘ s) z₀) {i : 𝔥 →L[ℝ] V}
     (hi : ∀ τ, s z₀ ∈ criticalPoints IP (fun y ↦ f y τ) → τ ∈ range i)
     {ν : StrongDual ℝ V} (hν : ν.comp i = 0) : ∃ v, fderiv ℝ (f ∘ s) z₀ v = ν := by
   let D : F →ₗ[ℝ] Dual ℝ V :=
@@ -105,9 +105,7 @@ private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
         ((ContinuousLinearMap.apply ℝ ℝ τ).comp (fderiv ℝ (f ∘ s) z₀)) z₀ :=
       (ContinuousLinearMap.apply ℝ ℝ τ).hasFDerivAt.comp z₀ hs.hasFDerivAt
     obtain ⟨η, rfl⟩ := hi τ <| mem_criticalPoints_iff_mfderiv_eq_zero.2 <|
-      mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero hloc (by simp)
-        (((ContinuousLinearMap.apply ℝ ℝ τ).contMDiff.comp hf).mdifferentiableAt (n := ∞) (by simp))
-        (fun k y ↦ by rw [hfK]) hd.differentiableAt.mdifferentiableAt <| by
+      mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero hloc (by simp) (fun k y ↦ by rw [hfK]) <| by
           rw [mfderiv_eq_fderiv, hd.fderiv]
           ext v
           exact (Submodule.mem_dualCoannihilator _).1 hτ _ ⟨v, rfl⟩
@@ -169,10 +167,10 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
     rw [hfq]
     exact hmodel y y.property
   have hrange (ν : StrongDual ℝ V) (hν : ν.comp i = 0) :=
-    exists_fderiv_comp_slice_eq (hloc ⟨(1, 0), mem_univ _, h0⟩) hf hfK hD.differentiableAt hcrit hν
+    exists_fderiv_comp_slice_eq (hloc ⟨(1, 0), mem_univ _, h0⟩) hfK hD.differentiableAt hcrit hν
   have hvan (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
       (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) :=
-    fderiv_apply_eq_zero_of_comp_weightRotation_eq hD.differentiableAt
+    fderiv_apply_eq_zero_of_comp_weightRotation_eq (g := f ∘ s)
       (fun ξ ↦ by filter_upwards [B.isOpen.mem_nhds h0] with z hz using hinv z hz ξ) hw
   obtain ⟨U, hU, hUf⟩ := exists_isConvexChart_of_comp_eq_weightMomentMap (ψ := ψ) (x := ⟨0, h0⟩)
     (mem_univ _) rfl hi hfψ hD' hrange hvan

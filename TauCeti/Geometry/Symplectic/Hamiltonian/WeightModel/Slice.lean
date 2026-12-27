@@ -783,11 +783,14 @@ coordinate of nonzero weight. This is the vanishing hypothesis of
 `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap` for maps invariant under the rotations. -/
 theorem fderiv_apply_eq_zero_of_comp_weightRotation_eq {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] {β : ι → StrongDual ℝ 𝔥}
-    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W} (hg : DifferentiableAt ℝ g 0)
+    {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
     (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)
     {w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) : fderiv ℝ g 0 w = 0 := by
   classical
+  by_cases hg : DifferentiableAt ℝ g 0
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hg]
   -- The derivative at `0` is invariant under the rotations.
   have hD (ξ : 𝔥) (v) : fderiv ℝ g 0 (weightRotation (fun k ↦ β k ξ) v) = fderiv ℝ g 0 v := by
     have h2 : HasFDerivAt (g ∘ weightRotation fun k ↦ β k ξ)
