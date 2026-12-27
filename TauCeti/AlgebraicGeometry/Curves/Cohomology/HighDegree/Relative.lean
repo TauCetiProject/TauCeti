@@ -36,6 +36,10 @@ written as the dimension of the first cohomology of its structure sheaf.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Theorem III.12.11 and Chapter IV, Example 1.3.4.
+* The proof of `subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth`
+  adapts the fixed-curve argument of Axel Delaval, Jie Xu and Shitan Xu in
+  `InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber`
+  (`TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Family`, commit `07a97fdc593d`).
 -/
 
 public section

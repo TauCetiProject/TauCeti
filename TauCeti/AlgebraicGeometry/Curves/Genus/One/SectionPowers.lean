@@ -105,17 +105,6 @@ variable {R : Type u} [CommRing R]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
   {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hUV : U ⊔ V = ⊤)
 
-omit [GeometricallyConnected (X ↘ Spec (.of R))] in
-private theorem eulerDegree_residueFiber_sectionDivisorLineBundle (n : ℕ) (p : PrimeSpectrum R) :
-    ((sectionDivisorLineBundle hs n).residueFiber p).eulerDegree p.asIdeal.ResidueField = n := by
-  let K := p.asIdeal.ResidueField
-  let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
-  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
-      (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
-  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  rw [InvertibleSheaf.residueFiber_def]
-  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n K H
-
 include hU hV hUV in
 /-- **Cohomology and base change for `𝒪(n s)` on a genus-one family.** Let `X` be a proper smooth
 curve over `Spec R` with geometrically connected fibres and a section `s`, covered by two affine

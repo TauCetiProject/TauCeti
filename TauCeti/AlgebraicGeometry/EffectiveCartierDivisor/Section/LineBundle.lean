@@ -39,7 +39,8 @@ whose zero scheme is the pullback of the image of `s`, the canonical section of 
 On every proper fibre over a field `k`, the pullback of `𝒪(n s)` has degree `n`
 (`TauCeti.AlgebraicGeometry.eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback`): the
 divisor `n s` is finite of rank `n` over the base, and degree is computed by Euler
-characteristics. Nothing here assumes that the curve has genus one.
+characteristics. Over an affine base, `eulerDegree_residueFiber_sectionDivisorLineBundle`
+gives this formula for the residue fibre at every prime. Neither statement requires genus one.
 
 ## References
 
@@ -216,6 +217,21 @@ theorem eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback (k : Type u)
     hD'.isEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf k _ default,
     D.finrank_comap_of_isPullback π g _ t H]
   exact_mod_cast hrank
+
+/-- On the residue fibre at any prime of the affine base of a smooth proper curve,
+the line bundle of the multiple `n s` of a section has degree `n`. -/
+theorem eulerDegree_residueFiber_sectionDivisorLineBundle
+    {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    [IsProper (X ↘ Spec (.of R))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))]
+    {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _) (n : ℕ) (p : PrimeSpectrum R) :
+    ((sectionDivisorLineBundle hs n).residueFiber p).eulerDegree p.asIdeal.ResidueField = n := by
+  let K := p.asIdeal.ResidueField
+  let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
+  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
+  rw [InvertibleSheaf.residueFiber_def]
+  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n K H
 
 /-- On every proper field-valued fibre, the nth tensor power of `𝒪(s)` has degree `n`. -/
 theorem eulerDegree_pullback_objTensorPow_sectionDivisorLineBundle_of_isPullback
