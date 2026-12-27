@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Endomorphism
-public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.FieldExtension
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Galois
-public import TauCeti.RingTheory.Huber.Pair.PowerBounded
 
 /-!
 # Automorphisms of the completed algebraic closure as an adic space
@@ -40,17 +38,10 @@ variable {K : Type u} [NontriviallyNormedField K] [IsUltrametricDist K] [Complet
 
 /-- The structure map `Spa(C, C°) ⟶ Spa(K, K°)` induced by the inclusion of the base field into
 its completed algebraic closure. -/
-def TauCeti.CompletedAlgClosure.adicPoint (K : Type u) [NontriviallyNormedField K]
+abbrev TauCeti.CompletedAlgClosure.adicPoint (K : Type u) [NontriviallyNormedField K]
     [IsUltrametricDist K] [CompleteSpace K] :
     ofNormedField (CompletedAlgClosure K) ⟶ ofNormedField K :=
-  comapOfPair _ _ (Pair.powerBoundedHom (algebraMap K (CompletedAlgClosure K))
-    (continuous_algebraMap K (CompletedAlgClosure K)))
-
-/-- The structure map induces the inclusion `K → C` on the rings of the affinoid pairs. -/
-@[simp]
-theorem TauCeti.CompletedAlgClosure.ofPairHomEquiv_adicPoint :
-    (ofPairHomEquiv _ _ (adicPoint K)).toRingHom = algebraMap K (CompletedAlgClosure K) := by
-  simp [adicPoint]
+  normedFieldMap K (CompletedAlgClosure K)
 
 namespace Field.absoluteGaloisGroup
 
@@ -76,7 +67,7 @@ theorem toAdicPointHom_comp_adicPoint (σ : Field.absoluteGaloisGroup K) :
   apply Pair.Hom.ext
   exact RingHom.ext fun x ↦ by
     simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp, ofPairHomEquiv_toAdicPointHom,
-      CompletedAlgClosure.ofPairHomEquiv_adicPoint, RingHom.comp_apply,
+      CompletedAlgClosure.adicPoint, ofPairHomEquiv_normedFieldMap, RingHom.comp_apply,
       RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using
       σ.toContinuousAlgEquiv.toAlgEquiv.commutes x
@@ -122,20 +113,14 @@ theorem existsUnique_toAdicPointHom
     (f : ofNormedField (CompletedAlgClosure K) ⟶ ofNormedField (CompletedAlgClosure K))
     (hf : f ≫ adicPoint K = adicPoint K) :
     ∃! σ : Field.absoluteGaloisGroup K, σ.toAdicPointHom = f := by
-  let φ := ofPairHomEquiv _ _ f
-  have hφ (x : K) : φ.toRingHom (algebraMap K (CompletedAlgClosure K) x) =
-      algebraMap K (CompletedAlgClosure K) x := by
-    have h := congrArg (fun g ↦ (ofPairHomEquiv _ _ g).toRingHom) hf
-    simpa [φ] using RingHom.congr_fun h x
-  let g : CompletedAlgClosure K →A[K] CompletedAlgClosure K :=
-    { toAlgHom := { φ.toRingHom with commutes' := hφ }
-      cont := φ.continuous_toRingHom }
+  let g := normedFieldContinuousHomEquiv K (CompletedAlgClosure K) (CompletedAlgClosure K)
+    (Over.homMk f hf)
   obtain ⟨σ, hσ⟩ := g.exists_eq_absoluteGaloisGroup_toContinuousAlgEquiv
   have heq : σ.toAdicPointHom = f := by
     apply (ofPairHomEquiv _ _).injective
     exact Pair.Hom.ext (RingHom.ext fun x ↦ by
       rw [ofPairHomEquiv_toAdicPointHom]
-      exact (congrFun hσ x).symm)
+      simpa [g] using (congrFun hσ x).symm)
   exact ⟨σ, heq, fun τ hτ ↦ toAdicPointHom_injective (hτ.trans heq.symm)⟩
 
 /-- The absolute Galois group is anti-isomorphic to the group of automorphisms of the adic
