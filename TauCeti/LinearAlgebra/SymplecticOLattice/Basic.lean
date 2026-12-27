@@ -23,8 +23,8 @@ The action need not be faithful, and the zero lattice is permitted.
 
 Over any commutative rational algebra, the inverse of `IsBaseChange.cancelBaseChange` for the
 lattice inclusion identifies the scalar extension of the integer lattice with that of the
-ambient rational space. This identification preserves the pairing, intertwines the order
-action and is natural in the algebra.
+ambient rational space. This identification preserves the pairing and intertwines the order
+action.
 
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
@@ -272,18 +272,6 @@ theorem cancelBaseChange_symm_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.l
     simp
   rw [LinearEquiv.symm_apply_eq, LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor,
     h.cancelBaseChange_lTensor h A hcomm, LinearEquiv.apply_symm_apply]
-
-variable {A} {B : Type*} [CommRing B] [Algebra ℚ B]
-
-/-- The canonical base-change equivalence is natural in the rational algebra. -/
-theorem cancelBaseChange_symm_rTensor (φ : A →ₐ[ℚ] B) (x : A ⊗[ℤ] L.lattice) :
-    ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange B B).symm
-      ((φ : A →+* B).toIntAlgHom.toLinearMap.rTensor L.lattice x) =
-      φ.toLinearMap.rTensor V
-        (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a x => simp
 
 end BaseChange
 

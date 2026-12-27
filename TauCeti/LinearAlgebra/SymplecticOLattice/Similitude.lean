@@ -374,6 +374,16 @@ theorem commute_scalarSimilitude (r : Rˣ) (p : L.similitudePoints R) :
     Commute (L.scalarSimilitude r) p :=
   Subtype.ext <| Prod.ext (LinearEquiv.ext fun x ↦ by simp [Units.smul_def]) (mul_comm _ _)
 
+/-- Scalar similitudes commute with change of rings: the extension of the scalar similitude `r`
+along `φ` is the scalar similitude `φ(r)`. -/
+@[simp]
+theorem similitudeMap_scalarSimilitude {S : Type*} [CommRing S] (φ : R →+* S) (r : Rˣ) :
+    L.similitudeMap φ (L.scalarSimilitude r) = L.scalarSimilitude (Units.map (φ : R →* S) r) := by
+  refine ((L.eq_similitudeMap_iff φ _ _).mpr ⟨fun x ↦ ?_, by simp⟩).symm
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x => simp [Units.smul_def, TensorProduct.smul_tmul']
+
 end Scalar
 
 /-! ### The zero lattice -/

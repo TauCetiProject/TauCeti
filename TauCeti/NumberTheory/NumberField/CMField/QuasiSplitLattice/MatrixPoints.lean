@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice
 public import TauCeti.NumberTheory.NumberField.CMField.Subtorus
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+import TauCeti.Algebra.Module.Equiv.AutCongr
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -57,6 +58,9 @@ default instance.
   equations.
 * `TauCeti.UnitarySimilitudeDatum.vectorEquiv_similitudePoints`: the matrix of a similitude acts on
   column vectors as the similitude does.
+* `TauCeti.UnitarySimilitudeDatum.eq_similitudePointsEquivMatrices_iff`,
+  `TauCeti.UnitarySimilitudeDatum.eq_isometryPointsEquivMatrices_iff`: this characterizes the matrix
+  of a similitude, together with its multiplier, and the matrix of an isometry.
 * `TauCeti.UnitarySimilitudeDatum.coordinatePointsEquivMatrices_mapValue`,
   `TauCeti.UnitarySimilitudeDatum.isometryCoordinatePointsEquivMatrices_mapValue`: naturality.
 * `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivMatrices_scalarSimilitude`: the scalar
@@ -156,20 +160,18 @@ theorem coe_unitarySimilitudeMatricesMap (p : unitarySimilitudeMatrices F n R) :
 /-- Change of rings along the identity is the identity. -/
 @[simp]
 theorem unitarySimilitudeMatricesMap_id :
-    unitarySimilitudeMatricesMap F n (AlgHom.id ℚ R) = MonoidHom.id _ :=
-  MonoidHom.ext fun p ↦ Subtype.ext <| by
-    rw [coe_unitarySimilitudeMatricesMap, rTensor, Algebra.TensorProduct.map_id]
-    exact Prod.ext (by simp) (by ext; simp)
+    unitarySimilitudeMatricesMap F n (AlgHom.id ℚ R) = MonoidHom.id _ := by
+  simp only [unitarySimilitudeMatricesMap, rTensor, Algebra.TensorProduct.map_id]
+  exact similitudeGroupOf.map_id
 
 /-- Change of rings along a composite is the composite of the changes of rings. -/
 theorem unitarySimilitudeMatricesMap_comp {T : Type*} [CommRing T] [Algebra ℚ T] (ψ : S →ₐ[ℚ] T)
     (φ : R →ₐ[ℚ] S) :
     unitarySimilitudeMatricesMap F n (ψ.comp φ) =
-      (unitarySimilitudeMatricesMap F n ψ).comp (unitarySimilitudeMatricesMap F n φ) :=
-  MonoidHom.ext fun p ↦ Subtype.ext <| by
-    rw [MonoidHom.comp_apply, coe_unitarySimilitudeMatricesMap, coe_unitarySimilitudeMatricesMap,
-      coe_unitarySimilitudeMatricesMap, Algebra.TensorProduct.rTensor_comp]
-    exact Prod.ext (by ext; simp) (by ext; simp)
+      (unitarySimilitudeMatricesMap F n ψ).comp (unitarySimilitudeMatricesMap F n φ) := by
+  simp only [unitarySimilitudeMatricesMap, Algebra.TensorProduct.rTensor_comp,
+    AlgHom.comp_toRingHom]
+  exact similitudeGroupOf.map_comp
 
 variable (F n) in
 /-- Change of rings on the matrix points of the unitary group: a homomorphism `φ : R → S` of
@@ -260,11 +262,12 @@ theorem vectorEquiv_rTensor {S : Type*} [CommRing S] [Algebra ℚ S] (φ : R →
 variable (R) in
 /-- The automorphism of `R ⊗ L` with a given matrix over `R ⊗[ℚ] F`. -/
 private def matrixAut :
-    GL (Fin (n + n)) (R ⊗[ℚ] F) →* (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) where
-  toFun g := D.vectorEquiv R ≪≫ₗ (LinearMap.GeneralLinearGroup.generalLinearEquiv _ _
-    (GeneralLinearGroup.toLin g)).restrictScalars R ≪≫ₗ (D.vectorEquiv R).symm
-  map_one' := LinearEquiv.ext fun x ↦ by simp
-  map_mul' g h := LinearEquiv.ext fun x ↦ by simp
+    GL (Fin (n + n)) (R ⊗[ℚ] F) →* (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) :=
+  (LinearEquiv.autCongr (D.vectorEquiv R).symm).toMonoidHom.comp
+    { toFun g := (LinearMap.GeneralLinearGroup.generalLinearEquiv _ _
+        (GeneralLinearGroup.toLin g)).restrictScalars R
+      map_one' := LinearEquiv.ext fun x ↦ by simp
+      map_mul' g h := LinearEquiv.ext fun x ↦ by simp }
 
 private theorem vectorEquiv_matrixAut (g : GL (Fin (n + n)) (R ⊗[ℚ] F)) (x : R ⊗[ℤ] D.lattice) :
     D.vectorEquiv R (D.matrixAut R g x) =
@@ -275,6 +278,11 @@ private theorem matrixAut_injective : Function.Injective (D.matrixAut R) := fun 
   refine Units.ext (Matrix.ext_of_mulVec_single fun i ↦ ?_)
   obtain ⟨x, hx⟩ := (D.vectorEquiv R).surjective (Pi.single i 1)
   rw [← hx, ← vectorEquiv_matrixAut, hgh, vectorEquiv_matrixAut]
+
+private theorem prodMap_matrixAut_injective :
+    Function.Injective ((D.matrixAut R).prodMap (MonoidHom.id Rˣ)) := by
+  rw [MonoidHom.coe_prodMap]
+  exact D.matrixAut_injective.prodMap Function.injective_id
 
 /-- Matrices over `R ⊗[ℚ] F` commute with `𝓞 F`, and they are similitudes of the lattice exactly
 when they are unitary similitudes. -/
@@ -295,11 +303,10 @@ private theorem exists_matrixAut_eq {g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[�
     (hg : ∀ (a : 𝓞 F) x, g (baseChangeToModuleEnd ℤ R (𝓞 F) D.lattice a x) =
       baseChangeToModuleEnd ℤ R (𝓞 F) D.lattice a (g x)) :
     ∃ M, D.matrixAut R M = g := by
-  let u : (Fin (n + n) → R ⊗[ℚ] F) ≃ₗ[R] (Fin (n + n) → R ⊗[ℚ] F) :=
-    (D.vectorEquiv R).symm ≪≫ₗ g ≪≫ₗ D.vectorEquiv R
+  let u := LinearEquiv.autCongr (D.vectorEquiv R) g
   have hu (a : 𝓞 F) (x) : u (((1 : R) ⊗ₜ[ℚ] (a : F)) • x) = ((1 : R) ⊗ₜ[ℚ] (a : F)) • u x := by
     obtain ⟨x, rfl⟩ := (D.vectorEquiv R).surjective x
-    simp only [u, ← vectorEquiv_baseChangeToModuleEnd, LinearEquiv.trans_apply,
+    simp only [u, ← vectorEquiv_baseChangeToModuleEnd, LinearEquiv.autCongr_apply_apply,
       LinearEquiv.symm_apply_apply, hg]
   -- An integral basis of `F` generates `R ⊗[ℚ] F` over `R`, so `u` is linear over `R ⊗[ℚ] F`.
   have hadj : Algebra.adjoin R ((fun a : F ↦ (1 : R) ⊗ₜ[ℚ] a) '' Set.range (integralBasis F)) = ⊤ :=
@@ -313,11 +320,11 @@ private theorem exists_matrixAut_eq {g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[�
   let u' : (Fin (n + n) → R ⊗[ℚ] F) ≃ₗ[R ⊗[ℚ] F] (Fin (n + n) → R ⊗[ℚ] F) :=
     { u with map_smul' := hsmul }
   refine ⟨GeneralLinearGroup.toLin.symm
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv _ _).symm u'), LinearEquiv.ext fun x ↦ ?_⟩
-  simp only [matrixAut, MonoidHom.coe_mk, OneHom.coe_mk, MulEquiv.apply_symm_apply,
-    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.symm_apply_eq]
-  -- `u'` is `u` as a map, and `u` is `g` in the coordinates of `vectorEquiv`
-  exact congrArg (fun y ↦ D.vectorEquiv R (g y)) ((D.vectorEquiv R).symm_apply_apply x)
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv _ _).symm u'), ?_⟩
+  have hu' : u'.restrictScalars R = u := LinearEquiv.ext fun _ ↦ rfl
+  simp only [matrixAut, MonoidHom.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk,
+    MulEquiv.apply_symm_apply, hu', u, ← LinearEquiv.autCongr_symm]
+  exact MulEquiv.symm_apply_apply _ g
 
 /-! ### Similitudes as matrices -/
 
@@ -329,7 +336,7 @@ as the similitude does on `R ⊗ L` (`vectorEquiv_similitudePoints`). -/
 def similitudePointsEquivMatrices : D.similitudePoints R ≃* unitarySimilitudeMatrices F n R :=
   (((unitarySimilitudeMatrices F n R).equivMapOfInjective
       ((D.matrixAut R).prodMap (MonoidHom.id Rˣ))
-      (D.matrixAut_injective.prodMap Function.injective_id)).trans <|
+      D.prodMap_matrixAut_injective).trans <|
     MulEquiv.subgroupCongr <| Subgroup.ext fun p ↦ by
       refine ⟨?_, fun hp ↦ ?_⟩
       · rintro ⟨q, hq, rfl⟩
@@ -339,10 +346,17 @@ def similitudePointsEquivMatrices : D.similitudePoints R ≃* unitarySimilitudeM
         rw [hp'] at hp ⊢
         exact ⟨(M, p.2), D.matrixAut_mem_similitudePoints_iff.mp hp, rfl⟩).symm
 
+private theorem coe_similitudePointsEquivMatrices_symm (q : unitarySimilitudeMatrices F n R) :
+    ((D.similitudePointsEquivMatrices R).symm q :
+        (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ) =
+      (D.matrixAut R).prodMap (MonoidHom.id Rˣ) q := by
+  rw [similitudePointsEquivMatrices, MulEquiv.symm_symm, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, Subgroup.coe_equivMapOfInjective_apply]
+
 private theorem prodMap_matrixAut_similitudePointsEquivMatrices (p : D.similitudePoints R) :
     ((D.matrixAut R).prodMap (MonoidHom.id Rˣ)) (D.similitudePointsEquivMatrices R p) =
-      (p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ) :=
-  congrArg Subtype.val ((D.similitudePointsEquivMatrices R).symm_apply_apply p)
+      (p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ) := by
+  rw [← coe_similitudePointsEquivMatrices_symm, MulEquiv.symm_apply_apply]
 
 /-- **The matrix of a similitude acts on column vectors as the similitude does.** -/
 theorem vectorEquiv_similitudePoints (p : D.similitudePoints R) (x : R ⊗[ℤ] D.lattice) :
@@ -401,6 +415,7 @@ theorem similitudePointsEquivMatrices_similitudeMap {S : Type*} [CommRing S] [Al
 
 /-- **Scalar similitudes are scalar matrices**: the similitude `x ↦ r x` with multiplier `r²` is
 the pair of the scalar matrix `r` and `r²`. -/
+@[simp]
 theorem similitudePointsEquivMatrices_scalarSimilitude (r : Rˣ) :
     (D.similitudePointsEquivMatrices R (D.scalarSimilitude r) :
         GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
@@ -433,6 +448,7 @@ def isometryPointsEquivMatrices : D.isometryPoints R ≃* unitaryMatrices F n R 
 
 /-- An isometry `g`, regarded as the similitude `(g, 1)`, has the pair `(M, 1)` as its matrix, for
 `M` the matrix of `g`. -/
+@[simp]
 theorem coe_similitudePointsEquivMatrices_isometryPointsEquivKer (g : D.isometryPoints R) :
     (D.similitudePointsEquivMatrices R (D.isometryPointsEquivKer R g) :
         GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) =
@@ -444,8 +460,19 @@ theorem vectorEquiv_isometryPoints (g : D.isometryPoints R) (x : R ⊗[ℤ] D.la
     D.vectorEquiv R ((g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) x) =
       ((D.isometryPointsEquivMatrices R g : GL (Fin (n + n)) (R ⊗[ℚ] F)) :
         Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
-  simpa [coe_similitudePointsEquivMatrices_isometryPointsEquivKer] using
+  simpa using
     D.vectorEquiv_similitudePoints (D.isometryPointsEquivKer R g : D.similitudePoints R) x
+
+/-- **The matrix of an isometry is characterized** by its action on column vectors. -/
+theorem eq_isometryPointsEquivMatrices_iff {g : D.isometryPoints R} {M : unitaryMatrices F n R} :
+    M = D.isometryPointsEquivMatrices R g ↔
+      ∀ x, D.vectorEquiv R ((g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) x) =
+        ((M : GL (Fin (n + n)) (R ⊗[ℚ] F)) : Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
+  refine ⟨?_, fun h ↦ Subtype.ext (D.matrixAut_injective (LinearEquiv.ext fun x ↦
+    (D.vectorEquiv R).injective ?_))⟩
+  · rintro rfl
+    exact D.vectorEquiv_isometryPoints g
+  · rw [vectorEquiv_matrixAut, vectorEquiv_matrixAut, ← h, vectorEquiv_isometryPoints]
 
 /-- **The identification of isometries with matrices is natural in the `ℚ`-algebra.** -/
 theorem isometryPointsEquivMatrices_isometryMap {S : Type*} [CommRing S] [Algebra ℚ S]

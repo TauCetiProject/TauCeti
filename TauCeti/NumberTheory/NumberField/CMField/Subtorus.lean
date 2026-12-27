@@ -102,9 +102,8 @@ variable {E R}
 theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :
     Algebra.TensorProduct.comm ℚ E R (complexConjBaseChange E R x) =
       complexConjBaseChangeLeft E R (Algebra.TensorProduct.comm ℚ E R x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul e r => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [complexConjBaseChange_def]
+  exact Algebra.TensorProduct.comm_comp_map_apply _ _ x
 
 variable (E R)
 
