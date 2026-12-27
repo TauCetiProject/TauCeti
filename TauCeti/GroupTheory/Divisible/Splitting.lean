@@ -23,6 +23,8 @@ subgroup and its quotient. The kernel of any retraction supplies a complement.
 * `AddSubgroup.IsDivisible.exists_isCompl`: a divisible subgroup has a complement.
 * `AddSubgroup.IsDivisible.exists_addEquiv_prod_quotient`: splitting as the product of a
   divisible subgroup and its quotient, compatible with the inclusion and quotient maps.
+* `AddSubgroup.IsDivisible.exists_addEquiv_prod_of_ker_eq`: splitting by a surjective homomorphism
+  with divisible kernel, as the product of the kernel and the codomain.
 
 ## References
 
@@ -64,6 +66,18 @@ theorem exists_addEquiv_prod_quotient {D : AddSubgroup A} (hD : D.IsDivisible) :
   exact ⟨D.addEquivProdQuotientOfRetraction r hr,
     fun x ↦ congrArg Prod.snd (D.addEquivProdQuotientOfRetraction_apply r hr x),
     D.addEquivProdQuotientOfRetraction_symm_apply_inl r hr⟩
+
+/-- An abelian group with a surjective homomorphism `f` whose kernel `D` is divisible splits,
+noncanonically, as the product of `D` and the codomain of `f`. The isomorphism sends `x` in `D` to
+`(x, 0)`, and its second component is `f`. -/
+theorem exists_addEquiv_prod_of_ker_eq {B : Type*} [AddCommGroup B] {D : AddSubgroup A}
+    (hD : D.IsDivisible) {f : A →+ B} (hf : Function.Surjective f) (hker : f.ker = D) :
+    ∃ e : A ≃+ D × B, (∀ x : D, e x = (x, 0)) ∧ ∀ x : A, (e x).2 = f x := by
+  obtain ⟨e, he₂, he₁⟩ := hD.exists_addEquiv_prod_quotient
+  let g := QuotientAddGroup.liftEquiv D hf hker.symm
+  refine ⟨e.trans (.prodCongr (.refl D) g), fun x ↦ ?_, fun x ↦ congrArg g (he₂ x)⟩
+  have hx : e x = (x, 0) := by rw [← he₁ x, e.apply_symm_apply]
+  exact (congrArg (AddEquiv.prodCongr (.refl D) g) hx).trans (Prod.ext rfl (map_zero g))
 
 end IsDivisible
 
