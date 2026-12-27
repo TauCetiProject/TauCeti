@@ -19,6 +19,8 @@ comparisons are decidable, membership is decidable as well.
 ## Main declarations
 
 * `NonemptyInterval.decidableMem`: membership is decidable when the endpoint comparisons are.
+* `NonemptyInterval.pure_fst_le`, `NonemptyInterval.pure_snd_le`: the one-point intervals at the two
+  ends of an interval lie in it.
 * `NonemptyInterval.sndHom`: the greatest element of an interval, as a monotone map.
 * `NonemptyInterval.fst_top`, `NonemptyInterval.snd_top`: the endpoints of the greatest interval.
 * `NonemptyInterval.ne_top_iff`: an interval of a bounded order is not `[⊥, ⊤]` exactly when one of
@@ -35,21 +37,32 @@ instance decidableMem {α : Type*} [Preorder α] {a : α} {s : NonemptyInterval 
     [Decidable (s.fst ≤ a)] [Decidable (a ≤ s.snd)] : Decidable (a ∈ s) :=
   decidable_of_iff' (s.fst ≤ a ∧ a ≤ s.snd) mem_def
 
+variable {α : Type*} [Preorder α]
+
+/-- The one-point interval at the lower end of an interval lies in it. -/
+theorem pure_fst_le (s : NonemptyInterval α) : pure s.fst ≤ s :=
+  le_def.2 ⟨le_rfl, s.fst_le_snd⟩
+
+/-- The one-point interval at the upper end of an interval lies in it. -/
+theorem pure_snd_le (s : NonemptyInterval α) : pure s.snd ≤ s :=
+  le_def.2 ⟨s.fst_le_snd, le_rfl⟩
+
+variable (α) in
 /-- The greatest element of a nonempty closed interval, as a monotone map. -/
 @[expose, simps]
-def sndHom (α : Type*) [Preorder α] : NonemptyInterval α →o α where
+def sndHom : NonemptyInterval α →o α where
   toFun I := I.snd
   monotone' _ _ h := h.2
 
 @[simp]
-lemma fst_top {α : Type*} [Preorder α] [BoundedOrder α] : (⊤ : NonemptyInterval α).fst = ⊥ := rfl
+lemma fst_top [BoundedOrder α] : (⊤ : NonemptyInterval α).fst = ⊥ := rfl
 
 @[simp]
-lemma snd_top {α : Type*} [Preorder α] [BoundedOrder α] : (⊤ : NonemptyInterval α).snd = ⊤ := rfl
+lemma snd_top [BoundedOrder α] : (⊤ : NonemptyInterval α).snd = ⊤ := rfl
 
 /-- An interval of a bounded order is not `[⊥, ⊤]` exactly when its least element is not `⊥` or its
 greatest element is not `⊤`. -/
-lemma ne_top_iff {α : Type*} [Preorder α] [BoundedOrder α] {I : NonemptyInterval α} :
+lemma ne_top_iff [BoundedOrder α] {I : NonemptyInterval α} :
     I ≠ ⊤ ↔ I.fst ≠ ⊥ ∨ I.snd ≠ ⊤ := by
   simp [NonemptyInterval.ext_iff, Prod.ext_iff, imp_iff_not_or]
 
