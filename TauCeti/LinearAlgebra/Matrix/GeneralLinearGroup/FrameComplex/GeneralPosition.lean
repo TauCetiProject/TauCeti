@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
+import TauCeti.Data.Matrix.ColumnRowPartitioned.SnocCol
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 
@@ -223,23 +224,6 @@ theorem generalPositionSystem_chainComplex_exactAt {R : Type*} [Ring R] {m : Typ
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-omit [CommRing R] in
-private theorem snocCol_submatrix_last {p : ℕ} (Y : Matrix (Fin n) (Fin p) R) (v : Fin n → R) :
-    (snocCol Y v).submatrix id (Fin.last p).succAbove = Y := by
-  ext r k
-  simp
-
-omit [CommRing R] in
-private theorem snocCol_snocCol_submatrix_castSucc_last {p : ℕ} (Y : Matrix (Fin n) (Fin p) R)
-    (v w : Fin n → R) :
-    (snocCol (snocCol Y v) w).submatrix id (Fin.last p).castSucc.succAbove = snocCol Y w := by
-  ext r k
-  cases k using Fin.lastCases with
-  | last =>
-    -- `(Fin.last p).succ` is to be rewritten as the image of `Fin.last p` under `succAbove`
-    simp [-Fin.succ_last]
-  | cast k => simp [Fin.castSucc_succAbove_castSucc]
-
 /-- The vectors `e₁, …, eₙ, v` are in general position exactly when the entries of `v` are units. -/
 theorem snocCol_one_mem_generalPositionSystem_carrier_iff {v : Fin n → R} :
     snocCol 1 v ∈ (generalPositionSystem R (Fin n)).carrier (n + 1) ↔ ∀ i, IsUnit (v i) := by
@@ -259,7 +243,7 @@ theorem snocCol_one_mem_generalPositionSystem_carrier_iff {v : Fin n → R} :
   · rw [generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (by simp), frameSystem_carrier]
     cases i using Fin.lastCases with
     | last =>
-      rw [snocCol_submatrix_last]
+      rw [Fin.succAbove_last, snocCol_submatrix_castSucc]
       exact mem_unimodularFrames_iff_isUnit.2 isUnit_one
     | cast i =>
       -- deleting `eᵢ` leaves the columns `e₁, …, eₙ` with `eᵢ` replaced by `v`, reordered
@@ -298,8 +282,8 @@ theorem smul_standardGeneralPosition_inj {g h : GL (Fin n) R} {a b : Fin n → R
     g • standardGeneralPosition a = h • standardGeneralPosition b ↔ g = h ∧ a = b := by
   refine ⟨fun H ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   have H' := congrArg (Subtype.val (p := _)) H
-  simp only [ColumnSystem.coe_smul, MonoidHom.id_apply, coe_standardGeneralPosition] at H'
-  rw [mul_snocCol, mul_snocCol, Matrix.mul_one, Matrix.mul_one] at H'
+  simp only [ColumnSystem.coe_smul, MonoidHom.id_apply, coe_standardGeneralPosition, mul_snocCol,
+    Matrix.mul_one] at H'
   have hgh : g = h := Units.ext <| by
     ext r k
     simpa using congrFun₂ H' r k.castSucc
@@ -321,15 +305,12 @@ theorem exists_smul_standardGeneralPosition_eq
   have hA : (A : Matrix (Fin n) (Fin (n + 1)) R) = (g : Matrix (Fin n) (Fin n) R) *
       snocCol 1 ((g⁻¹ : GL (Fin n) R) *ᵥ
         fun r ↦ (A : Matrix (Fin n) (Fin (n + 1)) R) r (Fin.last n)) := by
-    rw [mul_snocCol, Matrix.mul_one, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, one_mulVec]
+    simp only [mul_snocCol, Matrix.mul_one, mulVec_mulVec, Units.mul_inv, one_mulVec]
     ext r k
-    cases k using Fin.lastCases with
-    | last => simp
-    | cast k => simp [hg]
+    cases k using Fin.lastCases <;> simp [hg]
   have hv := (g⁻¹ • A).property
-  rw [ColumnSystem.coe_smul, MonoidHom.id_apply, hA, ← Matrix.mul_assoc, ← Units.val_mul,
-    inv_mul_cancel, Units.val_one, Matrix.one_mul,
+  rw [ColumnSystem.coe_smul, hA] at hv
+  simp only [MonoidHom.id_apply, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul,
     snocCol_one_mem_generalPositionSystem_carrier_iff] at hv
   exact ⟨g, fun i ↦ (hv i).unit, Subtype.ext hA.symm⟩
 
@@ -366,10 +347,8 @@ theorem generalPositionCoord_eq_iff {A : (generalPositionSystem R (Fin n)).carri
   obtain ⟨g, b, rfl⟩ := exists_smul_standardGeneralPosition_eq A
   have hg : (g • standardGeneralPosition b : (generalPositionSystem R (Fin n)).carrier (n + 1)) =
       snocCol (g : Matrix (Fin n) (Fin n) R) (g *ᵥ fun i ↦ (b i : R)) := by
-    rw [ColumnSystem.coe_smul, MonoidHom.id_apply, coe_standardGeneralPosition, mul_snocCol,
-      Matrix.mul_one]
-  rw [generalPositionCoord_smul_standardGeneralPosition, hg, ← Fin.succAbove_last,
-    snocCol_submatrix_last]
+    simp
+  rw [generalPositionCoord_smul_standardGeneralPosition, hg, snocCol_submatrix_castSucc]
   simp only [snocCol_apply_last]
   refine ⟨by rintro rfl; rfl, fun h ↦ funext fun i ↦ Units.ext ?_⟩
   exact (congrFun (mulVec_injective_of_isUnit g.isUnit h) i).symm
@@ -414,11 +393,8 @@ private theorem snocCol_snocCol_submatrix_castSucc_castSucc (v l : Fin n → R) 
       (snocCol 1 v).submatrix id i.castSucc.succAbove *
         snocCol 1 (i.castSucc.removeNth
           (Fin.snoc (fun k ↦ v k * (l k - l i)) (l i) : Fin (n + 1) → R)) := by
-  rw [mul_snocCol, Matrix.mul_one, submatrix_snocCol_one_mulVec]
-  ext r k
-  cases k using Fin.lastCases with
-  | last => simp [Fin.succAbove_of_le_castSucc, Fin.le_last]
-  | cast k => simp [Fin.castSucc_succAbove_castSucc]
+  rw [mul_snocCol, Matrix.mul_one, submatrix_snocCol_one_mulVec,
+    snocCol_submatrix_castSucc_succAbove]
 
 /-- Omitting `eᵢ` from `(e₁, …, eₙ, ∑ aᵢ eᵢ)` leaves an invertible matrix. -/
 private theorem isUnit_submatrix_snocCol_one (a : Fin n → Rˣ) (i : Fin n) :
@@ -461,12 +437,9 @@ private theorem generalPositionCoord_face_of_coe_eq {a l : Fin n → Rˣ} {u : F
         i.castSucc.removeNth (Fin.snoc (a * u i) (l i) : Fin (n + 1) → Rˣ) := by
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · rw [show ColumnSystem.face _ (Fin.last (n + 1)) B = standardGeneralPosition a from
-      Subtype.ext (by rw [ColumnSystem.coe_face, hB, snocCol_submatrix_last,
-        coe_standardGeneralPosition]), generalPositionCoord_standardGeneralPosition]
+      Subtype.ext (by simp [hB]), generalPositionCoord_standardGeneralPosition]
   · rw [show ColumnSystem.face _ (Fin.last n).castSucc B = standardGeneralPosition (l * a) from
-      Subtype.ext (by simp only [ColumnSystem.coe_face, hB, snocCol_snocCol_submatrix_castSucc_last,
-        coe_standardGeneralPosition, Pi.mul_apply, Units.val_mul]),
-      generalPositionCoord_standardGeneralPosition]
+      Subtype.ext (by simp [hB]), generalPositionCoord_standardGeneralPosition]
   · have h : ColumnSystem.face _ i.castSucc.castSucc B = _ :=
       Subtype.ext <| (ColumnSystem.coe_face ..).trans <|
         (congrArg (submatrix · id _) hB).trans (snocCol_snocCol_submatrix_eq_smul hu i)
@@ -489,13 +462,12 @@ theorem exists_mem_generalPositionSystem_generalPositionCoord_face_eq (a l : Fin
   refine (mem_generalPositionSystem_carrier_succ_iff (by simp)).2 fun i ↦ ?_
   cases i using Fin.lastCases with
   | last =>
-    rw [snocCol_submatrix_last]
+    rw [Fin.succAbove_last, snocCol_submatrix_castSucc]
     exact (standardGeneralPosition a).property
   | cast i =>
     cases i using Fin.lastCases with
     | last =>
-      rw [snocCol_snocCol_submatrix_castSucc_last]
-      exact (standardGeneralPosition (l * a)).property
+      simpa using (standardGeneralPosition (l * a)).property
     | cast i =>
       rw [snocCol_snocCol_submatrix_eq_smul hu]
       exact Subtype.prop _
@@ -524,8 +496,7 @@ theorem exists_units_generalPositionCoord_face_eq
     | cast k => simpa using (congrFun₂ (congrArg (Subtype.val (p := _)) hg) r k).symm
   -- omitting the last but one vector shows that the coordinates of the last one are units
   have hw : ∀ i, IsUnit (w i) := snocCol_one_mem_generalPositionSystem_carrier_iff.1 <| by
-    rw [← snocCol_snocCol_submatrix_castSucc_last 1 fun r ↦ (a r : R), ← hB]
-    exact ColumnSystem.submatrix_succAbove_mem _ _ B.property
+    simpa [hB] using ColumnSystem.submatrix_succAbove_mem _ (Fin.last n).castSucc B.property
   let l (i : Fin n) : Rˣ := (hw i).unit * (a i)⁻¹
   have hl : w = fun r ↦ (l r : R) * a r := by
     funext r
@@ -535,7 +506,7 @@ theorem exists_units_generalPositionCoord_face_eq
     have h := ColumnSystem.submatrix_succAbove_mem _ i.castSucc.castSucc B.property
     rw [hB, hl, snocCol_snocCol_submatrix_castSucc_castSucc _ fun r ↦ (l r : R)] at h
     have h' := ColumnSystem.mul_mem _ (isUnit_submatrix_snocCol_one a i).unit⁻¹ h
-    rw [MonoidHom.id_apply, ← Matrix.mul_assoc, IsUnit.val_inv_mul, Matrix.one_mul,
+    simp only [MonoidHom.id_apply, ← Matrix.mul_assoc, IsUnit.val_inv_mul, Matrix.one_mul,
       snocCol_one_mem_generalPositionSystem_carrier_iff] at h'
     obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq (x := k.castSucc) (y := i.castSucc)
       fun h ↦ hk (Fin.castSucc_injective _ h)

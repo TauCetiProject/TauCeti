@@ -178,7 +178,8 @@ of its faces. -/
 @[simp]
 theorem topFrameHomologyι_topFrameBoundary_single [Nontrivial R]
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
-    (topFrameHomologyι k R n).hom ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)) =
+    (dsimp% only ((topFrameHomologyι k R n).hom
+      ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)))) =
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
         MonoidAlgebra.single (ColumnSystem.face _ i A) r :=
   (congrArg (fun f ↦ f.hom (MonoidAlgebra.single A r))
@@ -195,8 +196,8 @@ def topFrameClass (a : Fin n → Rˣ) : topFrameCoinvariants k R n :=
 @[simp]
 theorem mk_topFrameBoundary_hom_single
     (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
-    (Representation.Coinvariants.mk (topFrameHomology k R n).ρ
-      ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)) : topFrameCoinvariants k R n) =
+    (dsimp% only (Representation.Coinvariants.mk (topFrameHomology k R n).ρ
+      ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)))) =
       r • topFrameClass k (generalPositionCoord A) := by
   obtain ⟨g, hg⟩ := exists_smul_standardGeneralPosition_generalPositionCoord_eq A
   have hr : (MonoidAlgebra.single A r : MonoidAlgebra k _) = r • MonoidAlgebra.single A 1 := by
@@ -221,12 +222,7 @@ theorem topFrameClass_mul_sub_topFrameClass (a l : Fin n → Rˣ) (u : Fin n →
     have h := congrArg (fun f ↦ (Representation.Coinvariants.mk (topFrameHomology k R n).ρ
       (f.hom (MonoidAlgebra.single B 1)) : topFrameCoinvariants k R n))
       (d_comp_topFrameBoundary k R n)
-    simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at h
-    rw [ColumnSystem.d_hom_single] at h
-    rw [map_sum, map_sum, Rep.zero_hom, Representation.IntertwiningMap.coe_zero, Pi.zero_apply,
-      map_zero] at h
-    refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans h
-    rw [map_zsmul, map_zsmul, mk_topFrameBoundary_hom_single, one_smul]
+    simpa [-d_comp_topFrameBoundary, -MonoidAlgebra.smul_single, map_zsmul] using h
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, h1, h2] at h
   simp only [h3, Fin.val_castSucc, Fin.val_last] at h
   exact (sum_add_smul_add_smul_eq_zero_iff ..).1 h
@@ -425,8 +421,8 @@ theorem topFrameCoinvariantsZeroEquiv_topFrameClass [Nontrivial R] (a : Fin 0 �
 
 @[simp]
 theorem topFrameCoinvariantsZeroEquiv_symm_apply [Nontrivial R] (r : k) :
-    (topFrameCoinvariantsZeroEquiv k R).symm r = r • topFrameClass k ![] :=
-  (rfl)
+    (topFrameCoinvariantsZeroEquiv k R).symm r = r • topFrameClass k ![] := by
+  simp [topFrameCoinvariantsZeroEquiv]
 
 /-- The homomorphism `a ↦ ⟨a⟩` from the units of `R` to the integral coinvariants for `n = 1`. -/
 private def topFrameClassOneHom : Additive Rˣ →+ topFrameCoinvariants ℤ R 1 :=
@@ -462,8 +458,8 @@ def topFrameCoinvariantsOneEquiv : topFrameCoinvariants ℤ R 1 ≃+ Additive R�
 
 @[simp]
 theorem topFrameCoinvariantsOneEquiv_symm_apply (a : Additive Rˣ) :
-    (topFrameCoinvariantsOneEquiv R).symm a = topFrameClass ℤ ![a.toMul] :=
-  (rfl)
+    (topFrameCoinvariantsOneEquiv R).symm a = topFrameClass ℤ ![a.toMul] := by
+  simp [topFrameCoinvariantsOneEquiv, topFrameClassOneHom]
 
 @[simp]
 theorem topFrameCoinvariantsOneEquiv_topFrameClass (a : Fin 1 → Rˣ) :
