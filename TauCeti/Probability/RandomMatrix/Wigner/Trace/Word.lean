@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.TreeWalk.Product
 public import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 
 /-!
 # Trace words of Wigner matrices

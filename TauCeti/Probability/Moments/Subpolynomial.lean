@@ -18,8 +18,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 A sequence `f n` of random variables with values in a normed group has *subpolynomial moments* if
 all the moments `E ‖f n‖ ^ q` are finite and `E ‖f n‖ ^ q = O(n ^ ε)` for every order `q` and every
 `ε > 0`. Such sequences are negligible against every negative power of `n`, whatever the order of
-the moment. In random matrix theory they bound the operator norms and the largest entries of
-matrices of size `n` whose entries have moments of all orders, bounded uniformly.
+the moment. In random matrix theory, the largest entry of a matrix of size `n` has subpolynomial
+moments if the entries have moments of all orders, bounded uniformly. So does the operator norm of a
+normalized Wigner matrix of size `n` if, in addition, its entries on and above the diagonal are
+independent, and those above the diagonal are centred with a common second absolute moment.
 
 It suffices that moments of arbitrarily large order are at most of one fixed polynomial order
 `n ^ d`. Indeed, for `s > 0`, `t ≥ 0` and `q ≤ r`, `t ^ q ≤ s ^ q + t ^ r / s ^ (r - q)`. With `s`

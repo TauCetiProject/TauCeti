@@ -22,12 +22,18 @@ for the letters `a` and `b` of the first family, determine `m` from its values a
 second family: a word that contains a letter of the first family can be rotated so that it begins
 with that letter, and the words on the right are shorter.
 
-This file proves the corresponding statement for limits. Random variables `X t w`, such as the
-normalized traces of words in random matrices, whose expectations satisfy the equations with
-`E[X t u * X t v]` on the right, up to an error that tends to zero, and whose variances tend to
-zero, have expectations converging to `m`. In applications to random matrices, `m` consists of the
-joint moments of a semicircular system and a family free from it, which satisfy the equations by
-`TauCeti.IsSemicircularSystem.apply_mul_list_prod`.
+This file proves the corresponding statement for limits. Let `X t w` be square integrable random
+variables, such as the normalized traces of words in random matrices. Suppose that
+
+* their expectations are invariant under cyclic rotation of the word;
+* their expectations satisfy the equations with `E[X t u * X t v]` on the right, up to an error that
+  tends to zero;
+* their variances tend to zero;
+* for the words in the second family, their expectations converge to `m`.
+
+Then the expectation of `X t w` converges to `m w` for every word `w`. In applications to random
+matrices, `m` consists of the joint moments of a semicircular system and a family free from it,
+which satisfy the equations by `TauCeti.IsSemicircularSystem.apply_mul_list_prod`.
 
 ## Main result
 

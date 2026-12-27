@@ -17,6 +17,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -119,11 +120,10 @@ abbrev WignerCoordinateIndex (n : ℕ) := FinStrictUpper n ⊕ Fin n
 /-- A Wigner matrix of size `n` has at most `n ^ 2` coordinates. -/
 theorem card_wignerCoordinateIndex_le (n : ℕ) :
     Fintype.card (WignerCoordinateIndex n) ≤ n ^ 2 := by
-  rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_two_right]
-  have := Nat.div_mul_le_self (n * (n - 1)) 2
-  cases n with
-  | zero => simp
-  | succ n => simp only [Nat.add_sub_cancel] at *; nlinarith
+  calc _ = (n + 1).choose 2 := by
+        rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin, Nat.choose_succ_succ' n 1,
+          Nat.choose_one_right, add_comm]
+    _ ≤ n ^ 2 := Nat.choose_le_sub_pow (n + 1) 2
 
 /-- Finite coordinates embedded in the Wigner array. -/
 def wignerCoordinateIndex (n : ℕ) : WignerCoordinateIndex n → StrictUpper ⊕ ℕ :=
@@ -572,16 +572,6 @@ private theorem wignerOfArray_comp (n : ℕ) :
     wignerOfArray n ∘ (fun ω k ↦ Sum.elim ξ (fun i ω ↦ (η i ω : ℂ)) k ω) = wignerMatrix ξ η n := by
   ext1 ω
   exact wignerMatrix_congr ω (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
-
-/-- The coordinates of an array `Sum.elim f (ofReal ∘ g)` that joins a complex family `f` and a real
-family `g` are a.e.-measurable when the members of `f` and `g` are. For the entries of a Wigner
-matrix, `f` is the family above the diagonal and `g` the family on the diagonal. -/
-theorem aemeasurable_sumElim_ofReal {α β : Type*} {f : α → Ω → ℂ} {g : β → Ω → ℝ} {P : Measure Ω}
-    (hf : ∀ a, AEMeasurable (f a) P) (hg : ∀ b, AEMeasurable (g b) P) (k : α ⊕ β) :
-    AEMeasurable (Sum.elim f (fun b ω ↦ (g b ω : ℂ)) k) P := by
-  cases k with
-  | inl a => exact hf a
-  | inr b => exact Complex.measurable_ofReal.comp_aemeasurable (hg b)
 
 /-- A Wigner matrix of size `n` whose corner entries are measurable is a measurable random
 matrix. -/

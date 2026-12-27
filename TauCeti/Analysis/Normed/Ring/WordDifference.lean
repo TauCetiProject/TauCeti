@@ -39,13 +39,11 @@ variable {ι R : Type*} [SeminormedRing R] {f g : ι → R} {M : ℝ} {w : List 
 most `M` has norm at most `M ^ k`. -/
 theorem norm_prod_map_le_pow_length (h1 : ‖(1 : R)‖ ≤ 1) (hf : ∀ l ∈ w, ‖f l‖ ≤ M) :
     ‖(w.map f).prod‖ ≤ M ^ w.length := by
-  induction w with
-  | nil => simpa using h1
-  | cons a w ih =>
-    simp only [mem_cons, forall_eq_or_imp] at hf
-    rw [map_cons, prod_cons, length_cons, pow_succ']
-    exact (norm_mul_le _ _).trans (mul_le_mul hf.1 (ih hf.2) (norm_nonneg _)
-      ((norm_nonneg _).trans hf.1))
+  rcases eq_or_ne w [] with rfl | hw
+  · simpa using h1
+  · refine (norm_prod_le' (by simpa using hw)).trans ?_
+    simpa only [map_map, map_const', prod_replicate] using
+      prod_map_le_prod_map₀ (norm ∘ f) (fun _ ↦ M) (fun _ _ ↦ norm_nonneg _) hf
 
 /-- In a seminormed ring with `‖1‖ ≤ 1`, the values of a word of length `k` at two families with
 letters of norm at most `M`, whose corresponding letters differ by at most `r`, differ by at most

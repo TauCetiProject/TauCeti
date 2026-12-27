@@ -11,12 +11,12 @@ public import TauCeti.Probability.FreeProbability.Law.Basic
 public import TauCeti.Probability.FreeProbability.Semicircular.System
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Normed.Ring.WordDifference
 import TauCeti.Probability.FreeProbability.Distribution.Limit
 import TauCeti.Probability.FreeProbability.Distribution.SchwingerDyson
 import TauCeti.Probability.FreeProbability.Semicircular.SchwingerDyson
 import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Probability.Moments.Subpolynomial
+import TauCeti.Probability.RandomMatrix.Integrability
 import TauCeti.Probability.RandomMatrix.SpectralMeasure.Moments
 import TauCeti.Probability.RandomMatrix.Wigner.AsymptoticFreeness
 import TauCeti.Probability.RandomMatrix.Wigner.JointFreeness.SchwingerDyson
@@ -25,10 +25,11 @@ import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
 /-!
 # Asymptotic freeness of Wigner matrices and deterministic matrices
 
-Let `W a`, `a : κ`, be independent Wigner matrices of size `n` with centred entries of variances
-`s a` above the diagonal, the entries of each `W a` having moments bounded uniformly in the position
-and in `n`, and let `D n j`, `j : ι`, be deterministic matrices of size `n` with operator norms
-bounded in `n` for each `j`. Suppose that the matrices `D n j` converge in moments, under the
+Let `W a`, `a : κ`, be independent Wigner matrices of size `n`, the corners of infinite arrays
+normalized by `n^(-1/2)`. Before the normalization, let the entries of the array of index `a` be
+centred and of second absolute moment `s a` above the diagonal, with moments of every order bounded
+uniformly in the position. Let `D n j`, `j : ι`, be deterministic matrices of size `n` with operator
+norms bounded in `n` for each `j`. Suppose that the matrices `D n j` converge in moments, under the
 normalized traces, to a family `d` in an algebra with a linear functional `φ`, and let `σ` be a
 given free family of semicircular elements of variances `s a` in the same algebra, free from `d`.
 Then almost surely the matrices of both families converge jointly in moments to `σ` and `d`. In
@@ -106,7 +107,8 @@ private theorem comp {κ' : Type*} (h : IsWignerFamily P ξ η s) {r : κ' → �
   memLp_diag k a := h.memLp_diag k (r a)
   bound k a := h.bound k (r a)
 
-/-- The entries of the matrices of size `n` of a family are independent. -/
+/-- The strictly upper and the diagonal coordinates of all the matrices of size `n` of a family are
+jointly independent. -/
 private theorem indep_corner (h : IsWignerFamily P ξ η s) (n : ℕ) :
     iIndepFun (fun r : κ × WignerCoordinateIndex n ↦
       Sum.elim (fun u : FinStrictUpper n ↦ ξ r.1 u.toStrictUpper)
@@ -203,47 +205,28 @@ private noncomputable def wordTrace (ξ : κ → StrictUpper → Ω → ℂ) (η
 
 variable {D : ∀ n : ℕ, ι → Matrix (Fin n) (Fin n) ℂ} {K : ℝ}
 
-omit [MeasurableSpace Ω] in
-private theorem norm_wordTrace_le [Fintype κ] (hD : ∀ n j, ‖D n j‖ ≤ K) (n : ℕ)
-    (w : List (κ ⊕ ι)) (ω : Ω) : ‖wordTrace ξ η D n w ω‖ ≤ envelope ξ η K n ω ^ w.length := by
-  have h := norm_normalized_trace_le_l2_opNorm
-    (w.map (Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n))).prod
-  rw [Fintype.card_fin] at h
-  refine h.trans (List.norm_prod_map_le_pow_length l2_opNorm_one_le fun l _ ↦ ?_)
-  rcases l with a | j
-  · exact (le_add_of_nonneg_right (by positivity)).trans (add_le_envelope K n ω a)
-  · exact ((hD n j).trans (by linarith [le_abs_self K])).trans (one_add_abs_le_envelope K n ω)
-
-private theorem memLp_wordTrace [Finite κ] (h : IsWignerFamily P ξ η s)
-    (hD : ∀ n j, ‖D n j‖ ≤ K) (n : ℕ) (w : List (κ ⊕ ι)) : MemLp (wordTrace ξ η D n w) 2 P := by
-  cases nonempty_fintype κ
-  have hm : AEStronglyMeasurable (fun ω ↦
-      (w.map (Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n))).prod) P := by
-    have hl := List.aestronglyMeasurable_fun_prod (μ := P)
-      (w.map fun l ω ↦ Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n) l)
-      (List.forall_mem_map.2 fun l _ ↦ ?_)
-    · simpa only [List.map_map, Function.comp_def] using hl
-    rcases l with a | j
-    · exact (aemeasurable_wignerMatrix
-        (fun ij _ ↦ (h.memLp_upper 1 a ij).aestronglyMeasurable.aemeasurable)
-        fun i _ ↦ (h.memLp_diag 1 a i).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
-    · exact aestronglyMeasurable_const
-  have hm' : AEStronglyMeasurable (wordTrace ξ η D n w) P :=
-    ((continuous_id.matrix_trace).comp_aestronglyMeasurable hm).const_mul _
-  refine (memLp_two_iff_integrable_sq_norm hm').2 <|
-    (integrable_envelope_pow h K (w.length * 2) n).mono' (hm'.norm.pow 2)
-      (.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity), pow_mul]
-  exact pow_le_pow_left₀ (norm_nonneg _) (norm_wordTrace_le hD n w ω) 2
+private theorem memLp_wordTrace (h : IsWignerFamily P ξ η s) (n : ℕ) (w : List (κ ⊕ ι)) :
+    MemLp (wordTrace ξ η D n w) 2 P := by
+  have : IsProbabilityMeasure P := h.indep.isProbabilityMeasure
+  have hw := memLp_trace_list_ofFn_prod (P := P) (p := 2) (k := w.length)
+    (A := fun t ω ↦ Sum.elim (fun a ↦ wignerMatrix (ξ a) (η a) n ω) (D n) w[t])
+    (fun _ ↦ inferInstance) fun t i j ↦ ?_
+  · simp only [Fin.getElem_fin, List.ofFn_getElem_eq_map] at hw
+    exact hw.const_mul _
+  · rcases w[t] with a | k
+    · exact memLp_wignerMatrix_apply
+        (fun ij _ ↦ by exact_mod_cast h.memLp_upper (2 * w.length) a ij)
+        (fun i _ ↦ by exact_mod_cast h.memLp_diag (2 * w.length) a i) i j
+    · exact memLp_const _
 
 omit [MeasurableSpace Ω] in
-private theorem envelope_bounds [Fintype κ] (hD : ∀ n j, ‖D n j‖ ≤ K) (n : ℕ) :
-    (∀ ω, 1 ≤ envelope ξ η K n ω) ∧
-    (∀ a (u : FinStrictUpper n) ω, ‖ξ a u.toStrictUpper ω‖ ≤ envelope ξ η K n ω) ∧
-    (∀ a (i : Fin n) ω, ‖η a i ω‖ ≤ envelope ξ η K n ω) ∧
-    (∀ a ω, ‖wignerMatrix (ξ a) (η a) n ω‖ ≤ envelope ξ η K n ω) ∧
-    ∀ j ω, ‖D n j‖ ≤ envelope ξ η K n ω := by
-  refine ⟨fun ω ↦ ?_, fun a u ω ↦ ?_, fun a i ω ↦ ?_, fun a ω ↦ ?_, fun j ω ↦ ?_⟩
+private theorem envelope_bounds [Fintype κ] (hD : ∀ n j, ‖D n j‖ ≤ K) (n : ℕ) (ω : Ω) :
+    1 ≤ envelope ξ η K n ω ∧
+    (∀ a (u : FinStrictUpper n), ‖ξ a u.toStrictUpper ω‖ ≤ envelope ξ η K n ω) ∧
+    (∀ a (i : Fin n), ‖η a i ω‖ ≤ envelope ξ η K n ω) ∧
+    (∀ a, ‖wignerMatrix (ξ a) (η a) n ω‖ ≤ envelope ξ η K n ω) ∧
+    ∀ j, ‖D n j‖ ≤ envelope ξ η K n ω := by
+  refine ⟨?_, fun a u ↦ ?_, fun a i ↦ ?_, fun a ↦ ?_, fun j ↦ ?_⟩
   · exact (le_add_of_nonneg_right (abs_nonneg K)).trans (one_add_abs_le_envelope K n ω)
   · have h₁ := norm_le_pi_norm (fun u : FinStrictUpper n ↦ ξ a u.toStrictUpper ω) u
     have h₂ := add_le_envelope (ξ := ξ) (η := η) K n ω a
@@ -267,11 +250,10 @@ private theorem summable_integral_norm_wordTrace_sub_sq [Finite κ] (h : IsWigne
       (4 * w.length + 2) one_lt_two).mul_left
       (4 * (w.length : ℝ) ^ 2 * (1 + 8 * Fintype.card κ * (w.length : ℝ) ^ 2) *
         3 ^ (4 * w.length + 2)))
-  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := envelope_bounds (ξ := ξ) (η := η) hD n
   refine (integral_norm_normalized_trace_list_prod_sub_integral_sq_le (h.indep_corner n)
     (fun a _ ↦ (h.memLp_upper 1 a _).aestronglyMeasurable.aemeasurable)
-    (fun a _ ↦ (h.memLp_diag 1 a _).aestronglyMeasurable.aemeasurable) h₁ h₂ h₃ h₄ h₅
-    (integrable_envelope_pow h K _ n)).trans_eq ?_
+    (fun a _ ↦ (h.memLp_diag 1 a _).aestronglyMeasurable.aemeasurable)
+    (.of_forall (envelope_bounds hD n)) (integrable_envelope_pow h K _ n)).trans_eq ?_
   simp only [mul_pow, integral_const_mul, norm_envelope, Real.rpow_neg n.cast_nonneg,
     Real.rpow_two, inv_pow]
   ring
@@ -293,12 +275,11 @@ private theorem tendsto_integral_wordTrace_cons_sub [Finite κ] [DecidableEq κ]
       3 ^ (2 * w.length + 2))
   rw [mul_zero] at hlim
   refine squeeze_zero_norm (fun n ↦ ?_) hlim
-  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := envelope_bounds (ξ := ξ) (η := η) hD n
   refine (norm_integral_normalized_trace_wignerMatrix_mul_list_prod_sub_le (h.indep_corner n)
     (fun a _ ↦ (h.memLp_upper 1 a _).aestronglyMeasurable.aemeasurable)
-    (fun a _ ↦ (h.memLp_diag 1 a _).aestronglyMeasurable.aemeasurable) h₁ h₂ h₃ h₄ h₅ hs
-    (fun _ ↦ h.integral_eq_zero a _) (fun _ ↦ h.integral_sq a _)
-    (integrable_envelope_pow h K _ n)).trans_eq ?_
+    (fun a _ ↦ (h.memLp_diag 1 a _).aestronglyMeasurable.aemeasurable)
+    (.of_forall (envelope_bounds hD n)) hs (fun _ ↦ h.integral_eq_zero a _)
+    (fun _ ↦ h.integral_sq a _) (integrable_envelope_pow h K _ n)).trans_eq ?_
   simp only [mul_pow, integral_const_mul, norm_envelope, Real.rpow_neg n.cast_nonneg,
     ← Real.sqrt_eq_rpow]
   ring
@@ -325,7 +306,7 @@ private theorem tendsto_wordTrace_of_finite [Finite κ] [DecidableEq κ] {A : Ty
   have hmean : Tendsto (fun n ↦ ∫ ω, wordTrace ξ η D n w ω ∂P) atTop
       (𝓝 (φ (w.map (Sum.elim σ d)).prod)) := by
     refine tendsto_integral_of_schwingerDyson (C := fun a b ↦ diagonal (fun c ↦ (s c : ℂ)) a b)
-      (m := fun w ↦ φ (w.map (Sum.elim σ d)).prod) (memLp_wordTrace h hD) (fun n u v ↦ ?_)
+      (m := fun w ↦ φ (w.map (Sum.elim σ d)).prod) (memLp_wordTrace h) (fun n u v ↦ ?_)
       (fun u v ↦ ?_) (tendsto_integral_wordTrace_cons_sub h hD) (fun a w ↦ ?_)
       (fun w ↦ (hsum w).tendsto_atTop_zero) (fun u ↦ ?_) w
     · refine integral_congr_ae (.of_forall fun ω ↦ ?_)
@@ -333,7 +314,7 @@ private theorem tendsto_wordTrace_of_finite [Finite κ] [DecidableEq κ] {A : Ty
       rw [trace_mul_comm]
     · simp only [List.map_append, List.prod_append]
       exact hσ.apply_mul_comm_of_mem_adjoin hfree
-        (fun x hx y hy ↦ hd.apply_mul_comm_of_mem_adjoin (.of_forall fun n x y ↦ by
+        (fun x hx y hy ↦ hd.apply_mul_comm_of_mem_adjoin (.of_forall fun n x _ y _ ↦ by
           simp only [LinearMap.smul_apply, traceLinearMap_apply, trace_mul_comm x y]) hx hy)
         (hmem u) (hmem v)
     · simp only [List.map_cons, List.prod_cons, Sum.elim_inl, hσ.apply_mul_list_prod hfree a w,
@@ -344,7 +325,7 @@ private theorem tendsto_wordTrace_of_finite [Finite κ] [DecidableEq κ] {A : Ty
   -- Chebyshev's inequality and the Borel–Cantelli lemma.
   refine ⟨hmean, ?_⟩
   filter_upwards [ae_tendsto_div_of_summable_integral_sq_div (b := 1)
-    (fun n ↦ ((memLp_wordTrace h hD n w).sub (memLp_const _)).integrable_norm_pow two_ne_zero)
+    (fun n ↦ ((memLp_wordTrace h n w).sub (memLp_const _)).integrable_norm_pow two_ne_zero)
     (by simpa only [Pi.one_apply, one_pow, div_one, Pi.sub_apply] using hsum w)] with ω hω
   have h₀ := tendsto_zero_iff_norm_tendsto_zero.2
     (by simpa only [Pi.one_apply, div_one] using hω)

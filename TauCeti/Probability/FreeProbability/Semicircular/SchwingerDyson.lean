@@ -70,32 +70,25 @@ private theorem sum_ite_part_eq_singleton_mul_prod (φ : A →ₗ[R] R) (hφ : �
     ∑ L : NoncrossingPartition (range x), (if L.val.part 0 = {0} then c else 0) *
         ∏ B ∈ L.val.parts with 0 ∉ B, freeCumulant φ u B =
       c * φ (((Ico 1 x).sort.map u).prod) := by
-  have hs : (range x).Nonempty := ⟨0, by simpa⟩
-  have hmin : (range x).min' hs = 0 :=
-    le_antisymm (min'_le _ 0 (by simpa)) (Nat.zero_le _)
-  have h := NoncrossingPartition.sum_mul_prod_eq_sum_mul_sum hs
-    (fun B ↦ if B = {0} then c else 0) (freeCumulant φ u)
-  rw [hmin] at h
-  rw [h, sum_eq_single_of_mem 0 (by simpa) fun y _ hy ↦ ?_]
-  · have hlt : {z ∈ range x | z < 0} = ∅ := by simp
-    have hgt : {z ∈ range x | 0 < z} = Ico 1 x := by
-      ext z
-      simp only [mem_filter, mem_range, mem_Ico]
-      omega
-    rw [hlt, hgt, Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 rfl, filter_empty,
-      prod_empty, mul_one, (default : NoncrossingPartition (∅ : Finset ℕ)).val.part_eq_empty.2
-      (notMem_empty 0)]
-    simp only [insert_empty_eq, ite_true]
-    rw [apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ u hφ]
-  · refine mul_eq_zero_of_left (sum_eq_zero fun L _ ↦
-      mul_eq_zero_of_left (ite_eq_right fun h0 ↦ hy ?_) _) _
-    have := mem_insert_self y (L.val.part 0)
-    rwa [h0, mem_singleton] at this
+  have h0 : 0 ∈ range x := mem_range.2 hx
+  have hpart (L : NoncrossingPartition (range x)) : L.val.part 0 = {0} ↔ {0} ∈ L.val.parts :=
+    ⟨fun h ↦ h ▸ L.val.part_mem.2 h0, fun h ↦ L.val.part_eq_of_mem h (mem_singleton_self 0)⟩
+  simp only [hpart, ite_mul, zero_mul]
+  rw [← sum_filter, sum_subtype _ (p := fun L ↦ {0} ∈ L.val.parts) fun L ↦ by simp, ← mul_sum,
+    Nat.Ico_succ_left_eq_erase_Ico, ← range_eq_Ico,
+    apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ u hφ]
+  -- Deleting the part `{0}` leaves the parts that do not contain `0`.
+  refine congrArg _ (Fintype.sum_equiv (NoncrossingPartition.singletonPartEquiv h0) _ _ fun L ↦ ?_)
+  rw [NoncrossingPartition.parts_singletonPartEquiv_apply]
+  refine prod_congr (ext fun B ↦ ?_) fun _ _ ↦ rfl
+  rw [mem_filter, mem_erase, and_comm, and_congr_left_iff]
+  exact fun hB ↦ ⟨fun h hB' ↦ h (hB' ▸ mem_singleton_self 0),
+    fun h h' ↦ h (L.val.val.eq_of_mem_parts hB L.property h' (mem_singleton_self 0))⟩
 
 /-- **Moments of a word whose first letter has only pair cumulants.** Let `u 0, …, u L` be a word
 such that the free cumulants along the sets `B ⊆ {0, …, L}` of positions containing `0` vanish
-unless `B = {0, y}` with `y ≠ 0`, when they are `c y`. Then the moment of the word is
-`∑_{1 ≤ y ≤ L} c y φ (u 1 ⋯ u (y - 1)) φ (u (y + 1) ⋯ u L)`. -/
+unless `B = {0, y}` with `y ≠ 0`, when they are `c (y - 1)`. Then the moment of the word is
+`∑_{1 ≤ y ≤ L} c (y - 1) φ (u 1 ⋯ u (y - 1)) φ (u (y + 1) ⋯ u L)`. -/
 private theorem apply_prod_range_eq_sum (φ : A →ₗ[R] R) (hφ : φ 1 = 1) (u : ℕ → A) (c : ℕ → R)
     (L : ℕ) (hu : ∀ B ⊆ range (L + 1), 0 ∈ B → #B ≠ 2 → freeCumulant φ u B = 0)
     (hu₂ : ∀ y ∈ range L, freeCumulant φ u {0, y + 1} = c y) :

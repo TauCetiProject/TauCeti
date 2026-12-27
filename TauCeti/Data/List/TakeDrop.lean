@@ -16,8 +16,8 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 `List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
-(`List.take_drop_append_take_drop`). Reading the entries `i, …, i + m - 1` with any default gives
-the window `(l.drop i).take m` (`List.map_getD_range'`).
+(`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
