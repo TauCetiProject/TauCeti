@@ -349,6 +349,10 @@ noncomputable def derivation : Derivation R A A :=
 theorem derivation_apply (a : A) : φ.derivation a = φ.coeff 1 a := by
   rw [derivation, HasseSchmidtDerivation.toDerivation_apply, toHasseSchmidtDerivation_apply]
 
+@[simp]
+theorem derivation_trivial : (trivial R A).derivation = 0 :=
+  Derivation.ext fun a ↦ by simp
+
 /-- Iterating the derivation gives the factorial multiple of the corresponding component. -/
 theorem iterate_derivation_apply (n : ℕ) (a : A) :
     φ.derivation^[n] a = n.factorial • φ.coeff n a := by
