@@ -57,7 +57,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold ContinuousLinearMap
+open scoped Manifold ENNReal ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -187,6 +187,10 @@ a double cover, then the realization `W^{k+1,p} → W^{k,p}`, `1 < p < ∞`, of 
 real Cauchy–Riemann operator restricts to Fredholm operators `D_+` and `D_-` between the spaces of
 invariant sections and forms, `g w = w`, and of anti-invariant ones, `g w = -w`. -/
 theorem isFredholm_restrictEigenspace_sobolevIntertwiningMap :
+    -- `Submodule.addCommGroup` on eigenspaces, given directly: under the local bundle instances
+    -- above, instance search for it fails or exceeds the default budget.
+    letI {X : Type} [AddCommGroup X] [Module ℝ X] (f : Module.End ℝ X) (c : ℝ) :
+      AddCommGroup (f.eigenspace c) := Submodule.addCommGroup _
     letI T := sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k
     (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).IsFredholm ∧
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) (-1)).IsFredholm :=
@@ -198,6 +202,10 @@ theorem isFredholm_restrictEigenspace_sobolevIntertwiningMap :
 an equivariant smooth real Cauchy–Riemann operator to the invariant and to the anti-invariant
 sections and forms of an element `g` with `g * g = 1`. -/
 theorem index_sobolevSuccL_eq_index_restrictEigenspace_add :
+    -- `Submodule.addCommGroup` on eigenspaces, given directly: under the local bundle instances
+    -- above, instance search for it fails or exceeds the default budget.
+    letI {X : Type} [AddCommGroup X] [Module ℝ X] (f : Module.End ℝ X) (c : ℝ) :
+      AddCommGroup (f.eigenspace c) := Submodule.addCommGroup _
     letI T := sobolevIntertwiningMap A hρ hρ' h01 hD hDs hDρ volume hp_top k
     (hD.sobolevSuccL A hDs volume p k).index =
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).index +

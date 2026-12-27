@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.DeckAction
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.InvariantKernel
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.DeckAction
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Equivariant
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Pullback
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
@@ -63,7 +64,7 @@ public section
 noncomputable section
 
 open Bundle Filter MeasureTheory Module
-open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold ContinuousLinearMap
+open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -176,16 +177,9 @@ theorem coe_generalizedNormalKernelEquivInvariants_apply [CompactSpace S] [T2Spa
   let := VectorBundle.restrictScalars ℝ ℂ (Fin k → ℂ) (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne (Fin k → ℂ)
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ (Fin k → ℂ)
-  have hν := (smoothKernel_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ)).ge ν.property
-  -- The isomorphism is defined as that of the smooth kernels in the model fibre `ℂ^k`.
-  exact IsRealCauchyRiemannOperator.coe_smoothKernelEquivInvariants_apply hinv
-    (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ (Fin k → ℂ))
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ)) hφ
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ (Fin k → ℂ))
-    (fun _ _ hν v ↦ generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply hJu
-      hne hφ hneφ (Fin k → ℂ) hν v)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ))
-    hφs (not_eventuallyConst hφ hneφ) hΓ ⟨ν, hν⟩ x
+  rw [generalizedNormalKernelEquivInvariants, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, IsRealCauchyRiemannOperator.coe_smoothKernelEquivInvariants_apply,
+    LinearEquiv.coe_ofEq_apply]
 
 /-- The inverse of `TauCeti.generalizedNormalKernelEquivInvariants` is the descent of invariant
 solutions: its value at `φ x` is that of the solution at `x`, read through
@@ -308,13 +302,52 @@ def generalizedNormalDeckIntertwiningMap
   letI := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  IsRealCauchyRiemannOperator.deckIntertwiningMap hinv
-    (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G) A hg
+  IsRealCauchyRiemannOperator.sobolevIntertwiningMap A
+    (isSmoothSectionMap_deckSectionRepresentation hinv
+      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
+    (isSmoothSectionMap_deckFormRepresentation hinv
+      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
+    (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv
+      (generalizedNormalCompEquiv hJu hne hφ hneφ) (hg g⁻¹) (hθ (g⁻¹ • x)))
     (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne G) hφ
-    (fun _ _ hν v ↦ generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply hJu
-      hne hφ hneφ G hν v)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) μ hp k
+    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
+    (fun g ν ↦ funext fun x ↦ generalizedNormalCauchyRiemannOperator_deckSectionRepresentation
+      hJu hne hφ hneφ hinv hg G g ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
+    μ hp k
+
+/-- `TauCeti.generalizedNormalDeckIntertwiningMap` is the intertwining map
+`TauCeti.IsRealCauchyRiemannOperator.sobolevIntertwiningMap` of the equivariant operator
+`D_(u ∘ φ)^N`, so the results on the blocks of the latter apply to it. -/
+theorem generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap
+    (A : letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+      letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+      FiniteBundleAtlas ℂ S' G (K').Fiber)
+    (μ : Measure ℂ) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ⊤) (k : ℕ) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toFiberBundle
+    letI := (generalizedNormalPrebundle hJuφ hneφ).toVectorBundle
+    letI := VectorBundle.restrictScalars ℝ ℂ G (K).Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
+    haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
+    haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
+    generalizedNormalDeckIntertwiningMap hJu hne hφ hneφ hinv hg G A μ hp k =
+      IsRealCauchyRiemannOperator.sobolevIntertwiningMap A
+        (isSmoothSectionMap_deckSectionRepresentation hinv
+          (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
+        (isSmoothSectionMap_deckFormRepresentation hinv
+          (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
+        (fun g _ hθ x ↦ isZeroOneForm_deckFormRepresentation hinv
+          (generalizedNormalCompEquiv hJu hne hφ hneφ) (hg g⁻¹) (hθ (g⁻¹ • x)))
+        (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
+        (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
+        (fun g ν ↦ funext fun x ↦ generalizedNormalCauchyRiemannOperator_deckSectionRepresentation
+          hJu hne hφ hneφ hinv hg G g ((ν.contMDiff (g⁻¹ • x)).mdifferentiableAt (by simp)))
+        μ hp k :=
+  (rfl)
 
 /-- The continuous linear map underlying `TauCeti.generalizedNormalDeckIntertwiningMap` is the
 realization of `D_(u ∘ φ)^N`. -/
@@ -345,13 +378,9 @@ theorem toContinuousLinearMap_generalizedNormalDeckIntertwiningMap
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  exact IsRealCauchyRiemannOperator.toContinuousLinearMap_deckIntertwiningMap hinv
-    (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G) A hg
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne G) hφ
-    (fun _ _ hν v ↦ generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply hJu
-      hne hφ hneφ G hν v)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) μ hp k
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.toContinuousLinearMap_sobolevIntertwiningMap A _ _ _ _ _ _ μ
+    hp k
 
 /-- `TauCeti.generalizedNormalDeckIntertwiningMap` acts on Sobolev sections as the realization of
 `D_(u ∘ φ)^N`. -/
@@ -386,13 +415,8 @@ theorem generalizedNormalDeckIntertwiningMap_apply
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  exact IsRealCauchyRiemannOperator.deckIntertwiningMap_apply hinv
-    (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G) A hg
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne G) hφ
-    (fun _ _ hν v ↦ generalizedNormalCompEquiv_generalizedNormalCauchyRiemannOperator_apply hJu
-      hne hφ hneφ G hν v)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) μ hp k w
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.sobolevIntertwiningMap_apply A _ _ _ _ _ _ μ hp k w
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (k : ℕ)
 
@@ -433,15 +457,8 @@ theorem isFredholm_isotypicMap_generalizedNormalDeckIntertwiningMap [Finite Γ] 
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  rw [generalizedNormalDeckIntertwiningMap,
-    IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap]
-  exact IsRealCauchyRiemannOperator.isFredholm_isotypicMap_sobolevIntertwiningMap A
-    (isSmoothSectionMap_deckSectionRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
-    (isSmoothSectionMap_deckFormRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G)) _
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) _
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.isFredholm_isotypicMap_sobolevIntertwiningMap A _ _ _ _ _ _
     hp hp_top k σ
 
 /-- **The indices of the isotypic blocks of the normal operator add up.** For a finite group `Γ` of
@@ -483,15 +500,8 @@ theorem index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_eq_sum_isotypi
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  rw [generalizedNormalDeckIntertwiningMap,
-    IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap]
-  exact IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_sum_isotypicMap A
-    (isSmoothSectionMap_deckSectionRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
-    (isSmoothSectionMap_deckFormRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G)) _
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) _
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_sum_isotypicMap A _ _ _ _ _ _
     hp hp_top k hσ
 
 /-! ### The deck involution -/
@@ -521,6 +531,10 @@ theorem isFredholm_restrictEigenspace_generalizedNormalDeckIntertwiningMap
     letI := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
     haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
     haveI := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
+    -- `Submodule.addCommGroup` on eigenspaces, given directly: under the local bundle instances
+    -- above, instance search for it fails or exceeds the default budget.
+    letI {X : Type} [AddCommGroup X] [Module ℝ X] (f : Module.End ℝ X) (c : ℝ) :
+      AddCommGroup (f.eigenspace c) := Submodule.addCommGroup _
     letI T := generalizedNormalDeckIntertwiningMap hJu hne hφ hneφ hinv hg G A volume hp_top k
     (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) 1).IsFredholm ∧
       (T.toContinuousLinearMap.restrictEigenspace (T.isIntertwining' g) (-1)).IsFredholm := by
@@ -534,16 +548,9 @@ theorem isFredholm_restrictEigenspace_generalizedNormalDeckIntertwiningMap
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  rw [generalizedNormalDeckIntertwiningMap,
-    IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap]
-  exact IsRealCauchyRiemannOperator.isFredholm_restrictEigenspace_sobolevIntertwiningMap A
-    (isSmoothSectionMap_deckSectionRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
-    (isSmoothSectionMap_deckFormRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G)) _
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) _
-    hp hp_top k hgg
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.isFredholm_restrictEigenspace_sobolevIntertwiningMap A _ _ _ _ _
+    _ hp hp_top k hgg
 
 /-- **The index of the normal operator splits along the deck involution**:
 `ind D_(u ∘ φ)^N = ind D_(u ∘ φ),+^N + ind D_(u ∘ φ),-^N`, for the restrictions to the sections and
@@ -566,6 +573,8 @@ theorem index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_eq_index_restr
     -- `Submodule.addCommGroup`, given directly: under the local bundle instances above, instance
     -- search for it, needed by `ContinuousLinearMap.index`, exceeds the default budget.
     letI : AddCommGroup (zeroOneSobolevSections A volume p k) := Submodule.addCommGroup _
+    letI {X : Type} [AddCommGroup X] [Module ℝ X] (f : Module.End ℝ X) (c : ℝ) :
+      AddCommGroup (f.eigenspace c) := Submodule.addCommGroup _
     letI T := generalizedNormalDeckIntertwiningMap hJu hne hφ hneφ hinv hg G A volume hp_top k
     ((isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G).sobolevSuccL
         A (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
@@ -582,16 +591,9 @@ theorem index_sobolevSuccL_generalizedNormalCauchyRiemannOperator_eq_index_restr
   let := VectorBundle.restrictScalars ℝ ℂ G (K').Fiber
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJu hne G
   have := contMDiffVectorBundle_generalizedNormalComplexStructure hJuφ hneφ G
-  rw [generalizedNormalDeckIntertwiningMap,
-    IsRealCauchyRiemannOperator.deckIntertwiningMap_eq_sobolevIntertwiningMap]
-  exact IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_index_restrictEigenspace_add A
-    (isSmoothSectionMap_deckSectionRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G))
-    (isSmoothSectionMap_deckFormRepresentation hinv
-      (contMDiff_generalizedNormalCompEquiv hJu hne hφ hneφ G)) _
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJuφ hneφ G)
-    (contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator hJuφ hneφ G) _
-    hp hp_top k hgg
+  rw [generalizedNormalDeckIntertwiningMap_eq_sobolevIntertwiningMap]
+  exact IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_index_restrictEigenspace_add A _ _ _ _ _
+    _ hp hp_top k hgg
 
 end Involution
 
