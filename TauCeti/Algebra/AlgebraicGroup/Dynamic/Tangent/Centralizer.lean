@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Dynamic Levi subgroups and centralizers of cocharacter differentials
@@ -281,11 +282,7 @@ theorem levi_eq_top_of_derivationComp_sub_mem {k H : Type u} [Field k] [CharZero
   obtain ⟨w, hw, hwe⟩ := h
   -- The weight spaces are the eigenspaces of `l(2)`, so a fixed vector has weight zero. Hence the
   -- difference has weight zero as well as positive weight.
-  have h2 : ¬IsOfFinOrder (Units.mk0 (2 : k) two_ne_zero) := by
-    rw [isOfFinOrder_iff_pow_eq_one]
-    rintro ⟨n, hn, h⟩
-    have h' : ((2 ^ n : ℕ) : k) = (1 : ℕ) := by simpa using congrArg Units.val h
-    exact (Nat.one_lt_two_pow hn.ne').ne' (Nat.cast_injective h')
+  have h2 : ¬IsOfFinOrder (Units.mk0 (2 : k) two_ne_zero) := by simp [← Units.isOfFinOrder_val]
   have hu0 : Derivation.cotangentLinearEquiv.symm u ∈
       l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
     rw [l.cocharacterWeightSpace_eq_eigenspace_pointsHom _ h2, Module.End.mem_eigenspace_iff,

@@ -196,7 +196,8 @@ theorem Representation.mem_center_of_mem_invariants_of_isNilpotent_ad {K L G : T
     refine TauCeti.Representation.isInvariantForm_iff.mpr fun g y z ↦ ?_
     let e : L ≃ₗ⁅K⁆ L := LieEquiv.ofBijective { toLinearMap := ρ g, map_lie' := hρ g _ _ }
       (ρ.apply_bijective g)
-    exact LieAlgebra.killingForm_of_equiv_apply e y z
+    have he (v : L) : e v = ρ g v := LieEquiv.ofBijective_apply _ _ v
+    rw [← he, ← he, LieAlgebra.killingForm_of_equiv_apply]
   -- The centre is the radical of the Killing form, which can be tested on the fixed vectors.
   rw [← TauCeti.killingCompl_top_eq_center, LieIdeal.mem_killingCompl]
   by_contra! h

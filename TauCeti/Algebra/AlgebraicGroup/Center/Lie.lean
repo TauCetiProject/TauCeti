@@ -38,7 +38,6 @@ attribute [local instance] Derivation.adjointComodule
 
 /-- The Lie algebra of the scheme-theoretic center of a geometrically connected affine group over a
 field of characteristic zero is the center of the tangent Lie algebra. -/
-@[simp]
 theorem lieSubalgebra_centerDefiningIdeal_eq_center
     {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) :
