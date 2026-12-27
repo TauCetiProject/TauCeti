@@ -50,7 +50,11 @@ theorem exists_isRelativeAlmostSplit_iff_not_isProjective
     (∃ (K M : P.FullSubcategory) (i : K ⟶ M) (p : M ⟶ X) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).IsRelativeAlmostSplit) ↔
       ¬ ((ExactStructure.abelian _).fullSubcategory P h).isProjective X := by
-  intro _ _ h _ _
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  have := ObjectProperty.nonempty_of_prop X.property
+  have h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
+  have := h.isClosedUnderIsomorphisms
+  have := h.isClosedUnderBinaryProducts
   constructor
   · rintro ⟨K, M, i, p, w, hs⟩ hx
     let E := (ExactStructure.abelian _).fullSubcategory P h
@@ -75,7 +79,11 @@ theorem exists_isRelativeAlmostSplit_iff_not_isInjective
     (∃ (M K : P.FullSubcategory) (i : X ⟶ M) (p : M ⟶ K) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).IsRelativeAlmostSplit) ↔
       ¬ ((ExactStructure.abelian _).fullSubcategory P h).isInjective X := by
-  intro _ _ h _ _
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  have := ObjectProperty.nonempty_of_prop X.property
+  have h := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
+  have := h.isClosedUnderIsomorphisms
+  have := h.isClosedUnderBinaryProducts
   constructor
   · rintro ⟨M, K, i, p, w, hs⟩ hx
     let E := (ExactStructure.abelian _).fullSubcategory P h
