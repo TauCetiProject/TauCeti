@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Analysis.Matrix.Frobenius
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Exponential.Mostow
 import TauCeti.Analysis.Matrix.Hermitian.SpectralCharacter
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -223,8 +222,8 @@ private theorem mem_lieAlg_of_isPreconnected (hH : IsClosed (H : Set (GL n 𝕜)
       rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_add_of_commute
         ((Commute.refl X₁).neg_left.add_right (hcomm X₁ hX₁).neg_left), neg_add_cancel_left]
     rw [this]
-    have hX₁H := Subgroup.mem_linearLieAlgebra_iff.1 (H.mem_linearLieSubalgebra_iff.1 hX₁) 1
-    rw [one_smul] at hX₁H
+    have hX₁H := Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (H.mem_linearLieSubalgebra_iff.1 hX₁)
     exact H.mul_mem (H.inv_mem hX₁H) hXH
   rw [eq_zero_of_expUnit_mem hH hconn hZ hcomm horth hZH, add_zero]
   exact hX₁

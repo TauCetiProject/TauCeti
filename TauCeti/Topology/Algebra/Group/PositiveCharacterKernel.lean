@@ -8,8 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Analysis.Normed.Group.Real
+import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!
 # The joint kernel of the continuous real characters of a topological group
@@ -78,20 +77,21 @@ theorem commutator_le_positiveCharacterKernel : commutator H ≤ positiveCharact
   le_iInf fun _ ↦ Group.Abelianization.commutator_le_ker _
 
 /-- Every compact subgroup of `H` lies in `⁰H`: its image under a continuous homomorphism to `ℝ` is
-a bounded subgroup, hence trivial. -/
+a compact subgroup, hence trivial (`AddSubgroup.eq_bot_of_isCompact`). -/
 theorem le_positiveCharacterKernel_of_isCompact {K : Subgroup H} (hK : IsCompact (K : Set H)) :
     K ≤ positiveCharacterKernel H := by
   intro k hk
   refine mem_positiveCharacterKernel.2 fun χ ↦ toAdd_eq_zero.1 ?_
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (f := fun x ↦ Multiplicative.toAdd (χ x))
-    (continuous_toAdd.comp χ.continuous).continuousOn
-  have hn (n : ℕ) : n * |Multiplicative.toAdd (χ k)| ≤ C := by
-    have h := hC (k ^ n) (K.pow_mem hk n)
-    rwa [map_pow, toAdd_pow, Real.norm_eq_abs, nsmul_eq_mul, abs_mul,
-      Nat.abs_cast] at h
-  by_contra h
-  obtain ⟨n, hn'⟩ := exists_nat_gt (C / |Multiplicative.toAdd (χ k)|)
-  rw [div_lt_iff₀ (abs_pos.2 h)] at hn'
-  exact (hn n).not_gt hn'
+  have hH : IsCompact
+      (Subgroup.toAddSubgroup' (K.map (χ : H →* Multiplicative ℝ)) : Set ℝ) := by
+    have h : (Subgroup.toAddSubgroup' (K.map (χ : H →* Multiplicative ℝ)) : Set ℝ) =
+        Multiplicative.toAdd '' (χ '' K) := by
+      ext a
+      simp
+    rw [h]
+    exact (hK.image χ.continuous).image continuous_toAdd
+  have hmem := (Subgroup.mem_toAddSubgroup' _ (Multiplicative.toAdd (χ k))).mpr
+    (Subgroup.mem_map_of_mem (χ : H →* Multiplicative ℝ) hk)
+  rwa [AddSubgroup.eq_bot_of_isCompact hH, AddSubgroup.mem_bot] at hmem
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Algebra.Group.Units.Prod
 
 /-!
 # The differential of a continuous real character of a subgroup of units
@@ -53,13 +54,11 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
 variable {G : Subgroup Rˣ} (χ : G →ₜ* Multiplicative ℝ)
 
-private theorem expUnit_mem {x : R} (hx : x ∈ G.linearLieAlgebra) : TauCeti.expUnit x ∈ G := by
-  simpa using Subgroup.mem_linearLieAlgebra_iff.1 hx 1
-
 /-- Along the line through `x ∈ 𝔤`, the character is linear in the parameter. -/
 private theorem toAdd_apply_expUnit_smul {x : R} (hx : x ∈ G.linearLieAlgebra) (t : ℝ) :
     Multiplicative.toAdd (χ ⟨TauCeti.expUnit (t • x), Subgroup.mem_linearLieAlgebra_iff.1 hx t⟩) =
-      t * Multiplicative.toAdd (χ ⟨TauCeti.expUnit x, expUnit_mem hx⟩) := by
+      t * Multiplicative.toAdd
+        (χ ⟨TauCeti.expUnit x, Subgroup.expUnit_mem_of_mem_linearLieAlgebra hx⟩) := by
   have hx := Subgroup.mem_linearLieAlgebra_iff.1 hx
   let f : ℝ →+ ℝ :=
     { toFun s := Multiplicative.toAdd (χ ⟨TauCeti.expUnit (s • x), hx s⟩)
@@ -86,16 +85,16 @@ private def graph : G →* (R × ℝ)ˣ :=
 omit [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] in
 private theorem coe_graph_apply (g : G) :
     (graph χ g : R × ℝ) = (((g : Rˣ) : R), Real.exp (Multiplicative.toAdd (χ g))) := by
-  refine Prod.ext rfl ?_
-  have h := TauCeti.coe_expUnitHom_real 1 (Multiplicative.toAdd (χ g))
-  rw [mul_one] at h
-  exact h
+  rw [graph, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.val_prodUnits_symm_apply,
+    MonoidHom.prod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, ← ofAdd_toAdd (χ g), TauCeti.coe_expUnitHom_real, mul_one, toAdd_ofAdd]
 
 /-- The Lie algebra of the graph of `χ` consists of the pairs `(x, χ (exp x))` with `x ∈ 𝔤`. -/
 private theorem mem_linearLieAlgebra_range_graph_iff {z : R} {b : ℝ} :
     (z, b) ∈ (graph χ).range.linearLieAlgebra ↔
       ∃ hz : z ∈ G.linearLieAlgebra,
-        Multiplicative.toAdd (χ ⟨TauCeti.expUnit z, expUnit_mem hz⟩) = b := by
+        Multiplicative.toAdd
+          (χ ⟨TauCeti.expUnit z, Subgroup.expUnit_mem_of_mem_linearLieAlgebra hz⟩) = b := by
   have hexp (t : ℝ) : ((TauCeti.expUnit (t • (z, b)) : (R × ℝ)ˣ) : R × ℝ) =
       (NormedSpace.exp (t • z), Real.exp (t * b)) := by
     rw [TauCeti.expUnit_coe, Real.exp_eq_exp_ℝ, ← smul_eq_mul]
@@ -114,7 +113,7 @@ private theorem mem_linearLieAlgebra_range_graph_iff {z : R} {b : ℝ} :
       exact this ▸ g.property
     refine ⟨hz, ?_⟩
     obtain ⟨g, hg, hb⟩ := hmem 1
-    have : g = ⟨TauCeti.expUnit z, expUnit_mem hz⟩ :=
+    have : g = ⟨TauCeti.expUnit z, Subgroup.expUnit_mem_of_mem_linearLieAlgebra hz⟩ :=
       Subtype.ext (Units.ext (by rw [hg, one_smul, TauCeti.expUnit_coe]))
     rw [← this, ← one_mul b]
     exact Real.exp_injective hb
@@ -128,7 +127,8 @@ units of a finite-dimensional normed `ℝ`-algebra to the additive group of `ℝ
 `x ↦ χ (exp x)` on the Lie algebra `𝔤` of `G`. -/
 def linearLieDifferential : G.linearLieSubalgebra →ₗ[ℝ] ℝ where
   toFun x := Multiplicative.toAdd
-    (χ ⟨TauCeti.expUnit x, expUnit_mem (Subgroup.mem_linearLieSubalgebra_iff.1 x.property)⟩)
+    (χ ⟨TauCeti.expUnit x, Subgroup.expUnit_mem_of_mem_linearLieAlgebra
+      (Subgroup.mem_linearLieSubalgebra_iff.1 x.property)⟩)
   map_add' x y := by
     have hx := Subgroup.mem_linearLieSubalgebra_iff.1 x.property
     have hy := Subgroup.mem_linearLieSubalgebra_iff.1 y.property
