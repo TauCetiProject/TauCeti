@@ -26,8 +26,9 @@ representation for scalar complex linear ordinary differential equations around 
 
 * **Monic scalar equations** `TauCeti.LinearEquation U n`:
   - On any preconnected open domain `U`, solutions are uniquely determined by their initial `n`-jet
-    (`LinearEquation.IsSolution.eqOn_of_isPreconnected`, `LinearEquation.initialJet_injective`), so
-    `E.solutionSpace` has dimension at most `n`
+    (`LinearEquation.IsSolution.eqOn_of_isPreconnected`,
+    `LinearEquation.initialJet_injective_of_isPreconnected`), so `E.solutionSpace` has dimension at
+    most `n`
     (`LinearEquation.finrank_solutionSpace_le_of_isPreconnected`).
   - On any open disc `(U : Set ℂ) = Metric.eball c r`, the initial-jet map at any point `a ∈ U`
     (not necessarily the disc center `c`) is a `ℂ`-linear equivalence
@@ -108,19 +109,6 @@ theorem IsSolution.eqOn_of_isPreconnected {E : LinearEquation U n} {y₁ y₂ : 
     (funext fun j ↦ hjet j j.isLt)
   exact fun z hz ↦ by simpa using congrFun (heq hz) ⟨0, E.order_pos⟩
 
-/-- On a preconnected open domain, the initial-jet map on `E.solutionSpace` is injective. -/
-theorem initialJet_injective (E : LinearEquation U n) (hU : IsPreconnected (U : Set ℂ)) {a : ℂ}
-    (ha : a ∈ U) : Function.Injective (E.initialJet ha) := by
-  intro f₁ f₂ h
-  have hjet : ∀ j < n, iteratedDeriv j (HolomorphicFunctions.extend f₁.val) a =
-      iteratedDeriv j (HolomorphicFunctions.extend f₂.val) a := fun j hj ↦ by
-    simpa [initialJet_apply] using congrFun h ⟨j, hj⟩
-  have heq := IsSolution.eqOn_of_isPreconnected
-    ((E.mem_solutionSpace f₁.val).mp f₁.property) ((E.mem_solutionSpace f₂.val).mp f₂.property)
-    hU ha hjet
-  apply Subtype.ext; apply Subtype.ext; ext ⟨z, hz⟩
-  simpa [HolomorphicFunctions.extend_apply _ ⟨z, hz⟩] using heq hz
-
 private theorem subsingleton_solutionSpace_of_eq_empty (E : LinearEquation U n)
     (hU_empty : (U : Set ℂ) = ∅) : Subsingleton E.solutionSpace := by
   have : IsEmpty U := Set.isEmpty_coe_sort.mpr hU_empty
@@ -134,7 +122,8 @@ theorem finiteDimensional_solutionSpace_of_isPreconnected (E : LinearEquation U 
   rcases Set.eq_empty_or_nonempty (U : Set ℂ) with hU_empty | ⟨a, ha⟩
   · have : Subsingleton E.solutionSpace := E.subsingleton_solutionSpace_of_eq_empty hU_empty
     exact Module.Finite.of_finite
-  · exact FiniteDimensional.of_injective (E.initialJet ha) (E.initialJet_injective hU ha)
+  · exact FiniteDimensional.of_injective (E.initialJet ha)
+      (E.initialJet_injective_of_isPreconnected hU ha)
 
 /-- On a preconnected open domain, `E.solutionSpace` has dimension at most `n`. -/
 theorem finrank_solutionSpace_le_of_isPreconnected (E : LinearEquation U n)
@@ -143,7 +132,8 @@ theorem finrank_solutionSpace_le_of_isPreconnected (E : LinearEquation U n)
   · have : Subsingleton E.solutionSpace := E.subsingleton_solutionSpace_of_eq_empty hU_empty
     rw [Module.finrank_zero_of_subsingleton]
     exact Nat.zero_le n
-  · simpa using LinearMap.finrank_le_finrank_of_injective (E.initialJet_injective hU ha)
+  · simpa using LinearMap.finrank_le_finrank_of_injective
+      (E.initialJet_injective_of_isPreconnected hU ha)
 
 /-- On any open disc `(U : Set ℂ) = Metric.eball c r`, the initial-jet map `E.initialJet ha` at any
 point `a ∈ U` (not necessarily the disc center `c`) is a `ℂ`-linear equivalence between
@@ -152,7 +142,7 @@ def initialJetEquivOfEqEBall (E : LinearEquation U n) {c a : ℂ} {r : ℝ≥0�
     (hU : (U : Set ℂ) = Metric.eball c r) (ha : a ∈ U) :
     E.solutionSpace ≃ₗ[ℂ] (Fin n → ℂ) :=
   LinearEquiv.ofBijective (E.initialJet ha)
-    ⟨E.initialJet_injective (hU ▸ isPreconnected_eball) ha, by
+    ⟨E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) ha, by
       have ha_eball : a ∈ Metric.eball c r := by rwa [← hU, SetLike.mem_coe]
       have hr : 0 < r := zero_le.trans_lt (Metric.mem_eball.mp ha_eball)
       have hc : c ∈ U := by
@@ -172,11 +162,11 @@ def initialJetEquivOfEqEBall (E : LinearEquation U n) {c a : ℂ} {r : ℝ≥0�
         exact ⟨hv_comp.toSolutionSpace, (hv_comp.initialJet_toSolutionSpace hc).trans hv₀⟩
       let ec : E.solutionSpace ≃ₗ[ℂ] (Fin n → ℂ) :=
         LinearEquiv.ofBijective (E.initialJet hc)
-          ⟨E.initialJet_injective (hU ▸ isPreconnected_eball) hc, hsurj_c⟩
+          ⟨E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) hc, hsurj_c⟩
       have : FiniteDimensional ℂ E.solutionSpace :=
         E.finiteDimensional_solutionSpace_of_isPreconnected (hU ▸ isPreconnected_eball)
       exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ec.finrank_eq).mp
-        (E.initialJet_injective (hU ▸ isPreconnected_eball) ha)⟩
+        (E.initialJet_injective_of_isPreconnected (hU ▸ isPreconnected_eball) ha)⟩
 
 /-- Applying `initialJetEquivOfEqEBall` agrees with `E.initialJet ha`. -/
 @[simp]

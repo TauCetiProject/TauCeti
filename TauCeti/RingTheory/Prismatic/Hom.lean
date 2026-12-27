@@ -20,6 +20,8 @@ lifts.
 
 * `TauCeti.Prism.Hom P Q`: maps of prisms `P → Q`, with `TauCeti.Prism.Hom.id` and
   `TauCeti.Prism.Hom.comp`.
+* `TauCeti.Prism.Hom.ofComp`: maps of `δ`-algebras over a prism are maps of prisms.
+* `TauCeti.Prism.toBaseChange`: the map `(A, I) → (B, I B)` to the extended prism.
 
 ## Main results
 
@@ -28,6 +30,8 @@ lifts.
   `TauCeti.Prism.Hom.map_frobenius`: elementwise compatibility with the ideals, `δ` and the
   Frobenius lifts.
 * `TauCeti.Prism.Hom.map_ideal_eq`: rigidity, `I B = J`.
+* `TauCeti.Prism.Hom.prism_eq_of_toRingHom_eq`: the target prism is determined by the underlying
+  ring homomorphism.
 * `TauCeti.Prism.Hom.comp_frobenius`: maps of prisms commute with the Frobenius lifts.
 
 ## References
@@ -209,6 +213,70 @@ theorem quotientMap_eq_iff (f : Hom P Q) (a : A ⧸ P.ideal) (b : B) :
     Ideal.Quotient.eq, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
   rfl
 
+/-- Two prisms on the same `δ`-ring receiving maps from `(A, I)` with the same underlying ring
+homomorphism are equal: their ideal is `I B`, by rigidity. -/
+theorem prism_eq_of_toRingHom_eq {Q' : Prism p B} (f : Hom P Q) (f' : Hom P Q')
+    (h : f.toRingHom = f'.toRingHom) : Q = Q' := by
+  ext1
+  rw [← f.map_ideal_eq, ← f'.map_ideal_eq, h]
+
+/-- **Maps of `δ`-algebras over a prism are maps of prisms.** Let `(A, I) → (B, J)` and
+`(A, I) → (C, K)` be maps of prisms. A `δ`-map `B → C` compatible with the maps from `A` carries `J`
+into `K`, since `J = I B`. -/
+def ofComp {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C) (hh : IsDeltaMap p h)
+    (hc : h.comp f.toRingHom = g.toRingHom) : Hom Q R where
+  toRingHom := h
+  isDeltaMap := hh
+  map_ideal_le := by rw [← f.map_ideal_eq, Ideal.map_map, hc, g.map_ideal_eq]
+
+@[simp]
+theorem ofComp_toRingHom {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
+    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) :
+    (ofComp f g h hh hc).toRingHom = h :=
+  (rfl)
+
+/-- `ofComp f g h hh hc` acts on elements as `h`. -/
+@[simp]
+theorem ofComp_apply {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
+    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) (x : B) :
+    ofComp f g h hh hc x = h x :=
+  (rfl)
+
+@[simp]
+theorem ofComp_comp {R : Prism p C} (f : Hom P Q) (g : Hom P R) (h : B →+* C)
+    (hh : IsDeltaMap p h) (hc : h.comp f.toRingHom = g.toRingHom) :
+    (ofComp f g h hh hc).comp f = g :=
+  Hom.ext (by rw [comp_toRingHom, ofComp_toRingHom, hc])
+
 end Hom
+
+section BaseChange
+
+variable (P : Prism p A) [Algebra A B] (hf : IsDeltaMap p (algebraMap A B))
+
+/-- The map of prisms `(A, I) → (B, I B)` to the extended prism. -/
+def toBaseChange (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
+    Hom P (P.baseChange hf hB ht) where
+  toRingHom := algebraMap A B
+  isDeltaMap := hf
+  map_ideal_le := (P.baseChange_ideal hf hB ht).ge
+
+@[simp]
+theorem toBaseChange_toRingHom
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) :
+    (P.toBaseChange hf hB ht).toRingHom = algebraMap A B :=
+  (rfl)
+
+/-- The map to the extended prism acts on elements as the structure map of the algebra. -/
+@[simp]
+theorem toBaseChange_apply
+    (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
+    (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) (a : A) :
+    P.toBaseChange hf hB ht a = algebraMap A B a :=
+  (rfl)
+
+end BaseChange
 
 end TauCeti.Prism

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.Cech
-public import TauCeti.RingTheory.Prismatic.Flat
+public import TauCeti.RingTheory.Prismatic.Flat.Basic
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Regular.Flat
 import TauCeti.RingTheory.AdicCompletion.Flat.Reduction
@@ -98,13 +98,14 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   have hcomm : l.comp f.toRingHom = r.comp g.toRingHom :=
     congrArg (φ.comp ·) (includeLeftRingHom_comp_algebraMap (R := A) (A := B) (B := C))
   let i : Hom Q U := ⟨l, hl, hI.ge⟩
-  let j : Hom R U := ⟨r, hc.comp (isDeltaMap_includeRight_tensorProduct hf' hg'), by
-    rw [← g.map_ideal_eq, Ideal.map_map, ← hcomm, hI']
-    exact le_rfl⟩
-  refine ⟨inferInstance, U, i, j, hu, hou, hI', RingHom.ext ?_, RingHom.ext ?_, Hom.ext ?_, hc, ?_⟩
+  let j := Hom.ofComp g (i.comp f) r
+    (hc.comp (isDeltaMap_includeRight_tensorProduct hf' hg'))
+    (hcomm.symm.trans (comp_toRingHom i f).symm)
+  have hj : j.toRingHom = r := ofComp_toRingHom ..
+  refine ⟨inferInstance, U, i, j, hu, hou, hI', RingHom.ext ?_, hj.trans (RingHom.ext ?_),
+    (ofComp_comp ..).symm, hc, ?_⟩
   · exact fun b ↦ (cechLeft_apply f g b).symm
   · exact fun c ↦ (cechRight_apply f g c).symm
-  · exact ((comp_toRingHom i f).trans hcomm).trans (comp_toRingHom j g).symm
   intro E _ _ V hV a b hab
   have := hV.isAdicComplete
   have hfg : J.FG := (Submodule.fg_span_singleton _).sup P.fg_ideal
@@ -113,14 +114,12 @@ theorem exists_bounded_pushout (f : Hom P Q) (g : Hom P R)
   obtain ⟨q, ⟨hq, hqa, hqb⟩, huniq⟩ := existsUnique_tensor_lift hf' hg' hfg hp
     a.isDeltaMap b.isDeltaMap (by
       simpa only [comp_toRingHom, RingHom.algebraMap_toAlgebra] using congrArg toRingHom hab) hle
-  have hqI : U.ideal.map q ≤ V.ideal := by
-    rw [← i.map_ideal_eq, Ideal.map_map, show q.comp i.toRingHom = a.toRingHom from hqa]
-    exact a.map_ideal_le
-  refine ⟨⟨q, hq, hqI⟩, ⟨Hom.ext ?_, Hom.ext ?_⟩, fun t ht ↦ Hom.ext ?_⟩
-  · exact (comp_toRingHom _ _).trans hqa
-  · exact (comp_toRingHom _ _).trans hqb
-  · exact huniq _ ⟨t.isDeltaMap, (comp_toRingHom t i).symm.trans (congrArg toRingHom ht.1),
-      (comp_toRingHom t j).symm.trans (congrArg toRingHom ht.2)⟩
+  refine ⟨Hom.ofComp i a q hq hqa, ⟨ofComp_comp .., Hom.ext ?_⟩, fun t ht ↦ Hom.ext ?_⟩
+  · rw [comp_toRingHom, ofComp_toRingHom, hj]
+    exact hqb
+  · rw [ofComp_toRingHom]
+    exact huniq _ ⟨t.isDeltaMap, (comp_toRingHom t i).symm.trans (congrArg toRingHom ht.1),
+      by rw [← show j.toRingHom = φ.comp includeRight.toRingHom from hj, ← comp_toRingHom, ht.2]⟩
 
 end Hom
 

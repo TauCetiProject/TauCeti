@@ -101,8 +101,10 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
   its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
-* `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
-  `R`-derivations `δ` and `ε`.
+* `Derivation.deRhamLieDeriv_contractLeft_sub_eq_of_sub_eq`: `[L_P, ι_ε] = ι_η` for a
+  `k`-derivation `P` with the Kähler lift condition and an `R`-derivation `ε` whose commutator is
+  an `R`-derivation `η`; `Derivation.deRhamLieDeriv_contractLeft_commutator`: hence
+  `[L_δ, ι_ε] = ι_[δ,ε]` for `R`-derivations `δ` and `ε`.
 
 ## Implementation notes
 
@@ -568,6 +570,31 @@ theorem _root_.Module.Basis.dualDerivation_repr_comm {ι : Type*} {b : Module.Ba
     LinearMap.zero_apply, sub_zero, b.liftKaehlerDifferential_dualDerivation, b.coord_apply] at h
   exact sub_eq_zero.mp h.symm
 
+/-- **Cartan commutator for a lift.** Let `P` be a `k`-derivation of `S` that satisfies the Kähler
+lift condition, for instance a lift of a derivation of `R`, and let `ε` be an `R`-derivation of `S`.
+If the commutator of `P` and `ε` is an `R`-derivation `η`, then the commutator of the Lie derivative
+along `P` and contraction along `ε` is contraction along `η`. -/
+theorem deRhamLieDeriv_contractLeft_sub_eq_of_sub_eq {P : Derivation k S S}
+    {ε η : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hη : ∀ s, P (ε s) - ε (P s) = η s) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    P.deRhamLieDeriv hP
+        (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential x) -
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
+        (P.deRhamLieDeriv hP x) =
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) η.liftKaehlerDifferential x := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => simp [← hη]
+  | mul x y ihx ihy =>
+    simp only [contractLeft_mul, deRhamLieDeriv_mul, map_add, deRhamLieDeriv_involute]
+    rw [← ihx, ← ihy, sub_mul, mul_sub]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add]
+    rw [← ihx, ← ihy]
+    abel
+
 /-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction
 along `ε` is contraction along the commutator `⁅δ, ε⁆`. -/
 theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
@@ -577,18 +604,8 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) ε.liftKaehlerDifferential
         (δ.deRhamLieDeriv (fun r ↦ by simp) x) =
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
-        (⁅δ, ε⁆).liftKaehlerDifferential x := by
-  induction x using TauCeti.KaehlerDeRham.inductionOn with
-  | algebraMap s => simp
-  | ι_D s => simp [Derivation.commutator_apply]
-  | mul x y ihx ihy =>
-    simp only [contractLeft_mul, deRhamLieDeriv_mul, map_add, deRhamLieDeriv_involute]
-    rw [← ihx, ← ihy, sub_mul, mul_sub]
-    abel
-  | add x y ihx ihy =>
-    simp only [map_add]
-    rw [← ihx, ← ihy]
-    abel
+        (⁅δ, ε⁆).liftKaehlerDifferential x :=
+  deRhamLieDeriv_contractLeft_sub_eq_of_sub_eq _ (fun s ↦ (commutator_apply s).symm) x
 
 /-- **Naturality of left contraction on relative de Rham forms**: if `f : A →ₐ[R] B` intertwines
 relative derivations `δA : Derivation R A A` and `δB : Derivation R B B`, then

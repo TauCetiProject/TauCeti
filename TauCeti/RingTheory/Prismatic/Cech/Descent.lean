@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.Cech
-public import TauCeti.RingTheory.Prismatic.Flat
+public import TauCeti.RingTheory.Prismatic.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Prismatic.Bounded.Hom
