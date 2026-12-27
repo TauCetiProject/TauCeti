@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
+public import TauCeti.Algebra.CrossedProduct.Congr
 public import TauCeti.Algebra.CrossedProduct.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Standard-block endomorphisms as a crossed product
@@ -25,6 +27,8 @@ No classification or simplicity hypothesis is needed.
 
 * `TauCeti.FiniteIsocrystal.standardBlockCrossedProductEquiv`: the crossed product of the cyclic
   cocycle with parameter `π^(-s)` is the endomorphism algebra of `D(s,r)`.
+* `TauCeti.FiniteIsocrystal.standardBlockCrossedProductEquivOfAlgEquiv`: the same for a field `F`
+  identified with the field fixed by `σ^r`.
 
 ## References
 
@@ -42,6 +46,8 @@ universe u
 
 variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
   {σ : L ≃ₐ[E] L} {π : L} {hπ : π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r]
+
+section FixedField
 
 variable (τ : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r)))
   (hg : ∀ a, a ∈ Subgroup.zpowers τ) (ho : orderOf τ = r)
@@ -228,5 +234,54 @@ theorem standardBlockCrossedProductEquiv_basis_generator
       standardBlockShift (hπ := hπ) (s := s) hσπ := by
   simpa only [pow_one] using
     standardBlockCrossedProductEquiv_basis_pow τ hg ho hτ b hb hσπ 1 h1
+
+end FixedField
+
+/-! ### The coefficient field up to isomorphism -/
+
+section Transport
+
+variable {F : Type*} [Field F] [Algebra E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
+  (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+  (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x)
+  (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π)
+
+omit [IsGalois E F] [NeZero r] in
+include hφ in
+/-- Transport along `e` carries a generator of `Gal(F/E)` to a generator. -/
+private theorem mem_zpowers_autCongr_symm (ρ) : ρ ∈ Subgroup.zpowers (e.symm.autCongr φ) :=
+  (Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+    e.symm.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hφ)) ρ
+
+/-- **The endomorphism algebra of `D(s,r)` as a cyclic algebra over a given model of the coefficient
+field.** Let `e` identify the field fixed by `σ^r` with a Galois extension `F` of the base field of
+degree `r`, such that a generator `φ` of `Gal(F/E)` becomes `σ`. The crossed product of the cyclic
+cocycle with parameter `π^(-s)` at `φ` is the endomorphism algebra of `D(s,r)`. -/
+def standardBlockCrossedProductEquivOfAlgEquiv :
+    CrossedProduct (TwoCocycle.cyclic hφ b) ≃ₐ[E] End (standardBlock σ hπ s r) :=
+  (CrossedProduct.congr _ (TwoCocycle.cyclic (mem_zpowers_autCongr_symm hφ e) b) e.symm
+      fun x y => (TwoCocycle.cyclic_toFun_autCongr hφ e.symm b x y).symm).trans
+    (standardBlockCrossedProductEquiv _ (mem_zpowers_autCongr_symm hφ e)
+      ((e.symm.autCongr.orderOf_eq φ).trans
+        ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr))
+      (fun x => by simpa [AlgEquiv.autCongr_apply] using hσ x) b hb hσπ)
+
+/-- The comparison sends the coefficient `x ∈ F` to the diagonal endomorphism of `e⁻¹ x`. -/
+@[simp]
+theorem standardBlockCrossedProductEquivOfAlgEquiv_inc (x : F) :
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ hr e hσ b hb hσπ
+        (CrossedProduct.inc _ x) = standardBlockDiagonal hπ s r (e.symm x) := by
+  simp [standardBlockCrossedProductEquivOfAlgEquiv]
+
+/-- The comparison sends the cyclic basis element indexed by `φ^i` to the `i`-th power of the
+inverse shift, for `0 ≤ i < r`. -/
+@[simp]
+theorem standardBlockCrossedProductEquivOfAlgEquiv_basis_pow {i : ℕ} (hi : i < r) :
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ hr e hσ b hb hσπ
+      (CrossedProduct.basis _ (φ ^ i)) = standardBlockShift hσπ ^ i := by
+  rw [standardBlockCrossedProductEquivOfAlgEquiv, AlgEquiv.trans_apply, CrossedProduct.congr_basis,
+    map_pow, standardBlockCrossedProductEquiv_basis_pow _ _ _ _ _ _ _ _ hi]
+
+end Transport
 
 end TauCeti.FiniteIsocrystal

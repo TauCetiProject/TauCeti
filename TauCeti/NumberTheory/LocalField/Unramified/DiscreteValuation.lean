@@ -184,12 +184,16 @@ theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
     (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) :=
   isUniformizer_algebraMap_iff.2 hπ
 
+/-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
+theorem isUniformizer_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
+  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
+  rwa [Valuation.HasExtension.val_algebraMap] at h
+
 /-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) := by
-  have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
-  rw [Valuation.HasExtension.val_algebraMap] at h
-  exact h.discreteNormalization_eq_exp_neg_one
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) :=
+  (isUniformizer_algebraMap_of_irreducible hπ).discreteNormalization_eq_exp_neg_one
 
 /-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
