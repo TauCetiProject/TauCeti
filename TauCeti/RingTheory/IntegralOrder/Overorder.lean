@@ -163,13 +163,11 @@ theorem wellFoundedGT_isOrder [IsNoetherianRing R]
     WellFoundedGT {Γ : Subalgebra R E // IsOrder F Γ} := by
   refine ⟨fun Λ => ?_⟩
   have h := Λ.property.wellFoundedGT_overorder hB
-  have key (Γ : {Γ : Subalgebra R E // Λ.val ≤ Γ ∧ IsOrder F Γ}) :
-      Acc (· > ·) (⟨Γ.val, Γ.property.2⟩ : {Γ : Subalgebra R E // IsOrder F Γ}) := by
-    induction Γ using h.induction with
-    | _ Γ ih =>
-      exact Acc.intro _ fun Γ' hlt =>
-        ih ⟨Γ'.val, Γ.property.1.trans (le_of_lt hlt), Γ'.property⟩ hlt
-  exact key ⟨Λ.val, le_rfl, Λ.property⟩
+  -- forgetting the lower bound is a fibration: an order above an overorder of `Λ` contains `Λ`
+  let f (Γ : {Γ : Subalgebra R E // Λ.val ≤ Γ ∧ IsOrder F Γ}) :
+      {Γ : Subalgebra R E // IsOrder F Γ} := ⟨Γ.val, Γ.property.2⟩
+  exact (h.apply ⟨Λ.val, le_rfl, Λ.property⟩).of_fibration f fun Γ Γ' hlt =>
+    ⟨⟨Γ'.val, Γ.property.1.trans (le_of_lt hlt), Γ'.property⟩, hlt, rfl⟩
 
 /-- Multiplication by `Nat.card G` takes every integral overorder of `R[G]` into `R[G]`,
 where `R` is integrally closed in its fraction field. For infinite `G` this scalar is zero. -/

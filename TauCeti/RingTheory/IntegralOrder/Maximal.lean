@@ -208,9 +208,9 @@ theorem IsOrder.exists_le_isMaximalOrder (hB : (Algebra.regularTraceForm F E).No
     {Λ : Subalgebra R E} (hΛ : IsOrder F Λ) : ∃ Γ, Λ ≤ Γ ∧ IsMaximalOrder F Γ := by
   -- a maximal order among the orders containing `Λ` is a maximal order
   have := wellFoundedGT_isOrder (R := R) hB
-  obtain ⟨⟨Γ, hΓ⟩, hΛΓ, hmax⟩ := exists_maximal_of_wellFoundedGT
-    (fun Γ : {Γ : Subalgebra R E // IsOrder F Γ} => Λ ≤ Γ.val) ⟨⟨Λ, hΛ⟩, le_rfl⟩
-  exact ⟨Γ, hΛΓ, hΓ, fun Γ' hΓ' hle => hmax (y := ⟨Γ', hΓ'⟩) (hΛΓ.trans hle) hle⟩
+  obtain ⟨Γ, hle, hmax⟩ := exists_maximal_ge_of_wellFoundedGT
+    (fun _ : {Γ : Subalgebra R E // IsOrder F Γ} => True) ⟨Λ, hΛ⟩ trivial
+  exact ⟨Γ.val, hle, maximal_true_subtype.mp hmax⟩
 
 omit [Ring E] [Algebra F E] [Algebra R E] [IsScalarTower R F E] in
 variable (R F) in
