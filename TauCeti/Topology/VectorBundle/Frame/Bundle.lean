@@ -197,7 +197,7 @@ theorem mk_inj {x : B} {f f' : (Fin n → 𝕜) ≃L[𝕜] E x} :
   (mk_injective x).eq_iff
 
 /-- A frame is the same as a base point `x` together with an isomorphism `𝕜ⁿ ≃ E x`. -/
-@[expose] def equivSigma : FrameBundle 𝕜 n F E ≃ Σ x, (Fin n → 𝕜) ≃L[𝕜] E x where
+def equivSigma : FrameBundle 𝕜 n F E ≃ Σ x, (Fin n → 𝕜) ≃L[𝕜] E x where
   toFun v := ⟨v.proj, v.frameEquiv⟩
   invFun f := mk f.1 f.2
   left_inv := mk_frameEquiv
