@@ -70,10 +70,10 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 include hTT' in
 /-- **Adjoining one numerator preserves strong noetherianness of the completed localisation**,
 given that the smaller completed localisation is strongly noetherian and that the Laurent
-relation ideal is closed. `T'` is `T` with `t` adjoined, in the splitting form `hsplit`, so
-closedness is asked only when `t` is a genuinely new numerator: if `t ∈ T` then `T' = T` and this
-is invariance under changing the localisation carrier. -/
-theorem isStronglyNoetherian_completion_of_isClosed (ht : t ∈ T')
+relation ideal is closed. `T'` adds to `T` at most the numerator `t`, in the splitting form
+`hsplit`, and closedness is asked only for `t ∉ T`. If `T' = T` this is invariance under changing
+the localisation carrier. -/
+theorem isStronglyNoetherian_completion_of_isClosed
     (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t)
     (hcl : t ∉ T →
       letI := locUniformSpace P T s S hden
@@ -102,12 +102,13 @@ theorem isStronglyNoetherian_completion_of_isClosed (ht : t ∈ T')
   let := isTopologicalRing_locUniformSpace P T' s S' hden'
   let := isHuberRing_locUniformSpace P T' s S' hden'
   have : IsStronglyNoetherian (UniformSpace.Completion S) := hSN
-  by_cases htT : t ∈ T
-  · -- `t` was already a numerator, so `T' = T` and closedness is not needed
-    have hT'T : T' = T :=
-      Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).elim id fun h ↦ h ▸ htT) hTT'
-    subst hT'T
-    exact isStronglyNoetherian_completion_self P T' s S hden S' hden' hSN
+  -- if `T' = T` closedness is not needed; otherwise `t` is a new numerator
+  rcases eq_or_ne T' T with rfl | hne
+  · exact isStronglyNoetherian_completion_self P T' s S hden S' hden' hSN
+  have htT : t ∉ T := fun h ↦ hne <|
+    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).elim id fun e ↦ e ▸ h) hTT'
+  have ht : t ∈ T' := by_contra fun h ↦ hne <|
+    Finset.Subset.antisymm (fun u hu ↦ (hsplit u hu).resolve_right fun e ↦ h (e ▸ hu)) hTT'
   have h₁ : IsOpenQuotientMap
       ⇑(restrictedMvPowerSeriesCompletionEquiv 1 (UniformSpace.Completion S)) :=
     (Homeomorph.mk (restrictedMvPowerSeriesCompletionEquiv 1 (UniformSpace.Completion S)).toEquiv
@@ -131,11 +132,11 @@ theorem isStronglyNoetherian_completion_of_isClosed (ht : t ∈ T')
 include hTT' in
 /-- **Adjoining one numerator preserves strong noetherianness, for a topologically nilpotent
 denominator.** No closedness hypothesis: over a strongly noetherian base the Laurent relation
-ideal is closed of its own accord. Nilpotence is asked only when `t` is a genuinely new
-numerator; if `t ∈ T` then `T' = T` and the statement is the invariance above. This is the form
+ideal is closed of its own accord. Nilpotence is asked only for `t ∉ T`; if `T' = T` the statement
+is the invariance above. This is the form
 the induction over the numerators consumes. -/
 theorem isStronglyNoetherian_completion_of_isTopologicallyNilpotent
-    (hnil : t ∉ T → IsTopologicallyNilpotent s) (ht : t ∈ T')
+    (hnil : t ∉ T → IsTopologicallyNilpotent s)
     (hsplit : ∀ u ∈ T', u ∈ T ∨ u = t)
     (hSN :
       letI := locUniformSpace P T s S hden
@@ -148,7 +149,7 @@ theorem isStronglyNoetherian_completion_of_isTopologicallyNilpotent
     letI := isTopologicalRing_locUniformSpace P T' s S' hden'
     letI := isHuberRing_locUniformSpace P T' s S' hden'
     IsStronglyNoetherian (UniformSpace.Completion S') :=
-  isStronglyNoetherian_completion_of_isClosed P T s t S hden T' S' hden' hTT' ht hsplit
+  isStronglyNoetherian_completion_of_isClosed P T s t S hden T' S' hden' hTT' hsplit
     (fun htT ↦ isClosed_laurentRelationIdeal_of_isStronglyNoetherian P T s t S hden
       (hnil htT) hSN) hSN
 
@@ -192,7 +193,6 @@ private theorem isStronglyNoetherian_completion_union [DecidableEq A]
     exact isStronglyNoetherian_completion_of_isTopologicallyNilpotent P (T ∪ W) s a S
       (hden.mono hTU) (insert a (T ∪ W)) S (hden.mono hV) hUV
       (fun _ ↦ hnil ⟨hTT', fun h ↦ ha.2 (h ha.1)⟩)
-      (Finset.mem_insert_self _ _)
       (fun u hu ↦ (Finset.mem_insert.mp hu).symm.imp id id)
       (ih (T ∪ W) rfl hWsub hTU)
 
