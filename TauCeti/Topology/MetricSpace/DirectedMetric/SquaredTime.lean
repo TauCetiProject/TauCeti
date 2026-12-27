@@ -34,21 +34,17 @@ variable {s t : ℝ}
   rw [squaredTime_def, ite_eq_left h]
 
 /-- Backward travel has value minus infinity. -/
-@[simp] theorem squaredTime_of_lt (h : t < s) : squaredTime s t = ⊥ := by
+@[simp] theorem squaredTime_of_gt (h : t < s) : squaredTime s t = ⊥ := by
   rw [squaredTime_def, ite_eq_right h.not_ge]
-
-/-- Standing still has zero cost. -/
-@[simp] theorem squaredTime_self (s : ℝ) : squaredTime s s = 0 := by
-  simp
 
 /-- Squared elapsed time is a negative directed metric on the real line. -/
 theorem isNegativeDirectedMetric_squaredTime : IsNegativeDirectedMetric squaredTime where
-  self := squaredTime_self
+  self s := by simp
   ne_top s t := by
     rcases le_or_gt s t with h | h
     · rw [squaredTime_of_le h]
       exact EReal.coe_ne_top _
-    · rw [squaredTime_of_lt h]
+    · rw [squaredTime_of_gt h]
       exact bot_ne_top
   triangle s r t := by
     rcases le_or_gt s r with h | h
