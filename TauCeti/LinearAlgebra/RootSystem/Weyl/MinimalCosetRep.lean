@@ -69,8 +69,6 @@ system of a maximal torus.
   `TauCeti.inversions_eq_setOf_isPos_and_root'_neg_iff`:
   this element is characterized by carrying the weight, or coweight, into the dominant chamber
   without inverting a root orthogonal to it.
-* `TauCeti.isPos_weylGroupToPerm_iff_of_forall_mem_inversions`: an element inverting no root
-  orthogonal to a coweight preserves the sign of these roots.
 * `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_add_length_of_mem_openDominantChamber` and
   `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_of_neg_mem_openDominantChamber`: the index
   counts for `X` in the open dominant and antidominant chambers.
@@ -261,19 +259,6 @@ theorem inversions_eq_setOf_isPos_and_root'_neg_iff {w : P.weylGroup} {x : N} :
     ← P.flip.flip_root', RootPairing.flip_flip] using
     inversions_eq_setOf_isPos_and_coroot'_neg_iff (b := b.flip) (w := P.weylGroupFlipEquiv w)
       (x := x)
-
-omit [Finite ι] [P.IsCrystallographic] in
-/-- If no inversion of `w` is orthogonal to the coweight `x`, then `w` preserves the sign of the
-roots orthogonal to `x`. -/
-theorem isPos_weylGroupToPerm_iff_of_forall_mem_inversions {w : P.weylGroup} {x : N}
-    (hw : ∀ i ∈ inversions P b w, P.root' i x ≠ 0) {i : ι} (hi : P.root' i x = 0) :
-    b.IsPos (P.weylGroupToPerm w i) ↔ b.IsPos i := by
-  let := P.indexNeg
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> by_contra h'
-  · refine hw (-i) ((mem_inversions P b w (-i)).mpr ⟨(Base.IsPos.neg_iff_not b i).mpr h', ?_⟩) ?_
-    · rwa [P.weylGroupToPerm_neg, Base.IsPos.neg_iff_not, not_not]
-    · rw [P.indexNeg_neg, root'_reflectionPerm_self, LinearMap.neg_apply, hi, neg_zero]
-  · exact hw i ((mem_inversions P b w i).mpr ⟨h, h'⟩) hi
 
 variable (P b) in
 /-- **For every coweight `x` there is a unique Weyl-group element whose inversions are the positive

@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The coinvariant kernel of representations
@@ -710,16 +711,11 @@ theorem _root_.LinearIndependent.exists_sub_mem_span_image_of_sum_pow_mem {k V X
       Submodule.span k (v '' s) ⊔ D := by
     rw [Submodule.span_le]
     rintro _ ⟨_, ⟨y, hy, i, rfl⟩, rfl⟩
-    have hvy := Submodule.mem_sup_left (T := D)
-      (Submodule.subset_span (R := k) (Set.mem_image_of_mem v hy))
-    induction i with
-    | zero => simpa using hvy
-    | succ i ih =>
-      rw [add_comm, zpow_add, zpow_one, Equiv.Perm.mul_apply]
-      exact (Submodule.sub_mem_iff_left _ ih).mp (hD _)
-    | pred i ih =>
-      refine (Submodule.sub_mem_iff_right _ ?_).mp (hD ((g ^ (-(i : ℤ) - 1)) y))
-      rwa [← Equiv.Perm.mul_apply, ← zpow_one_add, add_sub_cancel]
+    refine (Equiv.Perm.zpow_apply_iff_of_apply_iff g
+      (P := fun x ↦ v x ∈ Submodule.span k (v '' s) ⊔ D)
+      (fun x ↦ ⟨fun h ↦ (Submodule.sub_mem_iff_right _ h).mp (hD x),
+        fun h ↦ (Submodule.sub_mem_iff_left _ h).mp (hD x)⟩) i y).mpr ?_
+    exact Submodule.mem_sup_left (Submodule.subset_span (Set.mem_image_of_mem v hy))
   obtain ⟨a, ha, _, ⟨u, hu, rfl⟩, hau⟩ := Submodule.mem_sup.mp (hle hqz)
   refine ⟨z + u, add_mem hz hu, ?_⟩
   convert ha using 1

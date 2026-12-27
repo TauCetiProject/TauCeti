@@ -16,7 +16,6 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
@@ -69,7 +68,8 @@ datum, that is, the action for the quasi-split inner form.
   differences `σ y - y`.
 * `RootPairing.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers`: if `Γ` acts through the powers
   of `φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `π₁` differ by some
-  `φ z - z`.
+  `φ z - z`. `RootPairing.hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan` is the same criterion
+  for representatives in `N`.
 * `RootPairing.one_tmul_sub_one_tmul_mem_displacementSubgroup`: in that case, if `x^♯ = y^♯`, then
   `x` and `y` agree modulo `ℤΦ^∨ + (1 - φ) V` in `V = S ⊗ N`.
 * `RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`: a criterion for `x` and `y` with
@@ -179,25 +179,18 @@ theorem hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers {φ : Γ}
       (by rw [← fundamentalGroupRepresentation_comp, MonoidHom.id_comp]) hφ]
   simp only [LinearMap.mem_range, LinearMap.sub_apply, LinearMap.id_apply]
 
-variable {P} in
-/-- If the `k`-th power of the automorphism `g` permutes the roots trivially, it fixes every
-cocharacter `z` which it moves by an element of the coroot lattice. -/
-theorem pow_coweightEquiv_symm_apply_eq_self [Finite ι] {g : P.Aut} {k : ℕ}
-    (hg : g.indexEquiv ^ k = 1) {z : N}
-    (hz : ((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ k) z - z ∈ P.corootSpan ℤ) :
-    ((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ k) z = z := by
-  have hroot (l : ℕ) (i : ι) : P.root' ((g.indexEquiv ^ l) i)
-      (((g.coweightEquiv.symm : N →ₗ[ℤ] N) ^ l) z) = P.root' i z := by
-    induction l with
-    | zero => simp
-    | succ l ih =>
-      rw [pow_succ', pow_succ', Equiv.Perm.mul_apply, mul_apply_eq_comp,
-        LinearEquiv.coe_toLinearMap, RootPairing.Equiv.root'_coweightEquiv_symm_apply,
-        _root_.Equiv.symm_apply_apply, ih]
-  refine sub_eq_zero.mp <| P.flip.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero hz fun i ↦ ?_
-  have h := hroot k i
-  rw [hg, Equiv.Perm.one_apply] at h
-  rw [flip_coroot', map_sub, h, sub_self]
+/-- **Equality of integral Hodge invariants on the cocharacter lattice.** If `Γ` acts through the
+powers of `φ`, then `x^♯ = y^♯` exactly when `x - y` differs from some `φ z - z` by an element of
+the coroot lattice. -/
+theorem hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan {φ : Γ}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {x y : N} :
+    P.hodgeSharp μ x = P.hodgeSharp μ y ↔
+      ∃ z, x - y - ((μ φ).coweightEquiv.symm z - z) ∈ P.corootSpan ℤ := by
+  rw [P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ,
+    (Submodule.Quotient.mk_surjective _).exists]
+  refine exists_congr fun z ↦ ?_
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq]
 
 variable {P μ} in
 /-- **Descent of the Kottwitz class to a Levi subgroup.** Let `Γ` act through the powers of a based
@@ -228,10 +221,7 @@ theorem Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq [Finite ι] {b : P.Base
   rw [hcoe] at hxy ⊢
   have hJ : J ⊆ {i | ∃ j ∈ J, g.SameCycle j i} := fun j hj ↦ ⟨j, hj, .refl g j⟩
   replace hxy : _ ∈ QJ := Submodule.span_mono (Set.image_mono hJ) hxy
-  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp h
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq] at hz
+  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan μ hφ).mp h
   -- Pass to a multiple `k` of `n` for which `δᵏ` permutes the roots trivially.
   obtain ⟨m, hm, hφm⟩ := isOfFinOrder_iff_pow_eq_one.mp (isOfFinOrder_of_finite (μ φ).indexEquiv)
   have hsumk := Module.End.sum_range_mul_pow_apply_mem hTQJ hxy m
@@ -242,7 +232,7 @@ theorem Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq [Finite ι] {b : P.Base
   have hsum : ∑ i ∈ Finset.range (n * m), (T ^ i) (T z - z) = (T ^ (n * m)) z - z := by
     simpa [LinearMap.sum_apply] using congr($(geom_sum_mul T (n * m)) z)
   simp_rw [map_sub _ (x - y), Finset.sum_sub_distrib, hsum] at hQ
-  have hfix : (T ^ (n * m)) z = z := pow_coweightEquiv_symm_apply_eq_self
+  have hfix : (T ^ (n * m)) z = z := Equiv.pow_coweightEquiv_symm_apply_eq_self
     (by rw [mul_comm, pow_mul, hφm, one_pow]) <| by
       have hle : QJ ≤ P.corootSpan ℤ := Submodule.span_mono <| by
         rintro _ ⟨j, -, rfl⟩
@@ -269,10 +259,7 @@ theorem one_tmul_sub_one_tmul_mem_displacementSubgroup (S : Type*) [CommRing S] 
     (J : Set ι) {x y : N} (hxy : P.hodgeSharp μ x = P.hodgeSharp μ y) :
     (1 : S) ⊗ₜ[ℤ] x - (1 : S) ⊗ₜ[ℤ] y ∈ (P.flip.baseChange S).displacementSubgroup
       (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J := by
-  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp hxy
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq] at hz
+  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan μ hφ).mp hxy
   have h₁ : (1 : S) ⊗ₜ[ℤ] _ ∈ (P.flip.baseChange S).displacementSubgroup
       (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J :=
     mem_displacementSubgroup_of_mem_rootSpan (mem_rootSpan_baseChange_iff.mpr ⟨_, hz, rfl⟩)

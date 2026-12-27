@@ -62,8 +62,9 @@ fixed by that element.
   the finite part of `w`, if `σ` is conjugation by `δ`.
 * `RootPairing.twistedNorm_apply_zero_sub_sum_mem_corootSpan`: the translation part of a twisted
   norm of `w` is, modulo `ℤΦ^∨`, the sum of the translates of the translation part of `w`.
-* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: if a twisted norm of `w` is the
-  translation by a dominant `y`, then `y` is fixed by the linear part of `w` and by Frobenius.
+* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: if the twisted norm of `w` for
+  an admissible exponent is the translation by a dominant `y`, then `y` is fixed by the linear part
+  of `w` and by Frobenius.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
   elements.
@@ -156,8 +157,9 @@ theorem twistedNorm_apply_zero_sub_sum_mem_corootSpan
     abel
 
 /-- **The linear part of an element with dominant norm.** Let `σ` be conjugation by the based
-automorphism `δ`. If a twisted norm of `w` is the translation by a dominant cocharacter `y`, then
-`δ` fixes `y`, and so does the linear part of `w`. -/
+automorphism `δ`. Let `n` be an admissible exponent for `w`, that is, `n ≠ 0` and `σⁿ w = w`, and
+the `n`-th twisted norm of `w` is a translation. If this translation is by a dominant cocharacter
+`y`, then `δ` fixes `y`, and so does the linear part of `w`. -/
 theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq [Finite ι]
     {b : P.Base} {δ : P.Aut} {y : N}
     (hδ : δ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
@@ -166,9 +168,8 @@ theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq [
     δ.coweightEquiv.symm y = y ∧ w.val.linear y = y := by
   have hnorm := twistedNorm_eq_cocharacterTranslation h
   -- `w` conjugates the image of the norm under `σ` to the norm.
-  have hw : w * σ (σ.twistedNorm n w) * w⁻¹ = σ.twistedNorm n w := by
-    rw [← MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_succ', h.isPeriodicPt.eq,
-      mul_inv_cancel_right]
+  have hw : w * σ (σ.twistedNorm n w) * w⁻¹ = σ.twistedNorm n w :=
+    mul_inv_eq_iff_eq_mul.mpr (σ.semiconjBy_twistedNorm h.isPeriodicPt.eq).eq
   have hlin : w.val.linear (δ.coweightEquiv.symm y) = y := by
     have hσn : σ (P.cocharacterTranslation (.ofAdd y)) =
         P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)) :=
@@ -273,9 +274,9 @@ theorem dominantNewtonPoint_eq_tmul {n : ℕ} {x : N}
     b.dominantNewtonPoint σ w = (n : ℚ)⁻¹ ⊗ₜ P.flip.dominantRepresentative b.flip x :=
   b.dominantNewtonPoint_eq_tmul_of_newtonPoint_eq (by simp) h.newtonPoint_eq
 
-/-- If the `n`-th twisted norms of `v` and `w` are the translations by `x` and `y`, the dominant
-Newton points of `v` and `w` agree exactly when the Weyl orbits of `x` and `y` have the same
-dominant element. -/
+/-- Let `n` be an admissible exponent for both `v` and `w`: `n ≠ 0`, `σⁿ` fixes `v` and `w`, and
+their `n`-th twisted norms are the translations by some `x` and `y`. The dominant Newton points of
+`v` and `w` agree exactly when the Weyl orbits of `x` and `y` have the same dominant element. -/
 theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeylGroup} {n : ℕ}
     {x y : N} (hv : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ v n x)
     (hw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y) :

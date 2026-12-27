@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Restrict
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 
 /-!
 # The root pairing of a standard Levi subgroup
@@ -22,6 +25,10 @@ root pairing (`RootPairing.Base.leviBase`), and a root of `M_J` is positive for 
 is positive for `b`. An automorphism of `P` which permutes the roots of `M_J` restricts to an
 automorphism of the root pairing of `M_J` (`RootPairing.Base.leviAut`).
 
+The construction restricts `P` to a reflection-stable set of roots (`RootPairing.restrictIdx`). It
+and its lemmas follow the root pairing of the indivisible roots, `RootPairing.indivisible` in
+`TauCeti.LinearAlgebra.RootSystem.Indivisible`.
+
 ## Main definitions
 
 * `RootPairing.Base.leviPairing`: the root pairing of `M_J`.
@@ -31,6 +38,11 @@ automorphism of the root pairing of `M_J` (`RootPairing.Base.leviAut`).
 ## Main results
 
 * `RootPairing.Base.isPos_leviBase_iff`: positivity for `J` is positivity for `b`.
+* `RootPairing.Base.corootSpan_leviPairing` and
+  `RootPairing.Base.closure_range_coreflection_leviPairing`: the coroot lattice of `M_J` is spanned
+  by the simple coroots of `J`, and its coreflections generate the same group as those of `J`.
+* `RootPairing.Base.leviAut_mul`, `RootPairing.Base.leviAut_pow`, `RootPairing.Base.leviAut_inv`:
+  restriction is compatible with the group operations.
 * `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism restricts to a based one.
 
 ## References
@@ -48,77 +60,67 @@ namespace RootPairing.Base
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} (b : P.Base) (J : Set b.support)
 
-/-- The reflection in a root of the Levi subgroup of `J` permutes the roots of this subgroup. -/
-theorem reflectionPerm_mem_leviRoots_iff {i : ι} (hi : i ∈ leviRoots P b J) (j : ι) :
-    P.reflectionPerm i j ∈ leviRoots P b J ↔ j ∈ leviRoots P b J := by
-  rw [mem_leviRoots] at hi
-  rw [mem_leviRoots, mem_leviRoots, root_reflectionPerm, reflection_apply_root]
-  exact Submodule.sub_mem_iff_left _ (Submodule.smul_mem _ _ hi)
-
 /-- **The root pairing of the standard Levi subgroup** of a set `J` of simple roots: the root
 pairing on the same weight and coweight spaces, with the same pairing, whose roots are the roots in
 the span of `J` and whose coroots are their coroots. -/
-def leviPairing : RootPairing (leviRoots P b J) R M N where
-  toLinearMap := P.toLinearMap
-  root := (Embedding.subtype _).trans P.root
-  coroot := (Embedding.subtype _).trans P.coroot
-  root_coroot_two i := P.root_coroot_two i
-  reflectionPerm i := Equiv.Perm.subtypePerm (P.reflectionPerm i)
-    (b.reflectionPerm_mem_leviRoots_iff J i.property)
-  reflectionPerm_root i j := P.reflectionPerm_root i j
-  reflectionPerm_coroot i j := P.reflectionPerm_coroot i j
+def leviPairing : RootPairing (leviRoots P b J) R M N :=
+  P.restrictIdx (· ∈ leviRoots P b J) fun _ ↦ reflectionPerm_mem_leviRoots_iff
 
 @[simp]
 theorem leviPairing_toLinearMap : (b.leviPairing J).toLinearMap = P.toLinearMap :=
-  (rfl)
+  P.restrictIdx_toLinearMap _ _
 
 @[simp]
 theorem leviPairing_root (i : leviRoots P b J) : (b.leviPairing J).root i = P.root i :=
-  (rfl)
+  P.restrictIdx_root _ _ i
 
 @[simp]
 theorem leviPairing_coroot (i : leviRoots P b J) : (b.leviPairing J).coroot i = P.coroot i :=
-  (rfl)
+  P.restrictIdx_coroot _ _ i
 
 @[simp]
 theorem coe_leviPairing_reflectionPerm (i j : leviRoots P b J) :
     ((b.leviPairing J).reflectionPerm i j : ι) = P.reflectionPerm i j :=
-  (rfl)
+  P.coe_restrictIdx_reflectionPerm _ _ i j
 
 @[simp]
 theorem leviPairing_pairing (i j : leviRoots P b J) :
     (b.leviPairing J).pairing i j = P.pairing i j :=
-  (rfl)
+  P.restrictIdx_pairing _ _ i j
 
 @[simp]
 theorem leviPairing_root' (i : leviRoots P b J) : (b.leviPairing J).root' i = P.root' i :=
-  (rfl)
+  P.restrictIdx_root' _ _ i
 
 @[simp]
 theorem leviPairing_coroot' (i : leviRoots P b J) : (b.leviPairing J).coroot' i = P.coroot' i :=
-  (rfl)
+  P.restrictIdx_coroot' _ _ i
 
 @[simp]
 theorem leviPairing_reflection (i : leviRoots P b J) :
-    (b.leviPairing J).reflection i = P.reflection i := by
-  ext x
-  simp [reflection_apply]
+    (b.leviPairing J).reflection i = P.reflection i :=
+  P.restrictIdx_reflection _ _ i
 
 @[simp]
 theorem leviPairing_coreflection (i : leviRoots P b J) :
-    (b.leviPairing J).coreflection i = P.coreflection i := by
-  ext x
-  simp [coreflection_apply]
+    (b.leviPairing J).coreflection i = P.coreflection i :=
+  P.restrictIdx_coreflection _ _ i
 
 instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
     (b.leviPairing J).IsValuedIn S :=
-  ⟨fun i j ↦ by simpa using P.exists_value (S := S) i j⟩
+  inferInstanceAs ((P.restrictIdx _ _).IsValuedIn S)
+
+@[simp]
+theorem leviPairing_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
+    (i j : leviRoots P b J) : (b.leviPairing J).pairingIn S i j = P.pairingIn S i j :=
+  P.restrictIdx_pairingIn _ _ i j
 
 instance [P.IsReduced] : (b.leviPairing J).IsReduced :=
-  ⟨fun i j hij ↦ IsReduced.eq_or_eq_neg (P := P) i j hij⟩
+  inferInstanceAs (P.restrictIdx _ _).IsReduced
 
-instance [P.flip.IsReduced] : (b.leviPairing J).flip.IsReduced :=
-  ⟨fun i j hij ↦ IsReduced.eq_or_eq_neg (P := P.flip) i j hij⟩
+instance [P.flip.IsReduced] : (b.leviPairing J).flip.IsReduced := by
+  rw [leviPairing, restrictIdx_flip]
+  infer_instance
 
 /-! ### The base `J` -/
 
@@ -145,7 +147,7 @@ private theorem root_mem_or_neg_mem_closure_of_mem_leviRoots {i : ι} (hi : i �
   let := P.indexNeg
   refine (IsPos.or_neg b i).imp (root_mem_closure_of_isPos_of_mem_leviRoots · hi) fun h ↦ ?_
   have h' := root_mem_closure_of_isPos_of_mem_leviRoots h (J := J) <|
-    (b.reflectionPerm_mem_leviRoots_iff J hi i).mpr hi
+    (reflectionPerm_mem_leviRoots_iff hi i).mpr hi
   simpa using h'
 
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic]
@@ -164,8 +166,9 @@ noncomputable def leviBase : (b.leviPairing J).Base where
     rw [← b.image_coe_preimage_leviRoots J] at h
     rwa [Finite.coe_toFinset]
   coroot_mem_or_neg_mem i := by
+    have := Fintype.ofFinite ι
     have h := root_mem_or_neg_mem_closure_of_mem_leviRoots (b := b.flip) (J := J)
-      ((leviRoots_flip P b J).ge i.property)
+      ((P.leviRoots_flip b J).ge i.property)
     rw [Finite.coe_toFinset]
     exact (b.image_coe_preimage_leviRoots J P.coroot).symm ▸ h
 
@@ -193,6 +196,21 @@ theorem isPos_leviBase_iff (i : leviRoots P b J) : (b.leviBase J).IsPos i ↔ b.
   refine ⟨fun h ↦ b.isPos_iff_root_mem_closure.mpr (AddSubmonoid.closure_mono ?_ h),
     fun h ↦ root_mem_closure_of_isPos_of_mem_leviRoots h i.property⟩
   exact image_mono (image_subset_iff.mpr fun j _ ↦ j.property)
+
+/-- The coroot lattice of the Levi subgroup of `J` is spanned by the simple coroots of `J`. -/
+theorem corootSpan_leviPairing :
+    (b.leviPairing J).corootSpan ℤ = Submodule.span ℤ (P.coroot '' (Subtype.val '' J)) := by
+  rw [← b.image_coe_support_leviBase J, image_image]
+  simpa using (b.leviBase J).span_int_coroot_support.symm
+
+/-- The coreflections of the Levi subgroup of `J` generate the same group as the simple
+coreflections of `J`. -/
+theorem closure_range_coreflection_leviPairing :
+    Subgroup.closure (range (b.leviPairing J).coreflection) =
+      Subgroup.closure (P.coreflection '' (Subtype.val '' J)) := by
+  rw [← (b.leviBase J).closure_range_coreflection_support, ← b.image_coe_support_leviBase J,
+    image_image, image_eq_range]
+  simp
 
 end Base
 
@@ -231,6 +249,42 @@ theorem coe_leviAut_indexEquiv (i : leviRoots P b J) :
 theorem coe_leviAut_indexEquiv_symm (i : leviRoots P b J) :
     ((leviAut hδ).indexEquiv.symm i : ι) = δ.indexEquiv.symm i :=
   (rfl)
+
+private theorem weightHom_leviAut :
+    Equiv.weightHom _ (leviAut hδ) = Equiv.weightHom P δ := by
+  rw [Equiv.weightHom_apply, weightEquiv_leviAut, Equiv.weightHom_apply]
+
+variable (b J) in
+/-- The identity restricts to the identity. -/
+@[simp]
+theorem leviAut_one : leviAut (b := b) (J := J) (δ := 1) (fun _ ↦ by simp) = 1 :=
+  Equiv.weightHom_injective _ <| by rw [weightHom_leviAut, map_one, map_one]
+
+/-- Restriction to the Levi subgroup is multiplicative. -/
+theorem leviAut_mul {ε : P.Aut} (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
+    leviAut hδ * leviAut hε = leviAut (δ := δ * ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
+  Equiv.weightHom_injective _ <| by
+    rw [map_mul, weightHom_leviAut, weightHom_leviAut, weightHom_leviAut, map_mul]
+
+/-- Restriction to the Levi subgroup is compatible with powers. -/
+theorem leviAut_pow (n : ℕ) :
+    leviAut hδ ^ n = leviAut (δ := δ ^ n) fun i ↦ by
+      simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ n i :=
+  Equiv.weightHom_injective _ <| by
+    rw [map_pow, weightHom_leviAut, weightHom_leviAut, map_pow]
+
+/-- Restriction to the Levi subgroup is compatible with inverses. -/
+theorem leviAut_inv :
+    (leviAut hδ)⁻¹ = leviAut (δ := δ⁻¹) fun i ↦ by
+      simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ (-1) i :=
+  Equiv.weightHom_injective _ <| by
+    rw [map_inv, weightHom_leviAut, weightHom_leviAut, map_inv]
+
+/-- An automorphism of finite order restricts to one of finite order. -/
+theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) := by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
+  simp only [leviAut_pow, h, leviAut_one]
 
 /-- **A based automorphism restricts to a based automorphism of the Levi subgroup.** -/
 theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]

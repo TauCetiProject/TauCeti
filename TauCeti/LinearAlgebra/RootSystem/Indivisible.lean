@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Base.Exists
 public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
+public import TauCeti.LinearAlgebra.RootSystem.Restrict
 import TauCeti.LinearAlgebra.RootSystem.Height
 
 /-!
@@ -126,52 +127,44 @@ theorem isIndivisible_of_isReduced [CharZero R] [HasUniqueDiv M] [P.IsReduced] (
 /-- The **indivisible subsystem** of a root pairing: the root pairing on the same weight and
 coweight spaces, with the same pairing, whose roots are the indivisible roots and whose coroots are
 their coroots. -/
-def indivisible : RootPairing {i // P.IsIndivisible i} R M N where
-  toLinearMap := P.toLinearMap
-  root := (Embedding.subtype _).trans P.root
-  coroot := (Embedding.subtype _).trans P.coroot
-  root_coroot_two i := P.root_coroot_two i
-  reflectionPerm i := Equiv.Perm.subtypePerm (P.reflectionPerm i) fun j ↦
-    P.isIndivisible_reflectionPerm_iff i j
-  reflectionPerm_root i j := P.reflectionPerm_root i j
-  reflectionPerm_coroot i j := P.reflectionPerm_coroot i j
+def indivisible : RootPairing {i // P.IsIndivisible i} R M N :=
+  P.restrictIdx P.IsIndivisible fun i _ ↦ P.isIndivisible_reflectionPerm_iff i
 
 @[simp]
 theorem indivisible_toLinearMap : P.indivisible.toLinearMap = P.toLinearMap :=
-  (rfl)
+  P.restrictIdx_toLinearMap _ _
 
 @[simp]
 theorem indivisible_root (i : {i // P.IsIndivisible i}) : P.indivisible.root i = P.root i :=
-  (rfl)
+  P.restrictIdx_root _ _ i
 
 @[simp]
 theorem indivisible_coroot (i : {i // P.IsIndivisible i}) : P.indivisible.coroot i = P.coroot i :=
-  (rfl)
+  P.restrictIdx_coroot _ _ i
 
 @[simp]
 theorem coe_indivisible_reflectionPerm (i j : {i // P.IsIndivisible i}) :
     (P.indivisible.reflectionPerm i j : ι) = P.reflectionPerm i j :=
-  (rfl)
+  P.coe_restrictIdx_reflectionPerm _ _ i j
 
 @[simp]
 theorem indivisible_pairing (i j : {i // P.IsIndivisible i}) :
     P.indivisible.pairing i j = P.pairing i j :=
-  (rfl)
+  P.restrictIdx_pairing _ _ i j
 
 @[simp]
 theorem indivisible_reflection (i : {i // P.IsIndivisible i}) :
-    P.indivisible.reflection i = P.reflection i := by
-  ext x
-  simp [reflection_apply, coroot']
+    P.indivisible.reflection i = P.reflection i :=
+  P.restrictIdx_reflection _ _ i
 
 instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
     P.indivisible.IsValuedIn S :=
-  ⟨fun i j ↦ by simpa using P.exists_value (S := S) i j⟩
+  inferInstanceAs ((P.restrictIdx _ _).IsValuedIn S)
 
 @[simp]
 theorem indivisible_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
     (i j : {i // P.IsIndivisible i}) : P.indivisible.pairingIn S i j = P.pairingIn S i j :=
-  (rfl)
+  P.restrictIdx_pairingIn _ _ i j
 
 variable {P} in
 /-- When every root is indivisible, a function of the indices has the same image on a set of indices

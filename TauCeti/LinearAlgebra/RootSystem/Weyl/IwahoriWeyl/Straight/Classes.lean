@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Pairing
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.BasicClass
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Face
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 
 /-!
 # Straight classes are determined by the Newton point and the Kottwitz class
@@ -27,22 +28,29 @@ For the classes on whose Newton point all roots vanish, this is
 length-zero elements, which the Kottwitz class classifies. The general case is reduced to this one
 for the centralizer of the Newton point.
 
-* Some twisted norm of a straight element `w` is the translation by a cocharacter `x`. Let `y` be
-  the dominant element of the Weyl orbit of `x`, and let `J` be the set of simple roots vanishing on
-  `y`. Then `w` is `σ`-conjugate to an element of the Iwahori–Weyl group `N ⋊ W_J` of the Levi
+An exponent `n ≠ 0` is *admissible* for an element `w` of `N ⋊ W` if `σⁿ w = w` and the `n`-th
+twisted norm `w · σ w ⋯ σ^(n-1) w` is a translation (`MonoidHom.IsNormTranslation`). All the twisted
+norms below are for admissible exponents, and two elements are compared at a common admissible
+exponent.
+
+* A straight element `w` has an admissible exponent. Let its norm be the translation by `x`. Let `y`
+  be the dominant element of the Weyl orbit of `x`, and let `J` be the set of simple roots vanishing
+  on `y`. Then `w` is `σ`-conjugate to an element of the Iwahori–Weyl group `N ⋊ W_J` of the Levi
   subgroup `M_J`, of length zero for `M_J`. Here the conjugating element is the element `v` of `W`
   with `v x = y` which inverts no root vanishing on `x`, and the length is zero because a straight
   element does not shift the fundamental alcove along the roots vanishing on `x`.
-* If two such elements have the same twisted norm, their Kottwitz classes for `M_J` agree as soon as
-  those for `P` do (`RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`), because `δ`
-  permutes the simple coroots. So they are `σ`-conjugate in `N ⋊ W_J`.
+* If two such elements have the same twisted norm for a common admissible exponent, their Kottwitz
+  classes for `M_J` agree as soon as those for `P` do
+  (`RootPairing.Base.exists_sub_mem_span_coroot_of_hodgeSharp_eq`), because `δ` permutes the simple
+  coroots. So they are `σ`-conjugate in `N ⋊ W_J`.
 
 ## Main results
 
 * `RootPairing.Base.exists_leviInclusion_eq_of_isStraight`: the normal form of a straight element in
   the centralizer of its dominant Newton point.
 * `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: the conjugacy of two length-zero elements
-  of a Levi subgroup with the same twisted norm and the same Kottwitz class.
+  of a Levi subgroup with the same twisted norm, for a common admissible exponent, and the same
+  Kottwitz class.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_isStraight`: **two straight elements are
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
 * `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
@@ -77,9 +85,9 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 variable [Finite ι] [Free ℤ N] [Module.Finite ℤ N]
 
 omit [Free ℤ N] [Module.Finite ℤ N] in
-/-- Let the `n`-th twisted norm of `w` be the translation by `x`, and let `v` be the element of `W`
-whose inversions are the positive roots which are negative on `x`. Then `σⁿ` fixes `v`, because it
-fixes the norm and `x` determines `v`. -/
+/-- Let `n` be an admissible exponent for `w`, with twisted norm the translation by `x`, and let `v`
+be the element of `W` whose inversions are the positive roots which are negative on `x`. Then `σⁿ`
+fixes `v`, because it fixes `w`, hence the norm, and `x` determines `v`. -/
 private theorem isPeriodicPt_weylGroupToExtendedAffine (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) {v : P.weylGroup}
@@ -91,23 +99,18 @@ private theorem isPeriodicPt_weylGroupToExtendedAffine (hδ : δ ∈ b.basedAut)
     rw [h.isPeriodicPt.eq, twistedNorm_eq_cocharacterTranslation h, hiter] at hnorm
     simpa using congr(($hnorm).val 0)
   let η : b.basedAut := ⟨δ ^ n, pow_mem hδ n⟩
-  have hηv : b.conjWeylGroup η v = v := by
-    refine (existsUnique_inversions_eq_setOf_isPos_and_root'_neg P b x).unique ?_ hv
-    rw [inversions_conjWeylGroup, hv]
-    ext i
-    obtain ⟨i, rfl⟩ := (δ ^ n).indexEquiv.surjective i
-    have hroot := Equiv.root'_coweightEquiv_symm_apply (δ ^ n) ((δ ^ n).indexEquiv i) x
-    rw [hx, _root_.Equiv.symm_apply_apply] at hroot
-    rw [(δ ^ n).indexEquiv.injective.mem_set_image, mem_ofPred, mem_ofPred, hroot,
-      b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp η.property)]
+  have hηv : b.conjWeylGroup η v = v := Subtype.ext <| by
+    rw [coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul]
+    exact (commute_of_inversions_eq_setOf_isPos_and_root'_neg hv η.property hx).symm
   rw [IsPeriodicPt, IsFixedPt, hiter]
   exact (P.weylGroupToExtendedAffine_conjWeylGroup η v).symm.trans (congrArg _ hηv)
 
 /-- **Normal form of a straight element.** Let `σ` be conjugation by the based automorphism `δ`, let
-`w` be straight, and let its `n`-th twisted norm be the translation by `x`, with dominant
-representative `y`. Then `w` is `σ`-conjugate to an element `f` of the Iwahori–Weyl group of the
-centralizer of `y` which does not move the fundamental alcove of that Levi subgroup, and the `n`-th
-twisted norm of `f` is the translation by `y`. -/
+`w` be straight, and let `n` be an admissible exponent for `w`, with twisted norm the translation by
+`x`. Let `y` be the dominant representative of `x`. Then `w` is `σ`-conjugate to an element `f` of
+the Iwahori–Weyl group of the centralizer of `y` which does not move the fundamental alcove of that
+Levi subgroup. The exponent `n` is also admissible for `f`, and its twisted norm is the translation
+by `y`. -/
 theorem exists_leviInclusion_eq_of_isStraight [P.IsReduced] [P.flip.IsReduced] [DecidableEq ι]
     [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
     (hδ : δ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
@@ -165,32 +168,12 @@ theorem exists_leviInclusion_eq_of_isStraight [P.IsReduced] [P.flip.IsReduced] [
 
 /-! ### The classification -/
 
-omit [Finite ι] [Free ℤ N] [Module.Finite ℤ N] in
-/-- **The translation part of a twisted norm in a Levi subgroup.** Let `σ` be conjugation by `δ`,
-which permutes the roots of the Levi subgroup of `J`. If the `n`-th twisted norm of an element `f`
-of the Iwahori–Weyl group of this Levi subgroup is the translation by `x`, then `x` is the sum of
-the translates `δⁱ (f 0)`, modulo the coroot lattice of the Levi subgroup. -/
-theorem sub_sum_mem_corootSpan_leviPairing (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
-    {J : Set b.support} (hJ : ∀ i, δ.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
-    {f : (b.leviPairing J).extendedAffineWeylGroup}
-    (hf : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (b.leviInclusion J f) n x) :
-    x - ∑ i ∈ Finset.range n, ((δ.coweightEquiv.symm : N →ₗ[ℤ] N) ^ i) (f.val 0) ∈
-      (b.leviPairing J).corootSpan ℤ := by
-  let τ := ((b.leviPairing J).conjExtendedAffineWeylGroup (leviAut hJ)).toMonoidHom
-  have hτ (u) : τ u = (b.leviPairing J).conjExtendedAffineWeylGroup (leviAut hJ) u := rfl
-  have h := twistedNorm_apply_zero_sub_sum_mem_corootSpan hτ f n
-  have h0 : (τ.twistedNorm n f).val 0 = x := by
-    rw [← coe_leviInclusion, map_twistedNorm (b.leviInclusion J) (τ' := σ) fun u ↦ by
-      rw [hτ, hσ, leviInclusion_conjExtendedAffineWeylGroup],
-      twistedNorm_eq_cocharacterTranslation hf]
-    simp
-  rwa [h0, coweightEquiv_leviAut] at h
-
 omit [Free ℤ N] in
 /-- **The conjugacy step in a Levi subgroup.** Let `σ` be conjugation by the based automorphism
 `μ φ`, which permutes the roots of the Levi subgroup of `J`. Two elements of the Iwahori–Weyl group
-of this Levi subgroup which do not move its fundamental alcove are `σ`-conjugate if a common twisted
-norm of both is the same translation and they have the same Kottwitz class for the whole group. -/
+of this Levi subgroup which do not move its fundamental alcove are `σ`-conjugate if their twisted
+norms for a common admissible exponent are the same translation and they have the same Kottwitz
+class for the whole group. -/
 theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) {J : Set b.support}
@@ -239,12 +222,8 @@ theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ �
           (sub_sum_mem_corootSpan_leviPairing hσ hJ hfn) using 1
         simp
     rw [← corootSpan_leviPairing] at hz
-    refine ((b.leviPairing J).hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers ψ hψz).mpr
-      ⟨Submodule.Quotient.mk z, ?_⟩
-    rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-      hψ, coweightEquiv_leviAut, ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm,
-      Submodule.Quotient.eq]
-    exact hz
+    refine ((b.leviPairing J).hodgeSharp_eq_hodgeSharp_iff_exists_mem_corootSpan ψ hψz).mpr ⟨z, ?_⟩
+    rwa [hψ, coweightEquiv_leviAut]
 
 variable [P.IsReduced] [Free ℤ M] [Module.Finite ℤ M] [DecidableEq ι]
   [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
