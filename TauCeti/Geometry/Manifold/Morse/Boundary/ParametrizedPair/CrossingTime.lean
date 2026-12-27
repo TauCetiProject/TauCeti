@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.CrossingOrder
-import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
 # The orientation near the broken ends of a family of pairs, read on the records
@@ -155,34 +154,24 @@ theorem tendsto_of_mem_morseSourceBrokenDegreeOneSet
   obtain ⟨a, y, z⟩ := x
   obtain ⟨hpa, -, hy, hz⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
   dsimp only at hpa hy hz ⊢
-  have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
   have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
   obtain ⟨hy₁, hy₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hy
   have hyI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hy₁, hy₂⟩
-  have hac : f₀ a < c₀ := hgap₀ a a.property (hyI.1.trans hyI.2)
-  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hy₁, hy₂⟩
-  obtain ⟨-, hzu, -⟩ := mem_parametrizedPairSlice.1 hz
-  have hza : f₀ z.2 < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hzu hcont₀.continuousAt
-    (hX₀.antitone_flow z.2)).trans_lt hac
-  set σ := Flow.levelCrossingTime hX₀.flow f₀ c₀
   set l := 𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
     (hX₀.levelPoint c₀ y, z, hX₁.lowerLevelPoint c₁ (Φ z.1 z.2))
-  have hw : Tendsto (fun w : M × (ℝ × M) × M ↦ w.2.1.2) l (𝓝 z.2) :=
-    ((continuous_snd.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left
-      nhdsWithin_le_nhds
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ f₀ w.2.1.2 < c₀) ∧
-      hX₀.flow (σ w.2.1.2) w.2.1.2 = w.1 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₀.tendsto z.2).comp hw).eventually
-      (gt_mem_nhds hza)] with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, parametrizedRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₀.upperLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the first component is the point of the `X₀`-orbit on the level `c₀`.
-  have hy₀ : Tendsto (fun w : M × (ℝ × M) × M ↦ hX₀.flow (σ w.2.1.2) w.2.1.2) l
-      (𝓝 (hX₀.levelPoint c₀ y)) :=
-    ((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm)
-  refine ⟨tendsto_neg_atTop_iff.1 (hX₀.tendsto_atTop_of_tendsto_flow_of_mem_stableSet ha₁.2 hzu
-    (by rw [ha₁c]; exact hza) hy₀ ?_), hy₀, hev.mono fun _ h ↦ h.1⟩
-  simpa only [Flow.map_neg_apply_map] using hw
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
+      hX₀.upperLevelPoint c₀ w.2.1.2 = w.1 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, parametrizedRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the first component is the upper level point of `w.2.1.2` on `c₀`.
+  obtain ⟨hσ, hy₀, hlt⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint
+    (hgap₀ a a.property (hyI.1.trans hyI.2)) hc₀ (mem_parametrizedPairSlice.1 hz).2.1 ⟨hy₁, hy₂⟩
+    (y := fun w : M × (ℝ × M) × M ↦ w.2.1.2)
+    (((continuous_snd.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left
+      nhdsWithin_le_nhds)
+    (((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds).congr' (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hσ, hy₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include hΦc hc₁ hgap₁ in
 /-- **Crossing times near a configuration broken at the target.** At the records `w` of points of
@@ -208,71 +197,24 @@ theorem tendsto_of_mem_morseTargetBrokenDegreeOneSet
   obtain ⟨b, z, y⟩ := x
   obtain ⟨-, hbq, hz, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
   dsimp only at hbq hz hy ⊢
-  have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
   have hbq' : (b : M) ≠ q := fun hbq' ↦ by rw [hbq'] at hbq; omega
   obtain ⟨hy₁, hy₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hy
   have hyI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbq' ⟨hy₁, hy₂⟩
-  have hcb : c₁ < f₁ b := hgap₁ b b.property (hyI.1.trans hyI.2)
-  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hbq' hc₁ hcb ⟨hy₁, hy₂⟩
-  obtain ⟨-, -, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  have hzb : c₁ < f₁ (Φ z.1 z.2) := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hzs
-    hcont₁.continuousAt (hX₁.antitone_flow _))
-  set τ := Flow.levelCrossingTime hX₁.flow f₁ c₁
   set l := 𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
     (hX₀.upperLevelPoint c₀ z.2, z, hX₁.levelPoint c₁ y)
-  have hw : Tendsto (fun w : M × (ℝ × M) × M ↦ Φ w.2.1.1 w.2.1.2) l (𝓝 (Φ z.1 z.2)) :=
-    ((hΦc.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left
-      nhdsWithin_le_nhds
-  have hev : ∀ᶠ w in l, (w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
-      c₁ < f₁ (Φ w.2.1.1 w.2.1.2)) ∧
-        hX₁.flow (τ (Φ w.2.1.1 w.2.1.2)) (Φ w.2.1.1 w.2.1.2) = w.2.2 := by
-    filter_upwards [self_mem_nhdsWithin, ((hcont₁.tendsto _).comp hw).eventually
-      (lt_mem_nhds hzb)] with w ⟨x', hx', hw⟩ hwc
-    rw [← hw, parametrizedRecord_apply] at hwc ⊢
-    exact ⟨⟨hx', hwc⟩, by rw [hX₁.lowerLevelPoint_of_lt hwc, levelPoint_def]⟩
-  -- Near the record, the third component is the point of the `X₁`-orbit on the level `c₁`.
-  have hy₀ : Tendsto (fun w : M × (ℝ × M) × M ↦
-      hX₁.flow (τ (Φ w.2.1.1 w.2.1.2)) (Φ w.2.1.1 w.2.1.2)) l (𝓝 (hX₁.levelPoint c₁ y)) :=
-    (((continuous_snd.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds).congr'
-      (hev.mono fun _ h ↦ h.2.symm)
-  exact ⟨hX₁.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hzs ha₂.1 (by rw [ha₂c]; exact hzb)
-    hw hy₀, hy₀, hev.mono fun _ h ↦ h.1⟩
-
-include hc₀ hgap₀ in
-/-- The crossing time of the level `c₀` along the `X₀`-orbits is continuous along the parametrized
-intersection at its points below `c₀`. -/
-private theorem continuousWithinAt_levelCrossingTime_snd {w : ℝ × M}
-    (hwS : w ∈ hX₀.parametrizedPairSlice hX₁ Φ p q) (hwc : f₀ w.2 < c₀) :
-    ContinuousWithinAt (fun z : ℝ × M ↦ Flow.levelCrossingTime hX₀.flow f₀ c₀ z.2)
-      (hX₀.parametrizedPairSlice hX₁ Φ p q) w := by
-  have hcont₀ : Continuous f₀ := hX₀.mdifferentiable.continuous
-  have hσc := hX₀.continuousOn_levelCrossingTime_unstableSet hc₀ hgap₀ w.2
-    ⟨(mem_parametrizedPairSlice.1 hwS).2.1, hwc.trans hc₀⟩
-  refine (ContinuousWithinAt.comp (s := {z : ℝ × M | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
-    f₀ z.2 < f₀ p}) hσc continuous_snd.continuousWithinAt fun z hz ↦
-      ⟨(mem_parametrizedPairSlice.1 hz.1).2.1, hz.2⟩).mono_of_mem_nhdsWithin ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (((hcont₀.comp continuous_snd).tendsto w).eventually (gt_mem_nhds (hwc.trans hc₀)))]
-    with z hz hzc
-  exact ⟨hz, hzc⟩
-
-include hΦc hc₁ hgap₁ in
-/-- The crossing time of the level `c₁` along the `X₁`-orbits of the images under the family is
-continuous along the parametrized intersection at its points with image above `c₁`. -/
-private theorem continuousWithinAt_levelCrossingTime_uncurry {w : ℝ × M}
-    (hwS : w ∈ hX₀.parametrizedPairSlice hX₁ Φ p q) (hwc : c₁ < f₁ (Φ w.1 w.2)) :
-    ContinuousWithinAt (fun z : ℝ × M ↦ Flow.levelCrossingTime hX₁.flow f₁ c₁ (Φ z.1 z.2))
-      (hX₀.parametrizedPairSlice hX₁ Φ p q) w := by
-  have hcont₁ : Continuous f₁ := hX₁.mdifferentiable.continuous
-  have hτc := hX₁.continuousOn_levelCrossingTime_stableSet hc₁ hgap₁ (Φ w.1 w.2)
-    ⟨(mem_parametrizedPairSlice.1 hwS).2.2, hc₁.trans hwc⟩
-  refine (ContinuousWithinAt.comp (s := {z : ℝ × M | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
-    f₁ q < f₁ (Φ z.1 z.2)}) (f := uncurry Φ) hτc hΦc.continuousWithinAt
-      fun z hz ↦ ⟨(mem_parametrizedPairSlice.1 hz.1).2.2, hz.2⟩).mono_of_mem_nhdsWithin ?_
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (((hcont₁.comp hΦc).tendsto w).eventually (lt_mem_nhds (hc₁.trans hwc)))]
-    with z hz hzc
-  exact ⟨hz, hzc⟩
+  have hev : ∀ᶠ w in l, w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧
+      hX₁.lowerLevelPoint c₁ (Φ w.2.1.1 w.2.1.2) = w.2.2 := by
+    filter_upwards [self_mem_nhdsWithin] with w ⟨x', hx', hw⟩
+    rw [← hw, parametrizedRecord_apply]
+    exact ⟨hx', rfl⟩
+  -- Near the record, the third component is the lower level point of `Φ w.2.1` on `c₁`.
+  obtain ⟨hτ, hy₀, hlt⟩ := hX₁.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hc₁
+    (hgap₁ b b.property (hyI.1.trans hyI.2)) (mem_parametrizedPairSlice.1 hz).2.2 ⟨hy₁, hy₂⟩
+    (y := fun w : M × (ℝ × M) × M ↦ Φ w.2.1.1 w.2.1.2)
+    (((hΦc.comp (continuous_fst.comp continuous_snd)).tendsto _).mono_left nhdsWithin_le_nhds)
+    ((((continuous_snd.comp continuous_snd).tendsto _).mono_left nhdsWithin_le_nhds).congr'
+      (hev.mono fun _ h ↦ h.2.symm))
+  exact ⟨hτ, hy₀, (hev.and hlt).mono fun _ h ↦ ⟨h.1.1, h.2⟩⟩
 
 include h h₀ hf₀ hΦ hind hc₀ hgap₀ in
 /-- **Near a configuration broken at the source, the crossing time orders the arcs.** Let `G z` be
@@ -340,7 +282,9 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet
   filter_upwards [hord, hev] with w hwo ⟨hwS, hwc⟩
   obtain ⟨hGd, hGpos⟩ := hG w.2.1 hwS
   refine ⟨?_, ?_⟩
-  · exact continuousWithinAt_levelCrossingTime_snd hc₀ hgap₀ hwS hwc
+  · exact (hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet hc₀
+      continuous_snd.continuousWithinAt (fun _ hz ↦ (mem_parametrizedPairSlice.1 hz).2.1) hwS
+      hwc).1
   · filter_upwards [nhdsWithin_mono _ parametrizedPairSlice_subset_prod_inter_preimage
       (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)] with w' hw'
     constructor
@@ -414,7 +358,9 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenDegreeOneSet
   filter_upwards [hord, hev] with w hwo ⟨hwS, hwc⟩
   obtain ⟨hGd, hGpos⟩ := hG w.2.1 hwS
   refine ⟨?_, ?_⟩
-  · exact continuousWithinAt_levelCrossingTime_uncurry hΦ.continuous hc₁ hgap₁ hwS hwc
+  · exact (hX₁.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet
+      (V := uncurry Φ) hc₁ hΦ.continuous.continuousWithinAt
+      (fun _ hz ↦ (mem_parametrizedPairSlice.1 hz).2.2) hwS hwc).1
   · filter_upwards [nhdsWithin_mono _ parametrizedPairSlice_subset_prod_inter_preimage
       (hwo (G w.2.1) hGd fun hC b hb ↦ hGpos hC b hb)] with w' hw'
     constructor
