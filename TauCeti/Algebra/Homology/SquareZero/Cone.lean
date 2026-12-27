@@ -46,6 +46,10 @@ They apply to differential modules without requiring a grading or a splitting of
 the quotient map. For example, they compare the complexes obtained by setting either of two
 chain-homotopic polynomial variables to zero, when both variables act injectively.
 
+The diagonal homotopy criterion `LinearMap.homologyMap_mappingCone_eq_of_diagonal_homotopy`
+compares two actions on the cone when the change in the overlap term is prescribed
+by the two component homotopies.
+
 ## References
 
 C. Weibel, *An Introduction to Homological Algebra*, Section 1.5 (mapping cones).
@@ -58,6 +62,29 @@ namespace LinearMap
 variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
   (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (e : N →ₗ[S] N) (he : e ∘ₗ e = 0)
   (f : M →ₗ[S] N) (hf : f ∘ₗ d = e ∘ₗ f)
+
+/-- Component homotopies induce equality on cone homology when the off-diagonal
+correction changes by the commutator with the attaching map. The source summand
+is shifted, so its homotopy enters with a minus sign. -/
+theorem homologyMap_mappingCone_eq_of_diagonal_homotopy
+    (F G : M × N →ₗ[S] M × N)
+    (hF : F ∘ₗ mappingCone d e f = mappingCone d e f ∘ₗ F)
+    (hG : G ∘ₗ mappingCone d e f = mappingCone d e f ∘ₗ G)
+    (u : M →ₗ[S] M) (v : N →ₗ[S] N)
+    (h₁ : ∀ x, (F x).1 - (G x).1 = d (u x.1) + u (d x.1))
+    (h₂ : ∀ x, (F x).2 - (G x).2 = e (v x.2) + v (e x.2) + (v (f x.1) - f (u x.1))) :
+    homologyMap F (mappingCone_comp_self f hd he hf) (mappingCone_comp_self f hd he hf) hF =
+      homologyMap G (mappingCone_comp_self f hd he hf) (mappingCone_comp_self f hd he hf) hG := by
+  refine homologyMap_eq_of_sub_eq F G ((-u).prodMap v) _ _ hF hG ?_
+  refine LinearMap.ext fun x ↦ ?_
+  erw [LinearMap.sub_apply, LinearMap.add_apply]
+  simp only [LinearMap.comp_apply, mappingCone_apply, prodMap_apply]
+  refine Prod.ext ?_ ?_
+  · simp only [Prod.fst_sub, h₁, Prod.fst_add]
+    erw [LinearMap.neg_apply, LinearMap.neg_apply, map_neg, map_neg, neg_neg, neg_neg]
+  · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add]
+    erw [LinearMap.neg_apply, map_neg]
+    abel
 
 /-- The projection from the mapping cone to the cokernel sends `(a, b)` to the class of `b`. -/
 def mappingConeQuotientProjection : M × N →ₗ[S] N ⧸ range f :=
