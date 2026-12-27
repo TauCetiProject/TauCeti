@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SierpinskiGasket.Measure
 public import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.SierpinskiGasket.Dirichlet
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -32,9 +33,10 @@ level `m`, so the two sides differ by at most a constant times `(3/5)^m`.
 
 If only the restrictions of `g` and `h` to the cells of level `m` follow the rule, the integral is
 the average over these cells of the same expression in the corner values on the cell
-(`integral_mul_eq_of_comp_wordMap`). Products of two piecewise harmonic functions are of this
-kind, in particular those of the tent functions of level `m` with a piecewise harmonic right-hand
-side `φ`, whose integrals are the right-hand sides of the level-`m` systems for `Δf = φ`.
+(`integral_mul_eq_of_followsRule_comp_wordMap`). Products of two piecewise harmonic functions are
+of this kind, in particular those of the tent functions of level `m` with a piecewise harmonic
+right-hand side `φ`, whose integrals are the right-hand sides of the level-`m` systems for
+`Δf = φ`.
 
 ## References
 
@@ -51,28 +53,6 @@ open Finset Filter Matrix MeasureTheory
 namespace TauCeti.SierpinskiGasket
 
 variable {K : Set Plane} {g h : Plane → ℝ}
-
-/-- On the points of the gasket in the cell `F_w(K)`, a function that is continuous on the gasket
-and follows the rule differs from its value at a corner of the cell by at most `(3/5)^|w|` times
-its oscillation on the corners. -/
-private theorem FollowsRule.abs_wordMap_sub_wordMap_corner_le (hK : sierpinskiIFS.IsAttractor K)
-    (hg : FollowsRule g) (hgc : ContinuousOn g K) (w : List (Fin 3)) (i : Fin 3) {x : Plane}
-    (hx : x ∈ K) :
-    |g (sierpinskiIFS.wordMap w x) - g (sierpinskiIFS.wordMap w (corner i))| ≤ (3 / 5) ^ w.length *
-      (univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)) := by
-  have hc : ContinuousOn (fun y ↦ g (sierpinskiIFS.wordMap w y)) K :=
-    hgc.comp (sierpinskiIFS.lipschitzWith_wordMap w).continuous.continuousOn
-      (sierpinskiIFS.mapsTo_wordMap hK.mapsTo w)
-  have hV : Set.MapsTo (fun y ↦ g (sierpinskiIFS.wordMap w y)) vertexSet
-      (Metric.closedBall (g (sierpinskiIFS.wordMap w (corner i))) ((3 / 5) ^ w.length *
-        (univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)))) :=
-    fun y hy ↦ by
-      rw [Metric.mem_closedBall, Real.dist_eq]
-      exact hg.abs_wordMap_sub_wordMap_le w hy
-        (vertices_subset_vertexSet 0 (corner_mem_vertices 0 i))
-  rw [← closure_vertexSet hK] at hc hx
-  have := hV.closure_of_continuousOn hc hx
-  rwa [Metric.isClosed_closedBall.closure_eq, Metric.mem_closedBall, Real.dist_eq] at this
 
 /-- The value at the corner values `a` and `b` of the bilinear form that gives the integral of the
 product of two functions following the rule. -/
@@ -154,9 +134,11 @@ private theorem FollowsRule.exists_abs_integral_wordMap_sub_massForm_le
   set c := g (sierpinskiIFS.wordMap w (corner i))
   set d := h (sierpinskiIFS.wordMap w (corner j))
   have hac : |a - c| ≤ (3 / 5) ^ w.length * D :=
-    hg.abs_wordMap_sub_wordMap_corner_le hK hgc w i hx
+    abs_sub_le_of_isHarmonic hK (isHarmonic_iff_followsRule.2 hg) hgc w
+      (Set.mem_image_of_mem _ hx) (Set.mem_image_of_mem _ (corner_mem_of_isAttractor hK i))
   have hbd : |b - d| ≤ (3 / 5) ^ w.length * E :=
-    hh.abs_wordMap_sub_wordMap_corner_le hK hhc w j hx
+    abs_sub_le_of_isHarmonic hK (isHarmonic_iff_followsRule.2 hh) hhc w
+      (Set.mem_image_of_mem _ hx) (Set.mem_image_of_mem _ (corner_mem_of_isAttractor hK j))
   have ha : |a| ≤ M := hM _ (hw hx)
   have hd : |d| ≤ N := hN _ (hw (corner_mem_of_isAttractor hK j))
   calc |a * b - c * d| = |a * (b - d) + d * (a - c)| := by ring_nf
@@ -199,7 +181,7 @@ the gasket and their restrictions to every cell of level `m` follow the `(2/5, 2
 integral of `g h` against the self-similar probability measure with weights `1/3` is the average
 over the cells of level `m` of `(3 ∑ᵢ cᵢ dᵢ + 4 (∑ᵢ cᵢ) (∑ᵢ dᵢ)) / 45`, where `c` and `d` are the
 values of `g` and `h` at the corners of the cell. -/
-theorem integral_mul_eq_of_comp_wordMap (hK : sierpinskiIFS.IsAttractor K)
+theorem integral_mul_eq_of_followsRule_comp_wordMap (hK : sierpinskiIFS.IsAttractor K)
     (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) (m : ℕ)
     (hg : ∀ w : Fin m → Fin 3, FollowsRule (g ∘ sierpinskiIFS.wordMap (List.ofFn w)))
     (hh : ∀ w : Fin m → Fin 3, FollowsRule (h ∘ sierpinskiIFS.wordMap (List.ofFn w)))

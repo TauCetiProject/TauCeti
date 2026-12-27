@@ -27,8 +27,8 @@ tent function of level `1` at one of them, `qⱼ`: it is `1` at `qⱼ`, `0` at t
 level `1`, and follows the `(2/5, 2/5, 1/5)` rule on each cell of level `1`.
 
 * The sampled system of level `1` has a solution with value `-1/25` at `qⱼ`, and that of level `2`
-  one with value `-29/1125` (`IsSampledSolution.apply_sideMidpoint_one`,
-  `IsSampledSolution.apply_sideMidpoint_two`). These systems are solvable
+  one with value `-29/1125` (`IsSampledSolution.apply_sideMidpoint_of_level_one`,
+  `IsSampledSolution.apply_sideMidpoint_of_level_two`). These systems are solvable
   (`exists_isSampledSolution`), and their solutions disagree at `qⱼ`
   (`IsSampledSolution.apply_sideMidpoint_ne`).
 * The integrals of the products of the tent functions of level `1` are `14/135` on the diagonal and
@@ -144,49 +144,6 @@ theorem exists_isSampledSolution (m : ℕ) (φ : Plane → ℝ) : ∃ g, IsSampl
   · simp only [Subtype.val_injective.extend_apply, hg x hx]
     field_simp
 
-/-- The level-`m` Laplacian of `v` at `x` as a combination of its level-`(m + 1)` Laplacians. The
-weights are the values of the rule extension of the indicator of `x`. -/
-private theorem levelNetwork_laplacian_mulVec_eq_add_sum {m : ℕ} (v : Plane → ℝ) {x : Plane}
-    (hx : x ∈ vertices m) :
-    ((levelNetwork m).laplacian *ᵥ fun y ↦ v y) ⟨x, hx⟩ =
-      ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
-          ⟨x, vertices_subset_vertices_succ m hx⟩ +
-        ∑ p : (Fin m → Fin 3) × Fin 3,
-          ruleExtension m (Pi.single x 1)
-              (sierpinskiIFS.wordMap (List.ofFn p.1) (sideMidpoint p.2)) *
-            ((levelNetwork (m + 1)).laplacian *ᵥ fun y ↦ v y)
-              ⟨_, wordMap_midpoint_mem_vertices_succ p.1 p.2⟩ := by
-  set u : Plane → ℝ := Pi.single x 1
-  let q (p : (Fin m → Fin 3) × Fin 3) : Plane :=
-    sierpinskiIFS.wordMap (List.ofFn p.1) (sideMidpoint p.2)
-  have hq : Function.Injective q := wordMap_midpoint_injective m
-  have hqm (p) : q p ∉ vertices m := wordMap_midpoint_notMem_vertices p.1 p.2
-  -- On the vertices of level `m + 1` the rule extension is a combination of indicators.
-  have hsplit : Set.EqOn (ruleExtension m u)
-      (u + ∑ p, ruleExtension m u (q p) • Pi.single (q p) (1 : ℝ)) (vertices (m + 1)) := by
-    intro y hy
-    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
-    obtain hy | ⟨w, i, hwi⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hy
-    · rw [eqOn_ruleExtension m u hy, sum_eq_zero, add_zero]
-      exact fun p _ ↦ by rw [ite_eq_right fun h : y = q p ↦ hqm p (h ▸ hy), mul_zero]
-    · obtain rfl : q (w, i) = y := hwi
-      have hu : u (q (w, i)) = 0 :=
-        Pi.single_eq_of_ne (fun h : q (w, i) = x ↦ hqm (w, i) (h ▸ hx)) _
-      simp [hu, hq.eq_iff]
-  have hc (w : Fin m → Fin 3) (j : Fin 3) :
-      ruleExtension m u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
-        u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
-    eqOn_ruleExtension m u (mem_vertices.2 ⟨w, j, rfl⟩)
-  rw [← energyForm_single_left_of_mem hx, ← energyForm_congr (eqOn_ruleExtension m u)
-      (Set.eqOn_refl v _),
-    ← energyForm_succ_of_rule_left (fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]),
-    energyForm_congr hsplit (Set.eqOn_refl v _), map_add, LinearMap.add_apply, map_sum,
-    LinearMap.sum_apply, energyForm_single_left_of_mem (vertices_subset_vertices_succ m hx)]
-  congr 1
-  refine sum_congr rfl fun p _ ↦ ?_
-  rw [map_smul, LinearMap.smul_apply, smul_eq_mul,
-    energyForm_single_left_of_mem (wordMap_midpoint_mem_vertices_succ p.1 p.2)]
-
 /-- The values at the new vertices of level `2` of the tent function of level `1` at `qᵢ`. -/
 private theorem ruleExtension_one_single_apply (i : Fin 3) (w : Fin 1 → Fin 3) (k : Fin 3) :
     ruleExtension 1 (Pi.single (sideMidpoint i) 1)
@@ -202,9 +159,9 @@ variable {φ g g₁ g₂ : Plane → ℝ} {j : Fin 3}
 
 namespace IsSampledSolution
 
-/-- **The sampled system of level `1`.** If `φ` is `1` at `qⱼ` and `0` at the two other midpoints
-of the sides, the solution of the sampled system of level `1` has the value `-1/25` at `qⱼ`. -/
-theorem apply_sideMidpoint_one
+/-- **The sampled system of level `1`.** If `φ` is `1` at `qⱼ` and `0` at the other vertices of
+level `1`, the solution of the sampled system of level `1` has the value `-1/25` at `qⱼ`. -/
+theorem apply_sideMidpoint_of_level_one
     (hφ : Set.EqOn φ (Pi.single (sideMidpoint j) 1) (vertices 1))
     (hg : IsSampledSolution 1 φ g) : g (sideMidpoint j) = -1 / 25 := by
   have h (i : Fin 3) : ((levelNetwork 1).laplacian *ᵥ fun y ↦ g y)
@@ -221,7 +178,7 @@ theorem apply_sideMidpoint_one
 /-- **The sampled system of level `2`.** If `φ` agrees on the vertices of level `2` with the tent
 function of level `1` at `qⱼ`, the solution of the sampled system of level `2` has the value
 `-29/1125` at `qⱼ`. -/
-theorem apply_sideMidpoint_two
+theorem apply_sideMidpoint_of_level_two
     (hφ : Set.EqOn φ (ruleExtension 1 (Pi.single (sideMidpoint j) 1)) (vertices 2))
     (hg : IsSampledSolution 2 φ g) : g (sideMidpoint j) = -29 / 1125 := by
   have h2 (x : ↥(vertices 2)) (hx : (x : Plane) ∉ vertices 0) :
@@ -251,8 +208,8 @@ theorem apply_sideMidpoint_ne
     (hφ : Set.EqOn φ (ruleExtension 1 (Pi.single (sideMidpoint j) 1)) (vertices 2))
     (h₁ : IsSampledSolution 1 φ g₁) (h₂ : IsSampledSolution 2 φ g₂) :
     g₁ (sideMidpoint j) ≠ g₂ (sideMidpoint j) := by
-  rw [h₁.apply_sideMidpoint_one fun x hx ↦ (hφ (vertices_subset_vertices_succ 1 hx)).trans
-    (eqOn_ruleExtension 1 _ hx), h₂.apply_sideMidpoint_two hφ]
+  rw [h₁.apply_sideMidpoint_of_level_one fun x hx ↦ (hφ (vertices_subset_vertices_succ 1 hx)).trans
+    (eqOn_ruleExtension 1 _ hx), h₂.apply_sideMidpoint_of_level_two hφ]
   norm_num
 
 end IsSampledSolution
@@ -275,7 +232,7 @@ theorem integral_tent_mul_tent (hK : sierpinskiIFS.IsAttractor K)
     (hφ₁ : Set.EqOn φ (Pi.single (sideMidpoint j) 1) (vertices 1)) :
     ∫ x, ψ x * φ x ∂μ = if i = j then 14 / 135 else 4 / 135 := by
   have hV (a k : Fin 3) := cellMap_mem_vertices_succ a (corner_mem_vertices 0 k)
-  rw [integral_mul_eq_of_comp_wordMap hK hμ 1 (fun w ↦ by simpa using hψ (w 0))
+  rw [integral_mul_eq_of_followsRule_comp_wordMap hK hμ 1 (fun w ↦ by simpa using hψ (w 0))
     (fun w ↦ by simpa using hφ (w 0)) hψc hφc, Fintype.sum_piFinSucc]
   simp only [List.ofFn_succ, List.ofFn_zero, IFS.wordMap_cons, IFS.wordMap_nil,
     Function.comp_apply, id_eq, sierpinskiIFS_apply, Fin.cons_zero, hψ₁ (hV _ _), hφ₁ (hV _ _),
