@@ -155,6 +155,31 @@ theorem map_of (γ : Γ) : map R f hf (of R Γ γ) = of R Δ (f γ) :=
   ext fun V ↦ by
     rw [proj_map, proj_of, proj_of, MonoidAlgebra.mapDomain_single, QuotientGroup.map_mk]
 
+/-- An element intertwining two group homomorphisms also intertwines their maps on completed
+group algebras. This applies in particular to conjugation by a coset representative. -/
+theorem of_mul_map_eq_map_mul_of (g : Γ →* Δ) (hg : Continuous g) (d : Δ)
+    (h : ∀ a, d * f a = g a * d) (x : completedGroupAlgebra R Γ) :
+    of R Δ d * map R f hf x = map R g hg x * of R Δ d := by
+  -- Approximate simultaneously at the two source levels needed for each target level.
+  refine ext fun V ↦ ?_
+  let U := V.comap f hf ⊓ V.comap g hg
+  obtain ⟨y, hy, he⟩ := exists_mem_span_range_of_proj_eq R Γ x U
+  have hy' : of R Δ d * map R f hf y = map R g hg y * of R Δ d := by
+    clear he
+    induction hy using Submodule.span_induction with
+    | mem z hz =>
+      obtain ⟨a, rfl⟩ := hz
+      rw [map_of, map_of, ← map_mul, ← map_mul, h]
+    | zero => simp
+    | add a b _ _ ha hb => rw [map_add, map_add, mul_add, add_mul, ha, hb]
+    | smul r a _ ha => rw [map_smul, map_smul, mul_smul_comm, smul_mul_assoc, ha]
+  have hf' : U.toSubgroup ≤ V.toSubgroup.comap f := fun _ ha ↦
+    OpenNormalSubgroup.mem_comap.mp ha.1
+  have hg' : U.toSubgroup ≤ V.toSubgroup.comap g := fun _ ha ↦
+    OpenNormalSubgroup.mem_comap.mp ha.2
+  simpa only [map_mul, proj_map_of_le R f hf U V hf', proj_map_of_le R g hg U V hg', he]
+    using congrArg (proj R Δ V) hy'
+
 /-- **A trivial homomorphism induces the augmentation.** If `f` sends every element of `Γ` to
 `1`, the induced map sends `x` to the scalar `augmentation R Γ x`. -/
 theorem map_apply_of_forall_eq_one (h : ∀ γ, f γ = 1) (x : completedGroupAlgebra R Γ) :
