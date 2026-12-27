@@ -36,17 +36,20 @@ Measure preservation is not part of the definition of mixing; the theorems that 
 
 * `TauCeti.MixingAlong.of_isPiSystem`: for a probability measure invariant under a measurable
   action, mixing may be checked on a π-system generating the σ-algebra.
-* `TauCeti.MixingAlong.prod`: the diagonal action on a product of two actions mixing along the same
-  filter is mixing along it.
+* `TauCeti.MixingAlong.prod`: the diagonal action on a product of two measurable actions that
+  preserve probability measures and are mixing along the same filter is mixing along it.
 * `TauCeti.MixingAlong.measureReal_eq_zero_or_one`, `TauCeti.MixingAlong.ergodicSMul`: an action
-  mixing along a nontrivial filter is ergodic.
-* `TauCeti.MixingAlong.weakMixingSMul`: an action mixing along a nontrivial filter is weakly
-  mixing.
-* `TauCeti.WeakMixingSMul.ergodicSMul`: a weakly mixing action is ergodic.
+  preserving a probability measure and mixing along a nontrivial filter is ergodic.
+* `TauCeti.MixingAlong.weakMixingSMul`: a measurable action preserving a probability measure and
+  mixing along a nontrivial filter is weakly mixing.
+* `TauCeti.WeakMixingSMul.ergodicSMul`: a weakly mixing measurable action is ergodic, for a
+  probability measure.
 * `TauCeti.IsFactorMapSMul.mixingAlong`, `TauCeti.IsFactorMapSMul.weakMixingSMul`: mixing and weak
-  mixing pass to factors; `MeasureTheory.MeasurePreserving.mixingAlong_iff` and
+  mixing pass to factors, for a measurable target action and, for weak mixing, an s-finite measure
+  on the source; `MeasureTheory.MeasurePreserving.mixingAlong_iff` and
   `MeasureTheory.MeasurePreserving.weakMixingSMul_iff` give their invariance under equivariant
-  measure-preserving measurable equivalences.
+  measure-preserving measurable equivalences, for measurable actions and, for weak mixing, s-finite
+  measures.
 * `TauCeti.MixingAlong.mono`, `TauCeti.mixingAlong_map_iff`: mixing along a filter implies mixing
   along every finer filter, and mixing along the image of a filter under a reparameterization of
   the action is mixing of the reparameterized action.
