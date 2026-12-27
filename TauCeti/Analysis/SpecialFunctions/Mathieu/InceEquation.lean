@@ -151,8 +151,8 @@ theorem whittakerHill_of_ince (hw : Differentiable ℂ w) :
         (w z * cexp (-(ξ * Complex.cos (2 * z)) / 4)) = 0 := by
   -- The product rule rewrites below match the exponential in the goal by unfolding E.
   let E : ℂ → ℂ := fun z => cexp (-(ξ * Complex.cos (2 * z)) / 4)
-  have h2 (z : ℂ) : HasDerivAt (fun z : ℂ => 2 * z) 2 z := by
-    simpa using (hasDerivAt_id z).const_mul (2 : ℂ)
+  have h2 (z : ℂ) : HasDerivAt (fun z : ℂ => 2 * z) 2 z :=
+    hasDerivAt_const_mul (x := z) (2 : ℂ)
   have hE (z : ℂ) : HasDerivAt E (ξ * Complex.sin (2 * z) / 2 * E z) z :=
     ((((h2 z).ccos).const_mul ξ).fun_neg.div_const 4).cexp.congr_deriv (by ring)
   have hg (z : ℂ) : HasDerivAt (fun z => ξ * Complex.sin (2 * z) / 2)
@@ -160,11 +160,9 @@ theorem whittakerHill_of_ince (hw : Differentiable ℂ w) :
     (((h2 z).csin).const_mul ξ).div_const 2 |>.congr_deriv (by ring)
   refine forall_congr' fun z => ?_
   have hprod : (fun y => w y * E y) = fun y => E y * w y := funext fun _ => mul_comm _ _
-  have hcos : Complex.cos (4 * z) = 1 - 2 * Complex.sin (2 * z) ^ 2 := by
-    rw [show 4 * z = 2 * (2 * z) by ring, Complex.cos_two_mul, Complex.cos_sq']
-    ring
   rw [hprod, deriv_deriv_mul_of_hasDerivAt_mul (L := fun y => ξ * Complex.sin (2 * y) / 2)
-    (.of_forall hE) (hg z) (.of_forall hw) (hw.deriv z), hcos,
+    (.of_forall hE) (hg z) (.of_forall hw) (hw.deriv z),
+    show 4 * z = 2 * (2 * z) by ring, Complex.cos_two_mul_eq_one_sub (2 * z),
     ← mul_eq_zero_iff_right (exp_ne_zero (-(ξ * Complex.cos (2 * z)) / 4))]
   refine Eq.congr_left ?_
   simp only [E]

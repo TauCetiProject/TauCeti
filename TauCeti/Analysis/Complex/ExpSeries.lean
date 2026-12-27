@@ -129,14 +129,7 @@ theorem SuperGeometricDecay.of_norm_le_mul_norm_add_norm {M : ℝ} (hM : ∀ n, 
 theorem superGeometricDecay_natAbs_iff {a : ℕ → ℂ} :
     SuperGeometricDecay (fun n => a n.natAbs) ↔
       ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ := by
-  rw [superGeometricDecay_def]
-  constructor
-  · intro h r hr
-    obtain ⟨C, hC⟩ := h r hr
-    exact ⟨C, fun ℓ => by simpa only [Int.natAbs_natCast] using hC ℓ⟩
-  · intro h r hr
-    obtain ⟨C, hC⟩ := h r hr
-    exact ⟨C, fun n => hC n.natAbs⟩
+  simp only [superGeometricDecay_def, Int.natAbs_surjective.forall]
 
 /-- A bounded sequence on ℕ decays super-geometrically if each term is eventually
 bounded by any positive multiple of the sum of its neighbors' norms. -/
