@@ -52,9 +52,10 @@ grading graded-isomorphic to a shift has such a generator.
 * `TauCeti.sub_mem_homogeneousUnitDegrees_iff` and `TauCeti.ShiftClassGroup.mk_eq_mk_iff`: the
   shifts `A(d)` and `A(e)` are graded-isomorphic if and only if `d - e ∈ homogeneousUnitDegrees 𝒜`.
 * `TauCeti.exists_linearEquiv_iff_shiftClass_eq` and
-  `TauCeti.exists_linearEquiv_iff_shiftClass_eq_neg_of_isUnit_mem`: a family isomorphic to `A(d₀)`,
-  or having a homogeneous unit of degree `c = -d₀`, is isomorphic to `A(d)` if and only if `d` and
-  `d₀` have the same shift class.
+  `TauCeti.exists_linearEquiv_iff_shiftClass_eq_neg_of_isUnit_mem`: a family graded-isomorphic to
+  `A(d₀)` is graded-isomorphic to `A(d)` if and only if `d` and `d₀` have the same shift class; in
+  particular, a compatible grading with a homogeneous unit of degree `c` is graded-isomorphic to
+  `A(d)` if and only if `d` has the shift class of `-c`.
 * `TauCeti.existsUnique_shiftClass_of_exists_linearEquiv` and
   `TauCeti.existsUnique_shiftClass_of_isUnit_mem`: once `ℳ` admits one shift isomorphism (or a
   homogeneous unit generator), its shift class in `ShiftClassGroup 𝒜` is unique.
