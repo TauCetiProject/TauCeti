@@ -21,6 +21,10 @@ The statements are pointwise, with `qₜ` and `qₓₓ` the partial derivatives 
 
 ## Main statements
 
+* `TauCeti.NLS.hasDerivAt_of_travelingWave`, `TauCeti.NLS.hasDerivAt_deriv_of_travelingWave`:
+  the first and second derivatives in `x` of a travelling wave,
+  `(p'(y) - 2iξp(y)) e^{iθ}` and `(p''(y) - 4iξp'(y) - 4ξ²p(y)) e^{iθ}`, where
+  `θ = -2ξx + 4(η² - ξ²)t + φ₀`.
 * `TauCeti.NLS.differentiableAt_of_travelingWave`,
   `TauCeti.NLS.differentiableAt_deriv_of_travelingWave`: a travelling wave whose profile is
   differentiable near `y = x - x₀ + 4ξt`, with `p'` differentiable at `y`, is twice differentiable
@@ -56,8 +60,10 @@ namespace NLS
 
 variable {p : ℝ → ℝ} {η ξ x₀ φ₀ : ℝ} {q : ℝ → ℝ → ℂ} {t x : ℝ}
 
-/-- The derivative in `x` of a travelling wave. -/
-private theorem hasDerivAt_travelingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (x - x₀ + 4 * ξ * t))
+/-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
+has derivative `p₁` at `y = x - x₀ + 4ξt` has derivative
+`(p₁ - 2iξp(y)) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` in `x` at `x`. -/
+theorem hasDerivAt_of_travelingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     HasDerivAt (q t) ((p₁ - 2 * ξ * I * p (x - x₀ + 4 * ξ * t)) *
@@ -72,8 +78,10 @@ private theorem hasDerivAt_travelingWave {p₁ : ℝ} (hp : HasDerivAt p p₁ (x
   push_cast
   ring
 
-/-- The second derivative in `x` of a travelling wave. -/
-private theorem hasDerivAt_deriv_travelingWave {p₂ : ℝ}
+/-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
+is differentiable near `y = x - x₀ + 4ξt`, with `p'` having derivative `p₂` at `y`, has second
+derivative `(p₂ - 4iξp'(y) - 4ξ²p(y)) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` in `x` at `x`. -/
+theorem hasDerivAt_deriv_of_travelingWave {p₂ : ℝ}
     (hp : ∀ᶠ y in nhds (x - x₀ + 4 * ξ * t), DifferentiableAt ℝ p y)
     (hp' : HasDerivAt (deriv p) p₂ (x - x₀ + 4 * ξ * t))
     (hq : ∀ t x, q t x =
@@ -84,12 +92,12 @@ private theorem hasDerivAt_deriv_travelingWave {p₂ : ℝ}
   have hE := ((((hasDerivAt_id' x).const_mul (-2 * ξ)).add_const
     (4 * (η ^ 2 - ξ ^ 2) * t)).add_const φ₀).ofReal_comp.mul_const I |>.cexp
   have hy := ((hasDerivAt_id' x).sub_const x₀).add_const (4 * ξ * t)
-  -- Near `x`, the derivative is given by the formula of `hasDerivAt_travelingWave`.
+  -- Near `x`, the derivative is given by the formula of `hasDerivAt_of_travelingWave`.
   have hd : deriv (q t) =ᶠ[nhds x] fun x ↦ (deriv p (x - x₀ + 4 * ξ * t) -
       2 * ξ * I * p (x - x₀ + 4 * ξ * t)) *
         cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) :=
     (hy.continuousAt.tendsto.eventually hp).mono fun x hx ↦
-      (hasDerivAt_travelingWave hx.hasDerivAt hq).deriv
+      (hasDerivAt_of_travelingWave hx.hasDerivAt hq).deriv
   refine HasDerivAt.congr_of_eventuallyEq ?_ hd
   refine (((hp'.comp x hy).ofReal_comp.sub
     ((hp.self_of_nhds.hasDerivAt.comp x hy).ofReal_comp.const_mul (2 * ξ * I))).mul
@@ -105,7 +113,7 @@ theorem differentiableAt_of_travelingWave (hp : DifferentiableAt ℝ p (x - x₀
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     DifferentiableAt ℝ (q t) x :=
-  (hasDerivAt_travelingWave hp.hasDerivAt hq).differentiableAt
+  (hasDerivAt_of_travelingWave hp.hasDerivAt hq).differentiableAt
 
 /-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
 is differentiable near `x - x₀ + 4ξt`, with `p'` differentiable at `x - x₀ + 4ξt`, has a
@@ -116,7 +124,7 @@ theorem differentiableAt_deriv_of_travelingWave
     (hq : ∀ t x, q t x =
       p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) :
     DifferentiableAt ℝ (deriv (q t)) x :=
-  (hasDerivAt_deriv_travelingWave hp hp'.hasDerivAt hq).differentiableAt
+  (hasDerivAt_deriv_of_travelingWave hp hp'.hasDerivAt hq).differentiableAt
 
 /-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` whose real profile `p`
 has derivative `p₁` at `y = x - x₀ + 4ξt` has derivative
@@ -157,7 +165,7 @@ theorem focusing_of_travelingWave
         4 * ξ ^ 2 * p (x - x₀ + 4 * ξ * t)) *
           cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) := by
     rw [iteratedDeriv_succ, iteratedDeriv_one]
-    refine (hasDerivAt_deriv_travelingWave hp hp' hq).deriv.trans ?_
+    refine (hasDerivAt_deriv_of_travelingWave hp hp' hq).deriv.trans ?_
     push_cast
     ring
   -- The modulus.
