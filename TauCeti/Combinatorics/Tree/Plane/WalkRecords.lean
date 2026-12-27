@@ -86,6 +86,20 @@ theorem forestWalkInf_succ (x : ℕ → ℕ) (k : ℕ) :
     forestWalkInf x (k + 1) = min (forestWalkInf x k) (forestWalk x (k + 1)) :=
   eq_of_forall_le_iff fun a ↦ by simp [Nat.le_succ_iff, or_imp, forall_and]
 
+/-- If the walk at time `m` is at most its earlier values, its running minimum from time `m` on is
+that of the walk of the offspring sequence starting at `m`, shifted by the value at `m`. -/
+theorem forestWalkInf_add_of_forall_le {m : ℕ} (h : ∀ j < m, forestWalk x m ≤ forestWalk x j)
+    (k : ℕ) :
+    forestWalkInf x (m + k) = forestWalk x m + forestWalkInf (fun j ↦ x (m + j)) k := by
+  refine eq_of_forall_le_iff fun a ↦ ?_
+  rw [← sub_le_iff_le_add', le_forestWalkInf_iff, le_forestWalkInf_iff]
+  simp only [sub_le_iff_le_add', ← forestWalk_add]
+  refine ⟨fun ha j hj ↦ ha _ (by omega), fun ha j hj ↦ ?_⟩
+  rcases lt_or_ge j m with hjm | hjm
+  · exact (ha 0 k.zero_le).trans (h j hjm)
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hjm
+    exact ha i (by omega)
+
 /-- The walk of the sequence with its first `k` entries reversed is the walk read backwards from
 time `k`. -/
 theorem forestWalk_reversePrefix (x : ℕ → ℕ) {j : ℕ} (hj : j ≤ k) :
