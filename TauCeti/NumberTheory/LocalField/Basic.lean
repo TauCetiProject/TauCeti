@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
 public import TauCeti.FieldTheory.Galois.Complex
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 
@@ -31,12 +30,11 @@ cases, the absolute Galois group has order two (`K ≃+* ℝ`) or is trivial (`K
 
 ## Main results
 
+* `TauCeti.isLocalField_iff`: characterization of `IsLocalField K` by its three cases.
 * `TauCeti.IsLocalField.of_isNonarchimedeanLocalField`, `TauCeti.IsLocalField.real`,
-  `TauCeti.IsLocalField.complex`, `TauCeti.IsLocalField.of_ringEquiv_real`,
-  `TauCeti.IsLocalField.of_ringEquiv_complex`: constructors for local fields.
+  `TauCeti.IsLocalField.complex`, `RingEquiv.isLocalField_of_real`,
+  `RingEquiv.isLocalField_of_complex`: constructors for local fields.
 * `TauCeti.IsLocalField.finiteExtension`: a finite extension of a local field is a local field.
-* `TauCeti.natCard_absoluteGaloisGroup_of_ringEquiv_real`: `#G_K = 2` when `K ≃+* ℝ`.
-* `TauCeti.subsingleton_absoluteGaloisGroup_of_ringEquiv_complex`: `G_K` is trivial when `K ≃+* ℂ`.
 
 ## References
 
@@ -51,32 +49,32 @@ namespace TauCeti
 /-- `K` is a **local field**: a nonarchimedean local field for some valuative relation and
 compatible topology (a complete discretely valued field with finite residue field), or a field
 isomorphic to `ℝ` or to `ℂ`. -/
-@[expose] def IsLocalField (K : Type*) [Field K] : Prop :=
+def IsLocalField (K : Type*) [Field K] : Prop :=
   (∃ (_ : ValuativeRel K) (_ : TopologicalSpace K), IsNonarchimedeanLocalField K) ∨
     Nonempty (K ≃+* ℝ) ∨ Nonempty (K ≃+* ℂ)
+
+/-- A field is a local field if and only if it admits a nonarchimedean local field structure or is
+isomorphic to `ℝ` or to `ℂ`. -/
+theorem isLocalField_iff (K : Type*) [Field K] :
+    IsLocalField K ↔
+      (∃ (_ : ValuativeRel K) (_ : TopologicalSpace K), IsNonarchimedeanLocalField K) ∨
+        Nonempty (K ≃+* ℝ) ∨ Nonempty (K ≃+* ℂ) :=
+  Iff.rfl
 
 namespace IsLocalField
 
 /-- Every nonarchimedean local field is a local field. -/
 theorem of_isNonarchimedeanLocalField (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] : IsLocalField K :=
-  Or.inl ⟨inferInstance, inferInstance, inferInstance⟩
+  (isLocalField_iff K).2 (Or.inl ⟨inferInstance, inferInstance, inferInstance⟩)
 
 /-- `ℝ` is a local field. -/
 theorem real : IsLocalField ℝ :=
-  Or.inr (Or.inl ⟨RingEquiv.refl ℝ⟩)
+  (isLocalField_iff ℝ).2 (Or.inr (Or.inl ⟨RingEquiv.refl ℝ⟩))
 
 /-- `ℂ` is a local field. -/
 theorem complex : IsLocalField ℂ :=
-  Or.inr (Or.inr ⟨RingEquiv.refl ℂ⟩)
-
-/-- Every field isomorphic to `ℝ` is a local field. -/
-theorem of_ringEquiv_real {K : Type*} [Field K] (e : K ≃+* ℝ) : IsLocalField K :=
-  Or.inr (Or.inl ⟨e⟩)
-
-/-- Every field isomorphic to `ℂ` is a local field. -/
-theorem of_ringEquiv_complex {K : Type*} [Field K] (e : K ≃+* ℂ) : IsLocalField K :=
-  Or.inr (Or.inr ⟨e⟩)
+  (isLocalField_iff ℂ).2 (Or.inr (Or.inr ⟨RingEquiv.refl ℂ⟩))
 
 /-- **A finite extension of a local field is a local field.** In the nonarchimedean case this is
 `TauCeti.finiteExtension_isNonarchimedeanLocalField`; a finite extension of a field isomorphic to
@@ -84,7 +82,8 @@ theorem of_ringEquiv_complex {K : Type*} [Field K] (e : K ≃+* ℂ) : IsLocalFi
 isomorphic to `ℂ`. -/
 theorem finiteExtension {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
     (hK : IsLocalField K) : IsLocalField L := by
-  rcases hK with ⟨hval, htop, hloc⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
+  rw [isLocalField_iff]
+  rcases (isLocalField_iff K).1 hK with ⟨hval, htop, hloc⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
   · let := hval
     let := htop
     have := hloc
@@ -105,14 +104,16 @@ theorem finiteExtension {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteD
 
 end IsLocalField
 
-/-- The absolute Galois group of a field isomorphic to `ℝ` has order two. -/
-theorem natCard_absoluteGaloisGroup_of_ringEquiv_real {K : Type*} [Field K] (e : K ≃+* ℝ) :
-    Nat.card (AbsoluteGaloisGroup K) = 2 := by
-  rw [Nat.card_congr e.absoluteGaloisGroupCongr.symm.toEquiv, natCard_absoluteGaloisGroup_real]
-
-/-- The absolute Galois group of a field isomorphic to `ℂ` is trivial. -/
-theorem subsingleton_absoluteGaloisGroup_of_ringEquiv_complex {K : Type*} [Field K]
-    (e : K ≃+* ℂ) : Subsingleton (AbsoluteGaloisGroup K) :=
-  e.absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
-
 end TauCeti
+
+namespace RingEquiv
+
+/-- Every field isomorphic to `ℝ` is a local field. -/
+theorem isLocalField_of_real {K : Type*} [Field K] (e : K ≃+* ℝ) : TauCeti.IsLocalField K :=
+  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inl ⟨e⟩))
+
+/-- Every field isomorphic to `ℂ` is a local field. -/
+theorem isLocalField_of_complex {K : Type*} [Field K] (e : K ≃+* ℂ) : TauCeti.IsLocalField K :=
+  (TauCeti.isLocalField_iff K).2 (Or.inr (Or.inr ⟨e⟩))
+
+end RingEquiv

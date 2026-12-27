@@ -41,7 +41,9 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   `ℤ/n`-linear maps of a `ℤ/n`-module. Without the exponent hypothesis, a finite `M` has at most
   as many (`TauCeti.natCard_addMonoidHom_zmod_le`).
 * `TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`: for `a ≠ 0` in `M` killed by `n`, some
-  `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same
+  `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for
+  prime `p`, a nonzero element of a `p`-torsion group is sent to any prescribed element of another
+  `p`-torsion group; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same separation
   for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and `N`.
 * `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip`: a pairing `M × M' → ZMod n`, `M`
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
@@ -72,6 +74,20 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   refine ⟨f, fun h => hφ ?_⟩
   have := DFunLike.congr_fun hf ⟨a, AddSubgroup.mem_zmultiples a⟩
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
+
+/-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
+prescribed element of another `p`-torsion additive commutative group by some additive
+homomorphism. -/
+theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
+    [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0) (hW : ∀ w : W, p • w = 0)
+    {v : V} (hv : v ≠ 0) (w : W) : ∃ φ : V →+ W, φ v = w := by
+  let : Module (ZMod p) W := AddCommGroup.zmodModule hW
+  obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hV hv
+  let g : ZMod p →+ W :=
+    { toFun := fun c ↦ ((f v)⁻¹ * c) • w
+      map_zero' := by simp
+      map_add' := fun a b ↦ by rw [mul_add, add_smul] }
+  exact ⟨g.comp f, by simp [g, inv_mul_cancel₀ hf]⟩
 
 /-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
 `ZMod n` as elements. For infinite `M` both counts are `0`. -/

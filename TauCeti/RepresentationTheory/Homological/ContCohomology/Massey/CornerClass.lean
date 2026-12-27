@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
+import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.MulAction.Discrete
@@ -242,5 +244,59 @@ theorem masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero
       ⟨DefiningSystem.ofQuotientLift hn β hβ hχ, (key _).2 ?_⟩⟩
   · simpa only [DefiningSystem.quotientLiftEquiv_apply_coe] using (key D).1 hD
   · simpa only [DefiningSystem.toQuotientLift_ofQuotientLift] using h0
+
+/-- Turn a vanishing central obstruction `H2pi Γ R f = 0` for `b : Γ → Uₙ₊₁(R)` into a
+multiplicative central correction `g ↦ cornerHom (ofAdd (a g)) * b g` with continuous `a : Γ → R`,
+via `TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle`. -/
+theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    {b : Γ → upperUnitriangularGroup (Fin (n + 1)) R} {f : Z2 Γ R}
+    (hf : ∀ g h : Γ,
+      cornerHom (Multiplicative.ofAdd (f.val (g, h))) = b g * b h * (b (g * h))⁻¹)
+    (h0 : H2pi Γ R f = 0) :
+    ∃ (a : Γ → R) (ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R),
+      Continuous a ∧ ∀ g : Γ, ρ' g = cornerHom (Multiplicative.ofAdd (a g)) * b g := by
+  let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
+    MulDistribMulAction.compHom (upperUnitriangularGroup (Fin (n + 1)) R)
+      (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R))
+  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := rfl
+  have hequiv : ∀ (g : Γ) (m : Multiplicative R),
+      cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
+    have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)
+    rw [hsm, htrivU]
+  have hcent : (cornerHom (R := R) (n := n)).range ≤
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
+    rintro _ ⟨t, rfl⟩; exact cornerHom_mem_center t
+  obtain ⟨a, ha_cont, hmul⟩ :=
+    (NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle (G := Γ) (M := R)
+      (B := upperUnitriangularGroup (Fin (n + 1)) R) (i := cornerHom (R := R) (n := n))
+      cornerHom_injective hequiv hcent (b := b)
+      (fun ⟨g, h⟩ ↦ by rw [NonabelianH1.defect_apply, htrivU]; exact hf g h)).1 h0
+  exact ⟨a, MonoidHom.mk' (fun g ↦ cornerHom (Multiplicative.ofAdd (a g)) * b g)
+    (fun g h ↦ by simpa only [htrivU] using hmul g h), ha_cont, fun _ ↦ rfl⟩
+
+/-- **A homomorphism to `U/Z` with vanishing corner class lifts to `U`.** If `β*u = 0` in
+`H²(Γ, R)` (trivial action), then there exists a continuous homomorphism `ρ' : Γ → U` lifting
+`β`. -/
+theorem exists_lift_of_pullbackCornerExtensionClass_eq_zero
+    (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
+    (hβ : IsOpen (β.ker : Set Γ))
+    (h0 : pullbackCornerExtensionClass htriv β hβ = 0) :
+    ∃ ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R,
+      IsOpen (ρ'.ker : Set Γ) ∧ (QuotientGroup.mk' _).comp ρ' = β := by
+  rw [pullbackCornerExtensionClass_eq_H2pi] at h0
+  have hdef (g h : Γ) :
+      cornerHom (Multiplicative.ofAdd (cornerFactorSet (β g, β h)).toAdd) =
+        cornerSection (β g) * cornerSection (β h) * (cornerSection (β (g * h)))⁻¹ := by
+    rw [ofAdd_toAdd, cornerHom_cornerFactorSet, β.map_mul]
+  obtain ⟨a, ρ', ha_cont, hρ'⟩ := exists_central_mul_hom_of_H2pi_eq_zero htriv hdef h0
+  have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
+    ρ'.isOpen_ker_of_discrete_coordinate ha_cont hβ (one_mem _) fun g hg hag ↦ by
+      rw [hρ' g, hρ' 1, hag, MonoidHom.mem_ker.1 hg, β.map_one]
+  refine ⟨ρ', hρ'open, MonoidHom.ext fun g ↦ ?_⟩
+  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, hρ']
+  rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (cornerHom_mem_center _), one_mul,
+    mk_cornerSection]
 
 end TauCeti.ContCohomology
