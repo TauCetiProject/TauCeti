@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
 import TauCeti.CategoryTheory.Sites.Descent.Pair
 
@@ -107,19 +108,15 @@ private lemma map_toPresheafHom (h : V ≤ W)
     (g : (pullback (ι W)).obj E ⟶ (pullback (ι W)).obj F) :
     (Descent.qcohPseudofunctor.presheafHom _ _).map (overOfLE h).op (toPresheafHom W g) =
       toPresheafHom V (restrictOpenHom h g) := by
-  have hg : toModuleHom (restrictOpenHom h g) =
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).inv.app E.obj ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).inv.app E.obj ≫
-      (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom g) ≫
-      (Scheme.Modules.pullbackComp (X.homOfLE h) (ι W)).hom.app F.obj ≫
-      (Scheme.Modules.pullbackCongr (X.homOfLE_ι h)).hom.app F.obj := by
-    simp only [toModuleHom_restrictOpenHom, Scheme.Modules.pullbackCongr, eqToIso.inv, eqToIso.hom,
-      eqToHom_app]
-  -- Restriction in `presheafHom` is `pullHom` by definition (`Pseudofunctor.presheafHom_map`). `rw`
-  -- can't use that lemma here, because the values of `qcohPseudofunctor` are categories of
-  -- quasi-coherent sheaves only by definition.
-  exact ObjectProperty.hom_ext _ ((Descent.qcohPseudofunctor_pullHom_hom_eq (toPresheafHom W g)
-    (X.homOfLE h) (ι V) (ι V) (X.homOfLE_ι h) (X.homOfLE_ι h)).trans hg.symm)
+  let e := Scheme.Modules.pullbackComp (X.homOfLE h) (ι W) ≪≫
+    Scheme.Modules.pullbackCongr (X.homOfLE_ι h)
+  have hg : toModuleHom (restrictOpenHom h g) = e.inv.app E.obj ≫
+      (Scheme.Modules.pullback (X.homOfLE h)).map (toModuleHom g) ≫ e.hom.app F.obj := by
+    simp only [e, toModuleHom_restrictOpenHom, Scheme.Modules.pullbackCongr, Iso.trans_inv,
+      Iso.trans_hom, NatTrans.comp_app, eqToIso.inv, eqToIso.hom, eqToHom_app, Category.assoc]
+  exact ObjectProperty.hom_ext _
+    ((Descent.qcohPseudofunctor.presheafHom_map_hom _ _ (overOfLE h) (toPresheafHom W g)).trans
+      hg.symm)
 
 /-- **Morphisms of finite locally free sheaves glue over two opens.** If `W` is the union of `V` and
 `V'`, two morphisms over `V` and `V'` which agree over `V ⊓ V'` are the restrictions of a unique
@@ -252,14 +249,15 @@ theorem FixedRank.exists_glue_of_sup_eq_top {n : ℕ} (hV : V ⊔ V' = ⊤) (E F
   obtain ⟨G, s, t, h⟩ := FiniteLocallyFreeSheaf.exists_glue_of_sup_eq_top hV E.obj F.obj e
   have hcover : Sieve.ofTwoArrows (ι V) (ι V') ∈ Scheme.fpqcTopology X :=
     Scheme.zariskiTopology_le_fpqcTopology X (Scheme.ofTwoArrows_mem_zariskiTopology hV)
+  have hrank (U : X.Opens) (M : FixedRank X n) :
+      isConstantRank U n ((FiniteLocallyFreeSheaf.pullback (ι U)).obj M.obj) :=
+    (isConstantRank_iff _ n).mpr fun x ↦ by simp
   refine ⟨⟨G, (isConstantRank_iff _ _).mpr <|
     (forall_rank_eq_iff_forall_pullback_of_mem_fpqcTopology (pairArrows (ι V) (ι V')) hcover G
       n).mpr ?_⟩, s, t, h⟩
   rintro (_ | _)
-  · exact (isConstantRank_iff _ _).mp <|
-      (isConstantRank _ n).prop_of_iso s.symm ((pullback (ι V)).obj E).property
-  · exact (isConstantRank_iff _ _).mp <|
-      (isConstantRank _ n).prop_of_iso t.symm ((pullback (ι V')).obj F).property
+  · exact (isConstantRank_iff _ _).mp ((isConstantRank _ n).prop_of_iso s.symm (hrank V E))
+  · exact (isConstantRank_iff _ _).mp ((isConstantRank _ n).prop_of_iso t.symm (hrank V' F))
 
 end FiniteLocallyFreeSheaf
 end TauCeti.AlgebraicGeometry
