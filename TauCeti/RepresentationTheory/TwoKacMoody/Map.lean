@@ -167,8 +167,8 @@ private theorem map_braid_left_aux (τ₁ : p₂ ≫ p₃ ⟶ q₂ ≫ q₃) (τ
         left₃ (Φ.map r₁) (mapCross Φ τ₃) =
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (left₃ p₁ τ₁ ≫ τ₂ ▷ q₃ ≫ left₃ r₁ τ₃) ≫
         (Φ.mapComp₃ _ _ _).hom := by
-  simp only [left₃, mapCross, Iso.homCongr_apply, Pseudofunctor.map₂_whiskerLeft_assoc,
-    Pseudofunctor.map₂_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
+  simp only [left₃, mapCross, Iso.homCongr_apply, Pseudofunctor.map₂_whiskerLeft_mapComp₃,
+    Pseudofunctor.map₂_whiskerRight_mapComp₃, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
 
 omit [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C', Preadditive (a ⟶ b)] in
 private theorem map_braid_right_aux (τ₁ : p₁ ≫ p₂ ⟶ t₁ ≫ t₂) (τ₂ : t₂ ≫ p₃ ⟶ u₂ ≫ s₃)
@@ -176,8 +176,8 @@ private theorem map_braid_right_aux (τ₁ : p₁ ≫ p₂ ⟶ t₁ ≫ t₂) (�
     mapCross Φ τ₁ ▷ Φ.map p₃ ≫ left₃ (Φ.map t₁) (mapCross Φ τ₂) ≫ mapCross Φ τ₃ ▷ Φ.map s₃ =
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (τ₁ ▷ p₃ ≫ left₃ t₁ τ₂ ≫ τ₃ ▷ s₃) ≫
         (Φ.mapComp₃ _ _ _).hom := by
-  simp only [left₃, mapCross, Iso.homCongr_apply, Pseudofunctor.map₂_whiskerLeft_assoc,
-    Pseudofunctor.map₂_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
+  simp only [left₃, mapCross, Iso.homCongr_apply, Pseudofunctor.map₂_whiskerLeft_mapComp₃,
+    Pseudofunctor.map₂_whiskerRight_mapComp₃, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
 
 omit [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C', Preadditive (a ⟶ b)] in
 private theorem braid_aux (τ₁ : p₂ ≫ p₃ ⟶ q₂ ≫ q₃) (τ₂ : p₁ ≫ q₂ ⟶ r₁ ≫ r₂)
@@ -262,7 +262,7 @@ theorem map_crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.crossingLeft hl hj hi hi' hj') ≫
         (Φ.mapComp₃ _ _ _).hom := by
   rw [crossingLeft_def, crossingLeft_def]
-  exact Φ.map₂_whiskerLeft_assoc (G.E l hl) (G.crossing hj hi hi' hj')
+  exact Φ.map₂_whiskerLeft_mapComp₃ (G.E l hl) (G.crossing hj hi hi' hj')
 
 /-- The sideways crossing of the image of a family is the image of the sideways crossing, up to the
 comparison isomorphisms. -/
@@ -341,75 +341,68 @@ section Satisfies
 variable {k : Type w} [CommRing k] {P : KLR.Parameters A k}
   [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
   [∀ a b : C', Preadditive (a ⟶ b)] [∀ a b : C', Linear k (a ⟶ b)]
-  [Φ.toPrelaxFunctor.LocallyLinear k]
 
-private theorem map₂_eq_of_map_satisfies (h : (G.map Φ).Satisfies P)
-    {a b : C} {f g : a ⟶ b} {η θ : f ⟶ g} (hr : G.Rel P η θ) : Φ.map₂ η = Φ.map₂ θ := by
-  have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
-  cases hr with
-  | dot_crossing_of_ne hij hj hi hi' hj' =>
-    exact (dot_crossing_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_of_ne hij hj hi hi' hj'))
-  | dot_crossing_self i h₁ h₂ =>
-    exact (dot_crossing_self_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_self i h₁ h₂))
-  | crossing_dot_of_ne hij hj hi hi' hj' =>
-    exact (crossing_dot_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_of_ne hij hj hi hi' hj'))
-  | crossing_dot_self i h₁ h₂ =>
-    exact (crossing_dot_self_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_self i h₁ h₂))
-  | crossing_crossing hj hi hi' hj' =>
-    rw [evalDots₂_def]
-    apply (crossing_crossing_aux Φ ..).1
-    have hr := h.eq_of_rel (.crossing_crossing hj hi hi' hj')
-    rw [evalDots₂_def] at hr
-    exact hr
-  | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
-    simp only [crossingLeft_def]
-    apply (braid_aux Φ ..).1
-    have hr := h.eq_of_rel (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl)
-    simp only [crossingLeft_def] at hr
-    exact hr
-  | braid_self i j hi hj hii hij hji hiij hiji =>
-    simp only [crossingLeft_def, evalDots₃_def]
-    apply (braid_self_aux Φ ..).1
-    have hr := h.eq_of_rel (.braid_self i j hi hj hii hij hji hiij hiji)
-    simp only [crossingLeft_def, evalDots₃_def] at hr
-    exact hr
-  | left_triangle i h₁ =>
-    exact (Φ.map_leftZigzag_iff ..).1 (h.eq_of_rel (.left_triangle i h₁))
-  | right_triangle i h₁ =>
-    exact (Φ.map_rightZigzag_iff ..).1 (h.eq_of_rel (.right_triangle i h₁))
+private theorem transport_relation
+    {a b : C} {f g : a ⟶ b} {η θ : f ⟶ g} (hr : G.Rel P η θ)
+    {a' b' : C'} {f' g' : a' ⟶ b'} {η' θ' : f' ⟶ g'} (hr' : (G.map Φ).Rel P η' θ')
+    (h : η' = θ' ↔ Φ.map₂ η = Φ.map₂ θ) :
+    ((G.map Φ).Satisfies P → Φ.map₂ η = Φ.map₂ θ) ∧
+      ((∀ ⦃a b : C⦄ ⦃f g : a ⟶ b⦄ ⦃η θ : f ⟶ g⦄, G.Rel P η θ → Φ.map₂ η = Φ.map₂ θ) →
+        η' = θ') :=
+  ⟨fun hm ↦ h.mp (hm.eq_of_rel hr'), fun hm ↦ h.mpr (hm hr)⟩
+
+variable [Φ.toPrelaxFunctor.LocallyLinear k]
 
 /-- The image of a family under a linear pseudofunctor `Φ` satisfies the quiver Hecke and adjunction
 relations exactly when `Φ` identifies the two sides of each of these relations for the family. -/
 theorem map_satisfies_iff : (G.map Φ).Satisfies P ↔
     ∀ ⦃a b : C⦄ ⦃f g : a ⟶ b⦄ ⦃η θ : f ⟶ g⦄, G.Rel P η θ → Φ.map₂ η = Φ.map₂ θ := by
   have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
-  refine ⟨fun h _ _ _ _ _ _ hr ↦ G.map₂_eq_of_map_satisfies Φ h hr,
-    fun h ↦ (satisfies_iff _ _).2 fun _ _ _ _ _ _ hr ↦ ?_⟩
-  cases hr with
-  | dot_crossing_of_ne hij hj hi hi' hj' =>
-    exact (dot_crossing_aux Φ ..).2 (h (.dot_crossing_of_ne hij hj hi hi' hj'))
-  | dot_crossing_self i h₁ h₂ =>
-    exact (dot_crossing_self_aux Φ ..).2 (h (.dot_crossing_self i h₁ h₂))
-  | crossing_dot_of_ne hij hj hi hi' hj' =>
-    exact (crossing_dot_aux Φ ..).2 (h (.crossing_dot_of_ne hij hj hi hi' hj'))
-  | crossing_dot_self i h₁ h₂ =>
-    exact (crossing_dot_self_aux Φ ..).2 (h (.crossing_dot_self i h₁ h₂))
-  | crossing_crossing hj hi hi' hj' =>
-    have hr := h (.crossing_crossing hj hi hi' hj')
-    rw [evalDots₂_def] at hr ⊢
-    exact (crossing_crossing_aux Φ ..).2 hr
-  | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
-    have hr := h (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl)
-    simp only [crossingLeft_def] at hr ⊢
-    exact (braid_aux Φ ..).2 hr
-  | braid_self i j hi hj hii hij hji hiij hiji =>
-    have hr := h (.braid_self i j hi hj hii hij hji hiij hiji)
-    simp only [crossingLeft_def, evalDots₃_def] at hr ⊢
-    exact (braid_self_aux Φ ..).2 hr
-  | left_triangle i h₁ =>
-    exact (Φ.map_leftZigzag_iff ..).2 (h (.left_triangle i h₁))
-  | right_triangle i h₁ =>
-    exact (Φ.map_rightZigzag_iff ..).2 (h (.right_triangle i h₁))
+  constructor
+  case' mp => intro h _ _ _ _ _ _ hr; cases hr
+  case' mpr => intro h; refine (satisfies_iff _ _).2 (fun _ _ _ _ _ _ hr ↦ ?_); cases hr
+  case' mp.dot_crossing_of_ne hij _ _ _ _ hj hi hi' hj' |
+      mpr.dot_crossing_of_ne hij _ _ _ _ hj hi hi' hj' =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.dot_crossing_of_ne hij hj hi hi' hj') (.dot_crossing_of_ne hij hj hi hi' hj')
+      (dot_crossing_aux Φ ..)
+  case' mp.dot_crossing_self i _ _ _ h₁ h₂ | mpr.dot_crossing_self i _ _ _ h₁ h₂ =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.dot_crossing_self i h₁ h₂) (.dot_crossing_self i h₁ h₂) (dot_crossing_self_aux Φ ..)
+  case' mp.crossing_dot_of_ne hij _ _ _ _ hj hi hi' hj' |
+      mpr.crossing_dot_of_ne hij _ _ _ _ hj hi hi' hj' =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.crossing_dot_of_ne hij hj hi hi' hj') (.crossing_dot_of_ne hij hj hi hi' hj')
+      (crossing_dot_aux Φ ..)
+  case' mp.crossing_dot_self i _ _ _ h₁ h₂ | mpr.crossing_dot_self i _ _ _ h₁ h₂ =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.crossing_dot_self i h₁ h₂) (.crossing_dot_self i h₁ h₂) (crossing_dot_self_aux Φ ..)
+  case' mp.crossing_crossing hj hi hi' hj' | mpr.crossing_crossing hj hi hi' hj' =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.crossing_crossing hj hi hi' hj') (.crossing_crossing hj hi hi' hj') (by
+        simp only [evalDots₂_def]
+        exact (crossing_crossing_aux Φ ..))
+  case' mp.braid_of_ne hil _ _ _ _ _ _ _ _ hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl |
+      mpr.braid_of_ne hil _ _ _ _ _ _ _ _ hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl)
+      (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl) (by
+        simp only [crossingLeft_def]
+        exact (braid_aux Φ ..))
+  case' mp.braid_self i j _ _ _ _ _ _ hi hj hii hij hji hiij hiji |
+      mpr.braid_self i j _ _ _ _ _ _ hi hj hii hij hji hiij hiji =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.braid_self i j hi hj hii hij hji hiij hiji)
+      (.braid_self i j hi hj hii hij hji hiij hiji) (by
+        simp only [crossingLeft_def, evalDots₃_def]
+        exact (braid_self_aux Φ ..))
+  case' mp.left_triangle i _ _ h₁ | mpr.left_triangle i _ _ h₁ =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.left_triangle i h₁) (.left_triangle i h₁) (Φ.map_leftZigzag_iff ..)
+  case' mp.right_triangle i _ _ h₁ | mpr.right_triangle i _ _ h₁ =>
+    have hRel := G.transport_relation Φ (P := P)
+      (.right_triangle i h₁) (.right_triangle i h₁) (Φ.map_rightZigzag_iff ..)
+  all_goals first | exact hRel.1 h | exact hRel.2 h
 
 end Satisfies
 

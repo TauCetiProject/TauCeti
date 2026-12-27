@@ -205,7 +205,7 @@ abbrev mapComp₃ (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
   Φ.mapComp (f ≫ g) h ≪≫ whiskerRightIso (Φ.mapComp f g) (Φ.map h)
 
 /-- The left whiskering of a cell between composites, with both composites left-associated. -/
-theorem map₂_whiskerLeft_assoc (f : a ⟶ b) {g : b ⟶ c} {h : c ⟶ d} {g' : b ⟶ e} {h' : e ⟶ d}
+theorem map₂_whiskerLeft_mapComp₃ (f : a ⟶ b) {g : b ⟶ c} {h : c ⟶ d} {g' : b ⟶ e} {h' : e ⟶ d}
     (τ : g ≫ h ⟶ g' ≫ h') :
     (α_ _ _ _).hom ≫ Φ.map f ◁ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ≫
         (α_ _ _ _).inv =
@@ -214,7 +214,7 @@ theorem map₂_whiskerLeft_assoc (f : a ⟶ b) {g : b ⟶ c} {h : c ⟶ d} {g' :
   simp [Φ.map₂_iso_inv]
 
 /-- The right whiskering of a cell between composites, with the triple comparisons. -/
-theorem map₂_whiskerRight_assoc {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ e} {g' : e ⟶ c}
+theorem map₂_whiskerRight_mapComp₃ {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ e} {g' : e ⟶ c}
     (τ : f ≫ g ⟶ f' ≫ g') (h : c ⟶ d) :
     ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ▷ Φ.map h =
       (mapComp₃ Φ f g h).inv ≫ Φ.map₂ (τ ▷ h) ≫ (mapComp₃ Φ f' g' h).hom := by

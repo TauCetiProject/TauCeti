@@ -299,7 +299,7 @@ variable {C : Type u₁} [Bicategory.{w₁, v₁} C] [∀ a b : C, Preadditive (
 
 /-- A pseudofunctor inverts the first kind of matrices exactly when the sideways crossings of the
 images of the generators are invertible. -/
-theorem _root_.CategoryTheory.Pseudofunctor.isIso_map_invertedMatrix_sideways_iff
+private theorem isIso_map_invertedMatrix_sideways_iff
     {i j : I} (hij : i ≠ j) {x x' y y' : X}
     (hi : x + D.root i = y) (hj : x + D.root j = x') (hj' : y + D.root j = y')
     (hi' : x' + D.root i = y') :
@@ -310,7 +310,7 @@ theorem _root_.CategoryTheory.Pseudofunctor.isIso_map_invertedMatrix_sideways_if
 
 /-- A pseudofunctor inverts the second kind of matrices exactly when the matrices `ρ` of the images
 of the generators are invertible. -/
-theorem _root_.CategoryTheory.Pseudofunctor.isIso_map_invertedMatrix_rho_iff
+private theorem isIso_map_invertedMatrix_rho_iff
     (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
     IsIso ((invertedMatrix D k (.rho i h h')).map Φ.toPrelaxFunctor) ↔
       IsIso (((freeFamily D k).map Φ).rho i h h') := by
@@ -341,13 +341,13 @@ theorem isAction_freeFamily_map_iff : ((freeFamily D k).map Φ).IsAction P ↔
   constructor
   · refine fun h ↦ ⟨key.1 h.satisfies, ?_⟩
     rintro (⟨hij, hi, hj, hj', hi'⟩ | ⟨i, h₁, h₂⟩)
-    · exact (Φ.isIso_map_invertedMatrix_sideways_iff hij hi hj hj' hi').2
+    · exact (isIso_map_invertedMatrix_sideways_iff Φ hij hi hj hj' hi').2
         (h.isIso_sideways hij hi hj hj' hi')
-    · exact (Φ.isIso_map_invertedMatrix_rho_iff i h₁ h₂).2 (h.isIso_rho i h₁ h₂)
+    · exact (isIso_map_invertedMatrix_rho_iff Φ i h₁ h₂).2 (h.isIso_rho i h₁ h₂)
   · exact fun h ↦ ⟨key.2 h.1,
       fun hij _ _ _ _ hi hj hj' hi' ↦
-        (Φ.isIso_map_invertedMatrix_sideways_iff hij hi hj hj' hi').1 (h.2 _),
-      fun i _ _ _ h₁ h₂ ↦ (Φ.isIso_map_invertedMatrix_rho_iff i h₁ h₂).1 (h.2 _)⟩
+        (isIso_map_invertedMatrix_sideways_iff Φ hij hi hj hj' hi').1 (h.2 _),
+      fun i _ _ _ h₁ h₂ ↦ (isIso_map_invertedMatrix_rho_iff Φ i h₁ h₂).1 (h.2 _)⟩
 
 end Transport
 
@@ -519,22 +519,16 @@ private theorem strictFree_ext {C : Type u₁} [Bicategory.{w₁, v₁} C]
     | E i h => exact congr_arg_heq (fun G ↦ G.E i h) hF
     | F i h => exact congr_arg_heq (fun G ↦ G.F i h) hF
   · intro a b p q α
+    -- Use the weight type explicitly so dependent elimination does not infer it from the computad.
+    change X at a b
+    have hc := congr_arg_heq (fun G ↦ ((familyEquiv D C).symm G).cell α) hF
     cases α
-    case dot i h => exact congr_arg_heq (fun G ↦ G.dot i h) hF
-    -- The projection rewrites use `erw` to identify `(computad D).Obj` with the weight type `X`.
-    case' crossing =>
-      rename_i hj hi' hi hj'
-      have hc := congr_arg_heq (fun G ↦ G.crossing hj hi hi' hj') hF
-      erw [Family.map_crossing, Family.map_crossing] at hc
-    case' unit i _ h =>
-      have hc := congr_arg_heq (fun G ↦ G.unit i h) hF
-      erw [Family.map_unit, Family.map_unit] at hc
-    case' counit i _ h =>
-      have hc := congr_arg_heq (fun G ↦ G.counit i h) hF
-      erw [Family.map_counit, Family.map_counit] at hc
+    case dot => exact hc
     all_goals
-      simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso, F.mapComp_eq_eqToIso,
-        F'.mapComp_eq_eqToIso, Iso.homCongr_apply, eqToIso.hom, eqToIso.inv] at hc
+      simp only [familyEquiv_symm_apply_cell_crossing, familyEquiv_symm_apply_cell_unit,
+        familyEquiv_symm_apply_cell_counit, Family.map_crossing, Family.map_unit, Family.map_counit,
+        F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso, F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso,
+        Iso.homCongr_apply, eqToIso.hom, eqToIso.inv] at hc
       have hComp := (eqToHom_comp_heq _ _).symm.trans (hc.trans (eqToHom_comp_heq _ _))
       exact (comp_eqToHom_heq _ _).symm.trans (hComp.trans (comp_eqToHom_heq _ _))
 
