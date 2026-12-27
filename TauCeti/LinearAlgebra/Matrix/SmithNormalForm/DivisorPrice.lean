@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.AbsoluteValue.LogTwo
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.AbsoluteValue
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.LinearAlgebra.Matrix.Rank.Matching
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -159,22 +159,17 @@ private theorem IsForm.card_lt_le {M : Matrix ι κ K} {A : Matrix α β K} (hA 
 /-- The rank of a matrix is the number of nonzero entries of a form. -/
 private theorem IsForm.rank_eq_card_ne_zero [DecidableEq K] {M : Matrix ι κ K} {A : Matrix α β K}
     (hA : IsForm v M A) : M.rank = #{p : α × β | A p.1 p.2 ≠ 0} := by
-  -- `A` is also a form of `M` for the trivial absolute value `w`, which is nonarchimedean
-  let w : AbsoluteValue K ℝ := AbsoluteValue.trivial
-  have hw : IsNonarchimedean w := AbsoluteValue.isNonarchimedean_trivial
-  have hw1 (x : K) : w x ≤ 1 := by
-    by_cases hx : x = 0 <;> simp [w, hx]
   obtain ⟨B, B', C, C', -, -, -, -, hM, hA'⟩ := hA.exists_eq
-  have hAw : IsForm w M A := ⟨hA.row, hA.col, B, B', C, C', fun _ _ => hw1 _, fun _ _ => hw1 _,
-    fun _ _ => hw1 _, fun _ _ => hw1 _, hM, hA'⟩
+  rw [← rank_eq_card_of_ne_zero_iff_mem (A := A)
+    (fun p hp q hq h => Prod.ext h (hA.row p.1 p.2 q.2 (by simpa using hp) (by simpa [h] using hq)))
+    (fun p hp q hq h => Prod.ext (hA.col p.1 q.1 p.2 (by simpa using hp) (by simpa [h] using hq)) h)
+    fun i j => by simp]
+  -- each of `M` and `A` is a product with the other as a factor
   refine le_antisymm ?_ ?_
-  · -- an approximation of `M` within `0` is `M`
-    obtain ⟨Z, hZ, hMZ⟩ := exists_rank_le_card_lt_abv hw A (fun i k => hw1 (B i k))
-      (fun l j => hw1 (C l j)) le_rfl
-    have hZM : M = Z := Matrix.ext fun i j =>
-      sub_eq_zero.1 (w.eq_zero.1 ((hM ▸ hMZ i j).antisymm (w.nonneg _)))
-    simpa only [hZM, w.pos_iff] using hZ
-  · simpa only [w.pos_iff] using hAw.card_lt_le_rank hw le_rfl (Z := M) fun i j => by simp
+  · rw [hM]
+    exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
+  · rw [← hA']
+    exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
 
 /-- A rectangular diagonal matrix `D` is a form of `U * D * V` for `U` and `V` invertible over the
 valuation ring. -/
