@@ -101,12 +101,18 @@ theorem baseChangeEquiv_matrixLoopMaurerCartanAction_toMonoidHom
     (baseChangeEquiv R R⸨X⸩ (Fin n) ((matrixLoopMaurerCartanAction hΦ).toMonoidHom g u) :
         Matrix (Fin n) (Fin n) R⸨X⸩) =
       g * baseChangeEquiv R R⸨X⸩ (Fin n) u * (g⁻¹ : SpecialLinearGroup (Fin n) R⸨X⸩) := by
-  rw [matrixLoopMaurerCartanAction, MaurerCartanAction.comp_toMonoidHom, MonoidHom.comp_apply,
-    MaurerCartanAction.congr_toMonoidHom_apply, loopMaurerCartanAction_toMonoidHom_apply,
-    baseChangeEquiv_baseChange_cotangentDualLieEquivSl, loopAdjoint_apply,
-    tangentMatrix_adjointLieAut, ← baseChangeEquiv_baseChange_cotangentDualLieEquivSl,
-    ← LieEquiv.baseChange_symm, LieEquiv.apply_symm_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, coe_specialLinearLoopEquiv, MulEquiv.apply_symm_apply]
+  -- In the Lie algebra of the Hopf algebra, `g` acts through the point of `SLₙ` with matrix `g`.
+  have h : (matrixLoopMaurerCartanAction hΦ).toMonoidHom g u =
+      (σ).baseChange R⸨X⸩ (Derivation.adjointLieAut R _ R⸨X⸩
+        ((pointsMulEquiv (R := R) (A := R⸨X⸩) n).symm g) ((σ).symm.baseChange R⸨X⸩ u)) := by
+    simp only [matrixLoopMaurerCartanAction, MaurerCartanAction.comp_toMonoidHom,
+      MonoidHom.comp_apply, MaurerCartanAction.congr_toMonoidHom_apply,
+      loopMaurerCartanAction_toMonoidHom_apply, loopAdjoint_apply, MulEquiv.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass]
+    rw [coe_specialLinearLoopEquiv]
+  rw [h, baseChangeEquiv_baseChange_cotangentDualLieEquivSl, tangentMatrix_adjointLieAut,
+    ← baseChangeEquiv_baseChange_cotangentDualLieEquivSl, ← LieEquiv.baseChange_symm,
+    LieEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
 
 /-- The logarithmic derivative of a loop `g` is the matrix `(∂ₜ g) g⁻¹`. -/
 @[simp]
@@ -115,11 +121,16 @@ theorem baseChangeEquiv_matrixLoopMaurerCartanAction_logDeriv
     (baseChangeEquiv R R⸨X⸩ (Fin n) ((matrixLoopMaurerCartanAction hΦ).logDeriv g) :
         Matrix (Fin n) (Fin n) R⸨X⸩) =
       (relativeLaurentSeriesDerivation R R).matrixRightLogDeriv g.toGL := by
-  rw [matrixLoopMaurerCartanAction, MaurerCartanAction.comp_logDeriv,
-    MaurerCartanAction.congr_logDeriv, loopMaurerCartanAction_logDeriv,
-    baseChangeEquiv_baseChange_cotangentDualLieEquivSl, tangentScalarExtensionEquiv_loopLogDeriv,
-    tangentMatrix_pointRightLogDeriv, pointsToGL_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, coe_specialLinearLoopEquiv, MulEquiv.apply_symm_apply]
+  have h : (matrixLoopMaurerCartanAction hΦ).logDeriv g =
+      (σ).baseChange R⸨X⸩ (loopLogDeriv R (coordinateHopfAlgebra R n)
+        ((pointsMulEquiv (R := R) (A := R⸨X⸩) n).symm g)) := by
+    simp only [matrixLoopMaurerCartanAction, MaurerCartanAction.comp_logDeriv,
+      MaurerCartanAction.congr_logDeriv, loopMaurerCartanAction_logDeriv,
+      MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+    rw [coe_specialLinearLoopEquiv]
+  rw [h, baseChangeEquiv_baseChange_cotangentDualLieEquivSl,
+    tangentScalarExtensionEquiv_loopLogDeriv, tangentMatrix_pointRightLogDeriv, pointsToGL_apply,
+    MulEquiv.apply_symm_apply]
 
 /-- The residue product pairing of the trace form is the residue of the trace of the product of
 matrix currents. -/
@@ -149,12 +160,11 @@ theorem envelopingAut_matrixLoopMaurerCartanAction_envelopingι (hΦs : Φ.IsSym
       congrArg (residueProductPairing R _ · v w) h
   rw [MaurerCartanAction.envelopingAut_envelopingι, hres, residueProductPairing_traceForm,
     baseChangeEquiv_matrixLoopMaurerCartanAction_logDeriv,
-    baseChangeEquiv_matrixLoopMaurerCartanAction_toMonoidHom, Derivation.matrixRightLogDeriv_def,
-    ← map_inv, SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.coe_GL_coe_matrix,
-    Matrix.mul_assoc (g : Matrix (Fin n) (Fin n) R⸨X⸩), ← Matrix.mul_assoc,
-    Matrix.mul_assoc (Matrix.map _ _) _ (g : Matrix (Fin n) (Fin n) R⸨X⸩),
-    SpecialLinearGroup.coe_inv_mul_coe, Matrix.mul_one,
-    ← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc]
+    baseChangeEquiv_matrixLoopMaurerCartanAction_toMonoidHom]
+  simpa only [← map_inv, SpecialLinearGroup.coe_GL_coe_matrix] using
+    congrArg (fun x ↦ _ - algebraMap R _ (c * x.coeff (-1)))
+      ((relativeLaurentSeriesDerivation R R).trace_matrixRightLogDeriv_mul_conj g.toGL
+        (baseChangeEquiv R R⸨X⸩ (Fin n) u : Matrix (Fin n) (Fin n) R⸨X⸩))
 
 /-! ### The action on discrete modules with a fixed central character -/
 
@@ -169,10 +179,6 @@ theorem completedEnvelopingAut_matrixLoopMaurerCartanAction_apply_eq_self_of_mem
     (g : SpecialLinearGroup (Fin n) K⸨X⸩) {z : CompletedEnveloping Φ hΦ hΦs a}
     (hz : z ∈ Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)) :
     (matrixLoopMaurerCartanAction hΦ).completedEnvelopingAut hΦ hΦs a g z = z := by
-  let _ : Module ℚ (currentAlgebra K (sl (Fin n) K)) := Module.compHom _ (algebraMap ℚ K)
-  let _ : Module ℚ (currentAlgebra K
-    (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K n)))) :=
-    Module.compHom _ (algebraMap ℚ K)
   have : IsKilling K (sl (Fin n) K) := isKilling_of_equiv (cotangentDualLieEquivSl n)
   rw [matrixLoopMaurerCartanAction, MaurerCartanAction.completedEnvelopingAut_comp,
     MonoidHom.comp_apply]

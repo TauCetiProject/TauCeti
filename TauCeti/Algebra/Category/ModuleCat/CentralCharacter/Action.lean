@@ -143,7 +143,10 @@ lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app
           (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory).mapId x)).app M) =
       ModuleCat.restrictScalarsId'App (a 1).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv]) M.obj :=
-  Iso.ext rfl
+  letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+  Iso.ext <| (congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
+    (pseudofunctor_mapId_hom_toNatTrans_app x M)).trans
+      (congrArg Iso.hom (a.discreteCentralCharacterMonoidalLeftAction_unit χ ha hχ M))
 
 /-- The composition comparison at `g ≫ h`, which is the product `h * g`, of the pseudofunctor
 classifying the action on the fiber is precisely the lift of native scalar-restriction
@@ -159,8 +162,9 @@ lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapComp_app
         (a (h.as * g.as)).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
   letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
-  Iso.ext <| congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
-    (pseudofunctor_mapComp_hom_toNatTrans_app g h M)
+  Iso.ext <| (congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
+    (pseudofunctor_mapComp_hom_toNatTrans_app g h M)).trans
+      (congrArg Iso.hom (a.discreteCentralCharacterMonoidalLeftAction_assoc χ ha hχ h.as g.as M))
 
 /-- The inclusion of the strict character fiber is equivariant for the fixed twist actions. -/
 noncomputable instance leftLinearInclusionDiscreteCentralCharacterMonoidalLeftAction :

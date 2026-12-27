@@ -13,6 +13,9 @@ public import TauCeti.Algebra.Matrix.BaseChange
 /-!
 # Extension of scalars of the special linear Lie algebra
 
+A homomorphism `f : A → B` of commutative `R`-algebras applies entrywise to trace-zero matrices, and
+gives a homomorphism `sl n A → sl n B` of Lie algebras over `R` (`LieAlgebra.SpecialLinear.map`).
+
 For a commutative `R`-algebra `B`, the extension of scalars `B ⊗[R] sl n R` of the Lie algebra of
 trace-zero matrices over `R` is the Lie algebra `sl n B`, by `b ⊗ x ↦ b x`
 (`LieAlgebra.SpecialLinear.baseChangeEquiv`). This needs no hypothesis on `R` or on the matrix size:
@@ -30,29 +33,57 @@ namespace LieAlgebra.SpecialLinear
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (R B n : Type*) [CommRing R] [CommRing B] [Algebra R B] [Fintype n] [DecidableEq n]
+section Map
 
-/-- The entrywise map from trace-zero matrices over `R` to trace-zero matrices over `B`. -/
-private def mapHom : sl n R →ₗ⁅R⁆ sl n B where
-  toFun x := ⟨(x : Matrix n n R).map (algebraMap R B), by
+variable {R A B C n : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
+  [Algebra R B] [Algebra R C] [Fintype n] [DecidableEq n]
+
+/-- **The entrywise map on trace-zero matrices**: the homomorphism `sl n A → sl n B` of Lie algebras
+over `R` which applies a homomorphism `f : A → B` of `R`-algebras to the entries. -/
+def map (f : A →ₐ[R] B) : sl n A →ₗ⁅R⁆ sl n B where
+  toFun x := ⟨(x : Matrix n n A).map f, by
     rw [mem_sl_iff, ← AddMonoidHom.map_trace, mem_sl_iff.1 x.property, map_zero]⟩
-  map_add' x y := Subtype.ext (by simp [Matrix.map_add])
-  map_smul' r x := Subtype.ext
-    (map_smul ((Algebra.ofId R B).mapMatrix : Matrix n n R →ₐ[R] Matrix n n B) r x.val)
+  map_add' x y := Subtype.ext (map_add f.mapMatrix x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul f.mapMatrix r x.val)
   map_lie' {x y} := Subtype.ext (by simp [Ring.lie_def, Matrix.map_sub, Matrix.map_mul])
+
+/-- The matrix of `map f x` is obtained by applying `f` to the entries of `x`. -/
+@[simp]
+theorem coe_map (f : A →ₐ[R] B) (x : sl n A) :
+    (map f x : Matrix n n B) = (x : Matrix n n A).map f :=
+  (rfl)
+
+/-- The entrywise map along the identity is the identity. -/
+@[simp]
+theorem map_id : map (n := n) (AlgHom.id R A) = LieHom.id :=
+  LieHom.ext fun x ↦ Subtype.ext (by simp)
+
+/-- The entrywise map along a composite is the composite of the entrywise maps. -/
+theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
+    map (n := n) (g.comp f) = (map g).comp (map f) :=
+  LieHom.ext fun x ↦ Subtype.ext (by simp [Matrix.map_map])
+
+/-- The matrix of the image of `x` under the entrywise map along `R → B`. -/
+theorem coe_map_ofId (x : sl n R) :
+    (map (Algebra.ofId R B) x : Matrix n n B) = (x : Matrix n n R).map (algebraMap R B) :=
+  Matrix.ext fun i j ↦ by simp [Algebra.ofId_apply]
+
+end Map
+
+variable (R B n : Type*) [CommRing R] [CommRing B] [Algebra R B] [Fintype n] [DecidableEq n]
 
 variable {R B n} in
 /-- The matrix of the image of a tensor under the `B`-linear extension of the entrywise map. -/
-private theorem coe_liftBaseChange_mapHom (u : B ⊗[R] sl n R) :
-    ((mapHom R B n).liftBaseChange B u : Matrix n n B) =
+private theorem coe_liftBaseChange_map (u : B ⊗[R] sl n R) :
+    ((map (n := n) (Algebra.ofId R B)).liftBaseChange B u : Matrix n n B) =
       TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n
         (((sl n R).incl : sl n R →ₗ[R] Matrix n n R).baseChange B u) := by
   induction u with
   | add u v hu hv => simp only [map_add, AddMemClass.coe_add, hu, hv]
-  | tmul b x => simp [mapHom]
+  | tmul b x => simp [-coe_map, coe_map_ofId]
 
-private theorem bijective_liftBaseChange_mapHom :
-    Function.Bijective ((mapHom R B n).liftBaseChange B) := by
+private theorem bijective_liftBaseChange_map :
+    Function.Bijective ((map (n := n) (Algebra.ofId R B)).liftBaseChange B) := by
   rcases isEmpty_or_nonempty n with hn | ⟨⟨i⟩⟩
   · have := (inferInstance : Subsingleton (sl n R))
     exact ⟨Function.injective_of_subsingleton _, fun x ↦ ⟨0, Subsingleton.elim _ _⟩⟩
@@ -61,22 +92,25 @@ private theorem bijective_liftBaseChange_mapHom :
   let r : Matrix n n R →ₗ[R] sl n R :=
     (LinearMap.id - (singleLinearMap R i i).comp (traceLinearMap n R R)).codRestrict
       (sl n R).toSubmodule fun x ↦ by simp [mem_sl_iff]
-  have hr (x : Matrix n n R) : (r x : Matrix n n R) = x - Matrix.single i i x.trace := rfl
+  have hr (x : Matrix n n R) : (r x : Matrix n n R) = x - Matrix.single i i x.trace :=
+    -- by definition of `r`, with values in `sl n R`
+    rfl
   have hrj : r ∘ₗ j = LinearMap.id := LinearMap.ext fun x ↦ Subtype.ext <| by
     simp [j, hr, mem_sl_iff.1 x.property]
   have h (A : B ⊗[R] Matrix n n R) :
-      ((mapHom R B n).liftBaseChange B (r.baseChange B A) : Matrix n n B) =
+      ((map (Algebra.ofId R B)).liftBaseChange B (r.baseChange B A) : Matrix n n B) =
         TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n A -
           Matrix.single i i (TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n A).trace := by
     induction A with
     | add A A' hA hA' =>
       simp only [map_add, AddMemClass.coe_add, hA, hA', trace_add, single_add]
       abel
-    | tmul b x => simp [mapHom, hr, smul_sub, ← AddMonoidHom.map_trace, Matrix.map_sub]
+    | tmul b x => simp [-coe_map, coe_map_ofId, hr, smul_sub, ← AddMonoidHom.map_trace,
+      Matrix.map_sub]
   refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun X ↦
     ⟨r.baseChange B ((TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n).symm X), Subtype.ext ?_⟩⟩
   · have hu' : j.baseChange B u = 0 := by
-      have hE := coe_liftBaseChange_mapHom u
+      have hE := coe_liftBaseChange_map u
       rw [hu] at hE
       exact (map_eq_zero_iff _ (TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n).injective).1 hE.symm
     rw [← LinearMap.id_apply (R := B) u, ← LinearMap.baseChange_id, ← hrj,
@@ -86,7 +120,7 @@ private theorem bijective_liftBaseChange_mapHom :
 /-- **Extension of scalars of trace-zero matrices**: `B ⊗[R] sl n R ≃ sl n B`, by
 `b ⊗ x ↦ b x`. -/
 def baseChangeEquiv : B ⊗[R] sl n R ≃ₗ⁅B⁆ sl n B :=
-  LieEquiv.ofBijective _ (bijective_liftBaseChange_mapHom R B n)
+  LieEquiv.ofBijective _ (bijective_liftBaseChange_map R B n)
 
 variable {R B n}
 
@@ -95,8 +129,13 @@ variable {R B n}
 theorem coe_baseChangeEquiv_tmul (b : B) (x : sl n R) :
     (baseChangeEquiv R B n (b ⊗ₜ x) : Matrix n n B) =
       b • (x : Matrix n n R).map (algebraMap R B) := by
-  refine (coe_liftBaseChange_mapHom (b ⊗ₜ x)).trans ?_
+  refine (coe_liftBaseChange_map (b ⊗ₜ x)).trans ?_
   simp
+
+/-- On `1 ⊗ x` the extension of scalars is the entrywise map along `R → B`. -/
+theorem baseChangeEquiv_one_tmul (x : sl n R) :
+    baseChangeEquiv R B n (1 ⊗ₜ x) = map (Algebra.ofId R B) x :=
+  Subtype.ext (by rw [coe_baseChangeEquiv_tmul, one_smul, coe_map_ofId])
 
 /-- The `B`-bilinear extension of the trace form of `sl n R` is the trace of the product of matrices
 over `B`. -/
@@ -109,16 +148,16 @@ theorem baseChange_traceForm_apply (u v : B ⊗[R] sl n R) :
     induction v with
     | add v₁ v₂ h₁ h₂ => simp [h₁, h₂, mul_add]
     | tmul c y =>
-      rw [LinearMap.BilinForm.baseChange_tmul, traceForm_apply, coe_baseChangeEquiv_tmul,
-        coe_baseChangeEquiv_tmul, Matrix.smul_mul, Matrix.mul_smul, ← Matrix.map_mul, trace_smul,
-        trace_smul, ← AddMonoidHom.map_trace, smul_smul, Algebra.smul_def, smul_eq_mul]
+      simp only [LinearMap.BilinForm.baseChange_tmul, traceForm_apply, coe_baseChangeEquiv_tmul,
+        Matrix.smul_mul, Matrix.mul_smul, ← Matrix.map_mul, trace_smul, ← AddMonoidHom.map_trace,
+        smul_eq_mul]
+      rw [Algebra.smul_def]
       ring
 
-/-- The trace-zero matrix over `B` with entries in `R` corresponds to `1 ⊗ x`. -/
-theorem baseChangeEquiv_symm_eq_one_tmul {X : sl n B} {x : sl n R}
-    (h : (X : Matrix n n B) = (x : Matrix n n R).map (algebraMap R B)) :
-    (baseChangeEquiv R B n).symm X = 1 ⊗ₜ x := by
-  rw [LieEquiv.symm_apply_eq]
-  exact Subtype.ext (by rw [h, coe_baseChangeEquiv_tmul, one_smul])
+/-- The image in `sl n B` of a trace-zero matrix `x` over `R` corresponds to `1 ⊗ x`. -/
+@[simp]
+theorem baseChangeEquiv_symm_map (x : sl n R) :
+    (baseChangeEquiv R B n).symm (map (Algebra.ofId R B) x) = 1 ⊗ₜ x := by
+  rw [LieEquiv.symm_apply_eq, baseChangeEquiv_one_tmul]
 
 end LieAlgebra.SpecialLinear
