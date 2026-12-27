@@ -53,8 +53,9 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 /-! ### The cells of a uniform partition -/
 
-/-- The index `k` of the cell `(a + (k - 1) h, a + k h]` of the uniform partition of step `h`
-starting at `a` that contains `t`. -/
+/-- The index of the cell containing `t` in the uniform partition of signed step `h` starting at
+`a`. For `h > 0` and `t > a` it is the `k ≥ 1` with `t ∈ (a + (k - 1) h, a + k h]`, for `h < 0` and
+`t < a` the `k ≥ 1` with `t ∈ [a + k h, a + (k - 1) h)`. In all other cases it is `0`. -/
 def intervalCellIndex (a h t : ℝ) : ℕ := ⌈(t - a) / h⌉₊
 
 /-- The cell index of `t` is `⌈(t - a) / h⌉₊`. -/
@@ -119,8 +120,8 @@ theorem abs_sub_add_intervalCellIndex_mul_le {a b t : ℝ} (ht : t ∈ Ioo a b) 
   push_cast
   exact abs_le.2 ⟨by linarith [hmem.1, hmem.2], by linarith [hmem.1, hmem.2]⟩
 
-/-- The integral over `(a, b)` is the sum of the integrals over the cells of the partition into
-`N` cells. -/
+/-- For `a < b`, `N ≥ 1` and `f` integrable on each cell of the partition of `(a, b)` into `N`
+cells, the integral of `f` over `(a, b)` is the sum of its integrals over the cells. -/
 theorem integral_Ioo_eq_sum_intervalIntegral_cell [NormedSpace ℝ E] {a b : ℝ} (hab : a < b)
     {N : ℕ} (hN : 0 < N) {f : ℝ → E}
     (hf : ∀ k < N, IntervalIntegrable f volume (a + k * ((b - a) / N))
@@ -189,7 +190,8 @@ theorem intervalIntegrable_comp_intervalCellIndex (F : ℕ → E) (a h : ℝ) (n
 
 /-- **Interval integrals of cellwise constant functions.** For `F` with values in a complete space
 and every step `h`, the integral of `t ↦ F (intervalCellIndex a h t)` from `a` to `a + n h` is
-`∑_{k < n} h F (k + 1)`, the function taking the value `F (k + 1)` on the `k`-th cell. -/
+`∑_{k < n} h F (k + 1)`. The function takes the value `F (k + 1)` on the `k`-th cell, which is
+`(a + k h, a + (k + 1) h]` for `h > 0` and `[a + (k + 1) h, a + k h)` for `h < 0`. -/
 theorem intervalIntegral_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpace E] (F : ℕ → E)
     (a h : ℝ) (n : ℕ) :
     ∫ t in a..a + n * h, F (intervalCellIndex a h t) = ∑ k ∈ Finset.range n, h • F (k + 1) := by
@@ -265,10 +267,10 @@ section Average
 
 variable [NormedSpace ℝ E]
 
-/-- The average of `g` over the `k`-th cell of length `h`: `h⁻¹` times the interval integral of `g`
-from `a + k h` to `a + (k + 1) h`. For `h > 0` this is the average over `(a + k h, a + (k + 1) h]`,
-for `h < 0` the average over `(a + (k + 1) h, a + k h]`. It is `0` when `h = 0`, when `g` is not
-integrable on the cell and when `E` is not complete. -/
+/-- The average of `g` over the `k`-th cell, `k ≥ 0`, of signed step `h`: `h⁻¹` times the interval
+integral of `g` from `a + k h` to `a + (k + 1) h`. For `h ≠ 0` of either sign this is the average
+over the interval between these two points, which has length `|h|`. It is `0` when `h = 0`, when `g`
+is not integrable on the cell and when `E` is not complete. -/
 def intervalCellAverage (g : ℝ → E) (a h : ℝ) (k : ℕ) : E :=
   h⁻¹ • ∫ s in (a + k * h)..(a + (k + 1) * h), g s
 
@@ -277,7 +279,7 @@ of `g` from `a + k h` to `a + (k + 1) h`. -/
 theorem intervalCellAverage_def (g : ℝ → E) (a h : ℝ) (k : ℕ) :
     intervalCellAverage g a h k = h⁻¹ • ∫ s in (a + k * h)..(a + (k + 1) * h), g s := (rfl)
 
-/-- The average of a constant of a complete space over a cell of nonzero length is that constant. -/
+/-- The average of a constant of a complete space over a cell of nonzero step is that constant. -/
 @[simp]
 theorem intervalCellAverage_const [CompleteSpace E] {a h : ℝ} (hh : h ≠ 0) (k : ℕ) (c : E) :
     intervalCellAverage (fun _ ↦ c) a h k = c := by
@@ -308,12 +310,15 @@ theorem intervalCellAverage_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [
     intervalCellAverage (fun s ↦ c • g s) a h k = c • intervalCellAverage g a h k := by
   simp only [intervalCellAverage_def, intervalIntegral.integral_smul, smul_comm h⁻¹ c]
 
-/-- The cellwise average of `g`, constant on each cell `(a + (k - 1) h, a + k h]`. -/
+/-- The cellwise average of `g` for the signed step `h`: its value at `t` is
+`intervalCellAverage g a h k` with `k = intervalCellIndex a h t - 1`, which is the average of `g`
+over the cell containing `t` when there is one. For `h > 0` it is constant on each cell
+`(a + k h, a + (k + 1) h]`, for `h < 0` on each cell `[a + (k + 1) h, a + k h)`, where `k : ℕ`. -/
 def intervalStepAverage (g : ℝ → E) (a h t : ℝ) : E :=
   intervalCellAverage g a h (intervalCellIndex a h t - 1)
 
-/-- The cellwise average of `g` at `t` is the average over the cell of index
-`intervalCellIndex a h t - 1`. -/
+/-- The cellwise average of `g` at `t` is `intervalCellAverage g a h k`, the average of `g` between
+`a + k h` and `a + (k + 1) h`, with `k = intervalCellIndex a h t - 1`. -/
 theorem intervalStepAverage_def (g : ℝ → E) (a h t : ℝ) :
     intervalStepAverage g a h t = intervalCellAverage g a h (intervalCellIndex a h t - 1) := (rfl)
 
@@ -328,8 +333,8 @@ theorem memLp_intervalStepAverage {a b : ℝ} (N : ℕ) (g : ℝ → E) (p : ENN
     MemLp (intervalStepAverage g a ((b - a) / N)) p (volume.restrict (Ioo a b)) :=
   memLp_comp_intervalCellIndex N (fun n ↦ intervalCellAverage g a ((b - a) / N) (n - 1)) p
 
-/-- **Jensen's inequality on a cell.** `h ‖avg_I g‖² ≤ ∫_I ‖g‖²` for a cell `I` of length `h`. No
-integrability of `g` is needed. -/
+/-- **Jensen's inequality on a cell.** `h ‖avg_I g‖² ≤ ∫_I ‖g‖²` for a cell `I` of length `h > 0` on
+which `‖g‖²` is integrable. No integrability of `g` is needed. -/
 theorem mul_norm_intervalCellAverage_sq_le {g : ℝ → E} {a h : ℝ} (hh : 0 < h) {k : ℕ}
     (hg2 : IntervalIntegrable (fun s ↦ ‖g s‖ ^ 2) volume (a + k * h) (a + (k + 1) * h)) :
     h * ‖intervalCellAverage g a h k‖ ^ 2 ≤ ∫ s in (a + k * h)..(a + (k + 1) * h), ‖g s‖ ^ 2 := by
@@ -367,7 +372,7 @@ theorem integral_norm_intervalStepAverage_sq_le {a b : ℝ} (N : ℕ) {g : ℝ �
     (hg.intervalIntegrable_cell hab.le (Finset.mem_range.1 hk))
 
 /-- `∑_{j < k} h ‖avg_j g‖² ≤ ∫ ‖g‖²` for the cells `j < k ≤ N` of the partition into `N` cells
-of length `h`. -/
+of length `h`, when `‖g‖²` is integrable on `(a, b)`. -/
 theorem sum_mul_norm_intervalCellAverage_sq_le {a b : ℝ} {N : ℕ}
     {g : ℝ → E} (hg : IntegrableOn (fun s ↦ ‖g s‖ ^ 2) (Ioo a b)) {k : ℕ} (hk : k ≤ N) :
     ∑ j ∈ Finset.range k, (b - a) / N * ‖intervalCellAverage g a ((b - a) / N) j‖ ^ 2 ≤

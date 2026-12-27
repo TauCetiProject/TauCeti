@@ -16,22 +16,22 @@ import TauCeti.Analysis.Complex.OperatorNorm
 # The `W^{k,p}` size of a function on a planar set
 
 `TauCeti.eLpNormWkp p U k f` is the extended `W^{k,p}(U)` norm of `f : ℂ → F`, for a real normed
-space `F`: the `Lᵖ(U)` norm of `f` plus, recursively, the `W^{k-1,p}(U)` size of its weak
-derivative on `interior U`, minimized over all weak derivatives. It is `∞` when no weak
-derivative exists, or when one of the norms is infinite. Weak derivatives are defined through
-Bochner integrals and `TauCeti.HasWeakFDerivOn` holds only for complete `F`, so for `k ≥ 1` and `F`
-not complete the norm is `∞` for every `f`, even for `f = 0`; the lemmas that need completeness
-assume it. Its derivatives are taken on the interior and its norms on `U` itself, matching
-`TauCeti.MemWkpLoc`. On an open set weak derivatives are unique almost everywhere, so the minimum is
-attained by every weak derivative.
+space `F`. At order `k = 0` it is the `Lᵖ(U)` norm of `f`. For `k ≥ 1` it is, recursively, the
+`Lᵖ(U)` norm of `f` plus the `W^{k-1,p}(U)` size of its weak derivative on `interior U`, minimized
+over all weak derivatives; for these orders it is `∞` when `f` has no weak derivative. Weak
+derivatives are defined through Bochner integrals and `TauCeti.HasWeakFDerivOn` holds only for
+complete `F`, so for `k ≥ 1` and `F` not complete the norm is `∞` for every `f`, even for `f = 0`;
+the lemmas that need completeness assume it. Its derivatives are taken on the interior and its norms
+on `U` itself, matching `TauCeti.MemWkpLoc`. On an open set weak derivatives are unique almost
+everywhere, so the minimum is attained by every weak derivative.
 
 This is the quantity in which interior estimates of elliptic equations are stated. The file
 supplies its unfolding, its value through a given weak derivative on an open set or on a set
-that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ` and
+that agrees almost everywhere with its interior, such as a half-disc, the `Lᵖ` (for `p ≠ 0`) and
 `W^{k,p}_loc` membership of a function of finite norm and, conversely, the finiteness of the
 norm of a `W^{k,p}_loc` function on relatively compact subsets, the extraction of a weak
 derivative from a finite successor-order norm, the almost-everywhere vanishing of a function of
-zero norm, monotonicity in the set and in the derivative order, invariance under
+zero norm for `p ≠ 0`, monotonicity in the set and in the derivative order, invariance under
 almost-everywhere change, the triangle inequality for `1 ≤ p` (also over finite sums and for pairs,
 with complete codomains) and the operator-norm bound under a continuous linear map of the codomain
 into a complete space. An upper bound of the form `a + c ‖f‖_{W^{k+1,p}(U)}` (for finite `c`, with
@@ -57,9 +57,9 @@ namespace TauCeti
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {p : ℝ≥0∞} {U V : Set ℂ} {k : ℕ} {f g : ℂ → F}
 
-/-- The extended `W^{k,p}(U)` norm: the `Lᵖ(U)` norm of `f` plus the smallest `W^{k-1,p}(U)` norm
-of a weak derivative of `f` on `interior U`. It is `∞` when no weak derivative exists, in
-particular for `k ≥ 1` when `F` is not complete. -/
+/-- The extended `W^{k,p}(U)` norm. For `k = 0` it is the `Lᵖ(U)` norm of `f`. For `k ≥ 1` it is the
+`Lᵖ(U)` norm of `f` plus the smallest `W^{k-1,p}(U)` norm of a weak derivative of `f` on
+`interior U`, and `∞` when no weak derivative exists, in particular when `F` is not complete. -/
 def eLpNormWkp (p : ℝ≥0∞) (U : Set ℂ) :
     (k : ℕ) → {F : Type*} → [NormedAddCommGroup F] → [NormedSpace ℝ F] → (ℂ → F) → ℝ≥0∞
   | 0, _, _, _, f => eLpNorm f p (volume.restrict U)
@@ -89,7 +89,8 @@ theorem memLp_of_eLpNormWkp_ne_top (hp : p ≠ 0) (hf : eLpNormWkp p U k f ≠ �
     MemLp f p (volume.restrict U) :=
   (memLp_iff_eLpNorm_of_ne_zero hp).2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
 
-/-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set. -/
+/-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set, for a nonzero
+exponent. -/
 theorem ae_eq_zero_of_eLpNormWkp_eq_zero (hp : p ≠ 0) (hf : eLpNormWkp p U k f = 0) :
     f =ᵐ[volume.restrict U] 0 :=
   (eLpNorm_eq_zero_iff hp).1 (le_antisymm (hf ▸ eLpNorm_le_eLpNormWkp) zero_le)
