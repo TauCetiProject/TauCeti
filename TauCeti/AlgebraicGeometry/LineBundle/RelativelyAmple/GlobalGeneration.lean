@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Relative
+import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.HomExt
 
 /-!
@@ -77,24 +78,6 @@ theorem eventually_exists_generatingSections_pullback_tensor_tensorPow_of_isRela
       whiskerLeftIso _ ((Scheme.Modules.pullback j).mapTensorPowIso L.obj n)
   exact ⟨_, _root_.SheafOfModules.GeneratingSections.isFiniteType_equivOfIso e.symm σ⟩
 
-/-- Let `t` be a section of an invertible module `K` over a quasi-compact quasi-separated open `W`,
-and let `φ : F ⟶ G` be a morphism with `F` quasi-coherent. If `φ ⊗ Kⁿ` vanishes on the sections over
-`W` for arbitrarily large `n`, then `φ` vanishes on the sections over the nonvanishing locus of
-`t`. -/
-private theorem app_nonvanishingLocus_eq_zero {K F G : X.Modules}
-    [SheafOfModules.isInvertible X K] [F.IsQuasicoherent] (φ : F ⟶ G) {W : X.Opens}
-    (hW : IsCompact (W : Set X)) (hW' : IsQuasiSeparated (W : Set X)) (t : Γ(K, W))
-    (h : ∃ᶠ n : ℕ in Filter.atTop, (φ ▷ TauCeti.tensorPow K n).app W = 0) :
-    φ.app (K.nonvanishingLocus t) = 0 := by
-  ext s
-  obtain ⟨n, hn, s', hs'⟩ := (h.and_eventually
-    (eventually_exists_map_eq_tmulRight_tensorPowSection F hW hW' t s)).exists
-  refine (bijective_tmulRight_tensorPowSection_of_le_nonvanishingLocus G
-    (K.presheaf.map (homOfLE (K.nonvanishingLocus_le t)).op t)
-    (by rw [nonvanishingLocus_map]; exact le_inf le_rfl le_rfl) n).injective ?_
-  rw [← whiskerRight_app_tmulRight, ← hs', Hom.naturality_apply, hn]
-  simp
-
 /-- **Direct images of high relatively ample twists detect zero morphisms.** Let `L` be relatively
 ample for `f : X ⟶ S` and `φ : F ⟶ G` a morphism of modules with `F` quasi-coherent, not necessarily
 of finite type. If `f_*(φ ⊗ Lⁿ) = 0` for all large `n`, then `φ = 0`. No condition is imposed on
@@ -116,7 +99,8 @@ theorem eq_zero_of_eventually_pushforward_map_whiskerRight_tensorPow_eq_zero
     rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
   obtain ⟨t, hts⟩ := ht V (D V) dvd_rfl (hD V) i
   rw [← hts]
-  refine app_nonvanishingLocus_eq_zero φ (f.isCompact_preimage V.property.isCompact)
+  refine app_nonvanishingLocus_eq_zero_of_frequently_whiskerRight_tensorPow_app_eq_zero φ
+    (f.isCompact_preimage V.property.isCompact)
     (f.isQuasiSeparated_preimage V.property.isQuasiSeparated) t ?_
   have hmul : Filter.Tendsto (D V * ·) Filter.atTop Filter.atTop :=
     Filter.tendsto_id.const_mul_atTop' (hD V)
@@ -127,7 +111,9 @@ theorem eq_zero_of_eventually_pushforward_map_whiskerRight_tensorPow_eq_zero
     rw [whisker_exchange_assoc, whiskerLeft_hom_inv, Category.comp_id]
   have hz : (pushforward f).map (φ ▷ TauCeti.tensorPow (TauCeti.tensorPow L.obj (D V)) n) = 0 := by
     rw [e, Functor.map_comp, Functor.map_comp, hn, Limits.zero_comp, Limits.comp_zero]
-  exact congr(($hz).app V)
+  rw [← pushforward_map_app, hz, Hom.zero_app]
+  -- Both sides are zero; their types agree by `pushforward_obj_obj`, which holds by definition.
+  rfl
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 

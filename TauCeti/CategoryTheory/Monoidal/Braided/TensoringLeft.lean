@@ -16,6 +16,9 @@ the right-tensoring structure makes left tensoring monoidal for endofunctor comp
 Composing with a monoidal representation-bundle functor gives the underlying action
 by tensoring with the associated bundles.
 
+The braiding also lets left tensoring pass right tensoring: tensoring with `A` on the right and then
+with `B` on the left is tensoring with `B ⊗ A` on the right.
+
 ## Main results
 
 * `CategoryTheory.MonoidalCategory.tensoringLeftMonoidal`: Left tensoring is monoidal.
@@ -23,6 +26,8 @@ by tensoring with the associated bundles.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_η`: The inverse unit map is the left unitor.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_μ`: The tensor map is given componentwise.
 * `CategoryTheory.MonoidalCategory.tensoringLeft_δ`: The inverse tensor map is given componentwise.
+* `CategoryTheory.MonoidalCategory.tensorRightCompTensorLeftIso`: The natural isomorphism
+  `B ⊗ (M ⊗ A) ≅ M ⊗ (B ⊗ A)`.
 
 ## References
 
@@ -81,5 +86,15 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
         (β_ Y (Z ⊗ X)).inv ≫ Y ◁ (β_ X Z).inv := by
   simpa only [NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app] using!
     congr_app (Functor.Monoidal.transport_δ (curriedBraidingNatIso C).symm X Y) Z
+
+/-- The natural isomorphism `B ⊗ (M ⊗ A) ≅ M ⊗ (B ⊗ A)` in `M`, crossing `B` past `M`. -/
+@[expose, simps!]
+def tensorRightCompTensorLeftIso (A B : C) :
+    tensorRight A ⋙ tensorLeft B ≅ tensorRight (B ⊗ A) :=
+  NatIso.ofComponents (fun M ↦ (α_ B M A).symm ≪≫ whiskerRightIso (β_ B M) A ≪≫ α_ M B A)
+    fun f ↦ by
+      have h := congr($(braiding_naturality_right B f) ▷ A)
+      simp only [comp_whiskerRight] at h
+      simp [← reassoc_of% h]
 
 end CategoryTheory.MonoidalCategory

@@ -12,6 +12,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSeq
 import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.GlobalGeneration
 import TauCeti.AlgebraicGeometry.VectorBundle.KoszulComplex
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.CategoryTheory.Monoidal.Braided.TensoringLeft
 
 /-!
 # Relative generation of regular sheaves on a projective bundle
@@ -38,11 +39,12 @@ statement `π_*(q ⊗ 𝒪(n)) = 0` implies `π_*(q ⊗ 𝒪(n + 1)) = 0`, so al
 
 ## Main results
 
-* `projectiveBundle.epi_tensorToPushforward_universalQuotient`: the map
+* `projectiveBundle.epi_tensorToPushforward_universalQuotient_of_isMumfordRegular`: the map
   `E ⊗ π_* F ⟶ π_*(𝒪(1) ⊗ F)` is an epimorphism for `0`-regular `F`;
 * `projectiveBundle.epi_counit_app_of_isMumfordRegular`: the counit `π^* π_* F ⟶ F` is an
   epimorphism for `0`-regular quasi-coherent `F`;
-* `projectiveBundle.epi_tensorToPushforward_universalQuotient_tensor_twistingSheaf` and
+* `projectiveBundle.`
+  `epi_tensorToPushforward_universalQuotient_tensor_twistingSheaf_of_isMumfordRegular` and
   `projectiveBundle.epi_counit_app_tensor_twistingSheaf_of_isMumfordRegular`: these statements for
   `F ⊗ 𝒪(k)`, where `F` is `m`-regular and `m ≤ k`.
 
@@ -72,17 +74,17 @@ private noncomputable def tensorTwistNegOneIso (E : S.Modules) [E.IsQuasicoheren
     (F : (projectiveBundle S E).Modules) :
     tensorRight (twistingSheaf S E (-1)).obj ⋙ tensorLeft (F ⊗ (twistingSheaf S E 1).obj) ≅
       tensorRight F :=
-  Functor.isoWhiskerLeft _ (BraidedCategory.tensorLeftIsoTensorRight _) ≪≫
-    (tensorRightTensor _ _).symm ≪≫
-      (tensoringRight _).mapIso (β_ _ _ ≪≫ tensorTwistingSheafIso S E F (add_neg_cancel 1) ≪≫
-        whiskerLeftIso F ((SheafOfModules.isInvertible _).ι.mapIso
-          (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ ρ_ F)
+  tensorRightCompTensorLeftIso _ _ ≪≫
+    (tensoringRight _).mapIso (tensorTwistingSheafIso S E F (add_neg_cancel 1) ≪≫
+      whiskerLeftIso F ((SheafOfModules.isInvertible _).ι.mapIso
+        (tensorUnitIsoTwistingSheafZero S E)).symm ≪≫ ρ_ F)
 
 variable {E : FiniteLocallyFreeSheaf S} {F : (projectiveBundle S E.obj).Modules}
 
 /-- If `F` is `0`-regular, then the direct image `π_*(π^* E ⊗ F) ⟶ π_*(𝒪(1) ⊗ F)` of the universal
 quotient tensored with `F` is an epimorphism. -/
-theorem epi_pushforward_map_universalQuotient_whiskerRight (hF : isMumfordRegular E.obj 0 F) :
+theorem epi_pushforward_map_universalQuotient_whiskerRight_of_isMumfordRegular
+    (hF : isMumfordRegular E.obj 0 F) :
     Epi ((Scheme.Modules.pushforward (projection S E.obj)).map
       (universalQuotient S E.obj ▷ F)) := by
   let P := Scheme.Modules.pushforward (projection S E.obj)
@@ -117,20 +119,21 @@ theorem epi_pushforward_map_universalQuotient_whiskerRight (hF : isMumfordRegula
 /-- **Multiplication by `E` on the direct images of a regular sheaf.** Let `E` be a vector bundle on
 `S` and `F` a `0`-regular sheaf of modules on `P(E)`. Then the map `E ⊗ π_* F ⟶ π_*(𝒪(1) ⊗ F)` given
 by the universal quotient `π^* E ⟶ 𝒪(1)` is an epimorphism. -/
-theorem epi_tensorToPushforward_universalQuotient (hF : isMumfordRegular E.obj 0 F) :
+theorem epi_tensorToPushforward_universalQuotient_of_isMumfordRegular
+    (hF : isMumfordRegular E.obj 0 F) :
     Epi ((projection S E.obj).tensorToPushforward (universalQuotient S E.obj)
       (𝟙 ((Scheme.Modules.pushforward (projection S E.obj)).obj F))) :=
   (Scheme.Hom.epi_tensorToPushforward_iff _ _ _).2
-    (epi_pushforward_map_universalQuotient_whiskerRight hF)
+    (epi_pushforward_map_universalQuotient_whiskerRight_of_isMumfordRegular hF)
 
 /-- For `F` `0`-regular, a morphism `g : F ⟶ G` with `π_* g = 0` has `π_*(𝒪(1) ⊗ g) = 0`. -/
-private theorem pushforward_map_twistingSheaf_whiskerLeft_eq_zero
+private theorem pushforward_map_twistingSheaf_whiskerLeft_eq_zero_of_isMumfordRegular
     {G : (projectiveBundle S E.obj).Modules}
     (hF : isMumfordRegular E.obj 0 F) {g : F ⟶ G}
     (hg : (Scheme.Modules.pushforward (projection S E.obj)).map g = 0) :
     (Scheme.Modules.pushforward (projection S E.obj)).map ((twistingSheaf S E.obj 1).obj ◁ g) =
       0 := by
-  have := epi_tensorToPushforward_universalQuotient hF
+  have := epi_tensorToPushforward_universalQuotient_of_isMumfordRegular hF
   have h := (projection S E.obj).tensorToPushforward_comp_map (universalQuotient S E.obj)
     (u := 𝟙 _) (v := 𝟙 _) (a := (Scheme.Modules.pushforward (projection S E.obj)).map g) (b := g)
     ((Category.id_comp _).trans (Category.comp_id _).symm)
@@ -163,12 +166,10 @@ theorem epi_counit_app_of_isMumfordRegular [F.IsQuasicoherent] (hF : isMumfordRe
       (isMumfordRegular E.obj 0).prop_of_iso
         (whiskerLeftIso F (tensorPowTwistingSheafIso S E.obj 1 n)).symm
         (isMumfordRegular_tensor_twistingSheaf_iff.2 (isMumfordRegular_of_le (by simp) hF))
-    let e : tensorRight (TauCeti.tensorPow L n) ⋙ tensorLeft L ≅
-        tensorRight (L ⊗ TauCeti.tensorPow L n) :=
-      Functor.isoWhiskerLeft _ (BraidedCategory.tensorLeftIsoTensorRight L) ≪≫
-        (tensorRightTensor _ _).symm ≪≫ (tensoringRight _).mapIso (β_ _ _)
-    have h : ((tensorRight (TauCeti.tensorPow L n) ⋙ tensorLeft L) ⋙ P).map (cokernel.π ε) = 0 :=
-      pushforward_map_twistingSheaf_whiskerLeft_eq_zero hn ih
+    let e := tensorRightCompTensorLeftIso (TauCeti.tensorPow L n) L
+    have h : ((tensorRight (TauCeti.tensorPow L n) ⋙ tensorLeft L) ⋙ P).map (cokernel.π ε) = 0 := by
+      simpa using
+        pushforward_map_twistingSheaf_whiskerLeft_eq_zero_of_isMumfordRegular hn ih
     refine (NatIso.naturality_1 (Functor.isoWhiskerRight e P) (cokernel.π ε)).symm.trans ?_
     rw [h, zero_comp, comp_zero]
 
@@ -176,12 +177,12 @@ variable {m k : ℤ}
 
 /-- If `F` is `m`-regular and `m ≤ k`, then the map `E ⊗ π_*(F ⊗ 𝒪(k)) ⟶ π_*(𝒪(1) ⊗ F ⊗ 𝒪(k))` given
 by the universal quotient `π^* E ⟶ 𝒪(1)` is an epimorphism. -/
-theorem epi_tensorToPushforward_universalQuotient_tensor_twistingSheaf
+theorem epi_tensorToPushforward_universalQuotient_tensor_twistingSheaf_of_isMumfordRegular
     (hF : isMumfordRegular E.obj m F) (hk : m ≤ k) :
     Epi ((projection S E.obj).tensorToPushforward (universalQuotient S E.obj)
       (𝟙 ((Scheme.Modules.pushforward (projection S E.obj)).obj
         (F ⊗ (twistingSheaf S E.obj k).obj)))) :=
-  epi_tensorToPushforward_universalQuotient
+  epi_tensorToPushforward_universalQuotient_of_isMumfordRegular
     (isMumfordRegular_tensor_twistingSheaf_iff.2 (isMumfordRegular_of_le (by simpa using hk) hF))
 
 /-- If a quasi-coherent module `F` is `m`-regular and `m ≤ k`, then the counit
