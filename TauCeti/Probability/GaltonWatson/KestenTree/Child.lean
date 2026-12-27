@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
-import TauCeti.MeasureTheory.Constructions.Pi.Cond
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
+import TauCeti.MeasureTheory.Measure.Restrict.Partition
 import TauCeti.Probability.GaltonWatson.BranchingProperty
 import TauCeti.Probability.GaltonWatson.GenerationSize
 
@@ -33,7 +35,8 @@ after leaving it goes on for a geometric number of steps.
 
 ## Main statements
 
-* `MeasureTheory.Measure.kestenLaw_setOf_child_mem`: the law of the subtree at the child `[j]`.
+* `MeasureTheory.Measure.kestenLaw_setOf_le_rootDegree_and_child_mem`: the law of the subtree
+  at the child `[j]`.
 * `MeasureTheory.Measure.kestenLaw_setOf_isVertex_replicate_one`: the length of the leftmost branch.
 
 ## References
@@ -91,13 +94,9 @@ private theorem setLIntegral_rootDegree_generationSize_succ_bgwLaw (ν : Measure
           ∂(bgwLaw ν).restrict (rootDegree ⁻¹' {k}) := by
         rw [Set.inter_comm, hpre, ← restrict_restrict (hC (.univ_pi hs))]
         refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-        filter_upwards [ae_restrict_mem (measurable_rootDegree (measurableSet_singleton k))] with
-          T hT
-        rw [Set.mem_preimage, Set.mem_singleton_iff] at hT
-        rw [generationSize_succ, Nat.cast_sum, hT, Fin.sum_univ_eq_sum_range
-          (fun l ↦ ((T.child (l + 1)).generationSize h : ℝ≥0∞)) k, Finset.range_eq_Ico,
-          Finset.sum_Ico_add' (fun l ↦ ((T.child l).generationSize h : ℝ≥0∞)) 0 k 1, zero_add,
-          Finset.Ico_add_one_right_eq_Icc]
+        filter_upwards [ae_restrict_preimage_singleton _ measurable_rootDegree k] with T hT
+        rw [generationSize_succ, Nat.cast_sum, hT, Finset.sum_Icc_one_eq_sum_range,
+          Fin.sum_univ_eq_sum_range fun l ↦ ((T.child (l + 1)).generationSize h : ℝ≥0∞)]
     _ = ν {k} * ∑ l, ∫⁻ x in Set.univ.pi s, ((x l).generationSize h : ℝ≥0∞)
           ∂Measure.pi (fun _ ↦ bgwLaw ν) := by
         rw [← setLIntegral_map (f := fun x : Fin k → LocallyFiniteTree ↦
@@ -118,29 +117,27 @@ private theorem setLIntegral_generationSize_succ_bgwLaw (ν : Measure ℕ) {j : 
       ν (Set.Ici j) * ∫⁻ T in {T | T.truncate h = t}, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν +
         (∫⁻ k in Set.Ici j, (k - 1 : ℕ) ∂ν) * ((∫⁻ T, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν) *
           bgwLaw ν {T | T.truncate h = t}) := by
-  have hA : MeasurableSet {T : LocallyFiniteTree | T.truncate h = t} :=
-    measurableSet_setOf_truncate_eq h t
   set A := {T : LocallyFiniteTree | T.truncate h = t}
-  have hset : {T : LocallyFiniteTree | j ≤ T.rootDegree ∧ T.child j ∈ A} =
-      ⋃ k ∈ Set.Ici j, rootDegree ⁻¹' {k} ∩ (child · j) ⁻¹' A := by
-    ext T
-    simp
-  have hchild : MeasurableSet ((child · j) ⁻¹' A) :=
-    (by fun_prop : Measurable fun T : LocallyFiniteTree ↦ T.child j) hA
-  rw [hset, lintegral_biUnion (Set.to_countable _)
-    fun k _ ↦ (measurable_rootDegree (measurableSet_singleton k)).inter hchild]
-  · rw [tsum_congr fun k : Set.Ici j ↦
-        (setLIntegral_rootDegree_generationSize_succ_bgwLaw ν hj k.property h t).trans
-          (mul_comm _ _),
-      ← lintegral_countable (fun k ↦ ∫⁻ T in A, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν +
-        (k - 1 : ℕ) * ((∫⁻ T, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν) * bgwLaw ν A))
-        (Set.to_countable _),
-      lintegral_add_left measurable_const, setLIntegral_const, mul_comm (lintegral _ _) (ν _),
-      lintegral_mul_const _ (measurable_of_countable _)]
-  · exact (Set.pairwiseDisjoint_fiber _ _).mono fun _ ↦ Set.inter_subset_left
+  have hdeg (k : ℕ) : MeasurableSet (rootDegree ⁻¹' {k}) :=
+    measurable_rootDegree (measurableSet_singleton k)
+  -- Split the event according to the number `k ≥ j` of children of the root.
+  have hsum : (bgwLaw ν).restrict {T | j ≤ T.rootDegree ∧ T.child j ∈ A} =
+      sum fun k : Set.Ici j ↦ (bgwLaw ν).restrict (rootDegree ⁻¹' {↑k} ∩ (child · j) ⁻¹' A) := by
+    simp only [← restrict_restrict (hdeg _)]
+    rw [← restrict_preimage_eq_sum _ (Set.to_countable _) fun k _ ↦ (hdeg k).nullMeasurableSet,
+      restrict_restrict (measurable_rootDegree measurableSet_Ici)]
+    rfl
+  rw [hsum, lintegral_sum_measure, tsum_congr fun k : Set.Ici j ↦
+      (setLIntegral_rootDegree_generationSize_succ_bgwLaw ν hj k.property h t).trans
+        (mul_comm _ _),
+    ← lintegral_countable (fun k ↦ ∫⁻ T in A, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν +
+      (k - 1 : ℕ) * ((∫⁻ T, (T.generationSize h : ℝ≥0∞) ∂bgwLaw ν) * bgwLaw ν A))
+      (Set.to_countable _),
+    lintegral_add_left measurable_const, setLIntegral_const, mul_comm (lintegral _ _) (ν _),
+    lintegral_mul_const _ (measurable_of_countable _)]
 
-/-- `MeasureTheory.Measure.kestenLaw_setOf_child_mem` as an identity of measures. The two sides
-agree on the truncation cylinders, by size biasing. -/
+/-- `MeasureTheory.Measure.kestenLaw_setOf_le_rootDegree_and_child_mem` as an identity of
+measures. The two sides agree on the truncation cylinders, by size biasing. -/
 private theorem map_restrict_child_kestenLaw (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j) :
     ((kestenLaw ν).restrict (rootDegree ⁻¹' Set.Ici j)).map (child · j) =
       (offspringMean ν)⁻¹ • (ν (Set.Ici j) • kestenLaw ν +
@@ -182,7 +179,7 @@ private theorem map_restrict_child_kestenLaw (ν : Measure ℕ) {j : ℕ} (hj : 
     rw [hset, ← lintegral_mul_const _ (by fun_prop), kestenLaw_preimage_truncate hm hm']
     simp only [div_eq_mul_inv]
   rw [map_restrict_apply_of_standardBorelSpace _ (by fun_prop)
-    (measurable_rootDegree measurableSet_Ici)]
+    (measurable_rootDegree measurableSet_Ici).nullMeasurableSet]
   simp only [Set.inter_def, Set.mem_preimage, Set.mem_Ici, _root_.smul_apply, _root_.add_apply,
     smul_eq_mul]
   rw [hL, hsucc, hK, pow_succ, ENNReal.mul_inv (.inr hm') (.inr hm)]
@@ -200,14 +197,14 @@ The first term is the case where `[j]` is on the spine. The set `A` need not be 
 the space of trees is standard Borel. For `j = 0` the statement can fail: `T.child 0` is always the
 one-vertex tree. If `ν` is not a probability measure, or if `m` is `0` or `∞`, both sides are
 zero. -/
-theorem kestenLaw_setOf_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j)
+theorem kestenLaw_setOf_le_rootDegree_and_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j)
     (A : Set LocallyFiniteTree) :
     kestenLaw ν {T : LocallyFiniteTree | j ≤ T.rootDegree ∧ T.child j ∈ A} =
       (ν (Set.Ici j) * kestenLaw ν A + (∫⁻ k in Set.Ici j, (k - 1 : ℕ) ∂ν) * bgwLaw ν A) /
         offspringMean ν := by
   have h := congrArg (· A) (map_restrict_child_kestenLaw ν hj)
   rw [map_restrict_apply_of_standardBorelSpace _ (by fun_prop)
-    (measurable_rootDegree measurableSet_Ici)] at h
+    (measurable_rootDegree measurableSet_Ici).nullMeasurableSet] at h
   simpa only [Set.inter_def, Set.mem_preimage, Set.mem_Ici, _root_.smul_apply, _root_.add_apply,
     smul_eq_mul, ← ENNReal.div_eq_inv_mul] using h
 
@@ -235,7 +232,8 @@ theorem kestenLaw_setOf_isVertex_replicate_one (ν : Measure ℕ) [IsProbability
   induction n with
   | zero => simp
   | succ n ih =>
-    have h := kestenLaw_setOf_child_mem ν le_rfl {T | T.IsVertex (List.replicate n 1)}
+    have h := kestenLaw_setOf_le_rootDegree_and_child_mem ν le_rfl
+      {T | T.IsVertex (List.replicate n 1)}
     simp only [Set.mem_ofPred_eq] at h
     simp only [List.replicate_succ, isVertex_cons, le_refl, true_and]
     rw [h, ih, bgwLaw_setOf_isVertex ν (by simp), List.map_replicate, List.prod_replicate, hpos,

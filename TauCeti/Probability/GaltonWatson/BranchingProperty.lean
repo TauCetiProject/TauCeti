@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.Measure.Restrict.Partition
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -43,8 +44,9 @@ from the masses of the cylinders at height `h`, and the cylinders determine a fi
   offspring law are equal.
 * `MeasureTheory.Measure.map_restrict_rootDegree_bgwLaw`: on the event that the root of the BGW
   tree has `k` children, the subtrees at these children are independent BGW trees.
-* `MeasureTheory.Measure.bgwLaw_setOf_child_mem`: for `j ≥ 1`, the child `[j]` of the root of the
-  BGW tree exists with probability `ν [j, ∞)`, and its subtree is then a BGW tree.
+* `MeasureTheory.Measure.bgwLaw_setOf_le_rootDegree_and_child_mem`: for `j ≥ 1`, the child
+  `[j]` of the root of the BGW tree exists with probability `ν [j, ∞)`, and its subtree is then a
+  BGW tree.
 * `MeasureTheory.Measure.bgwLaw_setOf_isVertex`: the probability that a given address, with letters
   at least `1`, is a vertex of the BGW tree.
 * `MeasureTheory.Measure.isBGW_bgwLaw`: the BGW law of a probability offspring law has the
@@ -287,7 +289,8 @@ given this event the subtree at the child `[j]` is a BGW tree. The set `A` need 
 because the space of trees is standard Borel. For `j = 0` the statement can fail: `[0]` is never a
 vertex, and `T.child 0` is always the one-vertex tree. If `ν` is not a probability measure, both
 sides are zero. -/
-theorem bgwLaw_setOf_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j) (A : Set LocallyFiniteTree) :
+theorem bgwLaw_setOf_le_rootDegree_and_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j)
+    (A : Set LocallyFiniteTree) :
     bgwLaw ν {T : LocallyFiniteTree | j ≤ T.rootDegree ∧ T.child j ∈ A} =
       ν (Set.Ici j) * bgwLaw ν A := by
   by_cases hν : IsProbabilityMeasure ν
@@ -308,9 +311,8 @@ theorem bgwLaw_setOf_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j) (A : 
       (Set.to_countable (Set.Ici j)) fun _ _ ↦ measurableSet_singleton _
   have h : ((bgwLaw ν).restrict (rootDegree ⁻¹' Set.Ici j)).map (child · j) =
       ν (Set.Ici j) • bgwLaw ν := by
-    rw [← Set.biUnion_preimage_singleton, restrict_biUnion (Set.to_countable _)
-      (Set.pairwiseDisjoint_fiber _ _) fun k ↦ measurable_rootDegree (measurableSet_singleton k),
-      map_sum (by fun_prop)]
+    rw [restrict_preimage_eq_sum _ (Set.to_countable _) fun k _ ↦
+      (measurable_rootDegree (measurableSet_singleton k)).nullMeasurableSet, map_sum (by fun_prop)]
     simp only [hk _ (Subtype.property _)]
     ext B hB
     rw [Measure.sum_apply _ hB]
@@ -318,7 +320,7 @@ theorem bgwLaw_setOf_child_mem (ν : Measure ℕ) {j : ℕ} (hj : 1 ≤ j) (A : 
     rw [ENNReal.tsum_mul_right, hsum]
   have h := congrArg (· A) h
   rw [map_restrict_apply_of_standardBorelSpace _ (by fun_prop)
-    (measurable_rootDegree measurableSet_Ici)] at h
+    (measurable_rootDegree measurableSet_Ici).nullMeasurableSet] at h
   simpa only [Set.inter_def, Set.mem_preimage, Set.mem_Ici, _root_.smul_apply, smul_eq_mul] using h
 
 /-- The address `u`, with letters at least `1`, is a vertex of the BGW tree with probability
@@ -333,7 +335,8 @@ theorem bgwLaw_setOf_isVertex (ν : Measure ℕ) [IsProbabilityMeasure ν] {u : 
     obtain ⟨hj, hu⟩ := not_or.1 (mt List.mem_cons.2 hu)
     have hj : 1 ≤ j := Nat.one_le_iff_ne_zero.2 (Ne.symm hj)
     simp only [isVertex_cons, hj, true_and, List.map_cons, List.prod_cons, ← ih hu]
-    simpa only [Set.mem_ofPred_eq] using bgwLaw_setOf_child_mem ν hj {T | T.IsVertex u}
+    simpa only [Set.mem_ofPred_eq] using
+      bgwLaw_setOf_le_rootDegree_and_child_mem ν hj {T | T.IsVertex u}
 
 /-- **The BGW law has the branching property** (Neveu, Proposition): the root of the BGW tree
 has `ν` children, and given that it has `k` children, the subtrees at these children are

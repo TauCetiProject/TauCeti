@@ -40,7 +40,7 @@ measurable map is null-measurable. Hence `μ.map f s = μ (f ⁻¹' s)` holds fo
 `μ` is an s-finite measure on a standard Borel space and `f` is an almost everywhere measurable
 map to a space with measurable diagonal
 (`MeasureTheory.Measure.map_apply_of_standardBorelSpace`), and likewise for the restriction of `μ`
-to a measurable set (`MeasureTheory.Measure.map_restrict_apply_of_standardBorelSpace`).
+to a null-measurable set (`MeasureTheory.Measure.map_restrict_apply_of_standardBorelSpace`).
 
 ## References
 
@@ -156,14 +156,13 @@ theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace
     _ ≤ μ t := measure_mono (Set.preimage_kernImage.l_u_le t)
     _ = μ (f ⁻¹' s) := measure_toMeasurable _
 
-/-- The mass of an arbitrary set `s` under the image of the restriction of `μ` to a measurable set
-`t`, for an s-finite measure `μ` on a standard Borel space. -/
+/-- The mass of an arbitrary set `s` under the image of the restriction of `μ` to a
+null-measurable set `t`, if this restriction is s-finite and the space is standard Borel. -/
 theorem Measure.map_restrict_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace α]
-    [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α) [SFinite μ]
-    {f : α → β} {t : Set α} (hf : AEMeasurable f (μ.restrict t)) (ht : MeasurableSet t)
-    (s : Set β) :
+    [StandardBorelSpace α] [MeasurableSpace β] [MeasurableEq β] (μ : Measure α)
+    {f : α → β} {t : Set α} [SFinite (μ.restrict t)] (hf : AEMeasurable f (μ.restrict t))
+    (ht : NullMeasurableSet t μ) (s : Set β) :
     (μ.restrict t).map f s = μ (t ∩ f ⁻¹' s) := by
-  rw [Measure.map_apply_of_standardBorelSpace _ hf, Measure.restrict_apply' ht,
-    inter_comm]
+  rw [Measure.map_apply_of_standardBorelSpace _ hf, Measure.restrict_apply₀' ht, inter_comm]
 
 end MeasureTheory

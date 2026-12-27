@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.WeakConvergence
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.Probability.GaltonWatson.CylinderFormula
 import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Probability.GaltonWatson.Graft

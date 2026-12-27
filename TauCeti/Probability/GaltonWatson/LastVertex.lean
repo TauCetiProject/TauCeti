@@ -31,9 +31,10 @@ functional of the tree, and `T_n` converges to Kesten's tree for the local topol
 the probability that the leftmost branch of Kesten's tree has length at least `m`.
 
 In particular `H_{n - 1} / c_n → 0` in probability whenever `c_n → ∞`, for instance for
-`c_n = √n`. So the scaling limit of the height function does not depend on the value given to it
-after the last vertex: by `TauCeti.PlaneTree.dist_interpolate_heights_heightFunction`, repeating
-`H_{n - 1}` instead of the usual `H_n = 0` moves the interpolated height function by `H_{n - 1}`.
+`c_n = √n`. So the scaling limit of the height function is the same for the usual convention
+`H_n = 0` and for the convention `H_n = H_{n - 1}`: by
+`TauCeti.PlaneTree.dist_interpolate_heights_heightFunction`, the two interpolated height functions
+are at uniform distance `H_{n - 1}`. This says nothing about other values of `H_n`.
 
 ## Main statements
 

@@ -7,7 +7,6 @@ module
 
 import TauCeti.Combinatorics.Tree.Plane.Interpolated.Height
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
-import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 import TauCeti.Probability.GaltonWatson.LastVertex
 import TauCeti.Topology.UnitInterval.Half
 
@@ -20,7 +19,9 @@ Bienaymé–Galton–Watson tree conditioned to have `n` vertices
 negligibility with respect to every scale that tends to infinity
 (`MeasureTheory.Measure.tendsto_sizeConditionedLaw_le_heights_getD_size_sub_one_nhds_zero`).
 
-* The convention `H_n = 0` for the height function has no effect on its scaling limit.
+* The conventions `H_n = 0` and `H_n = H_{n - 1}` for the height function give the same scaling
+  limits: divided by `√n`, the two interpolations differ by a quantity that tends to `0` in
+  probability.
 * For the uniform plane tree with `n` vertices, `P(H_{n - 1} ≥ m) → (m + 1) 2 ^ (-m)`.
 * For a critical law of infinite variance, `H_{n - 1}` is negligible with respect to `log n`.
 * The point mass at `1` has to be excluded.
@@ -34,7 +35,7 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Examples.GaltonWatsonLastVertex
 
-open ConditionedOffspring GaltonWatsonConditionedTree
+open ConditionedOffspring
 
 /-! ### The endpoint convention -/
 

@@ -43,9 +43,9 @@ theorem le_heights_getD_size_sub_one_iff {t : PlaneTree α} {m : ℕ} :
     · simp
     · obtain ⟨h, hh⟩ : ∃ h, s.heights.getLast? = some h :=
         Option.isSome_iff_exists.1 (by cases s; simp [List.getLast?_cons])
-      rw [List.replicate_succ, mirror_node, PlaneForest.mirror_append, PlaneForest.mirror_cons,
-        PlaneForest.mirror_nil, List.nil_append, List.singleton_append,
-        one_cons_mem_vertices_node_cons, ← ih]
+      have hmirror : (node a (ts ++ [s])).mirror = node a (s.mirror :: PlaneForest.mirror ts) := by
+        simp
+      rw [hmirror, List.replicate_succ, one_cons_mem_vertices_node_cons, ← ih]
       simp [List.getLast?_cons, hh]
 
 end TauCeti.PlaneTree
