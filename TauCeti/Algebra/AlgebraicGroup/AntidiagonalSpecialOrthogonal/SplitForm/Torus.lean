@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.DiagonalTorus
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
-public import TauCeti.LinearAlgebra.QuadraticForm.Split
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.Split
 
 /-!
 # The diagonal torus of `ker(det) ⊆ O(q_l)` over every ring
@@ -31,10 +30,6 @@ The coordinate morphism factors the general-linear weight torus through the quot
 `ker(det) ⊆ O(q_l)`; the needed vanishing is checked on the universal point of the torus.
 
 ## Main declarations
-
-* `TauCeti.QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff`: the points of
-  `ker(det) ⊆ O(q_l)` over an `R`-algebra `A` are the matrices of determinant one preserving `q_l`
-  over `A`.
 
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 
@@ -62,21 +57,9 @@ public section
 open CategoryTheory Matrix WithConv
 open TauCeti.QuadraticForm (splitForm splitForm_apply)
 
-namespace TauCeti
+namespace TauCeti.AntidiagonalSpecialOrthogonal
 
 universe u w
-
-/-- A matrix lies in `ker(det) ⊆ O(q_l)` over an `R`-algebra `A` when it preserves `q_l` over `A`
-and has determinant one. -/
-theorem QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff {R : Type u} [CommRing R]
-    {l : ℕ} {A : Type w} [CommRing A] [Algebra R A] (g : GL (Fin l) A) :
-    g ∈ detKernelPointsSubgroup R l (splitForm R l) A ↔
-      (∀ x, splitForm A l ((g : Matrix (Fin l) (Fin l) A) *ᵥ x) = splitForm A l x) ∧
-        (g : Matrix (Fin l) (Fin l) A).det = 1 := by
-  rw [mem_detKernelPointsSubgroup_iff, mem_pointsSubgroup_iff,
-    QuadraticForm.baseChangeForm_splitForm]
-
-namespace AntidiagonalSpecialOrthogonal
 
 variable (R : Type u) [CommRing R] (l : ℕ)
 
@@ -200,6 +183,4 @@ theorem splitFormDiagonalTorus_def :
           (splitFormDiagonalTorusCoordinateMap R l).op :=
   (rfl)
 
-end AntidiagonalSpecialOrthogonal
-
-end TauCeti
+end TauCeti.AntidiagonalSpecialOrthogonal
