@@ -43,8 +43,8 @@ the Poincaré first return map: `T` may be a multiple of the primitive period, a
 intersections with the section are not excluded.
 
 Hitting times and transitions depend only on the field near the trajectory segment from `p` to
-`flowOf v T p`: if `w` agrees with `v` on an open set containing it, the hitting times and
-transitions of `v` and `w` agree near `p` (`TauCeti.flowHittingTime_eventuallyEq_of_eqOn`,
+`flowOf v T p`. If a `C¹` field `w` agrees with `v` on an open set containing it, the hitting times
+and transitions agree near `p` (`TauCeti.flowHittingTime_eventuallyEq_of_eqOn`,
 `TauCeti.flowTransition_eventuallyEq_of_eqOn`), since by `TauCeti.eventually_flowOf_eq_of_eqOn`
 their flows agree near `(T, p)`.
 
@@ -375,12 +375,12 @@ variable {w : (x : M) → TangentSpace I x} {U : Set M}
   (hT : (T, p) ∈ flowDomain v) (hTU : MapsTo (fun s ↦ flowOf v s p) (uIcc 0 T) U)
 include hv hw hU hvw hT hTU
 
-/-- **Hitting times depend only on the field near the trajectory.** If `w` agrees with `v` on an
-open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the hitting
-times agree near `p` for every level function, including the constant-time fallback. -/
+/-- **Hitting times depend only on the field near the trajectory.** If `C¹` fields `w` and `v`
+agree on an open set containing the trajectory of `p` under `v` from time `0` to time `T`, then
+the hitting times agree near `p` for every level function, including the constant-time fallback. -/
 theorem flowHittingTime_eventuallyEq_of_eqOn :
     flowHittingTime w g T p =ᶠ[𝓝 p] flowHittingTime v g T p := by
-  have hflow := eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU
+  have hflow := eventually_flowOf_eq_of_eqOn hv hU hvw hT hTU
   obtain ⟨hTw, hpw⟩ := hflow.self_of_nhds
   have hwq : w (flowOf v T p) = v (flowOf v T p) := hvw (hTU right_mem_uIcc)
   by_cases h : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
@@ -398,14 +398,14 @@ theorem flowHittingTime_eventuallyEq_of_eqOn :
     (tendsto_flowHittingTime_prodMk (I := I) (v := v) (g := g)).eventually hflow] with z hz hzw
   rw [hzw.2, hz.2, hpw]
 
-/-- **Transitions depend only on the field near the trajectory.** If `w` agrees with `v` on an
-open set containing the trajectory of `p` under `v` from time `0` to time `T`, then the
-transitions agree near `p` for every level function. -/
+/-- **Transitions depend only on the field near the trajectory.** If `C¹` fields `w` and `v`
+agree on an open set containing the trajectory of `p` under `v` from time `0` to time `T`, then
+the transitions agree near `p` for every level function. -/
 theorem flowTransition_eventuallyEq_of_eqOn :
     flowTransition w g T p =ᶠ[𝓝 p] flowTransition v g T p := by
   filter_upwards [flowHittingTime_eventuallyEq_of_eqOn (g := g) hv hw hU hvw hT hTU,
     (tendsto_flowHittingTime_prodMk (I := I) (v := v) (g := g)).eventually
-      (eventually_flowOf_eq_of_eqOn hv hw hU hvw hT hTU)] with z hz hzw
+      (eventually_flowOf_eq_of_eqOn hv hU hvw hT hTU)] with z hz hzw
   rw [flowTransition_apply, flowTransition_apply, hz]
   exact hzw.2
 

@@ -178,6 +178,12 @@ theorem map_single (f : M →ₗ[ModTwoSteenrodAlgebra] N) (r : ℤ) (a : M) :
     map f (single r a) = single r (f a) := by
   rw [coe_map, mapAddHom_single, LinearMap.toAddMonoidHom_coe]
 
+/-- The induced maps commute with the shifts. -/
+@[simp]
+theorem map_shift (f : M →ₗ[ModTwoSteenrodAlgebra] N) (t : ℤ) (v : SingerModule M) :
+    map f (shift t v) = shift t (map f v) := by
+  rw [coe_map, mapAddHom_shift]
+
 @[simp]
 theorem map_id : map (LinearMap.id : M →ₗ[ModTwoSteenrodAlgebra] M) = LinearMap.id :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp
@@ -238,6 +244,20 @@ theorem augmentation_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) (v : SingerModu
   | zero => simp
   | add v w hv hw => simp only [map_add, hv, hw]
   | single r a => simp only [map_single, augmentation_single, apply_ite f, map_smul, map_zero]
+
+/-- Naturality of the augmentation as an equation of linear maps. -/
+theorem augmentation_comp_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
+    augmentation ∘ₗ map f = f ∘ₗ augmentation :=
+  LinearMap.ext (augmentation_map f)
+
+/-- A surjective map `M → N` induces a surjective map between the kernels of the augmentations
+`R₊(M) → M` and `R₊(N) → N`. -/
+theorem exists_mem_ker_augmentation_map_eq {p : M →ₗ[ModTwoSteenrodAlgebra] N}
+    (hp : Function.Surjective p) {v : SingerModule N} (hv : v ∈ LinearMap.ker augmentation) :
+    ∃ w ∈ LinearMap.ker (augmentation (M := M)), map p w = v := by
+  obtain ⟨u, rfl⟩ := map_surjective hp v
+  rw [LinearMap.mem_ker, augmentation_map] at hv
+  exact ⟨u - single (-1) (augmentation u), by simp, by simp [hv]⟩
 
 /-! ### Compatibility with gradings -/
 

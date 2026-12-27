@@ -22,6 +22,7 @@ Let `e = vervaat g` be the Vervaat transform of a path `g`.
   class `crtClass (a⁻¹ • e)`.
 * The tent of height `1` gives a tree of height `2`.
 * The CRT is almost surely not a point: its height is positive.
+* Almost surely, the CRT is path connected, and every ball of positive radius has positive mass.
 -/
 
 public section
@@ -74,5 +75,12 @@ example : ∀ᵐ p ∂crtMeasure, 0 < p.height := by
   rw [height_crtClass_vervaat]
   exact mul_pos two_pos <| (hg half (by norm_num) (by norm_num)).trans_le <|
     (vervaat g).continuous.le_ciSup_of_compactSpace _
+
+/-- Almost surely, the CRT is path connected and its mass measure charges every ball of positive
+radius, around any of its points. -/
+example : ∀ᵐ p ∂crtMeasure, PathConnectedSpace p.Rep ∧
+    ∀ (x : p.Rep) (r : ℝ), 0 < r → 0 < (p.measure : Measure p.Rep) (Metric.ball x r) := by
+  filter_upwards [ae_isRealTree_rep_crtMeasure, ae_isOpenPosMeasure_measure_crtMeasure] with p hp _
+  exact ⟨hp.pathConnectedSpace, fun x r hr ↦ Metric.measure_ball_pos _ x hr⟩
 
 end TauCeti.Examples.CodedTree
