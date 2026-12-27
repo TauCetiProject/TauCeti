@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.WeylGroup
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Chamber
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.IdentityComponent
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -22,8 +22,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 Let `G` be a subgroup of `GL m ℝ`, `𝔞` a maximal abelian subspace of the symmetric part of its Lie
 algebra, and `M = Z_K(𝔞)` the centralizer of `𝔞` in `K = G ⊓ unitarySubgroup (GL m ℝ)`. The
 **component condition** says that `M` meets every connected component of `G`
-(`Subgroup.LinearComponentCondition`). It does not depend on `𝔞`, and it holds if `G` is connected
-or consists of orthogonal matrices.
+(`Subgroup.LinearComponentCondition`). For closed `G` it does not depend on `𝔞`. It holds if `G` is
+connected or consists of orthogonal matrices.
 
 For a closed transpose-stable `G` that contains `exp (t x)` for every real `t` whenever it contains
 `exp x` with `x` symmetric, the normalizer `N_K(𝔞)` meets every component, and its elements in the
@@ -46,8 +46,8 @@ contains the elements of `N_K(𝔞)` commuting with `H₀`.
 
 * `Subgroup.linearComponentCondition_iff_forall_exists_inv_mul_mem`: the condition in terms of the
   identity component: every `g ∈ G` is `k * g₁` with `k ∈ M` and `g₁ ∈ G⁰`.
-* `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_congr`: the condition does not depend
-  on `𝔞`.
+* `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_congr`: for closed `G`, the
+  condition does not depend on `𝔞`.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff_range_eq`: the condition holds if
   and only if `N_K(𝔞)` acts on `𝔞` by `W(Σ)`.
 * `Subgroup.IsMaximalAbelianSymmetric.linearComponentCondition_iff`: the condition holds if and only
@@ -103,7 +103,7 @@ theorem linearComponentCondition_of_connectedSpace [ConnectedSpace G]
   linearComponentCondition_iff_forall_exists_inv_mul_mem.2 fun g hg ↦
     ⟨1, one_mem _, by simpa using le_ambientConnectedComponentOfOne le_rfl hg⟩
 
-/-- **The component condition does not depend on `𝔞`** (one direction). -/
+/-- For closed `G`, the component condition does not depend on `𝔞` (one direction). -/
 private theorem LinearComponentCondition.congr_aux (h : G.LinearComponentCondition 𝔞)
     (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞) (h𝔞' : G.IsMaximalAbelianSymmetric 𝔞')
     (hG : IsClosed (G : Set (GL m ℝ))) : G.LinearComponentCondition 𝔞' := by
@@ -150,52 +150,6 @@ theorem linearComponentCondition_of_le_unitarySubgroup (hU : G ≤ unitarySubgro
   rw [h2]
   exact Commute.zero_right _
 
-/-! ### The stabilizer of a chamber -/
-
-/-- For regular `x` and `y`, if the restricted roots positive at `x` are positive at `y`, then those
-positive at `y` are positive at `x`. -/
-private theorem forall_pos_symm (hstar : ∀ g ∈ G, star g ∈ G) {x y : 𝔞}
-    (hx : G.IsRegularElement 𝔞 x) (h : ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ x → 0 < μ y) :
-    ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ y → 0 < μ x := by
-  intro μ hμ hy
-  have hne := (isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
-    h𝔞.mem_linearLieAlgebra x).1 hx μ hμ
-  by_contra hx0
-  have h1 := h (-μ) ((neg_mem_restrictedRoots_iff hstar h𝔞.isSymm).2 hμ)
-    (by simpa using lt_of_le_of_ne (not_lt.1 hx0) hne)
-  rw [LinearMap.neg_apply, neg_pos] at h1
-  exact h1.not_gt hy
-
-/-- **The stabilizer of `N`**: for regular `H₀` and `k ∈ N_K(𝔞)`, `k * N * k⁻¹ ⊆ N` for
-`N = G.dynamicUnipotent H₀` if and only if the restricted roots positive at `H₀` are positive at
-`k * H₀ * kᵀ`. -/
-theorem smul_dynamicUnipotent_le_iff (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G) {H₀ : 𝔞} (hH₀ : G.IsRegularElement 𝔞 H₀)
-    (k : G.orthogonalNormalizer 𝔞) :
-    ConjAct.toConjAct (k : GL m ℝ) • G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤
-        G.dynamicUnipotent (H₀ : Matrix m m ℝ) ↔
-      ∀ μ ∈ G.restrictedRoots 𝔞, 0 < μ H₀ →
-        0 < μ (G.orthogonalNormalizerRepresentation 𝔞 k H₀) := by
-  rw [← dynamicUnipotent_smul (le_normalizer (mem_orthogonalNormalizer.1 k.property).1),
-    ← coe_orthogonalNormalizerRepresentation_eq_smul, dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute
-      h𝔞.mem_linearLieAlgebra hG]
-  exact ⟨h𝔞.forall_pos_symm hstar (hH₀.orthogonalNormalizerRepresentation k),
-    h𝔞.forall_pos_symm hstar hH₀⟩
-
-/-- **The stabilizer of `P` in `N_K(𝔞)`**: for regular `H₀` and `k ∈ N_K(𝔞)`, `k * P * k⁻¹ ⊆ P` for
-the minimal parabolic subgroup `P` of `(𝔞, H₀)` if and only if `k * N * k⁻¹ ⊆ N` for its unipotent
-part `N = G.dynamicUnipotent H₀`. -/
-theorem smul_minimalParabolic_le_iff (hG : IsClosed (G : Set (GL m ℝ)))
-    {H₀ : Matrix m m ℝ} (hH₀ : H₀ ∈ 𝔞) {k : GL m ℝ} (hk : k ∈ G.orthogonalNormalizer 𝔞) :
-    ConjAct.toConjAct k • G.minimalParabolic 𝔞 H₀ ≤ G.minimalParabolic 𝔞 H₀ ↔
-      ConjAct.toConjAct k • G.dynamicUnipotent H₀ ≤ G.dynamicUnipotent H₀ := by
-  obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 hk
-  lift H₀ to 𝔞 using hH₀
-  rw [← dynamicUnipotent_smul (le_normalizer hkG), ← minimalParabolic_smul (le_normalizer hkG) hkU,
-    smul_eq_of_mem_orthogonalNormalizer hk,
-    ← coe_orthogonalNormalizerRepresentation_eq_smul ⟨k, hk⟩, h𝔞.minimalParabolic_le_iff hG,
-    dynamicUnipotent_le_iff h𝔞.isSymm h𝔞.commute h𝔞.mem_linearLieAlgebra hG]
-
 /-! ### Characterizations of the component condition -/
 
 /-- **The component condition says that `N_K(𝔞)` acts by the Weyl group of the restricted roots**:
@@ -208,9 +162,11 @@ theorem linearComponentCondition_iff_range_eq (hG : IsClosed (G : Set (GL m ℝ)
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) :
     G.LinearComponentCondition 𝔞 ↔
       (G.orthogonalNormalizerToLinearEquiv 𝔞).range = G.restrictedWeylGroup 𝔞 := by
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) :=
+    transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
   have hW : G.restrictedWeylGroup 𝔞 ≤ φ.range := fun w hw ↦ by
-    obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1 hw
+    obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
     exact ⟨k, rfl⟩
   have hker {k : G.orthogonalNormalizer 𝔞} :
       φ k = 1 ↔ (k : GL m ℝ) ∈ G.orthogonalCentralizer 𝔞 := by
@@ -221,14 +177,14 @@ theorem linearComponentCondition_iff_range_eq (hG : IsClosed (G : Set (GL m ℝ)
     rintro _ ⟨k, rfl⟩
     obtain ⟨a, ha, hak⟩ := h k (mem_orthogonalNormalizer.1 k.property).1
     set a' : G.orthogonalNormalizer 𝔞 := ⟨a, orthogonalCentralizer_le_orthogonalNormalizer G 𝔞 ha⟩
-    have h1 := h𝔞.orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup hstar (k := a'⁻¹ * k)
+    have h1 := h𝔞.orthogonalNormalizerToLinearEquiv_mem_restrictedWeylGroup hstar' (k := a'⁻¹ * k)
       (by
       rw [← ambientConnectedComponentOfOne_inf_unitarySubgroup hstar hexp]
       exact mem_inf.2 ⟨hak, (mem_orthogonalNormalizer.1 (a'⁻¹ * k).property).2.1⟩)
     rwa [map_mul, map_inv, hker.2 ha, inv_one, one_mul] at h1
   · -- `g = n * g₁` with `n ∈ N_K(𝔞)` and `g₁ ∈ G⁰`, and `n` acts as an element of `K⁰`.
     obtain ⟨n, hn, g₁, hg₁, rfl⟩ := h𝔞.exists_orthogonalNormalizer_mul_eq hG hstar hexp hg
-    obtain ⟨k, hk, hkn⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1
+    obtain ⟨k, hk, hkn⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1
       (h.le ⟨⟨n, hn⟩, rfl⟩)
     refine ⟨n * (k : GL m ℝ)⁻¹, ?_, ?_⟩
     · have h1 : φ (⟨n, hn⟩ * k⁻¹) = 1 := by rw [map_mul, map_inv, ← hkn, mul_inv_cancel]
@@ -250,6 +206,8 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
     G.LinearComponentCondition 𝔞 ↔ ∀ k ∈ G.orthogonalNormalizer 𝔞,
       ConjAct.toConjAct k • G.dynamicUnipotent H₀ ≤ G.dynamicUnipotent H₀ →
         ∀ H ∈ 𝔞, Commute (k : Matrix m m ℝ) H := by
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) :=
+    transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   lift H₀ to 𝔞 using hH₀.mem
   set φ := G.orthogonalNormalizerToLinearEquiv 𝔞
   have hker {k : G.orthogonalNormalizer 𝔞} :
@@ -261,24 +219,23 @@ theorem linearComponentCondition_iff (hG : IsClosed (G : Set (GL m ℝ)))
   rw [h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp]
   refine ⟨fun h k hk hkN ↦ ?_, fun h ↦ le_antisymm ?_ fun w hw ↦ ?_⟩
   · -- `k` acts by an element of `W(Σ)` preserving a chamber, so trivially.
-    refine (hker (k := ⟨k, hk⟩)).1 (h𝔞.eq_one_of_forall_pos hstar hH₀ (h.le ⟨_, rfl⟩) ?_)
+    refine (hker (k := ⟨k, hk⟩)).1 (h𝔞.eq_one_of_forall_pos hstar' hH₀ (h.le ⟨_, rfl⟩) ?_)
     simpa only [φ, orthogonalNormalizerToLinearEquiv_apply] using
-      (h𝔞.smul_dynamicUnipotent_le_iff hG hstar hH₀ ⟨k, hk⟩).1 hkN
+      (h𝔞.smul_dynamicUnipotent_le_iff hG H₀ ⟨k, hk⟩).1 hkN
   · -- Correct `k` by an element of `W(Σ)` to preserve the chamber of `H₀`.
     rintro _ ⟨k, rfl⟩
-    obtain ⟨w, hw, hwk⟩ := h𝔞.exists_mem_restrictedWeylGroup_forall_pos_iff
-      (fun _ ↦ transpose_mem_linearLieAlgebra_l2_opNorm hstar)
+    obtain ⟨w, hw, hwk⟩ := h𝔞.exists_mem_restrictedWeylGroup_forall_pos_iff hstar'
       (hH₀.orthogonalNormalizerRepresentation k) hH₀
-    obtain ⟨k₁, -, hk₁⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1 hw
+    obtain ⟨k₁, -, hk₁⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
     have h1 : φ (k₁ * k) = 1 := hker.2 <| h _ (k₁ * k).property <|
-      (h𝔞.smul_dynamicUnipotent_le_iff hG hstar hH₀ _).2 fun μ hμ h0 ↦ by
+      (h𝔞.smul_dynamicUnipotent_le_iff hG H₀ _).2 fun μ hμ h0 ↦ by
         rw [← orthogonalNormalizerToLinearEquiv_apply, map_mul, hk₁]
         have h2 := (hwk μ hμ).2 h0
         rwa [← orthogonalNormalizerToLinearEquiv_apply] at h2
     rw [map_mul, hk₁] at h1
     rw [eq_inv_of_mul_eq_one_right h1]
     exact inv_mem hw
-  · obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar).1 hw
+  · obtain ⟨k, -, rfl⟩ := (h𝔞.mem_restrictedWeylGroup_iff_exists hstar').1 hw
     exact ⟨k, rfl⟩
 
 /-- **The component condition says that `P` is its own normalizer in a strong sense**: let `G` be a

@@ -286,8 +286,7 @@ theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))
   rw [← ker_orthogonalNormalizerRepresentation]
   ext k
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← coe_orthogonalNormalizerToLinearEquiv,
-    ← LinearEquiv.toLinearMap_inj]
-  rfl
+    ← LinearEquiv.toLinearMap_inj, LinearEquiv.coe_toLinearMap_one, Module.End.one_eq_id]
 
 /-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
 instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))

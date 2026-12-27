@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.OrthogonalGroup
@@ -22,9 +23,9 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
   centralizer meeting both components
   (`TauCeti.Examples.ComponentCondition.linearComponentCondition_top`).
 * `O(1, 1)`, the group of the real `2 × 2` matrices `g` with `gᵀ J g = J` for `J = !![0, 1; 1, 0]`,
-  does not (`TauCeti.Examples.ComponentCondition.not_linearComponentCondition`). For the line `𝔞`
-  spanned by `diag(1, -1)`, the elements of `M` are `diag(a, b)` with `a b = 1`, of determinant `1`,
-  while `J ∈ O(1, 1)` has determinant `-1`.
+  does not (`TauCeti.Examples.ComponentCondition.not_linearComponentCondition_unitaryGroupOf`). For
+  the line `𝔞` spanned by `diag(1, -1)`, the elements of `M` are `diag(a, b)` with `a b = 1`, of
+  determinant `1`, while `J ∈ O(1, 1)` has determinant `-1`.
 -/
 
 public section
@@ -40,15 +41,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti.Examples.ComponentCondition
 
 /-! ### `GL(m, ℝ)` -/
-
-/-- Two real functions with the same range that order a finite type in the same way are equal, if
-one of them is injective. -/
-private theorem eq_of_range_eq {m : Type*} [Finite m] {d d' : m → ℝ} (hd : Function.Injective d)
-    (hr : Set.range d' = Set.range d) (h : ∀ i j, d j < d i → d' j < d' i) : d' = d := by
-  let _ : LinearOrder m := LinearOrder.lift' d hd
-  have h1 : StrictMono d := fun _ _ h ↦ h
-  have h2 : StrictMono d' := fun i j hij ↦ h j i hij
-  exact (h2.range_inj_of_wellFoundedLT h1).1 hr
 
 /-- For `i ≠ j`, `H ↦ H i i - H j j` is a restricted root of `GL(m, ℝ)` on the diagonal matrices,
 with root vector the matrix unit `E i j`. -/
@@ -90,8 +82,8 @@ theorem linearComponentCondition_top {m : Type*} [Fintype m] [DecidableEq m]
   refine (h𝔡.linearComponentCondition_iff isClosed_univ (by simp) (by simp) hreg).2
     fun k hk hkN ↦ hreg.commute_of_commute _ (by simp) ?_
   have hkU := (Subgroup.mem_orthogonalNormalizer.1 hk).2.1
-  have hpos := (h𝔡.smul_dynamicUnipotent_le_iff isClosed_univ (by simp)
-    (H₀ := ⟨_, diagonal_mem_diagonalCartan d⟩) hreg ⟨k, hk⟩).1 hkN
+  have hpos := (h𝔡.smul_dynamicUnipotent_le_iff isClosed_univ
+    ⟨_, diagonal_mem_diagonalCartan d⟩ ⟨k, hk⟩).1 hkN
   -- `k * diag(d) * kᵀ = diag(d')`, and `d'` has the same values in the same order.
   obtain ⟨d', hd'⟩ : ∃ d' : m → ℝ, diagonal d' =
       (k : Matrix m m ℝ) * diagonal d * (k : Matrix m m ℝ)ᵀ :=
@@ -100,11 +92,16 @@ theorem linearComponentCondition_top {m : Type*} [Fintype m] [DecidableEq m]
   have hr : Set.range d' = Set.range d := by
     rw [← spectrum_diagonal (R := ℝ), ← spectrum_diagonal (R := ℝ), hd',
       ← coe_inv_eq_transpose_of_mem_unitarySubgroup hkU, spectrum.units_conjugate]
-  have hdd : d' = d := eq_of_range_eq hd hr fun i j hij ↦ by
+  have hlt (i j : m) (hij : d j < d i) : d' j < d' i := by
     obtain ⟨μ, hμ, h⟩ := exists_mem_restrictedRoots (ne_of_apply_ne d hij.ne')
     have h1 := hpos μ hμ (by simpa [h] using hij)
     rw [h, Subgroup.coe_orthogonalNormalizerRepresentation_apply, ← hd'] at h1
     simpa using h1
+  have hdd : d' = d := by
+    let _ : LinearOrder m := LinearOrder.lift' d hd
+    have h1 : StrictMono d := fun _ _ h ↦ h
+    have h2 : StrictMono d' := fun i j hij ↦ hlt j i hij
+    exact (h2.range_inj_of_wellFoundedLT h1).1 hr
   rw [← mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU, ← hd', hdd]
 
 /-! ### `O(1, 1)` -/
@@ -124,7 +121,7 @@ private theorem diagonal_mem_linearLieAlgebra :
 
 /-- **`O(1, 1)` does not satisfy the component condition**, for any maximal abelian subspace `𝔞` of
 the symmetric part of its Lie algebra. -/
-theorem not_linearComponentCondition {𝔞 : Submodule ℝ (Matrix (Fin 2) (Fin 2) ℝ)}
+theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matrix (Fin 2) (Fin 2) ℝ)}
     (h𝔞 : (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).IsMaximalAbelianSymmetric 𝔞) :
     ¬ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).LinearComponentCondition 𝔞 := by
   set G := unitaryGroupOf !![(0 : ℝ), 1; 1, 0]
