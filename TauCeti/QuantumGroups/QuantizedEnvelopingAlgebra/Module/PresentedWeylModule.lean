@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.End.Adjoin
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
@@ -77,6 +78,9 @@ highest vector, is not treated here.
   `W_K(λ)` which agree on `v_λ` are equal, and so are semilinear maps.
 * `exists_integralFormNegative_smul_presentedWeylHighestVector_eq`, in the namespace
   `TauCeti.QuantizedEnvelopingAlgebra`: `W_K(λ)` is `U_A⁻ v_λ`.
+* `span_presentedWeylHighestVector_of_coweight_eq_zero` and
+  `span_fin_quantumDividedPower_f_smul_presentedWeylHighestVector`, in the same namespace: spanning
+  sets of `W_K(λ)` over `A` if `⟨λ, hᵢ⟩ = 0` for every `i`, and for one simple root.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule`: relative to a field in
   which the image of `v` is a root of unity, the quotient is zero.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule_of_not_isDominant`:
@@ -427,6 +431,56 @@ theorem exists_integralFormNegative_smul_presentedWeylHighestVector_eq
   rw [negativeToPresentedWeylModule_apply, hφ, Subtype.ext hu] at hx
   exact ⟨x, x.property, hx.trans (mk_eq_smul_presentedWeylHighestVector u).symm⟩
 
+private theorem negativeToPresentedWeylModule_surjective :
+    Function.Surjective (negativeToPresentedWeylModule D K lam) := fun w => by
+  obtain ⟨x, hx, h⟩ := exists_integralFormNegative_smul_presentedWeylHighestVector_eq w
+  exact ⟨⟨x, hx⟩, (negativeToPresentedWeylModule_apply _).trans h⟩
+
+/-- If `⟨λ, hᵢ⟩ = 0` for every `i`, then `W_K(λ) = A v_λ`. -/
+theorem span_presentedWeylHighestVector_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0) :
+    Submodule.span ℤ[T;T⁻¹] {vl} = ⊤ := by
+  refine eq_top_iff.mpr fun w _ => ?_
+  obtain ⟨x, hx, rfl⟩ := exists_integralFormNegative_smul_presentedWeylHighestVector_eq w
+  rw [integralFormNegative_def] at hx
+  obtain ⟨_, a, ha⟩ := exists_smul_eq_of_mem_adjoin (lam := lam) (by
+    rintro _ ⟨⟨i, _ | n⟩, rfl⟩
+    · refine ⟨quantumDividedPower_f_mem_integralForm i 0, 1, ?_⟩
+      rw [one_smul]
+      exact (congrArg (· • vl) (Subtype.ext (quantumDividedPower_zero _ _))).trans (one_smul 𝒰 vl)
+    · exact ⟨quantumDividedPower_f_mem_integralForm i (n + 1), 0, by
+        rw [zero_smul, quantumDividedPower_f_smul_presentedWeylHighestVector (by
+          rw [h i]; exact_mod_cast n.succ_pos)]⟩) hx
+  exact Submodule.mem_span_singleton.mpr ⟨a, ha.symm⟩
+
+/-- For a datum with one simple root `i`, `W_K(λ)` is spanned over `A` by the vectors
+`Fᵢ^(n) v_λ`. -/
+theorem span_quantumDividedPower_f_smul_presentedWeylHighestVector [Subsingleton ι] (i : ι) :
+    Submodule.span ℤ[T;T⁻¹] (range fun n =>
+      (⟨dF[i, n], quantumDividedPower_f_mem_integralForm i n⟩ : 𝒰) • vl) = ⊤ := by
+  by_cases hv : IsGenericQuantumParameter v
+  swap
+  · have := subsingleton_presentedWeylModule (D := D) (lam := lam) hv
+    exact Subsingleton.elim _ _
+  have h := congrArg (Submodule.map (negativeToPresentedWeylModule D K lam))
+    (span_quantumDividedPower_f_of_subsingleton hv i)
+  rw [Submodule.map_span, ← range_comp, Submodule.map_top,
+    LinearMap.range_eq_top.mpr negativeToPresentedWeylModule_surjective] at h
+  simpa only [Function.comp_def, negativeToPresentedWeylModule_apply] using h
+
+/-- For a datum with one simple root `i` and `⟨λ, hᵢ⟩ = n ≥ 0`, `W_K(λ)` is spanned over `A` by the
+vectors `Fᵢ^(j) v_λ` with `0 ≤ j ≤ n`. -/
+theorem span_fin_quantumDividedPower_f_smul_presentedWeylHighestVector [Subsingleton ι] (i : ι)
+    {n : ℕ} (hn : D.coweight lam i = n) :
+    Submodule.span ℤ[T;T⁻¹] (range fun j : Fin (n + 1) =>
+      (⟨dF[i, j], quantumDividedPower_f_mem_integralForm i j⟩ : 𝒰) • vl) = ⊤ := by
+  rw [eq_top_iff, ← span_quantumDividedPower_f_smul_presentedWeylHighestVector i,
+    Submodule.span_le, range_subset_iff]
+  intro m
+  rcases lt_or_ge m (n + 1) with hm | hm
+  · exact Submodule.subset_span ⟨⟨m, hm⟩, rfl⟩
+  · rw [quantumDividedPower_f_smul_presentedWeylHighestVector (by omega)]
+    exact zero_mem _
+
 /-! ### The kernel -/
 
 variable (D K lam) in
@@ -663,11 +717,6 @@ private theorem ker_negativeToPresentedWeylModule (hv : IsGenericQuantumParamete
     rw [LinearMap.mem_ker, negativeToPresentedWeylModule_apply, Submodule.mem_comap,
       AlgHom.toLinearMap_apply, Subalgebra.coe_val]
     exact smul_presentedWeylHighestVector_eq_zero_iff_mem_presentedWeylKernel hv x.property
-
-private theorem negativeToPresentedWeylModule_surjective :
-    Function.Surjective (negativeToPresentedWeylModule D K lam) := fun w => by
-  obtain ⟨x, hx, h⟩ := exists_integralFormNegative_smul_presentedWeylHighestVector_eq w
-  exact ⟨⟨x, hx⟩, (negativeToPresentedWeylModule_apply _).trans h⟩
 
 /-- **`W_K(λ)` as a quotient of `U_A⁻`**, when `v` is not a root of unity in `K`: the `A`-linear
 equivalence

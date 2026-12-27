@@ -818,16 +818,25 @@ theorem smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero [FaithfulSMul �
 end Zero
 
 /-- For `λ` dominant with `⟨λ, hᵢ⟩ = n`, the divided powers `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, are linearly
+independent over `K`, when `v` is not a root of unity. -/
+theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+    (hv : IsGenericQuantumParameter v) (hlam : D.IsDominant lam) {i : ι} {n : ℕ}
+    (hn : D.coweight lam i = n) :
+    LinearIndependent K fun j : Fin (n + 1) =>
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
+  simp_rw [quantumDividedPower_def, smul_assoc]
+  exact (linearIndependent_f_pow_smul_highestVector hv hlam hn).units_smul
+    fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) j))
+
+/-- For `λ` dominant with `⟨λ, hᵢ⟩ = n`, the divided powers `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, are linearly
 independent over `ℤ[v, v⁻¹]`, when `ℤ[v, v⁻¹] → K` is injective. -/
 theorem linearIndependent_quantumDividedPower_f_smul_highestVector [FaithfulSMul ℤ[T;T⁻¹] K]
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
     LinearIndependent ℤ[T;T⁻¹] fun j : Fin (n + 1) =>
-      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
-  have hv := isGenericQuantumParameter_laurentParameter K
-  refine LinearIndependent.restrict_scalars' (K := K) _ ?_
-  simp_rw [quantumDividedPower_def, smul_assoc]
-  exact (linearIndependent_f_pow_smul_highestVector hv hlam hn).units_smul
-    fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) j))
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam :=
+  LinearIndependent.restrict_scalars' (K := K) _
+    (linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+      (isGenericQuantumParameter_laurentParameter K) hlam hn)
 
 section RankOne
 
@@ -910,16 +919,6 @@ theorem coe_weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ}
   rw [weylLatticeModuleBasisOfSubsingleton, Basis.map_apply, LinearEquiv.restrictScalars_apply]
   -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
   exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
-
-/-- The basis vectors of `V_A(λ)` in rank one, written with the action of `U_A`. -/
-theorem weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.coweight lam i = n)
-    (j : Fin (n + 1)) :
-    weylLatticeModuleBasisOfSubsingleton (K := K) i hn j =
-      (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i j⟩ : integralForm D K) •
-        weylLatticeHighestVector D K lam :=
-  Subtype.ext <| by
-    rw [coe_weylLatticeModuleBasisOfSubsingleton_apply, Submodule.coe_smul,
-      coe_weylLatticeHighestVector, Subalgebra.smul_def]
 
 end RankOne
 
