@@ -9,12 +9,13 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
-# Integrals over initial intervals of the half-line as interval integrals
+# Integrals over intervals of the half-line as interval integrals
 
-The integral over `[0, t]` of a function of a nonnegative real variable, for Lebesgue measure
-`TauCeti.nnvolume` on `ℝ≥0`, is the interval integral from `0` to `t` of its extension to `ℝ` by
-`Real.toNNReal`. For the restriction to `ℝ≥0` of a function on the real line, it is the interval
-integral of this function. This gives access to the fundamental theorem of calculus.
+The integral over `[0, t]`, or over `(s, t]` for `s ≤ t`, of a function of a nonnegative real
+variable, for Lebesgue measure `TauCeti.nnvolume` on `ℝ≥0`, is the interval integral from `0` or
+`s` to `t` of its extension to `ℝ` by `Real.toNNReal`. For the restriction to `ℝ≥0` of a function
+on the real line, the integral over `[0, t]` is the interval integral of this function. This gives
+access to the fundamental theorem of calculus.
 -/
 
 public section
@@ -41,6 +42,20 @@ theorem setIntegral_Iic_nnvolume {E : Type*} [NormedAddCommGroup E] [NormedSpace
           Iic_inter_Ici]
     _ = ∫ x in (0 : ℝ)..t, f x.toNNReal := by
         rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le t.coe_nonneg]
+
+/-- For `s ≤ t` the integral of `f` over `(s, t]` for Lebesgue measure on `ℝ≥0` is the interval
+integral from `s` to `t` on the real line. The identity holds for every `f`, measurable or not. -/
+theorem setIntegral_Ioc_nnvolume {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ≥0 → E) {s t : ℝ≥0} (hst : s ≤ t) :
+    ∫ r in Ioc s t, f r ∂nnvolume = ∫ x in (s : ℝ)..t, f x.toNNReal := by
+  have hind (x : ℝ) : (Ioi s).indicator f x.toNNReal =
+      (Ioi (s : ℝ)).indicator (fun x ↦ f x.toNNReal) x :=
+    indicator_eq_indicator (by simp only [mem_Ioi, Real.lt_toNNReal_iff_coe_lt]) rfl
+  rw [← Ioi_inter_Iic, inter_comm, ← setIntegral_indicator measurableSet_Ioi,
+    setIntegral_Iic_nnvolume, intervalIntegral.integral_of_le t.coe_nonneg,
+    intervalIntegral.integral_of_le (NNReal.coe_le_coe.2 hst)]
+  simp only [hind]
+  rw [setIntegral_indicator measurableSet_Ioi, Ioc_inter_Ioi, sup_eq_right.2 s.coe_nonneg]
 
 /-- The integral over `[0, t]` of the restriction to `ℝ≥0` of a function `f` on the real line, for
 Lebesgue measure on `ℝ≥0`, is the interval integral of `f` from `0` to `t`. -/
