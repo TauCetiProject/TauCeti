@@ -34,9 +34,9 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
   valuation pair.
 * `Subring.IsValuationPair.exists_unit_mul_mem_iff`: over a valuation pair, the conductor
   `{c ∈ R | a * c ∈ R}` of any `a : A` is `η⁻¹ R` for a unit `η` of `A`.
-* `Subring.IsValuationPair.exists_unit_common_divisor`: over a valuation pair, two units `ξ`, `β`
-  of `A` have a common divisor `η`, a unit with `ξ * η⁻¹ ∈ R`, `η⁻¹ * β ∈ R` and `η ≡ ξ` modulo
-  `β R`.
+* `Subring.IsValuationPair.exists_unit_common_divisor`: over a valuation pair, a unit `ξ` and an
+  element `β` of `A` have a unit common divisor `η` with `ξ * η⁻¹ ∈ R`, `η⁻¹ * β ∈ R` and
+  `η ≡ ξ` modulo `β R`.
 * `Subring.IsValuationPair.isPrincipal_of_fg`: over a valuation pair, every finitely generated
   `R`-submodule of `A` is principal.
 * `Subring.IsValuationPair.exists_unit_forall_mul_mem_iff`: a vector with a unit entry has a
@@ -126,50 +126,33 @@ theorem IsValuationPair.exists_unit_mul_mem_iff {R : Subring A} (hR : R.IsValuat
     rw [h_eq]
     exact R.add_mem (R.mul_mem (R.sub_mem R.one_mem e.property) hc) (R.mul_mem e.property hac)
 
-/-- **Common divisor of two units over a valuation pair.** If `R ⊆ A` is a valuation pair, any two
-units `ξ`, `β` of `A` have a common divisor `η` over `R`: a unit `η` of `A` with `ξ * η⁻¹ ∈ R` and
-`η⁻¹ * β ∈ R`, so `η` divides both `ξ` and `β` inside `R`. Moreover `η` is congruent to `ξ` modulo
-`β R`: `η = ξ + c * β` for some `c ∈ R`. The valuation-pair condition at `ξ`, `β` gives an
-idempotent `e : R` with `ξ` and `β` both `R`-multiples of `d = ξ - e * (ξ - β)`, and `d`, being an
-`R`-multiple that recovers the unit `ξ`, is itself the unit `η`. -/
+/-- **Common divisor of a unit and an element over a valuation pair.** If `R ⊆ A` is a valuation
+pair, any unit `ξ` and element `β` of `A` have a common divisor `η` over `R`: a unit `η` of `A`
+such that `ξ` and `β` are `R`-multiples of `η` in `A` (`ξ * η⁻¹ ∈ R` and `η⁻¹ * β ∈ R`), and `η`
+is congruent to `ξ` modulo `β R` (`η = ξ + c * β` for some `c ∈ R`). -/
 theorem IsValuationPair.exists_unit_common_divisor {R : Subring A} (hR : R.IsValuationPair)
-    (ξ β : Aˣ) :
-    ∃ η : Aˣ, (ξ : A) * η⁻¹.val ∈ R ∧ η⁻¹.val * (β : A) ∈ R ∧
-      ∃ c ∈ R, (η : A) = (ξ : A) + c * (β : A) := by
-  obtain ⟨e, he_idem, hle⟩ := hR (ξ : A) (β : A)
+    (ξ : Aˣ) (β : A) :
+    ∃ η : Aˣ, (ξ : A) * η⁻¹.val ∈ R ∧ η⁻¹.val * β ∈ R ∧
+      ∃ c ∈ R, (η : A) = (ξ : A) + c * β := by
+  obtain ⟨e, he_idem, hle⟩ := hR (ξ : A) β
   obtain ⟨x, hx⟩ :=
     mem_span_singleton.1 (le_sup_left.trans hle (mem_span_singleton_self (ξ : A)))
   obtain ⟨y, hy⟩ :=
-    mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self (β : A)))
+    mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self β))
   rw [Subring.smul_def, smul_eq_mul] at hx hy
-  -- `d = ξ - e * (ξ - β)`; `hx : ↑x * d = ↑ξ` and `hy : ↑y * d = ↑β`.
   have he' : (e : A) * (e : A) = (e : A) := by exact_mod_cast he_idem
-  have hξ : (ξ : A) = ((ξ : A) - (e : A) * ((ξ : A) - (β : A))) * (x : A) := by
-    rw [mul_comm]; exact hx.symm
-  have hβ : (β : A) = ((ξ : A) - (e : A) * ((ξ : A) - (β : A))) * (y : A) := by
-    rw [mul_comm]; exact hy.symm
-  -- `e * d = e * β`, since `e` is idempotent.
-  have h_ed : (e : A) * ((ξ : A) - (e : A) * ((ξ : A) - (β : A))) = (e : A) * (β : A) := by
-    linear_combination ((β : A) - (ξ : A)) * he'
-  -- Rewriting `e * ξ = ↑x * (e * β)` via `hξ` and `h_ed` turns `d` into `ξ + (e - x * e) * β`.
-  have hd_eq : (ξ : A) + ((e : A) - (x : A) * (e : A)) * (β : A)
-      = (ξ : A) - (e : A) * ((ξ : A) - (β : A)) := by
-    linear_combination (e : A) * hξ + (x : A) * h_ed
-  -- `d` has right inverse `ξ⁻¹ * x`, as `d * x = ξ` recovers the unit `ξ`.
-  have hd_inv : ((ξ : A) - (e : A) * ((ξ : A) - (β : A))) * (ξ⁻¹.val * (x : A)) = 1 := by
-    linear_combination ξ.mul_inv - ξ⁻¹.val * hξ
-  let η : Aˣ := .mkOfMulEqOne ((ξ : A) + ((e : A) - (x : A) * (e : A)) * (β : A))
-    (ξ⁻¹.val * (x : A)) (by rw [hd_eq]; exact hd_inv)
-  have hη_inv : η⁻¹.val = ξ⁻¹.val * (x : A) := rfl
+  have h_ed : (e : A) * ((ξ : A) - (e : A) * ((ξ : A) - β)) = (e : A) * β := by
+    linear_combination (β - (ξ : A)) * he'
+  have hd_eq : (ξ : A) + ((e : A) - (x : A) * (e : A)) * β
+      = (ξ : A) - (e : A) * ((ξ : A) - β) := by
+    linear_combination -(e : A) * hx + (x : A) * h_ed
+  obtain ⟨η, hη⟩ := isUnit_of_mul_isUnit_right (hx ▸ ξ.isUnit)
+  rw [← hη] at hx hy
   refine ⟨η, ?_, ?_, (e : A) - (x : A) * (e : A),
-    sub_mem e.property (mul_mem x.property e.property), rfl⟩
-  · -- `ξ * η⁻¹ = ξ * (ξ⁻¹ * x) = x ∈ R`.
-    rw [hη_inv, ← mul_assoc, ξ.mul_inv, one_mul]
+    sub_mem e.property (mul_mem x.property e.property), hη.trans hd_eq.symm⟩
+  · rw [← hx, Units.mul_inv_cancel_right]
     exact x.property
-  · -- `η⁻¹ * β = ξ⁻¹ * x * β = y ∈ R`, using `β = d * y` and `d * (ξ⁻¹ * x) = 1`.
-    have hy_eq : ξ⁻¹.val * (x : A) * (β : A) = (y : A) := by
-      linear_combination (ξ⁻¹.val * (x : A)) * hβ + (y : A) * hd_inv
-    rw [hη_inv, hy_eq]
+  · rw [← hy, mul_comm η⁻¹.val, Units.mul_inv_cancel_right]
     exact y.property
 
 /-- **Finitely generated submodules over a valuation pair are principal.** If `R ⊆ A` is a
