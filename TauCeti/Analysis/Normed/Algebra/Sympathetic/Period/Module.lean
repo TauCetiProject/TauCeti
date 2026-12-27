@@ -17,8 +17,9 @@ import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
-import TauCeti.Analysis.Normed.Algebra.Sympathetic.PerfectoidBase
+import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Base
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Length
 
 /-!
@@ -177,9 +178,10 @@ noncomputable def periodModuleSelfIso : periodModule.{u, v} M ≅ bDeRhamPlus p 
       ℚ_[p]).trans ((TensorProduct.AlgebraTensorModule.rid
         (BDeRhamPlus (powerBoundedSubring C) p) (BDeRhamPlus (powerBoundedSubring C) p)
         (BDeRhamPlus (powerBoundedSubring Λ) p)).restrictScalars ℚ_[p])).toModuleIso)
-    fun {Λ Λ'} f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-      x.inductionOn (fun b m ↦ by simp [Algebra.smul_def, algebraMap_bDeRhamPlus_apply])
-        fun x y hx hy ↦ by rw [map_add, map_add, hx, hy]
+    fun {Λ Λ'} f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
+      simpa [LinearMap.tensorComponent_def, TensorProduct.AlgebraTensorModule.rid_eq_rid,
+        ← LinearEquiv.coe_lTensor] using
+        LinearMap.tensorComponent_rTensor e.toLinearMap (bDeRhamPlusAlgHom f).toLinearMap x
 
 /-- The isomorphism `B_dR⁺(Λ) ⊗ M ≅ B_dR⁺(Λ)` given by `e : M ≃ B_dR⁺(C)` sends `x ⊗ m` to
 `e(m) x`. -/

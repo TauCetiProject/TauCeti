@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid
+public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Basic
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.VectorSpace
 public import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 
@@ -195,13 +195,10 @@ the quotient maps `B_dR⁺ ⟶ B_m`. -/
 theorem hom_ext_bDeRhamPlusToQuotientPow {W : SympatheticVectorSpace.{u, v} p C}
     {f g : W ⟶ bDeRhamPlus p C}
     (h : ∀ m, f ≫ bDeRhamPlusToQuotientPow p C m = g ≫ bDeRhamPlusToQuotientPow p C m) :
-    f = g := by
-  ext Λ x
-  refine (IsHausdorff.eq_iff_smodEq
-    (I := RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p))).mpr fun m ↦ ?_
-  have := congr(($(h m).app Λ).hom x)
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
-  simpa [Ideal.Quotient.eq] using this
+    f = g :=
+  NatTrans.ext <| funext fun Λ ↦ ModuleCat.hom_ext <| DFunLike.coe_injective <|
+    IsHausdorff.funext' (RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p))
+      fun m x ↦ by simpa using congr(($(h m).app Λ).hom x)
 
 /-- The projection `B_n ⟶ B_m` for `m ≤ n`. -/
 noncomputable def bDeRhamPlusQuotientPowFactor {m n : ℕ} (h : m ≤ n) :

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Period.Module
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.Analysis.Normed.Algebra.Sympathetic.PerfectoidBase
+import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Base
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -152,12 +152,8 @@ theorem hasPositiveCurvature.isZero_of_hasAffineCurvature (hW : hasPositiveCurva
 
 variable (p C) in
 /-- `𝕍^d` is affine. -/
-theorem hasAffineCurvature_affine (d : ℕ) : hasAffineCurvature p C (affine.{u, v} p C d) := by
-  induction d with
-  | zero => exact ObjectProperty.prop_of_isZero _ (isZero_affine_zero p C)
-  | succ d ih =>
-    exact ObjectProperty.prop_of_iso _ (affineAddIso p C d 1).symm <|
-      ObjectProperty.prop_biprod _ ih (ExactStructure.le_hasFiniteFlag _ _ _ (by simp))
+theorem hasAffineCurvature_affine (d : ℕ) : hasAffineCurvature p C (affine.{u, v} p C d) :=
+  prop_affine (ExactStructure.le_hasFiniteFlag _ _ _ (by simp)) d
 
 end Algebra
 
@@ -367,14 +363,10 @@ theorem hasNonpositiveCurvature_bDeRhamPlusQuotientPow (m : ℕ) :
 
 /-- `𝕍^d` has nonpositive curvature. -/
 theorem hasNonpositiveCurvature_affine (d : ℕ) :
-    hasNonpositiveCurvature p C (affine.{u, v} p C d) := by
-  induction d with
-  | zero => exact ObjectProperty.prop_of_isZero _ (isZero_affine_zero p C)
-  | succ d ih =>
-    exact ObjectProperty.prop_of_iso _ (affineAddIso p C d 1).symm <|
-      ObjectProperty.prop_of_isLimit_binaryFan _ (BinaryBiproduct.isLimit _ _) ih <|
-        ObjectProperty.prop_of_iso _ (asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero))
-          (hasNonpositiveCurvature_bDeRhamPlusQuotientPow 1)
+    hasNonpositiveCurvature p C (affine.{u, v} p C d) :=
+  prop_affine (ObjectProperty.prop_of_iso _
+    (asIso (bDeRhamPlusQuotientPowTheta p C 1 one_ne_zero))
+      (hasNonpositiveCurvature_bDeRhamPlusQuotientPow 1)) d
 
 /-- The period Vector Space of a `B_dR⁺(C)`-module of finite length is affine. -/
 theorem hasAffineCurvature_periodModule {M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}

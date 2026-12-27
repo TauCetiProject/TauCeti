@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid
+public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Basic
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.VectorSpace
 
 /-!

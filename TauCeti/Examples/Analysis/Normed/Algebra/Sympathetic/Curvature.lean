@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Period.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Every sympathetic Vector Space embeds into a module over `B_dR⁺`
@@ -64,9 +65,6 @@ theorem exists_mono_bDeRhamPlus_module (W : SympatheticVectorSpace.{u, v} p C) :
       (Module _ (BDeRhamPlus (powerBoundedSubring Λ) p ⊗[ℚ_[p]] W.obj Λ)), i,
     NatTrans.mono_of_mono_app i, fun Λ : SympatheticAlgebra.{u, v} p C ↦ inferInstanceAs
       (IsScalarTower ℚ_[p] _ (BDeRhamPlus (powerBoundedSubring Λ) p ⊗[ℚ_[p]] W.obj Λ)),
-    fun Λ Λ' f b x ↦ ?_⟩
-  refine TensorProduct.inductionOn x (fun c w ↦ ?_) fun x y hx hy ↦ ?_
-  · simp [W', TensorProduct.smul_tmul']
-  · rw [smul_add, map_add, map_add, smul_add, hx, hy]
+    fun Λ Λ' f b x ↦ by simp [W', AlgHom.tensorProduct_map_smul]⟩
 
 end TauCeti.SympatheticVectorSpace
