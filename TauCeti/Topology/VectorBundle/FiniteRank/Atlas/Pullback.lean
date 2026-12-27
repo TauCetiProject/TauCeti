@@ -257,6 +257,16 @@ def pullbackIdIso : A.pullback (ContinuousMap.id Y) ≅ A :=
   unfold pullbackIdIso
   exact fiberMap_isoMk_inv _ _ _ y
 
+/-- Regarding a morphism between pullbacks along the identity as a morphism between the original
+atlases does not change its fibre maps. -/
+theorem fiberMap_pullbackIdIso_inv_comp_comp_hom {A D : FiniteRankAtlas 𝕜 Y}
+    (g : A.pullback (.id Y) ⟶ D.pullback (.id Y)) (y : Y) :
+    ((pullbackIdIso A).inv ≫ g ≫ (pullbackIdIso D).hom).fiberMap y = g.fiberMap y := by
+  rw [fiberMap_comp, fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
+  -- The fibres of a pullback along the identity are literally those of the original atlas, so the
+  -- identity laws are applied by unification.
+  exact (LinearMap.comp_id _).trans (LinearMap.id_comp _)
+
 variable (𝕜 Y) in
 /-- Pullback along the identity is naturally isomorphic to the identity functor. -/
 def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (FiniteRankAtlas 𝕜 Y) :=

@@ -242,7 +242,7 @@ theorem mapOfSubset_rfl : mapOfSubset 𝕜 (subset_rfl : Y ⊆ Y) = AddMonoidHom
 theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}
     (σ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D) :
     mapOfSubset 𝕜 h (of ⟨A, D, σ⟩) =
-      of ⟨A, D, (pullbackFunctor 𝕜 ⟨Set.inclusion h, continuous_inclusion h⟩).mapIso σ⟩ := by
+      of ⟨A, D, (pullbackFunctor 𝕜 (.inclusion h)).mapIso σ⟩ := by
   refine (pullback_of (.id X) h σ).trans <| Eq.trans ?_ <|
     (pullback_of (.id X) (Set.mapsTo_id Z) _).symm.trans <|
       DFunLike.congr_fun (pullback_id 𝕜 X Z) _
@@ -251,7 +251,7 @@ theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}
   refine congrArg (fun τ ↦ of ⟨A.pullback (.id X), D.pullback (.id X), τ⟩)
     (Iso.ext (FiniteRankAtlas.hom_ext fun z ↦ ?_))
   exact (fiberMap_pullbackMap _ σ.hom z).trans <|
-    (fiberMap_pullbackMap ⟨Set.inclusion h, continuous_inclusion h⟩ σ.hom z).symm.trans
+    (fiberMap_pullbackMap (.inclusion h) σ.hom z).symm.trans
       (fiberMap_pullbackMap ⟨(Set.mapsTo_id Z).restrict _ Z Z, continuous_id.restrict _⟩ _ z).symm
 
 /-- Pulling back after passing to a smaller subset. -/

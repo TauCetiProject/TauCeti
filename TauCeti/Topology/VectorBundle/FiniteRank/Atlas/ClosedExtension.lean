@@ -91,13 +91,9 @@ theorem exists_iso_fiberMap_eq_of_bijective [NormalSpace X] {Y : Set X} (hY : Is
   let κ : A.pullback (.id X) ≅ D.pullback (.id X) := pullbackIsoOfBijective s ψ hs
   refine ⟨(pullbackIdIso A).symm ≪≫ κ ≪≫ pullbackIdIso D, fun y hy ↦ ?_⟩
   have h₁ : (⟨u y, hu y⟩ : unitInterval) = 1 := Subtype.ext (hu₁ hy)
-  refine (fiberMap_comp (pullbackIdIso A).inv (κ.hom ≫ (pullbackIdIso D).hom) y).trans ?_
-  rw [fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
   -- The fibres of the pullbacks over `(y, t)` are literally the fibres of `A` and `D` over `y`.
   let ρ (t : unitInterval) : A.Fiber y →ₗ[𝕜] D.Fiber y := ψ.fiberMap (y, t)
-  -- As the fibres agree only up to unfolding `pullback`, the identity laws are applied by
-  -- unification.
-  exact (LinearMap.id_comp _).trans <| (LinearMap.comp_id _).trans <|
+  exact (fiberMap_pullbackIdIso_inv_comp_comp_hom κ.hom y).trans <|
     (fiberMap_pullbackIsoOfBijective_hom s ψ hs y).trans (congrArg ρ h₁)
 
 end Field

@@ -112,10 +112,8 @@ theorem exists_fiberMap_eq_id_and_eq_of_trivial_of_mk_zero_mem [CompactSpace X] 
   let K := pullbackFunctor 𝕜 k
   have hβ : K.mapIso β = Iso.refl _ := by
     refine Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ (fiberMap_pullbackMap k β.hom x).trans <|
-      fiberMap_mapIso_symm_trans_eq_id γ' σ (k x) <| (hγ ⟨(x, 0), rfl⟩).symm.trans <| Eq.symm ?_)
-    refine (fiberMap_comp (pullbackIdIso A).inv (γ.hom ≫ (pullbackIdIso D).hom) _).trans ?_
-    rw [fiberMap_comp, fiberMap_pullbackIdIso_inv, fiberMap_pullbackIdIso_hom]
-    exact (LinearMap.comp_id _).trans (LinearMap.id_comp _)
+      fiberMap_mapIso_symm_trans_eq_id γ' σ (k x) <| (hγ ⟨(x, 0), rfl⟩).symm.trans
+        (fiberMap_pullbackIdIso_inv_comp_comp_hom γ.hom _).symm)
   -- Add the identity of a complement `C` of `D` in a trivial bundle.
   obtain ⟨n, C, ⟨e⟩⟩ := D.exists_biprod_iso_trivial
   let B := Functor.mapBiprodIso β (Iso.refl (R.obj C))

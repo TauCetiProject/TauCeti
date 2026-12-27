@@ -15,8 +15,9 @@ import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
 /-!
 # The exact sequence of a triple in relative topological `K⁰`
 
-For subsets `Z ⊆ Y` of a space `X`, with `Z` closed in `X` and `Y` compact Hausdorff, or only
-compact and R₁, the sequence
+For subsets `Z ⊆ Y` of a space `X`, with `Z` closed in `X` and `Y` compact Hausdorff, or more
+generally paracompact and R₁ such that every bundle over `Y` is a direct summand of the restriction
+of a bundle over `X`, the sequence
 
 ```text
 K(X, Y) ──▶ K(X, Z) ──▶ K(Y, Z)
@@ -87,11 +88,13 @@ theorem exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R
       (h.trans (tripleMap_pullbackFunctor_obj_iso f hf σ))).trans <|
       fiberMap_pullbackMap ⟨hf.restrict f Y Y', f.continuous.restrict hf⟩ σ.hom y
 
-/-- **The exact sequence of a triple.** For `Z ⊆ Y ⊆ X` with `Z` closed in `X` and `Y` a compact R₁
-space, in particular for closed subspaces of a compact Hausdorff space, the sequence
-`K(X, Y) → K(X, Z) → K(Y, Z)` is exact at `K(X, Z)`. -/
-theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1Space Y]
-    (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
+/-- **The exact sequence of a triple.** For `Z ⊆ Y ⊆ X` with `Z` closed in `X` and `Y` paracompact
+and R₁, such that every bundle over `Y` is a direct summand of the restriction of a bundle over `X`,
+the sequence `K(X, Y) → K(X, Z) → K(Y, Z)` is exact at `K(X, Z)`. The hypotheses on `Y` hold by
+instances when `Y` is a compact R₁ space, in particular for closed subspaces of a compact Hausdorff
+space. -/
+theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [ParacompactSpace Y] [R1Space Y]
+    [(restrictFunctor 𝕜 X Y).IsSummandDense] (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
     Function.Exact (mapOfSubset 𝕜 hZY)
       (pullback 𝕜 (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)) := by
   refine fun z ↦ ⟨fun hz ↦ ?_, ?_⟩
@@ -99,7 +102,7 @@ theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1
       (hZ.preimage continuous_subtypeVal) (.subtypeVal Y) (Set.mapsTo_preimage _ Z) hz
     refine ⟨of ⟨A, D, γ⟩, (mapOfSubset_of hZY γ).trans ?_⟩
     refine congrArg (fun τ ↦ of ⟨A, D, τ⟩) (Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ ?_))
-    exact (fiberMap_pullbackMap ⟨Set.inclusion hZY, continuous_inclusion hZY⟩ γ.hom x).trans
+    exact (fiberMap_pullbackMap (.inclusion hZY) γ.hom x).trans
       (h ⟨⟨x, hZY x.property⟩, x.property⟩)
   · rintro ⟨z, rfl⟩
     refine (pullback_mapOfSubset hZY _ _ z).trans ?_
