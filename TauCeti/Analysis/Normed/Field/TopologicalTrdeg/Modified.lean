@@ -189,16 +189,12 @@ theorem modifiedTopologicalTrdeg_le [NormedAlgebra L E] [IsScalarTower K L E] :
     modifiedTopologicalTrdeg K L ≤ topologicalTrdeg K E := by
   obtain ⟨C, _, _, _, _, _, hC⟩ := exists_isAlgClosed_topologicalTrdeg_eq_zero E
   let : Algebra K C := Algebra.compHom C (algebraMap K E)
-  let : Algebra L C := Algebra.compHom C (algebraMap L E)
+  let : NormedAlgebra L C := NormedAlgebra.restrictScalars L E C
   have : IsScalarTower K E C := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower L E C := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K L C := .of_algebraMap_eq fun x ↦ by
     rw [IsScalarTower.algebraMap_apply K E C, IsScalarTower.algebraMap_apply K L E,
       ← IsScalarTower.algebraMap_apply L E C]
-  let : NormedAlgebra L C :=
-    { norm_smul_le r y := by
-        rw [Algebra.smul_def, norm_mul, IsScalarTower.algebraMap_apply L E C, norm_algebraMap',
-          norm_algebraMap'] }
   calc modifiedTopologicalTrdeg K L ≤ topologicalTrdeg K C :=
       modifiedTopologicalTrdeg_le_of_isAlgClosed C
     _ ≤ topologicalTrdeg K E + topologicalTrdeg E C :=
@@ -236,13 +232,15 @@ theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing [Algebra L E]
   let e : E ≃A[K] WithAbs v :=
     { (WithAbs.algEquiv K v).symm with
       continuous_toFun := hv.continuous
-      continuous_invFun := hv.isInducing.continuous_iff.mpr continuous_id }
+      continuous_invFun := hv.isInducing.continuous_iff.mpr
+        (continuous_id.congr fun x ↦ (WithAbs.toAbs_ofAbs v x).symm) }
   let : NormedAlgebra L (WithAbs v) :=
     { norm_smul_le r x := by
-        rw [Algebra.smul_def, norm_mul, WithAbs.norm_eq_apply_ofAbs v (algebraMap L _ r)]
-        exact (congrArg (· * ‖x‖) (hvL r)).le }
+        rw [Algebra.smul_def, norm_mul, WithAbs.algebraMap_right_apply, WithAbs.norm_toAbs_eq,
+          hvL] }
   have : IsScalarTower K L (WithAbs v) := .of_algebraMap_eq fun x ↦
-    congrArg (WithAbs.toAbs v) (IsScalarTower.algebraMap_apply K L E x)
+    by rw [WithAbs.algebraMap_right_apply, WithAbs.algebraMap_right_apply,
+      IsScalarTower.algebraMap_apply K L E]
   exact (modifiedTopologicalTrdeg_le (WithAbs v)).trans_eq e.topologicalTrdeg_eq.symm
 
 end UpperBound

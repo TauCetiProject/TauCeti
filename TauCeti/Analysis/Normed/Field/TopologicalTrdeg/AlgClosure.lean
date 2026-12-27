@@ -75,12 +75,8 @@ theorem exists_isAlgClosed_topologicalTrdeg_eq_zero (E : Type u) [NormedField E]
   let : NontriviallyNormedField E' := .ofNormNeOne
     ⟨algebraMap E E' x, (map_ne_zero _).mpr hx0, by rwa [norm_algebraMap']⟩
   let C := CompletedAlgClosure E'
-  let : Algebra E C := Algebra.compHom C (algebraMap E E')
+  let : NormedAlgebra E C := NormedAlgebra.restrictScalars E E' C
   have : IsScalarTower E E' C := .of_algebraMap_eq fun _ ↦ rfl
-  let : NormedAlgebra E C :=
-    { norm_smul_le r y := by
-        rw [Algebra.smul_def, norm_mul, IsScalarTower.algebraMap_apply E E' C, norm_algebraMap',
-          norm_algebraMap'] }
   have h₁ : topologicalTrdeg E E' = 0 :=
     topologicalTrdeg_eq_zero_of_denseRange (Algebra.ofId E E') Completion.denseRange_coe
   have h₂ : topologicalTrdeg E' C = 0 :=

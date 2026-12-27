@@ -16,6 +16,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Algebraic.Cardinality
+import TauCeti.Topology.Sequences.Small
 
 /-!
 # Topological transcendence degree and topological algebraic independence
@@ -167,8 +168,7 @@ theorem topologicalTrdeg_lt_top_iff :
 
 /-- A Hausdorff field of finite topological transcendence degree over a field that is small in the
 universe `w` is itself small in the universe `w`. A dense intermediate field of finite
-transcendence degree is small, and a point of `L` is determined by the trace of its neighbourhood
-filter on that dense subset. -/
+transcendence degree is small, and so is its closure. -/
 theorem small_of_topologicalTrdeg_lt_top [T2Space L] [Small.{w} K]
     (h : topologicalTrdeg K L < ⊤) : Small.{w} L := by
   obtain ⟨A, hA, htr⟩ := topologicalTrdeg_lt_top_iff.mp h
@@ -177,11 +177,8 @@ theorem small_of_topologicalTrdeg_lt_top [T2Space L] [Small.{w} K]
   let R := Algebra.adjoin K (Set.range ((↑) : s → A))
   have : Algebra.IsAlgebraic R A := hs.isAlgebraic
   have : Small.{w} A := Algebra.IsAlgebraic.small R A
-  refine small_of_injective (β := Set (Set A))
-    (f := fun x ↦ (Filter.comap ((↑) : A → L) (𝓝 x)).sets) fun x y hxy ↦ ?_
-  have hxy : Filter.comap ((↑) : A → L) (𝓝 x) = Filter.comap (↑) (𝓝 y) := Filter.filter_eq hxy
-  have : (Filter.comap ((↑) : A → L) (𝓝 x)).NeBot := mem_closure_iff_comap_neBot.mp (hA x)
-  exact tendsto_nhds_unique Filter.tendsto_comap (Filter.tendsto_comap.mono_left hxy.le)
+  have := Set.small_closure.{w} (A : Set L)
+  rwa [hA.closure_eq, small_univ_iff] at this
 
 /-- The topological transcendence degree vanishes if and only if some dense intermediate field is
 algebraic over `K`. -/
