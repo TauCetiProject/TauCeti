@@ -59,15 +59,9 @@ theorem isPoissonHom_of_dense_adjoin [TopologicalSpace P] [TopologicalSpace A] [
   -- If the identity holds for `a` and all `b` in `s`, it holds for `a` and all `b`. Exchange the
   -- arguments to vary `a`.
   have hext (a : P) (ha : ∀ b ∈ s, f (π a b) = ρ (f a) (f b)) (b : P) :
-      f (π a b) = ρ (f a) (f b) := by
-    refine congrFun (Continuous.ext_on hs (hf.comp (hπ a)) ((hρ (f a)).comp hf) fun b hb ↦ ?_) b
-    induction hb using Algebra.adjoin_induction with
-    | mem b hb => exact ha b hb
-    | algebraMap r => simp
-    | add x y _ _ hx hy => simpa using congr($hx + $hy)
-    | mul x y _ _ hx hy =>
-      simp only [Function.comp_apply] at hx hy
-      simp [hx, hy]
+      f (π a b) = ρ (f a) (f b) :=
+    congrFun (Continuous.ext_on hs (hf.comp (hπ a)) ((hρ (f a)).comp hf) fun _ hb ↦
+      map_apply_eq_of_mem_adjoin ha hb) b
   refine isPoissonHom_iff.2 fun a ↦ hext a fun b hb ↦ ?_
   rw [← π.apply_skew, ← ρ.apply_skew, map_neg, hext b (h b hb) a]
 

@@ -171,24 +171,15 @@ section Gradient
 
 variable [DecidableEq ι] (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N)
 
-/-- The tuple with the monomial `X ^ m` in the component `i` and zero elsewhere has its poles
-bounded by every `N` with `-N ≤ m`. -/
-theorem isPoleBound_single (i : ι) {m : ℤ} {N : ℕ} (h : -(N : ℤ) ≤ m) :
-    IsPoleBound (Pi.single i (HahnSeries.single m (1 : R)) : ι → R⸨X⸩) N :=
-  isPoleBound_iff.2 fun i' j hj ↦ by
-    obtain rfl | hi := eq_or_ne i' i
-    · rw [Pi.single_eq_same, HahnSeries.coeff_single_of_ne (by omega)]
-    · rw [Pi.single_eq_of_ne hi, HahnSeries.coeff_zero]
-
 /-- The derivative of `f` at `q` in the direction of the monomial `X ^ m` in the component `i`. -/
 private noncomputable def partialDeriv (i : ι) (m : ℤ) : LaurentCoordinateAlgebra ι k →ₗ[k] R :=
   (sndHom R R).restrictScalars k ∘ₗ
     (evalFirstOrder q (Pi.single i (HahnSeries.single m 1)) hq
-      ⟨(-m).toNat, isPoleBound_single i (by omega)⟩).toLinearMap
+      ⟨(-m).toNat, isPoleBound_single i 1 (by omega)⟩).toLinearMap
 
 private theorem partialDeriv_apply (i : ι) (m : ℤ) (f : LaurentCoordinateAlgebra ι k) :
     partialDeriv q hq i m f = (evalFirstOrder q (Pi.single i (HahnSeries.single m 1)) hq
-      ⟨(-m).toNat, isPoleBound_single i (by omega)⟩ f).snd :=
+      ⟨(-m).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd :=
   rfl
 
 private theorem partialDeriv_mul (i : ι) (m : ℤ) (f g : LaurentCoordinateAlgebra ι k) :
@@ -206,7 +197,7 @@ private theorem partialDeriv_eq_zero {N : ℕ} (hN : IsPoleBound q N) (i : ι) {
     (hm : -(N : ℤ) ≤ m) {f : LaurentCoordinateAlgebra ι k} (hf : proj N f = 0) :
     partialDeriv q hq i m f = 0 := by
   rw [partialDeriv_apply,
-    evalFirstOrder_eq_zero_of_proj_eq_zero _ _ hN (isPoleBound_single i hm) hf, snd_zero]
+    evalFirstOrder_eq_zero_of_proj_eq_zero _ _ hN (isPoleBound_single i 1 hm) hf, snd_zero]
 
 /-- A function involves only finitely many coordinates in each stage, so its derivatives in the
 directions `X ^ m` vanish for large `m`. -/
@@ -247,7 +238,7 @@ noncomputable def gradient : LaurentCoordinateAlgebra ι k →ₗ[k] ι → R⸨
 theorem coeff_gradient (f : LaurentCoordinateAlgebra ι k) (i : ι) (n : ℤ) :
     (gradient q hq f i).coeff n =
       (evalFirstOrder q (Pi.single i (HahnSeries.single (-1 - n) 1)) hq
-        ⟨(1 + n).toNat, isPoleBound_single i (by omega)⟩ f).snd :=
+        ⟨(1 + n).toNat, isPoleBound_single i 1 (by omega)⟩ f).snd :=
   (rfl)
 
 /-- The gradient of the coordinate `q_(i,j)` is `X ^ (-1 - j)` in the component `i`. -/

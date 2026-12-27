@@ -24,7 +24,8 @@ series. For the linear functions `Res(a q dX)`, with constant gradient `a`, this
 
 The vectors `P_q(a)` are tangent to the gauge classes. Hence every Hamiltonian vector field on the
 space of opers deforms an oper, to first order, only by a gauge transformation: over the dual
-numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge equivalent.
+numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge equivalent
+(`TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq_dualNumber`).
 
 ## Main results
 
@@ -34,8 +35,6 @@ numbers `S[ε]`, the opers with coordinates `q` and `q + ε P_q(a)` are gauge eq
   `g(q + ε P_q(∇f(q))) = g(q) + ε {f, g}(q)`.
 * `TauCeti.ProjectiveGeneralLinear.eval_completedOperPoisson`: the bracket at `q` is
   `{f, g}(q) = Res(∇g(q) P_q(∇f(q)) dX)`.
-* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq_dualNumber`: the oper with
-  coordinate `q + ε P_q(a)` is gauge equivalent to the constant deformation of `q`.
 
 ## References
 
@@ -155,23 +154,5 @@ theorem exists_apply_lie_eq_snd_evalFirstOrder {α : ρ.Cotangent}
       rw [LieRinehartRing.lie_smul_eq_mul, map_mul, hv, operLieDeriv_smul, map_smul, smul_eq_mul]⟩
 
 end VectorField
-
-/-- **The vectors `P_q(a)` are isomonodromic.** Over the dual numbers, the oper with coordinate
-`q + ε P_q(a)` is gauge equivalent to the constant deformation of the oper with coordinate `q`. -/
-theorem exists_pointGauge_operTangent_eq_dualNumber {S : Type*} [CommRing S] [Invertible (2 : S)]
-    (a q : S⸨X⸩) :
-    ∃ g : GL (Fin 2) (DualNumber S)⸨X⸩,
-      (laurentSeriesAlgebraDerivation (DualNumber S)).pointGauge (pointOfMatrix 2 g)
-          (operTangent (DualNumber S) (HahnSeries.mapRingHom (inlHom S S) q)) =
-        operTangent (DualNumber S)
-          ((HahnSeries.dualNumberEquiv (A := S) S).symm (inl q + inr (operLieDeriv a q))) := by
-  let _ : Invertible (2 : DualNumber S) :=
-    (Invertible.map (inlHom S S) 2).copy _ (map_ofNat (inlHom S S) 2).symm
-  obtain ⟨g, -, hg⟩ := exists_pointGauge_operTangent_eq_add_operLieDeriv
-    (e := (DualNumber.eps : DualNumber S)) (by rw [pow_two, DualNumber.eps_mul_eps])
-    (HahnSeries.mapRingHom (inlHom S S) a) (HahnSeries.mapRingHom (inlHom S S) q)
-  refine ⟨g, hg.trans (congrArg _ ?_)⟩
-  rw [← mapRingHom_operLieDeriv]
-  ext j <;> simp
 
 end TauCeti.ProjectiveGeneralLinear

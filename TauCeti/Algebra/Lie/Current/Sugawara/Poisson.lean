@@ -206,6 +206,26 @@ theorem isPoissonHom_sugawaraOperHom :
 variable [TopologicalSpace K] [DiscreteTopology K]
   (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
 
+omit [Invertible (2 : K)] in
+/-- If at `χ` the anchor of `α` is the vector `u` at `q_χ` on the functions on opers, then the
+deformation of `χ` along a derivation representing `θ α` is evaluation at `q_χ + ε u`. -/
+private theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
+    {α : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent}
+    {D : continuousDerivationLieAlgebra K Û}
+    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
+    (hu : ∀ g, χ ⁅α, sugawaraOperHom hΦ hΦs h g⁆ =
+      (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
+        (exists_isPoleBound _) (exists_isPoleBound _) g).snd) :
+    (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
+        (sugawaraOperHom hΦ hΦs h) =
+      evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
+        (exists_isPoleBound _) (exists_isPoleBound _) := by
+  ext g
+  · rw [AlgHom.comp_apply, derivationLieAlgebra.fst_characterDeformation, fst_evalFirstOrder,
+      ← AlgHom.comp_apply, comp_sugawaraOperHom]
+  · rw [AlgHom.comp_apply, AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
+      _ _ _ _ _ _ _ hD, hu]
+
 /-- **The anchor in oper coordinates.** Let `D` be a continuous derivation of `Û` representing
 `θ (d ψ(f))` for a function `f` on opers. The first-order motion of the character `χ` along `D`,
 restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
@@ -219,12 +239,9 @@ theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra 
       evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
         (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
           gradient (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) f ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) := by
-  ext g
-  · rw [AlgHom.comp_apply, derivationLieAlgebra.fst_characterDeformation, fst_evalFirstOrder,
-      ← AlgHom.comp_apply, comp_sugawaraOperHom]
-  · rw [AlgHom.comp_apply, AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
-      _ _ _ _ _ _ _ hD, PoissonBracket.d_lie,
+            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
+  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ hD fun g ↦ by
+    rw [PoissonBracket.d_lie,
       apply_poissonBracket_eq_snd_evalFirstOrder (isPoissonHom_sugawaraOperHom hΦ hΦs h)
         (comp_sugawaraOperHom hΦ hΦs h χ hχ), Algebra.algebraMap_self_apply]
 
@@ -247,11 +264,7 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
           (exists_isPoleBound _) (exists_isPoleBound _) := by
   obtain ⟨v, hv⟩ := exists_apply_lie_eq_snd_evalFirstOrder
     (isPoissonHom_sugawaraOperHom hΦ hΦs h) (comp_sugawaraOperHom hΦ hΦs h χ hχ) hα
-  refine ⟨v, AlgHom.ext fun g ↦ TrivSqZeroExt.ext ?_ ?_⟩
-  · rw [AlgHom.comp_apply, derivationLieAlgebra.fst_characterDeformation, fst_evalFirstOrder,
-      ← AlgHom.comp_apply, comp_sugawaraOperHom]
-  · rw [AlgHom.comp_apply, AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
-      _ _ _ _ _ _ _ hD, hv]
+  exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ hD hv⟩
 
 /-- **The first-order motion of a central character along `θ` is isomonodromic.** Let `α` be a
 differential on the critical center in the span of the differentials of functions on opers, and let
