@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Exponential.Pade.Residual
 public import TauCeti.Analysis.Normed.Algebra.Exponential.ScalingSquaring
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
+import TauCeti.Analysis.Normed.Algebra.Logarithm.SpectralRadius
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
@@ -33,6 +35,28 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- The Padé denominator evaluated in a complex algebra is invertible if no spectral
+value is a zero of the scalar denominator. The spectrum is allowed to be empty. -/
+theorem isUnit_aeval_padeDen_of_forall_ne_zero {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
+    {m : ℕ} {x : 𝔸} (h : ∀ z ∈ spectrum ℂ x, (padeDen m m).eval z ≠ 0) :
+    IsUnit (aeval x (padeDen m m)) := by
+  rcases le_or_gt (padeDen m m).degree 0 with hd | hd
+  · rw [eq_C_of_degree_le_zero hd, coeff_zero_eq_eval_zero, eval_zero_padeDen,
+      map_one, map_one]
+    exact isUnit_one
+  rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval_of_degree_pos x _ hd]
+  rintro ⟨z, hz, he⟩
+  exact h z hz he
+
+/-- Inside the first pole the Padé denominator is invertible in any complex algebra. -/
+theorem isUnit_aeval_padeDen_of_lt_padeRadius {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
+    {m : ℕ} {x : 𝔸} (h : spectralRadius ℂ x < padeRadius m) :
+    IsUnit (aeval x (padeDen m m)) := by
+  apply isUnit_aeval_padeDen_of_forall_ne_zero
+  intro z hz he
+  exact hz (spectrum.mem_resolventSet_of_spectralRadius_lt
+    (h.trans_le (padeRadius_le_enorm_of_eval_padeDen_eq_zero he)))
+
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
 
 /-- The termwise bound only needs submultiplicativity. At order zero both sides vanish. -/
@@ -45,30 +69,33 @@ private theorem norm_residual_term_le (m : ℕ) (x : 𝔸) (i : ℕ) :
 
 variable [CompleteSpace 𝔸]
 
-/-- Inside the first pole the Padé denominator is invertible. -/
-theorem isUnit_aeval_padeDen_of_lt_padeRadius {m : ℕ} {x : 𝔸}
-    (h : spectralRadius ℂ x < padeRadius m) : IsUnit (aeval x (padeDen m m)) := by
-  rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval]
-  rintro ⟨z, hz, hz0⟩
-  have hr := (Polynomial.mem_roots (padeDen_ne_zero m m)).mpr hz0
-  rw [spectralRadius_eq_of_unital, padeRadius_def] at h
-  apply (h.trans_le (iInf₂_le z hr)).not_ge
-  exact le_iSup₂ (f := fun w (_ : w ∈ spectrum ℂ x) ↦ ‖w‖ₑ) z hz
-
-/-- The Taylor series represents the residual as soon as its scalar majorant converges.
-There is no separate assumption on the location of the poles. -/
+/-- The Taylor series represents the Padé residual under absolute convergence of the
+actual terms. In particular, this applies to nilpotent elements of arbitrary norm. -/
 theorem hasSum_padeResidualCoeff {m : ℕ} {x : 𝔸}
-    (h : Summable fun i ↦ ‖padeResidualCoeff m i‖ * ‖x‖ ^ i) :
+    (hs : Summable fun i ↦ ‖padeResidualCoeff m i • x ^ i‖) :
     HasSum (fun i ↦ padeResidualCoeff m i • x ^ i) (exp (-x) * padeApprox m x - 1) := by
-  have hs := h.of_nonneg_of_le (fun i ↦ norm_nonneg _) (norm_residual_term_le m x)
-  have hu := isUnit_aeval_padeDen_of_lt_padeRadius
-    ((spectralRadius_le_eNorm ℂ x).trans_lt (lt_padeRadius_of_summable (r := ‖x‖₊) h))
+  have hu : IsUnit (aeval x (padeDen m m)) := by
+    apply isUnit_aeval_padeDen_of_forall_ne_zero
+    intro z hz he
+    have hzsum : Summable fun i ↦ ‖padeResidualCoeff m i‖ * ‖z‖ ^ i := by
+      refine hs.of_nonneg_of_le (fun i ↦ by positivity) fun i ↦ ?_
+      rw [norm_smul, ← norm_pow]
+      exact mul_le_mul_of_nonneg_left
+        (spectrum.norm_le_norm_of_mem (spectrum.pow_mem_pow x i hz)) (norm_nonneg _)
+    exact (lt_padeRadius_of_summable (r := ‖z‖₊) hzsum).not_ge
+      (padeRadius_le_enorm_of_eval_padeDen_eq_zero he)
   have hc : Commute x (aeval x (padeDen m m)) :=
     Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton ℂ _)
       (Commute.refl x)
   rw [hs.of_norm.hasSum_iff, ← hu.mul_right_inj, aeval_padeDen_mul_tsum_padeResidualCoeff hs,
     mul_sub, mul_one, ← mul_assoc, hc.symm.neg_right.exp_right.eq, mul_assoc,
     aeval_padeDen_mul_padeApprox hu]
+
+/-- Convergence of the scalar majorant also suffices to evaluate the residual. -/
+theorem hasSum_padeResidualCoeff_of_summable_norm_mul_pow {m : ℕ} {x : 𝔸}
+    (h : Summable fun i ↦ ‖padeResidualCoeff m i‖ * ‖x‖ ^ i) :
+    HasSum (fun i ↦ padeResidualCoeff m i • x ^ i) (exp (-x) * padeApprox m x - 1) :=
+  hasSum_padeResidualCoeff (h.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (norm_residual_term_le m x))
 
 /-- A finite majorant bounds the residual and puts `x` strictly inside the pole radius. -/
 theorem norm_exp_neg_mul_padeApprox_sub_one_le {m : ℕ} {x : 𝔸}
@@ -81,20 +108,8 @@ theorem norm_exp_neg_mul_padeApprox_sub_one_le {m : ℕ} {x : 𝔸}
   refine ⟨?_, lt_padeRadius_of_summable (r := ‖x‖₊) hs⟩
   rw [ENNReal.tsum_toReal_eq (fun i ↦ by finiteness)]
   simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, toReal_eNorm]
-  exact (hasSum_padeResidualCoeff hs).norm_le_of_bounded hs.hasSum (norm_residual_term_le m x)
-
-private theorem norm_log_le_of_norm_sub_one_le {y : 𝔸} {F : ℝ≥0∞}
-    (hy : ‖y - 1‖ ≤ F.toReal) (hF : F < 1) :
-    spectralRadius ℂ (y - 1) < 1 ∧ ‖log y‖ ≤ -Real.log (1 - F.toReal) := by
-  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
-  have hF' : F.toReal < 1 := by
-    simpa using (ENNReal.toReal_lt_toReal (hF.trans ENNReal.one_lt_top).ne
-      ENNReal.one_ne_top).mpr hF
-  have hy' := hy.trans_lt hF'
-  refine ⟨(spectralRadius_le_eNorm ℂ _).trans_lt ?_,
-    (norm_log_le_neg_log_one_sub hy').trans (neg_le_neg (Real.log_le_log
-      (sub_pos.mpr hF') (sub_le_sub_left hy 1)))⟩
-  rwa [← ofReal_norm, ENNReal.ofReal_lt_one]
+  exact (hasSum_padeResidualCoeff_of_summable_norm_mul_pow hs).norm_le_of_bounded
+    hs.hasSum (norm_residual_term_le m x)
 
 /-- **Backward error of scaling and squaring.** For `x = 2⁻ˢ A`, a majorant `F < 1` gives
 both spectral inequalities and bounds the relative size of the commuting perturbation

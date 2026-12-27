@@ -167,6 +167,33 @@ theorem eval_zero_padeNum (k m : ℕ) : (padeNum k m).eval 0 = 1 := by
 theorem padeDen_ne_zero (k m : ℕ) : padeDen k m ≠ 0 := fun h ↦ by
   simpa [h] using eval_zero_padeDen k m
 
+open scoped ENNReal NNReal
+
+/-- Least modulus of a pole of the diagonal Padé approximant, or `∞` if none exists. -/
+noncomputable def padeRadius (m : ℕ) : ℝ≥0∞ :=
+  ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞)
+
+/-- The radius is the infimum over the roots of the denominator. -/
+theorem padeRadius_def (m : ℕ) :
+    padeRadius m = ⨅ z ∈ (padeDen m m).roots, (‖z‖₊ : ℝ≥0∞) := (rfl)
+
+/-- Each zero of the diagonal Padé denominator bounds the pole radius from above. -/
+theorem padeRadius_le_enorm_of_eval_padeDen_eq_zero {m : ℕ} {z : ℂ}
+    (hz : (padeDen m m).eval z = 0) : padeRadius m ≤ ‖z‖ₑ := by
+  rw [padeRadius_def]
+  exact iInf₂_le z ((Polynomial.mem_roots (padeDen_ne_zero m m)).mpr hz)
+
+/-- A finite radius lies below the first pole exactly when the closed disk of that radius
+contains no denominator root. This includes the constant denominator. -/
+theorem lt_padeRadius_iff {m : ℕ} {r : ℝ≥0} :
+    (r : ℝ≥0∞) < padeRadius m ↔ ∀ z : ℂ, (padeDen m m).eval z = 0 → r < ‖z‖₊ := by
+  classical
+  rw [padeRadius_def]
+  simp_rw [← Multiset.mem_toFinset]
+  rw [← Finset.inf_eq_iInf, Finset.lt_inf_iff ENNReal.coe_lt_top]
+  simp only [Multiset.mem_toFinset, Polynomial.mem_roots (padeDen_ne_zero m m),
+    Polynomial.IsRoot.def, ENNReal.coe_lt_coe]
+
 /-- `q_km(z) = p_mk(-z)`. -/
 theorem padeDen_eq_padeNum_comp_neg_X (k m : ℕ) : padeDen k m = (padeNum m k).comp (-X) := by
   refine Polynomial.funext fun z ↦ ?_

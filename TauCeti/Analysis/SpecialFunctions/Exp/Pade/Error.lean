@@ -171,6 +171,33 @@ theorem eq_smul_expPade_of_isBigO {k m : ℕ} {P Q : ℂ[X]} (hP : P.natDegree �
   refine (analyticAt_eval_mul_exp_sub_eval P Q 0).natCast_le_analyticOrderAt_iff_isBigO.2 ?_
   exact h.neg_left.congr (fun z ↦ by ring) fun z ↦ by rw [sub_zero]
 
+/-- The numerator and denominator of any Padé approximant of the exponential have
+no common complex zero. -/
+theorem eval_padeNum_ne_zero_of_eval_padeDen_eq_zero {k m : ℕ} {z : ℂ}
+    (hz : (padeDen k m).eval z = 0) : (padeNum k m).eval z ≠ 0 := by
+  intro hp
+  have hz0 : z ≠ 0 := by rintro rfl; simp at hz
+  obtain ⟨p, hp'⟩ := dvd_iff_isRoot.mpr hp
+  obtain ⟨q, hq'⟩ := dvd_iff_isRoot.mpr hz
+  have hpn : padeNum k m ≠ 0 := by
+    intro he
+    simpa [he] using eval_zero_padeNum k m
+  have dp := natDegree_le_of_dvd (show p ∣ padeNum k m by rw [hp']; exact dvd_mul_left _ _) hpn
+  have dq := natDegree_le_of_dvd (show q ∣ padeDen k m by rw [hq']; exact dvd_mul_left _ _)
+    (padeDen_ne_zero k m)
+  have hu : IsUnit (↑(X - C z : ℂ[X]) : PowerSeries ℂ) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff]
+    simp [hz0]
+  have hd := (isBakerPade_exp_padeNum_padeDen k m).X_pow_dvd
+  rw [hp', hq', Polynomial.coe_mul, Polynomial.coe_mul, mul_left_comm, ← mul_sub,
+    hu.dvd_mul_left] at hd
+  obtain ⟨-, hq⟩ := eq_C_mul_padeNum_and_eq_C_mul_padeDen
+    (dp.trans (natDegree_padeNum_le k m)) (dq.trans (natDegree_padeDen_le k m)) hd
+  have he : (X - C z) * C (q.eval 0) = 1 := by
+    apply mul_right_cancel₀ (padeDen_ne_zero k m)
+    rw [one_mul, mul_assoc, ← hq, ← hq']
+  simpa using congrArg (eval z) he
+
 end TauCeti
 
 end
