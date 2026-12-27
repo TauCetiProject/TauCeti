@@ -297,7 +297,7 @@ its carrier. -/
 theorem spechtChar_indiscrete (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     spechtChar (Nat.Partition.indiscrete n) σ = 1 := by
   have hcast : ((spechtChar (Nat.Partition.indiscrete n) σ : ℤ) : ℚ) = ((1 : ℤ) : ℚ) := by
-    rw [spechtChar_cast, FDRep.character, spechtModule_indiscrete_ρ_eq_trivial]
+    rw [spechtChar_cast, spechtModule_indiscrete_ρ_eq_trivial]
     exact (Representation.char_trivial σ).trans (by
       rw [finrank_spechtModule_indiscrete]; norm_num)
   exact_mod_cast hcast
@@ -313,7 +313,7 @@ theorem spechtChar_ones (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     LinearMap.ext fun x => spechtModule_ones_ρ_apply n σ x
   have hcast : ((spechtChar (Nat.Partition.ones n) σ : ℤ) : ℚ) =
       (((Equiv.Perm.sign σ : ℤ) : ℤ) : ℚ) := by
-    rw [spechtChar_cast, FDRep.character, hrho, map_smul, LinearMap.trace_id,
+    rw [spechtChar_cast, Representation.character, hrho, map_smul, LinearMap.trace_id,
       finrank_spechtModule_ones]
     norm_num
   exact_mod_cast hcast
