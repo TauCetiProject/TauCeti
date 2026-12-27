@@ -192,7 +192,7 @@ theorem integral_integral_fderiv_eq_zero_of_norm_fderiv_le (h : IsContinuityEqua
   have hψs (n : ℕ) : tsupport (ψ n) ⊆ Ioo a b ×ˢ univ := tsupport_mul_subset_right.trans hφs
   have hderiv (n : ℕ) (q : ℝ × E) (w : E) : fderiv ℝ (ψ n) q (1, w) =
       χ (s n • q.2) * fderiv ℝ φ q (1, w) + φ q * fderiv ℝ χ (s n • q.2) (s n • w) :=
-    χ.fderiv_cutoff_mul_apply (hφd q) (s n) w
+    χ.fderiv_cutoff_mul_apply (hφd q) (.snd ℝ ℝ E) (s n) (1, w)
   refine tendsto_nhds_unique
     (h.tendsto_integral_integral_fderiv hψ hψc (φ := φ) (C := C + C * (b - a) * D)
       (fun n q w ↦ ?_) fun q w ↦ ?_)

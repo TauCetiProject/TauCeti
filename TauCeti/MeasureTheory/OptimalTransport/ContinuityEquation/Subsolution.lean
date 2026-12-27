@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Endpoint
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Measurable
@@ -110,10 +111,6 @@ private theorem fderiv_cutoff_mul_apply_le [HasContDiffBump (ℝ × E)] (χ : Co
     {D s l : ℝ} (hD : ∀ q, ‖fderiv ℝ χ q‖ ≤ D) (hs : 0 ≤ s) (hu : ContDiff ℝ 1 u)
     (huM : ∀ q, ‖u q‖ ≤ M) {q : ℝ × E} {w : E} (hl : fderiv ℝ u q (1, w) ≤ l) :
     fderiv ℝ (fun p ↦ χ (s • p) * u p) q (1, w) ≤ max l 0 + M * D * s * (1 + ‖w‖) := by
-  have hc : HasFDerivAt (fun p : ℝ × E ↦ χ (s • p))
-      ((fderiv ℝ χ (s • q)).comp (s • ContinuousLinearMap.id ℝ (ℝ × E))) q :=
-    ((χ.contDiff (n := 1)).differentiable_one _).hasFDerivAt.comp q
-      ((hasFDerivAt_id q).const_smul s)
   have hw : ‖((1 : ℝ), w)‖ ≤ 1 + ‖w‖ := norm_prod_le_iff.2 ⟨by simp, by simp⟩
   have h₁ : χ (s • q) * fderiv ℝ u q (1, w) ≤ max l 0 :=
     (mul_le_mul_of_nonneg_left (hl.trans (le_max_left _ _)) χ.nonneg).trans
@@ -126,9 +123,9 @@ private theorem fderiv_cutoff_mul_apply_le [HasContDiffBump (ℝ × E)] (χ : Co
       ((fderiv ℝ χ (s • q)).le_opNorm _).trans
         (mul_le_mul (hD _) hw (norm_nonneg _) ((norm_nonneg _).trans (hD 0)))
     exact mul_le_mul (huM q) (mul_le_mul_of_nonneg_left hχ hs) (by positivity) hM
-  rw [fderiv_fun_mul hc.differentiableAt (hu.differentiable_one q), hc.fderiv]
-  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
-    map_smul, smul_eq_mul]
+  have h := χ.fderiv_cutoff_mul_apply (hu.differentiable_one q) (.id ℝ (ℝ × E)) s (1, w)
+  simp only [ContinuousLinearMap.id_apply, map_smul, smul_eq_mul] at h
+  rw [h]
   linarith
 
 omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
@@ -213,10 +210,7 @@ theorem ofReal_integral_sub_integral_le_lintegral_of_fderiv_le
         (Continuous.prodMk_right t)).aestronglyMeasurable)
       (integrable_const M) (fun n ↦ .of_forall fun x ↦ norm_cutoff_mul_le χ huM _ _)
       (.of_forall fun x ↦ ?_)
-    have h₁ : Tendsto (fun n ↦ χ (s n • (t, x))) atTop (𝓝 1) := by
-      have h₀ := (χ.continuous.tendsto _).comp (hs.smul_const (t, x))
-      rwa [zero_smul, χ.one_of_mem_closedBall (Metric.mem_closedBall_self χ.rIn_pos.le)] at h₀
-    simpa only [one_mul] using h₁.mul_const (u (t, x))
+    simpa using χ.tendsto_cutoff_fderiv_add hs (t, x) 0 (u (t, x)) 0
   simpa only [add_zero] using le_of_tendsto_of_tendsto'
     (ENNReal.tendsto_ofReal ((hlim b).sub (hlim a))) (tendsto_const_nhds.add hK₀) fun n ↦
       h.ofReal_integral_cutoff_sub_le hν hab hu huM hsub χ hD (by positivity : 0 < s n)

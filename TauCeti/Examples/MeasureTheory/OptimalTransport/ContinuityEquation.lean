@@ -61,9 +61,14 @@ theorem exists_ne_of_sqrtField : ∃ ν ν' : ℝ → FiniteMeasure ℝ,
       (contDiff_id.pow 2).contDiffOn.absolutelyContinuousOnInterval measurable_sqrtField
       (.of_forall fun t ht ↦ by
         simpa [sqrtField, Real.sqrt_sq ht.1.le] using hasDerivAt_pow 2 t)
+  have hd (x : ℝ) : ((diracProba x).toFiniteMeasure : Measure ℝ) = Measure.dirac x := by
+    rw [ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, diracProba,
+      ProbabilityMeasure.coe_mk]
   refine ⟨fun _ ↦ (diracProba 0).toFiniteMeasure, fun t ↦ (diracProba (t ^ 2)).toFiniteMeasure,
-    h₀, h₁, continuous_const, ProbabilityMeasure.toFiniteMeasure_continuous.comp
+    ?_, ?_, continuous_const, ProbabilityMeasure.toFiniteMeasure_continuous.comp
       (continuous_diracProba.comp (continuous_pow 2)), by simp, fun h ↦ ?_⟩
+  · simpa only [hd] using h₀
+  · simpa only [hd] using h₁
   have h' := injective_diracProba ((ProbabilityMeasure.toFiniteMeasure_isEmbedding ℝ).injective h)
   norm_num at h'
 
