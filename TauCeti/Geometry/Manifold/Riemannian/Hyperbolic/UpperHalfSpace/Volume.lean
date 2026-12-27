@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -63,6 +63,9 @@ to a finite-dimensional inner product space `E`.
 * `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_le_height`: the cusp box
   `[x₀, x₁] × [y₀, y₁] × [t₀, ∞)` in `ℍ³`, `x₀ ≤ x₁`, `y₀ ≤ y₁`, `0 < t₀`, has volume
   `(x₁ - x₀)(y₁ - y₀) t₀⁻² / 2`; for the unit square above height `1` this is `1 / 2`.
+* `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_and_one_le_sq_norm_add_height_sq`: the points
+  `(w, t)` of `ℍ³` with `w` in a measurable subset `A` of the open unit disc and `|w|² + t² ≥ 1`
+  have volume `∫_A 1 / (2 (1 - |w|²)) dw`.
 
 ## References
 
@@ -199,27 +202,6 @@ theorem riemannianVolume_setOf_fst_mem_and_height_mem {A : Set E} (hA : Measurab
     (f := fun _ ↦ 1) (g := fun t ↦ ENNReal.ofReal (t ^ (Module.finrank ℝ E + 1))⁻¹)
     aemeasurable_const (by fun_prop)
 
-/-- The improper integral `∫_c^∞ t⁻⁽ᵐ⁺¹⁾ dt = c⁻ᵐ / m`, for `0 < c` and `m ≠ 0`. -/
-private theorem lintegral_Ici_ofReal_inv_pow {m : ℕ} (hm : m ≠ 0) {c : ℝ} (hc : 0 < c) :
-    ∫⁻ t in Ici c, ENNReal.ofReal (t ^ (m + 1))⁻¹ = ENNReal.ofReal ((c ^ m)⁻¹ / m) := by
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm
-  have ha : -((m : ℝ) + 1) < -1 := by linarith
-  -- On `(c, ∞)` the density `t⁻⁽ᵐ⁺¹⁾` is the real power `t ^ (-(m + 1))`.
-  have hrpow : EqOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (fun t ↦ t ^ (-((m : ℝ) + 1))) (Ioi c) :=
-    fun t ht ↦ by
-      dsimp only
-      rw [Real.rpow_neg (hc.trans ht).le, ← Nat.cast_add_one, Real.rpow_natCast]
-  have hint : IntegrableOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (Ioi c) :=
-    (integrableOn_Ioi_rpow_of_lt ha hc).congr_fun hrpow.symm measurableSet_Ioi
-  rw [Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
-    ← ofReal_integral_eq_lintegral_ofReal hint
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦
-        (inv_pos.2 (pow_pos (hc.trans ht) _)).le)),
-    setIntegral_congr_fun measurableSet_Ioi hrpow, integral_Ioi_rpow_of_lt ha hc]
-  have hexp : -((m : ℝ) + 1) + 1 = -m := by ring
-  congr 1
-  rw [hexp, Real.rpow_neg hc.le, Real.rpow_natCast, neg_div_neg_eq]
-
 /-- **The volume of the region above a graph**: for `dim E ≠ 0` and a measurable function `f`
 positive on `A`, the points `(x, t)` with `x ∈ A` and `f x ≤ t` have volume
 `∫_A f(x)^{-(n - 1)} / (n - 1) dx`, `n = dim E + 1`. -/
@@ -256,8 +238,8 @@ theorem riemannianVolume_setOf_fst_mem_and_apply_le_height (hE : Module.finrank 
   -- Over each `x ∈ A` the fibre is the ray `[f x, ∞)`, which lies in `(0, ∞)`.
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ A
-  · rw [indicator_of_mem hx, ← lintegral_Ici_ofReal_inv_pow hE (hfA x hx),
-      ← lintegral_indicator measurableSet_Ici]
+  · rw [indicator_of_mem hx, div_eq_inv_mul, ← mul_inv,
+      ← lintegral_Ici_ofReal_inv_pow_succ hE (hfA x hx), ← lintegral_indicator measurableSet_Ici]
     refine lintegral_congr fun t ↦ ?_
     by_cases ht : f x ≤ t
     · simp [S, hx, ht, (hfA x hx).trans_le ht]
@@ -387,5 +369,27 @@ theorem volume_setOf_fst_mem_reProdIm_and_le_height {x₀ x₁ y₀ y₁ t₀ : 
   rw [volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_le_height (by simp)
     (measurableSet_Icc.reProdIm measurableSet_Icc) ht₀, Complex.volume_reProdIm,
     Real.volume_Icc, Real.volume_Icc, Complex.finrank_real_complex, Nat.cast_ofNat]
+
+/-- **The volume above the unit hemisphere in `ℍ³`**: over a measurable subset `A` of the open
+unit disc, the points `(w, t)` on or outside the unit hemisphere, `|w|² + t² ≥ 1`, have volume
+`∫_A 1 / (2 (1 - |w|²)) dw`. -/
+theorem volume_setOf_fst_mem_and_one_le_sq_norm_add_height_sq {A : Set ℂ} (hA : MeasurableSet A)
+    (hA₁ : ∀ w ∈ A, ‖w‖ < 1) :
+    volume {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+        1 ≤ ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2} =
+      ∫⁻ w in A, ENNReal.ofReal ((1 - ‖w‖ ^ 2)⁻¹ / 2) := by
+  have hpos : ∀ w ∈ A, 0 < 1 - ‖w‖ ^ 2 := fun w hw ↦
+    sub_pos.2 ((sq_lt_one_iff₀ (norm_nonneg w)).2 (hA₁ w hw))
+  have hset : {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+      1 ≤ ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2 + height p ^ 2} =
+      {p : UpperHalfSpace ℂ | (p : WithLp 2 (ℂ × ℝ)).fst ∈ A ∧
+        √(1 - ‖(p : WithLp 2 (ℂ × ℝ)).fst‖ ^ 2) ≤ height p} := by
+    ext p
+    simp only [mem_ofPred_eq, Real.sqrt_le_left (height_pos p).le, sub_le_iff_le_add']
+  rw [hset, volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_apply_le_height
+    (f := fun w : ℂ ↦ √(1 - ‖w‖ ^ 2)) (by simp) hA (by fun_prop)
+    fun w hw ↦ Real.sqrt_pos.2 (hpos w hw), Complex.finrank_real_complex]
+  refine setLIntegral_congr_fun hA fun w hw ↦ ?_
+  rw [Real.sq_sqrt (hpos w hw).le, Nat.cast_ofNat]
 
 end TauCeti.UpperHalfSpace
