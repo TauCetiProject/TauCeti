@@ -91,9 +91,10 @@ private theorem exists_hasDerivAt_invChart_comp (hn : n ≠ 0) (hf : f ∞ = ∞
     filter_upwards [hsrc] with w hw
     rw [invChart.left_inv hw, symm_apply_apply, invChart.right_inv (by simp)]
   have hd := differentiableAt_invChart_comp f hn hf
-  exact ⟨_, right_ne_zero_of_mul_eq_one <| deriv_mul_deriv_eq_one_of_eventually_leftInverse
-    (g := fun w ↦ invChart (f.symm (invChart.symm w))) hleft
-    (by rw [h0]; exact differentiableAt_invChart_comp f.symm hn hsymm) hd, hd.hasDerivAt⟩
+  exact ⟨_, right_ne_zero_of_mul_eq_one <|
+    TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse
+      (g := fun w ↦ invChart (f.symm (invChart.symm w))) hleft
+      (by rw [h0]; exact differentiableAt_invChart_comp f.symm hn hsymm) hd, hd.hasDerivAt⟩
 
 /- Proof sketch for the affine classification. The finite part `g` of `f` is an injective entire
 function. Read in the inverted chart at `∞`, the map `f` becomes a holomorphic function `h` with

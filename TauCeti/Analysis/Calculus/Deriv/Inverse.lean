@@ -20,8 +20,9 @@ import TauCeti.Topology.Order.IntermediateValue
 
 Over any nontrivially normed field, if `g` inverts `f` on the left near `x`, `f` is differentiable
 at `x` and `g` is differentiable at `f x`, then these two derivatives are inverse to each other
-(`deriv_mul_deriv_eq_one_of_eventually_leftInverse`, and `Set.LeftInvOn.deriv_mul_deriv_eq_one` for
-a left inverse on a neighbourhood). The other results are about real functions.
+(`TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse`, and
+`Set.LeftInvOn.deriv_mul_deriv_eq_one` for a left inverse on a neighbourhood). The other results are
+about real functions.
 
 Let `f : ℝ → ℝ` be continuous and strictly monotone on a neighbourhood `s` of `x`, with nonzero
 derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
@@ -49,9 +50,9 @@ open Filter Function Set Topology
 
 /-- **The derivative of a left inverse.** If `g (f y) = y` for `y` near `x`, and `f` is
 differentiable at `x` and `g` at `f x`, then the two derivatives are inverse to each other. -/
-theorem deriv_mul_deriv_eq_one_of_eventually_leftInverse {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {f g : 𝕜 → 𝕜} {x : 𝕜} (hgf : ∀ᶠ y in 𝓝 x, g (f y) = y) (hg : DifferentiableAt 𝕜 g (f x))
-    (hf : DifferentiableAt 𝕜 f x) : deriv g (f x) * deriv f x = 1 :=
+theorem TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜} {x : 𝕜} (hgf : ∀ᶠ y in 𝓝 x, g (f y) = y)
+    (hg : DifferentiableAt 𝕜 g (f x)) (hf : DifferentiableAt 𝕜 f x) : deriv g (f x) * deriv f x = 1 :=
   (hg.hasDerivAt.comp x hf.hasDerivAt).unique ((hasDerivAt_id x).congr_of_eventuallyEq hgf)
 
 /-- If `g` is a left inverse of `f` on a neighbourhood of `x`, and `f` is differentiable at `x` and
@@ -59,7 +60,7 @@ theorem deriv_mul_deriv_eq_one_of_eventually_leftInverse {𝕜 : Type*} [Nontriv
 theorem Set.LeftInvOn.deriv_mul_deriv_eq_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜}
     {s : Set 𝕜} {x : 𝕜} (hgf : LeftInvOn g f s) (hs : s ∈ 𝓝 x) (hg : DifferentiableAt 𝕜 g (f x))
     (hf : DifferentiableAt 𝕜 f x) : deriv g (f x) * deriv f x = 1 :=
-  deriv_mul_deriv_eq_one_of_eventually_leftInverse (eventually_of_mem hs hgf) hg hf
+  TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse (eventually_of_mem hs hgf) hg hf
 
 /-- The inverse `invFunOn f s` of a function `f : ℝ → ℝ` that is continuous and strictly monotone
 on a neighbourhood `s` of `x`, with nonzero derivative `f'` at `x`, has derivative `f'⁻¹` at
