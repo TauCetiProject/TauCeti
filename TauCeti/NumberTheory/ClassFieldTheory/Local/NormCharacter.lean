@@ -8,7 +8,9 @@ module
 public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Quadratic
+public import TauCeti.NumberTheory.LocalField.Norm.Character
 public import TauCeti.RingTheory.Norm.Character
+public import TauCeti.Topology.Algebra.Algebra.Norm.Character
 import TauCeti.RingTheory.Norm.RationalPoint
 
 /-!
@@ -26,6 +28,8 @@ extension. By local reciprocity the norm group `N_{L/K}(Lˣ)` has index `[L : K]
 * **Conductor.** `η_{L/K}` is trivial on the step `U(K,n)` of the unit filtration exactly when `n`
   is at least the conductor exponent of `L/K`
   (`TauCeti.ClassFieldTheory.unitFiltration_le_ker_normCharacter_iff`).
+  So the character read in `ℂˣ` has this conductor exponent
+  (`TauCeti.ClassFieldTheory.characterConductorExp_normCharacterComplex`).
 * **Field or split.** A quadratic étale `K`-algebra has nontrivial norm character exactly when it
   is a field (`TauCeti.ClassFieldTheory.normCharacter_ne_one_iff_isField`).
 
@@ -36,7 +40,7 @@ The descriptions that need no class field theory are in
 
 ## References
 
-* J. S. Milne, *Class Field Theory*, Chapter III, Theorem 3.1 (the case `r = -2`).
+* J. S. Milne, *Class Field Theory*, Chapter III, Theorem 3.1, p. 107 (the case `r = -2`).
 -/
 
 public section
@@ -46,6 +50,18 @@ noncomputable section
 namespace TauCeti.ClassFieldTheory
 
 open Module
+
+/-- If the norm index of a finite separable extension of a nonarchimedean local field divides two,
+the complex norm character has the same conductor exponent as the extension. -/
+theorem _root_.Dvd.dvd.characterConductorExp_normCharacterComplex_of_index_dvd_two {K L : Type*}
+    [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    (h : (normGroup K L).index ∣ 2) :
+    characterConductorExp K (continuous_normCharacter_of_isSeparable K L).normCharacterComplex =
+      conductorExponent K L :=
+  characterConductorExp_eq_conductorExponent K L
+    (by rw [ContinuousMonoidHom.coe_toMonoidHom, Continuous.ker_normCharacterComplex,
+      ker_normCharacter h])
 
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
@@ -121,6 +137,14 @@ conductor exponent of `L/K`. -/
 theorem unitFiltration_le_ker_normCharacter_iff {n : ℕ} :
     unitFiltration K n ≤ (normCharacter K L).ker ↔ conductorExponent K L ≤ n := by
   rw [ker_normCharacter_eq_normGroup, conductorExponent_le_iff]
+
+/-- The complex norm character of a separable quadratic extension has the same conductor
+exponent as the extension. -/
+@[simp]
+theorem characterConductorExp_normCharacterComplex :
+    characterConductorExp K (continuous_normCharacter_of_isSeparable K L).normCharacterComplex =
+      conductorExponent K L :=
+  (index_normGroup_eq_two K L).dvd.characterConductorExp_normCharacterComplex_of_index_dvd_two
 
 end Quadratic
 

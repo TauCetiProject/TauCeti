@@ -8,6 +8,10 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
 # Conjugation by an invertible matrix is an inner automorphism of `𝔤𝔩ₙ`
@@ -29,6 +33,8 @@ the classes of elementary matrices form the image of `SLₙ(K)`.
 * `Matrix.GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq`: conjugation by any invertible matrix
   is an inner automorphism of `𝔤𝔩ₙ(K)`, for an algebraically closed field `K` of characteristic
   zero.
+* `TauCeti.exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra`: an inner automorphism of
+  `𝔤𝔩ₙ(K)` restricts to an inner automorphism of `𝔰𝔩ₙ(K)` for a commutative `ℚ`-algebra `K`.
 -/
 
 public section
@@ -50,18 +56,13 @@ theorem SpecialLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [CommRin
   induction hg using Subgroup.closure_induction with
   | mem g h =>
     obtain ⟨t, rfl⟩ := h
-    have hsq : (single t.i t.j t.c : Matrix n n K) ^ 2 = 0 := by
-      rw [sq, single_mul_single_of_ne _ _ _ _ t.hij.symm]
-    have hsq' : (-single t.i t.j t.c : Matrix n n K) ^ 2 = 0 := by rw [neg_sq, hsq]
-    have hexp {N : Matrix n n K} (hN : N ^ 2 = 0) : IsNilpotent.exp N = 1 + N := by
-      rw [IsNilpotent.exp_eq_sum hN]
-      simp [Finset.sum_range_succ]
-    have hnil : IsNilpotent (single t.i t.j t.c : Matrix n n K) := ⟨2, hsq⟩
+    have hnil := isNilpotent_single_of_ne t.hij t.c
     refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra (single t.i t.j t.c)
       (LieAlgebra.ad_nilpotent_of_nilpotent (R := K) hnil), fun X ↦ ?_⟩
     rw [LinearMap.GeneralLinearGroup.ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv,
-      expAd_apply_eq_exp_mul_exp_neg hnil, hexp hsq, hexp hsq', t.toSpecialLinearGroup_def,
-      transvection_inv, transvection_coe, transvection_coe, single_neg]
+      expAd_apply_eq_exp_mul_exp_neg hnil, single_neg, nilpotentExp_single_of_ne t.hij,
+      nilpotentExp_single_of_ne t.hij, t.toSpecialLinearGroup_def, transvection_inv,
+      transvection_coe, transvection_coe]
   | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
   | mul g h _ _ ihg ihh =>
     obtain ⟨φ, hφ, hg⟩ := ihg
@@ -104,3 +105,44 @@ theorem GeneralLinearGroup.exists_mem_intLieAlgebra_smul_eq {K : Type*} [Field K
   simp [h, smul_smul, hc0]
 
 end Matrix
+
+namespace TauCeti
+
+open _root_.LieAlgebra LinearMap.GeneralLinearGroup
+
+/-- Over a commutative `ℚ`-algebra, every inner automorphism of the full matrix Lie algebra
+restricts to an inner automorphism of the trace-zero Lie algebra. -/
+theorem exists_mem_intLieAlgebra_sl_smul_eq_of_mem_intLieAlgebra
+    {n K : Type*} [Fintype n] [DecidableEq n] [CommRing K] [Algebra ℚ K]
+    [LieAlgebra ℚ (SpecialLinear.sl n K)]
+    {g : LinearMap.GeneralLinearGroup K (Matrix n n K)}
+    (hg : g ∈ intLieAlgebra K (Matrix n n K)) :
+    ∃ φ ∈ intLieAlgebra K (SpecialLinear.sl n K), ∀ X : SpecialLinear.sl n K,
+      (↑(φ • X) : Matrix n n K) = g • (X : Matrix n n K) := by
+  induction hg using intLieAlgebra_induction with
+  | expAd A hA =>
+    -- Replace the generator by its trace-zero part, which has the same adjoint action.
+    obtain ⟨Y, c, hY⟩ := exists_sl_add_smul_one_eq
+      (fun _ ↦ isUnit_natCast_of_ne_zero ℚ Fintype.card_ne_zero) A
+    have had : ad K (Matrix n n K) (Y : Matrix n n K) = ad K (Matrix n n K) A := by
+      rw [← hY, TauCeti.LieAlgebra.ad_add_of_mem_center_right _
+        (mem_center_matrix_iff.mpr ⟨c, rfl⟩)]
+    have hY' : IsNilpotent (ad K (Matrix n n K) (Y : Matrix n n K)) := had ▸ hA
+    have hsl := (SpecialLinear.sl n K).isNilpotent_ad_of_isNilpotent_ad hY'
+    refine ⟨_, ofLinearEquiv_expAd_mem_intLieAlgebra Y hsl, fun X ↦ ?_⟩
+    simp only [ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv, expAd_apply _ hA]
+    rw [← had]
+    simpa only [LieSubalgebra.coe_incl, expAd_apply _ hY'] using
+      (SpecialLinear.sl n K).incl.map_expAd hsl.exists_pow_apply_eq_zero
+        hY'.exists_pow_apply_eq_zero X
+  | one => exact ⟨1, one_mem _, fun X ↦ by simp⟩
+  | mul g h _ _ ihg ihh =>
+    obtain ⟨φ, hφ, hφg⟩ := ihg
+    obtain ⟨ψ, hψ, hψh⟩ := ihh
+    exact ⟨φ * ψ, mul_mem hφ hψ, fun X ↦ by simp only [mul_smul, hφg, hψh]⟩
+  | inv g _ ih =>
+    obtain ⟨φ, hφ, hφg⟩ := ih
+    refine ⟨φ⁻¹, inv_mem hφ, fun X ↦ ?_⟩
+    rw [eq_inv_smul_iff, ← hφg, smul_inv_smul]
+
+end TauCeti

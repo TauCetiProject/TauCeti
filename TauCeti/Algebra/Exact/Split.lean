@@ -13,7 +13,8 @@ import Mathlib.LinearAlgebra.Isomorphisms
 
 Let `M --f--> N --g--> P` be an exact pair of linear maps. If `f` is injective and `l` is a right
 inverse of `g`, then `(x, y) ↦ f x + l y` is a bijection `M × P → N`
-(`Function.Exact.bijective_coprod_of_comp_eq_id`). Dually, if `g` is surjective and `l` is a left
+(`Function.Exact.bijective_coprod_of_comp_eq_id`), which restricts to `l` on `P`
+(`Function.Exact.splitSurjectiveEquiv_symm_inr`). Dually, if `g` is surjective and `l` is a left
 inverse of `f`, then `y ↦ (l y, g y)` is a bijection `N → M × P`
 (`Function.Exact.bijective_prod_of_comp_eq_id`).
 
@@ -43,6 +44,16 @@ theorem bijective_coprod_of_comp_eq_id (h : Exact f g) (hf : Injective f) {l : P
     (hl : g ∘ₗ l = LinearMap.id) : Bijective (f.coprod l) :=
   -- `f.coprod l` is by definition `f ∘ₗ fst + l ∘ₗ snd`, the map Mathlib inverts.
   (h.splitSurjectiveEquiv hf ⟨l, hl⟩).val.symm.bijective
+
+/-- If `M --f--> N --g--> P` is exact, `f` is injective and `l` is a right inverse of `g`, then the
+inverse of the splitting `N ≃ M × P` given by `l` restricts to `l` on the second factor. -/
+@[simp]
+theorem splitSurjectiveEquiv_symm_inr (h : Exact f g) (hf : Injective f)
+    (l : { l : P →ₗ[R] N // g ∘ₗ l = LinearMap.id }) (y : P) :
+    (h.splitSurjectiveEquiv hf l).val.symm (0, y) = l.val y :=
+  -- By definition, the inverse of `Function.Exact.splitSurjectiveEquiv` sends a splitting `e` to
+  -- the section `e.symm ∘ₗ inr`.
+  LinearMap.congr_fun (congrArg Subtype.val ((h.splitSurjectiveEquiv hf).symm_apply_apply l)) y
 
 /-- If `M --f--> N --g--> P` is exact, `g` is surjective and `l` is a left inverse of `f`, then
 `y ↦ (l y, g y)` is a bijection `N → M × P`. -/

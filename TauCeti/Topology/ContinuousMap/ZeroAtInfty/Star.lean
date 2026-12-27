@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Topology.ContinuousMap.Star
 public import TauCeti.Topology.ContinuousMap.Ideals
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
@@ -22,8 +23,9 @@ C⋆-algebras of functions vanishing at infinity:
 * `ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom`: precomposition `C₀(Y, A) →⋆ₙₐ[𝕜] C₀(X, A)`
   along a cocompact map `X →co Y`.
 * `ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom`: evaluation `C₀(X, A) →⋆ₙₐ[𝕜] A` at `x : X`,
-  and `ZeroAtInftyContinuousMap.unitization_ext`: for nonempty `X`, elements of the unitization
-  of `C₀(X, A)` are determined by their evaluations at the points of `X`.
+  and `ZeroAtInftyContinuousMap.unitization_ext`, `ZeroAtInftyContinuousMap.matrix_unitization_ext`:
+  for nonempty `X`, elements of the unitization of `C₀(X, A)`, and matrices of such elements, are
+  determined by their evaluations at the points of `X`.
 * `ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom`: postcomposition
   `C₀(X, A) →⋆ₙₐ[𝕜] C₀(X, B)` with a continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra` and
@@ -119,6 +121,14 @@ theorem unitization_ext {x y : Unitization R C₀(X, A)}
   refine Unitization.ext ?_ (ext fun t ↦ ?_)
   · simpa using congrArg (fun a ↦ a.fst) (h (Classical.arbitrary X))
   · simpa using congrArg (fun a ↦ a.snd) (h t)
+
+/-- Two matrices over the unitization of `C₀(X, A)`, for a nonempty space `X`, are equal when their
+evaluations at every point of `X` agree. -/
+theorem matrix_unitization_ext {m n : Type*} {M N : Matrix m n (Unitization R C₀(X, A))}
+    (h : ∀ t : X, M.map (Unitization.starMap (evalNonUnitalStarAlgHom R A t)) =
+      N.map (Unitization.starMap (evalNonUnitalStarAlgHom R A t))) :
+    M = N :=
+  Matrix.ext fun i j ↦ unitization_ext fun t ↦ congr_fun₂ (h t) i j
 
 end UnitizationExt
 
