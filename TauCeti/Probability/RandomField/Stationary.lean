@@ -56,7 +56,7 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 
 Together with `TauCeti.abs_sub_le_sqrt_of_isPositiveDefiniteSub` and
 `TauCeti.uniformContinuous_of_isPositiveDefiniteSub`, this gives the continuity estimate and the
-uniform continuity of stationary covariances.
+uniform continuity of stationary covariances that are continuous at `0`.
 
 ## References
 

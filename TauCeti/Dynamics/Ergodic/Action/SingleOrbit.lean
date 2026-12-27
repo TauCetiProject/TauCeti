@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.MeasureTheory.Group.Action
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
 import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -25,6 +25,10 @@ is nonzero. In particular, there is at most one invariant probability on an orbi
 The stabilizer need not be discrete.
 
 ## References
+
+The proof of `ergodicSMul_of_measure_compl_orbit_eq_zero` adapts Yury Kudryashov's left regular
+action instance in Mathlib's `Mathlib/Dynamics/Ergodic/Action/Regular.lean`. A measurable
+orbit section gives representatives for the points of the orbit.
 
 For the orbit measure argument see G. A. Margulis and G. M. Tomanov,
 *Invariant measures for actions of unipotent groups over local fields on homogeneous spaces*,

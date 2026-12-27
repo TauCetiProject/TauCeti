@@ -23,6 +23,8 @@ in its one-point compactification. Composition with `f` embeds the càdlàg path
 * `Continuous.measurableEmbedding_cadlagMap`: if `E` is Polish and `f` is continuous and injective,
   composition with `f` is a measurable embedding. In particular the paths of the form `f ∘ x` with
   `x` a càdlàg path in `E` form a Borel set of paths in `F`.
+* `Continuous.map_cadlagMap_map`: pushing a law of paths forward by composition with `f` and then
+  with `g` is pushing it forward by composition with `g ∘ f`.
 * `Topology.IsInducing.tendstoInDistribution_of_isTight_cadlagMap`: for second countable `E`, if
   the laws of the images `f ∘ X i` are tight on the paths in `F`, and the finite-dimensional laws of
   the `X i` converge to those of a random path `Z` in `E`, then `X i → Z` in law on the paths in
@@ -46,6 +48,15 @@ theorem Continuous.measurableEmbedding_cadlagMap {E F : Type*} [PseudoEMetricSpa
     [PolishSpace E] [EMetricSpace F] {f : E → F} (hf : Continuous f) (hinj : Injective f) :
     MeasurableEmbedding (Cadlag.map f) :=
   hf.cadlagMap.measurableEmbedding (hinj.cadlagMap hf)
+
+/-- For continuous `f : E → F` and `g : F → G`, the image of a measure on the càdlàg paths in `E`
+under composition with `f` and then with `g` is its image under composition with `g ∘ f`. -/
+theorem Continuous.map_cadlagMap_map {E F G : Type*} [PseudoEMetricSpace E] [PseudoEMetricSpace F]
+    [PseudoEMetricSpace G] {f : E → F} {g : F → G} (hg : Continuous g) (hf : Continuous f)
+    (P : Measure (Cadlag E)) :
+    (P.map (Cadlag.map f)).map (Cadlag.map g) = P.map (Cadlag.map (g ∘ f)) := by
+  rw [Measure.map_map hg.cadlagMap.measurable hf.cadlagMap.measurable]
+  simp only [comp_def, Cadlag.map_map _ _ hf]
 
 /-- **Convergence in law from tightness in a larger state space** (Ethier–Kurtz, Chapter 3,
 Corollary 9.3, second part). Let `f : E → F` induce the topology of `E`. Let `X i` and `Z` be random
@@ -75,8 +86,7 @@ theorem Topology.IsInducing.tendstoInDistribution_of_isTight_cadlagMap {E F ι :
   have hval : IsClosedEmbedding (Cadlag.map ((↑) : F₀ → F)) :=
     isClosed_closure.isClosedEmbedding_subtypeVal.cadlagMap
   have hX (i : ι) : AEMeasurable (X i) (μ i) :=
-    (Cadlag.aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦ aemeasurable_pi_iff.1
-      ((hfdd {t} (by simpa using ht)).forall_aemeasurable i) ⟨t, by simp⟩
+    hS.cadlag_aemeasurable fun J hJ ↦ (hfdd J hJ).forall_aemeasurable i
   have htight₀ : IsTightMeasureSet (range fun i ↦ (μ i).map (Cadlag.map g ∘ X i)) := by
     refine (htight.subset ?_).of_map (fun _ _ ↦ hval.continuous.aemeasurable)
       hval.tendsto_cocompact

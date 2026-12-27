@@ -55,7 +55,8 @@ from a functional representation of an ergodic law.
 
 ## References
 
-The proofs of `eq_smul_of_absolutelyContinuous`, `eq_of_absolutelyContinuous_measure_univ_eq`,
+The proofs of `eq_smul_of_absolutelyContinuous`, its σ-finite variant
+`eq_smul_of_absolutelyContinuous_of_sigmaFinite`, `eq_of_absolutelyContinuous_measure_univ_eq`,
 `mem_extremePoints_measure_univ_eq` and `of_mem_extremePoints_measure_univ_eq` are adapted from
 Mathlib's `Mathlib/Dynamics/Ergodic/Extreme.lean` by Yury Kudryashov, transposed from a single
 measure-preserving map to an action; `ae_eq_const_of_forall_ae_eq_comp_smul₀` follows

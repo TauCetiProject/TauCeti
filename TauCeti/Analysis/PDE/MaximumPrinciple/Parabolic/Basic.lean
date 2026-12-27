@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
 /-!
 # The weak maximum principle for the heat equation
@@ -37,9 +38,11 @@ Letting `ε → 0` gives the bound for `t < T`, and continuity carries it to `t 
 
 For the differentiable comparison, take `ψ s = u s x` and use `∂ₜu(t, x) ≤ 0` at the spatial
 maximum. For the drift subsolution this follows from `Δ(u t) x ≤ 0` and `∇(u t) x = 0` at that
-point. No bound on the drift is needed, because the perturbation depends only on time. Applied to
-the weighted difference `e^{-Lt} (u - φ)`, the differentiable comparison gives a time-dependent
-bound `φ` when the growth of `u - φ` at its spatial maxima is controlled by `L (u - φ)`, as for
+point. No bound on the drift is needed, because the perturbation depends only on time.
+
+Weighting by `e^{-Lt}` extends the lower-contact comparison to contacts whose slope is at most
+`L u`. Applied to `u - φ` with `ψ s = u s x - φ s`, this gives the time-dependent bound `φ`
+when the growth of the difference at its spatial maxima is controlled by `L (u - φ)`, as for
 a reaction term which is Lipschitz with constant `L`.
 
 For the drift subsolution, `C²` regularity in space and differentiability in time are only
@@ -47,10 +50,10 @@ required on the open cylinder, together with continuity on `[0, T] × K`.
 
 ## Main declarations
 
-* `TauCeti.le_of_hasDerivAt_nonpos_of_isLocalMax_Icc`: compact-domain weak comparison on an
-  arbitrary closed time interval.
 * `IsCompact.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary`: the perturbation argument
   using a backward-time lower barrier at an excessive spatial maximum.
+* `IsCompact.nonpos_of_hasDerivWithinAt_lower_contact_le_mul`: the lower-contact comparison
+  on any closed time interval when the contact slope is bounded by linear growth.
 * `TauCeti.le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary`: the differentiable comparison
   when `∂ₜu ≤ 0` at a spatial local maximum above the bound.
 * `TauCeti.le_of_deriv_sub_deriv_le_mul_of_isLocalMax_le_parabolicBoundary`: comparison on an
@@ -378,40 +381,56 @@ theorem eqOn_of_deriv_sub_laplacian_eq_of_eqOn_parabolicBoundary (hK : IsCompact
   eqOn_of_deriv_sub_laplacian_sub_fderiv_eq_of_eqOn_parabolicBoundary (b := 0) hK hucont hvcont
     hucd hvcd hudiff hvdiff (fun t ht x hx ↦ by simpa using hL ht hx) hinit hlat
 
-/-- Compact-domain parabolic comparison on an arbitrary closed time interval. -/
-theorem le_of_hasDerivAt_nonpos_of_isLocalMax_Icc
-    {X : Type*} [TopologicalSpace X] {C : Set X} (hC : IsCompact C)
-    {a b : ℝ} {u v : ℝ → X → ℝ}
-    (hcont : ContinuousOn (Function.uncurry u) (Icc a b ×ˢ C))
-    (hderiv : ∀ t ∈ Ioo a b, ∀ x ∈ interior C, HasDerivAt (fun s ↦ u s x) (v t x) t)
-    (hloc : ∀ t ∈ Ioo a b, ∀ x ∈ interior C, IsLocalMax (u t) x → 0 < u t x → v t x ≤ 0)
-    (hinit : ∀ x ∈ C, u a x ≤ 0)
-    (hlat : ∀ t ∈ Icc a b, ∀ x ∈ frontier C, u t x ≤ 0) :
-    ∀ t ∈ Icc a b, ∀ x ∈ C, u t x ≤ 0 := by
-  have hshift : MapsTo (fun s : ℝ ↦ a + s) (Icc 0 (b - a)) (Icc a b) := by
-    intro s hs
-    constructor <;> linarith [hs.1, hs.2]
-  have hc : ContinuousOn (fun p : ℝ × X ↦ u (a + p.1) p.2)
-      (Icc 0 (b - a) ×ˢ C) :=
-    hcont.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
-      (fun p hp ↦ ⟨hshift hp.1, hp.2⟩)
-  have htime {s : ℝ} (hs : s ∈ Ioo 0 (b - a)) : a + s ∈ Ioo a b := by
-    constructor <;> linarith [hs.1, hs.2]
-  have hd {s : ℝ} (hs : s ∈ Ioo 0 (b - a)) {x : X} (hx : x ∈ interior C) :
-      HasDerivAt (fun r ↦ u (a + r) x) (v (a + s) x) s := by
+open Filter in
+open scoped Topology in
+/-- A continuous function that is nonpositive on the parabolic boundary of a compact cylinder
+remains nonpositive when, at each positive spatial local maximum in the open cylinder, a
+backward-time lower contact has left derivative bounded above by `L * u t x`. -/
+theorem _root_.IsCompact.nonpos_of_hasDerivWithinAt_lower_contact_le_mul
+    {X : Type*} [TopologicalSpace X] {K : Set X} (hK : IsCompact K)
+    {a b L : ℝ} {u : ℝ → X → ℝ}
+    (hcont : ContinuousOn (Function.uncurry u) (Icc a b ×ˢ K))
+    (hinit : ∀ x ∈ K, u a x ≤ 0)
+    (hside : ∀ t ∈ Icc a b, ∀ x ∈ K \ interior K, u t x ≤ 0)
+    (hcontact : ∀ t ∈ Ioo a b, ∀ x ∈ interior K, IsLocalMax (u t) x → 0 < u t x →
+      ∃ (ψ : ℝ → ℝ) (v : ℝ), ψ t = u t x ∧ (∀ᶠ s in 𝓝[≤] t, ψ s ≤ u s x) ∧
+        HasDerivWithinAt ψ v (Iic t) t ∧ v ≤ L * u t x) :
+    ∀ t ∈ Icc a b, ∀ x ∈ K, u t x ≤ 0 := by
+  let w (s : ℝ) := Real.exp (-L * s)
+  have hw (s : ℝ) : 0 < w s := Real.exp_pos _
+  have hshift {s : ℝ} (hs : s ∈ Icc 0 (b - a)) : a + s ∈ Icc a b :=
+    ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hweighted : ContinuousOn (fun p : ℝ × X ↦ w p.1 * u (a + p.1) p.2)
+      (Icc 0 (b - a) ×ˢ K) :=
+    (Real.continuous_exp.comp (continuous_const.mul continuous_fst)).continuousOn.mul
+      (hcont.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+        (fun p hp ↦ ⟨hshift hp.1, hp.2⟩))
+  suffices h : ∀ s ∈ Icc 0 (b - a), ∀ x ∈ K, w s * u (a + s) x ≤ 0 by
+    intro t ht x hx
+    have hs : t - a ∈ Icc 0 (b - a) := ⟨sub_nonneg.mpr ht.1, sub_le_sub_right ht.2 a⟩
+    exact nonpos_of_mul_nonpos_right (by simpa only [add_sub_cancel] using h _ hs x hx) (hw _)
+  refine hK.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary hweighted
+    (fun x hx ↦ mul_nonpos_of_nonneg_of_nonpos (hw 0).le (by simpa using hinit x hx))
+    (fun s hs x hx ↦ mul_nonpos_of_nonneg_of_nonpos (hw s).le (hside _ (hshift hs) x hx)) ?_
+  intro s hs x hx hmax hpos
+  have ht : a + s ∈ Ioo a b := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hmax' : IsLocalMax (u (a + s)) x := by
+    filter_upwards [hmax] with y hy
+    exact le_of_mul_le_mul_left hy (hw s)
+  obtain ⟨ψ, v, heq, hevent, hd, hv⟩ := hcontact _ ht x hx hmax'
+    (pos_of_mul_pos_right hpos (hw s).le)
+  have hm : MapsTo (fun z : ℝ ↦ a + z) (Iic s) (Iic (a + s)) :=
+    fun z hz ↦ mem_Iic.mpr (add_le_add_right (mem_Iic.mp hz) a)
+  have hc : Continuous (fun z : ℝ ↦ a + z) := continuous_const.add continuous_id
+  have hder : HasDerivWithinAt (fun z ↦ ψ (a + z)) v (Iic s) s := by
     simpa only [Function.comp_def, mul_one] using
-      (hderiv (a + s) (htime hs) x hx).comp s ((hasDerivAt_id s).const_add a)
-  have h := TauCeti.le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary
-    (u := fun s x ↦ u (a + s) x) (T := b - a) (m := 0) hC hc
-    (fun _ hs _ hx ↦ (hd hs hx).differentiableAt)
-    (fun _ hs _ hx hmax hpos ↦ by
-      rw [(hd hs hx).deriv]
-      exact hloc _ (htime hs) _ hx hmax hpos)
-    (fun x hx ↦ by simpa only [add_zero] using hinit x hx)
-    (fun s hs x hx ↦ hlat _ (hshift hs) x hx)
-  intro t ht x hx
-  have ht' : t - a ∈ Icc 0 (b - a) := by constructor <;> linarith [ht.1, ht.2]
-  simpa only [add_sub_cancel] using h ht' hx
+      hd.comp s (((hasDerivAt_id s).const_add a).hasDerivWithinAt) hm
+  refine ⟨fun z ↦ w z * ψ (a + z), _, congrArg (w s * ·) heq, ?_,
+    (Real.hasDerivAt_exp_mul (-L) s).hasDerivWithinAt.mul hder, ?_⟩
+  · filter_upwards [(hc.continuousWithinAt.tendsto_nhdsWithin hm).eventually hevent] with z hz
+    exact mul_le_mul_of_nonneg_left hz (hw z).le
+  rw [heq]
+  nlinarith only [mul_nonneg (sub_nonneg.mpr hv) (hw s).le]
 
 /-- **Comparison with a time-dependent bound, from the growth of `u` at spatial maxima.**
 
@@ -436,31 +455,19 @@ theorem le_of_deriv_sub_deriv_le_mul_of_isLocalMax_le_parabolicBoundary
     (hinit : ∀ ⦃x⦄, x ∈ K → u a x ≤ φ a)
     (hlat : ∀ ⦃t⦄, t ∈ Icc a b → ∀ ⦃x⦄, x ∈ frontier K → u t x ≤ φ t) :
     ∀ ⦃t⦄, t ∈ Icc a b → ∀ ⦃x⦄, x ∈ K → u t x ≤ φ t := by
-  -- Apply the constant-bound comparison to `w = e^{-Lt} (u - φ)` with the bound `0`.
-  have hexp (s : ℝ) : HasDerivAt (fun r ↦ Real.exp (-L * r)) (Real.exp (-L * s) * -L) s := by
-    simpa using ((hasDerivAt_id s).const_mul (-L)).exp
-  have hw := le_of_hasDerivAt_nonpos_of_isLocalMax_Icc hK
-    (u := fun s y ↦ Real.exp (-L * s) * (u s y - φ s))
-    (v := fun s y ↦ Real.exp (-L * s) * -L * (u s y - φ s) +
-      Real.exp (-L * s) * (deriv (fun r ↦ u r y) s - deriv φ s))
-    ((Real.continuous_exp.comp (continuous_const.mul continuous_fst)).continuousOn.mul
-      (hcont.sub (hφc.comp continuousOn_fst fun _ hp ↦ hp.1)))
-    (fun t ht x hx ↦ (hexp t).mul ((hdiff ht hx).hasDerivAt.sub (hφd ht).hasDerivAt))
-    (fun t ht x hx hmax hpos ↦ by
-      have he := Real.exp_pos (-L * t)
-      have hlt : φ t < u t x := sub_pos.mp (pos_of_mul_pos_right hpos he.le)
-      -- A spatial local maximum of `w t` is one of `u t`, since `w t` is an increasing affine
-      -- function of `u t`.
-      have hmax' : IsLocalMax (u t) x := by
-        filter_upwards [hmax] with y hy
-        exact sub_le_sub_iff_right _ |>.mp (le_of_mul_le_mul_left hy he)
-      have := mul_nonpos_of_nonneg_of_nonpos he.le (sub_nonpos.mpr (hloc ht hx hmax' hlt))
-      linarith)
-    (fun x hx ↦ mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.mpr (hinit hx)))
-    (fun t ht x hx ↦ mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
-      (sub_nonpos.mpr (hlat ht hx)))
   intro t ht x hx
-  exact sub_nonpos.mp (nonpos_of_mul_nonpos_right (hw t ht x hx) (Real.exp_pos _))
+  refine sub_nonpos.mp (hK.nonpos_of_hasDerivWithinAt_lower_contact_le_mul
+    (u := fun s y ↦ u s y - φ s) (L := L)
+    (hcont.sub (hφc.comp continuousOn_fst fun _ hp ↦ hp.1))
+    (fun y hy ↦ sub_nonpos.mpr (hinit hy))
+    (fun s hs y hy ↦ sub_nonpos.mpr (hlat hs ⟨subset_closure hy.1, hy.2⟩)) ?_ t ht x hx)
+  intro s hs y hy hmax hpos
+  have hm : IsLocalMax (u s) y := by
+    filter_upwards [hmax] with z hz
+    exact (sub_le_sub_iff_right _).mp hz
+  exact ⟨fun p ↦ u p y - φ p, _, rfl, Filter.Eventually.of_forall (fun _ ↦ le_rfl),
+    ((hdiff hs hy).hasDerivAt.sub (hφd hs).hasDerivAt).hasDerivWithinAt,
+    hloc hs hy hm (sub_pos.mp hpos)⟩
 
 end TauCeti
 
