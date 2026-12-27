@@ -47,7 +47,7 @@ namespace TauCeti.AlgebraicGeometry.IsModification
 
 /-- A modification with normal source lifts uniquely through an integral modification
 if the inclusion of the inverse image of the isomorphism locus is quasi-compact. -/
-theorem existsUnique_lift_of_normal [IsNormalScheme X]
+theorem existsUnique_lift_of_isNormalScheme [IsNormalScheme X]
     (f : X ⟶ S) (q : Y ⟶ S) [IsModification f] [IsModification q] [IsIntegralHom q]
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] :
     ∃! a : X ⟶ Y, a ≫ q = f :=
@@ -57,17 +57,19 @@ theorem existsUnique_lift_of_normal [IsNormalScheme X]
 
 /-- Integral modifications with normal sources are uniquely isomorphic over their common
 base. The quasi-compactness conditions hold automatically for locally noetherian sources. -/
-theorem existsUnique_iso_of_normal [IsNormalScheme X] [IsNormalScheme Y]
+theorem existsUnique_iso_of_isNormalScheme [IsNormalScheme X] [IsNormalScheme Y]
     (f : X ⟶ S) (q : Y ⟶ S) [IsModification f] [IsIntegralHom f]
     [IsModification q] [IsIntegralHom q]
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] [QuasiCompact (q ⁻¹ᵁ f.isoLocus).ι] :
     ∃! a : X ≅ Y, a.hom ≫ q = f := by
-  obtain ⟨a, ha, hu⟩ := existsUnique_lift_of_normal f q
-  obtain ⟨b, hb, -⟩ := existsUnique_lift_of_normal q f
+  obtain ⟨a, ha, hu⟩ := existsUnique_lift_of_isNormalScheme f q
+  obtain ⟨b, hb, -⟩ := existsUnique_lift_of_isNormalScheme q f
   have hab : a ≫ b = 𝟙 X :=
-    eq_id_of_comp_eq f (by rw [Category.assoc, hb, ha])
+    f.ext_of_dense_preimage_isoLocus (by rw [Category.assoc, hb, ha, Category.id_comp])
+      (by rw [Category.assoc, hb, ha]; exact (witness_isoLocus f).dense_preimage)
   have hba : b ≫ a = 𝟙 Y :=
-    eq_id_of_comp_eq q (by rw [Category.assoc, ha, hb])
+    q.ext_of_dense_preimage_isoLocus (by rw [Category.assoc, ha, hb, Category.id_comp])
+      (by rw [Category.assoc, ha, hb]; exact (witness_isoLocus q).dense_preimage)
   exact ⟨⟨a, b, hab, hba⟩, ha, fun e he ↦ Iso.ext (hu e.hom he)⟩
 
 end TauCeti.AlgebraicGeometry.IsModification

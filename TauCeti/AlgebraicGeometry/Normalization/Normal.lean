@@ -205,8 +205,9 @@ theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
     ← Hom.normalizationCompIntegralIso_inv]
   infer_instance
 
-/-- A lift through an integral morphism on a dense quasi-compact open extends
-uniquely if the scheme is normal outside the open. -/
+/-- Let `j : U ⟶ X` be a dominant quasi-compact open immersion with integrally closed
+local domains outside its image. A lift of `j ≫ f` through an integral morphism `q` extends
+uniquely to a lift of `f`. -/
 theorem Hom.existsUnique_extension_of_isIntegralHom {U X Y S : Scheme.{u}}
     (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
     (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
