@@ -149,9 +149,8 @@ from `homOfAlgHom φ` as its pullback of rational functions. -/
 theorem homOfAlgHom_injective :
     Function.Injective (homOfAlgHom hF hF' hx hx' hxt hx't) := by
   intro φ ψ h
-  rw [homOfAlgHom, homOfAlgHom] at h
-  have h' := Scheme.homOfFunctionFieldAlgHom_injective valuationRing_stalk h
-  exact (AlgEquiv.arrowCongr (functionFieldEquiv hxt) (functionFieldEquiv hx't)).symm.injective h'
+  ext z
+  simpa using (eq_homOfAlgHom_iff hF hF' hx hx' ψ _).mp h z
 
 /-! ### Functoriality -/
 
