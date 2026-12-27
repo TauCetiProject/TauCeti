@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
-public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import TauCeti.Algebra.Category.HopfModuleCat.Projective
 import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 
@@ -40,8 +40,8 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Algebra k H]
 theorem projective_of_moduleProjective (M : FiniteHopfModuleCat k H)
     [Module.Projective H M] : Projective M := by
   apply (toHopfModuleCat k H).projective_of_map_projective
-  exact @ModuleCat.projective_of_categoryTheory_projective H _ M.obj
-    (inferInstanceAs (Module.Projective H M))
+  have : Module.Projective H M.obj := inferInstanceAs (Module.Projective H M)
+  exact HopfModuleCat.projective_of_module_projective M.obj
 
 /-- A finite-dimensional module that is projective over `H`, bundled using `ofShrink`, is a
 projective object. -/
@@ -59,10 +59,7 @@ is an equivalence. -/
 instance : (toFGModuleCat k H).IsEquivalence where
   essSurj := by
     rw [toFGModuleCat_eq_ιOfLE, ObjectProperty.essSurj_ιOfLE_iff]
-    intro M hM
-    let _ : Module k M := ((HopfModuleCat.forgetToModule k H).obj M).isModule
-    let _ : IsScalarTower k H M := IsScalarTower.of_algebraMap_smul fun r x ↦
-      (ModuleCat.restrictScalars.smul_def (algebraMap k H) r x).symm
+    rintro (M : HopfModuleCat k H) hM
     let _ : Module.Finite H M := (ModuleCat.isFG_iff M).mp hM
     exact (HopfModuleCat.isFinite k H).le_isoClosure M (Module.Finite.trans H M)
 
@@ -75,6 +72,8 @@ theorem moduleProjective_of_projective (M : FiniteHopfModuleCat k H) [Projective
       ((toFGModuleCat k H).asEquivalence.map_projective_iff M).mpr inferInstance
   let _ : Module.Projective H ((toFGModuleCat k H).obj M).obj :=
     FGModuleCat.moduleProjective_of_projective ((toFGModuleCat k H).obj M)
+  -- The comparison changes the full-subcategory witness, so use its explicit underlying-object
+  -- identification to transport module projectivity back to the original object.
   exact Module.Projective.of_equiv (eqToIso (toFGModuleCat_obj_obj k H M)).toLinearEquiv
 
 variable {k H}
