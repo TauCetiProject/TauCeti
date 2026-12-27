@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.KanComplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # Lifting against horn inclusions
@@ -76,8 +77,7 @@ lemma horn.edge_two_zero_eq_ι_app :
     horn.edge.{u} 2 0 0 1 (Fin.zero_le _) (by simp) =
       (horn.ι 0 2 (by decide)).app _ (yonedaEquiv (𝟙 Δ[1])) := by
   refine (horn.ι_app_edge 0 2 (by decide) 0 1 (Fin.zero_le _)).symm.trans (congrArg _ ?_)
-  ext i
-  fin_cases i <;> rfl
+  exact stdSimplex.edge_zero_one_eq_yonedaEquiv_id
 
 /-- The initial edge, from `0` to `1`, of the horn `Λ[3, 0]` is the edge `δ 2` of its face `3`. -/
 lemma horn.edge_three_zero_eq_ι_app :

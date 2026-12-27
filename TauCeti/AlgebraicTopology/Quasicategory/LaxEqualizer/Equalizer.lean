@@ -165,6 +165,44 @@ lemma map_ι :
       (equalizer f g).ι ≫ homotopyEqualizer.map u v hf hg :=
   Subcomplex.lift_ι _ _
 
+@[simp]
+lemma map_id (f g : A ⟶ X) :
+    map (f := f) (g := g) (f' := f) (g' := g) (𝟙 A) (𝟙 X) (by simp) (by simp) = 𝟙 _ := by
+  rw [← cancel_mono (equalizer f g).ι, map_ι, homotopyEqualizer.map_id,
+    Category.comp_id, Category.id_comp]
+
+@[reassoc]
+lemma map_comp {C Z : SSet.{u}} {f'' g'' : C ⟶ Z} (u' : B ⟶ C) (v' : Y ⟶ Z)
+    (hf' : f' ≫ v' = u' ≫ f'') (hg' : g' ≫ v' = u' ≫ g'') :
+    map u v hf hg ≫ map u' v' hf' hg' =
+      map (f := f) (g := g) (f' := f'') (g' := g'') (u ≫ u') (v ≫ v')
+        (by rw [← Category.assoc, hf, Category.assoc, hf', Category.assoc])
+        (by rw [← Category.assoc, hg, Category.assoc, hg', Category.assoc]) := by
+  rw [← cancel_mono (equalizer f'' g'').ι, Category.assoc, map_ι, ← Category.assoc,
+    map_ι, Category.assoc, homotopyEqualizer.map_comp, map_ι]
+
+/-- Mapping a diagram pushes forward its family and its invertible structure map. -/
+lemma homEquiv_map [Quasicategory X] [Quasicategory Y] (a : P ⟶ equalizer f g) :
+    (homEquiv f' g' P (a ≫ map u v hf hg)).val = (homEquiv f g P a).val.map u v hf hg := by
+  rw [homEquiv_apply_val, Category.assoc, map_ι, ← Category.assoc,
+    homotopyEqualizer.homEquiv_map, homEquiv_apply_val]
+
+/-- On vertices the induced map sends the parameter along `u` and the equivalence along `v`. -/
+@[simp]
+lemma map_obj₀Equiv_symm (a : A _⦋0⦌) (e : Edge (f.app _ a) (g.app _ a))
+    (he : e.IsEquivalence) :
+    dsimp% (map u v hf hg).app _ ((obj₀Equiv f g).symm ⟨⟨a, e⟩, he⟩) =
+      (obj₀Equiv f' g').symm ⟨⟨u.app _ a, (e.map v).ofEq
+        (ConcreteCategory.congr_hom (NatTrans.congr_app hf _) a)
+        (ConcreteCategory.congr_hom (NatTrans.congr_app hg _) a)⟩,
+          (Edge.isEquivalence_ofEq_iff (e := e.map v)
+            (ConcreteCategory.congr_hom (NatTrans.congr_app hf _) a)
+            (ConcreteCategory.congr_hom (NatTrans.congr_app hg _) a)).2 (he.map v)⟩ := by
+  refine Subtype.ext ?_
+  exact (ConcreteCategory.congr_hom (NatTrans.congr_app (map_ι u v hf hg) _)
+    ((obj₀Equiv f g).symm ⟨⟨a, e⟩, he⟩)).trans
+      (homotopyEqualizer.map_obj₀Equiv_symm a u v hf hg e)
+
 end equalizer
 
 end SSet.homotopyEqualizer

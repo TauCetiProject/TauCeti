@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Lattice
 public import Mathlib.Algebra.Group.Subgroup.Actions
 
 /-!
-# The product of a subgroup and a set
+# Products of subgroups and sets, and sets invariant under a subgroup
 
 For a subgroup `H` and a subset `s` of a group, the pointwise product `H * s` is the union of the
 translates of `s` by the elements of `H`.
@@ -17,8 +17,11 @@ translates of `s` by the elements of `H`.
 * `Subgroup.coe_mul_eq_iUnion_smul`: the product as a union of translates indexed by `H`.
 * `Subgroup.mem_coe_mul_iff`: in a commutative group, `x ∈ H * s` exactly when `x / h ∈ s` for some
   `h ∈ H`.
+* `Subgroup.preimage_mul_right_eq`: a set which is mapped into itself by the right translations by
+  the elements of `H` is its own preimage under each of them.
 
-Both have additive versions, for the set `Λ + K` of translates of `K` by a group `Λ` of periods.
+All have additive versions, for example for the set `Λ + K` of translates of `K` by a group `Λ` of
+periods, and for sets invariant under `Λ`.
 -/
 
 public section
@@ -48,5 +51,14 @@ theorem mem_coe_mul_iff {G : Type*} [CommGroup G] {H : Subgroup G} {s : Set G} {
     exact ⟨h, hh, by simpa using hk⟩
   · rintro ⟨h, hh, hk⟩
     exact ⟨h, hh, _, hk, by simp⟩
+
+/-- A set which is mapped into itself by the right translations by the elements of a subgroup is its
+own preimage under each of them. -/
+@[to_additive /-- A set which is mapped into itself by the right translations by the elements of an
+additive subgroup is its own preimage under each of them. -/]
+theorem preimage_mul_right_eq {G : Type*} [Group G] {H : Subgroup G} {s : Set G}
+    (hs : ∀ h ∈ H, ∀ x ∈ s, x * h ∈ s) {h : G} (hh : h ∈ H) : (· * h) ⁻¹' s = s := by
+  ext x
+  exact ⟨fun hx ↦ by simpa using hs h⁻¹ (H.inv_mem hh) _ hx, hs h hh x⟩
 
 end Subgroup

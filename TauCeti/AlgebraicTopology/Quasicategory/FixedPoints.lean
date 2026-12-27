@@ -84,6 +84,21 @@ lemma fixedPoints.shift_ι :
     fixedPoints.shift F ≫ (fixedPoints F).ι = (fixedPoints F).ι ≫ coalgebraShift F :=
   equalizer.map_ι (f := 𝟙 C) (g := F) (f' := 𝟙 C) (g' := F) F F (by simp) rfl
 
+/-- The shift maps the vertex and its specified equivalence along `F`. -/
+@[simp]
+lemma fixedPoints.shift_app_obj₀Equiv_symm (x : C _⦋0⦌) (e : Edge x (F.app _ x))
+    (he : e.IsEquivalence) :
+    dsimp% (fixedPoints.shift F).app _ ((equalizer.obj₀Equiv (𝟙 C) F).symm ⟨⟨x, e⟩, he⟩) =
+      (equalizer.obj₀Equiv (𝟙 C) F).symm ⟨⟨F.app _ x, e.map F⟩, he.map F⟩ :=
+  equalizer.map_obj₀Equiv_symm (f := 𝟙 C) (g := F) (f' := 𝟙 C) (g' := F)
+    F F (by simp) rfl x e he
+
+/-- On diagrams of fixed points, the shift pushes the entire family forward along `F`. -/
+lemma fixedPoints.homEquiv_shift [Quasicategory C] (a : P ⟶ fixedPoints F) :
+    (equalizer.homEquiv (𝟙 C) F P (a ≫ fixedPoints.shift F)).val =
+      (equalizer.homEquiv (𝟙 C) F P a).val.map F F (by simp) rfl :=
+  equalizer.homEquiv_map F F _ _ a
+
 section
 
 open CartesianMonoidalCategory
