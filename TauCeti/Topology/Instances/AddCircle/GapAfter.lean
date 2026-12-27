@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Instances.AddCircle.Real
 
+import TauCeti.Topology.Instances.AddCircle.Coe
+
 /-!
 # The arcs cut out of a circle by finitely many points
 
@@ -94,12 +96,6 @@ theorem pairwiseDisjoint_image_Ioo_gapAfter (S : Set (AddCircle p)) :
   exact hyz (add_right_cancel h).symm
 
 variable [hp : Fact (0 < p)]
-
-/-- Every point `y` of the circle is reached from `x` at a positive time within one turn. -/
-private theorem exists_mem_Ioc_add_coe_eq (x y : AddCircle p) :
-    ∃ t ∈ Ioc 0 p, x + (t : AddCircle p) = y := by
-  obtain ⟨t, ht, hty⟩ := eq_coe_Ioc (y - x)
-  exact ⟨t, ht, by rw [hty, add_sub_cancel]⟩
 
 /-- For a nonempty `S`, a real number is at most the gap after `x` exactly when it is at most every
 positive time at which `S` is reached from `x`. -/
