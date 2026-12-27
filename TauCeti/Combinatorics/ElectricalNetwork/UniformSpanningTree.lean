@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
+public import TauCeti.Combinatorics.SimpleGraph.Unicyclic
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -53,6 +54,10 @@ the random walk.
   uniform spanning tree is a probability measure.
 * `TauCeti.ElectricalNetwork.ust_eq_zero_iff`: it is the zero measure exactly on a disconnected
   network.
+* `TauCeti.ElectricalNetwork.ust_real_singleton_erase_edgeFinset`,
+  `TauCeti.ElectricalNetwork.ust_real_notMem_of_not_isBridge`: on a connected network with exactly
+  one cycle, the weighted uniform spanning tree is the graph of the network without one edge of the
+  cycle, and the missing edge is `e` with probability proportional to its resistance `(c e)⁻¹`.
 
 ## References
 
@@ -218,5 +223,68 @@ theorem ust_eq_zero_iff : N.ust = 0 ↔ ¬N.graph.Connected := by
   refine ⟨fun h hN => ?_, N.ust_eq_zero_of_not_connected⟩
   have := N.isProbabilityMeasure_ust hN
   exact IsProbabilityMeasure.ne_zero N.ust h
+
+/-! ### Networks with one cycle
+
+A preconnected graph with as many edges as vertices has exactly one cycle, whose edges are the edges
+that are not bridges, and its spanning trees are the graphs left by deleting one of them. -/
+
+section Unicyclic
+
+variable {N : ElectricalNetwork V} [DecidableRel N.graph.Adj] [DecidablePred N.graph.IsBridge]
+  {e : Sym2 V}
+
+/-- On a network whose graph has as many edges as vertices, the total weight of the spanning trees
+is the product of all the conductances of the edges times the sum of the resistances `(c f)⁻¹` of
+the edges `f` that are not bridges. -/
+theorem sum_prod_edgeCond_eq_prod_mul_sum_inv (hN : N.graph.Preconnected)
+    (hcard : #N.graph.edgeFinset = Fintype.card V) :
+    ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e =
+      (∏ e ∈ N.graph.edgeFinset, N.edgeCond e) *
+        ∑ f ∈ N.graph.edgeFinset with ¬N.graph.IsBridge f, (N.edgeCond f)⁻¹ := by
+  classical
+  rw [spanningTrees_eq_image_erase hN hcard,
+    sum_image ((erase_injOn _).mono fun f hf => (mem_filter.1 hf).1), mul_sum]
+  refine sum_congr rfl fun f hf => ?_
+  have hf' := (mem_filter.1 hf).1
+  rw [← mul_prod_erase _ _ hf', mul_comm, inv_mul_cancel_left₀
+    (N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 hf')).ne']
+
+/-- **The uniform spanning tree of a network with one cycle.** On a preconnected network whose graph
+has as many edges as vertices, the weighted uniform spanning tree is the graph without the edge `e`,
+for an edge `e` that is not a bridge, with probability `(c e)⁻¹ / ∑ (c f)⁻¹`, the sum running over
+the edges `f` that are not bridges. These are the edges of the only cycle of the graph
+(`SimpleGraph.Walk.IsCycle.mem_edges_iff_not_isBridge`), so the probability is the share of `e` in
+the resistance of the cycle. -/
+theorem ust_real_singleton_erase_edgeFinset [DecidableEq V] (hN : N.graph.Preconnected)
+    (hcard : #N.graph.edgeFinset = Fintype.card V) (he : e ∈ N.graph.edgeSet)
+    (hb : ¬N.graph.IsBridge e) :
+    N.ust.real {N.graph.edgeFinset.erase e} =
+      (N.edgeCond e)⁻¹ / ∑ f ∈ N.graph.edgeFinset with ¬N.graph.IsBridge f, (N.edgeCond f)⁻¹ := by
+  have he' := mem_edgeFinset.2 he
+  have hc := (N.edgeCond_pos_of_mem_edgeSet he).ne'
+  have hP := (N.prod_edgeCond_pos (erase_subset e N.graph.edgeFinset)).ne'
+  rw [ust_real_singleton_of_mem _ ((erase_edgeFinset_mem_spanningTrees_iff hN hcard he).2 hb),
+    sum_prod_edgeCond_eq_prod_mul_sum_inv hN hcard, ← mul_prod_erase _ _ he']
+  field_simp
+
+/-- On a preconnected network whose graph has as many edges as vertices, the weighted uniform
+spanning tree avoids an edge `e` that is not a bridge with probability `(c e)⁻¹ / ∑ (c f)⁻¹`, the
+sum running over the edges `f` that are not bridges. -/
+theorem ust_real_notMem_of_not_isBridge (hN : N.graph.Preconnected)
+    (hcard : #N.graph.edgeFinset = Fintype.card V) (he : e ∈ N.graph.edgeSet)
+    (hb : ¬N.graph.IsBridge e) :
+    N.ust.real {T | e ∉ T} =
+      (N.edgeCond e)⁻¹ / ∑ f ∈ N.graph.edgeFinset with ¬N.graph.IsBridge f, (N.edgeCond f)⁻¹ := by
+  classical
+  rw [← ust_real_singleton_erase_edgeFinset hN hcard he hb]
+  -- The only spanning tree without `e` is the graph without `e`.
+  refine measureReal_congr (N.ae_ust_mem_spanningTrees.mono fun T hT => ?_)
+  rw [spanningTrees_eq_image_erase hN hcard] at hT
+  obtain ⟨f, hf, rfl⟩ := mem_image.1 hT
+  rw [Set.mem_ofPred_eq, Set.mem_singleton_iff, erase_inj _ (mem_filter.1 hf).1]
+  simp [mem_edgeFinset.2 he, eq_comm]
+
+end Unicyclic
 
 end TauCeti.ElectricalNetwork
