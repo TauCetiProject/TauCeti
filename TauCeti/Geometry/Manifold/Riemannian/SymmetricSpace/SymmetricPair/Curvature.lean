@@ -156,9 +156,9 @@ theorem ricciTensor_tangentEquiv (X Y : (σ.lieEquiv I I).cartanP) :
       (ContinuousMulEquiv.lieEquiv_involutive h.involutive) X Y, hsymm]
 
 /-- **Invariant metrics given by the Killing form are Einstein**: if `c` times the Killing form is
-the metric on `𝔭` at the base point, then `c * Ric = -1/2` times the metric at every point. For
-`c = 1` this is the metric of noncompact type given by the Killing form, and for `c = -1` that of
-compact type. -/
+the metric on `𝔭` at the base point, then `c * Ric` is `-1/2` times the metric at every point. So
+`Ric` is `-1/2` times the metric for `c = 1`, as for the Killing metric of a Cartan involution, and
+`1/2` times the metric for `c = -1`. -/
 theorem mul_ricciTensor_eq_neg_inner_div_two {c : ℝ} :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     haveI := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
