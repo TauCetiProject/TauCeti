@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.ZeroOne
+public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.OuterMeasure.SymmDiff
 import TauCeti.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.GroupWithZero.Idempotent
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
 # Zero-one criteria and almost surely constant maps

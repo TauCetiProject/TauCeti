@@ -70,6 +70,20 @@ theorem IsIntegerValued.one_le_apply_singleton_toNNReal_occurrenceTime (hμ : μ
           exact hμ.apply_Iio_toNNReal_occurrenceTime_le hn
   exact (ENNReal.add_le_add_iff_left (ENNReal.natCast_ne_top n)).1 hle
 
+/-- A point has nonzero mass exactly when it occurs in the enumeration. -/
+theorem IsIntegerValued.apply_singleton_ne_zero_iff_exists_occurrenceTime
+    (hμ : μ.IsIntegerValued) {s : ℝ≥0} : μ {s} ≠ 0 ↔ ∃ n, μ.occurrenceTime n = s := by
+  constructor
+  · intro hs
+    by_contra h
+    apply hs
+    exact measure_mono_null (singleton_subset_iff.2 fun ⟨n, hn⟩ ↦ h ⟨n, hn.symm⟩)
+      (ae_iff.1 hμ.ae_exists_eq_occurrenceTime)
+  · rintro ⟨n, hn⟩
+    have h := hμ.one_le_apply_singleton_toNNReal_occurrenceTime (n := n) (hn ▸ ENNReal.coe_ne_top)
+    rw [hn, ENNReal.toNNReal_coe] at h
+    exact one_pos.trans_le h |>.ne'
+
 /-- At a finite occurrence of multiplicity at most one, the cumulative count is
 exactly its index plus one. Other locations need not be simple. -/
 theorem IsIntegerValued.apply_Iic_toNNReal_occurrenceTime (hμ : μ.IsIntegerValued)

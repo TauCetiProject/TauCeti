@@ -213,6 +213,13 @@ theorem IsIntegerValued.eq_occurrenceTimeMeasure [IsLocallyFiniteMeasure μ]
   intro t
   rw [hμ.apply_Iic_eq_tsum_occurrenceTime, occurrenceTimeMeasure_Iic]
 
+/-- A locally finite counting measure is carried by its finite occurrence times. -/
+theorem IsIntegerValued.ae_exists_eq_occurrenceTime [IsLocallyFiniteMeasure μ]
+    (hμ : μ.IsIntegerValued) : ∀ᵐ s : ℝ≥0 ∂μ, ∃ n, (s : ℝ≥0∞) = μ.occurrenceTime n := by
+  conv_rhs => rw [hμ.eq_occurrenceTimeMeasure]
+  rw [ae_occurrenceTimeMeasure_iff]
+  exact fun n hn ↦ ⟨n, ENNReal.coe_toNNReal hn⟩
+
 /-- On locally finite counting measures, equality of ordered occurrence sequences is
 equivalent to equality of measures. The integrality assumption is essential. -/
 @[simp]

@@ -82,6 +82,11 @@ theorem toMeasure_toMarkedPointMeasure (N : TemporalPointMeasure E) :
     (N.toMarkedPointMeasure : Measure (ℝ≥0 × E)) = N :=
   (rfl)
 
+/-- The measure underlying a temporal point measure is integer-valued. -/
+theorem isIntegerValued (N : TemporalPointMeasure E) :
+    (N : Measure (ℝ≥0 × E)).IsIntegerValued :=
+  N.toMarkedPointMeasure.isIntegerValued
+
 /-- The temporal coercion inherits σ-finiteness from the underlying marked point measure. -/
 instance (N : TemporalPointMeasure E) : SigmaFinite (N : Measure (ℝ≥0 × E)) := by
   rw [← N.toMeasure_toMarkedPointMeasure]

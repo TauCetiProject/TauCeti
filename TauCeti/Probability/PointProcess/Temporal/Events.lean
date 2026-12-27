@@ -59,8 +59,8 @@ says that the past up to time `t` has at least `n + 1` events.
   on `{T n} × B` is `1` or `0` according as `Z n ∈ B`.
 * `TauCeti.TemporalPointMeasure.IsTimeSimple.eq_sum_dirac`: a time-simple path is the sum of its
   events.
-* `TauCeti.TemporalPointMeasure.exists_measurableSet_eventMark_mem`: the marks are measurable on the
-  time-simple paths with `T n < ∞`.
+* `TauCeti.TemporalPointMeasure.measurable_eventMark`: marks are measurable on all time-simple
+  paths, including those with `T n = ∞`.
 * `TauCeti.IsInternalHistory.isStoppingTime_eventTime`: event times are stopping times of the
   internal history.
 
@@ -74,7 +74,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Set TauCeti.Probability
+open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
@@ -150,9 +150,8 @@ theorem finite_setOf_eventTime_le (N : TemporalPointMeasure E) (t : ℝ≥0) :
 private theorem ae_exists_eq_eventTime (N : TemporalPointMeasure E) :
     ∀ᵐ p ∂(N : Measure (ℝ≥0 × E)), ∃ n, (p.1 : ℝ≥0∞) = N.eventTime n := by
   have h : ∀ᵐ (t : ℝ≥0) ∂(N.toMarkedPointMeasure.ground : Measure ℝ≥0),
-      ∃ n, (t : ℝ≥0∞) = N.eventTime n := by
-    rw [(PointMeasure.isIntegerValued _).eq_occurrenceTimeMeasure, ae_occurrenceTimeMeasure_iff]
-    exact fun n hn ↦ ⟨n, ENNReal.coe_toNNReal hn⟩
+      ∃ n, (t : ℝ≥0∞) = N.eventTime n :=
+    N.toMarkedPointMeasure.ground.isIntegerValued.ae_exists_eq_occurrenceTime
   rw [MarkedPointMeasure.toMeasure_ground, toMeasure_toMarkedPointMeasure, Measure.fst] at h
   exact ae_of_ae_map measurable_fst.aemeasurable h
 
@@ -164,7 +163,8 @@ variable [Nonempty E]
 
 /-- The **mark** of the event with index `n`: a point `z` with positive mass at `(T n, z)`. A
 time-simple path with marks in a countably separated space has exactly one such point when
-`T n < ∞`. If there is no such point, in particular if `T n = ∞`, the value is arbitrary. -/
+`T n < ∞`. If there is no such point, in particular if `T n = ∞`, the value is a fixed
+default independent of the path and index. -/
 def eventMark (N : TemporalPointMeasure E) (n : ℕ) : E :=
   Classical.epsilon fun z ↦ (N : Measure (ℝ≥0 × E)) {((N.eventTime n).toNNReal, z)} ≠ 0
 
@@ -173,6 +173,18 @@ theorem eventMark_def (N : TemporalPointMeasure E) (n : ℕ) :
     N.eventMark n =
       Classical.epsilon fun z ↦ (N : Measure (ℝ≥0 × E)) {((N.eventTime n).toNNReal, z)} ≠ 0 :=
   (rfl)
+
+/-- At an infinite event time the mark takes the fixed default value. -/
+theorem eventMark_of_eventTime_eq_top {N : TemporalPointMeasure E} {n : ℕ}
+    (hn : N.eventTime n = ∞) : N.eventMark n = Classical.epsilon fun _ : E ↦ False := by
+  have hz (z : E) : (N : Measure (ℝ≥0 × E)) {((N.eventTime n).toNNReal, z)} = 0 :=
+    measure_mono_null (by simp [hn]) N.measure_zero_prod_univ
+  simp only [eventMark_def, hz, ne_eq, not_true_eq_false]
+
+/-- Any two missing events have the same mark, even on different paths. -/
+theorem eventMark_eq_of_eventTime_eq_top {N N' : TemporalPointMeasure E} {n m : ℕ}
+    (hn : N.eventTime n = ∞) (hm : N'.eventTime m = ∞) : N.eventMark n = N'.eventMark m :=
+  (eventMark_of_eventTime_eq_top hn).trans (eventMark_of_eventTime_eq_top hm).symm
 
 /-- If some mark has positive mass at the event time `T n`, then so has `eventMark N n`. -/
 theorem apply_singleton_eventMark_ne_zero {N : TemporalPointMeasure E} {n : ℕ} {z : E}
@@ -216,12 +228,10 @@ private theorem restrict_eventTime (hN : N.IsTimeSimple) (hn : N.eventTime n ≠
   set μ := (N : Measure (ℝ≥0 × E)).restrict ({t} ×ˢ univ) with hμ
   have hcyl : MeasurableSet ({t} ×ˢ (univ : Set E)) :=
     (measurableSet_singleton _).prod MeasurableSet.univ
-  have hint : (N : Measure (ℝ≥0 × E)).IsIntegerValued :=
-    N.toMeasure_toMarkedPointMeasure ▸ N.toMarkedPointMeasure.isIntegerValued
   have huniv : μ univ = 1 := by
     rw [hμ, Measure.restrict_apply_univ, hN.apply_eventTime_prod_univ hn]
   have : IsProbabilityMeasure μ := ⟨huniv⟩
-  have : IsZeroOneMeasure μ := hint.restrict.isZeroOneMeasure huniv.le
+  have : IsZeroOneMeasure μ := N.isIntegerValued.restrict.isZeroOneMeasure huniv.le
   -- the mark is almost surely constant, so the whole mass sits at one point
   obtain ⟨z, hz⟩ := MeasureTheory.IsZeroOneMeasure.exists_ae_eq_const
     (π := μ) measurable_snd.aemeasurable
@@ -236,7 +246,7 @@ private theorem restrict_eventTime (hN : N.IsTimeSimple) (hn : N.eventTime n ≠
     rw [← Measure.restrict_eq_self _ (hsub z), ← hμ, hz1]
     exact one_ne_zero
   refine Measure.eq_dirac_of_measure_singleton_eq_one (le_antisymm prob_le_one ?_)
-  refine hint.restrict.one_le_apply ?_
+  refine N.isIntegerValued.restrict.one_le_apply ?_
   rw [Measure.restrict_eq_self _ (hsub _)]
   exact apply_singleton_eventMark_ne_zero hne
 
@@ -318,50 +328,43 @@ private theorem measurable_markGround {B : Set E} (hB : MeasurableSet B) :
 /-- The marked ground measure is a locally finite counting measure, below the ground measure. -/
 private theorem isIntegerValued_markGround (B : Set E) (N : TemporalPointMeasure E) :
     (markGround B N).IsIntegerValued ∧ IsLocallyFiniteMeasure (markGround B N) := by
-  have hint : (N : Measure (ℝ≥0 × E)).IsIntegerValued :=
-    N.toMeasure_toMarkedPointMeasure ▸ N.toMarkedPointMeasure.isIntegerValued
-  refine ⟨hint.restrict.map, Measure.isLocallyFiniteMeasure_of_le
+  refine ⟨N.isIntegerValued.restrict.map, Measure.isLocallyFiniteMeasure_of_le
     (μ := (N.toMarkedPointMeasure.ground : Measure ℝ≥0)) (Measure.le_iff.2 fun A hA ↦ ?_)⟩
   rw [markGround_apply _ hA, MarkedPointMeasure.ground_apply _ hA, toMeasure_toMarkedPointMeasure]
   exact measure_mono (prod_mono subset_rfl (subset_univ _))
 
 variable [MeasurableSpace.CountablySeparated E] [Nonempty E]
 
-/-- **The marks are measurable on time-simple paths**: for a measurable set `B` of marks there is a
-measurable set of paths that agrees with `{N | Z n ∈ B}` on the time-simple paths with
-`T n < ∞`. It is the set of paths for which `T n` is an event time of the events with marks
-in `B`. -/
+/-- A measurable set of paths testing mark membership on all time-simple paths.
+At finite times we test for an occurrence among the events marked in `B`.
+At infinity we test the fixed default mark. -/
 theorem exists_measurableSet_eventMark_mem (n : ℕ) {B : Set E} (hB : MeasurableSet B) :
     ∃ M : Set (TemporalPointMeasure E), MeasurableSet M ∧ ∀ N : TemporalPointMeasure E,
-      N.IsTimeSimple → N.eventTime n ≠ ∞ → (N.eventMark n ∈ B ↔ N ∈ M) := by
-  refine ⟨⋃ m, {N | (markGround B N).occurrenceTime m = N.eventTime n},
-    MeasurableSet.iUnion fun m ↦ measurableSet_eq_fun
-      ((Measure.measurable_occurrenceTime m).comp (measurable_markGround hB))
-      (measurable_eventTime n), fun N hN hn ↦ ?_⟩
+      N.IsTimeSimple → (N.eventMark n ∈ B ↔ N ∈ M) := by
+  let A := {N : TemporalPointMeasure E | N.eventTime n = ∞}
+  have hA : MeasurableSet A := measurableSet_eq_fun (measurable_eventTime n) measurable_const
+  let z := Classical.epsilon fun _ : E ↦ False
+  refine ⟨(A ∩ (fun _ ↦ z) ⁻¹' B) ∪
+    (Aᶜ ∩ ⋃ m, {N | (markGround B N).occurrenceTime m = N.eventTime n}),
+    (hA.inter (measurable_const hB)).union (hA.compl.inter (MeasurableSet.iUnion fun m ↦
+      measurableSet_eq_fun ((Measure.measurable_occurrenceTime m).comp (measurable_markGround hB))
+        (measurable_eventTime n))), fun N hN ↦ ?_⟩
+  by_cases hn : N.eventTime n = ∞
+  · simp [A, hn, eventMark_of_eventTime_eq_top hn, z]
   obtain ⟨hint, hloc⟩ := isIntegerValued_markGround B N
-  set T := (markGround B N).occurrenceTime
-  have ht : markGround B N {(N.eventTime n).toNNReal} = B.indicator 1 (N.eventMark n) := by
-    rw [markGround_apply _ (measurableSet_singleton _), hN.apply_eventTime_prod hn B]
-  simp only [mem_iUnion, mem_ofPred_eq]
-  constructor
-  · -- `T n` is an atom of the marked ground measure, hence one of its occurrence times
-    intro hz
-    have hae : ∀ᵐ s : ℝ≥0 ∂(markGround B N), ∃ m, (s : ℝ≥0∞) = T m := by
-      rw [hint.eq_occurrenceTimeMeasure, ae_occurrenceTimeMeasure_iff]
-      exact fun m hm ↦ ⟨m, ENNReal.coe_toNNReal hm⟩
-    have hpos : markGround B N {(N.eventTime n).toNNReal} ≠ 0 := by
-      rw [ht, indicator_of_mem hz]
-      exact one_ne_zero
-    obtain ⟨m, hm⟩ : ∃ m, ((N.eventTime n).toNNReal : ℝ≥0∞) = T m := by
-      by_contra hcon
-      exact hpos (measure_mono_null (singleton_subset_iff.2
-        (show _ ∈ {s : ℝ≥0 | ¬∃ m, (s : ℝ≥0∞) = T m} from hcon)) (ae_iff.1 hae))
-    exact ⟨m, hm.symm.trans (ENNReal.coe_toNNReal hn)⟩
-  · rintro ⟨m, hm⟩
-    have h1 := hint.one_le_apply_singleton_toNNReal_occurrenceTime (n := m) (hm ▸ hn)
-    rw [hm, ht] at h1
-    by_contra hz
-    simp [indicator_of_notMem hz] at h1
+  have ht := hint.apply_singleton_ne_zero_iff_exists_occurrenceTime
+    (s := (N.eventTime n).toNNReal)
+  rw [markGround_apply _ (measurableSet_singleton _), hN.apply_eventTime_prod hn B,
+    ENNReal.coe_toNNReal hn] at ht
+  simpa [A, hn] using ht
+
+/-- Each mark is measurable on the subtype of time-simple paths. -/
+@[fun_prop]
+theorem measurable_eventMark (n : ℕ) :
+    Measurable fun N : {N : TemporalPointMeasure E // N.IsTimeSimple} ↦ N.val.eventMark n := by
+  intro B hB
+  obtain ⟨M, hM, h⟩ := exists_measurableSet_eventMark_mem n hB
+  exact MeasurableSpace.measurableSet_comap.2 ⟨M, hM, Set.ext fun N ↦ (h N.val N.property).symm⟩
 
 end TemporalPointMeasure
 
