@@ -26,14 +26,13 @@ reduced to complete ones.
 
 The proof tests purity of `R̂ → S` on a finite `R̂`-module `P`. A module `Q` over `R̂` killed by
 `I ^ n` has `Q ⊗[R̂] S = Q ⊗[R] S`, because every element of `R̂` is congruent modulo `I ^ n R̂` to
-an element of `R`. Applying this to `Q = P ⧸ I ^ n P`, an element of `P` that dies in `P ⊗[R̂] S`
-dies in every `(P ⧸ I ^ n P) ⊗[R] S`, so by purity of `R → S` it lies in every `I ^ n P`, and it
-vanishes by Krull's intersection theorem over the Noetherian ring `R̂`.
+an element of `R` (`AdicCompletion.compatibleSMul_of_pow_le_annihilator`). Applying this to
+`Q = P ⧸ I ^ n P`, an element of `P` that dies in `P ⊗[R̂] S` dies in every
+`(P ⧸ I ^ n P) ⊗[R] S`, so by purity of `R → S` it lies in every `I ^ n P`, and it vanishes by
+Krull's intersection theorem over the Noetherian ring `R̂`.
 
 ## Main results
 
-* `AdicCompletion.compatibleSMul_of_pow_le_annihilator`: scalars of `R̂` move across `⊗[R]` when
-  one factor is killed by a power of `I`.
 * `AdicCompletion.isPure_algebraMap_of_isPure`: if `R → S` is pure for an `R̂`-algebra `S`, then
   `R̂ → S` is pure.
 * `AdicCompletion.isPure_algebraMap_iff`: for `R` Noetherian and `I` in the Jacobson radical,
@@ -55,31 +54,6 @@ open TensorProduct
 namespace AdicCompletion
 
 variable {R : Type*} [CommRing R] {I : Ideal R}
-
-/-- Let `I` be a finitely generated ideal of `R` and `R̂` the `I`-adic completion. If an
-`R̂`-module `Q` is killed by `I ^ n`, then scalars of `R̂` move across `M ⊗[R] Q` for every
-`R̂`-module `M`, so that `M ⊗[R̂] Q = M ⊗[R] Q`: every element of `R̂` is congruent modulo
-`I ^ n R̂` to an element of `R`. -/
-theorem compatibleSMul_of_pow_le_annihilator (hI : I.FG) {n : ℕ} (M Q : Type*) [AddCommGroup M]
-    [Module R M] [Module (AdicCompletion I R) M] [IsScalarTower R (AdicCompletion I R) M]
-    [AddCommGroup Q] [Module R Q] [Module (AdicCompletion I R) Q]
-    [IsScalarTower R (AdicCompletion I R) Q] (hQ : I ^ n ≤ Module.annihilator R Q) :
-    CompatibleSMul R (AdicCompletion I R) M Q where
-  smul_tmul a m q := by
-    obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_pow hI n a
-    -- The difference `e = a - r` lies in `I ^ n • R̂`, so it kills `Q` and `(e • m) ⊗ q = 0`.
-    have he : a - algebraMap R _ r ∈ (I ^ n • ⊤ : Submodule R (AdicCompletion I R)) := by
-      rwa [Ideal.smul_top_eq_map]
-    have key : ∀ m : M, ((a - algebraMap R _ r) • m) ⊗ₜ[R] q = 0 := by
-      refine Submodule.smul_induction_on he (fun i hi b _ m ↦ ?_) fun x y hx hy m ↦ ?_
-      · rw [smul_assoc, smul_tmul, Module.mem_annihilator.mp (hQ hi) q, tmul_zero]
-      · rw [add_smul, add_tmul, hx, hy, add_zero]
-    -- On `q`, killed by `I ^ n`, the scalar `a` acts as `r`.
-    have hq : a • q = r • q := a.smul_eq_of_sub_mem_map_pow r
-      ((Submodule.mem_torsionBySet_iff _ _).mpr fun ⟨_, hi⟩ ↦ Module.mem_annihilator.mp (hQ hi) q)
-      hr
-    rw [hq, ← smul_tmul, ← sub_add_cancel a (algebraMap R _ r)]
-    simp only [add_smul, add_tmul, key, zero_add, algebraMap_smul]
 
 variable {S : Type*} [CommRing S] [Algebra (AdicCompletion I R) S] [Algebra R S]
   [IsScalarTower R (AdicCompletion I R) S]
@@ -133,22 +107,23 @@ theorem isPure_algebraMap_iff [IsNoetherianRing R] (hI : I ≤ Ring.jacobson R) 
   exact (RingHom.faithfullyFlat_algebraMap_iff.mpr this).isPure.comp h
 
 /-- **Purity survives completion.** Let `f : B →ₐ[R] B'` be a pure homomorphism with
-`I ≤ f⁻¹ I'`, where `I` is finitely generated with `B ⧸ I` Noetherian, `B'` is Noetherian and
-`I'` lies in the Jacobson radical of `B'`. Then the induced map of completions
-`AdicCompletion I B → AdicCompletion I' B'` is pure. In particular, a pure local homomorphism of
-Noetherian local rings induces a pure map of their maximal-ideal-adic completions. -/
+`I ≤ f⁻¹ I'`, where `B'` is Noetherian and `I'` lies in the Jacobson radical of `B'`. Then the
+induced map of completions `AdicCompletion I B → AdicCompletion I' B'` is pure. In particular, a
+pure local homomorphism of Noetherian local rings induces a pure map of their maximal-ideal-adic
+completions. -/
 theorem isPure_mapₐ {R B B' : Type*} [CommRing R] [CommRing B] [CommRing B'] [Algebra R B]
-    [Algebra R B'] {I : Ideal B} {I' : Ideal B'} (hI : I.FG) [IsNoetherianRing (B ⧸ I)]
-    [IsNoetherianRing B'] (hI' : I' ≤ Ring.jacobson B') (f : B →ₐ[R] B') (hf : I ≤ I'.comap f)
-    (hpure : (f : B →+* B').IsPure) :
+    [Algebra R B'] {I : Ideal B} {I' : Ideal B'} [IsNoetherianRing B'] (hI' : I' ≤ Ring.jacobson B')
+    (f : B →ₐ[R] B') (hf : I ≤ I'.comap f) (hpure : (f : B →+* B').IsPure) :
     (mapₐ f hf : AdicCompletion I B →+* AdicCompletion I' B').IsPure := by
+  -- `B` is Noetherian, since the pure map `f` embeds its ideals into those of `B'`.
+  have := hpure.isNoetherianRing
   let := (mapₐ f hf : AdicCompletion I B →+* AdicCompletion I' B').toAlgebra
   let : Algebra B (AdicCompletion I' B') :=
     ((algebraMap B' (AdicCompletion I' B')).comp (f : B →+* B')).toAlgebra
   have : IsScalarTower B (AdicCompletion I B) (AdicCompletion I' B') :=
     .of_algebraMap_eq fun x ↦ (mapₐ_of f hf x).symm
   have : Module.FaithfullyFlat B' (AdicCompletion I' B') := faithfullyFlat_of_le_jacobson hI'
-  exact isPure_algebraMap_of_isPure hI
+  exact isPure_algebraMap_of_isPure (IsNoetherian.noetherian I)
     (hpure.comp (RingHom.faithfullyFlat_algebraMap_iff.mpr this).isPure)
 
 end AdicCompletion
