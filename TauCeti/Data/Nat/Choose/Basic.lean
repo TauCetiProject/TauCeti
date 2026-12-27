@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Qify
 import Mathlib.Tactic.Ring
@@ -74,6 +75,9 @@ the summation index. The weighted sum is again a single binomial coefficient,
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
   `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
+* `Nat.choose_mul_choose_sub_one_eq`:
+  `C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) + C(n - k - 1, k - 1))`
+  for `n, k ≠ 0`.
 
 ## References
 
@@ -397,5 +401,26 @@ theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n)
     _ = (j + 1) * m.choose n + (m - n) * m.choose n := by
       rw [mul_comm (n + 1), choose_succ_right_eq, mul_comm (m.choose n)]
     _ = (j + 1 + (m - n)) * m.choose n := by ring
+
+/-- For `n, k ≠ 0`, `C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) +
+C(n - k - 1, k - 1))`. For `k < n`, multiplied by `k`, both sides are
+`n C(n - 1, k - 1) C(n - k - 1, k - 1)`, by `k C(n, k) = n C(n - 1, k - 1)` and
+`k C(n - k, k) = (n - k) C(n - k - 1, k - 1)`. -/
+theorem choose_mul_choose_sub_one_eq {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
+    n.choose k * (n - k - 1).choose (k - 1) =
+      (n - 1).choose (k - 1) * ((n - k).choose k + (n - k - 1).choose (k - 1)) := by
+  obtain ⟨n, rfl⟩ := exists_eq_succ_of_ne_zero hn
+  obtain ⟨k, rfl⟩ := exists_eq_succ_of_ne_zero hk
+  simp only [succ_eq_add_one, Nat.add_sub_cancel, Nat.add_sub_add_right]
+  rcases lt_or_ge n k with hnk | hnk
+  · simp [choose_eq_zero_of_lt hnk, choose_eq_zero_of_lt (succ_lt_succ hnk)]
+  obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le hnk
+  rcases p with _ | q
+  · simp
+  have h₁ := add_one_mul_choose_eq (k + (q + 1)) k
+  have h₂ := add_one_mul_choose_eq q k
+  rw [show k + (q + 1) - k = q + 1 by omega, Nat.add_sub_cancel]
+  refine Nat.eq_of_mul_eq_mul_right (by omega : 0 < k + 1) ?_
+  linear_combination (k + (q + 1)).choose k * h₂ - q.choose k * h₁
 
 end Nat

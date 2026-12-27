@@ -12,6 +12,7 @@ import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Regular
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Johnson
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # The Lovász theta function of the Kneser graphs
@@ -21,6 +22,7 @@ number. For `k ≥ 1` it is `d`-regular on `C(n, k)` vertices with `d = C(n - k,
 (`TauCeti.isRegularOfDegree_kneserGraph`), and its smallest adjacency eigenvalue is
 `-s` with `s = C(n - k - 1, k - 1)` (`TauCeti.smallestEigenvalue_kneserGraph`). The ratio bound
 `SimpleGraph.lovaszTheta_mul_le` reads `ϑ (d + s) ≤ C(n, k) s`, and the identity
+(`Nat.choose_mul_choose_sub_one_eq`)
 
 `C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) + C(n - k - 1, k - 1))`
 
@@ -55,27 +57,6 @@ namespace TauCeti
 
 variable {α : Type*} [Fintype α] {k : ℕ}
 
-/-- The binomial identity `C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) +
-C(n - k - 1, k - 1))` behind the ratio bound for `KG(n, k)`: multiplied by `k`, both sides are
-`n C(n - 1, k - 1) C(n - k - 1, k - 1)`, by `k C(n, k) = n C(n - 1, k - 1)` and
-`k C(n - k, k) = (n - k) C(n - k - 1, k - 1)`. -/
-private theorem choose_mul_choose_sub_one_eq {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
-    n.choose k * (n - k - 1).choose (k - 1) =
-      (n - 1).choose (k - 1) * ((n - k).choose k + (n - k - 1).choose (k - 1)) := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, Nat.add_sub_add_right]
-  rcases lt_or_ge n k with hnk | hnk
-  · simp [Nat.choose_eq_zero_of_lt hnk, Nat.choose_eq_zero_of_lt (Nat.succ_lt_succ hnk)]
-  obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le hnk
-  rcases p with _ | q
-  · simp
-  have h₁ := Nat.add_one_mul_choose_eq (k + (q + 1)) k
-  have h₂ := Nat.add_one_mul_choose_eq q k
-  rw [show k + (q + 1) - k = q + 1 by omega, Nat.add_sub_cancel]
-  refine Nat.eq_of_mul_eq_mul_right (by omega : 0 < k + 1) ?_
-  linear_combination (k + (q + 1)).choose k * h₂ - q.choose k * h₁
-
 /-- **The Lovász theta function of the Kneser graph.** For `2k ≤ n`,
 `ϑ(KG(n, k)) = C(n - 1, k - 1)`, the independence number of `KG(n, k)`. For `k ≥ 1` this is the
 case of equality in the ratio bound `ϑ (d - θₙ) ≤ C(n, k) (-θₙ)`, with `d = C(n - k, k)` and
@@ -95,7 +76,7 @@ theorem lovaszTheta_kneserGraph (hv : 2 * k ≤ Fintype.card α) :
     have hkey : ((Fintype.card α).choose k : ℝ) * (Fintype.card α - k - 1).choose (k - 1) =
         (Fintype.card α - 1).choose (k - 1) *
           ((Fintype.card α - k).choose k + (Fintype.card α - k - 1).choose (k - 1)) := by
-      exact_mod_cast choose_mul_choose_sub_one_eq (by omega) (by omega)
+      exact_mod_cast Nat.choose_mul_choose_sub_one_eq (by omega) (by omega)
     rw [hkey] at h
     have hs0 : (0 : ℝ) < (Fintype.card α - k - 1).choose (k - 1) := by
       exact_mod_cast Nat.choose_pos (by omega)

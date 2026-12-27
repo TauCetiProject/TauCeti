@@ -59,6 +59,8 @@ on `U_j / U_(j - 1)` as a scalar, and the dimensions of the `U_j` give the multi
   p. 179 (the Johnson graphs).
 * D. Ellis, *Intersection problems in extremal combinatorics: theorems, techniques and questions old
   and new*, arXiv:2107.06371, p. 8 (the Kneser graphs and the eigenspaces).
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, Theorem 9.4.3, p. 200 (the least eigenvalue of the Kneser graphs).
 -/
 
 public section
