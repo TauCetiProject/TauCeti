@@ -194,6 +194,14 @@ theorem toQuaternion_ofCircle_smul (z : Circle) (ψ : ThreeSpinor) :
       toQuaternion ψ * ⟨(z : ℂ).re, 0, (z : ℂ).im, 0⟩ := by
   rw [spinCGroup.ofCircle_apply, toQuaternion_mk_smul, map_one, Submonoid.coe_one, one_mul]
 
+/-- `Spin(3)` acts on the spinors by left multiplication by its unit quaternions. -/
+theorem toQuaternion_ofSpin_smul (x : spinGroup (realCliffordForm 3 0)) (ψ : ThreeSpinor) :
+    toQuaternion (spinCGroup.ofSpin (realCliffordForm 3 0) hQ₃ x • ψ) =
+      (realSpinThreeEquivQuaternionUnitary x : ℍ[ℝ]) * toQuaternion ψ := by
+  have h : (⟨((1 : Circle) : ℂ).re, 0, ((1 : Circle) : ℂ).im, 0⟩ : ℍ[ℝ]) = 1 := by
+    ext <;> simp
+  rw [spinCGroup.ofSpin_apply, toQuaternion_mk_smul, h, mul_one]
+
 /-- The spin representation is real linear. -/
 instance : SMulCommClass (realCliffordSpinCGroupZero 3) ℝ ThreeSpinor where
   smul_comm c r ψ := by
@@ -220,32 +228,32 @@ theorem toQuaternion_one : toQuaternion 1 = 1 := (rfl)
 instance : NormOneClass ThreeSpinor where
   norm_one := by rw [← toQuaternion.norm_map, toQuaternion_one, norm_one]
 
+/-- The quaternion `ψ j ψ*` of a spinor `ψ` is pure. -/
+private theorem re_mul_j_mul_star (ψ : ThreeSpinor) :
+    toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ) ∈
+      LinearMap.ker (QuaternionAlgebra.reₗ (-1 : ℝ) (0 : ℝ) (-1 : ℝ)) := by
+  rw [LinearMap.mem_ker]
+  simp
+  ring
+
 /-- **The vector of a spinor** `ψ`: the vector of `ℝ³` whose pure quaternion is `ψ j ψ*`
 (`TauCeti.ThreeSpinor.coe_realCliffordThreeZeroPureQuaternionEquiv_toVector`). -/
 def toVector (ψ : ThreeSpinor) : ℝ³ :=
-  WithLp.toLp 2 ![(toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ)).imJ,
-    -(toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ)).imI,
-    -(toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ)).imK]
+  WithLp.toLp 2 (realCliffordThreeZeroPureQuaternionEquiv.symm ⟨_, re_mul_j_mul_star ψ⟩)
 
 /-- The pure quaternion of the vector of a spinor `ψ` is `ψ j ψ*`. -/
 theorem coe_realCliffordThreeZeroPureQuaternionEquiv_toVector (ψ : ThreeSpinor) :
     (realCliffordThreeZeroPureQuaternionEquiv (WithLp.ofLp (toVector ψ)) : ℍ[ℝ]) =
       toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ) := by
-  rw [coe_realCliffordThreeZeroPureQuaternionEquiv_apply]
-  ext <;> simp [toVector]
-  ring
+  rw [toVector, WithLp.ofLp_toLp, QuadraticMap.IsometryEquiv.apply_symm_apply]
 
 /-- The vector of a spinor depends continuously on the spinor. -/
 @[fun_prop]
-theorem continuous_toVector : Continuous toVector := by
-  have h : Continuous fun ψ : ThreeSpinor ↦
-      toQuaternion ψ * ⟨0, 0, 1, 0⟩ * star (toQuaternion ψ) :=
-    (toQuaternion.continuous.mul continuous_const).mul toQuaternion.continuous.star
-  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  fin_cases i
-  · exact Quaternion.continuous_imJ.comp h
-  · exact (Quaternion.continuous_imI.comp h).neg
-  · exact (Quaternion.continuous_imK.comp h).neg
+theorem continuous_toVector : Continuous toVector :=
+  (PiLp.continuous_toLp 2 _).comp <|
+    (LinearMap.continuous_of_finiteDimensional
+      realCliffordThreeZeroPureQuaternionEquiv.symm.toLinearEquiv.toLinearMap).comp <|
+    ((toQuaternion.continuous.mul continuous_const).mul toQuaternion.continuous.star).subtype_mk _
 
 /-- The vector of the spinor `1` is `e₀`. -/
 @[simp]

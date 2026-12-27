@@ -82,9 +82,10 @@ theorem exists_continuousMap_smul_one_eq :
     (spinCGroup.continuous_ofSpin _ _).comp
       (realSpinThreeHomeomorphQuaternionSphere.symm.continuous.comp j.continuous)⟩, fun u ↦ ?_⟩
   apply toQuaternion.injective
-  rw [ContinuousMap.coe_mk, spinCGroup.ofSpin_apply, toQuaternion_mk_smul,
-    ← coe_realSpinThreeHomeomorphQuaternionSphere_apply, Homeomorph.apply_symm_apply]
-  ext <;> simp [j]
+  rw [ContinuousMap.coe_mk, toQuaternion_ofSpin_smul,
+    ← coe_realSpinThreeHomeomorphQuaternionSphere_apply, Homeomorph.apply_symm_apply,
+    toQuaternion_one, mul_one]
+  simp [j]
 
 /-- **The stabilizer of the spinor `1`** in `Spinᶜ(3)` is the image of the lift
 `TauCeti.axisSpinCLift` of the rotations about the first axis. -/

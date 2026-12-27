@@ -327,8 +327,7 @@ private theorem continuous_adaptedPoint :
   let e := trivializationAt Spinᶜ₃ t.P x
   let τ (y : X) : t.P y := e.symm y 1
   have hτ : ContinuousOn (fun y ↦ TotalSpace.mk' Spinᶜ₃ y (τ y)) e.baseSet :=
-    e.continuousOn_symm.comp (continuousOn_id.prodMk continuousOn_const)
-      fun _ hy ↦ ⟨hy, mem_univ _⟩
+    fun _ hy ↦ (e.continuousAt_totalSpaceMk_symm hy 1).continuousWithinAt
   let q (y : X) : t.P y := op (c ⟨y, τ y⟩) • τ y
   have hqa (y : X) : IsAdapted ψ (q y) := hcp y (τ y)
   have hq : ContinuousOn (fun y ↦ TotalSpace.mk' Spinᶜ₃ y (q y)) e.baseSet :=

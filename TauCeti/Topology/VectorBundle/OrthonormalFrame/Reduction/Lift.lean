@@ -273,8 +273,15 @@ theorem reductionLift_toFrame (p : TotalSpace H (ReductionFiber S)) :
 /-- The total space of the reduction carries the topology induced from the orthonormal frame bundle,
 so that continuity of a map into it can be tested on the underlying frames. -/
 theorem isInducing_reductionLift_toFrame :
-    Topology.IsInducing (reductionLift hS).toFrame :=
-  Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph H S).isInducing
+    Topology.IsInducing (reductionLift hS).toFrame := by
+  -- The points of `(reductionLift hS).P` are by definition those of `ReductionFiber S`
+  -- (`reductionLift_P`), which is the domain of `reductionTotalSpaceHomeomorph`.
+  have h : (reductionLift hS).toFrame = Subtype.val ∘ reductionTotalSpaceHomeomorph H S :=
+    funext fun p : TotalSpace H (ReductionFiber S) ↦ (reductionLift_toFrame hS p).trans <| by
+      rw [Function.comp_apply, coe_reductionTotalSpaceHomeomorph,
+        coe_reductionTotalSpaceEquiv_apply]
+  rw [h]
+  exact Topology.IsInducing.subtypeVal.comp (reductionTotalSpaceHomeomorph H S).isInducing
 
 end Lift
 
