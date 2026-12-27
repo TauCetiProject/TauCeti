@@ -26,7 +26,8 @@ restarted at `s`. The three formulas are càdlàg for all inputs, so no junk val
 path is the concatenation of its stopped path and its shift (`TauCeti.Cadlag.concat_stop_shift`).
 A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0` from the left
 at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
-removes the jump there.
+removes the jump there. For a state space with a continuous subtraction,
+`TauCeti.Cadlag.restart s x` is the path `x (s + ·) - x s` of the increments of `x` after `s`.
 
 The three maps are Borel measurable for a second-countable state space, since each evaluation of an
 image is an evaluation of an input. They are continuous for the J1 topology at every path that is
@@ -55,6 +56,7 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 ## Main declarations
 
 * `TauCeti.Cadlag.shift`, `TauCeti.Cadlag.stop`, `TauCeti.Cadlag.concat`: the three maps.
+* `TauCeti.Cadlag.restart`: the path `s ↦ x (τ + s) - x τ` of the increments of `x` after `τ`.
 * `TauCeti.Cadlag.concat_stop_shift`: `concat s (stop s x) (shift s x) = x`.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_lt`,
@@ -65,6 +67,8 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.leftLim_shift`: the left limits of a shifted path.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
+* `TauCeti.Cadlag.measurable_shift₂`, `TauCeti.Cadlag.measurable_restart₂`: joint Borel
+  measurability of the shift and of the restarted path in the time and the path.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
@@ -254,6 +258,29 @@ theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x
   · simp [h, h.le]
   · simp [h]
 
+/-- The path `x` **restarted at time `τ`**: the path `s ↦ x (τ + s) - x τ` of its increments after
+`τ`. -/
+def restart [Sub E] [ContinuousSub E] (τ : ℝ≥0) (x : Cadlag E) : Cadlag E :=
+  ⟨fun s ↦ x (τ + s) - x τ, by
+    simpa only [Pi.sub_def, shift_apply] using (shift τ x).isCadlag.sub (.const (c := x τ))⟩
+
+/-- The restarted path at `s` is the increment of the path from `τ` to `τ + s`. -/
+@[simp] theorem restart_apply [Sub E] [ContinuousSub E] (x : Cadlag E) (τ s : ℝ≥0) :
+    restart τ x s = x (τ + s) - x τ := (rfl)
+
+/-- Restarting at `τ` and then at `s` is restarting at `τ + s`. -/
+@[simp] theorem restart_restart [AddGroup E] [ContinuousSub E] (x : Cadlag E) (τ s : ℝ≥0) :
+    restart s (restart τ x) = restart (τ + s) x := by
+  ext t
+  simp [add_assoc]
+
+/-- Restarting the constant path at `e` gives the constant path at `e - e`, which is `0` in a group
+and for the truncated subtraction of `ℝ≥0`. -/
+@[simp] theorem restart_const [Sub E] [ContinuousSub E] (τ : ℝ≥0) (e : E) :
+    restart τ (const e) = const (e - e) := by
+  ext t
+  simp
+
 end Defs
 
 section JumpSize
@@ -296,6 +323,22 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] [MeasurableSpace E] 
 /-- The shift is Borel measurable on half-line càdlàg paths. -/
 theorem measurable_shift (s : ℝ≥0) : Measurable (shift (E := E) s) :=
   measurable_iff_eval.2 fun t ↦ measurable_eval (s + t)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The shift is jointly Borel measurable in the time and the path. -/
+theorem measurable_shift₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ shift p.1 p.2 := by
+  borelize E
+  exact measurable_iff_eval.2 fun t ↦
+    measurable_eval₂.comp (measurable_snd.prodMk (measurable_fst.add_const t))
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The restarted path is jointly Borel measurable in the time and the path. -/
+theorem measurable_restart₂ [Sub E] [ContinuousSub E] :
+    Measurable fun p : ℝ≥0 × Cadlag E ↦ restart p.1 p.2 := by
+  borelize E
+  refine measurable_iff_eval.2 fun t ↦ ?_
+  simpa only [restart_apply, shift_apply, Pi.sub_def, Function.comp_def, Prod.swap] using
+    (measurable_iff_eval.1 measurable_shift₂ t).sub (measurable_eval₂.comp measurable_swap)
 
 /-- Stopping is Borel measurable on half-line càdlàg paths. -/
 theorem measurable_stop (s : ℝ≥0) : Measurable (stop (E := E) s) :=
