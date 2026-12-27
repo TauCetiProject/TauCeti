@@ -34,8 +34,9 @@ Rodríguez Camargo, *Notes on Solid Geometry*,
   (`TauCeti.exists_nullSeqToPi_comp_eq`).
 
 Uniqueness writes every family of coefficient vectors as an infinite sum of unit vectors. Let
-`n : S → ℕ^ℕ` be a locally constant family over a light profinite set `S`. Send the index
-`Nat.pair k j` to `k` when `j < n_k`, and to the limit point otherwise. This reindexing is
+`n : S → ℕ^ℕ` be a family over a light profinite set `S` for which each coordinate `n_k : S → ℕ` is
+locally constant; `n` itself need not be locally constant, and can take infinitely many values. Send
+the index `Nat.pair k j` to `k` when `j < n_k`, and to the limit point otherwise. This reindexing is
 continuous, so it turns the null sequence `(e_k)` into a family of null sequences in which `e_k`
 occurs `n_k` times. The tail sums of that family exist coefficientwise in `∏_ℕ R`. Their first
 term is `n`, and one minus the shift sends them to the reindexed family. After composition with a
@@ -44,14 +45,14 @@ equation, and solidity of the target forces them to vanish. In particular `f` ki
 quotient of `ℤ` every family of coefficient vectors is a difference of two such families.
 
 Existence uses the same sums inside the target. Let `y` be the null sequence in a light solid
-module `M` that represents a map `nullSeq R ⟶ M`. For locally constant multiplicities `n` over
-`S`, form `∑_m n_m • y_m` in `M` as a double sum (`TauCeti.IsLightSolid.sum`): for each `m` the
-sum of `n_m` copies of `y_m`, then the sum over `m`. This is additive in `n`. The `n_m + n'_m`
-copies split into the first `n_m` and the remaining `n'_m`, and interchanging the sum over the
-positions of the remaining copies with the sum over the copies themselves
+module `M` that represents a map `nullSeq R ⟶ M`. For multiplicities `n` over `S`, each `n_m`
+locally constant, form `∑_m n_m • y_m` in `M` as a double sum (`TauCeti.IsLightSolid.sum`): for each
+`m` the sum of `n_m` copies of `y_m`, then the sum over `m`. This is additive in `n`. The
+`n_m + n'_m` copies split into the first `n_m` and the remaining `n'_m`, and interchanging the sum
+over the positions of the remaining copies with the sum over the copies themselves
 (`TauCeti.IsLightSolid.sum_sum_sub_map_natShift`) moves them back to the start. Over a quotient of
-`ℤ` these sums define a linear map on the sections of `∏_ℕ R`, natural in `S`, which sends the
-unit vectors to `y`.
+`ℤ` these sums define a linear map on the sections of `∏_ℕ R`, natural in `S`, which sends the unit
+vectors to `y`.
 
 Some hypothesis on `R` is needed. Over `ℚ` the sequences with bounded denominators form a solid
 submodule of `∏_ℕ ℚ` containing the unit vectors. The quotient map onto the nonzero solid
@@ -130,7 +131,8 @@ private lemma continuousAt_multiplicityFun_coe (n : ℕ → S → ℕ)
   rintro ⟨x', y'⟩ (rfl : y' = _)
   rfl
 
-/-- Over a compact space, locally constant multiplicities give a continuous reindexing. -/
+/-- Over a compact space, multiplicities `n k` that are locally constant for each `k` give a
+continuous reindexing. -/
 private lemma continuous_multiplicityFun [CompactSpace S] (n : ℕ → S → ℕ)
     (hn : ∀ k, IsLocallyConstant (n k)) : Continuous (multiplicityFun n) := by
   rw [continuous_iff_continuousAt]
@@ -836,8 +838,8 @@ private lemma sum_map_shiftedMultMap (hM : IsLightSolid M) (n n' : ℕ → Local
   exact h.symm
 
 omit hy in
-/-- The sum `∑_m n_m(x) • y_m(x)` of a family `y` of null sequences with locally constant
-natural multiplicities `n`, formed as the double sum over `m` and over `n_m(x)` copies. -/
+/-- The sum `∑_m n_m(x) • y_m(x)` of a family `y` of null sequences with natural multiplicities
+`n_m`, each locally constant, formed as the double sum over `m` and over `n_m(x)` copies. -/
 private noncomputable def multSum (hM : IsLightSolid M) (y : M.obj.obj (op (liftedSequence ⊗ X)))
     (n : ℕ → LocallyConstant X ℕ) : M.obj.obj (op X) :=
   hM.sum (hM.sum (M.obj.map (multMap n).op y))

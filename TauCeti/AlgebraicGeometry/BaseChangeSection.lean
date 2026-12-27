@@ -22,7 +22,8 @@ A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
-`T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
+`T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`); in particular disjoint graphs stay disjoint
+(`disjoint_range_graphSection_of_comp_eq`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
 Swapping the factors of a paired map yields the graph of its first component followed by base
@@ -186,6 +187,20 @@ lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk
     (isPullback_baseChangeMap f φ).flip
   rw [graphSection_fst, graphSection_fst]
   exact IsPullback.id_horiz φ.left
+
+/-- If the graphs of two `T`-points `x` and `y` are disjoint, so are those of their base changes
+`x' = φ ≫ x` and `y' = φ ≫ y` along a morphism `φ : T' ⟶ T`. -/
+theorem disjoint_range_graphSection_of_comp_eq {T' T : Over S} (φ : T' ⟶ T)
+    {x y : T ⟶ Over.mk f} {x' y' : T' ⟶ Over.mk f} (hx : φ ≫ x = x') (hy : φ ≫ y = y')
+    (h : Disjoint (Set.range (graphSection x)) (Set.range (graphSection y))) :
+    Disjoint (Set.range (graphSection x')) (Set.range (graphSection y')) := by
+  subst hx hy
+  have key (z : T ⟶ Over.mk f) :
+      Set.range (graphSection (φ ≫ z)) ⊆ baseChangeMap f φ ⁻¹' Set.range (graphSection z) := by
+    rintro _ ⟨t, rfl⟩
+    exact ⟨φ.left t, by
+      rw [← Scheme.Hom.comp_apply, ← graphSection_comp_baseChangeMap, Scheme.Hom.comp_apply]⟩
+  exact (h.preimage _).mono (key x) (key y)
 
 /-- The graph of a point into a subscheme given by a monomorphism is the pullback of
 its graph in the ambient scheme along the induced map of fibre products. -/

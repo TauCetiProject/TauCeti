@@ -111,12 +111,6 @@ theorem finiteProjectiveModulesSplitK0Extend_comp (g : S →+* T) (f : R →+* S
       g.finiteProjectiveModulesSplitK0Extend.comp f.finiteProjectiveModulesSplitK0Extend := by
   refine SplitK0.ringHom_ext fun P ↦ ?_
   simp only [RingHom.comp_apply, finiteProjectiveModulesSplitK0Extend_of]
-  exact (SplitK0.of_extendScalars_obj (P := f.finiteProjectiveModulesExtendScalars.obj P)
-    (Q := (g.comp f).finiteProjectiveModulesExtendScalars.obj P) <|
-    (BalancedExtension.congr g
-        (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P)).toLinearEquiv).trans
-      ((BalancedExtension.cancelBaseChange f g).trans
-        (eqToIso ((g.comp f).finiteProjectiveModulesExtendScalars_obj_obj P)).symm.toLinearEquiv)
-    ).symm
+  exact SplitK0.of_congr ((finiteProjectiveModulesExtendScalarsOfCompIso f g _ rfl).app P)
 
 end RingHom
