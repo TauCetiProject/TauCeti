@@ -94,22 +94,24 @@ theorem isPowerBounded_continuousMap_iff [CompactSpace X] [IsHuberRing A]
     P.isOpen_ringOfDefinition.preimage (f.continuous.sub continuous_const)
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun x _ ↦
     Set.mem_iUnion.mpr ⟨x, by simp [U]⟩
-  let T := Subring.closure (f '' (t : Set X))
-  have hT : IsBounded (T : Set A) :=
-    isBounded_subringClosure (t.finite_toSet.image f) (by
-      rintro _ ⟨x, _, rfl⟩
-      exact hf x)
-  let R := S ⊔ T
-  have hR : IsBounded (R : Set A) := isBounded_sup S T P.isBounded_ringOfDefinition hT
+  classical
+  have hp : ∀ a ∈ t.image f, IsPowerBounded a := by
+    intro a ha
+    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp ha
+    exact hf x
+  let Q := P.adjoin (t.image f) hp
+  let R := Q.ringOfDefinition
   let D : Subring C(X, A) := ⨅ x, R.comap (FunLike.evalRingHom C(X, A) x)
   have hD : IsBounded (D : Set C(X, A)) :=
-    hR.continuousMap.subset fun _ hg ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hg
+    Q.isBounded_ringOfDefinition.continuousMap.subset fun _ hg ↦
+      ContinuousMap.mem_iInf_comap_evalRingHom.mp hg
   apply hD.isPowerBounded_of_mem
   apply ContinuousMap.mem_iInf_comap_evalRingHom.mpr
   intro x
   obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
-  have h₁ : f x - f y ∈ R := (le_sup_left : S ≤ R) hxy
-  have h₂ : f y ∈ R := (le_sup_right : T ≤ R) (Subring.subset_closure ⟨y, hy, rfl⟩)
+  have h₁ : f x - f y ∈ R := P.le_adjoin (t.image f) hp hxy
+  have h₂ : f y ∈ R :=
+    P.mem_adjoin_of_mem (t.image f) hp (Finset.mem_image_of_mem f hy)
   simpa only [sub_add_cancel] using R.add_mem h₁ h₂
 
 /-- The Huber pair on `C(X, A)` for a compact Hausdorff space and a Tate pair `(A, A⁺)`.
