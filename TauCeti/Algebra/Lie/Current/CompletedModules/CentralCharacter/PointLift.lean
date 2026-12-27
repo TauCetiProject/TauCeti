@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Action
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Enveloping
 public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
-public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
+public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
 # Linear equivariant lifts of the affine character fibers

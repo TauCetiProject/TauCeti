@@ -101,6 +101,58 @@ lemma relativeDiscreteCentralCharacterModulesEquivalence_functor_map_hom
         (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom).map f.hom :=
   rfl
 
+/-- The inverse of the equivalence over the base ring is restriction of scalars along the inverse of
+the isomorphism `Λ ≃ R ⊗[k] Λ`. -/
+@[simp]
+lemma relativeDiscreteCentralCharacterModulesEquivalence_inverse_obj_obj
+    (M : (discreteCentralCharacterModules.{w} χ₀).FullSubcategory) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).inverse.obj M).obj =
+      (ModuleCat.restrictScalars ((AlgEquiv.ofBijective
+        (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ)
+          (Algebra.TensorProduct.includeRight_bijective hk)).toRingEquiv.symm :
+            R ⊗[k] Λ →+* Λ)).obj M.obj :=
+  rfl
+
+@[simp]
+lemma relativeDiscreteCentralCharacterModulesEquivalence_inverse_map_hom
+    {M N : (discreteCentralCharacterModules.{w} χ₀).FullSubcategory} (f : M ⟶ N) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).inverse.map f).hom =
+      (ModuleCat.restrictScalars ((AlgEquiv.ofBijective
+        (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ)
+          (Algebra.TensorProduct.includeRight_bijective hk)).toRingEquiv.symm :
+            R ⊗[k] Λ →+* Λ)).map f.hom :=
+  rfl
+
+-- Restriction of scalars keeps the underlying abelian group, so the unit and the counit are
+-- identity maps by definition. The four lemmas are not simp lemmas: `simp` first rewrites the
+-- objects in the types of the left-hand sides, by the lemmas on `functor` and `inverse` above.
+
+/-- The unit of the equivalence over the base ring is the identity on elements. -/
+lemma relativeDiscreteCentralCharacterModulesEquivalence_unitIso_hom_app_hom_hom
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).unitIso.hom.app M).hom.hom m = m :=
+  rfl
+
+/-- The inverse unit of the equivalence over the base ring is the identity on elements. -/
+lemma relativeDiscreteCentralCharacterModulesEquivalence_unitIso_inv_app_hom_hom
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).unitIso.inv.app M).hom.hom m = m :=
+  rfl
+
+/-- The counit of the equivalence over the base ring is the identity on elements. -/
+lemma relativeDiscreteCentralCharacterModulesEquivalence_counitIso_hom_app_hom_hom
+    (M : (discreteCentralCharacterModules.{w} χ₀).FullSubcategory) (m : M.obj) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).counitIso.hom.app M).hom.hom m =
+      m :=
+  rfl
+
+/-- The inverse counit of the equivalence over the base ring is the identity on elements. -/
+lemma relativeDiscreteCentralCharacterModulesEquivalence_counitIso_inv_app_hom_hom
+    (M : (discreteCentralCharacterModules.{w} χ₀).FullSubcategory) (m : M.obj) :
+    ((relativeDiscreteCentralCharacterModulesEquivalence hk hχ).counitIso.inv.app M).hom.hom m =
+      m :=
+  rfl
+
 /-- The equivalence of the relative character fiber over the base ring with the character fiber is
 `k`-linear. -/
 instance linear_relativeDiscreteCentralCharacterModulesEquivalence_functor :
@@ -213,7 +265,9 @@ variable (χ a hR ha hc hz hχ) in
 action of `H R` on `C_R(p)` prescribed by the family of relative character fibers is carried by
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence` to the twisting action on the discrete
 `Λ`-modules with central character `χ₀ p`. -/
-noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
+-- The body is exposed so that the component is definitionally the equivalence of the fibers, which
+-- the statements about the naturality isomorphisms and about `basePoint` require.
+@[expose] noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
     letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb (hχb p)
     Pseudofunctor.StrongTrans (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R p)
       (pseudofunctor (H.obj R) (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory) :=
@@ -235,7 +289,76 @@ lemma prescribedActionCharacterFamilyBasePoint_app_toFunctor (p : Γ.obj R)
         x).toFunctor =
       (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor :=
   -- The component is the composite of the identity functor with the equivalence.
-  (rfl)
+  rfl
+
+/-- The naturality isomorphisms of `TauCeti.prescribedActionCharacterFamilyBasePoint` are
+`r ⊗ m ↦ r • m`.
+
+Not a simp lemma: `simp` first rewrites the component in the types of the left-hand side, by
+`TauCeti.prescribedActionCharacterFamilyBasePoint_app_toFunctor`. -/
+lemma prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom_hom_tmul
+    (p : Γ.obj R) {x y : LocallyDiscrete (SingleObj (H.obj R))} (g : x ⟶ y)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) (r : F.obj R)
+    (m : M.obj) :
+    (((prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab p).naturality
+        g).hom.toNatTrans.app M).hom.hom
+      (twistedBaseChangeTmul a ((monoidInclusion (H := H) R p).map
+        (X := SingleObj.star _) (Y := SingleObj.star _) g.as).hom r m) =
+      ((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b).twistElem ⟨g.as⟩
+        (X := ((relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor.obj
+          M).obj) (r • m) := by
+  let := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R) (hz R)
+  let := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb (hχb p)
+  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
+    (hz R) hb (hχb p) hab
+  let E := (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor
+  -- The objects are values of functors only up to unfolding, so the formulas are applied as terms.
+  have h : ((prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab
+      p).naturality g).hom.toNatTrans.app M =
+        E.map ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).inv.app M) ≫
+          δₗ E (Discrete.mk g.as) M :=
+    (Pseudofunctor.StrongTrans.comp_naturality_hom_app
+      (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R p) (strongTrans (H.obj R) E) g
+        M).trans (congrArg (_ ≫ ·) (strongTrans_naturality_hom_toNatTrans_app (H.obj R) E g M))
+  rw [h]
+  exact (congrArg (δₗ E (Discrete.mk g.as) M).hom.hom
+    (prescribedActionCharacterFamilyIso_inv_app_hom_hom_tmul χ a hR ha hc hz hχ R p g.as M r
+      m)).trans (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_δₗ_hom_hom hk (hχ₀ p)
+        (hc R) (hR R) (hz R) hb (hχb p) hab ⟨g.as⟩ M (r • m))
+
+/-- The inverse naturality isomorphisms of `TauCeti.prescribedActionCharacterFamilyBasePoint` are
+`m ↦ 1 ⊗ m`.
+
+Not a simp lemma, for the same reason as
+`TauCeti.prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom_hom_tmul`. -/
+lemma prescribedActionCharacterFamilyBasePoint_naturality_inv_toNatTrans_app_hom_hom_twistElem
+    (p : Γ.obj R) {x y : LocallyDiscrete (SingleObj (H.obj R))} (g : x ⟶ y)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) (m : M.obj) :
+    (((prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab p).naturality
+        g).inv.toNatTrans.app M).hom.hom
+      (((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b).twistElem ⟨g.as⟩
+        (X := ((relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor.obj
+          M).obj) m) =
+      twistedBaseChangeTmul a ((monoidInclusion (H := H) R p).map
+        (X := SingleObj.star _) (Y := SingleObj.star _) g.as).hom 1 m := by
+  let := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R) (hz R)
+  let := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb (hχb p)
+  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
+    (hz R) hb (hχb p) hab
+  let E := (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor
+  -- As above.
+  have h : ((prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab
+      p).naturality g).inv.toNatTrans.app M = μₗ E (Discrete.mk g.as) M ≫
+        E.map ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M) :=
+    (Pseudofunctor.StrongTrans.comp_naturality_inv_app
+      (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R p) (strongTrans (H.obj R) E) g
+        M).trans (congrArg (· ≫ _) (strongTrans_naturality_inv_toNatTrans_app (H.obj R) E g M))
+  rw [h]
+  exact (congrArg
+    ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M).hom.hom
+      (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom hk (hχ₀ p) (hc R)
+        (hR R) (hz R) hb (hχb p) hab ⟨g.as⟩ M m)).trans
+      (prescribedActionCharacterFamilyIso_hom_app_hom_hom_twistElem χ a hR ha hc hz hχ R p g.as M m)
 
 namespace RelativeEquivariantLift
 
@@ -253,6 +376,14 @@ noncomputable def basePoint :
   (L.lift R).mapActions
     (prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab) fun p ↦
     (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).isEquivalence_functor
+
+/-- The value over the base ring is the lift over `R` with its fiber comparisons followed by
+`TauCeti.prescribedActionCharacterFamilyBasePoint`. -/
+lemma basePoint_eq_mapActions :
+    L.basePoint hk hχ₀ hb hχb hab = (L.lift R).mapActions
+      (prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hχb hab) fun p ↦
+      (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).isEquivalence_functor :=
+  (rfl)
 
 /-- The transport functors of the value over the base ring are those of the relative lift over `R`,
 under the equivalences of the fibers. -/
