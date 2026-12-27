@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.BlockHankel
 import TauCeti.LinearAlgebra.Matrix.Control.Observability
-import TauCeti.LinearAlgebra.Matrix.InnerInverse
-import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 /-!
@@ -18,11 +16,21 @@ A prefix of `2 * n` matrices determines at most one Markov sequence realizable i
 `n` states. To construct it, consider the block Hankel matrix `H` with `n` block rows and
 columns. Suppose neither the next block row nor the next block column increases the rank.
 
-Write an inner inverse as `S * L` through the desired state space and compress the shifted
+Choose a state dimension `r` with `H.rank ≤ r ≤ n`. Only uniqueness needs the upper bound:
+`TauCeti.exists_prefix_of_rank_stable` constructs a realization for every `r ≥ H.rank`.
+Write an inner inverse as `S * L` through the `r` states and compress the shifted
 Hankel matrix `H'` to `A = L * H' * S`. Rank stability ensures the same inner inverse works
 across the two extended rectangles. Thus multiplying by `A` advances the compressed block
 rows on the right and the compressed block columns on the left. Their products recover the
 whole prefix, without using the unknown block at position `(n, n)`.
+
+## Main results
+
+* `TauCeti.markov_eq_of_forall_lt_add`: compare two realizations over a commutative ring
+  one input column at a time, with no finiteness assumption on the input or output type.
+* `TauCeti.exists_prefix_of_rank_stable`: realize the prefix over a field.
+* `TauCeti.existsUnique_of_rank_blockHankelMatrix`: extend the prefix uniquely as a sequence
+  realizable on `r` states.
 
 ## References
 
@@ -32,23 +40,21 @@ whole prefix, without using the unknown block at position `(n, n)`.
 
 public section
 
-open TauCeti
+open Matrix
 
-namespace Matrix
+namespace TauCeti
 
-variable {K m p : Type*} [Field K] [Fintype m]
+variable {K m p : Type*}
 
-omit [Fintype m] in
 /-- Two matrix sequences realized on `n₁` and `n₂` states agree if their first `n₁ + n₂`
 terms do. Apply finite observability to the block-diagonal system realizing the difference. -/
-theorem markov_eq_of_forall_lt_add [Finite m] {M₁ M₂ : ℕ → Matrix p m K} {n₁ n₂ : ℕ}
+theorem markov_eq_of_forall_lt_add [CommRing K] {M₁ M₂ : ℕ → Matrix p m K} {n₁ n₂ : ℕ}
     (h₁ : ∃ (A : Matrix (Fin n₁) (Fin n₁) K) (B : Matrix (Fin n₁) m K)
       (C : Matrix p (Fin n₁) K), ∀ k : ℕ, C * A ^ k * B = M₁ k)
     (h₂ : ∃ (A : Matrix (Fin n₂) (Fin n₂) K) (B : Matrix (Fin n₂) m K)
       (C : Matrix p (Fin n₂) K), ∀ k : ℕ, C * A ^ k * B = M₂ k)
     (h : ∀ k < n₁ + n₂, M₁ k = M₂ k) : M₁ = M₂ := by
   classical
-  let := Fintype.ofFinite m
   obtain ⟨A₁, B₁, C₁, e₁⟩ := h₁
   obtain ⟨A₂, B₂, C₂, e₂⟩ := h₂
   set A := fromBlocks A₁ 0 0 A₂
@@ -57,38 +63,17 @@ theorem markov_eq_of_forall_lt_add [Finite m] {M₁ M₂ : ℕ → Matrix p m K}
   have hk : ∀ k, C * A ^ k * B = M₁ k - M₂ k := fun k => by
     simp [A, B, C, fromBlocks_diagonal_pow, fromCols_mul_fromBlocks, fromCols_mul_fromRows,
       ← e₁ k, ← e₂ k, sub_eq_add_neg]
-  have hmem : ∀ v, B *ᵥ v ∈ unobservableSubspace A C := fun v => by
+  have hmem (j : m) : B.col j ∈ unobservableSubspace A C := by
     rw [unobservableSubspace_eq_iInf_fin_card, Submodule.mem_iInf]
     intro k
-    simp only [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec, hk]
-    rw [h k (by simpa using k.isLt), sub_self, zero_mulVec]
+    rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hk,
+      h k (by simpa using k.isLt), sub_self, col_zero, Pi.zero_apply]
   funext k
   rw [← sub_eq_zero, ← hk]
-  refine ext_of_mulVec_single fun j => ?_
-  rw [← mulVec_mulVec, (mem_unobservableSubspace.1 (hmem _)) k, zero_mulVec]
+  refine col_injective <| funext fun j ↦ ?_
+  rw [col_mul_eq_mulVec_col, (mem_unobservableSubspace.1 (hmem j)) k, col_zero, Pi.zero_apply]
 
-private theorem mul_eq_of_rank_rows {q : Type*} [Fintype q]
-    {Y : Matrix p m K} {f : q → p} {H : Matrix q m K} {Z : Matrix m q K}
-    (h : Y.submatrix f id = H) (hr : H.rank = Y.rank) (hz : H * Z * H = H) :
-    Y * Z * H = Y := by
-  classical
-  have hk : LinearMap.ker H.mulVecLin = LinearMap.ker Y.mulVecLin := by
-    subst H
-    exact ker_mulVecLin_submatrix_eq_of_rank_eq hr
-  have hzero : Y * (1 - Z * H) = 0 :=
-    mul_eq_zero_iff_range_mulVecLin_le_ker.mpr
-      ((range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hz).trans hk).le
-  rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, sub_eq_zero] at hzero
-  exact hzero.symm
-
-variable [Fintype p] {n r : ℕ} {D : ℕ → Matrix p m K}
-
-private theorem exists_inner_factors {H : Matrix p m K} (hr : H.rank ≤ r) :
-    ∃ (S : Matrix m (Fin r) K) (L : Matrix (Fin r) p K), H * (S * L) * H = H := by
-  obtain ⟨G, hG⟩ := H.exists_mul_mul_eq_self
-  obtain ⟨U, L, hL⟩ := H.exists_mul_mul_eq_self_of_rank_le hr
-  exact ⟨G * U, L, by rw [Matrix.mul_assoc H, Matrix.mul_assoc (G * U),
-    Matrix.mul_assoc G, ← Matrix.mul_assoc U, hL, ← Matrix.mul_assoc, hG]⟩
+variable [Field K] [Fintype m] [Fintype p] {n r : ℕ} {D : ℕ → Matrix p m K}
 
 private def sampleRow (D : ℕ → Matrix p m K) (n i : ℕ) : Matrix p (Fin n × m) K :=
   of fun a y => D (i + y.1) a y.2
@@ -104,14 +89,14 @@ private theorem sampleRow_mul_mul_sampleCol
     {i j : ℕ} (h : i ≤ n ∧ j < n ∨ i < n ∧ j ≤ n) :
     sampleRow D n i * Z * sampleCol D n j = D (i + j) := by
   rcases h with ⟨hi, hj⟩ | ⟨hi, hj⟩
-  · have e := mul_eq_of_rank_rows (Y := blockHankelMatrix D (n + 1) n)
+  · have e := (blockHankelMatrix D (n + 1) n).mul_mul_eq_self_of_rank_submatrix_eq
       (H := blockHankelMatrix D n n) (f := fun x => (x.1.castSucc, x.2))
       (by ext ⟨i, a⟩ ⟨j, b⟩; simp) hr.symm hz
     ext a b
     simpa only [sampleRow, sampleCol, of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
       blockHankelMatrix_apply] using
       congrFun (congrFun e (⟨i, Nat.lt_succ_of_le hi⟩, a)) (⟨j, hj⟩, b)
-  · have ht := mul_eq_of_rank_rows (Y := (blockHankelMatrix D n (n + 1))ᵀ)
+  · have ht := ((blockHankelMatrix D n (n + 1))ᵀ).mul_mul_eq_self_of_rank_submatrix_eq
       (H := (blockHankelMatrix D n n)ᵀ) (Z := Zᵀ) (f := fun y => (y.1.castSucc, y.2))
       (by ext ⟨i, a⟩ ⟨j, b⟩; simp [add_comm])
       (by rw [rank_transpose, rank_transpose, hc])
@@ -125,7 +110,10 @@ private theorem sampleRow_mul_mul_sampleCol
       congrFun (congrFun e (⟨i, hi⟩, a)) (⟨j, Nat.lt_succ_of_le hj⟩, b)
 
 omit [Fintype m] [Fintype p] in
-private theorem exists_prefix_of_rank_stable [Finite m] [Finite p]
+/-- A rank-stable block Hankel prefix has a realization on any number `r` of states at
+least as large as the rank. The bound `r ≤ n` is needed only for uniqueness of the
+infinite sequence. -/
+theorem exists_prefix_of_rank_stable [Finite m] [Finite p]
     (hr : (blockHankelMatrix D (n + 1) n).rank = (blockHankelMatrix D n n).rank)
     (hc : (blockHankelMatrix D n (n + 1)).rank = (blockHankelMatrix D n n).rank)
     (hd : (blockHankelMatrix D n n).rank ≤ r) :
@@ -134,7 +122,8 @@ private theorem exists_prefix_of_rank_stable [Finite m] [Finite p]
   classical
   let := Fintype.ofFinite m
   let := Fintype.ofFinite p
-  obtain ⟨S, L, hz⟩ := exists_inner_factors hd
+  obtain ⟨S, L, hz⟩ :=
+    (blockHankelMatrix D n n).exists_innerInverse_factorization_of_rank_le hd
   let T := blockHankelMatrix (fun k => D (k + 1)) n n
   let A := L * T * S
   have hrow (i : ℕ) (hi : i < n) :
@@ -188,4 +177,4 @@ theorem existsUnique_of_rank_blockHankelMatrix [Finite m] [Finite p]
   exact markov_eq_of_forall_lt_add (n₂ := r) h ⟨A, B, C, fun _ => rfl⟩
     fun k hk => (hM k (by omega)).trans (he k (by omega)).symm
 
-end Matrix
+end TauCeti
