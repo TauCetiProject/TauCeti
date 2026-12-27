@@ -48,6 +48,8 @@ topology is the native matrix topology.
 * `Matrix.PosDef.rpow_eq_exp_smul_cfc_log`: `P ^ s = exp (s • log P)` for positive definite `P`.
 * `Matrix.contDiffOn_cfc_log`, `Matrix.contDiffOn_rpow`, `Matrix.contDiffOn_sqrt`: the logarithm,
   every real power and the square root are `C^n` on the positive definite matrices.
+* `Matrix.differentiableAt_cfc_log_comp`: the logarithm of a positive definite path is
+  differentiable wherever the path is.
 
 ## References
 
@@ -60,7 +62,7 @@ public section
 noncomputable section
 
 open NormedSpace
-open scoped ContDiff ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+open scoped ContDiff ComplexOrder MatrixOrder Matrix.Norms.L2Operator Topology
 
 namespace Matrix
 
@@ -202,6 +204,17 @@ theorem contDiffOn_cfc_log {k : ℕ∞ω} :
   -- the scoped Euclidean operator norm, so `h` is the goal once `CFC.log` is unfolded.
   unfold CFC.log at h
   exact h
+
+/-- **Chain rule for the matrix logarithm**: the logarithm of a path that is differentiable at
+`t` and positive definite near `t` is differentiable at `t`. -/
+theorem differentiableAt_cfc_log_comp {γ : ℝ → Matrix n n 𝕜} {t : ℝ}
+    (hγ : DifferentiableAt ℝ γ t) (hpos : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
+    DifferentiableAt ℝ (fun s ↦ cfc Real.log (γ s)) t := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  have hlog := ((contDiffOn_cfc_log (n := n) (𝕜 := 𝕜) (k := 1)).restrict_scalars ℝ)
+    |>.differentiableOn one_ne_zero (γ t) hpos.self_of_nhds
+  exact (hlog.hasFDerivWithinAt.comp_hasDerivWithinAt t hγ.hasDerivAt.hasDerivWithinAt
+    (fun _ hs ↦ hs) |>.hasDerivAt hpos).differentiableAt
 
 /-- A real power of a positive definite matrix is the exponential of its rescaled logarithm. -/
 theorem PosDef.rpow_eq_exp_smul_cfc_log {P : Matrix n n 𝕜} (hP : P.PosDef) (s : ℝ) :

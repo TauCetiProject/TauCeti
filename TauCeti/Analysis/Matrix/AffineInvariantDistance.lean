@@ -18,6 +18,7 @@ import Mathlib.Analysis.Convex.StrictConvexBetween
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
@@ -77,8 +78,9 @@ invariant speed, `∫₀¹ ‖γ^(-1/2) γ' γ^(-1/2)‖_F dt` (`Matrix.pathLeng
 infinitesimal bound, `log γ` moves at Frobenius speed at most the invariant speed of `γ`, so
 `‖log γ(1) - log γ(0)‖_F ≤ pathLength γ`
 (`Matrix.frobenius_norm_cfc_log_sub_cfc_log_le_pathLength`). Along the geodesic `t ↦ A #ₜ B` the
-invariant speed is constantly `δ(A, B)`, so its length is `δ(A, B)` (`Matrix.pathLength_wgm`), and
-the bound along it is the **exponential metric increasing property**
+invariant speed is constantly `δ(A, B)` (its derivative is `Matrix.hasDerivAt_wgm`), so its length
+is `δ(A, B)` (`Matrix.pathLength_wgm`), and the bound along it is the **exponential metric
+increasing property**
 `‖log A - log B‖_F ≤ δ(A, B)` (`Matrix.frobenius_norm_cfc_log_sub_cfc_log_le_riemDist`). Since the
 Frobenius norm comes from an inner product, it is strictly convex, and this inequality forces
 uniqueness of the geodesic: a positive definite `X` with `δ(A, X) = t δ(A, B)` and
@@ -87,7 +89,7 @@ uniqueness of the geodesic: a positive definite `X` with `δ(A, X) = t δ(A, B)`
 ## Length minimization and the metric axioms
 
 The invariant speed, and hence path length, is unchanged by a congruence `γ ↦ Xᴴ γ X` with `X`
-invertible (`Matrix.PosDef.frobenius_norm_inv_sqrt_conjTranspose_mul_mul`,
+invertible (`Matrix.frobenius_norm_inv_sqrt_conjTranspose_mul_mul`,
 `Matrix.pathLength_conjTranspose_mul_mul`): `(XᴴPX)^(-1/2) Xᴴ P^(1/2)` is unitary. Moving the
 starting point to `1` by a congruence, the logarithm bound gives that every path from `A` to `B`
 has length at least `δ(A, B)` (`Matrix.riemDist_le_pathLength`, and
@@ -344,17 +346,17 @@ theorem pathLength_def (γ : ℝ → Matrix n n 𝕜) :
     pathLength γ = ∫ t in (0 : ℝ)..1, ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ :=
   (rfl)
 
-/-- The logarithm of a path that is differentiable at `t` and positive definite near `t` is
-differentiable at `t`. -/
-private theorem differentiableAt_cfc_log_comp {γ : ℝ → Matrix n n 𝕜} {t : ℝ}
-    (hγ : DifferentiableAt ℝ γ t) (hpos : ∀ᶠ s in 𝓝 t, (γ s).PosDef) :
-    DifferentiableAt ℝ (fun s ↦ cfc Real.log (γ s)) t := by
-  open scoped Matrix.Norms.L2Operator in
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hlog := ((contDiffOn_cfc_log (n := n) (𝕜 := 𝕜) (k := 1)).restrict_scalars ℝ)
-    |>.differentiableOn one_ne_zero (γ t) hpos.self_of_nhds
-  exact (hlog.hasFDerivWithinAt.comp_hasDerivWithinAt t hγ.hasDerivAt.hasDerivWithinAt
-    (fun _ hs ↦ hs) |>.hasDerivAt hpos).differentiableAt
+/-- Path length is nonnegative. -/
+theorem pathLength_nonneg (γ : ℝ → Matrix n n 𝕜) : 0 ≤ pathLength γ :=
+  intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
+
+/-- A constant path has length `0`. -/
+@[simp]
+theorem pathLength_const (A : Matrix n n 𝕜) : pathLength (fun _ ↦ A) = 0 := by
+  -- `simp` does not see through the Frobenius instances here, so `deriv_const` is applied by hand.
+  have h (t : ℝ) : deriv (fun _ : ℝ ↦ A) t = 0 := deriv_const t A
+  simp only [pathLength_def, h, Matrix.mul_zero, Matrix.zero_mul, norm_zero,
+    intervalIntegral.integral_zero]
 
 /-- Along a path `γ` that is differentiable at `t` and positive definite near `t`, the logarithm
 moves at Frobenius speed at most the invariant speed `‖γ(t)^(-1/2) γ'(t) γ(t)^(-1/2)‖_F`. -/
@@ -375,9 +377,9 @@ private theorem norm_deriv_cfc_log_comp_le {γ : ℝ → Matrix n n 𝕜} {t : �
   have h := (hηH t).frobenius_norm_le_frobenius_norm_cfc_mul_mul_cfc_of_hasDerivAt_exp hη'H hη hexp
   rwa [← (hηH t).inv_sqrt_exp, hpos.self_of_nhds.exp_cfc_log] at h
 
-/-- **The logarithm does not increase path length**: for a path `γ` of positive definite
-matrices that is continuous on `[0, 1]`, differentiable on `(0, 1)` and has integrable invariant
-speed, `‖log γ(1) - log γ(0)‖_F ≤ pathLength γ`. -/
+/-- **The logarithm moves its endpoints by at most the path length**: for a path `γ` of positive
+definite matrices that is continuous on `[0, 1]`, differentiable on `(0, 1)` and has integrable
+invariant speed, `‖log γ(1) - log γ(0)‖_F ≤ pathLength γ`. -/
 theorem frobenius_norm_cfc_log_sub_cfc_log_le_pathLength {γ : ℝ → Matrix n n 𝕜}
     (hcont : ContinuousOn γ (Icc 0 1)) (hdiff : DifferentiableOn ℝ γ (Ioo 0 1))
     (hpos : ∀ t ∈ Icc (0 : ℝ) 1, (γ t).PosDef)
@@ -395,44 +397,71 @@ theorem frobenius_norm_cfc_log_sub_cfc_log_le_pathLength {γ : ℝ → Matrix n 
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact (contDiffOn_cfc_log (n := n) (𝕜 := 𝕜) (k := 0)).continuousOn.comp hcont hpos
 
+/-- **Congruence invariance of the invariant speed**: for invertible `X` and any `P` and `Y`,
+`‖(XᴴPX)^(-1/2) (XᴴYX) (XᴴPX)^(-1/2)‖_F = ‖P^(-1/2) Y P^(-1/2)‖_F`. Off the positive definite
+`P` both sides are `0`, as the inverse square roots are the junk value `0`. -/
+theorem frobenius_norm_inv_sqrt_conjTranspose_mul_mul {P X : Matrix n n 𝕜} (hX : IsUnit X)
+    (Y : Matrix n n 𝕜) :
+    ‖(CFC.sqrt (Xᴴ * P * X))⁻¹ * (Xᴴ * Y * X) * (CFC.sqrt (Xᴴ * P * X))⁻¹‖ =
+      ‖(CFC.sqrt P)⁻¹ * Y * (CFC.sqrt P)⁻¹‖ := by
+  by_cases hP : P.PosDef
+  swap
+  · have hQ : ¬(Xᴴ * P * X).PosDef := by
+      rwa [← star_eq_conjTranspose, Matrix.IsUnit.posDef_star_left_conjugate_iff hX]
+    simp only [inv_sqrt_eq_zero_of_not_posDef hP, inv_sqrt_eq_zero_of_not_posDef hQ,
+      Matrix.mul_zero, Matrix.zero_mul]
+  have hQ : (Xᴴ * P * X).PosDef := hP.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hX)
+  have hRQR : (CFC.sqrt (Xᴴ * P * X))⁻¹ * (Xᴴ * P * X) * (CFC.sqrt (Xᴴ * P * X))⁻¹ = 1 := by
+    simpa only [(isHermitian_inv_sqrt (Xᴴ * P * X)).eq] using
+      hQ.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
+  set R := (CFC.sqrt (Xᴴ * P * X))⁻¹
+  set S := CFC.sqrt P
+  have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hP.isStrictlyPositive.sqrt P)
+  have hdet := (isUnit_iff_isUnit_det S).1 hS.isUnit
+  have hR : R.IsHermitian := isHermitian_inv_sqrt _
+  -- `W = S X R` is unitary, since `Wᴴ W = R (Xᴴ P X) R = 1`, and it conjugates one side into the
+  -- other.
+  set W := S * X * R
+  have hWh : Wᴴ = R * Xᴴ * S := by
+    simp only [W, conjTranspose_mul, hR.eq, hS.isHermitian.eq, Matrix.mul_assoc]
+  have hW : W ∈ unitaryGroup n 𝕜 := by
+    rw [mem_unitaryGroup_iff', star_eq_conjTranspose, hWh]
+    calc R * Xᴴ * S * (S * X * R) = R * (Xᴴ * (S * S) * X) * R := by simp only [Matrix.mul_assoc]
+      _ = 1 := by rw [CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg, hRQR]
+  have heq : R * (Xᴴ * Y * X) * R = Wᴴ * (S⁻¹ * Y * S⁻¹) * W := by
+    rw [hWh]
+    calc R * (Xᴴ * Y * X) * R = R * Xᴴ * (S * S⁻¹) * Y * (S⁻¹ * S) * X * R := by
+          rw [mul_nonsing_inv _ hdet, nonsing_inv_mul _ hdet]
+          simp only [Matrix.mul_one, Matrix.mul_assoc]
+      _ = R * Xᴴ * S * (S⁻¹ * Y * S⁻¹) * (S * X * R) := by simp only [Matrix.mul_assoc]
+  rw [heq, frobenius_norm_conj_unitary W _ hW]
+
 /-- The invariant speed of `t ↦ S e^(t L) S` at time `t` is `‖L‖_F`. -/
 private theorem frobenius_norm_inv_sqrt_mul_mul_exp_smul_mul_mul_inv_sqrt {S L : Matrix n n 𝕜}
-    (hS : S.IsHermitian) (hL : L.IsHermitian) (t : ℝ) (hpos : (S * exp (t • L) * S).PosDef) :
+    (hS : S.IsHermitian) (hSu : IsUnit S) (hL : L.IsHermitian) (t : ℝ) :
     ‖(CFC.sqrt (S * exp (t • L) * S))⁻¹ * (S * (exp (t • L) * L) * S) *
       (CFC.sqrt (S * exp (t • L) * S))⁻¹‖ = ‖L‖ := by
-  have h : (CFC.sqrt (S * exp (t • L) * S))⁻¹ * (S * exp (t • L) * S) *
-      (CFC.sqrt (S * exp (t • L) * S))⁻¹ = 1 := by
-    simpa only [(isHermitian_inv_sqrt (S * exp (t • L) * S)).eq] using
-      hpos.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
-  set R := (CFC.sqrt (S * exp (t • L) * S))⁻¹
-  have hR : R.IsHermitian := isHermitian_inv_sqrt _
-  have hcL (c : ℝ) : (c • L).IsHermitian :=
-    isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all c).smul hL.isSelfAdjoint)
-  -- With `F = e^((t/2) L)`, the matrix `U = R S F` is unitary and the speed is `‖U L Uᴴ‖_F`.
+  -- With `F = e^((t/2) L)`, both matrices are congruences by `F S`, of `1` and of `L`.
+  have hcL : ((t / 2) • L).IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all _).smul hL.isSelfAdjoint)
   set F := exp ((t / 2) • L)
   have hFF : F * F = exp (t • L) := by
     rw [← Matrix.exp_add_of_commute _ _ (Commute.refl _), ← add_smul, add_halves]
-  have hLF : L * F = F * L :=
-    ((hcL (t / 2)).commute_exp_iff.2 ((Commute.refl L).smul_right _)).eq
-  have hF : F.IsHermitian := (hcL (t / 2)).posDef_exp.isHermitian
-  set U := R * S * F
-  have hUstar : star U = F * S * R := by
-    simp only [U, star_mul, star_eq_conjTranspose, hR.eq, hS.eq, hF.eq, Matrix.mul_assoc]
-  have hU : U ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff, hUstar]
-    calc R * S * F * (F * S * R) = R * (S * (F * F) * S) * R := by simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hFF, h]
-  have heq : R * (S * (exp (t • L) * L) * S) * R = U * L * star U := by
-    rw [hUstar, ← hFF]
-    calc R * (S * (F * F * L) * S) * R = R * S * F * (F * L) * S * R := by
-          simp only [Matrix.mul_assoc]
-      _ = U * L * (F * S * R) := by rw [← hLF]; simp only [U, Matrix.mul_assoc]
-  rw [heq, star_eq_conjTranspose]
-  exact UnitaryGroup.frobenius_norm_conj ⟨U, hU⟩ L
+  have hLF : L * F = F * L := (hcL.commute_exp_iff.2 ((Commute.refl L).smul_right _)).eq
+  have hXh : (F * S)ᴴ = S * F := by rw [conjTranspose_mul, hS.eq, hcL.posDef_exp.isHermitian.eq]
+  have h1 : S * exp (t • L) * S = (F * S)ᴴ * 1 * (F * S) := by
+    rw [hXh, Matrix.mul_one, ← hFF]
+    simp only [Matrix.mul_assoc]
+  have hL' : S * (exp (t • L) * L) * S = (F * S)ᴴ * L * (F * S) := by
+    rw [hXh, ← hFF]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc L F S, hLF, Matrix.mul_assoc]
+  rw [h1, hL', frobenius_norm_inv_sqrt_conjTranspose_mul_mul ((Matrix.isUnit_exp _).mul hSu),
+    CFC.sqrt_one, inv_one, Matrix.one_mul, Matrix.mul_one]
 
 /-- The weighted geometric means `A #ₜ B` are `S e^(t L) S` with `S = A^(1/2)` and
 `L = log (A^(-1/2) B A^(-1/2))`. -/
-private theorem wgm_eq_sqrt_mul_exp_smul_mul_sqrt {A B : Matrix n n 𝕜} (hA : A.PosDef)
+theorem wgm_eq_sqrt_mul_exp_smul_mul_sqrt {A B : Matrix n n 𝕜} (hA : A.PosDef)
     (hB : B.PosDef) (t : ℝ) :
     TauCeti.wgm t A B = CFC.sqrt A *
       exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A := by
@@ -442,7 +471,7 @@ private theorem wgm_eq_sqrt_mul_exp_smul_mul_sqrt {A B : Matrix n n 𝕜} (hA : 
 
 /-- The derivative of `t ↦ A #ₜ B` is `S e^(t L) L S`, with `S` and `L` as in
 `wgm_eq_sqrt_mul_exp_smul_mul_sqrt`. -/
-private theorem hasDerivAt_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+theorem hasDerivAt_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
     HasDerivAt (fun s ↦ TauCeti.wgm s A B) (CFC.sqrt A *
       (exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) *
         cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A) t := by
@@ -454,13 +483,11 @@ private theorem frobenius_norm_inv_sqrt_wgm_mul_deriv_wgm_mul_inv_sqrt_wgm {A B 
     (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
     ‖(CFC.sqrt (TauCeti.wgm t A B))⁻¹ * deriv (fun s ↦ TauCeti.wgm s A B) t *
       (CFC.sqrt (TauCeti.wgm t A B))⁻¹‖ = riemDist A B := by
-  have hpos := isStrictlyPositive_iff_posDef.1
-    (TauCeti.isStrictlyPositive_wgm t hA.isStrictlyPositive hB.isStrictlyPositive)
-  rw [wgm_eq_sqrt_mul_exp_smul_mul_sqrt hA hB] at hpos
   rw [(hasDerivAt_wgm hA hB t).deriv, wgm_eq_sqrt_mul_exp_smul_mul_sqrt hA hB]
   exact frobenius_norm_inv_sqrt_mul_mul_exp_smul_mul_mul_inv_sqrt
     (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian
-    (isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)) t hpos
+    ((isUnit_iff_isUnit_det _).2 hA.isUnit_det_sqrt)
+    (isHermitian_iff_isSelfAdjoint.2 (cfc_predicate _ _)) t
 
 /-- **The length of the geodesic**: the path `t ↦ A #ₜ B` has length `δ(A, B)`. -/
 theorem pathLength_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
@@ -531,67 +558,14 @@ theorem eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul {A B X : Matrix n n 𝕜} (
 
 /-! ### Length minimization and the metric axioms -/
 
-/-- **Congruence invariance of the invariant speed**: for invertible `X` and any `P` and `Y`,
-`‖(XᴴPX)^(-1/2) (XᴴYX) (XᴴPX)^(-1/2)‖_F = ‖P^(-1/2) Y P^(-1/2)‖_F`. Off the positive definite
-`P` both sides are `0`, as the inverse square roots are the junk value `0`. -/
-theorem frobenius_norm_inv_sqrt_conjTranspose_mul_mul {P X : Matrix n n 𝕜} (hX : IsUnit X)
-    (Y : Matrix n n 𝕜) :
-    ‖(CFC.sqrt (Xᴴ * P * X))⁻¹ * (Xᴴ * Y * X) * (CFC.sqrt (Xᴴ * P * X))⁻¹‖ =
-      ‖(CFC.sqrt P)⁻¹ * Y * (CFC.sqrt P)⁻¹‖ := by
-  by_cases hP : P.PosDef
-  swap
-  · have hQ : ¬(Xᴴ * P * X).PosDef := by
-      rwa [← star_eq_conjTranspose, Matrix.IsUnit.posDef_star_left_conjugate_iff hX]
-    simp only [inv_sqrt_eq_zero_of_not_posDef hP, inv_sqrt_eq_zero_of_not_posDef hQ,
-      Matrix.mul_zero, Matrix.zero_mul]
-  have hQ : (Xᴴ * P * X).PosDef := hP.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hX)
-  have hRQR : (CFC.sqrt (Xᴴ * P * X))⁻¹ * (Xᴴ * P * X) * (CFC.sqrt (Xᴴ * P * X))⁻¹ = 1 := by
-    simpa only [(isHermitian_inv_sqrt (Xᴴ * P * X)).eq] using
-      hQ.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
-  set R := (CFC.sqrt (Xᴴ * P * X))⁻¹
-  set S := CFC.sqrt P
-  have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hP.isStrictlyPositive.sqrt P)
-  have hdet := (isUnit_iff_isUnit_det S).1 hS.isUnit
-  have hR : R.IsHermitian := isHermitian_inv_sqrt _
-  -- `W = S X R` is unitary, since `Wᴴ W = R (Xᴴ P X) R = 1`, and it conjugates one side into the
-  -- other.
-  set W := S * X * R
-  have hWh : Wᴴ = R * Xᴴ * S := by
-    simp only [W, conjTranspose_mul, hR.eq, hS.isHermitian.eq, Matrix.mul_assoc]
-  have hW : W ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff', star_eq_conjTranspose, hWh]
-    calc R * Xᴴ * S * (S * X * R) = R * (Xᴴ * (S * S) * X) * R := by simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg, hRQR]
-  have heq : R * (Xᴴ * Y * X) * R = Wᴴ * (S⁻¹ * Y * S⁻¹) * W := by
-    rw [hWh]
-    calc R * (Xᴴ * Y * X) * R = R * Xᴴ * (S * S⁻¹) * Y * (S⁻¹ * S) * X * R := by
-          rw [mul_nonsing_inv _ hdet, nonsing_inv_mul _ hdet]
-          simp only [Matrix.mul_one, Matrix.mul_assoc]
-      _ = R * Xᴴ * S * (S⁻¹ * Y * S⁻¹) * (S * X * R) := by simp only [Matrix.mul_assoc]
-  rw [heq, frobenius_norm_conj_unitary W _ hW]
-
-/-- Congruence by an invertible matrix commutes with `deriv`, also where the path is not
-differentiable. -/
-private theorem deriv_conjTranspose_mul_mul {γ : ℝ → Matrix n n 𝕜} {X : Matrix n n 𝕜}
-    (hX : IsUnit X) (t : ℝ) : deriv (fun s ↦ Xᴴ * γ s * X) t = Xᴴ * deriv γ t * X := by
-  by_cases h : DifferentiableAt ℝ γ t
-  · exact ((h.hasDerivAt.const_mul Xᴴ).mul_const X).deriv
-  rw [deriv_zero_of_not_differentiableAt h, Matrix.mul_zero, Matrix.zero_mul]
-  refine deriv_zero_of_not_differentiableAt fun h' ↦ h ?_
-  -- Otherwise `γ = Xᴴ⁻¹ (Xᴴ γ X) X⁻¹` would be differentiable at `t`.
-  have hdet := (isUnit_iff_isUnit_det X).1 hX
-  have hdet' : IsUnit Xᴴ.det := (isUnit_iff_isUnit_det _).1 ((isUnit_conjTranspose X).2 hX)
-  refine ((h'.const_mul Xᴴ⁻¹).mul_const X⁻¹).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun s ↦ ?_)
-  simp only [← Matrix.mul_assoc, nonsing_inv_mul _ hdet', Matrix.one_mul]
-  rw [Matrix.mul_assoc, mul_nonsing_inv _ hdet, Matrix.mul_one]
-
 /-- The invariant speed of the congruence `Xᴴ γ X` by an invertible `X` is that of `γ`. -/
 private theorem frobenius_norm_speed_conjTranspose_mul_mul {γ : ℝ → Matrix n n 𝕜}
     {X : Matrix n n 𝕜} (hX : IsUnit X) (t : ℝ) :
     ‖(CFC.sqrt (Xᴴ * γ t * X))⁻¹ * deriv (fun s ↦ Xᴴ * γ s * X) t *
       (CFC.sqrt (Xᴴ * γ t * X))⁻¹‖ = ‖(CFC.sqrt (γ t))⁻¹ * deriv γ t * (CFC.sqrt (γ t))⁻¹‖ := by
-  rw [deriv_conjTranspose_mul_mul hX, frobenius_norm_inv_sqrt_conjTranspose_mul_mul hX]
+  rw [show deriv (fun s ↦ Xᴴ * γ s * X) t = Xᴴ * deriv γ t * X from
+    TauCeti.deriv_const_mul_mul_const_of_isUnit ((isUnit_conjTranspose X).2 hX) hX t,
+    frobenius_norm_inv_sqrt_conjTranspose_mul_mul hX]
 
 /-- **Congruence invariance of path length**: `pathLength (Xᴴ γ X) = pathLength γ` for an
 invertible `X`. -/
