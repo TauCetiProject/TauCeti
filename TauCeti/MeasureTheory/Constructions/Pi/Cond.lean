@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.ConditionalProbability
+import Mathlib.MeasureTheory.Integral.Marginal
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.ConditionalProbability
@@ -29,6 +30,8 @@ that preserve the event, and the masses of points.
 * `MeasureTheory.Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi`: for a σ-finite measure `μ`,
   `μ S ≠ ∞`, and a set `B ⊆ univ.pi fun _ ↦ S`, the product measure of `B` under `μ`
   equals `μ S ^ card ι` times its product measure under `μ[|S]`.
+* `MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval`: the integral over a box of a function of
+  one coordinate.
 * `MeasureTheory.Measure.pi_inter_setOf_forall_mem_iff_eq_mul`: for an event `A` that does not
   depend on the coordinates in `T`, the product measure of `A` together with the configuration
   "the coordinates outside `S` are exactly those in `T`" is the measure of the configuration
@@ -101,6 +104,32 @@ theorem pi_eq_pow_mul_pi_cond_of_subset_univ_pi (μ : Measure α) [SigmaFinite �
     _ = μ S ^ Fintype.card ι * Measure.pi (fun _ : ι ↦ μ[|S]) B := by
         rw [Measure.restrict_pi_pi, pi_restrict_eq_pow_smul_pi_cond μ S hμS, smul_apply,
           smul_eq_mul]
+
+/-- The integral over the box `univ.pi s` of a function of the coordinate `i` is its integral over
+`s i` times the product of the masses of the other sides. Neither the function nor the sides need be
+measurable. -/
+theorem setLIntegral_univ_pi_comp_eval [DecidableEq ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (s : ∀ i, Set (α i)) (i : ι) (f : α i → ℝ≥0∞) :
+    ∫⁻ x in univ.pi s, f (x i) ∂Measure.pi μ =
+      (∏ j ∈ Finset.univ.erase i, μ j (s j)) * ∫⁻ y in s i, f y ∂μ i := by
+  have hmap := pi_map_eval (μ := fun j ↦ (μ j).restrict (s j)) i
+  simp only [restrict_apply_univ] at hmap
+  rw [restrict_pi_pi, ← smul_eq_mul, ← lintegral_smul_measure, ← hmap]
+  refine le_antisymm ?_ (lintegral_map_le _ (measurable_pi_apply i).aemeasurable)
+  -- Measurable functions below `f` and below `x ↦ f (x i)` with the same integrals. They are
+  -- compared by integrating with respect to the coordinate `i` first.
+  obtain ⟨h, hh, hhf, hhi⟩ := exists_measurable_le_lintegral_eq ((μ i).restrict (s i)) f
+  obtain ⟨g, hg, hgf, hgi⟩ := exists_measurable_le_lintegral_eq
+    (Measure.pi fun j ↦ (μ j).restrict (s j)) fun x ↦ f (x i)
+  calc _ = ∫⁻ x, g x ∂Measure.pi fun j ↦ (μ j).restrict (s j) := hgi
+    _ ≤ ∫⁻ x, h (x i) ∂Measure.pi fun j ↦ (μ j).restrict (s j) := by
+      refine lintegral_le_of_lmarginal_le {i} hg (hh.comp (measurable_pi_apply i)) fun x ↦ ?_
+      simp only [lmarginal_singleton, Function.update_self, ← hhi]
+      exact lintegral_mono fun y ↦ (hgf _).trans_eq (congrArg f (Function.update_self i y x))
+    _ = ∫⁻ y, h y ∂(Measure.pi fun j ↦ (μ j).restrict (s j)).map (Function.eval i) :=
+      (lintegral_map hh (measurable_pi_apply i)).symm
+    _ ≤ _ := lintegral_mono hhf
 
 /-- Conditioning a product of copies of `μ` on the exact set `T` of coordinates outside `S`:
 for an event `A` that does not depend on the coordinates in `T`, the product measure of

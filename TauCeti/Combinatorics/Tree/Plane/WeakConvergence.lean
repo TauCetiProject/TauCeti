@@ -264,14 +264,11 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι}
     · simpa [eq_comm] using h.2 (.leaf ()) [] (by simp) (by simp)
   constructor
   · intro h
-    rw [← Measure.tendsto_toProbabilityMeasure_iff_forall_integral_tendsto] at h
-    have hclopen {A : Set LocallyFiniteTree} (hA : IsClopen A) :
-        Tendsto (fun i ↦ μ i A) l (𝓝 (μ₀ A)) :=
-      (Measure.tendsto_toProbabilityMeasure_apply_iff μ μ₀ A).1
-        (ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto h hA)
-    exact ⟨fun t ↦ hclopen (LocallyFiniteTree.isClopen_singleton_toLocallyFinite t),
-      fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet
-        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
+    exact ⟨fun t ↦ Measure.tendsto_measure_of_isClopen_of_forall_integral_tendsto h
+        (LocallyFiniteTree.isClopen_singleton_toLocallyFinite t),
+      fun t x _ _ ↦ Measure.tendsto_measure_of_isClopen_of_forall_integral_tendsto h
+        (LocallyFiniteTree.isClopen_graftSet
+          (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
   · rintro ⟨hfin, hgraft⟩
     exact tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦
       (le_liminf_iff).2 (tendsto_order.1 (hgraft t x hx hx0)).1

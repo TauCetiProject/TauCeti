@@ -30,6 +30,10 @@ convergence of their bundled `ProbabilityMeasure` forms into convergence of boun
 continuous real test integrals. The general pointwise translation
 `MeasureTheory.Measure.tendsto_toProbabilityMeasure_apply_iff` compares bundled probabilities in
 `ℝ≥0` with raw measure values in `ℝ≥0∞` on an arbitrary set.
+
+For finite measures, not assumed to be probability measures, convergence of the bounded continuous
+real test integrals implies convergence of the mass of every clopen set
+(`MeasureTheory.Measure.tendsto_measure_of_isClopen_of_forall_integral_tendsto`).
 -/
 
 public section
@@ -84,6 +88,18 @@ theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [M
 end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.Measure
+
+/-- If the integrals of every bounded continuous real function against finite measures `μ i`
+converge to its integral against the finite measure `ν`, then the masses `μ i E` converge to `ν E`
+for every clopen set `E`. The total masses are not assumed to be `1`, or to be equal. -/
+theorem tendsto_measure_of_isClopen_of_forall_integral_tendsto {Ω ι : Type*} [TopologicalSpace Ω]
+    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {l : Filter ι} {μ : ι → Measure Ω} {ν : Measure Ω}
+    [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure ν]
+    (h : ∀ g : Ω →ᵇ ℝ, Tendsto (fun i ↦ ∫ x, g x ∂μ i) l (𝓝 (∫ x, g x ∂ν)))
+    {E : Set Ω} (hE : IsClopen E) : Tendsto (fun i ↦ μ i E) l (𝓝 (ν E)) := by
+  refine (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+  simpa only [BoundedContinuousFunction.indicator_apply,
+    integral_indicator_one hE.1.measurableSet, measureReal_def] using h (.indicator E hE)
 
 /-- Bundled probability laws converge weakly exactly when the bounded continuous real test
 integrals of the corresponding raw measures converge. This uses no countable-generation or

@@ -58,6 +58,8 @@ tilt, and their limit is Kesten's tree of the tilt.
   `P(truncate h T_n = t) → P(truncate h T* = t)`.
 * `MeasureTheory.Measure.tendsto_integral_sizeConditionedLaw`: **the local limit theorem**, the
   convergence in distribution of `T_n` to Kesten's tree.
+* `MeasureTheory.Measure.tendsto_sizeConditionedLaw_preimage_toLocallyFinite`: the convergence of
+  the probabilities of the clopen sets of trees.
 * `MeasureTheory.Measure.tendsto_integral_cond_vertexCount_mem`: the same limit for the BGW tree
   conditioned to have its number of vertices in a set of sizes that tends to infinity.
 * `MeasureTheory.Measure.tendsto_integral_cond_vertexCount` and
@@ -148,6 +150,28 @@ theorem tendsto_integral_sizeConditionedLaw (ν : Measure ℕ) [IsProbabilityMea
   simp_rw [map_apply hmeas (LocallyFiniteTree.measurableSet_setOf_truncate_eq h t)]
   exact (tendsto_add_atTop_iff_nat J).2
     (tendsto_sizeConditionedLaw_truncate_kestenLaw ν hcrit h1 h t)
+
+/-- **Local limit of size-conditioned critical trees, on clopen sets.** Let `ν` be an offspring law
+of mean one other than the point mass at `1`, of span `d`. For a set `A` of trees that is clopen for
+the local topology, the probability that the BGW tree conditioned to have `n` vertices lies in `A`
+converges, as `n → ∞` along `n ≡ 1` modulo `d`, to the probability that Kesten's tree lies in `A`.
+The convergence can fail for a set that is only open: the set of the finite trees has probability
+`0` for Kesten's tree. For the point mass at `1` every conditioned law is `0`, so it fails for the
+set of all trees. -/
+theorem tendsto_sizeConditionedLaw_preimage_toLocallyFinite (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] (hcrit : ν.offspringMean = 1) (h1 : ν {1} ≠ 1)
+    {A : Set LocallyFiniteTree} (hA : IsClopen A) :
+    Tendsto (fun j : ℕ ↦ ν.sizeConditionedLaw (ν.offspringSpan * j + 1)
+      (PlaneTree.toLocallyFinite ⁻¹' A)) atTop (𝓝 (kestenLaw ν A)) := by
+  have hmeas : Measurable (PlaneTree.toLocallyFinite : PlaneTree Unit → _) := measurable_from_top
+  have : IsProbabilityMeasure (kestenLaw ν) :=
+    isProbabilityMeasure_kestenLaw_iff.2 (by simp [hcrit])
+  have h := tendsto_measure_of_isClopen_of_forall_integral_tendsto
+    (μ := fun j ↦ (ν.sizeConditionedLaw (ν.offspringSpan * j + 1)).map PlaneTree.toLocallyFinite)
+    (fun g ↦ by
+      simpa only [integral_map hmeas.aemeasurable g.continuous.aestronglyMeasurable] using
+        tendsto_integral_sizeConditionedLaw ν hcrit h1 g) hA
+  simpa only [map_apply hmeas hA.1.measurableSet] using h
 
 /-- **Local limit of critical trees conditioned on a large number of vertices** (Abraham–Delmas,
 Theorem 3.7 (iii) and Corollary 3.21). Let `ν` be an offspring law of mean one, and let `A i` be
@@ -246,12 +270,9 @@ theorem tendsto_sizeConditionedLaw_length_children_eq (ν : Measure ℕ) [IsProb
     have h := map_rootDegree_kestenLaw_singleton ν k
     rwa [map_apply LocallyFiniteTree.measurable_rootDegree (measurableSet_singleton k), hcrit,
       div_one, Set.preimage_singleton] at h
-  -- The root has `k` children exactly when the truncation at height `1` is the star with `k`
-  -- leaves.
-  have hlim := tendsto_sizeConditionedLaw_truncate_kestenLaw ν hcrit h1 1
-    (.node () (List.replicate k (.leaf ())))
-  simp only [LocallyFiniteTree.truncate_one_eq_iff, PlaneTree.rootDegree_toLocallyFinite] at hlim
-  rwa [← hroot]
+  have hlim := tendsto_sizeConditionedLaw_preimage_toLocallyFinite ν hcrit h1
+    ((isClopen_discrete {k}).preimage LocallyFiniteTree.continuous_rootDegree)
+  simpa [← hroot, ← Set.preimage_comp, Function.comp_def, Set.preimage] using hlim
 
 end MeasureTheory.Measure
 
