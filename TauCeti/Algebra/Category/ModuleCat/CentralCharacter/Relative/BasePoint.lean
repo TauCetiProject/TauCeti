@@ -262,30 +262,16 @@ lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_δₗ_hom_hom
       hk hχ ha hR hz hb hab
     (δₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
       m := by
-  let := a.restrictScalarsMonoidalLeftAction.{w}
-  let := ((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp
-    b).restrictScalarsMonoidalLeftAction.{w}
-  have := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
-  have := b.isStableUnderLeftAction_discreteCentralCharacterModules.{w} χ₀ hb fun h ↦
+  let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
+  let := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
     comp_centerCongr_symm_of_one_tmul hk (hz h) (hab h) χ₀
-  let := RingHom.leftLinearRestrictScalars.{w}
-    (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
-      (a := (MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b) (b := a)
-      (fun h x ↦ (hab h x).symm)
-  have h := ObjectProperty.lift_δₗ_hom (discreteCentralCharacterModules.{w} χ₀)
-    ((relativeDiscreteCentralCharacterModules.{w} χ).ι ⋙ ModuleCat.restrictScalars
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom)
-    (fun M ↦ ((relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor.obj
-      M).property) c M
-  rw [Functor.OplaxLeftLinear.comp_δₗ, ObjectProperty.ι_δₗ, CategoryTheory.Functor.map_id] at h
-  -- The functor is by definition the lift of `ι ⋙ restrictScalars` to the fiber of `χ₀`, with the
-  -- lineators of `ObjectProperty.leftLinearLift`. The goal is not stated for this lift, so the
-  -- formula `h` applies up to unfolding and not by `rw`.
-  exact (congrArg (fun f ↦ f.hom m) h).trans
-    (RingHom.leftLinearRestrictScalars_δₗ_apply.{w}
-        (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
-        (a := (MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp b) (b := a)
-        (fun h x ↦ (hab h x).symm) c M.obj m)
+  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w} hk hχ ha hR hz hb hab
+  let E := (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor
+  -- The oplax lineators are the inverses of the lax ones.
+  exact (congrArg (δₗ E c M).hom.hom
+    (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom_apply hk hχ ha hR hz hb
+      hab c M m)).symm.trans
+        (congrArg (fun f ↦ f.hom.hom m) (Functor.LeftLinear.μₗ_comp_δₗ E c M))
 
 end Fiber
 
@@ -394,25 +380,14 @@ lemma prescribedActionCharacterFamilyBasePoint_naturality_inv_toNatTrans_app_hom
           M).obj) m) =
       twistedBaseChangeTmul a ((monoidInclusion (H := H) R p).map
         (X := SingleObj.star _) (Y := SingleObj.star _) g.as).hom 1 m := by
-  let := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R) (hz R)
-  let := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
-    comp_centerCongr_symm_of_one_tmul hk (hz R h) (hab h) (χ₀ p)
-  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
-    (hz R) hb hab
-  let E := (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor
-  -- As above.
-  have h : ((prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hab
-      p).naturality g).inv.toNatTrans.app M = μₗ E (Discrete.mk g.as) M ≫
-        E.map ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M) :=
-    (Pseudofunctor.StrongTrans.comp_naturality_inv_app
-      (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R p) (strongTrans (H.obj R) E) g
-        M).trans (congrArg (· ≫ _) (strongTrans_naturality_inv_toNatTrans_app (H.obj R) E g M))
-  rw [h]
-  exact (congrArg
-    ((prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M).hom.hom
-      (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom_apply hk (hχ₀ p)
-        (hc R) (hR R) (hz R) hb hab ⟨g.as⟩ M m)).trans
-      (prescribedActionCharacterFamilyIso_hom_app_hom_hom_twistElem χ a hR ha hc hz hχ R p g.as M m)
+  let φ := prescribedActionCharacterFamilyBasePoint χ a hR ha hc hz hχ hk hχ₀ hb hab p
+  have h := prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom_hom_tmul
+    (χ := χ) (a := a) (hR := hR) (ha := ha) (hc := hc) (hz := hz) (hχ := hχ) hk hχ₀ hb hab p g M 1 m
+  rw [one_smul] at h
+  -- As above, the formulas are applied as terms.
+  exact (congrArg ((φ.naturality g).inv.toNatTrans.app M).hom.hom h).symm.trans
+    (congrArg (fun f : (_ : (discreteCentralCharacterModules.{u} (χ₀ p)).FullSubcategory) ⟶ _ ↦
+      f.hom.hom _) (Cat.Hom.hom_inv_id_toNatTrans_app (φ.naturality g) M))
 
 namespace RelativeEquivariantLift
 

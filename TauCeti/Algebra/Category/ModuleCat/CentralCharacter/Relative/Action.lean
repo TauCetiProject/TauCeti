@@ -62,7 +62,7 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [Topol
 
 /-- The comparison `r ⊗ m ↦ r • m` of the action in the family with the twists is compatible with
 the units of the two actions. -/
-lemma prescribedActionCharacterFamilyIso_inv_app_comp_actionUnitIso_hom
+private lemma prescribedActionCharacterFamilyIso_inv_app_comp_actionUnitIso_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
     letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
       (hz R)
@@ -84,7 +84,7 @@ lemma prescribedActionCharacterFamilyIso_inv_app_comp_actionUnitIso_hom
 
 /-- The comparison `r ⊗ m ↦ r • m` of the action in the family with the twists is compatible with
 the products of the two actions. -/
-lemma prescribedActionCharacterFamilyIso_inv_app_comp_actionAssocIso_hom (g g' : H.obj R)
+private lemma prescribedActionCharacterFamilyIso_inv_app_comp_actionAssocIso_hom (g g' : H.obj R)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory) :
     letI := (a R).relativeDiscreteCentralCharacterMonoidalLeftAction.{u} (χ R p) (hc R) (hR R)
       (hz R)
