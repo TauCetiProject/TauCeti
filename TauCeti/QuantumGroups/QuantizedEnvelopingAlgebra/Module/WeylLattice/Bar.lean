@@ -57,16 +57,11 @@ local notation "V" => IrreducibleIntegrable D (laurentParameter K) lam
 
 /-! ### The Weyl lattice -/
 
-include hσ in
-private theorem map_algebraMap_mem_range (a : ℤ[T;T⁻¹]) :
-    σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range :=
-  ⟨invert a, (map_algebraMap_laurentPolynomial_int hσ a).symm⟩
-
 private theorem lusztigBar_mem_weylLattice {w : V} (hw : w ∈ weylLattice D K lam) :
     lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLattice D K lam := by
   have hv := laurentParameter_ne_zero K
   rw [← lusztigBarₛₗ_apply]
-  refine map_mem_weylLattice (map_algebraMap_mem_range hσ)
+  refine map_mem_weylLattice (map_algebraMap_laurentPolynomial_int_mem_range hσ)
     (τ := (QuantizedEnvelopingAlgebra.lusztigBar D hv hσ hσ₂ : U →+* U)) _
     (fun x w => ?_) (by simp) (fun i n => ?_) hw
   · simpa only [lusztigBarₛₗ_apply, RingHom.coe_coe] using lusztigBar_smul D hv hσ hσ₂ x w
@@ -77,7 +72,7 @@ private theorem kashiwaraBar_mem_weylLattice {w : V} (hw : w ∈ weylLattice D K
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLattice D K lam := by
   have hv := laurentParameter_ne_zero K
   rw [← kashiwaraBarₛₗ_apply]
-  refine map_mem_weylLattice (map_algebraMap_mem_range hσ)
+  refine map_mem_weylLattice (map_algebraMap_laurentPolynomial_int_mem_range hσ)
     (τ := (QuantizedEnvelopingAlgebra.kashiwaraBar D hv hσ hσ₂ : U →+* U)) _
     (fun x w => ?_) (by simp) (fun i n => ?_) hw
   · simpa only [kashiwaraBarₛₗ_apply, RingHom.coe_coe] using kashiwaraBar_smul D hv hσ hσ₂ x w
@@ -120,6 +115,7 @@ private theorem kashiwaraBar_mem_weylLatticeOver {w : V} (hw : w ∈ weylLattice
     (by simp) hw
 
 /-- **Lusztig's bar map `ψ_λ` preserves `V_R(λ)`** if `σ` preserves the image of `R` in `K`. -/
+@[simp]
 theorem lusztigBar_mem_weylLatticeOver_iff {w : V} :
     lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam R ↔
       w ∈ weylLatticeOver D K lam R :=
@@ -127,6 +123,7 @@ theorem lusztigBar_mem_weylLatticeOver_iff {w : V} :
     lusztigBar_mem_weylLatticeOver D hσ hσ₂ hR⟩
 
 /-- **Kashiwara's bar map preserves `V_R(λ)`** if `σ` preserves the image of `R` in `K`. -/
+@[simp]
 theorem kashiwaraBar_mem_weylLatticeOver_iff {w : V} :
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam R ↔
       w ∈ weylLatticeOver D K lam R :=
@@ -144,18 +141,20 @@ variable [Algebra ℚ[T;T⁻¹] K] (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laur
 include hT
 
 /-- **Lusztig's bar map `ψ_λ` preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
+@[simp]
 theorem lusztigBar_mem_weylLatticeOver_rat_iff {w : V} :
     lusztigBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
       w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] :=
-  lusztigBar_mem_weylLatticeOver_iff D hσ hσ₂ fun a =>
-    ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
+  lusztigBar_mem_weylLatticeOver_iff D hσ hσ₂
+    (map_algebraMap_laurentPolynomial_rat_mem_range hT hσ)
 
 /-- **Kashiwara's bar map preserves `V_ℚ(λ)`**, the span of `V_A(λ)` over `ℚ[v, v⁻¹]`. -/
+@[simp]
 theorem kashiwaraBar_mem_weylLatticeOver_rat_iff {w : V} :
     kashiwaraBar D lam (laurentParameter_ne_zero K) hσ hσ₂ w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] ↔
       w ∈ weylLatticeOver D K lam ℚ[T;T⁻¹] :=
-  kashiwaraBar_mem_weylLatticeOver_iff D hσ hσ₂ fun a =>
-    ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
+  kashiwaraBar_mem_weylLatticeOver_iff D hσ hσ₂
+    (map_algebraMap_laurentPolynomial_rat_mem_range hT hσ)
 
 end Rat
 

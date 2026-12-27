@@ -32,9 +32,8 @@ For every `v`, `V_R(λ)` is the span over `R` of the words in the `fᵢ^(n)` on 
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weylLatticeOver_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_le_iff`: membership and containment.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_weylLatticeOver`: it is stable under `U_A`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLattice`,
-  `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLatticeOver`: when a semilinear map
-  `V(λ) → V(μ)` maps `V_A(λ)` into `V_A(μ)`, and `V_R(λ)` into `V_R(μ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weylLatticeOver`: a semilinear map `V(λ) → V(μ)` that
+  maps `V_A(λ)` into `V_A(μ)` maps `V_R(λ)` into `V_R(μ)`, if it preserves the scalars from `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weylLatticeOver_inf_weightSpace_eq_span`: its weight pieces.
 * `TauCeti.QuantizedEnvelopingAlgebra.fg_weylLatticeOver_inf_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.free_weylLatticeOver_inf_weightSpace`: they are finitely
@@ -100,26 +99,6 @@ theorem smul_mem_weylLatticeOver {x : QuantizedEnvelopingAlgebra D v} (hx : x �
   rw [weylLatticeOver_def] at hw ⊢
   exact (Submodule.image_span_subset ((DistribSMul.toLinearMap K _ x).restrictScalars R) _ _).2
     (fun w hw => Submodule.subset_span (smul_mem_weylLattice hx hw)) (Set.mem_image_of_mem _ hw)
-
-/-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of
-`A = ℤ[v, v⁻¹]`, and along `τ : U → U`. If `g` maps the highest vector into `V_A(μ)` and `τ` maps
-the `fᵢ^(n)` into `U_A`, then `g` maps `V_A(λ)` into `V_A(μ)`. -/
-theorem map_mem_weylLattice {σ : K →+* K}
-    (hσ : ∀ a, σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range)
-    {τ : QuantizedEnvelopingAlgebra D v →+* QuantizedEnvelopingAlgebra D v}
-    (g : IrreducibleIntegrable D v lam →ₛₗ[σ] IrreducibleIntegrable D v mu)
-    (hτ : ∀ x w, g (x • w) = τ x • g w) (hu : g (highestVector D v lam) ∈ weylLattice D K mu)
-    (hf : ∀ i n, τ (quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n) ∈
-      integralForm D K) {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLattice D K lam) :
-    g w ∈ weylLattice D K mu := by
-  rw [← Submodule.restrictScalars_mem ℤ[T;T⁻¹],
-    restrictScalars_weylLattice_eq_span_normalizedF] at hw
-  refine g.map_mem_of_mem_span (p := (weylLattice D K mu).restrictScalars ℤ[T;T⁻¹]) hσ ?_ hw
-  rintro _ ⟨l, rfl⟩
-  rw [hτ, map_list_prod, List.map_map, Submodule.restrictScalars_mem]
-  refine smul_mem_weylLattice (list_prod_mem fun x hx => ?_) hu
-  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
-  exact hf p.1 p.2
 
 /-- Let `g : V(λ) → V(μ)` be semilinear along `σ : K → K`, where `σ` preserves the image of `R`. If
 `g` maps `V_A(λ)` into `V_A(μ)`, then it maps `V_R(λ)` into `V_R(μ)`. -/

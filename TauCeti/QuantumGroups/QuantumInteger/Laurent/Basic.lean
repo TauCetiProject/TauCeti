@@ -52,6 +52,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
   parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
   `TauCeti.map_algebraMap_laurentPolynomial_rat` is the same for `ℚ[v, v⁻¹]`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int_mem_range`,
+  `TauCeti.map_algebraMap_laurentPolynomial_rat_mem_range`: so it preserves these images.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -310,6 +312,12 @@ theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
     σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) :=
   map_algebraMap_eq_algebraMap_invert (fun r => by simp) (by simp [hσ]) a
 
+/-- A ring endomorphism of `K` which inverts the parameter preserves the image of `ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int_mem_range {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_int hσ a).symm⟩
+
 /-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
 `ℚ[v, v⁻¹]`, for a map `ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
 theorem map_algebraMap_laurentPolynomial_rat [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
@@ -320,6 +328,14 @@ theorem map_algebraMap_laurentPolynomial_rat [Algebra ℚ[T;T⁻¹] K] {σ : K �
     (DFunLike.congr_fun (Subsingleton.elim (σ.comp ((algebraMap ℚ[T;T⁻¹] K).comp C))
       ((algebraMap ℚ[T;T⁻¹] K).comp C)))
     (by rw [algebraMap_T_zpow (-1), hT, hσ, zpow_neg_one]) a
+
+/-- A ring endomorphism of `K` which inverts `v` preserves the image of `ℚ[v, v⁻¹]`, for a map
+`ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
+theorem map_algebraMap_laurentPolynomial_rat_mem_range [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
+    (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℚ[T;T⁻¹]) :
+    σ (algebraMap ℚ[T;T⁻¹] K a) ∈ (algebraMap ℚ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the
