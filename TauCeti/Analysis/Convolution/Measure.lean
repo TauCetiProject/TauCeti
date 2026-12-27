@@ -31,8 +31,8 @@ No symmetry or smoothness of the kernels is assumed, so the results apply to nor
 (`ContDiffBump.normed`) and to radial kernels alike. Radial kernels are the ones that mollify
 subharmonic functions from above.
 
-For a finite measure on the whole space, dilating any integrable kernel gives weak
-convergence against bounded continuous tests, with the mass of the kernel as factor.
+For a finite measure on the whole space, dilating an integrable real or complex kernel
+gives weak convergence against bounded continuous tests, with the mass of the kernel as factor.
 This applies even to kernels with full support, such as Poisson kernels.
 
 ## Main declarations
@@ -72,11 +72,13 @@ theorem Integrable.integral_comp_sub [AddGroup E] [MeasurableAdd₂ E] [Measurab
   ((measurePreserving_prod_sub ν ρ).integrable_comp_of_integrable
     (hk.comp_snd ν)).integral_prod_right
 
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [CompleteSpace F]
+
 /-- **Pairing against a finite measure.** Move the translations from the integrable
 kernel onto the essentially bounded test. Neither function needs compact support. -/
 theorem integral_integral_sub_smul_eq_integral_smul_integral_add
     [AddGroup E] [MeasurableAdd₂ E] [MeasurableNeg E] [SFinite ρ]
-    [ρ.IsAddRightInvariant] [CompleteSpace F] {k : E → ℝ} (hk : Integrable k ρ)
+    [ρ.IsAddRightInvariant] {k : E → 𝕜} (hk : Integrable k ρ)
     (ν : Measure E) [IsFiniteMeasure ν] {g : E → F}
     (hg : AEStronglyMeasurable g ρ) {B : ℝ} (hB : ∀ᵐ x ∂ρ, ‖g x‖ ≤ B) :
     (∫ x, (∫ a, k (x - a) ∂ν) • g x ∂ρ) = ∫ z, k z • ∫ a, g (z + a) ∂ν ∂ρ := by
@@ -93,13 +95,13 @@ theorem integral_integral_sub_smul_eq_integral_smul_integral_add
   rw [← integral_add_right_eq_self (μ := ρ) (fun x ↦ k (x - a) • g x) a]
   simp only [add_sub_cancel_right]
 
-variable [NormedAddCommGroup E] [BorelSpace E] [CompleteSpace F]
+variable [NormedAddCommGroup E] [BorelSpace E]
 
 /-- **Dilations of an integrable kernel recover a finite measure** multiplied by
 the integral of the kernel, against every bounded continuous Banach-valued test.
-The kernel can change sign and have unbounded support. -/
+The kernel may be real or complex and have unbounded support. -/
 theorem tendsto_integral_integral_sub_smul_of_dilation [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [ρ.IsAddHaarMeasure] {k : E → ℝ} (hk : Integrable k ρ)
+    [FiniteDimensional ℝ E] [ρ.IsAddHaarMeasure] {k : E → 𝕜} (hk : Integrable k ρ)
     (ν : Measure E) [IsFiniteMeasure ν] {g : E → F}
     (hg : Continuous g) {B : ℝ} (hB : ∀ x, ‖g x‖ ≤ B) :
     Tendsto (fun ε : ℝ ↦ ∫ x, (∫ a, (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • (x - a)) ∂ν) •

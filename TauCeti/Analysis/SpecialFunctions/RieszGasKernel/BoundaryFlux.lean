@@ -17,11 +17,15 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 Suppose the source measure is finite and the exponent is greater than the base
 dimension minus two. At positive heights where the potential converges absolutely,
 the negative weighted vertical derivative is the convolution of the source with
-a dilated kernel of mass half the full extension constant.
+a dilated kernel. On a finite-dimensional real normed space, the flux is integrable
+for any additive Haar measure if the potential converges absolutely almost everywhere
+on the slice for that measure.
 
-The flux therefore recovers the source against bounded continuous tests as the
-height tends to zero from above. This identifies the source term when comparing
-the weighted normal derivative with a fractional Laplacian on the trace plane.
+On a finite-dimensional real inner product space with its canonical volume, the
+kernel has mass half the full extension constant. As the height tends to zero from
+above, the flux recovers this multiple of the source against bounded continuous tests.
+This identifies the source term when comparing the weighted normal derivative with
+a fractional Laplacian on the trace plane.
 
 The normalization follows S. Serfaty, *Lectures on Coulomb and Riesz gases*,
 arXiv:2407.21194v1, §2.2, equations (2.2.5)–(2.2.6).
@@ -35,12 +39,15 @@ open MeasureTheory Module Filter Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
   {s y : ℝ} {μ : Measure E} [IsFiniteMeasure μ] {φ : E → ℝ}
 
 private def fluxProfile (s : ℝ) (x : E) : ℝ :=
   (1 + ‖x‖ ^ 2) ^ (-(s + 2) / 2)
+
+section NormedSpace
+
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 private def dilatedFlux (s y : ℝ) (x : E) : ℝ :=
   (y ^ finrank ℝ E)⁻¹ • fluxProfile s (y⁻¹ • x)
@@ -72,16 +79,21 @@ private theorem boundaryFlux_eq_integral (hy : 0 < y) (x : E)
   exact integral_congr_ae (ae_of_all _ fun a ↦ boundaryFlux_eq_dilatedFlux s (x - a) hy)
 
 /-- At any positive height where the potential converges absolutely almost everywhere on
-the slice, its weighted vertical flux is integrable on the base. -/
+the slice, its weighted vertical flux is integrable for the same Haar measure. -/
 theorem integrable_boundaryFlux_gasKernelExtensionPotential
+    {ρ : Measure E} [ρ.IsAddHaarMeasure]
     (hs : (finrank ℝ E : ℝ) - 2 < s) (hy : 0 < y)
-    (hK : ∀ᵐ x : E, Integrable (fun a ↦ gasKernelExtension s (x - a, y)) μ) :
+    (hK : ∀ᵐ x ∂ρ, Integrable (fun a ↦ gasKernelExtension s (x - a, y)) μ) :
     Integrable (fun x : E ↦ -(y ^ (s + 1 - finrank ℝ E)) *
-      deriv (fun t ↦ gasKernelExtensionPotential s μ (x, t)) y) := by
-  have hk : Integrable (fluxProfile (E := E) s) :=
+      deriv (fun t ↦ gasKernelExtensionPotential s μ (x, t)) y) ρ := by
+  have hk : Integrable (fluxProfile s) ρ :=
     integrable_rpow_neg_one_add_norm_sq (r := s + 2) (by linarith)
   exact ((hk.inv_pow_finrank_smul_comp_inv_smul y).integral_comp_sub μ).congr
     (hK.mono fun x hx ↦ (boundaryFlux_eq_integral hy x hx).symm)
+
+end NormedSpace
+
+variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 private theorem integral_fluxProfile (hs : (finrank ℝ E : ℝ) - 2 < s) :
     (∫ z : E, fluxProfile s z) = gasKernelExtensionConstant (finrank ℝ E) s / 2 := by
