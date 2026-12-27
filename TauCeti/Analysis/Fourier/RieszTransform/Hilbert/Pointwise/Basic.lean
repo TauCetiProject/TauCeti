@@ -158,11 +158,6 @@ theorem hilbertTransform_eq_of_hasHilbertTransformAt_iff {y : ℝ} (φ : E → E
     obtain ⟨L, rfl⟩ := hφ M
     exact hex ⟨L, (h L).1 hM⟩
 
-/-- A bound on every truncation with `ε > 0` bounds the maximal Hilbert transform. -/
-theorem maximalHilbertTransform_le {c : ℝ≥0∞} (h : ∀ ε > 0, ‖hilbertTruncated f ε x‖ₑ ≤ c) :
-    maximalHilbertTransform f x ≤ c :=
-  maximalHilbertTransform_le_iff.2 h
-
 /-! ### Centring the truncated integrand -/
 
 /-- The substitution `y = x - t` centres the truncated Hilbert integrand at `x`. -/

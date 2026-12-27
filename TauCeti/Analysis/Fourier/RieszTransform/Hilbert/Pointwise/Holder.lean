@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
@@ -20,8 +20,10 @@ transform of `f` exists at `x` once the odd difference `f(x - t) - f(x + t)`, di
 integrable on `(0, ∞)`, and it is then `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`. This is the case
 at a point near which `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous of positive order: near `0` the
 odd difference is `O(t^r)`, and away from `0` it is integrable against `1 / t` by the absolute
-convergence of the truncations (`TauCeti.hasHilbertTransformAt_of_holderOnWith`). Schwartz
-functions are Lipschitz, so their principal value exists at every point
+convergence of the truncations (`TauCeti.hasHilbertTransformAt_of_holderOnWith`).
+Differentiability at `x` alone also suffices for such an `Lᵖ` function, since the quotient is
+bounded near zero (`TauCeti.hasHilbertTransformAt_of_differentiableAt`). In particular,
+the principal value of a Schwartz function exists at every point
 (`SchwartzMap.hasHilbertTransformAt`).
 
 ## References
@@ -65,6 +67,22 @@ private theorem integrableOn_Ioo_inv_smul_sub_of_holderOnWith {δ : ℝ} (hδ : 
     ((ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun t ht ↦ ?_))
   exact hH.norm_inv_smul_sub_le ht
 
+private theorem hasHilbertTransformAt_of_integrableOn_Ioo {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (hf : MemLp f p) {δ : ℝ} (hδ : 0 < δ)
+    (h : IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ)) :
+    HasHilbertTransformAt f
+      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
+  have hf' : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+    fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
+  refine hasHilbertTransformAt_of_integrableOn_Ioi
+    (eventually_nhdsWithin_of_forall hf') ?_
+  refine (h.union
+    (integrableOn_Ioi_inv_smul_sub (hf' _ (half_pos hδ)))).mono_set
+    fun t (ht : 0 < t) ↦ ?_
+  rcases lt_or_ge t δ with htδ | htδ
+  · exact Or.inl ⟨ht, htδ⟩
+  · exact Or.inr (show δ / 2 < t by linarith)
+
 /-- **Existence at points of Hölder continuity.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous
 of some positive order on a ball around `x`, then the principal value of its Hilbert transform
 exists at `x` and equals `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`. -/
@@ -73,26 +91,32 @@ theorem hasHilbertTransformAt_of_holderOnWith {p : ℝ≥0∞} (hp : 1 ≤ p) (h
     (hH : HolderOnWith C r f (ball x δ)) :
     HasHilbertTransformAt f
       (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
-  have hf' : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
-    fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
-  refine hasHilbertTransformAt_of_integrableOn_Ioi
-    (eventually_nhdsWithin_of_forall hf') ?_
-  refine ((integrableOn_Ioo_inv_smul_sub_of_holderOnWith hδ hr hH).union
-    (integrableOn_Ioi_inv_smul_sub (hf' _ (half_pos hδ)))).mono_set
-    fun t (ht : 0 < t) ↦ ?_
-  rcases lt_or_ge t δ with htδ | htδ
-  · exact Or.inl ⟨ht, htδ⟩
-  · exact Or.inr (show δ / 2 < t by linarith)
+  exact hasHilbertTransformAt_of_integrableOn_Ioo hp hp' hf hδ
+    (integrableOn_Ioo_inv_smul_sub_of_holderOnWith hδ hr hH)
 
-/-- **Existence at points of continuous differentiability.** If `f` is in `Lᵖ`, `1 ≤ p < ∞`, and is
-continuously differentiable near `x`, then the principal value exists at `x`. -/
-theorem hasHilbertTransformAt_of_contDiffAt {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hf : MemLp f p) (h : ContDiffAt ℝ 1 f x) :
-    HasHilbertTransformAt f (Real.pi⁻¹ • ∫ t in Ioi (0 : ℝ), t⁻¹ • (f (x - t) - f (x + t))) x := by
-  obtain ⟨K, s, hs, hK⟩ := h.exists_lipschitzOnWith
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hs
-  exact hasHilbertTransformAt_of_holderOnWith hp hp' hf hδ zero_lt_one
-    (hK.mono hball).holderOnWith
+/-- If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is differentiable at `x`, its Hilbert principal value at `x`
+exists and equals the integral of the odd difference quotient divided by `π`. -/
+theorem hasHilbertTransformAt_of_differentiableAt {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (hf : MemLp f p) (h : DifferentiableAt ℝ f x) :
+    HasHilbertTransformAt f
+      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
+  have hd : DifferentiableAt ℝ (fun t ↦ f (x - t) - f (x + t)) 0 :=
+    ((show DifferentiableAt ℝ f (x - 0) by simpa).comp 0 (differentiableAt_const x |>.sub
+      differentiableAt_id)).sub
+      ((show DifferentiableAt ℝ f (x + 0) by simpa).comp 0 (differentiableAt_const x |>.add
+        differentiableAt_id))
+  obtain ⟨C, hC⟩ := hd.isBigO_sub.bound
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hC
+  refine hasHilbertTransformAt_of_integrableOn_Ioo hp hp' hf hδ ?_
+  have hfm := hf.aestronglyMeasurable
+  have hm := (hfm.comp_measurePreserving (Measure.measurePreserving_sub_left volume x)).sub
+    (hfm.comp_measurePreserving (measurePreserving_add_left volume x))
+  refine (integrableOn_const (C := C) (measure_Ioo_lt_top.ne)).mono'
+    (measurable_inv.aestronglyMeasurable.smul hm).restrict ?_
+  refine (ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun t ht ↦ ?_)
+  rw [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos ht.1, inv_mul_le_iff₀ ht.1, mul_comm]
+  simpa [Real.norm_eq_abs, abs_of_pos ht.1] using hball
+    (show t ∈ ball (0 : ℝ) δ by simpa [Real.dist_eq, abs_of_pos ht.1] using ht.2)
 
 end TauCeti
 
@@ -103,10 +127,5 @@ theorem SchwartzMap.hasHilbertTransformAt {E : Type*} [NormedAddCommGroup E] [No
     (φ : 𝓢(ℝ, E)) (x : ℝ) :
     TauCeti.HasHilbertTransformAt φ
       (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (φ (x - t) - φ (x + t))) x := by
-  have hL : LipschitzWith (SchwartzMap.seminorm ℝ 0 1 φ).toNNReal φ :=
-    lipschitzWith_of_nnNorm_fderiv_le (𝕜 := ℝ) φ.differentiable fun y ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (apply_nonneg _ _)]
-      exact SchwartzMap.norm_fderiv_le_seminorm ℝ φ y
-  exact TauCeti.hasHilbertTransformAt_of_holderOnWith le_rfl ENNReal.one_ne_top
-    (memLp_one_iff_integrable.2 φ.integrable) one_pos one_pos
-    (hL.holderWith.holderOnWith _)
+  exact TauCeti.hasHilbertTransformAt_of_differentiableAt le_rfl ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 φ.integrable) (φ.differentiable x)

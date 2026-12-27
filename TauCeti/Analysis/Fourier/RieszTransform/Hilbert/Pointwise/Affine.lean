@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Basic.Real.Sign
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
@@ -55,9 +56,7 @@ theorem hilbertTruncated_comp_mul_add (f : ℝ → E) (a b ε x : ℝ) :
     · rw [smul_smul, mul_inv, mul_inv_cancel_left₀ ha]
     · rw [smul_zero]
   have hsign : a * |a⁻¹| = Real.sign a := by
-    rcases ha.lt_or_gt with h | h
-    · rw [Real.sign_of_neg h, abs_inv, abs_of_neg h, inv_neg, mul_neg, mul_inv_cancel₀ ha]
-    · rw [Real.sign_of_pos h, abs_inv, abs_of_pos h, mul_inv_cancel₀ ha]
+    rw [abs_inv, ← div_eq_mul_inv, div_eq_iff (abs_ne_zero.2 ha), mul_comm, Real.abs_mul_sign]
   have hind : hilbertTruncated (fun t ↦ f (a * t + b)) ε x =
       π⁻¹ • ∫ y, a • G (a * y + b) := by
     rw [hilbertTruncated_def, ← integral_indicator (Real.measurableSet_lt_abs_sub ε x),
@@ -73,8 +72,8 @@ theorem hasHilbertTransformAt_comp_mul_add_iff {a b : ℝ} (ha : a ≠ 0) :
     HasHilbertTransformAt (fun t ↦ f (a * t + b)) (Real.sign a • L) x ↔
       HasHilbertTransformAt f L (a * x + b) := by
   have hmap : map (|a| * ·) (𝓝[>] (0 : ℝ)) = 𝓝[>] 0 := by
-    have h := (Homeomorph.mulLeft₀ |a| (abs_pos.2 ha).ne').isEmbedding.map_nhdsWithin_eq (Ioi 0) 0
-    simpa only [Homeomorph.coe_mulLeft₀, image_mul_left_Ioi (abs_pos.2 ha), mul_zero] using h
+    conv_lhs => rw [← comap_mulLeft_nhdsGT_zero (abs_pos.2 ha)]
+    exact map_comap_of_surjective (mul_left_surjective₀ (abs_ne_zero.2 ha)) _
   have hs : Real.sign a ≠ 0 := by simpa [Real.sign_eq_zero_iff] using ha
   simp only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_comp_mul_add f]
   rw [tendsto_const_smul_iff₀ hs]
@@ -96,12 +95,12 @@ theorem hilbertTransform_comp_mul_add (f : ℝ → E) (a b x : ℝ) :
 theorem maximalHilbertTransform_comp_mul_add (f : ℝ → E) {a : ℝ} (ha : a ≠ 0) (b x : ℝ) :
     maximalHilbertTransform (fun t ↦ f (a * t + b)) x = maximalHilbertTransform f (a * x + b) := by
   have hs : ‖Real.sign a‖ₑ = 1 := by
-    rcases Real.sign_apply_eq_of_ne_zero a ha with h | h <;> simp [h]
+    rw [Real.eNorm_eq_ofReal_abs, Real.abs_sign_of_ne_zero ha, ENNReal.ofReal_one]
   have h (ε : ℝ) : ‖hilbertTruncated (fun t ↦ f (a * t + b)) ε x‖ₑ =
       ‖hilbertTruncated f (|a| * ε) (a * x + b)‖ₑ := by
     rw [hilbertTruncated_comp_mul_add, eNorm_smul, hs, one_mul]
-  refine le_antisymm (maximalHilbertTransform_le fun ε _ ↦ ?_)
-    (maximalHilbertTransform_le fun ε _ ↦ ?_)
+  refine le_antisymm (maximalHilbertTransform_le_iff.2 fun ε _ ↦ ?_)
+    (maximalHilbertTransform_le_iff.2 fun ε _ ↦ ?_)
   · rw [h]
     exact enorm_hilbertTruncated_le_maximalHilbertTransform f _ _
   · rw [← mul_div_cancel₀ ε (abs_ne_zero.2 ha), ← h]

@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
 import TauCeti.Analysis.SpecialFunctions.Integrals.CauchyKernel
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.SymmetricAnnulus
 
@@ -72,15 +73,14 @@ theorem hilbertTruncated_indicator_Icc (hab : a ≤ b) (hε : 0 < ε) (ha : ε �
     (hb : ε ≤ |x - b|) (c : E) :
     hilbertTruncated ((Icc a b).indicator fun _ ↦ c) ε x =
       (Real.pi⁻¹ * Real.log (|x - a| / |x - b|)) • c := by
-  have hmeas : MeasurableSet {y : ℝ | ε < |x - y|} :=
-    measurableSet_lt measurable_const (by fun_prop)
   have hfun : ({y : ℝ | ε < |x - y|}.indicator fun y ↦
       (x - y)⁻¹ • (Icc a b).indicator (fun _ ↦ c) y) = (Icc a b).indicator fun y ↦
         {t : ℝ | ε < |t|}.indicator (·⁻¹) (x - y) • c := by
     ext y
     by_cases h₁ : y ∈ Icc a b <;> by_cases h₂ : ε < |x - y| <;> simp [h₁, h₂]
   have hint := intervalIntegrable_indicator_inv hε
-  rw [hilbertTruncated_def, ← integral_indicator hmeas, hfun, integral_indicator measurableSet_Icc,
+  rw [hilbertTruncated_def, ← integral_indicator (Real.measurableSet_lt_abs_sub ε x), hfun,
+    integral_indicator measurableSet_Icc,
     integral_smul_const, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
     intervalIntegral.integral_comp_sub_left ({t : ℝ | ε < |t|}.indicator (·⁻¹)),
     ← intervalIntegral.integral_interval_sub_left (hint 0 _) (hint 0 _),
