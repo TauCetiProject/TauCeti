@@ -77,8 +77,9 @@ imposed later as structure data.
   induced by the dual of a rational basis.
 * `TauCeti.Hodge.rationalToComplexSubmodule_conj`: the complexification of a rational subspace is
   stable under lattice-induced conjugation.
-* `TauCeti.Hodge.rationalToComplexSubmodule_sup`: complexification preserves joins of rational
-  subspaces.
+* `TauCeti.Hodge.rationalToComplexSubmodule_sup` and
+  `TauCeti.Hodge.rationalToComplexSubmodule_iSup`: complexification preserves finite and arbitrary
+  joins of rational subspaces.
 * `TauCeti.Hodge.rationalToComplexSubmodule_eq_bot_iff`: only the zero subspace has trivial
   complexification.
 * `TauCeti.Hodge.rationalToComplexSubmodule_le_iff`: an inclusion of rational subspaces can be
@@ -300,6 +301,13 @@ theorem rationalToComplexSubmodule_sup (hℚ : IsBaseChange ℚ ιℚ)
   exact Submodule.add_mem _
     (Submodule.mem_sup_left (rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hy))
     (Submodule.mem_sup_right (rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hz))
+
+/-- Complexification preserves arbitrary joins of rational subspaces. -/
+theorem rationalToComplexSubmodule_iSup {ι : Sort*} (hℚ : IsBaseChange ℚ ιℚ)
+    (hℂ : IsBaseChange ℂ ιℂ) (W : ι → Submodule ℚ Vℚ) :
+    rationalToComplexSubmodule hℚ hℂ (⨆ i, W i) =
+      ⨆ i, rationalToComplexSubmodule hℚ hℂ (W i) := by
+  simp only [rationalToComplexSubmodule, Submodule.baseChange_iSup, Submodule.map_iSup]
 
 /-- The canonical equivalence from the concrete complexification `ℂ ⊗[ℚ] W` of a rational
 subspace onto the complexification of `W` inside the ambient complexification. -/
