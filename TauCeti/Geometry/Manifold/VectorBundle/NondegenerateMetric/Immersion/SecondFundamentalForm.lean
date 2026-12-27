@@ -13,7 +13,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regul
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality.LinearMap
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Smul
 
 /-!
 # The second fundamental form of a nondegenerate immersion
@@ -25,18 +27,21 @@ of a field `ν` along `f` in the direction `v` splits accordingly as
 
 `∇_v ν = - df_x (S_ν v) + ∇^⊥_v ν`,
 
-with the *shape operator* `S_ν : T_x M → T_x M` and the *normal connection* `∇^⊥`. For `ν = df Y`
-with a vector field `Y` on `M`, the normal part depends on `Y` only through `Y x`, and this defines
-the *second fundamental form*
+with the *shape operator* `S_ν : T_x M → T_x M` and the *normal connection* `∇^⊥`.
+
+Suppose in addition that `f` is `C²` at `x`. For `ν = df Y` with a vector field `Y` on `M`
+differentiable at `x`, the normal part depends on `Y` only through `Y x`, and this defines the
+*second fundamental form*
 
 `B_x : T_x M × T_x M → (range df_x)^⊥`, `B_x (v, Y x) = (∇_v (df Y))^⊥`.
 
-It is symmetric if `∇` is torsion free. If `∇` is compatible with `g`, the normal connection is
-compatible with the metric on normal fields, and the Weingarten equation
-`g (df (S_ν v), df w) = g (B (v, w), ν)` holds for normal fields `ν`. So `S_ν` at `x` depends only
+It is symmetric if `∇` is torsion free. Now let `∇` be compatible with `g`, and let `g` have class
+`C^k` with `k ≠ 0`, that is, at least `C¹`. Then the normal connection is compatible with the metric
+on fields along `f` that are normal and differentiable at `x`. If `ν` is a field along `f` which is
+differentiable at `x` and normal near `x`, the Weingarten equation
+`g (df (S_ν v), df w) = g (B (v, w), ν)` holds at `x`. So for such fields `S_ν` at `x` depends only
 on `ν x`, and it is self-adjoint for the induced form when `∇` is the Levi-Civita connection. Over
-an indefinite induced metric it need not be diagonalizable. The results that use compatibility of
-`∇` with `g` assume that `g` has class `C^k` with `k ≠ 0`, that is, at least `C¹`.
+an indefinite induced metric it need not be diagonalizable.
 
 For the metric of a Riemannian bundle the corresponding form is
 `TauCeti.immersionSecondFundamentalFormAt`.
@@ -180,10 +185,10 @@ theorem shapeOperator_smul {φ : M → ℝ} (hφ : MDifferentiableAt I 𝓘(ℝ,
     smul_zero, add_zero, smul_neg]
 
 /-- **Metric compatibility of the normal connection**: `v (g (ν, ν')) = g (∇^⊥_v ν, ν') +
-g (ν, ∇^⊥_v ν')` for fields `ν`, `ν'` along `f` that are normal at `x`, a covariant derivative
-compatible with `g`, and a metric of class at least `C¹`. -/
+g (ν, ∇^⊥_v ν')` for fields `ν`, `ν'` along `f` that are differentiable and normal at `x`, a
+covariant derivative compatible with `g`, and a metric of class at least `C¹`. -/
 theorem IsMetricCompatible.mvfderiv_apply_normalConnection (hcov : g.IsMetricCompatible cov)
-    (hk : k ≠ 0) (hf : MDifferentiableAt I J f x)
+    (hk : k ≠ 0)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
     (hν' : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν' y)) x)
     (hνx : ν x ∈ g.orthogonalNormalSpace I f x) (hνx' : ν' x ∈ g.orthogonalNormalSpace I f x)
@@ -192,6 +197,7 @@ theorem IsMetricCompatible.mvfderiv_apply_normalConnection (hcov : g.IsMetricCom
       g (f x) (g.normalConnection I cov f ν x v) (ν' x) +
         g (f x) (ν x) (g.normalConnection I cov f ν' x v) := by
   have hb := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have hf : MDifferentiableAt I J f x := (mdifferentiableAt_proj (TangentSpace J)).comp x hν
   rw [hcov.mvfderiv_apply_alongMap hk hf (mdifferentiableAt_sectionCoord f ν hν hb)
       (mdifferentiableAt_sectionCoord f ν' hν' hb) v,
     normalConnection_apply, normalConnection_apply, apply_normalPart_of_mem hνx',
@@ -303,9 +309,10 @@ section Weingarten
 
 variable {ν : Π y : M, TangentSpace J (f y)}
 
-/-- **The Weingarten equation.** For a metric of class at least `C¹`, a covariant derivative
-compatible with `g` and a field `ν` along `f` which is normal near `x`,
-`g (∇_v ν, df w) = - g (B (v, w), ν)`. -/
+/-- **The Weingarten equation.** Let `f` be `C²` at `x` with strong induced form there, let `g` have
+class at least `C¹`, and let `ν` be a field along `f` which is differentiable at `x` and normal near
+`x`. Then `g (∇_v ν, df w) = - g (B (v, w), ν)` at `x` for a covariant derivative compatible with
+`g`. -/
 theorem apply_alongMap_mfderiv_of_eventually_mem (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
@@ -314,20 +321,18 @@ theorem apply_alongMap_mfderiv_of_eventually_mem (hcov : g.IsMetricCompatible co
       -g (f x) (g.secondFundamentalForm I cov f x v w) (ν x) := by
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   have hW := FiberBundle.mdifferentiableAt_extend I E w
-  have h0 : (fun y ↦ g (f y) (ν y) (mfderiv I J f y (FiberBundle.extend E w y))) =ᶠ[𝓝 x]
-      fun _ ↦ (0 : ℝ) := hνn.mono fun y hy ↦ mem_orthogonalNormalSpace_iff.1 hy _
-  have hd := hcov.mvfderiv_apply_alongMap hk (hf.mdifferentiableAt two_ne_zero)
+  have hd := hcov.apply_alongMap_mfderiv_eq_neg hk hf
     (mdifferentiableAt_sectionCoord f ν hν
-      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x)))
-    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hW) v
-  have hB := apply_secondFundamentalForm_of_mem (cov := cov) hf hx hW v hνn.self_of_nhds
-  rw [h0.mvfderiv_eq, mvfderiv_const, zero_apply, g.apply_comm (f x) (ν x), ← hB] at hd
-  simp only [FiberBundle.extend_apply_self] at hd
-  linarith
+      (FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (f x))) hW
+    (hνn.mono fun y hy ↦ mem_orthogonalNormalSpace_iff.1 hy _) v
+  rw [g.apply_comm (f x) (ν x),
+    ← apply_secondFundamentalForm_of_mem hf hx hW v hνn.self_of_nhds] at hd
+  simpa only [FiberBundle.extend_apply_self] using hd
 
-/-- **The Weingarten equation** for the shape operator: `g (df (S_ν v), df w) = g (B (v, w), ν)`
-for a metric of class at least `C¹`, a covariant derivative compatible with `g` and a field `ν`
-along `f` normal near `x`. -/
+/-- **The Weingarten equation** for the shape operator. Let `f` be `C²` at `x` with strong induced
+form there, let `g` have class at least `C¹`, and let `ν` be a field along `f` which is
+differentiable at `x` and normal near `x`. Then `g (df (S_ν v), df w) = g (B (v, w), ν)` at `x` for
+a covariant derivative compatible with `g`. -/
 theorem apply_mfderiv_shapeOperator (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
@@ -337,8 +342,9 @@ theorem apply_mfderiv_shapeOperator (hcov : g.IsMetricCompatible cov) (hk : k �
   rw [shapeOperator_apply, map_neg, map_neg, neg_apply, apply_mfderiv_tangentialPart_left hx,
     apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn, neg_neg]
 
-/-- **The Weingarten equation determines the shape operator**, for a metric of class at least `C¹`,
-a covariant derivative compatible with `g` and a field `ν` along `f` normal near `x`. -/
+/-- **The Weingarten equation determines the shape operator** at a point `x` where `f` is `C²` and
+the induced form is strong, for a metric of class at least `C¹`, a covariant derivative compatible
+with `g` and a field `ν` along `f` which is differentiable at `x` and normal near `x`. -/
 theorem eq_shapeOperator_iff (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     (hν : MDifferentiableAt I J.tangent (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
@@ -350,9 +356,9 @@ theorem eq_shapeOperator_iff (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
   simp only [map_neg, neg_apply, apply_alongMap_mfderiv_of_eventually_mem hcov hk hf hx hν hνn,
     neg_neg]
 
-/-- **The shape operator at `x` depends only on the normal vector `ν x`**, for a metric of class at
-least `C¹`, a covariant derivative compatible with `g` and fields `ν`, `ν'` along `f` normal near
-`x`. -/
+/-- **The shape operator at `x` depends only on the normal vector `ν x`** if `f` is `C²` at `x` with
+strong induced form there, for a metric of class at least `C¹`, a covariant derivative compatible
+with `g` and fields `ν`, `ν'` along `f` which are differentiable at `x` and normal near `x`. -/
 theorem shapeOperator_eq_of_apply_eq (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
     (hf : ContMDiffAt I J 2 f x) (hx : (g.inducedFormL I f x).IsInvertible)
     {ν' : Π y : M, TangentSpace J (f y)}
@@ -365,8 +371,9 @@ theorem shapeOperator_eq_of_apply_eq (hcov : g.IsMetricCompatible cov) (hk : k �
   refine (eq_shapeOperator_iff hcov hk hf hx hν' hνn').2 fun w ↦ ?_
   rw [apply_mfderiv_shapeOperator hcov hk hf hx hν hνn, h]
 
-/-- **The shape operator is self-adjoint** for the induced form, for a metric of class at least
-`C¹`, a Levi-Civita connection of `g` and a field `ν` along `f` normal near `x`. -/
+/-- **The shape operator is self-adjoint** for the induced form at a point `x` where `f` is `C²` and
+the induced form is strong, for a metric of class at least `C¹`, a Levi-Civita connection of `g` and
+a field `ν` along `f` which is differentiable at `x` and normal near `x`. -/
 theorem apply_mfderiv_shapeOperator_comm (hcov : g.IsLeviCivitaConnection cov)
     (hk : k ≠ 0) (hf : ContMDiffAt I J 2 f x)
     (hx : (g.inducedFormL I f x).IsInvertible)
@@ -387,13 +394,13 @@ end SecondFundamentalForm
 
 section Regularity
 
-variable [IsManifold I 1 M] [T2Space N] {n : ℕ∞ω} [ENat.LEInfty n]
+variable [T2Space N] {n : ℕ∞ω} [ENat.LEInfty n]
   [ContMDiffCovariantDerivative cov n]
 
 /-- **Regularity of the normal connection.** For a `C^{n+1}` field `ν` along `f` and a `C^n` vector
 field `X`, the field `∇^⊥_X ν` is `C^n` at a point where the induced form is strong, for a metric
 and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_normalConnection_apply (hnk : n ≤ k)
+theorem contMDiffAt_normalConnection_apply [IsManifold I 1 M] (hnk : n ≤ k)
     (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
     (hν : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
     {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
@@ -406,23 +413,23 @@ theorem contMDiffAt_normalConnection_apply (hnk : n ≤ k)
 /-- **Regularity of the shape operator.** For a `C^{n+1}` field `ν` along `f` and a `C^n` vector
 field `X`, the vector field `S_ν X` is `C^n` at a point where the induced form is strong, for a
 metric and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_shapeOperator_apply [IsManifold I ∞ M] (hnk : n ≤ k)
+theorem contMDiffAt_shapeOperator_apply [IsManifold I 1 M] (hnk : n ≤ k)
     (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
     (hν : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
     {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
     CMDiffAt n (T% fun y ↦ g.shapeOperator I cov f ν y (X y)) x := by
   have hf : ContMDiffAt I J (n + 1) f x := (contMDiffAt_proj (TangentSpace J)).comp x hν
-  have : IsManifold I (n + 1) M := .of_le (n := ∞)
-    (add_le_add_left ENat.LEInfty.out 1 |>.trans (by simp))
-  have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  simpa only [shapeOperator_apply, Pi.neg_apply] using ContMDiffAt.neg_section
-    (contMDiffAt_tangentialPart_apply hf hnk le_rfl hx (cov.contMDiffAt_alongMap_apply hν hX))
+  -- The sign is taken in the field `∇_X ν` along `f`, so the tangent bundle of `M` need not be
+  -- `C^n`.
+  have hW := (contMDiffAt_const (c := (-1 : ℝ))).smul_totalSpace
+    (cov.contMDiffAt_alongMap_apply hν hX)
+  simpa only [shapeOperator_apply, neg_one_smul, map_neg] using
+    contMDiffAt_tangentialPart_apply hf hnk le_rfl hx hW
 
 /-- **Regularity of the second fundamental form.** For a `C^{n+2}` map, a `C^n` vector field `X` and
 a `C^{n+1}` vector field `Y`, the field `B (X, Y)` along `f` is `C^n` at a point where the induced
 form is strong, for a metric and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_secondFundamentalForm_apply [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+theorem contMDiffAt_secondFundamentalForm_apply [FiniteDimensional ℝ E] [IsManifold I 2 M]
     (hnk : n ≤ k)
     (hf : ContMDiffAt I J (n + 1 + 1) f x) (hx : (g.inducedFormL I f x).IsInvertible)
     {X Y : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) (hY : CMDiffAt (n + 1) (T% Y) x) :
@@ -434,8 +441,7 @@ theorem contMDiffAt_secondFundamentalForm_apply [FiniteDimensional ℝ E] [IsMan
   have h2 : (2 : ℕ∞ω) ≤ n + 1 + 1 := by
     rw [← one_add_one_eq_two]; gcongr; exact le_add_self
   have hY1 : ∀ᶠ y in 𝓝 x, MDiffAt (T% Y) y :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (hY.of_le le_add_self)).mono
-      fun y hy ↦ hy.mdifferentiableAt one_ne_zero
+    (hY.of_le le_add_self).eventually_mdifferentiableAt one_ne_zero
   refine (contMDiffAt_normalConnection_apply (cov := cov) hnk hx hdf hX).congr_of_eventuallyEq ?_
   filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 (hf.of_le h2),
     eventually_isInvertible_inducedFormL (hf.of_le (le_add_self)) hx, hY1] with y hfy hxy hYy

@@ -28,10 +28,11 @@ compatible with the induced metric when `∇` is compatible with `g`. So the Lev
 `g` induces the Levi-Civita connection of the induced metric. For a `C^{n+2}` map and a metric and a
 covariant derivative of class `C^n`, the induced connection has class `C^n`.
 
-The last statement also holds locally and for any covariant derivative on `M`: if `gM` is a
-nondegenerate metric on `M` which agrees with the induced forms near `x`, then a torsion-free
-covariant derivative compatible with `gM` is at `x` the tangential part of the ambient one. This
-gives the *Gauss formula* `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)`.
+There is also a local characterization, for Levi-Civita connections on both manifolds. Let `gM` be a
+nondegenerate metric on `M` which agrees with the induced forms near `x`, let `f` be `C²` at `x`,
+and let `∇^M` and `∇` be Levi-Civita connections of `gM` and `g`. Then `∇^M_v Y` is at `x` the
+tangential part of `∇_v (df Y)`, for vector fields `Y` differentiable at `x`. This gives the
+*Gauss formula* `∇_v (df Y) = df (∇^M_v Y) + B (v, Y)`.
 
 The model space of `N` has finite dimension throughout. The results that use compatibility of `∇`
 with `g` assume that `g` has class `C^k` with `k ≠ 0`, that is, at least `C¹`.
@@ -45,10 +46,11 @@ with `g` assume that `g` has class `C^k` with `k ≠ 0`, that is, at least `C¹`
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `isTorsionFree_inducedConnection`, `isMetricCompatible_inducedConnection`: the induced connection
-  is torsion free, and compatible with the induced metric.
-* `IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap`: every torsion-free covariant derivative
-  compatible with the induced metric is given by the tangential part.
+* `isTorsionFree_inducedConnection`: the connection induced by a torsion-free one is torsion free.
+* `isMetricCompatible_inducedConnection`: the connection induced by one compatible with `g` is
+  compatible with the induced metric.
+* `IsLeviCivitaConnection.apply_eq_tangentialPart_alongMap`: every Levi-Civita connection of the
+  induced metric is the tangential part of a Levi-Civita connection of `g`.
 * `alongMap_mfderiv_eq_mfderiv_inducedConnection_add_secondFundamentalForm`,
   `IsLeviCivitaConnection.alongMap_mfderiv_eq_mfderiv_add_secondFundamentalForm`: the Gauss formula.
 * `contMDiffCovariantDerivative_inducedConnection`: regularity of the induced connection.
@@ -208,9 +210,10 @@ theorem contMDiffAt_inducedConnection_apply (hf : ContMDiff I J 2 f)
 /-- **Regularity of the induced connection.** The connection induced along a `C^{n+2}` map by a
 metric and a covariant derivative of class `C^n` has class `C^n`. -/
 theorem contMDiffCovariantDerivative_inducedConnection [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-    [T2Space M] (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
-    (hnk : n ≤ k) (hfn : ContMDiff I J (n + 1 + 1) f) :
-    ContMDiffCovariantDerivative (g.inducedConnection cov hf hx) n where
+    [T2Space M] (hf : ContMDiff I J (n + 1 + 1) f)
+    (hx : ∀ x, (g.inducedFormL I f x).IsInvertible) (hnk : n ≤ k) :
+    ContMDiffCovariantDerivative (g.inducedConnection cov (hf.of_le
+      (one_add_one_eq_two.ge.trans (add_le_add_left le_add_self 1))) hx) n where
   contMDiff.contMDiff {Y} hY := by
     rw [contMDiffOn_univ] at hY
     have : IsManifold I (n + 1) M := .of_le (n := ∞)
@@ -218,7 +221,7 @@ theorem contMDiffCovariantDerivative_inducedConnection [FiniteDimensional ℝ E]
     have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
       TangentBundle.contMDiffVectorBundle
     exact contMDiffOn_hom_of_forall_contMDiff ENat.LEInfty.out le_rfl fun X hX y _ ↦
-      (contMDiffAt_inducedConnection_apply hf hx hnk (hfn y) ((hX y).of_le ENat.LEInfty.out)
+      (contMDiffAt_inducedConnection_apply _ hx hnk (hf y) ((hX y).of_le ENat.LEInfty.out)
         (hY y)).contMDiffWithinAt
 
 end Regularity

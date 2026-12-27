@@ -41,6 +41,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsMetricCompatible.mvfderiv_apply_alongMap`: the product rule along a map.
 * `IsMetricCompatible.apply_alongMap_self_eq_zero`: `g(∇_v L, L) = 0` if `g(L, L)` is locally
   constant.
+* `IsMetricCompatible.apply_alongMap_mfderiv_eq_neg`: `g(∇_v L, df Y) = -g(L, ∇_v (df Y))` if
+  `g(L, df Y)` vanishes locally.
 * `IsLeviCivitaConnection.apply_alongMap_mfderiv_comm`: for a field `L` orthogonal to `f`, the form
   `g(∇_v L, df w)` is symmetric.
 * `IsLeviCivitaConnection.apply_alongMap_mfderiv_eq_zero`:
@@ -97,6 +99,24 @@ theorem IsMetricCompatible.apply_alongMap_self_eq_zero (h : g.IsMetricCompatible
   rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply, g.apply_comm (f x) (L x)] at h1
   linarith
 
+/-- Let `f` be a map which is `C²` at `x`, let `L` be a tangent field along `f` and `Y` a vector
+field on the source, both differentiable at `x`, such that `g(L, df Y) = 0` near `x`. Then, for a
+covariant derivative compatible with a metric `g` of class at least `C¹`,
+`g(∇_v L, df Y) = -g(L, ∇_v (df Y))` at `x`. -/
+theorem IsMetricCompatible.apply_alongMap_mfderiv_eq_neg [IsManifold J 1 N]
+    (h : g.IsMetricCompatible cov) (hk : k ≠ 0) (hf : ContMDiffAt J I 2 f x)
+    {L : ∀ y, TangentSpace I (f y)}
+    (hL : MDifferentiableAt J 𝓘(ℝ, E) (sectionCoord ℝ (F := E) f L (f x)) x)
+    {Y : Π y : N, TangentSpace J y} (hY : MDiffAt (T% Y) x)
+    (horth : ∀ᶠ y in 𝓝 x, g (f y) (L y) (mfderiv J I f y (Y y)) = 0) (v : TangentSpace J x) :
+    g (f x) (cov.alongMap J f L x v) (mfderiv J I f x (Y x)) =
+      -g (f x) (L x) (cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x v) := by
+  have h1 := h.mvfderiv_apply_alongMap hk (hf.mdifferentiableAt two_ne_zero) hL
+    (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY) v
+  have h2 : (fun y ↦ g (f y) (L y) (mfderiv J I f y (Y y))) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := horth
+  rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply] at h1
+  linarith
+
 /-- **Symmetry of the second fundamental form in a normal direction.** Let `f` be a map which is
 `C²` at `x`, and let `L` be a tangent field along `f`, differentiable at `x`, which is orthogonal to
 the tangent image of `f` near `x`. Then, for a Levi-Civita connection,
@@ -109,22 +129,13 @@ theorem IsLeviCivitaConnection.apply_alongMap_mfderiv_comm [CompleteSpace F] [Is
     (v w : TangentSpace J x) :
     g (f x) (cov.alongMap J f L x v) (mfderiv J I f x w) =
       g (f x) (cov.alongMap J f L x w) (mfderiv J I f x v) := by
-  have hf1 : MDifferentiableAt J I f x := hf.mdifferentiableAt two_ne_zero
-  -- Differentiate `g(L, df Y) = 0` for a vector field `Y`.
-  have hder {Y : Π y : N, TangentSpace J y} (hY : MDiffAt (T% Y) x) (u : TangentSpace J x) :
-      g (f x) (cov.alongMap J f L x u) (mfderiv J I f x (Y x)) =
-        -g (f x) (L x) (cov.alongMap J f (fun y ↦ mfderiv J I f y (Y y)) x u) := by
-    have h1 := h.isMetricCompatible.mvfderiv_apply_alongMap hk hf1 hL
-      (hf.mdifferentiableAt_sectionCoord_mfderiv_of_mdifferentiableAt le_rfl hY) u
-    have h2 : (fun y ↦ g (f y) (L y) (mfderiv J I f y (Y y))) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) :=
-      horth.mono fun y hy ↦ hy (Y y)
-    rw [h2.mvfderiv_eq, mvfderiv_const, zero_apply] at h1
-    linarith
   have hV := FiberBundle.mdifferentiableAt_extend J F v
   have hW := FiberBundle.mdifferentiableAt_extend J F w
   have ht := cov.alongMap_mfderiv_sub_alongMap_mfderiv h.isTorsionFree hf hV hW
-  have h1 := hder hW v
-  have h2 := hder hV w
+  have h1 := h.isMetricCompatible.apply_alongMap_mfderiv_eq_neg hk hf hL hW
+    (horth.mono fun y hy ↦ hy _) v
+  have h2 := h.isMetricCompatible.apply_alongMap_mfderiv_eq_neg hk hf hL hV
+    (horth.mono fun y hy ↦ hy _) w
   have h3 := horth.self_of_nhds (mlieBracket J (FiberBundle.extend F v) (FiberBundle.extend F w) x)
   rw [← ht, map_sub] at h3
   simp only [FiberBundle.extend_apply_self] at h1 h2 h3

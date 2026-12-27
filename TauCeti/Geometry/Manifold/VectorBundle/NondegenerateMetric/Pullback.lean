@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedMetric
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 
