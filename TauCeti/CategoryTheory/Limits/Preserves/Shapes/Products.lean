@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # Product comparisons and preservation of coproducts
@@ -100,25 +101,10 @@ every colimit that all the `G s` preserve. -/
 lemma preservesColimit_of_isColimit_cofan {J C D : Type*} [Category* J] [Category* C]
     [Category* D] {K : J ⥤ D} {F : D ⥤ C} {S : Type*} {G : S → D ⥤ C} (ι : ∀ s, G s ⟶ F)
     (hι : ∀ X, IsColimit (Cofan.mk (F.obj X) fun s ↦ (ι s).app X))
-    [∀ s, PreservesColimit K (G s)] : PreservesColimit K F where
-  preserves {c} hc := by
-    let d (t : Cocone (K ⋙ F)) (s : S) : (G s).obj c.pt ⟶ t.pt :=
-      (isColimitOfPreserves (G s) hc).desc
-        ⟨t.pt, { app j := (ι s).app (K.obj j) ≫ t.ι.app j
-                 naturality _ _ u := by simpa using (ι s).app _ ≫= t.ι.naturality u }⟩
-    have hd (t : Cocone (K ⋙ F)) (s : S) (j : J) :
-        (G s).map (c.ι.app j) ≫ d t s = (ι s).app (K.obj j) ≫ t.ι.app j :=
-      (isColimitOfPreserves (G s) hc).fac _ j
-    refine ⟨{ desc t := Cofan.IsColimit.desc (hι c.pt) (d t), fac t j := ?_, uniq t m hm := ?_ }⟩
-    · refine Cofan.IsColimit.hom_ext (hι (K.obj j)) _ _ fun s ↦ ?_
-      have h := Cofan.IsColimit.fac (hι c.pt) (d t) s
-      simp only [Cofan.mk_ι_app, Cofan.inj, Functor.mapCocone_ι_app] at h ⊢
-      rw [← NatTrans.naturality_assoc, h, hd]
-    · refine Cofan.IsColimit.hom_ext (hι c.pt) _ _ fun s ↦ ?_
-      refine (isColimitOfPreserves (G s) hc).hom_ext fun j ↦ ?_
-      have h := Cofan.IsColimit.fac (hι c.pt) (d t) s
-      have h' := hm j
-      simp only [Cofan.mk_ι_app, Cofan.inj, Functor.mapCocone_ι_app] at h h' ⊢
-      rw [h, hd, NatTrans.naturality_assoc, h']
+    [∀ s, PreservesColimit K (G s)] : PreservesColimit K F :=
+  have (s : Discrete S) : PreservesColimit K ((Discrete.functor G).obj s) :=
+    inferInstanceAs (PreservesColimit K (G s.as))
+  preservesColimit_of_isColimit_mapCocone_evaluation (Cofan.mk F ι) fun X ↦
+    (Cofan.isColimitMapCoconeEquiv _ _ _).symm (hι X)
 
 end CategoryTheory.Limits

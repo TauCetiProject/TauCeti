@@ -81,14 +81,10 @@ the image of the last one. -/
 @[reassoc]
 theorem tensorPowSuccIso_hom_tensorPowLift (f : X ⟶ M) (n : ℕ) :
     (tensorPowSuccIso X n).hom ≫ tensorPowLift f (n + 1) = (tensorPowLift f n ⊗ₘ f) ≫ μ[M] := by
-  have hcast {m m' : ℕ} (h : m = m') :
-      eqToHom (congrArg (tensorPow X) h) ≫ tensorPowLift f m' = tensorPowLift f m := by
-    subst h
-    simp
   rw [tensorPowSuccIso_hom, Category.assoc, Category.assoc,
-    hcast (Nat.add_comm 1 n), tensorPowAddIso_hom_tensorPowLift, tensorPowLift_one,
-    tensorHom_def', tensorHom_def', ← Category.assoc, ← whiskerLeft_comp_assoc,
-    Iso.inv_hom_id_assoc]
+    ← eqToHom_naturality (tensorPowLift f) (Nat.add_comm 1 n), eqToHom_refl, Category.comp_id,
+    tensorPowAddIso_hom_tensorPowLift, tensorPowLift_one, tensorHom_def', tensorHom_def',
+    ← Category.assoc, ← whiskerLeft_comp_assoc, Iso.inv_hom_id_assoc]
 
 /-- Iterated multiplication commutes with a morphism of monoid objects. -/
 @[simp, reassoc]
