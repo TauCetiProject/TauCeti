@@ -79,3 +79,34 @@ theorem ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {ι :
     exact ⟨Y i, f i, Sieve.ofArrows_mk _ _ i, hx⟩
 
 end CategoryTheory.Types
+
+namespace CategoryTheory.Types
+
+open Limits
+
+/-- Functions on the members of a jointly surjective sieve glue uniquely when they agree
+on pullbacks. It suffices that pairs of points over the same base point lift to a pullback. -/
+theorem existsUnique_glue_of_jointlySurjective {C : Type*} [Category* C] [HasPullbacks C]
+    {F : C ⥤ Type u} {S : C} {R : Sieve S} {M : Type*}
+    (cover : ∀ s : F.obj S, ∃ (T : C) (f : T ⟶ S), R f ∧ s ∈ Set.range (F.map f))
+    (lift : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (t : F.obj T) (v : F.obj U),
+      F.map f t = F.map k v → ∃ p : F.obj (pullback f k),
+        F.map (pullback.fst f k) p = t ∧ F.map (pullback.snd f k) p = v)
+    (x : ∀ {T : C} (f : T ⟶ S), R f → F.obj T → M)
+    (compat : ∀ {T U : C} (f : T ⟶ S) (k : U ⟶ S) (hf : R f) (hk : R k)
+      (p : F.obj (pullback f k)),
+      x f hf (F.map (pullback.fst f k) p) = x k hk (F.map (pullback.snd f k) p)) :
+    ∃! y : F.obj S → M, ∀ (T : C) (f : T ⟶ S) (hf : R f) (t : F.obj T),
+      y (F.map f t) = x f hf t := by
+  choose T f hf ht using cover
+  choose t ht using ht
+  refine ⟨fun s ↦ x (f s) (hf s) (t s), ?_, ?_⟩
+  · intro U k hk v
+    let s := F.map k v
+    obtain ⟨p, hp, hp'⟩ := lift (f s) k (t s) v (ht s)
+    simpa only [hp, hp'] using compat (f s) k (hf s) hk p
+  · intro z hz
+    funext s
+    exact (congrArg z (ht s).symm).trans (hz (T s) (f s) (hf s) (t s))
+
+end CategoryTheory.Types

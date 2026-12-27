@@ -233,29 +233,28 @@ theorem isSheaf_homPresheaf (X : Action (Type u) G) :
     Presheaf.IsSheaf (jointlySurjectiveTopology G) ((homPresheaf G).obj X) := by
   rw [isSheaf_iff_isSheaf_of_type]
   intro S R hR x hx
-  have key {T₁ T₂ : ContAction FintypeCat.{u} G} (f₁ : T₁ ⟶ S) (f₂ : T₂ ⟶ S) (h₁ : R f₁)
-      (h₂ : R f₂) (t₁ : (fiberFunctor G).obj T₁) (t₂ : (fiberFunctor G).obj T₂)
-      (h : (fiberFunctor G).map f₁ t₁ = (fiberFunctor G).map f₂ t₂) :
-      homPresheafObjEquiv X T₁ (x f₁ h₁) t₁ = homPresheafObjEquiv X T₂ (x f₂ h₂) t₂ := by
-    obtain ⟨p, hp₁, hp₂⟩ := exists_fiberFunctor_pullback f₁ f₂ t₁ t₂ h
-    have := congr(homPresheafObjEquiv X _
-      $(hx (pullback.fst f₁ f₂) (pullback.snd f₁ f₂) h₁ h₂ pullback.condition) p)
-    rw [homPresheafObjEquiv_map, homPresheafObjEquiv_map, hp₁, hp₂] at this
-    exact this
-  choose T f hf ht using fun s ↦ mem_jointlySurjectiveTopology_iff.1 hR s
-  choose t ht using ht
-  let y s := homPresheafObjEquiv X (T s) (x (f s) (hf s))
-  refine ⟨(homPresheafObjEquiv X S).symm ⟨fun s ↦ y s (t s), fun g s ↦ ?_⟩,
-    fun T' f' hf' ↦ ?_, fun b hb ↦ ?_⟩
-  · refine (key (f (g • s)) (f s) (hf _) (hf s) (t (g • s)) (g • t s) ?_).trans
-      ((y s).map_smul g (t s))
-    rw [ht, fiberFunctor_map_smul, ht]
-  · refine homPresheafObj_ext fun t' ↦ ?_
-    exact key (f _) f' (hf _) hf' (t _) t' (ht _)
-  · refine homPresheafObj_ext fun s ↦ ?_
-    have := congr(homPresheafObjEquiv X (T s) $(hb (f s) (hf s)) (t s))
-    rw [homPresheafObjEquiv_map, ht] at this
-    exact this
+  have cover := mem_jointlySurjectiveTopology_iff.1 hR
+  obtain ⟨y, hy, unique⟩ := Types.existsUnique_glue_of_jointlySurjective
+    (F := fiberFunctor G) (R := R) (M := X.V) cover
+    (fun f k t v h ↦ exists_fiberFunctor_pullback f k t v h)
+    (fun f hf t ↦ homPresheafObjEquiv X _ (x f hf) t) (by
+      intro T U f k hf hk p
+      have := congr(homPresheafObjEquiv X _
+        $(hx (pullback.fst f k) (pullback.snd f k) hf hk pullback.condition) p)
+      rw [homPresheafObjEquiv_map, homPresheafObjEquiv_map] at this
+      exact this)
+  refine ⟨(homPresheafObjEquiv X S).symm ⟨y, fun g s ↦ ?_⟩,
+    fun T f hf ↦ homPresheafObj_ext fun t ↦ hy T f hf t, fun b hb ↦ ?_⟩
+  · obtain ⟨T, f, hf, t, ht⟩ := cover s
+    rw [← ht, ← fiberFunctor_map_smul, hy, hy]
+    exact (homPresheafObjEquiv X T (x f hf)).map_smul g t
+  · have eq : (fun s ↦ homPresheafObjEquiv X S b s) = y := by
+      apply unique
+      intro T f hf t
+      have := congr(homPresheafObjEquiv X T $(hb f hf) t)
+      rw [homPresheafObjEquiv_map] at this
+      exact this
+    exact homPresheafObj_ext fun s ↦ congrFun eq s
 
 /-- Evaluation of germs of `G`-maps into `X` at the point. -/
 noncomputable def evalStalk (X : Action (Type u) G) :
