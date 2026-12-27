@@ -108,7 +108,7 @@ theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Nonempty G] [SMul G Y]
   case mpr =>
     intro hY
     obtain ⟨g⟩ := ‹Nonempty G›
-    exact isConicalPoint_of_card_eq_two g (fun x y ↦ IsLeftCancelSMul.left_cancel g x y) hY p
+    exact isConicalPoint_of_card_eq_two g (IsSMulRegular.all g) hY p
   rintro ⟨γ, a, b, hab, -, hb⟩
   have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := fun y hy ↦
     ((hb y hy).eventually ((hfin y hy).eventually_mem_imp_specializes b)).mono fun n hn ↦
