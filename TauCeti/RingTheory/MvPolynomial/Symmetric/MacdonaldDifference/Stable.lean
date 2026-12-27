@@ -178,8 +178,8 @@ the coefficient of `m_λ` in `E m_λ` is `t^{-n} ∑_{i < n} q^{λ_i} t^{n-1-i} 
 where `∑_{i < n} q^{λ_i} t^{n-1-i}` is the diagonal coefficient `TauCeti.Macdonald.eigenvalue` of
 `D_n^1` at `m_λ`. In particular two diagonal coefficients of `E` differ by `t^{-n}` times the
 difference of the corresponding eigenvalues of `D_n^1`. -/
-theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_eigenvalue (q : R) (t : Rˣ)
-    (lam : n.Partition) :
+theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub (q : R)
+    (t : Rˣ) (lam : n.Partition) :
     (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam =
       (↑t⁻¹ : R) ^ n * eigenvalue q (t : R) n 1 lam - ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) := by
   rw [stableMsymmBasis_repr_stableDifference_stableMsymm_self, eigenvalue_one,
