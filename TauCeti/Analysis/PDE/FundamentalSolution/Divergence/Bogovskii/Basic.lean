@@ -64,8 +64,12 @@ statements below rest on this decomposition.
 ## Main definitions
 
 * `TauCeti.bogovskiiField`: Bogovskii's field `B_w f`.
+* `TauCeti.bogovskiiNearField`: the nonsingular near-field part `A_{a, b}` coming from `1 ≤ s ≤ 2`.
 
 ## Main results
+
+* `TauCeti.bogovskiiField_eq_sub_bogovskiiNearField`: `B_w f = A_{f, w} - A_{w, f}`.
+* `TauCeti.hasFDerivAt_bogovskiiNearField`: differentiating `A_{a, b}` under the integral sign.
 
 * `TauCeti.trace_fderiv_bogovskiiField`: `div (B_w f) = (∫ w) f - (∫ f) w`, and
   `TauCeti.trace_fderiv_bogovskiiField_eq`: `div (B_w f) = f` if `∫ w = 1` and `∫ f = 0`; in the
@@ -164,15 +168,29 @@ theorem tsupport_bogovskiiField_subset {w f : E → ℝ} (hw : HasCompactSupport
 
 The part `A_{a, b}` of the field coming from `1 ≤ s ≤ 2`, where nothing is singular. -/
 
+/-- The nonsingular part `A_{a, b}` of Bogovskii's field coming from `1 ≤ s ≤ 2`:
+`A_{a, b} (x) = ∫ ∫_{1 ≤ s ≤ 2} a(y) b(y + s (x - y)) s ^ (d - 1) (x - y) ds dμ(y)`. -/
+def bogovskiiNearField (μ : Measure E) (a b : E → ℝ) (x : E) : E :=
+  ∫ p, (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)
+    ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))
+
+/-- The integral defining `TauCeti.bogovskiiNearField`. -/
+theorem bogovskiiNearField_def (μ : Measure E) (a b : E → ℝ) (x : E) :
+    bogovskiiNearField μ a b x =
+      ∫ p, (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)
+        ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2))) :=
+  (rfl)
+
 section Kernel
 
 /-- The integrand of Bogovskii's field, with density `a` and weight `b`. -/
 private def segmentKernel (a b : E → ℝ) (x : E) (p : E × ℝ) : E :=
   (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)
 
-/-- The part of Bogovskii's field with density `a` and weight `b` coming from `1 ≤ s ≤ 2`. -/
-private def nearField (μ : Measure E) (a b : E → ℝ) (x : E) : E :=
-  ∫ p, segmentKernel a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))
+private theorem bogovskiiNearField_eq_integral_segmentKernel (μ : Measure E) (a b : E → ℝ) (x : E) :
+    bogovskiiNearField μ a b x =
+      ∫ p, segmentKernel a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2))) :=
+  rfl
 
 omit [MeasurableSpace E] in
 private theorem segmentKernel_eq_zero {a : E → ℝ} (b : E → ℝ) (x : E) {y : E}
@@ -202,7 +220,8 @@ private theorem contDiff_uncurry_segmentKernel {n : ℕ∞ω} {a b : E → ℝ} 
 
 omit [FiniteDimensional ℝ E] in
 private theorem contDiff_nearField {n : ℕ∞} {a b : E → ℝ} (ha : ContDiff ℝ n a)
-    (hac : HasCompactSupport a) (hb : ContDiff ℝ n b) : ContDiff ℝ n (nearField μ a b) := by
+    (hac : HasCompactSupport a) (hb : ContDiff ℝ n b) :
+    ContDiff ℝ n (bogovskiiNearField μ a b) := by
   have hk : IsCompact (tsupport a ×ˢ Icc (1 : ℝ) 2) := hac.isCompact.prod isCompact_Icc
   have h := ContDiff.parametric_integral (μ := μ.prod volume) hk Subset.rfl hk.measure_ne_top
     (contDiff_uncurry_segmentKernel ha hb)
@@ -300,15 +319,17 @@ private theorem integrable_segmentKernel [Nontrivial E] {a b : E → ℝ} (ha : 
       smul_eq_mul] at key ⊢
     exact key.symm
 
-/-- Bogovskii's field is the antisymmetrization of its near field. -/
-private theorem bogovskiiField_eq_sub {w f : E → ℝ} (hw : Continuous w)
-    (hwc : HasCompactSupport w) (hf : Continuous f) (hfc : HasCompactSupport f) (x : E) :
-    bogovskiiField w f x μ = nearField μ f w x - nearField μ w f x := by
+/-- Bogovskii's field is the antisymmetrization of its near field:
+`B_w f = A_{f, w} - A_{w, f}`. -/
+theorem bogovskiiField_eq_sub_bogovskiiNearField (μ : Measure E) [μ.IsAddHaarMeasure]
+    {w f : E → ℝ} (hw : Continuous w) (hwc : HasCompactSupport w) (hf : Continuous f)
+    (hfc : HasCompactSupport f) (x : E) :
+    bogovskiiField w f x μ = bogovskiiNearField μ f w x - bogovskiiNearField μ w f x := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · exact Subsingleton.elim _ _
   have hint := integrable_segmentKernel (μ := μ) hf hfc hw hwc x
   have hnear {a b : E → ℝ} (ha : Continuous a) (hac : HasCompactSupport a) (hb : Continuous b) :
-      nearField μ a b x = ∫ s in Icc (1 : ℝ) 2, ∫ y, segmentKernel a b x (y, s) ∂μ :=
+      bogovskiiNearField μ a b x = ∫ s in Icc (1 : ℝ) 2, ∫ y, segmentKernel a b x (y, s) ∂μ :=
     integral_prod_symm _ (integrable_segmentKernel_near ha hac hb x)
   have h₁ : bogovskiiField w f x μ =
       ∫ s in Ioi (1 : ℝ), ∫ y, segmentKernel f w x (y, s) ∂μ := by
@@ -367,19 +388,24 @@ private theorem integrable_segmentKernelDeriv {a b : E → ℝ} (ha : Continuous
   fun_prop
 
 omit [FiniteDimensional ℝ E] in
-private theorem hasFDerivAt_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
-    (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
-    HasFDerivAt (nearField μ a b)
-      (∫ p, segmentKernelDeriv a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) x := by
+/-- Differentiating `TauCeti.bogovskiiNearField` under the integral sign. -/
+theorem hasFDerivAt_bogovskiiNearField (μ : Measure E) [μ.IsAddHaarMeasure]
+    {a b : E → ℝ} (ha : ContDiff ℝ 1 a) (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
+    HasFDerivAt (bogovskiiNearField μ a b)
+      (∫ p, (a p.1 * p.2 ^ (finrank ℝ E - 1)) •
+        (b (p.1 + p.2 • (x - p.1)) • ContinuousLinearMap.id ℝ E +
+          (p.2 • fderiv ℝ b (p.1 + p.2 • (x - p.1))).smulRight (x - p.1))
+        ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) x := by
   have hk : IsCompact (tsupport a ×ˢ Icc (1 : ℝ) 2) := hac.isCompact.prod isCompact_Icc
   have h := hasFDerivAt_integral_of_contDiffOn (μ := μ.prod volume) (x₀ := x) Filter.univ_mem hk
     hk.measure_ne_top Subset.rfl (contDiff_uncurry_segmentKernel ha hb).contDiffOn
   simp only [(hasFDerivAt_segmentKernel a (hb.differentiable one_ne_zero) x _).fderiv] at h
   rw [setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc fun y s _ hy ↦ by
     simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]] at h
-  convert h using 2 with x
-  exact (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
-    fun y s _ hy ↦ segmentKernel_eq_zero b x hy s).symm
+  convert h using 2 with p
+  · exact (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
+      fun y s _ hy ↦ segmentKernel_eq_zero b p hy s).symm
+  · rfl
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The divergence in `x` of the integrand is the derivative in `s` of
@@ -405,7 +431,7 @@ private theorem hasDerivAt_trace_segmentKernelDeriv (a : E → ℝ) {b : E → �
 
 private theorem trace_fderiv_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
     (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
-    traceCLM ℝ E (fderiv ℝ (nearField μ a b) x) =
+    traceCLM ℝ E (fderiv ℝ (bogovskiiNearField μ a b) x) =
       2 ^ finrank ℝ E * ∫ y, a y * b (y + (2 : ℝ) • (x - y)) ∂μ - (∫ y, a y ∂μ) * b x := by
   have hint := integrable_segmentKernelDeriv (μ := μ) ha.continuous hac hb x
   have hcb := hb.continuous
@@ -413,7 +439,10 @@ private theorem trace_fderiv_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
   have hi₁ : Integrable (fun y ↦ a y * b (y + (2 : ℝ) • (x - y))) μ :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) hac.mul_right
   have hi₂ : Integrable a μ := hca.integrable_of_hasCompactSupport hac
-  rw [(hasFDerivAt_nearField ha hac hb x).fderiv, ← (traceCLM ℝ E).integral_comp_comm hint,
+  rw [(hasFDerivAt_bogovskiiNearField μ ha hac hb x).fderiv]
+  change (traceCLM ℝ E)
+    (∫ p, segmentKernelDeriv a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) = _
+  rw [← (traceCLM ℝ E).integral_comp_comm hint,
     integral_prod _ ((traceCLM ℝ E).integrable_comp hint), ← integral_const_mul,
     ← integral_mul_const, ← integral_sub (hi₁.const_mul _) (hi₂.mul_const _)]
   refine integral_congr_ae ?_
@@ -427,8 +456,9 @@ private theorem trace_fderiv_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
 
 private theorem fderiv_nearField_apply {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
     (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x v : E) :
-    fderiv ℝ (nearField μ a b) x v =
-      nearField μ (fun y ↦ fderiv ℝ a y v) b x + nearField μ a (fun y ↦ fderiv ℝ b y v) x := by
+    fderiv ℝ (bogovskiiNearField μ a b) x v =
+      bogovskiiNearField μ (fun y ↦ fderiv ℝ a y v) b x +
+        bogovskiiNearField μ a (fun y ↦ fderiv ℝ b y v) x := by
   have hint := integrable_segmentKernelDeriv (μ := μ) ha.continuous hac hb x
   have hda : Continuous fun y ↦ fderiv ℝ a y v :=
     (ha.continuous_fderiv one_ne_zero).clm_apply continuous_const
@@ -438,8 +468,11 @@ private theorem fderiv_nearField_apply {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
     hb.continuous x
   have h₂ := integrable_segmentKernel_near (μ := μ) ha.continuous hac hdb x
   have h₃ := hint.apply_continuousLinearMap v
-  rw [(hasFDerivAt_nearField ha hac hb x).fderiv, ContinuousLinearMap.integral_apply hint,
-    nearField, nearField, ← integral_add h₁ h₂, ← sub_eq_zero, ← integral_sub h₃ (h₁.fun_add h₂),
+  rw [(hasFDerivAt_bogovskiiNearField μ ha hac hb x).fderiv]
+  change (∫ p, segmentKernelDeriv a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) v = _
+  rw [ContinuousLinearMap.integral_apply hint,
+    bogovskiiNearField_eq_integral_segmentKernel, bogovskiiNearField_eq_integral_segmentKernel,
+    ← integral_add h₁ h₂, ← sub_eq_zero, ← integral_sub h₃ (h₁.fun_add h₂),
     integral_prod_symm (fun p ↦ segmentKernelDeriv a b x p v -
       (segmentKernel (fun y ↦ fderiv ℝ a y v) b x p + segmentKernel a (fun y ↦ fderiv ℝ b y v) x p))
       (h₃.sub (h₁.add h₂))]
@@ -468,16 +501,18 @@ private theorem fderiv_nearField_apply {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
 private theorem nearField_add_left {a₁ a₂ b : E → ℝ} (ha₁ : Continuous a₁)
     (hac₁ : HasCompactSupport a₁) (ha₂ : Continuous a₂) (hac₂ : HasCompactSupport a₂)
     (hb : Continuous b) (x : E) :
-    nearField μ (a₁ + a₂) b x = nearField μ a₁ b x + nearField μ a₂ b x := by
-  simp only [nearField]
+    bogovskiiNearField μ (a₁ + a₂) b x =
+      bogovskiiNearField μ a₁ b x + bogovskiiNearField μ a₂ b x := by
+  simp only [bogovskiiNearField_eq_integral_segmentKernel]
   rw [← integral_add (integrable_segmentKernel_near ha₁ hac₁ hb x)
     (integrable_segmentKernel_near ha₂ hac₂ hb x)]
   simp only [segmentKernel, Pi.add_apply, add_mul, add_smul]
 
 private theorem nearField_add_right {a b₁ b₂ : E → ℝ} (ha : Continuous a)
     (hac : HasCompactSupport a) (hb₁ : Continuous b₁) (hb₂ : Continuous b₂) (x : E) :
-    nearField μ a (b₁ + b₂) x = nearField μ a b₁ x + nearField μ a b₂ x := by
-  simp only [nearField]
+    bogovskiiNearField μ a (b₁ + b₂) x =
+      bogovskiiNearField μ a b₁ x + bogovskiiNearField μ a b₂ x := by
+  simp only [bogovskiiNearField_eq_integral_segmentKernel]
   rw [← integral_add (integrable_segmentKernel_near ha hac hb₁ x)
     (integrable_segmentKernel_near ha hac hb₂ x)]
   simp only [segmentKernel, Pi.add_apply, mul_add, add_mul, add_smul]
@@ -523,7 +558,8 @@ theorem bogovskiiField_swap (hw : Continuous w) (hwc : HasCompactSupport w) (hf 
     (hfc : HasCompactSupport f) (x : E) : bogovskiiField w f x μ = -bogovskiiField f w x μ := by
   rcases hfc.eq_zero_or_finiteDimensional ℝ hf with rfl | _
   · simp
-  rw [bogovskiiField_eq_sub hw hwc hf hfc, bogovskiiField_eq_sub hf hfc hw hwc, neg_sub]
+  rw [bogovskiiField_eq_sub_bogovskiiNearField μ hw hwc hf hfc,
+    bogovskiiField_eq_sub_bogovskiiNearField μ hf hfc hw hwc, neg_sub]
 
 /-- Bogovskii's field is additive in the density. -/
 theorem bogovskiiField_add_right {f₁ f₂ : E → ℝ} (hw : Continuous w) (hwc : HasCompactSupport w)
@@ -532,8 +568,9 @@ theorem bogovskiiField_add_right {f₁ f₂ : E → ℝ} (hw : Continuous w) (hw
     bogovskiiField w (f₁ + f₂) x μ = bogovskiiField w f₁ x μ + bogovskiiField w f₂ x μ := by
   rcases hwc.eq_zero_or_finiteDimensional ℝ hw with rfl | _
   · simp
-  rw [bogovskiiField_eq_sub hw hwc (hf₁.add hf₂) (hfc₁.add hfc₂),
-    bogovskiiField_eq_sub hw hwc hf₁ hfc₁, bogovskiiField_eq_sub hw hwc hf₂ hfc₂,
+  rw [bogovskiiField_eq_sub_bogovskiiNearField μ hw hwc (hf₁.add hf₂) (hfc₁.add hfc₂),
+    bogovskiiField_eq_sub_bogovskiiNearField μ hw hwc hf₁ hfc₁,
+    bogovskiiField_eq_sub_bogovskiiNearField μ hw hwc hf₂ hfc₂,
     nearField_add_left hf₁ hfc₁ hf₂ hfc₂ hw, nearField_add_right hw hwc hf₁ hf₂]
   abel
 
@@ -554,7 +591,7 @@ theorem contDiff_bogovskiiField {n : ℕ∞} (hw : ContDiff ℝ n w) (hwc : HasC
     ContDiff ℝ n fun x ↦ bogovskiiField w f x μ := by
   rcases hfc.eq_zero_or_finiteDimensional ℝ hf.continuous with rfl | _
   · simpa using contDiff_const
-  simp only [bogovskiiField_eq_sub hw.continuous hwc hf.continuous hfc]
+  simp only [bogovskiiField_eq_sub_bogovskiiNearField μ hw.continuous hwc hf.continuous hfc]
   exact (contDiff_nearField hf hfc hw).sub (contDiff_nearField hw hwc hf)
 
 /-- Bogovskii's field of compactly supported continuous functions is continuous. -/
@@ -566,10 +603,10 @@ theorem continuous_bogovskiiField (hw : Continuous w) (hwc : HasCompactSupport w
 private theorem hasFDerivAt_bogovskiiField [FiniteDimensional ℝ E] (hw : ContDiff ℝ 1 w)
     (hwc : HasCompactSupport w) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (x : E) :
     HasFDerivAt (fun x ↦ bogovskiiField w f x μ)
-      (fderiv ℝ (nearField μ f w) x - fderiv ℝ (nearField μ w f) x) x := by
-  simp only [bogovskiiField_eq_sub hw.continuous hwc hf.continuous hfc]
-  exact (hasFDerivAt_nearField hf hfc hw x).differentiableAt.hasFDerivAt.fun_sub
-    (hasFDerivAt_nearField hw hwc hf x).differentiableAt.hasFDerivAt
+      (fderiv ℝ (bogovskiiNearField μ f w) x - fderiv ℝ (bogovskiiNearField μ w f) x) x := by
+  simp only [bogovskiiField_eq_sub_bogovskiiNearField μ hw.continuous hwc hf.continuous hfc]
+  exact (hasFDerivAt_bogovskiiNearField μ hf hfc hw x).differentiableAt.hasFDerivAt.fun_sub
+    (hasFDerivAt_bogovskiiNearField μ hw hwc hf x).differentiableAt.hasFDerivAt
 
 /-- **Derivatives of Bogovskii's field**: `∂_v (B_w f) = B_w (∂_v f) + B_{∂_v w} f`. -/
 theorem fderiv_bogovskiiField_apply (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w)
@@ -585,8 +622,8 @@ theorem fderiv_bogovskiiField_apply (hw : ContDiff ℝ 1 w) (hwc : HasCompactSup
     (hw.continuous_fderiv one_ne_zero).clm_apply continuous_const
   rw [(hasFDerivAt_bogovskiiField μ hw hwc hf hfc x).fderiv, sub_apply,
     fderiv_nearField_apply hf hfc hw, fderiv_nearField_apply hw hwc hf,
-    bogovskiiField_eq_sub hw.continuous hwc hdf (hfc.fderiv_apply (𝕜 := ℝ) v),
-    bogovskiiField_eq_sub hdw (hwc.fderiv_apply (𝕜 := ℝ) v) hf.continuous hfc]
+    bogovskiiField_eq_sub_bogovskiiNearField μ hw.continuous hwc hdf (hfc.fderiv_apply (𝕜 := ℝ) v),
+    bogovskiiField_eq_sub_bogovskiiNearField μ hdw (hwc.fderiv_apply (𝕜 := ℝ) v) hf.continuous hfc]
   abel
 
 /-- **Higher derivatives of Bogovskii's field**: the derivative of `B_w f` along a list `l` of
