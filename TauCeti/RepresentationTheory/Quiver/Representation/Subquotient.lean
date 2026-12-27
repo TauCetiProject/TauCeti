@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Representation.StableFlag
+import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.LinearAlgebra.Quotient.Lift
 
 /-!
@@ -20,17 +21,20 @@ subrepresentation, and so induces a point of `E_W` (restriction to `W`) and a po
 `κ : F_W → E_W × E_(V/W)`,
 
 which with the inclusion `ι : F_W → E_V` forms the diagram `E_W × E_(V/W) ← F_W → E_V` defining
-the restriction functor on Lusztig's sheaves (Schiffmann (1.14)). The same space `F_W` is the
+the restriction functor on Lusztig's sheaves (Schiffmann (1.13)). The same space `F_W` is the
 fibre, over the point `W` of the Grassmannian, of the variety `E_(ν',ν'')` of pairs `(x, W)` that
-defines induction (Schiffmann (1.10)).
+defines induction (Schiffmann (1.10)). Schiffmann puts the quotient in the first factor; here the
+subrepresentation comes first, so `ν'` and `ν''` are exchanged relative to his formulas.
 
-This file shows that `κ` is the projection of a trivial vector bundle: over a field it is a
-surjective linear map, and (over any commutative ring) its kernel, the common fibre, is
-`Π_(h : a ⟶ b) Hom(V a / W a, W b)`. For finite-dimensional spaces with dimension vectors
-`ν' = dim W` and `ν'' = dim V/W`, its rank is therefore
-`Σ_h ν''_(s(h)) ν'_(t(h)) = Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`, with `⟨-, -⟩` the Euler form. Consequently
-`F_W` has dimension `dim E_W + dim E_(V/W) + Σ_h ν''_(s(h)) ν'_(t(h))`, and is cut out of `E_V`
-by `Σ_h ν'_(s(h)) ν''_(t(h))` linear conditions.
+This file shows that `κ` is the projection of a trivial vector bundle: when the quotients
+`V i ⧸ W i` are projective (for instance over a field) it is a surjective linear map, and (over
+any commutative ring) its kernel, the common fibre, is `Π_(h : a ⟶ b) Hom(V a / W a, W b)`. For
+finite free `W i` and `V i ⧸ W i` with rank vectors `ν' = dim W` and `ν'' = dim V/W`, its rank is
+therefore `Σ_h ν''_(s(h)) ν'_(t(h)) = Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`, with `⟨-, -⟩` the Euler form
+(Schiffmann (1.14)). Consequently `F_W` has dimension
+`dim E_W + dim E_(V/W) + Σ_h ν''_(s(h)) ν'_(t(h))`, and is cut out of `E_V` by
+`Σ_h ν'_(s(h)) ν''_(t(h))` linear conditions. The map `κ` is natural for transport along
+isomorphisms of vertex families, and so for the action of `G_V`.
 
 These are statements about points and linear subspaces: the Grassmannian and `E_(ν',ν'')` are not
 constructed as schemes here.
@@ -47,11 +51,17 @@ constructed as schemes here.
 
 ## Main results
 
-* `TauCeti.RepresentationSpace.smul_mem_invariant_iff`: `G_V` carries `F_W` to `F_(g W)`.
-* `TauCeti.RepresentationSpace.invariantSubquotient_surjective`: over a field, `κ` is surjective.
+* `TauCeti.RepresentationSpace.smul_mem_invariant_iff` and
+  `TauCeti.RepresentationSpace.congr_mem_invariant_iff`: `G_V` carries `F_W` to `F_(g W)`, and
+  transport along `φ : V ≃ V'` carries `F_W` to `F_(φ W)`.
+* `TauCeti.RepresentationSpace.invariantSubquotient_congr` and
+  `TauCeti.RepresentationSpace.invariantSubquotient_smul`: `κ` commutes with transport and with
+  the action of `G_V`.
+* `TauCeti.RepresentationSpace.invariantSubquotient_surjective`: when every `V i ⧸ W i` is
+  projective, `κ` is surjective.
 * `TauCeti.RepresentationSpace.finrank_ker_invariantSubquotient` and
-  `TauCeti.RepresentationSpace.finrank_ker_invariantSubquotient_eq_eulerForm`: the rank of `κ` is
-  `Σ_(a, b) #(a ⟶ b) · ν''_a · ν'_b = Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`.
+  `TauCeti.RepresentationSpace.finrank_ker_invariantSubquotient_eq_sum_sub_eulerForm`: the rank of
+  `κ` is `Σ_(a, b) #(a ⟶ b) · ν''_a · ν'_b = Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`.
 * `TauCeti.RepresentationSpace.finrank_invariant`: the dimension of `F_W`.
 * `TauCeti.RepresentationSpace.finrank_invariant_add_sum`: `F_W` has codimension
   `Σ_(a, b) #(a ⟶ b) · ν'_a · ν''_b` in `E_V`.
@@ -59,7 +69,7 @@ constructed as schemes here.
 ## References
 
 * O. Schiffmann, *Lectures on canonical and crystal bases of Hall algebras*, arXiv:0910.4460,
-  §1.3, diagrams (1.10) and (1.13), and (1.14).
+  §1.3, diagrams (1.10) and (1.13), and the rank formula (1.14).
 * G. Lusztig, *Quivers, perverse sheaves, and quantized enveloping algebras*, J. Amer. Math. Soc. 4
   (1991), §§1, 4.
 -/
@@ -72,7 +82,7 @@ namespace RepresentationSpace
 
 open Module Submodule Finset
 
-universe u v w t
+universe u v w t t'
 
 variable {k : Type u} {Q : Type v} [CommRing k] [Quiver.{w} Q]
 variable {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
@@ -83,7 +93,7 @@ section Invariant
 
 /-- The points of the representation space **stabilizing a graded subspace** `W` of `V`: those `x`
 with `x e (W a) ⊆ W b` for every arrow `e : a ⟶ b`, that is, for which `W` is a
-subrepresentation. This is the space `F_W` of Schiffmann (1.14), and the fibre over `W` of the
+subrepresentation. This is the space `F_W` of Schiffmann (1.13), and the fibre over `W` of the
 variety of pairs `(x, W)` of Schiffmann (1.10). -/
 def invariant (W : ∀ i, Submodule k (V i)) : Submodule k (RepresentationSpace k V) :=
   familyInvariant fun _ : Unit ↦ W
@@ -204,16 +214,86 @@ theorem coe_kerInvariantSubquotientEquiv_apply_mk (x : LinearMap.ker (invariantS
 
 end Invariant
 
-/-! ### Over a field: surjectivity and dimensions -/
+/-! ### Transport and the action of `G_V` -/
 
-section Field
+section Congr
 
-variable {k : Type u} [Field k] {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
-  (W : ∀ i, Submodule k (V i))
+variable {V' : Q → Type t'} [∀ i, AddCommGroup (V' i)] [∀ i, Module k (V' i)]
+  (φ : ∀ i, V i ≃ₗ[k] V' i) (W : ∀ i, Submodule k (V i))
 
-/-- **`κ` is surjective** over a field: any representations `y` on `W` and `z` on `V / W` are
-induced by a single point stabilizing `W`. -/
-theorem invariantSubquotient_surjective : Function.Surjective (invariantSubquotient W) := by
+/-- **Transport**: along an isomorphism `φ : V ≃ V'` of vertex families, `congr φ x` stabilizes
+the image of `W` exactly when `x` stabilizes `W`. -/
+theorem congr_mem_invariant_iff {x : RepresentationSpace k V} :
+    congr φ x ∈ invariant (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i)) ↔ x ∈ invariant W :=
+  congr_mem_familyInvariant_iff φ fun _ : Unit ↦ W
+
+/-- Restriction to the subrepresentation commutes with transport: restricting `congr φ x` to the
+image of `W` is transporting the restriction of `x` along the restrictions of `φ` to `W`. -/
+theorem invariantRestrict_congr (x : invariant W) :
+    invariantRestrict (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i))
+        ⟨congr φ x, (congr_mem_invariant_iff φ W).2 x.property⟩ =
+      congr (fun i ↦ (φ i).submoduleMap (W i)) (invariantRestrict W x) := by
+  ext a b e v
+  simp [LinearEquiv.submoduleMap_symm_apply]
+
+/-- The quotient representation commutes with transport: the quotient representation of
+`congr φ x` is that of `x` transported along the isomorphisms `V i ⧸ W i ≃ V' i ⧸ φ (W i)`. -/
+theorem invariantQuotient_congr (x : invariant W) :
+    invariantQuotient (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i))
+        ⟨congr φ x, (congr_mem_invariant_iff φ W).2 x.property⟩ =
+      congr (fun i ↦ Submodule.Quotient.equiv (W i) _ (φ i) rfl) (invariantQuotient W x) := by
+  ext a b e v
+  simp
+
+/-- **Naturality of `κ`** for transport along an isomorphism `φ : V ≃ V'` of vertex families. -/
+theorem invariantSubquotient_congr (x : invariant W) :
+    invariantSubquotient (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i))
+        ⟨congr φ x, (congr_mem_invariant_iff φ W).2 x.property⟩ =
+      Prod.map (congr fun i ↦ (φ i).submoduleMap (W i))
+        (congr fun i ↦ Submodule.Quotient.equiv (W i) _ (φ i) rfl) (invariantSubquotient W x) := by
+  simp only [invariantSubquotient_apply, invariantRestrict_congr, invariantQuotient_congr,
+    Prod.map_apply]
+
+open LinearMap.GeneralLinearGroup
+
+/-- Restriction to the subrepresentation commutes with the action of `g ∈ G_V`. -/
+theorem invariantRestrict_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i)) (x : invariant W) :
+    invariantRestrict (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+        ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
+      congr (fun i ↦ (toLinearEquiv (g i)).submoduleMap (W i)) (invariantRestrict W x) := by
+  simpa only [smul_eq_congr] using invariantRestrict_congr (fun i ↦ toLinearEquiv (g i)) W x
+
+/-- The quotient representation commutes with the action of `g ∈ G_V`. -/
+theorem invariantQuotient_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i)) (x : invariant W) :
+    invariantQuotient (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+        ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
+      congr (fun i ↦ Submodule.Quotient.equiv (W i) _ (toLinearEquiv (g i)) rfl)
+        (invariantQuotient W x) := by
+  simpa only [smul_eq_congr] using invariantQuotient_congr (fun i ↦ toLinearEquiv (g i)) W x
+
+/-- **`G_V`-equivariance of `κ`**: `κ (g • x)` is `κ x` transported along `g`, restricted to `W`
+and induced on `V / W`. -/
+theorem invariantSubquotient_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i))
+    (x : invariant W) :
+    invariantSubquotient (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+        ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
+      Prod.map (congr fun i ↦ (toLinearEquiv (g i)).submoduleMap (W i))
+        (congr fun i ↦ Submodule.Quotient.equiv (W i) _ (toLinearEquiv (g i)) rfl)
+        (invariantSubquotient W x) := by
+  simpa only [smul_eq_congr] using invariantSubquotient_congr (fun i ↦ toLinearEquiv (g i)) W x
+
+end Congr
+
+/-! ### Surjectivity and dimensions -/
+
+section Rank
+
+variable (W : ∀ i, Submodule k (V i))
+
+/-- **`κ` is surjective** when every quotient `V i ⧸ W i` is projective, for instance over a field:
+any representations `y` on `W` and `z` on `V / W` are induced by a single point stabilizing `W`. -/
+theorem invariantSubquotient_surjective [∀ i, Module.Projective k (V i ⧸ W i)] :
+    Function.Surjective (invariantSubquotient W) := by
   rintro ⟨y, z⟩
   -- Arrow by arrow, one map `V a → V b` taking `W a` into `W b` induces `y` and `z`.
   choose x hx hy hz using fun (a b : Q) (e : a ⟶ b) ↦
@@ -221,19 +301,31 @@ theorem invariantSubquotient_surjective : Function.Surjective (invariantSubquoti
   exact ⟨⟨x, mem_invariant.2 fun a b e v hv ↦ hx a b e hv⟩,
     Prod.ext (RepresentationSpace.ext hy) (RepresentationSpace.ext hz)⟩
 
-variable [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)] [∀ i, FiniteDimensional k (V i)]
+/-- A surjective linear map onto a projective module splits its source as its kernel times its
+target. -/
+private theorem nonempty_linearEquiv_ker_prod {M P : Type*} [AddCommGroup M] [Module k M]
+    [AddCommGroup P] [Module k P] [Module.Projective k P] (f : M →ₗ[k] P)
+    (hf : Function.Surjective f) : Nonempty (M ≃ₗ[k] LinearMap.ker f × P) := by
+  obtain ⟨l, hl⟩ := Module.projective_lifting_property f LinearMap.id hf
+  exact ⟨((LinearMap.exact_subtype_ker_map f).splitSurjectiveEquiv
+    (LinearMap.ker f).injective_subtype ⟨l, hl⟩).val⟩
 
-/-- **The rank of `κ`**: for a finite quiver, the kernel of `κ : F_W → E_W × E_(V/W)` has
-dimension `Σ_(a, b) #(a ⟶ b) · dim (V a / W a) · dim W b`. -/
+variable [StrongRankCondition k] [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)]
+  [∀ i, Module.Free k (W i)] [∀ i, Module.Finite k (W i)]
+  [∀ i, Module.Free k (V i ⧸ W i)] [∀ i, Module.Finite k (V i ⧸ W i)]
+
+/-- **The rank of `κ`**: for a finite quiver and finite free `W i` and `V i ⧸ W i`, the kernel of
+`κ : F_W → E_W × E_(V/W)` has rank `Σ_(a, b) #(a ⟶ b) · rank (V a / W a) · rank W b`. -/
 theorem finrank_ker_invariantSubquotient :
     finrank k (LinearMap.ker (invariantSubquotient W)) =
       ∑ a, ∑ b, Fintype.card (a ⟶ b) * (finrank k (V a ⧸ W a) * finrank k (W b)) := by
   rw [(kerInvariantSubquotientEquiv W).finrank_eq]
   simp [Module.finrank_pi_fintype, Module.finrank_linearMap]
 
-/-- **The rank of `κ` through the Euler form** (Schiffmann (1.14)): with `ν' = dim W` and
-`ν'' = dim V/W`, the kernel of `κ` has dimension `Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`. -/
-theorem finrank_ker_invariantSubquotient_eq_eulerForm :
+/-- **The rank of `κ` through the Euler form** (Schiffmann (1.14), with `ν'` and `ν''`
+exchanged): with `ν' = dim W` and `ν'' = dim V/W`, the kernel of `κ` has rank
+`Σᵢ ν'ᵢ ν''ᵢ − ⟨ν'', ν'⟩`. -/
+theorem finrank_ker_invariantSubquotient_eq_sum_sub_eulerForm :
     (finrank k (LinearMap.ker (invariantSubquotient W)) : ℤ) =
       (∑ i, (finrank k (W i) : ℤ) * finrank k (V i ⧸ W i)) -
         eulerForm Q (fun i ↦ (finrank k (V i ⧸ W i) : ℤ)) fun i ↦ (finrank k (W i) : ℤ) := by
@@ -241,31 +333,46 @@ theorem finrank_ker_invariantSubquotient_eq_eulerForm :
   push_cast
   simp only [mul_comm (finrank k (W _) : ℤ), sub_sub_cancel]
 
-/-- **The dimension of `F_W`**: for a finite quiver, the points stabilizing `W` form a space of
-dimension `dim E_W + dim E_(V/W) + Σ_(a, b) #(a ⟶ b) · dim (V a / W a) · dim W b`. This is also
-the rank of the variety of pairs `(x, W)` over the Grassmannian. -/
+/-- **The dimension of `F_W`**: for a finite quiver and finite free `W i` and `V i ⧸ W i`, the
+points stabilizing `W` form a free module of rank
+`dim E_W + dim E_(V/W) + Σ_(a, b) #(a ⟶ b) · dim (V a / W a) · dim W b`. This is also the rank of
+the variety of pairs `(x, W)` over the Grassmannian. -/
 theorem finrank_invariant :
     finrank k (invariant W) =
       finrank k (RepresentationSpace k fun i ↦ W i) +
         finrank k (RepresentationSpace k fun i ↦ V i ⧸ W i) +
           ∑ a, ∑ b, Fintype.card (a ⟶ b) * (finrank k (V a ⧸ W a) * finrank k (W b)) := by
-  rw [← finrank_ker_invariantSubquotient, ← (invariantSubquotient W).finrank_range_add_finrank_ker,
-    LinearMap.range_eq_top.2 (invariantSubquotient_surjective W),
-    finrank_top, Module.finrank_prod]
+  -- `F_W` splits as the kernel of `κ` times the free target of `κ`.
+  obtain ⟨e⟩ := nonempty_linearEquiv_ker_prod _ (invariantSubquotient_surjective W)
+  have : Module.Free k (LinearMap.ker (invariantSubquotient W)) :=
+    Module.Free.of_equiv (kerInvariantSubquotientEquiv W).symm
+  have : Module.Finite k (LinearMap.ker (invariantSubquotient W)) :=
+    Module.Finite.equiv (kerInvariantSubquotientEquiv W).symm
+  rw [e.finrank_eq, Module.finrank_prod, Module.finrank_prod, finrank_ker_invariantSubquotient,
+    add_comm]
 
-/-- **The codimension of `F_W` in `E_V`**: for a finite quiver, the points stabilizing `W` are cut
-out of `E_V` by `Σ_(a, b) #(a ⟶ b) · dim W a · dim (V b / W b)` linear conditions, the
-off-diagonal blocks `W a → V b / W b` that must vanish. -/
+/-- **The codimension of `F_W` in `E_V`**: for a finite quiver and finite free `W i` and
+`V i ⧸ W i`, the points stabilizing `W` are cut out of `E_V` by
+`Σ_(a, b) #(a ⟶ b) · dim W a · dim (V b / W b)` linear conditions, the off-diagonal blocks
+`W a → V b / W b` that must vanish. -/
 theorem finrank_invariant_add_sum :
     finrank k (invariant W) +
         ∑ a, ∑ b, Fintype.card (a ⟶ b) * (finrank k (W a) * finrank k (V b ⧸ W b)) =
       finrank k (RepresentationSpace k V) := by
+  -- Each `V i` splits as `W i` times the free quotient `V i ⧸ W i`.
+  have hV (i : Q) : Nonempty (V i ≃ₗ[k] W i × (V i ⧸ W i)) := by
+    obtain ⟨e⟩ := nonempty_linearEquiv_ker_prod _ (W i).mkQ_surjective
+    exact ⟨e.trans ((LinearEquiv.ofEq _ _ (W i).ker_mkQ).prodCongr (LinearEquiv.refl _ _))⟩
+  have (i : Q) : Module.Free k (V i) := Module.Free.of_equiv (hV i).some.symm
+  have (i : Q) : Module.Finite k (V i) := Module.Finite.equiv (hV i).some.symm
+  have hfin (i : Q) : finrank k (V i) = finrank k (W i) + finrank k (V i ⧸ W i) := by
+    rw [(hV i).some.finrank_eq, Module.finrank_prod]
   rw [finrank_invariant, finrank_eq, finrank_eq, finrank_eq]
-  simp only [← (W _).finrank_quotient_add_finrank, ← sum_add_distrib]
+  simp only [hfin, ← sum_add_distrib]
   refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
   ring
 
-end Field
+end Rank
 
 end RepresentationSpace
 

@@ -16,10 +16,11 @@ import TauCeti.Algebra.Module.Projective.Schanuel
 /-!
 # Lifting maps of subspaces and quotients
 
-Over a division ring, a map `B → A` between subspaces together with a map `W ⧸ B → V ⧸ A` between
-the quotients is induced by a single linear map `W → V` taking `B` into `A`
-(`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
-through `V → V ⧸ A`, and add.
+Over a ring, when `W ⧸ B` is projective (for instance over a division ring), a map `B → A`
+between submodules together with a map `W ⧸ B → V ⧸ A` between the quotients is induced by a
+single linear map `W → V` taking `B` into `A` (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend
+the first map to `W` along a splitting of `W → W ⧸ B`, lift the second through `V → V ⧸ A`, and
+add.
 
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
 the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
@@ -92,16 +93,24 @@ theorem eq_liftOfSurjective₂ {C : M' →ₗ[R] N' →ₗ[S] P} (hC : C.compl�
 
 end LinearMap
 
-variable {K V W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
-  [Module K W]
+variable {K V W : Type*} [Ring K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
-/-- Any maps `B → A` and `W ⧸ B → V ⧸ A` are induced by one map `W → V` that takes `B` into
-`A`. -/
+/-- If `W ⧸ B` is projective (for instance over a division ring), any maps `B → A` and
+`W ⧸ B → V ⧸ A` are induced by one map `W → V` that takes `B` into `A`. -/
 theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submodule K W}
-    (α : B →ₗ[K] A) (β : W ⧸ B →ₗ[K] V ⧸ A) :
+    [Module.Projective K (W ⧸ B)] (α : B →ₗ[K] A) (β : W ⧸ B →ₗ[K] V ⧸ A) :
     ∃ (y : W →ₗ[K] V) (hy : B ≤ A.comap y), y.restrict hy = α ∧ B.mapQ A y hy = β := by
-  -- Extend `α` to `c : W → A`, lift `β` to `r : W ⧸ B → V`, and add.
-  obtain ⟨c, rfl⟩ : ∃ c : W →ₗ[K] A, c ∘ₗ B.subtype = α := α.exists_extend
+  -- Extend `α` to `c : W → A` along a splitting `s` of `W → W ⧸ B`, lift `β` to
+  -- `r : W ⧸ B → V`, and add.
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property B.mkQ LinearMap.id B.mkQ_surjective
+  have hp (w : W) : w - s (B.mkQ w) ∈ B := by
+    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub]
+    simpa using sub_eq_zero.2 (LinearMap.congr_fun hs (B.mkQ w)).symm
+  obtain ⟨c, rfl⟩ : ∃ c : W →ₗ[K] A, c ∘ₗ B.subtype = α :=
+    ⟨α ∘ₗ (LinearMap.id - s ∘ₗ B.mkQ).codRestrict B hp, by
+      ext ⟨w, hw⟩
+      refine congrArg (fun v ↦ (α v : V)) (Subtype.ext ?_)
+      simp [(Submodule.Quotient.mk_eq_zero B).2 hw]⟩
   obtain ⟨r, rfl⟩ := Module.projective_lifting_property _ β A.mkQ_surjective
   refine ⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun w hw ↦ ?_, ?_, ?_⟩
   · simp [(Submodule.Quotient.mk_eq_zero B).2 hw]
