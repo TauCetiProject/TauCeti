@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -61,6 +62,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   root, every integrable module lies in `O_int`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
   weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_of_basis`: a module with a basis of
+  weight vectors is a type-1 weight module, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_ne_zero_of_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_add_of_mem_weightSpace`: if `M_λ ≠ 0`, then
   `q^⟨λ, y⟩ ≠ 0` and `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩`, for every `q`.
@@ -80,6 +83,10 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
   direct sum.
+* `TauCeti.QuantizedEnvelopingAlgebra.weight_eq_of_repr_ne_zero`: for generic `q`, let `b j` be a
+  basis of vectors of weights `wt j`. If `b j` occurs in a vector of weight `μ`, then `wt j = μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_mem_weightSpace_f_pow_smul_eq`:
+  for generic `q`, a vector of weight `μ` in `Fᵢⁿ M` is the image of a vector of weight `μ + n αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_nsmul_smul_of_mem_weightSpace`: the binomial
@@ -312,6 +319,14 @@ theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
       (fun y => mem_weightSpace.mp hm y) hne
   exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
+/-- A module with a basis of weight vectors is a type-1 weight module, for every `q`. -/
+theorem isTypeOneWeightModule_of_basis {I : Type*} (b : Basis I K M)
+    (hb : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ) : IsTypeOneWeightModule D q M := by
+  rw [isTypeOneWeightModule_iff, eq_top_iff, ← b.span_eq, Submodule.span_le]
+  rintro _ ⟨j, rfl⟩
+  obtain ⟨μ, hμ⟩ := hb j
+  exact Submodule.mem_iSup_of_mem μ hμ
+
 /-- If `M_λ` contains a nonzero vector, then `q^⟨λ, y⟩ ≠ 0` for every `y`, since `K_y` is
 invertible. This holds for every `q`, also for `q = 0`. -/
 theorem zpow_pairing_ne_zero_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
@@ -541,6 +556,35 @@ theorem IsTypeOneWeightModule.isInternal_weightSpace [DecidableEq X]
     DirectSum.IsInternal (weightSpace D q M) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace hq)
     (isTypeOneWeightModule_iff.mp h)
+
+/-- Let `b` be a basis of weight vectors, where `b j` has weight `wt j`, and let `q` be generic. If
+`b j` has a nonzero coefficient in a vector of weight `μ`, then `wt j = μ`. -/
+theorem weight_eq_of_repr_ne_zero (hq : IsGenericQuantumParameter q) {I : Type*} {b : Basis I K M}
+    {wt : I → X} (hb : ∀ j, b j ∈ weightSpace D q M (wt j)) {μ : X} {m : M}
+    (hm : m ∈ weightSpace D q M μ) {j : I} (hj : b.repr m j ≠ 0) : wt j = μ := by
+  by_contra hne
+  exact b.ne_zero j <| Submodule.disjoint_def.1
+    ((iSupIndep_weightSpace (D := D) (M := M) hq).pairwiseDisjoint hne) _ (hb j)
+      (mem_weightSpace_of_repr_ne_zero (fun l => ⟨wt l, hb l⟩) hm hj)
+
+/-- In a type-1 weight module over generic `q`, a vector of weight `μ` in `Fᵢⁿ M` is the image of a
+vector of weight `μ + n αᵢ`. -/
+theorem IsTypeOneWeightModule.exists_mem_weightSpace_f_pow_smul_eq
+    (hM : IsTypeOneWeightModule D q M) (hq : IsGenericQuantumParameter q) {i : ι} {n : ℕ} {μ : X}
+    {m : M} (hm : m ∈ weightSpace D q M μ)
+    (hmn : m ∈ LinearMap.range (Algebra.lsmul K K M (f D q i ^ n))) :
+    ∃ m' ∈ weightSpace D q M (μ + n • D.root i), f D q i ^ n • m' = m := by
+  classical
+  let _ := (hM.isInternal_weightSpace hq).chooseDecomposition
+  have hF : LinearMap.IsHomogeneous (Algebra.lsmul K K M (f D q i ^ n)) (weightSpace D q M)
+      (weightSpace D q M) (-(n • D.root i)) := LinearMap.isHomogeneous_def.2 fun ν z hz => by
+    rw [← sub_eq_add_neg]
+    exact f_pow_smul_mem_weightSpace hz i n
+  have hm' : m ∈ (weightSpace D q M (μ + n • D.root i)).map
+      (Algebra.lsmul K K M (f D q i ^ n)) := by
+    rw [hF.map_piece_eq_inf_range, add_neg_cancel_right]
+    exact ⟨hm, hmn⟩
+  exact Submodule.mem_map.1 hm'
 
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/
