@@ -25,8 +25,8 @@ coefficient prime `p`, this supplies an order-`p` subgroup on which to detect co
 We compute the inertia and arithmetic Frobenius matrices and show exactly when a finite
 extension preserves protection. In any dimension, away from the coefficient prime `p`, a locally
 constant protected representation is trivial on wild inertia and nontrivial at every lift of a
-topological generator of `ℤ_p(1)`. A twist trivial on inertia and passage to the dual preserve the condition
-in any dimension.
+topological generator of `ℤ_p(1)`. A twist trivial on inertia and passage to the dual preserve the
+condition in any dimension.
 
 The motivating case is the order-five inertia subgroup used by CaptainSude,
 *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemmas 3.1 and 3.3

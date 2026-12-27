@@ -596,6 +596,7 @@ noncomputable def unipotentInertiaCorepresentableBy :
     Subtype.ext (h.unipotentInertiaHomEquiv_comp hp hψ hk hσ hτ hn hP hχ φ f)
 
 /-- The bijections of `unipotentInertiaCorepresentableBy` are `unipotentInertiaHomEquiv`. -/
+@[simp]
 theorem unipotentInertiaCorepresentableBy_homEquiv_apply (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) :
     (h.unipotentInertiaCorepresentableBy hp hψ hk hσ hτ hn hP hχ).homEquiv φ =
       h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A φ :=
@@ -603,6 +604,7 @@ theorem unipotentInertiaCorepresentableBy_homEquiv_apply (φ : mvPowerSeries Λ 
 
 /-- The inverse bijections of `unipotentInertiaCorepresentableBy` are those of
 `unipotentInertiaHomEquiv`. -/
+@[simp]
 theorem unipotentInertiaCorepresentableBy_homEquiv_symm_apply
     (ρ : {ρ : ContinuousLift ρbar A //
       ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A}) :
