@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Polynomial.Eval.Degree
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The exponential part of the formal fundamental solution
@@ -46,9 +46,9 @@ multiplies `E` on the right by the formal monodromy `exp(2πi L)`.
 * `TauCeti.hasDerivAt_formalExponential`: `z^L exp Q` solves the normal-form system.
 * `TauCeti.hasDerivAt_mul_formalExponential_iff`: `F` solves the gauge equation at `ζ` exactly when
   `F z^L exp Q` solves the system at `ζ`.
-* `TauCeti.isUnit_formalExponential`, `TauCeti.formalExponential_neg_mul_formalExponential`:
-  `z^L exp Q` is invertible, with inverse attached to `−Λ`.
-* `TauCeti.formalExponential_add_int_mul_two_pi_I`: `n` turns around the origin multiply
+* `TauCeti.isUnit_formalExponential`, `TauCeti.inv_formalExponential`: `z^L exp Q` is invertible,
+  with inverse attached to `−Λ`.
+* `TauCeti.formalExponential_add_int_mul_two_pi_mul_I`: `n` turns around the origin multiply
   `z^L exp Q` on the right by `exp(2πi n L)`.
 
 ## References
@@ -110,7 +110,7 @@ theorem irregularExponent_sub (r : ℕ) (p q : B[X]) (ζ : ℂ) :
 
 /-- Turning `n` times around the origin, `ζ ↦ ζ + 2πi n`, adds `2πi n p_r` to the exponent: the
 term `q` is single-valued and only `p_r log z` changes. -/
-theorem irregularExponent_add_int_mul_two_pi_I (r : ℕ) (p : B[X]) (ζ : ℂ) (n : ℤ) :
+theorem irregularExponent_add_int_mul_two_pi_mul_I (r : ℕ) (p : B[X]) (ζ : ℂ) (n : ℤ) :
     irregularExponent r p (ζ + n * (2 * π * I)) =
       irregularExponent r p ζ + (n * (2 * π * I)) • p.coeff r := by
   have h (k : ℕ) : cexp (-(k * (ζ + n * (2 * π * I)))) = cexp (-(k * ζ)) := by
@@ -189,24 +189,19 @@ theorem formalExponential_apply_of_ne (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) {i
     formalExponential r Λ ζ i j = 0 := by
   simp [formalExponential_def, h]
 
-variable [CompleteSpace B]
+variable [CompleteSpace B] [Fintype ι]
 
-/-- `exp x * exp (-x) = 1`, used to invert the entries of `z^L exp Q`. -/
-private lemma exp_mul_exp_neg (x : B) : exp x * exp (-x) = 1 := by
-  -- `NormedSpace.exp_add_of_commute` is stated for `ℚ`-algebras; restrict the scalars from `ℂ`
-  let _ : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℂ B
-  rw [← exp_add_of_commute (Commute.neg_right (Commute.refl x)), add_neg_cancel,
-    NormedSpace.exp_zero]
-
-variable [Fintype ι]
-
-/-- The inverse of `z^L exp Q` is the factor attached to `−Λ`. -/
+/-- The factor attached to `−Λ` is a left inverse of `z^L exp Q`. -/
+@[simp]
 theorem formalExponential_neg_mul_formalExponential (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) :
     formalExponential r (-Λ) ζ * formalExponential r Λ ζ = 1 := by
-  simp only [formalExponential_def, diagonal_mul_diagonal, Pi.neg_apply, irregularExponent_neg]
-  simpa using congrArg diagonal (funext fun j ↦ exp_mul_exp_neg (-irregularExponent r (Λ j) ζ))
+  -- `NormedSpace.invertibleExp` is stated for `ℚ`-algebras; restrict the scalars from `ℂ`
+  let _ : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℂ B
+  let _ (j : ι) := invertibleExp (irregularExponent r (Λ j) ζ)
+  simp [formalExponential_def, ← invOf_exp]
 
-/-- The inverse of `z^L exp Q` is the factor attached to `−Λ`. -/
+/-- The factor attached to `−Λ` is a right inverse of `z^L exp Q`. -/
+@[simp]
 theorem formalExponential_mul_formalExponential_neg (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) :
     formalExponential r Λ ζ * formalExponential r (-Λ) ζ = 1 := by
   simpa using formalExponential_neg_mul_formalExponential r (-Λ) ζ
@@ -224,6 +219,12 @@ section CommMatrix
 variable {B : Type*} [NormedCommRing B] [NormedAlgebra ℂ B] [CompleteSpace B]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- The inverse matrix of `z^L exp Q` is the factor attached to `−Λ`. -/
+@[simp]
+theorem inv_formalExponential (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) :
+    (formalExponential r Λ ζ)⁻¹ = formalExponential r (-Λ) ζ :=
+  Matrix.inv_eq_left_inv (formalExponential_neg_mul_formalExponential r Λ ζ)
+
 /-- The entry `exp (irregularExponent r p ζ)` of `z^L exp Q` solves the scalar normal-form equation
 `dy/dζ = exp(−r ζ) p(exp ζ) y`. -/
 private lemma hasDerivAt_exp_irregularExponent {r : ℕ} {p : B[X]} (hp : p.natDegree ≤ r) (ζ : ℂ) :
@@ -236,12 +237,12 @@ private lemma hasDerivAt_exp_irregularExponent {r : ℕ} {p : B[X]} (hp : p.natD
 
 /-- **Formal monodromy.** Turning `n` times around the origin multiplies `z^L exp Q` on the
 right by `exp(2πi n L)`, with `L = diag((Λⱼ)_r)`. -/
-theorem formalExponential_add_int_mul_two_pi_I (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) (n : ℤ) :
+theorem formalExponential_add_int_mul_two_pi_mul_I (r : ℕ) (Λ : ι → B[X]) (ζ : ℂ) (n : ℤ) :
     formalExponential r Λ (ζ + n * (2 * π * I)) =
       formalExponential r Λ ζ * diagonal fun j ↦ exp ((n * (2 * π * I)) • (Λ j).coeff r) := by
   let _ : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℂ B
-  simp only [formalExponential_def, diagonal_mul_diagonal, irregularExponent_add_int_mul_two_pi_I,
-    NormedSpace.exp_add]
+  simp only [formalExponential_def, diagonal_mul_diagonal,
+    irregularExponent_add_int_mul_two_pi_mul_I, NormedSpace.exp_add]
 
 /-- **The exponential part solves the normal-form system.** If every `Λⱼ` has degree at most `r`,
 then `E = z^L exp Q` satisfies `dE/dζ = exp(−r ζ) Λ(exp ζ) E`, entrywise. -/
@@ -283,14 +284,19 @@ theorem hasDerivAt_mul_formalExponential_iff {r : ℕ} {Λ : ι → B[X]}
   · -- `F_ij = (F E)_ij · exp(−φⱼ)`
     have hinv := hasDerivAt_exp_irregularExponent (p := -Λ j) (by simpa using hΛ j) ζ
     simp only [irregularExponent_neg, eval_neg] at hinv
+    have hcancel (ξ : ℂ) :
+        exp (irregularExponent r (Λ j) ξ) * exp (-irregularExponent r (Λ j) ξ) = 1 := by
+      have h := congr_fun₂ (formalExponential_mul_formalExponential_neg r Λ ξ) j j
+      simpa only [formalExponential_def, diagonal_mul_diagonal, diagonal_apply_eq, one_apply_eq,
+        Pi.neg_apply, irregularExponent_neg] using h
     have hfun : (fun ξ ↦ F ξ i j) = fun ξ ↦
         F ξ i j * exp (irregularExponent r (Λ j) ξ) * exp (-irregularExponent r (Λ j) ξ) := by
       ext ξ
-      rw [mul_assoc, exp_mul_exp_neg, mul_one]
+      rw [mul_assoc, hcancel, mul_one]
     rw [hfun]
     convert hFE.mul hinv using 1
     -- product rule, then cancel `exp φⱼ * exp (-φⱼ) = 1`
-    conv_lhs => rw [← mul_one (_ • _ : B), ← exp_mul_exp_neg (irregularExponent r (Λ j) ζ)]
+    conv_lhs => rw [← mul_one (_ • _ : B), ← hcancel ζ]
     simp only [Algebra.smul_def]
     ring
   · convert hF.mul (hasDerivAt_exp_irregularExponent (hΛ j) ζ) using 1
