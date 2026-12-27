@@ -26,6 +26,8 @@ under the adjoint representation (`TauCeti.Lie.adjointCentralizer_singleton`).
 * `TauCeti.Lie.isClosed_adjointCentralizer`: `Z_G(S)` is closed.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_adjointCentralizer`: the Lie algebra of `Z_G(S)` is the
   centralizer of `S`.
+* `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer`: the Lie algebra of
+  `K ∩ Z_G(S)`, for a closed subgroup `K`.
 -/
 
 public noncomputable section
@@ -74,13 +76,14 @@ theorem adjointCentralizer_singleton (Y : LeftInvariantDerivation I G) :
 /-- **The centralizer of a set of the Lie algebra is a closed subgroup.** -/
 theorem isClosed_adjointCentralizer (S : Set (LeftInvariantDerivation I G)) :
     IsClosed (adjointCentralizer S : Set G) := by
-  have h : (adjointCentralizer S : Set G) = ⋂ X ∈ S, {g : G | Ad (I := I) g X = X} := by
+  have h : (adjointCentralizer S : Set G) = ⋂ X ∈ S,
+      ((continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer X :
+        Set G) := by
     ext g
-    simp
+    simp only [SetLike.mem_coe, mem_adjointCentralizer, Set.mem_iInter,
+      mem_stabilizer_continuousAdjointRepresentation_iff]
   rw [h]
-  exact isClosed_biInter fun X _ ↦ isClosed_eq
-    ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
-      (continuous_id.prodMk continuous_const)) continuous_const
+  exact isClosed_biInter fun X _ ↦ isClosed_stabilizer_continuousAdjointRepresentation X
 
 /-- **The Lie algebra of `Z_G(S)`** is the centralizer of `S` in the Lie algebra of `G`. -/
 @[simp]
@@ -89,5 +92,14 @@ theorem mem_lieSubalgebraOfSubgroup_adjointCentralizer {Z : LeftInvariantDerivat
   simp only [mem_lieSubalgebraOfSubgroup (isClosed_adjointCentralizer S), mem_adjointCentralizer,
     ← Ad_lieExp_smul_apply_eq_self_iff]
   exact ⟨fun h X hX s ↦ h s X hX, fun h s X hX ↦ h X hX s⟩
+
+/-- **The Lie algebra of `Z_K(S) = K ∩ Z_G(S)`**, for a closed subgroup `K`, consists of the
+elements of the Lie algebra of `K` which commute with `S`. -/
+theorem mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer {K : Subgroup G}
+    (hK : IsClosed (K : Set G)) {Z : LeftInvariantDerivation I G} :
+    Z ∈ lieSubalgebraOfSubgroup (I := I) (K ⊓ adjointCentralizer S) ↔
+      Z ∈ lieSubalgebraOfSubgroup (I := I) K ∧ ∀ X ∈ S, ⁅Z, X⁆ = 0 := by
+  rw [lieSubalgebraOfSubgroup_inf hK (isClosed_adjointCentralizer S), LieSubalgebra.mem_inf,
+    mem_lieSubalgebraOfSubgroup_adjointCentralizer]
 
 end TauCeti.Lie

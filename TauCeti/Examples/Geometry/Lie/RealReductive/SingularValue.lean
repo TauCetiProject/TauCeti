@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.CartanDecomposition
+public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.KAK
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.SpecialLinear
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
