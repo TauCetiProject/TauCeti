@@ -16,8 +16,8 @@ import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Units
 # Idempotents and clopen subsets of the Berkovich spectrum
 
 A point of the Berkovich spectrum takes the value `0` or `1` on an idempotent `e`, so the points
-with `x e = 1` form a clopen subset of `M(A)`. This assignment is injective for a commutative
-ring with summable geometric series, for instance a commutative Banach ring.
+with `x e = 1` form a clopen subset of `M(A)`. This assignment is injective for every commutative
+normed ring; completeness is not needed.
 
 ## Main definitions and results
 
@@ -25,8 +25,8 @@ ring with summable geometric series, for instance a commutative Banach ring.
 * `TauCeti.Spectrum.existsUnique_apply_eq_one`: for a finite complete orthogonal family of
   idempotents, each point of `M(A)` lies in exactly one of the corresponding clopen subsets.
 * `TauCeti.Spectrum.idempotentClopen_le_iff`, `TauCeti.Spectrum.idempotentClopen_inj`: for a
-  commutative ring with summable geometric series, inclusion of the clopen subsets is divisibility
-  of the idempotents, and distinct idempotents give distinct clopen subsets.
+  commutative normed ring, inclusion of the clopen subsets is divisibility of the idempotents, and
+  distinct idempotents give distinct clopen subsets.
 
 ## References
 
@@ -35,7 +35,7 @@ ring with summable geometric series, for instance a commutative Banach ring.
 
 public section
 
-open TopologicalSpace
+open TopologicalSpace UniformSpace
 
 namespace TauCeti.Spectrum
 
@@ -103,6 +103,19 @@ theorem idempotentClopen_mul (hc : Commute e f) (he : IsIdempotentElem e)
   ext x
   rcases x.apply_eq_zero_or_one_of_isIdempotentElem he with h | h <;> simp [h]
 
+/-- For commuting idempotents `e` and `f`, the idempotent `e + f - e * f` cuts out the union of
+their clopen subsets. -/
+theorem idempotentClopen_add_sub_mul (hc : Commute e f) (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) :
+    idempotentClopen (he.add_sub_mul_of_commute hc hf) =
+      idempotentClopen he ⊔ idempotentClopen hf := by
+  have hc' : Commute (1 - e) (1 - f) :=
+    (Commute.one_left _).sub_left ((Commute.one_right e).sub_right hc)
+  have h : 1 - (e + f - e * f) = (1 - e) * (1 - f) := by noncomm_ring
+  rw [← compl_inj_iff, compl_sup, ← idempotentClopen_one_sub, ← idempotentClopen_one_sub he,
+    ← idempotentClopen_one_sub hf, ← idempotentClopen_mul hc']
+  simp only [h]
+
 /-- The clopen subset of the image of an idempotent under a bounded ring homomorphism is the
 preimage under the induced map of spectra. -/
 theorem coe_idempotentClopen_map (g : A →+* B) (hg : g.IsBounded) (he : IsIdempotentElem e) :
@@ -132,24 +145,26 @@ end SeminormedRing
 
 section NormedCommRing
 
-variable {A : Type*} [NormedCommRing A] [HasSummableGeomSeries A] {e f : A}
+variable {A : Type*} [NormedCommRing A] {e f : A}
 
 /-- Only the zero idempotent cuts out the empty subset of the Berkovich spectrum. -/
 @[simp]
 theorem idempotentClopen_eq_bot_iff (he : IsIdempotentElem e) :
     idempotentClopen he = ⊥ ↔ e = 0 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; exact idempotentClopen_zero⟩
-  have hu : IsUnit (1 - e) := by
+  have h0 (x : Spectrum A) : x e = 0 :=
+    (x.apply_eq_zero_or_one_of_isIdempotentElem he).resolve_right fun hx ↦ by
+      have hx' := mem_idempotentClopen (he := he).2 hx
+      rw [h, ← SetLike.mem_coe, Clopens.coe_bot] at hx'
+      exact Set.notMem_empty x hx'
+  -- In the completion, `1 - e` is positive at every point of the spectrum, hence a unit.
+  have he' : IsIdempotentElem (e : Completion A) := he.map Completion.coeRingHom
+  have hu : IsUnit (1 - (e : Completion A)) := by
     rw [isUnit_iff]
-    intro x
-    have hx : x e ≠ 1 := fun hx ↦ by
-      have : x ∈ idempotentClopen he := hx
-      rw [h, ← SetLike.mem_coe, Clopens.coe_bot] at this
-      exact this
-    rw [x.apply_one_sub_of_isIdempotentElem he,
-      (x.apply_eq_zero_or_one_of_isIdempotentElem he).resolve_right hx]
-    norm_num
-  exact hu.mul_left_eq_zero.1 he.mul_one_sub_self
+    intro y
+    have hy : y (e : Completion A) = 0 := by simpa using h0 (completionHomeomorph y)
+    simp [y.apply_one_sub_of_isIdempotentElem he', hy]
+  exact Completion.coe_eq_zero_iff.1 (hu.mul_left_eq_zero.1 he'.mul_one_sub_self)
 
 /-- Inclusion of the clopen subsets cut out by two idempotents is divisibility of the
 idempotents. -/
@@ -162,11 +177,9 @@ theorem idempotentClopen_le_iff (he : IsIdempotentElem e) (hf : IsIdempotentElem
       exact (disjoint_compl_right.mono_left h).eq_bot
     rw [idempotentClopen_eq_bot_iff, mul_one_sub, sub_eq_zero] at h0
     exact h0.symm
-  · intro h x hx
-    have hx' : x e = 1 := hx
-    have := map_mul x e f
-    rw [h, hx', one_mul] at this
-    exact this.symm
+  · refine fun h ↦ IsMemLE.le_iff_mem_imp_mem.2 fun x hx ↦ ?_
+    rw [mem_idempotentClopen] at hx ⊢
+    rw [← one_mul (x f), ← hx, ← map_mul, h]
 
 /-- Two idempotents cut out the same subset of the Berkovich spectrum exactly when they are
 equal. -/
@@ -177,6 +190,12 @@ theorem idempotentClopen_inj {he : IsIdempotentElem e} {hf : IsIdempotentElem f}
   have hef := (idempotentClopen_le_iff he hf).1 h.le
   have hfe := (idempotentClopen_le_iff hf he).1 h.ge
   rw [← hef, mul_comm, hfe]
+
+/-- Only the idempotent `1` cuts out the whole Berkovich spectrum. -/
+@[simp]
+theorem idempotentClopen_eq_top_iff (he : IsIdempotentElem e) :
+    idempotentClopen he = ⊤ ↔ e = 1 := by
+  rw [← idempotentClopen_one, idempotentClopen_inj]
 
 end NormedCommRing
 
