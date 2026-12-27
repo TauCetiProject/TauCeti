@@ -87,7 +87,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module TensorProduct KaehlerDifferential
+open Module TensorProduct _root_.KaehlerDifferential
 
 variable (R S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
   [Algebra S T] [IsScalarTower R S T]

@@ -357,9 +357,7 @@ theorem length_shiftedHNFiltration_eq_one_iff {T : ℕ → 𝕜}
   obtain ⟨h₀, h₁, hp⟩ := (isShiftedHNFiltration_iff_isHNSeries k hT').mp
     ((isShiftedHNFiltration_congr_left k fun _ hi ↦ h hi).mp
       (isShiftedHNFiltration_shiftedHNFiltration k hT))
-  have : Nontrivial ((genericFiber X).obj E).obj :=
-    Module.nontrivial_of_finrank_pos (R := X.functionField)
-      (by rw [finrank_genericFiber]; exact Nat.pos_of_ne_zero hE)
+  have := nontrivial_genericFiber hE
   rw [isShiftedSemistable_congr_left k fun _ hi ↦ h hi,
     ← semistable_shift_rankDegree_bot_top_iff k hT', ← h₀, ← h₁]
   exact hp.length_eq_one_iff (by rw [h₀, h₁]; exact bot_lt_top)

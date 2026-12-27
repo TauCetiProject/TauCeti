@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The characteristic polynomial and semilinear maps
@@ -52,8 +54,8 @@ variable {R S M N : Type*} [CommRing R] [CommRing S] {σ : R →+* S}
   [AddCommGroup N] [Module S N] [Module.Free S N] [Module.Finite S N]
 
 omit [Module.Free S N] [Module.Finite S N] in
-/-- Bases of the source and the target of a semilinear map with spanning range in which intertwined
-endomorphisms have the matrices `A` and `σ(A)`. -/
+/-- Bases of the source and the target of a semilinear map with spanning range between modules of
+the same finite rank, in which intertwined endomorphisms have the matrices `A` and `σ(A)`. -/
 private theorem exists_basis_toMatrix_eq_map [Nontrivial S] {F : M →ₛₗ[σ] N}
     (hF : span S (Set.range F) = ⊤)
     (hrank : finrank R M = finrank S N) {f : M →ₗ[R] M} {g : N →ₗ[S] N}
@@ -63,21 +65,11 @@ private theorem exists_basis_toMatrix_eq_map [Nontrivial S] {F : M →ₛₗ[σ]
   have := σ.domain_nontrivial
   let b : Basis (Fin (finrank S N)) R M := finBasisOfFinrankEq R M hrank
   have hspan : ⊤ ≤ span S (Set.range (F ∘ b)) := by
-    rw [← hF, span_le]
-    rintro _ ⟨x, rfl⟩
-    rw [← b.sum_repr x, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_smulₛₗ]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
+    rw [← span_range_eq_span_range_comp_of_span_eq_top b.span_eq F, hF]
   let c : Basis (Fin (finrank S N)) S N :=
-    .mk (linearIndependent_of_top_le_span_of_card_eq_finrank hspan (Fintype.card_fin _)) hspan
-  have hc (i) : c i = F (b i) := Basis.mk_apply ..
-  refine ⟨b, c, ?_⟩
-  ext i j
-  have hj : g (c j) = ∑ k, σ (toMatrix b b f k j) • c k := by
-    rw [hc, ← h, ← b.sum_repr (f (b j)), map_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smulₛₗ, hc, toMatrix_apply]
-  rw [toMatrix_apply, hj, c.repr_sum_self, Matrix.map_apply]
+    basisOfTopLeSpanOfCardEqFinrank (F ∘ b) hspan (Fintype.card_fin _)
+  have hFc : b.semilinearMap σ c = F := b.ext fun i ↦ by simp [c]
+  exact ⟨b, c, toMatrix_eq_map_toMatrix_iff.2 fun x ↦ by rw [hFc, h]⟩
 
 variable {F : M →ₛₗ[σ] N} (hF : span S (Set.range F) = ⊤) (hrank : finrank R M = finrank S N)
   {f : M →ₗ[R] M} {g : N →ₗ[S] N} (h : ∀ x, F (f x) = g (F x))
@@ -95,7 +87,7 @@ theorem charpoly_eq_map_of_comp_eq : g.charpoly = f.charpoly.map σ := by
 
 omit [Module.Free S N] [Module.Finite S N] in
 /-- The trace of `g` is the image under `σ` of the trace of `f`, if a `σ`-semilinear map with
-spanning range intertwines `f` with `g`. -/
+spanning range between modules of the same finite rank intertwines `f` with `g`. -/
 theorem trace_eq_map_of_comp_eq : trace S N g = σ (trace R M f) := by
   cases subsingleton_or_nontrivial S
   · exact Subsingleton.elim _ _
@@ -104,7 +96,7 @@ theorem trace_eq_map_of_comp_eq : trace S N g = σ (trace R M f) := by
 
 omit [Module.Free S N] [Module.Finite S N] in
 /-- The determinant of `g` is the image under `σ` of the determinant of `f`, if a `σ`-semilinear
-map with spanning range intertwines `f` with `g`. -/
+map with spanning range between modules of the same finite rank intertwines `f` with `g`. -/
 theorem det_eq_map_of_comp_eq : LinearMap.det g = σ (LinearMap.det f) := by
   cases subsingleton_or_nontrivial S
   · exact Subsingleton.elim _ _
@@ -113,10 +105,10 @@ theorem det_eq_map_of_comp_eq : LinearMap.det g = σ (LinearMap.det f) := by
 
 omit hF hrank h
 
-/-- **Descent of the characteristic polynomial.** If an endomorphism `f` commutes with semilinear
-maps `F i` whose ranges span, for instance the operators of a semilinear group action, and if each
-element of `R` that all the ring endomorphisms `σ i` fix comes from `A`, then the characteristic
-polynomial of `f` comes from a polynomial over `A`. -/
+/-- **Descent of the characteristic polynomial.** If an endomorphism `f` of a finite free
+module commutes with semilinear maps `F i` whose ranges span, for instance the operators of a
+semilinear group action, and if each element of `R` that all the ring endomorphisms `σ i` fix comes
+from `A`, then the characteristic polynomial of `f` comes from a polynomial over `A`. -/
 theorem charpoly_mem_lifts_of_forall_comp_eq {A ι : Type*} [CommRing A] {j : A →+* R}
     {σ : ι → R →+* R} (hj : ∀ r, (∀ i, σ i r = r) → r ∈ j.range) {F : ∀ i, M →ₛₗ[σ i] M}
     (hF : ∀ i, span R (Set.range (F i)) = ⊤) {f : M →ₗ[R] M} (h : ∀ i x, F i (f x) = f (F i x)) :

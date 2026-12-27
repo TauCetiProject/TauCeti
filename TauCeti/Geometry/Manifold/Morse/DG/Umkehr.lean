@@ -60,7 +60,9 @@ The Umkehr map inherits the properties of the cochain pullback:
   (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id_of_pairSign`);
 * under the same condition on augmentations, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG
   Morse homology, read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
-  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`).
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`);
+* when the cocycle of `f₁` is that of a Brown model, it commutes with changes of basepoint
+  (`homologyMap_dgMorseComplexBasepointHom_comp_shiftMap_dgMorseComplexUmkehrHom`).
 
 Its versions for pairs `(M, {f₀ ≤ a}) → (M', {f₁ ≤ b})` are constructed in
 `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative`.

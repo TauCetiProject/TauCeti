@@ -90,6 +90,12 @@ and composed with linear coordinate maps, so it is `C^r`.
 * `TauCeti.isImmersion_subtypeVal_depthStratum`,
   `TauCeti.isSmoothEmbedding_subtypeVal_depthStratum`: under the same hypotheses its inclusion is a
   `C^r` immersion and a `C^r` smooth embedding.
+* `TauCeti.mfderiv_subtypeVal_depthStratum_of_range_eq`,
+  `TauCeti.mem_range_mfderiv_subtypeVal_depthStratum_iff_of_range_eq`: over a region model, the
+  differential of the inclusion inserts zeros, and the tangent space of the stratum consists of the
+  vectors whose coordinates vanish at every `i ∈ S` where those of the point do. On the quadrant
+  these are `TauCeti.mfderiv_subtypeVal_depthStratum` and
+  `TauCeti.mem_range_mfderiv_subtypeVal_depthStratum_iff`.
 
 ## References
 
@@ -679,6 +685,58 @@ theorem isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq
   let _ := depthStratumChartedSpaceOfRangeEq k M hJ
   ⟨isImmersion_subtypeVal_depthStratum_of_range_eq hJ, IsEmbedding.subtypeVal⟩
 
+open scoped Classical in
+/-- **The differential of the inclusion of a depth stratum** over a region model. In the preferred
+charts at `p`, the differential of the inclusion of the depth-`k` stratum inserts zeros at the `k`
+coordinates of `S` that vanish at `p`. -/
+theorem mfderiv_subtypeVal_depthStratum_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+    (p : J.depthStratum M k) :
+    letI := depthStratumChartedSpaceOfRangeEq k M hJ
+    mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) J (Subtype.val : J.depthStratum M k → M) p =
+      ((finsetComplEquivProd ℝ _
+        (card_filter_chartAt_eq_of_mem_depthStratum_of_range_eq hJ p.prop)).symm :
+          EuclideanSpace ℝ (Fin (n - k)) × EuclideanSpace ℝ (Fin k) →L[ℝ]
+            EuclideanSpace ℝ (Fin n)).comp (ContinuousLinearMap.inl ℝ _ _) := by
+  let _ := depthStratumChartedSpaceOfRangeEq k M hJ
+  rw [finsetComplEquivProd_congr (zeroCoords_eq J S p.val).symm _ (card_zeroCoords_eq hJ p)]
+  set B := ((finsetComplEquivProd ℝ (zeroCoords J S p.val) (card_zeroCoords_eq hJ p)).symm :
+    EuclideanSpace ℝ (Fin (n - k)) × EuclideanSpace ℝ (Fin k) →L[ℝ]
+      EuclideanSpace ℝ (Fin n)).comp (ContinuousLinearMap.inl ℝ _ _)
+  have heq : writtenInExtChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) J p
+      (Subtype.val : J.depthStratum M k → M) =ᶠ[
+        𝓝 (extChartAt 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) p p)] B := by
+    filter_upwards [(chartAt (EuclideanSpace ℝ (Fin (n - k))) p).open_target.mem_nhds
+      ((chartAt (EuclideanSpace ℝ (Fin (n - k))) p).map_source (mem_chart_source _ p))] with w hw
+    have hw₁ : w ∈ (stratumChart hJ p).target := by
+      rwa [depthStratumChartedSpaceOfRangeEq_chartAt] at hw
+    obtain ⟨hw₂, hw₃⟩ := stratumParam_mem_target_of_mem hJ hw₁
+    simp only [writtenInExtChartAt, comp_apply, mfld_simps,
+      depthStratumChartedSpaceOfRangeEq_chartAt, coe_stratumChart_symm_apply hJ p hw₁]
+    rw [(chartAt H p.val).right_inv hw₂]
+    -- The composite `B` sends `w` to the insertion of `(w, 0)`, by definition.
+    exact hw₃
+  apply HasMFDerivAt.mfderiv
+  exact ⟨continuous_subtypeVal.continuousAt,
+    (B.hasFDerivAt.congr_of_eventuallyEq heq).hasFDerivWithinAt⟩
+
+/-- **The tangent space of a depth stratum** over a region model. A vector is tangent to the
+depth-`k` stratum at `p`, that is, in the range of the differential of the inclusion, if and only if
+its coordinates in the preferred chart at `p` vanish at every `i ∈ S` where those of `p` do. -/
+theorem mem_range_mfderiv_subtypeVal_depthStratum_iff_of_range_eq
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (p : J.depthStratum M k)
+    (v : EuclideanSpace ℝ (Fin n)) :
+    letI := depthStratumChartedSpaceOfRangeEq k M hJ
+    v ∈ (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) J
+      (Subtype.val : J.depthStratum M k → M) p).range ↔
+        ∀ i ∈ S, J (chartAt H p.val p.val) i = 0 → v i = 0 := by
+  classical
+  rw [mfderiv_subtypeVal_depthStratum_of_range_eq]
+  refine ⟨?_, fun hv ↦ ⟨(finsetComplEquivProd ℝ _
+    (card_filter_chartAt_eq_of_mem_depthStratum_of_range_eq hJ p.prop) v).1,
+      finsetComplEquivProd_symm_mk_fst_zero (by simpa using hv)⟩⟩
+  rintro ⟨w, rfl⟩ i hiS hi
+  exact finsetComplEquivProd_symm_mk_zero_apply_of_mem w (by simpa using ⟨hiS, hi⟩)
+
 end Region
 
 section Quadrant
@@ -807,6 +865,33 @@ theorem isSmoothEmbedding_subtypeVal_depthStratum {r : WithTop ℕ∞} [IsManifo
     Manifold.IsSmoothEmbedding 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) (𝓡c n) r
       (Subtype.val : (𝓡c n).depthStratum M k → M) :=
   ⟨isImmersion_subtypeVal_depthStratum, IsEmbedding.subtypeVal⟩
+
+/-- **The differential of the inclusion of a depth stratum.** In the preferred charts at `p`, the
+differential of the inclusion of the depth-`k` stratum inserts zeros at the `k` coordinates that
+vanish at `p`. -/
+theorem mfderiv_subtypeVal_depthStratum (p : (𝓡c n).depthStratum M k) :
+    mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) (𝓡c n)
+      (Subtype.val : (𝓡c n).depthStratum M k → M) p =
+        ((finsetComplEquivProd ℝ _ (card_filter_chartAt_eq_of_mem_depthStratum p.prop)).symm :
+          EuclideanSpace ℝ (Fin (n - k)) × EuclideanSpace ℝ (Fin k) →L[ℝ]
+            EuclideanSpace ℝ (Fin n)).comp (ContinuousLinearMap.inl ℝ _ _) := by
+  rw [depthStratumChartedSpace_eq]
+  rw [mfderiv_subtypeVal_depthStratum_of_range_eq, finsetComplEquivProd_congr ?_ _
+    (card_filter_chartAt_eq_of_mem_depthStratum p.prop)]
+  ext i
+  simp [modelWithCornersEuclideanQuadrant_apply]
+
+/-- **The tangent space of a depth stratum.** A vector is tangent to the depth-`k` stratum at `p`,
+that is, in the range of the differential of the inclusion, if and only if its coordinates in the
+preferred chart at `p` vanish wherever those of `p` do. -/
+theorem mem_range_mfderiv_subtypeVal_depthStratum_iff (p : (𝓡c n).depthStratum M k)
+    (v : EuclideanSpace ℝ (Fin n)) :
+    v ∈ (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) (𝓡c n)
+      (Subtype.val : (𝓡c n).depthStratum M k → M) p).range ↔
+        ∀ i, (chartAt (EuclideanQuadrant n) p.val p.val).val i = 0 → v i = 0 := by
+  rw [depthStratumChartedSpace_eq]
+  refine (mem_range_mfderiv_subtypeVal_depthStratum_iff_of_range_eq _ p v).trans ?_
+  simp [modelWithCornersEuclideanQuadrant_apply]
 
 end Quadrant
 

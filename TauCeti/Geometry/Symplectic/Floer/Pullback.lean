@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Green.Basic
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -45,6 +47,8 @@ domain.
 
 * `TauCeti.Floer.perturbationPullback`: the pullback `φ^*K` of a perturbation datum, evaluated on
   a tangent vector.
+* `TauCeti.Floer.perturbationOfComponents`: the datum on `ℂ` with given components `(K_s, K_t)` in
+  real coordinates.
 
 ## Main results
 
@@ -61,6 +65,7 @@ domain.
 * `TauCeti.Floer.exists_eq_mul_of_perturbationPullback`: if the pullback along a map with
   nonzero complex-linear derivative is `h dt` at a point, then the components of the datum at the
   image point are constant multiples of `h`.
+* `TauCeti.Floer.perturbationOfComponents_eq`: a covector on `ℂ` is the datum of its components.
 * `TauCeti.Floer.differentiableAt_domain_of_differentiableAt`,
   `TauCeti.Floer.differentiableAt_target_of_differentiableAt`: a datum on `ℂ` that is
   differentiable jointly in the domain and target points is differentiable in each of them, in
@@ -110,6 +115,42 @@ namespace TauCeti
 namespace Floer
 
 variable {X : Type*}
+
+/-- The covector field `v ↦ Re v · K_s(w, x) + Im v · K_t(w, x)` on `ℂ` whose components in real
+coordinates are `(K_s, K_t)`: the perturbation datum on `ℂ` with these components. For each target
+point `x` it is the planar one-form `TauCeti.Green.oneForm` of `K_s(·, x)` and `K_t(·, x)`. -/
+noncomputable def perturbationOfComponents (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) : ℂ →L[ℝ] ℝ :=
+  Green.oneForm (fun z ↦ Ks (Complex.equivRealProdCLM z) x)
+    (fun z ↦ Kt (Complex.equivRealProdCLM z) x) w
+
+@[simp]
+theorem perturbationOfComponents_apply (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) (v : ℂ) :
+    perturbationOfComponents Ks Kt w x v =
+      v.re * Ks (Complex.equivRealProdCLM w) x + v.im * Kt (Complex.equivRealProdCLM w) x := by
+  simp [perturbationOfComponents, mul_comm]
+
+/-- The `ds` component of the datum with components `(K_s, K_t)` is `K_s`. -/
+theorem perturbationOfComponents_one (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x 1) = Ks := by
+  funext z x
+  simp
+
+/-- The `dt` component of the datum with components `(K_s, K_t)` is `K_t`. -/
+theorem perturbationOfComponents_I (Ks Kt : ℝ × ℝ → X → ℝ) :
+    (fun z x ↦ perturbationOfComponents Ks Kt (Complex.equivRealProdCLM.symm z) x Complex.I) =
+      Kt := by
+  funext z x
+  simp
+
+/-- A covector on `ℂ` is determined by its components: if `K_s(w, x) = L 1` and `K_t(w, x) = L i`,
+the datum with components `(K_s, K_t)` is `L` at `(w, x)`. -/
+theorem perturbationOfComponents_eq {Ks Kt : ℝ × ℝ → X → ℝ} {w : ℂ} {x : X} {L : ℂ →L[ℝ] ℝ}
+    (hs : Ks (Complex.equivRealProdCLM w) x = L 1)
+    (ht : Kt (Complex.equivRealProdCLM w) x = L Complex.I) :
+    perturbationOfComponents Ks Kt w x = L := by
+  ext v
+  rw [perturbationOfComponents_apply, hs, ht, L.apply_eq_re_smul_one_add_im_smul_I v, smul_eq_mul,
+    smul_eq_mul]
 
 /-- The pullback `φ^*K` of the perturbation one-form `K = K_s ds + K_t dt` along a change of
 domain coordinates `φ`, evaluated on the tangent vector `v` at `w` and the target point `x`: it is

@@ -141,7 +141,6 @@ private noncomputable def prodCoordinate :
         ∀ i, e (MvPowerSeries.X i) = of ℤ_[p] _ (prodGenerator a b i) - 1} := by
   let A := completedGroupAlgebra ℤ_[p] (G × H)
   let S := MvPowerSeries (Fin 2) ℤ_[p]
-  haveI : IsLinearTopology A A := (IsCompactModule.self (R := A)).isLinearTopology
   let x (i : Fin 2) : A := of ℤ_[p] _ (prodGenerator a b i) - 1
   have hx : MvPowerSeries.HasEval x :=
     ⟨fun i ↦ isTopologicallyNilpotent_of_sub_one (hG.prod hH) _, by

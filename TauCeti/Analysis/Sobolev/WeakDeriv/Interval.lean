@@ -41,7 +41,7 @@ by
 
 Since `v` oscillates by at most `∫ s in (a, b), ‖u' s‖` on `[a, b]`, Hölder's inequality gives the
 Poincaré–Wirtinger inequality `‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`
-for `1 ≤ p ≤ ∞` and complete `F`.
+for `1 ≤ p ≤ ∞`.
 
 For values in a real inner product space and `a ≤ b`, a continuous representative `v` on `[a, b]`
 of `u` with integrable weak derivative `u'` on `(a, b)` satisfies
@@ -670,18 +670,23 @@ theorem HasWeakLineDerivOn.norm_le_setAverage_add_integral
   exact le_of_mul_le_mul_left (by rw [this]; exact key) hpos
 
 /-- **The Poincaré–Wirtinger inequality on an interval.** Let `u'` be the weak derivative of `u`
-on `Ioo a b`, with `u' ∈ Lᵖ(a, b)` for some `1 ≤ p ≤ ∞`. Then the deviation of `u` from its mean
+on `Ioo a b` and let `1 ≤ p ≤ ∞`. Then the deviation of `u` from its mean
 over `(a, b)` is bounded in `Lᵖ(a, b)` by the length of the interval times the `Lᵖ` norm of `u'`:
-`‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`. -/
-theorem HasWeakLineDerivOn.eLpNorm_sub_setAverage_le [CompleteSpace F] {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1)
-    (hu' : MemLp u' p (volume.restrict (Ioo a b))) :
+`‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`. For `a < b` the right-hand side is
+`∞` when `u' ∉ Lᵖ(a, b)`. -/
+theorem HasWeakLineDerivOn.eLpNorm_sub_setAverage_le {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1) :
     eLpNorm (fun t ↦ u t - ⨍ s in Ioo a b, u s) p (volume.restrict (Ioo a b)) ≤
       ENNReal.ofReal (b - a) * eLpNorm u' p (volume.restrict (Ioo a b)) := by
   rcases le_or_gt b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba]
+  have := h.completeSpace
   set μ := volume.restrict (Ioo a b)
   have hμ : μ univ = ENNReal.ofReal (b - a) := by simp [μ]
+  rcases eq_or_ne (eLpNorm u' p μ) ∞ with htop | htop
+  · simp [htop, ENNReal.mul_top, hab]
+  have hu' : MemLp u' p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 htop.lt_top
   have hint : IntegrableOn u' (Ioo a b) := hu'.integrable hp
   obtain ⟨v, hv, hae⟩ := h.exists_continuousOn_ae_eq hint
   set M := ∫ r in Ioo a b, ‖u' r‖

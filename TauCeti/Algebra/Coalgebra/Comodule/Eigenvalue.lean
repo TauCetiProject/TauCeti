@@ -29,6 +29,8 @@ dual comodule, are the inverses of the eigenvalues of the point on the comodule.
 
 ## Main declarations
 
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_iff_of_bijective`: isomorphic comodules give point
+  actions with equal eigenvalues.
 * `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp_iff`: extending the values of a point from a
   field to a nontrivial commutative ring preserves and reflects eigenvalues.
 * `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on a
@@ -50,6 +52,22 @@ public section
 open TensorProduct WithConv
 
 namespace TauCeti.Comodule
+
+section Isomorphism
+
+variable {k H M N : Type*} [CommSemiring k] [Semiring H] [Algebra k H] [Coalgebra k H]
+  [AddCommMonoid M] [Module k M] [Comodule k H M] [AddCommMonoid N] [Module k N] [Comodule k H N]
+
+/-- A comodule isomorphism preserves the eigenvalues of the point actions: after scalar extension
+along any point, the actions on isomorphic comodules have the same eigenvalues. -/
+theorem hasEigenvalue_endOfPoint_iff_of_bijective (f : Hom k H M N) (hf : Function.Bijective f)
+    {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint N g) μ ↔ Module.End.HasEigenvalue (endOfPoint M g) μ :=
+  (hasEigenvalue_iff_of_intertwine
+    (e := (LinearEquiv.ofBijective f.toLinearMap hf).baseChange k A M N)
+    (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x) μ).symm
+
+end Isomorphism
 
 section Coalgebra
 
