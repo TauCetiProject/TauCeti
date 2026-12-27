@@ -61,8 +61,8 @@ where this derivative always exists, for the canonical one.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `TauCeti.integral_mul_deriv_eq_neg_integral_deriv_mul`: global integration by parts on `ℝ` for
-  locally absolutely continuous functions valued in a finite-dimensional real normed ring with
-  supplied almost-everywhere derivatives whose product and product-derivative terms are integrable.
+  locally absolutely continuous functions valued in a real normed algebra with supplied
+  almost-everywhere derivatives whose product and product-derivative terms are integrable.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
   logarithmic derivative of a nonvanishing absolutely continuous real function.
 * `TauCeti.Probability.survival_eq_exp_integral_hazard`: a positive absolutely continuous
@@ -315,11 +315,11 @@ end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   {f f' g g' : ℝ → A} {a b : ℝ}
 
-/-- **Integration by parts** for absolutely continuous functions valued in a finite-dimensional
-real normed ring. The derivatives may be supplied only almost everywhere. -/
+/-- **Integration by parts** for absolutely continuous functions valued in a complete real normed
+algebra. The derivatives may be supplied only almost everywhere. -/
 theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hg : AbsolutelyContinuousOnInterval g a b)
@@ -344,11 +344,11 @@ namespace TauCeti
 open Filter Topology
 
 /-- **Integration by parts on `ℝ` for locally absolutely continuous functions.** If `f` and `g` are
-valued in a finite-dimensional real normed ring, are absolutely continuous on every compact
-interval, have derivatives `f'` and `g'` almost everywhere, and `f * g`, `f * g'`, and `f' * g`
-are integrable on `ℝ`, then `∫ x, f x * g' x = -∫ x, f' x * g x`. -/
+valued in a real normed algebra, are absolutely continuous on every compact interval, have
+derivatives `f'` and `g'` almost everywhere, and `f * g`, `f * g'`, and `f' * g` are integrable on
+`ℝ`, then `∫ x, f x * g' x = -∫ x, f' x * g x`. -/
 theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
-    [NormedAlgebra ℝ A] [FiniteDimensional ℝ A] {f f' g g' : ℝ → A}
+    [NormedAlgebra ℝ A] {f f' g g' : ℝ → A}
     (hf : ∀ a b, AbsolutelyContinuousOnInterval f a b)
     (hg : ∀ a b, AbsolutelyContinuousOnInterval g a b)
     (hff' : ∀ᵐ t, HasDerivAt f (f' t) t)
@@ -357,6 +357,9 @@ theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
     (hfg' : Integrable (fun x ↦ f x * g' x))
     (hf'g : Integrable (fun x ↦ f' x * g x)) :
     ∫ x, f x * g' x = -∫ x, f' x * g x := by
+  by_cases hA : CompleteSpace A
+  swap
+  · simp [integral_of_not_completeSpace hA]
   have hsum : Integrable (fun x ↦ f x * g' x + f' x * g x) := hfg'.add hf'g
   have hsub (a b : ℝ) : f b * g b - f a * g a =
       ∫ x in a..b, (f x * g' x + f' x * g x) := by
@@ -709,6 +712,7 @@ theorem sq_add_integral_sub_sq {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ
   have hg_deriv : ∀ᵐ u, u ∈ uIoc a b → HasDerivAt g (f u) u := by
     filter_upwards [hfab.ae_hasDerivAt_integral] with u hu hmem
     exact (hu (uIoc_subset_uIcc hmem) a left_mem_uIcc).const_add c'
+  have := FiniteDimensional.completeSpace ℝ A
   have hibp := hg_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hg_ac hg_deriv hg_deriv
   have hcomm : (∫ s in a..b, g s * f s) = ∫ s in a..b, f s * g s :=
     _root_.intervalIntegral.integral_congr fun s _ ↦ mul_comm _ _
