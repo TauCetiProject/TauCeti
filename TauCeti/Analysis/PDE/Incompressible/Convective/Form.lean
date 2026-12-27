@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -391,25 +390,18 @@ theorem norm_convectiveFormL_apply_self_le :
   exact h₂.trans h
 
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
-  {u : α → SolenoidalW1p E 2 (volume : Measure E)}
+  {u v : α → SolenoidalW1p E 2 (volume : Measure E)}
 
-/-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if a
-family `u(t)` in `H¹_σ(E)` lies in `L^∞(L²)`, with gradients in `L²(L²)`, then `B(u, u)` lies in
-`L^{4/d}((H¹_σ)*)`. The exponent is `2` for `d = 2` and `4 / 3` for `d = 3`. -/
-theorem memLp_convectiveFormL_comp (hu : AEStronglyMeasurable u ν)
+/-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if `u(t)`
+and `v(t)` are families in `H¹_σ(E)` that lie in `L^∞(L²)`, with gradients in `L²(L²)`, then
+`B(u, v)` lies in `L^{4/d}((H¹_σ)*)`. The exponent is `2` for `d = 2` and `4 / 3` for `d = 3`. -/
+theorem memLp_convectiveFormL_comp (hu : AEStronglyMeasurable u ν) (hv : AEStronglyMeasurable v ν)
     (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
-    (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν) :
-    MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) (4 / finrank ℝ E) ν := by
-  have hι := (subtypeₗᵢ E 2 volume).toContinuousLinearMap.continuous.comp_aestronglyMeasurable hu
-  have h₁ : MemLp (fun t ↦ WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume (u t))) ∞ ν := by
-    simp_rw [← castLpₗᵢ_symm_toLpL]
-    exact (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure E))).symm
-      |>.toLinearIsometry.toContinuousLinearMap.comp_memLp' hu2
-  have h₂ : MemLp (fun t ↦ WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 volume (u t))) 2 ν :=
-    ((castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := 2)
-      (Measure.restrict_coe_opens_top (volume : Measure E))).symm
-      |>.toLinearIsometry.toContinuousLinearMap.comp_memLp' hU).ae_eq
-      (.of_forall fun t ↦ castLpₗᵢ_symm_weakFDerivL (u t))
+    (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν)
+    (hv2 : MemLp (fun t ↦ (toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E))) ∞ ν)
+    (hV : MemLp (fun t ↦ weakFDerivL E 2 volume (v t)) 2 ν) :
+    MemLp (fun t ↦ convectiveFormL hd (u t) (v t)) (4 / finrank ℝ E) ν := by
+  have hι := (subtypeₗᵢ E 2 (volume : Measure E)).continuous
   -- Instance search for the normed structure of this dual space times out, so it is given here.
   let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
@@ -417,13 +409,15 @@ theorem memLp_convectiveFormL_comp (hu : AEStronglyMeasurable u ν)
   let _ : NormedSpace ℝ (StrongDual ℝ (WeakDerivStep volume ⊤ 2
       (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
     ContinuousLinearMap.toNormedSpace
-  have h := memLp_convectiveForm_comp hd (F := E) hι hι
+  have h := memLp_convectiveForm_comp hd (F := E) (hι.comp_aestronglyMeasurable hu)
+    (hι.comp_aestronglyMeasurable hv)
     (.of_forall fun t ↦ mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 (u t).subtypeₗᵢ_mem)
-    h₁ h₂ h₁ h₂
+    (memLp_prev_subtypeₗᵢ_comp hu hu2) (memLp_weakFDeriv_subtypeₗᵢ_comp hu hU)
+    (memLp_prev_subtypeₗᵢ_comp hv hv2) (memLp_weakFDeriv_subtypeₗᵢ_comp hv hV)
   refine ((precomp ℝ (subtypeₗᵢ E 2 volume).toContinuousLinearMap).comp_memLp' h).ae_eq
     (.of_forall fun t ↦ ?_)
   simp only [Function.comp_apply, precomp_apply]
-  exact (convectiveFormL_apply_apply hd (u t) (u t)).symm
+  exact (convectiveFormL_apply_apply hd (u t) (v t)).symm
 
 end SolenoidalW1p
 

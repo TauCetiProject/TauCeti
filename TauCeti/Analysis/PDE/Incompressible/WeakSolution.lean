@@ -647,8 +647,9 @@ theorem memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) (4 / finrank ℝ E)
       (volume.restrict (Ioo a b)) :=
-  memLp_convectiveFormL_comp hd h.memLp.aestronglyMeasurable h.memLp_top
-    ((weakFDerivL E 2 volume).comp_memLp' h.memLp)
+  have hu := h.memLp.aestronglyMeasurable
+  have hU := (weakFDerivL E 2 volume).comp_memLp' h.memLp
+  memLp_convectiveFormL_comp hd hu hu h.memLp_top hU h.memLp_top hU
 
 /-- **Weak solutions lie in `L^{8/d}(a, b; L⁴)`.** In dimension `d ∈ {2, 3, 4}`, Ladyzhenskaya's
 inequality puts a weak solution in `L^{8/d}(a, b; L⁴)`, that is in `L⁴(a, b; L⁴)` for `d = 2` and

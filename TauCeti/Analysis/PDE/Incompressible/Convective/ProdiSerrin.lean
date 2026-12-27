@@ -472,7 +472,7 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
   obtain ⟨K, hK, hKu⟩ := exists_norm_convectiveFormL_apply_self_le hd hr
   refine hg.of_le_mul (c := K * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
       Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ))
-    (memLp_convectiveFormL_comp hd hu hu2 hU).aestronglyMeasurable ?_
+    (memLp_convectiveFormL_comp hd hu hu hu2 hU hu2 hU).aestronglyMeasurable ?_
   filter_upwards [huv, ae_le_lpNorm_exponent_top hu2] with t ht hM
   rw [Submodule.norm_coe] at hM
   refine (hKu (u t) ((Lp.memLp (v t)).ae_eq ht.symm)).trans ?_
