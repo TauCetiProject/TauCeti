@@ -12,7 +12,8 @@ public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 
 The decreasingly sorted parts of a partition of two, four or five belong to the explicit lists
 below. These exhaustive classifications label the small symmetric-group representations by
-their Young diagrams.
+their Young diagrams. The partitions of two are also listed as a finset
+(`Nat.Partition.univ_two`).
 -/
 
 public section
@@ -30,6 +31,17 @@ theorem sort_parts_two (μ : Nat.Partition 2) :
   rcases w with _ | ⟨a, _ | ⟨b, _ | ⟨c, t⟩⟩⟩
   all_goals simp_all
   all_goals omega
+
+/-- The partitions of two are `(2)` and `(1, 1)`. -/
+theorem univ_two : (Finset.univ : Finset (Nat.Partition 2)) =
+    {indiscrete 2, ⟨{1, 1}, by simp, by simp⟩} := by
+  symm
+  rw [Finset.eq_univ_iff_forall]
+  intro μ
+  simp only [Finset.mem_insert, Finset.mem_singleton, Nat.Partition.ext_iff,
+    indiscrete_parts two_ne_zero]
+  rw [← Multiset.sort_eq μ.parts (· ≥ ·)]
+  rcases μ.sort_parts_two with h | h <;> simp [h, ← Multiset.cons_coe]
 
 /-- The five partitions of four, written with decreasing parts. -/
 theorem sort_parts_four (μ : Nat.Partition 4) :

@@ -24,16 +24,6 @@ public section
 
 namespace TauCeti.Polynomial
 
-private theorem univ_partition_two : (Finset.univ : Finset (Nat.Partition 2)) =
-    {Nat.Partition.indiscrete 2, ⟨{1, 1}, by simp, by simp⟩} := by
-  symm
-  rw [Finset.eq_univ_iff_forall]
-  intro μ
-  simp only [Finset.mem_insert, Finset.mem_singleton, Nat.Partition.ext_iff,
-    Nat.Partition.indiscrete_parts two_ne_zero]
-  rw [← Multiset.sort_eq μ.parts (· ≥ ·)]
-  rcases μ.sort_parts_two with h | h <;> simp [h, ← Multiset.cons_coe]
-
 variable (F : Type*) [Field F] [Finite F]
 
 example : Nat.card {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
@@ -45,7 +35,7 @@ theorem natCard_monicIrreducible_partitionFamily_two :
     Nat.card {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = 2} =
         Nat.card F ^ 2 + Nat.card F := by
-  rw [natCard_monicIrreducible_partitionFamily, univ_partition_two,
+  rw [natCard_monicIrreducible_partitionFamily, Nat.Partition.univ_two,
     Finset.sum_pair (by simp [Nat.Partition.ext_iff]), add_comm]
   simp
 

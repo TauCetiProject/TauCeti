@@ -18,7 +18,8 @@ For a nonempty index type `α`, `Finsupp.mapRange f hf : (α →₀ M) → (α �
 If `f` vanishes only at `0`, a finitely supported function `c` with `mapRange f c = d` is a choice,
 for each `a` in the support of `d`, of an element of the fibre of `f` over `d a`, so the fibre of
 `Finsupp.mapRange f` over `d` has `∏ a ∈ d.support, #(f ⁻¹ (d a))` elements
-(`Finsupp.mapRangeFiberEquiv`, `Finsupp.natCard_mapRange_eq`).
+(`Finsupp.mapRangeFiberEquiv`, `Finsupp.natCard_mapRange_eq`). It is finite when these fibres of `f`
+are (`Finsupp.finite_mapRange_eq`).
 -/
 
 public section
@@ -52,27 +53,25 @@ private theorem apply_coe_mapRange_fiber {f : M → N} {hf : f 0 = 0} {d : α �
     (c : {c : α →₀ M // c.mapRange f hf = d}) (a : α) : f (c.val a) = d a := by
   simpa using DFunLike.congr_fun c.property a
 
-open Classical in
 /-- If `f` vanishes only at `0`, a finitely supported function `c` with `mapRange f c = d` is a
 choice of a preimage of `d a` under `f` for each `a` in the support of `d`. -/
 noncomputable def mapRangeFiberEquiv {f : M → N} (hf : ∀ x, f x = 0 ↔ x = 0) (d : α →₀ N) :
     {c : α →₀ M // c.mapRange f ((hf 0).2 rfl) = d} ≃ ((a : d.support) → {x // f x = d a}) where
   toFun c a := ⟨c.val a, apply_coe_mapRange_fiber c a⟩
-  invFun x := ⟨onFinset d.support (fun a ↦ if h : a ∈ d.support then (x ⟨a, h⟩).val else 0)
-      fun a ha ↦ by by_contra h; simp [h] at ha, by
+  invFun x := ⟨indicator d.support fun a h ↦ (x ⟨a, h⟩).val, by
     ext a
     by_cases h : a ∈ d.support
-    · simpa [mem_support_iff.1 h] using (x ⟨a, h⟩).property
-    · simpa [notMem_support_iff.1 h] using (hf 0).2 rfl⟩
+    · rw [mapRange_apply, indicator_of_mem h, (x ⟨a, h⟩).property]
+    · rw [mapRange_apply, indicator_of_notMem h, (hf 0).2 rfl, notMem_support_iff.1 h]⟩
   left_inv c := by
     ext a
     by_cases h : a ∈ d.support
-    · simp [mem_support_iff.1 h]
-    · simpa [notMem_support_iff.1 h] using
+    · exact indicator_of_mem h _
+    · exact (indicator_of_notMem h _).trans
         ((hf _).1 ((apply_coe_mapRange_fiber c a).trans (notMem_support_iff.1 h))).symm
   right_inv x := by
     ext a
-    simp [mem_support_iff.1 a.property]
+    exact indicator_of_mem a.property _
 
 /-- The preimage chosen by `Finsupp.mapRangeFiberEquiv` at `a` is the value at `a`. -/
 @[simp]
@@ -87,6 +86,14 @@ theorem coe_mapRangeFiberEquiv_symm_apply {f : M → N} (hf : ∀ x, f x = 0 ↔
     (x : (a : d.support) → {x // f x = d a}) (a : d.support) :
     ((mapRangeFiberEquiv hf d).symm x).val a = (x a).val := by
   rw [← coe_mapRangeFiberEquiv_apply hf, Equiv.apply_symm_apply]
+
+/-- If `f` vanishes only at `0`, and has finite fibres over the nonzero values of `d`, there are
+finitely many finitely supported functions `c` with `mapRange f c = d`. -/
+theorem finite_mapRange_eq {f : M → N} (hf : ∀ x, f x = 0 ↔ x = 0) (d : α →₀ N)
+    (hfin : ∀ a ∈ d.support, Finite {x // f x = d a}) :
+    Finite {c : α →₀ M // c.mapRange f ((hf 0).2 rfl) = d} :=
+  have (a : d.support) : Finite {x // f x = d a} := hfin a a.property
+  Finite.of_equiv _ (mapRangeFiberEquiv hf d).symm
 
 /-- If `f` vanishes only at `0`, the number of finitely supported functions `c` with
 `mapRange f c = d` is the product, over the support of `d`, of the numbers of preimages of the

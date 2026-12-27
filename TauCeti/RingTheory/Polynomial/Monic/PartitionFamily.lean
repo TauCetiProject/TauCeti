@@ -54,16 +54,13 @@ namespace TauCeti.Polynomial
 
 variable (F : Type*) [Field F] [Finite F]
 
-private theorem finite_natDegree_eq (k : ℕ) :
-    {f : MonicIrreducible F | f.val.natDegree = k}.Finite :=
-  (finite_monicIrreducible_natDegree_le F k).subset fun _ hf ↦ hf.le
-
 /-- Over a finite field there are finitely many functions `Φ` from the monic irreducible polynomials
 to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`. -/
 theorem finite_monicIrreducible_partitionFamily (n : ℕ) :
     Finite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} :=
-  finite_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') (finite_natDegree_eq F) n
+  finite_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
+    (finite_monicIrreducible_natDegree_le F n)
 
 /-- **The number of orbit types.** Over a field with `q` elements, the functions `Φ` from the monic
 irreducible polynomials to partitions, nonempty at finitely many `f`, with
@@ -73,7 +70,8 @@ theorem natCard_monicIrreducible_partitionFamily (n : ℕ) :
     Nat.card {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
         {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} =
       ∑ μ : n.Partition, Nat.card F ^ μ.parts.card := by
-  rw [natCard_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') (finite_natDegree_eq F)]
+  rw [natCard_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
+    (finite_monicIrreducible_natDegree_le F n)]
   simp_rw [natCard_multiset_monicIrreducible, Finset.prod_pow_eq_pow_sum,
     Multiset.toFinset_sum_count_eq]
 

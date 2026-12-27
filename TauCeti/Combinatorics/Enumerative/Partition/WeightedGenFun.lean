@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
-import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
@@ -21,8 +20,7 @@ import TauCeti.RingTheory.PowerSeries.Jet.Basic
 Giving each part weight `a` gives the formal inverse of `∏_{j ≥ 1} (1 - a X^j)` for unrestricted
 partitions and the product `∏_{j ≥ 1} (1 + a X^j)` for distinct-part partitions.
 
-This file gives coefficient formulas for both series, the coefficients of the first also grouped by
-the number of parts (`Nat.Partition.sum_pow_card_parts`). The product and inverse identities
+This file gives coefficient formulas for both series. The product and inverse identities
 give the factors in the Laurent-valued generating function for weighted vector partitions.
 
 The bounded inverse has a precedent in the Apache-2.0 [Axiom Math HigherDyson3 proof](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Dyson/PartitionSeriesInverse.lean#L23-L60).
@@ -54,16 +52,6 @@ theorem coeff_partCountGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
 theorem coeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (distinctPartGenFun a) = ∑ p ∈ distincts n, a ^ p.parts.card :=
   coeff_mk _ _
-
-/-- Grouping the partitions of `n` by their number `j` of parts: `∑_μ a ^ ℓ(μ) = ∑_j p_j(n) a ^ j`,
-where `p_j(n)` is the number of partitions of `n` into `j` parts. -/
-theorem sum_pow_card_parts {R : Type*} [Semiring R] (a : R) (n : ℕ) :
-    ∑ p : n.Partition, a ^ p.parts.card =
-      ∑ j ∈ range (n + 1), (#{p : n.Partition | p.parts.card = j} : R) * a ^ j := by
-  rw [← sum_fiberwise_of_maps_to (t := range (n + 1)) (g := fun p : n.Partition ↦ p.parts.card)
-    fun p _ ↦ mem_range.2 (Nat.lt_succ_of_le p.card_parts_le)]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [sum_congr rfl fun p hp ↦ by rw [(mem_filter.1 hp).2], sum_const, nsmul_eq_mul]
 
 /-- Changing the coefficient semiring maps the weight of every part. -/
 @[simp]

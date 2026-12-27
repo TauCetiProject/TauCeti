@@ -240,6 +240,15 @@ theorem coe_monicFactorizationOfDegree_apply {k : ℕ}
     (monicFactorizationOfDegree K k s).val = (s.val.map Subtype.val).prod := by
   simp [monicFactorizationOfDegree]
 
+open Classical in
+/-- The inverse fixed-degree factorization equivalence lists the normalized factors. -/
+@[simp]
+theorem map_monicFactorizationOfDegree_symm_apply {k : ℕ}
+    (p : {p : K[X] // p.Monic ∧ p.natDegree = k}) :
+    ((monicFactorizationOfDegree K k).symm p).val.map Subtype.val = normalizedFactors p.val := by
+  rw [← normalizedFactors_prod_monicIrreducibles, ← coe_monicFactorizationOfDegree_apply,
+    Equiv.apply_symm_apply]
+
 /-- Over a field with `q` elements there are `q ^ k` multisets of monic irreducible polynomials of
 total degree `k`. Over an infinite field both sides are `0` for `k ≠ 0` and `1` for `k = 0`. -/
 theorem natCard_multiset_monicIrreducible (k : ℕ) :
