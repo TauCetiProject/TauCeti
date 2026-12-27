@@ -78,9 +78,9 @@ The pullback of Cartan's formula along any `C²` map,
 `f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
 (`TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`), identifies the last two terms with
 `φ_{s,t}^* (L_{X_t} α_t)`
-(`TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply`). So along a
-flow this derivative is the velocity `φ_{s,t}^* ((∂_t α)_t + L_{X_t} α_t)` of Moser's argument,
-which `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk` computes on
+(`TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_mextDeriv_contractionAlongMap_add_apply`).
+So along a flow this derivative is the velocity `φ_{s,t}^* ((∂_t α)_t + L_{X_t} α_t)` of Moser's
+argument, which `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk` computes on
 finite-dimensional manifolds by flowing the suspended field.
 
 ## Main results
@@ -96,11 +96,9 @@ finite-dimensional manifolds by flowing the suspended field.
   moving form, `∂_t (p_t^* α_t) = p_t^* (∂_t α)_t + d (C_(p_t, V_t) α_t) + C_(p_t, V_t) (dα_t)`.
 * `TauCeti.hasDerivAt_mpullback_family_mpullback_prodMk_zero`: its degree-zero case,
   `∂_t (p_t^* f_t) = p_t^* (∂_t f)_t + C_(p_t, V_t) (df_t)`.
-* `TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`: the pullback of Cartan's formula,
-  `f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`.
 * `TauCeti.contractionAlongMap_curveVelocity_timeDependentFlowOf_apply`: along a time-dependent
   flow, `C_(φ_{s,t}, V_t) ω = φ_{s,t}^* (ι_{X_t} ω)`.
-* `TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply`:
+* `TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_mextDeriv_contractionAlongMap_add_apply`:
   `φ_{s,t}^* (L_{X_t} β) = d (C_(φ_{s,t}, V_t) β) + C_(φ_{s,t}, V_t) (dβ)`.
 * `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior`: Cartan's formula
   along a time-dependent flow, for a moving form,
@@ -524,34 +522,6 @@ theorem hasDerivAt_mpullback_family_mpullback_prodMk {p : ℝ → M → N} {t : 
     ← mpullback_mextDeriv_at hqt hια]
   abel
 
-/-! ### The pullback of Cartan's formula -/
-
-omit [I.Boundaryless] in
-/-- **The pullback of Cartan's formula.** For a map `f` which is `C²` at `x`, and a vector field
-`Y` and a form `β` of positive degree on `N` which are `C¹` at `f x`,
-
-`f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
-
-at `x`. This is Cartan's formula `L_Y = d ι_Y + ι_Y d` at `f x`, pulled back along `f`, with `d`
-moved past the pullback. -/
-theorem mpullback_mlieDerivForm_eq_mextDeriv_add_apply {f : M → N} {x : M}
-    (hf : ContMDiffAt I I' 2 f x)
-    {Y : (y : N) → TangentSpace I' y}
-    (hY : ContMDiffAt I' I'.tangent 1 (fun y ↦ (Y y : TangentBundle I' N)) (f x))
-    {β : RoughForm I' N F (k + 1)}
-    (hβ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) 1
-      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin (k + 1)]→L[ℝ] F) y (β y)) (f x)) :
-    mpullback I I' f (mlieDerivForm Y β) x =
-      mextDeriv (mpullback I I' f (β.interior Y)) x +
-        mpullback I I' f ((mextDeriv β).interior Y) x := by
-  rw [mpullback_apply_eq_compContinuousLinearMapCLM,
-    mlieDerivForm_eq_interior_mextDeriv_add_apply (hβ.mdifferentiableAt one_ne_zero)
-      (hY.mdifferentiableAt one_ne_zero), map_add,
-    ← mpullback_apply_eq_compContinuousLinearMapCLM,
-    ← mpullback_apply_eq_compContinuousLinearMapCLM,
-    mpullback_mextDeriv_at hf (RoughForm.contMDiffAt_interior hY hβ)]
-  exact add_comm _ _
-
 /-! ### Time-dependent flows -/
 
 section Flow
@@ -631,7 +601,7 @@ at `x`. So the velocity `p_t^* (∂_t α)_t + d (C_(p_t, V_t) α_t) + C_(p_t, V_
 `TauCeti.hasDerivAt_mpullback_family_mpullback_prodMk`, along the flow `p_u = φ_{s,u}`, is the
 velocity `φ_{s,t}^* ((∂_t α)_t + L_{X_t} α_t)` of Moser's argument
 (`TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk`). -/
-theorem mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply
+theorem mpullback_timeDependentFlowOf_mlieDerivForm_eq_mextDeriv_contractionAlongMap_add_apply
     [BoundarylessManifold I M] (h : ((s, t), x) ∈ timeDependentFlowDomain X)
     {β : RoughForm I M F (k + 1)}
     (hβ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin (k + 1)]→L[ℝ] F)) 1
