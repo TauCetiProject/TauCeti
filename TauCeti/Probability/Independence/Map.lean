@@ -23,6 +23,7 @@ its disintegration along the conditioning function.
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun_map_iff_comp`
 * `ProbabilityTheory.indepFun_map_iff_comp`
 * `ProbabilityTheory.condIndepFun_map_iff_comp`
 -/
@@ -35,6 +36,31 @@ namespace ProbabilityTheory
 
 variable {Ω Ω' β γ : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace β]
   [MeasurableSpace γ] {μ : Measure Ω}
+
+/-- Independence of a family under a pushforward is independence of its composites.
+Each member need only be almost everywhere measurable under the pushforward. -/
+theorem iIndepFun_map_iff_comp {ι : Type*} {δ : ι → Type*} [∀ i, MeasurableSpace (δ i)]
+    {m : Ω → Ω'} (hm : AEMeasurable m μ) {f : ∀ i, Ω' → δ i}
+    (hf : ∀ i, AEMeasurable (f i) (μ.map m)) :
+    iIndepFun f (μ.map m) ↔ iIndepFun (fun i ↦ f i ∘ m) μ := by
+  let g := fun i ↦ (hf i).mk (f i)
+  have he : ∀ i, f i =ᵐ[μ.map m] g i := fun i ↦ (hf i).ae_eq_mk
+  have he' := fun i ↦ ae_eq_comp hm (he i)
+  calc
+    iIndepFun f (μ.map m) ↔ iIndepFun g (μ.map m) :=
+      ⟨(·.congr he), (·.congr fun i ↦ (he i).symm)⟩
+    _ ↔ iIndepFun (fun i ↦ g i ∘ m) μ := by
+      simp only [iIndepFun_iff_measure_inter_preimage_eq_mul]
+      refine forall₃_congr fun S sets hsets ↦ ?_
+      have hpre (i : ι) (hi : i ∈ S) : MeasurableSet (g i ⁻¹' sets i) :=
+        (hf i).measurable_mk (hsets i hi)
+      have hbi := Finset.measurableSet_biInter S hpre
+      have hprod : ∏ i ∈ S, (μ.map m) (g i ⁻¹' sets i) = ∏ i ∈ S, μ ((g i ∘ m) ⁻¹' sets i) :=
+        Finset.prod_congr rfl fun i hi ↦ by
+          rw [Measure.map_apply_of_aemeasurable hm (hpre i hi), Set.preimage_comp]
+      rw [Measure.map_apply_of_aemeasurable hm hbi, Set.preimage_iInter₂, hprod]
+      simp only [Set.preimage_comp]
+    _ ↔ iIndepFun (fun i ↦ f i ∘ m) μ := ⟨(·.congr fun i ↦ (he' i).symm), (·.congr he')⟩
 
 /-- Independence of two functions under a pushforward is independence of their composites. -/
 theorem indepFun_map_iff_comp {m : Ω → Ω'} (hm : AEMeasurable m μ) {f : Ω' → β} {g : Ω' → γ}
