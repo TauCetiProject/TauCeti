@@ -142,6 +142,11 @@ theorem boundary_apply (n : ℕ) (x : A.X (n + 1)) :
     A.boundary n x = ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • A.faceDiff i x := by
   simp [boundary, LinearMap.sum_apply]
 
+/-- The boundary of a `1`-cube is the difference of its two faces. -/
+theorem boundary_zero : A.boundary 0 = A.faceDiff 0 := by
+  ext x
+  simp [boundary_apply]
+
 /-- The cubical boundary squares to zero. -/
 theorem boundary_comp_boundary (n : ℕ) : A.boundary n ∘ₗ A.boundary (n + 1) = 0 := by
   -- The terms `(-1) ^ (i + j) ∂ⱼ ∂ᵢ` cancel in pairs under the involution `Fin.faceSwap`,

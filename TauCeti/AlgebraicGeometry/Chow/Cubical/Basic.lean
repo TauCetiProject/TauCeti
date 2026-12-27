@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
@@ -158,6 +159,39 @@ lemma mem_admissibleCubePoints_iff_of_isClosed {x : 𝔸(ULift.{u} (Fin (n + 1))
     isAdmissibleCubeSupport_succ_iff]
   simp [hj, height_eq_zero.mp (Scheme.height_of_isClosed hx),
     isAdmissibleCubeSupport_iff_of_neg hface, Set.preimage_singleton_eq_empty]
+
+/-- A point of dimension `j + 1` of the one-dimensional cube is admissible exactly when it lies on
+neither of the two faces. -/
+lemma mem_admissibleCubePoints_one_iff {x : 𝔸(ULift.{u} (Fin 1); X)} :
+    x ∈ admissibleCubePoints X j 1 ↔ x ∈ pointsOfDimension _ (j + 1) ∧
+      ∀ ε : Bool, x ∉ Set.range (cubeFace X 0 (if ε then 1 else 0)) := by
+  rw [mem_admissibleCubePoints_iff, Nat.cast_one]
+  refine and_congr_right fun hx ↦ ?_
+  obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hx
+  -- the points of the closure of `x` have dimension at most `j + 1`
+  have hle {y} (hy : y ∈ closure {x}) : height y ≤ m := hm ▸ height_mono
+    (Scheme.le_iff_specializes.mpr (specializes_iff_mem_closure.mpr hy))
+  simp only [isAdmissibleCubeSupport_succ_iff, isAdmissibleCubeSupport_zero_iff]
+  constructor
+  · rintro ⟨-, h⟩ ε ⟨y, rfl⟩
+    obtain ⟨b, hb, hbj⟩ := h 0 ε y (subset_closure (Set.mem_singleton _))
+    rw [Scheme.Hom.height_apply_eq_height] at hm
+    have : m ≤ b := by exact_mod_cast hm ▸ hb
+    omega
+  · refine fun h ↦ ⟨fun y hy ↦ ⟨m, hle hy, by push_cast; omega⟩, fun i ε y hy ↦ ?_⟩
+    obtain rfl := Fin.fin_one_eq_zero i
+    -- a point of the face in the closure of `x` is a proper specialization of `x`
+    have hxy : x ⤳ cubeFace X 0 (if ε then 1 else 0) y := specializes_iff_mem_closure.mpr hy
+    have hlt : cubeFace X 0 (if ε then 1 else 0) y < x :=
+      lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hxy) fun hyx ↦
+        h ε ⟨y, (Scheme.le_iff_specializes.mp hyx |>.antisymm hxy).eq⟩
+    have hm' := height_add_one_le hlt
+    rw [Scheme.Hom.height_apply_eq_height, hm] at hm'
+    obtain ⟨b, hb⟩ := ENat.ne_top_iff_exists.mp
+      (ne_top_of_le_ne_top (ENat.natCast_ne_top m) (le_self_add.trans hm'))
+    rw [← hb] at hm'
+    have hbm : b + 1 ≤ m := by exact_mod_cast hm'
+    exact ⟨b, hb.ge, by omega⟩
 
 /-- The raw dimension-`j` cubical cycles in degree `n`, as a subgroup of native integral
 algebraic cycles. Their coefficients may be nonzero only at admissible generic points. -/

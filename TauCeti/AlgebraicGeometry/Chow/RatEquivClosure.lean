@@ -36,6 +36,10 @@ finite type over a field, and `dim {y}⁻` for the inclusion of the fibre over `
   `U`, the summands and the cycle of the closure are those of the family.
 * `Chow.RatEquivFamily.support_cycle_closure_subset`: the cycle of the closure is supported on the
   closure of the image of `U`.
+* `Chow.RatEquivFamily.cycle_closure_eq_map`: if `d = 0` and the closure has no components outside
+  `U`, its cycle is the pushforward of the cycle of the family. By
+  `Chow.RatEquivFamily.component_closure_apply_eq_zero` this can be checked by extending the
+  rational functions to units near the points outside `U`.
 -/
 
 public section
@@ -132,5 +136,52 @@ lemma support_cycle_closure_subset :
   have h := (G.closure j hd hn).support_component_subset b hb
   rw [range_i_closure] at h
   exact closure_mono (Set.image_subset_range j _) h
+
+variable {G} in
+/-- Let `x` be a point of `X` and `V` an open neighbourhood of `x` with a unit `a` on it. If the
+rational function of a member of a family on `U` is the restriction of `a`, then the corresponding
+summand of the closure of the family has coefficient zero at `x`. -/
+lemma component_closure_apply_eq_zero (b : G.ι) {V : X.Opens} {x : X} (hx : x ∈ V)
+    {a : Γ(X, V)} (ha : IsUnit a)
+    (h : ∀ [Nonempty ((G.i b ≫ j) ⁻¹ᵁ V)],
+      (G.W b).germToFunctionField ((G.i b ≫ j) ⁻¹ᵁ V) ((G.i b ≫ j).app V a) = G.r b) :
+    (G.closure j hd hn).component b x = 0 := by
+  by_cases hxb : x ∈ Set.range (G.i b ≫ j).imageι
+  · obtain ⟨w, rfl⟩ := hxb
+    let q := (G.i b ≫ j).toImage
+    let ι := (G.i b ≫ j).imageι
+    have hq : q ≫ ι = G.i b ≫ j := (G.i b ≫ j).toImage_imageι
+    have : IsLocallyNoetherian (G.i b ≫ j).image := LocallyOfFiniteType.isLocallyNoetherian ι
+    have : Nonempty (ι ⁻¹ᵁ V) := ⟨⟨w, hx⟩⟩
+    have : Nonempty ((G.i b ≫ j) ⁻¹ᵁ V) := by
+      obtain ⟨y, hy⟩ := q.denseRange.exists_mem_open (ι ⁻¹ᵁ V).isOpen ⟨w, hx⟩
+      exact ⟨⟨y, by rw [← hq]; exact hy⟩⟩
+    refine ((G.closure j hd hn).component_apply b w).trans ?_
+    have hr : inv q.functionFieldMap (G.r b) =
+        (G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a) := by
+      apply q.functionFieldMap.hom.injective
+      have key (f : G.W b ⟶ X) (hf : q ≫ ι = f) [Nonempty (f ⁻¹ᵁ V)] :
+          (G.W b).germToFunctionField (f ⁻¹ᵁ V) (f.app V a) =
+            q.functionFieldMap ((G.i b ≫ j).image.germToFunctionField (ι ⁻¹ᵁ V) (ι.app V a)) := by
+        subst hf
+        exact congr($(q.germToFunctionField_functionFieldMap (ι ⁻¹ᵁ V)) (ι.app V a)).symm
+      rw [IsIso.inv_hom_id_apply, ← h, key _ hq]
+    exact (congrArg (fun r ↦ Scheme.ord r w) hr).trans (Scheme.ord_of_isUnit (ha.map _) hx)
+  · exact (G.closure j hd hn).component_apply_eq_zero_of_notMem_range b hxb
+
+/-- For a preimmersion that preserves the dimensions of points, such as an open immersion of schemes
+locally of finite type over a field: if the summands of the closure of a family have no component
+outside `U`, the cycle of the closure is the pushforward of the cycle of the family. -/
+lemma cycle_closure_eq_map [IsLocallyNoetherian U] (hd : ∀ u, height (j u) = height u + (0 : ℕ))
+    (hn : n + (0 : ℕ) = n')
+    (h : ∀ b, ∀ x ∉ Set.range j, (G.closure j hd hn).component b x = 0) :
+    (G.closure j hd hn).cycle = AlgebraicCycle.map j height height G.cycle := by
+  ext x
+  by_cases hx : x ∈ Set.range j
+  · obtain ⟨u, rfl⟩ := hx
+    rw [cycle_closure_apply, AlgebraicCycle.map_height_apply_of_isPreimmersion j
+      (fun u ↦ by simpa using hd u)]
+  · rw [cycle_apply, AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx]
+    exact finsum_eq_zero_of_forall_eq_zero fun b ↦ h b x hx
 
 end TauCeti.AlgebraicGeometry.Chow.RatEquivFamily
