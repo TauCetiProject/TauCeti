@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Star on ideal quotients
@@ -146,5 +147,36 @@ theorem quotientEquivStarAlg_symm (f : A ≃⋆ₐ[R] B) (hIJ : J = I.map (f : A
   (rfl)
 
 end Equiv
+
+section SpanStar
+
+variable {R : Type*} [CommRing R] [StarRing R]
+
+/-- The ring equivalence `R ⧸ Ideal.span {a} ≃+* R ⧸ Ideal.span {star a}` induced by
+`starRingAut`. -/
+def quotientSpanStarEquiv (a : R) : R ⧸ Ideal.span {a} ≃+* R ⧸ Ideal.span {star a} :=
+  quotientEquiv (Ideal.span {a}) (Ideal.span {star a}) starRingAut <| by
+    rw [Ideal.map_span, Set.image_singleton]
+    rfl
+
+/-- `quotientSpanStarEquiv` sends the class of `x` to the class of `star x`. -/
+@[simp]
+theorem quotientSpanStarEquiv_mk (a x : R) :
+    quotientSpanStarEquiv a (Ideal.Quotient.mk (Ideal.span {a}) x) =
+      Ideal.Quotient.mk (Ideal.span {star a}) (star x) :=
+  (rfl)
+
+/-- The quotients `R ⧸ Ideal.span {star a}` and `R ⧸ Ideal.span {a}` have the same cardinality. -/
+theorem natCard_quotient_span_star (a : R) :
+    Nat.card (R ⧸ Ideal.span {star a}) = Nat.card (R ⧸ Ideal.span {a}) :=
+  (Nat.card_congr (quotientSpanStarEquiv a).toEquiv).symm
+
+/-- For any index type `ι`, the function spaces `ι → R ⧸ Ideal.span {star a}` and
+`ι → R ⧸ Ideal.span {a}` have the same cardinality. -/
+theorem natCard_fun_quotient_span_star (ι : Type*) (a : R) :
+    Nat.card (ι → R ⧸ Ideal.span {star a}) = Nat.card (ι → R ⧸ Ideal.span {a}) :=
+  (Nat.card_congr (Equiv.piCongrRight fun _ ↦ (quotientSpanStarEquiv a).toEquiv)).symm
+
+end SpanStar
 
 end Ideal

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # The neighbour matrix of a pair of edges
@@ -36,6 +38,8 @@ representatives are not treated here.
 * `TauCeti.ThetaLift.neighborScale`: the scalar `A = j (π - 1) + conj j ((conj π)⁻¹ - 1)`.
 * `TauCeti.ThetaLift.neighborMatrix`: the matrix `γ = 1 + A ρ ρ*`.
 * `TauCeti.ThetaLift.neighborUnitary`: `γ` as an element of the unitary group.
+* `TauCeti.ThetaLift.neighborLatticeMatrix`, `TauCeti.ThetaLift.neighborLatticeUnitary`: the
+  Kronecker matrix `(γ * diag κ) ⊗ₖ 1` and its lift to `Matrix.unitaryGroup (ι × X') R`.
 
 ## Main results
 
@@ -49,6 +53,11 @@ representatives are not treated here.
 * `TauCeti.ThetaLift.mul_one_add_neighborScale`, `star_mul_one_add_neighborScale` and
   `one_sub_sub_mul_one_add_neighborScale`: `1 + A` is `π` on `j`, `(conj π)⁻¹` on `conj j` and
   `1` elsewhere.
+* `TauCeti.ThetaLift.commute_neighborMatrix_diagonal`: `γ` commutes with `diag κ` when `κ e` and
+  `κ e''` agree on `j` and `conj j`.
+* `TauCeti.ThetaLift.neighborLatticeMatrix_mulVec_of_add_star_mul_eq_zero`: on vectors killed by
+  `j + conj j`, `(γ * diag κ) ⊗ₖ 1` acts purely by row scaling `κ`.
+* `TauCeti.ThetaLift.neighborLatticeMatrix_mem_unitaryGroup`: `(γ * diag κ) ⊗ₖ 1` is unitary.
 
 ## Provenance
 
@@ -71,6 +80,7 @@ public section
 namespace TauCeti.ThetaLift
 
 open Matrix
+open scoped Kronecker
 
 /-- The basis indices of the sum of two definite spaces: those of the first space are `X ⊕ Unit`
 and those of the second `X'' ⊕ Unit`, `Unit` indexing a last basis vector. -/
@@ -262,5 +272,128 @@ theorem coe_neighborUnitary {e e'' : ι} (hne : e ≠ e'') {j : R} (hj : IsIdemp
     (hjj : j * star j = 0) (η : R) (π : Rˣ) :
     (neighborUnitary hne hj hjj η π : Matrix ι ι R) = neighborMatrix e e'' j η π :=
   (rfl)
+
+/-- The neighbour matrix `γ = neighborMatrix e e'' j η π` commutes with `diagonal κ` when the two
+marked scaling factors `κ e` and `κ e''` agree on `j` and `star j`. -/
+theorem commute_neighborMatrix_diagonal (e e'' : ι) {j : R} (η : R) (π : Rˣ)
+    {κ : ι → R} (hj : j * κ e = j * κ e'') (hj' : star j * κ e = star j * κ e'') :
+    Commute (neighborMatrix e e'' j η π) (diagonal κ) := by
+  have h_scale : neighborScale j π * κ e = neighborScale j π * κ e'' := by
+    rw [neighborScale_def, add_mul, add_mul, mul_right_comm j, hj, ← mul_right_comm j,
+      mul_right_comm (star j), hj', ← mul_right_comm (star j)]
+  rw [Commute, SemiconjBy]
+  ext i m
+  rw [mul_diagonal, diagonal_mul, neighborMatrix_apply]
+  by_cases him : i = m
+  · subst him
+    simp only [↓reduceIte, one_mul, mul_one, add_mul, mul_add]
+    congr 1
+    ring
+  · simp only [him, ↓reduceIte, zero_add]
+    have hmul (h : neighborScale j π * κ m = neighborScale j π * κ i) :
+        neighborScale j π * (neighborAxis e e'' j η i * star (neighborAxis e e'' j η m)) * κ m =
+          κ i * (neighborScale j π *
+            (neighborAxis e e'' j η i * star (neighborAxis e e'' j η m))) := by
+      linear_combination (neighborAxis e e'' j η i * star (neighborAxis e e'' j η m)) * h
+    by_cases hie : i = e
+    · by_cases hme'' : m = e''
+      · exact hmul (hie ▸ hme'' ▸ h_scale.symm)
+      · simp [neighborAxis_apply_of_ne (hie ▸ Ne.symm him) hme'']
+    · by_cases hie'' : i = e''
+      · by_cases hme : m = e
+        · exact hmul (hie'' ▸ hme ▸ h_scale)
+        · simp [neighborAxis_apply_of_ne hme (hie'' ▸ Ne.symm him)]
+      · simp [neighborAxis_apply_of_ne hie hie'']
+
+section Kronecker
+
+variable (X' : Type*) [DecidableEq X']
+
+/-- The matrix `(γ * diag κ) ⊗ₖ 1` acting on `ι × X'` matrices by scaling row `i` by `κ i` and
+then applying `γ = neighborMatrix e e'' j η π` to each column. -/
+def neighborLatticeMatrix (e e'' : ι) (j η : R) (π : Rˣ) (κ : ι → R) :
+    Matrix (ι × X') (ι × X') R :=
+  (neighborMatrix e e'' j η π * diagonal κ) ⊗ₖ (1 : Matrix X' X' R)
+
+/-- Unfolding lemma for `neighborLatticeMatrix`. -/
+theorem neighborLatticeMatrix_def (e e'' : ι) (j η : R) (π : Rˣ) (κ : ι → R) :
+    neighborLatticeMatrix X' e e'' j η π κ =
+      (neighborMatrix e e'' j η π * diagonal κ) ⊗ₖ (1 : Matrix X' X' R) :=
+  (rfl)
+
+variable [Fintype X']
+
+/-- Left multiplication by `(γ * diag κ) ⊗ₖ 1` scales row `i` by `κ i` and then multiplies each
+column by `γ`. -/
+theorem neighborLatticeMatrix_mulVec (e e'' : ι) (j η : R) (π : Rˣ) (κ : ι → R)
+    (x : ι × X' → R) (p : ι × X') :
+    (neighborLatticeMatrix X' e e'' j η π κ *ᵥ x) p =
+      (neighborMatrix e e'' j η π *ᵥ fun i ↦ κ i * x (i, p.2)) p.1 := by
+  rcases p with ⟨i, a⟩
+  rw [neighborLatticeMatrix_def, kronecker_mulVec_apply]
+  simp only [one_mulVec, ← mulVec_mulVec]
+  congr 1
+  funext j
+  exact mulVec_diagonal κ _ j
+
+/-- On a matrix `x` killed by `j + star j`, where `j` is an idempotent with `j * star j = 0`, the
+matrix `(γ * diag κ) ⊗ₖ 1` acts purely by row scaling `κ`. -/
+theorem neighborLatticeMatrix_mulVec_of_add_star_mul_eq_zero (e e'' : ι) {j : R}
+    (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) (κ : ι → R)
+    {x : ι × X' → R} (hx : ∀ p, (j + star j) * x p = 0) (p : ι × X') :
+    (neighborLatticeMatrix X' e e'' j η π κ *ᵥ x) p = κ p.1 * x p := by
+  have hjx (q : ι × X') : j * x q = 0 := by
+    have h := congrArg (j * ·) (hx q)
+    rw [mul_zero, ← mul_assoc, mul_add, hj.eq, hjj, add_zero] at h
+    exact h
+  have hsx (q : ι × X') : star j * x q = 0 := by
+    have h := congrArg (star j * ·) (hx q)
+    rw [mul_zero, ← mul_assoc, mul_add, mul_comm (star j) j, hjj, zero_add, hj.star.eq] at h
+    exact h
+  have hAx (q : ι × X') : neighborScale j π * (κ q.1 * x q) = 0 := by
+    rw [neighborScale_def, add_mul]
+    have h1 : j * ((π : R) - 1) * (κ q.1 * x q) = ((π : R) - 1) * κ q.1 * (j * x q) := by ring
+    have h2 : star j * (star (↑π⁻¹ : R) - 1) * (κ q.1 * x q) =
+        (star (↑π⁻¹ : R) - 1) * κ q.1 * (star j * x q) := by ring
+    rw [h1, h2, hjx q, hsx q, mul_zero, mul_zero, add_zero]
+  rw [neighborLatticeMatrix_mulVec, neighborMatrix_mulVec]
+  have hsum : neighborScale j π * (κ e * x (e, p.2) + η * j * (κ e'' * x (e'', p.2))) = 0 := by
+    rw [mul_add, hAx (e, p.2), zero_add]
+    calc
+      neighborScale j π * (η * j * (κ e'' * x (e'', p.2)))
+        = η * j * (neighborScale j π * (κ e'' * x (e'', p.2))) := by ring
+      _ = 0 := by rw [hAx (e'', p.2), mul_zero]
+  rw [hsum, zero_mul, add_zero]
+
+/-- For `e ≠ e''`, an idempotent `j` with `j * star j = 0`, and row factors `κ` of norm one, the
+matrix `(γ * diag κ) ⊗ₖ 1` is unitary. -/
+theorem neighborLatticeMatrix_mem_unitaryGroup {e e'' : ι} (hne : e ≠ e'') {j : R}
+    (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) {κ : ι → R}
+    (hκ : ∀ i, star (κ i) * κ i = 1) :
+    neighborLatticeMatrix X' e e'' j η π κ ∈ unitaryGroup (ι × X') R := by
+  rw [neighborLatticeMatrix_def]
+  exact kronecker_mem_unitary
+    (mul_mem (neighborMatrix_mem_unitaryGroup hne hj hjj η π)
+      (diagonal_mem_unitary.mpr (Pi.mem_unitary_iff.mpr fun i ↦
+        Unitary.mem_iff_star_mul_self.mpr (hκ i))))
+    (one_mem _)
+
+/-- The matrix `(γ * diag κ) ⊗ₖ 1` as an element of `Matrix.unitaryGroup (ι × X') R`. -/
+def neighborLatticeUnitary {e e'' : ι} (hne : e ≠ e'') {j : R}
+    (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) {κ : ι → R}
+    (hκ : ∀ i, star (κ i) * κ i = 1) : unitaryGroup (ι × X') R :=
+  ⟨neighborLatticeMatrix X' e e'' j η π κ,
+    neighborLatticeMatrix_mem_unitaryGroup X' hne hj hjj η π hκ⟩
+
+/-- The underlying matrix of `neighborLatticeUnitary` is `neighborLatticeMatrix`. -/
+@[simp]
+theorem coe_neighborLatticeUnitary {e e'' : ι} (hne : e ≠ e'') {j : R}
+    (hj : IsIdempotentElem j) (hjj : j * star j = 0) (η : R) (π : Rˣ) {κ : ι → R}
+    (hκ : ∀ i, star (κ i) * κ i = 1) :
+    (neighborLatticeUnitary X' hne hj hjj η π hκ : Matrix (ι × X') (ι × X') R) =
+      neighborLatticeMatrix X' e e'' j η π κ :=
+  (rfl)
+
+end Kronecker
 
 end TauCeti.ThetaLift

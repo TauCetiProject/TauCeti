@@ -55,25 +55,32 @@ theorem relIndex_piIntegralAdeles_dvd_card (L : AddSubgroup (ι → 𝔸ᶠ[R, K
   rw [AddSubgroup.relIndex, ← hf, AddSubgroup.index_ker]
   exact AddSubgroup.card_addSubgroup_dvd_card f.range
 
-/-- Choose one representative in `L` for every class modulo integral vectors. With a common
-integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/
-theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Finite ι]
+/-- With common integral unit denominator `β`, the quotient of `L` modulo integral vectors is
+finite. -/
+theorem finite_quotient_piIntegralAdeles_of_mul_mem [Ring.HasFiniteQuotients R] [Finite ι]
     (L : AddSubgroup (ι → 𝔸ᶠ[R, K])) (β : integralAdeles R K)
     (hβ : IsUnit (β : 𝔸ᶠ[R, K]))
     (hL : ∀ x ∈ L, ∀ i, (β : 𝔸ᶠ[R, K]) * x i ∈ integralAdeles R K) :
-    ∃ t : Finset L, t.card ∣ Nat.card (ι → integralAdeles R K ⧸ Ideal.span {β}) ∧
-      ∀ x : L, ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles R K ι := by
+    Finite (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L) := by
+  let _ := finite_quotient_span_singleton_of_isUnit β hβ
+  have hdvd := relIndex_piIntegralAdeles_dvd_card L β hβ.isRegular.left hL
+  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
+  exact Nat.finite_of_card_ne_zero fun h ↦ Nat.card_pos.ne' (Nat.zero_dvd.mp (h ▸ hdvd))
+
+/-- Choose one representative in `L` for every class modulo integral vectors whenever the quotient
+is finite; the number of representatives equals the cardinality of the quotient. -/
+theorem exists_finset_sub_mem_piIntegralAdeles_of_finite (L : AddSubgroup (ι → 𝔸ᶠ[R, K]))
+    [Finite (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L)] :
+    ∃ t : Finset L,
+      t.card = Nat.card (L ⧸ (piIntegralAdeles R K ι).addSubgroupOf L) ∧
+        ∀ x : L, ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles R K ι := by
   classical
   let P := piIntegralAdeles R K ι
   let H := P.addSubgroupOf L
-  let _ := finite_quotient_span_singleton_of_isUnit β hβ
-  have hdvd : H.index ∣ _ := relIndex_piIntegralAdeles_dvd_card L β hβ.isRegular.left hL
-  have hfin : H.index ≠ 0 := fun h ↦ Nat.card_pos.ne' (Nat.zero_dvd.mp (h ▸ hdvd))
-  let _ : Finite (L ⧸ H) := Nat.finite_of_card_ne_zero hfin
   let _ := Fintype.ofFinite (L ⧸ H)
   let e : (L ⧸ H) ↪ L := ⟨Quotient.out, Quotient.out_injective⟩
   refine ⟨Finset.univ.map e, ?_, ?_⟩
-  · rwa [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card]
+  · rw [Finset.card_map, Finset.card_univ, Nat.card_eq_fintype_card]
   · intro x
     have he (q : L ⧸ H) : ((e q : L) : L ⧸ H) = q := QuotientAddGroup.out_eq' q
     have hm (y : L) : x.val - y.val ∈ P ↔ (y : L ⧸ H) = x := by
@@ -83,5 +90,19 @@ theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Fini
     rintro y ⟨hy, hxy⟩
     obtain ⟨q, -, rfl⟩ := Finset.mem_map.mp hy
     exact congrArg e ((he q).symm.trans ((hm _).1 hxy))
+
+/-- Choose one representative in `L` for every class modulo integral vectors. With a common
+integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/
+theorem exists_finset_sub_mem_piIntegralAdeles [Ring.HasFiniteQuotients R] [Finite ι]
+    (L : AddSubgroup (ι → 𝔸ᶠ[R, K])) (β : integralAdeles R K)
+    (hβ : IsUnit (β : 𝔸ᶠ[R, K]))
+    (hL : ∀ x ∈ L, ∀ i, (β : 𝔸ᶠ[R, K]) * x i ∈ integralAdeles R K) :
+    ∃ t : Finset L, t.card ∣ Nat.card (ι → integralAdeles R K ⧸ Ideal.span {β}) ∧
+      ∀ x : L, ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles R K ι := by
+  have _ := finite_quotient_piIntegralAdeles_of_mul_mem L β hβ hL
+  obtain ⟨t, ht_card, ht⟩ := exists_finset_sub_mem_piIntegralAdeles_of_finite L
+  refine ⟨t, ?_, ht⟩
+  rw [ht_card, ← AddSubgroup.index_eq_card]
+  exact relIndex_piIntegralAdeles_dvd_card L β hβ.isRegular.left hL
 
 end IsDedekindDomain.FiniteAdeleRing
