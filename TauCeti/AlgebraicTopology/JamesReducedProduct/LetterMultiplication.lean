@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology.Basic
 import TauCeti.AlgebraicTopology.JamesReducedProduct.Colimit
 
 /-!
@@ -192,7 +192,7 @@ def mulLetter : C(prodLetter X x₀, JamesReducedProduct X x₀) where
   continuous_toFun := by
     have h : Continuous (WithGeneratedByTopology.equiv : prodLetter X x₀ → _) :=
       WithGeneratedByTopology.continuous_equiv
-    exact JamesReducedProduct.continuous_mul (continuous_fst.comp h)
+    exact (continuous_fst.comp h).mul_of_kContinuousMul
       (continuous_letter (continuous_snd.comp h))
 
 @[simp]

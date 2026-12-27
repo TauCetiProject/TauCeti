@@ -17,6 +17,7 @@ evaluation: the single edge and the loop on two darts, two parallel edges (the d
 edges, two loops side by side (the figure eight), the map on the torus with one vertex and one
 face, and a single edge beside that torus map, which has Euler characteristic `2` without being
 planar. For the figure eight, the numbers of cells and the degrees of the faces are also computed.
+For the single edge, the face permutation and the degree of the face are computed.
 -/
 
 public section
@@ -44,6 +45,16 @@ theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
 
 /-- The single edge: two vertices and one face. -/
 @[expose] def singleEdge : CombinatorialMap (Fin 2) := ofFinTwo 1
+
+/-- The face permutation of the single edge exchanges its two darts. -/
+theorem facePerm_singleEdge : singleEdge.facePerm = swap 0 1 := by
+  ext d
+  simp [facePerm_def, singleEdge, ofFinTwo]
+
+/-- Both darts of the single edge lie in a face of degree `2`. -/
+theorem faceDegree_singleEdge (d : Fin 2) : singleEdge.faceDegree d = 2 := by
+  rw [faceDegree_def, facePerm_singleEdge]
+  exact singleEdge.isPerfectMatching_α.minimalPeriod_eq_two d
 
 /-- The loop: one vertex and two faces. -/
 @[expose] def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
