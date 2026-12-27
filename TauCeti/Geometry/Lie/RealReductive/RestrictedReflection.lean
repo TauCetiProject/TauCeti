@@ -10,8 +10,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
-import TauCeti.Algebra.Lie.InvariantForm.Exponential
-import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
+import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Reflection
 
 /-!
 # Representatives in `K⁰` of the reflections in the restricted roots
@@ -30,7 +29,8 @@ Put `Z = X + dθ X ∈ 𝔨`, `V = X - dθ X ∈ 𝔭` and `T = -⁅X, dθ X⁆`
 `⁅Z, H⁆ = -β(H) V` for `H ∈ 𝔞`,  `⁅Z, V⁆ = 2 T`.
 
 So `ad Z` kills the kernel of `β` and rotates the plane of `T` and `V` with angular velocity
-`ω = √(2 β(T))`, and `Ad k = exp (c ad Z)` is `-1` on that plane for `c = π / ω`.
+`ω = √(2 β(T))`, and `Ad k = exp (c ad Z)` is `-1` on that plane for `c = π / ω`. The proof applies
+`TauCeti.Lie.Ad_lieExp_pi_smul_apply_of_lie_eq_smul` to the root pair `ω⁻¹ Z`, `ω⁻¹ V`.
 
 The matrix form of this result is in
 `TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection`.
@@ -112,7 +112,6 @@ theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
       ∀ H : 𝔞, Ad (I := I) (lieExp (c • (X + D.differential X))) H =
         (reflection (LinearMap.BilinForm.apply_coroot
           (hB := (D.posDef_form_restrict h𝔞.le_cartanP).anisotropic) hβ) H : 𝔞) := by
-  have : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
   set T : 𝔞 := ⟨_, h𝔞.lie_apply_self_mem D.involutive_differential hX⟩ with hT
   have hb : 0 < β T := D.apply_lie_differential_pos h𝔞 hβ hX hX0
   have hh := LinearMap.BilinForm.apply_coroot
@@ -127,32 +126,35 @@ theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
   set Z := X + D.differential X with hZdef
   have hZ : Z ∈ D.differential.toLieHom.fixedSubalgebra :=
     LieEquiv.add_apply_mem_fixedSubalgebra D.involutive_differential X
-  -- `ad Z` kills the kernel of `β`, and rotates the plane of `T` and `X - dθ X`.
-  have hZH (H : 𝔞) : ⁅Z, (H : LeftInvariantDerivation I G)⁆ = -β H • (X - D.differential X) := by
+  -- After scaling by `r`, `Z` and `X - dθ X` are a normalized root pair of `𝔞`.
+  have hZH (H : 𝔞) : ⁅(H : LeftInvariantDerivation I G), Z⁆ = β H • (X - D.differential X) := by
     have h1 := Submodule.mem_restrictedRootSpace.1 hX H
     have h2 := Submodule.mem_restrictedRootSpace.1
       (LieEquiv.apply_mem_restrictedRootSpace_neg h𝔞.le_cartanP hX) H
-    rw [hZdef, ← lie_skew, lie_add, h1, h2, LinearMap.neg_apply]
+    rw [hZdef, lie_add, h1, h2, LinearMap.neg_apply]
     module
-  have hZV : ⁅Z, X - D.differential X⁆ = -((-2 : ℝ) • (T : LeftInvariantDerivation I G)) := by
+  have hZV : ⁅Z, X - D.differential X⁆ = (2 : ℝ) • (T : LeftInvariantDerivation I G) := by
     rw [hZdef, hT, add_lie, lie_sub, lie_sub, lie_self, lie_self, ← lie_skew X]
     module
-  set c := Real.pi / √(-β T * -2)
-  have hTneg : Ad (I := I) (lieExp (c • Z)) T = -(T : LeftInvariantDerivation I G) := by
-    have h := ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg
-      (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) Z))
-      (a := -β T) (b := -2) (by linarith) (hZH T) hZV
-    rw [← map_smul, ← map_smul] at h
-    exact ((c • Z).Ad_lieExp_apply (T : LeftInvariantDerivation I G)).trans h
-  have hact (H : 𝔞) : Ad (I := I) (lieExp (c • Z)) H = (reflection hh H : 𝔞) := by
-    have h := (Ad (I := I) (lieExp (c • Z))).apply_eq_sub_two_smul_of_lie_eq_smul
-      (X := Z) (v := (H : LeftInvariantDerivation I G)) (c := β H / β T)
-      (fun W hW ↦ Ad_lieExp_apply_eq_self_of_lie_eq_zero (by rw [smul_lie, hW, smul_zero])) hTneg
-      (by rw [hZH, hZH, smul_smul, mul_neg, div_mul_cancel₀ _ hb.ne'])
-    rw [h, reflection_apply, hcoroot]
-    simp only [Submodule.coe_sub, Submodule.coe_smul, smul_smul]
+  set r := (√(2 * β T))⁻¹
+  have hr : r * r * 2 * β T = 1 := by
+    rw [mul_assoc, ← mul_inv, Real.mul_self_sqrt (by positivity), inv_mul_cancel₀ (by positivity)]
+  have hx (H : 𝔞) : ⁅(H : LeftInvariantDerivation I G), r • Z⁆ =
+      β H • r • (X - D.differential X) := by
+    rw [lie_smul, hZH, smul_comm]
+  have hxy : ⁅r • Z, r • (X - D.differential X)⁆ =
+      (((r * r * 2) • T : 𝔞) : LeftInvariantDerivation I G) := by
+    rw [smul_lie, lie_smul, hZV, smul_smul, smul_smul, Submodule.coe_smul]
+  have hmem : ⁅r • Z, r • (X - D.differential X)⁆ ∈ 𝔞 := hxy ▸ Subtype.property _
+  have hone : β ⟨_, hmem⟩ = 1 := by
+    rw [show (⟨_, hmem⟩ : 𝔞) = (r * r * 2) • T from Subtype.ext hxy, map_smul, smul_eq_mul, hr]
+  have hact (H : 𝔞) : Ad (I := I) (lieExp ((Real.pi * r) • Z)) H = (reflection hh H : 𝔞) := by
+    have h := Ad_lieExp_pi_smul_apply_of_lie_eq_smul hx hmem hone H
+    rw [smul_smul, hxy] at h
+    rw [h, reflection_apply, hcoroot, eq_div_of_mul_eq hb.ne' hr, Submodule.coe_sub]
+    simp only [Submodule.coe_smul]
     module
-  exact ⟨c, ⟨D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem c hZ),
+  exact ⟨Real.pi * r, ⟨D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem _ hZ),
     mem_adjointNormalizer_iff_forall_mem.2 fun H hH ↦ hact ⟨H, hH⟩ ▸ Subtype.property _⟩, hact⟩
 
 /-- **Every reflection in a restricted root has a representative in `N_{K⁰}(𝔞)`**: for a maximal
