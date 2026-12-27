@@ -49,9 +49,9 @@ theorem blockGauge_def [Fintype ι] [DecidableEq ι]
 /-- Scalar and nilpotent parts of the gauge separate. -/
 theorem blockGauge_eq [Fintype ι] [DecidableEq ι]
     (r : ℂ) (N : Matrix ι ι ℂ) (w : ℝ) (τ : ℂ) :
-    blockGauge r N w τ = Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) •
+    blockGauge r N w τ = Function.Periodic.qParam w (r * τ) •
       NormedSpace.exp (((2 * Real.pi * Complex.I) * (τ / (w : ℂ))) • N) := by
-  rw [blockGauge_def, Matrix.exp_smul_smul_one_add]
+  rw [blockGauge_def, Matrix.exp_smul_smul_one_add, Function.Periodic.qParam]
   congr 2
   ring
 
@@ -210,10 +210,15 @@ theorem BlockMonodromyIntertwines.mul_blockGauge {J L : Type*}
           P l j) := by
   rcases hP.block_eq_zero_or_sub_eq_exponentLift source target P l j with hz | ⟨hm, hn⟩
   · simp [hz]
-  · rw [blockGauge_eq, blockGauge_eq, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
+  · have hq : Function.Periodic.qParam w (source.exponent j * τ) =
+        Function.Periodic.qParam w (target.exponent l * τ) *
+          Function.Periodic.qParam w τ ^
+            exponentLift (source.exponent j) (target.exponent l) := by
+      rw [← TauCeti.Periodic.qParam_intCast_add_mul, ← hm, sub_add_cancel]
+    rw [blockGauge_eq, blockGauge_eq, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
       smul_smul, (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul
         ((Matrix.rectIntertwines_iff _ _ _).mp hn).symm _).symm,
-      TauCeti.Periodic.exp_eq_exp_mul_qParam_zpow hm w τ]
+      hq]
 
 /-- Compose block matrices, summing only over the finite intermediate family. -/
 def composeBlockMaps {J L U : Type*} [Fintype L]
