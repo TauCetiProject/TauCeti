@@ -489,18 +489,24 @@ noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
             (Stack.quotient.πCompToActionQuotientIso J G X) T' x' ≪≫
           ((ModObj.actionQuotient.π J).app T').toFunctor.mapIso (eqToIso hx))
 
-/-- The composite of the projection `X ⟶ [X/G]` with `toSigmaOver` is the extension to all schemes
-of the projection to `CategoryTheory.Over.actionQuotient G X`, restricted along the morphism from
-the scheme `X` to the extension of its stack of points over `S` given by the structure morphism and
-the identity of `X`. -/
-noncomputable def πCompToSigmaOverIso : π G X ≫ toSigmaOver G X ≅
-    Pseudofunctor.yonedaPullbackObj.{u + 1}
-        (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
-          (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X))) X.left
-        ⟨X.hom, (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)⟩ ≫
-      Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
-        (ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)) :=
-  let F := CategoryTheory.Over.actionQuotient G.X X
+/-- The restriction to the scheme `X` of the extension of the projection from the stack of points of
+`X` over `S`, along the pair of the structure morphism and the identity of `X`, has as value at the
+identity of `X` the target of `toSigmaOverObjπIso (𝟙 X.left)`. -/
+lemma ι_obj_π_obj_homMk_id :
+    (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X)
+      (𝟙 X.left ≫ X.hom)).obj
+        (((ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)).app
+          (.mk (op (Over.mk (𝟙 X.left ≫ X.hom))))).toFunctor.obj
+            ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op _)).symm
+              (Over.homMk (𝟙 X.left)))) =
+      (Pseudofunctor.yonedaEvaluation.{u + 1} _ X.left).obj
+        (Pseudofunctor.yonedaPullbackObj.{u + 1}
+          (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
+            (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X))) X.left
+          ⟨X.hom,
+            (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)⟩ ≫
+          Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+            (ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X))) := by
   let Y : Over S := Over.mk (𝟙 X.left ≫ X.hom)
   let i : Y ⟶ X := Over.homMk (𝟙 X.left)
   let ξ := (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)
@@ -513,26 +519,42 @@ noncomputable def πCompToSigmaOverIso : π G X ≫ toSigmaOver G X ≅
   let H := Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
     (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X))
   let z : H.obj (.mk (op X.left)) := ⟨X.hom, ξ⟩
-  -- The value of the right-hand side at the identity of `X` is the image under `p` of the pullback
-  -- of `z` along the identity, which is by definition the pair of `𝟙 X.left ≫ X.hom` and the image
-  -- of the pullback of `ξ` along `i` (`sigmaOver.map_obj_fiber`, `sigmaOver.mapFiber_obj_fiber`).
   have hz : ((Pseudofunctor.yonedaPullbackObj.{u + 1} H X.left z).app (.mk (op X.left))
       ).toFunctor.obj ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left)
         (op X.left)).symm (𝟙 X.left)) = (H.map (𝟙 X.left).op.toLoc).toFunctor.obj z :=
     (Pseudofunctor.yonedaPullbackApp_toFunctor_obj.{u + 1} H X.left z _ _).trans
       (congrArg (fun f : X.left ⟶ X.left ↦ (H.map f.op.toLoc).toFunctor.obj z)
         (Equiv.apply_symm_apply _ _))
-  have hq : (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} F Y.hom).obj ((p.app (.mk (op Y))
-      ).toFunctor.obj (((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)).map i.op.toLoc
-        ).toFunctor.obj ξ)) = (Pseudofunctor.yonedaEvaluation.{u + 1} _ X.left).obj
-          (Pseudofunctor.yonedaPullbackObj.{u + 1} H X.left z ≫
-            Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1} p) :=
-    (congrArg (Pseudofunctor.sigmaOver.mapFiber.{u, u + 1, u, u + 1} p X.left).obj hz).symm
-  -- By the 2-Yoneda lemma, it is enough to compare the values at the identity of `X`.
+  -- The value of the right-hand side is the image under `p` of the pullback of `z` along the
+  -- identity (`hz`), which is by definition the pair of `𝟙 X.left ≫ X.hom` and the image of the
+  -- pullback of `ξ` along `i` (`sigmaOver.map_obj_fiber`, `sigmaOver.mapFiber_obj_fiber`).
+  exact (congrArg (fun x ↦ (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} _ Y.hom).obj
+    ((p.app (.mk (op Y))).toFunctor.obj x)) h).trans
+      (congrArg (Pseudofunctor.sigmaOver.mapFiber.{u, u + 1, u, u + 1} p X.left).obj hz).symm
+
+/-- The composite of the projection `X ⟶ [X/G]` with `toSigmaOver` is the extension to all schemes
+of the projection to `CategoryTheory.Over.actionQuotient G X`, restricted along the morphism from
+the scheme `X` to the extension of its stack of points over `S` given by the structure morphism and
+the identity of `X`. By the 2-Yoneda lemma, it is determined by its value at the identity of `X`,
+which is `toSigmaOverObjπIso (𝟙 X.left)` (`πCompToSigmaOverIso_hom_as_app_id`). -/
+noncomputable def πCompToSigmaOverIso : π G X ≫ toSigmaOver G X ≅
+    Pseudofunctor.yonedaPullbackObj.{u + 1}
+        (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
+          (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X))) X.left
+        ⟨X.hom, (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)⟩ ≫
+      Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+        (ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)) :=
   (Pseudofunctor.yonedaEquiv.{u + 1} _ X.left).fullyFaithfulFunctor.preimageIso
-    (toSigmaOverObjπIso (G := G) (𝟙 X.left) ≪≫
-      (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} F Y.hom).mapIso
-        ((p.app (.mk (op Y))).toFunctor.mapIso (eqToIso h)) ≪≫ eqToIso hq)
+    (toSigmaOverObjπIso (G := G) (𝟙 X.left) ≪≫ eqToIso (ι_obj_π_obj_homMk_id G X))
+
+/-- The value of `πCompToSigmaOverIso` at the identity of `X` is `toSigmaOverObjπIso (𝟙 X.left)`. -/
+@[simp]
+lemma πCompToSigmaOverIso_hom_as_app_id :
+    ((πCompToSigmaOverIso G X).hom.as.app (.mk (op X.left))).toNatTrans.app
+        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op X.left)).symm
+          (𝟙 X.left)) =
+      (toSigmaOverObjπIso (G := G) (𝟙 X.left)).hom ≫ eqToHom (ι_obj_π_obj_homMk_id G X) :=
+  (Pseudofunctor.yonedaEquiv.{u + 1} _ X.left).fullyFaithfulFunctor.map_preimage _
 
 end SigmaOver
 

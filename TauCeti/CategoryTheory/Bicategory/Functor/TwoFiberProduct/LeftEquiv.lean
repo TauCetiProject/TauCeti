@@ -11,11 +11,11 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEqu
 # Changing the left leg of a site-level 2-fibre product
 
 This is the counterpart for the left leg of
-`TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv`, deduced from it by swapping
-the two legs. A strong transformation of the left leg and an invertible triangle over the common
-target induce a comparison of 2-fibre products (`TauCeti.Stack.twoFiberProduct.mapLeft`), which is a
-fibrewise equivalence if the transformation is. For the identity transformation this says that
-replacing the left leg by an isomorphic one gives an equivalent 2-fibre product.
+`TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv`. A strong transformation of
+the left leg and an invertible triangle over the common target induce a comparison of 2-fibre
+products (`TauCeti.Stack.twoFiberProduct.mapLeft`), which is a fibrewise equivalence if the
+transformation is. For the identity transformation this says that replacing the left leg by an
+isomorphic one gives an equivalent 2-fibre product.
 -/
 
 public section
@@ -31,50 +31,87 @@ variable {C : Type u} [Category.{v} C]
   {F F' G H : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
   {α' : F' ⟶ H} {α : F ⟶ H} (β : G ⟶ H) (κ : F' ⟶ F) (e : α' ≅ κ ≫ α)
 
+/-- The 2-cell over the common target obtained by pasting the triangle on the left with the
+pullback comparison. -/
+def mapLeftSquareIso : (fst α' β ≫ κ) ≫ α ≅ snd α' β ≫ β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso (fst α' β) e.symm ≪≫ iso α' β
+
 /-- Change the left factor of the 2-fibre product using an invertible triangle. -/
 def mapLeft : twoFiberProduct α' β ⟶ twoFiberProduct α β :=
-  swap α' β ≫ mapRight β κ e ≫ swap β α
+  lift α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e)
 
-/-- The comparison sends an object `(x, y, i)` to `(κ x, y, i')`, where `i' : α (κ x) ≅ β y` is the
-inverse of the component of `e` at `x` followed by `i`. -/
+/-- The component of the comparison at `U` sends `(x, y, i)` to `(κ x, y, i')`, where `i'` is the
+component of `mapLeftSquareIso` at `(x, y, i)`, and a morphism `(f, g)` to `(κ f, g)`. -/
 @[simp]
-lemma mapLeft_app_toFunctor_obj (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α' β).obj U) :
-    ((mapLeft β κ e).app U).toFunctor.obj x =
-      ⟨(κ.app U).toFunctor.obj x.fst, x.snd,
-        (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e U)).symm.app x.fst ≪≫ x.iso⟩ := by
-  -- The three factors of `mapLeft` are induced by the universal property, so their components are
-  -- the functors `liftApp` (`lift_app_toFunctor`), and the component of a composite is by
-  -- definition the composite of the components.
-  have h : ((mapLeft β κ e).app U).toFunctor.obj x =
-      (liftApp α β (snd β α) (fst β α) (iso β α).symm U).obj
-        ((liftApp β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U).obj
-          ((liftApp β α' (snd α' β) (fst α' β) (iso α' β).symm U).obj x)) := by
-    rw [mapLeft, ← mapRight_app_toFunctor]
-    rfl
-  rw [h]
-  -- The two components agree by definition of `liftApp`. Compare the inverses of the structure
-  -- isomorphisms.
-  refine congrArg (CategoricalPullback.mk _ _) (Iso.symm_bijective.injective (Iso.ext ?_))
-  refine (mapRightSquareIso_hom_app β κ e U _).trans ?_
-  exact congrArg (x.iso.inv ≫ ·)
-    (congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_hom e U)).symm
+lemma mapLeft_app_toFunctor (U : LocallyDiscrete Cᵒᵖ) :
+    ((mapLeft β κ e).app U).toFunctor =
+      liftApp α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e) U :=
+  (rfl)
+
+/-- On each fibre, the comparison 2-cell pastes the inverse of the component of the invertible
+triangle with the original structure isomorphism. -/
+@[simp]
+lemma mapLeftSquareIso_hom_app (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α' β).obj U) :
+    ((mapLeftSquareIso β κ e).hom.as.app U).toNatTrans.app x =
+      (e.inv.as.app U).toNatTrans.app x.fst ≫ x.iso.hom := by
+  -- The associator of `Cat` acts by an identity on objects, and the component of `iso α' β` at `x`
+  -- is by definition the structure isomorphism of `x`.
+  change 𝟙 _ ≫ (e.inv.as.app U).toNatTrans.app x.fst ≫ x.iso.hom = _
+  exact Category.id_comp _
 
 /-- The left projection of the comparison is the original left projection followed by the chosen
 map of left-hand factors. -/
 def mapLeftCompFst : mapLeft β κ e ≫ fst α β ≅ fst α' β ≫ κ :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompFst β α) ≪≫
-    mapRightCompSnd β κ e) ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso (swapCompSnd α' β) κ
+  liftCompFst α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e)
 
 /-- The right projection is preserved by the comparison. -/
 def mapLeftCompSnd : mapLeft β κ e ≫ snd α β ≅ snd α' β :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (swapCompSnd β α) ≪≫
-    mapRightCompFst β κ e) ≪≫ swapCompFst α' β
+  liftCompSnd α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e)
+
+/-- On each fibre, the comparison of left factors is the comparison of right factors conjugated by
+the interchange of the factors. -/
+private def swapMapRightSwapAppIso (U : LocallyDiscrete Cᵒᵖ) :
+    ((swap α' β).app U).toFunctor ⋙
+        liftApp β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U ⋙
+          ((swap β α).app U).toFunctor ≅
+      liftApp α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e) U :=
+  -- The components of `swap` are functors `liftApp` too, so by definition both sides send `x` to an
+  -- object with components `κ x.fst` and `x.snd`, and a morphism `f` to `(κ f.fst, f.snd)`.
+  NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl ((κ.app U).toFunctor.obj x.fst))
+    (Iso.refl x.snd) (by
+      let E := (Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e U)).app x.fst
+      let i := liftIso β α (fst β α') (snd β α' ≫ κ) (mapRightSquareIso β κ e) U
+        (((swap α' β).app U).toFunctor.obj x)
+      have hE : E.hom = (e.hom.as.app U).toNatTrans.app x.fst :=
+        congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_hom e U)
+      have hE' : E.inv = (e.inv.as.app U).toNatTrans.app x.fst :=
+        congrArg (fun m ↦ m.toNatTrans.app x.fst) (Pseudofunctor.StrongTrans.isoApp_inv e U)
+      have hi : i = x.iso.symm ≪≫ E :=
+        Iso.ext ((mapRightSquareIso_hom_app β κ e U _).trans (congrArg (x.iso.inv ≫ ·) hE.symm))
+      have h : (liftIso α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e) U x).hom = i.inv :=
+        (mapLeftSquareIso_hom_app β κ e U x).trans (by rw [hi, ← hE', Iso.trans_inv, Iso.symm_inv])
+      -- The structure isomorphisms of the two objects are the left-hand side of `h` and `i.symm`. The
+      -- objects of the identities are components of the objects in the types of the morphisms, so
+      -- `rw` does not find these identities.
+      exact ((congrArg (· ≫ _) ((α.app U).toFunctor.map_id _)).trans (Category.id_comp _)).trans
+        (h.trans ((congrArg (i.inv ≫ ·) ((β.app U).toFunctor.map_id _)).trans
+          (Category.comp_id _)).symm)))
+    fun f ↦ by
+      apply CategoricalPullback.hom_ext
+      · exact (Category.comp_id _).trans (Category.id_comp _).symm
+      · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The comparison is an equivalence on a fibre if the map of left-hand factors is. -/
 instance isEquivalence_mapLeft_app (U : LocallyDiscrete Cᵒᵖ)
     [(κ.app U).toFunctor.IsEquivalence] : ((mapLeft β κ e).app U).toFunctor.IsEquivalence := by
-  rw [mapLeft]
-  infer_instance
+  have h := isEquivalence_mapRight_app β κ e U
+  rw [mapRight_app_toFunctor] at h
+  rw [mapLeft_app_toFunctor]
+  -- The fibres of the 2-fibre products are categorical pullbacks by definition only, so instance
+  -- search does not find that the composite is an equivalence.
+  exact (Functor.isEquivalence_iff_of_iso (swapMapRightSwapAppIso β κ e U)).1
+    (@Functor.isEquivalence_trans _ _ _ _ _ _ _ _ (isEquivalence_swap_app α' β U)
+      (@Functor.isEquivalence_trans _ _ _ _ _ _ _ _ h (isEquivalence_swap_app β α U)))
 
 /-- Replacing the left leg by an isomorphic one gives an equivalence on fibres. -/
 instance isEquivalence_mapLeft_id_app {α' : F ⟶ H} (e : α' ≅ 𝟙 F ≫ α) (U : LocallyDiscrete Cᵒᵖ) :

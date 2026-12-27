@@ -136,6 +136,18 @@ theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
     ((representableProperty_fst_π_iff hX hR _).2
       ((representableProperty_presheaf_ofSheafMap_iff _).2 hs))
 
+omit [(toPseudofunctor.{u + 1} 𝒢).IsPrestack Scheme.fppfTopology] in
+/-- If the source map `s : R ⟶ X` of a groupoid object is representable by schemes, it is
+representable by surjective morphisms, because the identities `e : X ⟶ R` are a section of it. -/
+private lemma surjective_snd_s (hs : yoneda.relativelyRepresentable 𝒢.s) {T : Scheme.{u}}
+    (g : yoneda.obj T ⟶ 𝒢.X) : Surjective (hs.snd g) := by
+  have hsq := hs.isPullback g
+  obtain ⟨σ, hσ⟩ := yoneda.map_surjective (hsq.lift (g ≫ 𝒢.e) (𝟙 _) (by ext; simp))
+  have hσ' : σ ≫ hs.snd g = 𝟙 T := yoneda.map_injective (by
+    rw [Functor.map_comp, hσ, hsq.lift_snd, CategoryTheory.Functor.map_id])
+  have : Surjective (σ ≫ hs.snd g) := hσ' ▸ inferInstance
+  exact .of_comp σ _
+
 /-- **Smooth atlases of quotient stacks.** Let `𝒢 = (X, R, s, t, e, c, i)` be a groupoid of fppf
 sheaves whose source map `s` is representable by smooth affine morphisms of schemes, and let
 `a : U ⟶ X` be an étale atlas. The composite `U ⟶ X ⟶ [X/R]` is a smooth atlas. -/
@@ -158,15 +170,9 @@ theorem smoothAtlas_comp_π (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
   have : Q.IsStableUnderBaseChange := .inf
   have : IsZariskiLocalAtTarget Q := .inf _ _
   have : Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := .inf
-  -- The source map is surjective, because the identities `e : X ⟶ R` are a section of it.
-  have hs' : Q.presheaf 𝒢.s :=
-    MorphismProperty.relative.of_exists fun T g ↦ by
-      have hsq := hs.rep.isPullback g
-      obtain ⟨σ, hσ⟩ := yoneda.map_surjective (hsq.lift (g ≫ 𝒢.e) (𝟙 _) (by ext; simp))
-      have hσ' : σ ≫ hs.rep.snd g = 𝟙 T := yoneda.map_injective (by
-        rw [Functor.map_comp, hσ, hsq.lift_snd, CategoryTheory.Functor.map_id])
-      have : Surjective (σ ≫ hs.rep.snd g) := hσ' ▸ inferInstance
-      exact ⟨_, _, _, hsq, ⟨(hs.property_snd g).1, .of_comp σ _⟩, (hs.property_snd g).2⟩
+  have hs' : Q.presheaf 𝒢.s := MorphismProperty.relative.of_exists fun _ g ↦
+    ⟨_, _, _, hs.rep.isPullback g, ⟨(hs.property_snd g).1, surjective_snd_s hs.rep g⟩,
+      (hs.property_snd g).2⟩
   have hπ := (representableProperty_presheaf_π hX (Q := Q) inf_le_right hR hs').of_le
     (MorphismProperty.relative_monotone inf_le_left)
   have ha' : P.presheaf a :=

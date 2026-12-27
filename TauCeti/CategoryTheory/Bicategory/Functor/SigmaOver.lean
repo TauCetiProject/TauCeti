@@ -470,6 +470,8 @@ lemma ι_map_comp_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a))
     rw [pullComp_vert_rfl_left, Category.assoc, pullId_inv_naturality_assoc, Iso.symm_inv,
       Iso.inv_hom_id, Category.comp_id]
   rw [comp_fiber, ι_map_fiber]
+  -- `((ι F a).obj y).base` and `((ι F a).obj y).fiber` are `a` and `y` by definition (`ι_obj_base`,
+  -- `ι_obj_fiber`). They occur in the types of the morphisms, so they cannot be rewritten.
   exact key (Hom.base_eq φ) (Hom.fiber φ)
 
 /-- Postcomposing with the image under `ι` of a morphism of `F` postcomposes the morphism of `F`
@@ -485,6 +487,8 @@ lemma comp_ι_map_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a))
     rw [pullComp_vert_rfl_right, Functor.mapIso_inv, Iso.symm_inv, ← Functor.map_comp,
       Category.assoc, Iso.inv_hom_id, Category.comp_id]
   rw [comp_fiber, ι_map_fiber]
+  -- `((ι F a).obj x).base` and `((ι F a).obj x).fiber` are `a` and `x` by definition (`ι_obj_base`,
+  -- `ι_obj_fiber`). They occur in the types of the morphisms, so they cannot be rewritten.
   exact key (Hom.base_eq φ) (Hom.fiber φ)
 
 /-- Pulling back the image under `ι` of a morphism of `F` gives the image of its pullback. -/
@@ -499,6 +503,9 @@ lemma map_map_ι_map {T T' : C} (g : T' ⟶ T) {a : T ⟶ S} {x y : F.obj (.mk (
       Iso.symm_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
   refine hom_ext ?_
   rw [map_map_fiber, ι_map_fiber, ι_map_fiber]
+  -- The bases and fibres of `(ι F a).obj x` and of its pullback are those in `key` by definition
+  -- (`ι_obj_base`, `ι_obj_fiber`, `map_obj_base`, `map_obj_fiber`). They occur in the types of the
+  -- morphisms, so they cannot be rewritten.
   exact key
 
 variable (F) in
