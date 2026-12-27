@@ -9,9 +9,9 @@ public import TauCeti.Algebra.BrauerGroup.Index
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 import TauCeti.Algebra.BrauerGroup.Division
+import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Invariant
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
-import TauCeti.NumberTheory.LocalField.Unramified.Existence
 
 /-!
 # Classification of central simple algebras over a local field
@@ -36,20 +36,22 @@ algebra up to isomorphism. The algebra of degree `n` with invariant `r/d` in low
   class, or of a central simple algebra, is the order of its local invariant.
 * `BrauerGroup.orderOf_eq_index_of_isNonarchimedeanLocalField`: the period of a Brauer class of a
   nonarchimedean local field is its index.
-* `CSA.nonempty_algEquiv_iff_deg_eq_and_invMap_eq`: two central simple algebras are isomorphic
-  exactly when they have the same degree and the same invariant.
-* `CSA.exists_deg_eq_and_invMap_eq_iff`: an element `x` of `ℚ/ℤ` is the invariant of a central
-  simple algebra of degree `n ≥ 1` exactly when `n • x = 0`.
-* `TauCeti.ClassFieldTheory.exists_divisionAlgebra_invMap_eq`: every `x` in `ℚ/ℤ` is the invariant
+* `TauCeti.CSA.nonempty_algEquiv_iff_deg_eq_and_invMap_eq`: two central simple algebras are
+  isomorphic exactly when they have the same degree and the same invariant.
+* `TauCeti.CSA.exists_deg_eq_and_invMap_eq_iff`: an element `x` of `ℚ/ℤ` is the invariant of a
+  central simple algebra of degree `n ≥ 1` exactly when `n • x = 0`.
+* `AddCircle.exists_divisionAlgebra_invMap_eq`: every `x` in `ℚ/ℤ` is the invariant
   of a central division algebra, of dimension the square of the order of `x`.
-* `CSA.deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix`: if `A ≃ M_m(D)` for a central division
-  algebra `D`, then the degree of `A` is `m` times the order of the invariant of `A`.
-* `CSA.invMap_brauerGroupEquivBr_mk_op`: the opposite algebra has the opposite invariant.
+* `CSA.deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix`: if `A ≃ M_m(D)` for a division
+  ring `D`, then the degree of `A` is `m` times the order of the invariant of `A`.
 
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter XIII, §3.
 * I. Reiner, *Maximal Orders*, §§31–32.
+* The local period–index and division algebra arguments follow the number field proofs
+  `BrauerGroup.orderOf_eq_index` and
+  `TauCeti.ClassFieldTheory.exists_divisionAlgebra_of_sum_eq_zero`.
 -/
 
 public section
@@ -102,26 +104,27 @@ theorem index_eq_addOrderOf_invMap (A : CSA.{0, 0} K) :
       addOrderOf (invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A)))) := by
   rw [← BrauerGroup.index_mk, BrauerGroup.index_eq_addOrderOf_invMap]
 
-/-- **The opposite algebra has the opposite invariant.** -/
-theorem invMap_brauerGroupEquivBr_mk_op (A : CSA.{0, 0} K) :
-    invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk (TauCeti.CSA.op A)))) =
-      -invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A))) := by
-  rw [TauCeti.BrauerGroup.mk_op, ofMul_inv, map_neg, map_neg]
-
-/-- **The size of the matrices is read from the invariant**: if a central simple algebra `A` over a
-nonarchimedean local field is isomorphic to the `m × m` matrices over a central division algebra,
+/-- **The degree and local invariant determine the matrix size.** If a central simple algebra
+`A` over a nonarchimedean local field is isomorphic to the `m × m` matrices over a division ring,
 then the degree of `A` is `m` times the order of the local invariant of `A`. -/
-theorem deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix (A : CSA.{0, 0} K) {m : ℕ} [NeZero m]
-    {D : Type*} [DivisionRing D] [Algebra K D] [Algebra.IsCentral K D]
+theorem deg_eq_mul_addOrderOf_invMap_of_algEquiv_matrix (A : CSA.{0, 0} K) {m : ℕ}
+    {D : Type*} [DivisionRing D] [Algebra K D]
     (e : A ≃ₐ[K] Matrix (Fin m) (Fin m) D) :
     Algebra.deg K A =
       m * addOrderOf (invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A)))) := by
-  rw [Algebra.deg_eq_mul_index_of_algEquiv_matrix e, index_eq_addOrderOf_invMap]
+  obtain ⟨n, _, E, _, _, _, _, _, ⟨f⟩⟩ :=
+    IsSimpleRing.exists_algEquiv_matrix_centralDivisionRing K A
+  have hsize := (TauCeti.wedderburn_data_unique f.toRingEquiv e.toRingEquiv).1
+  rw [Algebra.deg_eq_mul_index_of_algEquiv_matrix f, hsize, index_eq_addOrderOf_invMap]
+
+end CSA
+
+namespace TauCeti.CSA
 
 /-- **Central simple algebras over a nonarchimedean local field are classified by degree and
 invariant**: two of them are isomorphic over `K` exactly when they have the same degree and the
 same local invariant. -/
-theorem nonempty_algEquiv_iff_deg_eq_and_invMap_eq {A B : CSA.{0, 0} K} :
+theorem nonempty_algEquiv_iff_deg_eq_and_invMap_eq {A B : _root_.CSA.{0, 0} K} :
     Nonempty (A ≃ₐ[K] B) ↔ Algebra.deg K A = Algebra.deg K B ∧
       invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A))) =
         invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk B))) := by
@@ -134,24 +137,24 @@ theorem nonempty_algEquiv_iff_deg_eq_and_invMap_eq {A B : CSA.{0, 0} K} :
 
 /-- **The invariants of the central simple algebras of degree `n`**: for `n ≥ 1`, an element `x` of
 `ℚ/ℤ` is the local invariant of a central simple algebra of degree `n` over `K` exactly when
-`n • x = 0`. By `CSA.nonempty_algEquiv_iff_deg_eq_and_invMap_eq` the algebra is unique up to
+`n • x = 0`. By `TauCeti.CSA.nonempty_algEquiv_iff_deg_eq_and_invMap_eq` the algebra is unique up to
 isomorphism. -/
 theorem exists_deg_eq_and_invMap_eq_iff {n : ℕ} (hn : n ≠ 0) {x : AddCircle (1 : ℚ)} :
-    (∃ A : CSA.{0, 0} K, Algebra.deg K A = n ∧
+    (∃ A : _root_.CSA.{0, 0} K, Algebra.deg K A = n ∧
       invMap K (brauerGroupEquivBr K (.ofMul (TauCeti.BrauerGroup.mk A))) = x) ↔ n • x = 0 := by
   rw [← addOrderOf_dvd_iff_nsmul_eq_zero]
   constructor
   · rintro ⟨A, rfl, rfl⟩
-    exact index_eq_addOrderOf_invMap A ▸ Algebra.index_dvd_deg K A
+    exact _root_.CSA.index_eq_addOrderOf_invMap A ▸ Algebra.index_dvd_deg K A
   · intro h
     obtain ⟨y, rfl⟩ := ((brauerGroupEquivBr K).trans (invMap K)).surjective x
     obtain ⟨A, hA, hdeg⟩ := BrauerGroup.exists_mk_eq_and_deg_eq_of_index_dvd (x := y.toMul) hn
       (BrauerGroup.index_eq_addOrderOf_invMap y.toMul ▸ h)
     exact ⟨A, hdeg, by rw [hA, ofMul_toMul, AddEquiv.trans_apply]⟩
 
-end CSA
+end TauCeti.CSA
 
-namespace TauCeti.ClassFieldTheory
+namespace AddCircle
 
 /-- **Every element of `ℚ/ℤ` is the invariant of a central division algebra**: for `x` in `ℚ/ℤ`
 there is a finite-dimensional central division algebra over the nonarchimedean local field `K` with
@@ -171,4 +174,4 @@ theorem exists_divisionAlgebra_invMap_eq (x : AddCircle (1 : ℚ)) :
   exact (Algebra.deg_sq K D).symm.trans
     (congrArg (· ^ 2) (Algebra.index_eq_deg_of_divisionRing D).symm)
 
-end TauCeti.ClassFieldTheory
+end AddCircle
