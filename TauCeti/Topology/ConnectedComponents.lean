@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
-
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Connected.TotallyDisconnected
@@ -26,7 +25,6 @@ import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
-
 /-!
 # Connected components
 
@@ -177,20 +175,13 @@ Adapted from [PoincareConjecture](https://github.com/frenzymath/PoincareConjectu
 (revision `381ba51aca2ed7fbee89c3849cf635e6177b2298`):
 `finite_connectedComponents_of_isPreconnected_of_iUnion_eq`.
 -/
-
 public section
-
 open Function Set Topology
-
 universe u
-
 variable {X : Type u} [TopologicalSpace X]
-
 namespace ConnectedComponents
-
 variable {G X : Type*} [Monoid G] [TopologicalSpace X] [MulAction G X]
   [ContinuousConstSMul G X]
-
 /-- An action by continuous maps induces an action on connected components. -/
 noncomputable instance instMulActionOfContinuousConstSMul :
     MulAction G (ConnectedComponents X) where
@@ -201,21 +192,16 @@ noncomputable instance instMulActionOfContinuousConstSMul :
   mul_smul g h x := by
     obtain ⟨x, rfl⟩ := surjective_coe x
     exact congrArg ConnectedComponents.mk (mul_smul g h x)
-
 /-- The action on components sends the component of a point to that of its translate. -/
 @[simp]
 theorem smul_mk (g : G) (x : X) :
     g • ConnectedComponents.mk x = ConnectedComponents.mk (g • x) := (rfl)
-
 /-- Each fixed element still acts continuously on the quotient space of components. -/
 instance : ContinuousConstSMul G (ConnectedComponents X) where
   continuous_const_smul g :=
     (continuous_const_smul g : Continuous (fun x : X ↦ g • x)).connectedComponentsMap_continuous
-
 end ConnectedComponents
-
 namespace ConnectedComponents
-
 /-- Two points of a set `F` define the same connected component of the subspace `F` exactly when
 they have the same connected component in `F`. -/
 theorem coe_eq_coe_iff_connectedComponentIn_eq {F : Set X} {a b : X} (ha : a ∈ F) (hb : b ∈ F) :
@@ -223,33 +209,26 @@ theorem coe_eq_coe_iff_connectedComponentIn_eq {F : Set X} {a b : X} (ha : a ∈
       connectedComponentIn F a = connectedComponentIn F b := by
   rw [connectedComponentIn_eq_image ha, connectedComponentIn_eq_image hb,
     Subtype.val_injective.image_injective.eq_iff, coe_eq_coe]
-
 /-- Two points of a set represent the same connected component exactly when the first point lies
 in the connected component of the second in `F`. -/
 theorem mk_eq_mk_iff_mem_connectedComponentIn {F : Set X} {x y : F} :
     ConnectedComponents.mk x = ConnectedComponents.mk y ↔
       x.val ∈ connectedComponentIn F y.val := by
   rw [connectedComponentIn_eq_image y.property, Subtype.val_injective.mem_set_image, coe_eq_coe']
-
 section Carrier
-
 variable {s : Set X}
-
 /-- The ambient carrier of a connected component of a subset. -/
 def carrierIn (c : ConnectedComponents s) : Set X :=
   Subtype.val '' {x : s | ConnectedComponents.mk x = c}
-
 /-- The ambient carrier is the ambient image of the quotient fibre. -/
 theorem carrierIn_def (c : ConnectedComponents s) :
     c.carrierIn = Subtype.val '' {x : s | ConnectedComponents.mk x = c} := (rfl)
-
 /-- A point belongs to a component's ambient carrier exactly when it lies in
 the subset and represents that component. -/
 theorem mem_carrierIn_iff {c : ConnectedComponents s} {x : X} :
     x ∈ c.carrierIn ↔ ∃ hx : x ∈ s, ConnectedComponents.mk ⟨x, hx⟩ = c := by
   rw [carrierIn, Subtype.coe_image]
   rfl
-
 /-- At a represented component the carrier is the actual `connectedComponentIn`. -/
 @[simp, grind =]
 theorem carrierIn_mk (x : s) :
@@ -257,58 +236,48 @@ theorem carrierIn_mk (x : s) :
   rw [carrierIn, connectedComponentIn_eq_image x.property,
     ← connectedComponents_preimage_singleton]
   rfl
-
 /-- A component's ambient carrier lies in its defining subset. -/
 theorem carrierIn_subset (c : ConnectedComponents s) : c.carrierIn ⊆ s := by
   intro x hx
   exact (mem_carrierIn_iff.mp hx).choose
-
 /-- The ambient carrier of every connected component is nonempty. -/
 theorem carrierIn_nonempty (c : ConnectedComponents s) : c.carrierIn.Nonempty := by
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   exact ⟨x.val, by rw [carrierIn_mk]; exact mem_connectedComponentIn x.property⟩
-
 /-- The ambient carrier of a connected component is preconnected. -/
 theorem isPreconnected_carrierIn (c : ConnectedComponents s) : IsPreconnected c.carrierIn := by
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   rw [carrierIn_mk]
   exact isPreconnected_connectedComponentIn
-
 /-- The ambient carrier of a connected component is connected. -/
 theorem isConnected_carrierIn (c : ConnectedComponents s) : IsConnected c.carrierIn :=
   ⟨carrierIn_nonempty c, isPreconnected_carrierIn c⟩
-
 /-- A component's ambient carrier is the connected component in `s` of any of its points. -/
 theorem carrierIn_eq_connectedComponentIn {c : ConnectedComponents s} {x : X}
     (hx : x ∈ c.carrierIn) : c.carrierIn = connectedComponentIn s x := by
   obtain ⟨hx, rfl⟩ := mem_carrierIn_iff.mp hx
   exact carrierIn_mk _
-
 /-- A point lies in the carriers of at most one connected component of a subset. -/
 theorem eq_of_mem_carrierIn {c c' : ConnectedComponents s} {z : X} (hz : z ∈ c.carrierIn)
     (hz' : z ∈ c'.carrierIn) : c = c' := by
   obtain ⟨_, rfl⟩ := mem_carrierIn_iff.mp hz
   obtain ⟨_, rfl⟩ := mem_carrierIn_iff.mp hz'
   rfl
-
 /-- Distinct connected components have distinct ambient carriers. -/
 @[grind inj]
 theorem carrierIn_injective : Function.Injective (@carrierIn X _ s) := by
   intro c d h
   obtain ⟨x, hx⟩ := carrierIn_nonempty c
   exact eq_of_mem_carrierIn hx (h ▸ hx)
-
 /-- Ambient carriers are equal exactly when the components are equal. -/
 @[simp]
 theorem carrierIn_inj {c d : ConnectedComponents s} : c.carrierIn = d.carrierIn ↔ c = d :=
   carrierIn_injective.eq_iff
-
 /-- Distinct connected components have disjoint ambient carriers. -/
 theorem pairwise_disjoint_carrierIn :
     Pairwise (Disjoint on (carrierIn (s := s))) := by
   intro c d hcd
   exact disjoint_left.mpr fun _ hc hd => hcd (eq_of_mem_carrierIn hc hd)
-
 /-- The ambient carriers of the connected components cover the subset. -/
 @[simp]
 theorem iUnion_carrierIn : (⋃ c : ConnectedComponents s, c.carrierIn) = s := by
@@ -319,22 +288,18 @@ theorem iUnion_carrierIn : (⋃ c : ConnectedComponents s, c.carrierIn) = s := b
     exact hx
   · intro hx
     exact ⟨ConnectedComponents.mk ⟨x, hx⟩, hx, rfl⟩
-
 /-- In a locally connected space, the connected components of an open set are open. -/
 theorem _root_.IsOpen.isOpen_carrierIn [LocallyConnectedSpace X] (hs : IsOpen s)
     (c : ConnectedComponents s) : IsOpen c.carrierIn := by
   obtain ⟨x, rfl⟩ := surjective_coe c
   rw [carrierIn_mk]
   exact hs.connectedComponentIn
-
 /-- In a separable locally connected space, an open set has countably many connected
 components. -/
 theorem _root_.IsOpen.countable_connectedComponents [LocallyConnectedSpace X]
     [TopologicalSpace.SeparableSpace X] (hs : IsOpen s) : Countable (ConnectedComponents s) :=
   pairwise_disjoint_carrierIn.countable_of_isOpen_disjoint hs.isOpen_carrierIn carrierIn_nonempty
-
 end Carrier
-
 /-- A subspace has finitely many connected components exactly when its points determine
 only finitely many distinct ambient component sets. -/
 theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn
@@ -342,19 +307,16 @@ theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComp
   rw [← finite_range_iff (carrierIn_injective (s := s)),
     ← (surjective_coe (X := s)).range_comp carrierIn, image_eq_range]
   simp [Function.comp_def]
-
 /-- A clopen subset is saturated for the connected-components equivalence relation: pulling its
 image in `ConnectedComponents X` back along `ConnectedComponents.mk` recovers `s`. -/
 theorem _root_.IsClopen.preimage_image_connectedComponentsMk {s : Set X} (hs : IsClopen s) :
     mk ⁻¹' (mk '' s) = s :=
   (connectedComponents_preimage_image s).trans hs.biUnion_connectedComponent_eq
-
 /-- The image of a clopen subset under `ConnectedComponents.mk` is clopen in
 `ConnectedComponents X`. -/
 theorem _root_.IsClopen.image_connectedComponentsMk {s : Set X} (hs : IsClopen s) :
     IsClopen (mk '' s) :=
   isQuotientMap_coe.isClopen_preimage.mp (hs.preimage_image_connectedComponentsMk.symm ▸ hs)
-
 open TopologicalSpace in
 /-- The clopen subsets of `ConnectedComponents X` are in order-preserving bijection with the clopen
 subsets of `X`, by taking preimages under the quotient map `ConnectedComponents.mk`. Its inverse
@@ -365,25 +327,21 @@ def clopensEquiv : Clopens (ConnectedComponents X) ≃o Clopens X where
   left_inv _ := Clopens.ext <| image_preimage_eq _ surjective_coe
   right_inv V := Clopens.ext V.isClopen.preimage_image_connectedComponentsMk
   map_rel_iff' := surjective_coe.preimage_subset_preimage_iff
-
 open TopologicalSpace in
 @[simp]
 theorem coe_clopensEquiv (U : Clopens (ConnectedComponents X)) :
     (clopensEquiv U : Set X) = mk ⁻¹' U :=
   (rfl)
-
 open TopologicalSpace in
 @[simp]
 theorem coe_clopensEquiv_symm (V : Clopens X) :
     (clopensEquiv.symm V : Set (ConnectedComponents X)) = mk '' V :=
   (rfl)
-
 open TopologicalSpace in
 @[simp]
 theorem mem_clopensEquiv {U : Clopens (ConnectedComponents X)} {x : X} :
     x ∈ clopensEquiv U ↔ mk x ∈ U :=
   Iff.rfl
-
 open TopologicalSpace in
 /-- A point lies in a clopen set exactly when its connected component lies in the corresponding
 clopen set of components. -/
@@ -391,23 +349,17 @@ clopen set of components. -/
 theorem mk_mem_clopensEquiv_symm {V : Clopens X} {x : X} :
     mk x ∈ clopensEquiv.symm V ↔ x ∈ V := by
   rw [← mem_clopensEquiv, OrderIso.apply_symm_apply]
-
 section Opens
-
 open TopologicalSpace
-
 variable [LocallyConnectedSpace X]
-
 /-- In a locally connected space, the connected component indexed by `C`, as an open set. It is
 the fibre of the quotient map `ConnectedComponents.mk` over `C`. -/
 def opens (C : ConnectedComponents X) : Opens X :=
   ⟨ConnectedComponents.mk ⁻¹' {C}, (isOpen_discrete {C}).preimage continuous_coe⟩
-
 @[simp]
 theorem mem_opens {C : ConnectedComponents X} {x : X} :
     x ∈ C.opens ↔ ConnectedComponents.mk x = C :=
   Iff.rfl
-
 theorem coe_opens (C : ConnectedComponents X) :
     (C.opens : Set X) = ConnectedComponents.mk ⁻¹' {C} :=
   (rfl)

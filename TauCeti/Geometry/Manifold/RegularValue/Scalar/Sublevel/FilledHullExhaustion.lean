@@ -56,6 +56,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
+omit [I.Boundaryless] [IsManifold I ∞ M] in
 /-- **Manifold hole-filling exhaustion.** A preconnected, finite-dimensional, Hausdorff,
 sigma-compact smooth manifold without boundary and a base point `p` admit a compact exhaustion `K`
 by connected regular zero sublevels with connected interiors containing `p`, and a compact
