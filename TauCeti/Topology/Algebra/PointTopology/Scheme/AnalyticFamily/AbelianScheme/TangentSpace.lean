@@ -30,25 +30,21 @@ uniformising spaces is `T₀f`, and `f` is determined by `T₀f`.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceEquiv`: the isomorphism `V ≃ T₀A` of a
-  uniformisation.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentExp`: the exponential map `T₀A → A(ℂ)`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentPeriodLattice`: its kernel, and
-  `TauCeti.AlgebraicGeometry.AbelianScheme.periodLatticeEquiv`: the isomorphism of the period
+The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
+
+* `toAbelianVarietyTangentSpaceEquiv`: the isomorphism `V ≃ T₀A` of a uniformisation.
+* `tangentExp`: the exponential map `T₀A → A(ℂ)`.
+* `tangentPeriodLattice`: its kernel, and `periodLatticeEquiv`: the isomorphism of the period
   lattice in `ℂᵍ` with it.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceQuotientEquiv`: the isomorphism of groups
-  `T₀A / Λ ≃ A(ℂ)`.
+* `tangentSpaceQuotientEquiv`: the isomorphism of groups `T₀A / Λ ≃ A(ℂ)`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceEquivDual_tangentSpaceEquiv_germ`: the
-  isomorphism on regular functions.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentExp_tangentSpaceEquiv`: every uniformisation is
-  the exponential map.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceEquiv_linearLift`,
-  `TauCeti.AlgebraicGeometry.AbelianScheme.tangentExp_tangentSpaceMap`: naturality.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.hom_ext_tangentSpaceMap`: a homomorphism is determined by
-  its tangent map.
+* `tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv_germ`: the isomorphism on regular
+  functions.
+* `tangentExp_toAbelianVarietyTangentSpaceEquiv`: every uniformisation is the exponential map.
+* `toAbelianVarietyTangentSpaceEquiv_linearLift`, `tangentExp_tangentSpaceMap`: naturality.
+* `hom_ext_tangentSpaceMap`: a homomorphism is determined by its tangent map.
 
 ## References
 
@@ -82,7 +78,7 @@ underlying the abelian variety of `A`. -/
 private theorem isAnalyticImmersionAt_zero (h : IsUniformization e) :
     IsAnalyticImmersionAt (f := A.toAbelianVariety.toScheme ↘ Spec (.of ℂ))
       (fun v ↦ (e v).toMul) 0 :=
-  (isUniformization_complex_iff.1 h).2.2.2.1 0
+  h.isAnalyticImmersionAt_toMul 0
 
 omit [NormedSpace ℂ V] in
 /-- A uniformisation sends `0` to the zero point. -/
@@ -111,21 +107,22 @@ private theorem finrank_eq_finrank_tangentSpace (h : IsUniformization e) :
 `e : V → A(ℂ)` of a complex abelian scheme is an isomorphism of `V` with the tangent space of `A`
 at zero, in the sense of algebraic geometry. Its value at `v` takes the class of a regular
 function `s` vanishing at zero to the derivative of `z ↦ s (e z)` at `0` in the direction `v`
-(`tangentSpaceEquivDual_tangentSpaceEquiv_germ`). -/
-noncomputable def tangentSpaceEquiv (h : IsUniformization e) :
+(`tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv_germ`). -/
+noncomputable def toAbelianVarietyTangentSpaceEquiv (h : IsUniformization e) :
     V ≃ₗ[ℂ] A.toAbelianVariety.TangentSpace :=
   have : FiniteDimensional ℂ V := .of_injective _ (uniformizationTangentMap_injective h)
   LinearEquiv.ofInjectiveOfFinrankEq (uniformizationTangentMap h)
     (uniformizationTangentMap_injective h) (finrank_eq_finrank_tangentSpace h)
 
-/-- In terms of functionals on the cotangent space, `tangentSpaceEquiv` is the differential of the
-uniformisation as an analytic family of points. -/
-private theorem tangentSpaceEquivDual_tangentSpaceEquiv (h : IsUniformization e) (v : V) :
-    A.toAbelianVariety.tangentSpaceEquivDual (tangentSpaceEquiv h v) =
+/-- In terms of functionals on the cotangent space, `toAbelianVarietyTangentSpaceEquiv` is the
+differential of the uniformisation as an analytic family of points. -/
+private theorem tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv
+    (h : IsUniformization e) (v : V) :
+    A.toAbelianVariety.tangentSpaceEquivDual (toAbelianVarietyTangentSpaceEquiv h v) =
       (isAnalyticImmersionAt_zero h).isAnalyticFamilyAt.tangentMap
         (apply_zero_val_closedPoint e) v := by
   have : FiniteDimensional ℂ V := .of_injective _ (uniformizationTangentMap_injective h)
-  have h' : tangentSpaceEquiv h v = uniformizationTangentMap h v :=
+  have h' : toAbelianVarietyTangentSpaceEquiv h v = uniformizationTangentMap h v :=
     congr($(LinearEquiv.coe_ofInjectiveOfFinrankEq (uniformizationTangentMap h)
       (uniformizationTangentMap_injective h) (finrank_eq_finrank_tangentSpace h)) v)
   rw [h', uniformizationTangentMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
@@ -135,16 +132,17 @@ private theorem tangentSpaceEquivDual_tangentSpaceEquiv (h : IsUniformization e)
 neighbourhood of the zero point of `A` that vanishes there, the functional of the tangent vector
 corresponding to `v` takes the class of the germ of `s` to the derivative of `z ↦ s (e z)` at `0`
 in the direction `v`. -/
-theorem tangentSpaceEquivDual_tangentSpaceEquiv_germ (h : IsUniformization e) (v : V)
+theorem tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv_germ
+    (h : IsUniformization e) (v : V)
     {U : A.toAbelianVariety.toScheme.Opens} (hU : A.toAbelianVariety.zeroPoint ∈ U)
     (s : Γ(A.toAbelianVariety.toScheme, U))
     (hs : A.toAbelianVariety.toScheme.presheaf.germ U A.toAbelianVariety.zeroPoint hU s ∈
       IsLocalRing.maximalIdeal _) :
-    A.toAbelianVariety.tangentSpaceEquivDual (tangentSpaceEquiv h v)
+    A.toAbelianVariety.tangentSpaceEquivDual (toAbelianVarietyTangentSpaceEquiv h v)
         (Ideal.toCotangent _
           ⟨A.toAbelianVariety.toScheme.presheaf.germ U A.toAbelianVariety.zeroPoint hU s, hs⟩) =
       fderiv ℂ (fun z ↦ (e z).toMul.val.sectionValue s) 0 v := by
-  rw [tangentSpaceEquivDual_tangentSpaceEquiv]
+  rw [tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv]
   exact IsAnalyticFamilyAt.tangentMap_apply_toCotangent_germ _ _ v hU s hs
 
 variable {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
@@ -152,11 +150,13 @@ variable {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
 /-- **Naturality of the identification of the uniformising space with the tangent space.** For a
 homomorphism `f : A ⟶ B` of complex abelian schemes, the `ℂ`-linear lift of `f` to uniformising
 spaces corresponds to the tangent map of `f` at zero, in the sense of algebraic geometry. -/
-theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B.toOver.hom)}
+theorem toAbelianVarietyTangentSpaceEquiv_linearLift
+    {e' : V' →+ Additive (Points (R := ℂ) B.toOver.hom)}
     (h : IsUniformization e) (h' : IsUniformization e') (f : A ⟶ B) (v : V) :
-    tangentSpaceEquiv h' (h.linearLift h' (toOverHom f) v) =
-      AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) (tangentSpaceEquiv h v) := by
-  have : FiniteDimensional ℂ V := (tangentSpaceEquiv h).symm.finiteDimensional
+    toAbelianVarietyTangentSpaceEquiv h' (h.linearLift h' (toOverHom f) v) =
+      AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f)
+        (toAbelianVarietyTangentSpaceEquiv h v) := by
+  have : FiniteDimensional ℂ V := (toAbelianVarietyTangentSpaceEquiv h).symm.finiteDimensional
   let F := (h.linearLift h' (toOverHom f)).toContinuousLinearMap
   let g := AbelianVariety.Hom.toSchemeHom (toAbelianVarietyHom f)
   have he := (isAnalyticImmersionAt_zero h).isAnalyticFamilyAt
@@ -176,8 +176,9 @@ theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B
     rw [Function.comp_apply, map_zero]
     exact apply_zero_val_closedPoint e'
   apply B.toAbelianVariety.tangentSpaceEquivDual.injective
-  rw [AbelianVariety.tangentSpaceEquivDual_tangentSpaceMap, tangentSpaceEquivDual_tangentSpaceEquiv,
-    tangentSpaceEquivDual_tangentSpaceEquiv,
+  rw [AbelianVariety.tangentSpaceEquivDual_tangentSpaceMap,
+    tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv,
+    tangentSpaceEquivDual_toAbelianVarietyTangentSpaceEquiv,
     ← he.tangentMap_map (apply_zero_val_closedPoint e) g (AbelianVariety.toSchemeHom_zeroPoint _)
       ((congrArg (fun x ↦ x.val (IsLocalRing.closedPoint ℂ)) (congrFun hfam 0)).symm.trans hx) v]
   refine (he'.tangentMap_comp (map_zero F) F.hasFDerivAt (hfam ▸ hg)
@@ -186,15 +187,17 @@ theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B
 
 /-- **All uniformisations have the same tangent vectors.** If `e'` is `e ∘ F` for a linear map `F`,
 the identifications of the uniformising spaces with the tangent space differ by `F`. -/
-theorem tangentSpaceEquiv_apply_of_eq {e' : V' →+ Additive (Points (R := ℂ) A.toOver.hom)}
+theorem toAbelianVarietyTangentSpaceEquiv_apply_of_eq
+    {e' : V' →+ Additive (Points (R := ℂ) A.toOver.hom)}
     (h : IsUniformization e) (h' : IsUniformization e') {F : V' →ₗ[ℂ] V}
-    (hF : ∀ v, e' v = e (F v)) (v : V') : tangentSpaceEquiv h (F v) = tangentSpaceEquiv h' v := by
+    (hF : ∀ v, e' v = e (F v)) (v : V') :
+    toAbelianVarietyTangentSpaceEquiv h (F v) = toAbelianVarietyTangentSpaceEquiv h' v := by
   have hl : F = h'.linearLift h (toOverHom (𝟙 A)) :=
     h'.eq_linearLift h _ fun v ↦ by
       rw [← hF]
       simp only [toOverHom_id, Over.id_left, SchemePointTopology.map_id, ofMul_toMul]
-  rw [hl, tangentSpaceEquiv_linearLift, toAbelianVarietyHom_id, AbelianVariety.tangentSpaceMap_id,
-    LinearMap.id_apply]
+  rw [hl, toAbelianVarietyTangentSpaceEquiv_linearLift, toAbelianVarietyHom_id,
+    AbelianVariety.tangentSpaceMap_id, LinearMap.id_apply]
 
 end Uniformization
 
@@ -203,32 +206,35 @@ end Uniformization
 variable (A) in
 /-- **The exponential map of a complex abelian scheme** `A`: the homomorphism from the algebraic
 tangent space at zero to `A(ℂ)` that corresponds to every uniformisation of `A`
-(`tangentExp_tangentSpaceEquiv`). -/
+(`tangentExp_toAbelianVarietyTangentSpaceEquiv`). -/
 noncomputable def tangentExp :
     A.toAbelianVariety.TangentSpace →+ Additive (Points (R := ℂ) A.toOver.hom) :=
-  A.uniformization.comp
-    (tangentSpaceEquiv A.isUniformization_uniformization).symm.toLinearMap.toAddMonoidHom
+  A.uniformization.comp <| LinearMap.toAddMonoidHom
+    (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm.toLinearMap
 
 /-- The exponential map is the chosen uniformisation, read on the tangent space. -/
 private theorem tangentExp_apply (v : A.toAbelianVariety.TangentSpace) :
     A.tangentExp v = A.uniformization
-      ((tangentSpaceEquiv A.isUniformization_uniformization).symm v) :=
+      ((toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm v) :=
   rfl
 
 /-- **Every uniformisation is the exponential map**: if `e : V → A(ℂ)` is a uniformisation, `e v`
 is the exponential of the tangent vector corresponding to `v`. -/
 @[simp]
-theorem tangentExp_tangentSpaceEquiv {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (h : IsUniformization e) (v : V) :
-    A.tangentExp (tangentSpaceEquiv h v) = e v := by
+theorem tangentExp_toAbelianVarietyTangentSpaceEquiv {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+    (h : IsUniformization e) (v : V) :
+    A.tangentExp (toAbelianVarietyTangentSpaceEquiv h v) = e v := by
   obtain ⟨F, hF⟩ := A.isUniformization_uniformization.exists_linearEquiv h
-  rw [← tangentSpaceEquiv_apply_of_eq A.isUniformization_uniformization h (F := F.toLinearMap) hF,
+  rw [← toAbelianVarietyTangentSpaceEquiv_apply_of_eq A.isUniformization_uniformization h
+      (F := F.toLinearMap) hF,
     tangentExp_apply, LinearEquiv.symm_apply_apply, hF, LinearEquiv.coe_toLinearMap]
 
 /-- The exponential map is surjective. -/
 theorem tangentExp_surjective : Function.Surjective A.tangentExp := fun x ↦
   let ⟨v, hv⟩ := A.isUniformization_uniformization.surjective x
-  ⟨tangentSpaceEquiv A.isUniformization_uniformization v, by rw [tangentExp_tangentSpaceEquiv, hv]⟩
+  ⟨toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization v, by
+    rw [tangentExp_toAbelianVarietyTangentSpaceEquiv, hv]⟩
 
 /-- **The exponential map is natural**: for a homomorphism `f : A ⟶ B` of complex abelian schemes
 with tangent map `T₀f`, one has `exp (T₀f v) = f (exp v)`. -/
@@ -236,15 +242,17 @@ with tangent map `T₀f`, one has `exp (T₀f v) = f (exp v)`. -/
 theorem tangentExp_tangentSpaceMap (f : A ⟶ B) (v : A.toAbelianVariety.TangentSpace) :
     B.tangentExp (AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) v) =
       .ofMul (map (toOverHom f).left (Over.w (toOverHom f)) (A.tangentExp v).toMul) := by
-  obtain ⟨v, rfl⟩ := (tangentSpaceEquiv A.isUniformization_uniformization).surjective v
-  rw [← tangentSpaceEquiv_linearLift _ B.isUniformization_uniformization,
-    tangentExp_tangentSpaceEquiv, tangentExp_tangentSpaceEquiv, IsUniformization.apply_linearLift]
+  obtain ⟨v, rfl⟩ :=
+    (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).surjective v
+  rw [← toAbelianVarietyTangentSpaceEquiv_linearLift _ B.isUniformization_uniformization,
+    tangentExp_toAbelianVarietyTangentSpaceEquiv, tangentExp_toAbelianVarietyTangentSpaceEquiv,
+    IsUniformization.apply_linearLift]
 
 /-- **Linear maps into the tangent space are determined by their exponentials.** -/
 theorem linearMap_ext_tangentExp {W : Type*} [AddCommMonoid W] [Module ℂ W]
     {F G : W →ₗ[ℂ] A.toAbelianVariety.TangentSpace}
     (hFG : ∀ w, A.tangentExp (F w) = A.tangentExp (G w)) : F = G := by
-  let E := tangentSpaceEquiv A.isUniformization_uniformization
+  let E := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
   have h := A.isUniformization_uniformization.linearMap_ext (F := E.symm.toLinearMap ∘ₗ F)
     (G := E.symm.toLinearMap ∘ₗ G) fun w ↦ by
       simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, E, tangentExp_apply]
@@ -267,19 +275,24 @@ theorem mem_tangentPeriodLattice_iff {v : A.toAbelianVariety.TangentSpace} :
 /-- For a uniformisation `e : V → A(ℂ)`, the vector `v` lies in the kernel of `e` exactly when the
 tangent vector corresponding to `v` is a period. -/
 @[simp]
-theorem tangentSpaceEquiv_mem_tangentPeriodLattice_iff {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (h : IsUniformization e)
-    {v : V} : tangentSpaceEquiv h v ∈ A.tangentPeriodLattice ↔ v ∈ e.ker := by
-  rw [mem_tangentPeriodLattice_iff, tangentExp_tangentSpaceEquiv, AddMonoidHom.mem_ker]
+theorem toAbelianVarietyTangentSpaceEquiv_mem_tangentPeriodLattice_iff {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (h : IsUniformization e) {v : V} :
+    toAbelianVarietyTangentSpaceEquiv h v ∈ A.tangentPeriodLattice ↔ v ∈ e.ker := by
+  rw [mem_tangentPeriodLattice_iff, tangentExp_toAbelianVarietyTangentSpaceEquiv,
+    AddMonoidHom.mem_ker]
 
 variable (A) in
 /-- **The period lattice of the chosen uniformisation is the period lattice in the tangent space**,
 under the identification of `ℂᵍ` with `T₀A`. -/
 noncomputable def periodLatticeEquiv : A.periodLattice ≃ₗ[ℤ] A.tangentPeriodLattice :=
-  ((tangentSpaceEquiv A.isUniformization_uniformization).restrictScalars ℤ).ofSubmodules _ _ <| by
-    ext v
-    obtain ⟨v, rfl⟩ := (tangentSpaceEquiv A.isUniformization_uniformization).surjective v
-    simpa using A.mem_periodLattice_iff
+  LinearEquiv.ofSubmodules
+    ((toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).restrictScalars ℤ)
+    _ _ <| by
+      ext v
+      obtain ⟨v, rfl⟩ :=
+        (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).surjective v
+      simpa using A.mem_periodLattice_iff
 
 /-- The period lattice in the tangent space is a free abelian group. -/
 instance free_tangentPeriodLattice : Module.Free ℤ A.tangentPeriodLattice :=
@@ -306,7 +319,7 @@ theorem tangentPeriodLattice_eq_bot_iff :
 @[simp]
 theorem coe_periodLatticeEquiv_apply (l : A.periodLattice) :
     (A.periodLatticeEquiv l : A.toAbelianVariety.TangentSpace) =
-      tangentSpaceEquiv A.isUniformization_uniformization
+      toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
         (l : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) :=
   (rfl)
 
@@ -322,7 +335,7 @@ theorem coe_periodLatticeEquiv_periodLatticeMap (f : A ⟶ B) (l : A.periodLatti
     (B.periodLatticeEquiv (periodLatticeMap f l) : B.toAbelianVariety.TangentSpace) =
       AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) (A.periodLatticeEquiv l) := by
   rw [coe_periodLatticeEquiv_apply, coe_periodLatticeEquiv_apply, coe_periodLatticeMap_apply,
-    tangentSpaceEquiv_linearLift]
+    toAbelianVarietyTangentSpaceEquiv_linearLift]
 
 /-- **A homomorphism of complex abelian schemes is determined by its tangent map at zero.** -/
 theorem hom_ext_tangentSpaceMap {f g : A ⟶ B}

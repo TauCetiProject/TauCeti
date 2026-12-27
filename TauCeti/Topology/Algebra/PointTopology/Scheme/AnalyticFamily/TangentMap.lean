@@ -159,6 +159,8 @@ theorem tangentMap_map (hφ : IsAnalyticFamilyAt φ w) (hx : (φ w).val (closedP
   rw [hφ.tangentMap_eq_dualNumberTangentVector hx hj]
   refine ((hφ.map g (comp_over g (Spec (.of K)))).tangentMap_eq_dualNumberTangentVector hy
     (hj.map g (comp_over g (Spec (.of K))))).trans ?_
+  -- The `IsOver` instance and the proof `hz` depend on the point, so `map_val` cannot be rewritten
+  -- in the goal. The point is generalised to `z`, and the equality is substituted.
   have key (z : Spec (.of K[ε]) ⟶ Y) [z.IsOver (Spec (.of K))]
       (hz : z (closedPoint K[ε]) = y) (h : z = j.val ≫ g) : z.dualNumberTangentVector hz =
         g.tangentMap K hg (j.val.dualNumberTangentVector (hj.val_closedPoint.trans hx)) := by

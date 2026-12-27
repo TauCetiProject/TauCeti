@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
-import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -112,8 +111,7 @@ private theorem comap_idealSheafOfAffinePoints_of_range_subset
   let := sectionsAlgebra π U
   let : X.Over (Spec (.of R)) := ⟨π⟩
   let : hU.fromSpec.IsOver (Spec (.of R)) := ⟨fromSpec_toSpec π hU⟩
-  have : g.val.IsOver (Spec (.of R)) :=
-    TauCeti.SchemePointTopology.isOver_val (k := R) (R := A) (X := X) g
+  let : g.val.IsOver (Spec (.of R)) := ⟨g.property⟩
   obtain ⟨φ, hφ, -⟩ :=
     TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset
       (R := R) hU.fromSpec g.val (by rwa [hU.range_fromSpec])
