@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Order.PrincipalIdeal.ContinuousMap
 public import TauCeti.Topology.ContinuousMap.Complexification
 import TauCeti.Algebra.Order.Module.Lattice
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Order.Lattice.Basic
 import TauCeti.Topology.ContinuousMap.PiLp
 
 /-!
@@ -58,6 +59,27 @@ theorem coords_complexifyContinuousMap (J : C(K, ℝ) →L[ℝ] E) (f : C(K, ℂ
     L.coords (L.complexifyContinuousMap J f) = J.complexify ((equivContinuousMap K).symm f) := by
   simp [complexifyContinuousMap]
 
+/-- On real-valued functions the extension agrees with `J` in the real copy of `E`. -/
+@[simp]
+theorem complexifyContinuousMap_ofReal (J : C(K, ℝ) →L[ℝ] E) (g : C(K, ℝ)) :
+    L.complexifyContinuousMap J (equivContinuousMap K (ofReal g)) =
+      L.coords.symm (ofReal (J g)) := by
+  apply L.coords.injective
+  simp
+
+/-- Agreement on real-valued functions characterizes the complex-linear extension of `J`. -/
+theorem eq_complexifyContinuousMap_iff (J : C(K, ℝ) →L[ℝ] E) (T : C(K, ℂ) →L[ℂ] Z) :
+    T = L.complexifyContinuousMap J ↔
+      ∀ g, T (equivContinuousMap K (ofReal g)) = L.coords.symm (ofReal (J g)) := by
+  constructor
+  · rintro rfl
+    exact L.complexifyContinuousMap_ofReal J
+  · intro h
+    rw [← ContinuousLinearMap.coe_inj]
+    apply (LinearMap.cancel_right (g := (equivContinuousMap K).toLinearEquiv.toLinearMap)
+      (equivContinuousMap K).surjective).mp
+    exact ext_ofReal fun g ↦ (h g).trans (L.complexifyContinuousMap_ofReal J g).symm
+
 /-- Passing to the complex representation preserves and reflects injectivity. -/
 @[simp]
 theorem injective_complexifyContinuousMap_iff :
@@ -68,6 +90,7 @@ theorem injective_complexifyContinuousMap_iff :
 
 /-- A real lattice homomorphism carries the pointwise modulus to the lattice modulus
 of the complex extension. -/
+@[simp]
 theorem modulus_complexifyContinuousMap (hJ : ∀ g, J |g| = |J g|) (f : C(K, ℂ)) :
     L.modulus (L.complexifyContinuousMap J f) = J ⟨fun t ↦ ‖f t‖, f.continuous.norm⟩ := by
   rw [L.modulus_eq_iff, coords_complexifyContinuousMap, ContinuousLinearMap.complexify_apply_re,
@@ -82,15 +105,26 @@ theorem modulus_complexifyContinuousMap (hJ : ∀ g, J |g| = |J g|) (f : C(K, �
     fin_cases i <;> rfl
   simpa only [ContinuousLinearMap.coe_coe, he] using h
 
-/-- Complexifying a lattice homomorphism on continuous functions preserves its
+/-- Complexifying a positive operator on continuous functions preserves its
 operator norm for the ambient lattice norms. -/
-theorem norm_complexifyContinuousMap (hJ : ∀ g, J |g| = |J g|) :
+@[simp]
+theorem norm_complexifyContinuousMap (hJ : Monotone J) :
     ‖L.complexifyContinuousMap J‖ = ‖J‖ := by
   refine le_antisymm ((L.complexifyContinuousMap J).opNorm_le_bound J.opNorm_nonneg fun f ↦ ?_) ?_
-  · rw [← L.norm_modulus, L.modulus_complexifyContinuousMap hJ]
-    refine (J.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ J.opNorm_nonneg)
+  · let g : C(K, ℝ) := ⟨fun t ↦ ‖f t‖, f.continuous.norm⟩
+    have hle : L.modulus (L.complexifyContinuousMap J f) ≤ J g := by
+      refine L.modulus_le_iff.mpr fun c hc ↦ ?_
+      rw [coords_complexifyContinuousMap, ← map_smul, ContinuousLinearMap.complexify_apply_re,
+        ← map_smul]
+      refine hJ (ContinuousMap.le_def.mpr fun t ↦ ?_)
+      rw [equivContinuousMap_symm_apply_re, smul_apply]
+      exact (Complex.re_le_norm _).trans ((norm_smul_le c (f t)).trans
+        (mul_le_of_le_one_left (norm_nonneg _) hc))
+    rw [← L.norm_modulus]
+    refine (norm_le_norm_of_le_of_nonneg hle (L.modulus_nonneg _)).trans ?_
+    refine (J.le_opNorm g).trans (mul_le_mul_of_nonneg_left ?_ J.opNorm_nonneg)
     exact (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun t ↦ by
-      simpa using f.norm_coe_le_norm t
+      simpa [g] using f.norm_coe_le_norm t
   · rw [← J.norm_complexify]
     refine J.complexify.opNorm_le_bound (L.complexifyContinuousMap J).opNorm_nonneg fun w ↦ ?_
     have h := (L.norm_coords_le _).trans
@@ -184,8 +218,11 @@ theorem exists_continuousMap_norm_toLp_eq_one [CompleteSpace E] (hp : 1 ≤ p)
     rw [L.mem_range_complexifyContinuousMap_iff hr]
     exact ⟨1, zero_le_one, by rw [one_smul]; exact (le_abs_self _).trans (h.abs_le i)⟩
   choose f hf using hx
+  have hmono : Monotone J := (monotone_iff_map_nonneg J).mpr fun g hg ↦ by
+    simpa only [← hJ, abs_of_nonneg hg] using abs_nonneg (J g)
   refine ⟨K, tK, cK, hK, nK, L.complexifyContinuousMap J, f,
-    L.injective_complexifyContinuousMap_iff.mpr hi, (L.norm_complexifyContinuousMap hJ).trans hnorm,
+    L.injective_complexifyContinuousMap_iff.mpr hi,
+    (L.norm_complexifyContinuousMap hmono).trans hnorm,
     fun g r hr ↦ ?_, fun _ ↦ L.mem_range_complexifyContinuousMap_iff hr, hf, fun t ↦ ?_⟩
   · rw [← h₁]
     exact L.modulus_complexifyContinuousMap_le_smul_iff hi hJ g hr
