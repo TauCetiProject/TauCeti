@@ -74,7 +74,6 @@ theorem hom_ext_fromNormalization_fromGenericPointScheme [IsReduced Z]
         ← Y.fromNormalization_fromGenericPointScheme_mem_genericPoints_iff, ← Hom.comp_apply]
       exact (Hom.isMaximallyDominating_iff _).mp hl z z.property
     obtain ⟨p, hp⟩ := hz
-    have := Y.isIso_residueFieldMap_toNormalization_fromGenericPointScheme p
     obtain ⟨s, hs⟩ := f.toNormalization.exists_comp_eq_fromSpecResidueField hp
     exact ⟨Spec.map (l.residueFieldMap z) ≫ s, by
       rw [Category.assoc, hs, Hom.SpecMap_residueFieldMap_fromSpecResidueField]⟩
@@ -122,22 +121,29 @@ theorem toNormalization_normalizationMap :
       hq.genericPointSchemeMap ≫ Y.fromGenericPointScheme.toNormalization := by
   simp [normalizationMap]
 
+/-- Every morphism `Z^ν ⟶ Y^ν` that lies over `q` is the morphism of normalizations induced by
+`q`. -/
+theorem eq_normalizationMap
+    {l : Z.fromGenericPointScheme.normalization ⟶ Y.fromGenericPointScheme.normalization}
+    (hl : l ≫ Y.fromGenericPointScheme.fromNormalization =
+      Z.fromGenericPointScheme.fromNormalization ≫ q) : l = hq.normalizationMap :=
+  hom_ext_fromNormalization_fromGenericPointScheme
+    (hl.trans hq.normalizationMap_fromNormalization.symm)
+    (hl ▸ hq.comp Z.isMaximallyDominating_fromNormalization_fromGenericPointScheme)
+
 omit [QuasiCompact Z.fromGenericPointScheme] in
 /-- The identity induces the identity of the normalization. -/
 @[simp]
 theorem normalizationMap_id (h : (𝟙 Y : Y ⟶ Y).IsMaximallyDominating) :
     h.normalizationMap = 𝟙 _ :=
-  hom_ext_fromNormalization_fromGenericPointScheme (by simp) (by
-    simpa using Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme)
+  (h.eq_normalizationMap (by simp)).symm
 
 /-- The morphisms of normalizations are compatible with composition. -/
 @[simp]
 theorem normalizationMap_comp {W : Scheme.{u}} [QuasiCompact W.fromGenericPointScheme] {g : W ⟶ Z}
     (hg : g.IsMaximallyDominating) :
-    (hq.comp hg).normalizationMap = hg.normalizationMap ≫ hq.normalizationMap := by
-  refine hom_ext_fromNormalization_fromGenericPointScheme (by simp) ?_
-  rw [normalizationMap_fromNormalization]
-  exact (hq.comp hg).comp W.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+    (hq.comp hg).normalizationMap = hg.normalizationMap ≫ hq.normalizationMap :=
+  ((hq.comp hg).eq_normalizationMap (by simp)).symm
 
 variable [IsNormalScheme Z]
 

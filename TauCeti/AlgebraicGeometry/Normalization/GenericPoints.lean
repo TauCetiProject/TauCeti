@@ -132,18 +132,6 @@ theorem residueDegree_fromNormalization_fromGenericPointScheme
   rw [← Hom.residueDegree_comp, Hom.toNormalization_fromNormalization,
     Hom.residueDegree_eq_one_of_surjectiveOnStalks]
 
-/-- The canonical morphism from the generic points of `X` to its normalization induces isomorphisms
-of residue fields. -/
-theorem isIso_residueFieldMap_toNormalization_fromGenericPointScheme (x : X.genericPointScheme) :
-    IsIso (X.fromGenericPointScheme.toNormalization.residueFieldMap x) := by
-  have : SurjectiveOnStalks
-      (X.fromGenericPointScheme.toNormalization ≫ X.fromGenericPointScheme.fromNormalization) := by
-    rw [Hom.toNormalization_fromNormalization]
-    infer_instance
-  have := SurjectiveOnStalks.of_comp X.fromGenericPointScheme.toNormalization
-    X.fromGenericPointScheme.fromNormalization
-  infer_instance
-
 /-- A point of the normalization is the generic point of an irreducible component exactly when its
 image in `X` is. No finiteness of the normalization is needed. -/
 @[simp]
