@@ -57,6 +57,8 @@ products, and measure uniqueness assumes finiteness only of the first measure.
 * `TauCeti.Cadlag.measurable_leftLim₂`: joint measurability of the left limit in path and time.
 * `TauCeti.Cadlag.measurable_leftLim`: measurability of the left-limit functional at a fixed time.
 * `TauCeti.Cadlag.measurable_sSup_image`: measurability of arbitrary suprema of ordered paths.
+* `IsClosed.measurableSet_cadlag_setOf_forall_mem_apply_mem`: the paths with values in a closed set
+  at every time of an arbitrary set of times form a Borel set.
 * `TauCeti.Cadlag.iSup_comap_eval_eq_iSup_of_dense`: dense-time evaluations generate the same
   σ-algebra as evaluations at all times, without second countability.
 * `TauCeti.Cadlag.measurableSpace_eq_iSup_comap_eval`: evaluations on a dense set generate the
@@ -266,6 +268,21 @@ theorem measurable_leftLim [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpac
     (t : ℝ≥0) : Measurable fun x : Cadlag E ↦ Function.leftLim x t :=
   measurable_leftLim₂.comp (measurable_id.prodMk measurable_const)
 
+/-- Every set of times `J` has a countable subset `D` such that, for every càdlàg path, the values
+at the times of `J` lie in the closure of the values at the times of `D`. The set `D` does not
+depend on the path. -/
+private theorem exists_countable_subset_forall_image_subset_closure [TopologicalSpace E]
+    (J : Set ℝ≥0) :
+    ∃ D ⊆ J, D.Countable ∧ ∀ x : Cadlag E, x '' J ⊆ closure (x '' D) := by
+  obtain ⟨D, hDJ, hDc, hJD⟩ := exists_countable_subset_mem_closure_inter_Ici J
+  refine ⟨D, hDJ, hDc, fun x ↦ ?_⟩
+  rintro _ ⟨s, hsJ, rfl⟩
+  have hxIci : ContinuousWithinAt x (Ici s) s :=
+    continuousWithinAt_Ioi_iff_Ici.mp (x.isCadlag.isRightContinuous s)
+  have hm : x s ∈ closure (x '' (D ∩ Ici s)) :=
+    (hxIci.mono inter_subset_right).mem_closure_image (hJD s hsJ)
+  exact closure_mono (image_mono inter_subset_left) hm
+
 /-- For every set of times `J`, `x ↦ sSup (x '' J)` is Borel measurable on ordered càdlàg paths.
 It is the supremum of `x` over `J` when `J` is nonempty and `x` is bounded above on `J`;
 conditional completeness uses `sSup ∅` for an empty image or one unbounded above
@@ -275,18 +292,27 @@ theorem measurable_sSup_image [PseudoEMetricSpace E] [ConditionallyCompleteLinea
     (J : Set ℝ≥0) : Measurable fun x : Cadlag E ↦ sSup (x '' J) := by
   have : SigmaCompactSpace E := TauCeti.sigmaCompactSpace_of_compactIccSpace E
   have : SecondCountableTopology E := EMetric.secondCountable_of_sigmaCompact E
-  obtain ⟨D, hDJ, hDc, hJD⟩ := exists_countable_subset_mem_closure_inter_Ici J
-  have hclosure (x : Cadlag E) : x '' J ⊆ closure (x '' D) := by
-    rintro _ ⟨s, hsJ, rfl⟩
-    have hxIci : ContinuousWithinAt x (Ici s) s :=
-      continuousWithinAt_Ioi_iff_Ici.mp (x.isCadlag.isRightContinuous s)
-    have hm : x s ∈ closure (x '' (D ∩ Ici s)) :=
-      (hxIci.mono inter_subset_right).mem_closure_image (hJD s hsJ)
-    exact closure_mono (image_mono inter_subset_left) hm
+  obtain ⟨D, hDJ, hDc, hclosure⟩ := exists_countable_subset_forall_image_subset_closure (E := E) J
   have heq (x : Cadlag E) : sSup (x '' J) = sSup (x '' D) :=
     TauCeti.csSup_eq_of_subset_of_subset_closure (image_mono hDJ) (hclosure x)
   simp_rw [heq]
   exact Measurable.sSup hDc fun s _ ↦ measurable_eval s
+
+/-- For every set of times `J` and every closed set `C`, the càdlàg paths whose values at the times
+of `J` all lie in `C` form a Borel set for the J1 topology. The set `J` need not be measurable. -/
+theorem _root_.IsClosed.measurableSet_cadlag_setOf_forall_mem_apply_mem [PseudoEMetricSpace E]
+    {C : Set E} (hC : IsClosed C) (J : Set ℝ≥0) :
+    MeasurableSet {x : Cadlag E | ∀ t ∈ J, x t ∈ C} := by
+  borelize E
+  obtain ⟨D, hDJ, hDc, hclosure⟩ := exists_countable_subset_forall_image_subset_closure (E := E) J
+  -- By right-continuity it suffices to consider the times of the countable set `D`.
+  have heq : {x : Cadlag E | ∀ t ∈ J, x t ∈ C} = ⋂ t ∈ D, (fun x ↦ x t) ⁻¹' C := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage]
+    exact ⟨fun h t ht ↦ h t (hDJ ht), fun h t ht ↦
+      closure_minimal (image_subset_iff.2 h) hC (hclosure x (mem_image_of_mem x ht))⟩
+  rw [heq]
+  exact .biInter hDc fun t _ ↦ measurable_eval t hC.measurableSet
 
 section EvalGeneration
 
