@@ -282,7 +282,7 @@ variable [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
   rw [thetaMatrix_eq_diagonal, Matrix.diagonal_mul, Matrix.one_apply]
   by_cases h : i = j
   · subst j
-    rw [← thetaMatrix_apply_eq, thetaMatrix_apply_self_mul_tMatrix_apply_self, if_pos rfl]
+    rw [← thetaMatrix_apply_eq, thetaMatrix_apply_self_mul_tMatrix_apply_self, ite_eq_left rfl]
   · rw [tMatrix_apply_ne C h, mul_zero, ite_eq_right h]
 
 /-- The inverse twist also cancels the forward twist. -/
