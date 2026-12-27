@@ -423,9 +423,8 @@ private theorem isFaceOf_map_of_forall_subsingleton {θ : (ι →₀ ℕ) →+ d
     obtain ⟨ρ, hρF, hpos⟩ := (mem_faceSupport hσ).1 hj
     set c := (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)
     have hc : (0 : ℝ) < c := by exact_mod_cast hpos
-    refine ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
+    refine PointedCone.mem_map.2 ⟨(c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ),
       F.toPointedCone.smul_mem (inv_nonneg.2 hc.le) hρF, ?_⟩
-    change dualConeMap θ ((c : ℝ)⁻¹ • i (primitiveGenerator hi hσ ρ)) = _
     rw [map_smul, dualConeMap_primitiveGenerator_eq_smul_single hσ (h ρ) hpos, smul_smul,
       inv_mul_cancel₀ hc.ne', one_smul]
   refine PointedCone.IsFaceOf.of_mem_of_add_mem_left ?_ fun {x y} hx hy hxy ↦ ?_

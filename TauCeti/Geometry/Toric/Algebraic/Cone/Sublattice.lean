@@ -93,19 +93,11 @@ of `ρ` is `ℤ v`. -/
 theorem IsPrimitiveGenerator.coneSublattice_eq_zmultiples (hi : IsIntegralLattice i)
     {ρ : ToricRay σ} {v : N} (hv : IsPrimitiveGenerator i ρ v) :
     coneSublattice i ρ.toPointedCone = AddSubgroup.zmultiples v := by
-  refine le_antisymm (fun n hn ↦ ?_) ((AddSubgroup.zmultiples_le_of_mem
-    (mem_coneSublattice.2 (Submodule.subset_span hv.mem))))
-  -- A lattice vector `n` on the line of `ρ` has `i n = a • i v`, and a functional `f` with
-  -- `f v = 1` shows that `a = f n`, so `n = f n • v`.
-  have hspan : Submodule.span ℝ (ρ : Set V) = ℝ ∙ i v :=
+  have hspan : Submodule.span ℝ (ρ.toPointedCone : Set V) = ℝ ∙ i v :=
     eq_span_singleton_of_mem_of_finrank_eq_one ρ.finrank_span (Submodule.subset_span hv.mem)
       (by simpa using hi.injective.ne hv.ne_zero)
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 (hspan ▸ mem_coneSublattice.1 hn)
-  obtain ⟨f, hf⟩ := isPrimitive_def.1 hv.isPrimitive
-  have haf : a = (f n : ℝ) := by
-    simpa [hf] using congrArg (hi.realCharacter f.toAddMonoidHom) ha
-  refine AddSubgroup.mem_zmultiples_iff.2 ⟨f n, hi.injective ?_⟩
-  rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, ← haf, ha]
+  ext n
+  rw [mem_coneSublattice, hspan, hi.mem_span_singleton_iff_mem_zmultiples hv.isPrimitive]
 
 /-- The sublattice of the zero cone is zero, since an integral lattice map is injective. -/
 theorem coneSublattice_bot (hi : IsIntegralLattice i) : coneSublattice i ⊥ = ⊥ := by
