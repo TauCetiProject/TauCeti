@@ -35,9 +35,8 @@ theorem isBousfieldLocalization_fst_comp_sectL (hZ : IsTerminal Z) :
     (fst C D ⋙ sectL C Z).IsBousfieldLocalization (fstSectLUnit C hZ) where
   map_app _ := hom_ext rfl (hZ.hom_ext _ _)
   isIso_map_app X := by
-    -- Projection retains the identity component and insertion maps the other to the identity.
-    change IsIso (𝟙 (X.1, Z))
-    infer_instance
+    rw [Functor.comp_map, fst_map, fstSectLUnit_app_fst, (sectL C Z).map_id X.1]
+    exact IsIso.id ((sectL C Z).obj X.1)
 
 end CategoryTheory.Prod
 
@@ -51,11 +50,9 @@ variable {C D : Type*} [Category* C] [Category* D] {Z : D}
 @[simp] theorem essImage_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
     (fst C D ⋙ sectL C Z).essImage X ↔ IsZero X.2 := by
   rw [(isBousfieldLocalization_fst_comp_sectL C hZ.isTerminal).essImage_iff_isIso_app]
-  -- The product transformation pairs the identity with the unique map to Z.
-  change IsIso (mkHom (𝟙 X.1) (hZ.isTerminal.from X.2)) ↔ _
-  rw [isIso_prod_iff]
+  rw [isIso_prod_iff, fstSectLUnit_app_fst, fstSectLUnit_app_snd]
   exact ⟨fun h ↦ hZ.of_iso (@asIso _ _ _ _ (hZ.isTerminal.from X.2) h.2),
-    fun h ↦ ⟨inferInstanceAs (IsIso (𝟙 X.1)), h.isIso hZ _⟩⟩
+    fun h ↦ ⟨inferInstance, h.isIso hZ _⟩⟩
 
 /-- Projection followed by insertion of zero kills exactly the pairs with zero first entry. -/
 theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
