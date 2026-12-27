@@ -19,9 +19,11 @@ and concatenation of partial trajectories. This supplies the common iteration us
 crystal strings and path root operators. A function lowered by one along each step measures the
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
 undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
-iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`), and the
-iterates of a map that is defined everywhere are defined everywhere (`Option.isSome_iterate`). A map
-that commutes with two partial maps commutes with their iterates (`Option.iterate_apply_eq_map`).
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`). If one only
+goes back along the steps of the other, then so do its iterates
+(`Option.iterate_eq_some_of_iterate_eq_some`). The iterates of a map that is defined everywhere are
+defined everywhere (`Option.isSome_iterate`). A map that commutes with two partial maps commutes
+with their iterates (`Option.iterate_apply_eq_map`).
 
 A property that holds at the start and passes along each step holds at the end of a trajectory
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
@@ -95,15 +97,20 @@ theorem iterate_induction {f : α → Option α} {x : α} {p : ℕ → α → Pr
     obtain ⟨z, hz, hzy⟩ := h
     exact hs n z y hzy (ih hz)
 
+/-- If `g'` goes back along the steps of `g`, then the iterates of `g'` go back along those of
+`g`. -/
+theorem iterate_eq_some_of_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y → g' y = some x) {n : ℕ} {x y : α} (hxy : iterate g n x = some y) :
+    iterate g' n y = some x :=
+  iterate_induction (p := fun n y => iterate g' n y = some x) (iterate_zero g' x)
+    (fun n y z hyz hy => by rw [iterate_succ, h y z hyz, Option.bind_some, hy]) hxy
+
 /-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
 theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
     (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
-    iterate g n x = some y ↔ iterate g' n y = some x := by
-  induction n generalizing x with
-  | zero => simp [eq_comm]
-  | succ n ih =>
-    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
-    exact exists_congr fun z => by rw [ih, h, and_comm]
+    iterate g n x = some y ↔ iterate g' n y = some x :=
+  ⟨iterate_eq_some_of_iterate_eq_some fun x y => (h x y).1,
+    iterate_eq_some_of_iterate_eq_some fun x y => (h y x).2⟩
 
 /-- If a function `s` grows by `d` along each step of a partial map `g`, then it grows by `n • d`
 along `n` steps. -/
