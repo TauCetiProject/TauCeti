@@ -121,12 +121,16 @@ def nthProduct (n : ℤ) (hn : n ≤ 0) :
     A.CTwoAlgebra →ₗ[R] A.CTwoAlgebra →ₗ[R] A.CTwoAlgebra :=
   LinearMap.liftQ₂ A.cTwoSpan A.cTwoSpan
     (LinearMap.compr₂ (LinearMap.proj n ∘ₗ VertexOperator.ncoeff ∘ₗ A.field) (mk A))
-    (fun _ ha ↦ LinearMap.ext fun b ↦
-      letI := Module.compHom V (algebraMap ℚ R)
-      mk_eq_zero_iff.2 (A.ncoeff_field_apply_mem_cTwoSpan_right ha b hn))
-    (fun _ hb ↦ LinearMap.ext fun a ↦
-      letI := Module.compHom V (algebraMap ℚ R)
-      mk_eq_zero_iff.2 (A.ncoeff_field_apply_mem_cTwoSpan_left a hb hn))
+    (fun _ ha ↦ LinearMap.ext fun b ↦ by
+      let := Module.compHom V (algebraMap ℚ R)
+      rw [LinearMap.compr₂_apply, LinearMap.zero_apply, mk_eq_zero_iff]
+      simp only [LinearMap.comp_apply, LinearMap.proj_apply]
+      exact A.ncoeff_field_apply_mem_cTwoSpan_right ha b hn)
+    (fun _ hb ↦ LinearMap.ext fun a ↦ by
+      let := Module.compHom V (algebraMap ℚ R)
+      rw [LinearMap.flip_apply, LinearMap.compr₂_apply, LinearMap.zero_apply, mk_eq_zero_iff]
+      simp only [LinearMap.comp_apply, LinearMap.proj_apply]
+      exact A.ncoeff_field_apply_mem_cTwoSpan_left a hb hn)
 
 /-- The descended `n`-th product on classes of states: `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
 @[simp]
@@ -139,6 +143,12 @@ instance : Mul A.CTwoAlgebra :=
 
 instance : One A.CTwoAlgebra :=
   ⟨mk A A.vacuum⟩
+
+/-- The descended `(-1)`-product is the multiplication of `R_V`. -/
+@[simp]
+theorem nthProduct_neg_one (hn : (-1 : ℤ) ≤ 0) (x y : A.CTwoAlgebra) :
+    nthProduct A (-1) hn x y = x * y :=
+  (rfl)
 
 /-- The class of the `(-1)`-product is the product of the classes: `[a₍₋₁₎ b] = [a] [b]`. -/
 @[simp]
@@ -159,12 +169,13 @@ instance : CommRing A.CTwoAlgebra :=
       induction y using induction_on with | h b =>
       induction z using induction_on with | h c =>
       simpa only [← mk_ncoeff_neg_one, mk_eq_mk_iff] using
-        A.ncoeff_neg_one_assoc_mem_cTwoSpan a b c
+        A.ncoeff_neg_one_field_apply_assoc_mem_cTwoSpan a b c
     mul_comm := fun x y ↦ by
       let := Module.compHom V (algebraMap ℚ R)
       induction x using induction_on with | h a =>
       induction y using induction_on with | h b =>
-      simpa only [← mk_ncoeff_neg_one, mk_eq_mk_iff] using A.ncoeff_neg_one_comm_mem_cTwoSpan a b
+      simpa only [← mk_ncoeff_neg_one, mk_eq_mk_iff] using
+        A.ncoeff_neg_one_field_apply_comm_mem_cTwoSpan a b
     one_mul := fun x ↦ by
       induction x using induction_on with | h a =>
       rw [← mk_vacuum, ← mk_ncoeff_neg_one, A.ncoeff_neg_one_field_vacuum, one_apply_eq_self]
@@ -216,6 +227,12 @@ def poissonBracket : PoissonBracket R A.CTwoAlgebra :=
       rw [h₂, h₃, A.ncoeff_zero_field_ncoeff_apply a b c 0, map_add]
       abel)
 
+/-- The descended zero product is the Poisson bracket of `R_V`. -/
+@[simp]
+theorem nthProduct_zero (hn : (0 : ℤ) ≤ 0) (x y : A.CTwoAlgebra) :
+    nthProduct A 0 hn x y = poissonBracket A x y := by
+  rw [poissonBracket, PoissonBracket.ofBilinear_apply]
+
 /-- The Poisson bracket on classes of states: `{[a], [b]} = [a₍₀₎ b]`. -/
 @[simp]
 theorem poissonBracket_mk_mk (a b : V) :
@@ -225,6 +242,16 @@ theorem poissonBracket_mk_mk (a b : V) :
 /-! ### The universal property -/
 
 section Lift
+
+/-- The linear map `R_V → N` induced by a linear map `f : V → N` that vanishes on `C₂(V)`. -/
+private def liftLinear {N : Type*} [AddCommGroup N] [Module R N] (f : V →ₗ[R] N)
+    (h : A.cTwoSpan ≤ LinearMap.ker f) : A.CTwoAlgebra →ₗ[R] N :=
+  A.cTwoSpan.liftQ f h
+
+/-- The induced linear map sends the class of a state `a` to `f a`. -/
+private theorem liftLinear_mk {N : Type*} [AddCommGroup N] [Module R N] (f : V →ₗ[R] N)
+    (h : A.cTwoSpan ≤ LinearMap.ker f) (a : V) : liftLinear f h (mk A a) = f a :=
+  A.cTwoSpan.liftQ_apply f a
 
 variable {S : Type*} [Semiring S] [Algebra R S]
 
@@ -238,11 +265,11 @@ def lift (f : V →ₗ[R] S) (hC : ∀ a b, f (((A.field a)[[-2]]) b) = 0)
   -- An `R`-module is an additive group, as `Submodule.liftQ` requires.
   letI := Module.addCommMonoidToAddCommGroup R (M := S)
   AlgHom.ofLinearMap
-    (A.cTwoSpan.liftQ f (A.cTwoSpan_le_iff.2 fun a b ↦ LinearMap.mem_ker.2 (hC a b)))
-    hvac (fun x y ↦ by
+    (liftLinear f (A.cTwoSpan_le_iff.2 fun a b ↦ LinearMap.mem_ker.2 (hC a b)))
+    (by rw [← mk_vacuum, liftLinear_mk, hvac]) (fun x y ↦ by
       induction x using induction_on with | h a =>
       induction y using induction_on with | h b =>
-      exact hmul a b)
+      rw [← mk_ncoeff_neg_one, liftLinear_mk, liftLinear_mk, liftLinear_mk, hmul])
 
 /-- The lift of `f` sends the class of a state `a` to `f a`. -/
 @[simp]
@@ -326,6 +353,20 @@ theorem congr_symm (e : A.Equiv B) : (congr e).symm = congr e.symm := by
   ext x
   rw [AlgEquiv.symm_apply_eq]
   induction x using induction_on with | h b =>
+  simp
+
+/-- The identity equivalence induces the identity. -/
+@[simp]
+theorem congr_refl : congr (Equiv.refl A) = AlgEquiv.refl := by
+  ext x
+  induction x using induction_on with | h a =>
+  simp
+
+/-- The isomorphism induced by a composite is the composite of the induced isomorphisms. -/
+theorem congr_trans (e : A.Equiv B) (e' : B.Equiv C) :
+    congr (e.trans e') = (congr e).trans (congr e') := by
+  ext x
+  induction x using induction_on with | h a =>
   simp
 
 end Map

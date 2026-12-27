@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Module.Basic
+public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.Vertex.Hom
 import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.Algebra.Vertex.SkewSymmetry
@@ -41,8 +41,11 @@ of `V / C₂(V)`.
   `u₍ₙ₎ x ∈ C₂(M)` as soon as `x ∈ C₂(M)` or `u ∈ C₂(V)`.
 * `TauCeti.FormalVertexAxioms.ncoeff_field_apply_sub_negOnePow_smul_mem_cTwoSpan`: skew symmetry
   modulo `C₂(V)`.
-* `TauCeti.FormalVertexAxioms.ncoeff_neg_one_assoc_mem_cTwoSpan`: associativity of the
+* `TauCeti.FormalVertexAxioms.ncoeff_neg_one_field_apply_assoc_mem_cTwoSpan`: associativity of the
   `(-1)`-product modulo `C₂(V)`.
+* `TauCeti.FormalVertexAxioms.Hom.map_cTwoSpan_le` and
+  `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_cTwoSpan_le`: morphisms of vertex algebras and of
+  weak modules preserve `C₂`.
 
 ## References
 
@@ -204,7 +207,7 @@ theorem ncoeff_field_apply_sub_negOnePow_smul_mem_cTwoSpan (a b : V) (n : ℤ) :
     zsmul_mem (A.ncoeff_field_apply_mem_cTwoSpan _ _ (by push_cast; omega)) _
 
 /-- The `(-1)`-product is commutative modulo `C₂(V)`. -/
-theorem ncoeff_neg_one_comm_mem_cTwoSpan (a b : V) :
+theorem ncoeff_neg_one_field_apply_comm_mem_cTwoSpan (a b : V) :
     ((A.field a)[[-1]]) b - ((A.field b)[[-1]]) a ∈ A.cTwoSpan := by
   simpa using A.ncoeff_field_apply_sub_negOnePow_smul_mem_cTwoSpan a b (-1)
 
@@ -218,7 +221,7 @@ theorem ncoeff_zero_field_apply_self_mem_cTwoSpan (a : V) :
   simpa using add_mem h h
 
 /-- The `(-1)`-product is associative modulo `C₂(V)`. -/
-theorem ncoeff_neg_one_assoc_mem_cTwoSpan (a b c : V) :
+theorem ncoeff_neg_one_field_apply_assoc_mem_cTwoSpan (a b c : V) :
     ((A.field (((A.field a)[[-1]]) b))[[-1]]) c -
       ((A.field a)[[-1]]) (((A.field b)[[-1]]) c) ∈ A.cTwoSpan := by
   have : HasUniqueDiv V := .of_module_rat V
@@ -254,5 +257,22 @@ theorem map_cTwoSpan_of_surjective (f : A.Hom B) (hf : Function.Surjective f) :
   exact ⟨_, A.ncoeff_neg_two_field_apply_mem_cTwoSpan a b, by simp⟩
 
 end Hom
+
+namespace WeakModule.Hom
+
+variable {A} {N : Type*} [AddCommGroup N] [Module R N] {B : A.WeakModule M} {C : A.WeakModule N}
+
+/-- A morphism of weak modules maps `C₂(M)` into `C₂(N)`. -/
+theorem map_cTwoSpan_le (f : Hom B C) : B.cTwoSpan.map (f : M →ₗ[R] N) ≤ C.cTwoSpan :=
+  Submodule.map_le_iff_le_comap.2 <| B.cTwoSpan_le_iff.2 fun u x ↦ by simp
+
+/-- A surjective morphism of weak modules maps `C₂(M)` onto `C₂(N)`. -/
+theorem map_cTwoSpan_of_surjective (f : Hom B C) (hf : Function.Surjective f) :
+    B.cTwoSpan.map (f : M →ₗ[R] N) = C.cTwoSpan := by
+  refine f.map_cTwoSpan_le.antisymm (C.cTwoSpan_le_iff.2 fun u x ↦ ?_)
+  obtain ⟨x, rfl⟩ := hf x
+  exact ⟨_, B.ncoeff_neg_two_field_apply_mem_cTwoSpan u x, by simp⟩
+
+end WeakModule.Hom
 
 end TauCeti.FormalVertexAxioms
