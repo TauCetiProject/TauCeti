@@ -44,7 +44,7 @@ theorem map_eq_self_iff_exists_eq_add_add_map {α : Type*} {f : α → α} {s : 
       rw [hs] at hm
       obtain ⟨u, rfl⟩ := exists_cons_of_mem ha
       obtain ⟨v, rfl⟩ := exists_cons_of_mem ((mem_cons.mp hm).resolve_left hn)
-      rw [map_cons, map_cons, hfa, cons_swap (f a) a, cons_inj_right, cons_inj_right] at hs
+      simp only [map_cons, hfa, cons_swap (f a) a, cons_inj_right] at hs
       have hv : v < a ::ₘ f a ::ₘ v := lt_trans (lt_cons_self _ _) (lt_cons_self _ _)
       obtain ⟨t, p, ht, hp, rfl⟩ := ih v hv (fun x hx => hf x (mem_of_le hv.le hx)) hs
       refine ⟨t, a ::ₘ p, ht, ?_, ?_⟩
