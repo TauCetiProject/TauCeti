@@ -43,9 +43,7 @@ private theorem comp_cyclicInvariantProjection_eq {W : EllObj B}
     k.base ≫ cyclicInvariantProjection B N = l.base ≫ cyclicInvariantProjection B N :=
   comp_eq_of_gammaOneLevelThreeAction_comp_eq
     (fun _ ↦ W.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)) _
-    (fun g ↦ by
-      rw [← gammaOneLevelThreeBaseAction_asIso_hom, cyclicInvariantProjection,
-        InvariantQuotient.asIso_hom_projection]) k l h
+    (gammaOneLevelThreeAction_cyclicInvariantProjection B N) k l h
 
 /-- Over a base where 3 and N are invertible, the classifying map of an elliptic family with
 a cyclic subgroup of order N to the invariant quotient. -/
@@ -102,7 +100,6 @@ theorem toCyclicInvariantQuotient_structureMap {X : EllObj B}
     (fun X _ ↦ X.structureMap) _ (fun p _ ↦ p.base_structureMap) _ X a
   · intro W X p a
     rw [toCyclicInvariantQuotient_map, Category.assoc]
-  · rw [toCyclicInvariantQuotient_universal, cyclicInvariantProjection, cyclicInvariantStructureMap,
-      InvariantQuotient.projection_desc]
+  · rw [toCyclicInvariantQuotient_universal, cyclicInvariantProjection_cyclicInvariantStructureMap]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

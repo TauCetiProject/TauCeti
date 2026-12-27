@@ -7,13 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.RingTheory.Invariant.NormalFinite
+import TauCeti.RingTheory.Invariant.Normal.Finite
 
 /-!
 # Normality of glued finite group quotients
 
-Each invariant affine open of a normal scheme has a normal invariant spectrum by
-normality of finite group invariants. These spectra cover the glued scheme.
+The glued quotient of a normal scheme by a finite group is normal
+(`TauCeti.InvariantQuotient.isNormalScheme_quotient`). No invariant affine cover of the
+source is required, since the invariant spectra always cover the glued scheme.
 -/
 
 public section

@@ -51,6 +51,22 @@ noncomputable abbrev cyclicInvariantProjection :
 noncomputable abbrev cyclicInvariantStructureMap : cyclicInvariantQuotient B N ⟶ B :=
   desc _ _ (gammaOneLevelThreeBaseAction_structureMap B N)
 
+/-- Changing the generator and the level-three basis leaves the projection unchanged. -/
+@[reassoc (attr := simp)]
+lemma gammaOneLevelThreeAction_cyclicInvariantProjection (g : CyclicLevelThreeGroup N) :
+    (gammaOneLevelThreeAction B N g).asIso.hom.base ≫ cyclicInvariantProjection B N =
+      cyclicInvariantProjection B N := by
+  rw [← gammaOneLevelThreeBaseAction_asIso_hom]
+  exact asIso_hom_projection (hasInvariantAffineCover_gammaOneLevelThreeBaseAction B N) g
+
+/-- The projection to the quotient is a morphism over B. -/
+@[reassoc]
+lemma cyclicInvariantProjection_cyclicInvariantStructureMap :
+    cyclicInvariantProjection B N ≫ cyclicInvariantStructureMap B N =
+      (gammaOneLevelThreeFamily B N).structureMap :=
+  projection_desc (hasInvariantAffineCover_gammaOneLevelThreeBaseAction B N) _
+    (gammaOneLevelThreeBaseAction_structureMap B N)
+
 instance : IsAffineHom (cyclicInvariantStructureMap B N) :=
   isAffineHom_desc _ (gammaOneLevelThreeBaseAction_structureMap B N)
 

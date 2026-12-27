@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.ResidueField
 /-!
 # Geometric fibres of the forgetful map from simultaneous level structures
 
-Generators of a fixed cyclic subgroup of invertible order over a field differ by a
-unique diamond operator. At each geometric point the choices of a generator and
-a level-three basis form one orbit under simultaneous change of markings.
+Over a separably closed field where N is invertible, the choices of a generator of
+a given cyclic subgroup of order N and a level-three basis form one orbit under
+simultaneous change of markings.
 -/
 
 public section

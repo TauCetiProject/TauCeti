@@ -73,6 +73,7 @@ theorem exists_isOpenCover_comp_gammaOneLevelThreeAction_eq
   apply Opens.mem_iSup.mpr
   refine ⟨k, (hW k v).mp ?_ ⟨default, X.base.fromSpecAlgebraicClosure_apply x _⟩⟩
   rw [← Category.assoc]
+  -- The base change along v is definitionally the triple with curve X.curve.baseChange v.
   exact hk
 
 /-- A scheme morphism invariant under changes of markings takes equal values on any two
@@ -92,7 +93,8 @@ theorem comp_eq_of_gammaOneLevelThreeAction_comp_eq
   have hk : (W k).ι ≫ f.base ≫ (gammaOneLevelThreeAction B N k).asIso.hom.base =
       (W k).ι ≫ g.base := by
     have e := congrArg EllObj.Hom.base (he k)
-    rw [EllObj.comp_base, EllObj.comp_base, EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at e
+    -- The base of the family pulled back along (W k).ι is definitionally the open W k.
+    simp only [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, Over.mk_hom] at e
     exact e
   have e := congrArg (· ≫ y) hk
   simp only [Category.assoc] at e

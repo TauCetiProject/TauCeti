@@ -850,7 +850,7 @@ lemma projection_desc (hσ : HasInvariantAffineCover σ) (f : X ⟶ Z)
   rw [fromSpec_projection_assoc, chartι_desc, AffineInvariantQuotient.projection_descOfFinite]
 
 /-- If X admits a G-invariant morphism locally of finite type to a scheme S, the quotient
-projection is finite. Indeed, it is integral and the given morphism factors through it. -/
+projection is finite. -/
 theorem isFinite_projection_of_locallyOfFiniteType (hσ : HasInvariantAffineCover σ)
     {S : Scheme.{u}} (π : X ⟶ S) [LocallyOfFiniteType π]
     (hπ : ∀ g, (σ g).asIso.hom ≫ π = π) : IsFinite (projection σ hσ) := by

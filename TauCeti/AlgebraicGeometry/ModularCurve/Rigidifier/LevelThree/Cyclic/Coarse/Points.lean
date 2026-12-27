@@ -11,9 +11,8 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 /-!
 # Geometric points of the coarse cyclic moduli scheme
 
-Over an algebraically closed field of characteristic different from three, every cyclic
-subgroup admits a generator and a full level-three marking. When 3 and N are invertible
-on the base, the geometric points of the quotient classify cyclic pairs up to isomorphism.
+When 3 and N are invertible on the base, the geometric points of the quotient classify
+elliptic curves with a cyclic subgroup of order N up to isomorphism.
 
 ## References
 
@@ -85,16 +84,16 @@ theorem exists_cyclicPair_toCyclicInvariantQuotient_eq
     (Surjective.surj _)
   let V := gammaOneLevelThreeFamily B N
   have e : p ≫ cyclicInvariantStructureMap B N = q ≫ V.structureMap := by
-    rw [← hq, Category.assoc, cyclicInvariantProjection, cyclicInvariantStructureMap,
-      InvariantQuotient.projection_desc]
+    rw [← hq, Category.assoc, cyclicInvariantProjection_cyclicInvariantStructureMap]
   rw [e]
   let k := V.baseChangeFunctorHom (Over.mk q)
   refine ⟨V.curve.baseChange q, (gammaZero B N).map k.op (gammaOneLevelThreeCyclic B N), ?_⟩
   -- Unfolding EllObj.baseChangeFunctor identifies the displayed triple with the functor
   -- object required to match toCyclicInvariantQuotient_map.
   change toCyclicInvariantQuotient h₃ hN ((gammaZero B N).map k.op _) = p
-  rw [toCyclicInvariantQuotient_map, toCyclicInvariantQuotient_universal,
-    EllObj.baseChangeFunctorHom_base]
+  rw [toCyclicInvariantQuotient_map, toCyclicInvariantQuotient_universal]
+  -- The base of the family pulled back along q is definitionally Spec K.
+  simp only [k, EllObj.baseChangeFunctorHom_base, Over.mk_hom]
   exact hq
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

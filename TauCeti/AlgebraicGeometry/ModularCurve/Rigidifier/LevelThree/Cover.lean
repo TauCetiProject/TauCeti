@@ -32,6 +32,10 @@ invariants of cyclic subgroups agree as soon as they agree on this family
 moduli problem by the naive level-three structure, from which Katz and Mazur construct coarse
 moduli schemes as quotients.
 
+Over an algebraically closed field of characteristic different from three, the generator
+and level-three basis can be chosen over the field itself
+(`ModuliProblem.exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed`).
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies

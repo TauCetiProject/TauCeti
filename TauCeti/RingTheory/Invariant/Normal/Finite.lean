@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Invariant.Localization
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
-import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Localization.Normal
@@ -17,6 +16,11 @@ import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Normality of finite group invariants
+
+If every prime localization of A is an integrally closed domain, the same holds for
+the fixed ring of a finite group acting on A
+(`TauCeti.FixedPoints.forall_isDomain_and_isIntegrallyClosed_subring_of_finite`).
+This gives normality of finite group quotients of schemes without a Noetherian hypothesis.
 
 Localize at a prime of the fixed ring. Invariants commute with this localization and
 the resulting local fixed ring embeds in a stalk upstairs, so it is a domain.
@@ -46,42 +50,21 @@ private theorem dvd_subring_of_eval_scaleRoots_eq_zero [IsDomain (subring A G)]
     obtain ⟨_, _⟩ := hA q
     rw [Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
     let φ := (algebraMap A (Localization.AtPrime q)).comp R.subtype
-    change φ b ∣ φ a
-    apply IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero (hp.map φ)
-    rw [← map_eval_scaleRoots φ (hp.natDegree_map φ) a b, h, map_zero]
-  obtain ⟨c, hc⟩ := hd
-  refine ⟨⟨c, mem_subring.mpr fun g ↦ ?_⟩, Subtype.ext hc⟩
-  apply sub_eq_zero.mp
-  apply eq_zero_of_localization
-  intro q hq
+    have hdφ : φ b ∣ φ a := by
+      apply IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero (hp.map φ)
+      rw [← map_eval_scaleRoots φ (hp.natDegree_map φ) a b, h, map_zero]
+    simpa only [φ, RingHom.comp_apply, Subring.subtype_apply] using hdφ
+  apply (coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular ?_).mp hd
+  refine isLeftRegular_of_non_zero_divisor _ fun x hx ↦ eq_zero_of_localization x fun q hq ↦ ?_
   have := (hA q).1
   let P := q.under R
   have hinj := localRingHom_injective P q rfl
   have hne : algebraMap A (Localization.AtPrime q) (b : A) ≠ 0 := by
-    rw [show (b : A) = algebraMap R A b from rfl,
+    rw [← Algebra.algebraMap_ofSubsemiring_apply (subring A G) b,
       ← Localization.localRingHom_to_map P q _ rfl, map_ne_zero_iff _ hinj]
     exact (map_ne_zero_iff _ (IsLocalization.injective (Localization.AtPrime P)
       P.primeCompl_le_nonZeroDivisors)).mpr hb
-  apply mul_left_cancel₀ hne
-  rw [mul_zero, ← map_mul, mul_sub, ← mem_subring.mp b.property g, ← smul_mul',
-    mem_subring.mp b.property g, ← hc, mem_subring.mp a.property g, sub_self, map_zero]
-
-private theorem isIntegrallyClosed_subring_of_isDomain [IsDomain (subring A G)]
-    (hA : ∀ (q : Ideal A) [q.IsMaximal],
-      IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q)) :
-    IsIntegrallyClosed (subring A G) := by
-  let R := subring A G
-  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} ⟨p, hp, hz⟩ ↦ ?_
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective R z
-  have h : (p.scaleRoots b).eval a = 0 := by
-    apply IsFractionRing.injective R (FractionRing R)
-    rw [← eval₂_at_apply, map_zero]
-    exact scaleRoots_eval₂_eq_zero_of_eval₂_div_eq_zero (IsFractionRing.injective R _) hz hb
-  obtain ⟨c, hc⟩ := dvd_subring_of_eval_scaleRoots_eq_zero A G hA hp
-    (nonZeroDivisors.ne_zero hb) h
-  refine ⟨c, ?_⟩
-  rw [eq_div_iff (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb),
-    ← map_mul, mul_comm, ← hc]
+  exact (mul_eq_zero.mp (by rw [← map_mul, hx, map_zero])).resolve_left hne
 
 /-- The fixed ring of a finite group acting on a normal ring is normal. -/
 theorem forall_isDomain_and_isIntegrallyClosed_subring_of_finite
@@ -99,8 +82,11 @@ theorem forall_isDomain_and_isIntegrallyClosed_subring_of_finite
   let e := (IsLocalization.algEquiv p.primeCompl (Localization.AtPrime p)
     (subring S G)).toRingEquiv
   have := e.symm.toMulEquiv.isDomain _
-  have := isIntegrallyClosed_subring_of_isDomain S G fun Q _ ↦
-    IsLocalization.forall_isDomain_and_isIntegrallyClosed M S hA Q
+  have : IsIntegrallyClosed (subring S G) :=
+    IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero fun {_} hp {_ _} hb ↦
+      dvd_subring_of_eval_scaleRoots_eq_zero S G (fun Q _ ↦
+        IsLocalization.forall_isDomain_and_isIntegrallyClosed M S hA Q) hp
+        (nonZeroDivisors.ne_zero hb)
   exact ⟨hd, IsIntegrallyClosed.of_equiv e.symm⟩
 
 end TauCeti.FixedPoints
