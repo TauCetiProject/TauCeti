@@ -428,33 +428,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- On a compact manifold, the Ricci lower bound of Bishop comparison holds with a curvature
-`-K ≤ 0`. -/
-private theorem exists_nonneg_forall_mul_neg_le_ricciTensor :
-    ∃ K, 0 ≤ K ∧ ∀ (y : M) (w : TangentSpace I y),
-      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * -K * ‖w‖ ^ 2 ≤
-        (leviCivitaConnection I M).ricciTensor y w w := by
-  obtain ⟨K, hK, hRic⟩ := (leviCivitaConnection I M).exists_bound_abs_ricciTensor_unit_of_isCompact
-    (isCompact_univ (X := M))
-  refine ⟨K, hK, fun y w ↦ ?_⟩
-  rcases Nat.lt_or_ge 1 (Module.finrank ℝ E) with h2 | h1
-  · rcases eq_or_ne w 0 with rfl | hw
-    · simp
-    have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw
-    -- Apply the bound to the unit vector `w / ‖w‖`.
-    have h := (abs_le.1 (hRic y (mem_univ y) (‖w‖⁻¹ • w)
-      (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hw'.ne']))).1
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul] at h
-    have hsq : ‖w‖⁻¹ * (‖w‖⁻¹ * (leviCivitaConnection I M).ricciTensor y w w) =
-        (leviCivitaConnection I M).ricciTensor y w w / ‖w‖ ^ 2 := by
-      field_simp
-    rw [hsq, le_div_iff₀ (by positivity)] at h
-    have hn1 : (1 : ℝ) ≤ ((Module.finrank ℝ E - 1 : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : 1 ≤ Module.finrank ℝ E - 1)
-    nlinarith [mul_nonneg hK (sq_nonneg ‖w‖)]
-  · rw [show Module.finrank ℝ E - 1 = 0 by omega, ricciTensor_eq_zero_of_finrank_le_one _ _ h1]
-    simp
-
 /-- **Volume growth of balls.** The balls of a closed Riemannian manifold of dimension `n` have
 volume at most a constant times the `n`-th power of the radius, for every centre and every
 radius `r > 0`. -/
@@ -475,14 +448,16 @@ theorem exists_forall_riemannianVolume_closedBall_le [I.Boundaryless] [IsRiemann
     rw [hn, Nat.cast_zero, Real.rpow_zero, ENNReal.ofReal_one, mul_one]
     exact measure_mono (subset_univ _)
   -- In positive dimension, compare with the model of curvature `-K`, where Ricci `≥ -K`.
-  obtain ⟨K, hK, hRic⟩ := exists_nonneg_forall_mul_neg_le_ricciTensor (I := I) (M := M)
+  obtain ⟨K, hK, hRic⟩ :=
+    (leviCivitaConnection I M).exists_nonneg_forall_mul_neg_le_ricciTensor_of_isCompact
+      (isCompact_univ (X := M))
   set v := modelBallVolume (-K) n 1
   have hv : 0 ≤ v := modelBallVolume_nonneg n zero_le_one fun h ↦ absurd h (by linarith)
   refine ⟨ENNReal.ofReal (n * v * 2 ^ n) * unitBallVolume n,
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top (unitBallVolume_ne_top n), fun x r hr hr2 ↦ ?_⟩
   have h2r : 0 < 2 * r := by positivity
   have hball := riemannianVolume_ball_le_model_of_ricci (I := I) (κ := -K) (r := 2 * r) x hn
-    (fun y _ w ↦ hRic y w) fun _ h ↦ absurd h (by linarith)
+    (fun y _ w ↦ hRic y (mem_univ y) w) fun _ h ↦ absurd h (by linarith)
   -- By scaling, the model ball of radius `2 r ≤ 1` has volume at most `(2 r) ^ n v`.
   have hmodel : modelBallVolume (-K) n (2 * r) ≤ (2 * r) ^ n * v := by
     have hscale := modelBallVolume_div_sq_mul (-K * (2 * r) ^ 2) (2 * r) 1 hn.ne'
