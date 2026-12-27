@@ -1,0 +1,73 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
+public import TauCeti.RingTheory.RootsOfUnity.Action
+
+/-!
+# The Galois action on the points of `μ_n`
+
+The coordinate Hopf algebra of the group scheme `μ_n` over a field `k` is the group algebra
+`k[ℤ/n]`. This file identifies its group of points in an extension `L` of `k`, as a group with an
+action of `Gal(L/k)`, with the group of `n`th roots of unity of `L`.
+
+## Main definitions
+
+* `TauCeti.GaloisPoints.rootsOfUnityEquiv`: the isomorphism `μ_n(L) ≃* rootsOfUnity n L`.
+
+## Main results
+
+* `TauCeti.GaloisPoints.rootsOfUnityEquiv_smul`: this isomorphism is Galois equivariant.
+
+## References
+
+* J. S. Milne, *Algebraic Groups*, Cambridge University Press, 2017, Chapter 12.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace GaloisPoints
+
+variable (k L : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] (n : ℕ)
+
+/-- The points of `μ_n` in `L`, with their Galois action, are the `n`th roots of unity of `L`. -/
+noncomputable def rootsOfUnityEquiv :
+    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L ≃* rootsOfUnity n L :=
+  (equiv k _ L).symm.trans (RootsOfUnityGroup.pointsMulEquiv n)
+
+variable {k L n}
+
+/-- The root of unity of a point is its value on the standard generator of `ℤ/n`. -/
+theorem rootsOfUnityEquiv_apply
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    ((rootsOfUnityEquiv k L n x : Lˣ) : L) =
+      ((equiv k _ L).symm x).ofConv (MonoidAlgebra.single (RootsOfUnityGroup.generator n) 1) := by
+  rw [rootsOfUnityEquiv, MulEquiv.trans_apply, RootsOfUnityGroup.pointsMulEquiv_apply]
+
+/-- The point of a root of unity `ζ` has the value `ζ` on the standard generator of `ℤ/n`. -/
+@[simp]
+theorem equiv_symm_rootsOfUnityEquiv_symm_apply (ζ : rootsOfUnity n L) :
+    ((equiv k _ L).symm ((rootsOfUnityEquiv k L n).symm ζ)).ofConv
+      (MonoidAlgebra.single (RootsOfUnityGroup.generator n) 1) = ((ζ : Lˣ) : L) := by
+  rw [← rootsOfUnityEquiv_apply, MulEquiv.apply_symm_apply]
+
+/-- The identification of `μ_n(L)` with the roots of unity is Galois equivariant. -/
+@[simp]
+theorem rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    rootsOfUnityEquiv k L n (σ • x) = σ • rootsOfUnityEquiv k L n x := by
+  ext
+  rw [rootsOfUnityEquiv_apply, equiv_symm_smul_apply, rootsOfUnity.coe_smul,
+    AlgEquiv.smul_units_def, Units.coe_map, rootsOfUnityEquiv_apply]
+  simp
+
+end GaloisPoints
+
+end TauCeti
