@@ -48,13 +48,6 @@ theorem homologyMap_comp_homologyCechComplexIsoH_hom
     Functor.adjointPresheafMap_sheafPullbackId'_hom_app_comp AddCommGrpCat f
   have hC : cechPullbackMap U (𝟭 C) hp φ = (cechComplexFunctor U).map f.hom := by
     rw [cechPullbackMap_id, hα]
-  have hconst : ((𝟭 C).sheafPullbackConstantSheafIso AddCommGrpCat.{v} J J
-      (AddCommGrpCat.of (ULift ℤ))).inv ≫ e.hom.app _ = 𝟙 _ := by
-    have he := Functor.sheafPullbackId'_hom_app_constantSheaf (Iso.refl (𝟭 C))
-      AddCommGrpCat.{v} J (AddCommGrpCat.of (ULift ℤ))
-    -- The identity functor on sheaves acts by the identity on objects.
-    change e.hom.app ((constantSheaf J AddCommGrpCat.{v}).obj _) = _ at he
-    rw [he, ← Functor.sheafPullbackConstantSheafIso_hom, Iso.inv_hom_id]
   have hH : AddCommGrpCat.ofHom ((_root_.CategoryTheory.Sheaf.H.map φ n).comp
       (_root_.CategoryTheory.Sheaf.H.pullback ((𝟭 C).sheafPullback AddCommGrpCat.{v} J J)
         ((𝟭 C).sheafPullbackConstantSheafIso AddCommGrpCat.{v} J J
@@ -63,8 +56,7 @@ theorem homologyMap_comp_homologyCechComplexIsoH_hom
     ext x
     simp only [AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply, φ,
       _root_.CategoryTheory.Sheaf.H.map_comp_apply]
-    rw [_root_.CategoryTheory.Sheaf.H.map_app_pullback _ _ e.hom, hconst,
-      _root_.CategoryTheory.Sheaf.H.pullback_id_apply]
+    rw [_root_.CategoryTheory.Sheaf.H.map_sheafPullbackId'_hom_app_pullback]
   have h := homologyMap_cechPullbackMap_comp_homologyCechComplexIsoH_hom U hT hU
     (𝟭 C) hp hT n hF hG φ
   rw [hC, hH] at h

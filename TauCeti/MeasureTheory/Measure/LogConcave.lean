@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
+public import TauCeti.Probability.Moments.IsotropicPosition
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
@@ -16,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
-# Measures with log-concave densities: stability, decay and moments
+# Measures with log-concave densities: stability, decay, moments and isotropic position
 
 `MeasureTheory.Measure.HasLogConcaveDensity` records the existence of a measurable,
 pointwise log-concave density relative to a reference measure. For Haar reference measures
@@ -39,6 +40,12 @@ density integrates `exp (c * ‖x‖)` for some `c > 0`
 every order (`MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`). These moments are what
 make the barycenter and the covariance of a log-concave probability measure defined.
 
+Since such a measure is absolutely continuous and hyperplanes are Haar-null, its covariance is
+positive definite (`MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`). A
+probability measure with a log-concave Haar density therefore has an affine image in isotropic
+position, centred with the identity as covariance operator, which again has a log-concave density
+(`MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`).
+
 ## Main results
 
 * `MeasureTheory.Measure.HasLogConcaveDensity.conv`,
@@ -52,6 +59,11 @@ make the barycenter and the covariance of a log-concave probability measure defi
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
   finite order.
+* `MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`: the covariance of a
+  nonzero finite measure with a log-concave Haar density is positive definite.
+* `MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`: a
+  probability measure with a log-concave Haar density has an isotropic affine image with a
+  log-concave density.
 
 ## References
 
@@ -325,6 +337,15 @@ theorem HasLogConcaveDensity.fst [SFinite σ] {η : Measure (E × F)}
   exact ⟨_, hf.lintegral_prod_right', hfc.lintegral_prod_right hσ hf,
     fst_withDensity_prod hf.aemeasurable⟩
 
+/-- A measure with a log-concave density relative to `ρ` has the Prékopa–Leindler property at
+each weight in `[0, 1]` at which `ρ` has it. For a Haar measure `ρ` this is every such weight, by
+`hasPrekopaLeindler_of_isAddHaarMeasure`, so the consequences of Prékopa–Leindler, such as Borell's
+lemma, are available for log-concave measures. -/
+theorem HasLogConcaveDensity.hasPrekopaLeindler (hμ : μ.HasLogConcaveDensity ρ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (hρ : ρ.HasPrekopaLeindler θ) : μ.HasPrekopaLeindler θ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  exact hρ.withDensity hθ₀ hθ₁ hf hfc
+
 /-- Translation preserves the existence of a log-concave density over a
 translation-invariant reference measure. -/
 theorem HasLogConcaveDensity.map_add_right [MeasurableAdd E]
@@ -435,5 +456,46 @@ theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConca
   lift p to NNReal using hp
   exact (memLp_norm_iff aestronglyMeasurable_id).1
     (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
+
+end MeasureTheory.Measure
+
+/-! ### Isotropic position -/
+
+namespace MeasureTheory.Measure
+
+open ProbabilityTheory TauCeti
+open scoped RealInnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {μ ρ : Measure V} [ρ.IsAddHaarMeasure]
+
+/-- **The covariance of a log-concave measure is positive definite.** A nonzero finite measure
+with a log-concave Haar density has `0 < covarianceBilin μ u u` for every `u ≠ 0`. -/
+theorem HasLogConcaveDensity.covarianceBilin_self_pos [IsFiniteMeasure μ]
+    (hμ : μ.HasLogConcaveDensity ρ) (hμ0 : μ ≠ 0) {u : V} (hu : u ≠ 0) :
+    0 < covarianceBilin μ u u := by
+  have h2 := hμ.memLp_id 2 (by norm_num)
+  obtain ⟨f, -, -, rfl⟩ := hμ
+  rw [covarianceBilin_self h2]
+  exact variance_inner_pos_of_absolutelyContinuous (ρ := ρ) hμ0 aemeasurable_id
+    (by rw [Measure.map_id]; exact withDensity_absolutelyContinuous ρ f) hu (h2.const_inner u)
+
+/-- **Isotropic position of a log-concave probability measure.** A probability measure with a
+log-concave Haar density has an affine image that is isotropic, that is, centred with the identity
+as covariance operator, and that still has a log-concave Haar density. Such an image is unique up
+to a linear isometry
+(`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`). -/
+theorem HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id
+    [IsProbabilityMeasure μ] (hμ : μ.HasLogConcaveDensity ρ) :
+    ∃ T : V ≃ᵃ[ℝ] V, IsCenteredWithCovariance id LinearMap.id (μ.map T) ∧
+      (μ.map T).HasLogConcaveDensity ρ := by
+  have h2 := hμ.memLp_id 2 (by norm_num)
+  obtain ⟨T, hT⟩ := (exists_affineEquiv_isCenteredWithCovariance_id_iff h2).2 fun u hu ↦ by
+    have h := hμ.covarianceBilin_self_pos (IsProbabilityMeasure.ne_zero μ) hu
+    rw [covarianceBilin_self h2] at h
+    exact h
+  have hTc : Continuous T := T.toAffineMap.continuous_of_finiteDimensional
+  exact ⟨T, (isCenteredWithCovariance_id_map_iff hTc.aemeasurable).2 hT,
+    hμ.map_affineMap T.toAffineMap T.surjective ρ⟩
 
 end MeasureTheory.Measure

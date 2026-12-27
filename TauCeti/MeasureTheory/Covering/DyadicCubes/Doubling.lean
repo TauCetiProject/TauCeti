@@ -13,12 +13,17 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 
 Let `𝒟` be a dyadic system with parameters `δ`, `c₀` and `C₀` on a space with a measure `μ` that is
 doubling with constant `D`. The cube of level `k` with centre `z` contains `B(z, c₀ δᵏ)` and lies in
-`B(z, C₀ δᵏ)`. Hence the measure of a cube bounds the measure of its parent, and of the cube of each
-coarser level that it meets, up to a constant that depends only on `D`, `δ`, `c₀`, `C₀` and the
-difference of the levels.
+`B(z, C₀ δᵏ)`. Hence the cube and its outer ball have comparable measure, and the measure of a cube
+bounds the measure of its parent, and of the cube of each coarser level that it meets, up to a
+constant that depends only on `D`, `δ`, `c₀`, `C₀` and the difference of the levels.
+
+The comparison of a cube with its outer ball holds for every doubling measure `ν`, which need not be
+the measure `μ` of the system.
 
 ## Main results
 
+* `TauCeti.IsDoubling.measure_ball_le_mul_measure_cube`: if `ν` is doubling with constant `D`, the
+  outer ball of a cube has at most `D (C₀ / c₀) ^ (log₂ D)` times the measure of the cube.
 * `TauCeti.DyadicSystem.measure_cube_le_of_inter_nonempty`: if `μ` is doubling with constant `D`,
   `k ≤ l`, and the cube `Q` of level `l` meets the cube `R` of level `k`, then
   `μ(R) ≤ D (2 C₀ / (c₀ δ ^ (l - k))) ^ (log₂ D) μ(Q)`.
@@ -33,10 +38,29 @@ difference of the levels.
 
 public section
 
-namespace TauCeti.DyadicSystem
-
 open MeasureTheory Metric Set
 open scoped NNReal
+
+namespace TauCeti
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ ν : Measure X}
+
+/-- **A cube and its outer ball have comparable measure.** If `ν` is doubling with constant `D`,
+the ball `B(z, C₀ δ ^ k)` around a cube of level `k` with centre `z` has at most
+`D (C₀ / c₀) ^ (log₂ D)` times the measure of the cube. -/
+theorem IsDoubling.measure_ball_le_mul_measure_cube {D : ℝ≥0}
+    (hD : IsDoubling ν D) (𝒟 : DyadicSystem X μ) (k : ℤ) (z : 𝒟.centers k) :
+    ν (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≤
+      ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) * ν (𝒟.cube k z) := by
+  have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
+  have h := hD.measure_ball_le_mul_div_rpow_logb_mul z.val (mul_pos 𝒟.c₀_pos hδk)
+    (mul_le_mul_of_nonneg_right 𝒟.c₀_le_C₀ hδk.le)
+  rw [mul_div_mul_right _ _ hδk.ne'] at h
+  exact h.trans (by gcongr; exact 𝒟.ball_subset_cube k z)
+
+end TauCeti
+
+namespace TauCeti.DyadicSystem
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
   (𝒟 : DyadicSystem X μ) {D : ℝ≥0}

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
@@ -140,6 +141,11 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
 
+/-- `conjClosure` is monotone. -/
+theorem conjClosure_mono {W S : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ S) :
+    conjClosure W ⊆ conjClosure S :=
+  Set.union_subset_union (Finset.coe_subset.2 h) (Set.preimage_mono (Finset.coe_subset.2 h))
+
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM
 field `E`, the product `E_T = ∏_{w ∈ T} E_w` of the completions at the places of
@@ -239,6 +245,15 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S) in
+/-- Reading the components of an element of `E_T` is continuous. -/
+@[fun_prop]
+theorem continuous_toFun : Continuous (toFun (E := E) S) := by
+  have h_eq : toFun (E := E) S = ⇑(equivPi S) :=
+    funext fun y ↦ funext fun w ↦ (equivPi_apply y w).symm
+  rw [h_eq]
+  exact continuous_equivPi S
+
 variable (S)
 
 /-- `E_T` is the product of the completions at the places of `T`, as a topological additive
@@ -275,6 +290,10 @@ instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
 /-- `E_T` is second countable, being a finite product of second countable fields. -/
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+/-- `E_T` is Polish, being second countable, locally compact and Hausdorff. -/
+instance instPolishSpace : PolishSpace (CompletionsAt E S) :=
+  TauCeti.polishSpace_of_weaklyLocallyCompactSpace _
 
 variable {S}
 

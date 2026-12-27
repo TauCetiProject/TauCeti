@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.LowDimTopology.DehnSurgery.Filling
+public import TauCeti.LowDimTopology.DehnSurgery.SeifertFraming
 public import TauCeti.Topology.Surgery.Basic
 
 /-!
@@ -31,11 +32,15 @@ surgery specializes to integral Dehn surgery on a framed knot in a `3`-manifold.
 
 ## Main results
 
+* `TauCeti.SphereSurgery.toDehnFilling_value_fillingSlope`: the actual gluing slope has value
+  equal to the neighbourhood framing number in the preferred framing.
 * `TauCeti.sphereExterior_solidTorusFramedSphere`: the exterior of the framed circle is the knot
   exterior.
 
 ## References
 
+* W. P. Thurston, *The Geometry and Topology of Three-Manifolds*, electronic version 1.1
+  (March 2002), Section 4.5, pp. 56–57 (the meridian/longitude coordinates of a filling).
 * D. Rolfsen, *Knots and Links*, Publish or Perish (1976), Chapter 9, Sections 9F and 9G (integral
   surgery along a framed knot is the Dehn filling along the framing curve).
 -/
@@ -164,6 +169,23 @@ theorem toDehnFilling_gluing (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y) :
     (S.toDehnFilling h).gluing = Homeomorph.prodComm Circle Circle :=
   (rfl)
+
+/-! ### The integral surgery coefficient -/
+
+/-- Surgery along the framed circle of a neighbourhood of framing number `n` has coefficient
+`n` in the preferred framing: its actual gluing sends the filling meridian to the neighbourhood
+longitude `λ = λ₀ + n μ`. The result space is the original surgery result `Y`. -/
+theorem toDehnFilling_value_fillingSlope
+    (h : IsSolidTorusNeighborhood f Φ)
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (h₁ : CategoryTheory.Limits.IsZero
+      ((reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) 1).obj (TopCat.of X)))
+    (h₂ : CategoryTheory.Limits.IsZero
+      ((reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) 2).obj (TopCat.of X))) :
+    (h.preferredFramedBoundaryTorus h₁ h₂).value
+        (h.fillingSlope (S.toDehnFilling h).gluing) =
+      ((h.framingNumber h₁ h₂ : ℚ) : OnePoint ℚ) := by
+  simp
 
 end SphereSurgery
 

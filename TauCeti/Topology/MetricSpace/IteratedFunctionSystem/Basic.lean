@@ -174,6 +174,11 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- Splitting a word after `m` letters splits its composite. -/
+theorem wordMap_take_wordMap_drop (m : ℕ) (w : List ι) (x : X) :
+    F.wordMap (w.take m) (F.wordMap (w.drop m) x) = F.wordMap w x := by
+  rw [← Function.comp_apply (f := F.wordMap _), ← wordMap_append, List.take_append_drop]
+
 /-- A set preserved by every map of the system is preserved by every word. -/
 theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
     MapsTo (F.wordMap w) s s := by
@@ -185,6 +190,13 @@ theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) 
 theorem wordMap_injective (hF : ∀ i, Injective (F i)) (w : List ι) : Injective (F.wordMap w) := by
   induction w with
   | nil => exact injective_id
+  | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
+
+/-- If every map of the system is surjective, so is the composite along every word. -/
+theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
+    Surjective (F.wordMap w) := by
+  induction w with
+  | nil => exact surjective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
 
 /-- A fixed point of a map is fixed by every constant word in that map. -/

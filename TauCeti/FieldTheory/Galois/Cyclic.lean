@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
@@ -31,6 +31,10 @@ and a cyclic group has at most one subgroup of each index.
   Galois extension are equal if and only if they have the same degree.
 * `IntermediateField.zpowers_pow_finrank_eq_fixingSubgroup`: the degree of an intermediate field
   gives the power of a generator fixing precisely that field.
+* `AlgEquiv.apply_eq_self_iff_mem_range_algebraMap`: the fixed elements of a generator are exactly
+  the scalars.
+* `AlgEquiv.mem_range_algebraMap_of_fixedField_pow`: the same descent for an element fixed by `σ`,
+  when `σ` generates the Galois group of the field fixed by `σ ^ r`.
 * `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
   with fixed points given by the image of the intermediate field and order equal to the
   degree of the top step.
@@ -124,6 +128,12 @@ theorem pow_finrank_apply_eq_self_iff (x : L) :
     IsGalois.fixedField_fixingSubgroup]
   simp only [E, AlgHom.mem_fieldRange, RingHom.mem_range, IsScalarTower.coe_toAlgHom']
 
+/-- **Descent in a cyclic Galois extension**: if `σ` generates the Galois group of `L / F`, then the
+elements of `L` fixed by `σ` are exactly those that come from `F`. -/
+theorem apply_eq_self_iff_mem_range_algebraMap (x : L) :
+    σ x = x ↔ x ∈ (algebraMap F L).range := by
+  simpa only [finrank_self, pow_one] using σ.pow_finrank_apply_eq_self_iff F hσ x
+
 /-- The generator of the top step of a cyclic Galois tower induced by a generator
 of the full extension, obtained by raising it to the degree of the bottom step. -/
 noncomputable def relativeGenerator : Gal(L/M) :=
@@ -158,6 +168,24 @@ theorem orderOf_relativeGenerator : orderOf (σ.relativeGenerator M hσ) = finra
 
 end AlgEquiv
 
+/-- **Descent through the fixed field of a power**: let the field fixed by `σ ^ r` be Galois over
+`F`, and let `σ` restrict on it to a generator `τ` of its Galois group. Then each element of `L`
+fixed by `σ` comes from `F`. The extension `L / F` itself need not be Galois. -/
+theorem AlgEquiv.mem_range_algebraMap_of_fixedField_pow {F L : Type*} [Field F] [Field L]
+    [Algebra F L] (σ : L ≃ₐ[F] L) (r : ℕ)
+    [IsGalois F (IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)))]
+    {τ : IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[F]
+      IntermediateField.fixedField (Subgroup.zpowers (σ ^ r))}
+    (hτ : Subgroup.zpowers τ = ⊤) (hτσ : ∀ y, (τ y : L) = σ y) {x : L} (hx : σ x = x) :
+    x ∈ (algebraMap F L).range := by
+  have hmem : x ∈ IntermediateField.fixedField (Subgroup.zpowers (σ ^ r)) :=
+    (IntermediateField.mem_fixedField_zpowers_iff _ _).2 (by
+      rw [AlgEquiv.coe_pow]
+      exact Function.iterate_fixed hx r)
+  obtain ⟨a, ha⟩ := (τ.apply_eq_self_iff_mem_range_algebraMap hτ ⟨x, hmem⟩).1
+    (Subtype.ext ((hτσ _).trans hx))
+  exact ⟨a, congrArg Subtype.val ha⟩
+
 namespace AlgEquiv
 
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] [IsGalois F L]
@@ -177,6 +205,14 @@ theorem mem_zpowers_of_prime_finrank [FiniteDimensional F L] (hp : (finrank F L)
   mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
 
 end AlgEquiv
+
+open Algebra.IsQuadraticExtension in
+/-- A nonidentity automorphism of a quadratic extension generates its Galois group. -/
+theorem AlgEquiv.mem_zpowers_of_quadratic {F E : Type*} [Field F] [Field E] [Algebra F E]
+    [Algebra.IsQuadraticExtension F E] (σ τ : E ≃ₐ[F] E) (h : σ ≠ 1) :
+    τ ∈ Subgroup.zpowers σ := by
+  have := isGalois_of_algEquiv_ne_one F E h
+  exact mem_zpowers_of_prime_finrank (by rw [finrank_eq_two F E]; exact Nat.prime_two) h τ
 
 /-! ### The field fixed by a power of an automorphism -/
 

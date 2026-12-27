@@ -171,15 +171,6 @@ section SplitIndex
 variable {R μ : Type*} [CommRing R] [StarRing R] [Fintype μ] [DecidableEq μ]
   {ϱ : ℕ} {T : Matrix μ μ R}
 
-omit [DecidableEq μ] in
-private lemma heisenberg_param_admissible (hT : T.IsHermitian) {τ β : R} (hτ : τ + star τ = 1)
-    (hβ : star β = -β) (v : SplitIndex ϱ μ → R) :
-    (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) + star (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) +
-        star v ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
-  simp only [star_sub, star_mul', hβ,
-    (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm v v]
-  linear_combination -(star v ⬝ᵥ splitGram ϱ T *ᵥ v) * hτ
-
 /-- **The Heisenberg element of floor `a`**: the Siegel transformation `S(e_a, v, β - τ * h(v, v))`
 in `Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`. -/
 def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1) (a : Fin ϱ)
@@ -188,7 +179,7 @@ def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1
   unitaryGroupOf.siegelTransvection (isHermitian_hyperbolicGram hT)
     (by rw [star_single_inl_dotProduct_splitGram_mulVec T a, Pi.single_eq_of_ne (by simp)])
     (by rw [star_single_inl_dotProduct_splitGram_mulVec, hv])
-    (heisenberg_param_admissible hT hτ hβ v)
+    ((isHermitian_hyperbolicGram hT).sub_mul_norm_add_star_add_norm hτ hβ v)
 
 /-- Equal parameters yield equal floor Heisenberg elements. -/
 theorem floorHeisenbergElement_congr (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)

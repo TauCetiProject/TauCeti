@@ -11,6 +11,7 @@ public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
 import TauCeti.MeasureTheory.Measure.MonotoneApproximation
+import TauCeti.MeasureTheory.VectorMeasure.Basic
 
 /-!
 # The limit vector measure of a martingale with integrable maximal function
@@ -191,14 +192,6 @@ theorem limitVectorMeasure_eq_withDensityᵥ_iff {g : Ω → E} (hg : Integrable
         withDensityᵥ_apply hg (F.le k A hA),
         setIntegral_congr_ae (F.le k A hA) ((h k).mono fun _ hω _ => hω),
         setIntegral_condExp (F.le k) hg hA]
-    refine VectorMeasure.ext_of_generateFrom (⋃ k, {A | MeasurableSet[F k] A})
-      (fun A hA => ?_) ?_ ?_ (hC 0 univ MeasurableSet.univ)
-    · obtain ⟨k, hA⟩ := mem_iUnion.1 hA
-      exact hC k A hA
-    · exact hgen.symm.trans
-        (MeasurableSpace.generateFrom_iUnion_measurableSet fun k => F k).symm
-    · exact isPiSystem_iUnion_of_monotone _
-        (fun k => @MeasurableSpace.isPiSystem_measurableSet Ω (F k))
-        fun _ _ hkl _ hA => F.mono hkl _ hA
+    exact VectorMeasure.ext_of_iSup_eq F.mono'.directed_le hgen hC
 
 end MeasureTheory.Martingale

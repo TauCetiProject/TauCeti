@@ -19,7 +19,7 @@ Let `T` be a current on a Riemannian manifold `M` and `ρ` a smooth real functio
 a test `k`-form `s` as `T (dρ ∧ s)`. They satisfy `∂(ρ T) = ρ ∂T - T⌞dρ`
 (`TauCeti.Current.boundaryCLM_smulLeftDualCLM`).
 
-Pointwise the comass of `ρ s` is at most `|ρ| ‖s‖`, and the comass of `dρ ∧ s` is at most `‖dρ‖ ‖s‖`
+Pointwise the comass of `ρ s` is `|ρ| ‖s‖`, and the comass of `dρ ∧ s` is at most `‖dρ‖ ‖s‖`
 (`ContinuousAlternatingMap.norm_wedge_le_norm_mul_norm`, with no binomial factor since `dρ` is a
 one-form). Hence the local mass of `ρ T` on a set `U` is at most `sup_U |ρ|` times that of `T`, and
 the local mass of `T⌞dρ` on `U` is at most `sup_U ‖dρ‖` times that of `T`.
@@ -75,14 +75,14 @@ theorem exists_bound_norm_mextDeriv_ofFunction
 
 namespace TestForm
 
-/-- The comass of `ρ s` is at most `|ρ|` times the comass of `s`. -/
-theorem norm_formEquiv_smulLeftCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) (x : M) :
-    ‖formEquiv (BundleTest.smulLeftCLM ρ s) x‖ ≤ |ρ x| * ‖formEquiv s x‖ := by
+/-- The comass of `ρ s` at `x` is `|ρ x|` times the comass of `s` at `x`. -/
+theorem norm_formEquiv_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) (x : M) :
+    ‖formEquiv (BundleTest.smulLeftCLM ρ s) x‖ = |ρ x| * ‖formEquiv s x‖ := by
+  -- Stated for a normed space: instance search does not find `NormSMulClass` on the fibre.
+  have h (W : Type _) [NormedAddCommGroup W] [NormedSpace ℝ W] (a : ℝ) (w : W) :
+      ‖a • w‖ = |a| * ‖w‖ := norm_smul a w
   rw [formEquiv_smulLeftCLM, BundleTest.smulLeftCLM_apply]
-  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [smul_apply, smul_eq_mul, norm_mul, Real.norm_eq_abs, mul_assoc]
-  gcongr
-  exact (formEquiv s x).le_opNorm v
+  exact h (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) _ _
 
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 
@@ -114,7 +114,7 @@ theorem localMass_smulLeftDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (hc : ∀ x ∈
     localMass (BundleTest.smulLeftDualCLM ρ T) U ≤ localMass T U * c :=
   localMass_le_mul_of_apply_eq (BundleTest.smulLeftDualCLM_apply ρ T)
     (fun s ↦ (BundleTest.tsupport_smulLeftCLM_subset ρ s).trans inter_subset_right)
-    (TestForm.norm_formEquiv_smulLeftCLM_le ρ) hc
+    (fun s x ↦ (TestForm.norm_formEquiv_smulLeftCLM ρ s x).le) hc
 
 /-- The mass of `ρ T` is at most `c` times that of `T` when `|ρ| ≤ c`. -/
 theorem mass_smulLeftDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (hc : ∀ x, |ρ x| ≤ c) :

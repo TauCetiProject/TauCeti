@@ -26,6 +26,8 @@ converge to `x`.
 
 ## Main declarations
 
+* `TauCeti.IsAdaptedPseudoGradient.flow_eq_of_linearFlow_eq`: two points of a Morse box on one
+  orbit of the linear flow lie on one orbit of the flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc`: the flow of an adapted
   pseudo-gradient is the linear flow at time `t`, when the linear orbit stays in the chart on the
   closed interval between `0` and `t`.
@@ -38,7 +40,9 @@ converge to `x`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_le_exp_mul`: the energy barrier for the other
   points near `x`, with a bound on the time at which it is crossed.
 * `TauCeti.IsAdaptedPseudoGradient.exists_forall_mem_stableSet_iff`: on a small coordinate cube,
-  `W^s(x)` is the coordinate subspace of the positive weights.
+  `W^s(x)` is the coordinate subspace of the positive weights, with
+  `TauCeti.IsAdaptedPseudoGradient.mem_stableSet_iff_of_norm_coord_lt`: a cube on which this holds,
+  depending only on the chart.
 * `TauCeti.IsAdaptedPseudoGradient.exists_forall_coord_flow_eq_exp_smul`: on a small coordinate
   cube, points of `W^s(x)` move by the linear contraction `z ↦ e^{-t} z` for all `t ≥ 0`.
 
@@ -96,6 +100,24 @@ theorem flow_toChart_symm_of_forall_mem_uIcc (hX : IsAdaptedPseudoGradient f X)
       φ.toChart.symm (φ.coord.symm (φ.linearFlow t z)) := by
   rw [← hX.isBottAdaptedPseudoGradient_flow]
   exact hX.isBottAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc φ.toMorseBottChart hφ hz
+
+/-- **Two points of a Morse box on one orbit of the linear flow lie on one orbit of the flow.** Let
+`X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart `φ`, and let the box of radius `ρ` lie in
+the chart. If `y` and `y'` lie in the box and the linear flow for time `T` carries the coordinates
+of `y` to those of `y'`, then the flow of `X` for time `T` carries `y` to `y'`. -/
+theorem flow_eq_of_linearFlow_eq (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ρ : ℝ} (hρ : ∀ z, ‖z‖ < ρ → φ.coord.symm z ∈ φ.toChart.target) {y y' : M} {T : ℝ}
+    (hy : y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ)
+    (hy' : y' ∈ φ.toChart.source) (hyρ' : ‖φ.coord (φ.toChart y')‖ < ρ)
+    (h : φ.linearFlow T (φ.coord (φ.toChart y)) = φ.coord (φ.toChart y')) :
+    hX.flow T y = y' := by
+  have hs : ∀ s ∈ uIcc 0 T, φ.coord.symm (φ.linearFlow s (φ.coord (φ.toChart y))) ∈
+      φ.toChart.target := fun s hs ↦ hρ _
+    ((φ.norm_linearFlow_le_max hs).trans_lt (max_lt hyρ (h ▸ hyρ')))
+  have := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ hs
+  rwa [φ.toChart_symm_coord_symm_coord hy, h, φ.toChart_symm_coord_symm_coord hy'] at this
 
 /-- **On the stable subspace the flow contracts.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in
 the Morse chart `φ`, and let `z` be small coordinates vanishing in every direction of negative
@@ -171,6 +193,25 @@ theorem apply_flow_lt_of_le_exp_mul (hX : IsAdaptedPseudoGradient f X) (φ : Mor
   exact hX.isBottAdaptedPseudoGradient.apply_flow_lt_of_le_exp_mul φ.toMorseBottChart hφ hrT hy hyr
     hj hjr
 
+/-- **The local stable set in a Morse chart, on an explicit cube.** Let `X` be the linear field
+`z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart `φ`, and let the coordinates of `y` be small compared with the
+radius `r` of a cube in the chart. Then `y` lies in the stable set `W^s(x)` exactly when its
+coordinates of negative weight vanish. The bound depends only on the chart, so it is the same for
+all fields which are linear in `φ`. -/
+theorem mem_stableSet_iff_of_norm_coord_lt (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {r : ℝ} (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
+    {y : M} (hy : y ∈ φ.toChart.source)
+    (hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1))) :
+    y ∈ hX.flow.stableSet x ↔ ∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0 := by
+  rw [← hX.isBottAdaptedPseudoGradient_flow,
+    hX.isBottAdaptedPseudoGradient.mem_stableSet_iff_of_norm_coord_lt φ.toMorseBottChart hφ hrT hy
+      hyr φ.mem_source φ.toMorseBottChart.mfderiv_self]
+  -- There is no coordinate of weight `0`, so the condition on those coordinates is empty.
+  exact and_iff_left fun i hi ↦ absurd hi (φ.weight_ne_zero i)
+
 /-- **The local stable set in a Morse chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in
 the Morse chart `φ`. On a small coordinate cube around `x`, a point lies in the stable set
 `W^s(x)` exactly when its coordinates of negative weight vanish. -/
@@ -180,13 +221,9 @@ theorem exists_forall_mem_stableSet_iff (hX : IsAdaptedPseudoGradient f X)
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
     ∃ ε > 0, ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε →
       (y ∈ hX.flow.stableSet x ↔ ∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) := by
-  obtain ⟨ε, hε, hs⟩ :=
-    hX.isBottAdaptedPseudoGradient.exists_forall_mem_stableSet_iff φ.toMorseBottChart hφ
-  refine ⟨ε, hε, fun y hy hyε ↦ ?_⟩
-  -- There is no coordinate of weight `0`, so the condition on those coordinates is empty.
-  rw [← hX.isBottAdaptedPseudoGradient_flow,
-    hs y hy hyε x φ.mem_source φ.toMorseBottChart.mfderiv_self]
-  exact and_iff_left fun i hi ↦ absurd hi (φ.weight_ne_zero i)
+  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
+  exact ⟨r / (4 * (Module.finrank ℝ E + 1)), by positivity,
+    fun _ hy hyr ↦ hX.mem_stableSet_iff_of_norm_coord_lt φ hφ hrT hy hyr⟩
 
 /-- **The linear contraction on the local stable set.** Let `X` be the linear field
 `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart `φ`. On a small coordinate cube, a point `y` of `W^s(x)` stays

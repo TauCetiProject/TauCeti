@@ -156,6 +156,15 @@ theorem transposeCoordinateAlgEquiv_apply_apply (a : coordinateHopfAlgebra R n) 
     BialgHomClass.map_antipode, inverseTransposeCoordinateIso_hom_hom_apply_apply,
     TauCeti.HopfAlgebra.antipode_antipode]
 
+/-- The coordinate map of transposition preserves the counit: the transpose of the identity
+matrix is the identity matrix. -/
+@[simp]
+theorem counit_transposeCoordinateAlgEquiv (a : coordinateHopfAlgebra R n) :
+    Coalgebra.counit (R := R) (transposeCoordinateAlgEquiv R n a) =
+      Coalgebra.counit (R := R) a := by
+  rw [transposeCoordinateAlgEquiv_apply, CoalgHomClass.counit_comp_apply,
+    HopfAlgebra.counit_antipode]
+
 variable (R n) in
 /-- **Transposition is an involution of `GLₙ`**, in coordinates. -/
 @[simp]
