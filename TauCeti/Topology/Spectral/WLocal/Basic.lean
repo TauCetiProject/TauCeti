@@ -57,8 +57,6 @@ W-local maps are spectral maps that preserve these distinguished closed points.
 * `TauCeti.openCoversSplit_iff_isLocallyConstant`, `TauCeti.openCoversSplit_iff_iUnion`,
   `TauCeti.OpenCoversSplit.exists_isLocallyConstant_index`: set-cover and indexed-cover
   characterisations of `OpenCoversSplit` via `IsLocallyConstant`.
-* `TauCeti.exists_isLocallyConstant_index_iff_exists_continuous_section`: locally constant index
-  choices correspond to continuous sections for any family of subsets.
 * `TauCeti.openCoversSplit_iff_exists_continuous_section`,
   `TauCeti.OpenCoversSplit.exists_continuous_section`: section criterion for splitting and its
   application to open covers indexed in any universe.
@@ -156,26 +154,6 @@ theorem openCoversSplit_iff_iUnion (X : Type u) [TopologicalSpace X] :
   obtain ⟨g, hg, hglc⟩ := h 𝒰 Subtype.val (fun U ↦ h𝒰o U.val U.property)
     (by simpa only [sUnion_eq_iUnion] using h𝒰c)
   exact ⟨Subtype.val ∘ g, fun x ↦ ⟨(g x).property, hg x⟩, hglc.comp Subtype.val⟩
-
-/-- A locally constant choice of an index containing each point is equivalent to a continuous
-section of the projection from the disjoint union. The subsets need not be open. -/
-theorem exists_isLocallyConstant_index_iff_exists_continuous_section {X : Type u}
-    [TopologicalSpace X] {ι : Type v} (U : ι → Set X) :
-    (∃ g : X → ι, (∀ x, x ∈ U (g x)) ∧ IsLocallyConstant g) ↔
-      ∃ s : X → Σ i, U i, Continuous s ∧ ∀ x, (s x).2.val = x := by
-  constructor
-  · rintro ⟨g, hg, hloc⟩
-    let s : X → Σ i, U i := fun x ↦ ⟨g x, x, hg x⟩
-    refine ⟨s, ?_, fun _ ↦ rfl⟩
-    let h : ∀ i, {x : X // g x = i} → U i := fun i x ↦
-      ⟨x.val, (congrArg (fun j ↦ x.val ∈ U j) x.property).mp (hg x.val)⟩
-    exact (hloc.continuous_iff_of_eq_sigmaMk (g := s) h
-      (fun _ x ↦ Sigma.subtype_ext x.property rfl)).2 fun _ ↦
-        continuous_subtypeVal.subtype_mk _
-  · rintro ⟨s, hs, hsec⟩
-    refine ⟨fun x ↦ (s x).1, fun x ↦ ?_, IsLocallyConstant.iff_isOpen_fiber.mpr fun i ↦
-      (isOpen_sigma_fst_preimage {i}).preimage hs⟩
-    simpa only [hsec x] using (s x).2.property
 
 /-- If open covers split, every indexed open cover admits a continuous section of the
 projection from its disjoint union, regardless of the universe of the index type. -/
