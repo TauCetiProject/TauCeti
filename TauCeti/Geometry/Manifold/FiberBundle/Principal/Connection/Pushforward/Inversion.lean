@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.GroupLieAlgebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 
 /-!
 # Conjugate connections on principal bundles of commutative groups
@@ -23,9 +21,10 @@ So `Q` is the inverse bundle of `P`, and for `H = U(1)` its complex line is conj
 
 `f^* A' = -A`,
 
-the **conjugate connection** of `A`. For circle bundles its curvature two-form is the negative of
-that of `A`, and conjugation reverses translations: the conjugate of `A + π^* a`, for a one-form `a`
-on the base, is `A' - π^* a`.
+the **conjugate connection** of `A`. Conjugation reverses translations: the conjugate of
+`A + π^* a`, for a one-form `a` on the base, is `A' - π^* a`. For circle bundles the conjugate
+connection has the opposite curvature two-form
+(`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg`).
 
 ## Main results
 
@@ -36,8 +35,6 @@ on the base, is `A' - π^* a`.
   conjugation reverses translations.
 * `TauCeti.PrincipalBundle.IsConnectionForm.bijOn_pushforwardForm_invMonoidHom`: conjugation is a
   bijection from the connection forms on `P` to those on `Q`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg`: the
-  conjugate connection has the opposite curvature.
 
 ## References
 
@@ -129,49 +126,5 @@ theorem bijOn_pushforwardForm_invMonoidHom [IB.Boundaryless] [IH.Boundaryless]
     rw [hA₀.pushforwardForm_invMonoidHom_add_mpullback_proj hfφ, map_neg, sub_neg_eq_add, ha]
 
 end Commutative
-
-section Circle
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable [IB.Boundaryless]
-  {P Q : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
-  [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
-  [TopologicalSpace (TotalSpace Circle Q)] [∀ b, TopologicalSpace (Q b)]
-  [FiberBundle Circle Q] [∀ b, MulAction Circleᵐᵒᵖ (Q b)] [PrincipalBundle Circle Q]
-  [ContMDiffFiberBundle ∞ Circle Q IB (𝓡 1)]
-  {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
-  {A' : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle Q) (EuclideanSpace ℝ (Fin 1)) 1}
-
-/-- **The conjugate connection has the opposite curvature.** Let `A` and `A'` be connection forms
-on principal circle bundles `P` and `Q` over the same base with `f^* A' = -A` for a smooth map of
-fibres `f : P → Q`. Then the curvature two-forms satisfy `F_{A'} = -F_A`. -/
-theorem circleCurvature_eq_neg_of_mpullback_eq_neg (hA : IsConnectionForm A)
-    (hA' : IsConnectionForm A') {f : ∀ b, P b → Q b}
-    (hf : ContMDiff (IB.prod (𝓡 1)) (IB.prod (𝓡 1)) ∞
-      (fiberwiseMap (F := Circle) (F' := Circle) f))
-    (h : SmoothForm.mpullback _ hf A' = -A) :
-    hA'.circleCurvature = -hA.circleCurvature := by
-  -- The weight `w` reading `u(1)` as `ℝ` and its negative are invariant, the circle being
-  -- commutative.
-  set w := (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1)
-  have hw := (ContinuousMonoidHom.id Circle).groupLieAlgebraWeight_adjointContinuousLinearMap
-    (IG := 𝓡 1)
-  have hw' (g : Circle) (X : EuclideanSpace ℝ (Fin 1)) :
-      (-w) (Lie.adjointContinuousLinearMap (I := 𝓡 1) g X) = (-w) X :=
-    congrArg Neg.neg (hw g X)
-  -- `f^* (w ∘ A') = -w ∘ A`, so by naturality `F_{A'}` is the central curvature of `A` for `-w`.
-  have hnat := mpullback_curvaturePairing_of_mapCoeff_eq (L := -w) (L' := w)
-    (hβ := GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle)
-    (hβ' := GroupLieAlgebra.bracketCLM_apply (𝓡 1) Circle) (hL := hw') (hL' := hw) hA hA' hf
-    contMDiff_id (ManifoldTotalSpace.proj_fiberwiseMap f) (by
-      rw [SmoothForm.mpullback_mapCoeff, h, map_neg, SmoothForm.mapCoeff_neg_left,
-        LinearMap.neg_apply])
-  rw [SmoothForm.mpullback_id, LinearMap.id_apply] at hnat
-  rw [circleCurvature_def, hnat, eq_comm, eq_curvaturePairing_iff, map_neg,
-    mpullback_proj_circleCurvature, SmoothForm.mapCoeff_neg_left, LinearMap.neg_apply]
-
-end Circle
 
 end TauCeti.PrincipalBundle.IsConnectionForm

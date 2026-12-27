@@ -100,7 +100,7 @@ central gauge transformation `-1`
 * `TauCeti.SpinCStructure.firstChernClass_chargeConj`: `c₁(s.chargeConj) = -c₁(s)`.
 * `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_mk`,
   `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk`,
-  `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk_eq`: the formulas
+  `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_symm_mk_eq_mk_ofChargeConj`: the formulas
   `[p, ψ] ↦ [[p, 1], j ψ]`, `[[p, h], φ] ↦ [p, j⁻¹ (h φ)]` and `[q, φ] ↦ [q · χ, j⁻¹ φ]`.
 * `TauCeti.SpinCStructure.continuous_halfSpinorBundleChargeConjEquiv`,
   `TauCeti.SpinCStructure.continuous_halfSpinorBundleChargeConjEquiv_symm`: charge conjugation of
@@ -550,8 +550,8 @@ theorem halfSpinorBundleChargeConjEquiv_symm_mk_chargeConjInl (s : SpinCStructur
 `[q, φ] ↦ [q · χ, j⁻¹ φ]`. It is the map of associated bundles over the canonical map
 `[p, h] ↦ p • χ(h)` (`TauCeti.SpinCStructure.ofChargeConj`) from the charge conjugate back to `s`
 and the model map `j⁻¹`. -/
-theorem halfSpinorBundleChargeConjEquiv_symm_mk_eq (s : SpinCStructure F E 4) {x : X}
-    (q : s.chargeConj.P x) (φ : o.HalfSpinModel hQV b ρ' hρ' ε') :
+theorem halfSpinorBundleChargeConjEquiv_symm_mk_eq_mk_ofChargeConj (s : SpinCStructure F E 4)
+    {x : X} (q : s.chargeConj.P x) (φ : o.HalfSpinModel hQV b ρ' hρ' ε') :
     (s.halfSpinorBundleChargeConjEquiv o hQV b hρ hρ' j hj hε x).symm
         (AssociatedBundle.mk SpinC₄ q φ) =
       AssociatedBundle.mk SpinC₄ (s.ofChargeConj x q)

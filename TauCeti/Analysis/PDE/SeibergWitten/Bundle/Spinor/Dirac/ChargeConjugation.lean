@@ -143,7 +143,8 @@ def halfSpinorChargeConjSection (hε : starRingEnd ℂ ε = ε') :
       (Ψ := fun x ↦ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm)
       s.contMDiff_fiberwiseMap_ofChargeConj
       (Orientation.HalfSpinModel.contDiff_conjEquiv_symm hρ hρ' j hj hε)
-      (fun _ q φ ↦ s.halfSpinorBundleChargeConjEquiv_symm_mk_eq o hQ b hρ hρ' j hj hε q φ)
+      (fun _ q φ ↦
+        s.halfSpinorBundleChargeConjEquiv_symm_mk_eq_mk_ofChargeConj o hQ b hρ hρ' j hj hε q φ)
       contMDiff_id)
 
 /-- Charge conjugation of smooth spinors is taken pointwise. -/
