@@ -11,11 +11,10 @@ public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 import TauCeti.Analysis.Contour.Cycle.Grid
-import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
 import TauCeti.Topology.Instances.Matrix
-import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The contour solution of the Sylvester equation
@@ -42,7 +41,9 @@ For disjoint spectra a separating circle need not exist: every disc containing b
 and `1` also contains `0`. A cycle always exists. If its winding numbers are the constant
 integers `j` and `k` on the respective spectra, the normalized integral solves the equation
 with right hand side `(j - k) • C`. In particular, a common extra turn around both spectra
-does not affect the solution.
+does not affect the solution. The circle formula is the case `j = 1` and `k = 0`.
+The existence of a separating cycle applies to elements of two complex normed algebras
+with summable geometric series.
 
 ## Main results
 
@@ -91,116 +92,10 @@ private theorem sylvesterMap_inv_mul_mul_inv (A : Matrix m m ℂ) (B : Matrix n 
     Matrix.mul_one]
   abel
 
-omit [DecidableEq m] [DecidableEq n] in
-/-- The Sylvester map commutes with entrywise circle integrals. -/
-private theorem sylvesterMap_of_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
-    {H : ℂ → Matrix m n ℂ} {c : ℂ} {R : ℝ} (hH : ContinuousOn H (sphere c |R|)) :
-    sylvesterMap A B (of fun i j ↦ ∮ z in C(c, R), H z i j) =
-      of fun i j ↦ ∮ z in C(c, R), sylvesterMap A B (H z) i j := by
-  classical
-  have h₁ := TauCeti.of_circleIntegral_mul_mul A (1 : Matrix n n ℂ)
-    (TauCeti.circleIntegrable_apply hH)
-  have h₂ := TauCeti.of_circleIntegral_mul_mul (1 : Matrix m m ℂ) B
-    (TauCeti.circleIntegrable_apply hH)
-  simp only [Matrix.mul_one] at h₁
-  simp only [Matrix.one_mul] at h₂
-  simp only [sylvesterMap_apply]
-  rw [← h₁, ← h₂, ← TauCeti.of_circleIntegral_sub
-    (TauCeti.circleIntegrable_apply (continuousOn_const.matrix_mul hH))
-    (TauCeti.circleIntegrable_apply (hH.matrix_mul continuousOn_const))]
-
-/-- **The contour solution of the Sylvester equation.** If the spectrum of `A` lies inside a circle
-and that of `B` outside the closed disc, then `X = (2πi)⁻¹ ∮ (z I - A)⁻¹ C (z I - B)⁻¹ dz`, the
-integral over the circle being taken entry by entry, solves `A X - X B = C`. -/
-theorem sylvesterMap_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C : Matrix m n ℂ)
-    {c : ℂ} {R : ℝ} (hA : spectrum ℂ A ⊆ ball c R)
-    (hB : Disjoint (spectrum ℂ B) (closedBall c R)) :
-    sylvesterMap A B ((2 * π * I)⁻¹ • of fun i j ↦ ∮ z in C(c, R),
-      ((z • (1 : Matrix m m ℂ) - A)⁻¹ * C * (z • (1 : Matrix n n ℂ) - B)⁻¹) i j) = C := by
-  rcases isEmpty_or_nonempty m with hm | hm
-  · exact Subsingleton.elim _ _
-  obtain ⟨μ, hμ⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A
-  have hR := pos_of_mem_ball (hA hμ)
-  -- The circle passes through neither spectrum.
-  have hA' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A := fun z hz h ↦
-    sphere_abs_disjoint_ball.notMem_of_mem_left hz (hA h)
-  have hB' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ B := fun z hz h ↦
-    hB.notMem_of_mem_left h (sphere_abs_subset_closedBall hR.le hz)
-  set P : ℂ → Matrix m m ℂ := fun z ↦ (z • (1 : Matrix m m ℂ) - A)⁻¹
-  set Q : ℂ → Matrix n n ℂ := fun z ↦ (z • (1 : Matrix n n ℂ) - B)⁻¹
-  have hP : ContinuousOn P (sphere c |R|) := TauCeti.continuousOn_inv_smul_one_sub hA'
-  have hQ : ContinuousOn Q (sphere c |R|) := TauCeti.continuousOn_inv_smul_one_sub hB'
-  have hPC : ContinuousOn (fun z ↦ P z * C) (sphere c |R|) :=
-    hP.matrix_mul continuousOn_const
-  have hCQ : ContinuousOn (fun z ↦ C * Q z) (sphere c |R|) :=
-    continuousOn_const.matrix_mul hQ
-  have hH : ContinuousOn (fun z ↦ P z * C * Q z) (sphere c |R|) := hPC.matrix_mul hQ
-  -- Apply the Sylvester map under the integral sign.
-  have hmap : sylvesterMap A B (of fun i j ↦ ∮ z in C(c, R), (P z * C * Q z) i j) =
-      of fun i j ↦ ∮ z in C(c, R), (P z * C - C * Q z) i j := by
-    rw [sylvesterMap_of_circleIntegral A B hH]
-    ext i j
-    simp only [of_apply]
-    refine circleIntegral.integral_congr hR.le fun z hz ↦ ?_
-    rw [← abs_of_pos hR] at hz
-    exact congrFun₂ (sylvesterMap_inv_mul_mul_inv A B C (hA' z hz) (hB' z hz)) i j
-  -- The two integrals that remain are those of the resolvents of `A` and `B`.
-  have hintA : (of fun i j ↦ ∮ z in C(c, R), (P z * C) i j) = (2 * π * I) • C := by
-    have h := TauCeti.of_circleIntegral_mul_mul (1 : Matrix m m ℂ) C
-      (TauCeti.circleIntegrable_apply hP)
-    simpa only [Matrix.one_mul, TauCeti.of_circleIntegral_inv_smul_one_sub A hA, P,
-      Matrix.smul_mul] using h
-  have hintB : (of fun i j ↦ ∮ z in C(c, R), (C * Q z) i j) = 0 := by
-    have h := TauCeti.of_circleIntegral_mul_mul C (1 : Matrix n n ℂ)
-      (TauCeti.circleIntegrable_apply hQ)
-    simpa only [Matrix.mul_one, TauCeti.of_circleIntegral_inv_smul_one_sub_eq_zero B hR.le hB, Q,
-      Matrix.mul_zero] using h
-  rw [map_smul, hmap, TauCeti.of_circleIntegral_sub (TauCeti.circleIntegrable_apply hPC)
-    (TauCeti.circleIntegrable_apply hCQ), hintA, hintB, sub_zero,
-    inv_smul_smul₀ two_pi_I_ne_zero]
-
-/-- If the spectrum of `A` lies inside a circle and that of `B` outside the closed disc, the contour
-integral of `Matrix.sylvesterMap_circleIntegral` is the only solution of the Sylvester equation
-`A X - X B = C`. -/
-theorem sylvesterMap_eq_iff_eq_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
-    (C : Matrix m n ℂ) {c : ℂ} {R : ℝ} (hA : spectrum ℂ A ⊆ ball c R)
-    (hB : Disjoint (spectrum ℂ B) (closedBall c R)) {X : Matrix m n ℂ} :
-    sylvesterMap A B X = C ↔ X = (2 * π * I)⁻¹ • of fun i j ↦ ∮ z in C(c, R),
-      ((z • (1 : Matrix m m ℂ) - A)⁻¹ * C * (z • (1 : Matrix n n ℂ) - B)⁻¹) i j := by
-  have hinj := ((bijective_sylvesterMap_iff A B).2
-    (hB.symm.mono_left (hA.trans ball_subset_closedBall))).injective
-  rw [← hinj.eq_iff (a := X), sylvesterMap_circleIntegral A B C hA hB]
-
 section Cycle
 
 open TauCeti.Contour
 open scoped Matrix.Norms.L2Operator
-
-/-- Compare with an integer multiple of a cycle enclosing the spectrum once. -/
-private theorem integral_resolvent_of_windingNumber_eq_int
-    {E : Type*} [NormedRing E] [NormedAlgebra ℂ E] [CompleteSpace E] {a : E} {Γ : Cycle}
-    (hΓ : Γ.IsIn (resolventSet ℂ a)) {j : ℤ}
-    (hw : ∀ z ∈ spectrum ℂ a, Cycle.windingNumber z Γ = j) :
-    Cycle.integral (resolvent a) Γ = j • ((2 * π * I) • (1 : E)) := by
-  obtain ⟨Δ, hd, -, hδ⟩ := (spectrum.isCompact (𝕜 := ℂ) a).exists_cycle_windingNumber_eq_one
-    isOpen_univ (Set.subset_univ _)
-  have hd' : Δ.IsIn (resolventSet ℂ a) :=
-    hd.mono fun _ hz => spectrum.notMem_iff.mp hz.2
-  have hn : (Γ - j • Δ).IsNullHomologous (resolventSet ℂ a) := by
-    rw [Cycle.isNullHomologous_iff]
-    intro z hz
-    have h : z ∈ spectrum ℂ a := hz
-    rw [map_sub, map_zsmul, hw z h, hδ z h, zsmul_eq_mul, mul_one, sub_self]
-  have h := Cycle.homologyCauchyTheorem (isOpen_resolventSet ℂ a)
-    (hΓ.sub (hd'.zsmul j)) (spectrum.differentiableOn_resolvent a) hn
-  rwa [map_sub, map_zsmul, Cycle.integral_resolvent hd' hδ, sub_eq_zero] at h
-
-/-- A continuous linear map commutes with a cycle integral of a continuous integrand. -/
-private theorem map_cycleIntegral {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-    {Γ : Cycle} {f : ℂ → E} (hf : ContinuousOn f (Cycle.trace Γ)) (L : E →L[ℂ] F) :
-    L (Cycle.integral f Γ) = Cycle.integral (fun z => L (f z)) Γ :=
-  (Cycle.integral_comp_comm (fun _ h => Cycle.intervalIntegrable_of_mem_support hf h) L).symm
 
 /-- Moving the Sylvester map under the integral leaves a difference of resolvent integrals. -/
 private theorem sylvesterMap_integral_resolvent_mul_mul_resolvent
@@ -214,12 +109,15 @@ private theorem sylvesterMap_integral_resolvent_mul_mul_resolvent
     ha.matrix_mul continuousOn_const
   have hcb : ContinuousOn (fun z => C * resolvent B z) (Cycle.trace Γ) :=
     continuousOn_const.matrix_mul hb
-  change (sylvesterMap A B).toContinuousLinearMap _ =
-    (mulRightLinearMap m ℂ C).toContinuousLinearMap _ -
-    (mulLeftLinearMap n ℂ C).toContinuousLinearMap _
-  rw [map_cycleIntegral (hac.matrix_mul hb), map_cycleIntegral ha, map_cycleIntegral hb]
-  change Cycle.integral (fun z => sylvesterMap A B (resolvent A z * C * resolvent B z)) Γ =
-    Cycle.integral (fun z => resolvent A z * C) Γ - Cycle.integral (fun z => C * resolvent B z) Γ
+  have hs := Cycle.integral_comp_comm_of_continuousOn (hac.matrix_mul hb)
+    (sylvesterMap A B).toContinuousLinearMap
+  have hr := Cycle.integral_comp_comm_of_continuousOn ha
+    (mulRightLinearMap m ℂ C).toContinuousLinearMap
+  have hl := Cycle.integral_comp_comm_of_continuousOn hb
+    (mulLeftLinearMap n ℂ C).toContinuousLinearMap
+  simp only [LinearMap.coe_toContinuousLinearMap', mulRightLinearMap_apply,
+    mulLeftLinearMap_apply] at hs hr hl
+  rw [← hs, ← hr, ← hl]
   rw [← Cycle.integral_sub hac hcb]
   refine Cycle.integral_congr fun z hz => ?_
   have ha' : z ∉ spectrum ℂ A := spectrum.notMem_iff.mpr (Cycle.isIn_iff.mp hA hz)
@@ -238,10 +136,10 @@ theorem sylvesterMap_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C 
     sylvesterMap A B ((2 * π * I)⁻¹ •
       Cycle.integral (fun z => resolvent A z * C * resolvent B z) Γ) = (j - k) • C := by
   rw [map_smul, sylvesterMap_integral_resolvent_mul_mul_resolvent A B C hA hB,
-    integral_resolvent_of_windingNumber_eq_int hA hj,
-    integral_resolvent_of_windingNumber_eq_int hB hk, Matrix.smul_mul, Matrix.smul_mul,
-    Matrix.one_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, smul_sub,
-    smul_comm _ j, smul_comm _ k, inv_smul_smul₀ two_pi_I_ne_zero, sub_smul]
+    Cycle.integral_resolvent_of_windingNumber_eq_int hA hj,
+    Cycle.integral_resolvent_of_windingNumber_eq_int hB hk]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  rw [← sub_smul, smul_comm _ (j - k), inv_smul_smul₀ two_pi_I_ne_zero]
 
 /-- **Entrywise solution on a separating cycle.** The winding number on the spectrum of
 `A` need only exceed the one on the spectrum of `B` by one. The usual choice is `k = 0`. -/
@@ -262,7 +160,8 @@ theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n 
   have he : Cycle.integral (fun z => resolvent A z * C * resolvent B z) Γ =
       of fun i j => Cycle.integral (fun z => (resolvent A z * C * resolvent B z) i j) Γ := by
     ext i j
-    exact map_cycleIntegral hc (entryLinearMap ℂ ℂ i j).toContinuousLinearMap
+    simpa only [coe_entryContinuousLinearMap, of_apply] using
+      (Cycle.integral_comp_comm_of_continuousOn hc (entryContinuousLinearMap ℂ ℂ i j)).symm
   have hs := sylvesterMap_cycleIntegral A B C hA hB (j := k + 1)
     (fun z hz => by rw [ha z hz, Int.cast_add, Int.cast_one]) hb
   rw [add_sub_cancel_left, one_smul] at hs
@@ -271,7 +170,9 @@ theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n 
 /-- **Existence of a separating cycle.** Disjoint spectra can always be separated by a
 cycle with winding numbers one and zero, even if neither spectrum fits inside a disc
 avoiding the other. -/
-theorem exists_separating_cycle_of_disjoint_spectrum {A : Matrix m m ℂ} {B : Matrix n n ℂ}
+theorem exists_separating_cycle_of_disjoint_spectrum {E F : Type*}
+    [NormedRing E] [NormedAlgebra ℂ E] [HasSummableGeomSeries E]
+    [NormedRing F] [NormedAlgebra ℂ F] [HasSummableGeomSeries F] {A : E} {B : F}
     (h : Disjoint (spectrum ℂ A) (spectrum ℂ B)) :
     ∃ Γ : Cycle, Γ.IsIn (resolventSet ℂ A) ∧ Γ.IsIn (resolventSet ℂ B) ∧
       (∀ z ∈ spectrum ℂ A, Cycle.windingNumber z Γ = 1) ∧
@@ -282,6 +183,46 @@ theorem exists_separating_cycle_of_disjoint_spectrum {A : Matrix m m ℂ} {B : M
     (isOpen_resolventSet ℂ B) hs
   exact ⟨Γ, hi.mono (fun _ hz => spectrum.notMem_iff.mp hz.2), hi.mono Set.sdiff_subset, hw,
     fun z hz => Cycle.isNullHomologous_iff.mp hn z hz⟩
+
+/-- If the spectrum of `A` lies inside a circle and that of `B` outside the closed disc, the
+entrywise contour integral is the unique solution of the Sylvester equation
+`A X - X B = C`. -/
+theorem sylvesterMap_eq_iff_eq_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
+    (C : Matrix m n ℂ) {c : ℂ} {R : ℝ} (hA : spectrum ℂ A ⊆ ball c R)
+    (hB : Disjoint (spectrum ℂ B) (closedBall c R)) {X : Matrix m n ℂ} :
+    sylvesterMap A B X = C ↔ X = (2 * π * I)⁻¹ • of fun i j ↦ ∮ z in C(c, R),
+      ((z • (1 : Matrix m m ℂ) - A)⁻¹ * C * (z • (1 : Matrix n n ℂ) - B)⁻¹) i j := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  obtain ⟨μ, hμ⟩ := spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ A
+  have hR := pos_of_mem_ball (hA hμ)
+  have ha : (circleCycle c R).IsIn (resolventSet ℂ A) := by
+    rw [Cycle.isIn_circleCycle_iff hR.le]
+    exact fun z hz ↦ spectrum.notMem_iff.mp fun h ↦
+      (mem_ball.mp (hA h)).ne (mem_sphere.mp hz)
+  have hb : (circleCycle c R).IsIn (resolventSet ℂ B) := by
+    rw [Cycle.isIn_circleCycle_iff hR.le]
+    exact fun z hz ↦ spectrum.notMem_iff.mp fun h ↦
+      hB.notMem_of_mem_left h (sphere_subset_closedBall hz)
+  have hw : ∀ z ∈ spectrum ℂ B, Cycle.windingNumber z (circleCycle c R) = 0 :=
+    fun z hz ↦ Cycle.windingNumber_circleCycle_eq_zero_of_lt_dist hR.le
+      (lt_of_not_ge fun hle ↦ hB.notMem_of_mem_left hz (mem_closedBall.mpr hle))
+  have hs := sylvesterMap_eq_iff_eq_cycleIntegral A B C ha hb (X := X) (k := 0)
+    (fun z hz ↦ by
+      rw [Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (hA hz), Int.cast_zero, zero_add])
+    (by simpa only [Int.cast_zero] using hw)
+  simpa only [Cycle.integral_circleCycle, resolvent, Algebra.algebraMap_eq_smul_one,
+    nonsing_inv_eq_ringInverse] using hs
+
+/-- **The contour solution of the Sylvester equation.** If the spectrum of `A` lies inside a circle
+and that of `B` outside the closed disc, then `X = (2πi)⁻¹ ∮ (z I - A)⁻¹ C (z I - B)⁻¹ dz`, the
+integral over the circle being taken entry by entry, solves `A X - X B = C`. -/
+theorem sylvesterMap_circleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C : Matrix m n ℂ)
+    {c : ℂ} {R : ℝ} (hA : spectrum ℂ A ⊆ ball c R)
+    (hB : Disjoint (spectrum ℂ B) (closedBall c R)) :
+    sylvesterMap A B ((2 * π * I)⁻¹ • of fun i j ↦ ∮ z in C(c, R),
+      ((z • (1 : Matrix m m ℂ) - A)⁻¹ * C * (z • (1 : Matrix n n ℂ) - B)⁻¹) i j) = C :=
+  (sylvesterMap_eq_iff_eq_circleIntegral A B C hA hB).mpr rfl
 
 end Cycle
 

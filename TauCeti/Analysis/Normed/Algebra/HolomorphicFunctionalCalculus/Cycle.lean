@@ -43,6 +43,8 @@ No normalization `‖1‖ = 1` of the norm is assumed.
 * `TauCeti.Contour.Cycle.integral_smul_resolvent_eq_of_windingNumber_eq`: independence of the
   cycle.
 * `TauCeti.Contour.Cycle.integral_resolvent`: `∫_Γ (z1 - a)⁻¹ dz = 2πi · 1`.
+* `TauCeti.Contour.Cycle.integral_resolvent_of_windingNumber_eq_int`: a constant integer
+  winding number multiplies the resolvent integral by that integer.
 * `TauCeti.Contour.Cycle.integral_pow_smul_resolvent`: `∫_Γ zⁿ (z1 - a)⁻¹ dz = 2πi · aⁿ`.
 * `TauCeti.Contour.Cycle.integral_eval_smul_resolvent`: `∫_Γ p(z) (z1 - a)⁻¹ dz = 2πi · p(a)`.
 * `TauCeti.circleIntegral_pow_smul_resolvent` and
@@ -158,6 +160,26 @@ theorem integral_resolvent (hΓ : IsIn Γ (resolventSet ℂ a))
         refine mul_le_of_le_one_right hε.le ((div_le_one hc).mpr ?_)
         rw [hc_def]
         linarith
+
+/-- If a cycle avoids the spectrum of `a` and has constant winding number `j : ℤ` there,
+the integral of the resolvent is `j • ((2 * π * I) • 1)`. -/
+theorem integral_resolvent_of_windingNumber_eq_int (hΓ : IsIn Γ (resolventSet ℂ a))
+    {j : ℤ} (hw : ∀ z ∈ spectrum ℂ a, windingNumber z Γ = j) :
+    integral (resolvent a) Γ = j • ((2 * π * I) • (1 : A)) := by
+  obtain ⟨R, -, hR⟩ := (spectrum.isCompact (𝕜 := ℂ) a).isBounded.subset_ball_lt 0 0
+  let Δ := circleCycle 0 R
+  have hd : IsIn Δ (resolventSet ℂ a) := by
+    rw [isIn_iff, show Δ = circleCycle 0 R from rfl, trace_circleCycle]
+    exact spectrum.sphere_subset_resolventSet hR (le_abs_self R)
+  have hδ : ∀ z ∈ spectrum ℂ a, windingNumber z Δ = 1 :=
+    fun _ hz ↦ windingNumber_circleCycle_eq_one_of_dist_lt (hR hz)
+  have hs : resolventSet ℂ a ⊆ univ \ spectrum ℂ a :=
+    fun _ hz ↦ ⟨trivial, spectrum.notMem_iff.mpr hz⟩
+  have he := integral_smul_resolvent_eq_of_windingNumber_eq (a := a) isOpen_univ
+    (f := fun _ ↦ 1) (differentiableOn_const _) (hΓ.mono hs) ((hd.mono hs).zsmul j)
+    (isNullHomologous_univ _) (isNullHomologous_univ _) (fun z hz ↦ by
+      rw [hw z hz, map_zsmul, hδ z hz, zsmul_eq_mul, mul_one])
+  simpa only [one_smul, map_zsmul, integral_resolvent hd hδ] using he
 
 /-- **The resolvent integral of a power.** If a cycle `Γ` avoids the spectrum of `a` and winds
 once around each of its points, then `∫_Γ zⁿ (z1 - a)⁻¹ dz = 2πi · aⁿ`. -/

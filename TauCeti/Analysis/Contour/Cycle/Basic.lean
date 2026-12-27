@@ -50,6 +50,8 @@ contribution to every additive invariant.
   over a cycle is `0`.
 * `TauCeti.Contour.Cycle.integral_comp_comm`: continuous linear maps commute with the integral
   of a vector-valued function over a cycle, when its contour integrand is integrable.
+* `TauCeti.Contour.Cycle.integral_comp_comm_of_continuousOn`: the same commutation rule
+  for integrands continuous on the trace.
 * `TauCeti.Contour.Cycle.integral_congr`, `TauCeti.Contour.Cycle.integral_add`,
   `TauCeti.Contour.Cycle.integral_sub`, `TauCeti.Contour.Cycle.integral_finsetSum`,
   `TauCeti.Contour.Cycle.integral_smul`: the integral depends only on the integrand on the trace,
@@ -443,6 +445,15 @@ theorem integral_comp_comm {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ
   refine Finset.sum_congr rfl fun γ hγ ↦ ?_
   rw [map_zsmul, ← L.intervalIntegral_comp_comm (hf γ hγ)]
   simp only [map_smul]
+
+/-- Continuous linear maps commute with the cycle integral of a function continuous
+on the trace of the cycle. -/
+theorem integral_comp_comm_of_continuousOn {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [CompleteSpace F] {f : ℂ → E} {Γ : Cycle} (hf : ContinuousOn f (trace Γ))
+    (L : E →L[ℂ] F) :
+    integral (fun z ↦ L (f z)) Γ = L (integral f Γ) :=
+  integral_comp_comm (fun _ h ↦ intervalIntegrable_of_mem_support hf h) L
 
 /-- The integral over a cycle only depends on the integrand on the trace of the cycle. -/
 theorem integral_congr {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
