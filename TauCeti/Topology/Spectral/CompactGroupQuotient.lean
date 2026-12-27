@@ -17,17 +17,18 @@ import TauCeti.Topology.Spectral.Limits.Basic
 # Orbit spaces of spectral spaces under compact groups
 
 Let a compact topological group `G` act jointly continuously on a spectral space `X`. Then the orbit
-space is spectral, and the orbit map is generalizing. More generally, if `X` is locally spectral and
-quasiseparated, then so is the orbit space. This applies in particular to profinite `G`.
+space is spectral. More generally, if `X` is locally spectral and quasiseparated, then so is the
+orbit space. This applies in particular to profinite `G`.
 
 The main point is that the action stays jointly continuous for the constructible topology of `X`,
 because by compactness `g⁻¹ • U` stays inside `g₀⁻¹ • U` for `g` near `g₀`, for every compact open
-`U ⊆ X`. When `X` is
-spectral, this topology is compact and Hausdorff, so the orbit relation is pro-constructible. The
-locally spectral case follows, since every compact open set lies in a `G`-stable one.
+`U ⊆ X`. When `X` is spectral, this topology is compact and Hausdorff, so the orbit relation is
+pro-constructible. The locally spectral case follows, since every compact open set lies in a
+`G`-stable one.
 
 For any continuous action of a compact group the orbit map is proper
-(`MulAction.isProperMap_quotientMk_of_compactSpace`), hence spectral (`IsProperMap.isSpectralMap`).
+(`MulAction.isProperMap_quotientMk_of_compactSpace`), hence spectral (`IsProperMap.isSpectralMap`),
+and generalizing (`MulAction.generalizingMap_quotientMk_of_compactSpace`).
 The `G`-stable compact open subsets of `X` are the inverse images of compact open subsets of the
 orbit space (`IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_eq`).
 
@@ -41,7 +42,6 @@ orbit space (`IsOpen.existsUnique_isOpen_isCompact_preimage_quotientMk_orbitRel_
   `TauCeti.isLocallySpectralSpace_quotient_orbitRel_of_compactSpace`,
   `TauCeti.quasiSeparatedSpace_quotient_orbitRel_of_compactSpace`: the versions for a
   quasiseparated locally spectral space `X`.
-* `TauCeti.generalizingMap_quotientMk_orbitRel_of_compactSpace`: the orbit map is generalizing.
 
 ## References
 
@@ -88,14 +88,6 @@ theorem continuous_smul_withConstructibleTopology [PrespectralSpace X] :
   · exact (isClopen_setOf_smul_ofTopology_mem hUo hUc).isOpen
   · exact isClosed_compl_iff.1 (isClopen_setOf_smul_ofTopology_mem hUcl.isOpen_compl hUc).isClosed
 
-variable (G X) in
-omit [TopologicalSpace G] [ContinuousInv G] [ContinuousSMul G X] in
-/-- The first projection from the graph of the orbit relation is open. -/
-private theorem isOpenMap_fst_orbitRel [ContinuousConstSMul G X] :
-    IsOpenMap fun q : {q : X × X // MulAction.orbitRel G X q.1 q.2} ↦ q.val.1 :=
-  (MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
-    MulAction.isOpenQuotientMap_quotientMk.isOpenMap
-
 variable [CompactSpace G]
 
 section SpectralSpace
@@ -132,7 +124,8 @@ theorem isProConstructible_orbitRel :
 spectral. -/
 theorem spectralSpace_quotient_orbitRel :
     SpectralSpace (Quotient (MulAction.orbitRel G X)) :=
-  spectralSpace_quotient_of_isOpenMap (isProConstructible_orbitRel G X) (isOpenMap_fst_orbitRel G X)
+  spectralSpace_quotient_of_isOpenMap (isProConstructible_orbitRel G X)
+    (MulAction.isOpenMap_fst_orbitRel G X)
 
 end SpectralSpace
 
@@ -180,22 +173,14 @@ a compact group is locally spectral. -/
 theorem isLocallySpectralSpace_quotient_orbitRel_of_compactSpace (hX : IsLocallySpectralSpace X) :
     IsLocallySpectralSpace (Quotient (MulAction.orbitRel G X)) :=
   isLocallySpectralSpace_quotient_of_isOpenMap hX
-    (isLocallyProConstructible_orbitRel_of_compactSpace G hX) (isOpenMap_fst_orbitRel G X)
+    (isLocallyProConstructible_orbitRel_of_compactSpace G hX) (MulAction.isOpenMap_fst_orbitRel G X)
 
 /-- The orbit space of a quasiseparated locally spectral space under a jointly continuous action of
 a compact group is quasiseparated. -/
 theorem quasiSeparatedSpace_quotient_orbitRel_of_compactSpace (hX : IsLocallySpectralSpace X) :
     QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) :=
   quasiSeparatedSpace_quotient_of_isOpenMap hX
-    (isLocallyProConstructible_orbitRel_of_compactSpace G hX) (isOpenMap_fst_orbitRel G X)
-
-/-- The orbit map of a quasiseparated locally spectral space under a jointly continuous action of a
-compact group is generalizing. -/
-theorem generalizingMap_quotientMk_orbitRel_of_compactSpace (hX : IsLocallySpectralSpace X) :
-    GeneralizingMap (Quotient.mk (MulAction.orbitRel G X)) :=
-  have hR := isLocallyProConstructible_orbitRel_of_compactSpace G hX
-  generalizingMap_quotientMk hX hR
-    (generalizingMap_fst_of_isOpenMap hX hR (isOpenMap_fst_orbitRel G X))
+    (isLocallyProConstructible_orbitRel_of_compactSpace G hX) (MulAction.isOpenMap_fst_orbitRel G X)
 
 end IsLocallySpectralSpace
 
