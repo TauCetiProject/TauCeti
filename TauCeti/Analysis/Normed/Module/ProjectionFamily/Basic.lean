@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.Normed.Group.InfiniteSum
-public import TauCeti.Analysis.Normed.Operator.Dense
+public import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Unconditional decompositions by projections

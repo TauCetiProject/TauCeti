@@ -36,6 +36,8 @@ translation, so the transversal is a closed fundamental domain of a free profini
 * `MonoidHom.exists_continuous_section_of_surjective` and its additive form
   `AddMonoidHom.exists_continuous_section_of_surjective`: a continuous surjective homomorphism
   from a profinite group onto a Hausdorff group has a normalized continuous section.
+* `TauCeti.exists_continuous_leftCosetFactorization`: the left-coset form, `g = r g * w g` with
+  `w g ∈ H` and `r g` depending only on the left coset `g * H`.
 * `TauCeti.exists_continuous_rightCosetFactorization`: the right-coset form, `g = w g * r g` with
   `w g ∈ H` and `r g` depending only on the right coset `H * g`, both continuous, and normalized
   by `w 1 = 1`.
@@ -138,6 +140,24 @@ theorem exists_continuous_rightCosetFactorization [CompactSpace G] [TotallyDisco
       (∀ (h : H) (g : G), r ((h : G) * g) = r g) ∧ w 1 = 1 := by
   obtain ⟨s, hs_cont, hs_sec, -⟩ := exists_continuous_section H hH
   exact H.exists_continuous_rightCosetFactorization_of_section s hs_cont hs_sec
+
+/-- **The left-coset factorization** of a profinite group along a closed subgroup `H`: there are
+continuous maps `w : G → H` and `r : G → G` with `g = r g * w g`, where `r g` depends only on the
+left coset `g * H`, `w` is right `H`-equivariant, and `w 1 = 1`. -/
+theorem exists_continuous_leftCosetFactorization [CompactSpace G] [TotallyDisconnectedSpace G]
+    (H : Subgroup G) (hH : IsClosed (H : Set G)) :
+    ∃ (w : G → H) (r : G → G), Continuous w ∧ Continuous r ∧
+      (∀ g : G, r g * (w g : G) = g) ∧
+      (∀ (g : G) (h : H), w (g * (h : G)) = w g * h) ∧
+      (∀ (g : G) (h : H), r (g * (h : G)) = r g) ∧ w 1 = 1 := by
+  obtain ⟨w, r, hwc, hrc, hmul, hw, hr, hw1⟩ := exists_continuous_rightCosetFactorization H hH
+  refine ⟨fun g ↦ (w g⁻¹)⁻¹, fun g ↦ (r g⁻¹)⁻¹, (hwc.comp continuous_inv).inv,
+    (hrc.comp continuous_inv).inv, fun g ↦ ?_, fun g h ↦ ?_, fun g h ↦ ?_, by simp [hw1]⟩
+  · rw [Subgroup.coe_inv, ← mul_inv_rev, hmul, inv_inv]
+  · dsimp only
+    rw [mul_inv_rev, ← Subgroup.coe_inv, hw, mul_inv_rev, inv_inv]
+  · dsimp only
+    rw [mul_inv_rev, ← Subgroup.coe_inv, hr]
 
 /-- **Continuous sections of surjections of profinite groups** (Neukirch-Schmidt-Wingberg,
 Chapter I, §1, Exercise 4). A continuous surjective homomorphism `f` from a profinite group onto a

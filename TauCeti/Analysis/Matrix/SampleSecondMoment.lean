@@ -39,6 +39,8 @@ entry by entry.
   `Matrix.posSemidef_sampleCovariance` give Hermitian and positive semidefinite.
 * `Matrix.re_trace_sampleCovariance`: its real trace is the column-normalized sum of squared
   entry norms.
+* `Matrix.trace_sampleCovariance_mul`: the trace of `S M`, for the sample covariance `S` and any
+  matrix `M`, is the average over the columns `xₖ` of the quadratic forms `xₖᴴ M xₖ`.
 * `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
   of the sample covariance for an eigenvalue `μ > 0` gives a unit eigenvector `f` of the companion
   `Xᴴ X / n` with `X f = √(n μ) e`.
@@ -164,6 +166,17 @@ theorem sampleCovariance_eq_sampleSecondMoment (X : Matrix p n 𝕜) :
     sampleCovariance X = TauCeti.sampleSecondMoment (fun k i ↦ X i k) := by
   ext i j
   simp [TauCeti.finiteMean_eq_inv_smul_sum, RCLike.real_smul_eq_coe_mul]
+
+/-- The trace of `S M`, where `S` is the sample covariance of `X`, is the average over the columns
+`xₖ` of `X` of the quadratic forms `xₖᴴ M xₖ`. -/
+theorem trace_sampleCovariance_mul [Fintype p] (X : Matrix p n 𝕜) (M : Matrix p p 𝕜) :
+    (sampleCovariance X * M).trace =
+      ∑ k, (Fintype.card n : 𝕜)⁻¹ * (star (X.col k) ⬝ᵥ (M *ᵥ X.col k)) := by
+  rw [sampleCovariance_eq_sampleSecondMoment, TauCeti.sampleSecondMoment_def,
+    TauCeti.finiteMean_eq_inv_smul_sum, smul_mul_assoc, trace_smul, Finset.sum_mul, trace_sum,
+    smul_eq_mul, Finset.mul_sum]
+  simp only [col_apply', vecMulVec_mul, trace_vecMulVec, dotProduct_comm (fun i ↦ X i _),
+    ← dotProduct_mulVec]
 
 /-- The sample covariance matrix is Hermitian. -/
 theorem isHermitian_sampleCovariance (X : Matrix p n 𝕜) : (sampleCovariance X).IsHermitian := by
