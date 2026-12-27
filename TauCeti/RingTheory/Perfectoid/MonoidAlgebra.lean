@@ -15,10 +15,10 @@ import TauCeti.RingTheory.Ideal.Quotient.MonoidAlgebra
 # Perfected Tate algebras are perfectoid
 
 Let `R` be a perfectoid Tate ring, `R⁺` a ring of integral elements of `R`, and `ϖ ∈ R⁺` a
-pseudouniformiser of `R` with `ϖ ^ p ∣ p` in `R⁺`. Let `M` be an additive commutative monoid on
-which multiplication by `p` is bijective, and let `A₀` be the `ϖ`-adic completion of the monoid
-algebra `R⁺[M]`. Then `A₀[1/ϖ]`, with the topology whose neighbourhoods of zero have basis
-`ϖⁿ A₀`, is a perfectoid Tate ring.
+unit of `R` with `ϖ ^ p ∣ p` in `R⁺`, for example a pseudouniformiser. Let `M` be an additive
+commutative monoid on which multiplication by `p` is bijective, and let `A₀` be the `ϖ`-adic
+completion of the monoid algebra `R⁺[M]`. Then `A₀[1/ϖ]`, with the topology whose neighbourhoods of
+zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring.
 
 For `R⁺ = R°` and `M` the finitely supported functions from a set `Σ` to `ℤ[1/p]_{≥0}`, the ring
 `A₀[1/ϖ]` is the perfected Tate algebra `R⟨T_s^{1/p^∞} : s ∈ Σ⟩`. For functions with values in
@@ -52,13 +52,13 @@ variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [UniformSpace R]
   [IsPerfectoidTateRing p R] {Rplus : Subring R} {ϖ : Rplus}
 
 /-- **Perfected monoid algebras over a perfectoid Tate ring.** Let `R⁺` be a ring of integral
-elements of a perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a pseudouniformiser of `R` with
+elements of a perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a unit of `R` with
 `ϖ ^ p ∣ p` in `R⁺`, and let `M` be an additive commutative monoid on which multiplication by `p`
 is bijective. Let `A₀` be the `ϖ`-adic completion of `R⁺[M]`. Then `A = A₀[1/ϖ]`, with the
 topology whose neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring. -/
 theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra
     (hplus : IsRingOfIntegralElements Rplus)
-    (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
+    (hϖ : IsUnit (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
     {M : Type*} [AddCommMonoid M] (hM : Function.Bijective fun m : M ↦ p • m)
     {π : AddMonoidAlgebra Rplus M} (hπ : algebraMap Rplus (AddMonoidAlgebra Rplus M) ϖ = π)
     {A : Type*} [CommRing A] [Algebra (AdicCompletion (span {π}) (AddMonoidAlgebra Rplus M)) A]
@@ -71,7 +71,7 @@ theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra
     ∃ (_ : IsTateRing A) (_ : CompleteSpace A) (_ : T2Space A), IsPerfectoidTateRing p A := by
   have hreg : π ∈ (AddMonoidAlgebra Rplus M)⁰ := by
     have hϖ' : ϖ ∈ Rplus⁰ := mem_nonZeroDivisors_of_injective (f := Rplus.subtype)
-      Rplus.subtype_injective hϖ.isUnit.mem_nonZeroDivisors
+      Rplus.subtype_injective hϖ.mem_nonZeroDivisors
     rw [← isRegular_iff_mem_nonZeroDivisors] at hϖ' ⊢
     simpa [← hπ] using hϖ'
   have hdvd₁ : π ^ p ∣ (p : AddMonoidAlgebra Rplus M) := by
@@ -84,14 +84,14 @@ theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra
   exact isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow h hdvd₁ hreg hbij₁
 
 /-- **Perfected Tate algebras are perfectoid.** Let `R⁺` be a ring of integral elements of a
-perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a pseudouniformiser of `R` with `ϖ ^ p ∣ p` in `R⁺`, and
+perfectoid Tate ring `R`, let `ϖ ∈ R⁺` be a unit of `R` with `ϖ ^ p ∣ p` in `R⁺`, and
 let `N` be an additive commutative monoid on which multiplication by `p` is bijective. Let `A₀` be
 the `ϖ`-adic completion of the monoid algebra over `R⁺` of the finitely supported functions
 `Σ → N`, for a set `Σ` which can be infinite. Then `A = A₀[1/ϖ]`, with the topology whose
 neighbourhoods of zero have basis `ϖⁿ A₀`, is a perfectoid Tate ring. -/
 theorem isPerfectoidTateRing_away_adicCompletion_addMonoidAlgebra_finsupp
     (hplus : IsRingOfIntegralElements Rplus)
-    (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
+    (hϖ : IsUnit (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
     {S N : Type*} [AddCommMonoid N] (hN : Function.Bijective fun a : N ↦ p • a)
     {π : AddMonoidAlgebra Rplus (S →₀ N)}
     (hπ : algebraMap Rplus (AddMonoidAlgebra Rplus (S →₀ N)) ϖ = π)
