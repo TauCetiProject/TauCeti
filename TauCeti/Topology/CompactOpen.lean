@@ -36,7 +36,7 @@ closed range of `g`, a condition closed under pointwise limits. Dually, when `X`
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
 Postcomposition with homotopic maps `X → Y` gives homotopic maps `C(B, X) → C(B, Y)`
-(`ContinuousMap.Homotopy.postcomp`, `ContinuousMap.Homotopic.postcomp`).
+(`ContinuousMap.Homotopy.compLeftContinuousMap`, `ContinuousMap.Homotopic.compLeftContinuousMap`).
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
@@ -238,7 +238,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f g : C(X, Y)}
 /-- **Postcomposition with homotopic maps.** A homotopy `H` from `f` to `g` induces the homotopy
 `(t, k) ↦ H (t, ·) ∘ k` between postcomposition with `f` and postcomposition with `g` on the mapping
 space `C(B, X)`. -/
-def postcomp (H : f.Homotopy g) (B : Type*) [TopologicalSpace B] :
+def compLeftContinuousMap (H : f.Homotopy g) (B : Type*) [TopologicalSpace B] :
     Homotopy (⟨f.comp, f.continuous_postcomp⟩ : C(C(B, X), C(B, Y)))
       ⟨g.comp, g.continuous_postcomp⟩ where
   toFun p := H.toContinuousMap.comp ((const B p.1).prodMk p.2)
@@ -246,17 +246,17 @@ def postcomp (H : f.Homotopy g) (B : Type*) [TopologicalSpace B] :
   map_zero_left k := by ext; simp
   map_one_left k := by ext; simp
 
-/-- At time `t`, the homotopy `H.postcomp B` sends `k` to `b ↦ H (t, k b)`. -/
+/-- At time `t`, the homotopy `H.compLeftContinuousMap B` sends `k` to `b ↦ H (t, k b)`. -/
 @[simp]
-theorem postcomp_apply_apply (H : f.Homotopy g) {B : Type*} [TopologicalSpace B]
-    (t : unitInterval) (k : C(B, X)) (b : B) : H.postcomp B (t, k) b = H (t, k b) :=
+theorem compLeftContinuousMap_apply_apply (H : f.Homotopy g) {B : Type*} [TopologicalSpace B]
+    (t : unitInterval) (k : C(B, X)) (b : B) : H.compLeftContinuousMap B (t, k) b = H (t, k b) :=
   (rfl)
 
 end ContinuousMap.Homotopy
 
 /-- Postcomposition with homotopic maps gives homotopic maps of mapping spaces. -/
-theorem ContinuousMap.Homotopic.postcomp {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    {f g : C(X, Y)} (h : f.Homotopic g) (B : Type*) [TopologicalSpace B] :
+theorem ContinuousMap.Homotopic.compLeftContinuousMap {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f g : C(X, Y)} (h : f.Homotopic g) (B : Type*) [TopologicalSpace B] :
     Homotopic (⟨f.comp, f.continuous_postcomp⟩ : C(C(B, X), C(B, Y)))
       ⟨g.comp, g.continuous_postcomp⟩ :=
-  h.map fun H ↦ H.postcomp B
+  h.map fun H ↦ H.compLeftContinuousMap B

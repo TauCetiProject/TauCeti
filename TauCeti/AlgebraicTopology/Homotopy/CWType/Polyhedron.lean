@@ -375,15 +375,18 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
   let F : Face L.toPreAbstractSimplicialComplex →o
       Face (⊤ : AbstractSimplicialComplex κ).toPreAbstractSimplicialComplex :=
     ⟨fun s ↦ ⟨s.val, (le_top : L ≤ ⊤) s.property⟩, fun _ _ h ↦ h⟩
-  have hF : faceSimplex j ψ = (faceSimplex j ψ').comp F :=
+  have hF : faceSimplex j ψ = (faceSimplex j ψ').comp F := by
+    ext1
+    funext s
     -- Both simplices are labelled by `s.val.image j`, so only the maps are to be compared.
-    OrderHom.ext _ _ (funext fun s ↦ congrArg (LabelledSimplex.mk (s.val.image j) _)
-      (ContinuousMap.ext fun x ↦ (faceSimplex_map_apply j ψ s x).trans <|
-        (congrFun hψ' _).symm.trans <| Eq.trans (congrArg ψ' (Subtype.ext (by
-          rw [AbstractSimplicialComplex.realizationMap_val]
-          exact (faceInclusion_val L s _).trans
-            (faceInclusion_val ⊤ (F s) (StandardSimplex.comap (f := j) x)).symm)))
-          (faceSimplex_map_apply j ψ' (F s) x).symm))
+    refine congrArg (LabelledSimplex.mk (s.val.image j) _) (ContinuousMap.ext fun x ↦ ?_)
+    refine (faceSimplex_map_apply j ψ s x).trans <|
+      Eq.trans ?_ (faceSimplex_map_apply j ψ' (F s) x).symm
+    rw [← hψ', Function.comp_apply]
+    congr 1
+    apply Subtype.ext
+    rw [AbstractSimplicialComplex.realizationMap_val, faceInclusion_val]
+    exact (faceInclusion_val ⊤ (F s) (StandardSimplex.comap (f := j) x)).symm
   have : ContractibleSpace (Sd (⊤ : AbstractSimplicialComplex κ)) := by
     have v : κ := Classical.arbitrary κ
     have := contractibleSpace_realization_of_isCone

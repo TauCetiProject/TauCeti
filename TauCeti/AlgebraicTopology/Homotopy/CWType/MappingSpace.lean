@@ -54,7 +54,7 @@ private theorem exists_realization_homotopic_id (X : Type u) (Y : Type v) [Topol
   let I : C(C(X, Y), C(X, U)) := ⟨i.comp, i.continuous_postcomp⟩
   let R : C(C(X, U), C(X, Y)) := ⟨r.comp, r.continuous_postcomp⟩
   have hRI : (R.comp I).Homotopic (.id C(X, Y)) := by
-    convert h.postcomp X using 1 <;> ext <;> simp [R, I]
+    convert h.compLeftContinuousMap X using 1 <;> ext <;> simp [R, I]
   obtain ⟨κ, K, u, v, huv⟩ := (isOpenEmbedding_postcomp (X := X) ⟨_, continuous_subtypeVal⟩
     hU.isOpenEmbedding_subtypeVal).exists_realization_homotopic_id
   exact ⟨κ, K, u.comp I, R.comp v, hRI.comp_comp_comp_homotopic_id huv⟩
