@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierst
 import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # The universal marking of a Weierstrass curve
@@ -39,69 +40,61 @@ universe u
 
 namespace TauCeti.MuMarkedWeierstrassCurve
 
-variable {A B D : Type u} [CommRing A] [CommRing B] [CommRing D] {M : ℕ} [NeZero M]
+variable {A : Type u} [CommRing A] {M : ℕ} [NeZero M] (W : WeierstrassCurve A) [W.IsElliptic]
 
--- An elliptic Weierstrass curve `V` over an `A`-algebra as an object of `Ell/Spec A`.
-private noncomputable abbrev algObj (φ : A →+* B) (V : WeierstrassCurve B) [V.IsElliptic] :
-    EllObj (Spec (.of A)) :=
-  ⟨_, Spec.map (CommRingCat.ofHom φ), V.toEllipticCurveGeom⟩
+section Algebra
 
-variable (W : WeierstrassCurve A) [W.IsElliptic]
+variable {B D : Type u} [CommRing B] [Algebra A B] [CommRing D] [Algebra A D]
 
--- The base change of `W` along `φ`, as an arrow of `Ell/Spec A`.
-private noncomputable abbrev algObjHom (φ : A →+* B) : algObj φ (W.map φ) ⟶ W.toEllObj where
-  base := Spec.map (CommRingCat.ofHom φ)
-  base_structureMap := Category.comp_id _
-  total := _
-  isPullback := W.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ
-  zero_total := W.zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ
+-- The base change of `W` to an `A`-algebra `B`, as an arrow of `Ell/Spec A`.
+variable (B) in
+private noncomputable abbrev baseChangeHom :
+    (W.map (algebraMap A B)).toEllObjOver A ⟶ W.toEllObjOver A :=
+  toEllObjOverMap (Algebra.ofId A B)
+    (show W.map (algebraMap A B) = W.map (Algebra.ofId A B : A →+* B) from rfl)
 
--- The base change along `χ : B →+* D` of a marked curve over `B` with underlying curve `W.map φ` is
--- its pullback along any arrow over `W`, and over `Spec χ`, from the base change of `W` to `D`.
-private theorem map_mk_eq_pullback {φ : A →+* B} {χ : B →+* D}
-    {α : (mu (Spec (.of B)) M).X ⟶ ((W.map φ).toEllipticCurveGeom.torsion M).X} [IsMonHom α]
-    [IsClosedImmersion α.left] (k : algObj (χ.comp φ) (W.map (χ.comp φ)) ⟶ algObj φ (W.map φ))
-    (hk : k.base = Spec.map (CommRingCat.ofHom χ))
-    (h : k ≫ algObjHom W φ = algObjHom W (χ.comp φ)) :
-    (⟨W.map φ, α⟩ : MuMarkedWeierstrassCurve B M).map χ =
-      (⟨W.map φ, α⟩ : MuMarkedWeierstrassCurve B M).pullback (W.map (χ.comp φ)) k.isPullback
-        k.zero_total := by
-  have h' := congrArg EllObj.Hom.total h
-  rw [EllObj.comp_total] at h'
-  have h2 := k.isPullback.w
+-- The base change along `χ : B →ₐ[A] D` of a marked curve over `B` whose underlying curve is the
+-- base change of `W` is its pullback along any arrow over `W`, and over `Spec χ`, from the base
+-- change of `W` to `D`.
+private theorem map_mk_eq_pullback {χ : B →ₐ[A] D}
+    {α : (mu (Spec (.of B)) M).X ⟶ ((W.map (algebraMap A B)).toEllipticCurveGeom.torsion M).X}
+    [IsMonHom α] [IsClosedImmersion α.left]
+    (k : (W.map (algebraMap A D)).toEllObjOver A ⟶ (W.map (algebraMap A B)).toEllObjOver A)
+    (hk : k.base = Spec.map (CommRingCat.ofHom (χ : B →+* D)))
+    (h : k ≫ baseChangeHom W B = baseChangeHom W D) :
+    (⟨W.map (algebraMap A B), α⟩ : MuMarkedWeierstrassCurve B M).map (χ : B →+* D) =
+      (⟨W.map (algebraMap A B), α⟩ : MuMarkedWeierstrassCurve B M).pullback
+        (W.map (algebraMap A D)) k.isPullback k.zero_total := by
+  have hW : W.map (algebraMap A D) = (W.map (algebraMap A B)).map (χ : B →+* D) := by
+    rw [WeierstrassCurve.map_map, χ.comp_algebraMap]
+  obtain rfl : k = toEllObjOverMap χ hW := by
+    refine EllObj.hom_ext_of_comp (baseChangeHom W B) ?_ (hk.trans (toEllObjOverMap_base χ hW).symm)
+    simp only [h, toEllObjOverMap_comp, Algebra.comp_ofId]
   rw [map_def]
-  refine pullback_congr _ _ _ _ _ (W.map_map φ χ) ?_
-  dsimp only at h' h2 ⊢
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
-  rw [← eqToHom_comp_iff (congrArg projModel (W.map_map φ χ).symm)]
-  -- two morphisms to the model of `W.map φ` agree if they agree over `Spec B` and over `W`
-  refine (comp_projModelBaseChange_eq_iff _ _ ?_).mp ?_
-  · rw [Category.assoc, projModelBaseChange_projModelOver, Category.assoc, Category.assoc,
-      toEllipticCurveGeomIso_hom_projModelOver, h2, hk, Iso.eq_inv_comp,
-      reassoc_of% eqToHom_projModelOver (W.map_map φ χ).symm,
-      toEllipticCurveGeomIso_hom_projModelOver_assoc]
-  · rw [← cancel_mono W.toEllipticCurveGeomIso.inv]
-    simp only [Category.assoc]
-    rw [h', Iso.inv_hom_id_assoc, projModelBaseChange_comp]
-    simp only [Category.assoc]
+  exact pullback_congr _ _ _ _ _ hW.symm (by simp)
+
+end Algebra
 
 -- The base change of `W` to an affine scheme `T` over `Spec A`, as an object of `Ell/Spec A`, is
--- isomorphic to the base change of `W` along the corresponding ring homomorphism.
+-- isomorphic to the base change of `W` to the corresponding `A`-algebra.
 private theorem exists_isIso_baseChangeFunctor (T : Over (Spec (.of A))) [IsAffine T.left] :
-    ∃ (B : Type u) (_ : CommRing B) (φ : A →+* B) (e : Spec (.of B) ≅ T.left)
-      (j : algObj φ (W.map φ) ⟶ W.toEllObj.baseChangeFunctor.obj T),
-      Spec.map (CommRingCat.ofHom φ) = e.hom ≫ T.hom ∧ IsIso j ∧
-        j ≫ W.toEllObj.baseChangeFunctorHom T = algObjHom W φ := by
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra A B) (e : Spec (.of B) ≅ T.left)
+      (j : (W.map (algebraMap A B)).toEllObjOver A ⟶ (W.toEllObjOver A).baseChangeFunctor.obj T),
+      Spec.map (CommRingCat.ofHom (algebraMap A B)) = e.hom ≫ T.hom ∧ IsIso j ∧
+        j ≫ (W.toEllObjOver A).baseChangeFunctorHom T = baseChangeHom W B := by
   let e : Spec Γ(T.left, ⊤) ≅ T.left := T.left.isoSpec.symm
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (e.hom ≫ T.hom)
-  have h : (algObjHom W φ.hom).base = e.hom ≫ (W.toEllObj.baseChangeFunctorHom T).base := by
+  let : Algebra A Γ(T.left, ⊤) := φ.hom.toAlgebra
+  have h : (baseChangeHom W Γ(T.left, ⊤)).base =
+      e.hom ≫ ((W.toEllObjOver A).baseChangeFunctorHom T).base := by
     rw [EllObj.baseChangeFunctorHom_base]
-    exact hφ
-  let j : algObj φ.hom (W.map φ.hom) ⟶ W.toEllObj.baseChangeFunctor.obj T :=
-    .lift _ (algObjHom W φ.hom) e.hom h.symm
-  refine ⟨Γ(T.left, ⊤), inferInstance, φ.hom, e, j, hφ,
+    exact (toEllObjOverMap_base _ _).trans hφ
+  let j : (W.map (algebraMap A Γ(T.left, ⊤))).toEllObjOver A ⟶
+      (W.toEllObjOver A).baseChangeFunctor.obj T :=
+    .lift _ (baseChangeHom W Γ(T.left, ⊤)) e.hom h.symm
+  refine ⟨Γ(T.left, ⊤), inferInstance, inferInstance, e, j, hφ,
     (EllObj.isIso_iff_isIso_base _ _).mpr ?_, EllObj.Hom.lift_comp _ _ _ _⟩
-  -- the base of `W.toEllObj.baseChangeFunctor.obj T` is `T.left` by definition
+  -- the base of `(W.toEllObjOver A).baseChangeFunctor.obj T` is `T.left` by definition
   rw [show j.base = e.hom from EllObj.Hom.lift_base _ _ _ _]
   exact e.isIso_hom
 
@@ -118,42 +111,42 @@ theorem exists_universal_marking (hM : IsUnit (M : A)) :
     have h := (hM.map (Scheme.ΓSpecIso (.of A)).inv.hom).map ((Spec (.of A)).Γevaluation b).hom
     simpa using h.ne_zero
   let P := multiplicativeLevelRelRepData (B := Spec (.of A)) hM'
-  have : IsFinite (P.rep W.toEllObj).hom :=
+  have : IsFinite (P.rep (W.toEllObjOver A)).hom :=
     P.hasProperty_iff.mp (hasProperty_isFinite_multiplicativeLevel hM' P) _
-  have : Etale (P.rep W.toEllObj).hom :=
+  have : Etale (P.rep (W.toEllObjOver A)).hom :=
     P.hasProperty_iff.mp (hasProperty_etale_multiplicativeLevel hM' P) _
-  have : Surjective (P.rep W.toEllObj).hom :=
+  have : Surjective (P.rep (W.toEllObjOver A)).hom :=
     P.hasProperty_iff.mp (hasProperty_surjective_multiplicativeLevel hM' P) _
-  have : IsAffine (P.rep W.toEllObj).left := isAffine_of_isAffineHom (P.rep W.toEllObj).hom
-  obtain ⟨B, _, φ, e, j, hφ, _, hj⟩ := exists_isIso_baseChangeFunctor W (P.rep W.toEllObj)
-  let β := multiplicativeLevelEquiv _ ((multiplicativeLevel _ M).map j.op (P.universal W.toEllObj))
+  have : IsAffine (P.rep (W.toEllObjOver A)).left :=
+    isAffine_of_isAffineHom (P.rep (W.toEllObjOver A)).hom
+  obtain ⟨B, _, _, e, j, hφ, _, hj⟩ := exists_isIso_baseChangeFunctor W (P.rep (W.toEllObjOver A))
+  let β := multiplicativeLevelEquiv _
+    ((multiplicativeLevel _ M).map j.op (P.universal (W.toEllObjOver A)))
   have : IsMonHom β.val := β.property.1
   have : IsClosedImmersion β.val.left := β.property.2
-  refine ⟨B, inferInstance, φ, ⟨W.map φ, β.val⟩, ?_, ?_, rfl, ?_⟩
-  · have : Etale (Spec.map (CommRingCat.ofHom φ)) := by rw [hφ]; infer_instance
+  refine ⟨B, inferInstance, algebraMap A B, ⟨W.map (algebraMap A B), β.val⟩, ?_, ?_, rfl, ?_⟩
+  · have : Etale (Spec.map (CommRingCat.ofHom (algebraMap A B))) := by rw [hφ]; infer_instance
     exact (HasRingHomProperty.Spec_iff (P := @Etale)).mp this
-  · refine (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom φ)).mp ?_
+  · refine (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap A B))).mp ?_
     rw [hφ]
     exact ⟨inferInstance, inferInstance⟩
   · intro D _ ψ Z hZ
     obtain ⟨V, γ⟩ := Z
     dsimp only at hZ
     subst hZ
-    let c := P.classify (algObjHom W ψ) ((multiplicativeLevelEquiv _).symm ⟨γ, ‹_›, ‹_›⟩)
-    let k : algObj ψ (W.map ψ) ⟶ algObj φ (W.map φ) := c ≫ inv j
-    have hk : k ≫ algObjHom W φ = algObjHom W ψ := by
+    let : Algebra A D := ψ.toAlgebra
+    let c := P.classify (baseChangeHom W D) ((multiplicativeLevelEquiv _).symm ⟨γ, ‹_›, ‹_›⟩)
+    let k : (W.map (algebraMap A D)).toEllObjOver A ⟶ (W.map (algebraMap A B)).toEllObjOver A :=
+      c ≫ inv j
+    have hk : k ≫ baseChangeHom W B = baseChangeHom W D := by
       rw [Category.assoc, ← hj, IsIso.inv_hom_id_assoc]
       exact P.classify_comp_baseChangeFunctorHom _ _
-    obtain ⟨χ, hχ⟩ := Spec.map_surjective k.base
-    obtain rfl : χ.hom.comp φ = ψ := by
-      have h := congrArg EllObj.Hom.base hk
-      rw [EllObj.comp_base, ← hχ] at h
-      exact congrArg CommRingCat.Hom.hom (Spec.map_injective ((Spec.map_comp _ _).trans h))
-    refine ⟨χ.hom, rfl, ?_⟩
+    obtain ⟨χ, hχ⟩ := exists_algHom_SpecMap_eq (R := A) (A := B) k.base k.base_structureMap
+    refine ⟨χ, χ.comp_algebraMap, ?_⟩
     rw [map_mk_eq_pullback W k hχ.symm hk]
     refine mk_inj.mpr ?_
     have h1 := multiplicativeLevelEquiv_map k
-      ((multiplicativeLevel _ M).map j.op (P.universal W.toEllObj))
+      ((multiplicativeLevel _ M).map j.op (P.universal (W.toEllObjOver A)))
     rw [← Functor.map_comp_apply, ← op_comp, Category.assoc, IsIso.inv_hom_id, Category.comp_id,
       P.map_classify_universal, Equiv.apply_symm_apply] at h1
     exact h1.symm

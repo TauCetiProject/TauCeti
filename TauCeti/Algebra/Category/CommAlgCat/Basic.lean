@@ -33,12 +33,14 @@ reflects limits. The forgetful functor to algebras is full.
 * `TauCeti.CommAlgCat.full_forget₂AlgCat`: the forgetful functor to algebras is full.
 * `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
+* `TauCeti.CommAlgCat.subsingleton_of_surjective_pi` gives disjointness of distinct factors
+  in a product decomposition.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 universe w w' v u
 
@@ -121,6 +123,24 @@ end CommAlgCat
 namespace TauCeti.CommAlgCat
 
 variable {k : Type u} [CommRing k]
+
+/-- Distinct factors of a surjective map to a product of algebras have zero overlap.
+Any algebra receiving maps from both factors that agree on the source is trivial. -/
+lemma subsingleton_of_surjective_pi {ι : Type*} {C : CommAlgCat.{v} k}
+    {B : ι → CommAlgCat.{v} k} (π : ∀ i, C ⟶ B i)
+    (hπ : Function.Surjective (RingHom.pi fun i ↦ (π i).hom.toRingHom))
+    {i j : ι} (hij : i ≠ j) {Y : (CommAlgCat.{v} k)ᵒᵖ}
+    {a : Y ⟶ op (B i)} {b : Y ⟶ op (B j)} (hab : a ≫ (π i).op = b ≫ (π j).op) :
+    Subsingleton Y.unop := by
+  classical
+  -- Lift the characteristic idempotent of the i-th factor.
+  obtain ⟨c, hc⟩ := hπ (Pi.single i 1)
+  have hab' := congrArg (fun g ↦ g.unop c) hab
+  simp only [unop_comp, Quiver.Hom.unop_op, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply] at hab'
+  have hci : π i c = 1 := (congrFun hc i).trans (Pi.single_eq_same i 1)
+  have hcj : π j c = 0 := (congrFun hc j).trans (Pi.single_eq_of_ne' hij 1)
+  rw [hci, hcj, map_one, map_zero] at hab'
+  exact subsingleton_of_zero_eq_one hab'.symm
 
 /-- The forgetful functor from commutative algebras to algebras is full. -/
 instance full_forget₂AlgCat : (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).Full where

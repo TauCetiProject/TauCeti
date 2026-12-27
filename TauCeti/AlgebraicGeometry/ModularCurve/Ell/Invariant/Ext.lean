@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.Scheme.HomExt
 
 /-!
@@ -59,22 +60,15 @@ theorem invariant_ext_of_isReduced (t t' : ∀ X : EllObj B, X.base ⟶ T)
     t X = t' X := by
   have hmodel {R : Type u} [CommRing R] (b : Spec (.of R) ⟶ B) (W : WeierstrassCurve R)
       [W.IsElliptic] : t ⟨_, b, W.toEllipticCurveGeom⟩ = t' ⟨_, b, W.toEllipticCurveGeom⟩ := by
-    obtain ⟨D, _, _, _, _, V, _, f, rfl, hf⟩ :=
-      W.exists_isReduced_map_eq (Spec.preimage b).hom
-    let Y : EllObj B := ⟨Spec (.of D), Spec.map (CommRingCat.ofHom (algebraMap k D)),
-      V.toEllipticCurveGeom⟩
-    let Z : EllObj B := ⟨_, b, (V.map f).toEllipticCurveGeom⟩
-    let m : Z ⟶ Y := {
-      base := Spec.map (CommRingCat.ofHom f)
-      base_structureMap := by
-        dsimp only [Z]
-        rw [← Spec.map_comp, ← Spec.map_preimage b]
-        exact congrArg Spec.map (CommRingCat.hom_ext hf)
-      total := (V.map f).toEllipticCurveGeomIso.hom ≫ V.projModelBaseChange f ≫
-        V.toEllipticCurveGeomIso.inv
-      isPullback := V.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange f
-      zero_total := V.zero_toEllipticCurveGeomIso_hom_projModelBaseChange f }
-    exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr Y (inferInstanceAs
+    obtain ⟨b, rfl⟩ := Spec.map_surjective b
+    let : Algebra k R := b.hom.toAlgebra
+    have hb : CommRingCat.ofHom (algebraMap k R) = b := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    rw [← hb]
+    obtain ⟨D, _, _, _, _, V, _, f, hV, hf⟩ := W.exists_isReduced_map_eq (algebraMap k R)
+    let m : W.toEllObjOver k ⟶ V.toEllObjOver k :=
+      toEllObjOverMap { f with commutes' := RingHom.congr_fun hf } hV.symm
+    exact (ht m).symm.trans ((congrArg (m.base ≫ ·) (hr (V.toEllObjOver k) (inferInstanceAs
       (IsReduced (Spec (.of D)))))).trans (ht' m))
   obtain ⟨A⟩ := X.curve.localModel
   apply A.openCover.hom_ext

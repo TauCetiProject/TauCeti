@@ -188,9 +188,10 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
   -- The loops of the readings converge to those of `u` at every height, and to those of `v` at
   -- the heights `s + 2 R_k`.
   have hslice (s : ℝ) := ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
-    hHm.continuous isOpen_univ hu.contDiffOn (fun k ↦ ((hw k).of_le (by norm_num)).contDiffOn)
-    (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu)
-    (hφ.of_le (by norm_num)) (a₀ := s - 1) (mapsTo_univ _ _) (sub_one_lt s)
+    hHm.continuous isOpen_univ hu.contDiffOn
+    (.of_forall fun k ↦ ((hw k).of_le (by norm_num)).contDiffOn)
+    (tendstoLocallyUniformlyOn_univ.2 hwu) (tendstoLocallyUniformlyOn_univ.2 hdwu) isOpen_univ
+    (hφ.of_le (by norm_num)).contDiffOn (mapsTo_univ _ _) (s := s) fun t _ ↦ mem_univ (s, t)
   have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
   -- The neck lies at the heights `max R₁ S₀ < s < 2 R_k - max R₁ S₀`, where `H₋` governs.
   set a₀ := max R₁ S₀
@@ -214,9 +215,9 @@ theorem exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRi
       ((eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck_of_Ioo hHm
         hHmper hWm hJm hJmper hK hKWm hJmt hLm hndm hxper hx hxK hux hAux hAvx
         (b := fun _ ↦ 0) (c := fun k ↦ 2 * R k) (a₀ := a₀) (by simpa only [sub_zero] using hR2)
-        (fun k ↦ (hr k).contDiffOn) (fun k s _ ↦ hrper k s)
-        (fun k s hs t ↦ hwKm k (s, t) (hU k hs).1 (hU k hs).2)
-        (fun k z hz ↦ hwFm k z (hU k hz.1).1 (hU k hz.1).2)
+        (.of_forall fun k ↦ (hr k).contDiffOn) (.of_forall fun k s _ ↦ hrper k s)
+        (.of_forall fun k s hs t ↦ hwKm k (s, t) (hU k hs).1 (hU k hs).2)
+        (.of_forall fun k z hz ↦ hwFm k z (hU k hz.1).1 (hU k hz.1).2)
         (.of_forall fun s ↦ by simpa only [add_zero] using (hslice s).1)
         (.of_forall fun s ↦ by simpa only [add_zero] using (hslice s).2)
         (.of_forall fun s ↦ ω.tendsto_hamiltonianAction_comp_add hHm.continuous (s := s)
