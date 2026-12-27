@@ -32,11 +32,19 @@ These are the conditions for the morphism of quotient stacks `[X/R] ⟶ [X'/R']`
 and, if `[X/R]` is a stack, to be an equivalence (Stacks, Lemmas 78.25.1 (046S) and 78.25.2 (046T)),
 which is proved in `TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence`.
 
+Every groupoid object `G = (X, R)` has a restriction along a morphism `g : X' ⟶ X`, with arrows from
+`x` to `y` the arrows of `G` from `g x` to `g y` (Stacks, Section 78.17). For the discrete groupoid
+object of `B` and a morphism `X ⟶ B` it is the *pair groupoid* `X ×_B X ⇉ X`.
+
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.IsRestriction`: the square is cartesian;
   `TauCeti.CategoryTheory.GroupoidObject.Hom.isRestriction_iff` states this on sections.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.IsLocalEquivalence`: local equivalences.
+* `TauCeti.CategoryTheory.GroupoidObject.restrict`,
+  `TauCeti.CategoryTheory.GroupoidObject.restrictHom`,
+  `TauCeti.CategoryTheory.GroupoidObject.isRestriction_restrictHom`: the restriction of a groupoid
+  object along a morphism, with its projection to the groupoid object.
 
 ## References
 
@@ -136,3 +144,123 @@ lemma IsRestriction.isLocalEquivalence (hF : F.IsRestriction)
     ⟨x, G'.e.app _ (F.homX.app _ x), G'.s_e _, (G'.t_e _).trans hx⟩⟩
 
 end TauCeti.CategoryTheory.GroupoidObject.Hom
+
+namespace TauCeti.CategoryTheory.GroupoidObject
+
+variable {C : Type u} [Category.{v} C]
+
+section Restrict
+
+variable (G : GroupoidObject.{w} C) {X' : Cᵒᵖ ⥤ Type w} (g : X' ⟶ G.X)
+
+/-- The presheaf of arrows of the restriction of `G` along `g : X' ⟶ X`: triples `(x, y, r)` of two
+sections of `X'` and an arrow `r` of `G` from `g x` to `g y`. -/
+@[expose, simps]
+def restrictArrows : Cᵒᵖ ⥤ Type w where
+  obj U := {q : (X'.obj U × X'.obj U) × G.R.obj U //
+    G.s.app U q.2 = g.app U q.1.1 ∧ G.t.app U q.2 = g.app U q.1.2}
+  map φ := ↾fun q ↦ ⟨((X'.map φ q.val.1.1, X'.map φ q.val.1.2), G.R.map φ q.val.2), by
+    simp only [NatTrans.naturality_apply, q.property.1, q.property.2, and_self]⟩
+  map_id U := by ext q <;> simp
+  map_comp φ ψ := by ext q <;> simp
+
+/-- The **restriction** of a groupoid object `G = (X, R)` along a morphism `g : X' ⟶ X`: its
+presheaf of objects is `X'`, and its arrows from `x` to `y` are the arrows of `G` from `g x` to
+`g y`. -/
+@[expose, simps X R]
+def restrict : GroupoidObject.{w} C where
+  X := X'
+  R := G.restrictArrows g
+  s := { app U := ↾fun q ↦ q.val.1.1 }
+  t := { app U := ↾fun q ↦ q.val.1.2 }
+  e :=
+    { app U := ↾fun x ↦ ⟨((x, x), G.e.app U (g.app U x)), G.s_e _, G.t_e _⟩
+      naturality U V φ := by
+        ext x
+        have h := (congrArg (G.e.app V) (NatTrans.naturality_apply g φ x)).trans
+          (NatTrans.naturality_apply G.e φ (g.app U x))
+        exact Subtype.ext (Prod.ext rfl h) }
+  i :=
+    { app U := ↾fun q ↦ ⟨((q.val.1.2, q.val.1.1), G.i.app U q.val.2), (G.s_i _).trans q.property.2,
+        (G.t_i _).trans q.property.1⟩
+      naturality U V φ := by
+        ext q
+        have h := NatTrans.naturality_apply G.i φ q.val.2
+        exact Subtype.ext (Prod.ext rfl h) }
+  c U q q' h := ⟨((q.val.1.1, q'.val.1.2), G.c q.val.2 q'.val.2
+    (q.property.2.trans ((congrArg (g.app U) h).trans q'.property.1.symm))),
+      (G.s_c _ _ _).trans q.property.1, (G.t_c _ _ _).trans q'.property.2⟩
+  map_c _ _ φ _ _ _ := Subtype.ext (Prod.ext rfl (G.map_c φ _ _ _))
+  s_e _ _ := rfl
+  t_e _ _ := rfl
+  s_c _ _ _ _ := rfl
+  t_c _ _ _ _ := rfl
+  e_c _ _ := Subtype.ext (Prod.ext rfl (G.e_c' _ _ _))
+  c_e _ _ := Subtype.ext (Prod.ext rfl (G.c_e' _ _ _))
+  c_assoc _ _ _ _ _ _ := Subtype.ext (Prod.ext rfl (G.c_assoc _ _ _ _ _))
+  s_i _ _ := rfl
+  t_i _ _ := rfl
+  c_i U q := Subtype.ext (Prod.ext rfl ((G.c_i _).trans (congrArg (G.e.app U) q.property.1)))
+  i_c U q := Subtype.ext (Prod.ext rfl ((G.i_c _).trans (congrArg (G.e.app U) q.property.2)))
+
+variable {U : Cᵒᵖ}
+
+/-- The source of an arrow `(x, y, r)` of the restriction is `x`. -/
+@[simp]
+lemma restrict_s_app_apply (q : (G.restrictArrows g).obj U) :
+    (G.restrict g).s.app U q = q.val.1.1 :=
+  rfl
+
+/-- The target of an arrow `(x, y, r)` of the restriction is `y`. -/
+@[simp]
+lemma restrict_t_app_apply (q : (G.restrictArrows g).obj U) :
+    (G.restrict g).t.app U q = q.val.1.2 :=
+  rfl
+
+/-- The identity of `x` in the restriction is given by the identity of `g x`. -/
+@[simp]
+lemma restrict_e_app_apply (x : X'.obj U) :
+    (G.restrict g).e.app U x =
+      (⟨((x, x), G.e.app U (g.app U x)), G.s_e _, G.t_e _⟩ : (G.restrictArrows g).obj U) :=
+  rfl
+
+/-- The inverse of an arrow `(x, y, r)` of the restriction is `(y, x, i r)`. -/
+@[simp]
+lemma restrict_i_app_apply (q : (G.restrictArrows g).obj U) :
+    (G.restrict g).i.app U q =
+      (⟨((q.val.1.2, q.val.1.1), G.i.app U q.val.2), (G.s_i _).trans q.property.2,
+        (G.t_i _).trans q.property.1⟩ : (G.restrictArrows g).obj U) :=
+  rfl
+
+/-- The composite of `(x, y, r)` followed by `(y, z, r')` in the restriction is
+`(x, z, c r r')`. -/
+@[simp]
+lemma restrict_c (q q' : (G.restrictArrows g).obj U)
+    (h : (G.restrict g).t.app U q = (G.restrict g).s.app U q') :
+    (G.restrict g).c q q' h =
+      (⟨((q.val.1.1, q'.val.1.2), G.c q.val.2 q'.val.2
+        (q.property.2.trans ((congrArg (g.app U) h).trans q'.property.1.symm))),
+          (G.s_c _ _ _).trans q.property.1, (G.t_c _ _ _).trans q'.property.2⟩ :
+        (G.restrictArrows g).obj U) :=
+  rfl
+
+/-- The projection from the restriction of `G` along `g` to `G`: it is `g` on objects and
+`(x, y, r) ↦ r` on arrows. -/
+@[expose, simps homX homR_app]
+def restrictHom : Hom (G.restrict g) G where
+  homX := g
+  homR := { app U := ↾fun q ↦ q.val.2 }
+  s_homR _ q := q.property.1
+  t_homR _ q := q.property.2
+  homR_c _ _ _ _ := rfl
+
+/-- The restriction of `G` along `g` is a restriction: its presheaf of arrows is the fibre product
+of `X' × X'` and `R` over `X × X`. -/
+theorem isRestriction_restrictHom : (G.restrictHom g).IsRestriction :=
+  (Hom.isRestriction_iff _).2 fun _ x y r hs ht ↦
+    ⟨⟨((x, y), r), hs, ht⟩, ⟨rfl, rfl, rfl⟩, fun _ ⟨h₁, h₂, h₃⟩ ↦
+      Subtype.ext (Prod.ext (Prod.ext h₂ h₃) h₁)⟩
+
+end Restrict
+
+end TauCeti.CategoryTheory.GroupoidObject
