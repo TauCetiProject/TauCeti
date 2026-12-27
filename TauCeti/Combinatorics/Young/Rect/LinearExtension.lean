@@ -37,11 +37,8 @@ standard Young tableaux of the `d × m` rectangle. -/
 @[simp]
 theorem natCard_linExt_fin_prod_fin (d m : ℕ) :
     Nat.card (LinExt (Fin d × Fin m) (d * m)) = standardCount (YoungDiagram.rect d m) := by
-  let e := YoungDiagram.rectCellsOrderIso d m
-  rw [← natCard_linExt_cells, YoungDiagram.card_rect]
-  exact Nat.card_congr <| ((Equiv.refl _).equivCongr e.toEquiv).subtypeEquiv fun w =>
-    ⟨fun h => h.comp e.symm.strictMono, fun h => by
-      simpa [Function.comp_def] using h.comp e.strictMono⟩
+  rw [Nat.card_congr ((YoungDiagram.rectCellsOrderIso d m).linExtCongr (d * m)),
+    ← natCard_linExt_cells, YoungDiagram.card_rect]
 
 /-- **Linear extensions of `2 × k`** (Stanley, EC1, Example 3.5.5): the product of a two-element
 chain and a `k`-element chain has `catalan k` linear extensions. -/

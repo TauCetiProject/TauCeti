@@ -9,6 +9,8 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.Order.Sum.Order
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
+import TauCeti.Data.Fin.Shuffle
+import TauCeti.Data.Finset.Card
 
 /-!
 # The number of linear extensions of a disjoint sum
@@ -103,28 +105,12 @@ theorem val_shuffle_orderEmbOfFin_compl (j : Fin n) :
 theorem isLeft_val_shuffle_iff (k : Fin (m + n)) :
     ((shuffle u v s).val k).isLeft ↔ k ∈ s := by
   obtain ⟨p | q, rfl⟩ := (shuffle u v s).val.symm.surjective k
-  · simpa [-symm_val_shuffle_inl] using
-      (symm_val_shuffle_inl u v s p).symm ▸ orderEmbOfFin_mem _ (Set.powersetCard.card_eq s) _
-  · simpa [-symm_val_shuffle_inr, ← Set.powersetCard.mem_coe_iff] using mem_compl.mp
-      ((symm_val_shuffle_inr u v s q).symm ▸ orderEmbOfFin_mem _ (by simp [card_compl]) _)
+  · rw [Equiv.apply_symm_apply, symm_val_shuffle_inl]
+    exact iff_of_true rfl (orderEmbOfFin_mem ..)
+  · rw [Equiv.apply_symm_apply, symm_val_shuffle_inr]
+    exact iff_of_false Bool.false_ne_true (mem_compl.mp (orderEmbOfFin_mem ..))
 
 end shuffle
-
-/-- A strictly monotone injection `g` of `P` into a linear order, with image an `m`-element set `t`,
-lists the elements of `P` as a linear extension: the element at place `i` is the one sent to the
-`i`-th element of `t`. -/
-private theorem exists_orderEmbOfFin_symm_eq {α : Type*} [LinearOrder α] {t : Finset α}
-    (ht : #t = m) {g : P → α} (hg : StrictMono g) (hinj : Function.Injective g)
-    (hrange : ∀ a, a ∈ t ↔ ∃ p, g p = a) :
-    ∃ u : LinExt P m, ∀ p, t.orderEmbOfFin ht (u.val.symm p) = g p := by
-  let e : P ≃ t := .ofBijective (fun p => ⟨g p, (hrange _).mpr ⟨p, rfl⟩⟩)
-    ⟨fun _ _ h => hinj (Subtype.ext_iff.mp h), fun a =>
-      ((hrange a).mp a.property).imp fun _ => Subtype.ext⟩
-  have key (p : P) : t.orderEmbOfFin ht ((t.orderIsoOfFin ht).symm (e p)) = g p := by
-    rw [← coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
-    exact congrArg Subtype.val (Equiv.ofBijective_apply _ _ p)
-  refine ⟨⟨(t.orderIsoOfFin ht).toEquiv.trans e.symm, fun p q h => ?_⟩, key⟩
-  exact (t.orderEmbOfFin ht).lt_iff_lt.mp (((key p).trans_lt (hg h)).trans_eq (key q).symm)
 
 /-- A shuffle determines the two linear extensions and the set of positions. -/
 private theorem shuffle_injective : Function.Injective
@@ -145,26 +131,32 @@ private theorem shuffle_surjective (hP : Nat.card P = m) : Function.Surjective
     fun x : Set.powersetCard (Fin (m + n)) m × LinExt P m × LinExt Q n =>
       shuffle x.2.1 x.2.2 x.1 := by
   intro w
-  let t : Finset (Fin (m + n)) := {k | (w.val k).isLeft}
-  have ht : #t = m := by
-    refine Eq.trans ?_ hP
-    rw [← Nat.card_congr Equiv.sumIsLeft,
-      ← Nat.card_congr (w.val.subtypeEquivOfSubtype (p := fun x => x.isLeft)),
-      Nat.card_eq_fintype_card, Fintype.card_subtype]
-  obtain ⟨u, hu⟩ := exists_orderEmbOfFin_symm_eq ht
-    (g := fun p : P => w.val.symm (.inl p))
-    (fun _ _ h => w.property (Sum.inl_lt_inl_iff.mpr h))
-    (w.val.symm.injective.comp Sum.inl_injective)
-    (by simp [t, Equiv.symm_apply_eq, Sum.isLeft_iff, @eq_comm _ (Sum.inl _)])
-  obtain ⟨v, hv⟩ := exists_orderEmbOfFin_symm_eq (t := tᶜ) (m := n) (by simp [card_compl, ht])
-    (g := fun q : Q => w.val.symm (.inr q))
-    (fun _ _ h => w.property (Sum.inr_lt_inr_iff.mpr h))
-    (w.val.symm.injective.comp Sum.inr_injective)
-    (by simp [t, Equiv.symm_apply_eq, Sum.isRight_iff, @eq_comm _ (Sum.inr _)])
-  refine ⟨(⟨t, ht⟩, u, v), ext_symm ?_⟩
-  rintro (p | q)
-  · exact (symm_val_shuffle_inl ..).trans (hu p)
-  · exact (symm_val_shuffle_inr ..).trans (hv q)
+  have : Finite (P ⊕ Q) := .of_equiv _ w.val
+  have : Finite P := .of_injective (Sum.inl : P → P ⊕ Q) Sum.inl_injective
+  have : Finite Q := .of_injective (Sum.inr : Q → P ⊕ Q) Sum.inr_injective
+  have hQ : Nat.card Q = n := by
+    have h := Nat.card_congr w.val
+    rw [Nat.card_fin, Nat.card_sum, hP] at h
+    exact (Nat.add_left_cancel h).symm
+  let eP : Fin m ≃ P := (Finite.equivFinOfCardEq hP).symm
+  let eQ : Fin n ≃ Q := (Finite.equivFinOfCardEq hQ).symm
+  let ρ : Fin m ⊕ Fin n ≃ Fin (m + n) := (eP.sumCongr eQ).trans w.val.symm
+  have hm : #(univ.image (ρ ∘ Sum.inl)) = m := ρ.card_image_comp_inl.trans (Fintype.card_fin m)
+  have hn := card_compl_of_card_eq (Fintype.card_fin (m + n)) hm
+  obtain ⟨α, γ, hρ⟩ := ρ.exists_sumCongr_trans_finSumEquivOfFinset hm hn
+  have hu (p : P) : orderEmbOfFin _ hm ((α.symm.trans eP).symm p) = w.val.symm (.inl p) := by
+    simpa [ρ] using (DFunLike.congr_fun hρ (.inl (eP.symm p))).symm
+  have hv (q : Q) : orderEmbOfFin _ hn ((γ.symm.trans eQ).symm q) = w.val.symm (.inr q) := by
+    simpa [ρ] using (DFunLike.congr_fun hρ (.inr (eQ.symm q))).symm
+  refine ⟨(⟨_, hm⟩, ⟨α.symm.trans eP, fun p p' h => ?_⟩, ⟨γ.symm.trans eQ, fun q q' h => ?_⟩),
+    ext_symm ?_⟩
+  · rw [← (orderEmbOfFin _ hm).lt_iff_lt, hu, hu]
+    exact w.property (Sum.inl_lt_inl_iff.mpr h)
+  · rw [← (orderEmbOfFin _ hn).lt_iff_lt, hv, hv]
+    exact w.property (Sum.inr_lt_inr_iff.mpr h)
+  · rintro (p | q)
+    · exact (symm_val_shuffle_inl ..).trans (hu p)
+    · exact (symm_val_shuffle_inr ..).trans (hv q)
 
 /-- **Linear extensions of a disjoint sum are shuffles.** If `P` has `m` elements, then a linear
 extension of `P ⊕ Q` with `m + n` places corresponds to the `m`-element set of the positions of the
@@ -197,6 +189,13 @@ theorem shuffle_sumEquiv (hP : Nat.card P = m) (w : LinExt (P ⊕ Q) (m + n)) :
     shuffle (sumEquiv hP w).2.1 (sumEquiv hP w).2.2 (sumEquiv hP w).1 = w := by
   rw [← sumEquiv_symm_apply hP, Equiv.symm_apply_apply]
 
+/-- The linear extension `shuffle u v s` corresponds to the set `s` of positions and the linear
+extensions `u` and `v`. -/
+@[simp]
+theorem sumEquiv_shuffle (hP : Nat.card P = m) (u : LinExt P m) (v : LinExt Q n)
+    (s : Set.powersetCard (Fin (m + n)) m) : sumEquiv hP (shuffle u v s) = (s, u, v) := by
+  rw [← sumEquiv_symm_apply hP (s, u, v), Equiv.apply_symm_apply]
+
 end LinExt
 
 variable {m n : ℕ}
@@ -219,8 +218,8 @@ theorem natCard_linExt_of_linearOrder {P : Type*} [LinearOrder P] [Finite P]
   let e : Fin n ≃o P := Fintype.orderIsoFinOfCardEq P hn
   refine Nat.card_eq_one_iff_exists.mpr ⟨⟨e.toEquiv, e.symm.strictMono⟩, fun w =>
     LinExt.ext_symm fun x => ?_⟩
-  exact DFunLike.congr_fun (Subsingleton.elim
-    (w.property.orderIsoOfSurjective _ w.val.symm.surjective) e.symm) x
+  simpa using DFunLike.congr_fun
+    (Subsingleton.elim (w.property.orderIsoOfSurjective _ w.val.symm.surjective) e.symm) x
 
 /-- The disjoint sum of the chains `Fin a` and `Fin b` has `(a + b choose a)` linear extensions
 (Stanley, EC1, Example 3.5.4). -/
