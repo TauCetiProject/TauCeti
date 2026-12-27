@@ -8,12 +8,17 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
+import TauCeti.CategoryTheory.ObjectProperty.Retract
+
 /-!
 # Tensor zero-divisors
 
 A tensor product can vanish even when both factors are nonzero. Testing identity morphisms
 relates this phenomenon for objects to the corresponding question for morphisms. We use
 `IsZero` so that no choice of zero object is required.
+
+If the tensor unit is itself zero, a tensor product vanishes only when both factors do
+(`CategoryTheory.Limits.IsZero.isZero_and_isZero_of_tensorUnit_of_tensorObj`).
 
 ## References
 
@@ -76,6 +81,17 @@ theorem noTensorZeroDivisors_iff :
       Classical.byContradiction fun hy => h X ⟨hx, Y, hy, hxy⟩
   · rintro h X ⟨hx, Y, hy, hxy⟩
     exact hy ((h X Y hxy).resolve_left hx)
+
+/-- If the tensor unit is zero, then a tensor product is zero only when both of its factors
+are zero. -/
+theorem _root_.CategoryTheory.Limits.IsZero.isZero_and_isZero_of_tensorUnit_of_tensorObj
+    (hu : IsZero (𝟙_ C)) {X Y : C} (hxy : IsZero (X ⊗ Y)) : IsZero X ∧ IsZero Y := by
+  -- A zero unit is a retract of every object, so `X ⊗ 𝟙_ C` and `𝟙_ C ⊗ Y` are retracts
+  -- of `X ⊗ Y`.
+  have r := (hu.retract Y).map (tensorLeft X)
+  have s := (hu.retract X).map (tensorRight Y)
+  exact ⟨(ObjectProperty.prop_of_retract IsZero r hxy).of_iso (ρ_ X).symm,
+    (ObjectProperty.prop_of_retract IsZero s hxy).of_iso (λ_ Y).symm⟩
 
 /-- The zero-product criterion for tensor products of morphisms. -/
 theorem noTensorZeroDivisorsHom_iff [HasZeroMorphisms C] :
