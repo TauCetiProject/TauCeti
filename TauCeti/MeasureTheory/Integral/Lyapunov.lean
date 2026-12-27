@@ -116,11 +116,10 @@ private theorem exists_fin_reindex {κ : Type*} {d : ℕ} {A : κ → Set Ω}
       ← Finset.sum_coe_sort F]
     exact e.sum_comp fun q : F ↦ w q • ∫ ω in A q, f ω ∂P
 
-omit [FiniteDimensional ℝ E] in
 /-- A sum with weights in `[0, 1]` is the sum of the terms of weight `1` plus the weighted sum of
 the terms of fractional weight. -/
-private theorem sum_smul_eq_sum_add_sum_fractional {κ : Type*} [Fintype κ] {w : κ → ℝ}
-    (hw : ∀ p, w p ∈ Icc (0 : ℝ) 1) (m : κ → E) :
+private theorem sum_smul_eq_sum_add_sum_fractional {κ M : Type*} [Fintype κ] [AddCommMonoid M]
+    [Module ℝ M] {w : κ → ℝ} (hw : ∀ p, w p ∈ Icc (0 : ℝ) 1) (m : κ → M) :
     ∑ p, w p • m p = ∑ p with w p = 1, m p + ∑ p with w p ∈ Ioo (0 : ℝ) 1, w p • m p := by
   rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun p _ ↦ ?_

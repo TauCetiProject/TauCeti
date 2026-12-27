@@ -46,8 +46,9 @@ and of the reduction of atomless measure spaces to finite equal-mass partitions.
   disjoint union of `n ≠ 0` measurable sets of prescribed measures `a i` with `∑ i, a i = μ s`.
 * `MeasureTheory.NoAtoms.exists_partition_measure_eq_div`: the same with `n` pieces of measure
   `μ s / n`.
-* `MeasureTheory.NoAtoms.exists_partition_measure_le`: disjoint measurable sets whose union has
-  finite measure are cut into finitely many disjoint measurable pieces of measure at most `η ≠ 0`.
+* `MeasureTheory.NoAtoms.exists_partition_measure_le`: pairwise disjoint measurable sets `C i`
+  whose union has finite measure are each cut into the same finite number `N` of disjoint
+  measurable pieces of measure at most `η ≠ 0`.
 * `MeasureTheory.NoAtoms.restrict`: the restriction of a measure without atoms to a null-measurable
   set has no atoms.
 * `MeasureTheory.Measure.AbsolutelyContinuous.noAtoms`: a σ-finite measure absolutely continuous

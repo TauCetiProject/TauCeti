@@ -80,10 +80,10 @@ constant bound alone.
 ## Sets of small `|h|`-mass
 
 * `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs`: if measurable sets
-  `B n` lie where an integrable real function `h` does not vanish and `∫_{B n} |h| → 0`, then
-  `∫_{B n} g → 0` for every integrable `g`. On `{h ≠ 0}` the finite measure with density `‖g‖` is
-  absolutely continuous with respect to the measure with density `|h|`, so this is
-  `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`.
+  `B i` lie where an integrable real function `h` does not vanish and `∫_{B i} |h| → 0` along a
+  filter, then `∫_{B i} g → 0` for every integrable `g`. On `{h ≠ 0}` the finite measure with
+  density `‖g‖` is absolutely continuous with respect to the measure with density `|h|`, so this
+  is `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`.
 -/
 
 public section
@@ -447,17 +447,17 @@ theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddComm
 
 end BoundedSupport
 
-/-- If the measurable sets `B n` lie where an integrable real function `h` does not vanish and the
-integrals of `|h|` over them tend to `0`, then so do the integrals over them of every integrable
-`g`. -/
+/-- If the measurable sets `B i` lie where an integrable real function `h` does not vanish and the
+integrals of `|h|` over them tend to `0` along a filter `l`, then so do the integrals over them of
+every integrable `g`. -/
 theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs
-    {Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
+    {Ω F ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {g : Ω → F} {h : Ω → ℝ} (hg : Integrable g P) (hh : Integrable h P)
-    {B : ℕ → Set Ω} (hBm : ∀ n, MeasurableSet (B n)) (hBh : ∀ n, B n ⊆ {ω | h ω ≠ 0})
-    (hlim : Tendsto (fun n ↦ ∫ ω in B n, |h ω| ∂P) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ ∫ ω in B n, g ω ∂P) atTop (𝓝 0) := by
+    {l : Filter ι} {B : ι → Set Ω} (hBm : ∀ i, MeasurableSet (B i))
+    (hBh : ∀ i, B i ⊆ {ω | h ω ≠ 0}) (hlim : Tendsto (fun i ↦ ∫ ω in B i, |h ω| ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ ω in B i, g ω ∂P) l (𝓝 0) := by
   -- On `S = {h ≠ 0}`, the finite measure with density `‖g‖` is absolutely continuous with
-  -- respect to the measure with density `|h|`, which gives `B n` vanishing mass.
+  -- respect to the measure with density `|h|`, which gives `B i` vanishing mass.
   set S : Set Ω := {ω | h ω ≠ 0}
   have hS : NullMeasurableSet S P :=
     hh.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
@@ -469,7 +469,7 @@ theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegr
   have hνρ : ν ≪ ρ := (withDensity_absolutelyContinuous _ _).trans
     (withDensity_absolutelyContinuous' hh.aemeasurable.eNorm.restrict
       ((ae_restrict_mem₀ hS).mono fun _ hω ↦ eNorm_ne_zero.2 hω))
-  have hρ : Tendsto (fun n ↦ ρ (B n)) atTop (𝓝 0) := by
+  have hρ : Tendsto (fun n ↦ ρ (B n)) l (𝓝 0) := by
     refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal hlim).congr fun n ↦ ?_
     rw [withDensity_apply _ (hBm n), hres, ← ofReal_integral_norm_eq_lintegral_eNorm
       hh.integrableOn]
