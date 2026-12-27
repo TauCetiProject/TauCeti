@@ -815,9 +815,11 @@ private lemma tendsto_rpow_nhdsGT_one {c : ℝ} (hc : 0 < c) :
 
 /-- **Abelian direction of the logarithmic Tauberian theorem.** If the logarithmic means
 `(log (N + 2))⁻¹ ∑_(j ≤ N) μⱼ` of an antitone sequence tend to `L`, then so does
-`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative by `Antitone.nonneg_of_tendsto_sum_div_log`,
+`(s - 1) ∑ⱼ μⱼ ^ s` as `s ↓ 1`. The sequence is nonnegative by
+`Antitone.nonneg_of_tendsto_sum_div_log`,
 so the series converges for `s > 1` by `summable_rpow_of_sum_le_mul_log`. -/
-theorem _root_.Antitone.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ) {L : ℝ}
+theorem _root_.Antitone.tendsto_sub_one_mul_tsum_rpow_of_tendsto_sum_div_log (hμ : Antitone μ)
+    {L : ℝ}
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto (fun s : ℝ ↦ (s - 1) * ∑' j, μ j ^ s) (𝓝[>] 1) (𝓝 L) := by
   have hμ0 := hμ.nonneg_of_tendsto_sum_div_log h
