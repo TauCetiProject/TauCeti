@@ -41,6 +41,8 @@ is compactly coherent. The statements here assume neither: properness is used di
   only by elements fixing `x`.
 * `ProperSMul.exists_slice`: every neighbourhood of `x` contains an open slice at `x` for its
   stabilizer.
+* `ProperSMul.exists_isOpen_image_smul_eq_and_disjoint`: every neighbourhood of `x` contains an open
+  neighbourhood which the stabilizer of `x` preserves and every other element moves off itself.
 
 ## References
 
@@ -104,5 +106,22 @@ theorem exists_slice (x : X) {W : Set X} (hW : W ∈ 𝓝 x) :
   · intro g y hy hgy
     have hU₀V : (U : Set X) ⊆ U₀ := hUV.trans (interior_subset.trans inter_subset_left)
     exact hslice g ⟨g • y, ⟨y, hU₀V hy, rfl⟩, hU₀V hgy⟩
+
+variable (G) in
+/-- **Precisely invariant neighbourhoods.** For a proper action of a discrete group, every
+neighbourhood `V` of `x` contains an open neighbourhood `U` of `x` which the elements of the
+stabilizer of `x` map onto itself and the other elements of `G` map to a set disjoint from it. -/
+theorem exists_isOpen_image_smul_eq_and_disjoint (x : X) {V : Set X} (hV : V ∈ 𝓝 x) :
+    ∃ U ⊆ V, IsOpen U ∧ x ∈ U ∧ (∀ g ∈ stabilizer G x, (g • ·) '' U = U) ∧
+      ∀ g ∉ stabilizer G x, Disjoint ((g • ·) '' U) U := by
+  obtain ⟨U, hUo, hxU, hUV, hU⟩ := exists_slice G x hV
+  refine ⟨U, hUV, hUo, hxU, fun g hg ↦ ?_, fun g hg ↦ ?_⟩
+  · refine Subset.antisymm ?_ fun y hy ↦
+      ⟨g⁻¹ • y, U.smul_mem ⟨g⁻¹, inv_mem hg⟩ hy, smul_inv_smul g y⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact U.smul_mem ⟨g, hg⟩ hy
+  · rw [Set.disjoint_left]
+    rintro _ ⟨y, hy, rfl⟩ hy'
+    exact hg (hU g y hy hy')
 
 end ProperSMul

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!

@@ -9,24 +9,31 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.Data.ZMod.Count
 public import TauCeti.GroupTheory.OrderOfElement.Basic
+public import TauCeti.Data.Nat.Totient.DivisorPhi
 
 /-!
-# Counting the elements of a cyclic group by a condition on their order
+# Sums over a cyclic group of a function of the order
 
-In a finite cyclic group, the number of elements whose order satisfies a predicate `p` is the sum
-of `φ d` over the divisors `d` of the group order that satisfy `p`.
+In a finite cyclic group `α` of order `n`, a sum of values depending only on the order of the
+element is a sum over the divisors of `n`:
 
-Mathlib counts elements of an *exact* order: `IsCyclic.card_orderOf_eq_totient` says there are
-`φ d` of them for each `d` dividing the group order. Summing that over the divisors selected by
-`p` is the whole content here.
+`∑ τ : α, F (orderOf τ) = ∑ d ∣ n, φ d • F d`,
 
-The point of stating it for a predicate is that it turns a count defined by a condition on orders
-into an arithmetic sum over divisors, where the group has disappeared. Whatever `p` is, the answer
-is a totient sum over `{d ∣ #α | p d}`, so it can then be evaluated or estimated by number theory
-alone.
+because exactly `φ d` elements have order `d` for each `d ∣ n` (Mathlib's
+`IsCyclic.card_orderOf_eq_totient`). The group has disappeared from the right-hand side, which can
+then be evaluated or estimated by number theory alone. This file proves the identity and applies it
+to two kinds of `F`:
+
+* the indicator of a predicate `p`: the number of elements whose order satisfies `p` is the sum of
+  `φ d` over the divisors `d` of `n` that satisfy `p`. For `p = (f ∣ ·)` the count is also given in
+  closed form and bounded below;
+* the inverse `F d = 1 / d`: the inverse orders of the elements sum to
+  `Nat.divisorPhi n = ∑ d ∣ n, φ d / d`, written `Φ(n)`.
 
 ## Main results
 
+* `IsCyclic.sum_comp_orderOf`, and its additive counterpart: a sum of `F (orderOf τ)` over the
+  group is `∑ φ d • F d` over the divisors `d` of the group order.
 * `IsCyclic.card_filter_orderOf_eq_sum_totient`, and its additive counterpart: the count of
   elements whose order satisfies `p` is `∑ φ d` over the divisors `d` of the group order with
   `p d`.
@@ -38,6 +45,10 @@ alone.
 * `IsCyclic.le_card_filter_dvd_orderOf`, and its additive counterpart: the uniform lower bound
   `(1 - 2 ^ -r) ^ #f.primeFactors` for the proportion of elements of order divisible by `f`, when
   `f ^ r ∣ #α`.
+* `IsCyclic.sum_inv_orderOf`, and its additive counterpart: the inverse orders of the elements of a
+  cyclic group of order `n` sum to `Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`.
+* `IsCyclic.sum_filter_sq_ne_one_inv_orderOf`, and its additive counterpart: for `n` even, the
+  inverse orders of the elements with `τ ^ 2 ≠ 1` sum to `Φ(n) - 3 / 2`.
 
 ## The elements of order divisible by `f`, in closed form
 
@@ -70,6 +81,22 @@ open scoped Function -- for the `on` notation in `Pairwise (Nat.Coprime on a)`
 
 variable {α : Type*} [Group α] [Fintype α] [IsCyclic α]
 
+/-- **Summing a function of the order over a cyclic group.** In a finite cyclic group, a sum of
+`F (orderOf τ)` over the elements `τ` is the sum of `φ d • F d` over the divisors `d` of the group
+order, since exactly `φ d` elements have order `d`. -/
+@[to_additive
+/-- **Summing a function of the order over a finite additive cyclic group.** A sum of
+`F (addOrderOf τ)` over the elements `τ` is the sum of `φ d • F d` over the divisors `d` of the
+group order, since exactly `φ d` elements have `addOrderOf` equal to `d`. -/]
+theorem IsCyclic.sum_comp_orderOf {M : Type*} [AddCommMonoid M] (F : ℕ → M) :
+    ∑ τ : α, F (orderOf τ) = ∑ d ∈ (Fintype.card α).divisors, φ d • F d := by
+  classical
+  rw [← Finset.sum_fiberwise_of_maps_to (g := orderOf) (t := (Fintype.card α).divisors)
+    fun τ _ ↦ Nat.mem_divisors.2 ⟨orderOf_dvd_card, Fintype.card_ne_zero⟩]
+  refine sum_congr rfl fun d hd ↦ ?_
+  rw [sum_congr rfl fun τ hτ ↦ congrArg F (mem_filter.1 hτ).2, sum_const,
+    IsCyclic.card_orderOf_eq_totient (Nat.mem_divisors.1 hd).1]
+
 /-- **The elements of a cyclic group whose order satisfies `p`, counted by order.**
 Each divisor `d` of the group order contributes its `φ d` elements of order exactly `d`, and the
 condition `p (orderOf τ)` keeps precisely the divisors satisfying `p`. -/
@@ -81,21 +108,8 @@ exactly `d`, and the condition `p (addOrderOf τ)` keeps precisely the divisors 
 theorem IsCyclic.card_filter_orderOf_eq_sum_totient (p : ℕ → Prop) [DecidablePred p] :
     #{τ : α | p (orderOf τ)} =
       ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d}, φ d := by
-  classical
-  calc #{τ : α | p (orderOf τ)}
-      -- Every element's order divides the group order, so selecting by `p` and selecting by
-      -- membership in the `p`-divisors keep the same elements.
-      = #{τ ∈ (Finset.univ : Finset α) | orderOf τ ∈ {d ∈ (Fintype.card α).divisors | p d}} := by
-        refine congrArg Finset.card (filter_congr fun τ _ ↦ ?_)
-        simp only [mem_filter, Nat.mem_divisors]
-        exact ⟨fun h ↦ ⟨⟨orderOf_dvd_card, Fintype.card_ne_zero⟩, h⟩, fun h ↦ h.2⟩
-    _ = ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d},
-          #{τ ∈ (Finset.univ : Finset α) | orderOf τ = d} :=
-        (Finset.sum_card_fiberwise_eq_card_filter _ _ _).symm
-    _ = ∑ d ∈ {d ∈ (Fintype.card α).divisors | p d}, φ d := by
-        refine sum_congr rfl fun d hd ↦ ?_
-        rw [mem_filter, Nat.mem_divisors] at hd
-        exact IsCyclic.card_orderOf_eq_totient hd.1.1
+  rw [card_filter, IsCyclic.sum_comp_orderOf (fun d ↦ if p d then 1 else 0), sum_filter]
+  simp
 
 /-- **The elements of a cyclic group whose order is a multiple of `f`, counted by order.**
 The divisibility case of `IsCyclic.card_filter_orderOf_eq_sum_totient`. -/
@@ -313,3 +327,37 @@ theorem le_card_filter_dvd_orderOf {r : ℕ} (hr : 1 ≤ r) (hfr : f ^ r ∣ Fin
     linarith
 
 end IsCyclic
+
+/-- **The inverse orders in a cyclic group sum to `Φ`.** In a cyclic group of order `n`, the sum of
+`1 / orderOf τ` over the elements `τ` is `Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`. -/
+@[to_additive IsAddCyclic.sum_inv_addOrderOf
+/-- **The inverse additive orders in a finite additive cyclic group sum to `Φ`.** In an additive
+cyclic group of order `n`, the sum of `1 / addOrderOf τ` over the elements `τ` is
+`Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`. -/]
+theorem IsCyclic.sum_inv_orderOf :
+    ∑ τ : α, (orderOf τ : ℚ)⁻¹ = Nat.divisorPhi (Fintype.card α) := by
+  rw [IsCyclic.sum_comp_orderOf (fun d ↦ (d : ℚ)⁻¹), Nat.divisorPhi_def]
+  simp [div_eq_mul_inv]
+
+/-- **The inverse orders off the square roots of unity.** In a cyclic group of even order `n`, the
+sum of `1 / orderOf τ` over the elements with `τ ^ 2 ≠ 1` is `Φ(n) - 3 / 2`: the elements with
+`τ ^ 2 = 1` are those of order dividing `2`, one of order `1` and one of order `2`, and they
+contribute `Φ(2) = 3 / 2`. -/
+@[to_additive IsAddCyclic.sum_filter_two_nsmul_ne_zero_inv_addOrderOf
+/-- **The inverse additive orders off the `2`-torsion.** In an additive cyclic group of even
+order `n`, the sum of `1 / addOrderOf τ` over the elements with `2 • τ ≠ 0` is `Φ(n) - 3 / 2`. -/]
+theorem IsCyclic.sum_filter_sq_ne_one_inv_orderOf [DecidableEq α] (hn : Even (Fintype.card α)) :
+    ∑ τ : α with τ ^ 2 ≠ 1, (orderOf τ : ℚ)⁻¹ = Nat.divisorPhi (Fintype.card α) - 3 / 2 := by
+  have h2 : ∑ τ : α with ¬τ ^ 2 ≠ 1, (orderOf τ : ℚ)⁻¹ = Nat.divisorPhi 2 := by
+    simp_rw [not_not, ← orderOf_dvd_iff_pow_eq_one]
+    rw [sum_filter, IsCyclic.sum_comp_orderOf (fun d ↦ if d ∣ 2 then (d : ℚ)⁻¹ else 0),
+      Nat.divisorPhi_def]
+    simp_rw [smul_ite, smul_zero]
+    rw [← sum_filter]
+    refine sum_congr (Finset.ext fun d ↦ ?_) fun d _ ↦ by rw [nsmul_eq_mul, div_eq_mul_inv]
+    simp only [mem_filter, Nat.mem_divisors, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      and_true]
+    exact ⟨And.right, fun h ↦ ⟨⟨h.trans (even_iff_two_dvd.1 hn), Fintype.card_ne_zero⟩, h⟩⟩
+  rw [← IsCyclic.sum_inv_orderOf, ← sum_filter_add_sum_filter_not univ (· ^ 2 ≠ 1), h2,
+    Nat.divisorPhi_prime Nat.prime_two]
+  norm_num
