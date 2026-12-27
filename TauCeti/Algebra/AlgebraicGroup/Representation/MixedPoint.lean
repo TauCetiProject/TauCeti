@@ -227,14 +227,17 @@ section Hopf
 variable [Semiring H] [HopfAlgebra k H]
   {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
+/-- A point with values in the base field acts on a comodule by an endomorphism pure of weight `n`
+exactly when its action on the scalar extension of the comodule along the identity is. -/
+theorem isPure_basePointsRepresentation_iff [Algebra ℚ k] {n : ℤ} (g : WithConv (H →ₐ[k] k)) :
+    IsPure q n (basePointsRepresentation (H := H) M g) ↔ IsPure q n (endOfPoint M g.ofConv) := by
+  rw [basePointsRepresentation_eq_conj_endOfPoint, isPure_conj_iff]
+
 /-- A point with values in the base field acts on a comodule by a mixed endomorphism exactly when
 its action on the scalar extension of the comodule along the identity is mixed. -/
 theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H →ₐ[k] k)) :
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
-  have h : basePointsRepresentation (H := H) M g =
-      (TensorProduct.lid k M).conj (endOfPoint M g.ofConv) := LinearMap.ext fun m ↦ by
-    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
-  rw [h, isMixed_conj_iff]
+  rw [basePointsRepresentation_eq_conj_endOfPoint, isMixed_conj_iff]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
 @[simp]

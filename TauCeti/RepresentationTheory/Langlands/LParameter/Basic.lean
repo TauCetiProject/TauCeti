@@ -389,7 +389,8 @@ theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsNoetherianRing R]
   have hopen : IsOpen ((φ.toCrossedCocycle.wildCutoff P : Subgroup Γ) : Set Γ) := by
     rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left, Subgroup.coe_map]
     exact hPo.isOpenMap_subtypeVal _ hcut
-  exact CrossedCocycle.isLocallyConstant_of_isOpen (c := φ.toCrossedCocycle) hopen
-    fun _ ↦ CrossedCocycle.apply_eq_one_of_mem_wildCutoff
+  exact (CrossedCocycle.isLocallyConstant_iff_isOpen_ker (c := φ.toCrossedCocycle)).2 <|
+    Subgroup.isOpen_mono (fun _ h ↦
+      CrossedCocycle.mem_ker.2 (CrossedCocycle.apply_eq_one_of_mem_wildCutoff h)) hopen
 
 end TauCeti

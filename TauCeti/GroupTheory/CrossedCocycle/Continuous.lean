@@ -22,9 +22,10 @@ group is continuous, the subtype is stable under gauge and inherits the gauge ac
 factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
 open subgroup.
 
-With no topology on the coefficient group, a crossed cocycle is locally constant exactly when it is
-trivial near `1` (`TauCeti.CrossedCocycle.isLocallyConstant_iff_eventually_eq_one`), for instance if
-it is trivial on an open subgroup (`TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen`).
+Without a topology on the coefficient group, a crossed cocycle on a topological group is locally
+constant if and only if its kernel is open
+(`TauCeti.CrossedCocycle.isLocallyConstant_iff_isOpen_ker`). If the action has open kernel, gauge
+preserves and reflects local constancy (`TauCeti.CrossedCocycle.isLocallyConstant_smul_iff`).
 -/
 
 public section
@@ -105,24 +106,32 @@ end OpenSubgroup
 
 section LocallyConstant
 
-variable {W K : Type*} [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W] [Group K]
-  {β : W →* MulAut K} {c : CrossedCocycle β}
+variable {Θ N : Type*} [Group Θ] [TopologicalSpace Θ] [SeparatelyContinuousMul Θ] [Group N]
+  {β : Θ →* MulAut N} {c : CrossedCocycle β}
 
-/-- A crossed cocycle is locally constant exactly when it is trivial near `1`. There is no condition
-on the action. -/
-theorem isLocallyConstant_iff_eventually_eq_one :
-    IsLocallyConstant c ↔ ∀ᶠ w in nhds (1 : W), c w = 1 := by
-  refine ⟨fun hc ↦ by simpa using hc.eventually_eq 1, fun hc ↦ ?_⟩
-  have hker : IsOpen (c.ker : Set W) :=
-    c.ker.isOpen_of_mem_nhds (g := 1) (hc.mono fun _ ↦ mem_ker.2)
-  exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
-    (fun _ hu ↦ mem_rightTranslationStabilizer.2 fun w ↦ by
-      rw [c.apply_mul, mem_ker.1 hu, _root_.map_one, mul_one]) hker
+/-- A crossed cocycle on a topological group is locally constant if and only if its kernel is
+open. -/
+theorem isLocallyConstant_iff_isOpen_ker : IsLocallyConstant c ↔ IsOpen (c.ker : Set Θ) := by
+  have hker : (c.ker : Set Θ) = {θ | c θ = 1} := Set.ext fun _ ↦ mem_ker
+  refine ⟨fun h ↦ hker ▸ h.isOpen_fiber 1, fun h ↦
+    isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono ?_ h)⟩
+  exact fun θ hθ ↦ mem_rightTranslationStabilizer.2 fun δ ↦ by
+    rw [c.apply_mul, mem_ker.1 hθ, _root_.map_one, mul_one]
 
-/-- A crossed cocycle that is trivial on an open subgroup is locally constant. -/
-theorem isLocallyConstant_of_isOpen {U : Subgroup W} (hU : IsOpen (U : Set W))
-    (hc : ∀ u ∈ U, c u = 1) : IsLocallyConstant c :=
-  isLocallyConstant_iff_eventually_eq_one.2 (Filter.mem_of_superset (hU.mem_nhds U.one_mem) hc)
+/-- If the action has open kernel, the gauge transforms of a locally constant crossed cocycle are
+locally constant. -/
+theorem isLocallyConstant_smul (hc : IsLocallyConstant c) (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
+    IsLocallyConstant (h • c) := by
+  rw [isLocallyConstant_iff_isOpen_ker] at hc ⊢
+  refine Subgroup.isOpen_mono (H₁ := c.ker ⊓ β.ker) (fun θ hθ ↦ ?_) (hc.inter hβ)
+  simp [mem_ker, mem_ker.1 hθ.1, MonoidHom.mem_ker.1 hθ.2]
+
+/-- If the action has open kernel, a crossed cocycle is locally constant if and only if one of its
+gauge transforms is. -/
+theorem isLocallyConstant_smul_iff (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
+    IsLocallyConstant (h • c) ↔ IsLocallyConstant c :=
+  ⟨fun hc ↦ by simpa using isLocallyConstant_smul hc hβ h⁻¹,
+    fun hc ↦ isLocallyConstant_smul hc hβ h⟩
 
 end LocallyConstant
 

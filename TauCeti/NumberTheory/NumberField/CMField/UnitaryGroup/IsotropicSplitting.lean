@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.DiagonalBlocks
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
@@ -58,6 +59,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicLevi_eq_rationalEmbedding`: for rational `a` and a rational
   point `g₀ = x₀⁻¹ γ x₀`, the adelic Levi element is the rational point `x⁻¹ m(a, γ) x`, so it lies
   in `Γ_V` (`TauCeti.IsotropicSplitting.adelicLevi_mem_rationalPoints`).
+* `TauCeti.IsotropicSplitting.adelicLevi_dyadicDiagonal_neg`: `m(δ_{-e}, 1) = m(δ_e, 1)⁻¹` for the
+  dyadic diagonal `δ_e` (`TauCeti.dyadicDiagonal`).
 * `TauCeti.IsotropicSplitting.adelicUnipotent_eq_rationalEmbedding`: for rational `c` and `b`, the
   adelic unipotent element of `(x₀⁻¹ c, b)` is the rational point `x⁻¹ n(c, b) x`, so it lies in
   `Γ_V` (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalPoints`).
@@ -295,6 +298,12 @@ theorem adelicLevi_snd (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × a
       D.finiteSplitting.levi (x.1.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
         (adelicUnitaryGroup.finitePart E s₀ x.2)) :=
   (rfl)
+
+/-- The adelic Levi element of the dyadic diagonal `δ_{-e}` is the inverse of that of `δ_e`. -/
+theorem adelicLevi_dyadicDiagonal_neg (e : p → ℤ) :
+    D.adelicLevi (dyadicDiagonal E (-e), 1) = (D.adelicLevi (dyadicDiagonal E e, 1))⁻¹ := by
+  rw [dyadicDiagonal_neg, ← map_inv]
+  simp only [Prod.inv_mk, inv_one]
 
 /-- **Rational Levi elements are rational points.** For `a ∈ GL_p(E)` and `γ ∈ U(J₀)(E⁺)`, the
 adelic Levi element of `(a, x₀⁻¹ γ x₀)` is the image `x⁻¹ m(a, γ) x` of the Levi element of the

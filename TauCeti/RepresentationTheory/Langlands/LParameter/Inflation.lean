@@ -57,8 +57,8 @@ normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. 
 noncomputable def inflateEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} where
   toFun d := ⟨⟨d.inflate (pointsAction_mk hρ), .of_isLocallyConstant <|
-      CrossedCocycle.isLocallyConstant_of_isOpen hN fun _ hγ ↦
-        d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩,
+      CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono (fun _ hγ ↦
+        CrossedCocycle.mem_ker.2 (d.inflate_apply_of_mem (pointsAction_mk hρ) hγ)) hN⟩,
     fun _ hγ ↦ d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩
   invFun φ := φ.val.toCrossedCocycle.descend (pointsAction_mk hρ) φ.property
   left_inv d := d.descend_inflate (pointsAction_mk hρ)

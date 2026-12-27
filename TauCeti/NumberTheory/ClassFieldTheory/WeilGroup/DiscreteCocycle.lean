@@ -74,8 +74,10 @@ condition on the action. -/
 theorem isLocallyConstant_iff_eventually_ofWild {α : WeilDiscretization Δ →* MulAut H}
     {c : CrossedCocycle α} :
     IsLocallyConstant c ↔ ∀ᶠ w in 𝓝 (1 : wildInertiaSubgroup K), c (ofWild Δ w) = 1 := by
-  rw [CrossedCocycle.isLocallyConstant_iff_eventually_eq_one, ← map_one (ofWild Δ),
-    ← (isOpenEmbedding_ofWild Δ).map_nhds_eq, Filter.eventually_map]
+  rw [CrossedCocycle.isLocallyConstant_iff_isOpen_ker, ← Filter.eventually_map (m := ofWild Δ)
+    (P := fun x ↦ c x = 1), (isOpenEmbedding_ofWild Δ).map_nhds_eq, map_one]
+  exact ⟨fun h ↦ Filter.mem_of_superset (h.mem_nhds (one_mem _)) fun _ ↦ CrossedCocycle.mem_ker.1,
+    fun h ↦ c.ker.isOpen_of_mem_nhds (h.mono fun _ ↦ CrossedCocycle.mem_ker.2)⟩
 
 /-- **Elements of `W_K⁰` near `1`.** Let `M` be an open subgroup of inertia and let `N ≠ 0`.
 Each element of `W_K⁰` that is close enough to `1` in inertia is a product `w * y ^ N`, where `w` is
