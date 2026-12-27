@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Semisimple
-public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
@@ -64,19 +63,13 @@ theorem isSplitSimpleFamily_genericJonesWenzl [IsLocalRing R]
     (h : ∀ k : ℕ, 0 < k → IsUnit (qInt R δ k)) :
     IsSplitSimpleFamily R (genericJonesWenzl h) := by
   refine .of_forall_prop (fun a ↦ ?_) (fun a b hab ↦ ⟨fun g g' ↦ ?_⟩) fun P _ _ hP Y ↦ ?_
-  · -- The structure map is the composite of `R ≃ End X_a` in `Karoubi (TLCat R δ)` with the
-    -- isomorphism on endomorphisms given by the fully faithful functor to the envelope.
-    let F := Karoubi.toEnvelope (TLCat R δ)
+  · -- `R ≃ End X_a` in `Karoubi (TLCat R δ)`, and the functor to the envelope is fully faithful.
     let e := endJonesWenzlObjEquiv (δ := δ) a fun k hk ↦ h k (Finset.mem_Icc.1 hk).1
-    have he : ⇑(algebraMap R (End (genericJonesWenzl h a))) = F.mapEndAlgHom R _ ∘ e :=
-      funext fun r ↦ by
-        rw [Function.comp_apply, endJonesWenzlObjEquiv_apply, AlgHom.commutes]
-    rw [he]
-    exact ((F.mapEndAlgHom_bijective_iff R _).2 ⟨F.map_injective, F.map_surjective⟩).comp
-      e.bijective
+    exact bijective_algebraMap_of_linearEquiv
+      (e.trans ((Karoubi.fullyFaithfulToEnvelope _).algEquivEnd R _)).toLinearEquiv
   · exact (Karoubi.fullyFaithfulToEnvelope _).homEquiv.symm.injective <|
       (jonesWenzlObj_hom_eq_zero hab _).trans (jonesWenzlObj_hom_eq_zero hab _).symm
-  · refine Karoubi.prop_of_toEnvelope P (fun X ↦ ?_) Y
+  · refine P.prop_of_toEnvelope (fun X ↦ ?_) Y
     refine additiveClosure_le_iff.2 ?_ _ (additiveClosure_jonesWenzlFamily_toKaroubi_of X.as
       fun k hk ↦ h k (Finset.mem_Icc.1 hk).1)
     exact P.prop_of_isLimit_fan (biproduct.isLimit _) fun c ↦ hP c
@@ -101,13 +94,8 @@ a field in which `[k] ≠ 0` for every `k > 0`, an object of the additive and id
 simple exactly when it is isomorphic to `X_a` for exactly one `a`. -/
 theorem simple_iff_existsUnique_iso_genericJonesWenzl (h : ∀ k : ℕ, 0 < k → qInt K δ k ≠ 0)
     (Y : Karoubi (Mat_ (TLCat K δ))) :
-    Simple Y ↔ ∃! a, Nonempty (genericJonesWenzl (fun k hk ↦ (h k hk).isUnit) a ≅ Y) := by
-  have hS := isSplitSimpleFamily_genericJonesWenzl fun k hk ↦ (h k hk).isUnit
-  refine ⟨fun _ ↦ ?_, fun ⟨a, ⟨e⟩, _⟩ ↦ ?_⟩
-  · obtain ⟨a, ⟨e⟩⟩ := hS.exists_nonempty_iso Y
-    exact ⟨a, ⟨e⟩, fun b ⟨e'⟩ ↦ hS.eq_of_iso (e' ≪≫ e.symm)⟩
-  · have := hS.simple a
-    exact Simple.of_iso e.symm
+    Simple Y ↔ ∃! a, Nonempty (genericJonesWenzl (fun k hk ↦ (h k hk).isUnit) a ≅ Y) :=
+  (isSplitSimpleFamily_genericJonesWenzl fun k hk ↦ (h k hk).isUnit).simple_iff_existsUnique_iso Y
 
 end Field
 
