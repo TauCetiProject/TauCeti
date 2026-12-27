@@ -74,6 +74,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 4.1, Remark 4.3, Remark 4.4,
   Remark 4.6, Proposition 4.7(2)
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §4, proof of Proposition 4.4,
+  for the bound on the number of points
 
 Ported from the open Mathlib pull request
 [leanprover-community/mathlib4#38009](https://github.com/leanprover-community/mathlib4/pull/38009)
