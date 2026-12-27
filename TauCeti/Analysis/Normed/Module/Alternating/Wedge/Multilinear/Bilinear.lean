@@ -180,10 +180,10 @@ theorem bilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (T : E →L[ℝ
 
 /-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
 @[simp]
-theorem bilinearWedgePow_zero (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
+theorem bilinearWedgePow_zero_right (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
     f.bilinearWedgePow (0 : E →L[ℝ] E →L[ℝ] V) = 0 :=
   (f.bilinearWedgePow_eq_multilinearWedgePow (φ := 0) fun v w ↦ by simp).trans
-    (f.multilinearWedgePow_zero hk)
+    (f.multilinearWedgePow_zero_right hk)
 
 /-- `f(T ∧ ⋯ ∧ T)` is additive in the multilinear map `f`. -/
 @[simp]

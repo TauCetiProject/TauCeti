@@ -145,12 +145,12 @@ theorem characteristicNumber_congr_ae (h : A =ᵐ[μ.restrict Ω] A') :
 characteristic number is the integral of the constant `f 0`. -/
 theorem HasCurvatureOn.characteristicNumber_eq_zero (h : S.HasCurvatureOn Ω A 0 μ) (hk : k ≠ 0) :
     S.characteristicNumber Ω e f A μ = 0 := by
-  simp [h.characteristicNumber_eq, f.bilinearWedgePow_zero hk]
+  simp [h.characteristicNumber_eq, f.bilinearWedgePow_zero_right hk]
 
 /-- For `k > 0`, the zero potential has characteristic number `0`. For `k = 0` its characteristic
 number is the integral of the constant `f 0`. -/
 @[simp]
-theorem characteristicNumber_zero (hk : k ≠ 0) : S.characteristicNumber Ω e f 0 μ = 0 :=
+theorem characteristicNumber_zero_right (hk : k ≠ 0) : S.characteristicNumber Ω e f 0 μ = 0 :=
   hasCurvatureOn_zero.characteristicNumber_eq_zero hk
 
 /-- The characteristic number is homogeneous in the multilinear form. -/

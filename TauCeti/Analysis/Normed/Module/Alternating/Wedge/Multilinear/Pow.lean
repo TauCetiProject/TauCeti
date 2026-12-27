@@ -380,7 +380,7 @@ theorem multilinearWedgePow_smul (f : V [×k]→L[ℝ] W) (c : ℝ) (φ : E [⋀
 
 /-- `f(0 ∧ ⋯ ∧ 0) = 0` for `k ≠ 0`. -/
 @[simp]
-theorem multilinearWedgePow_zero (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
+theorem multilinearWedgePow_zero_right (f : V [×k]→L[ℝ] W) (hk : k ≠ 0) :
     f.multilinearWedgePow (0 : E [⋀^Fin m]→L[ℝ] V) = 0 := by
   have h := f.multilinearWedgePow_smul 0 (0 : E [⋀^Fin m]→L[ℝ] V)
   rwa [smul_zero, zero_pow hk, zero_smul] at h
