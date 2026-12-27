@@ -242,8 +242,7 @@ theorem exists_measurable_forall_mem_of_nonempty [MeasurableSpace Z] [Topologica
 
 /-- **Castaing representation.** A weakly measurable map `M` from a measurable space to the closed
 subsets of a nonempty Polish space is the closure of the values of a sequence of measurable maps:
-`M z = cl {f n z | n}` whenever `M z` is nonempty. The `n`-th map selects from the closure of the
-trace of `M z` on the `n`-th set of a countable basis, when that trace is nonempty. -/
+`M z = cl {f n z | n}` whenever `M z` is nonempty. -/
 theorem exists_measurable_closure_range_eq [MeasurableSpace Z] [TopologicalSpace X]
     [PolishSpace X] [Nonempty X] [MeasurableSpace X] [BorelSpace X] {M : Z → Set X}
     (hclosed : ∀ z, IsClosed (M z))
@@ -271,11 +270,8 @@ theorem exists_measurable_closure_range_eq [MeasurableSpace Z] [TopologicalSpace
           {z | (M z ∩ b n).Nonempty}ᶜ ∩ {z | (M z ∩ U).Nonempty} := by
       ext z
       by_cases h : (M z ∩ b n).Nonempty
-      · simp only [Y, h, ↓reduceIte, closure_inter_open_nonempty_iff hU, inter_assoc,
-          mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff, true_and, not_true_eq_false,
-          false_and, or_false]
-      · simp only [Y, h, ↓reduceIte, mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff,
-          false_and, not_false_eq_true, true_and, false_or]
+      · simp [Y, h, closure_inter_open_nonempty_iff hU, inter_assoc]
+      · simp [Y, h]
     rw [this]
     exact ((hM _ (hb n)).inter (hM _ ((hb n).inter hU))).union
       ((hM _ (hb n)).compl.inter (hM U hU))

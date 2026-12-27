@@ -25,8 +25,7 @@ closed-valued maps, `TauCeti.exists_measurable_forall_mem_of_nonempty` and
   (`TauCeti.RandomClosedSet.exists_measurable_mem_of_nonempty`);
 * there is a *Castaing representation*: a sequence of measurable maps `ξ n` whose values are dense
   in `Z ω` whenever `Z ω` is nonempty
-  (`TauCeti.RandomClosedSet.exists_measurable_closure_range_eq`). The `n`-th map selects from the
-  closure of the trace of `Z` on the `n`-th set of a countable basis, when that trace is nonempty.
+  (`TauCeti.RandomClosedSet.exists_measurable_closure_range_eq`).
 
 In a normed group, the **fundamental selection theorem** follows: an almost surely nonempty,
 integrably bounded random closed set has a measurable integrable selection
