@@ -290,6 +290,7 @@ theorem tangentLinearIsometryEquiv_apply (J : SmoothAlmostComplexStructure I M)
 omit [FiniteDimensional ℝ E] in
 /-- A fibrewise orthogonal smooth almost complex structure preserves the norms of tangent
 vectors. -/
+@[simp]
 theorem norm_apply (J : SmoothAlmostComplexStructure I M)
     (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
     (v : TangentSpace I x) : ‖J x v‖ = ‖v‖ := by
