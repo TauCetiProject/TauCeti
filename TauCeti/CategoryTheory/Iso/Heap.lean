@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Heap.Translation
+public import TauCeti.Algebra.Heap.Torsor
 public import TauCeti.CategoryTheory.Aut.Torsor
 
 /-!
@@ -118,35 +118,25 @@ variable [Nonempty (X ≅ Y)]
 
 /-- The left translation group of the heap of isomorphisms from `X` to `Y` is `Aut Y`: the class of
 the pair `(f, g)` corresponds to `f /ₛ g = f ∘ g⁻¹`. -/
-noncomputable def translationEquivAut : Translation (X ≅ Y) ≃* Aut Y where
-  toFun := Translation.lift (fun f g ↦ f /ₛ g) fun f g h ↦ by
-    rw [heap_eq_sdiv_smul, Aut.smul_sdiv_iso]
-  invFun α := Translation.mk (α • Classical.arbitrary (X ≅ Y)) (Classical.arbitrary _)
-  left_inv t := by
-    induction t using Translation.ind with
-    | mk f g => simp only [Translation.lift_mk, ← heap_eq_sdiv_smul, Translation.mk_heap]
-  right_inv α := by rw [Translation.lift_mk, Aut.smul_sdiv_iso]
-  map_mul' s t := by
-    induction s using Translation.ind
-    induction t using Translation.ind
-    simp only [Translation.mk_mul_mk, Translation.lift_mk, heap_eq_sdiv_smul, smul_sdiv_assoc]
+noncomputable def translationEquivAut : Translation (X ≅ Y) ≃* Aut Y :=
+  Translation.equivOfTorsor heap_eq_sdiv_smul
 
 /-- The class of `(f, g)` corresponds to the automorphism `f /ₛ g` of `Y`. -/
 @[simp]
 theorem translationEquivAut_mk (f g : X ≅ Y) :
     translationEquivAut (Translation.mk f g) = f /ₛ g :=
-  Translation.lift_mk _ _ _ _
+  Translation.equivOfTorsor_mk _ _ _
 
 /-- The inverse of the identification with `Aut Y` can be computed with any isomorphism `g`. -/
 theorem translationEquivAut_symm_apply (g : X ≅ Y) (α : Aut Y) :
-    translationEquivAut.symm α = Translation.mk (α • g) g := by
-  rw [MulEquiv.symm_apply_eq, translationEquivAut_mk, Aut.smul_sdiv_iso]
+    translationEquivAut.symm α = Translation.mk (α • g) g :=
+  Translation.equivOfTorsor_symm_apply _ _ _
 
 /-- A left translation acts as the corresponding automorphism of `Y`, by composition after an
 isomorphism. -/
 theorem translation_smul (t : Translation (X ≅ Y)) (f : X ≅ Y) :
-    t • f = translationEquivAut t • f := by
-  rw [Translation.smul_eq_iff_eq_mk, ← translationEquivAut_symm_apply, MulEquiv.symm_apply_apply]
+    t • f = translationEquivAut t • f :=
+  (Translation.equivOfTorsor_smul _ _ _).symm
 
 /-- The right translation group of the heap of isomorphisms from `X` to `Y`, that is, the left
 translation group of the opposite heap, is `Aut X`: the class of the pair `(f, g)` corresponds to
@@ -155,15 +145,8 @@ noncomputable def rightTranslationEquivAut : Translation (X ≅ Y)ᵐᵒᵖ ≃*
   have : Nonempty (Y ≅ X) := .map Iso.symm ‹_›
   have : Nonempty (X ≅ Y)ᵐᵒᵖ := .map op ‹_›
   .ofBijective ((translationEquivAut (X := Y) (Y := X)).toMonoidHom.comp
-      (Translation.map (symmHeapHom X Y))) <| by
-    refine translationEquivAut.bijective.comp ⟨fun s t h ↦ ?_, fun t ↦ ?_⟩
-    · induction s using Translation.ind
-      induction t using Translation.ind
-      rw [Translation.map_mk, Translation.map_mk, Translation.mk_eq_mk_iff,
-        ← HeapHom.map_heap] at h
-      exact Translation.mk_eq_mk_iff.mpr (symmHeapHom_bijective.injective h)
-    · induction t using Translation.ind with
-      | mk f g => exact ⟨Translation.mk (op f.symm) (op g.symm), by simp⟩
+      (Translation.map (symmHeapHom X Y)))
+    (translationEquivAut.bijective.comp (Translation.map_bijective symmHeapHom_bijective))
 
 /-- The class of `(op f, op g)` corresponds to the automorphism `f⁻¹ ∘ g` of `X`. -/
 @[simp]
