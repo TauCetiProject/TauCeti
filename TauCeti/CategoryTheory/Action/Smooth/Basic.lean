@@ -51,6 +51,20 @@ abbrev SmoothSet.forgetToType : SmoothSet G ⥤ Type u :=
 
 variable {G}
 
+namespace SmoothSet
+
+/-- Evaluation of the underlying map on a point. -/
+theorem forgetToType_map_apply {T S : SmoothSet G} (f : T ⟶ S) (t : T.obj.V) :
+    (forgetToType G).map f t = f.hom.toMulActionHom t :=
+  (rfl)
+
+/-- The underlying map of a smooth map commutes with the action. -/
+theorem forgetToType_map_smul {T S : SmoothSet G} (f : T ⟶ S) (g : G) (t : T.obj.V) :
+    (forgetToType G).map f (g • t) = g • (f.hom.toMulActionHom t) :=
+  map_smul f.hom.toMulActionHom g t
+
+end SmoothSet
+
 /-- A `G`-set is smooth exactly when the stabilizer of every point is open. -/
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=

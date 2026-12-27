@@ -21,6 +21,9 @@ generates: they are the jointly surjective ones
 (`CategoryTheory.Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`), and a family
 generates a covering sieve exactly when it is jointly surjective
 (`CategoryTheory.Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`).
+Compatible functions glue uniquely on a jointly surjective sieve if pairs of points with
+equal images lift to pullbacks (`CategoryTheory.Types.existsUnique_glue_of_jointlySurjective`).
+This gives the descent step for sheaves of equivariant maps.
 -/
 
 public section
