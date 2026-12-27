@@ -8,6 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Projectivization.PSL.Stabilizer
+-- Non-public: `AddMonoidHom.map_ofMul_conj` says that characters are invariant under conjugation.
+import TauCeti.Algebra.Group.TypeTags.Hom
+-- Non-public: `Projectivization.instIsPretransitiveGL` provides some `σ` with `σ ∞ = c`.
+import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 -- Non-public: `TauCeti.GL2Borel.stabilizer_mk_infty` identifies the stabilizer of `∞` with the
 -- Borel subgroup.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
@@ -47,11 +51,13 @@ Eisenstein part of `H¹`.
 
 ## Main results
 
-* `Subgroup.coe_cuspDiag_fst` and `Subgroup.coe_cuspDiag_snd`: the diagonal computed from any `σ`
+* `Subgroup.cuspDiag_fst_val` and `Subgroup.cuspDiag_snd_val`: the diagonal computed from any `σ`
   with `σ ∞ = c`.
 * `Subgroup.ker_cuspDiag`: the kernel of the diagonal is the group of translations at `c`.
 * `Subgroup.relIndex_eq_natCard_range_cuspDiag`: the index of the translations in `Γ_c` is the
   order of the image of the diagonal.
+* `Subgroup.range_cuspDiagRatio_eq_of_range_cuspDiag_eq`: if the diagonal takes exactly the
+  values in `H × H`, the diagonal ratio takes exactly the values in `H`.
 * `Subgroup.upperRightHom_conj_of_mem_stabilizer`: conjugation by `γ ∈ Γ_c` multiplies
   translation parameters at `c` by the diagonal ratio of `γ`.
 * `Subgroup.cuspDiagRatio_eq_one_iff_discr_eq_zero` and
@@ -96,13 +102,6 @@ private theorem coe_conjBorel (σ : GL (Fin 2) K)
     (conjBorel Γ c σ hσ γ : GL (Fin 2) K) = σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ := by
   simp [conjBorel]
 
-/-- Some `σ ∈ GL₂(K)` carries `∞ = [1 : 0]` to `c`. -/
-private theorem exists_smul_infty_eq :
-    ∃ σ : GL (Fin 2) K, σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c := by
-  obtain ⟨τ, hτ⟩ := exists_smul_eq (SpecialLinearGroup (Fin 2) K)
-    (Projectivization.mk K ![(1 : K), 0] (by simp)) c
-  exact ⟨toGL τ, hτ⟩
-
 /-- The diagonal of `σ⁻¹ γ σ` does not depend on `σ`. -/
 private theorem diag_conjBorel_eq {σ τ : GL (Fin 2) K}
     (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c)
@@ -117,16 +116,17 @@ private theorem diag_conjBorel_eq {σ τ : GL (Fin 2) K}
 
 /-- The **diagonal of a cusp stabilizer**: for `γ` in the stabilizer `Γ_c` of `c` in `Γ`, the
 diagonal `(a, d)` of the upper-triangular matrix `σ⁻¹ γ σ`, for any `σ ∈ GL₂(K)` with `σ ∞ = c`
-(`Subgroup.coe_cuspDiag_fst`, `Subgroup.coe_cuspDiag_snd`). The entry `a` is the eigenvalue of `γ`
+(`Subgroup.cuspDiag_fst_val`, `Subgroup.cuspDiag_snd_val`). The entry `a` is the eigenvalue of `γ`
 on the line `c`, and `d` its eigenvalue on `K² / c`. -/
 noncomputable def cuspDiag : stabilizer Γ c →* Kˣ × Kˣ :=
-  GL2Borel.diag.comp (conjBorel Γ c _ (exists_smul_infty_eq c).choose_spec)
+  GL2Borel.diag.comp (conjBorel Γ c _
+    (exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c).choose_spec)
 
 variable {Γ c}
 
 /-- The first diagonal entry of a cusp stabilizer element, computed from any `σ` with
 `σ ∞ = c`. -/
-theorem coe_cuspDiag_fst {σ : GL (Fin 2) K}
+theorem cuspDiag_fst_val {σ : GL (Fin 2) K}
     (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c) (γ : stabilizer Γ c) :
     ((cuspDiag Γ c γ).1 : K) = (σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ : GL (Fin 2) K) 0 0 := by
   rw [cuspDiag, MonoidHom.comp_apply, diag_conjBorel_eq Γ c hσ, GL2Borel.diag_fst_val,
@@ -134,7 +134,7 @@ theorem coe_cuspDiag_fst {σ : GL (Fin 2) K}
 
 /-- The second diagonal entry of a cusp stabilizer element, computed from any `σ` with
 `σ ∞ = c`. -/
-theorem coe_cuspDiag_snd {σ : GL (Fin 2) K}
+theorem cuspDiag_snd_val {σ : GL (Fin 2) K}
     (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c) (γ : stabilizer Γ c) :
     ((cuspDiag Γ c γ).2 : K) = (σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ : GL (Fin 2) K) 1 1 := by
   rw [cuspDiag, MonoidHom.comp_apply, diag_conjBorel_eq Γ c hσ, GL2Borel.diag_snd_val,
@@ -149,16 +149,18 @@ private theorem cuspDiag_eq_diag_conjBorel {σ : GL (Fin 2) K}
 /-- The two diagonal entries multiply to the determinant. -/
 theorem cuspDiag_fst_mul_snd (γ : stabilizer Γ c) :
     (cuspDiag Γ c γ).1 * (cuspDiag Γ c γ).2 = GeneralLinearGroup.det ((γ : Γ) : GL (Fin 2) K) := by
-  obtain ⟨σ, hσ⟩ := exists_smul_infty_eq c
+  obtain ⟨σ, hσ⟩ :=
+    exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
   rw [cuspDiag_eq_diag_conjBorel hσ, ← GL2Borel.det_diag, coe_conjBorel]
   simp [mul_comm]
 
 /-- The two diagonal entries add up to the trace. -/
-theorem coe_cuspDiag_fst_add_snd (γ : stabilizer Γ c) :
+theorem cuspDiag_fst_val_add_snd_val (γ : stabilizer Γ c) :
     ((cuspDiag Γ c γ).1 : K) + (cuspDiag Γ c γ).2 =
       trace (((γ : Γ) : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) := by
-  obtain ⟨σ, hσ⟩ := exists_smul_infty_eq c
-  rw [coe_cuspDiag_fst hσ, coe_cuspDiag_snd hσ, ← trace_fin_two, Units.val_mul, Units.val_mul,
+  obtain ⟨σ, hσ⟩ :=
+    exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
+  rw [cuspDiag_fst_val hσ, cuspDiag_snd_val hσ, ← trace_fin_two, Units.val_mul, Units.val_mul,
     trace_units_conj']
 
 variable (Γ c) in
@@ -166,7 +168,8 @@ variable (Γ c) in
 theorem ker_cuspDiag :
     (cuspDiag Γ c).ker =
       (((lineStab c.submodule).map toGL).subgroupOf Γ).subgroupOf (stabilizer Γ c) := by
-  obtain ⟨σ, hσ⟩ := exists_smul_infty_eq c
+  obtain ⟨σ, hσ⟩ :=
+    exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
   ext γ
   rw [MonoidHom.mem_ker, cuspDiag_eq_diag_conjBorel hσ, ← MonoidHom.mem_ker,
     GL2Borel.mem_ker_diag_iff, mem_subgroupOf, mem_subgroupOf,
@@ -198,17 +201,26 @@ theorem cuspDiagRatio_apply (γ : stabilizer Γ c) :
   (rfl)
 
 /-- The diagonal ratio computed from any `σ` with `σ ∞ = c`. -/
-theorem coe_cuspDiagRatio {σ : GL (Fin 2) K}
+theorem cuspDiagRatio_val {σ : GL (Fin 2) K}
     (hσ : σ • Projectivization.mk K ![(1 : K), 0] (by simp) = c) (γ : stabilizer Γ c) :
     (cuspDiagRatio Γ c γ : K) = (σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ : GL (Fin 2) K) 0 0 /
       (σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ : GL (Fin 2) K) 1 1 := by
-  rw [cuspDiagRatio_apply, Units.val_div_eq_div_val, coe_cuspDiag_fst hσ, coe_cuspDiag_snd hσ]
+  rw [cuspDiagRatio_apply, Units.val_div_eq_div_val, cuspDiag_fst_val hσ, cuspDiag_snd_val hσ]
 
 /-- Translations have diagonal ratio `1`. -/
 theorem cuspDiagRatio_eq_one_of_mem {γ : stabilizer Γ c}
     (hγ : (γ : Γ) ∈ ((lineStab c.submodule).map toGL).subgroupOf Γ) : cuspDiagRatio Γ c γ = 1 := by
   have h : γ ∈ (cuspDiag Γ c).ker := by rw [ker_cuspDiag]; exact hγ
   rw [cuspDiagRatio_apply, MonoidHom.mem_ker.mp h, Prod.fst_one, Prod.snd_one, div_one]
+
+/-- If the diagonal takes exactly the values in `H × H`, the diagonal ratio takes exactly the
+values in `H`. -/
+theorem range_cuspDiagRatio_eq_of_range_cuspDiag_eq {H : Subgroup Kˣ}
+    (h : (cuspDiag Γ c).range = H.prod H) : (cuspDiagRatio Γ c).range = H := by
+  rw [cuspDiagRatio, MonoidHom.range_comp, h]
+  refine le_antisymm ?_ fun u hu ↦ ⟨(u, 1), ⟨hu, H.one_mem⟩, div_one u⟩
+  rintro _ ⟨x, hx, rfl⟩
+  exact H.div_mem hx.1 hx.2
 
 /-- **A cusp stabilizer rotates the translations by its diagonal ratio**: for `σ ∞ = c` and
 `γ ∈ Γ_c`, `γ (σ !![1, b; 0, 1] σ⁻¹) γ⁻¹ = σ !![1, u b; 0, 1] σ⁻¹` with `u` the diagonal ratio
@@ -220,7 +232,7 @@ theorem upperRightHom_conj_of_mem_stabilizer {σ : GL (Fin 2) K}
   have hx : (σ⁻¹ * ((γ : Γ) : GL (Fin 2) K) * σ) 1 0 = 0 := by
     rw [← coe_conjBorel Γ c σ hσ γ]
     exact GL2Borel.apply_one_zero _
-  rw [coe_cuspDiagRatio hσ, ← GeneralLinearGroup.upperRightHom_conj_of_upperTriangular hx]
+  rw [cuspDiagRatio_val hσ, ← GeneralLinearGroup.upperRightHom_conj_of_upperTriangular hx]
   group
 
 /-- **The diagonal ratio is `1` iff `tr(γ)² = 4 det γ`**, that is, iff the characteristic
@@ -228,7 +240,7 @@ polynomial of `γ` has a double root. -/
 theorem cuspDiagRatio_eq_one_iff_discr_eq_zero (γ : stabilizer Γ c) :
     cuspDiagRatio Γ c γ = 1 ↔
       (((γ : Γ) : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K).discr = 0 := by
-  rw [discr_fin_two, ← coe_cuspDiag_fst_add_snd, ← GeneralLinearGroup.val_det_apply,
+  rw [discr_fin_two, ← cuspDiag_fst_val_add_snd_val, ← GeneralLinearGroup.val_det_apply,
     ← cuspDiag_fst_mul_snd, cuspDiagRatio_apply, div_eq_one, Units.ext_iff, Units.val_mul]
   set a : K := ((cuspDiag Γ c γ).1 : K)
   set d : K := ((cuspDiag Γ c γ).2 : K)
@@ -239,7 +251,8 @@ theorem cuspDiagRatio_eq_one_iff_exists_scalar (γ : stabilizer Γ c) :
     cuspDiagRatio Γ c γ = 1 ↔ ∃ z : Kˣ,
       (GeneralLinearGroup.scalar (Fin 2) z)⁻¹ * ((γ : Γ) : GL (Fin 2) K) ∈
         (lineStab c.submodule).map toGL := by
-  obtain ⟨σ, hσ⟩ := exists_smul_infty_eq c
+  obtain ⟨σ, hσ⟩ :=
+    exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
   constructor
   · intro h
     have had : (cuspDiag Γ c γ).1 = (cuspDiag Γ c γ).2 := by
@@ -271,7 +284,10 @@ theorem cuspDiagRatio_eq_one_iff_exists_scalar (γ : stabilizer Γ c) :
       group
     rw [cuspDiagRatio_eq_one_iff_discr_eq_zero, hγ, Units.val_mul, Units.val_mul,
       coe_units_inv, discr_conj, discr_fin_two]
-    simp [trace_fin_two, det_fin_two, GeneralLinearGroup.upperRightHom]
+    simp only [upperRightHom, AddChar.coe_mk, Units.val_mul, GeneralLinearGroup.coe_scalar,
+      scalar_apply, trace_fin_two, Fin.isValue, diagonal_mul, of_apply, cons_val', cons_val_zero,
+      cons_val_fin_one, mul_one, cons_val_one, det_mul, det_diagonal, Finset.prod_const,
+      Finset.card_univ, Fintype.card_fin, det_fin_two, mul_zero, sub_zero]
     ring
 
 /-- **A rotation kills the characters on the translations.** If some element of `Γ_c` has diagonal
@@ -283,18 +299,14 @@ theorem apply_eq_zero_of_cuspDiagRatio_ne_one {M : Type*} [AddCommMonoid M] [IsA
     (hfin : IsOfFinOrder (cuspDiagRatio Γ c γ₀)) (φ : Additive (stabilizer Γ c) →+ M)
     {t : stabilizer Γ c} (ht : (t : Γ) ∈ ((lineStab c.submodule).map toGL).subgroupOf Γ) :
     φ (Additive.ofMul t) = 0 := by
-  -- A character is invariant under conjugation.
-  have hconj (γ t : stabilizer Γ c) :
-      φ (Additive.ofMul (γ * t * γ⁻¹)) = φ (Additive.ofMul t) := by
-    rw [ofMul_mul, ofMul_mul, map_add, map_add, add_right_comm, ← map_add, ← ofMul_mul,
-      mul_inv_cancel, ofMul_one, map_zero, zero_add]
   set u := cuspDiagRatio Γ c γ₀ with hu_def
   obtain ⟨n, hn, hun⟩ := hfin.exists_pow_eq_one
   have hu : (∑ i ∈ Finset.range n, (u : K) ^ i) = 0 := by
     have h := geom_sum_mul (u : K) n
     rw [← Units.val_pow_eq_pow_val, hun, Units.val_one, sub_self, mul_eq_zero] at h
     exact h.resolve_right (sub_ne_zero.mpr fun h ↦ hγ₀ (Units.ext h))
-  obtain ⟨σ, hσ⟩ := exists_smul_infty_eq c
+  obtain ⟨σ, hσ⟩ :=
+    exists_smul_eq (GL (Fin 2) K) (Projectivization.mk K ![(1 : K), 0] (by simp)) c
   obtain ⟨b, hb⟩ := (SpecialLinearGroup.mem_map_toGL_lineStab_iff_exists_conj hσ).mp
     (mem_subgroupOf.mp ht)
   -- The product of the conjugates of `t` by `γ₀ ^ i`, `i < m`, is the translation with
@@ -312,7 +324,7 @@ theorem apply_eq_zero_of_cuspDiagRatio_ne_one {M : Type*} [AddCommMonoid M] [IsA
         simp only [coe_mul, coe_inv, hs, ← hb, h, Finset.sum_range_succ, add_mul,
           AddChar.map_add_eq_mul]
         group
-      · rw [ofMul_mul, map_add, hφ, hconj, succ_nsmul]
+      · rw [ofMul_mul, map_add, hφ, φ.map_ofMul_conj, succ_nsmul]
   obtain ⟨s, hs, hφ⟩ := key n
   rw [hu, zero_mul, AddChar.map_zero_eq_one, mul_one, mul_inv_cancel] at hs
   have hs1 : s = 1 := Subtype.ext (Subtype.ext hs)
