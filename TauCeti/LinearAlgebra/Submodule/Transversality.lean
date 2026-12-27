@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Transversality of submodules and higher Hasse–Witt maps
@@ -103,11 +104,6 @@ theorem subquotientProjection_mk (h : IsCompl F G) (x : G') :
   rw [subquotientProjection, Subquotient.map_mk]
   exact congrArg _ (Subtype.ext (coe_projectionOnto_apply h _).symm)
 
-/-- If `G ≤ G'`, the projection along `G` maps `G'` into itself, since `x - π x ∈ G ≤ G'`. -/
-private theorem projection_mem_of_le (hG : G ≤ G') (h : IsCompl F G) {x : M} (hx : x ∈ G') :
-    F.projection G h x ∈ G' :=
-  (sub_mem_iff_right G' hx).mp (hG (sub_projection_mem h x))
-
 /-- For `F' ≤ F` and `G ≤ G'`, `subquotientProjection` is injective if and only if
 `Disjoint F' G'`. -/
 theorem injective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
@@ -119,7 +115,7 @@ theorem injective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h :
   · -- The projection of `x` lies in `F'` and in `G'`, so it vanishes and `x ∈ G`.
     obtain ⟨hxG', hxF'⟩ := mem_inf.mp hx
     exact (projection_apply_eq_zero_iff h).mp
-      (H _ (mem_comap.mp hxF') (projection_mem_of_le hG h hxG'))
+      (H _ (mem_comap.mp hxF') (projection_mem_of_le h hG hxG'))
 
 /-- For `F' ≤ F` and `G ≤ G'`, `subquotientProjection` is surjective if and only if
 `Codisjoint F' G'`. -/
@@ -129,7 +125,7 @@ theorem surjective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h 
   refine ⟨fun H ↦ ?_, fun H y hy ↦ ?_⟩
   · -- `F' ⊔ G'` contains `G`, and it contains `F` since the projection of `G'` lies in `G'`.
     have hle : G'.map (F.projection G h) ≤ G' :=
-      map_le_iff_le_comap.mpr fun _ hx ↦ projection_mem_of_le hG h hx
+      map_le_iff_le_comap.mpr fun _ hx ↦ projection_mem_of_le h hG hx
     have hF'G' : F ≤ F' ⊔ G' := H.trans (sup_le (hle.trans le_sup_right) le_sup_left)
     exact codisjoint_iff_le_sup.mpr (h.sup_eq_top.ge.trans (sup_le hF'G' (hG.trans le_sup_right)))
   · -- Write `y = a + b` with `a ∈ F'` and `b ∈ G'`, and project.
