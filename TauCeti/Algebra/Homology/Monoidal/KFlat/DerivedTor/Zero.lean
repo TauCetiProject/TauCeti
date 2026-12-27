@@ -32,6 +32,8 @@ morphism of flat objects.
 * `CategoryTheory.ObjectProperty.prop_derivedTor_of_forall_prop_tensor_left`,
   `CategoryTheory.ObjectProperty.prop_derivedTor_of_forall_prop_tensor_right`: `Tor` inherits
   properties of tensor products.
+* `TauCeti.derivedTorZeroHom`: the canonical morphism `Tor₀(X, Y) ⟶ X ⊗ Y`. It is invertible if `X`
+  is flat (`TauCeti.isIso_derivedTorZeroHom_app_app_of_flat_left`).
 * `TauCeti.derivedTorZeroIso`: the natural isomorphism `Tor₀(X, Y) ≅ X ⊗ Y`.
 
 ## References
