@@ -117,6 +117,19 @@ theorem multiIndexDeriv_add_single' [DecidableEq ι] (α : ι → ℕ) (i : ι) 
     multiIndexDeriv d hd (α + Pi.single i 1) = d i * multiIndexDeriv d hd α := by
   rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single']
 
+/-- If each derivation raises the filtration index by at most one, a mixed
+derivative raises it by at most the sum of the orders. -/
+theorem multiIndexDeriv_mem {σ : Type*} [Membership A σ] (F : ℕ → σ)
+    (hD : ∀ (i : ι) {k : ℕ} {x : A}, x ∈ F k → d i x ∈ F (k + 1))
+    (I : ι → ℕ) {k : ℕ} {x : A} (hx : x ∈ F k) :
+    multiIndexDeriv d hd I x ∈ F (k + ∑ i, I i) := by
+  classical
+  induction I using multiIndex_induction_add_single with
+  | zero => simpa using hx
+  | add_single J i ih =>
+    rw [multiIndexDeriv_add_single', mul_apply_eq_comp, Derivation.coeFn_coe]
+    simpa [sum_add_distrib, ← add_assoc] using hD i ih
+
 end Semiring
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fintype ι]

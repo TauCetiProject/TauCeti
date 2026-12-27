@@ -40,8 +40,9 @@ gives the first variation formula with the explicit boundary term `Θ^μ = -∑_
 (`PolynomialJet.maxwellGauge`), for an arbitrary jet expression `ε`, leaves `F` and hence `L`
 invariant. Two consequences follow:
 
-* the **Noether identity** `∑_ν D_ν E^ν = 0`, since `E` is the current of the alternating
-  superpotential `F^μν`;
+* the **Noether identity** `∑_ν D_ν E^ν = 0`, which holds for every density in
+  `PolynomialJet.fieldStrengthAlgebra` by the product rule and commuting total derivatives,
+  even when the matrix in the Maxwell Lagrangian is not symmetric;
 * the **Maxwell superpotential**: the gauge current is `Θ^μ = ∑_ν D_ν (ε F^νμ) - ε E^μ`, the
   superpotential current of `U^νμ = ε F^νμ` up to a term vanishing on solutions of the field
   equations, and by Noether's first theorem its total divergence is `-∑_μ D_μ ε E^μ`.
@@ -70,8 +71,8 @@ invariant. Two consequences follow:
   `-∑_μ D_μ ε E^μ`.
 
 These are identities of polynomial jet expressions over a commutative ring in which `2` is
-invertible, for any finite set of base directions and any symmetric `g`; no metric
-nondegeneracy, smooth bundle or integral is involved.
+invertible, for any finite set of base directions. The explicit formula for the Euler
+expression uses symmetry of `g`. No metric nondegeneracy, smooth bundle or integral is involved.
 
 ## References
 
@@ -137,6 +138,44 @@ theorem maxwellGauge_inl (ε : PolynomialJet R ι (ι ⊕ β)) (μ : ι) :
 theorem maxwellGauge_inr (ε : PolynomialJet R ι (ι ⊕ β)) (b : β) :
     maxwellGauge ε (Sum.inr b) = 0 :=
   (rfl)
+
+/-- Polynomials in the base variables and the components of the field strength. -/
+def fieldStrengthAlgebra (R ι β : Type*) [CommRing R] : Subalgebra R (PolynomialJet R ι (ι ⊕ β)) :=
+  Algebra.adjoin R (Set.range (fun i ↦ X (.inl i)) ∪
+    Set.range (fun j : ι × ι ↦ fieldStrength j.1 j.2))
+
+theorem fieldStrengthAlgebra_def :
+    fieldStrengthAlgebra R ι β = Algebra.adjoin R (Set.range (fun i ↦ X (.inl i)) ∪
+      Set.range (fun j : ι × ι ↦ fieldStrength j.1 j.2)) :=
+  (rfl)
+
+theorem X_base_mem_fieldStrengthAlgebra (i : ι) :
+    X (.inl i) ∈ fieldStrengthAlgebra R ι β :=
+  Algebra.subset_adjoin (.inl ⟨i, rfl⟩)
+
+theorem fieldStrength_mem_fieldStrengthAlgebra (μ ν : ι) :
+    fieldStrength μ ν ∈ fieldStrengthAlgebra R ι β :=
+  Algebra.subset_adjoin (.inr ⟨(μ, ν), rfl⟩)
+
+/-- A subalgebra contains all electromagnetic densities exactly when it contains
+the base variables and every field-strength component. -/
+theorem fieldStrengthAlgebra_le_iff {S : Subalgebra R (PolynomialJet R ι (ι ⊕ β))} :
+    fieldStrengthAlgebra R ι β ≤ S ↔
+      (∀ i : ι, X (.inl i) ∈ S) ∧ ∀ μ ν : ι, fieldStrength μ ν ∈ S := by
+  refine ⟨fun h ↦ ⟨fun i ↦ h (X_base_mem_fieldStrengthAlgebra i),
+    fun μ ν ↦ h (fieldStrength_mem_fieldStrengthAlgebra μ ν)⟩, ?_⟩
+  rintro ⟨hX, hF⟩
+  rw [fieldStrengthAlgebra, Algebra.adjoin_le_iff]
+  rintro _ (⟨i, rfl⟩ | ⟨⟨μ, ν⟩, rfl⟩)
+  · exact hX i
+  · exact hF μ ν
+
+/-- The electromagnetic algebra uses only first jets. -/
+theorem fieldStrengthAlgebra_le_stage_one :
+    fieldStrengthAlgebra R ι β ≤ stage R ι (ι ⊕ β) 1 := by
+  refine fieldStrengthAlgebra_le_iff.mpr ⟨fun i ↦ X_base_mem_stage _ _, fun μ ν ↦ ?_⟩
+  rw [fieldStrength_def]
+  exact sub_mem (X_field_mem_stage _ _ _ (by simp)) (X_field_mem_stage _ _ _ (by simp))
 
 /-! ### Variations and transposed linearizations of the field strength -/
 
@@ -346,16 +385,46 @@ theorem evolutionaryDeriv_maxwellGauge_maxwellLagrangian [Invertible (2 : R)]
     evolutionaryDeriv (maxwellGauge ε) (maxwellLagrangian g) = 0 := by
   simp [maxwellLagrangian_def]
 
-/-- **The Noether identity** of the Maxwell equations: `∑_ν D_ν E^ν = 0`. The Euler expression is
-the current `∑_μ D_μ F^μν` of the alternating superpotential `F^μν`, so its total divergence
-vanishes. -/
-theorem sum_totalDeriv_euler_maxwellLagrangian [Invertible (2 : R)] {g : Matrix ι ι R}
-    (hg : g.IsSymm) :
+open Finset in
+/-- The transposed linearization of a polynomial in field strengths and base variables
+is divergence-free for every input. -/
+theorem sum_totalDeriv_linearizationTranspose {L : PolynomialJet R ι (ι ⊕ β)}
+    (hL : L ∈ fieldStrengthAlgebra R ι β) (u : PolynomialJet R ι (ι ⊕ β)) :
+    ∑ i, totalDeriv i (linearizationTranspose L (.inl i) u) = 0 := by
+  classical
+  rw [fieldStrengthAlgebra] at hL
+  induction hL using Algebra.adjoin_induction generalizing u with
+  | mem l hl =>
+    obtain ⟨i, rfl⟩ | ⟨⟨μ, ν⟩, rfl⟩ := hl
+    · simp
+    · simp only [linearizationTranspose_fieldStrength_inl, map_sub, apply_ite (totalDeriv _),
+        map_zero, sum_sub_distrib, sum_ite_eq', mem_univ, ite_true]
+      exact sub_eq_zero.mpr (totalDeriv_comm μ ν u)
+  | algebraMap r => simp [algebraMap_eq]
+  | add l m _ _ hl hm =>
+    simp only [linearizationTranspose_add, LinearMap.add_apply, map_add, sum_add_distrib,
+      hl, hm, zero_add]
+  | mul l m _ _ hl hm =>
+    simp only [linearizationTranspose_mul, map_add, sum_add_distrib, hl, hm, zero_add]
+
+/-- The Maxwell Lagrangian is a polynomial in the field strengths. The matrix `g`
+need not be symmetric. -/
+theorem maxwellLagrangian_mem_fieldStrengthAlgebra
+    [Invertible (2 : R)] (g : Matrix ι ι R) :
+    maxwellLagrangian g ∈ fieldStrengthAlgebra R ι β := by
+  rw [maxwellLagrangian_def]
+  refine Subalgebra.smul_mem _ (Subalgebra.sum_mem _ fun μ _ ↦
+    Subalgebra.sum_mem _ fun ν _ ↦ mul_mem (fieldStrength_mem_fieldStrengthAlgebra μ ν) ?_) _
+  rw [raisedFieldStrength_def]
+  exact Subalgebra.sum_mem _ fun a _ ↦ Subalgebra.sum_mem _ fun b _ ↦
+    Subalgebra.smul_mem _ (fieldStrength_mem_fieldStrengthAlgebra a b) _
+
+/-- The Noether identity for the Maxwell Lagrangian holds for an arbitrary matrix.
+At input one the transposed linearization is the Euler expression. -/
+theorem sum_totalDeriv_euler_maxwellLagrangian [Invertible (2 : R)] (g : Matrix ι ι R) :
     ∑ ν, totalDeriv ν (euler (Sum.inl ν) (maxwellLagrangian (β := β) g)) = 0 := by
-  simpa [totalDivergence_eq_sum, euler_inl_maxwellLagrangian hg] using
-    totalDivergence_superpotentialCurrent (U := raisedFieldStrength (β := β) g)
-      (fun μ ν ↦ by rw [raisedFieldStrength_swap g μ ν, add_neg_cancel])
-      (raisedFieldStrength_self g)
+  simpa using sum_totalDeriv_linearizationTranspose
+    (maxwellLagrangian_mem_fieldStrengthAlgebra (β := β) g) 1
 
 /-! ### The gauge current and its superpotential -/
 

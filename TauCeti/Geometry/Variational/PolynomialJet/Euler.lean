@@ -255,11 +255,9 @@ theorem iteratedTotalDeriv_one (I : ι →₀ ℕ) :
 /-- An iterated total derivative `D_I` raises field-jet order by at most `|I|`. -/
 theorem iteratedTotalDeriv_mem_stage (I : ι →₀ ℕ) {r : ℕ} {p : PolynomialJet R ι α}
     (hp : p ∈ stage R ι α r) : iteratedTotalDeriv I p ∈ stage R ι α (r + I.degree) := by
-  induction I using Finsupp.induction_add_single_one with
-  | zero => simpa using hp
-  | add_single_one i I ih =>
-    rw [iteratedTotalDeriv_add_single_one, map_add, Finsupp.degree_single, ← add_assoc]
-    exact totalDeriv_mem_stage i ih
+  rw [iteratedTotalDeriv_def, Finsupp.degree_eq_sum]
+  exact multiIndexDeriv_mem totalDeriv commute_totalDeriv (stage R ι α)
+    (fun i {_} {_} h ↦ totalDeriv_mem_stage i h) I hp
 
 /-- The prolonged evolutionary derivation `pr Q` with characteristic `Q`: it annihilates the
 base coordinates and sends `uᵃ_I` to `D_I Qᵃ`. -/
