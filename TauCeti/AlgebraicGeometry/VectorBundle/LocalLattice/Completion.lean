@@ -16,8 +16,9 @@ public import TauCeti.RingTheory.AdicCompletion.Submodule
 
 On an integral scheme, extend the generic fiber by scalars to the completed local ring.
 When the stalk completion is flat the span of the local lattice identifies with its adic completion.
-At any point where completion is faithfully flat, the completed lattice detects inclusion
-and equality of lattice images. In dimension at most one, faithfully flat completions at
+Since the maximal ideal is the Jacobson radical, flatness implies faithful flatness here.
+Thus the completed lattice detects inclusion and equality of lattice images.
+In dimension at most one, flat completions at
 codimension-one points detect whether generic maps and isomorphisms extend. The flatness
 hypothesis holds in particular on locally Noetherian schemes.
 -/
@@ -89,23 +90,21 @@ theorem coe_completedLocalLatticeEquiv_map
     (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _)
     (AdicCompletion.ofTensorProduct_bijective_of_finite_projective _ _) f h z
 
-end Comparison
-
-variable {E} {F : FiniteLocallyFreeSheaf X}
-  [Module.FaithfullyFlat (X.stalkSubring x) (X.completedStalkSubring x)]
-
-/-- When completion is faithfully flat at `x`, a generic map carries one completed lattice
+/-- When completion is flat at `x`, a generic map carries one completed lattice
 into the other exactly when it preserves the original lattices. -/
 theorem map_completedLocalLattice_le_iff
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
     (E.completedLocalLattice x).map
       ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) ≤
         F.completedLocalLattice x ↔ ∀ v ∈ E.localLattice x, f.hom v ∈ F.localLattice x := by
+  have := AdicCompletion.faithfullyFlat_of_le_jacobson
+    (IsLocalRing.ringJacobson_eq_maximalIdeal (X.stalkSubring x)).ge
   rw [completedLocalLattice_def, completedLocalLattice_def]
   rw [← Submodule.baseChange_map, Submodule.baseChange_le_iff, Submodule.map_le_iff_le_comap]
+  -- Restricting scalars leaves the underlying function unchanged.
   rfl
 
-/-- When completion is faithfully flat at `x`, equality of the image with the target lattice
+/-- When completion is flat at `x`, equality of the image with the target lattice
 can be tested after completion. -/
 theorem map_completedLocalLattice_eq_iff
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
@@ -113,18 +112,22 @@ theorem map_completedLocalLattice_eq_iff
       ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) =
         F.completedLocalLattice x ↔
       (E.localLattice x).map (f.hom.hom.restrictScalars (X.stalkSubring x)) = F.localLattice x := by
+  have := AdicCompletion.faithfullyFlat_of_le_jacobson
+    (IsLocalRing.ringJacobson_eq_maximalIdeal (X.stalkSubring x)).ge
   rw [completedLocalLattice_def, completedLocalLattice_def]
   rw [← Submodule.baseChange_map, Submodule.baseChange_inj]
 
+end Comparison
+
 section Extension
 
-variable [∀ p : CodimensionOnePoint X,
-    Module.FaithfullyFlat (X.stalkSubring p) (X.completedStalkSubring p)]
+variable {E} {F : FiniteLocallyFreeSheaf X} [∀ p : CodimensionOnePoint X,
+    Module.Flat (X.stalkSubring p) (X.completedStalkSubring p)]
   (hX : ∀ y : X, Order.coheight y ≤ 1)
 
 include hX
 
-/-- On an integral scheme of dimension at most one with faithfully flat completions at
+/-- On an integral scheme of dimension at most one with flat completions at
 codimension-one points, a generic map extends uniquely iff it carries the completed
 source lattice into the completed target lattice at every such point. -/
 theorem existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le
@@ -137,7 +140,7 @@ theorem existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le
   rw [existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX]
   exact forall_congr' fun p ↦ (map_completedLocalLattice_le_iff p f).symm
 
-/-- On an integral scheme of dimension at most one with faithfully flat completions at
+/-- On an integral scheme of dimension at most one with flat completions at
 codimension-one points, a generic isomorphism extends uniquely iff it identifies
 the completed lattices at all such points. -/
 theorem existsUnique_genericFiber_mapIso_eq_iff_map_completedLocalLattice_eq

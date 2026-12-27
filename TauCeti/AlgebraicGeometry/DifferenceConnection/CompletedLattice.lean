@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Completion
 
 On an integral locally Noetherian scheme of dimension at most one, the scalar extensions of
 a rational horizontal map at codimension-one points detect whether it extends regularly.
-It suffices for completion to be faithfully flat at those points.
+It suffices for completion to be flat at those points.
 -/
 
 public section
@@ -30,12 +30,12 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] {σ : X ≅ X}
   [∀ p : CodimensionOnePoint X,
-    Module.FaithfullyFlat (X.stalkSubring p) (X.completedStalkSubring p)]
+    Module.Flat (X.stalkSubring p) (X.completedStalkSubring p)]
   (hX : ∀ y : X, Order.coheight y ≤ 1) {E F : RationalDifferenceConnection σ}
 
 include hX
 
-/-- On an integral scheme of dimension at most one with faithfully flat completions at
+/-- On an integral scheme of dimension at most one with flat completions at
 codimension-one points, a rational horizontal map extends uniquely iff it carries the completed
 source lattice into the completed target lattice at every such point. -/
 theorem existsUnique_toWithRationalHom_map_eq_iff_map_completedLocalLattice_le
@@ -48,7 +48,7 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_map_completedLocalLattice_le
   exact (existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq f).trans
     (existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le hX _)
 
-/-- On an integral scheme of dimension at most one with faithfully flat completions at
+/-- On an integral scheme of dimension at most one with flat completions at
 codimension-one points, a rational horizontal isomorphism extends uniquely iff it identifies
 the completed lattices at all such points. -/
 theorem existsUnique_toWithRationalHom_mapIso_eq_iff_map_completedLocalLattice_eq
