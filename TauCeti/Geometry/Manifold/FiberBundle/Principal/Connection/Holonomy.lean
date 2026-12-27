@@ -135,22 +135,37 @@ open Classical in
 /-- The **based holonomy** of `A` along a path `γ : ℝ → B` from time `s` to time `t`, based at a
 point `p` of the total space, is a chosen element `g` of `G` with `τ(p) = p · g`, where `τ(p)` is
 the parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from
-`s` to `t`. For a principal bundle the action is free, so such a `g` is unique when it exists
+`s` to `t` (`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul_of_exists`). If there
+is no such `g`, the value is `1` (`TauCeti.PrincipalBundle.holonomy_eq_one_of_not_exists`).
+For a principal bundle the action is free, so such a `g` is unique when it exists
 (`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`). It exists whenever `γ t = γ s`
-(`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul`). If there is no such `g`, the
-value is `1`. -/
+(`TauCeti.PrincipalBundle.horizontalLift_eq_op_holonomy_smul`). -/
 def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B) (s t : ℝ)
     (p : ManifoldTotalSpace G P) : G :=
   if h : ∃ g : G, horizontalLift A γ s p t = op g • p then h.choose else 1
 
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
+
+/-- If the endpoint of the lift is a right translate of `p`, holonomy chooses a translating
+element, even when the right action is not free. -/
+theorem horizontalLift_eq_op_holonomy_smul_of_exists
+    (h : ∃ g : G, horizontalLift A γ s p t = op g • p) :
+    horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
+  rw [holonomy, dite_eq_left h]
+  exact h.choose_spec
+
+/-- If the endpoint of the lift is not a right translate of `p`, holonomy defaults to `1`. -/
+@[simp]
+theorem holonomy_eq_one_of_not_exists
+    (h : ¬ ∃ g : G, horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = 1 := by
+  rw [holonomy, dite_eq_right h]
+
 /-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
 This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
-theorem holonomy_eq_of_horizontalLift_eq [PrincipalBundle G P]
-    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P} {g : G}
-    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g := by
-  have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
-  rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
+theorem holonomy_eq_of_horizontalLift_eq [PrincipalBundle G P] {g : G}
+    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g :=
+  op_smul_eq_op_smul_iff.1 ((horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, h⟩).symm.trans h)
 
 /-- The holonomy from a time to itself is trivial, even for the constant fallback lift. -/
 @[simp]
@@ -178,9 +193,7 @@ theorem mem_holonomySet {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG
       γ s = proj G P x₀ ∧ γ t = γ s ∧ holonomy A γ s t x₀ = h :=
   Iff.rfl
 
-variable [PrincipalBundle G P]
-  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s t u : ℝ}
-  {p : ManifoldTotalSpace G P}
+variable [PrincipalBundle G P] {u : ℝ}
 
 /-- Holonomy is trivial if the starting point lies outside the initial fibre. -/
 @[simp]
@@ -192,7 +205,7 @@ while the constant fallback always gives the identity. -/
 @[simp]
 theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
   rcases proj_horizontalLift_or_eq_const A γ s p with h | h
-  · rw [holonomy, dite_eq_right]
+  · apply holonomy_eq_one_of_not_exists
     rintro ⟨g, hg⟩
     apply hne
     rw [← h t, hg, ManifoldTotalSpace.proj_smul, ← h s, horizontalLift_self]
@@ -203,7 +216,7 @@ for arbitrary forms and paths, including when the lift defaults to the constant 
 theorem horizontalLift_eq_op_holonomy_smul (hts : γ t = γ s) :
     horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
   obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (proj_horizontalLift_eq_of_eq A γ s p hts).symm
-  rw [holonomy_eq_of_horizontalLift_eq hg.symm, hg]
+  exact horizontalLift_eq_op_holonomy_smul_of_exists ⟨g, hg.symm⟩
 
 /-- **Characterization of holonomy.** When `γ t = γ s`, the holonomy is the unique `g` such that
 transport along `γ` from `s` to `t` takes `p` to `p · g`. -/
@@ -345,9 +358,10 @@ theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
 
 omit [CompleteSpace EG] in
 /-- The holonomy along a constant path is trivial. -/
+@[simp]
 theorem holonomy_const (hA : IsConnectionForm A) {b : B} :
-    holonomy A (fun _ ↦ b) s t p = 1 := by
-  exact holonomy_eq_of_horizontalLift_eq (by rw [hA.horizontalLift_const, op_one, one_smul])
+    holonomy A (fun _ ↦ b) s t p = 1 :=
+  holonomy_eq_of_horizontalLift_eq (by rw [hA.horizontalLift_const, op_one, one_smul])
 
 omit [CompleteSpace EG] in
 /-- **Lifts of periodic paths.** If `γ` is periodic with period `c`, the horizontal lift of `γ`

@@ -752,6 +752,7 @@ section
 omit [CompleteSpace EG]
 
 /-- The horizontal lift of a constant path is constant. -/
+@[simp]
 theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} :
     horizontalLift A (fun _ ↦ b) s p₀ = fun _ ↦ p₀ := by
   by_cases hp₀ : proj G P p₀ = b
