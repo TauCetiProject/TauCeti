@@ -19,9 +19,9 @@ import TauCeti.RepresentationTheory.Smooth.Hecke.Corner
 
 Let `σ` be a smooth representation of a topological group `H` on `V`, and `C` a compact subgroup of
 invertible pro-order. The operators `U_t = e_C ∘ σ(t)` generate an algebra of endomorphisms of `V`,
-`Representation.uOperatorAlgebra`. It preserves every subrepresentation and the invariants `V^C`,
-and each `U_t` acts on `V^C` through an element of the Hecke algebra of level `C`. If that algebra
-is commutative, then the `U_t` commute with each other on `V^C`
+`Representation.uOperatorAlgebra`. It preserves every subrepresentation and the invariants `V^C`. If
+`C` is open, then each `U_t` acts on `V^C` through an element of the Hecke algebra of level `C`, so
+if that algebra is also commutative, then the `U_t` commute with each other on `V^C`
 (`Representation.uOperator_uOperator_apply_comm`).
 
 Now let `τ` be an irreducible representation of a group `G` and `φ : H → G` a homomorphism such
@@ -31,8 +31,8 @@ product. This file relates the restriction `σ = τ ∘ φ` to its `C`-invariant
 * A vector `u ≠ 0` fixed by `C` which generates a simple module over the algebra of the `U_t`
   generates an irreducible representation of `H`
   (`Representation.isIrreducible_cyclicSubrepresentation_of_forall_exists_apply_apply_eq`).
-* If the Hecke algebra of level `C` is commutative and the field is algebraically closed, then the
-  algebra of the `U_t` acts on `V^C` by scalars, provided it preserves some nonzero
+* If `C` is open, the Hecke algebra of level `C` is commutative and the field is algebraically
+  closed, then the algebra of the `U_t` acts on `V^C` by scalars, provided it preserves some nonzero
   finite-dimensional subspace of `V^C`
   (`Representation.exists_forall_apply_eq_smul_of_mem_uOperatorAlgebra`).
 
@@ -77,13 +77,6 @@ theorem uOperatorAlgebra_le_iff {B : Subalgebra A (Module.End A V)} :
 
 variable {σ C hC}
 
-/-- An endomorphism commuting with the action commutes with the operators `U_t`. -/
-theorem commute_uOperator {f : Module.End A V} (hf : ∀ h, Commute f (σ h)) (t : H) :
-    Commute f (σ.uOperator C hC t) := by
-  have h : σ.uOperator C hC t = smoothAverage (σ.comp C.subtype) hC * σ t :=
-    LinearMap.ext fun v ↦ by rw [uOperator_apply, mul_apply_eq_comp]
-  exact h ▸ (commute_smoothAverage (σ.comp C.subtype) hC fun c ↦ hf c).mul_right (hf t)
-
 /-- An endomorphism commuting with the action commutes with the algebra of the `U_t`. -/
 theorem commute_of_mem_uOperatorAlgebra {f : Module.End A V} (hf : ∀ h, Commute f (σ h))
     {a : Module.End A V} (ha : a ∈ σ.uOperatorAlgebra C hC) : Commute f a :=
@@ -115,7 +108,8 @@ theorem exists_mem_uOperatorAlgebra_apply_eq {u w : V} (hw : w ∈ σ.cyclicSubr
     obtain ⟨a, ha, h⟩ := h
     exact ⟨c • a, Subalgebra.smul_mem _ ha c, by rw [LinearMap.smul_apply, h, map_smul]⟩
 
-/-- **The operators `U_t` commute on the invariants of a level with commutative Hecke algebra.** -/
+/-- **The operators `U_t` commute on the invariants of a compact open level with commutative Hecke
+algebra.** -/
 theorem uOperator_uOperator_apply_comm [TauCeti.FiniteStabilizerOrbits H (H ⧸ C)]
     [IsMulCommutative (TauCeti.HeckeAlgebraLevel H C A)] (hCo : IsOpen (C : Set H)) (s t : H)
     {v : V} (hv : v ∈ invariants (σ.comp C.subtype)) :
@@ -227,7 +221,7 @@ theorem exists_forall_apply_eq_smul_of_mem_uOperatorAlgebra [IsAlgClosed k]
     induction hv using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨y, s, hy, rfl⟩ := hx
-      rw [← mul_apply_eq_comp, ← (commute_uOperator (σ := τ.comp φ) (hC := hC) (f := τ y)
+      rw [← mul_apply_eq_comp, ← (commute_uOperator (ρ := τ.comp φ) (hC := hC) (f := τ y)
         (fun h ↦ (hy h).map τ) t).eq, mul_apply_eq_comp,
         uOperator_uOperator_apply_comm hCo t s (hMC w.property), hwt, map_smul, map_smul]
     | zero => simp

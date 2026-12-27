@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Finset.NoncommProd
+public import TauCeti.Algebra.Group.Commute.Pairwise
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
 
 /-!
@@ -31,7 +32,6 @@ tensor product of representations of the factors.
 
 ## Main results
 
-* `TauCeti.pairwise_commute_of_mem`: operators chosen from the algebras commute.
 * `TauCeti.RestrictedTensor.ofCommute_tprod`: its value on pure tensors.
 * `TauCeti.RestrictedTensor.ofCommute_tprod_ref`: it sends the pure tensor of the references to `u`.
 
@@ -48,12 +48,6 @@ namespace TauCeti
 variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {B : ι → Subalgebra R (Module.End R M)}
   (hB : Pairwise fun i j ↦ ∀ a ∈ B i, ∀ b ∈ B j, Commute a b)
-
-include hB in
-/-- Operators chosen from pairwise commuting algebras commute pairwise. -/
-theorem pairwise_commute_of_mem {a : ι → Module.End R M} (ha : ∀ i, a i ∈ B i) (s : Set ι) :
-    s.Pairwise (Function.onFun Commute a) :=
-  fun i _ j _ hij ↦ hB hij _ (ha i) _ (ha j)
 
 namespace RestrictedTensor
 
@@ -169,7 +163,7 @@ variable [DecidableEq ι] {w : ∀ i, W i} (hw : ∀ i, (w i : M) = u)
 /-- **The map from a restricted tensor product defined by commuting operators.** Let `B i` be
 algebras of endomorphisms of `M` commuting with each other, and `W i ∋ u` submodules of `M` each of
 whose elements is `a u` for some `a ∈ B i`. The reference in every factor is `u`, given as an
-element `w i` of `W i`. The map sends `⨂ₜ (a i u)`, where `a i ∈ B i` and `a i u = u` for almost all
+element `w i` of `W i`. The map sends `⨂ₜ (a i u)`, where `a i ∈ B i` and `a i = 1` for almost all
 `i`, to `(∏ a i) u`. -/
 def ofCommute : RestrictedTensor R (fun i ↦ W i) w →ₗ[R] M :=
   lift (fun S ↦ PiTensorProduct.lift (stageMultilinearOfCommute hB hW S)) fun S T h x ↦ by
