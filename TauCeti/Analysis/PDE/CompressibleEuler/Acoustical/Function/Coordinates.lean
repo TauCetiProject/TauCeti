@@ -24,12 +24,12 @@ coordinates*, with
 * `L = ∂ₜ`;
 * `T = ∂ᵤ - Ξᴬ ∂_{ϑᴬ}`, where `Ξ = -T ϑ`;
 * `X_A = ∂_{ϑᴬ}` tangent to the sections `S_{t,u} = {t = const, u = const}`;
-* `g = -μ (dt ⊗ du + du ⊗ dt) + κ² du ⊗ du + g̸_AB (dϑᴬ + Ξᴬ du) ⊗ (dϑᴮ + Ξᴮ du)`, with `g̸` the
+* `g = -μ (dt ⊗ du + du ⊗ dt) + κ² du ⊗ du + h_AB (dϑᴬ + Ξᴬ du) ⊗ (dϑᴮ + Ξᴮ du)`, with `h` the
   metric induced on the sections.
 
 The angular coordinates take values in any normed space `G`, for example `ℝⁿ⁻¹` for `E = ℝⁿ`, so
 `Ξ` is a vector of `G`, the coordinate vector fields `X_A` are a linear map from `G` to spacetime
-vectors, and `g̸` is a bilinear form on `G`. The coordinate vectors at a point are the values of the
+vectors, and `h` is a bilinear form on `G`. The coordinate vectors at a point are the values of the
 inverse of the differential of `(t, u, ϑ)`; on an open set, this is the differential of the inverse
 of the coordinate chart, by `IsAngularCoordinate.exists_openPartialHomeomorph`.
 
@@ -40,7 +40,7 @@ of the coordinate chart, by `IsAngularCoordinate.exists_openPartialHomeomorph`.
   `TauCeti.CompressibleEuler.acousticalCoordinatesFDeriv`, its differential.
 * `TauCeti.CompressibleEuler.angularField`, `TauCeti.CompressibleEuler.angularShift` and
   `TauCeti.CompressibleEuler.angularMetric`: the coordinate vectors `X`, the shift `Ξ` and the
-  metric `g̸`.
+  metric `h`.
 
 ## Main results
 
@@ -129,13 +129,13 @@ theorem angularField_apply (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (ϑ : ℝ
   (rfl)
 
 variable (W u ϑ p) in
-/-- The metric `g̸` induced on the section `{t = const, u = const}` through `p`, in the angular
-coordinates `ϑ`: `g̸ θ θ' = θᴬ θ'ᴮ ⟪X_A, X_B⟫`. -/
+/-- The metric `h` induced on the section `{t = const, u = const}` through `p`, in the angular
+coordinates `ϑ`: `h θ θ' = θᴬ θ'ᴮ ⟪X_A, X_B⟫`. -/
 def angularMetric : LinearMap.BilinForm ℝ G :=
   (innerₗ E).compl₁₂ ((LinearMap.snd ℝ ℝ E).comp (angularField W u ϑ p).toLinearMap)
     ((LinearMap.snd ℝ ℝ E).comp (angularField W u ϑ p).toLinearMap)
 
-/-- The coefficients of `g̸` are the inner products of the spatial parts of the angular coordinate
+/-- The coefficients of `h` are the inner products of the spatial parts of the angular coordinate
 vectors. By `IsAngularCoordinate.acousticalForm_angularField` they are their products for the
 acoustical metric. -/
 theorem angularMetric_apply (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (ϑ : ℝ × E → G) (p : ℝ × E)
@@ -183,19 +183,19 @@ variable (hϑ : IsAngularCoordinate F W u ϑ) (hp : p ∈ W)
 include hϑ hp
 
 /-- The differential `(dt, du, dϑ)` of the acoustical coordinates is invertible. -/
-theorem isInvertible : (acousticalCoordinatesFDeriv W u ϑ p).IsInvertible :=
+theorem isInvertible_fderiv : (acousticalCoordinatesFDeriv W u ϑ p).IsInvertible :=
   isInvertible_acousticalCoordinatesFDeriv (hϑ.isInvertible_comp_inr p hp)
 
 /-- Two spacetime vectors with the same components in acoustical coordinates are equal. -/
 theorem eq_of_components {X Y : ℝ × E} (h₁ : X.1 = Y.1)
     (h₂ : fderivWithin ℝ u W p X = fderivWithin ℝ u W p Y)
     (h₃ : fderivWithin ℝ ϑ W p X = fderivWithin ℝ ϑ W p Y) : X = Y :=
-  (hϑ.isInvertible hp).injective (by simp [h₁, h₂, h₃])
+  (hϑ.isInvertible_fderiv hp).injective (by simp [h₁, h₂, h₃])
 
 /-- The components of the angular coordinate vector `θᴬ X_A` are `(0, 0, θ)`. -/
 theorem acousticalCoordinatesFDeriv_angularField (θ : G) :
     acousticalCoordinatesFDeriv W u ϑ p (angularField W u ϑ p θ) = (0, 0, θ) := by
-  rw [angularField_apply, (hϑ.isInvertible hp).self_apply_inverse]
+  rw [angularField_apply, (hϑ.isInvertible_fderiv hp).self_apply_inverse]
 
 /-- The angular coordinate vectors are tangent to the time slices. -/
 theorem angularField_fst (θ : G) : (angularField W u ϑ p θ).1 = 0 :=
@@ -217,13 +217,13 @@ theorem angularField_fderivWithin {X : ℝ × E} (h₁ : X.1 = 0) (h₂ : fderiv
     ((hϑ.fderivWithin_angularField hp _).trans h₂.symm)
     (hϑ.fderivWithin_angular_angularField hp _)
 
-/-- The acoustical metric restricts to `g̸` on the sections: `g(X_A, X_B) = g̸_AB`. -/
+/-- The acoustical metric restricts to `h` on the sections: `g(X_A, X_B) = h_AB`. -/
 theorem acousticalForm_angularField (θ θ' : G) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (angularField W u ϑ p θ) (angularField W u ϑ p θ') =
       angularMetric W u ϑ p θ θ' := by
   simp [angularMetric_apply, hϑ.angularField_fst hp]
 
-/-- The induced metric `g̸` on the sections is positive definite. -/
+/-- The induced metric `h` on the sections is positive definite. -/
 theorem angularMetric_self_pos {θ : G} (hθ : θ ≠ 0) : 0 < angularMetric W u ϑ p θ θ := by
   rw [angularMetric_apply, real_inner_self_pos]
   intro h
@@ -238,14 +238,14 @@ include hu
 /-- **The generator is the coordinate vector of time**: `L = ∂ₜ` in acoustical coordinates. -/
 theorem inverse_acousticalCoordinatesFDeriv_time :
     (acousticalCoordinatesFDeriv W u ϑ p).inverse (1, 0, 0) = nullGenerator F W u p := by
-  rw [(hϑ.isInvertible hp).inverse_apply_eq, acousticalCoordinatesFDeriv_apply, nullGenerator_fst,
-    hu.fderivWithin_apply_nullGenerator_eq_zero hp, hϑ.fderivWithin_nullGenerator p hp]
+  rw [(hϑ.isInvertible_fderiv hp).inverse_apply_eq, acousticalCoordinatesFDeriv_apply,
+    nullGenerator_fst, hu.fderivWithin_apply_nullGenerator_eq_zero hp, hϑ.fderivWithin_nullGenerator p hp]
 
 /-- **The transversal in acoustical coordinates**: `T = ∂ᵤ - Ξᴬ X_A`. -/
 theorem transversal_eq :
     transversal W u p = (acousticalCoordinatesFDeriv W u ϑ p).inverse (0, 1, 0) -
       angularField W u ϑ p (angularShift W u ϑ p) := by
-  rw [angularField_apply, ← map_sub, eq_comm, (hϑ.isInvertible hp).inverse_apply_eq,
+  rw [angularField_apply, ← map_sub, eq_comm, (hϑ.isInvertible_fderiv hp).inverse_apply_eq,
     acousticalCoordinatesFDeriv_apply, transversal_fst, hu.fderivWithin_transversal hp,
     angularShift_def]
   simp
@@ -261,7 +261,7 @@ theorem angularField_add_smul_angularShift (Y : ℝ × E) :
 
 /-- **The acoustical metric in acoustical coordinates**:
 
-`g = -μ (dt ⊗ du + du ⊗ dt) + κ² du ⊗ du + g̸_AB (dϑᴬ + Ξᴬ du) ⊗ (dϑᴮ + Ξᴮ du)`. -/
+`g = -μ (dt ⊗ du + du ⊗ dt) + κ² du ⊗ du + h_AB (dϑᴬ + Ξᴬ du) ⊗ (dϑᴮ + Ξᴮ du)`. -/
 theorem acousticalForm_eq (Y Z : ℝ × E) :
     acousticalForm (innerₗ E) (F p).1 (F p).2 Y Z =
       -mu F W u p * (Y.1 * fderivWithin ℝ u W p Z + fderivWithin ℝ u W p Y * Z.1) +
@@ -299,12 +299,12 @@ theorem IsAngularCoordinate.exists_openPartialHomeomorph (hϑ : IsAngularCoordin
       HasFDerivAt (acousticalCoordinates u ϑ) (acousticalCoordinatesFDeriv W u ϑ q) q :=
     (hasFDerivWithinAt_acousticalCoordinates (hum.differentiableOn hm0 q hq)
       (hϑm.differentiableOn hm0 q hq)).hasFDerivAt (hW.mem_nhds hq)
-  obtain ⟨A, hA⟩ := hϑ.isInvertible hp
+  obtain ⟨A, hA⟩ := hϑ.isInvertible_fderiv hp
   obtain ⟨e, hcoe, hpe, hes, hsymm⟩ := ContDiffOn.exists_openPartialHomeomorph
     (contDiffOn_fst.prodMk (hum.prodMk hϑm) : ContDiffOn ℝ m (acousticalCoordinates u ϑ) W)
     hW hp hm (hA.trans (hd p hp).fderiv.symm)
   refine ⟨e, hpe, hes, hcoe, hsymm, fun q hq ↦ ?_⟩
-  obtain ⟨B, hB⟩ := hϑ.isInvertible (hes hq)
+  obtain ⟨B, hB⟩ := hϑ.isInvertible_fderiv (hes hq)
   rw [← hB, ContinuousLinearMap.inverse_equiv]
   exact e.hasFDerivAt_symm (e.map_source hq) (by
     rw [e.left_inv hq, hcoe, hB]
@@ -365,7 +365,8 @@ theorem isAngularCoordinate_const (hW : UniqueDiffOn ℝ W) (he : ‖e‖ = 1) :
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
         ContinuousLinearMap.inr_apply, fderivWithin_plane c₀ v₀ t₀ hW hp,
         fderivWithin_planeAngle v₀ hW hp]
-    · have hy : ⟪e, (y.2 : E)⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2.property
+    · have hy : ⟪e, (y.2 : E)⟫ = 0 :=
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2.property
       simp [inner_sub_right, real_inner_smul_right, hy, he,
         Submodule.orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero]
     · simp [Submodule.starProjection_orthogonal, Submodule.starProjection_unit_singleton ℝ he]
