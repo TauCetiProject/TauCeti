@@ -8,12 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
-import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.Laplacian.GreenShell
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The Sommerfeld condition and mean square on spheres
@@ -283,20 +281,6 @@ theorem IsHelmholtzOn.exists_bound_integral_norm_sq
   have ia := ha.integrableOn_sphere_euclideanHausdorffMeasure
   have ib := hb.integrableOn_sphere_euclideanHausdorffMeasure.const_mul (k ^ 2)
   exact integral_mono ib (ia.add ib) fun x ↦ le_add_of_nonneg_left (sq_nonneg _)
-
-/-- **Cauchy–Schwarz on a sphere.** For `f`, `g` continuous on the sphere of radius `r`,
-`(∫ |f| |g|)² ≤ (∫ |f|²) (∫ |g|²)` against the surface measure. -/
-private theorem sq_integral_sphere_norm_mul_le {f g : V → ℂ} (hf : ContinuousOn f (sphere 0 r))
-    (hg : ContinuousOn g (sphere 0 r)) :
-    (∫ x in sphere 0 r, ‖f x‖ * ‖g x‖ ∂μHE[finrank ℝ V - 1]) ^ 2 ≤
-      (∫ x in sphere 0 r, ‖f x‖ ^ 2 ∂μHE[finrank ℝ V - 1]) *
-        ∫ x in sphere 0 r, ‖g x‖ ^ 2 ∂μHE[finrank ℝ V - 1] := by
-  have h {f : V → ℂ} (hf : ContinuousOn f (sphere 0 r)) :
-      MemLp f 2 ((μHE[finrank ℝ V - 1] : Measure V).restrict (sphere 0 r)) :=
-    (memLp_two_iff_integrable_sq_norm
-      hf.integrableOn_sphere_euclideanHausdorffMeasure.aestronglyMeasurable).2
-        (hf.norm.pow 2).integrableOn_sphere_euclideanHausdorffMeasure
-  exact sq_integral_mul_le_integral_sq_mul_integral_sq (h hf).norm (h hg).norm
 
 /-- The error in replacing the imaginary flux by `k ∫ |u|²` is bounded by the
 product of the surface `L²` norms of the field and the Sommerfeld residual. -/
