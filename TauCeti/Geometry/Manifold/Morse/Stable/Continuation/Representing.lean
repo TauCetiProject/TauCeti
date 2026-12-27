@@ -35,6 +35,11 @@ pseudo-gradients (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`), through
 of the continuation maps comparing two choices of Morse data; for a general smooth `φ` they give
 the direct maps `φ_*` of DG Morse homology.
 
+The existence of representing systems needs the levels to be dense between any two critical values,
+`c₀` for `f₀` and `c₁` for `f₁`. The results on a single space `N(x, y)` with broken configurations
+need only that `c₀` is dense in `(f₀ z, f₀ x)` for every critical point `z` of `f₀` and `c₁` in
+`(f₁ y, f₁ w)` for every critical point `w` of `f₁`. The results that need no density say so.
+
 This file assembles these facts into the hypotheses of the existence theorem for representing
 continuation chain systems of fundamental classes
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`). Given twisting
@@ -83,7 +88,7 @@ The statements in the namespace `IsMorseSmaleMap` are in `TauCeti.IsAdaptedPseud
 * `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting`: along a smooth Morse–Smale map,
   fundamental classes of the continuation spaces relative to their boundaries exist and are
   represented by a continuation chain system between two representing twisting chain systems, in
-  every dimension.
+  every dimension, if the levels are dense between any two critical values.
 * `IsMorseSmaleMap.existsUnique_isFundamentalClassRel`: in every dimension, along any Morse–Smale
   map of class `C¹`, the fundamental class of a continuation space relative to its boundary is
   unique; `IsMorseSmaleMap.existsUnique_isFundamentalClassRel_of_eq_empty` covers an empty boundary
@@ -247,8 +252,6 @@ variable [Countable ι] (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMor
   (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 include h₀ h₁ hf₀ hc₀ hc₁ in
 /-- The continuation spaces are compact. -/
@@ -257,13 +260,14 @@ private theorem compactSpace (x : M) (y : M') :
   h₀.compactSpace_morseContinuationSpace φ h₁ hf₀ hf₁
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x y
 
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+include h₀ h₁ hf₀ hc₀ hc₁ in
 /-- The boundary of a continuation space is closed. -/
-private theorem isClosed_boundary (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (y : criticalPoints 𝓘(ℝ, E') f₁) :
+private theorem isClosed_boundary {x : criticalPoints 𝓘(ℝ, E) f₀}
+    {y : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ w) ⊆ closure (range c₁)) :
     IsClosed (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) :=
-  IsMorseSmale.isClosed_morseContinuationSpaceBoundary hc₀ hc₁ h₀ h₁ hf₀ x y (hdense₀ x)
-    fun w ↦ hdense₁ w y
+  IsMorseSmale.isClosed_morseContinuationSpaceBoundary hc₀ hc₁ h₀ h₁ hf₀ x y hdense₀ hdense₁
 
 omit [Countable ι] in
 include h hf₀ hφ in
@@ -299,25 +303,27 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq (k : Type) 
     (IsOpen.isOpenEmbedding_subtypeVal hB.isOpen_compl) (compl_compl _).symm
     (by rwa [compl_range_subtypeVal_compl])
 
-include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
+include h h₀ h₁ hf₀ hφ hc₀ hc₁ in
 /-- **Fundamental classes of the continuation spaces relative to their boundaries.** Along a
-Morse–Smale map `φ` of class `C¹`, with levels dense between the critical values, and with
-coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class
-of `H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` generates the local homology at every unbroken
+Morse–Smale map `φ` of class `C¹`, with levels dense between `f₀ x` and the critical values of `f₀`
+below it and between `f₁ y` and those of `f₁` above it, and with coefficients in a commutative ring
+`k` whose only unit is `1`, such as `ZMod 2`, exactly one class of
+`H_{ind x - ind y}(N(x, y), ∂N(x, y); k)` generates the local homology at every unbroken
 configuration, in every dimension. For smooth `φ` some continuation chain system represents these
 classes, by `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting`. For `φ` the identity,
 `isMorseSmaleMap_id_iff` and `contMDiff_id` supply the first hypotheses from a Morse–Smale pair. -/
 theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton kˣ]
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ w) ⊆ closure (range c₁)) :
     ∃! ν : ((TopPair.ofSubset
         (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
         (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat,
       IsFundamentalClassRel ν :=
   existsUnique_isFundamentalClassRel_of_compl_range_eq h h₀ h₁ hf₀ hφ hc₀ hc₁ k
-    (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x y) compl_range_subtypeVal_compl
-    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ (hdense₀ x)
-      fun w ↦ hdense₁ w y)
+    (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁) compl_range_subtypeVal_compl
+    (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁)
 
 include h h₀ h₁ hf₀ hφ hc₀ hc₁ in
 /-- **The fundamental class of a continuation space without broken configurations.** Along a
@@ -575,14 +581,16 @@ variable [Countable ι] (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMor
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 omit [Countable ι] in
-include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
+include h h₀ h₁ hf₀ hφ hc₀ hc₁ in
 /-- The interiors of the faces, the configurations broken exactly once, are dense in the boundary
 of a continuation space, written as the complement of the unbroken configurations, in the form of
 the hypothesis `hU` of
 `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units` and of
 `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_boundaryOrientation`. -/
 theorem dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ w) ⊆ closure (range c₁)) :
     Dense {a : ↥(range (Subtype.val :
         ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y)))ᶜ |
@@ -608,9 +616,8 @@ theorem dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuat
   let e := Homeomorph.setCongr (compl_range_subtypeVal_compl
     (α := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
     (s := hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y))
-  refine ((dense_morseContinuationSpaceFaceInterior hc₀ hc₁ (fun z ↦ hdense₀ x z)
-    (fun w ↦ hdense₁ w y) (fun z _ ↦ hu z y) fun w _ ↦ hu x w).preimage
-      e.isOpenMap).mono fun a ha ↦ ?_
+  refine ((dense_morseContinuationSpaceFaceInterior hc₀ hc₁ hdense₀ hdense₁
+    (fun z _ ↦ hu z y) fun w _ ↦ hu x w).preimage e.isOpenMap).mono fun a ha ↦ ?_
   rcases (mem_morseContinuationSpaceFaceInterior hc₀ hc₁).1 ha with
     ⟨z, b, d, hb, hd, hbd⟩ | ⟨w, d, b, hd, hb, hdb⟩
   · exact Or.inl ⟨z, Nat.cast_le.2 (h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀
@@ -620,20 +627,23 @@ theorem dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuat
       b.property), Nat.cast_le.2 (h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀
         h₁ hf₀ ⟨d⟩), (⟨d, hd⟩, ⟨b, hb⟩), hdb⟩
 
-include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
-/-- The boundary of a continuation space along a smooth Morse–Smale map, written as the complement
-of the unbroken configurations, is a manifold of dimension `ind x - ind y - 1`, written as a natural
-number, with a junk value when `ind x ≤ ind y`. -/
+include h h₀ h₁ hf₀ hc₀ hc₁ in
+/-- The boundary of a continuation space along a Morse–Smale map of class `C¹`, written as the
+complement of the unbroken configurations, is a manifold of dimension `ind x - ind y - 1`, written
+as a natural number, with a junk value when `ind x ≤ ind y`. -/
 theorem nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :
+    (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) {x : criticalPoints 𝓘(ℝ, E) f₀}
+    {y : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ w) ⊆ closure (range c₁)) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
         manifoldMorseIndex 𝓘(ℝ, E') f₁ y - 1).toNat))
       ↥(range (Subtype.val :
         ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y)))ᶜ) := by
   rw [compl_range_subtypeVal_compl]
-  exact h.nonempty_chartedSpace_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hφ.of_le (by simp)) hc₀
-    hc₁ (hdense₀ x) (fun w ↦ hdense₁ w y) fun _ ↦ by omega
+  exact h.nonempty_chartedSpace_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁
+    fun _ ↦ by omega
 
 include h h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ in
 /-- The existence of representing continuation chain systems along `φ`, for families of subsets
@@ -724,11 +734,11 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       (c₁ := c₁) x y).some
   let (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :=
     (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁ hf₀
-      hφ (hf₁ := hf₁) hc₀ hc₁ hdense₀ hdense₁ x y).some
+      (hf₁ := hf₁) hc₀ hc₁ (hφ.of_le (by simp)) (hdense₀ x) fun w ↦ hdense₁ w y).some
   -- The fundamental classes relative to the boundaries.
   choose ν hν using fun x y ↦ (existsUnique_isFundamentalClassRel_of_compl_range_eq h h₀ h₁ hf₀
-    (hφ.of_le (by simp)) hc₀ hc₁ k (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x y) rfl
-    (hcol x y)).exists
+    (hφ.of_le (by simp)) hc₀ hc₁ k (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ (hdense₀ x)
+      fun w ↦ hdense₁ w y) rfl (hcol x y)).exists
   -- The rest discharges the hypotheses of the abstract existence theorem one at a time, in its
   -- order: the trajectory spaces of `X₀` and `X₁` and their classes, the continuation spaces, their
   -- charts, collars and classes, the associativity of the composition maps, and the faces.
@@ -767,7 +777,8 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     exact fun x y hyx ↦ (isFundamentalClassRel_compl_range_iff _).1 (hμ₁ x y (Nat.cast_lt.1 hyx))
   · -- `hj`
     exact fun x y ↦ IsOpen.isOpenEmbedding_subtypeVal
-      (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ (φ := φ) hdense₀ hdense₁ x y).isOpen_compl
+      (isClosed_boundary h₀ h₁ hf₀ hc₀ hc₁ (φ := φ) (hdense₀ x)
+        fun w ↦ hdense₁ w y).isOpen_compl
   · -- `hG`
     exact fun _ _ _ ↦ finrank_euclideanSpace_fin
   · -- `hE`
@@ -800,7 +811,7 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
   · -- `hU`
     exact fun x y _ ↦
       h.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
-        h₀ h₁ hf₀ hφ hc₀ hc₁ hdense₀ hdense₁ x y
+        h₀ h₁ hf₀ hφ hc₀ hc₁ (hdense₀ x) fun w ↦ hdense₁ w y
   · -- `hUκ`
     intro x z z' y _ _ hz
     rw [Set.range_restrict_prod]

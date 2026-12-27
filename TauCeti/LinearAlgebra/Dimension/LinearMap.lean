@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -30,6 +31,8 @@ import TauCeti.LinearAlgebra.Span.Basic
 * `LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero`: a linear map killing the vectors
   `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range of dimension at most
   `Fintype.card ι - #S`.
+* `LinearMap.finrank_le_add_of_range_sup_range_eq_top`: two linear maps whose ranges span the target
+  bound its dimension by the sum of the dimensions of their sources.
 -/
 
 public section
@@ -113,5 +116,16 @@ theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Semir
     (Subtype.val : {i // i ∉ S} → ι) fun i hi ↦ hf i (by simpa using hi)]
   refine (finrank_range_le_card _).trans_eq ?_
   rw [Fintype.card_subtype_compl, Fintype.card_coe]
+
+/-- Two linear maps whose ranges span the target bound its dimension by the sum of the dimensions of
+their sources. -/
+theorem finrank_le_add_of_range_sup_range_eq_top {R M₀ M₁ N : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M₀] [Module R M₀] [Module.Free R M₀] [Module.Finite R M₀]
+    [AddCommMonoid M₁] [Module R M₁] [Module.Free R M₁] [Module.Finite R M₁] [AddCommMonoid N]
+    [Module R N] {f₀ : M₀ →ₗ[R] N} {f₁ : M₁ →ₗ[R] N} (h : range f₀ ⊔ range f₁ = ⊤) :
+    Module.finrank R N ≤ Module.finrank R M₀ + Module.finrank R M₁ := by
+  rw [← Module.finrank_prod]
+  exact finrank_le_finrank_of_surjective (f := f₀.coprod f₁)
+    (range_eq_top.1 ((range_coprod f₀ f₁).trans h))
 
 end LinearMap

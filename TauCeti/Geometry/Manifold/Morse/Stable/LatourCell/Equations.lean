@@ -696,7 +696,7 @@ theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f
     rw [hs, E'.symm_apply_apply]
   · exact (tendsto_nhdsWithin_iff.2 ⟨hE.mono_left nhdsWithin_le_nhds,
       eventually_mem_nhdsWithin.mono fun s hs ↦ hs⟩).eventually hLu
-  · refine span_mtangentConeAt_le_range_mfderiv_comp_inr (hLd'.mdifferentiableAt one_ne_zero) hy
+  · refine (hLd'.mdifferentiableAt one_ne_zero).span_mtangentConeAt_le_range_mfderiv_comp_inr hy
       (ρ := fun z ↦ e (0, T.exitNeg z - T.exitNeg T.y)) ?_ ?_ ?_
     · have hρ : ContDiff ℝ 1 fun v : N ↦ e (0, v - T.exitNeg T.y) := e.contDiff.comp (by fun_prop)
       exact (hρ.contMDiff.contMDiffAt.comp T.y T.contMDiffAt_exitNeg).mdifferentiableAt one_ne_zero

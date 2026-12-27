@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
@@ -20,21 +22,27 @@ Suppose that `J : P × V → M` is differentiable at `0` and that the slice `v �
 `s` near `y`: every point `z` of `s` near `y` is `J (0, ρ z)`, for a map `ρ : M → V` differentiable
 at `y` with `ρ y = 0`. Then `z ↦ J (0, ρ z)` fixes the points of `s`, so the tangent space of `s` at
 `y` lies in the range of the partial derivative of `J` in the variable of `V`
-(`TauCeti.span_mtangentConeAt_le_range_mfderiv_comp_inr`). This applies to families of subsets with
-parameters in `P`, such as the strata of a space with corners in the directions of its depth
-coordinates.
+(`MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv_comp_inr`). This applies to families of
+subsets with parameters in `P`, such as the strata of a space with corners in the directions of its
+depth coordinates.
+
+A subset flattened by a `C^n` chart onto a finite-dimensional linear subspace has such a
+parametrization (`TauCeti.IsSliceChart.exists_parametrization`).
 
 ## Main results
 
 * `HasMFDerivAt.apply_eq_self_of_mem_span_mtangentConeAt`: the differential of a map that fixes a
   set fixes its tangent vectors.
-* `TauCeti.span_mtangentConeAt_le_range_mfderiv_comp_inr`: the tangent space of a set parametrized
-  by a slice of a map lies in the range of the partial derivative.
+* `MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv_comp_inr`: the tangent space of a
+  set parametrized by a slice of a map lies in the range of the partial derivative.
+* `TauCeti.IsSliceChart.exists_parametrization`: a subset flattened by a `C^n` chart onto a linear
+  subspace is parametrized by a slice of a map of class `C^n`, whose partial derivative reaches the
+  tangent space.
 -/
 
 public section
 
-open Set Topology
+open Function Module Set Topology
 open scoped Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [TopologicalSpace H] [TopologicalSpace M]
@@ -57,19 +65,17 @@ theorem HasMFDerivAt.apply_eq_self_of_mem_span_mtangentConeAt {𝕜 : Type*}
       (TauCeti.mtangentConeAt_def I s y ▸ hw)
   exact hle hv
 
-namespace TauCeti
-
 /-- **The tangent space of a parametrized set.** Let `J : P × V → M` be differentiable at `0`, and
 let the points `z` of `s` near `y` be the points `J (0, ρ z)`, for a map `ρ : M → V` differentiable
 at `y ∈ s` with `ρ y = 0`. Then the tangent space of `s` at `y` lies in the range of the derivative
 of `J` at `0` in the direction of `V`. -/
-theorem span_mtangentConeAt_le_range_mfderiv_comp_inr {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 E] {I : ModelWithCorners 𝕜 E H} {P V : Type*} [NormedAddCommGroup P]
-    [NormedSpace 𝕜 P] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {J : P × V → M}
-    (hJ : MDifferentiableAt 𝓘(𝕜, P × V) I J 0) {s : Set M} {y : M} (hy : y ∈ s) {ρ : M → V}
-    (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y) (hρy : ρ y = 0)
+theorem MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv_comp_inr {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] {I : ModelWithCorners 𝕜 E H} {P V : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {J : P × V → M} (hJ : MDifferentiableAt 𝓘(𝕜, P × V) I J 0) {s : Set M} {y : M} (hy : y ∈ s)
+    {ρ : M → V} (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y) (hρy : ρ y = 0)
     (hJρ : ∀ᶠ z in 𝓝[s] y, J (0, ρ z) = z) :
-    Submodule.span 𝕜 (mtangentConeAt I s y) ≤
+    Submodule.span 𝕜 (TauCeti.mtangentConeAt I s y) ≤
       LinearMap.range (((mfderiv 𝓘(𝕜, P × V) I J 0).toLinearMap : P × V →ₗ[𝕜] E).comp
         (.inr 𝕜 P V)) := by
   intro v hv
@@ -85,4 +91,49 @@ theorem span_mtangentConeAt_le_range_mfderiv_comp_inr {𝕜 : Type*} [Nontrivial
   rw [hρy]
   rfl
 
-end TauCeti
+/-- **Parametrizing a submanifold.** Let the `C^n` chart `q` flatten the set `A` onto a subspace `L`
+of dimension `dim F`. Near a point `y` of `A` there are coordinates `ρ` on `A` with values in `F`,
+inverted by a map `G` of class `C^n` at `0`, whose derivative at `0` in the direction of `F` reaches
+the tangent space of `A` at `y`. The map `G` is defined on a product `P × F`, and does not depend on
+the first factor. -/
+theorem TauCeti.IsSliceChart.exists_parametrization {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {n : WithTop ℕ∞}
+    {q : OpenPartialHomeomorph M E} {L : Submodule 𝕜 E} [FiniteDimensional 𝕜 L] {A : Set M}
+    (hs : TauCeti.IsSliceChart q (L : Set E) A) (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (hn : n ≠ 0) {y : M} (hyq : y ∈ q.source) (hy : y ∈ A) {P F : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕜 P] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+    (hF : finrank 𝕜 F = finrank 𝕜 L) :
+    ∃ (ρ : M → F) (G : P × F → M), ContinuousOn ρ q.source ∧ ρ y = 0 ∧
+      ContMDiffAt 𝓘(𝕜, P × F) 𝓘(𝕜, E) n G 0 ∧ (∀ᶠ s in 𝓝 0, G s ∈ A ∧ ρ (G s) = s.2) ∧
+      (∀ z ∈ q.source ∩ A, G (0, ρ z) = z) ∧
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt 𝓘(𝕜, E) A y) ≤
+        LinearMap.range (((mfderiv 𝓘(𝕜, P × F) 𝓘(𝕜, E) G 0).toLinearMap : P × F →ₗ[𝕜] E).comp
+          (.inr 𝕜 P F)) := by
+  obtain ⟨pr, hpr⟩ := Submodule.ClosedComplemented.of_finiteDimensional L
+  let e : L ≃L[𝕜] F := .ofFinrankEq hF.symm
+  have hyL : q y ∈ L := (hs.mem_iff hyq).1 hy
+  let j : P × F → E := fun s ↦ q y + e.symm s.2
+  have hj : ContDiff 𝕜 n j := contDiff_const.add
+    (L.subtypeL.contDiff.comp (e.symm.contDiff.comp contDiff_snd))
+  have hj0 : j 0 = q y := by simp [j]
+  have hjt : ∀ᶠ s in 𝓝 0, j s ∈ q.target := hj.continuous.continuousAt.eventually_mem
+    (q.open_target.mem_nhds (hj0 ▸ q.map_source hyq))
+  have hG : ContMDiffAt 𝓘(𝕜, P × F) 𝓘(𝕜, E) n (q.symm ∘ j) 0 :=
+    (contMDiffAt_symm_of_mem_maximalAtlas hq (hj0 ▸ q.map_source hyq)).comp 0
+      hj.contMDiff.contMDiffAt
+  have hρ : ContDiff 𝕜 n fun v : E ↦ e (pr (v - q y)) := by fun_prop
+  have hGρ : ∀ z ∈ q.source ∩ A, q.symm (j (0, e (pr (q z - q y)))) = z := fun z hz ↦ by
+    have := hpr ⟨_, L.sub_mem ((hs.mem_iff hz.1).1 hz.2) hyL⟩
+    simp only [j, e.symm_apply_apply, this, add_sub_cancel, q.left_inv hz.1]
+  refine ⟨fun z ↦ e (pr (q z - q y)), q.symm ∘ j, hρ.continuous.comp_continuousOn q.continuousOn,
+    by simp, hG, hjt.mono fun s hsq ↦ ?_, hGρ, ?_⟩
+  · refine ⟨(hs.mem_iff (q.map_target hsq)).2 ?_, ?_⟩
+    · rw [q.right_inv hsq]
+      exact L.add_mem hyL (e.symm s.2).property
+    · simp only [comp_apply, q.right_inv hsq, j, add_sub_cancel_left, hpr, e.apply_symm_apply]
+  · refine (hG.mdifferentiableAt hn).span_mtangentConeAt_le_range_mfderiv_comp_inr hy
+      ((hρ.contMDiff.contMDiffAt.comp y (contMDiffAt_of_mem_maximalAtlas hq hyq)).mdifferentiableAt
+        hn) (by simp) ?_
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (q.open_source.mem_nhds hyq)]
+      with z hz hzq
+    exact hGρ z ⟨hzq, hz⟩

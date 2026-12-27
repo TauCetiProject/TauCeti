@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Corners.FiberProduct
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Face
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # The continuation spaces are manifolds with corners
@@ -26,6 +27,12 @@ along `φ` from a critical point `x` of `f₀` to a critical point `r` of `f₁`
 pair of pseudo-gradients on `M`, is the case of continuation maps
 (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`); a general `φ` gives the direct maps
 of DG Morse homology along `φ`.
+
+Configurations are recorded on countably many levels `c₀` of `f₀` and `c₁` of `f₁` that avoid the
+critical values. The results on `N(x, r)` need these levels to be dense in the intervals of values
+that a break can cross: `c₀` in `(f₀ y, f₀ x)` for every critical point `y` of `f₀`, at the source,
+and `c₁` in `(f₁ r, f₁ y)` for every critical point `y` of `f₁`, at the target. Nothing is asked of
+the levels between other critical values.
 
 This file charts `N(x, r)` near every configuration, in every index difference. If `w` breaks at
 exactly `k` critical points, counted at the source and at the target, an open neighbourhood of `w`
@@ -92,15 +99,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M'] {ι : Type*}
-
-/-- Two linear maps whose ranges span the target bound its dimension. -/
-private theorem finrank_le_of_range_sup_range_eq_top {V₀ V₁ W : Type*} [AddCommGroup V₀]
-    [Module ℝ V₀] [FiniteDimensional ℝ V₀] [AddCommGroup V₁] [Module ℝ V₁] [FiniteDimensional ℝ V₁]
-    [AddCommGroup W] [Module ℝ W] {A₀ : V₀ →ₗ[ℝ] W} {A₁ : V₁ →ₗ[ℝ] W}
-    (hA : LinearMap.range A₀ ⊔ LinearMap.range A₁ = ⊤) :
-    finrank ℝ W ≤ finrank ℝ V₀ + finrank ℝ V₁ := by
-  have := (A₀.coprod A₁).finrank_range_le
-  rwa [LinearMap.range_coprod, hA, finrank_top, finrank_prod] at this
 
 namespace IsAdaptedPseudoGradient
 
@@ -178,7 +176,8 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
   have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   rw [← hr, ← hm₁] at hind
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (finrank_le_of_range_sup_range_eq_top htrans)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le'
+    (LinearMap.finrank_le_add_of_range_sup_range_eq_top htrans)
   replace hm : m₀ + m₁ = m + finrank ℝ E' := by
     rwa [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at hm
   obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := (hχ₀.comp hφ').exists_homeomorph_cornerBall_fiberProduct

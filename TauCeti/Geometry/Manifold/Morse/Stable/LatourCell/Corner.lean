@@ -19,7 +19,6 @@ import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
 import TauCeti.Geometry.Manifold.TangentCone.Parametrization
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Order.OrderClosed
-import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
 # The Latour cells are manifolds with corners
@@ -102,50 +101,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
-
-/-- **Parametrizing a submanifold.** Near a point `y` of a set `A` flattened by a `C¹` chart onto a
-subspace of dimension `dim F`, there are coordinates `ρ` on `A` with values in `F`, inverted by a
-map `G` of class `C¹` at `0`. The map `G` is defined on a product `P × F`, and does not depend on
-the first factor. -/
-private theorem IsSliceChart.exists_parametrization {q : OpenPartialHomeomorph M E}
-    {L : Submodule ℝ E} {A : Set M} (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
-    (hs : IsSliceChart q (L : Set E) A) {y : M} (hyq : y ∈ q.source) (hy : y ∈ A)
-    {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (hF : finrank ℝ F = finrank ℝ L) :
-    ∃ (ρ : M → F) (G : P × F → M), ContinuousOn ρ q.source ∧ ρ y = 0 ∧
-      ContMDiffAt 𝓘(ℝ, P × F) 𝓘(ℝ, E) 1 G 0 ∧ (∀ᶠ s in 𝓝 0, G s ∈ A ∧ ρ (G s) = s.2) ∧
-      (∀ z ∈ q.source ∩ A, G (0, ρ z) = z) ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A y) ≤
-        LinearMap.range (((mfderiv 𝓘(ℝ, P × F) 𝓘(ℝ, E) G 0).toLinearMap : P × F →ₗ[ℝ] E).comp
-          (.inr ℝ P F)) := by
-  obtain ⟨pr, hpr⟩ := Submodule.ClosedComplemented.of_finiteDimensional L
-  let e : L ≃L[ℝ] F := .ofFinrankEq hF.symm
-  have hyL : q y ∈ L := (hs.mem_iff hyq).1 hy
-  let j : P × F → E := fun s ↦ q y + e.symm s.2
-  have hj : ContDiff ℝ 1 j := contDiff_const.add
-    (L.subtypeL.contDiff.comp (e.symm.contDiff.comp contDiff_snd))
-  have hj0 : j 0 = q y := by simp [j]
-  have hjt : ∀ᶠ s in 𝓝 0, j s ∈ q.target := hj.continuous.continuousAt.eventually_mem
-    (q.open_target.mem_nhds (hj0 ▸ q.map_source hyq))
-  have hG : ContMDiffAt 𝓘(ℝ, P × F) 𝓘(ℝ, E) 1 (q.symm ∘ j) 0 :=
-    (contMDiffAt_symm_of_mem_maximalAtlas hq (hj0 ▸ q.map_source hyq)).comp 0
-      hj.contMDiff.contMDiffAt
-  have hρ : ContDiff ℝ 1 fun v : E ↦ e (pr (v - q y)) := by fun_prop
-  have hGρ : ∀ z ∈ q.source ∩ A, q.symm (j (0, e (pr (q z - q y)))) = z := fun z hz ↦ by
-    have := hpr ⟨_, L.sub_mem ((hs.mem_iff hz.1).1 hz.2) hyL⟩
-    simp only [j, e.symm_apply_apply, this, add_sub_cancel, q.left_inv hz.1]
-  refine ⟨fun z ↦ e (pr (q z - q y)), q.symm ∘ j, hρ.continuous.comp_continuousOn q.continuousOn,
-    by simp, hG, hjt.mono fun s hsq ↦ ?_, hGρ, ?_⟩
-  · refine ⟨(hs.mem_iff (q.map_target hsq)).2 ?_, ?_⟩
-    · rw [q.right_inv hsq]
-      exact L.add_mem hyL (e.symm s.2).property
-    · simp only [comp_apply, q.right_inv hsq, j, add_sub_cancel_left, hpr, e.apply_symm_apply]
-  · refine span_mtangentConeAt_le_range_mfderiv_comp_inr (hG.mdifferentiableAt one_ne_zero) hy
-      ((hρ.contMDiff.contMDiffAt.comp y (contMDiffAt_of_mem_maximalAtlas hq hyq)).mdifferentiableAt
-        one_ne_zero) (by simp) ?_
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (q.open_source.mem_nhds hyq)]
-      with z hz hzq
-    exact hGρ z ⟨hzq, hz⟩
 
 namespace IsAdaptedPseudoGradient
 
@@ -533,7 +488,8 @@ private theorem exists_isCornerChartAt_of_notMem_morseLatourCellBoundary
   obtain ⟨L, q, hL, hyq, hq, hs⟩ := hX.exists_isSliceChart_unstableSet hf
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hy
   obtain ⟨ρ, G, hρ, hρ0, hG, hGu, hGρ, hGt'⟩ := hs.exists_parametrization (P := κ → ℝ)
-    (IsManifold.maximalAtlas_subset_of_le (by simp) hq) hyq hy (hF.trans hL.symm)
+    (IsManifold.maximalAtlas_subset_of_le (n := ∞) (m := 1) (by simp) hq) one_ne_zero hyq hy
+    (hF.trans hL.symm)
   have hG0 : G 0 = w.val.1 := by
     have := hGρ _ ⟨hyq, hy⟩
     rwa [hρ0] at this

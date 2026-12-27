@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Implicit
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # The implicit function theorem with parameters, for a surjective partial derivative
@@ -52,21 +52,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] [FiniteDimensional 𝕜 Z]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] in
-/-- The kernel of a surjective continuous linear map `V → W` has the dimension of `F`, if
-`dim V = dim W + dim F`. Rank-nullity is stated for linear maps, and Mathlib has no lemma carrying
-`range` and `ker` along the coercion of a continuous linear map to a linear map, so `hr` and the
-`change` identify the two forms by unfolding that coercion. -/
-private theorem finrank_ker_eq_of_range_eq_top {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-    {T : V →L[𝕜] W} (hT : T.range = ⊤) (h : finrank 𝕜 V = finrank 𝕜 W + finrank 𝕜 F) :
-    finrank 𝕜 T.ker = finrank 𝕜 F := by
-  have h' := LinearMap.finrank_range_add_finrank_ker (T : V →ₗ[𝕜] W)
-  have hr : LinearMap.range (T : V →ₗ[𝕜] W) = ⊤ := hT
-  rw [hr, finrank_top] at h'
-  change finrank 𝕜 (LinearMap.ker (T : V →ₗ[𝕜] W)) = _
-  omega
-
 /-- **The implicit function theorem with parameters, for a surjective partial derivative.** Let
 `f : P × E → Z` be strictly differentiable at `u`, with partial derivative in `E` onto `Z`, and let
 `F` have dimension `dim E - dim Z`. Then some open partial homeomorphism `Ψ` around `u` has the form
@@ -90,38 +75,25 @@ theorem HasStrictFDerivAt.exists_openPartialHomeomorph_fst_prodMk {f : P × E �
     refine ⟨(p, e), Prod.ext rfl ?_⟩
     have : f' (p, e) = f' (p, 0) + f' (0, e) := by rw [← map_add]; simp
     exact this.trans (by rw [show f' (0, e) = _ from he, add_sub_cancel])
-  have hker : finrank 𝕜 H'.ker = finrank 𝕜 F :=
-    finrank_ker_eq_of_range_eq_top hrange (by rw [finrank_prod, finrank_prod]; omega)
+  have hker : finrank 𝕜 H'.ker = finrank 𝕜 F := by
+    have := LinearMap.finrank_add_finrank_ker_of_surjective (LinearMap.range_eq_top.1 hrange)
+    rw [finrank_prod, finrank_prod] at this
+    exact Nat.add_left_cancel (this.trans (by omega))
+  -- The further coordinate is a projection to the kernel, centred at `u`, read in `F`.
   let e : H'.ker ≃L[𝕜] F := ContinuousLinearEquiv.ofFinrankEq hker
-  -- The further coordinate is a projection to the kernel, centred at `u`.
-  obtain ⟨π, hπ⟩ := H'.ker_closedComplemented_of_finiteDimensional_range
-  let D : ImplicitFunctionData 𝕜 (P × E) (P × Z) F :=
-    { leftFun := fun q ↦ (q.1, f q)
-      leftDeriv := H'
-      rightFun := fun q ↦ e (π (q - u))
-      rightDeriv := (e : H'.ker →L[𝕜] F).comp π
-      pt := u
-      hasStrictFDerivAt_leftFun := hH
-      hasStrictFDerivAt_rightFun := ((e : H'.ker →L[𝕜] F).comp π).hasStrictFDerivAt.comp u
-        ((hasStrictFDerivAt_id u).sub_const u)
-      range_leftDeriv := hrange
-      range_rightDeriv := LinearMap.range_eq_top.2 (e.surjective.comp fun v ↦ ⟨v, hπ v⟩)
-      isCompl_ker := by
-        have hk : ((e : H'.ker →L[𝕜] F).comp π).ker = π.ker := by
-          ext v
-          simp
-        rw [hk]
-        exact LinearMap.isCompl_of_proj hπ }
-  have hD0 : D.toOpenPartialHomeomorph u = ((u.1, f u), 0) := by
-    simp [D, ImplicitFunctionData.toOpenPartialHomeomorph_apply]
-  have hu : u ∈ D.toOpenPartialHomeomorph.source := D.pt_mem_toOpenPartialHomeomorph_source
-  refine ⟨D.toOpenPartialHomeomorph, hu, hD0,
-    fun q ↦ congrArg Prod.fst (D.toOpenPartialHomeomorph_apply q), fun {n} hn ↦ ?_⟩
-  have hinv := D.toOpenPartialHomeomorph.left_inv hu
-  have hcoe : (D.toOpenPartialHomeomorph : P × E → (P × Z) × F) =
-      fun q ↦ ((q.1, f q), e (π (q - u))) := funext D.toOpenPartialHomeomorph_apply
-  refine D.toOpenPartialHomeomorph.contDiffAt_symm (D.toOpenPartialHomeomorph.map_source hu)
-    (by rw [hinv, D.toOpenPartialHomeomorph_coe]; exact D.hasStrictFDerivAt.hasFDerivAt) ?_
-  rw [hinv, hcoe]
-  exact (contDiffAt_fst.prodMk hn).prodMk (((e : H'.ker →L[𝕜] F).comp π).contDiff.contDiffAt.comp u
-    (contDiffAt_id.sub contDiffAt_const))
+  have hcompl := H'.ker_closedComplemented_of_finiteDimensional_range
+  let Φ := hH.implicitToOpenPartialHomeomorphOfComplemented _ _ hrange hcompl
+  have hΦ : Φ u = ((u.1, f u), 0) :=
+    hH.implicitToOpenPartialHomeomorphOfComplemented_self hrange hcompl
+  let e' := ((ContinuousLinearEquiv.refl 𝕜 (P × Z)).prodCongr e).toHomeomorph
+  have he' : e' ((u.1, f u), 0) = ((u.1, f u), 0) := Prod.ext rfl (map_zero e)
+  refine ⟨Φ.transHomeomorph e',
+    hH.mem_implicitToOpenPartialHomeomorphOfComplemented_source hrange hcompl,
+    (congrArg e' hΦ).trans he',
+    hH.implicitToOpenPartialHomeomorphOfComplemented_fst hrange hcompl, fun {n} hn ↦ ?_⟩
+  have hsymm := hH.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented_symm
+    (contDiffAt_fst.prodMk hn) hrange hcompl
+  refine ContDiffAt.comp (g := Φ.symm) _ ?_
+    ((ContinuousLinearEquiv.refl 𝕜 (P × Z)).prodCongr e).symm.contDiff.contDiffAt
+  convert hsymm using 1
+  exact (e'.symm_apply_apply (Φ u)).trans hΦ

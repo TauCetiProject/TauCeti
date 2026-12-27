@@ -537,7 +537,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ :=
     (hid.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁
-      hf₀ contMDiff_id hc₀ hc₁ hIoo₀ hIoo₁ x y).some
+      hf₀ hc₀ hc₁ contMDiff_id (hIoo₀ x) fun w ↦ hIoo₁ w y).some
   -- The rigid trajectories are oriented by their signs, and the twisting chain systems represent
   -- their fundamental classes.
   obtain ⟨hj₀, hcolO₀, σ₀, hσ₀, hS₀'⟩ := h₀.exists_isRepresenting_rigidTrajectoryOrientation hf₀
@@ -594,7 +594,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     -- The face interiors are dense in the boundary and pairwise disjoint.
     (hU := fun x y _ ↦
       hid.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
-        h₀ h₁ hf₀ contMDiff_id hc₀ hc₁ hIoo₀ hIoo₁ x y)
+        h₀ h₁ hf₀ contMDiff_id hc₀ hc₁ (hIoo₀ x) fun w ↦ hIoo₁ w y)
     (hUκ := fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hIoo₀ hz)
