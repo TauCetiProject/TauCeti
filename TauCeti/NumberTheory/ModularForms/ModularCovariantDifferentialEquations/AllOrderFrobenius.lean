@@ -171,6 +171,7 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
       HasFPowerSeriesOnBall (firstOrderEulerCoeff β j) (ofScalars ℂ (u j)) 0 r := by
     intro j
     fin_cases j
+    rw [funext fun q ↦ firstOrderEulerCoeff_apply β 0 q]
     exact hβ
   have hqr' : ‖Complex.exp (τ.cuspLogCoordinate)‖ₑ < r := by
     rwa [exp_cuspLogCoordinate]

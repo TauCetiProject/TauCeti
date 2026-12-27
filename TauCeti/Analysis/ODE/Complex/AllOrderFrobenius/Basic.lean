@@ -96,17 +96,18 @@ theorem hasDerivAt_eulerJet_of_scalarEulerOperator_eq_zero {s : ℕ} {u : Fin s 
   intro d
   by_cases hd : d.val + 1 < s
   · rw [eulerCompanionSystem_apply_of_lt _ _ hd]
+    simp only [eulerJet_apply]
     apply (hdiff d).hasDerivAt.congr_deriv
-    rw [eulerJet_apply, Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
+    rw [Function.iterate_succ_apply', TauCeti.eulerDeriv_apply, smul_eq_mul,
       ← mul_assoc, inv_mul_cancel₀ hq, one_mul]
   · have hdlast : d.val + 1 = s := by omega
     rw [eulerCompanionSystem_apply_last _ _ hdlast]
+    simp only [eulerJet_apply]
     apply (hdiff d).hasDerivAt.congr_deriv
     have hleading : (TauCeti.eulerDeriv^[s]) f q = -∑ j : Fin s,
         u j q * (TauCeti.eulerDeriv^[j]) f q := by
       rw [scalarEulerOperator_apply] at heq
       linear_combination heq
-    simp only [eulerJet_apply]
     calc
       deriv ((TauCeti.eulerDeriv^[d]) f) q =
           q⁻¹ * (TauCeti.eulerDeriv^[d.val + 1]) f q := by

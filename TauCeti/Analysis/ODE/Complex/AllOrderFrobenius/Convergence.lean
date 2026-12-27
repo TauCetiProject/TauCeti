@@ -533,6 +533,7 @@ theorem hasFPowerSeriesOnBall_frobeniusHolomorphicFactor {s : ℕ}
     {r : ℝ≥0∞} (hr : 0 < r) (hu : ∀ j, r ≤ (ofScalars ℂ (u j)).radius) (a : ℂ) :
     HasFPowerSeriesOnBall (frobeniusHolomorphicFactor s u a)
       (ofScalars ℂ (normalizedFrobeniusCoeff s u a)) 0 r := by
+  rw [funext fun q ↦ frobeniusHolomorphicFactor_apply s u a q]
   exact hasFPowerSeriesOnBall_tsum_mul_pow _ hr
     (le_radius_ofScalars_normalizedFrobeniusCoeff hu a)
 
@@ -699,7 +700,7 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
 /-- The normalized holomorphic factor has constant coefficient one. -/
 @[simp] theorem frobeniusHolomorphicFactor_zero (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) :
     frobeniusHolomorphicFactor s u a 0 = 1 := by
-  rw [frobeniusHolomorphicFactor, tsum_eq_single 0]
+  rw [frobeniusHolomorphicFactor_apply, tsum_eq_single 0]
   · simp
   · intro n hn
     simp [hn]

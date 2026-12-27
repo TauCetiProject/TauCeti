@@ -112,6 +112,7 @@ theorem analyticAt_frobeniusLogCoverSolution {s : ℕ}
     AnalyticAt ℂ (frobeniusLogCoverSolution s u α) z := by
   have hf := hasFPowerSeriesOnBall_frobeniusHolomorphicFactor (lt_of_le_of_lt bot_le hz)
     hu α
+  rw [funext fun w ↦ frobeniusLogCoverSolution_apply s u α w]
   exact ((analyticAt_id.mul analyticAt_const).cexp.mul
     ((hf.analyticAt_of_mem (mem_eball_zero_iff.mpr hz)).comp
       analyticAt_cexp))
