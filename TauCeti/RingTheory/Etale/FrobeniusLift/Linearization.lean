@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.AdicCompletion.Twist
 public import TauCeti.RingTheory.Etale.FrobeniusLift.Basic
 
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
-import TauCeti.RingTheory.Etale.Radicial
 import TauCeti.RingTheory.Etale.Twist
+import TauCeti.RingTheory.Etale.Weakly.Frobenius
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.RingHom.Etale
@@ -44,9 +44,10 @@ By `TauCeti.AlgebraTwist.completionEquiv`, the completed twist of `R̂` is also 
 
 Modulo `p` the map for `n = 1` is a relative Frobenius, `a ⊗ x ↦ a ⊗ x ^ p`. Both sides are étale
 over `A ⧸ p`, and the Frobenius of either side factors through this map, by means of
-`a ⊗ x ↦ a ^ p ⊗ x`. Hence it is an isomorphism (`RingHom.Etale.bijective_of_isPRadical`). Its
-inverse lifts to the completions since `R` is formally smooth over `A`, and the lift is an inverse
-since `R` is formally unramified. Neither flatness of `ψ` nor torsion-freeness of `A` is needed.
+`a ⊗ x ↦ a ^ p ⊗ x`. Hence it is étale and `p`-radical, so it is an isomorphism
+(`Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical`). Its inverse lifts to the completions
+since `R` is formally smooth over `A`, and the lift is an inverse since `R` is formally unramified.
+Neither flatness of `ψ` nor torsion-freeness of `A` is needed.
 
 Étaleness cannot be weakened to smoothness: over `ℤ` with `ψ = id`, the Frobenius lift `t ↦ t ^ p`
 of the completion of `ℤ[t]` is its own linearization, and `t` is not in its image.
@@ -279,12 +280,17 @@ theorem quotientMap_mapSemilinear_completedEtaleFrobenius_bijective (hτ : τ = 
     Bijective (quotientMap _ (mapSemilinear hτ (hψ.completedEtaleFrobenius R)
       hψ.completedEtaleFrobenius_algebraMap).toRingHom H) := by
   have h := etale_twistStr_adicCompletion (p := p) (R := R) (θ := τ)
-  have := hψ.isPRadical_quotientMap_mapSemilinear (R := R) hτ
-  refine RingHom.Etale.bijective_of_isPRadical (p := p) (.of_comp h.formallyUnramified
-    (.of_finitePresentation (RingHom.Etale.iff_flat_and_formallyUnramified.mp h).2.2) ?_)
+  have hL := hψ.isPRadical_quotientMap_mapSemilinear (R := R) hτ
+  set L := quotientMap _ (mapSemilinear hτ (hψ.completedEtaleFrobenius R)
+    hψ.completedEtaleFrobenius_algebraMap).toRingHom H
+  have hL' : L.Etale := by
+    refine .of_comp h.formallyUnramified
+      (.of_finitePresentation (RingHom.Etale.iff_flat_and_formallyUnramified.mp h).2.2) ?_
+    convert etale_twistStr_adicCompletion (p := p) (R := R) (θ := θ) using 1
+    exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [L, twistStr])
+  algebraize [L]
+  exact Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical p
     (Ideal.Quotient.natCast_singleton_self p)
-  convert etale_twistStr_adicCompletion (p := p) (R := R) (θ := θ) using 1
-  exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
 
 /-- The inverse of the homomorphism of twists `a ⊗ x ↦ a ⊗ φ x` modulo `p`, as a homomorphism `g` to
 the reduction of the completed twist: it is the identity on scalars, sends `1 ⊗ φ x` to `1 ⊗ x`, and

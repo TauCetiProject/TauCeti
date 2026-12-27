@@ -22,11 +22,9 @@ An epi `R`-algebra `A` (`Algebra.IsEpi R A`) is formally unramified: two `R`-alg
 `A` into any commutative `R`-algebra agree as soon as they agree on the image of `R`, which they
 always do. In particular a monomorphism of affine schemes is formally unramified.
 
-Conversely, let `A` be a formally unramified `R`-algebra, essentially of finite type and integral,
-such that the elements `1 ⊗ a - a ⊗ 1` of `A ⊗[R] A` are nilpotent. Then `A` is epi and finite, so
-`R → A` is surjective. This applies when every element of `A` is a scalar up to a nilpotent, and,
-if a prime `p` vanishes in `A`, when every element of `A` has a `p`-power which is a scalar. By the
-first case, a ring homomorphism out of a formally unramified `S`-algebra, essentially of finite
+Conversely, let `A` be a formally unramified `R`-algebra, essentially of finite type, in which every
+element is a scalar up to a nilpotent. Then `A` is epi and finite, so `R → A` is surjective. It
+follows that a ring homomorphism out of a formally unramified `S`-algebra, essentially of finite
 type, that carries `S` into a subring, and takes values in the subring up to nilpotents, takes
 values in the subring. The condition on the type is needed: if `P` is the perfection of `𝔽_p[x]`,
 then `P / x` is formally unramified over `𝔽_p`, and its elements are constants up to nilpotents, but
@@ -37,13 +35,9 @@ not all of them are constants.
 * `Algebra.FormallyUnramified.of_range_le`: if `T` is formally unramified over `R'` and the image
   of `R` in `T` contains that of `R'`, then `T` is formally unramified over `R`.
 * `Algebra.FormallyUnramified.of_isEpi`: an epi algebra is formally unramified.
-* `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_isNilpotent_tmul_sub`: a formally
-  unramified integral algebra `A`, essentially of finite type, in which all `1 ⊗ a - a ⊗ 1` are
-  nilpotent is a quotient of the base ring.
-* `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_isNilpotent_sub`,
-  `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_pow_mem_range`: the cases of an
-  algebra whose elements are scalars up to nilpotents, respectively have `p`-powers which are
-  scalars.
+* `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_isNilpotent_sub`: a formally
+  unramified algebra, essentially of finite type, whose elements are scalars up to nilpotents is a
+  quotient of the base ring.
 * `RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub`: the statement on
   subrings.
 -/
@@ -79,14 +73,16 @@ instance of_isEpi {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra
   iff_comp_injective.mpr fun _ _ _ _ _ _ _ _ ↦ AlgHom.toRingHom_injective <|
     Algebra.IsEpi.ringHom_ext <| (AlgHom.comp_algebraMap _).trans (AlgHom.comp_algebraMap _).symm
 
-/-- Let `A` be a formally unramified integral `R`-algebra, essentially of finite type. If
-`1 ⊗ a - a ⊗ 1` is nilpotent in `A ⊗[R] A` for every `a` in `A`, then `R → A` is surjective.
-Integrality is needed, as localizations of `R` show. -/
-theorem surjective_algebraMap_of_forall_isNilpotent_tmul_sub
+/-- Let `A` be a formally unramified `R`-algebra, essentially of finite type. If every element of
+`A` differs from a scalar by a nilpotent, then `R → A` is surjective. -/
+theorem surjective_algebraMap_of_forall_exists_isNilpotent_sub
     {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra.FormallyUnramified R A]
-    [Algebra.EssFiniteType R A] [Algebra.IsIntegral R A]
-    (h : ∀ a : A, IsNilpotent ((1 : A) ⊗ₜ[R] a - a ⊗ₜ[R] (1 : A))) :
+    [Algebra.EssFiniteType R A] (h : ∀ a, ∃ r, IsNilpotent (a - algebraMap R A r)) :
     Function.Surjective (algebraMap R A) := by
+  -- If `(a - r) ^ n = 0`, then `a` is a root of the monic polynomial `(X - r) ^ n`.
+  have : Algebra.IsIntegral R A := ⟨fun a ↦ by
+    obtain ⟨r, n, hn⟩ := h a
+    exact ⟨(.X - .C r) ^ n, (Polynomial.monic_X_sub_C r).pow n, by simp [hn]⟩⟩
   -- `A` is a localization of a subalgebra of finite type at elements that are units in `A`. By
   -- integrality they are units in the subalgebra, so the subalgebra is `A`.
   have hu : EssFiniteType.submonoid R A ≤ IsUnit.submonoid (EssFiniteType.subalgebra R A) :=
@@ -98,49 +94,17 @@ theorem surjective_algebraMap_of_forall_isNilpotent_tmul_sub
   have hK : IsNilpotent (KaehlerDifferential.ideal R A) := by
     refine (Ideal.FG.isNilpotent_iff_le_nilradical (KaehlerDifferential.ideal_fg R A)).2 ?_
     rw [← KaehlerDifferential.span_range_eq_ideal, Ideal.span_le, Set.range_subset_iff]
-    exact h
+    intro a
+    obtain ⟨r, hr⟩ := h a
+    have key := (Commute.all _ _).isNilpotent_sub
+      (hr.map (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A))
+      (hr.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A))
+    rwa [map_sub, map_sub, AlgHom.commutes, AlgHom.commutes, sub_sub_sub_cancel_right] at key
   refine Algebra.isEpi_iff_surjective_algebraMap_of_finite.1 <|
     (Algebra.isEpi_iff_forall_one_tmul_eq R A).2 <| AlgHom.congr_fun <|
       FormallyUnramified.ext (g₁ := Algebra.TensorProduct.includeRight)
         (g₂ := Algebra.TensorProduct.includeLeft) _ hK fun a ↦ Ideal.Quotient.eq.2 ?_
   exact KaehlerDifferential.one_smul_sub_smul_one_mem_ideal R a
-
-/-- Let `A` be a formally unramified `R`-algebra, essentially of finite type. If every element of
-`A` differs from a scalar by a nilpotent, then `R → A` is surjective. -/
-theorem surjective_algebraMap_of_forall_exists_isNilpotent_sub
-    {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra.FormallyUnramified R A]
-    [Algebra.EssFiniteType R A] (h : ∀ a, ∃ r, IsNilpotent (a - algebraMap R A r)) :
-    Function.Surjective (algebraMap R A) := by
-  -- If `(a - r) ^ n = 0`, then `a` is a root of the monic polynomial `(X - r) ^ n`.
-  have : Algebra.IsIntegral R A := ⟨fun a ↦ by
-    obtain ⟨r, n, hn⟩ := h a
-    exact ⟨(.X - .C r) ^ n, (Polynomial.monic_X_sub_C r).pow n, by simp [hn]⟩⟩
-  refine surjective_algebraMap_of_forall_isNilpotent_tmul_sub fun a ↦ ?_
-  obtain ⟨r, hr⟩ := h a
-  have key := (Commute.all _ _).isNilpotent_sub
-    (hr.map (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A))
-    (hr.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A))
-  rwa [map_sub, map_sub, AlgHom.commutes, AlgHom.commutes, sub_sub_sub_cancel_right] at key
-
-/-- Let `A` be a formally unramified `R`-algebra, essentially of finite type, in which the prime `p`
-vanishes. If every element of `A` has a `p`-power in the image of `R`, then `R → A` is surjective.
-Unramifiedness is needed: `𝔽_p[t ^ p] → 𝔽_p[t]` is not surjective. -/
-theorem surjective_algebraMap_of_forall_exists_pow_mem_range
-    {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra.FormallyUnramified R A]
-    [Algebra.EssFiniteType R A] {p : ℕ} [Fact p.Prime] (hp : (p : A) = 0)
-    (h : ∀ a : A, ∃ n, a ^ p ^ n ∈ (algebraMap R A).range) :
-    Function.Surjective (algebraMap R A) := by
-  have : Algebra.IsIntegral R A := ⟨fun a ↦ by
-    obtain ⟨n, r, hr⟩ := h a
-    exact .of_pow (pow_pos (Fact.out : p.Prime).pos n) (hr ▸ isIntegral_algebraMap)⟩
-  have hp' : (p : A ⊗[R] A) = 0 := by
-    rw [← map_natCast (algebraMap A (A ⊗[R] A)), hp, map_zero]
-  refine surjective_algebraMap_of_forall_isNilpotent_tmul_sub fun a ↦ ?_
-  obtain ⟨n, r, hr⟩ := h a
-  cases subsingleton_or_nontrivial (A ⊗[R] A)
-  · exact ⟨1, Subsingleton.elim _ _⟩
-  have : CharP (A ⊗[R] A) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp'
-  exact ⟨p ^ n, by simp [sub_pow_char_pow, ← hr, Algebra.TensorProduct.tmul_one_eq_one_tmul]⟩
 
 end Algebra.FormallyUnramified
 
