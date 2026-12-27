@@ -17,7 +17,7 @@ import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Norm
 For a finite family `μ : Φ → YoungDiagram` of Young diagrams and ranks `N`, `N'`, the Schur
 coefficient polynomial `P_{A,ξ} = A ⬝ᵥ S_μ(X) *ᵥ ξ` (`TauCeti.DualWeylModule.prodSchurCoeffPoly`)
 is a polynomial in the entries of `N' × N` matrices `X_τ`, one for each `τ : Φ`. When the
-covector `A` has dual norm at most `1` for the Weyl Gram norm on `σ`-conjugates, the singular-value
+covector `A` has dual norm at most `1` for the Weyl Gram norm on `σ`-conjugates, the operator norm
 bound for multi-place Schur matrices
 (`TauCeti.DualWeylModule.exists_norm_ofCoords_prodSchurMatrix_mulVec_le`)
 and the factorial power-product estimate (`Finset.sqrt_prod_pow_le_exp_of_sum_le`) give a conjugate

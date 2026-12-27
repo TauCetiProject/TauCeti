@@ -53,7 +53,8 @@ single place and for any finite family of places `Φ`.
   `TauCeti.DualWeylModule`): single-place and multi-place operator norm bounds in the Weyl Gram
   norm with `d` full columns split off.
 * `TauCeti.DualWeylModule.exists_norm_ofCoords_prodSchurMatrix_mulVec_le`: multi-place operator norm
-  bound for `prodSchurMatrix` directly in the `WeylCoord` norm, with no shape-fit assumption.
+  bound for `prodSchurMatrix` directly in the `WeylCoord` norm, for some non-negative antitone
+  weights with prescribed sums, with no shape-fit assumption.
 
 ## References
 
@@ -395,12 +396,13 @@ theorem exists_re_star_dotProduct_gramMatrix_mulVec_submatrix_schurMatrix_le
     Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique] at hξ
   simpa only [Finset.univ_unique, Finset.prod_singleton] using hξ
 
-/-- **Multi-place singular-value operator norm bound in `WeylCoord`.** For a family of rectangular
-complex matrices `Z τ : Matrix (Fin (N' τ)) (Fin (N τ)) ℂ`, there exist non-negative antitone
-singular-value squares `ρ τ : Fin (N τ) → ℝ` with `∑ i, ρ τ i = ∑ a, ∑ b, ‖Z τ a b‖ ^ 2` such
-that for every `ξ`,
+/-- **Multi-place operator norm bound in `WeylCoord` with existential weights.** For a family of
+rectangular complex matrices `Z τ : Matrix (Fin (N' τ)) (Fin (N τ)) ℂ`, there exist non-negative
+antitone weights `ρ τ : Fin (N τ) → ℝ` with `∑ i, ρ τ i = ∑ a, ∑ b, ‖Z τ a b‖ ^ 2` such that for
+every `ξ`,
 `‖WeylCoord.ofCoords (prodSchurMatrix μ Z *ᵥ ξ)‖ ≤`
-`√(∏ τ, ∏ i, ρ τ i ^ (μ τ).rowLen i) * ‖WeylCoord.ofCoords ξ‖`. -/
+`√(∏ τ, ∏ i, ρ τ i ^ (μ τ).rowLen i) * ‖WeylCoord.ofCoords ξ‖`.
+The statement does not identify the weights `ρ τ` further. -/
 theorem exists_norm_ofCoords_prodSchurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {N N' : Φ → ℕ} (μ : Φ → YoungDiagram) (Z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) ℂ) :
     ∃ ρ : ∀ τ, Fin (N τ) → ℝ, (∀ τ i, 0 ≤ ρ τ i) ∧ (∀ τ, Antitone (ρ τ)) ∧
