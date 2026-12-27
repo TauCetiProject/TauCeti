@@ -24,8 +24,6 @@ they turn random closed sets into random closed sets:
   compact set `C` exactly when `C` is covered by two compact sets from a fixed countable family,
   the first missing `F` and the second missing `G`; `cl Fᶜ` hits an open set `U` exactly when some
   point of a fixed countable dense set in `U` lies outside `F`;
-* the closure `cl (F ∩ U)` of the trace on a fixed open set `U`, in a locally compact,
-  second-countable space: it hits an open set `V` exactly when `F` hits `U ∩ V`;
 * the closure of the image `f '' F` under a continuous map, from a locally compact, second-countable
   space to a second-countable one: the image hits an open set `U` exactly when `F` hits the open
   preimage of `U`;
@@ -46,8 +44,6 @@ connectedness that the semicontinuity route of the sources needs.
 * `TauCeti.measurable_fell_inf`, `TauCeti.measurable_fell_closure_compl`,
   `TauCeti.measurable_fell_frontier`: the intersection, the closure of the complement and the
   boundary are measurable in a locally compact, second-countable space.
-* `TauCeti.measurable_fell_closure_inter_of_isOpen`: the closure of the trace on an open set is
-  measurable in a locally compact, second-countable space.
 * `TauCeti.measurable_fell_closure_image`, `TauCeti.measurable_fell_closure_image2`: the closures
   of the image under a continuous map and of the image of pairs under a jointly continuous map are
   measurable.
@@ -143,16 +139,6 @@ theorem measurable_fell_closure_compl [LocallyCompactSpace E] [SecondCountableTo
   rw [this]
   exact .biUnion (hDc.mono inter_subset_left) fun _ _ ↦
     measurableSet_fell_setOf_disjoint isCompact_singleton
-
-/-- **Traces on open sets.** In a locally compact, second-countable space, the closure of the
-trace `F ∩ U` of a closed set on a fixed open set `U` is a measurable function of `F`: it hits an
-open set `V` exactly when `F` hits `U ∩ V`. -/
-theorem measurable_fell_closure_inter_of_isOpen [LocallyCompactSpace E] [SecondCountableTopology E]
-    {U : Set E} (hU : IsOpen U) :
-    Measurable fun F : Closeds E ↦ Closeds.closure ((F : Set E) ∩ U) := by
-  refine measurable_fell_of_inter_nonempty fun V hV ↦ ?_
-  simp only [Closeds.coe_closure, closure_inter_open_nonempty_iff hV, inter_assoc]
-  exact measurableSet_fell_setOf_inter_nonempty (hU.inter hV)
 
 /-- **Boundaries.** In a locally compact, second-countable space, the boundary of a closed set is
 a measurable function of the set. -/

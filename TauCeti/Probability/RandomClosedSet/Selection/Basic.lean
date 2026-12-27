@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomClosedSet.Operations
-public import TauCeti.Probability.RandomClosedSet.SelectionExpectation
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+public import TauCeti.Probability.RandomClosedSet.Selection.Expectation
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -17,8 +17,9 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 Let `Z : Ω → Closeds X` be a random closed set, a map measurable for the Fell σ-algebra
 `TauCeti.fellMeasurableSpace` (used here as a local instance), in a locally compact,
 second-countable Hausdorff space `X`. Such a space is Polish, and the Fell σ-algebra is generated
-by the events of hitting open sets, so the Kuratowski–Ryll-Nardzewski theorem
-`TauCeti.exists_measurable_forall_mem` applies to `Z`:
+by the events of hitting open sets, so the measurable selection theorems for weakly measurable
+closed-valued maps, `TauCeti.exists_measurable_forall_mem_of_nonempty` and
+`TauCeti.exists_measurable_closure_range_eq`, apply to `Z`:
 
 * there is a measurable map `ξ` with `ξ ω ∈ Z ω` whenever `Z ω` is nonempty
   (`TauCeti.RandomClosedSet.exists_measurable_mem_of_nonempty`);
@@ -79,81 +80,26 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 section Topological
 
 variable {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X] [SecondCountableTopology X]
-  {Z : Ω → Closeds X}
-
-/-- In a locally compact, second-countable space, a random closed set is nonempty on a
-measurable event. -/
-theorem measurableSet_setOf_nonempty (hZ : Measurable Z) :
-    MeasurableSet {ω | (Z ω : Set X).Nonempty} := by
-  simpa only [preimage_ofPred_eq, inter_univ] using
-    hZ (measurableSet_fell_setOf_inter_nonempty (X := X) isOpen_univ)
-
-variable [T2Space X] [MeasurableSpace X] [BorelSpace X]
+  [T2Space X] [MeasurableSpace X] [BorelSpace X] {Z : Ω → Closeds X}
 
 /-- **Measurable selections of random closed sets.** In a nonempty, locally compact,
 second-countable Hausdorff space, a random closed set `Z` has a measurable selection `ξ`:
 `ξ ω ∈ Z ω` whenever `Z ω` is nonempty. -/
 theorem exists_measurable_mem_of_nonempty [Nonempty X] (hZ : Measurable Z) :
-    ∃ ξ : Ω → X, Measurable ξ ∧ ∀ ω, (Z ω : Set X).Nonempty → ξ ω ∈ Z ω := by
-  classical
+    ∃ ξ : Ω → X, Measurable ξ ∧ ∀ ω, (Z ω : Set X).Nonempty → ξ ω ∈ Z ω :=
   have := polishSpace_of_weaklyLocallyCompactSpace X
-  -- Replace the empty values by `univ` and apply the Kuratowski–Ryll-Nardzewski theorem.
-  have hM (U : Set X) (hU : IsOpen U) : MeasurableSet
-      {ω | ((if (Z ω : Set X).Nonempty then (Z ω : Set X) else univ) ∩ U).Nonempty} := by
-    have : {ω | ((if (Z ω : Set X).Nonempty then (Z ω : Set X) else univ) ∩ U).Nonempty} =
-        {ω | ((Z ω : Set X) ∩ U).Nonempty} ∪ {ω | (Z ω : Set X).Nonempty}ᶜ ∩ {_ω | U.Nonempty} := by
-      ext ω
-      by_cases h : (Z ω : Set X).Nonempty
-      · simp [h]
-      · simp [not_nonempty_iff_eq_empty.1 h]
-    rw [this]
-    exact (hZ (measurableSet_fell_setOf_inter_nonempty hU)).union
-      ((measurableSet_setOf_nonempty hZ).compl.inter (MeasurableSet.const _))
-  obtain ⟨ξ, hξ, hξZ⟩ := exists_measurable_forall_mem
-    (M := fun ω ↦ if (Z ω : Set X).Nonempty then (Z ω : Set X) else univ)
-    (fun ω ↦ by split_ifs; exacts [(Z ω).isClosed, isClosed_univ])
-    (fun ω ↦ by split_ifs with h; exacts [h, univ_nonempty]) hM
-  exact ⟨ξ, hξ, fun ω hω ↦ by simpa only [hω, ↓reduceIte, SetLike.mem_coe] using hξZ ω⟩
+  exists_measurable_forall_mem_of_nonempty (fun ω ↦ (Z ω).isClosed)
+    fun _ hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU)
 
 /-- **Castaing representation of a random closed set.** In a nonempty, locally compact,
 second-countable Hausdorff space, a random closed set `Z` is the closure of the values of a
 sequence of measurable maps: `Z ω = cl {ξ n ω | n}` whenever `Z ω` is nonempty. -/
 theorem exists_measurable_closure_range_eq [Nonempty X] (hZ : Measurable Z) :
     ∃ ξ : ℕ → Ω → X, (∀ n, Measurable (ξ n)) ∧
-      ∀ ω, (Z ω : Set X).Nonempty → closure (range fun n ↦ ξ n ω) = Z ω := by
-  classical
-  obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
-  have hBne : B.Nonempty := by
-    obtain ⟨b, hb, -⟩ := hB.exists_subset_of_mem_open (mem_univ (Classical.arbitrary X)) isOpen_univ
-    exact ⟨b, hb⟩
-  obtain ⟨b, rfl⟩ := hBc.exists_eq_range hBne
-  -- The `n`-th map selects from the closure of the trace of `Z` on `b n`, when it is nonempty.
-  set Y : ℕ → Ω → Closeds X := fun n ω ↦
-    if ((Z ω : Set X) ∩ b n).Nonempty then Closeds.closure ((Z ω : Set X) ∩ b n) else Z ω
-  have hY (n : ℕ) : Measurable (Y n) :=
-    Measurable.ite (hZ (measurableSet_fell_setOf_inter_nonempty (hB.isOpen ⟨n, rfl⟩)))
-      ((measurable_fell_closure_inter_of_isOpen (hB.isOpen ⟨n, rfl⟩)).comp hZ) hZ
-  have hYZ (n : ℕ) (ω : Ω) : (Y n ω : Set X) ⊆ Z ω := by
-    by_cases h : ((Z ω : Set X) ∩ b n).Nonempty
-    · simpa only [Y, h, ↓reduceIte, Closeds.coe_closure] using
-        closure_minimal inter_subset_left (Z ω).isClosed
-    · simp only [Y, h, ↓reduceIte, subset_rfl]
-  have hYne (n : ℕ) (ω : Ω) (hω : (Z ω : Set X).Nonempty) : (Y n ω : Set X).Nonempty := by
-    by_cases h : ((Z ω : Set X) ∩ b n).Nonempty
-    · simpa only [Y, h, ↓reduceIte, Closeds.coe_closure] using h.closure
-    · simpa only [Y, h, ↓reduceIte] using hω
-  choose ξ hξm hξ using fun n ↦ exists_measurable_mem_of_nonempty (hY n)
-  refine ⟨ξ, hξm, fun ω hω ↦ (closure_minimal (range_subset_iff.2 fun n ↦
-    hYZ n ω (hξ n ω (hYne n ω hω))) (Z ω).isClosed).antisymm fun x hx ↦ ?_⟩
-  -- Every neighbourhood of `x ∈ Z ω` contains the closure of a basic set `b n` containing `x`,
-  -- and `ξ n ω` lies in that closure.
-  refine mem_closure_iff_nhds.2 fun t ht ↦ ?_
-  obtain ⟨s, hs, hsc, hst⟩ := exists_mem_nhds_isClosed_subset ht
-  obtain ⟨_, ⟨n, rfl⟩, hxn, hns⟩ := hB.mem_nhds_iff.1 hs
-  have hn : ((Z ω : Set X) ∩ b n).Nonempty := ⟨x, hx, hxn⟩
-  have hξn : ξ n ω ∈ closure ((Z ω : Set X) ∩ b n) := by
-    simpa only [Y, hn, ↓reduceIte, Closeds.mem_closure] using hξ n ω (hYne n ω hω)
-  exact ⟨ξ n ω, hst (closure_minimal (inter_subset_right.trans hns) hsc hξn), n, rfl⟩
+      ∀ ω, (Z ω : Set X).Nonempty → closure (range fun n ↦ ξ n ω) = Z ω :=
+  have := polishSpace_of_weaklyLocallyCompactSpace X
+  TauCeti.exists_measurable_closure_range_eq (fun ω ↦ (Z ω).isClosed)
+    fun _ hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU)
 
 end Topological
 
@@ -164,7 +110,7 @@ variable {E : Type*} [NormedAddCommGroup E] [LocallyCompactSpace E] [SecondCount
 
 /-- In a locally compact, second-countable normed group, the largest norm of a point of a random
 closed set is a measurable function. -/
-theorem measurable_iSup_enorm (hZ : Measurable Z) :
+theorem measurable_biSup_enorm (hZ : Measurable Z) :
     Measurable fun ω ↦ ⨆ x ∈ (Z ω : Set E), ‖x‖ₑ :=
   (measurable_fell_biSup continuous_eNorm.lowerSemicontinuous).comp hZ
 
@@ -173,7 +119,7 @@ radius its largest norm, which is then finite. -/
 theorem ae_subset_closedBall_of_isIntegrablyBounded (hZ : Measurable Z)
     (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
     ∀ᵐ ω ∂P, (Z ω : Set E) ⊆ closedBall 0 (⨆ x ∈ (Z ω : Set E), ‖x‖ₑ).toReal := by
-  filter_upwards [ae_lt_top' (measurable_iSup_enorm hZ).aemeasurable
+  filter_upwards [ae_lt_top' (measurable_biSup_enorm hZ).aemeasurable
     (Measure.isIntegrablyBounded_iff.1 hb).ne] with ω hω x hx
   rw [mem_closedBall_zero_iff, ← toReal_eNorm]
   exact ENNReal.toReal_mono hω.ne (le_biSup (fun y : E ↦ ‖y‖ₑ) hx)
@@ -200,7 +146,7 @@ theorem integrable_realSupportFunction (hZ : Measurable Z)
     (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) (u : E) :
     Integrable (fun ω ↦ (Z ω : Set E).realSupportFunction u) P := by
   refine Integrable.mono' ((integrable_toReal_of_lintegral_ne_top
-    (measurable_iSup_enorm hZ).aemeasurable
+    (measurable_biSup_enorm hZ).aemeasurable
     (Measure.isIntegrablyBounded_iff.1 hb).ne).mul_const ‖u‖)
     (measurable_realSupportFunction hZ u).aestronglyMeasurable ?_
   filter_upwards [ae_subset_closedBall_of_isIntegrablyBounded hZ hb] with ω hω

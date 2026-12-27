@@ -28,6 +28,12 @@ of `X` is σ-compact, so the set of `z` whose fibre meets `U` is measurable
 (`IsSigmaCompact.measurableSet_setOf_exists_mem`). This applies to the minimizers of a jointly
 continuous function `F z x` which attains its minimum in `x` for every `z`.
 
+Empty values are allowed after replacing them by the whole space: a weakly measurable map with
+closed values has a measurable map selecting from `M z` whenever `M z` is nonempty. Selecting in
+this way from the closure of the trace of `M z` on each set of a countable basis gives a *Castaing
+representation*, a sequence of measurable maps whose values are dense in `M z` whenever `M z` is
+nonempty.
+
 A second application is to the fibres of an open quotient map `q : X → Y` from a Polish space
 onto a T1 space. They are closed and nonempty, and `{y | q ⁻¹' {y} ∩ U ≠ ∅} = q '' U` is open for
 open `U`, so `q` has a measurable right inverse, a *Borel section*. This applies to the quotient
@@ -44,6 +50,10 @@ sets `{z | x ∈ M z}` are measurable. This applies to approximation problems wi
 
 * `TauCeti.exists_measurable_forall_mem` — the Kuratowski–Ryll-Nardzewski measurable selection
   theorem for weakly measurable maps with nonempty closed values in a Polish space;
+* `TauCeti.exists_measurable_forall_mem_of_nonempty` — a weakly measurable closed-valued map
+  into a nonempty Polish space has a measurable selection at the points where it is nonempty;
+* `TauCeti.exists_measurable_closure_range_eq` — the *Castaing representation*: such a map is
+  the closure of the values of a sequence of measurable maps where it is nonempty;
 * `DenseRange.exists_measurable_forall_mem_of_isOpen` and
   `TauCeti.exists_measurable_forall_mem_of_isOpen` — measurable selections of maps with nonempty
   open values, along a given dense sequence and in a separable space;
@@ -64,6 +74,8 @@ sets `{z | x ∈ M z}` are measurable. This applies to approximation problems wi
 * C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis*, 3rd edition, Springer
   2006, Theorem 18.13.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Springer-Verlag, 1995, Theorem 12.13.
+* C. Castaing and M. Valadier, *Convex Analysis and Measurable Multifunctions*, Lecture Notes in
+  Mathematics 580, Springer, 1977, Chapter III.
 -/
 
 public section
@@ -199,6 +211,94 @@ theorem exists_measurable_forall_mem [MeasurableSpace Z] [TopologicalSpace X] [P
       exact (infDist_le_dist_of_mem hyM).trans (mem_ball'.1 hy).le
     exact le_of_tendsto_of_tendsto' ((continuous_infDist_pt _).tendsto _ |>.comp (hlim z))
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)) hle
+
+/-- **Measurable selections allowing empty values.** A weakly measurable map `M` from a
+measurable space to the closed subsets of a nonempty Polish space has a measurable map `f` with
+`f z ∈ M z` whenever `M z` is nonempty. -/
+theorem exists_measurable_forall_mem_of_nonempty [MeasurableSpace Z] [TopologicalSpace X]
+    [PolishSpace X] [Nonempty X] [MeasurableSpace X] [BorelSpace X] {M : Z → Set X}
+    (hclosed : ∀ z, IsClosed (M z))
+    (hM : ∀ U, IsOpen U → MeasurableSet {z | (M z ∩ U).Nonempty}) :
+    ∃ f : Z → X, Measurable f ∧ ∀ z, (M z).Nonempty → f z ∈ M z := by
+  classical
+  -- Replace the empty values by `univ` and apply the Kuratowski–Ryll-Nardzewski theorem.
+  have hM' (U : Set X) (hU : IsOpen U) :
+      MeasurableSet {z | ((if (M z).Nonempty then M z else univ) ∩ U).Nonempty} := by
+    have : {z | ((if (M z).Nonempty then M z else univ) ∩ U).Nonempty} =
+        {z | (M z ∩ U).Nonempty} ∪ {z | (M z).Nonempty}ᶜ ∩ {_z | U.Nonempty} := by
+      ext z
+      by_cases h : (M z).Nonempty
+      · simp [h]
+      · simp [not_nonempty_iff_eq_empty.1 h]
+    rw [this]
+    have hne : MeasurableSet {z | (M z).Nonempty} := by
+      simpa only [inter_univ] using hM univ isOpen_univ
+    exact (hM U hU).union (hne.compl.inter (MeasurableSet.const _))
+  obtain ⟨f, hf, hfM⟩ := exists_measurable_forall_mem
+    (M := fun z ↦ if (M z).Nonempty then M z else univ)
+    (fun z ↦ by split_ifs; exacts [hclosed z, isClosed_univ])
+    (fun z ↦ by split_ifs with h; exacts [h, univ_nonempty]) hM'
+  exact ⟨f, hf, fun z hz ↦ by simpa only [hz, ↓reduceIte] using hfM z⟩
+
+/-- **Castaing representation.** A weakly measurable map `M` from a measurable space to the closed
+subsets of a nonempty Polish space is the closure of the values of a sequence of measurable maps:
+`M z = cl {f n z | n}` whenever `M z` is nonempty. The `n`-th map selects from the closure of the
+trace of `M z` on the `n`-th set of a countable basis, when that trace is nonempty. -/
+theorem exists_measurable_closure_range_eq [MeasurableSpace Z] [TopologicalSpace X]
+    [PolishSpace X] [Nonempty X] [MeasurableSpace X] [BorelSpace X] {M : Z → Set X}
+    (hclosed : ∀ z, IsClosed (M z))
+    (hM : ∀ U, IsOpen U → MeasurableSet {z | (M z ∩ U).Nonempty}) :
+    ∃ f : ℕ → Z → X, (∀ n, Measurable (f n)) ∧
+      ∀ z, (M z).Nonempty → closure (range fun n ↦ f n z) = M z := by
+  classical
+  let := TopologicalSpace.upgradeIsCompletelyMetrizable X
+  obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
+  have hBne : B.Nonempty := by
+    obtain ⟨b, hb, -⟩ := hB.exists_subset_of_mem_open (mem_univ (Classical.arbitrary X)) isOpen_univ
+    exact ⟨b, hb⟩
+  obtain ⟨b, rfl⟩ := hBc.exists_eq_range hBne
+  have hb (n : ℕ) : IsOpen (b n) := hB.isOpen ⟨n, rfl⟩
+  -- The `n`-th map selects from the closure of the trace of `M z` on `b n`, when it is nonempty.
+  set Y : ℕ → Z → Set X := fun n z ↦
+    if (M z ∩ b n).Nonempty then closure (M z ∩ b n) else M z
+  have hYc (n : ℕ) (z : Z) : IsClosed (Y n z) := by
+    by_cases h : (M z ∩ b n).Nonempty
+    · simpa only [Y, h, ↓reduceIte] using isClosed_closure
+    · simpa only [Y, h, ↓reduceIte] using hclosed z
+  have hYm (n : ℕ) (U : Set X) (hU : IsOpen U) : MeasurableSet {z | (Y n z ∩ U).Nonempty} := by
+    have : {z | (Y n z ∩ U).Nonempty} =
+        {z | (M z ∩ b n).Nonempty} ∩ {z | (M z ∩ (b n ∩ U)).Nonempty} ∪
+          {z | (M z ∩ b n).Nonempty}ᶜ ∩ {z | (M z ∩ U).Nonempty} := by
+      ext z
+      by_cases h : (M z ∩ b n).Nonempty
+      · simp only [Y, h, ↓reduceIte, closure_inter_open_nonempty_iff hU, inter_assoc,
+          mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff, true_and, not_true_eq_false,
+          false_and, or_false]
+      · simp only [Y, h, ↓reduceIte, mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff,
+          false_and, not_false_eq_true, true_and, false_or]
+    rw [this]
+    exact ((hM _ (hb n)).inter (hM _ ((hb n).inter hU))).union
+      ((hM _ (hb n)).compl.inter (hM U hU))
+  have hYM (n : ℕ) (z : Z) : Y n z ⊆ M z := by
+    by_cases h : (M z ∩ b n).Nonempty
+    · simpa only [Y, h, ↓reduceIte] using closure_minimal inter_subset_left (hclosed z)
+    · simp only [Y, h, ↓reduceIte, subset_rfl]
+  have hYne (n : ℕ) (z : Z) (hz : (M z).Nonempty) : (Y n z).Nonempty := by
+    by_cases h : (M z ∩ b n).Nonempty
+    · simpa only [Y, h, ↓reduceIte] using h.closure
+    · simpa only [Y, h, ↓reduceIte] using hz
+  choose f hfm hf using fun n ↦ exists_measurable_forall_mem_of_nonempty (hYc n) (hYm n)
+  refine ⟨f, hfm, fun z hz ↦ (closure_minimal (range_subset_iff.2 fun n ↦
+    hYM n z (hf n z (hYne n z hz))) (hclosed z)).antisymm fun x hx ↦ ?_⟩
+  -- Every neighbourhood of `x ∈ M z` contains the closure of a basic set `b n` containing `x`,
+  -- and `f n z` lies in that closure.
+  refine mem_closure_iff_nhds.2 fun t ht ↦ ?_
+  obtain ⟨s, hs, hsc, hst⟩ := exists_mem_nhds_isClosed_subset ht
+  obtain ⟨_, ⟨n, rfl⟩, hxn, hns⟩ := hB.mem_nhds_iff.1 hs
+  have hn : (M z ∩ b n).Nonempty := ⟨x, hx, hxn⟩
+  have hfn : f n z ∈ closure (M z ∩ b n) := by
+    simpa only [Y, hn, ↓reduceIte] using hf n z (hYne n z hz)
+  exact ⟨f n z, hst (closure_minimal (inter_subset_right.trans hns) hsc hfn), n, rfl⟩
 
 /-- **Measurable selections of open-valued maps from a dense sequence.** Let `u` be a dense sequence
 in `X`, and let `M` assign to each point `z` of a measurable space a nonempty open subset of `X`. If
