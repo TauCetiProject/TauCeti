@@ -9,13 +9,16 @@ public import TauCeti.RingTheory.Huber.Pair
 import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
-# Morphisms of power-bounded Huber pairs out of Tate rings
+# Morphisms of power-bounded Huber pairs
 
 A continuous ring homomorphism `φ : A → B` out of a Tate ring carries power-bounded elements to
 power-bounded elements (`TauCeti.Huber.IsPowerBounded.map_of_isTateRing`), so it is a morphism
 `(A, A°) → (B, B°)` of the Huber pairs `TauCeti.Huber.Pair.powerBounded`.
 
 ## Main definitions
+
+* `TauCeti.Huber.Pair.toPowerBounded`: the identity on the ring as a morphism
+  `(A, A⁺) → (A, A°)`.
 
 * `TauCeti.Huber.Pair.powerBoundedHom`: a continuous ring homomorphism out of a Tate ring, as a
   morphism of the Huber pairs of power-bounded elements.
@@ -24,6 +27,24 @@ power-bounded elements (`TauCeti.Huber.IsPowerBounded.map_of_isTateRing`), so it
 public section
 
 namespace TauCeti.Huber.Pair
+
+section
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+
+/-- The identity on `A` gives a morphism `(A, A⁺) → (A, A°)` because `A⁺ ⊆ A°`. -/
+def toPowerBounded (S : Pair A) : S.Hom (powerBounded A) where
+  toRingHom := RingHom.id A
+  continuous_toRingHom := continuous_id
+  map_mem_plus _ ha := by
+    rw [powerBounded_plus]
+    exact S.isRingOfIntegralElements.le_powerBoundedSubring ha
+
+@[simp]
+theorem Hom.toRingHom_toPowerBounded (S : Pair A) :
+    S.toPowerBounded.toRingHom = RingHom.id A := (rfl)
+
+end
 
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]

@@ -6,7 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
-public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Pair.PowerBounded
 
 import TauCeti.Topology.Homeomorph.SetCongr
 
@@ -28,6 +28,10 @@ quotient-pair form of **Wedhorn, *Adic Spaces*, Proposition 7.38**.
 * `TauCeti.Huber.Pair.Hom.continuous_spaComap`: the induced map is continuous.
 * `TauCeti.Huber.Pair.Hom.spaComap_id`, `spaComap_comp`: contravariant functoriality.
 * `TauCeti.Huber.Pair.Hom.spaComap_preimage_rationalSubset`: preimages of rational subsets.
+* `TauCeti.Huber.Pair.isEmbedding_spaComap_toPowerBounded`: the canonical map
+  `Spa(A, A°) → Spa(A, A⁺)` is a topological embedding.
+* `TauCeti.Huber.Pair.Hom.spaComap_toPowerBounded_naturality`: this map commutes with
+  pullback along morphisms out of Tate rings.
 * `TauCeti.Huber.Pair.Hom.isClosedEmbedding_spaComap_quotientHom`: the quotient-pair morphism
   induces a closed embedding of adic spectra.
 * `TauCeti.Huber.Pair.Hom.range_spaComap_quotientHom`: its range is the locus of points whose
@@ -101,6 +105,14 @@ theorem spaComap_comp (g : Hom T U) (f : Hom S T) :
   simp only [spaComap_val, Hom.toRingHom_comp, Function.comp_apply]
   exact congr_fun (ValuationSpectrum.comap_comp f.toRingHom g.toRingHom) v.val
 
+/-- The canonical map `Spa(A, A°) → Spa(A, A⁺)` is a topological embedding. -/
+theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_toPowerBounded (S : Pair A) :
+    Topology.IsEmbedding S.toPowerBounded.spaComap := by
+  rw [spaComap_def]
+  apply ValuationSpectrum.isEmbedding_spaComap
+  rw [toRingHom_toPowerBounded, ValuationSpectrum.comap_id]
+  exact Topology.IsEmbedding.id
+
 open scoped Classical in
 /-- The preimage of a rational subset under the map induced by a morphism of Huber pairs is the
 rational subset obtained by mapping its defining functions. -/
@@ -164,5 +176,24 @@ theorem isClosedEmbedding_spaComap_quotientHom (S : Pair A) (J : Ideal A) :
     (quotientSpaHomeomorph S J).isClosedEmbedding
 
 end Quotient
+
+end TauCeti.Huber.Pair.Hom
+
+namespace TauCeti.Huber.Pair.Hom
+
+variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+  {S : Pair A} {T : Pair B}
+
+/-- Pullback along a morphism out of a Tate ring commutes with the canonical maps from
+the spectra of the pairs of power-bounded elements. -/
+theorem spaComap_toPowerBounded_naturality (f : Hom S T) :
+    f.spaComap ∘ T.toPowerBounded.spaComap =
+      S.toPowerBounded.spaComap ∘
+        (powerBoundedHom f.toRingHom f.continuous_toRingHom).spaComap := by
+  rw [← spaComap_comp, ← spaComap_comp]
+  congr 1
+  apply Hom.ext
+  simp
 
 end TauCeti.Huber.Pair.Hom
