@@ -281,6 +281,24 @@ theorem map_convolutionPower {β : Type*} [MeasurableSpace β] [AddMonoid β]
       rw [convolutionPower_succ, convolutionPower_succ,
         map_conv_addMonoidHom f hf, ih]
 
+/-- A measurable map `f` from a multiplicative monoid to an additive one with
+`f (x * y) = f x + f y`, given as a homomorphism to `Multiplicative β`, transports multiplicative
+convolution powers to the additive convolution powers of the pushforward measure. -/
+theorem map_toAdd_mconvolutionPower {M β : Type*} [MeasurableSpace M] [Monoid M]
+    [MeasurableMul₂ M] [MeasurableSpace β] [AddMonoid β] [MeasurableAdd₂ β] (μ : Measure M)
+    [SFinite μ] (f : M →* Multiplicative β) (hf : Measurable fun x ↦ (f x).toAdd) (n : ℕ) :
+    (μ.mconvolutionPower n).map (fun x ↦ (f x).toAdd) =
+      (μ.map fun x ↦ (f x).toAdd).convolutionPower n := by
+  induction n with
+  | zero => simp [Measure.map_dirac' hf]
+  | succ n ih =>
+    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih, Measure.mconv, Measure.conv,
+      Measure.map_prod_map _ _ hf hf, Measure.map_map hf measurable_mul,
+      Measure.map_map measurable_add (hf.prodMap hf)]
+    congr 1
+    ext x
+    simp
+
 /-- Integration against a successor convolution power is iterated integration against the
 preceding power and one further copy of the measure. -/
 theorem lintegral_convolutionPower_succ (μ : Measure α) [SFinite μ] (n : ℕ)

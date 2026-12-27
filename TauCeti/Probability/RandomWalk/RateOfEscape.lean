@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.ConvolutionPower
+public import TauCeti.Probability.RandomWalk.Group.Speed
 public import Mathlib.Probability.Distributions.Bernoulli
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.Probability.Moments.ConvolutionPower
 import TauCeti.Probability.StrongLaw
 
@@ -21,7 +23,9 @@ read on the convolution powers.
 
 The norm is subadditive, so this limit is the speed of the walk for the length `‖·‖`. More
 generally, the walk on an additive monoid `α` with step law `μ` and a measurable additive map
-`φ : α →+ E` gives the length `x ↦ ‖φ x‖`; the speed for this length is `‖∫ φ dμ‖`.
+`φ : α →+ E` gives the length `x ↦ ‖φ x‖`; the speed for this length is `‖∫ φ dμ‖`. On a
+multiplicative monoid, where the speed is `MeasureTheory.Measure.walkSpeed`, the same holds for a
+map with `φ (x * y) = φ x + φ y`, and the speed for any larger length is at least `‖∫ φ dμ‖`.
 
 The example of the integers: for the nearest-neighbour walk on `ℤ` that steps `+1` with probability
 `p` and `-1` with probability `1 - p`, the expected distance from the origin grows at rate
@@ -32,6 +36,10 @@ The example of the integers: for the nearest-neighbour walk on `ℤ` that steps 
 * `MeasureTheory.Measure.tendsto_integral_norm_convolutionPower_div`: `E ‖Sₙ‖ / n → ‖∫ x dμ‖`.
 * `MeasureTheory.Measure.tendsto_integral_norm_addMonoidHom_convolutionPower_div`: the same for the
   length `‖φ ·‖` defined by a measurable additive map `φ : α →+ E`.
+* `MeasureTheory.Measure.walkSpeed_norm_eq_norm_integral`: on a multiplicative monoid, the speed for
+  the length `‖φ ·‖` defined by a measurable additive map `φ` is `‖∫ φ dμ‖`.
+* `MeasureTheory.Measure.norm_integral_le_walkSpeed`: the speed for a length `ℓ ≥ ‖φ ·‖` is at least
+  `‖∫ φ dμ‖`, so a walk that drifts along an additive map has positive speed.
 * `MeasureTheory.Measure.tendsto_integral_abs_convolutionPower_bernoulliMeasure_div`: for the walk
   on `ℤ` with step law `Ber(1, -1, p)`, `E |Sₙ| / n → |2p - 1|`.
 
@@ -105,6 +113,50 @@ theorem tendsto_integral_norm_addMonoidHom_convolutionPower_div {α : Type*} [Me
   refine h.congr fun n ↦ ?_
   rw [← map_convolutionPower μ φ hφ n,
     integral_map hφ.aemeasurable (measurable_norm.aestronglyMeasurable)]
+
+section Monoid
+
+variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M] {μ : Measure M}
+  [IsProbabilityMeasure μ] {φ : M → E}
+
+/-- **The speed for the length defined by an additive map.** Let `μ` be a probability measure on a
+monoid and `φ` a measurable `μ`-integrable map into a separable real Banach space with
+`φ (x * y) = φ x + φ y`. The speed of the random walk with step law `μ` for the length `‖φ ·‖` is
+the norm of the mean of `φ`. -/
+theorem walkSpeed_norm_eq_norm_integral (hφm : Measurable φ)
+    (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hint : Integrable φ μ) :
+    μ.walkSpeed (fun x ↦ ‖φ x‖) = ‖∫ x, φ x ∂μ‖ := by
+  have h := tendsto_integral_norm_convolutionPower_div (μ.map φ)
+    ((integrable_map_measure aestronglyMeasurable_id hφm.aemeasurable).2 hint)
+  have hmean : ∫ x, x ∂μ.map φ = ∫ x, φ x ∂μ :=
+    integral_map hφm.aemeasurable aestronglyMeasurable_id
+  rw [hmean] at h
+  refine tendsto_nhds_unique (tendsto_integral_div_walkSpeed hφm.norm (fun _ ↦ norm_nonneg _)
+    (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) (h.congr fun n ↦ ?_)
+  let f : M →* Multiplicative E :=
+    .mk' (fun x ↦ Multiplicative.ofAdd (φ x)) fun x y ↦ by rw [hφ, ofAdd_add]
+  have hmap : (μ.mconvolutionPower n).map φ = (μ.map φ).convolutionPower n :=
+    map_toAdd_mconvolutionPower μ f hφm n
+  rw [← hmap, integral_map hφm.aemeasurable measurable_norm.aestronglyMeasurable]
+
+/-- **The drift along an additive map bounds the speed from below.** Let `φ` be a measurable map
+into a separable real Banach space with `φ (x * y) = φ x + φ y` and `‖φ ·‖ ≤ ℓ`, for a measurable
+subadditive length `ℓ` integrable for the probability measure `μ`. Then the speed for `ℓ` is at
+least the norm of the mean of `φ`. -/
+theorem norm_integral_le_walkSpeed {ℓ : M → ℝ} (hℓm : Measurable ℓ)
+    (hℓ : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hint : Integrable ℓ μ) (hφm : Measurable φ)
+    (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hφℓ : ∀ x, ‖φ x‖ ≤ ℓ x) :
+    ‖∫ x, φ x ∂μ‖ ≤ μ.walkSpeed ℓ := by
+  have hℓ0 (x : M) : 0 ≤ ℓ x := (norm_nonneg _).trans (hφℓ x)
+  rw [← walkSpeed_norm_eq_norm_integral hφm hφ
+    (hint.mono' hφm.aestronglyMeasurable (ae_of_all _ hφℓ))]
+  refine (le_walkSpeed_iff hℓ0).2 fun n hn ↦
+    (walkSpeed_le_div (fun _ ↦ norm_nonneg _) hn).trans
+      (div_le_div_of_nonneg_right ?_ n.cast_nonneg)
+  exact integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
+    (integrable_mconvolutionPower_of_le_add hℓm hℓ0 hℓ hint n) (ae_of_all _ hφℓ)
+
+end Monoid
 
 end NormedSpace
 
