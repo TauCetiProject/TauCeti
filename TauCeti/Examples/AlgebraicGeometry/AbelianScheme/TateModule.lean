@@ -48,7 +48,6 @@ example {ℓ : ℤ} (hℓ : ℓ ≠ 0) (r : ℕ)
 
 /-- The endomorphism `[2]` of `A` acts on `ℤ_ℓ ⊗ Λ` as multiplication by two. -/
 example (ℓ : ℕ) [Fact ℓ.Prime] (x : A.toAbelianVariety.tateModule ℓ) :
-    haveI : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
     A.tateModuleEquiv ℓ (AbelianVariety.tateMap ℓ (AbelianScheme.toAbelianVarietyHom
         ((AbelianScheme.homEquivIsMonHom A A).symm ⟨A.mulBy 2, inferInstance⟩)) x) =
       (2 : ℤ) • A.tateModuleEquiv ℓ x := by

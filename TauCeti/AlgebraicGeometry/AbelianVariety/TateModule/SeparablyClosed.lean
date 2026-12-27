@@ -64,8 +64,7 @@ theorem coe_proj_tateModulePointsEquiv (x : TateModule ℓ (A.Points K)) (n : �
     (TateModule.proj n (A.tateModulePointsEquiv ℓ x) : A.Points (SeparableClosure K)) =
       A.geometricPointsEquiv (TateModule.proj n x : A.Points K) := by
   rw [tateModulePointsEquiv, TateModule.mapLinearEquiv_apply, TateModule.proj_map,
-    TateModule.levelMap_apply]
-  rfl
+    TateModule.levelMap_apply, AddEquiv.coe_toAddMonoidHom]
 
 /-- The identification `T_ℓ (A(K)) ≃ T_ℓ A` is natural in the abelian variety. -/
 theorem tateModulePointsEquiv_mapLinearMap (f : A ⟶ B) (x : TateModule ℓ (A.Points K)) :

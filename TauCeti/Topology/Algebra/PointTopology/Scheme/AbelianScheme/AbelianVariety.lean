@@ -53,6 +53,14 @@ theorem toMul_pointsEquiv_val (P : A.toAbelianVariety.Points L) :
     (SchemePointTopology.coe_overHomMulEquiv (R := L) (A := A.toOver))).trans
       (SchemePointTopology.overHomEquiv_apply_val P.toMul)
 
+/-- The point of `A.toAbelianVariety` of a point `Q` of `A` has the same underlying morphism of
+schemes. -/
+@[simp]
+theorem toMul_pointsEquiv_symm_left
+    (Q : Additive (SchemePointTopology.Points (R := L) A.toOver.hom)) :
+    ((A.pointsEquiv L).symm Q).toMul.left = Q.toMul.val := by
+  rw [← toMul_pointsEquiv_val, AddEquiv.apply_symm_apply]
+
 /-- The identification of the two groups of points is natural in the abelian scheme. -/
 theorem pointsEquiv_mapHom (f : A ⟶ B) (P : A.toAbelianVariety.Points L) :
     B.pointsEquiv L (AbelianVariety.Points.mapHom L (toAbelianVarietyHom f) P) =

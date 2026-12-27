@@ -177,19 +177,21 @@ lemma toAbelianVarietyFunctor_obj (A : AbelianScheme (Spec (.of K))) :
   (rfl)
 
 /-- `toAbelianVarietyFunctor` does not change the underlying morphism of a homomorphism. -/
-@[simp]
 lemma toOverHom_toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     AbelianVariety.Hom.toOverHom (toAbelianVarietyFunctor.map f) = toOverHom f :=
   AbelianVariety.Hom.toOverHom_mk' _ _ _
 
 /-- **The homomorphism of abelian varieties** underlying a homomorphism `f` of abelian schemes over
 `Spec K`: the value of `toAbelianVarietyFunctor` on `f`, with its source and target written as
-`A.toAbelianVariety` and `B.toAbelianVariety`. -/
+`A.toAbelianVariety` and `B.toAbelianVariety`. This is the simp normal form of
+`toAbelianVarietyFunctor.map f`, whose source `toAbelianVarietyFunctor.obj A` is
+`A.toAbelianVariety` only after unfolding the functor, which `rw` does not do. -/
 def toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     A.toAbelianVariety ⟶ B.toAbelianVariety :=
   toAbelianVarietyFunctor.map f
 
 /-- `toAbelianVarietyHom` is the action of `toAbelianVarietyFunctor` on homomorphisms. -/
+@[simp]
 lemma toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     toAbelianVarietyFunctor.map f = toAbelianVarietyHom f :=
   (rfl)

@@ -24,8 +24,9 @@ lattice `Λ`. The exact sequence `0 → Λ → V → A(R) → 0` computes the to
 Multiplication by `m` from the points killed by `m * n` to those killed by `n` is the reduction
 `Λ / mnΛ → Λ / nΛ`. All identifications are natural: a homomorphism `g : A ⟶ B` of uniformised
 group schemes acts on them through the map of lattices
-`TauCeti.SchemePointTopology.IsUniformization.latticeMap`. For the identity of `A` and two
-uniformisations of `A(R)`, this says that the identifications do not depend on the uniformisation.
+`TauCeti.SchemePointTopology.IsUniformization.latticeMap`. For two uniformisations
+`h` and `h'` of `A(R)`, the identifications correspond under the map of lattices
+`h.latticeMap h' (𝟙 A)`.
 
 ## Main definitions
 
@@ -36,7 +37,7 @@ uniformisations of `A(R)`, this says that the identifications do not depend on t
 ## Main results
 
 * `TauCeti.SchemePointTopology.IsUniformization.coe_torsionEquiv_symm_mk`,
-  `TauCeti.SchemePointTopology.IsUniformization.proj_tateModuleEquiv_symm_one_tmul`: the two
+  `TauCeti.SchemePointTopology.IsUniformization.coe_proj_tateModuleEquiv_symm_one_tmul`: the two
   isomorphisms on elements.
 * `TauCeti.SchemePointTopology.IsUniformization.torsionEquiv_eq_factor`: multiplication on torsion
   corresponds to reduction of lattice classes.
@@ -57,11 +58,6 @@ open scoped TensorProduct Pointwise
 
 namespace TauCeti.SchemePointTopology.IsUniformization
 
-/-- The sequence `ker e → V → G` of a homomorphism `e : V → G` is exact. -/
-private theorem exact_subtype_ker {V G : Type*} [AddCommGroup V] [AddCommGroup G] (e : V →+ G) :
-    Exact e.ker.toIntSubmodule.subtype e.toIntLinearMap := fun v ↦
-  ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨l, hl⟩ ↦ hl ▸ l.property⟩
-
 /-- In `V`, every vector is `m` times its quotient by `m`, for a nonzero integer `m`. -/
 private theorem eq_zsmul_inv_smul {V : Type*} [AddCommGroup V] [Module ℂ V] {m : ℤ} (hm : m ≠ 0)
     (v : V) : v = m • (m : ℂ)⁻¹ • v := by
@@ -81,14 +77,15 @@ to `e (l / m)`. -/
 noncomputable def torsionEquiv (h : IsUniformization e) {m : ℤ} (hm : m ≠ 0) :
     Submodule.torsionBy ℤ (Additive (Points (R := R) A.hom)) m ≃ₗ[ℤ]
       QuotSMulTop m e.ker.toIntSubmodule :=
-  torsionByδEquiv m (exact_subtype_ker e) (Submodule.injective_subtype _) h.surjective
-    (bijective_zsmul_of_ne_zero ℂ hm)
+  torsionByδEquiv m e.toIntLinearMap.exact_subtype_ker_map (Submodule.injective_subtype _)
+    h.surjective (bijective_zsmul_of_ne_zero ℂ hm)
 
 /-- The torsion isomorphism is the connecting map of `0 → Λ → V → A(R) → 0`. -/
 private theorem torsionEquiv_eq_torsionByδ (h : IsUniformization e) {m : ℤ} (hm : m ≠ 0)
     (x : Submodule.torsionBy ℤ (Additive (Points (R := R) A.hom)) m) :
     h.torsionEquiv hm x =
-      torsionByδ m (exact_subtype_ker e) (Submodule.injective_subtype _) h.surjective x :=
+      torsionByδ m e.toIntLinearMap.exact_subtype_ker_map (Submodule.injective_subtype _)
+        h.surjective x :=
   torsionByδEquiv_apply _ _ _ _ x
 
 /-- A point `x = e v` killed by `m` corresponds to the class of `m • v ∈ Λ`. -/
@@ -123,8 +120,8 @@ theorem torsionEquiv_eq_factor (h : IsUniformization e) {m n : ℤ} (hmn : m * n
       Submodule.factor (by rw [mul_smul]; exact Submodule.smul_le_self_of_tower m _)
         (h.torsionEquiv hmn x) := by
   rw [torsionEquiv_eq_torsionByδ, torsionEquiv_eq_torsionByδ]
-  exact torsionByδ_apply_eq_factor_of_eq_smul (exact_subtype_ker e) (Submodule.injective_subtype _)
-    h.surjective x y hy
+  exact torsionByδ_apply_eq_factor_of_eq_smul e.toIntLinearMap.exact_subtype_ker_map
+    (Submodule.injective_subtype _) h.surjective x y hy
 
 variable [IsCommMonObj B] {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   {e' : V' →+ Additive (Points (R := R) B.hom)}
@@ -138,8 +135,9 @@ theorem torsionEquiv_torsionByMap (h : IsUniformization e) (h' : IsUniformizatio
         (torsionByMap m (mapMonoidHom (R := R) g).toAdditive.toIntLinearMap x) =
       QuotSMulTop.map m (h.latticeMap h' g) (h.torsionEquiv hm x) := by
   rw [torsionEquiv_eq_torsionByδ, torsionEquiv_eq_torsionByδ]
-  exact LinearMap.congr_fun (torsionByδ_comp_torsionByMap (r := m) (exact_subtype_ker e)
-    (Submodule.injective_subtype _) h.surjective (exact_subtype_ker e')
+  exact LinearMap.congr_fun (torsionByδ_comp_torsionByMap (r := m)
+    e.toIntLinearMap.exact_subtype_ker_map
+    (Submodule.injective_subtype _) h.surjective e'.toIntLinearMap.exact_subtype_ker_map
     (Submodule.injective_subtype _) h'.surjective (α := h.latticeMap h' g)
     (β := (h.linearLift h' g).restrictScalars ℤ)
     (γ := (mapMonoidHom (R := R) g).toAdditive.toIntLinearMap)
@@ -163,18 +161,19 @@ noncomputable def tateModuleEquiv (h : IsUniformization e) :
     TateModule p (Additive (Points (R := R) A.hom)) ≃ₗ[ℤ_[p]]
       ℤ_[p] ⊗[ℤ] e.ker.toIntSubmodule :=
   have := h.finite_toIntSubmodule_ker
-  tateModuleδPadicEquiv p (exact_subtype_ker e) (Submodule.injective_subtype _) h.surjective
+  tateModuleδPadicEquiv p e.toIntLinearMap.exact_subtype_ker_map (Submodule.injective_subtype _)
+    h.surjective
     (bijective_zsmul_of_ne_zero ℂ (Int.natCast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
 
 /-- **The Tate-module point of a lattice vector**: the `n`-th level of the point corresponding to
 `1 ⊗ l` is `e (l / pⁿ)`. -/
 @[simp]
-theorem proj_tateModuleEquiv_symm_one_tmul (h : IsUniformization e) (l : e.ker.toIntSubmodule)
+theorem coe_proj_tateModuleEquiv_symm_one_tmul (h : IsUniformization e) (l : e.ker.toIntSubmodule)
     (n : ℕ) :
     (TateModule.proj n ((h.tateModuleEquiv p).symm (1 ⊗ₜ l)) :
       Additive (Points (R := R) A.hom)) = e (((p : ℂ) ^ n)⁻¹ • (l : V)) := by
   have := h.finite_toIntSubmodule_ker
-  refine proj_tateModuleδPadicEquiv_symm_one_tmul p _ _ _ _ l ?_
+  refine coe_proj_tateModuleδPadicEquiv_symm_one_tmul p _ _ _ _ l ?_
   have hpn : ((p ^ n : ℕ) : ℤ) ≠ 0 :=
     Int.natCast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)
   simpa using eq_zsmul_inv_smul hpn (l : V)
@@ -190,8 +189,9 @@ theorem tateModuleEquiv_mapLinearMap (h : IsUniformization e) (h' : IsUniformiza
       (h.latticeMap h' g).baseChange ℤ_[p] (h.tateModuleEquiv p x) :=
   have := h.finite_toIntSubmodule_ker
   have := h'.finite_toIntSubmodule_ker
-  tateModuleδPadicEquiv_mapLinearMap p (exact_subtype_ker e) (Submodule.injective_subtype _)
-    h.surjective (exact_subtype_ker e') (Submodule.injective_subtype _) h'.surjective _ _
+  tateModuleδPadicEquiv_mapLinearMap p (M₁ := e.ker.toIntSubmodule) (N₁ := e'.ker.toIntSubmodule)
+    e.toIntLinearMap.exact_subtype_ker_map (Submodule.injective_subtype _) h.surjective
+    e'.toIntLinearMap.exact_subtype_ker_map (Submodule.injective_subtype _) h'.surjective _ _
     (β := (h.linearLift h' g).restrictScalars ℤ)
     (fun l ↦ (h.coe_latticeMap_apply h' g l).symm) (fun v ↦ by simp) x
 

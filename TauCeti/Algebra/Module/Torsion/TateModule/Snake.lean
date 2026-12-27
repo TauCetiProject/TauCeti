@@ -52,8 +52,8 @@ natural in the short exact sequence (`TauCeti.tateModuleLevelδ_levelMap`,
   bijective on `M₂`.
 * `TauCeti.tateModuleδ_smul`: for prime `p`, the map to the completion sends `a • x` to
   `a • δ x`, with `a ∈ ℤ_[p]` acting on the completion through `ℤ_[p] ≃ ℤ^_p`.
-* `TauCeti.proj_tateModuleδPadicEquiv_symm_one_tmul`: `1 ⊗ z` comes from the compatible family of
-  the points `g yₙ` with `pⁿ yₙ = f z`.
+* `TauCeti.coe_proj_tateModuleδPadicEquiv_symm_one_tmul`: `1 ⊗ z` comes from the compatible
+  family of the points `g yₙ` with `pⁿ yₙ = f z`.
 * `TauCeti.tateModuleδPadicEquiv_mapLinearMap`: a morphism of short exact sequences acts on
   `ℤ_[p] ⊗ M₁` by the base change of its first component.
 -/
@@ -276,7 +276,7 @@ theorem tateModuleδPadicEquiv_symm_apply (hp : Bijective fun x : M₂ ↦ (p : 
 
 /-- **The Tate-module point of `1 ⊗ z`**: its `n`-th level is `g y`, for any `y` with
 `pⁿ y = f z`. -/
-theorem proj_tateModuleδPadicEquiv_symm_one_tmul (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x)
+theorem coe_proj_tateModuleδPadicEquiv_symm_one_tmul (hp : Bijective fun x : M₂ ↦ (p : ℤ) • x)
     (z : M₁) {n : ℕ} {y : M₂} (hy : f z = ((p ^ n : ℕ) : ℤ) • y) :
     (TateModule.proj n ((tateModuleδPadicEquiv p hfg hf hg hp).symm (1 ⊗ₜ z)) : M₃) = g y := by
   have hmem : g y ∈ AddSubgroup.torsionBy M₃ ((p ^ n : ℕ) : ℤ) :=
@@ -284,8 +284,7 @@ theorem proj_tateModuleδPadicEquiv_symm_one_tmul (hp : Bijective fun x : M₂ �
   rw [tateModuleδPadicEquiv_symm_apply,
     proj_tateModuleδEquiv_symm_eq_of_tateModuleLevelδ_eq p hfg hf hg hp _ (y := ⟨g y, hmem⟩)]
   rw [tateModuleLevelδ_eq p hfg hf hg _ rfl hy, PadicInt.tensorAdicCompletionEquiv_tmul, map_one,
-    one_smul]
-  rfl
+    one_smul, AdicCompletion.of_apply, Submodule.mkQ_apply]
 
 end PadicFinite
 
@@ -309,8 +308,8 @@ theorem tateModuleLevelδ_levelMap (p : ℕ) (hfg : Exact f g) (hf : Injective f
     exact (mem_torsionBy_iff _ _).1 x.property
   rw [tateModuleLevelδ_eq p hfg hf hg x hy hz,
     tateModuleLevelδ_eq p hfg' hf' hg' _ (y := β y) (z := α z)
-      (by rw [TateModule.levelMap_apply, ← hy, hβγ]) (by rw [← hαβ, hz, map_smul])]
-  rfl
+      (by rw [TateModule.levelMap_apply, ← hy, hβγ]) (by rw [← hαβ, hz, map_smul]),
+    LinearMap.reduceModIdeal_apply]
 
 /-- **Naturality of the map to the completion** in the short exact sequence. -/
 theorem tateModuleδ_map (p : ℕ) (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)

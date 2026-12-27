@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.LocallyNoetherian
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.SeparablyClosed
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice
@@ -44,8 +45,8 @@ isomorphism compares the rational Tate module of `A` with that Hodge structure.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pointsEquiv_torsionPointsEquiv_symm_mk`,
-  `TauCeti.AlgebraicGeometry.AbelianScheme.proj_tateModuleEquiv_symm_one_tmul`: the isomorphisms on
-  elements.
+  `TauCeti.AlgebraicGeometry.AbelianScheme.coe_proj_tateModuleEquiv_symm_one_tmul`: the
+  isomorphisms on elements.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPointsEquiv_eq_factor`: multiplication by `m` from
   `A(ℂ)[mn]` to `A(ℂ)[n]` is the reduction `Λ / mnΛ → Λ / nΛ`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPointsEquiv_mapHom`,
@@ -68,12 +69,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 open TauCeti.SchemePointTopology
 
 variable (A : AbelianScheme (Spec (.of ℂ))) {B : AbelianScheme (Spec (.of ℂ))}
-
-/-- The group scheme of a complex abelian scheme is commutative. -/
-private theorem isCommMonObj_toOver (A : AbelianScheme (Spec (.of ℂ))) : IsCommMonObj A.toOver :=
-  A.toAbelianVariety.isCommMonObj
-
-attribute [local instance] isCommMonObj_toOver
 
 /-! ### Torsion points -/
 
@@ -149,11 +144,8 @@ theorem torsionPointsEquiv_mapHom (f : A ⟶ B) (hn : n ≠ 0)
   refine Eq.trans (congrArg _ (Subtype.ext ?_))
     (A.isUniformization_uniformization.torsionEquiv_torsionByMap
       B.isUniformization_uniformization (toOverHom f) hn ((A.pointsEquiv ℂ).torsionByCongr n x))
-  rw [AddEquiv.torsionByCongr_apply_coe, hy, pointsEquiv_mapHom]
-  exact (congrArg (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive
-    (AddEquiv.torsionByCongr_apply_coe (A.pointsEquiv ℂ) n x).symm).trans
-      (coe_torsionByMap_apply n (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive.toIntLinearMap
-        _).symm
+  rw [AddEquiv.torsionByCongr_apply_coe, hy, pointsEquiv_mapHom, coe_torsionByMap_apply,
+    AddEquiv.torsionByCongr_apply_coe, AddMonoidHom.coe_toIntLinearMap]
 
 end Torsion
 
@@ -173,7 +165,8 @@ variable {A}
 
 /-- **The Tate-module point of a period**: the `n`-th level of the point of `T_ℓ A` corresponding to
 `1 ⊗ l` is the geometric point given by `exp (l / ℓⁿ)`. -/
-theorem proj_tateModuleEquiv_symm_one_tmul (l : A.periodLattice) (n : ℕ) :
+@[simp]
+theorem coe_proj_tateModuleEquiv_symm_one_tmul (l : A.periodLattice) (n : ℕ) :
     (TateModule.proj n ((A.tateModuleEquiv ℓ).symm (1 ⊗ₜ l)) :
         A.toAbelianVariety.Points (SeparableClosure ℂ)) =
       A.toAbelianVariety.geometricPointsEquiv ((A.pointsEquiv ℂ).symm
@@ -184,7 +177,7 @@ theorem proj_tateModuleEquiv_symm_one_tmul (l : A.periodLattice) (n : ℕ) :
     AbelianVariety.coe_proj_tateModulePointsEquiv, TateModule.mapLinearEquiv_symm,
     TateModule.mapLinearEquiv_apply, TateModule.proj_map, TateModule.levelMap_apply]
   exact congrArg (fun P ↦ A.toAbelianVariety.geometricPointsEquiv ((A.pointsEquiv ℂ).symm P))
-    (A.isUniformization_uniformization.proj_tateModuleEquiv_symm_one_tmul ℓ l n)
+    (A.isUniformization_uniformization.coe_proj_tateModuleEquiv_symm_one_tmul ℓ l n)
 
 /-- **The isomorphism `T_ℓ A ≃ ℤ_ℓ ⊗ Λ` is natural**: a homomorphism of complex abelian schemes acts
 on the Tate module through the base change of its map of period lattices. -/
@@ -211,12 +204,20 @@ noncomputable def rationalTateModuleEquiv :
   (A.tateModuleEquiv ℓ).baseChange ℤ_[ℓ] ℚ_[ℓ] _ _ ≪≫ₗ
     TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ ℤ_[ℓ] ℚ_[ℓ] ℚ_[ℓ] A.periodLattice
 
+/-- The isomorphism of rational Tate modules is `tateModuleEquiv` on the second factor, followed by
+the identification `ℚ_ℓ ⊗[ℤ_ℓ] (ℤ_ℓ ⊗ Λ) ≃ ℚ_ℓ ⊗ Λ`. -/
+@[simp]
+theorem rationalTateModuleEquiv_tmul (a : ℚ_[ℓ]) (x : A.toAbelianVariety.tateModule ℓ) :
+    A.rationalTateModuleEquiv ℓ (a ⊗ₜ x) =
+      TensorProduct.AlgebraTensorModule.cancelBaseChange ℤ ℤ_[ℓ] ℚ_[ℓ] ℚ_[ℓ] A.periodLattice
+        (a ⊗ₜ A.tateModuleEquiv ℓ x) := by
+  rw [rationalTateModuleEquiv, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul]
+
 /-- The isomorphism of rational Tate modules sends the class of the point corresponding to `1 ⊗ l`,
 multiplied by `a`, to `a ⊗ l`. -/
-@[simp]
 theorem rationalTateModuleEquiv_tmul_symm_one_tmul (a : ℚ_[ℓ]) (l : A.periodLattice) :
     A.rationalTateModuleEquiv ℓ (a ⊗ₜ (A.tateModuleEquiv ℓ).symm (1 ⊗ₜ l)) = a ⊗ₜ l := by
-  simp [rationalTateModuleEquiv]
+  simp
 
 /-- **The isomorphism `ℚ_ℓ ⊗ T_ℓ A ≃ ℚ_ℓ ⊗ Λ` is natural** in the complex abelian scheme. -/
 theorem rationalTateModuleEquiv_baseChange_tateMap (f : A ⟶ B)
@@ -227,8 +228,8 @@ theorem rationalTateModuleEquiv_baseChange_tateMap (f : A ⟶ B)
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x =>
-    simp only [rationalTateModuleEquiv, LinearEquiv.trans_apply, LinearMap.baseChange_tmul,
-      LinearEquiv.baseChange_tmul, tateModuleEquiv_tateMap]
+    rw [LinearMap.baseChange_tmul, rationalTateModuleEquiv_tmul, rationalTateModuleEquiv_tmul,
+      tateModuleEquiv_tateMap]
     induction A.tateModuleEquiv ℓ x using TensorProduct.inductionOn with
     | add y z hy hz => simp only [map_add, TensorProduct.tmul_add, hy, hz]
     | tmul b l => simp
