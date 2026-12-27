@@ -61,7 +61,8 @@ transported from Mathlib's `SymAlg`.
 * `TauCeti.Jordan.HermitianMatrix.finrank_eq`: for any finite index type `n`,
   `dim Herm_n(K) = |n| * dim (selfAdjoint K) + (dim K) * (|n| * (|n| - 1) / 2)`.
 * `TauCeti.Jordan.HermitianMatrix.finrank_eq_of_finrank_selfAdjoint_eq_one`,
-  `TauCeti.Jordan.HermitianMatrix.finrank_rclike`, and
+  `TauCeti.Jordan.HermitianMatrix.finrank_rclike`,
+  `TauCeti.Jordan.HermitianMatrix.finrank_quaternionAlgebra`, and
   `TauCeti.Jordan.HermitianMatrix.finrank_quaternion`: when `dim (selfAdjoint K) = 1` (in
   particular for `RCLike` fields and quaternions), this specializes to
   `|n| + (dim K) * |n| * (|n| - 1) / 2`.
@@ -528,6 +529,17 @@ theorem finrank_rclike {n : Type*} [Fintype n] (K : Type*) [RCLike K] :
       Fintype.card n + Module.finrank ℝ K * Fintype.card n * (Fintype.card n - 1) / 2 :=
   finrank_eq_of_finrank_selfAdjoint_eq_one ℝ K (RCLike.finrank_selfAdjoint K)
 
+open scoped Quaternion in
+/-- Dimension of the Hermitian matrices over any quaternion algebra over a field `K` of
+characteristic zero with trivial star. -/
+theorem finrank_quaternionAlgebra {n : Type*} [Fintype n] (K : Type*) [Field K] [CharZero K]
+    [StarRing K] [TrivialStar K] (c₁ c₂ c₃ : K) :
+    Module.finrank K (HermitianMatrix n ℍ[K,c₁,c₂,c₃]) =
+      Fintype.card n +
+        Module.finrank K ℍ[K,c₁,c₂,c₃] * Fintype.card n * (Fintype.card n - 1) / 2 :=
+  finrank_eq_of_finrank_selfAdjoint_eq_one K ℍ[K,c₁,c₂,c₃]
+    (QuaternionAlgebra.finrank_selfAdjoint c₁ c₂ c₃)
+
 /-- Dimension of `Herm_n(Quaternion K)` over any field `K` of characteristic zero with trivial
 star (in particular `K = ℝ`). -/
 theorem finrank_quaternion {n : Type*} [Fintype n] (K : Type*) [Field K] [CharZero K]
@@ -535,7 +547,7 @@ theorem finrank_quaternion {n : Type*} [Fintype n] (K : Type*) [Field K] [CharZe
     Module.finrank K (HermitianMatrix n (Quaternion K)) =
       Fintype.card n +
         Module.finrank K (Quaternion K) * Fintype.card n * (Fintype.card n - 1) / 2 :=
-  finrank_eq_of_finrank_selfAdjoint_eq_one K (Quaternion K) (Quaternion.finrank_selfAdjoint K)
+  finrank_quaternionAlgebra K (-1) 0 (-1)
 
 end CoordinatesAndDimension
 

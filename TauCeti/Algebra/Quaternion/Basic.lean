@@ -28,8 +28,10 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
   invertible in `R`.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
-* `Quaternion.selfAdjointEquiv`, `Quaternion.finrank_selfAdjoint`: the `R`-linear equivalence
-  `selfAdjoint ℍ[R] ≃ₗ[R] R` and `Module.finrank R (selfAdjoint ℍ[R]) = 1`.
+* `QuaternionAlgebra.selfAdjointEquiv`, `QuaternionAlgebra.finrank_selfAdjoint`: over a domain
+  of characteristic zero with trivial star, the self-adjoint elements of `ℍ[R,c₁,c₂,c₃]` form a
+  free module of rank one, identified with `R` by the real part. The Hamilton specializations are
+  `Quaternion.selfAdjointEquiv` and `Quaternion.finrank_selfAdjoint`.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
   because the quaternion `r + r i` squares to `2 r² i`.
 * `Quaternion.normSq_mk_div`: the norm of `(a + b i + c j + d k) / e` is
@@ -69,6 +71,33 @@ theorem coe_basisOneIJK :
     ⇑(basisOneIJK c₁ c₂ c₃) = ![1, ⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩] := by
   ext1 i
   fin_cases i <;> ext <;> simp [basisOneIJK]
+
+variable [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
+
+/-- The real part identifies the self-adjoint elements of a quaternion algebra with its scalars. -/
+def selfAdjointEquiv (c₁ c₂ c₃ : R) : selfAdjoint ℍ[R,c₁,c₂,c₃] ≃ₗ[R] R where
+  toFun x := x.val.re
+  invFun r := ⟨(r : ℍ[R,c₁,c₂,c₃]), star_coe r⟩
+  left_inv x := Subtype.ext (star_eq_self.mp x.property).symm
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem selfAdjointEquiv_apply (x : selfAdjoint ℍ[R,c₁,c₂,c₃]) :
+    selfAdjointEquiv c₁ c₂ c₃ x = x.val.re := by
+  rfl
+
+@[simp]
+theorem coe_selfAdjointEquiv_symm_apply (r : R) :
+    ((selfAdjointEquiv c₁ c₂ c₃).symm r : ℍ[R,c₁,c₂,c₃]) = (r : ℍ[R,c₁,c₂,c₃]) := by
+  rfl
+
+/-- The self-adjoint part of a quaternion algebra over a domain of characteristic zero
+with trivial star has rank one. -/
+theorem finrank_selfAdjoint (c₁ c₂ c₃ : R) :
+    Module.finrank R (selfAdjoint ℍ[R,c₁,c₂,c₃]) = 1 := by
+  rw [(selfAdjointEquiv c₁ c₂ c₃).finrank_eq, Module.finrank_self]
 
 end QuaternionAlgebra
 
@@ -128,28 +157,23 @@ theorem exists_star_mul_mul_eq_neg_smul_of_star_eq_neg {K : Type*} [Field K] [Li
 
 /-- The `R`-linear equivalence between self-adjoint quaternions over `R` and `R`. -/
 def selfAdjointEquiv (R : Type*) [CommRing R] [NoZeroDivisors R] [CharZero R]
-    [Star R] [TrivialStar R] : selfAdjoint ℍ[R] ≃ₗ[R] R where
-  toFun x := x.val.re
-  invFun r := ⟨(r : ℍ[R]), by simp [selfAdjoint.mem_iff]⟩
-  left_inv x := Subtype.ext (QuaternionAlgebra.star_eq_self.mp x.property).symm
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    [Star R] [TrivialStar R] : selfAdjoint ℍ[R] ≃ₗ[R] R :=
+  QuaternionAlgebra.selfAdjointEquiv (-1 : R) 0 (-1)
 
 @[simp]
 theorem selfAdjointEquiv_apply [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
-    (x : selfAdjoint ℍ[R]) : selfAdjointEquiv R x = x.val.re := by
-  rfl
+    (x : selfAdjoint ℍ[R]) : selfAdjointEquiv R x = x.val.re :=
+  QuaternionAlgebra.selfAdjointEquiv_apply x
 
 @[simp]
 theorem coe_selfAdjointEquiv_symm_apply [NoZeroDivisors R] [CharZero R] [Star R] [TrivialStar R]
-    (r : R) : ((selfAdjointEquiv R).symm r : ℍ[R]) = (r : ℍ[R]) := by
-  rfl
+    (r : R) : ((selfAdjointEquiv R).symm r : ℍ[R]) = (r : ℍ[R]) :=
+  QuaternionAlgebra.coe_selfAdjointEquiv_symm_apply r
 
 /-- The self-adjoint quaternions over a commutative domain of characteristic zero with trivial
 star form a `1`-dimensional module (`Module.finrank R (selfAdjoint ℍ[R]) = 1`). -/
 theorem finrank_selfAdjoint (R : Type*) [CommRing R] [NoZeroDivisors R] [CharZero R] [Star R]
-    [TrivialStar R] : Module.finrank R (selfAdjoint ℍ[R]) = 1 := by
-  rw [(selfAdjointEquiv R).finrank_eq, Module.finrank_self]
+    [TrivialStar R] : Module.finrank R (selfAdjoint ℍ[R]) = 1 :=
+  QuaternionAlgebra.finrank_selfAdjoint (-1 : R) 0 (-1)
 
 end Quaternion
