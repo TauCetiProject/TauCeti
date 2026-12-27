@@ -45,6 +45,7 @@ zero triplet `(0, 0, 0)`, the triplets form a module over `ℝ≥0`.
   away from `0`.
 * `TauCeti.LevyTriplet.integrable_of_norm_le`: a bounded function which vanishes near `0` is
   integrable against `ν`.
+* `TauCeti.LevyTriplet.setLIntegral_sq_lt_top`: `∫_{|x| ≤ 1} x² dν < ∞`.
 * `TauCeti.LevyTriplet.tendsto_measureReal_abs_gt_atTop`: `ν {x | r < |x|} → 0` as `r → ∞`.
 * `TauCeti.LevyTriplet.levyMeasure_eq_of_measureReal_eq`: a Lévy measure is determined by its
   masses on the rays `(x, ∞)` and `(-∞, -x)`, `x > 0`.
@@ -365,6 +366,14 @@ theorem isFiniteMeasure_restrict_levyMeasure {r : ℝ} (hr : 0 < r) :
   ⟨by
     rw [restrict_levyMeasure, Measure.restrict_apply_univ]
     exact T.measure_abs_ge_lt_top hr⟩
+
+/-- The Lévy measure `ν` of a triplet satisfies `∫_{|x| ≤ 1} x² dν < ∞`: the identity function is
+square integrable against the restriction of `ν` to `{x | |x| ≤ 1}`. -/
+theorem setLIntegral_sq_lt_top (T : LevyTriplet) :
+    ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
+  refine (setLIntegral_mono' (measurableSet_le (by fun_prop) measurable_const) fun x hx ↦ ?_)
+    |>.trans_lt ((setLIntegral_le_lintegral _ _).trans_lt T.lintegral_min_lt_top)
+  exact ENNReal.ofReal_le_ofReal (le_min (sq_le_one_iff_abs_le_one x |>.2 hx) le_rfl)
 
 end LevyTriplet
 
