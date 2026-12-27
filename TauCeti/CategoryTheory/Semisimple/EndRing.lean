@@ -7,8 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Karoubi
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
-import TauCeti.CategoryTheory.Preadditive.Endomorphism
-import TauCeti.RingTheory.Idempotents.Corner.Semisimple
+import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Semisimple
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.VonNeumannRegular
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
@@ -54,8 +53,8 @@ and its indecomposable summands, having local endomorphism rings, are simple.
   semisimple endomorphism rings is abelian.
 * `TauCeti.isSemisimpleObject_of_forall_isSemisimpleRing_end`: every object of such a category is
   semisimple, a finite biproduct of simple objects.
-* `TauCeti.isSemisimpleRing_end_karoubi`: the idempotent completion keeps the semisimplicity of
-  endomorphism rings.
+* `CategoryTheory.Idempotents.Karoubi.isSemisimpleRing_end`: the idempotent completion keeps the
+  semisimplicity of endomorphism rings.
 * `CategoryTheory.IsSemisimpleObject.isSemisimpleRing_end`: the endomorphism ring of a semisimple
   object is semisimple.
 * `TauCeti.isFiniteSemisimpleCategory_abelianOfIsSemisimpleRingEnd`: Jannsen's criterion.
@@ -235,19 +234,15 @@ theorem _root_.CategoryTheory.IsSemisimpleObject.isSemisimpleRing_end [HasKernel
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.mem_iSup_of_mem i (Ideal.mul_mem_left _ a (Ideal.mem_span_singleton_self _))
 
-/-- **The endomorphism rings of the idempotent completion are semisimple** when those of `C` are:
-the endomorphism ring of `P` is the corner of `End P.X` at the idempotent of `P`. -/
-instance isSemisimpleRing_end_karoubi [∀ X : C, IsSemisimpleRing (End X)]
-    (P : Idempotents.Karoubi C) : IsSemisimpleRing (End P) := by
-  have he : IsIdempotentElem
-      (End.of ((Idempotents.toKaroubi C).map P.p) : End ((Idempotents.toKaroubi C).obj P.X)) :=
-    End.ext (by simp [← Functor.map_comp, P.idem])
+/-- **The endomorphism ring of an object of the idempotent completion is semisimple** when that of
+the underlying object of `C` is, because the object is a direct summand of the image of the
+underlying object. -/
+instance _root_.CategoryTheory.Idempotents.Karoubi.isSemisimpleRing_end
+    (P : Idempotents.Karoubi C) [IsSemisimpleRing (End P.X)] : IsSemisimpleRing (End P) := by
   have : IsSemisimpleRing (End ((Idempotents.toKaroubi C).obj P.X)) :=
     ((Functor.FullyFaithful.ofFullyFaithful (Idempotents.toKaroubi C)).ringEquivEnd
       P.X).isSemisimpleRing
-  have := he.isSemisimpleRing_corner
-  exact (he.endRingEquivCorner P.decompId_i P.decompId_p P.decompId.symm
-    P.decomp_p.symm).symm.isSemisimpleRing
+  exact P.retract.isSemisimpleRing_end
 
 end Preadditive
 

@@ -48,23 +48,26 @@ namespace TauCeti.LinearScalarExtension
 
 variable {k : Type w} [Field k] [PerfectField k] {K : Type w'} [Field K] {φ : k →+* K}
   {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
-  [∀ X Y : C, Module.Finite k (X ⟶ Y)] [∀ X : C, IsSemisimpleRing (End X)]
 
 /-- Over a perfect field, extension of scalars along a field extension keeps the semisimplicity of
-finite-dimensional endomorphism algebras. -/
-instance isSemisimpleRing_end (X : LinearScalarExtension φ C) : IsSemisimpleRing (End X) := by
+a finite-dimensional endomorphism algebra. -/
+instance isSemisimpleRing_end (X : LinearScalarExtension φ C) [Module.Finite k (X.obj ⟶ X.obj)]
+    [IsSemisimpleRing (End X.obj)] : IsSemisimpleRing (End X) := by
   let := φ.toAlgebra
   have : Module.Finite k (End X.obj) := Module.Finite.equiv (End.linearEquiv (R := k)).symm
+  -- the object `X` is `mk X.obj` by definition, see `mk_obj`
   exact (endAlgEquiv (φ := φ) X.obj).symm.toRingEquiv.isSemisimpleRing
+
+variable [∀ X : C, Module.Finite k (X ⟶ X)] [∀ X : C, IsSemisimpleRing (End X)]
+  [HasFiniteBiproducts C]
 
 /-- The idempotent completion of the extension of scalars is abelian, with the given addition of
 morphisms. -/
-instance [HasFiniteBiproducts C] : Abelian (Karoubi (LinearScalarExtension φ C)) :=
+instance : Abelian (Karoubi (LinearScalarExtension φ C)) :=
   abelianOfIsSemisimpleRingEnd _
 
 /-- The idempotent completion of the extension of scalars is finite semisimple. -/
-instance [HasFiniteBiproducts C] :
-    IsFiniteSemisimpleCategory (Karoubi (LinearScalarExtension φ C)) :=
+instance : IsFiniteSemisimpleCategory (Karoubi (LinearScalarExtension φ C)) :=
   IsFiniteSemisimpleCategory.of_isSemisimpleRing_end
 
 end TauCeti.LinearScalarExtension
