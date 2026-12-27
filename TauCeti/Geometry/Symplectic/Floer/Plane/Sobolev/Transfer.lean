@@ -196,16 +196,6 @@ theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
     lt_log_iff_exp_lt ((exp_pos _).trans hz), mul_comm]
   exact hz
 
-/-- **Data of the end, read on the plane.** If a function `F` of the plane, read in the end lift
-beyond the height `T`, is a function `F_e(t)` of the angular coordinate, then off the disc
-`|w| ≤ e^{2π T}` its value at a point is that of `F_e` at the angular coordinate of the point. -/
-theorem apply_eq_of_exp_lt_norm {α : Type*} {F : ℝ × ℝ → α} {Fe : ℝ → α} {T : ℝ}
-    (hF : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → F (realChart positive.cylindricalEndLift ζ) = Fe ζ.2)
-    {z : ℝ × ℝ} (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) :
-    F z = Fe (positive.endCoord (Complex.equivRealProdCLM.symm z)).im :=
-  (congrArg F (realChart_positive_endCoord (norm_pos_iff.1 ((exp_pos _).trans hz)))).symm.trans
-    (hF _ (lt_fst_endLiftCoord_of_exp_lt_norm hz).le)
-
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`
 at every point other than the pole. -/

@@ -11,6 +11,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
@@ -296,31 +297,17 @@ private theorem eq_perturbation_and_eq_of_exp_lt_norm
   rw [endLiftCoord_apply, max_lt_iff] at hs
   have h0 : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans hz)
   refine ⟨funext fun x ↦ ?_,
-    apply_eq_of_exp_lt_norm (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hz⟩
+    positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
+      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans (by simpa using hζ.le))) hz⟩
   rw [hKH _ x h0 hs.1.le, positive.perturbation_eq_smul_endAngularForm (by simpa using hs.2.le)]
-
-/-- A continuous function on the plane which outside a disc is equal to an essentially bounded one
-is essentially bounded. -/
-private theorem memLp_top_of_forall_lt_norm_eq {F : Type*} [NormedAddCommGroup F]
-    {f g : ℝ × ℝ → F} {r : ℝ} (hf : Continuous f) (hg : MemLp g ∞ (volume.restrict univ))
-    (hfg : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → f z = g z) :
-    MemLp f ∞ (volume.restrict univ) := by
-  obtain ⟨C, hC⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
-    hf.continuousOn
-  refine memLp_top_of_bound (hf.continuousOn.aestronglyMeasurable MeasurableSet.univ)
-    (max C (lpNorm g ∞ (volume.restrict univ))) ?_
-  filter_upwards [ae_le_lpNorm_exponent_top hg] with z hz
-  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hzr | hzr
-  · exact (hC z hzr).trans (le_max_left _ _)
-  · exact (hfg z hzr ▸ hz).trans (le_max_right _ _)
 
 /-- **The linearized operator along a Floer plane is bounded on `W^{1,2}`.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes`
 on the data, the coefficients of the linearized Floer operator along a Floer plane `v` in `B`, on
 the conformal jets of the cylindrical weight, are essentially bounded. So
 `TauCeti.SymplecticForm.floerConformalSobolevOperator` realizes the operator from `W^{1,2}` to `L²`.
-This is `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_finite_energy_positive` for
-perturbations that agree with that of the positive plane only far out on the end. -/
+This is `TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_pssPlane_perturbation`, as the
+perturbation agrees with that of the positive plane far out on the end. -/
 theorem memLp_floerConformalJetCoeff_of_mem_floerPlanes
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
@@ -350,37 +337,24 @@ theorem memLp_floerConformalJetCoeff_of_mem_floerPlanes
   have hfar {z : ℝ × ℝ} (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :=
     eq_perturbation_and_eq_of_exp_lt_norm hKH hJeq hz
   have hJ₁ (z : ℝ × ℝ) := (hJ.of_le (hle (n := 1))).contDiffAt (x := (z, v z))
-  -- So the field agrees there with that of the positive plane, which is bounded.
-  have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs hL hB hJe hJeper
-    hJet (r := r) hJ₁ (fun z hz ↦ (hfar hz).2) hv₁
-    hv₃.contDiffOn (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z)
-    (fun z hz ↦ by
-      rw [ω.perturbedFDeriv_congr v
+  -- The perturbation is that of the positive plane beyond the radius `r`.
+  refine ω.memLp_floerConformalJetCoeff_of_pssPlane_perturbation hH hHs hL hB hJe hJeper hJet hJ₁
+    (fun z hz ↦ (hfar hz).2) hv₁ hv₃.contDiffOn (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z)
+    (fun z hz ↦ ?_) ?_ hnd (fun _ ↦ (hKs.of_le (hle (n := 2))).contDiffAt)
+    (fun _ ↦ (hKt.of_le (hle (n := 2))).contDiffAt) (fun z hz ↦ funext fun x ↦ by rw [(hfar hz).1])
+    (fun z hz ↦ funext fun x ↦ by rw [(hfar hz).1])
+  · rw [ω.perturbedFDeriv_congr v
+      (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1])]
+    exact isComplexLinearMap_of_mem_floerPlanes hv z
+  · rw [setLIntegral_congr_fun (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦
+      congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation v
         (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1])]
-      exact isComplexLinearMap_of_mem_floerPlanes hv z)
-    (by
-      rw [setLIntegral_congr_fun (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦
-        congrArg ENNReal.ofReal (ω.floerEnergyDensity_congr_perturbation v
-          (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-          (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1]))]
-      exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
-        (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hv)))
-    hnd
-  -- On the disc of radius `r` the field is continuous.
-  have hcont := ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight (u := v)
-    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (fun z _ ↦ hJ₁ z)
-    (fun _ _ ↦ (hKs.of_le (hle (n := 2))).contDiffAt)
-    (fun _ _ ↦ (hKt.of_le (hle (n := 2))).contDiffAt) hv₁.contDiffOn
-  refine memLp_top_of_forall_lt_norm_eq (F := V × V × V →L[ℝ] V) (r := r)
-    (continuousOn_univ.1 hcont) hM fun z hz ↦ ?_
-  have h := (hfar hz).1
-  exact ω.floerConformalJetCoeff_congr_data cylindricalWeight v rfl (funext fun x ↦ by rw [h])
-    (funext fun x ↦ by rw [h])
+        (by simp only [(hfar hz).1]) (by simp only [(hfar hz).1]))]
+    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
+      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hv))
 
 end SymplecticForm
 

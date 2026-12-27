@@ -49,6 +49,8 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
   one-periodic orbit `y` of `H` beyond a height `T ≥ 1`, then on the part `‖w‖ > exp (2π (T + 1))`
   of the plane, `u` solves the Floer equation of the PSS plane given by `H` for every almost
   complex structure, has zero energy, and takes its values on `y`.
+* `TauCeti.Floer.PSSPlane.contDiff_uncurry_of_forall_eq_smul_endAngularForm`: the Hamiltonian `H`
+  is as smooth as `𝔎`, since `H(t)` is the `dt` component of the pullback of `𝔎` along `ψ`.
 * `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
   `TauCeti.Floer.PSSPlane`: a solution of the Floer equation of Floer data that on the end are a
   structure `J_e(t)` and the perturbation of the positive PSS plane given by a Hamiltonian `G`,
@@ -384,6 +386,33 @@ theorem mem_of_comp_realChart_cylindricalEndLift_eq (p : PSSPlane) {V : Type*} {
   obtain ⟨ζ, hζ, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq hz
   rw [hur ζ hζ.le]
   exact hyK _
+
+/-- A Hamiltonian `H` which far out on the end of a PSS plane gives the perturbation `K = H(t) dt`
+is as smooth as `K`. -/
+theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {p : PSSPlane} {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
+    {n : WithTop ℕ∞}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    (hH : Periodic H 1)
+    (hKs : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)) :
+    ContDiff ℝ n (uncurry H) := by
+  -- `H(t)` is the `dt` component of the pullback of `K` along the end lift, at the height `T₀`.
+  have hχ : ContDiff ℝ n fun q : ℝ × X ↦ ((p.endSign * T₀, q.1) : ℝ × ℝ) :=
+    contDiff_const.prodMk contDiff_fst
+  have hφ := (contDiff_realChart (p.contDiff_cylindricalEndLift (n := n))).comp hχ
+  have hdφ : ContDiff ℝ n fun q : ℝ × X ↦
+      fderiv ℝ (realChart p.cylindricalEndLift) (p.endSign * T₀, q.1) stdComplexLineImag :=
+    (((contDiff_realChart (p.contDiff_cylindricalEndLift (n := ⊤))).fderiv_right le_top).clm_apply
+      contDiff_const).comp hχ
+  convert (hdφ.fst.mul (hKs.comp (hφ.prodMk contDiff_snd))).add
+    (hdφ.snd.mul (hKt.comp (hφ.prodMk contDiff_snd))) using 1
+  funext ⟨t, x⟩
+  have h := congrFun (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
+    hKH hH (ζ := (p.endSign * T₀, t)) (by rw [← mul_assoc, endSign_mul_endSign, one_mul])) x
+  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
+  rfl
 
 open SymplecticForm in
 /-- **Solutions on the plane read on its end as Floer cylinders.** Let `(J, K_s, K_t)` be Floer

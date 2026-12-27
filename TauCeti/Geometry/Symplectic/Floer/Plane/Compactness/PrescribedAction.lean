@@ -32,8 +32,7 @@ continuation neck.
   energy at most `E` whose loops along the end have actions tending to `a`. The action of every
   loop of such a plane far out on the end lies in `[a - E, a]`.
 * **Compactness.** Every sequence of these planes has a subsequence that converges in `C¹`, locally
-  uniformly on `ℂ`, to a solution whose action at the end is some `b ∈ [a - E, a]`. If `b < a` then
-  energy is lost at the end, where Floer cylinders break off.
+  uniformly on `ℂ`, to a solution whose action at the end is some `b ∈ [a - E, a]`.
 
 ## Main definitions
 
@@ -71,37 +70,6 @@ open TauCeti.Complex (realChart contDiff_realChart)
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti
-
-namespace Floer.PSSPlane
-
-/-- A Hamiltonian `H` which far out on the end of a PSS plane gives the perturbation `K = H(t) dt`
-is as smooth as `K`. -/
-theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] {p : PSSPlane} {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
-    {n : WithTop ℕ∞}
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1)
-    (hKs : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)) :
-    ContDiff ℝ n (uncurry H) := by
-  -- `H(t)` is the `dt` component of the pullback of `K` along the end lift, at the height `T₀`.
-  have hχ : ContDiff ℝ n fun q : ℝ × X ↦ ((p.endSign * T₀, q.1) : ℝ × ℝ) :=
-    contDiff_const.prodMk contDiff_fst
-  have hφ := (contDiff_realChart (p.contDiff_cylindricalEndLift (n := n))).comp hχ
-  have hdφ : ContDiff ℝ n fun q : ℝ × X ↦
-      fderiv ℝ (realChart p.cylindricalEndLift) (p.endSign * T₀, q.1) stdComplexLineImag :=
-    (((contDiff_realChart (p.contDiff_cylindricalEndLift (n := ⊤))).fderiv_right le_top).clm_apply
-      contDiff_const).comp hχ
-  convert (hdφ.fst.mul (hKs.comp (hφ.prodMk contDiff_snd))).add
-    (hdφ.snd.mul (hKt.comp (hφ.prodMk contDiff_snd))) using 1
-  funext ⟨t, x⟩
-  have h := congrFun (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
-    hKH hH (ζ := (p.endSign * T₀, t)) (by rw [← mul_assoc, endSign_mul_endSign, one_mul])) x
-  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
-  rfl
-
-end Floer.PSSPlane
 
 namespace SymplecticForm
 
@@ -484,8 +452,7 @@ vector field of `H` is globally Lipschitz, so that its evolution is defined, and
 
 Let `u_n` be Floer planes in `B` with energy at most `E`, `E ≥ 0`, whose actions along the end tend
 to `a`. Then a subsequence converges in `C¹`, locally uniformly on the plane, to a Floer plane in
-`B` with energy at most `E`, whose actions along the end tend to some `b ∈ [a - E, a]`. If `b < a`
-then energy is lost at the end. -/
+`B` with energy at most `E`, whose actions along the end tend to some `b ∈ [a - E, a]`. -/
 theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)

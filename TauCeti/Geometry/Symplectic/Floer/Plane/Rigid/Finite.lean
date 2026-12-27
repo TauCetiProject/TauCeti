@@ -353,7 +353,9 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
     (hHs.of_le (hle (n := 4))) hL hB
     (contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2)))) hJep
     hJec (r := Real.exp (2 * Real.pi * T₀))
-    (fun _ ↦ (hJ.of_le (hle (n := 3))).contDiffAt) (fun _ hz ↦ apply_eq_of_exp_lt_norm hJeq hz)
+    (fun _ ↦ (hJ.of_le (hle (n := 3))).contDiffAt)
+    (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
+      (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)))
     ((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).of_le
       (hle (n := 3))) (fun z _ ↦ hJc z _ (apply_mem_of_mem_floerPlanes hu z))
     (fun z _ ↦ apply_mem_of_mem_floerPlanes hu z)
