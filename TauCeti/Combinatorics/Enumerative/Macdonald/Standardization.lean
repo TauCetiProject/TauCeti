@@ -11,11 +11,12 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition.Fundamen
 /-!
 # Standardization and fundamental expansions of parking words
 
-An attack characteristic function expands in fundamental quasisymmetric polynomials by
-grouping words with the same standardization. The exponent of `q` and every corner weight
-are constant on a standardization class, provided ties are broken in an order in which
-attacks and corners point forwards. The fundamental index is the descent composition of
-the inverse of the standardized word in that reading order.
+An attack characteristic function expands in fundamental quasisymmetric polynomials once
+ties are broken in a reading order in which attacks and corners point forwards
+(`attackCharacteristic_eq_sum_fundamental`, in the attack-characteristic module, which
+evaluates standardization classes by `TauCeti.sum_prod_X_filter_standardize_eq`). The
+fundamental index is the descent composition of the inverse of the standardized word in that
+reading order.
 
 For the original area-sequence model of parking functions, the required reading order is
 increasing area, with equal areas read from bottom to top. Ordinary bottom-to-top
@@ -23,10 +24,7 @@ standardization would fail to preserve secondary attacks. We construct the appro
 standardization, prove that it preserves `dinv` and the parking condition, and expand both
 the total and touch-refined parking polynomials in the supplied fundamental basis.
 
-The characteristic-function expansion is the finite-alphabet form of Carlsson–Mellit
-(3.2). It is also valid with weighted corners, including zero corner weights, over any
-commutative semiring. The standardization classes themselves are evaluated using
-`TauCeti.sum_prod_X_filter_standardize_eq`.
+This is the finite-alphabet form of Carlsson–Mellit (3.2) for parking words.
 
 ## References
 
@@ -45,68 +43,6 @@ noncomputable section
 open Finset MvPolynomial
 
 variable {n m : ℕ} {R : Type*}
-
-/-! ### Characteristic functions in a reading order -/
-
-/-- Standardization preserves attack inversions if all attacks point forwards in the
-reading order `ρ`. Here `ρ` sends reading positions to the original positions. -/
-theorem attackInv_standardize_reading {α : Type*} [LinearOrder α]
-    (E : Finset (Fin n × Fin n)) (ρ : Equiv.Perm (Fin n))
-    (hE : ∀ e ∈ E, ρ.symm e.1 < ρ.symm e.2) (w : Fin n → α) :
-    attackInv E (Tuple.standardize (w ∘ ρ) ∘ ρ.symm) = attackInv E w := by
-  classical
-  simp only [attackInv_def]
-  congr 1
-  apply filter_congr
-  intro e he
-  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-    Tuple.standardize_lt_standardize_iff_of_lt (w ∘ ρ) (hE e he)
-
-/-- The fundamental expansion of an attack characteristic function with weighted corners.
-The permutation `ρ` sends reading positions to original positions; both attacks and corners
-must point forwards in this order. No interval-closure or symmetry hypothesis is required. -/
-theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
-    (E K : Finset (Fin n × Fin n)) (wt : Fin n × Fin n → R) (q : R)
-    (ρ : Equiv.Perm (Fin n))
-    (hE : ∀ e ∈ E, ρ.symm e.1 < ρ.symm e.2)
-    (hK : ∀ e ∈ K, ρ.symm e.1 < ρ.symm e.2) :
-    attackCharacteristic m E K wt q = ∑ σ : Equiv.Perm (Fin n),
-      C (q ^ attackInv E (σ ∘ ρ.symm) *
-        ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
-      fundamentalQuasisymmetric (Fin m) R
-        (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)) := by
-  classical
-  have hweight (w : Fin n → Fin m) :
-      (∏ c ∈ K with Tuple.standardize (w ∘ ρ) (ρ.symm c.1) ≤
-          Tuple.standardize (w ∘ ρ) (ρ.symm c.2), wt c) =
-        ∏ c ∈ K with w c.1 ≤ w c.2, wt c := by
-    apply prod_congr
-    · apply filter_congr
-      intro c hc
-      simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-        (Tuple.standardize_le_standardize_iff (i := w ∘ ρ) (hK c hc).le)
-    · intros; rfl
-  rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : Fin n → Fin m =>
-    Tuple.standardize (w ∘ ρ))]
-  apply sum_congr rfl
-  intro σ _
-  calc
-    _ = C (q ^ attackInv E (σ ∘ ρ.symm) *
-          ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
-        ∑ w : Fin n → Fin m with Tuple.standardize (w ∘ ρ) = σ, ∏ i, X (w i) := by
-      rw [mul_sum]
-      apply sum_congr rfl
-      intro w hw
-      rw [← (mem_filter_univ _).mp hw, attackInv_standardize_reading E ρ hE, hweight]
-    _ = _ := by
-      congr 1
-      rw [← sum_prod_X_filter_standardize_eq]
-      refine sum_equiv (Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m))) ?_ ?_
-      · intro w
-        simp only [mem_filter_univ]
-        rfl
-      · intro w _
-        exact (Equiv.prod_comp ρ fun i => X (w i)).symm
 
 /-! ### Diagonal reading for area sequences -/
 
@@ -144,21 +80,15 @@ theorem parkingStandardize_perm (a : Fin n → Fin n) (σ : Equiv.Perm (Fin n)) 
 /-- Every attack points forwards in diagonal reading order. -/
 theorem sort_symm_lt_of_attack (a : Fin n → Fin n) {i j : Fin n} (h : attack a i j) :
     (Tuple.sort a).symm i < (Tuple.sort a).symm j := by
-  rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff,
-    Prod.Lex.toLex_lt_toLex]
-  dsimp only
-  rcases (attack_iff a i j).mp h with ⟨hij, ha⟩ | ⟨_, ha⟩
-  · exact Or.inr ⟨ha, hij⟩
-  · exact Or.inl (by omega)
+  rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff]
+  exact (isAttackSet_attackSet a).lt ((mem_attackSet a).mpr h)
 
 /-- Every vertical corner points forwards in diagonal reading order. -/
 theorem sort_symm_lt_of_mem_columnSet (a : Fin n → Fin n) {c : Fin n × Fin n}
     (hc : c ∈ columnSet a) :
     (Tuple.sort a).symm c.1 < (Tuple.sort a).symm c.2 := by
-  rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff,
-    Prod.Lex.toLex_lt_toLex]
-  dsimp only
-  exact Or.inl (by have := (mem_columnSet a).mp hc; omega)
+  rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff]
+  exact (isAttackSet_insert_attackSet a hc).lt (Finset.mem_insert_self _ _)
 
 /-- Diagonal standardization preserves the inversion status of every attack. -/
 theorem parkingStandardize_lt_iff_of_attack {α : Type*} [LinearOrder α]
