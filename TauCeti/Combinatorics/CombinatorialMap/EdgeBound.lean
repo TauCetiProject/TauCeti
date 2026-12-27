@@ -21,12 +21,17 @@ for the graphs in a planar combinatorial map.
 If the map itself has no loops and no multiple edges, and has at least three vertices, then all its
 faces have degree at least `3`, and the bound is a consequence of Euler's formula. In general, let
 `H` be a subgraph of the graph of the map, without loops and multiple edges. It need not be
-connected and can miss vertices of the map, so it is not the graph of a map obtained by deleting
-edges. The bound for `H` is proved by deleting and contracting edges of the map that are not in `H`.
-An edge between two different faces can be deleted. An edge between two different vertices can be
-contracted, that is, deleted in the dual map; if one of the vertices is not an end of an edge in
-`H`, then this does not change `H`. When no such edge remains, the map has no loops and no multiple
-edges, because all the edges that are not in `H` are bridges.
+connected and can have isolated vertices. Deleting the other edges of the map is not enough to
+reduce to the first case: a map has no isolated vertices, so the deletion of the last edge at a
+vertex also removes this vertex, and the deletion of another bridge breaks connectedness.
+
+The bound for `H` is proved by deleting and contracting edges of the map that are not in `H`. An
+edge between two different faces can be deleted. An edge between two different vertices can be
+contracted, that is, deleted in the dual map, if one of the vertices is not an end of an edge in
+`H`. Both operations preserve planarity, the edges of `H`, and the incidences between these edges
+and their ends. They need not preserve the isolated vertices of `H`, but these only weaken the
+bound. When no such edge remains, the map has no loops and no multiple edges, because all the edges
+that are not in `H` are bridges, and all its vertices are ends of edges in `H`.
 
 ## Main statements
 
@@ -64,7 +69,7 @@ map has finitely many vertices and at least three. The only face of the single e
 and an infinite face has degree `0`. -/
 theorem IsConnected.three_le_faceDegree [M.multigraph.Simple] (hM : M.IsConnected)
     (hV : 3 ≤ M.vertexCount) (d : D) : 3 ≤ M.faceDegree d := by
-  obtain ⟨hloop, hpar⟩ := M.simple_multigraph_iff.1 ‹_›
+  have hpar := M.simple_multigraph_iff.1 ‹_›
   -- There are finitely many vertices, and a dart is determined by its two ends.
   have : Finite M.Vertex := Nat.finite_of_card_ne_zero (by rw [natCard_vertex]; omega)
   have : Finite D := Finite.of_injective (fun d ↦ (M.vertexOf d, M.vertexOf (M.α d)))
@@ -79,7 +84,7 @@ theorem IsConnected.three_le_faceDegree [M.multigraph.Simple] (hM : M.IsConnecte
   by_contra! hlt
   obtain h | h : M.faceDegree d = 1 ∨ M.faceDegree d = 2 := by omega
   · rw [h, iterate_one] at hper
-    exact hloop d (by rw [← hnext, hper])
+    exact (M.isLink_edgeOf d).ne (by rw [← hnext, hper])
   · rw [h, iterate_succ_apply, iterate_one] at hper
     -- The two darts of the face are opposite, and each of them is the only dart at its vertex.
     have hα : M.facePerm d = M.α d :=
@@ -108,13 +113,10 @@ theorem IsPlanar.edgeCount_add_six_le [Finite D] [M.multigraph.Simple] (hM : M.I
 /-! ### Simple graphs in planar maps -/
 
 /-- The edges of the darts in `A` form a graph without loops and multiple edges: `A` is closed under
-the edge involution, and a dart of `A` is determined by its start vertex and its end vertex, which
-are different. -/
+the edge involution, and a dart of `A` is determined by its start vertex and its end vertex. -/
 private structure IsSimpleOn (M : CombinatorialMap D) (A : Set D) : Prop where
   α_mem : ∀ d ∈ A, M.α d ∈ A
-  vertexOf_α_ne : ∀ d ∈ A, M.vertexOf (M.α d) ≠ M.vertexOf d
-  eq_of_vertexOf_eq : ∀ d ∈ A, ∀ d' ∈ A, M.vertexOf d = M.vertexOf d' →
-    M.vertexOf (M.α d) = M.vertexOf (M.α d') → d = d'
+  injOn : InjOn (fun d ↦ (M.vertexOf d, M.vertexOf (M.α d))) A
 
 /-- If a dart is not in `A`, then neither dart of its edge is in `A`. -/
 private theorem IsSimpleOn.subset_compl_pair {A : Set D} (h : M.IsSimpleOn A) {r : D} (hr : r ∉ A) :
@@ -143,33 +145,31 @@ private theorem IsSimpleOn.ncard_add_le_of_subset {A s : Set D} {N : Combinatori
   have hBα (d) (hd : d ∈ B) : N.α d ∈ B := by
     simpa only [B, mem_preimage, hNα] using h.α_mem _ hd
   rw [← hcard, ← himage]
-  refine hN _ ⟨hBα, fun d hd ↦ ?_, fun d hd d' hd' hv hv' ↦ Subtype.ext ?_⟩ (himage ▸ h3)
-  · rw [Ne, hNv _ _ (hBα d hd) hd, hNα]
-    exact h.vertexOf_α_ne _ hd
-  · refine h.eq_of_vertexOf_eq _ hd _ hd' ((hNv d d' hd hd').1 hv) ?_
-    rw [← hNα, ← hNα]
-    exact (hNv _ _ (hBα d hd) (hBα d' hd')).1 hv'
+  refine hN _ ⟨hBα, fun d hd d' hd' hdd' ↦ Subtype.ext (h.injOn hd hd' ?_)⟩ (himage ▸ h3)
+  obtain ⟨hv, hv'⟩ := Prod.mk.inj hdd'
+  refine Prod.ext ((hNv d d' hd hd').1 hv) ?_
+  simpa only [hNα] using (hNv _ _ (hBα d hd) (hBα d' hd')).1 hv'
 
 /-- If the edges of the darts outside `A` are bridges and those of the darts in `A` form a graph
 without loops and multiple edges, then the map has no loops and no multiple edges. -/
 private theorem IsSimpleOn.simple_multigraph {A : Set D} (h : M.IsSimpleOn A)
     (hbridge : ∀ r ∉ A, M.multigraph.IsBridge (M.edgeOf r)) : M.multigraph.Simple := by
-  have hloop (r : D) : M.vertexOf (M.α r) ≠ M.vertexOf r := by
-    by_cases hr : r ∈ A
-    · exact h.vertexOf_α_ne r hr
-    · exact fun hv ↦ ((M.isLoopAt_edgeOf_iff r).2 hv).not_isBridge (hbridge r hr)
-  refine M.simple_multigraph_iff.2 ⟨hloop, fun d d' hv hv' ↦ ?_⟩
-  have hlink := M.isLink_edgeOf d'
-  rw [← hv, ← hv'] at hlink
-  -- If the two darts are different, then their edges are different and parallel.
-  by_contra hne
-  have hedge : M.edgeOf d' ≠ M.edgeOf d := fun he ↦
-    hloop d' (by rw [← hv, ← (M.edgeOf_eq_edgeOf_iff.1 he).resolve_left hne])
+  -- A dart outside `A` is determined by its two ends, because a loop is not a bridge and an edge
+  -- with a parallel edge is not a bridge.
+  have key (r : D) (hr : r ∉ A) (d : D) (hv : M.vertexOf r = M.vertexOf d)
+      (hv' : M.vertexOf (M.α r) = M.vertexOf (M.α d)) : r = d := by
+    by_contra hne
+    have hlink := M.isLink_edgeOf d
+    rw [← hv, ← hv'] at hlink
+    refine (M.isLink_edgeOf r).not_isBridge_of_isLink_of_ne hlink (fun he ↦ ?_) (hbridge r hr)
+    have hd : d = M.α r := (M.edgeOf_eq_edgeOf_iff.1 he.symm).resolve_left (Ne.symm hne)
+    exact ((M.isLoopAt_edgeOf_iff r).2 (by rw [hv, hd])).not_isBridge (hbridge r hr)
+  refine M.simple_multigraph_iff.2 fun d d' hv hv' ↦ ?_
   by_cases hd : d ∈ A
   · by_cases hd' : d' ∈ A
-    · exact hne (h.eq_of_vertexOf_eq d hd d' hd' hv hv')
-    · exact hlink.not_isBridge_of_isLink_of_ne (M.isLink_edgeOf d) hedge.symm (hbridge d' hd')
-  · exact (M.isLink_edgeOf d).not_isBridge_of_isLink_of_ne hlink hedge (hbridge d hd)
+    · exact h.injOn hd hd' (Prod.ext hv hv')
+    · exact (key d' hd' d hv.symm hv'.symm).symm
+  · exact key d hd d' hv hv'
 
 /-- The edge bound in terms of the number of darts: if the edges of the darts in `A` form a graph
 without loops and multiple edges, and `V ≥ 3` vertices are ends of these edges, then `A` has at most
@@ -216,7 +216,7 @@ private theorem IsPlanar.ncard_add_le {n : ℕ} : ∀ {D : Type*} {M : Combinato
     obtain ⟨r, rfl⟩ := M.vertexOf_surjective v
     by_cases hr : r ∈ A
     · exact mem_image_of_mem _ hr
-    · exact hcon r hr ((M.simple_multigraph_iff.1 hsimple).1 r).symm
+    · exact hcon r hr (M.isLink_edgeOf r).ne
   rw [hV, ncard_univ, natCard_vertex] at h3 ⊢
   have hE := hM.edgeCount_add_six_le h3
   have hAD : A.ncard ≤ 2 * M.edgeCount := M.two_mul_edgeCount ▸ ncard_le_card A
@@ -232,12 +232,7 @@ theorem IsPlanar.ncard_edgeSet_add_six_le [Finite D] (hM : M.IsPlanar) {H : Grap
   set A : Set D := M.edgeOf ⁻¹' E(H)
   have hlink (d : D) (hd : d ∈ A) : H.IsLink (M.edgeOf d) (M.vertexOf d) (M.vertexOf (M.α d)) :=
     (hH.isLink_iff hd).2 (M.isLink_edgeOf d)
-  have hloop (d : D) (hd : d ∈ A) : M.vertexOf (M.α d) ≠ M.vertexOf d := (hlink d hd).ne.symm
-  have hA : M.IsSimpleOn A := by
-    refine ⟨fun d hd ↦ by simpa [A] using hd, hloop, fun d hd d' hd' h h' ↦ ?_⟩
-    refine ((M.edgeOf_eq_edgeOf_iff.1 ((hlink d hd).eq (h ▸ h' ▸ hlink d' hd'))).resolve_right
-      fun he ↦ hloop d hd ?_).symm
-    rw [h, he]
+  have hA : M.IsSimpleOn A := ⟨fun d hd ↦ by simpa [A] using hd, (M.simple_iff_injOn hH).1 ‹_›⟩
   have hcard : A.ncard = 2 * E(H).ncard :=
     ncard_preimage_eq_two_mul_ncard (fun x y ↦ M.edgeOf_eq_edgeOf_iff.trans (by
       rw [eq_comm, eq_comm (a := y), M.α_involutive.eq_iff])) M.α_free
@@ -252,10 +247,7 @@ theorem IsPlanar.ncard_edgeSet_add_six_le [Finite D] (hM : M.IsPlanar) {H : Grap
   -- If at most two vertices are ends of edges of `H`, then `H` has at most two edges.
   have hprod : A.ncard ≤ ((M.vertexOf '' A) ×ˢ (M.vertexOf '' A)).ncard :=
     ncard_le_ncard_of_injOn (fun d ↦ (M.vertexOf d, M.vertexOf (M.α d)))
-      (fun d hd ↦ ⟨mem_image_of_mem _ hd, mem_image_of_mem _ (hA.α_mem d hd)⟩)
-      fun d hd d' hd' h ↦ by
-        rw [Prod.mk.injEq] at h
-        exact hA.eq_of_vertexOf_eq d hd d' hd' h.1 h.2
+      (fun d hd ↦ ⟨mem_image_of_mem _ hd, mem_image_of_mem _ (hA.α_mem d hd)⟩) hA.injOn
   rw [ncard_prod] at hprod
   have h2 : (M.vertexOf '' A).ncard ≤ 2 := by omega
   have := Nat.mul_le_mul h2 h2

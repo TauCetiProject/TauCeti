@@ -291,7 +291,7 @@ end Finite
 @[simp]
 theorem simple_multigraph_transport_iff :
     (M.transport e).multigraph.Simple ↔ M.multigraph.Simple := by
-  simp only [simple_multigraph_iff, e.symm.forall_congr_left, vertexOf_transport_eq_iff, ne_eq]
+  simp only [simple_multigraph_iff, e.symm.forall_congr_left, vertexOf_transport_eq_iff]
   simp
 
 /-- The graph of a map is isomorphic to the graph of its transport along `e`, by the bijection of

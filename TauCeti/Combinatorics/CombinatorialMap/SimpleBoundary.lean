@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
 public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
@@ -17,8 +18,8 @@ A face of a combinatorial map has a *simple boundary* when its darts start at pa
 vertices, so that the boundary walk of the face visits no vertex twice. A *triangulation of the
 `m`-gon with simple boundary* is a map with a distinguished face, the *hole*, which has degree `m`
 and a simple boundary, all of whose other faces have degree `3`. It is rooted at a dart `r` of the
-hole. Loops and multiple edges are allowed. The vertices that are not on the hole are the *inner*
-vertices.
+hole. Loops and multiple edges are allowed. The vertices and the edges that are not on the hole are
+the *inner* vertices and edges.
 
 By Euler's formula, the number `m` and the number `p` of inner vertices of a planar triangulation of
 the `m`-gon with simple boundary determine its numbers of cells: it has `m + p` vertices,
@@ -26,15 +27,24 @@ the `m`-gon with simple boundary determine its numbers of cells: it has `m + p` 
 and `(m, p) ≠ (1, 0)`, Krikun's formula counts the planar ones up to the relabellings of the darts
 that fix the root; its closed form is `TauCeti.krikunNumber p m`.
 
-The definitions do not require the map to be planar, or even connected, and the counts of edges and
-faces are false without this assumption.
+The definition of these triangulations does not require the map to be planar, or even connected, and
+the counts of edges and faces are false without this assumption.
+
+A *simple triangulation* is a planar map without loops and multiple edges, all of whose faces are
+triangles. It is rooted at a dart `r`, and the face of `r` is the *outer face*. The three vertices
+and the three edges on its boundary are the *outer* vertices and edges, and the others are the
+*inner* ones.
 
 ## Main definitions
 
 * `TauCeti.CombinatorialMap.boundaryVertices`: the set of vertices on the boundary of a face.
 * `TauCeti.CombinatorialMap.HasSimpleBoundary`: the darts of a face start at distinct vertices.
+* `TauCeti.CombinatorialMap.innerGraph`: the graph of the edges that are not on the boundary of the
+  face of a dart.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation`: the triangulations of the `m`-gon with
   simple boundary, rooted at a dart of the hole.
+* `TauCeti.CombinatorialMap.IsSimpleTriangulation`: the simple triangulations, rooted at a dart of
+  the outer face.
 
 ## Main statements
 
@@ -56,14 +66,23 @@ faces are false without this assumption.
   `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_mirror_iff`: the face of `r` in the mirror
   image has a simple boundary, or is the hole of such a triangulation, if and only if this holds for
   the face of the opposite dart `α r` in the map.
+* `TauCeti.CombinatorialMap.isSimpleTriangulation_iff_forall_faceDegree_eq`: the simple
+  triangulations are the planar maps without loops and multiple edges all of whose faces have degree
+  `3`.
+* `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three`,
+  `TauCeti.CombinatorialMap.IsSimpleTriangulation.ncard_edgeSet_innerGraph`: the number of inner
+  edges.
 
 ## References
 
+* É. Fusy, *Planar maps: bijections and applications*, AEC summer school, 2018, lecture IV,
+  pp. 21–22 (the inner edges of a simple triangulation).
 * M. Krikun, *Explicit enumeration of triangulations with multiple boundaries*, Electron. J.
   Combin. 14 (2007), R61, §1.
 -/
 
 open Function Set
+open scoped Graph
 
 public section
 
@@ -247,6 +266,47 @@ theorem hasSimpleBoundary_transport_faceOf_iff {D' : Type*} (e : D ≃ D') {d : 
   refine e.symm.forall_congr fun x ↦ e.symm.forall_congr fun y ↦ ?_
   rw [EmbeddingLike.apply_eq_iff_eq]
 
+/-! ### The inner edges -/
+
+/-- The graph of the edges that are not on the boundary of the face of `r`, on all the vertices of
+the map. -/
+def innerGraph (r : D) : Graph M.Vertex M.Edge :=
+  M.multigraph.restrict (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf r}))ᶜ
+
+/-- The graph of the inner edges is the graph of the map without the edges on the boundary of the
+face of `r`. -/
+theorem innerGraph_def (r : D) :
+    M.innerGraph r = M.multigraph.restrict (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf r}))ᶜ := (rfl)
+
+/-- The graph of the inner edges is a subgraph of the graph of the map. -/
+theorem innerGraph_le (r : D) : M.innerGraph r ≤ M.multigraph :=
+  Graph.restrict_le
+
+/-- The graph of the inner edges has every vertex of the map. -/
+@[simp]
+theorem vertexSet_innerGraph (r : D) : V(M.innerGraph r) = univ := by
+  rw [innerGraph_def, Graph.vertexSet_restrict, vertexSet_multigraph]
+
+/-- The inner edges are the edges that are not on the boundary of the face of `r`. -/
+theorem edgeSet_innerGraph (r : D) :
+    E(M.innerGraph r) = (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf r}))ᶜ := by
+  rw [innerGraph_def, Graph.edgeSet_restrict, edgeSet_multigraph, univ_inter]
+
+/-- The edge of a dart is an inner edge iff neither this dart nor the opposite dart lies in the face
+of `r`. -/
+@[simp]
+theorem edgeOf_mem_edgeSet_innerGraph_iff {r d : D} :
+    M.edgeOf d ∈ E(M.innerGraph r) ↔
+      M.faceOf d ≠ M.faceOf r ∧ M.faceOf (M.α d) ≠ M.faceOf r := by
+  rw [edgeSet_innerGraph, mem_compl_iff, mem_image]
+  simp only [mem_preimage, mem_singleton_iff, eq_comm (b := M.edgeOf d), edgeOf_eq_edgeOf_iff]
+  grind
+
+/-- The graph of the inner edges depends only on the face of `r`. -/
+theorem innerGraph_congr {r r' : D} (h : M.faceOf r = M.faceOf r') :
+    M.innerGraph r = M.innerGraph r' := by
+  rw [innerGraph_def, innerGraph_def, h]
+
 /-! ### Triangulations of a polygon -/
 
 /-- The *triangulations of the `m`-gon with simple boundary*, rooted at a dart `r` of the hole: the
@@ -346,6 +406,76 @@ theorem nonempty_compl_boundaryVertices (h : M.IsSimpleBoundaryTriangulation r 1
   exact nonempty_of_ncard_ne_zero (by omega)
 
 end IsSimpleBoundaryTriangulation
+
+/-- **The number of inner edges of a triangulation of a polygon.** A planar triangulation of the
+`m`-gon with simple boundary and `p` inner vertices has `m + 3 p - 3` inner edges, if `m ≠ 2`. The
+single edge is a triangulation of the `2`-gon and has no inner edge. -/
+theorem IsSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three [Finite D]
+    (h : M.IsSimpleBoundaryTriangulation r m) (hM : M.IsPlanar) (hm : m ≠ 2) :
+    E(M.innerGraph r).ncard + 3 = m + 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
+  have hE := h.edgeCount_add_three hM
+  have hB := h.hasSimpleBoundary.ncard_image_edgeOf (h.faceDegree_root ▸ hm)
+  have hc := ncard_add_ncard_compl (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf r}))
+  rw [← edgeSet_innerGraph, natCard_edge, hB, h.faceDegree_root] at hc
+  omega
+
+/-! ### Simple triangulations -/
+
+variable (M r) in
+/-- A *simple triangulation*, rooted at a dart `r` of its outer face: a planar map without loops and
+multiple edges, all of whose faces are triangles, and whose outer face has three different vertices.
+The outer face is the face of `r`. The condition on its vertices follows from the other ones, see
+`isSimpleTriangulation_iff_forall_faceDegree_eq`. -/
+@[mk_iff]
+structure IsSimpleTriangulation [Finite D] : Prop where
+  /-- The map is planar. -/
+  isPlanar : M.IsPlanar
+  /-- The map has no loops and no multiple edges. -/
+  simple : M.multigraph.Simple
+  /-- All the faces are triangles, and the outer face has three different vertices. -/
+  isSimpleBoundaryTriangulation : M.IsSimpleBoundaryTriangulation r 3
+
+/-- A planar map without loops and multiple edges is a simple triangulation iff all its faces have
+degree `3`. The outer face then has three different vertices because there are no loops. -/
+theorem isSimpleTriangulation_iff_forall_faceDegree_eq [Finite D] :
+    M.IsSimpleTriangulation r ↔
+      M.IsPlanar ∧ M.multigraph.Simple ∧ ∀ d, M.faceDegree d = 3 := by
+  refine ⟨fun h ↦ ⟨h.isPlanar, h.simple, fun d ↦ ?_⟩, fun ⟨hM, hs, h⟩ ↦
+    ⟨hM, hs, h r, fun d _ ↦ h d, hasSimpleBoundary_faceOf_of_faceDegree_eq_three (h r)⟩⟩
+  have hT := h.isSimpleBoundaryTriangulation
+  by_cases hd : M.faceOf d = M.faceOf r
+  · exact (M.faceDegree_eq_of_faceOf_eq hd).trans hT.faceDegree_root
+  · exact hT.faceDegree_eq_three d hd
+
+variable (M) in
+/-- A simple triangulation can be rooted at any dart. -/
+theorem isSimpleTriangulation_congr [Finite D] (r r' : D) :
+    M.IsSimpleTriangulation r ↔ M.IsSimpleTriangulation r' := by
+  simp only [isSimpleTriangulation_iff_forall_faceDegree_eq]
+
+variable (M r) in
+/-- The mirror image rooted at `r` is a simple triangulation iff the map rooted at the opposite dart
+`α r` is one. -/
+@[simp]
+theorem isSimpleTriangulation_mirror_iff [Finite D] :
+    M.mirror.IsSimpleTriangulation r ↔ M.IsSimpleTriangulation (M.α r) := by
+  simp only [isSimpleTriangulation_iff, isPlanar_mirror_iff, simple_multigraph_mirror_iff,
+    isSimpleBoundaryTriangulation_mirror_iff]
+
+variable (M) in
+/-- The transported map rooted at `r` is a simple triangulation iff the map rooted at the preimage
+of `r` is one. -/
+@[simp]
+theorem isSimpleTriangulation_transport_iff [Finite D] {D' : Type*} [Finite D'] (e : D ≃ D')
+    {r : D'} : (M.transport e).IsSimpleTriangulation r ↔ M.IsSimpleTriangulation (e.symm r) := by
+  simp only [isSimpleTriangulation_iff, isPlanar_transport_iff, simple_multigraph_transport_iff,
+    isSimpleBoundaryTriangulation_transport_iff]
+
+/-- A simple triangulation has three times as many inner edges as inner vertices. -/
+theorem IsSimpleTriangulation.ncard_edgeSet_innerGraph [Finite D] (h : M.IsSimpleTriangulation r) :
+    E(M.innerGraph r).ncard = 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
+  have := h.isSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three h.isPlanar (by decide)
+  omega
 
 end CombinatorialMap
 

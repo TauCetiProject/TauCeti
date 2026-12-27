@@ -33,10 +33,9 @@ theorem isSimpleTriangulation_triangle : triangle.IsSimpleTriangulation 0 :=
 
 /-- The triangle has no inner edge. -/
 theorem edgeSet_innerGraph_triangle : E(triangle.innerGraph 0) = ∅ := by
-  have hE := triangle.two_mul_edgeCount
+  have hE := edgeCount_fin (n := 3) triangle
   have hp := isSimpleBoundaryTriangulation_triangle.edgeCount_add_three isPlanar_triangle
   have h := isSimpleTriangulation_triangle.ncard_edgeSet_innerGraph
-  rw [Nat.card_fin] at hE
   exact (Set.ncard_eq_zero).1 (by omega)
 
 -- The empty orientation is the only 3-orientation of the triangle.
@@ -65,7 +64,7 @@ theorem isPlanar_tetrahedron : tetrahedron.IsPlanar := by
 /-- The tetrahedron is a simple triangulation. -/
 theorem isSimpleTriangulation_tetrahedron : tetrahedron.IsSimpleTriangulation 0 := by
   refine ⟨isPlanar_tetrahedron, ?_, ?_⟩
-  · simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff, ne_eq]
+  · simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff]
     rw [tetrahedron, ofFacePerm_σ, ofFacePerm_α]
     decide +kernel
   · rw [isSimpleBoundaryTriangulation_iff_sameCycle, tetrahedron, ofFacePerm_σ, facePerm_ofFacePerm]
@@ -74,10 +73,9 @@ theorem isSimpleTriangulation_tetrahedron : tetrahedron.IsSimpleTriangulation 0 
 /-- The only inner vertex of the tetrahedron is the vertex `D` of the dart `7`. -/
 theorem compl_boundaryVertices_tetrahedron :
     (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ = {tetrahedron.vertexOf 7} := by
-  have hE := tetrahedron.two_mul_edgeCount
+  have hE := edgeCount_fin (n := 6) tetrahedron
   have hp := isSimpleTriangulation_tetrahedron.isSimpleBoundaryTriangulation.edgeCount_add_three
     isPlanar_tetrahedron
-  rw [Nat.card_fin] at hE
   obtain ⟨v, hv⟩ := Set.ncard_eq_one.1 (by omega :
     (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ.ncard = 1)
   have h7 : tetrahedron.vertexOf 7 ∈ (tetrahedron.boundaryVertices (tetrahedron.faceOf 0))ᶜ := by

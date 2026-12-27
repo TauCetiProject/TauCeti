@@ -91,7 +91,7 @@ theorem isPlanar_triangle : triangle.IsPlanar := by
 
 /-- The triangle has no loops and no multiple edges. -/
 theorem simple_multigraph_triangle : triangle.multigraph.Simple := by
-  simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff, ne_eq]
+  simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff]
   rw [triangle, ofFacePerm_σ, ofFacePerm_α]
   decide +kernel
 

@@ -266,7 +266,7 @@ end Finite
 /-- The mirror image has no loops and no multiple edges iff the map has none. -/
 @[simp]
 theorem simple_multigraph_mirror_iff : M.mirror.multigraph.Simple ↔ M.multigraph.Simple := by
-  simp only [simple_multigraph_iff, mirror_α, ne_eq, vertexOf_mirror_eq_iff]
+  simp only [simple_multigraph_iff, mirror_α, vertexOf_mirror_eq_iff]
 
 /-- The graph of a map is isomorphic to the graph of its mirror image, by the bijection of the
 vertices that keeps the vertex of every dart. -/

@@ -65,7 +65,8 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph, and
-  `TauCeti.CombinatorialMap.simple_multigraph_iff` says when it has no loops and multiple edges.
+  `TauCeti.CombinatorialMap.simple_multigraph_iff` says when it has no loops and multiple edges;
+  `TauCeti.CombinatorialMap.simple_iff_injOn` is the version for its subgraphs.
 * `TauCeti.CombinatorialMap.isLink_edgeOf_facePerm`,
   `TauCeti.CombinatorialMap.chain_periodicOrbit_facePerm`: the edge of `d` links the vertex of `d`
   to the vertex of `φ d`, so for a finite face the periodic orbit of `d` under `φ` is the boundary
@@ -536,23 +537,40 @@ theorem isLoopAt_edgeOf_iff (d : D) :
   ⟨fun h ↦ (M.isLink_edgeOf d).right_unique h,
     fun h ↦ by simpa only [Graph.IsLoopAt, h] using M.isLink_edgeOf d⟩
 
-/-- The multigraph of a map is simple iff no edge is a loop and two darts with the same start vertex
-and the same end vertex are equal. -/
-theorem simple_multigraph_iff :
-    M.multigraph.Simple ↔ (∀ d, M.vertexOf (M.α d) ≠ M.vertexOf d) ∧
-      ∀ d d', M.vertexOf d = M.vertexOf d' → M.vertexOf (M.α d) = M.vertexOf (M.α d') → d = d' := by
-  refine ⟨fun h ↦ ?_, fun ⟨hloop, hpar⟩ ↦ { not_isLoopAt := ?_, eq_of_isLink := ?_ }⟩
-  · have hloop (d : D) : M.vertexOf (M.α d) ≠ M.vertexOf d := (M.isLink_edgeOf d).ne.symm
-    refine ⟨hloop, fun d d' hd hd' ↦ ?_⟩
-    have hlink := M.isLink_edgeOf d'
-    rw [← hd, ← hd'] at hlink
-    refine ((M.edgeOf_eq_edgeOf_iff.1 ((M.isLink_edgeOf d).eq hlink)).resolve_right ?_).symm
+/-- A subgraph of the multigraph of a map is simple iff the darts of its edges are determined by
+their start vertex and their end vertex. This excludes loops, because the two darts of a loop have
+the same start vertex and the same end vertex. -/
+theorem simple_iff_injOn {H : Graph M.Vertex M.Edge} (hH : H ≤ M.multigraph) :
+    H.Simple ↔
+      Set.InjOn (fun d ↦ (M.vertexOf d, M.vertexOf (M.α d))) (M.edgeOf ⁻¹' H.edgeSet) := by
+  refine ⟨fun h d hd d' hd' hdd' ↦ ?_, fun h ↦ { not_isLoopAt := ?_, eq_of_isLink := ?_ }⟩
+  · obtain ⟨hv, hv'⟩ := Prod.mk.inj hdd'
+    have hlink := (hH.isLink_iff hd).2 (M.isLink_edgeOf d)
+    have hlink' := (hH.isLink_iff hd').2 (M.isLink_edgeOf d')
+    rw [← hv, ← hv'] at hlink'
+    refine ((M.edgeOf_eq_edgeOf_iff.1 (hlink.eq hlink')).resolve_right ?_).symm
     rintro rfl
-    exact hloop d hd.symm
-  · rintro _ _ ⟨d, rfl, rfl, hd⟩
-    exact hloop d hd
-  · rintro _ _ _ _ ⟨d, rfl, rfl, rfl⟩ ⟨d', rfl, hd, hd'⟩
-    rw [hpar d d' hd.symm hd'.symm]
+    exact hlink.ne hv
+  · intro e x he
+    rw [← Graph.isLink_self_iff] at he
+    obtain ⟨d, rfl, hd, hd'⟩ := M.multigraph_isLink_iff.1 (he.mono hH)
+    have hα : M.edgeOf (M.α d) = M.edgeOf d := M.edgeOf_eq_edgeOf_iff.2 (by simp)
+    refine M.α_free d (h ?_ he.edge_mem ?_)
+    · rw [Set.mem_preimage, hα]
+      exact he.edge_mem
+    · simp [hd, hd']
+  · intro e f x y he hf
+    obtain ⟨d, rfl, hd, hd'⟩ := M.multigraph_isLink_iff.1 (he.mono hH)
+    obtain ⟨d', rfl, hv, hv'⟩ := M.multigraph_isLink_iff.1 (hf.mono hH)
+    rw [h he.edge_mem hf.edge_mem (by simp [hd, hd', hv, hv'])]
+
+/-- The multigraph of a map is simple iff two darts with the same start vertex and the same end
+vertex are equal. This excludes loops, see `TauCeti.CombinatorialMap.simple_iff_injOn`, which is the
+version for subgraphs. -/
+theorem simple_multigraph_iff :
+    M.multigraph.Simple ↔
+      ∀ d d', M.vertexOf d = M.vertexOf d' → M.vertexOf (M.α d) = M.vertexOf (M.α d') → d = d' := by
+  simp [M.simple_iff_injOn le_rfl, Set.InjOn]
 
 /-- The edge of a dart `d` links the vertex of `d` to the vertex of the next dart `φ d` of its
 face. -/

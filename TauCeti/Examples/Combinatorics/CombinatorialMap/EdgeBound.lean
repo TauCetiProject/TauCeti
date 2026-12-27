@@ -33,11 +33,10 @@ example {D : Type*} [Finite D] (M : CombinatorialMap D) [M.multigraph.Simple]
 example : singleEdge.IsPlanar ∧ singleEdge.multigraph.Simple ∧
     3 * singleEdge.vertexCount < singleEdge.edgeCount + 6 := by
   refine ⟨isPlanar_singleEdge, ?_, ?_⟩
-  · simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff, ne_eq]
+  · simp only [simple_multigraph_iff, vertexOf_eq_vertexOf_iff]
     decide +kernel
-  · have hE := singleEdge.two_mul_edgeCount
+  · have hE := edgeCount_fin (n := 1) singleEdge
     have hV := isPlanar_singleEdge.isConnected.vertexCount_le_edgeCount_add_one
-    rw [Nat.card_fin] at hE
     omega
 
 end TauCeti.Examples.EdgeBound
