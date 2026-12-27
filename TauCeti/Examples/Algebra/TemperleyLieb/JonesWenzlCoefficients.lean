@@ -17,7 +17,7 @@ import all TauCeti.Combinatorics.PlanarMatching.Category
 import all TauCeti.Combinatorics.PlanarMatching.Monoidal
 import all TauCeti.Combinatorics.PlanarMatching.Generator
 import all TauCeti.Combinatorics.PlanarMatching.InsertArc
-import all TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClosedFormula
+import all TauCeti.Combinatorics.PlanarMatching.ArcPositions
 
 /-!
 # Regression examples: the coefficients of the Jones–Wenzl projections
@@ -54,20 +54,8 @@ example :
       ofArcPositions 3 s = (TLDiagCat.e 3 1).diagram.matching).card = 1 := by
   decide +kernel
 
-/-- A diagram without circles is the image of its basis matching. -/
-private theorem diagBasis_eq_map {n : ℕ} {x : PlanarMatching (n + n)}
-    {f : TLDiagCat.of n ⟶ TLDiagCat.of n} (h : x = f.diagram.matching)
-    (hf : f.diagram.circles = 0) :
-    diagBasis (.of n) (.of n) x = (linearize R δ).map f := by
-  rw [linearize_map, hf, pow_zero, one_smul, h]
-
-/-- The basis morphism of the identity diagram is the identity. -/
-private theorem diagBasis_eq_id {n : ℕ} {x : PlanarMatching (n + n)} (h : x = nested n) :
-    diagBasis (R := R) (δ := δ) (.of n) (.of n) x = 𝟙 (TLCat.of n) :=
-  h ▸ (id_eq_diagBasis (.of n)).symm
-
 /-- The sequence of positions `0, a, b`. -/
-private def positions (a : Fin 2) (b : Fin 3) : (k : Fin 3) → Fin (k + 1)
+def positions (a : Fin 2) (b : Fin 3) : (k : Fin 3) → Fin (k + 1)
   | 0 => 0
   | 1 => a
   | 2 => b
@@ -86,27 +74,41 @@ private theorem jonesWenzlHom_three (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit
 
 open TemperleyLieb
 
-/-- `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)`, from the closed formula. -/
-theorem jonesWenzl_three_eq (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
+-- `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)`, from the closed formula.
+example (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
     jonesWenzl δ 3 =
       1 - (qInt R δ 2 * Ring.inverse (qInt R δ 3)) • (e δ 0 + e δ 1) +
         Ring.inverse (qInt R δ 3) • (e δ 0 * e δ 1 + e δ 1 * e δ 0) := by
+  have h₀₁ : diagBasis (.of 3) (.of 3) (ofArcPositions 3 (positions 0 1)) =
+      (TLAlg.e R δ (n := 3) 1).asHom ≫ (TLAlg.e R δ (n := 3) 0).asHom := by
+    have hc : glueMiddleCircles 3
+        ((TLDiagCat.e 3 1).diagram.matching.append (TLDiagCat.e 3 0).diagram.matching) = 0 := by
+      decide +kernel
+    have hx : ofArcPositions 3 (positions 0 1) = glueMiddle 3
+        ((TLDiagCat.e 3 1).diagram.matching.append (TLDiagCat.e 3 0).diagram.matching) := by
+      decide +kernel
+    rw [hx, TLAlg.asHom_e_eq_diagBasis, TLAlg.asHom_e_eq_diagBasis]
+    exact (diagBasis_comp_diagBasis_of_glueMiddleCircles_eq_zero hc).symm
+  have h₁₀ : diagBasis (.of 3) (.of 3) (ofArcPositions 3 (positions 1 0)) =
+      (TLAlg.e R δ (n := 3) 0).asHom ≫ (TLAlg.e R δ (n := 3) 1).asHom := by
+    have hc : glueMiddleCircles 3
+        ((TLDiagCat.e 3 0).diagram.matching.append (TLDiagCat.e 3 1).diagram.matching) = 0 := by
+      decide +kernel
+    have hx : ofArcPositions 3 (positions 1 0) = glueMiddle 3
+        ((TLDiagCat.e 3 0).diagram.matching.append (TLDiagCat.e 3 1).diagram.matching) := by
+      decide +kernel
+    rw [hx, TLAlg.asHom_e_eq_diagBasis, TLAlg.asHom_e_eq_diagBasis]
+    exact (diagBasis_comp_diagBasis_of_glueMiddleCircles_eq_zero hc).symm
   apply (presentedTLEquiv R δ 3).injective
   apply End.ext
   rw [presentedTLEquiv_apply, asHom_toTLAlg_jonesWenzl, jonesWenzlHom_three h₂ h₃]
   simp only [Fin.sum_univ_two, Fin.sum_univ_three]
-  rw [diagBasis_eq_map (x := ofArcPositions 3 (positions 0 0)) (f := TLDiagCat.e 3 0)
-      (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_map (x := ofArcPositions 3 (positions 0 1))
-      (f := TLDiagCat.e 3 1 ≫ TLDiagCat.e 3 0) (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_map (x := ofArcPositions 3 (positions 0 2)) (f := TLDiagCat.e 3 0)
-      (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_map (x := ofArcPositions 3 (positions 1 0))
-      (f := TLDiagCat.e 3 0 ≫ TLDiagCat.e 3 1) (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_map (x := ofArcPositions 3 (positions 1 1)) (f := TLDiagCat.e 3 1)
-      (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_id (x := ofArcPositions 3 (positions 1 2)) (by decide +kernel)]
-  simp only [Functor.map_comp, ← TLAlg.asHom_e]
+  rw [show ofArcPositions 3 (positions 0 0) = (TLDiagCat.e 3 0).diagram.matching by decide +kernel,
+    show ofArcPositions 3 (positions 0 2) = (TLDiagCat.e 3 0).diagram.matching by decide +kernel,
+    show ofArcPositions 3 (positions 1 1) = (TLDiagCat.e 3 1).diagram.matching by decide +kernel,
+    show ofArcPositions 3 (positions 1 2) = nested 3 by decide +kernel,
+    h₀₁, h₁₀, ← TLAlg.asHom_e_eq_diagBasis, ← TLAlg.asHom_e_eq_diagBasis]
+  refine (congrArg (fun f ↦ _ • (_ + (_ + _ + _ • f))) (id_eq_diagBasis (.of 3)).symm).trans ?_
   simp only [map_add, map_sub, map_smul, map_mul, map_one, presentedTLEquiv_apply, toTLAlg_e,
     End.add_asHom, End.sub_asHom, End.smul_asHom, End.mul_asHom, End.one_asHom]
   have h₂' := Ring.mul_inverse_cancel _ h₂
@@ -119,16 +121,15 @@ theorem jonesWenzl_three_eq (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R
   generalize qInt R δ 3 = w at *
   generalize Ring.inverse d = u at *
   generalize Ring.inverse w = v at *
-  generalize (TLAlg.e R δ (n := 3) 0).asHom ≫ (TLAlg.e R δ (n := 3) 1).asHom = p
-  generalize (TLAlg.e R δ (n := 3) 1).asHom ≫ (TLAlg.e R δ (n := 3) 0).asHom = q
-  generalize (TLAlg.e R δ (n := 3) 0).asHom = x
-  generalize (TLAlg.e R δ (n := 3) 1).asHom = y
+  set x := (TLAlg.e R δ (n := 3) 0).asHom
+  set y := (TLAlg.e R δ (n := 3) 1).asHom
   linear_combination (norm := module) (w * v) • h₂' • 𝟙 (TLCat.of 3 : TLCat R δ) +
     h₃' • 𝟙 (TLCat.of 3 : TLCat R δ) - (d * v) • h₂' • (x + y) - (u * v) • h₃₂ • x +
-    v • h₂' • (p + q)
+    v • h₂' • (x ≫ y + y ≫ x)
 
-/-- `f_2 = 1 - [2]⁻¹ e₁`, from the closed formula. -/
-theorem jonesWenzl_two_eq (h₂ : IsUnit (qInt R δ 2)) :
+-- `f_2 = 1 - [2]⁻¹ e₁`, from the closed formula. The library theorem
+-- `TauCeti.TemperleyLieb.jonesWenzl_two` is proved from the definition and needs no unit.
+example (h₂ : IsUnit (qInt R δ 2)) :
     jonesWenzl δ 2 = 1 - Ring.inverse (qInt R δ 2) • e δ 0 := by
   have h : ∀ k ∈ Finset.Icc 1 2, IsUnit (qInt R δ k) := by
     simpa [show Finset.Icc 1 2 = {1, 2} by decide] using qInt_two δ ▸ h₂
@@ -138,10 +139,12 @@ theorem jonesWenzl_two_eq (h₂ : IsUnit (qInt R δ 2)) :
   apply End.ext
   rw [presentedTLEquiv_apply, asHom_toTLAlg_jonesWenzl, jonesWenzlHom_eq_smul_sum h, hu]
   rw [Finset.sum_pair (by decide),
-    diagBasis_eq_map (x := ofArcPositions 2 (Fin.cons 0 fun _ => 0)) (f := TLDiagCat.e 2 0)
-      (by decide +kernel) (by decide +kernel),
-    diagBasis_eq_id (x := ofArcPositions 2 (Fin.cons 0 fun _ => 1)) (by decide +kernel)]
-  simp only [← TLAlg.asHom_e, map_sub, map_smul, map_one,
+    show ofArcPositions 2 (Fin.cons 0 fun _ => 0) = (TLDiagCat.e 2 0).diagram.matching by
+      decide +kernel,
+    show ofArcPositions 2 (Fin.cons 0 fun _ => 1) = nested 2 by decide +kernel,
+    ← TLAlg.asHom_e_eq_diagBasis]
+  refine (congrArg (fun f ↦ _ • (_ + _ • f)) (id_eq_diagBasis (.of 2)).symm).trans ?_
+  simp only [map_sub, map_smul, map_one,
     presentedTLEquiv_apply, toTLAlg_e, End.sub_asHom, End.smul_asHom, End.one_asHom,
     Fin.prod_univ_two]
   rw [qInt_two] at h₂ ⊢

@@ -6,26 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
-public import TauCeti.Combinatorics.PlanarMatching.InsertArc
+public import TauCeti.Combinatorics.PlanarMatching.ArcPositions
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
 
 /-!
 # The closed formula for the coefficients of the Jones–Wenzl projections
 
-Every planar matching of `n + n` points, that is, every diagram on `n` strands, is built from the
-empty matching by inserting arcs, for `k = 0, …, n - 1` in turn, at a position `s k ≤ k`
-(`TauCeti.PlanarMatching.ofArcPositions`). Read backwards, `s` lists the positions at which arcs are
-removed from the diagram until nothing is left. A diagram can have several such sequences: on three
-strands the generator `e₁` has two.
+Every diagram on `n` strands is built from the empty matching by inserting arcs, for
+`k = 0, …, n - 1` in turn, at a position `s k ≤ k` (`TauCeti.PlanarMatching.ofArcPositions`). A
+diagram can have several such sequences: on three strands the generator `e₁` has two.
 
 The coefficient of a diagram in the Jones–Wenzl projection `f_n` is `1 / [n]!` times the sum, over
 the sequences `s` that build the diagram, of the products of the `(-1)^(k - s k) [s k + 1]`
 (`TauCeti.TLCat.coeff_jonesWenzlHom`). This is Proposition 5.1 of Morrison, and follows from the
 recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ` by splitting off the last position.
-
-## Main definitions
-
-* `TauCeti.PlanarMatching.ofArcPositions n s`: the matching built by inserting arcs at `s`.
 
 ## Main results
 
@@ -47,43 +41,6 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
-
-namespace PlanarMatching
-
-/-- The planar matching of `n + n` points built from the empty matching by inserting, for
-`k = 0, …, n - 1` in turn, an arc at the position `s k ≤ k`. -/
-def ofArcPositions : (n : ℕ) → ((k : Fin n) → Fin (k + 1)) → PlanarMatching (n + n)
-  | 0, _ => nested 0
-  | n + 1, s =>
-    ((ofArcPositions n fun k => s k.castSucc).insertArc ⟨s (Fin.last n), by
-      have := (s (Fin.last n)).isLt; simp only [Fin.val_last] at this; omega⟩).cast
-      (Nat.add_add_add_comm n n 1 1)
-
-@[simp]
-theorem ofArcPositions_zero (s : (k : Fin 0) → Fin (k + 1)) :
-    ofArcPositions 0 s = nested 0 := (rfl)
-
-/-- The last arc of `ofArcPositions (n + 1) s` is inserted at the position `s (Fin.last n)`. -/
-theorem ofArcPositions_succ {n : ℕ} (s : (k : Fin (n + 1)) → Fin (k + 1)) :
-    ofArcPositions (n + 1) s =
-      ((ofArcPositions n fun k => s k.castSucc).insertArc ⟨s (Fin.last n), by
-        have := (s (Fin.last n)).isLt; simp only [Fin.val_last] at this; omega⟩).cast
-        (Nat.add_add_add_comm n n 1 1) := (rfl)
-
-/-- **Removing the last arc**: `y` is built from the positions `s` exactly when it joins the points
-`i` and `i + 1` for the last position `i`, and removing that arc leaves the matching built from
-the other positions. -/
-theorem ofArcPositions_succ_eq_iff {n : ℕ} {s : (k : Fin (n + 1)) → Fin (k + 1)}
-    {y : PlanarMatching (n + 1 + (n + 1))} :
-    ofArcPositions (n + 1) s = y ↔
-      (y.val.val ⟨s (Fin.last n), by omega⟩ : ℕ) = s (Fin.last n) + 1 ∧
-        ofArcPositions n (fun k => s k.castSucc) =
-          (y.cast (Nat.add_add_add_comm n 1 n 1)).contract ⟨s (Fin.last n), by
-            have := (s (Fin.last n)).isLt; simp only [Fin.val_last] at this; omega⟩ := by
-  rw [ofArcPositions_succ, ← Equiv.eq_symm_apply, cast_symm, insertArc_eq_iff, Fin.ext_iff,
-    Fin.castSucc_mk, coe_cast_val_apply_mk, Fin.val_succ, eq_comm (b := ofArcPositions n _)]
-
-end PlanarMatching
 
 namespace TLCat
 
@@ -138,11 +95,7 @@ theorem coeff_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
           ∏ k : Fin n, (-1) ^ (k - s k : ℕ) * qInt R δ (s k + 1) := by
   have hinv : ∏ k : Fin n, Ring.inverse (qInt R δ (k + 1)) =
       Ring.inverse (∏ k : Fin n, qInt R δ (k + 1)) := by
-    have hunit : IsUnit (∏ k : Fin n, qInt R δ (k + 1)) :=
-      IsUnit.prod_univ_iff.2 fun k => h _ (by simp)
-    refine hunit.mul_left_cancel ?_
-    rw [Ring.mul_inverse_cancel _ hunit, ← Finset.prod_mul_distrib]
-    exact Finset.prod_eq_one fun k _ => Ring.mul_inverse_cancel _ (h _ (by simp))
+    simp only [← MonoidWithZero.inverse_apply, map_prod]
   rw [coeff_jonesWenzlHom_aux h, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [Finset.prod_mul_distrib, hinv, mul_comm]
