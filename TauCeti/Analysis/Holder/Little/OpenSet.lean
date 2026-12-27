@@ -38,6 +38,8 @@ derivative field of `Df` is that of `f` with its last variable separated.
 ## Main declarations
 
 * `TauCeti.CkHolderSpaceOn.littleHolder k α Ω F`: the little Hölder space `h^{k,α}(Ω)`.
+* `TauCeti.CkHolderSpaceOn.mem_littleHolder_zero_iff`: `h^{0,α}(Ω)` consists of the little
+  `α`-Hölder elements of `C^{0,α}(Ω)`.
 * `TauCeti.CkHolderSpaceOn.isClosed_littleHolder`: it is closed in the `C^{k,α}(Ω)` norm.
 * `TauCeti.CkHolderSpaceOn.mem_littleHolder_of_memHolder`: a `k`-th derivative field that is
   Hölder of a larger exponent is little `α`-Hölder.
@@ -91,6 +93,16 @@ theorem mem_littleHolder_iff {f : CkHolderSpaceOn k α Ω F} :
       MemLittleHolder α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) := by
   rw [littleHolder, Submodule.mem_comap, ContinuousLinearMap.coe_coe, iteratedFDerivHolderL_apply,
     HolderSpace.mem_littleHolder_iff, coe_iteratedFDerivHolder]
+
+/-- An element of `C^{0,α}(Ω)` lies in `h^{0,α}(Ω)` exactly when it is little `α`-Hölder on `Ω`. -/
+theorem mem_littleHolder_zero_iff {f : CkHolderSpaceOn 0 α Ω F} :
+    f ∈ littleHolder 0 α Ω F ↔ MemLittleHolder α (f : Ω → F) := by
+  have h (x y : Ω) : dist (f.iteratedFDeriv (Fin.last 0) x) (f.iteratedFDeriv (Fin.last 0) y) =
+      dist (f x) (f y) := by
+    rw [← f.iteratedFDeriv_extend, ← f.iteratedFDeriv_extend, ← f.extend_apply, ← f.extend_apply]
+    simp only [Fin.val_last, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
+      LinearIsometryEquiv.dist_map]
+  simp only [mem_littleHolder_iff, memLittleHolder_iff, h]
 
 /-- **The little Hölder space `h^{k,α}(Ω)` is closed** in the `C^{k,α}(Ω)` norm. -/
 theorem isClosed_littleHolder :

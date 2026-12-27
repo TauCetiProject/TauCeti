@@ -31,6 +31,9 @@ this is surjective stability for relative `K₁`
 ## Main definitions
 
 * `TauCeti.idealAlgebraicK1.mkGL`: the class map `GLₙ(A, I) →* K₁(A, I)`.
+* `TauCeti.idealAlgebraicK1.liftGL`: the homomorphism on `K₁(A, I)` induced by homomorphisms on
+  `GLₙ(A, I)`, for `n ≥ m`, that are compatible with stabilization and invariant under conjugation
+  by elementary matrices.
 * `TauCeti.specialIdealAlgebraicK1.mkSL`: the class map `SLₙ(A, I) →* SK₁(A, I)`.
 
 ## Main results
@@ -38,10 +41,14 @@ this is surjective stability for relative `K₁`
 * `TauCeti.idealAlgebraicK1.coe_det_mkGL`: the relative determinant of the class of a matrix.
 * `TauCeti.idealAlgebraicK1.mkGL_eq_one_iff`, `TauCeti.specialIdealAlgebraicK1.mkSL_eq_one_iff`:
   a class is trivial exactly when the matrix is stably relative elementary.
+* `TauCeti.idealAlgebraicK1.hom_ext_mkGL`: a homomorphism on `K₁(A, I)` is determined by its
+  values at the classes of matrices.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_conjNormal`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_extendSLKer_castLEEmb`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_transvectionKer`: the class map on `SLₙ(A, I)` is
   invariant under conjugation by `SLₙ(A)` and under stabilization, and kills transvections.
+* `TauCeti.specialIdealAlgebraicK1.commutator_le_map_ker_mkSL`: the kernel of the class map on
+  `SLₙ(A, I)` contains `⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.idealAlgebraicK1.mkGL_surjective`, `TauCeti.specialIdealAlgebraicK1.mkSL_surjective`:
   the class maps are surjective in size at least the stable range.
 
@@ -138,6 +145,158 @@ theorem mkGL_surjective {s : ℕ} (hA : HasStableRangeLE A s) (hs : s ≤ n) :
   have ⟨u, hu, hx⟩ := exists_mk_of_eq_of_hasStableRangeLE hA hs x
   ⟨⟨u, of_mem_congruenceSubgroup_toTwoSided_iff.1 hu⟩, by rw [mkGL_apply, hx]⟩
 
+/-! ### Homomorphisms on `K₁(A, I)` from finite ranks -/
+
+section LiftGL
+
+variable {I : Ideal A} {m : ℕ} {C : Type*}
+
+/-- Two homomorphisms on `K₁(A, I)` are equal as soon as they agree on the classes of the matrices
+of `GLₙ(A, I)` for `n ≥ m`. -/
+theorem hom_ext_mkGL [Monoid C] {φ ψ : idealAlgebraicK1 I.toTwoSided →* C}
+    (h : ∀ k x, φ (mkGL (m + k) I x) = ψ (mkGL (m + k) I x)) : φ = ψ := by
+  refine MonoidHom.ext fun x ↦ ?_
+  obtain ⟨n, u, hu, rfl⟩ := exists_mk_of x
+  have hu' : stabilizeGL A (Nat.le_add_left n m) u ∈
+      (GeneralLinearGroup.map (n := Fin (m + n)) (Ideal.Quotient.mk I)).ker :=
+    of_mem_congruenceSubgroup_toTwoSided_iff.1 (by rwa [of_stabilizeGL])
+  have := h n ⟨_, hu'⟩
+  simpa only [mkGL_apply, of_stabilizeGL] using this
+
+variable [Group C]
+  (κ : ∀ k, (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker →* C)
+  (hstab : ∀ k (x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker)
+    (x' : (GeneralLinearGroup.map (n := Fin (m + (k + 1))) (Ideal.Quotient.mk I)).ker),
+      (x' : GL (Fin (m + (k + 1))) A) = stabilizeGL A (Nat.le_succ (m + k)) x →
+        κ (k + 1) x' = κ k x)
+  (hconj : ∀ k, ∀ e ∈ TauCeti.elementarySubgroup (Fin (m + k)) A,
+    ∀ x x' : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker,
+      (x' : GL (Fin (m + k)) A) = e * x * e⁻¹ → κ k x' = κ k x)
+
+include hstab in
+/-- The family is compatible with stabilization over several ranks. -/
+private theorem eq_of_coe_eq_stabilizeGL {k l : ℕ} (hkl : k ≤ l)
+    (x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker)
+    (x' : (GeneralLinearGroup.map (n := Fin (m + l)) (Ideal.Quotient.mk I)).ker)
+    (h : (x' : GL (Fin (m + l)) A) = stabilizeGL A (Nat.add_le_add_left hkl m) x) :
+    κ l x' = κ k x := by
+  induction l, hkl using Nat.le_induction with
+  | base => exact congrArg _ (Subtype.ext (by simpa using h))
+  | succ l hkl ih =>
+    have hy : stabilizeGL A (Nat.add_le_add_left hkl m) x ∈
+        (GeneralLinearGroup.map (n := Fin (m + l)) (Ideal.Quotient.mk I)).ker := by
+      rw [← of_mem_congruenceSubgroup_toTwoSided_iff, of_stabilizeGL,
+        of_mem_congruenceSubgroup_toTwoSided_iff]
+      exact x.property
+    rw [← ih ⟨_, hy⟩ rfl]
+    exact hstab l _ _ (by rw [h, stabilizeGL_stabilizeGL])
+
+/-- A matrix of `GL_∞(A, I)` comes from `GL_{m+k}(A, I)` for every large `k`. -/
+private theorem exists_of_coe_eq (g : congruenceSubgroup I.toTwoSided) :
+    ∃ N, ∀ k, N ≤ k → ∃ x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker,
+      of A (m + k) x = g := by
+  obtain ⟨n, u, hu⟩ := exists_of (g : StableGeneralLinearGroup A)
+  refine ⟨n, fun k hk ↦ ⟨⟨stabilizeGL A (hk.trans (Nat.le_add_left k m)) u, ?_⟩, ?_⟩⟩
+  · rw [← of_mem_congruenceSubgroup_toTwoSided_iff, of_stabilizeGL, hu]
+    exact g.property
+  · rw [of_stabilizeGL, hu]
+
+include hstab in
+/-- Matrices with the same image in `GL_∞(A)` have the same value. -/
+private theorem eq_of_of_eq {k l : ℕ}
+    {x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker}
+    {y : (GeneralLinearGroup.map (n := Fin (m + l)) (Ideal.Quotient.mk I)).ker}
+    (h : of A (m + k) x = of A (m + l) y) : κ k x = κ l y := by
+  obtain ⟨N, hN⟩ := exists_of_coe_eq (m := m) (I := I)
+    ⟨of A (m + k) x, of_mem_congruenceSubgroup_toTwoSided_iff.2 x.property⟩
+  obtain ⟨z, hz⟩ := hN (max N (max k l)) (le_max_left _ _)
+  rw [← eq_of_coe_eq_stabilizeGL κ hstab ((le_max_left k l).trans (le_max_right N _)) x z
+      (of_injective _ (by rw [hz, of_stabilizeGL])),
+    ← eq_of_coe_eq_stabilizeGL κ hstab ((le_max_right k l).trans (le_max_right N _)) y z
+      (of_injective _ (by rw [hz, of_stabilizeGL]; exact h))]
+
+/-- The homomorphism on `GL_∞(A, I)` given by a family compatible with stabilization. -/
+private def stableLift : congruenceSubgroup I.toTwoSided →* C :=
+  have h (g : congruenceSubgroup I.toTwoSided) := (exists_of_coe_eq (m := m) g).choose_spec _ le_rfl
+  MonoidHom.mk' (fun g ↦ κ _ (h g).choose) fun g g' ↦ by
+    obtain ⟨x, hx⟩ := (exists_of_coe_eq (m := m) g).choose_spec _ (le_max_left _
+      (exists_of_coe_eq (m := m) g').choose)
+    obtain ⟨y, hy⟩ := (exists_of_coe_eq (m := m) g').choose_spec _ (le_max_right
+      (exists_of_coe_eq (m := m) g).choose _)
+    rw [eq_of_of_eq κ hstab ((h g).choose_spec.trans hx.symm),
+      eq_of_of_eq κ hstab ((h g').choose_spec.trans hy.symm), ← map_mul]
+    exact eq_of_of_eq κ hstab ((h (g * g')).choose_spec.trans (by simp [hx, hy]))
+
+/-- The homomorphism on `GL_∞(A, I)` is computed in any rank. -/
+private theorem stableLift_eq {k : ℕ} (g : congruenceSubgroup I.toTwoSided)
+    (x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker)
+    (h : of A (m + k) x = g) : stableLift κ hstab g = κ k x :=
+  eq_of_of_eq κ hstab
+    (((exists_of_coe_eq (m := m) g).choose_spec _ le_rfl).choose_spec.trans h.symm)
+
+include hconj in
+/-- The homomorphism on `GL_∞(A, I)` kills `E_∞(A, I)`. -/
+private theorem stableLift_eq_one (g : congruenceSubgroup I.toTwoSided)
+    (hg : (g : StableGeneralLinearGroup A) ∈ relativeElementarySubgroup I.toTwoSided) :
+    stableLift κ hstab g = 1 := by
+  -- the matrices of the kernel, as a subgroup of `E_∞(A)`, are normal in `E_∞(A)`
+  let K : Subgroup (StableGeneralLinearGroup.elementarySubgroup A) :=
+    ((stableLift κ hstab).ker.map (Subgroup.subtype _)).comap (Subgroup.subtype _)
+  have hK : K.Normal := ⟨fun x hx e ↦ by
+    obtain ⟨g, hg, hgx⟩ := hx
+    obtain ⟨n, u, hu, hue⟩ := mem_elementarySubgroup_iff.1 e.property
+    obtain ⟨N, hN⟩ := exists_of_coe_eq (m := m) g
+    obtain ⟨y, hy⟩ := hN (max N n) (le_max_left _ _)
+    set v := stabilizeGL A ((le_max_right N n).trans (Nat.le_add_left _ m)) u
+    have hv : v ∈ TauCeti.elementarySubgroup (Fin (m + max N n)) A :=
+      map_stabilizeGL_elementarySubgroup_le _ (Subgroup.mem_map_of_mem _ hu)
+    rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at hgx
+    refine ⟨MulAut.conjNormal (e : StableGeneralLinearGroup A) g, ?_, by simp [hgx]⟩
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, stableLift_eq κ hstab _
+      ⟨v * (y : GL (Fin (m + max N n)) A) * v⁻¹, (MonoidHom.normal_ker _).conj_mem _ y.property v⟩
+        (by simp [v, hy, hue, of_stabilizeGL]), hconj _ v hv y _ rfl,
+      ← stableLift_eq κ hstab g y hy]
+    exact hg⟩
+  rw [relativeElementarySubgroup_eq_map_normalClosure] at hg
+  obtain ⟨x, hx, hxg⟩ := hg
+  have hle := Subgroup.normalClosure_le_normal (N := K)
+      (s := (StableGeneralLinearGroup.elementarySubgroup A).subtype ⁻¹'
+        {g | ∃ p, ∃ a ∈ I.toTwoSided, stableTransvection p a = g}) fun y hy ↦ by
+    obtain ⟨p, a, ha, hp⟩ := hy
+    have ha' : a ∈ I := Ideal.mem_toTwoSided.1 ha
+    set N := p.val.1 + p.val.2 + 3
+    have hi : p.val.1 < m + N := by omega
+    have hj : p.val.2 < m + N := by omega
+    have hij : (⟨p.val.1, hi⟩ : Fin (m + N)) ≠ ⟨p.val.2, hj⟩ := fun h ↦
+      p.property (congrArg Fin.val h)
+    set t : (GeneralLinearGroup.map (n := Fin (m + N)) (Ideal.Quotient.mk I)).ker :=
+      ⟨transvectionUnit hij a, transvectionUnit_mem_ker_map_quotientMk hij ha'⟩
+    have ht : of A (m + N) t = y := by
+      rw [← stableTransvection_eq_of p a hi hj, hp, Subgroup.subtype_apply]
+    refine ⟨⟨_, of_mem_congruenceSubgroup_toTwoSided_iff.2 t.property⟩, ?_, ht⟩
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, stableLift_eq κ hstab _ t rfl]
+    exact map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (by simp; omega) (hconj N) hij t
+      rfl
+  obtain ⟨g', hg', hgg'⟩ := hle hx
+  rwa [show g = g' from Subtype.ext (hxg.symm.trans hgg'.symm)]
+
+/-- **The universal property of `K₁(A, I)`** in terms of finite ranks: homomorphisms
+`κ_k : GL_{m+k}(A, I) → C`, for all `k`, that are compatible with stabilization and invariant under
+conjugation by elementary matrices induce a homomorphism `K₁(A, I) → C`. The value at the class of
+a matrix is `TauCeti.idealAlgebraicK1.liftGL_mkGL`. -/
+def liftGL : idealAlgebraicK1 I.toTwoSided →* C :=
+  lift (stableLift κ hstab) (stableLift_eq_one κ hstab hconj)
+
+/-- The homomorphism induced on `K₁(A, I)` takes the value `κ_k x` at the class of
+`x ∈ GL_{m+k}(A, I)`. -/
+@[simp]
+theorem liftGL_mkGL {k : ℕ}
+    (x : (GeneralLinearGroup.map (n := Fin (m + k)) (Ideal.Quotient.mk I)).ker) :
+    liftGL κ hstab hconj (mkGL (m + k) I x) = κ k x := by
+  rw [mkGL_apply, liftGL, lift_mk, stableLift_eq κ hstab _ x rfl]
+
+end LiftGL
+
 end idealAlgebraicK1
 
 /-! ### The class map on `SLₙ(A, I)` -/
@@ -179,6 +338,17 @@ theorem mkSL_conjNormal (x : SpecialLinearGroup (Fin n) A)
   rw [coe_mkSL, coe_mkSL]
   exact (congrArg _ (Subtype.ext (by simp))).trans
     (idealAlgebraicK1.mkGL_conjNormal (SpecialLinearGroup.toGL x) _)
+
+variable (n I) in
+/-- The commutators of matrices of `SLₙ(A)` with matrices of `SLₙ(A, I)` have trivial class in
+`SK₁(A, I)`. -/
+theorem commutator_le_map_ker_mkSL :
+    ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
+      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ ≤
+        (mkSL n I).ker.map (Subgroup.subtype _) :=
+  Subgroup.commutator_le.2 fun x _ g hg ↦
+    ⟨MulAut.conjNormal x ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, by simp [MonoidHom.mem_ker],
+      by simp [commutatorElement_def]⟩
 
 /-- **Compatibility with stabilization**: a matrix of `SLₘ(A, I)` and its extension by the identity
 in `SLₙ(A, I)` have the same class. -/

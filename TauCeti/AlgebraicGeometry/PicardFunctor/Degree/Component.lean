@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.PicZero
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Pullback
@@ -585,8 +585,7 @@ theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_of_
     {T : (Over S)ᵒᵖ} {D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T}
     (hD : D ∈ (relativeEffectiveCartierDegreeSubfunctor f d).obj T) :
     (relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T
-        (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-          D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹) ∈
+        (divisorBundleClass f D)) ∈
       (relativePicardDegreeFppfSubfunctor f d).obj T :=
   (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff f _).2
     fun _ _ _ ξ ↦ by simpa using relativePicardFiberDegree_abelMap_app_of_mem f ξ hD

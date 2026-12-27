@@ -510,8 +510,9 @@ theorem commutator_elementarySubgroup_relativeElementarySubgroup :
       (Subgroup.map_le_iff_le_comap.2 fun _ ↦ of_mem_elementarySubgroup)
       (Subgroup.map_le_iff_le_comap.2 fun _ ↦ of_mem_relativeElementarySubgroup))) h
 
-/-- **Relative Whitehead lemma** (Weibel III.2.1). The relative elementary subgroup `E_∞(R, I)` is
-the commutator subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. -/
+/-- **Relative Whitehead lemma.** The relative elementary subgroup `E_∞(R, I)` is the commutator
+subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. Weibel III.2.1 states the weaker inclusion
+`⁅GL_∞(R, I), GL_∞(R, I)⁆ ≤ E_∞(R, I)`. -/
 theorem commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup :
     ⁅congruenceSubgroup I, ⊤⁆ = relativeElementarySubgroup I := by
   refine le_antisymm (Subgroup.commutator_le.2 fun g hg h _ ↦
@@ -519,7 +520,7 @@ theorem commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup :
   rw [← commutator_elementarySubgroup_relativeElementarySubgroup, Subgroup.commutator_comm]
   exact Subgroup.commutator_mono relativeElementarySubgroup_le_congruenceSubgroup le_top
 
-/-- The commutator subgroup of `GL_∞(R, I)` lies in `E_∞(R, I)`. -/
+/-- The commutator subgroup of `GL_∞(R, I)` lies in `E_∞(R, I)` (Weibel III.2.1). -/
 theorem commutator_congruenceSubgroup_le_relativeElementarySubgroup :
     ⁅congruenceSubgroup I, congruenceSubgroup I⁆ ≤ relativeElementarySubgroup I :=
   (Subgroup.commutator_mono le_rfl le_top).trans

@@ -52,6 +52,8 @@ for a discrete group it is an isomorphism (`TauCeti.RepresentationTheory.Smooth.
 
 ## Main definitions
 
+* `TauCeti.SmoothRep.centerActionHom`: the action of the smooth centre on a smooth representation
+  `V`, as a homomorphism of `A`-algebras to `End_A(V)`.
 * `TauCeti.SmoothCenter A G`: the centre of the category `SmoothRep A G`, a commutative
   `A`-algebra.
 * `TauCeti.SmoothCenter.scalar`: the `A`-algebra homomorphism sending `z` to the scalar by which
@@ -454,5 +456,46 @@ lemma ext_of_ofMulAction_quotient_isCompact [NonarchimedeanGroup G] [WeaklyLocal
 end Compact
 
 end SmoothCenter
+
+namespace SmoothRep
+
+variable {A G}
+
+/-- The action of the smooth centre `Z(G, A)` on a smooth representation `V`, as a homomorphism of
+`A`-algebras to the `A`-linear endomorphisms of `V`. -/
+noncomputable def centerActionHom (V : SmoothRep.{w} A G) :
+    SmoothCenter.{w} A G →ₐ[A] Module.End A V.obj :=
+  let F := (isSmoothProperty.{w} A G).ι ⋙ forget₂ (Rep.{w} A G) (ModuleCat.{w} A)
+  AlgHom.comp { (ModuleCat.endRingEquiv (F.obj V)).toRingHom with commutes' _ := rfl }
+    ((F.mapEndAlgHom A V).comp (CatCenter.appAlgHom A V))
+
+/-- The action of a central element `z` on `V` is the component of `z` at `V`. -/
+@[simp]
+theorem centerActionHom_apply (V : SmoothRep.{w} A G) (z : SmoothCenter.{w} A G) (x : V.obj) :
+    V.centerActionHom z x = (z.app V).hom.hom x := by
+  let F := (isSmoothProperty.{w} A G).ι ⋙ forget₂ (Rep.{w} A G) (ModuleCat.{w} A)
+  have h := F.mapEndAlgHom_asHom A V (CatCenter.appAlgHom A V z)
+  rw [CatCenter.appAlgHom_asHom] at h
+  exact congr(ModuleCat.Hom.hom $h x)
+
+/-- A central element that vanishes on `V` vanishes on every subrepresentation of `V`. -/
+theorem centerActionHom_eq_zero_of_injective {W V : SmoothRep.{w} A G} (f : W ⟶ V)
+    (hf : Function.Injective f.hom.hom) (z : SmoothCenter.{w} A G)
+    (hz : V.centerActionHom z = 0) : W.centerActionHom z = 0 := by
+  ext x
+  refine hf ?_
+  rw [centerActionHom_apply, ← SmoothCenter.naturality_apply, ← centerActionHom_apply, hz]
+  simp
+
+/-- A central element that vanishes on `V` vanishes on every quotient of `V`. -/
+theorem centerActionHom_eq_zero_of_surjective {V Q : SmoothRep.{w} A G} (f : V ⟶ Q)
+    (hf : Function.Surjective f.hom.hom) (z : SmoothCenter.{w} A G)
+    (hz : V.centerActionHom z = 0) : Q.centerActionHom z = 0 := by
+  ext y
+  obtain ⟨x, rfl⟩ := hf y
+  rw [centerActionHom_apply, SmoothCenter.naturality_apply, ← centerActionHom_apply, hz]
+  simp
+
+end SmoothRep
 
 end TauCeti

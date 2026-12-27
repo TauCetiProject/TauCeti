@@ -24,8 +24,9 @@ Let a compact Lie group `G` act smoothly on a closed manifold `M` and on a compl
 Hermitian metric. The equivariant spectral theory of elliptic operators on `E` (invariant
 fractional powers, change of order at constant equivariant index) needs a `G`-invariant smooth
 positive density on `M` and a positive elliptic operator on `Γ(E)` which is formally self-adjoint
-for that density and commutes with `G`. This file shows that such a pair always exists, so that no
-invariant metric or connection has to be assumed.
+for that density, commutes with `G` and has a scalar principal symbol, so that composing with its
+powers changes the symbol of an operator only by a positive factor. This file shows that such a pair
+always exists, so that no invariant metric or connection has to be assumed.
 
 The density is the Riemannian volume of a `G`-invariant metric on `M`
 (`TauCeti.of_forall_riemannianBundle_inner_mfderiv`), and the operator is the rough Laplacian
@@ -40,7 +41,7 @@ namespace `TauCeti.LinearBundleAction`). Since `N` is nonnegative, `1 + N` is st
 
 * `TauCeti.LinearBundleAction.exists_measurePreserving_smul_and_isSectionClassicalElliptic_two`:
   the existence of an invariant smooth positive density and an equivariant, formally self-adjoint,
-  nonnegative elliptic operator of order `2`.
+  nonnegative elliptic operator of order `2` whose principal symbol is a positive scalar.
 
 ## References
 
@@ -73,9 +74,10 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 on a smooth complex vector bundle `E` of finite rank over a closed manifold `M`, by fibrewise
 complex-linear maps `Φ` preserving a Hermitian metric whose real part is a smooth Riemannian
 metric. Then there are a finite `G`-invariant measure `μ` on `M` with a smooth positive density and
-an elliptic differential operator `N` of order `2` on the smooth sections of `E` which is formally
-self-adjoint and nonnegative for `μ` and commutes with the action of `G`: if `v = g • u`, that is
-`v y = Φ g y (u (g⁻¹ • y))`, then `N v = g • N u`. -/
+an elliptic differential operator `N` of order `2` on the smooth sections of `E` whose principal
+symbol is a positive scalar at nonzero covectors, which is formally self-adjoint and nonnegative
+for `μ` and commutes with the action of `G`: if `v = g • u`, that is `v y = Φ g y (u (g⁻¹ • y))`,
+then `N v = g • N u`. -/
 theorem exists_measurePreserving_smul_and_isSectionClassicalElliptic_two
     (Φ : LinearBundleAction ℂ V E G)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -91,6 +93,9 @@ theorem exists_measurePreserving_smul_and_isSectionClassicalElliptic_two
         N ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ 2 ∧
         IsSectionClassicalElliptic 2 N ∧
+        (∃ w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ,
+          (∀ x ξ, ξ ≠ 0 → 0 < w x ξ) ∧
+            ∀ x ξ, sectionClassicalPrincipalSymbol 2 N x ξ = (w x ξ : ℂ) • LinearMap.id) ∧
         (∀ u v, ∫ x, ⟪N u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, N v x⟫_ℂ ∂μ) ∧
         (∀ u, 0 ≤ RCLike.re (∫ x, ⟪N u x, u x⟫_ℂ ∂μ)) ∧
         ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
@@ -129,6 +134,8 @@ theorem exists_measurePreserving_smul_and_isSectionClassicalElliptic_two
       (CovariantDerivative.leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ,
     cov.complexSmoothRoughLaplacian_mem_differentialOperators_two _ hJ,
     cov.isSectionClassicalElliptic_complexSmoothRoughLaplacian _ hJ,
+    ⟨fun _ ξ ↦ ‖ξ‖ ^ 2, fun _ ξ hξ ↦ pow_pos ((norm_pos_iff (a := ξ)).2 hξ) 2,
+      cov.sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian _ hJ⟩,
     cov.integral_inner_complexSmoothRoughLaplacian_left_eq_right hJ hE hmet,
     cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hmet, fun g u v huv y ↦ ?_⟩
   refine cov.complexSmoothRoughLaplacian_smul_section hJ (fun k z ↦ (Φ k z : _ →L[ℂ] _))

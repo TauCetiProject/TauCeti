@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity
@@ -47,6 +49,8 @@ their additive homomorphisms to `ZMod n`.
 * `HasEnoughRootsOfUnity.two_of_two_lt`: above level two, enough roots of unity for the exponent
   of `(ℤ/n)ˣ` include the square roots of unity.
 * `HasEnoughRootsOfUnity.neZero_two_of_two_lt`: hence `2 ≠ 0` in such a domain.
+* `HasEnoughRootsOfUnity.exists_orderOf_eq_forall_exists_pow_val`: with enough `n`-th roots of
+  unity, `μ_n` has a generator `g` of order `n` and every element is `g ^ k.val`, `k : ZMod n`.
 * `IsPrimitiveRoot.natCard_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` containing a primitive `k`-th
   root has `k` elements.
 * `IsPrimitiveRoot.finite_rootsOfUnity_of_isCyclic`: a cyclic `μ_k` with a primitive `k`-th root is
@@ -55,6 +59,8 @@ their additive homomorphisms to `ZMod n`.
   cyclic.
 * `IsPrimitiveRoot.mem_zmultiples_ofMul_of_isCyclic`: the same generation statement in
   `Additive (μ_k)`.
+* `IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`: if `μ_k` is cyclic and `ζ` is a primitive `k`-th
+  root of unity, then every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`.
 * `IsPrimitiveRoot.mem_zpowers_rootsOfUnity`: the same generation statement for a primitive root
   that is given as an element of `μ_k`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity`: `ℤ/k ≃+ Additive (μ_k)`, given a primitive `k`-th root
@@ -102,7 +108,8 @@ The remaining declarations of this file — `natCard_rootsOfUnity_of_isCyclic`,
 `zpowers_eq_of_isCyclic`, `finite_rootsOfUnity_of_isCyclic`, `mem_zpowers_rootsOfUnity`, the map
 `rootsOfUnityToRatAddCircle` to `ℚ/ℤ` with its lemmas, the `ZMod k`-module structure on `μ_k`
 written additively, the roots of unity of `Multiplicative (ZMod n)`, the square roots of unity
-attached to `(ℤ/n)ˣ` and the primitive roots modulo `n` — have no counterpart in that source.
+attached to `(ℤ/n)ˣ`, the generator of `μ_n` with exponents in `ZMod n` and the primitive roots
+modulo `n` — have no counterpart in that source.
 -/
 
 public section
@@ -183,6 +190,17 @@ theorem neZero_two_of_two_lt (R : Type*) [CommRing R] [IsDomain R]
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot R 2
   exact_mod_cast hζ.neZero'
 
+/-- With enough `n`-th roots of unity, `μ_n` has a generator `g` of order `n`, and every element
+of `μ_n` is `g ^ k.val` for some `k : ZMod n`. -/
+theorem exists_orderOf_eq_forall_exists_pow_val (M : Type*) [CommMonoid M] (n : ℕ) [NeZero n]
+    [HasEnoughRootsOfUnity M n] :
+    ∃ g : rootsOfUnity n M, orderOf g = n ∧ ∀ x, ∃ k : ZMod n, g ^ k.val = x := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := rootsOfUnity n M)
+  have hord : orderOf g = n := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg, natCard_rootsOfUnity]
+  exact ⟨g, hord, fun x ↦ TauCeti.exists_pow_val_eq_of_mem_zpowers
+    (orderOf_dvd_iff_pow_eq_one.1 hord.dvd) (hg x)⟩
+
 end HasEnoughRootsOfUnity
 
 namespace IsPrimitiveRoot
@@ -227,6 +245,19 @@ theorem mem_zmultiples_ofMul_of_isCyclic (h : IsPrimitiveRoot ζ k)
     (IsPrimitiveRoot.mem_zpowers_rootsOfUnity (ζ := ⟨ζ, h.mem_rootsOfUnity⟩)
       (coe_submonoidClass_iff.1 h) x.toMul)
   exact AddSubgroup.mem_zmultiples_iff.2 ⟨i, congrArg Additive.ofMul hi⟩
+
+open scoped TensorProduct in
+/-- If `ζ` is a primitive `k`-th root of unity and `μ_k` is cyclic (as it is over a domain), then
+every element of `μ_k ⊗ N` is of the form `ζ ⊗ a`. -/
+theorem exists_toRootsOfUnity_tmul_eq {ζ : M} (hζ : IsPrimitiveRoot ζ k) {N : Type*}
+    [AddCommGroup N] (t : Additive (rootsOfUnity k M) ⊗[ℤ] N) :
+    ∃ a : N, .ofMul hζ.toRootsOfUnity ⊗ₜ a = t := by
+  have h : IsPrimitiveRoot (hζ.toRootsOfUnity : Mˣ) k :=
+    coe_units_iff.1 (by rwa [val_toRootsOfUnity_coe])
+  have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
+    (Submodule.span_singleton_eq_top_iff _ _).2 fun ξ ↦
+      AddSubgroup.mem_zmultiples_iff.1 (h.mem_zmultiples_ofMul_of_isCyclic ξ)
+  exact (TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t).imp fun _ ↦ .symm
 
 /-- **`ℤ/k` is the group of `k`-th roots of unity**, written additively, once a primitive `k`-th
 root of unity is chosen and `μ_k` is cyclic (as it is over a domain): that root then generates

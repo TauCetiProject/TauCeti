@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.Basic.ENNReal.Real
 
 /-!
@@ -48,6 +49,8 @@ also takes the value `0` of the empty suprema at the times `s ≥ t` into accoun
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue`: the Stieltjes measure of a
+  path with `A_⊥ ≥ 0` gives mass at most `A_{τ-}` to `(⊥, τ)`.
 * `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
   path is at most `c` plus its largest jump.
 * `Monotone.ofReal_sub_iSup_ofReal_le`: the jump of the positive part of a nondecreasing real path
@@ -184,5 +187,21 @@ theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0
       add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
 
 end HittingTime
+
+section Stieltjes
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {A : ι → Ω → ℝ} {ω : Ω}
+
+/-- If the path of `A` is nonnegative at `⊥`, its Stieltjes measure gives mass at most the left
+value `A_{τ-}` to the times strictly between `⊥` and `τ`. The path need not be monotone or
+right-continuous: its Stieltjes measure is `0` if it is not. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue (hA : 0 ≤ A ⊥ ω)
+    (τ : Ω → WithTop ι) :
+    stieltjesMeasureOfMono (A · ω) {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} ≤ leftValue A τ ω :=
+  (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le (A · ω) (τ ω)).trans <| iSup₂_le fun _ ht ↦
+    (ENNReal.ofReal_le_ofReal (sub_le_self _ hA)).trans (le_leftValue ht)
+
+end Stieltjes
 
 end TauCeti

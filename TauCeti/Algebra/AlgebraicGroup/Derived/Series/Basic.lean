@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # The scheme-theoretic derived series
@@ -87,10 +88,9 @@ into the original group. -/
 /-- The defining ideals increase along the derived series. -/
 theorem derivedSeriesDefiningIdeal_monotone : Monotone (derivedSeriesDefiningIdeal H) := by
   apply monotone_nat_of_le_succ
-  intro n x hx
-  rw [derivedSeriesDefiningIdeal_succ, HopfIdeal.mem_comapOfSurjective,
-    (mkQuotient_eq_zero_iff H _ x).mpr hx]
-  exact (derivedDefiningIdeal _).toIdeal.zero_mem
+  intro n
+  rw [derivedSeriesDefiningIdeal_succ]
+  exact le_comapOfSurjective_mkQuotient _
 
 /-- Once the derived series reaches the identity, every later term is the identity. -/
 theorem derivedSeriesDefiningIdeal_eq_augmentation_of_le {m n : ℕ} (hmn : m ≤ n)
