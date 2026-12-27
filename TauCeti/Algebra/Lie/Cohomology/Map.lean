@@ -103,6 +103,7 @@ theorem cochainMap_eq_compAlternatingMap (e : M →ₗ[R] M') (φ : L' →ₗ⁅
   (rfl)
 
 /-- `cochainMap` commutes with reindexing the arguments. -/
+@[simp]
 theorem cochainMap_domDomCongr (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {n m : ℕ} (σ : Fin n ≃ Fin m)
     (ω : L [⋀^Fin n]→ₗ[R] M) :
     cochainMap e φ m (ω.domDomCongr σ) = (cochainMap e φ n ω).domDomCongr σ := by
