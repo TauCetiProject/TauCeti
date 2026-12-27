@@ -224,8 +224,8 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
   by_cases hiso : ∃ e : V, e ≠ 0 ∧ Q e = 0
   · -- A hyperbolic pair: the complement is zero, and the second zero forces `ε = 1`.
     obtain ⟨e, he0, he⟩ := hiso
-    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
-      (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
+    have hrad := (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot
+    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hrad he0 he
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have : Subsingleton (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f})) :=
       Module.finrank_zero_iff (R := K).mp (by omega)
@@ -235,7 +235,7 @@ private theorem natCard_orthogonalGroup_of_finrank_eq_two (hQ : Q.polarBilin.Non
         Subsingleton.elim _ _)⟩, ⟨1⟩⟩
     have hZ2 : 1 < Nat.card {v : V // Q v = 0} :=
       Finite.one_lt_card_iff_nontrivial.mpr ⟨⟨0, map_zero Q⟩, ⟨e, he⟩, by simp [he0.symm]⟩
-    have h := natCard_orthogonalGroup_eq_mul hQ he hf hef
+    have h := natCard_orthogonalGroup_eq_mul hrad he hf hef
     rw [hdim, hO] at h
     zify [hZ2.le] at h hZ2
     rw [h, hZ]
@@ -291,10 +291,10 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin
     have := Finite.one_lt_card_iff_nontrivial.mp hZ2
     obtain ⟨⟨e, he⟩, he0⟩ := exists_ne (⟨0, map_zero Q⟩ : {v : V // Q v = 0})
     have he0 : e ≠ 0 := fun h ↦ he0 (Subtype.ext h)
-    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
-      (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
+    have hrad := (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot
+    obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hrad he0 he
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
-    have h := natCard_orthogonalGroup_eq_mul hQ he hf hef
+    have h := natCard_orthogonalGroup_eq_mul hrad he hf hef
     rw [hdim, show 2 * (m + 1) + 2 - 2 = 2 * m + 2 by omega] at h
     zify [hZ2.le] at h
     rw [h, hZ,

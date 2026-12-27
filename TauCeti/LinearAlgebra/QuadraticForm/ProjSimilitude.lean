@@ -212,7 +212,7 @@ variable {K n : Type*} [Field K] [CharP K 2] [Fintype n] [DecidableEq n]
 /-- **In characteristic two, a nonzero quadratic form has no nontrivial scalar isometries**:
 `Q (u v) = u² Q v` forces `u² = 1`, so `u = 1`. Hence the orthogonal group embeds in
 `PGL(n, K)`. -/
-theorem injective_mk_comp_orthogonalToGeneralLinear_of_charTwo (hQ : Q ≠ 0) :
+theorem mk_comp_orthogonalToGeneralLinear_injective_of_charTwo (hQ : Q ≠ 0) :
     Function.Injective (ProjGenLinGroup.mk.comp (orthogonalToGeneralLinear Q)) := by
   rw [injective_iff_map_eq_one]
   intro o ho
@@ -240,7 +240,7 @@ theorem natCard_projSimilitudeGroup_of_charTwo (hQ : Q ≠ 0) :
   rw [projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
     fun c ↦ isSquare_of_charTwo' (c : K), MonoidHom.projectiveImage_def]
   exact Nat.card_congr (MonoidHom.ofInjective
-    (injective_mk_comp_orthogonalToGeneralLinear_of_charTwo hQ)).toEquiv.symm
+    (mk_comp_orthogonalToGeneralLinear_injective_of_charTwo hQ)).toEquiv.symm
 
 end CharTwo
 

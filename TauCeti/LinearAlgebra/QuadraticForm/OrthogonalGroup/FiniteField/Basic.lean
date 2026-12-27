@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
-import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 
@@ -24,11 +23,12 @@ A hyperbolic pair of a quadratic form `Q` is a pair `e, f` of isotropic vectors 
 complement `W`. This file proves the orbit–stabilizer data of the action of `O(Q)` on hyperbolic
 pairs, which reduces the order of `O(Q)` over a finite field to that of `O(Q|W)`:
 
-* the stabilizer of `(e, f)` in `O(Q)` is `O(Q|W)`, over any field;
+* the stabilizer of `(e, f)` in `O(Q)` has as many elements as `O(Q|W)`, over any field
+  (each element of `O(Q|W)` extends uniquely by the identity on `span {e, f}`);
 * `O(Q)` acts transitively on hyperbolic pairs, over any field: any two complements `W` are
   isometric (`QuadraticForm.equivalent_restrict_orthogonal_span_pair`), and an isometry of
   complements extends to `V`;
-* over a finite field with `q` elements, if the polar form of `Q` is nondegenerate, there are
+* over a finite field with `q` elements, if the radical of `Q` is trivial, there are
   `(Z - 1) q ^ (dim V - 2)` hyperbolic pairs, where `Z` counts the zeros of `Q`.
 
 These hold in every characteristic. The resulting closed formula in characteristic two is
@@ -37,8 +37,8 @@ These hold in every characteristic. The resulting closed formula in characterist
 
 ## Main results
 
-* `TauCeti.QuadraticMap.natCard_stabilizer_hyperbolicPair`: the stabilizer of a hyperbolic pair is
-  the orthogonal group of its polar orthogonal complement.
+* `TauCeti.QuadraticMap.natCard_stabilizer_hyperbolicPair`: the stabilizer of a hyperbolic pair has
+  the same cardinality as the orthogonal group of its polar orthogonal complement.
 * `TauCeti.QuadraticMap.exists_orthogonalGroup_smul_eq_of_hyperbolicPair`: `O(Q)` acts
   transitively on hyperbolic pairs.
 * `TauCeti.QuadraticMap.natCard_hyperbolicPair`: the number of hyperbolic pairs.
@@ -248,22 +248,21 @@ variable {K V : Type*} [Field K] [Finite K] [AddCommGroup V] [Module K V] [Finit
   {Q : QuadraticForm K V}
 
 omit [Finite K] in
-/-- A nonzero isotropic vector of a space with nondegenerate polar form has exactly
+/-- A nonzero isotropic vector of a quadratic space with trivial radical has exactly
 `q ^ (dim V - 2)` partners `f` making `e, f` a hyperbolic pair. -/
-theorem natCard_isotropic_polar_eq_one (hQ : Q.polarBilin.Nondegenerate) {e : V} (he0 : e ≠ 0)
+theorem natCard_isotropic_polar_eq_one (hQ : Q.radical = ⊥) {e : V} (he0 : e ≠ 0)
     (he : Q e = 0) :
     Nat.card {f : V // Q f = 0 ∧ polar Q e f = 1} = Nat.card K ^ (finrank K V - 2) := by
-  obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot
-    (nondegenerate_of_nondegenerate_polarBilin hQ).radical_eq_bot he0 he
+  obtain ⟨f, hf, hef⟩ := exists_isotropic_polar_eq_one_of_radical_eq_bot hQ he0 he
   rw [← Nat.card_congr (partnerEquiv he hf hef), Module.natCard_eq_pow_finrank (K := K)]
   have := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
   congr 1
   omega
 
 /-- **The number of hyperbolic pairs.** In a space of dimension `n` over a field with `q`
-elements whose polar form is nondegenerate, the pairs `e, f` of isotropic vectors with
+elements on which `Q` has trivial radical, the pairs `e, f` of isotropic vectors with
 `polar Q e f = 1` number `(Z - 1) q ^ (n - 2)`, where `Z` is the number of zeros of `Q`. -/
-theorem natCard_hyperbolicPair (hQ : Q.polarBilin.Nondegenerate) :
+theorem natCard_hyperbolicPair (hQ : Q.radical = ⊥) :
     Nat.card {p : V × V // Q p.1 = 0 ∧ Q p.2 = 0 ∧ polar Q p.1 p.2 = 1} =
       (Nat.card {v : V // Q v = 0} - 1) * Nat.card K ^ (finrank K V - 2) := by
   classical
@@ -289,10 +288,10 @@ theorem natCard_hyperbolicPair (hQ : Q.polarBilin.Nondegenerate) :
   simp [and_comm]
 
 /-- **The orthogonal group in terms of a hyperbolic pair.** Over a finite field with `q`
-elements, let `Q` be a quadratic form with nondegenerate polar form on a space of dimension `n`,
-with `Z` zeros, and let `e, f` be a hyperbolic pair with polar orthogonal complement `W`. Then
+elements, let `Q` be a quadratic form with trivial radical on a space of dimension `n`, with `Z`
+zeros, and let `e, f` be a hyperbolic pair with polar orthogonal complement `W`. Then
 `#O(Q) = (Z - 1) q ^ (n - 2) #O(Q|W)`. -/
-theorem natCard_orthogonalGroup_eq_mul (hQ : Q.polarBilin.Nondegenerate) {e f : V}
+theorem natCard_orthogonalGroup_eq_mul (hQ : Q.radical = ⊥) {e f : V}
     (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) :
     Nat.card (orthogonalGroup Q) =
       (Nat.card {v : V // Q v = 0} - 1) * Nat.card K ^ (finrank K V - 2) *
