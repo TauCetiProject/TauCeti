@@ -36,10 +36,11 @@ expansion of `θ(n)` and the companion expansions and limits of the central expo
   equation and incomplete-Gamma identities (DLMF 8.11.14–8.11.15).
 * `TauCeti.isBigO_ramanujanTheta_sub` and `TauCeti.tendsto_ramanujanTheta_atTop`: Ramanujan's
   four-term expansion of `θ(n)` to `O(n^{-4})` and limit `θ(n) → 1 / 3` (DLMF 8.11.17).
-* `TauCeti.isBigO_exp_neg_mul_sum_range_succ_sub`, `TauCeti.isBigO_exp_neg_mul_sum_range_sub`,
-  `TauCeti.tendsto_exp_neg_mul_sum_range_atTop`, and
-  `TauCeti.tendsto_exp_neg_mul_sum_range_succ_atTop`: four-term expansions to `O(n^{-9/2})` and
-  limits `1 / 2` for the inclusive and strict central exponential partial sums (DLMF 8.11.16).
+* `TauCeti.isBigO_exp_neg_mul_sum_range_succ_sub` and
+  `TauCeti.isBigO_exp_neg_mul_sum_range_sub`: four-term expansions to `O(n^{-9/2})` for the
+  inclusive and strict central exponential partial sums (DLMF 8.11.16).
+* `TauCeti.tendsto_exp_neg_mul_sum_range_atTop`: the limit `1 / 2` of the strict partial sums. For
+  the inclusive ones see `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_self`.
 
 ## References
 
@@ -216,20 +217,6 @@ theorem tendsto_exp_neg_mul_sum_range_atTop :
   filter_upwards [eventually_ge_atTop 1] with n hn
   simp only [Function.comp_apply,
     regularizedGamma_natCast (Nat.one_le_iff_ne_zero.mp hn) (Nat.cast_nonneg n)]; ring
-
-/-- Limit `e^{-n} ∑_{k ≤ n} n^k / k! → 1 / 2` as `n → ∞`. -/
-theorem tendsto_exp_neg_mul_sum_range_succ_atTop :
-    Tendsto
-      (fun n : ℕ => Real.exp (-(n : ℝ)) * ∑ k ∈ Finset.range (n + 1), (n : ℝ) ^ k / (k ! : ℝ))
-      atTop (𝓝 (1 / 2)) := by
-  have h := ((tendsto_const_nhds (x := (1 : ℝ))).sub
-    tendsto_regularizedGamma_add_one_diag_atTop).comp tendsto_natCast_atTop_atTop
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by ring] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n _
-  have hcast : ((n : ℝ) + 1) = ((n + 1 : ℕ) : ℝ) := by push_cast; ring
-  simp only [Function.comp_apply, hcast,
-    regularizedGamma_natCast (Nat.succ_ne_zero n) (Nat.cast_nonneg n)]; ring
 
 end TauCeti
 

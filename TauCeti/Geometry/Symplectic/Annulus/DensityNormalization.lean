@@ -212,7 +212,7 @@ theorem stripDensityNormalization_congr {ρ' : ℝ × ℝ → ℝ}
 
 theorem continuous_stripColumnMean (hρ : ContinuousOn ρ (univ ×ˢ Icc 0 1)) :
     Continuous (stripColumnMean ρ) := by
-  obtain ⟨ρ', hρ', h⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc zero_le_one
+  obtain ⟨ρ', hρ', h⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc
   rw [← stripColumnMean_congr h]
   exact continuous_parametric_intervalIntegral_of_continuous' (f := fun x r ↦ ρ' (x, r)) hρ' 0 1
 
@@ -610,7 +610,7 @@ theorem mapsTo_stripDensityNormalization (hρ : ContinuousOn ρ (univ ×ˢ Icc 0
     (hpos : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < ρ (x, y)) :
     MapsTo (stripDensityNormalization ρ) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := by
   -- On the strip the normalization only reads `ρ` there, so `ρ` may be taken continuous.
-  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc zero_le_one
+  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc
   replace hpos x y (hy : y ∈ Icc (0 : ℝ) 1) : 0 < ρ' (x, y) := by
     rw [hρρ' ⟨mem_univ _, hy⟩]
     exact hpos x y hy
@@ -634,7 +634,7 @@ theorem bijOn_stripDensityNormalization (hρ : ContinuousOn ρ (univ ×ˢ Icc 0 
     (hpos : ∀ x, ∀ y ∈ Icc (0 : ℝ) 1, 0 < ρ (x, y)) :
     BijOn (stripDensityNormalization ρ) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := by
   -- On the strip the normalization only reads `ρ` there, so `ρ` may be taken continuous.
-  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc zero_le_one
+  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc
   refine BijOn.congr (f₁ := stripDensityNormalization ρ') ?_ (stripDensityNormalization_congr hρρ')
   replace hper x y (hy : y ∈ Icc (0 : ℝ) 1) : ρ' (x + 1, y) = ρ' (x, y) := by
     rw [hρρ' ⟨mem_univ _, hy⟩, hρρ' ⟨mem_univ _, hy⟩, hper x y hy]
@@ -671,7 +671,7 @@ theorem stripDensityNormalization_snd_mem_Ioo_iff (hρ : ContinuousOn ρ (univ �
     (stripDensityNormalization ρ p).2 ∈ Ioo (0 : ℝ) 1 ↔ p.2 ∈ Ioo (0 : ℝ) 1 := by
   obtain ⟨x, y⟩ := p
   -- On the strip the normalization only reads `ρ` there, so `ρ` may be taken continuous.
-  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc zero_le_one
+  obtain ⟨ρ', hc, hρρ'⟩ := hρ.exists_continuous_eqOn_univ_prod_Icc
   replace hpos x y (hy : y ∈ Icc (0 : ℝ) 1) : 0 < ρ' (x, y) := by
     rw [hρρ' ⟨mem_univ _, hy⟩]
     exact hpos x y hy

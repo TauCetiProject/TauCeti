@@ -91,8 +91,11 @@ instances of `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt
   space of a set of trees at a transverse tree.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_morseTree`: slice charts of a set of Morse
   trees, flattening it onto its tangent space, of dimension `ind a - ind b - ind c - ind d + 1`.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.exists_morseTreeSlice_fst_ne_zero_isManifold`:
-  the trees of nonzero length of a tree slice form a manifold of the expected dimension.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.exists_isSliceChart_morseTreeSlice_fst_ne_zero`
+  and
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.exists_morseTreeSlice_fst_ne_zero_isManifold`:
+  slice charts of the trees of nonzero length of a tree slice, which form a manifold of the expected
+  dimension.
 
 ## References
 
@@ -482,10 +485,10 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
 
-/-- The restriction step of `exists_chart_of_fst_ne_zero`: a slice chart onto `V` of a set `S`,
-restricted to an open set `O` on which `S` agrees with the trees of nonzero length, is a chart of
-the maximal atlas which flattens these trees onto `V`. -/
-private theorem exists_chart_of_restr {Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)}
+/-- The restriction step of `exists_isSliceChart_morseTreeSlice_fst_ne_zero`: a slice chart onto `V`
+of a set `S`, restricted to an open set `O` on which `S` agrees with the trees of nonzero length, is
+a slice chart of the maximal atlas for these trees, onto `V`. -/
+private theorem exists_isSliceChart_of_restr {Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)}
     {V : Submodule ℝ (ℝ × E)} {S O : Set (ℝ × M)}
     (hQ : Q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
     (hs : IsSliceChart Q (V : Set (ℝ × E)) S) (hO : IsOpen O) (hxQ : x ∈ Q.source) (hxO : x ∈ O)
@@ -495,28 +498,29 @@ private theorem exists_chart_of_restr {Q : OpenPartialHomeomorph (ℝ × M) (ℝ
       manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1) :
     ∃ (Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)) (V : Submodule ℝ (ℝ × E)), x ∈ Q.source ∧
       Q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
-      (∀ y ∈ Q.source,
-        y ∈ {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ↔ Q y ∈ V) ∧
+      IsSliceChart Q (V : Set (ℝ × E))
+        {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ∧
       Module.finrank ℝ V + manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r +
           manifoldMorseIndex 𝓘(ℝ, E) f₃ s =
         manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 := by
   refine ⟨Q.restr O, V, by rw [Q.restr_source' _ hO]; exact ⟨hxQ, hxO⟩,
-    restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hQ hO, fun y hy ↦ ?_,
-    hdim⟩
+    restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hQ hO,
+    isSliceChart_iff.2 fun y hy ↦ ?_, hdim⟩
   rw [Q.restr_source' _ hO] at hy
-  rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hy.1]
+  rw [OpenPartialHomeomorph.restr_apply, ← hs.mem_iff hy.1]
   exact hSO y hy.2
 
-/-- Near a tree `x` of nonzero length, a chart of the maximal atlas of `ℝ × M`, with source in the
-open half-space of lengths of the sign of `x.1`, flattens the trees of nonzero length onto a
-subspace of dimension `ind p - ind q - ind r - ind s + 1`. -/
-private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+/-- **Slice charts of the trees of nonzero length.** For Morse–Smale trees, with `f₀` Morse, near a
+tree `x` of nonzero length a chart of the maximal atlas of `ℝ × M` flattens the trees of nonzero
+length from `p` to `q`, `r` and `s` onto a subspace of dimension
+`ind p - ind q - ind r - ind s + 1`. -/
+theorem exists_isSliceChart_morseTreeSlice_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)
     (hx₀ : x.1 ≠ 0) :
     ∃ (Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)) (V : Submodule ℝ (ℝ × E)), x ∈ Q.source ∧
       Q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
-      (∀ y ∈ Q.source,
-        y ∈ {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ↔ Q y ∈ V) ∧
+      IsSliceChart Q (V : Set (ℝ × E))
+        {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ∧
       Module.finrank ℝ V + manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r +
           manifoldMorseIndex 𝓘(ℝ, E) f₃ s =
         manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 := by
@@ -527,7 +531,7 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
       (hY.contMDiff_flow_neg_fst.of_le (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_neg hx ht)
-    refine exists_chart_of_restr hQ hs (isOpen_Iio.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
+    refine exists_isSliceChart_of_restr hQ hs (isOpen_Iio.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
       (fun ⟨t, v⟩ hy ↦ ?_) (by omega)
     obtain ⟨ht' : t < 0, -⟩ := hy
     rw [mem_sep_iff, hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht'.le]
@@ -538,7 +542,7 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
       (hY'.contMDiff_flow_uncurry.of_le (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_pos hx ht)
-    refine exists_chart_of_restr hQ hs (isOpen_Ioi.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
+    refine exists_isSliceChart_of_restr hQ hs (isOpen_Ioi.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
       (fun ⟨t, v⟩ hy ↦ ?_) (by omega)
     obtain ⟨ht' : 0 < t, -⟩ := hy
     rw [mem_sep_iff, hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht'.le]
@@ -562,10 +566,10 @@ theorem exists_morseTreeSlice_fst_ne_zero_isManifold (h : IsMorseSmaleTree hX₀
           (Subtype.val : ↥{x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | x.1 ≠ 0} →
             ℝ × M) := by
   obtain ⟨x₀, hx₀, hx₀t⟩ := hne
-  obtain ⟨-, L, -, -, -, hL⟩ := h.exists_chart_of_fst_ne_zero hf₀ hx₀ hx₀t
+  obtain ⟨-, L, -, -, -, hL⟩ := h.exists_isSliceChart_morseTreeSlice_fst_ne_zero hf₀ hx₀ hx₀t
   refine ⟨L, hL, exists_isManifold_of_finrankSubspaceCharts (L := L) fun x hx ↦ ?_⟩
-  obtain ⟨Q, V, hxQ, hQ, hmem, hV⟩ := h.exists_chart_of_fst_ne_zero hf₀ hx.1 hx.2
-  refine ⟨Q, V, hxQ, fun w hw ↦ ?_, fun w hw ↦ ?_, hmem, by omega⟩
+  obtain ⟨Q, V, hxQ, hQ, hmem, hV⟩ := h.exists_isSliceChart_morseTreeSlice_fst_ne_zero hf₀ hx.1 hx.2
+  refine ⟨Q, V, hxQ, fun w hw ↦ ?_, fun w hw ↦ ?_, isSliceChart_iff.1 hmem, by omega⟩
   · have := contMDiffAt_of_mem_maximalAtlas hQ hw
     rwa [← modelWithCornersSelf_prod] at this
   · have := contMDiffAt_symm_of_mem_maximalAtlas hQ hw

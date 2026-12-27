@@ -74,13 +74,16 @@ end Nat
 
 namespace Int
 
-/-- **Splitting off an `n`-th power from a factor of an `n`-th power.** If `P * Q = y ^ n` with
-`n ≠ 0` and every prime dividing both `P` and `Q` lies in the finite set `S`, then
-`P = a * u ^ n` for some `a` dividing `(∏ p ∈ S, p) ^ (n - 1)`. For `S = ∅`, that is coprime `P`
+/-- **Splitting off an `n`-th power from a factor of an `n`-th power.** If `P * Q = y ^ n` and
+every prime dividing both `P` and `Q` lies in the finite set `S`, then `P = a * u ^ n` for some `a`
+dividing `(∏ p ∈ S, p) ^ (n - 1)`. For `S = ∅`, that is coprime `P`
 and `Q`, this says that `P` is an `n`-th power up to sign. -/
-theorem exists_dvd_and_eq_mul_pow_of_mul_eq_pow {n : ℕ} {S : Finset ℕ} {P Q y : ℤ} (hn : n ≠ 0)
+theorem exists_dvd_and_eq_mul_pow_of_mul_eq_pow {n : ℕ} {S : Finset ℕ} {P Q y : ℤ}
     (h : P * Q = y ^ n) (hS : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ P → (p : ℤ) ∣ Q → p ∈ S) :
     ∃ a u : ℤ, a ∣ (∏ p ∈ S, (p : ℤ)) ^ (n - 1) ∧ P = a * u ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `P` divides `y ^ 0 = 1`.
+    exact ⟨P, 1, by simpa using Dvd.intro Q h, by simp⟩
   have hfac : ∀ p ∉ S, n ∣ P.natAbs.factorization p := by
     intro p hpS
     by_contra hdvd

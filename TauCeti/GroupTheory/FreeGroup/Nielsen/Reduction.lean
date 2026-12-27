@@ -11,7 +11,7 @@ public import Mathlib.Data.List.Shortlex
 public import Mathlib.Order.GameAdd
 public import Mathlib.SetTheory.Cardinal.Order
 public import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
-public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Step
 import Mathlib.Algebra.Group.Pointwise.Set.SelfInv
 import TauCeti.Algebra.Group.Bool
 import TauCeti.Algebra.Group.Subgroup.Closure
@@ -61,15 +61,10 @@ Nielsen's theorem, deduced from Nielsen reduction, is in
 
 ## Main definitions
 
-* `TauCeti.FreeGroup.NielsenStep`: elementary Nielsen transformations of tuples.
 * `TauCeti.FreeGroup.IsNielsenReduced`: Nielsen-reduced tuples (conditions N0–N2).
 
 ## Main results
 
-* `TauCeti.FreeGroup.exists_mem_elementaryNielsenSubgroup_of_reflTransGen`: Nielsen
-  transformations compose `FreeGroup.lift t` with elementary Nielsen automorphisms.
-* `TauCeti.FreeGroup.NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv`,
-  `TauCeti.FreeGroup.NielsenStep.reflTransGen_update_mul_inv`: derived moves.
 * `TauCeti.FreeGroup.IsNielsenReduced.mk'`, `TauCeti.FreeGroup.IsNielsenReduced.of_subtype`:
   ways to prove that a tuple is Nielsen reduced.
 * `TauCeti.FreeGroup.IsNielsenReduced.two_mul_cancelLength_le`,
@@ -175,69 +170,9 @@ open _root_.FreeGroup
 
 variable {α ι : Type*}
 
-/-! ### Elementary Nielsen transformations of tuples -/
-
-section Steps
-
-variable [DecidableEq ι]
-
-/-- The **elementary Nielsen transformations** of a tuple `t : ι → FreeGroup α`: permuting the
-entries, inverting one entry, and replacing an entry `t i` by `t i * t j` for `j ≠ i`. -/
-inductive NielsenStep : (ι → FreeGroup α) → (ι → FreeGroup α) → Prop
-  /-- Permute the entries. -/
-  | perm (t : ι → FreeGroup α) (σ : Equiv.Perm ι) : NielsenStep t (t ∘ σ)
-  /-- Invert the entry `t i`. -/
-  | inv (t : ι → FreeGroup α) (i : ι) : NielsenStep t (Function.update t i (t i)⁻¹)
-  /-- Replace the entry `t i` by `t i * t j`. -/
-  | mul (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
-      NielsenStep t (Function.update t i (t i * t j))
-
-/-- An elementary Nielsen transformation composes `FreeGroup.lift` of the tuple with an
-elementary Nielsen automorphism. -/
-theorem NielsenStep.exists_mem_elementaryNielsenSubgroup {t t' : ι → FreeGroup α}
-    (h : NielsenStep t t') :
-    ∃ δ ∈ elementaryNielsenSubgroup ι, (lift t).comp δ.toMonoidHom = lift t' := by
-  cases h with
-  | perm σ => exact ⟨_, permAut_mem_elementaryNielsenSubgroup σ, lift_comp_permAut t σ⟩
-  | inv i => exact ⟨_, invertAut_mem_elementaryNielsenSubgroup i, lift_comp_invertAut t i⟩
-  | mul hij =>
-    exact ⟨_, nielsenMul_mem_elementaryNielsenSubgroup hij 1, by
-      simpa using lift_comp_nielsenMul t hij 1⟩
-
-/-- A finite sequence of elementary Nielsen transformations composes `FreeGroup.lift` of the
-tuple with an element of `elementaryNielsenSubgroup ι`. -/
-theorem exists_mem_elementaryNielsenSubgroup_of_reflTransGen {t t' : ι → FreeGroup α}
-    (h : Relation.ReflTransGen NielsenStep t t') :
-    ∃ δ ∈ elementaryNielsenSubgroup ι, (lift t).comp δ.toMonoidHom = lift t' := by
-  induction h with
-  | refl => exact ⟨1, one_mem _, by ext; simp⟩
-  | tail _ h ih =>
-    obtain ⟨δ, hδ, hδt⟩ := ih
-    obtain ⟨η, hη, hηt⟩ := h.exists_mem_elementaryNielsenSubgroup
-    refine ⟨δ * η, mul_mem hδ hη, ?_⟩
-    rw [← hηt, ← hδt]
-    ext
-    simp
-
 section Moves
 
-/-- Conjugating by an inversion: transformations of the tuple with the entry `t j` inverted,
-followed by inverting the entry `j` back, are transformations of `t`. -/
-theorem NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv (t : ι → FreeGroup α)
-    (j : ι) {s : ι → FreeGroup α}
-    (h : Relation.ReflTransGen NielsenStep (Function.update t j (t j)⁻¹) s) :
-    Relation.ReflTransGen NielsenStep t (Function.update s j (s j)⁻¹) :=
-  (Relation.ReflTransGen.single (.inv t j)).trans (h.tail (.inv s j))
-
-/-- Replacing `t i` by `t i * (t j)⁻¹`, for `j ≠ i`, is a composite of elementary Nielsen
-transformations. -/
-theorem NielsenStep.reflTransGen_update_mul_inv (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
-    Relation.ReflTransGen NielsenStep t (Function.update t i (t i * (t j)⁻¹)) := by
-  convert NielsenStep.reflTransGen_update_inv_of_reflTransGen_update_inv t j
-    (.single (.mul _ hij)) using 1
-  funext k
-  simp only [Function.update_apply]
-  split_ifs <;> simp_all
+variable [DecidableEq ι]
 
 /-- `t i ↦ t i * (t j)^{±1}` is a composite of elementary Nielsen transformations. -/
 private theorem reflTransGen_update_mul_cond (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j)
@@ -262,9 +197,6 @@ private theorem reflTransGen_update_cond_mul (t : ι → FreeGroup α) {i j : ι
   · simpa using reflTransGen_update_mul_cond t hij c
 
 end Moves
-
-
-end Steps
 
 /-! ### Nielsen-reduced tuples -/
 

@@ -12,7 +12,7 @@ public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Data.Finsupp.Values
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Nat.Choose.Multinomial
 
 /-!

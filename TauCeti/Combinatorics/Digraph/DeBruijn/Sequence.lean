@@ -32,12 +32,25 @@ these words are the de Bruijn sequences `TauCeti.IsDeBruijn`, so for every order
 are `(k!) ^ (k ^ (n - 1))` de Bruijn sequences of order `n` on `k` letters
 (`TauCeti.card_isDeBruijn`), including the empty word when `k = 0`.
 
+A word `u` of length `n` occurs at exactly one position of a de Bruijn sequence, and rotation
+moves it to any other. So the sequences that read `u` at a prescribed position are the fraction
+`1 / k ^ n` of all of them (`TauCeti.pow_mul_card_isDeBruijn_cyclicFactor_eq`), which is
+`((k - 1)!) ^ (k ^ (n - 1)) * k ^ (k ^ (n - 1) - n)` sequences
+(`TauCeti.card_isDeBruijn_cyclicFactor_eq`). In particular this counts the sequences beginning
+with `n` zeros (`TauCeti.card_isDeBruijn_initial`), of which there are `2 ^ (2 ^ (n - 1) - n)` on
+two letters.
+
 ## References
 
 * R. P. Stanley, *Topics in Algebraic Combinatorics*, draft of 1 February 2013, Example 10.8,
   pp. 195–197, and Corollary 10.11, p. 198, for two letters.
 * T. van Aardenne-Ehrenfest and N. G. de Bruijn, *Circuits and trees in oriented linear graphs*,
   Simon Stevin 28 (1951), 203–217, for any number of letters.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999, Corollary
+  5.6.15, for the sequences on two letters beginning with `n` zeros. The count with a prescribed
+  factor generalizes the statement `numDeBruijnZero_eq_two_pow` of the formalization
+  `EnumerativeCombinatorics/Digraph/DeBruijnSequence.lean` in AxiomMath/EnumerativeCombinatorics,
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0, by Colin Defant).
 -/
 
 public section
@@ -249,5 +262,42 @@ theorem card_isDeBruijn (k : ℕ) {n : ℕ} (hn : 1 ≤ n) :
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ isDeBruijn_iff_bijective_cyclicFactor),
     DeBruijn.card_bijective_cyclicFactor (by rw [Fintype.card_fin]), Fintype.card_fin,
     Nat.add_sub_cancel]
+
+/-- For `n ≥ 1`, a position `i` and a word `u` of length `n`, `k ^ n` times the number of de Bruijn
+sequences of order `n` on `k` letters that read `u` cyclically from position `i` is
+`(k!) ^ (k ^ (n - 1))`. -/
+theorem pow_mul_card_isDeBruijn_cyclicFactor_eq {k n : ℕ} (hn : 1 ≤ n) (u : Fin n → Fin k)
+    (i : Fin (k ^ n)) :
+    k ^ n * Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n i = u} =
+      k.factorial ^ (k ^ (n - 1)) := by
+  rw [← card_isDeBruijn_eq_pow_mul, card_isDeBruijn k hn]
+
+/-- **The number of de Bruijn sequences with a prescribed factor.** For `n ≥ 1`, a position `i` and
+a word `u` of length `n`, there are `((k - 1)!) ^ (k ^ (n - 1)) * k ^ (k ^ (n - 1) - n)` de Bruijn
+sequences of order `n` on `k` letters that read `u` cyclically from position `i`. For `k = 2` this
+is `2 ^ (2 ^ (n - 1) - n)`. -/
+theorem card_isDeBruijn_cyclicFactor_eq {k n : ℕ} (hn : 1 ≤ n) (u : Fin n → Fin k)
+    (i : Fin (k ^ n)) :
+    Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n i = u} =
+      (k - 1).factorial ^ (k ^ (n - 1)) * k ^ (k ^ (n - 1) - n) := by
+  have hk : 0 < k := (u ⟨0, hn⟩).pos
+  refine Nat.eq_of_mul_eq_mul_left (pow_pos hk n) ?_
+  rw [pow_mul_card_isDeBruijn_cyclicFactor_eq hn, ← Nat.mul_factorial_pred hk.ne', mul_pow,
+    mul_left_comm, mul_comm]
+  congr 1
+  obtain rfl | hk1 : k = 1 ∨ 1 < k := by omega
+  · simp
+  · have := Nat.lt_pow_self hk1 (n := n - 1)
+    rw [← pow_add, Nat.add_sub_cancel' (by omega)]
+
+/-- **De Bruijn sequences beginning with `n` zeros.** For `k, n ≥ 1`, `k ^ n` times the number of
+de Bruijn sequences of order `n` on `k` letters whose first `n` letters, read cyclically, are `0`
+is `(k!) ^ (k ^ (n - 1))`. -/
+theorem card_isDeBruijn_initial {k n : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) :
+    k ^ n * Nat.card {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧
+        ∀ j : Fin n, s ⟨(j : ℕ) % k ^ n, Nat.mod_lt _ (Nat.pow_pos hk)⟩ = ⟨0, hk⟩} =
+      k.factorial ^ (k ^ (n - 1)) := by
+  simpa only [funext_iff, cyclicFactor_apply, Nat.zero_add] using
+    pow_mul_card_isDeBruijn_cyclicFactor_eq hn (fun _ ↦ ⟨0, hk⟩) ⟨0, Nat.pow_pos hk⟩
 
 end TauCeti

@@ -16,6 +16,8 @@ import TauCeti.Data.Finset.Card
 `Set.Icc 0 1` for a nonempty sample, and zero for the empty sample.
 `TauCeti.starDiscrepancy_le_of_forall` bounds it from cutwise estimates, and
 `TauCeti.mul_starDiscrepancy_le_iff` characterizes bounds in terms of count errors.
+`TauCeti.one_le_mul_starDiscrepancy` bounds the size-weighted discrepancy below by one for a
+sample with a point at or below zero, such as an orbit of a rotation started at zero.
 `TauCeti.add_mul_starDiscrepancy_append_le` bounds the size-weighted discrepancy
 of `Fin.append` by the sum of those of the two samples.
 -/
@@ -99,6 +101,22 @@ theorem abs_card_filter_sub_mul_le_mul_starDiscrepancy {n : ℕ} (x : Fin n → 
   rw [← div_le_iff₀' hpos]
   simpa only [div_sub' hpos.ne', abs_div, abs_of_pos hpos] using
     abs_card_filter_div_sub_le_starDiscrepancy x hn ht
+
+/-- A sample with a point at or below `0` has size-weighted star discrepancy at least one:
+every small positive cut counts that point while `n * t` is close to zero. -/
+theorem one_le_mul_starDiscrepancy {n : ℕ} (x : Fin n → ℝ) {i : Fin n} (hi : x i ≤ 0) :
+    1 ≤ n * starDiscrepancy x := by
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr i.pos
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  have htpos : 0 < min 1 (ε / n) := lt_min one_pos (div_pos hε hn)
+  have hcard : (1 : ℝ) ≤ (Finset.univ.filter fun j ↦ x j < min 1 (ε / n)).card := by
+    exact_mod_cast Finset.card_pos.mpr
+      ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi.trans_lt htpos⟩⟩
+  have hnt : n * min 1 (ε / n) ≤ ε :=
+    (mul_le_mul_of_nonneg_left (min_le_right _ _) hn.le).trans (mul_div_cancel₀ _ hn.ne').le
+  have h := (le_abs_self _).trans
+    (abs_card_filter_sub_mul_le_mul_starDiscrepancy x ⟨htpos.le, min_le_left 1 (ε / n)⟩)
+  linarith
 
 /-- A bound on the sample size times `starDiscrepancy` is equivalent to the same bound on
 the absolute error of the count at every cut in `Set.Icc 0 1`, including for an empty sample.

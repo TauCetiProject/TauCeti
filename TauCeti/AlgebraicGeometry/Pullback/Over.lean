@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -37,6 +38,8 @@ relative smooth dimension, and geometric connectedness from `f`.
 
 * `TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
+* `TauCeti.AlgebraicGeometry.geometricallyIntegral_over_pullback_obj_hom`: base change along any
+  morphism of schemes preserves `GeometricallyIntegral` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
   quasi-compact morphism of schemes preserves `CompactSpace` on underlying schemes in `Over`.
 * The scoped diagram-object instances transfer compactness and quasi-separatedness to the
@@ -51,6 +54,10 @@ relative smooth dimension, and geometric connectedness from `f`.
 * `TauCeti.AlgebraicGeometry.isFinite_of_isPullback_of_comp_eq`: if `X'` and `Y'` are the base
   changes of `X` and `Y` along `S' ⟶ S`, then the base change `f' : X' ⟶ Y'` of a finite
   `S`-morphism `f : X ⟶ Y` is finite.
+* `CategoryTheory.Over.flat_tensorHom_left`, `CategoryTheory.Over.surjective_tensorHom_left` and
+  `CategoryTheory.Over.locallyOfFinitePresentation_tensorHom_left`: the tensor product `a ⊗ₘ b` over
+  the base inherits these properties of the underlying morphisms of `a` and `b`. They are instances,
+  so instance search finds them for iterated tensor powers of an fppf cover.
 * `CategoryTheory.Over.exists_preimage_leftPullback`: a pair of points of `V` and `Z` with the
   same image in `Y` comes from a point of the fibre product `Over.leftPullback v g`.
 -/
@@ -85,6 +92,35 @@ instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : S
     LocallyOfFinitePresentation (G ◁ p).left :=
   MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
     (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves open immersions on underlying morphisms. -/
+instance CategoryTheory.Over.isOpenImmersion_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsOpenImmersion p.left] :
+    IsOpenImmersion (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsOpenImmersion) (Over.isPullback_whiskerLeft G p)
+    inferInstance
+
+/-- The tensor product of morphisms over `S` with flat underlying morphisms has flat underlying
+morphism. -/
+instance CategoryTheory.Over.flat_tensorHom_left {S : Scheme.{u}} {X Y U V : Over S}
+    (a : X ⟶ Y) (b : U ⟶ V) [Flat a.left] [Flat b.left] : Flat (a ⊗ₘ b).left :=
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
+
+/-- The tensor product of morphisms over `S` with surjective underlying morphisms has surjective
+underlying morphism. -/
+instance CategoryTheory.Over.surjective_tensorHom_left {S : Scheme.{u}} {X Y U V : Over S}
+    (a : X ⟶ Y) (b : U ⟶ V) [Surjective a.left] [Surjective b.left] :
+    Surjective (a ⊗ₘ b).left :=
+  have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
+
+/-- The tensor product of morphisms over `S` whose underlying morphisms are locally of finite
+presentation has underlying morphism locally of finite presentation. -/
+instance CategoryTheory.Over.locallyOfFinitePresentation_tensorHom_left {S : Scheme.{u}}
+    {X Y U V : Over S} (a : X ⟶ Y) (b : U ⟶ V) [LocallyOfFinitePresentation a.left]
+    [LocallyOfFinitePresentation b.left] : LocallyOfFinitePresentation (a ⊗ₘ b).left :=
+  MorphismProperty.tensorHom_left _ inferInstance inferInstance
 
 namespace CategoryTheory.Over.Hom
 
@@ -195,6 +231,13 @@ instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
     IsProper ((Over.pullback f).obj Y).hom := by
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
+
+/-- The base change in `Over` of a geometrically integral structure morphism is geometrically
+integral. -/
+instance geometricallyIntegral_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [GeometricallyIntegral Y.hom] :
+    GeometricallyIntegral ((Over.pullback f).obj Y).hom :=
+  inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd Y.hom f))
 
 /-- The base change of a locally finitely presented structure morphism in `Over` is
 locally finitely presented. -/

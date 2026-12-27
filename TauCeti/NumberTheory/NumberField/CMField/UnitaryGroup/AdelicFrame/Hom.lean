@@ -70,6 +70,10 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
   Kronecker product in the general linear group.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_smul`,
+  `TauCeti.adelicUnitaryGroup.map_of_curry_finitePart_onHom_ofFinite_smul`: this finite part acts on
+  `n′ × n` matrices by `x ↦ k′ x k⁻¹`, and on their components at a finite place `w` by
+  `x_w ↦ k′_w x_w k_w⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`: the inverse of the finite part of
@@ -109,6 +113,12 @@ descends from https://github.com/lsernau/grh-lean).
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit;
 `TauCeti.FramedHermitianSpace.homTargetScaling`, its counterpart for the splittings of maps out of
 `T`, is added here.
+
+`TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_smul` and its form at a place are adapted
+from `New.leftMul` in `src/New/OneLift/FalseLifts/BottomOfTower.lean` of the same repository and
+commit (Copyright 2026 Anthropic, PBC). There the action is a representation `leftMul`; here it is
+that of `TauCeti.adelicUnitaryGroup.finitePart` and `TauCeti.adelicUnitaryGroup.onHom`.
+
 `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry` is adapted from
 `New.onHom_snd_inv_mulVec` in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean (commit
 `72fead102f`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -479,6 +489,18 @@ theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
         (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
   rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
 
+/-- The finite part of `x ↦ x σ⁻¹` for the finite point `σ` of `G(s)` with `σ` the scalar `z` is
+the scalar `z⁻¹`. -/
+theorem coe_finitePart_onHom_ofFinite_of_eq_scalar {σ : finiteAdelicUnitaryGroup E n}
+    {z : (𝔸ᶠ[E])ˣ} (hσ : (σ : GL n 𝔸ᶠ[E]) = GeneralLinearGroup.scalar n z) :
+    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s σ, ofFinite E s' 1)) :
+        GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.scalar (n' × n) z⁻¹ := by
+  refine Units.ext ?_
+  rw [coe_finitePart_onHom_ofFinite, InvMemClass.coe_inv, hσ, ← map_inv, OneMemClass.coe_one,
+    Units.val_one, GeneralLinearGroup.coe_scalar, GeneralLinearGroup.coe_scalar, scalar_apply,
+    scalar_apply, diagonal_transpose, ← diagonal_one, diagonal_kronecker_diagonal]
+  simp only [one_mul]
+
 /-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
 `k′ ⊗ (k⁻¹)ᵀ`. -/
 theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
@@ -490,6 +512,34 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
   ext : 1
   rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
+
+/-- The finite part of the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices is
+`x ↦ k′ x k⁻¹`. -/
+theorem finitePart_onHom_ofFinite_smul (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') (x : n' × n → 𝔸ᶠ[E]) :
+    Matrix.of (Function.curry
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x)) =
+      ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x) *
+        (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
+  rw [Subgroup.smul_def, coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
+    GeneralLinearGroup.of_curry_kroneckerHom_smul, GeneralLinearGroup.coe_inverseTranspose,
+    transpose_transpose, Subgroup.coe_inv]
+
+/-- At a finite place `w`, the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices
+is `x_w ↦ k′_w x_w k_w⁻¹`, where `x_w` is the component at `w` of the matrix of `x`. -/
+theorem map_of_curry_finitePart_onHom_ofFinite_smul (w : HeightOneSpectrum (𝓞 E))
+    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
+    (x : n' × n → 𝔸ᶠ[E]) :
+    (Matrix.of (Function.curry
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x))).map
+        (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) =
+      (finiteAdelicUnitaryGroup.proj E n' w k' : Matrix n' n' (w.adicCompletion E)) *
+        (Matrix.of (Function.curry x)).map
+          (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) *
+          (finiteAdelicUnitaryGroup.proj E n w k⁻¹ : Matrix n n (w.adicCompletion E)) := by
+  rw [finitePart_onHom_ofFinite_smul, Matrix.map_mul, Matrix.map_mul,
+    finiteAdelicUnitaryGroup.proj_eq_map, finiteAdelicUnitaryGroup.proj_eq_map,
+    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/

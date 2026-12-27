@@ -99,11 +99,8 @@ theorem limπ_toExtendedCompletedEnveloping (n : ℕ) (b : UK') :
     ModuleTower.limπ_comp_toLimQuotients]
 
 /-- **The kernel of the stage projection** `Û' → U' / I'_n`, an open and closed left ideal. -/
-def completedExtendedOrderLeftIdeal (n : ℕ) : Submodule Û' Û' where
-  carrier := LinearMap.ker ((eTower).limπ n)
-  add_mem' := add_mem
-  zero_mem' := zero_mem _
-  smul_mem' x _ hy := ModuleTower.limπ_limMul_eq_zero _ x hy
+def completedExtendedOrderLeftIdeal (n : ℕ) : Submodule Û' Û' :=
+  ModuleTower.limLeftIdeal (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) n
 
 local notation "Î'" => completedExtendedOrderLeftIdeal Φ hΦ hΦs a
 
@@ -111,74 +108,62 @@ variable {Φ hΦ hΦs a}
 
 @[simp]
 theorem mem_completedExtendedOrderLeftIdeal {n : ℕ} {x : Û'} :
-    x ∈ Î' n ↔ (eTower).limπ n x = 0 := Iff.rfl
+    x ∈ Î' n ↔ (eTower).limπ n x = 0 := ModuleTower.mem_limLeftIdeal _
 
 theorem toExtendedCompletedEnveloping_mem_completedExtendedOrderLeftIdeal_iff {n : ℕ} {b : UK'} :
     ι' b ∈ Î' n ↔ b ∈ extendedOrderLeftIdeal Φ hΦ hΦs a n := by
-  simp only [coe_toExtendedCompletedEnveloping, mem_completedExtendedOrderLeftIdeal,
-    ModuleTower.limπ_apply, ModuleTower.coe_toLimQuotients_apply,
-    ModuleTower.quotientsπ_eq_zero_iff]
+  rw [coe_toExtendedCompletedEnveloping]
+  exact ModuleTower.toLimQuotients_mem_limLeftIdeal_iff _
 
 theorem exists_forall_mul_mem_completedExtendedOrderLeftIdeal (y : Û') (n : ℕ) :
     ∃ m, ∀ x ∈ Î' m, x * y ∈ Î' n :=
-  ModuleTower.exists_forall_limπ_limMul_eq_zero _ y n
+  ModuleTower.exists_forall_mul_mem_limLeftIdeal _ y n
 
 variable (Φ hΦ hΦs a)
 
 theorem hasBasis_nhds_zero_completedExtendedOrderLeftIdeal :
     (𝓝 (0 : Û')).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (Î' n : Set Û') :=
-  (eTower).hasBasis_nhds_zero
+  ModuleTower.hasBasis_nhds_zero_limLeftIdeal _
 
 instance : IsLinearTopology Û' Û' :=
-  .mk_of_hasBasis _ (hasBasis_nhds_zero_completedExtendedOrderLeftIdeal Φ hΦ hΦs a)
+  ModuleTower.isLinearTopology_lim _
 
 instance : IsTopologicalRing Û' where
   continuous_mul := ModuleTower.continuous_limMul _
 
 theorem isClosed_completedExtendedOrderLeftIdeal (n : ℕ) : IsClosed (Î' n : Set Û') :=
-  (eTower).isClosed_ker_limπ n
+  ModuleTower.isClosed_limLeftIdeal _ n
 
 theorem isOpen_completedExtendedOrderLeftIdeal (n : ℕ) : IsOpen (Î' n : Set Û') :=
-  (eTower).isOpen_ker_limπ n
+  ModuleTower.isOpen_limLeftIdeal _ n
 
 private theorem orderLeftIdeal_le_comap_toExtendedEnveloping (n : ℕ) :
     orderLeftIdeal Φ hΦ hΦs a n ≤
       (extendedOrderLeftIdeal Φ hΦ hΦs a n).comap
-        (toExtendedEnveloping Φ hΦ hΦs a).toRingHom.toSemilinearMap :=
+        (toExtendedEnveloping Φ hΦ hΦs a : UK →+* UK').toSemilinearMap :=
   fun _ hx ↦ toExtendedEnveloping_mem_extendedOrderLeftIdeal hx
 
-private def completedToExtendedFun : Û → Û' :=
-  ModuleTower.limQuotientsMap oAnti eAnti
-    (toExtendedEnveloping Φ hΦ hΦs a).toRingHom.toSemilinearMap
-    (fun n ↦ ⟨n, orderLeftIdeal_le_comap_toExtendedEnveloping Φ hΦ hΦs a n⟩)
-private theorem completedToExtendedFun_toCompletedEnveloping (x : UK) :
-    completedToExtendedFun Φ hΦ hΦs a (toCompletedEnveloping Φ hΦ hΦs a x) =
-      ι' (toExtendedEnveloping Φ hΦ hΦs a x) := by
-  rw [completedToExtendedFun, coe_toCompletedEnveloping, coe_toExtendedCompletedEnveloping,
-    ModuleTower.limQuotientsMap_toLimQuotients]; rfl
-
 /-- **The canonical continuous algebra map** `Û →ₐ[R] Û'` extending `U → U'`. -/
-def completedToExtended : Û →ₐ[R] Û' where
-  toFun := completedToExtendedFun Φ hΦ hΦs a
-  map_one' := by
-    rw [← map_one (toCompletedEnveloping Φ hΦ hΦs a),
-      completedToExtendedFun_toCompletedEnveloping, map_one, map_one]
-  map_mul' x y := by
-    rw [completedToExtendedFun]; exact ModuleTower.limQuotientsMap_limMul _ _ _ _ _ x y
-  map_zero' := by rw [completedToExtendedFun]; exact map_zero _
-  map_add' x y := by rw [completedToExtendedFun]; exact map_add _ x y
-  commutes' r := by
-    rw [← (toCompletedEnveloping Φ hΦ hΦs a).commutes r,
-      completedToExtendedFun_toCompletedEnveloping, (toExtendedEnveloping Φ hΦ hΦs a).commutes r,
-      (ι').commutes r]
+def completedToExtended : Û →ₐ[R] Û' :=
+  ModuleTower.limQuotientsMapAlgHom _ (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a)
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a)
+    (toExtendedEnveloping Φ hΦ hΦs a)
+    (fun n ↦ ⟨n, orderLeftIdeal_le_comap_toExtendedEnveloping Φ hΦ hΦs a n⟩)
 
 local notation "ι̂" => completedToExtended Φ hΦ hΦs a
+
+private theorem coe_completedToExtended :
+    ⇑ι̂ = ModuleTower.limQuotientsMap oAnti eAnti
+      (toExtendedEnveloping Φ hΦ hΦs a : UK →+* UK').toSemilinearMap
+      (fun n ↦ ⟨n, orderLeftIdeal_le_comap_toExtendedEnveloping Φ hΦ hΦs a n⟩) :=
+  ModuleTower.coe_limQuotientsMapAlgHom _ _ _ _ _
 
 @[simp]
 theorem completedToExtended_toLimQuotients (x : UK) :
     ι̂ (ModuleTower.toLimQuotients _ oAnti x) =
-      ModuleTower.toLimQuotients _ eAnti (toExtendedEnveloping Φ hΦ hΦs a x) :=
-  ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
+      ModuleTower.toLimQuotients _ eAnti (toExtendedEnveloping Φ hΦ hΦs a x) := by
+  rw [coe_completedToExtended]
+  exact ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
 
 theorem completedToExtended_toCompletedEnveloping (x : UK) :
     ι̂ (toCompletedEnveloping Φ hΦ hΦs a x) = ι' (toExtendedEnveloping Φ hΦ hΦs a x) := by
@@ -186,15 +171,16 @@ theorem completedToExtended_toCompletedEnveloping (x : UK) :
     completedToExtended_toLimQuotients]
 
 theorem continuous_completedToExtended : Continuous ι̂ :=
-  ModuleTower.continuous_limQuotientsMap _ _ _ _
+  ModuleTower.continuous_limQuotientsMapAlgHom _ _ _ _ _
 
 variable {Φ hΦ hΦs a} in
 theorem completedToExtended_mem_completedExtendedOrderLeftIdeal_iff {n : ℕ} {x : Û} :
     ι̂ x ∈ Î' n ↔ x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n := by
   obtain ⟨b, hb⟩ := ModuleTower.quotientsπ_surjective _ _ n ((oTower).limπ n x)
   have hπ : (eTower).limπ n (ι̂ x) =
-      ModuleTower.quotientsπ _ eAnti n (toExtendedEnveloping Φ hΦ hΦs a b) :=
-    ModuleTower.limπ_limQuotientsMap _ _ _ _
+      ModuleTower.quotientsπ _ eAnti n (toExtendedEnveloping Φ hΦ hΦs a b) := by
+    rw [coe_completedToExtended]
+    exact ModuleTower.limπ_limQuotientsMap _ _ _ _
       (orderLeftIdeal_le_comap_toExtendedEnveloping Φ hΦ hΦs a n) hb
   rw [mem_completedExtendedOrderLeftIdeal, mem_completedOrderLeftIdeal, hπ, ← hb,
     ModuleTower.quotientsπ_eq_zero_iff, ModuleTower.quotientsπ_eq_zero_iff,
@@ -466,56 +452,41 @@ variable (g : CentralQuotient R (toExtendedResidueExtension Ψ hΨ hΨs
     (extendedOrderLeftIdeal Φ hΦ hΦs a n).comap g.toRingHom.toSemilinearMap)
 include g hg
 
-private def extendedCompletedEnvelopingMapFun : Û'Ψ → Û'Φ :=
-  ModuleTower.limQuotientsMap antiΨ antiΦ g.toRingHom.toSemilinearMap hg
-private theorem extendedCompletedEnvelopingMapFun_toExtendedCompletedEnveloping (x : UK'Ψ) :
-    extendedCompletedEnvelopingMapFun g hg (toExtendedCompletedEnveloping Ψ hΨ hΨs b x) =
-      toExtendedCompletedEnveloping Φ hΦ hΦs a (g x) := by
-  rw [extendedCompletedEnvelopingMapFun, coe_toExtendedCompletedEnveloping,
-    coe_toExtendedCompletedEnveloping, ModuleTower.limQuotientsMap_toLimQuotients]; rfl
-
 /-- **Functoriality of the completed extended enveloping algebra.** -/
-def extendedCompletedEnvelopingMap : Û'Ψ →ₐ[R] Û'Φ where
-  toFun := extendedCompletedEnvelopingMapFun g hg
-  map_one' := by
-    rw [← map_one (toExtendedCompletedEnveloping Ψ hΨ hΨs b),
-      extendedCompletedEnvelopingMapFun_toExtendedCompletedEnveloping, map_one, map_one]
-  map_mul' x y := by
-    rw [extendedCompletedEnvelopingMapFun]; exact ModuleTower.limQuotientsMap_limMul _ _ _ _ _ x y
-  map_zero' := by rw [extendedCompletedEnvelopingMapFun]; exact map_zero _
-  map_add' x y := by rw [extendedCompletedEnvelopingMapFun]; exact map_add _ x y
-  commutes' r := by
-    rw [← (toExtendedCompletedEnveloping Ψ hΨ hΨs b).commutes r,
-      extendedCompletedEnvelopingMapFun_toExtendedCompletedEnveloping, g.commutes r,
-      (toExtendedCompletedEnveloping Φ hΦ hΦs a).commutes r]
+def extendedCompletedEnvelopingMap : Û'Ψ →ₐ[R] Û'Φ :=
+  ModuleTower.limQuotientsMapAlgHom antiΦ
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Ψ hΨ hΨs b)
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) g hg
+
 private theorem coe_extendedCompletedEnvelopingMap :
-    ⇑(extendedCompletedEnvelopingMap g hg) = extendedCompletedEnvelopingMapFun g hg := rfl
+    ⇑(extendedCompletedEnvelopingMap g hg) =
+      ModuleTower.limQuotientsMap antiΨ antiΦ g.toRingHom.toSemilinearMap hg :=
+  ModuleTower.coe_limQuotientsMapAlgHom _ _ _ _ _
 
 @[simp]
 theorem extendedCompletedEnvelopingMap_toLimQuotients (x : UK'Ψ) :
     extendedCompletedEnvelopingMap g hg (ModuleTower.toLimQuotients _ antiΨ x) =
-      ModuleTower.toLimQuotients _ antiΦ (g x) :=
-  ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
+      ModuleTower.toLimQuotients _ antiΦ (g x) := by
+  rw [coe_extendedCompletedEnvelopingMap]
+  exact ModuleTower.limQuotientsMap_toLimQuotients _ _ _ _ x
 
 theorem continuous_extendedCompletedEnvelopingMap :
     Continuous (extendedCompletedEnvelopingMap g hg) :=
-  ModuleTower.continuous_limQuotientsMap _ _ _ _
+  ModuleTower.continuous_limQuotientsMapAlgHom _ _ _ _ _
 
 theorem eq_extendedCompletedEnvelopingMap {φ : Û'Ψ →ₐ[R] Û'Φ} (hφ : Continuous φ)
     (h : ∀ x, φ (toExtendedCompletedEnveloping Ψ hΨ hΨs b x) =
       toExtendedCompletedEnveloping Φ hΦ hΦs a (g x)) :
     φ = extendedCompletedEnvelopingMap g hg :=
-  DFunLike.coe_injective <| ModuleTower.eq_limQuotientsMap antiΨ antiΦ
-    g.toRingHom.toSemilinearMap hg hφ fun x ↦ by
-      have hx := h x
-      rw [coe_toExtendedCompletedEnveloping, coe_toExtendedCompletedEnveloping] at hx; exact hx
+  ModuleTower.eq_limQuotientsMapAlgHom _ _ _ _ _ hφ <| by
+    simpa only [coe_toExtendedCompletedEnveloping] using h
 
 theorem extendedCompletedEnvelopingMap_mem_completedExtendedOrderLeftIdeal {n m : ℕ}
     (hm : I'Ψ m ≤ (I'Φ n).comap g.toRingHom.toSemilinearMap) {w : Û'Ψ}
     (hw : w ∈ completedExtendedOrderLeftIdeal Ψ hΨ hΨs b m) :
     extendedCompletedEnvelopingMap g hg w ∈ completedExtendedOrderLeftIdeal Φ hΦ hΦs a n := by
   rw [mem_completedExtendedOrderLeftIdeal] at hw ⊢
-  rw [coe_extendedCompletedEnvelopingMap, extendedCompletedEnvelopingMapFun,
+  rw [coe_extendedCompletedEnvelopingMap,
     ModuleTower.limπ_limQuotientsMap _ _ _ _ hm (b := 0) (by rw [map_zero, hw]),
     map_zero, map_zero]
 

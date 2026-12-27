@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Topology.Perfect
 public import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Geometry.Manifold.ModelWithCorners.ContMDiff
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
@@ -29,8 +30,9 @@ coordinates given as a function on `Fin k`, reindexed along `k = n`.  Finally,
 `ContinuousLinearMap.exists_pos_eq_mul_apply_zero_of_eventually_pos` recognises a linear functional
 that is positive off the hyperplane near a boundary point within the half-space as a positive
 multiple of the boundary coordinate. Multiplication by a positive scalar is a diffeomorphism of the
-half-space model, `TauCeti.EuclideanHalfSpace.smulDiffeomorph`, and reindexing along an equality
-of dimensions is a diffeomorphism `EuclideanHalfSpace.congrDiffeomorph`. The model is not
+half-space model, `TauCeti.EuclideanHalfSpace.smulDiffeomorph`, and so are translation by a vector
+parallel to the boundary, `TauCeti.EuclideanHalfSpace.translateDiffeomorph`, and reindexing along an
+equality of dimensions, `EuclideanHalfSpace.congrDiffeomorph`. The model is not
 boundaryless (`TauCeti.not_boundaryless_modelWithCornersEuclideanHalfSpace`), so results stated
 for boundaryless models, such as the transport `TauCeti.BoundarylessModel` to the model vector
 space, do not apply to it. The half-space is Hausdorff (`EuclideanHalfSpace.instT2Space`), and in
@@ -397,12 +399,6 @@ private theorem smul_val_zero_nonneg (hε : 0 < ε) (x : EuclideanHalfSpace m) :
     0 ≤ (ε • x.val) 0 := by
   simpa using mul_nonneg hε.le x.property
 
-private theorem smul_mem_range (hε : 0 < ε) (x : EuclideanHalfSpace m) :
-    ε • (𝓡∂ m) x ∈ range (𝓡∂ m) := by
-  rw [range_modelWithCornersEuclideanHalfSpace, mem_ofPred_eq,
-    modelWithCornersEuclideanHalfSpace_apply]
-  exact smul_val_zero_nonneg hε x
-
 /-- Multiplication by `ε` on the half-space model, the map underlying `smulDiffeomorph`. -/
 private noncomputable def smulMap (hε : 0 < ε) (x : EuclideanHalfSpace m) :
     EuclideanHalfSpace m :=
@@ -412,13 +408,10 @@ private theorem smulMap_val (hε : 0 < ε) (x : EuclideanHalfSpace m) :
     (smulMap hε x).val = ε • x.val := rfl
 
 private theorem contMDiff_smulMap (hε : 0 < ε) :
-    ContMDiff (𝓡∂ m) (𝓡∂ m) k (smulMap (m := m) hε) := by
-  have hcoord : ContMDiff (𝓡∂ m) 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) k (fun x ↦ ε • (𝓡∂ m) x) :=
-    (contDiff_const_smul ε).contMDiff.comp (𝓡∂ m).contMDiff
-  refine ((𝓡∂ m).contMDiffOn_symm.comp_contMDiff hcoord (smul_mem_range hε)).congr fun x ↦ ?_
-  apply Subtype.ext
-  rw [smulMap_val, comp_apply, modelWithCornersEuclideanHalfSpace_apply,
-    modelWithCornersEuclideanHalfSpace_symm_apply_of_le (smul_val_zero_nonneg hε x)]
+    ContMDiff (𝓡∂ m) (𝓡∂ m) k (smulMap (m := m) hε) :=
+  (𝓡∂ m).comp_contMDiff_iff.1 <|
+    ((contDiff_const_smul ε).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
+      simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, smulMap_val]
 
 variable (m k) in
 /-- **Scaling the half-space model.** Multiplication by a positive scalar `ε` is a `C^k`
@@ -461,6 +454,68 @@ theorem smulDiffeomorph_trans {δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
   Diffeomorph.ext fun x ↦ Subtype.ext (smul_smul ε δ x.val)
 
 end Scaling
+
+section Translation
+
+variable {m : ℕ} [NeZero m] {k : WithTop ℕ∞} {v w : EuclideanSpace ℝ (Fin m)}
+
+/-- Translation by `w` on the half-space model, the map underlying `translateDiffeomorph`. -/
+private noncomputable def translateMap (hw : w 0 = 0) (x : EuclideanHalfSpace m) :
+    EuclideanHalfSpace m :=
+  ⟨x.val + w, by simpa [hw] using x.property⟩
+
+private theorem translateMap_val (hw : w 0 = 0) (x : EuclideanHalfSpace m) :
+    (translateMap hw x).val = x.val + w := rfl
+
+private theorem contMDiff_translateMap (hw : w 0 = 0) :
+    ContMDiff (𝓡∂ m) (𝓡∂ m) k (translateMap hw) :=
+  (𝓡∂ m).comp_contMDiff_iff.1 <|
+    ((contDiff_id.add (contDiff_const (c := w))).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
+      simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, translateMap_val, id_eq]
+
+private theorem neg_apply_zero (hw : w 0 = 0) : (-w) 0 = 0 := by simp [hw]
+
+variable (k) in
+/-- **Translating the half-space model parallel to its boundary.** Translation by a vector `w` whose
+zeroth coordinate vanishes is a `C^k` diffeomorphism of the Euclidean half-space, with inverse
+translation by `-w`. -/
+noncomputable def translateDiffeomorph (hw : w 0 = 0) :
+    EuclideanHalfSpace m ≃ₘ^k⟮𝓡∂ m, 𝓡∂ m⟯ EuclideanHalfSpace m where
+  toFun := translateMap hw
+  invFun := translateMap (neg_apply_zero hw)
+  left_inv x := Subtype.ext (add_neg_cancel_right x.val w)
+  right_inv x := Subtype.ext (neg_add_cancel_right x.val w)
+  contMDiff_toFun := contMDiff_translateMap hw
+  contMDiff_invFun := contMDiff_translateMap (neg_apply_zero hw)
+
+/-- The translation diffeomorphism adds `w` to the underlying vector. -/
+@[simp]
+theorem coe_translateDiffeomorph_apply (hw : w 0 = 0) (x : EuclideanHalfSpace m) :
+    (translateDiffeomorph k hw x).val = x.val + w := (rfl)
+
+/-- The inverse of translation by `w` is translation by `-w`. -/
+@[simp]
+theorem translateDiffeomorph_symm (hw : w 0 = 0) :
+    (translateDiffeomorph k hw).symm =
+      translateDiffeomorph k (w := -w) (by rw [PiLp.neg_apply, hw, neg_zero]) :=
+  Diffeomorph.ext fun _ ↦ rfl
+
+variable (m k) in
+/-- Translation by `0` is the identity. -/
+@[simp]
+theorem translateDiffeomorph_zero :
+    translateDiffeomorph k (w := (0 : EuclideanSpace ℝ (Fin m))) (by rw [PiLp.zero_apply]) =
+      Diffeomorph.refl (𝓡∂ m) _ k :=
+  Diffeomorph.ext fun x ↦ Subtype.ext (add_zero x.val)
+
+/-- Translation by `v` and then by `w` is translation by `v + w`. -/
+@[simp]
+theorem translateDiffeomorph_trans (hv : v 0 = 0) (hw : w 0 = 0) :
+    (translateDiffeomorph k hv).trans (translateDiffeomorph k hw) =
+      translateDiffeomorph k (w := v + w) (by rw [PiLp.add_apply, hv, hw, add_zero]) :=
+  Diffeomorph.ext fun x ↦ Subtype.ext (add_assoc x.val v w)
+
+end Translation
 
 end EuclideanHalfSpace
 

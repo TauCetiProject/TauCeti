@@ -373,39 +373,18 @@ theorem inf_comap_pow_inf_map_sup (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
     exact hF.monotone (by push_cast; omega) this
   exact add_mem ((hF.map_le _) (mem_map_of_mem hy') |> hF.monotone (by push_cast; omega)) hz
 
-/-- Pushing the image `N ^ (k + 1) z` of `z ∈ F (c + k)` down the filtration: if it lies in
-`F (c - k - 3 - t)`, then `z` is congruent modulo `F (c + k - 1)` to an element killed by
-`N ^ (k + 1)`. -/
+/-- If `N ^ (k + 1) z` lies in `F (c - k - 3)`, then `z` is congruent modulo `F (c + k - 1)` to an
+element killed by `N ^ (k + 1)`. -/
 private theorem exists_sub_mem_and_pow_apply_eq_zero (hF : N.IsMonodromyFiltration c F) (k : ℕ)
-    {z : V} (hz : z ∈ F (c + k)) (t : ℕ) (hNz : (N ^ (k + 1)) z ∈ F (c - k - 3 - t)) :
+    {z : V} (hNz : (N ^ (k + 1)) z ∈ F (c - k - 3)) :
     ∃ z', z - z' ∈ F (c + k - 1) ∧ (N ^ (k + 1)) z' = 0 := by
-  obtain ⟨B, hB⟩ := hF.exists_eq_top_and_eq_bot
-  suffices H : ∀ m t : ℕ, B ≤ t + m → ∀ z ∈ F (c + k), (N ^ (k + 1)) z ∈ F (c - k - 3 - t) →
-      ∃ z', z - z' ∈ F (c + k - 1) ∧ (N ^ (k + 1)) z' = 0 from H B t (by omega) z hz hNz
-  intro m
-  induction m with
-  | zero =>
-    intro t ht z _ hNz
-    refine ⟨z, by simp, ?_⟩
-    rwa [(hB _).2 (by omega), mem_bot] at hNz
-  | succ m ih =>
-    intro t ht z hz hNz
-    -- Lift `N ^ (k + 1) z` along the surjection `gr_{c + s} → gr_{c - s}`, `s = k + t + 3`.
-    have hNz' : (N ^ (k + 1)) z ∈ F (c - (k + t + 3 : ℕ)) := by
-      convert hNz using 2
-      push_cast
-      ring
-    rw [← hF.map_pow_sup] at hNz'
-    obtain ⟨_, ⟨w, hw, rfl⟩, u, hu, hwu⟩ := mem_sup.1 hNz'
-    have hw' : (N ^ (t + 2)) w ∈ F (c + k - 1) := hF.le_comap_pow (k := t + 2) (by omega) hw
-    obtain ⟨z', hz', hNz'⟩ := ih (t + 1) (by omega) (z - (N ^ (t + 2)) w)
-      (sub_mem hz (hF.monotone (by omega) hw')) (by
-        rw [map_sub, ← _root_.mul_apply_eq_comp, ← pow_add,
-          show k + 1 + (t + 2) = k + t + 3 by ring, ← hwu, add_sub_cancel_left]
-        exact hF.monotone (by omega) hu)
-    refine ⟨z', ?_, hNz'⟩
-    rw [show z - z' = (N ^ (t + 2)) w + (z - (N ^ (t + 2)) w - z') by abel]
-    exact add_mem hw' hz'
+  -- Write `N ^ (k + 1) z` as `N ^ (k + 3) w` with `w ∈ F (c + k + 3)`.
+  rw [show c - k - 3 = c - (k + 3 : ℕ) by push_cast; ring, ← hF.map_pow_eq] at hNz
+  obtain ⟨w, hw, hwz⟩ := hNz
+  refine ⟨z - (N ^ 2) w, ?_, ?_⟩
+  · rw [sub_sub_cancel]
+    exact hF.le_comap_pow (by push_cast; omega) hw
+  · rw [map_sub, ← hwz, ← _root_.mul_apply_eq_comp, ← pow_add, sub_self]
 
 /-- **Strictness of `N`** for its monodromy filtration: `N (F (a + 2)) = range N ⊓ F a` for every
 `a`. This holds for every module over every ring. -/
@@ -430,9 +409,9 @@ theorem isStrict (hF : N.IsMonodromyFiltration c F) :
   -- element `z'` killed by `N ^ (k + 1)`.
   obtain ⟨k, hk⟩ : ∃ k : ℕ, a + 3 = c - k := ⟨(c - a - 3).toNat, by omega⟩
   rw [hk, ← hF.map_pow_sup] at hy
-  obtain ⟨_, ⟨z, hz, rfl⟩, y₁, hy₁, rfl⟩ := mem_sup.1 hy
+  obtain ⟨_, ⟨z, -, rfl⟩, y₁, hy₁, rfl⟩ := mem_sup.1 hy
   have hNy₁ : N y₁ ∈ F (c - k - 3) := hF.apply_mem (by omega) hy₁
-  obtain ⟨z', hzz', hNz'⟩ := hF.exists_sub_mem_and_pow_apply_eq_zero k hz 0 (by
+  obtain ⟨z', hzz', hNz'⟩ := hF.exists_sub_mem_and_pow_apply_eq_zero k (z := z) (by
     rw [show (N ^ (k + 1)) z = N ((N ^ k) z + y₁) - N y₁ by
       rw [map_add, add_sub_cancel_right, pow_succ', _root_.mul_apply_eq_comp]]
     exact sub_mem (hF.monotone (by omega) hNy) (hF.monotone (by omega) hNy₁))

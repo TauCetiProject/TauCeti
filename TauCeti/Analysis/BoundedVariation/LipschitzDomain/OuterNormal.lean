@@ -218,9 +218,7 @@ namespace Set
 
 open TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {Ω : Set F}
 
 /-- **The outer normal of a Lipschitz domain in a boundary chart.** Let `Ω` be a Lipschitz domain
@@ -231,10 +229,11 @@ the region above the graph of the Lipschitz function `γ` inside the cylinder
 boundary of `Ω` in `U` and the outer normal there is
 
 `ν_Ω(x) = e⁻¹ ((-1, ∇γ(y)) / √(1 + ‖∇γ(y)‖²))`. -/
-theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {μ : Measure F}
-    [μ.IsAddHaarMeasure] {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {K : ℝ≥0} {a b : ℝ}
-    (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E) (hc : Ω.IsLipschitzChart e γ K a b)
-    (U : Opens F) :
+theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure F} [μ.IsAddHaarMeasure] {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
+    {γ : E → ℝ} {K : ℝ≥0} {a b : ℝ} (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
+    (hc : Ω.IsLipschitzChart e γ K a b) (U : Opens F) :
     ∀ᵐ y ∂volume.restrict (normalGraphEmbedding γ ⁻¹' normalCylinder a b),
       e.symm (normalGraphEmbedding γ y) ∈ U →
         e.symm (normalGraphEmbedding γ y) ∈ reducedBoundary μ U Ω ∧
@@ -274,6 +273,8 @@ theorem IsLipschitzChart.ae_mem_reducedBoundary_and_outerNormal_eq {μ : Measure
   · simpa [G] using hyd.hasGradientAt
   · filter_upwards [((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hxC] with z hz
     exact hc.mem_iff hz
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The divergence theorem on a Lipschitz domain.** Let `Ω` be a Lipschitz domain in a space `F`
 of dimension `n ≥ 2`. For every `C¹` vector field `φ` with compact support in an open set `U`,

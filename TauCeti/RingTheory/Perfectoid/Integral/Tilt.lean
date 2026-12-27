@@ -65,8 +65,12 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
 * `PreTilt.quotientSpanEquiv`: for `t♯ ∣ p`, the sharp map induces `A♭ ⧸ (t) ≃+* A ⧸ (t♯)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero`: for a generator `g` of
   `ker θ`, `(g₀)♯` is a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_coeff_zero_dvd_natCast`: if `ker θ ≤ (w)`, then
+  `(w₀)♯ ∣ p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_natCast`: some `t : A♭` has
   `t♯` a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_pow_natCast`: some `s : A♭` has
+  `(s♯) ^ p` a unit multiple of `p`, and `A` is `s♯`-adically complete.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_mem_ringJacobson`: the sharp map sends the
   Jacobson radical of `A♭` into that of `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`: for a generator `g` of
@@ -311,12 +315,35 @@ theorem associated_untilt_coeff_zero {g : WittVector p (PreTilt A p)}
   associated_untilt_coeff_zero_of_isDistinguished (hg ▸ mem_span_singleton_self g)
     (isDistinguished_of_ker_fontaineTheta_eq_span hg)
 
+/-- If `ker θ ≤ (w)`, then `(w₀)♯` divides `p`: `w` divides a generator `g` of `ker θ`, and `(g₀)♯`
+is a unit multiple of `p` (`associated_untilt_coeff_zero`). Unlike
+`WittVector.untilt_coeff_zero_dvd_natCast`, this does not assume that `x ↦ x ^ p` is surjective on
+`A`. -/
+theorem untilt_coeff_zero_dvd_natCast {w : WittVector p (PreTilt A p)}
+    (hker : RingHom.ker (fontaineTheta A p) ≤ span {w}) : (w.coeff 0).untilt ∣ (p : A) := by
+  obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  obtain ⟨c, hc⟩ := mem_span_singleton.mp (hker (hg ▸ mem_span_singleton_self g))
+  refine dvd_trans ⟨(c.coeff 0).untilt, ?_⟩ (associated_untilt_coeff_zero hg).dvd
+  rw [hc, mul_coeff_zero, map_mul]
+
 /-- **Some sharp is a unit multiple of `p`.** The tilt of an integral perfectoid ring `A` contains
 an element `t` whose sharp `t♯` is associated to `p`; for instance `t = p♭`
 (`associated_untilt_coeff_zero`). -/
 theorem exists_associated_untilt_natCast : ∃ t : PreTilt A p, Associated t.untilt (p : A) :=
   let ⟨_, _, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   ⟨_, associated_untilt_coeff_zero hg⟩
+
+/-- **The `p`-th power of some sharp is a unit multiple of `p`.** The tilt of an integral perfectoid
+ring `A` contains an element `s` such that `(s♯) ^ p` is associated to `p`; for instance
+`s = (p♭) ^ (1 / p)`. The ring `A` is `s♯`-adically complete for it. -/
+theorem exists_associated_untilt_pow_natCast :
+    ∃ s : PreTilt A p, Associated (s.untilt ^ p) (p : A) ∧ IsAdicComplete (span {s.untilt}) A := by
+  obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
+  obtain ⟨s, rfl⟩ := (frobeniusEquiv (PreTilt A p) p).surjective t
+  rw [_root_.frobeniusEquiv_apply, frobenius_def, map_pow] at ht
+  exact ⟨s, ht, .of_span_singleton_pow_eq hp.out.ne_zero <| le_antisymm
+    (span_singleton_le_span_singleton.mpr ht.symm.dvd)
+    (span_singleton_le_span_singleton.mpr ht.dvd)⟩
 
 /-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
 tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/

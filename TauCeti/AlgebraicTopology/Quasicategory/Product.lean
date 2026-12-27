@@ -24,6 +24,8 @@ homs preserve products and equivalence edges in products are detected componentw
 
 * `SSet.quasicategory_piObj`: the product `∏ᶜ X` of a family of quasicategories is a
   quasicategory.
+* `SSet.quasicategory_tensorObj`: the binary product `X ⊗ Y` of two quasicategories is a
+  quasicategory.
 * `SSet.exists_isEquivalence_of_forall_comp_π`: maps into a product with naturally equivalent
   components are naturally equivalent.
 -/
@@ -32,7 +34,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits Simplicial MonoidalCategory MonoidalClosed
+open CategoryTheory Limits Simplicial MonoidalCategory CartesianMonoidalCategory MonoidalClosed
 
 namespace SSet
 
@@ -44,6 +46,15 @@ instance quasicategory_piObj {ι : Type*} (X : ι → SSet.{u}) [HasProduct X]
     choose σ hσ using fun i ↦ Quasicategory.hornFilling' (σ₀ ≫ Pi.π X i) h0 hn
     exact ⟨Pi.lift σ, Pi.hom_ext _ _ fun i ↦ by
       rw [Category.assoc, limit.lift_π, Fan.mk_π_app, hσ i]⟩
+
+/-- The product of two quasicategories is a quasicategory. -/
+instance quasicategory_tensorObj {X Y : SSet.{u}} [Quasicategory X] [Quasicategory Y] :
+    Quasicategory (X ⊗ Y) where
+  hornFilling' _ _ σ₀ h0 hn := by
+    obtain ⟨σ, hσ⟩ := Quasicategory.hornFilling' (σ₀ ≫ fst X Y) h0 hn
+    obtain ⟨τ, hτ⟩ := Quasicategory.hornFilling' (σ₀ ≫ snd X Y) h0 hn
+    exact ⟨lift σ τ, CartesianMonoidalCategory.hom_ext _ _
+      (by rw [hσ, Category.assoc, lift_fst]) (by rw [hτ, Category.assoc, lift_snd])⟩
 
 /-- Two maps to a product of simplicial sets are naturally equivalent if their composites
 with each projection are naturally equivalent. The index type may be empty. -/

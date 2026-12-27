@@ -88,21 +88,14 @@ private theorem adjoin_riemannRochSpace_eq_top_of_nonneg (hF : IsFunctionField k
   -- `2 (ℓ(D) - 1) ≤ [F : E] (ℓ(D) - 1) ≤ deg D` contradicts `ℓ(D) - 1 ≥ deg D - g ≥ g + 1`.
   nlinarith [mul_le_mul_of_nonneg_right h2' hl]
 
-/-- A divisor of degree at least `2g + 1` has a nonzero section. -/
-private theorem exists_mem_riemannRochSpace_ne_zero (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
-    (hdeg : 2 * (genus k F : ℤ) + 1 ≤ degree D) : ∃ h ∈ riemannRochSpace D, h ≠ 0 := by
-  have hR := degree_add_one_sub_genus_le_dim hF D
-  obtain ⟨x, hxD, hx⟩ := exists_mem_riemannRochSpace_transcendental hF hex (D := D) (by omega)
-  exact ⟨x, hxD, hx.ne_zero⟩
-
 /-- **A linear system of degree at least `2g + 1` generates the function field**: the sections
 of `L(D)` generate `F` over `k`. -/
 theorem adjoin_riemannRochSpace_eq_top (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ degree D) :
     adjoin k (riemannRochSpace D : Set F) = ⊤ := by
-  obtain ⟨h, hh, hh0⟩ := exists_mem_riemannRochSpace_ne_zero hF hex hdeg
+  obtain ⟨h, hh, hh0⟩ :=
+    (Submodule.ne_bot_iff _).mp (riemannRochSpace_ne_bot_of_genus_le_degree hF (D := D) (by omega))
   set u : Fˣ := Units.mk0 h hh0
   set D' := D + principal hF u
   have hD' : 0 ≤ D' := by
@@ -125,16 +118,8 @@ theorem adjoin_div_riemannRochSpace_eq_top (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {D : Divisor k F}
     (hdeg : 2 * (genus k F : ℤ) + 1 ≤ degree D) {h : F} (hh0 : h ≠ 0) :
     adjoin k ((· / h) '' (riemannRochSpace D : Set F)) = ⊤ := by
-  set u : Fˣ := Units.mk0 h hh0
-  set D' := D + principal hF u
-  have hdegD' : degree D' = degree D := by
-    rw [map_add, degree_principal, add_zero]
-  refine top_le_iff.mp ((adjoin_riemannRochSpace_eq_top hF hex
-    (by rwa [hdegD'] : 2 * (genus k F : ℤ) + 1 ≤ degree D')).ge.trans ?_)
-  refine adjoin_le_iff.mpr fun v hv ↦ ?_
-  refine subset_adjoin k _ ⟨h * v, ?_, by simp [hh0]⟩
-  have := mul_mem_riemannRochSpace_sub_principal hF u hv
-  rwa [add_sub_cancel_right] at this
+  rw [← Units.val_mk0 hh0, image_div_riemannRochSpace hF]
+  exact adjoin_riemannRochSpace_eq_top hF hex (by rwa [map_add, degree_principal, add_zero])
 
 end Divisor
 

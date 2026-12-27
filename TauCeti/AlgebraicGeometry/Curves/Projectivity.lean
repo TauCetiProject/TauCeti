@@ -54,9 +54,11 @@ of its function field, embedded by a complete linear system in
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercise III.5.8 (a proper scheme
   of dimension one over an algebraically closed field is projective).
-* [Stacks Project, Lemma 33.43.4](https://stacks.math.columbia.edu/tag/0A26), whose consequence
-  that the open subsets of a proper curve other than the curve itself are affine is the input
-  here.
+* [Stacks Project, Lemma 33.43.4](https://stacks.math.columbia.edu/tag/0A26) (a proper scheme of
+  dimension at most one is projective) and
+  [Lemma 33.43.10](https://stacks.math.columbia.edu/tag/0A27) (a curve is affine or projective),
+  which contains the input used here, that the open subsets of a proper curve other than the curve
+  itself are affine.
 -/
 
 public section

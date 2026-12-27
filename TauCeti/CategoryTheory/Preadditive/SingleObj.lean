@@ -26,6 +26,8 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 * The instances `(SingleObj.mulOppositeEquiv A).functor.Additive` and `.Linear R`.
 * The instances making `MulEquiv.toSingleObjEquiv` of a ring isomorphism additive, and that of
   an `R`-algebra isomorphism additive and `R`-linear.
+* The instances making `SingleObj.mapHom` of a ring homomorphism additive, and that of an
+  `R`-algebra homomorphism additive and `R`-linear.
 -/
 
 public section
@@ -102,11 +104,25 @@ instance : (mulOppositeEquiv A).functor.Linear R where
 
 variable {A} {B : Type*} [Ring B]
 
+/-- The functor of one-object categories induced by a ring homomorphism is additive. -/
+instance (g : A →+* B) : (mapHom A B (g : A →* B)).Additive where
+  map_add {_ _ f f'} := map_add g f f'
+
 /-- The equivalence of one-object categories induced by a ring isomorphism is additive. -/
 instance (e : A ≃+* B) : e.toMulEquiv.toSingleObjEquiv.functor.Additive where
   map_add {_ _ f g} := map_add e f g
 
 variable [Algebra R B]
+
+/-- The functor of one-object categories induced by an `R`-algebra homomorphism is additive. The
+instance for ring homomorphisms does not apply here: the coercion of `g` to a monoid homomorphism
+does not go through `g.toRingHom`. -/
+instance (g : A →ₐ[R] B) : (mapHom A B (g : A →* B)).Additive where
+  map_add {_ _ f f'} := map_add g f f'
+
+/-- The functor of one-object categories induced by an `R`-algebra homomorphism is `R`-linear. -/
+instance (g : A →ₐ[R] B) : (mapHom A B (g : A →* B)).Linear R where
+  map_smul f r := map_smul g r f
 
 /-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is additive.
 The instance for ring isomorphisms does not apply here: `AlgEquiv` extends `RingEquiv`, so
