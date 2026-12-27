@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
 public import TauCeti.Topology.Spectral.WLocal.Basic
+import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
 # Sections over split open covers of pre-adic spaces
@@ -42,14 +43,14 @@ theorem exists_section_of_openCoversSplit {X Z : PreAdicSpace.{u}} (hX : isSheaf
     (U := fun i ↦ Set.range (f i).base)
     (fun i ↦ (f i).isOpenEmbedding.isOpenMap.isOpen_range)
     (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hf x))
-  let V : ι → Opens X := fun i ↦ ⟨{x | g x = i}, hloc.isOpen_fiber i⟩
-  have hV : ⨆ i, V i = ⊤ :=
-    eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨g x, rfl⟩
+  let G : LocallyConstant X ι := ⟨g, hloc⟩
+  let V : ι → Opens X := fun i ↦ (G.fiberClopens i).toOpens
+  have hV : ⨆ i, V i = ⊤ := G.iSup_toOpens_fiberClopens
   let a := fun i ↦ X.ofRestrict (V i).isOpenEmbedding
   have fibre (i : ι) (x : X) (hx : x ∈ Set.range (a i).base) : g x = i := by
     rw [show a i = X.ofRestrict (V i).isOpenEmbedding from rfl, ofRestrict_base] at hx
     have hx' : x ∈ V i := (Opens.set_range_inclusion' (V i)).le hx
-    exact Opens.mem_mk.mp hx'
+    exact (LocallyConstant.mem_fiberClopens (f := G) (a := i) (x := x)).mp hx'
   have ha (i : ι) : Set.range (a i).base ⊆ Set.range (f i).base := by
     intro x hx
     exact (fibre i x hx) ▸ hg x
@@ -63,7 +64,8 @@ theorem exists_section_of_openCoversSplit {X Z : PreAdicSpace.{u}} (hX : isSheaf
       (isSheafy_of_isOpenImmersion hX (pullback.fst (a i) (a k) ≫ a i))
     intro x
     have h := ((X.pullbackOfRestrictIso (V i) (V k)).hom.base x).property
-    exact (Set.disjoint_left.mp (pairwise_disjoint_fiber g e) h.1 h.2).elim
+    have hd := Clopens.coe_disjoint.mpr (G.pairwise_disjoint_fiberClopens e)
+    exact (Set.disjoint_left.mp hd h.1 h.2).elim
   refine ⟨glueMorphisms hX V hV t ht, hom_ext_of_ofRestrict hX V hV fun i ↦ ?_⟩
   rw [← Category.assoc, ofRestrict_glueMorphisms, Category.comp_id]
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (hj i)).trans
