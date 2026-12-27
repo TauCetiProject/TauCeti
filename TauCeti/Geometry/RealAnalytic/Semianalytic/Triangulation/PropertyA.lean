@@ -9,6 +9,8 @@ public import TauCeti.Geometry.RealAnalytic.Semianalytic.Manifold
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic
 import TauCeti.Geometry.RealAnalytic.Semianalytic.PartiallySemialgebraic.Projection
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Comp
+import TauCeti.Geometry.Manifold.ExtChartAt.ModelCoordinate
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
@@ -142,8 +144,7 @@ private theorem chart_graph_iff {a : OpenPartialHomeomorph M H} {y : M}
     PartiallySemialgebraicAt
       {p : F × (ι → ℝ) | p.2 ∈ D ∧ f p.2 ∈ a.source ∧ p.1 = e (a.extend I (f p.2))}
       (e (a.extend I y)) := by
-  have hU := (a.isOpen_extend_target (I := I)).mem_nhds
-    ((a.extend I).map_source (by rwa [a.extend_source]))
+  have hU : (a.extend I).target ∈ 𝓝 (a.extend I y) := a.extend_target_mem_nhds hy
   have hmem (u : E) (hu : u ∈ (a.extend I).target) (x : M) :
       (a.extend I).symm u = x ↔ x ∈ a.source ∧ e u = e (a.extend I x) := by
     rw [← a.extend_source (I := I), e.injective.eq_iff]
@@ -206,7 +207,7 @@ variable {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
 
 /-- Pull property (A) back along an analytic map in the base whenever the pulled-back
 graph is the graph of `f` on `D`. The two domains may differ. -/
-theorem HasManifoldPropertyA.of_preimage (hτ : HasManifoldPropertyA J τ S)
+theorem HasManifoldPropertyA.pullback (hτ : HasManifoldPropertyA J τ S)
     (hi : ContMDiff I J ω i)
     (hgraph : ∀ y x, (x ∈ S ∧ i y = τ x) ↔ (x ∈ D ∧ y = f x)) :
     HasManifoldPropertyA I f D := by
@@ -217,16 +218,15 @@ theorem HasManifoldPropertyA.of_preimage (hτ : HasManifoldPropertyA J τ S)
     writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source y)
   have hp := (hcy.symm ▸ hτ (i y)).preimage_prodMap
     (hc.eventually (by simp)) (fun _ hz ↦ hz.analyticAt)
-  have hinv : Tendsto (extChartAt I y).symm (𝓝 (extChartAt I y y)) (𝓝 y) := by
-    simpa only [extChartAt_to_inv] using (continuousAt_extChartAt_symm (I := I) y).tendsto
-  have hU := ((hi y).continuousAt.tendsto.comp hinv) (extChartAt_source_mem_nhds (I := J) (i y))
-  refine hp.congr hU ?_
+  have heq : ∀ᶠ u in 𝓝 (extChartAt I y y),
+      (extChartAt J (i y)).symm (c u) = i ((extChartAt I y).symm u) :=
+    ((hi y).continuousAt.comp_comp_extChartAt_symm_eventuallyEq (I := I) (I' := J) id).symm
+  refine hp.congr heq ?_
   ext p
   apply and_congr_left
   intro h
-  have hmem : i ((extChartAt I y).symm p.1) ∈ (extChartAt J (i y)).source := h
-  simp only [mem_preimage, mem_ofPred_eq, Prod.map_fst, Prod.map_snd, id_eq, c,
-    extChartAt_symm_writtenInExtChartAt hmem, hgraph]
+  have he : (extChartAt J (i y)).symm (c p.1) = i ((extChartAt I y).symm p.1) := h
+  simp only [mem_preimage, mem_ofPred_eq, Prod.map_fst, Prod.map_snd, id_eq, he, hgraph]
 
 /-- Restrict an ambient parametrization to the part over the range of an analytic injection
 and lift it to the manifold. Neither properness nor an analytic inverse is needed. -/
@@ -234,7 +234,7 @@ theorem HasManifoldPropertyA.of_injective (hτ : HasManifoldPropertyA J τ S)
     (hi : ContMDiff I J ω i) (hinj : Function.Injective i)
     (hf : EqOn (i ∘ f) τ (S ∩ τ ⁻¹' range i)) :
     HasManifoldPropertyA I f (S ∩ τ ⁻¹' range i) := by
-  apply hτ.of_preimage hi
+  apply hτ.pullback hi
   intro y x
   constructor
   · rintro ⟨hx, he⟩
