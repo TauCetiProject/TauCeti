@@ -239,8 +239,8 @@ private theorem exists_coprodMapIncl_eq {α₁ α₂ β₁ β₂ ε : 𝕜} (hα
       (Γ : End 𝕜 E) x ∈ (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := fun _ ↦
     apply_mem_ker_diagonalPMap_of_eq_neg (c := fun i ↦ (lam i : 𝕜)) Γ fun i k h ↦ by
       rw [hΓb k i h, RCLike.ofReal_neg]
-  obtain ⟨t₁, ht₁⟩ := End.exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₁ hβ₁ hs
-  obtain ⟨t₂, ht₂⟩ := End.exists_mapIncl_inf_eigenspace_eq_projection hf hp hα₂ hβ₂ hs
+  obtain ⟨t₁, ht₁⟩ := End.exists_mapIncl_inf_eigenspace_eq_map_eigenProjOfInvolutive hf hp hα₁ hβ₁ hs
+  obtain ⟨t₂, ht₂⟩ := End.exists_mapIncl_inf_eigenspace_eq_map_eigenProjOfInvolutive hf hp hα₂ hβ₂ hs
   have hP : (End.eigenspace (Γ : End 𝕜 E) α₁).subtype ∘ₗ End.eigenProjOfInvolutive hf hα₁ +
       (End.eigenspace (Γ : End 𝕜 E) (-α₁)).subtype ∘ₗ End.eigenProjOfInvolutive hf hα₂ =
         LinearMap.id :=
