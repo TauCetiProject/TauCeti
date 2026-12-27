@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.RingTheory.Artinian.Module
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Order.Directed
 
@@ -20,11 +22,17 @@ exactly of vectors whose coordinates of weight at most `k` vanish. Equivalently,
 the basis vectors of weight greater than `k`.
 
 This supplies adapted bases for filtrations such as the lower central series of a nilpotent Lie
-algebra. The construction splits off a complement `C` of the first positive-index term `W`
-(`Submodule.exists_isCompl`) and combines an adapted basis of `W` with a basis of `C` through
-`Submodule.prodEquivOfIsCompl`. Repeated terms and the zero space are allowed. Read backwards,
-this gives a finite increasing flag `0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each
-`F l` is spanned by the basis vectors of level at most `l`
+algebra. The basis can be drawn from any set `S` such that every term of the filtration is spanned
+by the vectors of `S` it contains, and its weights can be taken monotone
+(`TauCeti.exists_basis_weight_of_antitone_of_span_inter`); for instance, over `ℚ`, from the
+integer vectors of bounded height when every term is spanned by such vectors. The underlying
+statement needs no finiteness: a descending chain `F 0 ≥ F 1 ≥ ⋯ ≥ F N = 0` whose terms are
+spanned by vectors of `S` has a linearly independent set `B ⊆ S` with every `F k` spanned by
+`B ∩ F k` (`TauCeti.exists_linearIndepOn_span_inter_eq_of_antitone`): starting from the
+smallest term, a basis of `F (k + 1)` drawn from `S` is extended to one of `F k` by vectors of
+`S ∩ F k`. Repeated terms and the zero space are allowed. Read backwards, this gives a finite
+increasing flag `0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each `F l` is spanned by the
+basis vectors of level at most `l`
 (`TauCeti.exists_basis_level_of_monotone`).
 
 An increasing exhaustive filtration indexed by `ℕ` of an arbitrary vector space, whose terms may be
@@ -51,6 +59,73 @@ open Module
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V]
 
+omit [FiniteDimensional K V] in
+/-- **Adapted independent sets drawn from a spanning set.** Let `F` be a descending chain of
+submodules with `F N = ⊥`, and let `S` be a set such that every `F k` is spanned by the vectors of
+`S` it contains. Then `S` contains a linearly independent set `B` such that every `F k` is spanned
+by the vectors of `B` it contains. No finiteness of `V` is needed. -/
+theorem exists_linearIndepOn_span_inter_eq_of_antitone (F : ℕ → Submodule K V) (hF : Antitone F)
+    (N : ℕ) (hN : F N = ⊥) (S : Set V) (hS : ∀ k, Submodule.span K (S ∩ F k) = F k) :
+    ∃ B ⊆ S, LinearIndepOn K id B ∧ ∀ k, Submodule.span K (B ∩ F k) = F k := by
+  induction N generalizing F with
+  | zero =>
+    refine ⟨∅, Set.empty_subset S, linearIndepOn_empty K id, fun k ↦ ?_⟩
+    have hk : F k = ⊥ := le_bot_iff.mp (hN ▸ hF k.zero_le)
+    simp [hk]
+  | succ N ih =>
+    -- Take such a set `B₁` for the shifted chain `k ↦ F (k + 1)`, keep its part in `F 1`, and
+    -- extend that part to a basis of `F 0` drawn from `S ∩ F 0`.
+    obtain ⟨B₁, hB₁S, hB₁, hB₁F⟩ := ih (fun k ↦ F (k + 1)) (fun _ _ h ↦ hF (by omega)) hN
+      (fun k ↦ hS (k + 1))
+    obtain ⟨B, hBt, hB₁B, htB, hB⟩ := exists_linearIndepOn_id_extension
+      (hB₁.mono Set.inter_subset_left) (Set.inter_subset_inter hB₁S (hF (Nat.zero_le 1)))
+    refine ⟨B, fun x hx ↦ (hBt hx).1, hB, fun k ↦
+      le_antisymm (Submodule.span_le.mpr Set.inter_subset_right) ?_⟩
+    rcases k with _ | k
+    · rw [Set.inter_eq_left.mpr fun x hx ↦ (hBt hx).2]
+      exact (hS 0).ge.trans (Submodule.span_le.mpr htB)
+    · exact (hB₁F k).ge.trans
+        (Submodule.span_mono fun x hx ↦ ⟨hB₁B ⟨hx.1, hF (by omega) hx.2⟩, hx.2⟩)
+
+/-- **Adapted bases drawn from a spanning set.** Let `F` be a finite descending filtration of a
+finite-dimensional vector space, with `F 0 = ⊤` and `F N = ⊥`, and let `S` be a set such that
+every `F k` is spanned by the vectors of `S` it contains. Then `S` contains a basis, indexed by
+`Fin (finrank K V)`, with monotone weights between `1` and `N`, in which membership in `F k` is
+equivalent to the vanishing of all coordinates of weight at most `k`. -/
+theorem exists_basis_weight_of_antitone_of_span_inter (F : ℕ → Submodule K V) (hF : Antitone F)
+    (hzero : F 0 = ⊤) (N : ℕ) (hN : F N = ⊥) (S : Set V)
+    (hS : ∀ k, Submodule.span K (S ∩ F k) = F k) :
+    ∃ (b : Basis (Fin (finrank K V)) K V) (w : Fin (finrank K V) → ℕ),
+      (∀ i, b i ∈ S) ∧ Monotone w ∧ (∀ i, 0 < w i ∧ w i ≤ N) ∧
+      ∀ k x, x ∈ F k ↔ ∀ i, w i ≤ k → b.repr x i = 0 := by
+  classical
+  obtain ⟨B, hBS, hB, hBF⟩ := exists_linearIndepOn_span_inter_eq_of_antitone F hF N hN S hS
+  let b₀ : Basis B K V := Basis.mk hB.linearIndependent <| by
+    simpa [hzero] using (hBF 0).ge.trans (Submodule.span_mono Set.inter_subset_left)
+  have hb₀ : ⇑b₀ = Subtype.val := Basis.coe_mk _ _
+  -- The weight of a basis vector is the first index of a term not containing it.
+  have hex (i : B) : ∃ k, b₀ i ∉ F k := ⟨N, by simpa [hN] using b₀.ne_zero i⟩
+  let w₀ (i : B) : ℕ := Nat.find (hex i)
+  have hmem₀ (k : ℕ) (i : B) : b₀ i ∈ F k ↔ k < w₀ i := by
+    refine ⟨fun hi ↦ not_le.mp fun hk ↦ Nat.find_spec (hex i) (hF hk hi), fun hk ↦ ?_⟩
+    simpa using Nat.find_min (hex i) hk
+  -- Reindex by `Fin (finrank K V)`, sorting the basis vectors by weight.
+  let e := b₀.indexEquiv (finBasis K V)
+  let σ := Tuple.sort (w₀ ∘ e.symm)
+  let e' := e.trans σ.symm
+  have hw₀ (i : B) : 0 < w₀ i ∧ w₀ i ≤ N :=
+    ⟨(hmem₀ 0 i).mp (hzero ▸ Submodule.mem_top), Nat.find_min' (hex i) (by simp [hN, b₀.ne_zero])⟩
+  refine ⟨b₀.reindex e', w₀ ∘ e'.symm, fun i ↦ ?_, Tuple.monotone_sort (w₀ ∘ e.symm),
+    fun i ↦ hw₀ _, fun k x ↦ ?_⟩
+  · simpa [hb₀] using hBS (e'.symm i).property
+  · have himage : b₀ '' {i | k < w₀ i} = B ∩ F k := by
+      ext x
+      simp_rw [← hmem₀, hb₀]
+      simp [and_comm]
+    rw [← hBF k, ← himage, b₀.mem_span_image_iff_repr_eq_zero]
+    simp only [Set.mem_ofPred_eq, not_lt, Basis.repr_reindex_apply, Function.comp_apply]
+    exact e'.symm.forall_congr_right.symm
+
 /-- A finite descending filtration admits a basis indexed by `Fin (finrank K V)` with positive
 bounded weights, in which membership in a filtration term is equivalent to the vanishing of all
 lower-weight coordinates. -/
@@ -59,51 +134,9 @@ theorem exists_basis_weight_of_antitone (F : ℕ → Submodule K V) (hF : Antito
     ∃ (b : Basis (Fin (finrank K V)) K V) (w : Fin (finrank K V) → ℕ),
       (∀ i, 0 < w i ∧ w i ≤ N) ∧
       ∀ k x, x ∈ F k ↔ ∀ i, w i ≤ k → b.repr x i = 0 := by
-  -- Build an adapted basis with an arbitrary finite index type, then reindex it by `Fin`.
-  suffices ∃ (ι : Type) (_ : Fintype ι) (b : Basis ι K V) (w : ι → ℕ),
-      (∀ i, 0 < w i ∧ w i ≤ N) ∧ ∀ k x, x ∈ F k ↔ ∀ i, w i ≤ k → b.repr x i = 0 by
-    obtain ⟨ι, _, b, w, hw, hmem⟩ := this
-    let e := Fintype.equivFinOfCardEq (finrank_eq_card_basis b).symm
-    refine ⟨b.reindex e, w ∘ e.symm, fun i ↦ hw _, fun k x ↦ ?_⟩
-    simpa [hmem] using e.symm.forall_congr_right.symm
-  induction N generalizing V with
-  | zero =>
-    have : Subsingleton V := (Submodule.subsingleton_iff K).mp
-      (subsingleton_of_bot_eq_top (hN.symm.trans hzero))
-    refine ⟨PEmpty, inferInstance, Basis.empty V, PEmpty.elim, fun i ↦ i.elim, fun k x ↦ ?_⟩
-    simp [Subsingleton.eq_zero x]
-  | succ N ih =>
-    -- Split `V = W ⊕ C` with `W = F 1`, take an adapted basis of `W` for the shifted
-    -- filtration, and give every vector of a basis of `C` weight `1`.
-    let W := F 1
-    obtain ⟨C, hC⟩ := W.exists_isCompl
-    let G : ℕ → Submodule K W := fun k ↦ (F (k + 1)).comap W.subtype
-    have hG : Antitone G := fun a b hab ↦ Submodule.comap_mono (hF (by omega))
-    have hGzero : G 0 = ⊤ := by ext x; simp [G, W]
-    have hGN : G N = ⊥ := by simp [G, hN, Submodule.ker_subtype]
-    obtain ⟨ι, _, bW, wW, hweight, hmem⟩ := ih G hG hGzero hGN
-    let e := W.prodEquivOfIsCompl C hC
-    let b := (bW.prod (Module.finBasis K C)).map e
-    let w : ι ⊕ Fin (finrank K C) → ℕ := Sum.elim (fun i ↦ wW i + 1) (fun _ ↦ 1)
-    refine ⟨_, inferInstance, b, w, ?_, ?_⟩
-    · rintro (i | i) <;> simp [w, hweight]
-    · rintro (_ | k) x
-      · -- Every weight is positive, so the zero-index condition is vacuous.
-        have hw0 : ∀ i, ¬w i ≤ 0 := by rintro (_ | _) <;> simp [w]
-        simp [hzero, hw0]
-      · have hsymm (y : W) : e.symm y = (y, 0) := W.prodEquivOfIsCompl_symm_apply_left C hC y
-        constructor
-        · intro hx
-          have hxW : x ∈ W := hF (by omega) hx
-          rintro (i | i) hi
-          · simpa [b, hsymm ⟨x, hxW⟩] using (hmem k ⟨x, hxW⟩).mp hx i (by simpa [w] using hi)
-          · simp [b, hsymm ⟨x, hxW⟩]
-        · intro hx
-          have hxW : x ∈ W := (W.prodEquivOfIsCompl_symm_apply_snd_eq_zero C hC).mp <|
-            (Module.finBasis K C).repr.injective <| Finsupp.ext fun j ↦ by
-              simpa [b, e] using hx (.inr j) (by simp [w])
-          refine (hmem k ⟨x, hxW⟩).mpr fun i hi ↦ ?_
-          simpa [b, hsymm ⟨x, hxW⟩] using hx (.inl i) (by simpa [w] using hi)
+  obtain ⟨b, w, -, -, hw, hmem⟩ :=
+    exists_basis_weight_of_antitone_of_span_inter F hF hzero N hN Set.univ (by simp)
+  exact ⟨b, w, hw, hmem⟩
 
 /-- An exhaustive and separated decreasing `ℤ`-indexed filtration of a finite-dimensional vector
 space admits a basis indexed by `Fin (finrank K V)` with integer jumps `h`, in which membership in
