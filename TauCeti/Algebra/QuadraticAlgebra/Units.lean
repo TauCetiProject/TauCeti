@@ -18,7 +18,8 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 as a unit; `omegaUnit_coe_inv` computes its inverse as `star ω`.
 If `2 ≠ 0` in the base ring,
 `isPrimitiveRoot_omegaUnit_zero` and `isPrimitiveRoot_omegaUnit_one` give its orders
-at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API.
+at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API. The first uses
+`QuadraticAlgebra.neg_one_ne_one`: `-1 ≠ 1` in a quadratic algebra over such a ring.
 
 Over `ℤ`, the negative-discriminant unit classification gives
 `Units.exists_pow_omegaUnit_zero` and `Units.exists_pow_omegaUnit_one`: every unit of the
@@ -26,6 +27,18 @@ Gaussian and of the Eisenstein order is a power of `omegaUnit`.
 -/
 
 public section
+
+namespace QuadraticAlgebra
+
+/-- In a quadratic algebra over an additive group with one where `2 ≠ 0`, `-1` differs from `1`. -/
+theorem neg_one_ne_one {R : Type*} [AddGroupWithOne R] [NeZero (2 : R)] {a b : R} :
+    (-1 : QuadraticAlgebra R a b) ≠ 1 := by
+  intro h
+  have hre : (-1 : R) = 1 := congrArg re h
+  exact (two_ne_zero : (2 : R) ≠ 0)
+    (by simpa only [one_add_one_eq_two] using neg_eq_iff_add_eq_zero.mp hre)
+
+end QuadraticAlgebra
 
 namespace TauCeti.QuadraticAlgebra
 
@@ -60,10 +73,7 @@ theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
     calc
       w ^ 4 = (w ^ 2) ^ 2 := pow_mul w 2 2
       _ = 1 := by simp [hsq]
-  have hnot : ¬w ^ 2 = 1 := by
-    rw [hsq]
-    exact (IsPrimitiveRoot.neg_one_iff.2
-      (NeZero.ne (2 : QuadraticAlgebra R (-1) 0))).ne_one (by decide)
+  have hnot : ¬w ^ 2 = 1 := hsq ▸ neg_one_ne_one
   exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = ω - 1` has order six. -/
