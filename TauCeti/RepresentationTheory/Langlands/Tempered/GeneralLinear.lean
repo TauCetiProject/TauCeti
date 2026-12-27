@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Topology.Maps.Proper.CompactClosure
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
@@ -97,23 +98,15 @@ theorem isTempered_diagonal_iff :
       ∀ i γ, ‖(χ γ i : ℂ)‖ = 1 := by
   let χ' (i : n) := (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) i).comp χ
   rw [isTempered_iff, funext (equivMonoidHom_symm_apply (GeneralLinearGroup.diagonal.comp χ))]
-  constructor
-  · intro h i
-    apply (isCompact_closure_range_iff_norm_eq_one (χ' i)).mp
-    have hc := (isClosedEmbedding_diagGL (ι := n) (k := ℂ)).isCompact_preimage h
-    apply (hc.image (continuous_apply i)).closure_of_subset
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨χ γ, subset_closure ⟨γ, rfl⟩, rfl⟩
-  · intro h
-    have hc (i : n) : IsCompact (closure (range (χ' i))) :=
-      (isCompact_closure_range_iff_norm_eq_one (χ' i)).mpr (h i)
-    apply ((isCompact_univ_pi hc).image continuous_diagGL).closure_of_subset
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨χ γ, fun _ _ ↦ subset_closure ⟨γ, rfl⟩, rfl⟩
+  rw [MonoidHom.coe_comp, range_comp,
+    (isClosedEmbedding_diagGL (ι := n) (k := ℂ)).isProperMap.isCompact_closure_image_iff,
+    Pi.isCompact_closure_iff]
+  exact forall_congr' fun i ↦ by
+    rw [← range_comp]
+    exact isCompact_closure_range_iff_norm_eq_one (χ' i)
 
 /-- A diagonal parameter is essentially tempered exactly when all its characters have the
-same absolute value. Dividing by any one coordinate gives a tempered representative modulo
-the centre. -/
+same absolute value. -/
 theorem isEssentiallyTempered_diagonal_iff :
     (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).IsEssentiallyTempered ↔
       ∀ i j γ, ‖(χ γ i : ℂ)‖ = ‖(χ γ j : ℂ)‖ := by
@@ -122,24 +115,26 @@ theorem isEssentiallyTempered_diagonal_iff :
   · exact (isTempered_diagonal_iff.mpr fun i ↦ isEmptyElim i).isEssentiallyTempered
   let ψ : Γ →* (n → ℂˣ) :=
     χ / MonoidHom.pi fun _ ↦ (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) j).comp χ
-  have ht : (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp ψ)).IsTempered := by
-    apply isTempered_diagonal_iff.mpr
-    intro i γ
-    change ‖((χ γ i / χ γ j : ℂˣ) : ℂ)‖ = 1
-    rw [Units.val_div_eq_div_val, norm_div, h i j γ, div_self (χ γ j).norm_pos.ne']
-  apply isEssentiallyTempered_iff.mpr
-  apply (isEssentiallyTempered_iff.mp ht.isEssentiallyTempered).closure_of_subset
-  rintro _ ⟨γ, rfl⟩
-  apply subset_closure
-  refine ⟨γ, Eq.symm ?_⟩
-  apply QuotientGroup.eq_iff_div_mem.mpr
-  simp only [equivMonoidHom_symm_apply, MonoidHom.comp_apply]
-  rw [← map_div, GeneralLinearGroup.center_eq_range_scalar]
-  refine ⟨χ γ j, ?_⟩
-  have he : χ γ / ψ γ = fun _ ↦ χ γ j := by
+  have hψ (γ : Γ) (i : n) : ψ γ i = χ γ i / χ γ j := by simp [ψ]
+  let a : CrossedCocycle (1 : Γ →* MulAut (GL n ℂ)).centerAction := {
+    toFun γ := ⟨GeneralLinearGroup.scalar n (χ γ j)⁻¹, scalar_mem_center _⟩
+    map_mul' γ δ := by
+      apply Subtype.ext
+      rw [map_mul, Pi.mul_apply, mul_inv]
+      simp [MonoidHom.coe_centerAction_apply] }
+  have ha (γ : Γ) : (a γ : GL n ℂ) = GeneralLinearGroup.scalar n (χ γ j)⁻¹ := rfl
+  have he : (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).centralTwist a =
+      equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp ψ) := by
+    apply CrossedCocycle.ext
+    intro γ
+    rw [centralTwist_apply, ha, equivMonoidHom_symm_apply, equivMonoidHom_symm_apply,
+      MonoidHom.comp_apply, MonoidHom.comp_apply, ← diagGL_const_mul]
+    apply congrArg GeneralLinearGroup.diagonal
     funext i
-    exact div_div_cancel (χ γ i) (χ γ j)
-  rw [he]
-  rfl
+    rw [hψ, div_eq_mul_inv, mul_comm]
+  apply IsTempered.isEssentiallyTempered_of_centralTwist (a := a)
+  rw [he, isTempered_diagonal_iff]
+  intro i γ
+  rw [hψ, Units.val_div_eq_div_val, norm_div, h i j γ, div_self (χ γ j).norm_pos.ne']
 
 end TauCeti.CrossedCocycle
