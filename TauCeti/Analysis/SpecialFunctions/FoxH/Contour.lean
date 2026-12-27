@@ -8,11 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.Asymptotics.VerticalStrip
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Affine
+import TauCeti.Analysis.SpecialFunctions.FoxH.Vertical
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.MellinTransform.LineShift
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -28,9 +26,9 @@ and subtracts one for each right pole to its left. For disjoint pole families,
 `TauCeti.FoxHParams.foxHLog_eq_foxHContour` identifies the result on every admissible line
 with the same function of `w`.
 
-The strict inequality leaves room to absorb the polynomial factors in the shifted Stirling
-bounds into exponentials. Uniform decay on closed vertical strips then gives the line shift
-by `TauCeti.mellinInv_eq_sum_residue_add` at argument one.
+The strict inequality gives uniform decay on closed vertical strips by
+`TauCeti.FoxHParams.tendsto_foxHIntegrand_vertical`. We then shift the line using
+`TauCeti.mellinInv_eq_sum_residue_add` at argument one.
 
 `TauCeti.FoxHParams.differentiableOn_foxHLog` gives holomorphy on the strip.
 Factoring out `exp (-c w)` reduces the line integral to
@@ -55,69 +53,9 @@ open scoped Real Topology
 
 namespace TauCeti.FoxHParams
 
-/-! ### Exponential decay on the tails -/
+/-! ### Absolute convergence on a vertical line -/
 
 variable {P : FoxHParams} {w : ℂ} {c d : ℝ}
-
--- Allocate an equal part of the available slack to each parameter group.
-private theorem eventually_kernel_le (P : FoxHParams) (u v : ℝ)
-    {r : ℝ} (hr : -(π / 2) * P.delta < r) :
-    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
-      ‖P.foxHKernel (x + t * I)‖ ≤ Real.exp (r * |t|) := by
-  let ε := (r - -(π / 2) * P.delta) / 4
-  have he : 0 < ε := by unfold ε; linarith
-  have hN := eventually_norm_prod_vertical_strip_le_exp (ι := ℂ × ℝ) u v Gamma (-(π / 2))
-      (fun z a b => by
-    obtain ⟨C, _, h⟩ := exists_norm_Gamma_add_vertical_strip_le z a b
-    exact ⟨C, h⟩)
-  have hD := eventually_norm_prod_vertical_strip_le_exp (ι := ℂ × ℝ) u v
-      (fun z => (Gamma z)⁻¹) (π / 2) (fun z a b => by
-    obtain ⟨C, _, K, h⟩ := exists_norm_inv_Gamma_add_mul_le z 1 a b
-    refine ⟨C, K, 0, fun x hx t _ => ?_⟩
-    simpa using h (x + t * I) (by simpa using hx.1) (by simpa using hx.2))
-  have h₁ := hN Prod.fst Prod.snd P.bTop (lt_add_of_pos_right _ he)
-  have h₂ := hN (1 - ·.1) (-·.2) P.aTop (lt_add_of_pos_right _ he)
-  have h₃ := hD (1 - ·.1) (-·.2) P.bBot (lt_add_of_pos_right _ he)
-  have h₄ := hD Prod.fst Prod.snd P.aBot (lt_add_of_pos_right _ he)
-  filter_upwards [h₁, h₂, h₃, h₄] with t h₁ h₂ h₃ h₄
-  intro x hx
-  simp only [ofReal_neg, neg_mul, ← sub_eq_add_neg] at h₂ h₃
-  rw [foxHKernel_def]
-  have h₁₂ := norm_mul_le_of_le (h₁ x hx) (h₂ x hx)
-  refine (norm_mul_le_of_le (norm_mul_le_of_le h₁₂ (h₃ x hx)) (h₄ x hx)).trans_eq ?_
-  have hmap (l : List (ℂ × ℝ)) (hl : ∀ p ∈ l, 0 < p.2) :
-      (l.map fun p => |p.2|) = l.map Prod.snd :=
-    List.map_congr_left fun p hp => abs_of_pos (hl p hp)
-  simp only [← Real.exp_add, ε, delta_def, abs_neg,
-    hmap P.aTop (fun _ => P.aTop_pos), hmap P.bTop (fun _ => P.bTop_pos),
-    hmap P.aBot (fun _ => P.aBot_pos), hmap P.bBot (fun _ => P.bBot_pos)]
-  congr 1
-  ring
-
-/-- Uniform exponential bound at both ends of a closed vertical strip. Every positive rate
-strictly below the angular margin gives exponential decay. -/
-theorem eventually_norm_foxHIntegrand_le (P : FoxHParams) (u v : ℝ) {a : ℝ}
-    (ha : a < π / 2 * P.delta - |w.im|) :
-    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
-      ‖P.foxHIntegrand w (x + t * I)‖ ≤ Real.exp (-(a * |t|)) := by
-  obtain ⟨r, hr, hr'⟩ := exists_between (show -(π / 2) * P.delta < -a - |w.im| by linarith)
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := u) (b := v)).exists_bound_of_continuousOn
-    (f := fun x : ℝ => x * w.re) (by fun_prop)
-  have hpos : 0 < -a - |w.im| - r := by linarith
-  filter_upwards [P.eventually_kernel_le u v hr,
-    tendsto_abs_cocompact_atTop.eventually (eventually_ge_atTop (M / (-a - |w.im| - r)))]
-    with t ht ht'
-  intro x hx
-  rw [foxHIntegrand_def, norm_mul, norm_exp]
-  refine (mul_le_mul_of_nonneg_right (ht x hx) (Real.exp_pos _).le).trans ?_
-  rw [← Real.exp_add, Real.exp_le_exp]
-  have hx' := hM x hx
-  rw [Real.norm_eq_abs] at hx'
-  have him := le_abs_self (t * w.im)
-  rw [abs_mul] at him
-  rw [neg_re, mul_re]
-  simp
-  linarith [(div_le_iff₀ hpos).mp ht', (abs_le.mp hx').1]
 
 /-- Absolute convergence on a vertical line missing all poles (Paris–Kaminski, Rule 1). -/
 theorem integrable_foxHIntegrand_line (hw : |w.im| < π / 2 * P.delta)
@@ -128,16 +66,6 @@ theorem integrable_foxHIntegrand_line (hw : |w.im| < π / 2 * P.delta)
     (Asymptotics.isBigO_iff.mpr ⟨1, ?_⟩) ((integrable_exp_neg_mul_abs ha).integrableAtFilter _)
   filter_upwards [P.eventually_norm_foxHIntegrand_le c c ha'] with t ht
   simpa using ht c ⟨le_rfl, le_rfl⟩
-
-/-- The integrand tends to zero at both ends, uniformly on any closed vertical strip. -/
-theorem tendsto_foxHIntegrand_vertical (hw : |w.im| < π / 2 * P.delta) (u v : ℝ) :
-    Tendsto (fun q : ℝ × ℝ => P.foxHIntegrand w (q.2 + q.1 * I))
-      (cocompact ℝ ×ˢ 𝓟 (Icc u v)) (𝓝 0) := by
-  obtain ⟨a, ha, ha'⟩ := exists_between (sub_pos.mpr hw)
-  have h : Tendsto (fun t : ℝ => Real.exp (-(a * |t|))) (cocompact ℝ) (𝓝 0) := by
-    simpa using tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs 0 ha
-  refine squeeze_zero_norm' ?_ (h.comp tendsto_fst)
-  exact mem_prod_principal.mpr (P.eventually_norm_foxHIntegrand_le u v ha')
 
 /-! ### The separating contour -/
 
