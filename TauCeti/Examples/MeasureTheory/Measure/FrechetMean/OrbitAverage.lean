@@ -47,14 +47,9 @@ theorem smul_average_orbit_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSp
   exact (hL2.isMinOn_integral_dist_sq_iff_eq_average.2 rfl).smul_eq_of_integral_dist_smul_sq
     hq.aestronglyMeasurable_of_compactSpace hint l
 
-/-- The translations by the integer multiples of a vector of a normed group are isometries. -/
-theorem isometry_zmultiples_vadd {F : Type*} [SeminormedAddCommGroup F] (e : F)
-    (a : AddSubgroup.zmultiples e) : Isometry fun x : F ↦ a +ᵥ x :=
-  .of_dist_eq fun x y ↦ dist_add_left (a : F) x y
-
 /-- The group of translations by the integer multiples of a nonzero vector `e` has no fixed point.
-With `TauCeti.isometry_zmultiples_vadd` this shows that compactness cannot be omitted in Cartan's
-fixed point theorem. -/
+In a normed group these translations are isometries, by `isometry_add_left (a : F)`, so compactness
+cannot be omitted in Cartan's fixed point theorem. -/
 theorem not_exists_forall_zmultiples_vadd_eq {F : Type*} [AddGroup F] {e : F} (he : e ≠ 0) :
     ¬ ∃ x : F, ∀ a : AddSubgroup.zmultiples e, a +ᵥ x = x := by
   rintro ⟨x, hx⟩
