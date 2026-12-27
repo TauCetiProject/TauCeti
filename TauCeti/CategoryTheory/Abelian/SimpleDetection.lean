@@ -34,12 +34,16 @@ theorem IsEssentialMono.exists_ne_zero_of_epi (hu : IsEssentialMono u) (π : P �
   exact ⟨f, fun e ↦ Simple.not_isZero S (IsZero.of_epi_eq_zero π
     (zero_of_comp_mono p (by rw [← hf, e, zero_comp])))⟩
 
-/-- A nonzero map from the projective cover of a simple detects a nonzero map
-to any injective object containing that simple. -/
+omit [Projective P] in
+/-- Given an essential epimorphism from `P` onto a simple object `S`, a nonzero map
+from `P` to `M` gives a nonzero map from `M` to every injective object containing `S`. -/
 theorem IsEssentialEpi.exists_ne_zero_of_mono [Injective J] (hπ : IsEssentialEpi π)
     (u : S ⟶ J) [Mono u] (h : ∃ f : P ⟶ M, f ≠ 0) : ∃ g : M ⟶ J, g ≠ 0 := by
-  obtain ⟨U, a, b, ha, hb⟩ := (hπ.exists_mono_epi_iff_exists_ne_zero M).2 h
-  obtain ⟨g, hg⟩ := Injective.factors (b ≫ u) a
+  obtain ⟨f, hf⟩ := h
+  have hn : factorThruImage f ≠ 0 := fun e ↦ hf (by rw [← image.fac f, e, zero_comp])
+  obtain ⟨b, -, hb⟩ := hπ.exists_comp_eq_of_epi _ hn
+  have := hb.epi
+  obtain ⟨g, hg⟩ := Injective.factors (b ≫ u) (image.ι f)
   exact ⟨g, fun e ↦ Simple.not_isZero S
     (IsZero.of_epi_eq_zero b (zero_of_comp_mono u (by rw [← hg, e, comp_zero])))⟩
 

@@ -173,8 +173,8 @@ theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔
   have hji := D.distinct j i ((D.nonempty_iso_simple_iff_exists_ne_zero j _).2 ⟨f, hf⟩)
   exact hj (hji.symm ▸ hi)
 
-/-- A nonzero map into a module with atomic submodule lattice exhibits a simple
-submodule of its target whose label occurs in the source. -/
+/-- If `M` is supported on `s`, a nonzero map from `M` to a module with atomic submodule
+lattice gives a nonzero map to that module from a labelled simple with label in `s`. -/
 theorem exists_hom_ne_zero_of_supportedOn_of_ne_zero
     {M N : ModuleCat.{v} R} [IsAtomic (Submodule R N)]
     {s : Set I} (hm : D.supportedOn s M) {f : M ⟶ N} (hf : f ≠ 0) :

@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 
 The pseudocostandard excludes strictly higher labels. The costandard also excludes
 incomparable labels and therefore includes into the pseudocostandard.
+Where this inclusion is an isomorphism, any refinement preserving strict comparisons
+leaves the costandard unchanged inside its ambient module.
 -/
 
 public section
@@ -49,6 +51,7 @@ theorem pseudocostandardι_hom :
   @costandardι_hom R _ I (LE.ofLT I) E i
 
 /-- The image is the cotrace against precisely the strictly higher labels. -/
+@[simp↓]
 theorem range_pseudocostandardι :
     LinearMap.range (pseudocostandardι E i).hom =
       Module.cotraceFamily R (fun j : {j // i < j} ↦ ↥(E j)) (E i) := by
@@ -62,7 +65,8 @@ theorem pseudocostandardι_comp_eq_zero {k : I} (hik : i < k) (f : E i ⟶ E k) 
     pseudocostandardι E i ≫ f = 0 :=
   @costandardι_comp_eq_zero R _ I (LE.ofLT I) E i k (fun h ↦ LE.ofLT_le_iff.mp h hik) f
 
-/-- All maps to an injective ambient module of a strictly higher label vanish. -/
+/-- The pseudocostandard admits no nonzero map to an injective ambient module
+at a strictly higher label. -/
 theorem pseudocostandard_hom_eq_zero {j : I} (hij : i < j) [Injective (E j)]
     (f : pseudocostandard E i ⟶ E j) : f = 0 :=
   @costandard_hom_eq_zero R _ I (LE.ofLT I) E i j (fun h ↦ LE.ofLT_le_iff.mp h hij) _ f
@@ -93,6 +97,7 @@ theorem pseudocostandardLift_hom {M : ModuleCat.{v} R} (g : M ⟶ E i)
   @costandardLift_hom R _ I (LE.ofLT I) E i M g
     (fun j hj ↦ hg j (Classical.byContradiction fun h ↦ hj (LE.ofLT_le_iff.mpr h)))
 
+/-- Postcomposing the lift with the pseudocostandard inclusion recovers the original map. -/
 @[reassoc (attr := simp)]
 theorem pseudocostandardLift_ι {M : ModuleCat.{v} R} (g : M ⟶ E i)
     (hg : ∀ j, i < j → ∀ f : E i ⟶ E j, g ≫ f = 0) :
@@ -117,17 +122,33 @@ end Strict
 
 variable [r : Preorder I] (E : I → ModuleCat.{v} R) (i : I)
 
+/-- The costandard cotrace lies in the pseudocostandard cotrace, since every strictly
+higher label is excluded when forming the costandard. -/
+theorem costandardCotrace_le_pseudocostandardCotrace :
+    Module.cotraceFamily R (fun j : {j // ¬ j ≤ i} ↦ ↥(E j)) (E i) ≤
+      Module.cotraceFamily R (fun j : {j // ¬¬ i < j} ↦ ↥(E j)) (E i) := by
+  intro x hx
+  simp only [Module.mem_cotraceFamily_iff, Subtype.forall, not_not] at hx ⊢
+  exact fun j hj ↦ hx j hj.not_ge
+
 /-- Every costandard lies in the corresponding pseudocostandard. -/
 def pseudocostandardComparison : costandard E i ⟶ pseudocostandard E i :=
-  pseudocostandardLift E i (costandardι E i)
-    (fun _ hj f ↦ costandardι_comp_eq_zero E i hj.not_ge f)
+  ModuleCat.ofHom (Submodule.inclusion (costandardCotrace_le_pseudocostandardCotrace E i))
+
+/-- The underlying linear map of the comparison is the inclusion of cotraces. -/
+@[simp]
+theorem pseudocostandardComparison_hom :
+    (pseudocostandardComparison E i).hom =
+      Submodule.inclusion (costandardCotrace_le_pseudocostandardCotrace E i) :=
+  ModuleCat.hom_ofHom _
 
 /-- The comparison identifies the two inclusions. -/
 @[reassoc (attr := simp)]
 theorem pseudocostandardComparison_ι :
-    pseudocostandardComparison E i ≫ pseudocostandardι E i = costandardι E i :=
-  pseudocostandardLift_ι E i (costandardι E i)
-    (fun _ hj f ↦ costandardι_comp_eq_zero E i hj.not_ge f)
+    pseudocostandardComparison E i ≫ pseudocostandardι E i = costandardι E i := by
+  apply ModuleCat.hom_ext
+  rw [ModuleCat.hom_comp, pseudocostandardComparison_hom, pseudocostandardι_hom,
+    costandardι_hom, Submodule.subtype_comp_inclusion]
 
 instance : Mono (pseudocostandardComparison E i) :=
   mono_of_mono_fac (pseudocostandardComparison_ι E i)
@@ -147,5 +168,28 @@ theorem isIso_pseudocostandardComparison_iff :
         pseudocostandardComparison_ι, Category.id_comp]
     · rw [← cancel_mono (pseudocostandardι E i), Category.assoc,
         pseudocostandardComparison_ι, hg, Category.id_comp]
+
+/-- If the comparison at `i` is invertible, a refinement preserving strict comparisons
+identifies the costandards at `i` inside the same ambient module. -/
+theorem exists_costandard_iso_of_isIso_pseudocostandardComparison
+    [IsIso (pseudocostandardComparison E i)] (s : Preorder I)
+    (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) :
+    ∃ e : @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i,
+      e.hom ≫ @costandardι R _ I s.toLE E i = @costandardι R _ I r.toLE E i := by
+  let := r
+  obtain ⟨a, ha, -⟩ :=
+    (@existsUnique_comp_costandardι_iff R _ I s.toLE E i _ (costandardι E i)).mpr
+      (fun j hj f ↦ costandardι_comp_eq_zero E i (fun h ↦ hj (hle j i h)) f)
+  obtain ⟨b, hb, -⟩ :=
+    (existsUnique_comp_pseudocostandardι_iff E i (@costandardι R _ I s.toLE E i)).mpr
+      (fun j hij f ↦ @costandardι_comp_eq_zero R _ I s.toLE E i j
+        ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 f)
+  -- The refined costandard lies between the original costandard and its pseudocostandard.
+  have he : Subobject.mk (costandardι E i) = Subobject.mk (@costandardι R _ I s.toLE E i) := by
+    refine le_antisymm (Subobject.mk_le_mk_of_comm a ha) ?_
+    rw [Subobject.mk_eq_mk_of_comm _ _ (asIso (pseudocostandardComparison E i))
+      (pseudocostandardComparison_ι E i)]
+    exact Subobject.mk_le_mk_of_comm b hb
+  exact ⟨Subobject.isoOfMkEqMk _ _ he, by simp⟩
 
 end TauCeti.StratifiedAlgebras

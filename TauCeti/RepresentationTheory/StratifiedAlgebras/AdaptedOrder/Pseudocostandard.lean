@@ -82,42 +82,38 @@ theorem isAdapted_iff_isIso_pseudocostandardComparison [∀ j, Injective (E j)] 
   have : Mono d := mono_of_mono_fac hd
   exact ha (zero_of_comp_mono (c ≫ d) he)
 
-include hι in
-/-- Refinement of an adapted preorder preserves the costandards inside their envelopes
-provided every strict comparison remains strict. -/
-theorem IsAdapted.exists_costandard_iso_of_le_of_lt_le [∀ i, Injective (E i)]
-    (h : IsAdapted D) (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
+namespace IsAdapted
+
+variable (h : IsAdapted D) (i : I) {u : D.L i ⟶ E i} (hu : IsEssentialMono u)
+  (hess : ∀ j, ¬ j ≤ i → ∃ t : D.L j ⟶ E j, IsEssentialMono t)
+  (hE : ∀ j, i < j → Injective (E j))
+  (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt)
+
+include h hu hess hE hle hlt in
+/-- Refinement of an adapted preorder preserves the costandard at `i` inside `E i`
+provided every strict comparison remains strict. Only the ambient modules at strictly
+higher labels need to be injective. -/
+theorem exists_costandard_iso_of_le_of_lt_le :
     ∃ e : @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i,
       e.hom ≫ @costandardι R _ I s.toLE E i = @costandardι R _ I r.toLE E i := by
   let := r
-  refine exists_costandard_iso_of_supportedOn hι s.le i ?_ ?_
-  · exact (D.supportedOn_le_supportedOn_iff _ _).mpr (fun j hj ↦ hle j i hj) _
-      (supportedOn_costandard hι i)
-  · obtain ⟨a, ha, -⟩ :=
-      (existsUnique_comp_pseudocostandardι_iff E i (@costandardι R _ I s.toLE E i)).mpr
-        (fun j hij f ↦ @costandardι_comp_eq_zero R _ I s.toLE E i j
-          ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 f)
-    have : Mono a := mono_of_mono_fac ha
-    have := h.isIso_pseudocostandardComparison i (hι i)
-      (fun j _ ↦ ⟨ι j, hι j⟩) (fun _ _ ↦ inferInstance)
-    exact (D.supportedOn {j | j ≤ i}).prop_of_mono
-      (a ≫ inv (pseudocostandardComparison E i)) (supportedOn_costandard hι i)
+  have := h.isIso_pseudocostandardComparison i hu hess hE
+  exact exists_costandard_iso_of_isIso_pseudocostandardComparison E i s hle hlt
 
-/-- The canonical identification inside the common envelope under strictness-preserving
+/-- The canonical identification inside the common ambient module under strictness-preserving
 refinement of an adapted preorder. -/
-noncomputable def IsAdapted.costandardPreorderRefinementIso [∀ i, Injective (E i)]
-    (hι : ∀ i, IsEssentialMono (ι i)) (h : IsAdapted D) (s : Preorder I)
-    (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
+noncomputable def costandardPreorderRefinementIso :
     @costandard R _ I r.toLE E i ≅ @costandard R _ I s.toLE E i :=
-  (h.exists_costandard_iso_of_le_of_lt_le (r := r) hι s hle hlt i).choose
+  (h.exists_costandard_iso_of_le_of_lt_le (r := r) i hu hess hE s hle hlt).choose
 
+/-- The refinement isomorphism commutes with the inclusions into the ambient module. -/
 @[reassoc (attr := simp)]
-theorem IsAdapted.costandardPreorderRefinementIso_hom_ι [∀ i, Injective (E i)]
-    (hι : ∀ i, IsEssentialMono (ι i))
-    (h : IsAdapted D) (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt) (i : I) :
-    (h.costandardPreorderRefinementIso (r := r) hι s hle hlt i).hom ≫
+theorem costandardPreorderRefinementIso_hom_ι :
+    (h.costandardPreorderRefinementIso (r := r) i hu hess hE s hle hlt).hom ≫
         @costandardι R _ I s.toLE E i =
       @costandardι R _ I r.toLE E i :=
-  (h.exists_costandard_iso_of_le_of_lt_le (r := r) hι s hle hlt i).choose_spec
+  (h.exists_costandard_iso_of_le_of_lt_le (r := r) i hu hess hE s hle hlt).choose_spec
+
+end IsAdapted
 
 end TauCeti.StratifiedAlgebras

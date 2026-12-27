@@ -50,7 +50,8 @@ theorem socle_comp_eq_zero_of_not_le [r : LE I] [Std.Refl r.le] (i j : I)
     ι i ≫ f = 0 :=
   socle_comp_eq_zero_of_not_le_of_distinct D.distinct hι i (Std.Refl.refl i) j hj f
 
-/-- Support at a label only needs injectivity and embeddings of simples at excluded labels. -/
+/-- The costandard at `i` is supported on the labels at most `i` if the ambient modules
+at excluded labels are injective and contain their labelled simples. -/
 theorem supportedOn_costandard_of_mono [LE I] (i : I)
     (hu : ∀ j, ¬ j ≤ i → ∃ u : D.L j ⟶ E j, Mono u)
     (hE : ∀ j, ¬ j ≤ i → Injective (E j)) :
