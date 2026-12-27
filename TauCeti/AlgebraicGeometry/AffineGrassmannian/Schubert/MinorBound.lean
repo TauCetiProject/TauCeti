@@ -116,16 +116,27 @@ theorem mem_detSpan_smul {g : GL (Fin n) A⸨X⸩} {x : A⸨X⸩} :
       detSpan Λ ≤ (detSpan (g • Λ)).comap (LinearMap.mulLeft A⟦X⟧ (g.det : A⸨X⸩)) := by
     refine detSpan_le.mpr fun v hv ↦ ?_
     rw [Submodule.mem_comap, LinearMap.mulLeft_apply, GeneralLinearGroup.val_det_apply,
-      -- `Matrix.det` is an abbreviation for the value of `Matrix.detRowAlternating`.
-      show (of v).det = detRowAlternating v from rfl, ← detRowAlternating_mulVec]
+      ← detRowAlternating_apply, ← detRowAlternating_mulVec, detRowAlternating_apply]
     refine det_mem_detSpan fun a ↦ ?_
     rw [← SetLike.mem_coe, coe_GL_smul]
     exact ⟨v a, hv a, rfl⟩
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa using key g⁻¹ (g • Λ) h
-  · have := key g Λ h
-    rwa [Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← Units.val_mul, ← map_mul,
-      mul_inv_cancel, map_one, Units.val_one, one_mul] at this
+  · simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply, map_inv,
+      Units.mul_inv_cancel_left] using key g Λ h
+
+/-- Let `c` be a Laurent series such that `c * d` satisfies the bound on minors given by `μ`, in the
+case `r = n`, for the determinant `d` of any `n` vectors of `Λ`. Then multiplication by `c` maps the
+determinant module of `Λ` into `X^(∑ i, μ i) A⟦X⟧`. -/
+theorem mul_mem_lattice_of_mem_detSpan {μ : Fin n → ℤ} {c x : A⸨X⸩}
+    (h : ∀ m : ℤ, (∀ s : Finset (Fin n), #s = n → m ≤ ∑ i ∈ s, μ i) →
+      ∀ v : Fin n → Fin n → A⸨X⸩, (∀ a, v a ∈ Λ) → c * (of v).det ∈ lattice A A m)
+    (hx : x ∈ detSpan Λ) : c * x ∈ lattice A A (∑ i, μ i) := by
+  simp only [LaurentSeries.mem_lattice_iff_mem_span_singleton] at h ⊢
+  have hle : detSpan Λ ≤ (Submodule.span A⟦X⟧ {HahnSeries.single (∑ i, μ i) 1}).comap
+      (LinearMap.mulLeft A⟦X⟧ c) :=
+    detSpan_le.mpr <| h _ fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)]
+  exact hle hx
 
 end Minors
 
@@ -226,11 +237,8 @@ theorem map_smul_mem_minorBoundedLatticeSubfunctor_iff (g : GL (Fin n) A⟦X⟧)
     refine ⟨fun r m hm f v hv ↦ ?_, mem_detSpan_smul.mpr ?_⟩
     · -- The columns of the minor are `A⟦X⟧`-combinations of columns of vectors of `Λ`.
       let w a := ((GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g)⁻¹ : GL (Fin n) A⸨X⸩).val *ᵥ v a
-      have hw a : v a = (g.val.map (algebraMap A⟦X⟧ A⸨X⸩)) *ᵥ w a := by
-        simp only [w, mulVec_mulVec]
-        rw [show g.val.map (algebraMap A⟦X⟧ A⸨X⸩) =
-          (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g).val by ext; simp, ← Units.val_mul,
-          mul_inv_cancel, Units.val_one, one_mulVec]
+      have hw a : v a = (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g).val *ᵥ w a := by
+        rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
       rw [← det_transpose, LaurentSeries.mem_lattice_iff_mem_span_singleton]
       refine det_mem_of_mem_span (S := A⟦X⟧) (s := Set.range fun j a ↦ w a j)
         (fun a ↦ LinearMap.proj a) (v := fun b a ↦ v a (f b)) (fun b ↦ ?_) fun u hu ↦ ?_
@@ -307,15 +315,11 @@ private theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunc
       LaurentSeries.single_mem_lattice_iff,
       Equiv.sum_comp e fun i ↦ ν i, sum_coe_sort s ν] at h
     exact h.resolve_left one_ne_zero
-  have hdet : detSpan (diagonal ν (IsLocalization.Away.algebraMap_isUnit
-      (PowerSeries.X : k⟦X⟧))) ≤ Submodule.span k⟦X⟧ {HahnSeries.single (∑ i, ν i) 1} :=
-    detSpan_le.mpr fun v hv ↦ LaurentSeries.mem_lattice_iff_mem_span_singleton.mp <|
-      (diagonal_mem_minorBoundedLatticeSubfunctor (R := R) (A := .of R k)
-        (Majorizes.refl ν)).1 n _ (fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)])
-          id v hv
+  have hdet := mul_mem_lattice_of_mem_detSpan (μ := ν) (c := 1) (fun m hm v hv ↦ by
+    simpa using (diagonal_mem_minorBoundedLatticeSubfunctor (R := R) (A := .of R k)
+      (Majorizes.refl ν)).1 n m hm id v hv) h.2
   refine majorizes_iff_forall_exists_sum_le.mpr ⟨le_antisymm ?_ ?_, fun s ↦ ?_⟩
-  · simpa [LaurentSeries.single_mem_lattice_iff] using
-      LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr (hdet h.2)
+  · simpa [LaurentSeries.single_mem_lattice_iff] using hdet
   · exact key univ _ fun t ht ↦ by rw [(card_eq_iff_eq_univ t).mp (by simpa using ht)]
   · obtain ⟨t, ht, hle⟩ := exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, μ i)
       ⟨s, by simp⟩
@@ -371,11 +375,8 @@ private theorem single_mem_detSpan_of_forall_field [IsReduced A]
     rw [detSpan_latticeMap, Submodule.span_le]
     rintro _ ⟨x, hx, rfl⟩
     have hxm : x ∈ lattice A A (∑ i, μ i) := by
-      refine LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr
-        (detSpan_le.mpr (fun v hv ↦ ?_) hx)
-      exact LaurentSeries.mem_lattice_iff_mem_span_singleton.mp <|
-        det_mem_lattice_of_forall_field h
-          (fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)]) id hv
+      simpa using mul_mem_lattice_of_mem_detSpan (c := 1)
+        (fun m hm v hv ↦ by simpa using det_mem_lattice_of_forall_field h hm id hv) hx
     obtain ⟨p, rfl⟩ := LaurentSeries.mem_lattice_iff_exists.mp hxm
     have hp : p ∈ I := by
       simpa [I, Algebra.smul_def, mul_comm] using hx

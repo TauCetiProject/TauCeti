@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polynomial
 import Mathlib.LinearAlgebra.SpecialLinearGroup
 import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -668,13 +669,11 @@ theorem detRowAlternating_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [C
 multiplied by the trace of `N`. -/
 theorem sum_det_updateRow_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     (M N : Matrix ι ι R) : ∑ i, (M.updateRow i (N *ᵥ M i)).det = N.trace * M.det := by
-  calc ∑ i, (M.updateRow i (N *ᵥ M i)).det = (adjugate Mᵀ * (N * Mᵀ)).trace :=
-        Finset.sum_congr rfl fun i _ ↦ by
-          rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, diag_apply, Matrix.mul_apply]
-          simp only [mulVec, dotProduct, Matrix.mul_apply, transpose_apply]
-    _ = N.trace * M.det := by
-      rw [trace_mul_comm, mul_assoc, mul_adjugate, det_transpose, mul_smul_comm, mul_one,
-        trace_smul, smul_eq_mul, mul_comm]
+  have h (i : ι) : N *ᵥ M i = (M * Nᵀ) i := by
+    ext1 j
+    simp [mulVec, dotProduct, Matrix.mul_apply, mul_comm]
+  simp only [h, sum_det_updateRow_eq_trace_adjugate_mul, ← Matrix.mul_assoc, adjugate_mul,
+    smul_mul, Matrix.one_mul, trace_smul, trace_transpose, smul_eq_mul, mul_comm]
 
 /-- **Jacobi's formula for a determinant, in row form.**  Rescale one row of a matrix entry by
 entry along a fixed vector of factors, and sum the resulting determinants over the rows: the

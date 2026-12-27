@@ -130,15 +130,9 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
     exact (det_dualSeries (of fun a b ↦ v a (f b)) fun a b ↦ (N *ᵥ v a) (f b)) ▸
       dualSeries_mem_lattice_iff.mpr ⟨hΛ'.1 r m hm f v hv, h r m hm f v hv⟩
   · -- The case of all `n` coordinates shows that the trace of `N` is a power series.
-    have htr : detSpan Λ ≤ (Submodule.span A⟦X⟧ {HahnSeries.single (∑ i, μ i) (1 : A)}).comap
-        (LinearMap.mulLeft A⟦X⟧ N.trace) := by
-      refine detSpan_le.mpr fun v hv ↦ ?_
-      have := h n _ (fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)]) id v hv
-      rw [LaurentSeries.mem_lattice_iff_mem_span_singleton] at this
-      rw [Submodule.mem_comap, LinearMap.mulLeft_apply]
-      exact (sum_det_updateRow_mulVec (of v) N).subst this
     have h0 : -N.trace ∈ lattice A A 0 := by
-      have h1 := LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr (htr hΛ'.2)
+      have h1 := mul_mem_lattice_of_mem_detSpan (c := N.trace)
+        (fun m hm v hv ↦ sum_det_updateRow_mulVec (of v) N ▸ h n m hm id v hv) hΛ'.2
       have h2 := LaurentSeries.mul_mem_lattice h1
         (LaurentSeries.single_mem_lattice (R := A) (le_refl (-∑ i, μ i)) (1 : A))
       simpa [mul_assoc] using h2
@@ -148,9 +142,9 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
     obtain ⟨p, hp⟩ := LaurentSeries.mem_lattice_zero_iff.mp h1
     rw [latticeDeformation_def, mem_detSpan_smul, ← oneAddLoop_neg,
       GeneralLinearGroup.val_det_apply, det_oneAddLoop, trace_neg]
-    have h2 : HahnSeries.single (∑ i, μ i) 1 ∈ detSpan (latticeMap n (toDualNumber A) Λ) :=
+    have h2 : HahnSeries.single (∑ i, μ i) 1 ∈ detSpan (latticeMap n (dualNumberInl A) Λ) :=
       (mem_minorBoundedLatticeSubfunctor.mp
-        ((minorBoundedLatticeSubfunctor R n μ).map (toDualNumber A) hΛ)).2
+        ((minorBoundedLatticeSubfunctor R n μ).map (dualNumberInl A) hΛ)).2
     have h3 := Submodule.smul_mem _ p h2
     rw [Algebra.smul_def, _root_.LaurentSeries.coe_algebraMap, hp] at h3
     simpa using h3
@@ -286,7 +280,7 @@ theorem conj_mem_curveTangentMatrices_smul {F : Subfunctor (latticeFunctor R n)}
       simp
     rw [happ, h0]
     exact congrArg (· • Λ) hg
-  · rw [happ, hε, latticeDeformation_smul, toDualNumber_hom_toRingHom_eq_algebraMap]
+  · rw [happ, hε, latticeDeformation_smul, dualNumberInl_hom_toRingHom_eq_algebraMap]
 
 /-- If translation by `g ∈ GLₙ(R⸨X⸩)` preserves `F`, then conjugation by `g` carries the span of the
 tangent matrices of curves in `F` through `Λ` to the span for `g Λ`. -/
@@ -536,9 +530,7 @@ private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤
     ext v
     rw [mem_GL_smul, hg'']
     refine ⟨fun h ↦ ?_, fun h ↦ by simpa using hmem (-1) h⟩
-    have := hmem 1 h
-    rwa [map_one, ← hg', ← hg'', mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      one_mulVec] at this
+    simpa only [map_one, ← hg', ← hg'', mulVec_mulVec, Units.mul_inv, one_mulVec] using hmem 1 h
   have key := conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor g hx
   rw [hfix] at key
   have hmat : Matrix.single j j x - Matrix.single i i x =
