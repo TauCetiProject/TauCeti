@@ -68,3 +68,21 @@ theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : 
   rw [integral_add' (integrable_const _) ((integrable_const _).indicator hA), integral_const,
     integral_indicator_const _ hA, smul_eq_mul, smul_eq_mul]
   ring
+
+/-- A characteristic function is Lipschitz with constant the first absolute moment. -/
+theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le_integral_norm_mul (μ : Measure E)
+    (hμ : Integrable (fun x ↦ ‖x‖) μ) (s t : E) :
+    ‖charFun μ s - charFun μ t‖ ≤ (∫ x, ‖x‖ ∂μ) * ‖s - t‖ := by
+  by_cases h : ¬ IsFiniteMeasure μ
+  · rw [charFun_of_not_isFiniteMeasure h]
+    simp only [Pi.zero_apply, sub_self, norm_zero]
+    positivity
+  rw [not_not] at h
+  rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
+    (integrable_exp_inner_mul_I t), ← integral_mul_const]
+  refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
+    (ae_of_all _ fun _ ↦ norm_nonneg _) (hμ.mul_const _) (ae_of_all _ fun x ↦ ?_))
+  have hd := lipschitzWith_one_circleExp.dist_le_mul ⟪x, s⟫ ⟪x, t⟫
+  rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
+    Real.dist_eq, ← inner_sub_right] at hd
+  exact hd.trans (abs_real_inner_le_norm x (s - t))

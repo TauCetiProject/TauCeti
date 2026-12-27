@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.Stieltjes
 public import TauCeti.Probability.Cdf.Smoothing
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 
 /-!
 # Esseen's smoothing inequality
@@ -57,12 +59,6 @@ namespace TauCeti.Probability
 variable {T : ℝ}
 
 variable {μ : Measure ℝ} {w : ℝ → ℝ}
-
-/-- The weight `z ↦ exp (i s z) * w z` is integrable when `w` is. -/
-private theorem integrable_cexp_mul (hw : Integrable w μ) (s : ℝ) :
-    Integrable (fun z : ℝ ↦ cexp (s * z * I) * (w z : ℂ)) μ :=
-  hw.ofReal.bdd_mul (c := 1) (by fun_prop) (ae_of_all _ fun z ↦ by
-    rw [← ofReal_mul, norm_exp_ofReal_mul_I])
 
 /-- The integrand `(1 - s / T) * w z * (t - z) * sinc (s * (t - z))` of the frequency
 representation is integrable on `[0, T] × ℝ`: it is dominated by
@@ -151,7 +147,7 @@ rotated by the phase `-s * t`. -/
 private theorem mul_integral_mul_sinc_eq_im (hw : Integrable w μ) (s t : ℝ) :
     s * ∫ z, w z * ((t - z) * sinc (s * (t - z))) ∂μ =
       -(cexp (↑(-(s * t)) * I) * ∫ z, cexp (s * z * I) * (w z : ℂ) ∂μ).im := by
-  have hI := (integrable_cexp_mul hw s).const_mul (cexp (↑(-(s * t)) * I))
+  have hI := (integrable_exp_mul_mul_I_mul hw s).const_mul (cexp (↑(-(s * t)) * I))
   calc s * ∫ z, w z * ((t - z) * sinc (s * (t - z))) ∂μ
       = ∫ z, w z * Real.sin (s * (t - z)) ∂μ := by
         rw [← integral_const_mul]
@@ -168,24 +164,6 @@ private theorem mul_integral_mul_sinc_eq_im (hw : Integrable w μ) (s t : ℝ) :
         rw [integral_neg, ← integral_const_mul]
         congr 1
         exact integral_im hI
-
-/-- The transform of the weight is Lipschitz at `0` with constant the first absolute moment. -/
-private theorem norm_integral_cexp_mul_sub_le (hw : Integrable w μ)
-    (hzw : Integrable (fun z ↦ z * w z) μ) (s : ℝ) :
-    ‖(∫ z, cexp (s * z * I) * (w z : ℂ) ∂μ) - ((∫ z, w z ∂μ : ℝ) : ℂ)‖ ≤
-      |s| * ∫ z, |z * w z| ∂μ := by
-  rw [← integral_complex_ofReal, ← integral_sub (f := fun z : ℝ ↦ cexp (s * z * I) * (w z : ℂ))
-    (g := fun z : ℝ ↦ (w z : ℂ)) (integrable_cexp_mul hw s) (by exact hw.ofReal),
-    ← integral_const_mul]
-  refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
-    (ae_of_all _ fun _ ↦ norm_nonneg _) (hzw.abs.const_mul _) (ae_of_all _ fun z ↦ ?_))
-  calc ‖cexp (s * z * I) * (w z : ℂ) - (w z : ℂ)‖ = ‖cexp (I * ↑(s * z)) - 1‖ * |w z| := by
-        rw [show (s : ℂ) * z * I = I * ↑(s * z) by push_cast; ring, ← sub_one_mul, norm_mul,
-          norm_real, Real.norm_eq_abs]
-    _ ≤ |s * z| * |w z| := by
-        gcongr
-        exact norm_exp_I_mul_ofReal_sub_one_le
-    _ = |s| * |z * w z| := by rw [abs_mul, abs_mul]; ring
 
 variable {P : Measure ℝ} [IsProbabilityMeasure P] {g : ℝ → ℝ}
 
@@ -224,35 +202,17 @@ theorem intervalIntegrable_norm_charFun_sub_fourierStieltjes_div (hP : Integrabl
   rcases eq_or_ne s 0 with rfl | hs
   · simpa using hM
   simp only [norm_div, abs_norm, Real.norm_eq_abs, abs_abs]
-  rw [div_le_iff₀ (abs_pos.2 hs), mul_comm]
-  have h1 : ‖charFun P s - 1‖ ≤ |s| * ∫ z, |z| ∂P := by
-    simpa [charFun_apply_real] using norm_integral_cexp_mul_sub_le (μ := P)
-      (w := fun _ ↦ (1 : ℝ)) (integrable_const _) (by simp only [mul_one]; exact hP) s
-  have h2 := norm_integral_cexp_mul_sub_le hg hgx s
-  rw [hg1, ← fourierStieltjes_def] at h2
+  rw [div_le_iff₀ (abs_pos.2 hs)]
+  have h1 : ‖charFun P s - 1‖ ≤ (∫ z, |z| ∂P) * |s| := by
+    simpa [Real.norm_eq_abs] using P.norm_charFun_sub_charFun_le_integral_norm_mul hP.norm s 0
+  have h2 := norm_fourierStieltjes_sub_le hg hgx 0 s
+  rw [fourierStieltjes_apply_zero, hg1, ofReal_one, sub_zero] at h2
   calc ‖charFun P s - fourierStieltjes g s‖
       = ‖(charFun P s - 1) - (fourierStieltjes g s - 1)‖ := by rw [sub_sub_sub_cancel_right]
     _ ≤ ‖charFun P s - 1‖ + ‖fourierStieltjes g s - 1‖ := norm_sub_le _ _
-    _ ≤ |s| * M := by
-        rw [mul_add]
-        exact add_le_add h1 (by simpa using h2)
-
-omit [IsProbabilityMeasure P] in
-/-- The function `t ↦ ‖charFun P t - ĝ t‖ / |t|` is even, so its integral over `[-T, T]` is twice
-its integral over `[0, T]`. -/
-private theorem integral_norm_charFun_sub_div_eq_two_mul
-    (hint : ∀ a b, IntervalIntegrable (fun t ↦ ‖charFun P t - fourierStieltjes g t‖ / |t|)
-      volume a b) (T : ℝ) :
-    ∫ t in -T..T, ‖charFun P t - fourierStieltjes g t‖ / |t| =
-      2 * ∫ t in 0..T, ‖charFun P t - fourierStieltjes g t‖ / |t| := by
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hint (-T) 0) (hint 0 T)]
-  have h := intervalIntegral.integral_comp_neg (a := 0) (b := T)
-    fun t ↦ ‖charFun P t - fourierStieltjes g t‖ / |t|
-  rw [neg_zero] at h
-  rw [← h, two_mul]
-  congr 1
-  refine intervalIntegral.integral_congr fun s _ ↦ ?_
-  simp only [abs_neg, charFun_neg, fourierStieltjes_apply_neg, ← map_sub, RCLike.norm_conj]
+    _ ≤ M * |s| := by
+        rw [add_mul]
+        exact add_le_add h1 h2
 
 /-- The pointwise bound of the frequency integrand by `‖charFun P s - ĝ s‖ / |s|`, for
 `s ∈ (0, T]`. -/
@@ -315,8 +275,9 @@ theorem abs_cdf_sub_integral_le_smoothing (P : Measure ℝ) [IsProbabilityMeasur
   have hg : Integrable g := integrable_of_integral_eq_one hg1
   have h := abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le P hg hm hT
     (abs_integral_polyaMeasure_cdf_sub_le hP hg hg1 hgx hT) x
-  rw [integral_norm_charFun_sub_div_eq_two_mul
-    (intervalIntegrable_norm_charFun_sub_fourierStieltjes_div hP hg1 hgx)]
+  rw [intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun t ↦ by
+    simp only [abs_neg, charFun_neg, fourierStieltjes_apply_neg, ← map_sub, RCLike.norm_conj]),
+    smul_eq_mul]
   linarith
 
 end TauCeti.Probability

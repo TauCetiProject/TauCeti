@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -70,10 +71,6 @@ theorem fourierStieltjes_def (g : ℝ → ℝ) (t : ℝ) :
 private theorem norm_cexp_mul_mul_I (t x : ℝ) : ‖cexp (t * x * I)‖ = 1 := by
   rw [← ofReal_mul, norm_exp_ofReal_mul_I]
 
-private theorem integrable_cexp_mul_mul_I_mul {g : ℝ → ℝ} (hg : Integrable g) (t : ℝ) :
-    Integrable fun x : ℝ ↦ cexp (t * x * I) * g x :=
-  hg.ofReal.bdd_mul (by fun_prop) (ae_of_all _ fun x ↦ (norm_cexp_mul_mul_I t x).le)
-
 /-- For a nonnegative density `g`, the Fourier–Stieltjes transform is the characteristic function
 of the measure with density `g`. If `g` is not integrable, both sides are `0`. -/
 theorem charFun_withDensity_eq_fourierStieltjes {g : ℝ → ℝ} (hg : AEMeasurable g)
@@ -107,7 +104,7 @@ theorem fourierStieltjes_zero : fourierStieltjes 0 = 0 := by
 theorem fourierStieltjes_add {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g) (t : ℝ) :
     fourierStieltjes (f + g) t = fourierStieltjes f t + fourierStieltjes g t := by
   simp only [fourierStieltjes_def, Pi.add_apply, ofReal_add, mul_add]
-  exact integral_add (integrable_cexp_mul_mul_I_mul hf t) (integrable_cexp_mul_mul_I_mul hg t)
+  exact integral_add (integrable_exp_mul_mul_I_mul hf t) (integrable_exp_mul_mul_I_mul hg t)
 
 @[simp]
 theorem fourierStieltjes_smul (c : ℝ) (g : ℝ → ℝ) (t : ℝ) :
@@ -141,7 +138,7 @@ theorem fourierStieltjes_sum {ι : Type*} (s : Finset ι) {f : ι → ℝ → �
     (hf : ∀ i ∈ s, Integrable (f i)) (t : ℝ) :
     fourierStieltjes (∑ i ∈ s, f i) t = ∑ i ∈ s, fourierStieltjes (f i) t := by
   simp only [fourierStieltjes_def, Finset.sum_apply, ofReal_sum, Finset.mul_sum]
-  exact integral_finsetSum s fun i hi ↦ integrable_cexp_mul_mul_I_mul (hf i hi) t
+  exact integral_finsetSum s fun i hi ↦ integrable_exp_mul_mul_I_mul (hf i hi) t
 
 /-- The Fourier–Stieltjes transform is bounded by the total variation `∫ |g|` of `g dx`. -/
 theorem norm_fourierStieltjes_le (g : ℝ → ℝ) (t : ℝ) :
@@ -153,7 +150,7 @@ theorem norm_fourierStieltjes_le (g : ℝ → ℝ) (t : ℝ) :
 theorem continuous_fourierStieltjes {g : ℝ → ℝ} (hg : Integrable g) :
     Continuous (fourierStieltjes g) :=
   continuous_of_dominated
-    (fun t ↦ (integrable_cexp_mul_mul_I_mul hg t).aestronglyMeasurable)
+    (fun t ↦ (integrable_exp_mul_mul_I_mul hg t).aestronglyMeasurable)
     (fun t ↦ ae_of_all _ fun x ↦ by simp [norm_cexp_mul_mul_I]) hg.abs
     (ae_of_all _ fun _ ↦ by fun_prop)
 
