@@ -13,8 +13,9 @@ import TauCeti.Combinatorics.SimpleGraph.Basic
 # The edge graph of a simplicial precomplex
 
 The edge graph retains the ambient vertex type and takes its edges from the two-vertex faces
-of the precomplex. It supplies the graph for extracting a simple circuit from the boundary
-edge selection in the disk-filling argument of Epstein's Theorem 1.7.
+of the precomplex. The equivalence with those faces lets the mod-2 boundary support and the
+graph of a prescribed triangulated loop use the same edge type when formalizing
+Epstein's Theorem 1.7.
 
 ## References
 
@@ -40,14 +41,14 @@ def edgeGraph (A : PreAbstractSimplicialComplex ι) : SimpleGraph ι :=
   rw [edgeGraph, SimpleGraph.fromEdgeSet_adj, Set.mem_ofPred_eq, Sym2.toFinset_mk_eq, and_comm]
 
 /-- An unordered pair is an edge exactly when its vertex set is a face of cardinality two. -/
-theorem mem_edgeGraph_edgeSet (A : PreAbstractSimplicialComplex ι) (p : Sym2 ι) :
+theorem mem_edgeSet_edgeGraph (A : PreAbstractSimplicialComplex ι) (p : Sym2 ι) :
     p ∈ A.edgeGraph.edgeSet ↔ p.toFinset ∈ A ∧ p.toFinset.card = 2 := by
   rw [edgeGraph, SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, Set.mem_ofPred_eq,
     Sym2.mem_diagSet]
   simp [Sym2.card_toFinset]
 
 /-- Inclusion of precomplexes gives inclusion of their edge graphs on the same vertices. -/
-theorem edgeGraph_mono {A B : PreAbstractSimplicialComplex ι} (hAB : A ≤ B) :
+@[gcongr] theorem edgeGraph_mono {A B : PreAbstractSimplicialComplex ι} (hAB : A ≤ B) :
     A.edgeGraph ≤ B.edgeGraph := by
   unfold edgeGraph
   exact SimpleGraph.fromEdgeSet_mono (fun _ hp => hAB hp)
@@ -66,22 +67,40 @@ noncomputable def edgeGraphEdgeEquiv (A : PreAbstractSimplicialComplex ι) :
     (((SimpleGraph.topEdgeSetEquivFinsetCardTwo ι).subtypeEquiv ?_).trans faces)
   intro p
   simpa only [SimpleGraph.coe_topEdgeSetEquivFinsetCardTwo_apply] using
-    A.mem_edgeGraph_edgeSet p.val
+    A.mem_edgeSet_edgeGraph p.val
 
 /-- The forward equivalence sends an edge to its vertex set. -/
-@[simp] theorem edgeGraphEdgeEquiv_val (A : PreAbstractSimplicialComplex ι)
-    (p : A.edgeGraph.edgeSet) : (A.edgeGraphEdgeEquiv p).val = p.val.toFinset := by
-  unfold edgeGraphEdgeEquiv
-  exact SimpleGraph.coe_topEdgeSetEquivFinsetCardTwo_apply (V := ι) _
+@[simp] theorem coe_edgeGraphEdgeEquiv_apply (A : PreAbstractSimplicialComplex ι)
+    (p : A.edgeGraph.edgeSet) : (A.edgeGraphEdgeEquiv p : Finset ι) = p.val.toFinset := by
+  simp only [edgeGraphEdgeEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSubtypeEquivSubtype_apply_coe, SimpleGraph.coe_topEdgeSetEquivFinsetCardTwo_apply,
+    Equiv.subtypeSubtypeEquivSubtype_symm_apply_coe_coe]
+
+/-- The forward equivalence sends the edge `s(a, b)` to the face `{a, b}`. -/
+@[simp] theorem edgeGraphEdgeEquiv_apply_mk (A : PreAbstractSimplicialComplex ι) {a b : ι}
+    (hEdge : s(a, b) ∈ A.edgeGraph.edgeSet) :
+    A.edgeGraphEdgeEquiv ⟨s(a, b), hEdge⟩ =
+      ⟨{a, b}, by
+        simpa only [mem_edgeSet_edgeGraph, Sym2.toFinset_mk_eq] using hEdge⟩ := by
+  apply Subtype.ext
+  simp only [coe_edgeGraphEdgeEquiv_apply, Sym2.toFinset_mk_eq]
 
 /-- The edge produced by the inverse equivalence has the original face as its vertex set. -/
-@[simp] theorem edgeGraphEdgeEquiv_symm_val (A : PreAbstractSimplicialComplex ι)
+@[simp] theorem toFinset_edgeGraphEdgeEquiv_symm_apply (A : PreAbstractSimplicialComplex ι)
     (e : {e : Finset ι // e ∈ A ∧ e.card = 2}) :
     (A.edgeGraphEdgeEquiv.symm e).val.toFinset = e.val := by
-  rw [← edgeGraphEdgeEquiv_val, Equiv.apply_symm_apply]
+  rw [← coe_edgeGraphEdgeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The inverse equivalence sends the two-vertex face `{a, b}` to the edge `s(a, b)`. -/
+@[simp] theorem edgeGraphEdgeEquiv_symm_apply_pair (A : PreAbstractSimplicialComplex ι) {a b : ι}
+    (hFace : ({a, b} : Finset ι) ∈ A ∧ ({a, b} : Finset ι).card = 2) :
+    A.edgeGraphEdgeEquiv.symm ⟨{a, b}, hFace⟩ =
+      ⟨s(a, b), by
+        simpa only [mem_edgeSet_edgeGraph, Sym2.toFinset_mk_eq] using hFace⟩ := by
+  rw [Equiv.symm_apply_eq, edgeGraphEdgeEquiv_apply_mk]
 
 /-- A finite face family gives a finite edge set on any ambient vertex type. -/
-instance finite_edgeGraph_edgeSet (A : PreAbstractSimplicialComplex ι) [Finite A.faces] :
+instance finite_edgeSet_edgeGraph (A : PreAbstractSimplicialComplex ι) [Finite A.faces] :
     Finite A.edgeGraph.edgeSet :=
   A.edgeGraphEdgeEquiv.finite_iff.mpr
     ((Set.toFinite A.faces).subset (t := {e | e ∈ A ∧ e.card = 2}) (fun _ he => he.1)).to_subtype
