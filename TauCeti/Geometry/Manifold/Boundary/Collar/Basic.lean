@@ -274,7 +274,7 @@ theorem collarDiffeomorph_apply_succ (n : ℕ) {k : WithTop ℕ∞}
 @[simp]
 theorem boundaryProj_collarDiffeomorph (n : ℕ) {k : WithTop ℕ∞}
     (p : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
-    boundaryProj n (collarDiffeomorph (k := k) n p) = p.1 := by
+    euclideanHalfSpaceBoundaryProj n (collarDiffeomorph (k := k) n p).val = p.1 := by
   ext i
   simp
 

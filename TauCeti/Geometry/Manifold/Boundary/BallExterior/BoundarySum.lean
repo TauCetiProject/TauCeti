@@ -385,7 +385,8 @@ private theorem chartAt_homeomorph_of_mem_range (hφ : IsOpenEmbedding φ) (hr :
     _ = chartAt (EuclideanSpace ℝ (Fin n)) hp.choose v.1 := by rw [hvc]
     _ = EuclideanHalfSpace.boundaryProj n (IsBicollar.collarChart (n := n) (preimage_bicollar hφ hr)
     (hφ.isBicollar_sphereBicollar hr) hp.choose q.val) := by
-      rw [hformula, TauCeti.EuclideanHalfSpace.boundaryProj_collarDiffeomorph]
+      rw [hformula, EuclideanHalfSpace.boundaryProj_coe,
+        TauCeti.EuclideanHalfSpace.boundaryProj_collarDiffeomorph]
     _ = EuclideanHalfSpace.boundaryProj n (chartAt (EuclideanHalfSpace (n + 1)) p.val q.val) := by
       rw [hpr]
     _ = chartAt (EuclideanSpace ℝ (Fin n)) p q := by
