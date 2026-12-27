@@ -339,7 +339,7 @@ theorem hasMartingaleDrift_comp (h : IsTwoStateChain n F P X) (f : ℝ → ℝ) 
   have hn : (n + 1 : ℝ) ≠ 0 := by positivity
   have hY : IsStronglyProgressive F fun t ω ↦ f 0 + (f 1 - f 0) * X ω t := fun t ↦
     stronglyMeasurable_const.add ((h.isStronglyProgressive t).const_mul _)
-  have hdrift := HasMartingaleDrift.of_condExp_ae_eq (μ := P) hY (n + 1)
+  have hdrift := hY.hasMartingaleDrift_of_condExp_ae_eq (μ := P) (n + 1)
     (f 0 + (f 1 - f 0) * (1 / (n + 1))) fun s t hst ↦ ?_
   · simp only [h.comp_eq f]
     convert hdrift using 3 with t ω

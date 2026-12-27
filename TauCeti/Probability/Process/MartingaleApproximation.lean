@@ -52,10 +52,10 @@ Assume that the measure is σ-finite on every σ-algebra of the filtration (`Sig
 Then an adapted process with integrable values has the strongly progressive process `Z`, integrable
 on `Ω × [0, t]` for every `t`, as martingale drift if its mean increments over events known in the
 past are the integrals in time of the means of `Z`
-(`TauCeti.HasMartingaleDrift.of_setIntegral_sub_eq`). Under the same assumption, this applies to
-strongly progressive processes whose conditional expectations relax exponentially towards a
-constant, such as the functions of a two-state Markov chain
-(`TauCeti.HasMartingaleDrift.of_condExp_ae_eq`).
+(`MeasureTheory.StronglyAdapted.hasMartingaleDrift_of_setIntegral_sub_eq`). Under the same
+assumption, this applies to strongly progressive processes whose conditional expectations relax
+exponentially towards a constant, such as the functions of a two-state Markov chain
+(`MeasureTheory.IsStronglyProgressive.hasMartingaleDrift_of_condExp_ae_eq`).
 
 ## Proof of the main result
 
@@ -120,8 +120,9 @@ Let `Y` be an adapted process with integrable values, and let `Z` be a strongly 
 which is integrable on `Ω × [0, t]` for every `t`. If the mean increment of `Y` between any
 times `s ≤ t`, over any event known at time `s`, is the integral over `(s, t]` of the means of `Z`
 over this event, then `Y` has martingale drift `Z`. -/
-theorem HasMartingaleDrift.of_setIntegral_sub_eq [SigmaFiniteFiltration μ F]
-    (hY : StronglyAdapted F Y) (hi : ∀ t, Integrable (Y t) μ) (hZ : IsStronglyProgressive F Z)
+theorem _root_.MeasureTheory.StronglyAdapted.hasMartingaleDrift_of_setIntegral_sub_eq
+    [SigmaFiniteFiltration μ F] (hY : StronglyAdapted F Y) (hi : ∀ t, Integrable (Y t) μ)
+    (hZ : IsStronglyProgressive F Z)
     (hZi : ∀ t, Integrable (uncurry fun ω s ↦ Z s ω) (μ.prod (nnvolume.restrict (Iic t))))
     (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ A, MeasurableSet[F s] A →
       ∫ ω in A, Y t ω ∂μ - ∫ ω in A, Y s ω ∂μ =
@@ -159,8 +160,8 @@ rate `a` towards `b`: for `s ≤ t`, almost surely,
 `a (b - Y)`. This applies to functions of a two-state Markov chain. The sign of `a` is arbitrary.
 The hypothesis for `s = t` says that the values of `Y` are integrable, since the conditional
 expectation of a function which is not integrable is `0` by convention. -/
-theorem HasMartingaleDrift.of_condExp_ae_eq [SigmaFiniteFiltration μ F]
-    (hY : IsStronglyProgressive F Y) (a b : ℝ)
+theorem _root_.MeasureTheory.IsStronglyProgressive.hasMartingaleDrift_of_condExp_ae_eq
+    [SigmaFiniteFiltration μ F] (hY : IsStronglyProgressive F Y) (a b : ℝ)
     (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → μ[Y t | F s] =ᵐ[μ] fun ω ↦
       Real.exp (-(a * (t - s))) * Y s ω + (1 - Real.exp (-(a * (t - s)))) * b) :
     HasMartingaleDrift F μ Y fun t ω ↦ a * (b - Y t ω) := by
@@ -195,13 +196,13 @@ theorem HasMartingaleDrift.of_condExp_ae_eq [SigmaFiniteFiltration μ F]
     (stronglyMeasurable_const.sub (hY t)).const_mul a
   have hZm : StronglyMeasurable (uncurry fun ω t ↦ a * (b - Y t ω)) :=
     hZ.stronglyMeasurable_uncurry.comp_measurable measurable_swap
-  refine .of_setIntegral_sub_eq hY.stronglyAdapted hi hZ (fun t ↦ hZm.aestronglyMeasurable
-    |>.integrable_uncurry_of_condExp_ae_eq a fun _ ↦ @hcond _ t) fun s t hst A hA ↦ ?_
-  have hAm := F.le s A hA
+  refine hY.stronglyAdapted.hasMartingaleDrift_of_setIntegral_sub_eq hi hZ
+    (fun t ↦ hZm.aestronglyMeasurable.integrable_uncurry_of_condExp_ae_eq a fun _ ↦ @hcond _ t)
+    fun s t hst A hA ↦ ?_
   have hmean (u : ℝ≥0) (hu : s ≤ u) : ∫ ω in A, a * (b - Y u ω) ∂μ =
       -a • Real.exp (-a * (u - s)) • ∫ ω in A, Y s ω - b ∂μ := by
     rw [← setIntegral_condExp (F.le s) (hZi u) hA,
-      setIntegral_congr_ae hAm ((hcond hu).mono fun _ h _ ↦ h), smul_smul, smul_eq_mul,
+      setIntegral_congr_ae (F.le s A hA) ((hcond hu).mono fun _ h _ ↦ h), smul_smul, smul_eq_mul,
       ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
     ring_nf
@@ -211,7 +212,7 @@ theorem HasMartingaleDrift.of_condExp_ae_eq [SigmaFiniteFiltration μ F]
     integral_smul_exp_mul_smul, smul_eq_mul, ← integral_const_mul,
     ← setIntegral_condExp (F.le s) (hi t) hA, ← integral_sub integrable_condExp.integrableOn
       (hi s).integrableOn]
-  refine setIntegral_congr_ae hAm ((h hst).mono fun ω h _ ↦ ?_)
+  refine setIntegral_congr_ae (F.le s A hA) ((h hst).mono fun ω h _ ↦ ?_)
   rw [h]
   ring_nf
 
