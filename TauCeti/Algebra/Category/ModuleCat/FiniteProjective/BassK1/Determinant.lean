@@ -120,7 +120,7 @@ theorem toAdditive_det_smul_self
   let A := Localization.AtPrime p.asIdeal
   have h := toAdditive_map_smul (Algebra.ofId R A) r x
   rw [← finiteProjectiveModulesSplitK0Extend_smul (A' := A) (B := A) r,
-    finiteProjectiveModulesSplitK0Extend_atPrime, Int.cast_smul_eq_zsmul] at h
+    RingHom.finiteProjectiveModulesSplitK0Extend_atPrime, Int.cast_smul_eq_zsmul] at h
   simpa using congrArg (fun y ↦ det A y.toMul) h
 
 end Self
@@ -170,7 +170,7 @@ section CommRing
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
--- Not a `simp` lemma: `finiteProjectiveModulesRestrictScalars_map_hom` rewrites the left side first.
+-- Not a `simp` lemma: `finiteProjectiveModulesRestrictScalars_map_hom` rewrites its left side.
 /-- **The determinant of a restriction of scalars.** For an endomorphism `a` of a finitely generated
 projective right `S`-module, the determinant of `a` over `R` is the norm from `S` to `R` of its
 determinant over `S`. -/

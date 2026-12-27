@@ -88,11 +88,10 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `rank` is surjective and `rankSection` is injective.
 * `TauCeti.FiniteProjectiveModules.rank_comp_extend`,
   `TauCeti.FiniteProjectiveModules.rank_extend`: the rank commutes with extension of scalars.
-* `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_of_isLocalRing`: along a
-  ring homomorphism to a local ring `A`, the image of a class `x` in `K₀(A)` is the integer
-  `rank x p`, for `p` the preimage of the maximal ideal;
-  `TauCeti.FiniteProjectiveModules.finiteProjectiveModulesSplitK0Extend_atPrime` is the case of the
-  localization `Rₚ`.
+* `RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing`: along a ring homomorphism to a
+  local ring `A`, the image of a class `x` in `K₀(A)` is the integer `rank x p`, for `p` the
+  preimage of the maximal ideal; `RingHom.finiteProjectiveModulesSplitK0Extend_atPrime` is the case
+  of the localization `Rₚ`.
 * `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
   ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 * `TauCeti.FiniteProjectiveModules.extend_clopenProjective`: extension of scalars along `f` sends
@@ -391,7 +390,7 @@ theorem rank_extend_apply (f : R →+* S)
 /-- **The image of a class in `K₀` of a local ring is its rank.** Along a ring homomorphism
 `f : R →+* A` to a commutative local ring, the image of a class `x ∈ K₀(R)` in `K₀(A)` under
 extension of scalars is the integer `rank x p`, for `p` the preimage of the maximal ideal of `A`. -/
-theorem finiteProjectiveModulesSplitK0Extend_of_isLocalRing {A : Type u} [CommRing A]
+theorem _root_.RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing {A : Type u} [CommRing A]
     [IsLocalRing A] (f : R →+* A) (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     f.finiteProjectiveModulesSplitK0Extend x =
       (rank R x ((IsLocalRing.closedPoint A).comap f) : ℤ) := by
@@ -408,7 +407,7 @@ theorem finiteProjectiveModulesSplitK0Extend_of_isLocalRing {A : Type u} [CommRi
 /-- **The localization of a class is its rank.** For a commutative ring `R`, the image of a class
 `x ∈ K₀(R)` in `K₀(Rₚ)` under extension of scalars is the integer `rank x p`. -/
 @[simp]
-theorem finiteProjectiveModulesSplitK0Extend_atPrime
+theorem _root_.RingHom.finiteProjectiveModulesSplitK0Extend_atPrime
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
       (rank R x p : ℤ) := by
@@ -416,7 +415,7 @@ theorem finiteProjectiveModulesSplitK0Extend_atPrime
   have hp : (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)).comap
       (algebraMap R (Localization.AtPrime p.asIdeal)) = p :=
     PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
-  rw [finiteProjectiveModulesSplitK0Extend_of_isLocalRing, hp]
+  rw [RingHom.finiteProjectiveModulesSplitK0Extend_of_isLocalRing, hp]
 
 /-- **A class has rank zero exactly when it vanishes at every localization.** For a commutative
 ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if its image in `K₀(Rₚ)`
@@ -428,7 +427,7 @@ theorem rank_eq_zero_iff_forall_extend_eq_zero
     rank R x = 0 ↔ ∀ p : PrimeSpectrum R,
       (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
         0 := by
-  simp only [finiteProjectiveModulesSplitK0Extend_atPrime]
+  simp only [RingHom.finiteProjectiveModulesSplitK0Extend_atPrime]
   refine ⟨fun hx p ↦ by simp [hx], fun hx ↦ LocallyConstant.ext fun p ↦ ?_⟩
   simpa using congr(rank _ $(hx p) (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)))
 
