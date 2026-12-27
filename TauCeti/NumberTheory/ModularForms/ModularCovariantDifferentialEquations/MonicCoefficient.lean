@@ -220,7 +220,7 @@ private theorem monicCoefficient_slash_eq_at {k w : ℤ} {γ : SL(2, ℤ)} {c : 
   rw [ModularForm.SL_slash_apply, monicCoefficient_eq_div hW hh hWγτ,
     monicCoefficient_eq_div hW hh hWτ]
   simpa only [ModularForm.SL_slash_apply, Pi.div_apply, Pi.smul_apply, smul_eq_mul,
-    mul_div_mul_left _ _ hc] using hdiv.symm
+    mul_div_mul_left _ _ hc] using hdiv
 
 /-- Let `W` and `h` be holomorphic on `ℍ`. If `W ∣[k] γ = c • W` and
 `h ∣[k + w] γ = c • h`, then the normal-form quotient is invariant in weight `w` under `γ`,
