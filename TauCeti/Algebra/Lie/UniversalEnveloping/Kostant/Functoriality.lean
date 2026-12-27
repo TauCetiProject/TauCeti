@@ -21,7 +21,8 @@ simp lemma `BialgHomClass.map_antipode`, applied to `kostantFormMap f e h`.
 The compatibility proofs use `mapBialgHom` on rational enveloping algebras and the faithful
 inclusion `kostantTensorMap` of the integral tensor square into the rational tensor square.
 No generation, finite-dimensionality, or Chevalley relations are needed. Identity and
-composition laws make the construction functorial in the Lie map.
+composition laws make the construction functorial in the Lie map. The inclusion of one Kostant form
+in another is a bialgebra homomorphism as well (`kostantFormInclusion`).
 
 A Lie equivalence gives the bialgebra equivalence `kostantFormBialgEquiv`. Two families that
 generate the same Kostant form give the same integral bialgebra, through the identity on underlying
@@ -199,35 +200,51 @@ theorem coe_kostantFormBialgEquiv_symm_apply (g : L ≃ₗ⁅ℚ⁆ M) (e : I �
 
 variable {I' J' : Type*} {e' : I' → L} {h' : J' → L}
 
-private theorem kostantTensorMap_map_subringCongr (heq : K e h = K e' h')
-    (t : K e h ⊗[ℤ] K e h) :
-    kostantTensorMap e' h' (Algebra.TensorProduct.map
-        (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom
-        (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom t) = kostantTensorMap e h t := by
-  have := DFunLike.congr_fun (kostantTensorMap_comp_map e h
-    (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom (AlgHom.id ℚ U) fun x => by simp) t
-  simpa using this
+/-- The inclusion of a Kostant form in a larger one is a bialgebra homomorphism. -/
+noncomputable def kostantFormInclusion (hle : K e h ≤ K e' h') : K e h →ₐc[ℤ] K e' h' :=
+  .ofAlgHom (Subring.inclusion hle).toIntAlgHom
+    (by
+      ext x
+      apply Int.cast_injective (α := ℚ)
+      simp only [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
+        AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply, RingHom.toIntAlgHom_apply,
+        Subring.coe_inclusion])
+    (by
+      ext x
+      apply kostantTensorMap_injective e' h'
+      have h₁ := DFunLike.congr_fun (kostantTensorMap_comp_map e h
+        (Subring.inclusion hle).toIntAlgHom (AlgHom.id ℚ U) fun x => by simp)
+        (kostantFormComul e h x)
+      simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, kostantForm_comul,
+        AlgHom.toLinearMap_apply, kostantTensorMap_kostantFormComul_apply,
+        RingHom.toIntAlgHom_apply, Subring.coe_inclusion] at h₁ ⊢
+      simpa using h₁)
+
+/-- The inclusion of Kostant forms is the identity on underlying elements. -/
+@[simp]
+theorem coe_kostantFormInclusion_apply (hle : K e h ≤ K e' h') (x : K e h) :
+    (kostantFormInclusion e h hle x : U) = x :=
+  (rfl)
+
+theorem kostantFormInclusion_injective (hle : K e h ≤ K e' h') :
+    Function.Injective (kostantFormInclusion e h hle) :=
+  Subring.inclusion_injective hle
+
+private theorem toIntAlgEquiv_subringCongr (heq : K e h = K e' h') :
+    (RingEquiv.subringCongr heq).toIntAlgEquiv.toAlgHom =
+      AlgHom.ofClass (kostantFormInclusion e h heq.le) :=
+  AlgHom.ext fun x => Subtype.ext <| by simp
 
 /-- Two families that generate the same Kostant form give the same integral bialgebra: the
 identity on underlying elements is a bialgebra equivalence. -/
 noncomputable def kostantFormBialgEquivOfEq (heq : K e h = K e' h') : K e h ≃ₐc[ℤ] K e' h' :=
   .ofAlgEquiv (RingEquiv.subringCongr heq).toIntAlgEquiv
     (by
-      ext x
-      apply Int.cast_injective (α := ℚ)
-      simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, RingEquiv.coe_toIntAlgEquiv,
-        Function.comp_apply, Bialgebra.counitAlgHom_apply, kostantForm_counit,
-        AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply,
-        RingEquiv.coe_subringCongr_apply])
+      rw [toIntAlgEquiv_subringCongr]
+      exact BialgHom.counitAlgHom_comp (kostantFormInclusion e h heq.le))
     (by
-      ext x
-      apply kostantTensorMap_injective e' h'
-      simp only [AlgHom.coe_comp, Function.comp_apply, Bialgebra.comulAlgHom_apply,
-        kostantForm_comul, AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom,
-        RingEquiv.coe_toIntAlgEquiv, kostantTensorMap_kostantFormComul_apply,
-        RingEquiv.coe_subringCongr_apply]
-      exact (kostantTensorMap_map_subringCongr e h heq _).trans
-        (kostantTensorMap_kostantFormComul_apply e h x))
+      rw [toIntAlgEquiv_subringCongr]
+      exact BialgHom.map_comp_comulAlgHom (kostantFormInclusion e h heq.le))
 
 /-- The bialgebra equivalence between equal Kostant forms is the identity on underlying
 elements. -/
