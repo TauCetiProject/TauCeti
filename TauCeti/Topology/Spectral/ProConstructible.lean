@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Spectral.ConstructibleTopology
+public import TauCeti.Topology.Spectral.Prespectral
 public import TauCeti.Topology.Spectral.SpectralMap
 import Mathlib.Topology.WithTopology
 
@@ -47,6 +48,8 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 * `IsOpen.isOpen_constructibleTopology` — on a prespectral space the constructible
   topology refines the given one; hence `IsClosed.isProConstructible`, and on a T₀ prespectral
   space `TauCeti.isProConstructible_singleton`.
+* `TauCeti.isProConstructible_setOfPred_specializes` — the generalizations of a point of a
+  prespectral space form a pro-constructible subset.
 * `IsCompact.isProConstructible` — a quasi-compact open subset is pro-constructible. It is
   in fact clopen for the constructible topology, which is what makes the two previous families
   interact.
@@ -95,6 +98,7 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
 
 ## References
 
+* P. Scholze, *Étale cohomology of diamonds*, proof of Lemma 11.31, for localization at a point.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §3.
 * The Stacks Project, tag 08YF.
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §2, Lemmas 2.3, 2.4 and 2.5 and the
@@ -214,12 +218,7 @@ theorem _root_.IsClosed.isProConstructible [PrespectralSpace X] {s : Set X} (hs 
 They are the intersection of the compact open neighbourhoods of that point. -/
 theorem isProConstructible_setOfPred_specializes [PrespectralSpace X] (x : X) :
     IsProConstructible {y : X | y ⤳ x} := by
-  have heq : {y : X | y ⤳ x} = ⋂₀ {U : Set X | IsOpen U ∧ IsCompact U ∧ x ∈ U} := by
-    ext y
-    simpa only [mem_ofPred_eq, mem_sInter, and_assoc] using
-      (PrespectralSpace.isTopologicalBasis (X := X)).nhds_hasBasis.specializes_iff
-        (x := y) (y := x)
-  rw [heq]
+  rw [setOfPred_specializes_eq_sInter]
   exact IsProConstructible.sInter fun U hU ↦ hU.2.1.isProConstructible hU.1
 
 /-- Every singleton in a T₀ prespectral space is pro-constructible, as the constructible topology
