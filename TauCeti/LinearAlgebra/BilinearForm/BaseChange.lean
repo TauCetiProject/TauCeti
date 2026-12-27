@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 
 /-!
@@ -179,21 +180,18 @@ theorem forall_dvd_baseChange_iff (B : LinearMap.BilinForm R M) {ι : Type*} [De
       ∀ j, ∀ y ∈ P, r ∣ B (equivFinsuppOfBasisLeft b x j) y := by
   constructor
   · intro H j y hy
-    obtain ⟨c, hc⟩ := H _ (Submodule.tmul_mem_baseChange_of_mem 1 hy)
-    rw [B.apply_equivFinsuppOfBasisLeft b x, hc, ← Algebra.smul_def, map_smul, smul_apply,
-      smul_eq_mul]
-    exact dvd_mul_right _ _
+    rw [B.apply_equivFinsuppOfBasisLeft b x]
+    exact b.mem_span_algebraMap_iff.mp
+      (Ideal.mem_span_singleton.mpr (H _ (Submodule.tmul_mem_baseChange_of_mem 1 hy))) j
   · intro H
     have hle : P.baseChange A ≤
         Submodule.comap (B.baseChange A x) (Ideal.span {algebraMap R A r}) := by
       refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy ↦ ?_
       rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.mem_comap,
-        Ideal.mem_span_singleton, TensorProduct.mk_apply]
-      rw [← b.linearCombination_repr (B.baseChange A x _), Finsupp.linearCombination_apply,
-        Finsupp.sum]
-      refine Finset.dvd_sum fun j _ ↦ ?_
-      rw [← B.apply_equivFinsuppOfBasisLeft b x, Algebra.smul_def]
-      exact dvd_mul_of_dvd_left (map_dvd (algebraMap R A) (H j y hy)) _
+        TensorProduct.mk_apply, b.mem_span_algebraMap_iff]
+      intro j
+      rw [← B.apply_equivFinsuppOfBasisLeft b x]
+      exact H j y hy
     exact fun y hy ↦ Ideal.mem_span_singleton.mp (hle hy)
 
 variable (A) in
