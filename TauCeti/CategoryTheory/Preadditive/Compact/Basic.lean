@@ -19,6 +19,7 @@ import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Objects compact for coproducts
@@ -34,8 +35,8 @@ compactness. Compactness is closed under finite coproducts, retracts and shifts.
 
 The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
-A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
-has infinitely many nonzero projections.
+A coproduct is compact precisely when all summands are compact and only finitely many
+are nonzero (`TauCeti.isCompactForCoproducts_sigma_iff`).
 
 In an `R`-linear category, power torsion of maps from a compact object passes to coproducts:
 if every map from `G` to each summand is killed by a power of `f`, so is every map from `G` into
@@ -116,25 +117,30 @@ theorem sigmaComparisonAddHom_of [dec : DecidableEq J] (j : J) (g : G ⟶ X j) :
   subst dec
   simp [sigmaComparisonAddHom, Preadditive.rightComp]
 
+/-- The comparison for the additive Hom functor is postcomposition on each summand. -/
+private theorem preadditiveCoyoneda_comparison [DecidableEq J] :
+    (DirectSum.toAddMonoid fun j ↦
+      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
+  DirectSum.addHom_ext fun j g ↦ by
+    rw [DirectSum.toAddMonoid_of]
+    -- The additive Hom functor acts on maps by postcomposition by definition.
+    exact (sigmaComparisonAddHom_of G X j g).symm
+
 /-- Postcomposing the comparison with the coproduct projection reads the corresponding
 coordinate. -/
 @[simp]
 theorem sigmaComparisonAddHom_comp_π [DecidableEq J] (a : ⨁ j, (G ⟶ X j)) (j : J) :
     sigmaComparisonAddHom G X a ≫ Sigma.π X j = a j := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | of i g =>
-    by_cases h : i = j
-    · subst i
-      simp
-    · simp [Sigma.ι_π_of_ne X h, DirectSum.of_apply, h]
-  | add a b ha hb => simp [Preadditive.add_comp, ha, hb]
+  have h := AddCommGrpCat.map_π_toAddMonoid X (preadditiveCoyoneda.obj (op G)) j a
+  rw [preadditiveCoyoneda_comparison] at h
+  -- The additive Hom functor acts on maps by postcomposition by definition.
+  exact h
 
 /-- The comparison is injective because its coordinates recover the original family. -/
 theorem sigmaComparisonAddHom_injective : Function.Injective (sigmaComparisonAddHom G X) := by
   classical
-  intro a b h
-  exact DFinsupp.ext fun j ↦ by simpa using congrArg (· ≫ Sigma.π X j) h
+  rw [← preadditiveCoyoneda_comparison]
+  exact AddCommGrpCat.toAddMonoid_map_sigmaι_injective X (preadditiveCoyoneda.obj (op G))
 
 /-- The comparison commutes with precomposition in the source object. -/
 theorem sigmaComparisonAddHom_precomp {G' : C} (f : G' ⟶ G) (a : ⨁ j, (G ⟶ X j)) :
@@ -154,15 +160,7 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
     PreservesColimit (Discrete.functor X) (preadditiveCoyoneda.obj (op G)) ↔
       Function.Surjective (sigmaComparisonAddHom G X) := by
   classical
-  have hcomp : (DirectSum.toAddMonoid fun j ↦
-      ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
-    DirectSum.addHom_ext fun j g ↦ by
-      rw [DirectSum.toAddMonoid_of]
-      -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
-      -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula. The source
-      -- `⨁ j, (preadditiveCoyoneda.obj (op G)).obj (X j)` of the left side unfolds to the source
-      -- `⨁ j, (G ⟶ X j)` of the comparison, so the two maps have the same type by definition.
-      exact (sigmaComparisonAddHom_of G X j g).symm
+  have hcomp := preadditiveCoyoneda_comparison G X
   -- Definitional again: the Hom groups `(preadditiveCoyoneda.obj (op G)).obj (X j)` and
   -- `(preadditiveCoyoneda.obj (op G)).obj (∐ X)` unfold to `G ⟶ X j` and `G ⟶ ∐ X`, so the
   -- rewrite by `hcomp` applies to the comparison of the general criterion.
@@ -310,38 +308,66 @@ theorem isCompactForCoproducts_zero [HasZeroObject C] :
     IsCompactForCoproducts (0 : C) :=
   isCompactForCoproducts_of_isZero (isZero_zero C)
 
-/-- A finite coproduct of compact objects is compact. -/
-theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K → C)
-    [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) := by
+/-- A coproduct of compact objects is compact if only finitely many summands are nonzero.
+Only the given coproduct needs to exist, even if the category lacks finite coproducts. -/
+theorem isCompactForCoproducts_sigma_of_finite_setOf_not_isZero {K : Type w} (Y : K → C)
+    [HasCoproduct Y] (hs : {k | ¬ IsZero (Y k)}.Finite) (hY : ∀ k, IsCompactForCoproducts (Y k)) :
+    IsCompactForCoproducts (∐ Y) := by
   classical
-  let := Fintype.ofFinite K
   rw [isCompactForCoproducts_iff_surjective]
   intro J X _ g
   choose a ha using fun k ↦
     (isCompactForCoproducts_iff_surjective (Y k)).1 (hY k) J X (Sigma.ι Y k ≫ g)
-  refine ⟨∑ k, DirectSum.map (fun j ↦ Preadditive.leftComp (X j) (Sigma.π Y k)) (a k), ?_⟩
+  refine ⟨∑ k ∈ hs.toFinset,
+    DirectSum.map (fun j ↦ Preadditive.leftComp (X j) (Sigma.π Y k)) (a k), ?_⟩
   simp only [map_sum, sigmaComparisonAddHom_precomp, ha]
+  simp only [← Category.assoc, ← Preadditive.sum_comp]
   apply Sigma.hom_ext
   intro k
-  rw [Preadditive.comp_sum, Finset.sum_eq_single k]
-  · simp
-  · intro i _ hi
-    simp [← Category.assoc, Sigma.ι_π_of_ne Y hi.symm]
-  · simp
+  by_cases hk : IsZero (Y k)
+  · exact hk.eq_of_src _ _
+  exact Sigma.ι_comp_sum_π_comp_ι_assoc Y (by simpa using hk) g
 
-/-- A small coproduct with infinitely many nonzero summands is noncompact. -/
-theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduct X]
+/-- A finite coproduct of compact objects is compact. -/
+theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K → C)
+    [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) :=
+  isCompactForCoproducts_sigma_of_finite_setOf_not_isZero Y (Set.toFinite _) hY
+
+/-- A coproduct with infinitely many nonzero summands is noncompact. -/
+theorem not_isCompactForCoproducts_sigma {J : Type w} (X : J → C) [HasCoproduct X]
     (hX : Set.Infinite { j | ¬ IsZero (X j) }) : ¬ IsCompactForCoproducts (∐ X) := by
   classical
   intro h
-  let a := (h.sigmaComparisonAddEquiv X).symm (𝟙 (∐ X))
-  obtain ⟨j, hj, hsupport⟩ := hX.exists_notMem_finset a.support
-  apply hj
-  apply (IsZero.iff_id_eq_zero (X j)).2
-  have hzero : a j = 0 := DFinsupp.notMem_support_iff.1 hsupport
-  simp only [a, IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply,
-    Category.id_comp] at hzero
-  simpa using congrArg (Sigma.ι X j ≫ ·) hzero
+  let s := {j | ¬ IsZero (X j)}
+  let Y := fun j : s ↦ X j.val
+  have hs : Infinite s := Set.infinite_coe_iff.mpr hX
+  have : Small.{v} s := small_setOf_not_isZero_of_hasCoproduct X
+  have hz : ∀ j, j ∉ s → IsInitial (X j) := fun _ hj ↦
+    (show IsZero _ from not_not.mp hj).isInitial
+  have : HasCoproduct Y :=
+    ⟨_, Cofan.isColimitRestrictOfIsInitial _ (coproductIsCoproduct X) s hz⟩
+  have hY : IsCompactForCoproducts (∐ Y) :=
+    h.of_iso (Sigma.subtypeIsoOfIsInitial X (· ∈ s) hz).symm
+  obtain ⟨a, ha⟩ := hY.sigmaComparisonAddHom_surjective Y (𝟙 (∐ Y))
+  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset a.support
+  apply j.property
+  apply (IsZero.iff_id_eq_zero (Y j)).2
+  have hzero : a j = 0 := DFinsupp.notMem_support_iff.1 hj
+  rw [← sigmaComparisonAddHom_comp_π, ha, Category.id_comp] at hzero
+  simpa using congrArg (Sigma.ι Y j ≫ ·) hzero
+
+/-- A coproduct is compact exactly when its summands are compact and only finitely
+many of them are nonzero. -/
+theorem isCompactForCoproducts_sigma_iff {J : Type w} (X : J → C)
+    [HasCoproduct X] :
+    IsCompactForCoproducts (∐ X) ↔
+      {j | ¬ IsZero (X j)}.Finite ∧ ∀ j, IsCompactForCoproducts (X j) := by
+  classical
+  refine ⟨fun h ↦ ⟨?_, fun j ↦ ?_⟩,
+    fun ⟨hs, hX⟩ ↦ isCompactForCoproducts_sigma_of_finite_setOf_not_isZero X hs hX⟩
+  · by_contra hs
+    exact not_isCompactForCoproducts_sigma X hs h
+  · exact IsCompactForCoproducts.of_retract ⟨Sigma.ι X j, Sigma.π X j, by simp⟩ h
 
 section Torsion
 

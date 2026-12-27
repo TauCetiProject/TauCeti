@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
-import TauCeti.CategoryTheory.Endomorphism.Power
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Negligible
 
 /-!

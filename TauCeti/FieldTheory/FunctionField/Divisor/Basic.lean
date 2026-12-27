@@ -86,6 +86,17 @@ lemma degree_eq_finsum (D : Divisor k F) :
   · simp only [WeilDivisor.coeff_eq_apply]
   · simpa only [WeilDivisor.coeff_eq_apply] using left_ne_zero_of_mul (Function.mem_support.1 hP)
 
+/-- **A divisor of rational places with coefficients one has degree the size of its support**: if
+every place in the support of `D` has coefficient `1` and degree `1`, each contributes `1` to the
+degree sum. -/
+lemma degree_eq_card_support {D : Divisor k F}
+    (h : ∀ P ∈ D.support, D.coeff P = 1 ∧ P.degree = 1) : degree D = D.support.card := by
+  rw [degree_eq_sum_support, Finset.card_eq_sum_ones, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun P hP ↦ ?_
+  obtain ⟨h1, h2⟩ := h P hP
+  rw [← WeilDivisor.coeff_eq_apply, h1, h2]
+  simp
+
 @[simp]
 lemma degree_zero : degree (0 : Divisor k F) = 0 :=
   map_zero degree

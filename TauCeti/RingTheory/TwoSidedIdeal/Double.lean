@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalRing.Pullback
+public import TauCeti.RingTheory.Jacobson.Basic
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 
 /-!
@@ -206,6 +207,19 @@ theorem isUnit_double_iff {p : I.double} :
 theorem commute_double_iff {p q : I.double} :
     Commute p q ↔ Commute (p : R × R).1 (q : R × R).1 ∧ Commute (p : R × R).2 (q : R × R).2 := by
   rw [← Submonoid.commute_coe_coe, Prod.commute_iff]
+
+/-- If `I` lies in the Jacobson radical of `R`, then the kernel of the projection `pr : R ⊕ I → R`
+lies in the Jacobson radical of the double. -/
+theorem ker_doubleFst_le_jacobson (hI : I.asIdeal ≤ Ring.jacobson R) :
+    RingHom.ker I.doubleFst ≤ Ring.jacobson I.double := by
+  -- The quotient map by `I` is a local homomorphism, hence so is its base change `pr`.
+  have : IsLocalHom (Quotient.mkRingHom I) := by
+    refine TauCeti.Ring.isLocalHom_of_ker_le_jacobson ?_ fun x hx ↦ hI (mem_asIdeal.2 ?_)
+    · rw [Quotient.coe_mkRingHom]
+      exact Quotient.mk_surjective I
+    · rwa [RingHom.mem_ker, Quotient.coe_mkRingHom, Quotient.eq_zero_iff_mem] at hx
+  have : IsLocalHom I.doubleFst := RingHom.isLocalHom_pullbackFst _ _
+  exact TauCeti.Ring.ker_le_jacobson_of_isLocalHom I.doubleFst
 
 /-- `(r, 0) (0, s) = (0, r s)` in `R ⊕ I`. -/
 @[simp]

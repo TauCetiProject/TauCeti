@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
+import TauCeti.Algebra.Category.Grp.Products
 
 /-!
 # Cohomology of a coproduct of sheaves of modules
@@ -47,35 +49,32 @@ lemma cohomologyDirectSum_lof (i : ι) (x : Cohomology (F i) n) :
       cohomologyMapBaseLinear R X (Sigma.ι F i) n x :=
   by rw [cohomologyDirectSum, DirectSum.toModule_lof]
 
+/-- The underlying additive map is the comparison for the cohomology functor. -/
+private lemma cohomologyDirectSum_toAddMonoid :
+    (cohomologyDirectSum R X F n).toAddMonoidHom =
+      DirectSum.toAddMonoid fun j ↦ ((cohomologyFunctor X n).map (Sigma.ι F j)).hom :=
+  DirectSum.addHom_ext fun j x ↦ by
+    rw [LinearMap.toAddMonoidHom_coe, ← DirectSum.lof_eq_of R,
+      cohomologyDirectSum_lof, cohomologyMapBaseLinear_apply]
+    -- The cohomology functor takes values in the underlying groups of the cohomology modules.
+    exact (DirectSum.toAddMonoid_of
+      (fun i ↦ ((cohomologyFunctor X n).map (Sigma.ι F i)).hom) j x).symm
+
 /-- Applying cohomology to a coproduct projection recovers the corresponding component. -/
 @[simp]
-lemma cohomologyDirectSum_component (i : ι) (z : ⨁ j, Cohomology (F j) n) :
-    ConcreteCategory.hom ((cohomologyFunctor X n).map (Sigma.π F i))
-      (cohomologyDirectSum R X F n z) =
+lemma cohomologyMap_π_cohomologyDirectSum (i : ι) (z : ⨁ j, Cohomology (F j) n) :
+    cohomologyMap (Sigma.π F i) n (cohomologyDirectSum R X F n z) =
       DirectSum.component R ι _ i z := by
-  rw [← cohomologyMapBaseLinear_apply R X (Sigma.π F i) n]
-  induction z using DirectSum.induction_on with
-  | zero => rw [map_zero, map_zero, map_zero]
-  | add a b ha hb =>
-    simp only [map_add, ha, hb]
-    rfl
-  | of j a =>
-    rw [← DirectSum.lof_eq_of R, cohomologyDirectSum_lof, ← LinearMap.comp_apply,
-      ← cohomologyMapBaseLinear_comp, DirectSum.component.of]
-    by_cases hj : j = i
-    · subst j
-      simp [cohomologyMapBaseLinear_id]
-      rfl
-    · simp [Sigma.ι_π_of_ne F hj, cohomologyMapBaseLinear_zero, hj]
-      rfl
+  have h := AddCommGrpCat.map_π_toAddMonoid F (cohomologyFunctor X n) i z
+  rw [← cohomologyDirectSum_toAddMonoid R, cohomologyFunctor_map] at h
+  -- The linear component is the coordinate projection by definition.
+  exact h
 
 /-- The comparison from the direct sum of cohomology modules to the cohomology of the coproduct
 is injective. -/
 lemma cohomologyDirectSum_injective : Function.Injective (cohomologyDirectSum R X F n) := by
-  intro x y h
-  apply DirectSum.ext_component R
-  intro i
-  rw [← cohomologyDirectSum_component R X F n i x, ← cohomologyDirectSum_component R X F n i y, h]
+  rw [← LinearMap.toAddMonoidHom_coe, cohomologyDirectSum_toAddMonoid]
+  exact AddCommGrpCat.toAddMonoid_map_sigmaι_injective F (cohomologyFunctor X n)
 
 end
 
