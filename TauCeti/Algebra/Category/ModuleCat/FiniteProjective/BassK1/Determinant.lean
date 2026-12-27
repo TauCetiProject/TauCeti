@@ -28,9 +28,10 @@ This file computes it on the classes which are given by projective modules rathe
   (`Units.instModuleLocallyConstantAdditive`).
 * For a commutative `R`-algebra `S` which is finitely generated and projective as an `R`-module, the
   transfer `f_* : K₁(S) → K₁(R)` is the norm on determinants, `det (f_* x) = N_{S/R} (det x)`, where
-  `N_{S/R}` is the norm `Algebra.projectiveNorm` of a finite projective algebra. After extension of
-  scalars, `det (f_* (f^* x)) = (det x) ^ [S : R]`, where the degree `[S : R]` is again a locally
-  constant function.
+  `N_{S/R}` is the norm `Algebra.projectiveNorm` of a finite projective algebra.
+* After extension of scalars to an `R`-algebra `S` which is finitely generated and projective as an
+  `R`-module, not necessarily commutative, `det (f_* (f^* x)) = (det x) ^ [S : R]`, where the degree
+  `[S : R]` is again a locally constant function.
 
 ## Main results
 
@@ -160,6 +161,8 @@ end TauCeti.AlgebraicK1
 
 namespace RingHom
 
+section CommRing
+
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
@@ -227,11 +230,14 @@ theorem det_algebraicK1Transfer (x : AlgebraicK1 S) :
     FiniteProjectiveRight.val_det_toMul_bassK1Equiv_of, Functor.mapIso_hom,
     unop_projectiveDet_finiteProjectiveModulesRestrictScalars_map]
 
-/-- **Transfer after extension of scalars on determinants.** For a commutative `R`-algebra `S` which
-is finitely generated and projective as an `R`-module, the determinant of the transfer of the image
-of `x ∈ K₁(R)` is `(det x) ^ [S : R]`, where the degree `[S : R]` is the rank of the `R`-module `S`,
-a locally constant function on `Spec R`. -/
-theorem toAdditive_det_algebraicK1Transfer_map (x : Additive (AlgebraicK1 R)) :
+end CommRing
+
+/-- **Transfer after extension of scalars on determinants.** For an `R`-algebra `S`, not necessarily
+commutative, which is finitely generated and projective as an `R`-module, the determinant of the
+transfer of the image of `x ∈ K₁(R)` is `(det x) ^ [S : R]`, where the degree `[S : R]` is the rank
+of the `R`-module `S`, a locally constant function on `Spec R`. -/
+theorem toAdditive_det_algebraicK1Transfer_map {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
+    [Module.Finite R S] [Module.Projective R S] (x : Additive (AlgebraicK1 R)) :
     (AlgebraicK1.det R).toAdditive (((algebraMap R S).algebraicK1Transfer
         (finite_op_algebraMap_iff.2 ‹_›) (projective_op_algebraMap_iff.2 ‹_›)).toAdditive
           ((AlgebraicK1.map (algebraMap R S)).toAdditive x)) =
