@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+
 /-!
 # Global sections of affine group schemes
 
@@ -159,14 +161,15 @@ theorem globalSectionsBialgEquivOfIso_apply
       Spec.map e.hom.hom.hom.left.appTop := by
     let i := (globalSectionsSpecIso R G).symm ≪≫ e ≪≫ globalSectionsSpecIso R G'
     -- the scheme map underlying `hopfSpec.map` is `Spec.map` of the ring map
-    have h₁ : ((hopfSpec R).map (hopfSpec.fullyFaithful.preimageIso i).unop.hom.op).hom.hom.left =
-        Spec.map (CommRingCat.ofHom
-          (hopfSpec.fullyFaithful.preimageIso i).unop.hom.hom.toAlgHom.toRingHom) := rfl
+    have h₁ := TauCeti.hopfSpec_map_hom_hom_left (hopfSpec.fullyFaithful.preimageIso i).unop.hom
     rw [Iso.unop_hom, Quiver.Hom.op_unop, Functor.FullyFaithful.preimageIso_hom,
       Functor.FullyFaithful.map_preimage] at h₁
     refine h₁.symm.trans ?_
     have h₂ (φ : G ⟶ G') : G.isoSpec.inv ≫ φ ≫ G'.isoSpec.hom = Spec.map φ.appTop := by
       rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
+    -- expand `i` into its three factors
+    simp only [i, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom', Over.comp_left,
+      globalSectionsSpecIso_inv_left, globalSectionsSpecIso_hom_left]
     exact h₂ e.hom.hom.hom.left
   exact ConcreteCategory.congr_hom (Spec.map_injective key) x
 

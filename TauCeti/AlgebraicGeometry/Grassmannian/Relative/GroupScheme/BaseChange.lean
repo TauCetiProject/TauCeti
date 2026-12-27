@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Pullback
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.GroupScheme
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
@@ -51,6 +52,8 @@ The compatibility of the universal subgroup over `L`
 
 ## Main definitions
 
+* `CategoryTheory.Over.pullbackFunctionAlgebraIso G f`: the isomorphism
+  `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` of function algebras.
 * `CategoryTheory.Over.pullbackGrassmannianHom G f k`: the comparison
   `G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, π_* 𝒪_G)` of relative Grassmannians.
 
@@ -85,29 +88,43 @@ variable {X Y : Scheme.{u}} (G : Over X) [IsAffineHom G.hom] (f : Y ⟶ X) (k : 
 
 /-- The function algebra of the base change `G ×_X Y` is the pullback of the function algebra of
 `G`: `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`, because `π` is affine. -/
-private noncomputable def pullbackFunctionAlgebraIso :
+noncomputable def pullbackFunctionAlgebraIso :
     (Scheme.Modules.pullback f).obj G.hom.pushforwardStructureAlgebra.X ≅
       ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X :=
   (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso
 
+/-- `CategoryTheory.Over.pullbackFunctionAlgebraIso` is the base change isomorphism
+`CategoryTheory.IsPullback.pullbackPushforwardUnitIso` of the defining fibre product square. -/
+theorem pullbackFunctionAlgebraIso_hom :
+    (pullbackFunctionAlgebraIso G f).hom =
+      (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso.hom :=
+  (rfl)
+
 /-- The **comparison of relative Grassmannians along a base change of group schemes**: for a
-morphism `f : Y ⟶ X`, the morphism `G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, π_* 𝒪_G)` induced by the
-isomorphism `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}` followed by the base change comparison
+morphism `f : Y ⟶ X`, the morphism `G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, π_* 𝒪_G)` over `f` induced by the
+isomorphism `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`
+(`AlgebraicGeometry.Scheme.Modules.Hom.grassmannianPullbackHom`), that is, the closed immersion
+`G(k, π'_* 𝒪_{G ×_X Y}) ⟶ G(k, f^* π_* 𝒪_G)` followed by the base change comparison
 `G(k, f^* π_* 𝒪_G) ⟶ G(k, π_* 𝒪_G)`. It exhibits its source as the base change of its target
 (`CategoryTheory.Over.isPullback_pullbackGrassmannianHom`). -/
 noncomputable def pullbackGrassmannianHom :
     ((Over.pullback f).obj G).hom.pushforwardStructureAlgebra.X.grassmannian k ⟶
       G.hom.pushforwardStructureAlgebra.X.grassmannian k :=
-  (pullbackFunctionAlgebraIso G f).hom.grassmannianComap k ≫
-    f.pullbackGrassmannianHom G.hom.pushforwardStructureAlgebra.X k
+  (pullbackFunctionAlgebraIso G f).hom.grassmannianPullbackHom k
+
+/-- `CategoryTheory.Over.pullbackGrassmannianHom` is the morphism of relative Grassmannians
+induced by the isomorphism `f^* π_* 𝒪_G ≅ π'_* 𝒪_{G ×_X Y}`. -/
+theorem pullbackGrassmannianHom_def :
+    G.pullbackGrassmannianHom f k =
+      (pullbackFunctionAlgebraIso G f).hom.grassmannianPullbackHom k :=
+  (rfl)
 
 /-- `CategoryTheory.Over.pullbackGrassmannianHom` lies over `f`. -/
 @[reassoc (attr := simp)]
 theorem pullbackGrassmannianHom_toBase :
     G.pullbackGrassmannianHom f k ≫ Scheme.Modules.grassmannianToBase _ k =
-      Scheme.Modules.grassmannianToBase _ k ≫ f := by
-  rw [pullbackGrassmannianHom, Category.assoc, Scheme.Hom.pullbackGrassmannianHom_toBase,
-    Scheme.Modules.Hom.grassmannianComap_toBase_assoc]
+      Scheme.Modules.grassmannianToBase _ k ≫ f :=
+  Scheme.Modules.Hom.grassmannianPullbackHom_toBase _ k
 
 /-- **Base change of the relative Grassmannian of a group scheme.** The relative Grassmannian of
 the function algebra of `G ×_X Y` is the fibre product of that of `G` with `Y` over `X`, through
@@ -119,9 +136,35 @@ theorem isPullback_pullbackGrassmannianHom :
       ((pullbackFunctionAlgebraIso G f).hom.grassmannianComap k)
       (Scheme.Modules.grassmannianToBase _ k) (Scheme.Modules.grassmannianToBase _ k) (𝟙 Y) :=
     .of_horiz_isIso ⟨by rw [Category.comp_id, Scheme.Modules.Hom.grassmannianComap_toBase]⟩
-  rw [pullbackGrassmannianHom]
+  rw [pullbackGrassmannianHom_def, Scheme.Modules.Hom.grassmannianPullbackHom_def]
   simpa only [Category.id_comp] using
     (h₁.paste_horiz (f.isPullback_pullbackGrassmannianHom _ k).flip).flip
+
+section FunctionAlgebra
+
+variable {U : X.Opens} {V : Y.Opens} (h : V ≤ f ⁻¹ᵁ U)
+  (hV : ((Over.pullback f).obj G).hom ⁻¹ᵁ V ≤ Limits.pullback.fst G.hom f ⁻¹ᵁ (G.hom ⁻¹ᵁ U))
+
+/-- `CategoryTheory.Over.pullbackFunctionAlgebraIso` sends the pullback along `f` of a function of
+`G` over `U` to its pullback along the projection `G ×_X Y ⟶ G`. Here a section of the function
+algebra `π_* 𝒪_G` over `U` is, by definition of the direct image, a function on `π⁻¹ U`. -/
+private theorem pullbackFunctionAlgebraIso_hom_app_pullbackSectionsLE
+    (s : Γ(G.hom.pushforwardStructureAlgebra.X, U)) :
+    (pullbackFunctionAlgebraIso G f).hom.app V
+        (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h s) =
+      (Limits.pullback.fst G.hom f).appLE (G.hom ⁻¹ᵁ U) _ hV s := by
+  have e₁ := Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE
+    (IsPullback.of_hasPullback G.hom f).toCommSq (MonoidalCategoryStruct.tensorUnit _) U V h s
+  have e₂ := Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE
+    (Limits.pullback.fst G.hom f) _ _ hV s
+  have hcomp := (pullbackFunctionAlgebraIso_hom G f).trans
+    (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso_hom
+  exact (congrArg (fun φ ↦ φ.app V
+      (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U V h s)) hcomp).trans
+    ((congrArg (fun y ↦ (Scheme.Modules.pullbackObjUnitIso (Limits.pullback.fst G.hom f)).hom.app _
+      y) e₁).trans e₂)
+
+end FunctionAlgebra
 
 section HopfData
 
@@ -155,18 +198,7 @@ private theorem pullbackAffineOpenBialgEquiv_one_tmul
     rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage]
     exact Scheme.Hom.preimage_mono _ h
   -- the function algebra iso sends a pulled-back section to the pullback of functions along `g'`
-  have hα : (pullbackFunctionAlgebraIso G f).hom.app V.val
-      (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U.val V.val h s) =
-        g'.appLE (G.hom ⁻¹ᵁ U.val) _ hV s := by
-    have e₁ := Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE
-      (IsPullback.of_hasPullback G.hom f).toCommSq (MonoidalCategoryStruct.tensorUnit _) U.val V.val
-      h s
-    have e₂ := Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE g' _ _ hV s
-    have hcomp := (IsPullback.of_hasPullback G.hom f).pullbackPushforwardUnitIso_hom
-    unfold pullbackFunctionAlgebraIso
-    exact (congrArg (fun φ ↦ φ.app V.val
-        (f.pullbackSectionsLE G.hom.pushforwardStructureAlgebra.X U.val V.val h s)) hcomp).trans
-      ((congrArg (fun y ↦ (Scheme.Modules.pullbackObjUnitIso g').hom.app _ y) e₁).trans e₂)
+  have hα := pullbackFunctionAlgebraIso_hom_app_pullbackSectionsLE G f h hV s
   have h₁ := pullbackBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv G U.property
     (f.appLE U.val V.val h) (V.property.fromSpec ≫ f)
     (IsAffineOpen.SpecMap_appLE_fromSpec f U.property V.property h) s
@@ -179,9 +211,11 @@ private theorem pullbackAffineOpenBialgEquiv_one_tmul
     refine le_trans ?_ (Scheme.Hom.preimage_mono _ hV)
     rw [← Scheme.Hom.comp_preimage, Limits.pullback.condition, Scheme.Hom.comp_preimage,
       V.property.fromSpec_preimage_self, Scheme.Hom.preimage_top]
-  refine ((ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
-    (Scheme.Hom.appLE_appLE_of_comp_eq (pullbackLeftPullbackSndIso_hom_fst G.hom f _) _ _ hc
-      s)).trans ?_
+  refine (Scheme.Hom.appTop_appLE_of_comp_eq (pullbackLeftPullbackSndIso_hom_fst G.hom f _) _ hc
+    s).trans ?_
+  -- unfold the right-hand side by explicit transitivity steps: `rw` with these lemmas fails, as
+  -- the target is not type-correct at implicit transparency (`V.property : V ∈ Y.affineOpens` is
+  -- used as a proof of `IsAffineOpen V`)
   refine Eq.trans ?_ (LinearEquiv.trans_apply _).symm
   refine Eq.trans ?_ (congrArg (((Over.pullback f).obj G).hom.pushforwardSectionsLinearEquiv
     V.property) ((Scheme.Modules.sectionsLinearEquiv_apply _ _ _).trans hα)).symm
@@ -225,7 +259,8 @@ theorem comap_pullbackGrassmannianHom_grassmannianHopfIdealLocus :
       (pullbackFunctionAlgebraIso G f) h s)
     (fun h ↦ pullbackAffineOpenBialgEquiv G f h)
     (fun h s ↦ pullbackAffineOpenBialgEquiv_one_tmul G f h s)
-  rw [pullbackGrassmannianHom, comap_comp, grassmannianHopfIdealLocus_def, key,
+  rw [pullbackGrassmannianHom_def, Scheme.Modules.Hom.grassmannianPullbackHom_def, comap_comp,
+    grassmannianHopfIdealLocus_def, key,
     grassmannianHopfIdealLocus_def]
   exact Scheme.Modules.comap_grassmannianComap_grassmannianHopfIdealLocus k _ _ _ _ _
 
