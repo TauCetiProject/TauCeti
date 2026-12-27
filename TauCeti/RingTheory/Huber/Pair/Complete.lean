@@ -103,9 +103,7 @@ theorem IsRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicall
   obtain ⟨n, hmem⟩ := (ht.eventually (h.isOpen.mem_nhds Aplus.zero_mem)).exists
   have hdvd : (⟨ϖ, hϖA⟩ : Aplus) ∣ a ^ n :=
     ⟨⟨_, hmem⟩, Subtype.ext <| by simp [← hu, mul_comm (u : A)]⟩
-  have := IsAdicComplete.span_singleton_of_dvd (M := Aplus) hdvd
-  -- the `a ^ n`-adic and `a`-adic topologies agree
-  exact .of_span_singleton_pow_eq (k := n) rfl
+  exact .span_singleton_of_pow_mem (Ideal.mem_span_singleton.mpr hdvd)
 
 /-- A ring of integral elements in a complete Hausdorff uniform Tate ring is `p`-adically complete
 when `p` is topologically nilpotent. -/

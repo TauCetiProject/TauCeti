@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.Pow
 public import TauCeti.RingTheory.AdicCompletion.Pullback
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.Perfectoid.Integral.PowerTorsion
@@ -187,9 +186,7 @@ private theorem pullback_of_nontrivial : IsIntegralPerfectoid p (f.pullback g) :
   set π := ((frobeniusEquiv (PreTilt (f.pullback g) p) p).symm (ξ.coeff 0)).untilt
   have hπ : π ^ p = (ξ.coeff 0).untilt := by rw [← map_pow, frobeniusEquiv_symm_pow_p]
   refine ⟨⟨π, hπ ▸ ht.dvd, ?_⟩, ?_, fun _ _ ↦ ⟨⟨ξ, hξ⟩⟩⟩
-  · obtain ⟨u, hu⟩ := ht
-    exact .of_span_singleton_pow_eq (a := (p : f.pullback g)) (k := p)
-      (by rw [hπ, ← hu, span_singleton_mul_right_unit u.isUnit])
+  · exact .span_singleton_of_pow_mem (mem_span_singleton.mpr (hπ ▸ ht.symm.dvd))
   · refine (surjective_pow_modP_iff _).mpr fun x ↦ ?_
     obtain ⟨w, rfl⟩ := surjective_fontaineTheta_pullback (p := p) hf g x
     refine ⟨((frobeniusEquiv _ p).symm (w.coeff 0)).untilt, ?_⟩

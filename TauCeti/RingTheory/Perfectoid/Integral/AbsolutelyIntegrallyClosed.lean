@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 
-import TauCeti.RingTheory.AdicCompletion.Pow
-
 /-!
 # Complete absolutely integrally closed domains are integral perfectoid
 
@@ -66,7 +64,8 @@ domain satisfies the hypotheses of the relative Frobenius criterion `of_bijectiv
 private theorem of_pow_eq_natCast {π : V} (hπ : π ^ p = p) (hp0 : (p : V) ≠ 0) :
     IsIntegralPerfectoid p V := by
   have hdvd : π ^ p ∣ (p : V) := hπ ▸ dvd_rfl
-  have : IsAdicComplete (span {π}) V := .of_span_singleton_pow_eq (k := p) (by rw [hπ])
+  have : IsAdicComplete (span {π}) V :=
+    .span_singleton_of_pow_mem (mem_span_singleton.mpr hπ.symm.dvd)
   have hπ0 : π ≠ 0 := by
     rintro rfl
     exact hp0 (hπ.symm.trans (zero_pow hp.out.ne_zero))
