@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Matrix
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Geometry.Lie.Tangent.Unitary
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.Topology.Instances.Matrix.Block
@@ -506,23 +507,10 @@ theorem pontryaginInvariantPolynomial_apply_groupLieAlgebraMap
         (pontryaginInvariantPolynomial (I := I₂) ρ₂ p.2).val fun _ ↦ X.2 := by
   refine (detInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ _ (2 * k) X).trans ?_
   -- Only the pairs `(2 i, 2 j)` contribute.
-  symm
-  refine sum_of_injOn (fun p ↦ (2 * p.1, 2 * p.2)) ?_ ?_ ?_ fun p _ ↦ rfl
-  · intro p _ q _ h
-    simp only [Prod.mk.injEq] at h
-    exact Prod.ext (by omega) (by omega)
-  · intro p hp
-    have h := mem_antidiagonal.1 (mem_coe.1 hp)
-    exact mem_coe.2 (mem_antidiagonal.2 (by dsimp only; omega))
-  · intro p hp hnot
-    rw [mem_antidiagonal] at hp
-    have hodd : Odd p.1 := by
-      rw [← Nat.not_even_iff_odd]
-      rintro ⟨i, hi⟩
-      exact hnot ⟨(i, k - i), by simp only [mem_coe, mem_antidiagonal]; omega,
-        Prod.ext (by dsimp only; omega) (by dsimp only; omega)⟩
-    rw [detInvariantPolynomial_eq_zero_of_odd ρ₁ hρ₁O _ hodd, Submodule.coe_zero, zero_apply,
-      zero_mul]
+  refine Finset.Nat.sum_antidiagonal_mul two_ne_zero k fun p _ hp ↦ ?_
+  have hodd : Odd p.1 := Nat.not_even_iff_odd.1 fun h ↦ hp h.two_dvd
+  rw [detInvariantPolynomial_eq_zero_of_odd ρ₁ hρ₁O _ hodd, Submodule.coe_zero, zero_apply,
+    zero_mul]
 
 /-- **The Euler polynomial of a direct sum**: if `ρ(φ(g, h)) = ρ₁(g) ⊕ ρ₂(h)`, with the indices of
 `ρ₁` listed before those of `ρ₂`, then `e(dφ(X, Y)) = e(X) e(Y)`. -/

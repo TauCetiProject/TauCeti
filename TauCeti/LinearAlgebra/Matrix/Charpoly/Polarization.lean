@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import TauCeti.Data.Fintype.Card.Embedding
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
@@ -74,9 +75,8 @@ private theorem sum_det_submatrix_eq_sum_embedding (A : Matrix n n R) (k : ℕ) 
     ∑ f : Fin k → n, det (A.submatrix f f) = ∑ e : Fin k ↪ n, det (A.submatrix e e) := by
   refine (Fintype.sum_of_injective (fun e : Fin k ↪ n ↦ ⇑e) DFunLike.coe_injective _ _
     (fun f hf ↦ ?_) fun e ↦ rfl).symm
-  have hf' : ¬ Function.Injective f := fun h ↦ hf ⟨⟨f, h⟩, rfl⟩
-  obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.1 hf'
-  exact det_zero_of_row_eq hne (funext fun l ↦ by simp [hij])
+  by_contra h
+  exact hf ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero h⟩, rfl⟩
 
 /-- The value of `Matrix.detOneAddXSmulPolarization` at `(A, …, A)` is `k!` times the coefficient of
 `X ^ k` in `det (1 + X A)`: each principal minor of size `k` is counted once for each order of its

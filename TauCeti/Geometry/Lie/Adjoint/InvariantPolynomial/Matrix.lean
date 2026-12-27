@@ -106,13 +106,18 @@ private def detMultilinear (ρ : G →* Matrix n n K) (c : K) (k : ℕ) : E [×k
     exact h.congr fun v ↦
       congrArg ((k.factorial : 𝕜)⁻¹ • ·) (Matrix.detOneAddXSmulPolarization_apply _).symm
 
+omit [LieGroup I 1 G] [CharZero 𝕜] in
+private theorem detMultilinear_apply (ρ : G →* Matrix n n K) (c : K) (k : ℕ) (v : Fin k → E) :
+    detMultilinear (I := I) ρ c k v = (k.factorial : 𝕜)⁻¹ •
+      Matrix.detOneAddXSmulPolarization n K k fun i ↦ c • mvfderiv I ρ 1 (v i) :=
+  -- The scalar multiple, the restriction of scalars and the composition all unfold by definition.
+  (rfl)
+
 omit [LieGroup I 1 G] in
 private theorem detMultilinear_apply_const (ρ : G →* Matrix n n K) (c : K) (k : ℕ) (X : E) :
     detMultilinear (I := I) ρ c k (fun _ ↦ X) =
       (Matrix.det (1 + (Polynomial.X : K[X]) • (c • mvfderiv I ρ 1 X).map C)).coeff k := by
-  refine (congrArg ((k.factorial : 𝕜)⁻¹ • ·)
-    (Matrix.detOneAddXSmulPolarization_apply_const (c • mvfderiv I ρ 1 X) k)).trans ?_
-  rw [← nsmul_eq_mul]
+  rw [detMultilinear_apply, Matrix.detOneAddXSmulPolarization_apply_const, ← nsmul_eq_mul]
   exact algebraMap_inv_natCast_smul_nsmul (K := 𝕜) (R := 𝕜)
     (Nat.cast_ne_zero.2 k.factorial_ne_zero) _
 
@@ -147,12 +152,13 @@ theorem detInvariantPolynomial_apply (ρ : G →* Matrix n n K) (c : K) (k : ℕ
     (detInvariantPolynomial (I := I) ρ c k).val v = (k.factorial : 𝕜)⁻¹ • ∑ f : Fin k → n,
       Matrix.det (Matrix.of fun i j ↦ (c • mvfderiv I ρ 1 (v i)) (f i) (f j)) := by
   have hsymm : ∀ (w : Fin k → E) (σ : Equiv.Perm (Fin k)),
-      detMultilinear (I := I) ρ c k (w ∘ σ) = detMultilinear (I := I) ρ c k w := fun w σ ↦
-    congrArg (fun a : K ↦ (k.factorial : 𝕜)⁻¹ • a)
-      (Matrix.detOneAddXSmulPolarization_comp_perm (fun i ↦ c • mvfderiv I ρ 1 (w i)) σ)
+      detMultilinear (I := I) ρ c k (w ∘ σ) = detMultilinear (I := I) ρ c k w := fun w σ ↦ by
+    rw [detMultilinear_apply, detMultilinear_apply,
+      ← Matrix.detOneAddXSmulPolarization_comp_perm (fun i ↦ c • mvfderiv I ρ 1 (w i)) σ]
+    simp only [Function.comp_def]
   rw [detInvariantPolynomial, coe_invariantPolynomialOfDiagonal,
-    ContinuousMultilinearMap.symmetrize_eq_self hsymm]
-  exact congrArg (fun a : K ↦ (k.factorial : 𝕜)⁻¹ • a) (Matrix.detOneAddXSmulPolarization_apply _)
+    ContinuousMultilinearMap.symmetrize_eq_self hsymm, detMultilinear_apply,
+    Matrix.detOneAddXSmulPolarization_apply]
 
 /-- In degree zero the determinant polynomial is `1`. -/
 @[simp]
@@ -181,15 +187,21 @@ theorem detInvariantPolynomial_eq_zero (ρ : G →* Matrix n n K) (c : K) (hk : 
   invariantPolynomials_ext fun X ↦ (detInvariantPolynomial_apply_const ρ c k X).trans
     (Matrix.coeff_det_one_add_X_smul_eq_zero _ hk)
 
+omit [CharZero 𝕜] in
+/-- For a representation by orthogonal matrices, the values `c dρ(X)` are skew-symmetric. -/
+private theorem transpose_smul_mvfderiv {ρ : G →* Matrix n n K}
+    (hρ : ∀ g, ρ g ∈ Matrix.orthogonalGroup n K) (c : K) (X : E) :
+    (c • mvfderiv I ρ 1 X)ᵀ = -(c • mvfderiv I ρ 1 X) := by
+  rw [Matrix.transpose_smul, ρ.transpose_mvfderiv_one hρ X, smul_neg]
+
 /-- For a representation by orthogonal matrices, the determinant polynomials vanish in odd
 degrees. -/
 theorem detInvariantPolynomial_eq_zero_of_odd (ρ : G →* Matrix n n K)
     (hρ : ∀ g, ρ g ∈ Matrix.orthogonalGroup n K) (c : K) (hk : Odd k) :
     detInvariantPolynomial (I := I) ρ c k = 0 := by
   refine invariantPolynomials_ext fun X ↦ (detInvariantPolynomial_apply_const ρ c k X).trans ?_
-  have hskew : (c • mvfderiv I ρ 1 X)ᵀ = -(c • mvfderiv I ρ 1 X) := by
-    rw [Matrix.transpose_smul, ρ.transpose_mvfderiv_one hρ X, smul_neg]
-  have h := Matrix.two_mul_coeff_det_one_add_X_smul_eq_zero_of_odd hskew hk
+  have h := Matrix.two_mul_coeff_det_one_add_X_smul_eq_zero_of_odd
+    (transpose_smul_mvfderiv (I := I) hρ c X) hk
   rw [two_mul, ← two_smul 𝕜] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
 
@@ -263,18 +275,17 @@ private def pfaffianMultilinear (ρ : G →* Matrix α α K) (c : K) (h : Fintyp
       exact (c • (mvfderiv I ρ 1 : E →L[𝕜] Matrix α α K)).continuous.comp (continuous_apply j)
     exact hc
 
-omit [CharZero 𝕜] in
-/-- For a representation by special orthogonal matrices, the values `c dρ(X)` are skew-symmetric. -/
-private theorem transpose_smul_mvfderiv {ρ : G →* Matrix α α K}
-    (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K) (c : K) (X : E) :
-    (c • mvfderiv I ρ 1 X)ᵀ = -(c • mvfderiv I ρ 1 X) := by
-  rw [Matrix.transpose_smul,
-    ρ.transpose_mvfderiv_one (fun g ↦ (Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)).1) X,
-    smul_neg]
+omit [LieGroup I 1 G] [CharZero 𝕜] in
+private theorem pfaffianMultilinear_apply (ρ : G →* Matrix α α K) (c : K)
+    (h : Fintype.card α = 2 * k) (v : Fin k → E) :
+    pfaffianMultilinear (I := I) ρ c h v = ((2 ^ k * k.factorial : ℕ) : 𝕜)⁻¹ •
+      Matrix.pfaffianPolarization K h fun i ↦ c • mvfderiv I ρ 1 (v i) :=
+  -- The scalar multiple, the restriction of scalars and the composition all unfold by definition.
+  (rfl)
 
-/-- For a representation by special orthogonal matrices, the values `c dρ(X)` have zero diagonal. -/
+/-- For a representation by orthogonal matrices, the values `c dρ(X)` have zero diagonal. -/
 private theorem smul_mvfderiv_diag_eq_zero {ρ : G →* Matrix α α K}
-    (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K) (c : K) (X : E) (i : α) :
+    (hρ : ∀ g, ρ g ∈ Matrix.orthogonalGroup α K) (c : K) (X : E) (i : α) :
     (c • mvfderiv I ρ 1 X) i i = 0 := by
   refine Matrix.diag_eq_zero_of_transpose_eq_neg (transpose_smul_mvfderiv hρ c X) (fun x hx ↦ ?_) i
   rw [← two_smul 𝕜] at hx
@@ -284,11 +295,10 @@ private theorem pfaffianMultilinear_apply_const {ρ : G →* Matrix α α K}
     (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K) (c : K) (h : Fintype.card α = 2 * k)
     (X : E) :
     pfaffianMultilinear (I := I) ρ c h (fun _ ↦ X) = (c • mvfderiv I ρ 1 X).pfaffian := by
-  have hP := Matrix.pfaffianPolarization_apply_const h (transpose_smul_mvfderiv (I := I) hρ c X)
   have hcast : (2 ^ k * k.factorial : K) = ((2 ^ k * k.factorial : ℕ) : K) := by norm_cast
-  rw [hcast] at hP
-  refine (congrArg (((2 ^ k * k.factorial : ℕ) : 𝕜)⁻¹ • ·) hP).trans ?_
-  rw [← nsmul_eq_mul]
+  rw [pfaffianMultilinear_apply, Matrix.pfaffianPolarization_apply_const h
+    (transpose_smul_mvfderiv (fun g ↦ (Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)).1) c X),
+    hcast, ← nsmul_eq_mul]
   exact algebraMap_inv_natCast_smul_nsmul (K := 𝕜) (R := 𝕜)
     (Nat.cast_ne_zero.2 (by positivity)) _
 
@@ -303,13 +313,14 @@ def pfaffianInvariantPolynomial (ρ : G →* Matrix α α K)
     have hg := Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)
     have hinv : (ρ g)ᵀ = ρ g⁻¹ := left_inv_eq_right_inv
       ((Matrix.mem_orthogonalGroup_iff' α K).1 hg.1) (map_mul_eq_one ρ (mul_inv_cancel g))
-    have hskew := transpose_smul_mvfderiv (I := I) hρ c X
+    have hO (g : G) : ρ g ∈ Matrix.orthogonalGroup α K :=
+      (Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)).1
     refine (pfaffianMultilinear_apply_const hρ c h _).trans
       (Eq.trans ?_ (pfaffianMultilinear_apply_const hρ c h X).symm)
     refine (congrArg (fun A : Matrix α α K ↦ (c • A).pfaffian)
       (ρ.mvfderiv_adjointContinuousLinearMap g X)).trans ?_
-    rw [← hinv, ← Matrix.smul_mul, ← Matrix.mul_smul, Matrix.pfaffian_mul_mul_transpose _ _ hskew
-      (smul_mvfderiv_diag_eq_zero hρ c X), hg.2, one_mul]
+    rw [← hinv, ← Matrix.smul_mul, ← Matrix.mul_smul, Matrix.pfaffian_mul_mul_transpose _ _
+      (transpose_smul_mvfderiv hO c X) (smul_mvfderiv_diag_eq_zero hO c X), hg.2, one_mul]
 
 variable {ρ : G →* Matrix α α K} {hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α K}
 
@@ -329,19 +340,21 @@ theorem pfaffianInvariantPolynomial_apply (c : K) (h : Fintype.card α = 2 * k) 
       Matrix.pfaffianPolarization K h fun i ↦ c • mvfderiv I ρ 1 (v i) := by
   have hsymm : ∀ (w : Fin k → E) (σ : Equiv.Perm (Fin k)),
       pfaffianMultilinear (I := I) ρ c h (w ∘ σ) = pfaffianMultilinear (I := I) ρ c h w :=
-    fun w σ ↦ congrArg (fun a : K ↦ ((2 ^ k * k.factorial : ℕ) : 𝕜)⁻¹ • a)
-      (Matrix.pfaffianPolarization_comp_perm h (fun i ↦ c • mvfderiv I ρ 1 (w i)) σ)
+    fun w σ ↦ by
+      rw [pfaffianMultilinear_apply, pfaffianMultilinear_apply,
+        ← Matrix.pfaffianPolarization_comp_perm h (fun i ↦ c • mvfderiv I ρ 1 (w i)) σ]
+      simp only [Function.comp_def]
   rw [pfaffianInvariantPolynomial, coe_invariantPolynomialOfDiagonal,
-    ContinuousMultilinearMap.symmetrize_eq_self hsymm]
-  -- `pfaffianMultilinear` is this multiple of the polarization by definition.
-  rfl
+    ContinuousMultilinearMap.symmetrize_eq_self hsymm, pfaffianMultilinear_apply]
 
 /-- **The square of the Pfaffian polynomial** is the determinant polynomial of top degree. -/
 theorem pfaffianInvariantPolynomial_apply_const_sq (c : K) (h : Fintype.card α = 2 * k) (X : E) :
     ((pfaffianInvariantPolynomial (I := I) ρ hρ c h).val fun _ ↦ X) ^ 2 =
       (detInvariantPolynomial (I := I) ρ c (2 * k)).val fun _ ↦ X := by
+  have hO (g : G) : ρ g ∈ Matrix.orthogonalGroup α K :=
+    (Matrix.mem_specialOrthogonalGroup_iff.1 (hρ g)).1
   rw [← h, detInvariantPolynomial_card_apply_const, pfaffianInvariantPolynomial_apply_const,
-    Matrix.pfaffian_sq _ (transpose_smul_mvfderiv hρ c X) (smul_mvfderiv_diag_eq_zero hρ c X)]
+    Matrix.pfaffian_sq _ (transpose_smul_mvfderiv hO c X) (smul_mvfderiv_diag_eq_zero hO c X)]
 
 /-- **Pullback of the Pfaffian polynomial**: along a homomorphism `φ : G' → G` the Pfaffian
 polynomial of `ρ` pulls back to that of `ρ ∘ φ`. -/
@@ -419,8 +432,10 @@ theorem pfaffianInvariantPolynomial_apply_groupLieAlgebraMap {α β : Type*} [Fi
       ⟨(Matrix.reindexLinearEquiv 𝕜 K toLex toLex).toLinearMap, continuous_id.matrix_submatrix _ _⟩
       (Matrix.fromBlocksContinuousAlgHom 𝕜 α β K).toContinuousLinearMap
   have hj (p : Matrix α α K × Matrix β β K) :
-      j p = (Matrix.fromBlocks p.1 0 0 p.2).submatrix ofLex ofLex :=
-    congrArg (Matrix.submatrix · ofLex ofLex) (Matrix.fromBlocksContinuousAlgHom_apply p)
+      j p = (Matrix.fromBlocks p.1 0 0 p.2).submatrix ofLex ofLex := by
+    -- Reindexing along `toLex` is the submatrix along its inverse `ofLex` by definition.
+    change (Matrix.fromBlocksContinuousAlgHom 𝕜 α β K p).submatrix ofLex ofLex = _
+    rw [Matrix.fromBlocksContinuousAlgHom_apply]
   refine (pfaffianInvariantPolynomial_apply_const c h _).trans ?_
   refine (congrArg (fun A : Matrix (α ⊕ₗ β) (α ⊕ₗ β) K ↦ (c • A).pfaffian)
     ((φ.mvfderiv_groupLieAlgebraMap_prod hφ hρ hρ₁ hρ₂ j

@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Characteristic
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Whitney
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.Geometry.Manifold.Algebra.Monoid
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -240,26 +242,25 @@ theorem realChernForm_one_eq_smul_curvaturePairing [Unique n] (hA : IsConnection
   have hχ : MDifferentiableAt IG (𝓡 1) χ 1 :=
     (Lie.contMDiff_of_continuous_monoidHom χ (map_continuous χ)).mdifferentiableAt (by simp)
   have := finrank_real_complex_fact'
-  have hι : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) (χ 1) :=
+  have hι : MDifferentiableAt (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) 1 :=
     contMDiff_coe_sphere.mdifferentiableAt (n := 1) one_ne_zero
   let J : ℂ →L[ℝ] Matrix n n ℂ := LinearMap.toContinuousLinearMap
-    { toFun := fun z ↦ Matrix.of fun _ _ ↦ z
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hρJ : (ρ : G → Matrix n n ℂ) = J ∘ ((fun z : Circle ↦ (z : ℂ)) ∘ χ) := funext hρ
+    (Matrix.uniqueLinearEquiv (R := ℝ) (m := n) (n := n) (A := ℂ)).symm.toLinearMap
+  have hJ (z : ℂ) : J z = Matrix.of fun _ _ ↦ z := Matrix.uniqueLinearEquiv_symm_apply z
+  have hρJ : (ρ : G → Matrix n n ℂ) = J ∘ ((fun z : Circle ↦ (z : ℂ)) ∘ χ) :=
+    funext fun g ↦ (hρ g).trans (hJ (χ g)).symm
   -- The derivative of `ρ` at `X` has the entry `L_χ(X) i`.
   have hd (X : EG) : (mvfderiv IG ρ 1 X).trace = χ.groupLieAlgebraWeight IG X * Complex.I := by
     have h₁ : mvfderiv IG ((fun z : Circle ↦ (z : ℂ)) ∘ χ) 1 X =
         χ.groupLieAlgebraWeight IG X • Complex.I :=
-      (mvfderiv_comp_apply_of_eq 1 (map_one χ ▸ hι) hχ (map_one χ) X).trans
-        ((mvfderiv_coe_circle_eq_smul_I _).trans (congrArg (· • Complex.I)
-          ((χ.groupLieAlgebraWeight_apply X).trans (congrArg imCircleLieAlgebra
-            ((χ : G →* Circle).groupLieAlgebraMap_apply IG X))).symm))
+      (MonoidHom.mvfderiv_comp_one_apply (φ := (χ : G →* Circle)) hι hχ X).trans
+        ((mvfderiv_coe_circle_eq_smul_I _).trans
+          (congrArg (· • Complex.I) (χ.groupLieAlgebraWeight_apply X).symm))
     rw [hρJ]
-    refine (congrArg Matrix.trace ((J.mvfderiv_comp_apply (hι.comp 1 hχ) X).trans
+    refine (congrArg Matrix.trace ((J.mvfderiv_comp_apply ((map_one χ ▸ hι).comp 1 hχ) X).trans
       (congrArg J h₁))).trans ?_
-    rw [Matrix.trace, Fintype.sum_unique]
-    exact Complex.real_smul
+    rw [hJ, Matrix.trace, Fintype.sum_unique, Matrix.diag_apply, Matrix.of_apply,
+      Complex.real_smul]
   have hc : -(1 / (2 * π)) ≠ 0 := by simp [Real.pi_ne_zero]
   rw [hA.curvaturePairing_eq_chernWeilForm hL
     ((-(1 / (2 * π)))⁻¹ • Lie.realChernInvariantPolynomial ρ 1) fun v ↦ ?_,
