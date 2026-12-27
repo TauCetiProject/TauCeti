@@ -250,6 +250,35 @@ lemma prescribedCharacterFamily_mapComp'_inv_toNatTrans_app_hom (φ : X ⟶ Y) (
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp, prescribedCharacterFamily_mapComp_inv_toNatTrans_app_hom]
 
+/-- At an arrow which equals an identity, the unit isomorphism of the family sends `r ⊗ m` to
+`r • m`.
+
+Not a simp lemma: `simp` first rewrites the left-hand side, by
+`TauCeti.prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom`. -/
+lemma prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom_hom_tmul (φ : X ⟶ X) (h : φ = 𝟙 X)
+    (r : F.obj X.as.obj.base) (m : M.obj) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapId' φ h).hom.toNatTrans.app M).hom.hom
+        (twistedBaseChangeTmul a φ.as.hom r m) = r • m :=
+  -- The objects are values of functors only up to unfolding, so the formulas are applied as terms.
+  (congrArg (fun f : (_ : ModuleCat.{u} (F.obj X.as.obj.base ⊗[k] Λ)) ⟶ _ ↦ f.hom _)
+    (prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom χ a hR ha hc hz hχ M φ h)).trans
+      (twistedBaseChangeId_hom_app_hom_tmul a φ.as.hom _ M.obj r m)
+
+/-- At a factorization `φ ≫ ψ = ω`, the composition isomorphism of the family sends `t ⊗ m` to
+`t ⊗ (1 ⊗ m)`.
+
+Not a simp lemma: `simp` first rewrites the left-hand side, by
+`TauCeti.prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom`. -/
+lemma prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom_hom_tmul (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (ω : X ⟶ Z) (h : φ ≫ ψ = ω) (t : F.obj Z.as.obj.base) (m : M.obj) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapComp' φ ψ ω h).hom.toNatTrans.app M).hom.hom
+        (twistedBaseChangeTmul a ω.as.hom t m) =
+      twistedBaseChangeTmul a ψ.as.hom t (twistedBaseChangeTmul a φ.as.hom 1 m) :=
+  -- As above.
+  (congrArg (fun f : (_ : ModuleCat.{u} (F.obj Z.as.obj.base ⊗[k] Λ)) ⟶ _ ↦ f.hom _)
+    (prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom χ a hR ha hc hz hχ M φ ψ ω h)).trans
+      (twistedBaseChangeComp_hom_app_hom_tmul a hR ha φ.as.hom ψ.as.hom ω.as.hom _ M.obj t m)
+
 /-- The naturality isomorphisms of the inclusion of the character fibers are identities. -/
 @[simp]
 lemma prescribedCharacterFamilyι_naturality_hom_toNatTrans_app (φ : X ⟶ Y) :

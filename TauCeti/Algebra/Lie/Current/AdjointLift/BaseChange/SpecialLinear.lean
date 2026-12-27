@@ -159,6 +159,16 @@ theorem baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_
   rw [adjointExpSubgroup_specialLinear_eq_top]
   exact Subgroup.mem_top _
 
+/-- Every loop of `SLₙ` with coefficients in `S` fixes `1 ⊗ z` for `z` in the centre of `Û`. -/
+theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : Subalgebra.center K Û) :
+    baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g ((1 : S) ⊗ₜ[K] (z : Û)) =
+      1 ⊗ₜ[K] (z : Û) := by
+  rw [baseChangeLoopCompletedEnvelopingRingAut_apply]
+  exact baseChangeLoopCompletedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+    (Subalgebra.mem_center_iff.2 <| Subalgebra.mem_center_iff.1 <|
+      Algebra.TensorProduct.tmul_mem_center (one_mem (Subalgebra.center K S)) z.property)
+
 /-- **`SLₙ(S⸨t⸩)` fixes the centre of `S ⊗[K] Û` pointwise.** -/
 theorem specialLinearBaseChangeLoopAut_apply_eq_self_of_mem_center
     (g : SpecialLinearGroup (Fin n) S⸨X⸩) {z : S ⊗[K] Û}

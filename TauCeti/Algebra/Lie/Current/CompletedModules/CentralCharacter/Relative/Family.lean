@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Family
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.Action
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 
 /-!
@@ -33,6 +33,8 @@ The family is defined under the hypothesis that the loops with coefficients in `
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.loopCharacterFamily`: the family of character fibers.
+* `TauCeti.CurrentAlgebra.preadditiveFiberLoopCharacterFamily`,
+  `TauCeti.CurrentAlgebra.linearFiberLoopCharacterFamily`: the linear structures of the fibers.
 
 ## References
 
@@ -49,7 +51,7 @@ public section
 noncomputable section
 
 open CategoryTheory Bicategory TauCeti.UniversalEnvelopingAlgebra
-open scoped LaurentSeries TensorProduct
+open scoped LaurentSeries TensorProduct ModuleCat.Algebra
 open LieAlgebra.ofTwoCocycle (centralElement)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
@@ -72,6 +74,20 @@ local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 variable {A : Type u₀} [Category.{v₀} A] {Γ : A ⥤ Cat.{v₁, u₁}} {F : A ⥤ CommAlgCat.{u} k}
   [∀ R, Module.Finite k (F.obj R)] [∀ R, Module.Projective k (F.obj R)]
 
+/-- The actions of the loops with coefficients in `F R` on `F R ⊗[k] Û` are compatible with the maps
+`F f` of coefficients. -/
+theorem map_loopStabilizerFunctor_baseChangeLoopCompletedEnvelopingRingAut {R S : A} (f : R ⟶ S)
+    (g : (F ⋙ loopStabilizerFunctor Φ ⋙ forget₂ GrpCat MonCat).obj R) (x : F.obj R ⊗[k] Û) :
+    Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Û)
+        (baseChangeLoopCompletedEnvelopingRingAut (F.obj R) hΦ hΦs a g x) =
+      baseChangeLoopCompletedEnvelopingRingAut (F.obj S) hΦ hΦs a
+        (((F ⋙ loopStabilizerFunctor Φ ⋙ forget₂ GrpCat MonCat).map f).hom g)
+        (Algebra.TensorProduct.map (F.map f).hom (AlgHom.id k Û) x) :=
+  (map_baseChangeLoopCompletedEnvelopingRingAut (F.map f).hom g x).trans (by
+    rw [Functor.comp_map, Functor.comp_map, loopStabilizerFunctor_map]
+    -- The functor `forget₂ GrpCat MonCat` keeps the homomorphism, by definition.
+    rfl)
+
 /-- **The family of affine character fibers.** For a functor `F` to commutative `k`-algebras which
 are finite projective `k`-modules, and a compatible family of characters `χ R p : Z → F R`, the
 pseudofunctor sending `(R, p)` to the category of discrete modules over `F R ⊗[k] Û` with central
@@ -91,11 +107,42 @@ abbrev loopCharacterFamily
       Cat.{u, max (u + 1) v w} :=
   prescribedCharacterFamily χ (fun R ↦ baseChangeLoopCompletedEnvelopingRingAut (F.obj R) hΦ hΦs a)
     (fun _ ↦ baseChangeLoopCompletedEnvelopingRingAut_algebraMap)
-    (fun f g x ↦ (map_baseChangeLoopCompletedEnvelopingRingAut (F.map f).hom g x).trans (by
-      rw [Functor.comp_map, Functor.comp_map, loopStabilizerFunctor_map]
-      -- The functor `forget₂ GrpCat MonCat` keeps the homomorphism, by definition.
-      rfl))
+    (map_loopStabilizerFunctor_baseChangeLoopCompletedEnvelopingRingAut hΦ hΦs a)
     (fun _ ↦ isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm)
     hz hχ
+
+section Linear
+
+variable
+  (χ : ∀ R, Γ.obj R → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] F.obj R))
+  (hz : ∀ R (g : Derivation.adjointFormStabilizer (F.obj R)⸨X⸩ Φ)
+    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)),
+    baseChangeLoopCompletedEnvelopingRingAut (F.obj R) hΦ hΦs a g
+      ((1 : F.obj R) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
+        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a))
+  (hχ : ∀ {R S : A} (f : R ⟶ S) (p : Γ.obj R),
+    (F.map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p))
+  (R : A) (p : Γ.obj R)
+
+-- The general instances for `prescribedCharacterFamily` are not found here, because its proof
+-- arguments are not recovered from the unfolded family.
+
+/-- The affine character fibers are preadditive, as full subcategories of modules. -/
+instance preadditiveFiberLoopCharacterFamily :
+    Preadditive (EquivariantGroupoidLift.fiber
+      (prescribedAction (loopCharacterFamily hΦ hΦs a χ hz hχ) R) p) :=
+  inferInstanceAs
+    (Preadditive (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
+
+/-- The affine character fibers over `R` are linear over every commutative ring `S` for which
+`F R ⊗[k] Û` is an `S`-algebra, in particular over `F R` and over `k`. -/
+instance linearFiberLoopCharacterFamily (S : Type*) [CommRing S]
+    [Algebra S (F.obj R ⊗[k] CompletedEnveloping Φ hΦ hΦs a)] :
+    CategoryTheory.Linear S (EquivariantGroupoidLift.fiber
+      (prescribedAction (loopCharacterFamily hΦ hΦs a χ hz hχ) R) p) :=
+  inferInstanceAs
+    (CategoryTheory.Linear S (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
+
+end Linear
 
 end TauCeti.CurrentAlgebra
