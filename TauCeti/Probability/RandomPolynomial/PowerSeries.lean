@@ -17,7 +17,7 @@ import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Probability.Distributions.Gaussian.Series
 
 /-!
-# Value–derivative covariances of two Gaussian random power series
+# Value–derivative covariances of Gaussian random power series
 
 Let `F(t) = ∑ k, a k t ^ k` with independent centred Gaussian coefficients `a k`. The value
 `F(t)` and the derivative `F'(t)` are jointly Gaussian
@@ -26,8 +26,13 @@ Edelman–Kostlan density of the real zeros of `F` at `t` is computed from their
 it is `π⁻¹ (A(t) C(t) − B(t) ²) ^ (1/2) / A(t)`, where `A(t) = Var F(t)`,
 `B(t) = cov(F(t), F'(t))` and `C(t) = Var F'(t)`. This file computes the covariances
 `cov(F(s), F(t))`, `cov(F(s), F'(t))` and `cov(F'(s), F'(t))` at two points, that is the
-covariance kernel and its derivatives, and on the diagonal the Gram expression `A C − B ²`, for the
-two classical series (all theorems are in the namespace `TauCeti.Probability`):
+covariance kernel and its derivatives (all theorems are in the namespace `TauCeti.Probability`).
+
+If the `a k` have variances `c k` with `∑ k, c k r ^ (2 k) < ∞` for every `r < R`, then for
+`|s|, |t| < R` the three covariances are the sums of `∑ k, c k (s t) ^ k` and of its termwise
+derivatives in `t` and in `s` and `t` (`hasSum_covariance_valueDeriv_randomPowerSeries`). For the
+two classical series these sums, and on the diagonal the Gram expression `A C − B ²`, have closed
+forms:
 
 * unit variances: for `|s|, |t| < 1` the covariances are `1 / (1 - s t)`, `s / (1 - s t) ^ 2`
   and `(1 + s t) / (1 - s t) ^ 3`, and the Gram expression is `1 / (1 - t ^ 2) ^ 4`

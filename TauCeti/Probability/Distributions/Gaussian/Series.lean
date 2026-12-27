@@ -15,6 +15,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
@@ -34,6 +35,8 @@ of its terms:
 
 * `ProbabilityTheory.IsGaussianProcess.tsum_mul`: if `∑ k, a k * b t k` converges almost surely
   for every index `t`, the sums form a Gaussian process indexed by `t`;
+* `TauCeti.Probability.integral_tsum_mul_eq_zero`: if the `a k` are independent and centred, the
+  mean of the sum is `0`, even without convergence;
 * `TauCeti.Probability.hasSum_variance_tsum_mul`: the variance of the sum is
   `∑ k, Var[a k] * b k ^ 2`;
 * `TauCeti.Probability.hasSum_covariance_tsum_mul`: the covariance of two such sums is
@@ -156,6 +159,21 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Series
 
 variable {ι : Type*} {a : ι → Ω → ℝ}
+
+/-- **The mean of a centred Gaussian series.** If `a k` are independent with laws `N(0, c k)`, then
+`∑' k, a k * b k` has mean `0` for all coefficients `b k`. No convergence is assumed: changing the
+signs of all `a k` preserves their joint law and changes the sign of `∑' k, a k * b k`, which is `0`
+where the series diverges. -/
+theorem integral_tsum_mul_eq_zero [Countable ι] {c : ι → ℝ≥0}
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P) (b : ι → ℝ) :
+    ∫ ω, ∑' k, a k ω * b k ∂P = 0 := by
+  have hneg (k : ι) : HasLaw (fun ω ↦ -a k ω) (gaussianReal 0 (c k)) P := by
+    simpa [Pi.neg_def] using gaussianReal_neg (ha k)
+  have hm : Measurable fun x : ι → ℝ ↦ ∑' k, x k * b k := by fun_prop
+  have h := ((IdentDistrib.pi (fun k ↦ (ha k).identDistrib (hneg k)) hind
+    (hind.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg)).comp hm).integral_eq
+  simp only [Function.comp_def, neg_mul, tsum_neg, integral_neg] at h
+  linarith
 
 /-- **The variance of a Gaussian series.** If independent Gaussian variables `a k` and
 coefficients `b k` are such that `∑ k, a k * b k` converges almost surely, then its sum has

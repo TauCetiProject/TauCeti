@@ -8,9 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Probability.RandomPolynomial.PowerSeries
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -59,21 +57,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {a : ℕ → �
 
 /-! ### The value and the derivative of the series -/
 
-/-- A series of independent centred Gaussian variables has mean `0`, because its law is
-symmetric. No convergence is assumed: the mean is `0` even if the series diverges. -/
-private theorem integral_tsum_mul_eq_zero (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
-    (hind : iIndepFun a P) (w : ℕ → ℝ) : ∫ ω, ∑' k, a k ω * w k ∂P = 0 := by
-  have hneg (k : ℕ) : HasLaw (fun ω ↦ -a k ω) (gaussianReal 0 (c k)) P := by
-    simpa [Pi.neg_def] using gaussianReal_neg (ha k)
-  have h := hind.hasLaw_infinitePi ha (.of_eval fun k ↦ (ha k).aemeasurable)
-  have h' := (hind.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg).hasLaw_infinitePi hneg
-    (.of_eval fun k ↦ (hneg k).aemeasurable)
-  have hm : Measurable fun x : ℕ → ℝ ↦ ∑' k, x k * w k := by fun_prop
-  have := (h.integral_comp hm.aestronglyMeasurable).trans
-    (h'.integral_comp hm.aestronglyMeasurable).symm
-  simp only [Function.comp_def, neg_mul, tsum_neg, integral_neg] at this
-  linarith
-
 /-- Almost surely, the values and the derivatives of the random power series at all `|t| < R` are
 the sums of the termwise series. -/
 private theorem ae_hasSum_and_hasSum_deriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
@@ -102,8 +85,7 @@ private theorem ae_map_analyticOnNhd (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (
   exact ae_analyticOnNhd_tsum_mul_pow (fun k ↦ (hy k).hasGaussianLaw.memLp_two)
     (by simpa only [hsq] using hc)
 
-/-- The value and the derivative at `t` are jointly Gaussian and centred: they are series in the
-same jointly Gaussian variables. -/
+/-- The value and the derivative at `t` are jointly Gaussian and centred. -/
 private theorem hasGaussianLaw_valueDeriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
     (hind : iIndepFun a P)
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
@@ -112,18 +94,12 @@ private theorem hasGaussianLaw_valueDeriv (ha : ∀ k, HasLaw (a k) (gaussianRea
         (fun ω ↦ (∑' k, a k ω * t ^ k, deriv (fun s ↦ ∑' k, a k ω * s ^ k) t)) P ∧
       ∫ ω, ∑' k, a k ω * t ^ k ∂P = 0 ∧
       ∫ ω, deriv (fun s ↦ ∑' k, a k ω * s ^ k) t ∂P = 0 := by
-  have hsum := ae_hasSum_and_hasSum_deriv ha hc
   refine ⟨?_, integral_tsum_mul_eq_zero ha hind _, ?_⟩
-  · have h := (hind.isGaussianProcess_of_hasGaussianLaw fun k ↦ (ha k).hasGaussianLaw).tsum_mul
-      (b := fun (i : Bool) k ↦ if i then t ^ k else k * t ^ (k - 1)) fun i ↦ by
-        filter_upwards [hsum] with ω hω
-        cases i
-        · simpa using (hω t ht).2.summable
-        · simpa using (hω t ht).1.summable
-    refine (h.hasGaussianLaw_prodMk (s := true) (t := false)).congr ?_
-    filter_upwards [hsum] with ω hω
-    simp [(hω t ht).2.tsum_eq]
-  · rw [← integral_congr_ae (hsum.mono fun ω hω ↦ (hω t ht).2.tsum_eq)]
+  · simpa only [iteratedDeriv_zero, iteratedDeriv_one] using
+      (isGaussianProcess_iteratedDeriv_randomPowerSeries ha hind hc).hasGaussianLaw_prodMk
+        (s := (0, ⟨t, ht⟩)) (t := (1, ⟨t, ht⟩))
+  · rw [← integral_congr_ae ((ae_hasSum_and_hasSum_deriv ha hc).mono
+      fun ω hω ↦ (hω t ht).2.tsum_eq)]
     exact integral_tsum_mul_eq_zero ha hind _
 
 /-! ### The series without its constant coefficient
@@ -135,26 +111,9 @@ private theorem hasLaw_update_zero (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c 
     [IsProbabilityMeasure P] (k : ℕ) :
     HasLaw (update a 0 0 k) (gaussianReal 0 (update c 0 0 k)) P := by
   rcases eq_or_ne k 0 with rfl | hk
-  · have h : HasLaw (0 : Ω → ℝ) (Measure.dirac 0) P :=
-      ⟨aemeasurable_const, by simp [Pi.zero_def, Measure.map_const]⟩
+  · have h : HasLaw (0 : Ω → ℝ) (Measure.dirac 0) P := hasLaw_dirac_of_ae_eq .rfl
     simpa using h
   · simpa [hk] using ha k
-
-private theorem iIndepFun_update_zero (hind : iIndepFun a P) : iIndepFun (update a 0 0) P := by
-  have h := hind.comp (fun k x ↦ if k = 0 then (0 : ℝ) else x) fun k ↦ by
-    split_ifs <;> fun_prop
-  convert h using 1
-  ext k ω
-  rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
-
-/-- The constant coefficient is independent of the sequence of the other ones. -/
-private theorem indepFun_update_zero (ha : ∀ k, AEMeasurable (a k) P) (hind : iIndepFun a P) :
-    IndepFun (fun ω k ↦ update a 0 0 k ω) (a 0) P := by
-  refine ((hind.indepFun_compl_singleton ha 0).comp
-    (φ := fun z k ↦ if hk : k ≠ 0 then z ⟨k, hk⟩ else (0 : ℝ))
-    (.of_eval fun k ↦ by split_ifs <;> fun_prop) measurable_id).congr (.of_forall fun ω ↦ ?_) .rfl
-  ext k
-  rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
 
 private theorem summable_update_zero
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
@@ -193,7 +152,7 @@ private theorem covariance_valueDeriv_update_zero
   have := hind.isProbabilityMeasure
   obtain ⟨h00, h01, h11⟩ := hasSum_covariance_valueDeriv_randomPowerSeries ha hind hc ht ht
   obtain ⟨h00', h01', h11'⟩ := hasSum_covariance_valueDeriv_randomPowerSeries
-    (hasLaw_update_zero ha) (iIndepFun_update_zero hind) (summable_update_zero hc) ht ht
+    (hasLaw_update_zero ha) (hind.update_const 0 0) (summable_update_zero hc) ht ht
   -- Only the series of `Var F(t)` has a nonzero term of index `0`.
   refine ⟨((hasSum_ite_eq 0 (c 0 : ℝ)).add h00').unique (h00.congr_fun fun k ↦ ?_),
     h01'.unique (h01.congr_fun fun k ↦ ?_), h11'.unique (h11.congr_fun fun k ↦ ?_)⟩ <;>
@@ -220,7 +179,7 @@ theorem lintegral_encard_zeros_randomPowerSeries
           (π * cov[fun ω ↦ ∑' k, a k ω * t ^ k, fun ω ↦ ∑' k, a k ω * t ^ k; P])) := by
   have := hind.isProbabilityMeasure
   have hb := hasLaw_update_zero ha
-  have hbind := iIndepFun_update_zero hind
+  have hbind : iIndepFun (update a 0 0) P := hind.update_const 0 0
   have hd := summable_update_zero hc
   have hset : ∀ᵐ ω ∂P, ({t ∈ B | ∑' k, a k ω * t ^ k = 0}.encard : ℝ≥0∞) =
       {t ∈ B | a 0 ω + ∑' k, update a 0 0 k ω * t ^ k = 0}.encard := by
@@ -231,7 +190,7 @@ theorem lintegral_encard_zeros_randomPowerSeries
   rw [lintegral_congr_ae hset,
     lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (X := fun ω k ↦ update a 0 0 k ω)
       (G := fun t x ↦ ∑' k, x k * t ^ k) hc0 (ha 0) (.of_eval fun k ↦ (hb k).aemeasurable)
-      (indepFun_update_zero (fun k ↦ (ha k).aemeasurable) hind) (by fun_prop) hB
+      (hind.indepFun_update_const (fun k ↦ (ha k).aemeasurable) 0 0) (by fun_prop) hB
       ((ae_map_analyticOnNhd hb hd).mono fun x hx t ht ↦ (hx t (hBR t ht)).differentiableAt)
       (fun t ht ↦ (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).1)
       (fun t ht ↦ (hasGaussianLaw_valueDeriv hb hbind hd (hBR t ht)).2.1)
