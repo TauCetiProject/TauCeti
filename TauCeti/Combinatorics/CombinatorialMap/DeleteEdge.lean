@@ -404,8 +404,8 @@ theorem faceDegree_out_deleteEdgeFaceEquiv (hr : M.faceOf r ≠ M.faceOf (M.α r
   obtain ⟨f, hf⟩ := f
   obtain ⟨d, rfl⟩ := M.faceOf_surjective f
   lift d to ({r, M.α r}ᶜ : Set D) using mem_compl_pair_of_faceOf_ne hf
-  rw [coe_deleteEdgeFaceEquiv_faceOf, faceDegree_eq_of_faceOf_eq _ (faceOf_out _ _),
-    faceDegree_eq_of_faceOf_eq _ (faceOf_out _ _), faceDegree_deleteEdge_of_ne hf.1 hf.2]
+  rw [coe_deleteEdgeFaceEquiv_faceOf, faceDegree_out_faceOf, faceDegree_out_faceOf,
+    faceDegree_deleteEdge_of_ne hf.1 hf.2]
 
 end Faces
 
