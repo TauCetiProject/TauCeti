@@ -236,10 +236,9 @@ theorem IsAdmissible.finite_invariants_of_comp_continuous [IsNoetherianRing A]
   have := IsAdmissible.finite_invariants (ρ := ρ.comp φ) B hB
   have hinv : invariants (ρ.comp U.toSubgroup.subtype) ≤
       invariants ((ρ.comp φ).comp B.toSubgroup.subtype) := by
-    intro v hv
-    rw [mem_invariants_comp_subtype_iff, stabilizer_comp]
-    exact (OpenSubgroup.toSubgroup_le.mpr hBU).trans
-      (Subgroup.comap_mono (mem_invariants_comp_subtype_iff.mp hv))
+    rw [invariants_comp_comp_subtype]
+    exact invariants_comp_subtype_antitone
+      (Subgroup.map_le_iff_le_comap.mpr (OpenSubgroup.toSubgroup_le.mpr hBU))
   exact Module.Finite.of_injective (Submodule.inclusion hinv) (Submodule.inclusion_injective _)
 
 /-- Admissibility descends through a homomorphism inducing the coinduced topology

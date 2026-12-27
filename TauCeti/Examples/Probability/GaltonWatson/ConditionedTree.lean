@@ -15,8 +15,9 @@ import TauCeti.Topology.UnitInterval.Half
 Worked values for the number of vertices `|T|` of the Bienaymé–Galton–Watson (BGW) tree and for the
 tree conditioned on its size.
 
-* `ν = ½ δ₀ + ½ δ₂`: the mean is `1`, the span is `2`, `P(|T| = 2) = 0` and the law conditioned on
-  two vertices is zero, `P(|T| = 3) = ⅛`, and the tree conditioned on three vertices is the cherry.
+* `ν = ½ δ₀ + ½ δ₂`: the mean is `1`, the span is `2`, `P(|T| = 2) = 0`, the law conditioned on an
+  even number of vertices is zero, `P(|T| = 3) = ⅛`, and the tree conditioned on three vertices is
+  the cherry.
 * `ν = δ₁`: the span is `1` but no finite size has positive probability, so the hypothesis
   `ν {0} ≠ 0` of `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero` is needed.
 * `ν = ½ δ₀ + ½ δ₁`: the span is `1` and `P(|T| = n) = 2⁻ⁿ` for `n ≥ 1`. This is a case of
@@ -92,10 +93,12 @@ theorem bgwLaw_binary_vertexCount_two :
   rw [offspringSpan_binary] at this
   exact absurd this (by decide)
 
-/-- The law conditioned on two vertices is the zero measure. -/
-example : binary.sizeConditionedLaw 2 = 0 := by
-  rw [sizeConditionedLaw_def, simplyGeneratedLaw_eq_zero_iff, ← bgwLaw_vertexCount]
-  exact .inl bgwLaw_binary_vertexCount_two
+/-- For even `n`, the law conditioned on `n` vertices is the zero measure. -/
+theorem sizeConditionedLaw_binary_eq_zero {n : ℕ} (hn : Even n) :
+    binary.sizeConditionedLaw n = 0 := by
+  refine sizeConditionedLaw_eq_zero_of_not_modEq fun h ↦ ?_
+  rw [offspringSpan_binary] at h
+  simpa using (h.dvd_iff dvd_rfl).1 hn.two_dvd
 
 theorem bgwLaw_binary_vertexCount_three :
     bgwLaw binary {T : LocallyFiniteTree | T.vertexCount = (3 : ℕ)} = 2⁻¹ * 2⁻¹ * 2⁻¹ := by

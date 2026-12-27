@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted.Factor
 
+import TauCeti.Algebra.Module.Projective.Regular
+
 /-!
 # The local factors of an admissible restricted tensor product
 
@@ -23,7 +25,9 @@ In the latter case `Representation.IsSmooth.of_restrictedTensor_comp` and
 respectively for the pulled-back action.
 
 For an open subgroup of one factor, vary a single entry of a pure tensor through the
-invariant vectors. One compact open subgroup of the acting group fixes all these tensors.
+invariant vectors. One compact open subgroup of the acting group fixes all these tensors
+after multiplying by a common nonzero scalar. For finite generation, continuity of the
+homomorphism suffices. Smoothness of the factors is not required.
 
 ## References
 
@@ -61,25 +65,36 @@ theorem IsSmooth.of_restrictedTensor_comp [IsCancelMulZero R] [∀ i, Module.Pro
   have := IsSmooth.of_comp_isCoinducing (ρ := restrictedTensor ρ w hw) hp
   exact IsSmooth.of_restrictedTensor (hw := hw) j
 
-include hw in
-private theorem isOpen_level (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite)
-    [∀ i, IsSmooth (ρ i)] (j : ι) (J : OpenSubgroup (G j)) :
-    IsOpen (integralSubgroupOf K (Function.update (fun i ↦ (ρ i).stabilizer (f i)) j
-      J.toSubgroup) : Set (Πʳ i, [G i, K i])) := by
-  apply isOpen_integralSubgroupOf_of_eventually_le
-  · intro i
-    by_cases e : i = j
+-- Apply a linear map at one coordinate after fixing a pure tensor. The group element only
+-- needs to fix the old and new entries at that coordinate, not the other entries separately.
+omit [∀ i, TopologicalSpace (G i)] in
+private theorem fixed_tprodUpdate (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite)
+    (j : ι) (x : W j) (u : W j →ₗ[R] W j) (g : Πʳ i, [G i, K i])
+    (hx : ρ j (g j) x = x) (hu : ρ j (g j) (u x) = u x)
+    (ht : restrictedTensor ρ w hw g (tprodUpdate R f hf j x) = tprodUpdate R f hf j x) :
+    restrictedTensor ρ w hw g (tprodUpdate R f hf j (u x)) = tprodUpdate R f hf j (u x) := by
+  let φ := Function.update (fun i ↦ LinearMap.id (R := R) (M := W i)) j u
+  have hφ : {i | φ i (w i) ≠ w i}.Finite := by
+    refine (Set.finite_singleton j).subset fun i hi ↦ ?_
+    by_contra h
+    exact hi (by rw [show φ i = LinearMap.id from Function.update_of_ne h _ _]; rfl)
+  have hleft : mapAlmost φ hφ (restrictedTensor ρ w hw g (tprodUpdate R f hf j x)) =
+      restrictedTensor ρ w hw g (tprodUpdate R f hf j (u x)) := by
+    rw [tprodUpdate_apply, tprodUpdate_apply, restrictedTensor_tprod, mapAlmost_tprod,
+      restrictedTensor_tprod]
+    congr 1
+    funext i
+    by_cases h : i = j
     · subst i
-      rw [Function.update_self]
-      exact J.isOpen
-    · rw [Function.update_of_ne e]
-      exact IsSmooth.isOpen_stabilizer _
-  · filter_upwards [hw, hf.compl_mem_cofinite, (Set.finite_singleton j).compl_mem_cofinite]
-      with i hi hi' hij g hg
-    have hne : i ≠ j := Set.mem_compl_singleton_iff.mp hij
-    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_not] at hi'
-    rw [Function.update_of_ne hne, hi']
-    exact mem_stabilizer.mpr (hi g hg)
+      simp only [φ, Function.update_self, hx, hu]
+    · simp only [φ, Function.update_of_ne h, LinearMap.id_apply]
+  rw [← hleft, ht, tprodUpdate_apply, mapAlmost_tprod, tprodUpdate_apply]
+  congr 1
+  funext i
+  by_cases h : i = j
+  · subst i
+    simp only [φ, Function.update_self]
+  · simp only [φ, Function.update_of_ne h, LinearMap.id_apply]
 
 end Smooth
 
@@ -92,41 +107,47 @@ variable [IsCancelMulZero R] [IsNoetherianRing R] [∀ i, Module.Projective R (W
   [Nontrivial (RestrictedTensor R W w)]
 
 /-- For projective modules over a noetherian ring with cancellation away from zero, assume
-the pullback of their nonzero restricted tensor product along `p` is admissible. If `p` gives the
-target its coinduced topology and every open subgroup of the source contains a compact open
-one, the invariants of any factor under any open subgroup are finitely generated. -/
+the pullback of their nonzero restricted tensor product along a continuous homomorphism is
+admissible. If every open subgroup of the source contains a compact open one, the invariants
+of any factor under any open subgroup are finitely generated. -/
 theorem IsAdmissible.finite_invariants_of_restrictedTensor_comp
-    [IsAdmissible ((restrictedTensor ρ w hw).comp p)] (hp : Topology.IsCoinducing p)
+    [IsAdmissible ((restrictedTensor ρ w hw).comp p)] (hp : Continuous p)
     (hD : IsCoinitial {B : OpenSubgroup D | IsCompact (B : Set D)})
     (j : ι) (J : OpenSubgroup (G j)) :
     Module.Finite R (invariants ((ρ j).comp J.toSubgroup.subtype)) := by
-  have hs : ∀ i, IsSmooth (ρ i) := IsSmooth.of_restrictedTensor_comp (hw := hw) hp
-  obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
-  let L := Function.update (fun i ↦ (ρ i).stabilizer (f i)) j J.toSubgroup
-  let U : OpenSubgroup (Πʳ i, [G i, K i]) :=
-    ⟨integralSubgroupOf K L, isOpen_level (hw := hw) f hf j J⟩
-  let σ := restrictedTensor ρ w hw
-  have := finite_invariants_of_comp_continuous (ρ := σ) hp.continuous hD U
   let P := invariants ((ρ j).comp J.toSubgroup.subtype)
-  let Q := invariants (σ.comp U.toSubgroup.subtype)
-  have hm (x : W j) (hx : x ∈ P) : tprodUpdate R f hf j x ∈ Q := by
-    refine (mem_invariants _ _).mpr fun g ↦ ?_
-    have hg : g.val ∈ integralSubgroupOf K L := g.property
-    rw [mem_integralSubgroupOf] at hg
-    rw [tprodUpdate_apply]
-    apply restrictedTensor_tprod_eq_self
-    intro i
-    have hi : g.val i ∈ L i := hg i
-    dsimp only [L] at hi
-    by_cases e : i = j
-    · subst i
-      rw [Function.update_self] at hi ⊢
-      exact (mem_invariants _ _).mp hx ⟨_, hi⟩
-    · rw [Function.update_of_ne e] at hi ⊢
-      exact mem_stabilizer.mp hi
-  let q := (tprodUpdate R f hf j).restrict hm
-  exact Module.Finite.of_injective q fun _ _ e ↦ Subtype.ext
-    (tprodUpdate_injective f hf j (fun i _ ↦ hn i) (congrArg Subtype.val e))
+  cases subsingleton_or_nontrivial P with
+  | inl h => infer_instance
+  | inr h =>
+    obtain ⟨x, hx⟩ := exists_ne (0 : P)
+    obtain ⟨ℓ, hℓ⟩ := Module.Projective.exists_dual_ne_zero R
+      (show (x : W j) ≠ 0 from fun e ↦ hx (Subtype.ext e))
+    obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
+    -- Fix one nonzero local invariant inside a pure tensor.
+    let σ : Representation R D (RestrictedTensor R W w) := (restrictedTensor ρ w hw).comp p
+    let t := tprodUpdate R f hf j
+    let U := J.comap ((RestrictedProduct.evalMonoidHom G j).comp p)
+      ((RestrictedProduct.continuous_eval j).comp hp)
+    let S : OpenSubgroup D :=
+      ⟨σ.stabilizer (t x), IsSmooth.isOpen_stabilizer _⟩
+    obtain ⟨B, hB, hBU⟩ := hD (U ⊓ S)
+    have := IsAdmissible.finite_invariants (ρ := σ) B hB
+    let Q := invariants (σ.comp B.toSubgroup.subtype)
+    -- A rank-one operator in slot j replaces x by ℓ(x)y for every local invariant y.
+    have hm (y : W j) (hy : y ∈ P) : t (ℓ x • y) ∈ Q := by
+      refine (mem_invariants _ _).mpr fun g ↦ ?_
+      have hg : p g.val j ∈ J := (hBU g.property).1
+      have hfix : ρ j (p g.val j) y = y := (mem_invariants _ _).mp hy ⟨_, hg⟩
+      exact fixed_tprodUpdate (hw := hw) f hf j x (ℓ.smulRight y) (p g.val)
+        ((mem_invariants _ _).mp x.property ⟨_, hg⟩)
+        (by rw [LinearMap.smulRight_apply, map_smul, hfix])
+        ((mem_stabilizer (ρ := σ)).mp (hBU g.property).2)
+    -- Only the local module needs cancellation by ℓ(x).
+    let q := (t.comp (ℓ x • LinearMap.id)).restrict hm
+    have hi : IsSMulRegular (W j) (ℓ x) :=
+      IsLeftRegular.isSMulRegular_of_projective (mul_right_injective₀ hℓ)
+    exact Module.Finite.of_injective q fun _ _ e ↦ Subtype.ext (hi
+      (tprodUpdate_injective f hf j (fun i _ ↦ hn i) (congrArg Subtype.val e)))
 
 /-- For projective modules over a noetherian ring with cancellation away from zero,
 assume the action on the nonzero restricted tensor product pulled back along `p` is admissible.
@@ -137,7 +158,7 @@ theorem IsAdmissible.of_restrictedTensor_comp
     (hD : IsCoinitial {B : OpenSubgroup D | IsCompact (B : Set D)})
     (j : ι) : IsAdmissible (ρ j) :=
   isAdmissible_iff.mpr ⟨IsSmooth.of_restrictedTensor_comp (hw := hw) hp j,
-    fun J _ ↦ finite_invariants_of_restrictedTensor_comp (hw := hw) hp hD j J⟩
+    fun J _ ↦ finite_invariants_of_restrictedTensor_comp (hw := hw) hp.continuous hD j J⟩
 
 /-- For projective modules over a noetherian ring with cancellation away from zero,
 if the nonzero restricted tensor product is admissible and compact open subgroups of the
@@ -153,7 +174,7 @@ theorem IsAdmissible.finite_invariants_of_restrictedTensor
     rw [MonoidHom.comp_id]
     infer_instance
   exact finite_invariants_of_restrictedTensor_comp (hw := hw) (p := MonoidHom.id _)
-    (Topology.IsCoinducing.id _) hG j J
+    continuous_id hG j J
 
 /-- For projective modules over a noetherian ring with cancellation away from zero,
 admissibility of a nonzero restricted tensor product descends to every factor if each open
