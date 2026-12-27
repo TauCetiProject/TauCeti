@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
+import TauCeti.Algebra.Algebra.Subalgebra.Generators
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Commutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
 
@@ -98,31 +100,34 @@ structure ModifiedFormRelations where
 
 namespace ModifiedFormRelations
 
+attribute [simp] idem_mul_idem_self positive_one negative_one
+
 variable {D R B} (rel : ModifiedFormRelations D R B)
 
 /-- `Eᵢ^(n) 1_μ` has left weight `μ + nαᵢ`. -/
+@[simp]
 theorem idem_mul_positive (μ : X) (i : ι) (n : ℕ) :
     rel.idem (μ + n • D.root i) * rel.positive μ (positiveDividedE D R i n) =
       rel.positive μ (positiveDividedE D R i n) := by
   rw [← rel.positive_one, ← rel.positive_mul, one_mul]
 
 /-- `Fᵢ^(n) 1_μ` has left weight `μ - nαᵢ`. -/
+@[simp]
 theorem idem_mul_negative (μ : X) (i : ι) (n : ℕ) :
     rel.idem (μ - n • D.root i) * rel.negative μ (negativeDividedF D R i n) =
       rel.negative μ (negativeDividedF D R i n) := by
   rw [← rel.negative_one, ← rel.negative_mul, one_mul]
 
-omit [DecidableEq ι] [Algebra ℤ[T;T⁻¹] R] in
-private theorem mem_bot_of_isEmpty [IsEmpty ι] {A : Type*} [Ring A] [Algebra R A] {a : ι × ℕ → A}
-    (ha : Algebra.adjoin R (Set.range a) = ⊤) (u : A) : u ∈ (⊥ : Subalgebra R A) := by
-  rw [← Algebra.adjoin_empty, ← Set.range_eq_empty a, ha]
-  exact Algebra.mem_top
-
 /-- `u 1_μ` has right weight `μ`, for `u` in the positive half. -/
+@[simp]
 theorem positive_mul_idem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange D R) :
     rel.positive μ u * rel.idem μ = rel.positive μ u := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 (mem_bot_of_isEmpty (adjoin_range_positiveDividedE D R) u)
+  · have hu : u ∈ (⊥ : Subalgebra R (PositiveBaseChange D R)) := by
+      rw [← Algebra.adjoin_range_of_isEmpty R fun p : ι × ℕ => positiveDividedE D R p.1 p.2,
+        adjoin_range_positiveDividedE]
+      exact Algebra.mem_top
+    obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 hu
     rw [Algebra.algebraMap_eq_smul_one, map_smul, rel.positive_one, smul_mul_assoc,
       rel.idem_mul_idem_self]
   · have h := rel.positive_mul μ u i 0
@@ -130,10 +135,15 @@ theorem positive_mul_idem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange
     exact h.symm
 
 /-- `u 1_μ` has right weight `μ`, for `u` in the negative half. -/
+@[simp]
 theorem negative_mul_idem [IsScalarTower R B B] (μ : X) (u : NegativeBaseChange D R) :
     rel.negative μ u * rel.idem μ = rel.negative μ u := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 (mem_bot_of_isEmpty (adjoin_range_negativeDividedF D R) u)
+  · have hu : u ∈ (⊥ : Subalgebra R (NegativeBaseChange D R)) := by
+      rw [← Algebra.adjoin_range_of_isEmpty R fun p : ι × ℕ => negativeDividedF D R p.1 p.2,
+        adjoin_range_negativeDividedF]
+      exact Algebra.mem_top
+    obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 hu
     rw [Algebra.algebraMap_eq_smul_one, map_smul, rel.negative_one, smul_mul_assoc,
       rel.idem_mul_idem_self]
   · have h := rel.negative_mul μ u i 0
@@ -154,7 +164,7 @@ theorem negative_mul_positive (i : ι) (a b : ℕ) (μ : X) :
     (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)).toRingHom
   have hc : -D.pairing μ (D.coroot i) + a - b = -(D.pairing μ (D.coroot i) + b - a) := by ring
   rw [hc]
-  refine eq_sum_signedLaurentQuantumBinomial_neg_smul f (N := min a b)
+  refine f.eq_sum_signedLaurentQuantumBinomial_neg_smul (N := min a b)
     (x := fun s => rel.positive (μ - (a - s) • D.root i) (positiveDividedE D R i (b - s)) *
       rel.negative μ (negativeDividedF D R i (a - s)))
     (y := fun s => rel.negative (μ + (b - s) • D.root i) (negativeDividedF D R i (a - s)) *
@@ -235,9 +245,9 @@ noncomputable def modifiedFormRelations : ModifiedFormRelations D R (ModifiedFor
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       LinearMap.toSpanSingleton_apply, AlgHom.toLinearMap_apply, positiveToForm_positiveDividedE,
       negativeToForm_negativeDividedF]
-    rw [sub_eq_add_neg, smul_idem_mul_smul_idem _ (specializedDividedF_mem_specializedGrading j b),
-      smul_idem_mul_smul_idem _ (specializedDividedE_mem_specializedGrading i a),
-      (commute_specializedDividedE_specializedDividedF h a b).eq]
+    simpa only [sub_add_eq_add_sub, add_sub_cancel_right] using
+      specializedDividedE_smul_idem_mul_specializedDividedF_smul_idem_of_ne (D := D) (R := R) h a b
+        (μ - b • D.root j)
   positive_mul_negative i a b μ := by
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       LinearMap.toSpanSingleton_apply, AlgHom.toLinearMap_apply, positiveToForm_positiveDividedE,

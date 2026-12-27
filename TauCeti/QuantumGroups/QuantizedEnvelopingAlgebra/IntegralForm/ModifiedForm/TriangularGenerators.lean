@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.HalfGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Relations
 
 import TauCeti.Algebra.Module.GradedModule.WeightIdempotent
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.HalfGrading
 
 /-!
 # The relations of the modified form for the generators `u⁺ 1_μ u⁻` and `u⁻ 1_μ u⁺`
@@ -35,6 +35,12 @@ elements `1_μ Fᵢ Fⱼ` with `i ≠ j`.
   family under a homomorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.modifiedFormTriangularRelations`: the elements of the modified
   form.
+
+## Main results
+
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormTriangularRelations.equiv_symm_posNeg_of_mem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormTriangularRelations.equiv_symm_negPos_of_mem`:
+  if `v` has degree `ν`, then `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`.
 
 ## References
 
@@ -116,6 +122,8 @@ variable {D R B}
 
 namespace ModifiedFormTriangularRelations
 
+attribute [simp] posNeg_mul_posNeg_self negPos_mul_negPos_self
+
 /-! ### From two-sided to one-sided generators -/
 
 section ToModifiedFormRelations
@@ -196,7 +204,7 @@ end ToModifiedFormRelations
 /-! ### The equivalence -/
 
 /-- The elements `u⁺ 1_μ` and `u⁻ 1_μ` determine the elements `u⁺ 1_μ u⁻` and `u⁻ 1_μ u⁺`. -/
-theorem toModifiedFormRelations_injective {B : Type*} [NonUnitalSemiring B] [Module R B] :
+theorem toModifiedFormRelations_injective :
     Function.Injective (toModifiedFormRelations : ModifiedFormTriangularRelations D R B → _) := by
   intro rel rel' h
   have hP (μ : X) (u : PositiveBaseChange D R) : rel.posNeg μ u 1 = rel'.posNeg μ u 1 := by
@@ -226,54 +234,10 @@ end ModifiedFormTriangularRelations
 
 namespace ModifiedFormRelations
 
-variable {B : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
-  (rel : ModifiedFormRelations D R B)
+section Shift
 
-/-- The elements `1_μ u` for `u` in the negative half. -/
-private theorem exists_idem_mul_negative : ∃ L : X → NegativeBaseChange D R →ₗ[R] B,
-    (∀ μ, L μ 1 = rel.idem μ) ∧
-    (∀ μ i n, L μ (negativeDividedF D R i n) =
-      rel.negative (μ + n • D.root i) (negativeDividedF D R i n)) ∧
-    (∀ μ i n, rel.idem μ * L μ (negativeDividedF D R i n) = L μ (negativeDividedF D R i n)) ∧
-    ∀ μ i n u, L μ (negativeDividedF D R i n * u) =
-      L μ (negativeDividedF D R i n) * L (μ + n • D.root i) u := by
-  classical
-  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => -(p.2 • D.root p.1))
-    (adjoin_range_negativeDividedF D R) (negativeGrading D R)
-    (fun p => negativeDividedF_mem_negativeGrading p.1 p.2) (P := rel.negative)
-    (fun μ u => by rw [negative_one, negative_mul_idem])
-    fun μ u p => by rw [← sub_eq_add_neg]; exact rel.negative_mul μ u p.1 p.2
-  have hF (μ : X) (i : ι) (n : ℕ) : L μ (negativeDividedF D R i n) =
-      rel.negative (μ + n • D.root i) (negativeDividedF D R i n) := by
-    simpa using hL μ _ _ (negativeDividedF_mem_negativeGrading i n)
-  refine ⟨L, fun μ => ?_, hF, fun μ i n => ?_, fun μ i n u => by simpa using hmul μ (i, n) u⟩
-  · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, negative_one]
-  · have h := rel.idem_mul_negative (μ + n • D.root i) i n
-    rwa [add_sub_cancel_right, ← hF] at h
+variable (rel : ModifiedFormRelations D R B)
 
-/-- The elements `1_μ u` for `u` in the positive half. -/
-private theorem exists_idem_mul_positive : ∃ L : X → PositiveBaseChange D R →ₗ[R] B,
-    (∀ μ, L μ 1 = rel.idem μ) ∧
-    (∀ μ i n, L μ (positiveDividedE D R i n) =
-      rel.positive (μ - n • D.root i) (positiveDividedE D R i n)) ∧
-    (∀ μ i n, rel.idem μ * L μ (positiveDividedE D R i n) = L μ (positiveDividedE D R i n)) ∧
-    ∀ μ i n u, L μ (positiveDividedE D R i n * u) =
-      L μ (positiveDividedE D R i n) * L (μ - n • D.root i) u := by
-  classical
-  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => p.2 • D.root p.1)
-    (adjoin_range_positiveDividedE D R) (positiveGrading D R)
-    (fun p => positiveDividedE_mem_positiveGrading p.1 p.2) (P := rel.positive)
-    (fun μ u => by rw [positive_one, positive_mul_idem])
-    fun μ u p => rel.positive_mul μ u p.1 p.2
-  have hE (μ : X) (i : ι) (n : ℕ) : L μ (positiveDividedE D R i n) =
-      rel.positive (μ - n • D.root i) (positiveDividedE D R i n) :=
-    hL μ _ _ (positiveDividedE_mem_positiveGrading i n)
-  refine ⟨L, fun μ => ?_, hE, fun μ i n => ?_, fun μ i n u => hmul μ (i, n) u⟩
-  · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, positive_one]
-  · have h := rel.idem_mul_positive (μ - n • D.root i) i n
-    rwa [sub_add_cancel, ← hE] at h
-
-omit [IsScalarTower R B B] [SMulCommClass R B B] in
 /-- `(Eᵢ^(a) 1_μ) (Fᵢ^(b) 1_(μ+bαᵢ))` as a sum of products in the other order. -/
 private theorem positive_mul_negative_add (i : ι) (a b : ℕ) (μ : X) :
     rel.positive μ (positiveDividedE D R i a) *
@@ -295,7 +259,6 @@ private theorem positive_mul_negative_add (i : ι) (a b : ℕ) (μ : X) :
     ring
   rw [hμ, add_sub_cancel_right, hc]
 
-omit [IsScalarTower R B B] [SMulCommClass R B B] in
 /-- `(Fᵢ^(a) 1_μ) (Eᵢ^(b) 1_(μ-bαᵢ))` as a sum of products in the other order. -/
 private theorem negative_mul_positive_sub (i : ι) (a b : ℕ) (μ : X) :
     rel.negative μ (negativeDividedF D R i a) *
@@ -317,55 +280,110 @@ private theorem negative_mul_positive_sub (i : ι) (a b : ℕ) (μ : X) :
     ring
   rw [hμ, sub_add_cancel, hc]
 
+end Shift
+
+section Idempotent
+
+variable {B : Type*} [NonUnitalSemiring B] {e e' x : B}
+
+private theorem mul_idem_mul (h : x * e = x) (y : B) : x * (e * y) = x * y := by
+  rw [← mul_assoc, h]
+
+private theorem mul_mul_eq_zero (h : x * e = x) (he : e * e' = 0) (y : B) : x * (e' * y) = 0 := by
+  rw [← mul_idem_mul h, ← mul_assoc e, he, zero_mul, mul_zero]
+
+private theorem mul_mul_idem_mul (h : x * e' = x) (y : B) :
+    e * (x * y) = (e * x) * (e' * y) := by
+  rw [mul_assoc, mul_idem_mul h]
+
+end Idempotent
+
+variable {B : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [DecidableEq X] (rel : ModifiedFormRelations D R B)
+
+/-- The elements `1_μ u` for `u` in the negative half. -/
+private theorem exists_idem_mul_negative : ∃ L : X → NegativeBaseChange D R →ₗ[R] B,
+    (∀ μ, L μ 1 = rel.idem μ) ∧
+    (∀ μ ν, ∀ u ∈ (negativeGrading D R).piece ν, L μ u = rel.negative (μ - ν) u) ∧
+    (∀ μ i n, L μ (negativeDividedF D R i n) =
+      rel.negative (μ + n • D.root i) (negativeDividedF D R i n)) ∧
+    ∀ μ i n u, L μ (negativeDividedF D R i n * u) =
+      L μ (negativeDividedF D R i n) * L (μ + n • D.root i) u := by
+  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => -(p.2 • D.root p.1))
+    (adjoin_range_negativeDividedF D R) (negativeGrading D R)
+    (fun p => negativeDividedF_mem_negativeGrading p.1 p.2) (P := rel.negative)
+    (fun μ u => by rw [negative_one, negative_mul_idem])
+    fun μ u p => by rw [← sub_eq_add_neg]; exact rel.negative_mul μ u p.1 p.2
+  refine ⟨L, fun μ => ?_, hL, fun μ i n => ?_, fun μ i n u => by simpa using hmul μ (i, n) u⟩
+  · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, negative_one]
+  · rw [hL μ _ _ (negativeDividedF_mem_negativeGrading i n), sub_neg_eq_add]
+
+/-- The elements `1_μ u` for `u` in the positive half. -/
+private theorem exists_idem_mul_positive : ∃ L : X → PositiveBaseChange D R →ₗ[R] B,
+    (∀ μ, L μ 1 = rel.idem μ) ∧
+    (∀ μ ν, ∀ u ∈ (positiveGrading D R).piece ν, L μ u = rel.positive (μ - ν) u) ∧
+    (∀ μ i n, L μ (positiveDividedE D R i n) =
+      rel.positive (μ - n • D.root i) (positiveDividedE D R i n)) ∧
+    ∀ μ i n u, L μ (positiveDividedE D R i n * u) =
+      L μ (positiveDividedE D R i n) * L (μ - n • D.root i) u := by
+  obtain ⟨L, hL, hmul⟩ := exists_leftFamily (fun p : ι × ℕ => p.2 • D.root p.1)
+    (adjoin_range_positiveDividedE D R) (positiveGrading D R)
+    (fun p => positiveDividedE_mem_positiveGrading p.1 p.2) (P := rel.positive)
+    (fun μ u => by rw [positive_one, positive_mul_idem])
+    fun μ u p => rel.positive_mul μ u p.1 p.2
+  refine ⟨L, fun μ => ?_, hL, fun μ i n => ?_, fun μ i n u => hmul μ (i, n) u⟩
+  · rw [hL μ 0 1 (SetLike.one_mem_graded _), sub_zero, positive_one]
+  · exact hL μ _ _ (positiveDividedE_mem_positiveGrading i n)
+
 /-- Every family of elements `u⁺ 1_μ` and `u⁻ 1_μ` comes from a family of elements `u⁺ 1_μ u⁻` and
-`u⁻ 1_μ u⁺`. -/
+`u⁻ 1_μ u⁺`, whose values at a homogeneous right argument are products of the given elements. -/
 private theorem exists_toModifiedFormRelations_eq :
-    ∃ rel' : ModifiedFormTriangularRelations D R B, rel'.toModifiedFormRelations = rel := by
-  obtain ⟨N, hN1, hN, hN1F, hNmul⟩ := rel.exists_idem_mul_negative
-  obtain ⟨P, hP1, hP, hP1E, hPmul⟩ := rel.exists_idem_mul_positive
-  let pn (μ : X) := ((LinearMap.mul R B).comp (rel.positive μ)).compl₂ (N μ)
-  let np (μ : X) := ((LinearMap.mul R B).comp (rel.negative μ)).compl₂ (P μ)
+    ∃ rel' : ModifiedFormTriangularRelations D R B, rel'.toModifiedFormRelations = rel ∧
+      (∀ μ u ν, ∀ v ∈ (negativeGrading D R).piece ν,
+        rel'.posNeg μ u v = rel.positive μ u * rel.negative (μ - ν) v) ∧
+      ∀ μ u ν, ∀ v ∈ (positiveGrading D R).piece ν,
+        rel'.negPos μ u v = rel.negative μ u * rel.positive (μ - ν) v := by
+  obtain ⟨N, hN1, hN', hN, hNmul⟩ := rel.exists_idem_mul_negative
+  obtain ⟨P, hP1, hP', hP, hPmul⟩ := rel.exists_idem_mul_positive
+  let pn (μ : X) := (LinearMap.mul R B).compl₁₂ (rel.positive μ) (N μ)
+  let np (μ : X) := (LinearMap.mul R B).compl₁₂ (rel.negative μ) (P μ)
   have hpn (μ : X) (u) (u') : pn μ u u' = rel.positive μ u * N μ u' := by simp [pn]
   have hnp (μ : X) (u) (u') : np μ u u' = rel.negative μ u * P μ u' := by simp [np]
   have hpn1 (μ : X) (u) : pn μ u 1 = rel.positive μ u := by rw [hpn, hN1, positive_mul_idem]
   have hnp1 (μ : X) (u) : np μ u 1 = rel.negative μ u := by rw [hnp, hP1, negative_mul_idem]
-  have hNF (μ : X) (i : ι) (n : ℕ) : pn μ 1 (negativeDividedF D R i n) =
-      N μ (negativeDividedF D R i n) := by rw [hpn, positive_one, hN1F]
-  have hPE (μ : X) (i : ι) (n : ℕ) : np μ 1 (positiveDividedE D R i n) =
-      P μ (positiveDividedE D R i n) := by rw [hnp, negative_one, hP1E]
   refine ⟨{
     posNeg := pn
     negPos := np
     posNeg_one_one := fun μ => by rw [hpn1, hnp1, positive_one, negative_one]
     posNeg_mul_posNeg_self := fun μ u u' => by
-      rw [hpn1, hpn, hpn, positive_one, ← mul_assoc, positive_mul_idem]
+      simpa only [hpn1, hpn, positive_one] using mul_idem_mul (rel.positive_mul_idem μ u) _
     posNeg_mul_posNeg_of_ne := fun {μ ν} h u u' => by
-      rw [hpn1, hpn, positive_one, ← positive_mul_idem, ← mul_assoc, mul_assoc _ (rel.idem μ),
-        idem_mul_idem_of_ne _ h, mul_zero, zero_mul]
+      simpa only [hpn1, hpn, positive_one] using
+        mul_mul_eq_zero (rel.positive_mul_idem μ u) (rel.idem_mul_idem_of_ne h) _
     negPos_mul_negPos_self := fun μ u u' => by
-      rw [hnp1, hnp, hnp, negative_one, ← mul_assoc, negative_mul_idem]
+      simpa only [hnp1, hnp, negative_one] using mul_idem_mul (rel.negative_mul_idem μ u) _
     negPos_mul_negPos_of_ne := fun {μ ν} h u u' => by
-      rw [hnp1, hnp, negative_one, ← negative_mul_idem, ← mul_assoc, mul_assoc _ (rel.idem μ),
-        idem_mul_idem_of_ne _ h, mul_zero, zero_mul]
-    posNeg_mul_dividedE := fun μ u i n => by rw [hpn1, hpn1, hpn1, positive_mul]
+      simpa only [hnp1, hnp, negative_one] using
+        mul_mul_eq_zero (rel.negative_mul_idem μ u) (rel.idem_mul_idem_of_ne h) _
+    posNeg_mul_dividedE := fun μ u i n => by simp only [hpn1, positive_mul]
     posNeg_dividedF_mul := fun μ i n u => by
-      rw [hNF, hpn, hpn, hNmul, positive_one, positive_one, ← mul_assoc, ← mul_assoc,
-        ← positive_one, ← hpn, hNF, hN, negative_mul_idem]
-    negPos_mul_dividedF := fun μ u i n => by rw [hnp1, hnp1, hnp1, negative_mul]
+      simpa only [hpn, positive_one, hNmul, hN] using
+        mul_mul_idem_mul (rel.negative_mul_idem (μ + n • D.root i) _) _
+    negPos_mul_dividedF := fun μ u i n => by simp only [hnp1, negative_mul]
     negPos_dividedE_mul := fun μ i n u => by
-      rw [hPE, hnp, hnp, hPmul, negative_one, negative_one, ← mul_assoc, ← mul_assoc,
-        ← negative_one, ← hnp, hPE, hP, positive_mul_idem]
+      simpa only [hnp, negative_one, hPmul, hP] using
+        mul_mul_idem_mul (rel.positive_mul_idem (μ - n • D.root i) _) _
     posNeg_dividedE_dividedF_of_ne := fun {i j} h a b μ => by
       have h' := rel.positive_mul_negative_of_ne h a b (μ + b • D.root j)
       rw [add_sub_cancel_right] at h'
       rw [hpn, hnp, hN, hP, h', show μ + a • D.root i + b • D.root j - a • D.root i =
         μ + b • D.root j by abel, add_right_comm]
     posNeg_dividedE_dividedF := fun i a b μ => by
-      simp only [hpn, hnp, hN, hP]
-      exact rel.positive_mul_negative_add i a b μ
+      simpa only [hpn, hnp, hN, hP] using rel.positive_mul_negative_add i a b μ
     negPos_dividedF_dividedE := fun i a b μ => by
-      simp only [hpn, hnp, hN, hP]
-      exact rel.negative_mul_positive_sub i a b μ }, ?_⟩
+      simpa only [hpn, hnp, hN, hP] using rel.negative_mul_positive_sub i a b μ },
+    ?_, fun μ u ν v hv => (hpn μ u v).trans (by rw [hN' μ ν v hv]),
+    fun μ u ν v hv => (hnp μ u v).trans (by rw [hP' μ ν v hv])⟩
   ext μ
   · exact (hpn1 μ 1).trans (rel.positive_one μ)
   · exact hpn1 μ _
@@ -384,7 +402,10 @@ variable (D R) (B : Type*) [NonUnitalSemiring B] [Module R B] [IsScalarTower R B
 are the same as families of elements `u⁺ 1_μ` and `u⁻ 1_μ` that satisfy them. -/
 def equiv : ModifiedFormTriangularRelations D R B ≃ ModifiedFormRelations D R B :=
   .ofBijective toModifiedFormRelations
-    ⟨toModifiedFormRelations_injective, fun rel => rel.exists_toModifiedFormRelations_eq⟩
+    ⟨toModifiedFormRelations_injective, fun rel => by
+      classical
+      obtain ⟨rel', h, -⟩ := rel.exists_toModifiedFormRelations_eq
+      exact ⟨rel', h⟩⟩
 
 variable {D R B}
 
@@ -396,6 +417,32 @@ theorem equiv_apply (rel : ModifiedFormTriangularRelations D R B) :
 theorem toModifiedFormRelations_equiv_symm (rel : ModifiedFormRelations D R B) :
     ((equiv D R B).symm rel).toModifiedFormRelations = rel :=
   (equiv D R B).apply_symm_apply rel
+
+variable [DecidableEq X]
+
+private theorem equiv_symm_apply_of_mem (rel : ModifiedFormRelations D R B) :
+    (∀ μ u ν, ∀ v ∈ (negativeGrading D R).piece ν,
+      ((equiv D R B).symm rel).posNeg μ u v = rel.positive μ u * rel.negative (μ - ν) v) ∧
+    ∀ μ u ν, ∀ v ∈ (positiveGrading D R).piece ν,
+      ((equiv D R B).symm rel).negPos μ u v = rel.negative μ u * rel.positive (μ - ν) v := by
+  obtain ⟨rel', rfl, h⟩ := rel.exists_toModifiedFormRelations_eq
+  rwa [← equiv_apply, Equiv.symm_apply_apply]
+
+/-- If `v` has degree `ν`, then `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`. Here `u` is in
+the positive half and `v` in the negative half. -/
+theorem equiv_symm_posNeg_of_mem (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : PositiveBaseChange D R) {ν : X} {v : NegativeBaseChange D R}
+    (hv : v ∈ (negativeGrading D R).piece ν) :
+    ((equiv D R B).symm rel).posNeg μ u v = rel.positive μ u * rel.negative (μ - ν) v :=
+  (equiv_symm_apply_of_mem rel).1 μ u ν v hv
+
+/-- If `v` has degree `ν`, then `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`. Here `u` is in
+the negative half and `v` in the positive half. -/
+theorem equiv_symm_negPos_of_mem (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : NegativeBaseChange D R) {ν : X} {v : PositiveBaseChange D R}
+    (hv : v ∈ (positiveGrading D R).piece ν) :
+    ((equiv D R B).symm rel).negPos μ u v = rel.negative μ u * rel.positive (μ - ν) v :=
+  (equiv_symm_apply_of_mem rel).2 μ u ν v hv
 
 end Equiv
 
@@ -467,17 +514,36 @@ theorem modifiedFormTriangularRelations_negPos_one (μ : X) (u : NegativeBaseCha
   rw [← ModifiedFormTriangularRelations.toModifiedFormRelations_negative,
     toModifiedFormRelations_modifiedFormTriangularRelations, modifiedFormRelations_negative]
 
+/-- In the modified form, `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`, for `u` in the
+positive half and `v` of degree `ν` in the negative half. -/
+theorem modifiedFormTriangularRelations_posNeg_of_mem (μ : X) (u : PositiveBaseChange D R) {ν : X}
+    {v : NegativeBaseChange D R} (hv : v ∈ (negativeGrading D R).piece ν) :
+    (modifiedFormTriangularRelations D R).posNeg μ u v =
+      (positiveToForm D R R u • ModifiedForm.idem D R μ) *
+        (negativeToForm D R R v • ModifiedForm.idem D R (μ - ν)) := by
+  rw [modifiedFormTriangularRelations,
+    ModifiedFormTriangularRelations.equiv_symm_posNeg_of_mem _ μ u hv,
+    modifiedFormRelations_positive, modifiedFormRelations_negative]
+
+/-- In the modified form, `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`, for `u` in the
+negative half and `v` of degree `ν` in the positive half. -/
+theorem modifiedFormTriangularRelations_negPos_of_mem (μ : X) (u : NegativeBaseChange D R) {ν : X}
+    {v : PositiveBaseChange D R} (hv : v ∈ (positiveGrading D R).piece ν) :
+    (modifiedFormTriangularRelations D R).negPos μ u v =
+      (negativeToForm D R R u • ModifiedForm.idem D R μ) *
+        (positiveToForm D R R v • ModifiedForm.idem D R (μ - ν)) := by
+  rw [modifiedFormTriangularRelations,
+    ModifiedFormTriangularRelations.equiv_symm_negPos_of_mem _ μ u hv,
+    modifiedFormRelations_positive, modifiedFormRelations_negative]
+
 /-- In the modified form, `u 1_μ Fᵢ^(n)` is the product of `u 1_μ` and `Fᵢ^(n) 1_(μ+nαᵢ)`. -/
 @[simp]
 theorem modifiedFormTriangularRelations_posNeg_dividedF (μ : X) (u : PositiveBaseChange D R) (i : ι)
     (n : ℕ) : (modifiedFormTriangularRelations D R).posNeg μ u (negativeDividedF D R i n) =
       (positiveToForm D R R u • ModifiedForm.idem D R μ) *
         (specializedDividedF D R i n • ModifiedForm.idem D R (μ + n • D.root i)) := by
-  have h := (modifiedFormTriangularRelations D R).negPos_dividedF_one (μ + n • D.root i) i n
-  rw [add_sub_cancel_right, modifiedFormTriangularRelations_negPos_one,
-    negativeToForm_negativeDividedF] at h
-  rw [← ModifiedFormTriangularRelations.posNeg_mul_posNeg_self, ← h,
-    modifiedFormTriangularRelations_posNeg_one]
+  rw [modifiedFormTriangularRelations_posNeg_of_mem μ u (negativeDividedF_mem_negativeGrading i n),
+    sub_neg_eq_add, negativeToForm_negativeDividedF]
 
 /-- In the modified form, `u 1_μ Eᵢ^(n)` is the product of `u 1_μ` and `Eᵢ^(n) 1_(μ-nαᵢ)`. -/
 @[simp]
@@ -485,10 +551,7 @@ theorem modifiedFormTriangularRelations_negPos_dividedE (μ : X) (u : NegativeBa
     (n : ℕ) : (modifiedFormTriangularRelations D R).negPos μ u (positiveDividedE D R i n) =
       (negativeToForm D R R u • ModifiedForm.idem D R μ) *
         (specializedDividedE D R i n • ModifiedForm.idem D R (μ - n • D.root i)) := by
-  have h := (modifiedFormTriangularRelations D R).posNeg_dividedE_one (μ - n • D.root i) i n
-  rw [sub_add_cancel, modifiedFormTriangularRelations_posNeg_one,
-    positiveToForm_positiveDividedE] at h
-  rw [← ModifiedFormTriangularRelations.negPos_mul_negPos_self, ← h,
-    modifiedFormTriangularRelations_negPos_one]
+  rw [modifiedFormTriangularRelations_negPos_of_mem μ u (positiveDividedE_mem_positiveGrading i n),
+    positiveToForm_positiveDividedE]
 
 end TauCeti.QuantizedEnvelopingAlgebra

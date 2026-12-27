@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Posi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # The weight gradings of the halves of the specialized integral form
@@ -81,23 +82,20 @@ variable {D R}
 theorem positiveEquivNegative_mem_negativeGrading {ν : X} {u : PositiveBaseChange D R} :
     positiveEquivNegative D R u ∈ (negativeGrading D R).piece (-ν) ↔
       u ∈ (positiveGrading D R).piece ν := by
-  rw [negativeGrading, InternalGrading.mem_map_piece_iff, InternalGrading.coarsen_piece,
-    ← AddEquiv.neg_apply X ν, coarsenGrading_apply_of_injective _ (AddEquiv.neg X).injective,
-    ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply, AlgEquiv.symm_apply_apply]
+  rw [negativeGrading, ← AlgEquiv.toLinearEquiv_apply, InternalGrading.apply_mem_map_piece_iff,
+    InternalGrading.coarsen_piece, ← AddEquiv.neg_apply X ν,
+    coarsenGrading_apply_of_injective _ (AddEquiv.neg X).injective]
 
 /-- `R ⊗ U_A⁻` is a graded algebra. -/
 noncomputable instance instGradedAlgebraNegativeGrading :
     GradedAlgebra (negativeGrading D R).piece :=
-  have h {ν : X} {u : NegativeBaseChange D R} : u ∈ (negativeGrading D R).piece ν ↔
-      (positiveEquivNegative D R).symm u ∈ (positiveGrading D R).piece (-ν) := by
-    rw [← positiveEquivNegative_mem_negativeGrading, neg_neg, AlgEquiv.apply_symm_apply]
-  have : SetLike.GradedMonoid (negativeGrading D R).piece :=
-    { one_mem := h.2 (by rw [map_one, neg_zero]; exact SetLike.one_mem_graded _)
-      mul_mem := fun _ _ _ _ hu hu' => h.2 (by
-        rw [map_mul, neg_add]
-        exact SetLike.mul_mem_graded (h.1 hu) (h.1 hu')) }
+  have : SetLike.GradedMonoid (negativeGrading D R).piece := by
+    rw [negativeGrading, funext (InternalGrading.map_piece _ _)]
+    exact GradedAlgebra.gradedMonoid_map ((positiveGrading D R).coarsen (AddEquiv.neg X)).piece
+      (positiveEquivNegative D R).toAlgHom
   (negativeGrading D R).gradedAlgebra
 
+/-- `Eᵢ^(n)` has degree `nαᵢ` in `R ⊗ U_A⁺`. -/
 theorem positiveDividedE_mem_positiveGrading (i : ι) (n : ℕ) :
     positiveDividedE D R i n ∈ (positiveGrading D R).piece (n • D.root i) := by
   have h : (⟨_, quantumDividedPower_e_mem_integralFormPositive (K := 𝕂) i n⟩ :
@@ -112,6 +110,7 @@ theorem positiveDividedE_mem_positiveGrading (i : ι) (n : ℕ) :
       exact Submodule.tmul_mem_baseChange_of_mem 1 h)
   simpa [positiveGrading] using h'
 
+/-- `Fᵢ^(n)` has degree `-nαᵢ` in `R ⊗ U_A⁻`. -/
 theorem negativeDividedF_mem_negativeGrading (i : ι) (n : ℕ) :
     negativeDividedF D R i n ∈ (negativeGrading D R).piece (-(n • D.root i)) := by
   rw [← positiveEquivNegative_positiveDividedE, positiveEquivNegative_mem_negativeGrading]

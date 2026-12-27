@@ -30,7 +30,7 @@ inclusion and exclusion.
   `x` and `s`.
 * `TauCeti.sum_range_signedLaurentQuantumBinomial_neg_mul`: the unitriangular matrices with entries
   `[-c choose b - a]_v` and `[c choose b - a]_v` are inverse to each other.
-* `TauCeti.eq_sum_signedLaurentQuantumBinomial_neg_smul`: the resulting inversion formula.
+* `RingHom.eq_sum_signedLaurentQuantumBinomial_neg_smul`: the resulting inversion formula.
 
 The proof extends the Pascal-recurrence argument of
 `TauCeti.quantumBinomial_add_left_eq` to signed upper arguments: downward induction
@@ -191,8 +191,8 @@ theorem sum_range_signedLaurentQuantumBinomial_neg_mul (c : ℤ) (m : ℕ) :
 /-- **Quantum binomial inversion.** If `x s = ∑ₜ [c choose t] y (s + t)` for all `s ≤ N`, with sums
 over `t ≤ N - s`, then `y 0 = ∑ₛ [-c choose s] x s`. The binomials act through a homomorphism `f` to
 the ring of scalars. -/
-theorem eq_sum_signedLaurentQuantumBinomial_neg_smul {R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] (f : ℤ[T;T⁻¹] →+* R) (c : ℤ) {N : ℕ} {x y : ℕ → M}
+theorem _root_.RingHom.eq_sum_signedLaurentQuantumBinomial_neg_smul {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] (f : ℤ[T;T⁻¹] →+* R) (c : ℤ) {N : ℕ} {x y : ℕ → M}
     (h : ∀ s ≤ N, x s =
       ∑ t ∈ range (N + 1 - s), f (signedLaurentQuantumBinomial c t) • y (s + t)) :
     y 0 = ∑ s ∈ range (N + 1), f (signedLaurentQuantumBinomial (-c) s) • x s := by
