@@ -371,24 +371,6 @@ section Extend
 variable {K : Type*} [Group K] [TopologicalSpace K] {ρ' : K →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
   (s' : OrthonormalFrameLift F E n K ρ') (σ : K →* G) (hσ : Continuous σ) (hσρ : ρ.comp σ = ρ')
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H]
-  [TopologicalSpace K] in
-include hσρ in
-/-- `σ × id` lifts the first projection along the vector action. -/
-private theorem comp_fst_comp_prodMap_eq :
-    (ρ.comp (MonoidHom.fst G H)).comp (σ.prodMap (MonoidHom.id H)) =
-      ρ'.comp (MonoidHom.fst K H) :=
-  MonoidHom.ext fun g ↦ DFunLike.congr_fun hσρ g.1
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H]
-  [TopologicalSpace K] in
-include hρμ hσρ in
-/-- The composite `μ ∘ (σ × id)` lifts the first projection along the vector action. -/
-private theorem comp_comp_prodMap_eq :
-    ρ.comp (μ.comp (σ.prodMap (MonoidHom.id H))) = ρ'.comp (MonoidHom.fst K H) :=
-  MonoidHom.ext fun g ↦
-    (DFunLike.congr_fun hρμ (σ.prodMap (MonoidHom.id H) g)).trans (DFunLike.congr_fun hσρ g.1)
-
 /-- **Comparing a twisted extension with a lift** `t` along `ρ`: for a lift `s'` along `ρ ∘ σ`
 with principal bundle `P'`, a continuous frame-preserving map `f` from `P' ×_X Q'` to the
 principal bundle of `t`, equivariant along `μ ∘ (σ × id) : K × H →* G`, gives
@@ -408,11 +390,13 @@ noncomputable def extendTwistEquivOfEquivariant (t : OrthonormalFrameLift F E n 
   ((s'.fiberProd H Q').extendCompEquiv
     (ρ' := ρ.comp (MonoidHom.fst G H))
     (σ.prodMap (MonoidHom.id H)) (hσ.prodMap continuous_id)
-    (comp_fst_comp_prodMap_eq σ hσρ) (fun k v ↦ hρn k.1 v) (fun v ↦ (hρc v).comp continuous_fst)
+    (MonoidHom.ext fun g ↦ DFunLike.congr_fun hσρ g.1) (fun k v ↦ hρn k.1 v)
+    (fun v ↦ (hρc v).comp continuous_fst)
     μ hμ hρμ hρn hρc).symm.trans <|
   (s'.fiberProd H Q').extendEquivOfEquivariant
     (μ.comp (σ.prodMap (MonoidHom.id H))) (hμ.comp (hσ.prodMap continuous_id))
-    (comp_comp_prodMap_eq μ hρμ σ hσρ) hρn hρc t f hf hfc hff
+    (MonoidHom.ext fun g ↦ (DFunLike.congr_fun hρμ (σ.prodMap (MonoidHom.id H) g)).trans
+      (DFunLike.congr_fun hσρ g.1)) hρn hρc t f hf hfc hff
 
 /-- The equivalence `(s'.extend σ).twist Q' ≃ t` induced by `f` sends `[([p, a], q'), b]` to
 `f (p, q') • μ (a, 1) b`. -/
