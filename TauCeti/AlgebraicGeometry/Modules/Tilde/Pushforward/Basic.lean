@@ -18,7 +18,9 @@ This identifies module sequences obtained by restriction of scalars with sequenc
 of direct-image sheaves, for example the normalization sequence of an affine curve.
 
 The comparison uses Mathlib's `Scheme.Modules.fromTildeΓ` and the global-sections
-comparison `pushforwardCompModuleSpecΓFunctorIso`.
+comparison `pushforwardCompModuleSpecΓFunctorIso`. It is natural in the module
+(`TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIsoPushforward`), which identifies total direct
+image along `Spec φ` with derived restriction of scalars.
 
 An `R`-linear map `g : M → N` from an `R`-module to an `S`-module therefore induces a morphism
 `M~ ⟶ (Spec φ)_* N~` (`TauCeti.AlgebraicGeometry.tildeToPushforward`), sending the section of `m`
@@ -83,6 +85,31 @@ theorem tildeRestrictScalarsIsoPushforward_hom_toOpen (m : M) :
     Scheme.Modules.fromTildeΓ_val_app_toOpen_top (R := R)]
   exact pushforwardCompModuleSpecΓFunctorIso_inv_app_apply φ (tilde M)
     (((ModuleCat.restrictScalars φ.hom).map ((tilde.toTildeΓNatIso (R := S)).hom.app M)) m)
+
+/-- Associated sheaves turn restriction of scalars into direct image along a morphism of affine
+schemes, naturally in the module: `(M_R)~ ≅ (Spec φ)_* M~`, with components
+`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`. -/
+def tildeRestrictScalarsNatIsoPushforward :
+    ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R ≅
+      tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ) :=
+  NatIso.ofComponents (tildeRestrictScalarsIsoPushforward φ) fun {M N} g ↦ by
+    -- Both composites send the global section of `m` to the global section of `g m`.
+    apply tilde_hom_ext
+    intro m
+    have h₁ := tilde_map_val_app_toOpen ((ModuleCat.restrictScalars φ.hom).map g) ⊤ m
+    have h₂ := tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m)
+    have h₃ := tildeRestrictScalarsIsoPushforward_hom_toOpen φ M m
+    simp only [Functor.comp_map]
+    -- Full transparency identifies scheme modules with their underlying sheaf category.
+    erw [Scheme.Modules.Hom.comp_val_app_apply, h₁, h₂, Scheme.Modules.Hom.comp_val_app_apply, h₃]
+    exact (tilde_map_val_app_toOpen g ⊤ m).symm
+
+/-- The components of `TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIsoPushforward` are
+`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`. -/
+@[simp]
+theorem tildeRestrictScalarsNatIsoPushforward_app :
+    (tildeRestrictScalarsNatIsoPushforward φ).app M = tildeRestrictScalarsIsoPushforward φ M :=
+  (rfl)
 
 section ToPushforward
 
