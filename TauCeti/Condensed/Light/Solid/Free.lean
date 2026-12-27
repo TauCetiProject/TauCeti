@@ -146,7 +146,7 @@ private lemma isEmpty_of_comp_head_eq_comp_step ⦃W : LightProfinite.{u}⦄ (f 
   simp only [ConcreteCategory.comp_apply, sequenceHead_apply] at hw
   generalize g w = p at hw
   induction p using prodMk_induction with | h c s
-  rcases levelCell_eq_imp hw with ⟨h₁, -⟩ | ⟨m, h₁, h₂, -⟩
+  rcases eq_sequenceInfty_or_proj_eq_of_levelCell_eq hw with ⟨h₁, -⟩ | ⟨m, h₁, h₂, -⟩
   · simp at h₁
   · rw [fst_prodMk] at h₁
     rw [whiskerRight_prodMk, fst_prodMk] at h₂
@@ -170,7 +170,7 @@ private lemma pieceSection_compat ⦃W : LightProfinite.{u}⦄ (a b : Option Boo
       refine ConcreteCategory.hom_ext _ _ fun w ↦ ?_
       have hw := ConcreteCategory.congr_hom hfg w
       simp only [pieceMap, ConcreteCategory.comp_apply, sequenceHead_apply] at hw
-      rcases levelCell_eq_imp hw with ⟨h₁, -⟩ | ⟨m, h₁, -, h₃⟩
+      rcases eq_sequenceInfty_or_proj_eq_of_levelCell_eq hw with ⟨h₁, -⟩ | ⟨m, h₁, -, h₃⟩
       · simp at h₁
       · simp only [fst_prodMk, snd_prodMk, sequencePoint_inj] at h₁ h₃
         subst h₁
@@ -504,7 +504,8 @@ variable (R : Type u) [CommRing R] (S : LightProfinite.{u})
 open Classical in
 /-- The coordinates of the Dirac measures under `measuresToPi`: the coefficient at `j` of the
 Dirac measure of `s` is `1` if `j` is the index of a cell of `s`, and `0` otherwise. -/
-private lemma locallyConstant_lightMeasuresUnit_cellCoeff (j : ℕ) (s : S) :
+private lemma freeModuleHomLocallyConstantEquiv_lightMeasuresUnit_comp_cellCoeff_apply (j : ℕ)
+    (s : S) :
     S.freeModuleHomLocallyConstantEquiv _ (lightMeasuresUnit R S ≫ cellCoeff R S j) s =
       if cellIndex S (Nat.unpair j).1 s = j then 1 else 0 := by
   by_cases h : ∃ m t, Nat.pair m (cellCode S m t) = j
@@ -553,7 +554,8 @@ private noncomputable def tailMap : (free R).obj (liftedSequence.{u} ⊗ S).toCo
     (LocallyConstant.charFn R (isClopen_tailSet j))
 
 open Classical in
-private lemma locallyConstant_tailMap_π_prodMk (j : ℕ) (c : liftedSequence.{u}) (s : S) :
+private lemma freeModuleHomLocallyConstantEquiv_tailMap_comp_π_prodMk (j : ℕ)
+    (c : liftedSequence.{u}) (s : S) :
     (liftedSequence.{u} ⊗ S).freeModuleHomLocallyConstantEquiv _ (tailMap R S ≫ Pi.π _ j)
         (prodMk c s) =
       if (∃ n < (Nat.unpair j).1, c = sequencePoint n) ∧ cellIndex S (Nat.unpair j).1 s = j
@@ -568,7 +570,7 @@ private lemma free_map_inftyPoint_comp_tailMap :
   freeModuleHom_pi_ext fun j x ↦ by
     induction x using prodMk_induction with | h c s
     rw [Category.assoc, freeModuleHomLocallyConstantEquiv_comp, whiskerRight_prodMk,
-      locallyConstant_tailMap_π_prodMk, zero_comp,
+      freeModuleHomLocallyConstantEquiv_tailMap_comp_π_prodMk, zero_comp,
       map_zero ((LightProfinite.of PUnit.{u + 1} ⊗ S).freeModuleHomLocallyConstantEquiv
         (ModuleCat.of R R)), zero_apply, inftyPoint_apply]
     exact ite_eq_right fun ⟨⟨n, _, hn⟩, _⟩ ↦ (sequenceInfty_ne_sequencePoint n hn).elim
@@ -581,8 +583,10 @@ private lemma tailMap_sub_free_map_natShift_comp_tailMap :
   freeModuleHom_pi_ext fun j x ↦ by
     induction x using prodMk_induction with | h c s
     simp only [Preadditive.sub_comp, map_sub, sub_apply, Category.assoc]
-    rw [freeModuleHomLocallyConstantEquiv_comp, locallyConstant_free_map_comp_nullSeqToPi_π,
-      whiskerRight_prodMk, locallyConstant_tailMap_π_prodMk, locallyConstant_tailMap_π_prodMk,
+    rw [freeModuleHomLocallyConstantEquiv_comp,
+      freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply, whiskerRight_prodMk,
+      freeModuleHomLocallyConstantEquiv_tailMap_comp_π_prodMk,
+      freeModuleHomLocallyConstantEquiv_tailMap_comp_π_prodMk,
       ConcreteCategory.comp_apply, whiskerRight_prodMk]
     induction c using liftedSequence_cases with
     | hpoint n =>
@@ -601,8 +605,10 @@ private lemma lightMeasuresUnit_comp_measuresToPi :
   freeModuleHom_pi_ext fun j s ↦ by
     simp only [measuresToPi, Category.assoc, Pi.lift_comp_π, Preadditive.add_comp, map_add,
       add_apply]
-    rw [locallyConstant_lightMeasuresUnit_cellCoeff, locallyConstant_free_map_comp_nullSeqToPi_π,
-      freeModuleHomLocallyConstantEquiv_comp, sequenceHead_apply, locallyConstant_tailMap_π_prodMk,
+    rw [freeModuleHomLocallyConstantEquiv_lightMeasuresUnit_comp_cellCoeff_apply,
+      freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply,
+      freeModuleHomLocallyConstantEquiv_comp, sequenceHead_apply,
+      freeModuleHomLocallyConstantEquiv_tailMap_comp_π_prodMk,
       ConcreteCategory.comp_apply, sequenceHead_apply, levelCell_prodMk_sequencePoint]
     simp only [sequencePoint_inj, exists_eq_right', cellIndex_eq_iff (m := 0)]
     split_ifs <;> first | omega | simp_all

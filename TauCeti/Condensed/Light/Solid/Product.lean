@@ -21,7 +21,8 @@ light condensed modules. It is light solid, as a limit of discrete modules
 (`TauCeti.isLightSolid_pi_locallyConstant`). The unit vectors `e_k` form a null sequence in it,
 the map `TauCeti.nullSeqToPi R : nullSeq R ⟶ ∏_ℕ R`. Read as locally constant functions, the
 coordinates of its composite with a map `T ⟶ ℕ∪{∞}` are the indicator functions of the points of
-the sequence (`TauCeti.locallyConstant_free_map_comp_nullSeqToPi_π`).
+the sequence
+(`TauCeti.freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply`).
 
 When `R` is a quotient of `ℤ`, for instance the lifted integers `ULift ℤ` in any universe or
 `ZMod n`, restriction along this null sequence is a bijection from maps `∏_ℕ R ⟶ M` to maps
@@ -213,8 +214,8 @@ lemma nullSeqToPi_comp_π (k : ℕ) :
 open Classical LightProfinite in
 /-- The coordinates of the composite of a map to the null sequence with `nullSeqToPi` are the
 indicator functions of the points of the null sequence. -/
-lemma locallyConstant_free_map_comp_nullSeqToPi_π {T : LightProfinite.{u}}
-    (h : T ⟶ liftedSequence.{u}) (j : ℕ) (x : T) :
+lemma freeModuleHomLocallyConstantEquiv_free_map_comp_nullSeqToPi_π_apply
+    {T : LightProfinite.{u}} (h : T ⟶ liftedSequence.{u}) (j : ℕ) (x : T) :
     T.freeModuleHomLocallyConstantEquiv _ ((free R).map (lightProfiniteToLightCondSet.map h) ≫
       (toReducedLightFree R).app (Under.mk inftyPoint.{u}) ≫ nullSeqToPi R ≫ Pi.π _ j) x =
       if h x = sequencePoint j then 1 else 0 := by

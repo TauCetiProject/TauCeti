@@ -65,7 +65,8 @@ lemma map_map_sequenceApprox_sub_eq_of_comp_levelCell_eq {W : LightProfinite.{u}
       (isClosed_eq (f ≫ A').hom.hom.continuous (g ≫ A').hom.hom.continuous))
     ((isClosed_singleton.preimage (f ≫ fst _ _).hom.hom.continuous).inter
       (isClosed_singleton.preimage (g ≫ fst _ _).hom.hom.continuous))
-    (fun w ↦ (levelCell_natShift_eq_imp (ConcreteCategory.congr_hom hfg w)).symm)
+    (fun w ↦ (eq_sequenceInfty_or_sequenceApprox_eq_of_levelCell_natShift_eq
+      (ConcreteCategory.congr_hom hfg w)).symm)
     (fun T π hπ ↦ ?_) fun T π hπ ↦ ?_
   · simp only [map_sub, LightCondMod.map_map]
     rw [show π ≫ f ≫ A = π ≫ g ≫ A from ConcreteCategory.hom_ext _ _ fun t ↦ (hπ t).1,

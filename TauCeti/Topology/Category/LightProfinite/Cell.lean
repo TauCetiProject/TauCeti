@@ -18,7 +18,7 @@ level `m` gives an injective index `LightProfinite.cellIndex S m s ∈ ℕ` of t
 level `m`. These indices assemble into a continuous map `LightProfinite.levelCell S` from
 `ℕ∪{∞} × S` to `ℕ∪{∞}`, sending `(m, s)` to the index of the cell of `s` at level `m` and the copy
 of `S` at infinity to infinity. Two points with the same image lie both at infinity, or at the
-same level and in the same cell (`LightProfinite.levelCell_eq_imp`).
+same level and in the same cell (`LightProfinite.eq_sequenceInfty_or_proj_eq_of_levelCell_eq`).
 
 The image of `levelCell S` meets the image of the collapse `TauCeti.collapseToInfty` of its range
 only over infinity (`LightProfinite.fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell`), and
@@ -185,7 +185,8 @@ lemma fst_eq_sequenceInfty_of_collapseToInfty_eq_levelCell_natShift {X : Set lif
 
 /-- Two points with the same image under `levelCell S` lie both at infinity, or at the same
 finite level `m` and in the same cell at level `m`. -/
-lemma levelCell_eq_imp {p q : (liftedSequence ⊗ S : LightProfinite.{u})}
+lemma eq_sequenceInfty_or_proj_eq_of_levelCell_eq
+    {p q : (liftedSequence ⊗ S : LightProfinite.{u})}
     (h : levelCell S p = levelCell S q) :
     (fst liftedSequence.{u} S p = sequenceInfty ∧ fst liftedSequence.{u} S q = sequenceInfty) ∨
       ∃ m, fst liftedSequence.{u} S p = sequencePoint m ∧
@@ -208,14 +209,15 @@ lemma levelCell_eq_imp {p q : (liftedSequence ⊗ S : LightProfinite.{u})}
 
 /-- Two points whose shifts have the same image under `levelCell S` lie both at infinity, or have
 the same images under the approximation family `S.sequenceApprox` and under its shift. -/
-lemma levelCell_natShift_eq_imp {p q : (liftedSequence ⊗ S : LightProfinite.{u})}
+lemma eq_sequenceInfty_or_sequenceApprox_eq_of_levelCell_natShift_eq
+    {p q : (liftedSequence ⊗ S : LightProfinite.{u})}
     (h : levelCell S ((natShift ▷ S) p) = levelCell S ((natShift ▷ S) q)) :
     (fst liftedSequence.{u} S p = sequenceInfty ∧ fst liftedSequence.{u} S q = sequenceInfty) ∨
       (S.sequenceApprox p = S.sequenceApprox q ∧
         S.sequenceApprox ((natShift ▷ S) p) = S.sequenceApprox ((natShift ▷ S) q)) := by
   induction p using prodMk_induction with | h c s
   induction q using prodMk_induction with | h c' s'
-  rcases levelCell_eq_imp h with ⟨h₁, h₂⟩ | ⟨m, h₁, h₂, h₃⟩
+  rcases eq_sequenceInfty_or_proj_eq_of_levelCell_eq h with ⟨h₁, h₂⟩ | ⟨m, h₁, h₂, h₃⟩
   · simp only [whiskerRight_prodMk, fst_prodMk, natShift_eq_sequenceInfty_iff] at h₁ h₂
     exact Or.inl ⟨h₁, h₂⟩
   · simp only [whiskerRight_prodMk, fst_prodMk, snd_prodMk] at h₁ h₂ h₃
