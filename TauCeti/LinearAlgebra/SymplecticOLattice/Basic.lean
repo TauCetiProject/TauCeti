@@ -21,6 +21,11 @@ The ambient-space presentation retains the rationalization explicitly:
 `Submodule.rationalizationEquiv` identifies `ℚ ⊗[ℤ] L.lattice` with `V`.
 The action need not be faithful, and the zero lattice is permitted.
 
+Over any commutative rational algebra, the inverse of `IsBaseChange.cancelBaseChange` for the
+lattice inclusion identifies the scalar extension of the integer lattice with that of the
+ambient rational space. This identification preserves the pairing and intertwines the order
+action.
+
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
 index, and its natural pairing with the original lattice is perfect over `ℤ`.
@@ -126,6 +131,16 @@ def dualIndex : ℕ := L.lattice.toAddSubgroup.relIndex L.dual.toAddSubgroup
 theorem dualIndex_def : L.dualIndex = L.lattice.toAddSubgroup.relIndex L.dual.toAddSubgroup :=
   (rfl)
 
+/-- The dual index only depends on the underlying integer lattice and rational pairing. -/
+theorem dualIndex_congr {O' : Type*} [Ring O'] [StarRing O'] [Module O' V]
+    (M : SymplecticOLattice O' V)
+    (hL : M.lattice = L.lattice) (hp : M.pairing = L.pairing) : M.dualIndex = L.dualIndex := by
+  rw [dualIndex_def, dualIndex_def, hL]
+  congr 1
+  -- Restricting scalars preserves the underlying additive subgroup of each dual.
+  change (M.dual.restrictScalars ℤ).toAddSubgroup = (L.dual.restrictScalars ℤ).toAddSubgroup
+  rw [dual_restrictScalars, dual_restrictScalars, hL, hp]
+
 /-- The dual index is nonzero: the original lattice has finite index in its dual. -/
 theorem dualIndex_ne_zero : L.dualIndex ≠ 0 :=
   -- Restricting scalars preserves the underlying additive subgroup of the dual.
@@ -194,6 +209,11 @@ theorem dualEquivDual_apply_spec (x : L.dual) (y : L.lattice) :
 def baseChange (R : Type*) [CommRing R] :
     LinearMap.BilinForm R (R ⊗[ℤ] L.lattice) := L.integralPairing.baseChange R
 
+/-- The extended pairing is the base change of the integral pairing. -/
+theorem baseChange_def (R : Type*) [CommRing R] :
+    L.baseChange R = L.integralPairing.baseChange R :=
+  (rfl)
+
 /-- The extended pairing on pure tensors, retaining the integral normalization. -/
 @[simp]
 theorem baseChange_tmul {R : Type*} [CommRing R] (a b : R) (x y : L.lattice) :
@@ -215,6 +235,46 @@ theorem baseChange_adjoint (R : Type*) [CommRing R] (a : O)
     (g := DistribSMul.toLinearMap ℤ L.lattice (star a))
     (L.integralPairing_adjoint a) x y
 
+section BaseChange
+
+variable (A : Type*) [CommRing A] [Algebra ℚ A]
+
+/-- The base-change equivalence preserves the pairing, including its integral normalization. -/
+@[simp]
+theorem pairing_baseChange_cancelBaseChange_symm (x y : A ⊗[ℤ] L.lattice) :
+    L.pairing.baseChange A
+      (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x)
+      (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm y) =
+        L.baseChange A x y := by
+  let h := (L.lattice.isBaseChange_subtype (K := ℚ)).comp (TensorProduct.isBaseChange ℚ V A)
+  have he : ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm = h.equiv := by
+    apply LinearEquiv.toLinearMap_inj.mp
+    refine TensorProduct.AlgebraTensorModule.ext fun a z => ?_
+    simp [TensorProduct.smul_tmul']
+  rw [he, baseChange]
+  refine h.bilinForm_baseChange L.integralPairing (L.pairing.baseChange A) (fun z w => ?_) x y
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
+    Submodule.subtype_apply, LinearMap.BilinForm.baseChange_tmul, one_mul]
+  rw [Algebra.smul_def, mul_one, IsScalarTower.algebraMap_apply ℤ ℚ A]
+  exact congrArg (algebraMap ℚ A) (L.integralPairing_spec z w).symm
+
+/-- The canonical base-change equivalence intertwines the order action. -/
+@[simp]
+theorem cancelBaseChange_symm_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.lattice) :
+    ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm
+      ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
+      (DistribSMul.toLinearMap ℚ V a).baseChange A
+        (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x) := by
+  have h := L.lattice.isBaseChange_subtype (K := ℚ)
+  have hcomm : (DistribSMul.toLinearMap ℚ V a).restrictScalars ℤ ∘ₗ L.lattice.subtype =
+      L.lattice.subtype ∘ₗ DistribSMul.toLinearMap ℤ L.lattice a := by
+    ext z
+    simp
+  rw [LinearEquiv.symm_apply_eq, LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor,
+    h.cancelBaseChange_lTensor h A hcomm, LinearEquiv.apply_symm_apply]
+
+end BaseChange
+
 /-- Rationalizing the integral pairing recovers the original rational pairing. -/
 theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :
     L.pairing (Submodule.rationalizationEquiv L.lattice x)
@@ -222,6 +282,17 @@ theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :
   rw [Submodule.rationalizationEquiv_eq]
   exact IsBaseChange.bilinForm_baseChange (Submodule.isBaseChange_subtype L.lattice)
     L.integralPairing L.pairing (fun z w ↦ (L.integralPairing_spec z w).symm) x y
+
+/-- The integral pairing on a nonzero symplectic lattice is nonzero. -/
+theorem integralPairing_ne_zero [Nontrivial V] : L.integralPairing ≠ 0 := by
+  intro h
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  refine hx (L.nondegenerate.1 x fun y ↦ ?_)
+  let e : ℚ ⊗[ℤ] L.lattice ≃ₗ[ℚ] V := Submodule.rationalizationEquiv L.lattice
+  obtain ⟨x, rfl⟩ := e.surjective x
+  obtain ⟨y, rfl⟩ := e.surjective y
+  rw [L.pairing_rationalizationEquiv, baseChange_def, h]
+  simp
 
 variable (O V) in
 /-- The zero symplectic lattice, over any ring with involution. -/

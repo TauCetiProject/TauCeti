@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -56,6 +56,7 @@ Theorem C.1.10).
 * `TauCeti.dbarSection`: the Cauchy–Riemann operator `∂bar` of a holomorphic vector bundle.
 * `TauCeti.dbarSmoothL`: over a complex curve, `∂bar` as a real linear map from smooth sections to
   smooth `(0,1)`-forms.
+* `TauCeti.dbarSmoothComplexL`: the same operator as a complex linear map.
 
 ## Main results
 
@@ -68,6 +69,8 @@ Theorem C.1.10).
   vanishes exactly when the section is complex differentiable at that point
   (`MDifferentiableAt.dbarSection_eq_zero` is the direction that needs only complex
   differentiability).
+* `TauCeti.exists_contMDiff_dbarSection_eq_zero`: every vector is the value of a smooth section
+  which is in the kernel of `∂bar` near the point.
 * `TauCeti.contMDiffCovariantDerivativeOn_dbarSection`: `∂bar` sends `C^(n + 1)` sections to `C^n`
   one-forms.
 
@@ -101,11 +104,6 @@ variable {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, Topologic
   [VectorBundle ℝ F V] [VectorBundle ℂ F V] {σ : Π x : M, V x} {x : M}
 
 variable [∀ x, IsScalarTower ℝ ℂ (V x)] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
-
-/-- The underlying real `C¹` vector bundle of the holomorphic vector bundle `V`. -/
-local instance : ContMDiffVectorBundle 1 F V 𝓘(ℝ, E) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle 1 F V 𝓘(ℂ, E))
 
 /-- **Holomorphic transitions preserve `∂bar`.** For two trivializations of the atlas of a
 holomorphic vector bundle, the `∂bar` of the coordinates of a section, read back into the bundle,
@@ -229,9 +227,28 @@ theorem dbarSection_eq_zero_iff
 theorem _root_.MDifferentiableAt.dbarSection_eq_zero
     (hσ : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F)) (T% σ) x) :
     dbarSection E F σ x = 0 :=
-  (dbarSection_eq_zero_iff (by
-    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-      hσ.restrictScalars ℝ)).2 hσ
+  (dbarSection_eq_zero_iff (hσ.restrictScalars_section_modelWithCornersSelf ℝ)).2 hσ
+
+/-- Every vector of a holomorphic vector bundle is the value of a smooth section which is in the
+kernel of `∂bar` near the point. -/
+theorem exists_contMDiff_dbarSection_eq_zero [FiniteDimensional ℂ E] [T2Space M]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℂ, E)] (w : V x) :
+    ∃ σ : Π y : M, V y, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% σ) ∧
+      (∀ᶠ y in 𝓝 x, dbarSection E F σ y = 0) ∧ σ x = w := by
+  -- Cut off the section which is constant in a holomorphic trivialization.
+  have hc : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞
+      (T% (FiberBundle.contMDiffExtend 𝓘(ℝ, E) F w)) :=
+    FiberBundle.contMDiff_contMDiffExtend 𝓘(ℝ, E) F w
+  refine ⟨FiberBundle.contMDiffExtend 𝓘(ℝ, E) F w, hc, ?_,
+    FiberBundle.contMDiffExtend_apply_self 𝓘(ℝ, E) F w⟩
+  obtain ⟨s, hs, hd⟩ := FiberBundle.exists_mdifferentiableOn_extend 𝓘(ℂ, E) F w
+  filter_upwards [(FiberBundle.eventually_contMDiffExtend_eq_extend 𝓘(ℝ, E) F w).eventually_nhds,
+    eventually_mem_nhds_iff.2 hs] with y hy hys
+  have hy' : MDifferentiableAt 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, F))
+      (T% (FiberBundle.contMDiffExtend 𝓘(ℝ, E) F w)) y :=
+    (hd.mdifferentiableAt hys).congr_of_eventuallyEq
+      (hy.mono fun z hz ↦ congrArg (TotalSpace.mk' F z) hz)
+  exact (dbarSection_eq_zero_iff (hc.mdifferentiable (by simp) y)).2 hy'
 
 /-- **`∂bar` in any trivialization.** On a holomorphic vector bundle, at a point `x` of the base
 set of any trivialization `e` of the atlas where the section is real differentiable, `∂bar` is the
@@ -259,8 +276,6 @@ theorem dbarSection_eq_frameCauchyRiemannOperator {ι : Type*} [Fintype ι] (b :
 theorem contMDiffCovariantDerivativeOn_dbarSection [FiniteDimensional ℂ E] {n k : ℕ∞ω}
     [hV : ContMDiffVectorBundle k F V 𝓘(ℂ, E)] (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
     ContMDiffCovariantDerivativeOn F n (dbarSection E F (V := V)) univ := by
-  have : ContMDiffVectorBundle k F V 𝓘(ℝ, E) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ hV
   have hn' : n ≤ ∞ := le_self_add.trans hn
   refine ⟨fun {σ} hσ x₀ _ ↦ ?_⟩
   have hx₀ : x₀ ∈ (trivializationAt F V x₀).baseSet :=
@@ -311,6 +326,27 @@ theorem dbarSmoothL_def :
 theorem _root_.ContMDiffSection.dbarSmoothL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) (x : X) :
     (dbarSmoothL F V s).val x = dbarSection ℂ F s x := by
   rw [dbarSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+variable (F V) in
+/-- **`∂bar` on smooth sections, complex linearly.** The Cauchy–Riemann operator
+`TauCeti.dbarSection` of a holomorphic vector bundle over a complex curve as a complex linear map
+from smooth sections to smooth forms of type `(0,1)`. -/
+def dbarSmoothComplexL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℂ] smoothZeroOneSections F V where
+  __ := dbarSmoothL F V
+  map_smul' c s := Subtype.ext <| ContMDiffSection.ext fun x ↦ by
+    have hc := isComplexLinearOperator_dbarSection (E := ℂ).map_smul c
+      ((s.contMDiff x).mdifferentiableAt (by simp))
+    simpa using hc
+
+@[simp]
+theorem restrictScalars_dbarSmoothComplexL :
+    (dbarSmoothComplexL F V).restrictScalars ℝ = dbarSmoothL F V :=
+  (rfl)
+
+@[simp]
+theorem _root_.ContMDiffSection.dbarSmoothComplexL_apply (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
+    dbarSmoothComplexL F V s = dbarSmoothL F V s :=
+  (rfl)
 
 end Curve
 

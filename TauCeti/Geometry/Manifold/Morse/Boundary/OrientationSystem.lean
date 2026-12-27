@@ -157,6 +157,18 @@ theorem criticalOrientation_def (hf : IsMorse 𝓘(ℝ, E) f)
           (hX.mem_unstableSet_self hx.mem_criticalPoints)) :=
   (rfl)
 
+/-- Reversing the orientation of the unstable manifold of `-X` reverses the orientation of `T_x M`
+at a critical point `x`. -/
+@[simp]
+theorem criticalOrientation_neg_right (hf : IsMorse 𝓘(ℝ, E) f)
+    (hx : IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) f x)
+    (op : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (op' : Orientation ℝ ({i // (φ.neg hx).weight i < 0} → ℝ)
+      (Fin (manifoldMorseIndex 𝓘(ℝ, E) (-f) x))) :
+    hX.criticalOrientation hφ hf hx op (-op') = -hX.criticalOrientation hφ hf hx op op' := by
+  rw [criticalOrientation_def, criticalOrientation_def, unstableFrameOrientation_def,
+    unstableFrameOrientation_def, Orientation.ofExact_neg_right, Orientation.reindex_neg]
+
 end CriticalOrientation
 
 /-! ### The sign rule without an orientation of `M` -/
