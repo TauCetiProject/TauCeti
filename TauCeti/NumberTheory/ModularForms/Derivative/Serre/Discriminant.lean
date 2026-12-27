@@ -21,8 +21,8 @@ open scoped Manifold
 
 namespace Derivative
 
+-- Keep this as a rewrite lemma: `serreDerivative_eq` already simplifies its left-hand side.
 /-- The weight-`12n` Serre derivative annihilates the `n`-th power of the discriminant. -/
-@[simp]
 theorem serreDerivative_discriminant_pow (n : ℕ) :
     serreDerivative (12 * n : ℂ) (ModularForm.discriminant ^ n) = 0 := by
   have hΔ : MDiff ModularForm.discriminant := by
