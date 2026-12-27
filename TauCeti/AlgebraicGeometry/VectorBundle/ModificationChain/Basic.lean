@@ -33,6 +33,8 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain`: chains of modifications of rank `n`;
 * `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app`: morphisms of chains are determined
   by their value on any one of the bundles;
+* `TauCeti.AlgebraicGeometry.ModificationChain.lift`: functors into the category of chains;
+* `TauCeti.AlgebraicGeometry.ModificationChain.tail`: removal of the first bundle of a chain;
 * `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
@@ -170,6 +172,43 @@ theorem hom_ext_of_app {C D : ModificationChain n U}
     | succ j hj => rw [← step, hj]
   exact hom_ext fun j ↦ (aux j).mpr ((aux i).mp h)
 
+section Lift
+
+variable {C : Type*} [Category* C]
+
+/-- **Functors into chains of modifications.** A family of functors `B₀, …, B_k` to vector bundles
+of rank `n`, with natural isomorphisms `B_j|_{U_j} ≅ B_{j + 1}|_{U_j}`, gives a functor to chains.
+-/
+@[expose, simps]
+def lift (B : Fin (k + 1) → C ⥤ FixedRank X n)
+    (μ : ∀ j : Fin k, B j.castSucc ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) ≅
+      B j.succ ⋙ FixedRank.toFiniteLocallyFree X n ⋙ FiniteLocallyFreeSheaf.pullback (ι (U j))) :
+    C ⥤ ModificationChain n U where
+  obj A := { bundle j := (B j).obj A, modification j := (μ j).app A }
+  map g := { app j := ((B j).map g).hom, comm j := ((μ j).hom.naturality g).symm }
+
+variable (n U) in
+/-- The `j`-th modification of a chain, as a natural isomorphism. -/
+@[expose, simps!]
+def modificationIso (j : Fin k) :
+    bundleFunctor n U j.castSucc ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) ≅
+      bundleFunctor n U j.succ ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) :=
+  NatIso.ofComponents (fun C ↦ C.modification j) fun f ↦ (f.comm j).symm
+
+end Lift
+
+variable (n) in
+/-- The functor removing the first bundle of a chain: it sends `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_{k + 1}` to
+`E₁ ⤳ ⋯ ⤳ E_{k + 1}`. -/
+@[expose, simps]
+def tail (U : Fin (k + 1) → X.Opens) :
+    ModificationChain n U ⥤ ModificationChain n (Fin.tail U) where
+  obj C := { bundle j := C.bundle j.succ, modification j := C.modification j.succ }
+  map f := { app j := f.app j.succ, comm j := f.comm j.succ }
+
 variable (n U) in
 /-- The functor sending a vector bundle `E` of rank `n` to the constant chain `E ⤳ E ⤳ ⋯ ⤳ E`, all
 of whose modifications are the identity. -/
@@ -223,9 +262,7 @@ def restrict (h : ∀ j, V j ≤ U j) : ModificationChain n U ⥤ ModificationCh
     modification j := asIso (restrictOpenHom (h j) (C.modification j).hom) }
   map f := {
     app := f.app
-    comm j := by
-      simpa only [asIso_hom, restrictOpenHom_comp, restrictOpenHom_map] using
-        congrArg (restrictOpenHom (h j)) (f.comm j) }
+    comm j := (CommSq.restrictOpenHom (h j) ⟨f.comm j⟩).w }
 
 @[simp] lemma restrict_obj_modification_hom (h : ∀ j, V j ≤ U j) (C : ModificationChain n U)
     (j : Fin k) : (((restrict h).obj C).modification j).hom =
@@ -293,11 +330,8 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
     modification j := (asIso (pullbackOpenHom g (h j) (C.modification j).hom) :) }
   map f := {
     app j := (FiniteLocallyFreeSheaf.pullback g).map (f.app j)
-    comm j := by
-      have hj := congrArg (pullbackOpenHom g (h j)) (f.comm j)
-      simp only [pullbackOpenHom_comp, pullbackOpenHom_map] at hj
-      -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
-      exact hj }
+    -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
+    comm j := (CommSq.pullbackOpenHom g (h j) ⟨f.comm j⟩).w }
 
 @[simp] lemma pullback_obj_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (C : ModificationChain n U) (j : Fin k) : (((pullback g h).obj C).modification j).hom =
