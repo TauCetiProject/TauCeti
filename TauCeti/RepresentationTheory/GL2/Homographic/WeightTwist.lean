@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.RepresentationTheory.GL2.Homographic.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Ring.Commutator.Bol
@@ -17,7 +18,9 @@ integer `k` the formula
 
 `g ⋆ₖ v = (a - c δ)^(-k) (g v)`, for `g = !![a, b; c, d]`,
 
-is again an action of `GL₂(R)`, the *twist of weight `k`*. When `δ` is multiplication by the
+is again an action of `GL₂(R)`, the *twist of weight `k`*: the powers of `a - c δ` are crossed
+cocycles for the conjugation action, and the twist is the homomorphism attached to one of them
+(`TauCeti.CrossedCocycle.toMonoidHom`). When `δ` is multiplication by the
 coordinate `z` on functions with `(g f)(z) = f(g⁻¹ z)`, this is the automorphic action of weight
 `k` on functions of `z`.
 
@@ -30,6 +33,7 @@ it is the equivariance of the exterior derivative from functions to differential
 
 ## Main definitions
 
+* `MonoidHom.IsHomographic.homographicCocycle`: the crossed cocycle `g ↦ (a - c δ)^k`.
 * `MonoidHom.IsHomographic.weightTwist`: the twist of `ρ` of weight `k`.
 * `MonoidHom.IsHomographicDeriv`: `u` transforms like the derivative `-d/dz`.
 
@@ -62,23 +66,31 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {ρ : GL (Fin 2) R �
 
 namespace IsHomographic
 
+/-- The powers `g ↦ (a - c δ)^k`, for `g = !![a, b; c, d]`, form a crossed cocycle for the
+conjugation action of `GL₂(R)` on the units of `A`. For `k = 1` the two factors in the cocycle law
+commute, so the law holds for every power, although the units of `A` need not commute. -/
+def homographicCocycle (h : ρ.IsHomographic δ) (k : ℤ) :
+    TauCeti.CrossedCocycle (MulAut.conj.comp ρ.toHomUnits) where
+  toFun g := h.homographicUnit g ^ k
+  map_mul' g g' := by
+    have hc := h.commute_conj_homographicUnit g g'
+    rw [h.homographicUnit_mul, hc.eq, hc.symm.mul_zpow, conj_zpow, comp_apply, MulAut.conj_apply]
+
+@[simp]
+theorem homographicCocycle_apply (h : ρ.IsHomographic δ) (k : ℤ) (g : GL (Fin 2) R) :
+    h.homographicCocycle k g = h.homographicUnit g ^ k :=
+  (rfl)
+
 /-- **The twist of weight `k`** of a homomorphism `ρ : GL₂(R) →* A` under which `δ` transforms by
 homographies: `g = !![a, b; c, d]` is sent to `(a - c δ)^(-k) ρ(g)`. -/
-def weightTwist (h : ρ.IsHomographic δ) (k : ℤ) : GL (Fin 2) R →* A where
-  toFun g := ↑(h.homographicUnit g ^ (-k)) * ρ g
-  map_one' := by simp
-  map_mul' g g' := by
-    have hu : h.homographicUnit (g * g') ^ (-k) * ρ.toHomUnits (g * g') =
-        h.homographicUnit g ^ (-k) * ρ.toHomUnits g *
-          (h.homographicUnit g' ^ (-k) * ρ.toHomUnits g') := by
-      have hc := h.commute_conj_homographicUnit g g'
-      rw [h.homographicUnit_mul, hc.eq, hc.symm.mul_zpow, conj_zpow, map_mul]
-      simp only [mul_assoc, inv_mul_cancel_left]
-    simpa using congrArg Units.val hu
+def weightTwist (h : ρ.IsHomographic δ) (k : ℤ) : GL (Fin 2) R →* A :=
+  (h.homographicCocycle (-k)).toMonoidHom (Units.coeHom A) ρ fun g u ↦ by
+    simp [mul_assoc, ← map_mul]
 
 theorem weightTwist_apply (h : ρ.IsHomographic δ) (k : ℤ) (g : GL (Fin 2) R) :
     h.weightTwist k g = ↑(h.homographicUnit g ^ (-k)) * ρ g :=
-  (rfl)
+  (TauCeti.CrossedCocycle.toMonoidHom_apply ..).trans <| by
+    rw [homographicCocycle_apply, Units.coeHom_apply]
 
 /-- The twist of weight zero is the original homomorphism. -/
 @[simp]

@@ -45,8 +45,9 @@ theorem ratFuncRep_apply (g : GL (Fin 2) K) (f : RatFunc K) :
 private theorem homographicDenom_mulLeft_X (g : GL (Fin 2) K) :
     g.homographicDenom (LinearMap.mulLeft K (X : RatFunc K)) =
       LinearMap.mulLeft K (C (g 0 0) - C (g 1 0) * X) := by
-  ext f
-  simp [homographicDenom_def, sub_mul, mul_assoc, smul_eq_C_mul]
+  have h := map_homographicDenom (Algebra.lmul K (RatFunc K)) g X
+  rw [homographicDenom_def g X, algebraMap_eq_C, smul_eq_C_mul] at h
+  exact h.symm
 
 /-- **Multiplication by `X` on `K(X)` transforms by homographies.** -/
 theorem isHomographic_mulLeft_X :

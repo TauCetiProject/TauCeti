@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Units.Hom
 
@@ -27,7 +28,7 @@ Le Bras on the analytic vectors of the `p`-adic local Langlands correspondence, 
 space of functions is given in advance.
 
 Although the defining identity does not mention inverses, it forces `a - c δ` to be a unit for every
-`g`: the identity at `g` gives a right inverse and the identity at `g⁻¹` a left one. In particular
+`g`: the identity at `g` gives a left inverse and the identity at `g⁻¹` a right one. In particular
 `δ` has empty spectrum over `R`. The units `a - c δ` form a cocycle for the conjugation action of
 `GL₂(R)`, the automorphy factor of the coordinate. In contrast with
 `TauCeti.AutomorphicBundles.AutomorphyFactor`, there are no points at which to evaluate it: the
@@ -129,9 +130,8 @@ variable {ρ : GL (Fin 2) R →* A} {δ : A}
 
 private theorem conj_homographicDenom (g g' : GL (Fin 2) R) :
     ρ g * g'.homographicDenom δ * ρ g⁻¹ = g'.homographicDenom (ρ g * δ * ρ g⁻¹) := by
-  have h : ρ g * ρ g⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
-  simp only [homographicDenom_def, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc,
-    ← Algebra.commutes (R := R), mul_assoc, h, mul_one]
+  simpa [ConjAct.units_smul_def, -map_homographicDenom] using map_homographicDenom
+    (MulSemiringAction.toAlgEquiv R A (ConjAct.toConjAct (ρ.toHomUnits g))) g' δ
 
 /-- The cocycle law needs the homographic identity only at the left factor. -/
 private theorem homographicDenom_mul_aux {g : GL (Fin 2) R}
