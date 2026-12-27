@@ -38,8 +38,6 @@ this expresses, for instance, that a `q`-expansion has algebraic integer coeffic
   (`TauCeti.LaurentSeries.coeffSubfield_toSubring`), so the lemmas above specialize to it.
 * `TauCeti.LaurentSeries.mem_coeffSubfield_bot_iff`: over a field of characteristic zero, having
   coefficients in the smallest subfield means having coefficients in the image of `ℚ`.
-* `RingHom.inv_coe_map_units`: for `f : A →+* L`, inverses of units of `A⟦X⟧` stay in the image of
-  `A⟦X⟧` in `L⸨X⸩`.
 * `TauCeti.LaurentSeries.exists_powerSeries_map_eq`: a Laurent series with coefficients in the image
   of `A` that agrees with the image of `a : A` at `X = 0` is the image of a power series over `A`
   with constant coefficient `a`.
@@ -193,13 +191,6 @@ theorem C_mem_coeffSubfield {c : L} : HahnSeries.C c ∈ coeffSubfield K ↔ c �
   rw [mem_coeffSubfield_iff_mem_coeffSubring, C_mem_coeffSubring, Subfield.mem_toSubring]
 
 /-! ### Coefficients in the image of a ring -/
-
-/-- The inverse in `L⸨X⸩` of the image of a unit of `A⟦X⟧` is the image of its inverse. -/
-theorem _root_.RingHom.inv_coe_map_units {A : Type*} [Semiring A] (f : A →+* L)
-    (u : (PowerSeries A)ˣ) :
-    (((u : PowerSeries A).map f : PowerSeries L) : LaurentSeries L)⁻¹ =
-      (((↑u⁻¹ : PowerSeries A).map f : PowerSeries L) : LaurentSeries L) :=
-  (map_units_inv ((HahnSeries.ofPowerSeries ℤ L).comp (PowerSeries.map f)) u).symm
 
 /-- Let `F` be a Laurent series over a field with coefficients in the image of a ring `A`. If `F`
 agrees with the image of `a` at `X = 0`, then `F` is the image of a power series over `A` with

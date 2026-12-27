@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
+import TauCeti.RingTheory.HahnSeries.Inverse
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
 /-!
@@ -110,7 +111,7 @@ private theorem exists_laurentQExpansion_inv_modularLambda_div_sixteen :
   · rw [UpperHalfPlane.laurentQExpansion_inv
       (meromorphicAt isWeakForm_modularLambda_div_sixteen),
       laurentQExpansion_modularLambda_div_sixteen, hv]
-    simp [RingHom.inv_coe_map_units, HahnSeries.inv_single, mul_comm]
+    simp [HahnSeries.inv_ofPowerSeries_map_units, HahnSeries.inv_single, mul_comm]
 
 private theorem laurentQExpansion_inv_modularLambda_div_sixteen_mem (S : Subring ℂ) :
     UpperHalfPlane.laurentQExpansion 2 (Λ₁₆)⁻¹ ∈ coeffSubring S := by
@@ -139,7 +140,7 @@ private theorem laurentQExpansion_inv_one_sub_modularLambda_mem (S : Subring ℂ
       laurentQExpansion_modularLambda_div_sixteen, hv, ← HahnSeries.C_mul_eq_smul]
     simp only [map_sub, map_one, map_mul, map_ofNat]
   rw [UpperHalfPlane.laurentQExpansion_inv (meromorphicAt isWeakForm_one_sub_modularLambda), h,
-    RingHom.inv_coe_map_units]
+    HahnSeries.inv_ofPowerSeries_map_units]
   simp
 
 /-! ### Weak forms with a pole only at `∞` -/

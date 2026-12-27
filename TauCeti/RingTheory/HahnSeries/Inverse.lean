@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HahnSeries.PowerSeries
 public import Mathlib.RingTheory.HahnSeries.Summable
 
 /-!
-# `leadingCoeff` and `order` of inverses, quotients, and integer powers of Hahn series
+# Inverses, quotients, and integer powers of Hahn series
 
 Over a field of coefficients a nonzero Hahn series is invertible, `HahnSeries.leadingCoeff` is
 multiplicative (`HahnSeries.leadingCoeff_mul`), and `HahnSeries.order` is additive on nonzero
 products (`HahnSeries.order_mul`). This file records what those give for inversion, division, and
-integer powers, complementing Mathlib's `HahnSeries.order_pow`.
+integer powers, complementing Mathlib's `HahnSeries.order_pow`. It also computes the inverse of the
+image of a unit power series.
 
 There is deliberately no `orderTop` counterpart here. The other invariant already has one, and a
 better one: `HahnSeries.addVal` is an `AddValuation` whose value is `orderTop`
@@ -30,8 +32,11 @@ takes values in `Γ` (with `(0 : HahnSeries Γ R).order = 0`), where `s⁻¹.ord
 * `HahnSeries.order_inv`: `s⁻¹.order = -s.order`.
 * `HahnSeries.order_zpow`: `(s ^ k).order = k • s.order`.
 
-All four hold with no nonzero hypothesis, since inversion, division by zero, and powers of zero
+These four hold with no nonzero hypothesis, since inversion, division by zero, and powers of zero
 agree on both sides, and all four are `@[simp]`.
+
+* `HahnSeries.inv_ofPowerSeries_map_units`: for a ring homomorphism `A → R`, inverses of units of
+  `A⟦X⟧` stay in the image of `A⟦X⟧` in the Hahn series over `R`.
 
 ## Provenance
 
@@ -80,5 +85,14 @@ theorem order_zpow (s : HahnSeries Γ R) (k : ℤ) : (s ^ k).order = k • s.ord
   cases k with
   | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, order_pow, natCast_zsmul]
   | negSucc n => rw [zpow_negSucc, order_inv, order_pow, negSucc_zsmul]
+
+/-- Let `f : A →+* R` be a ring homomorphism to a field. The inverse of the image of a unit of
+`A⟦X⟧` in the Hahn series over `R` is the image of its inverse. For `Γ = ℤ` this is a statement on
+Laurent series. -/
+theorem inv_ofPowerSeries_map_units {Γ A : Type*} [Ring Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ]
+    [Semiring A] (f : A →+* R) (u : (PowerSeries A)ˣ) :
+    (ofPowerSeries Γ R ((u : PowerSeries A).map f))⁻¹ =
+      ofPowerSeries Γ R ((↑u⁻¹ : PowerSeries A).map f) :=
+  (map_units_inv ((ofPowerSeries Γ R).comp (PowerSeries.map f)) u).symm
 
 end HahnSeries

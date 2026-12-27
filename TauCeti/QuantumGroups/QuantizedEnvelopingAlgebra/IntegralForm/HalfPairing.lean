@@ -10,8 +10,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SkewDerivative
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.RingTheory.HahnSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -103,41 +105,39 @@ theorem lusztigHalfPairing_mem_of_mem_integralFormPositive {S : Subring K} (hv :
     (hS : ∀ (i : ι) (n : ℕ), 0 < n → (1 - ((v ^ D.symmetrizer i) ^ (2 * n))⁻¹)⁻¹ ∈ S) {x y : H}
     (hx : φ x ∈ integralFormPositive D K) (hy : φ y ∈ integralFormPositive D K) :
     D.lusztigHalfPairing v x y ∈ S := by
-  have key : ∀ u ∈ integralFormPositive D K, ∃ x : H, φ x = u ∧ halfAugmentation χ hχ x ∈ S ∧
-      ∀ w : H, (∀ y : H, φ y ∈ integralFormPositive D K → D.lusztigHalfPairing v w y ∈ S) →
-        ∀ y : H, φ y ∈ integralFormPositive D K → D.lusztigHalfPairing v (x * w) y ∈ S := by
-    intro u hu
-    refine integralFormPositive_induction (fun i n => ?_) (fun a => ?_) (fun _ _ hx hy => ?_)
-      (fun _ _ hx hy => ?_) hu
-    · refine ⟨θ^(i, n), by rw [map_quantumDividedPower, positiveHalf_generator], ?_,
-        fun w hw => lusztigHalfPairing_dividedPower_mul_mem hS i n hw⟩
-      rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simp [map_quantumDividedPower, hn]
-    · have ha := algebraMap_mem_of_laurentParameter_mem hv hv' a
-      refine ⟨algebraMap K H (algebraMap ℤ[T;T⁻¹] K a), ?_, ?_, fun w hw y hy => ?_⟩
-      · rw [AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
-      · rwa [AlgHom.commutes]
-      · rw [← Algebra.smul_def, map_smul, LinearMap.smul_apply, smul_eq_mul]
-        exact mul_mem ha (hw y hy)
-    · obtain ⟨x, rfl, hx, hx'⟩ := hx
-      obtain ⟨y, rfl, hy, hy'⟩ := hy
-      refine ⟨x + y, map_add _ x y, by rw [map_add]; exact add_mem hx hy, fun w hw z hz => ?_⟩
+  have h := Subalgebra.comap_map_eq_self_of_injective
+    (f := (positiveHalf D v).restrictScalars ℤ[T;T⁻¹])
+    (positiveHalf_injective (D := D) (laurentParameter_ne_zero K)) (halfDividedForm D K)
+  rw [map_positiveHalf_halfDividedForm] at h
+  replace hx : x ∈ halfDividedForm D K := h.le ((Subalgebra.mem_comap _ _ _).2 hx)
+  rw [halfDividedForm_def] at hx
+  -- Left multiplication by `x` preserves the elements that pair with `f_A` into `S`.
+  have key : ∀ w : H, (∀ y : H, φ y ∈ integralFormPositive D K → D.lusztigHalfPairing v w y ∈ S) →
+      ∀ y : H, φ y ∈ integralFormPositive D K → D.lusztigHalfPairing v (x * w) y ∈ S := by
+    induction hx using Algebra.adjoin_induction with
+    | mem _ hx =>
+      obtain ⟨⟨i, n⟩, rfl⟩ := hx
+      exact fun w hw => lusztigHalfPairing_dividedPower_mul_mem hS i n hw
+    | algebraMap a =>
+      intro w hw y hy
+      rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K H, ← Algebra.smul_def, map_smul,
+        LinearMap.smul_apply, smul_eq_mul]
+      exact mul_mem (algebraMap_mem_of_laurentParameter_mem hv hv' a) (hw y hy)
+    | add _ _ _ _ h₁ h₂ =>
+      intro w hw y hy
       rw [add_mul, map_add, LinearMap.add_apply]
-      exact add_mem (hx' w hw z hz) (hy' w hw z hz)
-    · obtain ⟨x, rfl, hx, hx'⟩ := hx
-      obtain ⟨y, rfl, hy, hy'⟩ := hy
-      refine ⟨x * y, map_mul _ x y, by rw [map_mul]; exact mul_mem hx hy, fun w hw => ?_⟩
+      exact add_mem (h₁ w hw y hy) (h₂ w hw y hy)
+    | mul _ _ _ _ h₁ h₂ =>
+      intro w hw
       rw [mul_assoc]
-      exact hx' _ (hy' w hw)
-  have hinj := positiveHalf_injective (D := D) (laurentParameter_ne_zero K)
-  obtain ⟨x', h, -, hx'⟩ := key _ hx
-  obtain rfl := hinj h
-  rw [← mul_one x']
-  refine hx' 1 (fun z hz => ?_) y hy
-  obtain ⟨z', h, hz', -⟩ := key _ hz
-  obtain rfl := hinj h
-  rwa [CartanDatum.lusztigHalfPairing_def, halfPairingWithNorms_one_left]
+      exact h₁ _ (h₂ w hw)
+  rw [← mul_one x]
+  refine key 1 (fun z hz => ?_) y hy
+  obtain ⟨a, ha⟩ :=
+    counitAlgHom_mem_range_of_mem_integralForm (integralFormPositive_le_integralForm D K hz)
+  rw [CartanDatum.lusztigHalfPairing_def, halfPairingWithNorms_one_left,
+    ← counitAlgHom_positiveHalf, ← ha]
+  exact algebraMap_mem_of_laurentParameter_mem hv hv' a
 
 section Expansion
 
@@ -168,7 +168,8 @@ theorem map_lusztigHalfPairing_mem_coeffSubring (hψ : ψ v⁻¹ = HahnSeries.si
     have h : ψ (1 - (v ^ m)⁻¹)⁻¹ = (((u : ℤ⟦X⟧).map (Int.castRingHom k) : k⟦X⟧) : k⸨X⸩)⁻¹ := by
       rw [map_inv₀, map_sub, map_one, hm, hu]
       simp
-    rw [Subring.mem_comap, h, RingHom.inv_coe_map_units, LaurentSeries.coe_mem_coeffSubring]
+    rw [Subring.mem_comap, h, HahnSeries.inv_ofPowerSeries_map_units,
+      LaurentSeries.coe_mem_coeffSubring]
     simp
 
 /-- If a value of Lusztig's form on `f_A` is the integer `m` at `v = ∞`, then its expansion is a
