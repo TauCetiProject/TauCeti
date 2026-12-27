@@ -56,6 +56,8 @@ the units of a complete normed algebra, used in the smooth theory of this bundle
 * `TauCeti.FrameBundle.proj`: the base point of a frame.
 * `TauCeti.FrameBundle.mk`: the frame given by an isomorphism `𝕜ⁿ ≃ E x`.
 * `TauCeti.FrameBundle.frameEquiv`: the isomorphism `𝕜ⁿ ≃ E x` underlying a frame.
+* `TauCeti.FrameBundle.equivSigma`: frames as pairs of a base point and an isomorphism
+  `𝕜ⁿ ≃ E x`.
 * `Bundle.Trivialization.matrixIn`: the matrix of a frame in the local frame of a trivialization.
 * `Bundle.Trivialization.frameAt`: the local frame of a trivialization.
 * `Bundle.Trivialization.frameBundle`: the trivialization of the frame bundle induced by a
@@ -193,6 +195,22 @@ theorem mk_injective (x : B) :
 theorem mk_inj {x : B} {f f' : (Fin n → 𝕜) ≃L[𝕜] E x} :
     (mk x f : FrameBundle 𝕜 n F E) = mk x f' ↔ f = f' :=
   (mk_injective x).eq_iff
+
+/-- A frame is the same as a base point `x` together with an isomorphism `𝕜ⁿ ≃ E x`. -/
+@[expose] def equivSigma : FrameBundle 𝕜 n F E ≃ Σ x, (Fin n → 𝕜) ≃L[𝕜] E x where
+  toFun v := ⟨v.proj, v.frameEquiv⟩
+  invFun f := mk f.1 f.2
+  left_inv := mk_frameEquiv
+  right_inv f := Sigma.ext rfl (heq_of_eq (frameEquiv_mk f.1 f.2))
+
+@[simp]
+theorem equivSigma_apply (v : FrameBundle 𝕜 n F E) : equivSigma v = ⟨v.proj, v.frameEquiv⟩ :=
+  (rfl)
+
+@[simp]
+theorem equivSigma_symm_apply (f : Σ x, (Fin n → 𝕜) ≃L[𝕜] E x) :
+    (equivSigma.symm f : FrameBundle 𝕜 n F E) = mk f.1 f.2 :=
+  (rfl)
 
 /-! ### The action of the general linear group -/
 

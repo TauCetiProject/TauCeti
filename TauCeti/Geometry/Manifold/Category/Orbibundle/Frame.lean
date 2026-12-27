@@ -94,30 +94,23 @@ private def frames : C ⥤ Type _ where
   map_id x := by ext f w; simp
   map_comp a b := by ext f w; simp
 
-/-- The frame bundle is the total space of the functor of frames. -/
-private def framesEquiv : FrameBundle 𝕜 m F V ≃ Σ x, (frames ρ m).obj x where
-  toFun v := ⟨v.proj, v.frameEquiv⟩
-  invFun f := FrameBundle.mk f.1 f.2
-  left_inv := mk_frameEquiv
-  right_inv f := Sigma.ext rfl (heq_of_eq (frameEquiv_mk f.1 f.2))
-
 /-- The **frame action** of an orbibundle over a groupoid: an arrow `a : x ⟶ y` sends a frame
 `f : 𝕜ᵐ ≃ V x` at its source to the frame `a • f : 𝕜ᵐ ≃ V y` at its target, `f` followed by the
 action of `a` on fibres. -/
 @[instance_reducible]
 def frameAction : GroupoidAction C (proj : FrameBundle 𝕜 m F V → C) :=
   -- The action of the functor of frames on its total space, transported to the frame bundle.
-  ofEquiv (p := Sigma.fst) (framesEquiv ρ m) fun _ ↦ rfl
+  ofEquiv (p := Sigma.fst) (X := Σ x, (frames ρ m).obj x) equivSigma fun _ ↦ rfl
 
 /-- **The frame action.** An arrow `a` sends a frame `v` at its source to the frame given by the
 isomorphism underlying `v` followed by the action of `a`. -/
 theorem frameAction_act (a : Quiver.Total C) (v : FrameBundle 𝕜 m F V) (h : a.left = v.proj) :
     (ρ.frameAction m).act a v h =
       FrameBundle.mk a.right (v.frameEquiv.trans (ρ.actEquiv (Quiver.homOfEq a.hom h rfl))) :=
-  -- The inverse of `framesEquiv` is `FrameBundle.mk`, and `frames` sends an arrow to
+  -- The inverse of `equivSigma` is `FrameBundle.mk`, and `frames` sends an arrow to
   -- postcomposition with its action.
-  (act_ofEquiv (framesEquiv ρ m) (fun _ ↦ rfl) a v h).trans
-    (congrArg (framesEquiv ρ m).symm (act_sigma (frames ρ m) a _ _))
+  (act_ofEquiv (X := Σ x, (frames ρ m).obj x) equivSigma (fun _ ↦ rfl) a v h).trans
+    (congrArg equivSigma.symm (act_sigma (frames ρ m) a _ _))
 
 /-- An arrow `a : x ⟶ y` sends the frame given by `f : 𝕜ᵐ ≃ V x` to the frame given by `f`
 followed by the action of `a`. -/
