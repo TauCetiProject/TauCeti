@@ -32,10 +32,11 @@ network:
   `y` and `f` of finite energy, `(f(x) - f(y))^2 ≤ R(x, y) E(f)`, because
   `(f - f(y)) / (f(x) - f(y))` is admissible and has energy `E(f) / (f(x) - f(y))^2`.
 
-The reverse inequality to `resistance_le_ofReal_effResistance`, which makes the effective
-resistances of the level networks independent of the level, needs the harmonic extension of the
-minimiser of Dirichlet's principle from `V_m` to every level, so that its energy stays equal to
-the effective conductance.
+The bound `resistance_le_ofReal_effResistance` is an equality at every level containing both
+vertices, as proved by `TauCeti.SierpinskiGasket.resistance_eq_effResistance` in
+`TauCeti.Analysis.SierpinskiGasket.Metric`. For the reverse inequality, the proof uses
+`isLeast_energyLimit` from `TauCeti.Analysis.SierpinskiGasket.Energy.Trace` to extend the
+level network's Dirichlet minimiser while preserving its energy.
 
 The file also computes the effective resistance between two corners of the level-`0` network. That
 network is the triangle on the corners `p₀, p₁, p₂` with unit conductances, the complete graph on
@@ -60,6 +61,8 @@ effective resistances from the least energy of an extension, and
 
 * `TauCeti.SierpinskiGasket.resistance_le_ofReal_effResistance`: `R(x, y)` is at most the
   effective resistance of the level-`m` network for `x, y ∈ V_m`.
+* `TauCeti.SierpinskiGasket.resistance_lt_top_iff`: for distinct points, resistance is finite
+  exactly when both points belong to `V_*`.
 * `TauCeti.SierpinskiGasket.ofReal_sq_sub_le_resistance_mul_energyLimit`: the resistance
   estimate `(f(x) - f(y))^2 ≤ R(x, y) E(f)`.
 * `TauCeti.SierpinskiGasket.effResistance_levelNetwork_zero_corner`: the effective resistance
@@ -145,6 +148,21 @@ theorem resistance_lt_top {x y : Plane} (hx : x ∈ vertexSet) (hy : y ∈ verte
   obtain ⟨l, hl⟩ := mem_vertexSet.1 hy
   exact (resistance_le_ofReal_effResistance (monotone_vertices (le_max_left k l) hk)
     (monotone_vertices (le_max_right k l) hl)).trans_lt ENNReal.ofReal_lt_top
+
+/-- Away from the diagonal, resistance is finite precisely for pairs of vertices. -/
+theorem resistance_lt_top_iff {x y : Plane} (hxy : x ≠ y) :
+    resistance x y < ⊤ ↔ x ∈ vertexSet ∧ y ∈ vertexSet := by
+  have key {a b : Plane} (hab : a ≠ b) (h : resistance a b < ⊤) : a ∈ vertexSet := by
+    by_contra ha
+    have hz : energyLimit (Pi.single a 1) = 0 := by
+      rw [← energyLimit_zero]
+      exact energyLimit_congr fun z hz ↦ Pi.single_eq_of_ne (ne_of_mem_of_not_mem hz ha) _
+    have hle := inv_energyLimit_le_resistance (x := a) (y := b) (f := Pi.single a 1)
+      (by simp) (Pi.single_eq_of_ne hab.symm _)
+    rw [hz, ENNReal.inv_zero] at hle
+    exact h.not_ge hle
+  exact ⟨fun h ↦ ⟨key hxy h, key hxy.symm (resistance_comm x y ▸ h)⟩,
+    fun h ↦ resistance_lt_top h.1 h.2⟩
 
 /-- **The resistance estimate.** For two vertices `x`, `y` and a function `f` of finite energy,
 `(f(x) - f(y))^2 ≤ R(x, y) E(f)`. -/

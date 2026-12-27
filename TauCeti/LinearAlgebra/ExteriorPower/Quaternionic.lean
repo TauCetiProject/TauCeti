@@ -31,6 +31,13 @@ on `⋀²U` is skew-Hermitian (`LinearMap.IsSymm.smul_apply_eq_neg_star`) and sa
 nondegenerate when `i` is not a zero divisor and the volume is a unit, because the Gram form `h` is
 then nondegenerate (`LinearMap.IsSymm.separatingLeft_sesqExteriorPower`).
 
+When `F` is a field and `J` and the discriminant of `E` are nonzero, `⋀²U`, free of rank six over
+`E`, is free of rank three over `B`. Here `E` may be a field or split.
+
+Replacing `vol` by `vol'` with `vol = σ(z) vol'` replaces `L` by `σ(z) L` and `J` by `N(z) J`. The
+resulting structure over `ℍ[F,a,b,N(z) J]` is carried to the one over `ℍ[F,a,b,J]` by
+`TauCeti.QuaternionAlgebra.normMulEquiv`, which sends `j` to `z j`.
+
 This is the quaternionic skew-Hermitian space of Ichino–Prasanna, (5.6). The exterior square of a
 unitary similitude `g` of `U` with multiplier `ν` acts on it `B`-linearly when `det g = ν ^ 2`,
 since it then commutes with `L` (`LinearMap.IsExteriorStar.map_similitude_of_det_eq`).
@@ -44,6 +51,13 @@ since it then commutes with `L` (`LinearMap.IsExteriorStar.map_similitude_of_det
   `LinearMap.IsSymm.skewHermitianForm_exteriorStar_swap`: the form on `⋀²U` is
   `B`-skew-Hermitian.
 * `LinearMap.IsSymm.forall_skewHermitianForm_exteriorStar_eq_zero_iff`: it is nondegenerate.
+* `LinearMap.IsSymm.nonempty_basis_rightModule_exteriorStar`: `⋀²U` is a free right `B`-module of
+  rank three.
+* `LinearMap.algebraMap_norm_mul_eq_sesqVolume`,
+  `LinearMap.IsSymm.rightAction_exteriorStar_normMulEquiv`,
+  `LinearMap.normMulEquiv_skewHermitianForm_exteriorStar`: rescaling the trivialisation by a unit
+  of `E` changes the volume by its norm and gives the same quaternionic structure, transported
+  along `normMulEquiv`.
 
 ## References
 
@@ -78,6 +92,58 @@ theorem IsSymm.exteriorStar_exteriorStar_eq_algebraMap_smul (hH : H.IsSymm)
       algebraMap F (QuadraticAlgebra F a b) J • x := by
   rw [hH.exteriorStar_exteriorStar starRingEnd_self_apply vol hkk hkk, hJ]
   norm_num
+
+section Rescale
+
+variable {vol' : ⋀[QuadraticAlgebra F a b]^(finrank (QuadraticAlgebra F a b) U) U
+    ≃ₗ[QuadraticAlgebra F a b] QuadraticAlgebra F a b}
+  (z : (QuadraticAlgebra F a b)ˣ)
+
+omit [Module.Finite (QuadraticAlgebra F a b) U] [Module.Free (QuadraticAlgebra F a b) U] in
+/-- **The volume under rescaling of the trivialisation**: if `vol = σ(z) vol'` for a unit `z` and
+the volume of `H` for `vol` is `J ∈ F`, then its volume for `vol'` is `N(z) J`. -/
+theorem algebraMap_norm_mul_eq_sesqVolume
+    (hvol : ∀ w, vol w = star (z : QuadraticAlgebra F a b) * vol' w)
+    (hJ : algebraMap F (QuadraticAlgebra F a b) J = H.sesqVolume vol) :
+    algebraMap F (QuadraticAlgebra F a b) ((z : QuadraticAlgebra F a b).norm * J) =
+      H.sesqVolume vol' := by
+  rw [← H.mul_sesqVolume_of_apply_eq_mul hvol, map_mul, hJ,
+    QuadraticAlgebra.algebraMap_norm_eq_mul_star, starRingEnd_apply, star_star]
+
+/-- **Rescaling the trivialisation, for the action**: if `vol = σ(z) vol'` for a unit `z`, then
+the exterior operator of `vol'` is `σ(z) L`, and the right action of `ℍ[F,a,b,N(z) J]` on `⋀²U`
+through it is the right action of `ℍ[F,a,b,J]` through `L`, composed with
+`TauCeti.QuaternionAlgebra.normMulEquiv`, which sends `j` to `z j`. -/
+theorem IsSymm.rightAction_exteriorStar_normMulEquiv (hH : H.IsSymm)
+    (hkk : 2 + 2 = finrank (QuadraticAlgebra F a b) U)
+    (hJ : algebraMap F (QuadraticAlgebra F a b) J = H.sesqVolume vol)
+    (hvol : ∀ w, vol w = star (z : QuadraticAlgebra F a b) * vol' w)
+    (y : ℍ[F,a,b,(z : QuadraticAlgebra F a b).norm * J]) (x : ⋀[QuadraticAlgebra F a b]^2 U) :
+    rightAction (H.exteriorStar vol hkk) (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk hJ)
+        (op (normMulEquiv a b J z y)) x =
+      rightAction (H.exteriorStar vol' hkk)
+        (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk
+          (algebraMap_norm_mul_eq_sesqVolume z hvol hJ)) (op y) x :=
+  rightAction_normMulEquiv _ z _
+    (fun x ↦ by rw [← H.smul_exteriorStar_of_apply_eq_mul hkk hvol, LinearMap.smul_apply]) y x
+
+/-- **Rescaling the trivialisation, for the form**: if `vol = σ(z) vol'` for a unit `z`, then
+`TauCeti.QuaternionAlgebra.normMulEquiv` carries the `ℍ[F,a,b,N(z) J]`-valued form on `⋀²U`
+built from the exterior operator of `vol'` to the `ℍ[F,a,b,J]`-valued form built from that of
+`vol`. With `LinearMap.IsSymm.rightAction_exteriorStar_normMulEquiv`, the identity of `⋀²U` is an
+isometry between the two quaternionic structures, transported along `normMulEquiv`. -/
+theorem normMulEquiv_skewHermitianForm_exteriorStar [Invertible J]
+    [Invertible ((z : QuadraticAlgebra F a b).norm * J)]
+    (hkk : 2 + 2 = finrank (QuadraticAlgebra F a b) U)
+    (hvol : ∀ w, vol w = star (z : QuadraticAlgebra F a b) * vol' w) (i : QuadraticAlgebra F a b)
+    (x y : ⋀[QuadraticAlgebra F a b]^2 U) :
+    normMulEquiv a b J z (skewHermitianForm ((z : QuadraticAlgebra F a b).norm * J)
+        (H.exteriorStar vol' hkk) (i • H.sesqExteriorPower 2) x y) =
+      skewHermitianForm J (H.exteriorStar vol hkk) (i • H.sesqExteriorPower 2) x y :=
+  normMulEquiv_skewHermitianForm z
+    (fun x ↦ by rw [← H.smul_exteriorStar_of_apply_eq_mul hkk hvol, LinearMap.smul_apply]) x y
+
+end Rescale
 
 /-- The first skew-pairing identity on `⋀²`: `b (L x) y = b (L y) x` for `b = i • h`. -/
 private theorem IsSymm.smul_sesqExteriorPower_two_exteriorStar_apply_comm (hH : H.IsSymm)
@@ -145,5 +211,25 @@ theorem IsSymm.forall_skewHermitianForm_exteriorStar_eq_zero_iff (hH : H.IsSymm)
   refine hH.separatingLeft_sesqExteriorPower starRingEnd_self_apply vol hvol x fun y ↦ ?_
   exact (mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hi.1).1
     (by simpa only [LinearMap.smul_apply, smul_eq_mul] using hx y)
+
+/-- **`⋀²U` is free of rank three over the quaternion algebra**: if `E = QuadraticAlgebra K a b`
+over a field `K` has nonzero discriminant and the volume `J ∈ K` of the Hermitian form `H` on `U` is
+nonzero, then `⋀²U`, of rank six over `E`, is a free right `ℍ[K,a,b,J]`-module of rank three for the
+action in which `j` acts by the exterior operator. The algebra `E` may be a field or split. -/
+theorem IsSymm.nonempty_basis_rightModule_exteriorStar {K : Type*} [Field K] {a b J : K}
+    {U : Type*} [AddCommGroup U] [Module (QuadraticAlgebra K a b) U]
+    [Module.Finite (QuadraticAlgebra K a b) U] [Module.Free (QuadraticAlgebra K a b) U]
+    {H : U →ₛₗ[starRingEnd (QuadraticAlgebra K a b)] U →ₗ[QuadraticAlgebra K a b]
+      QuadraticAlgebra K a b}
+    {vol : ⋀[QuadraticAlgebra K a b]^(finrank (QuadraticAlgebra K a b) U) U
+      ≃ₗ[QuadraticAlgebra K a b] QuadraticAlgebra K a b}
+    (hd : QuadraticAlgebra.discr a b ≠ 0) (hH : H.IsSymm)
+    (hkk : 2 + 2 = finrank (QuadraticAlgebra K a b) U)
+    (hJ : algebraMap K (QuadraticAlgebra K a b) J = H.sesqVolume vol) (hJ0 : J ≠ 0) :
+    letI := rightModule (H.exteriorStar vol hkk)
+      (hH.exteriorStar_exteriorStar_eq_algebraMap_smul hkk hJ)
+    Nonempty (Basis (Fin 3) ℍ[K,a,b,J]ᵐᵒᵖ (⋀[QuadraticAlgebra K a b]^2 U)) :=
+  nonempty_basis_rightModule (mul_ne_zero hJ0 hd) _ _
+    (by rw [exteriorPower.finrank_eq, ← hkk]; rfl)
 
 end LinearMap

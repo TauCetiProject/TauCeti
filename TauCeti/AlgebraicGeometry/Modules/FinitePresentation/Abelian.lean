@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
@@ -13,12 +14,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.Algebra.Module.FinitePresentation
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 
 /-!
 # Finite presentation and ambient closure properties
@@ -36,17 +34,17 @@ finitely presented modules satisfying two-out-of-three in short exact sequences,
 the kernel and the cokernel of a morphism, holds for its source exactly when it holds for its
 target (`Scheme.Modules.Hom.iff_of_kernel_of_cokernel`).
 
-On any scheme, finitely presented sheaves are closed under extensions
-(`Scheme.Modules.isClosedUnderExtensions_isFinitePresentation`): on `Spec R` the global sections of
-an extension of finitely presented sheaves are an extension of finitely presented modules, since
-`H¹` of a quasi-coherent sheaf on an affine scheme vanishes. On a locally Noetherian scheme,
-coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`-modules. These closure
+On any scheme, finitely presented sheaves are closed under cokernels and extensions, as over any
+sheaf of commutative rings (`TauCeti.SheafOfModules.isClosedUnderCokernels_isFinitePresentation`,
+`TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentation`). On a locally Noetherian
+scheme, coherent sheaves therefore form a weak Serre subcategory of all `𝒪_X`-modules. These closure
 properties are recorded for `Scheme.Modules.isFinitePresentation`, finite presentation as a
 property of objects of `X.Modules`, for use in the derived category of `𝒪_X`-modules.
 
-The public import `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation` supplies
-cokernel closure and, transitively through `Modules.Biprod`, zero and finite-product closure
-on every scheme. Together with kernel closure on locally Noetherian schemes, the public imports
+The public import `TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation` supplies cokernel
+and extension closure, and `TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation`,
+transitively through `Modules.Biprod`, zero and finite-product closure on every scheme. Together
+with kernel closure on locally Noetherian schemes, the public imports
 `TauCeti.CategoryTheory.ObjectProperty.Kernels` and `Mathlib.CategoryTheory.Abelian.Subcategory`
 supply the generic instances for an abelian full subcategory whose inclusion preserves finite
 limits and finite colimits.
@@ -92,61 +90,12 @@ instance isClosedUnderKernels_isFinitePresentation (X : Scheme.{u}) [IsLocallyNo
     exact (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
       (limit.isoLimitCone ⟨k, hk⟩) (isFinitePresentation_kernel f)
 
-/-- On `Spec R`, an extension of finitely presented modules is finitely presented: its global
-sections are an extension of finitely presented `R`-modules. -/
-private theorem isFinitePresentation_X₂_of_shortExact_spec {R : CommRingCat.{u}}
-    {S : ShortComplex (Spec R).Modules} (hS : S.ShortExact) [S.X₁.IsFinitePresentation]
-    [S.X₃.IsFinitePresentation] : S.X₂.IsFinitePresentation := by
-  have : S.X₂.IsQuasicoherent :=
-    (isQuasicoherent _).prop_X₂_of_shortExact hS inferInstance inferInstance
-  have hΓ := TauCeti.AlgebraicGeometry.shortExact_map_moduleSpecΓFunctor_of_isQuasicoherent hS
-  have : Module.FinitePresentation R (S.map moduleSpecΓFunctor).X₁ :=
-    finitePresentation_moduleSpecΓ S.X₁
-  have : Module.FinitePresentation R (S.map moduleSpecΓFunctor).X₃ :=
-    finitePresentation_moduleSpecΓ S.X₃
-  have : Module.FinitePresentation R (moduleSpecΓFunctor.obj S.X₂) :=
-    Module.FinitePresentation.of_exact hΓ.moduleCat_injective_f
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hΓ.exact)
-      hΓ.moduleCat_surjective_g
-  -- `S.X₂` is the sheaf associated with its global sections
-  have := (isQuasicoherent_iff_isIso_fromTildeΓ S.X₂).1 ‹_›
-  let e := asIso S.X₂.fromTildeΓ
-  exact (SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso e
-    (inferInstanceAs (tilde (moduleSpecΓFunctor.obj S.X₂)).IsFinitePresentation)
-
-/-- On an affine scheme, an extension of finitely presented modules is finitely presented. -/
-private theorem isFinitePresentation_X₂_of_shortExact_affine [IsAffine X]
-    {S : ShortComplex X.Modules} (hS : S.ShortExact) [S.X₁.IsFinitePresentation]
-    [S.X₃.IsFinitePresentation] : S.X₂.IsFinitePresentation := by
-  let F := restrictFunctor X.isoSpec.inv
-  have : (S.map F).X₁.IsFinitePresentation := inferInstanceAs (F.obj S.X₁).IsFinitePresentation
-  have : (S.map F).X₃.IsFinitePresentation := inferInstanceAs (F.obj S.X₃).IsFinitePresentation
-  exact (isFinitePresentation_restrict_iff_of_isIso _ X.isoSpec.inv).1
-    (isFinitePresentation_X₂_of_shortExact_spec (hS.map_of_exact F))
-
-/-- On any scheme, an extension of finitely presented modules is finitely presented: if
-`0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` is a short exact sequence of `𝒪_X`-modules with `M₁` and `M₃` finitely
-presented, then so is `M₂`. -/
-theorem isFinitePresentation_X₂_of_shortExact {S : ShortComplex X.Modules} (hS : S.ShortExact)
-    [S.X₁.IsFinitePresentation] [S.X₃.IsFinitePresentation] : S.X₂.IsFinitePresentation := by
-  -- finite presentation is checked on affine opens, and restriction to them is exact
-  refine isFinitePresentation_of_isFinitePresentation_restrict S.X₂
-    (fun U : X.affineOpens ↦ U.val) (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  let F := restrictFunctor U.val.ι
-  have : (S.map F).X₁.IsFinitePresentation := inferInstanceAs (F.obj S.X₁).IsFinitePresentation
-  have : (S.map F).X₃.IsFinitePresentation := inferInstanceAs (F.obj S.X₃).IsFinitePresentation
-  have : IsAffine U.val := U.property
-  exact isFinitePresentation_X₂_of_shortExact_affine (hS.map_of_exact F)
-
-/-- Finitely presented sheaves are closed under extensions in the category of all
-`𝒪_X`-modules, on any scheme. On a locally Noetherian scheme, coherent sheaves are therefore
-closed under extensions. -/
-instance isClosedUnderExtensions_isFinitePresentation (X : Scheme.{u}) :
-    (SheafOfModules.isFinitePresentation X.ringCatSheaf).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {_} hS h₁ h₃ := by
-    have := h₁
-    have := h₃
-    exact isFinitePresentation_X₂_of_shortExact hS
+/-- The cokernel of a morphism from a module of finite type to a finitely presented module is
+finitely presented, on every scheme. This is `SheafOfModules.isFinitePresentation_cokernel`, which
+instance search does not find on its own because `X.Modules` is not reducible. -/
+instance isFinitePresentation_cokernel {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
+    [M.IsFiniteType] [N.IsFinitePresentation] : (cokernel f).IsFinitePresentation :=
+  SheafOfModules.isFinitePresentation_cokernel (R := X.sheaf) f
 
 /-- On a locally Noetherian scheme, let `P` be a property of `𝒪_X`-modules that passes from any
 two terms of a short exact sequence of finitely presented modules to the third. If `P` holds for

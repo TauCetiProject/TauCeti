@@ -241,14 +241,8 @@ factors `1 - λ X` over the characteristic roots `λ` of `A`, counted with algeb
 multiplicity. -/
 theorem charpolyRev_eq_prod_roots_charpoly_of_splits (hA : A.charpoly.Splits) :
     A.charpolyRev = (A.charpoly.roots.map fun μ ↦ 1 - C μ * X).prod := by
-  -- `det (1 - X A)` is the reverse of `χ_A = ∏ (X - λ)`, and reversal is multiplicative.
-  rw [← reverse_charpoly, hA.eq_prod_roots_of_monic A.charpoly_monic,
-    reverse_multiset_prod_of_monic fun q hq ↦ by
-      obtain ⟨μ, -, rfl⟩ := Multiset.mem_map.1 hq
-      exact monic_X_sub_C μ,
-    Multiset.map_map, roots_multiset_prod_X_sub_C]
-  simpa using congrArg Multiset.prod (Multiset.map_congr rfl fun μ _ ↦ by
-    simpa using reverse_X_pow_sub_C 1 μ)
+  rw [← reverse_charpoly, hA.reverse_eq_C_mul_prod_roots, A.charpoly_monic.leadingCoeff, C_1,
+    one_mul]
 
 /-- **Vieta's formula for `det (1 - X A)`.** If the characteristic polynomial of `A` splits, the
 `r`-th coefficient of `det (1 - X A)` is `(-1) ^ r` times the `r`-th elementary symmetric function

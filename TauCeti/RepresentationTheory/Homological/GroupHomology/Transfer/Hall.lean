@@ -161,4 +161,15 @@ theorem coe_coresCoinvariantsEquiv (hN : Nat.Coprime (Nat.card N) N.index) {n : 
     ⇑(coresCoinvariantsEquiv N A hN h) = coresCoinvariants N A (n + 1) :=
   (rfl)
 
+/-- The inverse Hall comparison takes an inclusion-induced class to its coinvariant class. -/
+@[simp]
+theorem _root_.groupHomology.coresCoinvariantsEquiv_symm_map
+    (hN : Nat.Coprime (Nat.card N) N.index) {n : ℕ}
+    (h : ∀ x : groupHomology A (n + 1), ∃ j : ℕ, Nat.card N ^ j • x = 0)
+    (z : groupHomology (Rep.res N.subtype A) (n + 1)) :
+    (coresCoinvariantsEquiv N A hN h).symm (map N.subtype (𝟙 (Rep.res N.subtype A)) (n + 1) z) =
+      Representation.Coinvariants.mk _ z := by
+  apply (LinearEquiv.symm_apply_eq _).mpr
+  rw [coe_coresCoinvariantsEquiv, coresCoinvariants_mk]
+
 end TauCeti.groupHomology

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Quasiconvex
+public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Order.Filter.Extr
 import TauCeti.Algebra.Order.Group.EvenFunction
 import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.Analysis.Normed.Module.DiamFrontier
 
 /-!
 # Quasiconvex and quasiconcave functions
@@ -28,6 +30,10 @@ An even quasiconvex function increases along rays from the origin
 (`QuasiconvexOn.apply_zero_le_apply`).
 On a linearly ordered field, an even function that is nondecreasing on `[0, ∞)` is quasiconvex
 (`Function.Even.quasiconvexOn_univ`).
+
+A function quasiconvex on the closure of a bounded set in a nontrivial real normed space is at most
+`c` there as soon as it is at most `c` on the frontier (`QuasiconvexOn.le_of_forall_frontier_le`).
+For a convex function, apply this to `ConvexOn.quasiconvexOn`.
 
 For a codirected target, quasiconcavity forces the domain to be convex, so it fails on every
 finite set with at least two points (`Set.Nontrivial.not_quasiconcaveOn_of_finite`). The feasible
@@ -106,6 +112,24 @@ theorem QuasiconvexOn.apply_zero_le_apply {𝕜 E β : Type*} [Field 𝕜] [Line
     [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
     (hf : QuasiconvexOn 𝕜 Set.univ f) (hfe : f.Even) (x : E) : f 0 ≤ f x := by
   simpa using hf.apply_smul_le_apply_smul hfe (a := 0) (b := 1) (by simp) x
+
+/-- **The maximum principle for quasiconvex functions.** On the closure of a bounded subset of a
+nontrivial real normed space, a quasiconvex function is at most any bound of its values on the
+frontier. No continuity is assumed. -/
+theorem QuasiconvexOn.le_of_forall_frontier_le {E β : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] [LE β] {s : Set E} {f : E → β} {c : β}
+    (hf : QuasiconvexOn ℝ (closure s) f) (hs : Bornology.IsBounded s)
+    (h : ∀ z ∈ frontier s, f z ≤ c) {x : E} (hx : x ∈ closure s) : f x ≤ c := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  -- The line through `x` with direction `v` meets the frontier on both sides of `x`.
+  have key (w : E) (hw : w ≠ 0) : ∃ t : ℝ, 0 ≤ t ∧ x + t • w ∈ {y ∈ closure s | f y ≤ c} := by
+    obtain ⟨t, ht, hz⟩ := hs.closure.exists_add_smul_mem_frontier hx hw
+    have hz' := frontier_closure_subset hz
+    exact ⟨t, ht, frontier_subset_closure hz', h _ hz'⟩
+  obtain ⟨a, ha, hya⟩ := key v hv
+  obtain ⟨b, hb, hyb⟩ := key (-v) (neg_ne_zero.2 hv)
+  refine ((hf c).segment_subset hya hyb (mem_segment_iff_sameRay.2 ?_)).2
+  simpa using ((SameRay.refl v).nonneg_smul_left ha).nonneg_smul_right hb
 
 /-- The feasible maximizers of a payoff that is quasiconcave on the feasible set form a convex
 set. -/

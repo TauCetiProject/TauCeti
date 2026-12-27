@@ -56,6 +56,18 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_residueFiber [UniversallyClosed G.h
     rw [mumfordClass_fiber_eq_one_iff (G := G) b c]
     exact (mumfordClass_residueFiber_eq_one_iff (G := G) _ c).mp (ha _)
 
+/-- For a proper geometrically integral monoid scheme over a field, the condition defining
+`Pic⁰` on a test scheme is equivalent to triviality of the Mumford class on the whole family. -/
+theorem mem_rigidifiedPicardZeroSubgroup_iff_mumfordClass_eq_one {K : Type u} [Field K]
+    {A : Over (Spec (.of K))} [MonObj A] [IsProper A.hom] [GeometricallyIntegral A.hom]
+    {T : Over (Spec (.of K))} {a : RigidifiedLineBundleClass
+      (baseChangeSection A.hom η[A].left (η[A].w.trans Over.tensorUnit_hom) T)} :
+    a ∈ rigidifiedPicardZeroSubgroup A T ↔
+      mumfordClass (Over.mk (pullback.fst T.hom A.hom)) a.toLineBundleClass = 1 :=
+  ⟨fun ha ↦ mumfordClass_eq_one_of_forall_residueFiber (G := A) a.toLineBundleClass
+      (mem_rigidifiedPicardZeroSubgroup_iff_residueFiber.mp ha),
+    mem_rigidifiedPicardZeroSubgroup_of_mumfordClass_eq_one A⟩
+
 /-- The field-valued points of the translation-invariant rigidified Picard functor are the
 rigidified classes with trivial Mumford class on that field's fibre. -/
 theorem mem_rigidifiedPicardZeroSubgroup_mk_iff_of_field {k : Type u} [Field k]

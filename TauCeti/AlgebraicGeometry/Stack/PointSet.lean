@@ -21,7 +21,8 @@ spectrum. The point set identifies two such objects if their restrictions to a c
 extension are isomorphic. Transitivity uses a common overfield of the two witness fields over the
 field of the middle object. A strong transformation induces a function on point sets, and
 invertible modifications induce equal functions. A strong transformation which is fully faithful
-over the spectrum of every field is injective on point sets. For stacks this is the carrier of the
+over the spectrum of every field is injective on point sets, and one which is essentially surjective
+over the spectrum of every field is surjective. For stacks this is the carrier of the
 underlying topological space.
 
 For a fixed field `k`, sending the isomorphism class of an object over `Spec k` to the point it
@@ -91,6 +92,13 @@ theorem extend_K (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+*
 theorem extend_obj (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
     HEq (x.extend f).obj (x.restrict f) :=
   (HEq.rfl)
+
+/-- The pullback of `x` to an extension `L` of its field of definition, regarded as a field-valued
+object, is `x.extend f`. -/
+@[simp]
+theorem mk_restrict (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    (⟨L, x.restrict f⟩ : X.FieldValuedObject) = x.extend f :=
+  (rfl)
 
 /-- Restricting along the identity field homomorphism gives back the original object. -/
 def restrictIdIso (x : X.FieldValuedObject) : x.restrict (RingHom.id x.K) ≅ x.obj := by
@@ -225,6 +233,23 @@ theorem pointSetMap_toPoint (f : X ⟶ Y) (x : X.FieldValuedObject) :
   unfold pointSetMap
   rfl
 
+/-- If the images of field-valued objects `x` of `X` and `y` of `Y` under `f : X ⟶ Z` and
+`g : Y ⟶ Z` represent the same point of `Z`, then the images of the pullbacks of `x` and `y` to some
+common field extension `Ω` are isomorphic. -/
+theorem exists_iso_restrict_of_pointSetMap_toPoint_eq (f : X ⟶ Z) (g : Y ⟶ Z)
+    {x : X.FieldValuedObject} {y : Y.FieldValuedObject}
+    (h : pointSetMap f x.toPoint = pointSetMap g y.toPoint) :
+    ∃ (Ω : Type u) (_ : Field Ω) (i : x.K →+* Ω) (j : y.K →+* Ω),
+      Nonempty ((f.app (.mk (op (Spec (.of Ω))))).toFunctor.obj (x.restrict i) ≅
+        (g.app (.mk (op (Spec (.of Ω))))).toFunctor.obj (y.restrict j)) := by
+  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
+    FieldValuedObject.related_iff] at h
+  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := h
+  -- Pulling back commutes with `f` and `g` up to isomorphism.
+  exact ⟨Ω, inferInstance, i, j,
+    ⟨f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
+      (g.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm⟩⟩
+
 /-- A strong transformation which is fully faithful over the spectrum of every field is injective
 on point sets: if the images of two field-valued objects become isomorphic over a common field
 extension `L`, then so do the objects themselves (Stacks, Lemma 100.8.5). -/
@@ -235,16 +260,13 @@ theorem pointSetMap_injective (f : X ⟶ Y)
   intro p q hpq
   induction p using pointSetInductionOn with | _ x =>
   induction q using pointSetInductionOn with | _ y =>
-  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hpq
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hpq
+  obtain ⟨L, _, i, j, ⟨e⟩⟩ := exists_iso_restrict_of_pointSetMap_toPoint_eq f f hpq
   have := (hf L).1
   have := (hf L).2
-  -- Pulling back commutes with `f` up to isomorphism, so `e` compares the images of the two
-  -- pulled-back objects, and the fully faithful component of `f` over `Spec L` lifts it.
-  refine FieldValuedObject.toPoint_eq_iff.2 <| FieldValuedObject.related_iff.2 ⟨L, inferInstance,
-    i, j, ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso ?_⟩⟩
-  exact f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
-    (f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm
+  -- `e` compares the images of the two pulled-back objects, and the fully faithful component of `f`
+  -- over `Spec L` lifts it.
+  exact FieldValuedObject.toPoint_eq_iff.2 <| FieldValuedObject.related_iff.2 ⟨L, inferInstance,
+    i, j, ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso e⟩⟩
 
 /-- The identity transformation induces the identity function on point sets. -/
 @[simp]
@@ -353,6 +375,26 @@ theorem toPoint_mem_range_pointSetMap_of_essImage (f : X ⟶ Y) (y : Y.FieldValu
   refine ⟨X.pointOfObject y.K (X.moduliClass x), ?_⟩
   rw [pointSetMap_pointOfObject, StrongTrans.moduliFunctorMap_app_moduliClass,
     Y.moduliClass_eq_iff.mpr ⟨e⟩, pointOfObject_moduliClass]
+
+/-- Isomorphic objects over the spectrum of a field represent the same point. -/
+theorem FieldValuedObject.toPoint_eq_of_iso {K : Type u} [Field K]
+    {x y : X.obj (.mk (op (Spec (.of K))))} (e : x ≅ y) :
+    toPoint (X := X) ⟨K, x⟩ = toPoint ⟨K, y⟩ := by
+  rw [← pointOfObject_moduliClass, X.moduliClass_eq_iff.2 ⟨e⟩, pointOfObject_moduliClass]
+
+/-- A morphism which is essentially surjective over the spectrum of every field is surjective on
+points. -/
+theorem pointSetMap_surjective_of_essSurj {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+    (hf : ∀ (K : Type u) [Field K], (f.app (.mk (op (Spec (.of K))))).toFunctor.EssSurj) :
+    Function.Surjective (pointSetMap f) := fun p ↦ by
+  induction p using pointSetInductionOn with | _ y =>
+  exact toPoint_mem_range_pointSetMap_of_essImage f y ((hf y.K).mem_essImage y.obj)
+
+/-- A morphism whose components are equivalences is bijective on points. -/
+theorem pointSetMap_bijective_of_isEquivalence {Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : Function.Bijective (pointSetMap f) :=
+  ⟨pointSetMap_injective f fun _ _ ↦ ⟨inferInstance, inferInstance⟩,
+    pointSetMap_surjective_of_essSurj f fun _ _ ↦ inferInstance⟩
 
 /-- **The image.** A point of `X` is the image of an isomorphism class of objects over `Spec k`
 exactly when it has a field-valued representative whose field of definition is isomorphic to
