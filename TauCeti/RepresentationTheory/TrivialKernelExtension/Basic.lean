@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Extensions of a representation by a module with trivial action
@@ -386,6 +387,16 @@ lemma ρ_apply_eq (g : G) (v : E.left) :
   obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
   rw [ρ_prodEquiv, toKer_prodEquiv]
   simp
+
+/-- If `g` acts trivially on `V ⧸ J V`, the values of the cocycle at `g` lie in `J T`. -/
+lemma cocycle_mem_smul_top (J : Ideal k) {g : G}
+    (hg : ∀ v, E.left.ρ g v - v ∈ (J • ⊤ : Submodule k E.left.V)) (m : M.V) :
+    E.cocycle g m ∈ (J • ⊤ : Submodule k (ker E.toTrivialKernelExtension)) := by
+  have h : E.toKer (E.left.ρ g (E.s m) - E.s m) = E.cocycle g m := by
+    ext
+    simp [Rep.hom_comm_apply]
+  rw [← h]
+  exact Submodule.smul_top_le_comap_smul_top J E.toKer (hg (E.s m))
 
 end Cocycle
 

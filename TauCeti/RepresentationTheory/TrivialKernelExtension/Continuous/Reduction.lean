@@ -82,7 +82,7 @@ variable {R : Type u} {Γ : Type v} [CommRing R] [Group Γ] [TopologicalSpace Γ
 
 /-- Every element of the completed homology is approximated by an element `y` of `H₁(Γ, H; M)`, at
 a given level and with respect to the values of the classifying map modulo `Iⁿ T`. -/
-lemma exists_cocycleLift_sub_mem (E : ContinuousSectionedExtension I H M)
+private lemma exists_cocycleLift_sub_mem (E : ContinuousSectionedExtension I H M)
     (x : CompletedRelativeBarH1 I H M) (U : OpenNormalSubgroup Γ) (n : ℕ) :
     ∃ y : RelativeBarH1 H M,
       RelativeBarH1.toLevel (I ^ n) U.toSubgroup H M y = CompletedRelativeBarH1.proj I H M U n x ∧

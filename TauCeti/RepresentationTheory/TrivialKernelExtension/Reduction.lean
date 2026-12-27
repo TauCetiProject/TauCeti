@@ -104,8 +104,7 @@ lemma le_comap (h : IsReduction J E E' f u v) : H ≤ H'.comap f :=
 
 lemma apply_eq_zero_iff (h : IsReduction J E E' f u v) {x : E.left.V} :
     v.hom x = 0 ↔ x ∈ (J • ⊤ : Submodule R E.left.V) := by
-  rw [← h.ker_eq]
-  exact LinearMap.mem_ker.symm
+  rw [← h.ker_eq, LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply]
 
 /-- The map of coefficients of a reduction is surjective. -/
 lemma coeff_surjective (h : IsReduction J E E' f u v) : Function.Surjective u.hom := fun m ↦ by
@@ -114,15 +113,14 @@ lemma coeff_surjective (h : IsReduction J E E' f u v) : Function.Surjective u.ho
 
 /-- The kernel of the map of coefficients of a reduction is `J M`. -/
 lemma ker_coeff (h : IsReduction J E E' f u v) : u.hom.toLinearMap.ker = J • ⊤ := by
-  refine le_antisymm (fun m hm ↦ ?_) (fun m hm ↦ ?_)
+  ext m
+  rw [LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply]
+  refine ⟨fun hm ↦ ?_, fun hm ↦ ?_⟩
   · have hs : E.s m ∈ (J • ⊤ : Submodule R E.left.V) := by
-      rw [← h.apply_eq_zero_iff, h.apply_s]
-      exact (congrArg E'.s (LinearMap.mem_ker.1 hm)).trans (map_zero _)
+      rw [← h.apply_eq_zero_iff, h.apply_s, hm, map_zero]
     simpa using Submodule.smul_top_le_comap_smul_top J E.hom.hom.toLinearMap hs
   · have hs := h.apply_eq_zero_iff.2 (Submodule.smul_top_le_comap_smul_top J E.s hm)
-    have := h.hom_apply (E.s m)
-    rw [hs, hom_s_apply, map_zero] at this
-    exact this.symm
+    rw [← E.hom_s_apply m, ← h.hom_apply, hs, map_zero]
 
 /-- The map `T → T'` of kernels of a reduction. It is surjective (`kerMap_surjective`), and its
 kernel is `J T` (`ker_kerMap`). -/
@@ -130,7 +128,7 @@ def kerMap (h : IsReduction J E E' f u v) :
     ker E.toTrivialKernelExtension →ₗ[R] ker E'.toTrivialKernelExtension :=
   v.hom.toLinearMap.restrict fun x hx ↦ by
     rw [mem_ker] at hx ⊢
-    exact (h.hom_apply x).trans ((congrArg u.hom hx).trans (map_zero _))
+    rw [Representation.IntertwiningMap.toLinearMap_apply, h.hom_apply, hx, map_zero]
 
 @[simp]
 lemma coe_kerMap_apply (h : IsReduction J E E' f u v) (t : ker E.toTrivialKernelExtension) :
@@ -179,9 +177,17 @@ lemma kerEquiv_mk (h : IsReduction J E E' f u v) (t : ker E.toTrivialKernelExten
     h.kerEquiv (Submodule.Quotient.mk t) = h.kerMap t := (rfl)
 
 /-- The classifying map of a reduction of `E` is the reduction of the classifying map of `E`. -/
+@[simp]
 lemma kerMap_comp_cocycleLift (h : IsReduction J E E' f u v) :
     h.kerMap ∘ₗ E.cocycleLift = E'.cocycleLift ∘ₗ RelativeBarH1.map f h.le_comap u :=
   RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ by simp
+
+/-- The map of kernels of a reduction carries the classifying map of `E` to that of `E'`, on
+elements. -/
+@[simp]
+lemma kerMap_cocycleLift (h : IsReduction J E E' f u v) (y : RelativeBarH1 H M) :
+    h.kerMap (E.cocycleLift y) = E'.cocycleLift (RelativeBarH1.map f h.le_comap u y) :=
+  LinearMap.congr_fun h.kerMap_comp_cocycleLift y
 
 /-- **Universality of a reduction in terms of the original extension.** The classifying map of a
 reduction of `E` modulo `J`, over the quotient `G` of `Γ` by `N = ker f`, is bijective if and only
@@ -192,8 +198,6 @@ theorem cocycleLift_bijective_iff (h : IsReduction J E E' f u v) :
       ∀ y, E.cocycleLift y ∈ (J • ⊤ : Submodule R (ker E.toTrivialKernelExtension)) →
         RelativeBarH1.toLevel J f.ker H M y = 0 := by
   have hmap := RelativeBarH1.map_surjective h.le_comap h.group_surjective h.coeff_surjective
-  have hcomp (y : RelativeBarH1 H M) : E'.cocycleLift (RelativeBarH1.map f h.le_comap u y) =
-      h.kerMap (E.cocycleLift y) := (LinearMap.congr_fun h.kerMap_comp_cocycleLift y).symm
   refine and_comm.trans (and_congr ?_ ?_)
   · rw [← h.ker_kerMap, ← LinearMap.map_eq_top_iff (LinearMap.range_eq_top.2 h.kerMap_surjective),
       ← LinearMap.range_comp, h.kerMap_comp_cocycleLift,
@@ -201,8 +205,8 @@ theorem cocycleLift_bijective_iff (h : IsReduction J E E' f u v) :
       LinearMap.range_eq_top]
   · rw [injective_iff_map_eq_zero, hmap.forall]
     refine forall_congr' fun y ↦ ?_
-    rw [hcomp, ← LinearMap.mem_ker, h.ker_kerMap, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
-      RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge h.group_surjective
+    rw [← h.kerMap_cocycleLift, ← LinearMap.mem_ker, h.ker_kerMap, ← LinearMap.mem_ker,
+      ← LinearMap.mem_ker, RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge h.group_surjective
         h.coeff_surjective h.ker_coeff]
 
 /-- **The reductions of a universal extension are universal**: if the classifying map
@@ -251,8 +255,7 @@ private lemma ρ_sub_mem_of_hom_mem (g : Γ) {x : E.left.V}
         Submodule.mapQ_apply, E.left.ρ.quotientSMulTop_apply_mk, E.s_ρ_apply g hg])
     fun m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      rw [Rep.hom_ofHom, Submodule.mapQ_apply, E.hom.hom.quotientSMulTop_apply_mk]
-      exact congrArg _ (E.hom_s_apply m)
+      rw [Rep.hom_ofHom, Submodule.mapQ_apply, E.hom.hom.quotientSMulTop_apply_mk, E.hom_s_apply]
 
 @[simp]
 lemma reduction_left : (E.reduction J).left = Rep.of (E.left.ρ.quotientSMulTop J) := (rfl)
@@ -270,12 +273,15 @@ lemma isReduction_reduction :
       (Rep.ofHom (E.left.ρ.quotientSMulTopMkQ J)) where
   group_surjective := Function.surjective_id
   map_eq := H.map_id
-  hom_apply x := DFunLike.congr_fun (E.hom.hom.quotientSMulTop_comp_quotientSMulTopMkQ J) x
+  -- The target of the reduction map of `V`, written `Rep.res (.id Γ) (E.reduction J).left`, is
+  -- `Rep.of (E.left.ρ.quotientSMulTop J)` by unfolding `reduction`, which is exposed for this
+  -- purpose. So `rw` cannot apply `Rep.hom_ofHom` to this map, and the last steps use `exact`.
+  hom_apply x := by
+    rw [reduction_hom]
+    exact DFunLike.congr_fun (E.hom.hom.quotientSMulTop_comp_quotientSMulTopMkQ J) x
   apply_s m := by
-    refine (E.left.ρ.quotientSMulTopMkQ_apply J (E.s m)).trans ?_
-    refine Eq.trans ?_ (congrArg (E.reduction J).s (M.ρ.quotientSMulTopMkQ_apply J m)).symm
-    rw [reduction_s]
-    exact (Submodule.mapQ_apply _ _ E.s (h := Submodule.smul_top_le_comap_smul_top J E.s) m).symm
+    rw [reduction_s, Rep.hom_ofHom, Representation.quotientSMulTopMkQ_apply]
+    exact (E.left.ρ.quotientSMulTopMkQ_apply J (E.s m)).trans (Submodule.mapQ_apply _ _ E.s m).symm
   surjective := E.left.ρ.quotientSMulTopMkQ_surjective J
   ker_eq := (congrArg LinearMap.ker (E.left.ρ.toLinearMap_quotientSMulTopMkQ J)).trans
     (Submodule.ker_mkQ _)
@@ -289,12 +295,6 @@ section Level
 variable (J : Ideal R) (N : Subgroup Γ) (E : SectionedExtension R H M)
   (hN : ∀ n ∈ N, ∀ x, E.left.ρ n x - x ∈ (J • ⊤ : Submodule R E.left.V))
 
-include hN in
-/-- If `N` acts trivially on `V ⧸ J V`, the cocycle vanishes on `N` modulo `J T`. -/
-lemma cocycle_mem_smul_top {n : Γ} (hn : n ∈ N) (m : M.V) :
-    E.cocycle n m ∈ (J • ⊤ : Submodule R (ker E.toTrivialKernelExtension)) := by
-  simpa using Submodule.smul_top_le_comap_smul_top J E.toKer (hN n hn (E.s m))
-
 variable [N.Normal]
 
 /-- The section `(M ⧸ J M)_N → (V ⧸ J V)_N` induced by that of `E`, if the normal subgroup `N` acts
@@ -304,7 +304,7 @@ def levelSection : (levelCoefficients J N M).V →ₗ[R] (levelCoefficients J N 
     (fun n hn ↦ LinearMap.ext fun m ↦ by
       have h := levelCoefficients.toLevelCoefficients_eq_zero J N <|
         sub_mem (hN n hn (E.s m)) (Submodule.smul_top_le_comap_smul_top J (Submodule.subtype _)
-          (E.cocycle_mem_smul_top J N hN hn m))
+          (E.cocycle_mem_smul_top J (hN n hn) m))
       rw [Submodule.subtype_apply, coe_cocycle_apply, sub_sub_sub_cancel_left, map_sub,
         sub_eq_zero] at h
       exact h)
@@ -333,8 +333,8 @@ section induced by that of `E`. The modules are written as the coinvariants `(V 
           Submodule.smul_top_le_comap_smul_top J E.hom.hom.toLinearMap (hN n hn (E.s m))
       rw [levelCoefficients.map_toLevelCoefficients] at hx
       have hx' : E.hom.hom x ∈ (J • ⊤ : Submodule R M.V) := by
-        rw [← levelCoefficients.ker_toLevelCoefficients hM]
-        exact hx
+        rwa [← levelCoefficients.ker_toLevelCoefficients hM, LinearMap.mem_ker,
+          Representation.IntertwiningMap.toLinearMap_apply]
       rw [levelCoefficients.ρ_toLevelCoefficients, ← sub_eq_zero, ← map_sub]
       exact levelCoefficients.toLevelCoefficients_eq_zero J N (ρ_sub_mem_of_hom_mem J E g hx'))
     (E.levelSection J N hN)
@@ -346,8 +346,7 @@ section induced by that of `E`. The modules are written as the coinvariants `(V 
         levelCoefficients.ρ_toLevelCoefficients, E.s_ρ_apply g hg])
     fun m ↦ by
       obtain ⟨m, rfl⟩ := levelCoefficients.exists_toLevelCoefficients_eq J N m
-      rw [levelSection_toLevelCoefficients, levelCoefficients.map_toLevelCoefficients]
-      exact congrArg _ (E.hom_s_apply m)
+      rw [levelSection_toLevelCoefficients, levelCoefficients.map_toLevelCoefficients, E.hom_s_apply]
 
 @[simp]
 lemma level_left : (E.level J N hN).left = levelCoefficients J N E.left := (rfl)
@@ -364,8 +363,15 @@ lemma isReduction_level :
       (toLevelCoefficients J N E.left) where
   group_surjective := QuotientGroup.mk'_surjective N
   map_eq := rfl
-  hom_apply x := levelCoefficients.map_toLevelCoefficients E.hom x
-  apply_s m := (levelSection_toLevelCoefficients J N E hN m).symm
+  -- The target of `toLevelCoefficients J N E.left` is written with `(E.level J N hN).left`, which is
+  -- `levelCoefficients J N E.left` by unfolding `level`, exposed for this purpose. So `rw` cannot
+  -- apply the lemmas on the values of `toLevelCoefficients`, and the last steps use `exact`.
+  hom_apply x := by
+    rw [level_hom]
+    exact levelCoefficients.map_toLevelCoefficients E.hom x
+  apply_s m := by
+    rw [level_s]
+    exact (levelSection_toLevelCoefficients J N E hN m).symm
   surjective := levelCoefficients.exists_toLevelCoefficients_eq J N
   ker_eq := levelCoefficients.ker_toLevelCoefficients hN
 

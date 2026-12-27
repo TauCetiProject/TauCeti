@@ -319,16 +319,21 @@ variable {f : G →* G'} {u : M ⟶ Rep.res f M'} {T : Type*} [AddCommGroup T] [
   (φ : RelativeBarH1 H M →ₗ[k] T) (hφu : ∀ g, u.hom.toLinearMap.ker ≤ (φ ∘ₗ mk H M g).ker)
   (hφf : ∀ g ∈ f.ker, φ ∘ₗ mk H M g = 0)
 
+include hφf in
+/-- The descent of `φ ∘ₗ mk H M g'` along `u`, for the chosen preimage `g'` of `f g`, sends `u m` to
+`φ ([g] ⊗ m)`. -/
+private lemma liftOfSurjective_surjInv_apply (g : G) (m : M.V) :
+    u.hom.toLinearMap.liftOfSurjective hu ⟨_, hφu (Function.surjInv hsurj (f g))⟩ (u.hom m) =
+      φ (mk H M g m) :=
+  (LinearMap.equivOfSurjective_apply (f := u.hom.toLinearMap) hu (hφu _)).trans <|
+    LinearMap.congr_fun (comp_mk_eq_of_map_eq hφf (Function.surjInv_eq hsurj _)) m
+
 /-- **Descent along a surjection of pairs with surjective coefficients**: if `f : G →* G'` and
 `u : M ⟶ Res_f M'` are surjective and `H' ≤ f(H)`, a linear map out of `H₁(G, H; M)` which kills
 the classes `[g] ⊗ m` with `m ∈ ker u` and those with `g ∈ ker f` descends to
 `H₁(G', H'; M')`. -/
 def liftOfSurjective : RelativeBarH1 H' M' →ₗ[k] T :=
-  have hα (g : G) (m : M.V) :
-      u.hom.toLinearMap.liftOfSurjective hu ⟨_, hφu (Function.surjInv hsurj (f g))⟩ (u.hom m) =
-        φ (mk H M g m) :=
-    (LinearMap.equivOfSurjective_apply (f := u.hom.toLinearMap) hu (hφu _)).trans <|
-      LinearMap.congr_fun (comp_mk_eq_of_map_eq hφf (Function.surjInv_eq hsurj _)) m
+  have hα := liftOfSurjective_surjInv_apply hsurj hu φ hφu hφf
   lift (fun g ↦ u.hom.toLinearMap.liftOfSurjective hu ⟨_, hφu (Function.surjInv hsurj g)⟩)
     (fun g g' m ↦ by
       obtain ⟨⟨g, rfl⟩, ⟨g', rfl⟩, ⟨m, rfl⟩⟩ := hsurj g, hsurj g', hu m
@@ -346,8 +351,7 @@ lemma liftOfSurjective_mk (g : G) (m : M.V) :
     liftOfSurjective hf' hsurj hu φ hφu hφf (mk H' M' (f g) (no_index (u.hom m))) =
       φ (mk H M g m) := by
   rw [liftOfSurjective, lift_mk]
-  exact (LinearMap.equivOfSurjective_apply (f := u.hom.toLinearMap) hu (hφu _)).trans <|
-    LinearMap.congr_fun (comp_mk_eq_of_map_eq hφf (Function.surjInv_eq hsurj _)) m
+  exact liftOfSurjective_surjInv_apply hsurj hu φ hφu hφf g m
 
 @[simp]
 lemma liftOfSurjective_comp_map (hf : H ≤ H'.comap f) :
@@ -379,8 +383,8 @@ theorem ker_map_of_surjective {f : G →* G'} (hf : H ≤ H'.comap f) (hf' : H' 
     rw [← K.ker_mkQ, ← h]
     exact LinearMap.ker_le_ker_comp _ _
   · rintro _ ⟨m, hm, rfl⟩
-    rw [LinearMap.mem_ker, map_mk]
-    exact (congrArg _ (LinearMap.mem_ker.1 hm)).trans (map_zero _)
+    rw [SetLike.mem_coe, LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply] at hm
+    rw [LinearMap.mem_ker, map_mk, hm, map_zero]
   · rintro _ ⟨m, rfl⟩
     rw [LinearMap.mem_ker, map_mk, MonoidHom.mem_ker.1 hg, mk_one, LinearMap.zero_apply]
 
