@@ -183,6 +183,34 @@ theorem continuous_toClassC :
   (continuous_iff S _).2 fun h ↦ by
     simpa only [toClassC_ofStage] using (AnalyticStage.toClassC S r).continuous
 
+section
+
+variable {r} {ι : Type*} {l : Filter ι} {f : ι → LocallyAnalytic p S E}
+
+/-- A family whose `C^r` norms tend to infinity has no locally analytic limit. -/
+theorem not_tendsto_of_tendsto_norm_toClassC_atTop [l.NeBot]
+    (hf : Tendsto (fun i ↦ ‖toClassC S r (f i)‖) l atTop) (g : LocallyAnalytic p S E) :
+    ¬ Tendsto f l (𝓝 g) := fun hg ↦
+  not_tendsto_nhds_of_tendsto_atTop hf ‖toClassC S r g‖
+    (((continuous_toClassC S r).tendsto g).comp hg).norm
+
+/-- A family whose `C^r` norms tend to infinity eventually leaves the image of every
+bounded subset of each fixed analytic stage. -/
+theorem eventually_notMem_image_ofStage
+    (hf : Tendsto (fun i ↦ ‖toClassC S r (f i)‖) l atTop)
+    {h : ℕ} {s : Set (AnalyticStage p h E)} (hs : Bornology.IsBounded s) :
+    ∀ᶠ i in l, f i ∉ ofStage S h '' s := by
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hs
+  obtain ⟨C, hC⟩ := AnalyticStage.exists_norm_toClassC_le p E S r
+  let A := C * (p : ℝ) ^ ((r : ℝ) * h)
+  filter_upwards [hf.eventually (eventually_gt_atTop (|A| * B))] with i hi
+  rintro ⟨c, hc, heq⟩
+  rw [← heq, toClassC_ofStage] at hi
+  exact hi.not_ge ((hC h c).trans (mul_le_mul (le_abs_self A) (hB c hc)
+    (norm_nonneg _) (abs_nonneg _)))
+
+end
+
 /-- The inclusion of the locally analytic functions into `C^r` sends the locally analytic Mahler
 term `x ↦ (x choose n) • e` to the Mahler term of class `C^r`. -/
 @[simp]

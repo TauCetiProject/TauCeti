@@ -43,27 +43,16 @@ variable {p : ℕ} [hp : Fact p.Prime] {E : Type*} [NormedAddCommGroup E]
 
 variable [IsBoundedSMul ℤ_[p] E] (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E]
   [SMulCommClass ℤ_[p] S E] in
-/-- Multiplying the coefficient by `p^n` gives uniform convergence to zero independently of
-the degrees of the Mahler terms. -/
-theorem tendsto_eval_mahlerTerm_pow_smul (e : E) (k : ℕ → ℕ) :
-    Tendsto (fun n : ℕ ↦ eval S (mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (k n))) atTop (𝓝 0) := by
+/-- Mahler terms tend uniformly to zero when their coefficients tend to zero, independently
+of their degrees. -/
+theorem tendsto_eval_mahlerTerm {ι : Type*} {l : Filter ι} {a : ι → E}
+    (ha : Tendsto a l (𝓝 0)) (k : ι → ℕ) :
+    Tendsto (fun i ↦ eval S (mahlerTerm p S (a i) (k i))) l (𝓝 0) := by
   rw [tendsto_zero_iff_norm_tendsto_zero]
-  simp only [eval_mahlerTerm, PadicInt.norm_mahlerTerm]
-  rw [← tendsto_zero_iff_norm_tendsto_zero]
-  simpa only [zero_smul] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
-    (PadicInt.norm_p_lt_one (p := p))).smul_const e
+  simpa only [eval_mahlerTerm, PadicInt.norm_mahlerTerm] using
+    tendsto_zero_iff_norm_tendsto_zero.mp ha
 
 variable (S : Type*) [SeminormedRing S] [Module S E] [IsBoundedSMul S E] [SMulCommClass ℤ_[p] S E]
-
-variable [IsBoundedSMul ℤ_[p] E] in
-private theorem not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm {a : ℕ → E} {k : ℕ → ℕ}
-    (h : Tendsto (fun n ↦ ClassC.weight p 1 (k n) * ‖a n‖) atTop atTop)
-    (f : LocallyAnalytic p S E) :
-    ¬ Tendsto (fun n ↦ mahlerTerm p S (a n) (k n)) atTop (𝓝 f) := by
-  intro hf
-  apply not_tendsto_nhds_of_tendsto_atTop h ‖toClassC S 1 f‖
-  simpa only [Function.comp_apply, toClassC_mahlerTerm, ClassC.norm_mahlerTerm] using
-    (((continuous_toClassC S 1).tendsto f).comp hf).norm
 
 section
 
@@ -93,24 +82,15 @@ analytic stage. -/
 theorem eventually_mahlerTerm_pow_smul_notMem_image_ofStage {e : E} (he : e ≠ 0)
     {h : ℕ} {s : Set (AnalyticStage p h E)} (hs : Bornology.IsBounded s) :
     ∀ᶠ n : ℕ in atTop, mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n)) ∉
-      ofStage S h '' s := by
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hs
-  obtain ⟨C, hC⟩ := AnalyticStage.exists_norm_toClassC_le p E S 1
-  simp only [NNReal.coe_one, one_mul, Real.rpow_natCast] at hC
-  let A := C * (p : ℝ) ^ h
-  filter_upwards [(tendsto_norm_toClassC_one_mahlerTerm_pow_smul (p := p) S he).eventually
-    (eventually_gt_atTop (|A| * B))] with n hn
-  rintro ⟨c, hc, heq⟩
-  rw [← heq, toClassC_ofStage] at hn
-  exact hn.not_ge ((hC h c).trans (mul_le_mul (le_abs_self A) (hB c hc)
-    (norm_nonneg _) (abs_nonneg _)))
+      ofStage S h '' s :=
+  eventually_notMem_image_ofStage S
+    (tendsto_norm_toClassC_one_mahlerTerm_pow_smul S he) hs
 
 /-- Although uniformly null, the scaled Mahler terms have no locally analytic limit. -/
 theorem not_tendsto_mahlerTerm_pow_smul {e : E} (he : e ≠ 0) (f : LocallyAnalytic p S E) :
-    ¬ Tendsto (fun n : ℕ ↦ mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n))) atTop (𝓝 f) := by
-  refine not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm S ?_ f
-  simpa only [toClassC_mahlerTerm, ClassC.norm_mahlerTerm] using
-    tendsto_norm_toClassC_one_mahlerTerm_pow_smul (p := p) S he
+    ¬ Tendsto (fun n : ℕ ↦ mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n))) atTop (𝓝 f) :=
+  not_tendsto_of_tendsto_norm_toClassC_atTop S
+    (tendsto_norm_toClassC_one_mahlerTerm_pow_smul S he) f
 
 end
 
@@ -126,14 +106,18 @@ theorem instTopologicalSpace_lt_induced_eval [IsBoundedSMul ℤ_[p] E] [Nontrivi
   obtain ⟨e, he⟩ := exists_ne (0 : E)
   have hi : IsInducing (eval (p := p) (E := E) S) := ⟨h⟩
   choose k hk using fun n : ℕ ↦ exists_nat_gt ((n : ℝ) / ‖(p : ℤ_[p]) ^ n • e‖)
-  have hdiv : Tendsto (fun n ↦ ClassC.weight p 1 (k n) * ‖(p : ℤ_[p]) ^ n • e‖) atTop atTop := by
+  have hdiv : Tendsto (fun n : ℕ ↦
+      ‖toClassC S 1 (mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (k n))‖) atTop atTop := by
+    simp only [toClassC_mahlerTerm, ClassC.norm_mahlerTerm]
     refine tendsto_atTop_mono (fun n ↦ ?_) tendsto_natCast_atTop_atTop
     have hpos := norm_pos_iff.mpr (fun h ↦ he ((hpE.pow n).right_eq_zero_of_smul h))
     refine ((div_lt_iff₀ hpos).mp ((hk n).trans ?_)).le
     rw [ClassC.weight_def, NNReal.coe_one, one_mul, Real.rpow_natCast]
     exact_mod_cast Nat.lt_base_pow_length_digits (m := k n) hp.out.one_lt
-  apply not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm S hdiv 0
+  apply not_tendsto_of_tendsto_norm_toClassC_atTop S hdiv 0
   rw [hi.tendsto_nhds_iff, map_zero]
-  exact tendsto_eval_mahlerTerm_pow_smul S e k
+  refine tendsto_eval_mahlerTerm S ?_ k
+  simpa only [zero_smul] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+    (PadicInt.norm_p_lt_one (p := p))).smul_const e
 
 end TauCeti.LocallyAnalytic
