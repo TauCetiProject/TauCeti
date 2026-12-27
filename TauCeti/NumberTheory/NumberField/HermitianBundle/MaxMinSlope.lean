@@ -164,9 +164,7 @@ theorem maxSlope_eq_normalizedSlope_of_rank_le_one (h : Ē.rank ≤ 1) :
 theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.maxSlope_eq
     {Ē : HermitianBundle.{u, v} K} {Ē' : HermitianBundle.{u, w} K}
     (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) : Ē.maxSlope = Ē'.maxSlope := by
-  have hr : Ē.rank = Ē'.rank := by
-    rw [rank_def, rank_def]
-    exact e.toLinearEquiv.finrank_eq
+  have hr : Ē.rank = Ē'.rank := e.rank_eq
   rcases eq_or_ne Ē.rank 0 with h | h
   · rw [maxSlope_of_rank_eq_zero _ h, maxSlope_of_rank_eq_zero _ (hr ▸ h)]
   -- Every submodule of `Ē'` is the image of a submodule `F` of `Ē`.
@@ -285,9 +283,7 @@ theorem minSlope_eq_normalizedSlope_of_rank_le_one (h : Ē.rank ≤ 1) :
 theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.minSlope_eq
     {Ē : HermitianBundle.{u, v} K} {Ē' : HermitianBundle.{u, w} K}
     (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) : Ē.minSlope = Ē'.minSlope := by
-  have hr : Ē.rank = Ē'.rank := by
-    rw [rank_def, rank_def]
-    exact e.toLinearEquiv.finrank_eq
+  have hr : Ē.rank = Ē'.rank := e.rank_eq
   rcases eq_or_ne Ē.rank 0 with h | h
   · rw [minSlope_of_rank_eq_zero _ h, minSlope_of_rank_eq_zero _ (hr ▸ h)]
   -- Every submodule of `Ē'` is the image of a submodule `F` of `Ē`, with the same rank and
@@ -298,12 +294,8 @@ theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.minSlope_eq
       (Submodule.map_surjective_of_surjective (f := e.toLinearEquiv.toLinearMap)
         e.toLinearEquiv.surjective).forall]
     refine forall_congr' fun F ↦ ?_
-    have hrF :
-        (Ē.ofSubmodule F).rank = (Ē'.ofSubmodule (F.map e.toLinearEquiv.toLinearMap)).rank := by
-      rw [rank_def, rank_def]
-      exact (e.submoduleMap F).toLinearEquiv.finrank_eq
     rw [normalizedDegree_def, normalizedDegree_def, normalizedDegree_def, normalizedDegree_def,
-      e.degree_eq, (e.submoduleMap F).degree_eq, hr, hrF]
+      e.degree_eq, (e.submoduleMap F).degree_eq, hr, (e.submoduleMap F).rank_eq]
   exact le_antisymm ((key _).1 le_rfl) ((key _).2 le_rfl)
 
 /-! ### The maximal destabilizing subspace -/
