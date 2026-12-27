@@ -43,6 +43,9 @@ tool with which the stochastic integral is extended from simple to predictable p
   for controls with nonnegative, nondecreasing and right-continuous paths.
 * `MeasureTheory.Measure.controlNormSq_le_of_forall_le`: its bound at a random time strictly before
   which the control and the process are bounded.
+* `MeasureTheory.Measure.lintegral_iSup_le_controlNormSq_const_mul`: a bound along almost every path
+  by `c² A_t ∫_{(⊥, t]} ‖V‖² dA` gives a maximal inequality with the squared control seminorm of `V`
+  for `c A`.
 * `ContinuousLinearMap.IsControlProcess.mono`, `add_right`, `add_const`, `const_mul`: a control
   process can be replaced by an adapted process with nondecreasing and right-continuous paths, if
   its values and the Stieltjes measures of its paths are larger.
@@ -177,6 +180,22 @@ theorem controlNormSq_const_mul {c : ℝ} (hc : 0 ≤ c) (V : ι → Ω → E) :
   rw [leftValue_const_mul hc, stieltjesMeasureOfMono_const_mul hc, Measure.restrict_smul,
     lintegral_smul_measure, smul_eq_mul]
   ring
+
+/-- If on almost every path `Y_t ≤ c² A_t ∫_{(⊥, t]} ‖V‖² dA` for all `t`, then
+`E[sup_{t < τ} Y_t]` is at most the squared control seminorm of `V` for `c A`. -/
+theorem lintegral_iSup_le_controlNormSq_const_mul {Y : ι → Ω → ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ ENNReal.ofReal c ^ 2 * ENNReal.ofReal (A t ω) *
+      ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω)) (τ : Ω → WithTop ι) :
+    ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω ∂P ≤
+      P.controlNormSq (fun t ω ↦ c * A t ω) τ V := by
+  rw [controlNormSq_const_mul hc, controlNormSq_def, ← lintegral_const_mul' _ _ (by simp)]
+  refine lintegral_mono_ae ?_
+  filter_upwards [h] with ω hω
+  refine iSup₂_le fun t ht ↦ (hω t).trans ?_
+  rw [mul_assoc]
+  gcongr
+  · exact le_leftValue ht
+  · exact fun s hs ↦ ⟨hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt ht⟩
 
 /-- The squared control seminorm is superadditive in the control, for controls with almost surely
 nonnegative, nondecreasing and right-continuous paths. -/

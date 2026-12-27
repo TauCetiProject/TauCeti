@@ -12,13 +12,13 @@ import TauCeti.Probability.Process.SimpleProcess.Stieltjes
 /-!
 # Control processes of processes with finite variation
 
-Let `X` be an adapted process with right-continuous paths of locally bounded variation, and `|X|`
-its variation process `TauCeti.variationProcess X ⊥`. This file proves that `‖B‖ |X|` is a control
-process of `X` for every continuous bilinear map `B` (`ContinuousLinearMap.IsControlProcess`), and
-so is `‖B‖ (1 + |X|)`, whose left value at a time `τ > ⊥` is at least `‖B‖`
-(`TauCeti.ofReal_le_leftValue_const_mul_one_add`). There is no integrability assumption, and the
-control process depends neither on the measure nor, apart from the adaptedness of `X`, on the
-filtration.
+Let `X` be a strongly adapted process with right-continuous paths of locally bounded variation, and
+`|X|` its variation process `TauCeti.variationProcess X ⊥`. This file proves that `‖B‖ |X|` is a
+control process of `X` for every continuous bilinear map `B`
+(`ContinuousLinearMap.IsControlProcess`), and so is `‖B‖ (1 + |X|)`, whose left value at a time
+`τ > ⊥` is at least `‖B‖` (`TauCeti.ofReal_le_leftValue_const_mul_one_add`). There is no
+integrability assumption, and the control process depends neither on the measure nor, apart from the
+strong adaptedness of `X`, on the filtration.
 
 Only the domination of the increments of `X` by those of `|X|` matters: if `A` is an adapted
 process with nonnegative, nondecreasing and right-continuous paths such that
@@ -34,7 +34,7 @@ process `V`, and not only for the elementary integrals of simple processes.
 * `MeasureTheory.Adapted.isControlProcess_of_norm_sub_le`: if the increments of `A` dominate those
   of `X`, then `‖B‖ A` is a control process of `X`.
 * `MeasureTheory.StronglyAdapted.isControlProcess_variationProcess`: `‖B‖ |X|` is a control process
-  of an adapted process `X` with finite variation.
+  of a strongly adapted process `X` with finite variation.
 * `MeasureTheory.StronglyAdapted.isControlProcess_one_add_variationProcess`: so is `‖B‖ (1 + |X|)`.
 * `TauCeti.lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le`: the control inequality of
   `‖B‖ |X|` for the pathwise Stieltjes integrals against `X`.
@@ -62,24 +62,6 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace 
   [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
 
-/-- If on almost every path `Y_t ≤ c² A_t ∫_{(⊥, t]} ‖V‖² dA` for all `t`, then
-`E[sup_{t < τ} Y_t]` is at most the squared control seminorm of `V` for `c A`. -/
-private theorem lintegral_iSup_le_controlNormSq_const_mul [ENorm E] {Y : ι → Ω → ℝ≥0∞}
-    {A : ι → Ω → ℝ} {V : ι → Ω → E} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ ENNReal.ofReal c ^ 2 * ENNReal.ofReal (A t ω) *
-      ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω)) (τ : Ω → WithTop ι) :
-    ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), Y t ω ∂P ≤
-      P.controlNormSq (fun t ω ↦ c * A t ω) τ V := by
-  rw [Measure.controlNormSq_const_mul hc, Measure.controlNormSq_def,
-    ← lintegral_const_mul' _ _ (by simp)]
-  refine lintegral_mono_ae ?_
-  filter_upwards [h] with ω hω
-  refine iSup₂_le fun t ht ↦ (hω t).trans ?_
-  rw [mul_assoc]
-  gcongr
-  · exact le_leftValue ht
-  · exact fun s hs ↦ ⟨hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt ht⟩
-
 variable [CompactIccSpace ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
@@ -98,7 +80,7 @@ theorem MeasureTheory.Adapted.isControlProcess_of_norm_sub_le {X : ι → Ω →
   monotone ω := (hA_mono ω).const_mul (norm_nonneg B)
   isRightContinuous ω := (hA_rc ω).const_smul ‖B‖
   lintegral_iSup_le V τ _ := by
-    refine lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
+    refine Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) ?_ τ
     filter_upwards [h] with ω hω t
     have h_Ioc := (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)
     have h_sq := V.eNorm_integral_apply_sub_sq_le_lintegral (X := X) (ω := ω)
@@ -117,9 +99,9 @@ namespace MeasureTheory.StronglyAdapted
 
 variable {X : ι → Ω → F}
 
-/-- **Control process of a process with finite variation.** If `X` is adapted, with right-continuous
-paths of locally bounded variation, and `|X|` is its variation process from `⊥`, then `‖B‖ |X|` is a
-control process of `X`. -/
+/-- **Control process of a process with finite variation.** If `X` is strongly adapted, with
+right-continuous paths of locally bounded variation, and `|X|` is its variation process from `⊥`,
+then `‖B‖ |X|` is a control process of `X`. -/
 theorem isControlProcess_variationProcess (hX : StronglyAdapted 𝓕 X)
     (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :
@@ -132,9 +114,9 @@ theorem isControlProcess_variationProcess (hX : StronglyAdapted 𝓕 X)
   rwa [edist_comm, edist_dist, ENNReal.ofReal_le_ofReal_iff
     (sub_nonneg.2 ((hX_bv ω).monotone_variationProcess ⊥ hst)), dist_eq_norm] at h
 
-/-- If `X` is adapted, with right-continuous paths of locally bounded variation, and `|X|` is its
-variation process from `⊥`, then `‖B‖ (1 + |X|)` is a control process of `X`. Its left value at a
-time `τ > ⊥` is at least `‖B‖`, by `TauCeti.ofReal_le_leftValue_const_mul_one_add`. -/
+/-- If `X` is strongly adapted, with right-continuous paths of locally bounded variation, and `|X|`
+is its variation process from `⊥`, then `‖B‖ (1 + |X|)` is a control process of `X`. Its left value
+at a time `τ > ⊥` is at least `‖B‖`, by `TauCeti.ofReal_le_leftValue_const_mul_one_add`. -/
 theorem isControlProcess_one_add_variationProcess (hX : StronglyAdapted 𝓕 X)
     (hX_bv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :
@@ -159,7 +141,7 @@ theorem lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le [CompleteSpace F
         ‖∫ᵛ s in Ioc ⊥ t, V s ω
           ∂[B; ((hX_bv ω).boundedVariationOn_comp_min t).stieltjesMeasure]‖ₑ ^ 2 ∂P ≤
       P.controlNormSq (fun t ω ↦ ‖B‖ * variationProcess X ⊥ t ω) τ V :=
-  lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) (ae_of_all _ fun ω t ↦ by
+  Measure.lintegral_iSup_le_controlNormSq_const_mul (norm_nonneg B) (ae_of_all _ fun ω t ↦ by
     rw [ofReal_norm]
     exact (hX_bv ω).eNorm_setIntegral_stieltjesMeasure_sq_le (hX_rc ω) _ (V · ω) B) τ
 

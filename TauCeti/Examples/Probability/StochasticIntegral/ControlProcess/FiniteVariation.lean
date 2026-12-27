@@ -11,14 +11,14 @@ public import TauCeti.Probability.StochasticIntegral.ControlProcess.FiniteVariat
 # Control processes of a drift, and in discrete time
 
 Let `X_t = t` on `ℝ≥0`, which is its own variation process, and let `B` be the multiplication of
-`ℝ`. The process `1 + t` is a control process of `X`. The larger process `2 (2 ∨ t)` is not one: it
-is constant on `[0, 2]`, so its Stieltjes measure gives no mass to `(0, 1)`, while the elementary
-integral of `1_{(0, 1]}` is `t` at the times `t < 1`. So a process above a control process need not
-be a control process, and the comparison of the Stieltjes measures cannot be removed from
-`ContinuousLinearMap.IsControlProcess.mono`.
+`ℝ`. The process `1 + t` is a control process of `X`. The larger process `2 (2 ∨ t)` is not one, for
+every nonzero measure `P`: it is constant on `[0, 2]`, so its Stieltjes measure gives no mass to
+`(0, 1)`, while the elementary integral of `1_{(0, 1]}` is `t` at the times `t < 1`. So a process
+above a control process need not be a control process, and the comparison of the Stieltjes measures
+cannot be removed from `ContinuousLinearMap.IsControlProcess.mono`.
 
-On `ℕ`, every adapted process `X` has the control process `‖B‖ (1 + ∑_{i < n} ‖X_{i+1} - X_i‖)`,
-without any assumption on its paths.
+On `ℕ`, every strongly adapted process `X` has the control process
+`‖B‖ (1 + ∑_{i < n} ‖X_{i+1} - X_i‖)`, without any assumption on its paths.
 -/
 
 public section
@@ -44,8 +44,8 @@ theorem isControlProcess_drift (𝓕 : Filtration ℝ≥0 mΩ) (P : Measure Ω) 
     (ContinuousLinearMap.mul ℝ ℝ)
   simpa only [ContinuousLinearMap.opNorm_mul, one_mul] using h
 
-/-- The process `2 (2 ∨ t)` is not a control process of the drift `X_t = t`, although it is above
-the control process `1 + t`. -/
+/-- For every nonzero measure `P`, the process `2 (2 ∨ t)` is not a control process of the drift
+`X_t = t`, although it is above the control process `1 + t`. -/
 theorem not_isControlProcess_drift [NeZero P] (𝓕 : Filtration ℝ≥0 mΩ) :
     ¬ (ContinuousLinearMap.mul ℝ ℝ).IsControlProcess (fun (t : ℝ≥0) _ ↦ (t : ℝ))
       (fun t _ ↦ 2 * max 2 (t : ℝ)) 𝓕 P := by
@@ -81,7 +81,7 @@ theorem not_isControlProcess_drift [NeZero P] (𝓕 : Filtration ℝ≥0 mΩ) :
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- On `ℕ`, every adapted process `X` has the control process
+/-- On `ℕ`, every strongly adapted process `X` has the control process
 `‖B‖ (1 + ∑_{i < n} ‖X_{i+1} - X_i‖)`. -/
 theorem isControlProcess_nat {𝓕 : Filtration ℕ mΩ} {X : ℕ → Ω → F} (hX : StronglyAdapted 𝓕 X)
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :

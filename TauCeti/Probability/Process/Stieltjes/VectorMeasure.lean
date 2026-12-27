@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.StopIndicator
@@ -13,7 +12,7 @@ public import TauCeti.Probability.Process.Variation
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
-import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Random
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
@@ -165,9 +164,7 @@ theorem restrict_Ioc_variation_stieltjesMeasure (hX : LocallyBoundedVariationOn 
       eVariationOn.congr h, hX.eVariationOn_Icc_eq_ofReal_variationProcess_sub c,
       (hX.monotone_variationProcess c).stieltjesMeasureOfMono_Ioc
         (hX.isRightContinuous_variationProcess hc c)]
-  refine ext_of_generate_finite _ (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc ι))
-    (isPiSystem_Ioc id id) ?_ (by simp [h_Ioc a t le_rfl])
-  rintro _ ⟨u, v, -, rfl⟩
+  refine Measure.ext_of_Ioc_finite _ _ (by simp [h_Ioc a t le_rfl]) fun u v _ ↦ ?_
   rw [Measure.restrict_apply measurableSet_Ioc, Measure.restrict_apply measurableSet_Ioc,
     Ioc_inter_Ioc]
   exact h_Ioc _ _ inf_le_right
@@ -184,22 +181,14 @@ theorem eNorm_setIntegral_stieltjesMeasure_sq_le [NormedSpace ℝ E] [NormedSpac
       ‖B‖ₑ ^ 2 * ENNReal.ofReal (TauCeti.variationProcess X a t ω) *
         ∫⁻ s in Ioc a t, ‖v s‖ₑ ^ 2
           ∂TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X a · ω) := by
-  set m := TauCeti.stieltjesMeasureOfMono (TauCeti.variationProcess X a · ω)
-  have h_mass : m (Ioc a t) = ENNReal.ofReal (TauCeti.variationProcess X a t ω) := by
-    simp [m, (hX.monotone_variationProcess a).stieltjesMeasureOfMono_Ioc
+  have h_restrict := hX.restrict_Ioc_variation_stieltjesMeasure hc hv a a
+  have h_mass : hv.stieltjesMeasure.variation (Ioc a t) =
+      ENNReal.ofReal (TauCeti.variationProcess X a t ω) := by
+    rw [← Measure.restrict_apply_self, h_restrict, Measure.restrict_apply_self]
+    simp [(hX.monotone_variationProcess a).stieltjesMeasureOfMono_Ioc
       (hX.isRightContinuous_variationProcess hc a)]
-  calc ‖∫ᵛ s in Ioc a t, v s ∂[B; hv.stieltjesMeasure]‖ₑ ^ 2
-      ≤ (‖B‖ₑ * ∫⁻ s in Ioc a t, ‖v s‖ₑ ∂m) ^ 2 := by
-        rw [← hX.restrict_Ioc_variation_stieltjesMeasure hc hv a a]
-        gcongr
-        exact VectorMeasure.eNorm_setIntegral_le_lintegral_eNorm
-    _ ≤ ‖B‖ₑ ^ 2 * (m (Ioc a t) * ∫⁻ s in Ioc a t, ‖v s‖ₑ ^ 2 ∂m) := by
-        rw [mul_pow]
-        gcongr
-        exact sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset
-          ((ae_restrict_mem measurableSet_Ioc).mono fun _ hs _ ↦ hs)
-          (Measure.restrict_apply_self _ _).le
-    _ = _ := by rw [h_mass, mul_assoc]
+  rw [← h_restrict, ← h_mass]
+  exact VectorMeasure.eNorm_setIntegral_sq_le _ B v _
 
 end LocallyBoundedVariationOn
 
