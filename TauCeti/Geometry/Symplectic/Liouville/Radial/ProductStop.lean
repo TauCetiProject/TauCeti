@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Normalize
+public import TauCeti.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
@@ -24,7 +24,7 @@ subspace. This includes stabilization by the two ends of a real line in the plan
 
 @[expose] public section
 
-open NormedSpace Set Topology
+open NormedSpace Set
 
 namespace TauCeti.Radial
 
@@ -39,22 +39,12 @@ def relativeSkeleton (s : Set E) : Set E := {x | x = 0 ∨ normalize x ∈ s}
 def productStop (s : Set E) (t : Set F) : Set (E × F) :=
   Metric.sphere 0 1 ∩ (relativeSkeleton s ×ˢ relativeSkeleton t)
 
-/-- The cone including its vertex is closed for a closed stop. -/
-theorem isClosed_relativeSkeleton {s : Set E} (hs : IsClosed s) :
-    IsClosed (relativeSkeleton s) := by
-  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
-  intro x hx
-  change ¬ (x = 0 ∨ normalize x ∈ s) at hx
-  obtain ⟨hne, hout⟩ := not_or.mp hx
-  have hc : ContinuousAt normalize x :=
-    (continuousAt_id.norm.inv₀ (norm_ne_zero_iff.mpr hne)).smul continuousAt_id
-  filter_upwards [isOpen_ne.mem_nhds hne, hc (hs.isOpen_compl.mem_nhds hout)] with y hy h
-  exact not_or.mpr ⟨hy, h⟩
-
 /-- Two closed stops give a closed stop on the product. -/
 theorem isClosed_productStop {s : Set E} {t : Set F} (hs : IsClosed s) (ht : IsClosed t) :
     IsClosed (productStop s t) :=
-  Metric.isClosed_sphere.inter ((isClosed_relativeSkeleton hs).prod (isClosed_relativeSkeleton ht))
+  Metric.isClosed_sphere.inter
+    ((isClosed_setOf_eq_zero_or_normalize_mem hs).prod
+      (isClosed_setOf_eq_zero_or_normalize_mem ht))
 
 /-- Positive dilations preserve membership in the relative skeleton in both directions. -/
 theorem smul_mem_relativeSkeleton_iff {r : ℝ} (hr : 0 < r) (x : E) (s : Set E) :
@@ -84,6 +74,6 @@ theorem relativeSkeleton_submodule (V : Submodule ℝ E) :
   · simp [hx, relativeSkeleton]
   simp only [relativeSkeleton, mem_ofPred_eq, hx, false_or, mem_inter_iff, Metric.mem_sphere,
     dist_zero_right, norm_normalize hx, true_and, SetLike.mem_coe]
-  exact ⟨fun h => by simpa using V.smul_mem ‖x‖ h, fun h => V.smul_mem ‖x‖⁻¹ h⟩
+  exact V.smul_mem_iff (inv_ne_zero (norm_ne_zero_iff.mpr hx))
 
 end TauCeti.Radial
