@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
+public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.RingTheory.TensorProduct.AlgEquiv
+
+import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of Hopf–Galois extensions
@@ -30,8 +34,9 @@ Galois property is stable under base change, and it descends along faithfully fl
 if `B'` is faithfully flat over `B`, then the Galois map of `A` over `B` is injective, surjective
 or bijective exactly when that of `B' ⊗[B] A` over `B'` is. Geometrically, the isomorphism
 `X × G ≅ X ×_Y X` which makes a faithfully flat `X ⟶ Y` a `G`-torsor can be checked after a
-faithfully flat base change `Y' ⟶ Y`. Over any base `Y'`, the trivial torsor `Y' × G` has
-bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijective`).
+faithfully flat base change `Y' ⟶ Y`. A point of `X` with values in `Y'` identifies `X ×_Y Y'` with
+`Y' × G` if the Galois map is bijective
+(`TauCeti.ComoduleAlgebra.isBaseChange_map_comp_coactAlgHomOver`).
 
 ## Main definitions
 
@@ -39,13 +44,13 @@ bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijecti
   `B'`-algebra homomorphism.
 * `TauCeti.ComoduleAlgebra.baseChange`: the comodule algebra structure on `B' ⊗[B] A`, selected
   explicitly as a local instance.
-* `TauCeti.ComoduleAlgebra.baseChangeSelf`: the comodule algebra `S ⊗[R] H` of the trivial torsor.
 * `TauCeti.ComoduleAlgebra.baseChangeMkHom`: the comodule morphism `a ↦ b' ⊗ a` from `A` to
   `B' ⊗[B] A`.
 * `TauCeti.ComoduleAlgebra.galoisHom`: the Galois map as a morphism of comodules.
 
 ## Main results
 
+* `TauCeti.ComoduleAlgebra.baseChangeSelf`: the base change of the regular coaction of `H`.
 * `TauCeti.ComoduleAlgebra.algebraMap_mem_coinvariants_baseChange`: `B'` acts on `B' ⊗[B] A` by
   coinvariants.
 * `TauCeti.ComoduleAlgebra.assoc_comp_galoisMap_baseChange`: the Galois map of the base change is
@@ -58,8 +63,8 @@ bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijecti
   `galoisMap_baseChange_injective_iff` and `galoisMap_baseChange_surjective_iff`.
 * `TauCeti.ComoduleAlgebra.galoisMap_bijective_iff_of_isBaseChange`: the same for every comodule
   algebra that is a base change of `A` along `B → B'`.
-* `TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijective`: for a commutative Hopf algebra
-  `H`, the trivial torsor `B' ⊗[R] H` over any `R`-algebra `B'` has bijective Galois map.
+* `TauCeti.ComoduleAlgebra.isBaseChange_map_comp_coactAlgHomOver`: if the Galois map is bijective,
+  the orbit map of a point `A → A'` over `B` exhibits `A' ⊗[R] H` as the base change of `A`.
 
 ## References
 
@@ -180,19 +185,48 @@ noncomputable abbrev baseChange (hB : ∀ b : B, algebraMap B A b ∈ coinvarian
   coact_one := map_one (baseChangeCoact B' hB)
   coact_mul := map_mul (baseChangeCoact B' hB)
 
-/-- The coordinate algebra `S ⊗[R] H` of the trivial torsor over an algebra `S`, with the coaction
-of `H` by right translation: the base change of the coaction of `H` on itself. It is not an
-instance, since `S ⊗[R] H` can carry other coactions. -/
-noncomputable abbrev baseChangeSelf (R H S : Type*) [CommSemiring R] [CommSemiring H]
-    [Bialgebra R H] [CommSemiring S] [Algebra R S] : ComoduleAlgebra R H (S ⊗[R] H) :=
-  baseChange S fun r ↦ (coinvariants R H H).algebraMap_mem r
-
 /-- On the base change `B' ⊗[B] A`, the coaction is `TauCeti.ComoduleAlgebra.baseChangeCoact`. -/
 @[simp]
 theorem coact_baseChange (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (x : B' ⊗[B] A) :
     letI := baseChange B' hB
     Comodule.coact (R := R) (C := H) x = baseChangeCoact B' hB x :=
   (rfl)
+
+/-- The base change to `S` of the regular coaction on `H`. For a flat Hopf algebra over a
+commutative ring this is the coaction on the trivial torsor. Other coactions on `S ⊗[R] H`
+are possible, so this is not an instance. -/
+noncomputable abbrev baseChangeSelf (R H S : Type*) [CommSemiring R] [CommSemiring H]
+    [Bialgebra R H] [CommSemiring S] [Algebra R S] : ComoduleAlgebra R H (S ⊗[R] H) :=
+  baseChange S fun r ↦ (coinvariants R H H).algebraMap_mem r
+
+section Regular
+
+variable {K S : Type*} [CommSemiring K] [Bialgebra R K] [CommSemiring S] [Algebra R S]
+
+attribute [local instance] baseChangeSelf
+
+/-- The base-changed regular coaction fixes scalars from `S`. -/
+theorem coactAlgHom_comp_includeLeft :
+    (coactAlgHom R K (S ⊗[R] K)).comp (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] K) =
+      (Algebra.TensorProduct.includeLeft : S ⊗[R] K →ₐ[R] (S ⊗[R] K) ⊗[R] K).comp
+        (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] K) := by
+  ext a
+  simp [coact_baseChange, Algebra.TensorProduct.one_def]
+
+/-- On the right factor the base-changed regular coaction is translation by the inclusion. -/
+theorem coactAlgHom_comp_includeRight :
+    (coactAlgHom R K (S ⊗[R] K)).comp (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K) =
+      (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K).translatedAlgHom := by
+  have hi : (TensorProduct.mk R S K 1).restrictScalars R =
+      (Algebra.TensorProduct.includeRight : K →ₐ[R] S ⊗[R] K).toLinearMap :=
+    LinearMap.ext fun _ ↦ rfl
+  refine AlgHom.ext fun h ↦ ?_
+  simp only [AlgHom.translatedAlgHom_apply, AlgHom.comp_apply, coactAlgHom_apply,
+    coact_baseChange, Algebra.TensorProduct.includeRight_apply, baseChangeCoact_tmul_eq_rTensor,
+    Comodule.instSelf_coact, hi, LinearMap.rTensor_def, Algebra.TensorProduct.map_apply_eq_map,
+    AlgHom.toLinearMap_id]
+
+end Regular
 
 /-- The algebra `B'` acts on the base change `B' ⊗[B] A` by coinvariants. -/
 theorem algebraMap_mem_coinvariants_baseChange
@@ -324,16 +358,35 @@ theorem galoisMap_baseChange_bijective (hB : ∀ b : B, algebraMap B A b ∈ coi
   exact (LinearEquiv.ofBijective (((galoisMap B hB).restrictScalars B).toLinearMap)
     (by simpa using h)).lTensor B' |>.bijective
 
-/-- **The trivial torsor over any base.** For a commutative Hopf algebra `H` over `R` and an
-`R`-algebra `B'`, the base change `B' ⊗[R] H` of the regular comodule algebra has bijective Galois
-map over `B'`: the action of `Spec H` on `Spec B' × Spec H` by right translation on the second
-factor makes it a torsor over `Spec B'` as soon as it is faithfully flat. -/
-theorem galoisMap_baseChange_self_bijective {R : Type u} {H : Type v} [CommSemiring R]
-    [CommSemiring H] [HopfAlgebra R H] (B' : Type y) [CommSemiring B'] [Algebra R B'] :
-    letI := baseChange B' fun r ↦ (coinvariants R H H).algebraMap_mem r
-    Function.Bijective (galoisMap B' (algebraMap_mem_coinvariants_baseChange
-      fun r ↦ (coinvariants R H H).algebraMap_mem r)) :=
-  galoisMap_baseChange_bijective B' _ galoisMap_self_bijective
+/-- **A point of a torsor trivializes its pullback.** Let `B` act by coinvariants on the comodule
+algebra `A`, and let the Galois map of `A` be bijective. For a commutative `B`-algebra `A'` and an
+algebra map `f : A → A'` over `B`, the orbit map `a ↦ ∑ f(a₀) ⊗ a₁` exhibits `A' ⊗[R] H` as the base
+change of `A` along `B → A'`. Geometrically, a point `f` of `X = Spec A` with values in
+`Y' = Spec A'` gives the isomorphism `Y' × G ≅ Y' ×_Y X`, `(y, g) ↦ (y, f(y) g)`. -/
+theorem isBaseChange_map_comp_coactAlgHomOver {A' : Type z} [CommSemiring A'] [Algebra R A']
+    [Algebra B A'] [IsScalarTower R B A'] {hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A}
+    (hβ : Function.Bijective (galoisMap B hB)) (f : A →ₐ[B] A') :
+    IsBaseChange A' ((Algebra.TensorProduct.map f (AlgHom.id R H)).comp
+      (coactAlgHomOver B hB)).toLinearMap := by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower B A A' := .of_algebraMap_eq fun b ↦ (f.commutes b).symm
+  have : IsScalarTower R A A' := .of_algebraMap_eq fun r ↦ ((f.restrictScalars R).commutes r).symm
+  -- The base change along `f` of the Galois map of `A` is `a' ⊗ a ↦ a' • ∑ f(a₀) ⊗ a₁`.
+  let β := LinearEquiv.ofBijective (galoisMap B hB).toLinearMap hβ
+  have hβ' (a : A) : β (1 ⊗ₜ a) = Comodule.coact (R := R) (C := H) a :=
+    (galoisMap_tmul _ 1 a).trans (one_mul _)
+  refine .of_equiv ((TensorProduct.AlgebraTensorModule.cancelBaseChange B A A' A' A).symm ≪≫ₗ
+    TensorProduct.AlgebraTensorModule.congr (.refl A' A') β ≪≫ₗ
+    TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H) fun a ↦ ?_
+  have hA : IsScalarTower.toAlgHom R A A' = f.restrictScalars R := by
+    ext
+    simp [RingHom.algebraMap_toAlgebra]
+  have hcancel (z : A ⊗[R] H) :
+      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' H (1 ⊗ₜ z) =
+        Algebra.TensorProduct.map f (AlgHom.id R H) z := by
+    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul,
+      AlgHom.rTensor_toLinearMap_apply, hA, Algebra.TensorProduct.map_restrictScalars_left_apply]
+  simp [hβ', hcancel, -Algebra.TensorProduct.toLinearMap_map]
 
 variable {B'} in
 /-- If a homomorphism `φ : A → A'` of comodule algebras exhibits `A'` as the base change of `A`

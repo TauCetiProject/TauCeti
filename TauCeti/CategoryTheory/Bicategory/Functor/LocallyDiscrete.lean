@@ -520,6 +520,23 @@ lemma compIso_inv {A B D : B₀} (f : A ⟶ B) (g : B ⟶ D) (fg : A ⟶ D) (h :
         (by simp [← Quiver.Hom.comp_toLoc, h])).inv.toNatTrans.app M :=
   rfl
 
+/-- For the composite `f ≫ g` itself, the forward morphism of `Pseudofunctor.compIso` is the
+component of the composition comparison `Pseudofunctor.mapComp`. -/
+lemma compIso_hom_eq_mapComp {A B D : B₀} (f : A ⟶ B) (g : B ⟶ D) (M : P.obj (.mk A)) :
+    (P.compIso f g (f ≫ g) rfl M).hom = (P.mapComp f.toLoc g.toLoc).hom.toNatTrans.app M := by
+  rw [compIso_hom, ← P.mapComp'_eq_mapComp]
+  -- The two sides differ only in the index `(f ≫ g).toLoc` against `f.toLoc ≫ g.toLoc` of
+  -- `mapComp'`, which are equal by definition of the composition in `LocallyDiscrete B₀`.
+  rfl
+
+/-- For the composite `f ≫ g` itself, the inverse morphism of `Pseudofunctor.compIso` is the
+component of the inverse composition comparison `Pseudofunctor.mapComp`. -/
+lemma compIso_inv_eq_mapComp {A B D : B₀} (f : A ⟶ B) (g : B ⟶ D) (M : P.obj (.mk A)) :
+    (P.compIso f g (f ≫ g) rfl M).inv = (P.mapComp f.toLoc g.toLoc).inv.toNatTrans.app M := by
+  rw [compIso_inv, ← P.mapComp'_eq_mapComp]
+  -- As in `compIso_hom_eq_mapComp`, only the index of `mapComp'` differs, by definition.
+  rfl
+
 /-- Objectwise unit comparison isomorphism `(𝟙 A)_* M ≅ M`. -/
 def idIso {A : B₀} (M : P.obj (.mk A)) :
     (P.map (𝟙 A).toLoc).toFunctor.obj M ≅ M :=

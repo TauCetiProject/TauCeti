@@ -49,10 +49,11 @@ the identity and `f ∘ S` is the inverse.
   its inverse are convolution inverses as linear maps.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
-  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
-  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
-  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
-  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
+  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp`, `AlgHom.mapValue_mapValue` and
+  `AlgHom.mapValue_comp_mapValue_eq` recording its functoriality in the value algebra,
+  `AlgHom.mapValue_injective` recording that it loses no information when `φ` does not,
+  `AlgHom.range_mapValue` describing its image and `AlgHom.mapValue_surjective` recording that
+  points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
@@ -294,6 +295,14 @@ lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv 
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
 
+/-- A commutative square of value algebras induces a commutative square on points. For two equal
+sides, a map that intertwines endomorphisms of the value algebras also intertwines the endomorphisms
+of the points. -/
+lemma mapValue_comp_mapValue_eq {D : Type*} [CommSemiring D] [Algebra R D] {ψ : B →ₐ[R] D}
+    {φ : A →ₐ[R] B} {ψ' : C →ₐ[R] D} {φ' : A →ₐ[R] C} (h : ψ.comp φ = ψ'.comp φ') :
+    (mapValue (H := H) ψ).comp (mapValue φ) = (mapValue ψ').comp (mapValue φ') := by
+  rw [← mapValue_comp, h, mapValue_comp]
+
 /-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
 along the powers of `φ`. -/
 lemma iterate_mapValue (φ : A →ₐ[R] A) (n : ℕ) :
@@ -347,6 +356,24 @@ lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K
     (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
+
+section TensorProductExt
+
+open scoped TensorProduct
+
+variable {S B : Type*} [CommSemiring S] [Algebra R S]
+  [CommSemiring H] [_root_.Bialgebra R H] [CommSemiring B] [Algebra R B]
+
+/-- Two maps out of `S ⊗[R] H` agree if their restrictions to `S` and their images of the
+universal point of `H` agree. -/
+theorem tensorProduct_ext_of_mapValue {f g : S ⊗[R] H →ₐ[R] B}
+    (hl : f.comp Algebra.TensorProduct.includeLeft = g.comp Algebra.TensorProduct.includeLeft)
+    (hr : mapValue f (toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H)) =
+      mapValue g (toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] S ⊗[R] H))) : f = g := by
+  rw [mapValue_apply, mapValue_apply] at hr
+  exact Algebra.TensorProduct.ext hl (toConv_injective hr)
+
+end TensorProductExt
 
 section Pi
 
