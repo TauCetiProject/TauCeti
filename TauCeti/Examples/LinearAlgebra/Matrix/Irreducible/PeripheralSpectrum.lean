@@ -103,7 +103,7 @@ theorem peripheral_weightedCycle :
 /-! ### The 4-cycle with a chord -/
 
 /-- The 4-cycle `0 → 1 → 2 → 3 → 0` with the extra arrow `0 → 3`. -/
-def chordedCycle : Matrix (Fin 4) (Fin 4) ℝ :=
+@[expose] def chordedCycle : Matrix (Fin 4) (Fin 4) ℝ :=
   !![0, 1, 0, 1; 0, 0, 1, 0; 0, 0, 0, 1; 1, 0, 0, 0]
 
 /-- The 4-cycle with the arrow `0 → 3` is irreducible. -/
