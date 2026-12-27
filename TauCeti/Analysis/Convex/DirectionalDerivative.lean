@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
@@ -37,12 +38,15 @@ is already the subgradient inequality.
   `TauCeti.dirDeriv_const_mul_of_nonneg`: the zero direction, positive homogeneity in the
   direction, the value `⊥` where `f x = ⊤`, invariance under adding a real constant, and scaling
   of `f` by a nonnegative real.
+* `TauCeti.dirDeriv_le_dirDeriv_of_le`: monotonicity among functions with the same value at `x`.
 * `Convex.monotoneOn_ray_slope`: for a convex `f`, the difference quotient is monotone in
   `t > 0`.
 * `Convex.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
   `dirDeriv f x d` as `t ↓ 0`.
 * `ConvexOn.tendsto_slope_dirDeriv`: the same limit for a convex real function, with the
   difference quotients `(f (x + t • d) - f x) / t` taken in `ℝ`.
+* `ConvexOn.dirDeriv_eq_of_hasLineDerivAt`: for a convex real function with a two-sided line
+  derivative, `dirDeriv` is that derivative.
 * `TauCeti.mem_subdifferential_iff_forall_le_dirDeriv`: subgradients are the `y` with
   `B d y ≤ dirDeriv f x d` for every `d`.
 
@@ -90,6 +94,14 @@ theorem dirDeriv_le {t : ℝ} (ht : 0 < t) :
 theorem le_dirDeriv_iff {c : EReal} :
     c ≤ dirDeriv f x d ↔ ∀ t : ℝ, 0 < t → c ≤ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x) := by
   simp only [dirDeriv_def, le_iInf_iff, Subtype.forall, Set.mem_Ioi]
+
+/-- Directional derivatives are monotone among functions with the same value at `x`: if `g ≤ f` and
+`f x ≤ g x`, then `dirDeriv g x d ≤ dirDeriv f x d`. -/
+theorem dirDeriv_le_dirDeriv_of_le {g : E → EReal} (hle : g ≤ f) (hx : f x ≤ g x) :
+    dirDeriv g x d ≤ dirDeriv f x d :=
+  le_dirDeriv_iff.2 fun _ ht ↦ (dirDeriv_le ht).trans
+    (mul_le_mul_of_nonneg_left (EReal.sub_le_sub (hle _) hx)
+      (EReal.coe_nonneg.2 (inv_nonneg.2 ht.le)))
 
 /-- At a point where `f x = ⊤` every difference quotient is `⊥`, and so is the directional
 derivative. -/
@@ -248,6 +260,16 @@ theorem _root_.ConvexOn.tendsto_slope_dirDeriv {f : E → ℝ} (hf : ConvexOn �
     Convex.tendsto_dirDeriv (f := fun y ↦ (f y : EReal)) hf.convex_epigraph_coe x d
 
 end Module
+
+/-- Where a real convex function has a two-sided derivative `f'` along the line through `x` with
+direction `d`, its one-sided directional derivative is `f'`. -/
+theorem _root_.ConvexOn.dirDeriv_eq_of_hasLineDerivAt [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
+    {f' : ℝ} (hf : ConvexOn ℝ univ f) (hd : HasLineDerivAt ℝ f f' x d) :
+    dirDeriv (fun y ↦ (f y : EReal)) x d = f' := by
+  have h := hd.tendsto_slope_zero_right
+  simp only [smul_eq_mul, ← div_eq_inv_mul] at h
+  exact tendsto_nhds_unique (hf.tendsto_slope_dirDeriv x d)
+    ((continuous_coe_real_ereal.tendsto f').comp h)
 
 variable [AddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 

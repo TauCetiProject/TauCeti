@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.HallIdentity
