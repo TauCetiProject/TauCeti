@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.InnerAutomorphism
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Intertwiner
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Isometry
-import TauCeti.Algebra.Lie.Symplectic.InnerAutomorphism
+import TauCeti.Algebra.Lie.Symplectic.Automorphism.Inner
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.SymplecticGroup
 
