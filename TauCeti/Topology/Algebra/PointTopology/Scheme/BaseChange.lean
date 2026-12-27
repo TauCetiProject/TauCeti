@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.FiberProduct

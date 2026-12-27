@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
-public import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -60,17 +60,6 @@ namespace TauCeti.SchemePointTopology
 variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
   {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
 
-/-- A scheme whose structure morphism is a monomorphism, for instance the base `Spec k` itself,
-has at most one `R`-point. -/
-instance [Mono f] : Subsingleton (Points (R := R) f) :=
-  ⟨fun x y ↦ Subtype.ext ((cancel_mono f).mp (x.property.trans y.property.symm))⟩
-
-/-- A scheme whose structure morphism is an isomorphism, for instance the base `Spec k` itself,
-has exactly one `R`-point. -/
-noncomputable instance [IsIso f] : Unique (Points (R := R) f) where
-  default := ⟨Spec.algebraMap k R ≫ inv f, by simp⟩
-  uniq _ := Subsingleton.elim _ _
-
 /-- The rational points of a scheme over a field are determined by their images. No finiteness
 assumption on the scheme is needed. -/
 theorem Points.ext_of_apply_closedPoint_eq {K : Type u} [Field K] {f : X ⟶ Spec (.of K)}
@@ -80,45 +69,6 @@ theorem Points.ext_of_apply_closedPoint_eq {K : Type u} [Field K] {f : X ⟶ Spe
     (x.property.trans (Spec.algebraMap_self K)) (IsLocalRing.closedPoint K)
   exact Subtype.ext (AlgebraicGeometry.hom_ext_of_isIso_residueFieldMap (f := f)
     (x.property.trans y.property.symm) h)
-
-section Map
-
-variable {Y : Scheme.{u}} {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)}
-
-/-- A monomorphism of schemes is injective on points. -/
-theorem map_injective (g : X ⟶ Y) (hg : g ≫ fY = fX) [Mono g] :
-    Function.Injective (map (R := R) g hg) := by
-  intro x y h
-  exact Subtype.ext ((cancel_mono g).mp (by simpa only [map_val] using congrArg Subtype.val h))
-
-/-- The image of an open immersion on points consists exactly of the morphisms whose
-image lies in the open subscheme. This algebraic statement needs no locality assumption. -/
-theorem mem_range_map_iff (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsOpenImmersion g]
-    (y : Points (R := R) fY) :
-    y ∈ Set.range (map g hg) ↔ Set.range y.val ⊆ Set.range g := by
-  constructor
-  · rintro ⟨x, rfl⟩ z ⟨p, rfl⟩
-    rw [map_val]
-    exact ⟨_, Scheme.Hom.comp_apply _ _ p⟩
-  · intro hy
-    refine ⟨⟨IsOpenImmersion.lift g y.val hy, ?_⟩, ?_⟩
-    · rw [← hg, ← Category.assoc, IsOpenImmersion.lift_fac, y.property]
-    · exact Subtype.ext ((map_val _ _ _).trans (IsOpenImmersion.lift_fac g y.val hy))
-
-/-- Over a local ring, a point belongs to an open subscheme exactly when the image of
-the closed point of its source does. -/
-theorem mem_range_map_iff_closedPoint [IsLocalRing R]
-    (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsOpenImmersion g] (y : Points (R := R) fY) :
-    y ∈ Set.range (map g hg) ↔ y.val (IsLocalRing.closedPoint R) ∈ g.opensRange := by
-  rw [mem_range_map_iff]
-  constructor
-  · exact fun h ↦ h (Set.mem_range_self _)
-  · intro hy z hz
-    obtain ⟨p, rfl⟩ := hz
-    exact ((IsLocalRing.specializes_closedPoint p).map y.val.continuous).mem_open
-      g.opensRange.isOpen hy
-
-end Map
 
 section MapAlgHom
 
@@ -170,11 +120,6 @@ theorem sectionValue_mapAlgHom (ψ : R →ₐ[k] R') (x : Points (R := R) f) {U 
 end MapAlgHom
 
 section OverHom
-
-/-- The action of a morphism over `Spec k` on points is composition with it. -/
-theorem overHomEquiv_comp {X Y : Over (Spec (.of k))} (g : Over.mk (Spec.algebraMap k R) ⟶ X)
-    (h : X ⟶ Y) : overHomEquiv R Y (g ≫ h) = map h.left (Over.w h) (overHomEquiv R X g) :=
-  Subtype.ext (by rw [map_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left])
 
 variable {R' : Type u} [CommRing R'] [Algebra k R']
 

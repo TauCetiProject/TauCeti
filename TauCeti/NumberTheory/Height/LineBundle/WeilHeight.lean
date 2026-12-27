@@ -213,26 +213,6 @@ private theorem weilHeight_pullback_mk (K' : Type u) [Field K'] [Height.Generali
   exact congrArg HeightClass.mk
     (funext fun y ↦ InvertibleSheaf.sectionsHeight_comp_isSectionLift K' hΦ y.val)
 
-/-- **Functoriality of the Weil height.** For a morphism `f : Y ⟶ X` over `K` of projective schemes
-over `K`, the Weil height of the pullback `f^* a` is the Weil height of `a` composed with the map
-`Y(Ω) → X(Ω)` defined by `f`. -/
-theorem weilHeight_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of K))] [Y.IsProjectiveOver K]
-    (f : Y ⟶ X) [f.IsOver (Spec (.of K))] (a : LineBundleClass X) :
-    weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f a)) =
-      HeightClass.pullback (map f (comp_over f _)) (weilHeight K Ω (Additive.ofMul a)) := by
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of K))
-  suffices h : (weilHeight K Ω).comp (LineBundleClass.pullbackHom f).toAdditive =
-      (HeightClass.pullback (map f (comp_over f _))).toAddMonoidHom.comp (weilHeight K Ω) by
-    simpa using DFunLike.congr_fun h (Additive.ofMul a)
-  refine LineBundleClass.addMonoidHom_ext_of_isGloballyGenerated K fun b hb ↦ ?_
-  obtain ⟨L, rfl, hL⟩ := LineBundleClass.isGloballyGenerated_iff.mp hb
-  obtain ⟨n, s, hs⟩ := hL.exists_finite_iSup_nonvanishingLocus_eq_top
-  suffices h : weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f (.mk L))) =
-      HeightClass.pullback (map f (comp_over f _))
-        (weilHeight K Ω (Additive.ofMul (.mk L))) by simpa using h
-  rw [weilHeight_pullback_mk Ω K f L hs, weilHeight_mk K Ω L hs, HeightClass.pullback_mk]
-  simp only [Function.comp_def, map_val]
-
 /-- **Change of the base field.** Let `K'` be a finite extension of `K` inside `Ω`, with the places
 extended from `K`, let `X'` be a projective scheme over `K'`, and `f : X' ⟶ X` a morphism over
 `Spec K' ⟶ Spec K`. The Weil height of `f^* a` relative to `K'` is `[K' : K]` times the Weil height
@@ -267,6 +247,20 @@ theorem weilHeight_pullback_extend (K' : Type u) [Field K'] [Algebra K K'] [Fini
   funext y
   exact (InvertibleSheaf.sectionsHeight_extend K K' L s _).trans (by simp)
 
+/-- **Functoriality of the Weil height.** For a morphism `f : Y ⟶ X` over `K` of projective schemes
+over `K`, the Weil height of the pullback `f^* a` is the Weil height of `a` composed with the map
+`Y(Ω) → X(Ω)` defined by `f`. -/
+theorem weilHeight_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of K))] [Y.IsProjectiveOver K]
+    (f : Y ⟶ X) [f.IsOver (Spec (.of K))] (a : LineBundleClass X) :
+    weilHeight K Ω (Additive.ofMul (LineBundleClass.pullback f a)) =
+      HeightClass.pullback (map f (comp_over f _)) (weilHeight K Ω (Additive.ofMul a)) := by
+  have hf : f ≫ (X ↘ Spec (.of K)) = (Y ↘ Spec (.of K)) ≫ Spec.algebraMap K K := by
+    rw [comp_over, Spec.algebraMap_self, Category.comp_id]
+  have hmap : map (R := Ω) f hf ∘ restrictBase _ = map f (comp_over f _) :=
+    funext fun _ ↦ Subtype.ext (by simp)
+  have h := weilHeight_pullback_extend K Ω K f hf a
+  rwa [Height.GeneralizedGlobalField.extend_self, Module.finrank_self, one_smul, hmap] at h
+
 namespace LineBundleClass
 
 /-- A globally generated line bundle has a nonnegative height function. -/
@@ -281,15 +275,20 @@ theorem IsGloballyGenerated.exists_nonneg_mk_eq_weilHeight {a : LineBundleClass 
 
 variable {K Ω}
 
-/-- Every height function of a globally generated line bundle is bounded below. -/
-theorem IsGloballyGenerated.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X}
-    (ha : a.IsGloballyGenerated) {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
-    (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) : ∃ C : ℝ, ∀ x, -C ≤ h x := by
-  obtain ⟨g, hg, hg'⟩ := ha.exists_nonneg_mk_eq_weilHeight K Ω
-  obtain ⟨C, hC⟩ := HeightClass.mk_eq_mk_iff.1 (hh.trans hg'.symm)
-  refine ⟨C, fun x ↦ ?_⟩
+/-- The height functions of a semiample line bundle are bounded below. -/
+theorem IsSemiample.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsSemiample)
+    {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
+    (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) :
+    ∃ C : ℝ, ∀ x, -C ≤ h x := by
+  obtain ⟨n, hn, hgen⟩ := isSemiample_iff.mp ha
+  obtain ⟨g, hg, hg'⟩ := hgen.exists_nonneg_mk_eq_weilHeight K Ω
+  have hng : HeightClass.mk ((n : ℝ) • h) = HeightClass.mk g := by
+    rw [hg', ofMul_pow, map_nsmul, ← hh, ← Nat.cast_smul_eq_nsmul ℝ, ← Submodule.Quotient.mk_smul]
+  obtain ⟨C, hC⟩ := HeightClass.mk_eq_mk_iff.1 hng
+  refine ⟨C / n, fun x ↦ ?_⟩
   have h₀ : 0 ≤ g x := hg x
-  have h₁ : -C ≤ h x - g x := (abs_le.mp (hC x)).1
+  have h₁ : -C ≤ n * h x - g x := (abs_le.mp (hC x)).1
+  rw [← neg_div, div_le_iff₀ (Nat.cast_pos.mpr hn)]
   linarith
 
 /-- **An ample line bundle dominates the heights of all line bundles.** Let `h_a` be a height
@@ -307,7 +306,7 @@ theorem IsAmple.exists_abs_le_of_mk_eq_weilHeight {a b : LineBundleClass X} (ha 
       {h' : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
       (hh' : HeightClass.mk h' = weilHeight K Ω (Additive.ofMul b')) :
       ∃ C : ℝ, ∀ x, -C ≤ h' x + n * h_a x :=
-    hb'.exists_neg_le_of_mk_eq_weilHeight (h := h' + (n : ℝ) • h_a) (by
+    hb'.isSemiample.exists_neg_le_of_mk_eq_weilHeight (h := h' + (n : ℝ) • h_a) (by
       rw [ofMul_mul, ofMul_pow, map_add, map_nsmul, ← h₁, ← hh', ← Nat.cast_smul_eq_nsmul ℝ,
         ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add])
   obtain ⟨C, hC⟩ := key hn h₂
@@ -318,18 +317,6 @@ theorem IsAmple.exists_abs_le_of_mk_eq_weilHeight {a b : LineBundleClass X} (ha 
   · have := hC' x
     rw [Pi.neg_apply] at this
     linarith [le_max_right C C']
-
-/-- The height functions of a semiample line bundle are bounded below. -/
-theorem IsSemiample.exists_neg_le_of_mk_eq_weilHeight {a : LineBundleClass X} (ha : a.IsSemiample)
-    {h : Points (R := Ω) (X ↘ Spec (.of K)) → ℝ}
-    (hh : HeightClass.mk h = weilHeight K Ω (Additive.ofMul a)) :
-    ∃ C : ℝ, ∀ x, -C ≤ h x := by
-  obtain ⟨n, hn, hgen⟩ := isSemiample_iff.mp ha
-  obtain ⟨C, hC⟩ := hgen.exists_neg_le_of_mk_eq_weilHeight (h := (n : ℝ) • h) (by
-    rw [ofMul_pow, map_nsmul, ← hh, ← Nat.cast_smul_eq_nsmul ℝ, ← Submodule.Quotient.mk_smul])
-  refine ⟨C / n, fun x ↦ ?_⟩
-  rw [← neg_div, div_le_iff₀ (Nat.cast_pos.mpr hn), mul_comm]
-  exact hC x
 
 end LineBundleClass
 

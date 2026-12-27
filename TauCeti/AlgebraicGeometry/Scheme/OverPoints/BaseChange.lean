@@ -10,14 +10,13 @@ public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
-# Points of a scheme under morphisms and change of the base
+# Points of a scheme under change of the base
 
-Let `X` be a scheme over `Spec k` and `R` a `k`-algebra. A morphism over `Spec k` acts on the
-`R`-points by composition (`TauCeti.SchemePointTopology.map`). For a `k`-algebra `K` and a
-`K`-algebra `R`, an `R`-point of a scheme over `Spec K` is also an `R`-point over `Spec k`
-(`TauCeti.SchemePointTopology.restrictBase`). The two together give the map on `R`-points of a
-morphism of schemes over `Spec K ⟶ Spec k`. For the projection of a base change to `Spec K` this map
-is a bijection (`TauCeti.SchemePointTopology.pointsBaseChangeEquiv`,
+For a `k`-algebra `K` and a `K`-algebra `R`, an `R`-point of a scheme over `Spec K` is also an
+`R`-point over `Spec k` (`TauCeti.SchemePointTopology.restrictBase`). Together with the action of
+morphisms over `Spec k` on points (`TauCeti.SchemePointTopology.map`), this gives the map on
+`R`-points of a morphism of schemes over `Spec K ⟶ Spec k`. For the projection of a base change to
+`Spec K` this map is a bijection (`TauCeti.SchemePointTopology.pointsBaseChangeEquiv`,
 `TauCeti.SchemePointTopology.coe_pointsBaseChangeEquiv`).
 
 This file needs no topology on `R`. The continuity of these maps is in
@@ -26,7 +25,6 @@ This file needs no topology on `R`. The continuity of these maps is in
 
 ## Main definitions
 
-* `TauCeti.SchemePointTopology.map`: the map on points of a morphism over the base.
 * `TauCeti.SchemePointTopology.restrictBase`: an `R`-point over `Spec K` as an `R`-point over
   `Spec k`.
 * `TauCeti.SchemePointTopology.pointsBaseChangeEquiv`: the `R`-points of the base change `P` of `Y`
@@ -40,24 +38,6 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace TauCeti.SchemePointTopology
-
-section Map
-
-variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
-  {X Y : Scheme.{u}} {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)}
-
-/-- The map on scheme-valued points induced by a morphism over the base. -/
-noncomputable def map (g : X ⟶ Y) (hg : g ≫ fY = fX) (x : Points (R := R) fX) :
-    Points (R := R) fY :=
-  ⟨x.val ≫ g, by rw [Category.assoc, hg, x.property]⟩
-
-/-- The underlying morphism of the image of a point is its composite with `g`. -/
-@[simp]
-theorem map_val (g : X ⟶ Y) (hg : g ≫ fY = fX) (x : Points (R := R) fX) :
-    (map g hg x).val = x.val ≫ g :=
-  (rfl)
-
-end Map
 
 section RestrictBase
 
@@ -124,7 +104,7 @@ theorem pointsBaseChangeEquiv_symm_apply_val_comp (y : Points (R := R) g) :
 the projection `q : P ⟶ Y`, for points over `Spec k`. -/
 theorem coe_pointsBaseChangeEquiv :
     ⇑(pointsBaseChangeEquiv (R := R) hP) = map q hP.w ∘ restrictBase (k := k) π :=
-  funext fun _ ↦ Subtype.ext rfl
+  funext fun _ ↦ Subtype.ext (by simp)
 
 end BaseChange
 
