@@ -45,9 +45,6 @@ to `{μ}` while `volume {μ} = 0`; the positive-variance hypothesis `v ≠ 0` is
   `ProbabilityTheory.HasLaw.measure_forall_abs_sub_le_le_of_pi_gaussianReal`, and
   `ProbabilityTheory.HasLaw.measure_forall_abs_le_le_of_pi_gaussianReal_zero_one` — random-variable
   small-ball bounds under `HasLaw`.
-* `ProbabilityTheory.HasLaw.measure_forall_le_of_pi_gaussianReal_zero_one` — a random vector of
-  independent standard Gaussian coordinates has all coordinates at most `r` with probability
-  `gaussianReal 0 1 (Iic r) ^ |ι|`.
 * `ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs` — a family of real Gaussian random
   variables whose paths are almost surely bounded in absolute value has bounded variances.
 -/
@@ -216,18 +213,6 @@ theorem measure_forall_abs_le_le_of_pi_gaussianReal_zero_one {ι : Type*} [Finty
     P {ω | ∀ i, |X ω i| ≤ r} ≤ ENNReal.ofReal (√(2 / π) * r) ^ Fintype.card ι := by
   simpa using hX.measure_forall_abs_sub_le_le_of_pi_gaussianReal (fun _ ↦ one_ne_zero)
     (fun _ ↦ 0) (fun _ ↦ r)
-
-/-- A random vector whose coordinates are independent standard Gaussians has all coordinates at
-most `r` with probability `gaussianReal 0 1 (Iic r) ^ |ι|`. -/
-theorem measure_forall_le_of_pi_gaussianReal_zero_one {ι : Type*} [Fintype ι]
-    {X : Ω → ι → ℝ} (hX : HasLaw X (Measure.pi fun _ : ι ↦ gaussianReal 0 1) P) (r : ℝ) :
-    P {ω | ∀ i, X ω i ≤ r} = gaussianReal 0 1 (Iic r) ^ Fintype.card ι := by
-  have hmeas : MeasurableSet {y : ι → ℝ | ∀ i, y i ≤ r} :=
-    MeasurableSet.univ_pi' (t := fun _ ↦ Iic r) fun _ ↦ measurableSet_Iic
-  have hset : {y : ι → ℝ | ∀ i, y i ≤ r} = Set.univ.pi fun _ ↦ Iic r := by
-    ext y
-    simp [Pi.le_def]
-  rw [hX.measure_eq hmeas, hset, Measure.pi_pi, Finset.prod_const, Finset.card_univ]
 
 end ProbabilityTheory.HasLaw
 

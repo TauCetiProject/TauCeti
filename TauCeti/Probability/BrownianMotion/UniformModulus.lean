@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.BrownianMotion.NormalizedIncrements
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.SmallBall
+import TauCeti.Probability.HasLaw
 
 /-!
 # Lévy's exact uniform modulus of continuity of Brownian motion
@@ -138,22 +139,6 @@ private theorem eventually_exists_le_abs_sub_of_pow {x : ℝ≥0 → ℝ} {T q :
   refine ⟨s, t, hs, ht, hst.trans hn1.le, le_trans ?_ hle⟩
   rw [mul_assoc]
   gcongr
-
-/-- A property `p ω ε` that only weakens as `ε` grows and holds almost surely for each
-`0 < ε < 1` holds almost surely for all `ε > 0` at once. -/
-private theorem ae_forall_pos_of_forall_mem_Ioo {p : Ω → ℝ → Prop}
-    (hmono : ∀ ω ε ε', ε ≤ ε' → p ω ε → p ω ε') (h : ∀ ε ∈ Ioo (0 : ℝ) 1, ∀ᵐ ω ∂P, p ω ε) :
-    ∀ᵐ ω ∂P, ∀ ε > 0, p ω ε := by
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, p ω (1 / ((k : ℝ) + 2)) := by
-    refine h _ ⟨by positivity, ?_⟩
-    rw [div_lt_one (by positivity)]
-    linarith [k.cast_nonneg (α := ℝ)]
-  filter_upwards [ae_all_iff.2 hk] with ω hω ε hε
-  obtain ⟨k, hkε⟩ := exists_nat_one_div_lt hε
-  refine hmono ω _ _ ?_ (hω k)
-  calc 1 / ((k : ℝ) + 2) ≤ 1 / ((k : ℝ) + 1) :=
-        one_div_le_one_div_of_le (by positivity) (by linarith)
-    _ ≤ ε := hkε.le
 
 /-! ### The upper bound -/
 
@@ -400,10 +385,10 @@ private theorem eventually_measureReal_forall_lt_le (hB : IsPreBrownianReal B P)
   -- The `N` standardized increments are independent standard Gaussians.
   have hgrid : StrictMono fun j : Fin (N + 1) ↦ (j : ℝ≥0) * q ^ n := fun i j hij ↦
     mul_lt_mul_of_pos_right (by exact_mod_cast hij) (pow_pos hq0 n)
-  have hlaw :=
-    (hB.hasLaw_normalizedBrownianIncrements hgrid).measure_forall_le_of_pi_gaussianReal_zero_one
-      (a * √(2 * (n * ℓ)))
-  rw [Fintype.card_fin, ← ofReal_cdf, ← ENNReal.ofReal_pow (cdf_nonneg _ _)] at hlaw
+  have hlaw := (hB.hasLaw_normalizedBrownianIncrements hgrid).measure_forall_mem_of_pi
+    (s := fun _ ↦ Iic (a * √(2 * (n * ℓ)))) fun _ ↦ measurableSet_Iic
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← ofReal_cdf,
+    ← ENNReal.ofReal_pow (cdf_nonneg _ _)] at hlaw
   have hNp : 0 < N * p :=
     mul_pos ((by positivity : (0 : ℝ) < T / (2 * (q : ℝ) ^ n)).trans_le hNT) (by positivity)
   calc _ ≤ cdf (gaussianReal 0 1) (a * √(2 * (n * ℓ))) ^ N :=
