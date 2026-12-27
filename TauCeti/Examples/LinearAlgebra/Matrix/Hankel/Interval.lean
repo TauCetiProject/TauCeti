@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.LinearAlgebra.Matrix.Hankel.Bernstein
 import TauCeti.LinearAlgebra.Matrix.Hankel.CompactInterval
 import TauCeti.LinearAlgebra.Matrix.Hankel.Hausdorff
 import TauCeti.LinearAlgebra.Matrix.Hankel.Stieltjes
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Support
 import TauCeti.Probability.Distributions.LogNormal.MomentIndeterminacy
 
@@ -25,11 +27,12 @@ measures, and show what each hypothesis rules out.
   theorem (`TauCeti.posSemidef_hankel_and_localized_iff_exists_unique_represents_Icc`) and
   Hausdorff's (`TauCeti.isCompletelyMonotoneSeq_iff_exists_represents`). Its localized sequence for
   `[0, 1]` is `1 / ((k + 2) (k + 3))`, the moment sequence of `x (1 - x) dx`. The sums that define
-  complete monotonicity are the Beta values `k! n! / (n + k + 1)!`. Without the sign `(-1) ^ n`
-  they would not be nonnegative.
+  complete monotonicity are the Beta values `∫₀¹ xᵏ (1 - x)ⁿ dx = k! n! / (n + k + 1)!`. These
+  sums equal `(-1) ^ n Δⁿ m k`; the plain differences `Δⁿ m k` are not all nonnegative, since
+  `Δ m 0 = -1/2`.
 * `δ₂` fails the localized condition for `[0, 1]`. For `a = b = 3`, `δ₃` passes both conditions
   and is the only measure with its moments, while `δ₂` fails the localized one.
-* The exponential law, with moments `k!`, is carried by `[0, ∞)` and has infinite support. So all
+* The exponential law represents `k!`, is carried by `[0, ∞)` and has infinite support. So all
   Hankel determinants of `k!` and of `(k + 1)!` are positive, by the determinant form of
   Stieltjes's theorem. Those of sizes `2, 3, 4` are `1, 4, 144` and `2, 24, 3456`.
 * `δ₀ + δ₁` satisfies the semidefinite form of Stieltjes's theorem, but one of its Hankel
@@ -67,6 +70,7 @@ example :
       (Matrix.of fun i j : ℕ => m (i + j + 1)).PosSemidef) ∧
     (Matrix.of fun i j : ℕ => 1 / ((((i + j : ℕ) : ℝ) + 2) * (((i + j : ℕ) : ℝ) + 3))).PosSemidef ∧
     (∀ ν : Measure ℝ, Represents ν m → ν = volume.restrict (Set.Icc 0 1)) ∧
+    Represents (volume.restrict (Set.Icc 0 1)) m ∧
     IsCompletelyMonotoneSeq m := by
   intro m
   set leb : Measure ℝ := volume.restrict (Set.Icc 0 1)
@@ -80,7 +84,7 @@ example :
     hL.eq_of_isCompact hν isCompact_Icc hI
   obtain ⟨h₀, h₁⟩ := (posSemidef_hankel_and_localized_iff_exists_unique_represents_Icc
     zero_le_one m).mpr ⟨leb, hL, hI, hunique⟩
-  refine ⟨⟨h₀, ?_⟩, ?_, hunique, hL.isCompletelyMonotoneSeq hI⟩
+  refine ⟨⟨h₀, ?_⟩, ?_, hunique, hL, hL.isCompletelyMonotoneSeq hI⟩
   · exact (posSemidef_hankel_and_shift_iff_exists_represents m).mpr
       ⟨leb, hL, hI.mono fun x hx => hx.1⟩ |>.2
   · convert h₁ using 1
@@ -96,7 +100,6 @@ example : Represents ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity fun x 
     ENNReal.ofReal (x * (1 - x))) fun k => 1 / (((k : ℝ) + 2) * ((k : ℝ) + 3)) := by
   set leb : Measure ℝ := volume.restrict (Set.Icc 0 1)
   have hI : ∀ᵐ x ∂leb, x ∈ Set.Icc 0 1 := ae_restrict_mem measurableSet_Icc
-  have hmeas : Measurable fun x : ℝ => ENNReal.ofReal (x * (1 - x)) := by fun_prop
   have : IsFiniteMeasure (leb.withDensity fun x => ENNReal.ofReal (x * (1 - x))) :=
     isFiniteMeasure_withDensity_ofReal (Continuous.integrableOn_Icc (by fun_prop)).2
   refine represents_iff.mpr fun k => ⟨?_, ?_⟩
@@ -104,17 +107,13 @@ example : Represents ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity fun x 
     refine (withDensity_absolutelyContinuous _ _).ae_le (hI.mono fun x hx => ?_)
     rw [abs_le]
     constructor <;> linarith [hx.1, hx.2]
-  · rw [integral_withDensity_eq_integral_toReal_smul hmeas
-        (ae_of_all _ fun _ => ENNReal.ofReal_lt_top),
+  · rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+        (hI.mono fun x hx => mul_nonneg hx.1 (sub_nonneg.mpr hx.2)),
       integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-    have hcongr : ∫ x in (0 : ℝ)..1, (ENNReal.ofReal (x * (1 - x))).toReal • x ^ k =
-        ∫ x in (0 : ℝ)..1, (x ^ (k + 1) - x ^ (k + 2)) := by
-      refine intervalIntegral.integral_congr fun x hx => ?_
-      rw [Set.uIcc_of_le zero_le_one] at hx
-      rw [ENNReal.toReal_ofReal (mul_nonneg hx.1 (sub_nonneg.mpr hx.2)), smul_eq_mul]
-      ring
-    rw [hcongr, intervalIntegral.integral_sub (intervalIntegral.intervalIntegrable_pow _)
-      (intervalIntegral.intervalIntegrable_pow _), integral_pow, integral_pow]
+    simp_rw [smul_eq_mul, show ∀ x : ℝ, x * (1 - x) * x ^ k = x ^ (k + 1) * (1 - x) ^ 1 from
+      fun x => by ring]
+    rw [integral_pow_mul_one_sub_pow, show k + 1 + 1 + 1 = k + 3 by ring]
+    simp only [Nat.factorial_succ]
     push_cast
     field_simp
     ring
@@ -124,32 +123,27 @@ define complete monotonicity are the Beta values `∫₀¹ x ^ k (1 - x) ^ n dx 
 which are positive. -/
 example (n k : ℕ) :
     ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) * (1 / (((k + j : ℕ) : ℝ) + 1)) =
+      ∫ x in (0 : ℝ)..1, x ^ k * (1 - x) ^ n ∧
+    ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) * (1 / (((k + j : ℕ) : ℝ) + 1)) =
       (k ! * n ! : ℝ) / (n + k + 1)! ∧
     0 < ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) *
       (1 / (((k + j : ℕ) : ℝ) + 1)) := by
-  have h : ∀ n k : ℕ, rieszFunctional (fun i => 1 / ((i : ℝ) + 1)) (X ^ k * (1 - X) ^ n) =
-      (k ! * n ! : ℝ) / (n + k + 1)! := by
-    intro n
-    induction n with
-    | zero =>
-      intro k
-      rw [pow_zero, mul_one, rieszFunctional_X_pow, zero_add, Nat.factorial_succ]
-      push_cast
-      field_simp
-      simp
-    | succ n ih =>
-      intro k
-      have hX : (X ^ k * (1 - X) ^ (n + 1) : ℝ[X]) =
-          X ^ k * (1 - X) ^ n - X ^ (k + 1) * (1 - X) ^ n := by ring
-      rw [hX, map_sub, ih, ih, show n + 1 + k + 1 = n + k + 1 + 1 by ring,
-        show n + (k + 1) + 1 = n + k + 1 + 1 by ring]
-      simp only [Nat.factorial_succ]
-      push_cast
-      field_simp
-      ring
-  have hnk := h n k
-  simp only [rieszFunctional_X_pow_mul_one_sub_X_pow] at hnk
-  exact ⟨hnk, hnk ▸ by positivity⟩
+  -- Lebesgue measure on `[0, 1]` represents `1 / (k + 1)`, as in the first example
+  have hL : Represents (volume.restrict (Set.Icc 0 1)) fun i => 1 / ((i : ℝ) + 1) :=
+    represents_iff.mpr fun i =>
+      ⟨(continuous_pow i).integrableOn_Icc, by
+        rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
+          integral_pow]
+        simp⟩
+  have hint : ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) *
+      (1 / (((k + j : ℕ) : ℝ) + 1)) = ∫ x in (0 : ℝ)..1, x ^ k * (1 - x) ^ n := by
+    rw [← rieszFunctional_X_pow_mul_one_sub_X_pow (fun i => 1 / ((i : ℝ) + 1)),
+      ← (hL.representsUpTo _).integral_eval le_rfl,
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+    simp
+  have hbeta : ∫ x in (0 : ℝ)..1, x ^ k * (1 - x) ^ n = (k ! * n ! : ℝ) / (n + k + 1)! := by
+    rw [integral_pow_mul_one_sub_pow, add_comm k n]
+  exact ⟨hint, hint.trans hbeta, hint.trans hbeta ▸ by positivity⟩
 
 /-- The sign `(-1) ^ n` in complete monotonicity is essential: the plain forward difference
 `m 1 - m 0` of the Lebesgue moments `1 / (k + 1)` is `-1/2`. -/
@@ -177,6 +171,7 @@ example :
 `0`, so `δ₃` passes both conditions and is the only measure with these moments. The localized
 sequence `-(2 - 3) ^ 2 2 ^ k` of the moments of `δ₂` is negative. -/
 example :
+    (Matrix.of fun i j : ℕ => (3 : ℝ) ^ (i + j)).PosSemidef ∧
     (Matrix.of fun i j : ℕ =>
       ((3 : ℝ) + 3) * 3 ^ (i + j + 1) - 3 ^ (i + j + 2) - 3 * 3 * 3 ^ (i + j)) = 0 ∧
     (∀ ν : Measure ℝ, Represents ν (fun k => (3 : ℝ) ^ k) → ν = Measure.dirac 3) ∧
@@ -189,7 +184,8 @@ example :
     ring
   obtain ⟨μ, -, -, hμ⟩ := (posSemidef_hankel_and_localized_iff_exists_unique_represents_Icc
     le_rfl _).mp ⟨(represents_dirac 3).posSemidef_hankel, hzero ▸ PosSemidef.zero⟩
-  refine ⟨hzero, fun ν hν => (hμ ν hν).trans (hμ _ (represents_dirac 3)).symm, fun h => ?_⟩
+  refine ⟨(represents_dirac 3).posSemidef_hankel, hzero,
+    fun ν hν => (hμ ν hν).trans (hμ _ (represents_dirac 3)).symm, fun h => ?_⟩
   have := h.diag_nonneg (i := 0)
   norm_num at this
 
@@ -199,6 +195,8 @@ example :
 every Hankel determinant of `k!` and of `(k + 1)!` is positive. Those of sizes `2, 3, 4` are
 `1, 4, 144` and `2, 24, 3456`. -/
 example :
+    (Represents (expMeasure 1) fun k => (k ! : ℝ)) ∧ (∀ᵐ x ∂expMeasure 1, 0 ≤ x) ∧
+    (expMeasure 1).support.Infinite ∧
     (∀ n, 0 < hankelDet (fun k => (k ! : ℝ)) n) ∧
     (∀ n, 0 < hankelDet (fun k => ((k + 1)! : ℝ)) n) ∧
     (hankelDet (fun k => (k ! : ℝ)) 2 = 1 ∧ hankelDet (fun k => (k ! : ℝ)) 3 = 4 ∧
@@ -208,11 +206,13 @@ example :
   have hrep : Represents (expMeasure 1) fun k => (k ! : ℝ) := represents_iff.mpr fun k =>
     ⟨Probability.integrable_pow_expMeasure k, by
       rw [Probability.integral_pow_expMeasure one_pos, one_pow, div_one]⟩
+  have hnn : ∀ᵐ x ∂expMeasure 1, 0 ≤ x := (Probability.ae_pos_expMeasure 1).mono fun _ hx => hx.le
+  have hinf : (expMeasure 1).support.Infinite := by
+    rw [Probability.support_expMeasure one_pos]
+    exact Set.Ici_infinite 0
   obtain ⟨h₀, h₁⟩ := (hankelDet_pos_and_shift_iff_exists_represents _).mpr
-    ⟨expMeasure 1, hrep, (Probability.ae_pos_expMeasure 1).mono fun _ hx => hx.le, by
-      rw [Probability.support_expMeasure one_pos]
-      exact Set.Ici_infinite 0⟩
-  refine ⟨h₀, h₁, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;>
+    ⟨expMeasure 1, hrep, hnn, hinf⟩
+  refine ⟨hrep, hnn, hinf, h₀, h₁, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;>
   · simp [← det_hankelMatrix, det_succ_row_zero, Fin.sum_univ_succ, hankelMatrix_apply,
       Fin.succAbove_of_castSucc_lt, Fin.succAbove_of_le_castSucc, Nat.factorial]
     norm_num
