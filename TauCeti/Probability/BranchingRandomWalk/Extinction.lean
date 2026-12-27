@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BranchingRandomWalk.BranchingProperty
 import TauCeti.Probability.GaltonWatson.Extinction
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Extinction of a branching random walk
@@ -45,6 +46,9 @@ such as positivity of a martingale limit, are identified with survival.
 
 ## Main statements
 
+* `TauCeti.BranchingRandomWalk.offspringPGF_of_lt_one`,
+  `TauCeti.BranchingRandomWalk.tendsto_offspringPGF_nhdsLT_one`: below one, `f p = 𝔼[p ^ N; N < ∞]`,
+  and the limit of `f` from the left at one is `P(N < ∞)`.
 * `TauCeti.BranchingRandomWalk.fieldLaw_setOf_forall_subtree_mem`: conditioning on the root
   family.
 * `TauCeti.BranchingRandomWalk.fieldLaw_generation_eq_empty`: `P(Gₙ = ∅) = f^[n] 0`.
@@ -81,46 +85,34 @@ variable {L : Measure Family}
 
 /-! ### The offspring generating function -/
 
-/-- The product of `p` over the occupied slots of a family: `p ^ N` for a family with finitely many
-children `N`, and the product of `p` over the natural numbers for an infinite family. -/
-private theorem tprod_occupied_eq_ite (f : Family) (p : ℝ≥0∞) :
-    ∏' _ : {i // f i ≠ none}, p =
-      if numChildren f = ⊤ then ∏' _ : ℕ, p else p ^ (numChildren f).toNat := by
-  rw [numChildren_def]
-  split_ifs with h
-  · have : Infinite {i // f i ≠ none} := (Set.encard_eq_top_iff.1 h).to_subtype
-    obtain ⟨_⟩ := nonempty_denumerable {i // f i ≠ none}
-    exact ((Denumerable.eqv {i // f i ≠ none}).symm.tprod_eq fun _ ↦ p).symm
-  · have := (Set.encard_ne_top_iff.1 h).fintype
-    rw [tprod_fintype, Finset.prod_const, Finset.card_univ, Fintype.card_eq_nat_card,
-      ← Set.ncard_def, ← Nat.card_coe_set_eq]
-    rfl
-
 /-- For a family with finitely many children `N`, the product of `p` over its occupied slots is
 `p ^ N`. -/
 theorem tprod_occupied_of_ne_top {f : Family} (h : numChildren f ≠ ⊤) (p : ℝ≥0∞) :
     ∏' _ : {i // f i ≠ none}, p = p ^ (numChildren f).toNat := by
-  simp [tprod_occupied_eq_ite, h]
+  have : Finite {i // f i ≠ none} :=
+    (Set.encard_ne_top_iff.1 (numChildren_def f ▸ h)).to_subtype
+  rw [ENNReal.tprod_const_of_finite, numChildren_def, ← Set.ncard_def]
+  exact congrArg (p ^ ·) (Nat.card_coe_set_eq {i | f i ≠ none})
 
 /-- For a family with infinitely many children, the product of `p < 1` over its occupied slots
 vanishes. -/
 theorem tprod_occupied_of_eq_top {f : Family} (h : numChildren f = ⊤) {p : ℝ≥0∞} (hp : p < 1) :
-    ∏' _ : {i // f i ≠ none}, p = 0 := by
-  simp only [tprod_occupied_eq_ite, h, ite_true]
-  rw [ENNReal.tprod_eq_iInf_prod fun _ ↦ hp.le]
-  exact le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hp)
-    fun n ↦ iInf_le_of_le (Finset.range n) (by simp)) bot_le
+    ∏' _ : {i // f i ≠ none}, p = 0 :=
+  have : Infinite {i // f i ≠ none} :=
+    (Set.encard_eq_top_iff.1 (numChildren_def f ▸ h)).to_subtype
+  ENNReal.tprod_const_eq_zero_of_lt_one hp
 
-/-- The product of `p` over the occupied slots of a family is monotone in `p`. -/
-theorem monotone_tprod_occupied (f : Family) :
-    Monotone fun p : ℝ≥0∞ ↦ ∏' _ : {i // f i ≠ none}, p := by
-  -- In `[0, ∞]` every product of copies of one factor converges, to the infimum or the supremum
-  -- of the finite products according as the factor is at most or at least one.
-  have hmul (p : ℝ≥0∞) : Multipliable fun _ : {i // f i ≠ none} ↦ p := by
-    rcases le_total p 1 with hp | hp
-    · exact ENNReal.multipliable_of_le_one fun _ ↦ hp
-    · exact ⟨_, tendsto_atTop_iSup (Finset.prod_mono_set_of_one_le fun _ ↦ hp)⟩
-  exact fun p q hpq ↦ hasProd_le (fun _ ↦ hpq) (hmul p).hasProd (hmul q).hasProd
+/-- The product of `p` over the occupied slots of a family only depends on its number of children:
+for an infinite family it is the product of `p` over the natural numbers. -/
+private theorem tprod_occupied_eq_ite (f : Family) (p : ℝ≥0∞) :
+    ∏' _ : {i // f i ≠ none}, p =
+      if numChildren f = ⊤ then ∏' _ : ℕ, p else p ^ (numChildren f).toNat := by
+  split_ifs with h
+  · have : Infinite {i // f i ≠ none} :=
+      (Set.encard_eq_top_iff.1 (numChildren_def f ▸ h)).to_subtype
+    obtain ⟨_⟩ := nonempty_denumerable {i // f i ≠ none}
+    exact ((Denumerable.eqv {i // f i ≠ none}).symm.tprod_eq fun _ ↦ p).symm
+  · exact tprod_occupied_of_ne_top h p
 
 /-- The **offspring generating function** `p ↦ 𝔼[p ^ N]` of a family law, where `N` is the number
 of children, read in `[0, ∞]`. The power `p ^ N` is the product of `p` over the occupied slots:
@@ -132,6 +124,7 @@ theorem offspringPGF_def (p : ℝ≥0∞) :
     offspringPGF L p = ∫⁻ f, ∏' _ : {i // f i ≠ none}, p ∂L := (rfl)
 
 /-- The integrand of the offspring generating function is a measurable function of the family. -/
+@[fun_prop]
 theorem measurable_tprod_occupied (p : ℝ≥0∞) :
     Measurable fun f : Family ↦ ∏' _ : {i // f i ≠ none}, p := by
   simp_rw [tprod_occupied_eq_ite]
@@ -140,7 +133,7 @@ theorem measurable_tprod_occupied (p : ℝ≥0∞) :
 
 /-- The offspring generating function is monotone. -/
 theorem monotone_offspringPGF : Monotone (offspringPGF L) := fun _ _ h ↦
-  lintegral_mono fun f ↦ monotone_tprod_occupied f h
+  lintegral_mono fun _ ↦ ENNReal.monotone_tprod_const h
 
 /-- At one, the offspring generating function is the total mass of the family law. -/
 @[simp] theorem offspringPGF_one : offspringPGF L 1 = L univ := by
@@ -170,13 +163,47 @@ theorem offspringPGF_iSup_of_lt_one {p : ℕ → ℝ≥0∞} (hp : Monotone p) (
     offspringPGF L (⨆ n, p n) = ⨆ n, offspringPGF L (p n) := by
   simp_rw [offspringPGF_def]
   rw [← lintegral_iSup (fun n ↦ measurable_tprod_occupied (p n))
-    fun _ _ h f ↦ monotone_tprod_occupied f (hp h)]
+    fun _ _ h _ ↦ ENNReal.monotone_tprod_const (hp h)]
   refine lintegral_congr fun f ↦ ?_
   by_cases h : numChildren f = ⊤
   · rw [tprod_occupied_of_eq_top h h1]
     simp [tprod_occupied_of_eq_top h ((le_iSup p _).trans_lt h1)]
   · simp_rw [tprod_occupied_of_ne_top h]
     exact ENNReal.iSup_pow p _
+
+/-- The event that a family has finitely many children is measurable. -/
+theorem measurableSet_numChildren_ne_top :
+    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
+  (measurable_numChildren (measurableSet_singleton ⊤)).compl
+
+/-- Below one, the offspring generating function only sees the families with finitely many
+children `N`: it is the integral of `p ^ N` over the event `N < ∞`. -/
+theorem offspringPGF_of_lt_one {p : ℝ≥0∞} (hp : p < 1) :
+    offspringPGF L p = ∫⁻ f in {f | numChildren f ≠ ⊤}, p ^ (numChildren f).toNat ∂L := by
+  rw [offspringPGF_def, ← lintegral_indicator measurableSet_numChildren_ne_top]
+  refine lintegral_congr fun f ↦ ?_
+  by_cases h : numChildren f = ⊤
+  · rw [tprod_occupied_of_eq_top h hp, indicator_of_notMem (by simpa using h)]
+  · rw [tprod_occupied_of_ne_top h, indicator_of_mem (show f ∈ {f | numChildren f ≠ ⊤} from h)]
+
+/-- The limit from the left at one of the offspring generating function is the probability that the
+number of children is finite. -/
+theorem tendsto_offspringPGF_nhdsLT_one :
+    Tendsto (offspringPGF L) (𝓝[<] 1) (𝓝 (L {f | numChildren f ≠ ⊤})) := by
+  convert monotone_offspringPGF.tendsto_nhdsLT 1
+  -- Along an increasing sequence tending to one, monotone convergence identifies the limit.
+  obtain ⟨u, hu_mono, hu_mem, hu⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ≥0∞)
+  have hu' : Tendsto u atTop (𝓝[<] 1) :=
+    tendsto_nhdsWithin_iff.2 ⟨hu, Eventually.of_forall fun n ↦ (hu_mem n).2⟩
+  refine tendsto_nhds_unique ?_ ((monotone_offspringPGF.tendsto_nhdsLT 1).comp hu')
+  simp_rw [Function.comp_def, offspringPGF_of_lt_one (hu_mem _).2]
+  rw [← setLIntegral_one]
+  refine lintegral_tendsto_of_tendsto_of_monotone (fun n ↦ ?_)
+    (ae_of_all _ fun f m n hmn ↦ pow_le_pow_left (hu_mono.monotone hmn) _)
+    (ae_of_all _ fun f ↦ ?_)
+  · exact ((measurable_of_countable fun N : ℕ∞ ↦ u n ^ N.toNat).comp
+      measurable_numChildren).aemeasurable
+  · simpa using ENNReal.Tendsto.pow (n := (numChildren f).toNat) hu
 
 /-! ### Conditioning on the root family -/
 
@@ -217,45 +244,6 @@ theorem fieldLaw_setOf_forall_subtree_mem [IsProbabilityMeasure L] {D : Set Envi
   exact ((Equiv.ofInjective g hg).tprod_eq fun _ ↦ fieldLaw L D).symm
 
 /-! ### Extinction -/
-
-/-- A member of generation `n + 1` is a child `i + 1` of the root, at an occupied slot `i`,
-followed by a member of generation `n` of the field rooted at that child. -/
-theorem generation_succ (n : ℕ) (ω : Environment) :
-    generation (n + 1) ω =
-      ⋃ (i : ℕ) (_ : ω [] i ≠ none), List.cons (i + 1) '' generation n (subtree ω [i + 1]) := by
-  ext u
-  simp only [mem_generation, mem_iUnion, mem_image, exists_prop]
-  constructor
-  · rintro ⟨hl, hp⟩
-    cases u with
-    | nil => simp at hl
-    | cons j v =>
-      obtain ⟨hj, hocc, hv⟩ := (present_cons ω j v).1 hp
-      refine ⟨j - 1, hocc, v, ⟨by simpa using hl, ?_⟩, ?_⟩ <;> rw [Nat.sub_add_cancel hj]
-      exact hv
-  · rintro ⟨i, hi, v, ⟨hl, hv⟩, rfl⟩
-    exact ⟨by simp [hl], by simpa [present_cons] using ⟨hi, hv⟩⟩
-
-/-- Generation `n + 1` is empty exactly when generation `n` of the field rooted at every child of
-the root is empty. -/
-theorem generation_succ_eq_empty_iff {n : ℕ} {ω : Environment} :
-    generation (n + 1) ω = ∅ ↔ ∀ i, ω [] i ≠ none → generation n (subtree ω [i + 1]) = ∅ := by
-  simp [generation_succ]
-
-/-- Once a generation is empty, so are all later ones. -/
-theorem generation_eq_empty_of_le {m n : ℕ} {ω : Environment} (h : generation m ω = ∅)
-    (hmn : m ≤ n) : generation n ω = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun u hu ↦ ?_
-  have hm : u.take m ∈ generation m ω :=
-    mem_generation.2 ⟨by simp [(mem_generation.1 hu).1, hmn],
-      (mem_generation.1 hu).2.of_prefix (List.take_prefix m u)⟩
-  simp [h] at hm
-
-/-- The event that generation `n` is empty is measurable. -/
-theorem measurableSet_generation_eq_empty (n : ℕ) :
-    MeasurableSet {ω : Environment | generation n ω = ∅} := by
-  simp_rw [Set.eq_empty_iff_forall_notMem, Set.ofPred_forall]
-  exact MeasurableSet.iInter fun u ↦ (measurableSet_mem_generation n u).compl
 
 /-- The extinction event: some generation is empty. -/
 def extinction : Set Environment := {ω | ∃ n, generation n ω = ∅}
@@ -350,10 +338,6 @@ private theorem measurable_toNat_min_numChildren (K : ℕ) :
     Measurable fun f : Family ↦ (min (numChildren f) K).toNat :=
   (measurable_of_countable fun N : ℕ∞ ↦ (min N K).toNat).comp measurable_numChildren
 
-private theorem measurableSet_numChildren_ne_top :
-    MeasurableSet {f : Family | numChildren f ≠ ⊤} :=
-  (measurable_numChildren (measurableSet_singleton ⊤)).compl
-
 private instance [IsProbabilityMeasure L] (K : ℕ) : IsProbabilityMeasure (truncatedLaw L K) := by
   unfold truncatedLaw
   infer_instance
@@ -362,37 +346,17 @@ private instance [IsFiniteMeasure L] : IsFiniteMeasure (finiteLaw L) := by
   unfold finiteLaw
   infer_instance
 
-private theorem pgf_finiteLaw (s : ℝ) :
-    TauCeti.Probability.pgf id (finiteLaw L) s =
-      ∫ f in {f | numChildren f ≠ ⊤}, s ^ (numChildren f).toNat ∂L := by
-  rw [TauCeti.Probability.pgf_def, finiteLaw, integral_map
-    measurable_toNat_numChildren.aemeasurable (measurable_of_countable _).aestronglyMeasurable]
-  rfl
-
-private theorem pgf_truncatedLaw (K : ℕ) (s : ℝ) :
-    TauCeti.Probability.pgf id (truncatedLaw L K) s =
-      ∫ f, s ^ (min (numChildren f) K).toNat ∂L := by
-  rw [TauCeti.Probability.pgf_def, truncatedLaw, integral_map
-    (measurable_toNat_min_numChildren K).aemeasurable
-    (measurable_of_countable _).aestronglyMeasurable]
-  rfl
-
 /-- On `[0, 1)`, the offspring generating function is the generating function of the number of
 children on the event that it is finite. -/
 private theorem offspringPGF_ofReal [IsFiniteMeasure L] {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s < 1) :
     offspringPGF L (ENNReal.ofReal s) =
       ENNReal.ofReal (TauCeti.Probability.pgf id (finiteLaw L) s) := by
-  rw [pgf_finiteLaw, ofReal_integral_eq_lintegral_ofReal
+  rw [finiteLaw, TauCeti.Probability.pgf_map measurable_toNat_numChildren.aemeasurable,
+    TauCeti.Probability.pgf_def, ofReal_integral_eq_lintegral_ofReal
     (TauCeti.Probability.integrable_pow_of_abs_le_one measurable_toNat_numChildren.aemeasurable
       (abs_le.2 ⟨by linarith, hs1.le⟩))
-    (ae_of_all _ fun _ ↦ pow_nonneg hs0 _),
-    ← lintegral_indicator measurableSet_numChildren_ne_top, offspringPGF_def]
-  refine lintegral_congr fun f ↦ ?_
-  by_cases h : numChildren f = ⊤
-  · rw [tprod_occupied_of_eq_top h (ENNReal.ofReal_lt_one.2 hs1),
-      indicator_of_notMem (by simpa using h)]
-  · rw [tprod_occupied_of_ne_top h, indicator_of_mem (show f ∈ {f | numChildren f ≠ ⊤} from h),
-      ENNReal.ofReal_pow hs0]
+    (ae_of_all _ fun _ ↦ pow_nonneg hs0 _), offspringPGF_of_lt_one (ENNReal.ofReal_lt_one.2 hs1)]
+  exact lintegral_congr fun _ ↦ (ENNReal.ofReal_pow hs0 _).symm
 
 /-- On `[0, 1]`, the generating function of a truncation of the number of children dominates that
 of the number of children on the event that it is finite. -/
@@ -403,7 +367,10 @@ private theorem pgf_finiteLaw_le_pgf_truncatedLaw [IsFiniteMeasure L] (K : ℕ) 
   have habs : |s| ≤ 1 := abs_le.2 ⟨by linarith, hs1⟩
   have hint := TauCeti.Probability.integrable_pow_of_abs_le_one
     (measurable_toNat_min_numChildren K).aemeasurable (μ := L) habs
-  rw [pgf_finiteLaw, pgf_truncatedLaw]
+  rw [finiteLaw, truncatedLaw,
+    TauCeti.Probability.pgf_map measurable_toNat_numChildren.aemeasurable,
+    TauCeti.Probability.pgf_map (measurable_toNat_min_numChildren K).aemeasurable,
+    TauCeti.Probability.pgf_def, TauCeti.Probability.pgf_def]
   exact (setIntegral_mono_on (TauCeti.Probability.integrable_pow_of_abs_le_one
     measurable_toNat_numChildren.aemeasurable habs).integrableOn hint.integrableOn
     measurableSet_numChildren_ne_top fun f hf ↦

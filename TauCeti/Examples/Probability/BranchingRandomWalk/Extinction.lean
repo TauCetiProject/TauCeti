@@ -43,22 +43,29 @@ instance : IsProbabilityMeasure noneOrInfinite := by
   constructor
   simp [noneOrInfinite, ENNReal.inv_two_add_inv_two]
 
+/-- The number of children is finite with probability one half. -/
+theorem noneOrInfinite_numChildren_ne_top :
+    noneOrInfinite {f | numChildren f ≠ ⊤} = 1 / 2 := by
+  rw [noneOrInfinite, smul_apply, add_apply,
+    Measure.dirac_apply' _ measurableSet_numChildren_ne_top,
+    Measure.dirac_apply' _ measurableSet_numChildren_ne_top]
+  simp [numChildren_childless, numChildren_zeroBrood]
+
 /-- Below one, the offspring generating function is constant, equal to one half. -/
 theorem offspringPGF_noneOrInfinite {p : ℝ≥0∞} (hp : p < 1) :
     offspringPGF noneOrInfinite p = 1 / 2 := by
-  rw [offspringPGF_def, noneOrInfinite, lintegral_smul_measure, lintegral_add_measure,
-    lintegral_dirac' _ (measurable_tprod_occupied p),
-    lintegral_dirac' _ (measurable_tprod_occupied p),
-    tprod_occupied_of_ne_top (by simp [numChildren_childless]),
-    tprod_occupied_of_eq_top numChildren_zeroBrood hp, numChildren_childless]
-  simp
+  rw [offspringPGF_of_lt_one hp, noneOrInfinite, Measure.restrict_smul, Measure.restrict_add,
+    restrict_dirac' measurableSet_numChildren_ne_top,
+    restrict_dirac' measurableSet_numChildren_ne_top]
+  have hmeas : Measurable fun f : Family ↦ p ^ (numChildren f).toNat :=
+    (measurable_of_countable fun N : ℕ∞ ↦ p ^ N.toNat).comp measurable_numChildren
+  simp [numChildren_childless, numChildren_zeroBrood, lintegral_dirac' _ hmeas]
 
 /-- The offspring generating function tends to one half, the probability of finitely many
 children, from the left at one, while its value at one is `1`. -/
 theorem tendsto_offspringPGF_noneOrInfinite :
     Tendsto (offspringPGF noneOrInfinite) (𝓝[<] 1) (𝓝 (1 / 2)) :=
-  tendsto_const_nhds.congr' <| eventually_nhdsWithin_of_forall fun _ hp ↦
-    (offspringPGF_noneOrInfinite hp).symm
+  noneOrInfinite_numChildren_ne_top ▸ tendsto_offspringPGF_nhdsLT_one
 
 /-- The extinction probability is one half. -/
 theorem fieldLaw_noneOrInfinite_extinction : fieldLaw noneOrInfinite extinction = 1 / 2 := by
