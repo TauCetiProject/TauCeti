@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # The dual submodule of a sesquilinear form
@@ -184,11 +185,10 @@ theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMu
     dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A'))
       (fun v w ↦ by simpa only [DistribSMul.toLinearMap_apply, Units.smul_def] using h v w) N]
   ext v
-  rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
-    DistribSMul.toLinearMap_apply]
-  refine ⟨fun hv ↦ ⟨(a' : A') • v, hv, by simp [smul_smul]⟩, ?_⟩
-  rintro ⟨w, hw, rfl⟩
-  simpa [smul_smul] using hw
+  -- Units act on submodules through the monoid `A'`. By definition this is the pointwise action of
+  -- the group `A'ˣ`, to which the lemma applies.
+  refine .trans ?_ (Submodule.mem_pointwise_smul_iff_inv_smul_mem (g := a'⁻¹)).symm
+  rw [inv_inv, Units.smul_def, Submodule.mem_comap, DistribSMul.toLinearMap_apply]
 
 /-- Conjugate scales reverse direction under duality: a lower bound `σ(c) • L ≤ M`
 induces the upper bound `c • Mᵛ ≤ Lᵛ`. The scalar need not be invertible. -/
