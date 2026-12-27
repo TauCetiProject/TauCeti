@@ -40,12 +40,19 @@ section `s ↦ x(s)` of an element `x` of `W_u` is its value under these maps.
   `TauCeti.DegenerateEndWeight.norm_evalCLM_le_of_norm_le`: if `σ ≥ σ₀ > 0`, then
   `‖x(s)‖ ≤ σ₀^{-1/2} ‖x‖_{W_u}`, so the ball of radius `σ₀^{1/2} r` of `W_u` consists of sections
   with values in the ball of radius `r`.
+* `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one`,
+  `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one_atBot_ofVelocity`,
+  `TauCeti.DegenerateEndWeight.isBigO_evalCLM_one_atTop_ofVelocity`: a section is bounded along a
+  filter where the weight is bounded below, hence at both ends for the weight of a degenerate tail
+  whose velocity is bounded at `+∞`.
 * `TauCeti.DegenerateEndWeight.continuous_evalCLM_apply`: the section of an element of `W_u` is
   continuous.
 * `TauCeti.DegenerateEndWeight.tendsto_sqrt_weight_smul_evalCLM_cocompact`: the weighted section
   `σ^{1/2} x` tends to zero at both ends.
 * `TauCeti.DegenerateEndWeight.coeFn_weightedSobolev_apply_zero`: the first component of `x`
   is the class of `σ^{1/2} x`.
+* `TauCeti.DegenerateEndWeight.evalCLM_eq_of_ae_eq`: a continuous `f` with `σ^{1/2} f` in the class
+  of the first component of `x` is the section of `x`.
 * `TauCeti.DegenerateEndWeight.intervalIntegral_weightedSobolev_apply_one`,
   `TauCeti.DegenerateEndWeight.intervalIntegral_inv_weight_smul_weightedSobolev_apply_two`: the
   other two components are the weak derivative of `σ^{1/2} x` and `σ` times the weak derivative of
@@ -64,7 +71,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory TopologicalSpace Distributions LineDeriv Set
+open Asymptotics Filter MeasureTheory TopologicalSpace Distributions LineDeriv Set
 open scoped ENNReal ContDiff Topology
 
 namespace TauCeti
@@ -152,6 +159,16 @@ theorem norm_evalCLM_le_of_norm_le {σ₀ r : ℝ} (hσ₀ : 0 < σ₀) (hσ : �
   (w.norm_evalCLM_le_inv_sqrt_mul q hσ₀ hσ s x).trans <| by
     rwa [inv_mul_le_iff₀ (Real.sqrt_pos.2 hσ₀)]
 
+/-- **Sections of `W_u` are bounded where the weight is bounded below.** If the weight is eventually
+at least `σ₀ > 0` along a filter, then the section of every element of `W_u` is `O(1)` along it. -/
+theorem isBigO_evalCLM_one {l : Filter ℝ} {σ₀ : ℝ} (hσ₀ : 0 < σ₀)
+    (hσ : ∀ᶠ s in l, σ₀ ≤ w.weight s) (x : w.weightedSobolev q) :
+    (fun s ↦ w.evalCLM q s x) =O[l] fun _ ↦ (1 : ℝ) := by
+  refine IsBigO.of_bound ((√σ₀)⁻¹ * ‖x‖) (hσ.mono fun s hs ↦ ?_)
+  rw [norm_one, mul_one, le_inv_mul_iff₀ (Real.sqrt_pos.2 hσ₀)]
+  exact (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hs) (norm_nonneg _)).trans
+    (w.sqrt_weight_mul_norm_evalCLM_le q s x)
+
 /-! ### The section of an element of `W_u` -/
 
 /-- The weighted sections `σ^{1/2} ξ_n` of a convergent sequence in `W_u` converge uniformly. -/
@@ -222,6 +239,16 @@ theorem coeFn_weightedSobolev_apply_zero (x : w.weightedSobolev q) :
     (S := fun s ↦ √(w.weight s) • ContinuousLinearMap.id ℝ E) (fun ξ ↦ ?_) x
   rw [weightedSobolevComponent_zero_toWeightedSobolev]
   exact (TestFunction.coeFn_ambientToLp _).trans (.of_eq (w.coe_sqrtWeightSMul ξ))
+
+/-- **Recognizing the section of an element of `W_u`.** If the first component of `x` is the class
+of `σ^{1/2} f` for a continuous `f`, then `f` is the section of `x`. -/
+theorem evalCLM_eq_of_ae_eq {x : w.weightedSobolev q} {f : ℝ → E} (hf : Continuous f)
+    (h : (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
+      fun s ↦ √(w.weight s) • f s) (s : ℝ) : w.evalCLM q s x = f s := by
+  have hσ := w.contDiff_sqrt_weight.continuous
+  have h' := (hσ.smul (w.continuous_evalCLM_apply q x)).ae_eq_iff_eq (μ := volume)
+    (hσ.smul hf) |>.1 ((w.coeFn_weightedSobolev_apply_zero q x).symm.trans h)
+  exact smul_right_injective E (w.sqrt_weight_pos s).ne' (congrFun h' s)
 
 /-- The weighted section `σ^{1/2} x` of an element of `W_u` lies in `L^q`. -/
 theorem memLp_sqrt_weight_smul_evalCLM (x : w.weightedSobolev q) :
@@ -325,6 +352,37 @@ theorem intervalIntegral_inv_sqrt_weight_smul_derivCLM {K : ℝ}
   filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
     (w.sqrtWeightSMul (∂_{(1 : ℝ)} ξ))] with s hs
   simp [hs, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne']
+
+/-! ### Boundedness of the sections along a degenerate tail -/
+
+section OfVelocity
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {q : ℝ≥0∞} [Fact (1 ≤ q)] {v : ℝ → E} {c a : ℝ}
+
+/-- For the weight of a degenerate tail, which is constant near `-∞`, the sections of `W_u` are
+bounded at `-∞`. -/
+theorem isBigO_evalCLM_one_atBot_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
+    (hc : 0 < c) (x : (ofVelocity v c a hv hne hc).weightedSobolev q) :
+    (fun s ↦ (ofVelocity v c a hv hne hc).evalCLM q s x) =O[atBot] fun _ ↦ (1 : ℝ) := by
+  refine isBigO_evalCLM_one _ q hc ?_ x
+  filter_upwards [tailWeight_eventuallyEq_atBot (γ := v) (c := c) (a := a)] with s hs
+  rw [ofVelocity_weight, hs]
+
+/-- For the weight of a degenerate tail, which is `‖v‖⁻¹` near `+∞`, the sections of `W_u` are
+bounded at `+∞` when the velocity `v` is. -/
+theorem isBigO_evalCLM_one_atTop_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
+    (hc : 0 < c) (hbdd : v =O[atTop] fun _ ↦ (1 : ℝ))
+    (x : (ofVelocity v c a hv hne hc).weightedSobolev q) :
+    (fun s ↦ (ofVelocity v c a hv hne hc).evalCLM q s x) =O[atTop] fun _ ↦ (1 : ℝ) := by
+  obtain ⟨K, hK, hvK⟩ := hbdd.exists_pos
+  refine isBigO_evalCLM_one _ q (inv_pos.2 hK) ?_ x
+  filter_upwards [tailWeight_eventuallyEq_atTop (γ := v) (c := c) (a := a), hvK.bound]
+    with s hs hs'
+  rw [ofVelocity_weight, hs]
+  exact inv_anti₀ (norm_pos_iff.2 (hne s)) (by simpa using hs')
+
+end OfVelocity
 
 end DegenerateEndWeight
 
