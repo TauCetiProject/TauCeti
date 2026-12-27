@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
-public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
