@@ -97,7 +97,7 @@ theorem commute_of_forall_linearLieAlgebra_commute {U : Subgroup Rˣ}
   have : IsMulCommutative f.range := inferInstance
   have hC := (TauCeti.Lie.isTorus_topologicalClosure (K := f.range) (by
     rw [MonoidHom.coe_range]
-    exact isPreconnected_range (α := ℝ) hf)).isConnected_centralizer 𝓘(ℝ, L)
+    exact isPreconnected_range (X := ℝ) hf)).isConnected_centralizer 𝓘(ℝ, L)
   set C := centralizer (f.range.topologicalClosure : Set U)
   have hCy {v : U} : v ∈ C ↔ Commute ((v : Rˣ) : R) y :=
     mem_centralizer_topologicalClosure_range_iff hfy

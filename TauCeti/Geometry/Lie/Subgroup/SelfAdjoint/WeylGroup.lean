@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RegularCentralizer
 import TauCeti.LinearAlgebra.BilinearForm.Coroot.Chamber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
