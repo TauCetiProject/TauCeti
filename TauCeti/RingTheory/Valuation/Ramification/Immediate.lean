@@ -10,16 +10,10 @@ public import TauCeti.RingTheory.Valuation.ValuationIndependent
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.LinearDisjoint
-public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.Valuation.Approximation
-import TauCeti.RingTheory.Valuation.Center
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -46,18 +40,17 @@ algebraic, `b` spans the compositum `F(L)` over `F`, and so is a valuation basis
 These statements are the input of the base change of defectless extensions along immediate
 extensions.
 
-The completion of a discretely valued field `K` is an immediate extension, since `K` is dense in it.
-So is a finite Galois extension `L / K` of discretely valued fields with trivial decomposition
-group: given `c ∈ L`, weak approximation provides an `x ∈ L` close to `c` for the valuation of `L`
-and small for its other conjugates, and then the trace of `x` is close to `c`.
+A finite Galois extension `L / K` of discretely valued fields with trivial decomposition group is
+immediate: given `c ∈ L`, weak approximation provides an `x ∈ L` close to `c` for the valuation of
+`L` and small for its other conjugates, and then the trace of `x` is close to `c`. The completion of
+a discretely valued field is an immediate extension too; see
+`TauCeti.RingTheory.DedekindDomain.AdicValuation.Immediate`.
 
 ## Main results
 
 * `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff`: an
   extension of valued fields is immediate exactly when every nonzero element is approximated by
   an element of the base, with `Valuation.HasExtension.exists_map_sub_lt` the forward direction.
-* `Valuation.exists_isAdicComplete_immediate`: a normalized discrete valuation has an immediate
-  extension to a complete field.
 * `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompositionGroup_eq_bot`:
   a finite Galois extension with trivial decomposition group is immediate.
 * `Valuation.ValuationIndependent.extendScalars_of_ramificationIdx_eq_one`: valuation independence
@@ -277,47 +270,5 @@ theorem ramificationIdx_eq_one_and_surjective_algebraMap_residueField_of_decompo
 end HasExtension
 
 end DecompositionGroup
-
-section Completion
-
-open IsDedekindDomain
-
-open scoped WithZero
-
-universe u
-
-/-- **The completion is an immediate extension.** For a surjective valuation `v : K → ℤᵐ⁰` there
-are an extension `K'` of `K` and a surjective valuation `v' : K' → ℤᵐ⁰` extending `v` such that
-`K'` is complete and `K' / K` is immediate: the ramification index is `1` and the residue field map
-is surjective. -/
-theorem exists_isAdicComplete_immediate {K : Type u} [Field K] (v : Valuation K ℤᵐ⁰)
-    (hv : Function.Surjective v) :
-    ∃ (K' : Type u) (_ : Field K') (_ : Algebra K K') (v' : Valuation K' ℤᵐ⁰)
-      (_ : v.HasExtension v'), Function.Surjective v' ∧
-      IsAdicComplete (maximalIdeal v'.valuationSubring) v'.valuationSubring ∧
-      v'.ramificationIdx K = 1 ∧ Function.Surjective
-        (algebraMap (ResidueField v.valuationSubring) (ResidueField v'.valuationSubring)) := by
-  have := valuationSubring_isDiscreteValuationRing_of_surjective v hv
-  have := isNontrivial_of_surjective hv
-  let P := heightOneSpectrum v.valuationSubring v fun a ↦ a.property
-  have hP : P.valuation K = v := valuation_heightOneSpectrum hv _
-  have hval (x : K) : Valued.v (algebraMap K (P.adicCompletion K) x) = v x := by
-    rw [HeightOneSpectrum.valuedAdicCompletion_algebraMap, hP]
-  have : v.HasExtension (Valued.v : Valuation (P.adicCompletion K) ℤᵐ⁰) :=
-    ⟨isEquiv_of_val_le_one fun {x} ↦ by rw [comap_apply, hval]⟩
-  refine ⟨P.adicCompletion K, inferInstance, inferInstance, Valued.v, this, fun γ ↦ ?_,
-    P.isAdicComplete_adicCompletionIntegers, ?_⟩
-  · obtain ⟨x, rfl⟩ := hv γ
-    exact ⟨_, hval x⟩
-  -- By density every nonzero `c` is approximated by an element of `K` better than to its own size.
-  refine (HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff v).2
-    fun c hc ↦ ?_
-  have hc' : Valued.v c ≠ (0 : ℤᵐ⁰) := (Valuation.ne_zero_iff _).2 hc
-  obtain ⟨a, ha⟩ := P.exists_valued_sub_algebraMap_le c (1 - WithZero.log (Valued.v c))
-  refine ⟨a, ha.trans_lt ?_⟩
-  rw [← WithZero.lt_log_iff_exp_lt hc']
-  lia
-
-end Completion
 
 end Valuation

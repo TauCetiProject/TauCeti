@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Immediate
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.Valuation.Discrete.Extension
@@ -21,7 +22,6 @@ import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.Ramification.BaseChange
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalEquality
-import TauCeti.RingTheory.Valuation.Ramification.Immediate
 
 /-!
 # The residue square for transfers of normal extensions of prime degree
