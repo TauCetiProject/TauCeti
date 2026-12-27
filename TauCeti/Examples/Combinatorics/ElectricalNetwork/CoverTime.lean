@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.CoverTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EffectiveResistance
+import TauCeti.Combinatorics.ElectricalNetwork.Complete
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.EdgeResistance
 import TauCeti.Probability.MarkovChain.SpanningTreeBound
 
 /-!
-# Mean cover times on two and three vertices
+# Mean cover times of small networks and complete graphs
 
 These networks compare the bounds of `TauCeti.Combinatorics.ElectricalNetwork.CoverTime` with exact
 mean cover times.
@@ -34,6 +36,19 @@ need connectedness.
   number of edges, but not above `c_G (n - 1) = 26`: the total weight `c_G` counts the loops.
 * *Connectedness.* With no edge the walk never leaves `0`, so `E_0 τ_cov = ⊤`, while
   `c_G (n - 1) = 0` and `3 n ^ 2 = 12`.
+
+Matthews' bounds through resistance bound the mean cover time above by `c_G r H_(n - 1)` when every
+resistance is at most `r`, and below by `c_G R(a ↔ b) / 2` from one of `a` and `b`.
+
+* *The unit 4-cycle.* Neighbours are at resistance `3 / 4` and opposite vertices at resistance `1`,
+  and `c_G = 8`. So `E_x τ_cov ≤ 8 · (1 + 1/2 + 1/3) = 44/3` from every vertex, and the mean cover
+  time from `0` or from `2` is at least `8 · 1 / 2 = 4`. The exact value from every vertex, not
+  computed here, is `6`.
+* *Complete graphs.* On `n` vertices with unit conductances, distinct vertices are at resistance
+  `2 / n` and `c_G = n (n - 1)`. So `E_x τ_cov ≤ 2 (n - 1) H_(n - 1)`, and the mean cover time from
+  one of two distinct vertices is at least `n - 1`. The exact value, not computed here, is
+  `(n - 1) H_(n - 1)` by the coupon collector's argument, so here the upper bound is off by a factor
+  `2`: the largest mean hitting time is `n - 1`, half the commute time.
 
 ## References
 
@@ -139,5 +154,103 @@ theorem three_mul_sq_lt_meanCoverTime_edgeWithLoops :
 `0`, so the mean cover time is infinite. -/
 theorem meanCoverTime_noEdge : noEdge.walk.meanCoverTime (Measure.dirac 0) univ = ⊤ :=
   top_le_iff.1 (meanHittingTime_noEdge.1 ▸ Kernel.meanHittingTime_le_meanCoverTime (mem_univ 1))
+
+/-! ### Matthews' bounds through resistance -/
+
+/-- **All resistances of the unit 4-cycle are at most `1`.** Two neighbours are joined by a unit
+edge, and two opposite vertices are at resistance `1`. -/
+theorem effResistance_unitSquare_le_one (a b : Fin 4) : unitSquare.effResistance a b ≤ 1 := by
+  have h13 : unitSquare.effResistance 1 3 = 1 := by
+    have hW : ∀ x ∉ ({1, 3} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 2, 1, 0] x := by
+      intro x hx
+      fin_cases x
+      · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+      · simp at hx
+      · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+      · simp at hx
+    rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
+      Fin.sum_univ_four]
+    norm_num [unitSquare_cond]
+  have hadj {a b : Fin 4} (h : unitSquare.cond a b = 1) : unitSquare.effResistance a b ≤ 1 := by
+    simpa [h] using unitSquare.cond_mul_effResistance_le_one a b
+  fin_cases a <;> fin_cases b
+  all_goals first
+    | exact (unitSquare.effResistance_self _).trans_le zero_le_one
+    | exact effResistance_unitSquare_zero_two.le
+    | exact h13.le
+    | exact (unitSquare.effResistance_comm _ _).trans_le effResistance_unitSquare_zero_two.le
+    | exact (unitSquare.effResistance_comm _ _).trans_le h13.le
+    | exact hadj (by simp [unitSquare_cond])
+
+/-- **Matthews' upper bound on the unit 4-cycle**: every resistance is at most `1` and `c_G = 8`,
+so from every vertex `E_x τ_cov ≤ 8 · (1 + 1/2 + 1/3) = 44/3`. -/
+theorem meanCoverTime_unitSquare_le (x : Fin 4) :
+    unitSquare.walk.meanCoverTime (Measure.dirac x) univ ≤ 44 / 3 := by
+  refine (unitSquare.meanCoverTime_dirac_univ_le_totalWeight_mul_mul_harmonic
+    unitSquare_preconnected effResistance_unitSquare_le_one x).trans_eq ?_
+  rw [show unitSquare.totalWeight * 1 * (harmonic (Fintype.card (Fin 4) - 1) : ℝ) = 44 / 3 by
+    norm_num [totalWeight_def, weight_unitSquare, harmonic_succ],
+    ENNReal.ofReal_div_of_pos (by norm_num)]
+  norm_num
+
+/-- **The lower bound through resistance on the unit 4-cycle**: the opposite vertices `0` and `2`
+are at resistance `1` and `c_G = 8`, so the mean cover time from one of them is at least
+`8 · 1 / 2 = 4`. -/
+theorem four_le_max_meanCoverTime_unitSquare :
+    4 ≤ max (unitSquare.walk.meanCoverTime (Measure.dirac 0) univ)
+      (unitSquare.walk.meanCoverTime (Measure.dirac 2) univ) := by
+  refine le_trans (le_of_eq ?_)
+    (unitSquare.totalWeight_mul_effResistance_div_two_le_max_meanCoverTime (mem_univ 0)
+      (mem_univ 2))
+  norm_num [effResistance_unitSquare_zero_two, totalWeight_def, weight_unitSquare]
+
+section Complete
+
+variable {V : Type*} [Fintype V] [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V]
+
+omit [MeasurableSpace V] [MeasurableSingletonClass V] in
+/-- On `n` vertices, the complete graph with unit conductances has total weight `n (n - 1)`. -/
+theorem totalWeight_unitNetwork_top :
+    (⊤ : SimpleGraph V).unitNetwork.totalWeight = Fintype.card V * (Fintype.card V - 1) := by
+  rw [totalWeight_def,
+    sum_congr rfl fun x _ => ElectricalNetworkEdgeResistance.weight_unitNetwork_top x]
+  simp [mul_sub]
+
+/-- **Matthews' upper bound on the complete graph.** On `n` vertices every resistance is at most
+`2 / n` and `c_G = n (n - 1)`, so from every vertex `E_x τ_cov ≤ 2 (n - 1) H_(n - 1)`. -/
+theorem meanCoverTime_unitNetwork_top_le (x : V) :
+    (⊤ : SimpleGraph V).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ ≤
+      ENNReal.ofReal (2 * (Fintype.card V - 1) * harmonic (Fintype.card V - 1)) := by
+  have : Nonempty V := ⟨x⟩
+  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have hr (a b : V) :
+      (⊤ : SimpleGraph V).unitNetwork.effResistance a b ≤ 2 / Fintype.card V := by
+    rcases eq_or_ne a b with rfl | hab
+    · simp only [effResistance_self]
+      positivity
+    · exact (SimpleGraph.effResistance_unitNetwork_top hab).le
+  refine ((⊤ : SimpleGraph V).unitNetwork.meanCoverTime_dirac_univ_le_totalWeight_mul_mul_harmonic
+    (by simp) hr x).trans_eq ?_
+  rw [totalWeight_unitNetwork_top]
+  congr 1
+  field_simp
+
+/-- **The lower bound through resistance on the complete graph.** For two distinct vertices of the
+complete graph on `n` vertices, `R(x ↔ y) = 2 / n` and `c_G = n (n - 1)`, so the mean cover time
+from one of them is at least `n - 1`. -/
+theorem card_sub_one_le_max_meanCoverTime_unitNetwork_top {x y : V} (hxy : x ≠ y) :
+    ENNReal.ofReal (Fintype.card V - 1) ≤
+      max ((⊤ : SimpleGraph V).unitNetwork.walk.meanCoverTime (Measure.dirac x) univ)
+        ((⊤ : SimpleGraph V).unitNetwork.walk.meanCoverTime (Measure.dirac y) univ) := by
+  have : Nonempty V := ⟨x⟩
+  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  refine le_trans (le_of_eq ?_)
+    ((⊤ : SimpleGraph V).unitNetwork.totalWeight_mul_effResistance_div_two_le_max_meanCoverTime
+      (mem_univ x) (mem_univ y))
+  rw [totalWeight_unitNetwork_top, SimpleGraph.effResistance_unitNetwork_top hxy]
+  congr 1
+  field_simp
+
+end Complete
 
 end TauCeti.Examples.ElectricalNetworkCoverTime
