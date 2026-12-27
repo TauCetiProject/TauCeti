@@ -47,6 +47,8 @@ bimodules.
   `TauCeti.AdjointableMap.adjoint_mem_compactOperator_iff`: `K_A` absorbs composition with
   adjointable operators on both sides and is closed under adjoints; conjugation by a module
   unitary preserves it (`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`).
+  In `AdjointableMap A E E` these are `mul_mem_compactOperator_left`,
+  `mul_mem_compactOperator_right` and `star_mem_compactOperator_iff`.
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
   `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
@@ -345,6 +347,24 @@ theorem adjoint_mem_compactOperator {T : AdjointableMap A E F}
 theorem adjoint_mem_compactOperator_iff {T : AdjointableMap A E F} :
     T.adjoint ∈ compactOperator A F E ↔ T ∈ compactOperator A E F :=
   ⟨fun h ↦ adjoint_adjoint T ▸ adjoint_mem_compactOperator h, adjoint_mem_compactOperator⟩
+
+/-- The module-compact operators absorb products with adjointable operators on the left. -/
+theorem mul_mem_compactOperator_left (S : AdjointableMap A E E) {T : AdjointableMap A E E}
+    (hT : T ∈ compactOperator A E E) : S * T ∈ compactOperator A E E :=
+  comp_mem_compactOperator_left S hT
+
+/-- The module-compact operators absorb products with adjointable operators on the right. -/
+theorem mul_mem_compactOperator_right {S : AdjointableMap A E E}
+    (hS : S ∈ compactOperator A E E) (T : AdjointableMap A E E) :
+    S * T ∈ compactOperator A E E :=
+  comp_mem_compactOperator_right hS T
+
+/-- An operator is module-compact if and only if its adjoint is, in the star algebra
+`AdjointableMap A E E`. -/
+@[simp]
+theorem star_mem_compactOperator_iff {T : AdjointableMap A E E} :
+    star T ∈ compactOperator A E E ↔ T ∈ compactOperator A E E :=
+  adjoint_mem_compactOperator_iff
 
 /-- If `θ_{x, x} x = 0`, then `x = 0`. -/
 theorem eq_zero_of_rankOne_self_apply_eq_zero {x : E} (h : rankOne A x x x = 0) : x = 0 := by
