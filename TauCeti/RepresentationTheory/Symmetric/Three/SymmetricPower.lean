@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Standard
 public import TauCeti.RepresentationTheory.SymmetricPower
 public import TauCeti.RepresentationTheory.Symmetric.Three.Eigenvector
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -40,9 +41,13 @@ On the symmetric powers this gives the monomial bases `α², αβ, β²` of `Sym
 
 `1 ⊕ sgn ⊕ V₃ ≃ Sym³ V₃`, `(1, 1, α, β) ↦ (α³ + β³, α³ - β³, α²β, αβ²)`.
 
-The second needs `2 ≠ 0` in `k`, to recover `α³` and `β³` from `α³ ± β³`. Both maps are
-checked to commute with `σ` and `τ`, which generate `S₃`. In the class order identity,
-transposition, `3`-cycle, the characters are computed in
+The first factors through the permutation module. Over **any commutative ring**, coordinatewise
+multiplication identifies `Sym² V₃` with the permutation module: the inverse takes `eᵢ` to
+`(eᵢ - eⱼ)(eᵢ - eₖ)` for the other two indices `j, k`. Only the splitting into the constant
+line and `V₃` needs `3` to be a unit. The second isomorphism needs `2 ≠ 0` in `k`, to recover
+`α³` and `β³` from `α³ ± β³`; we check it on the generators `σ` and `τ`.
+
+In the class order identity, transposition, `3`-cycle, the characters are computed in
 `TauCeti/RepresentationTheory/Symmetric/Three/Character.lean` over every commutative ring, without
 a cube root of unity. Over the same rings, the trivial, sign and standard characters give the rows
 of the dihedral table in the class order identity, `3`-cycle, transposition.
@@ -51,6 +56,7 @@ of the dihedral table in the class order identity, `3`-cycle, transposition.
 
 * `TauCeti.symmetricGroupThreeAlpha`, `TauCeti.symmetricGroupThreeBeta`: the vectors `α` and `β`.
 * `TauCeti.symmetricGroupThreeBasis`: the basis `α, β` of the standard module.
+* `TauCeti.symmetricGroupThreeSymSqEquivOfMulAction`: the permutation model of `Sym² V₃`.
 * `TauCeti.symmetricGroupThreeSymSqEquiv`: the equivariant isomorphism `1 ⊕ V₃ ≃ Sym² V₃`.
 * `TauCeti.symmetricGroupThreeSymCubeEquiv`: the equivariant isomorphism
   `1 ⊕ sgn ⊕ V₃ ≃ Sym³ V₃`.
@@ -274,130 +280,136 @@ theorem symmetricPower_two_finRotate_tprod_symmetricGroupThreeAlpha_beta :
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [← pow_succ, hω.pow_eq_one, one_smul]
 
-/-! ### The symmetric square: `1 ⊕ V₃ ≃ Sym² V₃` -/
+/-! ### The symmetric square as a permutation module -/
 
-/-- The linear map `1 ⊕ V₃ → Sym² V₃` sending the generator of the trivial line to `αβ`, and `α`
-and `β` to `β²` and `α²`. -/
-private noncomputable def symSqMap :
-    k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule →ₗ[k]
-      Sym[k]^2 (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
-  (LinearMap.toSpanSingleton k _ ((symmetricGroupThreeBasis hω).symmetricPower 2
-      (Sym.ofFn ![0, 1]))).coprod
-    ((symmetricGroupThreeBasis hω).constr k
-      ![(symmetricGroupThreeBasis hω).symmetricPower 2 (Sym.ofFn ![1, 1]),
-        (symmetricGroupThreeBasis hω).symmetricPower 2 (Sym.ofFn ![0, 0])])
+section Permutation
 
-private theorem symSqMap_inl (c : k) :
-    symSqMap hω (c, 0) = c • (symmetricGroupThreeBasis hω).symmetricPower 2 (Sym.ofFn ![0, 1]) := by
-  simp [symSqMap]
+variable (R : Type*)
 
-private theorem symSqMap_zero_smul (c : k)
-    (v : (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
-    symSqMap hω (0, c • v) = c • symSqMap hω (0, v) := by
-  rw [← map_smul, Prod.smul_mk, smul_zero]
+/-- Read the three diagonal coordinates after mapping into the symmetric square of `R[Fin 3]`. -/
+private noncomputable def symSqCoordMul [CommSemiring R] :
+    Sym[R]^2 (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule →ₗ[R]
+      MonoidAlgebra R (Fin 3) :=
+  let b := MonoidAlgebra.basis (Fin 3) R
+  b.equivFun.symm.toLinearMap ∘ₗ LinearMap.pi fun i =>
+    (b.symmetricPower 2).coord (Sym.ofFn fun _ => i) ∘ₗ
+      SymmetricPower.map (augmentationSubrepresentation R (Equiv.Perm (Fin 3))
+        (Fin 3)).toSubmodule.subtype
 
-private theorem symSqMap_alpha :
-    symSqMap hω (0, symmetricGroupThreeAlpha hω) =
-      (symmetricGroupThreeBasis hω).symmetricPower 2 (Sym.ofFn ![1, 1]) := by
-  simp [symSqMap, ← symmetricGroupThreeBasis_zero hω, -symmetricGroupThreeBasis_zero]
+private theorem coeff_symSqCoordMul_tprod [CommSemiring R]
+    (v : Fin 2 → (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
+    (i : Fin 3) :
+    (symSqCoordMul R (⨂ₛ[R] j, v j)).coeff i =
+      (v 0 : MonoidAlgebra R (Fin 3)).coeff i * (v 1 : MonoidAlgebra R (Fin 3)).coeff i := by
+  rw [← MonoidAlgebra.basis_repr, ← Basis.equivFun_apply, symSqCoordMul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+  simp [Basis.coord_apply, Fin.prod_univ_two]
 
-private theorem symSqMap_beta :
-    symSqMap hω (0, symmetricGroupThreeBeta hω) =
-      (symmetricGroupThreeBasis hω).symmetricPower 2 (Sym.ofFn ![0, 0]) := by
-  simp [symSqMap, ← symmetricGroupThreeBasis_one hω, -symmetricGroupThreeBasis_one]
+variable [CommRing R]
 
-private theorem symSqMap_surjective : Function.Surjective (symSqMap hω) := by
-  rw [← LinearMap.range_eq_top, eq_top_iff,
-    ← ((symmetricGroupThreeBasis hω).symmetricPower 2).span_eq, Submodule.span_le]
-  rintro _ ⟨s, rfl⟩
-  rcases Sym.fin_two_two_cases s with rfl | rfl | rfl
-  · exact ⟨(0, symmetricGroupThreeBeta hω), symSqMap_beta hω⟩
-  · exact ⟨(1, 0), by rw [symSqMap_inl, one_smul]⟩
-  · exact ⟨(0, symmetricGroupThreeAlpha hω), symSqMap_alpha hω⟩
+private theorem symSqCoordMul_bijective : Function.Bijective (symSqCoordMul R) := by
+  nontriviality R
+  refine OrzechProperty.bijective_of_surjective_of_finrank_le (symSqCoordMul R) ?_ ?_
+  · rw [← LinearMap.range_eq_top, eq_top_iff, ← (MonoidAlgebra.basis (Fin 3) R).span_eq,
+      Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    -- The two differences have just one common nonzero coordinate, at `i`.
+    let d (j : Fin 2) :
+        (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
+      ⟨single i 1 - single (i.succAbove j) 1,
+        single_sub_single_mem_augmentationSubrepresentation _ _⟩
+    refine ⟨⨂ₛ[R] j, d j, ?_⟩
+    ext x
+    rw [coeff_symSqCoordMul_tprod, MonoidAlgebra.basis_apply]
+    by_cases h : x = i
+    · simp [d, h]
+    obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq h
+    fin_cases j <;> simp [d, Fin.succAbove_right_inj]
+  · rw [SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation,
+      finrank_eq_card_basis (MonoidAlgebra.basis (Fin 3) R)]
+    simp [Nat.multichoose_eq]
 
-private theorem symSqMap_bijective : Function.Bijective (symSqMap hω) := by
-  -- The codomain is named explicitly: unifying it through `symSqMap` would have to identify the
-  -- additive monoid structure of the symmetric power with the one underlying its additive group.
-  refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (V₂ := Sym[k]^2 (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
-    ?_ (f := symSqMap hω)).2 (symSqMap_surjective hω), symSqMap_surjective hω⟩
-  rw [Module.finrank_prod, SymmetricPower.finrank_eq, finrank_augmentationSubrepresentation]
-  simp [Nat.multichoose_eq]
+/-- **`Sym² V₃` is the three-point permutation representation.** The map multiplies coordinates
+and so commutes with every permutation. Neither `2` nor `3` need be units in `R`. -/
+noncomputable def symmetricGroupThreeSymSqEquivOfMulAction :
+    ((standardRepresentation R (Fin 3)).symmetricPower 2).Equiv
+      (Representation.ofMulAction R (Equiv.Perm (Fin 3)) (Fin 3)) :=
+  .mk (LinearEquiv.ofBijective (symSqCoordMul R) (symSqCoordMul_bijective R)) fun g => by
+    refine SymmetricPower.ext fun v => ?_
+    ext i
+    simp [coeff_symSqCoordMul_tprod]
 
-/-- `symSqMap` commutes with `τ` and with `σ`. -/
-private theorem symSqMap_comp {g : Equiv.Perm (Fin 3)}
-    (hg : g = finRotate 3 ∨ g = Equiv.swap 0 1) :
-    symSqMap hω ∘ₗ ((Representation.trivial k (Equiv.Perm (Fin 3)) k).prod
-        (standardRepresentation k (Fin 3))) g =
-      (standardRepresentation k (Fin 3)).symmetricPower 2 g ∘ₗ symSqMap hω := by
-  have h3 := hω.pow_eq_one
-  have τ01 := symmetricPower_finRotate_symmetricGroupThreeBasis_ofFn hω ![0, 1]
-    (c := 1) (by simp [h3, ← pow_succ])
-  have τ11 := symmetricPower_finRotate_symmetricGroupThreeBasis_ofFn hω ![1, 1]
-    (c := ω ^ 2) (by simp [sq])
-  have τ00 := symmetricPower_finRotate_symmetricGroupThreeBasis_ofFn hω ![0, 0]
-    (c := ω) (by simp; linear_combination ω * h3)
-  have σ01 := symmetricPower_swap_symmetricGroupThreeBasis_ofFn hω ![0, 1] ![0, 1] (by decide)
-  have σ11 := symmetricPower_swap_symmetricGroupThreeBasis_ofFn hω ![1, 1] ![0, 0] (by decide)
-  have σ00 := symmetricPower_swap_symmetricGroupThreeBasis_ofFn hω ![0, 0] ![1, 1] (by decide)
-  refine LinearMap.prod_ext (LinearMap.ext_ring ?_) ((symmetricGroupThreeBasis hω).ext fun i => ?_)
-  · rcases hg with rfl | rfl <;>
-      simp only [LinearMap.comp_apply, LinearMap.inl_apply, Representation.prod_apply_apply,
-        Representation.trivial_apply, map_zero, symSqMap_inl, one_smul, τ01, σ01]
-  · rcases hg with rfl | rfl <;> fin_cases i <;>
-      simp only [Fin.zero_eta, Fin.mk_one, symmetricGroupThreeBasis_zero,
-        symmetricGroupThreeBasis_one, LinearMap.comp_apply, LinearMap.inr_apply,
-        Representation.prod_apply_apply, map_zero,
-        standardRepresentation_finRotate_symmetricGroupThreeAlpha,
-        standardRepresentation_finRotate_symmetricGroupThreeBeta,
-        standardRepresentation_swap_symmetricGroupThreeAlpha,
-        standardRepresentation_swap_symmetricGroupThreeBeta, symSqMap_zero_smul,
-        symSqMap_alpha, symSqMap_beta, τ11, τ00, σ11, σ00]
+/-- On a pure symmetric tensor, multiply the two coefficients at each point. -/
+@[simp]
+theorem coeff_symmetricGroupThreeSymSqEquivOfMulAction_tprod
+    (v : Fin 2 → (augmentationSubrepresentation R (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
+    (i : Fin 3) :
+    (symmetricGroupThreeSymSqEquivOfMulAction R (⨂ₛ[R] j, v j)).coeff i =
+      (v 0 : MonoidAlgebra R (Fin 3)).coeff i * (v 1 : MonoidAlgebra R (Fin 3)).coeff i :=
+  coeff_symSqCoordMul_tprod R v i
+
+end Permutation
+
+/-! ### The normalized splitting `1 ⊕ V₃ ≃ Sym² V₃` -/
 
 /-- **`1 ⊕ V₃ ≃ Sym² V₃`.** The equivariant isomorphism from the sum of the trivial and the
 standard representation of `S₃` to the symmetric square of the standard representation, sending
-the generator `1` of the trivial line to `αβ`, and `α` and `β` to `β²` and `α²`. So the symmetric
-square is the sum of the trivial line spanned by `αβ` and a copy of the standard representation
-spanned by `α²` and `β²`. -/
+the generator `1` of the trivial line to `αβ`, and `α` and `β` to `β²` and `α²`. Coordinatewise
+multiplication takes these three monomials to `ω` times the constant vector, `ω² α` and `ω² β`,
+respectively, so we scale the two summands before inverting the permutation model. -/
 noncomputable def symmetricGroupThreeSymSqEquiv :
     ((Representation.trivial k (Equiv.Perm (Fin 3)) k).prod
       (standardRepresentation k (Fin 3))).Equiv
-      ((standardRepresentation k (Fin 3)).symmetricPower 2) :=
-  Representation.Equiv.ofClosureEqTop
-    (LinearEquiv.ofBijective (symSqMap hω) (symSqMap_bijective hω))
-    closure_finRotate_swap_eq_top (by
-      rintro g (rfl | rfl)
-      · exact LinearMap.congr_fun (symSqMap_comp hω (.inl rfl))
-      · exact LinearMap.congr_fun (symSqMap_comp hω (.inr rfl)))
+      ((standardRepresentation k (Fin 3)).symmetricPower 2) := by
+  have h3 : IsUnit (Fintype.card (Fin 3) : k) := by
+    rw [Fintype.card_fin]
+    exact hω.neZero'.out.isUnit
+  refine Representation.Equiv.trans ?_
+    ((ofMulActionEquivProdAugmentation k (Equiv.Perm (Fin 3)) (Fin 3) h3).symm.trans
+      (symmetricGroupThreeSymSqEquivOfMulAction k).symm)
+  have hω0 := hω.ne_zero (by decide)
+  refine .mk ((LinearEquiv.smulOfNeZero k k ω hω0).prodCongr
+    (LinearEquiv.smulOfNeZero k _ (ω ^ 2) (pow_ne_zero _ hω0))) fun g => ?_
+  refine LinearMap.ext fun v => ?_
+  simp [Representation.prod_apply_apply]
 
-private theorem symmetricGroupThreeSymSqEquiv_apply
-    (v : k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
-    symmetricGroupThreeSymSqEquiv hω v = symSqMap hω v :=
-  Representation.Equiv.ofClosureEqTop_apply _ _ _ _
+private theorem symmetricGroupThreeSymSqEquiv_eq_iff
+    (v : k × (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
+    (z : Sym[k]^2 (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule) :
+    symmetricGroupThreeSymSqEquiv hω v = z ↔
+      (ω * v.1) • permutationSum k (Fin 3) + ω ^ 2 • (v.2 : MonoidAlgebra k (Fin 3)) =
+        symmetricGroupThreeSymSqEquivOfMulAction k z := by
+  rw [← (EquivLike.injective (symmetricGroupThreeSymSqEquivOfMulAction k)).eq_iff]
+  simp [symmetricGroupThreeSymSqEquiv]
 
 /-- **`1 ↦ αβ`.** -/
 @[simp]
 theorem symmetricGroupThreeSymSqEquiv_apply_one_zero :
     symmetricGroupThreeSymSqEquiv hω (1, 0) =
       ⨂ₛ[k] i, ![symmetricGroupThreeAlpha hω, symmetricGroupThreeBeta hω] i := by
-  rw [symmetricGroupThreeSymSqEquiv_apply, symSqMap_inl, one_smul]
-  exact symmetricPower_symmetricGroupThreeBasis_ofFn hω fun i => by fin_cases i <;> rfl
+  rw [symmetricGroupThreeSymSqEquiv_eq_iff]
+  ext i
+  fin_cases i <;> simp
+  linear_combination -ω * hω.pow_eq_one
 
 /-- **`α ↦ β²`.** -/
 @[simp]
 theorem symmetricGroupThreeSymSqEquiv_apply_zero_alpha :
     symmetricGroupThreeSymSqEquiv hω (0, symmetricGroupThreeAlpha hω) =
       ⨂ₛ[k] _ : Fin 2, symmetricGroupThreeBeta hω := by
-  rw [symmetricGroupThreeSymSqEquiv_apply, symSqMap_alpha]
-  exact symmetricPower_symmetricGroupThreeBasis_ofFn hω fun i => by fin_cases i <;> rfl
+  rw [symmetricGroupThreeSymSqEquiv_eq_iff]
+  ext i
+  fin_cases i <;> simp [sq]
+  linear_combination hω.pow_eq_one
 
 /-- **`β ↦ α²`.** -/
 @[simp]
 theorem symmetricGroupThreeSymSqEquiv_apply_zero_beta :
     symmetricGroupThreeSymSqEquiv hω (0, symmetricGroupThreeBeta hω) =
       ⨂ₛ[k] _ : Fin 2, symmetricGroupThreeAlpha hω := by
-  rw [symmetricGroupThreeSymSqEquiv_apply, symSqMap_beta]
-  exact symmetricPower_symmetricGroupThreeBasis_ofFn hω fun i => by fin_cases i <;> rfl
+  simpa [Representation.prod_apply_apply] using
+    (symmetricGroupThreeSymSqEquiv hω).toIntertwiningMap.isIntertwining _ _
+      (Equiv.swap 0 1) (0, symmetricGroupThreeAlpha hω)
 
 /-- The inverse of `1 ⊕ V₃ ≃ Sym² V₃` sends `αβ` to the generator `1` of the trivial line. -/
 @[simp]
@@ -505,7 +517,7 @@ private theorem symCubeMap_surjective (h2 : (2 : k) ≠ 0) : Function.Surjective
   · exact ⟨_, (symCubeMap_inv_two hω h2).2⟩
 
 private theorem symCubeMap_bijective (h2 : (2 : k) ≠ 0) : Function.Bijective (symCubeMap hω) := by
-  -- The codomain is named explicitly, as in `symSqMap_bijective`.
+  -- Name the codomain to keep the additive monoid and group structures on `Sym³` aligned.
   refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (V₂ := Sym[k]^3 (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule)
     ?_ (f := symCubeMap hω)).2 (symCubeMap_surjective hω h2), symCubeMap_surjective hω h2⟩
