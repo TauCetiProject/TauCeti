@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.LaplaceTransform.Truncated
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -30,8 +31,12 @@ representation through the bounded primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) d
 convergence: on a bounded part of a closed half-plane `Re (s - s₀) ≥ δ > 0`, the truncation at `T`
 differs from the transform by `O(e^{-δT})`.
 
-If `f` vanishes almost everywhere on a half-line `(T, ∞)`, the truncated integrals are eventually
-constant, so the improper integral converges everywhere and the transform is entire.
+If `f` is locally integrable on `[0, ∞)` and vanishes almost everywhere on a half-line `(T, ∞)`,
+the truncated integrals are eventually constant, so the improper integral converges everywhere
+(`MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_ae_eq_zero_Ioi`,
+`MeasureTheory.LocallyIntegrableOn.laplaceAbscissaOfConv_eq_bot_of_ae_eq_zero_Ioi`) and the
+transform is entire. Entireness also holds without local integrability, since the transform is
+then identically `0`.
 
 ## Main results
 
@@ -46,11 +51,8 @@ constant, so the improper integral converges everywhere and the transform is ent
 * `TauCeti.hasImproperLaplace_neg_pow_smul_iteratedDeriv`: for `Re s > σ_c(f)`, the improper
   Laplace integral of `(-t)ⁿ f(t)` converges at `s` to the `n`-th derivative of
   `improperLaplace f`.
-* `MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_ae_eq_zero_Ioi`,
-  `MeasureTheory.LocallyIntegrableOn.laplaceAbscissaOfConv_eq_bot_of_ae_eq_zero_Ioi`,
-  `TauCeti.differentiable_improperLaplace_of_ae_eq_zero_Ioi`: a locally integrable function
-  vanishing almost everywhere on `(T, ∞)` has a Laplace integral converging everywhere,
-  `σ_c(f) = -∞`, and an entire transform.
+* `TauCeti.differentiable_improperLaplace_of_ae_eq_zero_Ioi`: a function vanishing almost
+  everywhere on `(T, ∞)` has an entire transform.
 
 ## References
 
@@ -58,6 +60,12 @@ constant, so the improper integral converges everywhere and the transform is ent
   (1974), §6, Theorems 6.1 and 6.2, pp. 26–28.
 * W. Arendt, C. J. K. Batty, M. Hieber, F. Neubrander, *Vector-valued Laplace Transforms and Cauchy
   Problems*, 2nd ed., Birkhäuser (2011), §1.5, Theorem 1.5.1, p. 32.
+* Adapted in part from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>, commit
+  `33d8c89`), file `SFIT/Laplace/Analyticity.lean`: the results on functions vanishing on a
+  half-line follow its `hasLaplace_of_ae_eq_zero`, `laplaceConvergent_of_ae_eq_zero` and
+  `differentiable_laplace_of_ae_eq_zero`. That file also proves holomorphy on `Re s > σ_c(f)`, by
+  differentiating the transform of the primitive under the integral sign; the proof here goes
+  instead through locally uniform convergence of the truncations and Weierstrass's theorem.
 -/
 
 public section
@@ -103,8 +111,8 @@ private theorem HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le
     norm_cexp_neg_mul_smul_le_mul_exp (by rw [zero_mul, Real.exp_zero, mul_one]; exact hC T hT)
   rw [sub_zero] at htail_le hbdry
   have hexp : Real.exp (-(s - s₀).re * T) ≤ Real.exp (-δ * T) := by gcongr
-  rw [hF.improperLaplace_eq,
-    h.locallyIntegrableOn.intervalIntegral_cexp_neg_mul_smul_eq_add s s₀ hT]
+  rw [hF.improperLaplace_eq, (h.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable
+    |>.intervalIntegral_cexp_neg_mul_smul_eq_add s s₀ hT]
   calc ‖(s - s₀) • G - (cexp (-(s - s₀) * T) • φ T +
           (s - s₀) • ∫ t in (0 : ℝ)..T, cexp (-(s - s₀) * t) • φ t)‖
       = ‖(s - s₀) • (∫ t in Ioi T, cexp (-(s - s₀) * t) • φ t) - cexp (-(s - s₀) * T) • φ T‖ := by
@@ -191,25 +199,16 @@ theorem tendstoLocallyUniformlyOn_iteratedDeriv_improperLaplace (f : ℝ → E) 
       (fun (T : ℝ) (s : ℂ) ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • (-(t : ℂ)) ^ n • f t)
       (iteratedDeriv n (improperLaplace f)) atTop
       {s : ℂ | laplaceAbscissaOfConv f < (s.re : EReal)} := by
-  have hU := isOpen_setOf_laplaceAbscissaOfConv_lt f
-  induction n with
-  | zero =>
-    simpa only [pow_zero, one_smul, iteratedDeriv_zero] using
-      tendstoLocallyUniformlyOn_improperLaplace f
-  | succ n ih =>
-    rw [iteratedDeriv_succ]
-    refine (ih.deriv (.of_forall fun _ ↦ differentiable_intervalIntegral_cexp_neg_mul_smul
-      |>.differentiableOn) hU).congr_inseparable ?_
-    filter_upwards [eventually_ge_atTop 0] with T hT z hz
-    refine .of_eq ?_
-    -- a point of convergence makes `f`, hence `(-t)ⁿ f(t)`, integrable on `[0, T]`
-    obtain ⟨_, hF⟩ := improperLaplaceConvergent_iff.mp
-      (improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt hz)
-    have hfn : IntervalIntegrable (fun t : ℝ ↦ (-(t : ℂ)) ^ n • f t) volume 0 T :=
-      (hF.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable.continuousOn_smul
-        (by fun_prop)
-    simp only [Function.comp_apply, (hasDerivAt_intervalIntegral_cexp_neg_mul_smul hfn z).deriv,
-      pow_succ', mul_smul]
+  refine ((tendstoLocallyUniformlyOn_improperLaplace f).iteratedDeriv
+    (.of_forall fun _ ↦ differentiable_intervalIntegral_cexp_neg_mul_smul.differentiableOn)
+    (isOpen_setOf_laplaceAbscissaOfConv_lt f) n).congr_inseparable ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT z hz
+  refine .of_eq ?_
+  -- a point of convergence makes `f` integrable on `[0, T]`
+  obtain ⟨_, hF⟩ := improperLaplaceConvergent_iff.mp
+    (improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt hz)
+  rw [iteratedDeriv_intervalIntegral_cexp_neg_mul_smul
+    (hF.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable]
 
 /-- **The derivatives of the improper Laplace transform.** For `Re s > σ_c(f)` and every `n`, the
 improper Laplace integral of `t ↦ (-t)ⁿ f(t)` converges at `s` to the `n`-th derivative of
@@ -231,45 +230,6 @@ theorem hasImproperLaplace_neg_smul_deriv (hs : laplaceAbscissaOfConv f < (s.re 
   simpa only [pow_one, iteratedDeriv_one] using hasImproperLaplace_neg_pow_smul_iteratedDeriv hs 1
 
 /-! ### Functions vanishing on a half-line -/
-
-/-- If `f` is locally integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)`, then its
-improper Laplace integral converges at every `s`, to the truncated integral
-`∫₀^T e^{-st} f(t) dt`. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_ae_eq_zero_Ioi
-    (hf : LocallyIntegrableOn f (Ici 0)) {T : ℝ} (hfT : ∀ᵐ t ∂volume.restrict (Ioi T), f t = 0)
-    (s : ℂ) : HasImproperLaplace f s (∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) := by
-  -- the integrand vanishes almost everywhere on every interval to the right of `T`
-  have hzero {a b : ℝ} (ha : T ≤ a) (hb : T ≤ b) :
-      ∫ t in a..b, cexp (-s * t) • f t = 0 := by
-    refine intervalIntegral.integral_zero_ae ?_
-    have hsub : Ι a b ⊆ Ioi T := fun t ht ↦ lt_of_le_of_lt (le_min ha hb) ht.1
-    filter_upwards [ae_imp_of_ae_restrict (ae_restrict_of_ae_restrict_of_subset hsub hfT)]
-      with t ht ht'
-    rw [ht ht', smul_zero]
-  have hT₀ : ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t =
-      ∫ t in (0 : ℝ)..max T 0, cexp (-s * t) • f t := by
-    rcases le_total 0 T with hT | hT
-    · rw [max_eq_left hT]
-    · rw [max_eq_right hT, intervalIntegral.integral_same, intervalIntegral.integral_symm,
-        hzero le_rfl hT, neg_zero]
-  refine ⟨hf, tendsto_const_nhds.congr' ?_⟩
-  filter_upwards [eventually_ge_atTop (max T 0)] with T' hT'
-  have h₀ : 0 ≤ max T 0 := le_max_right T 0
-  rw [hT₀, ← intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable_cexp_neg_mul_smul s h₀)
-    ((hf.intervalIntegrable_cexp_neg_mul_smul s (h₀.trans hT')).mono_set
-      (uIcc_subset_uIcc (mem_uIcc_of_le h₀ hT') right_mem_uIcc)),
-    hzero (le_max_left T 0) ((le_max_left T 0).trans hT'), add_zero]
-
-/-- If `f` is locally integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)`, then its
-abscissa of convergence is `⊥`: the improper Laplace integral converges at every point. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.laplaceAbscissaOfConv_eq_bot_of_ae_eq_zero_Ioi
-    (hf : LocallyIntegrableOn f (Ici 0)) {T : ℝ} (hfT : ∀ᵐ t ∂volume.restrict (Ioi T), f t = 0) :
-    laplaceAbscissaOfConv f = ⊥ :=
-  (EReal.eq_bot_iff_forall_lt _).mpr fun y ↦
-    ((hf.hasImproperLaplace_of_ae_eq_zero_Ioi hfT ((y - 1 : ℝ) : ℂ)).improperLaplaceConvergent
-      |>.laplaceAbscissaOfConv_le).trans_lt
-      (by rw [ofReal_re]; exact EReal.coe_lt_coe_iff.mpr (sub_one_lt y))
 
 /-- If `f` vanishes almost everywhere on `(T, ∞)`, then its improper Laplace transform is entire.
 (If `f` is not locally integrable on `[0, ∞)`, the improper integral converges nowhere and the

@@ -22,7 +22,8 @@ and its truncations `G_T z = ∫ t in 0..T, f t * exp (-z t)`:
   (`differentiable_intervalIntegral_cexp_neg_mul_smul`,
   `differentiable_intervalIntegral_mul_cexp_neg_mul`), with derivative the truncation of
   `t ↦ -t • f t` when `f` is interval integrable
-  (`hasDerivAt_intervalIntegral_cexp_neg_mul_smul`), with the bound
+  (`hasDerivAt_intervalIntegral_cexp_neg_mul_smul`), and `n`-th derivative the truncation of
+  `t ↦ (-t) ^ n • f t` (`iteratedDeriv_intervalIntegral_cexp_neg_mul_smul`), with the bound
   `‖G_T z‖ ≤ exp (T * max 0 (-re z)) * ∫ t in 0..T, ‖f t‖` for `0 ≤ T`
   (`norm_intervalIntegral_cexp_neg_mul_smul_le`), and, for `f` bounded on `[0, ∞)`, the full
   transform is holomorphic on `0 < re z` (`differentiableOn_integral_mul_cexp_neg_mul`);
@@ -121,6 +122,22 @@ theorem hasDerivAt_intervalIntegral_cexp_neg_mul_smul {E : Type*} [NormedAddComm
   · simpa only [Pi.neg_apply, id_eq, mul_smul, neg_one_mul, one_mul, neg_mul, smul_neg,
       neg_smul] using
       (((hasDerivAt_id w).neg.mul_const (t : ℂ)).cexp).smul_const (f t)
+
+/-- **The iterated derivatives of a truncated Laplace transform.** If `f` is interval integrable on
+`[a, b]`, the `n`-th derivative of `w ↦ ∫ t in a..b, exp (-w t) • f t` is the truncated transform
+`z ↦ ∫ t in a..b, exp (-z t) • (-t) ^ n • f t` of `t ↦ (-t) ^ n • f t`. -/
+theorem iteratedDeriv_intervalIntegral_cexp_neg_mul_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {a b : ℝ} (hf : IntervalIntegrable f volume a b) (n : ℕ) :
+    iteratedDeriv n (fun w : ℂ ↦ ∫ t in a..b, cexp (-w * t) • f t) =
+      fun z ↦ ∫ t in a..b, cexp (-z * t) • (-(t : ℂ)) ^ n • f t := by
+  induction n generalizing f with
+  | zero => simp only [iteratedDeriv_zero, pow_zero, one_smul]
+  | succ n ih =>
+    have hf' : IntervalIntegrable (fun t : ℝ ↦ (-(t : ℂ)) • f t) volume a b :=
+      hf.continuousOn_smul (by fun_prop)
+    rw [iteratedDeriv_succ',
+      funext fun z ↦ (hasDerivAt_intervalIntegral_cexp_neg_mul_smul hf z).deriv, ih hf']
+    simp only [pow_succ, mul_smul]
 
 /-- For `0 ≤ T`, the norm of the truncated Laplace transform `∫ t in 0..T, exp (-z t) • f t` is at
 most `∫ t in 0..T, ‖f t‖` for `0 ≤ re z`, and at most `exp (-T re z)` times this for `re z ≤ 0`. No
