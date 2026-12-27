@@ -10,12 +10,11 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Idempotents
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Filtration.GenEigenspace
 import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.LinearAlgebra.Eigenspace.Lagrange
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -198,21 +197,18 @@ theorem adamsWeightProjector_def (ψ : ℕ → A →+ A) (k : ℕ) (s : Finset �
 
 variable {s t : Finset ℕ} {x : ℚ ⊗[ℤ] A}
 
-private theorem adamsWeightProjector_apply (hk : k ≠ 0) (hx : x ∈ adamsWeightSpace ψ j) :
-    adamsWeightProjector ψ k s i x =
-      (Lagrange.basis s (fun j ↦ (k : ℚ) ^ j) i).eval ((k : ℚ) ^ j) • x :=
-  aeval_apply_of_mem_apply_eq_smul (mem_adamsWeightSpace_iff.1 hx k hk)
-
 theorem adamsWeightProjector_apply_of_mem (hk : 2 ≤ k) (hx : x ∈ adamsWeightSpace ψ i) :
     adamsWeightProjector ψ k s i x = x := by
-  rw [adamsWeightProjector_apply (by omega) hx, ← Lagrange.basis_insert_self,
-    Lagrange.eval_basis_self (v := fun j ↦ (k : ℚ) ^ j) (injective_natCast_pow hk).injOn
-      (Finset.mem_insert_self i s), one_smul]
+  rw [adamsWeightProjector_def]
+  exact aeval_lagrangeBasis_apply_of_mem_eigenspace (v := fun j ↦ (k : ℚ) ^ j)
+    (fun _ _ hji ↦ (injective_natCast_pow hk).ne hji)
+    (adamsWeightSpace_le_eigenspace (by omega) i hx)
 
 theorem adamsWeightProjector_apply_of_mem_of_ne (hk : k ≠ 0) (hj : j ∈ s) (hij : i ≠ j)
     (hx : x ∈ adamsWeightSpace ψ j) : adamsWeightProjector ψ k s i x = 0 := by
-  rw [adamsWeightProjector_apply hk hx,
-    Lagrange.eval_basis_of_ne (v := fun j ↦ (k : ℚ) ^ j) hij hj, zero_smul]
+  rw [adamsWeightProjector_def]
+  exact aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne (v := fun j ↦ (k : ℚ) ^ j) hj hij
+    (adamsWeightSpace_le_eigenspace hk j hx)
 
 /-- Homomorphisms that commute with the operators commute with the Lagrange projectors. -/
 theorem baseChange_adamsWeightProjector_apply {f : B →+ A}
@@ -243,40 +239,31 @@ theorem adamsWeightProjector_eq (hs : ∀ j ∉ s, adamsWeightSpace ψ j = ⊥)
   rw [adamsWeightProjector_apply_of_mem_of_ne (by omega) (hmem hs) hij hx,
     adamsWeightProjector_apply_of_mem_of_ne (by omega) (hmem ht) hij hx]
 
+private theorem biSup_adamsWeightSpace_eq_top (hs : ∀ j ∉ s, adamsWeightSpace ψ j = ⊥) :
+    ⨆ j ∈ s, adamsWeightSpace ψ j = ⊤ := by
+  refine eq_top_iff.2 (htop.ge.trans (iSup_le fun j ↦ ?_))
+  by_cases hj : j ∈ s
+  · exact le_iSup₂_of_le j hj le_rfl
+  · simp [hs j hj]
+
 /-- If `ℚ ⊗ A` is the sum of its weight subspaces and `s` contains all the weights, the Lagrange
 projector is a projection onto the subspace of weight `i`. By
 `TauCeti.adamsWeightProjector_apply_of_mem_of_ne` it kills the other weight subspaces. -/
 theorem isProj_adamsWeightProjector (hs : ∀ j ∉ s, adamsWeightSpace ψ j = ⊥) (hk : 2 ≤ k)
-    (i : ℕ) : LinearMap.IsProj (adamsWeightSpace ψ i) (adamsWeightProjector ψ k s i) where
-  map_mem x := by
-    have hx : x ∈ ⨆ i, adamsWeightSpace ψ i := htop ▸ Submodule.mem_top
-    induction hx using Submodule.iSup_induction' with
-    | mem j x hx =>
-      rcases eq_or_ne i j with rfl | hij
-      · rwa [adamsWeightProjector_apply_of_mem hk hx]
-      by_cases hj : j ∈ s
-      · rw [adamsWeightProjector_apply_of_mem_of_ne (by omega) hj hij hx]
-        exact zero_mem _
-      · simp_all
-    | zero => simp
-    | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  map_id x hx := adamsWeightProjector_apply_of_mem hk hx
+    (i : ℕ) : LinearMap.IsProj (adamsWeightSpace ψ i) (adamsWeightProjector ψ k s i) := by
+  rw [adamsWeightProjector_def]
+  exact isProj_aeval_lagrangeBasis (v := fun j ↦ (k : ℚ) ^ j)
+    (fun _ _ hji ↦ (injective_natCast_pow hk).ne hji)
+    (adamsWeightSpace_le_eigenspace (by omega)) (biSup_adamsWeightSpace_eq_top htop hs)
 
 /-- If `ℚ ⊗ A` is the sum of its weight subspaces and `s` contains all the weights, the Lagrange
 projectors for `i ∈ s` are orthogonal idempotents with sum `1`. -/
 theorem completeOrthogonalIdempotents_adamsWeightProjector
     (hs : ∀ j ∉ s, adamsWeightSpace ψ j = ⊥) (hk : 2 ≤ k) :
-    CompleteOrthogonalIdempotents fun i : s ↦ adamsWeightProjector ψ k s i where
-  idem i := (isProj_adamsWeightProjector htop hs hk i).isIdempotentElem
-  ortho i j hij := LinearMap.ext fun x ↦ adamsWeightProjector_apply_of_mem_of_ne (by omega)
-    j.property (Subtype.coe_ne_coe.2 hij) ((isProj_adamsWeightProjector htop hs hk j).map_mem x)
-  complete := by
-    refine Submodule.hom_ext_of_iSup_eq_top htop fun j x hx ↦ ?_
-    by_cases hj : j ∈ s
-    · rw [LinearMap.sum_apply, Finset.sum_eq_single ⟨j, hj⟩ (fun i _ hij ↦
-        adamsWeightProjector_apply_of_mem_of_ne (by omega) hj (fun h ↦ hij (Subtype.ext h)) hx)
-        (by simp), adamsWeightProjector_apply_of_mem hk hx, one_eq_id, LinearMap.id_apply]
-    · simp_all
+    CompleteOrthogonalIdempotents fun i : s ↦ adamsWeightProjector ψ k s i := by
+  simp only [adamsWeightProjector_def]
+  exact completeOrthogonalIdempotents_aeval_lagrangeBasis (injective_natCast_pow hk).injOn
+    (adamsWeightSpace_le_eigenspace (by omega)) (biSup_adamsWeightSpace_eq_top htop hs)
 
 end Projector
 
@@ -392,14 +379,14 @@ theorem baseChange_eq_iSup_adamsWeightSpace (n : ℕ) :
     · simp [h.adamsWeightSpace_eq_bot_of_le hb' hib]
 
 /-- If a step of an Adams filtration is torsion, the weight subspaces span the rationalization. -/
-theorem iSup_adamsWeightSpace : ⨆ i, adamsWeightSpace ψ i = ⊤ := by
+theorem iSup_adamsWeightSpace_eq_top : ⨆ i, adamsWeightSpace ψ i = ⊤ := by
   simpa [h.baseChange_zero] using (h.baseChange_eq_iSup_adamsWeightSpace hb 0).symm
 
 /-- **The weight decomposition.** If a step of an Adams filtration is torsion, then `ℚ ⊗ A` is the
 direct sum of its subspaces of weight `i`. -/
 theorem isInternal_adamsWeightSpace : DirectSum.IsInternal (adamsWeightSpace ψ) :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_adamsWeightSpace ψ)
-    (h.iSup_adamsWeightSpace hb)
+    (h.iSup_adamsWeightSpace_eq_top hb)
 
 /-- If `Fᵃ` is the whole group and some step is torsion, there are no weights `i < a`. -/
 theorem adamsWeightSpace_eq_bot_of_lt {a : ℕ} (ha : F a = ⊤) (hi : i < a) :

@@ -49,8 +49,9 @@ weight `i` of `I_ℚ` is the preimage of that of the rationalized unitization `R
   `TauCeti.PreLambdaHom.range_baseChange_eq_adamsWeightSpace_zero`: if `ψᵏ = 1` on `H` for `k ≥ 1`
   and some `Fᵇ` is torsion, the rationalized kernel of the augmentation is the part of positive
   weight, and the rationalized image of a section is the part of weight zero.
-* `TauCeti.adamsWeightSpace_binomial_zero` and `TauCeti.adamsWeightSpace_weightOne_one`: binomial
-  rings have weight `0`, and the weight-one structure on a square-zero algebra has weight `1`.
+* `TauCeti.adamsWeightSpace_binomial_zero_eq_top` and
+  `TauCeti.adamsWeightSpace_weightOne_one_eq_top`: binomial rings have weight `0`, and the
+  weight-one structure on a square-zero algebra has weight `1`.
 
 ## References
 
@@ -209,13 +210,13 @@ end PreLambdaHom
 
 /-- The rationalization of a binomial ring has weight `0`. -/
 @[simp]
-theorem adamsWeightSpace_binomial_zero (R : Type*) [CommRing R] [BinomialRing R] :
+theorem adamsWeightSpace_binomial_zero_eq_top (R : Type*) [CommRing R] [BinomialRing R] :
     adamsWeightSpace (PreLambdaStructure.binomial R).adams 0 = ⊤ :=
   adamsWeightSpace_eq_top fun k hk a ↦ by simp [PreLambdaStructure.binomial_adams_apply hk]
 
 /-- The rationalization of a square-zero algebra with its weight-one structure has weight `1`. -/
 @[simp]
-theorem adamsWeightSpace_weightOne_one {I : Type*} [NonUnitalCommRing I]
+theorem adamsWeightSpace_weightOne_one_eq_top {I : Type*} [NonUnitalCommRing I]
     (h : ∀ x y : I, x * y = 0) :
     adamsWeightSpace (NonUnitalPreLambdaStructure.weightOne h).adams 1 = ⊤ :=
   adamsWeightSpace_eq_top fun k _ x ↦ by simp [NonUnitalPreLambdaStructure.weightOne_adams]
