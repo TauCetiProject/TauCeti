@@ -69,19 +69,10 @@ variable {k L V : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup V] [Mod
 
 /-! ### The Galois action on a scalar extension -/
 
-/-- `smul_inv_smul` for the `SMul` instance of the tensor product, which `rw` does not identify with
-the one of a general action. -/
-private theorem tensor_smul_inv_smul (σ : Gal(L/k)) (x : L ⊗[k] V) : σ • σ⁻¹ • x = x :=
-  smul_inv_smul σ x
-
 /-- `LinearEquiv.semilinearConj_apply` for the `SMul` instance of the tensor product. -/
 private theorem tensor_conj_apply (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) (σ : Gal(L/k)) (x : L ⊗[k] V) :
     e.semilinearConj σ x = σ • e (σ⁻¹ • x) :=
   e.semilinearConj_apply σ x
-
-/-- Conjugation fixes the identity automorphism. -/
-private theorem conj_smul_one (σ : Gal(L/k)) : σ • (1 : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) = 1 :=
-  LinearEquiv.ext fun x ↦ (LinearEquiv.conj_smul_apply σ 1 x).trans (smul_inv_smul σ x)
 
 /-- The scalar extension of a bilinear form commutes with the Galois action. -/
 theorem baseChange_smul_smul (B : BilinForm k V) (σ : Gal(L/k)) (x y : L ⊗[k] V) :
@@ -91,14 +82,14 @@ theorem baseChange_smul_smul (B : BilinForm k V) (σ : Gal(L/k)) (x y : L ⊗[k]
 
 /-- The Galois group acts on the isometry group of `B_L` by conjugation. -/
 noncomputable scoped instance isometryGroupGaloisAction (B : BilinForm k V) :
-    MulDistribMulAction Gal(L/k) (isometryGroup (B.baseChange L)) where
-  smul σ e := ⟨σ • (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V), mem_isometryGroup_iff.2 fun x y ↦ by
-    rw [LinearEquiv.conj_smul_def, tensor_conj_apply, tensor_conj_apply, baseChange_smul_smul,
-      isometryGroup_map_app, ← baseChange_smul_smul, tensor_smul_inv_smul, tensor_smul_inv_smul]⟩
-  one_smul e := Subtype.ext (one_smul Gal(L/k) (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V))
-  mul_smul σ τ e := Subtype.ext (mul_smul σ τ (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V))
-  smul_mul σ e f := Subtype.ext (smul_mul' σ (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) f)
-  smul_one σ := Subtype.ext (by exact conj_smul_one σ)
+    MulDistribMulAction Gal(L/k) (isometryGroup (B.baseChange L)) :=
+  letI : SMul Gal(L/k) (isometryGroup (B.baseChange L)) :=
+    ⟨fun σ e ↦ ⟨σ • (e : L ⊗[k] V ≃ₗ[L] L ⊗[k] V), mem_isometryGroup_iff.2 fun x y ↦ by
+      rw [LinearEquiv.conj_smul_def, tensor_conj_apply, tensor_conj_apply, baseChange_smul_smul,
+        isometryGroup_map_app, ← baseChange_smul_smul, ScalarAut.smul_inv_smul_tensor,
+        ScalarAut.smul_inv_smul_tensor]⟩⟩
+  Subtype.coe_injective.mulDistribMulAction (isometryGroup (B.baseChange L)).subtype
+    (fun _ _ ↦ rfl)
 
 /-- The Galois action on the isometry group is the conjugation action on the linear
 automorphisms. -/
@@ -109,10 +100,6 @@ theorem coe_galois_smul {B : BilinForm k V} (σ : Gal(L/k)) (e : isometryGroup (
   (rfl)
 
 /-! ### Descent of forms and isometries -/
-
-/-- Scalar extension embeds the original vector space by the unit tensor. -/
-private theorem one_tmul_injective : Function.Injective fun v : V ↦ (1 : L) ⊗ₜ[k] v :=
-  Module.FaithfullyFlat.tensorProduct_mk_injective V
 
 /-- **Galois descent for bilinear forms.** A bilinear form on `L ⊗[k] V` is the scalar extension of
 a form on `V` if and only if it commutes with the Galois action. -/
@@ -164,32 +151,35 @@ private theorem transport_eq_iff {R M : Type*} [CommRing R] [AddCommGroup M] [Mo
     rw [transport_apply, e.symm_apply_apply, e.symm_apply_apply]
   · rw [transport_apply, ← h, e.apply_symm_apply, e.apply_symm_apply]
 
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
 private noncomputable def conjForm (σ : Gal(L/k)) (C : BilinForm L (L ⊗[k] V)) :
     BilinForm L (L ⊗[k] V) :=
-  have h (c : L) : σ (σ⁻¹ c) = c := σ.apply_symm_apply c
-  LinearMap.mk₂ L (fun x y ↦ σ (C (σ⁻¹ • x) (σ⁻¹ • y)))
-    (fun x x' y ↦ by rw [ScalarAut.smul_add_tensor, map_add, LinearMap.add_apply, map_add])
-    (fun c x y ↦ by
-      rw [ScalarAut.smul_smulₛₗ, map_smul C, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul,
-        map_mul, h])
-    (fun x y y' ↦ by rw [ScalarAut.smul_add_tensor, map_add, map_add])
-    (fun c x y ↦ by
-      rw [ScalarAut.smul_smulₛₗ, map_smul, smul_eq_mul, smul_eq_mul, map_mul, h])
+  let e := ScalarAut.semilinearEquiv (A := V) σ
+  e.arrowCongr (e.arrowCongr σ.toRingEquiv.toSemilinearEquiv) C
 
 /-- Galois conjugation applies the inverse action to the arguments and acts on the value. -/
 private theorem conjForm_apply (σ : Gal(L/k)) (C : BilinForm L (L ⊗[k] V)) (x y : L ⊗[k] V) :
     conjForm σ C x y = σ (C (σ⁻¹ • x) (σ⁻¹ • y)) :=
-  rfl
+  by
+    let e := ScalarAut.semilinearEquiv (A := V) σ
+    let a := σ.toRingEquiv.toSemilinearEquiv
+    refine (LinearMap.congr_fun (LinearEquiv.arrowCongr_apply e (e.arrowCongr a) C x) y).trans ?_
+    refine (LinearEquiv.arrowCongr_apply e a (C (e.symm x)) y).trans ?_
+    rw [ScalarAut.semilinearEquiv_symm_apply, ScalarAut.semilinearEquiv_symm_apply]
+    -- The semilinear equivalence of the ring automorphism has the same underlying function.
+    rfl
 
 private noncomputable abbrev conjFormAction : MulAction Gal(L/k) (BilinForm L (L ⊗[k] V)) where
   smul := conjForm
   one_smul C := LinearMap.ext₂ fun x y ↦ (conjForm_apply 1 C x y).trans <| congrArg₂ (C · ·)
     ((congrArg (· • x) inv_one).trans (one_smul Gal(L/k) x))
     ((congrArg (· • y) inv_one).trans (one_smul Gal(L/k) y))
-  mul_smul σ τ C := LinearMap.ext₂ fun x y ↦ (conjForm_apply (σ * τ) C x y).trans <|
-    congrArg₂ (fun x y ↦ σ (τ (C x y)))
-      ((congrArg (· • x) (mul_inv_rev σ τ)).trans (mul_smul τ⁻¹ σ⁻¹ x))
-      ((congrArg (· • y) (mul_inv_rev σ τ)).trans (mul_smul τ⁻¹ σ⁻¹ y))
+  mul_smul σ τ C := LinearMap.ext₂ fun x y ↦ by
+    refine (conjForm_apply (σ * τ) C x y).trans
+      (Eq.trans ?_ (conjForm_apply σ (conjForm τ C) x y).symm)
+    rw [conjForm_apply, mul_inv_rev, ScalarAut.mul_smul_tensor, ScalarAut.mul_smul_tensor]
+    exact AlgEquiv.mul_apply σ τ _
 
 attribute [local instance] conjFormAction
 
@@ -199,7 +189,7 @@ private theorem galois_smul_eq_iff {σ : Gal(L/k)} {C : BilinForm L (L ⊗[k] V)
   refine ⟨fun h x y ↦ ?_, fun h ↦ LinearMap.ext₂ fun x y ↦ (conjForm_apply σ C x y).trans ?_⟩
   · refine (LinearMap.congr_fun₂ h (σ • x) (σ • y)).symm.trans ((conjForm_apply σ C _ _).trans ?_)
     exact congrArg₂ (fun x y ↦ σ (C x y)) (inv_smul_smul σ x) (inv_smul_smul σ y)
-  · rw [← h, tensor_smul_inv_smul, tensor_smul_inv_smul]
+  · rw [← h, ScalarAut.smul_inv_smul_tensor, ScalarAut.smul_inv_smul_tensor]
 
 /-- Scalar extension of a form over the base field is Galois invariant. -/
 private theorem galois_smul_baseChange (B : BilinForm k V) (σ : Gal(L/k)) :
@@ -236,29 +226,22 @@ private theorem equivalent_iff_exists_smul_eq [IsGalois k L] {C D : BilinForm k 
         rw [LinearEquiv.coe_toLinearMap, h, ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul,
           map_one])
       (σ⁻¹ • x)
-    rw [ScalarAut.semilinearMap_apply, tensor_smul_inv_smul] at h
+    rw [ScalarAut.semilinearMap_apply, ScalarAut.smul_inv_smul_tensor] at h
     exact (tensor_conj_apply _ σ x).trans h.symm
   · rintro ⟨⟨t, ht⟩, htC⟩
-    have hsmul (s : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) (hs : ∀ σ : Gal(L/k), σ • s = s) :
-        ∃ f : V →ₗ[k] V, ∀ v, 1 ⊗ₜ[k] f v = s (1 ⊗ₜ v) := by
-      obtain ⟨f, hf, -⟩ := (LinearMap.existsUnique_baseChange_eq_iff
-        (s : L ⊗[k] V →ₗ[L] L ⊗[k] V)).2 fun σ x ↦ by
-          rw [ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul]
-          have h := (tensor_conj_apply s σ (σ • x)).symm.trans
-            (LinearEquiv.congr_fun (hs σ) (σ • x))
-          exact h.symm.trans (congrArg (σ • s ·) (inv_smul_smul σ x))
-      exact ⟨f, fun v ↦ LinearMap.congr_fun hf (1 ⊗ₜ v)⟩
-    obtain ⟨f, hf⟩ := hsmul t ht
-    obtain ⟨g, hg⟩ := hsmul t⁻¹ fun σ ↦ (smul_inv' σ t).trans (congrArg _ (ht σ))
-    have hfg : f ∘ₗ g = .id := LinearMap.ext fun v ↦ one_tmul_injective (L := L) (k := k) <|
-      ((hf (g v)).trans (congrArg t (hg v))).trans (t.apply_symm_apply _)
-    have hgf : g ∘ₗ f = .id := LinearMap.ext fun v ↦ one_tmul_injective (L := L) (k := k) <|
-      ((hg (f v)).trans (congrArg (t⁻¹ : L ⊗[k] V ≃ₗ[L] L ⊗[k] V) (hf v))).trans
-        (t.symm_apply_apply _)
-    exact ⟨⟨.ofLinearMap f g hfg hgf, fun v w ↦ (algebraMap k L).injective <| by
-      rw [← baseChange_one_tmul_one_tmul C, ← transport_eq_iff.1 htC, ← hf, ← hf,
-        baseChange_one_tmul_one_tmul]
-      rfl⟩⟩
+    obtain ⟨f, hf, -⟩ := (LinearMap.existsUnique_baseChange_eq_iff t.toLinearMap).2 fun σ x ↦ by
+      rw [ScalarAut.tensorProductMap_eq_smul, ScalarAut.tensorProductMap_eq_smul]
+      have h := (tensor_conj_apply t σ (σ • x)).symm.trans
+        (LinearEquiv.congr_fun (ht σ) (σ • x))
+      exact h.symm.trans (congrArg (σ • t ·) (inv_smul_smul σ x))
+    have hbij : Function.Bijective f :=
+      (LinearMap.baseChange_bijective_iff (A := L) (f := f)).mp (by rw [hf]; exact t.bijective)
+    have hunit (v : V) : 1 ⊗ₜ[k] f v = t (1 ⊗ₜ v) :=
+      (f.baseChange_tmul 1 v).symm.trans (LinearMap.congr_fun hf (1 ⊗ₜ v))
+    exact ⟨⟨LinearEquiv.ofBijective f hbij, fun v w ↦ (algebraMap k L).injective <| by
+      rw [LinearEquiv.toFun_eq_coe, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply,
+        ← baseChange_one_tmul_one_tmul C, ← transport_eq_iff.1 htC, ← hunit, ← hunit,
+        baseChange_one_tmul_one_tmul]⟩⟩
 
 /-! ### The classification -/
 
@@ -371,10 +354,9 @@ theorem galoisFormsEquiv_mk {C : BilinForm k V}
 @[simp]
 theorem galoisFormsEquiv_mk_self :
     galoisFormsEquiv B (Quotient.mk (galoisFormSetoid L B) ⟨B, .refl _⟩) = 1 :=
-  (galoisFormsEquiv_mk B (.refl _) 1 fun σ ↦
-    (congrArg Subtype.val (NonabelianH1.Cocycle.one_apply σ)).trans
-      ((congrArg ((1 : L ⊗[k] V ≃ₗ[L] L ⊗[k] V)⁻¹ * ·) (conj_smul_one σ)).trans
-        (inv_mul_cancel 1)).symm).trans NonabelianH1.mk_one
+  (NonabelianH1.coe_fixedOrbitQuotientEquivKerMap_mk _ _ _ _ _).trans
+    (NonabelianH1.orbitInvariant_self (galois_smul_baseChange B)
+      (range_subtype_isometryGroup B) coe_galois_smul (isEmbedding_isometryGroupInclusion B))
 
 end Topology
 

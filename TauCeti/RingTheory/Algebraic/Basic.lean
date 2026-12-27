@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Algebraic.Integral
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.Algebra.Polynomial.Roots
 
 /-!
@@ -41,6 +42,10 @@ infinitesimal over `K`: it is greater than `|x|` for some nonzero `x` in `K`
 Over a domain, a finite sum of algebraic elements is algebraic (`IsAlgebraic.sum`).
 A retract `R` of a ring `A` without zero divisors is algebraically closed in `A`: a retraction
 `A → R` fixes every element algebraic over `R` (`IsAlgebraic.algebraMap_apply_of_leftInverse`).
+If `x` is a root of a polynomial `P` of degree `d` whose leading coefficient is a nonzerodivisor,
+then every element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of
+`1, x, …, x ^ (d - 1)` (`Submodule.adjoin_le_saturation_span_range_natDegree`), the
+counterpart for non-monic `P` of Mathlib's `Submodule.span_range_natDegree_eq_adjoin`.
 -/
 
 public section
@@ -276,3 +281,38 @@ theorem RingHom.notMem_range_of_isAlgebraic_of_transcendental_comp
   let := φ.toAlgebra; let := (ψ.comp φ).toAlgebra; let := ψ.toAlgebra
   have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact htr ((halg.isAlgebraic u).algebraMap (A := M))
+
+open scoped nonZeroDivisors in
+/-- If `x` is a root of a polynomial `P` whose leading coefficient is a nonzerodivisor, then every
+element of `R[x]` has a multiple by a nonzerodivisor of `R` in the `R`-span of the powers `x ^ i`,
+`i < P.natDegree`. This is the counterpart for non-monic `P` of
+`Submodule.span_range_natDegree_eq_adjoin`. -/
+theorem Submodule.adjoin_le_saturation_span_range_natDegree {R A : Type*} [CommRing R]
+    [Ring A] [Algebra R A] {x : A} {P : R[X]} (hP : P.leadingCoeff ∈ R⁰)
+    (hPx : aeval x P = 0) :
+    Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤
+      saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ))) := by
+  set T := saturation R⁰ (span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ)))
+  have hpow (n : ℕ) : x ^ n ∈ T := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+    by_cases hn : n < P.natDegree
+    · exact mem_saturation_of_mem (subset_span ⟨⟨n, hn⟩, rfl⟩)
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+    -- Multiplying `P(x) = 0` by `x ^ m` expresses `c • x ^ (d + m)` through lower powers.
+    have key : P.leadingCoeff • x ^ (P.natDegree + m) =
+        -∑ i ∈ Finset.range P.natDegree, P.coeff i • x ^ (m + i) := by
+      have h := congrArg (x ^ m * ·) hPx
+      simp only [aeval_eq_sum_range, Finset.sum_range_succ, coeff_natDegree, mul_zero] at h
+      rw [eq_neg_iff_add_eq_zero, add_comm, ← h, mul_add, Finset.mul_sum]
+      congr 1
+      · exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_smul_comm, pow_add]
+      · rw [mul_smul_comm, ← pow_add, add_comm]
+    refine mem_saturation_of_smul_mem (dvd_refl _) hP ?_
+    rw [key]
+    exact T.neg_mem (T.sum_mem fun i hi ↦
+      T.smul_mem _ (ih _ (by have := Finset.mem_range.mp hi; omega)))
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  rintro _ ⟨Q, rfl⟩
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_sum_range]
+  exact T.sum_mem fun i _ ↦ T.smul_mem _ (hpow i)

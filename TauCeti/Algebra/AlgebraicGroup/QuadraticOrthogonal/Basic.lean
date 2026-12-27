@@ -230,6 +230,12 @@ theorem definingHopfIdeal_toIdeal :
     (definingHopfIdeal R n q).toIdeal = Ideal.span (relationSet R n q) := by
   rw [definingHopfIdeal, HopfIdeal.ofSpan_toIdeal]
 
+/-- The defining Hopf ideal of `O(q)` is finitely generated: it is spanned by the finitely many
+alternating relations of the relation matrix. -/
+theorem definingHopfIdeal_toIdeal_fg : (definingHopfIdeal R n q).toIdeal.FG := by
+  rw [definingHopfIdeal_toIdeal, relationSet_def]
+  exact Submodule.fg_span (Matrix.finite_altRelationSet _)
+
 /-- **A coordinate morphism kills the defining ideal exactly when the image `X'` of the generic
 matrix preserves the coefficients of `q`**: `xᵀ (X'ᵀ M X' - M) x = 0` for every vector `x`. -/
 theorem definingHopfIdeal_toIdeal_le_ker_iff {T : Type*} [CommRing T] [Algebra R T]

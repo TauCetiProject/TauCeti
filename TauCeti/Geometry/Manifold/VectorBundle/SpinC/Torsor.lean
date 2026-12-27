@@ -35,7 +35,9 @@ smooth one (`TauCeti.exists_contMDiffFiberBundle_equiv`).
 The action is free without a torsion hypothesis: twisting by a bundle whose transition class is a
 nonzero torsion class also changes the isomorphism class. The effect of twisting on the first Chern
 class of the determinant line is `TauCeti.SpinCStructure.firstChernClass_twist`, stated with the
-first Chern class of the Hermitian line associated with `L`.
+first Chern class of the Hermitian line associated with `L`. For the action of `H²(M; ℤ)` over a
+compact manifold it is computed in
+`TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor.FirstChernClass`.
 
 The model with corners cannot be inferred from `H²(M; ℤ)`, so the action and the torsor are
 definitions with the model as an explicit argument, not global instances.
