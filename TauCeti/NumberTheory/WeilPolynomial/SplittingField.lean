@@ -53,10 +53,8 @@ theorem apply_natCast_div_of_mem_rootSet (hP : IsWeilPolynomial q P) {r : L}
     (hr : r ∈ P.rootSet L) (φ : L →+* ℂ) : φ (q / r) = conj (φ r) := by
   have hz : φ r ∈ P.aroots ℂ :=
     mem_aroots.mpr (mem_rootSet.mp (rootSet_mapsTo φ.toIntAlgHom hr))
-  have hmul : star (φ r) * φ r = q := by
-    rw [Complex.star_def, Complex.conj_mul', hP.norm_eq_of_mem_aroots hz]
-    exact_mod_cast Real.sq_sqrt q.cast_nonneg
-  rw [map_div₀, map_natCast, starRingEnd_apply, TauCeti.star_eq_div_of_star_mul_self_eq hmul]
+  rw [map_div₀, map_natCast, starRingEnd_apply,
+    TauCeti.star_eq_div_of_star_mul_self_eq (hP.star_mul_self_of_mem_aroots hz)]
 
 /-- A field of characteristic zero generated over `ℚ` by roots of a Weil polynomial is totally
 real or CM. -/

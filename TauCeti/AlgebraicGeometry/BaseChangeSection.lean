@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Comma.Over.Pullback
@@ -22,7 +23,8 @@ A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
-`T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
+`T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`); in particular disjoint graphs stay disjoint
+(`disjoint_range_graphSection_of_comp_eq`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
 Swapping the factors of a paired map yields the graph of its first component followed by base
@@ -42,7 +44,9 @@ its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
 field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
-giving the natural transformation `Scheme.Hom.sectionRestriction` and a
+giving the natural transformation
+`Scheme.Hom.sectionRestriction`, its induced map on units `Scheme.Hom.unitsSectionRestriction`,
+and a
 `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
 morphism `f : X ⟶ Y` over `S` induces a `Γ(S, ⊤)`-algebra homomorphism
 `Γ(Y, ⊤) →ₐ[Γ(S, ⊤)] Γ(X, ⊤)` (`Scheme.Hom.appTopAlgHom`).
@@ -186,6 +190,20 @@ lemma isPullback_graphSection {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk
     (isPullback_baseChangeMap f φ).flip
   rw [graphSection_fst, graphSection_fst]
   exact IsPullback.id_horiz φ.left
+
+/-- If the graphs of two `T`-points `x` and `y` are disjoint, so are those of their base changes
+`x' = φ ≫ x` and `y' = φ ≫ y` along a morphism `φ : T' ⟶ T`. -/
+theorem disjoint_range_graphSection_of_comp_eq {T' T : Over S} (φ : T' ⟶ T)
+    {x y : T ⟶ Over.mk f} {x' y' : T' ⟶ Over.mk f} (hx : φ ≫ x = x') (hy : φ ≫ y = y')
+    (h : Disjoint (Set.range (graphSection x)) (Set.range (graphSection y))) :
+    Disjoint (Set.range (graphSection x')) (Set.range (graphSection y')) := by
+  subst hx hy
+  have key (z : T ⟶ Over.mk f) :
+      Set.range (graphSection (φ ≫ z)) ⊆ baseChangeMap f φ ⁻¹' Set.range (graphSection z) := by
+    rintro _ ⟨t, rfl⟩
+    exact ⟨φ.left t, by
+      rw [← Scheme.Hom.comp_apply, ← graphSection_comp_baseChangeMap, Scheme.Hom.comp_apply]⟩
+  exact (h.preimage _).mono (key x) (key y)
 
 /-- The graph of a point into a subscheme given by a monomorphism is the pullback of
 its graph in the ambient scheme along the induced map of fibre products. -/
@@ -492,6 +510,45 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction_app
   -- The two pushforwards along identities are definitionally trivial on sections.
   change h.rightSheafMap.hom.app (Opposite.op U) = _
   simpa only [Scheme.Hom.id_preimage] using h.rightSheafMap_app U
+
+/-- Restriction of the pushed-forward sheaf of units along a section of a scheme morphism. -/
+noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.unitsSectionRestriction
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) :
+    (TopCat.Sheaf.pushforward AddCommGrpCat g.base).obj Y.regularUnitSheaf ⟶
+      X.regularUnitSheaf :=
+  ⟨Functor.whiskerRight (i.sectionRestriction hi) CommRingCat.additiveUnits⟩
+
+/-- Restriction of units applies the section's homomorphism of rings to a unit. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.unitsSectionRestriction_app
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) (U : X.Opens)
+    (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
+    dsimp% only [TopCat.Sheaf.pushforward_obj_val, TopCat.Presheaf.pushforward_obj_obj,
+      sheafCompose_obj_obj, Functor.comp_obj, Functor.op_obj, Opposite.unop_op]
+      ((i.unitsSectionRestriction hi).hom.app (Opposite.op U) v) =
+      Additive.ofMul (Units.map ((i.sectionRestriction hi).app (Opposite.op U)).hom.toMonoidHom
+        v.toMul) := by
+  apply Additive.toMul.injective
+  rw [Scheme.Hom.unitsSectionRestriction, Functor.whiskerRight_app]
+  exact CommRingCat.additiveUnits_map_apply _ _
+
+/-- Pullback of global sections on the restricted schemes agrees with section restriction
+on the corresponding opens. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.restrictFunctorΓ_hom_app_resLE_appTop
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) (U : X.Opens)
+    (r : Γ((g ⁻¹ᵁ U).toScheme, ⊤)) :
+    X.restrictFunctorΓ.hom.app (Opposite.op U)
+        ((i.resLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge).appTop r) =
+      (i.sectionRestriction hi).app (Opposite.op U)
+        (Y.restrictFunctorΓ.hom.app (Opposite.op (g ⁻¹ᵁ U)) r) := by
+  rw [Scheme.Hom.sectionRestriction_app]
+  -- On an open the presheaf comparison is its top-section isomorphism.
+  change U.topIso.hom ((i.resLE _ U (preimage_preimage_of_comp_eq_id g hi U).ge).appTop r) =
+    i.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge ((g ⁻¹ᵁ U).topIso.hom r)
+  have h := congrArg U.topIso.hom
+    (i.resLE_appTop_topIso_inv (preimage_preimage_of_comp_eq_id g hi U).ge
+      ((g ⁻¹ᵁ U).topIso.hom r))
+  simpa only [Iso.hom_inv_id_apply, Iso.inv_hom_id_apply] using h
 
 /-- The ring map `Γ(S, U) → Γ(Z, g⁻¹ U) → Γ(S, U)` of a section is the identity. -/
 theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :

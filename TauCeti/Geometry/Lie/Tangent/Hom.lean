@@ -11,10 +11,12 @@ import TauCeti.Geometry.Manifold.VectorField.Related
 /-!
 # The differential of a group homomorphism preserves Lie brackets
 
-The differential of a group homomorphism relates the left-invariant fields
-determined by tangent vectors at the identity. Translation allows us to prove
-this even when the homomorphism is nowhere differentiable, since Lean then sets
-the derivative to zero everywhere. With sufficient smoothness at the identity
+For a group homomorphism `φ`, the left-invariant field of `X` is related
+by `φ` to the left-invariant field of the image of `X` under the differential
+of `φ` at the identity. This identity requires no differentiability of `φ`.
+If `φ` is nowhere differentiable, both sides are zero.
+
+With sufficient smoothness at the identity
 the differential also preserves Lie brackets. This gives the bracket identity
 for the real Lie functor in `Geometry.Lie.Functor` and for the projections
 from a finite product in `Geometry.Lie.Tangent.Pi`.
@@ -35,9 +37,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
   {K : Type*} [TopologicalSpace K] [ChartedSpace H' K] [Group K]
 
-/-- The differential of a homomorphism relates each left-invariant vector field to the
-one determined by its value at the identity. At a point of non-differentiability Lean sets
-the derivative to zero, and translation makes the derivative at the identity zero too. -/
+/-- A homomorphism `φ` carries the left-invariant field of `X` to the left-invariant
+field of `dφ₁ X`. Thus `dφ_g (Xᴸ g) = (dφ₁ X)ᴸ (φ g)`. No differentiability is assumed.
+If `φ` fails to be differentiable, both sides are zero. -/
 theorem mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField
     [ContMDiffMul J 1 K] [ContMDiffMul I 1 G]
     (φ : K →* G) (g : K) (X : GroupLieAlgebra J K) :
@@ -56,15 +58,13 @@ theorem mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField
     have heq : (φ : K → G) ∘ (fun y : K ↦ g * y) = (fun z : G ↦ φ g * z) ∘ φ := by
       funext y
       simp
-    have h := congrArg (fun L : F →L[𝕜] E ↦ L X)
-      (mfderiv_congr (I := J) (I' := I) (x := (1 : K)) heq)
-    have hleft := mfderiv_comp (I := J) (I' := J) (I'' := I) (x := (1 : K))
-      (g := (φ : K → G)) (f := fun y : K ↦ g * y) (hd _) (mdifferentiableAt_mul_left (a := g))
-    have hright := mfderiv_comp (I := J) (I' := I) (I'' := I) (x := (1 : K))
-      (g := fun z : G ↦ φ g * z) (f := (φ : K → G)) (mdifferentiableAt_mul_left (a := φ g)) (hd _)
-    rw [hleft, hright, mul_one, map_one] at h
+    have hleft := mfderiv_comp_apply_of_eq 1 (hd g)
+      (mdifferentiableAt_mul_left (I := J) (a := g)) (mul_one g) X
+    have hright := mfderiv_comp_apply_of_eq 1
+      (mdifferentiableAt_mul_left (I := I) (a := φ g)) hφ (map_one φ) X
+    rw [heq] at hleft
     rw [mulInvariantVectorField, mulInvariantVectorField, groupLieAlgebraMap_apply]
-    exact h
+    exact hleft.symm.trans hright
   · have hg : ¬ MDifferentiableAt J I φ g := fun h ↦ hφ (translate h)
     rw [mfderiv_zero_of_not_mdifferentiableAt hg, zero_apply,
       mulInvariantVectorField, groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ,

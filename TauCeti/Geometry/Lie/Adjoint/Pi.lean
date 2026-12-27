@@ -11,9 +11,11 @@ public import TauCeti.Geometry.Lie.Tangent.Pi
 /-!
 # The adjoint representation of a finite product of Lie groups
 
-The differentials of evaluation intertwine the adjoint action on the product
-with the adjoint action on each factor. This describes the action of the product
-of maximal compact subgroups at the infinite places on the tangent Lie algebra.
+For a finite product of Lie groups over a nontrivially normed field,
+the adjoint action of `g` on the i-th coordinate is the adjoint action
+of `g i` on that factor. Restricting to a product of subgroups gives
+their componentwise action, for example for maximal compact subgroups
+of real Lie groups.
 -/
 
 public noncomputable section
@@ -55,6 +57,7 @@ theorem groupLieAlgebraPiEquiv_tangentAd (g : ∀ i, G i) (X : GroupLieAlgebra p
       tangentAd (I := I i) (g i) (groupLieAlgebraPiEquiv I G X i) := by
   rw [groupLieAlgebraPiEquiv_apply, groupLieAlgebraPiEquiv_apply, tangentAd_apply,
     tangentAd_apply, adjointContinuousLinearMap_pi, MonoidHom.groupLieAlgebraMap_evalMonoidHom]
-  rfl
+  -- The tangent space at one in the product model reduces to the family of model spaces.
+  erw [ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_piMap', Pi.map_apply]
 
 end TauCeti.Lie
