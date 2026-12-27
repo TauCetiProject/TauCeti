@@ -32,26 +32,26 @@ are those of EGNO, Definitions 7.8.21 and 7.8.25, Exercise 7.8.28 and Propositio
 
 universe v u
 
-open CategoryTheory MonoidalCategory MonoidalOpposite Limits
+open CategoryTheory MonoidalOpposite Limits
 open CategoryTheory.Bicategory
 
 namespace Bimod.MoritaWitness
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasCoequalizers C]
-  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
-  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorRight X)]
   {A B D : Mon C}
 
-local instance : Bicategory (Mon C) := Bimod.monBicategory
+noncomputable local instance : Bicategory (Mon C) := Bimod.monBicategory
 
 variable (e : Bicategory.Equivalence A B) (f : Bicategory.Equivalence B D)
 
 instance : IsIso (e.adj.comp f.adj).unit := by
-  dsimp only [Adjunction.comp, Adjunction.compUnit, Equivalence.adj, bicategoricalComp]
+  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compUnit, Bicategory.Equivalence.adj, bicategoricalComp]
   infer_instance
 
 instance : IsIso (e.adj.comp f.adj).counit := by
-  dsimp only [Adjunction.comp, Adjunction.compCounit, Equivalence.adj, bicategoricalComp]
+  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compCounit, Bicategory.Equivalence.adj, bicategoricalComp]
   infer_instance
 
 /-- Compose coherent witnesses, with inverse factors in reverse order. -/
@@ -78,17 +78,15 @@ theorem comp_counit_hom :
 @[simp]
 theorem comp_unit_inv :
     (comp e f).unit.inv = 𝟙 _ ⊗≫ e.hom ◁ f.unit.inv ▷ e.inv ⊗≫ e.unit.inv := by
-  apply inv_eq_of_hom_inv_id
-  simp [comp_unit_hom, bicategoricalComp]
-  bicategory
+  apply (cancel_mono (comp e f).unit.hom).1
+  simp [comp_unit_hom, bicategoricalComp] <;> bicategory
 
 /-- The inverse counit reverses the whiskered counit comparison. -/
 @[simp]
 theorem comp_counit_inv :
     (comp e f).counit.inv = f.counit.inv ⊗≫ f.inv ◁ e.counit.inv ▷ f.hom ⊗≫ 𝟙 _ := by
-  apply inv_eq_of_hom_inv_id
-  simp [comp_counit_hom, bicategoricalComp]
-  bicategory
+  apply (cancel_mono (comp e f).counit.hom).1
+  simp [comp_counit_hom, bicategoricalComp] <;> bicategory
 
 /-- The chosen unit comparison on right modules, using the regular and composition maps. -/
 noncomputable def rightModUnit :
@@ -112,7 +110,9 @@ theorem rightModUnit_hom :
 @[simp]
 theorem rightModUnit_inv :
     (rightModUnit e).inv = (rightModTensorCompIso e.hom e.inv).hom ≫
-      rightModTensorMap e.unit.inv ≫ (rightModTensorRegularIso A).hom := rfl
+      rightModTensorMap e.unit.inv ≫ (rightModTensorRegularIso A).hom := by
+  simp only [rightModUnit, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Category.assoc]
+  rfl
 
 /-- The forward counit map retains the chosen bimodule counit. -/
 @[simp]
@@ -124,6 +124,8 @@ theorem rightModCounit_hom :
 @[simp]
 theorem rightModCounit_inv :
     (rightModCounit e).inv = (rightModTensorRegularIso B).inv ≫
-      rightModTensorMap e.counit.inv ≫ (rightModTensorCompIso e.inv e.hom).inv := rfl
+      rightModTensorMap e.counit.inv ≫ (rightModTensorCompIso e.inv e.hom).inv := by
+  simp only [rightModCounit, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Category.assoc]
+  rfl
 
 end Bimod.MoritaWitness
