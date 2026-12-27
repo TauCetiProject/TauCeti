@@ -180,9 +180,9 @@ theorem universalCoverLift_smul (γ : FundamentalGroup B b₀)
   -- Both `e ↦ s (γ • e) · ρ(γ)` and `s` are lifts of the projection with value `x₀` at `e₀`.
   have h := eq_universalCoverLift hp.isCoveringMap x₀ hx₀
     (s := fun e ↦ op (holonomy hp x₀ hx₀ γ) • universalCoverLift hp.isCoveringMap x₀ hx₀ (γ • e))
-    ((hp.continuous_const_smul (op (holonomy hp x₀ hx₀ γ))).comp
+    (((hp.continuous_const_smul (op (holonomy hp x₀ hx₀ γ))).comp
       ((continuous_mk_universalCoverLift hp.isCoveringMap x₀ hx₀).comp
-        (ContinuousConstSMul.continuous_const_smul γ)))
+        (ContinuousConstSMul.continuous_const_smul γ))).congr fun _ ↦ smul_mk _ _)
     (fun e ↦ by rw [ManifoldTotalSpace.proj_smul, proj_universalCoverLift,
       UniversalCover.proj_smul])
     (by rw [universalCoverLift_smul_basepointLift hp, op_inv, smul_inv_smul])

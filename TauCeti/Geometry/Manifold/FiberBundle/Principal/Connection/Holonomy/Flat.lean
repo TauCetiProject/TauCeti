@@ -437,7 +437,7 @@ theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsC
     refine ⟨fun h ↦ ?_, ?_⟩
     · rw [proj_def, proj_def] at h
       obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq h.symm
-      exact ⟨op g, WithHorizontalLeafTopology.ext hg⟩
+      exact ⟨op g, WithHorizontalLeafTopology.ext ((toTotalSpace_smul _ _).trans hg)⟩
     · rintro ⟨g, rfl⟩
       exact proj_smul g e₂
   disjoint := by
@@ -446,6 +446,7 @@ theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsC
     refine ⟨_, (isOpen_image_mk hs hU).mem_nhds hx, fun g ↦ ?_⟩
     rintro ⟨_, ⟨_, ⟨c, hc, rfl⟩, hgc⟩, ⟨c', hc', hc'e⟩⟩
     -- A point `s c · g` of the image of `s` lies over `c`, so it is `s c` itself.
+    simp only [smul_mk] at hgc
     have hgc' : g • s c = s c' := congrArg toTotalSpace (hgc.trans hc'e.symm)
     have hcc' : c = c' := by
       rw [← hs.proj_apply c hc, ← hs.proj_apply c' hc', ← hgc', ManifoldTotalSpace.proj_smul]
