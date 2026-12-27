@@ -120,6 +120,14 @@ attribute [instance] discreteTopology isZLattice
 
 variable {J : SmoothAlmostComplexStructure I' X} {hW : finrank ℝ W = 4}
 
+/-- The tangent planes of a framed pseudoholomorphic torus are `J`-invariant. -/
+theorem mapsTo_tangentRange (T : NormallyFramedTorus J hW) (x : ℂ ⧸ T.lattice) :
+    MapsTo (J (T.toSmoothEmbedding x))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp))
+      (T.toSmoothEmbedding.isImmersion.tangentRange x (by simp)) :=
+  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
+
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   (T : NormallyFramedTorus J hW)
 
@@ -131,9 +139,7 @@ def normalOperator :
   letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) _ _
   lineFrameOperator T.frame T.frame_ne_zero
     (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-          (T.isPseudoholomorphic.isPseudoholomorphicAt x))
+      (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange)
 
 omit [I'.Boundaryless] in
 /-- The normal operator of a framed torus is the normal Cauchy–Riemann operator of its
@@ -144,9 +150,7 @@ theorem normalOperator_def :
       letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
       lineFrameOperator T.frame T.frame_ne_zero
         (T.toSmoothEmbedding.normalCauchyRiemannOperator ℂ (by simp)
-          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) fun x ↦
-            SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-              (T.isPseudoholomorphic.isPseudoholomorphicAt x)) :=
+          (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) J (by simp [hW]) T.mapsTo_tangentRange) :=
   (rfl)
 
 /-- The normal operator of a framed torus is a real Cauchy–Riemann operator on the trivial line. -/
