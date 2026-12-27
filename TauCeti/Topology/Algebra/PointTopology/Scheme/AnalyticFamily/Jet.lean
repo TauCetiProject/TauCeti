@@ -106,14 +106,6 @@ theorem _root_.Filter.EventuallyEq.isJet_iff {ψ : P → Points (R := 𝕜) f} (
       fun z ↦ (ψ z).val.sectionValue s := h.mono fun z hz ↦ by simp only [hz]
   simp only [SchemePointTopology.isJet_iff, h.self_of_nhds, (hs _ _).jetDualNumber_eq]
 
-/-- A point with values in the dual numbers and its reduction modulo `ε` are supported at the same
-point of `X`. -/
-theorem mapAlgHom_fstHom_val_closedPoint {K : Type u} [Field K] [Algebra k K]
-    (y : Points (R := K[ε]) f) :
-    (mapAlgHom (fstHom k K K) y).val (closedPoint K) = y.val (closedPoint K[ε]) :=
-  have : IsLocalHom (fstHom k K K) := ⟨fun _ h ↦ isUnit_iff_isUnit_fst.2 h⟩
-  mapAlgHom_val_closedPoint _ y
-
 namespace IsJet
 
 /-- A jet of `φ` at `w` maps the closed point into every open neighbourhood of `φ w`. -/

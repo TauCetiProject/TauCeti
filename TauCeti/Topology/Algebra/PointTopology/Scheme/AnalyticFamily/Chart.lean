@@ -20,7 +20,6 @@ import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
 
 /-!
