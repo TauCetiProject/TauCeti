@@ -92,24 +92,29 @@ schemes, naturally in the module: `(M_R)~ ≅ (Spec φ)_* M~`, with components
 def tildeRestrictScalarsNatIsoPushforward :
     ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R ≅
       tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ) :=
-  NatIso.ofComponents (tildeRestrictScalarsIsoPushforward φ) fun {M N} g ↦ by
-    -- Both composites send the global section of `m` to the global section of `g m`.
-    apply tilde_hom_ext
-    intro m
-    have h₁ := tilde_map_val_app_toOpen ((ModuleCat.restrictScalars φ.hom).map g) ⊤ m
-    have h₂ := tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m)
-    have h₃ := tildeRestrictScalarsIsoPushforward_hom_toOpen φ M m
-    simp only [Functor.comp_map]
-    -- Full transparency identifies scheme modules with their underlying sheaf category.
-    erw [Scheme.Modules.Hom.comp_val_app_apply, h₁, h₂, Scheme.Modules.Hom.comp_val_app_apply, h₃]
-    exact (tilde_map_val_app_toOpen g ⊤ m).symm
+  haveI : IsIso (Functor.whiskerLeft (tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ))
+      (Scheme.Modules.fromTildeΓNatTrans (R := R))) :=
+    @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ fun M ↦ isIso_fromTildeΓ_pushforward φ (tilde M)
+  (Functor.isoWhiskerRight (Functor.isoWhiskerRight (tilde.toTildeΓNatIso (R := S))
+      (ModuleCat.restrictScalars φ.hom)) (tilde.functor R) :
+      ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R ≅ _) ≪≫
+    Functor.isoWhiskerRight (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (tilde.functor S) (pushforwardCompModuleSpecΓFunctorIso φ).symm ≪≫
+      (Functor.associator _ _ _).symm) (tilde.functor R) ≪≫
+    Functor.associator _ _ _ ≪≫
+    asIso (Functor.whiskerLeft (tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ))
+      (Scheme.Modules.fromTildeΓNatTrans (R := R)))
 
 /-- The components of `TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIsoPushforward` are
 `TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`. -/
 @[simp]
 theorem tildeRestrictScalarsNatIsoPushforward_app :
-    (tildeRestrictScalarsNatIsoPushforward φ).app M = tildeRestrictScalarsIsoPushforward φ M :=
-  (rfl)
+    (tildeRestrictScalarsNatIsoPushforward φ).app M = tildeRestrictScalarsIsoPushforward φ M := by
+  ext1
+  simp [tildeRestrictScalarsNatIsoPushforward]
+  -- The two sides agree up to the identity components of the associators, and up to writing
+  -- `tilde` for `(tilde.functor R).obj`, which blocks `simp` from unfolding the right-hand side.
+  rfl
 
 section ToPushforward
 

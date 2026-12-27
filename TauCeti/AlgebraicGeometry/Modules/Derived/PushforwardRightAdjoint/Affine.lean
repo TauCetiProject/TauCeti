@@ -25,19 +25,23 @@ coextension of scalars. Hence the right adjoint `a_f` of `Rf_*`
 * `TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapIso`: `a_f(K~) ≅ RHom_R(S, K)~`
   for every complex `K` of `R`-modules, naturally in `K ∈ D(R)`, with components
   `TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapIso_hom_app`;
+* `TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapIso_hom_app_fac`: under this
+  identification and `TauCeti.AlgebraicGeometry.Coherent.totalDirectImageDQCohSpecMapIso`, the trace
+  `Rf_* a_f(K~) ⟶ K~` is induced by the counit `RHom_R(S, K)_R ⟶ K` of the derived adjunction
+  between restriction and coextension of scalars;
 * `TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapΓIso`: equivalently,
   `RΓ(Spec S, a_f K) ≅ RHom_R(S, RΓ(Spec R, K))` for `K ∈ D_QCoh(𝒪_{Spec R})`;
 * `TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapΓIso_hom_app_fac`: under this
   identification the trace `Rf_* a_f K ⟶ K` is the counit `RHom_R(S, M)_R ⟶ M` of the derived
   adjunction at `M = RΓ(Spec R, K)`, induced by evaluation of homomorphisms `S ⟶ M` at `1`.
 
-The second isomorphism is the conjugate of `totalDirectImageDQCohSpecMapIso` for the two
-adjunctions (`conjugateIsoEquiv`), and the first is obtained from it along the affine
-equivalences. No
-finiteness of `φ` is assumed: on unbounded derived categories, `a_f` is `RHom_R(S, -)` for every
-ring map. For instance, for a field `k` and `k ⟶ k[x]` it sends `k` to `RHom_k(k[x], k)`, the full
-linear dual of `k[x]` in degree `0`, and not to the shifted structure sheaf given by the upper
-shriek functor of the affine line
+The Γ-form isomorphism is the conjugate of `totalDirectImageDQCohSpecMapIso` for the two
+adjunctions (`conjugateIsoEquiv`), and `pushforwardRightAdjointSpecMapIso` is obtained from it
+along the affine equivalences (`CategoryTheory.Iso.inverseCompIso`,
+`CategoryTheory.Iso.isoCompInverse`). No finiteness of `φ` is assumed: on unbounded derived
+categories, `a_f` is `RHom_R(S, -)` for every ring map. For instance, for a field `k` and
+`k ⟶ k[x]` it sends `k` to `RHom_k(k[x], k)`, the full linear dual of `k[x]` in degree `0`, and not
+to the shifted structure sheaf given by the upper shriek functor of the affine line
 ([Stacks, Example 48.3.2](https://stacks.math.columbia.edu/tag/0A9D)).
 
 ## References
@@ -114,12 +118,9 @@ the right derived functor of coextension of scalars `M ↦ Hom_R(S, M)`. It is
 def pushforwardRightAdjointSpecMapIso :
     (DQCoh.affineEquiv R).functor ⋙ (Spec.map φ).pushforwardRightAdjoint ≅
       (ModuleCat.coextendScalars φ.hom).rightDerivedFunctor ⋙ (DQCoh.affineEquiv S).functor :=
-  isoWhiskerLeft _ (rightUnitor _).symm ≪≫
-    isoWhiskerLeft _ (isoWhiskerLeft _ (DQCoh.affineEquiv S).counitIso.symm) ≪≫
-    isoWhiskerLeft _ (associator _ _ _).symm ≪≫
-    isoWhiskerLeft _ (isoWhiskerRight (pushforwardRightAdjointSpecMapΓIso φ).symm _) ≪≫
-    isoWhiskerLeft _ (associator _ _ _) ≪≫ (associator _ _ _).symm ≪≫
-    isoWhiskerRight (DQCoh.affineEquiv R).unitIso.symm _ ≪≫ leftUnitor _
+  Iso.inverseCompIso (G := (DQCoh.affineEquiv R).symm)
+    (Iso.isoCompInverse (H := (DQCoh.affineEquiv S).symm)
+      (pushforwardRightAdjointSpecMapΓIso φ).symm ≪≫ associator _ _ _)
 
 /-- The component of `pushforwardRightAdjointSpecMapIso` at `M ∈ D(R)` is the inverse of
 `pushforwardRightAdjointSpecMapΓIso` at `M~`, between the counit `RΓ(Spec S, a_f(M~))~ ≅ a_f(M~)`
@@ -132,9 +133,42 @@ lemma pushforwardRightAdjointSpecMapIso_hom_app (M : DerivedCategory (ModuleCat.
           ((pushforwardRightAdjointSpecMapΓIso φ).inv.app ((DQCoh.affineEquiv R).functor.obj M)) ≫
         (DQCoh.affineEquiv S).functor.map ((ModuleCat.coextendScalars φ.hom).rightDerivedFunctor.map
           ((DQCoh.affineEquiv R).unitIso.inv.app M)) := by
-  simp only [comp_obj, pushforwardRightAdjointSpecMapIso, isoWhiskerLeft_twice, Iso.trans_assoc,
-    Iso.trans_hom, isoWhiskerLeft_hom, Iso.symm_hom, isoWhiskerRight_hom, NatTrans.comp_app, id_obj,
-    whiskerLeft_app, rightUnitor_inv_app, associator_inv_app, associator_hom_app, whiskerRight_app,
-    Functor.comp_map, leftUnitor_hom_app, Category.comp_id, Category.id_comp]
+  simp [pushforwardRightAdjointSpecMapIso]
+
+/-- **The trace along `Spec φ` is evaluation.** Under `pushforwardRightAdjointSpecMapIso` and
+`totalDirectImageDQCohSpecMapIso`, the trace `Rf_* a_f(M~) ⟶ M~` for `f = Spec φ` is induced by the
+counit `RHom_R(S, M)_R ⟶ M` of the derived adjunction between restriction and coextension of
+scalars. -/
+@[reassoc]
+theorem pushforwardRightAdjointSpecMapIso_hom_app_fac (M : DerivedCategory (ModuleCat.{u} R)) :
+    (Spec.map φ).totalDirectImageDQCoh.map ((pushforwardRightAdjointSpecMapIso φ).hom.app M) ≫
+        (totalDirectImageDQCohSpecMapIso φ).hom.app
+          ((ModuleCat.coextendScalars φ.hom).rightDerivedFunctor.obj M) ≫
+        (DQCoh.affineEquiv R).functor.map
+          ((ModuleCat.restrictCoextendScalarsAdj φ.hom).mapDerivedCategoryAdjunction.counit.app M) =
+      (Spec.map φ).pushforwardTrace.app ((DQCoh.affineEquiv R).functor.obj M) := by
+  have h₁ := (totalDirectImageDQCohSpecMapIso φ).hom.naturality
+    ((ModuleCat.coextendScalars φ.hom).rightDerivedFunctor.map
+      ((DQCoh.affineEquiv R).unitIso.inv.app M))
+  have h₂ :=
+    (ModuleCat.restrictCoextendScalarsAdj φ.hom).mapDerivedCategoryAdjunction.counit.naturality
+      ((DQCoh.affineEquiv R).unitIso.inv.app M)
+  have h₃ := pushforwardRightAdjointSpecMapΓIso_hom_app_fac φ ((DQCoh.affineEquiv R).functor.obj M)
+  have h₄ : ((DQCoh.affineEquiv S).counitIso.inv.app
+        ((Spec.map φ).pushforwardRightAdjoint.obj ((DQCoh.affineEquiv R).functor.obj M)) ≫
+      (DQCoh.affineEquiv S).functor.map
+        ((pushforwardRightAdjointSpecMapΓIso φ).inv.app ((DQCoh.affineEquiv R).functor.obj M))) ≫
+      (DQCoh.affineEquiv S).functor.map
+        ((pushforwardRightAdjointSpecMapΓIso φ).hom.app ((DQCoh.affineEquiv R).functor.obj M)) ≫
+      (DQCoh.affineEquiv S).counit.app
+        ((Spec.map φ).pushforwardRightAdjoint.obj ((DQCoh.affineEquiv R).functor.obj M)) = 𝟙 _ := by
+    simp
+  simp only [Functor.comp_obj, Functor.id_obj, Functor.comp_map, Functor.id_map] at h₁ h₂
+  rw [pushforwardRightAdjointSpecMapIso_hom_app, Functor.map_comp, Functor.map_comp,
+    Category.assoc, Category.assoc, reassoc_of% h₁, ← Functor.map_comp, h₂, Functor.map_comp,
+    ← Equivalence.counit_app_functor, ← h₃, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, h₄]
+  -- `rw [Functor.map_id]` does not match the identity morphism produced by `h₄` up to reducible
+  -- unfolding of the category instances, so the identity is cancelled by unification.
+  exact (Spec.map φ).totalDirectImageDQCoh.map_id _ ▸ Category.id_comp _
 
 end TauCeti.AlgebraicGeometry.Coherent

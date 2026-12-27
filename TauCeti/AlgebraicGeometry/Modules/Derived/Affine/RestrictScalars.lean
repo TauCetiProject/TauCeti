@@ -133,6 +133,9 @@ lemma totalDirectImageSpecMapIso_hom_app_fac (K : CochainComplex (ModuleCat.{u} 
   -- The class of `K` in the homotopy category has `K` itself as underlying complex.
   erw [IsIso.hom_inv_id_assoc, Iso.inv_hom_id_app, Category.comp_id]
   rw [← Qh.map_comp, ← Functor.map_comp]
+  -- Both sides are the class of the termwise inverse of `tildeRestrictScalarsNatIsoPushforward`:
+  -- `mapHomologicalComplexCompIso` is by definition `NatIso.mapHomologicalComplex`, and the
+  -- comparison built from `Iso.refl` is termwise the identity, so `congr` closes it by `rfl`.
   congr 2
 
 /-- **Total direct image on `D_QCoh` of affine schemes.** Under the equivalences
