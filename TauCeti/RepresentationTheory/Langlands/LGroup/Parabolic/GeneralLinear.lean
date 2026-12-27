@@ -93,7 +93,6 @@ theorem existsUnique_conj_inl_smul_eq_standardWeight
   · exact isParabolicOverAlgClosed_weightParabolicDefiningHopfIdeal k _
   · exact weightParabolicDefiningHopfIdeal_standardWeight_le_upperTriangular k K
 
-
 /-- **Parabolic subgroups of `GLₙ₊₁(k) × W`.** If `W` acts trivially, then every parabolic subgroup
 of the L-group is conjugate under `GLₙ₊₁(k)` to `P_J(k) × W` for exactly one label `J`. -/
 theorem existsUnique_conj_inl_smul_eq_standardWeight_of_trivial

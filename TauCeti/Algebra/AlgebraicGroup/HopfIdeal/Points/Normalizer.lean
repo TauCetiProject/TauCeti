@@ -38,6 +38,8 @@ normalizing the subgroup scheme `μ_p` are the diagonal matrices.
   of the subgroup with values in an algebraically closed extension.
 * `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_normalizer`: over an algebraically closed field, it
   fixes the ideal exactly when it normalizes the rational points.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_conjugate`: the rational points of a conjugate subgroup
+  are the conjugate of its rational points.
 * `TauCeti.HopfIdeal.conjugate_eq_iff_conj_smul_quotientPointsSubgroup_eq`: over an algebraically
   closed field, a rational point conjugates one reduced closed subgroup onto another exactly when it
   conjugates their rational points.

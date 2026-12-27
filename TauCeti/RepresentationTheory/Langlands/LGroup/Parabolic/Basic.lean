@@ -39,10 +39,14 @@ normalizes `Q(k)`, so `h⁻¹ Q h` has the points `w (Q(k))` and contains `w (B)
 in `Q(k)`, because `B` is self-normalizing. So `P` is contained in, and then equal to, `Q(k) ⋊ W`,
 and `Q` is stable.
 
-The hypothesis that `B` is its own normalizer on rational points is Chevalley's normalizer theorem
-when `G` is smooth and connected. As in `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff` it
-is an explicit assumption. The case of `GLₙ₊₁`, where it is known, is treated in
-`TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear`.
+The group `G` is not assumed to be connected, and then the main theorem needs the hypothesis that
+`B` is its own normalizer on rational points. For example, let `W` be trivial, let `B'` be a Borel
+subgroup of `SL₂`, and let `G = (SL₂ × SL₂) ⋊ ℤ/2`, where `ℤ/2` exchanges the factors. The parabolic
+subgroups `SL₂ × B'` and `B' × SL₂` both contain the Borel subgroup `B' × B'`, and they are
+conjugate but not equal. For smooth connected `G` the hypothesis is Chevalley's normalizer theorem.
+For `GLₙ₊₁` it is proved, and
+`TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear` states the results without
+it. The same hypothesis appears in `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`.
 
 ## Main definitions
 
