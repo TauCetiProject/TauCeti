@@ -9,7 +9,9 @@ public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Galois
+public import TauCeti.CategoryTheory.Comma.Over.Aut
 public import TauCeti.RingTheory.Huber.Pair.PowerBounded
+import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Cancellation
 
 /-!
 # Automorphisms of the completed algebraic closure as an adic space
@@ -19,7 +21,8 @@ closure. Each element of the absolute Galois group acts on `Spa(C, C°)` over `S
 through `Field.absoluteGaloisGroup.toContinuousAlgEquiv`. The affinoid morphism correspondence
 `AdicSpace.ofPairHomEquiv` identifies every endomorphism over the base with one of these maps.
 The resulting anti-isomorphism gives the right action on this adic space used to construct
-the left action on cohomology.
+the left action on cohomology. The Galois group also acts freely on the morphisms from a nonempty
+adic space to `Spa(C, C°)`.
 
 ## References
 
@@ -110,6 +113,13 @@ theorem toAdicPointHom_injective :
   have hh := congrArg (fun f ↦ (ofPairHomEquiv _ _ f).toRingHom) h
   simpa using congrArg DFunLike.coe hh
 
+/-- **`G_K` acts freely on morphisms to `Spa(C, C°)`.** If `Z` is a nonempty adic space and
+`q : Z ⟶ Spa(C, C°)` a morphism, then `Spa(σ) ∘ q = Spa(τ) ∘ q` only for `σ = τ`. -/
+theorem comp_toAdicPointHom_injective {Z : AdicSpace.{u}} [Nonempty Z.obj]
+    (q : Z ⟶ ofNormedField (CompletedAlgClosure K)) :
+    Function.Injective fun σ : Field.absoluteGaloisGroup K ↦ q ≫ σ.toAdicPointHom :=
+  (comp_injective_of_field q).comp toAdicPointHom_injective
+
 end Field.absoluteGaloisGroup
 
 namespace TauCeti.CompletedAlgClosure
@@ -141,37 +151,22 @@ theorem existsUnique_toAdicPointHom
 /-- The absolute Galois group is anti-isomorphic to the group of automorphisms of the adic
 geometric point over `Spa(K, K°)`. Its elements act through their continuous extensions. -/
 def adicPointAutMulEquiv (K : Type u) [NontriviallyNormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] : Field.absoluteGaloisGroup K ≃* (Aut (Over.mk (adicPoint K)))ᵐᵒᵖ := by
-  let act : Field.absoluteGaloisGroup K →* (Aut (Over.mk (adicPoint K)))ᵐᵒᵖ :=
-    { toFun := fun σ ↦ MulOpposite.op <| Aut.of <| Over.isoMk
-        (asIso σ.toAdicPointHom)
-        (toAdicPointHom_comp_adicPoint σ)
-      map_one' := by
-        apply MulOpposite.unop_injective
-        apply Aut.ext
-        apply Iso.ext
-        exact Over.OverMorphism.ext toAdicPointHom_one
-      map_mul' := fun σ τ ↦ by
-        apply MulOpposite.unop_injective
-        apply Aut.ext
-        apply Iso.ext
-        exact Over.OverMorphism.ext (toAdicPointHom_mul σ τ) }
-  exact MulEquiv.ofBijective act
-    ⟨fun σ τ h ↦ toAdicPointHom_injective
-        (congrArg (fun a ↦ (MulOpposite.unop a).asIso.hom.left) h),
+    [CompleteSpace K] : Field.absoluteGaloisGroup K ≃* (Aut (Over.mk (adicPoint K)))ᵐᵒᵖ :=
+  MulEquiv.ofBijective
+    (Over.toAutMkOp (adicPoint K) toAdicPointHom toAdicPointHom_one toAdicPointHom_mul
+      toAdicPointHom_comp_adicPoint)
+    ⟨fun σ τ h ↦ toAdicPointHom_injective <| by
+        simpa using congrArg (fun a ↦ (MulOpposite.unop a).asIso.hom.left) h,
       fun a ↦ by
         obtain ⟨σ, hσ, _⟩ := existsUnique_toAdicPointHom a.unop.asIso.hom.left
           (Over.w a.unop.asIso.hom)
-        refine ⟨σ, ?_⟩
-        apply MulOpposite.unop_injective
-        apply Aut.ext
-        apply Iso.ext
-        exact Over.OverMorphism.ext hσ⟩
+        refine ⟨σ, MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))⟩
+        rw [Over.toAutMkOp_apply_unop_asIso_hom_left, hσ]⟩
 
 /-- The anti-isomorphism sends a Galois element to the adic map of its continuous extension. -/
 @[simp]
 theorem adicPointAutMulEquiv_apply_hom_left (σ : Field.absoluteGaloisGroup K) :
     (adicPointAutMulEquiv K σ).unop.asIso.hom.left = σ.toAdicPointHom :=
-  (rfl)
+  Over.toAutMkOp_apply_unop_asIso_hom_left ..
 
 end TauCeti.CompletedAlgClosure
