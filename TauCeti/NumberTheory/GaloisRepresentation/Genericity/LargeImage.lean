@@ -16,7 +16,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.TraceCount
 import TauCeti.LinearAlgebra.SpecialLinearGroup
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
-import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
+import TauCeti.NumberTheory.Chebotarev.Primes.Congruent
 import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Restriction
 import TauCeti.NumberTheory.NumberField.SplittingField
