@@ -63,29 +63,34 @@ theorem mapOver_iso_inv_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k P.form L) 
   rwa [NonabelianH1.Twist.toOriginal_smul, toOriginal_pointsEquiv_symm,
     toOriginal_pointsEquiv_symm] at h'
 
+/-- The identification of the discrete point groups as a continuous multiplicative equivalence. -/
+private noncomputable def continuousPointsEquiv :
+    NonabelianH1.Twist P.cocycle ≃ₜ* GaloisPoints k P.form L :=
+  haveI : DiscreteTopology (NonabelianH1.Twist P.cocycle) :=
+    (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toHomeomorph.symm.discreteTopology
+  { P.pointsEquiv with
+    continuous_toFun := continuous_of_discreteTopology
+    continuous_invFun := continuous_of_discreteTopology }
+
+private theorem continuousPointsEquiv_smul (σ : L ≃ₐ[k] L) (x : NonabelianH1.Twist P.cocycle) :
+    P.continuousPointsEquiv (σ • x) = σ • P.continuousPointsEquiv x :=
+  P.pointsEquiv_smul σ x
+
 /-- The cocycle `σ ↦ ψ⁻¹(d(σ)) z(σ)` of `G(L)` for a cocycle `d` of `G'(L)`, where `(G', ψ, z)` is a
 pure inner twist of `G`. -/
 noncomputable def cocycleEquiv :
     NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L) ≃
       NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  haveI : DiscreteTopology (NonabelianH1.Twist P.cocycle) :=
-    (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toHomeomorph.symm.discreteTopology
-  Equiv.trans
-    { toFun := fun d ↦ d.map (.id _)
-        ⟨P.pointsEquiv.symm.toMonoidHom, continuous_of_discreteTopology⟩
-        fun σ x ↦ P.pointsEquiv.injective <| by
-          simp
-      invFun := fun d ↦ d.map (.id _) ⟨P.pointsEquiv.toMonoidHom, continuous_of_discreteTopology⟩
-        fun σ x ↦ P.pointsEquiv_smul σ x
-      left_inv := fun d ↦ by ext σ : 1; simp
-      right_inv := fun d ↦ by ext σ : 1; simp }
+  (NonabelianH1.Cocycle.mapEquiv P.continuousPointsEquiv P.continuousPointsEquiv_smul).symm.trans
     P.cocycle.ofTwistEquiv
 
 /-- The values of the cocycle `σ ↦ ψ⁻¹(d(σ)) z(σ)`. -/
 @[simp]
 theorem cocycleEquiv_apply (d : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L))
     (σ : L ≃ₐ[k] L) : P.cocycleEquiv d σ = mapOver P.iso.inv (d σ) * P.cocycle σ := by
-  simp [cocycleEquiv]
+  rw [cocycleEquiv, Equiv.trans_apply, NonabelianH1.Cocycle.ofTwistEquiv_apply,
+    NonabelianH1.Cocycle.mapEquiv_symm_apply]
+  exact congrArg (· * P.cocycle σ) (P.toOriginal_pointsEquiv_symm (d σ))
 
 /-- The trivial cocycle of `G'(L)` goes to the cocycle `z`. -/
 @[simp]
@@ -93,38 +98,31 @@ theorem cocycleEquiv_one : P.cocycleEquiv 1 = P.cocycle := by
   ext σ : 1
   simp
 
-/-- Two cocycles of `G'(L)` are cohomologous exactly when their images in the cocycles of `G(L)`
-are. -/
-theorem cocycleEquiv_equiv_iff
-    {d d' : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L)} :
-    P.cocycleEquiv d ≈ P.cocycleEquiv d' ↔ d ≈ d' := by
-  have hinj : Function.Injective (mapOver P.iso.inv) :=
-    Function.LeftInverse.injective (g := mapOver P.iso.hom) fun x ↦
-      mapOver_hom_mapOver_inv P.iso x
-  simp only [NonabelianH1.Cocycle.equiv_iff, cocycleEquiv_apply]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨mapOver P.iso.hom a, fun σ ↦ hinj ?_⟩
-    rw [_root_.map_mul, _root_.map_mul, _root_.map_inv, mapOver_iso_inv_smul,
-      mapOver_inv_mapOver_hom, ← mul_left_inj (P.cocycle σ), ha σ]
-    simp only [mul_assoc, inv_mul_cancel, mul_one]
-  · rintro ⟨b, hb⟩
-    refine ⟨mapOver P.iso.inv b, fun σ ↦ ?_⟩
-    rw [hb σ, _root_.map_mul, _root_.map_mul, _root_.map_inv, mapOver_iso_inv_smul]
-    simp only [mul_assoc, inv_mul_cancel, mul_one]
-
 /-- **The twist bijection.** For a pure inner twist `(G', ψ, z)` of `G`, the bijection
 `H¹(Gal(L/k), G'(L)) ≃ H¹(Gal(L/k), G(L))` that carries the base point to the class of `z`. -/
 noncomputable def h1Equiv :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k P.form L) ≃
       NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  NonabelianH1.congr P.cocycleEquiv fun _ _ ↦ P.cocycleEquiv_equiv_iff.symm
+  (NonabelianH1.mapEquiv P.continuousPointsEquiv P.continuousPointsEquiv_smul).symm.trans
+    (NonabelianH1.ofTwistEquiv P.cocycle)
 
 /-- The twist bijection on the class of a cocycle. -/
 @[simp]
 theorem h1Equiv_mk (d : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L)) :
-    P.h1Equiv (.mk d) = .mk (P.cocycleEquiv d) :=
-  NonabelianH1.congr_mk _ _ d
+    P.h1Equiv (.mk d) = .mk (P.cocycleEquiv d) := by
+  rw [h1Equiv, cocycleEquiv, Equiv.trans_apply, Equiv.trans_apply,
+    NonabelianH1.mapEquiv_symm_mk,
+    NonabelianH1.ofTwistEquiv_mk]
+
+/-- Two cocycles of `G'(L)` are cohomologous exactly when their images in the cocycles of `G(L)`
+are. -/
+theorem cocycleEquiv_equiv_iff
+    {d d' : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L)} :
+    P.cocycleEquiv d ≈ P.cocycleEquiv d' ↔ d ≈ d' := by
+  rw [NonabelianH1.Cocycle.equiv_iff, NonabelianH1.Cocycle.equiv_iff,
+    ← NonabelianH1.mk_eq_mk_iff, ← NonabelianH1.mk_eq_mk_iff,
+    ← h1Equiv_mk, ← h1Equiv_mk]
+  exact P.h1Equiv.injective.eq_iff
 
 /-- The twist bijection carries the base point to the class of the pure inner twist. -/
 @[simp]
