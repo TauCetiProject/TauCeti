@@ -148,6 +148,13 @@ theorem tensorAdjunctionCell_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   exact tensorAdjunction_map_heq η
 
+/-- The local tensor cell is the ordinary horizontal-composition word. -/
+@[simp]
+theorem tensorAdjunctionCell_eq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
+    tensorAdjunctionCell η = tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
+      tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d :=
+  eq_of_heq (tensorAdjunctionCell_heq η)
+
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
 theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
@@ -156,7 +163,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         ((af.unit, ag.unit) : ((𝟙 a, 𝟙 c) : (a ⟶ a) × (c ⟶ c)) ⟶
           (f ≫ f', g ≫ g')) ≫
       (tensorMapComp f f' g g').hom := by
-  rw [tensorAdjunction_unit]
+  rw [tensorAdjunction_unit, tensorAdjunctionCell_eq]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compUnit]
   rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
@@ -165,7 +172,6 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         (eqToHom (tensorRightMap_id a d).symm ≫ tensorRightMap₂ af.unit d ≫
           eqToHom (tensorRightMap_comp f f' d)) ▷ tensorLeftMap a g' ⊗≫ 𝟙 _) ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv = _
-  unfold tensorAdjunctionCell
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
@@ -178,13 +184,12 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
-  simp only [tensorLeft_map₂,
-    tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_inv, tensorMapComp_hom,
-    bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
-    Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_comp,
-    comp_whiskerRight, whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, eqToHom_refl, Category.id_comp,
-    Category.comp_id, Category.assoc, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  simp only [tensorMapId_inv, tensorMapComp_hom,
+    Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
+    eqToHom_whiskerRight, eqToHom_trans, whiskerLeft_id,
+    Category.id_comp, Category.comp_id, Category.assoc,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
 The identity comparison has the forward direction. -/
@@ -194,7 +199,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         ((af.counit, ag.counit) :
           ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d)) ≫
       (tensorMapId b d).hom := by
-  rw [tensorAdjunction_counit]
+  rw [tensorAdjunction_counit, tensorAdjunctionCell_eq]
   unfold tensorAdjunctionComposite
   dsimp only [Adjunction.comp, Adjunction.compCounit]
   rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
@@ -204,7 +209,6 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         eqToHom (tensorLeftMap_id a d)) ▷ tensorRightMap f d ⊗≫
       (eqToHom (tensorRightMap_comp f' f d).symm ≫ tensorRightMap₂ af.counit d ≫
         eqToHom (tensorRightMap_id b d))) = _
-  unfold tensorAdjunctionCell
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
@@ -217,12 +221,11 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
-  simp only [tensorLeft_map₂,
-    tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_hom, tensorMapComp_inv,
-    bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
-    Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_comp,
-    comp_whiskerRight, whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, eqToHom_refl, Category.id_comp,
-    Category.comp_id, Category.assoc, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  simp only [tensorMapId_hom, tensorMapComp_inv,
+    Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
+    eqToHom_whiskerRight, eqToHom_trans, whiskerLeft_id,
+    Category.id_comp, Category.comp_id, Category.assoc,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
+    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
 end TauCeti.SemistrictMonoidal
