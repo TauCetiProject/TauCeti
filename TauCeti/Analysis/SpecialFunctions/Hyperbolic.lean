@@ -412,17 +412,22 @@ theorem cosh_add_one_div_cosh_sub_one_cpow {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
       (((sinh (x / 2) : ℝ) : ℂ) / ((cosh (x / 2) : ℝ) : ℂ)) ^ s := by
   have hy : 0 ≤ sinh (x / 2) / cosh (x / 2) :=
     div_nonneg (sinh_nonneg_iff.2 (by linarith)) (cosh_pos _).le
-  have hlog : (Complex.log ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) * (2 : ℕ)).im = 0 := by
-    rw [← Complex.ofReal_log hy]; norm_cast
-  rw [← Complex.ofReal_div, ← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_sub,
-    ← Complex.ofReal_div, cosh_add_one_div_cosh_sub_one, Complex.ofReal_inv,
-    Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
-    Complex.ofReal_pow, ← Complex.cpow_natCast, ← Complex.cpow_mul]
-  · congr 1
+  -- the base is the nonnegative real `(tanh² (x / 2))⁻¹`
+  have hbase : (((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1) =
+      ((((sinh (x / 2) / cosh (x / 2)) ^ 2 : ℝ) : ℂ))⁻¹ := by
+    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (cosh_add_one_div_cosh_sub_one x)
+  -- `tanh (x / 2) ≥ 0` has argument `0`, so `(tanh² (x / 2)) ^ (s / 2) = tanh (x / 2) ^ s`
+  -- does not cross the principal branch cut
+  have harg : ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ).arg = 0 := Complex.arg_ofReal_of_nonneg hy
+  have hpow : (((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ 2) ^ (s / 2) =
+      ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ s := by
+    rw [← Complex.cpow_nat_mul' (by rw [harg, mul_zero]; linarith [pi_pos])
+      (by rw [harg, mul_zero]; exact pi_pos.le)]
+    congr 1
     push_cast
     ring
-  · rw [hlog]; linarith [pi_pos]
-  · rw [hlog]; exact pi_pos.le
+  rw [hbase, Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
+    Complex.ofReal_pow, hpow, Complex.ofReal_div]
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/

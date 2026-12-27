@@ -91,9 +91,18 @@ theorem boostMatrixElement_natCast_zero_eq_associatedLegendreP (τ : ℂ) (k : �
   have h := boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq τ 0 k t
   have hk : ((k.factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
   simp only [zero_add, ofReal_zero, sub_zero, mul_zero, ofReal_natCast] at h
-  rw [h, associatedLegendreP_cosh, Real.cosh_add_one_div_cosh_sub_one_cpow ht, cpow_natCast,
-    gaussHypergeometric_def, Gamma_nat_eq_factorial, regularizedGaussHypergeometric_comm,
-    sub_neg_eq_add, add_comm 1, cpow_neg, cpow_natCast, div_pow]
+  -- the prefactor `((cosh t + 1) / (cosh t - 1)) ^ (-k / 2)` of `P^{-k}_τ` is `tanh^k (t / 2)`
+  have hpre : (((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1)) ^ (-(k : ℂ) / 2) =
+      (Real.sinh (t / 2) : ℂ) ^ k / (Real.cosh (t / 2) : ℂ) ^ k := by
+    rw [Real.cosh_add_one_div_cosh_sub_one_cpow ht, cpow_natCast, div_pow]
+  have hcosh : (Real.cosh (t / 2) : ℂ) ^ (-(k : ℂ)) = ((Real.cosh (t / 2) : ℂ) ^ k)⁻¹ := by
+    rw [cpow_neg, cpow_natCast]
+  -- the lower parameter of `P^{-k}_τ` is `1 - (-k) = k + 1`, and `Γ(k + 1) = k!`
+  have hc : (1 : ℂ) - -(k : ℂ) = k + 1 := by ring
+  have hF (z : ℂ) : gaussHypergeometric (-τ) (τ + 1) (k + 1) z =
+      k.factorial * regularizedGaussHypergeometric (τ + 1) (-τ) (k + 1) z := by
+    rw [gaussHypergeometric_def, Gamma_nat_eq_factorial, regularizedGaussHypergeometric_comm]
+  rw [h, associatedLegendreP_cosh, hpre, hcosh, hc, hF]
   field_simp
 
 /-- **The first column as associated Legendre functions** (Vilenkin–Klimyk, §6.5.10 (2)). For
