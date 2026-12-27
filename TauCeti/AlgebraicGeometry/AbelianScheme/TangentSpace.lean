@@ -9,18 +9,16 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 
 /-!
-# The relative dimension of an abelian scheme over a field and its tangent space
+# The tangent space at zero of an abelian scheme over a field
 
-Let `A` be an abelian scheme over `Spec K` for a field `K`. The base has one point, so `A` is
-smooth of relative dimension `g`, its relative dimension there, and the tangent space at zero of the
-abelian variety `A` has dimension `g` over `K`.
+Let `A` be an abelian scheme over `Spec K` for a field `K`. The tangent space at zero of the abelian
+variety `A.toAbelianVariety` has dimension over `K` the relative dimension of `A` at the point of
+`Spec K`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.smoothOfRelativeDimension_closedPoint`: `A` is smooth of
-  relative dimension `g`.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_tangentSpace_toAbelianVariety`: the tangent space
-  at zero has dimension `g`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_tangentSpace_toAbelianVariety`: the dimension
+  of the tangent space at zero.
 -/
 
 public section
@@ -32,14 +30,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 universe u
 
 variable {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K)))
-
-/-- An abelian scheme over a field `K` is smooth over `Spec K` of relative dimension its relative
-dimension at the point of `Spec K`. -/
-instance smoothOfRelativeDimension_closedPoint :
-    SmoothOfRelativeDimension (A.relativeDimension (IsLocalRing.closedPoint K)) A.toOver.hom := by
-  have : Subsingleton (Spec (.of K)) := inferInstanceAs (Subsingleton (PrimeSpectrum K))
-  exact (A.smoothOfRelativeDimension_iff _).mpr fun s ↦
-    congrArg A.relativeDimension (Subsingleton.elim s (IsLocalRing.closedPoint K))
 
 /-- The tangent space at zero of an abelian scheme over a field has dimension the relative
 dimension. -/
