@@ -41,6 +41,8 @@ two arcs joining them.
 * `SimpleGraph.connected_cycleGraph`: `C_n` is connected for `n ≥ 1`.
 * `SimpleGraph.Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two`: a preconnected graph on at
   most two vertices is a cycle graph.
+* `SimpleGraph.edgeFinset_cycleGraph`, `SimpleGraph.injective_mk_add_one`: the edges of `C_n` are
+  the pairs `s(i, i + 1)`, and these are distinct for `n ≥ 3`.
 * `SimpleGraph.isRegularOfDegree_cycleGraph`, `SimpleGraph.maxDegree_cycleGraph`: for `n ≥ 3`,
   `C_n` is `2`-regular and has maximum degree `2`.
 * `SimpleGraph.cycleGraph_dist`: the distance in `C_n` is `min (|u - v|) (n - |u - v|)`.
@@ -245,6 +247,31 @@ theorem Preconnected.nonempty_iso_cycleGraph_of_natCard_le_two {V : Type*} [Fini
     omega
   rw [htop, cycleGraph_eq_top_iff.mpr (by omega)]
   exact ⟨.completeGraph (Finite.equivFin V)⟩
+
+/-- The edges of the cycle graph `C_n` with `n ≠ 1` are the pairs `s(i, i + 1)`. -/
+theorem edgeFinset_cycleGraph [NeZero n] (hn : n ≠ 1) :
+    (cycleGraph n).edgeFinset = Finset.univ.image fun i : Fin n ↦ s(i, i + 1) := by
+  ext e
+  induction e with
+  | _ x y =>
+    simp only [mem_edgeFinset, mem_edgeSet, Finset.mem_image, Finset.mem_univ, true_and]
+    refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
+    · rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl
+      · exact ⟨x, rfl⟩
+      · exact ⟨y, Sym2.eq_swap⟩
+    · rw [← mem_edgeSet, ← hi, mem_edgeSet]
+      exact TauCeti.cycleGraph_adj_add_one hn i
+
+/-- The edges `s(i, i + 1)` of the cycle graph `C_n` are distinct, unless `n = 2`. -/
+theorem injective_mk_add_one [NeZero n] (hn : n ≠ 2) :
+    Function.Injective fun i : Fin n ↦ s(i, i + 1) := by
+  intro i j h
+  rcases Sym2.eq_iff.1 h with ⟨h, -⟩ | ⟨h, h'⟩
+  · exact h
+  · rcases Nat.lt_or_ge n 3 with h3 | h3
+    · have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.2 (by omega)
+      exact Subsingleton.elim i j
+    · exact absurd (h'.trans (eq_sub_of_add_eq h.symm)) (TauCeti.add_one_ne_sub_one h3 i)
 
 /-- The cycle on at least three vertices is `2`-regular. -/
 theorem isRegularOfDegree_cycleGraph (hn : 3 ≤ n) : (cycleGraph n).IsRegularOfDegree 2 := by
