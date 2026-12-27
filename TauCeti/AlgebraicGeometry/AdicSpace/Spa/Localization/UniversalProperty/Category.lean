@@ -66,14 +66,16 @@ structure IsRationalLocalization (φ : X ⟶ Y) (U : Set (spa X.obj.pair.plus)) 
   existsUnique_comp_eq ⦃Z : CompleteSeparatedHuberPairCat.{u}⦄ (f : X ⟶ Z)
     (hf : ∀ w, f.hom.hom.spaComap w ∈ U) : ∃! g : Y ⟶ Z, φ ≫ g = f
 
-/-- **The completed localization is a rational localisation**: if `T` generates an open ideal, the
+/-- **The completed localization is a rational localisation**: if `R(T/s)` is a rational subset with
+open numerator ideal (for any presentation `T`, `s` with the power condition), the
 structure morphism `X ⟶ X⟨T/s⟩` of complete Hausdorff Huber pairs, for each pair of definition with
 the power condition, is the rational localisation of `X` at `R(T/s)`. -/
 theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletionLocHom
     (P : PairOfDefinition X.obj) (hP : P.ringOfDefinition ≤ X.obj.pair.plus)
     (T : Finset X.obj) (s : X.obj) (L : Type u) [CommRing L] [Algebra X.obj L]
     [IsLocalization.Away s L] (hden : P.HasDenominatorPower T s L)
-    (hT : IsOpen (Ideal.span (T : Set X.obj) : Set X.obj)) :
+    (hU : Subtype.val ⁻¹' rationalSubset X.obj.pair.plus T s ∈
+      spaRationalFamily X.obj.pair.plus) :
     letI := P.locUniformSpace T s L hden
     haveI := P.isUniformAddGroup_locUniformSpace T s L hden
     haveI := P.isTopologicalRing_locUniformSpace T s L hden
@@ -85,7 +87,7 @@ theorem _root_.TauCeti.Huber.PairOfDefinition.isRationalLocalization_toCompletio
   have := P.isUniformAddGroup_locUniformSpace T s L hden
   have := P.isTopologicalRing_locUniformSpace T s L hden
   have := P.isHuberRing_completion_locTopology T s L hden
-  refine ⟨mem_spaRationalFamily_iff.mpr ⟨T, s, hT, rfl⟩,
+  refine ⟨hU,
     P.spaComap_toCompletionLocHom_mem_rationalSubset X.obj.pair hP T s L hden, fun Z f hf ↦ ?_⟩
   obtain ⟨g, hg, hg'⟩ := P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset
     X.obj.pair hP T s L hden f.hom.hom hf
@@ -104,7 +106,8 @@ theorem exists_isRationalLocalization {U : Set (spa X.obj.pair.plus)}
   obtain ⟨P, hP⟩ := exists_pairOfDefinition_ringOfDefinition_le
     X.obj.pair.isRingOfIntegralElements.isOpen
   exact ⟨_, _, P.isRationalLocalization_toCompletionLocHom hP T s (Localization.Away s)
-    (P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT) hT⟩
+    (P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT)
+    (mem_spaRationalFamily_iff.mpr ⟨T, s, hT, rfl⟩)⟩
 
 namespace IsRationalLocalization
 
