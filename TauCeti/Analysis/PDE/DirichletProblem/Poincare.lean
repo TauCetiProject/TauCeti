@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
+import TauCeti.Analysis.Sobolev.FiniteMeasure
 
 /-!
 # The Dirichlet problem on domains contained in a slab or a ball
@@ -40,8 +41,9 @@ All names below are relative to `TauCeti.PDE`.
   gives the unique solution with prescribed Sobolev boundary values and `H⁻¹` forcing on a domain
   contained in a ball.
 * `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded`
-  solves `-div(a ∇u) + c u = f - div G` on a bounded domain with `c ≥ 0`, square-integrable
-  `f` and `G`, and prescribed boundary values `u - g ∈ H¹₀(Ω)`.
+  solves `-div(a ∇u) + c u = f - div G` on a bounded domain in dimension `d` with `c ≥ 0`,
+  `f ∈ L^r(Ω)` for an exponent `r ≥ 1` with `r > 2d/(d + 2)`, square-integrable `G`, and
+  prescribed boundary values `u - g ∈ H¹₀(Ω)`.
 * `existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball` gives the unique weak solution
   to the zero-boundary Poisson problem on a domain contained in a ball.
 * `exists_energyFormH1_eq_integral_of_subset_ball` gives the Poisson solution in integral form,
@@ -65,7 +67,7 @@ namespace TauCeti
 namespace PDE
 
 open MeasureTheory Set TopologicalSpace
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace NNReal
 
 /-! ### Existence on a slab- or ball-contained domain -/
 
@@ -189,16 +191,44 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
       hcoeff) g ℓ
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
+/-- On a bounded `Ω ⊆ ℝ^d`, `d = n + 1`, the pairing `v ↦ ∫_Ω f v` with `f ∈ L^r(Ω)` is a continuous
+linear functional on `H¹₀(Ω)` when `r ≥ 1` and `r > 2d/(d + 2)`. This is
+`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp` with `r = ∞` allowed. -/
+private theorem exists_strongDual_apply_eq_setIntegral_of_memLp
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {r : ℝ≥0∞}
+    (hr : 1 ≤ r) (hrn : 2 * ((n : ℝ≥0∞) + 1) < r * (n + 3))
+    (hf : MemLp f r (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+    ∃ ℓ : StrongDual ℝ (W1p0 volume Omega 2), ∀ v : W1p0 volume Omega 2,
+      ℓ v = ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
+  have hfin := hOmega.measure_lt_top (μ := volume).ne
+  rcases eq_or_ne r ⊤ with rfl | hrt
+  · have : IsFiniteMeasure (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+      isFiniteMeasure_restrict.2 hfin
+    exact W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin (r := 2) one_le_two
+      (by simp) (hf.mono_exponent le_top)
+  lift r to ℝ≥0 using hrt
+  refine W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp hfin (by exact_mod_cast hr) ?_ hf
+  have hrn' : 2 * ((n : ℝ) + 1) < r * (n + 3) := by exact_mod_cast hrn
+  rw [finrank_euclideanSpace_fin]
+  push_cast
+  linarith
+
+attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
 /-- **Weak solvability of the Dirichlet problem with a nonnegative zero-order term on a bounded
 domain.** The Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` in `Ω`, `u = g` on `∂Ω`, with `a`
-uniformly elliptic and measurable on `Ω`, `c` measurable with `0 ≤ c ≤ γ`, `f ∈ L²(Ω)` and
-`G ∈ L²(Ω; ℝ^{n+1})`, has exactly one weak solution on a bounded `Ω`: exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every
-`v ∈ H¹₀(Ω)`. The energy form is coercive on `H¹₀(Ω)` since `Ω` lies in a ball, and Lax–Milgram
-applies, by
+uniformly elliptic and measurable on `Ω`, `c` measurable with `0 ≤ c ≤ γ`, `G ∈ L²(Ω; ℝ^{n+1})` and
+`f ∈ L^r(Ω)`, where `r ≥ 1` and `r > 2d/(d + 2)` in dimension `d = n + 1`, has exactly one weak
+solution on a bounded `Ω`: exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
+`∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. The condition on `r`
+holds for `r = 2` in every dimension and for `r = 1` in dimension one; it makes `v ↦ ∫_Ω f v`
+continuous on `H¹₀(Ω)`, by Sobolev's inequality
+(`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`). The energy form is coercive on
+`H¹₀(Ω)` since `Ω` lies in a ball, and Lax–Milgram applies, by
 `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`. -/
 theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {r : ℝ≥0∞} (hr : 1 ≤ r)
+    (hrn : 2 * ((n : ℝ≥0∞) + 1) < r * (n + 3))
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
     (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
@@ -206,7 +236,7 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
     (hc : AEStronglyMeasurable c (volume.restrict Omega))
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
     (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    (hf : MemLp f 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    (hf : MemLp f r (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hG : MemLp G 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (g : W1p volume Omega 2) :
     ∃! u : W1p volume Omega 2, u - g ∈ w1p0Submodule volume Omega 2 ∧
@@ -214,16 +244,12 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
         (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +
           ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
   -- The right-hand side as a functional on `H¹₀(Ω)`.
-  set ℓ := dirichletForcing (hf.toLp f) - divergenceForcing (hG.toLp G)
+  obtain ⟨ℓ₁, hℓ₁⟩ := exists_strongDual_apply_eq_setIntegral_of_memLp hOmega hr hrn hf
+  set ℓ := ℓ₁ - divergenceForcing (hG.toLp G)
   have hℓ : ∀ v : W1p0 volume Omega 2, ℓ v =
       (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +
         ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := fun v => by
-    rw [sub_apply, divergenceForcing_toLp_apply hG,
-      dirichletForcing_apply_eq_setIntegral, sub_neg_eq_add, add_comm]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp] with x hx
-    rw [hx]
+    rw [sub_apply, divergenceForcing_toLp_apply hG, hℓ₁, sub_neg_eq_add, add_comm]
   obtain ⟨R, hR⟩ := hOmega.subset_ball 0
   obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
     h.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball

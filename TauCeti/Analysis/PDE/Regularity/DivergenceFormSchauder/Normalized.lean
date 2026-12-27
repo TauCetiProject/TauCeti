@@ -172,7 +172,7 @@ private theorem normalized_hypotheses_one {α : ℝ≥0} {q : ℝ≥0∞} {ratio
 constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary: for every frontier
 point `x` there are rigid coordinates `e` with `e x = 0` in which, inside a normal cylinder, `Ω` is
 the region above the graph of a `C¹` function `γ` with `γ 0 = 0` and `α`-Hölder derivative. Let
-`0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`.
+`0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`.
 There is a constant `C`, depending only on `Ω`, its charts, `n`, `α`, `β`, `q`, `ratio` and `M`,
 with the following property.
 
@@ -187,7 +187,7 @@ Compare `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded`, whose c
 on `λ`, `Λ` and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_closure_of_isBounded_of_le_mul {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1)
-    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -229,7 +229,7 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_le_mul {E : Type*}
 constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, given by rigid graph
 charts at its frontier points as in
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded_of_le_mul`, let `0 < β < 1` with
-`β ≤ α`, let `2 ≤ q` with `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There is a constant
+`β ≤ α`, let `q > 0` with `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There is a constant
 `C`, depending only on `Ω`, its charts, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following
 property.
 
@@ -245,7 +245,7 @@ Compare `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodu
 constant depends on `λ`, `Λ` and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_le_mul {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1)
-    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -290,7 +290,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_le_mul 
 constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, given by rigid graph
 charts at its frontier points as in
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_of_isBounded_of_le_mul`, let `0 < β < 1` with
-`β ≤ α`, let `2 ≤ q` with `β ≤ 1 - (n + 1) / q`, and fix `ratio`, `M` and `Γ`. There is a
+`β ≤ α`, let `q > 0` with `β ≤ 1 - (n + 1) / q`, and fix `ratio`, `M` and `Γ`. There is a
 constant `C`, depending only on `Ω`, its charts, `n`, `α`, `β`, `q`, `ratio`, `M` and `Γ`, with
 the following property.
 
@@ -308,7 +308,7 @@ No sign condition on `c` is needed. Compare
 constant depends on `λ`, `Λ`, a bound for `K_a` and a bound for `|c|` separately. -/
 theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass_of_le_mul
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β)
-    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hchart : ∀ x ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
@@ -628,7 +628,7 @@ Compare `TauCeti.PDE.exists_holderOnWith_gradient_ball_inter_closure_of_graph`, 
 depends on `λ`, `Λ` and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_le_mul {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     {x : EuclideanSpace ℝ (Fin (n + 1))}

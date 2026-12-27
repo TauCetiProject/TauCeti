@@ -38,6 +38,9 @@ equation has no datum, and the estimate with a bounded datum applies to it; see
 
 * `TauCeti.PDE.exists_forall_energyFormH1_restrictL_eq_and_holderOnWith`: the reduction to an
   equation with no zeroth-order datum and `β`-Hölder coefficient and field.
+* `TauCeti.PDE.exists_holderOnWith_closure_and_setIntegral_mul_eq_neg_setIntegral_inner`: on a
+  bounded open set `Ω` of the line, a datum in `L^q(Ω)` is minus the divergence, in the weak sense,
+  of a field that is `(1 - 1/q)`-Hölder on `closure Ω`. This is the form used up to the boundary.
 -/
 
 public section
@@ -256,6 +259,46 @@ theorem exists_forall_energyFormH1_restrictL_eq_and_holderOnWith
     exact energyFormH1_restrictL_eq_setIntegral_inner_sub_primitive hs.le hB
       (memLp_energyIntegrand_of_holderOnWith (mu := volume) hID.le (h.mono_set hID.le) hα haK)
       hu hgi hGc hΦc φ
+
+/-- **An `L^q` datum on a bounded open set of the line is a divergence.** Let `Ω` be a bounded open
+subset of the Euclidean line and let `f ∈ L^q(Ω)`, `q ≥ 1`. There is a field `Φ`, a primitive of `f`
+extended by zero, that is `(1 - 1/q)`-Hölder on `closure Ω` with constant `‖f‖_{L^q(Ω)}` and
+satisfies `∫_Ω f φ = -∫_Ω ⟨Φ, ∇φ⟩` for every test function `φ` on `Ω`. -/
+theorem exists_holderOnWith_closure_and_setIntegral_mul_eq_neg_setIntegral_inner
+    {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 1)))) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    {f : EuclideanSpace ℝ (Fin 1) → ℝ} (hf : MemLp f q (volume.restrict Ω)) :
+    ∃ Φ : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1),
+      HolderOnWith (eLpNorm f q (volume.restrict Ω)).toNNReal (1 - 1 / q.toReal).toNNReal Φ
+        (closure Ω) ∧
+      ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, f x * φ x =
+        -∫ x in Ω, ⟪Φ x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ := by
+  -- The interval domain `S = (-R, R)` contains `closure Ω`.
+  obtain ⟨R, hR0, hR⟩ := hΩ.closure.subset_ball_lt 0 0
+  have hS : (intervalDomain (-R) R : Set (EuclideanSpace ℝ (Fin 1))) = ball 0 R := by
+    simpa using coe_intervalDomain_sub_add_eq_ball 0 R
+  have hsub : (Ω : Set (EuclideanSpace ℝ (Fin 1))) ⊆ intervalDomain (-R) R :=
+    hS ▸ subset_closure.trans hR
+  have hΩm := Ω.isOpen.measurableSet
+  have hres : (volume.restrict (intervalDomain (-R) R : Set (EuclideanSpace ℝ (Fin 1)))).restrict
+      (Ω : Set (EuclideanSpace ℝ (Fin 1))) = volume.restrict Ω := by
+    rw [Measure.restrict_restrict hΩm, inter_eq_left.2 hsub]
+  -- The zero extension of `f` lies in `L^q(S)`, with the same norm.
+  have hf' : MemLp ((Ω : Set (EuclideanSpace ℝ (Fin 1))).indicator f) q
+      (volume.restrict (intervalDomain (-R) R : Set (EuclideanSpace ℝ (Fin 1)))) := by
+    rwa [memLp_indicator_iff_restrict hΩm.nullMeasurableSet, hres]
+  obtain ⟨hfi, hΦ⟩ := intervalIntegrable_and_holderOnWith_primitive (by linarith) rfl hq hf'
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hΩm.nullMeasurableSet, hres] at hΦ
+  refine ⟨_, hΦ.mono (hS ▸ hR), fun φ => ?_⟩
+  -- Integrate by parts on `S`, where `φ` is also a test function.
+  set ψ : 𝓓(intervalDomain (-R) R, ℝ) :=
+    ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hsub⟩
+  have hψ := setIntegral_mul_eq_neg_setIntegral_inner_primitive (by linarith) hfi ψ
+  rw [ψ.setIntegral_inner_gradient_eq_integral_inner_gradient _ ψ.tsupport_subset] at hψ
+  rw [φ.setIntegral_inner_gradient_eq_integral_inner_gradient _ φ.tsupport_subset]
+  refine Eq.trans ?_ hψ
+  rw [← hres, ← integral_indicator hΩm]
+  exact integral_congr_ae (ae_of_all _ fun x => indicator_mul_left _ f φ)
 
 end PDE
 
