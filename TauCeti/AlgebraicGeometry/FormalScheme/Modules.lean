@@ -122,6 +122,11 @@ abbrev Coh.ι (X : FormalScheme.{u}) : X.Coh ⥤ X.Modules :=
 instance (F : X.Coh) : F.obj.IsFinitePresentation :=
   F.property
 
+/-- The coherent modules on a formal scheme form a category in `Type (u + 1)`, so it is essentially
+small one universe up. This is what its Grothendieck groups need. -/
+instance essentiallySmall_coh (X : FormalScheme.{u}) : EssentiallySmall.{u + 1} X.Coh :=
+  essentiallySmallSelf.{u + 1, u, u + 1} _
+
 /-- The structure sheaf `𝒪_X` is coherent: it is the unit of the monoidal category `Coh X`. -/
 instance isFinitePresentation_unit (X : FormalScheme.{u}) :
     (SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation :=
