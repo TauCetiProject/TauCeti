@@ -131,14 +131,15 @@ theorem IsReducedNormLaw.rid_toFun_eq_det {N : R →ₚₗ[A] A} (hN : N.IsReduc
   have : Module.FaithfullyFlat A (P ⊗[A] C) := .trans A P (P ⊗[A] C)
   obtain ⟨e₁, -⟩ := eC.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] P ⊗[A] C)
-  have hs : (Algebra.TensorProduct.includeLeft : P →ₐ[A] P ⊗[A] C) (rid A A P (N.toFun P p)) =
-      (e₁ (Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : P →ₐ[A] P ⊗[A] C)
+  have hs : algebraMap P (P ⊗[A] C) (rid A A P (N.toFun P p)) =
+      (e₁ (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A P (P ⊗[A] C))
         (AlgHom.id A R) p)).det := by
-    rw [map_rid_toFun, AlgHom.rTensor_toLinearMap_apply, ← hN _ e₁, toFun'_eq_toFun,
+    rw [← IsScalarTower.toAlgHom_apply A, map_rid_toFun, AlgHom.rTensor_toLinearMap_apply,
+      ← hN _ e₁, toFun'_eq_toFun,
       Algebra.TensorProduct.coe_rid A A (P ⊗[A] C),
       Algebra.TensorProduct.coe_rid A (P ⊗[A] C) (P ⊗[A] C)]
   rw [AlgHom.rTensor_toLinearMap_apply,
-    ← e₁.apply_eq_det_apply_map_of_includeLeft_eq_det hs θ e, map_rid_toFun,
+    ← e₁.apply_eq_det_apply_map_of_algebraMap_eq_det hs θ e, map_rid_toFun,
     AlgHom.rTensor_toLinearMap_apply]
 
 /-- If `R` has a faithfully flat splitting of degree `d`, the reduced norm `N a` of an element
@@ -158,15 +159,11 @@ private theorem existsUnique_isNormValue (e : C ⊗[A] R ≃ₐ[C] Matrix (Fin d
   obtain ⟨e₁, -⟩ := e.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] S ⊗[A] C)
   obtain ⟨s, hs⟩ := e₁.exists_algebraMap_eq_det_apply (S := S) x
-  have hι : IsScalarTower.toAlgHom A S (S ⊗[A] C) = Algebra.TensorProduct.includeLeft := by
-    ext
-    simp
-  rw [← IsScalarTower.toAlgHom_apply A, hι] at hs
-  refine ⟨s, fun T _ _ ψ e' ↦ e₁.apply_eq_det_apply_map_of_includeLeft_eq_det hs ψ e',
+  refine ⟨s, fun T _ _ ψ e' ↦ e₁.apply_eq_det_apply_map_of_algebraMap_eq_det hs ψ e',
     fun t ht ↦ ?_⟩
   apply FaithfulSMul.algebraMap_injective S (S ⊗[A] C)
-  simp only [← IsScalarTower.toAlgHom_apply A, hι, hs]
-  exact ht _ Algebra.TensorProduct.includeLeft e₁
+  rw [hs, ← IsScalarTower.toAlgHom_apply A]
+  exact ht _ (IsScalarTower.toAlgHom A S (S ⊗[A] C)) e₁
 
 /-- **Existence and uniqueness of the reduced norm.** If the `A`-algebra `R` is split by a
 faithfully flat commutative `A`-algebra `C`, that is `C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C`, then

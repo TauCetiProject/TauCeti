@@ -25,8 +25,8 @@ the determinant `(e x).det` of an element `x : S ⊗[A] R` does not depend on th
 * `AlgEquiv.exists_algebraMap_eq_det_apply`: **faithfully flat descent of the determinant**. For
   `x : S ⊗[A] R`, the determinant of `x` read in a splitting over a faithfully flat `S`-algebra
   comes from `S`.
-* `AlgEquiv.apply_eq_det_apply_map_of_includeLeft_eq_det`: a determinant descended through one
-  splitting over `S ⊗[A] C`, with `C` faithfully flat over `A`, agrees with the determinant read in
+* `AlgEquiv.apply_eq_det_apply_map_of_algebraMap_eq_det`: a determinant descended through one
+  splitting over a faithfully flat `S`-algebra agrees with the determinant read in
   every splitting over every `S`-algebra.
 
 ## References
@@ -91,31 +91,37 @@ theorem exists_algebraMap_eq_det_apply {S D : Type*} [CommRing S] [Algebra A S] 
   simpa only [p₁, p₂, AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeLeft_apply,
     Algebra.TensorProduct.includeRight_apply] using h
 
-/-- **A descended determinant agrees with every splitting**: let `C` be a faithfully flat
-`A`-algebra and `e₁` a splitting of `R` over `S ⊗[A] C`. If `s : S` is the determinant of
+/-- **A descended determinant agrees with every splitting**: let `D` be a faithfully flat
+`S`-algebra and `e₁` a splitting of `R` over `D`. If `s : S` maps to the determinant of
 `x : S ⊗[A] R` read in `e₁`, then for every splitting `e` over every `S`-algebra `T`, given by
 `ψ : S →ₐ[A] T`, the image of `s` in `T` is the determinant of `x` read in `e`. -/
-theorem apply_eq_det_apply_map_of_includeLeft_eq_det {A R C S T m : Type*} [CommRing A]
-    [Semiring R] [Algebra A R] [CommRing C] [Algebra A C] [Module.FaithfullyFlat A C] [CommRing S]
-    [Algebra A S] [CommRing T] [Algebra A T] [Fintype m] [DecidableEq m] {x : S ⊗[A] R} {s : S}
-    (e₁ : (S ⊗[A] C) ⊗[A] R ≃ₐ[S ⊗[A] C] Matrix n n (S ⊗[A] C))
-    (hs : (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] C) s =
-      (e₁ (Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] C)
-        (AlgHom.id A R) x)).det)
+theorem apply_eq_det_apply_map_of_algebraMap_eq_det {S D T m : Type*} [CommRing S] [Algebra A S]
+    [CommRing D] [Algebra S D] [Algebra A D] [IsScalarTower A S D] [Module.FaithfullyFlat S D]
+    [CommRing T] [Algebra A T] [Fintype m] [DecidableEq m] {x : S ⊗[A] R} {s : S}
+    (e₁ : D ⊗[A] R ≃ₐ[D] Matrix n n D)
+    (hs : algebraMap S D s =
+      (e₁ (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S D) (AlgHom.id A R) x)).det)
     (ψ : S →ₐ[A] T) (e : T ⊗[A] R ≃ₐ[T] Matrix m m T) :
     ψ s = (e (Algebra.TensorProduct.map ψ (AlgHom.id A R) x)).det := by
-  -- compare the two splittings in `T ⊗[A] C`, which contains `T`
-  let ι : T →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.includeLeft
-  let Θ : S ⊗[A] C →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.map ψ (AlgHom.id A C)
-  have hΘ : Θ.comp Algebra.TensorProduct.includeLeft = ι.comp ψ :=
-    Algebra.TensorProduct.map_comp_includeLeft ψ (AlgHom.id A C)
+  let := ψ.toAlgebra
+  have : IsScalarTower A S T := IsScalarTower.of_algebraMap_eq' ψ.comp_algebraMap.symm
+  -- Compare the splittings over the faithfully flat extension of T obtained from D.
+  let ι : T →ₐ[A] T ⊗[S] D := Algebra.TensorProduct.includeLeft
+  let Θ : D →ₐ[A] T ⊗[S] D :=
+    (Algebra.TensorProduct.includeRight : D →ₐ[S] T ⊗[S] D).restrictScalars A
+  have hΘ : Θ.comp (IsScalarTower.toAlgHom A S D) = ι.comp ψ := by
+    apply AlgHom.toRingHom_injective
+    -- On ring homs, Θ forgets its scalar restriction and ψ is the structure map S → T.
+    exact Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap.symm
   obtain ⟨e₂, -⟩ := e.exists_apply_map_eq_map_apply ι
-  apply FaithfulSMul.algebraMap_injective T (T ⊗[A] C)
-  have hι : ⇑(algebraMap T (T ⊗[A] C)) = ι := by
+  apply FaithfulSMul.algebraMap_injective T (T ⊗[S] D)
+  have hι : ⇑(algebraMap T (T ⊗[S] D)) = ι := by
     ext
     simp [ι]
   rw [hι]
-  calc ι (ψ s) = Θ (Algebra.TensorProduct.includeLeft s) := (DFunLike.congr_fun hΘ s).symm
+  calc ι (ψ s) = Θ (algebraMap S D s) := by
+        simpa only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] using
+          (DFunLike.congr_fun hΘ s).symm
     _ = (e₂ (Algebra.TensorProduct.map (ι.comp ψ) (AlgHom.id A R) x)).det := by
       rw [hs, e₁.map_det_apply_eq_det_apply_map e₂ Θ]
       simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hΘ, AlgHom.comp_id]

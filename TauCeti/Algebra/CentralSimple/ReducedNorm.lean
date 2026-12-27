@@ -231,8 +231,7 @@ theorem _root_.QuaternionAlgebra.reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c
     ((QuaternionAlgebra.baseChange K (SeparableClosure K) c₁ c₂ c₃).symm.trans e₂)
     (QuaternionAlgebra.baseChange K (SeparableClosure K) c₁ c₂ c₃ (1 ⊗ₜ x))
   rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply] at h
-  rw [h, QuaternionAlgebra.baseChange_tmul, one_smul]
-  simp [QuaternionAlgebra.normForm_apply_coordinates]
+  rw [h, QuaternionAlgebra.baseChange_tmul, one_smul, QuaternionAlgebra.normForm_map]
 
 end Quaternion
 
