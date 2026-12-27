@@ -34,6 +34,7 @@ modulo the period ideal `𝔟 = {x | v₀ x > r / (p - 1)}`.
   the maximal ideal. The strict cutoff and divisibility of the mixed binomial coefficients
   by `p` make the nonlinear terms vanish. Multivariate Hensel lifting then yields a correction.
 
+For reduction to filtered Frobenius morphisms, assume `r + 1 < p`.
 For a module `M` killed by `p` with an adapted basis and a permitted lift `L` of its divided
 Frobenius matrix, `Valuation.PeriodTruncation.reduceExactSolution` reduces exact solutions to
 filtered Frobenius morphisms `M ⟶ A` into the truncation. It is injective for invertible `L`,
