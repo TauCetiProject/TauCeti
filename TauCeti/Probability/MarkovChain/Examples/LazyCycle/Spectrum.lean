@@ -6,7 +6,6 @@ Authors: Claude Code
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.DirichletForm
@@ -42,7 +41,6 @@ order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime
 
 ## Main statements
 
-* `TauCeti.Probability.transitionMatrix_cycleWalk`: the transition matrix is circulant.
 * `TauCeti.Probability.spectrum_map_transitionMatrix_cycleWalk`: the complex spectrum.
 * `TauCeti.Probability.spectrum_transitionMatrix_cycleWalk_of_eq_inv_two`: without drift, the
   spectrum is `{(1 + cos (2πk/n)) / 2 : 0 ≤ k < n}`.
@@ -69,32 +67,6 @@ open scoped Real
 namespace TauCeti.Probability
 
 variable {n : ℕ} [NeZero n]
-
-/-! ### The transition matrix -/
-
-/-- The transition matrix of the lazy walk on the cycle is circulant: its entry at `(x, y)` depends
-only on `x - y`. -/
-theorem transitionMatrix_cycleWalk (p : I) :
-    (cycleWalk n p).transitionMatrix = circulant
-      (Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℝ) + Pi.single 1 ((1 - p) / 2 : ℝ)) := by
-  ext x y
-  have h₀ : x - y = 0 ↔ x = y := sub_eq_zero
-  have h₁ : x - y = -1 ↔ x + 1 = y := by constructor <;> intro h <;> linear_combination h
-  have h₂ : x - y = 1 ↔ x - 1 = y := by constructor <;> intro h <;> linear_combination h
-  rw [Kernel.transitionMatrix_apply, cycleWalk_real_singleton]
-  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₀, h₁, h₂]
-
-/-- One step of the lazy walk on the cycle averages a function over the states `x`, `x + 1` and
-`x - 1` with weights `1/2`, `p/2` and `(1 - p)/2`. -/
-theorem transitionMatrix_cycleWalk_mulVec (p : I) (f : ZMod n → ℝ) :
-    (cycleWalk n p).transitionMatrix *ᵥ f =
-      fun x ↦ (f x + p * f (x + 1) + (1 - p) * f (x - 1)) / 2 := by
-  ext x
-  have hsingle (s : ZMod n) (c : ℝ) : (circulant (Pi.single s c) *ᵥ f) x = c * f (x - s) := by
-    simp [mulVec, dotProduct, Pi.single_apply, sub_eq_iff_comm (a := x) (c := s)]
-  rw [transitionMatrix_cycleWalk, circulant_add, circulant_add, add_mulVec, add_mulVec]
-  simp only [Pi.add_apply, hsingle, sub_zero, sub_neg_eq_add]
-  ring
 
 /-! ### The spectrum -/
 
@@ -266,20 +238,20 @@ theorem dirichletForm_cycleWalk (p : I) (f : ZMod n → ℝ) :
 theorem spectralGap_cycleWalk (p : I) :
     (cycleWalk n p).spectralGap (uniformOn Set.univ) = (1 - cos (2 * π / n)) / 2 := by
   -- The Dirichlet form does not see the drift, so take `p = 1/2`, where the walk is reversible.
-  obtain ⟨q, hq⟩ : ∃ q : I, (q : ℝ) = 2⁻¹ := ⟨⟨2⁻¹, by norm_num, by norm_num⟩, rfl⟩
-  have hpq : (cycleWalk n p).spectralGap (uniformOn Set.univ) =
-      (cycleWalk n q).spectralGap (uniformOn Set.univ) := by
+  have hhalf : (half : ℝ) = 2⁻¹ := by rw [coe_half, one_div]
+  have hp : (cycleWalk n p).spectralGap (uniformOn Set.univ) =
+      (cycleWalk n half).spectralGap (uniformOn Set.univ) := by
     simp only [Kernel.spectralGap_def, dirichletForm_cycleWalk]
-  rw [hpq]
+  rw [hp]
   rcases (NeZero.one_le (n := n)).eq_or_lt with rfl | hn
   · simp
   have : Fact (1 < n) := ⟨hn⟩
   -- As the walk is also lazy, its eigenvalues are nonnegative and its two spectral gaps agree.
-  have hrev := cycleWalk_isReversible_uniformOn (n := n) hq
-  have hirr := isIrreducible_cycleWalk (n := n) q
+  have hrev := cycleWalk_isReversible_uniformOn (n := n) hhalf
+  have hirr := isIrreducible_cycleWalk (n := n) half
   rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff] at hrev
   rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff] at hirr
-  rw [← absSpectralGap_cycleWalk_of_eq_inv_two hn hq, cycleWalk_eq_lazyKernel,
+  rw [← absSpectralGap_cycleWalk_of_eq_inv_two hn hhalf, cycleWalk_eq_lazyKernel,
     Kernel.spectralGap_lazyKernel, hrev.absSpectralGap_lazyKernel]
 
 /-! ### A lower bound on the mixing time -/

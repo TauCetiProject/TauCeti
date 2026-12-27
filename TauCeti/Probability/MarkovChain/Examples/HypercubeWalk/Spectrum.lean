@@ -11,6 +11,7 @@ public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Bottleneck
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
+import TauCeti.Analysis.Fourier.BooleanCube.Walsh
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -224,12 +225,14 @@ theorem measureReal_pow_hypercubeWalk_singleton (t : ℕ) (x y : Fin n → Bool)
     ((hypercubeWalk n ^ t) x).real {y} =
       (2 ^ n)⁻¹ * ∑ S : Finset (Fin n), (1 - S.card / n : ℝ) ^ t *
         ((∏ i ∈ S, spin x i) * ∏ i ∈ S, spin y i) := by
-  -- Expand the indicator of `y` in the eigenfunctions.
+  -- Expand the indicator of `y` in the eigenfunctions, which are the Walsh characters.
   have hsum (x : Fin n → Bool) : ∑ S : Finset (Fin n), (∏ i ∈ S, spin x i) * ∏ i ∈ S, spin y i =
       if x = y then 2 ^ n else 0 := by
-    have h := sum_mixerEigenbasis_mul_mixerEigenbasis x y
-    refine Complex.ofReal_injective ?_
-    split_ifs at h ⊢ <;> simpa [mixerEigenbasis_apply] using h
+    have hxy : (fun i ↦ boolEquivZModTwo (x i)) = (fun i ↦ boolEquivZModTwo (y i)) ↔ x = y :=
+      boolEquivZModTwo.injective.comp_left.eq_iff
+    simpa only [walsh_boolEquivZModTwo, ← spin_eq_boolSign, hxy, Fintype.card_pi_const,
+      ZMod.card, Nat.cast_pow, Nat.cast_ofNat] using
+      sum_walsh_mul_walsh (fun i ↦ boolEquivZModTwo (x i)) fun i ↦ boolEquivZModTwo (y i)
   have hsingle : (Pi.single y 1 : (Fin n → Bool) → ℝ) = (2 ^ n : ℝ)⁻¹ •
       ∑ S : Finset (Fin n), (∏ i ∈ S, spin y i) • fun x ↦ ∏ i ∈ S, spin x i := by
     ext x

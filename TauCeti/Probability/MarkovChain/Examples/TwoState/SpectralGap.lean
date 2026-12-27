@@ -127,26 +127,28 @@ private theorem bottleneckRatioOf_twoStateChain {A : Set Bool}
     (h₀ : 0 < (twoStateEquilibrium a b).real A) (h₁ : (twoStateEquilibrium a b).real A ≤ 1 / 2) :
     (twoStateChain a b).bottleneckRatioOf (twoStateEquilibrium a b) A = max (a : ℝ) b := by
   have htrue := twoStateEquilibrium_real_true a b
-  have hA : A = ∅ ∨ A = {false} ∨ A = {true} ∨ A = Set.univ := by
-    by_cases hf : false ∈ A <;> by_cases ht : true ∈ A <;> simp [Set.ext_iff, hf, ht]
+  have hA : A = {false} ∨ A = {true} := by
+    have huniv : A ≠ {false, true} := by
+      rintro rfl
+      rw [← Bool.univ_eq, probReal_univ] at h₁
+      norm_num at h₁
+    have h := (nonempty_of_measureReal_ne_zero h₀.ne').subset_pair_iff_eq.1
+      (A.subset_univ.trans_eq Bool.univ_eq)
+    simpa only [huniv, or_false] using h
   -- For `a = b = 0` the equilibrium law is a point mass, so no set has mass in `(0, 1/2]`.
   have hab : (0 : ℝ) < a + b := by
     refine (add_nonneg (unitInterval.nonneg a) (unitInterval.nonneg b)).lt_of_ne' fun h ↦ ?_
     rw [h, div_zero] at htrue
     have hfalse : (twoStateEquilibrium a b).real {false} = 1 := by
       linarith [probReal_singleton_true_eq_one_sub (μ := twoStateEquilibrium a b)]
-    rcases hA with rfl | rfl | rfl | rfl
-    · simp at h₀
+    rcases hA with rfl | rfl
     · norm_num [hfalse] at h₁
     · simp [htrue] at h₀
-    · rw [probReal_univ] at h₁
-      norm_num at h₁
   have hfalse := twoStateEquilibrium_real_false_of_add_ne_zero a b hab.ne'
   rw [Kernel.bottleneckRatioOf_def,
     ← (twoStateChain_invariant_twoStateEquilibrium a b).dirichletForm_indicator_one,
     twoStateChain_dirichletForm]
-  rcases hA with rfl | rfl | rfl | rfl
-  · simp at h₀
+  rcases hA with rfl | rfl
   · have hb : (0 : ℝ) < b := (div_pos_iff_of_pos_right hab).1 (hfalse ▸ h₀)
     rw [hfalse, div_le_div_iff₀ hab two_pos] at h₁
     rw [hfalse, max_eq_left (by linarith)]
@@ -157,8 +159,6 @@ private theorem bottleneckRatioOf_twoStateChain {A : Set Bool}
     rw [htrue, max_eq_right (by linarith)]
     simp
     field_simp
-  · rw [probReal_univ] at h₁
-    norm_num at h₁
 
 /-- **The bottleneck ratio of the two-state chain** with respect to its equilibrium law is
 `max a b`, if `a` and `b` are nonzero: a state of minimum equilibrium mass is left with probability

@@ -6,6 +6,7 @@ Authors: Claude Code
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
@@ -51,6 +52,8 @@ the initial potential, which is at most `n² / 4`.
 * `TauCeti.Probability.cycleWalk_real_singleton`: the same, as real numbers, with the forward and
   backward steps `TauCeti.Probability.cycleWalk_real_singleton_add_one` and
   `TauCeti.Probability.cycleWalk_real_singleton_sub_one` on at least three states.
+* `TauCeti.Probability.transitionMatrix_cycleWalk`: the transition matrix is circulant.
+* `TauCeti.Probability.transitionMatrix_cycleWalk_mulVec`: one step of the walk on functions.
 * `TauCeti.Probability.conductance_cycleWalk_half`: without drift, every edge of the cycle has
   weight `1 / (4 n)` under the uniform law.
 * `TauCeti.Probability.cycleWalk_invariant_uniformOn`: the uniform law is stationary.
@@ -89,7 +92,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory unitInterval
+open MeasureTheory ProbabilityTheory unitInterval Matrix
 open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
@@ -173,6 +176,30 @@ theorem cycleWalk_real_singleton_sub_one (hn : 2 < n) (p : I) (x : ZMod n) :
   rw [cycleWalk_real_singleton]
   simp [h₁, h₂]
 
+/-- The transition matrix of the lazy walk on the cycle is circulant: its entry at `(x, y)` depends
+only on `x - y`. -/
+theorem transitionMatrix_cycleWalk (p : I) :
+    (cycleWalk n p).transitionMatrix = circulant
+      (Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℝ) + Pi.single 1 ((1 - p) / 2 : ℝ)) := by
+  ext x y
+  have h₀ : x - y = 0 ↔ x = y := sub_eq_zero
+  have h₁ : x - y = -1 ↔ x + 1 = y := by constructor <;> intro h <;> linear_combination h
+  have h₂ : x - y = 1 ↔ x - 1 = y := by constructor <;> intro h <;> linear_combination h
+  rw [Kernel.transitionMatrix_apply, cycleWalk_real_singleton]
+  simp only [circulant_apply, Pi.add_apply, Pi.single_apply, h₀, h₁, h₂]
+
+/-- One step of the lazy walk on the cycle averages a function over the states `x`, `x + 1` and
+`x - 1` with weights `1/2`, `p/2` and `(1 - p)/2`. -/
+theorem transitionMatrix_cycleWalk_mulVec (p : I) (f : ZMod n → ℝ) :
+    (cycleWalk n p).transitionMatrix *ᵥ f =
+      fun x ↦ (f x + p * f (x + 1) + (1 - p) * f (x - 1)) / 2 := by
+  ext x
+  have hsingle (s : ZMod n) (c : ℝ) : (circulant (Pi.single s c) *ᵥ f) x = c * f (x - s) := by
+    simp [mulVec, dotProduct, Pi.single_apply, sub_eq_iff_comm (a := x) (c := s)]
+  rw [transitionMatrix_cycleWalk, circulant_add, circulant_add, add_mulVec, add_mulVec]
+  simp only [Pi.add_apply, hsingle, sub_zero, sub_neg_eq_add]
+  ring
+
 /-- On a cycle of at least three states, every edge of the lazy walk without drift has weight
 `1 / (4 n)` under the uniform law. -/
 theorem conductance_cycleWalk_half (hn : 2 < n) {z w : ZMod n} (hw : w = z + 1 ∨ w = z - 1) :
@@ -223,10 +250,10 @@ backward probabilities. -/
 law, for every `n ≥ 1`. -/
 theorem cycleWalk_isReversible_uniformOn {p : I} (hp : (p : ℝ) = 2⁻¹) :
     (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) := by
-  have hσ : σ p = p := Subtype.ext (by rw [coe_symm_eq]; linarith)
+  obtain rfl : p = half := Subtype.ext (by rw [hp, coe_half, one_div])
   rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
-    Kernel.isReversible_iff_invariant_and_ae_eq_posterior, posterior_cycleStep, hσ]
-  exact ⟨cycleStep_invariant_uniformOn p, .rfl⟩
+    Kernel.isReversible_iff_invariant_and_ae_eq_posterior, posterior_cycleStep, symm_half]
+  exact ⟨cycleStep_invariant_uniformOn half, .rfl⟩
 
 /-- **Reversibility of the lazy walk on the cycle.** Once `n ≥ 3`, the lazy walk on the cycle is
 reversible for the uniform law exactly when it has no drift, that is when `p = 1/2`. For other
