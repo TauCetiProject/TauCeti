@@ -88,58 +88,6 @@ private lemma toReal_le_two {f : ℝ → ℝ} (h : eVariationOn f (Icc 0 1) ≤ 
     (eVariationOn f (Icc 0 1)).toReal ≤ 2 := by
   simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top h
 
-private lemma indicator_sub_indicator_le_one (s : Set ℝ) (x y : ℝ) :
-    s.indicator (1 : ℝ → ℝ) x - s.indicator 1 y ≤ 1 := by
-  have := Set.indicator_le_self' (s := s) (f := (1 : ℝ → ℝ)) (fun _ _ ↦ zero_le_one) x
-  have := Set.indicator_nonneg (s := s) (f := (1 : ℝ → ℝ)) (fun _ _ ↦ zero_le_one) y
-  simp only [Pi.one_apply] at *
-  linarith
-
-/-- The indicator of an order-connected set `s` has variation at most `2` on `[0, 1]`, and so has
-the indicator of its complement: both are monotone on one side of any point of `s` and antitone on
-the other. -/
-private lemma eVariationOn_indicator_le_two {s : Set ℝ} (hs : s.OrdConnected) :
-    eVariationOn (s.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 ∧
-      eVariationOn (sᶜ.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 := by
-  obtain rfl | ⟨c, hc⟩ := s.eq_empty_or_nonempty
-  · have h (b : ℝ) : eVariationOn (fun _ : ℝ ↦ b) (Icc 0 1) ≤ 2 := by
-      rw [eVariationOn.constant_on (Set.subsingleton_singleton.anti
-        ((Set.image_subset_range _ _).trans Set.range_const_subset))]
-      exact zero_le
-    rw [Set.indicator_empty, Set.compl_empty, Set.indicator_univ]
-    exact ⟨h 0, h 1⟩
-  have h₀ (u : Set ℝ) (t : ℝ) : 0 ≤ u.indicator (1 : ℝ → ℝ) t :=
-    Set.indicator_nonneg (fun _ _ ↦ zero_le_one) t
-  have hl {a b : ℝ} (hb : b ≤ c) (hab : a ≤ b) (ha : a ∈ s) : b ∈ s := hs.out ha hc ⟨hab, hb⟩
-  have hr {a b : ℝ} (ha : c ≤ a) (hab : a ≤ b) (hb : b ∈ s) : a ∈ s := hs.out hc hb ⟨ha, hab⟩
-  constructor
-  · refine eVariationOn_Icc_zero_one_le_two (c := c)
-      (eVariationOn_le_one_of_monotoneOn (fun a _ b hb hab ↦ ?_)
-        (indicator_sub_indicator_le_one _ _ _))
-      (eVariationOn_le_one_of_antitoneOn (fun a ha b _ hab ↦ ?_)
-        (indicator_sub_indicator_le_one _ _ _))
-    · by_cases h : a ∈ s
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hl hb.2 hab h),
-          Pi.one_apply, Pi.one_apply]
-      · exact (Set.indicator_of_notMem h _).trans_le (h₀ s b)
-    · by_cases h : b ∈ s
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hr ha.1 hab h),
-          Pi.one_apply, Pi.one_apply]
-      · exact (Set.indicator_of_notMem h _).trans_le (h₀ s a)
-  · refine eVariationOn_Icc_zero_one_le_two (c := c)
-      (eVariationOn_le_one_of_antitoneOn (fun a _ b hb hab ↦ ?_)
-        (indicator_sub_indicator_le_one _ _ _))
-      (eVariationOn_le_one_of_monotoneOn (fun a ha b _ hab ↦ ?_)
-        (indicator_sub_indicator_le_one _ _ _))
-    · by_cases h : b ∈ sᶜ
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem fun ha ↦ h (hl hb.2 hab ha),
-          Pi.one_apply, Pi.one_apply]
-      · exact (Set.indicator_of_notMem h _).trans_le (h₀ sᶜ a)
-    · by_cases h : a ∈ sᶜ
-      · rw [Set.indicator_of_mem h, Set.indicator_of_mem fun hb ↦ h (hr ha.1 hab hb),
-          Pi.one_apply, Pi.one_apply]
-      · exact (Set.indicator_of_notMem h _).trans_le (h₀ sᶜ b)
-
 /-- A sum of nonnegative terms is at least the number of terms that are at least `1`. -/
 private lemma card_le_sum_of_one_le {f : ℕ → ℝ} {S T : Finset ℕ} (hST : S ⊆ T)
     (h₀ : ∀ j, 0 ≤ f j) (h₁ : ∀ j ∈ S, 1 ≤ f j) : (#S : ℝ) ≤ ∑ j ∈ T, f j := by
@@ -269,7 +217,8 @@ private lemma eVariationOn_indicator_Icc_le :
     eVariationOn (fun t ↦ (Icc (0.554175 : ℝ) 0.631190).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
   refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
-    (eVariationOn_indicator_le_two (s := Icc (0.554175 : ℝ) 0.631190) Set.ordConnected_Icc).1
+    (Set.OrdConnected.eVariationOn_indicator_one_le_two (s := Icc (0.554175 : ℝ) 0.631190)
+      Set.ordConnected_Icc _)
   rcases ht.2.lt_or_eq with h | rfl
   · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
   · rw [Int.fract_one, Set.indicator_of_notMem (by norm_num), Set.indicator_of_notMem (by norm_num)]
@@ -324,7 +273,8 @@ private lemma eVariationOn_indicator_Ico_le :
     eVariationOn (fun t ↦ (Ico (0 : ℝ) (3 / 10)).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
   refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
-    (eVariationOn_indicator_le_two (s := Ico (3 / 10 : ℝ) 1) Set.ordConnected_Ico).2
+    (Set.OrdConnected.eVariationOn_indicator_compl_one_le_two (s := Ico (3 / 10 : ℝ) 1)
+      Set.ordConnected_Ico _)
   rcases ht.2.lt_or_eq with h | rfl
   · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
     by_cases h' : t < 3 / 10
