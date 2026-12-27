@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Matrix.Schur
 public import TauCeti.RingTheory.Deformation.Problem.Complete
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.AdicCompletion.Chevalley
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -293,10 +295,8 @@ private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : 
     (a : (A.truncation m).strictKernel n) (ha : a • ρ.truncation m = σ.truncation m) :
     ∃ M ∈ intertwinerMod ρ σ m, ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j := by
   let q := Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))
-  choose x hx using fun i j ↦ Ideal.Quotient.mk_surjective (I := maximalIdeal A.obj.left ^ (m + 1))
-    (a.val i j)
-  let M := Matrix.of x
-  have hM : M.map q = a.val.val := Matrix.ext hx
+  obtain ⟨M, hM⟩ := Matrix.map_surjective (f := q) Ideal.Quotient.mk_surjective a.val.val
+  change M.map q = a.val.val at hM
   refine ⟨M, ?_, fun i j ↦ ?_⟩
   · intro g i j
     have he := DFunLike.congr_fun ha g
@@ -308,7 +308,7 @@ private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : 
     rw [map_mul, map_mul, RingHom.mapMatrix_apply, hM]
     exact congrArg (fun b : GL n (A.truncation m).obj.left ↦ b i j) he
   · rw [← A.augmentation_truncation_mk m]
-    exact (congrArg (A.truncation m).augmentation (hx i j)).trans
+    exact (congrArg (A.truncation m).augmentation (congrFun₂ hM i j)).trans
       (ArtinLocalAlg.mem_strictKernel_iff_apply.mp a.property i j)
 
 /-- Strict conjugacy at every truncation implies strict conjugacy over the complete ring.
@@ -327,10 +327,8 @@ theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
   rw [pow_one] at hm
   obtain ⟨N, hN, E, hE, rfl⟩ := Submodule.mem_sup.mp (hm hM)
   obtain ⟨b, hb⟩ := exists_strictKernel_of_augmentation_eq_one (A := A) N fun i j ↦ by
-    have hz : A.augmentation (E i j) = 0 := by
-      refine Submodule.smul_induction_on hE (fun r hr X _ ↦ ?_) (fun X Y hx hy ↦ ?_)
-      · rw [Matrix.smul_apply, smul_eq_mul, map_mul, augmentation_eq_zero_iff.mpr hr, zero_mul]
-      · rw [Matrix.add_apply, map_add, hx, hy, add_zero]
+    have hz : A.augmentation (E i j) = 0 :=
+      augmentation_eq_zero_iff.mpr ((Matrix.mem_ideal_smul_top_iff _).mp hE i j)
     simpa only [Matrix.add_apply, map_add, hz, add_zero] using hres i j
   refine ⟨b, ext fun g ↦ ?_⟩
   rw [smul_apply, mul_inv_eq_iff_eq_mul]

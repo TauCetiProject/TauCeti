@@ -93,44 +93,6 @@ open ArtinLocalAlg
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
 
-namespace CompleteLocalAlg
-
-variable {F : ArtinLocalAlg Λ k ⥤ Type*}
-    (P : Subfunctor F) {X : Type*} {A : CompleteLocalAlg Λ k}
-    (t : X ≃ {c : ∀ m, F.obj (A.truncation m) //
-      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), F.map (A.truncationMap h) (c l) = c m})
-    {S : Set X} (hs : ∀ x, x ∈ S ↔ ∀ m, (t x).val m ∈ P.obj (A.truncation m))
-
-/-- Restrict an equivalence with compatible Artinian families to a condition detected
-on each truncation. -/
-noncomputable def subfunctorTruncationEquiv :
-    S ≃ {c : ∀ m, P.toFunctor.obj (A.truncation m) //
-      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.toFunctor.map (A.truncationMap h) (c l) = c m} := by
-  refine Equiv.ofBijective (fun x ↦ ⟨fun m ↦ ⟨(t x.val).val m, (hs _).mp x.property m⟩,
-    fun _ _ h ↦ Subtype.ext ((t x.val).property h)⟩) ⟨?_, ?_⟩
-  · intro x y h
-    exact Subtype.ext (t.injective (Subtype.ext (funext fun m ↦
-      congrArg (fun c ↦ (c.val m).val) h)))
-  · intro c
-    let y := t.symm ⟨fun m ↦ (c.val m).val, fun _ _ h ↦ congrArg Subtype.val (c.property h)⟩
-    have hy (m : ℕ) : (t y).val m = (c.val m).val :=
-      congrFun (congrArg Subtype.val (t.apply_symm_apply _)) m
-    exact ⟨⟨y, (hs y).mpr fun m ↦ (hy m).symm ▸ (c.val m).property⟩,
-      Subtype.ext (funext fun m ↦ Subtype.ext (hy m))⟩
-
-@[simp]
-theorem subfunctorTruncationEquiv_apply (x : S) (m : ℕ) :
-    ((subfunctorTruncationEquiv P t hs x).val m).val = (t x.val).val m := (rfl)
-
-@[simp]
-theorem subfunctorTruncationEquiv_symm_apply
-    (c : {c : ∀ m, P.toFunctor.obj (A.truncation m) //
-      ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.toFunctor.map (A.truncationMap h) (c l) = c m}) (m : ℕ) :
-    (t ((subfunctorTruncationEquiv P t hs).symm c).val).val m = (c.val m).val := by
-  rw [← subfunctorTruncationEquiv_apply P t hs, Equiv.apply_symm_apply]
-
-end CompleteLocalAlg
-
 namespace DeformationProblem
 
 variable {ρbar : G →* GL n k} (D : DeformationProblem Λ ρbar) {A B : CompleteLocalAlg Λ k}
@@ -281,7 +243,9 @@ variable {R : CompleteLocalAlg Λ k}
   (he : ∀ ⦃B B' : ArtinLocalAlg Λ k⦄ (f : B ⟶ B') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj B),
     (e B' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val = Lift.map f (e B φ).val)
 
-private noncomputable def continuousLiftCorepresentation :
+/-- A natural classification of Artinian lifts satisfying `D` by maps out of `R`
+extends to a corepresentation of the continuous lifts satisfying `D`. -/
+noncomputable def continuousLiftCorepresentableByOfArtinian :
     D.continuousLiftSubfunctor.toFunctor.CorepresentableBy R :=
   CompleteLocalAlg.corepresentableByOfArtinian D.toSubfunctor.toFunctor e
     (fun _ _ f φ ↦ Subtype.ext (he f φ)) D.continuousLiftSubfunctor.toFunctor
@@ -290,11 +254,13 @@ private noncomputable def continuousLiftCorepresentation :
       (fun ρ ↦ (D.mem_continuousLiftSubfunctor_obj_iff (ρ := ρ)).trans
         (forall_congr' fun m ↦ iff_of_eq (congrArg (· ∈ D.obj (A.truncation m))
           (ContinuousLift.coe_truncationEquiv_apply ρ m).symm))))
-    (fun _ _ f ρ m ↦ Subtype.ext <|
-      (congrArg (Lift.map (CompleteLocalAlg.truncationHom f (le_refl m)))
-        (ContinuousLift.coe_truncationEquiv_apply ρ.val m)).trans <|
-      (ρ.val.map_truncationHom_truncation f (le_refl m)).trans
-        (ContinuousLift.coe_truncationEquiv_apply _ m).symm)
+    (fun _ _ f ρ m ↦ Subtype.ext (by
+      -- The subfunctor acts on underlying lifts by the same coefficient map.
+      change Lift.map (CompleteLocalAlg.truncationHom f (le_refl m)) _ = _
+      erw [CompleteLocalAlg.subfunctorTruncationEquiv_apply,
+        CompleteLocalAlg.subfunctorTruncationEquiv_apply,
+        ContinuousLift.coe_truncationEquiv_apply, ContinuousLift.coe_truncationEquiv_apply]
+      exact ρ.val.map_truncationHom_truncation f (le_refl m)))
 
 /-- **Extending a corepresentation from `C_Λ` to `\hat{C}_Λ`.** Suppose that, for the objects `B`
 of `C_Λ`, the lifts to `B` satisfying `D` correspond to the morphisms `R ⟶ B`, naturally in `B`.
@@ -304,7 +270,13 @@ correspondence is natural in `A`
 (`TauCeti.Deformation.DeformationProblem.continuousLiftHomEquiv_comp`). -/
 noncomputable def continuousLiftHomEquiv (A : CompleteLocalAlg Λ k) :
     (R ⟶ A) ≃ {ρ : ContinuousLift ρbar A // ρ ∈ D.continuousLiftSubfunctor.obj A} :=
-  (D.continuousLiftCorepresentation e he).homEquiv
+  (D.continuousLiftCorepresentableByOfArtinian e he).homEquiv
+
+/-- The equivalence of the extended corepresentation is `continuousLiftHomEquiv`. -/
+@[simp]
+theorem continuousLiftCorepresentableByOfArtinian_homEquiv (A : CompleteLocalAlg Λ k) :
+    (D.continuousLiftCorepresentableByOfArtinian e he).homEquiv (Y := A) =
+      D.continuousLiftHomEquiv e he A := (rfl)
 
 /-- The morphism `R ⟶ A` attached to a continuous lift `ρ`, followed by the quotient morphism to a
 truncation of `A`, is the morphism attached by `e` to the truncation of `ρ`. -/
@@ -315,11 +287,11 @@ theorem continuousLiftHomEquiv_symm_apply_comp_toTruncation
       (e _).symm ⟨ρ.val.truncation m,
         D.mem_continuousLiftSubfunctor_obj_iff.mp ρ.property m⟩ := by
   -- The underlying subtype is the object of the subfunctor.
-  unfold continuousLiftHomEquiv continuousLiftCorepresentation
+  unfold continuousLiftHomEquiv continuousLiftCorepresentableByOfArtinian
   erw [CompleteLocalAlg.corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation]
   apply congrArg (e _).symm
   apply Subtype.ext
-  exact ContinuousLift.coe_truncationEquiv_apply _ _
+  erw [CompleteLocalAlg.subfunctorTruncationEquiv_apply, ContinuousLift.coe_truncationEquiv_apply]
 
 /-- The truncations of the continuous lift attached to a morphism `φ : R ⟶ A` are the lifts
 attached by `e` to the composites of `φ` with the quotient morphisms. -/
@@ -336,7 +308,7 @@ pushes the continuous lift forward along `f`. -/
 theorem continuousLiftHomEquiv_comp (φ : R ⟶ A) (f : A ⟶ B) :
     (D.continuousLiftHomEquiv e he B (φ ≫ f)).val =
       (D.continuousLiftHomEquiv e he A φ).val.map f :=
-  congrArg Subtype.val ((D.continuousLiftCorepresentation e he).homEquiv_comp f φ)
+  congrArg Subtype.val ((D.continuousLiftCorepresentableByOfArtinian e he).homEquiv_comp f φ)
 
 end HomEquiv
 

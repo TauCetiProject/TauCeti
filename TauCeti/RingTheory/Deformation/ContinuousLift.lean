@@ -351,43 +351,7 @@ theorem ext_of_truncation {ρ ρ' : ContinuousLift ρbar A}
 
 end Truncation
 
-end ContinuousLift
-
-namespace CompleteLocalAlg
-
-variable {A : CompleteLocalAlg Λ k}
-
--- The ring underlying `A.truncation m` is `A ⧸ 𝔪_A ^ (m + 1)` by definition of `truncation`. The
--- steps below closed by `exact` or `rfl` across the two use only this identification.
-
-omit [Fintype n] [DecidableEq n] in
-/-- Matrices over `A` with the same reductions modulo all powers `𝔪_A ^ (m + 1)` are equal. -/
-theorem matrix_eq_of_forall_map_mk_eq {M M' : Matrix n n A.obj.left}
-    (h : ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
-      M'.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1)))) : M = M' :=
-  Matrix.ext fun i j ↦ CompleteLocalAlg.eq_of_forall_toTruncation_eq fun m ↦ by
-    rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
-    exact congrFun₂ (h m) i j
-
-omit [Fintype n] [DecidableEq n] in
-/-- A family of matrices over the truncations of `A` compatible with the transition morphisms
-consists of the reductions of a matrix over `A`. -/
-theorem exists_map_mk_eq (x : ∀ m, Matrix n n (A.truncation m).obj.left)
-    (hx : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), (x m').map (A.truncationMap h).hom.left.hom = x m) :
-    ∃ M : Matrix n n A.obj.left,
-      ∀ m, M.map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) = x m := by
-  choose a ha using fun i j ↦
-    A.exists_forall_toTruncation_eq (fun m ↦ x m i j) fun _ _ h ↦ congrFun₂ (hx h) i j
-  exact ⟨Matrix.of a, fun m ↦ Matrix.ext fun i j ↦
-    (A.toTruncation_hom_left_hom_apply m (a i j)).symm.trans (ha i j m)⟩
-
-end CompleteLocalAlg
-
-namespace ContinuousLift
-
 open CompleteLocalAlg (matrix_eq_of_forall_map_mk_eq exists_map_mk_eq)
-
-variable {ρbar : G →* GL n k} {A : CompleteLocalAlg Λ k}
 
 section Gluing
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Deformation.Complete.Framed.Problem
 public import TauCeti.RingTheory.Deformation.LocalLift
+import Mathlib.CategoryTheory.Limits.Types.Images
 
 /-!
 # Framed deformations over a complete ring and its Artinian quotients
@@ -207,25 +208,26 @@ private theorem exists_compatible_representatives
     ∃ x : ∀ m, FramedLift ρbar T (A.truncation m),
       (∀ m, FramedStrictClass.mk (x m) = c m) ∧
       ∀ ⦃m l : ℕ⦄ (h : m ≤ l), (x l).map (A.truncationMap h) = x m := by
-  let X (m : ℕ) := {x : FramedLift ρbar T (A.truncation m) // FramedStrictClass.mk x = c m}
-  have step (m : ℕ) (x : X m) :
-      ∃ y : X (m + 1), y.val.map (A.truncationMap m.le_succ) = x.val := by
+  let X : Subfunctor (A.truncationDiagram ⋙ framedLiftFunctor Λ ρbar T) :=
+    { obj m := {x | FramedStrictClass.mk x = c m.unop}
+      map f x hx :=
+        (FramedStrictClass.map_mk (A.truncationMap (leOfHom f.unop)) x).symm.trans
+          ((congrArg (FramedStrictClass.map _) hx).trans (hc (leOfHom f.unop))) }
+  have step (m : ℕ) : Function.Surjective (X.toFunctor.map (homOfLE m.le_succ).op) := by
+    intro x
     obtain ⟨y, hy⟩ := FramedStrictClass.mk_surjective (c (m + 1))
     obtain ⟨a, ha⟩ := FramedStrictClass.mk_eq_mk_iff.mp
       (show FramedStrictClass.mk (y.map (A.truncationMap m.le_succ)) = FramedStrictClass.mk x.val
         by rw [← FramedStrictClass.map_mk, hy, hc, x.property])
     obtain ⟨b, hb⟩ := strictKernelMap_surjective _ (A.truncationMap_surjective m.le_succ) a
-    exact ⟨⟨b • y, by rw [FramedStrictClass.mk_smul, hy]⟩, by
-      rw [FramedLift.map_smul, hb, ha]⟩
+    refine ⟨⟨b • y, (FramedStrictClass.mk_smul b y).trans hy⟩, Subtype.ext ?_⟩
+    change (b • y).map (A.truncationMap m.le_succ) = x.val
+    rw [FramedLift.map_smul, hb, ha]
   obtain ⟨x₀, h₀⟩ := FramedStrictClass.mk_surjective (c 0)
-  let x : ∀ m, X m := Nat.rec ⟨x₀, h₀⟩ (fun m z ↦ (step m z).choose)
-  refine ⟨fun m ↦ (x m).val, fun m ↦ (x m).property, fun m l h ↦ ?_⟩
-  induction h with
-  | refl => simp
-  | @step l h ih =>
-    have hs : (x (l + 1)).val.map (A.truncationMap l.le_succ) = (x l).val :=
-      (step l (x l)).choose_spec
-    rw [← A.truncationMap_comp_truncationMap h l.le_succ, FramedLift.map_comp, hs, ih]
+  obtain ⟨x, _⟩ := Limits.Types.surjective_π_app_zero_of_surjective_map
+    (Limits.Types.limitConeIsLimit X.toFunctor) step ⟨x₀, h₀⟩
+  exact ⟨fun m ↦ (x.val (.op m)).val, fun m ↦ (x.val (.op m)).property,
+    fun _ _ h ↦ congrArg Subtype.val (x.property (homOfLE h).op)⟩
 
 /-- Continuous framed strict classes are exactly the compatible families of Artinian
 framed strict classes. The framing set may be empty. -/
