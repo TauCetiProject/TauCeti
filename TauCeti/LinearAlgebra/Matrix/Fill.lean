@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Chordal.FilledGraph
+public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Tree
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 public import TauCeti.LinearAlgebra.Matrix.SparsityGraph
@@ -13,6 +13,7 @@ import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
 
 /-!
@@ -65,20 +66,38 @@ the filled graph.
   nonpositive off-diagonal entries, the Cholesky pattern below the diagonal is the filled graph.
 * `TauCeti.exists_posDefMatrix_cholesky_pattern`: **the filled graph is attained** by the
   Cholesky pattern of a positive-definite matrix with the given graph.
+* `TauCeti.cholesky_eq_reindex_iff`: relabelling the rows and columns of a positive definite
+  matrix by a permutation `σ` relabels its Cholesky factor exactly when `σ` keeps the order of
+  the indices of every nonzero entry of the factor below the diagonal.
+* `TauCeti.cholesky_eq_reindex_of_isTopological`: **equivalent reorderings, matrix form.** If `σ`
+  numbers every vertex of the elimination tree of `matrixGraph A` before its parent, the
+  Cholesky factor of the relabelled matrix is the relabelled Cholesky factor of `A`.
+* `TauCeti.card_cholesky_ne_zero_of_isTopological`: such a reordering keeps the number of
+  nonzero entries of the Cholesky factor.
 
 For the Cholesky factor `L` of the precision matrix `Q` of a Gaussian vector, the zeros of `L`
 are conditional independences (`TauCeti.Probability.cholesky_eq_zero_iff_condIndepFun`); the
 separation and bandwidth results find zeros of `L` from the graph of `Q` alone, without computing
 `L`.
 
+Renumbering the unknowns usually changes the fill. A renumbering that is a topological ordering
+of the elimination tree, such as a postordering, does not: by Liu's theorem it keeps the order of
+the endpoints of every edge of the filled graph, hence of the indices of every nonzero entry of
+the Cholesky factor, so the relabelled factor is still lower triangular and, by uniqueness, it is
+the Cholesky factor of the relabelled matrix. The graph-level form of this statement is
+`SimpleGraph.filledGraph_map_of_isTopological`.
+
 ## References
 
 * J. Stoer, R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002, (4.12.2),
   p. 276.
 * T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
-  linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395.
+  linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395, and Section 4.1,
+  p. 398.
 * D. J. Rose, *Triangulated graphs and the elimination process*, J. Math. Anal. Appl. 32 (1970),
   597–609.
+* J. W. H. Liu, *The role of elimination trees in sparse factorization*, SIAM J. Matrix Anal.
+  Appl. 11 (1990), 134–172.
 * H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
   Hall/CRC, 2005, Corollary 2.2, p. 42, and Theorem 2.9, p. 45.
 -/
@@ -335,5 +354,64 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
   rw [← hgraph]
   exact cholesky_ne_zero_iff_adj_filledGraph A
     (fun i j hij ↦ (hoff i j hij).trans_le (neg_nonpos.2 (G.adjMatrix_apply_nonneg i j))) hji
+
+/-- **Relabelling a Cholesky factorization.** Let `B` be the positive definite real matrix `A`
+with its rows and columns relabelled by a permutation `σ`, so that `B (σ i) (σ j) = A i j`. Then
+the Cholesky factor of `B` is the Cholesky factor of `A` relabelled by `σ` exactly when `σ` keeps
+the order of the indices of every nonzero entry below the diagonal of the Cholesky factor of
+`A`. -/
+theorem cholesky_eq_reindex_iff {n : ℕ} {A B : PosDefMatrix n} {σ : Equiv.Perm (Fin n)}
+    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
+      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ)) :
+    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val ↔
+      ∀ i j, j < i → (cholesky A).val i j ≠ 0 → σ j < σ i := by
+  refine ⟨fun h i j hji hij ↦ ?_, fun hσ ↦ ?_⟩
+  · -- the entry `(σ i, σ j)` of the lower triangular factor of `B` is nonzero
+    refine (σ.injective.ne hji.ne').lt_of_le' (not_lt.1 fun hlt ↦ hij ?_)
+    simpa [h] using (cholesky B).property.1 hlt
+  · -- the relabelled factor is lower triangular with positive diagonal, and squares to `B`
+    have hlow : (Matrix.reindex σ σ (cholesky A).val).IsLowerTriangular := by
+      intro a b hab
+      replace hab : σ (σ.symm a) < σ (σ.symm b) := by simpa using hab
+      rw [Matrix.reindex_apply, Matrix.submatrix_apply]
+      rcases lt_trichotomy (σ.symm a) (σ.symm b) with hlt | heq | hgt
+      · exact (cholesky A).property.1 hlt
+      · exact absurd (heq ▸ hab) (lt_irrefl _)
+      · by_contra hne
+        exact (hσ _ _ hgt hne).asymm hab
+    let L : PosDiagLowerTriangular n :=
+      ⟨Matrix.reindex σ σ (cholesky A).val, hlow, fun a ↦ (cholesky A).property.2 (σ.symm a)⟩
+    refine congrArg Subtype.val (eq_cholesky_of_mul_transpose_self_eq B L ?_).symm
+    simp only [L, hB, Matrix.reindex_apply]
+    rw [Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, cholesky_mul_transpose]
+
+/-- **Equivalent reorderings, matrix form.** If a permutation `σ` numbers every vertex of the
+elimination tree of `matrixGraph A` before its parent, as a postordering of the tree does, then
+the Cholesky factor of the relabelled matrix `B`, with `B (σ i) (σ j) = A i j`, is the Cholesky
+factor of `A` relabelled by `σ`. In particular `B` has the relabelled Cholesky pattern. -/
+theorem cholesky_eq_reindex_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
+    {σ : Equiv.Perm (Fin n)}
+    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
+      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ))
+    (hσ : ∀ i j,
+      (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i → σ j < σ i) :
+    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val :=
+  -- by Liu's theorem `σ` keeps the order along the filled graph, which carries the factor
+  (cholesky_eq_reindex_iff hB).2 fun i j hji hij ↦
+    forall_isEtreeParent_lt_iff.1 hσ j i hji (cholesky_ne_zero_adj_filledGraph A hji hij).symm
+
+open Finset in
+/-- **Fill counts.** A reordering by a topological ordering `σ` of the elimination tree of
+`matrixGraph A` does not change the number of nonzero entries of the Cholesky factor. -/
+theorem card_cholesky_ne_zero_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
+    {σ : Equiv.Perm (Fin n)}
+    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
+      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ))
+    (hσ : ∀ i j,
+      (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i → σ j < σ i) :
+    #{p : Fin n × Fin n | (cholesky B).val p.1 p.2 ≠ 0} =
+      #{p : Fin n × Fin n | (cholesky A).val p.1 p.2 ≠ 0} := by
+  refine card_equiv (σ.symm.prodCongr σ.symm) fun p ↦ ?_
+  simp [cholesky_eq_reindex_of_isTopological hB hσ]
 
 end TauCeti
