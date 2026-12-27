@@ -17,7 +17,7 @@ topological space `X`, whose values `A x (v)` on tangent vectors `v` of `P` are 
 in `(x, v)`. For a `C³` path `γ` of the base, this file proves that parallel transport along `γ`,
 `x ↦ horizontalLift (A x) γ s p₀ t`, is continuous
 (`TauCeti.PrincipalBundle.continuous_horizontalLift_of_continuous_apply`), and that so is the
-holonomy of `A x` along `γ` when `γ` is a loop
+holonomy of `A x` along `γ`
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`). Only the values of the
 connection forms have to vary continuously, not their derivatives, so for finite-dimensional `P` the
 results apply to every topology on connections which is at least as fine as uniform convergence on
@@ -28,7 +28,8 @@ points `(x₀, v)` for one parameter `x₀`, then parallel transport and holonom
 at `x₀` (`TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_horizontalLift_of_continuousAt`,
 `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_holonomy_of_continuousAt`).
 
-Fix one lift `σ` of `γ` to `P`, for instance the horizontal lift for one of the connections. The
+Outside the initial fibre the lift is constant, and away from loops the holonomy is trivial.
+For matching fibres fix one lift `σ` of `γ` to `P`, say the lift for one of the connections. The
 horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution of the curve
 `t ↦ -A x (σ' t)` in the Lie algebra
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
@@ -44,7 +45,7 @@ evolution (`TauCeti.tendsto_rightEvolution`). The path is assumed `C³` so that 
   continuous at a parameter at which the connection is.
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_of_continuous_apply`: parallel transport along
   a path is continuous in the connection.
-* `TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`: holonomy along a loop is
+* `TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`: holonomy along a path is
   continuous in the connection.
 
 ## References
@@ -132,8 +133,12 @@ theorem IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
     (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
       (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
         (A q.1).val q.2.proj ![q.2.snd]) (x₀, v))
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (t : ℝ) :
     ContinuousAt (fun x ↦ horizontalLift (A x) γ s p₀ t) x₀ := by
+  by_cases hp₀ : proj G P p₀ = γ s
+  case neg =>
+    simp only [horizontalLift_of_proj_ne _ γ s p₀ hp₀]
+    exact continuousAt_const
   obtain ⟨σ, E, -, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀
   simp only [h]
   exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).continuous.continuousAt.comp
@@ -141,15 +146,25 @@ theorem IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
 
 /-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms
 depending on a point `x` of a topological space, such that the value `A x v` on a tangent vector `v`
-is jointly continuous in `x` and `v` at `x = x₀`. Then the holonomy of `A x` along a `C³` path which
-is at the same point at the times `s` and `t`, based at a point `p₀` over it, is continuous in `x`
-at `x₀`. -/
+is jointly continuous in `x` and `v` at `x = x₀`. Then the holonomy of `A x` along a `C³` path,
+based at any point `p₀`, is continuous in `x` at `x₀`. -/
 theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsConnectionForm (A x))
     (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
       (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
         (A q.1).val q.2.proj ![q.2.snd]) (x₀, v))
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) {t : ℝ} (hts : γ t = γ s) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) {t : ℝ} :
     ContinuousAt (fun x ↦ holonomy (A x) γ s t p₀) x₀ := by
+  by_cases hts : γ t = γ s
+  case neg =>
+    simp only [holonomy_eq_one_of_ne hts]
+    exact continuousAt_const
+  by_cases hp₀ : proj G P p₀ = γ s
+  case neg =>
+    have h (x : X) : holonomy (A x) γ s t p₀ = 1 :=
+      holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne _ γ s p₀ hp₀,
+        op_one, one_smul])
+    simp only [h]
+    exact continuousAt_const
   have := topologicalGroup_of_lieGroup IG ∞ (G := G)
   obtain ⟨σ, E, hσ, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀
   -- Writing `σ t = p₀ · k`, the holonomy of `A x` is `k * E x t`.
@@ -164,21 +179,20 @@ transport of a point along a `C³` path is continuous in `x`. -/
 theorem continuous_horizontalLift_of_continuous_apply (hA : ∀ x, IsConnectionForm (A x))
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (t : ℝ) :
     Continuous fun x ↦ horizontalLift (A x) γ s p₀ t :=
   continuous_iff_continuousAt.2 fun _ ↦
-    IsConnectionForm.continuousAt_horizontalLift_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ
-      hp₀ t
+    IsConnectionForm.continuousAt_horizontalLift_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ t
 
 /-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms whose values
-on tangent vectors are jointly continuous in `x` and the vector. Then the holonomy along a `C³` loop
+on tangent vectors are jointly continuous in `x` and the vector. Then the holonomy along a `C³` path
 is continuous in `x`. -/
 theorem continuous_holonomy_of_continuous_apply (hA : ∀ x, IsConnectionForm (A x))
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) {t : ℝ} (hts : γ t = γ s) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) {t : ℝ} :
     Continuous fun x ↦ holonomy (A x) γ s t p₀ :=
   continuous_iff_continuousAt.2 fun _ ↦
-    IsConnectionForm.continuousAt_holonomy_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ hp₀ hts
+    IsConnectionForm.continuousAt_holonomy_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ
 
 end TauCeti.PrincipalBundle

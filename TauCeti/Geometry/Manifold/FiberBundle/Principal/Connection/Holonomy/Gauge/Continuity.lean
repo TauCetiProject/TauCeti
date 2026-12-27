@@ -107,8 +107,7 @@ theorem continuous_flatHolonomy_of_continuous_apply
   obtain ⟨γ, hγ, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 3 c
   simp only [flatHolonomy_ofCurve hβ hx₀ _ (hγ.mdifferentiable (by simp)) h₀ h₁]
   exact continuous_holonomy_of_continuous_apply
-    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ (hx₀.trans h₀.symm)
-    (h₁.trans h₀.symm)
+    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ
 
 section Topology
 

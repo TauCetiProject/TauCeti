@@ -97,7 +97,7 @@ variable {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 /-- **Parallel transport along a `C³` path is continuous on the space of connections**, for the weak
 Whitney topology. -/
 theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ)
-    (hp : proj G P p = γ s) (t : ℝ) :
+    (t : ℝ) :
     Continuous fun A : connectionForms G P IB IG ↦
       horizontalLift (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s p t := by
   have := FiniteDimensional.proper_real (EB × EG)
@@ -105,12 +105,11 @@ theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ
   exact continuous_horizontalLift_of_continuous_apply
     (fun A ↦ mem_connectionForms_iff.1 A.property)
     (SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id))
-    hγ hp t
+    hγ t
 
-/-- **Holonomy along a `C³` loop is continuous on the space of connections**, for the weak Whitney
+/-- **Holonomy along a `C³` path is continuous on the space of connections**, for the weak Whitney
 topology. -/
-theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ)
-    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) :
     Continuous fun A : connectionForms G P IB IG ↦
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t p := by
   have := FiniteDimensional.proper_real (EB × EG)
@@ -118,7 +117,7 @@ theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3
   exact continuous_holonomy_of_continuous_apply
     (fun A ↦ mem_connectionForms_iff.1 A.property)
     (SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id))
-    hγ hp hts
+    hγ
 
 end Path
 
