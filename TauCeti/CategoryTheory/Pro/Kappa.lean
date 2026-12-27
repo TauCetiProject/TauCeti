@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Pro.Basic
+public import Mathlib.CategoryTheory.Comma.CardinalArrow
+public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.SetTheory.Cardinal.Basic
 
@@ -14,11 +16,12 @@ import Mathlib.SetTheory.Cardinal.Basic
 
 For a category `C` and a cardinal `κ`, `HasKappaSmallPresentation` asks for a small
 cofiltered presentation with lifted arrow count strictly below `κ`. The full subcategory
-of such pro-objects is `ProKappa`. For a small cofiltered diagram satisfying this bound,
-`HasKappaSmallPresentation.of_diagram` gives membership. For any small category,
-`lift_mk_lt_of_arrow_bound` gives the same strict bound on the lifted object count.
+of such pro-objects is `ProKappa`. Membership is invariant under isomorphism and monotone
+in the cutoff. A constant object belongs exactly when the cutoff exceeds one.
 
-Constant objects admit such a presentation exactly when the bound exceeds one.
+For an uncountable strong limit cardinal `κ`, the intended application is to describe
+`κ`-small affinoid pro-étale spaces over a `κ`-small affinoid perfectoid space using the
+bounded pro-category of its affinoid étale site. This file does not prove that comparison.
 
 ## References
 
@@ -26,7 +29,7 @@ Constant objects admit such a presentation exactly when the bound exceeds one.
   of `Pro_κ` on p. 33, https://arxiv.org/abs/1709.07343.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Cardinal
 
@@ -42,6 +45,25 @@ def HasKappaSmallPresentation (κ : Cardinal.{v + 1}) : ObjectProperty (Pro C) :
   fun Z ↦ ∃ (I : Type v) (_ : SmallCategory I) (_ : IsCofiltered I) (D : I ⥤ C),
     lift.{v + 1} #(Σ i j : I, i ⟶ j) < κ ∧ Nonempty (Z ≅ Pro.mk D)
 
+/-- Membership amounts to a presentation by a diagram with fewer than `κ` arrows. -/
+theorem hasKappaSmallPresentation_iff (Z : Pro C) :
+    HasKappaSmallPresentation κ Z ↔
+      ∃ (I : Type v) (_ : SmallCategory I) (_ : IsCofiltered I) (D : I ⥤ C),
+        lift.{v + 1} #(Σ i j : I, i ⟶ j) < κ ∧ Nonempty (Z ≅ Pro.mk D) :=
+  Iff.rfl
+
+/-- Isomorphic pro-objects admit presentations with the same bound. -/
+instance : (HasKappaSmallPresentation (C := C) κ).IsClosedUnderIsomorphisms where
+  of_iso e h := by
+    obtain ⟨I, i, c, D, hD, ⟨a⟩⟩ := h
+    exact ⟨I, i, c, D, hD, ⟨e.symm ≪≫ a⟩⟩
+
+/-- Increasing the cardinal bound preserves membership. -/
+theorem HasKappaSmallPresentation.mono {κ' : Cardinal.{v + 1}} (h : κ ≤ κ') :
+    HasKappaSmallPresentation (C := C) κ ≤ HasKappaSmallPresentation κ' := by
+  rintro Z ⟨I, i, c, D, hD, e⟩
+  exact ⟨I, i, c, D, hD.trans_le h, e⟩
+
 /-- The full subcategory of pro-objects admitting a `κ`-small presentation. -/
 -- The abbreviation lets the full subcategory instances apply directly.
 abbrev ProKappa (κ : Cardinal.{v + 1}) (C : Type u) [Category.{v} C] :=
@@ -56,27 +78,21 @@ theorem HasKappaSmallPresentation.of_diagram [IsCofiltered I] (D : I ⥤ C)
     HasKappaSmallPresentation κ (Pro.mk D) :=
   ⟨I, inferInstance, inferInstance, D, h, ⟨Iso.refl _⟩⟩
 
-/-- If the lifted total arrow count of a small category is strictly below `κ`,
-then its lifted object count is strictly below `κ`. -/
-theorem lift_mk_lt_of_arrow_bound (h : lift.{v + 1} #(Σ i j : I, i ⟶ j) < κ) :
-    lift.{v + 1} #I < κ := by
-  let f : I → Σ i j : I, i ⟶ j := fun i ↦ ⟨i, i, 𝟙 i⟩
-  have hf : Function.Injective f := fun _ _ e ↦ congrArg Sigma.fst e
-  exact lt_of_le_of_lt (lift_le.mpr (mk_le_of_injective hf)) h
-
-/-- A cofiltered index has an object, so its identity forces the cutoff above one. -/
+/-- A `κ`-small presentation requires `1 < κ`, so cutoffs zero and one are impossible. -/
 theorem HasKappaSmallPresentation.one_lt {Z : Pro C} (h : HasKappaSmallPresentation κ Z) :
     1 < κ := by
-  obtain ⟨J, _, _, _, hJ, _⟩ := h
-  have h₁ : 1 ≤ #J := by
-    obtain ⟨i⟩ := IsCofiltered.nonempty (C := J)
-    simpa using mk_le_of_injective
-      (Function.injective_of_subsingleton (fun _ : PUnit.{v + 1} ↦ i))
-  have h₂ : lift.{v + 1} (1 : Cardinal.{v}) ≤ lift.{v + 1} #J := lift_le.mpr h₁
-  rw [lift_one] at h₂
-  exact lt_of_le_of_lt h₂ (lift_mk_lt_of_arrow_bound hJ)
+  obtain ⟨J, _, _, _, hJ, _⟩ := (hasKappaSmallPresentation_iff Z).1 h
+  have : Nonempty J := IsCofiltered.nonempty
+  have hA : HasCardinalLT (Arrow J) κ := by
+    apply (hasCardinalLT_iff_of_equiv (Arrow.equivSigma J) κ).2
+    rw [HasCardinalLT, lift_id'.{v, v + 1} κ]
+    exact hJ
+  have hobj := hasCardinalLT_of_hasCardinalLT_arrow hA
+  rw [HasCardinalLT, lift_id'.{v, v + 1} κ] at hobj
+  exact lt_of_le_of_lt (one_le_lift_iff.2 (Cardinal.one_le_iff_ne_zero.2 (mk_ne_zero J))) hobj
 
-/-- A constant pro-object has a one-arrow presentation, which attains the minimum. -/
+/-- A constant pro-object has a `κ`-small presentation if and only if `1 < κ`. -/
+@[simp]
 theorem HasKappaSmallPresentation.const_iff (X : C) :
     HasKappaSmallPresentation κ (Pro.const.obj X) ↔ 1 < κ := by
   refine ⟨fun h ↦ h.one_lt, fun h ↦ ?_⟩
@@ -90,7 +106,7 @@ theorem HasKappaSmallPresentation.const_iff (X : C) :
   rw [mk_eq_one, lift_one]
   exact h
 
-/-- Two is the least possible cutoff for constant pro-objects. -/
+/-- Every constant pro-object has a `2`-small presentation. -/
 theorem HasKappaSmallPresentation.const_two (X : C) :
     HasKappaSmallPresentation 2 (Pro.const.obj X) :=
   (HasKappaSmallPresentation.const_iff X).2 Cardinal.one_lt_two
