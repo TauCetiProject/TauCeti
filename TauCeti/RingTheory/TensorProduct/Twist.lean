@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorProduct.Along
 
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # Twisting an algebra along an endomorphism of its scalars
 
@@ -305,15 +307,10 @@ variable {B : Type*} [Semiring B] (g : k →+* B) (hg : ∀ μ b, Commute (g μ)
 values on the coefficients and a ring homomorphism `f : A →+* B` that agree on `k`, in the sense
 that `f λ = g (φ λ)`. It sends `λ ⊗ a` to `g λ * f a`. For a `k`-algebra `B` and `g` its structure
 map, this is the `k`-algebra homomorphism `TauCeti.AlgebraTwist.lift`. -/
-def liftRingHom : AlgebraTwist φ A →+* B :=
-  letI : Algebra k B := (g.comp φ).toAlgebra' fun μ ↦ hg (φ μ)
-  (Algebra.TensorProduct.lift (S := k)
-    ({ g.comp ((Coeff.ringEquiv φ).symm : Coeff φ →+* k) with
-        commutes' := fun μ ↦ by
-          -- The local `k`-algebra structure on `B` is `g ∘ φ`.
-          simpa using (RingHom.congr_fun (RingHom.algebraMap_toAlgebra' (g.comp φ) _) μ).symm } :
-      Coeff φ →ₐ[k] B)
-    ({ f with commutes' := h } : A →ₐ[k] B) fun _ _ ↦ hg _ _).toRingHom.comp
+noncomputable def liftRingHom : AlgebraTwist φ A →+* B :=
+  (Algebra.TensorProduct.liftRingHomOfCommute
+    (g.comp ((Coeff.ringEquiv φ).symm : Coeff φ →+* k)) f
+    (RingHom.ext fun μ ↦ by simpa using (h μ).symm) fun _ _ ↦ hg _ _).comp
     ((tensorEquiv φ A).symm : AlgebraTwist φ A →+* Coeff φ ⊗[k] A)
 
 private theorem liftRingHom_tensorEquiv_tmul (c : Coeff φ) (a : A) :
@@ -347,7 +344,7 @@ variable {B : Type*} [Semiring B] [Algebra k B]
 
 /-- The `k`-algebra homomorphism `A^(φ) →ₐ[k] B` induced by a `φ`-semilinear ring homomorphism
 `f : A →+* B`, sending `λ ⊗ a` to `λ • f a`. -/
-def lift (f : A →+* B) (hf : ∀ μ, f (algebraMap k A μ) = algebraMap k B (φ μ)) :
+noncomputable def lift (f : A →+* B) (hf : ∀ μ, f (algebraMap k A μ) = algebraMap k B (φ μ)) :
     AlgebraTwist φ A →ₐ[k] B :=
   { liftRingHom φ A (algebraMap k B) Algebra.commutes f hf with
     commutes' := liftRingHom_algebraMap φ A (algebraMap k B) Algebra.commutes f hf }
@@ -360,7 +357,7 @@ theorem lift_mk (f : A →+* B) (hf : ∀ μ, f (algebraMap k A μ) = algebraMap
 /-- **The universal property of the twist.** The `φ`-semilinear ring homomorphisms `A →+* B`
 correspond to the `k`-algebra homomorphisms `A^(φ) →ₐ[k] B`, by composition with the tautological
 map. -/
-def liftEquiv :
+noncomputable def liftEquiv :
     {f : A →+* B // ∀ μ, f (algebraMap k A μ) = algebraMap k B (φ μ)} ≃
       (AlgebraTwist φ A →ₐ[k] B) where
   toFun f := lift φ A f.val f.property
@@ -384,7 +381,7 @@ variable {A} {A' A'' : Type*} [CommSemiring A'] [Algebra k A'] [CommSemiring A''
 
 /-- The twist is functorial: a `k`-algebra homomorphism `A →ₐ[k] A'` induces
 `A^(φ) →ₐ[k] A'^(φ)`, sending `λ ⊗ a` to `λ ⊗ g a`. -/
-def map (g : A →ₐ[k] A') : AlgebraTwist φ A →ₐ[k] AlgebraTwist φ A' :=
+noncomputable def map (g : A →ₐ[k] A') : AlgebraTwist φ A →ₐ[k] AlgebraTwist φ A' :=
   lift φ A ((mk φ A').comp g.toRingHom) fun μ ↦ by simp
 
 @[simp]
@@ -449,7 +446,7 @@ variable {φ} {θ χ σ : k →+* k}
 the semilinearity being absorbed by the twist: for `f : A →+* A'` semilinear over the endomorphism
 `σ` of `k` and `φ = θ ∘ σ`, it is `A^(φ) →ₐ[k] A'^(θ)`, sending `λ ⊗ a` to `λ ⊗ f a`. For `σ = id`
 it is `TauCeti.AlgebraTwist.map`. -/
-def mapSemilinear (hφ : φ = θ.comp σ) (f : A →+* A')
+noncomputable def mapSemilinear (hφ : φ = θ.comp σ) (f : A →+* A')
     (hf : ∀ μ, f (algebraMap k A μ) = algebraMap k A' (σ μ)) :
     AlgebraTwist φ A →ₐ[k] AlgebraTwist θ A' :=
   lift φ A ((mk θ A').comp f) fun μ ↦ by simp [hf, hφ]
@@ -486,7 +483,7 @@ variable {A} {φ} {k' : Type*} [CommSemiring k'] {φ' : k' →+* k'} {A' : Type*
 /-- The twist is functorial in the pair of the scalars and the algebra: a ring homomorphism
 `f : k →+* k'` that intertwines `φ` and `φ'`, and a ring homomorphism `g : A →+* A'` over `f`,
 induce `A^(φ) →+* A'^(φ')`, sending `λ ⊗ a` to `f λ ⊗ g a`. -/
-def mapRingHom (f : k →+* k') (hf : ∀ μ, f (φ μ) = φ' (f μ)) (g : A →+* A')
+noncomputable def mapRingHom (f : k →+* k') (hf : ∀ μ, f (φ μ) = φ' (f μ)) (g : A →+* A')
     (hg : ∀ μ, g (algebraMap k A μ) = algebraMap k' A' (f μ)) :
     AlgebraTwist φ A →+* AlgebraTwist φ' A' :=
   liftRingHom φ A ((algebraMap k' _).comp f) (fun _ _ ↦ .all _ _) ((mk φ' A').comp g)
@@ -582,33 +579,42 @@ section Self
 
 /-- The twist of `k` along `φ` is `k`, by `μ ⊗ a ↦ μ * φ a`. Under this isomorphism the
 tautological map `k → k^(φ)` is `φ` (`TauCeti.AlgebraTwist.selfEquiv_mk`). -/
-def selfEquiv : AlgebraTwist φ k ≃ₐ[k] k :=
+noncomputable def selfEquiv : AlgebraTwist φ k ≃ₐ[k] k :=
   AlgEquiv.ofAlgHom (lift φ k φ fun _ ↦ rfl) (Algebra.ofId k _) (Algebra.ext_id _ _ _)
     (algHom_ext φ k fun a ↦ by simp [Algebra.ofId_apply, ← mk_algebraMap])
 
 @[simp]
 theorem selfEquiv_mk (a : k) : selfEquiv φ (mk φ k a) = φ a :=
-  lift_mk φ k _ _ a
+  lift_mk φ k φ (fun _ ↦ rfl) a
 
 @[simp]
 theorem selfEquiv_symm_apply (μ : k) :
     (selfEquiv φ).symm μ = algebraMap k (AlgebraTwist φ k) μ :=
   (rfl)
 
+@[simp]
+theorem algebraMap_selfEquiv (x : AlgebraTwist φ k) : algebraMap k _ (selfEquiv φ x) = x := by
+  rw [← selfEquiv_symm_apply, AlgEquiv.symm_apply_apply]
+
 /-- The twist along the identity is the algebra itself, by `λ ⊗ a ↦ λ • a`: the tautological map
 becomes the identity (`TauCeti.AlgebraTwist.idEquiv_mk`). -/
-def idEquiv : AlgebraTwist (RingHom.id k) A ≃ₐ[k] A :=
+noncomputable def idEquiv : AlgebraTwist (RingHom.id k) A ≃ₐ[k] A :=
   AlgEquiv.ofAlgHom (lift (RingHom.id k) A (RingHom.id A) fun _ ↦ rfl)
     { mk (RingHom.id k) A with commutes' := fun μ ↦ mk_algebraMap (RingHom.id k) A μ }
-    (AlgHom.ext fun a ↦ lift_mk _ _ _ _ a) (algHom_ext _ _ fun a ↦ by simp)
+    (AlgHom.ext fun a ↦ lift_mk (RingHom.id k) A (RingHom.id A) (fun _ ↦ rfl) a)
+    (algHom_ext _ _ fun a ↦ by simp)
 
 @[simp]
 theorem idEquiv_mk (a : A) : idEquiv A (mk (RingHom.id k) A a) = a :=
-  lift_mk _ _ _ _ a
+  lift_mk (RingHom.id k) A (RingHom.id A) (fun _ ↦ rfl) a
 
 @[simp]
 theorem idEquiv_symm_apply (a : A) : (idEquiv A).symm a = mk (RingHom.id k) A a :=
   (rfl)
+
+@[simp]
+theorem mk_idEquiv (x : AlgebraTwist (RingHom.id k) A) : mk (RingHom.id k) A (idEquiv A x) = x := by
+  rw [← idEquiv_symm_apply, AlgEquiv.symm_apply_apply]
 
 end Self
 
@@ -658,8 +664,8 @@ noncomputable def formEquiv : AlgebraTwist (ψ : k →+* k) (k ⊗[R] A₀) ≃�
 @[simp]
 theorem formEquiv_mk (x : k ⊗[R] A₀) :
     formEquiv ψ A₀ (mk (ψ : k →+* k) (k ⊗[R] A₀) x) =
-      Algebra.TensorProduct.map ψ (AlgHom.id R A₀) x :=
-  lift_mk _ _ _ _ x
+      Algebra.TensorProduct.map ψ (AlgHom.id R A₀) x := by
+  simp [formEquiv]
 
 @[simp]
 theorem formEquiv_symm_tmul (μ : k) (a : A₀) :

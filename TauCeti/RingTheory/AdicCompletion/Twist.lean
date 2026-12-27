@@ -150,6 +150,13 @@ theorem completionIdEquiv_symm_apply [IsAdicComplete (span {(n : S)}) S] (s : S)
     (completionIdEquiv A S n).symm s = completionMk S (RingHom.id A) n s :=
   (AlgEquiv.symm_apply_eq _).mpr (completionIdEquiv_completionMk n s).symm
 
+/-- The tautological map to the completed twist along the identity cancels `completionIdEquiv`. -/
+@[simp]
+theorem completionMk_completionIdEquiv [IsAdicComplete (span {(n : S)}) S]
+    (x : Completion S (RingHom.id A) n) :
+    completionMk S (RingHom.id A) n (completionIdEquiv A S n x) = x := by
+  rw [← completionIdEquiv_symm_apply, AlgEquiv.symm_apply_apply]
+
 section HomExt
 
 variable {T : Type*} [CommRing T] {θ n}
