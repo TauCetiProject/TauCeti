@@ -7,11 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Combinatorics.SimpleGraph.LeafCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
 
 /-!
@@ -44,7 +46,10 @@ of the neighbour sets of two distinct vertices; this file states them for the co
 * `SimpleGraph.integral_leafNeighborCount`, `SimpleGraph.integral_leafNeighborCount_sq`: the first
   two moments of `Dᵥ`;
 * `SimpleGraph.integral_leafCount`, `SimpleGraph.integral_leafCount_sq`,
-  `SimpleGraph.variance_leafCount`: the mean, second moment and variance of `Y`.
+  `SimpleGraph.variance_leafCount`: the mean, second moment and variance of `Y`;
+* `SimpleGraph.integral_sq_isolatedCount_deleteIncidenceSet_sub`: the second moment of the number
+  of isolated vertices gained by erasing the edges at `v`, which is `Dᵥ`, plus one if `v` is not
+  isolated.
 
 Exponents are computed in `ℕ`. Whenever one of `n - 2`, `2 n - 4`, `2 n - 5` is truncated
 (`n ≤ 2`), its term carries a vanishing factor `n`, `n - 1` or `n - 2`, so the formulas hold for
@@ -140,5 +145,35 @@ theorem integral_leafCount_sq :
   simp only [Pi.pow_apply] at h
   rw [integral_leafCount] at h
   linear_combination h
+
+/-- **Second moment of the size-bias increment.** For the number `X` of isolated vertices of
+`G(V, p)` and the number `Xˢ` of isolated vertices of the graph with the edges at `v` erased,
+`E(Xˢ - X)² = e₂ + 2 e₁ + 1 - (1 - p) ^ (|V| - 1)`, where
+`e₁ = (|V| - 1) p (1 - p) ^ (|V| - 2)` and
+`e₂ = e₁ + (|V| - 1) (|V| - 2) p ^ 2 (1 - p) ^ (2 |V| - 5)` are the first two moments of the number
+of neighbours of `v` of degree one. -/
+theorem integral_sq_isolatedCount_deleteIncidenceSet_sub (v : V) :
+    ∫ G, (((G.deleteIncidenceSet v).isolatedCount : ℝ) - G.isolatedCount) ^ 2 ∂G(V, p) =
+      ((Fintype.card V - 1) * p * (1 - p : ℝ) ^ (Fintype.card V - 2) +
+          (Fintype.card V - 1) * (Fintype.card V - 2) * p ^ 2 *
+            (1 - p : ℝ) ^ (2 * Fintype.card V - 5)) +
+        2 * ((Fintype.card V - 1) * p * (1 - p : ℝ) ^ (Fintype.card V - 2)) + 1 -
+          (1 - p : ℝ) ^ (Fintype.card V - 1) := by
+  -- no vertex is attached to `v` when `v` is isolated, so the mixed term is `2 Dᵥ`
+  have hpt (G : SimpleGraph V) :
+      (((G.deleteIncidenceSet v).isolatedCount : ℝ) - G.isolatedCount) ^ 2 =
+        (G.leafNeighborCount v : ℝ) ^ 2 + 2 * G.leafNeighborCount v + 1 -
+          {H : SimpleGraph V | H.IsIsolated v}.indicator 1 G := by
+    rw [isolatedCount_deleteIncidenceSet_sub]
+    by_cases hv : G.IsIsolated v
+    · simp [hv, hv.leafNeighborCount_eq_zero]
+    · simp [hv]
+      ring
+  simp_rw [hpt]
+  rw [integral_sub .of_finite .of_finite, integral_add .of_finite .of_finite,
+    integral_add .of_finite .of_finite, integral_const_mul, integral_leafNeighborCount_sq,
+    integral_leafNeighborCount, integral_indicator_one .of_discrete,
+    binomialRandom_real_setOf_isIsolated]
+  simp
 
 end SimpleGraph

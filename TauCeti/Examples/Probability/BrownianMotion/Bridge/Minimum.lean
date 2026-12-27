@@ -12,11 +12,14 @@ public import TauCeti.Probability.BrownianMotion.Bridge.Minimum
 
 The uniqueness of the minimum time of a Brownian bridge is an almost sure statement: the zero path
 has infinitely many minimum times, and its Vervaat transform is zero.
+
+By time reversal, the values of the Vervaat transform of the bridge at the times `t` and `1 - t`
+have the same law.
 -/
 
 public section
 
-open unitInterval ContinuousMap TauCeti
+open MeasureTheory ProbabilityTheory unitInterval ContinuousMap TauCeti
 
 /-- The zero path attains its minimum at every time of `[0, 1]`, hence infinitely often. -/
 example : {s : I | ∀ t, (0 : C(I, ℝ)) s ≤ (0 : C(I, ℝ)) t}.Infinite := by
@@ -29,3 +32,10 @@ not be positive on `(0, 1)`. -/
 example : vervaat (0 : C(I, ℝ)) = 0 := by
   ext t
   simp [vervaat_def, cyclicShift_apply]
+
+/-- The Vervaat transform of a Brownian bridge has the same one-time marginals at the times `1 - t`
+and `t`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {b : Ω → C(I, ℝ)} {P : Measure Ω}
+    (hb : IsBrownianBridge b P) (t : I) :
+    IdentDistrib (fun ω ↦ vervaat (b ω) (σ t)) (fun ω ↦ vervaat (b ω) t) P P :=
+  hb.identDistrib_vervaat_comp_symm.comp (ContinuousMap.measurable_eval t)

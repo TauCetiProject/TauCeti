@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The diagonal torus and the diagonal similitudes
@@ -149,30 +150,14 @@ section Diagonal
 
 variable {l R : Type*} [Fintype l] [DecidableEq l] [CommRing R]
 
-/-- The diagonal matrix `diag(t)` scales `J` by `t_{inl i} t_{inr i}`, for `t` in the torus and any
-`i`. -/
-private theorem diagonal_mul_J_mul_transpose {t : l ⊕ l → Rˣ} (ht : t ∈ torus l Rˣ) (i : l) :
-    diagonal (fun j ↦ (t j : R)) * J l R * (diagonal fun j ↦ (t j : R))ᵀ =
-      ((t (Sum.inl i) * t (Sum.inr i) : Rˣ) : R) • J l R := by
-  ext (a | a) (b | b)
-  · simp [J, diagonal_mul, mul_diagonal]
-  · by_cases hab : a = b
-    · subst hab
-      simp [J, diagonal_mul, mul_diagonal, ← Units.val_mul, ht a i, mul_comm]
-    · simp [J, diagonal_mul, mul_diagonal, hab]
-  · by_cases hab : a = b
-    · subst hab
-      simp [J, diagonal_mul, mul_diagonal, ← Units.val_mul, ← ht a i, mul_comm]
-    · simp [J, diagonal_mul, mul_diagonal, hab]
-  · simp [J, diagonal_mul, mul_diagonal]
-
 /-- The diagonal matrix `diag(t)` is a similitude for `t` in the torus. -/
 theorem diagonal_mem_GSp {t : l ⊕ l → Rˣ} (ht : t ∈ torus l Rˣ) :
     GeneralLinearGroup.diagonal t ∈ GSp l R := by
   obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty l
   · exact GSp.mem_iff.2 ⟨1, Subsingleton.elim _ _⟩
-  exact GSp.mem_iff.2 ⟨t (Sum.inl i) * t (Sum.inr i), by
-    simpa using diagonal_mul_J_mul_transpose ht i⟩
+  exact GSp.mem_iff.2 ⟨t (Sum.inl i) * t (Sum.inr i),
+    (diagonal_mul_J_mul_transpose_eq_smul_iff (x := fun j ↦ (t j : R))).2 fun j ↦ by
+      rw [← Units.val_mul, ht j i]⟩
 
 variable (l R) in
 /-- The **diagonal similitude** `diag(t)` of an element `t` of the torus, as a homomorphism from the
@@ -192,7 +177,9 @@ theorem coe_diagonalHom (t : torus l Rˣ) :
 theorem multiplier_diagonalHom [Nonempty l] (t : torus l Rˣ) (i : l) :
     multiplier l R (diagonalHom l R t) =
       (t : l ⊕ l → Rˣ) (Sum.inl i) * (t : l ⊕ l → Rˣ) (Sum.inr i) :=
-  multiplier_eq_iff.2 (by simpa using diagonal_mul_J_mul_transpose t.property i)
+  multiplier_eq_iff.2
+    ((diagonal_mul_J_mul_transpose_eq_smul_iff (x := fun j ↦ ((t : l ⊕ l → Rˣ) j : R))).2
+      fun j ↦ by rw [← Units.val_mul, t.property j i])
 
 end Diagonal
 
