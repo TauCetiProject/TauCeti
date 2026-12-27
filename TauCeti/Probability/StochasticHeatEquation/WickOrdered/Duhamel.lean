@@ -143,6 +143,12 @@ theorem duhamelIntegral_eq_zero_of_time_nonpos {z : X × ℝ} (hz : z.2 ≤ 0) (
   ext y
   simp [duhamelIntegral_def, Ioo_eq_empty_of_le hz]
 
+/-- The flow of the zero measure is `0`. -/
+@[simp]
+theorem kernelFlow_zero_measure [MeasurableSpace X] (p : ℝ → X → ℝ) (z : X × ℝ) :
+    kernelFlow p 0 z = 0 := by
+  rw [kernelFlow_def, integral_zero_measure]
+
 /-- The flow of the unit mass at `y` is the kernel started from `y`. -/
 @[simp]
 theorem kernelFlow_dirac [MeasurableSpace X] [MeasurableSingletonClass X] (p : ℝ → X → ℝ)
@@ -157,6 +163,7 @@ theorem kernelFlow_add_measure [MeasurableSpace X] {ς ς' : Measure X} {z : X �
   simp only [kernelFlow_def, integral_add_measure h h']
 
 /-- The flow of a multiple of a measure is the multiple of the flow. -/
+@[simp]
 theorem kernelFlow_smul_measure [MeasurableSpace X] (p : ℝ → X → ℝ) (c : ℝ≥0) (ς : Measure X)
     (z : X × ℝ) : kernelFlow p (c • ς) z = c * kernelFlow p ς z := by
   simp only [kernelFlow_def, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
