@@ -100,9 +100,8 @@ omit [TopologicalSpace N₁] in
 @[simp]
 theorem holonomyGerm_value : (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).value = z₁ := by
   rw [holonomyGerm]
-  split_ifs with hs
-  · exact hs.choose_spec.1
-  · rfl
+  split_ifs with hs <;> rw [Germ.value_ofFun]
+  exact hs.choose_spec.1
 
 /-- **The holonomy germ is the germ of any sliding.** On a manifold modelled on a
 finite-dimensional space without boundary, the endpoint map of a sliding of a path to a
@@ -137,9 +136,10 @@ theorem tendsto_holonomyGerm (hι₁ : IsInducing ι₁) :
   rw [holonomyGerm]
   split_ifs with hs
   · obtain ⟨hz, U, Γ, hs⟩ := hs.choose_spec
-    have := (hs.continuousOn hι₁).continuousAt (hs.isOpen.mem_nhds hs.mem)
-    rwa [ContinuousAt, hz] at this
-  · exact tendsto_const_nhds
+    have := ((hs.continuousOn hι₁).continuousAt (hs.isOpen.mem_nhds hs.mem)).tendsto
+    rw [hz] at this
+    exact Germ.coe_tendsto.2 this
+  · exact Germ.coe_tendsto.2 tendsto_const_nhds
 
 omit [TopologicalSpace N₁] in
 /-- The holonomy germ of a path only depends on the path on `[0, 1]`. -/
