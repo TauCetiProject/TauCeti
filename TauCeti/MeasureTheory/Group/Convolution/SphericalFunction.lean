@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
 # Spherical functions and the spherical transform
@@ -108,8 +109,8 @@ theorem IsSphericalFunction.isProbabilityMeasure (hφ : K.IsSphericalFunction ν
 measure on `K`. A continuous function `φ : G → 𝕜` is spherical exactly when it does not vanish
 identically and satisfies the functional equation `∫ k, φ (x * k * y) ∂ν = φ x * φ y`: its
 bi-invariance and `φ 1 = 1` follow. -/
-theorem isSphericalFunction_iff [IsTopologicalGroup G] [BorelSpace G]
-    [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (hφ : Continuous φ) :
+theorem isSphericalFunction_iff [MeasurableMul G] [IsProbabilityMeasure ν]
+    [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (hφ : Continuous φ) :
     K.IsSphericalFunction ν φ ↔
       (∃ x, φ x ≠ 0) ∧ ∀ x y, ∫ k, φ (x * k * y) ∂ν = φ x * φ y := by
   refine ⟨fun h ↦ ⟨h.exists_ne_zero, h.integral_eq_mul⟩, fun ⟨⟨x₀, hx₀⟩, hfe⟩ ↦ ?_⟩
