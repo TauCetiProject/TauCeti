@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.TwistedConjClasses
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 
@@ -25,6 +26,8 @@ In particular an inertia element maps to itself in the Galois factor.
 The parameter is determined by its restriction to inertia and its value at
 one geometric Frobenius lift. Its first coordinate factors through the discrete
 degree, so even after a change of coefficients only the target topology matters.
+Conjugation by a dual point corresponds to twisted conjugation of the prescribed
+point by that same element, using the action of geometric Frobenius.
 
 For a Galois section encoded as a crossed cocycle, matching is up to one
 simultaneous dual conjugation on the whole Weil group. The equivalent test
@@ -122,6 +125,44 @@ theorem eq_unramifiedWeilParameter_iff (s : WeilGroup K →* H ⋊[μ] Field.abs
     · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hi, unramifiedWeilParameter_inertiaToWeil]
     · rw [map_inv, map_inv, ht,
         unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF]
+
+/-- Evaluating at the chosen Frobenius recovers the prescribing point. -/
+theorem unramifiedWeilParameter_injective :
+    Function.Injective (unramifiedWeilParameter hμ hF) := by
+  intro a b h
+  have he := DFunLike.congr_fun h F
+  rw [unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF a hF,
+    unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF b hF] at he
+  exact congrArg SemidirectProduct.left he
+
+/-- Twisting the point over geometric Frobenius conjugates the entire Weil parameter. -/
+theorem unramifiedWeilParameter_twist (y : H) (w : WeilGroup K) :
+    unramifiedWeilParameter hμ hF (y * t * (μ (weilToAbsolute K F) y)⁻¹) w =
+      inl y * unramifiedWeilParameter hμ hF t w * (inl y)⁻¹ := by
+  have he : (MulAut.conj (inl y : H ⋊[μ] Field.absoluteGaloisGroup K)).toMonoidHom.comp
+      (unramifiedWeilParameter hμ hF t) =
+      unramifiedWeilParameter hμ hF (y * t * (μ (weilToAbsolute K F) y)⁻¹) := by
+    rw [eq_unramifiedWeilParameter_iff]
+    constructor
+    · intro σ
+      rw [MonoidHom.comp_apply, unramifiedWeilParameter_inertiaToWeil, MulEquiv.coe_toMonoidHom,
+        MulAut.conj_apply, mul_inv_eq_iff_eq_mul, inr_mul_inl, MonoidHom.mem_ker.mp (hμ σ.property)]
+      rfl
+    · rw [MonoidHom.comp_apply,
+        unramifiedWeilParameter_apply_of_isArithFrobeniusLift_inv hμ hF t hF,
+        MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mk_eq_inl_mul_inr, mk_eq_inl_mul_inr,
+        inl_mul_inl_mul_inr_mul_inv]
+  exact DFunLike.congr_fun he.symm w
+
+/-- Conjugacy of the full parameters by the normal factor is exactly equality of the
+twisted conjugacy classes of the two points for the action of geometric Frobenius. -/
+theorem exists_conj_unramifiedWeilParameter_iff (u : H) :
+    (∃ y : H, ∀ w, inl y * unramifiedWeilParameter hμ hF t w * (inl y)⁻¹ =
+      unramifiedWeilParameter hμ hF u w) ↔
+    ∃ y : H, y * t * (μ (weilToAbsolute K F) y)⁻¹ = u := by
+  refine exists_congr fun y ↦ ?_
+  simp only [← unramifiedWeilParameter_twist]
+  exact DFunLike.ext_iff.symm.trans (unramifiedWeilParameter_injective hμ hF).eq_iff
 
 /-- The parameter is independent of the chosen geometric Frobenius lift. -/
 theorem unramifiedWeilParameter_eq {F' : WeilGroup K}
