@@ -39,9 +39,9 @@ computed.
 
 For `λ ≠ 0` the proof writes a solution through the fundamental pair `cos (λ (θ - a))`,
 `sin (λ (θ - a)) / λ` (`TauCeti.eqOn_of_fundamental_pair`,
-`TauCeti.eqOn_deriv_of_fundamental_pair`), which compares Wronskians on `[a, b]`. For `λ = 0` it
-applies the mean value theorem twice on `(a, b)` and extends the identities to `[a, b]` by
-continuity.
+`TauCeti.eqOn_deriv_of_fundamental_pair`), which compares Wronskians on `[a, b]`. For `λ = 0` the
+derivative is constant on `(a, b)`, hence on `[a, b]` by continuity, and `φ` agrees with the affine
+function of the same derivative and the same value at `a`.
 
 ## References
 
@@ -83,25 +83,14 @@ counterpart for `λ = 0` of `TauCeti.eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_
 formula needs `λ ≠ 0`. -/
 theorem eqOn_add_smul_of_deriv_deriv_eq_zero :
     EqOn φ (fun θ ↦ φ a + (θ - a) • deriv φ a) (Icc a b) := by
-  intro θ hθ
-  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
-  · simp [le_antisymm hθ.2 hθ.1]
   have hd' := eqOn_deriv_of_deriv_deriv_eq_zero hφ h
-  set g : ℝ → E := fun t ↦ φ t - (t - a) • deriv φ a
-  have hg : ∀ t, HasDerivAt g (deriv φ t - deriv φ a) t := fun t ↦
-    (((hφ.differentiable two_ne_zero).differentiableAt (x := t)).hasDerivAt.sub
-      (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a))).congr_deriv (by rw [one_smul])
-  have hgc : Continuous g := continuous_iff_continuousAt.2 fun t ↦ (hg t).continuousAt
-  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
-  have hEq : EqOn g (fun _ ↦ g ((a + b) / 2)) (Ioo a b) := fun t ht ↦
-    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-      (fun x _ ↦ (hg x).differentiableAt.differentiableWithinAt)
-      (fun x hx ↦ by rw [(hg x).deriv, hd' (Ioo_subset_Icc_self hx), sub_self]; rfl) ht hm
-  have hcl := hEq.of_subset_closure hgc.continuousOn continuousOn_const Ioo_subset_Icc_self
-    (closure_Ioo hab.ne).ge
-  have := (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
-  simp only [g, sub_self, zero_smul, sub_zero] at this
-  exact sub_eq_iff_eq_add.1 this
+  have hg (t : ℝ) : HasDerivAt (fun θ ↦ φ a + (θ - a) • deriv φ a) (deriv φ a) t := by
+    simpa using (((hasDerivAt_id t).sub_const a).smul_const (deriv φ a)).const_add (φ a)
+  refine eq_of_has_deriv_right_eq (f' := fun _ ↦ deriv φ a) (fun t ht ↦ ?_)
+    (fun t _ ↦ (hg t).hasDerivWithinAt) hφ.continuous.continuousOn
+    (fun t _ ↦ (hg t).continuousAt.continuousWithinAt) (by simp)
+  exact ((hφ.differentiable two_ne_zero t).hasDerivAt.congr_deriv
+    (hd' (Ico_subset_Icc_self ht))).hasDerivWithinAt
 
 end Zero
 

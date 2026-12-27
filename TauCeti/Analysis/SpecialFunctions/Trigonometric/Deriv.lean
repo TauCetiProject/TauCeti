@@ -35,7 +35,8 @@ values (`TauCeti.hasDerivAt_csin_mul_sub`, `TauCeti.hasDerivAt_ccos_mul_sub`, wi
 `TauCeti.deriv_csin_mul_sub`, `TauCeti.deriv_ccos_mul_sub`); the second derivatives are
 `-c² sin (c (t - a))` and `-c² cos (c (t - a))` (`TauCeti.deriv_deriv_csin_mul_sub`,
 `TauCeti.deriv_deriv_ccos_mul_sub`), and both waves are smooth (`TauCeti.contDiff_csin_mul_sub`,
-`TauCeti.contDiff_ccos_mul_sub`).
+`TauCeti.contDiff_ccos_mul_sub`). For `c ≠ 0` the wave `sin (c (t - s))` does not vanish
+identically on any nonempty open interval (`TauCeti.exists_mem_Ioo_csin_mul_sub_ne_zero`).
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
@@ -214,6 +215,19 @@ theorem hasDerivAt_csin_mul_sub (c : ℂ) (a t : ℝ) :
   have h : HasDerivAt (fun s : ℝ ↦ c * ((s : ℂ) - a)) c t := by
     simpa using ((hasDerivAt_id t).ofReal_comp.sub_const (a : ℂ)).const_mul c
   exact ((Complex.hasDerivAt_sin _).comp t h).congr_deriv (by ring)
+
+/-- The shifted wave `t ↦ sin (c (t - s))` of a real variable with complex frequency `c ≠ 0` does
+not vanish identically on a nonempty open interval `(a, b)`. -/
+theorem exists_mem_Ioo_csin_mul_sub_ne_zero {c : ℂ} (hc : c ≠ 0) {a b : ℝ} (hab : a < b) (s : ℝ) :
+    ∃ t ∈ Set.Ioo a b, Complex.sin (c * (t - s)) ≠ 0 := by
+  by_contra! h
+  obtain ⟨t, ht⟩ := Set.nonempty_Ioo.2 hab
+  -- the derivative `c cos (c (t - s))` vanishes too, so `sin` and `cos` have a common zero
+  have h0 := (hasDerivAt_csin_mul_sub c s t).unique <|
+    (hasDerivAt_const t (0 : ℂ)).congr_of_eventuallyEq <|
+      Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht) h
+  have hcos := (mul_eq_zero.1 h0).resolve_left hc
+  simpa [h t ht, hcos] using Complex.sin_sq_add_cos_sq (c * (t - s))
 
 /-- The derivative of the shifted wave `s ↦ cos (c (s - a))` of a real variable is
 `-c sin (c (t - a))`. -/

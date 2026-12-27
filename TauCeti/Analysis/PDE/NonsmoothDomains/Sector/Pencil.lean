@@ -21,7 +21,7 @@ In the plane sector `K_ω = {r e^{iθ} : r > 0, 0 < θ < ω}`, the Laplacian act
 condition on `φ` at `0` and at `ω`. The exponents `λ ∈ ℂ` for which this boundary value problem
 has a solution `φ` that is not identically zero are the eigenvalues of the operator pencil of the
 sector; in Kondratiev's theory they are the exponents of the singular solutions at the vertex, and
-a weighted space near the vertex is well posed exactly when its critical line carries none of them.
+they determine the exceptional weights of the weighted estimates near the vertex.
 
 For `ω > 0` and complex `λ` the eigenvalues are:
 * `kπ/ω` with `k ∈ ℤ ∖ {0}`, for the Dirichlet conditions `φ(0) = φ(ω) = 0`
@@ -55,33 +55,6 @@ open Set
 open scoped Real
 
 namespace TauCeti.PDE
-
-section Waves
-
-/-- For `|r| ≥ 1/2`, the wave `sin (r π θ / ω)` does not vanish at `θ = ω / (2 |r|) ∈ [0, ω]`,
-where its argument is `± π / 2`. -/
-private lemma exists_mem_Icc_csin_ne_zero {ω : ℝ} (hω : 0 < ω) {r : ℝ} (hr : 1 / 2 ≤ |r|) :
-    ∃ θ ∈ Icc 0 ω, Complex.sin ((r : ℂ) * π / ω * θ) ≠ 0 := by
-  have hr0 : 0 < |r| := by linarith
-  refine ⟨ω / (2 * |r|), ⟨by positivity, div_le_self hω.le (by linarith)⟩, ?_⟩
-  have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω.ne'
-  rcases le_or_gt 0 r with h | h
-  · rw [abs_of_nonneg h] at hr0 ⊢
-    have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast hr0.ne'
-    have : (r : ℂ) * π / ω * ((ω / (2 * r) : ℝ) : ℂ) = π / 2 := by
-      push_cast
-      field_simp
-    rw [this, Complex.sin_pi_div_two]
-    exact one_ne_zero
-  · rw [abs_of_neg h] at hr0 ⊢
-    have hr' : (r : ℂ) ≠ 0 := by exact_mod_cast h.ne
-    have : (r : ℂ) * π / ω * ((ω / (2 * -r) : ℝ) : ℂ) = -(π / 2) := by
-      push_cast
-      field_simp
-    rw [this, Complex.sin_neg, Complex.sin_pi_div_two]
-    exact neg_ne_zero.2 one_ne_zero
-
-end Waves
 
 variable {ω : ℝ}
 
@@ -119,8 +92,9 @@ theorem sector_dirichlet_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   · rintro ⟨k, hk, rfl⟩
     refine ⟨fun θ ↦ Complex.sin ((k : ℂ) * π / ω * (θ - (0 : ℝ))), contDiff_csin_mul_sub _ 0, ?_,
       fun θ _ ↦ by rw [deriv_deriv_csin_mul_sub]; ring, by simp, ?_⟩
-    · have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk
-      simpa using exists_mem_Icc_csin_ne_zero hω (r := k) (by linarith)
+    · have hc : (k : ℂ) * π / ω ≠ 0 := by simp [hk, hω', Real.pi_ne_zero]
+      obtain ⟨θ, hθ, h⟩ := exists_mem_Ioo_csin_mul_sub_ne_zero hc hω 0
+      exact ⟨θ, Ioo_subset_Icc_self hθ, h⟩
     · simp only [Complex.ofReal_zero, sub_zero]
       rw [div_mul_cancel₀ _ hω']
       exact Complex.sin_int_mul_pi k
@@ -156,15 +130,14 @@ theorem sector_mixed_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   · rintro ⟨k, rfl⟩
     refine ⟨fun θ ↦ Complex.sin (((k : ℂ) + 1 / 2) * π / ω * (θ - (0 : ℝ))),
       contDiff_csin_mul_sub _ 0, ?_, fun θ _ ↦ by rw [deriv_deriv_csin_mul_sub]; ring, by simp, ?_⟩
-    · have hk : (1 / 2 : ℝ) ≤ |(k : ℝ) + 1 / 2| := by
-        rcases le_or_gt 0 k with h | h
-        · have : (0 : ℝ) ≤ k := by exact_mod_cast h
-          rw [abs_of_pos (by linarith)]
-          linarith
-        · have : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt h
-          rw [abs_of_neg (by linarith)]
-          linarith
-      simpa using exists_mem_Icc_csin_ne_zero hω hk
+    · have hk : (k : ℂ) + 1 / 2 ≠ 0 := fun h ↦ by
+        have h2 : 2 * (k : ℂ) + 1 = 0 := by linear_combination 2 * h
+        have : 2 * k + 1 = 0 := by exact_mod_cast h2
+        lia
+      have hc : ((k : ℂ) + 1 / 2) * π / ω ≠ 0 :=
+        div_ne_zero (mul_ne_zero hk (by simp [Real.pi_ne_zero])) hω'
+      obtain ⟨θ, hθ, h⟩ := exists_mem_Ioo_csin_mul_sub_ne_zero hc hω 0
+      exact ⟨θ, Ioo_subset_Icc_self hθ, h⟩
     · rw [deriv_csin_mul_sub]
       simp only [Complex.ofReal_zero, sub_zero]
       rw [div_mul_cancel₀ _ hω', Complex.cos_eq_zero_iff.2 ⟨k, by ring⟩, mul_zero]
