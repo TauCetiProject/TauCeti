@@ -28,7 +28,7 @@ contained sections there is none: the pointwise Hessian `D(∇ u)`, which exists
 by Aleksandrov's theorem, is the weak derivative of `∇ u`.
 
 The reason is the estimate
-`MeasureTheory.Measure.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
+`MeasureTheory.Measure.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
 the total variation of `∇ u` on a section `S(y, k)` is controlled by the integral of the pointwise
 Hessian over the smaller section `S(y, k / q)`. By the covering argument
 `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection`, the variation of a
@@ -77,7 +77,7 @@ private theorem exists_forall_totalVariationOn_le_lintegral (μ : Measure E) [μ
           b * ∫⁻ z in convexSection Ω u y m (k / q), ‖fderiv ℝ (∇ u) z‖ₑ ∂μ := by
   obtain ⟨r, hr, hT⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
   obtain ⟨B, c, hc, hB⟩ :=
-    μ.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 2 * q)
+    μ.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 2 * q)
       (le_mul_of_one_le_right zero_le hq)
   refine ⟨B * (c⁻¹).toNNReal, fun Ω _ u y m k lam Lam V hk hΩ hu hy hm hSb hSΩ hlam hκ hlo hhi hd
     hV => ?_⟩
@@ -139,14 +139,12 @@ private theorem exists_forall_map_variationMeasure_le {e : E} (he : ‖e‖ ≤ 
   have hd :=
     differentiableOn_of_forall_isBounded_convexSection hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi
   have hκ : Lam ≤ Lam / lam * lam := (div_mul_cancel₀ _ hlam.ne').ge
-  obtain ⟨q, hq, hcover⟩ :=
-    μ.exists_forall_measure_le_mul_of_forall_convexSection (Lam / lam)
+  obtain ⟨q, hq, hcover⟩ := μ.exists_forall_measure_le_mul_of_forall_convexSection (Lam / lam)
   obtain ⟨b, hb⟩ := exists_forall_totalVariationOn_le_lintegral μ (Lam / lam) hq
   refine ⟨b, fun O F hO hOV hFO => hcover Ω u H lam Lam F O _ _ b hΩ hu (hOV.trans hVΩ)
     (fun z hz => hV z (hOV hz)) hlam hκ hlo hhi hFO fun y hy => ?_⟩
   have hyO := hFO hy
-  obtain ⟨hm, k, hk, hkH, hkO⟩ :=
-    exists_pos_convexSection_fderiv_subset hΩ hu hO (hOV.trans hVΩ) hH
+  obtain ⟨hm, k, hk, hkH, hkO⟩ := exists_pos_convexSection_fderiv_subset hΩ hu hO (hOV.trans hVΩ) hH
       (fun z hz => hV z (hOV hz)) hlam hlo hhi hyO
   set m := (fderiv ℝ u y).toLinearMap
   have h2 := isBounded_convexSection_and_closure_subset_of_le hkH (hV y (hOV hyO) m hm)
@@ -168,8 +166,7 @@ private theorem variationMeasure_absolutelyContinuous
     (hloc : LocallyIntegrableOn (fun z => fderiv ℝ u z e) V μ)
     (hfin : totalVariationOn μ V (fun z => fderiv ℝ u z e) ≠ ∞) :
     variationMeasure μ V (fun z => fderiv ℝ u z e) ≪ μ.comap ((↑) : V → E) := by
-  obtain ⟨b, hb⟩ :=
-    exists_forall_map_variationMeasure_le hΩ hu hVΩ hH hV hlam hlo hhi he hloc hfin
+  obtain ⟨b, hb⟩ := exists_forall_map_variationMeasure_le hΩ hu hVΩ hH hV hlam hlo hhi he hloc hfin
   have hVm := V.isOpen.measurableSet
   have hemb : MeasurableEmbedding ((↑) : V → E) := .subtypeVal hVm
   set ν := μ.withDensity fun z => ‖fderiv ℝ (∇ u) z‖ₑ

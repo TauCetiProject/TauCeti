@@ -36,7 +36,7 @@ with `h / ρ ^ 2`; for a general `T` as above it can be much larger. Both `ε` a
 depend only on the space, the Haar measure and an upper bound for `Λ / λ`.
 
 The integral of `‖D(∇ u)‖` itself over `S(x, 2h)` is bounded by the estimate
-`MeasureTheory.Measure.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`.
+`MeasureTheory.Measure.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`.
 The gain of the power `ε` comes from a level-set estimate and the self-improvement lemma
 `TauCeti.exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt`. To prove the level-set
 estimate, the set `{‖D(∇ u)‖ > M}` is covered by sections `S(y, k)` on which the second derivatives
@@ -48,9 +48,9 @@ covering inside a slightly larger section at `x`. The local estimates are added 
 
 ## Main statements
 
-* `MeasureTheory.Measure.exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le`: the level-set
+* `Measure.exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le`: the level-set
   estimate for the Hessian;
-* `MeasureTheory.Measure.exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le`:
+* `Measure.exists_forall_hasWeakFDerivOn_and_setLIntegral_enorm_fderiv_gradient_rpow_le`:
   the `W^{2,1+ε}` estimate on sections.
 
 ## References
@@ -217,8 +217,7 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
     ∃ (Θ γ : ℝ) (C B c : ℝ≥0), 4 ≤ Θ ∧ 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
-      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ,
-        (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
         Bornology.IsBounded (convexSection Ω u z n (Θ * h)) ∧
           closure (convexSection Ω u z n (Θ * h)) ⊆ Ω) → 0 < lam → Lam ≤ κ * lam →
       (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
@@ -233,7 +232,7 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
             μ (convexSection Ω u y m (k / q) ∩ {z | (c * M : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ}) := by
   obtain ⟨Θ, γ, C, c, r, hΘ, hC, hc, hr, hstop⟩ := exists_forall_stopping_section μ (E := E) κ
   obtain ⟨B, c', hc', hB⟩ :=
-    μ.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 2 * q)
+    μ.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 2 * q)
       (le_mul_of_one_le_right zero_le hq)
   lift C to ℝ≥0 using hC
   lift c to ℝ≥0 using hc.le
@@ -278,8 +277,7 @@ private theorem exists_forall_ae_exists_convexSection (κ : ℝ≥0) {q : ℝ≥
   rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 8 / r ^ 2)] at hlev
   simp only [← NNReal.coe_mul, ENNReal.ofReal_coe_nnreal, ← mul_assoc c'] at hlev
   rw [mul_assoc]
-  exact (mul_le_mul_right hlev _).trans_eq
-    (by push_cast [ENNReal.ofNNReal_toNNReal]; ring)
+  exact (mul_le_mul_right hlev _).trans_eq (by push_cast [ENNReal.ofNNReal_toNNReal]; ring)
 
 /-- **Level-set estimate for the Hessian.** For every `κ` there are constants `Θ ≥ 4`, `γ`, `C`, `B`
 and `c > 0`, depending only on `E`, `μ` and `κ`, with the following property. Let `u` be convex on
@@ -295,8 +293,7 @@ theorem exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le (κ : ℝ≥0) :
     ∃ (Θ γ : ℝ) (C B c : ℝ≥0), 4 ≤ Θ ∧ 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
-      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ,
-        (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
         Bornology.IsBounded (convexSection Ω u z n (Θ * h)) ∧
           closure (convexSection Ω u z n (Θ * h)) ⊆ Ω) → 0 < lam → Lam ≤ κ * lam →
       (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
@@ -337,12 +334,11 @@ theorem exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le (κ : ℝ≥0) :
 
 /-- The integral of the Hessian over `S(x, 2h)` is at most a multiple of `h ‖T.linear‖² μ(S(x, h))`,
 where `T` maps `S(x, h)` onto a set containing the unit ball. -/
-private theorem exists_forall_lintegral_convexSection_two_mul_le (κ : ℝ≥0) :
+private theorem exists_forall_setLIntegral_convexSection_two_mul_le (κ : ℝ≥0) :
     ∃ B : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
-      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ,
-        (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
         Bornology.IsBounded (convexSection Ω u z n (4 * h)) ∧
           closure (convexSection Ω u z n (4 * h)) ⊆ Ω) → 0 < lam → Lam ≤ κ * lam →
       (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
@@ -353,11 +349,10 @@ private theorem exists_forall_lintegral_convexSection_two_mul_le (κ : ℝ≥0) 
           μ (convexSection Ω u x ℓ h) := by
   obtain ⟨r, hr, hnorm⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
   obtain ⟨B, c, -, hB⟩ :=
-    μ.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 4)
+    μ.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 4)
       (by norm_num)
   refine ⟨B * 8, fun Ω _ u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT => ?_⟩
-  have hx4 : x ∈ convexSection Ω u x ℓ (4 * h) :=
-    mem_convexSection_iff.2 ⟨hx, by simpa using hh⟩
+  have hx4 : x ∈ convexSection Ω u x ℓ (4 * h) := mem_convexSection_iff.2 ⟨hx, by simpa using hh⟩
   have hd := differentiableOn_of_forall_isBounded_convexSection hΩ hu (hu.isOpen_convexSection hΩ)
     convexSection_subset (by positivity) hloc hlam hlo hhi
   have hS := hloc x hx4 ℓ hℓ
@@ -392,12 +387,11 @@ of `u` at `x ∈ Ω` and `h > 0`, and suppose that every section of height `Θ h
 equivalence `T` satisfy `B(0, 1) ⊆ T '' S(x, h)`. Then the pointwise derivative `D(∇ u)` of the
 gradient is its weak derivative on `S(x, h)`, and
 `∫_{S(x, h)} ‖D(∇ u)‖ ^ (1 + ε) dμ ≤ K (h ‖T.linear‖²) ^ (1 + ε) μ(S(x, h))`. -/
-theorem exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le (κ : ℝ≥0) :
+theorem exists_forall_hasWeakFDerivOn_and_setLIntegral_enorm_fderiv_gradient_rpow_le (κ : ℝ≥0) :
     ∃ (Θ ε : ℝ) (K : ℝ≥0), 4 ≤ Θ ∧ 0 < ε ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)]
       (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h →
       IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω → (∀ w ∈ Ω, u x + (ℓ w - ℓ x) ≤ u w) →
-      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ,
-        (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+      (∀ z ∈ convexSection Ω u x ℓ (4 * h), ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
         Bornology.IsBounded (convexSection Ω u z n (Θ * h)) ∧
           closure (convexSection Ω u z n (Θ * h)) ⊆ Ω) → 0 < lam → Lam ≤ κ * lam →
       (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
@@ -408,7 +402,7 @@ theorem exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_l
       ∫⁻ z in convexSection Ω u x ℓ h, ‖fderiv ℝ (∇ u) z‖ₑ ^ (1 + ε) ∂μ ≤ K *
         ENNReal.ofReal (h * ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ 2) ^ (1 + ε) *
           μ (convexSection Ω u x ℓ h) := by
-  obtain ⟨B, hB⟩ := exists_forall_lintegral_convexSection_two_mul_le μ (E := E) κ
+  obtain ⟨B, hB⟩ := exists_forall_setLIntegral_convexSection_two_mul_le μ (E := E) κ
   obtain ⟨Θ, γ, C, A, c, hΘ, hc, hlevel⟩ :=
     μ.exists_forall_setLIntegral_enorm_fderiv_gradient_lt_le κ
   obtain ⟨ε, hε, K, hK⟩ := exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt

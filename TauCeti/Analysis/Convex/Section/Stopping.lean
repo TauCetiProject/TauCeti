@@ -86,8 +86,9 @@ theorem _root_.ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_o
   filter_upwards [hshrink η hη, self_mem_nhdsWithin] with k hk (hk0 : 0 < k) T hT
   set L : E →L[ℝ] E := (T.linear.toContinuousLinearEquiv : E →L[ℝ] E)
   have hLf : 0 < ‖L f‖ := norm_pos_iff.2 fun h0 => by
-    have : f = 0 := T.linear.map_eq_zero_iff.1 h0
-    simp [this] at hf1
+    rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
+      T.linear.map_eq_zero_iff] at h0
+    simp [h0] at hf1
   -- The point of the section over `T y + (δ / 2) L f / ‖L f‖`.
   set s : ℝ := δ / 2 / ‖L f‖
   have hs0 : 0 < s := by positivity
@@ -134,7 +135,7 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
   refine (key w).trans ?_
   rw [mul_one, mul_assoc]
   gcongr
-  exact (T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm w
+  simpa using (T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm w
 
 /-- **Comparison of the sizes at two heights.** Let `u` be convex on `Ω`, `y ∈ Ω`, `h > 0` and
 `θ ≥ 1`. The number `(h / 2 ^ j) ‖T.linear‖²` of a map `T` that sends `S(y, 2 h / 2 ^ j)` into the
@@ -193,12 +194,12 @@ theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO (hu : Con
   rw [mul_div_assoc 2 h, mul_assoc 2] at h1
   nlinarith [mul_pos hM0 (sq_pos_of_pos hδ)]
 
-/-- **The stopping height.** Let `u` be convex on `Ω` and `y ∈ Ω`. For every `j` let some affine
-equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, and for some `j` let such a
-`T` satisfy `c M < (h / 2 ^ j) ‖T.linear‖²`. Suppose that `S(y, 2 θ h)` contains a set `S` with
-`B(0, 1) ⊆ T₀ '' S`, and that `4 θ² (N / d) ^ γ h ‖T₀.linear‖² ≤ c M`, where `(1 + t) ^ γ = 2`,
-`N > 1 ≥ d > 0` and `θ ≥ 1`. Then for some `j` with `N ≤ d (1 + t) ^ j` there is such a `T` with
-`c M < (h / 2 ^ j) ‖T.linear‖² ≤ (8 / r²) c M`. -/
+/-- **The stopping height.** Let `u` be convex on `Ω`, `y ∈ Ω` and `h, r > 0`. For every `j` let
+some affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, and for some `j`
+let such a `T` satisfy `c M < (h / 2 ^ j) ‖T.linear‖²`. Suppose that `S(y, 2 θ h)` contains a set
+`S` with `B(0, 1) ⊆ T₀ '' S`, and that `4 θ² (N / d) ^ γ h ‖T₀.linear‖² ≤ c M`, where `t > 0`,
+`γ ≥ 0`, `(1 + t) ^ γ = 2`, `N > 1 ≥ d > 0` and `θ ≥ 1`. Then for some `j` with
+`N ≤ d (1 + t) ^ j` there is such a `T` with `c M < (h / 2 ^ j) ‖T.linear‖² ≤ (8 / r²) c M`. -/
 theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω)
     (hh : 0 < h) (hr : 0 < r) {θ t γ d N c M : ℝ} (hθ : 1 ≤ θ) (ht : 0 < t) (hγ : 0 ≤ γ)
     (htγ : (1 + t) ^ γ = 2) (hd : 0 < d) (hd1 : d ≤ 1) (hN : 1 < N)

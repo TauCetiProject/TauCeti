@@ -32,7 +32,7 @@ position of `S(x, h)` in `S(x, 2h)`.
 
 ## Main statements
 
-* `MeasureTheory.Measure.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`:
+* `Measure.exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`:
   the bounds for the Hessian and for the total variation of the gradient on `S(x, h)`.
 
 ## References
@@ -93,7 +93,7 @@ let the affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. 
   `‖e‖ ≤ 1`.
 
 No absolute continuity of the second distributional derivative is claimed here. -/
-theorem exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le
+theorem exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le
     (κ : ℝ≥0) {r : ℝ} (hr : 0 < r) :
     ∃ M : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ)
       (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E) (W : Opens E), 0 < h → IsOpen Ω → ConvexOn ℝ Ω u →
@@ -141,8 +141,8 @@ theorem exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le
       (ae_restrict_mem W.isOpen.measurableSet).mono fun y hy => (hvS y (hWS hy)).2.1 e
     set N := ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖
     have hN (w : E) (hw : ‖w‖ ≤ 1) (y : E) : |∂_{w} (∂_{w} ψ) y| ≤ D * N ^ 2 := by
-      have hTw : ‖T.linear w‖ ≤ N :=
-        ((T.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm_of_le hw).trans_eq (mul_one _)
+      have hTw : ‖T.linear w‖ ≤ N := by
+        simpa using (T.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm_of_le hw
       exact (hψD w y).trans (by gcongr)
     rw [← totalVariationOn_add_const (-ℓ e), ← totalVariationOn_congr_ae hae]
     refine (hv.totalVariationOn_fderiv_apply_le_of_cutoff hSfin hWS hψ0 hψ1 hN hvh he).trans

@@ -52,8 +52,9 @@ the union of the disjoint subfamily.
 * `TauCeti.exists_countable_pairwiseDisjoint_convexSection_measure_le` — its measure form;
 * `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection` — if every
   point `y` of a set `F` is the centre of a section with `V (S(y, k)) ≤ b ν(S(y, k / q))`, then
-  `V F ≤ b ν(O)` for an open set `O` around the smaller sections; no doubling is needed for the
-  measures `V` and `ν`.
+  `V F ≤ b ν(O)` for every set `O ⊆ Ω` that contains `F` and the smaller sections `S(y, k / q)`,
+  and whose points are centres of compactly contained sections of a fixed height `H`, where all
+  the heights `k` are at most `H`; no doubling is needed for the measures `V` and `ν`.
 
 ## References
 

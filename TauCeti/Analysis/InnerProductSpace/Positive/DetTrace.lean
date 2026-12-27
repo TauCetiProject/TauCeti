@@ -71,8 +71,7 @@ theorem LinearMap.IsPositive.re_det_mul_norm_sq_le {𝕜 E : Type*} [RCLike 𝕜
         rw [hdet, ← Finset.mul_prod_erase _ _ (Finset.mem_univ k)]
         ring
     _ ≤ re ⟪A x, x⟫_𝕜 * re (LinearMap.trace 𝕜 E A) ^ (finrank 𝕜 E - 1) :=
-        mul_le_mul hsmall hothers (Finset.prod_nonneg fun i _ => hev i)
-          (hA.re_inner_nonneg_left x)
+        mul_le_mul hsmall hothers (Finset.prod_nonneg fun i _ => hev i) (hA.re_inner_nonneg_left x)
 
 /-- **The norm of a positive operator from its determinant and trace in other coordinates.** Let
 `A` be a positive operator on a real inner product space of finite dimension `n`, let `L` be an
@@ -105,7 +104,7 @@ theorem ContinuousLinearMap.IsPositive.det_mul_norm_sq_le_of_continuousLinearEqu
       _ = A.det := by rw [hLdet]; simp [ContinuousLinearMap.det]
   set R := (L : E →L[ℝ] E).det ^ 2 * (‖A‖ * S ^ (finrank ℝ E - 1))
   have hR : 0 ≤ R := by positivity
-  have hAdet : 0 ≤ A.det := LinearMap.IsPositive.det_nonneg hA.toLinearMap
+  have hAdet : 0 ≤ A.det := hA.det_nonneg
   have hpoint (x : E) : A.det * ‖L x‖ ^ 2 ≤ R * ‖x‖ ^ 2 := by
     have h := hB.re_det_mul_norm_sq_le (L x)
     simp only [re_to_real, hBinner, hBtrace, L.symm_apply_apply] at h

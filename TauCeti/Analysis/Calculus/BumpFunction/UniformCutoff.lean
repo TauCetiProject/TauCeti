@@ -60,8 +60,9 @@ theorem Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening {E : Type*}
   let G : Finset E := F.filter fun p => p ∈ thickening (δ / 4) A
   have hsupp (p : E) : tsupport (fun x => β (x - p)) ⊆ closedBall p (δ / 2) := by
     refine closure_minimal (fun x hx => ?_) isClosed_closedBall
-    have : x - p ∈ ball (0 : E) β.rOut := β.support_eq ▸ hx
-    exact ball_subset_closedBall (by simpa [dist_eq_norm, β] using this)
+    have hx' : x - p ∈ Function.support β := by simpa only [Function.mem_support] using hx
+    rw [β.support_eq] at hx'
+    exact ball_subset_closedBall (by simpa [dist_eq_norm, β] using hx')
   have hcont (p : E) : ContDiff ℝ ∞ fun x => β (x - p) :=
     β.contDiff.comp (contDiff_id.sub contDiff_const)
   have htsupp : tsupport (fun x => ∑ p ∈ G, β (x - p)) ⊆ ⋃ p ∈ G, closedBall p (δ / 2) := by
@@ -82,8 +83,7 @@ theorem Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening {E : Type*}
     obtain ⟨a, ha, hpa⟩ := mem_thickening_iff.1 (Finset.mem_filter.1 hp).2
     refine mem_thickening_iff.2 ⟨a, ha, (dist_triangle x p a).trans_lt ?_⟩
     linarith [mem_closedBall.1 hxp]
-  · rw [iteratedFDeriv_sum fun p _ => (hcont p).of_le (by simp),
-      Finset.sum_apply]
+  · rw [iteratedFDeriv_sum fun p _ => (hcont p).of_le (by simp), Finset.sum_apply]
     calc ‖∑ p ∈ G, iteratedFDeriv ℝ j (fun x => β (x - p)) x‖ ≤ ∑ _p ∈ G, B :=
           norm_sum_le_of_le _ fun p _ => by
             simpa only [iteratedFDeriv_comp_sub] using hB j hj (x - p)

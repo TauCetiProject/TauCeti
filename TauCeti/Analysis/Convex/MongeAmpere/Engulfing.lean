@@ -377,8 +377,7 @@ theorem eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds {Ω : 
     (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
       (Lam : ℝ≥0∞) • μ.restrict Ω) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ k in 𝓝 0, convexSection Ω u x ℓ k ⊆ Metric.ball x η := by
-  obtain ⟨t, ht, -, hchord⟩ :=
-    μ.exists_forall_add_smul_sub_mem_convexSection_two_mul (Lam / lam)
+  obtain ⟨t, ht, -, hchord⟩ := μ.exists_forall_add_smul_sub_mem_convexSection_two_mul (Lam / lam)
   refine eventually_convexSection_subset_ball hH ht hη hSb fun k hk z hz => ?_
   have h := isBounded_convexSection_and_closure_subset_of_le
     (show 2 * (k / 2) ≤ H by linarith) ⟨hSb, hSΩ⟩

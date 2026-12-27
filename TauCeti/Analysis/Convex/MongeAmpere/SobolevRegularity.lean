@@ -30,7 +30,7 @@ depends only on the space `E`, on the Haar measure `μ` and on an upper bound `�
 avoided.
 
 The quantitative statement is the estimate on sections,
-`MeasureTheory.Measure.exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le`;
+`Measure.exists_forall_hasWeakFDerivOn_and_setLIntegral_enorm_fderiv_gradient_rpow_le`;
 here it is applied near each point to a small section. Strict convexity gives contained sections
 (`MeasureTheory.Measure.exists_ball_forall_isBounded_convexSection_of_strictConvexOn`), and it holds
 for global solutions, by Caffarelli's theorem.
@@ -85,7 +85,7 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_mongeAmpereMeasure_bounds
       HasWeakFDerivOn μ V (∇ u) (fderiv ℝ (∇ u)) ∧
         MemLpLoc (ENNReal.ofReal (1 + ε)) V (fderiv ℝ (∇ u)) μ := by
   obtain ⟨Θ, ε, K, hΘ, hε, hK⟩ :=
-    μ.exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le κ
+    μ.exists_forall_hasWeakFDerivOn_and_setLIntegral_enorm_fderiv_gradient_rpow_le κ
   refine ⟨ε, hε, fun lam Lam hlam hκ Ω _ V u H hΩ hu hVΩ hH hV hlo hhi =>
     ⟨hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds hΩ hu hVΩ hH hV hlam hlo hhi,
       memLpLoc_iff_locally.2 fun x hx => ?_⟩⟩
@@ -154,8 +154,7 @@ the following property. Let `0 < λ` and `Λ ≤ κ λ`, let `X` be open, and le
 is its weak derivative on `X`, and it belongs to `L^{1+ε}(K)` for every compact `K ⊆ X`. -/
 theorem exists_hasWeakFDerivOn_and_memLpLoc_of_smul_restrict_le_mongeAmpereMeasure
     (μ : Measure E) [μ.IsAddHaarMeasure] (κ : ℝ≥0) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ (lam Lam : ℝ≥0), 0 < lam → Lam ≤ κ * lam →
-      ∀ (X : Opens E) (u : E → ℝ),
+    ∃ ε : ℝ, 0 < ε ∧ ∀ (lam Lam : ℝ≥0), 0 < lam → Lam ≤ κ * lam → ∀ (X : Opens E) (u : E → ℝ),
       (lam : ℝ≥0∞) • μ.restrict X ≤ mongeAmpereMeasure μ (fun y ↦ (u y : EReal)) →
       mongeAmpereMeasure μ (fun y ↦ (u y : EReal)) ≤ (Lam : ℝ≥0∞) • μ →
       HasWeakFDerivOn μ X (∇ u) (fderiv ℝ (∇ u)) ∧

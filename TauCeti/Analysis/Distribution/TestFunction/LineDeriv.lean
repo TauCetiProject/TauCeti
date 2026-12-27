@@ -338,8 +338,7 @@ theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
 
 /-- Expanding the second derivative of a test function in the direction `v + w`. -/
 theorem lineDerivOp_left_add_lineDerivOp_left_add (φ : 𝓓(Ω, F)) (v w : E) :
-    ∂_{v + w} (∂_{v + w} φ) =
-      ∂_{v} (∂_{v} φ) + (2 : ℝ) • ∂_{v} (∂_{w} φ) + ∂_{w} (∂_{w} φ) := by
+    ∂_{v + w} (∂_{v + w} φ) = ∂_{v} (∂_{v} φ) + (2 : ℝ) • ∂_{v} (∂_{w} φ) + ∂_{w} (∂_{w} φ) := by
   simp only [lineDerivOp_add, lineDerivOp_left_add, φ.lineDerivOp_comm w v, two_smul]
   abel
 
@@ -357,18 +356,18 @@ theorem integral_lineDerivOp_left_add_lineDerivOp_left_add_smul [MeasurableSpace
   have h2 := (hint (∂_{v} (∂_{w} φ))).fun_smul (2 : ℝ)
   rw [integral_add ((hint _).fun_add h2) (hint _), integral_add (hint _) h2, integral_smul]
 
-/-- If a test function is the composite of `χ` with a continuous affine map `g`, and the second
-derivative of `χ` at `g x` is bounded by `D`, then
+/-- If a test function is the composite of `χ` with a continuous affine map `g`, `χ` is `C^2` at
+`g x`, and the second derivative of `χ` at `g x` is bounded by `D`, then
 `‖∂_v ∂_w φ x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖`. -/
 theorem norm_lineDerivOp_lineDerivOp_le_of_eq_comp {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] (φ : 𝓓(Ω, F)) {χ : G → F} {g : E →ᴬ[ℝ] G} (hφ : ⇑φ = χ ∘ g) {x : E}
     (hχ : ContDiffAt ℝ 2 χ (g x)) {D : ℝ} (hD : ‖iteratedFDeriv ℝ 2 χ (g x)‖ ≤ D) (v w : E) :
     ‖∂_{v} (∂_{w} φ) x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖ := by
-  have h : ∂_{v} (∂_{w} φ) x =
-      iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
+  have h2 : fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] := by
+    simp [iteratedFDeriv_two_apply]
+  have h : ∂_{v} (∂_{w} φ) x = iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
     rw [lineDerivOp_comm, lineDerivOp_apply, lineDeriv_lineDerivOp_eq_fderiv_fderiv,
-      show fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] from
-        (iteratedFDeriv_two_apply φ x ![v, w]).symm, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
+      h2, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
       ContinuousMultilinearMap.compContinuousLinearMap_apply]
   rw [h]
   refine ((iteratedFDeriv ℝ 2 χ (g x)).le_opNorm _).trans ?_

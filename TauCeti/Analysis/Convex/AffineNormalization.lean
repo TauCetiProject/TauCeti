@@ -309,8 +309,7 @@ theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (T₁ : 
     s * r * ‖T₂.linear w‖ ≤ 2 * R * ‖T₁.linear w‖ := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  have hL : 0 < ‖T₁.linear w‖ := norm_pos_iff.2 fun h0 =>
-    hw (T₁.linear.map_eq_zero_iff.1 h0)
+  have hL : 0 < ‖T₁.linear w‖ := norm_pos_iff.2 fun h0 => hw (T₁.linear.map_eq_zero_iff.1 h0)
   -- The points of `S₁` over `± (r / 2) T₁ w / ‖T₁ w‖`.
   set c : ℝ := r / 2 / ‖T₁.linear w‖
   have hc : 0 < c := by positivity

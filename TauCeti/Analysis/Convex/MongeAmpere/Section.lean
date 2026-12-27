@@ -679,8 +679,7 @@ theorem exists_ball_forall_isBounded_convexSection_of_strictConvexOn (μ : Measu
       (∀ x ∈ ball x₀ r, ∀ n : E →ₗ[ℝ] ℝ, (∀ y ∈ ball x₀ δ, u x + (n y - n x) ≤ u y) →
         Bornology.IsBounded (convexSection (ball x₀ δ) u x n H) ∧
           closure (convexSection (ball x₀ δ) u x n H) ⊆ ball x₀ δ) ∧
-      ∀ [DecidablePred (· ∈ ball x₀ δ)],
-        (lam : ℝ≥0∞) • μ.restrict (ball x₀ δ) ≤
+      ∀ [DecidablePred (· ∈ ball x₀ δ)], (lam : ℝ≥0∞) • μ.restrict (ball x₀ δ) ≤
           mongeAmpereMeasure μ (fun y ↦ if y ∈ ball x₀ δ then (u y : EReal) else ⊤) ∧
         mongeAmpereMeasure μ (fun y ↦ if y ∈ ball x₀ δ then (u y : EReal) else ⊤) ≤
           (Lam : ℝ≥0∞) • μ.restrict (ball x₀ δ) := by
@@ -711,8 +710,7 @@ theorem exists_ball_forall_isBounded_convexSection_of_strictConvexOn (μ : Measu
       (closure_mono hS).trans (closure_ball_subset_closedBall.trans hball)⟩
   · intro _
     have hΩMA : mongeAmpereMeasure μ (fun y => if y ∈ ball x₀ δ then (u y : EReal) else ⊤) =
-        (mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)).restrict
-          (ball x₀ δ) :=
+        (mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)).restrict (ball x₀ δ) :=
       mongeAmpereMeasure_ite_eq_restrict μ isOpen_ball (convex_ball x₀ δ)
         (hδX.trans (μ.subset_of_smul_restrict_le_mongeAmpereMeasure_ite hX hlam' hlo))
         (μ.convexOn_of_mongeAmpereMeasure_ne_zero

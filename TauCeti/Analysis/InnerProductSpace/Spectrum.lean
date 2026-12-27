@@ -104,6 +104,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   finite-dimensional inner product space has positive determinant.
 * `LinearMap.IsPositive.exists_pos_mul_norm_sq_le_re_inner`: an injective positive operator on a
   finite-dimensional space is coercive.
+* `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
+  finite-dimensional space has nonnegative determinant.
 * `ContinuousLinearMap.IsPositive.det_one_sub_smul_id_add_smul_pos`: interpolating the identity
   with a positive operator `A` as `(1 - t) • 1 + t • A`, `0 ≤ t < 1`, gives positive determinant.
 
@@ -735,6 +737,13 @@ theorem det_pos [FiniteDimensional 𝕜 E] {T : E →L[𝕜] E} (hT : IsStrictly
 end IsStrictlyPositive
 
 namespace ContinuousLinearMap.IsPositive
+
+open scoped ComplexOrder in
+/-- A positive continuous linear operator on a finite-dimensional inner product space has
+nonnegative determinant. -/
+theorem det_nonneg [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} (hA : A.IsPositive) : 0 ≤ A.det := by
+  rw [ContinuousLinearMap.det]
+  exact hA.toLinearMap.det_nonneg
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 

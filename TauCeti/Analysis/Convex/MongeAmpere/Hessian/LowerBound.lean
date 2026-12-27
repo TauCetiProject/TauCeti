@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.MongeAmpere.Hessian.Section
 import TauCeti.Analysis.Convex.MongeAmpere.Vitali
 import TauCeti.Analysis.InnerProductSpace.Positive.DetTrace
 import TauCeti.Analysis.InnerProductSpace.Positive.Trace
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -29,7 +30,7 @@ Monge–Ampère measure is at least `λ`.
 If moreover `MA_u ≤ Λ μ`, this bounds `D(∇ u)` itself from below. Let `T` be an affine equivalence
 that maps the section `S(x, 2h)` onto a set lying between two fixed balls. In the coordinates `T`
 the Hessian of `u / h` has bounded integral over `S(x, h)`, by
-`MeasureTheory.Measure.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`,
+`MeasureTheory.Measure.exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`,
 while its determinant is bounded below by a constant, by the equation and the volume estimate for
 sections. A positive operator with bounded trace and determinant bounded below is uniformly
 elliptic. So in these coordinates the
@@ -44,9 +45,9 @@ bounds `‖D²u‖` from below on a fixed proportion of each smaller section.
 
 * `TauCeti.ae_isPositive_fderiv_gradient_and_le_det`: positivity, the lower bound `λ ≤ det D(∇ u)`
   and the second-order expansion at almost every point;
-* `MeasureTheory.Measure.exists_forall_measure_convexSection_le_two_mul`: the lower bound for the
-  Hessian on at least half of the section `S(x, 2h / K)`;
-* `MeasureTheory.Measure.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
+* `Measure.exists_forall_measure_convexSection_le_two_mul_measure_inter_le_norm_fderiv_gradient`:
+  the lower bound for the Hessian on at least half of the section `S(x, 2h / K)`;
+* `Measure.exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
   the integral of the Hessian and the variation of the gradient on `S(x, h)` are controlled by the
   part of the smaller section `S(x, 2h / K)` where the Hessian is large.
 
@@ -115,8 +116,7 @@ theorem _root_.TauCeti.ae_isPositive_fderiv_gradient_and_le_det {Ω U : Set E}
       have h := hlo (closedBall x r)
       rwa [_root_.smul_apply, Measure.restrict_eq_self _
         ((closedBall_subset_closedBall hr.2).trans hρΩ), smul_eq_mul] at h
-    exact (ENNReal.ofReal_le_ofReal_iff (LinearMap.IsPositive.det_nonneg hA.toLinearMap)).1
-      (by rwa [ENNReal.ofReal_coe_nnreal])
+    exact (ENNReal.ofReal_le_ofReal_iff hA.det_nonneg).1 (by rwa [ENNReal.ofReal_coe_nnreal])
   · have hT := isLittleO_of_isLittleO_subdifferentialNhds hne hexp
     refine hT.congr' ?_ EventuallyEq.rfl
     filter_upwards [heq x hxU] with y hy
@@ -202,8 +202,8 @@ private theorem lintegral_sum_ofReal_fderiv_fderiv_le {u : E → ℝ} {S S₂ : 
       (T.linear.toContinuousLinearEquiv.symm (stdOrthonormalBasis ℝ E i))) ∂μ ≤
         M * ENNReal.ofReal h * (G * μ S) := by
     refine (hM _).trans ?_
-    rw [show ‖T.linear _‖ = 1 from (congrArg norm (T.linear.toContinuousLinearEquiv.apply_symm_apply
-      _)).trans ((stdOrthonormalBasis ℝ E).norm_eq_one i), one_pow, mul_one,
+    rw [LinearEquiv.coe_toContinuousLinearEquiv_symm', LinearEquiv.apply_symm_apply,
+      (stdOrthonormalBasis ℝ E).norm_eq_one i, one_pow, mul_one,
       ENNReal.ofReal_mul M.coe_nonneg, ENNReal.ofReal_coe_nnreal]
     gcongr
   rw [lintegral_finsetSum _ fun i _ =>
@@ -226,8 +226,8 @@ of `u` at `x ∈ Ω` and `h > 0`, let the section `S(x, 2h)` be bounded with clo
 `u` be differentiable on it, and let the affine equivalence `T` satisfy
 `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. Then the points `y` of the smaller section `S(x, 2h / K)` with
 `c h ‖T.linear‖² ≤ ‖D(∇ u)(y)‖` form a set of measure at least `μ(S(x, 2h / K)) / 2`. -/
-theorem exists_forall_measure_convexSection_le_two_mul (κ : ℝ≥0)
-    {r : ℝ} (hr : 0 < r) {K : ℝ≥0} (hK : 2 ≤ K) :
+theorem exists_forall_measure_convexSection_le_two_mul_measure_inter_le_norm_fderiv_gradient
+    (κ : ℝ≥0) {r : ℝ} (hr : 0 < r) {K : ℝ≥0} (hK : 2 ≤ K) :
     ∃ c : ℝ, 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ)
       (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h → IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω →
       (∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) →
@@ -247,7 +247,8 @@ theorem exists_forall_measure_convexSection_le_two_mul (κ : ℝ≥0)
     simp only [h0]
     simpa using le_mul_of_one_le_left (zero_le (a := μ (convexSection Ω u x ℓ (2 * h / K))))
       one_le_two
-  obtain ⟨M, hM⟩ := μ.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
+  obtain ⟨M, hM⟩ :=
+    μ.exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
   obtain ⟨G, hG⟩ := exists_measure_convexSection_le_mul (μ := μ) κ K (one_le_two.trans hK)
   obtain ⟨Q, hQ0, hQ⟩ := exists_det_sq_mul_pow_le μ (E := E) κ
   set n := finrank ℝ E
@@ -296,7 +297,7 @@ equivalence `T` satisfy `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. Put `a = h ‖T
 the set of the points `y` of `S(x, 2h / K)` with `c a ≤ ‖D(∇ u)(y)‖`. Then `B a μ(P)` bounds both
 the integral of `‖D(∇ u)‖` over `S(x, h)` and the total variation on `S(x, h)` of every derivative
 `∂_e u` with `‖e‖ ≤ 1`. -/
-theorem exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le
+theorem exists_forall_setLIntegral_enorm_fderiv_gradient_le_and_totalVariationOn_le
     (κ : ℝ≥0) {r : ℝ} (hr : 0 < r) {K : ℝ≥0} (hK : 2 ≤ K) :
     ∃ (B : ℝ≥0) (c : ℝ), 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E)
       (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E) (W : Opens E), 0 < h → IsOpen Ω →
@@ -313,14 +314,15 @@ theorem exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le
         μ (convexSection Ω u x ℓ (2 * h / K) ∩ {y | c * a ≤ ‖fderiv ℝ (∇ u) y‖}) ∧
       ∀ e, ‖e‖ ≤ 1 → totalVariationOn μ W (fun y => fderiv ℝ u y e) ≤ B * ENNReal.ofReal a *
         μ (convexSection Ω u x ℓ (2 * h / K) ∩ {y | c * a ≤ ‖fderiv ℝ (∇ u) y‖}) := by
-  obtain ⟨M, hM⟩ := μ.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
+  obtain ⟨M, hM⟩ :=
+    μ.exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
   obtain ⟨G, hG⟩ := exists_measure_convexSection_le_mul (μ := μ) κ K (one_le_two.trans hK)
-  obtain ⟨c, hc, hhalf⟩ := μ.exists_forall_measure_convexSection_le_two_mul κ hr hK
+  obtain ⟨c, hc, hhalf⟩ :=
+    μ.exists_forall_measure_convexSection_le_two_mul_measure_inter_le_norm_fderiv_gradient κ hr hK
   set n := finrank ℝ E
   refine ⟨2 * (n + 1) * M * G, c, hc, fun Ω _ u x ℓ h lam Lam T W hh hΩ hu hx hℓ hSb hSΩ hlam hκ
     hlo hhi hd hrT hT1 hW a ha => ?_⟩
-  obtain ⟨hM1, hM2⟩ :=
-    hM Ω u x ℓ h lam Lam T W hh hΩ hu hℓ hSb hSΩ hlam hκ hlo hhi hd hrT hT1 hW
+  obtain ⟨hM1, hM2⟩ := hM Ω u x ℓ h lam Lam T W hh hΩ hu hℓ hSb hSΩ hlam hκ hlo hhi hd hrT hT1 hW
   have hhalf' := hhalf Ω u x ℓ h lam Lam T hh hΩ hu hx hℓ hSb hSΩ hlam hκ hlo hhi hd hrT hT1
   have hG' := hG Ω u x ℓ (2 * h) lam Lam hΩ hu hx hℓ hSb hSΩ hlam hκ hlo hhi
   simp only [mul_assoc c, ← ha] at hhalf'
@@ -346,8 +348,8 @@ theorem exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le
             (measurable_fderiv_fderiv_apply_const ℝ u _ _).ennreal_ofReal]
           refine Finset.sum_le_sum fun i _ => (hM1 _).trans ?_
           gcongr
-          exact ((T.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm _).trans_eq
-            (by rw [(stdOrthonormalBasis ℝ E).norm_eq_one, mul_one])
+          simpa using (T.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm
+            (stdOrthonormalBasis ℝ E i)
       _ ≤ n * (M * ENNReal.ofReal a * (2 * G * μ P)) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hofReal]
           gcongr

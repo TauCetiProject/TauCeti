@@ -67,8 +67,7 @@ variable (φ : 𝓓(Ω, ℝ)) (v : E)
 times a nonnegative test function, are nonnegative almost everywhere. -/
 private theorem eventually_ae_nonneg_inv_mul_fderiv_sub_mul (hu : ConvexOn ℝ Ω u)
     (hφ : ∀ x, 0 ≤ φ x) :
-    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ᵐ x ∂μ,
-      0 ≤ t⁻¹ * (fderiv ℝ u (x + t • v) v - fderiv ℝ u x v) * φ x := by
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ᵐ x ∂μ, 0 ≤ t⁻¹ * (fderiv ℝ u (x + t • v) v - fderiv ℝ u x v) * φ x := by
   have hd : ∀ᵐ x ∂μ, x ∈ (Ω : Set E) → DifferentiableAt ℝ u x := by
     simpa only [Ω.isOpen.interior_eq] using hu.ae_differentiableAt_of_mem_interior (μ := μ)
   have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ x ∈ tsupport φ, x + t • v ∈ Ω := by
