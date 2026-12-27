@@ -40,7 +40,9 @@ Removing the copies of `a` from a multiset and adding them back recovers it
 (`Multiset.filter_ne_add_replicate_count`).
 
 In a linear order, the cardinality splits into the counts above, below, and at a given element
-(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`). A threshold for a function with values in a
+linear order splits a multiset into the elements above it and the others
+(`Multiset.exists_eq_add_forall_lt_and_forall_le`).
 -/
 
 public section
@@ -59,6 +61,13 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
     · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
     · simp [h, ih, add_assoc, add_comm, add_left_comm]
     · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
+
+/-- A threshold `t` splits a multiset `s` into elements with `t < f a` and elements with
+`f a ≤ t`. -/
+theorem exists_eq_add_forall_lt_and_forall_le {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t < f a) ∧ ∀ b ∈ B, f b ≤ t :=
+  ⟨s.filter (t < f ·), s.filter (¬t < f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_lt.1 (mem_filter.1 hb).2⟩
 
 /-- A map that fixes a multiset and preserves a predicate on its members also fixes the
 filtered multiset. -/

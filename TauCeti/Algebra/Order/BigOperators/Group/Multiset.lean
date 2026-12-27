@@ -23,8 +23,8 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 `n < q * S.prod` (`Multiset.exists_cons_le_prod_le_and_lt_mul_prod`, and its additive counterpart
 `Multiset.exists_cons_le_sum_le_and_lt_add_sum`).
 
-If the elements of `M` have weights `f` and are put in order of decreasing `g`, each `x` between `0`
-and the total weight lies in the interval of one element
+If the elements of a nonempty multiset have weights `f` and are put in order of decreasing `g`, each
+`x` between `0` and the total weight lies in the interval of one element
 (`Multiset.exists_eq_add_cons_and_eq_sum_map_add`).
 
 ## Main results
@@ -37,8 +37,9 @@ and the total weight lies in the interval of one element
 * `Multiset.exists_cons_le_prod_le_and_lt_mul_prod`,
   `Multiset.exists_cons_le_sum_le_and_lt_add_sum`: maximal submultiset product/sum below a
   threshold `n`.
-* `Multiset.exists_eq_add_cons_and_eq_sum_map_add`: the element whose interval contains a given
-  part of the total weight.
+* `Multiset.sum_map_nonneg`: a sum of nonnegative values is nonnegative.
+* `Multiset.exists_eq_add_cons_and_eq_sum_map_add`: in a nonempty multiset, the
+  element whose interval contains a given part of the total weight.
 -/
 
 public section
@@ -105,6 +106,11 @@ theorem exists_cons_le_prod_le_and_lt_mul_prod {M : Type*} [CommMonoid M] [Linea
     rw [Multiset.prod_cons, Multiset.prod_zero, mul_one] at hqS_prod
     exact absurd hqS_prod (hD_le q hqD).not_gt
   exact ⟨S, q, hqS_le, hS_ne, hS_prod, by simpa [Multiset.prod_cons] using hqS_prod⟩
+
+/-- If `f` is nonnegative on `s`, then the sum of its values is nonnegative. -/
+theorem sum_map_nonneg {α G : Type*} [AddCommMonoid G] [PartialOrder G] [IsOrderedAddMonoid G]
+    {s : Multiset α} {f : α → G} (h : ∀ a ∈ s, 0 ≤ f a) : 0 ≤ (s.map f).sum :=
+  sum_nonneg (by simpa using h)
 
 /-- Give the elements of a nonempty multiset `M` weights `f`, and put them in order of decreasing
 `g`. Then each `x` between `0` and the total weight is reached inside one element `a`: it is the

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
+import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -27,7 +28,8 @@ Nonnegativity of `∏ (1 - t)` is `Multiset.prod_map_nonneg`, and `∏ (1 - t) �
 `f t = 1 - t` of `Multiset.prod_map_le_one₀` from
 `TauCeti/Algebra/Order/BigOperators/GroupWithZero/Multiset.lean`.
 
-This file also expands `∑_{x ∈ s} (a x - b)²` (`Multiset.sum_map_mul_sub_sq`) and proves the
+This file also expands `∑_{x ∈ s} f x * (g x - b)` (`Multiset.sum_map_mul_sub`) and
+`∑_{x ∈ s} (a x - b)²` (`Multiset.sum_map_mul_sub_sq`), and proves the
 equality case of the inequality `(∑ s)² ≤ card s · ∑_{x ∈ s} x²` of Mathlib's
 `Multiset.sq_sum_le_card_mul_sum_sq`: equality holds only when all elements of `s` are equal
 (`Multiset.eq_of_sq_sum_eq_card_mul_sum_sq`).
@@ -36,6 +38,18 @@ equality case of the inequality `(∑ s)² ≤ card s · ∑_{x ∈ s} x²` of M
 public section
 
 namespace Multiset
+
+section NonUnitalNonAssocRing
+
+variable {ι R : Type*} [NonUnitalNonAssocRing R]
+
+/-- Expanding `∑_{x ∈ s} f x * (g x - b)`. -/
+theorem sum_map_mul_sub (s : Multiset ι) (f g : ι → R) (b : R) :
+    (s.map fun x ↦ f x * (g x - b)).sum = (s.map fun x ↦ f x * g x).sum - (s.map f).sum * b := by
+  simp_rw [mul_sub]
+  rw [sum_map_sub, sum_map_mul_right]
+
+end NonUnitalNonAssocRing
 
 section CommRing
 
