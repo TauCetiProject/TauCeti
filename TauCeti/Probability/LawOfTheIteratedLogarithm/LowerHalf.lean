@@ -48,6 +48,9 @@ Upper and lower limits are taken in `EReal`, where an unbounded sequence has upp
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.inv_log_lt_measureReal_mul_sqrt_lt_sum_sub`: Kolmogorov's lower
+  bound for one block, along an arbitrary clock `t`, here `t = n` and in Kolmogorov's law the
+  accumulated variance;
 * `ProbabilityTheory.iIndepFun.ae_frequently_mul_sqrt_two_mul_log_log_lt_sum_sub`: Kolmogorov's
   lower bound along geometric blocks for bounded summands;
 * `TauCeti.Probability.ae_le_limsup_sum_div_sqrt_two_mul_log_log_of_identDistrib`: almost surely
@@ -78,49 +81,60 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- **One block of Kolmogorov's lower bound.** Let `X` be independent with mean `0` and
-`|X k| ≤ η * √(N / log (log N))` for `k < N`, and let `B = ∑ k ∈ [m, N), E[X k ^ 2]`. If
-`log (log N) > 0`, `c > 0`, `0 < ε ≤ 1`, `c ^ 2 * (1 + ε) * N ≤ B`,
-`√2 * c * η * N ≤ (ε / 64) ^ 2 * B` and `256 * B ≤ c ^ 2 * ε ^ 2 * N * log (log N)`, then the
-block sum `S N - S m` exceeds `c * √(2 * N * log (log N))` with probability more than
-`1 / log N`. -/
-private theorem inv_log_lt_measureReal_mul_sqrt_lt_sum_sub (h_indep : iIndepFun X P)
-    (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0) {η c ε : ℝ} {m N : ℕ}
-    (hc : 0 < c) (hε : 0 < ε) (hε1 : ε ≤ 1) (hL : 0 < log (log N))
-    (hb : ∀ k < N, ∀ᵐ ω ∂P, |X k ω| ≤ η * √(N / log (log N)))
-    (hB : c ^ 2 * (1 + ε) * N ≤ ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
-    (hBη : √2 * c * η * N ≤ (ε / 64) ^ 2 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
-    (hBl : 256 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P ≤ c ^ 2 * ε ^ 2 * N * log (log N)) :
-    (log N)⁻¹ < P.real {ω | c * √(2 * N * log (log N)) <
+/-- **One block of Kolmogorov's lower bound.** Let `X` be independent with mean `0`, let `t` be a
+clock with `log (log t) > 0` and `|X k| ≤ η * √(t / log (log t))` for `k < N`, and let
+`B = ∑ k ∈ [m, N), E[X k ^ 2]`. If `c > 0`, `0 < ε ≤ 1`, `c ^ 2 * (1 + ε) * t ≤ B`,
+`√2 * c * η * t ≤ (ε / 64) ^ 2 * B` and `256 * B ≤ c ^ 2 * ε ^ 2 * t * log (log t)`, then the
+block sum `S N - S m` exceeds `c * √(2 * t * log (log t))` with probability more than
+`1 / log t`. The Hartman–Wintner law uses the clock `t = N`, and Kolmogorov's law the accumulated
+variance `t = ∑ k < N, E[X k ^ 2]`. -/
+theorem inv_log_lt_measureReal_mul_sqrt_lt_sum_sub (h_indep : iIndepFun X P)
+    (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0) {η c ε t : ℝ} {m N : ℕ}
+    (hc : 0 < c) (hε : 0 < ε) (hε1 : ε ≤ 1) (hL : 0 < log (log t))
+    (hb : ∀ k < N, ∀ᵐ ω ∂P, |X k ω| ≤ η * √(t / log (log t)))
+    (hB : c ^ 2 * (1 + ε) * t ≤ ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
+    (hBη : √2 * c * η * t ≤ (ε / 64) ^ 2 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P)
+    (hBl : 256 * ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P ≤ c ^ 2 * ε ^ 2 * t * log (log t)) :
+    (log t)⁻¹ < P.real {ω | c * √(2 * t * log (log t)) <
       ∑ k ∈ range N, X k ω - ∑ k ∈ range m, X k ω} := by
   set B := ∑ k ∈ Ico m N, ∫ ω, X k ω ^ 2 ∂P
-  set L := log (log (N : ℝ))
-  -- `log (log N) > 0` forces `log N > 1`, hence `N > 0`.
-  have hln : 1 < log (N : ℝ) := (log_pos_iff (log_natCast_nonneg N)).1 hL
-  have hN : 0 < (N : ℝ) := one_pos.trans ((log_pos_iff N.cast_nonneg).1 (one_pos.trans hln))
+  set L := log (log t)
+  -- The clock is positive: `t ≠ 0` since `log (log 0) = 0`, and `t < 0` would make
+  -- `256 * B` negative.
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    simp [L] at hL
+  have ht : 0 < t := by
+    refine (lt_or_gt_of_ne ht0).resolve_left fun h ↦ ?_
+    have hB0 : 0 ≤ B := sum_nonneg fun k _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
+    nlinarith [mul_neg_of_pos_of_neg (by positivity : 0 < c ^ 2 * ε ^ 2 * L) h]
+  -- If `log t < 0` the claim is trivial; otherwise `log (log t) > 0` forces `log t > 1`.
+  rcases lt_or_ge (log t) 0 with hlt | hlt
+  · exact (inv_lt_zero.2 hlt).trans_le measureReal_nonneg
+  have hln : 1 < log t := (log_pos_iff hlt).1 hL
   have hB0 : 0 < B := lt_of_lt_of_le (by positivity) hB
   -- The block is nonempty, since its variance is positive.
   have hmN : m ≤ N := by
     by_contra h
     rw [show B = 0 by simp [B, Ico_eq_empty_of_le (not_le.1 h).le]] at hB0
     exact hB0.false
-  set x := c * √(2 * N * L)
+  set x := c * √(2 * t * L)
   have hx : 0 < x := by positivity
-  have hx2 : x ^ 2 = c ^ 2 * (2 * N * L) := by rw [mul_pow, sq_sqrt (by positivity)]
-  have hxM : x * (η * √(N / L)) = √2 * c * η * N := by
-    have hsq : √(2 * N * L) * √(N / L) = √2 * N := by
-      rw [← sqrt_mul (by positivity), show 2 * N * L * (N / L) = 2 * (N : ℝ) ^ 2 by
-        field_simp, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), sqrt_sq hN.le]
-    calc x * (η * √(N / L)) = c * η * (√(2 * N * L) * √(N / L)) := by ring
-      _ = √2 * c * η * N := by rw [hsq]; ring
+  have hx2 : x ^ 2 = c ^ 2 * (2 * t * L) := by rw [mul_pow, sq_sqrt (by positivity)]
+  have hxM : x * (η * √(t / L)) = √2 * c * η * t := by
+    have hsq : √(2 * t * L) * √(t / L) = √2 * t := by
+      rw [← sqrt_mul (by positivity), show 2 * t * L * (t / L) = 2 * t ^ 2 by
+        field_simp, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), sqrt_sq ht.le]
+    calc x * (η * √(t / L)) = c * η * (√(2 * t * L) * √(t / L)) := by ring
+      _ = √2 * c * η * t := by rw [hsq]; ring
   have hkol := h_indep.exp_lt_measureReal_sum_gt_of_abs_le (s := Ico m N) (B := B) (x := x)
     (fun k _ ↦ hX k) (fun k _ ↦ hmean k) (fun k hk ↦ hb k (mem_Ico.1 hk).2) rfl hx hε.le hε1
     (by rw [hxM, div_le_iff₀ hB0]; linarith)
     (by rw [hx2, div_mul_eq_mul_div, le_div_iff₀ hB0]; nlinarith)
   simp_rw [sum_Ico_eq_sub _ hmN] at hkol
   refine lt_of_le_of_lt ?_ hkol
-  -- The exponent is at least `-log (log N)`, since `c ^ 2 * (1 + ε) * N ≤ B`.
-  rw [show (log N)⁻¹ = exp (-L) by rw [exp_neg, exp_log (by linarith)]]
+  -- The exponent is at least `-log (log t)`, since `c ^ 2 * (1 + ε) * t ≤ B`.
+  rw [show (log t)⁻¹ = exp (-L) by rw [exp_neg, exp_log (by linarith)]]
   refine exp_le_exp.2 ?_
   rw [hx2, neg_mul, neg_le_neg_iff, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_left hB hL.le]
