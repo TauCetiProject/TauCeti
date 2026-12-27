@@ -450,14 +450,13 @@ omit [FiniteDimensional F F'] in
 /-- **The ramification index divides the degree of a Galois extension.** The constants `k'` of `F'`
 can be larger than those of `F`. For an infinite extension the degree is `0` by convention. -/
 theorem ramificationIdx_dvd_finrank {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' F']
-    [IsScalarTower k k' F'] [Algebra.IsIntegral k k'] (P' : Place k' F') :
-    ramificationIdx F P' ∣ Module.finrank F F' := by
+    [IsScalarTower k k' F'] (P' : Place k' F') : ramificationIdx F P' ∣ Module.finrank F F' := by
   by_cases h : FiniteDimensional F F'
   swap
   · rw [Module.finrank_of_not_finite h]
     exact dvd_zero _
-  rw [← ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank ((constantsEquiv k k' F').symm P'),
-    ramificationIdx_def, ramificationIdx_def, valuation_constantsEquiv_symm]
+  rw [← ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (P'.restrict k F'),
+    ramificationIdx_def, ramificationIdx_def, valuation_restrict_self]
   exact dvd_mul_of_dvd_right (dvd_mul_right _ _) _
 
 /-- **The residue extensions of a Galois extension of invertible degree are separable**: if

@@ -210,25 +210,21 @@ theorem transfer_apply_mem_constantsSupTorsion [Normal k k'] [FiniteDimensional 
   obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
   have h₀ : adjoin k {b | b ∈ S.toList} = ⊤ := by simpa using hS
   let f := restrictRestrictAlgEquivMapHom k k' F F'
-  have hN (y : MilnorK.degree k' 2) : finrank F F' •
-      (MilnorK.towerTransfer h 2 (MilnorK.degreeMap (algebraMap k' F') 2 y) -
-        MilnorK.degreeMap (algebraMap k F) 2
-          (Nat.card f.ker • MilnorK.towerTransfer h₀ 2 y)) = 0 := by
-    -- It suffices to compare the restrictions to `F'`, which are sums of conjugates of `y`.
-    refine MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero (E := F') ?_
-    -- `Gal(F'/F)` maps onto `Gal(k'/k)`, so each conjugate of `y` occurs `#ker f` times.
-    have hsum := f.sum_comp_of_surjective
-      (restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn hex) fun τ ↦
-        MilnorK.degreeMap (algebraMap k' F') 2 (MilnorK.degreeMap (τ : k' →+* k') 2 y)
-    simp only [f, MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom] at hsum
-    rw [map_sub, sub_eq_zero, MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum, hsum, ← map_sum,
-      ← MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum h₀,
-      MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, map_nsmul, map_nsmul,
-      MilnorK.degreeMap_algebraMap_degreeMap_algebraMap]
   refine mem_constantsSupTorsion_of_coe_eq (e • MilnorK.towerTransfer h 2) (fun y ↦
     ⟨e • Nat.card f.ker • MilnorK.towerTransfer h₀ 2 y, ?_⟩) hx (coe_transfer_apply h hF' he x)
   rw [LinearMap.smul_apply, map_nsmul _ e, ← nsmul_sub]
-  exact (isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨_, finrank_pos, hN y⟩).nsmul
+  refine (isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨finrank F F', finrank_pos, ?_⟩).nsmul
+  -- It suffices to compare the restrictions to `F'`, which are sums of conjugates of `y`.
+  refine MilnorK.finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero (E := F') ?_
+  -- `Gal(F'/F)` maps onto `Gal(k'/k)`, so each conjugate of `y` occurs `#ker f` times.
+  have hsum := f.sum_comp_of_surjective
+    (restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn hex) fun τ ↦
+      MilnorK.degreeMap (algebraMap k' F') 2 (MilnorK.degreeMap (τ : k' →+* k') 2 y)
+  simp only [f, MilnorK.degreeMap_algebraMap_degreeMap_restrictRestrictAlgEquivMapHom] at hsum
+  rw [map_sub, sub_eq_zero, MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum, hsum, ← map_sum,
+    ← MilnorK.degreeMap_algebraMap_towerTransfer_eq_sum h₀,
+    MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, map_nsmul, map_nsmul,
+    MilnorK.degreeMap_algebraMap_degreeMap_algebraMap]
 
 variable [Normal k k'] [FiniteDimensional F F'] [IsGalois F F'] {l : List F'}
   (h : adjoin F {b | b ∈ l} = ⊤) (hF' : IsFunctionField k' F')
