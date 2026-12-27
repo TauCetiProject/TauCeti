@@ -15,7 +15,9 @@ public import TauCeti.Analysis.Matrix.Frobenius
 # Smooth matrix products
 
 The rules for products of smooth matrix and vector families use the usual finite-product norms
-and support smooth paths assembled from elementary matrices. The Frobenius-norm section proves
+and support smooth paths assembled from elementary matrices. A matrix family is smooth for the
+elementwise norm exactly when its family of entry functions is
+(`Matrix.contDiffWithinAt_of_symm_iff`). The Frobenius-norm section proves
 smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used in
 the smoothness of the frame projector. It also shows that the linear functional
 `A ↦ tr (Cᵀ A)` on real matrices has derivative `innerSL ℝ C`, the Frobenius inner product with
@@ -30,6 +32,17 @@ open scoped ContDiff Matrix.Norms.Elementwise
 variable {𝕜 R E : Type*} [NontriviallyNormedField 𝕜]
   [NormedRing R] [NormedAlgebra 𝕜 R] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] {k : ℕ∞ω}
+
+/-- A matrix family is smooth at a point within a set, for the elementwise norm, exactly when the
+family of its entry functions is. -/
+theorem Matrix.contDiffWithinAt_of_symm_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {A : E → Matrix m n F} {s : Set E} {x : E} :
+    ContDiffWithinAt 𝕜 k (fun y => of.symm (A y)) s x ↔ ContDiffWithinAt 𝕜 k A s x := by
+  let e : (m → n → F) ≃L[𝕜] Matrix m n F :=
+    { ofLinearEquiv 𝕜 with
+      continuous_toFun := ofHomeomorph.continuous
+      continuous_invFun := ofHomeomorph.symm.continuous }
+  exact e.symm.comp_contDiffWithinAt_iff
 
 /-- The product of two smooth matrix families is smooth. -/
 @[fun_prop]
@@ -62,6 +75,21 @@ theorem ContDiff.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R}
     ContDiff 𝕜 k (fun x => f x *ᵥ g x) := by
   refine contDiff_pi' fun i => ?_
   exact (contDiff_pi.mp hf i).dotProduct hg
+
+/-- The dot product of two vector families smooth at a point within a set is smooth there. -/
+@[fun_prop]
+theorem ContDiffWithinAt.dotProduct {f g : E → n → R} {s : Set E} {x : E}
+    (hf : ContDiffWithinAt 𝕜 k f s x) (hg : ContDiffWithinAt 𝕜 k g s x) :
+    ContDiffWithinAt 𝕜 k (fun x => f x ⬝ᵥ g x) s x :=
+  (contDiff_fst.dotProduct contDiff_snd).comp_contDiffWithinAt (hf.prodMk hg)
+
+/-- Multiplying a matrix family by a vector family, both smooth at a point within a set, is smooth
+there. -/
+@[fun_prop]
+theorem ContDiffWithinAt.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R} {s : Set E} {x : E}
+    (hf : ContDiffWithinAt 𝕜 k f s x) (hg : ContDiffWithinAt 𝕜 k g s x) :
+    ContDiffWithinAt 𝕜 k (fun x => f x *ᵥ g x) s x :=
+  (contDiff_fst.matrix_mulVec contDiff_snd).comp_contDiffWithinAt (hf.prodMk hg)
 
 section Frobenius
 

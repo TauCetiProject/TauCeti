@@ -8,8 +8,8 @@ module
 public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import TauCeti.Analysis.Fredholm.DualSystem
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Integral.Kernel.Composition
 
 /-!
 # Fredholm's alternative for continuous kernels
@@ -114,16 +114,10 @@ pairing, by Fubini's theorem. -/
 private theorem integralPairing_apply_eq_of_isKernelOperator (k : C(G × G, 𝕜))
     {A B : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ (fun x y ↦ k (x, y)) A)
     (hB : IsKernelOperator μ (fun x y ↦ k (y, x)) B) (φ ψ : C(G, 𝕜)) :
-    integralPairing μ (A φ) ψ = integralPairing μ φ (B ψ) := by
-  have h := integral_mul_integral_mul_eq_integral_integral_mul_mul μ ψ.continuous k.continuous
-    φ.continuous
-  simp only [integralPairing_apply, isKernelOperator_iff.1 hA φ, isKernelOperator_iff.1 hB ψ]
-  calc ∫ x, (∫ y, k (x, y) * φ y ∂μ) * ψ x ∂μ = ∫ x, ψ x * ∫ y, k (x, y) * φ y ∂μ ∂μ :=
-        integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
-    _ = ∫ y, (∫ x, ψ x * k (x, y) ∂μ) * φ y ∂μ := h
-    _ = ∫ y, φ y * ∫ x, k (x, y) * ψ x ∂μ ∂μ := integral_congr_ae (.of_forall fun y ↦ by
-        dsimp only
-        rw [mul_comm, integral_congr_ae (.of_forall fun x ↦ mul_comm (ψ x) (k (x, y)))])
+    integralPairing μ (A φ) ψ = integralPairing μ φ (B ψ) :=
+  hA.integral_apply_mul hB (.of_bound
+    k.continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact.aestronglyMeasurable ‖k‖
+    (.of_forall k.norm_coe_le_norm)) φ ψ
 
 variable (μ) in
 /-- **Fredholm's alternative for continuous kernels.** Let `μ` be a finite measure on a compact

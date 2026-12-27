@@ -21,6 +21,7 @@ compatibly with the multiplication, and an element commuting with `a` and `b` co
 `a` of the Fredholm determinant of `u` carries the Riesz projector.
 Likewise an element commuting with `u` commutes with `1 - u ^ n`; in particular `u` commutes with
 `1 - u ^ n`, the operator whose kernel consists of the points of period `n` of `u`.
+Since `1 + x` and `1 - x` commute, `1 - x ^ 2` is a unit exactly when both of them are units.
 
 Each member of a pairwise commuting finite family commutes with the family's sum, so it preserves
 the eigenvalue equations of that sum.
@@ -53,6 +54,7 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 ## Main results
 
 * `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
+* `TauCeti.isUnit_one_sub_sq_iff`: `1 - x ^ 2` is a unit iff `1 + x` and `1 - x` are both units.
 * `TauCeti.pairwise_commute_smul_one`: scalar multiples `g i • 1` of the identity commute
   pairwise.
 * `Commute.of_smul_left` cancels a scalar acting injectively and compatibly with multiplication.
@@ -205,6 +207,13 @@ theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r +
     Commute r s := by
   rw [eq_sub_of_add_eq' h]
   exact (Commute.one_right _).sub_right (Commute.refl _)
+
+/-- In any ring, `1 - x ^ 2` is a unit exactly when `1 + x` and `1 - x` are both units. -/
+theorem isUnit_one_sub_sq_iff {A : Type*} [Ring A] {x : A} :
+    IsUnit (1 - x ^ 2) ↔ IsUnit (1 + x) ∧ IsUnit (1 - x) := by
+  have h : Commute (1 + x) (1 - x) :=
+    (Commute.one_right _).sub_right ((Commute.one_left x).add_left (.refl x))
+  rw [← h.isUnit_mul_iff, ← (Commute.one_left x).sq_sub_sq, one_pow]
 
 /-- A square-zero differential commutes with an element satisfying its contracting homotopy
 identity. Thus contraction constructions can derive this compatibility rather than requiring

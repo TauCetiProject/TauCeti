@@ -27,6 +27,9 @@ of one end of a slab back to the other end through the transition diffeomorphism
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.preimage_flowDiffeomorph_unstableSet`,
+  `TauCeti.IsAdaptedPseudoGradient.preimage_flowDiffeomorph_stableSet`: the time maps of the flow
+  preserve the unstable and stable manifolds.
 * `TauCeti.IsAdaptedPseudoGradient.mpullback`: the pullback of an adapted pseudo-gradient along a
   diffeomorphism is adapted to the pulled-back function.
 * `TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_criticalPointsEquivOfComp`: the bijection of
@@ -103,6 +106,26 @@ theorem manifoldMorseIndex_criticalPointsEquivOfComp (hX' : IsAdaptedPseudoGradi
   TauCeti.manifoldMorseIndex_criticalPointsEquivOfComp hf x
     ((hX'.contMDiffAt_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
       (criticalPointsEquivOfComp hf x).property)).of_le (by simp))
+
+section Flow
+
+variable [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] (hX : IsAdaptedPseudoGradient f X)
+
+/-- The time-`t` diffeomorphism of the flow preserves the unstable sets. -/
+@[simp]
+theorem preimage_flowDiffeomorph_unstableSet (t : ℝ) (a : M) :
+    hX.flowDiffeomorph t ⁻¹' hX.flow.unstableSet a = hX.flow.unstableSet a := by
+  ext z
+  rw [mem_preimage, flowDiffeomorph_apply, Flow.apply_mem_unstableSet_iff]
+
+/-- The time-`t` diffeomorphism of the flow preserves the stable sets. -/
+@[simp]
+theorem preimage_flowDiffeomorph_stableSet (t : ℝ) (b : M) :
+    hX.flowDiffeomorph t ⁻¹' hX.flow.stableSet b = hX.flow.stableSet b := by
+  ext z
+  rw [mem_preimage, flowDiffeomorph_apply, Flow.apply_mem_stableSet_iff]
+
+end Flow
 
 variable [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] [CompactSpace M'] [T2Space M']
   (hX : IsAdaptedPseudoGradient f X) (hX' : IsAdaptedPseudoGradient f' X')
