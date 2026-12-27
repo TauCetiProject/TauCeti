@@ -75,8 +75,9 @@ variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {h : ℕ} [NeZ
 
 /-! ### The superlevel lattices of `φ_M` -/
 
-/-- The lattice of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`. Its leading indices are the `a` with
-`n ≤ φ_M a`. -/
+/-- The `O`-submodule of the `x ∈ M` with `ϖ^(-n) Φ(x) ∈ M`. If `v ϖ = 1`, `A(M)` is bounded below
+and `M` is stable under `Φ`, then its leading indices are the `a` with `n ≤ φ_M a`
+(`TauCeti.ADLV.leadingIndices_superlevel`). -/
 def superlevel (hσ : ∀ c, v (σ c) = v c) (m : ℕ) (ϖ : K)
     (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (n : ℕ) :
     Submodule (AddValuation.toValuation v).integer (Fin h → K) where

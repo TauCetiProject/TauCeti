@@ -182,10 +182,6 @@ variable (hF : E.IsChartFamily v σ ϖ x J F) (hσ : ∀ c, v (σ c) = v c) (hϖ
   (hmh : m.Coprime h) (hx : ∀ p, 0 ≤ v (x p))
 include hF hσ hϖ hmh hx
 
-private theorem fg_chartLattice (hJ : E.chartDepth ≤ J) : (E.chartLattice v σ ϖ x).FG :=
-  hF.span_image_residueBasis_eq hJ hσ hϖ hmh hx ▸
-    fg_span ((finite_residueBasis E.isNormalizedSemiModule.add_h_mem).image F)
-
 /-- The vectors `ϖ^(-φ a) Φ(F a)` lie in the lattice of the chart family `F`. -/
 private theorem divided_mem (hJ : E.chartDepth ≤ J) (ha : a ∈ E.A) :
     E.divided σ ϖ F a ∈ E.chartLattice v σ ϖ x :=
@@ -211,7 +207,8 @@ private theorem span_divided_eq (hJ : E.chartDepth ≤ J) :
   · rw [leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ t), divided,
       leadingIndex_inv_pow_smul_superbasicFrobenius hσ hϖ,
       hF.leadingIndex_eq (E.chartDepth_pos.trans_le hJ).ne' hσ hϖ hmh hx _ hbA,
-      height_eq_of_φ_eq (φ_add_mul_eq hmh hb le_rfl), ← WithTop.coe_add, ← WithTop.coe_add]
+      height_eq_of_φ_eq (φ_add_mul_eq_of_chartShift_le hmh hb le_rfl), ← WithTop.coe_add,
+      ← WithTop.coe_add]
     congr 1
     ring
 
@@ -229,7 +226,7 @@ private theorem exists_smul_eq (hJ : E.chartDepth + h ≤ J) (ha : a ∈ E.A) {z
       (hw : w ∈ leadingIndexSubmodule v h (c + J)) :
       ∃ w' ∈ E.chartLattice v σ ϖ x, ϖ • w' = w :=
     ⟨ϖ⁻¹ • w, leadingIndexSubmodule_chartTop_le_chartLattice hσ hϖ hmh hx <|
-      leadingIndexSubmodule_add_le le_rfl hc <| smul_mem_leadingIndexSubmodule (k := -1)
+      leadingIndexSubmodule_add_le_chartTop le_rfl hc <| smul_mem_leadingIndexSubmodule (k := -1)
         (by simp [v.map_inv, hϖ]) (by omega) hw, smul_inv_smul₀ hϖ0 w⟩
   have hc : a + m - E.height a * h ∈ E.A :=
     (add_sub_mul_mem_iff_le_semiModuleJump E.h_pos hA.bddBelow hA.add_h_mem
@@ -254,7 +251,7 @@ private theorem span_range_eq (hs : E.IsSuccessor s) :
     span (AddValuation.toValuation v).integer (Set.range fun l => F (seq l 0)) =
       E.chartLattice v σ ϖ x := by
   have hJ' : E.chartDepth ≤ J := by omega
-  refine span_range_eq_of_forall_successor hϖ hseq hss (fg_chartLattice hF hσ hϖ hmh hx hJ')
+  refine span_range_eq_of_forall_successor hϖ hseq hss (fg_chartLattice hσ hϖ hmh hx)
     (hF.span_image_eq hJ' hσ hϖ hmh hx) fun a ha => ?_
   obtain ⟨⟨w, hw, hwz⟩, -⟩ := exists_smul_eq hσ hϖ hmh hx hJ ha (hF.relation_add_h ha)
   refine ⟨F a + w, add_mem (hF.mem_chartLattice hJ' ha) hw, ?_⟩
@@ -275,7 +272,7 @@ private theorem span_range_divided_eq (hs : E.IsSuccessor s) :
   have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
   have hh := NeZero.pos h
   have hJ' : E.chartDepth ≤ J := by omega
-  refine span_range_eq_of_forall_successor hϖ hseq hss (fg_chartLattice hF hσ hϖ hmh hx hJ')
+  refine span_range_eq_of_forall_successor hϖ hseq hss (fg_chartLattice hσ hϖ hmh hx)
     (span_divided_eq hF hσ hϖ hmh hx hJ') fun a ha => ?_
   obtain ⟨-, w, hw, hwz⟩ := exists_smul_eq hσ hϖ hmh hx hJ ha (hF.relation_add_h ha)
   have hhs : E.height (s a) = E.height a + 1 :=
