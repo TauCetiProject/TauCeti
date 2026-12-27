@@ -316,30 +316,16 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A' x) :
     mfderiv (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g) x v ∈
       horizontalDistribution A (holonomyComparison A A' x₀ x₀' g x) := by
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P' x)
-    BoundarylessManifold.isInteriorPoint (mfderiv (IB.prod IG) IB (proj G P') x v) 0
-  rw [Manifold.curveVelocity_apply] at hvel
-  have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
-  have hx' : proj G P' x = γ 0 := hγ0.symm
-  set L := horizontalLift A' γ 0 x
-  have hL0 : L 0 = x := horizontalLift_self _ _ _ _
-  -- The velocity of `L` at `0` is `v`, and `Φ ∘ L` is the `A`-horizontal lift through `Φ x`.
-  have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
-    hA'.mfderiv_horizontalLift_self_apply_one hγ2 hx' hv hvel
-  have hΦL : holonomyComparison A A' x₀ x₀' g ∘ L =
+  have hd := (contMDiff_holonomyComparison hA hA' hx hhol x).mdifferentiableAt (by simp)
+  obtain ⟨γ, -, hγ, hvel⟩ := hA'.exists_contMDiff_curveVelocity_comp_horizontalLift_eq
+    BoundarylessManifold.isInteriorPoint hv hd 0
+  have hΦL : holonomyComparison A A' x₀ x₀' g ∘ horizontalLift A' γ 0 x =
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g x) :=
-    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol hγ2 t
-  have hΦd : MDifferentiableAt (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g)
-      (L 0) :=
-    (contMDiff_holonomyComparison hA hA' hx hhol (L 0)).mdifferentiableAt (by simp)
-  have hchain := mfderiv_comp_apply 0 hΦd (mdifferentiable_horizontalLift A' γ 0 x 0) 1
-  rw [hΦL, hLv, hL0] at hchain
+    funext fun t ↦ holonomyComparison_horizontalLift hA hA' hx hhol (hγ.of_le (by norm_cast)) t
   have hmem := (isHorizontalMap_horizontalLift A γ 0
     (holonomyComparison A A' x₀ x₀' g x)).mfderiv_mem 0 1
-  -- Tangent spaces at all points are the model space, so the velocity of the lift at its starting
-  -- point `Φ x` is a vector at `Φ x`.
   rw [horizontalLift_self] at hmem
-  rw [← hchain]
+  rw [← hvel, hΦL, Manifold.curveVelocity_apply]
   exact hmem
 
 omit hhol in

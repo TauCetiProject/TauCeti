@@ -311,27 +311,11 @@ theorem mfderiv_horizontalExtension_apply_eq_zero
     mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) x v = 0 := by
   by_cases hd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) x
   case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd]; rfl
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P x)
-    hx (mfderiv (IB.prod IG) IB (proj G P) x v) 0
-  rw [Manifold.curveVelocity_apply] at hvel
-  have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
-  set L := horizontalLift A γ 0 x
-  have hLd := mdifferentiable_horizontalLift A γ 0 x
-  have hL0 : L 0 = x := horizontalLift_self _ _ _ _
-  -- The velocity of `L` at `0` is `v`, the horizontal vector over `dπ v`.
-  have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
-    hA.mfderiv_horizontalLift_self_apply_one hγ2 hγ0.symm hv hvel
-  -- Along `L` the horizontal extension is constant.
-  have hconst : horizontalExtension A x₀ c ∘ L = fun _ ↦ horizontalExtension A x₀ c x :=
-    funext fun t ↦ horizontalExtension_horizontalLift hA hc hγ2 t
-  have hsd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0) :=
-    hL0.symm ▸ hd
-  have hchain : mfderiv 𝓘(ℝ, ℝ) IF (horizontalExtension A x₀ c ∘ L) 0 1 =
-      mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0)
-        (mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1) :=
-    mfderiv_comp_apply 0 hsd (hLd 0) 1
-  rw [hconst, mfderiv_const, hLv, hL0] at hchain
-  exact hchain.symm
+  obtain ⟨γ, -, hγ, hvel⟩ := hA.exists_contMDiff_curveVelocity_comp_horizontalLift_eq hx hv hd 0
+  have hconst : horizontalExtension A x₀ c ∘ horizontalLift A γ 0 x =
+      fun _ ↦ horizontalExtension A x₀ c x :=
+    funext fun t ↦ horizontalExtension_horizontalLift hA hc (hγ.of_le (by norm_cast)) t
+  rw [← hvel, hconst, Manifold.curveVelocity_const]
 
 end IsConnectionForm
 

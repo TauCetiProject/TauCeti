@@ -95,6 +95,9 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
   vector at `p` is the initial velocity of the horizontal lift through `p` of any `C²` path starting
   at the projection of `p` with the projected velocity.
+* `IsConnectionForm.exists_contMDiff_curveVelocity_comp_horizontalLift_eq`, in the namespace
+  `TauCeti.PrincipalBundle`: over an interior base point the derivative of a map differentiable at
+  `p` on a horizontal vector is the velocity of the map along a lift through `p`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`:
   the horizontal lift from a differentiable lift `σ` with `C¹` coefficient `-A (σ')`, by right
   evolution.
@@ -617,6 +620,30 @@ theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
     exact h
   exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
     ((hchain.trans (by rw [hL0])).symm.trans hγv)
+
+/-- For a principal connection with complete group model, let `v` be horizontal over an interior
+point of the base and let `f` be differentiable at its foot point. A smooth base path through
+the projection at time `s` realizes `df(v)` as the velocity of `f` along its horizontal lift. -/
+theorem exists_contMDiff_curveVelocity_comp_horizontalLift_eq (hA : IsConnectionForm A)
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {f : ManifoldTotalSpace G P → M}
+    (hp₀ : IB.IsInteriorPoint (proj G P p₀)) {v : TangentSpace (IB.prod IG) p₀}
+    (hv : v ∈ horizontalDistribution A p₀) (hf : MDifferentiableAt (IB.prod IG) IM f p₀) (s : ℝ) :
+    ∃ γ : ℝ → B, γ s = proj G P p₀ ∧ ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧
+      Manifold.curveVelocity IM (f ∘ horizontalLift A γ s p₀) s =
+        mfderiv (IB.prod IG) IM f p₀ v := by
+  obtain ⟨γ, hγs, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P p₀)
+    hp₀ (mfderiv (IB.prod IG) IB (proj G P) p₀ v) s
+  refine ⟨γ, hγs, hγ, ?_⟩
+  rw [Manifold.curveVelocity_apply] at hvel
+  have hL : Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) s = v := by
+    rw [Manifold.curveVelocity_apply]
+    exact hA.mfderiv_horizontalLift_self_apply_one (hγ.of_le (by norm_cast)) hγs.symm hv hvel
+  have hfd : MDifferentiableAt (IB.prod IG) IM f (horizontalLift A γ s p₀ s) := by
+    rwa [horizontalLift_self]
+  rw [Manifold.curveVelocity_map hfd (mdifferentiable_horizontalLift A γ s p₀ s),
+    hL, horizontalLift_self]
 
 /-- For a principal connection with complete group model, the horizontal lift of a `C²` path `γ`
 through a point over `γ s` at time `s` has velocity projecting to that of `γ`. -/
