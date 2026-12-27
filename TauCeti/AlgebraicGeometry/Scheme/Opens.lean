@@ -64,6 +64,7 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq`: global sections are determined by
   their restrictions to the affine opens, and
   `AlgebraicGeometry.Scheme.presheaf_map_homOfLE_comp` composes restriction homomorphisms.
+* `AlgebraicGeometry.Scheme.sheaf_map_apply`: restriction in `X.sheaf` is that in `X.presheaf`.
 * `AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen`: a section restricts to a unit on any
   open contained in its basic open.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
@@ -925,6 +926,10 @@ theorem Scheme.Opens.inf_preimage_eq_ι_image (U : X.Opens) (f : X ⟶ Y) (V : Y
     U ⊓ f ⁻¹ᵁ V = U.ι ''ᵁ (U.ι ≫ f) ⁻¹ᵁ V := by
   rw [Scheme.Hom.comp_preimage, Scheme.Hom.image_preimage_eq_opensRange_inf,
     Scheme.Opens.opensRange_ι]
+
+/-- Restriction in the structure sheaf is restriction in the structure presheaf. -/
+theorem Scheme.sheaf_map_apply {U V : X.Opens} (i : V ⟶ U) (a : Γ(X, U)) :
+    X.sheaf.obj.map i.op a = X.presheaf.map i.op a := rfl
 
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
