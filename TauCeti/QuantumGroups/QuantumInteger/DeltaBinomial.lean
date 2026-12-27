@@ -14,14 +14,14 @@ import Mathlib.Tactic.Ring
 # Quantum binomials in the loop parameter
 
 Following B. Elias, *Light ladders and clasp conjectures*, Definition 2.3 and Remark 2.4,
-`TauCeti.deltaBinomial m k` is the symmetric quantum binomial in the variable `δ = v + v⁻¹`.
+`Int.deltaBinomial m k` is the symmetric quantum binomial in the variable `δ = v + v⁻¹`.
 The upper argument can be negative, as occurs in the square switch relation for webs.
 Polynomial coefficients allow specialization even when a quantum factorial vanishes.
 
-* `TauCeti.existsUnique_deltaBinomial` characterizes the polynomial by clearing the factorial.
-* `TauCeti.eval₂_deltaBinomial` identifies its Laurent expansion with
+* `Int.existsUnique_deltaBinomial` characterizes the polynomial by clearing the factorial.
+* `Int.eval₂_deltaBinomial` identifies its Laurent expansion with
   `TauCeti.signedLaurentQuantumBinomial`.
-* `TauCeti.deltaBinomial_add_two` gives a Pascal recursion entirely in the loop parameter.
+* `Int.deltaBinomial_add_two` gives a Pascal recursion entirely in the loop parameter.
 -/
 
 public section
@@ -30,7 +30,9 @@ noncomputable section
 
 open Finset LaurentPolynomial Polynomial.Chebyshev
 
-namespace TauCeti
+open TauCeti
+
+namespace Int
 
 local notation "φ" => Polynomial.eval₂RingHom (C : ℤ →+* ℤ[T;T⁻¹]) (T 1 + T (-1))
 
@@ -71,6 +73,11 @@ def deltaBinomial (m k : ℤ) : Polynomial ℤ :=
   if k < 0 then 0 else
     (∏ i ∈ range k.toNat, S ℤ (m - 1 - i)) /ₘ (∏ i ∈ range k.toNat, S ℤ (i : ℤ))
 
+/-- The conditional monic quotient formula for arbitrary integer indices. -/
+theorem deltaBinomial_def (m k : ℤ) :
+    deltaBinomial m k = if k < 0 then 0 else
+      (∏ i ∈ range k.toNat, S ℤ (m - 1 - i)) /ₘ (∏ i ∈ range k.toNat, S ℤ (i : ℤ)) := (rfl)
+
 @[simp]
 theorem deltaBinomial_of_neg (m : ℤ) {k : ℤ} (hk : k < 0) : deltaBinomial m k = 0 :=
   ite_eq_left hk
@@ -82,7 +89,7 @@ theorem deltaBinomial_mul_prod (m : ℤ) (k : ℕ) :
   obtain ⟨p, hp, _⟩ := existsUnique_deltaBinomial m k
   have hm := Polynomial.monic_prod_of_monic (range k) (fun i ↦ S ℤ (i : ℤ))
     fun i _ ↦ monic_S_natCast ℤ i
-  rw [deltaBinomial, ite_eq_right (Int.natCast_nonneg k).not_gt, Int.toNat_natCast, ← hp,
+  rw [deltaBinomial_def, ite_eq_right (Int.natCast_nonneg k).not_gt, Int.toNat_natCast, ← hp,
     mul_comm p, Polynomial.mul_divByMonic_cancel_left _ hm, mul_comm]
 
 /-- Substitution of `v + v⁻¹` recovers the signed Laurent quantum binomial. -/
@@ -94,7 +101,7 @@ theorem eval₂_deltaBinomial (m : ℤ) (k : ℕ) :
 
 /-- At a unit of any ring, the loop polynomial specializes to the signed Gaussian
 without requiring the specialized factorial to be regular. -/
-theorem eval₂_deltaBinomial_add_inv {R : Type*} [Ring R] (q : Rˣ) (m : ℤ) (k : ℕ) :
+theorem _root_.Units.eval₂_deltaBinomial_add_inv {R : Type*} [Ring R] (q : Rˣ) (m : ℤ) (k : ℕ) :
     Polynomial.eval₂ (Int.castRingHom R) (q + ↑q⁻¹) (deltaBinomial m k) =
       laurentEval q (signedLaurentQuantumBinomial m k) := by
   rw [← eval₂_deltaBinomial, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
@@ -213,4 +220,4 @@ example : deltaBinomial 4 2 = X ^ 4 - 3 * X ^ 2 + 2 := by
   rw [e]
   ring
 
-end TauCeti
+end Int
