@@ -143,13 +143,6 @@ private theorem lieMatrixY_mul_cgMatrix (d₁ d₂ d : ℕ) :
 
 /-! ### The intertwining property in matrix form -/
 
-private theorem repMatrix_torusExp (d : ℕ) (θ : ℝ) :
-    repMatrix d (torusExp θ) =
-      Matrix.diagonal fun i : Fin (d + 1) ↦
-        Complex.exp (2 * magneticWeight d i * θ * Complex.I) := by
-  ext i k
-  rw [repMatrix_apply, matrixElement_torusExp, Matrix.diagonal_apply]
-
 private theorem intertwines_torusExp (d₁ d₂ d : ℕ) (θ : ℝ) :
     (repMatrix d₁ (torusExp θ) ⊗ₖ repMatrix d₂ (torusExp θ)) * cgMatrix d₁ d₂ d =
       cgMatrix d₁ d₂ d * repMatrix d (torusExp θ) := by

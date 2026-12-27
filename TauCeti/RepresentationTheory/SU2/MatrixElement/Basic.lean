@@ -41,7 +41,8 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
 * `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
   `D(gh) = D(g) D(h)`.
-* `TauCeti.SU2.matrixElement_inv`: unitarity, `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
+* `TauCeti.SU2.matrixElement_inv`, `TauCeti.SU2.repMatrix_inv`: unitarity,
+  `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
 * `TauCeti.SU2.sum_conj_matrixElement_mul_matrixElement`,
   `TauCeti.SU2.sum_matrixElement_mul_conj_matrixElement`: the columns and the rows of `D(g)` are
   orthonormal.
@@ -64,7 +65,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 public section
 
 open MvPolynomial Finset
-open scoped InnerProductSpace Nat ComplexConjugate Real
+open scoped InnerProductSpace Nat ComplexConjugate Real Matrix
 
 namespace TauCeti
 
@@ -275,6 +276,13 @@ theorem matrixElement_inv (i j : Fin (d + 1)) (g : SU2) :
   rw [matrixElement_def, (isUnitary_unitaryModel d).inner_map_right, inv_inv, matrixElement_def,
     inner_conj_symm]
 
+/-- **Unitarity in matrix form**: `D(g⁻¹) = D(g)ᴴ`. -/
+@[simp]
+theorem repMatrix_inv (g : SU2) : repMatrix d g⁻¹ = (repMatrix d g)ᴴ := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_inv, Matrix.conjTranspose_apply, repMatrix_apply,
+    Complex.star_def]
+
 /-- The columns of `D(g)` are orthonormal. -/
 theorem sum_conj_matrixElement_mul_matrixElement (i j : Fin (d + 1)) (g : SU2) :
     ∑ k, conj (matrixElement d k i g) * matrixElement d k j g = if i = j then 1 else 0 := by
@@ -297,6 +305,15 @@ theorem matrixElement_torusExp (i j : Fin (d + 1)) (θ : ℝ) :
   · subst h
     simp
   · simp [h]
+
+/-- The torus acts diagonally in matrix form: `D(diag(e^{iθ}, e^{-iθ}))` is the diagonal matrix
+with entries `e^{2imθ}`. -/
+theorem repMatrix_torusExp (θ : ℝ) :
+    repMatrix d (torusExp θ) =
+      Matrix.diagonal fun i : Fin (d + 1) ↦
+        Complex.exp (2 * magneticWeight d i * θ * Complex.I) := by
+  ext i k
+  rw [repMatrix_apply, matrixElement_torusExp, Matrix.diagonal_apply]
 
 /-- **The centre**: `torusExp π = -1` acts by `(-1)^d`. -/
 theorem matrixElement_torusExp_pi_mul (i j : Fin (d + 1)) (g : SU2) :
