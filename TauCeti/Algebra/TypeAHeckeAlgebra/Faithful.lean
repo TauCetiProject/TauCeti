@@ -107,7 +107,7 @@ theorem linearIndependent_laurentRepresentation_Tw :
     LinearIndependent (LaurentRing R (Fin n))
       (laurentRepresentation R q n ∘ Tw q (permCoxeterSystem n)) := by
   cases subsingleton_or_nontrivial R with
-  | inl h => exact fun _ _ _ ↦ Subsingleton.elim _ _
+  | inl h => exact linearIndependent_of_subsingleton
   | inr h =>
     choose d hd hmem using exists_isRegular_smul_rename_mem_span_laurentRepresentation
       (n := n) q
