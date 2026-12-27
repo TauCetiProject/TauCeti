@@ -58,7 +58,7 @@ instance isFiniteType_pushforwardStructureAlgebra (f : X ⟶ S) [IsFinite f] :
   inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsFiniteType
 
 /-- The function algebra `f_* 𝒪_X` of a finite morphism `f : X ⟶ S` that is locally of finite
-presentation is of finite presentation (Stacks, Lemma 29.21.4 (0562)). -/
+presentation is of finite presentation (see Stacks, Lemma 10.36.23 (0564) for the affine case). -/
 instance isFinitePresentation_pushforwardStructureAlgebra (f : X ⟶ S) [IsFinite f]
     [LocallyOfFinitePresentation f] : f.pushforwardStructureAlgebra.X.IsFinitePresentation :=
   inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsFinitePresentation

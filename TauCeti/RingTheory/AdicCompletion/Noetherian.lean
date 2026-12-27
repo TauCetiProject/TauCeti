@@ -18,6 +18,7 @@ import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Central
@@ -157,10 +158,8 @@ theorem isHausdorff_iff_forall_associatedPrimes_sup_ne_top (I : Ideal R) (M : Ty
 comaximal with `I`, that is, if `V(I)` meets every irreducible component of the spectrum. -/
 theorem isHausdorff_iff_forall_minimalPrimes_sup_ne_top [IsReduced R] (I : Ideal R) :
     IsHausdorff I R ↔ ∀ P ∈ minimalPrimes R, I ⊔ P ≠ ⊤ := by
-  have hle := Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes R R
-  rw [Module.annihilator_eq_bot.2 inferInstance] at hle
   rw [isHausdorff_iff_forall_associatedPrimes_sup_ne_top,
-    Set.Subset.antisymm (fun _ hP ↦ IsAssociatedPrime.mem_minimalPrimes_of_isReduced hP) hle]
+    Module.associatedPrimes_eq_minimalPrimes_of_isReduced R]
 
 end IsHausdorff
 
@@ -267,16 +266,9 @@ variable {I} in
 `I`-adic closure `⨅ n, J ⊔ I ^ n` of `J`. -/
 theorem comap_map_algebraMap_adicCompletion_le (J : Ideal R) :
     (J.map (algebraMap R (AdicCompletion I R))).comap (algebraMap R (AdicCompletion I R)) ≤
-      ⨅ n : ℕ, J ⊔ I ^ n := by
-  refine le_iInf fun n a ha ↦ ?_
-  -- Project to `R ⧸ I ^ n`, where the extension of `J` becomes the image of `J`.
-  have hle : J.map (algebraMap R (AdicCompletion I R)) ≤
-      (J.map (Quotient.mk (I ^ n))).comap (AdicCompletion.evalₐ I n) :=
-    map_le_iff_le_comap.mpr fun j hj ↦ by
-      simpa [AdicCompletion.algebraMap_apply] using mem_map_of_mem (Quotient.mk (I ^ n)) hj
-  rw [← mk_ker (I := I ^ n), ← comap_map_of_surjective' _ Quotient.mk_surjective, mem_comap]
-  simpa only [mem_comap, AdicCompletion.algebraMap_apply, RingHom.coe_coe, AdicCompletion.evalₐ_of,
-    Algebra.algebraMap_self, RingHom.id_apply] using hle ha
+      ⨅ n : ℕ, J ⊔ I ^ n :=
+  le_iInf fun n _ ha ↦
+    (AdicCompletion.algebraMap_mem_map_iff ⟨n, le_sup_right⟩).mp (Ideal.map_mono le_sup_left ha)
 
 variable {I} in
 /-- **Noetherianity from closed ideals.** If `I` is finitely generated, `R ⧸ I` is noetherian and

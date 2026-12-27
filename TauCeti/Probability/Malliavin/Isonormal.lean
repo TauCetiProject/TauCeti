@@ -22,7 +22,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
