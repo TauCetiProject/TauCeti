@@ -52,6 +52,10 @@ noncomputable def cyclotomicArtinCharEquiv :
         (E.mem_intermediateFieldEquivSubgroupChar_iff_ker_le (N := N) (R := R))).symm
   map_mul' χ ψ := by
     apply Subtype.ext
+    -- The composite first precomposes with the Artin map, then extends by zero via
+    -- the inverse unit-character equivalence. Only the latter map needs multiplicativity.
+    change MulChar.mulEquivToUnitHom.symm ((χ * ψ).comp (E.cyclotomicArtin N)) = _
+    rw [MonoidHom.mul_comp]
     exact map_mul MulChar.mulEquivToUnitHom.symm (χ.comp (E.cyclotomicArtin N))
       (ψ.comp (E.cyclotomicArtin N))
 
@@ -66,8 +70,7 @@ noncomputable def cyclotomicArtinCharEquiv :
     (E.cyclotomicArtinCharEquiv N R).symm χ (E.cyclotomicArtin N a) = χ.val.toUnitHom a := by
   obtain ⟨ψ, rfl⟩ := (E.cyclotomicArtinCharEquiv N R).surjective χ
   rw [MulEquiv.symm_apply_apply, coe_cyclotomicArtinCharEquiv_apply,
-    MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply]
-  rfl
+    MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply, MonoidHom.comp_apply]
 
 /-- At arguments coprime to the level, passage to the primitive character preserves
 evaluation on the Artin image. At primes away from the level this is the Frobenius value. -/
