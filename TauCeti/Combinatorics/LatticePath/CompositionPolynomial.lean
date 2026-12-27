@@ -122,8 +122,8 @@ theorem apply_last_eq_of_mem_signedUnitPaths {Γ : Fin (n + 1) → ℤ} (hΓ : �
 `x` to the number of up steps, sum to `(1 + x) ^ n`. -/
 theorem sum_signedUnitPaths_pow_upStepCount {R : Type*} [CommSemiring R] (x : R) (n : ℕ) :
     ∑ Γ ∈ signedUnitPaths n, x ^ upStepCount Γ = (1 + x) ^ n := by
-  simp only [sum_signedUnitPaths, upStepCount_partialSum, Int.sum_units_pow_card_filter_eq_one,
-    Fintype.card_fin]
+  simp only [sum_signedUnitPaths, upStepCount_partialSum,
+    Int.sum_units_pow_card_filter_eq_one_add_pow, Fintype.card_fin]
 
 end TauCeti
 
@@ -155,11 +155,16 @@ theorem mem_properSuffixSums_iff_exists_sum_drop {α : Composition n} {j : Fin (
     rw [← drop_blocks, blocks_sum]
   have hmem : j ∈ α.properSuffixSums ↔
       (j.rev : ℕ) ∈ ((α.boundaries.map Fin.valEmbedding).erase 0).erase n := by
-    rw [mem_properSuffixSums, mem_erase, mem_erase]
-    change _ ↔ (j.rev : ℕ) ≠ (Fin.last n : ℕ) ∧ (j.rev : ℕ) ≠ ((0 : Fin (n + 1)) : ℕ) ∧
-      Fin.valEmbedding j.rev ∈ α.boundaries.map Fin.valEmbedding
-    rw [mem_map']
-    simp only [ne_eq, ← Fin.ext_iff, Fin.rev_eq_iff, Fin.rev_last, Fin.rev_zero]
+    have hmap : (j.rev : ℕ) ∈ α.boundaries.map Fin.valEmbedding ↔ j.rev ∈ α.boundaries := by
+      simpa only [Fin.valEmbedding_apply] using
+        (mem_map' Fin.valEmbedding (a := j.rev) (s := α.boundaries))
+    have hlast : (j.rev : ℕ) = n ↔ j = 0 := by
+      simpa only [Fin.val_last, Fin.rev_eq_iff, Fin.rev_last] using
+        (Fin.ext_iff (a := j.rev) (b := Fin.last n)).symm
+    have hzero : (j.rev : ℕ) = 0 ↔ j = Fin.last n := by
+      simpa only [Fin.val_zero, Fin.rev_eq_iff, Fin.rev_zero] using
+        (Fin.ext_iff (a := j.rev) (b := (0 : Fin (n + 1)))).symm
+    simp only [mem_properSuffixSums, mem_erase, hmap, ne_eq, hlast, hzero]
   rw [hmem, erase_boundaries_eq_image_sizeUpTo, mem_image]
   simp only [mem_Icc, hdrop, Fin.val_rev]
   have hj := j.isLt
@@ -206,14 +211,14 @@ theorem properSuffixSums_single (h : 0 < n) : (single n h).properSuffixSums = �
   simp only [mem_erase, mem_insert, mem_singleton, notMem_empty]
   tauto
 
-private theorem map_val_properSuffixSums_cast {m k : ℕ} (α : Composition m) (h : m = k) :
+private theorem map_valEmbedding_properSuffixSums_cast {m k : ℕ} (α : Composition m) (h : m = k) :
     (α.cast h).properSuffixSums.map Fin.valEmbedding =
       α.properSuffixSums.map Fin.valEmbedding := by
   subst k
   rw [cast_rfl]
 
 /-- Prepending a part to a nonempty composition adds its total size to its proper suffix sums. -/
-theorem map_val_properSuffixSums_single_append {a : ℕ} (ha : 0 < a)
+theorem map_valEmbedding_properSuffixSums_single_append {a : ℕ} (ha : 0 < a)
     (β : Composition n) (hn : n ≠ 0) :
     ((single a ha).append β).properSuffixSums.map Fin.valEmbedding =
       insert n (β.properSuffixSums.map Fin.valEmbedding) := by
@@ -221,7 +226,7 @@ theorem map_val_properSuffixSums_single_append {a : ℕ} (ha : 0 < a)
       β.reverse.append (single a ha) := by
     apply Composition.ext
     simp
-  rw [← map_val_properSuffixSums_cast _ (add_comm a n)]
+  rw [← map_valEmbedding_properSuffixSums_cast _ (add_comm a n)]
   simp only [properSuffixSums, map_erase, Fin.valEmbedding_apply, Fin.val_zero, Fin.val_last,
     hreverse, erase_boundaries_append_single β.reverse ha hn]
 
@@ -276,7 +281,7 @@ theorem upsilonPolynomial_eq_sum_psiPolynomial (β : Composition n) :
     β.upsilonPolynomial = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
       (-1) ^ α.length * α.psiPolynomial := by
   simp only [neg_one_pow_mul_eq_neg_one_pow_smul ℤ]
-  exact β.inversion_sum_refinements fun α ↦ by
+  exact β.eq_sum_neg_one_pow_length_smul_of_eq_sum fun α ↦ by
     simpa only [neg_one_pow_mul_eq_neg_one_pow_smul ℤ] using
       psiPolynomial_eq_sum_upsilonPolynomial α
 
@@ -314,8 +319,8 @@ private theorem mem_properSuffixSums_cast_single_append_iff {a : ℕ} (ha : 0 < 
     j ∈ (((single a ha).append β).cast (add_comm a n)).properSuffixSums ↔
       ∃ i : Fin (n + 1), (i ∈ β.properSuffixSums ∨ i = Fin.last n) ∧
         Fin.castLE (by omega) i = j := by
-  rw [← mem_map' Fin.valEmbedding, map_val_properSuffixSums_cast,
-    map_val_properSuffixSums_single_append ha β hn, mem_insert, mem_map]
+  rw [← mem_map' Fin.valEmbedding, map_valEmbedding_properSuffixSums_cast,
+    map_valEmbedding_properSuffixSums_single_append ha β hn, mem_insert, mem_map]
   simp only [Fin.valEmbedding_apply]
   constructor
   · rintro (h | ⟨i, hi, hval⟩)
@@ -383,8 +388,8 @@ theorem psiPolynomial_single_append {a : ℕ} (ha : 0 < a) (β : Composition n) 
     sum_signedUnitPaths, ← (Fin.appendEquiv n a).sum_comp, Fintype.sum_prod_type]
   simp only [Fin.appendEquiv_apply, upStepCount_partialSum, hcard, pow_add,
     properSuffixSums_subset_negativeTimes_append_iff ha β hn]
-  simp_rw [← ite_zero_mul, ← mul_sum, Int.sum_units_pow_card_filter_eq_one, Fintype.card_fin,
-    ← sum_mul, ← sum_filter]
+  simp_rw [← ite_zero_mul, ← mul_sum, Int.sum_units_pow_card_filter_eq_one_add_pow,
+    Fintype.card_fin, ← sum_mul, ← sum_filter]
   rw [show (X - 1 : ℤ[X]) = -1 * (1 + -X) by ring, mul_pow]
   ring
 

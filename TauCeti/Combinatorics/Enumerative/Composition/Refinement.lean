@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Composition
 import Mathlib.Algebra.Module.BigOperators
-import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Sums over composition refinements
@@ -15,8 +14,10 @@ import TauCeti.Algebra.Ring.Parity
 A double sum over successive refinements can be interchanged
 (`Composition.sum_sum_boundaries_superset_comm`).
 
-Summing a function over the refinements `α` of each composition with sign
-`(-1)^ℓ(α)` is an involution (`Composition.inversion_sum_refinements`).
+Möbius inversion recovers a function from its sums over refinements
+(`Composition.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum`).
+Summing with sign `(-1)^ℓ(α)` is an involution
+(`Composition.eq_sum_neg_one_pow_length_smul_of_eq_sum`).
 -/
 
 public section
@@ -37,25 +38,30 @@ theorem sum_sum_boundaries_superset_comm {M : Type*} [AddCommMonoid M] (α : Com
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun h => ⟨h, h.1.trans h.2⟩, And.left⟩
 
+/-- Möbius inversion over composition refinements, with signs given by differences of lengths. -/
+theorem eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
+    {f g : Composition n → M} (β : Composition n)
+    (h : ∀ β, f β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries, g α) :
+    g β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
+      (-1 : ℤ) ^ (α.length - β.length) • f α := by
+  simp_rw [h, Finset.smul_sum]
+  rw [sum_sum_boundaries_superset_comm]
+  simp_rw [← Finset.sum_smul, sum_neg_one_pow_length_sub_length, ite_smul, one_smul, zero_smul]
+  simp
+
 /-- Summing over refinements with sign `(-1)^ℓ(α)` is its own inverse. -/
-theorem inversion_sum_refinements {M : Type*} [AddCommGroup M] {f g : Composition n → M}
-    (β : Composition n) (h : ∀ β, f β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
+theorem eq_sum_neg_one_pow_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
+    {f g : Composition n → M} (β : Composition n)
+    (h : ∀ β, f β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
       (-1 : ℤ) ^ α.length • g α) :
     g β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
       (-1 : ℤ) ^ α.length • f α := by
-  simp_rw [h, Finset.smul_sum]
-  rw [sum_sum_boundaries_superset_comm]
-  -- The two signs combine to the Möbius sign of the interval from `α` to `γ`.
-  have hinner (γ : Composition n) :
-      ∑ α : Composition n with β.boundaries ⊆ α.boundaries ∧ α.boundaries ⊆ γ.boundaries,
-        (-1 : ℤ) ^ α.length • ((-1 : ℤ) ^ γ.length • g γ) =
-      if β = γ then g γ else 0 := by
-    rw [← one_smul ℤ (g γ), ← ite_zero_smul, ← sum_neg_one_pow_length_sub_length_right,
-      Finset.sum_smul]
-    simp only [one_smul]
-    refine Finset.sum_congr rfl fun α hα ↦ ?_
-    have hle := length_le_length_of_boundaries_subset (Finset.mem_filter.1 hα).2.2
-    rw [smul_smul, ← pow_add, TauCeti.neg_one_pow_add_eq_sub hle]
-  simp [Finset.sum_congr rfl fun γ _ ↦ hinner γ]
+  have hinv := β.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum h
+  have hsigned := congrArg ((-1 : ℤ) ^ β.length • ·) hinv
+  rw [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul, Finset.smul_sum] at hsigned
+  rw [hsigned]
+  refine Finset.sum_congr rfl fun α hα ↦ ?_
+  have hle := length_le_length_of_boundaries_subset (Finset.mem_filter.1 hα).2
+  rw [smul_smul, ← pow_add, Nat.add_sub_of_le hle]
 
 end Composition

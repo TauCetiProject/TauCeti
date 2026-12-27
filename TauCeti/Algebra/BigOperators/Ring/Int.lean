@@ -29,7 +29,7 @@ carries signs `±1` whose sum is the parity of its cardinality
 (`Finset.exists_sum_units_eq_card_mod_two`). The same sum is twice the number of terms equal to
 `1` minus the cardinality (`Finset.sum_units_eq_two_mul_card_filter_sub_card`). Weighting each sign
 function by a power of `x` for the number of positive signs gives `(1 + x) ^ Fintype.card ι`
-(`Int.sum_units_pow_card_filter_eq_one`). For a tuple of signs,
+(`Int.sum_units_pow_card_filter_eq_one_add_pow`). For a tuple of signs,
 `Fin.partialSum_last_units` gives its final partial sum in terms of the positive signs.
 
 The natural-number truncation `Int.toNat` of a finite sum of nonnegative integers is the sum of the
@@ -111,7 +111,7 @@ theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤ
 
 /-- The generating function of sign assignments on a finite type, weighted by `x` to the number
 of positive signs, is `(1 + x) ^ Fintype.card ι`. -/
-theorem sum_units_pow_card_filter_eq_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
+theorem sum_units_pow_card_filter_eq_one_add_pow {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommSemiring R] (x : R) :
     ∑ s : ι → ℤˣ, x ^ (Finset.univ.filter fun i ↦ s i = 1).card =
       (1 + x) ^ Fintype.card ι := by

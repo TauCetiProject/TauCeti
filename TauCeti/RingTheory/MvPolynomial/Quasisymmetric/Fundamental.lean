@@ -244,11 +244,7 @@ theorem monomialQuasisymmetric_eq_sum_fundamentalQuasisymmetric {R : Type*} [Com
     monomialQuasisymmetric σ R α =
       ∑ β with α.boundaries ⊆ β.boundaries,
         (-1 : ℤ) ^ (β.length - α.length) • fundamentalQuasisymmetric σ R β := by
-  simp_rw [fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric, Finset.smul_sum]
-  rw [Composition.sum_sum_boundaries_superset_comm]
-  simp_rw [← Finset.sum_smul]
-  rw [sum_eq_single_of_mem α (mem_filter.mpr ⟨mem_univ _, Finset.Subset.rfl⟩) fun γ _ hne => by
-    rw [Composition.sum_neg_one_pow_length_sub_length, ite_eq_right (Ne.symm hne), zero_smul],
-    Composition.sum_neg_one_pow_length_sub_length, ite_eq_left rfl, one_smul]
+  exact α.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum
+    (fundamentalQuasisymmetric_eq_sum_monomialQuasisymmetric σ R)
 
 end TauCeti
