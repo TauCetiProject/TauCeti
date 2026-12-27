@@ -102,7 +102,7 @@ private theorem isWeightedRestricted_slices (f : tateSeries (N + M) A) :
     not_forall] at hb
   obtain ⟨a, ha⟩ := hb
   refine ⟨(a, b), ?_, rfl⟩
-  rw [weightMul_one_weight] at ha
+  rw [coe_coeff_slices, weightMul_one_weight] at ha
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, weightMul_one_weight]
   rwa [← coeff_coeff_finAddAlgEquiv]
 

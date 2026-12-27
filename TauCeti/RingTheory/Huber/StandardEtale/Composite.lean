@@ -69,6 +69,15 @@ noncomputable def tateSeriesHom : tateSeries (P.N + M) A →+* tateSeries M C :=
   (tateSeries.mapRingHom (φ := (P.π : tateSeries P.N A →+* C)) P.continuous_coe_π).comp
     ((tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _) : _ →+* _)
 
+/-- The induced homomorphism first splits the variables into two blocks, then applies
+the presentation map to each coefficient in the second block. -/
+theorem tateSeriesHom_def :
+    P.tateSeriesHom M =
+      (tateSeries.mapRingHom (φ := (P.π : tateSeries P.N A →+* C))
+        (by rw [RingHom.coe_coe]; exact P.continuous_π)).comp
+        ((tateSeries.splitRingEquiv : tateSeries (P.N + M) A ≃+* _) : _ →+* _) :=
+  (rfl)
+
 private theorem tateSeriesHom_apply (f : tateSeries (P.N + M) A) :
     P.tateSeriesHom M f = tateSeries.mapRingHom (φ := (P.π : tateSeries P.N A →+* C))
       P.continuous_coe_π (tateSeries.splitRingEquiv f) :=
@@ -142,7 +151,7 @@ theorem map_tateSeriesHom_tateSeriesPlus :
     (tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M) =
       tateSeriesPlus M C
         ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)) := by
-  rw [tateSeriesHom, ← Subring.map_map, tateSeries.map_splitRingEquiv_tateSeriesPlus]
+  rw [tateSeriesHom_def, ← Subring.map_map, tateSeries.map_splitRingEquiv_tateSeriesPlus]
   exact IsOpenQuotientMap.map_mapRingHom_tateSeriesPlus (φ := (P.π : tateSeries P.N A →+* C))
     P.isOpenQuotientMap_π (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
 
@@ -210,27 +219,9 @@ theorem isIntegral_of_mem_tateSeriesPlus {g : tateSeries M C}
     (hg : g ∈ tateSeriesPlus M C Cplus.plus) :
     IsIntegral ((tateSeriesPlus (P.N + M) A Aplus.plus).map (P.tateSeriesHom M)) g := by
   rw [P.map_tateSeriesHom_tateSeriesPlus M]
-  set S := (tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C)
-  let R := (integralClosure (tateSeriesPlus M C S) (tateSeries M C)).toSubring
-  have hSR : tateSeriesPlus M C S ≤ R := fun x hx ↦
-    isIntegral_algebraMap (R := tateSeriesPlus M C S) (x := ⟨x, hx⟩)
-  -- `R` contains the open subring of the series with coefficients in `S`, so it is closed.
-  have hR : IsClosed (R : Set (tateSeries M C)) :=
-    R.toAddSubgroup.isClosed_of_isOpen (isOpen_integralClosure_toSubring
-      (isOpen_weightedSubring _ P.isOpen_map_π_tateSeriesPlus))
-  let c : C →+* tateSeries M C := algebraMap C (tateSeries M C)
-  let d : S →+* tateSeriesPlus M C S :=
-    c.restrict _ _ fun _ ha ↦ algebraMap_mem_tateSeriesPlus_iff.mpr ha
-  have hC : ∀ a ∈ Cplus.plus,
-      weightedC (fun _ : Fin M ↦ ({1} : Set C)) isWeightFamily_one_weight a ∈ R := fun a ha ↦ by
-    have ha' : IsIntegral S a := (P.mem_plus_iff _).mp ha
-    have hc : IsIntegral (tateSeriesPlus M C S) (c a) := ha'.map_of_comp_eq d c (by ext; rfl)
-    rw [Subalgebra.mem_toSubring, mem_integralClosure_iff]
-    simpa only [c, algebraMap_weightedRestrictedSubring] using hc
-  refine Cplus.weighted_plus_le isWeightFamily_one_weight hR hC
-    (fun _ _ ht ↦ hSR (weightedC_mul_weightedX_mem_weightedSubring ht)) ?_
-  rw [Pair.weighted_plus_one_weight]
-  exact hg
+  refine Cplus.isIntegral_of_mem_weighted_plus isWeightFamily_one_weight
+    P.isOpen_map_π_tateSeriesPlus (fun a ha ↦ (P.mem_plus_iff a).mp ha) ?_
+  rwa [Pair.weighted_plus_one_weight]
 
 /-- The induced morphism of Huber pairs is a quotient mapping. -/
 theorem isQuotientMapping_tateSeriesPairHom : (P.tateSeriesPairHom M).IsQuotientMapping := by
