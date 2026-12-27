@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
+import TauCeti.LinearAlgebra.Basis.MaxSupport
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
@@ -22,10 +23,10 @@ with one simple root `αᵢ`, `λ` a weight with `⟨λ, hᵢ⟩ = n ≥ 0`, and
 * `Kᵢ b_j = vᵢ^(n - 2j) b_j`, and `K_y`, `[Kᵢ; 0 choose m]` and `[K_y; c choose m]` act on `b_j`
   by the scalars for the weight `λ - j αᵢ`.
 
-It follows that a submodule of `R ⊗_A V_A(λ)` which contains `b_0` is everything, and that
-`k ⊗_A V_A(λ)` is simple for a field `k` over `A` in which no `[n choose j]_(vᵢ)` with `j ≤ n`
-vanishes (`TauCeti.QuantizedEnvelopingAlgebra.isSimpleModule_baseChange_weylLattice_of_ne_zero`), as
-is the case when `vᵢ²` is a primitive `l`-th root of unity in `k` with `n < l`
+Since `b_0 = 1 ⊗ v_λ` generates `R ⊗_A V_A(λ)`, it follows that `k ⊗_A V_A(λ)` is simple for a field
+`k` over `A` in which no `[n choose j]_(vᵢ)` with `j ≤ n` vanishes
+(`TauCeti.QuantizedEnvelopingAlgebra.isSimpleModule_baseChange_weylLattice_of_ne_zero`), as is the
+case when `vᵢ²` is a primitive `l`-th root of unity in `k` with `n < l`
 (`TauCeti.QuantizedEnvelopingAlgebra.isSimpleModule_baseChange_weylLattice_of_lt`).
 
 ## References
@@ -51,18 +52,29 @@ attribute [local instance low] CentralBaseChange.module
 
 local notation "v" => laurentParameter K
 
-omit [Subsingleton ι] [FaithfulSMul ℤ[T;T⁻¹] K] in
-/-- An identity `x w = a w'` in the lattice gives `(1 ⊗ x) (1 ⊗ w) = a (1 ⊗ w')`. -/
-private theorem one_tmul_smul_one_tmul_eq {x : integralForm D K} {w w' : weylLattice D K lam}
-    {a : ℤ[T;T⁻¹]} (h : x • w = a • w') :
-    ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] w) =
-      algebraMap ℤ[T;T⁻¹] R a • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] w') := by
-  rw [CentralBaseChange.tmul_smul_tmul, one_mul, h, TensorProduct.tmul_smul, algebraMap_smul]
+/-- An identity `x Fᵢ^(j) v_λ = a Fᵢ^(l) v_λ` in `V(λ)` over `K` gives `(1 ⊗ x) b_j = a b_l`. -/
+private theorem one_tmul_smul_basis_eq {x : integralForm D K} {j l : Fin (n + 1)} {a : ℤ[T;T⁻¹]}
+    (h : (x : QuantizedEnvelopingAlgebra D v) •
+        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam =
+      algebraMap ℤ[T;T⁻¹] K a •
+        quantumDividedPower (v ^ D.symmetrizer i) (f D v i) l • highestVector D v lam) :
+    ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) • baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j =
+      algebraMap ℤ[T;T⁻¹] R a • baseChangeWeylLatticeBasisOfSubsingleton R i hn l := by
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul,
+    baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul, CentralBaseChange.tmul_smul_tmul, one_mul,
+    algebraMap_smul, ← TensorProduct.tmul_smul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
+    coe_weylLatticeModuleBasisOfSubsingleton_apply, coe_weylLatticeModuleBasisOfSubsingleton_apply,
+    h, algebraMap_smul]
 
-omit [Subsingleton ι] [FaithfulSMul ℤ[T;T⁻¹] K] in
-private theorem one_tmul_smul_one_tmul_eq_zero {x : integralForm D K} {w : weylLattice D K lam}
-    (h : x • w = 0) : ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] w) = 0 := by
-  rw [CentralBaseChange.tmul_smul_tmul, h, TensorProduct.tmul_zero]
+/-- If `x Fᵢ^(j) v_λ = 0` in `V(λ)` over `K`, then `(1 ⊗ x) b_j = 0`. -/
+private theorem one_tmul_smul_basis_eq_zero {x : integralForm D K} {j : Fin (n + 1)}
+    (h : (x : QuantizedEnvelopingAlgebra D v) •
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam = 0) :
+    ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x) • baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j = 0 := by
+  rw [one_tmul_smul_basis_eq hn R (l := j) (a := 0) (by rw [h, map_zero, zero_smul]), map_zero,
+    zero_smul]
 
 /-- `Fᵢ^(r) b_j = [j + r choose r]_(vᵢ) b_(j + r)` for `j + r ≤ n`. -/
 theorem one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasis {j r : ℕ} (h : j + r ≤ n) :
@@ -71,16 +83,11 @@ theorem one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasis {j r : �
       baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn ⟨j, by omega⟩ =
       algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (j + r) r) •
         baseChangeWeylLatticeBasisOfSubsingleton R i hn ⟨j + r, by omega⟩ := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul,
-    baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
-  refine one_tmul_smul_one_tmul_eq R (Subtype.ext ?_)
-  rw [Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
-    coe_weylLatticeModuleBasisOfSubsingleton_apply, coe_weylLatticeModuleBasisOfSubsingleton_apply,
-    ← algebraMap_smul K, algebraMap_laurentQuantumBinomialAt, smul_smul, ← smul_assoc]
-  have key := quantumDividedPower_mul_quantumDividedPower (f D v i) (quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) (r + j))
-  rw [add_comm r j] at key
-  exact congrArg (· • _) key
+  refine one_tmul_smul_basis_eq hn R ?_
+  rw [algebraMap_laurentQuantumBinomialAt, smul_smul, quantumDividedPower_mul_quantumDividedPower _
+    (quantumFactorial_ne_zero
+      ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _),
+    add_comm r j, smul_assoc]
 
 /-- `Fᵢ^(r) b_j = 0` for `n < j + r`. -/
 theorem one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasis_of_lt {j : Fin (n + 1)}
@@ -88,16 +95,14 @@ theorem one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasis_of_lt {j 
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i r⟩ :
         integralForm D K)) •
       baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j = 0 := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
-  refine one_tmul_smul_one_tmul_eq_zero R (Subtype.ext ?_)
-  have hv := (isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)
+  refine one_tmul_smul_basis_eq_zero hn R ?_
   have h0 := congrArg Subtype.val (quantumDividedPower_f_smul_weylLatticeHighestVector_eq_zero
     (D := D) (K := K) (lam := lam) (i := i) (n := r + j) (by omega))
-  rw [Submodule.coe_smul, Subalgebra.smul_def, coe_weylLatticeHighestVector] at h0
-  rw [Submodule.coe_smul, Subalgebra.smul_def, coe_weylLatticeModuleBasisOfSubsingleton_apply,
-    smul_smul,
-    quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hv _),
-    smul_assoc, h0, ZeroMemClass.coe_zero, smul_zero]
+  rw [Submodule.coe_smul, Subalgebra.smul_def, coe_weylLatticeHighestVector,
+    ZeroMemClass.coe_zero] at h0
+  rw [smul_smul, quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero
+    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _),
+    smul_assoc, h0, smul_zero]
 
 /-- `Eᵢ^(r) b_j = [n - j + r choose r]_(vᵢ) b_(j - r)` for `r ≤ j`. -/
 theorem one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis {j : Fin (n + 1)} {r : ℕ}
@@ -107,20 +112,14 @@ theorem one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis {j : Fin 
       baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j =
       algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (n - j + r) r) •
         baseChangeWeylLatticeBasisOfSubsingleton R i hn ⟨j - r, by omega⟩ := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul,
-    baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
-  refine one_tmul_smul_one_tmul_eq R (Subtype.ext ?_)
+  refine one_tmul_smul_basis_eq hn R ?_
   have key := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
     (D := D) (q := v) (i := i) (a := r) (b := j - r) (k := n - j + r)
     (quantumFactorial_ne_zero
       ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _)
     highestVector_mem_weightSpace
     (e_smul_highestVector (lam := lam) i) (by rw [← D.coweight_def, hn]; omega)
-  rw [Nat.sub_add_cancel h] at key
-  rw [Submodule.coe_smul, Submodule.coe_smul_of_tower, Subalgebra.smul_def,
-    coe_weylLatticeModuleBasisOfSubsingleton_apply, coe_weylLatticeModuleBasisOfSubsingleton_apply,
-    ← algebraMap_smul K, algebraMap_laurentQuantumBinomialAt]
-  exact key
+  rwa [Nat.sub_add_cancel h, ← algebraMap_laurentQuantumBinomialAt] at key
 
 /-- `Eᵢ^(r) b_j = 0` for `j < r`. -/
 theorem one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis_of_lt {j : Fin (n + 1)}
@@ -128,26 +127,14 @@ theorem one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis_of_lt {j 
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i r⟩ :
         integralForm D K)) •
       baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j = 0 := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
-  refine one_tmul_smul_one_tmul_eq_zero R (Subtype.ext ?_)
-  rw [Submodule.coe_smul, Subalgebra.smul_def, coe_weylLatticeModuleBasisOfSubsingleton_apply]
+  refine one_tmul_smul_basis_eq_zero hn R ?_
   dsimp only
   rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc, smul_comm (_ ^ r),
-    e_pow_smul_f_pow_smul_eq_zero i (e_smul_highestVector i) h, smul_zero, smul_zero,
-    ZeroMemClass.coe_zero]
+    e_pow_smul_f_pow_smul_eq_zero i (e_smul_highestVector i) h, smul_zero, smul_zero]
 
 section Torus
 
 variable (j : Fin (n + 1))
-
-private theorem baseChangeWeylLatticeBasis_mem_piece [DecidableEq X] :
-    baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j ∈
-      ((weylLatticeGrading D lam (isGenericQuantumParameter_laurentParameter K)).piece
-        (lam - (j : ℕ) • D.root i)).baseChange R := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton_apply]
-  exact Submodule.tmul_mem_baseChange_of_mem _
-    (quantumDividedPower_f_smul_mem_weylLatticeGrading_piece
-      (weylLatticeHighestVector_mem_weylLatticeGrading_piece _) i j)
 
 /-- `K_y` acts on `b_j` by the image of `v^⟨λ - j αᵢ, y⟩`. -/
 theorem one_tmul_k_smul_baseChangeWeylLatticeBasis (y : Y) :
@@ -157,7 +144,8 @@ theorem one_tmul_k_smul_baseChangeWeylLatticeBasis (y : Y) :
         baseChangeWeylLatticeBasisOfSubsingleton R i hn j := by
   classical
   exact one_tmul_k_smul_of_mem_baseChange_weylLatticeGrading_piece R
-    (baseChangeWeylLatticeBasis_mem_piece hn R j) y
+    (baseChangeWeylLatticeBasisOfSubsingleton_mem_weylLatticeGrading_piece R
+      (isGenericQuantumParameter_laurentParameter K) i hn j) y
 
 /-- `Kᵢ` acts on `b_j` by the image of `vᵢ^(n - 2j)`. -/
 theorem one_tmul_simpleK_smul_baseChangeWeylLatticeBasis :
@@ -169,9 +157,8 @@ theorem one_tmul_simpleK_smul_baseChangeWeylLatticeBasis :
       ⟨_, k_mem_integralForm (D.simpleTorus i)⟩ := Subtype.ext (simpleK_def _ _ i)
   have hp : D.pairing (lam - (j : ℕ) • D.root i) (D.simpleTorus i) =
       D.symmetrizer i * (n - 2 * (j : ℕ)) := by
-    rw [D.simpleTorus_def, map_nsmul, ← D.coweight_def, D.coweight_sub, D.coweight_nsmul,
-      D.coweight_root, D.cartan_apply_self, hn, nsmul_eq_mul]
-    simp [mul_comm]
+    rw [D.simpleTorus_def, map_nsmul, D.pairing_sub_nsmul_root_coroot_self, ← D.coweight_def, hn,
+      nsmul_eq_mul]
   rw [hK, one_tmul_k_smul_baseChangeWeylLatticeBasis, hp]
 
 /-- `[K_y; c choose m]` acts on `b_j` by the image of `[⟨λ - j αᵢ, y⟩ + c choose m]_v`. -/
@@ -183,7 +170,8 @@ theorem one_tmul_toralBinomial_smul_baseChangeWeylLatticeBasis (y : Y) (c : ℤ)
         baseChangeWeylLatticeBasisOfSubsingleton R i hn j := by
   classical
   exact one_tmul_toralBinomial_smul_of_mem_baseChange_weylLatticeGrading_piece R
-    (baseChangeWeylLatticeBasis_mem_piece hn R j) y c m
+    (baseChangeWeylLatticeBasisOfSubsingleton_mem_weylLatticeGrading_piece R
+      (isGenericQuantumParameter_laurentParameter K) i hn j) y c m
 
 /-- `[Kᵢ; 0 choose m]` acts on `b_j` by the image of `[⟨λ - j αᵢ, hᵢ⟩ choose m]_(vᵢ)`. -/
 theorem one_tmul_simpleToralBinomial_smul_baseChangeWeylLatticeBasis (l : ι) (m : ℕ) :
@@ -196,24 +184,12 @@ theorem one_tmul_simpleToralBinomial_smul_baseChangeWeylLatticeBasis (l : ι) (m
         baseChangeWeylLatticeBasisOfSubsingleton R i hn j := by
   classical
   exact one_tmul_simpleToralBinomial_smul_of_mem_baseChange_weylLatticeGrading_piece R
-    (baseChangeWeylLatticeBasis_mem_piece hn R j) l m
+    (baseChangeWeylLatticeBasisOfSubsingleton_mem_weylLatticeGrading_piece R
+      (isGenericQuantumParameter_laurentParameter K) i hn j) l m
 
 end Torus
 
 /-! ### Simplicity -/
-
-/-- A submodule of `R ⊗_A V_A(λ)` which contains `b_0 = 1 ⊗ v_λ` is everything. -/
-theorem eq_top_of_baseChangeWeylLatticeBasis_zero_mem
-    {S : Submodule (R ⊗[ℤ[T;T⁻¹]] integralForm D K) (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)}
-    (h0 : baseChangeWeylLatticeBasisOfSubsingleton R i hn 0 ∈ S) : S = ⊤ := by
-  rw [← Submodule.restrictScalars_eq_top_iff R, Submodule.eq_top_iff_forall_basis_mem
-    (baseChangeWeylLatticeBasisOfSubsingleton R i hn)]
-  intro j
-  have h := one_tmul_quantumDividedPower_f_smul_baseChangeWeylLatticeBasis (K := K) hn R
-    (j := 0) (r := j) (by omega)
-  simp only [zero_add, laurentQuantumBinomialAt_self, map_one, one_smul, Fin.eta] at h
-  rw [Submodule.restrictScalars_mem, ← h]
-  exact S.smul_mem _ h0
 
 section Field
 
@@ -229,30 +205,21 @@ theorem isSimpleModule_baseChange_weylLattice_of_ne_zero
   have : Nontrivial (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) := nontrivial_of_ne _ _ (b.ne_zero 0)
   refine { eq_bot_or_eq_top := fun S => or_iff_not_imp_left.mpr fun hS => ?_ }
   obtain ⟨x, hx, hx0⟩ := S.ne_bot_iff.mp hS
-  have hsupp : (b.repr x).support.Nonempty :=
-    Finsupp.support_nonempty_iff.mpr (b.repr.map_ne_zero_iff.mpr hx0)
   -- Apply `E^(j)`, where `b_j` is the last basis vector occurring in `x`.
-  set j := (b.repr x).support.max' hsupp
-  have hj : b.repr x j ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupp)
-  set E : k ⊗[ℤ[T;T⁻¹]] integralForm D K :=
-    1 ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i j⟩
-  have hE : E • b j = algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i n j) • b 0 := by
-    have hEj := one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis (K := K) hn k
-      (le_refl (j : ℕ))
-    rw [Nat.sub_add_cancel j.is_le] at hEj
-    exact hEj.trans (congrArg _ (congrArg b (Fin.ext (Nat.sub_self _))))
-  have hev : E • x = b.repr x j • E • b j := by
-    conv_lhs => rw [← b.sum_repr x, Finset.smul_sum]
-    rw [Finset.sum_eq_single j (fun m _ hm => ?_) (by simp), smul_comm]
-    rw [smul_comm]
-    rcases lt_or_gt_of_ne hm with hlt | hlt
-    · rw [one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis_of_lt hn k hlt, smul_zero]
-    · rw [Finsupp.notMem_support_iff.mp fun hmem => not_le.mpr hlt (Finset.le_max' _ m hmem),
-        zero_smul]
-  have hmem := S.smul_mem E hx
-  rw [hev, hE, smul_smul] at hmem
-  exact eq_top_of_baseChangeWeylLatticeBasis_zero_mem hn k
-    (((S.restrictScalars k).smul_mem_iff (mul_ne_zero hj (h j j.is_le))).mp hmem)
+  obtain ⟨j, hj, hxj⟩ := b.exists_repr_ne_zero_and_apply_eq_smul
+    (fun j => Algebra.lsmul k k (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)
+      ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i j⟩ :
+        integralForm D K)))
+    (fun j m hm => one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis_of_lt hn k hm) hx0
+  have hE := one_tmul_quantumDividedPower_e_smul_baseChangeWeylLatticeBasis (K := K) hn k
+    (le_refl (j : ℕ))
+  rw [Nat.sub_add_cancel j.is_le,
+    show (⟨j - j, by omega⟩ : Fin (n + 1)) = 0 from Fin.ext (Nat.sub_self _),
+    baseChangeWeylLatticeBasisOfSubsingleton_zero] at hE
+  simp only [Algebra.lsmul_coe] at hxj
+  rw [hE, smul_smul] at hxj
+  exact eq_top_of_one_tmul_weylLatticeHighestVector_mem
+    (((S.restrictScalars k).smul_mem_iff (mul_ne_zero hj (h j j.is_le))).mp (hxj ▸ S.smul_mem _ hx))
 
 include hn in
 /-- **The Weyl module of highest weight `λ` is simple when `⟨λ, hᵢ⟩ = n` is less than the order of
