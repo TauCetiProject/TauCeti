@@ -162,15 +162,24 @@ theorem enlargePrimes_primes (c : IntegralCertificate M α) {S : Finset (HeightO
     (hS : c.primes ⊆ S) : (c.enlargePrimes hS).primes = S :=
   (rfl)
 
-/-- **The primes of an integral certificate contain every prime of bad reduction of the model**, in
-the sense that the fibre over any other maximal ideal is smooth and irreducible. In particular the
-set of primes can be empty only if every closed fibre is smooth and irreducible. -/
-theorem mem_primes_of_not_smooth_and_irreducibleSpace (c : IntegralCertificate M α)
-    {p : HeightOneSpectrum O}
+/-- **The primes of an integral certificate contain every prime of bad reduction of the model and
+every prime along which the candidate is not a unit**: the fibre over any other maximal ideal is
+smooth and irreducible, and every function of the candidate has order zero along it. In particular
+the set of primes can be empty only if every closed fibre is smooth and irreducible. By
+`TauCeti.IntegralCertificate.mem_ofMemTameKernel_primes`, the certificate
+`TauCeti.IntegralCertificate.ofMemTameKernel` has no primes besides these. -/
+theorem mem_primes_of_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero
+    (c : IntegralCertificate M α) {p : HeightOneSpectrum O}
     (hp : ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
-      IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩))) : p ∈ c.primes := by
+        IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) ∨
+      ∃ fg ∈ α.support, ∃ y : CodimensionOnePoint M.X, (M.toBase y).asIdeal = p.asIdeal ∧
+        (M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y ≠ 0 ∨
+          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y ≠ 0)) : p ∈ c.primes := by
   by_contra h
-  exact hp ⟨c.smooth_fiber p h, c.irreducibleSpace_fiber p h⟩
+  obtain hp | ⟨fg, hfg, y, hy, hord⟩ := hp
+  · exact hp ⟨c.smooth_fiber p h, c.irreducibleSpace_fiber p h⟩
+  · have h0 := c.ord_eq_zero p h y hy fg hfg
+    exact hord.elim (· h0.1) (· h0.2)
 
 /-- The integral certificate of a candidate `α` whose functions have order zero at every place of
 the function field and along every closed fibre: the horizontal support is empty, and the set of
@@ -179,9 +188,10 @@ symbol of units of the base see `TauCeti.IntegralCertificate.ofUnits`. -/
 noncomputable def ofForallOrdEqZero
     (hF : ∀ P : Place F C.functionField, ∀ fg ∈ α.support,
       P.ord (fg.1 : C.functionField) = 0 ∧ P.ord (fg.2 : C.functionField) = 0)
-    (hM : ∀ y : CodimensionOnePoint M.X, ∀ fg ∈ α.support,
-      M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
-        M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
+    (hM : ∀ p : HeightOneSpectrum O, ∀ y : CodimensionOnePoint M.X,
+      (M.toBase y).asIdeal = p.asIdeal → ∀ fg ∈ α.support,
+        M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
+          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
     (S : Finset (HeightOneSpectrum O))
     (hS : ∀ p ∉ S, Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
       IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) :
@@ -190,17 +200,18 @@ noncomputable def ofForallOrdEqZero
   primes := S
   smooth_fiber p hp := (hS p hp).1
   irreducibleSpace_fiber p hp := (hS p hp).2
-  ord_eq_zero _ _ y _ := hM y
-  tameHom_eq_zero _ _ y _ := M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero (hM y)
+  ord_eq_zero p _ := hM p
+  tameHom_eq_zero p _ y hy := M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero (hM p y hy)
 
 /-- The certificate `ofForallOrdEqZero` has empty horizontal support. -/
 @[simp]
 theorem ofForallOrdEqZero_support
     (hF : ∀ P : Place F C.functionField, ∀ fg ∈ α.support,
       P.ord (fg.1 : C.functionField) = 0 ∧ P.ord (fg.2 : C.functionField) = 0)
-    (hM : ∀ y : CodimensionOnePoint M.X, ∀ fg ∈ α.support,
-      M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
-        M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
+    (hM : ∀ p : HeightOneSpectrum O, ∀ y : CodimensionOnePoint M.X,
+      (M.toBase y).asIdeal = p.asIdeal → ∀ fg ∈ α.support,
+        M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
+          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
     (S : Finset (HeightOneSpectrum O))
     (hS : ∀ p ∉ S, Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
       IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) :
@@ -212,9 +223,10 @@ theorem ofForallOrdEqZero_support
 theorem ofForallOrdEqZero_primes
     (hF : ∀ P : Place F C.functionField, ∀ fg ∈ α.support,
       P.ord (fg.1 : C.functionField) = 0 ∧ P.ord (fg.2 : C.functionField) = 0)
-    (hM : ∀ y : CodimensionOnePoint M.X, ∀ fg ∈ α.support,
-      M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
-        M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
+    (hM : ∀ p : HeightOneSpectrum O, ∀ y : CodimensionOnePoint M.X,
+      (M.toBase y).asIdeal = p.asIdeal → ∀ fg ∈ α.support,
+        M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y = 0 ∧
+          M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y = 0)
     (S : Finset (HeightOneSpectrum O))
     (hS : ∀ p ∉ S, Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
       IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) :
@@ -239,7 +251,7 @@ noncomputable def ofUnits (c d : Oˣ) (n : ℤ) (S : Finset (HeightOneSpectrum O
       obtain rfl := hsupp hfg
       simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply, Place.ord_algebraMap,
         and_self])
-    (fun y fg hfg ↦ by
+    (fun _ y _ fg hfg ↦ by
       obtain rfl := hsupp hfg
       simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply,
         RegularProperModel.ord_functionFieldEquiv_algebraMap_units, and_self]) S hS
