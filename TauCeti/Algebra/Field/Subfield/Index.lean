@@ -12,7 +12,7 @@ import TauCeti.GroupTheory.Index.Two
 /-!
 # Units outside a subfield and subgroups of index two
 
-An index-two subgroup of the multiplicative group of a field cannot be contained in
+An index-two subgroup of the multiplicative group of a division ring cannot be contained in
 the units of a proper subfield. We prove this for preimages under homomorphisms.
 -/
 
@@ -23,7 +23,7 @@ namespace Subfield
 /-- If the image of the units of `E` lies in `H` and `C ∩ H` has index two in `H`,
 some unit outside the proper subfield `K` maps into `C`. -/
 theorem exists_unit_notMem_and_map_mem_of_relIndex_eq_two
-    {E G : Type*} [Field E] [Group G] (K : Subfield E) {x : E} (hx : x ∉ K)
+    {E G : Type*} [DivisionRing E] [Group G] (K : Subfield E) {x : E} (hx : x ∉ K)
     {C H : Subgroup G} (f : Eˣ →* G) (hf : ∀ u, f u ∈ H) (hi : C.relIndex H = 2) :
     ∃ u : Eˣ, (u : E) ∉ K ∧ f u ∈ C := by
   -- The images of x, x⁻¹ + 1 and their product x + 1 cannot all lie outside C.
