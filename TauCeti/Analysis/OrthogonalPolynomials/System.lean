@@ -31,7 +31,8 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * `TauCeti.OrthogonalPolynomials.normSq μ p n`: the squared norm `h_n = ⟨p n, p n⟩`.
 * `TauCeti.OrthogonalPolynomials.normSqX μ p n`: the moment `h'_n = ∫ x p_n(x)² dμ(x)`.
 * `TauCeti.OrthogonalPolynomials.orthonormal μ n`: the orthonormal polynomial
-  `h_n^{-1/2} • monic μ n` with positive leading coefficient.
+  `h_n^{-1/2} • monic μ n`, with positive leading coefficient for an orthogonality measure; it is
+  `0` when the squared norm `h_n` of `monic μ n` is `0`.
 
 ## Main results
 
@@ -51,8 +52,8 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
   nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives, for finite
   moments, the multiple, `k_n`, for every `n` up to the number of points of the support.
 * `isOrthogonal_monic`: for finite moments, the monic standardization is an orthogonal system.
-* `orthonormal_spec`: the orthonormal standardization is an orthogonal system with `h_n = 1` and
-  `k_n > 0`.
+* `orthonormal_spec`: for an orthogonality measure, the orthonormal standardization is an orthogonal
+  system with `h_n = 1` and `k_n > 0`.
 * `eq_sum_pairing_of_natDegree_lt`: for finite moments, the finite orthogonal expansion
   `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` when `deg q` is less than the number of points of the
   support; `eq_sum_pairing` for an orthogonality measure.
@@ -136,9 +137,9 @@ when `μ` is finite, and `0` when it is infinite. -/
 theorem normSq_monic_zero (μ : Measure ℝ) : normSq μ (monic μ) 0 = μ.real Set.univ := by
   simp [normSq_def, pairing_def]
 
-/-- Once a squared norm `h_k` of the monic orthogonal polynomials vanishes, so do all later ones:
-`monic μ k` vanishes on the support, and `monic μ n` differs from `X ^ (n - k) * monic μ k` by a
-polynomial of degree less than `n`. -/
+/-- For a measure with finite moments, once a squared norm `h_k` of the monic orthogonal polynomials
+vanishes, so do all later ones: `monic μ k` vanishes on the support, and `monic μ n` differs from
+`X ^ (n - k) * monic μ k` by a polynomial of degree less than `n`. -/
 theorem normSq_monic_eq_zero_of_le
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {k n : ℕ} (hk : normSq μ (monic μ) k = 0)
     (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
@@ -196,7 +197,8 @@ theorem orthonormal_zero (μ : Measure ℝ) :
     orthonormal μ 0 = C (Real.sqrt (μ.real Set.univ))⁻¹ := by
   simp [orthonormal_def]
 
-/-- From the size of the support on, the orthonormal polynomial is the junk value `0`. -/
+/-- For a measure with finite moments, the orthonormal polynomial is the junk value `0` from the
+size of the support on. -/
 theorem orthonormal_eq_zero_of_encard_le
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
     (hn : μ.support.encard ≤ n) :
