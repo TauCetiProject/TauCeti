@@ -84,7 +84,7 @@ end QuasiRegular
 
 local notation "E" => EuclideanSpace ℝ (Fin 2)
 local notation "𝕋" => AddCircle (2 * π)
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+attribute [local instance] TauCeti.Probability.factTwoPiPosUniformCircle
 local notation "σ" => AddCircle.haarAddCircle (T := 2 * π)
 local notation "ν" => (ENNReal.ofReal (2 * π) • Measure.volumeIoiPow 1)
 local notation "H" => Lp ℂ 2 σ
