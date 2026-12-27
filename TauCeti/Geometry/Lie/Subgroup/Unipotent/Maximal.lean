@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import Mathlib.Order.Minimal
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Maximal connected unipotent subgroups
@@ -87,10 +88,9 @@ theorem IsClosedConnectedUnipotent.comap [TopologicalSpace R] {W : Subgroup Rˣ}
   have hr := hw.le.trans (Subgroup.map_le_range ρ L)
   have hle : W.comap ρ ≤ L := Set.preimage_subset_of_surjOn hρ.injective hw.le
   refine ⟨hle, hw.closed.preimage hρ.continuous, ?_, fun u hu ↦ hw.unipotent (ρ u) hu⟩
-  refine isConnected_iff_connectedSpace.mp ⟨⟨1, (W.comap ρ).one_mem⟩, ?_⟩
-  apply hρ.isInducing.isPreconnected_image.mp
-  rw [← Subgroup.coe_map, Subgroup.map_comap_eq_self hr]
-  exact (isConnected_iff_connectedSpace.mpr hw.connected).isPreconnected
+  apply isConnected_iff_connectedSpace.mp
+  rw [← hρ.isInducing.isConnected_image, ← Subgroup.coe_map, Subgroup.map_comap_eq_self hr]
+  exact isConnected_iff_connectedSpace.mpr hw.connected
 
 /-- A closed embedding preserves maximality inside the image subgroup. -/
 theorem MaximalUnipotent.map [TopologicalSpace R] (hv : V.MaximalUnipotent ρ L)
