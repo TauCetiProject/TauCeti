@@ -23,6 +23,8 @@ operator is graded blockwise, so it is even, or odd, exactly when both blocks ar
   `map_prodAssoc`, `map_prodSubsingleton`).
 * `TauCeti.CStarModuleGrading.operatorGrading_prod_prodMap`: the grading of block-diagonal
   operators, with the parity criteria `prodMap_mem_even_iff` and `prodMap_mem_odd_iff`.
+* `TauCeti.CStarModuleGrading.toAdjointableMap_prodComm_mem_odd`: the exchange of the two copies of
+  `E` is odd for `S ⊕ (-S)`.
 
 ## References
 
@@ -105,7 +107,14 @@ theorem prodMap_mem_even_iff : T.prodMap U ∈ (S.prod S').operatorGrading.even 
 /-- A block-diagonal operator is odd if and only if both blocks are. -/
 theorem prodMap_mem_odd_iff : T.prodMap U ∈ (S.prod S').operatorGrading.odd ↔
     T ∈ S.operatorGrading.odd ∧ U ∈ S'.operatorGrading.odd := by
-  simp only [StarGrading.mem_odd, operatorGrading_prod_prodMap, ← AdjointableMap.prodMap_neg,
+  simp only [StarGrading.mem_odd, operatorGrading_prod_prodMap, AdjointableMap.neg_prodMap,
     AdjointableMap.prodMap_inj]
+
+variable (S) in
+/-- The exchange `(x, y) ↦ (y, x)` of the two copies of `E` in `(E, S) ⊕ (E, -S)` is odd. -/
+theorem toAdjointableMap_prodComm_mem_odd :
+    (CStarModuleUnitary.prodComm A E E).toAdjointableMap ∈ (S.prod (-S)).operatorGrading.odd :=
+  mem_odd_operatorGrading_iff.2 fun _ ↦
+    (equiv A (E × E)).injective <| Prod.ext (by simp) (by simp)
 
 end TauCeti.CStarModuleGrading

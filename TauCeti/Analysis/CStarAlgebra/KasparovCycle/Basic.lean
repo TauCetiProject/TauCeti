@@ -393,6 +393,7 @@ theorem grading_selfAdjointPart : P.selfAdjointPart.grading = P.grading := (rfl)
 @[simp]
 theorem rep_selfAdjointPart : P.selfAdjointPart.rep = P.rep := (rfl)
 
+@[simp]
 theorem op_selfAdjointPart : P.selfAdjointPart.op = (2 : ℂ)⁻¹ • (P.op + star P.op) := by
   rw [selfAdjointPart, op_perturb]
   module
@@ -439,7 +440,7 @@ theorem comap_comap {A'' : Type*} [NonUnitalRing A''] [StarRing A''] [Module ℂ
     (P.comap f hf).comap g hg = P.comap (f.comp g) (hf.comp hg) :=
   (rfl)
 
-theorem comap_opposite : (P.comap f hf).opposite = P.opposite.comap f hf :=
+theorem opposite_comap : (P.comap f hf).opposite = P.opposite.comap f hf :=
   KasparovCycle.ext rfl (NonUnitalStarAlgHom.ext fun a ↦ by simp [hf.map_apply]) rfl
 
 variable {P} in

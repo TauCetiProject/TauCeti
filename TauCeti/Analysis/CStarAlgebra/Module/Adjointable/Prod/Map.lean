@@ -89,12 +89,14 @@ theorem prodMap_sub_prodMap (T T' : AdjointableMap A E E') (U U' : AdjointableMa
     prodMap T U - prodMap T' U' = prodMap (T - T') (U - U') :=
   ext fun _ ↦ (equiv A (E' × F')).injective <| Prod.ext (by simp) (by simp)
 
-theorem prodMap_neg (T : AdjointableMap A E E') (U : AdjointableMap A F F') :
-    prodMap (-T) (-U) = -prodMap T U :=
+@[simp]
+theorem neg_prodMap (T : AdjointableMap A E E') (U : AdjointableMap A F F') :
+    -prodMap T U = prodMap (-T) (-U) :=
   ext fun _ ↦ (equiv A (E' × F')).injective <| Prod.ext (by simp) (by simp)
 
-theorem prodMap_smul (c : ℂ) (T : AdjointableMap A E E') (U : AdjointableMap A F F') :
-    prodMap (c • T) (c • U) = c • prodMap T U :=
+@[simp]
+theorem smul_prodMap (c : ℂ) (T : AdjointableMap A E E') (U : AdjointableMap A F F') :
+    c • prodMap T U = prodMap (c • T) (c • U) :=
   ext fun _ ↦ (equiv A (E' × F')).injective <| Prod.ext (by simp) (by simp)
 
 @[simp]
@@ -164,7 +166,7 @@ noncomputable def prodStarHom {B : Type*} [NonUnitalNonAssocSemiring B] [Star B]
     (φ : B →⋆ₙₐ[ℂ] AdjointableMap A E E) (ψ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) :
     B →⋆ₙₐ[ℂ] AdjointableMap A C⋆ᵐᵒᵈ(A, E × F) C⋆ᵐᵒᵈ(A, E × F) where
   toFun b := prodMap (φ b) (ψ b)
-  map_smul' c b := by simp [prodMap_smul]
+  map_smul' c b := by simp
   map_zero' := by simp
   map_add' b b' := by simp
   map_mul' b b' := by simp
@@ -245,7 +247,9 @@ noncomputable def prodAssoc :
   ofSurjective
     (fun z ↦ (equiv A (E × C⋆ᵐᵒᵈ(A, F × G))).symm (z.1.1, (equiv A (F × G)).symm (z.1.2, z.2)))
     (fun z ↦ ⟨(equiv A (C⋆ᵐᵒᵈ(A, E × F) × G)).symm
-      ((equiv A (E × F)).symm (z.1, z.2.1), z.2.2), rfl⟩)
+      ((equiv A (E × F)).symm (z.1, z.2.1), z.2.2),
+        (equiv A _).injective <| Prod.ext (by simp)
+          ((equiv A _).injective <| Prod.ext (by simp) (by simp))⟩)
     (fun x y ↦ by simp [prod_inner, add_assoc])
 
 @[simp]
@@ -258,7 +262,8 @@ theorem prodAssoc_apply (z : C⋆ᵐᵒᵈ(A, C⋆ᵐᵒᵈ(A, E × F) × G)) :
 theorem symm_prodAssoc_apply (z : C⋆ᵐᵒᵈ(A, E × C⋆ᵐᵒᵈ(A, F × G))) :
     (prodAssoc A E F G).symm z = (equiv A (C⋆ᵐᵒᵈ(A, E × F) × G)).symm
       ((equiv A (E × F)).symm (z.1, z.2.1), z.2.2) :=
-  (symm_apply_eq _).2 <| by rw [prodAssoc_apply]; rfl
+  (symm_apply_eq _).2 <| (equiv A _).injective <| Prod.ext (by simp)
+    ((equiv A _).injective <| Prod.ext (by simp) (by simp))
 
 @[simp]
 theorem conjStarAlgEquiv_prodAssoc_prodMap (T : AdjointableMap A E E) (U : AdjointableMap A F F)

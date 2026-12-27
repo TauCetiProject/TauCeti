@@ -382,6 +382,14 @@ theorem rTensor_smul (c : ℂ) (T : AdjointableMap Bᵐᵒᵖ E E') :
     rTensor φ (c • T) = c • rTensor φ T :=
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp [smul_tmul']
 
+/-- `T ⊗ 1` depends continuously on `T`. -/
+theorem continuous_rTensor :
+    Continuous fun T : AdjointableMap Bᵐᵒᵖ E E' ↦ rTensor φ T := by
+  let L : AdjointableMap Bᵐᵒᵖ E E' →+
+      AdjointableMap A (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ) :=
+    AddMonoidHom.mk' (fun T ↦ rTensor φ T) rTensor_add
+  exact AddMonoidHomClass.continuous_of_bound L 1 fun T ↦ by simpa [L] using norm_rTensor_le T
+
 variable (E φ) in
 /-- **The induced left action** `L_B(E) → L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`, a unital
 `⋆`-homomorphism. Composed with the left action of an `A'`–`B` correspondence `E`, it makes

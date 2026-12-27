@@ -91,7 +91,7 @@ theorem isDegenerate_prod_iff : (P.prod Q).IsDegenerate ↔ P.IsDegenerate ∧ Q
 /-- The opposite of a direct sum is the direct sum of the opposites. -/
 theorem opposite_prod : (P.prod Q).opposite = P.opposite.prod Q.opposite :=
   KasparovCycle.ext (by simp [CStarModuleGrading.neg_prod])
-    (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp [prodMap_neg])
+    (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
 
 theorem comap_prod (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :
     (P.prod Q).comap f hf = (P.comap f hf).prod (Q.comap f hf) :=

@@ -17,11 +17,12 @@ Two Kasparov cycles on the same module with the same grading and the same repres
 of which gives a cycle. Perturbations as in `TauCeti.KasparovCycle.perturb`, in particular compact
 perturbations and the replacement of `F` by `(F + F*) / 2`, are operator homotopies.
 
-If `W` is an odd self-adjoint unitary that commutes with the representation in the graded sense
-and anticommutes with `F`, then `cos (π t / 2) F + sin (π t / 2) W` is an operator homotopy from
-the given cycle to the degenerate cycle of `W`. For the direct sum of a cycle and its opposite the
-exchange of the two copies of the module is such a `W`: so the sum of `(E, φ, F)` and
-`(Eᵒᵖ, φ ∘ α, -F)` is operator homotopic to a degenerate cycle.
+If two cycles `(E, φ, F)` and `(E, φ, F')` have the same grading and representation, and `F` and
+`F'` anticommute modulo module-compact operators on the range of `φ`, then
+`cos (π t / 2) F + sin (π t / 2) F'` is an operator homotopy between them. For the direct sum of a
+cycle and its opposite the exchange of the two copies of the module anticommutes with the operator
+and gives a degenerate cycle: so the sum of `(E, φ, F)` and `(Eᵒᵖ, φ ∘ α, -F)` is operator
+homotopic to a degenerate cycle.
 
 ## Main declarations
 
@@ -29,7 +30,7 @@ exchange of the two copies of the module is such a `W`: so the sum of `(E, φ, F
   its compatibility with `map`, `comap`, `opposite` and `prod`.
 * `TauCeti.KasparovCycle.isOperatorHomotopic_perturb`,
   `TauCeti.KasparovCycle.isOperatorHomotopic_selfAdjointPart`: perturbations.
-* `TauCeti.KasparovCycle.isOperatorHomotopic_ofDegenerate_of_anticommute`: the rotation homotopy.
+* `TauCeti.KasparovCycle.isOperatorHomotopic_of_anticommute`: the rotation homotopy.
 * `TauCeti.KasparovCycle.exists_isOperatorHomotopic_prod_opposite`: the sum of a cycle and its
   opposite is operator homotopic to a degenerate cycle.
 
@@ -175,57 +176,53 @@ theorem isOperatorHomotopic_selfAdjointPart : P.IsOperatorHomotopic P.selfAdjoin
 
 section Rotation
 
-variable {P} (W : AdjointableMap B E E)
+variable {P} {Q : KasparovCycle α β E}
 
-/-- The cycle with the operator `c F + s W`, `c² + s² = 1`, for an odd self-adjoint unitary `W` that
-commutes with the representation in the graded sense and anticommutes with `F`. -/
-private noncomputable def rotate (hW : W ∈ P.grading.operatorGrading.odd)
-    (hsa : IsSelfAdjoint W) (hsq : W * W = 1) (hc : ∀ a, W * P.rep a = P.rep (α a) * W)
-    (hF : W * P.op = -(P.op * W)) (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1) : KasparovCycle α β E where
+/-- The cycle with the operator `c F + s F'`, `c² + s² = 1`, for two cycles with the same grading
+and representation whose operators `F` and `F'` anticommute modulo module-compact operators on the
+range of the representation. -/
+private noncomputable def rotate (hS : P.grading = Q.grading) (hφ : P.rep = Q.rep)
+    (h : ∀ a, (P.op * Q.op + Q.op * P.op) * P.rep a ∈ compactOperator B E E)
+    (c s : ℝ) (hcs : c ^ 2 + s ^ 2 = 1) : KasparovCycle α β E where
   grading := P.grading
   rep := P.rep
-  op := c • P.op + s • W
+  op := (c : ℂ) • P.op + (s : ℂ) • Q.op
   isCountablyGenerated := P.isCountablyGenerated
   isGradedHom_rep := P.isGradedHom_rep
-  op_mem_odd := by
-    rw [← Complex.coe_smul, ← Complex.coe_smul]
-    exact add_mem (Submodule.smul_mem _ _ P.op_mem_odd) (Submodule.smul_mem _ _ hW)
+  op_mem_odd := add_mem (Submodule.smul_mem _ _ P.op_mem_odd)
+    (Submodule.smul_mem _ _ (hS ▸ Q.op_mem_odd))
   op_mul_rep_sub_mem a := by
-    have h : (c • P.op + s • W) * P.rep a - P.rep (α a) * (c • P.op + s • W) =
-        (c : ℂ) • (P.op * P.rep a - P.rep (α a) * P.op) := by
-      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hc, Complex.coe_smul]
-      module
-    rw [h]
-    exact Submodule.smul_mem _ _ (P.op_mul_rep_sub_mem a)
+    convert add_mem (Submodule.smul_mem _ (c : ℂ) (P.op_mul_rep_sub_mem a))
+      (Submodule.smul_mem _ (s : ℂ) (Q.op_mul_rep_sub_mem a)) using 1
+    simp only [← hφ, add_mul, mul_add, smul_mul_assoc, mul_smul_comm]
+    module
   op_mul_self_sub_one_mul_rep_mem a := by
-    have h : (c • P.op + s • W) * (c • P.op + s • W) - 1 =
-        ((c ^ 2 : ℝ) : ℂ) • (P.op * P.op - 1) := by
-      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, hF, hsq, Complex.coe_smul]
-      linear_combination (norm := module) hcs • (1 : AdjointableMap B E E)
-    rw [h, smul_mul_assoc]
-    exact Submodule.smul_mem _ _ (P.op_mul_self_sub_one_mul_rep_mem a)
+    have hcs' : (c : ℂ) ^ 2 + (s : ℂ) ^ 2 = 1 := by exact_mod_cast hcs
+    convert add_mem (add_mem
+      (Submodule.smul_mem _ ((c : ℂ) ^ 2) (P.op_mul_self_sub_one_mul_rep_mem a))
+      (Submodule.smul_mem _ ((s : ℂ) ^ 2) (Q.op_mul_self_sub_one_mul_rep_mem a)))
+      (Submodule.smul_mem _ ((c : ℂ) * s) (h a)) using 1
+    simp only [← hφ, add_mul, sub_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul]
+    linear_combination (norm := module) hcs' • P.rep a
   op_sub_star_mul_rep_mem a := by
-    have h : c • P.op + s • W - star (c • P.op + s • W) = (c : ℂ) • (P.op - star P.op) := by
-      simp only [star_add, star_smul, hsa.star_eq, star_trivial, Complex.coe_smul]
-      module
-    rw [h, smul_mul_assoc]
-    exact Submodule.smul_mem _ _ (P.op_sub_star_mul_rep_mem a)
+    convert add_mem (Submodule.smul_mem _ (c : ℂ) (P.op_sub_star_mul_rep_mem a))
+      (Submodule.smul_mem _ (s : ℂ) (Q.op_sub_star_mul_rep_mem a)) using 1
+    simp only [← hφ, star_add, star_smul, Complex.star_def, Complex.conj_ofReal, add_mul, sub_mul,
+      smul_mul_assoc]
+    module
 
-/-- **The rotation homotopy.** Let `W` be an odd self-adjoint unitary that commutes with the
-representation of a cycle `(E, φ, F)` in the graded sense and anticommutes with `F`. Then
-`cos (π t / 2) F + sin (π t / 2) W` is an operator homotopy from `(E, φ, F)` to the degenerate
-cycle `(E, φ, W)`. -/
-theorem isOperatorHomotopic_ofDegenerate_of_anticommute (hW : W ∈ P.grading.operatorGrading.odd)
-    (hsa : IsSelfAdjoint W) (hsq : W * W = 1) (hc : ∀ a, W * P.rep a = P.rep (α a) * W)
-    (hF : W * P.op = -(P.op * W)) :
-    P.IsOperatorHomotopic (ofDegenerate P.grading P.rep W P.isCountablyGenerated
-      P.isGradedHom_rep hW hc (fun a ↦ by rw [hsq, one_mul]) (fun a ↦ by rw [hsa.star_eq])) := by
-  refine ⟨fun t ↦ rotate W hW hsa hsq hc hF (Real.cos (Real.pi / 2 * t))
-    (Real.sin (Real.pi / 2 * t)) (Real.cos_sq_add_sin_sq _), ?_, fun _ ↦ rfl, fun _ ↦ rfl, ?_, ?_⟩
+/-- **The rotation homotopy.** Let `(E, φ, F)` and `(E, φ, F')` be cycles with the same grading and
+representation such that `(F F' + F' F) φ(a)` is module-compact for all `a`. Then
+`cos (π t / 2) F + sin (π t / 2) F'` is an operator homotopy from the first to the second. -/
+theorem isOperatorHomotopic_of_anticommute (hS : P.grading = Q.grading) (hφ : P.rep = Q.rep)
+    (h : ∀ a, (P.op * Q.op + Q.op * P.op) * P.rep a ∈ compactOperator B E E) :
+    P.IsOperatorHomotopic Q := by
+  refine ⟨fun t ↦ rotate hS hφ h (Real.cos (Real.pi / 2 * t)) (Real.sin (Real.pi / 2 * t))
+    (Real.cos_sq_add_sin_sq _), ?_, fun _ ↦ rfl, fun _ ↦ rfl, ?_, ?_⟩
   · simp only [rotate]
     fun_prop
   · exact KasparovCycle.ext (by simp [rotate]) (by simp [rotate]) (by simp [rotate])
-  · exact KasparovCycle.ext (by simp [rotate]) (by simp [rotate]) (by simp [rotate])
+  · exact KasparovCycle.ext (by simp [rotate, hS]) (by simp [rotate, hφ]) (by simp [rotate])
 
 end Rotation
 
@@ -236,18 +233,23 @@ theorem exists_isOperatorHomotopic_prod_opposite :
     ∃ Q : KasparovCycle α β C⋆ᵐᵒᵈ(B, E × E), Q.IsDegenerate ∧
       Q.op = (CStarModuleUnitary.prodComm B E E).toAdjointableMap ∧
         (P.prod P.opposite).IsOperatorHomotopic Q := by
-  have hW : (CStarModuleUnitary.prodComm B E E).toAdjointableMap ∈
-      (P.prod P.opposite).grading.operatorGrading.odd := by
-    rw [CStarModuleGrading.mem_odd_operatorGrading_iff]
-    exact fun x ↦ (WithCStarModule.equiv B (E × E)).injective <| Prod.ext (by simp) (by simp)
-  have hsa : IsSelfAdjoint (CStarModuleUnitary.prodComm B E E).toAdjointableMap := by
-    rw [IsSelfAdjoint, CStarModuleUnitary.star_toAdjointableMap, CStarModuleUnitary.symm_prodComm]
-  exact ⟨_, isDegenerate_ofDegenerate _ _ _ _ _ _, op_ofDegenerate ..,
-    isOperatorHomotopic_ofDegenerate_of_anticommute _ hW hsa
-      (AdjointableMap.ext fun x ↦
-        (WithCStarModule.equiv B (E × E)).injective <| Prod.ext (by simp) (by simp))
-      (fun a ↦ AdjointableMap.ext fun x ↦ by simp)
-      (AdjointableMap.ext fun x ↦
-        (WithCStarModule.equiv B (E × E)).injective <| Prod.ext (by simp) (by simp))⟩
+  set W := (CStarModuleUnitary.prodComm B E E).toAdjointableMap with hW
+  have hsa : star W = W := by
+    rw [hW, CStarModuleUnitary.star_toAdjointableMap, CStarModuleUnitary.symm_prodComm]
+  have hsq : W * W = 1 := AdjointableMap.ext fun x ↦
+    (WithCStarModule.equiv B (E × E)).injective <| Prod.ext (by simp [hW]) (by simp [hW])
+  have hF : (P.prod P.opposite).op * W + W * (P.prod P.opposite).op = 0 :=
+    AdjointableMap.ext fun x ↦
+      (WithCStarModule.equiv B (E × E)).injective <| Prod.ext (by simp [hW]) (by simp [hW])
+  refine ⟨ofDegenerate (P.prod P.opposite).grading (P.prod P.opposite).rep W
+    (P.prod P.opposite).isCountablyGenerated (P.prod P.opposite).isGradedHom_rep
+    (by simpa only [grading_prod, grading_opposite] using
+      P.grading.toAdjointableMap_prodComm_mem_odd)
+    (fun a ↦ AdjointableMap.ext fun x ↦ by simp [hW]) (fun a ↦ by rw [hsq, one_mul])
+    (fun a ↦ by rw [hsa]), isDegenerate_ofDegenerate .., op_ofDegenerate ..,
+    isOperatorHomotopic_of_anticommute (grading_ofDegenerate ..).symm (rep_ofDegenerate ..).symm
+      fun a ↦ ?_⟩
+  rw [op_ofDegenerate, hF, zero_mul]
+  exact zero_mem _
 
 end TauCeti.KasparovCycle

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Lift
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Module-compact operators and countable generation of interior tensor products
@@ -26,9 +27,8 @@ The interior tensor product of two countably generated modules is countably gene
 
 ## Main declarations
 
-* `TauCeti.InteriorTensorProduct.norm_tmul_le`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`.
 * `TauCeti.InteriorTensorProduct.tmulLeft φ x`: the adjointable map `y ↦ x ⊗ y`, with
-  `adjoint_tmulLeft_tmul`.
+  `adjoint_tmulLeft_tmul` and `adjoint_tmulLeft_comp_tmulLeft`.
 * `TauCeti.InteriorTensorProduct.rTensor_rankOne_op_smul`: the factorization of
   `θ_{x b, y} ⊗ 1`.
 * `TauCeti.InteriorTensorProduct.rTensor_mem_compactOperator`: `T ⊗ 1` is module-compact when `T`
@@ -58,18 +58,6 @@ variable {A B E E' F : Type*}
 open InteriorTensor
 
 namespace InteriorTensorProduct
-
-/-- The norm of an elementary tensor: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`. -/
-theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [CStarModule.norm_sq_eq A, inner_tmul_tmul]
-  calc ‖inner A y (φ (unop (inner Bᵐᵒᵖ x x)) y)‖
-      ≤ ‖y‖ * (‖unop (inner Bᵐᵒᵖ x x)‖ * ‖y‖) :=
-        (CStarModule.norm_inner_le F).trans <| mul_le_mul_of_nonneg_left
-          ((AdjointableMap.le_opNorm _ _).trans <| mul_le_mul_of_nonneg_right
-            (NonUnitalStarAlgHom.norm_apply_le φ _) (norm_nonneg _)) (norm_nonneg _)
-    _ = (‖x‖ * ‖y‖) ^ 2 := by
-        rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]; ring
 
 variable (φ) in
 /-- The bilinear map `(x', y) ↦ φ ⟨x, x'⟩ y`. -/
@@ -115,8 +103,8 @@ noncomputable def tmulLeft (x : E) : AdjointableMap A F (InteriorTensorProduct E
   adjoint' := lift (contract φ x) ‖x‖ (norm_lift_contract_le x)
   inner_map_eq' y z := by
     refine induction_on z (isClosed_eq (by fun_prop) (by fun_prop)) fun t ↦ ?_
-    rw [lift_ofTensor, inner_contract]
-    rfl
+    rw [lift_ofTensor, inner_contract, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
+      AddHom.coe_mk]
 
 @[simp]
 theorem tmulLeft_apply (x : E) (y : F) : tmulLeft φ x y = tmul E φ x y := (rfl)
@@ -130,13 +118,23 @@ theorem adjoint_tmulLeft_tmul (x x' : E) (y : F) :
 theorem norm_tmulLeft_le (x : E) : ‖tmulLeft φ x‖ ≤ ‖x‖ :=
   AdjointableMap.opNorm_le_bound _ (norm_nonneg x) (norm_tmul_le x)
 
-/-- The elementary tensor is continuous in its first variable. -/
-theorem continuous_tmul_left (y : F) : Continuous fun x : E ↦ tmul E φ x y :=
-  (LinearMap.mkContinuous
-    ({ toFun := fun x ↦ tmul E φ x y
-       map_add' x x' := add_tmul x x' y
-       map_smul' c x := (smul_tmul' c x y).symm } : E →ₗ[ℂ] InteriorTensorProduct E φ) ‖y‖ fun x ↦
-        (norm_tmul_le x y).trans_eq (mul_comm _ _)).continuous
+theorem tmulLeft_add (x x' : E) : tmulLeft φ (x + x') = tmulLeft φ x + tmulLeft φ x' :=
+  AdjointableMap.ext fun y ↦ by simp [add_tmul]
+
+theorem tmulLeft_smul (c : ℂ) (x : E) : tmulLeft φ (c • x) = c • tmulLeft φ x :=
+  AdjointableMap.ext fun y ↦ by simp [smul_tmul']
+
+/-- The inner product in terms of the maps `y ↦ x ⊗ y`: `(x ⊗ ·)* (x' ⊗ ·) = φ ⟨x, x'⟩`. -/
+@[simp]
+theorem adjoint_tmulLeft_comp_tmulLeft (x x' : E) :
+    (tmulLeft φ x).adjoint.comp (tmulLeft φ x') = φ (unop (inner Bᵐᵒᵖ x x')) :=
+  AdjointableMap.ext fun y ↦ by simp
+
+/-- `(T ⊗ 1) (x ⊗ ·) = T x ⊗ ·`. -/
+@[simp]
+theorem rTensor_comp_tmulLeft [CompleteSpace E] [CompleteSpace E'] (T : AdjointableMap Bᵐᵒᵖ E E')
+    (x : E) : (rTensor φ T).comp (tmulLeft φ x) = tmulLeft φ (T x) :=
+  AdjointableMap.ext fun y ↦ by simp
 
 /-! ### Module-compact operators -/
 
@@ -164,13 +162,11 @@ theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compac
     { toFun := rTensor φ
       map_add' := rTensor_add
       map_smul' := rTensor_smul }
-  have hL : Continuous L :=
-    AddMonoidHomClass.continuous_of_bound L 1 fun T ↦ by simpa [L] using norm_rTensor_le T
   refine (AdjointableMap.compactOperator_le_iff (p := (AdjointableMap.compactOperator A
     (InteriorTensorProduct E φ) (InteriorTensorProduct E' φ)).comap L)
-      (AdjointableMap.isClosed_compactOperator.preimage hL)).2 (fun x y ↦ ?_) hT
+      (AdjointableMap.isClosed_compactOperator.preimage continuous_rTensor)).2 (fun x y ↦ ?_) hT
   obtain ⟨z, hz, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
-  change rTensor φ (AdjointableMap.rankOne Bᵐᵒᵖ x y) ∈ AdjointableMap.compactOperator A _ _
+  simp only [Submodule.mem_comap, L, LinearMap.coe_mk, AddHom.coe_mk]
   rw [← hz, ← op_unop (inner Bᵐᵒᵖ z z), rTensor_rankOne_op_smul]
   exact AdjointableMap.comp_mem_compactOperator_left _
     (AdjointableMap.comp_mem_compactOperator_right (hφ _) _)
@@ -192,22 +188,15 @@ theorem isCountablyGenerated (hE : IsCountablyGenerated Bᵐᵒᵖ E)
     Submodule.isClosed_topologicalClosure _
   -- first `x ⊗ y ∈ P` for a generator `x` and every `y`, then for every `x`
   have h₁ (x : E) (hx : x ∈ s) (y : F) : tmul E φ x y ∈ P := by
-    refine htd.induction (P := fun y ↦ tmul E φ x y ∈ P) (fun y hy ↦ ?_)
-      (hPc.preimage (map_continuous (tmulLeft φ x))) y
-    refine Submodule.span_induction ?_ (by simp only [tmul_zero, zero_mem])
-      (fun _ _ _ _ h h' ↦ by simpa only [tmul_add] using add_mem h h')
-      (fun c _ _ h ↦ by simpa only [tmul_smul] using P.smul_mem c h) hy
+    refine (map_continuous (tmulLeft φ x)).apply_mem_of_dense_span htd hPc ?_ y
     rintro _ ⟨a, y, hy, rfl⟩
     exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
       ⟨a, _, Set.mem_image2_of_mem hx hy, coeff_smul_tmul a x y⟩
   have h₂ (x : E) (y : F) : tmul E φ x y ∈ P := by
-    refine hsd.induction (P := fun x ↦ tmul E φ x y ∈ P) (fun x hx ↦ ?_)
-      (hPc.preimage (continuous_tmul_left y)) x
-    refine Submodule.span_induction ?_ (by simp only [zero_tmul, zero_mem])
-      (fun _ _ _ _ h h' ↦ by simpa only [add_tmul] using add_mem h h')
-      (fun c _ _ h ↦ by simpa only [smul_tmul'] using P.smul_mem c h) hx
+    rw [← tmulRight_apply]
+    refine (tmulRight E φ y).continuous.apply_mem_of_dense_span hsd hPc ?_ x
     rintro _ ⟨b, x, hx, rfl⟩
-    rw [← op_unop b, op_smul_tmul]
+    rw [tmulRight_apply, ← op_unop b, op_smul_tmul]
     exact h₁ x hx _
   rw [← topologicalClosure_span_range_tmul E φ]
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hPc

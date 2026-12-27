@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.KasparovCycle.OperatorHomotopy
-public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Self
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Graded
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Unitary
@@ -98,6 +97,28 @@ noncomputable def interiorTensor (P : KasparovCycle α β.op E) (S : CStarModule
     simpa only [rTensorStarAlgHom_apply, NonUnitalStarAlgHom.comp_apply,
       StarAlgHom.coe_toNonUnitalStarAlgHom] using h
 
+/-- A module unitary `U` is a unitary equivalence of cycles as soon as it intertwines the gradings,
+the representations and the operators on a set `s` of vectors on which continuous linear maps are
+determined. -/
+private theorem isUnitarilyEquivalent_of_eqOn {G H : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [SMul C G] [CStarModule C G] [NormedAddCommGroup H] [NormedSpace ℂ H]
+    [SMul C H] [CStarModule C H] {R : KasparovCycle α γ G} {R' : KasparovCycle α γ H}
+    (U : CStarModuleUnitary C G H) {s : Set G} (hs : ∀ f g : G →L[ℂ] H, Set.EqOn f g s → f = g)
+    (hS : ∀ z ∈ s, U (R.grading z) = R'.grading (U z))
+    (hφ : ∀ a, ∀ z ∈ s, U (R.rep a z) = R'.rep a (U z))
+    (hT : ∀ z ∈ s, U (R.op z) = R'.op (U z)) : R.IsUnitarilyEquivalent R' := by
+  -- both sides of each relation are continuous linear maps `G → H`
+  let V : G →L[ℂ] H := U.toAdjointableMap.toContinuousLinearMap
+  let S : G →L[ℂ] G := R.grading.toLinearIsometryEquiv.toContinuousLinearEquiv
+  let S' : H →L[ℂ] H := R'.grading.toLinearIsometryEquiv.toContinuousLinearEquiv
+  refine isUnitarilyEquivalent_iff_intertwining.2 ⟨U, fun z ↦ ?_, fun a z ↦ ?_, fun z ↦ ?_⟩
+  · simpa [V, S, S'] using DFunLike.congr_fun
+      (hs (V.comp S) (S'.comp V) fun z hz ↦ by simpa [V, S, S'] using hS z hz) z
+  · simpa [V] using DFunLike.congr_fun (hs (V.comp (R.rep a).toContinuousLinearMap)
+      ((R'.rep a).toContinuousLinearMap.comp V) fun z hz ↦ by simpa [V] using hφ a z hz) z
+  · simpa [V] using DFunLike.congr_fun (hs (V.comp R.op.toContinuousLinearMap)
+      (R'.op.toContinuousLinearMap.comp V) fun z hz ↦ by simpa [V] using hT z hz) z
+
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- A module unitary `U` out of an interior tensor product is a unitary equivalence of cycles as
 soon as it intertwines the gradings, the representations and the operators on elementary tensors. -/
@@ -108,20 +129,11 @@ theorem isUnitarilyEquivalent_of_tmul {G : Type*} [NormedAddCommGroup G] [Normed
     (hS : ∀ x y, U (R.grading (tmul E χ x y)) = R'.grading (U (tmul E χ x y)))
     (hφ : ∀ a x y, U (R.rep a (tmul E χ x y)) = R'.rep a (U (tmul E χ x y)))
     (hT : ∀ x y, U (R.op (tmul E χ x y)) = R'.op (U (tmul E χ x y))) :
-    R.IsUnitarilyEquivalent R' := by
-  -- both sides of each relation are continuous linear in the tensor
-  let V : InteriorTensorProduct E χ →L[ℂ] G := U.toAdjointableMap.toContinuousLinearMap
-  refine isUnitarilyEquivalent_iff_intertwining.2 ⟨U, fun z ↦ ?_, fun a z ↦ ?_, fun z ↦ ?_⟩
-  · have h : V.comp R.grading.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap =
-        R'.grading.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap.comp V :=
-      ext fun x y ↦ by simpa [V] using hS x y
-    simpa [V] using DFunLike.congr_fun h z
-  · have h : V.comp (R.rep a).toContinuousLinearMap = (R'.rep a).toContinuousLinearMap.comp V :=
-      ext fun x y ↦ by simpa [V] using hφ a x y
-    simpa [V] using DFunLike.congr_fun h z
-  · have h : V.comp R.op.toContinuousLinearMap = R'.op.toContinuousLinearMap.comp V :=
-      ext fun x y ↦ by simpa [V] using hT x y
-    simpa [V] using DFunLike.congr_fun h z
+    R.IsUnitarilyEquivalent R' :=
+  isUnitarilyEquivalent_of_eqOn U (s := Set.range fun p : E × F ↦ tmul E χ p.1 p.2)
+    (fun _ _ h ↦ ext fun x y ↦ h ⟨(x, y), rfl⟩) (Set.forall_mem_range.2 fun p ↦ hS p.1 p.2)
+    (fun a ↦ Set.forall_mem_range.2 fun p ↦ hφ a p.1 p.2)
+    (Set.forall_mem_range.2 fun p ↦ hT p.1 p.2)
 
 variable (P Q : KasparovCycle α β.op E) (P' : KasparovCycle α β.op E')
   (S : CStarModuleGrading γ F) (χ : B →⋆ₙₐ[ℂ] AdjointableMap C F F)
@@ -166,10 +178,10 @@ theorem comap_interiorTensor (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom 
 
 /-- The interior tensor product of the transport of a cycle along a module unitary `U` is the
 transport of its interior tensor product along `U ⊗ 1`. -/
-theorem map_interiorTensor (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
+theorem interiorTensor_map (U : CStarModuleUnitary Bᵐᵒᵖ E E') :
     (P.map U).interiorTensor S χ hχ hK hF =
       (P.interiorTensor S χ hχ hK hF).map (rTensorUnitary χ U) := by
-  exact KasparovCycle.ext (grading_ext fun x y ↦ by simp [rTensorUnitary_tmul])
+  exact KasparovCycle.ext (grading_ext fun x y ↦ by simp)
     (NonUnitalStarAlgHom.ext fun _ ↦ by simp) (by simp)
 
 variable {P P' Q}
@@ -179,12 +191,12 @@ theorem IsUnitarilyEquivalent.interiorTensor (h : P.IsUnitarilyEquivalent P') :
     (P.interiorTensor S χ hχ hK hF).IsUnitarilyEquivalent
       (P'.interiorTensor S χ hχ hK hF) := by
   obtain ⟨U, rfl⟩ := isUnitarilyEquivalent_iff.1 h
-  rw [map_interiorTensor]
+  rw [interiorTensor_map]
   exact isUnitarilyEquivalent_map _ _
 
 /-- The interior tensor product of a direct sum of cycles is unitarily equivalent to the direct sum
 of the interior tensor products. -/
-theorem isUnitarilyEquivalent_prod_interiorTensor (P : KasparovCycle α β.op E)
+theorem isUnitarilyEquivalent_interiorTensor_prod (P : KasparovCycle α β.op E)
     (P' : KasparovCycle α β.op E') :
     ((P.prod P').interiorTensor S χ hχ hK hF).IsUnitarilyEquivalent
       ((P.interiorTensor S χ hχ hK hF).prod (P'.interiorTensor S χ hχ hK hF)) := by
@@ -197,12 +209,12 @@ theorem IsOperatorHomotopic.interiorTensor (h : P.IsOperatorHomotopic Q) :
   obtain ⟨R, hc, hS, hφ, rfl, rfl⟩ := isOperatorHomotopic_iff.1 h
   refine isOperatorHomotopic_iff.2 ⟨fun t ↦ (R t).interiorTensor S χ hχ hK hF, ?_,
     fun t ↦ by simp [hS t], fun t ↦ NonUnitalStarAlgHom.ext fun a ↦ by simp [hφ t], rfl, rfl⟩
-  have h : Continuous (rTensorStarAlgHom E χ) :=
-    AddMonoidHomClass.continuous_of_bound _ 1 fun T ↦ by simpa using norm_rTensor_le T
   simp only [op_interiorTensor]
-  simpa only [Function.comp_def, rTensorStarAlgHom_apply] using h.comp hc
+  exact continuous_rTensor.comp hc
 
-/-- The interior tensor product depends on the left action only up to equality. -/
+/-- Equal left actions `χ = χ'` give unitarily equivalent interior tensor products of a cycle. The
+modules `E ⊗_B F` for `χ` and for `χ'` are then equal only propositionally, so the two cycles are
+compared by a module unitary. -/
 theorem isUnitarilyEquivalent_interiorTensor_of_eq (P : KasparovCycle α β.op E)
     {χ χ' : B →⋆ₙₐ[ℂ] AdjointableMap C F F} (h : χ = χ')
     (hχ : ∀ b y, S (χ b y) = χ (β b) (S y)) (hK : ∀ b, χ b ∈ compactOperator C F F)
@@ -278,10 +290,10 @@ theorem comap_changeCoeff (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α 
 
 /-- The change of coefficients of a direct sum of cycles is unitarily equivalent to the direct sum
 of the changes of coefficients. -/
-theorem isUnitarilyEquivalent_prod_changeCoeff :
+theorem isUnitarilyEquivalent_changeCoeff_prod :
     ((P.prod P').changeCoeff ψ hψ hC).IsUnitarilyEquivalent
       ((P.changeCoeff ψ hψ hC).prod (P'.changeCoeff ψ hψ hC)) :=
-  isUnitarilyEquivalent_prod_interiorTensor ..
+  isUnitarilyEquivalent_interiorTensor_prod ..
 
 variable {P P' Q}
 
@@ -318,28 +330,11 @@ theorem isUnitarilyEquivalent_interiorTensor_changeCoeff (S : CStarModuleGrading
     ((P.changeCoeff ψ hψ hC).interiorTensor S χ hχ hK hF).IsUnitarilyEquivalent
       (P.interiorTensor S (χ.comp ψ) (fun b y ↦ by simp [hχ, hψ.map_apply])
         (fun b ↦ by simpa using hK (ψ b)) hF) := by
-  set U := compUnitary E ψ χ with hU
-  let V : _ →L[ℂ] _ := U.toAdjointableMap.toContinuousLinearMap
-  refine isUnitarilyEquivalent_iff_intertwining.2 ⟨U, fun z ↦ ?_, fun a z ↦ ?_, fun z ↦ ?_⟩
-  · have h := ext_tmul_tmul
-      (f := V.comp ((P.changeCoeff ψ hψ hC).interiorTensor S χ hχ hK
-        hF).grading.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap)
-      (g := (P.interiorTensor S (χ.comp ψ) (fun b y ↦ by simp [hχ, hψ.map_apply])
-        (fun b ↦ by simpa using hK (ψ b))
-          hF).grading.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap.comp V)
-      fun x c y ↦ by simp [V, hU, hχ]
-    simpa [V] using DFunLike.congr_fun h z
-  · have h := ext_tmul_tmul
-      (f := V.comp (((P.changeCoeff ψ hψ hC).interiorTensor S χ hχ hK hF).rep
-        a).toContinuousLinearMap)
-      (g := (rTensor (χ.comp ψ) (P.rep a)).toContinuousLinearMap.comp V)
-      fun x c y ↦ by simp [V, hU]
-    simpa [V] using DFunLike.congr_fun h z
-  · have h := ext_tmul_tmul
-      (f := V.comp ((P.changeCoeff ψ hψ hC).interiorTensor S χ hχ hK hF).op.toContinuousLinearMap)
-      (g := (rTensor (χ.comp ψ) P.op).toContinuousLinearMap.comp V)
-      fun x c y ↦ by simp [V, hU]
-    simpa [V] using DFunLike.congr_fun h z
+  exact isUnitarilyEquivalent_of_eqOn (compUnitary E ψ χ)
+    (s := Set.range fun p : E × C × F ↦ tmul _ χ (tmul E _ p.1 p.2.1) p.2.2)
+    (fun _ _ h ↦ ext_tmul_tmul fun x c y ↦ h ⟨(x, c, y), rfl⟩)
+    (Set.forall_mem_range.2 fun p ↦ by simp [hχ])
+    (fun a ↦ Set.forall_mem_range.2 fun p ↦ by simp) (Set.forall_mem_range.2 fun p ↦ by simp)
 
 /-- Changes of coefficients compose: `ψ'_* (ψ_* P)` is unitarily equivalent to `(ψ' ∘ ψ)_* P`. -/
 theorem isUnitarilyEquivalent_changeCoeff_comp (ψ' : C →⋆ₙₐ[ℂ] D) (hψ' : γ.IsGradedHom δ ψ')

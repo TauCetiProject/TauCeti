@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Countable generation of a direct sum of two Hilbert C⋆-modules
@@ -49,20 +50,12 @@ theorem IsCountablyGenerated.prod (hE : IsCountablyGenerated A E)
     a • x = z}).topologicalClosure
   have hPc : IsClosed (P : Set C⋆ᵐᵒᵈ(A, E × F)) := Submodule.isClosed_topologicalClosure _
   have hl (x : E) : inl A E F x ∈ P := by
-    refine hsd.induction (P := fun x ↦ inl A E F x ∈ P) (fun x hx ↦ ?_)
-      (hPc.preimage (map_continuous (inl A E F))) x
-    refine Submodule.span_induction ?_ (by simp only [map_zero, zero_mem])
-      (fun x y _ _ hx hy ↦ by simpa only [map_add] using add_mem hx hy)
-      (fun c x _ hx ↦ by simpa only [map_smul] using P.smul_mem c hx) hx
+    refine (map_continuous (inl A E F)).apply_mem_of_dense_span hsd hPc ?_ x
     rintro _ ⟨a, x, hx, rfl⟩
     exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
       ⟨a, _, Or.inl ⟨x, hx, rfl⟩, ((inl A E F).map_smul_coeff a x).symm⟩
   have hr (y : F) : inr A E F y ∈ P := by
-    refine htd.induction (P := fun y ↦ inr A E F y ∈ P) (fun y hy ↦ ?_)
-      (hPc.preimage (map_continuous (inr A E F))) y
-    refine Submodule.span_induction ?_ (by simp only [map_zero, zero_mem])
-      (fun x y _ _ hx hy ↦ by simpa only [map_add] using add_mem hx hy)
-      (fun c x _ hx ↦ by simpa only [map_smul] using P.smul_mem c hx) hy
+    refine (map_continuous (inr A E F)).apply_mem_of_dense_span htd hPc ?_ y
     rintro _ ⟨a, y, hy, rfl⟩
     exact Submodule.le_topologicalClosure _ <| Submodule.subset_span
       ⟨a, _, Or.inr ⟨y, hy, rfl⟩, ((inr A E F).map_smul_coeff a y).symm⟩
