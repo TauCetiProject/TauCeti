@@ -81,9 +81,9 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   coordinate has a Fréchet derivative of period `c` in it.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
-* `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `ℝ × ℝ` of period
-  one in the second coordinate, converging on one period to that of a stationary cylinder over a
-  continuous loop, is eventually bounded.
+* `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `E × ℝ` of period
+  `c` in the second coordinate, converging uniformly on one period to a continuous family of
+  linear maps, is eventually bounded.
 * `TauCeti.hasDerivAt_of_periodic_of_hasDerivWithinAt`: a periodic function solving `x' = Y` for a
   periodic `Y` within a single closed period interval `[a, a + T]` solves it everywhere.
 -/
@@ -356,30 +356,24 @@ theorem exists_mem_Ico_fderiv_comp_add_right_eq {E F : Type*} [NormedAddCommGrou
   rw [fderiv_comp_add_right, Prod.mk_add_mk, zero_add, add_zero]
   exact heq.symm
 
-/-- **A derivative converging uniformly on one period is bounded.** If a map `f` on `ℝ × ℝ` of
-period one in the second coordinate has derivative within `g s` of that of the stationary cylinder
-over a continuous loop `X`, for `t ∈ [0, 1]`, and `g s → 0` along `l`, then its derivative is
+/-- **A derivative converging uniformly on one period is bounded.** If a map `f` on `E × ℝ` of
+period `c > 0` in the second coordinate has derivative within `g s` of `A t` at `(s, t)`, for
+`t ∈ [0, c]`, where `A` is continuous on `[0, c]` and `g s → 0` along `l`, then its derivative is
 eventually bounded along `l`, uniformly for all `t ∈ ℝ`. -/
-theorem exists_eventually_forall_norm_fderiv_le {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ × ℝ → F} (hf : ∀ s t, f (s, t + 1) = f (s, t)) {X : ℝ → F}
-    (hX : Continuous X) {g : ℝ → ℝ} {l : Filter ℝ} (hg : Filter.Tendsto g l (nhds 0))
-    (h : ∀ᶠ s in l, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ‖fderiv ℝ f (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ g s) :
+theorem exists_eventually_forall_norm_fderiv_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E × ℝ → F} {c : ℝ}
+    (hc : 0 < c) (hf : ∀ x t, f (x, t + c) = f (x, t)) {A : ℝ → E × ℝ →L[ℝ] F}
+    (hA : ContinuousOn A (Set.Icc 0 c)) {g : E → ℝ} {l : Filter E}
+    (hg : Filter.Tendsto g l (nhds 0))
+    (h : ∀ᶠ s in l, ∀ t ∈ Set.Icc 0 c, ‖fderiv ℝ f (s, t) - A t‖ ≤ g s) :
     ∃ C, ∀ᶠ s in l, ∀ t, ‖fderiv ℝ f (s, t)‖ ≤ C := by
-  obtain ⟨D, hD⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hX.continuousOn
-  refine ⟨1 + ‖ContinuousLinearMap.snd ℝ ℝ ℝ‖ * D,
-    (h.and (hg.eventually (ge_mem_nhds one_pos))).mono fun s hs t ↦ ?_⟩
-  have hper : Function.Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 := fderiv_add_snd_of_periodic_snd hf s
-  have ht : Int.fract t ∈ Set.Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-  have hfract : fderiv ℝ f (s, t) = fderiv ℝ f (s, Int.fract t) := by
-    simpa only [zsmul_one, Int.self_sub_floor] using (hper.sub_zsmul_eq ⌊t⌋ (x := t)).symm
-  rw [hfract]
-  refine (norm_le_norm_sub_add _
-    ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X (Int.fract t)))).trans
-    (add_le_add ((hs.1 _ ht).trans hs.2) ?_)
-  rw [ContinuousLinearMap.norm_smulRight_apply]
-  exact mul_le_mul_of_nonneg_left (hD _ ht) (norm_nonneg _)
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hA
+  refine ⟨1 + D, (h.and (hg.eventually (ge_mem_nhds one_pos))).mono fun s hs t ↦ ?_⟩
+  have hper : Function.Periodic (fun t ↦ fderiv ℝ f (s, t)) c := fderiv_add_snd_of_periodic_snd hf s
+  obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ hc t
+  have ht'c : t' ∈ Set.Icc 0 c := Set.Ico_subset_Icc_self ht'
+  rw [heq]
+  exact (norm_le_norm_sub_add _ (A t')).trans (add_le_add ((hs.1 _ ht'c).trans hs.2) (hD _ ht'c))
 
 open Set in
 /-- **Periodic solutions of a differential equation on one period.** Let `x` and `Y` be

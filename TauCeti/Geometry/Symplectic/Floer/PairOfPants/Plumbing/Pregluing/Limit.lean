@@ -314,13 +314,16 @@ private theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_
       Continuous fun t ↦ ω.hamiltonianVectorField (H t) (y t) := by
     simpa only [funext fun t ↦ (hy t).deriv] using
       (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hy).continuous_deriv le_rfl
+  have hA {X : ℝ → V} (hX : Continuous X) :
+      ContinuousOn (fun t ↦ (snd ℝ ℝ ℝ).smulRight (X t)) (Icc 0 1) :=
+    ((smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp hX).continuousOn
   have hend {v : ℝ × ℝ → V} {e : Puncture} {X y : ℝ → V} (hX : Continuous X)
       (h : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(v ∘ positiveEndChart e) (s, t) - y t‖ +
         ‖fderiv ℝ (v ∘ positiveEndChart e) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
           C₀ * exp (-(κ₀ * s))) :
       ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (v ∘ positiveEndChart e) ζ‖ ≤ C := by
-    obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le
-      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hX
+    obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le one_pos
+      (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one]) (hA hX)
       (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀)
       (h.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
     obtain ⟨b, hb⟩ := eventually_atTop.1 hC
@@ -332,8 +335,9 @@ private theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_
   obtain ⟨B', hB'⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hu' fun e ↦ by
     rcases eq_or_ne e inf with rfl | he
     · -- The positive end chart at `∞` is `φ_∞` after a reflection, which preserves norms.
-      obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le (periodic_comp_endChart inf u')
-        (hX (hHb q) hx) (tendsto_const_mul_exp_mul_atBot C₀ hκ₀)
+      obtain ⟨C, hC⟩ := exists_eventually_forall_norm_fderiv_le one_pos
+        (periodic_comp_endChart inf u') (hA (hX (hHb q) hx))
+        (tendsto_const_mul_exp_mul_atBot C₀ hκ₀)
         (hu'x.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
       obtain ⟨b, hb⟩ := eventually_atBot.1 hC
       refine ⟨-b, C, fun ζ hζ ↦ ?_⟩
