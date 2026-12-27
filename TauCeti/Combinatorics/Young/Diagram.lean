@@ -134,6 +134,16 @@ theorem rowLen_bot (i : ℕ) : (⊥ : YoungDiagram).rowLen i = 0 :=
 theorem colLen_bot (j : ℕ) : (⊥ : YoungDiagram).colLen j = 0 :=
   Nat.eq_zero_of_not_pos fun h => notMem_bot _ (mem_iff_lt_colLen.mpr h)
 
+/-- The empty Young diagram has zero cells. -/
+@[simp]
+theorem card_bot : (⊥ : YoungDiagram).card = 0 := by
+  simp [YoungDiagram.card]
+
+/-- Transposing the empty Young diagram gives the empty diagram. -/
+@[simp]
+theorem transpose_bot : (⊥ : YoungDiagram).transpose = ⊥ :=
+  transposeOrderIso.map_bot
+
 /-- A Young diagram is determined by its row lengths. -/
 theorem rowLen_injective : Function.Injective rowLen := by
   intro μ ν h

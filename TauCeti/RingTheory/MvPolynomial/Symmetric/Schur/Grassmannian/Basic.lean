@@ -119,15 +119,7 @@ theorem symmetricHsymm_mem_grassmannianIdeal {k : ℕ} (hk : m < k) :
       congrArg (symmetricHsymm (Fin n) R) (by simp only; omega)⟩
   -- Past the generators, `h_k = -∑_{r<k} h_r (-1)^{k-r} e_{k-r}`, and every term has `m < r` or
   -- `n < k - r`, where `e_{k-r} = 0`.
-  have hsum := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := Fin n) R k
-  have hk0 : k ≠ 0 := by omega
-  simp only [sum_range_succ, hk0, ↓reduceIte, Nat.sub_self, pow_zero, esymm_zero,
-    mul_one] at hsum
-  have key : symmetricHsymm (Fin n) R k =
-      -∑ r ∈ range k, symmetricHsymm (Fin n) R r *
-        ((-1) ^ (k - r) * symmetricEsymm (Fin n) R (k - r)) :=
-    Subtype.ext (by simpa [eq_neg_iff_add_eq_zero, add_comm] using hsum)
-  rw [key]
+  rw [symmetricHsymm_eq_neg_sum (by omega : k ≠ 0)]
   refine neg_mem (sum_mem fun r hr => ?_)
   by_cases hmr : m < r
   · exact Ideal.mul_mem_right _ _ (ih r (mem_range.mp hr) hmr)

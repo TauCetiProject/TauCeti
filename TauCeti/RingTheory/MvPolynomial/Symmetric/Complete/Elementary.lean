@@ -97,6 +97,16 @@ theorem sum_range_hsymm_mul_neg_one_pow_mul_esymm {σ : Type*} [Fintype σ] [Dec
   rw [← sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R m,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
 
+/-- The convolution solved for the positive-degree complete symmetric element `h_k`. -/
+theorem symmetricHsymm_eq_neg_sum {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommRing R]
+    {k : ℕ} (hk : k ≠ 0) :
+    symmetricHsymm σ R k =
+      -∑ r ∈ range k, symmetricHsymm σ R r * ((-1) ^ (k - r) * symmetricEsymm σ R (k - r)) := by
+  have h := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R k
+  simp only [sum_range_succ, hk, ↓reduceIte, Nat.sub_self, pow_zero, MvPolynomial.esymm_zero,
+    mul_one] at h
+  exact Subtype.ext (by simpa [eq_neg_iff_add_eq_zero, add_comm] using h)
+
 /-- The `h`--`e` convolution of degree `k + 1` solved for `e_{k+1}`:
 `e_{k+1} = -(-1)^{k+1} ∑_{r=0}^{k} h_{r+1} (-1)^{k-r} e_{k-r}`. -/
 theorem esymm_succ_eq_sum_hsymm {σ : Type*} [Fintype σ] [DecidableEq σ] (R : Type*) [CommRing R]

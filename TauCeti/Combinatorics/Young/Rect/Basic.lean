@@ -203,8 +203,7 @@ theorem interlacedBy_bot_and_card_eq_iff {μ : YoungDiagram} {k : ℕ} :
 /-- A vertical strip over the empty diagram with `k` cells is the `k`-cell column. -/
 theorem isVerticalStrip_bot_and_card_eq_iff {μ : YoungDiagram} {k : ℕ} :
     μ.IsVerticalStrip ⊥ ∧ μ.card = k ↔ μ = rect k 1 := by
-  simp only [isVerticalStrip_iff_interlacedBy_transpose,
-    show (⊥ : YoungDiagram).transpose = ⊥ by ext c; simp]
+  simp only [isVerticalStrip_iff_interlacedBy_transpose, transpose_bot]
   rw [← card_transpose μ, interlacedBy_bot_and_card_eq_iff,
     transpose_eq_iff_eq_transpose, transpose_rect]
 

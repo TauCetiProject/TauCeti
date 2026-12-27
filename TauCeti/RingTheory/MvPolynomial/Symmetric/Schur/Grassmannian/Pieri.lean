@@ -121,9 +121,6 @@ structure IsGrassmannianColumnPieri (σ : Set.Iic (YoungDiagram.rect n m) → A)
     d i * σ μ = ∑ ν : Set.Iic (YoungDiagram.rect n m) with
       ν.val.IsVerticalStrip μ.val ∧ ν.val.card = μ.val.card + (i + 1), σ ν
 
-private theorem youngDiagram_card_bot : (⊥ : YoungDiagram).card = 0 := by
-  simp [YoungDiagram.card]
-
 variable {σ : Set.Iic (YoungDiagram.rect n m) → A}
 
 open scoped Classical in
@@ -140,7 +137,7 @@ theorem IsGrassmannianRowPieri.apply_rect {c : Fin m → A} (h : IsGrassmannianR
     ext ν
     simpa only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ] using
       (YoungDiagram.interlacedBy_bot_and_card_eq_iff (μ := ν.val) (k := j + 1))
-  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, youngDiagram_card_bot, zero_add, heq,
+  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, YoungDiagram.card_bot, zero_add, heq,
     sum_singleton] using
     (h.mul_apply j ⊥).symm
 
@@ -158,7 +155,7 @@ theorem IsGrassmannianColumnPieri.apply_rect {d : Fin n → A} (h : IsGrassmanni
     ext ν
     simpa only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ] using
       (YoungDiagram.isVerticalStrip_bot_and_card_eq_iff (μ := ν.val) (k := i + 1))
-  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, youngDiagram_card_bot, zero_add, heq,
+  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, YoungDiagram.card_bot, zero_add, heq,
     sum_singleton] using
     (h.mul_apply i ⊥).symm
 
@@ -296,17 +293,26 @@ theorem mk_symmetricDiagramSchurPoly_eq_det_esymm (μ : YoungDiagram) {r : ℕ}
 
 variable {A : Type*} [Semiring A] [Algebra R A] {σ : Set.Iic (YoungDiagram.rect n m) → A}
 
+/-- The images of polynomial generators under a surjective substitution generate the quotient. -/
+private theorem adjoin_range_mk_X
+    (φ : MvPolynomial (Fin n) R →ₐ[R] symmetricSubalgebra (Fin n) R)
+    (hφ : Function.Surjective φ) :
+    Algebra.adjoin R (Set.range fun i ↦ Ideal.Quotient.mk (grassmannianIdeal n m R)
+      (φ (X i))) = ⊤ := by
+  let f := (Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp φ
+  have hf : Function.Surjective f := (Ideal.Quotient.mkₐ_surjective R _).comp hφ
+  have h := (Algebra.adjoin_image_eq_range f adjoin_range_X).trans
+    ((AlgHom.range_eq_top f).mpr hf)
+  rw [← Set.range_comp'] at h
+  simpa [f] using h
+
 /-- The classes of the `h_k` generate the Grassmannian quotient. -/
 private theorem adjoin_range_mk_symmetricHsymm :
     Algebra.adjoin R (Set.range fun k : ℕ ↦ Ideal.Quotient.mk (grassmannianIdeal n m R)
       (symmetricHsymm (Fin n) R (k + 1))) = ⊤ := by
-  let f := (Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp (hsymmAlgHom (Fin n) R n)
-  have hf : Function.Surjective f :=
-    (Ideal.Quotient.mkₐ_surjective R _).comp (hsymmAlgHom_surjective (by simp))
-  have h := (Algebra.adjoin_image_eq_range f adjoin_range_X).trans
-    ((AlgHom.range_eq_top f).mpr hf)
-  rw [← Set.range_comp'] at h
-  simp only [f, AlgHom.comp_apply, hsymmAlgHom_X, Ideal.Quotient.mkₐ_eq_mk] at h
+  have h := adjoin_range_mk_X (m := m) (hsymmAlgHom (Fin n) R n)
+    (hsymmAlgHom_surjective (by simp))
+  simp only [hsymmAlgHom_X] at h
   rw [eq_top_iff, ← h]
   exact Algebra.adjoin_mono (fun _ ⟨i, hi⟩ ↦ ⟨(i : ℕ), hi⟩)
 
@@ -314,13 +320,8 @@ private theorem adjoin_range_mk_symmetricHsymm :
 private theorem adjoin_range_mk_symmetricEsymm :
     Algebra.adjoin R (Set.range fun i : Fin n ↦ Ideal.Quotient.mk (grassmannianIdeal n m R)
       (symmetricEsymm (Fin n) R (i + 1))) = ⊤ := by
-  let f := (Ideal.Quotient.mkₐ R (grassmannianIdeal n m R)).comp (esymmAlgHom (Fin n) R n)
-  have hf : Function.Surjective f :=
-    (Ideal.Quotient.mkₐ_surjective R _).comp (esymmAlgHom_surjective R (by simp))
-  have h := (Algebra.adjoin_image_eq_range f adjoin_range_X).trans
-    ((AlgHom.range_eq_top f).mpr hf)
-  rw [← Set.range_comp'] at h
-  simpa [f] using h
+  simpa only [esymmAlgHom_X] using
+    adjoin_range_mk_X (m := m) (esymmAlgHom (Fin n) R n) (esymmAlgHom_surjective R (by simp))
 
 variable (R) in
 /-- The linear map out of the Grassmannian quotient which sends the class of `s_μ` to `σ_μ`. -/

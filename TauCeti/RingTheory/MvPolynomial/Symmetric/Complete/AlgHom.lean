@@ -147,20 +147,19 @@ theorem esymmAlgHom_hsymmOfEsymm (hn : Fintype.card σ ≤ n) (k : ℕ) :
   | _ k ih =>
     rcases k with _ | k
     · simp
-    rw [hsymmOfEsymm_succ_eq_sum, map_sum]
-    have h := sum_range_hsymm_mul_neg_one_pow_mul_esymm (σ := σ) R (k + 1)
-    rw [Finset.sum_range_succ, ← Finset.sum_range_reflect] at h
-    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.sub_self, pow_zero, esymm_zero, mul_one] at h
-    apply Subtype.ext
-    rw [coe_symmetricHsymm, eq_neg_of_add_eq_zero_right h, ← Finset.sum_neg_distrib]
-    rw [← Subalgebra.val_apply, map_sum]
+    rw [hsymmOfEsymm_succ_eq_sum, map_sum, symmetricHsymm_eq_neg_sum (Nat.succ_ne_zero k)]
+    conv_rhs => rw [← Finset.sum_range_reflect, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have hi' := Finset.mem_range.mp hi
-    simp only [map_mul, map_pow, map_neg, map_one, esymmAlgHom_varSeq hn, ih (k - i) (by omega)]
-    rw [Subalgebra.val_apply]
-    push_cast
-    rw [Subalgebra.val_apply, coe_symmetricHsymm, show k + 1 - (k - i) = i + 1 by omega]
+    simp only [map_mul, map_pow, map_neg, map_one, esymmAlgHom_varSeq hn, ih (k - i) (by omega),
+      Nat.succ_sub_one]
+    rw [show k.succ - (k - i) = i + 1 by omega, pow_succ]
     ring
+
+/-- The inverse substitution into elementary generators sends `h_k` to `hsymmOfEsymm n R k`. -/
+theorem esymmAlgEquiv_symm_symmetricHsymm (hn : Fintype.card σ = n) (k : ℕ) :
+    (esymmAlgEquiv σ R hn).symm (symmetricHsymm σ R k) = hsymmOfEsymm n R k := by
+  rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_hsymmOfEsymm hn.le]
 
 /-- In one variable `hsymmOfEsymm 1 R k` is `Y₁^k`. -/
 @[simp]
@@ -177,9 +176,7 @@ theorem hsymmOfEsymm_one_left (k : ℕ) :
 /-- `hsymmOfEsymm n R k` is weighted homogeneous when `Yᵢ` has degree `i`. -/
 theorem isWeightedHomogeneous_hsymmOfEsymm (k : ℕ) :
     (hsymmOfEsymm n R k).IsWeightedHomogeneous (fun i : Fin n ↦ (i : ℕ) + 1) k := by
-  rw [← (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm_apply_apply
-    (hsymmOfEsymm n R k), esymmAlgEquiv_apply,
-    esymmAlgHom_hsymmOfEsymm (Fintype.card_fin n).le]
+  rw [← esymmAlgEquiv_symm_symmetricHsymm (Fintype.card_fin n)]
   exact isWeightedHomogeneous_esymmAlgEquiv_symm _ (by simpa using isHomogeneous_hsymm k)
 
 /-- The signed generating series of these polynomials is inverse to
@@ -188,12 +185,7 @@ theorem chernPolynomial_X_mul_mk_signed_hsymmOfEsymm :
     (chernPolynomial (X : Fin n → MvPolynomial (Fin n) R) :
       PowerSeries (MvPolynomial (Fin n) R)) *
         PowerSeries.mk (fun k ↦ (-1) ^ k * hsymmOfEsymm n R k) = 1 := by
-  have h (k : ℕ) :
-      (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm (symmetricHsymm (Fin n) R k) =
-        hsymmOfEsymm n R k := by
-    rw [AlgEquiv.symm_apply_eq]
-    rw [esymmAlgEquiv_apply, esymmAlgHom_hsymmOfEsymm (Fintype.card_fin n).le]
-  simpa [h] using RingHom.chernPolynomial_mul_mk_signed_hsymm
+  simpa [esymmAlgEquiv_symm_symmetricHsymm] using RingHom.chernPolynomial_mul_mk_signed_hsymm
     (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm.toAlgHom.toRingHom
 
 /-- The image of `Eₖ` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
