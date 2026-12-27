@@ -45,7 +45,7 @@ variable {C}
 /-- The opposite of a chain complex has homology where the complex has. This is Mathlib's instance
 for `HomologicalComplex.op`, with `(ComplexShape.down ℤ).symm` read as `ComplexShape.up ℤ`, to which
 it is equal by definition: this is the shape in `ComplexShape.embeddingDownIntUpInt`. -/
-private instance hasHomology_op (K : ChainComplex C ℤ) (i : ℤ) [K.HasHomology i] :
+instance hasHomology_op (K : ChainComplex C ℤ) (i : ℤ) [K.HasHomology i] :
     HasHomology (c := .up ℤ) K.op i :=
   inferInstanceAs (HasHomology (c := (ComplexShape.down ℤ).symm) K.op i)
 
@@ -55,11 +55,6 @@ instance hasHomology_opEquivalence_functor_obj (K : ChainComplex C ℤ) (i : ℤ
   -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
   ShortComplex.hasHomology_of_iso
     (restrictionScIsoOfSurjective embeddingDownIntUpInt neg_surjective K.op i (-i) rfl).symm
-
-/-- The instance `hasHomology_opEquivalence_functor_obj`, for the restriction of the opposite. -/
-private instance hasHomology_restriction_op (K : ChainComplex C ℤ) (i : ℤ) [K.HasHomology (-i)] :
-    (restriction K.op embeddingDownIntUpInt).HasHomology i :=
-  hasHomology_opEquivalence_functor_obj K i
 
 section
 
@@ -74,6 +69,8 @@ omit [L.HasHomology (-i)] in
 noncomputable def opEquivalenceHomologyIso :
     ((opEquivalence C).functor.obj (op K)).homology i ≅ op (K.homology (-i)) :=
   -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
+  have : (restriction K.op embeddingDownIntUpInt).HasHomology i :=
+    hasHomology_opEquivalence_functor_obj K i
   K.op.restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective i (-i) rfl ≪≫
     K.homologyOp (-i)
 
@@ -83,6 +80,11 @@ noncomputable def opEquivalenceHomologyIso :
 theorem opEquivalenceHomologyIso_hom_naturality :
     homologyMap ((opEquivalence C).functor.map f.op) i ≫ (opEquivalenceHomologyIso K i).hom =
       (opEquivalenceHomologyIso L i).hom ≫ (homologyMap f (-i)).op := by
+  -- The regraded opposites are by definition restrictions of the opposites.
+  have : (restriction K.op embeddingDownIntUpInt).HasHomology i :=
+    hasHomology_opEquivalence_functor_obj K i
+  have : (restriction L.op embeddingDownIntUpInt).HasHomology i :=
+    hasHomology_opEquivalence_functor_obj L i
   have h := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
     embeddingDownIntUpInt neg_surjective (K := L.op) (L := K.op)
       ((opFunctor C (.down ℤ)).map f.op) i (-i) rfl =≫ (K.homologyOp (-i)).hom
