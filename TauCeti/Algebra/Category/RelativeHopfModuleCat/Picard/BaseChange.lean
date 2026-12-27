@@ -111,7 +111,8 @@ noncomputable def baseChangeTwistIso :
     (baseChange A A').obj (twist X χ) ≅ twist ((baseChange A A').obj X) χ :=
   -- The coaction on `(baseChange A A').obj (twist X χ)` is `baseTensorCoact`; see
   -- `baseChange_obj_coact`.
-  (baseChangeTwistEquiv A' X χ).isoOfCoact (X := (baseChange A A').obj (twist X χ))
+  (baseChangeTwistEquiv A' X χ).toRelativeHopfModuleCatIso
+    (X := (baseChange A A').obj (twist X χ))
     (coact_baseChangeTwistEquiv A' X χ)
 
 /-- The isomorphism `baseChangeTwistIso` on pure tensors. -/
@@ -119,7 +120,8 @@ noncomputable def baseChangeTwistIso :
 theorem baseChangeTwistIso_hom_hom_tmul (a : A') (x : X) :
     (baseChangeTwistIso A' X χ).hom.hom (no_index (a ⊗ₜ[A] twistEquiv X χ x)) =
       twistEquiv ((baseChange A A').obj X) χ (a ⊗ₜ[A] x) :=
-  (LinearEquiv.isoOfCoact_hom_apply ..).trans (baseChangeTwistEquiv_tmul A' X χ a x)
+  (LinearEquiv.toRelativeHopfModuleCatIso_hom_hom_apply ..).trans
+    (baseChangeTwistEquiv_tmul A' X χ a x)
 
 end RelativeHopfModuleCat
 
