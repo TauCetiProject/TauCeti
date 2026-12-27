@@ -178,7 +178,8 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
   have := h.to_subtype
   -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
-  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) := by
+  have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
+    change Finite (𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X)
     refine Finite.of_injective (fun y ↦ (⟨b y, (c y)⁻¹, ?_⟩ : {b | _})) fun y y' hy ↦ ?_
     · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
     · have h₁ : b y = b y' := congrArg Subtype.val hy
@@ -191,7 +192,7 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       ext1
       · simpa [b] using h₁
       · simpa [c] using h₂
-  exact Scheme.Hom.isFinite_of_finite_points
+  exact Scheme.Hom.isFinite_of_finite_points _
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 surjective if for some `n ≠ 0` it takes the value `n a` for every rational point `a` of `A`: the
