@@ -98,6 +98,33 @@ theorem mk_mem_sectionPoints_iff {x : X} {p : s.P x} :
       s.frameAt p (WithLp.toLp 2 (Pi.single (Fin.last n) 1)) = σ x := by
   rw [sectionPoints, mem_preimage, s.toFrame_mk, OrthonormalFrameBundle.mk_mem_sectionFrames_iff]
 
+/-- The frame of a point of `s` adapted to `σ` is a frame adapted to `σ`, the last coordinate vector
+written as `EuclideanSpace.single`. -/
+theorem toFrame_mem_sectionFrames
+    {p : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P} (hp : p ∈ s.sectionPoints σ) :
+    s.toFrame p ∈
+      OrthonormalFrameBundle.sectionFrames F σ (EuclideanSpace.single (Fin.last n) (1 : ℝ)) := by
+  simpa using mem_sectionPoints_iff.1 hp
+
+/-- The frame of a point of `s` over `x` adapted to `σ` is a frame adapted to `σ`, the last
+coordinate vector written as `EuclideanSpace.single`. -/
+theorem mk_frameAt_mem_sectionFrames {x : X} {p : s.P x}
+    (hp : (⟨x, p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈ s.sectionPoints σ) :
+    (⟨x, s.frameAt p⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))) ∈
+      OrthonormalFrameBundle.sectionFrames F σ (EuclideanSpace.single (Fin.last n) (1 : ℝ)) :=
+  s.toFrame_mk p ▸ toFrame_mem_sectionFrames hp
+
+/-- An equivalence of `Spinᶜ` structures keeps points adapted to `σ` adapted, since it preserves
+their frames. -/
+theorem _root_.TauCeti.OrthonormalFrameLift.Equiv.mk_mem_sectionPoints_iff
+    {t : SpinCStructure F E (n + 1)} (φ : s.Equiv t)
+    {x : X} (p : s.P x) :
+    (⟨x, φ.toEquiv x p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) t.P) ∈
+        t.sectionPoints σ ↔
+      (⟨x, p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈ s.sectionPoints σ := by
+  rw [SpinCStructure.mk_mem_sectionPoints_iff, SpinCStructure.mk_mem_sectionPoints_iff,
+    φ.frameAt_toEquiv]
+
 /-- The point `p • g` over `x` is adapted exactly when the frame of `p` sends the rotation by `g` of
 the last coordinate vector to `σ x` (`TauCeti.OrthonormalFrameLift.frameAt_smul`). -/
 theorem smul_mk_mem_sectionPoints_iff {x : X} {p : s.P x}
