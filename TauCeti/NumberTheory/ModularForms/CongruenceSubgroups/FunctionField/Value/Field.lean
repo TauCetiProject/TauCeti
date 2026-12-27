@@ -94,6 +94,21 @@ theorem mem_modularFunctionValueField {τ : ℍ} (k : Subfield ℂ) (F : modular
     z ∈ modularFunctionValueField N τ k :=
   modularFunctionValueField_le_iff.mp le_rfl F hF z hz
 
+/-- The modular value field lies in an intermediate field `L` if every automorphism of `ℂ`
+over `L` fixes the generating modular-function values. -/
+theorem modularFunctionValueField_le_of_forall_algEquiv {τ : ℍ} {k : Subfield ℂ}
+    {L : IntermediateField k ℂ}
+    (h : ∀ σ : ℂ ≃ₐ[L] ℂ, ∀ F : modularFunctionField N,
+      (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
+      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) = z → σ z = z) :
+    modularFunctionValueField N τ k ≤ L := by
+  refine modularFunctionValueField_le_iff.mpr fun F hF z hz ↦ ?_
+  obtain ⟨w, hw⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := L) z).mpr
+    fun σ ↦ h σ F hF z hz
+  exact hw ▸ w.property
+
 /-- An element belongs to the modular value field exactly when it is a quotient of two
 polynomial expressions over `k` in the generating modular-function values. -/
 theorem mem_modularFunctionValueField_iff {τ : ℍ} {k : Subfield ℂ} {x : ℂ} :

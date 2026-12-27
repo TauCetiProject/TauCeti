@@ -23,6 +23,10 @@ essentially surjective and `f` is full, `F` preserves and reflects strongly cart
 
 Being cocartesian over a morphism `u` of the base is unchanged by composing `u` with an equality of
 objects (`isCocartesian_eqToHom_comp_iff`).
+
+A morphism `φ` is strongly cocartesian over `p.map φ` exactly when the morphisms out of its target
+are the pairs of a morphism out of its source and a compatible morphism of the base
+(`isStronglyCocartesian_map_iff`).
 -/
 
 public section
@@ -40,6 +44,17 @@ lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {a b : 𝒳} (h : R' = R) (
     IsCocartesian p (eqToHom h ≫ u) φ ↔ IsCocartesian p u φ := by
   subst h
   simp
+
+/-- A morphism `φ : a ⟶ b` is strongly cocartesian over its image `p.map φ` exactly when every
+`φ' : a ⟶ b'` whose image factors as `p.map φ ≫ g` factors as `φ ≫ χ` for a unique lift `χ` of
+`g`. -/
+lemma isStronglyCocartesian_map_iff {a b : 𝒳} {φ : a ⟶ b} :
+    p.IsStronglyCocartesian (p.map φ) φ ↔
+      ∀ ⦃b' : 𝒳⦄ (g : p.obj b ⟶ p.obj b') (φ' : a ⟶ b'), p.map φ' = p.map φ ≫ g →
+        ∃! χ : b ⟶ b', p.map χ = g ∧ φ ≫ χ = φ' := by
+  simp only [← isHomLift_iff_map_eq]
+  exact ⟨fun h _ _ _ _ ↦ h.universal_property' _ _,
+    fun h ↦ { universal_property' g φ' hφ' := h g φ' hφ' }⟩
 
 /-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cartesian
 morphisms. -/
