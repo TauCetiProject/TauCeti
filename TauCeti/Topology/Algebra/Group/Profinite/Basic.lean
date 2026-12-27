@@ -12,7 +12,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Topology.Separation.Connected
 
 /-!
-# Profinite groups: quotients by normal subgroups, and open subgroups
+# Profinite groups: coset spaces of closed subgroups, and open subgroups
 
 The foundational layer for profinite groups in the unbundled classes: `G` is a group with a
 topology making it a topological group, compact and totally disconnected. The separation chain
@@ -22,14 +22,13 @@ the profinite and pro-`p` development has to carry a `[T2Space G]` hypothesis.
 
 What is genuinely missing is total disconnectedness of the coset space of a *closed* subgroup
 `H`, normal or not. We prove it from `Subgroup.eq_iInf_sup_openNormalSubgroup`: two different
-cosets are separated by an open subgroup `H ⊔ U`, a translate of which has clopen image in
-`G ⧸ H`. With the compactness and separation instances, `G ⧸ H` is then a profinite space, and
-for normal `H` a profinite group again.
+cosets have different images in the discrete space `G ⧸ (H ⊔ U)` for some open normal `U`. With
+the compactness and separation instances, `G ⧸ H` is then a profinite space, and for normal `H` a
+profinite group again.
 
-Closedness of `H` is needed for the total-disconnectedness results: a quotient by a
-non-closed subgroup is not even `T1` (take `ℤ̂ ⧸ ℤ` with `ℤ` dense), so
-`QuotientGroup.connectedComponent_one` and `QuotientGroup.instTotallyDisconnectedSpace`
-carry the hypothesis.
+Closedness of `H` is needed for total disconnectedness: a quotient by a non-closed subgroup is
+not even `T1` (take `ℤ̂ ⧸ ℤ` with `ℤ` dense), so `QuotientGroup.instTotallyDisconnectedSpace`
+carries the hypothesis.
 
 ## Main results
 
@@ -46,8 +45,7 @@ carry the hypothesis.
 * `Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`: elements agreeing modulo a subgroup `K` have
   equal nonzero powers modulo any open subgroup of `K`, for `K` normal.
 * `QuotientGroup.instTotallyDisconnectedSpace`: the coset space of a closed subgroup of a
-  profinite group is totally disconnected, and `QuotientGroup.connectedComponent_one`: for a
-  closed normal subgroup the identity component of the quotient is trivial.
+  profinite group is totally disconnected.
 * `exists_openNormalSubgroup_lt_card_quotient`: an infinite profinite group has finite
   quotients of arbitrarily large order.
 * `TauCeti.residuallyFinite_of_profinite`: profinite groups are residually finite.
@@ -320,29 +318,15 @@ instance instTotallyDisconnectedSpace {H : Subgroup G} [hH : IsClosed (H : Set G
     rw [← Subgroup.eq_iInf_sup_openNormalSubgroup H hH]
     exact fun h => hxy (QuotientGroup.eq.mpr h)
   obtain ⟨U, hU⟩ := not_forall.mp (mt Subgroup.mem_iInf.mpr hab)
-  -- The coset `a(HU)` is clopen and a union of left cosets of `H`, so its image is clopen.
-  have hopen : IsOpen ((H ⊔ U.toSubgroup : Subgroup G) : Set G) :=
-    Subgroup.isOpen_mono le_sup_right U.toOpenSubgroup.isOpen
-  have hsat : (QuotientGroup.mk : G → G ⧸ H) ⁻¹' (QuotientGroup.mk ''
-      ((a⁻¹ * ·) ⁻¹' ((H ⊔ U.toSubgroup : Subgroup G) : Set G))) =
-      (a⁻¹ * ·) ⁻¹' ((H ⊔ U.toSubgroup : Subgroup G) : Set G) := by
-    refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
-    rintro g ⟨k, hk, hkg⟩
-    simpa [mul_assoc] using mul_mem hk (Subgroup.mem_sup_left (QuotientGroup.eq.mp hkg))
-  refine ⟨QuotientGroup.mk '' ((a⁻¹ * ·) ⁻¹' ((H ⊔ U.toSubgroup : Subgroup G) : Set G)),
-    (QuotientGroup.isQuotientMap_mk H).isClopen_preimage.mp ?_, ⟨a, by simp, rfl⟩, fun hb => ?_⟩
-  · rw [hsat]
-    exact IsClopen.preimage ⟨Subgroup.isClosed_of_isOpen _ hopen, hopen⟩ (continuous_const_mul a⁻¹)
-  · exact hU (hsat.subset hb)
-
-variable {N : Subgroup G} [N.Normal]
-
-/-- In the quotient of a profinite group by a closed normal subgroup, the connected
-component of the identity is trivial. -/
-theorem connectedComponent_one (hN : IsClosed (N : Set G)) :
-    connectedComponent (1 : G ⧸ N) = {1} :=
-  haveI := hN
-  connectedComponent_eq_singleton 1
+  -- The fibre over `aK` of the projection from `G ⧸ H` to the discrete space `G ⧸ K` is clopen.
+  let K : Subgroup G := H ⊔ U.toSubgroup
+  have hK : IsOpen (K : Set G) := Subgroup.isOpen_mono le_sup_right U.toOpenSubgroup.isOpen
+  have : DiscreteTopology (G ⧸ K) := QuotientGroup.discreteTopology hK
+  refine ⟨Subgroup.quotientMapOfLE (le_sup_left : H ≤ K) ⁻¹' {(a : G ⧸ K)},
+    (isClopen_discrete _).preimage (Subgroup.continuous_quotientMapOfLE _),
+    Subgroup.quotientMapOfLE_apply_mk _ a, fun hb => ?_⟩
+  rw [Set.mem_preimage, Subgroup.quotientMapOfLE_apply_mk, Set.mem_singleton_iff] at hb
+  exact hU (QuotientGroup.eq.mp hb.symm)
 
 end QuotientGroup
 
