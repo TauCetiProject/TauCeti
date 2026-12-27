@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.Module.Filtration.HodgeNumber
 public import TauCeti.Algebra.Module.Filtration.Jump
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.Algebra.Module.Filtration.Finrank
+import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # The filtration with prescribed jumps on a basis
@@ -37,9 +36,8 @@ coefficients.
 * `Module.Basis.hasFiltrationType_jumpFiltration`: the type of the filtration is `w`.
 * `Module.Basis.jumpFiltration_le_comap_iff`: a linear map is filtered exactly when it is so on the
   basis vectors.
-* `Module.Basis.sum_le_hodgeNumber`, `TauCeti.hodgeNumber_le_sum_of_injective`: bounds for the Hodge
-  number of a filtration, given by a basis whose vectors lie in prescribed members and by
-  coordinates vanishing on the members.
+* `Module.Basis.sum_le_hodgeNumber`: a lower bound for the Hodge number of a filtration, given by a
+  basis whose vectors lie in prescribed members.
 -/
 
 public section
@@ -105,12 +103,8 @@ variable {ι K V : Type*} [Fintype ι] [DivisionRing K] [AddCommGroup V] [Module
 
 /-- The filtration with prescribed jumps `w` on a basis is of type `w`. -/
 theorem hasFiltrationType_jumpFiltration (b : Basis ι K V) (w : ι → ℤ) :
-    HasFiltrationType (b.jumpFiltration w) w where
-  antitone := b.jumpFiltration_antitone w
-  finrank_eq_card := finrank_eq_card_basis b
-  finrank_eq i := by
-    rw [jumpFiltration_def, b.linearIndependent.finrank_span_image, Set.ncard_eq_toFinset_card']
-    simp
+    HasFiltrationType (b.jumpFiltration w) w :=
+  b.hasFiltrationType_span w
 
 /-- The Hodge number of the filtration with prescribed jumps on a basis is the sum of the jumps. -/
 @[simp]
@@ -125,29 +119,11 @@ theorem sum_le_hodgeNumber (b : Basis ι K V) {Fil : ℤ → Submodule K V} {w :
     (hFil : Antitone Fil) (hbot : ⨅ i, Fil i = ⊥) (hb : ∀ j, b j ∈ Fil (w j)) :
     ∑ j, w j ≤ hodgeNumber Fil := by
   have := Module.Finite.of_basis b
+  have hT := b.hasFiltrationType_jumpFiltration w
+  obtain ⟨c, hc⟩ := Submodule.exists_forall_inf_eq_bot_of_antitone ⊤ Fil hFil hbot
   rw [← b.hodgeNumber_jumpFiltration w]
-  exact hodgeNumber_le_hodgeNumber_of_finrank_le rfl (b.jumpFiltration_antitone w) hFil
-    (b.hasFiltrationType_jumpFiltration w).iSup_eq_top hbot fun i ↦
-      Submodule.finrank_mono ((jumpFiltration_le_comap_iff hFil .id).2 hb i)
+  exact hodgeNumber_mono hT.antitone hFil ((jumpFiltration_le_comap_iff hFil .id).2 hb)
+    (exists_eq_top_of_antitone_iSup_eq_top hT.antitone hT.iSup_eq_top)
+    ⟨c, by rw [← top_inf_eq (Fil c), hc c le_rfl]⟩
 
 end Module.Basis
-
-/-- Let `Fil` be a decreasing exhaustive filtration of `V`. If `dim V` coordinates on `V` are
-jointly injective and the coordinate `j` vanishes on `Filⁱ` for all `i > w j`, then the Hodge number
-is at most the sum of the integers `w j`. -/
-theorem TauCeti.hodgeNumber_le_sum_of_injective {ι K V : Type*} [Fintype ι] [DivisionRing K]
-    [AddCommGroup V] [Module K V] {Fil : ℤ → Submodule K V} {w : ι → ℤ} (hFil : Antitone Fil)
-    (htop : ⨆ i, Fil i = ⊤) (hcard : finrank K V = Fintype.card ι) {f : V →ₗ[K] ι → K}
-    (hf : Function.Injective f) (h : ∀ i, ∀ x ∈ Fil i, ∀ j, w j < i → f x j = 0) :
-    hodgeNumber Fil ≤ ∑ j, w j := by
-  classical
-  have := Module.Finite.of_injective f hf
-  -- The map `f` is filtered for the filtration with jumps `w` on the standard basis.
-  let b := Pi.basisFun K ι
-  have hle (i : ℤ) (x : V) (hx : x ∈ Fil i) : f x ∈ b.jumpFiltration w i :=
-    Module.Basis.mem_jumpFiltration_iff.2 fun j hj ↦ by simpa [b] using h i x hx j hj
-  rw [← b.hodgeNumber_jumpFiltration w]
-  exact hodgeNumber_le_hodgeNumber_of_finrank_le (hcard.trans (finrank_eq_card_basis b).symm)
-    hFil (b.jumpFiltration_antitone w) htop (b.hasFiltrationType_jumpFiltration w).iInf_eq_bot
-    fun i ↦ LinearMap.finrank_le_finrank_of_injective (f := f.restrict (hle i)) fun _ _ hxy ↦
-      Subtype.ext (hf (congrArg Subtype.val hxy))

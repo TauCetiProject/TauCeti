@@ -10,11 +10,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Module.Filtration.Basis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.DegreeSum
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.InformationTheory.Coding.InformationSet
-import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
-import TauCeti.RingTheory.Isocrystal.DecentBasis.Subquotient
+import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
 
 /-!
 # Weakly admissible filtrations on standard Frobenius blocks
@@ -32,11 +29,11 @@ unramified extension `ℚ_{p^r}` of degree `r`, act on it by `e_i ↦ σ ^ i a �
 filtration, and `X(d)` is an object of rank one with coefficients in `ℚ_{p^r}`.
 
 The main result is that the filtration is weakly admissible exactly when `s = ∑ i, d_i`. The
-individual jumps are arbitrary: only their sum over a period of the Frobenius matters. For a stable
-subspace `W` of dimension `m`, choose `m` coordinates which are jointly injective on `W`. Since `W`
-is stable, all cyclic shifts of these coordinates are jointly injective on `W` too, so the Hodge
-number of `W` is at most the sum of the `d_i` over each shift. Averaging over the `r` shifts bounds
-it by `m / r * ∑ i, d_i`, whereas the Newton number of `W` is `m s / r`.
+individual jumps are arbitrary: only their sum over a period of the Frobenius matters. The Newton
+number is `s` and the Hodge number is `∑ i, d_i`, so the condition is necessary. For the converse,
+`Φ ^ m e_j` is a nonzero multiple of `e_(j+m)`, with indices modulo `r`. So the filtration is given
+by the weights `d_(j+m)` in the basis `Φ ^ m e_j`, and their average over `m < r` is the slope
+`s / r`. The criterion `LinearMap.isWeaklyAdmissible_of_forall_eq_span` then applies.
 
 ## Main definitions
 
@@ -46,8 +43,6 @@ it by `m / r * ∑ i, d_i`, whereas the Newton number of `W` is `m s / r`.
 ## Main results
 
 * `TauCeti.newtonNumber_standardBlockFrobenius`: the Newton number of `D(s, r)` is `s`.
-* `TauCeti.mul_hodgeNumber_comap_standardBlockFiltration_le`: the bound for the Hodge number of a
-  stable subspace.
 * `TauCeti.isWeaklyAdmissible_standardBlockFiltration_iff`: weak admissibility means
   `∑ i, d i = s`.
 * `TauCeti.single_zero_mem_newtonHodgeVectors_standardBlockFrobenius`: if `∑ i, d i = s`, then
@@ -94,84 +89,53 @@ The Newton number of the standard block `D(s, r)`, for `r ≠ 0`, is `s`. -/
 theorem newtonNumber_standardBlockFrobenius [NeZero r] {v : Valuation L ℤᵐ⁰}
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) :
     (standardBlockFrobenius σ π s r).newtonNumber v = s := by
-  have h := (hasNewtonSlopes_standardBlockFrobenius hσπ s r).mul_newtonNumber_eq (v := v) hv hvπ
-    (NeZero.ne r)
-  rw [finrank_fin_fun] at h
+  have h := LinearMap.mul_newtonNumber_eq_sum (Φ := standardBlockFrobenius σ π s r)
+    (e := Pi.basisFun L (Fin r)) (r := r) (d := fun _ ↦ π ^ s) hv
+    (fun _ ↦ zpow_ne_zero s (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero))) fun i ↦ by
+      simpa [Nat.div_self (NeZero.pos r)] using
+        standardBlockFrobenius_iterate_single_of_dvd (s := s) hσπ dvd_rfl i
+  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
+    neg_neg, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
   exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne r)) h
 
-/-- If the coordinates of a stable subspace `W` of `D(s, r)` at the indices in `S` are jointly
-injective, then so are those at the indices `t + n` for `t ∈ S`. -/
-private theorem eq_zero_of_forall_apply_add_eq_zero [NeZero r] (hπ : π ≠ 0)
-    {W : Submodule L (Fin r → L)} (hW : ∀ x ∈ W, standardBlockFrobenius σ π s r x ∈ W)
-    {S : Set (Fin r)} (hS : ∀ x ∈ W, (∀ t ∈ S, x t = 0) → x = 0) (n : Fin r) :
-    ∀ x ∈ W, (∀ t ∈ S, x (t + n) = 0) → x = 0 := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
-  induction n using Fin.induction with
-  | zero => simpa using hS
-  | succ n ih =>
-    intro x hx hx0
-    -- Write `x = Φ y` with `y ∈ W`; its coordinate at `i + 1` is a unit times `σ (y i)`.
-    obtain ⟨y, hy⟩ := LinearMap.surjective_of_injectiveₛₗ
-      (f := (standardBlockFrobenius σ π s (r + 1)).restrict hW)
-      (fun a b h ↦ Subtype.ext
-        ((standardBlockFrobenius_bijective hπ).injective (congrArg Subtype.val h))) ⟨x, hx⟩
-    replace hy : standardBlockFrobenius σ π s (r + 1) y = x := congrArg Subtype.val hy
-    have hy0 : (y : Fin (r + 1) → L) = 0 := ih y y.property fun t ht ↦ by
-      have h := hx0 t ht
-      rw [← Fin.coeSucc_eq_succ, ← add_assoc, ← finRotate_apply, ← hy,
-        standardBlockFrobenius_apply_finRotate] at h
-      refine (map_eq_zero σ).1 ((mul_eq_zero.1 h).resolve_left ?_)
-      split_ifs
-      exacts [zpow_ne_zero s hπ, one_ne_zero]
-    rw [← hy, hy0, map_zero]
+section Shift
 
-/-- **The Hodge number of a stable subspace.** For the filtration of `K ⊗ D(s, r)` with jumps `d`,
-the Hodge number of a subspace `W` stable under the Frobenius is at most `dim W / r` times the sum
-of the jumps. -/
-theorem mul_hodgeNumber_comap_standardBlockFiltration_le (hπ : π ≠ 0) (d : Fin r → ℤ)
-    {W : Submodule L (Fin r → L)} (hW : ∀ x ∈ W, standardBlockFrobenius σ π s r x ∈ W) :
-    r * hodgeNumber (fun i ↦ (standardBlockFiltration K d i).comap (W.subtype.baseChange K)) ≤
-      finrank L W * ∑ i, d i := by
-  classical
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · simp
-  have : NeZero r := ⟨hr.ne'⟩
-  obtain ⟨S, b, hb⟩ := (Pi.basisFun L (Fin r)).exists_basis_submodule_repr_eq W
-  have hS (x : Fin r → L) (hx : x ∈ W) (h : ∀ t ∈ S, x t = 0) : x = 0 := by
-    refine congrArg Subtype.val (a₁ := ⟨x, hx⟩) (b.repr.map_eq_zero_iff.1 (Finsupp.ext fun t ↦ ?_))
-    simpa [hb] using h t t.property
-  have hFil := ((Pi.basisFun L (Fin r)).baseChange K).hasFiltrationType_jumpFiltration d
-  -- The bound given by the coordinates `t + n` for `t ∈ S`.
-  have hle (n : Fin r) :
-      hodgeNumber (fun i ↦ (standardBlockFiltration K d i).comap (W.subtype.baseChange K)) ≤
-        ∑ t : S, d (t + n) := by
-    let g : W →ₗ[L] (S → L) := LinearMap.funLeft L L (fun t : S ↦ (t : Fin r) + n) ∘ₗ W.subtype
-    have hg : Injective (g.baseChange K) := by
-      refine (LinearMap.baseChange_injective_iff L _).2 ((injective_iff_map_eq_zero g).2
-        fun x hx ↦ Subtype.ext ?_)
-      exact eq_zero_of_forall_apply_add_eq_zero hπ hW hS n x x.property fun t ht ↦
-        congrFun hx ⟨t, ht⟩
-    let e := ((Pi.basisFun L S).baseChange K).equivFun
-    have hcoord (t : S) : LinearMap.proj t ∘ₗ e.toLinearMap ∘ₗ g.baseChange K =
-        ((Pi.basisFun L (Fin r)).baseChange K).coord (t + n) ∘ₗ W.subtype.baseChange K := by
-      ext x
-      simp [e, g, LinearMap.funLeft_apply]
-    refine hodgeNumber_le_sum_of_injective (f := e.toLinearMap ∘ₗ g.baseChange K)
-      (fun _ _ hij ↦ Submodule.comap_mono (hFil.antitone hij)) ?_ ?_ (e.injective.comp hg)
-      fun i x hx t ht ↦ ?_
-    · obtain ⟨a, ha⟩ := (Set.finite_range d).bddBelow
-      refine top_le_iff.1 (le_trans ?_ (le_iSup _ a))
-      rw [standardBlockFiltration, hFil.eq_top fun j ↦ ha ⟨j, rfl⟩, Submodule.comap_top]
-    · rw [finrank_baseChange, finrank_eq_card_basis b]
-    · exact (LinearMap.congr_fun (hcoord t) x).trans
-        (Basis.mem_jumpFiltration_iff.1 hx (t + n) ht)
-  -- Average over all cyclic shifts.
-  calc (r : ℤ) * hodgeNumber _ = ∑ _n : Fin r, hodgeNumber _ := by simp
-    _ ≤ ∑ n : Fin r, ∑ t : S, d (t + n) := sum_le_sum fun n _ ↦ hle n
-    _ = ∑ _t : S, ∑ i, d i := by
-      rw [sum_comm]
-      exact sum_congr rfl fun t _ ↦ Equiv.sum_comp (Equiv.addLeft (t : Fin r)) d
-    _ = finrank L W * ∑ i, d i := by simp [finrank_eq_card_basis b]
+open Fin.NatCast
+
+/-- The power `Φ ^ m` of the Frobenius of `D(s, r)` carries `e_j` to a nonzero multiple of
+`e_(j + m)`. -/
+private theorem exists_iterate_single_eq [NeZero r] (hπ : π ≠ 0) (hσπ : σ π = π) (m : ℕ)
+    (j : Fin r) :
+    ∃ c : L, c ≠ 0 ∧
+      (standardBlockFrobenius σ π s r)^[m] (Pi.single j 1) = c • Pi.single (j + (m : Fin r)) 1 := by
+  refine ⟨π ^ (s * ((m + j : ℕ) / r : ℕ)), zpow_ne_zero _ hπ, ?_⟩
+  rw [← standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) j,
+    ← iterate_add_apply, standardBlockFrobenius_iterate_single_zero_eq_single_natCast hσπ,
+    Pi.smul_single_one, Nat.cast_add, Fin.cast_val_eq_self, add_comm]
+
+/-- The filtration of `K ⊗ D(s, r)` with jumps `d` is given by the shifted weights `d (j + m)` in
+the basis of the `Φ ^ m e_j`. -/
+private theorem standardBlockFiltration_eq_span_iterate [NeZero r] (hπ : π ≠ 0) (hσπ : σ π = π)
+    (d : Fin r → ℤ) (m : ℕ) (i : ℤ) :
+    standardBlockFiltration K d i = Submodule.span K
+      ((fun j ↦ 1 ⊗ₜ[L] (standardBlockFrobenius σ π s r)^[m] (Pi.basisFun L (Fin r) j)) ''
+        {j | i ≤ d (j + (m : Fin r))}) := by
+  rw [standardBlockFiltration, Basis.jumpFiltration_def]
+  apply le_antisymm <;> rw [Submodule.span_le]
+  · rintro _ ⟨j, hj, rfl⟩
+    obtain ⟨c, hc, h⟩ := exists_iterate_single_eq (s := s) hπ hσπ m (j - (m : Fin r))
+    rw [sub_add_cancel] at h
+    have hj' : (1 : K) ⊗ₜ[L] (Pi.single j 1 : Fin r → L) = algebraMap L K c⁻¹ •
+        1 ⊗ₜ[L] (standardBlockFrobenius σ π s r)^[m] (Pi.single (j - (m : Fin r)) 1) := by
+      rw [h, algebraMap_smul, ← TensorProduct.tmul_smul, inv_smul_smul₀ hc]
+    rw [SetLike.mem_coe, Basis.baseChange_apply, Pi.basisFun_apply, hj']
+    exact Submodule.smul_mem _ _ (Submodule.subset_span
+      ⟨j - (m : Fin r), by simpa using hj, by simp⟩)
+  · rintro _ ⟨j, hj, rfl⟩
+    obtain ⟨c, -, h⟩ := exists_iterate_single_eq (s := s) hπ hσπ m j
+    simp only [Pi.basisFun_apply, h]
+    rw [TensorProduct.tmul_smul, ← algebraMap_smul K c, SetLike.mem_coe]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j + (m : Fin r), hj, by simp⟩)
 
 /-- **Weak admissibility of the rank-one objects.** Let `σ` preserve the valuation `v` and let `π`
 be a fixed element of additive valuation `1`. The filtration of `K ⊗ D(s, r)` with the jumps `d`,
@@ -180,16 +144,23 @@ theorem isWeaklyAdmissible_standardBlockFiltration_iff [NeZero r] {v : Valuation
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) (d : Fin r → ℤ) :
     (standardBlockFrobenius σ π s r).IsWeaklyAdmissible v (standardBlockFiltration K d) ↔
       ∑ i, d i = s := by
-  have hN := newtonNumber_standardBlockFrobenius (s := s) (r := r) hv hvπ hσπ
-  refine ⟨fun h ↦ by rw [← hN, ← h.hodgeNumber_eq, Basis.hodgeNumber_jumpFiltration],
-    fun h ↦ ⟨by rw [hN, Basis.hodgeNumber_jumpFiltration, h], fun W hW ↦ ?_⟩⟩
-  -- All slopes of `W` are `s / r`.
-  obtain ⟨S, hS⟩ := (hasNewtonSlopes_standardBlockFrobenius hσπ s r).exists_set_restrict hW
-  have hNW := hS.mul_newtonNumber_eq (v := v) hv hvπ (NeZero.ne r)
-  have hle := mul_hodgeNumber_comap_standardBlockFiltration_le K
-    (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)) d hW
-  rw [h, ← hNW] at hle
-  exact le_of_mul_le_mul_left hle (Nat.cast_pos.2 (NeZero.pos r))
+  have hπ : π ≠ 0 := v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← newtonNumber_standardBlockFrobenius (s := s) (r := r) hv hvπ hσπ, ← h.hodgeNumber_eq,
+      Basis.hodgeNumber_jumpFiltration]
+  · refine LinearMap.isWeaklyAdmissible_of_forall_eq_span (e := Pi.basisFun L (Fin r))
+      (d := fun _ ↦ π ^ s) (w := fun m j ↦ d (j + (m : Fin r))) hv (NeZero.pos r)
+      (fun _ ↦ zpow_ne_zero s hπ) (fun i ↦ ?_) (NeZero.pos r) (fun j ↦ ?_)
+      fun m _ ↦ standardBlockFiltration_eq_span_iterate K hπ hσπ d m
+    · simpa [Nat.div_self (NeZero.pos r)] using
+        standardBlockFrobenius_iterate_single_of_dvd (s := s) hσπ dvd_rfl i
+    · -- The sum of the shifted weights over a period is the sum of the jumps.
+      have hsum : ∑ m ∈ Finset.range r, d (j + (m : Fin r)) = s := by
+        rw [← Fin.sum_univ_eq_sum_range fun m ↦ d (j + (m : Fin r))]
+        simpa [h] using Equiv.sum_comp (Equiv.addLeft j) d
+      simp [hvπ, ← hsum]
+
+end Shift
 
 /-- The basis vector `e_0` of `D(s, r)`, with the filtration of jumps `d` summing to `s`, satisfies
 the Newton and Hodge equations for the period `r` and the integer `s`. -/

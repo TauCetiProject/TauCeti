@@ -125,7 +125,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.dense_domain_closedFormOperator`: for complete `V` and an invertible scalar
   shift, the operator domain is a form core and is dense in `H`.
 * `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `V` and `H` and an invertible
-  scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form.
+  scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form;
+  `ContinuousLinearMap.adjoint_closedFormOperator_of_garding` is the case of a form with a shifted
+  coercivity bound.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
@@ -938,6 +940,19 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
     exact ContinuousLinearMap.isUnit_adjoint_iff.2 hunit
   simpa only [map_neg] using
     (isResolventAt_closedFormOperator_neg j hj hdense q' hunit').smul_sub_surjective h
+
+/-- Let `V` and `H` be Hilbert spaces, `j` injective with dense range, and let `q` satisfy Gårding's
+inequality `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`. If `q' u v = star (q v u)` for
+all `u v`, then the adjoint of the operator represented by `q` is the operator represented by
+`q'`. -/
+theorem adjoint_closedFormOperator_of_garding (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q q' : V →L⋆[𝕜] V →L[𝕜] 𝕜) {ω c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    (hq : ∀ u v, q' u v = star (q v u)) :
+    (closedFormOperator j hj hdense q).adjoint = closedFormOperator j hj hdense q' :=
+  adjoint_closedFormOperator j hj hdense q q' hq (z := ω) <| by
+    rw [scalarShiftedForm_ofReal]
+    exact isUnit_continuousLinearMapOfBilin_shiftedForm j hc le_rfl hcoercive
 
 /-- **First representation theorem: self-adjointness.** For Hilbert spaces `V` and `H` and a
 Hermitian bounded sesquilinear form `q` with an invertible real shift `shiftedForm j q α`,

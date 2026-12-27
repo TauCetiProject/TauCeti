@@ -72,20 +72,19 @@ variable {L N N' : Type*} [Field L] [AddCommGroup N] [Module L N] [AddCommGroup 
 private theorem IsWeaklyAdmissible.mul_sum_filtrationJump_le [FiniteDimensional L N]
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))
     (h : Φ.IsWeaklyAdmissible v Fil) (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
-    (hbot : ⨅ i, Fil i = ⊥) (hs : 0 < s) {κ : Type*} [Fintype κ] {b : κ → N}
+    (hbot : ⨅ i, Fil i = ⊥) {κ : Type*} [Fintype κ] {b : κ → N}
     (hb : LinearIndependent L b) (hW : ∀ y ∈ Submodule.span L (Set.range b),
       Φ y ∈ Submodule.span L (Set.range b)) (hbs : ∀ t, Φ^[s] (b t) = π ^ k • b t) :
     s * ∑ t, filtrationJump Fil ((1 : K) ⊗ₜ[L] b t) ≤ Fintype.card κ * k := by
   let B := Basis.span hb
   have hB (t : κ) : (B t : N) = b t := congrArg Subtype.val (Basis.span_apply hb t)
   -- The Newton number of the span is `card κ * k / s`.
-  have hslopes : (Φ.restrict hW).HasNewtonSlopes π fun _ : κ ↦ (k / s : ℚ) := by
-    refine hasNewtonSlopes_iff.2 ⟨B, s, fun _ ↦ k, hs, fun _ ↦ by field_simp, fun t ↦ ?_⟩
-    refine Subtype.ext ?_
-    rw [Submodule.coe_smul, hB, ← hbs, ← hB]
-    exact (semiconj_subtype_restrict hW).iterate_right s (B t)
-  have hN := hslopes.mul_newtonNumber_eq hv hvπ hs.ne'
-  rw [finrank_eq_card_basis B] at hN
+  have hN := mul_newtonNumber_eq_sum (Φ := Φ.restrict hW) (e := B) (r := s) hv
+    (fun _ ↦ zpow_ne_zero k (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero))) fun t ↦ Subtype.ext <| by
+      rw [Submodule.coe_smul, hB, ← hbs, ← hB]
+      exact (semiconj_subtype_restrict hW).iterate_right s (B t)
+  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_exp, smul_eq_mul, mul_neg_one,
+    neg_neg, sum_const, card_univ, nsmul_eq_mul] at hN
   -- Its Hodge number is at least the sum of the degrees.
   have hinj : Injective ((Submodule.span L (Set.range b)).subtype.baseChange K) :=
     (baseChange_injective_iff L _).2 (Submodule.injective_subtype _)
@@ -127,7 +126,7 @@ theorem IsWeaklyAdmissible.birkhoffSum_filtrationJump_le [FiniteDimensional L N]
     rw [iterate_add_apply, hΦ, iterate_map_smulₛₗ, hσk, filtrationJump_smul (zpow_ne_zero k hπ)]
   -- Average the inequalities for the shifted bases over one period.
   have hj (j : ℕ) : (s : ℤ) * ∑ t : Fin (n + 1), f (t + j) ≤ (n + 1 : ℕ) * k := by
-    have := h.mul_sum_filtrationJump_le hv hvπ hFil htop hbot hs (hn j).1 (hn j).2 fun t ↦ by
+    have := h.mul_sum_filtrationJump_le hv hvπ hFil htop hbot (hn j).1 (hn j).2 fun t ↦ by
       rw [← iterate_add_apply, add_comm, iterate_add_apply, hΦ, iterate_map_smulₛₗ, hσk]
     simpa [f] using this
   have hsum : ∑ j ∈ Finset.range s, ∑ t : Fin (n + 1), f (t + j) =
