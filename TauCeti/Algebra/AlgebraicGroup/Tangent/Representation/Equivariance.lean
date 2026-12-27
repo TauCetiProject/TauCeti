@@ -23,7 +23,9 @@ This file proves the statement in coordinates, as a morphism of comodules
 
 For a base-valued point `g`, the same equivariance holds with no finiteness of the cotangent space:
 `ρ(g) dρ(d) ρ(g)⁻¹ = dρ(Ad(g) d)`, where `Ad(g) d` is the convolution conjugate `g ⋆ d ⋆ g⁻¹`
-(`TauCeti.Comodule.basePointsRepresentation_mul_differential_mul`). Both sides are read in the
+(`TauCeti.Comodule.basePointsRepresentation_mul_differential_mul`), or equivalently
+`ρ(g) dρ(d) = dρ(Ad(g) d) ρ(g)`
+(`TauCeti.Comodule.basePointsRepresentation_mul_differential`). Both sides are read in the
 convolution algebra of linear maps `H → R`, which acts on `V`.
 
 The coordinate form of the adjoint coaction that the proof uses is the conjugation formula
@@ -38,6 +40,7 @@ roots.
 
 * `TauCeti.Comodule.basePointsRepresentation_mul_differential_mul`: conjugating the differentiated
   action by a base-valued point is the adjoint action.
+* `TauCeti.Comodule.basePointsRepresentation_mul_differential`: the same relation without inverses.
 * `Derivation.matrixCoefficient_eval_adjointComodule`: the adjoint coaction as convolution
   conjugation by the universal point.
 * `TauCeti.Comodule.differentialHom`: the differentiated action as a morphism of comodules
@@ -138,6 +141,17 @@ theorem basePointsRepresentation_mul_differential_mul (g : WithConv (H →ₐ[R]
   rw [differential_eq_convolutionAction, differential_eq_convolutionAction,
     Derivation.toConv_algEquivSelf_comp_adDerivation, map_mul, map_mul,
     basePointsRepresentation_eq_convolutionAction, basePointsRepresentation_eq_convolutionAction]
+
+/-- **A point intertwines the differentiated action with its adjoint twist**:
+`ρ(g) dρ(d) = dρ(Ad(g) d) ρ(g)`. -/
+theorem basePointsRepresentation_mul_differential (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    basePointsRepresentation (H := H) M g * differential (R := R) (H := H) (M := M) d =
+      differential (R := R) (H := H) (M := M)
+          (Derivation.adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d) *
+        basePointsRepresentation (H := H) M g := by
+  rw [← basePointsRepresentation_mul_differential_mul,
+    mul_assoc _ _ (basePointsRepresentation M g), ← map_mul, inv_mul_cancel, map_one, mul_one]
 
 end BasePoints
 

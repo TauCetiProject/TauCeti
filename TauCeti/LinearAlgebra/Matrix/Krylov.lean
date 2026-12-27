@@ -49,6 +49,8 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.finrank_krylov`: `dim K_k(A, r) = min k g`, where `g = dim K_n(A, r)` is the grade.
 * `Matrix.linearIndependent_pow_mulVec_iff`: `r, A r, …, A ^ (k - 1) r` are linearly independent
   if and only if `k ≤ g`.
+* `Matrix.eq_zero_of_aeval_mulVec_eq_zero`: for `k ≤ g`, no nonzero polynomial of degree less
+  than `k` annihilates `r`.
 * `Matrix.inv_mulVec_mem_krylov`: for invertible `A`, `A⁻¹ r ∈ K_k(A, r)` once `g ≤ k`.
 * `Matrix.finrank_krylov_le_natDegree_minpoly`: `g` is at most the degree of the minimal
   polynomial of `A`.
@@ -332,6 +334,25 @@ theorem linearIndependent_pow_mulVec_iff {k : ℕ} :
       k ≤ finrank K (krylov A r (Fintype.card ι)) := by
   rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank, ← krylov_def,
     finrank_krylov, eq_comm, min_eq_left_iff]
+
+variable {A r} in
+/-- If `k` is at most the grade of `r`, the only polynomial `p` of degree less than `k` with
+`p(A) r = 0` is `p = 0`: the vectors `r, A r, …, A ^ (k - 1) r` are linearly independent. -/
+theorem eq_zero_of_aeval_mulVec_eq_zero {k : ℕ}
+    (hk : k ≤ finrank K (krylov A r (Fintype.card ι))) {p : K[X]} (hp : p.degree < k)
+    (h : aeval A p *ᵥ r = 0) : p = 0 := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rfl
+  have hsum : ∑ i : Fin k, p.coeff i • (A ^ (i : ℕ)) *ᵥ r = 0 := by
+    rw [← h, aeval_eq_sum_range' ((natDegree_lt_iff_degree_lt hp0).2 hp), sum_mulVec,
+      ← Fin.sum_univ_eq_sum_range (fun i ↦ (p.coeff i • A ^ i) *ᵥ r)]
+    simp_rw [smul_mulVec]
+  ext i
+  rw [coeff_zero]
+  by_cases hi : i < k
+  · exact Fintype.linearIndependent_iff.1 ((linearIndependent_pow_mulVec_iff A r).2 hk) _ hsum
+      ⟨i, hi⟩
+  · exact coeff_eq_zero_of_degree_lt (hp.trans_le (by exact_mod_cast not_lt.1 hi))
 
 /-- The grade of `r`, the dimension of `K_n(A, r)` for `n` the size of `A`, is at most the
 degree of the minimal polynomial of `A`. -/
