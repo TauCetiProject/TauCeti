@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import TauCeti.AlgebraicTopology.Persistence.Interleaving
 import TauCeti.AlgebraicTopology.Persistence.Decomposition
 import TauCeti.Basic.PEquiv
+import TauCeti.Data.EReal.Operations
 public import Mathlib.Data.EReal.Operations
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -71,17 +72,6 @@ section Ring
 
 variable {R : Type u} [Ring R] (V : PersistenceModule R) (δ : ℝ≥0)
 
-/-- Two composable structure maps of a persistence module compose to the structure map across. -/
-private theorem map_hom_map_hom_apply {r s t : ℝ} (f : r ⟶ s) (g : s ⟶ t) (h : r ⟶ t)
-    (x : V.obj r) : (V.map g).hom ((V.map f).hom x) = (V.map h).hom x := by
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← V.map_comp, Subsingleton.elim (f ≫ g) h]
-
-/-- Two composites of structure maps of a persistence module with the same ends agree. -/
-private theorem map_hom_map_hom_apply_eq {r s s' t : ℝ} (f : r ⟶ s) (g : s ⟶ t) (f' : r ⟶ s')
-    (g' : s' ⟶ t) (x : V.obj r) :
-    (V.map g).hom ((V.map f).hom x) = (V.map g').hom ((V.map f').hom x) := by
-  rw [map_hom_map_hom_apply V f g (f ≫ g), map_hom_map_hom_apply V f' g' (f ≫ g)]
-
 /-- The structure maps of `V` carry the image of `V_{s-δ} → V_s` into the image of
 `V_{t-δ} → V_t`. -/
 private theorem map_mem_range {s t : ℝ} (f : s ⟶ t) {x : V.obj s}
@@ -90,14 +80,17 @@ private theorem map_mem_range {s t : ℝ} (f : s ⟶ t) {x : V.obj s}
   obtain ⟨y, rfl⟩ := hx
   have hst : s - δ ≤ t - δ := sub_le_sub_right (leOfHom f) _
   refine ⟨(V.map (homOfLE hst)).hom y, ?_⟩
-  rw [map_hom_map_hom_apply V _ _ (homOfLE (hst.trans (sub_le_self t δ.coe_nonneg))),
-    map_hom_map_hom_apply V _ _ (homOfLE (hst.trans (sub_le_self t δ.coe_nonneg)))]
+  rw [V.map_hom_map_hom_apply _ _ (homOfLE (hst.trans (sub_le_self t δ.coe_nonneg))),
+    V.map_hom_map_hom_apply _ _ (homOfLE (hst.trans (sub_le_self t δ.coe_nonneg)))]
 
 /-- The image module of `V` at the scale `δ`: its space at `t` is the image of the structure map
 `V_{t-δ} → V_t`, and its structure maps are those of `V` restricted to these images. -/
 def imageModule : PersistenceModule R where
   obj t := ModuleCat.of R (LinearMap.range (V.map (homOfLE (sub_le_self t δ.coe_nonneg))).hom)
   map f := ModuleCat.ofHom ((V.map f).hom.restrict fun _ hx ↦ map_mem_range V δ f hx)
+  -- `LinearMap.restrict` and `ModuleCat.ofHom` keep the underlying function, so on an element the
+  -- two laws are those of `V` at its underlying vector; this is `imageModule.map_hom_apply_coe`
+  -- below, which cannot be used inside the definition
   map_id t := by
     ext x
     exact congrArg (fun g ↦ g.hom x.val) (V.map_id t)
@@ -105,13 +98,27 @@ def imageModule : PersistenceModule R where
     ext x
     exact congrArg (fun h ↦ h.hom x.val) (V.map_comp f g)
 
+/-- The structure maps of the image module are those of `V` restricted to the images: on an
+element, they act as the structure maps of `V` on its underlying vector. It is private because its
+statement unfolds the spaces of the image module, which the public interface keeps opaque. -/
+private theorem imageModule.map_hom_apply_coe {s t : ℝ} (f : s ⟶ t) (x : (imageModule V δ).obj s) :
+    (((imageModule V δ).map f).hom x).val = (V.map f).hom x.val :=
+  -- `LinearMap.restrict` and `ModuleCat.ofHom` keep the underlying function
+  rfl
+
 /-- The inclusion of the image module into `V`. -/
 def imageModule.ι : imageModule V δ ⟶ V where
   app t := ModuleCat.ofHom (Submodule.subtype _)
-  naturality _ _ _ := by
+  naturality _ _ f := by
     ext x
-    -- the structure maps of the image module are restrictions of those of `V`
-    rfl
+    exact imageModule.map_hom_apply_coe V δ f x
+
+/-- The inclusion of the image module into `V` sends an element to its underlying vector. It is
+private for the same reason as `imageModule.map_hom_apply_coe`. -/
+private theorem imageModule.ι_app_hom_apply {t : ℝ} (x : (imageModule V δ).obj t) :
+    ((imageModule.ι V δ).app t).hom x = x.val :=
+  -- `ModuleCat.ofHom` keeps the underlying function, here `Submodule.subtype`
+  rfl
 
 /-- The inclusion of the image module into `V` is injective at every `t`. -/
 theorem imageModule.ι_app_injective (t : ℝ) :
@@ -136,23 +143,28 @@ private def imageModuleInterleaving : Interleaving (imageModule V δ) V δ where
   φ t := (imageModule.ι V δ).app t ≫ V.map (homOfLE (le_add_of_nonneg_right δ.coe_nonneg))
   ψ t := ModuleCat.ofHom <| LinearMap.codRestrict _
     (V.map (homOfLE (le_add_of_nonneg_right δ.coe_nonneg) : t ⟶ t + δ)).hom fun x ↦
-      ⟨(V.map (homOfLE (by simp) : t ⟶ t + δ - δ)).hom x, map_hom_map_hom_apply V _ _ _ x⟩
+      ⟨(V.map (homOfLE (by simp) : t ⟶ t + δ - δ)).hom x, V.map_hom_map_hom_apply _ _ _ x⟩
   -- after evaluating at an element and including into `V`, each law compares two composites of
-  -- structure maps of `V` with the same ends
+  -- structure maps of `V` with the same ends; the values of `ψ`, included into `V`, are by
+  -- definition those of the structure map of `V` (`LinearMap.codRestrict` keeps the function)
   map_comp_φ f := by
     ext x
-    exact map_hom_map_hom_apply_eq V _ _ _ _ _
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, imageModule.ι_app_hom_apply,
+      imageModule.map_hom_apply_coe]
+    exact V.map_hom_map_hom_apply_eq _ _ _ _ _
   map_comp_ψ f := by
     ext x
     apply imageModule.ι_app_injective V δ
-    exact map_hom_map_hom_apply_eq V _ _ _ _ x
+    rw [imageModule.ι_app_hom_apply, imageModule.ι_app_hom_apply]
+    exact V.map_hom_map_hom_apply_eq _ _ _ _ x
   φ_comp_ψ t := by
     ext x
     apply imageModule.ι_app_injective V δ
-    exact map_hom_map_hom_apply V _ _ _ _
+    rw [imageModule.ι_app_hom_apply, imageModule.ι_app_hom_apply, imageModule.map_hom_apply_coe]
+    exact V.map_hom_map_hom_apply _ _ _ _
   ψ_comp_φ t := by
     ext x
-    exact map_hom_map_hom_apply V _ _ _ x
+    exact V.map_hom_map_hom_apply _ _ _ x
 
 /-- **The image module approximates the module.** The image module of `V` at the scale `δ` is
 `δ`-interleaved with `V`. -/
@@ -206,6 +218,15 @@ theorem rectMeasure_imageModule {a b c d : EReal} (hac : a ≤ c) (hbc : b ≤ c
     rankE_imageModule V δ (hac.trans hcd), rankE_imageModule V δ hac,
     rankE_imageModule V δ (hbc.trans hcd)]
 
+/-- Shifting the first coordinates of a rectangle up by `δ` turns its measure for `V` into its
+measure for the image module, when the shifted first coordinates stay below `c`. -/
+theorem rectMeasure_imageModule_add {a b c d : EReal} (hac : a + ((δ : ℝ) : EReal) ≤ c)
+    (hbc : b + ((δ : ℝ) : EReal) ≤ c) (hcd : c ≤ d) :
+    rectMeasure (imageModule V δ) (a + ((δ : ℝ) : EReal)) (b + ((δ : ℝ) : EReal)) c d =
+      rectMeasure V a b c d := by
+  rw [rectMeasure_imageModule V δ hac hbc hcd, EReal.add_sub_cancel_right,
+    EReal.add_sub_cancel_right]
+
 end Ring
 
 /-- Over a division ring, the image module of a `q`-tame module at a positive scale is pointwise
@@ -223,23 +244,6 @@ section Field
 
 variable {K : Type} [Field K] {V : PersistenceModule K}
 
-/-- For a real `r`, subtracting `r` is strictly monotone on `EReal`. -/
-private theorem sub_coe_lt_sub_coe {x y : EReal} (h : x < y) (r : ℝ) :
-    x - (r : EReal) < y - (r : EReal) := by
-  simpa only [sub_eq_add_neg, ← EReal.coe_neg] using EReal.add_lt_add_right_coe h (-r)
-
-/-- Subtracting a nonnegative `δ` does not increase an extended real. -/
-private theorem sub_coe_le_self (x : EReal) (δ : ℝ≥0) : x - ((δ : ℝ) : EReal) ≤ x :=
-  EReal.sub_le_of_le_add (le_add_of_nonneg_right (EReal.coe_nonneg.2 δ.coe_nonneg))
-
-/-- A rectangle whose second coordinate is `⊥` or whose third coordinate is `⊤` has measure
-`0`. -/
-private theorem rectMeasure_eq_zero_of_eq_bot_or_eq_top {a b c d : EReal} (hab : a ≤ b)
-    (hcd : c ≤ d) (h : b = ⊥ ∨ c = ⊤) : rectMeasure V a b c d = 0 := by
-  rcases h with rfl | rfl
-  · simp [rectMeasure_def, le_bot_iff.1 hab]
-  · simp [rectMeasure_def, top_le_iff.1 hcd]
-
 /-- **Rectangle measures shrink with the rectangle.** Over a field, the measure of a rectangle
 `[a', b'] × [c', d']` inside `[a, b] × [c, d]`, with `b < c`, is at most the measure of the larger
 rectangle, for every `q`-tame module. -/
@@ -249,7 +253,7 @@ theorem IsQTame.rectMeasure_le_rectMeasure (hV : IsQTame V) {a b c d a' b' c' d'
   by_cases hbot : b = ⊥ ∨ c = ⊤
   · have h : b' = ⊥ ∨ c' = ⊤ := hbot.imp (fun h ↦ le_bot_iff.1 (hb.trans h.le))
       fun h ↦ top_le_iff.1 (h.ge.trans hc)
-    rw [rectMeasure_eq_zero_of_eq_bot_or_eq_top hab hcd h]
+    rw [rectMeasure_eq_zero_of_eq_bot_or_eq_top V hab hcd h]
     exact zero_le
   push Not at hbot
   -- the second and third coordinates of the large rectangle are real
@@ -261,16 +265,13 @@ theorem IsQTame.rectMeasure_le_rectMeasure (hV : IsQTame V) {a b c d a' b' c' d'
   have hη : (η : ℝ) = (c - b) / 2 := Real.coe_toNNReal _ (by linarith)
   have hηpos : 0 < η := Real.toNNReal_pos.2 (by linarith)
   obtain ⟨D⟩ := exists_intervalDecomposition_of_isPFD _ (hV.isPFD_imageModule hηpos)
-  have hmeas {a b c d : EReal} (hab : a ≤ b) (hbc : b + ((η : ℝ) : EReal) ≤ c) (hcd : c ≤ d) :
-      rectMeasure V a b c d =
-        rectMeasure (imageModule V η) (a + ((η : ℝ) : EReal)) (b + ((η : ℝ) : EReal)) c d := by
-    rw [rectMeasure_imageModule V η ((add_le_add hab le_rfl).trans hbc) hbc hcd,
-      EReal.add_sub_cancel_right, EReal.add_sub_cancel_right]
   have hlt : (b : EReal) + ((η : ℝ) : EReal) < c := by
     rw [← EReal.coe_add, EReal.coe_lt_coe_iff, hη]
     linarith
-  rw [hmeas (ha.trans (hab.trans hb)) hlt.le (hc.trans (hcd.trans hd)),
-    hmeas hab ((add_le_add hb le_rfl).trans (hlt.le.trans hc)) hcd]
+  have hb'c' : b' + ((η : ℝ) : EReal) ≤ c' := (add_le_add hb le_rfl).trans (hlt.le.trans hc)
+  rw [← rectMeasure_imageModule_add V η ((add_le_add (ha.trans (hab.trans hb)) le_rfl).trans hlt.le)
+      hlt.le (hc.trans (hcd.trans hd)),
+    ← rectMeasure_imageModule_add V η ((add_le_add hab le_rfl).trans hb'c') hb'c' hcd]
   exact D.rectMeasure_le_rectMeasure (hV.isPFD_imageModule hηpos).isQTame
     (add_le_add ha le_rfl) (add_le_add hab le_rfl) (add_le_add hb le_rfl) hlt hc hcd hd
 
@@ -284,7 +285,8 @@ private theorem exists_rectMeasure_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
     ∃ a' b' c' d' : EReal, ((a' < p ∨ a' = ⊥) ∧ p < b' ∧ b' < c' ∧ c' < q ∧ (q < d' ∨ d' = ⊤)) ∧
       rectMeasure (imageModule V δ) a' b' c' d' ≤ rectMeasure V a b c d := by
   -- shrink the rectangle so that its second and third coordinates are more than `δ` apart
-  obtain ⟨b', hpb', hb'⟩ := exists_between (lt_min hb (sub_coe_lt_sub_coe hpq δ))
+  obtain ⟨b', hpb', hb'⟩ := exists_between (lt_min hb
+    (EReal.sub_lt_sub_of_lt_of_le hpq le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _)))
   have hb'q : b' + ((δ : ℝ) : EReal) < q :=
     (EReal.lt_sub_iff_add_lt (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).1
       (hb'.trans_le (min_le_right _ _))
@@ -305,8 +307,7 @@ private theorem exists_rectMeasure_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
     · exact .inr (EReal.bot_add _)
   · exact (EReal.sub_lt_iff (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).1 hpb'
   · have hbc' : b' + ((δ : ℝ) : EReal) ≤ c' := (le_max_right _ _).trans hc'.le
-    rw [rectMeasure_imageModule V δ ((add_le_add hab' le_rfl).trans hbc') hbc' hcd',
-      EReal.add_sub_cancel_right, EReal.add_sub_cancel_right]
+    rw [rectMeasure_imageModule_add V δ ((add_le_add hab' le_rfl).trans hbc') hbc' hcd']
     exact hV.rectMeasure_le_rectMeasure le_rfl hab' (hb'.le.trans (min_le_left _ _)) hbc
       ((le_max_left _ _).trans hc'.le) hcd' le_rfl
 
@@ -341,35 +342,12 @@ theorem rankDiagram_imageModule (hV : IsQTame V) (δ : ℝ≥0) {x y : OffDiag}
       · exact le_top
     rw [rectMeasure_imageModule V δ (hab.trans hbc.le) hbc.le hcd]
     refine iInf_le_of_le (a - ((δ : ℝ) : EReal)) <| iInf_le_of_le (b - ((δ : ℝ) : EReal)) <|
-      iInf_le_of_le c <| iInf_le_of_le d <| iInf_le_of_le ⟨?_, sub_coe_lt_sub_coe hb _,
-        (sub_coe_le_self b δ).trans_lt hbc, hc, hd⟩ le_rfl
+      iInf_le_of_le c <| iInf_le_of_le d <| iInf_le_of_le ⟨?_,
+        EReal.sub_lt_sub_of_lt_of_le hb le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _),
+        (EReal.sub_coe_le_self b δ.coe_nonneg).trans_lt hbc, hc, hd⟩ le_rfl
     rcases ha with ha | rfl
-    · exact .inl (sub_coe_lt_sub_coe ha _)
+    · exact .inl (EReal.sub_lt_sub_of_lt_of_le ha le_rfl (EReal.coe_ne_bot _) (EReal.coe_ne_top _))
     · exact .inr (EReal.bot_sub _)
-
-/-- Moving the first coordinate of a point of the extended plane down by `δ` moves it by at most
-`δ`. -/
-private theorem edist_sub_coe_le (e : EReal) (δ : ℝ≥0) : edist (e - ((δ : ℝ) : EReal)) e ≤ δ := by
-  induction e using EReal.rec with
-  | bot => simp [EReal.bot_sub]
-  | top => simp
-  | coe e => simp [← EReal.coe_sub, ENNReal.ofReal_coe_nnreal]
-
-/-- A point `(b, d)` of the extended plane with `d ≤ b + δ` is within `δ` of the diagonal. -/
-private theorem diagDist_le_of_le_add {x : OffDiag} {δ : ℝ≥0}
-    (h : x.val.2 ≤ x.val.1 + ((δ : ℝ) : EReal)) : diagDist x ≤ δ := by
-  obtain ⟨⟨b, d⟩, hbd⟩ := x
-  dsimp only at h hbd
-  have hb : b ≠ ⊥ := by
-    rintro rfl
-    rw [EReal.bot_add, le_bot_iff] at h
-    exact hbd.ne_bot h
-  lift b to ℝ using ⟨hbd.ne_top, hb⟩
-  have hd : d ≠ ⊤ := ne_top_of_le_ne_top (by simp [← EReal.coe_add]) h
-  lift d to ℝ using ⟨hd, hbd.ne_bot⟩
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h
-  rw [diagDist_eq_ofReal rfl rfl, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal (by linarith [EReal.coe_lt_coe_iff.1 hbd, δ.coe_nonneg])
 
 /-- **The image module is close to the module in bottleneck distance.** Over a field, the diagrams
 of a `q`-tame module and of its image module at the scale `δ` are within `δ` in bottleneck
@@ -380,7 +358,8 @@ theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
     bottleneckDist (rankDiagram V) (rankDiagram (imageModule V δ)) ≤ δ := by
   -- the point of the diagram of `V` corresponding to a point of the diagram of the image module
   let sh (x : OffDiag) : OffDiag :=
-    ⟨(x.val.1 - ((δ : ℝ) : EReal), x.val.2), (sub_coe_le_self _ δ).trans_lt x.property⟩
+    ⟨(x.val.1 - ((δ : ℝ) : EReal), x.val.2),
+      (EReal.sub_coe_le_self _ δ.coe_nonneg).trans_lt x.property⟩
   have hsh (x : OffDiag) : rankDiagram (imageModule V δ) x = rankDiagram V (sh x) :=
     rankDiagram_imageModule hV δ rfl
   have hinj : Function.Injective sh := fun x x' hxx' ↦ by
@@ -398,7 +377,7 @@ theorem bottleneckDist_rankDiagram_imageModule_le (hV : IsQTame V) (δ : ℝ≥0
   · -- matched points differ by `δ` in the first coordinate
     obtain ⟨hyx, -⟩ := PEquiv.ofRel_eq_some_iff.1 hyx
     rw [hyx, pointDist_def]
-    exact max_le (edist_sub_coe_le _ δ) (by simp [sh])
+    exact max_le (EReal.edist_sub_coe_le _ δ) (by simp [sh])
   · -- an unmatched point of the diagram of `V` is within `δ` of the diagonal
     refine diagDist_le_of_le_add (not_lt.1 fun hlt ↦ ?_)
     let x' : OffDiag := ⟨(y.point.val.1 + ((δ : ℝ) : EReal), y.point.val.2), hlt⟩

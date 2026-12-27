@@ -48,6 +48,9 @@ a positive gap has finite rank.
 * `TauCeti.rankInv_le_rankInv`: ranks are monotone, `rankInv V s' t' ≤ rankInv V s t` for
   `s' ≤ s ≤ t ≤ t'`, since the long map factors through the short one; the one-sided forms are
   `TauCeti.rankInv_le_rankInv_left` and `TauCeti.rankInv_le_rankInv_right`.
+* `TauCeti.PersistenceModule.map_hom_comp_map_hom`: two composable structure maps compose to the
+  structure map across, with the elementwise forms `TauCeti.PersistenceModule.map_hom_map_hom_apply`
+  and `TauCeti.PersistenceModule.map_hom_map_hom_apply_eq`.
 * `TauCeti.rankInv_self`: on the diagonal the rank invariant is the rank of `V_t`.
 * `CategoryTheory.Iso.rankInv_congr`, `CategoryTheory.Iso.isPFD_congr`,
   `CategoryTheory.Iso.isQTame_congr`: the three notions are invariant under isomorphism of
@@ -172,26 +175,39 @@ theorem rankInv_le_rank_obj_right (V : PersistenceModule R) (s t : ℝ) :
   · exact OrderHomClass.mono _ (LinearMap.rank_le_range _)
   · exact zero_le
 
-/-- The structure map across `r ≤ s ≤ t` is the composite of the two shorter structure maps,
-as linear maps. -/
-private theorem hom_map_homOfLE_trans (V : PersistenceModule R) {r : ℝ} (hrs : r ≤ s)
-    (hst : s ≤ t) :
-    (V.map (homOfLE (hrs.trans hst))).hom =
-      (V.map (homOfLE hst)).hom ∘ₗ (V.map (homOfLE hrs)).hom := by
-  simp [← ModuleCat.hom_comp, ← V.map_comp]
+/-- Two composable structure maps of a persistence module compose to the structure map across,
+as linear maps: morphisms of `ℝ` with the same ends are equal. -/
+theorem PersistenceModule.map_hom_comp_map_hom (V : PersistenceModule R) {r s t : ℝ} (f : r ⟶ s)
+    (g : s ⟶ t) (h : r ⟶ t) : (V.map g).hom ∘ₗ (V.map f).hom = (V.map h).hom := by
+  rw [← ModuleCat.hom_comp, ← V.map_comp, Subsingleton.elim (f ≫ g) h]
+
+/-- Two composable structure maps of a persistence module compose to the structure map across,
+evaluated at an element. -/
+theorem PersistenceModule.map_hom_map_hom_apply (V : PersistenceModule R) {r s t : ℝ} (f : r ⟶ s)
+    (g : s ⟶ t) (h : r ⟶ t) (x : V.obj r) : (V.map g).hom ((V.map f).hom x) = (V.map h).hom x :=
+  LinearMap.congr_fun (V.map_hom_comp_map_hom f g h) x
+
+/-- Two composites of structure maps of a persistence module with the same ends agree, evaluated
+at an element. -/
+theorem PersistenceModule.map_hom_map_hom_apply_eq (V : PersistenceModule R) {r s s' t : ℝ}
+    (f : r ⟶ s) (g : s ⟶ t) (f' : r ⟶ s') (g' : s' ⟶ t) (x : V.obj r) :
+    (V.map g).hom ((V.map f).hom x) = (V.map g').hom ((V.map f').hom x) := by
+  rw [V.map_hom_map_hom_apply f g (f ≫ g), V.map_hom_map_hom_apply f' g' (f ≫ g)]
 
 /-- Lowering the first index can only lower the rank invariant: for `s' ≤ s ≤ t`, the map
 `V_{s'} → V_t` factors through `V_s → V_t`. -/
 theorem rankInv_le_rankInv_left (V : PersistenceModule R) (hs : s' ≤ s) (hst : s ≤ t) :
     rankInv V s' t ≤ rankInv V s t := by
-  rw [rankInv_of_le V (hs.trans hst), rankInv_of_le V hst, hom_map_homOfLE_trans V hs hst]
+  rw [rankInv_of_le V (hs.trans hst), rankInv_of_le V hst,
+    ← V.map_hom_comp_map_hom (homOfLE hs) (homOfLE hst)]
   exact OrderHomClass.mono _ (LinearMap.rank_comp_le_left _ _)
 
 /-- Raising the second index can only lower the rank invariant: for `s ≤ t ≤ t'`, the map
 `V_s → V_{t'}` factors through `V_s → V_t`. -/
 theorem rankInv_le_rankInv_right (V : PersistenceModule R) (hst : s ≤ t) (ht : t ≤ t') :
     rankInv V s t' ≤ rankInv V s t := by
-  rw [rankInv_of_le V (hst.trans ht), rankInv_of_le V hst, hom_map_homOfLE_trans V hst ht]
+  rw [rankInv_of_le V (hst.trans ht), rankInv_of_le V hst,
+    ← V.map_hom_comp_map_hom (homOfLE hst) (homOfLE ht)]
   exact OrderHomClass.mono _ (LinearMap.rank_comp_le_right _ _)
 
 /-- Ranks are monotone: `rankInv V s' t' ≤ rankInv V s t` for `s' ≤ s ≤ t ≤ t'`, since the map

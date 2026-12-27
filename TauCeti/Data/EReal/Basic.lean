@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Basic
+public import Mathlib.Order.Interval.Set.OrdConnected
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Order and the real part of extended reals
@@ -20,6 +22,9 @@ real and infinite ends one at a time.
 
 `EReal.strictMono_rec` says that a strictly increasing function on `ℝ`, extended to `EReal` by a
 strict lower bound at `⊥` and a strict upper bound at `⊤`, is strictly increasing.
+
+`Set.OrdConnected.image_real_toEReal` says that the image in `EReal` of an order-connected set of
+real numbers is order-connected.
 -/
 
 public section
@@ -61,3 +66,10 @@ theorem strictMono_rec {α : Type*} [Preorder α] {f : ℝ → α} {a b : α} (h
     | coe y => exact hf (EReal.coe_lt_coe_iff.1 h)
 
 end EReal
+
+/-- The image in `EReal` of an order-connected set of real numbers is order-connected. -/
+theorem Set.OrdConnected.image_real_toEReal {s : Set ℝ} (hs : s.OrdConnected) :
+    (Real.toEReal '' s).OrdConnected := by
+  rw [← EReal.coe_orderEmbedding]
+  exact EReal.orderEmbedding.ordConnected_image
+    (by rw [EReal.coe_orderEmbedding, EReal.range_coe_eq_Ioo]; exact Set.ordConnected_Ioo) hs
