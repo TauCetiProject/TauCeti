@@ -636,6 +636,19 @@ theorem euler_mul (g h : PolynomialJet R ι α) (a : α) :
     euler a (g * h) = linearizationTranspose g a h + linearizationTranspose h a g := by
   simpa using linearizationTranspose_mul g h a 1
 
+/-- The quadratic density `xᵢ uᵃ Dᵢuᵃ` has Euler source `-uᵃ` on the selected field.
+This realizes the negative identity in any characteristic, even when the Euler
+expression of the square vanishes. -/
+theorem euler_X_base_mul_X_field_mul_totalDeriv [DecidableEq α] (i : ι) (a d : α) :
+    euler d (X (Sum.inl i) * X (Sum.inr (a, 0)) *
+      totalDeriv i (X (Sum.inr (a, 0))) : PolynomialJet R ι α) =
+      if d = a then -X (Sum.inr (a, 0)) else 0 := by
+  rw [euler_mul, linearizationTranspose_mul, linearizationTranspose_totalDeriv]
+  by_cases h : d = a
+  · subst d
+    simp [Derivation.leibniz]
+  · simp [h]
+
 /-- **The Euler operator annihilates total derivatives**: `E_a(Dᵢ f) = 0`. -/
 @[simp]
 theorem euler_totalDeriv (a : α) (i : ι) (f : PolynomialJet R ι α) :

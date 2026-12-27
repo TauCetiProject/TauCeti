@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.PolynomialJet.Stationary.Shift
-public import TauCeti.Geometry.Variational.PolynomialJet.Stationary.Substitution
 public import TauCeti.Geometry.Manifold.VectorField.LineDerivation
 
 /-!

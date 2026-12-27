@@ -177,6 +177,21 @@ theorem fieldEval_substitution (hx : ∀ i j, δ i (x j) = if i = j then 1 else 
         rw [ih]
   exact DFunLike.congr_fun h p
 
+variable {δ hδ x} {ψ : β → PolynomialJet R ι α}
+
+/-- A one-sided inverse on jet coordinates induces a left inverse on actual fields.
+In particular a noninjective map on fields cannot admit a differential left inverse. -/
+theorem leftInverse_fieldEval_of_substitution
+    (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0)
+    {χ : α → PolynomialJet R ι β} (hχψ : ∀ a, substitution ψ (χ a) = X (Sum.inr (a, 0))) :
+    Function.LeftInverse (fun g a ↦ fieldEval δ hδ x g (χ a))
+      (fun f b ↦ fieldEval δ hδ x f (ψ b)) := by
+  intro f
+  funext a
+  dsimp only
+  rw [← fieldEval_substitution _ _ _ _ hx, hχψ]
+  simp
+
 end
 
 /-- Substituting expressions of jet order at most `s` into an expression of jet order at most `r`

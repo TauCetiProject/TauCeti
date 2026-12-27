@@ -107,19 +107,6 @@ theorem euler_substitution_derivativeShift (i : ι) (c : α → R) (a : α)
   · intro b hb
     simp [Ne.symm hb]
 
-/-- The quadratic density `xᵢ uᵃ Dᵢuᵃ` has Euler source `-uᵃ` on the selected field.
-This realizes the negative identity in any characteristic, even when the Euler
-expression of the square vanishes. -/
-theorem euler_X_base_mul_X_field_mul_totalDeriv [DecidableEq α] (i : ι) (a d : α) :
-    euler d (X (Sum.inl i) * X (Sum.inr (a, 0)) *
-      totalDeriv i (X (Sum.inr (a, 0))) : PolynomialJet R ι α) =
-      if d = a then -X (Sum.inr (a, 0)) else 0 := by
-  rw [euler_mul, linearizationTranspose_mul, linearizationTranspose_totalDeriv]
-  by_cases h : d = a
-  · subst d
-    simp [Derivation.leibniz]
-  · simp [h]
-
 section
 
 variable [CommSemiring B] [Algebra R B]
@@ -193,22 +180,21 @@ theorem forall_isStationary_substitution_derivativeShift_iff (i : ι)
     -- One first-order quadratic test density per component suffices.
     let v : PolynomialJet R ι α := X (Sum.inr (a, 0))
     let L := X (Sum.inl i) * v * totalDeriv i v
-    let g := fun d ↦ u + c d • δ i u
-    have he (d : α) : fieldEval δ hδ x g (euler d L) = if d = a then -p else 0 := by
+    have he (d : α) : fieldEval δ hδ x (fun b ↦ u + c b • δ i u) (euler d L) =
+        if d = a then -p else 0 := by
       dsimp only [L, v]
       rw [euler_X_base_mul_X_field_mul_totalDeriv]
-      by_cases hd : d = a <;> simp [hd, g, hu]
+      by_cases hd : d = a <;> simp [hd, hu]
     have hs : IsStationary δ hδ x (fun _ ↦ u) (substitution (derivativeShift i c) L) := by
       rw [isStationary_substitution_derivativeShift_iff i hx]
       intro d
-      change fieldEval δ hδ x g (euler d L) - c d • δ i (fieldEval δ hδ x g (euler d L)) = 0
+      dsimp only
       rw [he]
       by_cases hd : d = a <;> simp [hd, ← hdp]
     have ho := h (fun _ ↦ u) L hs
     rw [isStationary_iff] at ho
     apply hp
-    have h0 : fieldEval δ hδ x g (euler a L) = 0 := ho a
-    simpa [he] using h0
+    simpa [he] using ho a
   · intro h g L hs
     rw [isStationary_substitution_derivativeShift_iff i hx] at hs
     rw [isStationary_iff]
