@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem.StrongType
+public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem
 import TauCeti.MeasureTheory.Covering.DyadicCubes.Average
 import Mathlib.Order.Int.LeastGreatest
 
@@ -24,11 +24,10 @@ stopping cube. Without a cutoff, even a constant function on a bounded space may
 threshold at every level, leaving no maximal cube.
 For a doubling measure and a function of finite integral, the global stopping cubes do cover
 the superlevel set whenever the height exceeds the global average.
-The almost everywhere lower bound follows the truncation argument of
-`TauCeti.ae_enorm_le_dyadicMaximalFunction` for Euclidean cubes.
 
 ## References
 
+* Euclidean lower bound: `TauCeti.ae_enorm_le_dyadicMaximalFunction`.
 * E. Stein, *Harmonic Analysis*, Chapter I.
 -/
 
@@ -142,13 +141,10 @@ theorem biUnion_calderonZygmundCubes_eq
 /-- The stopping cubes satisfy the localized weak type estimate. -/
 theorem mul_measure_biUnion_calderonZygmundCubes_le :
     t * ν (⋃ q ∈ 𝒟.calderonZygmundCubes ν g t s, 𝒟.cube q.1 q.2) ≤
-      ∫⁻ x in ⋃ q ∈ 𝒟.calderonZygmundCubes ν g t s, 𝒟.cube q.1 q.2, g x ∂ν := by
-  rw [measure_biUnion (to_countable _) pairwiseDisjoint_calderonZygmundCubes
-      fun q _ ↦ 𝒟.measurableSet_cube q.1 q.2,
-    lintegral_biUnion (to_countable _) (fun q _ ↦ 𝒟.measurableSet_cube q.1 q.2)
-      pairwiseDisjoint_calderonZygmundCubes, ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun q ↦ mul_measure_le_setLIntegral_of_le_setLAverage
-    (mem_calderonZygmundCubes.1 q.property).2.1.le
+      ∫⁻ x in ⋃ q ∈ 𝒟.calderonZygmundCubes ν g t s, 𝒟.cube q.1 q.2, g x ∂ν :=
+  mul_measure_biUnion_le_setLIntegral_of_le_setLAverage (to_countable _)
+    (fun q _ ↦ 𝒟.measurableSet_cube q.1 q.2) pairwiseDisjoint_calderonZygmundCubes
+    fun _ hq ↦ (mem_calderonZygmundCubes.1 hq).2.1.le
 
 /-- The height times the sum of the measures of the bad cubes is bounded by the integral. -/
 theorem mul_tsum_measure_calderonZygmundCubes_le (ν : Measure X) (g : X → ℝ≥0∞) (t : ℝ≥0∞)
@@ -174,22 +170,23 @@ theorem setOf_lt_dyadicMaximalFunction_eq [OpensMeasurableSpace X] (hD : IsDoubl
     ((𝒟.tendsto_setLAverage_cube_atBot hD hf x).eventually (gt_mem_nhds ht))
   exact ⟨n, fun k hk ↦ le_of_not_gt fun h ↦ hk.2.not_ge (hn k h.le).le⟩
 
-/-- On a stopping cube the average exceeds the threshold by at most the parent-to-child
-measure ratio bound. -/
+/-- If the parent level is admissible, the stopping average is at most the threshold
+times the parent-to-child measure ratio bound. -/
 theorem setLAverage_le_of_mem_calderonZygmundCubes
-    (hD : IsDoubling μ D) {q : Σ k, 𝒟.centers k}
-    (hq : q ∈ 𝒟.calderonZygmundCubes μ g t univ) :
-    ⨍⁻ y in 𝒟.cube q.1 q.2, g y ∂μ ≤
+    (hD : IsDoubling ν D) {q : Σ k, 𝒟.centers k}
+    (hq : q ∈ 𝒟.calderonZygmundCubes ν g t s) (hs : q.1 - 1 ∈ s) :
+    ⨍⁻ y in 𝒟.cube q.1 q.2, g y ∂ν ≤
       ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t := by
   obtain ⟨k, z⟩ := q
   obtain ⟨l, rfl⟩ : ∃ l : ℤ, k = l + 1 := ⟨k - 1, by omega⟩
-  have hs := 𝒟.cube_subset_parent l z
+  have hl : l ∈ s := by simpa using hs
+  have hsub := 𝒟.cube_subset_parent l z
   have hfin := ne_top_of_le_ne_top
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_cube_ne_top_of_mem_calderonZygmundCubes hq))
     (𝒟.measure_cube_parent_le hD l z)
-  exact (setLAverage_le_div_mul_setLAverage_of_subset hs hfin).trans
+  exact (setLAverage_le_div_mul_setLAverage_of_subset hsub hfin).trans
     (mul_le_mul' (ENNReal.div_le_of_le_mul (𝒟.measure_cube_parent_le hD l z))
-      ((mem_calderonZygmundCubes.1 hq).2.2 l trivial (lt_add_one l) _ hs))
+      ((mem_calderonZygmundCubes.1 hq).2.2 l hl (lt_add_one l) _ hsub))
 
 /-- Almost everywhere a function is dominated in extended norm by its dyadic maximal
 function. Only the extended norm needs to be measurable. -/

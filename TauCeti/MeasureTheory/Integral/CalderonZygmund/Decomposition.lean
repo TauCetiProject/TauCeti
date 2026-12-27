@@ -297,14 +297,10 @@ theorem measurableSet_biUnion_calderonZygmundCubes (g : (ι → ℝ) → ℝ≥0
 Calderón–Zygmund cubes of `g` at height `t` is at most the integral of `g` over that union. -/
 theorem mul_volume_biUnion_calderonZygmundCubes_le :
     t * volume (⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2) ≤
-      ∫⁻ x in ⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2, g x := by
-  rw [measure_biUnion (to_countable _) pairwiseDisjoint_calderonZygmundCubes
-      fun q _ => measurableSet_dyadicCube _ _,
-    lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-      pairwiseDisjoint_calderonZygmundCubes,
-    ← ENNReal.tsum_mul_left]
-  exact tsum_le_tsum fun q =>
-    (mul_volume_lt_setLIntegral_of_mem_calderonZygmundCubes q.property).le
+      ∫⁻ x in ⋃ q ∈ calderonZygmundCubes g t, dyadicCube q.1 q.2, g x :=
+  mul_measure_biUnion_le_setLIntegral_of_le_setLAverage (to_countable _)
+    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) pairwiseDisjoint_calderonZygmundCubes
+    fun _ hq ↦ (lt_setLAverage_of_mem_calderonZygmundCubes hq).le
 
 /-- The concentric cubes of `c` times the side of the Calderón–Zygmund cubes, closed sup-norm
 balls about their centres, have total volume at most `cⁿ` times that of the Calderón–Zygmund
@@ -443,39 +439,20 @@ theorem ae_enorm_calderonZygmundGood_le [Nonempty ι] (hf : Integrable f) (ht : 
 
 /-- The good part has `L¹` norm at most that of `f`. -/
 theorem lintegral_enorm_calderonZygmundGood_le (f : (ι → ℝ) → E) (t : ℝ≥0∞) :
-    ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ≤ ∫⁻ x, ‖f x‖ₑ := by
-  set Ω := ⋃ q ∈ calderonZygmundCubes (‖f ·‖ₑ) t, dyadicCube q.1 q.2
-  have hΩ : MeasurableSet Ω := measurableSet_biUnion_calderonZygmundCubes _ _
-  rw [← lintegral_add_compl _ hΩ, ← lintegral_add_compl (fun x => ‖f x‖ₑ) hΩ]
-  gcongr ?_ + ?_
-  · simp only [Ω]
-    rw [lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-        pairwiseDisjoint_calderonZygmundCubes,
-      lintegral_biUnion (to_countable _) (fun q _ => measurableSet_dyadicCube _ _)
-        pairwiseDisjoint_calderonZygmundCubes]
-    refine tsum_le_tsum fun q => ?_
-    rw [setLIntegral_congr_fun (measurableSet_dyadicCube _ _)
-      fun x hx => by rw [calderonZygmundGood_of_mem q.property hx], setLIntegral_const, mul_comm]
-    exact measure_mul_enorm_setAverage_le _ _ _
-  · refine (setLIntegral_congr_fun hΩ.compl fun x hx => ?_).le
-    rw [calderonZygmundGood_of_forall_notMem fun q hq hxq => hx (mem_biUnion hq hxq)]
+    ∫⁻ x, ‖calderonZygmundGood f t x‖ₑ ≤ ∫⁻ x, ‖f x‖ₑ :=
+  lintegral_enorm_le_of_eq_setAverage (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
+    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) pairwiseDisjoint_calderonZygmundCubes
+    (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
+    (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
 /-- The good part of an almost everywhere strongly measurable `f` is almost everywhere strongly
 measurable: it is constant on each Calderón–Zygmund cube and equal to `f` off them. -/
 theorem aestronglyMeasurable_calderonZygmundGood (hf : AEStronglyMeasurable f) (t : ℝ≥0∞) :
-    AEStronglyMeasurable (calderonZygmundGood f t) := by
-  set Ω := ⋃ q ∈ calderonZygmundCubes (‖f ·‖ₑ) t, dyadicCube q.1 q.2
-  have hΩ : MeasurableSet Ω := measurableSet_biUnion_calderonZygmundCubes _ _
-  rw [← Measure.restrict_univ (μ := volume), ← union_compl_self Ω, aestronglyMeasurable_union_iff]
-  refine ⟨?_, ?_⟩
-  · simp only [Ω, biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
-    refine fun q =>
-      (aestronglyMeasurable_const (b := ⨍ y in dyadicCube q.val.1 q.val.2, f y ∂volume)).congr ?_
-    filter_upwards [ae_restrict_mem (measurableSet_dyadicCube q.val.1 q.val.2)] with x hx
-    rw [calderonZygmundGood_of_mem q.property hx]
-  · refine hf.restrict.congr ?_
-    filter_upwards [ae_restrict_mem hΩ.compl] with x hx
-    rw [calderonZygmundGood_of_forall_notMem fun q hq hxq => hx (mem_biUnion hq hxq)]
+    AEStronglyMeasurable (calderonZygmundGood f t) :=
+  aestronglyMeasurable_of_eq_setAverage (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
+    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) hf
+    (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
+    (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
 /-- The good part of an integrable `f` is integrable. -/
 theorem integrable_calderonZygmundGood (hf : Integrable f) (t : ℝ≥0∞) :
