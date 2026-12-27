@@ -323,6 +323,16 @@ theorem lie_innerDerivation (D : derivationLieAlgebra R A) (z : A) :
   abel
 
 variable {R} in
+/-- Changing both derivations by inner derivations changes their bracket by the inner
+derivation of `D c - E b + [b,c]`. -/
+theorem add_innerDerivation_lie_add_innerDerivation (D E : derivationLieAlgebra R A) (b c : A) :
+    ⁅D + innerDerivation R b, E + innerDerivation R c⁆ =
+      ⁅D, E⁆ + innerDerivation R (D.val c - E.val b + ⁅b, c⁆) := by
+  rw [add_lie, lie_add, lie_add, ← lie_skew (innerDerivation R b) E]
+  rw [lie_innerDerivation, lie_innerDerivation, map_add, map_sub, LieHom.map_lie]
+  abel
+
+variable {R} in
 /-- **A derivation kills the scalars**: it vanishes on the image of `algebraMap`. This is the
 analogue of Mathlib's `Derivation.map_algebraMap`. -/
 @[simp]

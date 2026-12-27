@@ -122,4 +122,22 @@ theorem addressDist_append_right (u v : List α) : addressDist u (u ++ v) = v.le
 theorem addressDist_append_left (u v : List α) : addressDist (u ++ v) u = v.length := by
   rw [addressDist_comm, addressDist_append_right]
 
+/-- A nonempty word is at distance `1` from its parent, which drops the last letter. -/
+@[simp]
+theorem addressDist_dropLast_left {u : List α} (hu : u ≠ []) : addressDist u.dropLast u = 1 := by
+  nth_rw 2 [← dropLast_append_getLast hu]
+  simp
+
+/-- A nonempty word is at distance `1` from its parent, which drops the last letter. -/
+@[simp]
+theorem addressDist_dropLast_right {u : List α} (hu : u ≠ []) : addressDist u u.dropLast = 1 := by
+  rw [addressDist_comm, addressDist_dropLast_left hu]
+
+/-- Two words of the same length at distance less than `2` are equal, since the distance between
+words of the same length is even. -/
+theorem eq_of_length_eq_of_addressDist_lt_two {u v : List α} (hl : u.length = v.length)
+    (h : addressDist u v < 2) : u = v := by
+  have := addressDist_add_two_mul_commonPrefixLength u v
+  exact addressDist_eq_zero.1 (by omega)
+
 end List

@@ -187,10 +187,17 @@ theorem le_finrank_rationalInfimumSpace {i : ℕ} (hi : i ≤ n) :
   exact le_finrank_twistedHeightSpan_of_infimum_lt L c Q hi hr
 
 /-- A strict gap between successive rational infima gives an infimum space of exactly
-the intermediate dimension. -/
-theorem finrank_rationalInfimumSpace_of_lt {i : ℕ} (hi : i < n)
+the intermediate dimension. The gap forces `i < n`: for `n ≤ i` the `(i+1)`-st infimum is the
+infimum `0` of the empty set. -/
+theorem finrank_rationalInfimumSpace_of_lt {i : ℕ}
     (hgap : rationalSuccessiveInfimum L c Q i < rationalSuccessiveInfimum L c Q (i + 1)) :
     finrank K (rationalInfimumSpace L c Q i) = i := by
+  have hi : i < n := by
+    obtain ⟨r, -, hr⟩ : {r : ℝ | 0 ≤ r ∧ i + 1 ≤ finrank K (twistedHeightSpan L c Q r)}.Nonempty :=
+      Set.ne_empty_iff_nonempty.mp fun h ↦ hgap.not_ge <| by
+        rw [rationalSuccessiveInfimum_def L c Q (i + 1), h, Real.sInf_empty]
+        exact rationalSuccessiveInfimum_nonneg L c Q i
+    simpa using hr.trans (Submodule.finrank_le _)
   obtain ⟨r, hir, hri⟩ := exists_between hgap
   refine le_antisymm ?_ (le_finrank_rationalInfimumSpace L c Q hi.le)
   exact (Submodule.finrank_mono (rationalInfimumSpace_le L c Q hir)).trans

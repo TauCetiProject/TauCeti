@@ -21,7 +21,9 @@ This avoids assuming that the algebraic closure is separable.
 The separate perfect-field descent theorem
 (`TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Descent`) allows an arbitrary
 target coordinate algebra. Here both coordinate algebras must be of multiplicative type. The
-torus character-lattice equivalence consumes this arbitrary-field form.
+classification of groups of multiplicative type
+(`TauCeti.MultiplicativeTypeCommHopfAlgCat.characterFunctor_full`) consumes this arbitrary-field
+form, and the case of tori is inherited from there.
 
 ## References
 

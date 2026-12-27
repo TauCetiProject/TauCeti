@@ -86,7 +86,7 @@ theorem pentagonAt_of_generators (G : Set ι)
       (hv' _ _ _) (hv' _ _ _) (hv' _ _ _)).mp (hv' _ _ _)
     rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key A B C e ⟨default⟩ ⟨default⟩ ⟨default⟩
-      ⟨simpleTensorIndexEquiv _ _ _ ⟨0, Nat.pos_of_ne_zero he⟩⟩
+      (nonempty_tensor_basis he)
 
 /-- **First-slot reduction of the pentagon.** If the pentagon equations of the F-matrices hold
 whenever the first outer index lies in `G`, then they hold whenever it is reachable from `G`. -/
@@ -110,7 +110,7 @@ theorem pentagonAt_of_generators_first (G : Set ι)
       (ha _ _ _) (ha _ _ _)).mpr (ha _ _ _)
     rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key e B C D
-      ⟨simpleTensorIndexEquiv _ _ _ ⟨0, Nat.pos_of_ne_zero he⟩⟩ ⟨default⟩ ⟨default⟩ ⟨default⟩
+      (nonempty_tensor_basis he) ⟨default⟩ ⟨default⟩ ⟨default⟩
 
 end PreFSymbols
 

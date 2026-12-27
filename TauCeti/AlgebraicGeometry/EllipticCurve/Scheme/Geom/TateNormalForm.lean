@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The universal Tate normal form over a scheme
@@ -77,6 +79,8 @@ schemes in an arbitrary universe the universal Tate normal form is read over its
   such that none of `P`, `2P` and `3P` meets the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.isTatePoint`: for `N ≥ 4`,
   the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ` is a Tate point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isTatePoint`: every elliptic curve over a
+  separably closed field has a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff_of_isPullback` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsTatePoint.pointsPullback`: Tate points of a base
   change, and their stability under base change.
@@ -777,6 +781,26 @@ theorem IsFiberwiseInjective.isTatePoint {N : ℕ} (h4 : 4 ≤ N)
     exact h n hn hnN s
   exact ⟨fun s ↦ by simpa using h 1 one_pos (by omega) s, hn 2 two_pos (by omega),
     hn 3 three_pos (by omega)⟩
+
+open MonObj in
+/-- **Every elliptic curve over a separably closed field has a Tate point**: a point `P` such that
+none of `P`, `2P` and `3P` is zero. -/
+theorem exists_isTatePoint {K : Type u} [Field K] [IsSepClosed K]
+    (E : EllipticCurveGeom (Spec (.of K))) :
+    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, E.IsTatePoint P := by
+  -- `4` or `5` is invertible in `K`, and `E` has a point of that exact order
+  obtain ⟨N, h4, hN⟩ : ∃ N : ℕ, 4 ≤ N ∧ (N : K) ≠ 0 := by
+    by_contra! h
+    have h4 := h 4 le_rfl
+    have h5 := h 5 (by norm_num)
+    push_cast at h4 h5
+    exact one_ne_zero (α := K) (by linear_combination h5 - h4)
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨P, hP⟩ := E.exists_isOfNaiveExactOrder hN
+  have h := (isFiberwiseInjective_iff_isOfNaiveExactOrder
+    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP.pow_eq_one⟩)).mpr
+      (by rwa [zmodMonoidHomEquiv_symm_apply_ofAdd_one])
+  exact ⟨P, by simpa only [zmodMonoidHomEquiv_symm_apply_ofAdd_one] using h.isTatePoint h4⟩
 
 /-- **The conditions of the Tate normal form are necessary.** An `S`-point `P` of an elliptic curve
 `E` over `S` is the pullback of the point `(0, 0)` of the universal Tate normal form along a

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
@@ -34,6 +36,11 @@ the lacing number. Then `P_ℓ` is equivalent to `P.flip` if `m ∤ ℓ`
 (`RootPairing.nonempty_levelPairing_equiv_flip`) and to `P` if `m ∣ ℓ`
 (`RootPairing.nonempty_levelPairing_equiv_self`). The roots of `P` need not span in either
 statement.
+
+If `P` is irreducible, with a base and the lacing number `m` (`RootPairing.Base.lacingNumber`), and
+`d` takes the value `1`, then every `d_β` is `1` or `m`, so the first two equivalences apply:
+`RootPairing.levelPairingEquivFlipOfNotLacingNumberDvd` for `m ∤ ℓ` and
+`RootPairing.levelPairingEquivSelfOfLacingNumberDvd` for `m ∣ ℓ`.
 
 ## References
 
@@ -198,5 +205,67 @@ theorem nonempty_levelPairing_equiv_self (hdm : ∀ i, d i = 1 ∨ d i = m) (h :
     Nonempty ((P.levelPairing hd ℓ).Equiv P) :=
   P.nonempty_levelPairing_equiv_self_of_dvd hd fun i ↦
     (hdm i).elim (fun hi ↦ hi ▸ one_dvd ℓ) fun hi ↦ hi ▸ h
+
+end RootPairing
+
+/-! ### Irreducible root pairings -/
+
+namespace RootPairing
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+  [AddCommGroup N] [Module K N] [Fintype ι] [Nonempty ι] (P : RootPairing ι K M N)
+  [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {d : ι → ℕ} (hd : P.IsSymmetrizer d)
+  (b : P.Base) (h : ∃ i, d i = 1) {ℓ : ℕ} [NeZero ℓ]
+
+/-- **If the lacing number of an irreducible root pairing `P` does not divide `ℓ`, the level-`ℓ`
+pairing is equivalent to the dual root pairing**, by multiplication by `ℓ`. The symmetrizer takes
+the value `1`. -/
+noncomputable def levelPairingEquivFlipOfNotLacingNumberDvd (hℓ : ¬ b.lacingNumber ∣ ℓ) :
+    (P.levelPairing hd ℓ).Equiv P.flip :=
+  P.levelPairingEquivFlip hd ℓ (hd.coprime_of_not_lacingNumber_dvd b h hℓ)
+
+@[simp]
+theorem levelPairingEquivFlipOfNotLacingNumberDvd_weightMap_apply (hℓ : ¬ b.lacingNumber ∣ ℓ)
+    (y : N) :
+    (P.levelPairingEquivFlipOfNotLacingNumberDvd hd b h hℓ).weightMap y = (ℓ : K) • y := by
+  rw [levelPairingEquivFlipOfNotLacingNumberDvd, levelPairingEquivFlip_weightMap_apply]
+
+@[simp]
+theorem levelPairingEquivFlipOfNotLacingNumberDvd_coweightMap_apply (hℓ : ¬ b.lacingNumber ∣ ℓ)
+    (x : M) :
+    (P.levelPairingEquivFlipOfNotLacingNumberDvd hd b h hℓ).coweightMap x = (ℓ : K) • x := by
+  rw [levelPairingEquivFlipOfNotLacingNumberDvd, levelPairingEquivFlip_coweightMap_apply]
+
+@[simp]
+theorem levelPairingEquivFlipOfNotLacingNumberDvd_indexEquiv (hℓ : ¬ b.lacingNumber ∣ ℓ) :
+    (P.levelPairingEquivFlipOfNotLacingNumberDvd hd b h hℓ).indexEquiv = .refl ι := by
+  rw [levelPairingEquivFlipOfNotLacingNumberDvd, levelPairingEquivFlip_indexEquiv]
+
+/-- **If the lacing number of an irreducible root pairing `P` divides `ℓ`, the level-`ℓ` pairing is
+equivalent to `P`**, by `ℓ` times the isomorphism of coweights and weights given by the symmetrizer.
+The symmetrizer takes the value `1`. -/
+noncomputable def levelPairingEquivSelfOfLacingNumberDvd (hℓ : b.lacingNumber ∣ ℓ) :
+    (P.levelPairing hd ℓ).Equiv P :=
+  P.levelPairingEquivSelf hd ℓ (hd.dvd_of_lacingNumber_dvd b h hℓ)
+
+@[simp]
+theorem levelPairingEquivSelfOfLacingNumberDvd_weightMap_apply (hℓ : b.lacingNumber ∣ ℓ) (y : N) :
+    (P.levelPairingEquivSelfOfLacingNumberDvd hd b h hℓ).weightMap y =
+      (ℓ : K) • hd.weightEquivCoweight.symm y := by
+  rw [levelPairingEquivSelfOfLacingNumberDvd, levelPairingEquivSelf_weightMap_apply]
+
+/-- The equivalence is given on coweights by the same map as on weights, because the invariant form
+is symmetric. -/
+@[simp]
+theorem levelPairingEquivSelfOfLacingNumberDvd_coweightMap_apply (hℓ : b.lacingNumber ∣ ℓ)
+    (y : N) :
+    (P.levelPairingEquivSelfOfLacingNumberDvd hd b h hℓ).coweightMap y =
+      (ℓ : K) • hd.weightEquivCoweight.symm y := by
+  rw [levelPairingEquivSelfOfLacingNumberDvd, levelPairingEquivSelf_coweightMap_apply]
+
+@[simp]
+theorem levelPairingEquivSelfOfLacingNumberDvd_indexEquiv (hℓ : b.lacingNumber ∣ ℓ) :
+    (P.levelPairingEquivSelfOfLacingNumberDvd hd b h hℓ).indexEquiv = .refl ι := by
+  rw [levelPairingEquivSelfOfLacingNumberDvd, levelPairingEquivSelf_indexEquiv]
 
 end RootPairing

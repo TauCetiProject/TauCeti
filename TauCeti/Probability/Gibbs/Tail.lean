@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Gibbs.Specification
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim.Basic
+import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Process.Tail.Subshift
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
@@ -97,10 +99,9 @@ theorem condLExp_ae_eq_of_bind_kernel_withDensity [IsFiniteMeasure μ] {Λ : Fin
   have hg := measurable_condLExp (X.exterior Λ) μ f
   -- `f • μ` and `μ⁻[f | 𝓕_{Λᶜ}] • μ` agree on `𝓕_{Λᶜ}`, so they integrate
   -- `𝓕_{Λᶜ}`-measurable functions alike.
-  have htrim : (μ.withDensity μ⁻[f|X.exterior Λ]).trim hm = (μ.withDensity f).trim hm := by
-    refine @Measure.ext _ (X.exterior Λ) _ _ fun s hs => ?_
-    rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs, withDensity_apply _ (hm s hs),
-      withDensity_apply _ (hm s hs), setLIntegral_condLExp hm μ f hs]
+  have htrim : (μ.withDensity μ⁻[f|X.exterior Λ]).trim hm = (μ.withDensity f).trim hm :=
+    (trim_eq_trim_withDensity_of_forall_setLIntegral_eq hm fun s hs => by
+      rw [withDensity_apply _ (hm s hs), setLIntegral_condLExp hm μ f hs]).symm
   have hint {h : X → ℝ≥0∞} (hh : Measurable[X.exterior Λ] h) :
       ∫⁻ ω, h ω ∂(μ.withDensity μ⁻[f|X.exterior Λ]) = ∫⁻ ω, h ω ∂(μ.withDensity f) := by
     rw [← lintegral_trim hm hh, htrim, lintegral_trim hm hh]
@@ -230,15 +231,13 @@ theorem exists_ae_eq_const_of_mem_extremePoints [Countable I] {Y : Type*} [Nonem
     (hμ : μ ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures) {f : X → Y}
     (hf : ∀ Λ : Finset I, Measurable[X.exterior Λ] f) :
     ∃ c : Y, f =ᵐ[μ] Function.const X c := by
-  obtain ⟨_, -⟩ := mem_gibbsMeasures_iff.1 hμ.1
   have htriv := (mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one hμ.1).1 hμ
-  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU => ?_
-  -- The preimage of a measurable set is a tail event, so it is null or conull.
-  have hA : ∀ Λ : Finset I, MeasurableSet[X.exterior Λ] (f ⁻¹' U) := fun Λ => hf Λ hU
-  have hAm := Subshift.measurableSet_of_forall_measurableSet_exterior hA
-  rcases htriv _ hA with h | h
-  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h)
-  · exact .inl (ae_iff.2 ((prob_compl_eq_zero_iff hAm).2 h))
+  -- The tail σ-algebra `⨅ Λ, 𝓕_{Λᶜ}` is `μ`-trivial and `f` is measurable for it.
+  exact MeasureTheory.exists_ae_eq_const_of_forall_zero_or_one (m' := ⨅ Λ : Finset I, X.exterior Λ)
+    (fun s hs => Subshift.measurableSet_of_forall_measurableSet_exterior
+      (MeasurableSpace.measurableSet_iInf.1 hs))
+    (fun s hs => htriv s (MeasurableSpace.measurableSet_iInf.1 hs))
+    fun U hU => MeasurableSpace.measurableSet_iInf.2 fun Λ => hf Λ hU
 
 /-- **Extreme Gibbs measures are the ones under which tail-measurable functions are constant.** A
 Gibbs probability measure `μ` is an extreme point of the Gibbs probability measures `𝒢(γ)` if and
