@@ -34,8 +34,8 @@ rank-one module with Frobenius `c • σ` is the one with Frobenius `d • σ`
 (`TauCeti.KisinModule.twistedDualRankOneIso`): for `h = 1`, duality interchanges the unit object
 `(S, σ)` with `(S, E • σ)`.
 
-The case `h = 1` over `A_inf` with `E = ξ̃` is the duality `M ↦ M^∨ ⊗ (A_inf, ξ̃φ)` of minuscule
-Breuil–Kisin–Fargues modules.
+For `h = 1` over `A_inf` with `E = φ(ξ)`, this gives the duality `M ↦ M^∨ ⊗ (A_inf, Eφ)`
+on minuscule Breuil–Kisin–Fargues modules.
 
 ## References
 
@@ -260,7 +260,7 @@ instance (hE : E ∈ S⁰) : (twistedDualFunctor σ h hE).IsEquivalence :=
 
 /-! ### Duals of rank-one modules -/
 
-/-- The rank-one Kisin module `S e` with `φ(e) = c • e`, for `c ∣ E ^ h`, as an object of the category
+/-- The rank-one Kisin module `S e` with `φ(e) = c • e`, for `c ∣ E ^ h`, viewed in the category
 of Kisin modules of `E`-height at most `h`. -/
 @[expose, simps] def rankOneOfDvd (σ : S →+* S) {c : S} (hc : c ∣ E ^ h) :
     (heightLE σ E h).FullSubcategory where

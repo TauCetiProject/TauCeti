@@ -20,7 +20,7 @@ Frobenius (`TauCeti.KisinModule.pi`). It has `E`-height at most `h` exactly when
 `h` the full subcategory of those of `E`-height at most `h`, have finite biproducts.
 
 The twisted duality functor is additive, and the twisted dual of a direct sum is the direct sum of
-the twisted duals (`TauCeti.KisinModule.twistedDualPiIso`). In particular, for `cᵢ * dᵢ = E ^ h`, the
+the twisted duals (`TauCeti.KisinModule.twistedDualPiIso`). Thus for `cᵢ * dᵢ = E ^ h`, the
 twisted dual of the free module with Frobenius matrix `diag(cᵢ)` is the one with Frobenius matrix
 `diag(dᵢ)` (`TauCeti.KisinModule.twistedDualPiRankOneIso`). For `h = 1`, duality exchanges
 `diag(1, E)` and `diag(E, 1)`.
