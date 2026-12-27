@@ -12,9 +12,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
-import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -184,20 +183,6 @@ private theorem IsSolutionOfAreaLE.setLIntegral_le (hu : IsSolutionOfAreaLE h₀
   exact ENNReal.ofReal_le_ofReal (hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le
     hH hHs hB hR hu.contMDiff_one hJt hu.floer hu.integrable hu.area_le S)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- Reading `C²` end structures `J_q(t)` with the time `±t` of the end keeps them `C²`. -/
-private theorem contMDiff_toEndomorphism_endSign_mul {q : Puncture}
-    (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q p.1).toEndomorphism p.2))) :
-    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J q (q.endSign * p.1)).toEndomorphism p.2)) :=
-  hJs.comp
-    (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-
 omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- On the truncation `S_3` all members `R ≥ 2` of the comparison family are the member `3`. -/
 private theorem cappedComparison_eq_three_of_mem_truncation (h₀ : ω.Compatible J₀)
@@ -241,7 +226,7 @@ private theorem exists_forall_norm_rectangleIntegral_neck_le (hφ : IsSmoothForm
     ∃ C, ∀ ⦃R : ℝ⦄ ⦃u : ℝ × ℝ → M⦄, 3 ≤ R → IsSolutionOfAreaLE h₀ hJ H A R u →
       ‖rectangleIntegral φ (u ∘ positiveEndChart q) (3, 0) (R + 1 / 2, 1)‖ ≤ C := by
   have hω := h₀.isNondegenerate
-  have hJqs := contMDiff_toEndomorphism_endSign_mul (hJs q)
+  have hJqs := contMDiff_toEndomorphism_endSign_mul q (hJs q)
   have hJqp := periodic_comp_endSign_mul (q := q) (hJp q)
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer hφ hdφ
     (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
@@ -287,7 +272,7 @@ private theorem exists_forall_norm_rectangleIntegral_cap_le (hφ : IsSmoothForm 
   have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
   obtain ⟨C, hC⟩ := h₀.exists_forall_norm_setIntegral_le_negative_endComponent_of_isCompact
     (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (hJp q))
-    (contMDiff_toEndomorphism_endSign_mul (hJs q)) (periodic_positiveEndHamiltonian (hH q))
+    (contMDiff_toEndomorphism_endSign_mul q (hJs q)) (periodic_positiveEndHamiltonian (hH q))
     (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) hφ (D := Icc (-(5 / 2)) (-1) ×ˢ Icc 0 1)
     (isCompact_Icc.prod isCompact_Icc) (A + 2 * ∑ q, B q)
   refine ⟨C, fun R u hR hu ↦ ?_⟩

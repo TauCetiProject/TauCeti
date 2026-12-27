@@ -163,8 +163,7 @@ theorem finite_setOf_threePoleSphereClass_area_lt_of_cappedComparison
       PeriodGroup.area _ _ κ < L}.Finite := by
   -- The area of the class of `u_i` is its symplectic area.
   have harea (i : ι) := area_threePoleSphereClass_eq_integral_eval₂ (c := c) (hu i) (hy i) (hint i)
-    (ha _) (ha _) (ha _) (exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff (hu i) _)
-    (exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff (hu i) _)
+    (ha _) (ha _) (ha _)
   refine (h₀.finite_range_threePoleSphereClass_of_cappedComparison
     (ι := {i // PeriodGroup.area _ _ (threePoleSphereClass a c (hu i).continuous
       (tendsto_cocompact_of_continuousAt_update_realChart_inv (hy i).continuousAt)) < L})

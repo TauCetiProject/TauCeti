@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped.CapClass
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 import TauCeti.Geometry.Symplectic.Floer.Cap.ThreePoleSphere.HomotopyClass
 
 /-!
@@ -88,9 +87,7 @@ private theorem exists_threePoleSphereClass_eq_and_sphereIntegral_eq {u : ℝ ×
   have hcl : mextDeriv (φ.val : RoughForm I M ℝ 2) = 0 := (mem_closedForms I _).mp φ.property
   -- The area formula for the homomorphism given by the integrals of `φ` over spheres.
   obtain ⟨P, hP⟩ := exists_addMonoidHom_hurewiczIntHom_eq_sphereIntegralHom hsm hcl
-  rw [← area_threePoleSphereClass (ω := P) (c := 0) hu hy hφ (hP _) (hP _) (hP _)
-    (exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff hu _)
-    (exists_isSmoothBasedCap_pairOfPantsInputLoop_of_contMDiff hu _), hclass,
+  rw [← area_threePoleSphereClass (ω := P) (c := 0) hu hy hφ (hP _) (hP _) (hP _), hclass,
     SphericalPeriodGroup.area_ofHomotopyGroup, hP, sphereIntegralHom_apply]
 
 /-- **Maps of the three-pole sphere with bounded integrals of all closed two-forms represent

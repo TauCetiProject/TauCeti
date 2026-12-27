@@ -116,6 +116,8 @@ two-form `φ` on `M` there is a constant `A ≥ 0` such that `‖φ(∂ₛu, ∂
 where the perturbation `K` vanishes and `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for
 `J₀`; here `ρ` is the energy density of `u` at `z`.
 
+This is the case `B = 0` of `exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity_add_sq` in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 In contrast to the bound `A (ρ + 1)` of
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity` for a
 perturbed equation, the right hand side is integrable wherever the energy density is. So for a
@@ -131,28 +133,20 @@ theorem Tames.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity
   rcases isEmpty_or_nonempty M with hM | hM
   · exact ⟨0, le_rfl, fun u ↦ (hM.false (u 0)).elim⟩
   have hω := hJ₀.isNondegenerate
-  have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
   -- Present `M` as a retract of an open subset of a Euclidean space.
   obtain ⟨W, -, hKW, n, e, he, V, hV, heV, r, hr, -, hre⟩ :=
     isCompact_univ.exists_euclidean_retraction (I := I) (univ_nonempty (α := M))
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt J₀
     isCompact_univ (fun x _ ↦ hω.tames_iff.1 hJ₀ x) he₁
-  obtain ⟨A, hA₀, hA⟩ := hφ.exists_forall_norm_apply_mfderiv_le_sq he₁ hV
-    (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
-    (fun x ↦ hre x (hKW (mem_univ x)))
-  refine ⟨A * (4 * c⁻¹), by positivity, fun u z Ks Kt hKs hKt hu hfl ↦ (hA u z hu).trans ?_⟩
+  obtain ⟨A, hA₀, hA⟩ := hω.exists_forall_norm_apply_mfderiv_le_mul_floerEnergyDensity_add_sq hφ
+    he₁ hV (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
+    (fun x ↦ hre x (hKW (mem_univ x))) hc
+  refine ⟨A, hA₀, fun u z Ks Kt hKs hKt hu hfl ↦ ?_⟩
+  -- The perturbation vanishes at `z`, so the bound holds with `B = 0`.
   have hX {K : ℝ × ℝ → M → ℝ} (hK : K z = 0) :
       ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (K z) (u z))‖ ≤ 0 :=
     hK ▸ norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _
-  have hρ := hω.floerEnergyDensity_nonneg_of_mul_sq_le hc.le (hJc _ (mem_univ _)) hfl
-  have hd := hω.norm_fderiv_comp_le hc (he₁.mdifferentiableAt one_ne_zero) hu
-    (hJc _ (mem_univ _)) (hX hKs) (hX hKt) hfl
-  rw [mul_assoc]
-  gcongr
-  calc ‖fderiv ℝ (e ∘ u) z‖ ^ 2 ≤ (2 * (√(ω.floerEnergyDensity Ks Kt u z / c) + 0)) ^ 2 := by gcongr
-    _ = 4 * c⁻¹ * ω.floerEnergyDensity Ks Kt u z := by
-      rw [add_zero, mul_pow, Real.sq_sqrt (by positivity)]
-      ring
+  exact (hA hu (hJc _ (mem_univ _)) (hX hKs) (hX hKt) hfl).trans_eq (by norm_num)
 
 end TauCeti.SmoothTwoForm
