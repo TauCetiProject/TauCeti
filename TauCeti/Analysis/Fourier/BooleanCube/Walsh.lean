@@ -377,14 +377,17 @@ lemma walshCoeff_eq_expect_mul_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset �
     walshCoeff (f + g) S = walshCoeff f S + walshCoeff g S := by
   simp [walshCoeff, smul_add, expect_add_distrib]
 
-@[simp] lemma walshCoeff_smul (c : ℝ) (f : (ι → ZMod 2) → E) (S : Finset ι) :
+/-- Walsh coefficients commute with distributive scalar actions commuting with real scalars. -/
+@[simp] lemma walshCoeff_smul {𝕜 : Type*} [DistribSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    (c : 𝕜) (f : (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (c • f) S = c • walshCoeff f S := by
-  simp only [walshCoeff, Pi.smul_apply, smul_comm (walsh S _), ← smul_expect]
+  rw [walshCoeff_eq_inv_card_smul_sum, walshCoeff_eq_inv_card_smul_sum, ← smul_comm (_ : ℝ) c]
+  simp only [Pi.smul_apply, smul_comm (walsh S _) c, smul_sum]
 
 @[simp] lemma walshCoeff_neg {G : Type*} [AddCommGroup G] [Module ℝ G]
     (f : (ι → ZMod 2) → G) (S : Finset ι) :
     walshCoeff (-f) S = -walshCoeff f S := by
-  simpa using walshCoeff_smul (-1) f S
+  simpa using walshCoeff_smul (-1 : ℝ) f S
 
 @[simp] lemma walshCoeff_sub {G : Type*} [AddCommGroup G] [Module ℝ G]
     (f g : (ι → ZMod 2) → G) (S : Finset ι) :
