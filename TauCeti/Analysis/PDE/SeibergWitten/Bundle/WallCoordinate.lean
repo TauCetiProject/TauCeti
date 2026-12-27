@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Reducible
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
-import TauCeti.Geometry.Lie.MaurerCartan.Circle
+import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
@@ -54,15 +54,14 @@ In the case `b₂⁺ = 1` the vanishing of the right-hand side is also sufficien
 reducible solution.
 
 `TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate` proves the analogous formulas for arbitrary
-closed forms, with the pairing of de Rham classes in place of the Chern classes. It indexes an
+closed forms, with the pairing of de Rham classes in place of the Chern classes, and that `w`
+vanishes when there is a reducible solution. It indexes an
 imaginary form `β` by the real form `i β`, which is the negative of the convention `β = i F` for
 curvature forms used here.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq`: `w` vanishes when
-  there is a reducible solution.
-* `TauCeti.SpinCStructure.integralTopForm_wedge_circleCurvature_eq_areaHom`:
+* `TauCeti.SpinCStructure.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom`:
   `∫_X F ∧ γ = -2π ∫_{PD(c₁(s))} γ`.
 * `TauCeti.SpinCStructure.integralTopForm_inner_circleCurvature_sub_eq`: the formula for `w(η)`.
 * `TauCeti.SpinCStructure.integralTopForm_inner_circleCurvature_twist_sub_eq`: the formula for
@@ -115,26 +114,6 @@ local notation "PD[" hE ", " o "](" u ")" =>
     (Manifold.Orientation.toHomologicalOrientation hE o) hE rfl
       (TopCat.uliftIntegralCohomologyEquiv (TopCat.of _) 2 u)
 
-namespace SeibergWitten
-
-omit [T2Space B] [CompactSpace B] in
-/-- **The wall coordinate vanishes on reducible solutions.** If the self-dual part of a two-form `F`
-is `η`, then `∫_X ⟨F - η, γ⟩ vol = 0` for every self-dual two-form `γ`. For the curvature form `F`
-of a determinant connection, `F⁺ = η` is the equation of a reducible solution of the Seiberg–Witten
-equations with perturbation `η`. -/
-theorem integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq
-    {o : Manifold.Orientation IB B (Fin (2 + 2))} {F η γ : SmoothForm IB B ℝ 2}
-    (hγ : γ ∈ SmoothForm.selfDualForms o) (hF : SmoothForm.selfDualPart o F = η) :
-    ⟪F - η, γ⟫_[o] = 0 := by
-  subst hF
-  convert integralTopForm_zero o using 2
-  funext x
-  rw [Submodule.coe_sub, Pi.sub_apply, LinearMap.map_sub₂, SmoothForm.coe_selfDualPart,
-    RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _
-      (SmoothForm.coe_mem_selfDualForms_iff.2 hγ) x, sub_self, zero_smul, Pi.zero_apply]
-
-end SeibergWitten
-
 namespace SpinCStructure
 
 variable [IB.Boundaryless] [ConnectedSpace B] [ChartedSpace EB B]
@@ -155,17 +134,18 @@ omit [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
 structure over a closed connected four-manifold `X` oriented by `o`, and `A` a connection form on
 its determinant circle bundle with curvature `F_A = i F`. For every closed two-form `γ`, with
 arbitrary real periods, `∫_X F ∧ γ = -2π ∫_{PD(c₁(s))} γ`. -/
-theorem integralTopForm_wedge_circleCurvature_eq_areaHom (hE : finrank ℝ EB = 3 + 1)
+theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom (hE : finrank ℝ EB = 3 + 1)
     (o : Manifold.Orientation IB B (Fin 4)) (hA : IsConnectionForm A) (γ : closedForms IB B 2) :
     integralTopForm o (RoughForm.wedge (k := 2) (l := 2) hA.circleCurvature.val γ.val.val) =
       -(2 * π * areaHom γ PD[hE, o](s.firstChernClass)) := by
   rw [firstChernClass_eq_lineFirstChernClass_extend]
-  exact hA.integralTopForm_wedge_circleCurvature_eq_areaHom hE o γ
+  exact hA.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o γ
 
-/-- **The wall coordinate is `-2πΔ`.** Let `s` be a `Spinᶜ` structure over a closed connected
-Riemannian four-manifold `X` oriented by `o`, with `l = c₁(s)`, let `A` be a connection form on its
-determinant circle bundle with curvature `F_A = i F`, and `γ` a closed self-dual two-form. For every
-real two-form `η`, the perturbation `i η` has the wall coordinate
+/-- **The wall coordinate is `-2πΔ`**, where `Δ = ∫_{PD(l)} γ + (1 / 2π) ∫_X ⟨η, γ⟩ vol`. Let `s`
+be a `Spinᶜ` structure over a closed connected Riemannian four-manifold `X` oriented by `o`, with
+`l = c₁(s)`, let `A` be a connection form on its determinant circle bundle with curvature
+`F_A = i F`, and `γ` a closed self-dual two-form. For every real two-form `η`, the perturbation
+`i η` has the wall coordinate
 
 `∫_X ⟨F - η, γ⟩ vol = -2π (∫_{PD(l)} γ + (1 / 2π) ∫_X ⟨η, γ⟩ vol)`,
 
@@ -175,16 +155,14 @@ theorem integralTopForm_inner_circleCurvature_sub_eq (hE : finrank ℝ EB = 3 + 
     {γ : closedForms IB B 2} (hγ : γ.val ∈ SmoothForm.selfDualForms o) (η : SmoothForm IB B ℝ 2) :
     ⟪hA.circleCurvature - η, γ.val⟫_[o] =
       -(2 * π * (areaHom γ PD[hE, o](s.firstChernClass) + (2 * π)⁻¹ * ⟪η, γ.val⟫_[o])) := by
-  have hc : γ.val ∈ compactlySupportedForms IB B 2 := by simp [compactlySupportedForms_eq_top]
-  have h := SmoothForm.integralTopForm_inner_add_left o rfl (hA.circleCurvature - η) η γ.val
-    (.inr hc)
-  rw [sub_add_cancel, RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms o _
-    (SmoothForm.coe_mem_selfDualForms_iff.2 hγ)] at h
-  have h' := s.integralTopForm_wedge_circleCurvature_eq_areaHom hE o hA γ
-  have hπ : 2 * π * ((2 * π)⁻¹ * ⟪η, γ.val⟫_[o]) = ⟪η, γ.val⟫_[o] :=
-    mul_inv_cancel_left₀ (by positivity) _
-  rw [mul_add, hπ]
-  linarith
+  have hc : γ.val ∈ compactlySupportedClosedForms IB B 2 :=
+    (mem_compactlySupportedClosedForms _).2 ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
+  rw [← neg_sub, ← neg_one_smul ℝ (η - _), SmoothForm.integralTopForm_inner_smul_left,
+    SeibergWitten.integralTopForm_inner_sub_eq_sub_poincarePairing o hc hγ
+      hA.isClosed_circleCurvature.mem_closedForms η, poincarePairing_mk,
+    s.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o hA γ, mul_add,
+    mul_inv_cancel_left₀ (by positivity)]
+  ring
 
 end Untwisted
 
@@ -225,13 +203,12 @@ private theorem poincarePairing_inv_two_smul_sub_eq (hE : finrank ℝ EB = 3 + 1
     poincarePairing IB B o (deRhamCohomology.mk IB 2 ⟨_, hF⟩)
         (compactlySupportedDeRhamCohomology.mk IB 2 ⟨γ.val, hγ⟩) =
       2 * π * areaHom γ PD[hE, o](c₁E) := by
-  have h₀ := s.integralTopForm_wedge_circleCurvature_eq_areaHom hE o hA₀ γ
-  have h := (s.twist Q).integralTopForm_wedge_circleCurvature_eq_areaHom hE o hA γ
-  rw [firstChernClass_twist, map_add, map_nsmul, map_add, map_nsmul, map_add, map_nsmul,
-    nsmul_eq_mul] at h
+  have h₀ := s.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o hA₀ γ
+  have h := (s.twist Q).integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o hA γ
+  simp only [firstChernClass_twist, map_add, map_nsmul, nsmul_eq_mul] at h
   rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply] at h₀ h
-  rw [poincarePairing_mk, ← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply, map_smul,
-    LinearMap.smul_apply, map_smul, map_sub, LinearMap.sub_apply, map_sub, h₀, h, smul_eq_mul]
+  rw [poincarePairing_mk, ← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply]
+  simp only [map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply, smul_eq_mul, h₀, h]
   push_cast
   ring
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.WallCoordinate
+import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
@@ -201,12 +202,12 @@ theorem exists_forall_ge_exists_ne_zero (he : (e.map b.repr.symm).toBasis.orient
       𝔰 L hF oX (γ := ⟨_, hω.mem_closedForms⟩) hsd hne c
   refine ⟨r₀, hr₀, fun r hr ζ hζ A hA ψ hcurv ↦ ?_⟩
   by_contra! hψ
-  have hzero := integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq (F := hA.circleCurvature)
+  have hzero := integralTopForm_inner_sub_eq_zero_of_selfDualPart_eq oX (F := hA.circleCurvature)
     (η := SmoothForm.selfDualPart oX hA₀.circleCurvature - (r / 4) • j.kahlerTwoForm hj + ζ) hsd
     (Subtype.ext (funext fun x ↦ by
       rw [hcurv x, hψ x, SpinCStructure.quadraticTwoForm_zero, zero_add,
-        alternatingFormEquiv_canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hoX hA₀ r x]
-      rfl))
+        alternatingFormEquiv_canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hoX hA₀ r x,
+        Submodule.coe_add, Pi.add_apply]))
   have hle := h r hr ζ hζ A₀ hA₀ A hA
   rw [hzero] at hle
   have hγ := SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos oX rfl

@@ -9,13 +9,11 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Inters
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.SmoothSingular.Area
-import TauCeti.Algebra.Module.Equiv.IntLinear
-import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.IntegralSpan
 import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.CupProduct
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
-import TauCeti.GroupTheory.FiniteAbelian.IntegralDual
 
 /-!
 # Integrals of closed two-forms over Poincaré duals
@@ -40,8 +38,8 @@ side is minus the symplectic area of the class `PD(u)`, a real number that need 
 **The proof.** When `σ` also represents an integral class `v`, both sides are `⟨u ⌣ v, z⟩`, by the
 multiplicativity `TauCeti.closedFormHomologyPeriod_wedge_eq_singularCupPairing` and the adjunction
 of the cup and cap products. Both sides are real linear in the period homomorphism of `σ`. Since
-`M` is compact, `H₂(M; ℤ)` is finitely generated, so the integer-valued homomorphisms span the real
-homomorphisms `H₂(M; ℤ) → ℝ`, and each of them is the evaluation of an integral class.
+`M` is compact, `H₂(M; ℤ)` is finitely generated, so the evaluations of integral classes span the
+real homomorphisms `H₂(M; ℤ) → ℝ` (`TopCat.span_range_singularKronecker_eq_top`).
 
 ## Main results
 
@@ -72,36 +70,6 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
 
-variable (I M) in
-include I in
-omit [FiniteDimensional ℝ E] in
-/-- **Integral classes span the real periods.** On a compact manifold without boundary, the
-evaluations of the classes of `H²(M; ℤ)` span the real homomorphisms `H₂(M; ℤ) → ℝ`. -/
-private theorem span_range_singularKronecker_eq_top :
-    Submodule.span ℝ (Set.range fun v : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ)) 2 ↦
-      ((Int.castAddHom ℝ).comp ((TopCat.of M).singularKronecker ℤ 2 v).hom.toAddMonoidHom :
-        ((singularChains ℤ).obj (TopCat.of M)).homology 2 →+ ℝ)) = ⊤ := by
-  have : AddGroup.FG (((singularChains ℤ).obj (TopCat.of M)).homology 2) :=
-    addGroup_fg_singularHomology_of_isManifold I 2
-  obtain ⟨n, -, b, -, hb⟩ :=
-    AddCommGroup.exists_basis_addMonoidHom ℝ (((singularChains ℤ).obj (TopCat.of M)).homology 2)
-  refine eq_top_iff.2 (b.span_eq.ge.trans (Submodule.span_le.2 ?_))
-  rintro _ ⟨i, rfl⟩
-  -- An integer-valued homomorphism is the evaluation of an integral class.
-  choose k hk using (hb (b i)).1 (Submodule.subset_span ⟨i, rfl⟩)
-  let g : ((singularChains ℤ).obj (TopCat.of M)).homology 2 →+ ℤ :=
-    AddMonoidHom.mk' k fun x y ↦ by
-      have := map_add (b i) x y
-      rw [hk, hk, hk] at this
-      exact_mod_cast this
-  obtain ⟨v, hv⟩ := (TopCat.of M).singularKronecker_surjective (k := ℤ)
-    (R := 𝟙_ (ModuleCat.{0} ℤ)) (M := 𝟙_ (ModuleCat.{0} ℤ)) 2
-    (ModuleCat.ofHom (intLinearMapAddEquivAddMonoidHom.symm g))
-  refine Submodule.subset_span ⟨v, AddMonoidHom.ext fun x ↦ ?_⟩
-  refine (congrArg (fun f ↦ ((f.hom x : ℤ) : ℝ)) hv).trans (Eq.trans ?_ (hk x).symm)
-  exact congrArg Int.cast (intLinearMapAddEquivAddMonoidHom_symm_apply_apply g x)
-
 /-- **Periods over cap products.** Let `φ` be a closed two-form on a compact manifold `M` without
 boundary that represents `u ∈ H²(M; ℤ)`: its period on every `y ∈ H₂(M; ℤ)` is `⟨u, y⟩`. Then for
 every closed two-form `σ`, with arbitrary real periods, and every `z ∈ H₄(M; ℤ)`, the period of
@@ -123,6 +91,7 @@ theorem closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLi
     (TopCat.of M).singularCapLinearMap ℤ (p := 2) (q := 2) (n := 4) rfl z u
   have hadd (σ τ) : w (σ + τ) = w σ + w τ := Subtype.ext (by simp [w])
   have hsmul (a : ℝ) (σ) : w (a • σ) = a • w σ := Subtype.ext (by simp [w])
+  have h0 : w 0 = 0 := Subtype.ext (by simp [w])
   -- Induct on the period homomorphism of `σ`, which lies in the span of the integral ones.
   suffices h : ∀ g : ((singularChains ℤ).obj (TopCat.of M)).homology 2 →+ ℝ,
       ∃ τ : closedForms I M 2, closedFormHomologyPeriod τ = g ∧
@@ -131,8 +100,10 @@ theorem closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLi
     rw [closedFormHomologyPeriod_wedge_congr rfl hτ.symm]
     exact hτz.trans (DFunLike.congr_fun hτ c)
   intro g
-  induction (span_range_singularKronecker_eq_top I M).ge (Submodule.mem_top (x := g)) using
-    Submodule.span_induction with
+  have : AddGroup.FG (((singularChains ℤ).obj (TopCat.of M)).homology 2) :=
+    addGroup_fg_singularHomology_of_isManifold I 2
+  induction (TopCat.span_range_singularKronecker_eq_top ℝ (TopCat.of M) 2).ge
+    (Submodule.mem_top (x := g)) using Submodule.span_induction with
   | mem g hv =>
     obtain ⟨v, rfl⟩ := hv
     obtain ⟨τ, hτ⟩ := exists_closedFormHomologyPeriod_eq (I := I) ((Int.castAddHom ℝ).comp
@@ -145,8 +116,7 @@ theorem closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLi
         (n := 4) rfl z u v)
   | zero =>
     exact ⟨0, closedFormHomologyPeriod_zero, by
-      rw [← zero_smul ℝ 0, hsmul, closedFormHomologyPeriod_smul, closedFormHomologyPeriod_smul]
-      simp⟩
+      rw [h0, closedFormHomologyPeriod_zero, closedFormHomologyPeriod_zero, zero_apply, zero_apply]⟩
   | add g₁ g₂ _ _ h₁ h₂ =>
     obtain ⟨τ₁, rfl, h₁⟩ := h₁
     obtain ⟨τ₂, rfl, h₂⟩ := h₂

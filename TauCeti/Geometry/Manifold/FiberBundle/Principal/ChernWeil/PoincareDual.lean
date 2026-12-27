@@ -21,10 +21,11 @@ closed two-form `σ` on `X`, the central curvature form `c_χ(A) = ⟨L_χ, F_A�
 `∫_X c_χ(A) ∧ σ = -2π ∫_{PD(c₁(P ×_χ ℂ))} σ`
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.`
-`integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_areaHom`). In particular, for a
-circle bundle and the curvature `F_A = i F`, `∫_X F ∧ σ = -2π ∫_{PD(c₁)} σ`
-(`TauCeti.PrincipalBundle.IsConnectionForm.integralTopForm_wedge_circleCurvature_eq_areaHom`). The
-sign is that of `c₁ = [(i / 2π) F_A] = -[F] / 2π`.
+`integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom`). In particular,
+for a circle bundle and the curvature `F_A = i F`, `∫_X F ∧ σ = -2π ∫_{PD(c₁)} σ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.`
+`integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom`). The sign is that of
+`c₁ = [(i / 2π) F_A] = -[F] / 2π`.
 
 The form `σ` need not have integral periods. For a symplectic form `σ` the integral on the right is
 the symplectic area `TauCeti.areaHom σ` of the class of curves dual to the line `P ×_χ ℂ`. The left
@@ -36,10 +37,11 @@ curvature forms, both representing integral classes, see
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.`
-  `integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_areaHom`:
+  `integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom`:
   `∫_X c_χ(A) ∧ σ = -2π ∫_{PD(c₁(P ×_χ ℂ))} σ`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.integralTopForm_wedge_circleCurvature_eq_areaHom`: the
-  same for the curvature two-form of a circle connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.`
+  `integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom`: the same for the curvature two-form of
+  a circle connection.
 
 ## References
 
@@ -71,7 +73,7 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 connected four-manifold `X` oriented by `o`, `A` a connection form on `P`, and `χ : G → U(1)` a
 continuous character. For every closed two-form `σ`, with arbitrary real periods,
 `∫_X c_χ(A) ∧ σ = -2π ∫_{PD(c₁(P ×_χ ℂ))} σ`. -/
-theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_areaHom
+theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom
     {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
     {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
     [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
@@ -107,7 +109,7 @@ theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_areaHom
 bundle over a closed connected four-manifold `X` oriented by `o`, `A` a connection form on `P` with
 curvature `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. For every closed two-form `σ`, with arbitrary
 real periods, `∫_X F ∧ σ = -2π ∫_{PD(l)} σ`. -/
-theorem integralTopForm_wedge_circleCurvature_eq_areaHom
+theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom
     {P : M → Type} [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
     [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
     [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)]
@@ -119,6 +121,7 @@ theorem integralTopForm_wedge_circleCurvature_eq_areaHom
         ((TopCat.of M).uliftIntegralCohomologyEquiv 2
           (lineFirstChernClass ℂ (AssociatedBundle Circle P ℂ) (finrank_self ℂ))))) := by
   rw [circleCurvature_def, ← characterFirstChernClass_id]
-  exact integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_areaHom hE o _ hA _ σ
+  exact
+    integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom hE o _ hA _ σ
 
 end TauCeti.PrincipalBundle.IsConnectionForm
