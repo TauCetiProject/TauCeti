@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.Basic
 
 /-!
 # Zeroth homology of a `t`-structure
@@ -20,6 +20,13 @@ is zero exactly when `(t.truncGELE 0 0).obj X` is (`TStructure.isZero_homologyZe
 Restricted to the heart, `t.homologyZero` is naturally the identity
 (`TStructure.heartιCompHomologyZeroIso`).
 
+An object `X ≤ 0` has a canonical morphism `X ⟶ H⁰ X`, which is universal among the morphisms
+from `X` to objects of the heart. Dually, an object `Y ≥ 0` has a canonical morphism `H⁰ Y ⟶ Y`,
+which is universal among the morphisms from objects of the heart to `Y`. The resulting bijections
+`homologyZeroHomEquivOfIsLE` and `homologyZeroHomEquivOfIsGE` are the hom-set form of two
+adjunctions: `H⁰` on `t.le 0` is left adjoint to the inclusion of the heart, and `H⁰` on `t.ge 0`
+is right adjoint to it. This file does not construct these as `Adjunction`s.
+
 When `C` satisfies the octahedral axiom, the heart is abelian
 (`TStructure.instAbelianHeartFullSubcategory`), and `t.homologyZero` is a homological functor to
 it (`TStructure.isHomological_homologyZero`): a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` gives
@@ -30,6 +37,15 @@ through morphisms out of `Y`; when `X` and `Z` are `≥ 0`, `H⁰` agrees with `
 `H⁰ X ⟶ H⁰ Y` is a monomorphism, tested by morphisms into `X`. The octahedral axiom reduces the
 general case to these two. Along the way, `H⁰` inverts the truncation morphisms
 `τ_{≤0} X ⟶ X` and `X ⟶ τ_{≥0} X`.
+
+## Main definitions
+
+* `CategoryTheory.Triangulated.TStructure.toHomologyZero`: the morphism `X ⟶ H⁰ X` for `X ≤ 0`.
+* `CategoryTheory.Triangulated.TStructure.fromHomologyZero`: the morphism `H⁰ Y ⟶ Y` for `Y ≥ 0`.
+* `CategoryTheory.Triangulated.TStructure.homologyZeroHomEquivOfIsLE`: the bijection
+  `(H⁰ X ⟶ B) ≃ (X ⟶ B)` for `X ≤ 0` and `B` in the heart.
+* `CategoryTheory.Triangulated.TStructure.homologyZeroHomEquivOfIsGE`: the bijection
+  `(A ⟶ H⁰ Y) ≃ (A ⟶ Y)` for `Y ≥ 0` and `A` in the heart.
 
 ## Main results
 
@@ -123,6 +139,17 @@ lemma isIso_homologyZero_map_of_isIso_truncLE_map {X Y : C} (f : X ⟶ Y)
   rw [isIso_homologyZero_map_iff, Functor.comp_map]
   infer_instance
 
+/-- `t.homologyZero` inverts every morphism of objects `≤ 0` which `t.truncGE 0` inverts. Unlike
+`isIso_homologyZero_map_of_isIso_truncGE_map`, this does not need the octahedral axiom. -/
+lemma isIso_homologyZero_map_of_isIso_truncGE_map_of_isLE {X Y : C} (f : X ⟶ Y) [t.IsLE X 0]
+    [t.IsLE Y 0] [IsIso ((t.truncGE 0).map f)] : IsIso (t.homologyZero.map f) := by
+  have e : (t.truncLE 0).map f =
+      (t.truncLEι 0).app X ≫ f ≫ inv ((t.truncLEι 0).app Y) := by
+    rw [← Category.assoc, IsIso.eq_comp_inv]
+    exact (t.truncLEι 0).naturality f
+  rw [isIso_homologyZero_map_iff, Functor.comp_map, e, Functor.map_comp, Functor.map_comp]
+  infer_instance
+
 instance isIso_homologyZero_map_truncLEι_app (X : C) :
     IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) := by
   -- Mathlib's instance for `IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X))` assumes the
@@ -145,14 +172,10 @@ of the invertible truncation map `X ⟶ τ_{≥0} X`. -/
 noncomputable def heartιCompHomologyZeroIso :
     t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory :=
   NatIso.ofComponents (fun X ↦
-    have := ((t.mem_heart_iff X.obj).1 X.property).1
-    have := ((t.mem_heart_iff X.obj).1 X.property).2
     ObjectProperty.isoMk _ (eqToIso (t.homologyZero_obj_obj X.obj) ≪≫
       (t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app X.obj)) ≪≫
       (asIso ((t.truncGEπ 0).app X.obj)).symm))
     fun {X Y} f ↦ ObjectProperty.hom_ext _ (by
-      have := ((t.mem_heart_iff X.obj).1 X.property).2
-      have := ((t.mem_heart_iff Y.obj).1 Y.property).2
       simp only [Functor.comp_map, ObjectProperty.ι_map, Functor.id_map, ObjectProperty.isoMk_hom,
         ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, Iso.trans_hom,
         eqToIso.hom, Functor.mapIso_hom, asIso_hom, Iso.symm_hom, asIso_inv, homologyZero_map_hom,
@@ -168,15 +191,160 @@ noncomputable def heartιCompHomologyZeroIso :
 
 /-- The identification with the identity on the heart is induced by the truncation maps,
 transported along the underlying-object equality for zeroth cohomology. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) :
     (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
       eqToHom (t.homologyZero_obj_obj X.obj) ≫
         (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
-  have := ((t.mem_heart_iff X.obj).1 X.property).2
   simp only [heartιCompHomologyZeroIso, NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom,
     ObjectProperty.homMk_hom, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, asIso_hom,
     asIso_inv, eqToIso.hom, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+
+section IsLE
+
+/-- The canonical morphism `X ⟶ H⁰ X` for `X ≤ 0`: the inverse of `τ^{≤ 0} X ⟶ X`, followed by
+`τ^{≤ 0} X ⟶ τ^{≥ 0} (τ^{≤ 0} X)`. -/
+noncomputable def toHomologyZero (X : C) [t.IsLE X 0] : X ⟶ (t.homologyZero.obj X).obj :=
+  inv ((t.truncLEι 0).app X) ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj X) ≫
+    eqToHom (t.homologyZero_obj_obj X).symm
+
+@[reassoc (attr := simp)]
+lemma truncLEι_app_toHomologyZero (X : C) [t.IsLE X 0] :
+    (t.truncLEι 0).app X ≫ t.toHomologyZero X =
+      (t.truncGEπ 0).app ((t.truncLE 0).obj X) ≫ eqToHom (t.homologyZero_obj_obj X).symm := by
+  simp [toHomologyZero]
+
+/-- The morphism `X ⟶ H⁰ X` is natural in `X ≤ 0`. -/
+@[reassoc]
+lemma toHomologyZero_naturality {X Y : C} (f : X ⟶ Y) [t.IsLE X 0] [t.IsLE Y 0] :
+    f ≫ t.toHomologyZero Y = t.toHomologyZero X ≫ (t.homologyZero.map f).hom := by
+  rw [← cancel_epi ((t.truncLEι 0).app X)]
+  have h : (t.truncLE 0).map f ≫ (t.truncLEι 0).app Y = (t.truncLEι 0).app X ≫ f :=
+    (t.truncLEι 0).naturality f
+  simp [← reassoc_of% h, -NatTrans.naturality_assoc]
+
+instance isIso_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] : IsIso (t.toHomologyZero X) := by
+  dsimp only [toHomologyZero]
+  infer_instance
+
+/-- On the heart, the inverse of `heartιCompHomologyZeroIso` is the canonical morphism
+`X ⟶ H⁰ X`. -/
+@[simp]
+lemma heartιCompHomologyZeroIso_inv_app_hom (X : t.heart.FullSubcategory) :
+    (t.heartιCompHomologyZeroIso.inv.app X).hom = t.toHomologyZero X.obj := by
+  have h : inv ((t.truncLEι 0).app X.obj) ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj X.obj) =
+      (t.truncGEπ 0).app X.obj ≫ (t.truncGE 0).map (inv ((t.truncLEι 0).app X.obj)) :=
+    (t.truncGEπ 0).naturality (inv ((t.truncLEι 0).app X.obj))
+  simp [heartιCompHomologyZeroIso, toHomologyZero, reassoc_of% h]
+
+/-- **The universal property of `X ⟶ H⁰ X`** for `X ≤ 0`: composition with it is a bijection from
+the morphisms `H⁰ X ⟶ B` in the heart to the morphisms `X ⟶ B` in the ambient category. -/
+noncomputable def homologyZeroHomEquivOfIsLE (X : C) [t.IsLE X 0] (B : t.heart.FullSubcategory) :
+    (t.homologyZero.obj X ⟶ B) ≃ (X ⟶ B.obj) where
+  toFun g := t.toHomologyZero X ≫ g.hom
+  invFun f := ObjectProperty.homMk
+    (eqToHom (t.homologyZero_obj_obj X) ≫ t.descTruncGE ((t.truncLEι 0).app X ≫ f) 0)
+  left_inv g := ObjectProperty.hom_ext _ (by
+    rw [ObjectProperty.homMk_hom, ← cancel_epi (eqToHom (t.homologyZero_obj_obj X).symm)]
+    exact t.from_truncGE_obj_ext (by simp))
+  right_inv f := by
+    rw [← cancel_epi ((t.truncLEι 0).app X)]
+    simp
+
+@[simp]
+lemma homologyZeroHomEquivOfIsLE_apply (X : C) [t.IsLE X 0] {B : t.heart.FullSubcategory}
+    (g : t.homologyZero.obj X ⟶ B) :
+    t.homologyZeroHomEquivOfIsLE X B g = t.toHomologyZero X ≫ g.hom :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+lemma toHomologyZero_homologyZeroHomEquivOfIsLE_symm_apply_hom (X : C) [t.IsLE X 0]
+    {B : t.heart.FullSubcategory} (f : X ⟶ B.obj) :
+    t.toHomologyZero X ≫ ((t.homologyZeroHomEquivOfIsLE X B).symm f).hom = f :=
+  (t.homologyZeroHomEquivOfIsLE X B).apply_symm_apply f
+
+end IsLE
+
+section IsGE
+
+/-- The canonical morphism `H⁰ Y ⟶ Y` for `Y ≥ 0`: the inverse of
+`τ^{≤ 0} Y ⟶ τ^{≥ 0} (τ^{≤ 0} Y)`, followed by `τ^{≤ 0} Y ⟶ Y`. -/
+noncomputable def fromHomologyZero (Y : C) [t.IsGE Y 0] : (t.homologyZero.obj Y).obj ⟶ Y :=
+  eqToHom (t.homologyZero_obj_obj Y) ≫ inv ((t.truncGEπ 0).app ((t.truncLE 0).obj Y)) ≫
+    (t.truncLEι 0).app Y
+
+@[reassoc (attr := simp)]
+lemma truncGEπ_app_fromHomologyZero (Y : C) [t.IsGE Y 0] :
+    (t.truncGEπ 0).app ((t.truncLE 0).obj Y) ≫ eqToHom (t.homologyZero_obj_obj Y).symm ≫
+      t.fromHomologyZero Y = (t.truncLEι 0).app Y := by
+  simp [fromHomologyZero]
+
+/-- The morphism `H⁰ Y ⟶ Y` is natural in `Y ≥ 0`. -/
+@[reassoc]
+lemma fromHomologyZero_naturality {X Y : C} (f : X ⟶ Y) [t.IsGE X 0] [t.IsGE Y 0] :
+    (t.homologyZero.map f).hom ≫ t.fromHomologyZero Y = t.fromHomologyZero X ≫ f := by
+  rw [← cancel_epi (eqToHom (t.homologyZero_obj_obj X).symm),
+    ← cancel_epi ((t.truncGEπ 0).app ((t.truncLE 0).obj X))]
+  have h : (t.truncLE 0).map f ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj Y) =
+      (t.truncGEπ 0).app ((t.truncLE 0).obj X) ≫ (t.truncGE 0).map ((t.truncLE 0).map f) :=
+    (t.truncGEπ 0).naturality ((t.truncLE 0).map f)
+  simp [← reassoc_of% h, -NatTrans.naturality_assoc]
+
+instance isIso_fromHomologyZero (Y : C) [t.IsLE Y 0] [t.IsGE Y 0] :
+    IsIso (t.fromHomologyZero Y) := by
+  dsimp only [fromHomologyZero]
+  infer_instance
+
+/-- On an object of the heart, the canonical morphisms `X ⟶ H⁰ X` and `H⁰ X ⟶ X` compose to the
+identity of `X`. -/
+@[reassoc (attr := simp)]
+lemma toHomologyZero_fromHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] :
+    t.toHomologyZero X ≫ t.fromHomologyZero X = 𝟙 X := by
+  simp [toHomologyZero, fromHomologyZero]
+
+/-- On an object of the heart, the canonical morphisms `H⁰ X ⟶ X` and `X ⟶ H⁰ X` compose to the
+identity of `H⁰ X`. -/
+@[reassoc (attr := simp)]
+lemma fromHomologyZero_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] :
+    t.fromHomologyZero X ≫ t.toHomologyZero X = 𝟙 (t.homologyZero.obj X).obj := by
+  simp [toHomologyZero, fromHomologyZero]
+
+/-- On the heart, `heartιCompHomologyZeroIso` is given by the canonical morphism `H⁰ X ⟶ X`. -/
+@[simp]
+lemma heartιCompHomologyZeroIso_hom_app_hom (X : t.heart.FullSubcategory) :
+    (t.heartιCompHomologyZeroIso.hom.app X).hom = t.fromHomologyZero X.obj := by
+  rw [← cancel_epi (t.toHomologyZero X.obj), t.toHomologyZero_fromHomologyZero,
+    ← t.heartιCompHomologyZeroIso_inv_app_hom]
+  have h := congr_arg InducedCategory.Hom.hom (t.heartιCompHomologyZeroIso.inv_hom_id_app X)
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom] at h
+  exact h
+
+/-- **The universal property of `H⁰ Y ⟶ Y`** for `Y ≥ 0`: composition with it is a bijection from
+the morphisms `A ⟶ H⁰ Y` in the heart to the morphisms `A ⟶ Y` in the ambient category. -/
+noncomputable def homologyZeroHomEquivOfIsGE (A : t.heart.FullSubcategory) (Y : C) [t.IsGE Y 0] :
+    (A ⟶ t.homologyZero.obj Y) ≃ (A.obj ⟶ Y) where
+  toFun g := g.hom ≫ t.fromHomologyZero Y
+  invFun f := ObjectProperty.homMk (t.liftTruncLE f 0 ≫
+    (t.truncGEπ 0).app ((t.truncLE 0).obj Y) ≫ eqToHom (t.homologyZero_obj_obj Y).symm)
+  left_inv g := ObjectProperty.hom_ext _ (by
+    rw [ObjectProperty.homMk_hom, ← cancel_mono (eqToHom (t.homologyZero_obj_obj Y)),
+      ← cancel_mono (inv ((t.truncGEπ 0).app ((t.truncLE 0).obj Y)))]
+    exact t.to_truncLE_obj_ext (by simp [fromHomologyZero]))
+  right_inv f := by simp
+
+@[simp]
+lemma homologyZeroHomEquivOfIsGE_apply {A : t.heart.FullSubcategory} (Y : C) [t.IsGE Y 0]
+    (g : A ⟶ t.homologyZero.obj Y) :
+    t.homologyZeroHomEquivOfIsGE A Y g = g.hom ≫ t.fromHomologyZero Y :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+lemma homologyZeroHomEquivOfIsGE_symm_apply_hom_fromHomologyZero {A : t.heart.FullSubcategory}
+    (Y : C) [t.IsGE Y 0] (f : A.obj ⟶ Y) :
+    ((t.homologyZeroHomEquivOfIsGE A Y).symm f).hom ≫ t.fromHomologyZero Y = f :=
+  (t.homologyZeroHomEquivOfIsGE A Y).apply_symm_apply f
+
+end IsGE
 
 section Homological
 
@@ -192,6 +360,7 @@ instance isIso_homologyZero_map_truncGEπ_app (X : C) :
     IsIso (t.homologyZero.map ((t.truncGEπ 0).app X)) :=
   t.isIso_homologyZero_map_of_isIso_truncGE_map _
 
+omit [IsTriangulated C] in
 /-- The case of `mono_homologyZero_map_mor₁_of_isGE` where all three vertices are `≥ 0`: then
 `t.homologyZero` agrees with `t.truncLE 0`, and morphisms from an object of the heart to
 `(t.truncLE 0).obj X` are morphisms to `X`. -/
@@ -199,35 +368,20 @@ private lemma mono_homologyZero_map_mor₁_of_isGE_of_isGE (T : Triangle C)
     (hT : T ∈ distTriang C) (h₁ : t.IsGE T.obj₁ 0) (h₃ : t.IsGE T.obj₃ 0) :
     Mono (t.homologyZero.map T.mor₁) := by
   have := t.isGE₂ T hT 0 h₁ h₃
-  refine Preadditive.mono_of_cancel_zero _ fun {W} φ hφ ↦ ObjectProperty.hom_ext _ ?_
-  have := ((t.mem_heart_iff W.obj).1 W.property).1
-  -- The underlying morphism of `φ`, with its target written as a truncation: the object
-  -- `(t.homologyZero.obj X).obj` is `(t.truncGELE 0 0).obj X` by `rfl` (`homologyZero_obj_obj`),
-  -- and likewise the underlying morphism of `t.homologyZero.map f` is `(t.truncGELE 0 0).map f`.
-  let φ' : W.obj ⟶ (t.truncGE 0).obj ((t.truncLE 0).obj T.obj₁) := φ.hom
-  have hφ' : φ' ≫ (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) = 0 :=
-    congr_arg InducedCategory.Hom.hom hφ
-  -- `φ'` corresponds to the morphism `ψ : W ⟶ T.obj₁`, which `T.mor₁` kills.
-  let ψ : W.obj ⟶ T.obj₁ := φ' ≫ inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) ≫
-    (t.truncLEι 0).app T.obj₁
+  refine Preadditive.mono_of_cancel_zero _ fun {W} φ hφ ↦
+    (t.homologyZeroHomEquivOfIsGE W T.obj₁).injective ?_
+  -- `φ` corresponds to the morphism `ψ : W ⟶ T.obj₁`, which `T.mor₁` kills.
+  let ψ : W.obj ⟶ T.obj₁ := t.homologyZeroHomEquivOfIsGE W T.obj₁ φ
   have hψ : ψ ≫ T.mor₁ = 0 := by
-    have e : inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) ≫ (t.truncLE 0).map T.mor₁ =
-        (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) ≫
-          inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂)) := by
-      rw [IsIso.eq_comp_inv, Category.assoc, IsIso.inv_comp_eq]
-      exact (t.truncGEπ 0).naturality ((t.truncLE 0).map T.mor₁)
-    have e' : (t.truncLEι 0).app T.obj₁ ≫ T.mor₁ =
-        (t.truncLE 0).map T.mor₁ ≫ (t.truncLEι 0).app T.obj₂ :=
-      ((t.truncLEι 0).naturality T.mor₁).symm
-    simp only [ψ, Category.assoc, e', reassoc_of% e, reassoc_of% hφ', zero_comp]
+    have h : φ.hom ≫ (t.homologyZero.map T.mor₁).hom = 0 :=
+      by simpa [-homologyZero_map_hom] using congr_arg (·.hom) hφ
+    simp only [ψ, homologyZeroHomEquivOfIsGE_apply, Category.assoc,
+      ← t.fromHomologyZero_naturality, reassoc_of% h, zero_comp]
   obtain ⟨g, hg⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) ψ hψ
   have : t.IsGE T.invRotate.obj₁ 1 := t.isGE_shift T.obj₃ 0 (-1) 1
   have hψ' : ψ = 0 := by rw [hg, t.zero g 0 1, zero_comp]
-  have : φ' ≫ inv ((t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁)) = 0 :=
-    t.to_truncLE_obj_ext (by simpa [ψ] using hψ')
-  -- `inv π` is an isomorphism, so `φ' = 0`, which is the goal `φ.hom = 0` up to `rfl`.
-  have hφ'0 : φ' = 0 := by simpa using this
-  exact hφ'0
+  rw [t.homologyZeroHomEquivOfIsGE_apply T.obj₁ 0, ObjectProperty.zero_hom, zero_comp]
+  exact hψ'
 
 /-- If `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` is a distinguished triangle with `Z` in `t.ge 0`, then
 `H⁰ X ⟶ H⁰ Y` is a monomorphism. -/
@@ -258,35 +412,29 @@ private lemma exact_homologyZero_of_isLE_of_isLE (T : Triangle C) (hT : T ∈ di
   set S := (shortComplexOfDistTriangle T hT).map t.homologyZero
   -- We show that the cokernel projection of `S.f` factors through `S.g`.
   rw [ShortComplex.exact_iff_mono_cokernel_desc]
-  have := ((t.mem_heart_iff (cokernel S.f).obj).1 (cokernel S.f).property).2
-  -- The underlying morphism of the cokernel projection, with its source written as a truncation
-  -- (by `rfl`, as in `homologyZero_obj_obj`).
-  let c : (t.truncGE 0).obj ((t.truncLE 0).obj T.obj₂) ⟶ (cokernel S.f).obj :=
-    (cokernel.π S.f).hom
-  have hc : (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) ≫ c = 0 :=
-    congr_arg InducedCategory.Hom.hom (cokernel.condition S.f)
-  let p : T.obj₂ ⟶ (cokernel S.f).obj := inv ((t.truncLEι 0).app T.obj₂) ≫
-    (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂) ≫ c
+  have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) 0 :=
+    have := t.isLE_shift T.obj₁ 0 1 (-1)
+    t.isLE_of_le _ (-1) 0
+  have : t.IsLE T.obj₃ 0 := t.isLE₂ _ (rot_of_distTriang _ hT) 0 h₂ this
+  let c : (t.homologyZero.obj T.obj₂).obj ⟶ (cokernel S.f).obj := (cokernel.π S.f).hom
+  have hc : (t.homologyZero.map T.mor₁).hom ≫ c = 0 := by
+    have h := congr_arg (·.hom) (cokernel.condition S.f)
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.zero_hom] at h
+    -- `S.f` is `t.homologyZero.map T.mor₁` by the definition of `S`.
+    exact h
+  let p : T.obj₂ ⟶ (cokernel S.f).obj := t.toHomologyZero T.obj₂ ≫ c
   have hp : T.mor₁ ≫ p = 0 := by
-    have e : T.mor₁ ≫ inv ((t.truncLEι 0).app T.obj₂) =
-        inv ((t.truncLEι 0).app T.obj₁) ≫ (t.truncLE 0).map T.mor₁ := by
-      rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-      exact ((t.truncLEι 0).naturality T.mor₁).symm
-    have e' : (t.truncLE 0).map T.mor₁ ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₂) =
-        (t.truncGEπ 0).app ((t.truncLE 0).obj T.obj₁) ≫
-          (t.truncGE 0).map ((t.truncLE 0).map T.mor₁) :=
-      (t.truncGEπ 0).naturality ((t.truncLE 0).map T.mor₁)
-    simp only [p, reassoc_of% e, reassoc_of% e', hc, comp_zero]
+    simp only [p, reassoc_of% t.toHomologyZero_naturality T.mor₁, hc, comp_zero]
   obtain ⟨q, hq⟩ := Triangle.yoneda_exact₂ T hT p hp
   let r : t.homologyZero.obj T.obj₃ ⟶ cokernel S.f :=
-    ObjectProperty.homMk (t.descTruncGE ((t.truncLEι 0).app T.obj₃ ≫ q) 0)
+    (t.homologyZeroHomEquivOfIsLE T.obj₃ _).symm q
   have hr : S.g ≫ r = cokernel.π S.f := by
-    -- The underlying morphism of `S.g` is `(t.truncGELE 0 0).map T.mor₂` by `rfl`.
-    refine ObjectProperty.hom_ext _ (?_ : (t.truncGE 0).map ((t.truncLE 0).map T.mor₂) ≫
-      t.descTruncGE ((t.truncLEι 0).app T.obj₃ ≫ q) 0 = c)
-    refine t.from_truncGE_obj_ext ?_
-    simp only [← (t.truncGEπ 0).naturality_assoc, Functor.id_map, π_descTruncGE,
-      (t.truncLEι 0).naturality_assoc, ← hq, p, IsIso.hom_inv_id_assoc]
+    refine (t.homologyZeroHomEquivOfIsLE T.obj₂ _).injective ?_
+    simp only [homologyZeroHomEquivOfIsLE_apply, ObjectProperty.FullSubcategory.comp_hom, S,
+      ShortComplex.map_g, shortComplexOfDistTriangle_g]
+    rw [← reassoc_of% t.toHomologyZero_naturality T.mor₂,
+      toHomologyZero_homologyZeroHomEquivOfIsLE_symm_apply_hom]
+    exact hq.symm
   have : cokernel.desc S.f S.g S.zero ≫ r = 𝟙 _ := by
     refine coequalizer.hom_ext ?_
     simp [hr]

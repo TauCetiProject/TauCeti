@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.MeasureTheory.Measure.DiracProba
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.UnitIntervalGrid
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separable
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.UnitIntervalGrid
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Topology.MetricSpace.RoundUp
 
@@ -71,28 +72,9 @@ example :
     Tendsto (fun n ↦ toGHPSpace (range (unitInterval.closedGridPoint n))
       (uniformOn univ).toProbabilityMeasure) atTop
       (𝓝 (toGHPSpace I (volume : Measure I).toProbabilityMeasure)) := by
-  have hle (n : ℕ) : edist (toGHPSpace (range (unitInterval.closedGridPoint n))
-      (uniformOn univ).toProbabilityMeasure)
-      (toGHPSpace I (volume : Measure I).toProbabilityMeasure) ≤
-        ENNReal.ofReal (1 / (n + 1)) + ENNReal.ofReal (1 / (n + 1)) := by
-    have hmap : (uniformOn (univ : Set (range (unitInterval.closedGridPoint n)))).map (↑) =
-        uniformOn (range (unitInterval.closedGridPoint n)) := by
-      rw [(injOn_subtypeVal (s := univ)).bijOn_image.map_uniformOn, image_univ, Subtype.range_coe]
-    rw [ProbabilityMeasure.edist_toGHPSpace, Measure.coe_toProbabilityMeasure,
-      Measure.coe_toProbabilityMeasure]
-    refine (ghpEDist_le_of_isometry (S := id) isometry_subtypeVal isometry_id
-      measurable_subtypeVal.aemeasurable aemeasurable_id).trans (add_le_add ?_ ?_)
-    · rw [Subtype.range_coe]
-      refine Metric.hausdorffEDist_le_of_mem_edist (fun x _ ↦ ⟨x, ⟨x, rfl⟩, by simp⟩) fun x _ ↦
-        ⟨_, mem_range_self (unitInterval.cellFin (n + 1) x), ?_⟩
-      rw [edist_dist]
-      exact ENNReal.ofReal_le_ofReal (unitInterval.dist_closedGridPoint_cellFin_le n x)
-    · rw [hmap, Measure.map_id, levyProkhorovEDist_comm]
-      exact unitInterval.levyProkhorovEDist_volume_uniformOn_closedGrid_le n
-  refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
-    tendsto_const_nhds ?_ (fun _ ↦ zero_le) hle)
-  have h := ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  simpa using h.add h
+  simpa [Function.comp_def] using (RootedGHPSpace.continuous_forgetRoot.tendsto _).comp
+    (unitInterval.tendsto_toRootedGHPSpace_closedGrid
+      (x := fun n ↦ ⟨0, 0, unitInterval.closedGridPoint_zero n⟩) tendsto_const_nhds)
 
 /-! ### Full support is not a closed condition -/
 

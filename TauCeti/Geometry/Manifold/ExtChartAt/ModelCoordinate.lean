@@ -18,6 +18,8 @@ states them at `I (e x)`, without unfolding `e.extend I x`:
 * `OpenPartialHomeomorph.mem_extend_target`: `I (e x)` lies in the target of `e.extend I`;
 * `OpenPartialHomeomorph.extend_symm_apply_of_mem_source`: the inverse extended chart sends
   `I (e x)` back to `x`;
+* `OpenPartialHomeomorph.extend_image_nhds_mem_nhdsWithin`: the image under `e.extend I` of a
+  neighbourhood of `x` is a neighbourhood of `I (e x)` within the range of `I`;
 * `OpenPartialHomeomorph.extend_target_mem_nhds`: for a boundaryless model, the target of
   `e.extend I` is a neighbourhood of `I (e x)`.
 
@@ -45,6 +47,13 @@ source of `e` back to that point. -/
 theorem extend_symm_apply_of_mem_source (hx : x ∈ e.source) :
     (e.extend I).symm (I (e x)) = x := by
   rw [e.extend_coe_symm, Function.comp_apply, I.left_inv, e.left_inv hx]
+
+/-- An extended chart maps neighbourhoods of a point `x` of its source to neighbourhoods of the
+model coordinate `I (e x)` within the range of the model with corners. -/
+theorem extend_image_nhds_mem_nhdsWithin (hx : x ∈ e.source) {s : Set M} (hs : s ∈ 𝓝 x) :
+    e.extend I '' s ∈ 𝓝[Set.range I] (I (e x)) := by
+  have h := Filter.image_mem_map (m := e.extend I) hs
+  rwa [e.map_extend_nhds hx, e.extend_coe, Function.comp_apply] at h
 
 /-- For a boundaryless model, the target of the extended chart is a neighbourhood of the model
 coordinate `I (e x)` of any point of the source of `e`. -/

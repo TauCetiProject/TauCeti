@@ -46,6 +46,9 @@ the Jacobian theorem.
   `j`-invariant is `1728c₄³/(c₄³ - c₆²)`, that is `c₄³/Δ` when `c₄³ - c₆² = 1728Δ`.
 * `WeierstrassCurve.smul_jacobianCurve`: the scaling `⟨u, 0, 0, 0⟩` carries `E⟨c₄, c₆⟩` to
   `E⟨u⁻⁴c₄, u⁻⁶c₆⟩`.
+* `WeierstrassCurve.exists_smul_jacobianCurve_eq_iff`: where `2` and `3` are non-zero-divisors,
+  a change of variables carries `E⟨c₄, c₆⟩` to `E⟨c₄', c₆'⟩` exactly when
+  `(c₄, c₆) = (u⁴c₄', u⁶c₆')` for a unit `u`.
 * `WeierstrassCurve.map_jacobianCurve` and `WeierstrassCurve.baseChange_jacobianCurve`: base
   change.
 * `WeierstrassCurve.smul_ofCInvariants_eq_jacobianCurve`: `E⟨c₄, c₆⟩` is the image of
@@ -150,6 +153,27 @@ lemma jacobianCurve_Δ_of_c_relation {Δ : R} (h : c₄ ^ 3 - c₆ ^ 2 = 1728 * 
       jacobianCurve (u⁻¹ ^ 4 * c₄) (u⁻¹ ^ 6 * c₆) := by
   simp only [jacobianCurve_eq_shortCurve, smul_shortCurve]
   congr 1 <;> ring
+
+/-- **Isomorphism of Jacobian curves.** Where `2` and `3` are non-zero-divisors, a change of
+variables carries `E⟨c₄, c₆⟩` to `E⟨c₄', c₆'⟩` exactly when `(c₄, c₆) = (u⁴c₄', u⁶c₆')` for some
+unit `u`, and the scaling `⟨u, 0, 0, 0⟩` is then one. Over a field of characteristic other than
+`2` and `3` this says that `E⟨c₄, c₆⟩` and `E⟨c₄', c₆'⟩` are related by a change of variables
+exactly when their invariants differ by a common unit with the weights `4` and `6`. The change of
+variables `⟨u, 0, 0, 0⟩` pulls the invariant differential back to `u` times itself
+(`TauCeti.Isogeny.pullbackDifferential_variableChangeIsogeny_invariantDifferential`). -/
+theorem exists_smul_jacobianCurve_eq_iff (h2 : IsRegular (2 : R)) (h3 : IsRegular (3 : R))
+    (c₄' c₆' : R) :
+    (∃ C : VariableChange R, C • jacobianCurve c₄ c₆ = jacobianCurve c₄' c₆') ↔
+      ∃ u : Rˣ, c₄ = u ^ 4 * c₄' ∧ c₆ = u ^ 6 * c₆' := by
+  have h27 : IsLeftRegular (27 : R) := (show (3 : R) ^ 3 = 27 by norm_num) ▸ (h3.pow 3).left
+  have h54 : IsLeftRegular (54 : R) :=
+    (show (2 : R) * 3 ^ 3 = 54 by norm_num) ▸ (h2.mul (h3.pow 3)).left
+  rw [jacobianCurve_eq_shortCurve, jacobianCurve_eq_shortCurve,
+    exists_smul_shortCurve_eq_iff _ _ h2 h3]
+  refine exists_congr fun u ↦ and_congr ⟨fun h ↦ h27 ?_, fun h ↦ by rw [h]; ring⟩
+    ⟨fun h ↦ h54 ?_, fun h ↦ by rw [h]; ring⟩
+  · linear_combination -h
+  · linear_combination -h
 
 /-- **Ellipticity.** Where `2` and `3` are units, `E⟨c₄, c₆⟩` is elliptic exactly when
 `c₄³ - c₆²` is a unit. -/

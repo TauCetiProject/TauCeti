@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.FilterBasis
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
@@ -26,8 +27,8 @@ algebra `L` the bracket is jointly continuous, because brackets of currents of o
 `M` and `N` have order at least `M + N` and every current has a finite lower order. Truncations
 of a current converge to it, so polynomial currents are dense.
 
-When `L` is a free `R`-module, the topology is Hausdorff. When `L` is finitely generated, it is
-complete: a Cauchy sequence has eventually constant coefficients below every order and a common
+When `L` is a projective `R`-module, the topology is Hausdorff. When `L` is finitely generated, it
+is complete: a Cauchy sequence has eventually constant coefficients below every order and a common
 lower order, and every such coefficient family is the coefficient family of a formal current. The
 finiteness assumption cannot be dropped: for infinitely many basis vectors `bᵢ`, the partial sums
 of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor product.
@@ -37,13 +38,15 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
 * `TauCeti.CurrentAlgebra.hasBasis_nhds_zero`: the order submodules form a basis of
   neighbourhoods of zero.
 * `TauCeti.CurrentAlgebra.tendsto_nhds_iff`: convergence of currents in terms of orders.
+* `TauCeti.CurrentAlgebra.hasSum_of_forall_exists_mem_orderSubmodule`: summability of a series of
+  currents in terms of the orders of its terms and remainders.
 * `TauCeti.CurrentAlgebra.continuous_of_exists_forall_map_mem_orderSubmodule`: additive maps of
   currents which shift orders by a bounded amount are continuous.
 * `TauCeti.CurrentAlgebra.continuous_linearMap`: maps of currents linear over the Laurent series are
   continuous when the source has finitely generated coefficients.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
-  Hausdorff over a free coefficient module, and complete over a finitely generated one.
+  Hausdorff over a projective coefficient module, and complete over a finitely generated one.
 * `TauCeti.CurrentAlgebra.denseRange_ofLoop`: polynomial currents are dense.
 
 ## References
@@ -121,6 +124,20 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → currentAlgebra
     Tendsto f l (𝓝 u) ↔ ∀ N : ℤ, ∀ᶠ i in l, f i - u ∈ orderSubmodule R L N := by
   simp [(hasBasis_nhds R L u).tendsto_right_iff]
 
+variable {R L} in
+/-- A series of currents sums to `u` when, for every order `P`, its terms and its remainders
+eventually have order at least `P`. -/
+theorem hasSum_of_forall_exists_mem_orderSubmodule {f : ℕ → currentAlgebra R L}
+    {u : currentAlgebra R L}
+    (h : ∀ P : ℤ, ∃ K, ∀ n ≥ K, f n ∈ orderSubmodule R L P ∧
+      u - ∑ i ∈ Finset.range n, f i ∈ orderSubmodule R L P) : HasSum f u := by
+  refine tendsto_nhds_iff.2 fun P ↦ ?_
+  obtain ⟨K, hK⟩ := h P
+  filter_upwards [eventually_ge_atTop (Finset.range K)] with s hs
+  rw [← Finset.sum_sdiff hs, add_sub_assoc, ← neg_sub u]
+  exact add_mem (sum_mem fun n hn ↦ (hK n (by simpa using (Finset.mem_sdiff.1 hn).2)).1)
+    (neg_mem (hK K le_rfl).2)
+
 /-- Every order submodule is a neighbourhood of zero. -/
 theorem orderSubmodule_mem_nhds_zero (N : ℤ) :
     (orderSubmodule R L N : Set (currentAlgebra R L)) ∈ 𝓝 0 :=
@@ -182,8 +199,8 @@ theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] 
     (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F :=
   continuous_of_exists_forall_map_mem_orderSubmodule F (exists_forall_map_mem_orderSubmodule F)
 
-/-- The order topology is Hausdorff over a free coefficient module. -/
-instance instT2Space [Module.Free R L] : T2Space (currentAlgebra R L) := by
+/-- The order topology is Hausdorff over a projective coefficient module. -/
+instance instT2Space [Module.Projective R L] : T2Space (currentAlgebra R L) := by
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun u hu ↦ ?_
   have hu' : u ∉ ⨅ N, orderSubmodule R L N := by simpa using hu
   obtain ⟨N, hN⟩ : ∃ N, u ∉ orderSubmodule R L N := by

@@ -50,7 +50,8 @@ partitions in the box: for `a = b = c = 2` there are `(3 · 4 · 4 · 5) / (1 ·
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 5, Examples.
-* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Sections 7.20 and 7.21.
+* P. A. MacMahon, *Combinatory Analysis*, Vol. 2.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Sections 7.20 and 7.21, Theorem 7.21.7.
 -/
 
 public section

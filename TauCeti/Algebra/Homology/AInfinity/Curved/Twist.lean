@@ -40,8 +40,9 @@ does in the uncurved case. An **insertion bound** for `b` is a number `T` such t
 sum of the terms with fewer than `T` insertions. Every curved algebra whose operations vanish above
 some arity, in particular every curved differential graded algebra, admits an insertion bound for
 every element (`TauCeti.CurvedAInfinityAlgebra.isInsertionBound_of_m_eq_zero`). The complete
-filtered setting, where the sum converges without being finite, is the one of
-`TauCeti.deformedOperation`; this file does not treat it.
+filtered setting, where the sum converges without being finite, is treated in
+`TauCeti/Algebra/Homology/AInfinity/Curved/FilteredTwist.lean`
+(`TauCeti.CurvedAInfinityAlgebra.filteredTwist`).
 
 The proof does not expand the curved Stasheff identities. Writing `Insₜ` for the insertion of `t`
 copies of `b` into tensor words, the coderivation `Eᵥ` with Taylor map `D ∘ Insᵥ`, constant
@@ -172,6 +173,15 @@ theorem IsInsertionBound.twistTaylor_eq {b : A} {T T' : ℕ} (hT : 𝒜.IsInsert
     (hTT' : T ≤ T') : 𝒜.twistTaylor b T' = 𝒜.twistTaylor b T :=
   Finset.eventually_constant_sum (fun t ht ↦ hT t ht) hTT'
 
+/-- For `b` of degree one, the Taylor map after inserting `t` copies of `b` has degree one for the
+suspended grading: the suspension of `b` has degree zero. -/
+theorem isHomogeneous_insertionTaylor {b : A} (hb : b ∈ 𝒜.grading.piece 1) (t : ℕ) :
+    LinearMap.IsHomogeneous (𝒜.insertionTaylor b t) (gradedPiece (𝒜.grading.shift 1))
+      (𝒜.grading.shift 1).piece 1 := by
+  have hins := isHomogeneous_insertions
+    (by rwa [InternalGrading.shift_piece, zero_add] : b ∈ (𝒜.grading.shift 1).piece 0) t
+  simpa [insertionTaylor] using 𝒜.isHomogeneous_taylor.comp hins
+
 /-- The deformed Taylor map has degree one for the suspended grading. -/
 theorem isHomogeneous_twistTaylor {b : A} (hb : b ∈ 𝒜.grading.piece 1) (T : ℕ) :
     LinearMap.IsHomogeneous (𝒜.twistTaylor b T) (gradedPiece (𝒜.grading.shift 1))
@@ -179,11 +189,7 @@ theorem isHomogeneous_twistTaylor {b : A} (hb : b ∈ 𝒜.grading.piece 1) (T :
   rw [LinearMap.isHomogeneous_def]
   intro D w hw
   rw [twistTaylor_apply]
-  refine Submodule.sum_mem _ fun t _ ↦ ?_
-  have h := insertions_mem_gradedPiece
-    (by rwa [InternalGrading.shift_piece, zero_add] : b ∈ (𝒜.grading.shift 1).piece 0) t hw
-  rw [mul_zero, add_zero] at h
-  exact 𝒜.isHomogeneous_taylor.map_mem h
+  exact Submodule.sum_mem _ fun t _ ↦ (isHomogeneous_insertionTaylor hb t).map_mem hw
 
 /-! ### Algebras of bounded arity -/
 
@@ -217,22 +223,12 @@ theorem gradedCoderiv_twistTaylor_comp_self {b : A} (hb : b ∈ 𝒜.grading.pie
   have hb₀ : (𝒜.grading.shift 1).koszulTwist 1 b = b :=
     (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
       (by rwa [InternalGrading.shift_piece, zero_add]) 1
-  -- It is the curved bar coderivation of operations of degree `2 - n`, so it is odd, and its
-  -- square vanishes once the letter component of the square does.
-  have hm := AInfinity.isHomogeneous_curvedDesuspension (isHomogeneous_twistTaylor hb T)
-  rw [← AInfinity.curvedBarDifferential_curvedDesuspension]
-  refine ((AInfinity.isGradedCoderivation_curvedBarDifferential _ _).comp_self_eq_zero_iff
-    (LinearMap.ext fun w ↦ by
-      rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-        AInfinity.map_koszulTwist_curvedBarDifferential hm, add_neg_cancel,
-        LinearMap.zero_apply])).2
-    fun w ↦ ?_
-  -- The letter component is the deformed Taylor map after the deformed bar coderivation, which
-  -- vanishes because the bar coderivation passes through the insertions of `b`.
-  rw [AInfinity.curvedBarDifferential_curvedDesuspension, letter_reducedProjection_gradedCoderiv]
-  have h := 𝒜.isGradedCoderivation_barDifferential.sum_insertions_comp_gradedCoderiv_eq_zero hb₀
-    𝒜.letter_reducedProjection_barDifferential_eq_taylor (LinearMap.ext 𝒜.taylor_barDifferential) hT
-  exact LinearMap.congr_fun h w
+  -- The deformed Taylor map vanishes after the deformed bar coderivation because the bar
+  -- coderivation passes through the insertions of `b`.
+  exact (gradedCoderiv_comp_self_eq_zero_iff (isHomogeneous_twistTaylor hb T) odd_one).2 <|
+    𝒜.isGradedCoderivation_barDifferential.sum_insertions_comp_gradedCoderiv_eq_zero hb₀
+      𝒜.letter_reducedProjection_barDifferential_eq_taylor
+      (LinearMap.ext 𝒜.taylor_barDifferential) hT
 
 /-! ### The deformed algebra -/
 

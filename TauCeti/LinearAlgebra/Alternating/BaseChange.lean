@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 
 /-!
 # Extension of scalars for alternating maps
@@ -24,6 +25,11 @@ An `A`-alternating map on `A ⊗[R] M` is determined by its values on the famili
 tensors `1 ⊗ₜ x` (`AlternatingMap.baseChange_ext_curryLeft`). Inserting `1 ⊗ₜ x` as first argument
 of `f.baseChange A` gives the extension of scalars of `f.curryLeft x`
 (`AlternatingMap.curryLeft_baseChange`).
+Extension of scalars is natural for `φ ⊗ f₁` and `φ ⊗ f₃`, where `φ` is an `R`-algebra map and the
+linear maps `f₁`, `f₃` intertwine two alternating maps `f` and `f'`
+(`AlternatingMap.baseChange_tensorMap`), and it sends
+the canonical alternating map `exteriorPower.ιMulti R n` to `exteriorPower.ιMulti A n`
+(`AlternatingMap.baseChange_ιMulti`).
 
 When `M` is finite free, extension of scalars identifies `A ⊗[R] (M [⋀^Fin n]→ₗ[R] N)` with the
 `A`-alternating maps on `A ⊗[R] M` (`AlternatingMap.baseChangeEquiv`), sending `a ⊗ₜ f` to
@@ -42,6 +48,8 @@ comparison of Chevalley–Eilenberg cochains with their extension of scalars.
 * `AlternatingMap.baseChange_ext`, `AlternatingMap.baseChange_ext_curryLeft`: extensionality for
   alternating maps on `A ⊗[R] M`.
 * `AlternatingMap.curryLeft_baseChange`: compatibility with interior products.
+* `AlternatingMap.baseChange_tensorMap`: naturality of extension of scalars.
+* `AlternatingMap.baseChange_ιMulti`: extension of scalars of `exteriorPower.ιMulti`.
 * `AlternatingMap.baseChangeEquiv_tmul`: the comparison on pure tensors.
 -/
 
@@ -136,6 +144,36 @@ theorem curryLeft_baseChange {n : ℕ} (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (x :
       fun i ↦ 1 ⊗ₜ Matrix.vecCons x m i :=
     (Fin.comp_cons _ x m).symm
   simp [curryLeft_apply_apply, hcons]
+
+variable {A} in
+/-- Extension of scalars of alternating maps is natural: if `f₁` and `f₃` intertwine `f` and `f'`,
+then `φ ⊗ f₁` and `φ ⊗ f₃` intertwine `f.baseChange A` and `f'.baseChange A'` for every `R`-algebra
+map `φ : A →ₐ[R] A'`. -/
+theorem baseChange_tensorMap {A' M' N' : Type*} [CommRing A'] [Algebra R A'] [AddCommGroup M']
+    [Module R M'] [AddCommGroup N'] [Module R N'] {n : ℕ} (f : M [⋀^Fin n]→ₗ[R] N)
+    (f' : M' [⋀^Fin n]→ₗ[R] N') (φ : A →ₐ[R] A') (f₁ : M →ₗ[R] M') (f₃ : N →ₗ[R] N')
+    (hf : ∀ m, f' (f₁ ∘ m) = f₃ (f m)) (x : Fin n → A ⊗[R] M) :
+    f'.baseChange A' (fun i ↦ TensorProduct.map φ.toLinearMap f₁ (x i)) =
+      TensorProduct.map φ.toLinearMap f₃ (f.baseChange A x) := by
+  refine MultilinearMap.map_apply_eq_map_apply_of_tmul
+    (f := ((f'.baseChange A').toMultilinearMap.restrictScalars R).compLinearMap
+      fun _ ↦ TensorProduct.map φ.toLinearMap f₁)
+    (g := (f.baseChange A).toMultilinearMap.restrictScalars R) LinearMap.id
+    (TensorProduct.map φ.toLinearMap f₃) (fun a m ↦ ?_) x
+  simp [← hf, Function.comp_def]
+
+variable {A} in
+/-- The extension of scalars of the canonical alternating map `ιMulti R n` is the canonical
+alternating map `ιMulti A n`, read through the comparison `exteriorPower.baseChangeEquiv`. -/
+@[simp]
+theorem baseChange_ιMulti (n : ℕ) (x : Fin n → A ⊗[R] M) :
+    (exteriorPower.ιMulti R n).baseChange A x =
+      (exteriorPower.baseChangeEquiv R M A n).symm (exteriorPower.ιMulti A n x) := by
+  have h : (exteriorPower.ιMulti R n).baseChange A =
+      (exteriorPower.baseChangeEquiv R M A n).symm.toLinearMap.compAlternatingMap
+        (exteriorPower.ιMulti A n) :=
+    baseChange_ext A fun m ↦ by simp
+  exact congr($h x)
 
 section Equiv
 
