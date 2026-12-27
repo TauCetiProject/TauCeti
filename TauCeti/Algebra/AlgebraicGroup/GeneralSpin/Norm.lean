@@ -144,7 +144,8 @@ noncomputable def spinPointsMulEquiv :
       normOneSpinGroup (baseChangeForm q A) :=
   (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A)
     ((normOneSpinGroup (baseChangeForm q A)).subgroupOf (specialCliffordGroup (baseChangeForm q A)))
-    (mem_quotientPointsSubgroup_spinHopfIdeal_iff hq b)).trans
+    fun p ↦ (mem_quotientPointsSubgroup_spinHopfIdeal_iff hq b p).trans
+      Subgroup.mem_subgroupOf.symm).trans
       (Subgroup.subgroupOfEquivOfLe fun _ hx ↦ (mem_normOneSpinGroup_iff.mp hx).1)
 
 /-- Under the points identifications, the inclusion of `Spin(q)` into `GSpin(q)` is the inclusion of
@@ -155,10 +156,8 @@ theorem coe_spinPointsMulEquiv
     (spinPointsMulEquiv hq b A p : (CliffordAlgebra (baseChangeForm q A))ˣ) =
       pointsMulEquiv b A
         (CommHopfAlgCat.quotientPointsHom _ (spinHopfIdeal hq b) (CommAlgCat.of R A) p) := by
-  rw [spinPointsMulEquiv]
-  exact congrArg Subtype.val
-    (CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A) _
-      (mem_quotientPointsSubgroup_spinHopfIdeal_iff hq b) p)
+  rw [spinPointsMulEquiv, MulEquiv.trans_apply, Subgroup.subgroupOfEquivOfLe_apply_coe,
+    CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff]
 
 /-- **Naturality in the value algebra**: a homomorphism `φ : A → B` acts on the points of `Spin(q)`
 through `CliffordAlgebra.baseChangeFormMap`. -/

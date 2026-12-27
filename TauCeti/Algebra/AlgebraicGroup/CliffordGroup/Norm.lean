@@ -157,7 +157,8 @@ noncomputable def pinPointsMulEquiv :
       normOnePinGroup (baseChangeForm q A) :=
   (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A)
     ((normOnePinGroup (baseChangeForm q A)).subgroupOf (cliffordGroup (baseChangeForm q A)))
-    (mem_quotientPointsSubgroup_pinHopfIdeal_iff hq b)).trans
+    fun p ↦ (mem_quotientPointsSubgroup_pinHopfIdeal_iff hq b p).trans
+      Subgroup.mem_subgroupOf.symm).trans
       (Subgroup.subgroupOfEquivOfLe fun _ hx ↦ (mem_normOnePinGroup_iff.mp hx).1)
 
 /-- Under the points identifications, the inclusion of `Pin(q)` into `GPin(q)` is the inclusion of
@@ -168,10 +169,8 @@ theorem coe_pinPointsMulEquiv
     (pinPointsMulEquiv hq b A p : (CliffordAlgebra (baseChangeForm q A))ˣ) =
       pointsMulEquiv b A
         (CommHopfAlgCat.quotientPointsHom _ (pinHopfIdeal hq b) (CommAlgCat.of R A) p) := by
-  rw [pinPointsMulEquiv]
-  exact congrArg Subtype.val
-    (CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff _ _ (pointsMulEquiv b A) _
-      (mem_quotientPointsSubgroup_pinHopfIdeal_iff hq b) p)
+  rw [pinPointsMulEquiv, MulEquiv.trans_apply, Subgroup.subgroupOfEquivOfLe_apply_coe,
+    CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff]
 
 /-- **Naturality in the value algebra**: a homomorphism `φ : A → B` acts on the points of `Pin(q)`
 through `CliffordAlgebra.baseChangeFormMap`. -/

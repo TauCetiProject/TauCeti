@@ -103,11 +103,12 @@ theorem algebraMap_cliffordGroupNorm (hQ : IsDiscrNondegenerate Q)
     (x : CliffordAlgebra.cliffordGroup Q) :
     algebraMap R (CliffordAlgebra Q) (hQ.cliffordGroupNorm x) =
       star ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * (x : (CliffordAlgebra Q)ˣ) := by
-  have h := MonoidHom.apply_ofInjective_symm
-    (Units.map_injective hQ.algebraMap_cliffordAlgebra_injective)
-    ⟨_, hQ.coe_cliffordGroupNorm_mem_range x⟩
-  rw [← coe_cliffordGroupNorm]
-  exact congrArg Units.val h
+  have h : Units.map (algebraMap R (CliffordAlgebra Q) : R →* CliffordAlgebra Q)
+      (hQ.cliffordGroupNorm x) = CliffordAlgebra.cliffordGroupNorm Q x := by
+    rw [cliffordGroupNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      MonoidHom.apply_ofInjective_symm, MonoidHom.codRestrict_apply, Subtype.coe_mk,
+      MonoidHom.comp_apply, Subgroup.coe_subtype]
+  rw [← coe_cliffordGroupNorm, ← h, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The kernel of the Clifford norm on `GPin(Q)` is `Pin(Q)`.** -/
 theorem cliffordGroupNorm_eq_one_iff (hQ : IsDiscrNondegenerate Q)
