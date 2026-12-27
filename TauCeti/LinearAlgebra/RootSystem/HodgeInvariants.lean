@@ -10,8 +10,10 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Integrality
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
@@ -67,6 +69,8 @@ datum, that is, the action for the quasi-split inner form.
   `φ z - z`.
 * `RootPairing.one_tmul_sub_one_tmul_mem_displacementSubgroup`: in that case, if `x^♯ = y^♯`, then
   `x` and `y` agree modulo `ℤΦ^∨ + (1 - φ) V` in `V = S ⊗ N`.
+* `RootPairing.coweightParity_eq_of_hodgeSharp_eq`: `x^♯` determines the parity of `⟨2ρ, x⟩`, for
+  the sum `2ρ` of the positive roots.
 * `RootPairing.hodgeSharp_weylGroup_smul`, `RootPairing.Base.hodgeDiamond_weylGroup_smul`: both
   invariants depend only on the Weyl orbit.
 * `RootPairing.Base.hodgeDiamond_eq_finsum_orbit`,
@@ -208,6 +212,25 @@ theorem hodgeSharp_dominantRepresentative [Finite ι] [P.flip.IsReduced] (b : P.
     P.hodgeSharp μ (P.flip.dominantRepresentative b.flip x) = P.hodgeSharp μ x := by
   obtain ⟨w, hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
   rw [← hw, hodgeSharp_weylGroup_smul]
+
+/-- **The integral Hodge invariant determines the parity** `⟨2ρ, x⟩ mod 2` of `x`, for the sum `2ρ`
+of the positive roots. -/
+theorem coweightParity_eq_of_hodgeSharp_eq [Finite ι] (b : P.Base) {x y : N}
+    (h : P.hodgeSharp μ x = P.hodgeSharp μ y) :
+    P.coweightParity b x = P.coweightParity b y := by
+  have := b.isReduced
+  have hle : LinearMap.ker (P.hodgeSharp μ) ≤
+      LinearMap.ker (P.coweightParity b).toIntLinearMap := by
+    rw [ker_hodgeSharp]
+    refine sup_le (fun z hz ↦ ?_) (Submodule.span_le.mpr ?_)
+    · rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap]
+      exact P.coweightParity_eq_zero_of_mem_corootSpan b hz
+    rintro _ ⟨⟨γ, z⟩, rfl⟩
+    have hz := P.coweightParity_coweightMap b (μ γ) ((μ γ).coweightEquiv.symm z)
+    rw [Equiv.coweightMap_coweightEquiv_symm] at hz
+    simp [hz]
+  have hxy := hle (LinearMap.sub_mem_ker_iff.mpr h)
+  rwa [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, map_sub, sub_eq_zero] at hxy
 
 end Sharp
 

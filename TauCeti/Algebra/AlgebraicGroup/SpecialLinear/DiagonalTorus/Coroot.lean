@@ -102,8 +102,8 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     have hcoord (j : Fin r) : SplitTorus.pointsMulEquiv q (ULift.up j) =
         u ^ (if i = j then (1 : ℤ) else 0) := by
       rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
-        DiagonalizableGroup.pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply,
-        zpowersHom_apply, toAdd_ofAdd, zpow_one]
+        DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
+        DiagonalizableGroup.pairing_def]
       congr 1; simp only [ψ, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
         FunLike.evalAddMonoidHom_apply, Finsupp.single_apply, ULift.up.injEq]
     simp_rw [hcoord, ← zpow_mul]
