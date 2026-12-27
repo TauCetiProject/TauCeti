@@ -33,7 +33,7 @@ length and belong to the core.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_uncurry`:
+* `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength`:
   the Hamiltonian vector fields of the family are smooth jointly in the neck length, the parameter
   `τ` and the points of the domain and the target.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_associativityPerturbation_le_of_floer`:
@@ -70,7 +70,8 @@ variable {E HM M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
 family has, in every chart of `M`, a Hamiltonian vector field which is `C^n` jointly in the neck
 length `L > 4`, the parameter `τ`, the point `z` of the plane minus the input punctures and the
 target point. -/
-theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_uncurry
+theorem
+    IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength
     (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry Hout))
@@ -170,7 +171,7 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_associativityPerturbation
       (by linarith [hAL p hp]) p.2
   -- So are the Hamiltonian vector fields of the family.
   have hX (w : ℂ) (α : M) :=
-    ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_uncurry (n := 0) hH
+    ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_associativityPerturbation_neckLength (n := 0) hH
       (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
       (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) w α).continuousOn).mono
         (prod_mono_left (s₁ := {q : (ℝ × ℝ) × (ℝ × ℝ) | q.1 ∈ A ∧ q.2 ∈

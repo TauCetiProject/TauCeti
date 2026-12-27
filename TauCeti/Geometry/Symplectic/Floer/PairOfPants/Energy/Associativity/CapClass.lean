@@ -42,10 +42,6 @@ cap class written through the plumbing, it is the identity of
 
 ## Main results
 
-* `TauCeti.Floer.SphericalCapClass.setIntegral_eq_area_associativityGlue_sub`: the integral of an
-  integrable pullback of a closed two-form is the area of the glued cap class minus those of the
-  inputs.
-
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_action`: the energy
@@ -84,69 +80,6 @@ variable {E HM : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
     (TopCat.of M) →+ ℤ}
   {L τ : ℝ} {u : ℝ × ℝ → M} {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂}
   {γ₃ : Path y₃ y₃} {γ : Path y y} {g₁ g₂ g₃ g : ℝ → M}
-
-/-- **The area of a member of the associativity family through cap classes.** Let `u` be a smooth
-map of the sphere of the member `τ` of the associativity family of neck length `L > 4` into a closed
-manifold, whose loops along the input ends converge to `γ₁`, `γ₂`, `γ₃` and along the output end to
-`γ`, in `C¹` to smooth loops, and let `σ` be a closed `C¹` two-form such that `u^* σ` is integrable.
-Then the integral of `u^* σ` over the sphere is the area of the cap class of `γ` glued from cap
-classes `κ₁`, `κ₂`, `κ₃` of the inputs along `u`, minus the areas of `κ₁`, `κ₂` and `κ₃`. -/
-theorem Floer.SphericalCapClass.setIntegral_eq_area_associativityGlue_sub {σ : RoughForm I M ℝ 2}
-    {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0} (hL : 4 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
-      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
-    (hA : IntegrableOn (fun z ↦ σ (u z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))
-    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w))
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w))
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
-    (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
-    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hg₁ : HasLoopLimit I (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 0 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 0 * zero.cylindricalEndLift w)) g₁)
-    (hg₂ : HasLoopLimit I (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 1 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 1 * zero.cylindricalEndLift w)) g₂)
-    (hg₃ : HasLoopLimit I (u ∘ realChart (fun w ↦
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ 2 +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w)) g₃)
-    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
-    (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
-    (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
-    (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (hc : ∃ v, IsSmoothBasedCap I γ v)
-    (κ₁ : SphericalCapClass a ch γ₁) (κ₂ : SphericalCapClass a ch γ₂)
-    (κ₃ : SphericalCapClass a ch γ₃) :
-    ∫ z in movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ),
-        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
-      area hσ hdσ (ha y) hc (associativityGlue hL hu.continuousOn hγ₁ hγ₂ hγ₃ hγ κ₁ κ₂ κ₃) -
-        area hσ hdσ (ha y₁) hc₁ κ₁ - area hσ hdσ (ha y₂) hc₂ κ₂ - area hσ hdσ (ha y₃) hc₃ κ₃ :=
-  tendsto_nhds_unique
-    (tendsto_setIntegral_puncturedSphereTruncation
-      (associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
-        (show 0 ≤ L by linarith) τ).1 hA)
-    (tendsto_setIntegral_puncturedSphereTruncation_area_associativityGlue hL hu hγ₁ hγ₂ hγ₃ hγ hg₁
-      hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [CompactSpace M] in
-/-- The Hamiltonian term at the limit loop of an end is the one at the path to which its loops
-converge. -/
-private theorem intervalIntegral_hasLoopLimit_eq [IsManifold I 1 M] {v : ℝ × ℝ → M}
-    (hg : HasLoopLimit I v g) (hγ : ∀ t : unitInterval, Tendsto v (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (K : ℝ → M → ℝ) : ∫ t in (0 : ℝ)..1, K t (g t) = ∫ t in (0 : ℝ)..1, K t (γ.extend t) := by
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le zero_le_one] at ht
-  simp only [γ.extend_apply ht, tendsto_nhds_unique (hg.tendsto t) (hγ ⟨t, ht⟩)]
 
 namespace SmoothTwoForm.IsNondegenerate
 
@@ -243,9 +176,9 @@ theorem integral_floerEnergyDensity_associativityPerturbation_eq_sum_action_sub_
     (by simpa only [eval₂_mfderiv_stdComplexLine] using hA)
   simp only [eval₂_mfderiv_stdComplexLine, Fin.sum_univ_three, Matrix.cons_val] at hid
   rw [hid, SphericalCapClass.setIntegral_eq_area_associativityGlue_sub hL hu hA hγ₁ hγ₂ hγ₃ hγ hg₁
-      hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃, intervalIntegral_hasLoopLimit_eq hg₁ hγ₁,
-    intervalIntegral_hasLoopLimit_eq hg₂ hγ₂, intervalIntegral_hasLoopLimit_eq hg₃ hγ₃,
-    intervalIntegral_hasLoopLimit_eq hg fun t ↦ (hγ t).comp (tendsto_neg_atTop_atBot.prodMap
+      hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃, hg₁.intervalIntegral_eq_extend hγ₁,
+    hg₂.intervalIntegral_eq_extend hγ₂, hg₃.intervalIntegral_eq_extend hγ₃,
+    hg.intervalIntegral_eq_extend fun t ↦ (hγ t).comp (tendsto_neg_atTop_atBot.prodMap
       tendsto_id), ← SphericalCapClass.area_sub_area (ha y) hc]
   simp only [SphericalCapClass.action_eq_neg_area_add]
   ring

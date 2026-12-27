@@ -74,6 +74,8 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   discs around the centers removed.
 * `isCompact_preimage_puncturedSphereTruncation`, `preimage_puncturedSphereTruncation_subset`: in
   real coordinates `Σ_R` is compact and avoids the centers.
+* `isCompact_setOf_mem_preimage_puncturedSphereTruncation`: the truncations at a fixed height of
+  the spheres of a compact family form a compact set of pairs of a parameter and a point.
 * `iUnion_preimage_puncturedSphereTruncation`: in real coordinates the `Σ_R` exhaust the sphere
   minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`,
   `tendsto_setIntegral_puncturedSphereTruncation`: so the lower Lebesgue integrals, and the
@@ -438,6 +440,47 @@ theorem isCompact_preimage_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ
     IsCompact (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) :=
   Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
     (isCompact_puncturedSphereTruncation c a R)
+
+/-- **The truncations of a compact family of spheres form a compact set.** For centers and scales
+which are continuous in a parameter `p` on a compact set `A`, the pairs `(p, z)` of a parameter
+`p ∈ A` and a point `z` of the truncation `Σ_R` of the sphere at `p` form a compact set. -/
+theorem isCompact_setOf_mem_preimage_puncturedSphereTruncation {P : Type*} [TopologicalSpace P]
+    {A : Set P} (hA : IsCompact A) {c a : P → ι → ℂ} (hc : ContinuousOn c A)
+    (ha : ContinuousOn a A) (R : ℝ) :
+    IsCompact {q : P × (ℝ × ℝ) | q.1 ∈ A ∧
+      q.2 ∈ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation (c q.1) (a q.1) R} := by
+  set D : Set (P × (ℝ × ℝ)) :=
+    A ×ˢ (Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (2 * Real.exp (2 * π * R)))
+  have hD : IsCompact D := hA.prod
+    (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _))
+  -- Over `A` the conditions at the input ends are closed.
+  have hcl (i : ι) : ∃ t : Set (P × (ℝ × ℝ)), IsClosed t ∧
+      {q : P × (ℝ × ℝ) | ‖a q.1 i‖ * Real.exp (-(2 * π * R)) / 2 ≤
+        ‖Complex.equivRealProdCLM.symm q.2 - c q.1 i‖} ∩ D = t ∩ D := by
+    have hc' : ContinuousOn (fun q : P × (ℝ × ℝ) ↦ c q.1 i) D :=
+      (continuousOn_pi.1 hc i).comp continuousOn_fst fun q hq ↦ hq.1
+    have ha' : ContinuousOn (fun q : P × (ℝ × ℝ) ↦ a q.1 i) D :=
+      (continuousOn_pi.1 ha i).comp continuousOn_fst fun q hq ↦ hq.1
+    have hf : ContinuousOn (fun q : P × (ℝ × ℝ) ↦ ‖Complex.equivRealProdCLM.symm q.2 - c q.1 i‖ -
+        ‖a q.1 i‖ * Real.exp (-(2 * π * R)) / 2) D :=
+      ((Complex.equivRealProdCLM.symm.continuous.comp continuous_snd).continuousOn.sub hc').norm.sub
+        ((ha'.norm.mul continuousOn_const).div_const 2)
+    obtain ⟨t, ht, h⟩ := continuousOn_iff_isClosed.1 hf (Ici 0) isClosed_Ici
+    refine ⟨t, ht, h ▸ ?_⟩
+    ext q
+    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_Ici, sub_nonneg]
+  choose t ht hteq using hcl
+  convert hD.inter_right (isClosed_iInter ht) using 1
+  ext q
+  have h (i : ι) := Set.ext_iff.1 (hteq i) q
+  simp only [mem_inter_iff, mem_ofPred_eq] at h
+  simp only [mem_ofPred_eq, mem_preimage, mem_puncturedSphereTruncation, mem_inter_iff, mem_iInter]
+  constructor
+  · rintro ⟨hq, hin, hout⟩
+    have hqD : q ∈ D := ⟨hq, by simpa using hout⟩
+    exact ⟨hqD, fun i ↦ ((h i).1 ⟨hin i, hqD⟩).1⟩
+  · rintro ⟨hqD, hq⟩
+    exact ⟨hqD.1, fun i ↦ ((h i).2 ⟨hq i, hqD⟩).1, by simpa using hqD.2⟩
 
 /-- For nonzero scales, the truncation in real coordinates lies in the plane minus the centers. -/
 theorem preimage_puncturedSphereTruncation_subset (ha : ∀ i, a i ≠ 0) (R : ℝ) :
