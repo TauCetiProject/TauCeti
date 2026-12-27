@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Morphism
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
@@ -41,6 +42,7 @@ become isomorphic over `Breve E` if and only if `b` is basic.
   `G(E_r)`, as an affine group over `E`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: if the image `b` of `b₀` is
   decent of period `r` for `ϖ`, then this affine group represents the functor `J_b` above.
+  `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsIso` is the isomorphism of functors.
 * `TauCeti.MaxUnramifiedCompletion.smooth_frobeniusCentralizer`: smoothness.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerBaseChangeIso`: the isomorphism over
   `Breve E` of `J_b` with the centralizer of `ν_b`, described on points by
@@ -179,6 +181,65 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
       frobeniusCentralizerPointsMulEquiv h hϖ B (AlgHom.mapValue φ x) := by
   rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
   exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
+
+/-- **The affine group `frobeniusCentralizer b₀` represents the functor `J_b`**, for the image `b`
+of `b₀` in `G(Breve E)`: the identifications `frobeniusCentralizerPointsMulEquiv`, as an isomorphism
+of group-valued functors on commutative `E`-algebras. -/
+noncomputable def frobeniusCentralizerPointsIso :
+    HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀) ≅
+      AlgHom.twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E)
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
+  let e (A : CommAlgCat.{w} E) := (frobeniusCentralizerPointsMulEquiv h hϖ A).trans <|
+    MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
+  NatIso.ofComponents (fun A ↦ (e A).toGrpIso) <| by
+    intro A B φ
+    exact AlgHom.twistedCentralizerFunctor_naturality
+      (F := HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀))
+      (frobenius E : Breve E →ₐ[E] Breve E) φ (e A).toMonoidHom (e B).toMonoidHom fun x ↦
+        (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm
+
+/-- The component of `frobeniusCentralizerPointsIso` at `A` is
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_hom_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).hom.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toMonoidHom :=
+  (rfl)
+
+/-- The component of the inverse of `frobeniusCentralizerPointsIso` at `A` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`. -/
+@[simp]
+theorem frobeniusCentralizerPointsIso_inv_app (A : CommAlgCat.{w} E) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A =
+      GrpCat.ofHom ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+        (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).symm.toMonoidHom :=
+  (rfl)
+
+/-- On points, `frobeniusCentralizerPointsIso` is `frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_hom_app` already rewrites its
+left side. -/
+theorem coe_frobeniusCentralizerPointsIso_hom_app_apply (A : CommAlgCat.{w} E)
+    (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
+    Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange (frobenius E) A
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))
+      ((frobeniusCentralizerPointsIso h hϖ).hom.app A x) =
+        frobeniusCentralizerPointsMulEquiv h hϖ A x :=
+  (rfl)
+
+/-- On points, the inverse of `frobeniusCentralizerPointsIso` is the inverse of
+`frobeniusCentralizerPointsMulEquiv`.
+
+This is not a `simp` lemma, because `frobeniusCentralizerPointsIso_inv_app` already rewrites its
+left side. -/
+theorem frobeniusCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{w} E)
+    (y : AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A
+      (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)) :
+    (frobeniusCentralizerPointsIso h hϖ).inv.app A y =
+      (frobeniusCentralizerPointsMulEquiv h hϖ A).symm
+        (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _) y) :=
+  (rfl)
 
 end Points
 

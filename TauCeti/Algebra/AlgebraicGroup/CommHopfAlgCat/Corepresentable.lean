@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 public import TauCeti.CategoryTheory.Yoneda
 
@@ -69,9 +69,9 @@ public section
 open Opposite WithConv TauCeti TauCeti.CommHopfAlgCat
 open scoped CategoryTheory.MonObj
 
-namespace CategoryTheory
-
 universe u
+
+namespace CategoryTheory
 
 variable {R : Type u} [CommRing R] (F : CommAlgCat.{u} R ⥤ GrpCat.{u}) {T : CommAlgCat.{u} R}
   (e : (F ⋙ forget GrpCat.{u}).CorepresentableBy T)
@@ -204,7 +204,7 @@ theorem NatTrans.mapDomain_homFromCommHopfAlgCatOfCorepresentableBy
     (x : WithConv (K →ₐ[R] A)) :
     BialgHom.mapDomain (α.homFromCommHopfAlgCatOfCorepresentableBy (e := e)).hom x =
       (F.commHopfAlgCatOfCorepresentableByPointsMulEquiv e A).symm (α.app A x) :=
-  congrArg (fun τ ↦ τ.app A x) (mapPointsFunctor_homOfPointsMap
-    (α ≫ (F.commHopfAlgCatOfCorepresentableByPointsIso e).inv))
+  (MulEquiv.eq_symm_apply _).2 <|
+    (F.commHopfAlgCatOfCorepresentableByPointsIso e).hom_app_mapDomain_homOfPointsMap_comp_inv α A x
 
 end CategoryTheory
