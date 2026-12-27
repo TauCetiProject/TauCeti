@@ -37,7 +37,7 @@ namespace ParacyclicCategory
 
 /-- Subdivision preserves the rotation index of each paracyclic morphism. -/
 @[simp]
-lemma rotationIndex_subdivision {m n : ℕ} (f : mk m ⟶ mk n) :
+lemma rotationIndex_subdivision_map {m n : ℕ} (f : mk m ⟶ mk n) :
     rotationIndex ((subdivision r).map f) = rotationIndex f :=
   (rotationIndex_eq_iff _ _).2 ((rotationIndex_eq_iff f _).1 rfl)
 
@@ -50,7 +50,7 @@ private lemma fromSimplex_map_simplexPart_subdivision {m n : SimplexCategory} (f
     exact h
   have h := τZPow_comp_ofSimplex_simplexPart ((subdivision r).map (fromSimplex.map f))
   -- The subdivided object reduces to the ordinal with the enlarged period.
-  erw [rotationIndex_subdivision, hi, τZPow_zero, Category.id_comp, ofSimplex_eq] at h
+  erw [rotationIndex_subdivision_map, hi, τZPow_zero, Category.id_comp, ofSimplex_eq] at h
   exact h
 
 end ParacyclicCategory

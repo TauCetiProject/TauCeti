@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Basic
-public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
@@ -122,7 +122,7 @@ theorem eLpNorm_sum_smul_lp_le_of_type_bound [SFinite P] [Fact (1 ≤ p)] [Fact 
   rw [← hsum, ← hcoord]
   exact eLpNorm_eLpNorm_sum_smul_le_of_type_bound hξ
     (fun x ↦ (h x).trans (mul_le_mul_right (eLpNorm_count_le_of_exponent_le
-      (min_le_left p r) x) C))
+      (zero_lt_one.trans_le Fact.out).ne' (min_le_left p r) x) C))
     (fun i ↦ (Lp.aestronglyMeasurable (f i)).mono_measure Measure.restrict_le_self)
     (min_le_right p r) hrs
 
@@ -139,7 +139,8 @@ theorem eLpNorm_lp_le_of_cotype_bound [SFinite P] [Fact (1 ≤ q)] [Fact (1 ≤ 
   obtain ⟨A, -, hσ, hsum, hcoord⟩ := exists_sigmaFinite_restrict_mixedNorm_eq hξ f hr
   rw [← hsum, ← hcoord]
   exact eLpNorm_count_eLpNorm_le_of_cotype_bound hξ
-    (fun x ↦ (eLpNorm_count_le_of_exponent_le (le_max_left q r) x).trans (h x))
+    (fun x ↦ (eLpNorm_count_le_of_exponent_le (zero_lt_one.trans_le Fact.out).ne'
+      (le_max_left q r) x).trans (h x))
     (fun i ↦ (Lp.aestronglyMeasurable (f i)).mono_measure Measure.restrict_le_self)
     hsr (le_max_right q r)
 

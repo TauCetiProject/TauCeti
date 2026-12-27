@@ -60,6 +60,7 @@ lemma deckAction_obj (x : SingleObj (Multiplicative (ZMod r)) × (CyclicCover r)
 
 /-- An arrow with group component `k` acts by `k` deck translations followed by the
 arrow in the opposite cover. -/
+@[simp]
 lemma deckAction_map {x y : SingleObj (Multiplicative (ZMod r)) × (CyclicCover r)ᵒᵖ}
     (f : x ⟶ y) :
     (deckAction r).map f =
@@ -78,7 +79,7 @@ lemma deckAction_comp_projection_op :
     deckAction r ⋙ (projection r).op =
       CategoryTheory.Prod.snd _ _ ⋙ (projection r).op := by
   refine CategoryTheory.Functor.hext (fun _ ↦ rfl) fun x y f ↦ heq_of_eq ?_
-  simp [deckAction_map]
+  simp
 
 /-- The coherent deck action on diagrams pulled back along the projection is trivial:
 the resulting functor factors through restriction along the second projection. -/

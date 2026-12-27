@@ -9,6 +9,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Distributions.Gamma.Measurability
 
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -35,6 +36,7 @@ map.
 * `inverseGammaMeasure_eq_withDensity`, `hasPDF_of_hasLaw_inverseGammaMeasure`, and
   `rnDeriv_inverseGammaMeasure` identify the density, and `continuous_inverseGammaPDFReal` says
   that it is continuous on `ℝ`;
+* `inverseGammaPDFReal_le_mode` says that the density is largest at `r / (a + 1)`;
 * `inverseGammaMeasure_map_const_mul` and `ProbabilityTheory.HasLaw.const_mul_inverseGammaMeasure`
   multiply the scale under positive scaling at the measure and random-variable levels;
 * `measurable_inverseGammaMeasure` makes the parameterized family available to kernels.
@@ -182,6 +184,31 @@ theorem inverseGammaPDFReal_nonneg (a r x : ℝ) : 0 ≤ inverseGammaPDFReal a r
 theorem toReal_inverseGammaPDF (a r x : ℝ) :
     (inverseGammaPDF a r x).toReal = inverseGammaPDFReal a r x := by
   rw [inverseGammaPDF, ENNReal.toReal_ofReal (inverseGammaPDFReal_nonneg a r x)]
+
+/-- The inverse-gamma density with shape `a` and scale `r` is largest at its mode `r / (a + 1)`. For
+invalid parameters the density vanishes. -/
+theorem inverseGammaPDFReal_le_mode (a r x : ℝ) :
+    inverseGammaPDFReal a r x ≤ inverseGammaPDFReal a r (r / (a + 1)) := by
+  by_cases h : 0 < a ∧ 0 < r
+  swap
+  · simp [inverseGammaPDFReal_of_not_pos h]
+  obtain ⟨ha, hr⟩ := h
+  rcases le_or_gt x 0 with hx | hx
+  · simpa [hx] using inverseGammaPDFReal_nonneg a r (r / (a + 1))
+  have hmode : 0 < r / (a + 1) := by positivity
+  rw [inverseGammaPDFReal_of_pos ha hr hx, inverseGammaPDFReal_of_pos ha hr hmode, mul_assoc,
+    mul_assoc, ← neg_add', Real.rpow_neg_eq_inv_rpow, Real.rpow_neg_eq_inv_rpow]
+  refine mul_le_mul_of_nonneg_left ?_
+    (div_nonneg (by positivity) (Real.Gamma_pos_of_pos ha).le)
+  -- In terms of `x⁻¹` the density is a power times a decaying exponential.
+  calc x⁻¹ ^ (a + 1) * Real.exp (-r / x) = x⁻¹ ^ (a + 1) * Real.exp (-(r * x⁻¹)) := by
+        rw [← div_eq_mul_inv, neg_div]
+    _ ≤ ((a + 1) / (Real.exp 1 * r)) ^ (a + 1) :=
+        rpow_mul_exp_neg_mul_le hr (by positivity) (by positivity)
+    _ = ((a + 1) / r) ^ (a + 1) * Real.exp (-(r * ((a + 1) / r))) :=
+        (Real.div_rpow_mul_exp_neg_mul_div r (a + 1)).symm
+    _ = (r / (a + 1))⁻¹ ^ (a + 1) * Real.exp (-r / (r / (a + 1))) := by
+        rw [neg_div, div_eq_mul_inv r (r / _), inv_div]
 
 /-- The real inverse-gamma density is continuous in the sample point, for all parameters: at `0` the
 factor `exp (-r / x)` dominates the power of `x`. -/

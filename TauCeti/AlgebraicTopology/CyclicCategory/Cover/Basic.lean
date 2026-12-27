@@ -30,28 +30,6 @@ open CategoryTheory
 
 namespace TauCeti
 
-namespace ParacyclicCategory
-
-/-- Congruence defining the r-cyclic category, translation by multiples of r periods. -/
-def coverRel (r : ℕ) : HomRel ParacyclicCategory := fun ⦃_ b⦄ f g ↦
-  ∃ k : ℤ, ∀ x, g x = f x + k * r * ((b.len : ℤ) + 1)
-
-@[simp]
-lemma coverRel_iff (r : ℕ) {a b : ParacyclicCategory} (f g : a ⟶ b) :
-    coverRel r f g ↔ ∃ k : ℤ, ∀ x, g x = f x + k * r * ((b.len : ℤ) + 1) :=
-  Iff.rfl
-
-instance (r : ℕ) : Congruence (coverRel r) where
-  equivalence :=
-    { refl _ := ⟨0, by simp⟩
-      symm := fun ⟨k, h⟩ ↦ ⟨-k, fun x ↦ by rw [h]; ring⟩
-      trans := fun ⟨k, h⟩ ⟨l, h'⟩ ↦ ⟨k + l, fun x ↦ by rw [h', h]; ring⟩ }
-  comp_left _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h]⟩
-  comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by
-    rw [comp_apply, comp_apply, h, map_add_mul_len]⟩
-
-end ParacyclicCategory
-
 /-- The r-cyclic category, the quotient of the paracyclic category by r periods. -/
 abbrev CyclicCover (r : ℕ) : Type := CategoryTheory.Quotient (ParacyclicCategory.coverRel r)
 
@@ -63,7 +41,7 @@ abbrev toCover (r : ℕ) : ParacyclicCategory ⥤ CyclicCover r := Quotient.func
 lemma toCover_map_eq_iff (r : ℕ) {a b : ParacyclicCategory} (f g : a ⟶ b) :
     (toCover r).map f = (toCover r).map g ↔
       ∃ k : ℤ, ∀ x, g x = f x + k * r * ((b.len : ℤ) + 1) :=
-  Quotient.functor_map_eq_iff (coverRel r) f g
+  (Quotient.functor_map_eq_iff (coverRel r) f g).trans (coverRel_iff r f g)
 
 variable (r : ℕ) [NeZero r]
 
@@ -102,7 +80,7 @@ instance : (subdivision r).Faithful where
     hom_ext fun x ↦ congrArg (fun k : (subdivision r).obj a ⟶ (subdivision r).obj b ↦ k x) h
 
 /-- Passage to the cyclic category after subdivision kills exactly the r-period translations. -/
-lemma toCyclic_map_subdivision_eq_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
+lemma toCyclic_map_subdivision_map_eq_iff {a b : ParacyclicCategory} (f g : a ⟶ b) :
     toCyclic.map ((subdivision r).map f) = toCyclic.map ((subdivision r).map g) ↔
       (toCover r).map f = (toCover r).map g := by
   rw [toCyclic_map_eq_iff, toCover_map_eq_iff]
@@ -121,12 +99,18 @@ variable (r : ℕ)
 @[expose]
 def mk (n : ℕ) : CyclicCover r := (toCover r).obj (.mk n)
 
+@[simp]
+lemma mk_as_len (n : ℕ) : (mk r n).as.len = n := rfl
+
 /-- Projection to the cyclic category, reducing the lift modulo one period. -/
 @[expose]
 def projection : CyclicCover r ⥤ CyclicCategory :=
   CategoryTheory.Quotient.lift (coverRel r) toCyclic fun _ _ f g h ↦ by
     obtain ⟨k, hk⟩ := (coverRel_iff r f g).1 h
     exact (toCyclic_map_eq_iff f g).2 ⟨k * r, hk⟩
+
+@[simp]
+lemma projection_obj_len (a : CyclicCover r) : ((projection r).obj a).len = a.as.len := rfl
 
 @[simp]
 lemma projection_map_toCover_map {a b : ParacyclicCategory} (f : a ⟶ b) :
@@ -164,7 +148,13 @@ variable [NeZero r]
 @[expose]
 def subdivision : CyclicCover r ⥤ CyclicCategory :=
   CategoryTheory.Quotient.lift (coverRel r) (ParacyclicCategory.subdivision r ⋙ toCyclic)
-    fun _ _ f g h ↦ (toCyclic_map_subdivision_eq_iff r f g).2 (CategoryTheory.Quotient.sound _ h)
+    fun _ _ f g h ↦
+      (toCyclic_map_subdivision_map_eq_iff r f g).2 (CategoryTheory.Quotient.sound _ h)
+
+@[simp]
+lemma subdivision_obj_len_succ (a : CyclicCover r) :
+    ((subdivision r).obj a).len + 1 = r * (a.as.len + 1) :=
+  ParacyclicCategory.subdivision_obj_len_succ r a.as
 
 @[simp]
 lemma subdivision_map_toCover_map {a b : ParacyclicCategory} (f : a ⟶ b) :
@@ -174,7 +164,7 @@ lemma subdivision_map_toCover_map {a b : ParacyclicCategory} (f : a ⟶ b) :
 instance : (subdivision r).Faithful where
   map_injective := by
     rintro ⟨a⟩ ⟨b⟩ ⟨f⟩ ⟨g⟩ h
-    exact (toCyclic_map_subdivision_eq_iff r f g).1 h
+    exact (toCyclic_map_subdivision_map_eq_iff r f g).1 h
 
 end CyclicCover
 

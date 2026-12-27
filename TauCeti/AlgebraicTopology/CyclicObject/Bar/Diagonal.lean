@@ -41,10 +41,13 @@ namespace ParacyclicCategory
 variable {M : Type*} (r : ℕ) [NeZero r] (a : ParacyclicCategory)
 
 /-- The word on a subdivided object obtained by repeating an input word `r` times. -/
-@[expose]
 def repeatTuple (x : Fin (a.len + 1) → M) :
     Fin (((subdivision r).obj a).len + 1) → M :=
   fun j ↦ periodicExtension x (j : ℕ)
+
+lemma repeatTuple_apply (x : Fin (a.len + 1) → M)
+    (j : Fin (((subdivision r).obj a).len + 1)) :
+    repeatTuple r a x j = periodicExtension x (j : ℕ) := (rfl)
 
 /-- Repetition preserves the bi-infinite sequence defined by a word. -/
 @[simp]
@@ -66,7 +69,7 @@ lemma repeatTuple_injective : Function.Injective (repeatTuple (M := M) r a) := b
 /-- Evaluating a repeated word on the `r` consecutive blocks gives Mathlib's `Fin.repeat`. -/
 lemma repeatTuple_cast (x : Fin (a.len + 1) → M) (j : Fin (r * (a.len + 1))) :
     repeatTuple r a x (Fin.cast (subdivision_obj_len_succ r a).symm j) = Fin.repeat r x j := by
-  rw [repeatTuple, periodicExtension_apply, Fin.repeat_apply]
+  rw [repeatTuple_apply, periodicExtension_apply, Fin.repeat_apply]
   apply congrArg x
   ext
   simp only [Int.divModEquiv_apply, Int.natMod, Fin.modNat, Fin.val_ofNat, Fin.val_cast,
@@ -85,7 +88,7 @@ variable {a} [Monoid M]
 lemma repeatTuple_barMap {b : ParacyclicCategory} (f : a ⟶ b) (x : Fin (b.len + 1) → M) :
     repeatTuple r a (barMap f x) = barMap ((subdivision r).map f) (repeatTuple r b x) := by
   funext j
-  rw [repeatTuple, periodicExtension_barMap, barMap_apply, periodicExtension_repeatTuple,
+  rw [repeatTuple_apply, periodicExtension_barMap, barMap_apply, periodicExtension_repeatTuple,
     subdivision_map_apply, subdivision_map_apply]
 
 end ParacyclicCategory

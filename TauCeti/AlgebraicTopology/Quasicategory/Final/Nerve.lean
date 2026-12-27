@@ -79,6 +79,24 @@ section ULift
 
 variable {C D : Type u} [Category.{v} C] [Category.{v} D]
 
+/-- Lifting the nerve of a functor tests finality on its small models. -/
+theorem isFinal_uliftFunctor_map_nerveMap_iff (F : C ⥤ D) :
+    SSet.IsFinal (SSet.uliftFunctor.{w}.map (nerveMap F)) ↔
+      SSet.IsFinal (nerveMap (AsSmall.down.{v, u, w} ⋙ F ⋙ AsSmall.up.{v, u, w})) := by
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso C).hom),
+    ← asSmallIso_hom_naturality,
+    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso D).hom)]
+
+/-- Lifting a nerve within the lowest universe preserves and reflects finality. -/
+theorem isFinal_uliftFunctor_map_nerveMap_iff_zero {A B : Type} [Category.{0} A]
+    [Category.{0} B] (F : A ⥤ B) :
+    SSet.IsFinal (SSet.uliftFunctor.{0}.map (nerveMap F)) ↔ SSet.IsFinal (nerveMap F) := by
+  let e := SSet.uliftFunctorTrivial.{0, 0}
+  have h := e.hom.naturality (nerveMap F)
+  rw [Functor.id_map] at h
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e.hom.app (nerve A))),
+    ← h, isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e.hom.app (nerve B)))]
+
 /-- The nerve of a right adjoint, lifted to any universe, is final. -/
 theorem isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
     SSet.IsFinal (SSet.uliftFunctor.{w}.map (nerveMap F)) := by
@@ -87,9 +105,7 @@ theorem isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsR
     inferInstanceAs AsSmall.equiv.inverse.IsRightAdjoint
   have : (AsSmall.up.{v, u, w} (C := D)).IsRightAdjoint :=
     inferInstanceAs AsSmall.equiv.functor.IsRightAdjoint
-  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso C).hom),
-    ← asSmallIso_hom_naturality,
-    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso D).hom)]
+  rw [isFinal_uliftFunctor_map_nerveMap_iff]
   exact isFinal_nerveMap_of_isRightAdjoint _
 
 /-- The opposite of the nerve of a left adjoint, lifted to any universe, is final. -/

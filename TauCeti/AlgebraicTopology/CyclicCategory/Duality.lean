@@ -308,17 +308,35 @@ lemma equiv_inverse : (equiv R hl hr).inverse = (right R hr).leftOp := rfl
 
 end QuotientDuality
 
+/-- Taking left adjoints respects the congruence defining the cyclic cover. -/
+lemma coverRel_leftAdjoint (r : ℕ) {f g : a ⟶ b} (h : coverRel r f g) :
+    coverRel r (leftAdjoint f) (leftAdjoint g) := by
+  obtain ⟨k, hk⟩ := (coverRel_iff r f g).1 h
+  refine (coverRel_iff r _ _).2 ⟨-k, fun y ↦ ?_⟩
+  rw [neg_mul]
+  exact leftAdjoint_of_add_period hk y
+
+/-- Taking right adjoints respects the congruence defining the cyclic cover. -/
+lemma coverRel_rightAdjoint (r : ℕ) {f g : a ⟶ b} (h : coverRel r f g) :
+    coverRel r (rightAdjoint f) (rightAdjoint g) := by
+  obtain ⟨k, hk⟩ := (coverRel_iff r f g).1 h
+  refine (coverRel_iff r _ _).2 ⟨-k, fun y ↦ ?_⟩
+  rw [neg_mul]
+  exact rightAdjoint_of_add_period hk y
+
 /-- Left adjoints preserve cyclic equivalence. -/
 lemma homRel_leftAdjoint {f g : a ⟶ b} (h : homRel f g) :
-    homRel (leftAdjoint f) (leftAdjoint g) := by
-  obtain ⟨k, hk⟩ := (homRel_iff f g).1 h
-  exact (homRel_iff _ _).2 ⟨-k, leftAdjoint_of_add_period hk⟩
+    homRel (leftAdjoint f) (leftAdjoint g) :=
+  by
+    rw [homRel_eq_coverRel] at h ⊢
+    exact coverRel_leftAdjoint 1 h
 
 /-- Right adjoints preserve cyclic equivalence. -/
 lemma homRel_rightAdjoint {f g : a ⟶ b} (h : homRel f g) :
-    homRel (rightAdjoint f) (rightAdjoint g) := by
-  obtain ⟨k, hk⟩ := (homRel_iff f g).1 h
-  exact (homRel_iff _ _).2 ⟨-k, rightAdjoint_of_add_period hk⟩
+    homRel (rightAdjoint f) (rightAdjoint g) :=
+  by
+    rw [homRel_eq_coverRel] at h ⊢
+    exact coverRel_rightAdjoint 1 h
 
 end ParacyclicCategory
 

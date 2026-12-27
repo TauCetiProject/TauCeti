@@ -100,7 +100,7 @@ lemma rotation_app (X : ConnesCyclicObject C) (a : (CyclicCover r)ᵒᵖ) :
       ((CyclicCover.deck r).app a.unop)).op := rfl
 
 /-- The standard generator of the deck action acts by block rotation. -/
-lemma withDeckAction_ρ_ofAdd_one (X : ConnesCyclicObject C) :
+lemma withDeckAction_obj_ρ_ofAdd_one (X : ConnesCyclicObject C) :
     ((CyclicCover.withDeckAction r).obj ((subdivision r).obj X)).ρ (.ofAdd 1) =
       End.of (rotation r X) := by
   rw [CyclicCover.withDeckAction_obj_ρ, toAdd_ofAdd, CyclicCover.deckZMod_one]
@@ -109,7 +109,7 @@ lemma withDeckAction_ρ_ofAdd_one (X : ConnesCyclicObject C) :
 /-- Rotating the blocks `r` times is the identity. -/
 @[simp]
 lemma rotation_pow (X : ConnesCyclicObject C) : End.of (rotation r X) ^ r = 1 := by
-  rw [← withDeckAction_ρ_ofAdd_one]
+  rw [← withDeckAction_obj_ρ_ofAdd_one]
   -- The underlying object of the action is the subdivided diagram.
   let ρ := ((CyclicCover.withDeckAction r).obj ((subdivision r).obj X)).ρ
   change ρ (.ofAdd 1) ^ r = 1
@@ -164,18 +164,18 @@ lemma subdivisionWithAction_comp_forget :
     subdivisionWithAction (C := C) r ⋙ Action.forget _ _ = simplicialSubdivision r := rfl
 
 /-- The simplicial action of any element is restriction of its deck transformation. -/
-lemma subdivisionWithAction_ρ (X : ConnesCyclicObject C) (k : Multiplicative (ZMod r)) :
+lemma subdivisionWithAction_obj_ρ (X : ConnesCyclicObject C) (k : Multiplicative (ZMod r)) :
     (((subdivisionWithAction r).obj X).ρ k).asHom =
       whiskerLeft (CyclicCover.fromSimplex r).op
         (whiskerRight (NatTrans.op (CyclicCover.deckZMod r k.toAdd)) ((subdivision r).obj X)) :=
   rfl
 
 /-- The simplicial action of the generator is the restriction of the rotation. -/
-lemma subdivisionWithAction_ρ_ofAdd_one (X : ConnesCyclicObject C) :
+lemma subdivisionWithAction_obj_ρ_ofAdd_one (X : ConnesCyclicObject C) :
     (((subdivisionWithAction r).obj X).ρ (.ofAdd 1)).asHom =
       whiskerLeft (CyclicCover.fromSimplex r).op (rotation r X) := by
   exact congrArg (fun e ↦ whiskerLeft (CyclicCover.fromSimplex r).op (End.asHom e))
-    (withDeckAction_ρ_ofAdd_one r X)
+    (withDeckAction_obj_ρ_ofAdd_one r X)
 
 /-- Subdivision with its cyclic action commutes with postcomposition by any functor. -/
 lemma subdivisionWithAction_comp_whiskering (F : C ⥤ D) :
@@ -194,7 +194,7 @@ lemma blockProjection_app_app (j : Fin r) (X : ConnesCyclicObject C) (a : Simple
       X.map ((CyclicCover.blockInclusion r j).app a.unop).op := rfl
 
 /-- The deck action permutes the projections to the blocks by addition modulo `r`. -/
-lemma subdivisionWithAction_ρ_comp_blockProjection (X : ConnesCyclicObject C) (j k : Fin r) :
+lemma subdivisionWithAction_obj_ρ_comp_blockProjection (X : ConnesCyclicObject C) (j k : Fin r) :
     (((subdivisionWithAction r).obj X).ρ (.ofAdd k.val)).asHom ≫
       (blockProjection r j).app X = (blockProjection r (j + k)).app X := by
   ext a

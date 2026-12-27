@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.CyclicCategory.Subdivision.Sum
 public import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
+import TauCeti.AlgebraicTopology.Quasicategory.Final.Nerve
 import TauCeti.AlgebraicTopology.Quasicategory.Final.RightAnodyne
 import TauCeti.AlgebraicTopology.Quasicategory.Sifted
 import TauCeti.AlgebraicTopology.SimplexCategory.OrdinalSum.Final
@@ -116,23 +117,14 @@ private theorem isFinal_nerveMap_lifted :
 /-- The opposite subdivision functor is cofinal on nerves after any universe lift. -/
 theorem isFinal_uliftFunctor_map_nerveMap_op :
     SSet.IsFinal (SSet.uliftFunctor.{u}.map (nerveMap (simplexSubdivision r).op)) := by
-  rw [← isFinal_precomp_iff_of_rlp_monomorphisms
-    (rlp_of_isIso _ (nerve.asSmallIso SimplexCategoryᵒᵖ).hom),
-    ← nerve.asSmallIso_hom_naturality,
-    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
+  rw [Functor.isFinal_uliftFunctor_map_nerveMap_iff]
   exact isFinal_nerveMap_lifted r
 
 /-- The r-fold edgewise subdivision of the opposite simplex category is cofinal on nerves. -/
 theorem isFinal_nerveMap_op :
     SSet.IsFinal (nerveMap (simplexSubdivision r).op) := by
-  let e := SSet.uliftFunctorTrivial.{0, 0}
-  have h := e.hom.naturality (nerveMap (simplexSubdivision r).op)
-  rw [Functor.id_map] at h
-  rw [← isFinal_precomp_iff_of_rlp_monomorphisms
-    (rlp_of_isIso _ (e.hom.app (nerve SimplexCategoryᵒᵖ))),
-    ← h,
-    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
-  exact isFinal_uliftFunctor_map_nerveMap_op r
+  exact (Functor.isFinal_uliftFunctor_map_nerveMap_iff_zero _).mp
+    (isFinal_uliftFunctor_map_nerveMap_op r)
 
 instance : (simplexSubdivision r).op.Final :=
   Functor.final_of_isFinal_nerveMap _ (isFinal_nerveMap_op r)
@@ -142,33 +134,7 @@ open Simplicial
 variable {C : SSet.{u}} (Y : SSet.uliftFunctor.obj (nerve SimplexCategoryᵒᵖ) ⟶ C)
   {Z : SSet.uliftFunctor.obj (nerve SimplexCategoryᵒᵖ) ⟶ C}
 
-/-- Restrict cocones on a simplicial diagram to its edgewise subdivision. The equation
-`h` allows the subdivided diagram to be given by restriction of a cyclic diagram. -/
-noncomputable def restrictCocone
-    (h : SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫ Y = Z) :
-    coslice Y ⟶ coslice Z :=
-  coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op)) (𝟙 C)
-    (by rw [Category.comp_id, h])
-
-variable (h : SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫ Y = Z)
-
-lemma restrictCocone_def :
-    restrictCocone r Y h =
-      coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op)) (𝟙 C)
-        (by rw [Category.comp_id, h]) := (rfl)
-
-/-- Restriction leaves the vertex of a cocone unchanged. -/
-@[reassoc]
-lemma restrictCocone_π :
-    restrictCocone r Y h ≫ coslice.π Z = coslice.π Y := by
-  rw [restrictCocone_def, coslice.map_π, Category.comp_id]
-
-/-- Geometric realization of any simplicial diagram is preserved and reflected by
-edgewise subdivision. -/
-theorem isColimit_restrictCocone_iff [Quasicategory C] (c : (coslice Y) _⦋0⦌) :
-    coslice.IsColimit Z ((restrictCocone r Y h).app _ c) ↔ coslice.IsColimit Y c := by
-  rw [restrictCocone_def, coslice.isColimit_map_iff_of_isFinal
-    (isFinal_uliftFunctor_map_nerveMap_op r)]
+variable (h : SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫ Y ≫ 𝟙 C = Z)
 
 /-- There exists a comparison of a realizing cocone on the subdivision with the
 restriction of a realizing cocone on the original diagram. Every such comparison
@@ -176,17 +142,22 @@ induces an equivalence on vertices. -/
 theorem nonempty_edge_and_isEquivalence_of_isColimit [Quasicategory C]
     {c : (coslice Y) _⦋0⦌} {d : (coslice Z) _⦋0⦌}
     (hc : coslice.IsColimit Y c) (hd : coslice.IsColimit Z d) :
-    Nonempty ((coslice Z).Edge d ((restrictCocone r Y h).app _ c)) ∧
-      ∀ e : (coslice Z).Edge d ((restrictCocone r Y h).app _ c),
+    Nonempty ((coslice Z).Edge d (
+        (coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op))
+          (𝟙 C) h).app _ c)) ∧
+      ∀ e : (coslice Z).Edge d (
+        (coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op))
+          (𝟙 C) h).app _ c),
         (e.map (coslice.π Z)).IsEquivalence :=
   ⟨hd.nonempty_edge _, fun e ↦
-    (hd.isEquivalence ((isColimit_restrictCocone_iff r Y h c).2 hc) e).map _⟩
+    (hd.isEquivalence ((coslice.isColimit_map_iff_of_isFinal
+      (isFinal_uliftFunctor_map_nerveMap_op r) h c).2 hc) e).map _⟩
 
 variable (X : SSet.uliftFunctor.obj (nerve CyclicCategoryᵒᵖ) ⟶ C)
 
 /-- The simplicial diagram underlying a subdivided cyclic diagram is the subdivision
 of its underlying simplicial diagram. -/
-lemma nerveMap_fromSimplex_comp_subdivision :
+lemma nerveMap_op_comp_nerveMap_fromSimplex_op :
     SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op) ≫
         SSet.uliftFunctor.map (nerveMap CyclicCategory.fromSimplex.op) ≫ X =
       SSet.uliftFunctor.map (nerveMap (CyclicCover.fromSimplex r).op) ≫
@@ -205,11 +176,13 @@ theorem nonempty_edge_and_isEquivalence_of_isColimit_cyclic [Quasicategory C]
       SSet.uliftFunctor.map (nerveMap (CyclicCover.subdivision r).op) ≫ X)) _⦋0⦌}
     (hc : coslice.IsColimit _ c) (hd : coslice.IsColimit _ d) :
     Nonempty ((coslice _).Edge d
-        ((restrictCocone r _ (nerveMap_fromSimplex_comp_subdivision r X)).app _ c)) ∧
+        ((coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op)) (𝟙 C)
+          (by rw [Category.comp_id, nerveMap_op_comp_nerveMap_fromSimplex_op r X])).app _ c)) ∧
       ∀ e : (coslice _).Edge d
-        ((restrictCocone r _ (nerveMap_fromSimplex_comp_subdivision r X)).app _ c),
+        ((coslice.map (SSet.uliftFunctor.map (nerveMap (simplexSubdivision r).op)) (𝟙 C)
+          (by rw [Category.comp_id, nerveMap_op_comp_nerveMap_fromSimplex_op r X])).app _ c),
         (e.map (coslice.π _)).IsEquivalence :=
   nonempty_edge_and_isEquivalence_of_isColimit r _
-    (nerveMap_fromSimplex_comp_subdivision r X) hc hd
+    (by rw [Category.comp_id, nerveMap_op_comp_nerveMap_fromSimplex_op r X]) hc hd
 
 end TauCeti.simplexSubdivision

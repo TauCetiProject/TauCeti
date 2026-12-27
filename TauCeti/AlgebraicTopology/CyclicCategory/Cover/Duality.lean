@@ -36,22 +36,6 @@ namespace ParacyclicCategory
 
 variable (r : ℕ) {a b : ParacyclicCategory}
 
-/-- Taking left adjoints respects the congruence defining the cyclic cover. -/
-lemma coverRel_leftAdjoint {f g : a ⟶ b} (h : coverRel r f g) :
-    coverRel r (leftAdjoint f) (leftAdjoint g) := by
-  obtain ⟨k, hk⟩ := (coverRel_iff r f g).1 h
-  refine (coverRel_iff r _ _).2 ⟨-k, fun y ↦ ?_⟩
-  rw [neg_mul]
-  exact leftAdjoint_of_add_period hk y
-
-/-- Taking right adjoints respects the congruence defining the cyclic cover. -/
-lemma coverRel_rightAdjoint {f g : a ⟶ b} (h : coverRel r f g) :
-    coverRel r (rightAdjoint f) (rightAdjoint g) := by
-  obtain ⟨k, hk⟩ := (coverRel_iff r f g).1 h
-  refine (coverRel_iff r _ _).2 ⟨-k, fun y ↦ ?_⟩
-  rw [neg_mul]
-  exact rightAdjoint_of_add_period hk y
-
 variable [NeZero r]
 
 /-- The left adjoint of a subdivided map is the subdivision of its left adjoint. -/
@@ -72,6 +56,13 @@ lemma subdivision_comp_leftAdjointFunctor :
     subdivision r ⋙ leftAdjointFunctor = leftAdjointFunctor ⋙ (subdivision r).op :=
   Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
     congrArg Quiver.Hom.op (leftAdjoint_subdivision_map r f)
+
+/-- **Nikolaus–Scholze, Proposition B.17, first square.** Paracyclic subdivision commutes
+with inverse self-duality. -/
+lemma subdivision_comp_rightAdjointFunctor :
+    subdivision r ⋙ rightAdjointFunctor = rightAdjointFunctor ⋙ (subdivision r).op :=
+  Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
+    congrArg Quiver.Hom.op (rightAdjoint_subdivision_map r f)
 
 end ParacyclicCategory
 
@@ -148,6 +139,21 @@ lemma subdivision_comp_leftAdjointFunctor [NeZero r] :
   apply CategoryTheory.Quotient.lift_unique'
   exact congrArg (· ⋙ ParacyclicCategory.toCyclic.op)
     (ParacyclicCategory.subdivision_comp_leftAdjointFunctor r)
+
+/-- The projection from the cyclic cover commutes with inverse duality. -/
+lemma projection_comp_rightAdjointFunctor :
+    projection r ⋙ CyclicCategory.rightAdjointFunctor =
+      rightAdjointFunctor r ⋙ (projection r).op :=
+  CategoryTheory.Quotient.lift_unique' _ _ _ rfl
+
+/-- **Nikolaus–Scholze, Proposition B.17, second square.** Subdivision from `Λ_r` to `Λ`
+commutes with inverse self-duality. -/
+lemma subdivision_comp_rightAdjointFunctor [NeZero r] :
+    subdivision r ⋙ CyclicCategory.rightAdjointFunctor =
+      rightAdjointFunctor r ⋙ (subdivision r).op := by
+  apply CategoryTheory.Quotient.lift_unique'
+  exact congrArg (· ⋙ ParacyclicCategory.toCyclic.op)
+    (ParacyclicCategory.subdivision_comp_rightAdjointFunctor r)
 
 end CyclicCover
 

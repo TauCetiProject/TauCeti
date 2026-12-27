@@ -119,9 +119,8 @@ def fixedPointsEquiv : (Fin (a.len + 1) → M) ≃
   right_inv y := Subtype.ext <| funext fun j ↦ by
     have h := (rotation_eq_self_iff r a y.val).mp y.property
     -- Repeat the first block by extending it periodically.
-    change periodicExtension (fun i : Fin (a.len + 1) ↦ periodicExtension y.val (i : ℕ))
-      (j : ℕ) = y.val j
-    rw [h.periodicExtension_eq, periodicExtension_natCast]
+    change repeatTuple r a (fun i ↦ periodicExtension y.val (i : ℕ)) j = y.val j
+    rw [repeatTuple_apply, h.periodicExtension_eq, periodicExtension_natCast]
 
 @[simp↓]
 lemma fixedPointsEquiv_apply (x : Fin (a.len + 1) → M) :
