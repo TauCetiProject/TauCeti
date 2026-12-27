@@ -19,8 +19,8 @@ Let `R` be a commutative ring. The functions on elliptic Weierstrass equations o
 the elements of `R[a₁, a₂, a₃, a₄, a₆][Δ⁻¹]`, which is written `R ⊗[ℤ] Universal.EllipticRing` here.
 The value of such a function `x` at an equation `W` over an `R`-algebra `S` is `W.evalElliptic R x`.
 A *modular function of level one over `R`* is a function `x` with `x(C • W) = x(W)` for every `W`
-and every change of variables `C` (`TauCeti.WeierstrassCurve.modularFunctions R`), that is, a function which
-only depends on the pointed isomorphism class of the elliptic curve.
+and every change of variables `C` (`TauCeti.WeierstrassCurve.modularFunctions R`), that is, a
+function which only depends on the pointed isomorphism class of the elliptic curve.
 
 The main theorem is that the modular functions over `R` are the polynomials in the `j`-invariant,
 for every commutative ring `R` (`TauCeti.WeierstrassCurve.modularFunctions_eq_range_aeval_j`), and
@@ -91,7 +91,8 @@ private theorem lift_comp_ellipticRightUnit {S : Type v} [CommRing S] (W : Weier
     (lift (W.specializeElliptic, C)).comp ellipticRightUnit = (C • W).specializeElliptic := by
   have h : (universalChange EllipticRing • ellipticCurve.map (algebraMap _ _)).map
       (lift (W.specializeElliptic, C)) = C • W := by
-    rw [← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap, map_specializeElliptic]
+    rw [← map_variableChange, map_lift, WeierstrassCurve.map_map, lift_comp_algebraMap,
+      map_specializeElliptic]
   rw [ellipticRightUnit, ← specializeElliptic_map]
   congr 1
 
@@ -244,7 +245,7 @@ private theorem exists_aeval_j_pow_mul_eq {x : R ⊗[ℤ] EllipticRing}
     refine IsFractionRing.injective _ (FractionRing (R ⊗[ℤ] EllipticRing))
       ((algebraMap _ K).injective ?_)
     rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-    exact hab
+    simpa only [φ, IsScalarTower.toAlgHom_apply] using hab
   let W := (ellipticCurveOver R).map (φ : _ →+* K)
   have hW (y) : W.evalElliptic R y = φ y := by rw [evalElliptic_map_ellipticCurveOver]
   have hj (f : R[X]) : aeval W.j f = φ (aeval (ellipticCurveOver R).j f) := by

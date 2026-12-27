@@ -30,8 +30,8 @@ moduli schemes does not commute with arbitrary base change.
 A *natural function* on elliptic curves assigns to every elliptic curve `E/S` over an `R`-scheme `S`
 a function on `S`, compatibly with base change. Its value at the universal Weierstrass equation over
 `R`-algebras is invariant under changes of variables, so it is a polynomial `p(j)` by
-`TauCeti.WeierstrassCurve.modularFunctions_eq_range_aeval_j`. Every elliptic curve is Zariski locally given
-by a Weierstrass equation, so the natural function is `p(j)` on all elliptic curves
+`TauCeti.WeierstrassCurve.modularFunctions_eq_range_aeval_j`. Every elliptic curve is Zariski
+locally given by a Weierstrass equation, so the natural function is `p(j)` on all elliptic curves
 (`EllObj.existsUnique_toJLine_appTop_eq`).
 
 There is a coarse moduli scheme `M` for the trivial moduli problem, affine over `R`
@@ -239,9 +239,11 @@ theorem EllObj.invariant_eq_of_j_eq {B S T : Scheme.{u}} (t : ∀ X : EllObj B, 
     ht ((map p).map f)
   have h (E : EllipticCurveGeom S) : pullback.fst s p ≫ t ⟨S, s, E⟩ =
       (E.baseChange (pullback.fst s p)).toJLine (pullback.snd s p) ≫ k :=
+    -- `map p` sends `(E/S')` over `s'` to `(E/S')` over `s' ≫ p`, by definition
     (comp_invariant_baseChange t ht E _ pullback.condition).trans (hk ⟨_, pullback.snd s p, _⟩).symm
   have hj' : (E.baseChange (pullback.fst s p)).j = (F.baseChange (pullback.fst s p)).j := by
     simp [hj]
+  -- the `i`-th map of the cover `B.affineCover.pullback₁ s` is `pullback.fst s p`, by definition
   exact (h E).trans ((congrArg (· ≫ k)
     ((EllipticCurveGeom.toJLine_eq_iff _ _ _).mpr hj')).trans (h F).symm)
 
@@ -281,7 +283,7 @@ theorem ModuliProblem.exists_coarseModuliData_gamma_one :
     ∃ (M : CoarseModuliData (gamma (Spec (.of (ULift.{u} ℤ))) 1))
       (e : M.M ≅ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ)))),
       ∀ X α, M.classify X α ≫ e.hom = X.curve.jMap :=
-  ⟨.jLine _, EllipticCurveGeom.jLineIntIso, fun X _ ↦ X.curve.toJLine_comp_jLineIntIso_hom _⟩
+  ⟨.jLine _, AffineSpace.affineLineIntIso, fun X _ ↦ X.curve.toJLine_comp_affineLineIntIso_hom _⟩
 
 /-- **The coarse `j`-line over any ring** (Katz–Mazur 8.2.1): the coarse moduli scheme of `[Γ(1)]`
 over `Ell/R` is the product `Spec ℤ[j] × Spec R`, that is, the affine line over `R`, and the
@@ -291,7 +293,7 @@ theorem ModuliProblem.exists_coarseModuliData_gamma_one_of_ring (R : CommRingCat
     ∃ (M : CoarseModuliData (gamma (Spec R) 1))
       (e : M.M ≅ Spec (.of (MvPolynomial PUnit.{u + 1} (ULift.{u} ℤ))) ⨯ Spec R),
       ∀ X α, M.classify X α ≫ e.hom = prod.lift X.curve.jMap X.structureMap :=
-  ⟨.jLine (R := R) _, EllipticCurveGeom.jLineIsoProd R,
-    fun X _ ↦ X.curve.toJLine_comp_jLineIsoProd_hom R _⟩
+  ⟨.jLine (R := R) _, AffineSpace.affineLineIsoProd R,
+    fun X _ ↦ X.curve.toJLine_comp_affineLineIsoProd_hom R _⟩
 
 end TauCeti.AlgebraicGeometry
