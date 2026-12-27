@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -15,6 +17,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.MeasureTheory.Function.L2Space.BilinForm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Intrinsic Lᵖ norms of polynomials on simplices
@@ -27,6 +30,11 @@ also bounds squared polynomial values by the integral of the square. The intrins
 `polynomialL2` pairing integrates products on cells and lower-dimensional faces alike.
 For a function `f` integrable on the simplex, `polynomialMoment` is the linear functional
 `q ↦ ∫ f q` of its polynomial moments.
+
+The flux `B ∇r` of a polynomial `r` under a constant matrix `B` has components in every Lᵖ
+(`Affine.Simplex.memLp_euclideanHausdorffMeasure_inner_toEuclideanCLM_gradient`), and its squared
+`L²` norm is bounded by that of `∇r`
+(`Affine.Simplex.setIntegral_norm_toEuclideanCLM_gradient_sq_le`).
 -/
 
 public section
@@ -78,6 +86,38 @@ theorem memLp_euclideanHausdorffMeasure_polynomialEvalₗ (r : MvPolynomial ι �
     MemLp (polynomialEvalₗ ι r) p (μHE[n].restrict K.closedInterior) :=
   K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
     ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ r).2 le_rfl) p
+
+/-- A component `⟪B ∇r, e⟫` of the flux of a polynomial under a constant matrix belongs to every Lᵖ
+for the intrinsic measure on the simplex. -/
+theorem memLp_euclideanHausdorffMeasure_inner_toEuclideanCLM_gradient [DecidableEq ι]
+    (r : MvPolynomial ι ℝ) (B : Matrix ι ι ℝ) (e : EuclideanSpace ℝ ι) (p : ℝ≥0∞) :
+    MemLp (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ ι r) x), e⟫_ℝ) p
+      (μHE[n].restrict K.closedInterior) :=
+  K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
+    (inner_toEuclideanCLM_gradient_mem_polynomialsDegLE le_rfl B e) p
+
+section Flux
+
+variable {μ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasureOnCompacts μ]
+
+/-- The squared norm of the gradient of a polynomial is integrable on a closed simplex. -/
+theorem integrableOn_norm_gradient_polynomialEvalₗ_sq (r : MvPolynomial ι ℝ) :
+    IntegrableOn (fun x ↦ ‖∇ (polynomialEvalₗ ι r) x‖ ^ 2) K.closedInterior μ :=
+  (((r.contDiff_polynomialEvalₗ (n := 1)).continuous_gradient one_ne_zero).norm.pow
+    2).continuousOn.integrableOn_compact K.isCompact_closedInterior
+
+/-- The squared `L²` norm of the flux `B ∇r` of a polynomial on a closed simplex is at most `Λ²`
+times that of `∇r`, if `‖B‖ ≤ Λ`. -/
+theorem setIntegral_norm_toEuclideanCLM_gradient_sq_le [DecidableEq ι] {B : Matrix ι ι ℝ}
+    {Lam : ℝ} (hB : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B‖ ≤ Lam) (r : MvPolynomial ι ℝ) :
+    ∫ x in K.closedInterior,
+        ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ ι r) x)‖ ^ 2 ∂μ ≤
+      Lam ^ 2 * ∫ x in K.closedInterior, ‖∇ (polynomialEvalₗ ι r) x‖ ^ 2 ∂μ := by
+  refine ((Matrix.toEuclideanCLM (𝕜 := ℝ) B).integral_norm_apply_sq_le
+    (K.integrableOn_norm_gradient_polynomialEvalₗ_sq r)).trans ?_
+  gcongr
+
+end Flux
 
 /-- Products of polynomial traces are integrable for the intrinsic measure. -/
 theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :

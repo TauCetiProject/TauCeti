@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 public import Mathlib.Data.Set.Card
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 /-!
 # Vertex sets and faces of simplices
@@ -18,8 +19,12 @@ vertices of an `n`-simplex are the vertices of a facet; in particular, if all ve
 of one simplex are vertices of a simplex of the same dimension, they are the vertices of a facet
 of the latter. These facts permit identification of common faces
 of simplices even when their vertices have different orderings. The convex hull of all but one
-vertex is the closed interior of the opposite face, and the centroid of a positive-dimensional
-simplex lies in its interior.
+vertex is the closed interior of the opposite face. The centroid of a simplex lies in the closed
+simplex, and in its interior if the dimension is positive.
+
+A closed simplex lies in another one iff its vertices do
+(`Affine.Simplex.closedInterior_subset_iff_forall_points_mem`), and nested simplices of the same
+dimension are parallel (`Affine.Simplex.vectorSpan_range_points_eq_of_closedInterior_subset`).
 -/
 
 public section
@@ -81,6 +86,61 @@ theorem centroid_mem_interior {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜]
   rw [Finset.centroidWeights_apply, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
   have h1 : (1 : 𝕜) < (n : 𝕜) + 1 := lt_add_of_pos_left 1 (Nat.cast_pos.mpr (NeZero.pos n))
   exact ⟨inv_pos.mpr (zero_lt_one.trans h1), inv_lt_one_of_one_lt₀ h1⟩
+
+/-- The centroid of a simplex lies in the closed simplex. -/
+theorem centroid_mem_closedInterior {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P] {n : ℕ}
+    (s : Simplex 𝕜 P n) : s.centroid ∈ s.closedInterior := by
+  rw [centroid_eq_affineCombination, affineCombination_mem_closedInterior_iff
+    (Finset.sum_centroidWeights_eq_one_of_card_eq_add_one 𝕜 Finset.univ (Finset.card_fin (n + 1)))]
+  intro i
+  rw [Finset.centroidWeights_apply, Finset.card_univ, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
+  exact ⟨by positivity, inv_le_one_of_one_le₀ (le_add_of_nonneg_left n.cast_nonneg)⟩
+
+/-- The centroid of a facet of a simplex lies in the closed facet. -/
+theorem faceOppositeCentroid_mem_closedInterior_faceOpposite {𝕜 V P : Type*} [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P] {n : ℕ}
+    [NeZero n] (s : Simplex 𝕜 P n) (i : Fin (n + 1)) :
+    s.faceOppositeCentroid i ∈ (s.faceOpposite i).closedInterior :=
+  (s.faceOpposite i).centroid_mem_closedInterior
+
+/-- A closed simplex lies in a second one iff its vertices do. -/
+theorem closedInterior_subset_iff_forall_points_mem {k V P : Type*} [Ring k] [PartialOrder k]
+    [IsOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {m n : ℕ}
+    {s : Simplex k P m} {t : Simplex k P n} :
+    s.closedInterior ⊆ t.closedInterior ↔ ∀ i, s.points i ∈ t.closedInterior := by
+  refine ⟨fun h i ↦ h (s.point_mem_closedInterior i), fun h x hx ↦ ?_⟩
+  choose W hW1 hW hWs using h
+  obtain ⟨w, hw1, hw, rfl⟩ := hx
+  -- The weights of `x` with respect to `t` are the averages of those of the vertices of `s`.
+  have hsum : ∑ j, ∑ i, w i * W i j = 1 := by
+    rw [sum_comm]
+    simp only [← mul_sum, hW1, mul_one, hw1]
+  have h0 (j : Fin (n + 1)) : 0 ≤ ∑ i, w i * W i j :=
+    sum_nonneg fun i _ ↦ mul_nonneg (hw i).1 (hW i j).1
+  refine ⟨fun j ↦ ∑ i, w i * W i j, hsum,
+    fun j ↦ ⟨h0 j, (single_le_sum (fun l _ ↦ h0 l) (mem_univ j)).trans_eq hsum⟩, ?_⟩
+  rw [univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hsum (t.points 0),
+    univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _ hw1 (t.points 0)]
+  congr 1
+  simp only [weightedVSubOfPoint_apply, sum_smul, mul_smul]
+  rw [sum_comm]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← smul_sum, ← hWs i, univ.affineCombination_eq_weightedVSubOfPoint_vadd_of_sum_eq_one _ _
+    (hW1 i) (t.points 0), vadd_vsub, weightedVSubOfPoint_apply]
+
+/-- Nested simplices of the same dimension are parallel: their vertices span the same direction. -/
+theorem vectorSpan_range_points_eq_of_closedInterior_subset {𝕜 V P : Type*} [DivisionRing 𝕜]
+    [PartialOrder 𝕜] [ZeroLEOneClass 𝕜] [AddCommGroup V] [Module 𝕜 V] [AddTorsor V P] {n : ℕ}
+    {s t : Simplex 𝕜 P n} (h : s.closedInterior ⊆ t.closedInterior) :
+    vectorSpan 𝕜 (Set.range s.points) = vectorSpan 𝕜 (Set.range t.points) := by
+  have := finite_vectorSpan_of_finite 𝕜 (Set.finite_range t.points)
+  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
+  · rw [← direction_affineSpan, ← direction_affineSpan]
+    exact AffineSubspace.direction_le (affineSpan_le.2 (Set.range_subset_iff.2 fun j ↦
+      closedInterior_subset_affineSpan (h (s.point_mem_closedInterior j))))
+  · rw [s.independent.finrank_vectorSpan (Fintype.card_fin _),
+      t.independent.finrank_vectorSpan (Fintype.card_fin _)]
 
 /-- The vertex of a simplex opposite a facet is determined by the vertex set of that facet. -/
 theorem range_faceOpposite_points_injective {k V P : Type*} [Ring k] [Nontrivial k]

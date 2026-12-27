@@ -55,7 +55,9 @@ and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 `Affine.Simplex.inv_abs_det_cellJacobian_le`). The values of a linear map on spanning edges of the
 cell then control `h_K` times its norm
 (`Affine.Simplex.exists_sq_cellDiam_mul_sq_opNorm_le_mul_sum_sq`). This is how local estimates
-on the reference simplex become estimates on a cell with explicit powers of `h_K`.
+on the reference simplex become estimates on a cell with explicit powers of `h_K`. Without shape
+regularity, `|K| ^ (1 / n)` is at most a constant times `h_K`
+(`Affine.Simplex.exists_rpow_volume_le_mul_cellDiam`).
 
 ## References
 
@@ -510,5 +512,24 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
     (fun z ↦ v (z + K.points 0)) x i
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
+
+/-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, is bounded by a constant
+depending only on `n` times its diameter. -/
+theorem exists_rpow_volume_le_mul_cellDiam (n : ℕ) [NeZero n] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
+      volume.real K.closedInterior ^ (n : ℝ)⁻¹ ≤ C * K.cellDiam := by
+  refine ⟨volume.real (fullSimplex n) ^ (n : ℝ)⁻¹ * n, by positivity, fun K ↦ ?_⟩
+  have hvol := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
+  simp only [setIntegral_const, smul_eq_mul, mul_one] at hvol
+  have hd := K.cellDiam_nonneg
+  calc volume.real K.closedInterior ^ (n : ℝ)⁻¹
+      ≤ ((n * K.cellDiam) ^ n * volume.real (fullSimplex n)) ^ (n : ℝ)⁻¹ := by
+        rw [hvol]
+        gcongr
+        exact K.abs_det_cellJacobian_le
+    _ = _ := by
+        rw [Real.mul_rpow (by positivity) measureReal_nonneg,
+          Real.pow_rpow_inv_natCast (by positivity) (NeZero.ne n)]
+        ring
 
 end Affine.Simplex

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -152,7 +153,8 @@ for set and probability integrals.
 * `nonpos_nonneg_of_mem_Icc_of_integral_eq_zero`: a mean zero random variable with values in
   `[a, b]` has `a ≤ 0 ≤ b`.
 * `setIntegral_norm_add_sq_le` integrates the pointwise bound
-  `‖g + h‖² ≤ 2 ‖g‖² + 2 ‖h‖²` over a set.
+  `‖g + h‖² ≤ 2 ‖g‖² + 2 ‖h‖²` over a set, and `integral_norm_add_sq_le` integrates its form
+  `‖u + v‖² ≤ (1 + δ) ‖u‖² + (1 + δ⁻¹) ‖v‖²` with a parameter `δ > 0`.
 * `setIntegral_norm_sub_sq_le_add_of_le` transfers a square-mean decay estimate from `K` on a
   pair of sets `s ⊆ S` to any `f` close to `K` in square mean on `S`.
 * `measureReal_inter_lt_le_setIntegral_max_sub_sq_div` is Chebyshev's inequality for truncations:
@@ -781,6 +783,33 @@ theorem setIntegral_norm_add_sq_le {X F : Type*} [MeasurableSpace X] {μ : Measu
     ((hg.const_mul 2).add (hh.const_mul 2)) (ae_of_all _ fun x => ?_)
   have := (pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (g x) (h x)) 2).trans add_sq_le
   simpa only [Pi.add_apply, mul_add] using this
+
+/-- **Young's inequality for the squared `L²` norm of a sum**:
+`∫ ‖u + v‖² ≤ (1 + δ) ∫ ‖u‖² + (1 + δ⁻¹) ∫ ‖v‖²` for `v ∈ L²` and `δ > 0`. If `u` is not square
+integrable, both integrals containing it are zero. -/
+theorem integral_norm_add_sq_le {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup F] {u v : X → F} (hu : AEStronglyMeasurable u μ) (hv : MemLp v 2 μ) {δ : ℝ}
+    (hδ : 0 < δ) :
+    ∫ x, ‖u x + v x‖ ^ 2 ∂μ ≤ (1 + δ) * (∫ x, ‖u x‖ ^ 2 ∂μ) + (1 + δ⁻¹) * ∫ x, ‖v x‖ ^ 2 ∂μ := by
+  by_cases hu2 : MemLp u 2 μ
+  swap
+  · rw [integral_undef (f := fun x ↦ ‖u x + v x‖ ^ 2) fun h ↦ hu2 ?_]
+    · positivity
+    · simpa using ((memLp_two_iff_integrable_sq_norm (hu.add hv.aestronglyMeasurable)).2 h).sub hv
+  have hu' := (memLp_two_iff_integrable_sq_norm hu).1 hu2
+  have hv' := (memLp_two_iff_integrable_sq_norm hv.aestronglyMeasurable).1 hv
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hu'.const_mul _) (hv'.const_mul _)]
+  refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sq_nonneg _)
+    ((hu'.const_mul _).add (hv'.const_mul _)) (ae_of_all _ fun x ↦ ?_)
+  have h : 0 ≤ (δ * ‖u x‖ - ‖v x‖) ^ 2 * δ⁻¹ := by positivity
+  have h' : (δ * ‖u x‖ - ‖v x‖) ^ 2 * δ⁻¹ =
+      δ * ‖u x‖ ^ 2 - 2 * (‖u x‖ * ‖v x‖) + δ⁻¹ * ‖v x‖ ^ 2 := by
+    field_simp
+    ring
+  have := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (u x) (v x)) 2
+  dsimp only
+  linarith [add_sq ‖u x‖ ‖v x‖]
 
 /-- **Transferring a square-mean decay estimate.** Let `s ⊆ S`, and suppose that `K` satisfies the
 decay estimate `∫_s ‖K - k‖² ≤ D q ∫_S ‖K - c‖²` with `0 ≤ D` and `0 ≤ q ≤ 1`, and that the

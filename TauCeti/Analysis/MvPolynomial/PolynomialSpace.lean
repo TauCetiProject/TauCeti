@@ -16,6 +16,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
 /-!
@@ -65,7 +66,8 @@ The file also develops the foundational calculus of these polynomial functions o
   `TauCeti.eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen`).
 * Coordinate and directional Fréchet derivatives and gradients of `polynomialEvalₗ ι p` agree with
   the evaluated formal partial derivatives (`MvPolynomial.fderiv_polynomialEvalₗ_single`,
-  `MvPolynomial.fderiv_polynomialEvalₗ_apply`, `MvPolynomial.gradient_polynomialEvalₗ`);
+  `MvPolynomial.fderiv_polynomialEvalₗ_apply`, `MvPolynomial.gradient_polynomialEvalₗ`), and the
+  gradient is subtractive in the polynomial (`MvPolynomial.gradient_polynomialEvalₗ_sub`);
   directional differentiation lowers the degree bound by at most one
   (`TauCeti.fderiv_apply_mem_polynomialsDegLE`), and every iterated Fréchet derivative of order
   strictly exceeding `m` vanishes identically
@@ -549,6 +551,15 @@ theorem _root_.MvPolynomial.gradient_polynomialEvalₗ {ι : Type*} [Fintype ι]
   apply (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).injective
   ext v
   simp [p.fderiv_polynomialEvalₗ_apply, EuclideanSpace.inner_single_left, mul_comm]
+
+/-- The gradient of the difference of two polynomials is the difference of their gradients. -/
+theorem _root_.MvPolynomial.gradient_polynomialEvalₗ_sub {ι : Type*} [Fintype ι]
+    (p q : MvPolynomial ι ℝ) (x : EuclideanSpace ℝ ι) :
+    ∇ (polynomialEvalₗ ι (p - q)) x =
+      ∇ (polynomialEvalₗ ι p) x - ∇ (polynomialEvalₗ ι q) x := by
+  rw [map_sub]
+  exact gradient_sub ((p.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero x)
+    ((q.contDiff_polynomialEvalₗ (n := 1)).differentiable one_ne_zero x)
 
 /-- Differentiating a polynomial function of degree at most `m` in a fixed direction produces a
 polynomial function of degree at most `m - 1`. -/

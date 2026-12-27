@@ -9,10 +9,6 @@ public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Green
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
-import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 
 /-!
@@ -100,17 +96,8 @@ theorem energyFormH1_zero_zero_eq_sub_of_ae_eq_polynomialEvalₗ
         W1p.gradient v x⟫ := by
     rw [M.energyFormH1_zero_zero_eq_sum_setIntegral hAD]
     refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-    have hval : W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) uh) =ᵐ[
-        volume.restrict ((M.cell i).cellOpen : Set _)] polynomialEvalₗ (Fin (n + 1)) (q i) := by
-      refine (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) uh).trans ?_
-      rw [Affine.Simplex.coe_cellOpen,
-        ← (M.cell i).convex_closedInterior.restrict_eq_restrict_interior]
-      exact huh i
-    have hgrad := (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) uh).symm.trans
-      (W1p.gradient_ae_eq_of_contDiffOn _ ((q i).contDiff_polynomialEvalₗ.contDiffOn) hval)
-    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← Affine.Simplex.coe_cellOpen]
-    filter_upwards [hgrad] with x hx
+    filter_upwards [M.gradient_ae_eq_of_value_ae_eq i (q i).contDiff_polynomialEvalₗ.contDiffOn
+      (huh i)] with x hx
     rw [hx]
   rw [hG, hgreen]
   ring

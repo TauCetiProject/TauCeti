@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
@@ -54,7 +55,9 @@ gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estima
 `m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
 (`TauCeti.exists_abs_apply_le_mul_lpNorm`), and with `l = 1`, `m = 0` and `p = q = 2` it bounds
 the squared `L²` norm of the first derivative by `h_K⁻²` times that of the polynomial
-(`TauCeti.exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le`).
+(`TauCeti.exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le`). Applied to the components of a
+polynomial flux `B ∇r`, this bounds `h_K² ‖div (B ∇r)‖²` by the energy `‖∇r‖²`
+(`TauCeti.exists_sq_cellDiam_mul_setIntegral_polyDivergence_sq_le`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -81,7 +84,7 @@ bound the face terms of nonconforming and discontinuous Galerkin methods.
 public section
 
 open Metric Set MeasureTheory Affine
-open scoped ENNReal NNReal
+open scoped ENNReal Gradient Matrix NNReal
 
 namespace TauCeti
 
@@ -406,5 +409,60 @@ theorem exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le {d : ℕ} [NeZero d
   simp only [Real.rpow_two, norm_iteratedFDeriv_one, Real.norm_eq_abs, sq_abs] at hsq
   refine (mul_le_mul_of_nonneg_left hsq (sq_nonneg _)).trans_eq ?_
   field_simp
+
+/-- **Inverse estimate for the divergence of a polynomial flux.** For every degree bound `k` and all
+real `σ`, `Λ` there is `c ≥ 0` such that `h_K² ‖div (B ∇r)‖²_{L²(K)} ≤ c ‖∇r‖²_{L²(K)}` for every
+`d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`, every constant matrix `B` with `‖B‖ ≤ Λ` and every
+polynomial `r` of degree at most `k`. -/
+theorem exists_sq_cellDiam_mul_setIntegral_polyDivergence_sq_le (d : ℕ) [NeZero d] (k : ℕ)
+    (σ Lam : ℝ) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ (B : Matrix (Fin d) (Fin d) ℝ),
+        ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B‖ ≤ Lam →
+        ∀ r : MvPolynomial (Fin d) ℝ, r.totalDegree ≤ k →
+          K.cellDiam ^ 2 * (∫ x in K.closedInterior, polynomialEvalₗ (Fin d)
+            (polyDivergence (B.map MvPolynomial.C *ᵥ polyGradient r)) x ^ 2) ≤
+          c * ∫ x in K.closedInterior, ‖∇ (polynomialEvalₗ (Fin d) r) x‖ ^ 2 := by
+  obtain ⟨c, _, hinv⟩ := exists_sq_cellDiam_mul_setIntegral_norm_fderiv_sq_le (d := d) (k - 1) σ
+  refine ⟨d * c ^ 2 * Lam ^ 2, by positivity, fun K hK B hB r hr ↦ ?_⟩
+  set w : Fin d → EuclideanSpace ℝ (Fin d) → ℝ :=
+    fun l ↦ polynomialEvalₗ (Fin d) ((B.map MvPolynomial.C *ᵥ polyGradient r) l)
+  have hw (x : EuclideanSpace ℝ (Fin d)) :
+      Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ (Fin d) r) x) =
+        WithLp.toLp 2 fun l ↦ w l x := congrFun (r.toEuclideanCLM_gradient_polynomialEvalₗ B) x
+  have hwmem (l : Fin d) : w l ∈ polynomialsDegLE (Fin d) (k - 1) := by
+    convert inner_toEuclideanCLM_gradient_mem_polynomialsDegLE hr B (EuclideanSpace.single l 1)
+      using 2 with x
+    rw [hw, EuclideanSpace.inner_single_right]
+    simp
+  have hint {g : EuclideanSpace ℝ (Fin d) → ℝ} (hg : Continuous g) :
+      IntegrableOn g K.closedInterior :=
+    hg.continuousOn.integrableOn_compact K.isCompact_closedInterior
+  have hwi (l : Fin d) : IntegrableOn (fun x ↦ w l x ^ 2) K.closedInterior :=
+    hint ((MvPolynomial.contDiff_polynomialEvalₗ (n := 0) _).continuous.pow 2)
+  have hdi (l : Fin d) : IntegrableOn (fun x ↦ ‖fderiv ℝ (w l) x‖ ^ 2) K.closedInterior :=
+    hint (((MvPolynomial.contDiff_polynomialEvalₗ (n := 1) _).continuous_fderiv
+      one_ne_zero).norm.pow 2)
+  have hflux : ∑ l, ∫ x in K.closedInterior, w l x ^ 2 ≤
+      Lam ^ 2 * ∫ x in K.closedInterior, ‖∇ (polynomialEvalₗ (Fin d) r) x‖ ^ 2 := by
+    rw [← integral_finsetSum _ fun l _ ↦ hwi l]
+    refine Eq.trans_le ?_ (K.setIntegral_norm_toEuclideanCLM_gradient_sq_le hB r)
+    simp only [hw, EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
+  calc _ ≤ K.cellDiam ^ 2 *
+        ∫ x in K.closedInterior, d * ∑ l, ‖fderiv ℝ (w l) x‖ ^ 2 := by
+        refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
+        refine setIntegral_mono
+          (hint ((MvPolynomial.contDiff_polynomialEvalₗ (n := 0) _).continuous.pow 2))
+          ((integrable_finsetSum _ fun l _ ↦ hdi l).const_mul _) fun x ↦ ?_
+        simpa only [Fintype.card_fin] using sq_polynomialEvalₗ_polyDivergence_le _ x
+    _ = d * ∑ l, K.cellDiam ^ 2 * ∫ x in K.closedInterior, ‖fderiv ℝ (w l) x‖ ^ 2 := by
+        rw [integral_const_mul, integral_finsetSum _ fun l _ ↦ hdi l, ← Finset.mul_sum]
+        ring
+    _ ≤ d * ∑ l, c ^ 2 * ∫ x in K.closedInterior, w l x ^ 2 := by
+        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ ↦ hinv K hK _ (hwmem l))
+          d.cast_nonneg
+    _ ≤ _ := by
+        rw [← Finset.mul_sum, ← mul_assoc, mul_assoc (d * c ^ 2)]
+        gcongr
 
 end TauCeti

@@ -28,8 +28,9 @@ passing to the partner is an involution
 quantity attached to an interior facet and its partner may exchange the two
 (`TauCeti.SimplicialMesh.sum_elim_neighborFacet_comm`): every interior facet is seen once from
 each of its two cells. This is the bookkeeping behind the jumps and averages across facets of
-nonconforming and discontinuous Galerkin methods, and behind the continuity of normal components
-across facets that characterizes the global Raviart–Thomas space.
+nonconforming and discontinuous Galerkin methods, behind the bound of facet terms by the data of
+the two adjacent cells (`TauCeti.SimplicialMesh.sum_elim_neighborFacet_add_le`), and behind the
+continuity of normal components across facets that characterizes the global Raviart–Thomas space.
 
 From any cell, a finite chain of neighbours leads to a boundary facet
 (`TauCeti.SimplicialMesh.exists_reflTransGen_neighbor_isBoundaryFacet`). This allows a boundary
@@ -232,6 +233,20 @@ theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStric
   | some q =>
     simp only [Option.elim_some]
     exact div_le_div_of_nonneg_left (add_nonneg (hT p) (hT q)) (by norm_num) (by norm_num)
+
+/-- For nonnegative data on the cells of a mesh in `ℝᵈ`, summing the data of the two cells of every
+interior facet over all oriented facets counts each cell at most `2 (d + 1)` times. -/
+theorem sum_elim_neighborFacet_add_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {E : Fin M.numCells → K} (hE : ∀ i, 0 ≤ E i) :
+    ∑ i, ∑ a, (M.neighborFacet i a).elim 0 (fun p ↦ E i + E p.1) ≤ 2 * (d + 1) * ∑ i, E i := by
+  have h := M.sum_elim_neighborFacet_mean fun p ↦ 2 * E p.1
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
+  calc _ ≤ ∑ i, ∑ a, (M.neighborFacet i a).elim (2 * E i) (fun p ↦ (2 * E i + 2 * E p.1) / 2) := by
+        refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
+        cases M.neighborFacet i a with
+        | none => exact mul_nonneg zero_le_two (hE i)
+        | some p => exact (by simp only [Option.elim_some]; ring : _ = _).le
+    _ = _ := h.trans (by simp [Finset.mul_sum, mul_left_comm, mul_assoc])
 
 section
 

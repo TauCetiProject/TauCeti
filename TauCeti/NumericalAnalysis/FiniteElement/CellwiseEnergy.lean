@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
@@ -12,6 +13,7 @@ import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -25,6 +27,12 @@ for the value and the weak gradient of a function in `W^{1,2}`
 (`TauCeti.SimplicialMesh.norm_value_sq_eq_sum`, `TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum`).
 In dimension zero a mesh may repeat a cell, and the first two identities fail. The identity for the
 gradient holds in every dimension, because in dimension zero all gradients are zero.
+
+If a Sobolev function agrees on a closed cell with a function that is `C¹` on the open cell, its
+weak gradient there is the classical one
+(`TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`). So the squared `L²` norm of the weak
+gradient of a piecewise polynomial is its broken energy
+(`TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum_of_ae_eq_polynomialEvalₗ`).
 
 As a consequence, the energy of a sum of functions `u_j`, of which at most `N` have a nonzero
 gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`
@@ -45,7 +53,7 @@ in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
 public section
 
 open Set MeasureTheory
-open scoped RealInnerProductSpace Matrix
+open scoped ENNReal Gradient RealInnerProductSpace Matrix
 open TauCeti.PDE
 
 namespace TauCeti
@@ -90,6 +98,35 @@ theorem norm_gradient_sq_eq_sum (u : W1p volume M.domainOpens 2) :
     simp [h0]
   · exact M.norm_sq_eq_sum_of_ae_eq _ _
       fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) u
+
+/-- If a function in `W^{1,p}` of the open mesh domain agrees almost everywhere on a closed cell
+with a function `g` that is `C¹` on the open cell, then its weak gradient on the cell is `∇g`. -/
+theorem gradient_ae_eq_of_value_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] (i : Fin M.numCells)
+    {u : W1p volume M.domainOpens p} {g : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hg : ContDiffOn ℝ 1 g (M.cell i).cellOpen)
+    (hu : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] g) :
+    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ g := by
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen] at hu ⊢
+  have hle := M.cellOpen_le_domainOpens i
+  exact (W1p.gradient_restrictL_ae hle u).symm.trans
+    (W1p.gradient_ae_eq_of_contDiffOn _ hg ((W1p.value_restrictL_ae hle u).trans hu))
+
+/-- If a function in `W^{1,2}` of the open mesh domain is the polynomial `r i` on each closed cell,
+then the squared `L²` norm of its weak gradient is the broken energy of the family `r`. -/
+theorem norm_gradient_sq_eq_sum_of_ae_eq_polynomialEvalₗ {u : W1p volume M.domainOpens 2}
+    {r : Fin M.numCells → MvPolynomial (Fin d) ℝ}
+    (hu : ∀ i, W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior]
+      polynomialEvalₗ (Fin d) (r i)) :
+    ‖W1p.gradient u‖ ^ 2 =
+      ∑ i, ∫ x in (M.cell i).closedInterior, ‖∇ (polynomialEvalₗ (Fin d) (r i)) x‖ ^ 2 := by
+  rw [M.norm_gradient_sq_eq_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := M.gradient_ae_eq_of_value_ae_eq i (r i).contDiff_polynomialEvalₗ.contDiffOn (hu i)
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen] at h ⊢
+  exact Lp.norm_sq_eq_integral_of_ae_eq
+    ((W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) u).trans h)
 
 /-- **Energy of a sum of locally supported functions.** Let `u_j ∈ W^{1,2}` of the open mesh
 domain have zero weak gradient on the cells outside `S j`, where every cell belongs to at most `N`

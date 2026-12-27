@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-import Mathlib.Geometry.Euclidean.Volume.Basic
-import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Geometry.Euclidean.Volume.Simplex
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Refinements of simplicial meshes
@@ -116,6 +116,13 @@ theorem parent_surjective (h : M.IsRefinement M') : Function.Surjective h.parent
 theorem parent_refl (i : Fin M.numCells) : (IsRefinement.refl M).parent i = i :=
   (parent_eq_iff _).2 subset_rfl
 
+/-- The parent under a composite refinement is the parent of the parent. This is not a `simp` lemma:
+by proof irrelevance the left-hand side matches every refinement of `M` by `M''`. -/
+theorem parent_trans (h : M.IsRefinement M') (h' : M'.IsRefinement M'') (l : Fin M''.numCells) :
+    (h.trans h').parent l = h.parent (h'.parent l) :=
+  (parent_eq_iff _).2
+    ((h'.closedInterior_subset_parent l).trans (h.closedInterior_subset_parent _))
+
 /-- Every point of a cell of the original mesh lies in one of its subcells. -/
 theorem exists_parent_eq_and_mem_closedInterior (h : M.IsRefinement M') {i : Fin M.numCells}
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).closedInterior) :
@@ -142,37 +149,16 @@ theorem sum_setIntegral_closedInterior (h : M.IsRefinement M') {F : Type*} [Norm
     ∑ j with h.parent j = i, ∫ x in (M'.cell j).closedInterior, f x =
       ∫ x in (M.cell i).closedInterior, f x := by
   -- The subcells cover the cell and overlap only in null sets.
-  have hsub : ⋃ j : {j // h.parent j = i}, (M'.cell j).closedInterior ⊆
-      (M.cell i).closedInterior := iUnion_subset fun j ↦ h.parent_eq_iff.1 j.property
-  have hcov : (M.cell i).closedInterior ⊆
-      ⋃ j : {j // h.parent j = i}, (M'.cell j).closedInterior := fun x hx ↦
-    let ⟨j, hj, hxj⟩ := h.exists_parent_eq_and_mem_closedInterior hx
-    mem_iUnion.2 ⟨⟨j, hj⟩, hxj⟩
-  rw [← hsub.antisymm hcov, integral_iUnion_ae
-    (s := fun j : {j // h.parent j = i} ↦ (M'.cell j).closedInterior)
-    (fun j ↦ (M'.cell j).isClosed_closedInterior.measurableSet.nullMeasurableSet)
-    (fun j j' hjj' ↦ M'.pairwise_aedisjoint_closedInterior (Subtype.val_injective.ne hjj'))
-    (hf.mono_set hsub), tsum_fintype,
-    Finset.sum_subtype _ (p := fun j ↦ h.parent j = i) (by simp)]
-
-/-- A closed facet has positive measure. -/
-private theorem euclideanHausdorffMeasure_faceOpposite_ne_zero
-    (K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (a : Fin (d + 1)) :
-    (μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))) (K.faceOpposite a).closedInterior ≠ 0 := by
-  intro h
-  have := (K.faceOpposite a).volume_pos
-  rw [volume_eq_euclideanHausdorffMeasure_real_closedInterior, measureReal_def, h,
-    ENNReal.toReal_zero] at this
-  exact this.false
-
-private theorem faceOppositeCentroid_mem_closedInterior_faceOpposite
-    (M : SimplicialMesh d) (i : Fin M.numCells) (a : Fin (d + 1)) :
-    (M.cell i).faceOppositeCentroid a ∈ ((M.cell i).faceOpposite a).closedInterior := by
-  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) a
-  refine ((M.cell i).mem_closedInterior_faceOpposite_iff_coord (M.affineSpan_cell_eq_top i) a).2
-    ⟨fun j ↦ ?_, by rw [hc, ite_eq_left rfl]⟩
-  rw [hc]
-  split_ifs <;> positivity
+  have hcov : ⋃ j ∈ ({j | h.parent j = i} : Finset _), (M'.cell j).closedInterior =
+      (M.cell i).closedInterior := by
+    refine subset_antisymm (iUnion₂_subset fun j hj ↦ h.parent_eq_iff.1 (by simpa using hj)) ?_
+    intro x hx
+    obtain ⟨j, hj, hxj⟩ := h.exists_parent_eq_and_mem_closedInterior hx
+    exact mem_iUnion₂.2 ⟨j, by simpa using hj, hxj⟩
+  rw [← hcov] at hf ⊢
+  exact (TauCeti.MeasureTheory.integral_biUnion_finset₀ _
+    (fun j _ j' _ hjj' ↦ M'.pairwise_aedisjoint_closedInterior hjj')
+    (fun j _ ↦ (M'.cell j).isClosed_closedInterior.measurableSet.nullMeasurableSet) hf).symm
 
 /-- If a cell `j'` lies across a facet of the cell `j` of a refinement and this facet lies in a
 facet of the parent of `j`, then `j'` has another parent. -/
@@ -184,10 +170,10 @@ private theorem parent_ne_of_neighbor_eq_some (h : M.IsRefinement M') {j j' : Fi
   obtain ⟨⟨j'', b'⟩, hp, rfl⟩ := Option.map_eq_some_iff.1 (M'.neighbor_def j b ▸ hn)
   -- Both cells would have the outward normal of the large facet, but their normals are opposite.
   have h₁ := facetNormal_eq_of_faceOppositeCentroid_mem (h.closedInterior_subset_parent j)
-    (hF (faceOppositeCentroid_mem_closedInterior_faceOpposite M' _ b))
+    (hF ((M'.cell j).faceOppositeCentroid_mem_closedInterior_faceOpposite b))
   have h₂ := facetNormal_eq_of_faceOppositeCentroid_mem (h.parent_eq_iff.1 hj')
     (hF (M'.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hp ▸
-      faceOppositeCentroid_mem_closedInterior_faceOpposite M' _ b'))
+      (M'.cell j'').faceOppositeCentroid_mem_closedInterior_faceOpposite b'))
   rw [M'.facetNormal_eq_neg_of_neighborFacet_eq_some hp, h₁] at h₂
   have hν := (M.cell (h.parent j)).norm_facetNormal a
   have h₃ := congrArg (inner ℝ ((M.cell (h.parent j)).facetNormal a)) h₂
@@ -200,7 +186,7 @@ private theorem map_parent_neighbor_eq (h : M.IsRefinement M') {j : Fin M'.numCe
     {b a : Fin (d + 1)} (hF : ((M'.cell j).faceOpposite b).closedInterior ⊆
       ((M.cell (h.parent j)).faceOpposite a).closedInterior) :
     (M'.neighbor j b).map h.parent = M.neighbor (h.parent j) a := by
-  have hpos := euclideanHausdorffMeasure_faceOpposite_ne_zero (M'.cell j) b
+  have hpos := ((M'.cell j).faceOpposite b).euclideanHausdorffMeasure_closedInterior_pos.ne'
   cases hn : M'.neighbor j b with
   | none =>
     refine ((M.neighbor_eq_none_iff).2 (by_contra fun hb ↦ hpos ?_)).symm
@@ -231,7 +217,7 @@ theorem neighbor_eq_some_or_exists_subset_faceOpposite (h : M.IsRefinement M')
         (M'.cell j).facetNormal b = (M.cell (h.parent j)).facetNormal a ∧
         (M'.neighbor j b).map h.parent = M.neighbor (h.parent j) a := by
   set i := h.parent j
-  have hw := faceOppositeCentroid_mem_closedInterior_faceOpposite M' j b
+  have hw := (M'.cell j).faceOppositeCentroid_mem_closedInterior_faceOpposite b
   set w := (M'.cell j).faceOppositeCentroid b
   have hwi := h.closedInterior_subset_parent j
     ((M'.cell j).closedInterior_faceOpposite_subset_closedInterior b hw)
@@ -247,13 +233,8 @@ theorem neighbor_eq_some_or_exists_subset_faceOpposite (h : M.IsRefinement M')
       exact ⟨j', rfl, h.parent_eq_of_mem_interior hint
         (((M'.neighbor_eq_some_iff_closedInterior_subset).1 hn).2 hw)⟩
   · right
-    have hi := M.affineSpan_cell_eq_top i
-    have hnn := ((M.cell i).mem_closedInterior_iff_coord_nonneg hi).1 hwi
-    rw [(M.cell i).interior_closedInterior hi, (M.cell i).mem_interior_iff_coord_pos hi] at hint
-    push Not at hint
-    obtain ⟨a, ha⟩ := hint
-    have hwa := ((M.cell i).mem_closedInterior_faceOpposite_iff_coord hi a).2
-      ⟨hnn, ha.antisymm (hnn a)⟩
+    rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hint
+    obtain ⟨a, hwa⟩ := mem_iUnion.1 ((M.cell i).closedInterior_sdiff_interior.subset ⟨hwi, hint⟩)
     have hF := closedInterior_faceOpposite_subset_of_faceOppositeCentroid_mem
       (h.closedInterior_subset_parent j) hwa
     exact ⟨a, hF, facetNormal_eq_of_faceOppositeCentroid_mem
@@ -342,10 +323,13 @@ theorem sum_setIntegral_faceOpposite (h : M.IsRefinement M') {F : Type*} [Normed
           ((M.cell i).faceOpposite a).closedInterior,
       ∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior, g x ∂μHE[d - 1] =
         ∫ x in ((M.cell i).faceOpposite a).closedInterior, g x ∂μHE[d - 1] := by
-  let S := {p : Fin M'.numCells × Fin (d + 1) // h.parent p.1 = i ∧
+  set S : Finset (Fin M'.numCells × Fin (d + 1)) := {p | h.parent p.1 = i ∧
     ((M'.cell p.1).faceOpposite p.2).closedInterior ⊆ ((M.cell i).faceOpposite a).closedInterior}
-  have hsub : ⋃ p : S, ((M'.cell p.val.1).faceOpposite p.val.2).closedInterior ⊆
-      ((M.cell i).faceOpposite a).closedInterior := iUnion_subset fun p ↦ p.property.2
+  have hS (p : Fin M'.numCells × Fin (d + 1)) : p ∈ S ↔ h.parent p.1 = i ∧
+      ((M'.cell p.1).faceOpposite p.2).closedInterior ⊆
+        ((M.cell i).faceOpposite a).closedInterior := by simp [S]
+  have hsub : ⋃ p ∈ S, ((M'.cell p.1).faceOpposite p.2).closedInterior ⊆
+      ((M.cell i).faceOpposite a).closedInterior := iUnion₂_subset fun p hp ↦ ((hS p).1 hp).2
   -- Almost no point of the facet lies in two different facets of a subcell.
   have hnull : ∀ᵐ x ∂μHE[d - 1], ∀ (j : Fin M'.numCells) (b c : Fin (d + 1)), b ≠ c →
       ¬(((M'.cell j).affineBasis (M'.affineSpan_cell_eq_top j)).coord b x = 0 ∧
@@ -355,26 +339,22 @@ theorem sum_setIntegral_faceOpposite (h : M.IsRefinement M') {F : Type*} [Normed
       simpa only [not_not] using
         (M'.cell j).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
           (M'.affineSpan_cell_eq_top j) hbc)
-  have hae : (⋃ p : S, ((M'.cell p.val.1).faceOpposite p.val.2).closedInterior) =ᵐ[μHE[d - 1]]
+  have hae : (⋃ p ∈ S, ((M'.cell p.1).faceOpposite p.2).closedInterior) =ᵐ[μHE[d - 1]]
       ((M.cell i).faceOpposite a).closedInterior := by
     refine hsub.eventuallySubset.antisymm ?_
     filter_upwards [hnull] with x hx hxa
     obtain ⟨j, rfl, hxj⟩ := h.exists_parent_eq_and_mem_closedInterior
       ((M.cell i).closedInterior_faceOpposite_subset_closedInterior a hxa)
     rcases h.exists_mem_faceOpposite_or hxa hxj with ⟨b, hb, hxb⟩ | ⟨b, c, hbc, h0⟩
-    · exact mem_iUnion.2 ⟨⟨(j, b), rfl, hb⟩, hxb⟩
+    · exact mem_iUnion₂.2 ⟨(j, b), (hS _).2 ⟨rfl, hb⟩, hxb⟩
     · exact (hx j b c hbc h0).elim
-  rw [Finset.sum_subtype _ (p := fun p : Fin M'.numCells × Fin (d + 1) ↦ h.parent p.1 = i ∧
-    ((M'.cell p.1).faceOpposite p.2).closedInterior ⊆
-      ((M.cell i).faceOpposite a).closedInterior) (by simp), ← tsum_fintype (L := .unconditional _),
-    ← integral_iUnion_ae
-      (s := fun p : S ↦ ((M'.cell p.val.1).faceOpposite p.val.2).closedInterior)
-      (fun p ↦ (isClosed_closedInterior _).measurableSet.nullMeasurableSet) ?_ (hg.mono_set hsub)]
-  · exact setIntegral_congr_set hae
-  · intro ⟨⟨j, b⟩, hj, hF⟩ ⟨⟨j', b'⟩, hj', _⟩ hne
-    subst hj
-    exact h.euclideanHausdorffMeasure_inter_faceOpposite_eq_zero
-      (fun hp ↦ hne (Subtype.ext hp)) hj' hF
+  rw [← setIntegral_congr_set hae]
+  refine (TauCeti.MeasureTheory.integral_biUnion_finset₀ S ?_
+    (fun p _ ↦ (isClosed_closedInterior _).measurableSet.nullMeasurableSet)
+    (hg.mono_set hsub)).symm
+  rintro ⟨j, b⟩ hp ⟨j', b'⟩ hp' hne
+  obtain ⟨rfl, hF⟩ := (hS _).1 hp
+  exact h.euclideanHausdorffMeasure_inter_faceOpposite_eq_zero hne ((hS _).1 hp').1 hF
 
 end IsRefinement
 

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
+public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # The normal derivative trace bound for interior penalty methods
@@ -25,6 +27,10 @@ The scalar estimate converts `TauCeti.exists_discrete_trace` to squared integral
 normalized surface measure. Applying it to the directional derivative in the fixed unit
 normal direction costs no factor for the number of components.
 
+The same argument bounds a component of the flux `B ∇r` of a polynomial under a constant matrix on a
+facet by the Dirichlet energy on the cell
+(`TauCeti.exists_cellDiam_mul_setIntegral_inner_toEuclideanCLM_gradient_sq_le`).
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements II*, Springer, 2021, (38.10) and Lemma 38.6,
@@ -34,7 +40,7 @@ normal direction costs no factor for the number of components.
 public section
 
 open Affine MeasureTheory MvPolynomial
-open scoped Gradient
+open scoped Gradient RealInnerProductSpace
 
 namespace TauCeti
 
@@ -72,5 +78,43 @@ theorem exists_normal_gradient_trace_bound (k : ℕ) (σ : ℝ) :
     using (InnerProductSpace.toDual ℝ _ (K.facetNormal i)).integral_norm_apply_sq_le
       (f := ∇ (polynomialEvalₗ (Fin d) p))
       ((hg.norm.pow 2).continuousOn.integrableOn_compact K.isCompact_closedInterior)
+
+/-- **Discrete trace inequality for a component of a polynomial flux.** For every degree bound `k`
+and all real `σ`, `Λ` there is `c ≥ 0` such that
+`h_K ‖⟪B ∇r, ν⟫‖²_{L²(F)} ≤ c ‖ν‖² ‖∇r‖²_{L²(K)}` for every facet `F` of a `d`-simplex `K` of `ℝᵈ`
+with `h_K ≤ σ ρ_K`, every constant matrix `B` with `‖B‖ ≤ Λ`, every polynomial `r` of degree at most
+`k` and every vector `ν`. -/
+theorem exists_cellDiam_mul_setIntegral_inner_toEuclideanCLM_gradient_sq_le (d : ℕ) [NeZero d]
+    (k : ℕ) (σ Lam : ℝ) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ (B : Matrix (Fin d) (Fin d) ℝ),
+        ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B‖ ≤ Lam →
+        ∀ r : MvPolynomial (Fin d) ℝ, r.totalDegree ≤ k → ∀ (a : Fin (d + 1))
+        (ν : EuclideanSpace ℝ (Fin d)),
+        K.cellDiam * (∫ x in (K.faceOpposite a).closedInterior,
+            ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ (Fin d) r) x), ν⟫ ^ 2
+              ∂μHE[d - 1]) ≤
+          c * ‖ν‖ ^ 2 * ∫ x in K.closedInterior, ‖∇ (polynomialEvalₗ (Fin d) r) x‖ ^ 2 := by
+  obtain ⟨c, _, htr⟩ := exists_cellDiam_mul_setIntegral_sq_le (d := d) (k - 1) σ
+  refine ⟨c ^ 2 * Lam ^ 2, by positivity, fun K hK B hB r hr a ν ↦ ?_⟩
+  refine (htr K hK _ (inner_toEuclideanCLM_gradient_mem_polynomialsDegLE hr B ν) a).trans ?_
+  have hflux := K.setIntegral_norm_toEuclideanCLM_gradient_sq_le (μ := volume) hB r
+  have hcs : ∫ x in K.closedInterior,
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ (Fin d) r) x), ν⟫ ^ 2 ≤
+        ‖ν‖ ^ 2 * ∫ x in K.closedInterior,
+          ‖Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ (Fin d) r) x)‖ ^ 2 := by
+    rw [← integral_const_mul]
+    refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ sq_nonneg _) ?_ (ae_of_all _ fun x ↦ ?_)
+    · exact ((((Matrix.toEuclideanCLM (𝕜 := ℝ) B).continuous.comp
+        ((r.contDiff_polynomialEvalₗ (n := 1)).continuous_gradient one_ne_zero)).norm.pow
+          2).const_mul _).continuousOn.integrableOn_compact K.isCompact_closedInterior
+    · dsimp only
+      rw [← mul_pow, sq_le_sq, abs_of_nonneg (by positivity : 0 ≤ ‖ν‖ * _), mul_comm]
+      exact abs_real_inner_le_norm _ _
+  calc _ ≤ c ^ 2 * (‖ν‖ ^ 2 *
+        (Lam ^ 2 * ∫ x in K.closedInterior, ‖∇ (polynomialEvalₗ (Fin d) r) x‖ ^ 2)) := by
+        gcongr
+        exact hcs.trans (by gcongr)
+    _ = _ := by ring
 
 end TauCeti
