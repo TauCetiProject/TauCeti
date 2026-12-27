@@ -28,7 +28,8 @@ agree for every `X`. A faithful spherical state thus gives one faithful positive
 
 Suppose that `End (𝟙_ C)` has a finite basis of orthogonal idempotents. The faithful states are then
 given by positive weights with sum `1` (`PositiveContinuousLinearMap.eq_ofWeights`,
-`PositiveContinuousLinearMap.isFaithfulTrace_iff_forall_basis_pos`). The left and the right
+`PositiveContinuousLinearMap.isFaithfulTrace_iff_forall_basis_pos`,
+`PositiveContinuousLinearMap.opNorm_eq_one_iff_sum_eq_one`). The left and the right
 dimension of a nonzero object on which one of them acts as the identity have a positive
 coefficient there, and `TauCeti.isSphericalFunctional_iff_repr_smul_eq` gives the equations between
 these coefficients and the weights of a spherical state. Its hypotheses on objects hold in a
@@ -38,6 +39,8 @@ C*-category with unitary splittings and finite-dimensional morphism spaces, by
 
 ## Main declarations
 
+Here `C` is a C*-tensor category with the pivotal structure induced by a unitary dual functor.
+
 * `TauCeti.leftTrace_eq_evaluationClosure`, `TauCeti.rightTrace_eq_coevaluationClosure`: the
   traces are the closures;
 * `TauCeti.leftDim_pivotalCategoryOfUnitaryDual_pos`,
@@ -46,9 +49,10 @@ C*-category with unitary splittings and finite-dimensional morphism spaces, by
 * `TauCeti.leftTraceFunctional`, `TauCeti.rightTraceFunctional`: the positive tracial functionals
   given by a positive functional on `End (𝟙_ C)`;
 * `TauCeti.isSphericalFunctional_iff_leftTraceFunctional_eq`: a positive functional is spherical
-  exactly when they agree;
-* `TauCeti.basis_repr_leftDim_pos`, `TauCeti.basis_repr_rightDim_pos`: positivity of the
-  coefficients of the dimensions.
+  exactly when they agree on the endomorphisms of every object;
+* `TauCeti.basis_repr_leftDim_pos`, `TauCeti.basis_repr_rightDim_pos`: for a finite basis of
+  `End (𝟙_ C)` of orthogonal idempotents, the coefficient of the left or right dimension of a
+  nonzero object is positive at the member which acts on it as the identity from the right or left.
 
 ## References
 
@@ -76,25 +80,29 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
 
 attribute [local instance] pivotalCategoryOfUnitaryDual
 
-/-- The left trace of a unitary dual functor is the closure with the chosen evaluation. -/
+/-- For the pivotal structure induced by a unitary dual functor on a C*-tensor category, the left
+trace is the closure with the chosen evaluation. -/
 theorem leftTrace_eq_evaluationClosure {X : C} (f : X ⟶ X) :
     End.of (leftTrace f) = (HasRightDual.exact (X := X)).evaluationClosure (End.of f) := by
   ext
   rw [ExactPairing.evaluationClosure_asHom, leftTrace_pivotalCategoryOfUnitaryDual]
 
-/-- The right trace of a unitary dual functor is the closure with the chosen coevaluation. -/
+/-- For the pivotal structure induced by a unitary dual functor on a C*-tensor category, the right
+trace is the closure with the chosen coevaluation. -/
 theorem rightTrace_eq_coevaluationClosure {X : C} (f : X ⟶ X) :
     End.of (rightTrace f) = (HasRightDual.exact (X := X)).coevaluationClosure (End.of f) := by
   ext
   rw [ExactPairing.coevaluationClosure_asHom, rightTrace_pivotalCategoryOfUnitaryDual]
 
-/-- For a unitary dual functor, the left dimension of a nonzero object is strictly positive. -/
+/-- For the pivotal structure induced by a unitary dual functor on a C*-tensor category, the left
+dimension of a nonzero object is strictly positive. -/
 theorem leftDim_pivotalCategoryOfUnitaryDual_pos {X : C} (hX : ¬ IsZero X) :
     0 < End.of (leftDim X) := by
   rw [← leftTrace_id, leftTrace_eq_evaluationClosure, End.of_id]
   exact ExactPairing.evaluationClosure_one_pos _ hX
 
-/-- For a unitary dual functor, the right dimension of a nonzero object is strictly positive. -/
+/-- For the pivotal structure induced by a unitary dual functor on a C*-tensor category, the right
+dimension of a nonzero object is strictly positive. -/
 theorem rightDim_pivotalCategoryOfUnitaryDual_pos {X : C} (hX : ¬ IsZero X) :
     0 < End.of (rightDim X) := by
   rw [← rightTrace_id, rightTrace_eq_coevaluationClosure, End.of_id]
@@ -147,7 +155,8 @@ theorem rightTraceFunctional_apply (a : End X) :
 variable {ψ}
 
 variable (X) in
-/-- If `ψ` is faithful, then so is `leftTraceFunctional ψ X`. -/
+/-- If the positive functional `ψ` on `End (𝟙_ C)` is faithful, then so is
+`leftTraceFunctional ψ X`. -/
 theorem isFaithfulTrace_leftTraceFunctional (hψ : ψ.IsFaithfulTrace) :
     (leftTraceFunctional ψ X).toPositiveContinuousLinearMap.IsFaithfulTrace := by
   rw [PositiveContinuousLinearMap.isFaithfulTrace_iff_map_pos] at hψ ⊢
@@ -157,7 +166,8 @@ theorem isFaithfulTrace_leftTraceFunctional (hψ : ψ.IsFaithfulTrace) :
   exact hψ _ (ExactPairing.evaluationClosure_pos _ ha)
 
 variable (X) in
-/-- If `ψ` is faithful, then so is `rightTraceFunctional ψ X`. -/
+/-- If the positive functional `ψ` on `End (𝟙_ C)` is faithful, then so is
+`rightTraceFunctional ψ X`. -/
 theorem isFaithfulTrace_rightTraceFunctional (hψ : ψ.IsFaithfulTrace) :
     (rightTraceFunctional ψ X).toPositiveContinuousLinearMap.IsFaithfulTrace := by
   rw [PositiveContinuousLinearMap.isFaithfulTrace_iff_map_pos] at hψ ⊢
@@ -184,9 +194,10 @@ section Coefficient
 
 variable {ι : Type*} [Finite ι] {b : Basis ι ℂ (End (𝟙_ C))}
 
-/-- Let `b` be a basis of `End (𝟙_ C)` of orthogonal idempotents, and let `X` be a nonzero object on
-which `b i` acts as the identity from the right. Then the coefficient at `b i` of the left dimension
-of `X` for a unitary dual functor is strictly positive. -/
+/-- Let `b` be a finite basis of `End (𝟙_ C)` of orthogonal idempotents, and let `X` be a nonzero
+object on which `b i` acts as the identity from the right. Then the coefficient at `b i` of the left
+dimension of `X`, for the pivotal structure induced by a unitary dual functor on a C*-tensor
+category, is strictly positive. -/
 theorem basis_repr_leftDim_pos (hb : OrthogonalIdempotents b)
     {X : C} (hX : ¬ IsZero X) {i : ι} (hi : (scalarRightRingHom C (b i)).isIdentityOn X) :
     0 < b.repr (End.of (leftDim X)) i := by
@@ -195,9 +206,10 @@ theorem basis_repr_leftDim_pos (hb : OrthogonalIdempotents b)
   rw [← leftTrace_id] at h ⊢
   rw [leftTrace_eq_repr_smul hb hi, h, zero_smul]
 
-/-- Let `b` be a basis of `End (𝟙_ C)` of orthogonal idempotents, and let `X` be a nonzero object on
-which `b j` acts as the identity from the left. Then the coefficient at `b j` of the right dimension
-of `X` for a unitary dual functor is strictly positive. -/
+/-- Let `b` be a finite basis of `End (𝟙_ C)` of orthogonal idempotents, and let `X` be a nonzero
+object on which `b j` acts as the identity from the left. Then the coefficient at `b j` of the right
+dimension of `X`, for the pivotal structure induced by a unitary dual functor on a C*-tensor
+category, is strictly positive. -/
 theorem basis_repr_rightDim_pos (hb : OrthogonalIdempotents b)
     {X : C} (hX : ¬ IsZero X) {j : ι} (hj : (scalarLeftRingHom C (b j)).isIdentityOn X) :
     0 < b.repr (End.of (rightDim X)) j := by

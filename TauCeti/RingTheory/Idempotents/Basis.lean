@@ -15,8 +15,8 @@ public import Mathlib.RingTheory.Idempotents
 Let `b` be a basis of a `k`-algebra `A` which is a family of orthogonal idempotents, as for the
 algebra of functions on a finite set with its indicator functions. Multiplying by `b i` on either
 side extracts the coordinate at `i`: `a * b i = b.repr a i • b i`. Hence every coordinate function
-is multiplicative, and a finite such basis has sum `1`. In a ring with a proper star operation the
-members of such a basis are projections.
+is multiplicative, and a finite such basis has sum `1`. If `A` is a ring with a proper star
+operation, the members of such a basis are projections.
 
 ## Main results
 
@@ -73,8 +73,9 @@ theorem OrthogonalIdempotents.completeOrthogonalIdempotents_basis [Fintype ι]
       Finsupp.single_eq_same] at h
     simp [← h, Finsupp.single_apply]
 
-/-- In a ring with a proper star operation, the members of a basis of orthogonal idempotents are
-projections: they are central, hence normal, and a normal idempotent is self-adjoint. -/
+/-- In a `k`-algebra which is a ring with a proper star operation, the members of a basis of
+orthogonal idempotents are projections: they are central, hence normal, and a normal idempotent is
+self-adjoint. -/
 theorem OrthogonalIdempotents.isStarProjection_basis {A : Type*} [Ring A] [StarRing A]
     [IsProperStar A] [Algebra k A] {b : Basis ι k A} (hb : OrthogonalIdempotents b) (i : ι) :
     IsStarProjection (b i) :=

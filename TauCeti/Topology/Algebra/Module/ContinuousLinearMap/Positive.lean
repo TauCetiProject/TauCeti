@@ -17,7 +17,8 @@ extensionality on a basis and with domain restriction to additive `R`-subobjects
 
 ## Main definitions and results
 
-* `PositiveContinuousLinearMap.ext_basis`: maps which agree on a basis are equal.
+* `PositiveContinuousLinearMap.ext_basis`: maps which agree on a basis of the domain
+  are equal.
 * `PositiveContinuousLinearMap.domRestrict`: restrict the domain of `f : E₁ →P[R] E₂` to an
   additive `R`-subobject `s` (`PositiveContinuousLinearMap.domRestrict_apply`).
 * `PositiveContinuousLinearMap.comp_ofClass_eq_domRestrict`: composing `f` with a bundled inclusion
@@ -28,7 +29,7 @@ public section
 
 namespace PositiveContinuousLinearMap
 
-/-- Two positive continuous linear maps which agree on a basis are equal. -/
+/-- Two positive continuous linear maps which agree on a basis of the domain are equal. -/
 theorem ext_basis {R E F ι : Type*} [Semiring R]
     [AddCommMonoid E] [PartialOrder E] [TopologicalSpace E] [Module R E]
     [AddCommMonoid F] [PartialOrder F] [TopologicalSpace F] [Module R F]

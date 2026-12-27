@@ -44,8 +44,8 @@ direct sums are not assumed to exist.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is a finite orthogonal sum of objects with scalar
   endomorphisms.
-* `TauCeti.CStarCategory.isSemisimpleObject`: hence, with unitary splittings, such an object is
-  semisimple.
+* `TauCeti.CStarCategory.isSemisimpleObject`: with unitary splittings, an object with
+  finite-dimensional endomorphism algebra is semisimple.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum_sumRec`: with unitary splittings, any finite family
   of isometries with orthogonal ranges into an object with finite-dimensional endomorphism algebra
   is part of such a decomposition.

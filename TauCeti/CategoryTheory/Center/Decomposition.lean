@@ -33,9 +33,9 @@ subcategories. For an idempotent `p`, the family `![p, 1 - p]`
 
 * `CategoryTheory.CatCenter.isIdentityOn.eq_zero_of_mul_eq_zero`: there are no nonzero morphisms
   between objects on which two orthogonal central elements act as the identity.
-* `CategoryTheory.CatCenter.existsUnique_isIdentityOn`: exactly one member of a complete orthogonal
-  family of central idempotents acts as the identity on a nonzero object without nontrivial
-  idempotent endomorphisms.
+* `CategoryTheory.CatCenter.existsUnique_isIdentityOn`: exactly one member of a finite complete
+  orthogonal family of central idempotents acts as the identity on a nonzero object whose only
+  idempotent endomorphisms are `0` and the identity.
 * `CategoryTheory.CatCenter.decompositionFunctor`: the functor from `C` to the product of the
   subcategories. It is fully faithful if idempotents split in `C`.
 * `CategoryTheory.CatCenter.isBilimitImageBicone`: for a complete family, an object is a

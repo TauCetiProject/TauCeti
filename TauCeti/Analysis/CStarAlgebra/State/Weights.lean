@@ -15,10 +15,12 @@ Let `A` be a unital C⋆-algebra with a finite basis `b` of orthogonal idempoten
 commutative and finite-dimensional. Then every `b i` is a projection
 (`OrthogonalIdempotents.isStarProjection_basis`). An element is nonnegative exactly when its
 coordinates are, so positive functionals `ψ` correspond to families of nonnegative *weights*
-`ψ (b i)`. A positive functional is faithful exactly when all its
-weights are positive, and it is a state exactly when they have sum `1`.
+`ψ (b i)`. A positive functional is faithful exactly when all its weights are positive, and it is a
+state exactly when they have sum `1`.
 
 ## Main declarations
+
+Here `A` and `b` are as above, except in the last item, where `A` is any unital C⋆-algebra.
 
 * `OrthogonalIdempotents.nonneg_iff_basis_repr_nonneg`: an element is nonnegative exactly when its
   coordinates are;
@@ -27,7 +29,7 @@ weights are positive, and it is a state exactly when they have sum `1`.
 * `PositiveContinuousLinearMap.isFaithfulTrace_iff_forall_basis_pos`: faithfulness is positivity of
   the weights;
 * `PositiveContinuousLinearMap.opNorm_eq_one_iff_sum_eq_one`: a positive functional has norm
-  one exactly when its weights have sum `1`.
+  one exactly when its values at a finite complete orthogonal family of idempotents have sum `1`.
 -/
 
 public section
@@ -70,20 +72,23 @@ noncomputable def ofWeights : A →P[ℂ] ℂ :=
     simpa using Finset.sum_nonneg fun i _ ↦
       mul_nonneg (by simp) ((hb.nonneg_iff_basis_repr_nonneg).mp ha i)
 
-/-- The value of the functional with weights `w` is the weighted sum of the coordinates. -/
+/-- The value of the functional with weights `w` on a finite basis `b` of orthogonal idempotents is
+the sum of the coordinates weighted by `w`. -/
 theorem ofWeights_apply (a : A) : ofWeights hb w a = ∑ i, (w i : ℂ) * b.repr a i := by
   -- Mathlib has no evaluation lemma for `PositiveLinearMap.mk₀`; it evaluates as the linear map.
   have h : ofWeights hb w a = (∑ i, (w i : ℂ) • b.coord i) a := rfl
   simp [h]
 
-/-- The functional with weights `w` takes the value `w i` at `b i`. -/
+/-- The functional with weights `w` on a finite basis `b` of orthogonal idempotents takes the value
+`w i` at `b i`. -/
 @[simp]
 theorem ofWeights_basis (i : ι) : ofWeights hb w (b i) = w i := by
   classical
   simp [ofWeights_apply, Finsupp.single_apply]
 
-/-- Every positive functional is the functional whose weights are its values, which are nonnegative
-real numbers, at the members of the basis. -/
+/-- Every positive functional on a unital C⋆-algebra with a finite basis of orthogonal idempotents
+is the functional whose weights are its values, which are nonnegative real numbers, at the members
+of the basis. -/
 theorem eq_ofWeights (ψ : A →P[ℂ] ℂ) :
     ψ = ofWeights hb fun i ↦ (ψ (b i)).re.toNNReal :=
   ext_basis b fun i ↦ by
@@ -109,8 +114,8 @@ theorem isFaithfulTrace_iff_forall_basis_pos [Finite ι] (hb : OrthogonalIdempot
   refine b.ext_elem fun i ↦ ?_
   simpa [(h i).ne'] using hψ i (Finset.mem_univ i)
 
-/-- A positive functional on a unital C⋆-algebra has norm one exactly when its values at a complete
-orthogonal family of idempotents have sum `1`. -/
+/-- A positive functional on a unital C⋆-algebra has norm one exactly when its values at a finite
+complete orthogonal family of idempotents have sum `1`. -/
 theorem opNorm_eq_one_iff_sum_eq_one [Fintype ι] {e : ι → A}
     (he : CompleteOrthogonalIdempotents e) :
     ‖(ψ : A →L[ℂ] ℂ)‖ = 1 ↔ ∑ i, ψ (e i) = 1 := by
