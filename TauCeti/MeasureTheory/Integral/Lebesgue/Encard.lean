@@ -28,6 +28,9 @@ more than `k` sets by the sum of their outer measures divided by `k + 1`.
   and `MeasureTheory.lintegral_encard_setOf_le_tsum`: `∫⁻ x, #{k | P k x} ∂μ` equals
   `∑' k, μ {x | P k x}` for null-measurable (in particular measurable) predicates and is bounded
   above by that outer-measure sum in general.
+* `MeasureTheory.lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion`: an integral formula for the
+  mean number of points of a random set in a measurable set `B` may be checked on the pieces of a
+  countable measurable cover of `B`.
 * `MeasureTheory.measure_lt_encard_setOf_le`: the outer measure of points in more than `k` sets
   of a countable family is at most the sum of their outer measures divided by `k + 1`.
 * `MeasureTheory.measure_lt_card_filter_le`: the finite-family version using `Finset.filter`.
@@ -204,5 +207,46 @@ theorem measure_lt_card_filter_le {ι Ω : Type*} [MeasurableSpace Ω]
     rw [himage, Set.encard_coe_eq_coe_finsetCard]
   simpa only [hcount, ENat.natCast_lt_natCast, I.tsum_subtype (fun i ↦ P (s i))]
     using measure_lt_encard_setOf_le P (fun i : I ↦ s i) k
+
+/-- **Localizing a mean count.** Let `{x | Z x ω}` be a random set and let the measurable set `B` be
+covered by countably many measurable sets `W i`. If the mean number of its points in every
+measurable subset of `B ∩ W i` is the integral of `f` over that subset, then the mean number of its
+points in `B` is the integral of `f` over `B`. -/
+theorem lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion {X Ω ι : Type*} [MeasurableSpace X]
+    [MeasurableSpace Ω] [Countable ι] {μ : Measure X} {P : Measure Ω} {Z : X → Ω → Prop}
+    {f : X → ℝ≥0∞} {B : Set X} (hB : MeasurableSet B) {W : ι → Set X}
+    (hW : ∀ i, MeasurableSet (W i)) (hBW : B ⊆ ⋃ i, W i)
+    (hZ : ∀ C ⊆ B, MeasurableSet C → AEMeasurable (fun ω ↦ ({x ∈ C | Z x ω}.encard : ℝ≥0∞)) P)
+    (h : ∀ i, ∀ C ⊆ B ∩ W i, MeasurableSet C →
+      ∫⁻ ω, {x ∈ C | Z x ω}.encard ∂P = ∫⁻ x in C, f x ∂μ) :
+    ∫⁻ ω, {x ∈ B | Z x ω}.encard ∂P = ∫⁻ x in B, f x ∂μ := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · obtain rfl : B = ∅ := Set.subset_empty_iff.1 (by simpa using hBW)
+    simp
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  -- cut `B` into disjoint pieces, each contained in one of the sets `W i`
+  let D (n : ℕ) : Set X := B ∩ disjointed (W ∘ e) n
+  have hDm (n : ℕ) : MeasurableSet (D n) := hB.inter (.disjointed (fun n ↦ hW (e n)) n)
+  have hDd : Pairwise (Function.onFun Disjoint D) := fun i j hij ↦
+    (disjoint_disjointed _ hij).mono Set.inter_subset_right Set.inter_subset_right
+  have hDB : ⋃ n, D n = B := by
+    rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_left]
+    exact hBW.trans (he.iUnion_comp W).ge
+  have hcount (ω : Ω) :
+      ({x ∈ B | Z x ω}.encard : ℝ≥0∞) = ∑' n, ({x ∈ D n | Z x ω}.encard : ℝ≥0∞) := by
+    have hU : {x ∈ B | Z x ω} = ⋃ n, {x ∈ D n | Z x ω} := by
+      rw [← hDB]
+      ext
+      simp
+    -- the number of points is the counting measure on the discrete σ-algebra
+    let _ : MeasurableSpace X := ⊤
+    simp only [← Measure.count_apply (MeasurableSpace.measurableSet_top), hU]
+    exact measure_iUnion (fun i j hij ↦ (hDd hij).mono (Set.sep_subset _ _) (Set.sep_subset _ _))
+      fun _ ↦ MeasurableSpace.measurableSet_top
+  simp_rw [hcount]
+  rw [lintegral_tsum fun n ↦ hZ _ Set.inter_subset_left (hDm n)]
+  conv_rhs => rw [← hDB, lintegral_iUnion hDm hDd]
+  exact tsum_congr fun n ↦
+    h (e n) _ (Set.inter_subset_inter_right _ (disjointed_subset _ n)) (hDm n)
 
 end MeasureTheory
