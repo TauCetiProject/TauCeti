@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Bounded continuous representatives of whole-space `W^{1,∞}` functions
@@ -21,7 +22,10 @@ This permits restriction to boundary sets after extending a Sobolev function to 
 on an open set `Ω` with a bounded linear extension operator `X : W^{1,∞}(Ω) → W^{1,∞}(E)`, every
 `u ∈ W^{1,∞}(Ω)` agrees almost everywhere on `Ω` with a function on `E` which is Lipschitz with
 constant `‖X‖ ‖u‖` and bounded by `‖X‖ ‖u‖`
-(`TauCeti.W1p.exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id`).
+(`TauCeti.W1p.exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id`). Restricted to `closure Ω` this
+representative depends linearly on `u`, through a bounded linear map
+`W^{1,∞}(Ω) → C^{0,1}(closure Ω)` of norm at most `2 ‖X‖`
+(`TauCeti.W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id`).
 
 ## References
 
@@ -138,6 +142,36 @@ theorem exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id
       _ ≤ ‖X‖₊ * ‖u‖ := X.le_opNorm u
   · exact (value_ae_eq_of_restrictL_comp_eq_id (le_top : Ω ≤ ⊤) hX u).symm.trans
       (ae_restrict_of_ae (value_ae_eq_boundedContinuousRepresentativeL (X u)))
+
+/-- **The Lipschitz representative as an operator, from an extension operator.** If `X` is a
+bounded linear extension operator from `W^{1,∞}(Ω)` to `W^{1,∞}` of the whole space, then every
+`u ∈ W^{1,∞}(Ω)` agrees almost everywhere on `Ω` with a bounded Lipschitz function on `closure Ω`,
+through a bounded linear map `S : W^{1,∞}(Ω) → C^{0,1}(closure Ω)` with `‖S‖ ≤ 2 ‖X‖`. This is the
+case `p = ∞` of `TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id`; for convex `Ω` no
+extension operator is needed (`TauCeti.W1p.lipschitzRepresentativeL`). -/
+theorem exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id
+    (hX : (restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p μ Ω ∞)) :
+    ∃ S : W1p μ Ω ∞ →L[ℝ] HolderSpace 1 (closure (Ω : Set E)) ℝ,
+      ‖S‖ ≤ 2 * ‖X‖ ∧
+        ∀ u, ∀ᵐ x ∂μ, ∀ hx : x ∈ Ω, S u ⟨x, subset_closure hx⟩ = value u x := by
+  have htop : Convex ℝ ((⊤ : Opens E) : Set E) := by simpa only [Opens.coe_top] using convex_univ
+  let R := HolderSpace.compLipschitzL (α := 1) (Y := ℝ)
+    (inclusion (closure_mono (le_top : (Ω : Set E) ≤ (⊤ : Opens E)))) (LipschitzWith.inclusion _)
+  refine ⟨R.comp ((lipschitzRepresentativeL htop).comp X), ?_, fun u ↦ ?_⟩
+  · calc ‖R.comp ((lipschitzRepresentativeL htop).comp X)‖
+        ≤ ‖R‖ * (‖lipschitzRepresentativeL (μ := μ) htop‖ * ‖X‖) :=
+          (R.opNorm_comp_le _).trans (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ 1 * (2 * ‖X‖) := by
+          gcongr
+          · exact HolderSpace.norm_compLipschitzL_le_one _
+          · exact norm_lipschitzRepresentativeL_le htop
+      _ = 2 * ‖X‖ := one_mul _
+  · filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1
+        (value_ae_eq_of_restrictL_comp_eq_id le_top hX u),
+      ae_lipschitzRepresentativeL_eq htop (X u)] with x hx₁ hx₂ hx
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      HolderSpace.compLipschitzL_apply, ← hx₁ hx]
+    exact hx₂ (Opens.mem_top x)
 
 end Extension
 

@@ -10,12 +10,10 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.W1p.SupercriticalMultiplication
 public import TauCeti.MeasureTheory.Measure.OpenPos
-import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
-import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.W1p.BoundedContinuous
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Morrey's embedding on bounded Lipschitz domains
@@ -23,42 +21,43 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain of dimension `n` and let `n < p < ∞`. Every
 `u ∈ W^{1,p}(Ω)` has a representative which extends continuously to the closure of `Ω` and is
 Hölder there of exponent `1 - n/p`, and the resulting map `W^{1,p}(Ω) → C^{0,1-n/p}(closure Ω)` is
-a bounded linear map. Unlike the interior statements, the estimate reaches the boundary.
-Composed with the compact inclusion of Hölder spaces, the embedding into `C^{0,β}(closure Ω)` is
-a compact operator for every `β < 1 - n/p`; this is the Hölder range of the Rellich–Kondrachov
-theorem on Lipschitz domains. The representative is continuous on `closure Ω`, and its
-restriction to the frontier is the trace `TauCeti.W1p.frontierTrace u` almost everywhere for
-surface measure, so for `p > n` the boundary values of `u` are pointwise values. Finally
+a bounded linear map. Unlike the interior statements, the estimate reaches the boundary. At
+`p = ∞` the exponent is `1` and the representative is Lipschitz: there is a bounded linear map
+`W^{1,∞}(Ω) → C^{0,1}(closure Ω)`. Composed with the compact inclusion of Hölder spaces, the
+embedding into `C^{0,β}(closure Ω)` is a compact operator for every `n < p ≤ ∞` and every
+`β < 1 - n/p`, that is, every `β < 1` at `p = ∞`; this is the Hölder range of the
+Rellich–Kondrachov theorem on Lipschitz domains. For `n < p < ∞` the restriction of the
+representative to the frontier is the trace `TauCeti.W1p.frontierTrace u` almost everywhere for
+surface measure, so the boundary values of `u` are pointwise values. Finally, for `n < p < ∞`,
 `W^{1,p}(Ω)` is a Banach algebra under pointwise multiplication: the product is a bounded
 bilinear map `W^{1,p}(Ω) × W^{1,p}(Ω) → W^{1,p}(Ω)`.
 
 The boundary regularity enters only through the extension operator
 `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: each map factors as extension to
-`W^{1,p}(ℝ × E)`, the whole-space theorem (Morrey's embedding `TauCeti.W1p.morreyEmbedding`, or
-the product `TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. Morrey's embedding
-has norm at most `‖T‖` times that of the whole-space one for every extension operator `T`
-(`TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id`). The representative is
+`W^{1,p}(ℝ × E)`, the whole-space theorem (Morrey's embedding `TauCeti.W1p.morreyEmbedding`, the
+Lipschitz representative `TauCeti.W1p.lipschitzRepresentativeL` at `p = ∞`, or the product
+`TauCeti.W1p.mulL`), and restriction to `closure Ω` or to `Ω`. For every extension operator `T`
+the embedding of `W^{1,p}(Ω)` has norm at most `‖T‖` times a constant that does not depend on `Ω`
+(`TauCeti.W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id` and, at `p = ∞`,
+`TauCeti.W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id`). The representative is
 unique (`IsOpen.ext_closure_of_ae_eq`): a continuous function on `closure Ω` is determined by its
 values at almost every point of `Ω`, so the maps below do not depend on the extension chosen.
 
 The embedding, its compactness, the continuous representative and its boundary values also hold on
-a bounded Lipschitz domain `Ω` of a nontrivial finite-dimensional real inner product space `F`,
-such as `EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate
-`Set.IsLipschitzDomain`, for every additive Haar measure `μ` on `F`, with the trace
-`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`. A boundary chart is an affine isometry
-`g : F ≃ᵃⁱ[ℝ] ℝ × E` carrying `Ω` onto a bounded Lipschitz domain `W` of the model space
-(`Set.IsLipschitzDomain.exists_isLipschitzDomainWith_image`); the Hölder representative of
-`u ∘ g⁻¹` on `closure W`, read on `closure Ω` through the isometry `g`, is one of `u`, and
-`W^{1,p}(Ω)` does not depend on the Haar measure (`TauCeti.W1p.addHaarEquivL`).
+a bounded Lipschitz domain `Ω` of a finite-dimensional real inner product space `F`, such as
+`EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate `Set.IsLipschitzDomain`, for
+every additive Haar measure `μ` on `F`, through the extension operator
+`TauCeti.W1p.exists_extensionL_of_isLipschitzDomain`; the trace is
+`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`, for nontrivial `F`.
 
 ## Main declarations
 
 * `TauCeti.W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith`: Morrey's embedding
   `W^{1,p}(Ω) →L[ℝ] C^{0,1-n/p}(closure Ω)`.
 * `TauCeti.W1p.exists_isCompactOperator_holder_of_isLipschitzDomainWith`: the embedding into
-  `C^{0,β}(closure Ω)` is compact for `β < 1 - n/p`.
+  `C^{0,β}(closure Ω)` is compact for `β < 1 - n/p` and `p ≤ ∞`.
 * `TauCeti.W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith`: a representative
-  continuous on `closure Ω`.
+  continuous on `closure Ω`, for `n < p ≤ ∞`.
 * `TauCeti.W1p.exists_continuousOn_frontierTrace_ae_eq`: the trace is the boundary restriction of
   the continuous representative.
 * `TauCeti.W1p.exists_mulL_of_isLipschitzDomainWith`: multiplication on `W^{1,p}(Ω)` as a bounded
@@ -68,6 +67,8 @@ such as `EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate
   `TauCeti.W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain` and
   `TauCeti.W1p.exists_continuousOn_frontierTraceOfIsLipschitzDomain_ae_eq`: the same on bounded
   Lipschitz domains of a Euclidean space, for every additive Haar measure.
+* `TauCeti.W1p.exists_lipschitzRepresentativeL_of_isLipschitzDomain`: on such a domain, the
+  embedding at `p = ∞`, `W^{1,∞}(Ω) →L[ℝ] C^{0,1}(closure Ω)`.
 * `TauCeti.W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain`: on such a domain, a
   function of `W^{1,p}(Ω)` with essentially bounded gradient is essentially bounded. This is the
   case `q = ∞` of `TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`.
@@ -131,6 +132,50 @@ private theorem W1p.exists_continuousOn_closure_ae_eq_of_ae_eq
     rw [dite_eq_left (subset_closure hxΩ)]
     exact (hx hxΩ).symm
 
+variable [FiniteDimensional ℝ F] {X : W1p mu Ω p →L[ℝ] W1p mu (⊤ : Opens F) p}
+
+/-- **Hölder compactness on an extension domain.** If `closure Ω` is compact and
+`X : W^{1,p}(Ω) → W^{1,p}(F)` is a bounded linear extension operator, then for every `β < 1 - n/p`
+the Hölder representative gives a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. At `p = ∞`
+the bound on `β` reads `β < 1`. -/
+private theorem W1p.exists_isCompactOperator_holder_of_restrictL_comp_eq_id
+    (hc : IsCompact (closure (Ω : Set F)))
+    (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω p))
+    {β : ℝ≥0} (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ F / p) :
+    ∃ T : W1p mu Ω p →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
+      IsCompactOperator T ∧
+        ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain ⟨S, -, hS⟩ := W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id hX
+    exact W1p.exists_isCompactOperator_holder_of_ae_eq hc hS (by simpa using hβ)
+  · lift p to ℝ≥0 using hp_top
+    have hp0 : p ≠ 0 := by
+      rintro rfl
+      exact absurd (Fact.out : (1 : ℝ≥0∞) ≤ (0 : ℝ≥0)) (by simp)
+    have hβ' : β < 1 - finrank ℝ F / p := by
+      rw [← ENNReal.coe_natCast, ← ENNReal.coe_div hp0] at hβ
+      exact_mod_cast hβ
+    have hp : (finrank ℝ F : ℝ≥0) < p :=
+      (div_lt_one (pos_of_ne_zero hp0)).1 (tsub_pos_iff_lt.1 (zero_le.trans_lt hβ'))
+    obtain ⟨S, -, hS⟩ := W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id hp hX
+    exact W1p.exists_isCompactOperator_holder_of_ae_eq hc hS hβ'
+
+/-- **Continuous representatives on an extension domain.** If `n < p ≤ ∞` and
+`X : W^{1,p}(Ω) → W^{1,p}(F)` is a bounded linear extension operator, then every `u ∈ W^{1,p}(Ω)`
+has a representative continuous on `closure Ω`. -/
+private theorem W1p.exists_continuousOn_closure_ae_eq_of_restrictL_comp_eq_id
+    (hX : (W1p.restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p mu Ω p))
+    (hp : (finrank ℝ F : ℝ≥0∞) < p) (u : W1p mu Ω p) :
+    ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
+      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain ⟨S, -, hS⟩ := W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id hX
+    exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hS u
+  · lift p to ℝ≥0 using hp_top
+    obtain ⟨S, -, hS⟩ :=
+      W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id (by exact_mod_cast hp) hX
+    exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hS u
+
 end Representative
 
 section ModelSpace
@@ -164,30 +209,30 @@ theorem W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith
   exact ⟨S, hS⟩
 
 /-- **Hölder compactness on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded Lipschitz
-domain of dimension `n` and `n < p < ∞`, then for every `β < 1 - n/p` the Morrey representative
-gives a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. -/
-theorem W1p.exists_isCompactOperator_holder_of_isLipschitzDomainWith
-    (hp : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0) < p)
+domain of dimension `n` and `1 ≤ p ≤ ∞`, then for every `β < 1 - n/p` the Hölder representative
+gives a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. The bound on `β` forces `n < p`, and at
+`p = ∞` it reads `β < 1`. -/
+theorem W1p.exists_isCompactOperator_holder_of_isLipschitzDomainWith {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {β : ℝ≥0}
-    (hβ : β < 1 - finrank ℝ (WithLp 2 (ℝ × E)) / p) :
+    (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ (WithLp 2 (ℝ × E)) / p) :
     ∃ T : W1p volume Ω p →L[ℝ] HolderSpace β (closure (Ω : Set (WithLp 2 (ℝ × E)))) ℝ,
       IsCompactOperator T ∧
         ∀ u, ∀ᵐ x ∂volume, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  obtain ⟨T, hT⟩ := W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith hp hΩ hb
-  exact W1p.exists_isCompactOperator_holder_of_ae_eq hb.isCompact_closure hT hβ
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
+  exact W1p.exists_isCompactOperator_holder_of_restrictL_comp_eq_id hb.isCompact_closure hX hβ
 
 /-- **Continuous representatives up to the boundary.** If `Ω ⊆ ℝ × E` is a bounded Lipschitz
-domain of dimension `n` and `n < p < ∞`, then every `u ∈ W^{1,p}(Ω)` agrees almost everywhere on
+domain of dimension `n` and `n < p ≤ ∞`, then every `u ∈ W^{1,p}(Ω)` agrees almost everywhere on
 `Ω` with a function continuous on `closure Ω`. -/
-theorem W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith
-    (hp : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0) < p)
+theorem W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) < p)
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (u : W1p volume Ω p) :
     ∃ f : WithLp 2 (ℝ × E) → ℝ, ContinuousOn f (closure (Ω : Set (WithLp 2 (ℝ × E)))) ∧
       W1p.value u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] f := by
-  obtain ⟨T, hT⟩ := W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith hp hΩ hb
-  exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hT u
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
+  exact W1p.exists_continuousOn_closure_ae_eq_of_restrictL_comp_eq_id hX hp u
 
 /-- **The trace is the boundary value of the continuous representative.** If `Ω ⊆ ℝ × E` is a
 bounded Lipschitz domain of dimension `n` and `n < p < ∞`, then every `u ∈ W^{1,p}(Ω)` agrees
@@ -202,7 +247,8 @@ theorem W1p.exists_continuousOn_frontierTrace_ae_eq
       W1p.frontierTrace ENNReal.coe_ne_top hΩ hb u
         =ᵐ[(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
           (frontier (Ω : Set (WithLp 2 (ℝ × E))))] f := by
-  obtain ⟨f, hf, hu⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith hp hΩ hb u
+  obtain ⟨f, hf, hu⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith
+    (by exact_mod_cast hp) hΩ hb u
   exact ⟨f, hf, hu, W1p.frontierTrace_ae_eq_of_continuousOn ENNReal.coe_ne_top hΩ hb hf hu⟩
 
 /-- **Supercritical multiplication on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded
@@ -244,97 +290,65 @@ end ModelSpace
 section Intrinsic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {Ω : Opens F} {mu : Measure F}
-  [mu.IsAddHaarMeasure] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
-
-/-- Morrey's embedding of `TauCeti.W1p.exists_morreyEmbeddingL_of_isLipschitzDomain`, for Lebesgue
-measure. -/
-private theorem exists_morreyEmbeddingL_volume_of_isLipschitzDomain
-    (hp : (finrank ℝ F : ℝ≥0) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
-    (hb : IsBounded (Ω : Set F)) :
-    ∃ T : W1p volume Ω p →L[ℝ] HolderSpace (1 - finrank ℝ F / p) (closure (Ω : Set F)) ℝ,
-      ∀ u, ∀ᵐ x ∂volume, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  rcases (frontier (Ω : Set F)).eq_empty_or_nonempty with hfr | hne
-  · -- A bounded open set with empty frontier is empty.
-    have hΩe := hb.eq_empty_of_frontier_eq_empty hfr
-    exact ⟨0, fun u => Filter.Eventually.of_forall fun x hx =>
-      absurd (SetLike.mem_coe.2 hx) (by simp [hΩe])⟩
-  -- A boundary chart `g` carries `Ω` onto a bounded Lipschitz domain `W` of the model space, and
-  -- the tangential model `E` inherits an inner product from `F`.
-  obtain ⟨g, L, hL⟩ := hΩ.exists_isLipschitzDomainWith_image hb hne
-  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) := g.linearIsometryEquiv
-  let _ : InnerProductSpace ℝ E := .ofLinearIsometry e.symmInr
-  have _ : FiniteDimensional ℝ E := e.finiteDimensional_snd
-  let _ : MeasurableSpace E := borel E
-  have _ : BorelSpace E := ⟨rfl⟩
-  let W : Opens (WithLp 2 (ℝ × E)) :=
-    ⟨g '' (Ω : Set F), ((isLipschitzDomainWith_iff _ _).1 hL).1⟩
-  have hWΩ : (W : Set (WithLp 2 (ℝ × E))) = g.symm ⁻¹' Ω :=
-    g.toHomeomorph.image_eq_preimage_symm _
-  rw [e.toLinearEquiv.finrank_eq] at hp ⊢
-  obtain ⟨M, hM⟩ := W1p.exists_morreyEmbeddingL_of_isLipschitzDomainWith (Ω := W) hp hL
-    (g.lipschitzWith.isBounded_image hb)
-  -- Read the representative of `u ∘ g⁻¹` on `closure W` back on `closure Ω` through `g`.
-  let k : closure (Ω : Set F) → closure (W : Set (WithLp 2 (ℝ × E))) := fun x =>
-    ⟨g x, image_closure_subset_closure_image g.continuous (mem_image_of_mem g x.property)⟩
-  have hk : LipschitzWith 1 k := LipschitzWith.of_dist_le_mul fun x y => by
-    simp [k, Subtype.dist_eq]
-  refine ⟨(HolderSpace.compLipschitzL k hk).comp
-    (M.comp (W1p.compAffineIsometryEquivL g.symm hWΩ)), fun u => ?_⟩
-  have hv := (ae_restrict_iff' W.isOpen.measurableSet).1
-    (W1p.value_compAffineIsometryEquivL_ae g.symm hWΩ u)
-  filter_upwards [g.measurePreserving.quasiMeasurePreserving.ae
-      (hM (W1p.compAffineIsometryEquivL g.symm hWΩ u)),
-    g.measurePreserving.quasiMeasurePreserving.ae hv] with x h₁ h₂ hx
-  have hxW : g x ∈ W := mem_image_of_mem g hx
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    HolderSpace.compLipschitzL_apply, h₁ hxW, h₂ hxW, g.symm_apply_apply]
+  [MeasurableSpace F] [BorelSpace F] {Ω : Opens F} {mu : Measure F} [mu.IsAddHaarMeasure]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Morrey's embedding on bounded Lipschitz domains of a Euclidean space.** Let `Ω` be a bounded
-Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`,
-such as `EuclideanSpace ℝ (Fin n)`, and let `μ` be an additive Haar measure on `F`. If
-`n < p < ∞`, every `u ∈ W^{1,p}(Ω)` agrees `μ`-almost everywhere on `Ω` with a function on
-`closure Ω` which is Hölder of exponent `1 - n/p`, and this representative depends linearly and
-boundedly on `u`. By `IsOpen.ext_closure_of_ae_eq` the representative is unique. -/
-theorem W1p.exists_morreyEmbeddingL_of_isLipschitzDomain (hp : (finrank ℝ F : ℝ≥0) < p)
-    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) :
+Lipschitz domain in a finite-dimensional real inner product space `F` of dimension `n`, such as
+`EuclideanSpace ℝ (Fin n)`, and let `μ` be an additive Haar measure on `F`. If `n < p < ∞`, every
+`u ∈ W^{1,p}(Ω)` agrees `μ`-almost everywhere on `Ω` with a function on `closure Ω` which is
+Hölder of exponent `1 - n/p`, and this representative depends linearly and boundedly on `u`. By
+`IsOpen.ext_closure_of_ae_eq` the representative is unique. The case `p = ∞` is
+`TauCeti.W1p.exists_lipschitzRepresentativeL_of_isLipschitzDomain`. -/
+theorem W1p.exists_morreyEmbeddingL_of_isLipschitzDomain {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (hp : (finrank ℝ F : ℝ≥0) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hb : IsBounded (Ω : Set F)) :
     ∃ T : W1p mu Ω p →L[ℝ] HolderSpace (1 - finrank ℝ F / p) (closure (Ω : Set F)) ℝ,
       ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  obtain ⟨T, hT⟩ := exists_morreyEmbeddingL_volume_of_isLipschitzDomain hp hΩ hb
-  refine ⟨T.comp ((W1p.addHaarEquivL mu volume : W1p mu Ω p ≃L[ℝ] W1p volume Ω p) :
-    W1p mu Ω p →L[ℝ] W1p volume Ω p), fun u => ?_⟩
-  -- Both statements hold Lebesgue-almost everywhere, and `μ` is absolutely continuous.
-  have hA := (ae_restrict_iff' Ω.isOpen.measurableSet).1
-    (W1p.value_addHaarEquivL_ae (p := (p : ℝ≥0∞)) mu volume u)
-  refine (Measure.absolutelyContinuous_isAddHaarMeasure mu volume).ae_le ?_
-  filter_upwards [hT (W1p.addHaarEquivL mu volume u), hA] with x h₁ h₂ hx
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, h₁ hx, h₂ hx]
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomain (mu := mu) (p := p) hΩ hb
+  obtain ⟨S, -, hS⟩ := W1p.exists_morreyEmbeddingL_of_restrictL_comp_eq_id hp hX
+  exact ⟨S, hS⟩
+
+/-- **The Lipschitz representative on bounded Lipschitz domains of a Euclidean space.** Let `Ω` be a
+bounded Lipschitz domain in a finite-dimensional real inner product space `F` with an additive
+Haar measure `μ`. Every `u ∈ W^{1,∞}(Ω)` agrees `μ`-almost everywhere on `Ω` with a bounded
+Lipschitz function on `closure Ω`, and this representative depends linearly and boundedly on `u`.
+This is Morrey's embedding `TauCeti.W1p.exists_morreyEmbeddingL_of_isLipschitzDomain` at `p = ∞`,
+where the exponent `1 - n/p` is `1`. On a convex domain, bounded or not, the map is
+`TauCeti.W1p.lipschitzRepresentativeL`. -/
+theorem W1p.exists_lipschitzRepresentativeL_of_isLipschitzDomain
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) :
+    ∃ T : W1p mu Ω ∞ →L[ℝ] HolderSpace 1 (closure (Ω : Set F)) ℝ,
+      ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomain (mu := mu) (p := ∞) hΩ hb
+  obtain ⟨S, -, hS⟩ := W1p.exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id hX
+  exact ⟨S, hS⟩
 
 /-- **Hölder compactness on bounded Lipschitz domains of a Euclidean space.** If `Ω` is a bounded
-Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`
-with an additive Haar measure and `n < p < ∞`, then for every `β < 1 - n/p` the Morrey
-representative gives a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. -/
-theorem W1p.exists_isCompactOperator_holder_of_isLipschitzDomain (hp : (finrank ℝ F : ℝ≥0) < p)
+Lipschitz domain in a finite-dimensional real inner product space `F` of dimension `n` with an
+additive Haar measure and `1 ≤ p ≤ ∞`, then for every `β < 1 - n/p` the Hölder representative gives
+a compact operator `W^{1,p}(Ω) → C^{0,β}(closure Ω)`. The bound on `β` forces `n < p`, and at
+`p = ∞` it reads `β < 1`. -/
+theorem W1p.exists_isCompactOperator_holder_of_isLipschitzDomain {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {β : ℝ≥0}
-    (hβ : β < 1 - finrank ℝ F / p) :
+    (hβ : (β : ℝ≥0∞) < 1 - finrank ℝ F / p) :
     ∃ T : W1p mu Ω p →L[ℝ] HolderSpace β (closure (Ω : Set F)) ℝ,
       IsCompactOperator T ∧
         ∀ u, ∀ᵐ x ∂mu, ∀ hx : x ∈ Ω, T u ⟨x, subset_closure hx⟩ = W1p.value u x := by
-  obtain ⟨T, hT⟩ := W1p.exists_morreyEmbeddingL_of_isLipschitzDomain (mu := mu) hp hΩ hb
-  exact W1p.exists_isCompactOperator_holder_of_ae_eq hb.isCompact_closure hT hβ
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomain (mu := mu) (p := p) hΩ hb
+  exact W1p.exists_isCompactOperator_holder_of_restrictL_comp_eq_id hb.isCompact_closure hX hβ
 
 /-- **Continuous representatives up to the boundary of a Euclidean Lipschitz domain.** If `Ω` is a
-bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space of dimension
-`n` with an additive Haar measure `μ` and `n < p < ∞`, then every `u ∈ W^{1,p}(Ω)` agrees
-`μ`-almost everywhere on `Ω` with a function continuous on `closure Ω`. -/
-theorem W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
-    (hp : (finrank ℝ F : ℝ≥0) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+bounded Lipschitz domain in a finite-dimensional real inner product space of dimension `n` with an
+additive Haar measure `μ` and `n < p ≤ ∞`, then every `u ∈ W^{1,p}(Ω)` agrees `μ`-almost
+everywhere on `Ω` with a function continuous on `closure Ω`. -/
+theorem W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : (finrank ℝ F : ℝ≥0∞) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : W1p mu Ω p) :
     ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f := by
-  obtain ⟨T, hT⟩ := W1p.exists_morreyEmbeddingL_of_isLipschitzDomain (mu := mu) hp hΩ hb
-  exact W1p.exists_continuousOn_closure_ae_eq_of_ae_eq hT u
+  obtain ⟨X, hX, _⟩ := W1p.exists_extensionL_of_isLipschitzDomain (mu := mu) (p := p) hΩ hb
+  exact W1p.exists_continuousOn_closure_ae_eq_of_restrictL_comp_eq_id hX hp u
 
 /-- **The trace on a Euclidean Lipschitz domain is the boundary value of the continuous
 representative.** If `Ω` is a bounded Lipschitz domain in a nontrivial finite-dimensional real
@@ -342,14 +356,15 @@ inner product space `F` of dimension `n` with an additive Haar measure `μ` and 
 every `u ∈ W^{1,p}(Ω)` agrees `μ`-almost everywhere on `Ω` with a function continuous on
 `closure Ω` whose restriction to the frontier is the trace
 `TauCeti.W1p.frontierTraceOfIsLipschitzDomain u`, almost everywhere for surface measure. -/
-theorem W1p.exists_continuousOn_frontierTraceOfIsLipschitzDomain_ae_eq
-    (hp : (finrank ℝ F : ℝ≥0) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+theorem W1p.exists_continuousOn_frontierTraceOfIsLipschitzDomain_ae_eq [Nontrivial F] {p : ℝ≥0}
+    [Fact (1 ≤ (p : ℝ≥0∞))] (hp : (finrank ℝ F : ℝ≥0) < p) (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : W1p mu Ω p) :
     ∃ f : F → ℝ, ContinuousOn f (closure (Ω : Set F)) ∧
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f ∧
       W1p.frontierTraceOfIsLipschitzDomain ENNReal.coe_ne_top hΩ hb u
         =ᵐ[(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))] f := by
-  obtain ⟨f, hf, hu⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hp hΩ hb u
+  obtain ⟨f, hf, hu⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
+    (by exact_mod_cast hp) hΩ hb u
   exact ⟨f, hf, hu,
     W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn ENNReal.coe_ne_top hΩ hb hf hu⟩
 
@@ -372,11 +387,6 @@ theorem W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain
     MemLp (W1p.value u) ⊤ (mu.restrict (Ω : Set F)) := by
   have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  rcases subsingleton_or_nontrivial F with hF | hF
-  · -- On the zero space every function is constant, and `Ω` has finite measure.
-    rw [show ⇑(W1p.value u) = fun _ => W1p.value u 0 from
-      funext fun x => by rw [Subsingleton.elim x 0]]
-    exact memLp_const _
   -- With `r = n + 1 > n`, the gradient lies in `L^r(Ω)`, hence so does the value, and `u` has a
   -- representative in `W^{1,r}(Ω)`. Morrey's embedding makes it continuous on the compact set
   -- `closure Ω`, hence bounded.
@@ -386,7 +396,8 @@ theorem W1p.memLp_value_top_of_memLp_gradient_top_of_isLipschitzDomain
   obtain ⟨w, hwv, -⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
     (W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain ENNReal.coe_ne_top hΩ hb hgr) hgr
   obtain ⟨f, hf, hwf⟩ :=
-    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain (lt_add_one _) hΩ hb w
+    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
+      (by exact_mod_cast lt_add_one (finrank ℝ F)) hΩ hb w
   exact (hf.memLp_top_restrict_of_subset_isCompact hb.isCompact_closure Ω.isOpen.measurableSet
     subset_closure).ae_eq (hwf.symm.trans hwv)
 
