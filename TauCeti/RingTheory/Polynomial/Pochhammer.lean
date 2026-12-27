@@ -21,6 +21,7 @@ import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Pochhammer polynomials
@@ -717,17 +718,6 @@ theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
   rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
   ring
 
-/-- In characteristic two, `4ᵐ` and the factorials `(2m)!` and `(2m + 1)!` all vanish for
-`m ≥ 1`. -/
-private theorem four_pow_eq_zero_and_factorial_eq_zero_of_two_eq_zero {K : Type*} [Semiring K]
-    (h2 : (2 : K) = 0) {m : ℕ} (hm : m ≠ 0) :
-    (4 : K) ^ m = 0 ∧ ((2 * m).factorial : K) = 0 ∧ ((2 * m + 1).factorial : K) = 0 := by
-  have hd (k : ℕ) (hk : 2 ≤ k) : (k.factorial : K) = 0 := by
-    obtain ⟨j, hj⟩ := Nat.dvd_factorial two_pos hk
-    rw [hj, Nat.cast_mul, Nat.cast_ofNat, h2, zero_mul]
-  refine ⟨?_, hd _ (by omega), hd _ (by omega)⟩
-  rw [show (4 : K) = 2 * 2 by norm_num, h2, zero_mul, zero_pow hm]
-
 /-- `(1/2)ₘ 4ᵐ m! = (2m)!`, the duplication formula `(1)₂ₘ = 4ᵐ (1/2)ₘ (1)ₘ`. In characteristic
 two both sides vanish for `m ≥ 1`. -/
 theorem ascPochhammer_eval_one_half_mul_four_pow_mul_factorial {K : Type*} [Semifield K]
@@ -736,8 +726,9 @@ theorem ascPochhammer_eval_one_half_mul_four_pow_mul_factorial {K : Type*} [Semi
   by_cases h2 : (2 : K) = 0
   · rcases eq_or_ne m 0 with rfl | hm
     · simp
-    obtain ⟨h4, hf, -⟩ := four_pow_eq_zero_and_factorial_eq_zero_of_two_eq_zero h2 hm
-    rw [h4, hf, zero_mul, mul_zero]
+    have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h2, mul_zero]
+    rw [h4, zero_pow hm, zero_mul, mul_zero,
+      Nat.cast_factorial_eq_zero_of_le two_pos (by exact_mod_cast h2) (by omega)]
   have : NeZero (2 : K) := ⟨h2⟩
   have h := ascPochhammer_eval_two_mul (1 / 2 : K) m
   rw [mul_one_div_cancel h2, add_halves, ascPochhammer_eval_one, ascPochhammer_eval_one] at h
@@ -752,8 +743,9 @@ theorem ascPochhammer_eval_three_halves_mul_four_pow_mul_factorial {K : Type*} [
   by_cases h2 : (2 : K) = 0
   · rcases eq_or_ne m 0 with rfl | hm
     · simp
-    obtain ⟨h4, -, hf⟩ := four_pow_eq_zero_and_factorial_eq_zero_of_two_eq_zero h2 hm
-    rw [h4, hf, zero_mul, mul_zero]
+    have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h2, mul_zero]
+    rw [h4, zero_pow hm, zero_mul, mul_zero,
+      Nat.cast_factorial_eq_zero_of_le two_pos (by exact_mod_cast h2) (by omega)]
   have h := ascPochhammer_eval_two_mul (1 : K) m
   have h1 := ascPochhammer_succ_eval_left (2 * m) (1 : K)
   rw [ascPochhammer_eval_one, one_mul, one_add_one_eq_two] at h1
