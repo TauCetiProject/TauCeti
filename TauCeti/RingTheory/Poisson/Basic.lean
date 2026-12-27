@@ -169,6 +169,20 @@ instance : Inhabited (PoissonBracket R A) := ⟨0⟩
 @[simp]
 theorem zero_apply (a : A) : (0 : PoissonBracket R A) a = 0 := (rfl)
 
+/-- The scalar multiple `r • π` of a Poisson bracket, with values `r • {a, b}`. -/
+instance : SMul R (PoissonBracket R A) where
+  smul r π :=
+    { toDerivation := r • π.toDerivation
+      apply_self' := by simp
+      map_apply' a b := by simp [map_apply] }
+
+/-- The Hamiltonian derivations of a scalar multiple of a Poisson bracket. -/
+@[simp]
+protected theorem smul_apply (r : R) (π : PoissonBracket R A) (a : A) : (r • π) a = r • π a := (rfl)
+
+instance : MulActionWithZero R (PoissonBracket R A) :=
+  toDerivation_injective.mulActionWithZero ⟨toDerivation, rfl⟩ fun _ _ ↦ rfl
+
 /-! ### Constructors -/
 
 section OfBilinear
