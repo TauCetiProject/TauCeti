@@ -18,10 +18,11 @@ import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 # Invariant functionals on a single continuous orbit
 
 A continuous orbit under a compact group can be averaged without assuming that the action is
-continuous in operator norm, or even that other orbits are continuous. The average is fixed and
-has the same value as the original vector under any continuous linear functional that is constant
-on the orbit. Thus invariant functionals vanish on continuous orbits in invariant subspaces
-without nonzero fixed vectors. Completeness is only needed on the subspace being averaged.
+continuous in operator norm, or even that other orbits are continuous. The average is fixed
+(`ContRepresentation.integral_apply_mem_invariants`) and has the same value as the original vector
+under any continuous linear functional that is constant on the orbit. Thus invariant functionals
+vanish on continuous orbits in invariant subspaces without nonzero fixed vectors. Completeness is
+only needed on the subspace being averaged.
 
 If the action is jointly continuous and no nonzero bounded functional is invariant, then every
 bounded functional has mean zero over every orbit
@@ -49,6 +50,18 @@ namespace ContRepresentation
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
+/-- The Haar average `∫ g, π g v` of a continuous orbit of a compact group on a Banach space is a
+fixed vector. -/
+theorem integral_apply_mem_invariants [CompleteSpace V] [NormedSpace ℝ V]
+    (π : ContRepresentation 𝕜 G V) {v : V} (hv : Continuous fun g ↦ π g v) :
+    ∫ g, π g v ∂TauCeti.haarProb G ∈ π.invariants := by
+  have hi : Integrable (fun g ↦ π g v) (TauCeti.haarProb G) :=
+    TauCeti.integrable_continuousMap G ⟨_, hv⟩
+  intro h
+  rw [← (π h).integral_comp_comm hi]
+  simpa only [← mul_apply_eq_comp, ← map_mul] using
+    integral_mul_left_eq_self (μ := TauCeti.haarProb G) (fun g ↦ π g v) h
+
 /-- A continuous orbit of a compact group on a Banach space has a fixed vector with the same
 value as its initial vector under every continuous linear functional constant on the orbit. -/
 theorem exists_mem_invariants_forall_apply_eq_of_continuous_orbit [CompleteSpace V]
@@ -57,14 +70,9 @@ theorem exists_mem_invariants_forall_apply_eq_of_continuous_orbit [CompleteSpace
   let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
   have hi : Integrable (fun g ↦ π g v) (TauCeti.haarProb G) :=
     TauCeti.integrable_continuousMap G ⟨_, hv⟩
-  refine ⟨∫ g, π g v ∂TauCeti.haarProb G, ?_, ?_⟩
-  · intro h
-    rw [← (π h).integral_comp_comm hi]
-    simpa only [← mul_apply_eq_comp, ← map_mul] using
-      integral_mul_left_eq_self (μ := TauCeti.haarProb G) (fun g ↦ π g v) h
-  · intro ℓ hℓ
-    rw [← ℓ.integral_comp_comm hi]
-    simp [hℓ]
+  refine ⟨∫ g, π g v ∂TauCeti.haarProb G, π.integral_apply_mem_invariants hv, fun ℓ hℓ ↦ ?_⟩
+  rw [← ℓ.integral_comp_comm hi]
+  simp [hℓ]
 
 /-- A bounded functional constant on the orbit of `v` vanishes at `v` if that orbit is continuous
 and lies in a complete invariant subspace with no nonzero fixed vectors. The ambient space need
