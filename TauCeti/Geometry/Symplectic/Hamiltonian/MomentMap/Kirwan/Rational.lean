@@ -48,7 +48,7 @@ no roots, and this is the rationality of the Atiyah–Guillemin–Sternberg poly
   vanishing roots and a fixed stabilizer `K = G_m`, of which finitely many suffice
   (`TauCeti.IsRootPlaneDecomposition.exists_finite_forall_exists_stabilizer_mem`), the subspace
   `p + D` is determined by the restriction of `B p` to the Lie algebra `𝔨` of `K`. This restriction
-  is a value of the moment map of `K` on the fixed points `M^K`, of which there are finitely many.
+  is one of the finitely many values of the moment map of `K` on the fixed-point set `M^K`.
 * **Convexity.** A closed convex set in which every point has free directions from a finite family
   of affine subspaces is cut out by the functionals cutting out these subspaces, up to sign
   (`Convex.exists_finset_forall_isLeast_and_eq_setOf_forall_le`).

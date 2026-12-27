@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Lie.Subgroup.Differential
+import TauCeti.Geometry.Lie.Subgroup.PeriodLattice
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -21,9 +21,10 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 For a maximal torus `T` of a compact finite-dimensional real Lie group `G`, the Weyl group
 `N(T) / T` is finite. The proof has three steps.
 
-* **The integral lattice spans.** The elements `X ∈ Lie(T)` with `lieExp X = 1` span `Lie(T)`:
-  through the closed-subgroup theorem `T` is itself a compact commutative Lie group with Lie
-  algebra `Lie(T)`, whose exponential kernel is a lattice of full rank.
+* **The integral lattice spans.** The elements `X ∈ Lie(T)` with `lieExp X = 1` span `Lie(T)`
+  (`TauCeti.Lie.span_setOf_lieExp_eq_one`, for any compact commutative subgroup): through the
+  closed-subgroup theorem `T` is itself a compact commutative Lie group with Lie algebra `Lie(T)`,
+  whose exponential kernel is a lattice of full rank.
 * **The normalizer has the Lie algebra of the centralizer.** For `X` in the Lie algebra of the
   normalizer of a torus `T`, the operators `Ad (lieExp (s • X))` preserve the integral lattice of
   `Lie(T)`, which is discrete, and depend continuously on `s`; so they fix the lattice pointwise,
@@ -35,10 +36,6 @@ For a maximal torus `T` of a compact finite-dimensional real Lie group `G`, the 
 
 ## Main results
 
-* `TauCeti.Lie.span_setOf_lieExp_eq_one`: the integral lattice of a compact commutative subgroup,
-  such as a torus, spans its Lie algebra.
-* `TauCeti.Lie.span_setOf_mulInvariantExp_two_pi_smul_eq_one`: the same in the tangent space at the
-  identity, for the vectors `ζ` with `exp(2π ζ) = 1`.
 * `TauCeti.Lie.IsTorus.lieSubalgebraOfSubgroup_normalizer`: the normalizer and the centralizer of
   a torus have the same Lie algebra.
 * `TauCeti.Lie.IsMaximalTorus.lieSubalgebraOfSubgroup_normalizer`: the normalizer of a maximal
@@ -69,57 +66,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
-
-/-- **The integral lattice of a compact commutative subgroup spans its Lie algebra**: the elements
-`X ∈ Lie(K)` with `lieExp X = 1` span `Lie(K)`. The subgroup `K` need not be connected, so this
-applies to a torus and also to the intersection of a torus with a closed subgroup. -/
-theorem span_setOf_lieExp_eq_one {K : Subgroup G} [IsMulCommutative K]
-    (hK : IsCompact (K : Set G)) :
-    Submodule.span ℝ {X | X ∈ lieSubalgebraOfSubgroup (I := I) K ∧ lieExp (I := I) X = 1} =
-      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule := by
-  -- Through the closed-subgroup theorem, `K` is a compact commutative Lie group modelled on
-  -- `Lie(K)`, and the differential of its inclusion identifies its Lie algebra with `Lie(K)`.
-  let d := EmbeddedLieSubgroupData.ofIsClosed (I := I) hK.isClosed
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let F := (lieSubalgebraOfSubgroup (I := I) K).toSubmodule
-  refine le_antisymm (Submodule.span_le.mpr fun X hX => hX.1) ?_
-  have hrange := d.range_lieMapSubtypeVal_eq
-  dsimp only at hrange
-  conv_lhs => rw [← hrange]
-  rw [LieHom.range_toSubmodule, ← Submodule.map_top,
-    ← span_ker_lieExpAddMonoidHom_eq_top (I := 𝓘(ℝ, F)) (G := K), Submodule.map_span]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨Y, hY, rfl⟩
-  refine ⟨d.lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup Y, ?_⟩
-  rw [SetLike.mem_coe, mem_ker_lieExpAddMonoidHom] at hY
-  rw [LieHom.coe_toLinearMap, d.lieExp_lieMapSubtypeVal, hY, OneMemClass.coe_one]
-
-/-- **The period vectors of a compact commutative subgroup span its Lie algebra**, read in the
-tangent space `𝔤 = T_1 G`: the image `𝔨 ⊆ 𝔤` of the Lie algebra of `K` is spanned by the `ζ ∈ 𝔨`
-with `exp(2π ζ) = 1`. -/
-theorem span_setOf_mulInvariantExp_two_pi_smul_eq_one {K : Subgroup G} [IsMulCommutative K]
-    (hK : IsCompact (K : Set G)) {k : Submodule ℝ (GroupLieAlgebra I G)}
-    (hk : k = (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
-    Submodule.span ℝ
-      {ζ | ζ ∈ k ∧ mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • ζ) = 1} = k := by
-  refine le_antisymm (Submodule.span_le.mpr fun ζ hζ ↦ hζ.1) ?_
-  conv_lhs => rw [hk, ← span_setOf_lieExp_eq_one hK, Submodule.map_span]
-  rw [Submodule.span_le]
-  rintro _ ⟨X, ⟨hX, hX1⟩, rfl⟩
-  rw [← smul_inv_smul₀ Real.two_pi_pos.ne' X, map_smul]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨?_, ?_⟩)
-  · rw [hk]
-    exact Submodule.mem_map_of_mem (Submodule.smul_mem _ _ hX)
-  · rw [← map_smul, smul_inv_smul₀ Real.two_pi_pos.ne']
-    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at hX1
-    exact hX1
 
 /-- For `X` in the Lie algebra of the normalizer of a torus `T`, each `Ad (lieExp (s • X))` fixes
 the integral lattice of `Lie(T)`. -/

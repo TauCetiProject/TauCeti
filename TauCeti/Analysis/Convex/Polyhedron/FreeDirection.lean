@@ -12,7 +12,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Convex.SubmoduleCover
+import TauCeti.Analysis.Convex.AffineSubspaceCover
 
 /-!
 # Closed convex sets with finitely many families of free directions are polyhedra

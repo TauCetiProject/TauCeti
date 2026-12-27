@@ -13,9 +13,9 @@ import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
+import TauCeti.Geometry.Lie.Subgroup.PeriodLattice
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 import TauCeti.Geometry.Lie.Subgroup.Weyl.AdjointOrbit
-import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
 import TauCeti.Geometry.Symplectic.Coadjoint.Height.Length
 
 /-!
@@ -29,9 +29,10 @@ period vectors `ζ`, that is, are rational.
 
 * **Root walls** (`TauCeti.IsRootPlane.exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_iff`).
   Let `a ≠ 0` be a real root with a nonzero root plane, and suppose that `B` is nondegenerate on
-  `t`. The reflection `s(q) = q - a(q) c` of the root is `Ad_n` for some `n ∈ N(T)`, so it
-  preserves the period vectors. These span `t`, so `a(ξ) ≠ 0` for one of them, and
-  `ζ = ξ - s(ξ) = a(ξ) c` is again a period vector. Since `B` is invariant under `s`, which negates
+  `t`. The reflection `s(q) = q - a(q) c` of the root is `Ad_n` for some `n ∈ N(T)`
+  (`TauCeti.IsRootPlane.exists_forall_tangentAd_eq_sub_smul`), so it preserves the period vectors.
+  These span `t`, so `a(ξ) ≠ 0` for one of them, and `ζ = ξ - s(ξ) = a(ξ) c` is again a period
+  vector. Since `B` is invariant under `s`, which negates
   `c`, one has `2 B(q, c) = a(q) B(c, c)`, so `ζ` is a normal vector of the wall `ker a`.
 * **Annihilators of subgroups of a stabilizer**
   (`TauCeti.IsRootPlaneDecomposition.exists_finset_forall_apply_eq_zero_iff`). Let `p ∈ t` and let
@@ -43,9 +44,10 @@ period vectors `ζ`, that is, are rational.
   spanned by its period vectors.
 
 For a Hamiltonian `G`-space with moment map `μ` and a point `m` with `μ(m) = B p`, the second
-statement for the stabilizer `K = G_m` describes the directions in which the image of `μ` extends
-to both sides of `B p` inside the smallest face of a Weyl chamber containing `p`. It is the source
-of the rationality of the moment polytope of a nonabelian group.
+statement for the stabilizer `K = G_m` gives a space of directions in which the image of `μ`
+extends to both sides of `B p` inside the smallest face of a Weyl chamber containing `p`; for a
+given `m` these need not be all such directions. It is the source of the rationality of the moment
+polytope of a nonabelian group.
 
 ## References
 
@@ -79,65 +81,9 @@ section RootWall
 variable (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+  (hT : IsMaximalTorus T)
 
-include ht
-
-omit [CompactSpace G] in
-/-- The exponential turns differences in `t` into quotients: if `x, y ∈ t` have the same exponential
-then `exp(x - y) = 1`. -/
-private theorem mulInvariantExp_sub_eq_one {x y : GroupLieAlgebra I G} (hx : x ∈ t) (hy : y ∈ t)
-    (hxy : mulInvariantExp (I := I) (G := G) x = mulInvariantExp (I := I) (G := G) y) :
-    mulInvariantExp (I := I) (G := G) (x - y) = 1 := by
-  have hexp (z : GroupLieAlgebra I G) : mulInvariantExp (I := I) (G := G) z =
-      lieExp ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).symm z) := by
-    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-      LieEquiv.apply_symm_apply]
-  rw [ht, mem_map_lieSubalgebraOfSubgroup_iff] at hx hy
-  rw [sub_eq_add_neg, hexp, map_add, lieExp_add_of_lie_eq_zero, ← hexp, ← hexp,
-    mulInvariantExp_neg, hxy, mul_inv_cancel]
-  rw [map_neg, lie_neg, lie_eq_zero_of_mem_lieSubalgebraOfSubgroup hx hy, neg_zero]
-
-variable (hT : IsMaximalTorus T)
-
-include hT
-
-omit [CompactSpace G] in
-/-- A nonzero functional on `t` does not vanish on every period vector. -/
-private theorem exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_ne_zero {a : Dual ℝ t}
-    (ha : a ≠ 0) : ∃ ξ : t,
-      mulInvariantExp (I := I) (G := G) ((2 * π) • (ξ : GroupLieAlgebra I G)) = 1 ∧ a ξ ≠ 0 := by
-  by_contra! hcon
-  refine ha (LinearMap.ext fun q ↦ ?_)
-  have hle : t ≤ (LinearMap.ker a).map t.subtype := by
-    conv_lhs => rw [← span_setOf_mulInvariantExp_two_pi_smul_eq_one hT.isTorus.isCompact ht]
-    exact Submodule.span_le.2 fun ζ hζ ↦ ⟨⟨ζ, hζ.1⟩, hcon ⟨ζ, hζ.1⟩ hζ.2, rfl⟩
-  obtain ⟨q', hq', hqq'⟩ := hle q.property
-  exact Subtype.ext hqq' ▸ hq'
-
-/-- **The reflection of a root is an adjoint transformation of `t`.** For a nonzero root plane with
-nonzero root `a` there are `c ∈ t` with `a(c) = 2` and `n ∈ G` with `Ad_n q = q - a(q) c` for all
-`q ∈ t`. -/
-private theorem IsRootPlane.exists_forall_tangentAd_eq_sub_smul {a : Dual ℝ t}
-    {V : Submodule ℝ (GroupLieAlgebra I G)} {K : End ℝ V} (h : IsRootPlane B t a V K)
-    (ha : a ≠ 0) (hV : V ≠ ⊥) :
-    ∃ c : t, a c = 2 ∧ ∃ n : G, ∀ q : t,
-      tangentAd (I := I) n (q : GroupLieAlgebra I G) = q - a q • (c : GroupLieAlgebra I G) := by
-  -- The root plane is one for a positive definite invariant form.
-  obtain ⟨B₀, hB₀, hB₀s, hB₀p, -⟩ :=
-    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
-  have hB₀i := lieInvariant_of_isInvariantForm_adjointRepresentation hB₀
-  obtain ⟨c, hc, -, w, hw⟩ :=
-    (h.of_lieInvariant ha hB₀i).exists_forall_weylOrbitPoint_eq_reflection ht hT hB₀s
-      (B₀.posDef_toQuadraticMap_iff.2 hB₀p) hB₀i ha hV
-  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
-  refine ⟨c, hc, n, fun q ↦ ?_⟩
-  have := congrArg Subtype.val (hw (equivLieSubalgebraOfSubgroup ht q))
-  rw [coe_weylOrbitPoint, Subgroup.coe_weylAdjointRepresentation_mk_apply,
-    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, coe_equivLieSubalgebraOfSubgroup,
-    LieEquiv.apply_symm_apply, weylOrbitPoint_one, LinearEquiv.symm_apply_apply,
-    Module.reflection_apply] at this
-  simpa using this
+include ht hT
 
 /-- **The wall of a root has an integral normal vector.** Let `T` be a maximal torus of a compact
 Lie group, `t ⊆ 𝔤` the image of its Lie algebra, and `B` an `Ad`-invariant form that is
@@ -151,7 +97,8 @@ theorem IsRootPlane.exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_iff
     ∃ ν ∈ t, mulInvariantExp (I := I) (G := G) ((2 * π) • ν) = 1 ∧
       ∀ q : t, B q ν = 0 ↔ a q = 0 := by
   obtain ⟨c, hc, n, hn⟩ := h.exists_forall_tangentAd_eq_sub_smul ht hT ha hV
-  obtain ⟨ξ, hξ, haξ⟩ := exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_ne_zero ht hT ha
+  obtain ⟨ξ, hξ, haξ⟩ :=
+    exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_ne_zero hT.isTorus.isCompact ht ha
   -- Invariance under the reflection, which negates `c`, evaluates `B` against `c`.
   have hB' (x y : GroupLieAlgebra I G) :
       B (tangentAd (I := I) n x) (tangentAd (I := I) n y) = B x y := by
@@ -175,9 +122,8 @@ theorem IsRootPlane.exists_mulInvariantExp_two_pi_smul_eq_one_and_apply_iff
   refine ⟨a ξ • c, t.smul_mem _ c.property, ?_, fun q ↦ ?_⟩
   · have hmem : tangentAd (I := I) n (ξ : GroupLieAlgebra I G) ∈ t :=
       hn ξ ▸ t.sub_mem ξ.property (t.smul_mem _ c.property)
-    rw [hν, smul_sub]
-    refine mulInvariantExp_sub_eq_one ht (t.smul_mem _ ξ.property) (t.smul_mem _ hmem) ?_
-    rw [← map_smul, ← conj_mulInvariantExp, hξ, mul_one, mul_inv_cancel]
+    rw [hν, smul_sub, mulInvariantExp_sub_of_mem ht (t.smul_mem _ ξ.property) (t.smul_mem _ hmem),
+      ← map_smul, ← conj_mulInvariantExp, hξ, mul_one, mul_inv_cancel, inv_one, mul_one]
   · have := hqc q
     rw [map_smul, smul_eq_mul, mul_eq_zero, or_iff_right haξ]
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ by simpa [h0] using this⟩
