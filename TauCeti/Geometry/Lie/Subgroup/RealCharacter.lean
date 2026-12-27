@@ -60,21 +60,20 @@ private theorem toAdd_apply_expUnit_smul {x : R} (hx : x ∈ G.linearLieAlgebra)
       t * Multiplicative.toAdd
         (χ ⟨TauCeti.expUnit x, Subgroup.expUnit_mem_of_mem_linearLieAlgebra hx⟩) := by
   have hx := Subgroup.mem_linearLieAlgebra_iff.1 hx
-  let f : ℝ →+ ℝ :=
-    { toFun s := Multiplicative.toAdd (χ ⟨TauCeti.expUnit (s • x), hx s⟩)
-      map_zero' := by
-        have h : (⟨TauCeti.expUnit ((0 : ℝ) • x), hx 0⟩ : G) = 1 := Subtype.ext (by simp)
-        rw [h, map_one, toAdd_one]
-      map_add' s u := by
-        have h : (⟨TauCeti.expUnit ((s + u) • x), hx (s + u)⟩ : G) =
-            ⟨TauCeti.expUnit (s • x), hx s⟩ * ⟨TauCeti.expUnit (u • x), hx u⟩ :=
-          Subtype.ext (TauCeti.expUnit_add_smul x s u)
-        rw [h, map_mul, toAdd_mul] }
-  have hf : Continuous f := continuous_toAdd.comp (χ.continuous.comp
-    ((TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)).subtype_mk _))
+  -- `f s = χ (exp (s x))`, the character along the one-parameter subgroup through `x`.
+  let f : ℝ →+ ℝ := AddMonoidHom.toMultiplicative.symm ((χ : G →* Multiplicative ℝ).comp
+    ((TauCeti.expUnitHom x : Multiplicative ℝ →* Rˣ).codRestrict G fun s ↦ by
+      rw [MonoidHom.coe_ofClass, ← ofAdd_toAdd s, TauCeti.expUnitHom_apply]
+      exact hx _))
+  have hf_apply (s : ℝ) : f s = Multiplicative.toAdd (χ ⟨TauCeti.expUnit (s • x), hx s⟩) := by
+    simp only [f, AddMonoidHom.toMultiplicative_symm_apply_apply, MonoidHom.comp_apply,
+      MonoidHom.codRestrict_apply, MonoidHom.coe_ofClass, TauCeti.expUnitHom_apply]
+  have hf : Continuous f := by
+    refine (continuous_congr hf_apply).2 (continuous_toAdd.comp (χ.continuous.comp ?_))
+    exact (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)).subtype_mk _
   have h := map_real_smul f hf t 1
-  simp only [smul_eq_mul, mul_one] at h
-  simpa only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk, one_smul] using h
+  rw [smul_eq_mul, mul_one, smul_eq_mul, hf_apply, hf_apply] at h
+  simpa only [one_smul] using h
 
 /-- The graph `g ↦ (g, e ^ χ g)` of `χ`, as a homomorphism into the units of `R × ℝ`. -/
 private def graph : G →* (R × ℝ)ˣ :=

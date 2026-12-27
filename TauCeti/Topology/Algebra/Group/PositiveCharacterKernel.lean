@@ -76,22 +76,12 @@ theorem isClosed_positiveCharacterKernel : IsClosed (positiveCharacterKernel H :
 theorem commutator_le_positiveCharacterKernel : commutator H ≤ positiveCharacterKernel H :=
   le_iInf fun _ ↦ Group.Abelianization.commutator_le_ker _
 
-/-- Every compact subgroup of `H` lies in `⁰H`: its image under a continuous homomorphism to `ℝ` is
-a compact subgroup, hence trivial (`AddSubgroup.eq_bot_of_isCompact`). -/
+/-- Every compact subgroup of `H` lies in `⁰H`: its image under a continuous homomorphism to
+`Multiplicative ℝ` is a compact subgroup, hence trivial (`Subgroup.eq_bot_of_isCompact`). -/
 theorem le_positiveCharacterKernel_of_isCompact {K : Subgroup H} (hK : IsCompact (K : Set H)) :
     K ≤ positiveCharacterKernel H := by
-  intro k hk
-  refine mem_positiveCharacterKernel.2 fun χ ↦ toAdd_eq_zero.1 ?_
-  have hH : IsCompact
-      (Subgroup.toAddSubgroup' (K.map (χ : H →* Multiplicative ℝ)) : Set ℝ) := by
-    have h : (Subgroup.toAddSubgroup' (K.map (χ : H →* Multiplicative ℝ)) : Set ℝ) =
-        Multiplicative.toAdd '' (χ '' K) := by
-      ext a
-      simp
-    rw [h]
-    exact (hK.image χ.continuous).image continuous_toAdd
-  have hmem := (Subgroup.mem_toAddSubgroup' _ (Multiplicative.toAdd (χ k))).mpr
-    (Subgroup.mem_map_of_mem (χ : H →* Multiplicative ℝ) hk)
-  rwa [AddSubgroup.eq_bot_of_isCompact hH, AddSubgroup.mem_bot] at hmem
+  have : ClosedIciTopology (Multiplicative ℝ) := inferInstanceAs (ClosedIciTopology ℝ)
+  exact le_iInf fun χ ↦ (Subgroup.map_eq_bot_iff K).1
+    (Subgroup.eq_bot_of_isCompact (hK.image χ.continuous))
 
 end TauCeti

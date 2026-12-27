@@ -227,10 +227,8 @@ theorem realCliffordSpinOneOneEquiv_symm_snd_eq_one_of_isCompact
     (hC : IsCompact (C : Set (realCliffordSpinGroup 1 1)))
     {x : realCliffordSpinGroup 1 1} (hx : x ∈ C) :
     (realCliffordSpinOneOneEquiv.symm x).2 = 1 := by
-  let f : realCliffordSpinGroup 1 1 →ₜ* Multiplicative ℝ :=
-    { (MonoidHom.snd _ _).comp realCliffordSpinOneOneEquiv.symm.toMonoidHom with
-      continuous_toFun :=
-        continuous_snd.comp realCliffordSpinOneOneContinuousMulEquiv.symm.continuous }
-  exact mem_positiveCharacterKernel.1 (le_positiveCharacterKernel_of_isCompact hC hx) f
+  simpa using mem_positiveCharacterKernel.1 (le_positiveCharacterKernel_of_isCompact hC hx)
+    ((ContinuousMonoidHom.snd _ _).comp
+      realCliffordSpinOneOneContinuousMulEquiv.symm.toContinuousMonoidHom)
 
 end CliffordAlgebra

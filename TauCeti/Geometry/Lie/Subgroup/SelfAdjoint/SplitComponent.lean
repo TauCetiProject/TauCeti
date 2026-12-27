@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 public import TauCeti.Topology.Algebra.Group.PositiveCharacterKernel
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Hermitian.SpectralCharacter
-import TauCeti.Geometry.Lie.Exponential.OneParameter
-import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Coroot
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
@@ -58,12 +56,16 @@ the trace form with `X ∈ F`. Every continuous character vanishes on the compac
 ## Main definitions
 
 * `Subgroup.fixedSplitCenter`: the subspace `F`.
+* `Subgroup.fixedSplitCenterExpUnitHom`: the exponential `F → G`, as a continuous homomorphism.
 
 ## Main results
 
 * `Subgroup.mk_expUnit_mem_center_of_mem_fixedSplitCenter`: `exp X` is central in `G` for `X ∈ F`.
 * `Subgroup.eq_zero_of_mk_expUnit_mem_positiveCharacterKernel`: `exp` is injective from `F` to
   `G / ⁰G`.
+* `Subgroup.fixedSplitCenterExpUnitHom_injective` and
+  `Subgroup.range_fixedSplitCenterExpUnitHom_le_center`: `exp` maps `F` injectively into the centre
+  of `G`.
 * `Subgroup.IsSelfAdjointLinearGroup.exists_mem_fixedSplitCenter_toAdd_apply_expUnit_eq_trace`:
   every continuous character `χ` of `G` satisfies `χ (exp A) = tr (A Φ)` on `𝔭`, for some `Φ ∈ F`.
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_positiveCharacterKernel_mul_expUnit`: every
@@ -98,21 +100,19 @@ variable {G : Subgroup (GL m ℝ)}
 algebra `𝔤` of `G` that commute with `𝔤` and with every element of `G`. For a self-adjoint linear
 group these are the vectors of the split centre `𝔷(𝔤) ∩ 𝔭` fixed by the conjugation action of
 `G`. -/
-def fixedSplitCenter (G : Subgroup (GL m ℝ)) : Submodule ℝ (Matrix m m ℝ) where
-  carrier := {X | X ∈ G.linearLieAlgebra ∧ X.IsSymm ∧ (∀ Y ∈ G.linearLieAlgebra, Commute X Y) ∧
-    ∀ g ∈ G, Commute (g : Matrix m m ℝ) X}
-  add_mem' hX hY := ⟨add_mem_linearLieAlgebra hX.1 hY.1, hX.2.1.add hY.2.1,
-    fun Z hZ ↦ (hX.2.2.1 Z hZ).add_left (hY.2.2.1 Z hZ),
-    fun g hg ↦ (hX.2.2.2 g hg).add_right (hY.2.2.2 g hg)⟩
-  zero_mem' := ⟨zero_mem_linearLieAlgebra, isSymm_zero, fun _ _ ↦ Commute.zero_left _,
-    fun _ _ ↦ Commute.zero_right _⟩
-  smul_mem' c _ hX := ⟨smul_mem_linearLieAlgebra c hX.1, hX.2.1.smul c,
-    fun Z hZ ↦ (hX.2.2.1 Z hZ).smul_left c, fun g hg ↦ (hX.2.2.2 g hg).smul_right c⟩
+def fixedSplitCenter (G : Subgroup (GL m ℝ)) : Submodule ℝ (Matrix m m ℝ) :=
+  G.hermitianLieSubmodule ⊓ Subalgebra.toSubmodule
+    (Subalgebra.centralizer ℝ (G.linearLieAlgebra ∪ Units.val '' (G : Set (GL m ℝ))))
 
 theorem mem_fixedSplitCenter_iff {X : Matrix m m ℝ} :
     X ∈ G.fixedSplitCenter ↔ X ∈ G.linearLieAlgebra ∧ X.IsSymm ∧
-      (∀ Y ∈ G.linearLieAlgebra, Commute X Y) ∧ ∀ g ∈ G, Commute (g : Matrix m m ℝ) X :=
-  Iff.rfl
+      (∀ Y ∈ G.linearLieAlgebra, Commute X Y) ∧ ∀ g ∈ G, Commute (g : Matrix m m ℝ) X := by
+  rw [fixedSplitCenter, Submodule.mem_inf, mem_hermitianLieSubmodule_iff_isSymm,
+    Subalgebra.mem_toSubmodule, Subalgebra.mem_centralizer_iff, Set.forall_mem_union,
+    Set.forall_mem_image]
+  simp only [SetLike.mem_coe, commute_iff_eq]
+  exact ⟨fun ⟨⟨hs, h𝔤⟩, h1, h2⟩ ↦ ⟨h𝔤, hs, fun Y hY ↦ (h1 Y hY).symm, h2⟩,
+    fun ⟨h𝔤, hs, h1, h2⟩ ↦ ⟨⟨hs, h𝔤⟩, fun Y hY ↦ (h1 Y hY).symm, h2⟩⟩
 
 theorem expUnit_mem_of_mem_fixedSplitCenter {X : Matrix m m ℝ} (hX : X ∈ G.fixedSplitCenter) :
     expUnit X ∈ G :=
@@ -135,19 +135,59 @@ theorem eq_zero_of_mk_expUnit_mem_positiveCharacterKernel {X : Matrix m m ℝ}
     X = 0 := by
   obtain ⟨-, hXs, -, hXG⟩ := mem_fixedSplitCenter_iff.1 hX
   have hXh : X.IsHermitian := isHermitian_iff_isSymm.2 hXs
-  have hmem (g : G) : (g : GL m ℝ) ∈ (Submonoid.centralizer {X}).units :=
-    Submonoid.mem_units_centralizer_singleton_iff.2 (hXG g g.property)
+  have hle : G ≤ (Submonoid.centralizer {X}).units := fun g hg ↦
+    Submonoid.mem_units_centralizer_singleton_iff.2 (hXG g hg)
   let ι : G →ₜ* (Submonoid.centralizer {X}).units :=
-    { toFun g := ⟨g, hmem g⟩
-      map_one' := rfl
-      map_mul' _ _ := rfl
-      continuous_toFun := continuous_subtypeVal.subtype_mk _ }
+    ⟨Subgroup.inclusion hle, Subgroup.continuous_inclusion hle⟩
   have h0 := toAdd_apply_eq_zero_of_mem_positiveCharacterKernel h (hXh.spectralCharacter.comp ι)
   rw [ContinuousMonoidHom.comp_toFun, IsHermitian.toAdd_spectralCharacter_apply] at h0
-  dsimp only [ι, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk] at h0
+  dsimp only [ι, ContinuousMonoidHom.coe_mk] at h0
+  rw [Subgroup.coe_inclusion] at h0
   rw [expUnit_coe, hXh.spectralLogDet_exp (Commute.refl X), RCLike.re_to_real] at h0
   by_contra hne
   exact (hXs.trace_mul_self_pos hne).ne' h0
+
+variable (G) in
+/-- The exponential on the fixed split centre `F`, as a continuous homomorphism
+`Multiplicative F →ₜ* G`, `X ↦ exp X`. It is a homomorphism because `F` is commutative. -/
+def fixedSplitCenterExpUnitHom : Multiplicative G.fixedSplitCenter →ₜ* G where
+  toFun X :=
+    ⟨expUnit (X.toAdd : Matrix m m ℝ), expUnit_mem_of_mem_fixedSplitCenter X.toAdd.property⟩
+  map_one' := Subtype.ext (by
+    simp only [toAdd_one, ZeroMemClass.coe_zero, expUnit_zero, OneMemClass.coe_one])
+  map_mul' X Y := Subtype.ext (by
+    simp only [toAdd_mul, Submodule.coe_add, Subgroup.coe_mul]
+    exact expUnit_add_of_commute ((mem_fixedSplitCenter_iff.1 X.toAdd.property).2.2.1 _
+      (mem_fixedSplitCenter_iff.1 Y.toAdd.property).1))
+  continuous_toFun := ((continuous_expUnit.comp
+    (continuous_subtypeVal.comp continuous_toAdd)).subtype_mk _)
+
+theorem fixedSplitCenterExpUnitHom_apply (X : Multiplicative G.fixedSplitCenter) :
+    G.fixedSplitCenterExpUnitHom X = ⟨expUnit (X.toAdd : Matrix m m ℝ),
+      expUnit_mem_of_mem_fixedSplitCenter X.toAdd.property⟩ :=
+  (rfl)
+
+@[simp]
+theorem coe_fixedSplitCenterExpUnitHom_ofAdd (X : G.fixedSplitCenter) :
+    (G.fixedSplitCenterExpUnitHom (Multiplicative.ofAdd X) : GL m ℝ) = expUnit (X : Matrix m m ℝ) :=
+  (rfl)
+
+/-- The exponential is injective on `F`: if `exp X = 1` then `exp X ∈ ⁰G`, so `X = 0`
+(`Subgroup.eq_zero_of_mk_expUnit_mem_positiveCharacterKernel`). -/
+theorem fixedSplitCenterExpUnitHom_injective :
+    Function.Injective G.fixedSplitCenterExpUnitHom := by
+  refine (injective_iff_map_eq_one G.fixedSplitCenterExpUnitHom).2 fun X hX ↦ ?_
+  rw [fixedSplitCenterExpUnitHom_apply] at hX
+  have h := eq_zero_of_mk_expUnit_mem_positiveCharacterKernel X.toAdd.property
+    (by rw [hX]; exact one_mem _)
+  exact toAdd_eq_zero.1 (Subtype.ext h)
+
+/-- The image of `exp` on `F` is central in `G`. -/
+theorem range_fixedSplitCenterExpUnitHom_le_center :
+    (G.fixedSplitCenterExpUnitHom : Multiplicative G.fixedSplitCenter →* G).range ≤ center G := by
+  rintro _ ⟨X, rfl⟩
+  rw [MonoidHom.coe_ofClass, fixedSplitCenterExpUnitHom_apply]
+  exact mk_expUnit_mem_center_of_mem_fixedSplitCenter X.toAdd.property
 
 /-- The differential of a continuous character on the symmetric part `𝔭` of the Lie algebra is the
 trace pairing with an element of `𝔭`, the trace form being positive definite on `𝔭`. -/
@@ -181,7 +221,8 @@ private theorem commute_of_toAdd_apply_expUnit_eq_trace {χ : G →ₜ* Multipli
       mem_linearLieSubalgebra_iff.1 (conj_mem_linearLieSubalgebra hk.1
         (mem_linearLieSubalgebra_iff.2 hA))
     have hkAs : ((k : Matrix m m ℝ) * A * ((k⁻¹ : GL m ℝ) : Matrix m m ℝ)).IsSymm :=
-      (isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hk.2).2 hAs
+      by simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct] using
+        (isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hk.2).2 hAs
     have hA' : expUnit A ∈ G := expUnit_mem_of_mem_linearLieAlgebra hA
     have hkA' : expUnit ((k : Matrix m m ℝ) * A * ((k⁻¹ : GL m ℝ) : Matrix m m ℝ)) ∈ G :=
       expUnit_mem_of_mem_linearLieAlgebra hkA
@@ -215,42 +256,6 @@ private theorem commute_of_toAdd_apply_expUnit_eq_trace {χ : G →ₜ* Multipli
   have h := congrArg (fun X ↦ (k : Matrix m m ℝ) * X) hM0
   simp only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul] at h
   exact h.symm
-
-/-- For transpose-stable `G`, a symmetric `Φ ∈ 𝔤` commuting with the orthogonal elements of `G`
-commutes with all of `𝔤`. -/
-private theorem commute_of_forall_commute_inf_unitarySubgroup (hstar : ∀ g ∈ G, star g ∈ G)
-    {Φ : Matrix m m ℝ} (hΦ : Φ ∈ G.linearLieAlgebra) (hΦs : Φ.IsSymm)
-    (hK : ∀ k ∈ G ⊓ unitarySubgroup (GL m ℝ), Commute (k : Matrix m m ℝ) Φ)
-    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) : Commute Φ X := by
-  -- `Φ` commutes with the skew part `𝔨` of `𝔤`, the Lie algebra of `K`.
-  have hskew {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra) (hZs : Zᵀ = -Z) : Commute Φ Z := by
-    refine forall_commute_exp_smul_iff.1 fun t ↦ ?_
-    have h : expUnit (t • Z) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
-      mem_linearLieAlgebra_iff.1 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
-        ⟨hZ, by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hZs]⟩) t
-    simpa using (hK _ h).symm
-  -- For symmetric `A ∈ 𝔤`, the commutator `C = [A, Φ]` is skew, so it commutes with `Φ`, and then
-  -- `tr (C C) = tr ([Φ, C] A) = 0` forces `C = 0`.
-  have hsymm {A : Matrix m m ℝ} (hA : A ∈ G.linearLieAlgebra) (hAs : A.IsSymm) :
-      Commute Φ A := by
-    set C := A * Φ - Φ * A with hCdef
-    have hC : C ∈ G.linearLieAlgebra := commutator_mem_linearLieAlgebra hA hΦ
-    have hCs : Cᵀ = -C := by
-      rw [hCdef, transpose_sub, transpose_mul, transpose_mul, hAs.eq, hΦs.eq, neg_sub]
-    have hΦC := hskew hC hCs
-    have hCC : (C * C).trace = 0 := by
-      calc (C * C).trace = (C * A * Φ).trace - (C * Φ * A).trace := by
-            conv_lhs => rw [hCdef]
-            rw [Matrix.mul_sub, trace_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
-        _ = 0 := by rw [trace_mul_cycle, hΦC.eq, sub_self]
-    have hC0 : C = 0 := by
-      by_contra hne
-      exact (trace_mul_self_neg_of_transpose_eq_neg hCs hne).ne hCC
-    exact (sub_eq_zero.1 hC0).symm
-  obtain ⟨⟨P, Z⟩, ⟨⟨hP, hPs⟩, ⟨hZ, hZs⟩, hXPZ⟩, -⟩ :=
-    existsUnique_isSymm_add_transpose_eq_neg_of_star_mem hstar hX
-  rw [hXPZ]
-  exact (hsymm hP hPs).add_right (hskew hZ hZs)
 
 /-- **The differentials of the continuous characters of a self-adjoint linear group.** For every
 continuous homomorphism `χ : G → ℝ` there is `Φ ∈ F` with `χ (exp A) = tr (A Φ)` for every
