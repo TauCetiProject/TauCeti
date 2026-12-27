@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Co
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Equivariant
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
 
 /-!
 # Duality of partial flag varieties of `GLₙ₊₁`
@@ -44,10 +45,13 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `reverseInverseTransposeCoordinateIso`: the coordinate automorphism of `θ`.
 * `pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso`: `θ` on matrices.
+* `reverseInverseTransposeCoordinateIso_mul_self`: `θ` is an involution.
 * `comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal`: `θ`
   carries `P_w` onto `P_{w'}` for weights compared in reverse order.
 * `comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight`: `θ` carries `P_J`
   onto `P_{J*}`.
+* `reverseInverseTransposeCoordinateIso_smul_standardWeight`: the same statement for the action of
+  the automorphisms of `GLₙ₊₁` on its closed subgroups.
 * `fppfHomogeneousQuotientWeightRevIso`: the isomorphism `GLₙ₊₁/P_w ≅ GLₙ₊₁/P_{w'}`, in
   particular `GLₙ₊₁/P_J ≅ GLₙ₊₁/P_{J*}`.
 * `nonempty_iso_of_forall_lt_iff_rev`: schemes representing `GLₙ₊₁/P_w` and `GLₙ₊₁/P_{w'}`
@@ -155,6 +159,47 @@ theorem comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight
       weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) :=
   comapOfSurjective_reverseInverseTransposeCoordinateIso_weightParabolicDefiningHopfIdeal R
     (standardWeight_map_revPerm_lt_iff J)
+
+variable (R n) in
+/-- **The reversed inverse transpose is an involution**, as an element of the automorphism group of
+the coordinate Hopf algebra of `GLₙ₊₁`. -/
+@[simp]
+theorem reverseInverseTransposeCoordinateIso_mul_self :
+    (.of (reverseInverseTransposeCoordinateIso R n) : Aut (coordinateHopfAlgebra R (n + 1))) *
+      .of (reverseInverseTransposeCoordinateIso R n) = 1 := by
+  let θ : coordinateHopfAlgebra R (n + 1) →ₐ[R] coordinateHopfAlgebra R (n + 1) :=
+    (reverseInverseTransposeCoordinateIso R n).hom.hom
+  -- It suffices to compare the images of the generic matrix under both sides.
+  have h : θ.comp θ = AlgHom.id R _ := by
+    apply toConv_injective
+    apply (pointsMulEquiv (n + 1)).injective
+    have hθ := pointsMulEquiv_toConv_comp_reverseInverseTransposeCoordinateIso (R := R) (n := n)
+      (coordinateHopfAlgebra R (n + 1))
+    refine (hθ (toConv θ)).trans ?_
+    have h1 := hθ (toConv (AlgHom.id R _))
+    rw [ofConv_toConv, AlgHom.id_comp] at h1
+    rw [h1]
+    ext i j
+    simp
+  ext1
+  apply Iso.ext
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply BialgHom.coe_toAlgHom_injective
+  exact h
+
+variable (R) in
+/-- **The reversed inverse transpose exchanges `P_J` and `P_{J*}`**, stated for the action
+`TauCeti.HopfIdeal.instMulActionAut` of the automorphisms of `GLₙ₊₁` on its closed subgroups. -/
+theorem reverseInverseTransposeCoordinateIso_smul_standardWeight (J : Finset (Fin n)) :
+    (.of (reverseInverseTransposeCoordinateIso R n) : Aut (coordinateHopfAlgebra R (n + 1))) •
+        weightParabolicDefiningHopfIdeal R (standardWeight J) =
+      weightParabolicDefiningHopfIdeal R (standardWeight (J.map Fin.revPerm.toEmbedding)) := by
+  have hJ : (J.map Fin.revPerm.toEmbedding).map Fin.revPerm.toEmbedding = J := by
+    ext i
+    simp [Finset.mem_map_equiv]
+  rw [← eq_inv_smul_iff, HopfIdeal.aut_smul_eq_comapOfSurjective]
+  exact ((comapOfSurjective_reverseInverseTransposeCoordinateIso_standardWeight R _).trans
+    (by rw [hJ])).symm
 
 variable (R) in
 /-- **Duality of weight parabolic quotients.** For weights `w` and `w'` with `w'` comparing at

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Parabolic subgroups in Hopf coordinates
@@ -38,12 +40,15 @@ therefore exactly the smooth closed subgroups having a conjugate that contains t
   algebraically closed field.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isParabolicOverAlgClosed`: Borel subgroups are
   parabolic.
+* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.isReduced_quotient`: a parabolic subgroup is reduced.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.of_le`: a smooth closed subgroup containing a
   parabolic subgroup is parabolic.
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_bot_iff`: the whole group is parabolic in itself
   exactly when it is smooth.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.comapOfIso_iff`: parabolicity is invariant under
   an ambient Hopf-algebra isomorphism.
+* `TauCeti.HopfIdeal.isParabolicOverAlgClosed_aut_smul_iff`: parabolicity is invariant under the
+  action of the automorphisms of the ambient group on its closed subgroups.
 * `TauCeti.HopfIdeal.isParabolicOverAlgClosed_conjugate_iff`: parabolicity is invariant under
   conjugation by a rational point.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.exists_conjugate_le` and
@@ -110,6 +115,11 @@ theorem smooth (hI : IsParabolicOverAlgClosed k H I) :
     smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I).obj :=
   hI.2.1
 
+/-- The coordinate ring of a parabolic subgroup is reduced. -/
+theorem isReduced_quotient {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+    (hI : IsParabolicOverAlgClosed k H I) : IsReduced (CommHopfAlgCat.quotient H.obj I) :=
+  ((smoothCommHopfAlgProperty_iff_geometricallyReduced k _).mp hI.smooth).isReduced
+
 /-- A parabolic subgroup contains a Borel subgroup. -/
 theorem exists_le_isBorelOverAlgClosed (hI : IsParabolicOverAlgClosed k H I) :
     ∃ J : HopfIdeal k H, IsBorelOverAlgClosed k H J ∧ I ≤ J :=
@@ -175,6 +185,30 @@ theorem isParabolicOverAlgClosed_bot_iff {k : Type u} [Field k]
     obtain ⟨B, hB⟩ := exists_minimal_isBorelCandidate H
     exact ⟨hk, (smoothCommHopfAlgProperty k).prop_of_iso e.symm hH, B,
       (isBorelOverAlgClosed_iff k H B).mpr ⟨hk, hB⟩, bot_le⟩
+
+section Automorphism
+
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
+
+/-- Over an algebraically closed field, the image of a parabolic subgroup under an automorphism of
+the ambient group is parabolic. -/
+theorem IsParabolicOverAlgClosed.aut_smul {I : HopfIdeal k H}
+    (hI : IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I) (e : Aut H) :
+    IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) (e • I) :=
+  hI.comapOfIso (H := FiniteTypeCommHopfAlgCat.of k H) (L := FiniteTypeCommHopfAlgCat.of k H)
+    ((finiteTypeCommHopfAlgProperty k).isoMk e.asIso.symm)
+
+/-- The algebraically closed parabolic property is invariant under automorphisms of the ambient
+group.
+
+This is not a `simp` lemma: `isParabolicOverAlgClosed_iff` unfolds `IsParabolicOverAlgClosed` on
+the left-hand side, so the statement is never in `simp`-normal form. -/
+theorem isParabolicOverAlgClosed_aut_smul_iff (e : Aut H) (I : HopfIdeal k H) :
+    IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) (e • I) ↔
+      IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I :=
+  ⟨fun h ↦ by simpa only [inv_smul_smul] using h.aut_smul e⁻¹, fun h ↦ h.aut_smul e⟩
+
+end Automorphism
 
 section Conjugation
 
