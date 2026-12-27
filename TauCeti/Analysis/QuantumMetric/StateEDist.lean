@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Basic
 public import TauCeti.Analysis.QuantumMetric.ExtendedLipschitzSeminorm
 public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # The state distance of an extended Lipschitz seminorm
