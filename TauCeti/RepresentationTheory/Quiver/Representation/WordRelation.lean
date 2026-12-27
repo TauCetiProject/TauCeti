@@ -59,8 +59,9 @@ theorem letterRel_inr {i j : Q} (e : j ⟶ i) :
     letterRel M (Sum.inr e : (Symmetrify.of.obj i ⟶ Symmetrify.of.obj j)) =
       (M.map e.toPath).hom.graph.relInv := (rfl)
 
+-- Simplify before `Quiver.symmetrify_reverse` rewrites the letter to `Sum.swap`.
 /-- Reversing a letter exchanges the input and output of its relation. -/
-@[simp]
+@[simp↓]
 theorem letterRel_reverse (e : a ⟶ b) :
     letterRel M (Quiver.reverse e) = (letterRel M e).relInv := by
   cases e with
