@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
