@@ -18,7 +18,7 @@ import TauCeti.Probability.PointProcess.Poisson.Covariance
 /-!
 # The law of the compensated sum of small marks
 
-Let `N` be a Poisson random measure on `ℝ≥0 × ℝ` of intensity `Leb ⊗ ν`, with
+Let `N` be a Poisson random measure on `ℝ≥0 × ℝ` of intensity `Leb ⊗ ν`, with `ν` s-finite and
 `∫_{|r| ≤ 1} r² dν < ∞`, and let `M_t = ∫_{(0,t] × {|r| ≤ 1}} r (N - Leb ⊗ ν)(ds, dr)` be the
 compensated sum of its small marks (`TauCeti.Probability.compensatedSmallJumps`), the limit of the
 shell sums `M^n_t` over the marks with `(n + 1)⁻¹ < |r| ≤ 1`. This file shows that at every time the
@@ -32,8 +32,10 @@ jumps to the law of the process.
 
 ## Main results
 
-All are stated for a Poisson random measure of intensity `Leb ⊗ ν`.
+All are stated for a Poisson random measure of intensity `Leb ⊗ ν`, with `ν` as above.
 
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_tendsto_compensatedShellSum`: at every time `t`,
+  `M^n_t → M_t` almost surely.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_eLpNorm_compensatedShellSum_sub`:
   `M^n_t → M_t` in `L²`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.memLp_two_compensatedSmallJumps` and
@@ -88,9 +90,8 @@ private theorem integral_smallMark_mul (s t : ℝ≥0) :
   have hprod : (fun p ↦ smallMark s p * smallMark t p) =
       (Ioc 0 (min s t) ×ˢ {r : ℝ | |r| ≤ 1}).indicator fun p ↦ p.2 ^ 2 := by
     ext p
-    simp only [smallMark, indicator_apply, mem_prod, mem_Ioc, le_min_iff]
-    by_cases h : 0 < p.1 <;> by_cases hs : p.1 ≤ s <;> by_cases ht : p.1 ≤ t <;>
-      by_cases hr : |p.2| ≤ 1 <;> simp [h, hs, ht, hr, sq]
+    simp only [smallMark, ← inter_indicator_mul, prod_inter_prod, Ioc_inter_Ioc, inter_self,
+      max_self, sq]
   rw [hprod, integral_indicator (measurableSet_Ioc.prod measurableSet_abs_le_one),
     Measure.setIntegral_nnvolume_prod_Ioc_fun_snd ν (fun r ↦ r ^ 2), tsub_zero, smul_eq_mul]
 
@@ -105,22 +106,14 @@ private theorem compensatedShellSum_eq (n : ℕ) (t : ℝ≥0) (ω : Ω) :
 
 private theorem memLp_two_smallMark
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
-    MemLp (smallMark t) 2 (nnvolume.prod ν) := by
-  have : IsFiniteMeasure (nnvolume.restrict (Ioc 0 t)) := ⟨by simp⟩
-  have hsq : MemLp (fun r : ℝ ↦ r) 2 (ν.restrict {r | |r| ≤ 1}) :=
-    (memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable).2
-      ((lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-        (ae_of_all _ fun r ↦ sq_nonneg r)).1 hν.ne)
-  rw [smallMark, memLp_indicator_iff_restrict
-    (measurableSet_Ioc.prod measurableSet_abs_le_one).nullMeasurableSet, ← Measure.prod_restrict]
-  exact hsq.comp_snd _
+    MemLp (smallMark t) 2 (nnvolume.prod ν) :=
+  memLp_two_indicator_snd_Ioc_prod measurableSet_abs_le_one hν t
 
 private theorem memLp_two_shellMark
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) (n : ℕ) :
-    MemLp (shellMark t n) 2 (nnvolume.prod ν) := by
-  have h := (memLp_two_smallMark hν t).indicator (measurableSet_window t n).nullMeasurableSet
-  rwa [smallMark, indicator_indicator, inter_eq_left.2
-    (prod_mono subset_rfl (smallJumpShell_subset n))] at h
+    MemLp (shellMark t n) 2 (nnvolume.prod ν) :=
+  memLp_two_indicator_snd_Ioc_prod (measurableSet_smallJumpShell n)
+    ((lintegral_mono_set (smallJumpShell_subset n)).trans_lt hν) t
 
 private theorem integrable_shellMark
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) (n : ℕ) :
@@ -131,27 +124,24 @@ private theorem integrable_shellMark
 private theorem tendsto_eLpNorm_shellMark_sub
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
     Tendsto (fun n ↦ eLpNorm (shellMark t n - smallMark t) 2 (nnvolume.prod ν)) atTop (𝓝 0) := by
-  refine tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) ENNReal.ofNat_ne_top
+  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.ofNat_ne_top
     (.of_forall fun n ↦ (memLp_two_shellMark hν t n).aestronglyMeasurable)
-    (memLp_two_smallMark hν t) (.of_forall fun n ↦ ae_of_all _ fun p ↦ ?_)
+    (memLp_two_smallMark hν t).eNorm (.of_forall fun n ↦ ae_of_all _
+      (eNorm_indicator_le_of_subset (prod_mono subset_rfl (smallJumpShell_subset n)) _))
     (ae_of_all _ fun p ↦ ?_)
-  · by_cases hp : p ∈ Ioc 0 t ×ˢ smallJumpShell n
-    · simp [shellMark, smallMark, indicator_of_mem hp,
-        indicator_of_mem (prod_mono subset_rfl (smallJumpShell_subset n) hp)]
-    · simp [shellMark, indicator_of_notMem hp]
-  · classical
-    by_cases hp : p.2 = 0
-    · simp [shellMark, smallMark, indicator_apply, hp]
-    refine tendsto_const_nhds.congr' ?_
-    by_cases hp1 : |p.2| ≤ 1
-    · obtain ⟨n, hn⟩ := mem_iUnion.1 (iUnion_smallJumpShell.ge ⟨hp, hp1⟩)
-      filter_upwards [eventually_ge_atTop n] with m hm
-      have hpm : p.2 ∈ smallJumpShell m := monotone_smallJumpShell hm hn
-      simp only [shellMark, smallMark, indicator_apply, mem_prod, hpm, mem_ofPred_eq, hp1]
-    · simp [shellMark, smallMark, hp1]
+  have hmono : Monotone fun n ↦ Ioc 0 t ×ˢ smallJumpShell n :=
+    fun _ _ h ↦ prod_mono subset_rfl (monotone_smallJumpShell h)
+  -- The shells exhaust the marks of size at most `1` except for `0`, where both sides vanish.
+  have hp : smallMark t p = (⋃ n, Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd p := by
+    classical
+    rw [← prod_iUnion, iUnion_smallJumpShell]
+    by_cases h0 : p.2 = 0 <;> simp [smallMark, indicator_apply, h0]
+  rw [hp]
+  exact (hmono.tendsto_indicator _ Prod.snd p).mono_right (pure_le_nhds _)
 
-/-- At every time, the shell sums converge to `M_t` almost surely. -/
-private theorem IsPoissonRandomMeasure.ae_tendsto_compensatedShellSum
+/-- **At every time, the shell sums converge almost surely to the compensated sum of the small
+marks.** -/
+theorem IsPoissonRandomMeasure.ae_tendsto_compensatedShellSum
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ compensatedShellSum N ν n t ω) atTop
@@ -176,9 +166,9 @@ theorem IsPoissonRandomMeasure.tendsto_eLpNorm_compensatedShellSum_sub
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
     Tendsto (fun n ↦ eLpNorm (compensatedShellSum N ν n t - compensatedSmallJumps N ν t) 2 P)
       atTop (𝓝 0) := by
-  have h := hN.tendsto_eLpNorm_integral_sub_integral_sub (integrable_shellMark hν t)
-    (memLp_two_shellMark hν t) (tendsto_eLpNorm_shellMark_sub hν t)
-    (Y := compensatedSmallJumps N ν t)
+  have h := hN.tendsto_eLpNorm_integral_sub_integral_sub
+    (.of_forall (integrable_shellMark hν t)) (.of_forall (memLp_two_shellMark hν t))
+    (tendsto_eLpNorm_shellMark_sub hν t) (Y := compensatedSmallJumps N ν t)
   simp only [← compensatedShellSum_eq] at h
   exact h (hN.ae_tendsto_compensatedShellSum hν t)
 
@@ -199,8 +189,8 @@ theorem IsPoissonRandomMeasure.integral_compensatedSmallJumps
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
     ∫ ω, compensatedSmallJumps N ν t ω ∂P = 0 := by
-  refine hN.integral_eq_zero_of_tendsto_eLpNorm (l := atTop) (integrable_shellMark hν t)
-    (memLp_two_shellMark hν t) ?_
+  refine hN.integral_eq_zero_of_tendsto_eLpNorm (l := atTop) one_le_two
+    (.of_forall (integrable_shellMark hν t)) ?_
   simpa only [← compensatedShellSum_eq] using hN.tendsto_eLpNorm_compensatedShellSum_sub hν t
 
 /-- **The covariances of the compensated sum of the small marks**:
@@ -213,8 +203,9 @@ theorem IsPoissonRandomMeasure.covariance_compensatedSmallJumps
   have hlim (t : ℝ≥0) := hN.tendsto_eLpNorm_compensatedShellSum_sub hν t
   simp only [funext (compensatedShellSum_eq _ _)] at hlim
   simp only [covariance, hN.integral_compensatedSmallJumps hν, sub_zero]
-  rw [hN.integral_mul_eq_of_tendsto_eLpNorm (integrable_shellMark hν s) (memLp_two_shellMark hν s)
-    (integrable_shellMark hν t) (memLp_two_shellMark hν t) (tendsto_eLpNorm_shellMark_sub hν s)
+  rw [hN.integral_mul_eq_of_tendsto_eLpNorm (.of_forall (integrable_shellMark hν s))
+    (.of_forall (memLp_two_shellMark hν s)) (.of_forall (integrable_shellMark hν t))
+    (.of_forall (memLp_two_shellMark hν t)) (tendsto_eLpNorm_shellMark_sub hν s)
     (tendsto_eLpNorm_shellMark_sub hν t) (hlim s) (hlim t), integral_smallMark_mul]
 
 /-- **The second moment of the compensated sum of the small marks**:
@@ -233,21 +224,15 @@ theorem IsPoissonRandomMeasure.integral_compensatedSmallJumps_sub_sq
     (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (s t : ℝ≥0) :
     ∫ ω, (compensatedSmallJumps N ν t ω - compensatedSmallJumps N ν s ω) ^ 2 ∂P =
       |(t : ℝ) - s| * ∫ r in {r : ℝ | |r| ≤ 1}, r ^ 2 ∂ν := by
+  have := hN.isProbabilityMeasure
   have hs := hN.memLp_two_compensatedSmallJumps hν s
   have ht := hN.memLp_two_compensatedSmallJumps hν t
-  have hst := hN.covariance_compensatedSmallJumps hν s t
-  simp only [covariance, hN.integral_compensatedSmallJumps hν, sub_zero] at hst
-  have hmul : Integrable (fun ω ↦ 2 * (compensatedSmallJumps N ν s ω *
-      compensatedSmallJumps N ν t ω)) P := (hs.integrable_mul ht).const_mul 2
-  have hexp (ω : Ω) : (compensatedSmallJumps N ν t ω - compensatedSmallJumps N ν s ω) ^ 2 =
-      compensatedSmallJumps N ν t ω ^ 2 + compensatedSmallJumps N ν s ω ^ 2 -
-        2 * (compensatedSmallJumps N ν s ω * compensatedSmallJumps N ν t ω) := by ring
-  have hadd : Integrable (fun ω ↦ compensatedSmallJumps N ν t ω ^ 2 +
-      compensatedSmallJumps N ν s ω ^ 2) P := ht.integrable_sq.add hs.integrable_sq
-  simp_rw [hexp]
-  rw [integral_sub hadd hmul,
-    integral_add ht.integrable_sq hs.integrable_sq, integral_const_mul, hst,
-    hN.integral_compensatedSmallJumps_sq hν, hN.integral_compensatedSmallJumps_sq hν]
+  have hcov := covariance_sub_sub ht hs ht hs
+  simp only [hN.covariance_compensatedSmallJumps hν, min_self] at hcov
+  simp only [covariance, Pi.sub_apply,
+    integral_sub (ht.integrable one_le_two) (hs.integrable one_le_two),
+    hN.integral_compensatedSmallJumps hν, sub_zero, ← sq] at hcov
+  rw [hcov, min_comm t s]
   rcases le_total s t with h | h
   · rw [min_eq_left h, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 h))]
     ring
@@ -271,7 +256,8 @@ theorem IsPoissonRandomMeasure.charFun_map_compensatedSmallJumps
 
 /-- **The Lévy–Khintchine triplet of the compensated sum of the small marks.** If `ν` is the Lévy
 measure of a triplet, then the law of `M_t` has `t` times the triplet `(0, 0, ν|_{|r| ≤ 1})`. The
-truncation of the triplet at `|r| ≤ 1` is what makes the drift vanish. -/
+drift is `0` because the compensator of the marks with `|r| ≤ 1` is exactly the truncation term of
+the Lévy–Khintchine formula on these marks. -/
 theorem IsPoissonRandomMeasure.hasLevyTriplet_map_compensatedSmallJumps {T : LevyTriplet}
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod T.levyMeasure)) (t : ℝ≥0) :
     HasLevyTriplet (P.map (compensatedSmallJumps N T.levyMeasure t))

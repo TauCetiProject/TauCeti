@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.Probability.PointProcess.Poisson.ComplexMGF
@@ -46,6 +47,8 @@ the shell sums converge to `exp (t ∫_{|r| ≤ 1} (e^{iur} - 1 - iur) dν)`.
 
 * `TauCeti.Probability.measure_smallJumpShell_lt_top`: `ν (S_n) < ∞` when
   `∫_{|r| ≤ 1} r² dν < ∞`.
+* `TauCeti.Probability.memLp_two_indicator_snd_Ioc_prod`: the marks in a set `B` of the points with
+  times in `(0, t]` are square integrable against `Leb ⊗ ν` when `∫_B r² dν < ∞`.
 * `TauCeti.Probability.measurable_compensatedSmallJumps`: `M_t` is measurable when `N` is.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_compensatedShellSum`: `E M^n_t = 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedShellSum`: the
@@ -222,6 +225,19 @@ theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < �
   refine (ae_restrict_iff' (measurableSet_Ioc.prod (measurableSet_smallJumpShell n))).2
     (ae_of_all _ fun p hp ↦ ?_)
   simpa only [Real.norm_eq_abs] using hp.2.2
+
+/-- The mark, restricted to `(0, t] × B` and extended by `0`, is square integrable against `Leb ⊗ ν`
+when `∫_B r² dν < ∞`. This applies to every measurable `B ⊆ {|r| ≤ 1}` when
+`∫_{|r| ≤ 1} r² dν < ∞`. -/
+theorem memLp_two_indicator_snd_Ioc_prod {B : Set ℝ} (hB : MeasurableSet B)
+    (hν : ∫⁻ r in B, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
+    MemLp ((Ioc 0 t ×ˢ B).indicator Prod.snd) 2 (nnvolume.prod ν) := by
+  have : IsFiniteMeasure (nnvolume.restrict (Ioc 0 t)) := ⟨by simp⟩
+  have hsq : MemLp (fun r : ℝ ↦ r) 2 (ν.restrict B) :=
+    aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2 hν.ne
+  rw [memLp_indicator_iff_restrict (measurableSet_Ioc.prod hB).nullMeasurableSet,
+    ← Measure.prod_restrict]
+  exact hsq.comp_snd _
 
 /-- For a Poisson random measure of intensity `Leb ⊗ ν` and a shell of finite `ν`-measure, the
 shell sum is integrable. -/

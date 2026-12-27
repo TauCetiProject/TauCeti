@@ -225,8 +225,8 @@ theorem isFiniteMeasure_restrict_levyMeasure {r : ℝ} (hr : 0 < r) :
     rw [restrict_levyMeasure, Measure.restrict_apply_univ]
     exact T.measure_abs_ge_lt_top hr⟩
 
-/-- The Lévy measure `ν` of a triplet satisfies `∫_{|x| ≤ 1} x² dν < ∞`: the jumps of size at most
-`1` are square summable. -/
+/-- The Lévy measure `ν` of a triplet satisfies `∫_{|x| ≤ 1} x² dν < ∞`: the identity function is
+square integrable against the restriction of `ν` to `{x | |x| ≤ 1}`. -/
 theorem setLIntegral_sq_lt_top (T : LevyTriplet) :
     ∫⁻ x in {x : ℝ | |x| ≤ 1}, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
   refine (setLIntegral_mono' (measurableSet_le (by fun_prop) measurable_const) fun x hx ↦ ?_)

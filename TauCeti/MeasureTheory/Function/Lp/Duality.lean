@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Module.DualitySet
+import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
@@ -165,11 +167,12 @@ theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLik
 
 open Filter Topology in
 /-- **Joint continuity of the pairing `∫ ⟪u, v⟫`.** If `Gᵢ → F` in `Lᵖ` and `Gᵢ' → F'` in `L^q`,
-with `p` and `q` Hölder conjugate, then `∫ ⟪Gᵢ, Gᵢ'⟫ → ∫ ⟪F, F'⟫`. -/
+with `p` and `q` Hölder conjugate, then `∫ ⟪Gᵢ, Gᵢ'⟫ → ∫ ⟪F, F'⟫`. The `Gᵢ` and `Gᵢ'` need only
+lie in `Lᵖ` and `L^q` eventually. -/
 theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {𝕜 H β : Type*}
     [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p q : ℝ≥0∞} [p.HolderConjugate q]
-    {l : Filter β} {F F' : α → H} {G G' : β → α → H} (hG : ∀ i, MemLp (G i) p μ)
-    (hG' : ∀ i, MemLp (G' i) q μ)
+    {l : Filter β} {F F' : α → H} {G G' : β → α → H} (hG : ∀ᶠ i in l, MemLp (G i) p μ)
+    (hG' : ∀ᶠ i in l, MemLp (G' i) q μ)
     (h : Tendsto (fun i => eLpNorm (G i - F) p μ) l (𝓝 0))
     (h' : Tendsto (fun i => eLpNorm (G' i - F') q μ) l (𝓝 0)) :
     Tendsto (fun i => ∫ x, ⟪G i x, G' i x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, F' x⟫_𝕜 ∂μ)) := by
@@ -177,27 +180,15 @@ theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {�
   · exact tendsto_bot
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
-  have hF : MemLp F p μ := memLp_of_tendsto_eLpNorm_sub (by positivity) (.of_forall hG) h
-  have hF' : MemLp F' q μ := memLp_of_tendsto_eLpNorm_sub (by positivity) (.of_forall hG') h'
-  -- The pairings `∫ ⟪Gᵢ - F, Gᵢ'⟫` tend to `0`, as `Gᵢ'` is bounded in `L^q`.
-  have hbound : Tendsto (fun i => eLpNorm (G i - F) p μ *
-      (eLpNorm (G' i - F') q μ + eLpNorm F' q μ)) l (𝓝 0) := by
-    simpa using ENNReal.Tendsto.mul h (.inr (by simpa using hF'.eLpNorm_ne_top))
-      (h'.add_const (eLpNorm F' q μ)) (.inr ENNReal.zero_ne_top)
-  have hsub : Tendsto (fun i => ∫ x, ⟪(G i - F) x, G' i x⟫_𝕜 ∂μ) l (𝓝 0) := by
-    rw [tendsto_zero_iff_eNorm_tendsto_zero]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
-      (fun _ => zero_le) fun i => (enorm_integral_inner_le (p := p) (q := q)).trans ?_
-    gcongr
-    simpa using eLpNorm_add_le (f := G' i - F') (g := F') (μ := μ) hq
-  have hfix : Tendsto (fun i => ∫ x, ⟪F x, G' i x⟫_𝕜 ∂μ) l (𝓝 (∫ x, ⟪F x, F' x⟫_𝕜 ∂μ)) := by
-    have := tendsto_integral_inner_of_tendsto_eLpNorm_sub (𝕜 := 𝕜) hF' hG' hF
-      (by simpa only [eLpNorm_sub_comm F'] using h')
-    simpa only [RCLike.star_def, ← integral_conj, inner_conj_symm] using this.star
-  refine (zero_add (∫ x, ⟪F x, F' x⟫_𝕜 ∂μ) ▸ hsub.add hfix).congr fun i => ?_
-  rw [← integral_add (((hG i).sub hF).integrable_inner_of_holderConjugate (hG' i))
-    (hF.integrable_inner_of_holderConjugate (hG' i))]
-  simp [inner_sub_left]
+  have hF : MemLp F p μ := memLp_of_tendsto_eLpNorm_sub (by positivity) hG h
+  have hF' : MemLp F' q μ := memLp_of_tendsto_eLpNorm_sub (by positivity) hG' h'
+  -- The integrands `⟪Gᵢ, Gᵢ'⟫` converge in `L¹`, as the inner product is bounded and bilinear.
+  let _ : NormedSpace ℝ H := .restrictScalars ℝ 𝕜 H
+  have : IsScalarTower ℝ 𝕜 H := .restrictScalars ℝ 𝕜 H
+  refine tendsto_integral_of_L1' _ ?_
+    ((isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := H)).toContinuousLinearMap.tendsto_eLpNorm_bilin_sub
+      (r := 1) hF hF' h h')
+  filter_upwards [hG, hG'] with i hi hi' using hi.integrable_inner_of_holderConjugate hi'
 
 /-- Hölder's inequality for the difference of the pairings with `χ` of `U(b)` and of `uᵢ(b)`, at
 almost every `b`. -/

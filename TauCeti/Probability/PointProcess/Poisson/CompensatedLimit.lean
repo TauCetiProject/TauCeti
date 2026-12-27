@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.IndependentSeries.TwoSeries
@@ -32,13 +34,17 @@ of the small jumps of a Lévy process, whose jumps need not be absolutely summab
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_exists_tendsto_setIntegral_sub_setIntegral`: along
   an increasing sequence of sets `B n`, on each of which `f` is integrable, the compensated
   integrals of `f` over `B n` converge almost surely if `f` is square integrable on `⋃ n, B n`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub`: the `L²(P)`
+  distance between the compensated integrals of `f` and `g` is the `L²(Λ)` distance between `f` and
+  `g`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub`: if `g n`
   converges to `f` in `L²(Λ)` and the compensated integrals of `g n` converge almost surely, then
   they converge in `L²(P)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_eq_zero_of_tendsto_eLpNorm` and
   `TauCeti.Probability.IsPoissonRandomMeasure.integral_mul_eq_of_tendsto_eLpNorm`: the limits `Y`
   and `Y'` in `L²(P)` of the compensated integrals along `g i → f` and `g' i → f'` in `L²(Λ)` have
-  mean `0` and satisfy `𝔼[Y Y'] = ∫ f f' dΛ`.
+  mean `0` and satisfy `𝔼[Y Y'] = ∫ f f' dΛ`. For the mean, convergence in `Lᵖ(P)` with `1 ≤ p`
+  suffices.
 
 ## References
 
@@ -99,82 +105,87 @@ theorem IsPoissonRandomMeasure.ae_exists_tendsto_setIntegral_sub_setIntegral
 
 /-! ### Limits in `L²` -/
 
+/-- **The compensated Poisson integral is an `L²` isometry.** For `f` and `g` integrable and square
+integrable against the intensity `Λ` of a Poisson random measure `N`, the `L²(P)` distance between
+`∫ f dN - ∫ f dΛ` and `∫ g dN - ∫ g dΛ` is the `L²(Λ)` distance between `f` and `g`. -/
+theorem IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub
+    (h : IsPoissonRandomMeasure P N Λ) {f g : X → ℝ} (hf₁ : Integrable f Λ) (hf₂ : MemLp f 2 Λ)
+    (hg₁ : Integrable g Λ) (hg₂ : MemLp g 2 Λ) :
+    eLpNorm ((fun ω ↦ ∫ x, f x ∂N ω - ∫ x, f x ∂Λ) - fun ω ↦ ∫ x, g x ∂N ω - ∫ x, g x ∂Λ) 2 P =
+      eLpNorm (f - g) 2 Λ := by
+  have := h.isProbabilityMeasure
+  have hd₁ := hf₁.sub hg₁
+  have hd₂ := hf₂.sub hg₂
+  have hd := h.memLp_two_integral hd₁ hd₂
+  -- The difference is the centred integral of `f - g`, whose variance is `∫ (f - g)² dΛ`.
+  have hae : ((fun ω ↦ ∫ x, f x ∂N ω - ∫ x, f x ∂Λ) - fun ω ↦ ∫ x, g x ∂N ω - ∫ x, g x ∂Λ) =ᵐ[P]
+      fun ω ↦ ∫ x, (f - g) x ∂N ω - P[fun ω ↦ ∫ x, (f - g) x ∂N ω] := by
+    filter_upwards [h.ae_integrable hf₁, h.ae_integrable hg₁] with ω hf hg
+    rw [h.integral_integral hd₁, integral_sub' hf hg, integral_sub' hf₁ hg₁]
+    simp only [Pi.sub_apply]
+    ring
+  have hc : MemLp (fun ω ↦ ∫ x, (f - g) x ∂N ω - P[fun ω ↦ ∫ x, (f - g) x ∂N ω]) 2 P :=
+    hd.sub (memLp_const _)
+  rw [eLpNorm_congr_ae hae, hc.eLpNorm_two_eq_ofReal_sqrt_integral,
+    hd₂.eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [Real.norm_eq_abs, sq_abs]
+  rw [← h.variance_integral hd₁ hd₂, variance_eq_integral hd.aestronglyMeasurable.aemeasurable]
+
 /-- **Almost sure limits of compensated Poisson integrals are limits in `L²`.** Let `g n` be
-integrable and square integrable against the intensity `Λ` of a Poisson random measure `N`, and
-converge to `f` in `L²(Λ)`. If `∫ g n dN - ∫ g n dΛ` converges to `Y` almost surely, then it
-converges to `Y` in `L²(P)`. -/
+eventually integrable and square integrable against the intensity `Λ` of a Poisson random measure
+`N`, and converge to `f` in `L²(Λ)`. If `∫ g n dN - ∫ g n dΛ` converges to `Y` almost surely, then
+it converges to `Y` in `L²(P)`. -/
 theorem IsPoissonRandomMeasure.tendsto_eLpNorm_integral_sub_integral_sub
     (h : IsPoissonRandomMeasure P N Λ) {g : ℕ → X → ℝ} {f : X → ℝ} {Y : Ω → ℝ}
-    (hg₁ : ∀ n, Integrable (g n) Λ) (hg₂ : ∀ n, MemLp (g n) 2 Λ)
+    (hg₁ : ∀ᶠ n in atTop, Integrable (g n) Λ) (hg₂ : ∀ᶠ n in atTop, MemLp (g n) 2 Λ)
     (hgf : Tendsto (fun n ↦ eLpNorm (g n - f) 2 Λ) atTop (𝓝 0))
     (hY : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ∫ x, g n x ∂N ω - ∫ x, g n x ∂Λ) atTop (𝓝 (Y ω))) :
     Tendsto (fun n ↦ eLpNorm ((fun ω ↦ ∫ x, g n x ∂N ω - ∫ x, g n x ∂Λ) - Y) 2 P) atTop
       (𝓝 0) := by
   have := h.isProbabilityMeasure
-  set C : ℕ → Ω → ℝ := fun n ω ↦ ∫ x, g n x ∂N ω - ∫ x, g n x ∂Λ with hC
-  have hC₂ (n : ℕ) : MemLp (C n) 2 P := (h.memLp_two_integral (hg₁ n) (hg₂ n)).sub (memLp_const _)
-  -- The compensated integral of `g n - g m` has variance `∫ (g n - g m)² dΛ`.
-  have hdist (n m : ℕ) : eLpNorm (C n - C m) 2 P = eLpNorm (g n - g m) 2 Λ := by
-    have hd₁ := (hg₁ n).sub (hg₁ m)
-    have hd₂ := (hg₂ n).sub (hg₂ m)
-    have hae : C n - C m =ᵐ[P]
-        fun ω ↦ ∫ x, (g n - g m) x ∂N ω - P[fun ω ↦ ∫ x, (g n - g m) x ∂N ω] := by
-      filter_upwards [h.ae_integrable (hg₁ n), h.ae_integrable (hg₁ m)] with ω hn hm
-      rw [h.integral_integral hd₁, integral_sub' hn hm, integral_sub' (hg₁ n) (hg₁ m)]
-      simp only [hC, Pi.sub_apply]
-      ring
-    rw [((hC₂ n).sub (hC₂ m)).eLpNorm_two_eq_ofReal_sqrt_integral,
-      hd₂.eLpNorm_two_eq_ofReal_sqrt_integral]
-    simp only [Real.norm_eq_abs, sq_abs]
-    rw [← h.variance_integral hd₁ hd₂,
-      variance_eq_integral (h.memLp_two_integral hd₁ hd₂).aestronglyMeasurable.aemeasurable]
-    exact congrArg (fun a ↦ ENNReal.ofReal √a) (integral_congr_ae (hae.mono fun ω hω ↦ by
-      simp only [hω]))
+  obtain ⟨k, hk⟩ := eventually_atTop.1 (hg₁.and hg₂)
+  -- Discard the first `k` functions, so that all the others are integrable and square integrable.
+  rw [← tendsto_add_atTop_iff_nat k] at hgf ⊢
+  replace hY := hY.mono fun ω hω ↦ (tendsto_add_atTop_iff_nat k).2 hω
+  replace hk (n : ℕ) := hk (n + k) (Nat.le_add_left k n)
+  set C : ℕ → Ω → ℝ := fun n ω ↦ ∫ x, g (n + k) x ∂N ω - ∫ x, g (n + k) x ∂Λ
+  have hC (n : ℕ) : AEStronglyMeasurable (C n) P :=
+    ((h.memLp_two_integral (hk n).1 (hk n).2).sub (memLp_const _)).aestronglyMeasurable
   -- Fatou's lemma in `m` bounds the distance to the limit by the distance in `L²(Λ)`.
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hgf (fun _ ↦ zero_le)
     fun n ↦ ?_
-  have hYm : AEStronglyMeasurable Y P := aestronglyMeasurable_of_tendsto_ae atTop
-    (fun n ↦ (hC₂ n).aestronglyMeasurable) hY
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (f := fun m ↦ C n - C m)
-    (fun m ↦ ((hC₂ n).sub (hC₂ m)).aestronglyMeasurable) _
-    ((hC₂ n).aestronglyMeasurable.sub hYm)
-    (hY.mono fun ω hω ↦ tendsto_const_nhds.sub hω)).trans ?_
-  have hle (m : ℕ) : eLpNorm (C n - C m) 2 P ≤
-      eLpNorm (g n - f) 2 Λ + eLpNorm (g m - f) 2 Λ := by
-    rw [hdist, ← sub_sub_sub_cancel_right (g n) (g m) f]
-    exact eLpNorm_sub_le one_le_two
-  refine (liminf_le_liminf (.of_forall hle)).trans_eq ?_
-  simpa using (hgf.const_add (eLpNorm (g n - f) 2 Λ)).liminf_eq
+    (fun m ↦ (hC n).sub (hC m)) _ ((hC n).sub (aestronglyMeasurable_of_tendsto_ae atTop hC hY))
+    (hY.mono fun ω hω ↦ tendsto_const_nhds.sub hω)).trans_eq ?_
+  simp_rw [C, fun m ↦ h.eLpNorm_two_integral_sub_integral_sub (hk n).1 (hk n).2 (hk m).1 (hk m).2,
+    eLpNorm_sub_comm (g (n + k))]
+  exact (tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub
+    (by simpa only [eLpNorm_sub_comm f] using hgf)).liminf_eq
 
 section Moments
 
 variable {ι : Type*} {l : Filter ι} [l.NeBot] {g g' : ι → X → ℝ} {f f' : X → ℝ} {Y Y' : Ω → ℝ}
 
-/-- **Limits in `L²` of compensated Poisson integrals are centred.** -/
-theorem IsPoissonRandomMeasure.integral_eq_zero_of_tendsto_eLpNorm
-    (h : IsPoissonRandomMeasure P N Λ) (hg₁ : ∀ i, Integrable (g i) Λ)
-    (hg₂ : ∀ i, MemLp (g i) 2 Λ)
-    (hY : Tendsto (fun i ↦ eLpNorm ((fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) - Y) 2 P) l
+/-- **Limits in `Lᵖ` of compensated Poisson integrals are centred**, for `1 ≤ p`. -/
+theorem IsPoissonRandomMeasure.integral_eq_zero_of_tendsto_eLpNorm {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (h : IsPoissonRandomMeasure P N Λ) (hg : ∀ᶠ i in l, Integrable (g i) Λ)
+    (hY : Tendsto (fun i ↦ eLpNorm ((fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) - Y) p P) l
       (𝓝 0)) : ∫ ω, Y ω ∂P = 0 := by
   have := h.isProbabilityMeasure
-  have hC (i : ι) : MemLp (fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) 2 P :=
-    (h.memLp_two_integral (hg₁ i) (hg₂ i)).sub (memLp_const _)
-  have hone : MemLp (fun _ : Ω ↦ (1 : ℝ)) 2 P := memLp_const _
-  have hlim := tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (𝕜 := ℝ)
-    (F := fun _ ↦ 1) (fun _ ↦ hone) hC (by simp) hY
-  simp only [Real.inner_apply, one_mul] at hlim
-  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun i ↦ ?_)
-  rw [integral_sub (h.integrable_integral (hg₁ i)) (integrable_const _),
-    h.integral_integral (hg₁ i)]
-  simp
+  refine tendsto_nhds_unique (tendsto_integral_of_L1' Y
+    (hg.mono fun i hi ↦ (h.integrable_integral hi).sub (integrable_const _))
+    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp hY))
+    (tendsto_const_nhds.congr' (hg.mono fun i hi ↦ ?_))
+  simp [integral_sub (h.integrable_integral hi) (integrable_const _), h.integral_integral hi]
 
 /-- **The covariance of limits of compensated Poisson integrals.** Let `g i → f` and `g' i → f'` in
-`L²(Λ)`, with `g i` and `g' i` integrable, and let `Y` and `Y'` be the limits in `L²(P)` of the
-compensated integrals of `g i` and `g' i` against a Poisson random measure of intensity `Λ`. Then
-`𝔼[Y Y'] = ∫ f f' dΛ`. -/
+`L²(Λ)`, with `g i` and `g' i` eventually integrable and square integrable, and let `Y` and `Y'` be
+the limits in `L²(P)` of the compensated integrals of `g i` and `g' i` against a Poisson random
+measure of intensity `Λ`. Then `𝔼[Y Y'] = ∫ f f' dΛ`. -/
 theorem IsPoissonRandomMeasure.integral_mul_eq_of_tendsto_eLpNorm
-    (h : IsPoissonRandomMeasure P N Λ) (hg₁ : ∀ i, Integrable (g i) Λ)
-    (hg₂ : ∀ i, MemLp (g i) 2 Λ) (hg₁' : ∀ i, Integrable (g' i) Λ) (hg₂' : ∀ i, MemLp (g' i) 2 Λ)
+    (h : IsPoissonRandomMeasure P N Λ) (hg₁ : ∀ᶠ i in l, Integrable (g i) Λ)
+    (hg₂ : ∀ᶠ i in l, MemLp (g i) 2 Λ) (hg₁' : ∀ᶠ i in l, Integrable (g' i) Λ)
+    (hg₂' : ∀ᶠ i in l, MemLp (g' i) 2 Λ)
     (hgf : Tendsto (fun i ↦ eLpNorm (g i - f) 2 Λ) l (𝓝 0))
     (hgf' : Tendsto (fun i ↦ eLpNorm (g' i - f') 2 Λ) l (𝓝 0))
     (hY : Tendsto (fun i ↦ eLpNorm ((fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) - Y) 2 P) l
@@ -183,18 +194,19 @@ theorem IsPoissonRandomMeasure.integral_mul_eq_of_tendsto_eLpNorm
       (𝓝 0)) :
     ∫ ω, Y ω * Y' ω ∂P = ∫ x, f x * f' x ∂Λ := by
   have := h.isProbabilityMeasure
-  have hC (i : ι) : MemLp (fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) 2 P :=
-    (h.memLp_two_integral (hg₁ i) (hg₂ i)).sub (memLp_const _)
-  have hC' (i : ι) : MemLp (fun ω ↦ ∫ x, g' i x ∂N ω - ∫ x, g' i x ∂Λ) 2 P :=
-    (h.memLp_two_integral (hg₁' i) (hg₂' i)).sub (memLp_const _)
+  have hC : ∀ᶠ i in l, MemLp (fun ω ↦ ∫ x, g i x ∂N ω - ∫ x, g i x ∂Λ) 2 P :=
+    (hg₁.and hg₂).mono fun i hi ↦ (h.memLp_two_integral hi.1 hi.2).sub (memLp_const _)
+  have hC' : ∀ᶠ i in l, MemLp (fun ω ↦ ∫ x, g' i x ∂N ω - ∫ x, g' i x ∂Λ) 2 P :=
+    (hg₁'.and hg₂').mono fun i hi ↦ (h.memLp_two_integral hi.1 hi.2).sub (memLp_const _)
   have hlim := tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (𝕜 := ℝ)
     hC hC' hY hY'
   have hlimΛ := tendsto_integral_inner_of_tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (𝕜 := ℝ)
     hg₂ hg₂' hgf hgf'
   simp only [Real.inner_apply] at hlim hlimΛ
-  refine tendsto_nhds_unique hlim (hlimΛ.congr fun i ↦ ?_)
-  rw [← h.covariance_integral (hg₁ i) (hg₂ i) (hg₁' i) (hg₂' i), covariance,
-    h.integral_integral (hg₁ i), h.integral_integral (hg₁' i)]
+  refine tendsto_nhds_unique hlim (hlimΛ.congr' ?_)
+  filter_upwards [hg₁, hg₂, hg₁', hg₂'] with i h₁ h₂ h₁' h₂'
+  rw [← h.covariance_integral h₁ h₂ h₁' h₂', covariance, h.integral_integral h₁,
+    h.integral_integral h₁']
 
 end Moments
 
