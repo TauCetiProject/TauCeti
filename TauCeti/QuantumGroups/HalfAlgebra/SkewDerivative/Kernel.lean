@@ -26,6 +26,8 @@ Lusztig's form are not zero divisors.
 * `halfRemoveRightKer`, `halfRemoveKer`: the kernels of `Rᵢ` and `Lᵢ` as subalgebras.
 * `halfAd_mem_halfRemoveRightKer`: `ker Rᵢ` is stable under the skew commutator
   `x ↦ θᵢ x - σᵢ(x) θᵢ` with `θᵢ` (`halfAd`).
+* `decompose_mem_halfRemoveRightKer`, `decompose_mem_halfRemoveKer`: the two kernels are graded
+  subspaces for the multidegree.
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
   other generators, if for every `x ∈ A` there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`.
 * `linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator`,
@@ -139,6 +141,25 @@ theorem mul_halfGenerator_sub_mem_halfRemoveKer {x : Half χ hχ} (hx : x ∈ ha
   have hs := halfScale_mem_halfRemoveKer (χ i) hx
   rw [mem_halfRemoveKer] at hx hs ⊢
   simp [SigmaDerivation.leibniz, hx, hs]
+
+/-- The multidegree components of an element of `ker Rᵢ` lie in `ker Rᵢ`. -/
+theorem decompose_mem_halfRemoveRightKer {x : Half χ hχ} (hx : x ∈ halfRemoveRightKer χ hχ i)
+    (ν : I →₀ ℕ) :
+    (DirectSum.decompose (halfGradedPiece χ hχ) x ν : Half χ hχ) ∈ halfRemoveRightKer χ hχ i := by
+  rw [mem_halfRemoveRightKer] at hx ⊢
+  by_cases hν : ν i = 0
+  · exact halfRemoveRight_eq_zero_of_mem_halfGradedPiece hν (SetLike.coe_mem _)
+  · obtain ⟨μ, rfl⟩ : ∃ μ, ν = μ + Finsupp.single i 1 :=
+      ⟨ν - Finsupp.single i 1, (Finsupp.sub_add_single_one_cancel hν).symm⟩
+    rw [← decompose_halfRemoveRight, hx, DirectSum.decompose_zero, DirectSum.zero_apply,
+      ZeroMemClass.coe_zero]
+
+/-- The multidegree components of an element of `ker Lᵢ` lie in `ker Lᵢ`. -/
+theorem decompose_mem_halfRemoveKer {x : Half χ hχ} (hx : x ∈ halfRemoveKer χ hχ i)
+    (ν : I →₀ ℕ) :
+    (DirectSum.decompose (halfGradedPiece χ hχ) x ν : Half χ hχ) ∈ halfRemoveKer χ hχ i := by
+  rw [← halfReverse_mem_halfRemoveRightKer_iff, ← decompose_halfReverse]
+  exact decompose_mem_halfRemoveRightKer (halfReverse_mem_halfRemoveRightKer_iff.2 hx) ν
 
 /-- If a subalgebra `A` contains the generators other than `θᵢ`, and for every `x ∈ A` there is
 `y ∈ A` with `θᵢ x - y θᵢ ∈ A`, then `A · R[θᵢ]` is the whole half algebra. -/
