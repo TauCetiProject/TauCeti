@@ -106,6 +106,7 @@ theorem coe_nonnegGradeProj (f : H → ι) (i : ι) (a : Λ₀) :
   (rfl)
 
 /-- The projection lands in its specified homogeneous piece. -/
+@[simp↓]
 theorem nonnegGradeProj_mem_nonnegGradeBy (f : H → ι) (i : ι) (a : Λ₀) :
     nonnegGradeProj R N f i a ∈ nonnegGradeBy R N f i := by
   rw [mem_nonnegGradeBy_iff, coe_nonnegGradeProj]
