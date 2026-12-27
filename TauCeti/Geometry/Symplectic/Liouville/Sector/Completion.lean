@@ -103,8 +103,7 @@ theorem isLiouvilleSector_halfSpaceModel {N : Type*} [TopologicalSpace N]
   refine (h.isLiouvilleManifoldWithBoundary_mpullback hY Φ.contMDiff (fun x ↦ ?_)
     Φ.toHomeomorph.isClosedEmbedding.tendsto_cocompact
     (.of_forall fun x hx ↦ isEmptyElim (⟨x, hx⟩ : (𝓡∂ (n + 1)).boundary _))).isLiouvilleSector
-  have hinv := Φ.isLocalDiffeomorph.isInvertible_mfderiv (by simp) x
-  exact ⟨hinv.injective, hinv.surjective⟩
+  exact (Φ.isLocalDiffeomorph.isInvertible_mfderiv (by simp) x).bijective
 
 end IsLiouvilleCompletion
 

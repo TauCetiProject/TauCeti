@@ -132,11 +132,6 @@ theorem interior_halfSpaceForm :
     modelWithCornersEuclideanHalfSpace_apply]
   exact (NormedSpace.fromTangentSpace_symm_apply _ _).trans (halfSpaceLiouvilleField_apply x)
 
-/-- The restricted form is nondegenerate. -/
-theorem isNondegenerate_halfSpaceForm : ω.halfSpaceForm.IsNondegenerate :=
-  SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
-    ω.nondegenerate.1 v fun w ↦ (ω.eval₂_halfSpaceForm x v w).symm.trans (hv w)
-
 /-- **A half-space of a symplectic vector space is a Liouville manifold-with-boundary.** -/
 theorem isLiouvilleManifoldWithBoundary_halfSpace :
     IsLiouvilleManifoldWithBoundary ω.halfSpaceForm ω.halfSpacePrimitive := by
@@ -166,8 +161,8 @@ theorem isSectorDefiningFunction_halfSpace :
     (ω.toBilinForm (EuclideanSpace.single 0 1)).toContinuousLinearMap
   have hℓ (v : EuclideanSpace ℝ (Fin (n + 1))) : ℓ v = ω (EuclideanSpace.single 0 1) v := by
     rw [LinearMap.coe_toContinuousLinearMap']
-  refine (SmoothTwoForm.isSectorDefiningFunction_comp_subtypeVal_iff (F := ℓ ∘ 𝓡∂ (n + 1))
-    ω.isNondegenerate_halfSpaceForm
+  have hω := ω.isLiouvilleManifoldWithBoundary_halfSpace.isNondegenerate
+  refine (SmoothTwoForm.isSectorDefiningFunction_comp_subtypeVal_iff (F := ℓ ∘ 𝓡∂ (n + 1)) hω
     (.of_forall fun x hx ↦ halfSpaceLiouvilleField_mem_boundaryTangentSpace hx)
     fun x _ ↦ (ℓ.contMDiff.comp (𝓡∂ (n + 1)).contMDiff).contMDiffAt).2
     ⟨.of_forall fun x _ ↦ ?_, fun x hx ↦ ?_⟩
@@ -177,11 +172,11 @@ theorem isSectorDefiningFunction_halfSpace :
     (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin (n + 1)))
   have hX : ω.halfSpaceForm.hamiltonianVectorField (ℓ ∘ 𝓡∂ (n + 1)) x = e₀ :=
     (SmoothTwoForm.hamiltonianVectorField_eq_iff_of_isInvertible_flat
-      (ω.isNondegenerate_halfSpaceForm.isInvertible_flat x)).2 fun w ↦
+      (hω.isInvertible_flat x)).2 fun w ↦
         ((ω.eval₂_halfSpaceForm x e₀ w).trans (hℓ w).symm).trans
           (ℓ.mvfderiv_comp_modelWithCorners_apply x w).symm
-  rw [hX, isOutwardPointing_neg_iff_proj hx]
-  simp [e₀]
+  rw [hX]
+  exact isOutwardPointing_neg_single_zero hx
 
 /-- **A half-space of a symplectic vector space is a Liouville sector.** -/
 theorem isLiouvilleSector_halfSpace :

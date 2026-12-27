@@ -55,8 +55,8 @@ with nonempty boundary is a Liouville sector
 ## Main results
 
 * `TauCeti.IsLiouvilleManifoldWithBoundary.isSymplectic`,
-  `TauCeti.IsLiouvilleManifoldWithBoundary.contMDiff_of_interior_eq`: the form is symplectic, and
-  the Liouville field is smooth.
+  `TauCeti.IsLiouvilleManifoldWithBoundary.isLiouvilleVectorField`: the form is symplectic, and
+  `L_Z ω = ω` for the Liouville field `Z`.
 * `TauCeti.IsLiouvilleManifoldWithBoundary.eventually_ne_zero`: the zeros of the Liouville field
   lie in a compact set.
 * `TauCeti.isLiouvilleManifoldWithBoundary_mpullback`: pullbacks of an exact symplectic manifold
@@ -126,18 +126,13 @@ theorem isSymplectic (h : IsLiouvilleManifoldWithBoundary ω α) : ω.IsSymplect
   isClosed := by rw [SmoothForm.isClosed_def, ← h.mextDeriv_eq, SmoothForm.mextDeriv_mextDeriv]
   isNondegenerate := h.isNondegenerate
 
-/-- The Liouville field of a Liouville manifold-with-boundary is smooth. -/
-theorem contMDiff_of_interior_eq (h : IsLiouvilleManifoldWithBoundary ω α)
-    (hZ : RoughForm.interior Z ω.val = α.val) :
-    ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).tangent (⊤ : ℕ∞) (T% Z) :=
-  h.isNondegenerate.contMDiff_of_interior_eq hZ
-
 /-- The Liouville field of a Liouville manifold-with-boundary is a Liouville vector field,
 `L_Z ω = ω`. -/
 theorem isLiouvilleVectorField (h : IsLiouvilleManifoldWithBoundary ω α)
     (hZ : RoughForm.interior Z ω.val = α.val) : IsLiouvilleVectorField ω.val Z := by
   have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-    ((h.contMDiff_of_interior_eq hZ).mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, hZ])
+    ((h.isNondegenerate.contMDiff_of_interior_eq hZ).mdifferentiable (by simp))
+    (by rw [h.mextDeriv_eq, hZ])
   rwa [h.mextDeriv_eq] at this
 
 /-- Outside a compact set, the Liouville field is tangent to the boundary. -/
@@ -193,10 +188,7 @@ theorem isLiouvilleManifoldWithBoundary_mpullback {E H N : Type*} [NormedAddComm
       mfderiv (𝓡∂ (n + 1)) I φ x v = Y (φ x) → v ∈ boundaryTangentSpace ⟨x, hx⟩) :
     IsLiouvilleManifoldWithBoundary (SmoothForm.mpullback φ hφ σ)
       (SmoothForm.mpullback φ hφ β) where
-  isNondegenerate := SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦
-    (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot _ x).1 <|
-      (SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff hφ σ (hφd x)).2
-        (hσ.nondegenerate_bilinFormAt (φ x))
+  isNondegenerate := hσ.isNondegenerate_mpullback_of_bijective hφ hφd
   mextDeriv_eq := by
     rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
       mextDerivₗ_apply, hd, SmoothForm.coe_mpullback]

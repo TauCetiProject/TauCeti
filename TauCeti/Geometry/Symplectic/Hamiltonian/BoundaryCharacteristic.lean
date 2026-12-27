@@ -117,7 +117,7 @@ theorem isPositiveCharacteristic_iff_exists_eval₂_eq :
   · rintro ⟨hker, hpos⟩
     let N : TangentSpace (𝓡∂ (n + 1)) (q : M) := EuclideanSpace.single (0 : Fin (n + 1)) (1 : ℝ)
     have hN : EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (n + 1)) N = 1 := by simp [N]
-    refine ⟨_, hpos N ((isOutwardPointing_neg_iff_proj q.property).2 (hN ▸ one_pos)), fun v ↦ ?_⟩
+    refine ⟨_, hpos N (isOutwardPointing_neg_single_zero q.property), fun v ↦ ?_⟩
     have h := proj_mul_eval₂_eq (σ := σ) (q := q) hker N v
     rwa [hN, one_mul, mul_comm] at h
   · rintro ⟨c, hc, h⟩
