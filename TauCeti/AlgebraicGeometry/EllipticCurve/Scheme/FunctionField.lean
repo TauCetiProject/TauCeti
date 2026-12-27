@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 
 /-!
 # The function field of the projective Weierstrass model
@@ -46,6 +47,9 @@ affine coordinate ring `R[x, y] ⧸ (W(x, y))`. No ellipticity hypothesis is nee
   coordinates `[x : y : 1]`, where `x` and `y` are the affine coordinates in
   `W.toAffine.FunctionField`.
 
+* `WeierstrassCurve.functionFieldAlgHom_genericX_mul_of_genericPoint`: for a dominant morphism to
+  the projective model that sends the generic point to `[P₀ : P₁ : P₂]` with `P₂` invertible, the
+  pullback of `x` is `P₀ / P₂`.
 * `WeierstrassCurve.isFunctionField_functionField_projModel`: over a field `K`, the function field
   `K(E)` of the projective model is an algebraic function field of one variable over `K`.
 
@@ -171,23 +175,6 @@ theorem projModelFunctionFieldEquiv_germToFunctionField_awayToSection_mk [IsDoma
         (W.toProjective.awayEquivChartRing_mk 2 hp)).trans
         (W.toProjective.chartRingTwoEquivCoordinateRing_mk p)
 
--- The inclusion `Spec Γ(E, D₊(Z)) ⟶ E` of the affine chart `D₊(Z)` is `Spec` of the identification
--- `A_(Z) ≅ Γ(E, D₊(Z))` followed by the chart `Spec A_(Z) ⟶ E`.
-private theorem fromSpec_basicOpen_coord_two
-    (hU : IsAffineOpen (Proj.basicOpen W.toProjective.grading (W.toProjective.coord 2))) :
-    hU.fromSpec = Spec.map (Proj.awayToSection _ _) ≫ Proj.awayι W.toProjective.grading
-      (W.toProjective.coord 2) (W.toProjective.coord_mem_grading 2) one_pos := by
-  have : IsIso (Proj.basicOpen W.toProjective.grading (W.toProjective.coord 2)).toSpecΓ := by
-    rw [← hU.isoSpec_hom]
-    infer_instance
-  -- both sides precomposed with the isomorphism `D₊(Z) ⟶ Spec Γ(E, D₊(Z))` are the inclusion
-  rw [← cancel_epi (Proj.basicOpen W.toProjective.grading (W.toProjective.coord 2)).toSpecΓ,
-    hU.toSpecΓ_fromSpec,
-    ← Proj.basicOpenIsoSpec_inv_ι _ _ (W.toProjective.coord_mem_grading 2) one_pos,
-    ← Category.assoc, ← Category.assoc, ← Proj.basicOpenToSpec,
-    ← Proj.basicOpenIsoSpec_hom _ _ (W.toProjective.coord_mem_grading 2) one_pos, Iso.hom_inv_id,
-    Category.id_comp]
-
 /-- **The generic point of the projective Weierstrass model.** Over an integral domain `R`, the
 canonical morphism `Spec K(E) ⟶ E` from the spectrum of the function field of `E = projModel W`,
 read through `projModelFunctionFieldEquiv` as a morphism out of `Spec` of the function field of
@@ -217,8 +204,8 @@ theorem SpecMap_projModelFunctionFieldEquiv_fromSpecStalk [IsDomain R] :
   -- the chart ring followed by the chart, which is the point whose homogeneous coordinates are the
   -- images of the classes of `X`, `Y` and `Z`
   rw [← hU.fromSpecStalk_eq_fromSpecStalk hη, IsAffineOpen.fromSpecStalk,
-    fromSpec_basicOpen_coord_two, hι, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
-    ← Spec.map_comp_assoc, SpecMap_chartι]
+    Proj.fromSpec_basicOpen (W.toProjective.coord_mem_grading 2) one_pos, hι,
+    ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, SpecMap_chartι]
   refine projModelPoint_eq_projModelPoint_iff.mpr ⟨?_, 1, ?_⟩
   · -- on constants, read as fractions `r / Z⁰`
     ext r
@@ -282,6 +269,37 @@ theorem projModelFunctionFieldBaseAlgEquiv_symm_apply [IsDomain R]
     (z : W.toAffine.FunctionField) :
     W.projModelFunctionFieldBaseAlgEquiv.symm z = W.projModelFunctionFieldEquiv.symm z :=
   (rfl)
+
+/-- Let `f : X ⟶ projModel W` be a dominant morphism over `Spec R` that sends the generic point of
+`X` to the point with homogeneous coordinates `P`, where `P 2` is invertible. Then the pullback of
+the affine coordinate `x` along `f` is `P 0 / P 2`. -/
+theorem functionFieldAlgHom_genericX_mul_of_genericPoint [IsDomain R]
+    {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsIntegral X]
+    (f : X ⟶ W.projModel) [IsDominant f] [f.IsOver (Spec (.of R))]
+    (g : R →+* X.functionField) {P : Fin 3 → X.functionField}
+    (hP : (W.toProjective.map g).Equation P) (hi : IsUnit (P 2))
+    (h : X.fromSpecStalk (genericPoint X) ≫ f = W.projModelPoint g hP hi) :
+    f.functionFieldAlgHom R (W.projModelFunctionFieldBaseAlgEquiv.symm W.toAffine.genericX) *
+      P 2 = P 0 := by
+  let φ := (f.functionFieldAlgHom R).comp W.projModelFunctionFieldBaseAlgEquiv.symm.toAlgHom
+  have hφ : f.functionFieldAlgHom R (W.projModelFunctionFieldBaseAlgEquiv.symm
+      W.toAffine.genericX) = φ W.toAffine.genericX := by
+    simp only [φ, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  -- Through the identification of `K(E)` with the affine function field, `φ` is the pullback.
+  have hρ : CommRingCat.ofHom (W.projModelFunctionFieldEquiv : W.projModel.functionField →+*
+      W.toAffine.FunctionField) ≫ CommRingCat.ofHom φ.toRingHom = f.functionFieldMap := by
+    ext z
+    simp [φ]
+  have hh := congrArg (Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ ·)
+    W.SpecMap_projModelFunctionFieldEquiv_fromSpecStalk
+  rw [← Category.assoc, ← Spec.map_comp, hρ, f.SpecMap_functionFieldMap_fromSpecStalk, h,
+    W.SpecMap_projModelPoint] at hh
+  obtain ⟨_, u, hu⟩ := W.projModelPoint_eq_projModelPoint_iff.mp hh
+  have h0 : P 0 = (u : X.functionField) * φ W.toAffine.genericX := by
+    simpa [Function.comp_def, Units.smul_def] using congrFun hu 0
+  have h2 : P 2 = (u : X.functionField) := by
+    simpa [Function.comp_def, Units.smul_def] using congrFun hu 2
+  rw [hφ, h0, h2, mul_comm]
 
 /-- The function field of the projective model of a Weierstrass curve is an algebraic function
 field of one variable over the base field. -/

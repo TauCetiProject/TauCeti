@@ -56,6 +56,8 @@ Public formalization references:
   the radial variable outermost.
 * `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
   transport to the product of the unit sphere and the positive half-line is integrable.
+* `MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul`: for an integrable function,
+  the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
@@ -272,6 +274,21 @@ theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
     (homeomorphUnitSphereProd E).measurableEmbedding, hg,
     ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl, IntegrableOn,
     restrict_compl_singleton]
+
+omit [Nontrivial E] in
+/-- On a finite-dimensional real normed space of dimension `d` with an additive Haar measure, for an
+integrable function `f`, the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray
+from the origin is integrable on `(0, ∞)`. -/
+theorem _root_.MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul {f : E → F}
+    (hf : Integrable f μ) :
+    ∀ᵐ u : sphere (0 : E) 1 ∂μ.toSphere,
+      IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • f (r • (u : E))) (Ioi 0) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ae_of_all _ fun u ↦ isEmptyElim u
+  filter_upwards [((integrable_iff_integrable_prod_toSphere f).1 hf).prod_right_ae] with u hu
+  refine (integrable_fun_norm_addHaar μ).1 ((integrable_iff_integrable_prod_toSphere _).2 ?_)
+  refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
+  simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
 
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.BilinearImage
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.Dual.Lattice
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -29,11 +29,11 @@ bases. Taking integral duals commutes with forming tensor lattices: the integral
 tensor lattice of two free full lattices is the image of the tensor lattice of their integral
 duals under `TensorProduct.dualDistrib` (`Submodule.dualLattice_map₂_tensorProductMk`).
 
-The tensor map and range formula in `TensorProduct.Submodule` use Mathlib's
-`TensorProduct.map₂_eq_range_lift_comp_mapIncl`. The embedding uses
-`Submodule.isBaseChange_subtype` and `TensorProduct.cancelBaseChangeLeft`, with flatness of
-free modules. Fullness uses Mathlib's `Submodule.FG.map₂` and
-`LinearIndependent.localization`. No additional lattice structure is introduced.
+The tensor map `Submodule.tensorProductMap` and its range formula `Submodule.range_tensorProductMap`
+use Mathlib's `TensorProduct.map₂_eq_range_lift_comp_mapIncl`. The embedding uses
+`Submodule.isBaseChange_subtype` and `TensorProduct.cancelBaseChangeLeft`, with flatness of free
+modules. Fullness uses Mathlib's `Submodule.FG.map₂` and `LinearIndependent.localization`. No
+additional lattice structure is introduced.
 -/
 
 public section
@@ -70,8 +70,7 @@ isomorphic to their bilinear image in the ambient tensor product. -/
 noncomputable def tensorProductEquiv (L : Submodule R V) (M : Submodule R W)
     [L.IsFullLattice K] [Module.Free R L] :
     L ⊗[R] M ≃ₗ[R] map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M :=
-  (LinearEquiv.ofInjective (L.tensorProductMap M) (L.tensorProductMap_injective M)).trans
-    (LinearEquiv.ofEq _ _ (L.range_tensorProductMap M))
+  L.tensorProductEquivOfInjective M (L.tensorProductMap_injective M)
 
 /-- The tensor-lattice equivalence agrees with the ambient tensor map. -/
 @[simp]
@@ -86,9 +85,8 @@ theorem coe_tensorProductEquiv_apply (L : Submodule R V) (M : Submodule R W)
 theorem tensorProductEquiv_tmul (L : Submodule R V) (M : Submodule R W)
     [L.IsFullLattice K] [Module.Free R L] (x : L) (y : M) :
     L.tensorProductEquiv (K := K) M (x ⊗ₜ[R] y) =
-      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ := by
-  apply Subtype.ext
-  simp
+      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ :=
+  tensorProductEquivOfInjective_tmul ..
 
 /-- The inverse tensor-lattice equivalence recovers a pure integral tensor from its
 ambient realization. -/
@@ -97,10 +95,8 @@ theorem tensorProductEquiv_symm_tmul (L : Submodule R V) (M : Submodule R W)
     [L.IsFullLattice K] [Module.Free R L]
     (x : L) (y : M) :
     (L.tensorProductEquiv (K := K) M).symm
-      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ = x ⊗ₜ[R] y := by
-  apply (L.tensorProductEquiv (K := K) M).injective
-  apply Subtype.ext
-  simp
+      ⟨(x : V) ⊗ₜ[K] (y : W), apply_mem_map₂ _ x.property y.property⟩ = x ⊗ₜ[R] y :=
+  tensorProductEquivOfInjective_symm_tmul ..
 
 section Naturality
 
@@ -122,7 +118,9 @@ theorem restrict_map_comp_tensorProductEquiv [L.IsFullLattice K] [Module.Free R 
   refine TensorProduct.ext' fun x y ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorProductEquiv_tmul,
     TensorProduct.map_tmul]
-  exact TensorProduct.map_tmul _ _ _ _
+  -- The membership proofs are stated for the ambient maps before restricting scalars.
+  erw [LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply]
+  simp only [LinearMap.restrictScalars_apply, TensorProduct.map_tmul]
 
 variable {f : V →ₗ[K] W} {g : W →ₗ[K] X}
 
@@ -164,7 +162,7 @@ without a PID hypothesis. -/
 instance free_map₂_tensorProductMk (L : Submodule R V) (M : Submodule R W)
     [L.IsFullLattice K] [Module.Free R L] [Module.Free R M] :
     Module.Free R (map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M) :=
-  Module.Free.of_equiv (L.tensorProductEquiv (K := K) M)
+  L.free_map₂_tensorProductMk_of_injective M (L.tensorProductMap_injective M)
 
 /-- The bilinear image of two full lattices is a full lattice in the tensor product
 over a localization. Freeness of the lattices is not needed for fullness. -/
@@ -174,12 +172,8 @@ theorem isFullLattice_map₂_tensorProductMk_of_isLocalization
     (map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L M).IsFullLattice K where
   fg := (IsLattice.fg K L).map₂ _ (IsLattice.fg K M)
   linearIndepOn _ _ h := h.localization K S
-  span_eq_top := by
-    rw [map₂_eq_span_image2, span_span_of_tower]
-    simp only [LinearMap.restrictScalars₁₂_apply_apply]
-    rw [← map₂_span_span K (TensorProduct.mk K V W),
-      IsFullLattice.span_eq_top, IsFullLattice.span_eq_top,
-      TensorProduct.map₂_mk_top_top_eq_top]
+  span_eq_top :=
+    span_map₂_tensorProductMk_eq_top IsFullLattice.span_eq_top IsFullLattice.span_eq_top
 
 /-- The tensor lattice of two full lattices is the `R`-span of the tensor products of the
 ambient bases extended from lattice bases. -/

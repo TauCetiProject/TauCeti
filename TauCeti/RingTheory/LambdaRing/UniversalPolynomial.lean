@@ -146,40 +146,18 @@ theorem eq_of_forall_aeval_multiset_esymm_sumElim {p q : MvPolynomial (ℕ ⊕ �
       aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) p =
         aeval (Sum.elim (fun r => s.esymm (r + 1)) (fun r => t.esymm (r + 1))) q) :
     p = q := by
-  -- Both polynomials only involve variables of index `< N` for some `N`, so they are renamings of
-  -- polynomials in `Fin N ⊕ Fin N`. On these, evaluation at the elementary symmetric polynomials of
-  -- two alphabets of `N` letters is injective.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ v ∈ p.vars ∪ q.vars, Sum.elim id id v < N :=
-    ⟨_, fun v hv => Nat.lt_succ_of_le (Finset.le_sup (f := Sum.elim id id) hv)⟩
-  have hι : Function.Injective (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) :=
-    Fin.val_injective.sumMap Fin.val_injective
-  have hrange (r : MvPolynomial (ℕ ⊕ ℕ) ℤ) (hr : ∀ v ∈ r.vars, Sum.elim id id v < N) :
-      (r.vars : Set (ℕ ⊕ ℕ)) ⊆ Set.range (Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ)) := by
-    rintro (a | a) hv
-    · exact ⟨Sum.inl ⟨a, hr _ hv⟩, rfl⟩
-    · exact ⟨Sum.inr ⟨a, hr _ hv⟩, rfl⟩
-  obtain ⟨p', rfl⟩ := exists_rename_eq_of_vars_subset_range p _ hι
-    (hrange p fun v hv => hN v (Finset.mem_union_left _ hv))
-  obtain ⟨q', rfl⟩ := exists_rename_eq_of_vars_subset_range q _ hι
-    (hrange q fun v hv => hN v (Finset.mem_union_right _ hv))
-  congr 1
-  let x : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inl i)
-  let y : Multiset (MvPolynomial (Fin N ⊕ Fin N) ℤ) := Finset.univ.val.map fun i => X (Sum.inr i)
-  have hp := h _ x y
-  have hfam : (Sum.elim (fun i : Fin N => rename Sum.inl (esymm (Fin N) ℤ (i + 1)))
-      fun j : Fin N => rename Sum.inr (esymm (Fin N) ℤ (j + 1))) =
-      Sum.elim (fun r => x.esymm (r + 1)) (fun r => y.esymm (r + 1)) ∘
-        Sum.map (Fin.val : Fin N → ℕ) (Fin.val : Fin N → ℕ) := by
-    ext (i | j) <;>
-      simp [x, y, esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
-  refine algebraicIndependent_iff_injective_aeval.mp
-    (algebraicIndependent_esymm_sum_type ℤ (σ := Fin N) (τ := Fin N) (m := N) (n := N)
-      (by simp) (by simp)) ?_
-  -- `h` evaluates through `Ring.toIntAlgebra`, the algebraic independence through the
-  -- `MvPolynomial` algebra structure: compare both as evaluations along `Int.castRingHom`
-  rw [aeval_rename, aeval_rename, aeval_eq_eval₂_intCastRingHom,
-    aeval_eq_eval₂_intCastRingHom] at hp
-  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom, hfam, hp]
+  -- view the two alphabets as a family indexed by `Bool`
+  refine rename_injective _ (Equiv.boolProdEquivSum ℕ).symm.injective
+    (eq_of_forall_aeval_rename_esymm fun d => ?_)
+  have h' := h _ (Finset.univ.val.map fun j => (X (false, j) : MvPolynomial (Bool × Fin d) ℤ))
+    (Finset.univ.val.map fun j => X (true, j))
+  -- `h` evaluates through `Ring.toIntAlgebra`, the goal through the `MvPolynomial` algebra
+  -- structure: compare both as evaluations along `Int.castRingHom`
+  rw [aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom] at h'
+  rw [aeval_rename, aeval_rename, aeval_eq_eval₂_intCastRingHom, aeval_eq_eval₂_intCastRingHom]
+  convert h' using 2 <;>
+  · ext1 (r | r) <;>
+      simp [esymm_eq_multiset_esymm, ← Multiset.esymm_map, Function.comp_def]
 
 /-! ### The iteration polynomial -/
 

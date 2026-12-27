@@ -41,6 +41,9 @@ all shifts, then `[K⟦n⟧] = (-1)ⁿ [K]`.
 * `TauCeti.QuasiIsoK0.PreservesRelations P Q F` and `TauCeti.QuasiIsoK0.map`: functoriality for
   functors which respect the two families of relations, for instance the termwise extension of an
   exact functor.
+* `TauCeti.QuasiIsoK0.BiadditiveInvariant.bilift` and `TauCeti.QuasiIsoK0.map₂`: the descent of
+  invariants of pairs of complexes, and the biadditive map induced by a bifunctor which respects the
+  relations in each variable.
 * `TauCeti.QuasiIsoK0.ofLE`: the comparison `QuasiIsoK0 P →+ QuasiIsoK0 Q` for `P ≤ Q`, and
   `TauCeti.QuasiIsoK0.equivOfEq`, the isomorphism for `P = Q`.
 
@@ -325,6 +328,17 @@ theorem comp (hF : PreservesRelations P Q F) (hF' : PreservesRelations Q R F') :
   quasiIso _ _ f hK hL hf := hF'.quasiIso (F.map f) (hF.prop_obj hK) (hF.prop_obj hL)
     (hF.quasiIso f hK hL hf)
 
+/-- A functor isomorphic to one which respects the relations respects them. -/
+theorem of_iso [Q.IsClosedUnderIsomorphisms] (hF : PreservesRelations P Q F)
+    {F₁ : HomologicalComplex A c ⥤ HomologicalComplex B c'} [F₁.PreservesZeroMorphisms]
+    (e : F ≅ F₁) : PreservesRelations P Q F₁ where
+  prop_obj K hK := Q.prop_of_iso (e.app K) (hF.prop_obj hK)
+  shortExact S hS h₁ h₂ h₃ :=
+    ShortComplex.shortExact_of_iso (S.mapNatIso e) (hF.shortExact hS h₁ h₂ h₃)
+  quasiIso K L f hK hL hf :=
+    have := hF.quasiIso f hK hL hf
+    quasiIso_of_arrow_mk_iso (F.map f) (F₁.map f) (Arrow.isoMk (e.app K) (e.app L))
+
 /-- The termwise extension of an exact functor respects the relations. -/
 theorem mapHomologicalComplex {Q : ObjectProperty (HomologicalComplex B c)} (F : A ⥤ B) [F.Additive]
     [PreservesFiniteLimits F] [PreservesFiniteColimits F]
@@ -341,15 +355,19 @@ variable [EssentiallySmall.{w} P.FullSubcategory] [EssentiallySmall.{w'} Q.FullS
   {F : HomologicalComplex A c ⥤ HomologicalComplex B c'} [F.PreservesZeroMorphisms]
   {F' : HomologicalComplex B c' ⥤ HomologicalComplex D c''} [F'.PreservesZeroMorphisms]
 
+/-- The class `[F K]`, for a functor `F` which respects the relations, as an additive invariant. -/
+private noncomputable def PreservesRelations.additiveInvariant (hF : PreservesRelations P Q F) :
+    AdditiveInvariant P (QuasiIsoK0 Q) where
+  obj K := of ⟨F.obj K.obj, hF.prop_obj K.property⟩
+  map_shortExact S hS := of_shortExact (hF.shortExact hS S.X₁.property S.X₂.property
+    S.X₃.property) _ _ _
+  map_quasiIso K L f hf :=
+    have := hF.quasiIso (P.ι.map f) K.property L.property hf
+    of_eq_of_quasiIso (F.map (P.ι.map f)) _ _
+
 /-- The homomorphism `[K] ↦ [F K]` induced by a functor which respects the relations. -/
 noncomputable def map (hF : PreservesRelations P Q F) : QuasiIsoK0 P →+ QuasiIsoK0 Q :=
-  lift
-    { obj K := of ⟨F.obj K.obj, hF.prop_obj K.property⟩
-      map_shortExact S hS := of_shortExact (hF.shortExact hS S.X₁.property S.X₂.property
-        S.X₃.property) _ _ _
-      map_quasiIso K L f hf :=
-        have := hF.quasiIso (P.ι.map f) K.property L.property hf
-        of_eq_of_quasiIso (F.map (P.ι.map f)) _ _ }
+  lift hF.additiveInvariant
 
 @[simp]
 theorem map_of (hF : PreservesRelations P Q F) (K : P.FullSubcategory) :
@@ -420,6 +438,104 @@ theorem equivOfEq_symm (h : P₁ = P₂) : (equivOfEq h).symm = equivOfEq h.symm
   (rfl)
 
 end Map
+
+section Biadditive
+
+variable {B : Type u'} [Category.{v'} B] [Abelian B] {ι' : Type*} {c' : ComplexShape ι'}
+  {D : Type u''} [Category.{v''} D] [Abelian D] {ι'' : Type*} {c'' : ComplexShape ι''}
+  {Q : ObjectProperty (HomologicalComplex B c')} {R : ObjectProperty (HomologicalComplex D c'')}
+
+variable (P Q) in
+/-- A biadditive invariant of the complexes in `P` and `Q`: a function on pairs of complexes which,
+in each variable separately, is additive on short exact sequences and invariant under
+quasi-isomorphisms. These are the functions which descend to a biadditive map
+`QuasiIsoK0 P →+ QuasiIsoK0 Q →+ G`; see `TauCeti.QuasiIsoK0.BiadditiveInvariant.bilift` and
+`TauCeti.QuasiIsoK0.BiadditiveInvariant.bilift_unique`. -/
+@[ext]
+structure BiadditiveInvariant (G : Type*) [AddCommGroup G] where
+  /-- The value of the invariant on a pair of complexes. -/
+  obj : P.FullSubcategory → Q.FullSubcategory → G
+  /-- The invariant is additive on short exact sequences in the first variable. -/
+  map_shortExact₁ : ∀ ⦃S : ShortComplex P.FullSubcategory⦄, (S.map P.ι).ShortExact →
+    ∀ L : Q.FullSubcategory, obj S.X₂ L = obj S.X₁ L + obj S.X₃ L
+  /-- The invariant takes the same value on quasi-isomorphic complexes in the first variable. -/
+  map_quasiIso₁ : ∀ ⦃K K' : P.FullSubcategory⦄ (f : K ⟶ K'), QuasiIso (P.ι.map f) →
+    ∀ L : Q.FullSubcategory, obj K L = obj K' L
+  /-- The invariant is additive on short exact sequences in the second variable. -/
+  map_shortExact₂ : ∀ (K : P.FullSubcategory) ⦃S : ShortComplex Q.FullSubcategory⦄,
+    (S.map Q.ι).ShortExact → obj K S.X₂ = obj K S.X₁ + obj K S.X₃
+  /-- The invariant takes the same value on quasi-isomorphic complexes in the second variable. -/
+  map_quasiIso₂ : ∀ (K : P.FullSubcategory) ⦃L L' : Q.FullSubcategory⦄ (f : L ⟶ L'),
+    QuasiIso (Q.ι.map f) → obj K L = obj K L'
+
+variable [EssentiallySmall.{w} P.FullSubcategory] [EssentiallySmall.{w'} Q.FullSubcategory]
+
+namespace BiadditiveInvariant
+
+variable {G : Type*} [AddCommGroup G] (a : BiadditiveInvariant P Q G)
+
+/-- Regard a biadditive invariant as an invariant for the two presentations. -/
+private def toPresented :
+    PresentedK0.BiadditiveInvariant (quasiIsoK0Relations P) (quasiIsoK0Relations Q) G :=
+  let left (L : Q.FullSubcategory) : AdditiveInvariant P G :=
+    { obj := fun K ↦ a.obj K L
+      map_shortExact _ hS := a.map_shortExact₁ hS L
+      map_quasiIso _ _ f hf := a.map_quasiIso₁ f hf L }
+  let right (K : P.FullSubcategory) : AdditiveInvariant Q G :=
+    { obj := a.obj K
+      map_shortExact _ hS := a.map_shortExact₂ K hS
+      map_quasiIso _ _ f hf := a.map_quasiIso₂ K f hf }
+  { obj := a.obj
+    map_iso₁ := fun {_ _} e L ↦ (left L).toPresented.map_iso e
+    map_iso₂ := fun K {_ _} e ↦ (right K).toPresented.map_iso e
+    map_rel₁ := fun r hr L ↦ (left L).toPresented.map_rel r hr
+    map_rel₂ := fun K ↦ (right K).toPresented.map_rel }
+
+/-- Descend a biadditive invariant through both groups. -/
+noncomputable def bilift : QuasiIsoK0 P →+ QuasiIsoK0 Q →+ G :=
+  a.toPresented.bilift
+
+/-- The two-variable descent evaluates on classes of complexes as the original invariant. -/
+@[simp]
+theorem bilift_of_of (K : P.FullSubcategory) (L : Q.FullSubcategory) :
+    a.bilift (of K) (of L) = a.obj K L :=
+  a.toPresented.bilift_of_of K L
+
+/-- The two-variable descent is the unique biadditive map with the prescribed values on pairs of
+classes of complexes. -/
+theorem bilift_unique (b : QuasiIsoK0 P →+ QuasiIsoK0 Q →+ G)
+    (hb : ∀ (K : P.FullSubcategory) (L : Q.FullSubcategory), b (of K) (of L) = a.obj K L) :
+    b = a.bilift :=
+  a.toPresented.bilift_unique b hb
+
+end BiadditiveInvariant
+
+variable [EssentiallySmall.{w''} R.FullSubcategory]
+  (F : HomologicalComplex A c ⥤ HomologicalComplex B c' ⥤ HomologicalComplex D c'')
+  [∀ K, (F.obj K).PreservesZeroMorphisms] [∀ L, (F.flip.obj L).PreservesZeroMorphisms]
+
+/-- **Biadditivity**: a bifunctor `F` between categories of complexes which respects the relations
+in each variable separately, when the other variable is a complex in `P` or `Q`, induces a
+biadditive map `([K], [L]) ↦ [F(K, L)]`. -/
+noncomputable def map₂ (h₁ : ∀ L, Q L → PreservesRelations P R (F.flip.obj L))
+    (h₂ : ∀ K, P K → PreservesRelations Q R (F.obj K)) :
+    QuasiIsoK0 P →+ QuasiIsoK0 Q →+ QuasiIsoK0 R :=
+  BiadditiveInvariant.bilift
+    { obj K L := of ⟨(F.obj K.obj).obj L.obj, (h₂ _ K.property).prop_obj L.property⟩
+      map_shortExact₁ _ hS L := (h₁ _ L.property).additiveInvariant.map_shortExact hS
+      map_quasiIso₁ _ _ f hf L := (h₁ _ L.property).additiveInvariant.map_quasiIso f hf
+      map_shortExact₂ K _ hS := (h₂ _ K.property).additiveInvariant.map_shortExact hS
+      map_quasiIso₂ K _ _ f hf := (h₂ _ K.property).additiveInvariant.map_quasiIso f hf }
+
+@[simp]
+theorem map₂_of_of (h₁ : ∀ L, Q L → PreservesRelations P R (F.flip.obj L))
+    (h₂ : ∀ K, P K → PreservesRelations Q R (F.obj K)) (K : P.FullSubcategory)
+    (L : Q.FullSubcategory) :
+    map₂ F h₁ h₂ (of K) (of L) =
+      of ⟨(F.obj K.obj).obj L.obj, (h₂ _ K.property).prop_obj L.property⟩ :=
+  BiadditiveInvariant.bilift_of_of _ K L
+
+end Biadditive
 
 section MappingCone
 

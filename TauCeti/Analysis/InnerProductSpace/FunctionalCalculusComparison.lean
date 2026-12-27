@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
-public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
+public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
@@ -24,23 +24,23 @@ of a positive operator and two moduli `√(A† A)` of a linear map. This file p
 constructions coincide after the identification `LinearMap.toContinuousLinearMap` of linear maps
 with bounded operators, so that results proved for either can be used for both.
 
-The comparison rests on the eigenvector description of the continuous functional calculus.
-The spectrum of a finite-dimensional operator is finite, so `cfc f T` acts on every eigenvector
-of `T` for the eigenvalue `μ` as multiplication by `f μ`
-(`TauCeti.cfc_smul_of_smul_eq_algebraMap_smul`), which characterizes the spectral sum
+The comparison rests on the eigenvector description of the continuous functional calculus
+(`IsSelfAdjoint.cfc_apply_of_apply_eq_smul`). The spectrum of a finite-dimensional operator is
+finite, so every `f` is continuous on it and `cfc f T` acts on every eigenvector of `T` for the
+eigenvalue `μ` as multiplication by `f μ`, which characterizes the spectral sum
 (`LinearMap.IsSymmetric.eq_cfc_iff`). In particular no continuity of `f` is needed.
 
 The statements are uniform in the scalar field. They assume a real algebra structure on
-`E →L[𝕜] E` compatible with the `𝕜`-scalars and a continuous functional calculus over `ℝ` for
-self-adjoint operators, the setting of Mathlib's star order on bounded operators
-(`Mathlib.Analysis.InnerProductSpace.StarOrder`); the square-root statements also assume that
-this order makes `E →L[𝕜] E` a star-ordered ring. At `𝕜 = ℂ` all of this is Mathlib's structure
-on the complex `C⋆`-algebra `E →L[ℂ] E`, and at `𝕜 = ℝ` it is supplied by
-`ContinuousLinearMap.instContinuousFunctionalCalculusRealIsSelfAdjoint`. Completeness of `E`,
-automatic in finite dimension, is assumed because Mathlib's adjoint on `E →L[𝕜] E` requires it.
-The exception is `LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus`, which omits the
-real-algebra, functional-calculus and star-ordered-ring instances and needs only completeness of
-both `E` and `F`.
+`E →L[𝕜] E` compatible with the `𝕜`-scalars, which gives the continuous functional calculus over
+`ℝ` for self-adjoint operators
+(`ContinuousLinearMap.instContinuousFunctionalCalculusRCLikeIsSelfAdjoint`). The square-root and
+modulus statements about endomorphisms of `E` or their Gram operators instead assume a real algebra
+structure with such a calculus, and that Mathlib's star order on bounded operators
+(`Mathlib.Analysis.InnerProductSpace.StarOrder`) makes `E →L[𝕜] E` a star-ordered ring.
+Completeness of `E`, automatic in finite dimension, is assumed because Mathlib's adjoint on
+`E →L[𝕜] E` requires it. The exception is `LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus`,
+which omits the real-algebra, functional-calculus and star-ordered-ring instances and needs only
+completeness of both `E` and `F`.
 
 ## Main results
 
@@ -69,27 +69,20 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 namespace ContinuousLinearMap
 
 variable [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
-  [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint]
 
 /-- **Eigenvector action of the continuous functional calculus.** On a finite-dimensional space,
 if a self-adjoint operator `T` satisfies `T x = μ x`, then `f(T) x = f(μ) x` for every real
 function `f`. -/
 theorem cfc_apply_of_apply_eq_smul (f : ℝ → ℝ) {T : E →L[𝕜] E} {x : E} {μ : ℝ}
     (hx : T x = (μ : 𝕜) • x) (hT : IsSelfAdjoint T := by cfc_tac) :
-    cfc f T x = (f μ : 𝕜) • x := by
-  have halg (r : ℝ) : algebraMap ℝ (E →L[𝕜] E) r • x = (r : 𝕜) • x := by
-    rw [ContinuousLinearMap.smul_def, IsScalarTower.algebraMap_apply ℝ 𝕜 (E →L[𝕜] E),
-      algebraMap_apply, RCLike.algebraMap_eq_ofReal]
-  rw [← ContinuousLinearMap.smul_def, ← halg] at hx ⊢
-  exact TauCeti.cfc_smul_of_smul_eq_algebraMap_smul f hx ((T.finite_spectrum ℝ).continuousOn _)
-    hT
+    cfc f T x = (f μ : 𝕜) • x :=
+  hT.cfc_apply_of_apply_eq_smul f hx ((T.finite_spectrum ℝ).continuousOn _)
 
 end ContinuousLinearMap
 
 namespace LinearMap
 
 variable [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
-  [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint]
 
 /-- **Agreement of the finite and continuous functional calculi.** For a symmetric operator `T`
 on a finite-dimensional space and any real function `f`, the spectral sum `f(T)` is the
@@ -104,7 +97,8 @@ theorem IsSymmetric.toContinuousLinearMap_cfc {T : E →ₗ[𝕜] E} (hT : T.IsS
   ext x
   simp [h]
 
-variable [StarOrderedRing (E →L[𝕜] E)]
+variable [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint]
+  [StarOrderedRing (E →L[𝕜] E)]
 
 omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- The finite positive square root of a positive operator is the continuous-functional-calculus
@@ -155,7 +149,6 @@ end LinearMap
 namespace ContinuousLinearMap
 
 variable [CompleteSpace E] [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
-  [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint]
 
 /-- **The spectral projector is an orthogonal projection.** For a self-adjoint operator `T` on a
 finite-dimensional space and a set `Ω ⊆ ℝ`, `cfc (Ω.indicator 1) T` is the orthogonal projection

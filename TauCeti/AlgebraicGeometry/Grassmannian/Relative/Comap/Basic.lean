@@ -53,6 +53,8 @@ quotient.
 * `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_id` and
   `AlgebraicGeometry.Scheme.Modules.Hom.grassmannianComap_comp`: the identity induces the
   identity, and the construction is contravariantly functorial in epimorphisms.
+* `AlgebraicGeometry.Scheme.Modules.Hom.isIso_grassmannianComap`: an isomorphism of modules
+  induces an isomorphism.
 
 ## References
 
@@ -195,5 +197,16 @@ theorem grassmannianComap_comp {E'' : X.Modules} [E''.IsQuasicoherent] (p' : E''
   grassmannian_hom_ext fun U ↦ by
     simp only [grassmannianι_grassmannianComap_assoc, grassmannianι_grassmannianComap,
       LinearMap.grassmannianComap_comp_assoc, appₗ_comp]
+
+/-- An isomorphism of modules induces an isomorphism of relative Grassmannians. -/
+instance isIso_grassmannianComap [IsIso p] : IsIso (p.grassmannianComap k) :=
+  ⟨grassmannianComap (inv p) k, by simp, by simp⟩
+
+/-- The inverse of the isomorphism of relative Grassmannians induced by `p` is induced by the
+inverse of `p`. -/
+@[simp]
+theorem inv_grassmannianComap [IsIso p] :
+    inv (p.grassmannianComap k) = grassmannianComap (inv p) k :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
 
 end AlgebraicGeometry.Scheme.Modules.Hom

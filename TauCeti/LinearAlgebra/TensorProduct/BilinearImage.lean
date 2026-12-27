@@ -38,7 +38,9 @@ theorem map_map₂_tensorProductMk (L : Submodule R X) (M : Submodule R Y)
       map₂ ((TensorProduct.mk K Z W).restrictScalars₁₂ R R)
         (L.map (f.restrictScalars R)) (M.map (g.restrictScalars R)) := by
   rw [map_map₂, map₂_map_map]
-  congr 1
+  refine congrArg (fun b ↦ map₂ b L M) ?_
+  ext x y
+  simp
 
 /-- Maps preserving the two submodules also preserve their tensor image. -/
 theorem map_mem_map₂_tensorProductMk {L : Submodule R X} {M : Submodule R Y}
@@ -83,6 +85,8 @@ theorem map_map₂_tensorProductMk_comm (L : Submodule R X) (M : Submodule R Y) 
       ((TensorProduct.comm K X Y).toLinearMap.restrictScalars R) =
       map₂ ((TensorProduct.mk K Y X).restrictScalars₁₂ R R) M L := by
   rw [map_map₂, ← map₂_flip ((TensorProduct.mk K Y X).restrictScalars₁₂ R R)]
-  congr 1
+  refine congrArg (fun b ↦ map₂ b L M) ?_
+  ext x y
+  simp
 
 end Submodule

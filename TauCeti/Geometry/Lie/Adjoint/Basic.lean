@@ -40,7 +40,9 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.mfderiv_mul_right_mulInvariantVectorField`: right translation by `g` carries the
   left-invariant vector field of `X` to that of `Ad_{g⁻¹} X`.
 * `TauCeti.Lie.mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint`: the
-  left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`.
+  left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`;
+  `GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
+  translation back to the identity.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
@@ -404,6 +406,15 @@ theorem mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint
     exact h.symm
   · exact (contMDiff_mul_right (I := I) (n := 1) (a := g)).contMDiffAt.mdifferentiableAt hreg
   · exact ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable hreg) _
+
+/-- Translated back to the identity from the right, the left-invariant vector field of `X` takes
+the value `Ad_g X` at `g`. -/
+theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField
+    (X : GroupLieAlgebra I G) (g : G) :
+    (mulRightInvariantVectorFieldEquiv I g).symm (mulInvariantVectorField X g) =
+      adjointContinuousLinearMap (I := I) g X := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply,
+    mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
 
 /-- Pullback through inverse conjugation is the derivative of forward conjugation. -/
 theorem mpullback_conjugation (g x : G) (V : ∀ y : G, TangentSpace I y) :

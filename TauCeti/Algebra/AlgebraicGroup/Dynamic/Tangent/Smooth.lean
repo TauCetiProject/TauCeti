@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 
@@ -22,11 +23,14 @@ Levi subgroup `Z(λ)`. This file proves that
 * `P(λ) = G` exactly when `λ` has no negative adjoint weights, and
 * `Z(λ) = G`, that is, `λ` is central, exactly when `λ` has no nontrivial adjoint weights.
 
-Both subgroups are smooth because `G` is, their Lie algebras are the sums of the nonnegative
-weight spaces and the zero weight space, and a smooth closed subgroup of a geometrically connected
-group with the full Lie algebra is the whole group. No hypothesis on the characteristic or on the
-field is needed. In characteristic zero every affine group of finite type is smooth by Cartier's
-theorem (`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the smoothness hypothesis is
+The subgroup `P(λ)` is smooth because `G` is, its Lie algebra is the sum of the nonnegative weight
+spaces, and a smooth closed subgroup of a geometrically connected group with the full Lie algebra is
+the whole group. The second statement is the case of a cocharacter of the criterion for
+homomorphisms from diagonalizable groups in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight`, which does not need
+`G` to be smooth. No hypothesis on the characteristic or on the field is needed. In characteristic
+zero every affine group of finite type is smooth by Cartier's theorem
+(`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the smoothness hypothesis is
 automatic.
 
 When `λ` is the cocharacter of a homomorphism `ψ` through a diagonalizable subgroup `D(X) → G`,
@@ -63,7 +67,45 @@ namespace BialgHom
 
 universe u w
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-! ### The dynamic Levi subgroup -/
+
+/-- **A cocharacter of a geometrically connected affine group of finite type over a field
+is central exactly when it acts trivially on the Lie algebra**: its dynamic Levi subgroup is the
+whole group if and only if it has no nontrivial adjoint weights. The field and its characteristic
+are arbitrary, and the group need not be smooth. -/
+theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
+    (l : H →ₐc[k] LaurentPolynomial k) :
+    leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
+  have := hH.connectedSpace
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty]
+
+/-- A cocharacter `ψ` of a diagonalizable subgroup `D(X)` of a geometrically connected
+affine group of finite type over a field is central exactly when `ψ` pairs to zero with every
+nontrivial adjoint weight of `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_bot_iff {X : Type w} [CommGroup X]
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ : X →* Multiplicative ℤ) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = ⊥ ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
+  rw [leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH,
+    Set.eq_empty_iff_forall_notMem]
+  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ ?_, fun h α hα ↦ ?_⟩
+  · refine h (Multiplicative.ofAdd (DiagonalizableGroup.pairing χ ψ))
+      (Derivation.mem_nontrivialAdjointWeights.mpr ⟨by simpa using hne, fun hbot ↦ ?_⟩)
+    exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hne).mp hbot χ hχ rfl
+  · obtain ⟨hα₁, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
+    have hn : α.toAdd ≠ 0 := fun h0 ↦ hα₁ (by rw [← ofAdd_toAdd α, h0, ofAdd_zero])
+    exact hα₂ ((π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn).mpr
+      fun χ hχ hpair ↦ hn (hpair ▸ h χ hχ))
+
+/-! ### The dynamic parabolic subgroup -/
+
+variable [Algebra.Smooth k H]
 
 /-- **The dynamic parabolic of a cocharacter of a smooth geometrically connected affine group of
 finite type over a field is the whole group exactly when the cocharacter has no negative adjoint
@@ -76,19 +118,6 @@ theorem parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_b
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd n) = ⊥ := by
   rw [← lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff]
-  exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
-    HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
-
-/-- **A cocharacter of a smooth geometrically connected affine group of finite type over a field
-is central exactly when it acts trivially on the Lie algebra**: its dynamic Levi subgroup is the
-whole group if and only if it has no nontrivial adjoint weights. The field and its characteristic
-are arbitrary. -/
-theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
-    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
-    (l : H →ₐc[k] LaurentPolynomial k) :
-    leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff]
   exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
     HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
 
@@ -150,24 +179,5 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
   rw [h]
   simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
     and_imp]
-
-/-- A cocharacter `ψ` of a diagonalizable subgroup `D(X)` of a smooth geometrically connected
-affine group of finite type over a field is central exactly when `ψ` pairs to zero with every
-nontrivial adjoint weight of `D(X)`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_bot_iff
-    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (π : H →ₐc[k] MonoidAlgebra k X)
-    (ψ : X →* Multiplicative ℤ) :
-    leviDefiningHopfIdeal (π.cocharacter ψ) = ⊥ ↔
-      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
-  rw [leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH,
-    Set.eq_empty_iff_forall_notMem]
-  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ ?_, fun h α hα ↦ ?_⟩
-  · refine h (Multiplicative.ofAdd (DiagonalizableGroup.pairing χ ψ))
-      (Derivation.mem_nontrivialAdjointWeights.mpr ⟨by simpa using hne, fun hbot ↦ ?_⟩)
-    exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hne).mp hbot χ hχ rfl
-  · obtain ⟨hα₁, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
-    have hn : α.toAdd ≠ 0 := fun h0 ↦ hα₁ (by rw [← ofAdd_toAdd α, h0, ofAdd_zero])
-    exact hα₂ ((π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn).mpr
-      fun χ hχ hpair ↦ hn (hpair ▸ h χ hχ))
 
 end BialgHom
