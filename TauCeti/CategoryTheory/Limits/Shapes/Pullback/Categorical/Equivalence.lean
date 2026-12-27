@@ -174,14 +174,12 @@ instance essSurj_π₁ [G.EssSurj] : (π₁ F G).EssSurj where
 equivalence. -/
 instance isEquivalence_π₁ [G.IsEquivalence] : (π₁ F G).IsEquivalence where
 
-section IsGroupoid
+variable {F G}
 
-variable {F G} [IsGroupoid B]
-
-/-- Over a groupoid, if the first projection out of `F ⊡ G` is faithful, then `G` is faithful on
-morphisms out of an object `c` with `G c` in the essential image of `F`. -/
+/-- If the first projection out of `F ⊡ G` is faithful and `G c` is in the essential image
+of `F`, then two arrows out of `c` with the same invertible image under `G` agree. -/
 theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : F.essImage (G.obj c))
-    {g g' : c ⟶ c'} (h : G.map g = G.map g') : g = g' := by
+    {g g' : c ⟶ c'} [IsIso (G.map g)] (h : G.map g = G.map g') : g = g' := by
   -- For `e : F a ≅ G c`, the morphisms `(𝟙 a, g)` and `(𝟙 a, g')` from `(a, c, e)` to
   -- `(a, c', e ≫ G g)` have the same first projection.
   obtain ⟨a, ⟨e⟩⟩ := hc
@@ -193,7 +191,8 @@ theorem map_injective_of_faithful_π₁ [(π₁ F G).Faithful] {c c' : C} (hc : 
 
 /-- Over a groupoid, if the first projection out of `F ⊡ G` is full, then `G` is full on
 morphisms out of an object `c` with `G c` in the essential image of `F`. -/
-theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essImage (G.obj c))
+theorem map_surjective_of_full_π₁ [IsGroupoid B] [(π₁ F G).Full] {c c' : C}
+    (hc : F.essImage (G.obj c))
     (φ : G.obj c ⟶ G.obj c') : ∃ g : c ⟶ c', G.map g = φ := by
   -- For `e : F a ≅ G c`, `φ` is the image of the second component of a lift of `𝟙 a` to a
   -- morphism from `(a, c, e)` to `(a, c', e ≫ φ)`.
@@ -206,7 +205,5 @@ theorem map_surjective_of_full_π₁ [(π₁ F G).Full] {c c' : C} (hc : F.essIm
   rw [π₁_map] at hm
   rw [hm] at hw
   simpa [x, x'] using hw.symm
-
-end IsGroupoid
 
 end CategoryTheory.Limits.CategoricalPullback
