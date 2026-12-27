@@ -74,13 +74,19 @@ theorem isArborescence_parent (t : PlaneTree α) : IsArborescence default t.pare
 /-- The vertices other than the root with parent `u` are the vertices `u ++ [j]`. -/
 theorem ne_default_and_parent_eq_iff {t : PlaneTree α} {u w : TreeVertex t} :
     w ≠ default ∧ t.parent w = u ↔ ∃ j, w.val = u.val ++ [j] := by
-  have hroot : w ≠ default ↔ w.val ≠ [] := by rw [Ne, Subtype.ext_iff, TreeVertex.val_default]
-  rw [hroot, Subtype.ext_iff, val_parent]
+  rw [← TreeVertex.val_eq_nil_iff.ne, Subtype.ext_iff, val_parent]
   constructor
   · rintro ⟨h, h'⟩
     exact ⟨w.val.getLast h, by rw [← h', List.dropLast_append_getLast]⟩
   · rintro ⟨j, h⟩
     simp [h]
+
+/-- In a tree with at least two vertices, the root has a child. -/
+theorem exists_ne_default_and_parent_eq_default {t : PlaneTree α} (ht : 1 < t.size) :
+    ∃ w, w ≠ default ∧ t.parent w = default := by
+  obtain ⟨a, _ | ⟨s, ts⟩⟩ := t
+  · simp at ht
+  · exact ⟨⟨[1], by simp⟩, ne_default_and_parent_eq_iff.2 ⟨1, by simp⟩⟩
 
 /-- The children of a vertex `u`, numbered from `0` in their order: `j` is sent to the child
 `u ++ [j + 1]`. -/

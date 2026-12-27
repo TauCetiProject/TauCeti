@@ -152,6 +152,12 @@ theorem valuation_le_of_specializes_of_supp_eq (h : a ⤳ v) (hsupp : a.supp = v
     rw [← mem_supp_iff_valuation_eq_zero, mem_supp_iff]
     exact hg0
 
+/-- **Strict inequalities pass to a vertical specialization.** If `a` is a vertical generization
+of `v`, that is `a ⤳ v` with the same support, then every inequality `a(f) < a(g)` holds at `v`. -/
+theorem valuation_lt_of_specializes_of_supp_eq (h : a ⤳ v) (hsupp : a.supp = v.supp) {f g : A}
+    (hfg : a.valuation f < a.valuation g) : v.valuation f < v.valuation g :=
+  lt_of_not_ge fun hgf ↦ hfg.not_ge (valuation_le_of_specializes_of_supp_eq h hsupp hgf)
+
 /-- **The vertical generizations of a point form a chain.** Two vertical generizations `a` and
 `a'` of the same point `v` are comparable for specialization. -/
 theorem specializes_or_specializes_of_supp_eq (ha : a ⤳ v) (ha' : a' ⤳ v)

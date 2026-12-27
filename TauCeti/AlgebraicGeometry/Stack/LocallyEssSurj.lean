@@ -207,17 +207,12 @@ theorem pointSetMap_surjective_of_isLocallyEssSurj {J : GrothendieckTopology Sch
   obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
   obtain ⟨S, hS, h⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
     (η := g) (J := J) y.obj
-  -- The object lifts over some member of a covering of the spectrum of the field, and hence
-  -- over the residue field of a point of that member.
-  obtain ⟨V, f, hf, v, -⟩ := Scheme.exists_mem_range_of_mem_fpqcTopology (hJ _ hS) default
-  obtain ⟨x, ⟨a⟩⟩ := h (V.fromSpecResidueField v ≫ f) (S.downward_closed hf _)
-  let k : y.K →+* V.residueField v := (Spec.preimage (V.fromSpecResidueField v ≫ f)).hom
-  have hk : V.fromSpecResidueField v ≫ f = Spec.map (CommRingCat.ofHom k) :=
-    (Spec.map_preimage _).symm
-  let x' : Y'.FieldValuedObject := ⟨V.residueField v, x⟩
+  -- The covering contains the spectrum of an extension of the field, over which the object lifts.
+  obtain ⟨L, _, k, hk⟩ := Scheme.exists_field_of_mem_fpqcTopology (hJ _ hS)
+  obtain ⟨x, ⟨a⟩⟩ := h _ hk
+  let x' : Y'.FieldValuedObject := ⟨L, x⟩
   refine ⟨x'.toPoint, ?_⟩
   rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff, FieldValuedObject.related_iff]
-  exact ⟨V.residueField v, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a ≪≫
-    eqToIso (congrArg (fun q ↦ (Y.map q.op.toLoc).toFunctor.obj y.obj) hk)⟩⟩
+  exact ⟨L, inferInstance, RingHom.id _, k, ⟨(x'.map g).restrictIdIso ≪≫ a⟩⟩
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor

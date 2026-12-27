@@ -10,10 +10,12 @@ public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.GroupTheory.Sylow
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Projective.Trace
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
@@ -40,6 +42,8 @@ the `p`-singular elements and `|G|_p` divides `Φ(1)`.
   vanishes at the `p`-singular elements.
 * `Representation.card_dvd_finrank_of_isPGroup`: the order of a `p`-subgroup divides the rank.
 * `Representation.ordProj_card_dvd_finrank`: the `p`-part of `|G|` divides the rank.
+* `Representation.natCast_card_dvd_natCast_finrank`: the group order divides the rank
+  after casting both to the coefficient ring.
 
 ## References
 
@@ -105,5 +109,25 @@ theorem ordProj_card_dvd_finrank (hp : ¬IsUnit (p : A)) :
   obtain ⟨P⟩ : Nonempty (Sylow p G) := inferInstance
   rw [← P.card_eq_multiplicity]
   exact ρ.card_dvd_finrank_of_isPGroup hp P.isPGroup
+
+/-- Over a local ring `A`, the image of `|G|` in `A` divides the image of the rank of a finitely
+generated projective representation of `G`. -/
+theorem natCast_card_dvd_natCast_finrank :
+    (Nat.card G : A) ∣ (Module.finrank A V : A) := by
+  rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField A)
+      (ringChar (IsLocalRing.ResidueField A)) with hprime | hzero
+  · let p := ringChar (IsLocalRing.ResidueField A)
+    have : Fact p.Prime := ⟨hprime⟩
+    have hp : ¬ IsUnit (p : A) :=
+      (IsLocalRing.mem_maximalIdeal _).mp (IsLocalRing.natCast_ringChar_mem_maximalIdeal A)
+    -- The prime-to-p part is a unit in A, and the p-part divides the rank in ℕ.
+    obtain ⟨a, ha⟩ := hprime.exists_natCast_mul_eq_prime_pow hp
+      (n := Nat.card G) Nat.card_pos.ne' le_rfl
+    have hcard : (Nat.card G : A) ∣ (ordProj[p] (Nat.card G) : ℕ) :=
+      ⟨a, by simpa only [Nat.cast_pow] using ha.symm⟩
+    exact hcard.trans (Nat.cast_dvd_cast (ρ.ordProj_card_dvd_finrank hp))
+  · have hunit : IsUnit (Nat.card G : A) := IsLocalRing.isUnit_natCast_iff_not_dvd.mpr
+      (by simpa only [hzero, zero_dvd_iff] using (Nat.card_pos (α := G)).ne')
+    exact hunit.dvd
 
 end Representation

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Bicharacter
 public import TauCeti.Algebra.Bialgebra.Coquasitriangular
-
-import TauCeti.Algebra.MonoidAlgebra.Basis
 
 /-!
 # The coquasitriangular structure of a bicharacter
@@ -40,37 +38,6 @@ open Coalgebra MonoidAlgebra TensorProduct WithConv
 namespace TauCeti.CoquasitriangularStructure
 
 variable {k G : Type*} [CommSemiring k]
-
-section Monoid
-
-variable [Monoid G]
-
-/-- The bilinear extension of a bicharacter to `k[G] ⊗ k[G]`. -/
-private def bicharacterForm (χ : G →* G →* kˣ) :
-    MonoidAlgebra k G ⊗[k] MonoidAlgebra k G →ₗ[k] k :=
-  TensorProduct.lift ((basis G k).constr k fun g ↦ (basis G k).constr k fun h ↦ (χ g h : k))
-
-private theorem bicharacterForm_single (χ : G →* G →* kˣ) (g h : G) (a b : k) :
-    bicharacterForm χ (single g a ⊗ₜ single h b) = a * b * χ g h := by
-  simp [bicharacterForm, mul_assoc]
-
-private theorem toConv_bicharacterForm_mul (χ ψ : G →* G →* kˣ) :
-    toConv (bicharacterForm χ) * toConv (bicharacterForm ψ) =
-      toConv (bicharacterForm (χ * ψ)) := by
-  ext g h
-  simp [bicharacterForm_single]
-
-private theorem toConv_bicharacterForm_one :
-    toConv (bicharacterForm (1 : G →* G →* kˣ)) = 1 := by
-  ext g h
-  simp [bicharacterForm_single]
-
-private theorem bicharacterForm_comp_comm (χ : G →* G →* kˣ) :
-    bicharacterForm χ ∘ₗ (TensorProduct.comm k _ _).toLinearMap = bicharacterForm χ.flip := by
-  ext g h
-  simp [bicharacterForm_single]
-
-end Monoid
 
 variable [CommMonoid G]
 
@@ -109,6 +76,12 @@ def ofBicharacter (χ : G →* G →* kˣ) : CoquasitriangularStructure k (Monoi
     ext g h
     simp [bicharacterForm_single, single_mul_single, mul_comm]
 
+/-- The form of the structure is the bilinear extension of the bicharacter. -/
+theorem ofBicharacter_r (χ : G →* G →* kˣ) :
+    (ofBicharacter χ).r = bicharacterForm χ :=
+  (rfl)
+
+/-- Evaluation on two basis elements with coefficients. -/
 @[simp]
 theorem ofBicharacter_r_single_tmul_single (χ : G →* G →* kˣ) (g h : G) (a b : k) :
     (ofBicharacter χ).r (single g a ⊗ₜ single h b) = a * b * χ g h :=
@@ -119,8 +92,8 @@ all `g` and `h`. -/
 theorem isCotriangular_ofBicharacter_iff (χ : G →* G →* kˣ) :
     (ofBicharacter χ).IsCotriangular ↔ ∀ g h, χ g h * χ h g = 1 := by
   have h : (ofBicharacter χ).IsCotriangular ↔ toConv (bicharacterForm (χ.flip * χ)) = 1 := by
-    rw [isCotriangular_def, ← toConv_bicharacterForm_mul, ← bicharacterForm_comp_comm]
-    rfl
+    rw [isCotriangular_def, ofBicharacter_r, ← toConv_bicharacterForm_mul,
+      ← bicharacterForm_comp_comm]
   rw [h]
   refine ⟨fun h g g' ↦ ?_, fun h ↦ ?_⟩
   · have := congr($h (single g 1 ⊗ₜ single g' 1))

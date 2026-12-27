@@ -138,23 +138,17 @@ def skewHopfPairing : SkewHopfPairing k H H where
   toLinearMap := (TensorProduct.mk k H H).flip.compr₂ ρ.r
   one_left := by simp
   one_right := by simp
+  -- The flipped tensor constructor gives the same partial maps as composition with r.
+  -- The product of these maps is the convolution in the skew pairing.
   mul_left x y z := congr($(ρ.mul_right x y) z)
   mul_right x y z := congr($(ρ.mul_left y z) x)
 
+/-- The skew Hopf pairing evaluates the form in reversed order. -/
 @[simp]
 theorem skewHopfPairing_apply (x y : H) : ρ.skewHopfPairing x y = ρ.r (y ⊗ₜ x) :=
   (rfl)
 
 /-! ### The Yang-Baxter equation -/
-
-/-- `Σ ε(y₁) p(x₁) ε(x₂) q(y₂) = p(x) q(y)`. -/
-private theorem sum_counit_mul_counit {x y : H} (rx : Repr k x ι) (ry : Repr k y κ)
-    (p q : H →ₗ[k] k) :
-    ∑ i ∈ rx.index, ∑ j ∈ ry.index, counit (R := k) (ry.left j) * p (rx.left i) *
-      (counit (R := k) (rx.right i) * q (ry.right j)) = p x * q y := by
-  conv_rhs => rw [← sum_smul_counit rx, ← sum_counit_smul ry]
-  simp only [map_sum, map_smul, smul_eq_mul, Finset.sum_mul_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- The product `r₁₃ * r₂₃` is the pullback of `r` along `μ ⊗ id`. -/
 private theorem mul_eq_toConv_mul'_rTensor {f g : WithConv ((H ⊗[k] H) ⊗[k] H →ₗ[k] k)}
@@ -162,8 +156,6 @@ private theorem mul_eq_toConv_mul'_rTensor {f g : WithConv ((H ⊗[k] H) ⊗[k] 
     (hg : ∀ x y z, g (x ⊗ₜ y ⊗ₜ z) = counit x * ρ.r (y ⊗ₜ z)) :
     f * g = toConv (ρ.r ∘ₗ (LinearMap.mul' k H).rTensor H) := by
   refine WithConv.ext <| TensorProduct.ext_threefold fun x y z ↦ ?_
-  trans (f * g) (x ⊗ₜ y ⊗ₜ z)
-  · rfl
   rw [(((ℛ k x).tmul (ℛ k y)).tmul (ℛ k z)).convMul_apply]
   simp only [Repr.tmul_index, Repr.tmul_left, Repr.tmul_right, Finset.sum_product, hf, hg]
   rw [Finset.sum_comm_cycle]
@@ -200,12 +192,6 @@ private theorem mul_toConv_mul'_rTensor {f : WithConv ((H ⊗[k] H) ⊗[k] H →
       toConv (ρ.r ∘ₗ (LinearMap.mul' k H ∘ₗ
         (TensorProduct.comm k H H).toLinearMap).rTensor H) * f := by
   refine WithConv.ext <| TensorProduct.ext_threefold fun x y z ↦ ?_
-  trans (f * toConv (ρ.r ∘ₗ (LinearMap.mul' k H).rTensor H)) (x ⊗ₜ y ⊗ₜ z)
-  · rfl
-  trans (toConv (ρ.r ∘ₗ (LinearMap.mul' k H ∘ₗ
-    (TensorProduct.comm k H H).toLinearMap).rTensor H) * f) (x ⊗ₜ y ⊗ₜ z)
-  swap
-  · rfl
   have h := congr(ρ.r ($(ρ.sum_r_smul_mul (ℛ k x) (ℛ k y)) ⊗ₜ[k] z))
   simp only [TensorProduct.sum_tmul, map_sum, ← TensorProduct.smul_tmul', map_smul,
     smul_eq_mul] at h
@@ -262,6 +248,28 @@ def IsCotriangular : Prop :=
 theorem isCotriangular_def :
     ρ.IsCotriangular ↔ toConv (ρ.r ∘ₗ (TensorProduct.comm k H H).toLinearMap) * toConv ρ.r = 1 :=
   .rfl
+
+/-- The cotriangular identity in any representations of the two coproducts. -/
+theorem IsCotriangular.sum_r_mul_r (h : ρ.IsCotriangular) {x y : H}
+    (rx : Repr k x ι) (ry : Repr k y κ) :
+    ∑ i ∈ rx.index, ∑ j ∈ ry.index, ρ.r (ry.left j ⊗ₜ rx.left i) *
+      ρ.r (rx.right i ⊗ₜ ry.right j) = counit x * counit y := by
+  have he := congr($((isCotriangular_def ρ).mp h) (x ⊗ₜ y))
+  rw [(rx.tmul ry).convMul_apply] at he
+  rw [Finset.sum_comm, mul_comm (counit x)]
+  simpa [Finset.sum_product_right] using he
+
+/-- The elementwise identity characterizes cotriangularity. -/
+theorem isCotriangular_iff :
+    ρ.IsCotriangular ↔ ∀ x y : H, ∑ i ∈ (ℛ k x).index, ∑ j ∈ (ℛ k y).index,
+      ρ.r ((ℛ k y).left j ⊗ₜ (ℛ k x).left i) *
+        ρ.r ((ℛ k x).right i ⊗ₜ (ℛ k y).right j) = counit x * counit y := by
+  refine ⟨fun h x y ↦ IsCotriangular.sum_r_mul_r ρ h (ℛ k x) (ℛ k y), fun h ↦ ?_⟩
+  refine WithConv.ext <| TensorProduct.ext' fun x y ↦ ?_
+  rw [((ℛ k x).tmul (ℛ k y)).convMul_apply]
+  have he := h x y
+  rw [Finset.sum_comm, mul_comm (counit x)] at he
+  simpa [Finset.sum_product_right] using he
 
 end CoquasitriangularStructure
 
