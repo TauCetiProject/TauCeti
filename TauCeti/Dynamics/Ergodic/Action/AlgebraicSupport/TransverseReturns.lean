@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Transverse
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Visits
 public import TauCeti.Geometry.Lie.Subgroup.AnalyticNull
 public import TauCeti.Dynamics.Ergodic.Action.AlgebraicSupport.Returns
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -82,11 +83,9 @@ theorem exists_transverse_returns_tendsto_one_notMem
       ((hcont.measurable.comp measurable_fst).smul measurable_snd) hμ 2 hr
   refine ⟨ε, hε, fun Q hQ hq S hS hproper hn ↦ ?_⟩
   obtain ⟨A, -, ha, hA⟩ := hpair Q hQ hq
-  have horb : orbit (⊤ : Subgroup G) x = orbit G x :=
-    (Subgroup.topEquiv (G := G)).surjective.range_comp (fun g : G ↦ g • x)
   obtain ⟨z, ⟨hz, _⟩, hret⟩ :=
     exists_forall_mem_nhds_exists_return_notMem (H := ⊤) hmin
-      (hasAlgebraicTranslates_matrixCoordinates ρ) (by rwa [horb]) ha
+      (hasAlgebraicTranslates_matrixCoordinates ρ) (by rwa [orbit_eq_of_eq_top rfl]) ha
   suffices hsmall : ∃ᶠ b in 𝓝 (1 : G), b ∉ S ∧ π ((ρ b).val - 1) = 0 ∧ ∃ y ∈ Q, b • y ∈ Q from
     exists_seq_forall_of_frequently hsmall
   refine frequently_iff.mpr ?_

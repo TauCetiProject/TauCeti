@@ -16,7 +16,9 @@ For a ring homomorphism `f : A →+* B`, the induced map `A/I → B/IB` is a bas
 of `f` (`TauCeti.quotient_map_isPushout`). Hence it inherits every ring-homomorphism
 property stable under base change, also when `IB` is presented as another ideal of `B`
 (`RingHom.IsStableUnderBaseChange.quotientMap_of_eq_map`). This applies, in particular, to
-faithful flatness and finite presentation.
+faithful flatness and finite presentation. If `A → C` is surjective with kernel `I`, then a map
+`C → B/IB` whose composite with `A → C` is `A → B → B/IB` inherits the same properties of `A → B`
+(`RingHom.IsStableUnderBaseChange.of_comp_eq`).
 -/
 
 public section
@@ -46,5 +48,25 @@ theorem quotientMap_of_eq_map
     (hJ : J = I.map f) (h : I ≤ J.comap f) (hf : P f) : P (Ideal.quotientMap J f h) := by
   subst hJ
   exact hP.quotientMap f I hf
+
+/-- Let `P` be a property stable under base change. Let `ψ : A →+* B` satisfy `P`, let `φ : A →+* C`
+be surjective, and let `K` be the extension to `B` of the kernel of `φ`. Then every map
+`θ : C →+* B ⧸ K` whose composite with `φ` is `A → B → B ⧸ K` satisfies `P`. -/
+theorem of_comp_eq
+    {P : ∀ {A B : Type u} [CommRing A] [CommRing B], (A →+* B) → Prop}
+    (hP : RingHom.IsStableUnderBaseChange P)
+    {A B C : Type u} [CommRing A] [CommRing B] [CommRing C] {ψ : A →+* B} (hψ : P ψ)
+    {φ : A →+* C} (hφ : Function.Surjective φ) {K : Ideal B} (hK : K = (ker φ).map ψ)
+    {θ : C →+* B ⧸ K} (hθ : θ.comp φ = (Ideal.Quotient.mk K).comp ψ) : P θ := by
+  have hiso : RespectsIso P := by
+    have := isStableUnderCobaseChange_toMorphismProperty_iff.mpr hP
+    exact toMorphismProperty_respectsIso_iff.mpr
+      CategoryTheory.MorphismProperty.IsStableUnderCobaseChange.respectsIso
+  have hle := Ideal.map_le_iff_le_comap.mp hK.ge
+  let e := (quotientKerEquivOfSurjective hφ).symm
+  have h : θ = (Ideal.quotientMap K ψ hle).comp e.toRingHom := (cancel_right hφ).mp <| by
+    rw [comp_assoc, quotientKerEquivOfSurjective_symm_comp, Ideal.quotientMap_comp_mk, hθ]
+  rw [h]
+  exact hiso.2 _ e (hP.quotientMap_of_eq_map ψ hK hle hψ)
 
 end RingHom.IsStableUnderBaseChange

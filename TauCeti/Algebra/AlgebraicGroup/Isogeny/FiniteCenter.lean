@@ -68,10 +68,9 @@ theorem isCentral_map_centerDefiningIdeal_of_finiteSplit_kernel [IsAlgClosed k] 
       DFunLike.congr_fun (BialgHom.mapValue_mapDomain f.hom j) t
     rw [he]
     exact (HopfAlgebra.isCentralPoint_def _).mp hc j _
-  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) V := by
-    apply (mapPointsFunctor_app_eq_one_iff f V p).mp
-    rw [← BialgHom.mapDomain_apply]
-    simp only [p, map_mul, map_inv, hcomm.eq, mul_inv_cancel]
+  have hp : p ∈ quotientPointsSubgroup K (kernelHopfIdeal f) V :=
+    (mul_inv_mem_quotientPointsSubgroup_kernelHopfIdeal_iff f).mpr
+      (by rw [map_mul, map_mul, hcomm.eq])
   let q := (liftQuotientPoint K (kernelHopfIdeal f) V p
     ((mem_quotientPointsSubgroup_iff _ _ _ _).mp hp)).ofConv
   have hq (z : K) : q (Ideal.Quotient.mkₐ k (kernelHopfIdeal f).toIdeal z) = p.ofConv z :=
