@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 
 /-!
 # Period parallelograms
@@ -31,6 +32,8 @@ Stein–Shakarchi, *Complex Analysis*, Chapter 9, §1, pp. 262–265).
   `a + s ω₁ + t ω₂` with `s, t ∈ [0, 1)`.
 * `PeriodPair.existsUnique_add_mem_periodParallelogram`: every point has exactly one lattice
   translate in the parallelogram (Stein–Shakarchi, Proposition 9.1.1 (ii), p. 264).
+* `PeriodPair.bijOn_orbitRelQuotient_mk_periodParallelogram`: a period parallelogram is a
+  fundamental domain for the torus `ℂ / L`.
 * `PeriodPair.bijOn_add_fract_sub_periodParallelogram`: reduction modulo the lattice maps any
   period parallelogram bijectively onto any other.
 * `PeriodPair.finite_support_divisor_inter_periodParallelogram`: the divisor of a function on `ℂ`
@@ -171,6 +174,17 @@ theorem existsUnique_add_mem_periodParallelogram (a z : ℂ) :
     (ZSpan.exist_unique_vadd_mem_fundamentalDomain L.basis (z - a))
   rw [mem_periodParallelogram_iff_sub_mem_fundamentalDomain, Submodule.vadd_def, vadd_eq_add,
     add_sub_right_comm, add_comm (z - a)]
+
+/-- **A period parallelogram is a fundamental domain for the torus:** the projection `ℂ → ℂ / L`
+maps the half-open period parallelogram with corner `a` bijectively onto `ℂ / L`. -/
+theorem bijOn_orbitRelQuotient_mk_periodParallelogram (a : ℂ) :
+    BijOn (Quotient.mk (AddAction.orbitRel L.lattice ℂ)) (L.periodParallelogram a) univ := by
+  refine ⟨mapsTo_univ _ _, fun z hz w hw h ↦ ?_, fun x _ ↦ ?_⟩
+  · exact eq_of_mem_periodParallelogram_of_sub_mem_lattice hz hw
+      (L.lattice.orbitRelQuotient_mk_eq_mk_iff.1 h)
+  · obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
+    obtain ⟨l, hl, -⟩ := L.existsUnique_add_mem_periodParallelogram a z
+    exact ⟨z + l, hl, L.lattice.orbitRelQuotient_mk_eq_mk_iff.2 (by simp)⟩
 
 /-- Reduction modulo the lattice into the period parallelogram with corner `b` maps the period
 parallelogram with corner `a` bijectively onto it. -/

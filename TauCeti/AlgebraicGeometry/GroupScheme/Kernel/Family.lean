@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The common kernel of a family of homomorphisms of group schemes
@@ -27,6 +28,12 @@ family, the description of the points of a single kernel in `Kernel/Basic.lean`
 `TauCeti.GroupScheme.exists_comp_kernel_ι_hom_iff`); for a family with exactly one member the
 common kernel is the kernel of that member (`TauCeti.GroupScheme.commonKernelIsoKernel`).
 
+Formation of the common kernel commutes with every base change `T ⟶ S`
+(`TauCeti.GroupScheme.commonKernelBaseChangeIso`), as that of a single kernel does
+(`TauCeti.GroupScheme.kernelBaseChangeIso`). The common kernel is not constructed as a limit, so
+the comparison is obtained from the description of its points instead, by transposing points
+along the adjunction `Over.map b ⊣ Over.pullback b`.
+
 For finitely many homomorphisms the common kernel is also the kernel of the homomorphism to the
 product, but an infinite intersection of closed subschemes is not a finite limit, and infinite
 products of schemes over `S` need not exist. Cutting the subscheme out by the supremum of the
@@ -46,6 +53,8 @@ group scheme `A`, which is the common kernel of the actions of the elements of `
   intersection of the kernels of the induced homomorphisms of point groups.
 * `TauCeti.GroupScheme.commonKernelIsoKernel`: the common kernel of a one-member family is the
   kernel of its member.
+* `TauCeti.GroupScheme.commonKernelBaseChangeIso`: the base change of the common kernel is the
+  common kernel of the base-changed family.
 
 ## References
 
@@ -285,5 +294,119 @@ theorem commonKernelIsoKernel_inv_hom_hom_ι :
   commonKernelLift_ι _ (kernel_ι_hom_hom_comp f)
 
 end Unique
+
+/-! ### Base change -/
+
+section BaseChange
+
+open scoped CategoryTheory.Obj
+
+variable {T : Scheme.{u}} (b : T ⟶ S)
+
+variable {f} {g : ∀ i, (Over.pullback b).mapGrp.obj G ⟶ (Over.pullback b).mapGrp.obj (H i)}
+  (hg : ∀ i, (g i).hom.hom = (Over.pullback b).map (f i).hom.hom)
+include hg
+
+/-- The base change of the inclusion of the common kernel of `f` is killed by every member of a
+family `g` whose members are the base changes of the members of `f`. -/
+private theorem pullback_map_commonKernelι_comp (i : I) :
+    (Over.pullback b).map (commonKernelι f) ≫ (g i).hom.hom = 1 := by
+  rw [hg]
+  -- the composite is not type-correct for `rw [← Functor.map_comp]`: the target
+  -- `((Over.pullback b).mapGrp.obj G).X` of the first map is `(Over.pullback b).obj G.X` only by
+  -- unfolding `Functor.mapGrp`, so `map_comp` and `map_one` are applied as terms
+  refine ((Over.pullback b).map_comp _ _).symm.trans ?_
+  rw [commonKernelι_comp]
+  exact Functor.map_one _
+
+variable [∀ i, IsClosedImmersion (kernel.ι (g i)).hom.hom.left]
+
+omit [∀ i, IsClosedImmersion (kernel.ι (f i)).hom.hom.left] in
+/-- The transpose of the inclusion of the common kernel of a family `g` of base changes of the
+members of `f` is killed by every member of `f`. -/
+private theorem homEquiv_symm_commonKernelι_comp (i : I) :
+    ((Over.mapPullbackAdj b).homEquiv _ G.X).symm (commonKernelι g) ≫ (f i).hom.hom = 1 := by
+  refine (Over.comp_pullback_map_eq_one_iff b (f i).hom.hom (commonKernelι g)).1 ?_
+  rw [← hg]
+  exact commonKernelι_comp g i
+
+/-- The comparison map from the base change of the common kernel of `f` to the common kernel of
+the base-changed family `g`. -/
+private noncomputable def commonKernelBaseChangeHom :
+    (Over.pullback b).obj (commonKernel f).X ⟶ (commonKernel g).X :=
+  commonKernelLift _ (pullback_map_commonKernelι_comp b hg)
+
+private theorem commonKernelBaseChangeHom_ι :
+    commonKernelBaseChangeHom b hg ≫ commonKernelι g = (Over.pullback b).map (commonKernelι f) :=
+  commonKernelLift_ι _ _
+
+/-- The comparison map from the common kernel of `g` to the base change of the common kernel of
+`f`: the transpose of the lift of the transpose of the inclusion of the common kernel of `g`. -/
+private noncomputable def commonKernelBaseChangeInv :
+    (commonKernel g).X ⟶ (Over.pullback b).obj (commonKernel f).X :=
+  (Over.mapPullbackAdj b).homEquiv _ _
+    (commonKernelLift _ (homEquiv_symm_commonKernelι_comp b hg))
+
+private theorem commonKernelBaseChangeInv_map_ι :
+    commonKernelBaseChangeInv b hg ≫ (Over.pullback b).map (commonKernelι f) =
+      commonKernelι g := by
+  -- as above, `(commonKernel g).X ⟶ (Over.pullback b).obj G.X` and the type of `commonKernelι g`
+  -- agree only up to unfolding `Functor.mapGrp`, so `rw [← homEquiv_naturality_right]` and
+  -- `rw [Equiv.apply_symm_apply]` find no instance; both are applied as terms
+  refine ((Over.mapPullbackAdj b).homEquiv_naturality_right _ _).symm.trans ?_
+  rw [commonKernelLift_ι]
+  exact Equiv.apply_symm_apply _ _
+
+/-- The comparison of the base change of the common kernel of `f` with the common kernel of the
+base-changed family, on underlying objects of `Over T`. -/
+private noncomputable def commonKernelBaseChangeCarrierIso :
+    (Over.pullback b).obj (commonKernel f).X ≅ (commonKernel g).X where
+  hom := commonKernelBaseChangeHom b hg
+  inv := commonKernelBaseChangeInv b hg
+  -- cancel the inclusions; the target `((Over.pullback b).mapGrp.obj G).X` of `commonKernelι g`
+  -- is `(Over.pullback b).obj G.X` only by unfolding `Functor.mapGrp`, which `rw` does not see
+  -- through, so the last step of each proof is closed by `exact`
+  hom_inv_id := by
+    rw [← cancel_mono ((Over.pullback b).map (commonKernelι f)), Category.assoc,
+      commonKernelBaseChangeInv_map_ι, Category.id_comp]
+    exact commonKernelBaseChangeHom_ι b hg
+  inv_hom_id := by
+    rw [← cancel_mono (commonKernelι g), Category.assoc, commonKernelBaseChangeHom_ι,
+      Category.id_comp]
+    exact commonKernelBaseChangeInv_map_ι b hg
+
+private instance : IsMonHom (commonKernelBaseChangeCarrierIso b hg).hom :=
+  -- the base change of a homomorphism is a homomorphism for the base-changed group laws
+  have : IsMonHom (N := ((Over.pullback b).mapGrp.obj G).X)
+      ((Over.pullback b).map (commonKernelι f)) :=
+    Functor.map.instIsMonHom (F := Over.pullback b) (f := commonKernelι f)
+  isMonHom_commonKernelLift _ (pullback_map_commonKernelι_comp b hg)
+
+/-- **Formation of the common kernel commutes with base change.** For `b : T ⟶ S` and a family
+`g` whose members are the base changes of the members of `f`, the canonical isomorphism from the
+base change of the common kernel of `f` to the common kernel of `g`. -/
+noncomputable def commonKernelBaseChangeIso :
+    (Over.pullback b).mapGrp.obj (commonKernel f) ≅ commonKernel g :=
+  Grp.mkIso' (commonKernelBaseChangeCarrierIso b hg)
+
+/-- The base-change comparison for common kernels carries the inclusion of the common kernel of
+`g` to the base change of the inclusion of the common kernel of `f`. -/
+@[reassoc (attr := simp)]
+theorem commonKernelBaseChangeIso_hom_hom_hom_ι :
+    (commonKernelBaseChangeIso b hg).hom.hom.hom ≫ commonKernelι g =
+      (Over.pullback b).map (commonKernelι f) :=
+  commonKernelBaseChangeHom_ι b hg
+
+/-- The inverse base-change comparison for common kernels carries the base change of the inclusion
+of the common kernel of `f` to the inclusion of the common kernel of `g`. -/
+-- the `_assoc` form is not tagged `simp`: `simp` already proves it from this lemma, which the
+-- `simpNF` linter checks
+@[simp, reassoc]
+theorem commonKernelBaseChangeIso_inv_hom_hom_ι :
+    (commonKernelBaseChangeIso b hg).inv.hom.hom ≫ (Over.pullback b).map (commonKernelι f) =
+      commonKernelι g :=
+  commonKernelBaseChangeInv_map_ι b hg
+
+end BaseChange
 
 end TauCeti.GroupScheme

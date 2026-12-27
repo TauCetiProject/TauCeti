@@ -185,12 +185,8 @@ and normalized consecutive matrix-unit root vectors. -/
 def standardPinning (R : Type u) [CommRing R] [Nontrivial R]
     [ConnectedSpace (PrimeSpectrum R)] (r : ℕ) :
     Pinning R (coordinateHopfAlgebra R (r + 1)) r where
-  reductive := by
-    have h : finiteTypeCoordinateHopfAlgebra R (r + 1) =
-        FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R (r + 1)) := by
-      apply CategoryTheory.ObjectProperty.FullSubcategory.ext
-      exact finiteTypeCoordinateHopfAlgebra_obj R (r + 1)
-    exact h ▸ reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra R (r + 1)
+  reductive := finiteTypeCoordinateHopfAlgebra_eq_of R (r + 1) ▸
+    reductiveCommHopfAlgPropertyOver_finiteTypeCoordinateHopfAlgebra R (r + 1)
   torus := splitMaximalTorus R r
   borel := UpperTriangular.definingHopfIdeal R (r + 1)
   isBorel := UpperTriangular.isBorelOver_definingHopfIdeal R (r + 1)

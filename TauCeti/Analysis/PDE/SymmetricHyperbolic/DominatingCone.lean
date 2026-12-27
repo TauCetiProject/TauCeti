@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 import TauCeti.Topology.Instances.Matrix
 
@@ -34,6 +35,8 @@ bounded, so a single round cone with any prescribed centre dominates at all of t
   dominates at every state.
 * `TauCeti.QuasilinearSystem.continuousOn_dominatingSpeed`: the speed is continuous on the
   admissible states.
+* `TauCeti.QuasilinearSystem.exists_forall_mul_dotProduct_self_le_of_isCompact`: on a compact set
+  of admissible states the time coefficient is bounded below by a positive constant.
 * `TauCeti.QuasilinearSystem.exists_continuousOn_dominates`: a continuous dominating cone map
   exists.
 * `TauCeti.QuasilinearSystem.exists_forall_dominates_of_isCompact`: maximal speed, a single cone
@@ -84,6 +87,14 @@ theorem one_le_dominatingSpeed (U : EuclideanSpace ℝ (Fin N)) : 1 ≤ Q.domina
 /-- The dominating speed is positive. -/
 theorem dominatingSpeed_pos (U : EuclideanSpace ℝ (Fin N)) : 0 < Q.dominatingSpeed U :=
   zero_lt_one.trans_le (Q.one_le_dominatingSpeed U)
+
+/-- On a compact set of admissible states the time coefficient is bounded below by a positive
+constant. -/
+theorem exists_forall_mul_dotProduct_self_le_of_isCompact {K : Set (EuclideanSpace ℝ (Fin N))}
+    (hK : IsCompact K) (hKQ : K ⊆ Q.domain) :
+    ∃ c, 0 < c ∧ ∀ U ∈ K, ∀ ξ : Fin N → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ Q.timeCoefficient U *ᵥ ξ :=
+  hK.exists_forall_mul_dotProduct_self_le (Q.continuousOn_timeCoefficient.mono hKQ)
+    fun U hU ↦ Q.posDef_timeCoefficient U (hKQ hU)
 
 /-- The dominating speed depends continuously on the state in the admissible region. -/
 theorem continuousOn_dominatingSpeed : ContinuousOn Q.dominatingSpeed Q.domain := by

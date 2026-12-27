@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Data.Multiset.Fintype
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
@@ -73,8 +76,8 @@ inequality of arithmetic and geometric means.
 * `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
   `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
-* `Real.sq_add_sq_le_rpow_mul_rpow`: two interpolation bounds combine into one for the Euclidean
-  norms of the pairs.
+* `Real.sq_add_sq_le_rpow_mul_rpow`: two interpolation bounds for nonnegative numbers combine
+  into one for the Euclidean norms of the pairs.
 * `Real.geom_mean_le_arith_mean2_weighted_div_mul`,
   `Real.geom_mean_lt_arith_mean2_weighted_div_mul`: two-point weighted AM-GM after normalizing
   by positive scalars, with the strict form.
@@ -89,8 +92,11 @@ inequality of arithmetic and geometric means.
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
-* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
-  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound
+  `0 ≤ d ≤ a / r + r b` for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation
+  inequalities.
+* `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
+  `r ^ 2 ≤ a b`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -116,11 +122,15 @@ inequality of arithmetic and geometric means.
 * `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
   `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
   `w` and the `2 p`-th moment of `f`.
-* `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of nonnegative
-  numbers with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and
-  its equality case `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all `σ i` agree).
+* `Real.prod_le_sqrt_sum_sq_div_sqrt_card_pow`: AM-GM comparing a product of real numbers
+  with their root mean square, `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`, and its
+  equality case for nonnegative numbers, `Real.prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff` (all
+  `σ i` agree).
 * `Real.prod_le_sum_div_card_pow`: AM-GM with natural powers,
   `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s` for nonnegative `a i`.
+* `Finset.sum_div_card_pow_sum_le_prod_pow_self`: the exponential form, for natural
+  numbers, of the entropy bound `Real.sum_negMulLog_le`: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with
+  `S = ∑ i ∈ s, a i`.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
@@ -221,11 +231,12 @@ theorem concaveOn_prod_rpow {ι : Type*} [Fintype ι] :
   rw [prod_mul_rpow_inv_card ha hμ, prod_mul_rpow_inv_card hb hν] at hsuper
   simpa using hsuper
 
-/-- Two interpolation bounds `a ≤ a₀ ^ (1 - θ) a₁ ^ θ` and `b ≤ b₀ ^ (1 - θ) b₁ ^ θ` combine into
-the interpolation bound for the squared Euclidean norms of the pairs `(a, b)`, `(a₀, b₀)` and
-`(a₁, b₁)`, by Hölder's inequality for two terms. -/
+/-- For `θ ∈ [0, 1]` and `a, b ≥ 0`, two interpolation bounds `a ≤ a₀ ^ (1 - θ) a₁ ^ θ` and
+`b ≤ b₀ ^ (1 - θ) b₁ ^ θ` combine into the interpolation bound for the squared Euclidean norms of
+the pairs `(a, b)`, `(a₀, b₀)` and `(a₁, b₁)`, by Hölder's inequality for two terms. No sign is
+assumed on `a₀`, `a₁`, `b₀` and `b₁`. -/
 theorem sq_add_sq_le_rpow_mul_rpow {a b a₀ a₁ b₀ b₁ θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (ha₀ : 0 ≤ a₀) (ha₁ : 0 ≤ a₁) (hb₀ : 0 ≤ b₀) (hb₁ : 0 ≤ b₁)
+    (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hal : a ≤ a₀ ^ (1 - θ) * a₁ ^ θ) (hbl : b ≤ b₀ ^ (1 - θ) * b₁ ^ θ) :
     a ^ 2 + b ^ 2 ≤ (a₀ ^ 2 + b₀ ^ 2) ^ (1 - θ) * (a₁ ^ 2 + b₁ ^ 2) ^ θ := by
   have key := prod_rpow_add_prod_rpow_le_prod_add_rpow Finset.univ (w := ![1 - θ, θ])
@@ -234,12 +245,17 @@ theorem sq_add_sq_le_rpow_mul_rpow {a b a₀ a₁ b₀ b₁ θ : ℝ} (hθ : θ 
     (by simp [Fin.forall_fin_two, sq_nonneg]) (by simp [Fin.forall_fin_two, sq_nonneg])
   simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one] at key
-  calc a ^ 2 + b ^ 2 ≤ (a₀ ^ (1 - θ) * a₁ ^ θ) ^ 2 + (b₀ ^ (1 - θ) * b₁ ^ θ) ^ 2 :=
-        add_le_add (pow_le_pow_left₀ ha hal 2) (pow_le_pow_left₀ hb hbl 2)
-    _ = (a₀ ^ 2) ^ (1 - θ) * (a₁ ^ 2) ^ θ + (b₀ ^ 2) ^ (1 - θ) * (b₁ ^ 2) ^ θ := by
-        rw [mul_pow, mul_pow, rpow_pow_comm ha₀, rpow_pow_comm ha₁,
-          rpow_pow_comm hb₀, rpow_pow_comm hb₁]
-    _ ≤ _ := key
+  -- Pass to absolute values, whose powers bound those of the numbers themselves.
+  have hsq {x y z : ℝ} (hz : 0 ≤ z) (h : z ≤ x ^ (1 - θ) * y ^ θ) :
+      z ^ 2 ≤ (x ^ 2) ^ (1 - θ) * (y ^ 2) ^ θ := by
+    have h' : z ≤ |x| ^ (1 - θ) * |y| ^ θ :=
+      h.trans <| (le_abs_self _).trans <| (abs_mul _ _).trans_le <|
+        mul_le_mul (abs_rpow_le_abs_rpow _ _) (abs_rpow_le_abs_rpow _ _) (abs_nonneg _)
+          (rpow_nonneg (abs_nonneg _) _)
+    calc z ^ 2 ≤ (|x| ^ (1 - θ) * |y| ^ θ) ^ 2 := pow_le_pow_left₀ hz h' 2
+      _ = (x ^ 2) ^ (1 - θ) * (y ^ 2) ^ θ := by
+        rw [mul_pow, rpow_pow_comm (abs_nonneg _), rpow_pow_comm (abs_nonneg _), sq_abs, sq_abs]
+  exact (add_le_add (hsq ha hal) (hsq hb hbl)).trans key
 
 /-- Splitting a weighted geometric mean through positive normalizers `a` and `b`:
 `A ^ (1 - θ) * B ^ θ = (A / a) ^ (1 - θ) * (B / b) ^ θ * (a ^ (1 - θ) * b ^ θ)`. -/
@@ -355,24 +371,28 @@ theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (h
   calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
     _ = (p - 1) * x ^ p + 1 := by field_simp; ring
 
-/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
-every `r > 0` gives `d ^ 2 ≤ 4 a b`. -/
-theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: for `d ≥ 0`, a bound
+`d ≤ a / r + r b` for every `r > 0` gives `d ^ 2 ≤ 4 a b`. No sign is assumed on `a` and `b`: the
+bound forces both to be nonnegative. -/
+theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ}
     (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
-  by_contra! hlt
-  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
-  rcases hb.eq_or_lt with rfl | hb'
-  · have h1 := h (2 * (a + 1) / d) (by positivity)
-    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
-    rw [le_div_iff₀ (by positivity)] at h1
-    nlinarith
-  · have h1 := h (d / (2 * b)) (by positivity)
-    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
-      field_simp
-    rw [h2] at h1
-    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
-    rw [le_div_iff₀ hd] at h3
-    nlinarith
+  -- Multiply the bound by `r = √ε` and let `ε → 0`.
+  have key {a b : ℝ} (h : ∀ r > 0, 0 ≤ a / r + r * b) : 0 ≤ a := by
+    refine TauCeti.le_of_forall_pos_mul_le (C := b) fun ε hε ↦ ?_
+    have hr : 0 < √ε := sqrt_pos.2 hε
+    have := mul_nonneg hr.le (h _ hr)
+    rwa [show √ε * (a / √ε + √ε * b) = a + √ε ^ 2 * b by field_simp, sq_sqrt hε.le] at this
+  have ha : 0 ≤ a := key fun r hr ↦ hd0.trans (h r hr)
+  have hb : 0 ≤ b := key (b := a) fun r hr ↦ by
+    simpa [div_eq_mul_inv, add_comm, mul_comm] using hd0.trans (h r⁻¹ (inv_pos.2 hr))
+  -- So `b x ^ 2 - d x + a` is nonnegative for every `x`, and its discriminant is nonpositive.
+  have hdisc := discrim_le_zero (a := b) (b := -d) (c := a) fun x ↦ by
+    rcases le_or_gt x 0 with hx | hx
+    · nlinarith [mul_nonneg hb (mul_self_nonneg x), mul_nonneg hd0 (neg_nonneg.2 hx)]
+    · have := mul_nonneg hx.le (sub_nonneg.2 (h x hx))
+      rwa [show x * (a / x + x * b - d) = b * (x * x) + -d * x + a by field_simp; ring] at this
+  rw [discrim] at hdisc
+  linarith
 
 /-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
 `q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with
@@ -424,6 +444,23 @@ theorem mul_le_mul_rpow_add_div_mul_rpow {a b p q ε : ℝ} (ha : 0 ≤ a) (hb :
         field_simp [hpq.ne_zero, hpq.symm.ne_zero]
 
 end Real
+
+namespace NNReal
+
+open scoped NNReal
+
+/-- If `2 r ≤ q a + q⁻¹ b` for all `q > 0`, then `r ^ 2 ≤ a b`. This is a converse of
+`two_mul_le_add_of_sq_le_mul`. -/
+theorem sq_le_mul_of_forall_two_mul_le {r a b : ℝ≥0}
+    (h : ∀ q : ℝ≥0, q ≠ 0 → 2 * r ≤ q * a + q⁻¹ * b) : r ^ 2 ≤ a * b := by
+  have key : (2 * r : ℝ) ^ 2 ≤ 4 * b * a := by
+    refine Real.sq_le_four_mul_mul_of_forall_le (by positivity) fun q hq ↦ ?_
+    lift q to ℝ≥0 using hq.le
+    have hq' : (2 * r : ℝ) ≤ q * a + (q : ℝ)⁻¹ * b := mod_cast h q (mod_cast hq.ne')
+    rwa [add_comm, div_eq_inv_mul]
+  exact_mod_cast (by linarith : (r : ℝ) ^ 2 ≤ a * b)
+
+end NNReal
 
 namespace ENNReal
 
@@ -709,10 +746,9 @@ theorem inner_le_weight_mul_sq_mul_Lp_of_nonneg {ι : Type*} (s : Finset ι) {p 
         rw [mul_rpow (rpow_nonneg hX _) (rpow_nonneg hY _), ← rpow_mul hX, ← rpow_mul hY,
           ← mul_inv, mul_assoc]
 
-/-- **Arithmetic and geometric means** for nonnegative numbers, comparing the product with the
-root mean square: `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`. -/
-theorem prod_le_sqrt_sum_sq_div_sqrt_card_pow {ι : Type*} (s : Finset ι) (σ : ι → ℝ)
-    (hσ : ∀ i ∈ s, 0 ≤ σ i) :
+/-- **Arithmetic and geometric means** for real numbers of any sign, comparing the product with
+the root mean square: `∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s`. -/
+theorem prod_le_sqrt_sum_sq_div_sqrt_card_pow {ι : Type*} (s : Finset ι) (σ : ι → ℝ) :
     ∏ i ∈ s, σ i ≤ (√(∑ i ∈ s, σ i ^ 2) / √(s.card : ℝ)) ^ s.card := by
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
@@ -727,8 +763,7 @@ theorem prod_le_sqrt_sum_sq_div_sqrt_card_pow {ι : Type*} (s : Finset ι) (σ :
   have hrhs : (∑ i ∈ s, σ i ^ 2) / s.card = (√(∑ i ∈ s, σ i ^ 2) / √(s.card : ℝ)) ^ 2 := by
     rw [div_pow, sq_sqrt hS, sq_sqrt hnR.le]
   rw [hrhs, ← pow_mul, pow_mul'] at hamgm
-  exact (pow_le_pow_iff_left₀ (Finset.prod_nonneg hσ)
-    (pow_nonneg (div_nonneg (sqrt_nonneg _) (sqrt_nonneg _)) _) two_ne_zero).mp hamgm
+  exact le_of_sq_le_sq hamgm (by positivity)
 
 /-- **Equality case of the arithmetic and geometric means** for nonnegative numbers, compared with
 the root mean square: `∏ i ∈ s, σ i = (√(∑ i ∈ s, σ i ^ 2) / √#s) ^ #s` exactly when all the
@@ -769,7 +804,7 @@ theorem prod_eq_sqrt_sum_sq_div_sqrt_card_pow_iff {ι : Type*} (s : Finset ι) (
 `∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / #s) ^ #s`. -/
 theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
     (ha : ∀ i ∈ s, 0 ≤ a i) : ∏ i ∈ s, a i ≤ ((∑ i ∈ s, a i) / s.card) ^ s.card := by
-  have h1 := prod_le_sqrt_sum_sq_div_sqrt_card_pow s (fun i ↦ √(a i)) fun _ _ ↦ sqrt_nonneg _
+  have h1 := prod_le_sqrt_sum_sq_div_sqrt_card_pow s (fun i ↦ √(a i))
   calc ∏ i ∈ s, a i = (∏ i ∈ s, √(a i)) ^ 2 := by
         rw [← Finset.prod_pow]
         exact Finset.prod_congr rfl fun i hi ↦ (sq_sqrt (ha i hi)).symm
@@ -780,6 +815,30 @@ theorem prod_le_sum_div_card_pow {ι : Type*} (s : Finset ι) (a : ι → ℝ)
           div_pow, sq_sqrt (Finset.sum_nonneg ha), sq_sqrt (Nat.cast_nonneg _)]
 
 end Real
+
+namespace Finset
+
+open Real
+
+/-- By convexity of `x log x`, a product `∏ i ∈ s, a i ^ a i` of natural numbers is at least its
+value at the balanced point: `(S / #s) ^ S ≤ ∏ i ∈ s, a i ^ a i` with `S = ∑ i ∈ s, a i`. -/
+theorem sum_div_card_pow_sum_le_prod_pow_self {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ((∑ i ∈ s, a i : ℕ) / #s : ℝ) ^ (∑ i ∈ s, a i) ≤ ∏ i ∈ s, (a i : ℝ) ^ a i := by
+  rcases Nat.eq_zero_or_pos (∑ i ∈ s, a i) with hS | hS
+  · rw [hS, pow_zero]
+    exact (prod_eq_one fun i hi ↦ by rw [sum_eq_zero_iff.1 hS i hi, pow_zero]).ge
+  have hS' : (0 : ℝ) < (∑ i ∈ s, a i : ℕ) := mod_cast hS
+  have hcard : (0 : ℝ) < #s := mod_cast (nonempty_of_sum_ne_zero hS.ne').card_pos
+  have hpos : 0 < ∏ i ∈ s, (a i : ℝ) ^ a i := prod_pos fun i _ ↦ mod_cast Nat.pow_self_pos
+  -- The logarithm of the claim is the entropy bound `∑ negMulLog (a i) ≤ negMulLog S + S * log #s`.
+  have h := sum_negMulLog_le (s := s) (x := fun i ↦ (a i : ℝ)) fun _ _ ↦ Nat.cast_nonneg _
+  simp only [negMulLog, neg_mul, sum_neg_distrib] at h
+  rw [← log_le_log_iff (pow_pos (div_pos hS' hcard) _) hpos, log_pow, log_div hS'.ne' hcard.ne',
+    log_prod fun i _ ↦ (mod_cast Nat.pow_self_pos.ne' : (a i : ℝ) ^ a i ≠ 0),
+    sum_congr rfl fun i _ ↦ log_pow (a i : ℝ) (a i), Nat.cast_sum]
+  linarith
+
+end Finset
 
 namespace Multiset
 

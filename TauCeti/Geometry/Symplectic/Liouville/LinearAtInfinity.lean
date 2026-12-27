@@ -68,6 +68,8 @@ determined by `F` as soon as `W ≠ M` (`TauCeti.IsLinearAtInfinity.unique`).
 * `TauCeti.IsLiouvilleCompletion.continuous_liouvilleRadialCoordinate`,
   `TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`: `r` is continuous
   with compact sublevel sets.
+* `TauCeti.IsLiouvilleCompletion.sigmaCompactSpace`: a completion of a Liouville domain is
+  σ-compact.
 * `TauCeti.IsLiouvilleCompletion.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le`: the
   truncations `{r ≤ c}`, `c ≥ 1`, of a completion are Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.isLinearAtInfinity_iff`: linearity at infinity in terms of the
@@ -389,6 +391,14 @@ theorem isCompact_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCompletion 
       fun x hx ↦ (hc.trans_le (one_le_liouvilleRadialCoordinate Z W x)).not_ge hx
     exact this ▸ isCompact_empty
   · exact (h.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le hZ hc).isCompact
+
+/-- A completion of a Liouville domain is σ-compact: it is the union of the compact sublevel sets
+`{r ≤ n}` of its radial coordinate. -/
+theorem sigmaCompactSpace (h : IsLiouvilleCompletion ω α W) : SigmaCompactSpace M := by
+  obtain ⟨Z, hZ, -⟩ := h.exists_isCompleteVectorField
+  exact ⟨⟨fun n : ℕ ↦ {x | liouvilleRadialCoordinate Z W x ≤ n},
+    fun n ↦ h.isCompact_setOf_liouvilleRadialCoordinate_le hZ n,
+    iUnion_eq_univ_iff.2 fun x ↦ exists_nat_ge (liouvilleRadialCoordinate Z W x)⟩⟩
 
 /-- For `c > 1`, a Liouville domain lies in the interior of the truncation `{r ≤ c}` of its
 completion. -/

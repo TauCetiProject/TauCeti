@@ -20,6 +20,7 @@ projection `p`. Its imaginary translate `iK` then has an orthogonal projection `
 conjugating `p` by multiplication by `i`. The complex-linear part
 of `p` is `(p + q) / 2` and its conjugate-linear part is `(p - q) / 2`. Thus the two parts give
 the bounded operators used in modular theory before any standardness assumptions on `K`.
+In a Hilbert space, `p - q` is injective exactly when `K` is standard.
 
 ## References
 
@@ -111,6 +112,20 @@ theorem projectionSub_apply (x : H) :
   rw [projectionSub, smul_apply, K.complexAntilinearPart_starProjection_apply,
     smul_inv_smul₀ two_ne_zero]
 
+/-- Pairing with the projection difference gives a symmetric form, conjugate-linear in
+each variable. -/
+theorem inner_projectionSub_comm (x y : H) :
+    inner ℂ x (K.projectionSub y) = inner ℂ y (K.projectionSub x) := by
+  have re (v w : H) :
+      (inner ℂ v (K.projectionSub w)).re = (inner ℂ w (K.projectionSub v)).re := by
+    rw [← inner_real_eq_re_inner, ← inner_real_eq_re_inner, projectionSub_apply,
+      projectionSub_apply, real_inner_comm _ v, inner_sub_left, inner_sub_right]
+    exact congrArg₂ (· - ·)
+      (K.toSubmodule.starProjection_isSymmetric w v)
+      (K.mulI.toSubmodule.starProjection_isSymmetric w v)
+  refine Complex.ext (re x y) ?_
+  simpa [inner_smul_left, inner_smul_right, map_smulₛₗ] using re (Complex.I • x) y
+
 /-- The real projection difference is unchanged on passing to the symplectic complement. -/
 theorem starProjection_sub_starProjection_mulI_symplComp :
     K.symplComp.toSubmodule.starProjection - K.symplComp.mulI.toSubmodule.starProjection =
@@ -151,6 +166,26 @@ theorem projectionSum_nonneg : 0 ≤ K.projectionSum := by
   exact (Submodule.isSymmetricProjection_starProjection _).isPositive.add
     (Submodule.isSymmetricProjection_starProjection _).isPositive
 
+open scoped ComplexOrder in
+/-- The complex-linear part of the real orthogonal projection is positive. -/
+theorem complexLinearPart_starProjection_nonneg :
+    0 ≤ K.toSubmodule.starProjection.complexLinearPart := by
+  have hp := (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).smul_of_nonneg
+    (Complex.zero_le_real.mpr (by positivity : (0 : ℝ) ≤ 2⁻¹))
+  rw [Complex.coe_smul, projectionSum_def, inv_smul_smul₀ two_ne_zero] at hp
+  exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hp
+
+/-- In a Hilbert space the average of the projections onto `K` and `iK` is self-adjoint. -/
+theorem isSelfAdjoint_complexLinearPart_starProjection [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    IsSelfAdjoint K.toSubmodule.starProjection.complexLinearPart :=
+  K.complexLinearPart_starProjection_nonneg.isSelfAdjoint
+
+instance instIsStarNormalComplexLinearPartStarProjection [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    IsStarNormal K.toSubmodule.starProjection.complexLinearPart :=
+  K.isSelfAdjoint_complexLinearPart_starProjection.isStarNormal
+
 /-- Taking the real orthogonal complement reflects the sum about the identity. -/
 @[simp]
 theorem projectionSum_orthogonal : Kᗮ.projectionSum = 2 - K.projectionSum := by
@@ -179,6 +214,17 @@ theorem injective_projectionSum_iff :
     Submodule.ker_starProjection_add_starProjection]
   simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot, toSubmodule_inj]
 
+/-- In a Hilbert space, injectivity of the projection difference characterizes standardness. -/
+theorem injective_starProjection_sub_starProjection_mulI_iff [CompleteSpace H]
+    (K : ClosedSubmodule ℝ H) :
+    Function.Injective (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection) ↔
+      K ⊓ K.mulI = ⊥ ∧ K ⊔ K.mulI = ⊤ := by
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    Submodule.ker_starProjection_sub_starProjection, sup_eq_bot_iff]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot,
+    toSubmodule_inj, inf_orthogonal]
+  rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
+
 /-- Density of the complex span excludes the eigenvalue zero. -/
 theorem injective_projectionSum (hc : K ⊔ K.mulI = ⊤) :
     Function.Injective K.projectionSum := by
@@ -189,6 +235,25 @@ theorem injective_two_sub_projectionSum (hs : K ⊓ K.mulI = ⊥) :
     Function.Injective ⇑(2 - K.projectionSum) := by
   rw [← projectionSum_orthogonal, injective_projectionSum_iff, mulI_orthogonal,
     orthogonal_orthogonal_eq, orthogonal_orthogonal_eq, hs]
+
+/-- For `R` the projection sum, `z (2 - R) + conj(z) R` is injective whenever
+`z` lies off the imaginary axis. -/
+theorem injective_smul_two_sub_projectionSum_add_star_smul {z : ℂ} (hz : z.re ≠ 0) :
+    Function.Injective ⇑(z • (2 - K.projectionSum) + star z • K.projectionSum) := by
+  refine (injective_iff_map_eq_zero _).mpr fun v h => ?_
+  have him : (inner ℂ v (K.projectionSum v)).im = 0 :=
+    (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).isSymmetric
+      |>.im_inner_self_apply v
+  have hi : (inner ℂ v v).im = 0 := inner_self_im (𝕜 := ℂ) v
+  -- The real part of the coefficient is twice the real part of z times the squared norm.
+  have e := congrArg (fun w => (inner ℂ v w).re) h
+  simp only [add_apply, smul_apply, sub_apply, ContinuousLinearMap.ofNat_apply, two_smul,
+    inner_add_right, inner_sub_right, inner_smul_right, Complex.add_re, Complex.mul_re,
+    Complex.sub_re, Complex.sub_im, Complex.add_im, Complex.star_def, Complex.conj_re, him, hi,
+    inner_zero_right, Complex.zero_re] at e
+  apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+  refine Complex.ext ?_ hi
+  exact (mul_eq_zero.mp (show z.re * (inner ℂ v v).re = 0 by linarith)).resolve_left hz
 
 /-- The projection sum fixes every vector common to `K` and its symplectic complement. -/
 theorem projectionSum_eq_self_of_mem_symplComp {x : H} (hx : x ∈ K) (hy : x ∈ K.symplComp) :

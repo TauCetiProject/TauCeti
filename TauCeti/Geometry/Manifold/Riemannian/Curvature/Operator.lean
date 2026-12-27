@@ -159,4 +159,28 @@ theorem curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor
   exact curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt
     (hsec.hasSectionalCurvatureAt x)
 
+variable {g} in
+/-- At a point where all sectional curvatures have the same nonnegative value, the curvature
+operator is nonnegative. -/
+theorem hasNonnegativeCurvatureOperatorAt_of_hasSectionalCurvatureAt {k : ℝ} {x : M}
+    (h : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (CovariantDerivative.leviCivitaConnection I M).HasSectionalCurvatureAt
+        (isMetricCompatible_leviCivitaConnection I) x k) (hk₀ : 0 ≤ k) :
+    g.HasNonnegativeCurvatureOperatorAt x := by
+  rw [hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm,
+    curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt h]
+  intro z
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  exact mul_nonneg hk₀ (g.bivectorInner_self_nonneg x z)
+
+variable {g} in
+/-- A metric of constant nonnegative curvature has nonnegative curvature operator. -/
+theorem hasNonnegativeCurvatureOperatorAt_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (hk₀ : 0 ≤ k) (x : M) :
+    g.HasNonnegativeCurvatureOperatorAt x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have hsec := (g.isConstantCurvatureTensor_iff_hasConstantSectionalCurvature k).1 hk
+  exact hasNonnegativeCurvatureOperatorAt_of_hasSectionalCurvatureAt
+    (hsec.hasSectionalCurvatureAt x) hk₀
+
 end Bundle.ContMDiffRiemannianMetric

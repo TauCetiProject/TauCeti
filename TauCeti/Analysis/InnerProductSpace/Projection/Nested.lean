@@ -15,7 +15,8 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 For subspaces `U ≤ V` of an inner product space admitting orthogonal projections, the
 difference `P_V - P_U` is the orthogonal projection onto `Uᗮ ⊓ V`, the orthogonal complement of
 `U` inside `V`, and the squared distances to the two subspaces differ by `‖P_V x - P_U x‖²`:
-`‖x - P_U x‖² = ‖x - P_V x‖² + ‖P_V x - P_U x‖²`.
+`‖x - P_U x‖² = ‖x - P_V x‖² + ‖P_V x - P_U x‖²`. In particular both `‖x - P_V x‖` and
+`‖P_V x - P_U x‖` are at most `‖x - P_U x‖`.
 
 In a linear model with mean space `V` and a submodel `U`, these are the decomposition of the
 residual sum of squares of the submodel into the residual sum of squares of the full model and

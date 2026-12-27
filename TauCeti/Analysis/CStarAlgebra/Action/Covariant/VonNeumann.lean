@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Basic
 public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
-import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import TauCeti.Analysis.VonNeumannAlgebra.SpatialAction
+import TauCeti.RepresentationTheory.Continuous.Unitary.Hom
 
 /-!
 # The von Neumann algebra of a covariant representation and the implemented action
@@ -16,7 +17,7 @@ Let `(π, U)` be a covariant representation of a point-norm continuous action `�
 possibly nonunital C⋆-algebra `A`. Its von Neumann algebra is the double commutant
 `M = π(A)''`, `CovariantRepresentation.vonNeumannAlgebra`, as a Mathlib `VonNeumannAlgebra`.
 Covariance says `U_g π(a) U_g⁻¹ = π(α_g a)`, so conjugation by the unitary `U_g` maps `π(A)` onto
-itself, and therefore maps `M` into itself. This gives the action
+itself, and therefore maps `M` into itself. Restriction by `VonNeumannAlgebra.spatialAction` gives
 `CovariantRepresentation.vonNeumannAction : G →* (M ≃⋆ₐ[ℂ] M)`,
 `τ_g(x) = U_g x U_g⁻¹`, which extends `α` along `π`
 (`CovariantRepresentation.vonNeumannAction_coefficient`). Its orbits are continuous for the
@@ -24,8 +25,9 @@ strong operator topology: `g ↦ τ_g(x) v` is norm continuous for every `x ∈ 
 `v` (`CovariantRepresentation.continuous_vonNeumannAction_apply_apply`). Since each `τ_g` is a
 star map, the same holds for `g ↦ τ_g(x)⋆ v`.
 
-Each `τ_g` is implemented by a unitary, which is the source of its normality. The σ-weak
-topology is not available in Mathlib, so normality itself is not stated here.
+Each `τ_g` is normal because it preserves every existing supremum in the Loewner order on `M`
+(`VonNeumannAlgebra.isLUB_image_spatialAction`). The strong continuity of `U` gives strong-star
+continuity of each orbit `g ↦ τ_g(x)` (`VonNeumannAlgebra.continuous_ofCLM_spatialAction`).
 
 Applied to the GNS covariant representation `CStarAction.gnsCovariantRepresentation` of an
 invariant state `ω`, for example a β-KMS state with `β ≠ 0`, this is the extension of the
@@ -79,37 +81,27 @@ theorem group_mul_mul_group_inv_mem_vonNeumannAlgebra (g : G) {x : H →L[ℂ] H
   rintro _ ⟨a, rfl⟩
   exact ⟨α g a, by rw [P.isUnitary.star_eq_inv, P.coefficient_action]⟩
 
+private theorem mapsTo_vonNeumannAlgebra (g : G) :
+    Set.MapsTo (P.isUnitary.toLinearIsometryEquivMonoidHom g).conjStarAlgEquiv
+      (P.vonNeumannAlgebra : Set _) (P.vonNeumannAlgebra : Set _) := by
+  intro x hx
+  rw [P.isUnitary.conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply]
+  exact P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g hx
+
 /-- The action of `G` on the von Neumann algebra `π(A)''` of a covariant pair implemented by its
 unitary group: `τ_g(x) = U_g x U_g⁻¹`. It extends the C⋆-action along the coefficient
 representation, `CovariantRepresentation.vonNeumannAction_coefficient`. -/
 noncomputable def vonNeumannAction :
-    G →* (P.vonNeumannAlgebra.toStarSubalgebra ≃⋆ₐ[ℂ] P.vonNeumannAlgebra.toStarSubalgebra) where
-  toFun g :=
-    let e := Unitary.conjStarAlgAut ℂ (H →L[ℂ] H) ⟨P.group g, P.isUnitary.mem_unitary g⟩
-    { toFun x := ⟨e x, by
-        simpa [e, P.isUnitary.star_eq_inv] using
-          P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g x.property⟩
-      invFun x := ⟨e.symm x, by
-        simpa [e, Unitary.conjStarAlgAut_symm_apply, P.isUnitary.star_eq_inv] using
-          P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g⁻¹ x.property⟩
-      left_inv x := Subtype.ext (e.symm_apply_apply (x : H →L[ℂ] H))
-      right_inv x := Subtype.ext (e.apply_symm_apply (x : H →L[ℂ] H))
-      map_mul' x y := Subtype.ext (map_mul e (x : H →L[ℂ] H) y)
-      map_add' x y := Subtype.ext (map_add e (x : H →L[ℂ] H) y)
-      map_star' x := Subtype.ext (map_star e (x : H →L[ℂ] H))
-      map_smul' c x := Subtype.ext (map_smul e c (x : H →L[ℂ] H)) }
-  map_one' := by
-    ext x
-    simp
-  map_mul' g h := by
-    ext x
-    simp [mul_assoc]
+    G →* (P.vonNeumannAlgebra.toStarSubalgebra ≃⋆ₐ[ℂ] P.vonNeumannAlgebra.toStarSubalgebra) :=
+  P.vonNeumannAlgebra.spatialAction P.isUnitary.toLinearIsometryEquivMonoidHom
+    P.mapsTo_vonNeumannAlgebra
 
 /-- The implemented action conjugates by the group operators. -/
 @[simp]
 theorem coe_vonNeumannAction_apply (g : G) (x : P.vonNeumannAlgebra.toStarSubalgebra) :
     (P.vonNeumannAction g x : H →L[ℂ] H) = P.group g * x * P.group g⁻¹ := by
-  simp [vonNeumannAction, P.isUnitary.star_eq_inv]
+  rw [vonNeumannAction, VonNeumannAlgebra.coe_spatialAction_apply,
+    P.isUnitary.conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply]
 
 /-- The implemented action extends the C⋆-action: `τ_g(π(a)) = π(α_g a)`. -/
 @[simp]
@@ -122,10 +114,10 @@ theorem vonNeumannAction_coefficient (g : G) (a : A) :
 `π(A)''` and every vector `v`, the orbit `g ↦ τ_g(x) v` is norm continuous. Continuity of inversion
 in `G` is not needed. -/
 theorem continuous_vonNeumannAction_apply_apply (x : P.vonNeumannAlgebra.toStarSubalgebra)
-    (v : H) : Continuous fun g => (P.vonNeumannAction g x : H →L[ℂ] H) v := by
-  simp only [coe_vonNeumannAction_apply, mul_apply_eq_comp]
-  exact (P.isUnitary.continuous_apply_prod P.continuous_orbit).comp
-    (continuous_id.prodMk ((x : H →L[ℂ] H).continuous.comp
-      (P.isUnitary.continuous_inv_apply P.continuous_orbit v)))
+    (v : H) : Continuous fun g => (P.vonNeumannAction g x : H →L[ℂ] H) v :=
+  (ContinuousLinearMapStrongStar.continuous_toCLM_apply v).comp
+    (P.vonNeumannAlgebra.continuous_ofCLM_spatialAction
+      P.isUnitary.toLinearIsometryEquivMonoidHom P.mapsTo_vonNeumannAlgebra
+      (by simpa using P.continuous_orbit) x)
 
 end TauCeti.CStarAction.CovariantRepresentation

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Projective
+public import TauCeti.AlgebraicGeometry.Morphisms.Projective.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Support
 public import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -18,9 +18,9 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Resolution of one-dimensional schemes by normalization
 
-Let `X` be a locally Noetherian scheme of dimension at most one with finitely many irreducible
-components, and let `ν : X' ⟶ X` be its normalization in the residue fields of the generic points
-of its components (`AlgebraicGeometry.Scheme.fromGenericPointScheme`). When `ν` is finite, `X'` is
+Let `X` be a locally Noetherian scheme of dimension at most one, and let `ν : X' ⟶ X` be its
+normalization in the residue fields of the generic points of its irreducible components
+(`AlgebraicGeometry.Scheme.fromGenericPointScheme`). When `ν` is finite, `X'` is
 a normal locally Noetherian scheme of dimension at most one, hence regular
 (`TauCeti.AlgebraicGeometry.isRegular_normalization`): its local rings are fields and discrete
 valuation rings. Every closed nowhere dense subset `Z ⊆ X` then pulls back to a
@@ -60,12 +60,12 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
-variable (X : Scheme.{u}) [Finite (irreducibleComponents X)]
+variable (X : Scheme.{u})
 
 /-- **Resolution of one-dimensional schemes: the boundary.** Let `X` be a locally Noetherian scheme
-of dimension at most one with finitely many irreducible components, whose normalization in the
-residue fields of the generic points of its components is finite over `X`. Then the preimage in
-this normalization of a closed nowhere dense subset of `X` is a strict normal crossings support. -/
+of dimension at most one, whose normalization in the residue fields of the generic points of its
+irreducible components is finite over `X`. Then the preimage in this normalization of a closed
+nowhere dense subset of `X` is a strict normal crossings support. -/
 theorem isSNCSupport_preimage_fromNormalization_fromGenericPointScheme [IsLocallyNoetherian X]
     (hX : topologicalKrullDim X ≤ 1) [IsFinite X.fromGenericPointScheme.fromNormalization]
     {Z : Set X} (hZ : IsClosed Z) (hZ' : IsNowhereDense Z) :
@@ -82,7 +82,6 @@ theorem isSNCSupport_preimage_fromNormalization_fromGenericPointScheme [IsLocall
   exact (Hom.isMaximallyDominating_iff _).mp
     X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y hgen
 
-omit [Finite (irreducibleComponents X)] in
 /-- **Resolution of one-dimensional Nagata schemes.** Let `X` be a Noetherian scheme of dimension
 at most one whose affine coordinate rings are Nagata, and `Z ⊆ X` a closed nowhere dense subset.
 Then there is a projective separable alteration `f : X' ⟶ X` of generic degree one with `X'`
@@ -93,8 +92,6 @@ theorem exists_resolution_of_isNagata_of_topologicalKrullDim_le_one [IsNoetheria
     (hdim : topologicalKrullDim X ≤ 1) {Z : Set X} (hZ : IsClosed Z) (hZ' : IsNowhereDense Z) :
     ∃ (X' : Scheme.{u}) (f : X' ⟶ X), IsProjective f ∧ f.IsSeparableAlteration ∧
       f.IsPAlteration ∅ ∧ IsRegular X' ∧ X'.IsSNCSupport (f ⁻¹' Z) := by
-  have : Finite (irreducibleComponents X) :=
-    (finite_irreducibleComponents_of_isNoetherian (X := X)).to_subtype
   have := X.isFinite_fromNormalization_fromGenericPointScheme_of_isNagata hX
   have hf := X.isPAlteration_empty_fromNormalization_fromGenericPointScheme
   exact ⟨_, _, inferInstance, Hom.isSeparableAlteration_of_isPAlteration_empty hf, hf,

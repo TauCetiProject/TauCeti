@@ -131,7 +131,7 @@ private lemma autClass_biprod {W W' : D} {P P' : C} (e : W ≅ T.obj P) (e' : W'
     (β' := biprod.mapIso (e.symm ≪≫ β ≪≫ e) (e'.symm ≪≫ β' ≪≫ e')) (biprod.mapIso e e')
     (by ext <;> simp)]
   simp only [autClass, Iso.symm_symm_eq]
-  exact of_biprod_mk _ _
+  rw [← Functor.mapBiprodIso_def, of_biprod_mk]
 
 /-- The transported class of `α ⊞ 1` does not depend on the complement: two complements are
 compared on `(X ⊞ Y) ⊞ (X ⊞ Y')` through the automorphism exchanging the two copies of `X`. -/
@@ -204,7 +204,8 @@ theorem boundary_of {X Y : D} {P : C} (e : X ⊞ Y ≅ T.obj P) (α : X ≅ X) :
 @[simp]
 theorem boundary_of_obj {P : C} (β : T.obj P ≅ T.obj P) :
     boundary.{w} T (BassK1.of β) = of ⟨P, P, β⟩ := by
-  rw [boundary_of (T.mapBiprod P P).symm, Iso.symm_symm_eq, of_biprod_refl]
+  rw [boundary_of (T.mapBiprod P P).symm, Iso.symm_symm_eq,
+    ← Functor.mapBiprodIso_def, of_biprod_refl]
 
 variable (T)
 

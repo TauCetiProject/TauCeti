@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.Content.Basic
 public import TauCeti.RingTheory.Idempotents.TensorProduct
@@ -17,7 +18,8 @@ one. This file records how the image of a content projection `e(ν)` interacts w
 idempotents of the larger algebra: `e(l)` survives multiplication by it exactly when `l` has
 content `ν` on the block. It also proves transitivity of block projections under the
 prefix-content hypothesis used for iterated restriction. The concatenation idempotent
-`concatIdempotent` is the image of `e(β) ⊗ e(ν)` under concatenation.
+`concatIdempotent` is the image of `e(β) ⊗ e(ν)` under concatenation. Every sequence of content
+`β + ν` is a shuffle of a concatenation of sequences of contents `β` and `ν`.
 -/
 
 public section
@@ -79,6 +81,26 @@ theorem concatIdempotent_mul_contentIdempotent_add :
   rw [← (isMulCentral_contentIdempotent (β + ν)).comm,
     contentIdempotent_add_mul_concatIdempotent]
 
+/-- `e(β, ν)` fixes the idempotent of a concatenation `ij` when `i` has content `β` and `j` has
+content `ν`, and is orthogonal to it otherwise. -/
+@[simp]
+theorem concatIdempotent_mul_e_append (i : Fin n → I) (j : Fin m → I) :
+    concatIdempotent P n m β ν * e (Fin.append i j) =
+      if content i = β ∧ content j = ν then e (Fin.append i j) else 0 := by
+  rw [concatIdempotent_def, ← concat_e_tmul_e, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+    contentIdempotent_mul_e, contentIdempotent_mul_e]
+  split_ifs <;> simp_all
+
+/-- `e(β, ν)` fixes the idempotent of a concatenation `ij` when `i` has content `β` and `j` has
+content `ν`, and is orthogonal to it otherwise. -/
+@[simp]
+theorem e_append_mul_concatIdempotent (i : Fin n → I) (j : Fin m → I) :
+    e (Fin.append i j) * concatIdempotent P n m β ν =
+      if content i = β ∧ content j = ν then e (Fin.append i j) else 0 := by
+  rw [concatIdempotent_def, ← concat_e_tmul_e, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+    e_mul_contentIdempotent, e_mul_contentIdempotent]
+  split_ifs <;> simp_all
+
 end ConcatIdempotent
 
 /-- A block content idempotent, cut down by a sequence idempotent of the larger algebra, survives
@@ -112,6 +134,32 @@ theorem blockMap_concatIdempotent_mul_concatIdempotent {n₁ n₂ n₃ M L : ℕ
   refine if_congr ?_ rfl rfl
   rw [← content_blocks_iff β ν μ hνμ l]
   tauto
+
+variable {n m : ℕ} {β ν : I →₀ ℕ}
+
+/-! ### Shuffles of concatenated sequences -/
+
+omit [Fintype I] in
+/-- **A sequence of content `β + ν` is a shuffled concatenation.** If `β` and `ν` have heights `n`
+and `m`, every sequence of content `β + ν` is `(ij) ∘ u⁻¹` for a sequence `i` of content `β`, a
+sequence `j` of content `ν` and an `(n, m)`-shuffle `u`. -/
+theorem exists_append_comp_symm_eq (hβ : β.degree = n) (hν : ν.degree = m) {q : Fin (n + m) → I}
+    (hq : content q = β + ν) :
+    ∃ i : Fin n → I, ∃ j : Fin m → I, ∃ u : Equiv.Perm (Fin (n + m)),
+      content i = β ∧ content j = ν ∧
+        (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u ∧
+          Fin.append i j ∘ u.symm = q := by
+  obtain ⟨i, rfl⟩ := exists_content_iff.mpr hβ
+  obtain ⟨j, rfl⟩ := exists_content_iff.mpr hν
+  obtain ⟨w, rfl⟩ := content_eq_content_iff.mp (hq.trans (content_append i j).symm)
+  -- Factor `w⁻¹ = u (σ ⊕ τ)`; the block permutation is absorbed into `i` and `j`.
+  obtain ⟨⟨u, σ, τ⟩, huw⟩ := (minimalCosetRepProdFinSumPermEquiv n m).surjective w⁻¹
+  rw [minimalCosetRepProdFinSumPermEquiv_apply] at huw
+  refine ⟨i ∘ ⇑σ⁻¹, j ∘ ⇑τ⁻¹, u, content_comp_perm i _, content_comp_perm j _, u.property, ?_⟩
+  have hw : w = Equiv.Perm.finSumPerm σ⁻¹ τ⁻¹ * u.val⁻¹ := by
+    rw [← inv_inv w, ← huw, mul_inv_rev, Equiv.Perm.finSumPerm_inv]
+  rw [← Fin.append_comp_finSumPerm, hw, Function.comp_assoc, ← Equiv.Perm.inv_def,
+    ← Equiv.Perm.coe_mul]
 
 end QuiverHeckeAlgebra
 

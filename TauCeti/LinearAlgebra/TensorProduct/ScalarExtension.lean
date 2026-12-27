@@ -69,6 +69,8 @@ same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_
   two coefficients into a tensor distributes the scalar extension by their product.
 * `TensorProduct.AlgebraTensorModule.comm_distribBaseChange`: distributing a scalar extension over
   a tensor product commutes with swapping the factors.
+* `LinearEquiv.tensorProductCongrOfBaseChange`: the tensor product of equivalences of
+  scalar-extended modules, transported to scalar extensions of the coefficient tensor products.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
@@ -800,5 +802,31 @@ underlying semilinear map. -/
 theorem coe_baseChangeₛₗ :
     (baseChangeₛₗ f h : A ⊗[R] M →ₛₗ[τ] B ⊗[S] M') = (f : M →ₛₗ[σ] M').baseChangeₛₗ h :=
   (rfl)
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+open TensorProduct.AlgebraTensorModule
+
+variable {R S M N M' N' : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- The tensor product of two equivalences of scalar extensions, transported to the scalar
+extensions of the tensor products of the coefficient modules. -/
+def tensorProductCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') : S ⊗[R] (M ⊗[R] M') ≃ₗ[S] S ⊗[R] (N ⊗[R] N') :=
+  ((distribBaseChange R S M M').trans (TensorProduct.congr e f)).trans
+    (distribBaseChange R S N N').symm
+
+/-- Under distributivity of scalar extension, the transported tensor comparison acts by
+the tensor product of the two equivalences. -/
+@[simp]
+theorem distribBaseChange_tensorProductCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M ⊗[R] M')) :
+    distribBaseChange R S N N' (e.tensorProductCongrOfBaseChange f x) =
+      TensorProduct.congr e f (distribBaseChange R S M M' x) := by
+  simp [tensorProductCongrOfBaseChange]
 
 end LinearEquiv

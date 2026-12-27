@@ -1060,6 +1060,16 @@ theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
   rw [deriv_slowCutoff]
   exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
 
+/-- The slowly varying cutoffs have slopes tending to `0`: for every `d > 0` and every large `R`,
+the derivative of the cutoff `β_R` is at most `d`. -/
+theorem eventually_forall_abs_deriv_slowCutoff_le {d : ℝ} (hd : 0 < d) :
+    ∀ᶠ R in atTop, ∀ s, |deriv (slowCutoff R) s| ≤ d := by
+  obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  have hslope : Tendsto (fun R : ℝ ↦ 2 / R * L) atTop (𝓝 0) := by
+    simpa using (tendsto_const_nhds.div_atTop tendsto_id).mul_const L
+  filter_upwards [(tendsto_order.1 hslope).2 d hd, eventually_gt_atTop 0] with R hdR hR s
+  exact (abs_deriv_slowCutoff_le hR hL s).trans hdR.le
+
 /-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
 the slowly varying cutoff is at most `1`. -/
 theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)

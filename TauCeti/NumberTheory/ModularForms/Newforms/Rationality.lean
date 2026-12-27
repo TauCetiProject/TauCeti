@@ -108,12 +108,7 @@ theorem rationality_of_small_prime_coefficients (f : Newform N k) (hχ : f.χ = 
       obtain ⟨z, hz⟩ := hsmall p hp hpB
       rw [hg, PowerSeries.coeff_map, hz, map_intCast]
     simpa [hgf] using (congrArg (PowerSeries.coeff n) hg).symm
-  -- so `a_n(f)` is rational, and an algebraic integer, hence an integer
-  obtain ⟨r, hr⟩ := (IsAlgClosed.mem_range_algebraMap_iff_fixed (K := ℚ)
-    ((qExpansion 1 f.toCuspForm).coeff n)).2 fun τ ↦ hfix τ.toRingEquiv
-  have hint := f.isIntegral_qExpansion_coeff n
-  rw [← hr, isIntegral_algebraMap_iff] at hint
-  obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  exact ⟨z, by rw [← hr]; simp⟩
+  exact IsAlgClosed.exists_eq_intCast_of_isIntegral_of_forall_algEquiv_apply_eq
+    (f.isIntegral_qExpansion_coeff n) fun τ ↦ hfix τ.toRingEquiv
 
 end HeckeRing.GL2.Newform

@@ -62,6 +62,8 @@ some real `s`.
   real matrices in turn is acting by the complexification of their product.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.map_ofReal_mulVec_eq_smul_iff`: the eigenvector equation of a real matrix for a complex
+  eigenvalue, in terms of the real and imaginary parts of the vector.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
   sup norm of the real parts of a complex vector by at most `‖A‖`.
 * `Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec`: the complexification of an injective real
@@ -244,6 +246,14 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
     X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
+
+/-- A complex vector `v + i w` satisfies the eigenvector equation of a real matrix `X` for `μ`
+exactly when `X v = re μ • v - im μ • w` and `X w = re μ • w + im μ • v`. -/
+theorem map_ofReal_mulVec_eq_smul_iff [Fintype n] {X : Matrix n n ℝ} {μ : ℂ} {z : n → ℂ} :
+    X.map ((↑) : ℝ → ℂ) *ᵥ z = μ • z ↔
+      X *ᵥ (fun j ↦ (z j).re) = μ.re • (fun j ↦ (z j).re) - μ.im • (fun j ↦ (z j).im) ∧
+      X *ᵥ (fun j ↦ (z j).im) = μ.re • (fun j ↦ (z j).im) + μ.im • (fun j ↦ (z j).re) := by
+  simp [mulVec_re, mulVec_im, funext_iff, Complex.ext_iff, forall_and]
 
 section linftyOp
 
