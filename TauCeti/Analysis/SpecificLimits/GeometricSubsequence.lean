@@ -18,7 +18,8 @@ in which accumulated variance, rather than the number of summands, is the natura
 The selected indices are monotone and tend to infinity. They need not be strictly increasing
 at the first few levels, and zero terms in the original sequence are allowed. Conversely, a
 sequence asymptotic to the levels `θ ^ j` has consecutive ratio tending to `θ⁻¹`
-(`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of consecutive block variances.
+(`TauCeti.tendsto_div_succ_of_tendsto_div_pow`), the ratio of the accumulated variances at
+consecutive block endpoints.
 -/
 
 public section
