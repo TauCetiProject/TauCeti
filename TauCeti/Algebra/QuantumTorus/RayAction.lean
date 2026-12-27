@@ -493,7 +493,7 @@ theorem completedConjugationAction_rayBCHElement_eq [DecidableEq L] (hβ : β.Is
       (positiveFiltration d u β).projection k ((positiveFiltration d u β).evalCompletion
         (positiveMonomial_mem_positiveFiltration_ideal_one hn hn0) (G.invOfUnit 1)) = 1 := by
     rw [← ((positiveFiltration d u β).projection k).map_mul,
-      AlgFiltration.evalCompletion_mul_evalCompletion_invOfUnit _ _ hG, map_one]
+      map_mul_eq_one _ (PowerSeries.mul_invOfUnit G 1 hG), map_one]
   rw [projection_evalCompletion_eq_exp_rayLieTrunc d u β hβ hn hn0 k hG] at hmul
   rw [← left_inv_eq_right_inv (IsNilpotent.exp_neg_mul_exp_self ⟨k + 1,
     (positiveFiltration d u β).mk_pow_eq_zero_of_mem_ideal_one

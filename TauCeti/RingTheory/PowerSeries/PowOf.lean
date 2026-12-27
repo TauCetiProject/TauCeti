@@ -147,18 +147,6 @@ theorem powOf_neg_mul_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
     powOf f (-a) * powOf f a = 1 := by
   rw [← powOf_add hf, neg_add_cancel, powOf_zero]
 
-/-- For a unit `u` with constant coefficient `1`, `u ^ (n : A)` is the power `u ^ n` in the group
-of units, also for negative `n`. -/
-@[simp]
-theorem powOf_intCast {u : A⟦X⟧ˣ} (hu : constantCoeff (u : A⟦X⟧) = 1) (n : ℤ) :
-    powOf (u : A⟦X⟧) (n : A) = ↑(u ^ n) := by
-  cases n with
-  | ofNat n => simp [hu]
-  | negSucc n =>
-    rw [Int.cast_negSucc, zpow_negSucc, ← Units.mul_eq_one_iff_eq_inv, Units.val_pow_eq_pow_val,
-      ← powOf_natCast hu]
-    exact powOf_neg_mul_powOf hu _
-
 /-- `f ^ (a b) = (f ^ a) ^ b`. -/
 theorem powOf_mul {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :
     powOf f (a * b) = powOf (powOf f a) b := by
@@ -237,6 +225,14 @@ theorem powOf_algebraMap_eq_subst_binomialSeries {f : A⟦X⟧} (hf : constantCo
   rw [powOf_algebraMap_eq_binomialPow hf, binomialPow_def]
 
 end BinomialRing
+
+/-- For a unit `u` with constant coefficient `1`, `u ^ (n : A)` is the power `u ^ n` in the group
+of units, also for negative `n`. -/
+@[simp]
+theorem powOf_intCast {u : A⟦X⟧ˣ} (hu : constantCoeff (u : A⟦X⟧) = 1) (n : ℤ) :
+    powOf (u : A⟦X⟧) (n : A) = ↑(u ^ n) := by
+  simpa using (powOf_algebraMap_eq_binomialPow (R := ℤ) hu n).trans (binomialPow_intCast hu n)
+
 
 /-- Over a binomial ring, `f ^ a` is the formal binomial power `f.binomialPow a`, so that the
 API of `PowerSeries.binomialPow` applies to it. -/

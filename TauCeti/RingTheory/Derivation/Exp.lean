@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Rat
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Exponentials of scaled derivations
@@ -47,13 +48,17 @@ section Semiring
 
 variable [CommSemiring A] [Algebra R A]
 
+/-- Multiplication by an element of the kernel of a derivation commutes with the derivation. -/
+theorem commute_mulLeft_toLinearMap (D : Derivation R A A) {x : A} (hx : D x = 0) :
+    Commute (LinearMap.mulLeft R x) D.toLinearMap := by
+  ext a
+  simp [Derivation.leibniz, hx, smul_eq_mul]
+
 /-- Powers of a derivation multiplied by a coefficient in its kernel factor as multiplication by
 the coefficient's power followed by the derivation's power. -/
 theorem smul_toLinearMap_pow (D : Derivation R A A) {x : A} (hx : D x = 0) (k : ℕ) :
     (x • D).toLinearMap ^ k = LinearMap.mulLeft R (x ^ k) * D.toLinearMap ^ k := by
-  have hc : Commute (LinearMap.mulLeft R x) D.toLinearMap := by
-    ext a
-    simp [Derivation.leibniz, hx, smul_eq_mul]
+  have hc := D.commute_mulLeft_toLinearMap hx
   have he : (x • D).toLinearMap = LinearMap.mulLeft R x * D.toLinearMap := by
     ext a
     simp [smul_eq_mul]
@@ -80,12 +85,8 @@ theorem exp_toLinearMap_apply_of_mul (D : Derivation R A A) (hD : IsNilpotent D.
   obtain ⟨k, hk⟩ := hD
   obtain ⟨l, hl⟩ := hyn
   have hp (j : ℕ) : (D.toLinearMap ^ j) a = y ^ j * a := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      simp only [pow_succ', mul_apply_eq_comp, ih, coeFn_coe, Derivation.leibniz,
-        D.leibniz_pow, hy, ha, smul_eq_mul, smul_zero, mul_zero, add_zero]
-      ring
+    have h := (D.commute_mulLeft_toLinearMap hy).symm.pow_smul_eq_pow_smul (y := a) ha j
+    rwa [LinearMap.pow_mulLeft] at h
   rw [IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hk, zero_mul]),
     IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hl, mul_zero]), LinearMap.sum_apply,
     Finset.sum_mul]

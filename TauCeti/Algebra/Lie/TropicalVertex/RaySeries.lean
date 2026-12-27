@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Lie.TropicalVertex.Completion
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.PowOf
+import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup.Exp
 import TauCeti.RingTheory.Derivation.Exp
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # The ray-series formula for the tropical vertex group
@@ -17,8 +19,9 @@ Fix a nonzero allowed degree `n` and a character `c` of the tangent lattice with
 For a power series `L`, the fields `(coeff j L) z^{j n} ∂_c` with `j ≥ 1` have degrees tending to
 infinity, so their sum `L(z^n) ∂_c` has an exponential `TauCeti.TropicalVertex.rayElement` in the
 tropical vertex group; the constant coefficient of `L` is discarded. The derivation `∂_c` kills the
-monomials `z^{j n}` and multiplies a coefficient of degree `p` by `c (ρ p)`. Hence the completed
-action of this element multiplies such a coefficient by the value of `exp (c (ρ p) L)` at `z^n`.
+monomials `z^{j n}` and multiplies a coefficient of degree `p` by `c (ρ p)`. Hence, when `L` has
+no constant term, the completed action of this element multiplies such a coefficient by the value
+of `exp (c (ρ p) L)` at `z^n`.
 
 For `L = log f` with `f` of constant coefficient one, this is the ray-series formula
 `exp (log f ∂_c) (z^p) = z^p f(z^n) ^ (c (ρ p))`, with the power `f ^ a = exp (a log f)` of
@@ -36,10 +39,11 @@ For `L = log f` with `f` of constant coefficient one, this is the ray-series for
 
 * `TauCeti.TropicalVertex.rayField_def`: the truncated field as a sum of fields
   `(coeff (j + 1) L) z^{(j + 1) n} ∂_c`.
-* `TauCeti.TropicalVertex.action_rayField_of_mem_gradeBy`: the truncated field multiplies a
-  coefficient of degree `p` by `c (ρ p)` times the truncation of `L(z^n)`.
-* `TauCeti.TropicalVertex.completedAction_rayElement_toCompletion`: the completed action multiplies
-  a coefficient of degree `p` by `exp (c (ρ p) L)(z^n)`.
+* `TauCeti.TropicalVertex.action_rayField_of_mem_gradeBy`: for `L` without constant term, the
+  truncated field multiplies a coefficient of degree `p` by `c (ρ p)` times the truncation of
+  `L(z^n)`.
+* `TauCeti.TropicalVertex.completedAction_rayElement_toCompletion`: for `L` without constant term,
+  the completed action multiplies a coefficient of degree `p` by `exp (c (ρ p) L)(z^n)`.
 * `TauCeti.TropicalVertex.completedAction_rayElement_logOf_toCompletion`: the ray-series formula.
 * `TauCeti.TropicalVertex.completedAction_rayElement_logOf_toCompletion_zpow`: the ray-series
   formula for an integral normal, with an integer power of a unit.
@@ -63,9 +67,12 @@ open scoped TauCeti.TropicalVertex
 
 namespace TauCeti.TropicalVertex
 
-variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Γ] [AddCommMonoid Λ]
+variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) {n : Γ} (hn : n ∈ d.monoid) (hn0 : n ≠ 0)
-  (c : Λ →+ R) (hc : c (ρ n) = 0)
+
+section CommSemiring
+
+variable [CommSemiring R] (c : Λ →+ R) (hc : c (ρ n) = 0)
 
 /-- The tangent character `c`, which vanishes on `ρ n`, as a character in the degree `(j + 1) • n`
 of the ray of `n`. -/
@@ -77,6 +84,10 @@ def rayCharacter (j : ℕ) : characters d ρ R ((j + 1) • n) :=
 @[simp]
 theorem coe_rayCharacter (j : ℕ) :
     (rayCharacter d ρ hn hn0 c hc j : Λ →+ R) = c := (rfl)
+
+end CommSemiring
+
+variable [CommRing R] (c : Λ →+ R) (hc : c (ρ n) = 0)
 
 /-- The truncation `∑_{1 ≤ j ≤ k} (coeff j L) z^{j n} ∂_c` of the field `L(z^n) ∂_c`. The constant
 coefficient of `L` is discarded. -/
@@ -114,13 +125,12 @@ theorem action_rayField_of_mem_gradeBy (k : ℕ) {L : R⟦X⟧} (hL : constantCo
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L) a =
       c (ρ p) • (Polynomial.aeval (AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R))
         (trunc (k + 1) L) * a) := by
-  rw [action_rayField_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L ha,
-    Polynomial.aeval_eq_sum_range' (natDegree_trunc_lt L k), Finset.sum_range_succ', coeff_trunc,
-    ite_eq_left k.succ_pos, coeff_zero_eq_constantCoeff_apply, hL, zero_smul, add_zero]
-  refine congrArg _ (congrArg (· * a) (Finset.sum_congr rfl fun j hj ↦ ?_))
-  rw [coeff_trunc, ite_eq_left (Nat.succ_lt_succ (Finset.mem_range.mp hj))]
+  rw [action_rayField_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L ha, aeval_trunc,
+    Finset.sum_range_succ', coeff_zero_eq_constantCoeff_apply, hL, zero_smul, add_zero]
 
-/-- The truncated ray field annihilates every polynomial in `z^n`. -/
+/-- The truncated ray field annihilates every polynomial in `z^n`. It takes priority over
+`Derivation.map_aeval`, which would expand the polynomial instead. -/
+@[simp high]
 theorem action_rayField_aeval (k : ℕ) (L : R⟦X⟧) (P : Polynomial R) :
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L)
       (Polynomial.aeval (AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R)) P) = 0 := by
@@ -148,19 +158,19 @@ private theorem rayField_sub_mem_degreeIdeal {k l : ℕ} (h : k ≤ l) (L : R⟦
 exponential of the class of `rayField d ρ hn hn0 c hc k L`. The constant coefficient of `L` is
 discarded. -/
 def rayElement (L : R⟦X⟧) : tropicalVertexGroup (R := R) d ρ :=
-  ⟨fun k ↦ BCHGroup.exp ((d.degreeIdeal ℒ k).mkQ (rayField d ρ hn hn0 c hc k L)),
-    (mem_completedGroup_iff _ _).mpr fun k l h ↦ by
-      rw [PositiveDegrees.bchTower_map]
-      refine (BCHGroup.truncationMap_exp d _ h _).trans (congrArg BCHGroup.exp ?_)
-      simp only [LieIdeal.mkQ_apply, PositiveDegrees.truncationMap_mk]
-      exact (Submodule.Quotient.eq _).mpr (rayField_sub_mem_degreeIdeal d ρ hn hn0 c hc h L)⟩
+  d.completedBCHExp ℒ <| LieIdeal.completionMk _ (d.degreeIdeal_antitone ℒ)
+    (fun k ↦ (d.degreeIdeal ℒ k).mkQ (rayField d ρ hn hn0 c hc k L)) fun k ↦ by
+      rw [LieIdeal.mkQ_apply, LieIdeal.mkQ_apply, LieIdeal.factor_apply]
+      exact (Submodule.Quotient.eq _).mpr
+        (rayField_sub_mem_degreeIdeal d ρ hn hn0 c hc (Nat.le_succ k) L)
 
 /-- At order `k`, `rayElement` is the BCH exponential of the class of `rayField` at order `k`. -/
 @[simp]
 theorem projection_rayElement (L : R⟦X⟧) (k : ℕ) :
     CompletedGroup.projection k (rayElement d ρ hn hn0 c hc L) =
       BCHGroup.exp ((d.degreeIdeal ℒ k).mkQ (rayField d ρ hn hn0 c hc k L)) :=
-  (CompletedGroup.projection_apply k _).trans (rfl)
+  by rw [rayElement, PositiveDegrees.projection_completedBCHExp,
+    LieIdeal.completionProjection_completionMk]
 
 section Completed
 

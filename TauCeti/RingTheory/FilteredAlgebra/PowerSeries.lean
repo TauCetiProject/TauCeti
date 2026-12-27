@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.FilteredAlgebra.Algebra
 public import TauCeti.RingTheory.FilteredAlgebra.Exp.Basic
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Evaluation of power series in filtered completions
@@ -37,8 +38,6 @@ evaluation.
 
 * `TauCeti.AlgFiltration.projection_evalCompletion`: the finite-order values are truncations.
 * `TauCeti.AlgFiltration.eq_evalCompletion_of_apply_X`: uniqueness of the evaluation.
-* `TauCeti.AlgFiltration.evalCompletion_mul_evalCompletion_invOfUnit`: `G(x) G⁻¹(x) = 1` for `G`
-  with constant coefficient one.
 * `TauCeti.AlgFiltration.evalCompletion_subst_exp`: `(exp g)(x)` is the completed exponential of
   `g(x)`.
 -/
@@ -103,16 +102,6 @@ theorem eq_evalCompletion_of_apply_X {φ : R⟦X⟧ →ₐ[R] F.completion}
       (hX ▸ F.mk_pow_eq_zero_of_mem_ideal_one hx (k + 1))]
   simp only [hX]
 
-/-- For `G` with constant coefficient one, `G(x) * G.invOfUnit 1 (x) = 1`. -/
-theorem evalCompletion_mul_evalCompletion_invOfUnit {G : R⟦X⟧} (hG : constantCoeff G = 1) :
-    F.evalCompletion hx G * F.evalCompletion hx (G.invOfUnit 1) = 1 := by
-  rw [← map_mul, mul_invOfUnit G 1 hG, map_one]
-
-/-- For `G` with constant coefficient one, `G.invOfUnit 1 (x) * G(x) = 1`. -/
-theorem evalCompletion_invOfUnit_mul_evalCompletion {G : R⟦X⟧} (hG : constantCoeff G = 1) :
-    F.evalCompletion hx (G.invOfUnit 1) * F.evalCompletion hx G = 1 := by
-  rw [← map_mul, invOfUnit_mul G 1 hG, map_one]
-
 /-- A series without constant term takes a value in the first completion ideal. -/
 theorem evalCompletion_mem_completionIdeal_one {f : R⟦X⟧} (hf : constantCoeff f = 0) :
     F.evalCompletion hx f ∈ F.completionIdeal 1 := by
@@ -132,9 +121,8 @@ theorem evalCompletion_subst_exp [Algebra ℚ R] [Algebra ℚ A] {g : R⟦X⟧}
       (F.mk_pow_eq_zero_of_mem_ideal_one hx (k + 1)) g = F.projection k (F.evalCompletion hx g) :=
     (projection_evalCompletion_eq_evalQuotient F hx k g).symm
   rw [projection_completedExp, projection_evalCompletion_eq_evalQuotient, evalQuotient,
-    aevalOfPowEqZero_subst _ hg, hval, IsNilpotent.exp_eq_sum hpow,
-    Polynomial.aeval_eq_sum_range' (natDegree_trunc_lt _ k)]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [coeff_trunc, ite_eq_left (Finset.mem_range.mp hj), coeff_exp, one_div, algebraMap_smul]
+    aevalOfPowEqZero_subst _ hg, hval, IsNilpotent.exp_eq_sum hpow, aeval_trunc]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [coeff_exp, one_div, algebraMap_smul]
 
 end TauCeti.AlgFiltration
