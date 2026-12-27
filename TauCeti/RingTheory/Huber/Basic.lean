@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Huber.PowerBounded
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
@@ -93,6 +94,8 @@ Huber ring is nonarchimedean, which is exactly the hypothesis under which
 * `TauCeti.Huber.PairOfDefinition.isAdicComplete_idealOfDefinition`: the ring of definition of a
   complete Hausdorff Huber ring is complete for its ideal of definition.
 * `TauCeti.Huber.isOpen_powerBoundedSubring`: `A°` is open in a Huber ring.
+* `TauCeti.Huber.isUnit_one_add_powerBoundedSubring`: in a complete Hausdorff Huber ring,
+  adding one to a topologically nilpotent element of `A°` gives a unit of `A°`.
 * `TauCeti.Huber.IsPseudoUniformizer.hasBasis_nhds_zero`: for a pseudouniformiser `ϖ` and a ring
   of definition `A₀` of a Tate ring, the sets `ϖⁿ A₀` are a neighbourhood basis of zero; the
   Tate-ring form is `TauCeti.Huber.IsTateRing.exists_hasBasis_nhds_zero`.
@@ -898,6 +901,27 @@ theorem isOpen_powerBoundedSubring : IsOpen (powerBoundedSubring A : Set A) := b
     P.isOpen_ringOfDefinition
 
 end HuberRing
+
+/-- In a complete Hausdorff Huber ring, adding one to a topologically nilpotent element
+of the power-bounded subring gives a unit in that subring. The subring is open, hence
+closed and complete, so the geometric series converges there. -/
+theorem isUnit_one_add_powerBoundedSubring {R : Type*} [CommRing R] [UniformSpace R]
+    [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R] [CompleteSpace R] [T2Space R]
+    {x : powerBoundedSubring R}
+    (ht : IsTopologicallyNilpotent (x : R)) : IsUnit (1 + x) := by
+  have hc : IsClosed (powerBoundedSubring R : Set R) :=
+    (powerBoundedSubring R).toAddSubgroup.isClosed_of_isOpen (isOpen_powerBoundedSubring R)
+  have : IsUniformAddGroup (powerBoundedSubring R) :=
+    (powerBoundedSubring R).toAddSubgroup.isUniformAddGroup
+  have : CompleteSpace (powerBoundedSubring R) := hc.completeSpace_coe
+  have : NonarchimedeanAddGroup (powerBoundedSubring R) := by
+    refine ⟨?_⟩
+    intro U hU
+    obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).mp hU
+    obtain ⟨G, hG⟩ := NonarchimedeanAddGroup.is_nonarchimedean V hV
+    exact ⟨⟨G.toAddSubgroup.comap (powerBoundedSubring R).subtype.toAddMonoidHom,
+      G.isOpen.preimage continuous_subtypeVal⟩, fun _ hz => hVU (hG hz)⟩
+  exact (isTopologicallyNilpotent_mk x.property ht).isUnit_one_add
 
 section Tate
 
