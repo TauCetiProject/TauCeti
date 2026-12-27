@@ -210,9 +210,8 @@ theorem apply_apply_self_eq_neg_inner_smul_of_isometry (hQ : ∀ v, Q v = -‖v�
     (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (v : T) (s : S) :
     c v (c v s) = -⟪v, v⟫_ℝ • s :=
   κ.injective <| by
-    rw [hκc, hκc, ← mul_apply_eq_comp, ← map_mul, ι_sq_scalar, hQ, AlgHom.commutes,
-      Module.algebraMap_end_apply, LinearIsometry.map_smul, real_inner_self_eq_norm_sq,
-      τ.norm_map]
+    rw [hκc, hκc, map_ι_apply_map_ι_apply, Complex.coe_smul, hQ, τ.norm_map,
+      LinearIsometry.map_smul, real_inner_self_eq_norm_sq]
 
 /-- A bilinear map `c` which isometries `τ` and `κ` carry to Clifford multiplication by
 skew-adjoint generators for `Q v = -‖v‖²`, `κ (c v s) = c(τ v) (κ s)`, scales norms by `‖v‖`:

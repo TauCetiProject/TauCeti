@@ -32,8 +32,6 @@ continuously on `L`.
 * `TauCeti.IsContinuousFiberNorm.eventually_norm_le_and_norm_inCoordinates_comp_le`: the comparison
   of the operator norms over `x` and `x₀`, in both directions.
 * `TauCeti.IsContinuousFiberNorm.continuousFiberNorm_hom`: the operator norms vary continuously.
-* `TauCeti.exists_forall_norm_le_of_continuous`: over a compact base, the operator norms of a
-  continuous field of linear maps are bounded.
 * the instances of `TauCeti.ContinuousFiberNorm (F₁ →L[ℝ] F₂) fun x ↦ E₁ x →L[ℝ] E₂ x` for
   continuous Riemannian bundles and for finite-dimensional model fibres.
 
@@ -162,17 +160,6 @@ instance [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] [ContinuousFi
     [ContinuousFiberNorm F₂ E₂] : ContinuousFiberNorm (F₁ →L[ℝ] F₂) (fun x ↦ E₁ x →L[ℝ] E₂ x) :=
   (ContinuousFiberNorm.isContinuousFiberNorm_norm F₁ E₁).continuousFiberNorm_hom
     (ContinuousFiberNorm.isContinuousFiberNorm_norm F₂ E₂)
-
-/-- Over a compact base, the operator norms of a continuous field of linear maps between bundles
-with continuous fibre norms and finite-dimensional model fibres are bounded. -/
-theorem exists_forall_norm_le_of_continuous [CompactSpace B] [FiniteDimensional ℝ F₁]
-    [FiniteDimensional ℝ F₂] [ContinuousFiberNorm F₁ E₁] [ContinuousFiberNorm F₂ E₂]
-    {A : ∀ x, E₁ x →L[ℝ] E₂ x}
-    (hA : Continuous fun x ↦
-      TotalSpace.mk' (F₁ →L[ℝ] F₂) (E := fun y ↦ E₁ y →L[ℝ] E₂ y) x (A x)) :
-    ∃ C, ∀ x, ‖A x‖ ≤ C := by
-  obtain ⟨C, hC⟩ := (isCompact_range (ContinuousFiberNorm.continuous_norm.comp hA)).bddAbove
-  exact ⟨C, fun x ↦ hC (Set.mem_range_self x)⟩
 
 end Normed
 

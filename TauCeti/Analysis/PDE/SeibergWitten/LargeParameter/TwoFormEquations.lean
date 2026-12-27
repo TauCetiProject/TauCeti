@@ -15,6 +15,7 @@ import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
+import TauCeti.Topology.VectorBundle.ContinuousSection
 import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
@@ -184,10 +185,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hP₂ : ∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂)
 
 -- The Riemannian volume is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceTwoFormEquations :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ
 
@@ -326,15 +324,17 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   -- On the compact `M` the derivatives of the projection field `P` are bounded.
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  obtain ⟨c₁, hP₁⟩ := exists_forall_norm_le_of_continuous
+  let s₁ := ContinuousSection.mk ℝ _
     ((cov.hom cov).contMDiff_covariantDerivative (n := ∞) (by simpa using hP)).continuous
-  obtain ⟨c₂, hP₂⟩ := exists_forall_norm_le_of_continuous
+  let s₂ := ContinuousSection.mk ℝ _
     ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous
-  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact
-    (isCompact_univ (X := M))
+  have hP₁ x : ‖cov.hom cov P x‖ ≤ ‖s₁‖ := by simpa [s₁] using s₁.norm_apply_le x
+  have hP₂ x : ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ ‖s₂‖ := by
+    simpa [s₂] using s₂.norm_apply_le x
+  obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   set L := 8 * C_V + √2 / 2 * (√6 * Λ)
   have hL : 0 ≤ L := by positivity
-  set C := 2 * finrank ℝ E * c₁ + c₂ + L
+  set C := 2 * finrank ℝ E * ‖s₁‖ + ‖s₂‖ + L
   obtain ⟨C', hC', r₀, hr₀, hbound⟩ :=
     exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_integral_le (P := P) oM hcov
       hcomp hcd
@@ -351,11 +351,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
   refine ⟨C', hC', max (max r₀ 1) (C ^ 2 + 8 * C), by positivity,
     fun r hr θ η χ hχ hχ₀ hD hF hη hdη ↦ ?_⟩
   have hr₁ : 1 ≤ r := (le_max_right _ _).trans ((le_max_left _ _).trans hr)
-  have hr0 : 0 < r := zero_lt_one.trans_le hr₁
   obtain ⟨hχ₂, hW, hint⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs
-    hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ
-    hP₁ hP₂ (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl hr0 ((le_max_right _ _).trans hr) hχ hχ₀ hD
-    hF hη
+    hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₂ (fun x ↦ hC_V x (Set.mem_univ x))
+    hΛ le_rfl (zero_lt_one.trans_le hr₁) ((le_max_right _ _).trans hr) hχ hχ₀ hD hF hη
   -- The terms of the curvature equation without `χ` form `ζ = η - (r / 4) ω₀`.
   refine hbound r ((le_max_left _ _).trans ((le_max_left _ _).trans hr)) θ (η - (r / 4) • ω₀) χ hχ
     hD (fun x u w ↦ ?_) (fun x u w ↦ ?_) (fun x u w ↦ ?_) hχ₂
