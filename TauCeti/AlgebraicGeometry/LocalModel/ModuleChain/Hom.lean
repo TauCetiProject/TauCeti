@@ -154,7 +154,7 @@ theorem ofBijective_equiv_apply (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (
 
 /-- The homomorphism underlying the isomorphism given by a bijective homomorphism `f` is `f`. -/
 @[simp]
-theorem ofBijective_toHom (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (f.hom Λ)) :
+theorem toHom_ofBijective (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (f.hom Λ)) :
     (ofBijective f hf).toHom = f := by
   ext
   simp
@@ -192,7 +192,7 @@ noncomputable def Hom.baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSy
 theorem Hom.baseChange_id (P : PeriodicSystem.{u, w} D R) :
     (Hom.id P).baseChange S = .id (P.baseChange S) :=
   -- The tensor `1 ⊗ₜ m` is an element of `(P.baseChange S).obj Λ` by definition (`baseChange_obj`),
-  -- here and in the proof of `Iso.baseChange_toHom`.
+  -- here and in the proof of `Iso.toHom_baseChange`.
   Hom.baseChange_ext fun Λ m ↦ ((Hom.id P).hom Λ).baseChange_tmul S 1 m
 
 /-- Extension of scalars preserves composition of homomorphisms. -/
@@ -205,7 +205,7 @@ theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.
 
 /-- The homomorphism underlying the extension of scalars of an isomorphism. -/
 @[simp]
-theorem Iso.baseChange_toHom {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
+theorem Iso.toHom_baseChange {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     (e : P.Iso Q) : (e.baseChange S).toHom = e.toHom.baseChange S :=
   Hom.baseChange_ext fun Λ m ↦ ((e.equiv Λ).baseChange_tmul S 1 m).trans
     ((e.toHom.hom Λ).baseChange_tmul S 1 m).symm
