@@ -16,12 +16,13 @@ import TauCeti.Topology.ContinuousMap.CodRestrict
 /-!
 # Perfect-constructible complexes of sheaves
 
-Let `Λ` be a ring and `X` a topological space. An object `K` of the derived category of sheaves of
-`Λ`-modules on `X` is *perfect-constant* (`TopCat.Sheaf.IsPerfectConstant`) when it is isomorphic to
-the constant complex associated with a perfect complex of `Λ`-modules, and *perfect-constant on* a
-subset `Z` (`TopCat.Sheaf.IsPerfectConstantOn`) when its restriction to `Z` is perfect-constant. It
-is *perfect-constructible* (`TopCat.Sheaf.IsPerfectConstructible`) when `X` is the disjoint union of
-finitely many constructible locally closed subsets on each of which `K` is perfect-constant.
+Let `Λ` be a ring and `X` a topological space. An object `K` of the derived category of sheaves
+of `Λ`-modules on `X` is *perfect-constant* (`DerivedCategory.IsPerfectConstant`) when it is
+isomorphic to the constant complex associated with a perfect complex of `Λ`-modules, and
+*perfect-constant on* a subset `Z` (`DerivedCategory.IsPerfectConstantOn`) when its restriction
+to `Z` is perfect-constant. It is *perfect-constructible*
+(`DerivedCategory.IsPerfectConstructible`) when `X` is the disjoint union of finitely many
+constructible locally closed subsets on each of which `K` is perfect-constant.
 The fixed-subset predicate needs derived categories only for `X` and `Z`. For stratifications
 we choose a derived category for each subset of `X`.
 
@@ -35,21 +36,21 @@ spectrality enters only through the preimages of constructible subsets.
 
 ## Main declarations
 
-* `TopCat.Sheaf.IsPerfectConstant`, `TopCat.Sheaf.IsPerfectConstantOn`,
-  `TopCat.Sheaf.IsPerfectConstructible`: the definitions.
-* `TopCat.Sheaf.IsPerfectConstantOn.mono`: perfect-constancy passes to smaller subsets, so a
+* `DerivedCategory.IsPerfectConstant`, `DerivedCategory.IsPerfectConstantOn`,
+  `DerivedCategory.IsPerfectConstructible`: the definitions.
+* `DerivedCategory.IsPerfectConstantOn.mono`: perfect-constancy passes to smaller subsets, so a
   stratification can be refined.
-* `TopCat.Sheaf.isConstructible_and_isPerfectConstantOn_of_le`: a constructible refinement of a
+* `DerivedCategory.isConstructible_and_isPerfectConstantOn_of_le`: a constructible refinement of a
   witnessing stratification is a witness.
-* `TopCat.Sheaf.IsPerfectConstructible.hasConstructibleStratification_and`: two
+* `DerivedCategory.IsPerfectConstructible.hasConstructibleStratification_and`: two
   perfect-constructible complexes are perfect-constant on the strata of one stratification.
-* `TopCat.Sheaf.IsPerfectConstructible.pullback`: the inverse image along a spectral map from a
+* `DerivedCategory.IsPerfectConstructible.pullback`: the inverse image along a spectral map from a
   quasi-separated space to a quasi-compact space is perfect-constructible.
-* `TopCat.Sheaf.IsPerfectConstructible.isPerfect_stalk`: the stalks are perfect complexes.
-* `TopCat.Sheaf.isPerfectConstant_constantSheaf_iff`,
-  `TopCat.Sheaf.isPerfectConstructible_constantSheaf_iff`: on a nonempty space, a constant complex
-  is perfect-constant, and perfect-constructible, exactly when its value is perfect.
-* `TopCat.Sheaf.isPerfectConstructible_iff_isPerfect_stalk`: on an indiscrete space, for instance
+* `DerivedCategory.IsPerfectConstructible.isPerfect_stalk`: the stalks are perfect complexes.
+* `DerivedCategory.isPerfectConstant_constantSheaf_iff`,
+  `DerivedCategory.isPerfectConstructible_constantSheaf_iff`: on a nonempty space, a constant
+  complex is perfect-constant, and perfect-constructible, exactly when its value is perfect.
+* `DerivedCategory.isPerfectConstructible_iff_isPerfect_stalk`: on an indiscrete space, for instance
   a point, perfect-constructibility is perfectness of the stalk.
 
 ## References
@@ -68,7 +69,9 @@ open CategoryTheory Limits TopologicalSpace Topology Function TauCeti.DerivedDeR
 
 universe w w' w'' w''' u v vY vSubY
 
-namespace TopCat.Sheaf
+namespace DerivedCategory
+
+open TopCat TopCat.Sheaf
 
 variable {Λ : Type v} [Ring Λ] [HasDerivedCategory.{w'} (ModuleCat.{u} Λ)] {X Y : TopCat.{u}}
 
@@ -146,7 +149,8 @@ theorem isPerfectConstant_constantSheaf_iff [Nonempty X] {P : DerivedCategory (M
     IsPerfectConstant ((constantSheaf (Opens.grothendieckTopology X)
       (ModuleCat.{u} Λ)).mapDerivedCategory.obj P) ↔ IsPerfect Λ P :=
   ⟨fun h ↦ (h.isPerfect_stalk (Classical.arbitrary X)).of_iso
-    ((constantSheafCompDerivedStalkIso (ModuleCat.{u} Λ) _).app P), isPerfectConstant_constantSheaf⟩
+    ((constantSheafCompDerivedStalkIso (ModuleCat.{u} Λ) (Classical.arbitrary X)).app P),
+    isPerfectConstant_constantSheaf⟩
 
 /-- The stalk of an inverse image at `y` is perfect exactly when the stalk at `f y` is. -/
 @[simp]
@@ -305,8 +309,8 @@ theorem isPerfectConstructible_iff_of_iso (e : K ≅ L) :
     IsPerfectConstructible K ↔ IsPerfectConstructible L :=
   ⟨.of_iso e, .of_iso e.symm⟩
 
-/-- A perfect-constant complex is perfect-constructible, with the whole space as its only
-stratum. -/
+/-- A perfect-constant complex is perfect-constructible, using the trivial stratification.
+It has one stratum when the space is nonempty and none otherwise. -/
 theorem IsPerfectConstant.isPerfectConstructible (hK : IsPerfectConstant K) :
     IsPerfectConstructible K :=
   TauCeti.HasConstructibleStratification.of_univ (hK.isPerfectConstantOn _)
@@ -331,7 +335,7 @@ theorem IsPerfectConstructible.isPerfect_stalk (hK : IsPerfectConstructible K) (
 
 /-- The inverse image of a perfect-constructible complex along a spectral map from a quasi-separated
 space to a quasi-compact space, for instance a spectral map of spectral spaces, is
-perfect-constructible: the preimages of the strata stratify the source. -/
+perfect-constructible. The nonempty preimages of the strata stratify the source. -/
 theorem IsPerfectConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
     [HasDerivedCategory.{vY} (Y.Sheaf (ModuleCat.{u} Λ))]
     [∀ s : Set Y, HasDerivedCategory.{vSubY} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
@@ -347,7 +351,7 @@ theorem isPerfectConstructible_constantSheaf_iff [Nonempty X]
     IsPerfectConstructible ((constantSheaf (Opens.grothendieckTopology X)
       (ModuleCat.{u} Λ)).mapDerivedCategory.obj P) ↔ IsPerfect Λ P :=
   ⟨fun h ↦ (h.isPerfect_stalk (Classical.arbitrary X)).of_iso
-    ((constantSheafCompDerivedStalkIso (ModuleCat.{u} Λ) _).app P),
+    ((constantSheafCompDerivedStalkIso (ModuleCat.{u} Λ) (Classical.arbitrary X)).app P),
     fun h ↦ (isPerfectConstant_constantSheaf h).isPerfectConstructible⟩
 
 /-- On an indiscrete space, for instance on a space with only the point `x`, a complex of sheaves is
@@ -362,4 +366,4 @@ theorem isPerfectConstructible_iff_isPerfect_stalk [IndiscreteTopology X] (x : X
 
 end PerfectConstructible
 
-end TopCat.Sheaf
+end DerivedCategory

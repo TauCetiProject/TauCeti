@@ -235,7 +235,8 @@ theorem isConstructible_iff_of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅
     F.IsConstructible ↔ G.IsConstructible :=
   ⟨.of_iso e, .of_iso e.symm⟩
 
-/-- A finite constant sheaf is constructible, with the whole space as its only stratum. -/
+/-- A finite constant sheaf is constructible, using the trivial stratification.
+It has one stratum when the space is nonempty and none otherwise. -/
 theorem IsFiniteConstant.isConstructible {F : X.Sheaf (ModuleCat.{u} Λ)}
     (hF : F.IsFiniteConstant) : F.IsConstructible :=
   .of_univ (hF.isFiniteConstantOn _)
@@ -266,8 +267,8 @@ theorem IsConstructible.finite_stalk {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.Is
   h.finite_stalk hx
 
 /-- The inverse image of a constructible sheaf along a spectral map from a quasi-separated space
-to a quasi-compact space, for instance a spectral map of spectral spaces, is constructible: the
-preimages of the strata stratify the source. -/
+to a quasi-compact space, for instance a spectral map of spectral spaces, is constructible.
+The nonempty preimages of the strata stratify the source. -/
 theorem IsConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
     {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible) (f : Y ⟶ X) (hf : IsSpectralMap f) :
     ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F).IsConstructible :=

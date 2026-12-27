@@ -86,7 +86,8 @@ theorem FiniteStratification.isConstructible_and_of_le {S T : FiniteStratificati
 
 namespace HasConstructibleStratification
 
-/-- If the whole space satisfies `P`, it is a constructible stratification with one stratum. -/
+/-- If the whole space satisfies `P`, the trivial stratification witnesses the property.
+It has one stratum when the space is nonempty and none otherwise. -/
 theorem of_univ (h : P univ) : HasConstructibleStratification P := by
   refine ⟨⊤, fun s hs ↦ ?_⟩
   obtain ⟨-, rfl⟩ := FiniteStratification.mem_top_parts.1 hs
