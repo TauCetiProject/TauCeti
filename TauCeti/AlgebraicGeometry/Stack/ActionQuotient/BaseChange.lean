@@ -85,19 +85,29 @@ def πCompBaseChangeIso (h : IsCompatibleAlong p q) :
   TauCeti.Stack.quotient.πCompMapAlongIso (Scheme.fppfTopology.over S)
     (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h)
 
+/-- The isomorphism `πCompBaseChangeIso` is `TauCeti.Stack.quotient.πCompMapAlongIso`, up to the
+identification `baseChange_def`. -/
+lemma πCompBaseChangeIso_def (h : IsCompatibleAlong p q) : πCompBaseChangeIso g h =
+    whiskerLeftIso (π E' C') (eqToIso (baseChange_def g h)) ≪≫
+      TauCeti.Stack.quotient.πCompMapAlongIso (Scheme.fppfTopology.over S)
+        (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) :=
+  Iso.ext ((congrArg (· ≫ _) (Bicategory.whiskerLeft_id (π E' C') _)).trans
+    (Category.id_comp _)).symm
+
 /-- The component of `πCompBaseChangeIso` at a point: the morphism `baseChange` sends the image in
 `[C'/E']` of a point `t` of `C'` over `T` to the image in `[C/E]` of the point `T ⟶ C' ⟶ C`. -/
 def baseChangePointIso (h : IsCompatibleAlong p q) {T : Over S'} (t : T ⟶ C') :
     ((baseChange g h).app (.mk (op T))).toFunctor.obj (point t) ≅
       point (E := E) ((Over.map g).map t ≫ q) :=
-  (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso g h) (.mk (op T)))).app
-    ((ofPresheaf.objEquiv (op T)).symm t)
+  TauCeti.Stack.quotient.mapAlongToObjFunctorIso (Scheme.fppfTopology.over S)
+    (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) t
 
 lemma baseChangePointIso_def (h : IsCompatibleAlong p q) {T : Over S'} (t : T ⟶ C') :
     baseChangePointIso g h t =
       (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso g h) (.mk (op T)))).app
         ((ofPresheaf.objEquiv (op T)).symm t) :=
-  (rfl)
+  TauCeti.Stack.quotient.mapAlongToObjFunctorIso_def (Scheme.fppfTopology.over S)
+    (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) t
 
 /-- **Quotient stacks commute with base change.** If `E'` and `C'` are the base changes of `E` and
 `C` along `g : S' ⟶ S`, compatibly with the group structures and the actions, then `[C'/E']` is the

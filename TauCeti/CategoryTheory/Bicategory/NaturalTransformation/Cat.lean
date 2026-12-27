@@ -26,7 +26,8 @@ isomorphisms `e`: the component formulas
 (`Cat.rightUnitor_trans_leftUnitor_symm_hom_app` and `_inv_app`), the unit and composition
 conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
 `Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
-equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), and the
+equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), the pasting of
+three squares (`Cat.pasteThreeSquares_app`), and the
 condition on an invertible modification with unitor components from a composite of two such
 transformations to the identity
 (`Cat.rightUnitor_trans_leftUnitor_symm_comp_modification`). The statements quantify over
@@ -169,6 +170,19 @@ lemma pasting_rightUnitor_trans_leftUnitor_symm_eqToIso {I : Type*}
   subst hxy
   ext X
   simpa using congrArg (fun t ↦ t.toNatTrans.app X) hm
+
+/-- The components in `Cat` of the pasting of three squares, that is, of the 2-cell in
+`Bicategory.pasteThreeSquaresIso_hom`. -/
+lemma pasteThreeSquares_app {A B' C' D' E' F' G' H' : Cat.{v, u}} {v' : A ⟶ B'} {π' : B' ⟶ C'}
+    {b : C' ⟶ H'} {q : B' ⟶ D'} {r : D' ⟶ G'} {w : G' ⟶ H'} {u : A ⟶ E'} {v₁ : E' ⟶ D'}
+    {r' : E' ⟶ F'} {v₂ : F' ⟶ G'} (e : π' ≫ b ⟶ q ≫ r ≫ w) (i : v' ≫ q ⟶ u ≫ v₁)
+    (j : v₁ ≫ r ⟶ r' ≫ v₂) (x : A) :
+    ((α_ _ _ _).hom ≫ v' ◁ e ≫ (α_ _ _ _).inv ≫ i ▷ (r ≫ w) ≫ (α_ _ _ _).hom ≫
+      u ◁ ((α_ _ _ _).inv ≫ j ▷ w ≫ (α_ _ _ _).hom)).toNatTrans.app x =
+      e.toNatTrans.app (v'.toFunctor.obj x) ≫
+        w.toFunctor.map (r.toFunctor.map (i.toNatTrans.app x) ≫
+          j.toNatTrans.app (u.toFunctor.obj x)) := by
+  simp
 
 end Cat
 

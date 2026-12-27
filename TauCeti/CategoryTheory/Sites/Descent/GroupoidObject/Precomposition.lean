@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Map
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Precomposition
-import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
 /-!
 # The pseudofunctor of a restricted groupoid object
@@ -46,7 +45,7 @@ variable {C : Type u} [Category.{v} C] {D : Type u₁} [Category.{v₁} D] (P : 
 
 /-- The identity functor from the fibre of the restriction of `toPseudofunctor G` along `P` to the
 fibre of `toPseudofunctor (G.precomp P)`. -/
-def precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
+private def precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
     (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a ⥤
       (toPseudofunctor.{w'} (G.precomp P)).obj a where
   obj x := ⟨x.as⟩
@@ -54,7 +53,7 @@ def precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
   map_id _ := rfl
   map_comp _ _ := rfl
 
-instance isEquivalence_precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
+private lemma isEquivalence_precompFiberFunctor (a : LocallyDiscrete Dᵒᵖ) :
     (precompFiberFunctor.{w'} P G a).IsEquivalence where
   faithful := ⟨fun {x y} φ ψ h ↦ by
     -- `precompFiberFunctor` keeps the underlying arrow by definition
@@ -137,5 +136,27 @@ def ofPresheafPrecompCompPrecompToPseudofunctorIso :
     refine (toPseudofunctor_comp_arr_of_left (G := G.precomp P) _
       (ofObjects_naturality_hom_app_arr (G := G) (P.op.toPseudofunctor.map f) _)).trans ?_
     exact precompToPseudofunctor_naturality_hom_app_arr P G f _
+
+/-- The components of the forward morphism of `ofPresheafPrecompCompPrecompToPseudofunctorIso` are
+identity arrows. -/
+@[simp]
+lemma ofPresheafPrecompCompPrecompToPseudofunctorIso_hom_as_app_toNatTrans_app_arr
+    {a : LocallyDiscrete Dᵒᵖ} (x : (ofPresheaf.{w'} (P.op ⋙ G.X)).obj a) :
+    (((ofPresheafPrecompCompPrecompToPseudofunctorIso P G).hom.as.app a).toNatTrans.app x).arr =
+      G.e.app (P.op.obj a.as) (ofPresheaf.objEquiv a.as x) := by
+  rw [ofPresheafPrecompCompPrecompToPseudofunctorIso]
+  generalize_proofs hobj hmap hnat
+  exact strongTransIsoMk_hom_as_app_toNatTrans_app_arr hobj hmap hnat x
+
+/-- The components of the inverse of `ofPresheafPrecompCompPrecompToPseudofunctorIso` are identity
+arrows. -/
+@[simp]
+lemma ofPresheafPrecompCompPrecompToPseudofunctorIso_inv_as_app_toNatTrans_app_arr
+    {a : LocallyDiscrete Dᵒᵖ} (x : (ofPresheaf.{w'} (P.op ⋙ G.X)).obj a) :
+    (((ofPresheafPrecompCompPrecompToPseudofunctorIso P G).inv.as.app a).toNatTrans.app x).arr =
+      G.e.app (P.op.obj a.as) (ofPresheaf.objEquiv a.as x) := by
+  rw [ofPresheafPrecompCompPrecompToPseudofunctorIso]
+  generalize_proofs hobj hmap hnat
+  exact strongTransIsoMk_inv_as_app_toNatTrans_app_arr hobj hmap hnat x
 
 end TauCeti.CategoryTheory.GroupoidObject

@@ -181,18 +181,20 @@ lemma strongTransMk_naturality_hom_toNatTrans_app_arr {a b : LocallyDiscrete C�
 
 end StrongTransMk
 
+section StrongTransIsoMk
+
+variable {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}} {α β : F ⟶ toPseudofunctor.{w'} G}
+  (hobj : ∀ (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a),
+    ((α.app a).toFunctor.obj M).as = ((β.app a).toFunctor.obj M).as)
+  (hmap : ∀ (a : LocallyDiscrete Cᵒᵖ) {M N : F.obj a} (φ : M ⟶ N),
+    ((α.app a).toFunctor.map φ).arr = ((β.app a).toFunctor.map φ).arr)
+  (hnat : ∀ {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (M : F.obj a),
+    ((α.naturality f).hom.toNatTrans.app M).arr = ((β.naturality f).hom.toNatTrans.app M).arr)
+
 /-- Two strong transformations to the pseudofunctor of `G` are isomorphic if they have the same
 underlying sections of `X` on objects and of `R` on morphisms, and their naturality isomorphisms
 have the same underlying sections of `R`. The components of the isomorphism are identity arrows. -/
-def strongTransIsoMk {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
-    {α β : F ⟶ toPseudofunctor.{w'} G}
-    (hobj : ∀ (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a),
-      ((α.app a).toFunctor.obj M).as = ((β.app a).toFunctor.obj M).as)
-    (hmap : ∀ (a : LocallyDiscrete Cᵒᵖ) {M N : F.obj a} (φ : M ⟶ N),
-      ((α.app a).toFunctor.map φ).arr = ((β.app a).toFunctor.map φ).arr)
-    (hnat : ∀ {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (M : F.obj a),
-      ((α.naturality f).hom.toNatTrans.app M).arr = ((β.naturality f).hom.toNatTrans.app M).arr) :
-    α ≅ β :=
+def strongTransIsoMk : α ≅ β :=
   have harr (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :=
     toPseudofunctor_eqToHom_arr (G := G) (Fiber.ext (hobj a M))
   StrongTrans.isoMk
@@ -203,6 +205,22 @@ def strongTransIsoMk {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
       (toPseudofunctor_comp_arr_of_left _ (harr b _)).trans <| (hnat f M).symm.trans
         (toPseudofunctor_comp_arr_of_right _
           (toPseudofunctor_map_map_arr_of_eq f (harr a M))).symm)
+
+/-- The components of the forward morphism of `strongTransIsoMk` are identity arrows. -/
+@[simp]
+lemma strongTransIsoMk_hom_as_app_toNatTrans_app_arr {a : LocallyDiscrete Cᵒᵖ} (M : F.obj a) :
+    (((strongTransIsoMk hobj hmap hnat).hom.as.app a).toNatTrans.app M).arr =
+      G.e.app a.as ((α.app a).toFunctor.obj M).as :=
+  toPseudofunctor_eqToHom_arr (Fiber.ext (hobj a M))
+
+/-- The components of the inverse of `strongTransIsoMk` are identity arrows. -/
+@[simp]
+lemma strongTransIsoMk_inv_as_app_toNatTrans_app_arr {a : LocallyDiscrete Cᵒᵖ} (M : F.obj a) :
+    (((strongTransIsoMk hobj hmap hnat).inv.as.app a).toNatTrans.app M).arr =
+      G.e.app a.as ((β.app a).toFunctor.obj M).as :=
+  toPseudofunctor_eqToHom_arr (Fiber.ext (hobj a M)).symm
+
+end StrongTransIsoMk
 
 variable (G) in
 /-- The functor from the discrete category on the sections of `X` over `U` to the groupoid of

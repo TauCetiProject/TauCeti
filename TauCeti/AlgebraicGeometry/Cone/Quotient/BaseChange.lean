@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cone.Quotient
 public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Group.BaseChange
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient.BaseChange
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
 # Base change of the quotient stack of a cone by a vector bundle
@@ -45,7 +46,8 @@ pulled-back action.
 * `TauCeti.AlgebraicGeometry.coneQuotient.baseChangeEquivalence`: the equivalence between
   `[g^* C / g^* E]` and the base change of `[C/E]`.
 * `TauCeti.AlgebraicGeometry.coneQuotient.vertexCompBaseChangeIso`: its compatibility with the
-  vertices, with the form `baseChangeVertexIso` on fibres.
+  vertices, with the form `baseChangeVertexIso` on fibres
+  (`vertexCompBaseChangeIso_hom_as_app_toNatTrans_app`).
 * `TauCeti.AlgebraicGeometry.coneQuotient.baseChangeSmulIso`: its compatibility with the actions of
   the affine lines, on points of the cone.
 
@@ -155,46 +157,71 @@ def baseChangeEquivalence : Bicategory.Equivalence
 lemma baseChangeEquivalence_hom : (baseChangeEquivalence h).hom = baseChange g h :=
   Over.addActionQuotient.baseChangeEquivalence_hom g h _ _
 
-variable (g) in
-/-- The morphism from the final object `Y` of `Over Y` to the restriction along `Over.map g` of the
-final object `X` of `Over X`, as presheaves: it sends `T ⟶ Y` to `T ⟶ Y ⟶ X`. -/
-def unitPrecomp : yoneda.obj (𝟙_ (Over Y)) ⟶ (Over.map g).op ⋙ yoneda.obj (𝟙_ (Over X)) where
-  app T := ↾fun _ ↦ toUnit ((Over.map g).obj T.unop)
-  naturality _ _ _ := by ext; exact toUnit_unique (X := (Over.map g).obj _) _ _
+/-- The projection of the cones maps the vertex over `Y` to the vertex over `X`, as morphisms of
+presheaves of points. -/
+private lemma yoneda_map_vertex_comp_homPrecomp_homX [IsIso A.obj.toMon.one] :
+    yoneda.map (gradedRelativeSpecVertex ((GradedQuasicoherentAlgebra.pullback g).obj A)) ≫
+        (actionGroupoid.homPrecomp h).homX =
+      (Over.map g).unitPrecomp ≫
+        (Over.map g).op.whiskerLeft (yoneda.map (gradedRelativeSpecVertex A)) := by
+  ext T t
+  obtain rfl := toUnit_unique (X := T.unop) t (toUnit _)
+  -- at the point `toUnit`, the left side is the value of `homPrecomp` at the vertex over `Y`, and
+  -- the right side is the value `toUnit` of `unitPrecomp` followed by the vertex over `X`
+  exact (actionGroupoid.homPrecomp_homX_app h (toUnit T.unop ≫ gradedRelativeSpecVertex _)).trans <|
+    (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T.unop).trans
+      (congrArg (· ≫ gradedRelativeSpecVertex A)
+        ((Over.map g).unitPrecomp_app (toUnit T.unop)).symm)
 
-variable (g) in
-/-- The value of `unitPrecomp`. It is not a `simp` lemma because `simp` unfolds the sections of
-representable presheaves in its left-hand side. -/
-lemma unitPrecomp_app {T : Over Y} (t : T ⟶ 𝟙_ (Over Y)) :
-    (unitPrecomp g).app (op T) t = toUnit ((Over.map g).obj T) :=
-  (rfl)
+/-- The isomorphism `vertexCompBaseChangeIso`, with the vertices written as composites of the
+vertices of the cones and the projections from the cones. -/
+private def vertexπCompBaseChangeIso [IsIso A.obj.toMon.one] :
+    (ofPresheafMap
+          (yoneda.map (gradedRelativeSpecVertex ((GradedQuasicoherentAlgebra.pullback g).obj A))) ≫
+        Over.addActionQuotient.π 𝕍((QuasicoherentSheaf.pullback g).obj F)
+          𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)) ≫ baseChange g h ≅
+      ofPresheafMap (Over.map g).unitPrecomp ≫
+        ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
+          (Over.map g).op.toPseudofunctor.whiskerLeft
+            (ofPresheafMap (yoneda.map (gradedRelativeSpecVertex A)) ≫
+              Over.addActionQuotient.π 𝕍(F) 𝐒(A)) :=
+  let q : yoneda.obj 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) ⟶
+      (Over.map g).op ⋙ yoneda.obj 𝐒(A) := (actionGroupoid.homPrecomp h).homX
+  ofPresheafMapCompPrecompIso (q := q) (πCompBaseChangeIso g h)
+    (yoneda_map_vertex_comp_homPrecomp_homX h)
+
+/-- The value of `vertexπCompBaseChangeIso` on the fibre over `T` is `baseChangePointIso` at the
+vertex, followed by the identification of the image of the vertex over `Y` with the vertex over
+`X`. -/
+private lemma vertexπCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.toMon.one]
+    (T : Over Y) :
+    ((vertexπCompBaseChangeIso h).hom.as.app (.mk (op T))).toNatTrans.app
+        ((ofPresheaf.objEquiv (op T)).symm (toUnit T)) =
+      (baseChangePointIso g h (toUnit T ≫ gradedRelativeSpecVertex _)).hom ≫
+        eqToHom (congrArg point
+          (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T)) := by
+  let q : yoneda.obj 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) ⟶
+      (Over.map g).op ⋙ yoneda.obj 𝐒(A) := (actionGroupoid.homPrecomp h).homX
+  have key := ofPresheafMapCompPrecompIso_hom_as_app_toNatTrans_app (q := q)
+    (πCompBaseChangeIso g h) (yoneda_map_vertex_comp_homPrecomp_homX h)
+    ((ofPresheaf.objEquiv (op T)).symm (toUnit T))
+  rw [Over.addActionQuotient.baseChangePointIso_def, Iso.app_hom, Cat.Hom.toNatIso_hom,
+    StrongTrans.isoApp_hom]
+  refine key.trans (congrArg (_ ≫ ·) ?_)
+  exact eqToHom_map _ _
 
 /-- **Compatibility with the vertices.** The composite `Y ⟶ [g^* C / g^* E] ⟶ g^* [C/E]` of the
-vertex and the equivalence is the base change of the vertex `X ⟶ [C/E]`. -/
+vertex and the equivalence is the base change of the vertex `X ⟶ [C/E]`. Its value on the fibre
+over `T` is `baseChangeVertexIso` (`vertexCompBaseChangeIso_hom_as_app_toNatTrans_app`). -/
 def vertexCompBaseChangeIso [IsIso A.obj.toMon.one] :
     vertex ((QuasicoherentSheaf.pullback g).obj F) ((GradedQuasicoherentAlgebra.pullback g).obj A) ≫
         baseChange g h ≅
-      ofPresheafMap (unitPrecomp g) ≫ ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
-        (Over.map g).op.toPseudofunctor.whiskerLeft (vertex F A) :=
-  let π' := Over.addActionQuotient.π 𝕍((QuasicoherentSheaf.pullback g).obj F)
-    𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)
-  let v' := yoneda.map (gradedRelativeSpecVertex ((GradedQuasicoherentAlgebra.pullback g).obj A))
-  let v := yoneda.map (gradedRelativeSpecVertex A)
-  let q : yoneda.obj 𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) ⟶
-      (Over.map g).op ⋙ yoneda.obj 𝐒(A) := (actionGroupoid.homPrecomp h).homX
-  have w : v' ≫ q = unitPrecomp g ≫ (Over.map g).op.whiskerLeft v := by
-    ext T t
-    obtain rfl := toUnit_unique (X := T.unop) t (toUnit _)
-    exact map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T.unop
-  let i : (ofPresheafMap v' ≫ π') ≫ baseChange g h ≅ ofPresheafMap (unitPrecomp g) ≫
-      ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
-        (Over.map g).op.toPseudofunctor.whiskerLeft
-          (ofPresheafMap v ≫ Over.addActionQuotient.π 𝕍(F) 𝐒(A)) :=
-    ofPresheafMapCompPrecompIso (q := q) (πCompBaseChangeIso g h) w
-  let j : vertex ((QuasicoherentSheaf.pullback g).obj F)
-      ((GradedQuasicoherentAlgebra.pullback g).obj A) ≅ ofPresheafMap v' ≫ π' :=
-    eqToIso (vertex_def _ _)
-  Bicategory.whiskerRightIso j (baseChange g h) ≪≫ i ≪≫ eqToIso (by rw [← vertex_def])
+      ofPresheafMap (Over.map g).unitPrecomp ≫
+        ofPresheafPrecomp (Over.map g) (yoneda.obj (𝟙_ (Over X))) ≫
+          (Over.map g).op.toPseudofunctor.whiskerLeft (vertex F A) :=
+  Bicategory.whiskerRightIso (eqToIso (vertex_def _ _)) (baseChange g h) ≪≫
+    vertexπCompBaseChangeIso h ≪≫
+    eqToIso (by rw [← vertex_def])
 
 /-- On fibres over `T`, the equivalence sends the vertex of `[g^* C / g^* E]` to
 the vertex of `[C/E]`. -/
@@ -213,6 +240,43 @@ lemma baseChangeVertexIso_hom [IsIso A.obj.toMon.one] (T : Over Y) :
       eqToHom (congrArg point
         (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T)) :=
   (rfl)
+
+/-- The components of an invertible modification `i` between strong transformations into `Cat`,
+composed with equalities of its source and of its target. The composite `e` and the endpoints `y`
+and `z` of the component `k` of `i` are arguments with defining equations, so that the lemma applies
+by unification without unfolding the strong transformations. -/
+private lemma eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
+    {K : Type*} [Bicategory K] {F₁ F₂ F₃ : K ⥤ᵖ Cat.{u, u + 1}} {a a' : F₁ ⟶ F₂} {b : F₂ ⟶ F₃}
+    {c c' : F₁ ⟶ F₃} {e : a ≫ b ≅ c} {i : a' ≫ b ≅ c'} (ha : a = a') (hc : c' = c)
+    (he : e = Bicategory.whiskerRightIso (eqToIso ha) b ≪≫ i ≪≫ eqToIso hc) (U : K) (x : F₁.obj U)
+    {y : F₂.obj U} (hy : (a.app U).toFunctor.obj x = y) (hy' : (a'.app U).toFunctor.obj x = y)
+    {z : F₃.obj U} (hz : z = (c.app U).toFunctor.obj x) (hz' : (c'.app U).toFunctor.obj x = z)
+    (k : (b.app U).toFunctor.obj y ⟶ z)
+    (hk : (i.hom.as.app U).toNatTrans.app x =
+      (b.app U).toFunctor.map (eqToHom hy') ≫ k ≫ eqToHom hz'.symm) :
+    (e.hom.as.app U).toNatTrans.app x = (b.app U).toFunctor.map (eqToHom hy) ≫ k ≫ eqToHom hz := by
+  subst ha hc he hy hz'
+  simpa using hk
+
+/-- The value of `vertexCompBaseChangeIso` on the fibre over `T` is `baseChangeVertexIso`, up to the
+identifications `vertex_app_obj` of the values of the vertices. -/
+theorem vertexCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.toMon.one] (T : Over Y) :
+    ((vertexCompBaseChangeIso h).hom.as.app (.mk (op T))).toNatTrans.app
+        ((ofPresheaf.objEquiv (op T)).symm (toUnit T)) =
+      ((baseChange g h).app (.mk (op T))).toFunctor.map (eqToHom (vertex_app_obj _ _ T)) ≫
+        (baseChangeVertexIso h T).hom ≫
+          eqToHom (vertex_app_obj F A ((Over.map g).obj T)).symm := by
+  have hk := vertexπCompBaseChangeIso_hom_as_app_toNatTrans_app h T
+  rw [← baseChangeVertexIso_hom] at hk
+  exact eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
+    (i := vertexπCompBaseChangeIso h) (vertex_def _ _) (by rw [← vertex_def])
+    (by rw [vertexCompBaseChangeIso]) (.mk (op T)) ((ofPresheaf.objEquiv (op T)).symm (toUnit T))
+    (vertex_app_obj _ _ T) rfl (vertex_app_obj F A ((Over.map g).obj T)).symm rfl
+    (baseChangeVertexIso h T).hom (by
+      -- the two transports are identities
+      refine hk.trans (Eq.symm ?_)
+      exact (congrArg (· ≫ _) (CategoryTheory.Functor.map_id _ _)).trans
+        ((Category.id_comp _).trans (Category.comp_id _)))
 
 section LineAction
 

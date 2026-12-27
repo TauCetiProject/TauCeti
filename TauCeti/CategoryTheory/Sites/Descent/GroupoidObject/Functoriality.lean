@@ -140,6 +140,27 @@ def ofObjectsCompToPseudofunctorMapIso :
     exact (toPseudofunctorMap_naturality_hom_app_arr F f _).trans
       (congrArg (fun y ↦ G'.e.app _ (F.homX.app _ y)) (toPseudofunctor_map_obj_as f _))
 
+/-- The components of the forward morphism of `ofObjectsCompToPseudofunctorMapIso` are identity
+arrows. -/
+@[simp]
+lemma ofObjectsCompToPseudofunctorMapIso_hom_as_app_toNatTrans_app_arr {a : LocallyDiscrete Cᵒᵖ}
+    (x : (ofPresheaf.{w'} G.X).obj a) :
+    ((F.ofObjectsCompToPseudofunctorMapIso.hom.as.app a).toNatTrans.app x).arr =
+      G'.e.app a.as (F.homX.app a.as (ofPresheaf.objEquiv a.as x)) := by
+  rw [ofObjectsCompToPseudofunctorMapIso]
+  generalize_proofs hobj hmap hnat
+  exact strongTransIsoMk_hom_as_app_toNatTrans_app_arr hobj hmap hnat x
+
+/-- The components of the inverse of `ofObjectsCompToPseudofunctorMapIso` are identity arrows. -/
+@[simp]
+lemma ofObjectsCompToPseudofunctorMapIso_inv_as_app_toNatTrans_app_arr {a : LocallyDiscrete Cᵒᵖ}
+    (x : (ofPresheaf.{w'} G.X).obj a) :
+    ((F.ofObjectsCompToPseudofunctorMapIso.inv.as.app a).toNatTrans.app x).arr =
+      G'.e.app a.as (F.homX.app a.as (ofPresheaf.objEquiv a.as x)) := by
+  rw [ofObjectsCompToPseudofunctorMapIso]
+  generalize_proofs hobj hmap hnat
+  exact strongTransIsoMk_inv_as_app_toNatTrans_app_arr hobj hmap hnat x
+
 /-- If `X ⟶ X'` is locally surjective, then the induced strong transformation is locally essentially
 surjective. -/
 lemma isLocallyEssSurj_toPseudofunctorMap (J : GrothendieckTopology C)

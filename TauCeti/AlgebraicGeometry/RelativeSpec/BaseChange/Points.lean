@@ -76,8 +76,12 @@ lemma relativeSpecOverMap_comp {B' : QuasicoherentAlgebra Y} (c : B ⟶ B') :
     relativeSpecOverMap (b ≫ c) = (Over.map g).map ((MorphismProperty.Over.forget _ _ Y).map
       ((relativeSpec Y).map c.op)) ≫ relativeSpecOverMap b := by
   ext1
-  exact (congrArg (· ≫ relativeSpecPullbackFst A g) (CommMon.relativeSpecMap_comp _ _)).trans
-    (Category.assoc _ _ _)
+  -- the forgetful functor to `Over Y` keeps the underlying morphism of schemes by definition
+  have hc : ((MorphismProperty.Over.forget _ _ Y).map ((relativeSpec Y).map c.op)).left =
+      CommMon.relativeSpecMap c.hom := relativeSpec_map_left c.op
+  rw [Over.comp_left, Over.map_map_left, relativeSpecOverMap_left, relativeSpecOverMap_left, hc,
+    ObjectProperty.FullSubcategory.comp_hom, CommMon.relativeSpecMap_comp]
+  exact Category.assoc _ _ _
 
 /-- If `b : g^* A ⟶ B` is an isomorphism, then `Spec_Y B` is the base change of `Spec_X A`. -/
 lemma isPullback_relativeSpecOverMap [IsIso b] :

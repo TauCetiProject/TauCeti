@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Ring
-public import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Points of a base change of an affine space
@@ -24,7 +23,7 @@ families of functions.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory
 
 namespace AlgebraicGeometry.AffineSpace
 
@@ -43,11 +42,6 @@ def asOverMap : (Over.map g).obj (𝔸(n; Y).asOver Y) ⟶ 𝔸(n; X).asOver X :
 @[simp]
 lemma asOverMap_left : (asOverMap n g).left = map n g :=
   (rfl)
-
-/-- The points of `𝔸ⁿ_Y` over `T ⟶ Y` are the points of `𝔸ⁿ_X` over `T ⟶ Y ⟶ X`. -/
-lemma bijective_map_comp_asOverMap (T : Over Y) :
-    Function.Bijective fun t : T ⟶ 𝔸(n; Y).asOver Y ↦ (Over.map g).map t ≫ asOverMap n g :=
-  Over.bijective_map_comp_of_isPullback _ (isPullback_map g) T
 
 /-- A point of `𝔸ⁿ_Y` and its image in `𝔸ⁿ_X` are given by the same functions. It is not a `simp`
 lemma because `simp` unfolds `homAsOverEquiv`. -/

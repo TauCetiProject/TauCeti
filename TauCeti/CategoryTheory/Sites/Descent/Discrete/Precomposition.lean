@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # The discrete pseudofunctor of a restricted presheaf
@@ -23,7 +25,8 @@ which is the identity on fibres.
 * `CategoryTheory.Pseudofunctor.ofPresheafPrecompNatIso P α`: its naturality in `F`.
 * `CategoryTheory.Pseudofunctor.ofPresheafMapCompPrecompIso`: a morphism to the restriction of a
   pseudofunctor which is compatible with morphisms from presheaves is compatible with their
-  composites with morphisms of presheaves.
+  composites with morphisms of presheaves, with its components
+  `CategoryTheory.Pseudofunctor.ofPresheafMapCompPrecompIso_hom_as_app_toNatTrans_app`.
 -/
 
 public section
@@ -75,15 +78,6 @@ def ofPresheafPrecompNatIso (P : D ⥤ C) {F F' : Cᵒᵖ ⥤ Type w} (α : F �
         |>.elim _ _)))
     (fun _ ↦ by ext; exact Subsingleton.elim _ _)
 
-open Bicategory in
-/-- The pasting of three squares which commute up to isomorphism, in any bicategory. -/
-private def pasteIso {B : Type*} [Bicategory B] {V' X' H' V₁ X₁ V₂ K : B} {v' : V' ⟶ X'}
-    {π' : X' ⟶ H'} {b : H' ⟶ K} {q : X' ⟶ X₁} {r : X₁ ⟶ V₂} {W : V₂ ⟶ K} {u : V' ⟶ V₁}
-    {v₁ : V₁ ⟶ X₁} {X₂ : B} {r' : V₁ ⟶ X₂} {v₂ : X₂ ⟶ V₂} (e : π' ≫ b ≅ q ≫ r ≫ W)
-    (i : v' ≫ q ≅ u ≫ v₁) (j : v₁ ≫ r ≅ r' ≫ v₂) : (v' ≫ π') ≫ b ≅ u ≫ r' ≫ v₂ ≫ W :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ e ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso i _ ≪≫ α_ _ _ _ ≪≫
-    whiskerLeftIso _ ((α_ _ _ _).symm ≪≫ whiskerRightIso j W ≪≫ α_ _ _ _)
-
 open scoped Bicategory StrongTrans in
 /-- Let `b : H' ⟶ P^*H` be compatible with morphisms `π' : X' ⟶ H'` and `π : X ⟶ H` from presheaves,
 through `q : X' ⟶ P^*X`. If `v' : V' ⟶ X'` and `v : V ⟶ X` are compatible with `q` through
@@ -112,7 +106,38 @@ def ofPresheafMapCompPrecompIso {P : D ⥤ C} {X V : Cᵒᵖ ⥤ Type w} {X' V' 
   let i : a ≫ c ≅ d ≫ f := ofPresheafMapCompIsoOfEq.{w'} w
   let j : f ≫ r ≅ r' ≫ v₂ := ofPresheafPrecompNatIso.{w'} P v
   let k : v₂ ≫ W ≅ P.op.toPseudofunctor.whiskerLeft (v₁ ≫ π) := Iso.refl _
-  let z : (a ≫ π') ≫ b ≅ d ≫ r' ≫ v₂ ≫ W := pasteIso e i j
+  let z : (a ≫ π') ≫ b ≅ d ≫ r' ≫ v₂ ≫ W := Bicategory.pasteThreeSquaresIso e i j
   z ≪≫ Bicategory.whiskerLeftIso d (Bicategory.whiskerLeftIso r' k)
+
+open scoped Bicategory StrongTrans in
+/-- The component of `ofPresheafMapCompPrecompIso e w` at a section `x` of `V'` is that of `e` at
+the section `v' x` of `X'`, followed by the image under `π` of the equality
+`q (v' x) = v (u x)`. -/
+lemma ofPresheafMapCompPrecompIso_hom_as_app_toNatTrans_app {P : D ⥤ C}
+    {X V : Cᵒᵖ ⥤ Type w} {X' V' : Dᵒᵖ ⥤ Type w}
+    {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}} {H' : LocallyDiscrete Dᵒᵖ ⥤ᵖ Cat.{w, max w w'}}
+    {π' : ofPresheaf.{w'} X' ⟶ H'} {b : H' ⟶ P.op.toPseudofunctor.comp H}
+    {π : ofPresheaf.{w'} X ⟶ H} {q : X' ⟶ P.op ⋙ X}
+    (e : π' ≫ b ≅ ofPresheafMap.{w'} q ≫ ofPresheafPrecomp.{w'} P X ≫
+      P.op.toPseudofunctor.whiskerLeft π)
+    {v' : V' ⟶ X'} {v : V ⟶ X} {u : V' ⟶ P.op ⋙ V} (w : v' ≫ q = u ≫ P.op.whiskerLeft v)
+    {U : Dᵒᵖ} (x : (ofPresheaf.{w'} V').obj (.mk U)) :
+    ((ofPresheafMapCompPrecompIso e w).hom.as.app (.mk U)).toNatTrans.app x =
+      (e.hom.as.app (.mk U)).toNatTrans.app
+          (((ofPresheafMap.{w'} v').app (.mk U)).toFunctor.obj x) ≫
+        (π.app (.mk (P.op.obj U))).toFunctor.map (ofPresheaf.homMk (P := X) (X := P.op.obj U)
+          (M := (ofPresheaf.objEquiv _).symm (q.app U (v'.app U (ofPresheaf.objEquiv U x))))
+          (N := (ofPresheaf.objEquiv _).symm (v.app _ (u.app U (ofPresheaf.objEquiv U x))))
+          (congr($(w).app U (ofPresheaf.objEquiv U x)))) := by
+  have h := Cat.pasteThreeSquares_app (e.hom.as.app (.mk U))
+    ((ofPresheafMapCompIsoOfEq.{w'} w).hom.as.app (.mk U))
+    ((ofPresheafPrecompNatIso.{w'} P v).hom.as.app (.mk U)) x
+  rw [ofPresheafMapCompPrecompIso]
+  refine Eq.trans ?_ (h.trans ?_)
+  · rw [Iso.trans_hom, StrongTrans.homCategory_comp_as_app, Bicategory.pasteThreeSquaresIso_hom]
+    exact Category.comp_id (obj := H.obj (.mk (P.op.obj U))) _
+  · exact congrArg ((e.hom.as.app (.mk U)).toNatTrans.app _ ≫ ·)
+      (congrArg (π.app (.mk (P.op.obj U))).toFunctor.map
+        ((isDiscrete_ofPresheaf_obj.{w'} X (.mk (P.op.obj U))).subsingleton _ _ |>.elim _ _))
 
 end CategoryTheory.Pseudofunctor
