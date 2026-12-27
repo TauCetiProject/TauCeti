@@ -25,22 +25,25 @@ namespace TauCeti.IdealContactBoundary
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Every unit vector escapes under positive dilation. -/
-theorem mem_compl_liouvilleSkeleton_of_mem_sphere {c : ℝ} (hc : 0 < c)
-    (x : Metric.sphere (0 : E) 1) :
-    (x : E) ∈ (liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y))ᶜ := by
+/-- A point escapes under positive dilation exactly when it is nonzero. -/
+theorem mem_compl_liouvilleSkeleton_dilation {c : ℝ} (hc : 0 < c) {x : E} :
+    x ∈ (liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y))ᶜ ↔ x ≠ 0 := by
   rw [mem_compl_iff, liouvilleSkeleton_dilation hc, mem_singleton_iff]
-  exact norm_ne_zero_iff.mp ((mem_sphere_zero_iff_norm.mp x.property).trans_ne one_ne_zero)
+
+/-- Every unit vector escapes under positive dilation. -/
+theorem mem_compl_liouvilleSkeleton_dilation_of_mem_sphere {c : ℝ} (hc : 0 < c)
+    (x : Metric.sphere (0 : E) 1) :
+    (x : E) ∈ (liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y))ᶜ :=
+  (mem_compl_liouvilleSkeleton_dilation hc).mpr (ne_zero_of_mem_unit_sphere x)
 
 /-- The unit sphere is a global section of the escaping dilation orbits. -/
 noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
     Metric.sphere (0 : E) 1 ≃ₜ
       IdealContactBoundary (show (x : E) → TangentSpace 𝓘(ℝ, E) x from fun x ↦ c • x) := by
   let Z : (x : E) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ c • x
-  have hZ : liouvilleSkeleton Z = {0} := liouvilleSkeleton_dilation hc
-  have hn (x : ↥(liouvilleSkeleton Z)ᶜ) : (x : E) ≠ 0 := by
-    simpa only [mem_compl_iff, hZ, mem_singleton_iff] using x.property
-  have hs := mem_compl_liouvilleSkeleton_of_mem_sphere (E := E) hc
+  have hn (x : ↥(liouvilleSkeleton Z)ᶜ) : (x : E) ≠ 0 :=
+    (mem_compl_liouvilleSkeleton_dilation hc).mp x.property
+  have hs := mem_compl_liouvilleSkeleton_dilation_of_mem_sphere (E := E) hc
   let σ : C(Metric.sphere (0 : E) 1, ↥(liouvilleSkeleton Z)ᶜ) :=
     ⟨fun x ↦ ⟨x, hs x⟩, continuous_subtypeVal.subtype_mk hs⟩
   refine homeomorphOfSection σ (normalizeToSphere Subtype.val continuous_subtypeVal hn) ?_ ?_ ?_
@@ -62,7 +65,7 @@ noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
 /-- The unit direction represents its own dilation orbit on the ideal boundary. -/
 @[simp] theorem sphereHomeomorph_apply {c : ℝ} (hc : 0 < c) (x : Metric.sphere (0 : E) 1) :
     sphereHomeomorph hc x = mk (Z := fun y : E ↦ c • y) (I := 𝓘(ℝ, E))
-      ⟨x, mem_compl_liouvilleSkeleton_of_mem_sphere hc x⟩ := by
+      ⟨x, mem_compl_liouvilleSkeleton_dilation_of_mem_sphere hc x⟩ := by
   rw [sphereHomeomorph, homeomorphOfSection_apply, ContinuousMap.coe_mk]
 
 /-- The section representative of an escaping trajectory is its unit direction. -/
