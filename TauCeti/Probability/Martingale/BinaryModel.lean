@@ -60,6 +60,7 @@ martingales to finite binary models.
   generations.
 * `TauCeti.binaryModel_indicator_iff`: binary models on the whole space for the normalized
   restriction `(μ s)⁻¹ • μ.restrict s` are the binary models on `s` for `μ`, extended by zero.
+* `TauCeti.BinaryModel.memLp`: the generations of a binary model lie in every `Lᵖ`, including `L∞`.
 * `TauCeti.BinaryModel.integrable`: the generations of a binary model are integrable.
 * `TauCeti.BinaryModel.continuousLinearMap_comp`: continuous linear maps preserve binary models.
 * `TauCeti.setIntegral_inter_prefix_eq_sum`: the integral over a prefix cell is the sum of the
@@ -199,16 +200,23 @@ theorem binaryModel_indicator_iff {s : Set Ω} (hs : MeasurableSet s) (hpos : 0 
       inter_comm]
     exact smul_right_injective E (ENNReal.toReal_ne_zero.2 ⟨hc, hc'⟩) hint
 
-/-- The generations `g j`, `j ≤ N`, of a binary model of length `N` on `s` are integrable: up to a
-null set, each takes finitely many values on `s`, which has finite measure, and vanishes off `s`. -/
-theorem BinaryModel.integrable {s : Set Ω} {N : ℕ} {g : ℕ → Ω → E} (h : BinaryModel μ s N g)
-    {j : ℕ} (hj : j ≤ N) : Integrable (g j) μ := by
+/-- The generations `g j`, `j ≤ N`, of a binary model of length `N` on `s` lie in every `Lᵖ`,
+including `L∞`: up to a null set, each takes finitely many values on `s`, which has finite measure,
+and vanishes off `s`. -/
+theorem BinaryModel.memLp {s : Set Ω} {N : ℕ} {g : ℕ → Ω → E} (h : BinaryModel μ s N g)
+    {j : ℕ} (hj : j ≤ N) (p : ℝ≥0∞) : MemLp (g j) p μ := by
   obtain ⟨-, hs, -, hfin, bit, hbit, H⟩ := h
   obtain ⟨val, hval, -⟩ := H j hj
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hfin.ne
   have hbits : Measurable fun ω ↦ fun i : Fin j ↦ bit i ω := measurable_pi_iff.2 fun i ↦ hbit i
-  exact ((integrable_indicator_iff hs).2 <|
-    (Integrable.of_finite (f := val)).comp_measurable hbits).congr (EventuallyEq.symm hval)
+  apply MemLp.ae_eq (EventuallyEq.symm hval)
+  exact (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 <|
+    (MemLp.of_discrete (f := val)).comp_of_map hbits.aemeasurable
+
+/-- The generations `g j`, `j ≤ N`, of a binary model of length `N` on `s` are integrable. -/
+theorem BinaryModel.integrable {s : Set Ω} {N : ℕ} {g : ℕ → Ω → E} (h : BinaryModel μ s N g)
+    {j : ℕ} (hj : j ≤ N) : Integrable (g j) μ :=
+  memLp_one_iff_integrable.1 (h.memLp hj 1)
 
 /-- **Binary models under a continuous linear map.** The image of a binary model under a continuous
 linear map into a complete space is a binary model of the same length on the same set. -/
