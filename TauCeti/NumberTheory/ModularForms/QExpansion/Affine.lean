@@ -228,8 +228,7 @@ theorem exists_zpow_eq_of_vadd_eventuallyEq_smul (hh : 0 < h)
       periodic_comp_ofComplex_iff.mpr fun _ ↦ by rw [Pi.zero_apply, Pi.zero_apply]
     rw [← laurentQExpansion_eq_laurentQExpansion_iff hh hfper hzero hf
       (by simpa using meromorphicAt_cuspFunction_sub hf hf), h0, laurentQExpansion_zero]
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, (laurentQExpansion h f).coeff m ≠ 0 :=
-    not_forall.mp fun hc ↦ hL (HahnSeries.ext (funext fun m ↦ by simpa using hc m))
+  obtain ⟨m, hm⟩ := HahnSeries.support_nonempty_iff.mpr hL
   exact ⟨m, (vadd_eventuallyEq_smul_iff hh hfper hf x ζ).mp hζ m hm⟩
 
 /-- **Residue-class support at integral width.** Let `w` be a positive integer and `f` be
