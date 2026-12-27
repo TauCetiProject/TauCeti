@@ -170,7 +170,8 @@ def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
       RationalDifferenceConnection.isoMk_hom_hom_hom, Iso.refl_hom, Iso.refl_hom,
       Category.id_comp, Category.comp_id])
 
-@[simp] theorem enlargeToRationalIso_hom_app {J : X.IdealSheafData} [Nonempty J.support.compl]
+@[simp] theorem enlargeToRationalIso_hom_app_hom_hom
+    {J : X.IdealSheafData} [Nonempty J.support.compl]
     (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
     ((enlargeToRationalIso σ I h).hom.app E).hom.hom = 𝟙 E.sheaf := by
   simp only [enlargeToRationalIso, NatIso.ofComponents_hom_app]
@@ -179,7 +180,8 @@ def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
     (E := (toRational σ J).obj ((enlarge σ.hom h).obj E)) (F := (toRational σ I).obj E)
     (Iso.refl E.sheaf) _
 
-@[simp] theorem enlargeToRationalIso_inv_app {J : X.IdealSheafData} [Nonempty J.support.compl]
+@[simp] theorem enlargeToRationalIso_inv_app_hom_hom
+    {J : X.IdealSheafData} [Nonempty J.support.compl]
     (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
     ((enlargeToRationalIso σ I h).inv.app E).hom.hom = 𝟙 E.sheaf := by
   simp only [enlargeToRationalIso, NatIso.ofComponents_inv_app]
