@@ -81,16 +81,18 @@ theorem IsCovariant.span_range_le_comap {ρ : Representation R G V} {factor : G 
 
 end Span
 
-variable [Field R] [NeZero (2 : R)] [AddCommGroup V] [Module R V] [Group G]
+variable [CommRing R] [AddCommGroup V] [Module R V] [Group G]
 
-/-- A function with values in the `ε`-eigenspace of `ρ z` vanishes if `ρ z = -ε • 1`. -/
+/-- If multiplication by `2` is injective, a function with values in the `ε`-eigenspace
+of `ρ z` vanishes when `ρ z = -ε • 1`. -/
 theorem eq_zero_of_eq_neg_smul_one {ρ : Representation R G V} {z : G} {ε : R}
-    {F : X → V} (hF : ∀ x, F x ∈ Module.End.eigenspace (ρ z) ε) (hwrong : ρ z = -ε • 1) :
+    {F : X → V} (h2 : IsSMulRegular V (2 : R))
+    (hF : ∀ x, F x ∈ Module.End.eigenspace (ρ z) ε) (hwrong : ρ z = -ε • 1) :
     F = 0 := by
   funext x
   have hpos := Module.End.mem_eigenspace_iff.mp (hF x)
   have hneg : ρ z (F x) = -(ε • F x) := by simp [hwrong]
-  have hzero := (IsSMulRegular.of_ne_zero (NeZero.ne (2 : R))).eq_zero_of_eq_neg
+  have hzero := h2.eq_zero_of_eq_neg
     (hneg.trans (congrArg Neg.neg hpos.symm))
   simpa only [ρ.inv_self_apply, map_zero, Pi.zero_apply] using congrArg (ρ z⁻¹) hzero
 

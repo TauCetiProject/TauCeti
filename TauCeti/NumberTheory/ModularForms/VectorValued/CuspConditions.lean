@@ -24,13 +24,23 @@ open scoped MatrixGroups ModularForm UpperHalfPlane
 
 variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
+/-- A complex linear map commutes with the weight-`k` slash transform. -/
+theorem _root_.LinearMap.comp_slash {W : Type*} [AddCommMonoid W] [Module ℂ W]
+    (L : V →ₗ[ℂ] W) (k : ℤ) (γ : SL(2, ℤ)) (F : ℍ → V) :
+    (fun τ ↦ L ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+        AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F τ)) =
+      (AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+        AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ (fun τ ↦ L (F τ)) := by
+  funext τ
+  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
+
 /-- Applying a linear coordinate to the weight-`k` transform gives the scalar slash. -/
 theorem coord_slash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
     ℓ ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
         AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F τ) =
       ((fun τ ↦ ℓ (F τ)) ∣[k] γ) τ := by
   rw [← AutomorphicBundles.slashActionOfAutomorphyFactor_denom k γ]
-  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
+  exact congrFun (ℓ.comp_slash k γ F) τ
 
 /-- The weight-`k` transform commutes with codomain restriction to a submodule. -/
 theorem _root_.Submodule.slash_codRestrict (p : Submodule ℂ V) {F : ℍ → V} (hF : ∀ τ, F τ ∈ p)

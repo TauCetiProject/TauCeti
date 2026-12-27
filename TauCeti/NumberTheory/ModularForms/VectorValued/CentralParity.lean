@@ -46,10 +46,6 @@ theorem weightSign_def (k : ℤ) : weightSign k = (-1 : ℂ) ^ k := (rfl)
 @[simp] theorem weightSign_add_two_mul (k j : ℤ) : weightSign (k + 2 * j) = weightSign k := by
   simp [weightSign_def, zpow_add₀, zpow_mul]
 
-/-- After normalizing the automorphy factor at `-I`, its weight-`k` power is the weight sign. -/
-@[simp] theorem denom_neg_one_zpow (k : ℤ) : (-1 : ℂ) ^ k = weightSign k := by
-  rw [weightSign_def]
-
 variable {Γ : Subgroup SL(2, ℤ)} {ρ : Representation ℂ Γ V} {F : ℍ → V}
 
 /-- The values of a weight-`k` covariant function lie in the `(-1)^k`-eigenspace of `ρ(-I)`. -/
@@ -63,7 +59,7 @@ theorem mem_eigenspace_neg_one (k : ℤ) (hΓ : -1 ∈ Γ)
     calc
       UpperHalfPlane.denom ((⟨-1, hΓ⟩ : Γ) : SL(2, ℤ)) τ ^ k = (-1 : ℂ) ^ k := by
         simp [UpperHalfPlane.denom]
-      _ = weightSign k := denom_neg_one_zpow k
+      _ = weightSign k := (weightSign_def k).symm
   exact hF.mem_eigenspace hfix (by simp only [hsign, weightSign_mul_self])
 
 /-- The span of the values of a weight-`k` covariant function lies in the
