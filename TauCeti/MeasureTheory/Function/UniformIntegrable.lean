@@ -45,6 +45,8 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   absolutely continuous `Lᵖ` integrals for `p < q`, on arbitrary measures;
 * `MeasureTheory.uniformIntegrable_of_eLpNorm_le` — on finite measures, the same bound
   also gives a uniform `Lᵖ` bound;
+* `MeasureTheory.tendsto_integral_of_ae_tendsto_of_eLpNorm_le` — on finite measures, integrals of
+  almost everywhere convergent functions with a uniform `Lᵠ` bound, `q > 1`, converge;
 * `MeasureTheory.UniformIntegrable.ae_mono` — uniform integrability, including a uniform `Lᵖ`
   bound, passes to a family dominated almost everywhere in norm, even with a different codomain;
 * `MeasureTheory.UniformIntegrable.eventually_forall_eLpNorm_sub_indicator_le` — truncating the
@@ -264,6 +266,24 @@ theorem MeasureTheory.uniformIntegrable_of_eLpNorm_le {α β ι : Type*}
       (ENNReal.rpow_lt_top_of_nonneg ha (measure_lt_top μ univ).ne))
   exact (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hpq.le (hf i)).trans
     (mul_le_mul' (hbound i) le_rfl)
+
+/-- **Convergence of integrals under a bound in `Lᵠ`, `q > 1`.** On a finite measure space, if
+`‖fₙ‖_q ≤ C < ∞` for all `n` and `fₙ → g` almost everywhere, then `∫ fₙ → ∫ g`. -/
+theorem MeasureTheory.tendsto_integral_of_ae_tendsto_of_eLpNorm_le {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : ℕ → α → E} {g : α → E} {q C : ℝ≥0∞} (hq : 1 < q) (hC : C ≠ ∞)
+    (hfC : ∀ n, eLpNorm (f n) q μ ≤ C) (hfg : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) :
+    Tendsto (fun n ↦ ∫ x, f n x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
+  have hf n : AEStronglyMeasurable (f n) μ :=
+    aestronglyMeasurable_of_eLpNorm_ne_top ((hfC n).trans_lt hC.lt_top).ne
+  have hmem {h : α → E} (hh : eLpNorm h q μ ≤ C) : MemLp h 1 μ :=
+    ((memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hq)).2 (hh.trans_lt hC.lt_top)).mono_exponent
+      hq.le
+  have hgC := Lp.eLpNorm_le_of_ae_tendsto (.of_forall hfC) hf
+    (aestronglyMeasurable_of_tendsto_ae _ hf hfg) hfg
+  exact tendsto_integral_of_L1' g (.of_forall fun n ↦ memLp_one_iff_integrable.1 (hmem (hfC n)))
+    (tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hf (hmem hgC)
+      (unifIntegrable_of_eLpNorm_le hq hC hfC) hfg)
 
 namespace TauCeti
 
