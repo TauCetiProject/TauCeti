@@ -30,7 +30,8 @@ rectangle, the integral of a general function, the second marginal of a Markov c
   evaluating it.
 * `MeasureTheory.Integrable.integral_swapCompProd` and
   `MeasureTheory.Measure.integral_swapCompProd`: Fubini's theorem for the Bochner integral of a
-  function integrable against `μ.swapCompProd κ`.
+  function integrable against `μ.swapCompProd κ`, with
+  `MeasureTheory.Measure.setIntegral_swapCompProd_prod` for the integral over a rectangle.
 * `MeasureTheory.Measure.swapCompProd_snd_condKernel`: every finite measure whose first
   coordinate is nonempty standard Borel is the `swapCompProd` of its second marginal and its
   conditional kernel, by disintegration.
@@ -100,6 +101,20 @@ theorem integral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [swapCompProd] at hf ⊢
   rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable]
   exact integral_compProd (hf.comp_measurable measurable_swap)
+
+/-- The integral over a measurable rectangle of a function which is integrable on it for an
+assembled measure is obtained by integrating over the first-coordinate side against the kernel, and
+then over the second-coordinate side against the base measure. -/
+theorem setIntegral_swapCompProd_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ] {f : Ω × V → E}
+    {A : Set Ω} (hA : MeasurableSet A) {B : Set V} (hB : MeasurableSet B)
+    (hf : IntegrableOn f (A ×ˢ B) (μ.swapCompProd κ)) :
+    ∫ y in A ×ˢ B, f y ∂(μ.swapCompProd κ) = ∫ q in B, ∫ p in A, f (p, q) ∂κ q ∂μ := by
+  have h_emb : MeasurableEmbedding (Prod.swap : V × Ω → Ω × V) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  rw [swapCompProd, h_emb.integrableOn_map_iff, Set.preimage_swap_prod] at hf
+  rw [swapCompProd, h_emb.setIntegral_map, Set.preimage_swap_prod]
+  exact setIntegral_compProd (f := fun p ↦ f p.swap) hB hA hf
 
 /-- The second marginal of an assembled measure is the measure it was assembled from. -/
 @[simp]

@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
@@ -188,13 +187,8 @@ theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E]
     (hf : IntegrableOn f (s ×ˢ F) (P.doleansMeasureOfMono A)) :
     ∫ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
       = ∫ ω in F, ∫ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
-  rw [doleansMeasureOfMono_def] at hf ⊢
-  have h_emb : MeasurableEmbedding (Prod.swap : Ω × ι → ι × Ω) :=
-    MeasurableEquiv.prodComm.measurableEmbedding
-  rw [h_emb.integrableOn_map_iff, preimage_swap_prod] at hf
-  rw [h_emb.setIntegral_map, preimage_swap_prod,
-    setIntegral_compProd (f := fun p ↦ f p.swap) hF hs hf]
-  simp only [stieltjesKernelOfMono_apply hA, Prod.swap_prod_mk]
+  rw [doleansMeasureOfMono] at hf ⊢
+  simp only [setIntegral_swapCompProd_prod hs hF hf, stieltjesKernelOfMono_apply hA]
 
 end Apply
 

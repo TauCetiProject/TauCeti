@@ -112,45 +112,27 @@ theorem exists_randomVectorMeasure_eq_stieltjesMeasure
         μ ω = h.stieltjesMeasure ∧
         (∀ a b, a ≤ b → μ ω (Ioc a b) = A b ω - A a ω) ∧
         ∀ s, ‖μ ω s‖ₑ ≤ stieltjesMeasureOfMono (variationProcess A ⊥ · ω) s := by
-  classical
-  let μ (ω : Ω) : VectorMeasure ι F :=
-    if h : BoundedVariationOn (A · ω) univ then h.stieltjesMeasure else 0
-  have hμ {ω : Ω} (h : BoundedVariationOn (A · ω) univ) : μ ω = h.stieltjesMeasure := dite_eq_left h
-  have hμ_Ioc {ω : Ω} (h : BoundedVariationOn (A · ω) univ) {a b : ι} (hab : a ≤ b) :
-      μ ω (Ioc a b) = A b ω - A a ω := by
-    rw [hμ h, h.stieltjesMeasure_Ioc_of_isRightContinuous (hA_rc ω) hab]
-  -- the total variation is measurable, so it suffices to evaluate the measures where it is finite
-  have hN : MeasurableSet {ω | BoundedVariationOn (A · ω) univ} :=
+  -- the total variation is measurable, so the paths of infinite variation can be replaced by `0`
+  let N : Set Ω := {ω | BoundedVariationOn (A · ω) univ}
+  have hN : MeasurableSet N :=
     ((measurable_eVariationOn_of_isRightContinuousOn (s := univ) (fun t _ ↦ hA t)
       fun ω ↦ (hA_rc ω).isRightContinuousOn) (measurableSet_singleton ∞)).compl
-  have hμ_Iic (b : ι) : StronglyMeasurable fun ω ↦ μ ω (Iic b) := by
-    convert ((hA b).sub (hA ⊥)).indicator hN using 1
-    ext ω
-    by_cases h : BoundedVariationOn (A · ω) univ
-    · rw [indicator_of_mem h, ← Icc_bot, ← insert_left_Ioc bot_le, insert_eq,
-        VectorMeasure.of_union (by simp) (measurableSet_singleton ⊥) measurableSet_Ioc,
-        hμ_Ioc h bot_le, hμ h, h.stieltjesMeasure_singleton_of_isBot isBot_bot,
-        (hA_rc ω).rightLim_eq]
-      simp
-    · rw [indicator_of_notMem h]
-      simp [μ, h]
-  refine ⟨μ, VectorMeasure.stronglyMeasurable_apply_of_isPiSystem μ
-    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic ι)) isPiSystem_Iic ?_ ?_,
-    fun ω h ↦ ⟨hμ h, fun a b hab ↦ hμ_Ioc h hab, fun s ↦ ?_⟩⟩
-  · obtain ⟨u, hu_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-    have h_univ : ⋃ n, Iic (u n) = univ := iUnion_eq_univ_iff.2 fun x ↦
-      (hu.eventually_ge_atTop x).exists
-    refine stronglyMeasurable_of_tendsto atTop (fun n ↦ hμ_Iic (u n))
-      (tendsto_pi_nhds.2 fun ω ↦ ?_)
-    rw [← h_univ]
-    exact (μ ω).tendsto_vectorMeasure_iUnion_atTop_nat (monotone_Iic.comp hu_mono)
-      fun n ↦ measurableSet_Iic
-  · rintro _ ⟨b, rfl⟩
-    exact hμ_Iic b
-  · rw [hμ h]
-    refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
-    simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) ⊥,
-      variationProcess_apply]
+  have hA' {ω : Ω} (h : ω ∈ N) : (fun t ↦ N.indicator (A t) ω) = (A · ω) :=
+    funext fun t ↦ indicator_of_mem h (A t)
+  have hv (ω : Ω) : BoundedVariationOn (fun t ↦ N.indicator (A t) ω) univ := by
+    by_cases h : ω ∈ N
+    · rwa [hA' h]
+    · simp only [indicator_of_notMem h]
+      exact (eVariationOn.constant_on (by simp [Set.Subsingleton])).trans_ne ENNReal.zero_ne_top
+  refine ⟨fun ω ↦ (hv ω).stieltjesMeasure,
+    BoundedVariationOn.stronglyMeasurable_stieltjesMeasure_apply (fun t ↦ (hA t).indicator hN) hv,
+    fun ω h ↦ ?_⟩
+  have hμ : (hv ω).stieltjesMeasure = h.stieltjesMeasure := by
+    simp only [hA' h]
+  simp only [hμ, true_and]
+  refine ⟨fun a b hab ↦ h.stieltjesMeasure_Ioc_of_isRightContinuous (hA_rc ω) hab, fun s ↦ ?_⟩
+  refine (VectorMeasure.eNorm_measure_le_variation _ _).trans_eq ?_
+  simp only [h.variation_stieltjesMeasure_of_isRightContinuous (hA_rc ω) ⊥, variationProcess_apply]
 
 end MeasureTheory
 
