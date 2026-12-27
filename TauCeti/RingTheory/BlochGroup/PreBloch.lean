@@ -116,7 +116,7 @@ theorem mem_exceptionalUnits {x : A} : x ∈ exceptionalUnits A ↔ IsUnit x ∧
   Iff.rfl
 
 /-- A unit `u` whose complement `1 - u` is the unit `v` is an exceptional unit. -/
-theorem coe_mem_exceptionalUnits {u v : Aˣ} (huv : (u : A) + v = 1) :
+theorem coe_mem_exceptionalUnits_of_add_eq_one {u v : Aˣ} (huv : (u : A) + v = 1) :
     (u : A) ∈ exceptionalUnits A :=
   ⟨u.isUnit, eq_sub_of_add_eq' huv ▸ v.isUnit⟩
 
@@ -253,8 +253,9 @@ theorem exceptionalUnits_eq_compl : exceptionalUnits K = {0, 1}ᶜ := by
 
 /-- Over a division ring, a unit `u` whose complement `1 - u` is the unit `v` lies in the complement
 of `{0, 1}`. -/
-theorem coe_mem_compl_zero_one {u v : Kˣ} (huv : (u : K) + v = 1) : (u : K) ∈ ({0, 1}ᶜ : Set K) :=
-  exceptionalUnits_eq_compl (K := K) ▸ coe_mem_exceptionalUnits huv
+theorem coe_mem_compl_zero_one_of_add_eq_one {u v : Kˣ} (huv : (u : K) + v = 1) :
+    (u : K) ∈ ({0, 1}ᶜ : Set K) :=
+  exceptionalUnits_eq_compl (K := K) ▸ coe_mem_exceptionalUnits_of_add_eq_one huv
 
 /-- Over a division ring, the admissible pairs are the pairs of distinct elements different from
 `0` and `1`. -/

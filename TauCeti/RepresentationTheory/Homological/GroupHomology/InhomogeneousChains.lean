@@ -55,11 +55,12 @@ theorem d_chainsMap_eq_zero {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C} (h
     {m n : ℕ} {u : (inhomogeneousChains B).X m} {y : (inhomogeneousChains A).X n}
     (h : (inhomogeneousChains B).d m n u = (chainsMap (MonoidHom.id G) f).f n y) :
     (inhomogeneousChains C).d m n ((chainsMap (MonoidHom.id G) g).f m u) = 0 := by
-  have h₀ := chainsMap_id_comp f g
-  rw [hfg, chainsMap_zero] at h₀
+  have h₀ : (chainsMap (MonoidHom.id G) g).f n ((chainsMap (MonoidHom.id G) f).f n y) = 0 := by
+    rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, ← chainsMap_id_comp, hfg,
+      chainsMap_zero, HomologicalComplex.zero_f]
+    simp
   have h₁ := ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) g).comm m n) u
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h] at h₁
-  exact h₁.trans (ConcreteCategory.congr_hom (congrArg (·.f n) h₀) y).symm
+  rwa [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h, h₀] at h₁
 
 /-- The inhomogeneous chains with coefficients in a representation that is projective over `k` are
 projective `k`-modules. -/

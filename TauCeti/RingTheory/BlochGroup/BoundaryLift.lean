@@ -14,7 +14,9 @@ public import TauCeti.RepresentationTheory.Homological.GroupHomology.Kunneth
 public import TauCeti.RingTheory.BlochGroup.Basic
 
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine
 import TauCeti.RepresentationTheory.Homological.GroupHomology.InhomogeneousChains
+import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
 # The boundary of the Bloch group through the bar complex of `GL₂`
@@ -66,8 +68,10 @@ occurs with an even coefficient.
 * `TauCeti.d_rankTwoLiftOne`, `TauCeti.rankTwo_d3_lift`: `d y = ∂ (1 ⊗ (0, ∞, 1, a))` and
   `d u = ∂ y`, as equalities of chains.
 * `TauCeti.rankTwo_d3_shapiro`: the class `ξ(a)`, over every commutative ring `k`.
-* `TauCeti.h2ProdEquiv_rankTwo_d3_shapiro`: the Künneth coordinates of `ξ(a)` for `k = ℤ`.
-* `TauCeti.quotientMk_h2ProdEquiv_rankTwo_d3_shapiro`: the mixed coordinate is `-∂[a]`.
+* `TauCeti.h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle`: the Künneth coordinates of `ξ(a)`
+  for `k = ℤ`.
+* `TauCeti.quotientMk_h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle`: the mixed coordinate is
+  `-∂[a]`.
 
 ## Implementation notes
 
@@ -153,7 +157,8 @@ variable {a b}
 `TauCeti.rankTwoFaceMatrices`. -/
 theorem configurationFace_zeroInftyOneEmbedding (h : (a : F) + b = 1) (i : Fin 4) :
     configurationFace (GL (Fin 2) F) _ i
-        (_root_.Projectivization.zeroInftyOneEmbedding ⟨(a : F), coe_mem_compl_zero_one h⟩) =
+        (_root_.Projectivization.zeroInftyOneEmbedding
+          ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩) =
       rankTwoFaceMatrices a b i • GL2WeylElement F • inftyZeroOneEmbedding F := by
   obtain hb : (b : F) = 1 - a := eq_sub_of_add_eq' h
   refine Function.Embedding.ext fun j ↦ ?_
@@ -253,34 +258,39 @@ theorem d_rankTwoLiftOne {a b : Fˣ} (h : (a : F) + b = 1) :
         (rankTwoLiftOne k a b) =
       (chainsMap (MonoidHom.id _) (configurationDifferential k (GL (Fin 2) F) _ 3)).f 0
         (homogeneousChain _ ![1] (MonoidAlgebra.single
-          (_root_.Projectivization.zeroInftyOneEmbedding ⟨(a : F), coe_mem_compl_zero_one h⟩)
-          1)) := by
+          (_root_.Projectivization.zeroInftyOneEmbedding
+            ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩) 1)) := by
   have hface (i : Fin 4) : homogeneousChain (Rep.ofMulAction k (GL (Fin 2) F) _) ![1]
       (MonoidAlgebra.single (configurationFace (GL (Fin 2) F) _ i
         (_root_.Projectivization.zeroInftyOneEmbedding
-          ⟨(a : F), coe_mem_compl_zero_one h⟩)) (1 : k)) =
+          ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩)) (1 : k)) =
         rankTwoTripleChain k ![rankTwoFaceMatrices a b i] := by
     rw [configurationFace_zeroInftyOneEmbedding h, homogeneousChain_single_smul]
     congr 2
     ext i : 1
     fin_cases i
-    exact one_mul _
-  refine Eq.trans ?_ ((chainsMap_configurationDifferential_homogeneousChain _ _ _).trans
-    (Fin.sum_univ_four _)).symm
-  rw [hface, hface, hface, hface, rankTwoFaceMatrices_three]
-  refine ((map_sub _ _ _).trans (congrArg₂ (· - ·) (d_homogeneousChain_pair _ _ _)
-    (d_homogeneousChain_pair _ _ _))).trans ?_
+    simp
+  rw [chainsMap_configurationDifferential_homogeneousChain, Fin.sum_univ_four, hface, hface, hface,
+    hface, rankTwoFaceMatrices_three, rankTwoLiftOne, map_sub, d_homogeneousChain_pair,
+    d_homogeneousChain_pair]
   norm_num
   abel
 
 private theorem D_mul_D (x y x' y' : Fˣ) : D x y * D x' y' = D (x * x') (y * y') := by
   rw [D, D, D, ← Subgroup.coe_mul, ← map_mul, Prod.mk_mul_mk]
 
+private theorem D_mul_weyl (x y : Fˣ) :
+    D x y * GL2WeylElement F = GL2WeylElement F * D y x := by
+  rw [← inv_mul_eq_iff_eq_mul, ← mul_assoc]
+  exact GL2Borel.inv_weyl_mul_torusHom_mul_weyl (x, y)
+
 /-- Diagonal matrices fix the pair `(0, ∞)`. -/
 private theorem D_smul (x y : Fˣ) :
     D x y • GL2WeylElement F • inftyZeroEmbedding F = GL2WeylElement F • inftyZeroEmbedding F := by
-  refine Function.Embedding.ext fun j ↦ ?_
-  fin_cases j <;> simp [_root_.Projectivization.mk_eq_mk_iff_det_eq_zero, Matrix.det_fin_two]
+  have h : D y x • inftyZeroEmbedding F = inftyZeroEmbedding F := by
+    rw [D, ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
+    exact mem_stabilizer_iff.1 (SetLike.coe_mem _)
+  rw [smul_smul, D_mul_weyl, mul_smul, h]
 
 private theorem rankTwoPairChain_mul_D (g h : GL (Fin 2) F) (x y : Fˣ) :
     rankTwoPairChain k ![g * D x y, h * D x y] = rankTwoPairChain k ![g, h] := by
@@ -306,14 +316,11 @@ theorem chainsMap_rankTwoTripleChain (a b : Fˣ) (g g' : GL (Fin 2) F) :
         rankTwoPairChain k ![g, g'] := by
   have f₀ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 0
   have f₁ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 1
-  have f₂ := (configurationFace_weyl_smul_inftyZeroOneEmbedding a b 2).trans (one_smul _ _)
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at f₀ f₁
-  refine ((chainsMap_configurationDifferential_homogeneousChain _ _ _).trans
-    (Fin.sum_univ_three _)).trans ?_
-  rw [f₀, f₁, f₂]
-  refine (congrArg₂ (· + ·) (congrArg₂ (· + ·)
-    (congrArg _ (homogeneousChain_pair_single_smul g g' _ _ 1))
-    (congrArg _ (homogeneousChain_pair_single_smul g g' _ _ 1))) rfl).trans ?_
+  have f₂ := configurationFace_weyl_smul_inftyZeroOneEmbedding a b 2
+  simp only [Matrix.cons_val, one_smul] at f₀ f₁ f₂
+  rw [chainsMap_configurationDifferential_homogeneousChain, Fin.sum_univ_three, f₀, f₁, f₂,
+    homogeneousChain_pair_single_smul g g' (rankTwoFaceMatrices a b 0),
+    homogeneousChain_pair_single_smul g g' (rankTwoFaceMatrices a b 1)]
   norm_num
   abel
 
@@ -442,10 +449,7 @@ private theorem torusPart_mul_D (g : GL (Fin 2) F) (x y : Fˣ) :
 
 private theorem torusPart_mul_D_mul_weyl (g : GL (Fin 2) F) (x y : Fˣ) :
     torusPart (g * D x y * GL2WeylElement F) = torusPart (g * GL2WeylElement F) * (y, x) := by
-  rw [← torusPart_mul_D, mul_assoc, mul_assoc]
-  congr 2
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  rw [← torusPart_mul_D, mul_assoc, D_mul_weyl, mul_assoc]
 
 private theorem torusPart_mul_weyl_of_ne {g : GL (Fin 2) F} {x y : Fˣ} (h : g 0 1 = x)
     (hd : (g : Matrix (Fin 2) (Fin 2) F).det = -(x * y)) :
@@ -552,6 +556,15 @@ private def torusChain :
     ((shapiroChainsMap stabTorus torusPart torusPart_mul_stab).f 2).hom ∘ₗ
       ((chainsMap (MonoidHom.id _) (configurationDifferential k (GL (Fin 2) F) _ 1)).f 2).hom
 
+private theorem torusChain_apply
+    (u : (Fin 2 → GL (Fin 2) F) →₀
+      Rep.ofMulAction k (GL (Fin 2) F) (Fin 2 ↪ ℙ F (Fin 2 → F))) :
+    torusChain k u =
+      (chainsIso₂ (Rep.trivial k (Fˣ × Fˣ) k)).hom
+        ((shapiroChainsMap stabTorus torusPart torusPart_mul_stab).f 2
+          ((chainsMap (MonoidHom.id _) (configurationDifferential k (GL (Fin 2) F) _ 1)).f 2 u)) :=
+  (rfl)
+
 /-- The two faces of `(0, ∞)` contribute one bar symbol each. -/
 private theorem torusChain_rankTwoPairChain {g h j : GL (Fin 2) F} {x y x' y' : Fˣ × Fˣ}
     (h₁ : torusPart (g * GL2WeylElement F) = x * torusPart (h * GL2WeylElement F))
@@ -560,29 +573,22 @@ private theorem torusChain_rankTwoPairChain {g h j : GL (Fin 2) F} {x y x' y' : 
     torusChain k (rankTwoPairChain k ![g, h, j]) = single (x, y) 1 - single (x', y') 1 := by
   have f₀ : configurationFace (GL (Fin 2) F) _ 0
       (GL2WeylElement F • inftyZeroEmbedding F) = GL2WeylElement F • zeroEmbedding F := by
-    ext j; fin_cases j; simp [Fin.succAbove]
+    rw [map_smul, configurationFace_inftyZeroEmbedding]
+    simp
   have f₁ : configurationFace (GL (Fin 2) F) _ 1
       (GL2WeylElement F • inftyZeroEmbedding F) = zeroEmbedding F := by
-    ext j; fin_cases j; simp [Fin.succAbove]
+    rw [map_smul, configurationFace_inftyZeroEmbedding]
+    simp [smul_smul]
   have hbar (p : Fin 3 → Fˣ × Fˣ) {s t : Fˣ × Fˣ} (hs : p 0 = s * p 1) (ht : p 1 = t * p 2) :
       (chainsIso₂ (Rep.trivial k (Fˣ × Fˣ) k)).hom
         (homogeneousChain (Rep.trivial k (Fˣ × Fˣ) k) p (1 : k)) = single (s, t) (1 : k) := by
     refine (chainsIso₂_hom_homogeneousChain p _).trans ?_
-    rw [mul_inv_eq_of_eq_mul hs, mul_inv_eq_of_eq_mul ht]
-    rfl
-  have hc := (chainsMap_configurationDifferential_homogeneousChain ![g, h, j]
-    (GL2WeylElement F • inftyZeroEmbedding F) (1 : k)).trans (Fin.sum_univ_two _)
-  rw [f₀, f₁, homogeneousChain_single_smul _ _ (zeroEmbedding F)] at hc
-  have hs := congrArg
-    ((shapiroChainsMap (k := k) stabTorus torusPart torusPart_mul_stab).f 2).hom hc
-  rw [map_add, map_zsmul, map_zsmul] at hs
-  refine (congrArg (chainsIso₂ (Rep.trivial k (Fˣ × Fˣ) k)).hom.hom hs).trans ?_
-  rw [map_add, map_zsmul, map_zsmul]
-  refine (congrArg₂ (fun u v ↦ (-1 : ℤ) ^ 0 • u + (-1 : ℤ) ^ 1 • v)
-    ((congrArg _ (shapiroChainsMap_f_homogeneousChain _ _ torusPart_mul_stab _ _)).trans
-      (hbar (torusPart ∘ fun i ↦ ![g, h, j] i * GL2WeylElement F) h₁ h₂))
-    ((congrArg _ (shapiroChainsMap_f_homogeneousChain _ _ torusPart_mul_stab _ _)).trans
-      (hbar (torusPart ∘ ![g, h, j]) h₃ h₄))).trans ?_
+    rw [mul_inv_eq_of_eq_mul hs, mul_inv_eq_of_eq_mul ht, Rep.trivial_ρ_apply]
+  rw [torusChain_apply, chainsMap_configurationDifferential_homogeneousChain, Fin.sum_univ_two,
+    f₀, f₁, homogeneousChain_single_smul _ _ (zeroEmbedding F), map_add, map_zsmul, map_zsmul,
+    shapiroChainsMap_f_homogeneousChain, shapiroChainsMap_f_homogeneousChain, map_add, map_zsmul,
+    map_zsmul, hbar (torusPart ∘ fun i ↦ ![g, h, j] i * GL2WeylElement F) h₁ h₂,
+    hbar (torusPart ∘ ![g, h, j]) h₃ h₄]
   simp [sub_eq_add_neg]
 
 /-- The boundary by which `∂ u` differs from a sum of commutator cycles on the torus. -/
@@ -751,12 +757,11 @@ theorem rankTwo_d3_shapiro {a b : Fˣ} (h : (a : F) + b = 1) :
     (shapiroChainsMap (k := k) stabTorus torusPart torusPart_mul_stab) 2) (rankTwoLiftCycle k h)
   have hi := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i
     (shapiroChainsMap (k := k) stabTorus torusPart torusPart_mul_stab) 2) (rankTwoLiftCycle k h)
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hπ hi
   have ht : (chainsIso₂ _).hom (iCycles _ 2 (HomologicalComplex.cyclesMap
       (shapiroChainsMap (k := k) stabTorus torusPart torusPart_mul_stab) 2
         (rankTwoLiftCycle k h))) = torusChain k (rankTwoLiftTwo k a b) := by
-    refine congrArg _ (hi.trans ?_)
-    exact congrArg _ (iCycles_rankTwoLiftCycle k h)
-  refine hπ.trans ?_
+    rw [torusChain_apply, ← iCycles_rankTwoLiftCycle k h, hi]
   have key := π_eq_H2π (A := Rep.trivial k (Fˣ × Fˣ) k)
     (HomologicalComplex.cyclesMap
       (shapiroChainsMap (k := k) stabTorus torusPart torusPart_mul_stab) 2 (rankTwoLiftCycle k h))
@@ -766,7 +771,7 @@ theorem rankTwo_d3_shapiro {a b : Fˣ} (h : (a : F) + b = 1) :
     (-single ((a⁻¹, a), (-1, a), (-a, a⁻¹)) (1 : k)) (by
       refine (ht.trans (torusChain_rankTwoLiftTwo k h)).trans ?_
       simp only [Submodule.coe_add, AddSubmonoidClass.coe_nsmul, z])
-  refine key.trans ?_
+  rw [hπ, key]
   simp only [map_add, map_nsmul, hz]
   simpa only [homologicalCommutatorHom_apply, toMul_ofMul] using commutator_sum_eq k a b
 
@@ -779,7 +784,7 @@ variable {F : Type} [Field F] {a b : Fˣ}
 /-- **The integral class of the zigzag in Künneth coordinates.** For `a + b = 1`, the coordinates of
 the class in `H₂(Fˣ, ℤ) × H₂(Fˣ, ℤ) × (Fˣ ⊗ Fˣ)` are `⟨a, b⟩`, `0` and
 `a ⊗ b + 2 (b ⊗ a) - 6 (a ⊗ a)`. -/
-theorem h2ProdEquiv_rankTwo_d3_shapiro (h : (a : F) + b = 1) :
+theorem h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle (h : (a : F) + b = 1) :
     h2ProdEquiv Fˣ Fˣ (rankTwoPointsToTorus F ℤ 2 (π _ 2 (rankTwoLiftCycle ℤ h))) =
       (homologicalCommutator ℤ (Commute.all a b), 0,
         .ofMul a ⊗ₜ .ofMul b + 2 • (.ofMul b ⊗ₜ .ofMul a) - 6 • (.ofMul a ⊗ₜ .ofMul a)) := by
@@ -790,14 +795,14 @@ theorem h2ProdEquiv_rankTwo_d3_shapiro (h : (a : F) + b = 1) :
 /-- **The mixed coordinate of the zigzag is the negative of the Bloch boundary.** For `a + b = 1`,
 the class of the mixed Künneth coordinate in the antisymmetric cokernel of `Fˣ ⊗ Fˣ` is
 `-∂[a] = -(a ∧ b)`. -/
-theorem quotientMk_h2ProdEquiv_rankTwo_d3_shapiro (h : (a : F) + b = 1) :
+theorem quotientMk_h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle (h : (a : F) + b = 1) :
     (Submodule.Quotient.mk (h2ProdEquiv Fˣ Fˣ
         (rankTwoPointsToTorus F ℤ 2 (π _ 2 (rankTwoLiftCycle ℤ h)))).2.2 :
           antisymSquare ℤ (Additive Fˣ)) =
       -preBloch.boundary F (preBlochSymbol (a : F)) := by
   have h₆ : 6 • antisymSquare.mk ℤ _ (Additive.ofMul a) (Additive.ofMul a) = 0 := by
     rw [show 6 = 3 * 2 from rfl, mul_nsmul', antisymSquare.two_nsmul_mk_self, smul_zero]
-  rw [h2ProdEquiv_rankTwo_d3_shapiro, preBloch.boundary_preBlochSymbol_coe h]
+  rw [h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle, preBloch.boundary_preBlochSymbol_coe h]
   simp only [Submodule.Quotient.mk_sub, Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul,
     ← antisymSquare.mk_apply]
   rw [h₆, antisymSquare.mk_swap (Additive.ofMul a) (Additive.ofMul b)]
