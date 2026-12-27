@@ -170,7 +170,7 @@ theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff
     horizontalPeriod A b γ s t p + horizontalPeriod A b γ t u (horizontalLift A γ s p t) =
       horizontalPeriod A b γ s u p := by
   rw [horizontalPeriod_def, horizontalPeriod_def, horizontalPeriod_def,
-    hA.horizontalLift_horizontalLift hγ hp t]
+    hA.horizontalLift_horizontalLift hp t]
   exact pathIntegral_add_adjacent
     (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b s t)
     (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b t u)

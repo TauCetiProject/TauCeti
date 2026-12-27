@@ -73,7 +73,7 @@ through a point, gives the same statement for local parallel trivializations
 (`gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the same namespace).
 
 **Parallel transport.** Over a horizontal local section, parallel transport is read off from the
-section, so every differentiable loop in `U` has trivial holonomy
+section, so every loop in `U` has trivial holonomy
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`). Hence the
 holonomy is locally trivial near `π p` as soon as the curvature vanishes near `p`
 (`exists_isOpen_forall_holonomy_eq_one_of_eventually_gaugeCurvature_eq_zero`, in the namespace
@@ -341,17 +341,16 @@ theorem gaugeCurvature_eq_zero_iff_forall_exists_trivialization
     rw [e.symm_apply_mk_proj (e.mem_source.2 hpe), Homeomorph.apply_symm_apply]
 
 /-- **The holonomy of a flat connection is locally trivial.** If the curvature of a connection form
-vanishes near `p`, then `π p` has an open neighbourhood `U` such that every differentiable loop in
-`U` has trivial holonomy, based at any point over its base point. -/
+vanishes near `p`, then `π p` has an open neighbourhood `U` such that every loop in `U` has trivial
+holonomy at every point of the total space. -/
 theorem exists_isOpen_forall_holonomy_eq_one_of_eventually_gaugeCurvature_eq_zero
     (hA : IsConnectionForm A) {p : ManifoldTotalSpace G P}
     (hF : ∀ᶠ x in 𝓝 p, (gaugeCurvature β A).val x = 0) :
-    ∃ U : Set B, IsOpen U ∧ proj G P p ∈ U ∧ ∀ γ : ℝ → B, MDifferentiable 𝓘(ℝ, ℝ) IB γ →
-      (∀ t, γ t ∈ U) → ∀ t₀ t : ℝ, γ t = γ t₀ → ∀ q : ManifoldTotalSpace G P,
-        proj G P q = γ t₀ → holonomy A γ t₀ t q = 1 := by
+    ∃ U : Set B, IsOpen U ∧ proj G P p ∈ U ∧ ∀ γ : ℝ → B, (∀ t, γ t ∈ U) →
+      ∀ t₀ t : ℝ, γ t = γ t₀ → ∀ q : ManifoldTotalSpace G P, holonomy A γ t₀ t q = 1 := by
   obtain ⟨U, hU, hpU, s, hs, -⟩ :=
     hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero hF
-  exact ⟨U, hU, hpU, fun γ hγ hγU t₀ t hts q hq ↦ hs.holonomy_eq_one hA hU hγ hγU hts hq⟩
+  exact ⟨U, hU, hpU, fun _ hγU _ _ hts _ ↦ hs.holonomy_eq_one hA hU hγU hts⟩
 
 end IsConnectionForm
 

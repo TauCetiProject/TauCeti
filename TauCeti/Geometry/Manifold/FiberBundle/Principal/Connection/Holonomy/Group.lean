@@ -233,7 +233,7 @@ theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 ha
         exact mem_holonomySet.2 ⟨γ, t, s, hγ, hts.trans hs, hts.symm,
-          hA.holonomy_symm hγ hs.symm hts⟩ }
+          hA.holonomy_symm hts⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
 /-- For a connection form, an element of `G` lies in the holonomy group at `x₀` exactly when it
@@ -262,7 +262,7 @@ theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTo
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := ha
         exact ⟨γ, t, s, hγ, ht, hs, by rw [FundamentalGroup.ofCurve_symm _ hs ht, hcl, inv_one],
-          hA.holonomy_symm hγ hs.symm (ht.trans hs.symm)⟩ }
+          hA.holonomy_symm (ht.trans hs.symm)⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
 /-- For a connection form, an element of `G` lies in the restricted holonomy group at `x₀` exactly
@@ -387,7 +387,7 @@ theorem holonomyGroup_horizontalLift (hA : IsConnectionForm A) {γ : ℝ → B}
       fun τ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ
   refine congrArg Subgroup.closure (subset_antisymm (key hx₀ t) ?_)
   have h := key (hA.proj_horizontalLift hγ hx₀ t) s
-  rwa [hA.horizontalLift_horizontalLift hγ hx₀ t, horizontalLift_self] at h
+  rwa [hA.horizontalLift_horizontalLift hx₀ t, horizontalLift_self] at h
 
 /-- **Over a connected base the holonomy groups are conjugate**: for any two points `x₀` and `y` of
 the total space, the holonomy group at `y` is a conjugate `g Hol(x₀) g⁻¹` of the holonomy group at
@@ -413,9 +413,8 @@ theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
     holonomyGroup A x₀ = ⊥ := by
   rw [holonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
-  obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ
-    (hγ.mdifferentiable (by simp)) (fun _ ↦ mem_univ _) hts hs.symm)
+  obtain ⟨γ, s, t, -, -, hts, rfl⟩ := mem_holonomySet.1 hh
+  exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ (fun _ ↦ mem_univ _) hts)
 
 section Flat
 

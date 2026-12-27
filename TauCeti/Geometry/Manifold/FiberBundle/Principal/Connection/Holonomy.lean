@@ -232,7 +232,7 @@ theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     exact h
   have h3 : horizontalLift A γ' 1 z 0 = op m • x₀ := by
     rw [← hm, hA.horizontalLift_op_smul, hz'def,
-      hA.horizontalLift_horizontalLift hγ' h'₀.symm 1]
+      hA.horizontalLift_horizontalLift h'₀.symm 1]
     dsimp only
     rw [horizontalLift_self]
   rw [← hm, op_smul_eq_op_smul_iff.1 (h1.symm.trans (h2.trans h3))]
@@ -258,23 +258,28 @@ theorem holonomy_op_smul (hA : IsConnectionForm A) (g : G) :
       inv_smul_smul]⟩
   rw [holonomy, dite_eq_right h', holonomy, dite_eq_right h, mul_one, inv_mul_cancel]
 
-/-- **Composition of holonomies.** For a `C²` path through the same point of the base at times
+omit [CompleteSpace EG] in
+/-- **Composition of holonomies.** For a path through the same point of the base at times
 `s`, `t` and `u`, the holonomy from `s` to `u` is the holonomy from `s` to `t` followed by that from
 `t` to `u`, multiplied in the order `hol_[s,u] = hol_[t,u] hol_[s,t]`. -/
-theorem holonomy_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (hts : γ t = γ s) (hus : γ u = γ s) :
+theorem holonomy_trans (hA : IsConnectionForm A) (hts : γ t = γ s) (hus : γ u = γ s) :
     holonomy A γ s u p = holonomy A γ t u p * holonomy A γ s t p := by
-  rw [holonomy_eq_iff hus, ← hA.horizontalLift_horizontalLift hγ hp t,
+  have restart : horizontalLift A γ t (horizontalLift A γ s p t) = horizontalLift A γ s p := by
+    by_cases hp : proj G P p = γ s
+    · exact hA.horizontalLift_horizontalLift hp t
+    · rw [horizontalLift_of_proj_ne A γ s p hp,
+        horizontalLift_of_proj_ne A γ t p (fun h ↦ hp (h.trans hts))]
+  rw [holonomy_eq_iff hus, ← restart,
     horizontalLift_eq_op_holonomy_smul hts, hA.horizontalLift_op_smul]
   beta_reduce
   rw [horizontalLift_eq_op_holonomy_smul (hus.trans hts.symm), smul_smul, ← op_mul]
 
+omit [CompleteSpace EG] in
 /-- **Reversal.** The holonomy from `t` back to `s` is the inverse of the holonomy from `s` to
 `t`. -/
-theorem holonomy_symm (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+theorem holonomy_symm (hA : IsConnectionForm A) (hts : γ t = γ s) :
     holonomy A γ t s p = (holonomy A γ s t p)⁻¹ := by
-  have h := hA.holonomy_trans hγ hp hts rfl
+  have h := hA.holonomy_trans (p := p) hts rfl
   rw [holonomy_self] at h
   exact eq_inv_of_mul_eq_one_left h.symm
 
@@ -291,7 +296,7 @@ theorem holonomy_comp_one_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(�
     (h₀ : γ 0 = proj G P p) (h₁ : γ 1 = proj G P p) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
   rw [hA.holonomy_comp hγ (by fun_prop), sub_zero, sub_self,
-    hA.holonomy_symm hγ h₀.symm (h₁.trans h₀.symm)]
+    hA.holonomy_symm (h₁.trans h₀.symm)]
 
 /-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
 `p`, the first resting there from time `1` on and the second up to time `0`. The holonomy of their
@@ -333,14 +338,15 @@ theorem horizontalLift_add_period (hA : IsConnectionForm A) {c : ℝ} (hc : Peri
     rw [h] at he ⊢
     exact he
 
+omit [CompleteSpace EG] in
 /-- **Moving the base point along a periodic path.** If `γ` is periodic with period `c`, the
 holonomy of `γ` over the period starting at time `t`, based at the parallel transport of `p` to
 time `t`, is the holonomy over the period starting at time `s`, based at `p`. -/
 theorem holonomy_add_period_horizontalLift (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
+    {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
     holonomy A γ t (t + c) (horizontalLift A γ s p t) = holonomy A γ s (s + c) p := by
   rw [holonomy_eq_iff (hc t),
-    hA.horizontalLift_horizontalLift hγ hp t, hA.horizontalLift_add_period hc t]
+    hA.horizontalLift_horizontalLift hp t, hA.horizontalLift_add_period hc t]
 
 /-! ### Naturality and gauge covariance -/
 
@@ -478,13 +484,20 @@ namespace IsHorizontalSectionOn
 
 variable {σ : B → ManifoldTotalSpace G P} {U : Set B}
 
-/-- **Loops over a horizontal local section have trivial holonomy.** If a differentiable path `γ`
-stays in an open set `U` with a horizontal local section and returns at time `t` to `γ t₀`, its
-holonomy based at every point over `γ t₀` is trivial. -/
+/-- **Loops over a horizontal local section have trivial holonomy.** If a path stays in an open
+set with a horizontal local section and returns at time `t` to its initial value, its holonomy
+is trivial. A projecting lift forces the path to be differentiable. -/
 theorem holonomy_eq_one (hs : IsHorizontalSectionOn A σ U) (hA : IsConnectionForm A)
-    (hU : IsOpen U) (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) (hγU : ∀ t, γ t ∈ U) {t₀ t : ℝ}
-    (hts : γ t = γ t₀) {p : ManifoldTotalSpace G P} (hp : proj G P p = γ t₀) :
-    holonomy A γ t₀ t p = 1 := by
+    (hU : IsOpen U) (hγU : ∀ t, γ t ∈ U) {t₀ t : ℝ} (hts : γ t = γ t₀)
+    {p : ManifoldTotalSpace G P} : holonomy A γ t₀ t p = 1 := by
+  rcases proj_horizontalLift_or_eq_const A γ t₀ p with h | h
+  case inr => exact holonomy_eq_of_horizontalLift_eq (by rw [h, op_one, one_smul])
+  have hp := h t₀
+  rw [horizontalLift_self] at hp
+  have hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ := by
+    rw [← show proj G P ∘ horizontalLift A γ t₀ p = γ from funext h]
+    exact (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).mdifferentiable (by simp)
+      |>.comp (mdifferentiable_horizontalLift A γ t₀ p)
   have hs₀ : proj G P (σ (γ t₀)) = γ t₀ := hs.proj_apply _ (hγU t₀)
   obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (hs₀.trans hp.symm)
   refine holonomy_eq_of_horizontalLift_eq ?_

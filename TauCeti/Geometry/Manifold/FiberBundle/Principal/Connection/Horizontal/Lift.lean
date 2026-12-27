@@ -571,16 +571,6 @@ theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
       (mdifferentiable_horizontalLift A γ s p₀ τ),
     show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
 
-/-- **Composition of parallel transports.** Lifting again from the value of a horizontal lift at
-time `t` gives the same horizontal lift: transport from `s` to `t` followed by transport from `t`
-to `u` is transport from `s` to `u`. In particular transport from `t` back to `s` inverts transport
-from `s` to `t`. -/
-theorem horizontalLift_horizontalLift (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
-    horizontalLift A γ t (horizontalLift A γ s p₀ t) = horizontalLift A γ s p₀ :=
-  (hA.eq_horizontalLift (mdifferentiable_horizontalLift A γ s p₀)
-    (isHorizontalMap_horizontalLift A γ s p₀) (hA.proj_horizontalLift hγ hp₀) t).symm
-
 omit [CompleteSpace EG] in
 /-- **Equivariance of parallel transport.** The horizontal lift through `p₀ · g` is the right
 translate by `g` of the horizontal lift through `p₀`. If either lift exists, so does the other.
@@ -607,6 +597,29 @@ theorem horizontalLift_op_smul (hA : IsConnectionForm A) (g : G) :
     funext t
     rw [hinv, smul_inv_smul]
   · rw [h, h']
+
+omit [CompleteSpace EG] in
+/-- **Composition of parallel transports.** Lifting again from the value of a lift at time `t`
+gives the same lift. If no lift exists through the initial point, a lift through the fallback
+at a new time would translate to one through the initial point. -/
+theorem horizontalLift_horizontalLift (hA : IsConnectionForm A)
+    (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    horizontalLift A γ t (horizontalLift A γ s p₀ t) = horizontalLift A γ s p₀ := by
+  have restart {a : ℝ} (h : ∀ u, proj G P (horizontalLift A γ a p₀ u) = γ u) (b : ℝ) :
+      horizontalLift A γ b (horizontalLift A γ a p₀ b) = horizontalLift A γ a p₀ :=
+    (hA.eq_horizontalLift (mdifferentiable_horizontalLift A γ a p₀)
+      (isHorizontalMap_horizontalLift A γ a p₀) h b).symm
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · exact restart h t
+  rw [h]
+  rcases proj_horizontalLift_or_eq_const A γ t p₀ with h' | h'
+  · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (hp₀.trans (h' s).symm)
+    have hr := restart h' s
+    rw [← hg, hA.horizontalLift_op_smul, h] at hr
+    have hgt := congrFun hr t
+    rw [horizontalLift_self] at hgt
+    exact hr.symm.trans (funext fun _ ↦ hgt)
+  · exact h'
 
 /-- **Horizontal lifts through a lift of the path.** If `σ` lies over `γ` and the
 coefficient `a` is `-A (σ')` at all times, then the horizontal lift of `γ` through `σ s · k` is
@@ -787,7 +800,7 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
       horizontalLift_self]
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
-    ← hA.horizontalLift_horizontalLift hγ₂ hpz' 0, hz₀]
+    ← hA.horizontalLift_horizontalLift hpz' 0, hz₀]
 
 /-- **Every point is a right translate of a parallel transport.** Over a preconnected base, for
 points `x₀` and `y` of the total space there are a `C²` path `γ` with `γ 0` the base point of `x₀`
