@@ -25,9 +25,9 @@ In the namespace `CategoryTheory.Pseudofunctor.StrongTrans`:
   transformations and natural isomorphisms between the component functors which are compatible with
   `naturalityObjIso`.
 * `evaluation G x`: the functor `η ↦ η_x` from strong transformations `F ⟶ G` to `G(a)`.
-* `evaluationCongr`, `evaluationMapIso` and `precompCompEvaluationIso`: evaluation at isomorphic
-  objects, at the image of an object under a `1`-morphism of `B`, and after precomposition with a
-  strong transformation.
+* `evaluationCongr` and `evaluationMapIso`: evaluation at isomorphic objects, and at the image of an
+  object under a `1`-morphism of `B`.
+* `precomp_comp_evaluation`: evaluation after precomposition with a strong transformation.
 -/
 
 public section
@@ -137,25 +137,6 @@ components of a composite of strong transformations are the composites of the co
 lemma precomp_comp_evaluation (θ : E ⟶ F) (x : E.obj a) :
     precomp G θ ⋙ evaluation G x = evaluation G ((θ.app a).toFunctor.obj x) :=
   rfl
-
-/-- The equality `precomp_comp_evaluation`, as an isomorphism of functors with identity
-components. -/
-def precompCompEvaluationIso (θ : E ⟶ F) (x : E.obj a) :
-    precomp G θ ⋙ evaluation G x ≅ evaluation G ((θ.app a).toFunctor.obj x) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦
-    (Category.comp_id _).trans (Category.id_comp _).symm
-
-/-- The components of `precompCompEvaluationIso` are identities. -/
-@[simp]
-lemma precompCompEvaluationIso_hom_app (θ : E ⟶ F) (x : E.obj a) (η : F ⟶ G) :
-    (precompCompEvaluationIso G θ x).hom.app η = 𝟙 _ :=
-  (rfl)
-
-/-- The components of the inverse of `precompCompEvaluationIso` are identities. -/
-@[simp]
-lemma precompCompEvaluationIso_inv_app (θ : E ⟶ F) (x : E.obj a) (η : F ⟶ G) :
-    (precompCompEvaluationIso G θ x).inv.app η = 𝟙 _ :=
-  (rfl)
 
 end Evaluation
 

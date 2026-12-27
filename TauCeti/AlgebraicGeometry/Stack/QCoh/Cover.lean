@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Presentation
 
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
+
 /-!
 # Descent of quasi-coherent modules along a covering of a stack
 
@@ -63,8 +65,12 @@ fppf locally from `x : U ⟶ X`, quasi-coherent modules on `X` are cocones under
 `U ×_X U ⇉ U` with values in quasi-coherent modules, that is, quasi-coherent modules on `U` with an
 isomorphism between the two pullbacks to `U ×_X U` compatible with composition. -/
 def coverEquiv : QCoh X ≌ GroupoidObject.Cocone.{u + 1} (isomGroupoid x) qcohPseudofunctor.{u} :=
-  have := isEquivalence_isomDesc_isomGroupoid_app x
-  quotientEquiv (Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x)
+  -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
+  have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology
+      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
+    isStack_quotient_isomGroupoid x
+  Stack.quotient.isomCoconeEquivalence (P := U.obj) Scheme.fppfTopology x qcohPseudofunctor.{u}
 
 /-- The functor of `coverEquiv` sends a quasi-coherent module on `X` to the cocone of its
 restriction along the morphism from the prestack of `U ×_X U ⇉ U`, and a morphism to its
@@ -76,8 +82,12 @@ lemma coverEquiv_functor :
         precomp qcohPseudofunctor.{u}
             (Stack.quotient.unit Scheme.fppfTopology (isomGroupoid x)) ⋙
           GroupoidObject.Cocone.ofStrongTransFunctor (isomGroupoid x) qcohPseudofunctor.{u} :=
-  have := isEquivalence_isomDesc_isomGroupoid_app x
-  quotientEquiv_functor _
+  -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
+  have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology
+      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
+    isStack_quotient_isomGroupoid x
+  Stack.quotient.isomCoconeEquivalence_functor (P := U.obj) Scheme.fppfTopology x _
 
 end Sheaf
 
@@ -98,10 +108,14 @@ quasi-coherent modules on `X` are quasi-coherent modules `M` on `U` with an isom
 `s^* M ≅ t^* M` on `V` which satisfies the cocycle condition. -/
 def coverDescentEquiv :
     QCoh X ≌ QuasicoherentDescentDatum (isomGroupoidRepresentableBy x) hV :=
-  have := isEquivalence_isomDesc_isomGroupoid_app
-    (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
-  presentationEquiv (Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
-    Scheme.fppfTopology x) _ hV
+  -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
+  have : StrongTrans.IsLocallyEssSurj
+      (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
+      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
+    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
+  Stack.quotient.isomDescentDatumEquivalence (P := (Scheme.fppfTopology.yoneda.obj U).obj)
+    Scheme.fppfTopology x (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}
 
 /-- The functor of `coverDescentEquiv` sends a quasi-coherent module on `X` to the descent datum of
 its cocone. -/
@@ -109,10 +123,15 @@ lemma coverDescentEquiv_functor :
     (coverDescentEquiv x hV).functor =
       (coverEquiv (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x).functor ⋙
         GroupoidObject.Cocone.toDescentDatum (isomGroupoidRepresentableBy x) hV _ :=
-  have := isEquivalence_isomDesc_isomGroupoid_app
-    (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
-  presentationEquiv_functor (Stack.quotient.isomDesc
-    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x) _ hV
+  -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
+  have : StrongTrans.IsLocallyEssSurj
+      (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
+      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
+    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
+  Stack.quotient.isomDescentDatumEquivalence_functor
+    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x
+      (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}
 
 /-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
 `X` is the value of `F` at the image of the identity of `U` under `U ⟶ [U/V] ⟶ X`. -/
@@ -123,13 +142,18 @@ lemma coverDescentEquiv_functor_comp_forget :
         Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
           Scheme.fppfTopology x).app (.mk (op U))).toFunctor.obj
             ((ofScheme.objEquiv U U).symm (𝟙 U))) := by
-  have := isEquivalence_isomDesc_isomGroupoid_app
-    (U := Scheme.fppfTopology.yoneda.obj U) (hx := hx) x
-  refine (presentationEquiv_functor_comp_forget (Stack.quotient.isomDesc
-    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x) _ hV).trans ?_
+  -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
+  have : StrongTrans.IsLocallyEssSurj
+      (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
+      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
+    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
+  refine (Stack.quotient.isomDescentDatumEquivalence_functor_comp_forget
+    (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x
+      (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}).trans ?_
   -- The presheaf of objects of `isomGroupoid x` is by definition the presheaf represented by `U`,
   -- whose section `𝟙 U` appears on both sides.
-  rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, homEquiv_isomGroupoidRepresentableBy]
+  rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, isomGroupoidRepresentableBy_homEquiv]
   rfl
 
 /-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on

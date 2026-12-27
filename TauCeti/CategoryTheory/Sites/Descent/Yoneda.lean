@@ -437,8 +437,8 @@ theorem StrongTrans.isEquivalence_sectionEvaluation {P : Cᵒᵖ ⥤ Type v} {U 
   rw [← hi]
   -- By definition of `ofPresheafMap`, the component of `i` at `U` sends the object of the section
   -- `𝟙 U` to that of its image under `hP.toIso.hom`.
-  exact Functor.isEquivalence_of_iso (precompCompEvaluationIso H i
-    ((objEquiv.{w'} (P := yoneda.obj U) (op U)).symm (𝟙 U)))
+  exact Functor.isEquivalence_of_iso (eqToIso (precomp_comp_evaluation H i
+    ((objEquiv.{w'} (P := yoneda.obj U) (op U)).symm (𝟙 U))))
 
 end CategoryTheory.Pseudofunctor
 

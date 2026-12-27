@@ -112,6 +112,13 @@ instance isPrestack_toPseudofunctor_isomGroupoid_ofScheme {V : Scheme.{u}}
     (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
   isPrestack_toPseudofunctor_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj V) x
 
+/-- The quotient of an fppf sheaf `U` by the groupoid of isomorphisms of a morphism from `U` to a
+stack in groupoids is a stack. -/
+instance isStack_quotient_isomGroupoid (x : (ofSheaf U).Hom X) :
+    (Stack.quotient Scheme.fppfTopology (isomGroupoid x)).IsStack Scheme.fppfTopology :=
+  Stack.isStack_stackification _ _ fun _ _ hR ↦
+    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
+
 /-- If every object of `X` comes fppf locally from `x : U ⟶ X`, the canonical morphism from the
 quotient of `U` by the groupoid `U ×_X U ⇉ U` to `X` is an equivalence on fibres. -/
 theorem isEquivalence_isomDesc_isomGroupoid_app (x : (ofSheaf U).Hom X)
@@ -122,8 +129,7 @@ theorem isEquivalence_isomDesc_isomGroupoid_app (x : (ofSheaf U).Hom X)
   have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
   have : (Stack.quotient Scheme.fppfTopology
       (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
-    Stack.isStack_stackification _ _ fun _ _ hR ↦
-      Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
+    isStack_quotient_isomGroupoid x
   Stack.quotient.isEquivalence_isomDesc_app (P := U.obj) Scheme.fppfTopology x T
 
 /-- The presheaf of objects of the groupoid `V ×_X V ⇉ V` of a morphism from a scheme `V` is
@@ -135,7 +141,7 @@ def isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Hom X) :
 
 /-- The section of the presheaf of objects given by `f : T ⟶ V` is `f`. -/
 @[simp]
-lemma homEquiv_isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Hom X)
+lemma isomGroupoidRepresentableBy_homEquiv {V : Scheme.{u}} (y : (ofScheme V).Hom X)
     {T : Scheme.{u}} (f : T ⟶ V) :
     (isomGroupoidRepresentableBy y).homEquiv f = f :=
   (rfl)
@@ -143,7 +149,6 @@ lemma homEquiv_isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Ho
 /-- The isomorphism between the image of the identity of `V` under `V ⟶ [V/R] ⟶ X` and the object
 of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the component of the isomorphism
 `TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
-@[expose]
 def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
     ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
         Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj V).obj)
@@ -153,5 +158,25 @@ def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
   (Cat.Hom.toNatIso (StrongTrans.isoApp
     (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj V).obj)
       Scheme.fppfTopology x) (.mk (op V)))).app _
+
+/-- The isomorphism `coverObjIso x` is the component of `TauCeti.Stack.quotient.πCompIsomDescIso` at
+the identity of `V`. -/
+lemma coverObjIso_hom {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    (coverObjIso x).hom = ((Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).hom.as.app
+        (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  congrArg (fun m => m.toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)))
+    (StrongTrans.isoApp_hom (Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x) (.mk (op V)))
+
+/-- The inverse of `coverObjIso x` is the component of the inverse of
+`TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
+lemma coverObjIso_inv {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
+    (coverObjIso x).inv = ((Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x).inv.as.app
+        (.mk (op V))).toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)) :=
+  congrArg (fun m => m.toNatTrans.app ((ofScheme.objEquiv V V).symm (𝟙 V)))
+    (StrongTrans.isoApp_inv (Stack.quotient.πCompIsomDescIso
+      (P := (Scheme.fppfTopology.yoneda.obj V).obj) Scheme.fppfTopology x) (.mk (op V)))
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom

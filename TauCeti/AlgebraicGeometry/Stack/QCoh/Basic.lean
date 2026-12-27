@@ -20,10 +20,13 @@ modules `F_x` on schemes `T`, one for every object `x` of `X(T)`, with isomorphi
 `F_{f^* x} ≅ f^* F_x` for the morphisms `f : T' ⟶ T`, natural in `x` and compatible with identities
 and composition. Such a family is the same as a strong transformation from `X` to the pseudofunctor
 `T ↦ QCoh(T)` of quasi-coherent modules on schemes, and a morphism of families is the same as a
-modification. This is the definition made here
-(`TauCeti.AlgebraicGeometry.Stacks.QCoh`). It is one of the two descriptions of the quasi-coherent
-modules on the ringed site `X_fppf` (Stacks, Definition 96.11.1 (06WG)); modules on that site are
-not used here.
+modification. This is the definition made here (`TauCeti.AlgebraicGeometry.Stacks.QCoh`).
+
+The Stacks Project defines a quasi-coherent module on `X` as a quasi-coherent module on the ringed
+site `X_fppf` (Definition 96.11.1 (06WG)). A module `F` on this site is quasi-coherent if and only
+if its pullback `x^* F` is quasi-coherent for every object `x` of `X` (Lemma 96.11.3 (06WI)), and
+the families above are made of these pullbacks. Modules on the ringed site are not used here, and the
+comparison of the two definitions is not proved.
 
 Since a morphism of a fibre `X(T)` is an isomorphism, `F_x` depends on `x` up to the isomorphisms
 `F_x ≅ F_y` given by the isomorphisms `x ≅ y`; in particular the automorphisms of `x` act on `F_x`.
@@ -57,6 +60,7 @@ In the namespace `TauCeti.AlgebraicGeometry.Stacks`:
 ## References
 
 * [Stacks Project, Definition 96.11.1](https://stacks.math.columbia.edu/tag/06WG)
+* [Stacks Project, Lemma 96.11.3](https://stacks.math.columbia.edu/tag/06WI)
 -/
 
 public noncomputable section
@@ -71,10 +75,13 @@ namespace TauCeti.AlgebraicGeometry.Stacks
 open _root_.AlgebraicGeometry StackInGroupoids
 open TauCeti.AlgebraicGeometry.Descent (qcohPseudofunctor)
 
-/-- **Quasi-coherent modules on a stack** `X` in groupoids over schemes (Stacks, Definition 96.11.1
-(06WG)): compatible families of quasi-coherent modules `F_x` on schemes `T`, for the objects `x` of
-`X(T)`, that is, strong transformations from `X` to the pseudofunctor `T ↦ QuasicoherentSheaf T`.
-Morphisms are modifications, the families of morphisms `F_x ⟶ G_x` compatible with restriction. -/
+/-- **Quasi-coherent modules on a stack** `X` in groupoids over schemes: compatible families of
+quasi-coherent modules `F_x` on schemes `T`, for the objects `x` of `X(T)`, that is, strong
+transformations from `X` to the pseudofunctor `T ↦ QuasicoherentSheaf T`. Morphisms are
+modifications, the families of morphisms `F_x ⟶ G_x` compatible with restriction.
+
+The definition of the Stacks Project by modules on the ringed site of `X` (Definition 96.11.1
+(06WG)) is not used, and the comparison with it is not proved here. -/
 abbrev QCoh (X : StackInGroupoids.{u}) : Type (u + 1) :=
   X.toSchPseudofunctor ⟶ qcohPseudofunctor.{u}
 
