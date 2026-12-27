@@ -39,7 +39,7 @@ over `R`. The two agree if `B` has an `R`-algebra homomorphism to `R`, for insta
   `D(X)` if and only if it acts through an automorphism of `X`.
 * `BialgHom.universalNormalizerCharacterHom_eq_iff`: the characterization of its values.
 * `BialgHom.universalNormalizerCharacterHom_eq_one_iff`: its kernel is the centralizer.
-* `BialgHom.exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one`: if `D(X)` is its own
+* `BialgHom.universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq`: if `D(X)` is its own
   centralizer, then the kernel consists of the points of `D(X)`.
 * `BialgHom.universalNormalizerCharacterHom_universalNormalizerPointsMap`: naturality in `B`.
 * `BialgHom.range_universalNormalizerCharacterHom_of_algHom`: the image is the Weyl group if `B`
@@ -219,15 +219,22 @@ theorem universalNormalizerCharacterHom_eq_one_iff {n : π.universalNormalizerPo
     ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup, MulAut.one_def,
     MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl]
 
-/-- If `D(X)` is its own centralizer, then a point of the normalizer acting trivially on the
-characters is a point of `D(X)`. -/
-theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
+/-- The points of `D(X)` act trivially on the characters. -/
+theorem universalNormalizerCharacterHom_eq_one_of_mapDomain_eq {n : π.universalNormalizerPoints B}
+    {t : WithConv (MonoidAlgebra R X →ₐ[R] B)} (ht : π.mapDomain t = n) :
+    universalNormalizerCharacterHom hπ B n = 1 := by
+  rw [universalNormalizerCharacterHom_eq_iff, ← ht, ← map_inv]
+  exact conjugatesBy_mapDomain _
+
+/-- If `D(X)` is its own centralizer, then a point of the normalizer acts trivially on the
+characters if and only if it is a point of `D(X)`. -/
+theorem universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq
     (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
-    {n : π.universalNormalizerPoints B} (hn : universalNormalizerCharacterHom hπ B n = 1) :
-    ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] B), π.mapDomain t = n := by
+    {n : π.universalNormalizerPoints B} :
+    universalNormalizerCharacterHom hπ B n = 1 ↔
+      ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] B), π.mapDomain t = n := by
   rw [universalNormalizerCharacterHom_eq_one_iff, centralizerPointsSubgroup, hZ,
-    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ, MonoidHom.mem_range] at hn
-  exact hn
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ, MonoidHom.mem_range]
 
 /-- **Naturality in the coefficients.** The action on the characters of a normalizing point does not
 change under a homomorphism of the algebra of values. -/
@@ -246,9 +253,10 @@ section WeylGroup
 variable [ConnectedSpace (PrimeSpectrum R)]
 
 /-- For points over the base, the action on the characters is `BialgHom.normalizerCharacterHom`. -/
-theorem universalNormalizerCharacterHom_base (n : normalizerPoints π hπ)
-    (hn : (n : WithConv (H →ₐ[R] R)) ∈ π.universalNormalizerPoints (.of R R)) :
-    universalNormalizerCharacterHom hπ (.of R R) ⟨n, hn⟩ = normalizerCharacterHom π hπ n := by
+theorem universalNormalizerCharacterHom_base (n : normalizerPoints π hπ) :
+    universalNormalizerCharacterHom hπ (.of R R)
+        ⟨n, (universalNormalizerPoints_base_eq_normalizerPoints π hπ).ge n.property⟩ =
+      normalizerCharacterHom π hπ n := by
   rw [universalNormalizerCharacterHom_eq_iff]
   simpa using conjugatesBy_normalizerCharacterHom hπ n⁻¹
 

@@ -127,8 +127,8 @@ theorem exists_mul_loopPoint_mem_mrange [IsDomain R]
   let N (f : R⸨X⸩ →ₐ[k] R⸨X⸩⸨X⸩) : π.universalNormalizerPoints (.of k R⸨X⸩⸨X⸩) :=
     universalNormalizerPointsMap π (A := .of k R⸨X⸩) (B := .of k R⸨X⸩⸨X⸩) f n
   -- They act on the characters in the same way, so they differ by a loop `t^ψ p` in the torus.
-  obtain ⟨τ, hτ⟩ := exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one hπ hZ
-    (n := (N (i.comp c))⁻¹ * N φ) <| by
+  obtain ⟨τ, hτ⟩ := (universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq hπ hZ
+    (n := (N (i.comp c))⁻¹ * N φ)).mp <| by
       rw [map_mul, map_inv, inv_mul_eq_one,
         universalNormalizerCharacterHom_universalNormalizerPointsMap,
         universalNormalizerCharacterHom_universalNormalizerPointsMap]

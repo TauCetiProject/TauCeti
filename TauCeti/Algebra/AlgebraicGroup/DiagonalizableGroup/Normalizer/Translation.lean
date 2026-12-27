@@ -161,9 +161,8 @@ variable (B) in
 /-- The points over `R` of the normalizer of `T`, as constant points over an `R`-algebra `B`. -/
 def constantNormalizerPoint : normalizerPoints π hπ →* π.universalNormalizerPoints B :=
   ((AlgHom.mapValue (Algebra.ofId R B)).comp (normalizerPoints π hπ).subtype).codRestrict _
-    fun g ↦ mapValue_mem_universalNormalizerPoints π (A := .of R R) _ <| by
-      rw [universalNormalizerPoints_base_eq_normalizerPoints π hπ]
-      exact g.property
+    fun g ↦ mapValue_mem_universalNormalizerPoints π (A := .of R R) _ <|
+      (universalNormalizerPoints_base_eq_normalizerPoints π hπ).ge g.property
 
 @[simp]
 theorem coe_constantNormalizerPoint (g : normalizerPoints π hπ) :
@@ -199,10 +198,9 @@ variable [ConnectedSpace (PrimeSpectrum B)]
 /-- The points `λ(u)` act trivially on the characters. -/
 @[simp]
 theorem universalNormalizerCharacterHom_cocharacterPoint (u : Bˣ) (ψ : X →* Multiplicative ℤ) :
-    universalNormalizerCharacterHom hπ B (cocharacterPoint π u ψ) = 1 := by
-  rw [universalNormalizerCharacterHom_eq_iff, coe_cocharacterPoint, pointsHom_cocharacter,
-    ← map_inv]
-  exact conjugatesBy_mapDomain _
+    universalNormalizerCharacterHom hπ B (cocharacterPoint π u ψ) = 1 :=
+  universalNormalizerCharacterHom_eq_one_of_mapDomain_eq hπ
+    ((pointsHom_cocharacter π ψ u).symm.trans (coe_cocharacterPoint u ψ).symm)
 
 variable [ConnectedSpace (PrimeSpectrum R)]
 
@@ -246,8 +244,7 @@ def quotientCharacterHom :
     π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i →* MulAut X :=
   QuotientGroup.lift _ (universalNormalizerCharacterHom hπ B) fun n hn ↦ by
     obtain ⟨t, ht⟩ := (mem_integralTorusPoints_iff hπ i).mp hn
-    rw [MonoidHom.mem_ker, universalNormalizerCharacterHom_eq_iff, ← ht, ← map_inv]
-    exact conjugatesBy_mapDomain _
+    exact MonoidHom.mem_ker.mpr (universalNormalizerCharacterHom_eq_one_of_mapDomain_eq hπ ht)
 
 @[simp]
 theorem quotientCharacterHom_mk (n : π.universalNormalizerPoints B) :
@@ -302,11 +299,8 @@ characters. -/
 private theorem constantNormalizerPoint_mem_integralTorusPoints {g : normalizerPoints π hπ}
     (hg : normalizerCharacterHom π hπ g = 1) :
     constantNormalizerPoint hπ B g ∈ integralTorusPoints hπ i := by
-  have hg' : (g : WithConv (H →ₐ[R] R)) ∈ π.universalNormalizerPoints (.of R R) := by
-    rw [universalNormalizerPoints_base_eq_normalizerPoints π hπ]
-    exact g.property
-  obtain ⟨t, ht⟩ := exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one hπ hZ
-    ((universalNormalizerCharacterHom_base hπ g hg').trans hg)
+  obtain ⟨t, ht⟩ := (universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq hπ hZ).mp
+    ((universalNormalizerCharacterHom_base hπ g).trans hg)
   refine (mem_integralTorusPoints_iff hπ i).mpr ⟨AlgHom.mapValue (Algebra.ofId R B₀) t, ?_⟩
   rw [AlgHom.mapValue_mapValue, mapDomain_mapValue_apply, ht, coe_constantNormalizerPoint]
   congr 2
@@ -421,8 +415,8 @@ private theorem translationHom_surjective : Function.Surjective (translationHom 
   have hw : universalNormalizerCharacterHom hπ B n ∈ weylGroup π hπ := hW ▸ ⟨n, rfl⟩
   obtain ⟨g, hg⟩ := (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mp hw
   -- Then `n g⁻¹` is a point `t` of the torus.
-  obtain ⟨t, ht⟩ := exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one hπ hZ
-    (n := n * (constantNormalizerPoint hπ B g)⁻¹) (by
+  obtain ⟨t, ht⟩ := (universalNormalizerCharacterHom_eq_one_iff_exists_mapDomain_eq hπ hZ
+    (n := n * (constantNormalizerPoint hπ B g)⁻¹)).mp (by
       rw [map_mul, map_inv, universalNormalizerCharacterHom_constantNormalizerPoint, hg,
         mul_inv_cancel])
   refine ⟨⟨ord.comp (pointsMulEquiv t), ⟨_, hw⟩⟩, ?_⟩
