@@ -6,7 +6,7 @@ Authors: jcguu95@gmail.com
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
-public import TauCeti.Analysis.ODE.Complex.LinearEquation
+public import TauCeti.Analysis.ODE.Complex.Continuation
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
@@ -18,6 +18,12 @@ coefficients have constant leading term `(2πi)⁻ˢ`. This file provides the co
 the normalized `LinearEquation`, its solution characterization, and pointwise transport
 for complex representatives. No holomorphic extension outside the chosen open subset
 is required.
+
+On a simply connected open subset `U` of the upper half-plane, the covariant initial jets at any
+point `a ∈ U` parametrize the solution space (`TauCeti.covariantInitialJetEquiv`): the ordinary
+initial-jet isomorphism `TauCeti.LinearEquation.initialJetEquivOfIsSimplyConnected` composed with
+the triangular jet change `TauCeti.covariantJetEquiv`. Its components are the changing-weight
+Serre iterates at `a` (`TauCeti.covariantInitialJetEquiv_apply`).
 -/
 
 public noncomputable section
@@ -174,39 +180,35 @@ theorem covariantJetEquiv_apply_ofComplex (k : ℂ) (s : ℕ) (y : ℂ → ℂ)
   simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
     covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
 
-/-- Initial covariant jets parametrize the solutions of the monic Serre equation on a
-positive-radius disc in the upper half-plane. This is the ordinary initial-jet equivalence
-followed by the triangular Serre change of coordinates. -/
-def covariantInitialJetEquivBall {z₀ : ℂ} {r : ℝ} {s : ℕ}
-    (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
-    (k : ℂ) (b : Fin s → ℍ → ℂ)
-    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r)) :
-    (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
-      hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
-  ((covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
-      hs hU k b hb).initialJetEquivBall hr).trans
-    (covariantJetEquiv k s (ofComplex z₀))
+/-- Initial covariant jets parametrize the solutions of the monic Serre equation on a simply
+connected open subset `U` of the upper half-plane, at any point `a ∈ U`. This is the ordinary
+initial-jet equivalence at `a` followed by the triangular Serre change of coordinates. -/
+def covariantInitialJetEquiv {U : TopologicalSpace.Opens ℂ} {a : ℂ} {s : ℕ}
+    (hsc : IsSimplyConnected (U : Set ℂ)) (ha : a ∈ U) (hs : 0 < s)
+    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U) :
+    (covariantOrdinaryEquation hs hU k b hb).solutionSpace ≃ₗ[ℂ] (Fin s → ℂ) :=
+  ((covariantOrdinaryEquation hs hU k b hb).initialJetEquivOfIsSimplyConnected hsc ha).trans
+    (covariantJetEquiv k s (ofComplex a))
 
-/-- The ordinary solver's initial covariant jet has the changing-weight Serre iterates as
-components at the disc center. -/
-theorem covariantInitialJetEquivBall_apply {z₀ : ℂ} {r : ℝ} {s : ℕ}
-    (hr : 0 < r) (hs : 0 < s) (hU : Metric.ball z₀ r ⊆ {z | 0 < z.im})
-    (k : ℂ) (b : Fin s → ℍ → ℂ)
-    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) (Metric.ball z₀ r))
-    (f : (covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩)
-      hs hU k b hb).solutionSpace) :
-    covariantInitialJetEquivBall hr hs hU k b hb f =
+/-- The covariant initial jet of a solution has the changing-weight Serre iterates at `a` as
+components. -/
+@[simp]
+theorem covariantInitialJetEquiv_apply {U : TopologicalSpace.Opens ℂ} {a : ℂ} {s : ℕ}
+    (hsc : IsSimplyConnected (U : Set ℂ)) (ha : a ∈ U) (hs : 0 < s)
+    (hU : (U : Set ℂ) ⊆ {z | 0 < z.im}) (k : ℂ) (b : Fin s → ℍ → ℂ)
+    (hb : ∀ j, DifferentiableOn ℂ (b j ∘ ofComplex) U)
+    (f : (covariantOrdinaryEquation hs hU k b hb).solutionSpace) :
+    covariantInitialJetEquiv hsc ha hs hU k b hb f =
       fun j : Fin s ↦
-        serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex z₀) := by
-  have hz : z₀ ∈ Metric.ball z₀ r := Metric.mem_ball_self hr
-  have hf : AnalyticAt ℂ (HolomorphicFunctions.extend f.val) z₀ :=
-    HolomorphicFunctions.analyticOnNhd_extend Subset.rfl f.val z₀ hz
-  let E := covariantOrdinaryEquation (U := ⟨Metric.ball z₀ r, Metric.isOpen_ball⟩) hs hU k b hb
-  have hj : E.initialJet hz f =
-      fun j : Fin s ↦ iteratedDeriv j (HolomorphicFunctions.extend f.val) z₀ :=
-    funext fun j ↦ E.initialJet_apply hz f j
-  rw [covariantInitialJetEquivBall, LinearEquiv.trans_apply,
-    LinearEquation.initialJetEquivBall_apply, hj]
-  exact covariantJetEquiv_apply_ofComplex k s _ (hU hz) hf
+        serreIter k j (fun τ ↦ HolomorphicFunctions.extend f.val τ) (ofComplex a) := by
+  have hf : AnalyticAt ℂ (HolomorphicFunctions.extend f.val) a :=
+    HolomorphicFunctions.analyticOnNhd_extend Subset.rfl f.val a ha
+  have hj : (covariantOrdinaryEquation hs hU k b hb).initialJet ha f =
+      fun j : Fin s ↦ iteratedDeriv j (HolomorphicFunctions.extend f.val) a :=
+    funext fun j ↦ (covariantOrdinaryEquation hs hU k b hb).initialJet_apply ha f j
+  rw [covariantInitialJetEquiv, LinearEquiv.trans_apply,
+    LinearEquation.initialJetEquivOfIsSimplyConnected_apply, hj]
+  exact covariantJetEquiv_apply_ofComplex k s _ (hU ha) hf
 
 end TauCeti
