@@ -283,20 +283,18 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuot
   have : FiniteDimensional L' L := .of_restrictScalars_finite W.FunctionField L' L
   rw [eq_coverReflectionTwistOriginPlace_iff]
   intro z x hz
-  -- The quotient map sends `x ⊗ 1` to `q x ⊗ 1`, and `q` sends `(O, 1)` to `(O, 1)`.
-  have hz' : (e (algebraMap E' E (e'.symm z)) : L ⊗[F] M) = q x ⊗ₜ[F] 1 := by
-    rw [hq, e'.apply_symm_apply]
-    refine (coe_kummerTwistQuotient_apply ..).trans ?_
-    rw [hz, Algebra.TensorProduct.map_tmul, map_one, AlgHom.restrictScalars_apply,
-      (eq_coverQuotient_iff hgen' hy' hy hS hR hnegR hdm _).2 (kummerQuotient_apply_gen ..)]
   rw [← restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient hgen hy hS hR hnegR hm hgen' hy'
-      hdm hqL,
-    ← Valuation.HasExtension.val_map_le_one_iff (Place.valuation (Place.restrict F E' _))
-      (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).valuation,
-    ← Valuation.HasExtension.val_map_le_one_iff (Place.valuation (Place.restrict F L' _))
-      (coverOriginPlace hgen hy hS hR hnegR hm).valuation, hqL,
-    ← (eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl _ _
-      hz', e.symm_apply_apply]
+    hdm hqL]
+  -- The quotient map of the twists is the scalar extension of `q`.
+  have hqK : (kummerQuotient hy' hgen' (finrank_eq_of_pow_eq_coverFunction hgen' hy' hS hR hnegR)
+      hy hdm).restrictScalars F = IsScalarTower.toAlgHom F L' L := AlgHom.ext fun x ↦ by
+    rw [AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, hqL,
+      (eq_coverQuotient_iff hgen' hy' hy hS hR hnegR hdm _).2 (kummerQuotient_apply_gen ..)]
+  refine AlgEquiv.valuation_restrict_symm_le_one_iff_of_algEquiv_quadraticTwist _ _ _ e' e
+    (fun x ↦ ?_)
+    ((eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl) hz
+  rw [hq, ← hqK]
+  exact coe_kummerTwistQuotient_apply ..
 
 section Base
 

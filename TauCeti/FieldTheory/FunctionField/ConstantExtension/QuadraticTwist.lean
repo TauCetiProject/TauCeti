@@ -45,6 +45,9 @@ The twist is constructed as a subalgebra of `F ⊗[k] M`, which is a field by
   gives a rational place of the twist, the only one lying over `P`.
 * `AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist`: a `w`-invariant function has the same
   order at `P` as at a place of the twist lying over `P`.
+* `AlgEquiv.valuation_restrict_symm_le_one_iff_of_algEquiv_quadraticTwist`: along a map of twists
+  induced by an extension of function fields, a place of the twist lying over `P` restricts to a
+  place lying over the restriction of `P`.
 
 ## References
 
@@ -294,3 +297,27 @@ theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [Fini
   rw [Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k) hcomp, Nat.cast_one,
     one_mul, algebraMap_equivFixedField, e.apply_symm_apply, hz, hF'] at hE
   rw [Place.ord_map, AlgEquiv.symm_symm, hE]
+
+/-- **Restriction of places along a map of quadratic twists.** Let `F' / F` be an extension, and let
+a model `E'` of a quadratic twist of `F'` be an extension of a model `E` of a quadratic twist of `F`
+through the map induced by `F → F'`. If the place `Q` of `E'` lies over the place `P` of `F'`, that
+is if a function `x ⊗ 1` of the twist is regular at `Q` exactly when `x` is regular at `P`, then the
+restriction of `Q` to `E` lies over the restriction of `P` to `F`. -/
+theorem AlgEquiv.valuation_restrict_symm_le_one_iff_of_algEquiv_quadraticTwist
+    {F' : Type*} [Field F'] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
+    [Algebra.IsIntegral F F'] {v : F' ≃ₐ[k] F'} {hv : v * v = 1}
+    {E' : Type*} [Field E'] [Algebra k E'] [Algebra E E'] [IsScalarTower k E E']
+    [Algebra.IsIntegral E E'] (e' : E' ≃ₐ[k] v.quadraticTwist hv δ)
+    (hq : ∀ x : E, (e' (algebraMap E E' x) : F' ⊗[k] M) =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom k F F') (AlgHom.id k M) (e x))
+    {P : Place k F'} {Q : Place k E'}
+    (hQ : ∀ (z : v.quadraticTwist hv δ) (x : F'), (z : F' ⊗[k] M) = x ⊗ₜ[k] 1 →
+      (Q.valuation (e'.symm z) ≤ 1 ↔ P.valuation x ≤ 1))
+    {z : w.quadraticTwist hw δ} {x : F} (hz : (z : F ⊗[k] M) = x ⊗ₜ[k] 1) :
+    (Q.restrict k E).valuation (e.symm z) ≤ 1 ↔ (P.restrict k F).valuation x ≤ 1 := by
+  have hz' : (e' (algebraMap E E' (e.symm z)) : F' ⊗[k] M) = algebraMap F F' x ⊗ₜ[k] 1 := by
+    rw [hq, e.apply_symm_apply, hz, Algebra.TensorProduct.map_tmul, map_one,
+      IsScalarTower.toAlgHom_apply]
+  rw [← Valuation.HasExtension.val_map_le_one_iff (Q.restrict k E).valuation Q.valuation,
+    ← Valuation.HasExtension.val_map_le_one_iff (P.restrict k F).valuation P.valuation,
+    ← hQ _ _ hz', e'.symm_apply_apply]

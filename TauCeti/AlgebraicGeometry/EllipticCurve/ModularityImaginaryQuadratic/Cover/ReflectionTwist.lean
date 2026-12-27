@@ -150,14 +150,19 @@ noncomputable abbrev coverTwistRotation (hmN : m ∣ N) :
   kummerTwistRotation hy hgen _ _ _ _ _
     fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ
 
+omit [NeZero m] in
+include hS hR hnegR in
+/-- The cover function is not the constant `-1`, since it has a zero at `n • R`. -/
+private theorem coverFunction_ne_neg_one :
+    (W.coverFunction n R : W.FunctionField) ≠ -1 := fun h ↦ by
+  have h1 := W.ord_coverFunction_zsmul_eq_one n R hS hR hnegR
+  rw [h, Place.ord_neg, Place.ord_one] at h1
+  exact zero_ne_one h1
+
 /-- **Different roots of unity give different rotations of the reflection twist.** -/
 theorem coverTwistRotation_injective (hmN : m ∣ N) :
     Function.Injective (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN) :=
-  kummerTwistRotation_injective _ _ _ _ _ _ _ _ fun h ↦ by
-    -- The cover function is not the constant `-1`, since it has a zero at `n • R`.
-    have h1 := W.ord_coverFunction_zsmul_eq_one n R hS hR hnegR
-    rw [h, Place.ord_neg, Place.ord_one] at h1
-    exact zero_ne_one h1
+  kummerTwistRotation_injective _ _ _ _ _ _ _ _ (coverFunction_ne_neg_one hS hR hnegR)
 
 /-- **The quotient maps between reflection twists.** For `d ∣ m`, the quotient map
 `(P, Y) ↦ (P, Y ^ (m / d))` from the cover `Y ^ m = f` to the cover `Y ^ d = f` descends to the
@@ -395,76 +400,42 @@ variable [IsGalois F M] {E : Type*} [Field E] [Algebra F E]
   (hB : ∀ f, e (algebraMap _ E f) = coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f)
   (hmN : m ∣ N)
 
-/-- The action of the `m`-th roots of unity of `M` on a model `E` of the reflection twist, by the
-rotations. -/
-private noncomputable abbrev rotationAction : MulSemiringAction (rootsOfUnity m M) E :=
-  .compHom E (e.symm.autCongr.toMonoidHom.comp
-    (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN))
-
-omit [IsGalois F M] in
-/-- The action is the rotation of the twist, carried to `E`. -/
-private theorem rotationAction_smul (ζ : rootsOfUnity m M) (x : E) :
-    letI := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-    ζ • x = e.symm (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ (e x)) :=
-  -- `MulSemiringAction.compHom` acts through the given homomorphism by definition.
-  rfl
-
-include hB in
-/-- The rotations form a Galois group of the reflection twist over the twisted curve. -/
-private theorem isGaloisGroup_rotationAction :
-    letI := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-    IsGaloisGroup (rootsOfUnity m M) (W.quadraticTwistOf t 1).toAffine.FunctionField E := by
-  let _ := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-  have hsmul := rotationAction_smul hgen hy hS hR hnegR hξ hN htrace e hmN
-  refine ⟨⟨fun {ζ η} h ↦ ?_⟩, ⟨fun ζ f x ↦ ?_⟩, ⟨fun x hx ↦ ?_⟩⟩
-  · exact coverTwistRotation_injective hgen hy hS hR hnegR hξ hN htrace hmN
-      (AlgEquiv.ext fun x ↦ by simpa [hsmul] using h (e.symm x))
-  · have hf : coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ (e (algebraMap _ E f)) =
-        e (algebraMap _ E f) := by
-      rw [hB, coverTwistRotation_coverTwistBase]
-    simp only [Algebra.smul_def, hsmul, map_mul, hf, e.symm_apply_apply]
-  · -- A function fixed by a rotation of order `m` comes from the twisted curve.
-    have hζ := hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm
-    obtain ⟨f, hf⟩ := (mem_range_coverTwistBase_iff hgen hy hS hR hnegR hξ hN htrace ht hmN
-      (ζ := hζ.toRootsOfUnity) (by simpa using hζ) (e x)).2
-        (e.symm_apply_eq.1 ((hsmul _ x).symm.trans (hx _)))
-    exact ⟨f, e.injective ((hB f).trans hf)⟩
-
 /-- **The Galois group of the reflection twist over the twisted curve** is the group of `m`-th
 roots of unity of `M`, acting on `C_m^δ` by the rotations. -/
 noncomputable def coverTwistRotationEquiv :
     rootsOfUnity m M ≃* (E ≃ₐ[(W.quadraticTwistOf t 1).toAffine.FunctionField] E) :=
-  letI := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-  haveI := isGaloisGroup_rotationAction hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
-  IsGaloisGroup.mulEquivAlgEquiv _ _ _
+  kummerTwistRotationEquiv hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (coverFunction_ne_neg_one hS hR hnegR)
+    (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
 
 /-- A root of unity acts on the reflection twist as the rotation. -/
 @[simp]
 theorem coverTwistRotationEquiv_apply (ζ : rootsOfUnity m M) (x : E) :
     coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB hmN ζ x =
       e.symm (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ (e x)) := by
-  let _ := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-  have := isGaloisGroup_rotationAction hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
-  rw [← rotationAction_smul]
-  exact IsGaloisGroup.mulEquivAlgEquiv_apply_apply _ _ _ ζ x
+  rw [coverTwistRotationEquiv]
+  exact kummerTwistRotationEquiv_apply ..
 
 include hB hmN in
 /-- **The reflection twist is a Galois cover of the twisted curve.** Its Galois group is the group
 of rotations (`WeierstrassCurve.Affine.coverTwistRotationEquiv`). -/
 theorem isGalois_of_algebraMap_eq_coverTwistBase :
     IsGalois (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
-  letI := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-  haveI := isGaloisGroup_rotationAction hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
-  IsGaloisGroup.isGalois (rootsOfUnity m M) _ _
+  isGalois_of_algebraMap_eq_kummerTwistBase hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
 
 include hB hmN in
 /-- **The reflection twist has degree `m` over the twisted curve.** -/
 theorem finrank_eq_of_algebraMap_eq_coverTwistBase :
-    Module.finrank (W.quadraticTwistOf t 1).toAffine.FunctionField E = m := by
-  let _ := rotationAction hgen hy hS hR hnegR hξ hN htrace e hmN
-  have := isGaloisGroup_rotationAction hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
-  rw [← IsGaloisGroup.card_eq_finrank (rootsOfUnity m M),
-    (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm).card_rootsOfUnity]
+    Module.finrank (W.quadraticTwistOf t 1).toAffine.FunctionField E = m :=
+  finrank_eq_of_algebraMap_eq_kummerTwistBase hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (coverFunction_ne_neg_one hS hR hnegR) (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
 
 include hB hmN in
 /-- The reflection twist is a finite extension of the function field of the twisted curve. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.FieldTheory.Kummer.Quotient
 public import TauCeti.NumberTheory.Cyclotomic.Sign
@@ -47,6 +48,9 @@ https://hexagonmath.org/pdf/2610.00156v1), §3.2, equation (9) and Lemma 3.2.
 * `TauCeti.kummerTwistRotation`: the rotations of the reflection twist.
 * `TauCeti.kummerTwistQuotient`: the quotient maps between reflection twists.
 * `TauCeti.kummerTwistBase`: the map from the twist of the base.
+* `TauCeti.kummerTwistRotationEquiv`: the rotations, as an isomorphism from the group of `m`-th
+  roots of unity of `M` onto the automorphism group of the reflection twist over the twist of the
+  base.
 
 ## Main results
 
@@ -60,6 +64,10 @@ https://hexagonmath.org/pdf/2610.00156v1), §3.2, equation (9) and Lemma 3.2.
   rotations.
 * `TauCeti.mem_range_kummerTwistQuotient_iff`: the smaller reflection twist is the algebra of
   invariants of a rotation of the larger one.
+* `TauCeti.isGalois_of_algebraMap_eq_kummerTwistBase` and
+  `TauCeti.finrank_eq_of_algebraMap_eq_kummerTwistBase`: the reflection twist is Galois of degree
+  `m` over the twist of the base, if `M` contains a primitive `m`-th root of unity and, for the
+  degree, `a ≠ -1`.
 * `TauCeti.kummerTwistRotation_kummerTwistBase`: the rotations are automorphisms over the twist of
   the base.
 * `TauCeti.quadraticTwistInvolution_comp_kummerTwistBase`: the reflection of the twist restricts
@@ -645,5 +653,104 @@ theorem mem_range_kummerTwistBase_iff [IsDomain M]
     (IsScalarTower.toAlgHom F K L).toLinearMap (algebraMap K L).injective
 
 end Base
+
+section Galois
+
+/-! ### The rotations as a Galois group -/
+
+variable [CommRing M] [IsDomain M] [Algebra F M] (hσσ : Function.Involutive σ)
+  (δ : (M ≃ₐ[F] M) →* ℤˣ)
+  (hδ : ∀ (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M), restrictRootsOfUnity g m ζ = ζ ^ (δ g : ℤ))
+  {B E : Type*} [Field B] [Algebra F B] [Field E] [Algebra F E] [Algebra B E]
+  (b : B ≃ₐ[F] σ.quadraticTwist (AlgEquiv.mul_self_eq_one_of_involutive hσσ) δ)
+  (e : E ≃ₐ[F] kummerReflectionTwist hy hgen hm σ hσ hσσ δ)
+  (hB : ∀ f, e (algebraMap B E f) = kummerTwistBase hy hgen hm σ hσ hσσ δ (b f))
+  (ha : a ≠ -1) {ζ₀ : M} (hζ₀ : IsPrimitiveRoot ζ₀ m)
+
+/-- The action of the `m`-th roots of unity of `M` on a model `E` of the reflection twist, by the
+rotations. -/
+private noncomputable abbrev kummerTwistRotationAction :
+    MulSemiringAction (rootsOfUnity m M) E :=
+  .compHom E (e.symm.autCongr.toMonoidHom.comp (kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ))
+
+omit [IsDomain M] in
+/-- The action is the rotation of the twist, carried to `E`. -/
+private theorem kummerTwistRotationAction_smul (ζ : rootsOfUnity m M) (x : E) :
+    letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+    ζ • x = e.symm (kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ ζ (e x)) :=
+  -- `MulSemiringAction.compHom` acts through the given homomorphism by definition.
+  rfl
+
+include hB hζ₀ in
+/-- The twist of the base is the fixed field of the rotations. -/
+private theorem mem_range_algebraMap_iff_forall_smul_eq (x : E) :
+    letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+    x ∈ (algebraMap B E).range ↔ ∀ ζ : rootsOfUnity m M, ζ • x = x := by
+  let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  have hsmul := kummerTwistRotationAction_smul hy hgen hm σ hσ hσσ δ hδ e
+  constructor
+  · rintro ⟨f, rfl⟩ ζ
+    rw [hsmul, hB, kummerTwistRotation_kummerTwistBase, ← hB, e.symm_apply_apply]
+  · -- A function fixed by a rotation of order `m` comes from the twist of the base.
+    intro hx
+    obtain ⟨f, hf⟩ := (mem_range_kummerTwistBase_iff hy hgen hm σ hσ hσσ δ hδ
+      (ζ := hζ₀.toRootsOfUnity) (by simpa using hζ₀) (e x)).2
+        (e.symm_apply_eq.1 ((hsmul _ x).symm.trans (hx _)))
+    exact ⟨b.symm f, e.injective ((hB _).trans (by rwa [b.apply_symm_apply]))⟩
+
+include hB ha hζ₀ in
+/-- The rotations form a Galois group of the reflection twist over the twist of the base. -/
+private theorem isGaloisGroup_kummerTwistRotationAction :
+    letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+    IsGaloisGroup (rootsOfUnity m M) B E := by
+  let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  have hfix := mem_range_algebraMap_iff_forall_smul_eq hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
+  refine ⟨⟨fun {ζ η} h ↦ ?_⟩, ⟨fun ζ f x ↦ ?_⟩, ⟨fun x hx ↦ (hfix x).2 hx⟩⟩
+  · exact kummerTwistRotation_injective hy hgen hm σ hσ hσσ δ hδ ha (AlgEquiv.ext fun x ↦ by
+      simpa [kummerTwistRotationAction_smul hy hgen hm σ hσ hσσ δ hδ e] using h (e.symm x))
+  · rw [Algebra.smul_def, Algebra.smul_def, smul_mul', (hfix _).1 ⟨f, rfl⟩ ζ]
+
+/-- **The Galois group of the reflection twist over the twist of the base** is the group of `m`-th
+roots of unity of `M`, acting by the rotations, if `a ≠ -1` and `M` contains a primitive `m`-th root
+of unity. Here `E` is a model of the reflection twist, viewed as an extension of a model `B` of the
+twist of the base through `TauCeti.kummerTwistBase`. -/
+noncomputable def kummerTwistRotationEquiv : rootsOfUnity m M ≃* (E ≃ₐ[B] E) :=
+  letI := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  haveI := isGaloisGroup_kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ b e hB ha hζ₀
+  IsGaloisGroup.mulEquivAlgEquiv _ _ _
+
+/-- A root of unity acts on the reflection twist as the rotation. -/
+@[simp]
+theorem kummerTwistRotationEquiv_apply (ζ : rootsOfUnity m M) (x : E) :
+    kummerTwistRotationEquiv hy hgen hm σ hσ hσσ δ hδ b e hB ha hζ₀ ζ x =
+      e.symm (kummerTwistRotation hy hgen hm σ hσ hσσ δ hδ ζ (e x)) := by
+  let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  have := isGaloisGroup_kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ b e hB ha hζ₀
+  rw [← kummerTwistRotationAction_smul]
+  exact IsGaloisGroup.mulEquivAlgEquiv_apply_apply _ _ _ ζ x
+
+include hδ hB hζ₀ in
+/-- **The reflection twist is Galois over the twist of the base.** If `a ≠ -1`, its Galois group is
+the group of rotations (`TauCeti.kummerTwistRotationEquiv`). -/
+theorem isGalois_of_algebraMap_eq_kummerTwistBase : IsGalois B E := by
+  let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  have hfix := mem_range_algebraMap_iff_forall_smul_eq hy hgen hm σ hσ hσσ δ hδ b e hB hζ₀
+  -- The extension is Galois over the fixed field of the finite group of rotations, which is `B`.
+  have := IsGalois.of_fixed_field E (rootsOfUnity m M)
+  let i : B →+* FixedPoints.subfield (rootsOfUnity m M) E :=
+    (algebraMap B E).codRestrict _ fun f ↦ (hfix _).1 ⟨f, rfl⟩
+  have hi : Function.Bijective i := ⟨i.injective, fun x ↦
+    ((hfix x).2 x.property).imp fun _ hf ↦ Subtype.ext hf⟩
+  exact .of_equiv_equiv (f := (RingEquiv.ofBijective i hi).symm) (g := .refl E) <|
+    RingHom.ext fun x ↦ congrArg Subtype.val ((RingEquiv.ofBijective i hi).apply_symm_apply x)
+
+include hδ hB ha hζ₀ in
+/-- **The reflection twist has degree `m` over the twist of the base.** -/
+theorem finrank_eq_of_algebraMap_eq_kummerTwistBase : finrank B E = m := by
+  let _ := kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ e
+  have := isGaloisGroup_kummerTwistRotationAction hy hgen hm σ hσ hσσ δ hδ b e hB ha hζ₀
+  rw [← IsGaloisGroup.card_eq_finrank (rootsOfUnity m M), hζ₀.card_rootsOfUnity]
+
+end Galois
 
 end TauCeti

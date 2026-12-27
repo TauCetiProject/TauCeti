@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Places that split completely in an extension of function fields
@@ -236,11 +237,10 @@ theorem IsSplitCompletely.restrict_eq_iff_existsUnique_smul_eq {P P' : Place k F
     (h : (P'.restrict k F).IsSplitCompletely (k' := k) (F' := F')) :
     P.restrict k F = P'.restrict k F ↔ ∃! σ : F' ≃ₐ[F] F', σ • P' = P := by
   have := h.1
-  rw [isSplitCompletely_iff_stabilizer_eq_bot] at h
+  rw [isSplitCompletely_iff_stabilizer_eq_bot, Subgroup.eq_bot_iff_forall] at h
   rw [eq_comm, restrict_eq_iff_exists_smul_eq]
-  refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, hσ, fun τ hτ ↦ ?_⟩, ExistsUnique.exists⟩
-  rw [← inv_mul_eq_one, ← Subgroup.mem_bot, ← h, MulAction.mem_stabilizer_iff, mul_smul, hσ, ← hτ,
-    inv_smul_smul]
+  exact ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, hσ, fun τ hτ ↦ (smul_left_inj_of_smul_eq_self_imp fun g hg ↦
+    h g (MulAction.mem_stabilizer_iff.2 hg)).1 (hτ.trans hσ.symm)⟩, ExistsUnique.exists⟩
 
 /-- **Complete splitting is equivalent to a trivial decomposition group** in a finite Galois
 extension (Stichtenoth, Definitions 3.1.13 and 3.8.1). -/
