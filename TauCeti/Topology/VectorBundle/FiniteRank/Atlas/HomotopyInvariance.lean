@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy invariance of pullbacks of variable-rank bundle atlases
@@ -312,9 +313,8 @@ back from `X`, up to isomorphism. -/
 theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [ContractibleSpace T]
     [R1Space (X × T)] [ParacompactSpace (X × T)] :
     (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).EssSurj := by
-  obtain ⟨t, ht⟩ := id_nullhomotopic T
-  -- The ends of the homotopy are `(x, y) ↦ (x, t)` and the identity, by definition.
-  exact essSurj_pullbackFunctor_of_homotopic_id (s := (ContinuousMap.id X).prodMk (.const X t))
-    ((ContinuousMap.Homotopic.refl .fst).prodMk (ht.symm.comp (.refl .snd)))
+  rw [← ContinuousMap.HomotopyEquiv.prodContractible_toFun]
+  exact essSurj_pullbackFunctor_of_homotopic_id
+    (ContinuousMap.HomotopyEquiv.prodContractible X T).left_inv
 
 end TauCeti.FiniteRankAtlas

@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preaddit
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
-import TauCeti.Topology.Homotopy.Contractible
 
 /-!
 # Clutching bundles over a product with a glued space
@@ -37,8 +36,8 @@ example is the sphere `T = S²`, glued from two discs along the circle.
   (`TauCeti.FiniteRankAtlas.essSurj_prodClutchingFunctor`). It can be clutched from an automorphism
   of the pullback of a single bundle `E` that is the identity over a chosen point `s₀ : S`
   (`TauCeti.FiniteRankAtlas.exists_sliceIso_eq_refl_and_nonempty_prodClutchingFunctor_obj_iso`).
-* If `A` and `B` are contractible, isomorphic clutched bundles have clutching isomorphisms that are
-  homotopic up to isomorphisms over `X`
+* If `m` and `g` are nullhomotopic, for instance if `A` and `B` are contractible, isomorphic
+  clutched bundles have clutching isomorphisms that are homotopic up to isomorphisms over `X`
   (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso`). For
   automorphisms normalized in this way, they are homotopic up to conjugation
   (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso`).
@@ -227,10 +226,11 @@ theorem nonempty_prodClutchingFunctor_obj_iso_iff {D : FiniteRankAtlas 𝕜 (X �
   exact Prod.forall
 
 variable (P Q) in
-/-- Two clutching data give isomorphic bundles exactly when isomorphisms `α` over `X × A` and `β`
-over `X × B` carry one clutching isomorphism to the other, as an equation of bundle maps over
-`X × S`. -/
-private theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq :
+/-- **Change of trivialization**, as an equation of bundle maps over `X × S`. Two clutching data
+give isomorphic bundles over `X × T` exactly when there are isomorphisms `α` over `X × A` and `β`
+over `X × B` of the pulled-back bundles whose pullbacks to `X × S` carry one clutching isomorphism
+to the other. See `nonempty_prodClutchingFunctor_obj_iso_obj_iff` for the statement on vectors. -/
+theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq :
     Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj P ≅ (prodClutchingFunctor 𝕜 sq hm).obj Q) ↔
       ∃ (α : P.fst.pullback (ContinuousMap.fst : C(X × A, X)) ≅ Q.fst.pullback ContinuousMap.fst)
         (β : P.snd.pullback (ContinuousMap.fst : C(X × B, X)) ≅ Q.snd.pullback ContinuousMap.fst),
@@ -318,22 +318,21 @@ theorem exists_sliceIso_eq_refl_and_nonempty_prodClutchingFunctor_obj_iso [Contr
   exact ⟨_, f, hf, ⟨((prodClutchingFunctor 𝕜 sq hm).mapIso e).symm ≪≫
     (prodClutchingFunctor 𝕜 sq hm).objObjPreimageIso D⟩⟩
 
-/-- **The homotopy class of the clutching isomorphism.** If `A` and `B` are contractible and two
-data give isomorphic bundles over `X × T`, then their clutching isomorphisms are homotopic through
-isomorphisms, up to isomorphisms `a` and `b` over `X` of the first and second bundles. -/
-theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [ContractibleSpace A]
-    [ContractibleSpace B]
+/-- **The homotopy class of the clutching isomorphism.** If the gluing maps `m` and `g` are
+nullhomotopic, for instance if `A` and `B` are contractible, and two data give isomorphic bundles
+over `X × T`, then their clutching isomorphisms are homotopic through isomorphisms, up to
+isomorphisms `a` and `b` over `X` of the first and second bundles. -/
+theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso
+    (hm' : m.Nullhomotopic) (hg : g.Nullhomotopic)
     (h : Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj P ≅ (prodClutchingFunctor 𝕜 sq hm).obj Q)) :
     ∃ (a : P.fst ≅ Q.fst) (b : P.snd ≅ Q.snd),
       P.iso.FiniteRankAtlasHomotopic ((pullbackFunctor 𝕜 .fst).mapIso a ≪≫ Q.iso ≪≫
         ((pullbackFunctor 𝕜 .fst).mapIso b).symm) := by
   obtain ⟨α, β, H⟩ := (nonempty_prodClutchingFunctor_obj_iso_obj_iff_exists_comp_eq P Q).1 h
-  have ⟨a₀⟩ : Nonempty A := inferInstance
-  have ⟨b₀⟩ : Nonempty B := inferInstance
-  have hα := finiteRankAtlasHomotopic_mapIso_prodMk α (ContinuousMap.fst : C(X × S, X))
-    (ContinuousMap.homotopic_of_contractibleSpace (m.comp .snd) (.const _ a₀))
-  have hβ := finiteRankAtlasHomotopic_mapIso_prodMk β (ContinuousMap.fst : C(X × S, X))
-    (ContinuousMap.homotopic_of_contractibleSpace (g.comp .snd) (.const _ b₀))
+  obtain ⟨a₀, ha⟩ := hm'.comp_left (.snd : C(X × S, S))
+  obtain ⟨b₀, hb⟩ := hg.comp_left (.snd : C(X × S, S))
+  have hα := finiteRankAtlasHomotopic_mapIso_prodMk α (ContinuousMap.fst : C(X × S, X)) ha
+  have hβ := finiteRankAtlasHomotopic_mapIso_prodMk β (ContinuousMap.fst : C(X × S, X)) hb
   refine ⟨sliceIso α a₀, sliceIso β b₀, ?_⟩
   have key := hα.hcomp ((Iso.FiniteRankAtlasHomotopic.refl Q.iso).hcomp hβ.symm₂)
   -- As in `nonempty_prodClutchingFunctor_obj_iso_obj_iff`, we regard the pullbacks of `α` and `β`
@@ -352,11 +351,12 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
   rw [mapIso_sliceIso, mapIso_sliceIso, hP]
   exact key
 
-/-- If `A` and `B` are contractible and two automorphisms `f` and `k`, normalized to be the identity
-over `X × {s₀}`, clutch isomorphic bundles over `X × T`, then `f` is homotopic through automorphisms
-to a conjugate of `k` by an isomorphism `E ≅ F` over `X`. -/
-theorem exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso [ContractibleSpace A]
-    [ContractibleSpace B] {E F : FiniteRankAtlas 𝕜 X}
+/-- If the gluing maps `m` and `g` are nullhomotopic, for instance if `A` and `B` are contractible,
+and two automorphisms `f` and `k`, normalized to be the identity over `X × {s₀}`, clutch isomorphic
+bundles over `X × T`, then `f` is homotopic through automorphisms to a conjugate of `k` by an
+isomorphism `E ≅ F` over `X`. -/
+theorem exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso
+    (hm' : m.Nullhomotopic) (hg : g.Nullhomotopic) {E F : FiniteRankAtlas 𝕜 X}
     {f : E.pullback (ContinuousMap.fst : C(X × S, X)) ≅ E.pullback ContinuousMap.fst}
     {k : F.pullback (ContinuousMap.fst : C(X × S, X)) ≅ F.pullback ContinuousMap.fst} {s₀ : S}
     (hf : sliceIso f s₀ = Iso.refl _) (hk : sliceIso k s₀ = Iso.refl _)
@@ -364,13 +364,15 @@ theorem exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso [Co
       (prodClutchingFunctor 𝕜 sq hm).obj ⟨F, F, k⟩)) :
     ∃ a : E ≅ F, f.FiniteRankAtlasHomotopic ((pullbackFunctor 𝕜 .fst).mapIso a ≪≫ k ≪≫
       ((pullbackFunctor 𝕜 .fst).mapIso a).symm) := by
-  obtain ⟨a, b, hab⟩ := exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso h
+  obtain ⟨a, b, hab⟩ := exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso hm' hg h
   exact ⟨a, finiteRankAtlasHomotopic_conj_of_sliceIso_eq_refl hf hk hab⟩
 
 /-- The bundle clutched from the identity of the pullback of `E` is the pullback of `E`. -/
 theorem nonempty_prodClutchingFunctor_obj_refl_iso (E : FiniteRankAtlas 𝕜 X) :
     Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨E, E, Iso.refl _⟩ ≅
       E.pullback (ContinuousMap.fst : C(X × T, X))) := by
+  -- The pullbacks of `E.pullback fst` along `id × i` and `id × j` are literally the pullbacks of
+  -- `E` along `fst` (`pullback_comp`), so both isomorphisms are identities.
   refine nonempty_prodClutchingFunctor_obj_iso_iff.2 ⟨.refl _, .refl _, fun x s v ↦ ?_⟩
   refine pullback_totalSpace_ext E .fst (ConcreteCategory.congr_hom sq.w (x, s)) ?_
   simp only [Iso.refl_hom, fiberMap_id]
@@ -396,6 +398,9 @@ theorem nonempty_prodClutchingFunctor_obj_pullback_iso (h : C(X', X))
         ((prodClutchingFunctor 𝕜 sq hm).obj P).pullback (h.prodMap (.id T))) := by
   obtain ⟨α, β, H⟩ := nonempty_prodClutchingFunctor_obj_iso_iff (sq := sq) (hm := hm) (P := P)
     |>.1 ⟨.refl _⟩
+  -- By definition `fst ∘ (h × id) = h ∘ fst` and `(h × id) ∘ (id × i) = (id × i) ∘ (h × id)`, and
+  -- the same for `j`. So by `pullback_comp` the two ways of pulling back are literally equal, here
+  -- for `α` and `β` and in the statement for `P.iso`.
   refine nonempty_prodClutchingFunctor_obj_iso_iff.2
     ⟨(pullbackFunctor 𝕜 (h.prodMap (.id A))).mapIso α,
       (pullbackFunctor 𝕜 (h.prodMap (.id B))).mapIso β, fun x s v ↦ ?_⟩

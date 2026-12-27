@@ -33,6 +33,8 @@ The sphere functor is an abbreviation of `TauCeti.FiniteRankAtlas.prodClutchingF
 results on that functor apply to it. Among them are the description of the gluing on vectors, the
 clutching of the identity, and the homotopy class of the clutching automorphism
 (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso`).
+The last uses that the boundary circles are nullhomotopic in the discs
+(`TauCeti.nullhomotopic_circleToClosedBall`).
 
 ## References
 

@@ -101,8 +101,8 @@ theorem discZero_eq_discInfty_iff {z w : closedBall (0 : ℂ) 1} :
       rw [hzw, norm_inv]
       exact (one_le_inv₀ (norm_pos_iff.2 hw)).2 (mem_closedBall_zero_iff.1 w.property)
     obtain ⟨ζ, hζ⟩ : ∃ ζ : Circle, (ζ : ℂ) = z :=
-      ⟨Circle.homeomorphSphere.symm ⟨z, mem_sphere_zero_iff_norm.2 hz'⟩, by
-        rw [← Circle.coe_homeomorphSphere_apply, Homeomorph.apply_symm_apply]⟩
+      ⟨Circle.homeomorphSphere.symm ⟨z, mem_sphere_zero_iff_norm.2 hz'⟩,
+        Circle.coe_homeomorphSphere_symm_apply _⟩
     exact ⟨ζ, Subtype.ext (by simp [hζ]), Subtype.ext (by simp [hζ, hzw])⟩
   · rintro ⟨ζ, rfl, rfl⟩
     simp
