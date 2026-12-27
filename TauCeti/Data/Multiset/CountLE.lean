@@ -12,6 +12,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Order
+import Mathlib.Data.Finset.Preimage
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Range
@@ -249,18 +250,17 @@ theorem add_eq_replicate_one_add_map_add_one_iff {D H : Multiset ℕ} (hD : 0 �
       rw [hshift]
       split_ifs <;> omega
 
-/-- To compare the nonnegative multiplicities of two integer multisets, one may assume
-they already agree at every larger index. Finite support supplies the base case. -/
-theorem count_eq_of_step {u v : Multiset ℤ}
-    (step : ∀ k : ℕ, (∀ m : ℕ, k < m → u.count (m : ℤ) = v.count (m : ℤ)) →
-      u.count (k : ℤ) = v.count (k : ℤ)) (k : ℕ) :
-    u.count (k : ℤ) = v.count (k : ℤ) := by
+/-- To compare multiplicities along an embedding of the natural numbers, one may assume
+agreement at every larger index. Finite support supplies the base case. -/
+theorem count_eq_of_step {α : Type*} [DecidableEq α] {u v : Multiset α} (e : ℕ ↪ α)
+    (step : ∀ k, (∀ m, k < m → u.count (e m) = v.count (e m)) →
+      u.count (e k) = v.count (e k)) (k : ℕ) :
+    u.count (e k) = v.count (e k) := by
   refine Nat.strong_decreasing_induction ?_ step k
-  obtain ⟨M, hM⟩ := (u + v).toFinset.exists_le
-  refine ⟨M.toNat, fun m hm => ?_⟩
-  have h : (m : ℤ) ∉ u + v := fun h => by
-    have := hM _ (mem_toFinset.mpr h)
-    omega
+  obtain ⟨M, hM⟩ := ((u + v).toFinset.preimage e e.injective.injOn).exists_le
+  refine ⟨M, fun m hm => ?_⟩
+  have h : e m ∉ u + v := fun h =>
+    hm.not_ge (hM m (Finset.mem_preimage.mpr (mem_toFinset.mpr h)))
   rw [mem_add, not_or] at h
   rw [count_eq_zero_of_notMem h.1, count_eq_zero_of_notMem h.2]
 
