@@ -266,6 +266,13 @@ theorem quantizeUniformCLM_apply (a : Symbol n V W m) (ha : a.IsUniform)
     quantizeUniformCLM a ha u x = quantizeSchwartzValue a.coefficient u x :=
   (rfl)
 
+/-- If `W` is not complete, every quantization vanishes, because the defining integrals do. -/
+theorem quantizeUniformCLM_of_not_completeSpace (hW : ¬CompleteSpace W) {a : Symbol n V W m}
+    (ha : a.IsUniform) : quantizeUniformCLM a ha = 0 := by
+  ext u x
+  rw [quantizeUniformCLM_apply, quantizeSchwartzValue_of_not_completeSpace hW]
+  simp
+
 /-- The quantization is additive in the symbol. -/
 theorem quantizeUniformCLM_add {a b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) :
     quantizeUniformCLM (a + b) (ha.add hb) = quantizeUniformCLM a ha + quantizeUniformCLM b hb := by

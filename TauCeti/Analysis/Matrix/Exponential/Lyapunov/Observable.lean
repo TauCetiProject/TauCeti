@@ -9,7 +9,13 @@ public import TauCeti.LinearAlgebra.Matrix.Control.ObservableLyapunov
 import TauCeti.Analysis.Matrix.Exponential.ReachabilityGramian
 
 /-!
-# Lyapunov stability with an observable output
+# Positive definite Gramians and Lyapunov stability
+
+For a real Hurwitz matrix, a solution of the observability Lyapunov equation is positive
+definite exactly when the system is observable. Dually, a solution of the controllability
+equation is positive definite exactly when the system is controllable. Neither equation
+requires a separate symmetry hypothesis. The first criterion uses
+`Matrix.posDef_reachabilityGramian_iff` on the complexified transpose system.
 
 For a real observable pair `(A, C)`, the matrix `A` is Hurwitz if and only if
 `Aᵀ P + P A = -(Cᵀ C)` admits a positive definite solution `P`, even when `Cᵀ C` is singular
@@ -20,6 +26,8 @@ To conclude stability it suffices to have a positive semidefinite `P` with
 
 ## References
 
+* P. Benner, S. Gugercin, K. Willcox, *A survey of projection-based model reduction methods for
+  parametric dynamical systems*, SIAM Review 57 (2015), 483–531: (3.10)–(3.11) and (3.15).
 * E. D. Sontag, *Mathematical Control Theory*, 2nd ed., Exercise 5.7.9, p. 227.
 -/
 
@@ -31,6 +39,28 @@ namespace Matrix
 
 variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
 
+/-- For a Hurwitz matrix `A`, the solution of the observability Lyapunov equation is positive
+definite if and only if `(A, C)` is observable. -/
+theorem IsHurwitz.posDef_iff_isObservable_of_lyapunov {A Q : Matrix n n ℝ} {C : Matrix p n ℝ}
+    (hA : A.IsHurwitz) (hQ : Aᵀ * Q + Q * A = -(Cᵀ * C)) :
+    Q.PosDef ↔ IsObservable A C := by
+  rw [(TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ _).mp hQ,
+    ← TauCeti.Matrix.posDef_map_ofReal_iff, ← lyapunovIntegral_map_ofReal_transpose,
+    map_ofReal_mul]
+  rw [← TauCeti.Matrix.isObservable_map_ofReal_iff, isObservable_iff_isControllable_transpose]
+  simpa only [reachabilityGramian_def, conjTranspose_map_ofReal_transpose, ← transpose_map] using
+    posDef_reachabilityGramian_iff hA.re_neg_transpose_map_ofReal (Cᵀ.map ((↑) : ℝ → ℂ))
+
+/-- For a Hurwitz matrix `A`, the solution of the controllability Lyapunov equation is positive
+definite if and only if `(A, B)` is controllable. -/
+theorem IsHurwitz.posDef_iff_isControllable_of_lyapunov {A P : Matrix n n ℝ} {B : Matrix n p ℝ}
+    (hA : A.IsHurwitz) (hP : A * P + P * Aᵀ = -(B * Bᵀ)) :
+    P.PosDef ↔ IsControllable A B := by
+  have ht := (isHurwitz_transpose A).mpr hA
+  have he : Aᵀᵀ * P + P * Aᵀ = -(Bᵀᵀ * Bᵀ) := by simpa only [transpose_transpose] using hP
+  rw [ht.posDef_iff_isObservable_of_lyapunov he, isObservable_iff_isControllable_transpose,
+    transpose_transpose, transpose_transpose]
+
 /-- **Lyapunov criterion with an observable output.** For an observable pair `(A, C)`, the
 real matrix `A` is Hurwitz exactly when the equation `Aᵀ P + P A = -(Cᵀ C)` has a positive
 definite solution `P`. The forcing weight `Cᵀ C` may be singular. -/
@@ -39,15 +69,8 @@ theorem IsObservable.isHurwitz_iff_exists_posDef_lyapunov {A : Matrix n n ℝ} {
     A.IsHurwitz ↔ ∃ P : Matrix n n ℝ, P.PosDef ∧ Aᵀ * P + P * A = -(Cᵀ * C) := by
   constructor
   · intro hA
-    refine ⟨_, ?_, (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ _).mpr rfl⟩
-    rw [← TauCeti.Matrix.posDef_map_ofReal_iff, ← lyapunovIntegral_map_ofReal_transpose,
-      map_ofReal_mul]
-    have ho := TauCeti.Matrix.isObservable_map_ofReal_iff.mpr hC
-    have hc := (isObservable_iff_isControllable_transpose _ _).mp ho
-    simp only [← transpose_map] at hc
-    have h := (posDef_reachabilityGramian_iff hA.re_neg_transpose_map_ofReal
-      (Cᵀ.map ((↑) : ℝ → ℂ))).mpr hc
-    simpa only [reachabilityGramian_def, conjTranspose_map_ofReal_transpose] using h
+    have he := (TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA _ (Cᵀ * C)).mpr rfl
+    exact ⟨_, (hA.posDef_iff_isObservable_of_lyapunov he).mpr hC, he⟩
   · rintro ⟨P, hP, he⟩
     apply hC.isHurwitz_of_lyapunov hP.posSemidef
     rw [he, neg_add_cancel, neg_zero]

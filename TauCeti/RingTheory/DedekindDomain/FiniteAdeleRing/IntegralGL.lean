@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Topology.Algebra.Algebra.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -421,6 +422,55 @@ theorem ofLocalIntegralGL_mem_range_integralGL
     (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K)) :
     ofLocalIntegralGL K ι k ∈ (integralGL K ι).range :=
   ⟨_, rfl⟩
+
+section LocalSubgroups
+
+variable (U V : ∀ v : HeightOneSpectrum R, Subgroup (GL ι (v.adicCompletionIntegers K)))
+
+/-- An integral matrix belongs to the product of the local subgroups exactly when
+its integral projections belong to those subgroups. -/
+theorem integralGL_mem_iInf_iff {g : GL ι (integralAdeles R K)} :
+    integralGL K ι g ∈ (⨅ v, ((U v).map
+      (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+        (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K))) ↔
+      ∀ v, GeneralLinearGroup.map (integralProj K v) g ∈ U v := by
+  rw [← map_integralGL_eq_iInf (H := ⨅ v, (U v).comap (GeneralLinearGroup.map (integralProj K v)))
+    (by simp only [Subgroup.mem_iInf, Subgroup.mem_comap, implies_true]),
+    Subgroup.mem_map_iff_mem (integralGL_injective K ι)]
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+
+/-- Inclusion of products of integral local subgroups is detected on each factor. -/
+theorem iInf_comap_map_le_iff :
+    (⨅ v, ((U v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+      (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K))) ≤
+    (⨅ v, ((V v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+      (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K))) ↔ ∀ v, U v ≤ V v := by
+  rw [le_iInf_iff]
+  refine forall_congr' fun v ↦ ?_
+  rw [← Subgroup.map_le_iff_le_comap, map_proj_iInf,
+    Subgroup.map_le_map_iff_of_injective (GeneralLinearGroup.map_injective Subtype.val_injective)]
+
+/-- Assembling a product of integral local subgroups gives exactly the adelic matrices
+whose components belong to the images of those subgroups. -/
+theorem map_pi_ofLocalIntegralGL :
+    (Subgroup.pi Set.univ U).map (ofLocalIntegralGL K ι) =
+      ⨅ v, ((U v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype)).comap
+        (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) := by
+  ext g
+  rw [Subgroup.mem_map]
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+  constructor
+  · rintro ⟨k, hk, rfl⟩ v
+    rw [map_proj_ofLocalIntegralGL]
+    exact Subgroup.mem_map_of_mem _ ((Subgroup.mem_pi _).mp hk v (Set.mem_univ v))
+  · intro h
+    simp only [Subgroup.mem_map] at h
+    choose k hk he using h
+    refine ⟨k, (Subgroup.mem_pi _).mpr fun v _ ↦ hk v, generalLinearGroup_ext fun v ↦ ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom,
+      map_proj_ofLocalIntegralGL, he v]
+
+end LocalSubgroups
 
 /-- If every entry of `g ∈ GL_n(𝔸_f)` is integral at a finite place `v`, then the determinant of
 any saturating matrix `u` of `g` is a local unit at `v`. -/
