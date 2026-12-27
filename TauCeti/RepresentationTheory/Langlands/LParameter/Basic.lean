@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # L-parameters with relatively discrete coefficients
@@ -52,9 +51,10 @@ that the two definitions agree.
   lift.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
-* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian adic ring,
-  `H` is of finite type and `η` has open kernel, every L-parameter of a group with a compact open
-  subgroup of invertible pro-order is locally constant.
+* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian ring
+  with the `I`-adic topology for an ideal `I` in the Jacobson radical, `H` is of finite type and `η`
+  has open kernel, every L-parameter of a group with a compact open subgroup of invertible pro-order
+  is locally constant.
 
 ## References
 
@@ -389,9 +389,7 @@ theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsNoetherianRing R]
   have hopen : IsOpen ((φ.toCrossedCocycle.wildCutoff P : Subgroup Γ) : Set Γ) := by
     rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left, Subgroup.coe_map]
     exact hPo.isOpenMap_subtypeVal _ hcut
-  exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
-    (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun γ ↦
-      CrossedCocycle.apply_mul_of_mem (c := φ.toCrossedCocycle)
-        (fun _ ↦ CrossedCocycle.apply_eq_one_of_mem_wildCutoff) γ hp) hopen
+  exact CrossedCocycle.isLocallyConstant_of_isOpen (c := φ.toCrossedCocycle) hopen
+    fun _ ↦ CrossedCocycle.apply_eq_one_of_mem_wildCutoff
 
 end TauCeti

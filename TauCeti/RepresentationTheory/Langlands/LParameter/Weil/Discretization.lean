@@ -113,9 +113,6 @@ private theorem exists_forall_apply_eq_of_normal {n : ℕ}
     (hNη : N ≤ (η : WeilGroup K →* Q).ker)
     (hNc : ∀ w, toWeil Δ (ofWild Δ w) ∈ N → c (ofWild Δ w) = 1) :
     ∃ ψ : LParameter ρ η A, ∀ x, ψ (toWeil Δ x) = c x := by
-  have hdense : DenseRange (toWeil Δ) :=
-    denseRange_toWeil ha (coe_toTame Δ a ▸ (toTame Δ a).property) hτ <|
-      hΔ.ge (Subgroup.subset_closure (Set.mem_insert _ _))
   -- On the kernel `L` of the action, the cocycle is a homomorphism `g`.
   let α := (pointsAction ρ A).comp ((η : WeilGroup K →* Q).comp (toWeil Δ))
   have hαρ (x) (h : ρ (η (toWeil Δ x)) = 1) : α x = 1 := by
@@ -127,8 +124,8 @@ private theorem exists_forall_apply_eq_of_normal {n : ℕ}
     rw [Subgroup.coe_mul, c.apply_mul, MonoidHom.mem_ker.1 x.property, MulAut.one_apply]
   have hg {x} (hx : x ∈ α.ker) : g ⟨x, hx⟩ = c x := by simp [g]
   have hclass {x y : α.ker} (hx : toWeil Δ x ∈ N) (hy : toWeil Δ y ∈ N)
-      (h : toTame Δ x = toTame Δ y) : g x = g y :=
-    apply_eq_apply_of_toTame_eq (D := N.comap (toWeil Δ)) hNc hx hy h
+      (h : toTame Δ x = toTame Δ y) : g x = g y := by
+    simpa [g] using apply_eq_apply_of_toTame_eq (D := N.comap (toWeil Δ)) hNc hx hy h
   -- The power `a ^ s` acts trivially, and `b ^ r` lies in `N`.
   let s := orderOf (ρ (η (toWeil Δ a)))
   have hs : s ≠ 0 := hηa.orderOf_pos.ne'
@@ -140,23 +137,26 @@ private theorem exists_forall_apply_eq_of_normal {n : ℕ}
   obtain ⟨N₁, -, hN₁o, -, hN₁⟩ := exists_normal_isOpen_le_ker_weilDegree
     (Filter.inter_mem (hNo.mem_nhds (one_mem N))
       (((isOpenEmbedding_inertiaToWeil K).isOpenMap _ hV).mem_nhds ⟨1, h1V, _root_.map_one _⟩))
-  refine exists_forall_apply_eq_of_tame hf hdense hN₁o (fun x hx ↦ hNη (hN₁ hx).1) c
+  refine exists_forall_apply_eq_of_tame hf (denseRange_toWeil_of_eq_closure ha hτ hΔ) hN₁o
+    (fun x hx ↦ hNη (hN₁ hx).1) c
     (q := Nat.card 𝓀[K] ^ s) (F := g F) (T := g T) ?_ (Nat.one_lt_pow hs Finite.one_lt_card) ?_ ?_
     fun m hm ↦ eventually_exists_apply_eq_pow ha hτ hΔ hN₁o (fun x hx ↦ hα (hN₁ hx).1)
       (fun w hw ↦ hNc w (hN₁ hw).1) hm
   · rw [Nat.cast_pow]
     exact (FiniteField.isUnit_natCast_natCard_iff.2 hp).pow s
   · rw [← map_mul, ← map_inv, ← map_mul, ← map_pow]
-    refine hclass ?_ ?_ (toTame_pow_mul_mul_inv ha ?_ s)
+    have hI : weilToAbsolute K (toWeil Δ (b ^ r)) ∈ inertiaSubgroup K := by
+      rw [map_pow, hb, map_pow, weilToAbsolute_inertiaToWeil]
+      exact pow_mem τ.property _
+    refine hclass ?_ ?_ (by simpa [F, T] using toTame_pow_mul_mul_inv ha hI s)
     · simpa [F, T] using hNn.conj_mem _ hrN (toWeil Δ (a ^ s))
     · simpa [T] using pow_mem hrN _
-    · rw [map_pow, hb, map_pow, weilToAbsolute_inertiaToWeil]
-      exact pow_mem τ.property _
   · intro x hx
     obtain ⟨i, k, h⟩ := hVx x (hN₁ hx).2
     refine ⟨i, k, ?_⟩
     have hconj : g ⟨x, hα (hN₁ hx).1⟩ = g ((F ^ i)⁻¹ * T ^ k * F ^ i) := hclass (hN₁ hx).1
-      (by simpa [F, T] using hNn.conj_mem _ (zpow_mem hrN k) (toWeil Δ ((a ^ s) ^ i))⁻¹) h
+      (by simpa [F, T] using hNn.conj_mem _ (zpow_mem hrN k) (toWeil Δ ((a ^ s) ^ i))⁻¹)
+      (by simpa [F, T] using h)
     rw [← hg (hα (hN₁ hx).1), hconj]
     simp only [map_mul, map_inv, map_pow, map_zpow]
 
@@ -179,15 +179,13 @@ theorem exists_forall_apply_toWeil_eq {n : ℕ}
     (hc : ∀ᶠ w in 𝓝 (1 : wildInertiaSubgroup K), c (ofWild Δ w) = 1) :
     ∃ ψ : LParameter ρ η A, ∀ x, ψ (toWeil Δ x) = c x := by
   -- Lifts `a` and `b` of `φ` and `τ` to `W_K⁰`.
-  have hφΔ : weilToTameQuotient K φ ∈ Δ := by
-    rw [weilToTameQuotient_apply, hΔ]
+  obtain ⟨a, rfl⟩ : φ ∈ (toWeil Δ).range := by
+    rw [range_toWeil, Subgroup.mem_comap, weilToTameQuotient_apply, hΔ]
     exact Subgroup.subset_closure (by simp)
-  have hτΔ : weilToTameQuotient K (inertiaToWeil K τ) ∈ Δ := by
-    rw [weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil, hΔ]
+  obtain ⟨b, hb⟩ : inertiaToWeil K τ ∈ (toWeil Δ).range := by
+    rw [range_toWeil, Subgroup.mem_comap, weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil,
+      hΔ]
     exact Subgroup.subset_closure (by simp)
-  obtain ⟨a, rfl⟩ : ∃ a, toWeil Δ a = φ := ⟨(equivComap Δ).symm ⟨φ, hφΔ⟩, by simp⟩
-  obtain ⟨b, hb⟩ : ∃ b, toWeil Δ b = inertiaToWeil K τ :=
-    ⟨(equivComap Δ).symm ⟨inertiaToWeil K τ, hτΔ⟩, by simp⟩
   -- Near `1`, the homomorphism `η` is trivial, and `c` is trivial on wild elements.
   have hU : ∀ᶠ x in 𝓝 (1 : WeilGroup K), η x = 1 ∧
       ∀ w, wildInertiaToWeil K w = x → c (ofWild Δ w) = 1 := by
@@ -217,9 +215,7 @@ include hf hp hη hφ hηφ hτ hΔ
 theorem comap_continuousToWeil_bijective :
     Function.Bijective fun ψ : LParameter ρ η A ↦ ψ.comap (continuousToWeil Δ) := by
   constructor
-  · have hdense : DenseRange (toWeil Δ) := denseRange_toWeil hφ
-      (by rw [weilToTameQuotient_apply, hΔ]; exact Subgroup.subset_closure (by simp)) hτ
-      (by rw [hΔ]; exact Subgroup.subset_closure (by simp))
+  · have hdense := denseRange_toWeil_of_eq_closure hφ hτ hΔ
     exact fun ψ ψ' h ↦ eq_of_denseRange hdense fun x ↦ by simpa using congr($h x)
   · intro ψ
     have : Algebra.FiniteType R H := .of_surjective
@@ -227,14 +223,18 @@ theorem comap_continuousToWeil_bijective :
     have hη' : IsOpen ((η.comp (continuousToWeil Δ) : WeilDiscretization Δ →* Q).ker :
         Set (WeilDiscretization Δ)) :=
       hη.preimage (continuousToWeil Δ).continuous
-    -- The actions in the types of `ψ.toCrossedCocycle` and of the cocycle in the extension theorem
-    -- agree by definition, because `continuousToWeil Δ` is `toWeil Δ` with a proof of continuity.
-    obtain ⟨ψ', h⟩ := exists_forall_apply_toWeil_eq hf hp hη hφ hηφ hτ hΔ ψ.toCrossedCocycle
-      (isLocallyConstant_iff_eventually_ofWild (c := ψ.toCrossedCocycle).1
-        (isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη' ψ))
+    -- The identity map replaces `η.comp (continuousToWeil Δ)` by `η.comp (toWeil Δ)` in the action.
+    obtain ⟨c, hc⟩ : ∃ c : CrossedCocycle
+        ((pointsAction ρ A).comp ((η : WeilGroup K →* Q).comp (toWeil Δ))),
+        ∀ x, c x = ψ.toCrossedCocycle x :=
+      ⟨ψ.toCrossedCocycle.map (.id _) fun x y ↦ by simp, fun x ↦ by
+        rw [CrossedCocycle.map_apply, MonoidHom.id_apply]⟩
+    have hψ := isLocallyConstant_iff_eventually_ofWild (c := ψ.toCrossedCocycle).1
+      (isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη' ψ)
+    obtain ⟨ψ', h⟩ := exists_forall_apply_toWeil_eq hf hp hη hφ hηφ hτ hΔ c
+      (hψ.mono fun w hw ↦ (hc _).trans hw)
     refine ⟨ψ', ext fun x ↦ ?_⟩
-    rw [comap_apply, continuousToWeil_apply]
-    exact (h x).trans (ψ.toCrossedCocycle_apply x)
+    rw [comap_apply, continuousToWeil_apply, h, hc, toCrossedCocycle_apply]
 
 /-- **L-parameters of `W_K` are L-parameters of `W_K⁰`.** The bijection is restriction, so it
 commutes with change of coefficients (`TauCeti.LParameter.comap_map`) and with gauge

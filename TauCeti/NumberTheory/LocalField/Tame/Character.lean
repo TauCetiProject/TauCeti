@@ -78,6 +78,8 @@ automorphisms fixing all the `π^{1/m}` over `K^{ur}`. So it identifies the tame
   character are surjective at each level, and the tame character is surjective.
 * `TauCeti.exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter`: some element of inertia has a
   tame character with a primitive component at every level.
+* `TauCeti.isPrimitiveRoot_proj_inertiaTameCharacter`: this holds for every element of inertia whose
+  tame character is a topological generator.
 * `TauCeti.inertiaTameCharacter_eq_one_iff`, `TauCeti.ker_inertiaTameCharacter`: the kernel of the
   tame character is the wild inertia subgroup.
 * `TauCeti.inertiaTameCharacter_conj`: the tame character is `G_K`-equivariant.
@@ -535,6 +537,18 @@ theorem exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter :
     (inertiaTameCharacter K).continuous (proj_inertiaTameCharacter_surjective K) fun m ↦ by
       have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
       exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
+
+/-- If the tame character of an element `τ` of the inertia subgroup topologically generates
+`ℤ̂^{(p')}(1)`, then its level-`m` component is a primitive `m`-th root of unity for every `m` prime
+to the residue characteristic. -/
+theorem isPrimitiveRoot_proj_inertiaTameCharacter {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])}) :
+    IsPrimitiveRoot
+      (PrimeToPTateModule.proj m (inertiaTameCharacter K τ) : (AlgebraicClosure K)ˣ) m :=
+  PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top (fun m ↦ by
+    have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
+    exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m) hτ m
 
 /-! ### The kernel is wild inertia -/
 

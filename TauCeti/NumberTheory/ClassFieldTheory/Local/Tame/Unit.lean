@@ -136,10 +136,7 @@ theorem exists_zpowers_residue_eq_top_and_geometricArtinMap_eq {τ : inertiaSubg
     simpa using isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one F one_ne_zero)
   set m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[F])} :=
     ⟨_, NeZero.ne _, ((CharP.prime_ringChar 𝓀[F]).coprime_iff_not_dvd.mpr hp).symm⟩
-  have hprim := PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
-    (fun m ↦ by
-      have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar F m.property.2
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot _ _) hgen m
+  have hprim := isPrimitiveRoot_proj_inertiaTameCharacter hgen m
   rw [← IsPrimitiveRoot.coe_units_iff] at hprim
   rw [coe_proj_inertiaTameCharacter_apply τ.property hπ m hα] at hprim
   rw [← algebraMap_teichmuller_eq_div F hp hx0 hxτ.symm hπ hα] at hprim

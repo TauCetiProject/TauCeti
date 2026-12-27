@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Inflation and descent of crossed cocycles
@@ -69,6 +71,9 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
   whose inflation is the given cocycle.
 * `TauCeti.CrossedCocycle.inflate_smul` and `TauCeti.CrossedCocycle.descend_smul`: inflation and
   descent commute with gauge.
+* `TauCeti.CrossedCocycle.isLocallyConstant_iff_eventually_eq_one` and
+  `TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen`: a crossed cocycle is locally constant
+  exactly when it is trivial near `1`, for instance on an open subgroup.
 * `TauCeti.CrossedCocycle.inflateOfLE_injective`: inflation from `Γ ⧸ P` to `Γ ⧸ P'` is
   injective; it is compatible with identity (`TauCeti.CrossedCocycle.inflateOfLE_self`) and
   composition (`TauCeti.CrossedCocycle.inflateOfLE_inflateOfLE`).
@@ -364,6 +369,28 @@ theorem range_inflate :
 end GaugeClass
 
 /-! ### Continuity -/
+
+section LocallyConstant
+
+variable [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
+
+/-- A crossed cocycle is locally constant exactly when it is trivial near `1`. There is no condition
+on the action. -/
+theorem isLocallyConstant_iff_eventually_eq_one {c : CrossedCocycle α} :
+    IsLocallyConstant c ↔ ∀ᶠ γ in nhds (1 : Γ), c γ = 1 := by
+  refine ⟨fun hc ↦ by simpa using hc.eventually_eq 1, fun hc ↦ ?_⟩
+  have hker : IsOpen (c.ker : Set Γ) :=
+    c.ker.isOpen_of_mem_nhds (g := 1) (hc.mono fun _ ↦ mem_ker.2)
+  exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
+    (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun γ ↦
+      apply_mul_of_mem (fun _ ↦ mem_ker.1) γ hp) hker
+
+/-- A crossed cocycle that is trivial on an open subgroup is locally constant. -/
+theorem isLocallyConstant_of_isOpen {U : Subgroup Γ} (hU : IsOpen (U : Set Γ))
+    {c : CrossedCocycle α} (hc : ∀ u ∈ U, c u = 1) : IsLocallyConstant c :=
+  isLocallyConstant_iff_eventually_eq_one.2 (Filter.mem_of_superset (hU.mem_nhds U.one_mem) hc)
+
+end LocallyConstant
 
 section Topology
 

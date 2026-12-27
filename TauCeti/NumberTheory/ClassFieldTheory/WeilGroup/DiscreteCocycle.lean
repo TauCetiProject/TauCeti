@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.LocalField.Tame.Discrete.Inertia
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Cocycles on the discretized Weil group that extend to the Weil group
@@ -75,17 +74,8 @@ condition on the action. -/
 theorem isLocallyConstant_iff_eventually_ofWild {α : WeilDiscretization Δ →* MulAut H}
     {c : CrossedCocycle α} :
     IsLocallyConstant c ↔ ∀ᶠ w in 𝓝 (1 : wildInertiaSubgroup K), c (ofWild Δ w) = 1 := by
-  have hemb := isOpenEmbedding_ofWild Δ
-  refine ⟨fun hc ↦ hemb.continuous.continuousAt.eventually (p := fun x ↦ c x = 1) ?_, fun hc ↦ ?_⟩
-  · rw [map_one]
-    simpa using hc.eventually_eq 1
-  · have hker : IsOpen (c.ker : Set (WeilDiscretization Δ)) :=
-      Subgroup.isOpen_of_mem_nhds _ (g := 1) <| by
-        rw [← map_one (ofWild Δ), ← hemb.map_nhds_eq]
-        exact hc.mono fun _ ↦ CrossedCocycle.mem_ker.2
-    exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
-      (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun x ↦
-        CrossedCocycle.apply_mul_of_mem (fun _ ↦ CrossedCocycle.mem_ker.1) x hp) hker
+  rw [CrossedCocycle.isLocallyConstant_iff_eventually_eq_one, ← map_one (ofWild Δ),
+    ← (isOpenEmbedding_ofWild Δ).map_nhds_eq, Filter.eventually_map]
 
 /-- **Elements of `W_K⁰` near `1`.** Let `M` be an open subgroup of inertia and let `N ≠ 0`.
 Each element of `W_K⁰` that is close enough to `1` in inertia is a product `w * y ^ N`, where `w` is
@@ -152,11 +142,12 @@ theorem exists_isOpen_forall_exists_eq_ofWild_mul_pow {φ : WeilGroup K}
   rw [map_mul, map_pow, toWeil_ofWild, hincl, hy, ← hgx, ← map_pow, ← map_mul,
     inv_mul_cancel_right]
 
-/-- Let the crossed cocycle `c` be trivial on the wild elements of a subgroup `D` of `W_K⁰`. Then the
-value of `c` at an element of `D` depends only on its tame class. -/
+/-- Let the crossed cocycle `c` be trivial on the wild elements of a subgroup `D` of `W_K⁰`. Then
+the value of `c` at an element of `D` depends only on its tame class. -/
 theorem apply_eq_apply_of_toTame_eq {α : WeilDiscretization Δ →* MulAut H} {c : CrossedCocycle α}
     {D : Subgroup (WeilDiscretization Δ)} (hc : ∀ w, ofWild Δ w ∈ D → c (ofWild Δ w) = 1)
-    {x y : WeilDiscretization Δ} (hx : x ∈ D) (hy : y ∈ D) (h : toTame Δ x = toTame Δ y) : c x = c y := by
+    {x y : WeilDiscretization Δ} (hx : x ∈ D) (hy : y ∈ D) (h : toTame Δ x = toTame Δ y) :
+    c x = c y := by
   obtain ⟨w, rfl⟩ := toTame_eq_iff_exists_eq_mul_ofWild.1 h
   rw [c.apply_mul, hc w ((D.mul_mem_cancel_left hy).1 hx), map_one, mul_one]
 
@@ -288,11 +279,7 @@ theorem exists_isLocallyConstant_comap_toWeil_eq_iff {φ : WeilGroup K}
     obtain ⟨y, hy, hxy⟩ := hVx hx
     rw [hxy]
     simpa [f] using congrArg Subtype.val (pow_card_eq_one' (x := f.rangeRestrict ⟨y, hy⟩))
-  have hdense : DenseRange (toWeil Δ) := denseRange_toWeil hφ
-    (by
-      rw [weilToTameQuotient_apply, hΔ]
-      exact Subgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_singleton _))) hτ
-    (by rw [hΔ]; exact Subgroup.subset_closure (Set.mem_insert _ _))
+  have hdense := denseRange_toWeil_of_eq_closure hφ hτ hΔ
   exact CrossedCocycle.exists_isLocallyConstant_comap_eq_of_denseRange hdense hβ c
     hV hkill
 

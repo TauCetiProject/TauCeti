@@ -7,7 +7,6 @@ module
 
 import TauCeti.Algebra.Group.Semiconj
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
 
 /-!
@@ -151,10 +150,7 @@ private theorem mem_closure_of_pow_mem_closure_of_coprime (hσ : IsArithFrobeniu
   have hzn : z ^ n = inertiaTameCharacter K τ ^ k := tameInertiaHom_injective K <| by
     rw [map_pow, map_zpow, hz, tameInertiaHom_inertiaTameCharacter, ← ht, hyn]
   let m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} := ⟨n, hn0, hn⟩
-  have hprim := PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
-    (fun m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} ↦ by
-      have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m) hτ m
+  have hprim := isPrimitiveRoot_proj_inertiaTameCharacter hτ m
   have hdvd : (n : ℤ) ∣ k := by
     refine (hprim.zpow_eq_one_iff_dvd k).1 ?_
     have h1 := congrArg (fun w ↦ (PrimeToPTateModule.proj m w : (AlgebraicClosure K)ˣ)) hzn

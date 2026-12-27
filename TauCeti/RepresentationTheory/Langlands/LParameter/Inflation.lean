@@ -55,11 +55,9 @@ cocycles of the abstract group `Γ ⧸ N` onto the L-parameters of `Γ` that are
 normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. -/
 noncomputable def inflateEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} where
-  toFun d := ⟨⟨d.inflate (pointsAction_mk hρ), .of_isLocallyConstant <| by
-      have : DiscreteTopology (Γ ⧸ N) := QuotientGroup.discreteTopology hN
-      have h : d.inflate (pointsAction_mk hρ) = d ∘ QuotientGroup.mk := funext fun γ ↦
-        d.inflate_apply (pointsAction_mk hρ) γ
-      exact h ▸ (IsLocallyConstant.of_discrete d).comp_continuous QuotientGroup.continuous_mk⟩,
+  toFun d := ⟨⟨d.inflate (pointsAction_mk hρ), .of_isLocallyConstant <|
+      CrossedCocycle.isLocallyConstant_of_isOpen hN fun _ hγ ↦
+        d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩,
     fun _ hγ ↦ d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩
   invFun φ := φ.val.toCrossedCocycle.descend (pointsAction_mk hρ) φ.property
   left_inv d := d.descend_inflate (pointsAction_mk hρ)
@@ -85,7 +83,11 @@ theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsActi
 /-- Inflation commutes with gauge. -/
 theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
-    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
-  toCrossedCocycle_injective <| d.inflate_smul (pointsAction_mk hρ) g
+    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val := by
+  have h (d : CrossedCocycle (pointsAction ρ' A)) :
+      (inflateEquiv hN hρ d).val.toCrossedCocycle = d.inflate (pointsAction_mk hρ) :=
+    CrossedCocycle.ext fun γ ↦ by simp
+  exact toCrossedCocycle_injective <| by
+    rw [toCrossedCocycle_smul, h, h, CrossedCocycle.inflate_smul]
 
 end TauCeti.LParameter

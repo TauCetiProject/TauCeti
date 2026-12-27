@@ -89,7 +89,7 @@ action of `W_K⁰`, so `P` acts trivially. The other hypotheses are those of
 noncomputable def finiteWildEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃
       {ψ : LParameter ρ η A // ∀ w ∈ P, ψ (wildInertiaToWeil K w) = 1} :=
-  (inflateEquiv (isOpen_map_ofWild hP) hρ).trans <|
+  (inflateEquiv ((isOpenEmbedding_ofWild Δ).isOpenMap _ hP) hρ).trans <|
     ((weilDiscretizationEquiv hf hp hη hφ hηφ hτ hΔ).subtypeEquiv fun ψ ↦ by simp).symm
 
 /-- The L-parameter of a crossed cocycle of `W_K⁰ / P` has the values of this cocycle on `W_K⁰`. -/
@@ -163,9 +163,15 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   -- The parameter of the universal cocycle `c` maps under `g` to the parameter that `g` classifies.
   have hmap {A : Type u} [CommRing A] [Algebra R A] (g : B →ₐ[R] A) :
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
-    rw [← coe_finiteWildEquiv_map]
-    -- The functor of crossed cocycles maps by change of coefficients.
-    exact congrArg (fun d ↦ (E d).val) (e.homEquiv_eq (CommAlgCat.ofHom g)).symm
+    -- The functor of crossed cocycles maps by change of coefficients. The functor of points maps by
+    -- `AlgHom.mapValue g`, by definition.
+    have h : eA (CommAlgCat.ofHom g) =
+        c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
+      (e.homEquiv_eq (CommAlgCat.ofHom g)).trans <|
+        crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
+          (fun S ↦ pointsAction ρ' S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ' f.hom θ x)
+          (CommAlgCat.ofHom g) c
+    rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.
   have hd (g : B →ₐ[R] A) :

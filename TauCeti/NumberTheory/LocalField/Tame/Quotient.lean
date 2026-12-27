@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.Character
 public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -210,10 +209,7 @@ theorem notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top
     (τ : Field.absoluteGaloisGroup K) ∉ wildInertiaSubgroup K := by
   intro h
   let m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} := ⟨ringChar 𝓀[K] + 1, by simp, by simp⟩
-  have hprim := PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
-    (fun m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} ↦ by
-      have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m) hτ m
+  have hprim := isPrimitiveRoot_proj_inertiaTameCharacter hτ m
   have h1 : inertiaTameCharacter K τ = 1 := (inertiaTameCharacter_eq_one_iff τ.property).2 h
   rw [h1, map_one, OneMemClass.coe_one] at hprim
   have hm : ringChar 𝓀[K] + 1 = 1 := hprim.unique .one
