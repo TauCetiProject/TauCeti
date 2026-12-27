@@ -72,7 +72,7 @@ theorem directionalFlow_torus_pi_div_four (h : 1 + Complex.I ∈ L) :
 
 /-- **Irrational directions on the flat torus.** If `L` contains `ℤ + iℤ` and the slope of `θ` is
 irrational, then every orbit of the directional flow of direction `θ` is dense. -/
-theorem dense_range_directionalFlow_torus (h₁ : 1 ∈ L) (hI : Complex.I ∈ L) {θ : Circle}
+theorem dense_range_directionalFlow_apply_torus (h₁ : 1 ∈ L) (hI : Complex.I ∈ L) {θ : Circle}
     (hθ : Irrational ((θ : ℂ).im / (θ : ℂ).re)) (x : AddAction.orbitRel.Quotient L ℂ) :
     Dense (range fun t ↦ (torus L).directionalFlow θ t x) := by
   induction x using Quotient.inductionOn with | _ z
@@ -83,9 +83,9 @@ the torus is dense. -/
 theorem dense_leaf_torus (h₁ : 1 ∈ L) (hI : Complex.I ∈ L) {θ : Circle}
     (hθ : Irrational ((θ : ℂ).im / (θ : ℂ).re)) (x : ↥(torus L).conePointsᶜ) :
     Dense ((torus L).leaf θ x) := by
-  rw [← TranslationSurface.range_directionalFlow
+  rw [← TranslationSurface.range_directionalFlow_apply
     (by simp [torus_def, TranslationSurface.singularLeaves_ofMarkedPoints_empty])]
-  exact dense_range_directionalFlow_torus L h₁ hI hθ x
+  exact dense_range_directionalFlow_apply_torus L h₁ hI hθ x
 
 /-- For a lattice that contains `ℤ + iℤ`, the leaves of the torus in the direction
 `exp (i * arctan √2)` are dense. -/
@@ -105,6 +105,6 @@ theorem directionalFlow_markedTorus_of_eq (p : AddAction.orbitRel.Quotient L ℂ
     (markedTorus L p).directionalFlow θ t (Quotient.mk _ z) = Quotient.mk _ z := by
   refine TranslationSurface.directionalFlow_of_mem_singularLeaves ?_ t
   rw [markedTorus_def, TranslationSurface.mem_singularLeaves_ofMarkedPoints_iff]
-  exact ⟨s, by rw [flowOf_parallelVectorField_torus, h]; rfl⟩
+  exact ⟨s, by rw [flowOf_parallelVectorField_torus, h]; exact mem_singleton p⟩
 
 end TauCeti.Examples.TranslationSurface

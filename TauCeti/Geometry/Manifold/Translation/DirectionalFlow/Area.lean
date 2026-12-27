@@ -9,8 +9,8 @@ public import TauCeti.Dynamics.Ergodic.ConullFlow.Basic
 public import TauCeti.Geometry.Manifold.Translation.Area
 public import TauCeti.Geometry.Manifold.Translation.DirectionalFlow.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Calculus.Sard.LowDimension
 import TauCeti.MeasureTheory.Measure.Glue
-import TauCeti.MeasureTheory.Measure.Lebesgue.NullLine
 
 /-!
 # The directional flows preserve the flat area
@@ -80,8 +80,8 @@ theorem area_leaf (x : ↥T.conePointsᶜ) : T.area (T.leaf θ x) = 0 := by
       rintro _ ⟨s, hs, rfl⟩
       exact ⟨_, (hball s hs).2, rfl⟩
     rw [T.area_apply_of_subset he hsource]
-    refine measure_mono_null ?_ (volume.addHaar_range_add_smul
-      (Complex.finrank_real_complex ▸ one_lt_two) (chartAt ℂ z z) (θ : ℂ))
+    refine measure_mono_null ?_ (Differentiable.addHaar_range_eq_zero_of_finrank_lt_finrank
+      volume (by fun_prop : Differentiable ℝ fun r : ℝ ↦ chartAt ℂ z z + r • (θ : ℂ)) (by simp))
     rintro _ ⟨_, ⟨s, hs, rfl⟩, rfl⟩
     refine ⟨s - t, ?_⟩
     rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
@@ -130,7 +130,7 @@ private theorem exists_nhds_area_image_directionalFlow (t : ℝ) {x : X}
   have hsource : ∀ᶠ y in 𝓝 x, y ∈ χ.source :=
     χ.open_source.mem_nhds ⟨_, mem_chart_source ℂ _, rfl⟩
   have hcont : ContinuousOn (T.directionalFlow θ t) (T.singularLeaves θ)ᶜ :=
-    (T.continuousOn_directionalFlow θ).comp (f := fun y ↦ (t, y)) (by fun_prop)
+    (T.continuousOn_uncurry_directionalFlow θ).comp (f := fun y ↦ (t, y)) (by fun_prop)
       fun y hy ↦ ⟨mem_univ t, hy⟩
   have hsource' : ∀ᶠ y in 𝓝 x, y ∈ (T.singularLeaves θ)ᶜ → T.directionalFlow θ t y ∈ χ'.source :=
     eventually_nhdsWithin_iff.1 <| (hcont x hx).eventually

@@ -35,8 +35,8 @@ satisfies the group law at every point of `X`, and it is jointly measurable in t
   that is defined for all times is a trajectory of the directional flow.
 * `TauCeti.TranslationSurface.directionalFlow_neg_direction`: the flow in the direction `-θ` is the
   flow in the direction `θ` run backwards.
-* `TauCeti.TranslationSurface.continuousOn_directionalFlow`: the flow is jointly continuous off the
-  singular leaves.
+* `TauCeti.TranslationSurface.continuousOn_uncurry_directionalFlow`: the flow is jointly continuous
+  off the singular leaves.
 * `TauCeti.TranslationSurface.measurable_uncurry_directionalFlow`: the flow is jointly measurable.
 
 ## References
@@ -156,7 +156,7 @@ theorem directionalFlow_mem_singularLeaves_iff {t : ℝ} {x : X} :
 
 /-- The leaf of a point `x` that lies on no singular leaf is the orbit of `x` under the directional
 flow. -/
-theorem range_directionalFlow {x : ↥T.conePointsᶜ} (hx : (x : X) ∉ T.singularLeaves θ) :
+theorem range_directionalFlow_apply {x : ↥T.conePointsᶜ} (hx : (x : X) ∉ T.singularLeaves θ) :
     range (fun t ↦ T.directionalFlow θ t x) = T.leaf θ x := by
   ext y
   simp [mem_leaf_iff, directionalFlow_coe hx, mem_flowDomain_of_notMem_singularLeaves hx,
@@ -237,7 +237,7 @@ theorem exists_eventually_apply_directionalFlow_eq_add {x : X} (hx : x ∉ T.sin
 
 variable (T θ) in
 /-- The directional flow is jointly continuous in time and position off the singular leaves. -/
-theorem continuousOn_directionalFlow :
+theorem continuousOn_uncurry_directionalFlow :
     ContinuousOn (fun p : ℝ × X ↦ T.directionalFlow θ p.1 p.2)
       (univ ×ˢ (T.singularLeaves θ)ᶜ) := by
   rw [continuousOn_iff_continuous_domRestrict]
@@ -253,8 +253,8 @@ theorem continuousOn_directionalFlow :
 theorem continuous_directionalFlow_apply (x : X) : Continuous fun t ↦ T.directionalFlow θ t x := by
   by_cases hx : x ∈ T.singularLeaves θ
   · simpa only [directionalFlow_of_mem_singularLeaves hx] using continuous_const
-  · exact (T.continuousOn_directionalFlow θ).comp_continuous (f := fun t ↦ (t, x)) (by fun_prop)
-      fun t ↦ ⟨mem_univ t, hx⟩
+  · exact (T.continuousOn_uncurry_directionalFlow θ).comp_continuous (f := fun t ↦ (t, x))
+      (by fun_prop) fun t ↦ ⟨mem_univ t, hx⟩
 
 variable [MeasurableSpace X] [BorelSpace X]
 
@@ -264,7 +264,7 @@ theorem measurable_uncurry_directionalFlow :
     Measurable fun p : ℝ × X ↦ T.directionalFlow θ p.1 p.2 := by
   classical
   have := T.secondCountableTopology
-  have h := (T.continuousOn_directionalFlow θ).measurable_piecewise
+  have h := (T.continuousOn_uncurry_directionalFlow θ).measurable_piecewise
     (g := fun p : ℝ × X ↦ T.directionalFlow θ p.1 p.2)
     (continuousOn_snd.congr fun p hp ↦ directionalFlow_of_mem_singularLeaves
       (by simpa using hp) p.1)

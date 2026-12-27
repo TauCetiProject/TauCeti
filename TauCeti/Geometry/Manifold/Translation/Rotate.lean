@@ -56,24 +56,20 @@ theorem IsConeChart.transHomeomorph_rotation {X : Type*} [TopologicalSpace X] {S
     {φ : OpenPartialHomeomorph X ℂ} (hφ : IsConeChart S k p φ) {η ζ : Circle} (hζ : ζ ^ k = η) :
     letI := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
     IsConeChart S k p (φ.transHomeomorph (rotation ζ).toHomeomorph) := by
-  have hcharts (q : ↥Sᶜ) (hq : ↑q ∈ φ.source) :
-      letI := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
-      ∃ e ∈ (translationGroupoid ℂ).maximalAtlas ↥Sᶜ, q ∈ e.source ∧
-        ∀ y ∈ e.source, ↑y ∈ φ.source ∧ e y = (ζ * φ y) ^ k / k := by
-    obtain ⟨e, he, hqe, hey⟩ := hφ.exists_mem_maximalAtlas q hq
-    refine ⟨_, transHomeomorph_mem_maximalAtlas_translationGroupoid
-      (rotation η).toContinuousLinearEquiv he, hqe, fun y hy ↦ ⟨(hey y hy).1, ?_⟩⟩
-    have hη : (η : ℂ) = ζ ^ k := by rw [← hζ, Circle.coe_pow]
-    simp [(hey y hy).2, mul_pow, hη, mul_div_assoc]
-  have hcenter := hφ.map_center
-  obtain ⟨r, hr, hball⟩ := hφ.exists_target_eq_ball
-  have hsource := hφ.mem_source
-  have hS := hφ.eq_center_of_mem
-  refine @IsConeChart.mk X _ S (_) k p _ hsource ?_ ⟨r, hr, ?_⟩ hS fun q hq ↦ ?_
-  · simp [hcenter]
+  -- What concerns the original atlas is extracted before the composed atlas becomes an instance,
+  -- because afterwards instance resolution finds the composed atlas.
+  obtain ⟨hsource, hcenter, ⟨r, hr, hball⟩, hS, hcharts⟩ := hφ
+  have hatlas {e : OpenPartialHomeomorph ↥Sᶜ ℂ}
+      (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥Sᶜ) :=
+    transHomeomorph_mem_maximalAtlas_translationGroupoid (rotation η).toContinuousLinearEquiv he
+  let := (rotation η).toContinuousLinearEquiv.toHomeomorph.chartedSpaceComp ↥Sᶜ
+  refine ⟨hsource, by simp [hcenter], ⟨r, hr, ?_⟩, hS, fun q hq ↦ ?_⟩
   · ext z
     simp [hball]
-  · simpa using hcharts q hq
+  · obtain ⟨e, he, hqe, hey⟩ := hcharts q hq
+    refine ⟨_, hatlas he, hqe, fun y hy ↦ ⟨(hey y hy).1, ?_⟩⟩
+    have hη : (η : ℂ) = ζ ^ k := by rw [← hζ, Circle.coe_pow]
+    simp [(hey y hy).2, mul_pow, hη, mul_div_assoc]
 
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [ConnectedSpace X] [T2Space X]
 
@@ -175,14 +171,11 @@ theorem transHomeomorph_rotation_mem_maximalAtlas_rotate
     (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥T.conePointsᶜ) :
     (T.complConePointsRotate η).transOpenPartialHomeomorph
         (e.transHomeomorph (rotation η).toHomeomorph) ∈
-      (translationGroupoid ℂ).maximalAtlas ↥(T.rotate η).conePointsᶜ := by
-  refine mem_maximalAtlas_translationGroupoid_iff.2 fun y hy ↦ ?_
-  obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he (T.complConePointsRotate η y)
-    (by simpa using hy)
-  refine ⟨η * c, ?_⟩
-  filter_upwards [(T.complConePointsRotate η).continuous.continuousAt.eventually hc] with z hz
-  simp only [complConePointsRotate_apply] at hz
-  simp [hz, mul_add]
+      (translationGroupoid ℂ).maximalAtlas ↥(T.rotate η).conePointsᶜ :=
+  -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
+  -- atlas `chartedSpaceComp`, and `complConePointsRotate` is the identity.
+  transHomeomorph_mem_maximalAtlas_translationGroupoid (M := ↥T.conePointsᶜ)
+    (rotation η).toContinuousLinearEquiv he
 
 /-! ### The straight lines of the rotated surface -/
 
