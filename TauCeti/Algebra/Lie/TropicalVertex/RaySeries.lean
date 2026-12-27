@@ -39,8 +39,8 @@ For `L = log f` with `f` of constant coefficient one, this is the ray-series for
 
 * `TauCeti.TropicalVertex.rayField_def`: the truncated field as a sum of fields
   `(coeff (j + 1) L) z^{(j + 1) n} ∂_c`.
-* `TauCeti.TropicalVertex.action_rayField_of_mem_gradeBy`: for `L` without constant term, the
-  truncated field multiplies a coefficient of degree `p` by `c (ρ p)` times the truncation of
+* `TauCeti.TropicalVertex.action_rayField_apply_of_mem_gradeBy`: for `L` without constant term,
+  the truncated field multiplies a coefficient of degree `p` by `c (ρ p)` times the truncation of
   `L(z^n)`.
 * `TauCeti.TropicalVertex.completedAction_rayElement_toCompletion`: for `L` without constant term,
   the completed action multiplies a coefficient of degree `p` by `exp (c (ρ p) L)(z^n)`.
@@ -106,7 +106,7 @@ section Action
 
 variable (Q : AddSubmonoid Γ) (hQ : d.monoid ≤ Q)
 
-private theorem action_rayField_of_mem_gradeBy_aux (k : ℕ) (L : R⟦X⟧) {p : Γ} {a : R[Q]}
+private theorem action_rayField_apply_of_mem_gradeBy_aux (k : ℕ) (L : R⟦X⟧) {p : Γ} {a : R[Q]}
     (ha : a ∈ AddMonoidAlgebra.gradeBy R Q.subtype p) :
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L) a =
       c (ρ p) • ((∑ j ∈ Finset.range k, PowerSeries.coeff (j + 1) L •
@@ -120,22 +120,23 @@ private theorem action_rayField_of_mem_gradeBy_aux (k : ℕ) (L : R⟦X⟧) {p :
 
 /-- The truncated ray field multiplies a coefficient of degree `p` by `c (ρ p)` times the truncation
 of `L(z^n)` below `k + 1`, when `L` has no constant term. -/
-theorem action_rayField_of_mem_gradeBy (k : ℕ) {L : R⟦X⟧} (hL : constantCoeff L = 0) {p : Γ}
-    {a : R[Q]} (ha : a ∈ AddMonoidAlgebra.gradeBy R Q.subtype p) :
+theorem action_rayField_apply_of_mem_gradeBy (k : ℕ) {L : R⟦X⟧} (hL : constantCoeff L = 0)
+    {p : Γ} {a : R[Q]} (ha : a ∈ AddMonoidAlgebra.gradeBy R Q.subtype p) :
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L) a =
       c (ρ p) • (Polynomial.aeval (AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R))
         (trunc (k + 1) L) * a) := by
-  rw [action_rayField_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L ha, aeval_trunc,
+  rw [action_rayField_apply_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L ha, aeval_trunc,
     Finset.sum_range_succ', coeff_zero_eq_constantCoeff_apply, hL, zero_smul, add_zero]
 
 /-- The truncated ray field annihilates every polynomial in `z^n`. It takes priority over
 `Derivation.map_aeval`, which would expand the polynomial instead. -/
 @[simp high]
-theorem action_rayField_aeval (k : ℕ) (L : R⟦X⟧) (P : Polynomial R) :
+theorem action_rayField_apply_aeval (k : ℕ) (L : R⟦X⟧) (P : Polynomial R) :
     action d ρ Q hQ (rayField d ρ hn hn0 c hc k L)
       (Polynomial.aeval (AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R)) P) = 0 := by
-  rw [Derivation.map_aeval, action_rayField_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L (p := n)
-    (AddMonoidAlgebra.single_mem_gradeBy (R := R) Q.subtype ⟨n, hQ hn⟩ 1), hc, zero_smul,
+  rw [Derivation.map_aeval,
+    action_rayField_apply_of_mem_gradeBy_aux d ρ hn hn0 c hc Q hQ k L (p := n)
+      (AddMonoidAlgebra.single_mem_gradeBy (R := R) Q.subtype ⟨n, hQ hn⟩ 1), hc, zero_smul,
     smul_zero]
 
 end Action
@@ -211,13 +212,13 @@ theorem completedAction_rayElement_toCompletion {L : R⟦X⟧} (hL : constantCoe
     rw [Derivation.coe_mk', F.quotientLieAction_mk, lie_eq_action]
   -- It kills the truncation `Y` of `L(z^n)` and multiplies `a` by `c (ρ p) Y`.
   have hY : δ (Ideal.Quotient.mk _ Y) = 0 := by
-    rw [hmk, action_rayField_aeval, map_zero]
+    rw [hmk, action_rayField_apply_aeval, map_zero]
   have hYn : IsNilpotent (Ideal.Quotient.mk (F.ideal (k + 1)) Y) := by
     rw [← AlgFiltration.projection_evalCompletion F hx]
     exact F.isNilpotent_projection (F.evalCompletion_mem_completionIdeal_one hx hL) k
   have ha' : δ (Ideal.Quotient.mk _ a) =
       (c (ρ p) • Ideal.Quotient.mk _ Y) * Ideal.Quotient.mk (F.ideal (k + 1)) a := by
-    rw [hmk, action_rayField_of_mem_gradeBy d ρ hn hn0 c hc Q hQ k hL ha,
+    rw [hmk, action_rayField_apply_of_mem_gradeBy d ρ hn hn0 c hc Q hQ k hL ha,
       ← Ideal.Quotient.mkₐ_eq_mk R, map_smul, map_mul, smul_mul_assoc]
   have hδn : IsNilpotent δ.toLinearMap := by
     rw [hδ]

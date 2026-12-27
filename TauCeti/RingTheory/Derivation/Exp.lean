@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Exponentials of scaled derivations
@@ -47,12 +48,6 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [CommSemiring A] [Algebra R A]
-
-/-- Multiplication by an element of the kernel of a derivation commutes with the derivation. -/
-theorem commute_mulLeft_toLinearMap (D : Derivation R A A) {x : A} (hx : D x = 0) :
-    Commute (LinearMap.mulLeft R x) D.toLinearMap := by
-  ext a
-  simp [Derivation.leibniz, hx, smul_eq_mul]
 
 /-- Powers of a derivation multiplied by a coefficient in its kernel factor as multiplication by
 the coefficient's power followed by the derivation's power. -/

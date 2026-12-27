@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Operator
 public import TauCeti.RingTheory.QCalculus.Framing.Basic
 public import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
-import TauCeti.RingTheory.Derivation.Exp
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Dvd
 
