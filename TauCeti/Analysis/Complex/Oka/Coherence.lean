@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Oka.Relations
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Taylor
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Analysis.Complex.Weierstrass
 import TauCeti.Analysis.Polynomial.Order
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Weierstrass
@@ -635,89 +635,21 @@ private theorem relationsFGAt_evalAt {x : E}
 end Relations
 
 end Polynomials
-/-! ### Generic coordinates -/
-
-section Generic
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- Germs of analytic functions have no zero divisors. -/
-private theorem eventuallyEq_zero_or_of_mul {f g : E → ℂ} {x : E} (hf : AnalyticAt ℂ f x)
-    (hg : AnalyticAt ℂ g x) (hfg : (fun z ↦ f z * g z) =ᶠ[𝓝 x] 0) :
-    f =ᶠ[𝓝 x] 0 ∨ g =ᶠ[𝓝 x] 0 := by
-  obtain ⟨r, hr, h⟩ := Metric.eventually_nhds_iff_ball.1
-    (hf.eventually_analyticAt.and (hg.eventually_analyticAt.and hfg))
-  rcases AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero (fun z hz ↦ (h z hz).1)
-    (fun z hz ↦ (h z hz).2.1) (convex_ball x r).isPreconnected Metric.isOpen_ball
-    (fun z hz ↦ (h z hz).2.2) with h' | h'
-  exacts [.inl (eventuallyEq_of_mem (Metric.ball_mem_nhds x hr) h'),
-    .inr (eventuallyEq_of_mem (Metric.ball_mem_nhds x hr) h')]
-
-/-- A finite product of nonzero germs of analytic functions is nonzero. -/
-private theorem not_eventuallyEq_zero_prod {ι : Type*} {s : Finset ι} {f : ι → E → ℂ} {x : E}
-    (hf : ∀ i ∈ s, AnalyticAt ℂ (f i) x) (h : ∀ i ∈ s, ¬f i =ᶠ[𝓝 x] 0) :
-    ¬(fun z ↦ ∏ i ∈ s, f i z) =ᶠ[𝓝 x] 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact fun h0 ↦ one_ne_zero h0.self_of_nhds
-  | insert i s hi ih =>
-    intro h0
-    simp only [Finset.prod_insert hi] at h0
-    have hs (j : ι) (hj : j ∈ s) : j ∈ insert i s := Finset.mem_insert_of_mem hj
-    rcases eventuallyEq_zero_or_of_mul (hf i (s.mem_insert_self i))
-      (Finset.analyticAt_fun_prod _ fun j hj ↦ hf j (hs j hj)) h0 with h1 | h1
-    exacts [h i (s.mem_insert_self i) h1,
-      ih (fun j hj ↦ hf j (hs j hj)) (fun j hj ↦ h j (hs j hj)) h1]
-
-/-- **Generic directions.** If finitely many functions analytic at `x` have nonzero germs at `x`,
-then for some direction `v` with nonzero last coordinate their restrictions to the line through
-`x` in direction `v` have nonzero germs at `0`. -/
-private theorem exists_direction {ι : Type*} {s : Finset ι} {f : ι → E × ℂ → ℂ} {x : E × ℂ}
-    (hf : ∀ i ∈ s, AnalyticAt ℂ (f i) x) (h : ∀ i ∈ s, ¬f i =ᶠ[𝓝 x] 0) :
-    ∃ v : E × ℂ, v.2 ≠ 0 ∧ ∀ i ∈ s, ¬(fun t : ℂ ↦ f i (x + t • v)) =ᶠ[𝓝 0] 0 := by
-  have hl : AnalyticAt ℂ (fun z : E × ℂ ↦ z.2 - x.2) x := analyticAt_snd.sub analyticAt_const
-  have hp : AnalyticAt ℂ (fun z ↦ ∏ i ∈ s, f i z) x := Finset.analyticAt_fun_prod _ hf
-  have hG : ¬(fun z ↦ (z.2 - x.2) * ∏ i ∈ s, f i z) =ᶠ[𝓝 x] 0 := by
-    refine fun h0 ↦ (eventuallyEq_zero_or_of_mul hl hp h0).elim (fun h1 ↦ ?_)
-      (not_eventuallyEq_zero_prod hf h)
-    -- the last coordinate is not constant near `x`
-    have hline : Tendsto (fun t : ℂ ↦ x + t • ((0 : E), (1 : ℂ))) (𝓝[≠] 0) (𝓝 x) :=
-      ((continuous_const.add (continuous_id.smul continuous_const)).tendsto' 0 x
-        (by simp)).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, ht, ht0⟩ := ((hline.eventually h1).and self_mem_nhdsWithin).exists
-    exact ht0 (by simpa using ht)
-  obtain ⟨v, hv⟩ := not_forall.1
-    (mt (hl.mul hp).eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul.2 hG)
-  refine ⟨v, fun hv2 ↦ hv (.of_forall fun t ↦ by simp [hv2]), fun i hi hi0 ↦ hv ?_⟩
-  filter_upwards [hi0] with t ht
-  exact mul_eq_zero_of_right _ (Finset.prod_eq_zero hi ht)
-
-/-- **A shear.** For `v` with nonzero last coordinate, the linear change of coordinates
-`(z, t) ↦ (z, 0) + t • v` maps the vertical lines onto the lines in direction `v`. -/
-private theorem exists_shear {v : E × ℂ} (hv : v.2 ≠ 0) :
-    ∃ L : (E × ℂ) ≃L[ℂ] E × ℂ, ∀ z, L z = (z.1, 0) + z.2 • v :=
-  ⟨.ofContinuousLinearMap
-    (.inl ℂ E ℂ ∘L .fst ℂ E ℂ + (ContinuousLinearMap.snd ℂ E ℂ).smulRight v)
-    (.inl ℂ E ℂ ∘L .fst ℂ E ℂ + (ContinuousLinearMap.snd ℂ E ℂ).smulRight (v.2⁻¹ • (-v.1, 1)))
-    (by ext z <;> simp [hv]) (by ext z <;> simp [hv, smul_smul]), fun z ↦ by simp⟩
-
-end Generic
-
 /-! ### The induction on the dimension -/
 
 section Induction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
-/-- **Weierstrass preparation of a function with a nonzero vertical slice.** If the vertical slice
-through `p` of a function `g` analytic at `p` has a nonzero germ at `p.2`, then near `p` the
-function `g` is a unit times a monic polynomial in the last variable with coefficients analytic at
-`p.1`. -/
+/-- **Weierstrass preparation of a function with a vertical slice of finite order.** If the
+vertical slice through `p` of a function `g` analytic at `p` has finite analytic order at `p.2`,
+then near `p` the function `g` is a unit times a monic polynomial in the last variable with
+coefficients analytic at `p.1`. -/
 private theorem exists_monic_of_slice {g : E × ℂ → ℂ} {p : E × ℂ} (hg : AnalyticAt ℂ g p)
-    (hslice : ¬(fun t ↦ g (p.1, t)) =ᶠ[𝓝 p.2] 0) :
+    (hslice : analyticOrderAt (fun t ↦ g (p.1, t)) p.2 ≠ ⊤) :
     ∃ (P : (E → ℂ)[X]) (u : E × ℂ → ℂ), P ∈ anCoeffs p.1 ∧ P.Monic ∧ AnalyticAt ℂ u p ∧
       u p ≠ 0 ∧ g =ᶠ[𝓝 p] fun z ↦ u z • evalAt z P := by
-  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 (mt analyticOrderAt_eq_top.1 hslice)
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 hslice
   obtain ⟨c, u, hc, -, hu, hu0, hprep⟩ := hg.exists_weierstrassPreparation hd.symm
   refine ⟨taylor (fun _ ↦ -p.2) (Polynomial.monicOfCoeff c), u,
     taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _, monic_taylor_monicOfCoeff c _, hu, hu0,
@@ -739,14 +671,9 @@ private theorem relationsFGAt_prod
   · exact (relationsFGAt_zero ℂ (Fin m) x).congr fun i ↦ (h0 i).symm
   obtain ⟨i₀, hi₀⟩ := not_forall.1 h0
   set s := Finset.univ.filter fun i ↦ ¬f i =ᶠ[𝓝 x] 0
-  obtain ⟨v, hv, hvs⟩ := exists_direction (s := s) (fun i _ ↦ hf i)
-    fun i hi ↦ (Finset.mem_filter.1 hi).2
-  obtain ⟨L, hL⟩ := exists_shear hv
+  obtain ⟨L, hL⟩ := exists_continuousLinearEquiv_forall_analyticOrderAt_ne_top
+    (f := fun i : s ↦ f i) (fun i ↦ hf i) fun i ↦ (Finset.mem_filter.1 i.property).2
   set p := L.symm x
-  have hLp (t : ℂ) : L (p.1, t) = x + (t - p.2) • v := by
-    conv_rhs => rw [← L.apply_symm_apply x, hL]
-    rw [hL, sub_smul]
-    abel
   have hLt : Tendsto L (𝓝 p) (𝓝 x) := by simpa [p] using L.continuous.tendsto p
   -- each `f i ∘ L` is a unit times a polynomial, monic when the germ of `f i` is not zero
   have hfac (i : Fin m) : ∃ (P : (E → ℂ)[X]) (u : E × ℂ → ℂ), P ∈ anCoeffs p.1 ∧
@@ -755,12 +682,7 @@ private theorem relationsFGAt_prod
     by_cases hi : i ∈ s
     · have hg : AnalyticAt ℂ (f i ∘ L) p :=
         (hf i).comp_of_eq ((L : (E × ℂ) →L[ℂ] E × ℂ).analyticAt p) (by simp [p])
-      have hslice : ¬(fun t ↦ (f i ∘ L) (p.1, t)) =ᶠ[𝓝 p.2] 0 := fun h ↦ hvs i hi <| by
-        have htr : Tendsto (fun t : ℂ ↦ t + p.2) (𝓝 0) (𝓝 p.2) := by
-          simpa using (tendsto_id (x := 𝓝 (0 : ℂ))).add_const p.2
-        filter_upwards [htr.eventually h] with t ht
-        simpa [hLp] using ht
-      obtain ⟨P, u, hP, hPm, hu, hu0, hgP⟩ := exists_monic_of_slice hg hslice
+      obtain ⟨P, u, hP, hPm, hu, hu0, hgP⟩ := exists_monic_of_slice hg (hL ⟨i, hi⟩)
       exact ⟨P, u, hP, fun _ ↦ hPm, hu, hu0, hgP⟩
     · refine ⟨0, 1, zero_mem _, fun h ↦ (hi h).elim, analyticAt_const, one_ne_zero, ?_⟩
       filter_upwards [hLt.eventually (not_not.1 (hi ∘ fun h ↦ Finset.mem_filter.2
