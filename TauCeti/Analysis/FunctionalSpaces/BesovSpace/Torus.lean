@@ -61,6 +61,8 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp`: the block `Δⱼ c` as an element of `Lᵖ(𝕋ᵈ)`, with
   Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`),
+  which vanish for `‖n‖ > 2^j φ.rOut`
+  (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm`),
   `L²` norm given by `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`
   (`TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlockLp`)
   and integrals `∫ (Δⱼ c) g = ∑ₙ ψⱼ(n) c(n) ĝ(-n)` against `g ∈ Lʳ(𝕋ᵈ)`
@@ -336,6 +338,13 @@ theorem littlewoodPaleyBlockLp_succ_eq_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] {j
   rcases le_or_gt ‖latticePoint n‖ (2 ^ j * φ.rIn) with hn | hn
   · simp [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le hn]
   · simp [hc n hn]
+
+/-- The block `Δⱼ c` has frequencies in the ball of radius `2^j φ.rOut`. -/
+theorem mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {j : ℕ} {c : (d → ℤ) → ℂ} {n : d → ℤ} (hn : 2 ^ j * φ.rOut < ‖latticePoint n‖) :
+    mFourierCoeff (littlewoodPaleyBlockLp φ p j c) n = 0 := by
+  rw [mFourierCoeff_littlewoodPaleyBlockLp,
+    φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hn.le, Complex.ofReal_zero, zero_mul]
 
 /-! ### Recovering the coefficients from the blocks -/
 
@@ -752,6 +761,10 @@ def coeffₗ : BesovSpace φ s p q →ₗ[ℂ] (d → ℤ) → ℂ where
 
 @[simp]
 theorem coeffₗ_apply (u : BesovSpace φ s p q) : coeffₗ φ s p q u = u.coeff := (rfl)
+
+/-- The linear map `coeffₗ φ s p q` of Fourier coefficients is injective. -/
+theorem coeffₗ_injective : Function.Injective (coeffₗ φ s p q) :=
+  fun _ _ h ↦ coeff_injective h
 
 /-- The Fourier coefficients of a finite sum are the sums of the Fourier coefficients. -/
 @[simp]

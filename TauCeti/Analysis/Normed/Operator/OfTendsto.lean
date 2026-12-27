@@ -33,7 +33,9 @@ paraproduct.
   with `S i v → e x`.
 * `ContinuousLinearMap.norm_ofTendstoOfInjective_apply_le`: it satisfies `‖x‖ ≤ C ‖v‖`.
 * `ContinuousLinearMap.ofTendstoOfInjective₂`: the continuous bilinear map `(v, w) ↦ x`, with
-  `ContinuousLinearMap.tendsto_ofTendstoOfInjective₂` and
+  `ContinuousLinearMap.tendsto_ofTendstoOfInjective₂`,
+  `ContinuousLinearMap.ofTendstoOfInjective₂_apply_eq_iff`,
+  `ContinuousLinearMap.norm_ofTendstoOfInjective₂_apply_le` and
   `ContinuousLinearMap.norm_ofTendstoOfInjective₂_le`.
 -/
 
@@ -113,6 +115,18 @@ def ofTendstoOfInjective₂ : V →L[𝕜] W →L[𝕜] X :=
 theorem tendsto_ofTendstoOfInjective₂ (v : V) (w : W) :
     Tendsto (fun i ↦ S i v w) l (𝓝 (e (ofTendstoOfInjective₂ e he S h v w))) :=
   (h v w).choose_spec.1
+
+/-- The value of `ofTendstoOfInjective₂ e he S h` at `(v, w)` is the unique `x` with
+`S i v w → e x`. -/
+theorem ofTendstoOfInjective₂_apply_eq_iff {v : V} {w : W} {x : X} :
+    ofTendstoOfInjective₂ e he S h v w = x ↔ Tendsto (fun i ↦ S i v w) l (𝓝 (e x)) :=
+  ⟨fun hx ↦ hx ▸ tendsto_ofTendstoOfInjective₂ e he S h v w,
+    fun hx ↦ he <| tendsto_nhds_unique (tendsto_ofTendstoOfInjective₂ e he S h v w) hx⟩
+
+/-- `ofTendstoOfInjective₂ e he S h` satisfies the bound `‖x‖ ≤ C ‖v‖ ‖w‖` it was built from. -/
+theorem norm_ofTendstoOfInjective₂_apply_le (v : V) (w : W) :
+    ‖ofTendstoOfInjective₂ e he S h v w‖ ≤ C * ‖v‖ * ‖w‖ :=
+  (h v w).choose_spec.2
 
 /-- The operator norm of `ofTendstoOfInjective₂ e he S h` is at most the constant `C` in the bound
 `‖x‖ ≤ C ‖v‖ ‖w‖` it was built from. -/

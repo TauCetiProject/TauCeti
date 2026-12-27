@@ -12,7 +12,6 @@ public import TauCeti.Analysis.FunctionalSpaces.TimeWeighted
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.ProductSpectrum
-import TauCeti.Analysis.Normed.Operator.Bilinear
 
 /-!
 # The product of periodic Besov elements of negative and positive regularity
@@ -49,8 +48,8 @@ the product is the pointwise product.
   (`TauCeti.UnitAddTorus.BesovSpace.coeff_smulL_eq_coeff_smulLeftCLM`) as special cases.
 * `TauCeti.UnitAddTorus.BesovSpace.coeff_smulL_eq_mFourierCoeff_lpSMul`: if `u` is a function in
   some `L^{p₃}(𝕋ᵈ)`, the product `u v` is the pointwise product.
-* `TauCeti.UnitAddTorus.BesovSpace.exists_norm_timeWeighted_bilinear_smulL_le`: the product of
-  time-weighted continuous functions with values in the two spaces.
+* `TauCeti.UnitAddTorus.BesovSpace.exists_norm_timeWeighted_bilinear_smulL_apply_apply_le`: the
+  product of time-weighted continuous functions with values in the two spaces.
 
 ## References
 
@@ -327,9 +326,11 @@ private theorem tendsto_mFourierCoeff_lowPassLp_smul_toLpCLM {r₀ p₃ : ℝ≥
       dist (mFourierCoeff (f' • a : Lp ℂ r₀ (volume : Measure (UnitAddTorus d))) n)
         (mFourierCoeff (f' • b : Lp ℂ r₀ (volume : Measure (UnitAddTorus d))) n) ≤
         ‖f'‖ * dist a b := by
-    rw [dist_eq_norm, dist_eq_norm, ← mFourierCoeffCLM_apply, ← mFourierCoeffCLM_apply, ← map_sub,
-      ← Lp.lpSMulₗ_apply_apply ℂ, ← Lp.lpSMulₗ_apply_apply ℂ, ← map_sub, mFourierCoeffCLM_apply,
-      Lp.lpSMulₗ_apply_apply]
+    have h : mFourierCoeff (f' • a : Lp ℂ r₀ (volume : Measure (UnitAddTorus d))) n -
+        mFourierCoeff (f' • b : Lp ℂ r₀ (volume : Measure (UnitAddTorus d))) n =
+        mFourierCoeff (f' • (a - b) : Lp ℂ r₀ (volume : Measure (UnitAddTorus d))) n := by
+      simp only [← mFourierCoeffCLM_apply, ← Lp.lpSMulₗ_apply_apply ℂ, map_sub]
+    rw [dist_eq_norm, dist_eq_norm, h]
     exact (norm_mFourierCoeff_le_norm _ n).trans (Lp.norm_smul_le _ _)
   have hx := tendsto_iff_dist_tendsto_zero.1 (tendsto_lowPassLp hβ v)
   have hy : Tendsto (fun M ↦ A * ‖f‖ * dist (lowPassLp φ p₂ M v.coeff) g) atTop (𝓝 0) := by
@@ -385,7 +386,7 @@ depending only on `φ`, `α` and `β`, such that for all exponents with `1/r = 1
 `v ∈ C_{η₂}((0, T]; B^β_{p₂,q₂}(𝕋ᵈ))`, the pointwise product `t ↦ u t v t` in
 `C_{η₁ + η₂}((0, T]; B^α_{r,q₁}(𝕋ᵈ))` satisfies
 `sup_{0 < t ≤ T} t^{η₁ + η₂} ‖u t v t‖ ≤ C ‖u‖ ‖v‖`. -/
-theorem exists_norm_timeWeighted_bilinear_smulL_le (hα : α < 0) (hαβ : 0 < α + β) :
+theorem exists_norm_timeWeighted_bilinear_smulL_apply_apply_le (hα : α < 0) (hαβ : 0 < α + β) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q₁ q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)] [p₁.HolderTriple p₂ r] (T η₁ η₂ : ℝ)
       (u : TimeWeighted T η₁ (BesovSpace φ α p₁ q₁))

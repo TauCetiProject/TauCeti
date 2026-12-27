@@ -110,13 +110,6 @@ theorem lowPassLp_smul_lowPassLp (N M : ℕ) (c c' : (d → ℤ) → ℂ) :
     Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
   simp only [lowPassLp_eq_sum, Lp.sum_smul, Lp.smul_sum]
 
-/-- The block `Δⱼ c` has frequencies in the ball of radius `2^j φ.rOut`. -/
-private theorem mFourierCoeff_block_eq_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ} {c : (d → ℤ) → ℂ}
-    {n : d → ℤ} (hn : 2 ^ j * φ.rOut < ‖latticePoint n‖) :
-    mFourierCoeff (littlewoodPaleyBlockLp φ p j c) n = 0 := by
-  rw [mFourierCoeff_littlewoodPaleyBlockLp,
-    φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm hn.le, Complex.ofReal_zero, zero_mul]
-
 /-- **The frequencies of a term of the paraproduct `T_c c'`.** The Fourier coefficients of
 `S_{j-N} c · Δⱼ c'` vanish at the frequencies outside the annulus
 `2^{j-1} (φ.rIn - 2^{-N} φ.rOut) ≤ ‖n‖ ≤ 2^{j+1} φ.rOut`. The inner radius is positive when
@@ -130,14 +123,14 @@ theorem mFourierCoeff_lowPassLp_smul_littlewoodPaleyBlockLp_eq_zero (N j : ℕ)
   rcases le_or_gt j N with hjN | hjN
   · -- For `j ≤ N` the cut-off `S_{j-N} = S_0` vanishes.
     rw [Nat.sub_eq_zero_of_le hjN, lowPassLp_zero, LinearMap.zero_apply, Lp.zero_smul,
-      mFourierCoeff_congr_ae (Lp.coeFn_zero ℂ r volume)]
-    simp [mFourierCoeff]
+      mFourierCoeff_congr_ae (Lp.coeFn_zero ℂ r volume), mFourierCoeff_zero]
   obtain ⟨m, rfl⟩ : ∃ m, j = m + N + 1 := ⟨j - N - 1, by omega⟩
   rw [show m + N + 1 - N = m + 1 by omega]
   have := φ.rOut_pos
   rcases hn with hn | hn
   · refine mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm
-      (fun _ ↦ mFourierCoeff_lowPassLp_succ_eq_zero c) (fun _ ↦ mFourierCoeff_block_eq_zero)
+      (fun _ ↦ mFourierCoeff_lowPassLp_succ_eq_zero c)
+      (fun _ ↦ mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm)
       (lt_of_le_of_lt ?_ hn)
     have h : (2 : ℝ) ^ m ≤ 2 ^ (m + N + 1) := pow_le_pow_right₀ one_le_two (by omega)
     nlinarith
@@ -157,11 +150,12 @@ theorem mFourierCoeff_littlewoodPaleyBlockLp_smul_sum_eq_zero {N j : ℕ} {t : F
     mFourierCoeff (littlewoodPaleyBlockLp φ p₁ j c • ∑ k ∈ t, littlewoodPaleyBlockLp φ p₂ k c' :
       Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
   refine mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm (R₂ := 2 ^ (j + N) * φ.rOut)
-    (fun _ ↦ mFourierCoeff_block_eq_zero) (fun m hm ↦ ?_) (lt_of_eq_of_lt (by ring) hn)
+    (fun _ ↦ mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm) (fun m hm ↦ ?_)
+    (lt_of_eq_of_lt (by ring) hn)
   rw [← mFourierCoeffCLM_apply, map_sum]
   refine Finset.sum_eq_zero fun k hk ↦ ?_
   rw [mFourierCoeffCLM_apply]
-  refine mFourierCoeff_block_eq_zero (lt_of_le_of_lt ?_ hm)
+  refine mFourierCoeff_littlewoodPaleyBlockLp_eq_zero_of_lt_norm (lt_of_le_of_lt ?_ hm)
   exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (ht k hk)) φ.rOut_pos.le
 
 end Products
@@ -175,10 +169,6 @@ section BilinearSeries
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y]
   [NormedSpace ℂ Y] {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {γ : ℝ} {r q : ℝ≥0∞}
   [Fact (1 ≤ r)] [Fact (1 ≤ q)] (term : ℕ → X →ₗ[ℂ] Y →ₗ[ℂ] (d → ℤ) → ℂ) {C : ℝ}
-
-omit [Fact (1 ≤ q)] in
-private theorem coeffₗ_injective : Function.Injective (coeffₗ φ γ r q) :=
-  fun _ _ h ↦ ext (by simpa using h)
 
 /-- The continuous bilinear map into `B^γ_{r,q}(𝕋ᵈ)` given by a bilinear series of coefficient
 sequences whose sums lie in `B^γ_{r,q}(𝕋ᵈ)`, with a bilinear bound for their norms. -/
@@ -202,16 +192,6 @@ private theorem norm_ofHasSum₂_le (h : ∀ x y, ∃ w : BesovSpace φ γ r q,
 
 end BilinearSeries
 
-/-- The Fourier coefficients of functions in `Lᵖ(𝕋ᵈ)`, as a linear map. -/
-private def mFourierCoeffₗ (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Lp ℂ p (volume : Measure (UnitAddTorus d)) →ₗ[ℂ] (d → ℤ) → ℂ :=
-  LinearMap.pi fun n ↦ (mFourierCoeffCLM p n).toLinearMap
-
-private theorem mFourierCoeffₗ_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) : mFourierCoeffₗ p f = mFourierCoeff f := by
-  funext n
-  simp [mFourierCoeffₗ]
-
 /-! ### The paraproducts -/
 
 section Paraproduct
@@ -225,13 +205,13 @@ variable (φ p₁ p₂ r) in
 private def paraproductTerm (N j : ℕ) :
     ((d → ℤ) → ℂ) →ₗ[ℂ] ((d → ℤ) → ℂ) →ₗ[ℂ] (d → ℤ) → ℂ :=
   ((Lp.lpSMulₗ ℂ (r := r)).compl₁₂ (lowPassLp φ p₁ (j - N)) (littlewoodPaleyBlockLp φ p₂ j)).compr₂
-    (mFourierCoeffₗ r)
+    (mFourierCoeffLpₗ r)
 
 private theorem paraproductTerm_apply (N j : ℕ) (c c' : (d → ℤ) → ℂ) :
     paraproductTerm φ p₁ p₂ r N j c c' =
       mFourierCoeff (lowPassLp φ p₁ (j - N) c • littlewoodPaleyBlockLp φ p₂ j c' :
         Lp ℂ r (volume : Measure (UnitAddTorus d))) := by
-  simp [paraproductTerm, mFourierCoeffₗ_apply]
+  simp [paraproductTerm]
 
 /-- **The paraproduct estimate** for weighted sequences: if `2^{jα} ‖S_{j-N} c‖_{p₁} ≤ aⱼ` and
 `2^{jβ} ‖Δⱼ c'‖_{p₂} ≤ bⱼ` with `a ∈ ℓ^{q₁}` and `b ∈ ℓ^{q₂}`, the paraproduct `T_c c'` lies in
@@ -276,7 +256,7 @@ private theorem exists_paraproductLp (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) 
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p₁ p₂ r q : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ r)]
       [p₁.HolderTriple p₂ r] [Fact (1 ≤ q)] (f : Lp ℂ p₁ (volume : Measure (UnitAddTorus d)))
       (v : BesovSpace φ β p₂ q), ∃ w : BesovSpace φ β r q,
-        HasSum (fun j ↦ (paraproductTerm φ p₁ p₂ r N j).compl₁₂ (mFourierCoeffₗ p₁)
+        HasSum (fun j ↦ (paraproductTerm φ p₁ p₂ r N j).compl₁₂ (mFourierCoeffLpₗ p₁)
           (coeffₗ φ β p₂ q) f v) w.coeff ∧ ‖w‖ ≤ C * ‖f‖ * ‖v‖ := by
   obtain ⟨C, hC, h⟩ := exists_hasSum_paraproductTerm hN (zero_add β)
   set A : ℝ := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
@@ -284,13 +264,16 @@ private theorem exists_paraproductLp (hN : φ.rOut < 2 ^ N * φ.rIn) (β : ℝ) 
   refine ⟨C * A, by positivity, fun {p₁ p₂ r q} _ _ _ _ _ f v ↦ ?_⟩
   -- The cut-offs `S_{j-N} f` are bounded by the constant sequence `A ‖f‖ ∈ ℓ^∞`.
   set a : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun _ ↦ A * ‖f‖, memℓp_infty ⟨_, by rintro _ ⟨_, rfl⟩; rfl⟩⟩
+  -- The entries of the anonymous `lp` element `a` are its defining constant sequence by
+  -- definition: `lp` coerces through `Subtype.val` and has no lemma evaluating an anonymous
+  -- constructor.
   have ha (j : ℕ) : a j = A * ‖f‖ := rfl
   obtain ⟨w, hw, hwn⟩ := h (p₁ := p₁) (r := r) (q := q) (mFourierCoeff f) v.coeff a
     (lp.toNorm v.weightedBlocks) (fun j ↦ by
       rw [ha, zero_mul, Real.rpow_zero, one_mul]
       exact norm_lowPassLp_mFourierCoeff_le _ f)
     fun j ↦ by rw [lp.coe_toNorm, norm_weightedBlocks_apply]
-  refine ⟨w, by simpa [mFourierCoeffₗ_apply] using hw, hwn.trans ?_⟩
+  refine ⟨w, by simpa using hw, hwn.trans ?_⟩
   have han : ‖a‖ ≤ A * ‖f‖ := lp.norm_le_of_forall_le (by positivity) fun j ↦ by
     rw [ha, Real.norm_of_nonneg (by positivity)]
   rw [lp.norm_toNorm, norm_weightedBlocks]
@@ -316,7 +299,7 @@ theorem hasSum_paraproductLpCLM (hN : φ.rOut < 2 ^ N * φ.rIn)
       (paraproductLpCLM r hN f v).coeff := by
   rw [paraproductLpCLM]
   exact (hasSum_ofHasSum₂ _ _ f v).congr_fun fun j ↦ by
-    simp [paraproductTerm_apply, mFourierCoeffₗ_apply]
+    simp [paraproductTerm_apply]
 
 /-- **The operator norm of `paraproductLpCLM`** is bounded by a constant depending only on `φ`, `N`
 and `β`, independently of the exponents. -/
@@ -396,38 +379,14 @@ bilinear map. -/
 private def resonantTerm (N j : ℕ) :
     ((d → ℤ) → ℂ) →ₗ[ℂ] ((d → ℤ) → ℂ) →ₗ[ℂ] (d → ℤ) → ℂ :=
   ((Lp.lpSMulₗ ℂ (r := r)).compl₁₂ (littlewoodPaleyBlockLp φ p₁ j)
-    (∑ k ∈ Finset.Icc (j - N) (j + N), littlewoodPaleyBlockLp φ p₂ k)).compr₂ (mFourierCoeffₗ r)
+    (∑ k ∈ Finset.Icc (j - N) (j + N), littlewoodPaleyBlockLp φ p₂ k)).compr₂ (mFourierCoeffLpₗ r)
 
 private theorem resonantTerm_apply (N j : ℕ) (c c' : (d → ℤ) → ℂ) :
     resonantTerm φ p₁ p₂ r N j c c' = mFourierCoeff (littlewoodPaleyBlockLp φ p₁ j c •
       ∑ k ∈ Finset.Icc (j - N) (j + N), littlewoodPaleyBlockLp φ p₂ k c' :
         Lp ℂ r (volume : Measure (UnitAddTorus d))) := by
   simp only [resonantTerm, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
-    Lp.lpSMulₗ_apply_apply, LinearMap.coe_sum, Finset.sum_apply, mFourierCoeffₗ_apply]
-
-/-- Moving the weight `2^{jβ}` onto the indices `k` with `|k - j| ≤ N` costs a factor
-`2^{|β| (N + 1)}`. -/
-private theorem two_rpow_mul_mul_sum_Icc_le (α β : ℝ) (N j : ℕ) {x y : ℕ → ℝ}
-    (hx : ∀ k, 0 ≤ x k) (hy : ∀ k, 0 ≤ y k) :
-    2 ^ ((α + β) * j) * (x j * ∑ k ∈ Finset.Icc (j - N) (j + N), y k) ≤
-      2 ^ (|β| * (N + 1 : ℕ)) * (2 ^ (α * j) * x j *
-        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * y k) := by
-  have hsub : Finset.Icc (j - N) (j + N) ⊆ Finset.Ico (j - (N + 1)) (j + (N + 1)) := fun k hk ↦ by
-    rw [Finset.mem_Icc] at hk
-    rw [Finset.mem_Ico]
-    omega
-  have h := two_rpow_mul_norm_sum_Ico_le β (C := 1)
-    (g := fun k ↦ if k ∈ Finset.Icc (j - N) (j + N) then y k else 0) (x := y)
-    (fun k ↦ by split_ifs <;> simp) j (N + 1)
-  simp only [Finset.sum_ite_mem, Finset.inter_eq_right.2 hsub, Real.norm_of_nonneg (hy _),
-    Real.norm_of_nonneg (Finset.sum_nonneg fun k _ ↦ hy k), max_eq_left zero_le_one, one_mul] at h
-  calc _ = 2 ^ (α * j) * x j * (2 ^ (β * j) * ∑ k ∈ Finset.Icc (j - N) (j + N), y k) := by
-        rw [add_mul, Real.rpow_add two_pos]
-        ring
-    _ ≤ 2 ^ (α * j) * x j * (2 ^ (|β| * (N + 1 : ℕ)) *
-          ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), 2 ^ (β * k) * y k) :=
-        mul_le_mul_of_nonneg_left h (mul_nonneg (by positivity) (hx j))
-    _ = _ := by ring
+    Lp.lpSMulₗ_apply_apply, LinearMap.coe_sum, Finset.sum_apply, mFourierCoeffLpₗ_apply]
 
 omit [Fact (1 ≤ r)] in
 /-- The product of a block with a sum of blocks of nearby index `k`, `|k - j| ≤ N`. -/

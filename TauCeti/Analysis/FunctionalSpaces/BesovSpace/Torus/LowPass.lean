@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Low-frequency cut-offs on the torus
@@ -163,19 +164,13 @@ theorem exists_lp_lowPassLp_sub_le_of_neg (hs : s < 0) (N : ℕ) (u : BesovSpace
 
 /-! ### The inclusion into `Lᵖ` at positive regularity -/
 
-/-- **The single-block bound, unweighted:** `‖Δⱼ u‖_p ≤ (2^{-s})^j ‖u‖`. -/
-theorem norm_littlewoodPaleyBlockLp_le (u : BesovSpace φ s p q) (j : ℕ) :
-    ‖littlewoodPaleyBlockLp φ p j u.coeff‖ ≤ (2 ^ (-s)) ^ j * ‖u‖ := by
-  rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, neg_mul, Real.rpow_neg zero_le_two,
-    ← div_eq_inv_mul, le_div_iff₀' (by positivity)]
-  exact rpow_mul_norm_littlewoodPaleyBlockLp_le u j
-
 /-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` are absolutely summable in `Lᵖ(𝕋ᵈ)`. -/
 private theorem summable_norm_littlewoodPaleyBlockLp (hs : 0 < s) (u : BesovSpace φ s p q) :
     Summable fun j ↦ ‖littlewoodPaleyBlockLp φ p j u.coeff‖ :=
   ((summable_geometric_of_lt_one (by positivity) (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two
-    (neg_neg_of_pos hs))).mul_right ‖u‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-    (norm_littlewoodPaleyBlockLp_le u)
+    (neg_neg_of_pos hs))).mul_left ‖u‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+    fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
+      (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)
 
 variable (φ p q) in
 /-- **The inclusion `B^s_{p,q}(𝕋ᵈ) ⊆ Lᵖ(𝕋ᵈ)` for `s > 0`.** The blocks `Δⱼ u` of
@@ -195,8 +190,9 @@ def toLpCLM (hs : 0 < s) :
     (1 - 2 ^ (-s))⁻¹ fun u ↦ by
       have hr : (2 : ℝ) ^ (-s) < 1 :=
         Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hs)
-      exact tsum_of_norm_bounded ((hasSum_geometric_of_lt_one (by positivity) hr).mul_right ‖u‖)
-        (norm_littlewoodPaleyBlockLp_le u)
+      exact (tsum_of_norm_bounded ((hasSum_geometric_of_lt_one (by positivity) hr).mul_left ‖u‖)
+        fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos
+          (rpow_mul_norm_littlewoodPaleyBlockLp_le u j)).trans_eq (mul_comm _ _)
 
 /-- For `s > 0`, the blocks of `u ∈ B^s_{p,q}(𝕋ᵈ)` sum to `toLpCLM φ p q hs u` in `Lᵖ(𝕋ᵈ)`. -/
 theorem hasSum_littlewoodPaleyBlockLp_toLpCLM (hs : 0 < s) (u : BesovSpace φ s p q) :

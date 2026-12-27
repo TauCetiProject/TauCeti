@@ -213,8 +213,8 @@ theorem exists_hasSum_coeff_and_norm_le_of_ball (hs : 0 < s) (b : ℝ) :
   obtain ⟨A, hA, hAn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le w N
   obtain ⟨v, hv, hvn⟩ := exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le (φ := φ) (s := s)
     (p := p) (c := c) ((K * 2 ^ (|s| * N)) • A + K • T) fun k ↦ by
-      rw [← (hasSum_littlewoodPaleyBlockLp hsum k).tsum_eq, FunLike.coe_add, FunLike.coe_smul,
-        FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, hA]
+      rw [← (hasSum_littlewoodPaleyBlockLp hsum k).tsum_eq]
+      simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hA]
       exact two_rpow_mul_norm_tsum_le hK (fun j hj ↦ hN p (hb j) hj) (fun j ↦ hKf p k (f j)) hw
         (hT k)
   refine ⟨v, hv ▸ hsum, hvn.trans ?_⟩
