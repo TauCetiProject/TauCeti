@@ -33,14 +33,13 @@ densities is `1 - tvDist P Q / 2`. The overlap is the least total error of a tes
 
 ## Main results
 
-* `MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`: the set `{dP/dμ ≤ dQ/dμ}` is a Hahn
-  decomposition for `P` and `Q`;
 * `MeasureTheory.measureReal_setOf_rnDeriv_lt_sub_eq_tvDist_div_two` and
   `MeasureTheory.measureReal_setOf_rnDeriv_add_lt_sub_eq_tvDist_div_two`: for measures of equal
   finite total mass, the event `{dQ/dμ < dP/dμ}` (in particular `{dQ/d(P+Q) < dP/d(P+Q)}`)
   attains half the total variation distance;
 * `MeasureTheory.tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv`: `tvDist P Q = ∫ |p - q| dμ` for any
-  σ-finite `μ` dominating the finite measures `P` and `Q`;
+  dominating measure `μ` with respect to which the finite measures `P` and `Q` have Lebesgue
+  decompositions;
 * `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`: Scheffé's identity
   `∫ min p q dμ = 1 - tvDist P Q / 2` for probability measures;
 * `MeasureTheory.tendsto_tvDist_of_ae_tendsto_rnDeriv`: almost everywhere convergence of the
@@ -59,19 +58,6 @@ open Filter Set Topology
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {P Q μ : Measure α}
-
-/-- The set where the Radon–Nikodym derivative of `P` with respect to a common dominating
-measure `μ` for which both `P` and `Q` have a Lebesgue decomposition (e.g. `μ` σ-finite and
-`P`, `Q` s-finite) is at most that of `Q` is a Hahn decomposition for `P` and `Q`. Its
-complement is `{x | Q.rnDeriv μ x < P.rnDeriv μ x}`. -/
-theorem isHahnDecomposition_setOf_rnDeriv_le [P.HaveLebesgueDecomposition μ]
-    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
-    IsHahnDecomposition P Q {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} := by
-  have hs : MeasurableSet {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} :=
-    measurableSet_le (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)
-  have h := isHahnDecomposition_withDensity (μ := μ) hs (ae_restrict_mem hs)
-    ((ae_restrict_mem hs.compl).mono fun _ hx ↦ (not_le.1 hx).le)
-  rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
 
 /-- For a finite measure `P` and a measure `Q` of the same total mass (e.g. two probability
 measures) dominated by a common measure `μ` with respect to which both have Lebesgue
@@ -99,9 +85,10 @@ theorem measureReal_setOf_rnDeriv_add_lt_sub_eq_tvDist_div_two [IsFiniteMeasure 
     (Measure.absolutelyContinuous_self_add P Q) (Measure.absolutelyContinuous_add_self P Q)
 
 /-- The total variation distance between finite measures `P` and `Q` is the `L¹(μ)` distance
-`∫ |dP/dμ - dQ/dμ| dμ` of their densities, for every σ-finite measure `μ` dominating both. -/
+`∫ |dP/dμ - dQ/dμ| dμ` of their densities, for every dominating measure `μ` with respect to which
+both have Lebesgue decompositions (automatic for σ-finite `μ`). -/
 theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFiniteMeasure Q]
-    [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
     tvDist P Q = ∫ x, |(P.rnDeriv μ x).toReal - (Q.rnDeriv μ x).toReal| ∂μ := by
   set p : α → ℝ := fun x ↦ (P.rnDeriv μ x).toReal
   set q : α → ℝ := fun x ↦ (Q.rnDeriv μ x).toReal
@@ -112,13 +99,15 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
   set s := {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}
   -- On the Hahn set `s = {dP/dμ ≤ dQ/dμ}` the masses differ by `∫ (q - p)`, on `sᶜ` by `∫ (p - q)`.
   have hs : Q.real s - P.real s = ∫ x in s, |p x - q x| ∂μ := by
-    rw [← Measure.setIntegral_toReal_rnDeriv hQ, ← Measure.setIntegral_toReal_rnDeriv hP,
+    rw [← Measure.setIntegral_toReal_rnDeriv' hQ h.measurableSet,
+      ← Measure.setIntegral_toReal_rnDeriv' hP h.measurableSet,
       ← integral_sub hqi.integrableOn hpi.integrableOn]
     refine setIntegral_congr_ae h.measurableSet ?_
     filter_upwards [Q.rnDeriv_ne_top μ] with x hQx (hx : P.rnDeriv μ x ≤ Q.rnDeriv μ x)
     rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (ENNReal.toReal_mono hQx hx))]
   have hsc : P.real sᶜ - Q.real sᶜ = ∫ x in sᶜ, |p x - q x| ∂μ := by
-    rw [← Measure.setIntegral_toReal_rnDeriv hP, ← Measure.setIntegral_toReal_rnDeriv hQ,
+    rw [← Measure.setIntegral_toReal_rnDeriv' hP h.measurableSet.compl,
+      ← Measure.setIntegral_toReal_rnDeriv' hQ h.measurableSet.compl,
       ← integral_sub hpi.integrableOn hqi.integrableOn]
     refine setIntegral_congr_ae h.measurableSet.compl ?_
     filter_upwards [P.rnDeriv_ne_top μ] with x hPx (hx : ¬P.rnDeriv μ x ≤ Q.rnDeriv μ x)
