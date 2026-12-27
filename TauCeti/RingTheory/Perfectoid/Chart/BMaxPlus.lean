@@ -17,7 +17,6 @@ import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
-import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
@@ -68,8 +67,6 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   `TauCeti.Perfectoid.Chart.inv_frobenius_E_mem_SB`, `TauCeti.Perfectoid.Chart.frobenius_mem_SB`:
   `S[E/p] ⊆ S_B`, `1/p ∈ S_B`, `1/φ(E) ∈ S_B` and `φ(S_B) ⊆ S_B`.
 * `TauCeti.Perfectoid.Chart.algebraMap_padic_mem_SB`: `ℚ_p ⊆ S_B`.
-* `TauCeti.Perfectoid.Chart.isIntegral_algebraMap_map_subtype`: the constants of the chart are
-  integral over `ℚ_p` in `B⁺_max`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul`: expansion
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
 * `TauCeti.Perfectoid.Chart.eq_zero_of_forall_extendedCoord_eq_zero`: the extended coordinates
@@ -304,30 +301,6 @@ theorem algebraMap_padic_mem_SB [Algebra ℤ_[p] (WittVector p (PreTilt A p))] (
       (TauCeti.WittVector.padicIntHom p (PreTilt A p)),
     ← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype]
   exact c.algebraMap_mem_SB ε (c.map_subtype_mem_S _)
-
-variable (ε) in
-include c in
-/-- The image in `B⁺_max` of a constant of the chart is integral over `ℚ_p`. -/
-theorem isIntegral_algebraMap_map_subtype [IsDomain (PreTilt A p)]
-    [Algebra ℤ_[p] (WittVector p (PreTilt A p))]
-    (w : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
-    _root_.IsIntegral ℚ_[p] (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
-      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)) := by
-  have := finite_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-  have := perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-  let : Algebra ℤ_[p] (WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :=
-    (TauCeti.WittVector.padicIntHom p _).toAlgebra
-  have := TauCeti.WittVector.instFinitePadicInt p (frobeniusFixedSubring (PreTilt A p) p f)
-  refine (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) w).map_of_comp_eq (algebraMap ℤ_[p] ℚ_[p])
-    ((algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)).comp
-      (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype))
-    (RingHom.ext fun x ↦ ?_)
-  rw [← IsScalarTower.algebraMap_eq, RingHom.comp_apply, RingHom.comp_apply,
-    RingHom.algebraMap_toAlgebra,
-    TauCeti.WittVector.map_padicIntHom,
-    IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
-    PadicInt.ringHom_eq_of_isHausdorff (algebraMap ℤ_[p] (WittVector p (PreTilt A p)))
-      (TauCeti.WittVector.padicIntHom p (PreTilt A p))]
 
 variable (ε) in
 /-- The image of `E` in `B⁺_max` lies in `S_B`. -/

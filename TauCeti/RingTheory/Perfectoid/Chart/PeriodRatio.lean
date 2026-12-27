@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
 import TauCeti.RingTheory.DiscreteValuationRing.AlgebraicRatio
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
 import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
+import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
 # Algebraic ratios of elements of `B_max` over a chart
@@ -111,7 +112,8 @@ private theorem exists_natCast_pow_mul_eq_mul_of_extendedCoord [IsDomain (PreTil
   obtain ⟨r, w, h⟩ :=
     (WittVector.irreducible p (k := k)).exists_pow_smul_eq_smul_of_localization_ratio
       (M := Submonoid.powers (toBMaxPlus p ε (bCrisPlusPeriod p ε)))
-      (fun w ↦ (c.isIntegral_algebraMap_map_subtype ε w).algebraMap) hcop
+      (fun w ↦ (((TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring c.f_ne_zero w).algebraMap
+        (B := BMaxPlus p ε)).tower_top (A := ℚ_[p])).algebraMap) hcop
       (fun y ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE)
       (fun n _ h0 ↦ c.mem_SB_of_isLeftRegular_mul (pow_mem (c.algebraMap_mem_SB ε c.z_mem_S) n)
         (IsRegular.of_ne_zero h0).left)
