@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.Topology.Category.Profinite.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.SplitTransfinite
 
@@ -41,26 +40,14 @@ namespace Profinite
 
 /-- The pullbacks of surjections of finite sets, as a class of morphisms of profinite sets. These
 are the steps of a transfinite tower. -/
-def finiteSurjPullbacks : MorphismProperty Profinite.{u} :=
+abbrev finiteSurjPullbacks : MorphismProperty Profinite.{u} :=
   MorphismProperty.pullbacks
     fun (X Y : Profinite.{u}) (f : X ⟶ Y) => Finite X ∧ Finite Y ∧ Function.Surjective f
-
-/-- A map is a step if and only if it is a pullback of a surjection of finite sets. -/
-theorem finiteSurjPullbacks_eq :
-    finiteSurjPullbacks.{u} =
-      MorphismProperty.pullbacks
-        fun (X Y : Profinite.{u}) (f : X ⟶ Y) => Finite X ∧ Finite Y ∧ Function.Surjective f :=
-  (rfl)
 
 /-- A surjection of finite sets is a step. -/
 theorem finiteSurjPullbacks_of_surjective {X Y : Profinite.{u}} [Finite X] [Finite Y] (f : X ⟶ Y)
     (hf : Function.Surjective f) : finiteSurjPullbacks f :=
   le_pullbacks _ _ ⟨inferInstance, inferInstance, hf⟩
-
-/-- Pullbacks of steps are steps. -/
-instance : finiteSurjPullbacks.{u}.IsStableUnderBaseChange where
-  of_isPullback sq := fun ⟨X, Y, p, _, _, hp, sq₀⟩ =>
-    ⟨X, Y, p, _, _, hp, sq.paste_horiz sq₀⟩
 
 /-- Every step has a continuous section. -/
 theorem finiteSurjPullbacks_le_splitEpimorphisms :
