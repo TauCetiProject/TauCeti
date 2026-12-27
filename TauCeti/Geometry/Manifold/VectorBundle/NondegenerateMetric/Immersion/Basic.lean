@@ -257,8 +257,8 @@ theorem contMDiffAt_inducedFormL (hf : ContMDiffAt I J m f x) (hnk : n ≤ k) (h
     Bundle.contMDiffAt_bilinearForm_pullback ((g.contMDiff.of_le hnk) (f x)) (hf.of_le hnm)
 
 omit [IsManifold I 1 M] in
-/-- A strong induced form makes the model space of the source complete, since it identifies it with a
-dual space. -/
+/-- A strong induced form makes the model space of the source complete, since it identifies that
+space with its dual. -/
 theorem completeSpace_of_isInvertible_inducedFormL (hx : (g.inducedFormL I f x).IsInvertible) :
     CompleteSpace E :=
   -- The tangent space at `x` is the model space `E` by definition.
