@@ -36,6 +36,8 @@ is known.
 
 All declarations are in the namespace `TauCeti.Minkowski`.
 
+* `hasFDerivAt_rieszFunction_add_two_of_norm_lt`: for `α ≠ 0`, in the open future cone
+  `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the Lorentz form.
 * `hasFDerivAt_rieszFunction_add_two`, `contDiff_rieszFunction_add_two`: for `Re α > n + 1`,
   `R(α + 2)` is `C¹` on all of Minkowski space, with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η` the
   Lorentz form; that is, `2α ∂_μR(α + 2) = R(α) ∂_μγ` with `γ(t, x) = t² - ‖x‖²`.
@@ -75,6 +77,46 @@ namespace TauCeti.Minkowski
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- `γ(t, x) = t² - ‖x‖²` is `TauCeti.minkowskiNormSq`, whose derivative is `-2 η(p, ·)`. -/
+private theorem hasFDerivAt_sq_sub_sq_norm (p : ℝ × E) :
+    HasFDerivAt (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) (-2 • lorentzForm p) p := by
+  rw [show (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) = minkowskiNormSq from
+    funext fun q ↦ (minkowskiNormSq_def q).symm]
+  exact hasFDerivAt_minkowskiNormSq p
+
+/-- The half-plane `Re α > n + 1` does not contain `α = 0`. -/
+private theorem ne_zero_of_finrank_add_one_lt_re {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < α.re) :
+    α ≠ 0 := by
+  rintro rfl
+  simp only [zero_re] at hα
+  linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ finrank ℝ E)]
+
+/-- **The derivative of the Riesz function in the open future cone.** For `α ≠ 0` and
+`‖x‖ < t`, `R(α + 2)` is differentiable at `p = (t, x)` with `∂R(α + 2) = -α⁻¹ R(α) η(p, ·)`, `η`
+the Minkowski (Lorentz) form; equivalently `2α ∂_μR(α + 2) = R(α) ∂_μγ`, `γ(t, x) = t² - ‖x‖²`. -/
+theorem hasFDerivAt_rieszFunction_add_two_of_norm_lt {α : ℂ} (hα : α ≠ 0) {p : ℝ × E}
+    (hp : ‖p.2‖ < p.1) :
+    HasFDerivAt (rieszFunction (α + 2))
+      ((lorentzForm p).smulRight (-(α⁻¹ * rieszFunction α p))) p := by
+  set n := finrank ℝ E
+  -- In the open future cone, `R(α + 2)` is `C(α + 2, n) γ^w`, `w = (α + 1 - n)/2`.
+  have hγ := sq_sub_sq_norm_pos hp
+  have hloc : rieszFunction (α + 2) =ᶠ[𝓝 p] fun q : ℝ × E ↦ rieszConst n (α + 2) *
+      ((q.1 ^ 2 - ‖q.2‖ ^ 2 : ℝ) : ℂ) ^ ((α + 2 - n - 1) / 2) := by
+    filter_upwards [(isOpen_lt continuous_snd.norm continuous_fst).mem_nhds hp] with q hq
+    exact rieszFunction_of_norm_lt hq
+  have hd := ofRealCLM.hasFDerivAt.comp p (hasFDerivAt_sq_sub_sq_norm p)
+  have hc := ((hasStrictDerivAt_cpow_const (c := (α + 2 - n - 1) / 2)
+    (ofReal_mem_slitPlane.2 hγ)).hasDerivAt.comp_hasFDerivAt
+    p hd).const_mul (rieszConst n (α + 2))
+  refine (hc.congr_of_eventuallyEq hloc).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  have hw : (α + 2 - n - 1) / 2 - 1 = (α - n - 1) / 2 := by ring
+  simp only [rieszFunction_of_norm_lt hp, hw]
+  rw [rieszConst_eq_mul_rieszConst_add_two n α]
+  simp
+  field_simp
+  ring
+
 /-- On the light cone `‖x‖ = t`, the derivative of `R(α + 2)` vanishes for `Re α > n + 1`:
 `‖R(α + 2)(q)‖ ≤ ‖C(α + 2, n)‖ |γ(q)|^s` with `s = (Re α + 1 - n)/2 > 1`, and `γ(q) = O(q - p)`. -/
 private theorem hasFDerivAt_rieszFunction_add_two_of_norm_eq {α : ℂ}
@@ -86,12 +128,7 @@ private theorem hasFDerivAt_rieszFunction_add_two_of_norm_eq {α : ℂ}
     simp only [hsdef, add_re, re_ofNat]
     linarith
   have hγp : p.1 ^ 2 - ‖p.2‖ ^ 2 = 0 := by rw [hp]; ring
-  -- `γ(t, x) = t² - ‖x‖²` is `TauCeti.minkowskiNormSq`, whose derivative is `-2 η(p, ·)`.
-  have hγd : HasFDerivAt (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) (-2 • lorentzForm p) p := by
-    rw [show (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) = minkowskiNormSq from
-      funext fun q ↦ (minkowskiNormSq_def q).symm]
-    exact hasFDerivAt_minkowskiNormSq p
-  obtain ⟨K, hK0, hK⟩ := hγd.isBigO_sub.exists_pos
+  obtain ⟨K, hK0, hK⟩ := (hasFDerivAt_sq_sub_sq_norm p).isBigO_sub.exists_pos
   set C := ‖rieszConst n (α + 2)‖
   have hbound : ∀ᶠ q in 𝓝 p, ‖q - p‖⁻¹ * ‖rieszFunction (α + 2) q‖ ≤
       C * K ^ s * ‖q - p‖ ^ (s - 1) := by
@@ -132,35 +169,8 @@ theorem hasFDerivAt_rieszFunction_add_two {α : ℂ} (hα : (finrank ℝ E : ℝ
     (p : ℝ × E) :
     HasFDerivAt (rieszFunction (α + 2))
       ((lorentzForm p).smulRight (-(α⁻¹ * rieszFunction α p))) p := by
-  set n := finrank ℝ E
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    simp only [zero_re] at hα
-    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  have hopen : IsOpen {q : ℝ × E | ‖q.2‖ < q.1} := isOpen_lt continuous_snd.norm continuous_fst
   rcases lt_trichotomy ‖p.2‖ p.1 with hp | hp | hp
-  · -- In the open future cone, `R(α + 2)` is `C(α + 2, n) γ^w`, `w = (α + 1 - n)/2`.
-    have hγ := sq_sub_sq_norm_pos hp
-    have hloc : rieszFunction (α + 2) =ᶠ[𝓝 p] fun q : ℝ × E ↦ rieszConst n (α + 2) *
-        ((q.1 ^ 2 - ‖q.2‖ ^ 2 : ℝ) : ℂ) ^ ((α + 2 - n - 1) / 2) := by
-      filter_upwards [hopen.mem_nhds hp] with q hq
-      exact rieszFunction_of_norm_lt hq
-    -- `γ(t, x) = t² - ‖x‖²` is `TauCeti.minkowskiNormSq`, whose derivative is `-2 η(p, ·)`.
-    have hγd : HasFDerivAt (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) (-2 • lorentzForm p) p := by
-      rw [show (fun q : ℝ × E ↦ q.1 ^ 2 - ‖q.2‖ ^ 2) = minkowskiNormSq from
-        funext fun q ↦ (minkowskiNormSq_def q).symm]
-      exact hasFDerivAt_minkowskiNormSq p
-    have hd := ofRealCLM.hasFDerivAt.comp p hγd
-    have hc := ((hasStrictDerivAt_cpow_const (c := (α + 2 - n - 1) / 2)
-      (ofReal_mem_slitPlane.2 hγ)).hasDerivAt.comp_hasFDerivAt
-      p hd).const_mul (rieszConst n (α + 2))
-    refine (hc.congr_of_eventuallyEq hloc).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-    have hw : (α + 2 - n - 1) / 2 - 1 = (α - n - 1) / 2 := by ring
-    simp only [rieszFunction_of_norm_lt hp, hw]
-    rw [rieszConst_eq_mul_rieszConst_add_two n α]
-    simp
-    field_simp
-    ring
+  · exact hasFDerivAt_rieszFunction_add_two_of_norm_lt (ne_zero_of_finrank_add_one_lt_re hα) hp
   · -- On the light cone both sides vanish.
     rw [rieszFunction_of_le hp.ge, mul_zero, neg_zero, ContinuousLinearMap.smulRight_zero]
     exact hasFDerivAt_rieszFunction_add_two_of_norm_eq hα hp
@@ -339,12 +349,9 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
     (hc : HasCompactSupport φ) :
     ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂(volume.prod μ) =
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
-  set ν := (volume : Measure ℝ).prod μ
+  set ν := (volume : Measure ℝ).prod μ with hν
   let b := stdOrthonormalBasis ℝ E
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    simp only [zero_re] at hα
-    linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ finrank ℝ E)]
+  have hα0 : α ≠ 0 := ne_zero_of_finrank_add_one_lt_re hα
   have hR2 : Continuous (rieszFunction (E := E) (α + 2)) :=
     continuous_rieszFunction (by simp only [add_re, re_ofNat]; linarith)
   have hR : Continuous (rieszFunction (E := E) α) := continuous_rieszFunction hα
@@ -366,7 +373,8 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
   calc ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂ν
       = ∫ p, (rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
           ∑ i, rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i)) ∂ν := by
-        simp_rw [waveOp_curry_eq_sub_sum b hφ, mul_sub, Finset.mul_sum]
+        simp_rw [fun p : ℝ × E ↦ waveOp_curry_eq_sub_sum b (hφ.contDiffAt (x := p)), mul_sub,
+          Finset.mul_sum]
     _ = α⁻¹ * ∫ p, rieszFunction α p * (lorentzForm p (1, 0) * fderiv ℝ φ p (1, 0) -
           ∑ i, lorentzForm p (0, b i) * fderiv ℝ φ p (0, b i)) ∂ν := by
         rw [integral_sub (hD2 _) (integrable_finsetSum _ fun i _ ↦ hD2 _),
@@ -381,9 +389,8 @@ private theorem integral_rieszFunction_add_two_mul_waveOp_of_lt {α : ℂ}
             fun p ↦ -(rieszFunction α p * fderiv ℝ φ p p) :=
           funext fun p ↦ by rw [lorentzForm_mul_sub_sum_eq_neg b, mul_neg]
         rw [hfun, integral_neg,
-          integral_rieszFunction_mul_fderiv_apply_self (by linarith) (hφ.of_le one_le_two) hc]
-        field_simp
-        rfl
+          integral_rieszFunction_mul_fderiv_apply_self (by linarith) (hφ.of_le one_le_two) hc, ← hν,
+          neg_mul, neg_neg, ← mul_assoc, inv_mul_cancel₀ hα0, one_mul]
 
 /-- **The recursion of the Riesz functions**, `□R(α + 2) = R(α)` tested against functions: for
 `Re α > n - 1` and a compactly supported `C²` function `φ` on Minkowski space `ℝ × E`,
@@ -396,18 +403,9 @@ theorem integral_rieszFunction_add_two_mul_waveOp {α : ℂ} (hα : (finrank ℝ
     ∫ p, rieszFunction (α + 2) p * waveOp (Function.curry φ) p.1 p.2 ∂(volume.prod μ) =
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
   set n := finrank ℝ E
-  let b := stdOrthonormalBasis ℝ E
   set w : ℝ × E → ℂ := fun p ↦ waveOp (Function.curry φ) p.1 p.2
-  have hw : w = fun p ↦ fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
-      ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) :=
-    funext (waveOp_curry_eq_sub_sum b hφ)
-  have hwc : Continuous w := by
-    rw [hw]
-    exact (hφ.continuous_fderiv_fderiv_apply le_rfl _ _).sub
-      (continuous_finsetSum _ fun i _ ↦ hφ.continuous_fderiv_fderiv_apply le_rfl _ _)
-  have hws : HasCompactSupport w := hc.mono' fun p hp ↦ by
-    by_contra hpt
-    exact hp (by simp [hw, fderiv_fderiv_of_notMem_tsupport hpt])
+  have hwc : Continuous w := (ContDiff.waveOp_curry (k := 0) (by simpa using hφ)).continuous
+  have hws : HasCompactSupport w := hc.waveOp_curry
   -- Both sides are holomorphic on `Re α > n - 1`, and they agree on `Re α > n + 1`.
   have hU : IsPreconnected {α : ℂ | (n : ℝ) - 1 < α.re} :=
     (convex_halfSpace_re_gt _).isPreconnected

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 
 /-!
 # The time derivative and the wave operator
@@ -29,15 +30,20 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
-* `TauCeti.waveOp_curry_eq_sub_sum`: for a `C²` function `φ` on `ℝ × E`, the wave operator is
-  `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis `b` of `E`.
+* `TauCeti.waveOp_curry_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
+  wave operator at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
+  `b` of `E`.
+* `ContDiff.waveOp_curry`, `HasCompactSupport.waveOp_curry`: the wave operator of a `C^(k+2)`
+  function on `ℝ × E` is `C^k`, and that of a compactly supported function is compactly
+  supported.
 -/
 
 public section
 
 noncomputable section
 
-open scoped Laplacian
+open Filter
+open scoped Laplacian Topology
 
 namespace TauCeti
 
@@ -86,11 +92,11 @@ theorem waveOp_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
     funext (deriv_comp_const_add (fun s ↦ u s x) a)
   rw [waveOp_def, waveOp_def, h, deriv_comp_const_add]
 
-/-- For a `C²` function `φ` on `ℝ × E`, the wave operator of `φ`, read as a function of `t` and
-`x`, is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` for any orthonormal basis `b` of `E`,
-with `∂²φ` the second Fréchet derivative. -/
+/-- For a function `φ` on `ℝ × E` of class `C²` at `p`, the wave operator of `φ`, read as a
+function of `t` and `x`, is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` at `p` for any
+orthonormal basis `b` of `E`, with `∂²φ` the second Fréchet derivative. -/
 theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    {φ : ℝ × E → F} (hφ : ContDiff ℝ 2 φ) (p : ℝ × E) :
+    {φ : ℝ × E → F} {p : ℝ × E} (hφ : ContDiffAt ℝ 2 φ p) :
     waveOp (Function.curry φ) p.1 p.2 = fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
       ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) := by
   obtain ⟨t, x⟩ := p
@@ -99,14 +105,39 @@ theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis 
     funext fun s ↦ ((hasDerivAt_id' s).prodMk (hasDerivAt_const s x)).deriv
   have htt : deriv (deriv fun s ↦ Function.curry φ s x) t =
       fderiv ℝ (fderiv ℝ φ) (t, x) (1, 0) (1, 0) := by
-    have h := iteratedDeriv_two_comp (f := φ) (γ := fun s : ℝ ↦ (s, x)) (t := t) hφ.contDiffAt
+    have h := iteratedDeriv_two_comp (f := φ) (γ := fun s : ℝ ↦ (s, x)) (t := t) hφ
       (by fun_prop : ContDiff ℝ 2 fun s : ℝ ↦ (s, x)).contDiffAt
     simp only [iteratedDeriv_eq_iterate, Function.iterate_succ, Function.iterate_zero,
       Function.comp_apply, hγ, deriv_const', id, map_zero, add_zero] at h
     exact h
   have hx : Function.curry φ t = fun y ↦ φ (t, y) := funext (Function.curry_apply φ t)
-  rw [waveOp_def, htt, InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b, hx]
-  simp [iteratedFDeriv_two_apply, fderiv_fderiv_slice_right_apply hφ.contDiffAt]
+  rw [waveOp_def, htt, hx, hφ.laplacian_comp_prodMk_eq_sum b]
+
+/-- The wave operator of a `C^(k+2)` function `φ` on `ℝ × E`, read as a function on `ℝ × E`, is
+`C^k`. -/
+theorem _root_.ContDiff.waveOp_curry {k : WithTop ℕ∞} {φ : ℝ × E → F}
+    (hφ : ContDiff ℝ (k + 2) φ) :
+    ContDiff ℝ k fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 := by
+  let b := stdOrthonormalBasis ℝ E
+  have hD1 : ContDiff ℝ (k + 1) (fderiv ℝ φ) :=
+    hφ.fderiv_right (by rw [add_assoc, one_add_one_eq_two])
+  have hD2 (v : ℝ × E) : ContDiff ℝ k fun p ↦ fderiv ℝ (fderiv ℝ φ) p v v :=
+    ((hD1.fderiv_right le_rfl).clm_apply contDiff_const).clm_apply contDiff_const
+  rw [funext fun p ↦ waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p))]
+  exact (hD2 _).sub (ContDiff.sum fun i _ ↦ hD2 _)
+
+/-- The wave operator of a compactly supported function `φ` on `ℝ × E`, read as a function on
+`ℝ × E`, has compact support: it vanishes wherever `φ` vanishes nearby. -/
+theorem _root_.HasCompactSupport.waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ) :
+    HasCompactSupport fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 := by
+  refine hc.mono' fun p hp ↦ by_contra fun hpt ↦ hp ?_
+  have h0 : φ =ᶠ[𝓝 p] 0 := notMem_tsupport_iff_eventuallyEq.1 hpt
+  have ht : (fun s ↦ φ (s, p.2)) =ᶠ[𝓝 p.1] 0 :=
+    ((continuous_id.prodMk continuous_const).tendsto' p.1 p rfl).eventually h0
+  have hx : Δ (Function.curry φ p.1) p.2 = 0 :=
+    (laplacian_comp_prodMk_congr h0).trans (by simp)
+  simp only [waveOp_def, Function.curry_apply, ht.deriv.deriv_eq, hx]
+  simp
 
 end WaveOp
 
