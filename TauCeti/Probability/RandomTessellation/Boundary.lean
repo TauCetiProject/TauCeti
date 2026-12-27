@@ -121,47 +121,54 @@ theorem _root_.LocallyFinite.coe_cellMeasureBoundary_count_restrict [T2Space E]
     rw [Measure.cellMeasureBoundary_inter_nonempty_iff _ hU,
       Measure.restrict_apply hU.measurableSet_nonemptyCompacts_frontier_inter_nonempty,
       pos_iff_ne_zero, Measure.count_ne_zero_iff]
-    simp only [iUnion_inter, Set.Nonempty, mem_inter_iff, mem_ofPred_eq]
-    aesop
+    rw [inter_nonempty_iff_exists_right, iUnion₂_inter, nonempty_biUnion]
+    simp only [mem_ofPred_eq]
   exact (Measure.count.restrict T).cellMeasureBoundary.isClosed.eq_of_inter_nonempty_iff
     hclosed hhit
 
-end ClosedBoundary
-
-section Translation
-
-variable {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
-  [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
-
-/-- Translating the cell measure translates the closed boundary by the same vector. -/
-theorem _root_.MeasureTheory.Measure.cellMeasureBoundary_map_shift
-    (μ : Measure (NonemptyCompacts E)) (x : E) :
-    (μ.map fun K ↦ NonemptyCompacts.shift (x, K)).cellMeasureBoundary =
-      μ.cellMeasureBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
-  let e : E ≃ₜ E := Homeomorph.addRight x
-  have hhit (U : Set E) (hU : IsOpen U) :
-      (((μ.map fun K ↦ NonemptyCompacts.shift (x, K)).cellMeasureBoundary : Set E) ∩
-        U).Nonempty ↔
-        ((e '' (μ.cellMeasureBoundary : Set E)) ∩ U).Nonempty := by
-    rw [← image_inter_preimage, image_nonempty, Measure.cellMeasureBoundary_inter_nonempty_iff _ hU,
+/-- Pushing a cell measure forward under a homeomorphism carries its closed boundary to the
+image of that boundary, expressed as the preimage under the inverse homeomorphism. -/
+theorem _root_.MeasureTheory.Measure.cellMeasureBoundary_map
+    [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+    {F : Type*} [TopologicalSpace F] (μ : Measure (NonemptyCompacts E)) (e : E ≃ₜ F) :
+    (μ.map (NonemptyCompacts.map e e.continuous)).cellMeasureBoundary =
+      μ.cellMeasureBoundary.preimage e.symm.continuous := by
+  have : T2Space F := e.t2Space
+  have : LocallyCompactSpace F := e.locallyCompactSpace_iff.mp inferInstance
+  have : SecondCountableTopology F := e.symm.secondCountableTopology
+  have hhit (U : Set F) (hU : IsOpen U) :
+      (((μ.map (NonemptyCompacts.map e e.continuous)).cellMeasureBoundary : Set F) ∩ U).Nonempty ↔
+      ((e '' (μ.cellMeasureBoundary : Set E)) ∩ U).Nonempty := by
+    rw [Set.image_inter_nonempty_iff, Measure.cellMeasureBoundary_inter_nonempty_iff _ hU,
       μ.cellMeasureBoundary_inter_nonempty_iff (hU.preimage e.continuous),
-      Measure.map_apply (NonemptyCompacts.measurable_shift_left x)
+      Measure.map_apply e.isClosedEmbedding.measurableEmbedding_nonemptyCompacts_map.measurable
         hU.measurableSet_nonemptyCompacts_frontier_inter_nonempty]
-    suffices (fun K ↦ NonemptyCompacts.shift (x, K)) ⁻¹'
-        {K | (frontier (K : Set E) ∩ U).Nonempty} =
+    suffices NonemptyCompacts.map e e.continuous ⁻¹'
+        {K | (frontier (K : Set F) ∩ U).Nonempty} =
         {K : NonemptyCompacts E | (frontier (K : Set E) ∩ e ⁻¹' U).Nonempty} by rw [this]
     ext K
-    have hshift : (NonemptyCompacts.shift (x, K) : Set E) = e '' (K : Set E) := by
-      simp only [e, NonemptyCompacts.coe_shift, Homeomorph.coe_addRight]
-    rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq, hshift, ← e.image_frontier,
-      ← image_inter_preimage, image_nonempty]
+    rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq, NonemptyCompacts.coe_map, ← e.image_frontier,
+      Set.image_inter_nonempty_iff]
   apply Closeds.ext
   rw [Closeds.coe_preimage, e.preimage_symm]
   exact IsClosed.eq_of_inter_nonempty_iff
-    (μ.map fun K ↦ NonemptyCompacts.shift (x, K)).cellMeasureBoundary.isClosed
+    (μ.map (NonemptyCompacts.map e e.continuous)).cellMeasureBoundary.isClosed
     (e.isClosedMap _ μ.cellMeasureBoundary.isClosed) hhit
 
-end Translation
+/-- Translating the cell measure translates the closed boundary by the same vector. -/
+theorem _root_.MeasureTheory.Measure.cellMeasureBoundary_map_shift
+    [AddGroup E] [ContinuousAdd E] [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+    (μ : Measure (NonemptyCompacts E)) (x : E) :
+    (μ.map fun K ↦ NonemptyCompacts.shift (x, K)).cellMeasureBoundary =
+      μ.cellMeasureBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
+  have hshift : (fun K ↦ NonemptyCompacts.shift (x, K)) =
+      NonemptyCompacts.map (Homeomorph.addRight x) (Homeomorph.addRight x).continuous := by
+    funext K
+    exact NonemptyCompacts.ext (by
+      rw [NonemptyCompacts.coe_shift, NonemptyCompacts.coe_map, Homeomorph.coe_addRight])
+  rw [hshift, μ.cellMeasureBoundary_map]
+
+end ClosedBoundary
 
 section Random
 
@@ -176,6 +183,19 @@ def _root_.Set.tessellationBoundary (T : Set (NonemptyCompacts E)) : Closeds E :
 theorem _root_.Set.tessellationBoundary_def (T : Set (NonemptyCompacts E)) :
     T.tessellationBoundary = (faceMeasure (finrank ℝ E) T).cellMeasureBoundary :=
   (rfl)
+
+/-- A continuous affine equivalence sends a configuration's closed boundary to the image of
+that boundary, expressed as the preimage under the inverse equivalence. -/
+theorem _root_.Set.tessellationBoundary_image_map
+    [T2Space E] [LocallyCompactSpace E] [SecondCountableTopology E]
+    {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    (T : Set (NonemptyCompacts E)) (e : E ≃ᴬ[ℝ] F) :
+    ((fun K ↦ K.map e e.continuous) '' T).tessellationBoundary =
+      T.tessellationBoundary.preimage e.symm.continuous := by
+  rw [Set.tessellationBoundary_def, ← e.toAffineEquiv.linear.finrank_eq, faceMeasure_image_map,
+    T.tessellationBoundary_def]
+  -- The underlying homeomorphism has the same forward and inverse functions as e.
+  exact (faceMeasure (finrank ℝ E) T).cellMeasureBoundary_map e.toHomeomorph
 
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
   {Ω : Type*} [MeasurableSpace Ω]
@@ -211,8 +231,13 @@ theorem _root_.Set.tessellationBoundary_image_shift (T : Set (NonemptyCompacts E
       T.tessellationBoundary.preimage (Homeomorph.addRight x).symm.continuous := by
   have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
   have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
-  rw [Set.tessellationBoundary_def, faceMeasure_image_shift, Measure.cellMeasureBoundary_map_shift,
-    ← T.tessellationBoundary_def]
+  have he : (ContinuousAffineEquiv.constVAdd ℝ E x).toHomeomorph = Homeomorph.addRight x := by
+    ext y
+    -- The forward maps are left and right addition by x, respectively.
+    exact add_comm x y
+  simp_rw [NonemptyCompacts.shift_eq_map_constVAdd ℝ]
+  rw [← he]
+  exact T.tessellationBoundary_image_map (ContinuousAffineEquiv.constVAdd ℝ E x)
 
 variable [FiniteDimensional ℝ E] in
 /-- The boundary of a random tessellation is a random closed set. -/
@@ -238,9 +263,9 @@ theorem IsStationaryTessellation.map_shift_tessellationBoundary_eq
   have h := congrArg (Measure.map (Measure.cellMeasureBoundary (E := E)))
     (hs.map_shift_faceMeasure_eq hX (finrank ℝ E) x)
   have hmeas : Measurable fun ω ↦ (faceMeasure (finrank ℝ E) (X ω)).map
-      fun K ↦ NonemptyCompacts.shift (x, K) :=
-    (Measure.measurable_map _ (NonemptyCompacts.measurable_shift_left x)).comp
-      (hX.measurable_faceMeasure _)
+      fun K ↦ NonemptyCompacts.shift (x, K) := by
+    simpa only [faceMeasure_image_shift] using
+      (hX.image_shift x).measurable_faceMeasure (finrank ℝ E)
   rw [Measure.map_map measurable_cellMeasureBoundary hmeas,
     Measure.map_map measurable_cellMeasureBoundary (hX.measurable_faceMeasure _)] at h
   rw [Measure.map_map (measurable_fell_preimage (Homeomorph.addRight x).symm.continuous)
