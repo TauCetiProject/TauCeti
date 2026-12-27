@@ -176,11 +176,11 @@ theorem exists_leviInclusion_eq_of_isStraight [P.IsReduced] [P.flip.IsReduced] [
 
 omit [Free ℤ N] in
 /-- **The conjugacy step in a Levi subgroup.** Let `Γ` act through the powers of the based
-automorphism `μ φ` of finite order, which permutes the roots of the Levi subgroup of `J`, and let `σ` be conjugation
-by `μ φ`. Take two elements of the Iwahori–Weyl group `N ⋊ W_J` of this Levi subgroup which do not
-move its fundamental alcove. If their `n`-th twisted norms have the same translation part for some
-`n ≠ 0`, and they have the same Kottwitz class for the whole group, then their images in `N ⋊ W` are
-`σ`-conjugate there. -/
+automorphism `μ φ` of finite order, which permutes the roots of the Levi subgroup of `J`, and let
+`σ` be conjugation by `μ φ`. Take two elements of the Iwahori–Weyl group `N ⋊ W_J` of this Levi
+subgroup which do not move its fundamental alcove. If their `n`-th twisted norms have the same
+translation part for some `n ≠ 0`, and they have the same Kottwitz class for the whole group, then
+their images in `N ⋊ W` are `σ`-conjugate there. -/
 theorem twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ]
     {μ : Γ →* P.Aut} {φ : Γ}
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut) (hfin : IsOfFinOrder (μ φ))
