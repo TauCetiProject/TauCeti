@@ -78,18 +78,19 @@ Then `f ∘ r_h = r_{h'} ∘ N_{E/E'}` as homomorphisms `Res_{E/ℚ} 𝔾ₘ →
 theorem reflexNorm_comp [Algebra E' E] [IsScalarTower E' E ℂ] (f : T'.obj.obj ⟶ T.obj.obj)
     (hf : baseChangeMap f ≫ h = h') :
     (reflexNorm T h).comp f.hom = (multiplicativeGroupNorm ℚ E' E).comp (reflexNorm T' h') := by
-  -- both sides are determined by their cocharacter at the inclusion `E ⊆ ℂ`
-  refine bialgHom_ext_multiplicativeGroupCocharacter_comp_map_of_isPretransitive (E).val ?_
   have hE : (E).val.domRestrict E' = (E').val :=
     AlgHom.ext fun x ↦ (IsScalarTower.algebraMap_apply E' E ℂ x).symm
-  rw [TauCeti.Bialgebra.TensorProduct.map_id_comp, TauCeti.Bialgebra.TensorProduct.map_id_comp,
-    ← BialgHom.comp_assoc, ← BialgHom.comp_assoc,
-    multiplicativeGroupCocharacter_comp_map_reflexNorm,
-    multiplicativeGroupCocharacter_comp_map_multiplicativeGroupNorm, hE,
-    multiplicativeGroupCocharacter_comp_map_reflexNorm,
-    PureDatum.cocharacter_ofTorus_point_eq_comp f hf]
-  -- The map underlying `baseChangeMap f` is `id ⊗ f`.
-  rfl
+  -- the norm of `μ_{h'}` from `E` is `N_{E/E'}` followed by its norm from `E'`
+  have hnorm := multiplicativeGroupNorm_comp_cocharacterNorm (B := E') (H := T'.obj.obj) (E).val
+    (PureDatum.cocharacter (PureDatum.ofTorus.point T' h')).hom fun σ hσ ↦
+      PureDatum.scalarConjCocharacter_hom_cocharacter_ofTorus_eq_self_of_smul_val_eq T' h' σ
+        (hE ▸ hσ)
+  simp only [hE] at hnorm
+  rw [reflexNorm_eq_cocharacterNorm, reflexNorm_eq_cocharacterNorm]
+  refine ((cocharacterNorm_comp (H := T.obj.obj) (E).val _ _ f.hom).trans ?_).trans hnorm.symm
+  -- `f ∘ μ_h = μ_{h'}`; the map underlying `baseChangeMap f` is `id ⊗ f`
+  congr 1
+  exact congrArg CommHopfAlgCat.Hom.hom (PureDatum.cocharacter_ofTorus_point_eq_comp f hf).symm
 
 /-- **The reflex norm on rational points under a homomorphism of tori.** For `b ∈ Eˣ`, the
 homomorphism `f` sends `r_h(b) ∈ T(ℚ)` to `r_{h'}(N_{E/E'}(b)) ∈ T'(ℚ)`. -/
@@ -128,25 +129,6 @@ end Torus
 /-! ### Special pairs -/
 
 namespace PureDatum.SpecialPair
-
-section Points
-
-variable {D D' : PureDatum} (P : D.SpecialPair) (g : D ⟶ D')
-
-/-- A morphism `g : (G, X) → (G', X')` sends a point of the torus of a special pair, viewed in `G`,
-to its image in the image torus, viewed in `G'`. -/
-theorem mapDomain_comap_mapDomain_inclusion_comap {R : Type*} [CommRing R] [Algebra ℚ R]
-    (x : WithConv (P.datum.G.obj.obj →ₐ[ℚ] R)) :
-    BialgHom.mapDomain g.comap.hom (BialgHom.mapDomain P.inclusion.comap.hom x) =
-      BialgHom.mapDomain (P.map g).inclusion.comap.hom
-        (BialgHom.mapDomain (P.mapTorus g).comap.hom x) := by
-  rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    ← BialgHom.mapDomain_comp]
-  have h := congrArg Hom.comap (P.mapTorus_comp_inclusion g)
-  rw [comp_comap, comp_comap] at h
-  exact congr(BialgHom.mapDomain (CommHopfAlgCat.Hom.hom $h) x).symm
-
-end Points
 
 variable {D D' : PureDatum} (P : D.SpecialPair) (g : D ⟶ D')
   [Algebra (P.map g).datum.reflexField P.datum.reflexField]
