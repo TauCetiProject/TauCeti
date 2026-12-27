@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Basic
+public import Mathlib.Algebra.Homology.Homotopy
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 
 /-!
 # Čech cochains and local maps that agree up to homotopy
@@ -49,12 +50,12 @@ universe w v v' u u'
 namespace TauCeti.CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A] [Preadditive A]
-  {ι : Type w}
+  {I : Type*} {c : ComplexShape I} {ι : Type w}
 
 /-- Maps `P ⟶ Q` of presheaves of complexes given over each member of a family `U`, together with
 homotopies between any two of them, such that the homotopies add up. The map over `U i` is a
 natural family of maps `P(V) ⟶ Q(V)` for the objects `V` with a map to `U i`. -/
-structure CechLocalHom (U : ι → C) (P Q : Cᵒᵖ ⥤ CochainComplex A ℤ) where
+structure CechLocalHom (U : ι → C) (P Q : Cᵒᵖ ⥤ HomologicalComplex A c) where
   /-- The map over the member `U i`. -/
   app (i : ι) {V : C} (x : V ⟶ U i) : P.obj (op V) ⟶ Q.obj (op V)
   /-- The map over `U i` is natural. -/
@@ -63,26 +64,26 @@ structure CechLocalHom (U : ι → C) (P Q : Cᵒᵖ ⥤ CochainComplex A ℤ) w
   /-- The homotopy between the maps over `U j` and over `U i`. -/
   homotopy (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) : Homotopy (app j y) (app i x)
   /-- The homotopies are natural. -/
-  map_homotopy (i j : ι) {V W : C} (g : W ⟶ V) (x : V ⟶ U i) (y : V ⟶ U j) (q q' : ℤ) :
+  map_homotopy (i j : ι) {V W : C} (g : W ⟶ V) (x : V ⟶ U i) (y : V ⟶ U j) (q q' : I) :
     (P.map g.op).f q ≫ (homotopy i j (g ≫ x) (g ≫ y)).hom q q' =
       (homotopy i j x y).hom q q' ≫ (Q.map g.op).f q'
   /-- The homotopies add up. -/
-  homotopy_add (i j k : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) (z : V ⟶ U k) (q q' : ℤ) :
+  homotopy_add (i j k : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) (z : V ⟶ U k) (q q' : I) :
     (homotopy i j x y).hom q q' + (homotopy j k y z).hom q q' = (homotopy i k x z).hom q q'
 
 namespace CechLocalHom
 
-variable {U : ι → C} {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ}
+variable {U : ι → C} {P Q : Cᵒᵖ ⥤ HomologicalComplex A c}
 
 /-- The homotopy between a local map and itself is zero. -/
 @[simp]
-theorem homotopy_self_hom (D : CechLocalHom U P Q) (i : ι) {V : C} (x : V ⟶ U i) (q q' : ℤ) :
+theorem homotopy_self_hom (D : CechLocalHom U P Q) (i : ι) {V : C} (x : V ⟶ U i) (q q' : I) :
     (D.homotopy i i x x).hom q q' = 0 := by
   simpa using D.homotopy_add i i i x x x q q'
 
 /-- Exchanging the two local maps changes the sign of the homotopy. -/
 theorem homotopy_hom_swap (D : CechLocalHom U P Q) (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j)
-    (q q' : ℤ) : (D.homotopy j i y x).hom q q' = -(D.homotopy i j x y).hom q q' := by
+    (q q' : I) : (D.homotopy j i y x).hom q q' = -(D.homotopy i j x y).hom q q' := by
   rw [eq_neg_iff_add_eq_zero, D.homotopy_add, homotopy_self_hom]
 
 variable (U) in
@@ -102,11 +103,11 @@ theorem ofHom_app (α : P ⟶ Q) (i : ι) {V : C} (x : V ⟶ U i) :
 
 /-- The homotopies of `CechLocalHom.ofHom α` are zero. -/
 @[simp]
-theorem ofHom_homotopy_hom (α : P ⟶ Q) (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) (q q' : ℤ) :
+theorem ofHom_homotopy_hom (α : P ⟶ Q) (i j : ι) {V : C} (x : V ⟶ U i) (y : V ⟶ U j) (q q' : I) :
     ((ofHom U α).homotopy i j x y).hom q q' = 0 := by
   simp [ofHom]
 
-variable [HasFiniteProducts C] [HasProducts.{w} A] (D : CechLocalHom U P Q)
+variable [HasFiniteProducts C] [HasProducts.{w} (HomologicalComplex A c)] (D : CechLocalHom U P Q)
 
 /-- The map `Čⁿ(U, P) ⟶ Čⁿ(U, Q)` that is, on the factor indexed by `a`, the local map over the
 first member `U (a 0)`. -/
