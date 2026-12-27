@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SmulLeft
+import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
@@ -33,6 +34,8 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
+* `Distribution.restrictCLM_eq_restrictCLM_iff`: two distributions agree on an open set if and only
+  if the support of their difference does not meet it.
 
 ## References
 
@@ -149,5 +152,26 @@ theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n
   refine hTU _ ?_
   rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
   exact φ.tsupport_subset.trans inf_le_left
+
+/-- Two distributions on `Ω` agree on an open subset `Ω'` if and only if the support of their
+difference does not meet `Ω'`. -/
+theorem restrictCLM_eq_restrictCLM_iff {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ Ω) :
+    (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ Disjoint (Ω' : Set E) (dsupport (S - T)) := by
+  have hcomp : (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔
+      (S - T) ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', ℝ) →L[ℝ] 𝓓^{n}(Ω, ℝ)) = 0 := by
+    rw [← sub_eq_zero, ← map_sub]
+    -- The composite with `monoCLM` evaluates as `φ ↦ (S - T) φ`, by definition of composition.
+    constructor
+    · intro h
+      refine ContinuousLinearMap.ext fun φ ↦ ?_
+      change (S - T) (TestFunction.monoCLM ℝ φ) = 0
+      simpa using DFunLike.congr_fun h φ
+    · intro h
+      ext φ
+      have hφ : (S - T) (TestFunction.monoCLM ℝ φ) = 0 := DFunLike.congr_fun h φ
+      simpa using hφ
+  rw [hcomp]
+  exact ⟨fun h ↦ disjoint_left.2 fun x hx ↦ notMem_dsupport_of_comp_monoCLM_eq_zero hΩ' h hx,
+    comp_monoCLM_eq_zero_of_disjoint hΩ'⟩
 
 end Distribution

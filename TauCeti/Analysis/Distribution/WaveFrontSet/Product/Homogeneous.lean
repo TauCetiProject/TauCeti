@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Product
 import TauCeti.Analysis.Distribution.RenormalizedExtension.Homogeneous
 import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Submersion
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -36,8 +35,6 @@ of the Laplacian on `ℝ⁴`.
 ## Main results
 
 * `Distribution.IsHomogeneous.product`: the product of homogeneous distributions is homogeneous.
-* `Distribution.ofFun_product_ofFun`: the product of a smooth function and a locally integrable
-  function is their pointwise product.
 * `Distribution.NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero`: the wave front condition over
   the origin forces the integral of `u v` over the unit sphere to vanish.
 * `Distribution.not_noOppositeCovectorsOn_ofFun_norm_rpow_neg`: the condition fails for
@@ -90,33 +87,11 @@ theorem IsHomogeneous.product (hS : S.IsHomogeneous s) (hT : T.IsHomogeneous t)
   ext φ
   simp [Real.rpow_add hr, mul_assoc]
 
-/-- **The product of a smooth function and a locally integrable function.** If `u` is smooth on `Ω`
-and `v` is locally integrable on `Ω`, the product of their distributions is the distribution of
-their pointwise product. -/
-theorem ofFun_product_ofFun {Ω : Opens E} {u v : E → ℂ} (hu : ContDiffOn ℝ ∞ u Ω)
-    (hv : LocallyIntegrableOn v Ω)
-    (h : ∀ x, NoOppositeCovectorsOn (ofFun Ω u volume ⊤) (ofFun Ω v volume ⊤) {x}) :
-    (ofFun Ω u volume ⊤).product (ofFun Ω v volume ⊤) h =
-      ofFun Ω (fun x ↦ u x * v x) volume ⊤ := by
-  have huv : LocallyIntegrableOn (fun x ↦ u x * v x) Ω :=
-    hv.continuousOn_smul Ω.isOpen.isLocallyClosed hu.continuousOn
-  ext ψ
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hu
-    (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ)
-  rw [product_apply_of_apply_eq_integral_left h Ω.isOpen hu
-      (fun _ _ ↦ ofFun_apply (hu.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet))
-      ψ.tsupport_subset (χ := χ) (fun x ↦ by simp [hχ, mul_comm]),
-    complexPairing_ofFun hv, ofFun_apply huv]
-  congr with x
-  simp only [hχ, TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
-    smul_eq_mul, Complex.real_smul]
-  ring
-
 /-- **An obstruction to the product of homogeneous distributions.** Let `S` and `T` be homogeneous
-of degrees `s` and `t` with `s + t = -dim E`, given away from the origin by functions `u` and `v`,
-smooth and continuous there. If `S` and `T` have no opposite covectors over the origin, then the
-integral of `u v` over the unit sphere vanishes: the product `S T` is a homogeneous extension of
-`u v`. -/
+of degrees `s` and `t` with `s + t = -dim E`, given away from the origin by a smooth function `u`
+and a continuous function `v`, whose product `u v` is homogeneous of degree `-dim E` there. If `S`
+and `T` have no opposite covectors over the origin, then the integral of `u v` over the unit sphere
+vanishes: the product `S T` is a homogeneous extension of `u v`. -/
 theorem NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero {u v : E → ℂ}
     (h : NoOppositeCovectorsOn S T {0}) (hS : S.IsHomogeneous s) (hT : T.IsHomogeneous t)
     (hst : s + t = -finrank ℝ E) (hu : ContDiffOn ℝ ∞ u {0}ᶜ) (hv : ContinuousOn v {0}ᶜ)
@@ -147,23 +122,6 @@ theorem NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero {u v : E → ℂ}
   simp only [hSu, hTv] at hres
   rw [hres, ofFun_product_ofFun hu' hv']
 
-/-- The complex function `‖x‖ ^ (-α)` with `α < dim E` is locally integrable. -/
-private theorem locallyIntegrable_ofReal_norm_rpow_neg {α : ℝ} (hα : α < finrank ℝ E) :
-    LocallyIntegrable (fun x : E ↦ ((‖x‖ ^ (-α) : ℝ) : ℂ)) := by
-  have h : LocallyIntegrable (fun x : E ↦ ‖x‖ ^ (-α)) := by
-    simpa using TauCeti.locallyIntegrable_norm_sub_rpow (mu := volume) (neg_lt_neg hα) (0 : E)
-  exact locallyIntegrableOn_univ.1
-    (Complex.ofRealCLM.locallyIntegrableOn_comp (locallyIntegrableOn_univ.2 h))
-
-/-- The function `‖x‖ ^ (-α)` with `α < dim E` defines a distribution homogeneous of degree `-α`. -/
-theorem isHomogeneous_ofFun_norm_rpow_neg {α : ℝ} (hα : α < finrank ℝ E) :
-    (ofFun ⊤ (fun x : E ↦ ((‖x‖ ^ (-α) : ℝ) : ℂ)) volume ⊤ :
-      𝓓'((⊤ : Opens E), ℂ)).IsHomogeneous (-α) := by
-  refine isHomogeneous_ofFun (locallyIntegrable_ofReal_norm_rpow_neg hα)
-    fun r hr ↦ ae_of_all _ fun x ↦ ?_
-  rw [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg x)]
-  simp
-
 /-- **A product that needs renormalization.** On a space of dimension `d = α + β` with `α, β > 0`,
 the locally integrable functions `‖x‖ ^ (-α)` and `‖x‖ ^ (-β)` have opposite covectors in their wave
 front sets over the origin: Hörmander's criterion does not define their product, `‖x‖ ^ (-d)`. -/
@@ -178,13 +136,25 @@ theorem not_noOppositeCovectorsOn_ofFun_norm_rpow_neg {α β : ℝ} (hα : 0 < �
   have hsmooth (γ : ℝ) : ContDiffOn ℝ ∞ (fun x : E ↦ ((‖x‖ ^ (-γ) : ℝ) : ℂ)) {0}ᶜ :=
     Complex.ofRealCLM.contDiff.comp_contDiffOn
       ((contDiffOn_id.norm ℝ fun _ hx ↦ hx).rpow_const_of_ne fun _ hx ↦ norm_ne_zero_iff.2 hx)
+  have hreal {γ : ℝ} (hγ : γ < finrank ℝ E) :
+      LocallyIntegrableOn (fun x : E ↦ ‖x‖ ^ (-γ)) (⊤ : Opens E) :=
+    (by simpa using TauCeti.locallyIntegrable_norm_sub_rpow (mu := volume) (neg_lt_neg hγ) (0 : E) :
+      LocallyIntegrable (fun x : E ↦ ‖x‖ ^ (-γ))).locallyIntegrableOn _
   have hloc {γ : ℝ} (hγ : γ < finrank ℝ E) :
       LocallyIntegrableOn (fun x : E ↦ ((‖x‖ ^ (-γ) : ℝ) : ℂ)) (⊤ : Opens E) :=
-    (locallyIntegrable_ofReal_norm_rpow_neg hγ).locallyIntegrableOn _
+    Complex.ofRealCLM.locallyIntegrableOn_comp (hreal hγ)
+  -- The complex distribution of `‖x‖ ^ (-γ)` is homogeneous, as the real one is.
+  have hhom {γ : ℝ} (hγ : γ < finrank ℝ E) :
+      (ofFun ⊤ (fun x : E ↦ ((‖x‖ ^ (-γ) : ℝ) : ℂ)) volume ⊤ :
+        𝓓'((⊤ : Opens E), ℂ)).IsHomogeneous (-γ) := by
+    have h := (isHomogeneous_ofFun_norm_rpow (E := E) (μ := volume) (n := ⊤) (s := -γ)).mapCLM
+      Complex.ofRealCLM
+    rw [mapCLM_ofFun _ (hreal hγ)] at h
+    simpa only [Complex.ofRealCLM_apply] using h
   have hαd : α < finrank ℝ E := by linarith
   have hβd : β < finrank ℝ E := by linarith
   have h0 := h.integral_toSphere_mul_eq_zero (Ω' := ⟨{0}ᶜ, isOpen_compl_singleton⟩)
-    (isHomogeneous_ofFun_norm_rpow_neg hαd) (isHomogeneous_ofFun_norm_rpow_neg hβd)
+    (hhom hαd) (hhom hβd)
     (by linarith) (hsmooth α) (hsmooth β).continuousOn (fun r hr x _ ↦ ?_) rfl
     (restrictCLM_ofFun le_top (hloc hαd)) (restrictCLM_ofFun le_top (hloc hβd))
   · have hone (θ : sphere (0 : E) 1) :

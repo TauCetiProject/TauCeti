@@ -149,6 +149,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   set follows from local integrability on a neighbourhood within it of each of its points.
 * `MeasureTheory.LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le`: local integrability extends
   across a null point when the function is bounded almost everywhere near that point.
+* `MeasureTheory.LocallyIntegrableOn.of_norm_sub_pow_smul`: if `‖x - a‖ ^ m f` is locally
+  integrable on `s`, then `f` is locally integrable on every subset of `s` avoiding `a`.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.indicator_of_isClosed`: local integrability of relative
@@ -503,6 +505,34 @@ theorem LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le {F : Type*} [Normed
     exact ⟨_, Filter.inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds ht), hi⟩
   · rw [← Ne.nhdsWithin_sdiff_singleton hxp s]
     exact hf x ⟨hx, fun h ↦ hxp (mem_singleton_iff.mp h)⟩
+
+/-- A function `f` such that `‖x - a‖ ^ m • f x` is locally integrable on `s` is locally integrable
+on every subset of `s` not containing `a`. -/
+theorem LocallyIntegrableOn.of_norm_sub_pow_smul {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} {f : E → F} {a : E} {m : ℕ} {s t : Set E}
+    (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ m • f x) s μ) (hts : t ⊆ s) (ha : a ∉ t) :
+    LocallyIntegrableOn f t μ := by
+  intro x hx
+  obtain ⟨U, hU, hint⟩ := hf x (hts hx)
+  have hxa : 0 < ‖x - a‖ / 2 := half_pos (norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ ha (h ▸ hx)))
+  -- Away from `a`, `f` is `‖y - a‖ ^ m • f y` times the bounded factor `(‖y - a‖ ^ m)⁻¹`.
+  set V : Set E := {y | ‖x - a‖ / 2 < ‖y - a‖}
+  have hV : IsOpen V := isOpen_lt continuous_const (by fun_prop)
+  have hVae : ∀ᵐ y ∂μ.restrict (U ∩ V), y ∈ V :=
+    ae_mono (Measure.restrict_mono inter_subset_right le_rfl) (ae_restrict_mem hV.measurableSet)
+  have hbound : ∀ᵐ y ∂μ.restrict (U ∩ V), ‖(‖y - a‖ ^ m)⁻¹‖ ≤ ((‖x - a‖ / 2) ^ m)⁻¹ :=
+    hVae.mono fun y (hy : ‖x - a‖ / 2 < ‖y - a‖) ↦ by
+      rw [norm_inv, norm_pow, norm_norm]
+      exact inv_anti₀ (by positivity) (pow_le_pow_left₀ hxa.le hy.le m)
+  refine ⟨U ∩ V, Filter.inter_mem (nhdsWithin_mono x hts hU)
+    (mem_nhdsWithin_of_mem_nhds (hV.mem_nhds (show ‖x - a‖ / 2 < ‖x - a‖ by linarith))), ?_⟩
+  have hm : Measurable fun y ↦ (‖y - a‖ ^ m)⁻¹ :=
+    ((continuous_id.sub continuous_const).norm.pow m).measurable.inv
+  refine IntegrableOn.congr_fun_ae ((hint.mono_set inter_subset_left).bdd_smul _
+    hm.aestronglyMeasurable hbound) ?_
+  filter_upwards [hVae] with y (hy : ‖x - a‖ / 2 < ‖y - a‖)
+  exact inv_smul_smul₀ (pow_ne_zero _ (hxa.trans hy).ne') _
 
 section RelativelyCompactSubdomains
 

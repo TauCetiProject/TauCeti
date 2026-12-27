@@ -172,6 +172,7 @@ theorem toDistribution_lineDerivOp [ContinuousSMul ℝ F] {Ω : Opens E} (u : �
     TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivCLM_postcompCLM]
 
 /-- Restricting a tempered distribution to `Ω` commutes with iterated directional derivatives. -/
+@[simp]
 theorem toDistribution_iteratedLineDerivOp [ContinuousSMul ℝ F] {Ω : Opens E} (u : 𝓢'(E, F))
     {m : ℕ} (v : Fin m → E) :
     toDistribution Ω (∂^{v} u) = ∂^{v} (toDistribution Ω u) := by
@@ -182,6 +183,7 @@ theorem toDistribution_iteratedLineDerivOp [ContinuousSMul ℝ F] {Ω : Opens E}
       toDistribution_lineDerivOp, ih]
 
 /-- The tempered point mass at `a` restricts to the point mass at `a` on `Ω`. -/
+@[simp]
 theorem toDistribution_delta {Ω : Opens E} (a : E) :
     toDistribution Ω (delta a) = Distribution.mapCLM Complex.ofRealCLM (Distribution.delta a) := by
   ext φ

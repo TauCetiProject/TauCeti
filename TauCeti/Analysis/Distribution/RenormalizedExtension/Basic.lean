@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 public import TauCeti.Analysis.Distribution.OfFun
 public import TauCeti.Analysis.Distribution.Restriction
-import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Distribution.PointSupport
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Renormalized extensions of functions across a point
@@ -36,14 +36,17 @@ coinciding points, in the approach of Epstein and Glaser.
 * `Distribution.renormalizedExtension f μ a k w`: the distribution `R_w`.
 * `Distribution.renormalizedExtension_apply`: its value on a test function, and
   `Distribution.renormalizedExtension_zero_apply`, the case `k = 0`.
+* `Distribution.renormalizedExtension_congr_ae`, `Distribution.renormalizedExtension_add`,
+  `Distribution.renormalizedExtension_smul`, `Distribution.mapCLM_renormalizedExtension`: it depends
+  only on the class of `f` almost everywhere, and linearly on `f`.
 * `Distribution.restrictCLM_renormalizedExtension`: it extends `f`.
-* `Distribution.renormalizedExtension_sub_apply`, `Distribution.renormalizedExtension_zero_sub`:
-  the effect of changing the cutoff `w`; for `k = 0` it adds `(∫ (w' - w) f) δ_a`.
+* `Distribution.renormalizedExtension_sub_renormalizedExtension_apply`,
+  `Distribution.renormalizedExtension_zero_sub_renormalizedExtension_zero`: the effect of changing
+  the cutoff `w`; for `k = 0`, `R_w - R_{w'} = (∫ (w' - w) f) δ_a`.
 * `Distribution.restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span`: the extensions of `f`
   are the distributions differing from `R_w` by a finite linear combination of derivatives of `δ_a`.
 * `Distribution.renormalizedExtension_apply_of_locallyIntegrableOn`: the comparison with the regular
   distribution of `f`, when `f` is locally integrable.
-* `TauCeti.exists_norm_sub_smul_taylorPolynomial_le`: the bound for `φ - w T^k_a φ`.
 
 ## References
 
@@ -60,52 +63,6 @@ noncomputable section
 open Filter MeasureTheory Set TopologicalSpace
 open scoped Distributions LineDeriv Topology
 
-namespace TauCeti
-
-open scoped Nat
-
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- **Taylor subtraction with a cutoff.** Let `w` be bounded and equal to one near `a`. The
-remainder `u - w T^k_a u` of a function `u` of class `C^(k + 1)`, whose derivatives of order at most
-`k + 1` are bounded by `M`, is at most `C M ‖x - a‖ ^ (k + 1)` for all `x`, with `C` independent
-of `u`. -/
-theorem exists_norm_sub_smul_taylorPolynomial_le {w : E → ℝ} {a : E} {W : ℝ}
-    (hW : ∀ x, |w x| ≤ W) (hw : ∀ᶠ x in 𝓝 a, w x = 1) (k : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ (u : E → G) (M : ℝ), ContDiff ℝ (k + 1) u →
-      (∀ j ≤ k + 1, ∀ x, ‖iteratedFDeriv ℝ j u x‖ ≤ M) →
-      ∀ x, ‖u x - w x • taylorPolynomial k u a x‖ ≤ C * M * ‖x - a‖ ^ (k + 1) := by
-  obtain ⟨r₀, hr₀, hball⟩ := Metric.eventually_nhds_iff_ball.1 hw
-  set r := min r₀ 1
-  have hr : 0 < r := lt_min hr₀ one_pos
-  have hW0 : 0 ≤ W := (abs_nonneg _).trans (hW a)
-  refine ⟨1 + (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)), by positivity, fun u M hu hM x ↦ ?_⟩
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (Nat.zero_le _) a)
-  have hrem : ‖u x - taylorPolynomial k u a x‖ ≤ M * ‖x - a‖ ^ (k + 1) := by
-    have h := norm_map_add_sub_sum_iteratedFDeriv_le (n := k) (y := x - a)
-      (fun t _ ↦ hu.contDiffAt) (fun t _ ↦ hM (k + 1) le_rfl (a + t • (x - a)))
-    rw [add_sub_cancel, ← taylorPolynomial_apply] at h
-    exact h.trans (div_le_self (by positivity) (mod_cast (k + 1).factorial_pos))
-  have hcut : ‖(1 - w x) • taylorPolynomial k u a x‖ ≤
-      (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)) * M * ‖x - a‖ ^ (k + 1) := by
-    rcases lt_or_ge ‖x - a‖ r with hx | hx
-    · rw [hball x (mem_ball_iff_norm.2 (hx.trans_le (min_le_left _ _))), sub_self, zero_smul,
-        norm_zero]
-      positivity
-    · have hwx : ‖1 - w x‖ ≤ 1 + W := (norm_sub_le _ _).trans (by simpa using hW x)
-      calc _ ≤ (1 + W) * ((k + 1) * M * (r⁻¹ * ‖x - a‖) ^ (k + 1)) := by
-            rw [norm_smul]
-            gcongr
-            exact norm_taylorPolynomial_le_of_le_norm (fun j hj ↦ hM j (by lia) a) hr
-              (min_le_right _ _) hx
-        _ = _ := by rw [mul_pow]; ring
-  calc _ = ‖(u x - taylorPolynomial k u a x) + (1 - w x) • taylorPolynomial k u a x‖ := by
-        congr 1; module
-    _ ≤ _ := (norm_add_le_of_le hrem hcut).trans_eq (by ring)
-
-end TauCeti
-
 namespace Distribution
 
 open TauCeti
@@ -117,9 +74,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 omit [MeasurableSpace E] [OpensMeasurableSpace E] in
 /-- A test function equal to one near a point exists only in finite dimension. -/
 private theorem finiteDimensional_of_eventually_eq_one (hw : ∀ᶠ x in 𝓝 a, w x = 1) :
-    FiniteDimensional ℝ E :=
-  (w.hasCompactSupport.eq_zero_or_finiteDimensional ℝ w.continuous).resolve_left fun h ↦ by
-    simpa [h] using hw.self_of_nhds
+    FiniteDimensional ℝ E := by
+  by_contra hE
+  simpa [TestFunction.eq_zero_of_not_finiteDimensional w hE] using hw.self_of_nhds
 
 /-- The integrand of the renormalized extension is integrable, and its integral is controlled by the
 seminorms of the test function up to order `k + 1`, uniformly over test functions supported in a
@@ -132,7 +89,7 @@ private theorem exists_integrable_and_norm_integral_le (hk : k + 1 ≤ n)
       ‖∫ x, (φ x - w x * taylorPolynomial k φ a x) • f x ∂μ‖ ≤
         C * ((Finset.range (k + 2)).sup fun i ↦ N[ℝ]_{K, n, i}) φ := by
   obtain ⟨W, hW⟩ := w.hasCompactSupport.exists_bound_of_continuous w.continuous
-  obtain ⟨C, hC, hbound⟩ := exists_norm_sub_smul_taylorPolynomial_le (G := ℝ)
+  obtain ⟨C, hC, hbound⟩ := exists_norm_sub_smul_taylorPolynomial_le (F := ℝ)
     (w := w) (a := a) hW hw k
   set L : Set E := K ∪ tsupport w
   have hL : IsCompact L := K.isCompact.union w.hasCompactSupport
@@ -232,7 +189,7 @@ of degree `k` and cutoff `w`: the distribution
 on `Ω`, where `T^k_a φ` is the Taylor polynomial of `φ` of degree `k` at `a`
 (`Distribution.renormalizedExtension_apply`). It is defined when `‖x - a‖ ^ (k + 1) • f x` is
 locally integrable on `Ω`, the test function `w` is one near `a`, and `k + 1 ≤ n`; otherwise it is
-zero. It depends on `w` (`Distribution.renormalizedExtension_sub_apply`). -/
+zero. It depends on `w` (`Distribution.renormalizedExtension_sub_renormalizedExtension_apply`). -/
 def renormalizedExtension (f : E → F) (μ : Measure E) (a : E) (k : ℕ) (w : 𝓓^{n}(Ω, ℝ)) :
     𝓓'^{n}(Ω, F) :=
   if h : k + 1 ≤ n ∧ LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ ∧
@@ -255,6 +212,108 @@ theorem renormalizedExtension_eq_zero
       ∀ᶠ x in 𝓝 a, w x = 1)) :
     renormalizedExtension f μ a k w = 0 :=
   dite_eq_right h
+
+/-- The renormalized extension of `f` depends only on the class of `f` almost everywhere on `Ω`. -/
+theorem renormalizedExtension_congr_ae {g : E → F} (h : f =ᵐ[μ.restrict Ω] g) :
+    renormalizedExtension f μ a k w = renormalizedExtension g μ a k w := by
+  have hfg : (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) =ᵐ[μ.restrict Ω]
+      fun x ↦ ‖x - a‖ ^ (k + 1) • g x := h.mono fun x hx ↦ by simp only [hx]
+  by_cases hf : k + 1 ≤ n ∧ LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ ∧
+      ∀ᶠ x in 𝓝 a, w x = 1
+  · obtain ⟨hk, hf, hw⟩ := hf
+    ext φ
+    rw [renormalizedExtension_apply hk hf hw, renormalizedExtension_apply hk (hf.congr hfg) hw]
+    -- Both integrands vanish off `Ω`.
+    have hzero (u : E → F) (x : E) (hx : x ∉ (Ω : Set E)) :
+        (φ x - w x * taylorPolynomial k φ a x) • u x = 0 := by
+      rw [φ.zero_on_compl hx, w.zero_on_compl hx, Pi.zero_apply, zero_mul, sub_zero, zero_smul]
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (hzero f),
+      ← setIntegral_eq_integral_of_forall_compl_eq_zero (hzero g)]
+    exact integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+  · rw [renormalizedExtension_eq_zero hf, renormalizedExtension_eq_zero fun hg ↦
+      hf ⟨hg.1, hg.2.1.congr hfg.symm, hg.2.2⟩]
+
+/-- The renormalized extension of the zero function is zero. -/
+@[simp]
+theorem renormalizedExtension_zero_left : renormalizedExtension (0 : E → F) μ a k w = 0 := by
+  by_cases h : k + 1 ≤ n ∧
+      LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • (0 : E → F) x) Ω μ ∧ ∀ᶠ x in 𝓝 a, w x = 1
+  · ext φ
+    simp [renormalizedExtension_apply h.1 h.2.1 h.2.2]
+  · exact renormalizedExtension_eq_zero h
+
+/-- The renormalized extension is additive in the function. -/
+@[simp]
+theorem renormalizedExtension_add {g : E → F}
+    (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ)
+    (hg : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • g x) Ω μ) :
+    renormalizedExtension (f + g) μ a k w =
+      renormalizedExtension f μ a k w + renormalizedExtension g μ a k w := by
+  by_cases h : k + 1 ≤ n ∧ ∀ᶠ x in 𝓝 a, w x = 1
+  · obtain ⟨hk, hw⟩ := h
+    have hfg : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • (f + g) x) Ω μ := by
+      have hfun : (fun x ↦ ‖x - a‖ ^ (k + 1) • (f + g) x) =
+          (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) + fun x ↦ ‖x - a‖ ^ (k + 1) • g x := by
+        ext x
+        simp only [Pi.add_apply, smul_add]
+      rw [hfun]
+      exact hf.add hg
+    ext φ
+    rw [add_apply, renormalizedExtension_apply hk hfg hw, renormalizedExtension_apply hk hf hw,
+      renormalizedExtension_apply hk hg hw,
+      ← integral_add (integrable_sub_mul_taylorPolynomial_smul hk hf hw φ)
+        (integrable_sub_mul_taylorPolynomial_smul hk hg hw φ)]
+    simp only [Pi.add_apply, smul_add]
+  · have h0 (u : E → F) : renormalizedExtension u μ a k w = 0 :=
+      renormalizedExtension_eq_zero fun h' ↦ h ⟨h'.1, h'.2.2⟩
+    rw [h0, h0, h0, add_zero]
+
+/-- The renormalized extension commutes with multiplying the function by a constant. -/
+@[simp]
+theorem renormalizedExtension_smul (c : ℝ) :
+    renormalizedExtension (c • f) μ a k w = c • renormalizedExtension f μ a k w := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hiff : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • (c • f) x) Ω μ ↔
+      LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ := by
+    have hfun : (fun x ↦ ‖x - a‖ ^ (k + 1) • (c • f) x) =
+        c • fun x ↦ ‖x - a‖ ^ (k + 1) • f x := by
+      ext x
+      simp only [Pi.smul_apply, smul_comm c]
+    rw [hfun, locallyIntegrableOn_smul_iff, or_iff_right hc]
+  by_cases h : k + 1 ≤ n ∧ LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ ∧
+      ∀ᶠ x in 𝓝 a, w x = 1
+  · obtain ⟨hk, hf, hw⟩ := h
+    ext φ
+    rw [smul_apply, renormalizedExtension_apply hk (hiff.2 hf) hw,
+      renormalizedExtension_apply hk hf hw, ← integral_smul]
+    simp only [Pi.smul_apply, smul_comm c]
+  · rw [renormalizedExtension_eq_zero h, smul_zero,
+      renormalizedExtension_eq_zero fun h' ↦ h ⟨h'.1, hiff.1 h'.2.1, h'.2.2⟩]
+
+/-- The renormalized extension commutes with negating the function. -/
+@[simp]
+theorem renormalizedExtension_neg :
+    renormalizedExtension (-f) μ a k w = -renormalizedExtension f μ a k w := by
+  simpa using renormalizedExtension_smul (f := f) (μ := μ) (a := a) (k := k) (w := w) (-1)
+
+/-- A continuous linear map of values commutes with taking renormalized extensions. -/
+theorem mapCLM_renormalizedExtension [CompleteSpace F] {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] (L : F →L[ℝ] G)
+    (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ) :
+    mapCLM L (renormalizedExtension f μ a k w) =
+      renormalizedExtension (fun x ↦ L (f x)) μ a k w := by
+  by_cases h : k + 1 ≤ n ∧ ∀ᶠ x in 𝓝 a, w x = 1
+  swap
+  · rw [renormalizedExtension_eq_zero fun h' ↦ h ⟨h'.1, h'.2.2⟩,
+      renormalizedExtension_eq_zero fun h' ↦ h ⟨h'.1, h'.2.2⟩, map_zero]
+  obtain ⟨hk, hw⟩ := h
+  have hLf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • L (f x)) Ω μ := by
+    simpa only [Function.comp_def, map_smul] using L.locallyIntegrableOn_comp hf
+  ext φ
+  rw [mapCLM_apply, renormalizedExtension_apply hk hf hw, renormalizedExtension_apply hk hLf hw,
+    ← L.integral_comp_comm (integrable_sub_mul_taylorPolynomial_smul hk hf hw φ)]
+  simp only [map_smul]
 
 /-- **The renormalized extension with one subtraction**, on a test function: only the value of the
 test function at `a` is subtracted. -/
@@ -281,20 +340,6 @@ theorem renormalizedExtension_apply_of_notMem_tsupport (hk : k + 1 ≤ n)
     (notMem_tsupport_iff_eventuallyEq.1 hφ).taylorPolynomial_eq, taylorPolynomial_zero_right]
   simp
 
-omit [NormedSpace ℝ E] in
-/-- A function `f` such that `‖x - a‖ ^ m • f x` is locally integrable on `Ω` is locally integrable
-on every open subset of `Ω` not containing `a`. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.of_norm_sub_pow_smul [LocallyCompactSpace E]
-    {m : ℕ} (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ m • f x) Ω μ) {Ω' : Opens E}
-    (hΩ' : Ω' ≤ Ω) (ha : a ∉ Ω') : LocallyIntegrableOn f Ω' μ := by
-  have hne : ∀ x ∈ (Ω' : Set E), ‖x - a‖ ^ m ≠ 0 := fun x hx ↦
-    pow_ne_zero _ (norm_ne_zero_iff.2 (sub_ne_zero.2 fun h ↦ ha (h ▸ hx)))
-  have hc : ContinuousOn (fun x ↦ (‖x - a‖ ^ m)⁻¹) (Ω' : Set E) :=
-    ContinuousOn.inv₀ (by fun_prop) hne
-  refine ((hf.mono_set hΩ').continuousOn_smul Ω'.isOpen.isLocallyClosed hc).congr ?_
-  filter_upwards [ae_restrict_mem Ω'.isOpen.measurableSet] with x hx
-  rw [inv_smul_smul₀ (hne x hx)]
-
 /-- **The renormalized extension extends `f`.** The restriction of the renormalized extension to an
 open set `Ω' ≤ Ω` not containing `a` is the regular distribution of `f` on `Ω'`. -/
 theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
@@ -309,10 +354,10 @@ theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
   rw [restrictCLM_apply, renormalizedExtension_apply_of_notMem_tsupport hk hf hw fun h ↦ ha (hφ h),
     ofFun_apply (hf.of_norm_sub_pow_smul hΩ' ha), TestFunction.coe_monoCLM_of_le le_rfl hΩ']
 
-/-- **Changing the cutoff.** Two renormalized extensions of `f` of the same order differ by a
-combination of the derivatives at `a` of the test function of order at most `k`, the coefficients
-being moments of `(w' - w) f`. -/
-theorem renormalizedExtension_sub_apply (hk : k + 1 ≤ n)
+/-- **Changing the cutoff.** Two renormalized extensions of `f` of the same order, with cutoffs `w`
+and `w'`, differ by `(R_w - R_{w'}) φ = ∫ (w' - w) T^k_a φ f`. Expanding `T^k_a φ` shows that this
+depends only on the derivatives of `φ` at `a` of order at most `k`. -/
+theorem renormalizedExtension_sub_renormalizedExtension_apply (hk : k + 1 ≤ n)
     (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ ^ (k + 1) • f x) Ω μ)
     (hw : ∀ᶠ x in 𝓝 a, w x = 1) (hw' : ∀ᶠ x in 𝓝 a, w' x = 1) (φ : 𝓓^{n}(Ω, ℝ)) :
     (renormalizedExtension f μ a k w - renormalizedExtension f μ a k w') φ =
@@ -325,13 +370,14 @@ theorem renormalizedExtension_sub_apply (hk : k + 1 ≤ n)
 
 /-- **Changing the cutoff, one subtraction.** Two renormalized extensions of `f` with one Taylor
 term subtracted differ by the multiple `(∫ (w' - w) f) δ_a` of the point mass at `a`. -/
-theorem renormalizedExtension_zero_sub (hn : 1 ≤ n)
+theorem renormalizedExtension_zero_sub_renormalizedExtension_zero (hn : 1 ≤ n)
     (hf : LocallyIntegrableOn (fun x ↦ ‖x - a‖ • f x) Ω μ)
     (hw : ∀ᶠ x in 𝓝 a, w x = 1) (hw' : ∀ᶠ x in 𝓝 a, w' x = 1) :
     renormalizedExtension f μ a 0 w - renormalizedExtension f μ a 0 w' =
       mapCLM (ContinuousLinearMap.toSpanSingleton ℝ (∫ x, (w' x - w x) • f x ∂μ)) (delta a) := by
   ext φ
-  rw [renormalizedExtension_sub_apply (by simpa using hn) (by simpa using hf) hw hw']
+  rw [renormalizedExtension_sub_renormalizedExtension_apply (by simpa using hn) (by simpa using hf)
+    hw hw']
   simp [← integral_smul, mul_smul, smul_comm (φ a)]
 
 /-- **The extensions of a function across a point.** A complex distribution `T` on `Ω` is given by

@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.Distribution.Homogeneous
 public import TauCeti.Analysis.Distribution.RenormalizedExtension.Basic
-import Mathlib.Analysis.SpecialFunctions.FrullaniIntegral
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniCutoff
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -55,36 +56,6 @@ open Filter MeasureTheory Metric Module Set TopologicalSpace
 open scoped Distributions Topology
 
 namespace TauCeti
-
-/-- **Frullani's integral for a cutoff.** If `g : ℝ → ℝ` is continuous, equal to one near `0` and
-zero near `∞`, then `∫₀^∞ (g ρ - g (r ρ)) dρ / ρ = log r` for `r > 0`. -/
-private theorem integral_Ioi_inv_mul_sub_comp_mul_eq_log {g : ℝ → ℝ} (hg : Continuous g)
-    (hg0 : ∀ᶠ ρ in 𝓝 0, g ρ = 1) (hg1 : ∀ᶠ ρ in atTop, g ρ = 0) {r : ℝ} (hr : 0 < r) :
-    ∫ ρ in Ioi 0, ρ⁻¹ * (g ρ - g (r * ρ)) = Real.log r := by
-  have hint : IntegrableOn (fun ρ ↦ ρ⁻¹ * (g ρ - g (r * ρ))) (Ioi 0) := by
-    have hr0 : Tendsto (fun ρ ↦ r * ρ) (𝓝 0) (𝓝 0) := by
-      simpa using (continuous_const_mul r).tendsto 0
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hg0.and (hr0.eventually hg0))
-    obtain ⟨R, hR⟩ := eventually_atTop.1 (hg1.and
-      ((tendsto_id.const_mul_atTop hr).eventually hg1))
-    -- The integrand is supported in `[δ, R]`.
-    have hc : ContinuousOn (fun ρ ↦ ρ⁻¹ * (g ρ - g (r * ρ))) (Icc δ R) :=
-      (continuousOn_inv₀.mono fun ρ (hρ : ρ ∈ Icc δ R) ↦ (hδ.trans_le hρ.1).ne').mul (by fun_prop)
-    refine hc.integrableOn_Icc.of_forall_sdiff_eq_zero measurableSet_Ioi
-      fun ρ (hρ : ρ ∈ Ioi 0 \ Icc δ R) ↦ ?_
-    rcases lt_or_ge ρ δ with h | h
-    · have h' := hball ρ (by
-        rw [mem_ball_zero_iff, Real.norm_of_nonneg (mem_Ioi.1 hρ.1).le]
-        exact h)
-      rw [h'.1, h'.2, sub_self, mul_zero]
-    · have h' := hR ρ (not_lt.1 fun hlt ↦ hρ.2 ⟨h, hlt.le⟩)
-      simp only [id] at h'
-      rw [h'.1, h'.2, sub_self, mul_zero]
-  have h := Frullani.integral_Ioi_eq (f := g) (a := 1) (b := r) (L := 1) (R := 0)
-    (hg.locallyIntegrable.locallyIntegrableOn _) one_pos hr
-    ((tendsto_const_nhds.congr' (hg0.mono fun _ h ↦ h.symm)).mono_left nhdsWithin_le_nhds)
-    (tendsto_const_nhds.congr' (hg1.mono fun _ h ↦ h.symm)) (by simpa using hint)
-  simpa using h
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -131,30 +102,6 @@ theorem integral_sub_comp_smul_smul_eq_log_smul (hw : Continuous w) (hwc : HasCo
   congr 1
   ring
 
-/-- A function homogeneous of degree `-d`, continuous away from the origin of a space of dimension
-`d`, becomes locally integrable after multiplication by the norm. -/
-theorem locallyIntegrable_norm_smul_of_continuousOn (hfc : ContinuousOn f {0}ᶜ)
-    (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-finrank ℝ E : ℝ) • f x) :
-    LocallyIntegrable (fun x ↦ ‖x‖ • f x) μ := by
-  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : E) 1).exists_bound_of_continuousOn
-    (hfc.mono fun x hx ↦ ne_zero_of_mem_unit_sphere ⟨x, hx⟩)
-  have hc : ContinuousOn (fun x ↦ ‖x‖ • f x) {0}ᶜ := ContinuousOn.smul (by fun_prop) hfc
-  refine hc.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm (s := finrank ℝ E - 1)
-    (by linarith) ⟨C, eventually_map.2 ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  have hu : ‖x‖⁻¹ • x ≠ 0 := smul_ne_zero (inv_ne_zero hx'.ne') hx
-  have h := hf ‖x‖ hx' _ hu
-  rw [smul_inv_smul₀ hx'.ne'] at h
-  have hle := hC (‖x‖⁻¹ • x) (by simp [norm_smul, hx'.ne'])
-  rw [norm_smul, norm_norm, h, norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc _ = (‖x‖ ^ (finrank ℝ E - 1 : ℝ) * ‖x‖ * ‖x‖ ^ (-finrank ℝ E : ℝ)) *
-        ‖f (‖x‖⁻¹ • x)‖ := by ring
-    _ = ‖f (‖x‖⁻¹ • x)‖ := by
-      rw [← Real.rpow_add_one hx'.ne', ← Real.rpow_add hx']
-      simp
-    _ ≤ C := hle
-
 end TauCeti
 
 namespace Distribution
@@ -171,7 +118,9 @@ private theorem exists_forall_eq_comp_smul {r : ℝ} (hr : r ≠ 0) (φ : 𝓓^{
     ∃ ψ : 𝓓^{n}((⊤ : Opens E), ℝ), ∀ x, ψ x = φ (r • x) :=
   ⟨(ContinuousLinearEquiv.smulLeft (Units.mk0 r hr) : E ≃L[ℝ] E).symm.transportTestFunction ℝ
     (V := ⊤) (Ω := ⊤) (by simp) φ,
-    fun x ↦ ContinuousLinearEquiv.transportTestFunction_apply _ _ _ x⟩
+    fun x ↦ by
+      rw [ContinuousLinearEquiv.transportTestFunction_apply, ContinuousLinearEquiv.symm_symm,
+        ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- If `w` is one near the origin, then so is its composition with a dilation. -/
@@ -221,13 +170,13 @@ theorem compCLMOfContinuousLinearEquiv_smulLeft_renormalizedExtension (hn : 1 �
         r ^ (-finrank ℝ E : ℝ) • renormalizedExtension f μ 0 0 w' := by
     ext φ
     obtain ⟨ψ, hψ⟩ := exists_forall_eq_comp_smul (inv_ne_zero hr.ne') φ
-    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr hψ, smul_apply,
+    rw [compCLMOfContinuousLinearEquiv_smulLeft_apply hr (by simp) hψ, smul_apply,
       renormalizedExtension_zero_apply hn hfi' hw, renormalizedExtension_zero_apply hn hfi' hw'1,
       ← Measure.integral_comp_smul_of_nonneg μ _ r (hR := hr.le), ← integral_smul]
     refine integral_congr_ae (hfr.mono fun x hx ↦ ?_)
     dsimp only
     rw [hx, hψ, hψ, hw', smul_zero, inv_smul_smul₀ hr.ne', smul_comm]
-  have hsub := renormalizedExtension_zero_sub hn hfi' hw'1 hw
+  have hsub := renormalizedExtension_zero_sub_renormalizedExtension_zero hn hfi' hw'1 hw
   rw [integral_cutoff_sub_smul hn hfi hf hw hr hw'] at hsub
   rw [hdil, eq_add_of_sub_eq' hsub]
   congr 2
@@ -267,7 +216,8 @@ theorem exists_isHomogeneous_restrictCLM_eq_ofFun_iff (hn : 1 ≤ n)
     have hχ' (x : E) : χ x = w x - w' x := by
       rw [← sub_apply, ← hχ, TestFunction.coe_monoCLM_of_le le_rfl le_top]
     have h := DFunLike.congr_fun hT χ
-    rw [restrictCLM_apply, hχ, hTw, ofFun_apply (hfi'.of_norm_sub_pow_smul le_top h0)] at h
+    rw [restrictCLM_apply, hχ, hTw,
+      ofFun_apply (hfi'.of_norm_sub_pow_smul le_top h0)] at h
     simp only [hχ'] at h
     rw [integral_cutoff_sub_smul hn hfi hf hw he hw', Real.log_exp, one_smul] at h
     exact h.symm
