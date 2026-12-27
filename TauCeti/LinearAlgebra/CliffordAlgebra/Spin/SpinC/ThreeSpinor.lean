@@ -92,8 +92,9 @@ private theorem coe_circleQuaternion (z : Circle) :
       algebraMap ℝ _ (z : ℂ).re +
         (z : ℂ).im • (even.ι (realCliffordForm 3 0)).bilin (Pi.single 2 1) (Pi.single 1 1) := by
     apply Subtype.ext
-    rw [coe_evenUnitaryGroupEvenPart, coe_spinGroupToEvenUnitary_apply]
-    exact coe_spinCircle _ _ z
+    rw [evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply, coe_spinGroupToEven_apply,
+      coe_spinCircle, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_algebraMap,
+      coe_even_ι_bilin]
   rw [circleQuaternion_apply, coe_realSpinThreeEquivQuaternionUnitary_apply, h, map_add,
     map_smul, AlgEquiv.commutes, realCliffordThreeZeroEvenEquivQuaternion_ι]
   ext <;> simp
@@ -166,19 +167,21 @@ def spinRep : realCliffordSpinCGroupZero 3 →* Module.End ℝ ThreeSpinor :=
 instance : DistribMulAction (realCliffordSpinCGroupZero 3) ThreeSpinor :=
   DistribMulAction.compHom ThreeSpinor spinRep
 
-/-- The action of `Spinᶜ(3)` on its spinors is the spin representation. -/
-theorem smul_eq_spinRep (c : realCliffordSpinCGroupZero 3) (ψ : ThreeSpinor) :
-    c • ψ = spinRep c ψ :=
+/-- The spin representation is the action of `Spinᶜ(3)` on its spinors. -/
+@[simp]
+theorem spinRep_apply (c : realCliffordSpinCGroupZero 3) (ψ : ThreeSpinor) :
+    spinRep c ψ = c • ψ :=
   (rfl)
 
 /-- **The action of `Spinᶜ(3)` on its spinors**: `[x, z]` acts by
 `ψ ↦ q ψ (Re z + Im z j)`, where `q` is the unit quaternion of `x ∈ Spin(3)`. -/
+@[simp]
 theorem toQuaternion_mk_smul (x : spinGroup (realCliffordForm 3 0)) (z : Circle)
     (ψ : ThreeSpinor) :
     toQuaternion (spinCGroup.mk (realCliffordForm 3 0) hQ₃ (x, z) • ψ) =
       (realSpinThreeEquivQuaternionUnitary x : ℍ[ℝ]) * toQuaternion ψ *
         ⟨(z : ℂ).re, 0, (z : ℂ).im, 0⟩ := by
-  rw [smul_eq_spinRep, spinRep, spinCGroup.lift_mk, toQuaternion_pairHom, coe_circleQuaternion]
+  rw [← spinRep_apply, spinRep, spinCGroup.lift_mk, toQuaternion_pairHom, coe_circleQuaternion]
   congr 1
   ext <;> simp
 
@@ -189,12 +192,14 @@ private theorem coe_circleQuaternion_inv (z : Circle) :
   ext <;> simp
 
 /-- The central circle acts on the spinors by right multiplication by `Re z + Im z j`. -/
+@[simp]
 theorem toQuaternion_ofCircle_smul (z : Circle) (ψ : ThreeSpinor) :
     toQuaternion (spinCGroup.ofCircle (realCliffordForm 3 0) hQ₃ z • ψ) =
       toQuaternion ψ * ⟨(z : ℂ).re, 0, (z : ℂ).im, 0⟩ := by
   rw [spinCGroup.ofCircle_apply, toQuaternion_mk_smul, map_one, Submonoid.coe_one, one_mul]
 
 /-- `Spin(3)` acts on the spinors by left multiplication by its unit quaternions. -/
+@[simp]
 theorem toQuaternion_ofSpin_smul (x : spinGroup (realCliffordForm 3 0)) (ψ : ThreeSpinor) :
     toQuaternion (spinCGroup.ofSpin (realCliffordForm 3 0) hQ₃ x • ψ) =
       (realSpinThreeEquivQuaternionUnitary x : ℍ[ℝ]) * toQuaternion ψ := by
