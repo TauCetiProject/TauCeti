@@ -38,10 +38,10 @@ avatar by `γ` as `(2 π i)⁻ᵏ` times the value of `f` at `E_z` marked by `(c
 *Holomorphy and growth.* Let `A` be the algebra of holomorphic functions on `ℍ` of period `N` which
 are meromorphic at `i∞` (`TauCeti.UpperHalfPlane.periodicCuspMeromorphicSubalgebra`). Over `A` there
 is a marked curve whose fibre at `z` is, up to the change to Tate coordinates, `E_z` marked by
-`(c z + d) / N` (`TauCeti.exists_tateFamily`). The value of `f` at this curve is an element of `A`,
-and by compatibility with the base changes `A → ℂ`, evaluation at `z`, it is the translate of the
-avatar. No fine moduli space is used, so small levels need no separate treatment beyond `N = 1`,
-where the marked point is the point at infinity.
+`(c z + d) / N` (`TauCeti.exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq`). The value of
+`f` at this curve is an element of `A`, and by compatibility with the base changes `A → ℂ`,
+evaluation at `z`, it is the translate of the avatar. No fine moduli space is used, so small levels
+need no separate treatment beyond `N = 1`, where the marked point is the point at infinity.
 
 *Expansions.* The Laurent expansion is another base change `A → ℂ⸨X⸩`, and the marked curve over `A`
 becomes the marked Tate curve over `ℂ⸨X⸩`. So the expansions of the avatar at the cusps are the
@@ -213,7 +213,7 @@ private theorem IsWeakArithmeticForm.exists_eval_eq_slash_analyticAvatar
             (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M
           (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
             (γ 1 1) b) hu) := by
-  obtain ⟨X, hXz, hXΦ⟩ := exists_tateFamily (N := N) M γ hb
+  obtain ⟨X, hXz, hXΦ⟩ := exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (N := N) M γ hb
   refine ⟨f (.of ℂ (periodicCuspMeromorphicSubalgebra M)) X, funext fun z ↦ ?_, fun hu ↦ ?_⟩
   · have h := hf.apply_map (A := .of ℂ (periodicCuspMeromorphicSubalgebra M)) (B := .of ℂ ℂ)
       (periodicCuspMeromorphicSubalgebra.eval z) X

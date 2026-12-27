@@ -21,7 +21,8 @@ the upper half-plane give homomorphisms `A → ℂ`, and the Laurent expansion i
 gives a homomorphism `A → ℂ⸨X⸩`.
 
 Let `γ ∈ SL₂(ℤ)` have bottom row `(c, d)`, and let `M c = N b`. This file constructs a marked
-elliptic curve over `A` (`TauCeti.exists_tateFamily`) with the following two kinds of fibres.
+elliptic curve over `A` (`TauCeti.exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq`) with the
+following two kinds of fibres.
 
 * At `z` it is the curve `E_z = ℂ / (ℤ z + ℤ)` with the marking of level `N` which carries
   `exp (2 π i / N)` to `(c z + d) / N`, in the coordinates of the complex Tate curve.
@@ -104,7 +105,7 @@ private theorem exists_eval_eq_and_laurent_eq_evalIntSeries (F : ℤ⟦X⟧) {f 
       (by simpa using xAdicNormedField_norm_unitX_pow_lt_one (K := ℂ) M)).hasSum
 
 /-- The curve of the family. -/
-private theorem exists_tateFamilyCurve :
+private theorem exists_weierstrassCurve_map_eval_eq :
     ∃ W : WeierstrassCurve (periodicCuspMeromorphicSubalgebra M), W.IsElliptic ∧
       (∀ z : ℍ, W.map (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ) =
         complexTateCurve (cexp (2 * Real.pi * I * z))) ∧
@@ -219,7 +220,7 @@ private theorem exists_smul_ofPoint_eq (hN : N ≠ 1) (γ : SL(2, ℤ)) {b : ℤ
 /-! ### The family -/
 
 /-- The coordinates of the marked point of the family. -/
-private theorem exists_tateFamilyPoint (d b : ℤ) :
+private theorem exists_eval_eq_tateUniformization (d b : ℤ) :
     ∃ x y : periodicCuspMeromorphicSubalgebra M,
       (∀ z : ℍ, eval z x = tateUniformizationX
           (Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M)
@@ -266,7 +267,8 @@ carries `exp (2 π i / N)` to `(c z + d) / N`, in the coordinates of the complex
 whose base change along the Laurent expansion in `exp (2 π i z / M)` is the Tate curve over `ℂ⸨X⸩`
 with parameter `X ^ M` and the marking which carries `exp (2 π i / N)` to the point of
 `exp (2 π i d / N) X ^ b`. -/
-theorem exists_tateFamily (γ : SL(2, ℤ)) {b : ℤ} (hb : M * γ 1 0 = N * b) :
+theorem exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (γ : SL(2, ℤ)) {b : ℤ}
+    (hb : M * γ 1 0 = N * b) :
     ∃ X : MuMarkedWeierstrassCurve (periodicCuspMeromorphicSubalgebra M) N,
       (∀ z : ℍ, X.map (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ) =
         complexTateVariableChange •
@@ -278,13 +280,13 @@ theorem exists_tateFamily (γ : SL(2, ℤ)) {b : ℤ} (hb : M * γ 1 0 = N * b) 
           (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
             (γ 1 1) b) hu := by
   classical
-  obtain ⟨W, hell, hWz, hWΦ⟩ := exists_tateFamilyCurve M
+  obtain ⟨W, hell, hWz, hWΦ⟩ := exists_weierstrassCurve_map_eval_eq M
   obtain rfl | hN := eq_or_ne N 1
   · refine ⟨ofCurve W, fun z ↦ eq_of_curve_eq ?_, fun hu ↦ eq_of_curve_eq ?_⟩
     · rw [map_curve, ofCurve_curve, smul_curve, ofPoint_curve, hWz]
       exact (complexTateVariableChange_smul_weierstrassCurve z rfl).symm
     · rw [map_curve, ofCurve_curve, tateMarkedCurve_curve_eq_tateCurveAt, hWΦ]
-  obtain ⟨x, y, hxy, hxΦ, hyΦ⟩ := exists_tateFamilyPoint (N := N) M (γ 1 1) b
+  obtain ⟨x, y, hxy, hxΦ, hyΦ⟩ := exists_eval_eq_tateUniformization (N := N) M (γ 1 1) b
   have hq (z : ℍ) : ((Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M : ℂˣ) : ℂ) =
       cexp (2 * Real.pi * I * z) := by
     have h := TauCeti.Periodic.qParam_nat_mul_pow (h := 1) (NeZero.ne M) z
