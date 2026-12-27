@@ -187,7 +187,7 @@ theorem exists_integrable_forall_eq_integral_mul {v : M → ℝ} (hv : Integrabl
   -- The measure `|v| μ` is finite, so smooth functions are square integrable for it.
   let ν := μ.withDensity fun x ↦ ‖v x‖ₑ
   have hvm : AEMeasurable (fun x ↦ ‖v x‖ₑ) μ := hv.aestronglyMeasurable.eNorm
-  have hvt : ∀ᵐ x ∂μ, ‖v x‖ₑ < ∞ := .of_forall fun _ ↦ eNorm_lt_top
+  have hvt : ∀ᵐ x ∂μ, ‖v x‖ₑ < ⊤ := .of_forall fun _ ↦ eNorm_lt_top
   have hνfin : IsFiniteMeasure ν := isFiniteMeasure_withDensity hv.hasFiniteIntegral.ne
   have hνK : ∀ᵐ x ∂ν, x ∈ K := (ae_withDensity_iff' hvm).2 <| hvK.mono fun x hx hvx ↦
     not_not.1 fun h ↦ hvx (by rw [hx h, eNorm_zero])
@@ -209,10 +209,8 @@ theorem exists_integrable_forall_eq_integral_mul {v : M → ℝ} (hv : Integrabl
           (hℓ g).trans ((le_abs_self _).trans abs_integral_le_integral_abs)
       _ = ∫ x, |g x| ∂ν := by simp only [hν, abs_mul, abs_abs, mul_comm]
       _ = inner ℝ e |j g| := by
-          rw [L2.inner_def]
           refine integral_congr_ae ?_
-          filter_upwards [(memLp_const (1 : ℝ)).coeFn_toLp, hj g, Lp.coeFn_abs (j g)]
-            with x h₁ h₂ h₃
+          filter_upwards [(memLp_const (1 : ℝ)).coeFn_toLp, hj g, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
           rw [h₁, h₃, h₂, RCLike.inner_apply, conj_trivial, mul_one]
       _ ≤ ‖e‖ * ‖|j g|‖ := real_inner_le_norm _ _
       _ = ‖e‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
@@ -224,15 +222,13 @@ theorem exists_integrable_forall_eq_integral_mul {v : M → ℝ} (hv : Integrabl
           rw [InnerProductSpace.toDual_symm_apply, ← hL, LinearMap.comp_apply,
             ContinuousLinearMap.coe_coe]
       _ = ∫ x, g x * w x ∂ν := integral_congr_ae <| (hj g).mono fun x hx ↦ by
-          rw [hx, RCLike.inner_apply, conj_trivial]
+          simp only [hx, RCLike.inner_apply, conj_trivial]
       _ = ∫ x, g x * (|v x| * w x) ∂μ := by simp only [hν, mul_left_comm]
   have hint : Integrable (fun x ↦ |v x| * w x) μ := by
     simpa only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul] using
-      (integrable_withDensity_iff_integrable_smul₀' hvm hvt).1
-        ((Lp.memLp w).integrable one_le_two)
-  refine ⟨_, hint, ?_, hw⟩
-  refine ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I hint.locallyIntegrable
-    hv.locallyIntegrable fun g hg _ ↦ ?_
+      (integrable_withDensity_iff_integrable_smul₀' hvm hvt).1 ((Lp.memLp w).integrable one_le_two)
+  refine ⟨_, hint, ae_abs_le_of_forall_abs_integral_contMDiff_mul_le I hint.locallyIntegrable
+    hv.locallyIntegrable fun g hg _ ↦ ?_, hw⟩
   obtain ⟨G, rfl⟩ : ∃ G : C^∞⟮I, M; ℝ⟯, ⇑G = g := ⟨⟨g, hg⟩, ContMDiffMap.coeFn_mk g hg⟩
   exact (congrArg abs (hw G)).symm.trans_le (hℓ G)
 
