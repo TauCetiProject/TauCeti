@@ -29,6 +29,13 @@ public theorem inner_eq_trace_toMatrix (x y : EuclideanSpace 𝕜 (m × n)) :
   rw [← Matrix.frobenius_inner_eq_trace_conjTranspose_mul, Matrix.frobenius_inner_def]
   simp only [PiLp.inner_apply, Fintype.sum_prod_type, toMatrix_apply]
 
+/-- The inner product in two-by-two entry coordinates, grouped by rows. -/
+public theorem inner_fin_two_prod_fin_two (x y : EuclideanSpace 𝕜 (Fin 2 × Fin 2)) :
+    inner 𝕜 x y =
+      conj (x (0, 0)) * y (0, 0) + conj (x (0, 1)) * y (0, 1) +
+        (conj (x (1, 0)) * y (1, 0) + conj (x (1, 1)) * y (1, 1)) := by
+  simp only [PiLp.inner_apply, RCLike.inner_apply', Fintype.sum_prod_type, Fin.sum_univ_two]
+
 /-- Conjugate transpose as a conjugate-linear isometry of the Euclidean entry spaces. -/
 public noncomputable def conjTransposeₗᵢ :
     EuclideanSpace 𝕜 (m × n) ≃ₗᵢ⋆[𝕜] EuclideanSpace 𝕜 (n × m) :=

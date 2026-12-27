@@ -85,11 +85,6 @@ private def project (x : H) : H :=
   toMatrix.symm !![(x (0, 0)).re, offProjection x;
     (Real.sqrt 2 : ℂ) * conj (offProjection x), (x (1, 1)).re]
 
-private theorem inner_coordinates (x y : H) : inner ℂ x y =
-    conj (x (0, 0)) * y (0, 0) + conj (x (0, 1)) * y (0, 1) +
-      (conj (x (1, 0)) * y (1, 0) + conj (x (1, 1)) * y (1, 1)) := by
-  simp only [PiLp.inner_apply, RCLike.inner_apply', Fintype.sum_prod_type, Fin.sum_univ_two]
-
 -- The normal equation for the upper entry is `3u = x₀₁ + √2 conj(x₁₀)`.
 private theorem starProjection_eq_project (x : H) : K.toSubmodule.starProjection x = project x := by
   apply Submodule.eq_starProjection_of_mem_of_inner_eq_zero
@@ -97,7 +92,7 @@ private theorem starProjection_eq_project (x : H) : K.toSubmodule.starProjection
     simp [project]
   · intro y hy
     obtain ⟨hy₀, hy₁, hy⟩ := mem_K.mp hy
-    rw [inner_real_eq_re_inner, inner_coordinates]
+    rw [inner_real_eq_re_inner, inner_fin_two_prod_fin_two]
     simp [project, hy, hy₀, hy₁]
     simp only [offProjection, div_re, div_im, add_re, add_im, mul_re, mul_im, conj_re, conj_im,
       ofReal_re, ofReal_im, zero_mul, mul_zero, sub_zero, add_zero,
@@ -237,7 +232,7 @@ private theorem conjTransposeₗᵢ_mem_symplComp_iff (x : H) :
 private theorem re_inner_conjTransposeₗᵢ_nonneg {x : H} (hx : x ∈ K) :
     0 ≤ (inner ℂ x (conjTransposeₗᵢ x)).re := by
   obtain ⟨hx₀, hx₁, hx⟩ := mem_K.mp hx
-  rw [inner_coordinates]
+  rw [inner_fin_two_prod_fin_two]
   simp only [conjTransposeₗᵢ_apply, hx, add_re, mul_re, mul_im, conj_re, conj_im, ofReal_re,
     ofReal_im, zero_mul, sub_zero, hx₀, hx₁, neg_zero, mul_zero]
   nlinarith [mul_nonneg (Real.sqrt_nonneg 2) (sq_nonneg (x (0, 1)).re),
@@ -267,25 +262,11 @@ private theorem re_inner_conjTransposeₗᵢ_nonneg {x : H} (hx : x ∈ K) :
   rintro ⟨i, j⟩
   fin_cases i <;> fin_cases j <;> simp
 
--- The projection average has eigenvalue r/2 when the sum has eigenvalue r.
-private theorem modularGroup_apply_of_projectionSum_eq_smul {x : H} {r : ℂ}
-    (hx : standard.toClosedSubmodule.projectionSum x = r • x) (t : ℝ) :
-    standard.modularGroup t x =
-      Complex.exp ((Real.log ‖(1 - r / 2) / (r / 2)‖ : ℂ) * (t * I)) • x := by
-  have h : standard.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart x =
-      (r / 2) • x := by
-    rw [ClosedSubmodule.complexLinearPart_starProjection_apply,
-      ← ClosedSubmodule.projectionSum_apply, hx, ← Complex.coe_smul, smul_smul]
-    simp [div_eq_mul_inv, mul_comm]
-  rw [standard.hasBorelPhase_modularGroup.apply_of_apply_eq_smul h t, ofReal_mul]
-  congr 2
-  ring
-
 /-- The upper off-diagonal matrix unit acquires the phase `2^(it)`. -/
 @[simp] public theorem modularGroup_single_zero_one (t : ℝ) :
     standard.modularGroup t (single (0, 1) 1) =
       (2 : ℂ) ^ ((t : ℂ) * Complex.I) • single (0, 1) 1 := by
-  rw [modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_zero_one,
+  rw [standard.modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_zero_one,
     show (1 - (2 / 3 : ℂ) / 2) / (2 / 3 / 2) = 2 by norm_num,
     Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
   simp
@@ -294,7 +275,7 @@ private theorem modularGroup_apply_of_projectionSum_eq_smul {x : H} {r : ℂ}
 @[simp] public theorem modularGroup_single_one_zero (t : ℝ) :
     standard.modularGroup t (single (1, 0) 1) =
       (2 : ℂ) ^ (-((t : ℂ) * Complex.I)) • single (1, 0) 1 := by
-  rw [modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_one_zero,
+  rw [standard.modularGroup_apply_of_projectionSum_eq_smul projectionSum_single_one_zero,
     show (1 - (4 / 3 : ℂ) / 2) / (4 / 3 / 2) = 2⁻¹ by norm_num,
     Complex.cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0)]
   simp [mul_neg]
