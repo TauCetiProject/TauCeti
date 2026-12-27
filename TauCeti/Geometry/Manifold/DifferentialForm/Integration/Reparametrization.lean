@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
-# The area of half-cylinders of maps defined near a rectangle
+# The area of reparametrized maps of the plane
 
 The ends of a punctured surface are read over the half-cylinder `[0, ∞) × [0, 1]`. This file
 computes areas over it for maps that are only `C¹` on an open set, as happens for a map of a
@@ -23,6 +24,9 @@ integral the integral over a rectangle
 (`TauCeti.integrableOn_Ici_prod_Icc_and_setIntegral_comp_prodMap`). Two maps with the same germs at
 the points of `(0, ∞) × (0, 1)` have the same area over the half-cylinder
 (`TauCeti.integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq`).
+
+Over an arbitrary measurable region, the area of a map is unchanged by an injective change of the
+region with nonnegative Jacobian determinant (`TauCeti.integral_apply_mfderiv_image`).
 -/
 
 public section
@@ -128,5 +132,24 @@ theorem integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq (φ : R
   · rw [← integrableOn_congr_set_ae hae, ← integrableOn_congr_set_ae hae]
     exact ⟨fun hv ↦ hv.congr_fun heq hm, fun hw ↦ hw.congr_fun heq.symm hm⟩
   · rw [← setIntegral_congr_set hae, ← setIntegral_congr_set hae, setIntegral_congr_fun hm heq]
+
+omit [IsManifold I 1 M] in
+/-- **The area of a map does not change under an orientation preserving change of the region.** If
+`ψ` is injective and differentiable on a measurable region `s` of the plane, with nonnegative
+Jacobian determinant, and `u` is differentiable on `ψ '' s`, then the integral of `u^* φ` over
+`ψ '' s` is that of `(u ∘ ψ)^* φ` over `s`. -/
+theorem integral_apply_mfderiv_image (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    {ψ : ℝ × ℝ → ℝ × ℝ} {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hinj : InjOn ψ s)
+    (hψ : ∀ w ∈ s, DifferentiableAt ℝ ψ w) (hdet : ∀ w ∈ s, 0 ≤ (fderiv ℝ ψ w).det)
+    (hu : ∀ w ∈ s, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ w)) :
+    ∫ z in ψ '' s, φ (u z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
+      ∫ w in s, φ ((u ∘ ψ) w)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ ψ) w (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ ψ) w (0, 1)] := by
+  refine integral_image_eq_integral_of_eq_abs_det_smul hs hinj hψ fun w hw ↦ ?_
+  rw [abs_of_nonneg (hdet w hw)]
+  exact (mpullback_apply_pair (u ∘ ψ) φ w _ _).symm.trans
+    ((mpullback_comp_apply_eq_det_smul φ (hψ w hw).hasFDerivAt (hu w hw)).trans
+      (congrArg _ (mpullback_apply_pair u φ (ψ w) _ _)))
 
 end TauCeti
