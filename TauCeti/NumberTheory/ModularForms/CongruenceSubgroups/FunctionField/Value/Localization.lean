@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
-import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.Prufer
 
 /-!
@@ -23,11 +23,11 @@ the point `τ` is the localization of the ring of functions without poles on `Y(
 The proof is algebraic. Let `C` be the integral closure of `k[j]` in the field `L` of these
 functions. Since `L` is a finite extension of the rational function field `k(j)`, the ring `C` is a
 Dedekind domain with fraction field `L`, and its elements have no poles on `ℍ`. The functions in
-`C` vanishing at `τ` form a prime ideal `𝔭`. If `𝔭 = 0` then every nonzero element of `C` is
-nonzero at `τ`, and `F` is a quotient of two elements of `C`. Otherwise the localization `C_𝔭` is
-a discrete valuation ring, so either `F` or `F⁻¹` lies in `C_𝔭`. In the second case
-`F⁻¹ = a / s` with `s(τ) ≠ 0`, and `a(τ) = 0` would give `F` a pole at `τ`; so `a(τ) ≠ 0` and
-`F = s / a`.
+`C` vanishing at `τ` form a prime ideal `𝔭`, and the localization `C_𝔭` is a valuation ring (a
+field if `𝔭 = 0`, a discrete valuation ring otherwise). The functions of `L` finite at `τ` form a
+valuation subring of `L` centred at `𝔭`, so every such function, `F` in particular, is a fraction
+`a / s` with `a, s ∈ C` and `s ∉ 𝔭`, that is `s(τ) ≠ 0`
+(`ValuationSubring.IsCenteredAt.exists_eq_mul_inv`).
 
 Consequently, a law `σ(F(τ)) = F^γ(τ)` for the right action `F ↦ F^γ` of `γ ∈ GL(2, ℤ/Nℤ)` on the
 field `F_N` and a ring endomorphism `σ` of `ℂ`, known for the functions of `F_N` without poles on
@@ -105,43 +105,34 @@ theorem exists_div_eq_of_apply_ne_infty
       fun c ↦ mem_holomorphicSubalgebra_range_ofQuotient_iff.mpr (hC c))
   have hev (c : C) : ι c x = ev c :=
     (coe_evalFiniteOn hx ⟨_, mem_holomorphicSubalgebra_range_ofQuotient_iff.mpr (hC c)⟩).symm
-  -- `k[j]` is a polynomial ring, so `C` is a Dedekind domain with fraction field `E`.
-  have : IsPrincipalIdealRing (Algebra.adjoin k {modularFunctionJ N k}) :=
-    IsPrincipalIdealRing.of_surjective _ (Polynomial.algEquivOfTranscendental k _
-      (transcendental_modularFunctionJ N k)).surjective
-  have : IsDedekindDomain C :=
-    TauCeti.integralClosure.isDedekindDomain _ k⟮modularFunctionJ N k⟯ E
-  have : IsFractionRing C E :=
-    integralClosure.isFractionRing_of_finite_extension
-      (A := Algebra.adjoin k {modularFunctionJ N k}) k⟮modularFunctionJ N k⟯ E
+  -- `E` is a function field over `k`, so `C` is a Dedekind domain with fraction field `E`.
+  have hE : IsFunctionField k E :=
+    .of_finiteDimensional_adjoin (transcendental_modularFunctionJ N k)
+  have := isDedekindDomain_integralClosure_adjoin hE (modularFunctionJ N k)
+  have := isFractionRing_integralClosure_adjoin hE (transcendental_modularFunctionJ N k)
   have := RingHom.ker_isPrime ev
   -- `C_𝔭` is a valuation ring at `𝔭 = ker ev` (a field if `𝔭 = 0`, a DVR otherwise). The tower
   -- `C → C → E` is given explicitly: instance search for it times out looking for `SMul E C`.
   have : IsScalarTower C C E := .left C
   have := IsIntegralClosure.preValuationRing_atPrime C E E (B := C) (RingHom.ker ev)
-  rcases Ideal.exists_mul_eq_or_exists_mul_eq (B := C) (RingHom.ker ev)
-    (⟨F, mem_coeffIntermediateField.mpr hF⟩ : E) with ⟨a, s, hs, h⟩ | ⟨a, s, ha, hs, h⟩
-  · rw [RingHom.mem_ker] at hs
-    have hs' : ι s x ≠ ((0 : ℂ) : OnePoint ℂ) := by
-      rw [hev]
-      exact_mod_cast hs
-    refine ⟨ι a, ι s, mem_coeffIntermediateField.mp (a : E).property,
-      mem_coeffIntermediateField.mp (s : E).property, hC a, hC s, hs', ?_⟩
-    have hs0 : ι s ≠ 0 := by
-      rintro h0
-      exact hs' (by rw [h0]; simp)
-    rw [eq_div_iff hs0]
-    exact congrArg Subtype.val h
-  · -- Here `F a = s` with `a(τ) = 0` and `s(τ) ≠ 0`, so `F` has a pole at `τ`.
-    rw [RingHom.mem_ker] at ha hs
-    have h' : F * ι a = ι s := congrArg Subtype.val h
-    have hpos : 0 < order x (ι a) := order_pos_iff.mpr (by rw [hev, ha])
-    have hzero : order x (ι s) = 0 :=
-      order_eq_zero_iff.mpr ⟨by rw [hev]; exact_mod_cast hs, by rw [hev]; exact coe_ne_infty _⟩
-    have hle : order x (ι a) ≤ order x F + order x (ι a) :=
-      le_add_of_nonneg_left (order_nonneg_iff.mpr hτ)
-    rw [← (order x).map_mul, h', hzero] at hle
-    exact absurd hpos (not_lt.mpr hle)
+  -- The functions of `E` finite at `τ` form a valuation subring of `E` centred at `ker ev`.
+  let v := (order x).toValuation.comap E.val.toRingHom
+  have hA : v.valuationSubring.IsCenteredAt (RingHom.ker ev) :=
+    ⟨fun c ↦ mem_integer_toValuation_order_iff.mpr (hC c τ), fun c ↦ by
+      rw [ValuationSubring.mem_nonunits_iff,
+        ← v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one, RingHom.mem_ker,
+        ← OnePoint.coe_injective.eq_iff, ← hev, ← order_pos_iff]
+      simp [v, ι, ← ofAdd_zero, ← toDual_zero]⟩
+  obtain ⟨a, s, hs, h⟩ := hA.exists_eq_mul_inv (x := ⟨F, mem_coeffIntermediateField.mpr hF⟩)
+    (mem_integer_toValuation_order_iff.mpr hτ)
+  rw [RingHom.mem_ker] at hs
+  have hs' : ι s x ≠ ((0 : ℂ) : OnePoint ℂ) := by
+    rw [hev]
+    exact_mod_cast hs
+  refine ⟨ι a, ι s, mem_coeffIntermediateField.mp (a : E).property,
+    mem_coeffIntermediateField.mp (s : E).property, hC a, hC s, hs', ?_⟩
+  rw [div_eq_mul_inv]
+  exact congrArg Subtype.val h
 
 /-- A function `F ∈ F_N` with finite value `z` at `τ` is a quotient `G / H` of functions of `F_N`
 without poles on the upper half-plane, whose values `g = G(τ)` and `h = H(τ) ≠ 0` satisfy
