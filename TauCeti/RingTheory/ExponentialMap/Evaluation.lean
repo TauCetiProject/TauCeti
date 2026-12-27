@@ -14,6 +14,7 @@ import TauCeti.Algebra.Polynomial.Bivariate.Basic
 # Automorphisms from an exponential map
 
 Evaluating the parameter at an invariant gives an automorphism of the algebra.
+These automorphisms fix every invariant and commute with one another.
 Addition of parameters corresponds to composition, so scalar evaluation gives an
 action of the additive monoid of the base ring. Over a domain an infinite image of
 the scalars suffices to recover the invariant ring from its fixed points.
@@ -92,6 +93,16 @@ theorem evalAtInvariant_add (c d : φ.invariants) :
   simp only [AlgEquiv.mul_apply, evalAtInvariant_apply, Subalgebra.coe_add,
     φ.eval_eval_apply _ d.property]
 
+theorem commute_evalAtInvariant (c d : φ.invariants) :
+    Commute (φ.evalAtInvariant c) (φ.evalAtInvariant d) := by
+  unfold Commute SemiconjBy
+  rw [← evalAtInvariant_add, add_comm, evalAtInvariant_add]
+
+variable {φ} in
+theorem evalAtInvariant_of_mem_invariants {a : A} (ha : a ∈ φ.invariants) (c : φ.invariants) :
+    φ.evalAtInvariant c a = a := by
+  rw [evalAtInvariant_apply, mem_invariants_iff.mp ha, eval_C]
+
 /-- Evaluation of an exponential map at a scalar. -/
 def evalAt (r : R) : A ≃ₐ[R] A :=
   φ.evalAtInvariant (algebraMap R φ.invariants r)
@@ -127,12 +138,29 @@ theorem evalAtHom_apply (r : Multiplicative R) :
     φ.evalAtHom r = φ.evalAt r.toAdd := (rfl)
 
 theorem commute_evalAt (r s : R) : Commute (φ.evalAt r) (φ.evalAt s) := by
-  simpa using
-    (Commute.all (Multiplicative.ofAdd r) (Multiplicative.ofAdd s)).map φ.evalAtHom
+  simpa only [evalAtInvariant_algebraMap] using
+    φ.commute_evalAtInvariant (algebraMap R φ.invariants r) (algebraMap R φ.invariants s)
 
 variable {φ} in
 theorem evalAt_of_mem_invariants {a : A} (ha : a ∈ φ.invariants) (r : R) :
-    φ.evalAt r a = a := by rw [evalAt_apply, mem_invariants_iff.mp ha, eval_C]
+    φ.evalAt r a = a := by
+  simpa only [evalAtInvariant_algebraMap] using
+    evalAtInvariant_of_mem_invariants ha (algebraMap R φ.invariants r)
+
+section
+variable {S : Type*} [CommRing S] [Algebra S A] (ψ : ExponentialMap S A)
+
+@[simp]
+theorem evalAtInvariant_neg (c : ψ.invariants) :
+    ψ.evalAtInvariant (-c) = (ψ.evalAtInvariant c)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← evalAtInvariant_add, neg_add_cancel, evalAtInvariant_zero]
+
+@[simp]
+theorem evalAt_neg (r : S) : ψ.evalAt (-r) = (ψ.evalAt r)⁻¹ := by
+  rw [← evalAtInvariant_algebraMap, map_neg, evalAtInvariant_neg, evalAtInvariant_algebraMap]
+
+end
 
 variable {φ} in
 /-- Over a domain with infinitely many scalar values, the common fixed points of
