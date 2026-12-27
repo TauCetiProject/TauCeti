@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.TotalComplex
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Homology.ComplexShape.Signs
 
 /-!
 # Maps of total complexes from maps of columns that commute up to homotopy
@@ -44,11 +45,6 @@ variable {C I₁ I₂ J : Type*} [Category* C] [Preadditive C]
   (c : ComplexShape J) [TotalComplexShape c₁ c₂ c] [DecidableEq J] [K.HasTotal c] [L.HasTotal c]
 
 omit [DecidableEq J] in
-private lemma π_eq_of_rel {p p' : I₁} (hp : c₁.Rel p p') {q' q : I₂} (hq : c₂.Rel q' q) :
-    ComplexShape.π c₁ c₂ c (p', q') = ComplexShape.π c₁ c₂ c (p, q) := by
-  rw [← ComplexShape.next_π₁ c₂ c hp, ComplexShape.next_π₂ c₁ c p hq]
-
-omit [DecidableEq J] in
 /-- The sign of `mapOfHomotopy` in the form that occurs after a vertical differential of `L`. -/
 private lemma sign_eq {p p' : I₁} (hp : c₁.Rel p p') {q' q : I₂} (hq : c₂.Rel q' q) :
     ComplexShape.ε₁ c₁ c₂ c (p, q') * ComplexShape.ε₂ c₁ c₂ c (p, q') =
@@ -77,11 +73,11 @@ private lemma ι_shiftedPart {p p' : I₁} (hp : c₁.Rel p p') {q' q : I₂} (h
     (h : ComplexShape.π c₁ c₂ c (p, q) = n) :
     K.ιTotal c p q n h ≫ shiftedPart f H c n =
       (ComplexShape.ε₁ c₁ c₂ c (p, q') * ComplexShape.ε₂ c₁ c₂ c (p, q')) •
-        ((H p p' hp).hom q q' ≫ L.ιTotal c p' q' n ((π_eq_of_rel c hp hq).trans h)) := by
+        ((H p p' hp).hom q q' ≫ L.ιTotal c p' q' n ((c.π_eq_of_rel hp hq).trans h)) := by
   obtain rfl := c₁.next_eq' hp
   obtain rfl := c₂.prev_eq' hq
   rw [shiftedPart, K.ι_totalDesc, dite_eq_left hp,
-    L.ιTotalOrZero_eq c _ _ n ((π_eq_of_rel c hp hq).trans h)]
+    L.ιTotalOrZero_eq c _ _ n ((c.π_eq_of_rel hp hq).trans h)]
 
 @[reassoc]
 private lemma ι_shiftedPart_eq_zero (p : I₁) (q : I₂) (n : J)
@@ -110,7 +106,7 @@ private lemma d₂_shiftedPart {p p' : I₁} (hp : c₁.Rel p p') (q : I₂) (n 
     K.d₂ c p q n ≫ shiftedPart f H c n =
       ComplexShape.ε₁ c₁ c₂ c (p, q) • (dNext q (H p p' hp).hom ≫ L.ιTotal c p' q n h) := by
   by_cases hq : c₂.Rel q (c₂.next q)
-  · rw [dNext_eq _ hq, K.d₂_eq c p hq n ((π_eq_of_rel c hp hq).symm.trans h),
+  · rw [dNext_eq _ hq, K.d₂_eq c p hq n ((c.π_eq_of_rel hp hq).symm.trans h),
       Linear.units_smul_comp, Category.assoc, ι_shiftedPart f H c hp hq]
     simp [Linear.comp_units_smul, smul_smul, mul_left_comm]
   · simp [dNext_eq_zero _ _ hq, K.d₂_eq_zero c p q n hq]
@@ -173,7 +169,7 @@ private lemma d₁_shiftedPart (p : I₁) (q : I₂) (n n' : J)
     rw [K.d₁_eq c hp q n' h', ι_shiftedPart_assoc f H c hp hq, Linear.units_smul_comp,
       Category.assoc, Linear.units_smul_comp, Category.assoc, ι_D₁]
     by_cases hp' : c₁.Rel (c₁.next p) (c₁.next (c₁.next p))
-    · rw [ι_shiftedPart f H c hp' hq, L.d₁_eq c hp' _ n' ((π_eq_of_rel c hp' hq).trans h'),
+    · rw [ι_shiftedPart f H c hp' hq, L.d₁_eq c hp' _ n' ((c.π_eq_of_rel hp' hq).trans h'),
         sign_eq c hp hq, Linear.comp_units_smul, Linear.comp_units_smul, smul_smul, smul_smul,
         ← Category.assoc, ← Category.assoc, eq_neg_of_add_eq_zero_left (hH _ _ _ hp hp' _ _ hq)]
       simp [mul_comm, mul_left_comm]
@@ -231,13 +227,13 @@ theorem mapOfHomotopy_ofEq (φ : K ⟶ L) :
   ext n : 1
   refine total.hom_ext _ fun p q h ↦ ?_
   by_cases hpq : c₁.Rel p (c₁.next p) ∧ c₂.Rel (c₂.prev q) q
-  · rw [ι_mapOfHomotopy_f _ _ c _ hpq.1 hpq.2 n h ((π_eq_of_rel c hpq.1 hpq.2).trans h)]
+  · rw [ι_mapOfHomotopy_f _ _ c _ hpq.1 hpq.2 n h ((c.π_eq_of_rel hpq.1 hpq.2).trans h)]
     simp
   · rw [ι_mapOfHomotopy_f_of_not_rel _ _ c _ p q n h hpq, ιTotal_map]
 
 /-- For cochain bicomplexes indexed by the integers, `mapOfHomotopy` is `f p + (-1) ^ p H` on the
 summand of bidegree `(p, q)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_mapOfHomotopy_f_up_int
     {K L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)}
     [K.HasTotal (ComplexShape.up ℤ)] [L.HasTotal (ComplexShape.up ℤ)] (f : ∀ p, K.X p ⟶ L.X p)
