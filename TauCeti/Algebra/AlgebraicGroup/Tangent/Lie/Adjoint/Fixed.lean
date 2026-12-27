@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -73,21 +72,19 @@ theorem endOfPoint_tmul_of_mem_center
   Comodule.endOfPoint_tmul_of_coact_eq_tmul_one
     ((coact_adjointComodule_eq_tmul_one_iff_mem_center hH x).mpr hx) g a
 
-variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
-variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
-
-/-- For a connected affine group over an algebraically closed field of characteristic zero, the
-adjoint action of every rational point fixes a tangent vector exactly when the vector is central in
-the tangent Lie algebra. -/
+/-- For a geometrically connected affine group over an algebraically closed field of characteristic
+zero, the adjoint action of every rational point fixes a tangent vector exactly when the vector is
+central in the tangent Lie algebra. -/
 theorem forall_adjointRepresentation_eq_iff_mem_center
+    {k : Type u} [Field k] [CharZero k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
     {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
     (∀ g, Derivation.adjointRepresentation k H k g d = d) ↔
       d ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k)) := by
   have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
   rw [LieEquiv.coe_toLieHom, LieEquiv.apply_mem_center_iff,
-    ← coact_adjointComodule_eq_tmul_one_iff_mem_center
-      ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance),
+    ← coact_adjointComodule_eq_tmul_one_iff_mem_center hH,
     Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq]
   refine forall_congr' fun g ↦ ?_
   rw [Derivation.cotangentDualLieEquiv_apply,

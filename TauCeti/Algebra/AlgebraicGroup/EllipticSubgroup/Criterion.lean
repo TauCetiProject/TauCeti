@@ -100,7 +100,6 @@ private theorem adjointRepresentation_eq_self_of_forall_levi_eq_top {D : HopfIde
   let G := FiniteTypeCommHopfAlgCat.quotient H D
   let p := (CommHopfAlgCat.mkQuotient H.obj D).hom
   have hp : Function.Surjective p := CommHopfAlgCat.mkQuotient_surjective _ _
-  have : ConnectedSpace (PrimeSpectrum G) := hD.geometricallyConnected.connectedSpace
   obtain ⟨r, ⟨T⟩⟩ := SplitMaximalTorus.exists_nonempty_of_isAlgClosed (k := k) (H := G.obj)
   have hl (l : G →ₐc[k] LaurentPolynomial k) : levi k (l.comp p) = ⊤ :=
     h _ ((range_pointsHom_le_quotientPointsSubgroup_iff _ _).mpr fun y hy ↦ by
@@ -112,8 +111,9 @@ private theorem adjointRepresentation_eq_self_of_forall_levi_eq_top {D : HopfIde
     rw [T.lieSubalgebra_definingIdeal] at hy
     obtain ⟨e, rfl⟩ := hy
     rw [LieHom.coe_toLinearMap, derivationCompLieHom_apply]
-    exact G.forall_adjointRepresentation_eq_iff_mem_center.mp fun g ↦
-      adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi (fun i ↦ hl' _ ▸ mem_top _) e
+    exact (FiniteTypeCommHopfAlgCat.forall_adjointRepresentation_eq_iff_mem_center
+      hD.geometricallyConnected).mp fun g ↦
+        adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi (fun i ↦ hl' _ ▸ mem_top _) e
   have hxT : D.quotientLieEquiv.symm ⟨x, hx⟩ ∈ T.definingIdeal.lieSubalgebra (B := k) :=
     hT ▸ LieSubalgebra.mem_top _
   rw [T.lieSubalgebra_definingIdeal] at hxT
