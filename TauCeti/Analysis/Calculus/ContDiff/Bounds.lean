@@ -116,6 +116,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   `‖v‖`.
 * `ContDiff.norm_iteratedFDeriv_comp_const_smul_le`: rescaling the variable by `c` with
   `1 ≤ ‖c‖` multiplies uniform derivative bounds of order at most `N` by at most `‖c‖ ^ N`.
+* `ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le`: if `‖D^k f‖ ≤ M`, then
+  the `k`-th derivative of `f (a ·) - f (b ·)` is at most `(‖a‖ ^ k + ‖b‖ ^ k) M`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear`: along any filter, if the derivatives of
   order at most `n` of `f` and `g` are `O(ρ₁)` and `O(ρ₂)`, then the order-`n` derivative of
   `y ↦ B (f y) (g y)` is `O(ρ₁ ρ₂)`.
@@ -679,6 +681,19 @@ theorem ContDiff.norm_iteratedFDeriv_comp_const_smul_le {N : ℕ} {f : E → F}
     ‖iteratedFDeriv 𝕜 p (fun y ↦ f (c • y)) x‖ ≤ ‖c‖ ^ N * C := by
   rw [iteratedFDeriv_comp_const_smul c (hf.of_le (by exact_mod_cast hp)), norm_smul, norm_pow]
   exact mul_le_mul (pow_le_pow_right₀ hc hp) (hC p hp _) (norm_nonneg _) (by positivity)
+
+/-- **Derivatives of a difference of rescalings.** If the `k`-th derivative of a `C^k` map `f` is
+bounded by `M`, then that of `y ↦ f (a • y) - f (b • y)` is bounded by
+`(‖a‖ ^ k + ‖b‖ ^ k) * M`. -/
+theorem ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le {f : E → F} {k : ℕ}
+    {M : ℝ} (hf : ContDiff 𝕜 k f) (hM : ∀ x, ‖iteratedFDeriv 𝕜 k f x‖ ≤ M) (a b : 𝕜) (x : E) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ f (a • y) - f (b • y)) x‖ ≤ (‖a‖ ^ k + ‖b‖ ^ k) * M := by
+  have hsmooth (c : 𝕜) : ContDiff 𝕜 k fun y ↦ f (c • y) := hf.comp (contDiff_const_smul c)
+  have hterm (c : 𝕜) : ‖iteratedFDeriv 𝕜 k (fun y ↦ f (c • y)) x‖ ≤ ‖c‖ ^ k * M := by
+    rw [iteratedFDeriv_comp_const_smul c hf, norm_smul, norm_pow]
+    exact mul_le_mul_of_nonneg_left (hM _) (by positivity)
+  rw [fun_iteratedFDeriv_sub_apply (hsmooth a).contDiffAt (hsmooth b).contDiffAt, add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (hterm a) (hterm b))
 
 /-- The order-`k` derivative of `y ↦ f y • v` at `x`, for a scalar-valued `f` that is `C^k` at `x`
 and a fixed vector `v`, is at most that of `f` times `‖v‖`. -/

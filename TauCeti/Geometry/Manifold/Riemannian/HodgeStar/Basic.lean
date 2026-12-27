@@ -62,6 +62,8 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
   continuous function times the volume form.
 * `TauCeti.contMDiff_formHodgeStarCLM`, `TauCeti.contMDiff_formHodgeStar_totalSpace`: `C^n`
   regularity of the Hodge star as a `Hom`-bundle section and on total spaces.
+* `TauCeti.formHodgeStarCLM_curryLeft`: pointwise, the star carries the contraction with `w` to the
+  exterior product with the covector of `w`, up to sign.
 * `TauCeti.RoughForm.wedge_hodgeStar_apply`: `α ∧ ⋆β = ⟨α, β⟩ vol`, and its smooth-form version
   `TauCeti.SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar`.
 * `TauCeti.SmoothForm.innerZeroForm_apply`, `TauCeti.SmoothForm.hodgeStar_wedge_zero_right`:
@@ -346,6 +348,19 @@ theorem formHodgeStarCLM_apply (o : Manifold.Orientation I M (Fin m)) (hkl : k +
        (o.orientationAt x).formHodgeStar
          (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) α) :=
   (rfl)
+
+/-- At every point the Hodge star carries the contraction with `w` to the exterior product with
+the covector of `w`, up to the sign `(-1) ^ k`. -/
+theorem formHodgeStarCLM_curryLeft (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (y : M) (w : TangentSpace I y)
+    (α : TangentSpace I y [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    formHodgeStarCLM o hkl' y (α.curryLeft w) =
+      (-1 : ℝ) ^ k • wedgeCovector w l (formHodgeStarCLM o hkl y α) := by
+  let := o.fact_finrank_tangentSpace y
+  have h := (o.orientationAt y).formHodgeStar_curryLeftFlipL w
+    (hkl.trans (o.fact_finrank_tangentSpace y).out.symm)
+    (hkl'.trans (o.fact_finrank_tangentSpace y).out.symm) α
+  simpa [formHodgeStarCLM_apply] using h
 
 /-- `RoughForm.hodgeStar` at `x` applies `formHodgeStarCLM` to `φ x`. -/
 theorem RoughForm.hodgeStar_eq_formHodgeStarCLM (o : Manifold.Orientation I M (Fin m))
