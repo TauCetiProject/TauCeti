@@ -750,7 +750,7 @@ end Trivial
 
 section NumberField
 
-variable {K} [NumberField K]
+variable [NumberField K]
 
 /-- The **hermitian line of a nonzero fractional ideal** `𝔞` with weights `λ_v` at the infinite
 places: `‖x‖_σ = e^{-λ_v} |σ(x)|` for `x ∈ 𝔞`, where `v` is the place induced by `σ`. -/
