@@ -7,29 +7,19 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.LinearAlgebra.Complex.Module
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Conjugation and real tensor evaluation
 
 Extending a complex-valued ring homomorphism from a rational algebra to its real scalar
-extension commutes with complex conjugation. The extension `1 ⊗ σ` of an involution `σ` of an
-algebra to a scalar extension of the algebra is again an involution.
+extension commutes with complex conjugation.
 -/
 
 public section
 
 open scoped TensorProduct ComplexConjugate
-
-/-- The scalar extension `1 ⊗ σ` of an involutive algebra endomorphism `σ` is involutive. -/
-theorem Algebra.TensorProduct.involutive_lTensor {R S A B : Type*} [CommSemiring R]
-    [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
-    [Semiring B] [Algebra R B] {σ : B →ₐ[R] B} (hσ : Function.Involutive σ) :
-    Function.Involutive (Algebra.TensorProduct.lTensor (S := S) A σ) := fun x ↦ by
-  induction x using TensorProduct.inductionOn with
-  | tmul a b => simp [hσ b]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- Evaluating a real tensor at the conjugate ring homomorphism conjugates its value. -/
 theorem RingHom.liftEquiv_star_toRatAlgHom_apply {E : Type*} [Ring E] [Algebra ℚ E]

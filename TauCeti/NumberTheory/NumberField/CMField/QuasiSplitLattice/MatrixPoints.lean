@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SymplecticOLattice.Similitude
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMField.QuasiSplitLattice
-import TauCeti.RingTheory.TensorProduct.Conjugation
+public import TauCeti.NumberTheory.NumberField.CMField.Subtorus
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Matrix points of the quasi-split unitary similitude group
@@ -22,8 +24,8 @@ kernel of `(g, c) ↦ c`. Their coordinate algebras are `SymplecticOLattice.coor
 
 This file computes the points over a commutative `ℚ`-algebra `R`. Let `J` be the antidiagonal matrix
 of `⟨·,·⟩`, with entries `1` above and `-1` below the midpoint, and let `σ` be the conjugation of
-`R ⊗[ℚ] F` which extends complex conjugation of `F` (`TauCeti.conjExtension`), applied to matrices
-entrywise. Then, naturally in `R`,
+`R ⊗[ℚ] F` which extends complex conjugation of `F` (`TauCeti.complexConjBaseChangeLeft`), applied
+to matrices entrywise. Then, naturally in `R`,
 
 * `G(R) = {(g, c) ∈ GL_(2n)(R ⊗[ℚ] F) × Rˣ | gᵀ J σ(g) = c J}`,
 * `G⁰(R) = {g ∈ GL_(2n)(R ⊗[ℚ] F) | gᵀ J σ(g) = J}`.
@@ -70,7 +72,7 @@ public section
 
 noncomputable section
 
-open Algebra.TensorProduct (lTensor)
+open Algebra.TensorProduct (rTensor)
 open Matrix NumberField NumberField.IsCMField WithConv
 open scoped TensorProduct
 
@@ -81,26 +83,19 @@ variable (F : Type*) [Field F] [NumberField F] [IsCMField F] (n : ℕ)
 
 /-! ### The matrix groups -/
 
-/-- The conjugation `1 ⊗ (complex conjugation)` of `R ⊗[ℚ] F`, for a CM field `F` and a commutative
-`ℚ`-algebra `R`. It is `R`-linear. -/
-abbrev conjExtension : R ⊗[ℚ] F →ₐ[R] R ⊗[ℚ] F :=
-  lTensor (S := R) R ((complexConj F).restrictScalars ℚ : F →ₐ[ℚ] F)
-
-/-- The conjugation of `R ⊗[ℚ] F` is an involution. -/
-theorem involutive_conjExtension : Function.Involutive (conjExtension F R) :=
-  Algebra.TensorProduct.involutive_lTensor fun x ↦ by simp
-
 /-- **The matrix points of the quasi-split unitary similitude group** over a commutative
 `ℚ`-algebra `R`: the pairs `(g, c)` of an invertible matrix `g` of size `2n` over `R ⊗[ℚ] F` and a
 unit `c` of `R` with `gᵀ J σ(g) = c J` (`TauCeti.mem_unitarySimilitudeMatrices_iff`), where `J` is
 the antidiagonal matrix of the skew-hermitian form of `F^(2n)` and `σ` is the conjugation
-`TauCeti.conjExtension`. -/
+`TauCeti.complexConjBaseChangeLeft`. -/
 abbrev unitarySimilitudeMatrices : Subgroup (GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ) :=
-  similitudeGroupOf R (conjExtension F R : R ⊗[ℚ] F →+* R ⊗[ℚ] F) (JAntidiag n (R ⊗[ℚ] F))
+  similitudeGroupOf R (complexConjBaseChangeLeft F R : R ⊗[ℚ] F →+* R ⊗[ℚ] F)
+    (JAntidiag n (R ⊗[ℚ] F))
 
 /-- **The matrix points of the quasi-split unitary group** over a commutative `ℚ`-algebra `R`: the
 invertible matrices `g` of size `2n` over `R ⊗[ℚ] F` with `gᵀ J σ(g) = J`
-(`TauCeti.mem_unitaryMatrices_iff`), where `σ` is the conjugation `TauCeti.conjExtension`. -/
+(`TauCeti.mem_unitaryMatrices_iff`), where `σ` is the conjugation
+`TauCeti.complexConjBaseChangeLeft`. -/
 def unitaryMatrices : Subgroup (GL (Fin (n + n)) (R ⊗[ℚ] F)) :=
   (unitarySimilitudeMatrices F n R).comap (MonoidHom.inl _ _)
 
@@ -111,9 +106,10 @@ conjugation `σ` of `R ⊗[ℚ] F`. -/
 theorem mem_unitarySimilitudeMatrices_iff {p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ} :
     p ∈ unitarySimilitudeMatrices F n R ↔
       (p.1 : Matrix _ _ (R ⊗[ℚ] F))ᵀ * JAntidiag n (R ⊗[ℚ] F) *
-        (p.1 : Matrix _ _ (R ⊗[ℚ] F)).map (conjExtension F R) =
+        (p.1 : Matrix _ _ (R ⊗[ℚ] F)).map (complexConjBaseChangeLeft F R) =
           (p.2 : R) • JAntidiag n (R ⊗[ℚ] F) :=
-  mem_similitudeGroupOf_iff_transpose_mul_mul_map (involutive_conjExtension F R) (JAntidiag_map _)
+  mem_similitudeGroupOf_iff_transpose_mul_mul_map (involutive_complexConjBaseChangeLeft F R)
+    (JAntidiag_map _)
 
 /-- The pair `(g, 1)` is a unitary similitude exactly when `g` is unitary. -/
 theorem mk_one_mem_unitarySimilitudeMatrices_iff {g : GL (Fin (n + n)) (R ⊗[ℚ] F)} :
@@ -125,7 +121,8 @@ theorem mk_one_mem_unitarySimilitudeMatrices_iff {g : GL (Fin (n + n)) (R ⊗[�
 theorem mem_unitaryMatrices_iff {g : GL (Fin (n + n)) (R ⊗[ℚ] F)} :
     g ∈ unitaryMatrices F n R ↔
       (g : Matrix _ _ (R ⊗[ℚ] F))ᵀ * JAntidiag n (R ⊗[ℚ] F) *
-        (g : Matrix _ _ (R ⊗[ℚ] F)).map (conjExtension F R) = JAntidiag n (R ⊗[ℚ] F) := by
+        (g : Matrix _ _ (R ⊗[ℚ] F)).map (complexConjBaseChangeLeft F R) =
+          JAntidiag n (R ⊗[ℚ] F) := by
   rw [← mk_one_mem_unitarySimilitudeMatrices_iff, mem_unitarySimilitudeMatrices_iff, Units.val_one,
     one_smul]
 
@@ -133,45 +130,52 @@ section Map
 
 variable {S : Type*} [CommRing S] [Algebra ℚ S] (φ : R →ₐ[ℚ] S)
 
-variable (F) in
-/-- The change of rings `φ ⊗ 1 : R ⊗[ℚ] F → S ⊗[ℚ] F`. -/
-private abbrev extensionMap : R ⊗[ℚ] F →ₐ[ℚ] S ⊗[ℚ] F :=
-  Algebra.TensorProduct.map φ (AlgHom.id ℚ F)
-
 omit [IsCMField F] in
-private theorem extensionMap_algebraMap (r : R) :
-    extensionMap F φ (algebraMap R (R ⊗[ℚ] F) r) = algebraMap S (S ⊗[ℚ] F) (φ r) := by
+private theorem rTensor_algebraMap (r : R) :
+    rTensor (R := ℚ) F φ (algebraMap R (R ⊗[ℚ] F) r) = algebraMap S (S ⊗[ℚ] F) (φ r) := by
   simp [Algebra.TensorProduct.algebraMap_apply]
-
-private theorem extensionMap_conjExtension (x : R ⊗[ℚ] F) :
-    extensionMap F φ (conjExtension F R x) = conjExtension F S (extensionMap F φ x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul r a => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
 
 variable (F n) in
 /-- Change of rings on the matrix points of the unitary similitude group: a homomorphism `φ : R → S`
 of `ℚ`-algebras sends `(g, c)` to `((φ ⊗ 1)(g), φ(c))`. -/
 def unitarySimilitudeMatricesMap :
     unitarySimilitudeMatrices F n R →* unitarySimilitudeMatrices F n S :=
-  similitudeGroupOf.map (extensionMap F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) (φ : R →+* S)
-    (extensionMap_algebraMap φ) (extensionMap_conjExtension φ) (JAntidiag_map _)
+  similitudeGroupOf.map (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) (φ : R →+* S)
+    (rTensor_algebraMap φ)
+    (fun x ↦ (AlgHom.lTensor_rTensor_comm ((complexConj F).restrictScalars ℚ : F →ₐ[ℚ] F) φ x).symm)
+    (JAntidiag_map _)
 
 @[simp]
 theorem coe_unitarySimilitudeMatricesMap (p : unitarySimilitudeMatrices F n R) :
     (unitarySimilitudeMatricesMap F n φ p : GL (Fin (n + n)) (S ⊗[ℚ] F) × Sˣ) =
-      (GeneralLinearGroup.map
-          (Algebra.TensorProduct.map φ (AlgHom.id ℚ F) : R ⊗[ℚ] F →+* S ⊗[ℚ] F)
+      (GeneralLinearGroup.map (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F)
           (p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1,
         Units.map (φ : R →* S) (p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2) :=
   similitudeGroupOf.coe_map p
+
+/-- Change of rings along the identity is the identity. -/
+@[simp]
+theorem unitarySimilitudeMatricesMap_id :
+    unitarySimilitudeMatricesMap F n (AlgHom.id ℚ R) = MonoidHom.id _ :=
+  MonoidHom.ext fun p ↦ Subtype.ext <| by
+    rw [coe_unitarySimilitudeMatricesMap, rTensor, Algebra.TensorProduct.map_id]
+    exact Prod.ext (by simp) (by ext; simp)
+
+/-- Change of rings along a composite is the composite of the changes of rings. -/
+theorem unitarySimilitudeMatricesMap_comp {T : Type*} [CommRing T] [Algebra ℚ T] (ψ : S →ₐ[ℚ] T)
+    (φ : R →ₐ[ℚ] S) :
+    unitarySimilitudeMatricesMap F n (ψ.comp φ) =
+      (unitarySimilitudeMatricesMap F n ψ).comp (unitarySimilitudeMatricesMap F n φ) :=
+  MonoidHom.ext fun p ↦ Subtype.ext <| by
+    rw [MonoidHom.comp_apply, coe_unitarySimilitudeMatricesMap, coe_unitarySimilitudeMatricesMap,
+      coe_unitarySimilitudeMatricesMap, Algebra.TensorProduct.rTensor_comp]
+    exact Prod.ext (by ext; simp) (by ext; simp)
 
 variable (F n) in
 /-- Change of rings on the matrix points of the unitary group: a homomorphism `φ : R → S` of
 `ℚ`-algebras sends `g` to `(φ ⊗ 1)(g)`. -/
 def unitaryMatricesMap : unitaryMatrices F n R →* unitaryMatrices F n S :=
-  ((GeneralLinearGroup.map
-    (Algebra.TensorProduct.map φ (AlgHom.id ℚ F) : R ⊗[ℚ] F →+* S ⊗[ℚ] F)).comp
+  ((GeneralLinearGroup.map (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F)).comp
       (unitaryMatrices F n R).subtype).codRestrict _ fun g ↦ by
     have h := (unitarySimilitudeMatricesMap F n φ
       ⟨(g, 1), mk_one_mem_unitarySimilitudeMatrices_iff.mpr g.property⟩).property
@@ -181,9 +185,26 @@ def unitaryMatricesMap : unitaryMatrices F n R →* unitaryMatrices F n S :=
 @[simp]
 theorem coe_unitaryMatricesMap (g : unitaryMatrices F n R) :
     (unitaryMatricesMap F n φ g : GL (Fin (n + n)) (S ⊗[ℚ] F)) =
-      GeneralLinearGroup.map (Algebra.TensorProduct.map φ (AlgHom.id ℚ F) :
-        R ⊗[ℚ] F →+* S ⊗[ℚ] F) g :=
+      GeneralLinearGroup.map (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) g :=
   (rfl)
+
+/-- Change of rings along the identity is the identity. -/
+@[simp]
+theorem unitaryMatricesMap_id : unitaryMatricesMap F n (AlgHom.id ℚ R) = MonoidHom.id _ :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    rw [coe_unitaryMatricesMap, rTensor, Algebra.TensorProduct.map_id]
+    simp
+
+/-- Change of rings along a composite is the composite of the changes of rings. -/
+theorem unitaryMatricesMap_comp {T : Type*} [CommRing T] [Algebra ℚ T] (ψ : S →ₐ[ℚ] T)
+    (φ : R →ₐ[ℚ] S) :
+    unitaryMatricesMap F n (ψ.comp φ) =
+      (unitaryMatricesMap F n ψ).comp (unitaryMatricesMap F n φ) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by
+    rw [MonoidHom.comp_apply, coe_unitaryMatricesMap, coe_unitaryMatricesMap,
+      coe_unitaryMatricesMap, Algebra.TensorProduct.rTensor_comp]
+    ext
+    simp
 
 end Map
 
@@ -208,7 +229,7 @@ theorem vectorEquiv_tmul (r : R) (x : D.lattice) (i : Fin (n + n)) :
 /-- The pairing of the datum, extended to `R`, is the trace form of the antidiagonal skew-hermitian
 form over `R ⊗[ℚ] F`. -/
 theorem sesqTraceForm_vectorEquiv (x y : R ⊗[ℤ] D.lattice) :
-    sesqTraceForm R (conjExtension F R) (JAntidiag n (R ⊗[ℚ] F)) (D.vectorEquiv R x)
+    sesqTraceForm R (complexConjBaseChangeLeft F R) (JAntidiag n (R ⊗[ℚ] F)) (D.vectorEquiv R x)
       (D.vectorEquiv R y) = D.baseChange R x y := by
   rw [← D.pairing_baseChange_cancelBaseChange_symm, D.pairing_eq, quasiSplitPairing_def,
     ← sesqTraceForm_baseChange, JAntidiag_map]
@@ -229,7 +250,7 @@ theorem vectorEquiv_baseChangeToModuleEnd (a : 𝓞 F) (x : R ⊗[ℤ] D.lattice
 theorem vectorEquiv_rTensor {S : Type*} [CommRing S] [Algebra ℚ S] (φ : R →ₐ[ℚ] S)
     (x : R ⊗[ℤ] D.lattice) (i : Fin (n + n)) :
     D.vectorEquiv S ((φ : R →+* S).toIntAlgHom.toLinearMap.rTensor D.lattice x) i =
-      Algebra.TensorProduct.map φ (AlgHom.id ℚ F) (D.vectorEquiv R x i) := by
+      rTensor (R := ℚ) F φ (D.vectorEquiv R x i) := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
   | tmul r x => simp
@@ -269,25 +290,6 @@ private theorem matrixAut_mem_similitudePoints_iff {g : GL (Fin (n + n)) (R ⊗[
     obtain ⟨y, rfl⟩ := (D.vectorEquiv R).surjective y
     exact h x y
 
-omit [IsCMField F] [NeZero n] in
-/-- An `R`-linear map commuting with multiplication by `𝓞 F` is linear over `R ⊗[ℚ] F`. -/
-private theorem map_smul_of_forall_ringOfIntegers
-    (u : (Fin (n + n) → R ⊗[ℚ] F) →ₗ[R] (Fin (n + n) → R ⊗[ℚ] F))
-    (hu : ∀ (a : 𝓞 F) x, u (((1 : R) ⊗ₜ[ℚ] (a : F)) • x) = ((1 : R) ⊗ₜ[ℚ] (a : F)) • u x)
-    (s : R ⊗[ℚ] F) (x : Fin (n + n) → R ⊗[ℚ] F) : u (s • x) = s • u x := by
-  induction s using TensorProduct.inductionOn with
-  | add s t hs ht => rw [add_smul, add_smul, map_add, hs, ht]
-  | tmul r a =>
-    -- write `a = b / m` with `b ∈ 𝓞 F` and `m` a nonzero integer
-    obtain ⟨m, hm, hb⟩ := (IsFractionRing.isAlgebraic_iff ℤ ℚ F |>.mpr
-      (IsAlgebraic.of_finite ℚ a)).exists_integral_multiple
-    obtain ⟨b, hb⟩ : ∃ b : 𝓞 F, (b : F) = m • a := ⟨⟨_, hb⟩, rfl⟩
-    obtain ⟨t, ht⟩ : ∃ t : R, r ⊗ₜ[ℚ] a = t • ((1 : R) ⊗ₜ[ℚ] (b : F)) := by
-      refine ⟨(m : ℚ)⁻¹ • r, ?_⟩
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, hb, ← Int.cast_smul_eq_zsmul ℚ,
-        TensorProduct.smul_tmul, inv_smul_smul₀ (Int.cast_ne_zero.mpr hm)]
-    rw [ht, smul_assoc, smul_assoc, map_smul, hu]
-
 /-- An automorphism of `R ⊗ L` commuting with `𝓞 F` is given by a matrix over `R ⊗[ℚ] F`. -/
 private theorem exists_matrixAut_eq {g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice}
     (hg : ∀ (a : 𝓞 F) x, g (baseChangeToModuleEnd ℤ R (𝓞 F) D.lattice a x) =
@@ -299,8 +301,17 @@ private theorem exists_matrixAut_eq {g : R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[�
     obtain ⟨x, rfl⟩ := (D.vectorEquiv R).surjective x
     simp only [u, ← vectorEquiv_baseChangeToModuleEnd, LinearEquiv.trans_apply,
       LinearEquiv.symm_apply_apply, hg]
+  -- An integral basis of `F` generates `R ⊗[ℚ] F` over `R`, so `u` is linear over `R ⊗[ℚ] F`.
+  have hadj : Algebra.adjoin R ((fun a : F ↦ (1 : R) ⊗ₜ[ℚ] a) '' Set.range (integralBasis F)) = ⊤ :=
+    Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ <| Algebra.toSubmodule_eq_top.mp <|
+      top_unique <| (integralBasis F).span_eq.ge.trans (Algebra.span_le_adjoin _ _)
+  have hsmul (s : R ⊗[ℚ] F) (x) : u (s • x) = s • u x := by
+    refine u.toLinearMap.toAddMonoidHom.map_smul_of_adjoin_eq_top hadj (fun r x ↦ ?_) ?_ s x
+    · simp [-Algebra.TensorProduct.algebraMap_apply]
+    · rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩ x
+      simpa using hu (RingOfIntegers.basis F i) x
   let u' : (Fin (n + n) → R ⊗[ℚ] F) ≃ₗ[R ⊗[ℚ] F] (Fin (n + n) → R ⊗[ℚ] F) :=
-    { u with map_smul' := map_smul_of_forall_ringOfIntegers u.toLinearMap hu }
+    { u with map_smul' := hsmul }
   refine ⟨GeneralLinearGroup.toLin.symm
     ((LinearMap.GeneralLinearGroup.generalLinearEquiv _ _).symm u'), LinearEquiv.ext fun x ↦ ?_⟩
   simp only [matrixAut, MonoidHom.coe_mk, OneHom.coe_mk, MulEquiv.apply_symm_apply,
@@ -339,8 +350,7 @@ theorem vectorEquiv_similitudePoints (p : D.similitudePoints R) (x : R ⊗[ℤ] 
       ((D.similitudePointsEquivMatrices R p : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).1 :
         Matrix _ _ (R ⊗[ℚ] F)) *ᵥ D.vectorEquiv R x := by
   rw [← vectorEquiv_matrixAut, ← congrArg Prod.fst
-    (D.prodMap_matrixAut_similitudePointsEquivMatrices p)]
-  rfl
+    (D.prodMap_matrixAut_similitudePointsEquivMatrices p), MonoidHom.coe_prodMap, Prod.map_fst]
 
 /-- The multiplier of the matrix of a similitude is that of the similitude. -/
 @[simp]
@@ -380,15 +390,14 @@ theorem similitudePointsEquivMatrices_similitudeMap {S : Type*} [CommRing S] [Al
     MulEquiv.apply_symm_apply _ _
   refine ⟨fun x ↦ (D.vectorEquiv S).injective (funext fun i ↦ ?_), ?_⟩
   · have hx : D.vectorEquiv S ((φ : R →+* S).toIntAlgHom.toLinearMap.rTensor D.lattice x) =
-        (Algebra.TensorProduct.map φ (AlgHom.id ℚ F) : R ⊗[ℚ] F →+* S ⊗[ℚ] F) ∘
-          D.vectorEquiv R x := funext fun i ↦ D.vectorEquiv_rTensor φ x i
+        (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) ∘ D.vectorEquiv R x :=
+      funext fun i ↦ D.vectorEquiv_rTensor φ x i
     rw [vectorEquiv_similitudePoints, hq', vectorEquiv_rTensor, vectorEquiv_similitudePoints, hx,
-      coe_unitarySimilitudeMatricesMap, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec]
-    rfl
+      coe_unitarySimilitudeMatricesMap, GeneralLinearGroup.val_map_apply, ← RingHom.map_mulVec,
+      RingHom.coe_coe]
   · rw [D.similitudeMultiplier_apply, ← coe_similitudePointsEquivMatrices_snd, hq',
       coe_unitarySimilitudeMatricesMap, coe_similitudePointsEquivMatrices_snd,
-      D.similitudeMultiplier_apply]
-    rfl
+      D.similitudeMultiplier_apply, AlgHom.toRingHom_toMonoidHom]
 
 /-- **Scalar similitudes are scalar matrices**: the similitude `x ↦ r x` with multiplier `r²` is
 the pair of the scalar matrix `r` and `r²`. -/

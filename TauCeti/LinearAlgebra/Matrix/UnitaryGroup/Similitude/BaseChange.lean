@@ -85,6 +85,24 @@ theorem multiplier_map (p : similitudeGroupOf K σ Q) :
        Units.map (φ : K →* K') (multiplier K σ Q p) := by
   simp
 
+/-- Change of rings along the identity is the identity. -/
+@[simp]
+theorem map_id {hφ : ∀ k, RingHom.id A (algebraMap K A k) = algebraMap K A (RingHom.id K k)}
+    {hσ : ∀ a, RingHom.id A (σ a) = σ (RingHom.id A a)} {hQ : Q.map (RingHom.id A) = Q} :
+    similitudeGroupOf.map (RingHom.id A) (RingHom.id K) hφ hσ hQ = MonoidHom.id _ :=
+  MonoidHom.ext fun p ↦ Subtype.ext <| Prod.ext (by ext; simp) (by ext; simp)
+
+/-- Change of rings along a composite is the composite of the changes of rings. -/
+theorem map_comp {K'' A'' : Type*} [CommSemiring K''] [CommRing A''] [Algebra K'' A'']
+    {σ'' : A'' →+* A''} {Q'' : Matrix n n A''} {g : A' →+* A''} {ψ : K' →+* K''}
+    {hψ : ∀ k, g (algebraMap K' A' k) = algebraMap K'' A'' (ψ k)}
+    {hσ' : ∀ a, g (σ' a) = σ'' (g a)} {hQ' : Q'.map g = Q''}
+    {hψφ : ∀ k, g.comp f (algebraMap K A k) = algebraMap K'' A'' (ψ.comp φ k)}
+    {hσ'' : ∀ a, g.comp f (σ a) = σ'' (g.comp f a)} {hQ'' : Q.map (g.comp f) = Q''} :
+    similitudeGroupOf.map (g.comp f) (ψ.comp φ) hψφ hσ'' hQ'' =
+      (similitudeGroupOf.map g ψ hψ hσ' hQ').comp (similitudeGroupOf.map f φ hφ hσ hQ) :=
+  MonoidHom.ext fun p ↦ Subtype.ext <| Prod.ext (by ext; simp) (by ext; simp)
+
 end similitudeGroupOf
 
 /-! ### Trace forms -/
