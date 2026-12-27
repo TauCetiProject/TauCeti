@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
-import TauCeti.Analysis.Fourier.FinsetSum
+import TauCeti.Analysis.Fourier.Multiplier.Algebra
 import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
 
 /-!
@@ -78,11 +78,8 @@ theorem dyadicWhitneyProjectionSymbol_ae_eq_rectangleProjectionSymbol
     dyadicWhitneyProjectionSymbol X q =ᵐ[volume]
       rectangleProjectionSymbol X (fun i ↦ (dyadicWhitneyPosition q.2.val i : ℝ) * 2 ^ q.1)
         (fun i ↦ ((dyadicWhitneyPosition q.2.val i : ℝ) + 1) * 2 ^ q.1) := by
-  have he : dyadicCube q.1 (dyadicWhitneyPosition q.2.val) =ᵐ[volume]
-      interior (dyadicCube q.1 (dyadicWhitneyPosition q.2.val)) := by
-    rw [interior_dyadicCube, dyadicCube_eq_pi]
-    exact Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
-  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq he
+  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
+    (dyadicCube_ae_eq_interior q.1 (dyadicWhitneyPosition q.2.val))
   have hr (a b : d → ℝ) :=
     comp_rectangleProjectionSymbol_eq_indicator a b (ContinuousLinearMap.id ℂ X)
   simp only [ContinuousLinearMap.id_comp] at hr
@@ -159,24 +156,11 @@ theorem sum_dyadicWhitneyProjection_eq_shell (hp : p ≠ ∞) (k : ℤ)
       (hap : MemLp (𝓕⁻ a) p volume), (P (hap.toLp (𝓕⁻ a)) : EuclideanSpace ℝ d → X)
         =ᵐ[volume] 𝓕⁻ (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ))) :
     ∑ s, D s = P := by
-  apply DFunLike.coe_injective
-  refine (fourierInvLpDomain.denseRange_toLp (V := EuclideanSpace ℝ d) (X := X) hp).equalizer
-    (ContinuousLinearMap.continuous _) P.continuous ?_
-  funext a
-  have ha := fourierInvLpDomain.integrable a
-  have hap := fourierInvLpDomain.memLp a
-  have heq : (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ ((a : _ → X) ξ)) =
-      ∑ s : ↥(dyadicWhitneyShapes (ι := d)), fun ξ ↦
-        dyadicWhitneyProjectionSymbol X (k, s) ξ ((a : _ → X) ξ) := by
-    funext ξ
-    simp only [← sum_dyadicWhitneyProjectionSymbol, Finset.sum_apply, sum_apply]
-  have hsum := hP a ha hap
-  rw [heq, Real.fourierInv_finsetSum _ (fun s _ ↦
-    (isFourierSymbol_dyadicWhitneyProjectionSymbol (k, s)).integrable_apply ha)] at hsum
-  simp only [Function.comp_apply, sum_apply, fourierInvLpDomain.toLp_def]
-  apply Lp.ext
-  refine (Lp.coeFn_finsetSum _ _).trans (EventuallyEq.trans ?_ hsum.symm)
-  exact eventuallyEq_sum fun s _ ↦ hD s a ha hap
+  have hsum := ContinuousLinearMap.HasFourierSymbol.sum (s := Finset.univ) (D := D)
+    (m := fun s ↦ dyadicWhitneyProjectionSymbol X (k, s))
+    fun s _ ↦ ⟨isFourierSymbol_dyadicWhitneyProjectionSymbol (k, s), hD s⟩
+  rw [sum_dyadicWhitneyProjectionSymbol] at hsum
+  exact hsum.unique ⟨hsum.isFourierSymbol, hP⟩ hp
 
 /-- A line Hilbert bound yields pairwise annihilating Whitney projections with the
 prescribed full-core action. In positive dimension, summing over all the shapes between

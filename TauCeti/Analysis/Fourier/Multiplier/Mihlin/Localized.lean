@@ -308,13 +308,10 @@ theorem MihlinBound.randomized_whitney_cutoff_le
   obtain ⟨cuts, D, K, hDm, hK, hD⟩ := hm.exists_isMihlinFamily
   have heq (j : ℤ) :
       (WithLp.ofLp ⁻¹' interior (dyadicCube j (dyadicWhitneyPosition s))).indicator m =ᵐ[volume]
-        (WithLp.ofLp ⁻¹' dyadicCube j (dyadicWhitneyPosition s)).indicator m := by
-    have hQ : interior (dyadicCube j (dyadicWhitneyPosition s)) =ᵐ[volume]
-        dyadicCube j (dyadicWhitneyPosition s) := by
-      rw [interior_dyadicCube, dyadicCube_eq_pi, volume_pi]
-      exact Measure.pi_Ioo_ae_eq_pi_Icc.trans Measure.pi_Ico_ae_eq_pi_Icc.symm
-    exact indicator_ae_eq_of_ae_eq_set
-      ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hQ)
+        (WithLp.ofLp ⁻¹' dyadicCube j (dyadicWhitneyPosition s)).indicator m :=
+    indicator_ae_eq_of_ae_eq_set
+      ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
+        (dyadicCube_ae_eq_interior j (dyadicWhitneyPosition s)).symm)
   have hfourier (i : ι) :
       𝓕⁻ (fun ξ ↦ ((WithLp.ofLp ⁻¹' interior (dyadicCube (k i) (dyadicWhitneyPosition s))).indicator
         (D ∅) ξ) (g i ξ)) =

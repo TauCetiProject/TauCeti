@@ -342,6 +342,12 @@ theorem ball_subset_dyadicCube (k : ℤ) (m : ι → ℤ) :
   rw [Real.dist_eq, abs_sub_lt_iff] at hi
   constructor <;> linarith
 
+/-- A half-open dyadic cube agrees almost everywhere with its interior. -/
+theorem dyadicCube_ae_eq_interior (k : ℤ) (m : ι → ℤ) :
+    dyadicCube k m =ᵐ[volume] interior (dyadicCube k m) := by
+  rw [interior_dyadicCube, dyadicCube_eq_pi]
+  exact Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
+
 /-- Up to a null set, a dyadic cube is the closed sup-norm ball around its centre whose radius is
 half its side length. -/
 theorem dyadicCube_ae_eq_closedBall (k : ℤ) (m : ι → ℤ) :

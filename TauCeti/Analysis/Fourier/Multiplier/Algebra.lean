@@ -94,6 +94,14 @@ theorem HasFourierSymbol.add (h : T.HasFourierSymbol m) (k : S.HasFourierSymbol 
     (k.isFourierSymbol.integrable_apply ha)]
   simp only [Pi.add_def, FunLike.coe_add, EventuallyEq.rfl]
 
+/-- A finite sum of Fourier multiplier realizations realizes the sum of their symbols. -/
+theorem HasFourierSymbol.sum {ι : Type*} {s : Finset ι}
+    {D : ι → Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
+    {m : ι → V → X →L[ℂ] Y} (hD : ∀ i ∈ s, (D i).HasFourierSymbol (m i)) :
+    (∑ i ∈ s, D i).HasFourierSymbol (∑ i ∈ s, m i) := by
+  rw [← s.sum_attach D, ← s.sum_attach m]
+  exact Finset.sum_hom_rel hasFourierSymbol_zero fun i _ _ h ↦ (hD i i.property).add h
+
 /-- Scalar multiplication of realizations scales their symbols. -/
 theorem HasFourierSymbol.smul (h : T.HasFourierSymbol m) (c : ℂ) :
     (c • T).HasFourierSymbol (c • m) := by
