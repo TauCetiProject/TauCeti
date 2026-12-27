@@ -15,9 +15,9 @@ import TauCeti.Data.ENNReal.Inv
 # Comparison of `Lᵖ` seminorms
 
 On a finite measure space, Mathlib's exponent comparison
-`eLpNorm_le_eLpNorm_mul_rpow_measure_univ` bounds the `L¹` seminorm by the `Lᵖ` seminorm (for
-`1 ≤ p`) times a finite constant. This file packages that comparison as a convergence statement
-both for the `L¹` seminorm and for the Bochner integral `∫ ‖f i‖ ∂μ`, the form in which `L¹`
+`eLpNorm_le_eLpNorm_mul_rpow_measure_univ` bounds the `Lᵖ` seminorm by the `L^q` seminorm, `p ≤ q`,
+times a finite constant. This file packages that comparison as a convergence statement both for the
+`Lᵖ` seminorms and for the Bochner integral `∫ ‖f i‖ ∂μ`, the form in which `L¹`
 convergence of a difference `f i = W i - a` is usually consumed.
 
 It also contains the comparison of seminorms of exponents related by `1 / s = r / p` for pointwise
@@ -48,12 +48,10 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
   bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
-* `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
-  for `1 ≤ p` implies convergence to zero in `L¹`.
+* `MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`: on a finite measure space, convergence to
+  zero in `L^q` implies convergence to zero in `Lᵖ` for `p ≤ q`.
 * `TauCeti.MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq`: on
   sets of bounded measure, convergence to zero of `L²` norms implies that of `L¹` norms.
-* `TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`: convergence to zero in `L¹`
-  implies convergence to zero in `Lᵖ` for `p ≤ 1`.
 * `TauCeti.MeasureTheory.tendsto_integral_norm_of_tendsto_eLpNorm`: if `eLpNorm (f i) p μ → 0`
   for some `1 ≤ p`, then `∫ ‖f i‖ ∂μ → 0`.
 * `TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`: a sequence whose terms stay a
@@ -74,6 +72,40 @@ public section
 
 open Filter MeasureTheory
 open scoped ENNReal Topology
+
+namespace MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+  {μ : Measure α} [IsFiniteMeasure μ] {p q : ℝ≥0∞}
+
+/-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
+seminorm for `p ≤ q`, with a constant independent of the function. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_of_le (hpq : p ≤ q) :
+    ∃ c : NNReal, ∀ f : α → E, eLpNorm f p μ ≤ c * eLpNorm f q μ := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · refine ⟨1, fun f => ?_⟩
+    by_cases hf : AEStronglyMeasurable f μ
+    · rw [eLpNorm_exponent_zero hf]
+      exact zero_le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact ⟨0, fun f => by simp⟩
+  refine ⟨(μ Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toNNReal, fun f => ?_⟩
+  rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
+    (measure_ne_top μ _)), mul_comm]
+  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
+
+/-- On a finite measure space, a family that tends to `0` in `L^q` tends to `0` in `Lᵖ` for every
+`p ≤ q`. No measurability hypothesis or finiteness assumption on the exponents is needed. -/
+theorem tendsto_eLpNorm_zero_of_exponent_le {ι : Type*} {l : Filter ι} {f : ι → α → E}
+    (hpq : p ≤ q) (h : Tendsto (fun i ↦ eLpNorm (f i) q μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0) := by
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (E := E) (μ := μ) hpq
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.const_mul (a := (c : ℝ≥0∞)) h (.inr ENNReal.coe_ne_top))
+    (fun _ ↦ zero_le) fun i ↦ hc (f i)
+
+end MeasureTheory
 
 namespace TauCeti
 
@@ -147,17 +179,6 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-/-- On a finite measure space, convergence to zero in `Lᵖ` for `1 ≤ p` implies convergence
-to zero in `L¹`. No measurability hypothesis or finiteness assumption on `p` is needed. -/
-theorem tendsto_eLpNorm_one_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
-    Tendsto (fun i => eLpNorm (f i) 1 μ) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
-    fun _ => eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp one_pos
-  simpa using ENNReal.Tendsto.mul_const h (.inr (ENNReal.rpow_ne_top_of_nonneg
-    (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp) (measure_ne_top μ Set.univ)))
-
 /-- **`L²` control gives `L¹` control on sets of bounded measure.** If the sets `A i` eventually
 have measure at most `C < ∞` and the `L²` norms of `g i` over `A i` tend to zero, then so do their
 `L¹` norms. -/
@@ -190,29 +211,6 @@ theorem tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq {ι F 
   · rw [show (1 / ENNReal.toReal 1 - 1 / ENNReal.toReal 2 : ℝ) = 1 / 2 by norm_num]
     exact ENNReal.rpow_le_rpow hiA (by norm_num)
 
-/-- On a finite measure space, convergence to zero in `L¹` implies convergence to zero in `Lᵖ`
-for every exponent `p ≤ 1`. No measurability hypothesis is needed: `eLpNorm (F i) 1 μ` is finite
-eventually along `l`, which forces `F i` to be a.e. strongly measurable. -/
-theorem tendsto_eLpNorm_of_tendsto_eLpNorm_one {ι E : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {F : ι → Ω → E} {p : ℝ≥0∞}
-    (hp : p ≤ 1) (h : Tendsto (fun i => eLpNorm (F i) 1 μ) l (𝓝 0)) :
-    Tendsto (fun i => eLpNorm (F i) p μ) l (𝓝 0) := by
-  have hF : ∀ᶠ i in l, AEStronglyMeasurable (F i) μ := by
-    filter_upwards [h.eventually_lt_const ENNReal.zero_lt_top] with i hi
-    exact aestronglyMeasurable_of_eLpNorm_ne_top hi.ne
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact tendsto_const_nhds.congr' (hF.mono fun i hi => (eLpNorm_exponent_zero hi).symm)
-  have h_exp : 0 ≤ 1 / p.toReal - 1 / (1 : ℝ≥0∞).toReal := by
-    rw [ENNReal.toReal_one, div_one, sub_nonneg,
-      one_le_div (ENNReal.toReal_pos hp0 (ne_top_of_le_ne_top ENNReal.one_ne_top hp))]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hp)
-  have h_lim := ENNReal.Tendsto.mul_const h
-    (Or.inr (ENNReal.rpow_ne_top_of_nonneg h_exp (measure_ne_top μ Set.univ)))
-  rw [zero_mul] at h_lim
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h_lim
-    (Filter.Eventually.of_forall fun _ => zero_le)
-    (hF.mono fun i hi => eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hi)
-
 /-- **`Lᵖ` convergence implies `L¹` convergence on a finite measure space.** If `1 ≤ p` and a
 family `f` tends to `0` in `Lᵖ` along a filter `l`, then `∫ ‖f i‖` tends to `0` along `l`.
 No measurability hypothesis is needed: `eLpNorm (f i) p μ` is finite eventually along `l`, which
@@ -221,7 +219,7 @@ theorem tendsto_integral_norm_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGr
     {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
     Tendsto (fun i => ∫ ω, ‖f i ω‖ ∂μ) l (𝓝 0) := by
-  have hL1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
+  have hL1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
   have hreal : Tendsto (fun i => (eLpNorm (f i) 1 μ).toReal) l (𝓝 0) := by
     simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hL1
   refine hreal.congr' ?_
@@ -237,7 +235,7 @@ theorem not_tendsto_eLpNorm_sub_of_separated {E : Type*} [NormedAddCommGroup E] 
     (hp : 1 ≤ p) {φ : ℕ → ℕ} (hφ : StrictMono φ) {g : Ω → E} :
     ¬ Tendsto (fun k => eLpNorm (f (φ k) - g) p μ) atTop (𝓝 0) := by
   intro h
-  have h1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
+  have h1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
   have hsep' : ∀ᶠ k in atTop, ∀ᶠ k' in atTop, ε ≤ eLpNorm (f (φ k) - f (φ k')) 1 μ :=
     (hφ.tendsto_atTop.eventually hsep).mono fun _ hk => hφ.tendsto_atTop.eventually hk
   have hsmall : ∀ᶠ k in atTop, eLpNorm (f (φ k) - g) 1 μ < ε / 2 :=
@@ -350,23 +348,6 @@ theorem eLpNorm_restrict_le_mul_measure_rpow_of_subset (hqp : q ≤ p) {V T : Se
   have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
   rw [Measure.restrict_apply_univ, one_div, one_div] at h
   exact h.trans (by gcongr)
-
-/-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
-seminorm for `p ≤ q`, with a constant independent of the function. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q) :
-    ∃ c : NNReal, ∀ f : α → E, eLpNorm f p μ ≤ c * eLpNorm f q μ := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · refine ⟨1, fun f => ?_⟩
-    by_cases hf : AEStronglyMeasurable f μ
-    · rw [eLpNorm_exponent_zero hf]
-      exact zero_le
-    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
-  rcases eq_zero_or_neZero μ with rfl | _
-  · exact ⟨0, fun f => by simp⟩
-  refine ⟨(μ Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toNNReal, fun f => ?_⟩
-  rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
-    (measure_ne_top μ _)), mul_comm]
-  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
 
 /-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
 whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/
