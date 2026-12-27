@@ -63,7 +63,7 @@ theorem eq_zero_of_eventually_apply_eq_zero {x : A →ₐ[k] K}
   have hk := FaithfulSMul.algebraMap_injective k K
   have : IsDomain k := hk.isDomain
   -- `x` extends to a localization `A[1/g]` with étale coordinates, which contains `A`
-  obtain ⟨g, n, _, _, _, y, hg, rfl, hy⟩ := exists_isStandardEtale_nhds_le_map x
+  obtain ⟨g, n, _, _, _, y, hg, rfl, hy⟩ := x.exists_isStandardEtale_nhds_le_map
   have hg0 : g ≠ 0 := fun h ↦ hg ((congrArg _ h).trans (map_zero _))
   have : IsDomain (Localization.Away g) := Localization.Away.isDomain hg0
   refine IsLocalization.injective (Localization.Away g)

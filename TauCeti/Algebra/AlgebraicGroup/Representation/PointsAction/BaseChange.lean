@@ -48,7 +48,7 @@ with `endOfPoint M`.
   `K ⊗[k] M`, for a `K`-valued point `b`, are computed by the twisted norms of `b`.
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv`: on the regular comodule,
   the scalar-extended action of a point is right translation by the lifted point.
-* `TauCeti.Comodule.ofConv_endOfPoint_regular`: the value of `g` at the translate of a function by
+* `WithConv.ofConv_endOfPoint_regular`: the value of `g` at the translate of a function by
   `p` is the value of `g p` at the function.
 -/
 
@@ -257,8 +257,9 @@ end Regular
 
 /-- The value of a point `g` of `K ⊗[k] H` at the translate of a function `x` by a `K`-valued point
 `p` of `H` is the value of `g p` at `x`. -/
-theorem ofConv_endOfPoint_regular {k : Type u} {H : Type v} {K : Type x} [CommSemiring k]
-    [Semiring H] [Bialgebra k H] [CommSemiring K] [Algebra k K]
+@[simp]
+theorem _root_.WithConv.ofConv_endOfPoint_regular {k : Type u} {H : Type v} {K : Type x}
+    [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring K] [Algebra k K]
     (g : WithConv (K ⊗[k] H →ₐ[K] K)) (p : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
     g.ofConv (endOfPoint H p.ofConv x) = (g * AlgHom.baseChangePointsMulEquiv p).ofConv x := by
   obtain ⟨g, rfl⟩ := AlgHom.baseChangePointsMulEquiv.surjective g

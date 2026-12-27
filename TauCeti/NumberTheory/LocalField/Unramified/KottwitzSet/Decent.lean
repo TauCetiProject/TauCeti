@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Existence
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Existence
 import TauCeti.Analysis.Normed.Field.Completion
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Decent representatives of the classes in `B(G)`
@@ -75,8 +74,8 @@ theorem exists_isDecentPoint_mul_mul_mapValue_inv (hπ : Irreducible π)
   have hcoe : ⇑(algebraMap (Unramified E) (Breve E)) = ((↑) : Unramified E → Breve E) := by
     ext x
     rw [Completion.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
-  refine TauCeti.exists_isDecentPoint_mul_mul_mapValue_inv (L := Breve E) (K := Unramified E)
-    (H := H) (v := valuation (Breve E)) b (hϖ ▸ AlgHomClass.commutes _ _) frobenius_valuation_eq
+  refine b.exists_isDecentPoint_mul_mul_mapValue_inv (K := Unramified E)
+    (v := valuation (Breve E)) (hϖ ▸ AlgHomClass.commutes _ _) frobenius_valuation_eq
     (hϖ ▸ hπ.valuation_algebraMap_breve_lt_one.ne) ?_ (fun x hx ↦ ?_) ?_ ?_
   · rw [hcoe, periodicPts_frobenius]
   · rw [periodicPts_frobenius, ← isAlgebraic_iff_mem_range_coe]
@@ -121,13 +120,13 @@ theorem exists_mk_mapValue_eq_and_isDecentPoint (hπ : Irreducible π)
   refine ⟨r₀, hr₀, fun r hr hdvd ↦ ?_⟩
   obtain ⟨l, hl⟩ := h r hr hdvd
   -- A decent point of period `r` is fixed by `σ ^ r`.
+  let u : Eˣ := .mk0 π fun h ↦ hπ.ne_zero (Subtype.ext h)
+  have hu : ϖ = Units.map (algebraMap E (Breve E) : E →* Breve E) u := Units.ext hϖ
   obtain ⟨b₀, rfl⟩ := (AlgHom.mem_mrange_mapValue_iff_mapValue_eq
     (unramifiedExtensionEmbedding E r).injective (τ := (frobenius E ^ r : Breve E ≃ₐ[E] Breve E))
     (fixedPoints_frobenius_pow hr.ne')).2 (hl.mapValue_pow_eq_self (hϖ ▸ AlgHomClass.commutes _ _)
-      fun n hn x hx ↦ (valuation (Breve E)).eq_zero_of_apply_eq_zpow_mul
-        (σ := ⇑(frobenius E ^ r)) (fun y ↦ by
-          rw [frobenius_eq_galAction, ← map_pow, galAction_valuation_eq])
-        (hϖ ▸ hπ.valuation_algebraMap_breve_lt_one.ne) hn hx)
+      (hu ▸ eq_zero_of_frobenius_pow_eq_zpow_mul (ϖ := u)
+        (Valuation.integer.v_irreducible_lt_one hπ).ne r))
   exact ⟨b₀, l, hb, hl⟩
 
 end KottwitzSet

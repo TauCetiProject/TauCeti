@@ -51,24 +51,6 @@ namespace TauCeti
 
 variable {E L H V : Type*}
 
-/-- **A point that is the value of a cocharacter acts on weight vectors by powers.** If the point
-`p ∈ G(L)` is `l(u)`, for a cocharacter `l` over `L` and a unit `u` of `L`, then it multiplies a
-vector of weight `n` for `l` in `L ⊗ V` by `u ^ n`. -/
-theorem Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace [CommSemiring E]
-    [CommSemiring L] [Algebra E L] [Semiring H] [Bialgebra E H] [AddCommMonoid V] [Module E V]
-    [Comodule E H V] {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L} {u : Lˣ}
-    {p : WithConv (H →ₐ[E] L)} (hp : AlgHom.baseChangePointsMulEquiv p = pointsHom L l u) {n : ℤ}
-    {x : L ⊗[E] V} (hx : letI := Comodule.baseChange (R := E) (H := H) (M := V) L
-      x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n) :
-    Comodule.endOfPoint V p.ofConv x = ((u ^ n : Lˣ) : L) • x := by
-  let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
-  have hl := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L) p.ofConv ((1 : L) ⊗ₜ[L] x)
-  rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, hp,
-    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx, one_mul,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
-    TensorProduct.lid_tmul, one_smul] at hl
-  exact hl.symm
-
 namespace IsDecentPoint
 
 variable [CommSemiring E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H]

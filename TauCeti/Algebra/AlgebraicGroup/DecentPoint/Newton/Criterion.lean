@@ -29,8 +29,9 @@ The criterion is then used to recognize the decent points among the `σ`-conjuga
 
 ## Main results
 
-* `TauCeti.isDecentPoint_iff_character_one_comp_eq`: `b` is decent of period `r > 0` with
-  cocharacter `l` if and only if `l = r ν_b` and `b σ(b) ⋯ σ^(r-1)(b) = l(π)`.
+* `TauCeti.isDecentPoint_iff_character_one_comp_eq_and_twistedNorm_eq`: `b` is decent of period
+  `r > 0` with cocharacter `l` if and only if `l = r ν_b` and `b σ(b) ⋯ σ^(r-1)(b) = l(π)`. This
+  uses no inverses in `G`, so it is stated for a bialgebra `H`, that is, for an affine monoid.
 * `TauCeti.isDecentPoint_mul_mul_mapValue_inv_of_forall_iterate_eq`: the criterion for
   `g b σ(g)⁻¹` to be decent.
 
@@ -48,15 +49,18 @@ open TensorProduct WithConv TauCeti.SlopeProtorus TauCeti.Cocharacter
 namespace TauCeti
 
 variable {E L H : Type*} [Field E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {π : Lˣ} {r : ℕ}
-  [CommSemiring H] [HopfAlgebra E H] {b : WithConv (H →ₐ[E] L)}
+
+section Bialgebra
+
+variable [Semiring H] [Bialgebra E H] {b : WithConv (H →ₐ[E] L)}
   {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
 attribute [local instance] Comodule.baseChange in
 /-- **A criterion for a point to be decent.** Let `r > 0`. A point `b` is decent of period `r` with
 cocharacter `l` if and only if `r ν_b` is the composite of the character `D → 𝔾ₘ` of slope `1` with
 `l`, and `b σ(b) ⋯ σ^(r-1)(b) = l(π)`. It is then automatic that `σ ^ r` fixes `l`. -/
-theorem isDecentPoint_iff_character_one_comp_eq (hσπ : (σ : L →ₐ[E] L) π = π) (hr : 0 < r)
-    (h : DirectSum.IsInternal
+theorem isDecentPoint_iff_character_one_comp_eq_and_twistedNorm_eq
+    (hσπ : (σ : L →ₐ[E] L) π = π) (hr : 0 < r) (h : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L))) :
     IsDecentPoint σ π b r l ↔
       (character L 1).comp l = (scale L r).comp (newtonHom π.ne_zero hσπ h) ∧
@@ -73,22 +77,19 @@ theorem isDecentPoint_iff_character_one_comp_eq (hσπ : (σ : L →ₐ[E] L) π
       h.submodule_iSup_eq_top (fun q x hx ↦ ?_) fun q ↦ by
         rw [Units.val_zpow_eq_zpow_val, map_zpow₀, hσπ]
     · rwa [AlgHom.mapValue_id] at h1
-    · obtain rfl | hx0 := eq_or_ne x 0
-      · simp only [map_zero, smul_zero]
-      rw [AlgHom.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply]
-      have hq := slopeSpace_le_weightSpace_newtonHom H π.ne_zero hσπ h q hx
-      obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
-        (Submodule.ne_bot_iff _ |>.2 ⟨x, hq, hx0⟩)
-      refine Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hN ?_
-      rw [cocharacterWeightSpace_eq_iSup_slopeSpace H π.ne_zero hσπ h hl]
-      exact Submodule.mem_iSup_of_mem q
-        (Submodule.mem_iSup_of_mem (by rw [← hm, Int.floor_intCast]) hx)
+    · rw [AlgHom.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply]
+      exact Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hN
+        (slopeSpace_le_cocharacterWeightSpace_floor H π.ne_zero hσπ h hl q hx)
   -- So `σ ^ r` fixes `b`, and hence `l(π)`.
   have hfix : τ^[r] (τ.twistedNorm r b) = τ.twistedNorm r b := by
     rw [MonoidHom.iterate_twistedNorm]
     congr 1
     rw [← MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_succ'] at hcomm
-    exact mul_left_cancel hcomm
+    -- The norm of `b` is a unit, because it is the value of `l` at the unit `π`.
+    have hunit : IsUnit (τ.twistedNorm r b) :=
+      (MulEquiv.isUnit_map (AlgHom.baseChangePointsMulEquiv (k := E) (A := H) (K := L) (R := L))).1
+        (hN ▸ (Group.isUnit π).map (pointsHom L l))
+    exact hunit.mul_left_cancel hcomm
   have hu : Units.map ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L).toMonoidHom π = π :=
     Units.ext (by simpa using Function.iterate_fixed hσπ r)
   have h1 := BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom
@@ -100,6 +101,13 @@ theorem isDecentPoint_iff_character_one_comp_eq (hσπ : (σ : L →ₐ[E] L) π
   exact BialgHom.eq_of_pointsHom_eq (A := L) Function.injective_id
     (LinearMap.not_isOfFinOrder_of_iSupIndep_slopeSpace h.submodule_iSupIndep
       (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_one _ b) one_ne_zero) h1.symm
+
+end Bialgebra
+
+section HopfAlgebra
+
+variable [CommSemiring H] [HopfAlgebra E H] {b : WithConv (H →ₐ[E] L)}
+  {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
 
 attribute [local instance] Comodule.baseChange in
 /-- If `σ ^ r` fixes the values of `g` at generators of the coordinate ring that `(b σ) ^ r`
@@ -120,43 +128,28 @@ private theorem iterate_mapValue_eq_of_forall_iterate_eq (hσπ : (σ : L →ₐ
   let p := (AlgHom.baseChangePointsMulEquiv (k := E)).symm (pointsHom L l π)
   have hp : AlgHom.baseChangePointsMulEquiv p = pointsHom L l π := MulEquiv.apply_symm_apply ..
   apply (AlgHom.baseChangePointsMulEquiv (K := L)).injective
-  refine ofConv_injective ?_
-  have hev (x : L ⊗[E] H) : (AlgHom.baseChangePointsMulEquiv (τ^[r] g)).ofConv ((σ ^ r) • x) =
-      σ^[r] ((AlgHom.baseChangePointsMulEquiv g).ofConv x) := by
-    rw [AlgEquiv.iterate_mapValue, AlgHom.baseChangePointsMulEquiv_mapValue_smul,
-      AlgEquiv.coe_pow]
   -- It suffices to compare the values at `σ ^ r x`, for the generators `x`.
-  have key (x : L ⊗[E] H) : (AlgHom.baseChangePointsMulEquiv (τ^[r] g)).ofConv ((σ ^ r) • x) =
-      (AlgHom.baseChangePointsMulEquiv (g * p⁻¹ * τ.twistedNorm r b)).ofConv ((σ ^ r) • x) := by
-    have hx : x ∈ Algebra.adjoin L S := hS ▸ Algebra.mem_top
-    induction hx using Algebra.adjoin_induction with
-    | mem x hx =>
-      obtain ⟨a, ha⟩ := hSb x hx
-      have hw : x ∈ l.cocharacterWeightSpace (L ⊗[E] H) a := by
-        rw [cocharacterWeightSpace_eq_iSup_slopeSpace H π.ne_zero hσπ h hl]
-        have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
-        exact Submodule.mem_iSup_of_mem (a / r : ℚ) (Submodule.mem_iSup_of_mem
-          (div_mul_cancel₀ _ hr') (LinearMap.mem_slopeSpace_of_iterate_eq hr
-            (mul_div_cancel₀ _ hr').symm ha))
-      have hp' : AlgHom.baseChangePointsMulEquiv p⁻¹ = pointsHom L l π⁻¹ := by
-        rw [map_inv, hp, map_inv]
-      have hΦ : Comodule.endOfPoint H (τ.twistedNorm r b).ofConv ((σ ^ r) • x) =
-          (π : L) ^ a • x := by
-        rw [← ha, ← Comodule.iterate_endOfPoint_smul, Comodule.coe_semilinearEndOfPoint]
-        simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
-      have hx' : Comodule.endOfPoint H p⁻¹.ofConv ((π : L) ^ a • x) = x := by
-        rw [map_smul, Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hp' hw,
-          smul_smul, inv_zpow, ← Units.val_zpow_eq_zpow_val, Units.mul_inv, one_smul]
-      rw [hev, hSg x hx, map_mul, ← Comodule.ofConv_endOfPoint_regular, hΦ, map_mul,
-        ← Comodule.ofConv_endOfPoint_regular, hx']
-    | algebraMap c =>
-      rw [Algebra.TensorProduct.algebraMap_apply, ScalarAut.smul_tmul]
-      exact (AlgHom.commutes _ ((σ ^ r) c)).trans (AlgHom.commutes _ ((σ ^ r) c)).symm
-    | add x y _ _ hx hy => rw [ScalarAut.smul_add_tensor, map_add, map_add, hx, hy]
-    | mul x y _ _ hx hy =>
-      have hxy : (σ ^ r) • (x * y) = (σ ^ r) • x * (σ ^ r) • y := smul_mul' _ x y
-      rw [hxy, map_mul, map_mul, hx, hy]
-  exact AlgHom.ext fun x ↦ by simpa only [ScalarAut.smul_inv_smul_tensor] using key ((σ ^ r)⁻¹ • x)
+  refine (SemilinearAut.standard H (σ ^ r)).toPointsAut.symm.injective <|
+    ofConv_injective <| AlgHom.ext_of_adjoin_eq_top hS fun x hx ↦ ?_
+  rw [SemilinearAut.symm_toPointsAut_apply, SemilinearAut.symm_toPointsAut_apply,
+    SemilinearAut.standard_apply]
+  congr 1
+  obtain ⟨a, ha⟩ := hSb x hx
+  have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hr.ne'
+  have hw := slopeSpace_le_cocharacterWeightSpace_floor H π.ne_zero hσπ h hl (a / r)
+    (LinearMap.mem_slopeSpace_of_iterate_eq hr (mul_div_cancel₀ _ hr').symm ha)
+  rw [div_mul_cancel₀ _ hr', Int.floor_intCast] at hw
+  have hp' : AlgHom.baseChangePointsMulEquiv p⁻¹ = pointsHom L l π⁻¹ := by
+    rw [map_inv, hp, map_inv]
+  have hΦ : Comodule.endOfPoint H (τ.twistedNorm r b).ofConv ((σ ^ r) • x) = (π : L) ^ a • x := by
+    rw [← ha, ← Comodule.iterate_endOfPoint_smul, Comodule.coe_semilinearEndOfPoint]
+    simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
+  have hx' : Comodule.endOfPoint H p⁻¹.ofConv ((π : L) ^ a • x) = x := by
+    rw [map_smul, Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace hp' hw,
+      smul_smul, inv_zpow, ← Units.val_zpow_eq_zpow_val, Units.mul_inv, one_smul]
+  rw [AlgEquiv.iterate_mapValue, AlgEquiv.baseChangePointsMulEquiv_mapValue_smul, AlgEquiv.coe_pow,
+    hSg x hx, map_mul, ← WithConv.ofConv_endOfPoint_regular, hΦ, map_mul,
+    ← WithConv.ofConv_endOfPoint_regular, hx']
 
 attribute [local instance] Comodule.baseChange in
 /-- **Decent `σ`-conjugates.** Let `r > 0` be such that `r ν_b` is a cocharacter `l`, let the
@@ -181,8 +174,8 @@ theorem isDecentPoint_mul_mul_mapValue_inv_of_forall_iterate_eq (hσπ : (σ : L
     simpa only [← Comodule.pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap] using
       Comodule.endOfPoint_semilinearEndOfPoint _ g b x
   have h' := h.map_linearEquiv (Comodule.pointsAction H g)
-  simp only [LinearMap.map_slopeSpace_of_semiconj _ hsemi] at h'
-  refine (isDecentPoint_iff_character_one_comp_eq hσπ hr h').2 ⟨?_, ?_⟩
+  simp only [LinearEquiv.map_slopeSpace_of_semiconj _ hsemi] at h'
+  refine (isDecentPoint_iff_character_one_comp_eq_and_twistedNorm_eq hσπ hr h').2 ⟨?_, ?_⟩
   · rw [newtonHom_mul_mul_mapValue_inv π.ne_zero hσπ h, BialgHom.conjCocharacter_def,
       ← BialgHom.comp_assoc, hl, BialgHom.comp_assoc]
   let τ := AlgHom.mapValue (H := H) (σ : L →ₐ[E] L)
@@ -196,5 +189,7 @@ theorem isDecentPoint_mul_mul_mapValue_inv_of_forall_iterate_eq (hσπ : (σ : L
     group
   rw [hN, map_mul, map_mul, map_inv, hp, BialgHom.pointsHom_conjCocharacter, Algebra.ofId_self,
     AlgHom.mapValue_id, MonoidHom.id_apply]
+
+end HopfAlgebra
 
 end TauCeti

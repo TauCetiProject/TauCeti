@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilin
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Criterion
+import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Descent
 import TauCeti.Topology.Algebra.PointTopology.Smooth.SeparablePoint
 
@@ -43,7 +44,7 @@ is due to Kottwitz for connected reductive groups over a `p`-adic field.
 
 ## Main results
 
-* `TauCeti.exists_isDecentPoint_mul_mul_mapValue_inv`: `b` is `σ`-conjugate to a decent point.
+* `WithConv.exists_isDecentPoint_mul_mul_mapValue_inv`: `b` is `σ`-conjugate to a decent point.
 
 ## References
 
@@ -87,16 +88,12 @@ private theorem exists_forall_mem_periodicPts {σ : L →ₐ[E] L} {π : L} {b :
   have : Algebra.Smooth K B := .of_smooth_tensorProduct_of_faithfullyFlat L
   obtain ⟨y, -, hy⟩ := PointTopology.exists_mem_forall_isSeparable_apply hd
     (x := ((Bialgebra.counitAlgHom L (L ⊗[E] H)).restrictScalars K).comp B.val) Filter.univ_mem
-  have hcomm (a : L) (x : B) : Commute (Algebra.ofId L L a) (y x) := .all _ _
-  refine ⟨(Algebra.TensorProduct.lift (Algebra.ofId L L) y hcomm).comp
-    (Algebra.IsPushout.equiv K L B (L ⊗[E] H)).symm.toAlgHom, fun r c x hr hx ↦ ?_⟩
-  have hx' := Algebra.IsPushout.equiv_symm_algebraMap_right (R := K) (S := L) (R' := B)
-    (S' := L ⊗[E] H) ⟨x, Submodule.subset_span ⟨r, c, hr, hx⟩⟩
-  refine hsep _ ?_
-  convert hy ⟨x, Submodule.subset_span ⟨r, c, hr, hx⟩⟩
-  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  exact (congrArg _ hx').trans ((Algebra.TensorProduct.lift_tmul _ _ hcomm _ _).trans
-    ((congrArg (· * _) (map_one _)).trans (one_mul _)))
+  have : Algebra.IsPushout K B L (L ⊗[E] H) := .symm inferInstance
+  refine ⟨Algebra.IsPushout.lift L y, fun r c x hr hx ↦ hsep _ ?_⟩
+  let x' : B := ⟨x, Submodule.subset_span ⟨r, c, hr, hx⟩⟩
+  have hx' := Algebra.IsPushout.lift_algebraMap (R' := L) (S' := L ⊗[E] H) y x'
+  rw [B.algebraMap_apply] at hx'
+  exact hx' ▸ hy x'
 
 /-- **Existence of decent representatives.** Let `L` be complete for a nontrivial absolute value,
 and let the automorphism `σ` of `L` over `E` fix `π` and preserve a valuation `v` with `v π ≠ 1`.
@@ -104,7 +101,7 @@ Let `K` be a dense subfield of `L` that contains the elements of `L` periodic un
 that the elements of `L` separable over `K` are periodic. Let `G = Spec H` be a smooth affine group
 over `E`, and let `b ∈ G(L)` be such that the slope spaces of `b σ` on `L ⊗ H` span. Then there is
 `g ∈ G(L)` such that `g b σ(g)⁻¹` is decent. -/
-theorem exists_isDecentPoint_mul_mul_mapValue_inv {σ : L ≃ₐ[E] L} {π : Lˣ}
+theorem _root_.WithConv.exists_isDecentPoint_mul_mul_mapValue_inv {σ : L ≃ₐ[E] L} {π : Lˣ}
     (b : WithConv (H →ₐ[E] L)) (hσπ : σ π = π) (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
     (hK : Function.periodicPts σ ⊆ Set.range (algebraMap K L))
     (hsep : ∀ x : L, IsSeparable K x → x ∈ Function.periodicPts σ)

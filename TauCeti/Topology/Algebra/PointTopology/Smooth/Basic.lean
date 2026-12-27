@@ -35,7 +35,7 @@ extends openness to any smooth map.
 
 In particular, a finitely presented algebra that is smooth at a point has étale coordinates near it,
 and the coordinates of the nearby points fill a neighbourhood in affine space
-(`TauCeti.PointTopology.exists_isStandardEtale_nhds_le_map`).
+(`AlgHom.exists_isStandardEtale_nhds_le_map`).
 
 ## References
 
@@ -234,8 +234,9 @@ attribute [local instance] RingHom.ker_isPrime in
 `k` at `x`. Then `x` extends to a point `y` of a localization `A[1/g]` that is étale over a
 polynomial ring `k[X₁, …, Xₙ]`, and the coordinates of the points of `A[1/g]` near `y` fill a
 neighbourhood of the coordinates of `y` in `Kⁿ`. -/
-theorem exists_isStandardEtale_nhds_le_map {k K A : Type*} [CommRing k] [NontriviallyNormedField K]
-    [CompleteSpace K] [Algebra k K] [CommRing A] [Algebra k A] [Algebra.FinitePresentation k A]
+theorem _root_.AlgHom.exists_isStandardEtale_nhds_le_map {k K A : Type*} [CommRing k]
+    [NontriviallyNormedField K] [CompleteSpace K] [Algebra k K] [CommRing A] [Algebra k A]
+    [Algebra.FinitePresentation k A]
     (x : A →ₐ[k] K) [Algebra.IsSmoothAt k (RingHom.ker (x : A →+* K))] :
     ∃ (g : A) (n : ℕ) (_ : Algebra (MvPolynomial (Fin n) k) (Localization.Away g))
       (_ : IsScalarTower k (MvPolynomial (Fin n) k) (Localization.Away g))

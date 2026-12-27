@@ -60,7 +60,7 @@ theorem exists_mem_forall_isSeparable_apply [Algebra.FinitePresentation k A]
     [Algebra.IsSmoothAt k (RingHom.ker (x : A →+* K))] {U : Set (A →ₐ[k] K)} (hU : U ∈ 𝓝 x) :
     ∃ y ∈ U, ∀ a, IsSeparable k (y a) := by
   -- the coordinates of the points near `x` fill a neighbourhood in `Kⁿ`, which meets `kⁿ`
-  obtain ⟨g, n, _, _, _, y, -, rfl, hy⟩ := exists_isStandardEtale_nhds_le_map x
+  obtain ⟨g, n, _, _, _, y, -, rfl, hy⟩ := x.exists_isStandardEtale_nhds_le_map
   obtain ⟨_, ⟨z, hz, h⟩, c, rfl⟩ := mem_closure_iff_nhds.1 (DenseRange.piMap (fun _ ↦ hk) _) _
     (hy (image_mem_map (((continuous_comap _).tendsto y) hU)))
   refine ⟨_, hz, fun a ↦ ?_⟩
@@ -75,16 +75,17 @@ theorem exists_mem_forall_isSeparable_apply [Algebra.FinitePresentation k A]
   have : IsScalarTower (MvPolynomial (Fin n) k) k K := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower k (MvPolynomial (Fin n) k) k := .of_algebraMap_eq fun r ↦ by
     simp [RingHom.algebraMap_toAlgebra]
-  let ψ : k ⊗[MvPolynomial (Fin n) k] Localization.Away g →ₐ[k] K :=
-    Algebra.TensorProduct.lift (Algebra.ofId k K)
-      { (z : _ →+* K) with commutes' := fun p ↦ (hc p).symm } fun _ _ ↦ .all _ _
+  let z' : Localization.Away g →ₐ[MvPolynomial (Fin n) k] K :=
+    { (z : _ →+* K) with commutes' := fun p ↦ (hc p).symm }
+  have hz' : ⇑z' = z := (AlgHom.coe_mk _ _).trans (AlgHom.coe_toRingHom z)
+  let ψ := AlgHom.liftEquiv (MvPolynomial (Fin n) k) k (Localization.Away g) K z'
   -- this fibre is étale over `k`, so its quotient by the kernel of the point is separable over `k`
-  have := RingHom.ker_isPrime ψ.toRingHom
-  have hsep := Algebra.IsSeparable.isSeparable k (Ideal.Quotient.mk (RingHom.ker ψ.toRingHom)
-    (1 ⊗ₜ algebraMap A (Localization.Away g) a))
-  have hψ : ψ (1 ⊗ₜ algebraMap A (Localization.Away g) a) = z (algebraMap A _ a) :=
-    (Algebra.TensorProduct.lift_tmul ..).trans ((congrArg (· * _) (map_one _)).trans (one_mul _))
-  exact hψ ▸ hsep.algHom (Ideal.Quotient.liftₐ (RingHom.ker ψ.toRingHom) ψ fun _ ↦ id)
+  have := RingHom.ker_isPrime (RingHomClass.toRingHom ψ)
+  have h := (Algebra.IsSeparable.isSeparable k
+    (Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom ψ))
+      (1 ⊗ₜ algebraMap A (Localization.Away g) a))).algHom (Ideal.kerLiftAlg ψ)
+  rw [Ideal.kerLiftAlg_mk, AlgHom.liftEquiv_tmul, one_smul, hz'] at h
+  simpa only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] using h
 
 variable (A) in
 /-- **Density of the separable points.** If `k` is a dense subfield of a complete nontrivially

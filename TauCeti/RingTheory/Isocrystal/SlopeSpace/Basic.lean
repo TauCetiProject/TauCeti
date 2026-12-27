@@ -52,7 +52,8 @@ of an affine group.
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
-* `LinearMap.map_slopeSpace_of_semiconj`: isomorphisms map slope spaces onto slope spaces.
+* `LinearEquiv.map_slopeSpaceₛₗ_of_semiconj`, `LinearEquiv.map_slopeSpace_of_semiconj`: isomorphisms
+  map slope spaces onto slope spaces.
 * `LinearMap.not_isOfFinOrder_of_iSupIndep_slopeSpace`: if the slope spaces with respect to a unit
   `π` are independent, and `Φ` fixes a nonzero vector, then `π` has infinite order.
 
@@ -151,13 +152,23 @@ theorem map_mem_slopeSpace {Ψ : W →ₛₗ[σ] W} (f : V →ₗ[L] W) (hf : Se
     (hx : x ∈ Φ.slopeSpace π q) : f x ∈ Ψ.slopeSpace π q :=
   map_mem_slopeSpaceₛₗ f hf hx
 
+/-- A semilinear equivalence `e` along `τ : L → L'` that intertwines `Φ` and `Ψ` maps the slope
+spaces of `Φ` with respect to `π` onto those of `Ψ` with respect to `τ π`. -/
+theorem _root_.LinearEquiv.map_slopeSpaceₛₗ_of_semiconj {τ' : L' →+* L} [RingHomInvPair τ τ']
+    [RingHomInvPair τ' τ] (e : V ≃ₛₗ[τ] W') (he : Semiconj e Φ Ψ) (q : ℚ) :
+    (Φ.slopeSpace π q).map (e : V →ₛₗ[τ] W') = Ψ.slopeSpace (τ π) q := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ hx ↦
+    map_mem_slopeSpaceₛₗ (e : V →ₛₗ[τ] W') he hx) fun y hy ↦ ⟨e.symm y, ?_, e.apply_symm_apply y⟩
+  have h := map_mem_slopeSpaceₛₗ (e.symm : W' →ₛₗ[τ'] V)
+    (he.inverse_left e.left_inv e.right_inv) hy
+  rwa [RingHomInvPair.comp_apply_eq] at h
+
 /-- A linear equivalence that intertwines `Φ` and `Ψ` maps the slope spaces of `Φ` onto those of
 `Ψ`. -/
-theorem map_slopeSpace_of_semiconj {Ψ : W →ₛₗ[σ] W} (e : V ≃ₗ[L] W) (he : Semiconj e Φ Ψ) (q : ℚ) :
+theorem _root_.LinearEquiv.map_slopeSpace_of_semiconj {Ψ : W →ₛₗ[σ] W} (e : V ≃ₗ[L] W)
+    (he : Semiconj e Φ Ψ) (q : ℚ) :
     (Φ.slopeSpace π q).map (e : V →ₗ[L] W) = Ψ.slopeSpace π q :=
-  le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ map_mem_slopeSpace (e : V →ₗ[L] W) he hx)
-    fun y hy ↦ ⟨e.symm y, map_mem_slopeSpace (e.symm : W →ₗ[L] V)
-      (he.inverse_left e.left_inv e.right_inv) hy, e.apply_symm_apply y⟩
+  e.map_slopeSpaceₛₗ_of_semiconj he q
 
 /-- If `σ` fixes `π`, then `Φ` preserves its slope spaces. -/
 theorem apply_mem_slopeSpace (hσπ : σ π = π) {x : V} (hx : x ∈ Φ.slopeSpace π q) :
