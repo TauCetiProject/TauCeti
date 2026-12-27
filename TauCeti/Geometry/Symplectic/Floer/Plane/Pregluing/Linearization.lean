@@ -278,19 +278,6 @@ section W1p
 
 variable {p : ℝ≥0∞}
 
-/-- The coefficient field of `D_v` on jets, rotated by the end lift
-(`TauCeti.Floer.PSSPlane.endRotation`), is bounded by `(1 + B_v) B_v` when that of `D_v` is bounded
-by `B_v`. -/
-theorem norm_endRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ}
-    {Je : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V} {Bv : ℝ} {ζ : ℝ × ℝ}
-    (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
-    ‖(endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        Hv v ζ)‖ ≤ (1 + Bv) * Bv := by
-  simpa only [endRotation_def] using
-    ω.norm_rotation_comp_floerJetCoeff_le (Real.cos_sq_add_sin_sq _) hvB
-
 /-- **The rotated cylinder operator multiplied by a constant has a right inverse.** If
 `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` has a bounded right inverse `Q_v`, then so does the operator whose
 coefficient field is `k` times the rotation of `J_e(t, v)` (`TauCeti.Floer.PSSPlane.endRotation`)
