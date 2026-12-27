@@ -21,8 +21,8 @@ unit circle embeds as a set in the visual boundary of the disc.
 
 * `TauCeti.PoincareDisc.asymptoticRays_radialGeodesic_iff`: the rays in directions `u` and `v` are
   asymptotic if and only if `u = v`.
-* `TauCeti.PoincareDisc.visualBoundaryMk_radialGeodesic_injective`: the map from the unit circle to the visual
-  boundary is injective.
+* `TauCeti.PoincareDisc.visualBoundaryMk_radialGeodesic_injective`: the map from the unit circle to the
+  visual boundary is injective.
 -/
 
 public section
