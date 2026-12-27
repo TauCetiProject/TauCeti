@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Subgroup.Units.InnerLimit
 import TauCeti.Algebra.Algebra.Unipotent
+import TauCeti.Analysis.Polynomial.Matrix.Flow
 import TauCeti.Analysis.Polynomial.Selection
-import TauCeti.Analysis.Polynomial.UnipotentFlow
-import TauCeti.Topology.Algebra.Group.Units.Conjugation
 
 /-!
 # Lie dimension of a limit of conjugates under a unipotent flow
@@ -38,7 +37,7 @@ namespace Subgroup
 
 /-- Under a continuous real unipotent flow, the identity component of the inner limit
 of the conjugates of `U` has Lie dimension at least that of `U`. -/
-theorem finrank_le_linearLieSubalgebra_connectedConjugateLimit
+theorem finrank_linearLieSubalgebra_le_connectedConjugateLimit
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : Subgroup (GeneralLinearGroup ι ℝ)) {u : ℝ → GeneralLinearGroup ι ℝ}
     (hu : Continuous u)
@@ -53,15 +52,15 @@ theorem finrank_le_linearLieSubalgebra_connectedConjugateLimit
       (fun t ↦ U.map (MulAut.conj (u t)).toMonoidHom)))
   apply TauCeti.le_finrank_innerLimitOfSelections_of_polynomial (f := f)
   · intro k i j
-    let a := fun t ↦ Units.conjLinear ℝ (u t)
-    have ha (s t : ℝ) : a (s + t) = a s * a t := by simp only [a, hm, map_mul]
-    have hn' (t : ℝ) : IsNilpotent (a t - 1) := Units.isNilpotent_conjLinear_sub_one ℝ (hn t)
-    obtain ⟨d, hd⟩ := hn' 1
-    let c : Module.End ℝ (Matrix ι ι ℝ) →+ ℝ :=
-      (Matrix.entryAddMonoidHom ℝ i j).comp (LinearMap.evalAddMonoidHom (b k).val)
-    have hc : Continuous (c ∘ a) :=
-      (hu.conjLinear_apply ℝ (continuous_const (y := (b k).val))).matrix_elem i j
-    exact ⟨_, TauCeti.eval_newtonPolyPow_flow ha hn' hd c hc⟩
+    have hpoly := TauCeti.Polynomial.isPolynomialPath_uncurry_conj_of_unipotent_flow
+      (ρ := MonoidHom.id _) (u := u) hu hm hn (b k).val
+    obtain ⟨p, -, hp⟩ := hpoly.exists_polynomial (i, j)
+    let φ : Multiplicative ℝ →* GeneralLinearGroup ι ℝ :=
+      MonoidHom.mk' (fun s ↦ u s.toAdd) fun _ _ ↦ hm _ _
+    refine ⟨p, fun t ↦ ?_⟩
+    have hinv : (u t)⁻¹ = u (-t) := (map_inv φ (Multiplicative.ofAdd t)).symm
+    simpa only [f, Units.conjLinear_apply, Units.inv_eq_val_inv, hinv,
+      Function.uncurry, MonoidHom.id_apply] using hp t
   · apply Frequently.of_forall
     intro t
     apply (b.linearIndependent.map' W.subtype W.ker_subtype).map' (Units.conjLinear ℝ (u t))

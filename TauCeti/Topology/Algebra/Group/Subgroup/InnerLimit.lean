@@ -121,12 +121,15 @@ theorem connectedConjugateLimit_subset {I : Type*} [Preorder I]
     (V : Subgroup G) {a : I → G} {S : Set G} (hs : IsClosed S)
     (h : ∃ᶠ i in atTop, ∀ v ∈ V, a i * v * (a i)⁻¹ ∈ S) :
     (connectedConjugateLimit V a : Set G) ⊆ S := by
-  intro x hx
-  have hx' := mem_innerLimit_iff.mp (ambientConnectedComponentOfOne_le _ hx)
-  by_contra hn
-  obtain ⟨i, hi, y, ⟨v, hv, rfl⟩, hy⟩ :=
-    (h.and_eventually (hx' _ (hs.isOpen_compl.mem_nhds hn))).exists
-  exact hy (hi v hv)
+  let H (i : I) := V.map (MulAut.conj (a i)).toMonoidHom
+  refine (SetLike.coe_subset_coe.mpr
+    (ambientConnectedComponentOfOne_le (innerLimit atTop H))).trans ?_
+  rw [coe_innerLimit]
+  refine hs.innerLimit_subset (h.mono fun i hi ↦ ?_)
+  simp only [H, coe_map, image_subset_iff]
+  intro v hv
+  rw [mem_preimage, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+  exact hi v hv
 
 /-- A map that takes sums to products normalizes the identity component of the
 inner limit of the conjugates. It need not be continuous. -/
@@ -134,11 +137,7 @@ theorem mem_normalizer_connectedConjugateLimit (V : Subgroup G)
     (hm : ∀ s t, w (s + t) = w s * w t) (s : T) :
     w s ∈ normalizer (connectedConjugateLimit V w : Set G) := by
   let H := innerLimit atTop (fun t ↦ V.map (MulAut.conj (w t)).toMonoidHom)
-  suffices normalizer (H : Set G) ≤ normalizer (H.ambientConnectedComponentOfOne : Set G) from
-    this (mem_normalizer_innerLimit_map_conj V hm s)
-  rw [le_normalizer_iff]
-  intro g hg
-  have h : MapsTo (MulAut.conj g) H H := fun _ hx ↦ (mem_normalizer_iff.mp hg _).mp hx
-  exact mapsTo_ambientConnectedComponentOfOne (IsTopologicalGroup.continuous_conj g) h (by simp)
+  exact H.normalizer_le_normalizer_ambientConnectedComponentOfOne
+    (mem_normalizer_innerLimit_map_conj V hm s)
 
 end Subgroup
