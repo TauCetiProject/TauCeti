@@ -157,7 +157,8 @@ private theorem mul_norm_proj_inter_Icc_apply_le
     (spectrum_separated_of_toPMap_top_eq_restrict hA hB hsn htn
       Set.inter_subset_left Set.inter_subset_left hsep hAₙ hBₙ) Xₙ
   rw [sylvester_compress_bounded hA hB hEq hsn htn hAₙ_sa hAₙ hBₙ] at hbd
-  have hCn := (A.spectralPVM hA).norm_compress_proj_subset_le (B.spectralPVM hB) C hs ht hsn htn
+  have hCn := (A.spectralPVM hA).norm_orthogonalProjectionOnto_comp_comp_subtypeL_le_of_subset
+    (B.spectralPVM hB) C hs ht hsn htn
     Set.inter_subset_left Set.inter_subset_left
   have hproj_y : ‖(A.spectralPVM hA).proj (s ∩ Set.Icc (-(n : ℝ)) n) hsn
       (X ((B.spectralPVM hB).proj (t ∩ Set.Icc (-(n : ℝ)) n) htn y))‖ =
@@ -195,7 +196,7 @@ theorem SylvesterEquation.mul_norm_spectralPVM_proj_comp_comp_le_pi_div_two_mul_
   have hmem_iff (u : Set ℝ) (r : ℝ) :
       ∀ᶠ n : ℕ in atTop, r ∈ u ∩ Set.Icc (-(n : ℝ)) n ↔ r ∈ u :=
     (eventually_mem_Icc_neg_nat r).mono fun _ hmem ↦ ⟨fun h ↦ h.1, fun h ↦ ⟨h, hmem⟩⟩
-  have hlim := (A.spectralPVM hA).tendsto_proj_comp_apply (B.spectralPVM hB)
+  have hlim := (A.spectralPVM hA).tendsto_proj_comp_apply_of_eventually_mem_iff (B.spectralPVM hB)
     (fun n : ℕ ↦ hs.inter measurableSet_Icc) hs
     (fun n : ℕ ↦ ht.inter measurableSet_Icc) ht X y
     (Eventually.of_forall (hmem_iff s)) (Eventually.of_forall (hmem_iff t))

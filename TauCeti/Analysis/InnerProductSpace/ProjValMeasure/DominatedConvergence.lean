@@ -148,7 +148,7 @@ theorem tendsto_proj_apply (P : ProjValMeasure X H) {ι : Type*} {l : Filter ι}
 /-- Strong convergence of compressed operators `P(B i) (X (Q(D i) y)) → P(s) (X (Q(t) y))` along
 a countably generated filter whenever membership in `B i` and `D i` eventually agrees almost
 everywhere with membership in `s` and `t`. -/
-theorem tendsto_proj_comp_apply {Y E F ι : Type*} [MeasurableSpace Y]
+theorem tendsto_proj_comp_apply_of_eventually_mem_iff {Y E F ι : Type*} [MeasurableSpace Y]
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     {l : Filter ι} [l.IsCountablyGenerated]

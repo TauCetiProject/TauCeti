@@ -129,7 +129,7 @@ theorem norm_map (hU : U.IsUnitary) (t : ℝ) (x : H) : ‖U t x‖ = ‖x‖ :=
 
 /-- Uniform norm bound on matrix elements `⟪U s x, C (V r y)⟫` of a bounded operator `C`
 sandwiched between two unitary strongly continuous groups. -/
-theorem norm_inner_unitaryGroup_le {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem norm_inner_apply_apply_le {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F]
     {U : StronglyContinuousGroup E} (hU : U.IsUnitary)
     {V : StronglyContinuousGroup F} (hV : V.IsUnitary)

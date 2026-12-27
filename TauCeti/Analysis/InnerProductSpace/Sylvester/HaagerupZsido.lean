@@ -66,7 +66,7 @@ theorem integrable_reciprocalKernel_mul_inner
       (C.continuous.comp ((V.continuous_orbit y).comp continuous_neg))
   simpa only [smul_eq_mul] using
     integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
-      (.of_forall fun t ↦ hU.norm_inner_unitaryGroup_le hV C x y (-t) (-t))
+      (.of_forall fun t ↦ hU.norm_inner_apply_apply_le hV C x y (-t) (-t))
 
 end TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
 
@@ -246,14 +246,10 @@ private theorem tendsto_integral_reciprocalKernel_smul_exp_comp
   have h2 : Tendsto (fun n ↦ NormedSpace.exp (-(t : ℂ) • (Complex.I • Bn n))) atTop
       (𝓝 (NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))) :=
     (NormedSpace.exp_continuous.tendsto _).comp ((hB'.const_smul Complex.I).const_smul (-(t : ℂ)))
-  have hL : Tendsto (fun n ↦ compL ℂ F E E (NormedSpace.exp ((t : ℂ) • (Complex.I • An n))))
-      atTop (𝓝 (compL ℂ F E E (NormedSpace.exp ((t : ℂ) • (Complex.I • A))))) :=
-    ((compL ℂ F E E).continuous.tendsto _).comp h1
   have hR : Tendsto (fun n ↦ C ∘L NormedSpace.exp (-(t : ℂ) • (Complex.I • Bn n)))
       atTop (𝓝 (C ∘L NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))) :=
-    ((compL ℂ F F E C).continuous.tendsto _).comp h2
-  exact ((continuous_fst.clm_apply continuous_snd).tendsto _ |>.comp
-    (hL.prodMk_nhds hR)).const_smul _
+    ((continuous_const.clm_comp continuous_id).tendsto _).comp h2
+  exact (((continuous_fst.clm_comp continuous_snd).tendsto _).comp (h1.prodMk_nhds hR)).const_smul _
 
 /-- **The Haagerup–Zsidó integral solution of the Sylvester equation.** Let `A` and `B` be
 bounded self-adjoint operators on complex Hilbert spaces whose spectra are pairwise separated by
@@ -271,11 +267,11 @@ theorem sylvester_integral_reciprocalKernel {A : E →L[ℂ] E} {B : F →L[ℂ]
   let An (n : ℕ) : E →L[ℂ] E := ∑ t ∈ σ n, (t : ℂ) • P n t
   let Bn (n : ℕ) : F →L[ℂ] F := ∑ u ∈ τ n, (u : ℂ) • Q n u
   have hAn_sa (n : ℕ) : IsSelfAdjoint (An n) :=
-    isSelfAdjoint_sum (σ n) fun t _ ↦ (Complex.conj_ofReal t).symm ▸
-      IsSelfAdjoint.smul (by simp [IsSelfAdjoint]) (hP n t).isSelfAdjoint
+    isSelfAdjoint_sum (σ n) fun t _ ↦
+      IsSelfAdjoint.smul (Complex.conj_ofReal t) (hP n t).isSelfAdjoint
   have hBn_sa (n : ℕ) : IsSelfAdjoint (Bn n) :=
-    isSelfAdjoint_sum (τ n) fun u _ ↦ (Complex.conj_ofReal u).symm ▸
-      IsSelfAdjoint.smul (by simp [IsSelfAdjoint]) (hQ n u).isSelfAdjoint
+    isSelfAdjoint_sum (τ n) fun u _ ↦
+      IsSelfAdjoint.smul (Complex.conj_ofReal u) (hQ n u).isSelfAdjoint
   have hA' : Tendsto An atTop (𝓝 A) := by
     simpa only [cfc_id' ℝ A, id, ← Complex.coe_smul] using hPA id continuousOn_id
   have hB' : Tendsto Bn atTop (𝓝 B) := by
@@ -289,10 +285,8 @@ theorem sylvester_integral_reciprocalKernel {A : E →L[ℂ] E} {B : F →L[ℂ]
         (NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
           NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))))) := by
     simp only [sylvester_apply]
-    have hL := ((compL ℂ F E E).continuous.tendsto _).comp hA'
-    have hR := ((compL ℂ F F E).continuous.tendsto _).comp hlim_X
-    exact ((continuous_fst.clm_apply continuous_snd).tendsto _ |>.comp (hL.prodMk_nhds hlim_X)).sub
-      ((continuous_fst.clm_apply continuous_snd).tendsto _ |>.comp (hR.prodMk_nhds hB'))
+    exact (((continuous_fst.clm_comp continuous_snd).tendsto _).comp (hA'.prodMk_nhds hlim_X)).sub
+      (((continuous_fst.clm_comp continuous_snd).tendsto _).comp (hlim_X.prodMk_nhds hB'))
   refine tendsto_nhds_unique hlim_syl (tendsto_const_nhds.congr fun n ↦ ?_)
   exact (sylvester_integral_reciprocalKernel_sum_smul
     (fun t _ t' _ htt' ↦ hPP n htt') (fun u _ u' _ huu' ↦ hQQ n huu') (hP1 n) (hQ1 n) hδ

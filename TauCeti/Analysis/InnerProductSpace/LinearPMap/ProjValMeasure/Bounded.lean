@@ -15,8 +15,9 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 A bounded symbol whose product with the real coordinate is also bounded has spectral integral
 in the operator domain. On that vector the operator acts by multiplying the symbol by the
 coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap. In
-particular, the spectral range lies in the operator domain, and the reduced restriction to that
-spectral range agrees with a bounded self-adjoint operator.
+particular, for a bounded measurable set `B`, the range of `P_A(B)` lies in the operator domain,
+and the reduced restriction of `A` to that range agrees with an everywhere-defined bounded
+self-adjoint operator.
 
 ## Provenance
 
