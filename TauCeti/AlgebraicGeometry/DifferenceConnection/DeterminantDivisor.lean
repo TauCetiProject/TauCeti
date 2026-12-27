@@ -7,13 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Modification
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.DeterminantDivisor
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
+public import TauCeti.AlgebraicGeometry.Curves.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 
 /-!
 # Degree and regularity of rational difference connections
 
 A modification by a rational gauge with divisor `D` changes the determinant divisor
-by `σ*D - D`. On a regular proper integral curve with shift over the base field,
+by `σ*D - D`. On a proper integral curve with shift over the base field,
 the determinant divisor of a rational difference connection has relative degree zero.
 Thus if the connection carries each local lattice into the
 target lattice, it extends uniquely to a bundle isomorphism. The inverse needs no
@@ -78,24 +81,26 @@ theorem relativeDegree_determinantDivisor_eq_zero {X : Scheme.{u}} [IsIntegral X
   erw [mk_connectionIso, determinantDivisor_mapIso, zero_add, map_sub, hp, sub_self]
 
 variable {X : Scheme.{u}} (k : Type u) [Field k] [X.Over (Spec (.of k))] [X.IsCurveOver k]
-    [∀ p : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (p : X))]
     {e : X ≅ X} (hef : e.hom ≫ (X ↘ Spec (.of k)) = X ↘ Spec (.of k))
     (A : RationalDifferenceConnection e)
 
 include hef
 
-/-- On a regular proper integral curve with shift over the base field, the determinant
+/-- On a proper integral curve with shift over the base field, the determinant
 divisor of a rational difference connection has relative degree zero. Each point is
 weighted by its residue degree. -/
 theorem relativeDegree_determinantDivisor_connectionIso [NoetherianSpace X] :
     SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
       (determinantDivisor A.connectionIso) = 0 := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  exact relativeDegree_determinantDivisor_eq_zero _ e hef
-    (SchemeWeilDivisor.isWeightedDegreeZero_residueDegree k
-      (Scheme.IsCurveOver.coheight_le_one (k := k))) A.connectionIso
+  refine relativeDegree_determinantDivisor_eq_zero _ e hef ?_ A.connectionIso
+  intro r
+  rw [WeilDivisor.weightedDegree_apply, ← SchemeWeilDivisor.relativeDegree_apply,
+    ← SchemeWeilDivisor.degree_toAlgebraicCycle]
+  rw [← ofMul_toMul r, AlgebraicCycle.toAlgebraicCycle_principalDivisor,
+    AlgebraicCycle.degree_div k]
 
-/-- A rational difference connection without poles on a regular proper curve whose
+/-- A rational difference connection without poles on a proper curve whose
 shift is defined over the base field extends uniquely to an isomorphism with its pullback. -/
 theorem existsUnique_mapIso_eq_of_mapsTo_localLattice
     (hg : ∀ p : CodimensionOnePoint X, Set.MapsTo A.connectionIso.hom.hom
