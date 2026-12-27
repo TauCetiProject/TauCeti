@@ -49,6 +49,7 @@ public section
 namespace YoungDiagram
 
 /-- The Young diagram of a partition of zero is empty. -/
+@[simp]
 theorem ofPartition_partition_zero (p : Nat.Partition 0) : ofPartition p = ⊥ :=
   YoungDiagram.ext ((Finset.card_eq_zero.mp (card_ofPartition p)).trans cells_bot.symm)
 

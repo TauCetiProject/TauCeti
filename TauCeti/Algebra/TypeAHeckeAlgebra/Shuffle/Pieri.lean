@@ -174,12 +174,10 @@ private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero_right
   rw [shuffleRep_zero_right_eq_indexCharacter, AlgHom.comp_apply, AlgHom.comp_apply,
     indexCharacter_toInfinite_seminormalCentralIdempotent, ν.interlacedBy_ofPartition_zero_iff]
   by_cases hΛ : Λ = Nat.Partition.indiscrete (k + 0)
-  · have hν : (ofPartition ν).colLen 0 ≤ 1 :=
-      Subsingleton.elim (Nat.Partition.indiscrete 0) ν ▸ colLen_ofPartition_indiscrete_le_one 0
-    rw [ite_eq_left hΛ, ite_eq_left hΛ, hΛ,
+  · rw [ite_eq_left hΛ, ite_eq_left hΛ, hΛ,
       standardCount_eq_one_of_colLen_le_one (colLen_ofPartition_indiscrete_le_one (k + 0)), map_one,
       Module.End.one_eq_id, LinearMap.range_id, finrank_top, Module.finrank_pi_fintype]
-    simp [← standardCount_def, standardCount_eq_one_of_colLen_le_one hν]
+    simp [← standardCount_def]
   · rw [ite_eq_right hΛ, ite_eq_right hΛ, map_zero, LinearMap.range_zero, finrank_bot]
 
 open scoped Classical in

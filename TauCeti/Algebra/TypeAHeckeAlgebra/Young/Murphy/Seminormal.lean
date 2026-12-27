@@ -9,7 +9,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.YoungParabolic
 import TauCeti.Order.WellFounded.Injective
-import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 
 /-!
 # Murphy's Specht modules are the seminormal modules
@@ -47,7 +46,8 @@ point down is the identity.
 ## Main results
 
 * `TauCeti.TypeAHeckeAlgebra.seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard`: the
-  Young symmetrizer `x_p` acts on it by `∏_i [p_i]_Q!`.
+  Young symmetrizer `x_p` acts on the seminormal vector of the row-reading tableau by
+  `∏_i [p_i]_Q!`.
 * `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_cellModule_murphyCellularBasis_seminormal`: the
   Specht module `S^p` is isomorphic to the seminormal module `V^p`.
 * `TauCeti.TypeAHeckeAlgebra.exists_isUnit_mul_cellRep_murphyCellularBasis_eq`: the cell
