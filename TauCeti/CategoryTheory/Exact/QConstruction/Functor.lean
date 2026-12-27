@@ -59,6 +59,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   objects, on inflations and on reversed deflations are equal.
 * `TauCeti.ExactStructure.QConstruction.map_id` and
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
+* `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
+  a faithful functor.
 
 ## Implementation notes
 
@@ -380,6 +382,32 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
     (hG : E'.IsConflationExact E'' G) : map (hF.comp hG) = map hF ⋙ map hG :=
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
+
+/-- If `F` is faithful and conflation-exact and `j` is an inflation, a morphism `e` which factors
+`F.map i` through `F.map j` comes from a factorization of `i` through `j`. -/
+private theorem exists_map_eq_of_comp_map_eq [F.Faithful] (hF : E.IsConflationExact E' F)
+    {M N Y : C} {i : M ⟶ Y} {j : N ⟶ Y} (hj : E.IsInflation j) {e : F.obj M ⟶ F.obj N}
+    (h : e ≫ F.map j = F.map i) : ∃ u : M ⟶ N, F.map u = e ∧ u ≫ j = i := by
+  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hj
+  -- `j` is the kernel of `q`, and `i ≫ q` vanishes because its image under `F` does.
+  have hi : i ≫ q = 0 := F.map_injective (by simp [← h, ← F.map_comp, w])
+  have hu := (E.isKernelCokernelPair _ hS).lift_f i hi
+  have := (hF.map_isInflation hj).mono
+  exact ⟨_, (cancel_mono (F.map j)).1 (by rw [← F.map_comp, hu, h]), hu⟩
+
+/-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
+theorem faithful_map [F.Faithful] : (map hF).Faithful where
+  map_injective {X Y f g} h := by
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+    obtain ⟨N, q, hq, j, hj, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) g
+    obtain ⟨e, h₁, h₂⟩ := homMk_eq_homMk_iff.1
+      ((map_map_homMk hF p hp i hi).symm.trans (h.trans (map_map_homMk hF q hq j hj)))
+    obtain ⟨u, hu, hui⟩ := exists_map_eq_of_comp_map_eq hF hj h₂
+    obtain ⟨v, -, hvj⟩ := exists_map_eq_of_comp_map_eq hF (i := j) hi (e := e.inv) (by simp [← h₂])
+    have := hi.mono
+    have := hj.mono
+    exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
+      (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
 
 variable {G : C ⥤ D} [G.Additive] (hG : E.IsConflationExact E' G) (e : F ≅ G)
 

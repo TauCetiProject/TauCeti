@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Projective
 
@@ -53,6 +54,14 @@ never a splitting, and are what make the Euler class of a finite resolution well
 * `TauCeti.ExactStructure.IsResolving.exists_finiteResolution_X₂_length_le_of_prop_X₃` and
   `TauCeti.ExactStructure.IsResolving.exists_finiteResolution_X₁_length_le_of_prop_X₃`: extensions
   of a resolving object, and kernels of deflations onto one, do not raise `P`-dimension.
+* `TauCeti.ExactStructure.IsResolving.prop_X₁_of_exists_finiteResolution_length_le_one`: if the
+  quotient of a conflation has `P`-dimension at most one and the middle term satisfies `P`, so does
+  the kernel.
+* `TauCeti.ExactEquiv.isResolving_inverseImage_inverse`: resolving properties are transported along
+  exact equivalences.
+* `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
+  functor which reflects conflations reflects the deflations whose kernels lie in its essential
+  image.
 
 ## References
 
@@ -66,7 +75,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
-universe v u
+universe v u v' u'
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   [HasBinaryBiproducts C]
@@ -106,6 +115,15 @@ theorem IsResolving.reflectsConflations_ι [E.IsResolving P] :
     (E.resolvingSubcategory P).ReflectsConflations E P.ι where
   reflects_conflation hS :=
     (E.fullSubcategory_conflation_iff IsResolving.isExtensionClosed _).mpr hS
+
+/-- The essential image of the inclusion of a resolving subcategory is the resolving property. -/
+theorem IsResolving.essImage_ι [E.IsResolving P] : P.ι.essImage = P :=
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  P.essImage_ι.trans P.isoClosure_eq_self
+
+/-- The essential image of the inclusion of a resolving subcategory is resolving. -/
+instance isResolving_essImage_ι [E.IsResolving P] : E.IsResolving P.ι.essImage :=
+  (IsResolving.essImage_ι E P).symm ▸ ‹E.IsResolving P›
 
 /-- The property of all objects is resolving for every exact structure. -/
 instance isResolving_top : E.IsResolving (⊤ : ObjectProperty C) where
@@ -213,8 +231,76 @@ theorem IsResolving.exists_finiteResolution_X₁_length_le_of_prop_X₂ {n : ℕ
     ∃ r : E.FiniteResolution P S.X₁, r.length ≤ n :=
   (dimension_shift_aux n).2 hS h₂ h₃
 
+/-- If `K ↪ Q ↠ X` is a conflation with `Q` in the resolving subcategory and `X` has
+`P`-dimension at most one, then `K` lies in the resolving subcategory. In particular, when every
+object has `P`-dimension at most one, `P` is closed under admissible subobjects. -/
+theorem IsResolving.prop_X₁_of_exists_finiteResolution_length_le_one {S : ShortComplex C}
+    (hS : E.Conflation S) (h₂ : P S.X₂) (h₃ : ∃ r : E.FiniteResolution P S.X₃, r.length ≤ 1) :
+    P S.X₁ := by
+  obtain ⟨r, hr⟩ := exists_finiteResolution_X₁_length_le_of_prop_X₂ (n := 0) hS h₂ h₃
+  simpa using r.prop_syzygy hr
+
 end DimensionShifting
 
+section Functor
+
+variable {E} {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
+  [HasBinaryBiproducts D] {E' : ExactStructure D} {F : C ⥤ D} [F.Additive]
+
+/-- **Reflecting deflations.** A fully faithful functor `F` which reflects conflations reflects
+every deflation `F X ↠ F Y` whose kernel lies in the essential image of `F`. -/
+theorem ReflectsConflations.isDeflation_of_isDeflation_map [F.Full] [F.Faithful]
+    (hF : E.ReflectsConflations E' F) {X Y : C} {p : X ⟶ Y} (hp : E'.IsDeflation (F.map p))
+    (hker : ∀ {K : D} {i : K ⟶ F.obj X} (w : i ≫ F.map p = 0),
+      E'.Conflation (ShortComplex.mk i (F.map p) w) → F.essImage K) : E.IsDeflation p := by
+  obtain ⟨K, i, w, hS⟩ := (ConflationClass.isDeflation_iff E'.toConflationClass _).1 hp
+  obtain ⟨K', ⟨e⟩⟩ := hker w hS
+  have w' : F.preimage (e.hom ≫ i) ≫ p = 0 := F.map_injective (by simp [w])
+  exact E.isDeflation_g (S := ShortComplex.mk _ p w') (hF.reflects_conflation
+    (E'.conflation_of_iso (S := ShortComplex.mk i (F.map p) w)
+      (ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS))
+
+end Functor
+
 end ExactStructure
+
+namespace ExactEquiv
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
+  {E : ExactStructure C} {E' : ExactStructure D} {P : ObjectProperty C}
+
+/-- An exact equivalence transports finite resolutions without changing their length: `Y` has a
+resolution of length at most `n` by the objects whose images under the inverse satisfy `P` as soon
+as the image of `Y` has a `P`-resolution of length at most `n`. -/
+theorem exists_finiteResolution_inverseImage_inverse_length_le [P.IsClosedUnderIsomorphisms]
+    (h : ExactEquiv E E') {n : ℕ} {Y : D}
+    (hY : ∃ r : E.FiniteResolution P (h.equiv.inverse.obj Y), r.length ≤ n) :
+    ∃ r : E'.FiniteResolution (P.inverseImage h.equiv.inverse) Y, r.length ≤ n := by
+  obtain ⟨r, hr⟩ := hY
+  exact ⟨.ofIso (h.equiv.counitIso.app Y) (r.map (P' := P.inverseImage h.equiv.inverse)
+    h.isConflationExact fun X hX ↦ P.prop_of_iso (h.equiv.unitIso.app X) hX),
+    (ExactStructure.FiniteResolution.length_ofIso _ _).trans_le ((r.length_map _ _).trans_le hr)⟩
+
+/-- **Resolving properties are transported along exact equivalences.** If `P` is resolving for `E`
+and `h` is an exact equivalence from `E` to `E'`, the objects whose images under the inverse of `h`
+satisfy `P` are resolving for `E'`. -/
+theorem isResolving_inverseImage_inverse (h : ExactEquiv E E') [E.IsResolving P] :
+    E'.IsResolving (P.inverseImage h.equiv.inverse) :=
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  { toContainsZero := inferInstance
+    toIsClosedUnderLimitsOfShape := inferInstance
+    isExtensionClosed :=
+      (ExactStructure.IsResolving.isExtensionClosed (E := E)).inverseImage
+        h.inverse_isConflationExact
+    prop_X₁ hS h₂ h₃ :=
+      ExactStructure.IsResolving.prop_X₁ (E := E)
+        (h.inverse_isConflationExact.map_conflation hS) h₂ h₃
+    finiteResolution Y := by
+      obtain ⟨r⟩ := (E.admitsFiniteResolution_iff P).1
+        (ExactStructure.IsResolving.finiteResolution (h.equiv.inverse.obj Y))
+      obtain ⟨s, -⟩ := h.exists_finiteResolution_inverseImage_inverse_length_le ⟨r, le_rfl⟩
+      exact (E'.admitsFiniteResolution_iff _).2 ⟨s⟩ }
+
+end ExactEquiv
 
 end TauCeti

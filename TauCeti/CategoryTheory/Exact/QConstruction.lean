@@ -57,6 +57,9 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
 * `TauCeti.ExactStructure.QConstruction.ofInflation_inj` and
   `TauCeti.ExactStructure.QConstruction.ofDeflation_inj`: inflations and reversed deflations embed
   faithfully into the Q-construction.
+* `TauCeti.ExactStructure.QConstruction.mono_ofInflation`: the Q-morphism of an inflation is a
+  monomorphism. In fact every Q-morphism is one, which
+  `TauCeti/CategoryTheory/Exact/QConstruction/Opposite.lean` deduces by duality.
 * `TauCeti.ExactStructure.QConstruction.isIso_homMk_iff`: a Q-morphism is invertible exactly when
   both legs of its span are isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.isIso_iff_exists_iso`: the isomorphisms of the
@@ -349,6 +352,17 @@ theorem homMk_comp_ofInflation {X Y Y' M : C} {p : M ⟶ X} (hp : E.IsDeflation 
     homMk p hp i hi ≫ ofInflation j hj = homMk p hp (i ≫ j) (E.isInflation_comp i j hi hj) := by
   rw [ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz i)]
   simp
+
+/-- The Q-morphism of an inflation is a monomorphism. -/
+instance mono_ofInflation {X Y : C} (i : X ⟶ Y) (hi : E.IsInflation i) :
+    Mono (ofInflation i hi) where
+  right_cancellation {Z} f g h := by
+    obtain ⟨M, p, hp, j, hj, rfl⟩ := homMk_surjective (X := Z.obj) f
+    obtain ⟨N, q, hq, k, hk, rfl⟩ := homMk_surjective (X := Z.obj) g
+    obtain ⟨e, h₁, h₂⟩ := homMk_eq_homMk_iff.1 ((homMk_comp_ofInflation hp hj hi).symm.trans
+      (h.trans (homMk_comp_ofInflation hq hk hi)))
+    have := hi.mono
+    exact homMk_eq_homMk_iff.2 ⟨e, h₁, (cancel_mono i).1 (by simpa using h₂)⟩
 
 /-- A span represents an identity Q-morphism exactly when its two legs are one and the same
 isomorphism. -/

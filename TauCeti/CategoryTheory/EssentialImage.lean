@@ -12,7 +12,9 @@ public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 # Essential images and essentially surjective functors
 
 The essential image of the opposite of a functor consists of the opposites of the objects in its
-essential image (`CategoryTheory.Functor.essImage_op`).
+essential image (`CategoryTheory.Functor.essImage_op`). Following a functor by an equivalence `e`
+replaces its essential image by the inverse image along `e.inverse`
+(`CategoryTheory.Functor.essImage_comp_equivalence_functor`).
 
 Natural transformations between functors out of the target of an essentially surjective functor are
 determined by their components on the image of that functor
@@ -31,6 +33,14 @@ image of `F`. -/
 lemma essImage_op (F : C ⥤ D) : F.op.essImage = F.essImage.op := by
   ext Y
   exact ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.unop, ⟨e.symm.unop⟩⟩, fun ⟨X, ⟨e⟩⟩ ↦ ⟨.op X, ⟨e.symm.op⟩⟩⟩
+
+/-- The essential image of `F ⋙ e.functor`, for an equivalence `e`, is the inverse image of the
+essential image of `F` along the inverse of `e`. -/
+lemma essImage_comp_equivalence_functor {E : Type*} [Category* E] (F : C ⥤ D) (e : D ≌ E) :
+    (F ⋙ e.functor).essImage = F.essImage.inverseImage e.inverse := by
+  ext Y
+  exact ⟨fun ⟨X, ⟨i⟩⟩ ↦ ⟨X, ⟨e.unitIso.app _ ≪≫ e.inverse.mapIso i⟩⟩,
+    fun ⟨X, ⟨i⟩⟩ ↦ ⟨X, ⟨e.functor.mapIso i ≪≫ e.counitIso.app Y⟩⟩⟩
 
 end CategoryTheory.Functor
 
