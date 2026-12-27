@@ -20,7 +20,7 @@ tuple `t` to the values of the words `w j` at `t` (`TauCeti.GrpObj.lift_comp_wor
 morphisms that forget, repeat or multiply entries of a tuple are of this form. The family of the
 generators gives the identity
 (`TauCeti.GrpObj.wordMap_of`), and a composite of word maps is the word map of the substituted words
-(`TauCeti.GrpObj.wordMap_comp`).
+(`TauCeti.GrpObj.wordMap_comp_wordMap`).
 
 If a monoid object acts on `H` by group automorphisms, then the word maps are equivariant for the
 action in each factor (`TauCeti.GrpObj.isModHom_wordMap`).
@@ -76,7 +76,7 @@ theorem wordMap_of : wordMap H (FreeGroup.of : I → FreeGroup I) = 𝟙 _ :=
 
 /-- A composite of word maps substitutes the words `v` in the words `w`. -/
 @[reassoc (attr := simp)]
-theorem wordMap_comp {K : Type w} [HasProduct fun _ : K ↦ H] (v : J → FreeGroup I)
+theorem wordMap_comp_wordMap {K : Type w} [HasProduct fun _ : K ↦ H] (v : J → FreeGroup I)
     (w : K → FreeGroup J) :
     wordMap H v ≫ wordMap H w = wordMap H fun l ↦ FreeGroup.lift v (w l) := by
   refine Pi.hom_ext _ _ fun l ↦ ?_
