@@ -254,12 +254,10 @@ theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
     (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a)))
     (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
     toTame Δ (a ^ s * x * (a ^ s)⁻¹) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
-  have h : SemiconjBy (toTame Δ a) (toTame Δ x) (toTame Δ x ^ Nat.card 𝓀[K]) :=
-    mul_inv_eq_iff_eq_mul.1 <| Subtype.ext <| by
+  have h : toTame Δ a * toTame Δ x * (toTame Δ a)⁻¹ = toTame Δ x ^ Nat.card 𝓀[K] :=
+    Subtype.ext <| by
       simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
-  have hs := (h.inv_symm_left.pow_left_pow_pow s).inv_symm_left
-  rw [inv_pow, inv_inv] at hs
-  simpa using mul_inv_eq_iff_eq_mul.2 hs.eq
+  simpa using pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h s
 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/

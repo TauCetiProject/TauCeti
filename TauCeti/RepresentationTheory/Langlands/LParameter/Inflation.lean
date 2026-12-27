@@ -75,12 +75,14 @@ theorem inflateEquiv_symm_apply (φ : {φ : LParameter ρ η A // ∀ γ ∈ N, 
   simp [inflateEquiv]
 
 /-- Inflation commutes with change of coefficients. -/
+@[simp]
 theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ (d.map (AlgHom.mapValue f) (mapValue_pointsAction ρ' f))).val =
       (inflateEquiv hN hρ d).val.map f :=
   ext fun γ ↦ by simp
 
 /-- Inflation commutes with gauge. -/
+@[simp]
 theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
     (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
     (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val := by

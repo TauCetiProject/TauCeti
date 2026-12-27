@@ -88,7 +88,7 @@ variable (R : Type*) [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [Co
   [T2Space R] [IsNoetherianRing R]
 
 /-- **A compact Hausdorff noetherian ring has finitely many maximal ideals.** -/
-theorem finite_maximalSpectrum_of_compactSpace : Finite (MaximalSpectrum R) := by
+instance finite_maximalSpectrum_of_compactSpace : Finite (MaximalSpectrum R) := by
   by_contra hinf
   rw [not_finite_iff_infinite] at hinf
   let m := Infinite.natEmbedding (MaximalSpectrum R)
@@ -116,7 +116,6 @@ theorem finite_maximalSpectrum_of_compactSpace : Finite (MaximalSpectrum R) := b
 /-- **The topology of a compact Hausdorff noetherian ring is adic for its Jacobson radical**: the
 powers of the Jacobson radical are open, and every neighbourhood of `0` contains one of them. -/
 theorem isAdic_jacobson : IsAdic (Ring.jacobson R) := by
-  have := finite_maximalSpectrum_of_compactSpace R
   have hJ : Ring.jacobson R = ⨅ m : MaximalSpectrum R, m.asIdeal := by
     rw [Ring.jacobson_eq_sInf_isMaximal, ← MaximalSpectrum.range_asIdeal, sInf_range]
   -- The ring is Hausdorff for the Jacobson radical by Krull's intersection theorem.

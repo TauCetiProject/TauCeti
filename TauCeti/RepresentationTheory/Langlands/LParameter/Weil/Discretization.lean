@@ -250,6 +250,7 @@ theorem weilDiscretizationEquiv_symm_apply_toWeil
   rw [← continuousToWeil_apply, ← comap_apply, comap_weilDiscretizationEquiv_symm]
 
 /-- Extension from `W_K⁰` to `W_K` commutes with change of coefficients. -/
+@[simp]
 theorem weilDiscretizationEquiv_symm_map {B : Type*} [CommRing B] [Algebra R B] (g : A →ₐ[R] B)
     (ψ : LParameter ρ (η.comp (continuousToWeil Δ)) A) :
     (weilDiscretizationEquiv hf hp hη hφ hηφ hτ hΔ).symm (ψ.map g) =
@@ -257,6 +258,7 @@ theorem weilDiscretizationEquiv_symm_map {B : Type*} [CommRing B] [Algebra R B] 
   simp [Equiv.symm_apply_eq]
 
 /-- Extension from `W_K⁰` to `W_K` commutes with gauge. -/
+@[simp]
 theorem weilDiscretizationEquiv_symm_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[R] A))
     (ψ : LParameter ρ (η.comp (continuousToWeil Δ)) A) :
     (weilDiscretizationEquiv hf hp hη hφ hηφ hτ hΔ).symm (g • ψ) =

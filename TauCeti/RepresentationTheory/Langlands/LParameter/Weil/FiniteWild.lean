@@ -109,18 +109,20 @@ theorem finiteWildEquiv_symm_apply
   simp [finiteWildEquiv]
 
 /-- The description of the L-parameters trivial on `P` is natural in the algebra of values. -/
+@[simp]
 theorem coe_finiteWildEquiv_map (g : A →ₐ[R] B) (d : CrossedCocycle (pointsAction ρ' A)) :
     (finiteWildEquiv hf hp hη hφ hηφ hτ hΔ hP hρ
         (d.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g))).val =
       (finiteWildEquiv hf hp hη hφ hηφ hτ hΔ hP hρ d).val.map g := by
-  simp [finiteWildEquiv, coe_inflateEquiv_map, weilDiscretizationEquiv_symm_map]
+  simp [finiteWildEquiv]
 
 /-- The description of the L-parameters trivial on `P` is equivariant for gauge. -/
+@[simp]
 theorem coe_finiteWildEquiv_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[R] A))
     (d : CrossedCocycle (pointsAction ρ' A)) :
     (finiteWildEquiv hf hp hη hφ hηφ hτ hΔ hP hρ (g • d)).val =
       g • (finiteWildEquiv hf hp hη hφ hηφ hτ hΔ hP hρ d).val := by
-  simp [finiteWildEquiv, coe_inflateEquiv_smul, weilDiscretizationEquiv_symm_smul]
+  simp [finiteWildEquiv]
 
 end Equiv
 
