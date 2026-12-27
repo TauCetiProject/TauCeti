@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+public import Mathlib.Algebra.Order.Group.Multiset
 public import Mathlib.Data.Multiset.Dedup
 public import Mathlib.Data.Multiset.Sort
 import Mathlib.Data.List.Pairwise
@@ -45,6 +46,9 @@ In a linear order, the increasing sort of a multiset is weakly increasing
 
 The sorted list of a multiset has as many distinct entries as the multiset
 (`Multiset.length_dedup_sort`).
+
+Sorting `n • s` repeats each entry of the sorted list of `s` `n` times in a row
+(`Multiset.sort_nsmul`).
 -/
 
 public section
@@ -120,6 +124,20 @@ theorem map_sort_of_imp {β : Type*} (r' : β → β → Prop) [DecidableRel r']
     ((pairwise_sort s r).imp_of_mem fun {a b} ha hb hab ↦
       hs a ((mem_sort _).1 ha) b ((mem_sort _).1 hb) hab), by
       rw [← map_coe, sort_eq]⟩
+
+/-- Sorting `n • s` lists each entry of the sorted list of `s` `n` times in a row. -/
+theorem sort_nsmul (n : ℕ) (s : Multiset α) :
+    (n • s).sort r = (s.sort r).flatMap (List.replicate n) := by
+  refine ((eq_sort_iff r).2 ⟨List.pairwise_flatMap.2 ⟨fun a _ ↦
+    List.pairwise_replicate.2 (Or.inr ((Std.Total.total a a).elim id id)), ?_⟩, ?_⟩).symm
+  · exact (pairwise_sort s r).imp fun hab x hx y hy ↦ by
+      rwa [List.eq_of_mem_replicate hx, List.eq_of_mem_replicate hy]
+  · conv_rhs => rw [← sort_eq s r]
+    induction s.sort r with
+    | nil => simp
+    | cons a l ih =>
+      rw [List.flatMap_cons, ← coe_add, ih, coe_replicate, ← cons_coe, ← singleton_add, nsmul_add,
+        nsmul_singleton]
 
 /-- In a linear order, the increasing sort of a multiset is weakly increasing. -/
 theorem sortedLE_sort [LinearOrder α] (s : Multiset α) : (s.sort (· ≤ ·)).SortedLE :=
