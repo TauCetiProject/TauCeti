@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
@@ -132,9 +133,9 @@ theorem exists_ne_zero_smul_mem_charIntegral [IsFractionRing R K] (f : charDefin
   refine ⟨r, hr, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
   have hc : qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g := by
     apply Subtype.ext
-    simp [g]
-  rw [← LinearMap.restrictScalars_apply R (qExpansionCoeffCharDefinedOverₗ n), map_smul,
-    LinearMap.restrictScalars_apply, hc]
+    simp only [coe_qExpansionCoeffCharDefinedOverₗ_apply, coe_qExpansionCoeffDefinedOverₗ_apply,
+      g, Submodule.coe_inclusion]
+  rw [LinearMap.map_smul_of_tower, hc]
   exact hclear n
 
 /-- The integral cusp lattice spans the coefficient-rational cusp space over the fraction
@@ -253,8 +254,8 @@ theorem commute_heckeTCharIntegral
     setLike_mul_comm (hmem m) (hmem n)
   have hR : Commute ((heckeTCharDefinedOver K k χ m).restrictScalars R)
       ((heckeTCharDefinedOver K k χ n).restrictScalars R) := by
-    simpa only [commute_iff_eq, Module.End.mul_eq_comp, LinearMap.restrictScalars_comp] using
-      congrArg (LinearMap.restrictScalars R) h.eq
+    simpa only [Module.End.restrictScalarsRingHom_apply] using
+      h.map (Module.End.restrictScalarsRingHom R K (charDefinedOver K k χ))
   exact LinearMap.restrict_commute hR _ _
 
 end Hecke
