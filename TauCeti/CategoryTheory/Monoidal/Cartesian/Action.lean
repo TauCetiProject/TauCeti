@@ -352,6 +352,16 @@ theorem translation_hom_comp (g : 𝟙_ C ⟶ G) (f : X ⟶ Y) [IsModHom G f] :
     (translation X g).hom ≫ f = f ≫ (translation Y g).hom := by
   simp [translation, IsModHom.map_smul, comp_smul]
 
+/-- For the action restricted along a homomorphism `f : K ⟶ G` of group objects, translation by a
+global point `g` of `K` is translation by its image `g ≫ f`. -/
+theorem translation_scalarRestriction {K : C} [GrpObj K] (f : K ⟶ G) [IsMonHom f]
+    (g : 𝟙_ C ⟶ K) :
+    letI := Mod.scalarRestriction f X
+    translation X g = translation X (g ≫ f) := by
+  let := Mod.scalarRestriction f X
+  apply Iso.ext
+  simp [translation, Hom.smul_def, Mod.scalarRestriction_smul, lift_whiskerRight_assoc]
+
 /-- The orbit morphism intertwines left translation with the action on its target. -/
 @[reassoc]
 theorem leftTranslation_hom_orbitMap (g : 𝟙_ C ⟶ G) (x : 𝟙_ C ⟶ X) :
