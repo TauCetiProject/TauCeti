@@ -12,9 +12,6 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.FiniteType.ULift
-import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
-import Mathlib.AlgebraicGeometry.Morphisms.Affine
-import Mathlib.AlgebraicGeometry.PullbackCarrier
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -59,10 +56,6 @@ the complex points of `X` carrying their classical topology.
   of finite type over `ℂ` has an analytification.
 * `TauCeti.complexSchemeAnalytification.map_comp_comparison`: the naturality equation
   `φ_Y ∘ f^an = f ∘ φ_X`.
-* `TauCeti.complexSchemeAnalytification.isPullback_of_isAffine`: analytification preserves
-  pullback squares with affine targets.
-* `TauCeti.complexSchemeAnalytification.isPullback_of_isOpenImmersion`: analytification
-  preserves pullbacks of an open immersion.
 * `TauCeti.complexSchemeAnalytification.range_comparison_base`: the image of `φ_X` is the set of
   closed points of `X`.
 
@@ -349,126 +342,6 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
-
-/-! ### Pullbacks of affine schemes
-
-An affine scheme pullback induces a pushout on global sections. The spectrum–global-sections
-adjunction carries this to a pullback of locally ringed spaces. The universal property of
-analytification then gives the analytic pullback.
--/
-
-open CategoryTheory.Limits Opposite
-
-private theorem isPullback_map_of_isPullback_lrs
-    {W X Y Z : LocallyOfFiniteTypeComplexScheme.{u}}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (h : IsPullback
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map a)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map b)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map f)
-      (LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace.map g)) :
-    IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
-      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
-  let F := LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace
-  have hs : a ≫ f = b ≫ g := by
-    apply ObjectProperty.hom_ext
-    apply Over.OverMorphism.ext
-    apply Scheme.Hom.ext'
-    exact congrArg (fun k => k.left) h.w
-  have hw : complexSchemeAnalytification.map a ≫ complexSchemeAnalytification.map f =
-      complexSchemeAnalytification.map b ≫ complexSchemeAnalytification.map g := by
-    rw [← Functor.map_comp, ← Functor.map_comp, hs]
-  apply IsPullback.of_isLimit
-    (c := PullbackCone.mk (complexSchemeAnalytification.map a)
-      (complexSchemeAnalytification.map b) hw)
-  refine PullbackCone.IsLimit.mk hw ?_ ?_ ?_ ?_
-  · intro s
-    have he : ((homEquiv X s.pt) s.fst) ≫ F.map f = ((homEquiv Y s.pt) s.snd) ≫ F.map g := by
-      rw [← homEquiv_comp_map, ← homEquiv_comp_map, s.condition]
-    exact (homEquiv W s.pt).symm (h.lift _ _ he)
-  · intro s
-    apply (homEquiv X s.pt).injective
-    rw [homEquiv_comp_map]
-    simp only [Equiv.apply_symm_apply]
-    exact h.lift_fst _ _ _
-  · intro s
-    apply (homEquiv Y s.pt).injective
-    rw [homEquiv_comp_map]
-    simp only [Equiv.apply_symm_apply]
-    exact h.lift_snd _ _ _
-  · intro s m hm hn
-    apply (homEquiv W s.pt).injective
-    simp only [Equiv.apply_symm_apply]
-    apply h.hom_ext
-    · rw [← homEquiv_comp_map, hm]
-      exact (h.lift_fst _ _ _).symm
-    · rw [← homEquiv_comp_map, hn]
-      exact (h.lift_snd _ _ _).symm
-
-private theorem isPullback_over_of_left
-    {S : LocallyRingedSpace.{u}} {W X Y Z : Over S}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    (h : IsPullback a.left b.left f.left g.left) : IsPullback a b f g := by
-  have hw : a ≫ f = b ≫ g := by
-    apply Over.OverMorphism.ext
-    exact h.w
-  exact IsPullback.of_map (Over.forget S) hw h
-
-private theorem isPullback_toLRSHom_of_isAffine
-    {W X Y Z : Scheme.{u}} {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    [IsAffine X] [IsAffine Y] [IsAffine Z] (h : IsPullback a b f g) :
-    IsPullback a.toLRSHom b.toLRSHom f.toLRSHom g.toLRSHom := by
-  have : IsAffine W := .of_isPullback h
-  have : Spec.toLocallyRingedSpace.IsRightAdjoint :=
-    ΓSpec.locallyRingedSpaceAdjunction.isRightAdjoint
-  have hp := isPushout_appTop_of_isPullback h
-  have hl := Spec.toLocallyRingedSpace.map_isPullback hp.op.flip
-  let E := Scheme.forgetToLocallyRingedSpace
-  refine hl.of_iso'
-    (E.mapIso W.isoSpec) (E.mapIso X.isoSpec) (E.mapIso Y.isoSpec) (E.mapIso Z.isoSpec)
-    ?_ ?_ ?_ ?_
-  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality a)
-  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality b)
-  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality f)
-  · exact congrArg Scheme.Hom.toLRSHom (Scheme.isoSpec_hom_naturality g)
-
-/-- Analytification preserves pullback squares of affine complex schemes locally of finite type.
-The square of underlying schemes is required to be a pullback. -/
-theorem isPullback_of_isAffine
-    {W X Y Z : LocallyOfFiniteTypeComplexScheme.{u}}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    [IsAffine X.obj.left] [IsAffine Y.obj.left] [IsAffine Z.obj.left]
-    (h : IsPullback a.hom.left b.hom.left f.hom.left g.hom.left) :
-    IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
-      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
-  apply isPullback_map_of_isPullback_lrs
-  apply isPullback_over_of_left
-  exact isPullback_toLRSHom_of_isAffine (W := W.obj.left) (X := X.obj.left)
-    (Y := Y.obj.left) (Z := Z.obj.left) h
-
-
-/-- Analytification preserves pullbacks along open immersions of complex schemes locally of finite
-type. The hypothesis is a pullback square of the underlying schemes. -/
-theorem isPullback_of_isOpenImmersion
-    {W X Y Z : LocallyOfFiniteTypeComplexScheme.{u}}
-    {a : W ⟶ X} {b : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
-    [IsOpenImmersion g.hom.left]
-    (h : IsPullback a.hom.left b.hom.left f.hom.left g.hom.left) :
-    IsPullback (complexSchemeAnalytification.map a) (complexSchemeAnalytification.map b)
-      (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) := by
-  apply isPullback_map_of_isPullback_lrs
-  apply isPullback_over_of_left
-  have : IsOpenImmersion a.hom.left := MorphismProperty.of_isPullback h.flip inferInstance
-  have hw : b.hom.left.toLRSHom ≫ g.hom.left.toLRSHom =
-      a.hom.left.toLRSHom ≫ f.hom.left.toLRSHom := by
-    rw [← Scheme.Hom.comp_toLRSHom, ← Scheme.Hom.comp_toLRSHom, h.w]
-  apply IsPullback.flip
-  apply LocallyRingedSpace.IsOpenImmersion.isPullback b.hom.left.toLRSHom a.hom.left.toLRSHom
-    g.hom.left.toLRSHom f.hom.left.toLRSHom hw.symm
-  change f.hom.left.base ⁻¹' Set.range g.hom.left.base ⊆ Set.range a.hom.left.base
-  have he := Scheme.image_preimage_eq_of_isPullback h.flip (Set.univ : Set Y.obj.left)
-  simpa using he.symm.subset
-
 
 end complexSchemeAnalytification
 
