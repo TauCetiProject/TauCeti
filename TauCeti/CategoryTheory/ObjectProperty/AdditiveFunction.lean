@@ -27,7 +27,9 @@ Then `v` vanishes on every zero object
 (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero`), takes equal values on
 isomorphic objects in `P` (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_of_iso`), and reduces
 a sum over a finset to a single term when all other terms vanish
-(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_isZero`).
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_isZero`). That `v` vanishes on a zero object
+which satisfies `P` needs no closure condition on `P`
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero_of_prop`).
 -/
 
 public section
@@ -62,6 +64,16 @@ lemma IsAdditiveOn.map_shortExact (hv : P.IsAdditiveOn v) {S : ShortComplex C} (
     (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) : v S.X₂ = v S.X₁ + v S.X₃ :=
   hv S hS h₁ h₂ h₃
 
+/-- A function into an abelian group that is additive on short exact sequences in `P` vanishes on
+every zero object with `P`. -/
+lemma IsAdditiveOn.eq_zero_of_isZero_of_prop (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z)
+    (hPZ : P Z) : v Z = 0 := by
+  have hS : (ShortComplex.mk (𝟙 Z) (𝟙 Z) (hZ.eq_of_src _ _)).ShortExact :=
+    { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
+      mono_f := inferInstance
+      epi_g := inferInstance }
+  exact left_eq_add.mp (hv.map_shortExact hS hPZ hPZ hPZ)
+
 end IsAdditiveOn
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty C}
@@ -71,13 +83,8 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty 
 /-- A function into an abelian group that is additive on short exact sequences in `P` vanishes on
 every zero object, provided `P` contains zero and is closed under isomorphisms. -/
 lemma IsAdditiveOn.eq_zero_of_isZero (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z) :
-    v Z = 0 := by
-  have hS : (ShortComplex.mk (𝟙 Z) (𝟙 Z) (hZ.eq_of_src _ _)).ShortExact :=
-    { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
-      mono_f := inferInstance
-      epi_g := inferInstance }
-  have hPZ : P Z := P.prop_of_isZero hZ
-  exact left_eq_add.mp (hv.map_shortExact hS hPZ hPZ hPZ)
+    v Z = 0 :=
+  hv.eq_zero_of_isZero_of_prop hZ (P.prop_of_isZero hZ)
 
 /-- A function into an abelian group that is additive on short exact sequences in `P` takes the
 same value on isomorphic objects in `P`. -/
