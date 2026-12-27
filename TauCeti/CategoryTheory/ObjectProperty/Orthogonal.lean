@@ -44,10 +44,10 @@ only carries `P` into some class `Q`, then `G` carries the right orthogonal of `
 (`CategoryTheory.Adjunction.rightOrthogonal_le_inverseImage`), and dually for left orthogonals
 (`CategoryTheory.Adjunction.leftOrthogonal_le_inverseImage`). If only zero objects are right
 orthogonal to `P`, then the same holds for the image of `P` if and only if `G` detects zero objects
-(`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F` commutes with the shifts,
+(`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`), for instance if `G` is faithful
+(`CategoryTheory.Adjunction.rightOrthogonal_map_eq_isZero`). If `F` commutes with the shifts,
 the same criterion holds for the shifts of `P`
-(`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`). It is satisfied if `G`
-is faithful (`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_eq_isZero`).
+(`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
 
 For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
 using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
@@ -258,6 +258,17 @@ theorem Adjunction.rightOrthogonal_map_le_isZero_iff {P : ObjectProperty C}
   exact ⟨fun h Y hY ↦ h Y fun X f _ ↦ hY.eq_of_tgt f 0, fun h Y hY ↦ h Y (hP _ hY)⟩
 
 include adj in
+/-- Let `F : C ⥤ D` be a functor with a faithful right adjoint. If the objects of `C` that are right
+orthogonal to `P` are the zero objects, then the objects of `D` that are right orthogonal to the
+image of `P` are the zero objects. -/
+theorem Adjunction.rightOrthogonal_map_eq_isZero [G.Faithful] {P : ObjectProperty C}
+    (hP : P.rightOrthogonal = IsZero) : (P.map F).rightOrthogonal = IsZero :=
+  le_antisymm
+    ((adj.rightOrthogonal_map_le_isZero_iff hP.le).2 fun Y hY ↦
+      (IsZero.iff_id_eq_zero Y).2 (G.map_injective (hY.eq_of_src _ _)))
+    fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
+
+include adj in
 /-- **Weak generators and adjoint functors.** Let `P` be a property of objects of `C` such that only
 zero objects are right orthogonal to the shifts of `P`. Let `F : C ⥤ D` be a functor that commutes
 with the shifts and has a right adjoint `G`. Then only zero objects are right orthogonal to the
@@ -269,19 +280,6 @@ theorem Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff {A : Type*} [A
       ∀ Y : D, IsZero (G.obj Y) → IsZero Y := by
   rw [← map_shiftClosure]
   exact adj.rightOrthogonal_map_le_isZero_iff hP
-
-include adj in
-/-- Let `F : C ⥤ D` be a functor that commutes with the shifts and has a faithful right adjoint. If
-the objects of `C` that are right orthogonal to the shifts of `P` are the zero objects, then the
-objects of `D` that are right orthogonal to the shifts of the image of `P` are the zero objects. -/
-theorem Adjunction.rightOrthogonal_shiftClosure_map_eq_isZero [G.Faithful] {A : Type*}
-    [AddMonoid A] [HasShift C A] [HasShift D A] [F.CommShift A] {P : ObjectProperty C}
-    (hP : (P.shiftClosure A).rightOrthogonal = IsZero) :
-    ((P.map F).shiftClosure A).rightOrthogonal = IsZero :=
-  le_antisymm
-    ((adj.rightOrthogonal_shiftClosure_map_le_isZero_iff hP.le).2 fun Y hY ↦
-      (IsZero.iff_id_eq_zero Y).2 (G.map_injective (hY.eq_of_src _ _)))
-    fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
 
 end HasZeroMorphisms
 

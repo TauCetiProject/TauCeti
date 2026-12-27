@@ -220,9 +220,10 @@ objects of `G`. -/
 theorem rightOrthogonal_shiftClosure_map_eq_isZero_of_isLocalization_localizingClosure
     [HasZeroMorphisms D] [HasShift D ℤ] [L.CommShift ℤ] (hP : P ≤ IsCompactForCoproducts)
     {G : ObjectProperty T} (hG : (G.shiftClosure ℤ).rightOrthogonal = IsZero) :
-    ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero :=
+    ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero := by
   have := isEquivalence_ι_rightOrthogonal_localizingClosure_comp L hP
-  (rightOrthogonalAdjunction P.localizingClosure L).rightOrthogonal_shiftClosure_map_eq_isZero hG
+  rw [← map_shiftClosure]
+  exact (rightOrthogonalAdjunction P.localizingClosure L).rightOrthogonal_map_eq_isZero hG
 
 end Small
 
