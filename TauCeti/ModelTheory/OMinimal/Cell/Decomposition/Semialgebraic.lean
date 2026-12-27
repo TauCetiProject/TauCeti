@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
 public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Basic
-import TauCeti.Geometry.RealAlgebraic.CAD.Partition
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Stack
 import TauCeti.ModelTheory.OMinimal.Semialgebraic

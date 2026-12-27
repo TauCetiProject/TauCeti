@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Order.OrderClosed
-import Mathlib.Data.Fintype.Sort
+import TauCeti.Data.Fintype.Sort
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -28,11 +28,10 @@ ordered root sections.
 More simply, functions converging pointwise on a finite set to a function strictly increasing there
 are eventually strictly increasing on it (`StrictMonoOn.eventually_of_tendsto`).
 
-Finitely many functions, any two of which are strictly ordered in the same way at every point, can
-be listed as a stack strictly increasing at every point
-(`TauCeti.exists_strictMono_range_eq_of_pairwise`). Over a preconnected space this applies to
-finitely many continuous functions whose values never coincide: their order at one point is their
-order everywhere (`TauCeti.exists_strictMono_range_eq`).
+Over a preconnected space, finitely many continuous functions whose values never coincide are
+ordered globally: their order at one point is their order everywhere. They can then be listed as
+a stack strictly increasing at every point (`TauCeti.exists_strictMono_range_eq`), by
+`Set.Finite.exists_strictMono_range_eq_of_pairwise`.
 -/
 
 public section
@@ -99,37 +98,6 @@ theorem exists_eventually_strictMono_range_eq {B Y ι : Type*} [LinearOrder Y]
   exact ⟨strictMonoOn_univ.1 hx,
     Subset.antisymm (range_subset_iff.2 fun i ↦ mem_range_self (e i)) (range_subset_iff.2 hm)⟩
 
-/-- A finite set `G` of functions into a preorder, any two of which are strictly ordered in the same
-way at every point, can be listed as `θ₀, θ₁, …, θₖ₋₁` with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every
-point `x`. -/
-theorem exists_strictMono_range_eq_of_pairwise {B Y : Type*} [Preorder Y] {G : Set (B → Y)}
-    (hG : G.Finite) (h : G.Pairwise fun f g ↦ (∀ x, f x < g x) ∨ ∀ x, g x < f x) :
-    ∃ k, ∃ θ : Fin k → B → Y, range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x := by
-  classical
-  -- Over an empty base there is a single function, so `G` has at most one member.
-  rcases isEmpty_or_nonempty B with hB | ⟨⟨x₀⟩⟩
-  · rcases G.eq_empty_or_nonempty with rfl | ⟨g, hg⟩
-    · exact ⟨0, Fin.elim0, by simp, fun x ↦ (hB.false x).elim⟩
-    · refine ⟨1, fun _ ↦ g, ?_, fun x ↦ (hB.false x).elim⟩
-      ext f
-      simp [Subsingleton.elim f g, hg]
-  -- Otherwise "smaller at every point" is a strict total order on `G`.
-  let r (f g : G) : Prop := ∀ x, f.val x < g.val x
-  have : IsStrictTotalOrder G r :=
-    { trichotomous f g hfg hgf := by
-        by_contra hne
-        exact (h f.property g.property (Subtype.coe_injective.ne hne)).elim hfg hgf
-      irrefl f hf := (hf x₀).false
-      trans f g k hfg hgk x := (hfg x).trans (hgk x) }
-  have := hG.fintype
-  -- The order is passed explicitly, as `G` also carries the pointwise order of `B → Y`.
-  have hlist {α : Type _} [LinearOrder α] [Fintype α] :
-      ∃ e : Fin (Fintype.card α) → α, Function.Surjective e ∧ StrictMono e :=
-    ⟨monoEquivOfFin α rfl, (monoEquivOfFin α rfl).surjective, (monoEquivOfFin α rfl).strictMono⟩
-  obtain ⟨e, he, hmono⟩ := @hlist G (linearOrderOfSTO r) _
-  exact ⟨_, fun i ↦ (e i).val, (he.range_comp _).trans Subtype.range_coe,
-    fun x i j hij ↦ hmono hij x⟩
-
 /-- On a preconnected space, a finite set `G` of continuous functions into a linear
 order, no two of which take the same value at any point, can be listed as `θ₀, θ₁, …, θₖ₋₁`
 with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every point `x`. -/
@@ -137,7 +105,7 @@ theorem exists_strictMono_range_eq {B Y : Type*} [TopologicalSpace B] [Preconnec
     [LinearOrder Y] [TopologicalSpace Y] [OrderClosedTopology Y] {G : Set (B → Y)}
     (hG : G.Finite) (hc : ∀ g ∈ G, Continuous g) (hne : G.Pairwise fun f g ↦ ∀ x, f x ≠ g x) :
     ∃ k, ∃ θ : Fin k → B → Y, range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x :=
-  exists_strictMono_range_eq_of_pairwise hG fun f hf g hg hfg ↦ by
+  hG.exists_strictMono_range_eq_of_pairwise fun f hf g hg hfg ↦ by
     simpa using isPreconnected_univ.forall_lt_or_forall_lt (hc f hf).continuousOn
       (hc g hg).continuousOn fun x _ ↦ hne hf hg hfg x
 

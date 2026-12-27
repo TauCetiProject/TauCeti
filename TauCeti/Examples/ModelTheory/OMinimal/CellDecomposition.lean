@@ -56,16 +56,20 @@ private theorem isCellDecomposition_sign :
   convert h.biUnion_stackCells (k := fun _ ↦ 1) (θ := fun _ _ _ ↦ (0 : ℝ)) (fun C hC ↦
     ⟨fun _ ↦ definableFunOn_const (h.definable hC) 0, fun _ ↦ continuousOn_const,
       fun _ _ ↦ Subsingleton.strictMono _⟩) using 1
-  have h₀ := image_cylinder_sectionSet_domRestrict (univ : Set (Fin 0 → ℝ)) (fun _ : Fin 1 ↦ 0) 0
-  have h₁ := image_cylinder_sectorSet_domRestrict_zero (univ : Set (Fin 0 → ℝ)) 0
-  have h₂ := image_cylinder_sectorSet_domRestrict_one (univ : Set (Fin 0 → ℝ)) 0
-  simp only [mem_univ, true_and, Pi.zero_apply] at h₀ h₁ h₂
+  have h₀ :=
+    image_cylinder_sectionSet_domRestrict (univ : Set (Fin 0 → ℝ)) (fun (_ : Fin 1) _ ↦ 0) 0
+  have h₁ := image_cylinder_sectorSet_domRestrict_zero (univ : Set (Fin 0 → ℝ)) fun _ ↦ 0
+  have h₂ := image_cylinder_sectorSet_domRestrict_one (univ : Set (Fin 0 → ℝ)) fun _ ↦ 0
+  simp only [mem_univ, true_and] at h₀ h₁ h₂
   rw [biUnion_singleton]
   ext E
-  simp only [mem_insert_iff, mem_singleton_iff, mem_stackCells, Fin.exists_fin_one]
-  rw [← h₀, ← h₁, ← h₂, or_left_comm, eq_comm, eq_comm (a := E), eq_comm (a := E)]
-  exact or_congr_right (Fin.exists_fin_two
-    (p := fun j ↦ cylinder univ '' sectorSet (fun (_ : Fin 1) _ ↦ (0 : ℝ)) j = E)).symm
+  simp only [mem_insert_iff, mem_singleton_iff, mem_stackCells, Nat.reduceAdd, Fin.exists_fin_one,
+    Fin.exists_fin_two, h₀, h₁, h₂]
+  grind
+
+/-- The base coordinate of a point of `ℝ²` is coordinate `0` of its tail. -/
+private theorem tail_apply_zero (y : Fin 2 → ℝ) : Fin.tail y 0 = y 1 := by
+  simp [Fin.tail_def]
 
 variable (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
 include hmul
@@ -78,14 +82,14 @@ private theorem isDefinableStack_inv {C : Set (Fin 1 → ℝ)} {k : ℕ} (hC : S
   have := Fin.subsingleton_iff_le_one.2 hk
   refine ⟨fun i ↦ definableFunOn_iff_tail.2 ?_, fun i ↦
     ContinuousOn.inv₀ (by fun_prop) (hk₀ i.pos), fun x _ ↦ Subsingleton.strictMono _⟩
-  have hC₂ : S.Definable 2 ((· ∘ Fin.succ) ⁻¹' C) := hC.preimage_comp _
+  have hC₂ : S.Definable 2 {y | Fin.tail y ∈ C} := hC.setOf_tail_mem
   have h := ((definableFunOn_apply hC₂ 0).mul hmul (definableFunOn_apply hC₂ 1))
     |>.definable_inter_preimage (B := {1}) (by simp)
   convert h using 1
   ext y
   refine and_congr_right fun hy ↦ ?_
-  have hy₁ : y 1 ≠ 0 := hk₀ i.pos _ hy
-  simp [Fin.tail, mul_eq_one_iff_eq_inv₀ hy₁]
+  have hy₁ : y 1 ≠ 0 := by simpa only [tail_apply_zero] using hk₀ i.pos _ hy
+  simp [tail_apply_zero, mul_eq_one_iff_eq_inv₀ hy₁]
 
 omit hmul in
 /-- Over a base on which either `x ≠ 0` everywhere and the stack is `x ↦ x⁻¹`, or `x = 0` everywhere
@@ -97,13 +101,15 @@ private theorem subset_or_disjoint_hyperbola {C : Set (Fin 1 → ℝ)} {k : ℕ}
   rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
   · refine .inl fun y hy ↦ ?_
     obtain ⟨hyC, hy⟩ := mem_image_cylinder.1 hy
-    have hy : (y 1)⁻¹ = y 0 := mem_sectionSet.1 hy
-    simp [← hy, mul_inv_cancel₀ (show y 1 ≠ 0 from hk i.pos _ hyC)]
+    simp only [mem_sectionSet, domRestrict_apply, tail_apply_zero] at hy
+    have hy₁ : y 1 ≠ 0 := by simpa only [tail_apply_zero] using hk i.pos _ hyC
+    simp [← hy, hy₁]
   · refine .inr (disjoint_left.2 fun y hy hyH ↦ ?_)
     obtain ⟨hyC, hy⟩ := mem_image_cylinder.1 hy
+    rw [mem_ofPred_eq, ← tail_apply_zero y] at hyH
     have hpos : 0 < k := Nat.pos_of_ne_zero fun h ↦ left_ne_zero_of_mul_eq_one hyH (hk₀ h _ hyC)
     exact disjoint_left.1 (disjoint_sectionSet_sectorSet _ ⟨0, hpos⟩ j)
-      (mem_sectionSet.2 (inv_eq_of_mul_eq_one_right hyH)) hy
+      (by rw [mem_sectionSet, domRestrict_apply, inv_eq_of_mul_eq_one_right hyH]) hy
 
 /-- In an o-minimal structure on `ℝ` with definable multiplication, the hyperbola `x₁ x₀ = 1` is a
 union of cells of a decomposition of `ℝ²` with exactly seven cells, lying over the decomposition of
@@ -132,7 +138,7 @@ theorem exists_isCellDecomposition_hyperbola :
     have hCZ : C = {x | x 0 = 0} := by simpa [k] using h
     exact hCZ.subset hx
   · -- The three stacks have `3`, `1` and `3` cells, and no cell lies in two of them.
-    have hcard (C) (hC : C ∈ 𝒟₀) := ncard_stackCells (h₀.nonempty hC) (hmono C hC)
+    have hcard (C) (hC : C ∈ 𝒟₀) := (h₀.nonempty hC).ncard_stackCells (hmono C hC)
     have hNZ : {x : Fin 1 → ℝ | x 0 < 0} ≠ {x | x 0 = 0} := fun h ↦ by
       simpa using congr((fun _ ↦ -1) ∈ $h)
     have hNP : {x : Fin 1 → ℝ | x 0 < 0} ≠ {x | 0 < x 0} := fun h ↦ by

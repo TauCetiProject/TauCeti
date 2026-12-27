@@ -46,6 +46,10 @@ vanishes on the non-injective ones is a double sum over the `k`-element subsets 
 permutations `σ` of `Fin k`, at the words `s.orderEmbOfFin _ ∘ σ`
 (`Fintype.sum_eq_sum_orderEmbOfFin_comp_perm`). This is how alternating sums over words collect
 into sums over subsets, as in the expansion of a product of linear forms in an exterior algebra.
+
+Finitely many functions into a preorder, any two of which are strictly ordered in the same way at
+every point, can be listed so that the list is strictly increasing at every point
+(`Set.Finite.exists_strictMono_range_eq_of_pairwise`).
 -/
 
 public section
@@ -194,3 +198,38 @@ theorem exists_monotone_equiv_fin_monotone_comp_symm {P β : Type*} [PartialOrde
   · exact le_rfl
 
 end Monotone
+
+namespace Set.Finite
+
+/-- A finite set `G` of functions into a preorder, any two of which are strictly ordered in the same
+way at every point, can be listed as `θ₀, θ₁, …, θₖ₋₁` with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every
+point `x`. -/
+theorem exists_strictMono_range_eq_of_pairwise {B Y : Type*} [Preorder Y] {G : Set (B → Y)}
+    (hG : G.Finite) (h : G.Pairwise fun f g ↦ (∀ x, f x < g x) ∨ ∀ x, g x < f x) :
+    ∃ k, ∃ θ : Fin k → B → Y, Set.range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x := by
+  classical
+  -- Over an empty base there is a single function, so `G` has at most one member.
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨x₀⟩⟩
+  · rcases G.eq_empty_or_nonempty with rfl | ⟨g, hg⟩
+    · exact ⟨0, Fin.elim0, by simp, fun x ↦ (hB.false x).elim⟩
+    · refine ⟨1, fun _ ↦ g, ?_, fun x ↦ (hB.false x).elim⟩
+      ext f
+      simp [Subsingleton.elim f g, hg]
+  -- Otherwise "smaller at every point" is a strict total order on `G`.
+  let r (f g : G) : Prop := ∀ x, f.val x < g.val x
+  have : IsStrictTotalOrder G r :=
+    { trichotomous f g hfg hgf := by
+        by_contra hne
+        exact (h f.property g.property (Subtype.coe_injective.ne hne)).elim hfg hgf
+      irrefl f hf := (hf x₀).false
+      trans f g k hfg hgk x := (hfg x).trans (hgk x) }
+  have := hG.fintype
+  -- The order is passed explicitly, as `G` also carries the pointwise order of `B → Y`.
+  have hlist {α : Type _} [LinearOrder α] [Fintype α] :
+      ∃ e : Fin (Fintype.card α) → α, Function.Surjective e ∧ StrictMono e :=
+    ⟨monoEquivOfFin α rfl, (monoEquivOfFin α rfl).surjective, (monoEquivOfFin α rfl).strictMono⟩
+  obtain ⟨e, he, hmono⟩ := @hlist G (linearOrderOfSTO r) _
+  exact ⟨_, fun i ↦ (e i).val, (he.range_comp _).trans Subtype.range_coe,
+    fun x i j hij ↦ hmono hij x⟩
+
+end Set.Finite
