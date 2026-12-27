@@ -19,6 +19,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.SchurWeyl
 import TauCeti.RepresentationTheory.Compact.Averaging
 import TauCeti.Topology.Instances.Matrix.KroneckerPi
@@ -77,12 +78,6 @@ namespace TauCeti
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- The Kronecker power of a unitary matrix is unitary. -/
-private theorem kroneckerPower_conjTranspose_mul_self (U : unitaryGroup κ ℂ) :
-    (U.val.kroneckerPower ι)ᴴ * U.val.kroneckerPower ι = 1 :=
-  conjTranspose_kroneckerPower_mul_self <| by
-    rw [← star_eq_conjTranspose, UnitaryGroup.star_mul_self]
-
 section Average
 
 open scoped Matrix.Norms.Frobenius
@@ -129,7 +124,10 @@ private theorem haarConj_mul_kroneckerPower (B : Matrix (ι → κ) (ι → κ) 
   calc haarConj B * V.val.kroneckerPower ι
       = V.val.kroneckerPower ι * haarConj B * (V.val.kroneckerPower ι)ᴴ *
           V.val.kroneckerPower ι := by rw [h]
-    _ = _ := by rw [Matrix.mul_assoc, kroneckerPower_conjTranspose_mul_self, Matrix.mul_one]
+    _ = _ := by
+        rw [Matrix.mul_assoc,
+          conjTranspose_kroneckerPower_mul_self (mem_unitary_iff_conjTranspose.1 V.property).1,
+          Matrix.mul_one]
 
 end Average
 
@@ -148,7 +146,8 @@ private theorem trace_haarConj_mul_factorPermHom (B : Matrix (ι → κ) (ι →
         (factorPermHom κ ℂ σ * B).trace := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc, kroneckerPower_eq_kroneckerPi,
       factorPermHom_mul_kroneckerPi_const, ← kroneckerPower_eq_kroneckerPi, Matrix.mul_assoc,
-      trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, kroneckerPower_conjTranspose_mul_self,
+      trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc,
+      conjTranspose_kroneckerPower_mul_self (mem_unitary_iff_conjTranspose.1 U.property).1,
       Matrix.mul_one]
   rw [trace_mul_comm, trace_mul_haarConj, trace_mul_comm B]
   simp only [hU, integral_const, probReal_univ, one_smul]

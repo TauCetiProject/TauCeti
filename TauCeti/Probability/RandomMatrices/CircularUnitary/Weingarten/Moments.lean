@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Frobenius.FactorPermutation
 import TauCeti.Analysis.Matrix.Frobenius.NormalizedTrace
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -177,12 +178,6 @@ theorem integral_trace_mul_unitaryGroup_conj (A B : Matrix κ κ ℂ) :
   rw [weingarten_of_unique] at h
   simpa [trace_kroneckerPi, Subsingleton.elim default (1 : Perm Unit), div_eq_mul_inv] using h
 
-/-- The adjoint matrices give the conjugate statistic. -/
-private theorem trace_conjTranspose_mul_conj (U : unitaryGroup κ ℂ) (A B : Matrix κ κ ℂ) :
-    (Aᴴ * (U.val * Bᴴ * star U.val)).trace = conj (A * (U.val * B * star U.val)).trace := by
-  rw [starRingEnd_apply, ← trace_conjTranspose, trace_mul_comm]
-  simp [star_eq_conjTranspose, Matrix.mul_assoc]
-
 /-- The variance of `tr (A U B U⋆)` for matrices with trace zero. -/
 private theorem integral_norm_sq_trace_of_trace_eq_zero (hn : 2 ≤ Fintype.card κ)
     {A B : Matrix κ κ ℂ} (hA : A.trace = 0) (hB : B.trace = 0) :
@@ -204,9 +199,11 @@ private theorem integral_norm_sq_trace_of_trace_eq_zero (hn : 2 ≤ Fintype.card
     simp [trace_mul_comm M, ← frobenius_inner_eq_trace_conjTranspose_mul]
   rw [weingarten_fin_two hn0] at h
   simp only [Perm.sum_univ_fin_two, inv_one, swap_inv, h1 hA, h1 hB, hs, Fin.prod_univ_two] at h
-  simp only [Fin.isValue, cons_val_zero, cons_val_one, trace_conjTranspose_mul_conj,
+  simp only [Fin.isValue, cons_val_zero, cons_val_one, star_eq_conjTranspose,
+    trace_conjTranspose_mul_mul_conjTranspose_mul_conjTranspose, ← starRingEnd_apply,
     Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] at h
   apply Complex.ofReal_injective
+  simp only [star_eq_conjTranspose]
   rw [h]
   simp [hne, hne.symm, div_eq_mul_inv]
 
@@ -251,7 +248,8 @@ private theorem prod_trace_elim_conjTranspose (U : unitaryGroup κ ℂ) (A B : M
         (U.val * Sum.elim (fun _ ↦ B) (fun _ ↦ Bᴴ) a * star U.val)).trace =
       ((‖(A * (U.val * B * star U.val)).trace‖ ^ (2 * Fintype.card ι) : ℝ) : ℂ) := by
   simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, prod_const, card_univ,
-    trace_conjTranspose_mul_conj]
+    star_eq_conjTranspose, trace_conjTranspose_mul_mul_conjTranspose_mul_conjTranspose,
+    ← starRingEnd_apply]
   rw [← mul_pow, Complex.mul_conj', pow_mul, Complex.ofReal_pow, Complex.ofReal_pow]
 
 /-- **Moments of `tr (A U B U⋆)` for matrices with trace zero.** For `n ≥ 4 d` and a Haar
@@ -297,11 +295,6 @@ theorem integral_norm_pow_trace_mul_unitaryGroup_conj_le_of_trace_eq_zero {d : �
         norm_num
         ring
 
-private theorem norm_trace_mul_conj_le (U : unitaryGroup κ ℂ) (A B : Matrix κ κ ℂ) :
-    ‖(A * (U.val * B * star U.val)).trace‖ ≤ ‖A‖ * ‖B‖ :=
-  (norm_trace_mul_le_frobenius_norm_mul _ _).trans_eq (by
-    rw [star_eq_conjTranspose, UnitaryGroup.frobenius_norm_conj])
-
 /-- **Uniform bounds for the centred moments of `tr (A U B U⋆)`.** For every `d` there is a constant
 `C` such that, for every dimension `n` and all `n × n` matrices `A` and `B`, the expectation of
 `|tr (A U B U⋆) - tr A tr B / n| ^ (2 d)` is at most `C (‖A‖ ‖B‖ / n) ^ (2 d)`, with the Frobenius
@@ -334,7 +327,8 @@ theorem exists_integral_norm_pow_trace_mul_unitaryGroup_conj_sub_le (d : ℕ) :
           refine integral_mono (hint _ _) (integrable_const _) fun U ↦ ?_
           dsimp only
           gcongr
-          refine (norm_trace_mul_conj_le U _ _).trans ?_
+          rw [star_eq_conjTranspose]
+          refine (UnitaryGroup.norm_trace_mul_conj_le_frobenius_norm_mul U _ _).trans ?_
           gcongr <;> apply frobenius_norm_sub_normalizedTraceCLM_smul_one_le
       _ = (Fintype.card κ : ℝ) ^ (2 * d) * (‖A‖ * ‖B‖ / Fintype.card κ) ^ (2 * d) := by
           rw [← mul_pow, mul_div_cancel₀ _ hn.ne']
