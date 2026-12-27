@@ -86,27 +86,22 @@ instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.subgroup.lieGroup
 /-- The complexified Lie algebra of the group of real points. -/
 abbrev algebra := ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, m.E) (points H)
 
-/-- The natural real-linear map into the complexified Lie algebra. -/
-def complexify : GroupLieAlgebra 𝓘(ℝ, m.E) (points H) →ₗ[ℝ] m.algebra :=
-  TensorProduct.mk ℝ ℂ _ 1
-
-@[simp]
-theorem complexify_apply (X : GroupLieAlgebra 𝓘(ℝ, m.E) (points H)) :
-    m.complexify X = 1 ⊗ₜ[ℝ] X :=
-  (rfl)
-
 /-- The differential of the compact inclusion followed by complexification. -/
 def compactInclusion : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K →ₗ[ℝ] m.algebra :=
-  m.complexify.comp (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)).toLinearMap
+  (TauCeti.LieAlgebra.includeRight ℝ (GroupLieAlgebra 𝓘(ℝ, m.E) (points H)) ℂ).toLinearMap.comp
+    (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)).toLinearMap
 
+/-- The compact differential sends a tangent vector to the complexification of its image. -/
 @[simp]
 theorem compactInclusion_apply (X : GroupLieAlgebra 𝓘(ℝ, m.compactModel) m.K) :
     m.compactInclusion X =
       1 ⊗ₜ[ℝ] (m.K.subtype.groupLieAlgebraMap 𝓘(ℝ, m.compactModel) 𝓘(ℝ, m.E)) X :=
-  (rfl)
+  TauCeti.LieAlgebra.includeRight_apply ℝ _ ℂ _
 
-theorem compactInclusion_injective : Function.Injective m.compactInclusion :=
-  (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
+/-- The differential of the embedded subgroup stays injective after complexification. -/
+theorem compactInclusion_injective : Function.Injective m.compactInclusion := by
+  rw [compactInclusion, TauCeti.LieAlgebra.coe_includeRight]
+  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
     m.subgroup.injective_groupLieAlgebraMap_subtype
 
 /-- An irreducible admissible module with the differential of the full compact subgroup. -/
