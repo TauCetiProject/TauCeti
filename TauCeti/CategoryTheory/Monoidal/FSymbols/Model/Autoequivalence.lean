@@ -166,7 +166,8 @@ variable (F : Model P.toPreFSymbols ⥤ Model P.toPreFSymbols)
   [F.Monoidal] [F.IsEquivalence] [F.Additive] [F.Linear R]
 
 /-- Every linear monoidal autoequivalence of the model realizes some pair. -/
-theorem exists_realizes_of_functor : ∃ x : N.RelabelingGaugeGroup R, Realizes x F := by
+theorem _root_.CategoryTheory.Functor.exists_relabelingGaugeGroup_realizes :
+    ∃ x : N.RelabelingGaugeGroup R, Realizes x F := by
   let φ := P.standardFusionBasis
   cases subsingleton_or_nontrivial R
   · refine ⟨1, realizes_iff.2 ⟨fun a ↦ ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩, ?_⟩⟩
@@ -282,7 +283,7 @@ fix `P`, up to monoidal natural isomorphism. -/
 theorem autoequivalenceHom_surjective : Function.Surjective (autoequivalenceHom P) := by
   rintro ⟨y, hy⟩
   obtain ⟨F, _, _, ⟨_, _⟩, rfl⟩ := MonoidalAutoequivalenceClass.mem_linearSubgroup_iff.1 hy
-  obtain ⟨x, hx⟩ := exists_realizes_of_functor F
+  obtain ⟨x, hx⟩ := F.exists_relabelingGaugeGroup_realizes
   exact ⟨⟨x, MulAction.mem_stabilizer_iff.2 hx.smul_eq⟩,
     Subtype.ext ((mk_eq_autoequivalenceHom_iff P _ F).2 hx).symm⟩
 

@@ -45,6 +45,7 @@ split simple family with a fusion basis `φ`. Along the isomorphisms
 `TauCeti.FSymbols.Reconstruction.simpleIso` of the images of the simple objects with the members of
 `S`, the image of the standard fusion basis under the reconstruction functor, with the monoidal
 structure extracted from `φ`, is `φ`. -/
+@[simp]
 theorem congrIso_map_reconstructionFunctor {S : ι → C} (φ : FusionBasis R S N)
     (hS : IsSplitSimpleFamily R S) :
     letI := FSymbols.Reconstruction.extractedMonoidal S φ hS
