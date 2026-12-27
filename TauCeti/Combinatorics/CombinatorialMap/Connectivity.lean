@@ -40,8 +40,9 @@ and `α d` lie in one face, so the bridges of a planar map are the loops of its 
 * `TauCeti.CombinatorialMap.reachable_vertexOf_iff`: the components of the graph correspond to the
   orbits of the cartographic group.
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is.
-* `TauCeti.CombinatorialMap.isConnected_of_forall_exists_apply_α_lt`: if labels on the vertices of a
-  finite map decrease along some edge at each vertex other than `v`, then the map is connected.
+* `TauCeti.CombinatorialMap.isConnected_of_forall_exists_apply_α_lt`: if a map has finitely
+  many vertices, with labels that decrease along some edge at each vertex other than `v`, then it is
+  connected.
 * `TauCeti.CombinatorialMap.faceOf_α_eq_of_isBridge`: a finite face with a bridge on its boundary
   lies on both sides of it.
 * `TauCeti.CombinatorialMap.IsPlanar.isBridge_edgeOf_iff`: in a planar map, an edge is a bridge iff
@@ -117,10 +118,10 @@ theorem isConnected_iff_graph_connected : M.IsConnected ↔ M.graph.Connected :=
 theorem IsConnected.graph_connected (hM : M.IsConnected) : M.graph.Connected :=
   M.isConnected_iff_graph_connected.1 hM
 
-/-- If labels on the darts of a finite map are constant around each vertex, and every vertex other
-than `v` has a neighbour with a smaller label, then the map is connected. -/
-theorem isConnected_of_forall_exists_apply_α_lt [Finite D] {β : Type*} [Preorder β] {ℓ : D → β}
-    {v : M.Vertex} (hσ : ∀ x, ℓ (M.σ x) = ℓ x)
+/-- If labels on the darts of a map with finitely many vertices are constant around each vertex, and
+every vertex other than `v` has a neighbour with a smaller label, then the map is connected. -/
+theorem isConnected_of_forall_exists_apply_α_lt [Finite M.Vertex] {β : Type*} [Preorder β]
+    {ℓ : D → β} {v : M.Vertex} (hσ : ∀ x, ℓ (M.σ x) = ℓ x)
     (hv : ∀ x, M.vertexOf x ≠ v → ∃ y, M.vertexOf y = M.vertexOf x ∧ ℓ (M.α y) < ℓ y) :
     M.IsConnected := by
   obtain ⟨c, rfl⟩ := M.comp_σ_eq_self_iff.1 (funext hσ)

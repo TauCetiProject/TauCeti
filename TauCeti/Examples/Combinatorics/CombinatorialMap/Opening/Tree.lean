@@ -50,6 +50,9 @@ example : (cherry.cvsOpening cherryLabel isQuadrangulation_cherry cherryLabel_σ
 ends have label `0`. -/
 def twoMinimaLabel : Fin 4 → ℤ := ![1, 0, 1, 0]
 
+/-- The values of `twoMinimaLabel`. -/
+theorem twoMinimaLabel_def : twoMinimaLabel = ![1, 0, 1, 0] := (rfl)
+
 /-- The label `twoMinimaLabel` is constant under the rotation of `cherry`. -/
 theorem twoMinimaLabel_σ (x : Fin 4) : twoMinimaLabel (cherry.σ x) = twoMinimaLabel x := by
   rw [cherry_σ]
@@ -118,6 +121,9 @@ theorem isQuadrangulation_closedCherry : closedCherry.IsQuadrangulation := by
 /-- The labels of the vertices of `closedCherry`: `2` at `r`, `1` at `a` and `c`, and `0` at `v`. -/
 def closedCherryLabel : Fin 8 → ℤ := ![2, 1, 1, 0, 2, 1, 1, 0]
 
+/-- The values of `closedCherryLabel`. -/
+theorem closedCherryLabel_def : closedCherryLabel = ![2, 1, 1, 0, 2, 1, 1, 0] := (rfl)
+
 /-- The label `closedCherryLabel` is constant under the rotation of `closedCherry`. -/
 theorem closedCherryLabel_σ (x : Fin 8) :
     closedCherryLabel (closedCherry.σ x) = closedCherryLabel x := by
@@ -136,6 +142,11 @@ noncomputable def openedClosedCherry :
     CombinatorialMap {x // x ∈ openingDarts closedCherry closedCherryLabel} :=
   closedCherry.cvsOpening closedCherryLabel isQuadrangulation_closedCherry closedCherryLabel_σ
     closedCherryLabel_α
+
+/-- The map `openedClosedCherry` is the opening of `closedCherry`. -/
+theorem openedClosedCherry_def : openedClosedCherry =
+    closedCherry.cvsOpening closedCherryLabel isQuadrangulation_closedCherry closedCherryLabel_σ
+      closedCherryLabel_α := (rfl)
 
 /-- The only local minimum of the labels of `closedCherry` is `v`. -/
 theorem eq_of_isLocalMinVertex_closedCherry (u : closedCherry.Vertex)

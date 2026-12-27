@@ -33,10 +33,10 @@ label, and in a connected bipartite map the labels change by exactly `1` along e
 * `TauCeti.CombinatorialMap.IsBipartite.dist_graph_vertexOf_α_eq_add_one_or`,
   `TauCeti.CombinatorialMap.IsConnected.dist_graph_vertexOf_α_eq_add_one_or`: in a bipartite map,
   the distances of the two ends of an edge to a vertex of their component differ by exactly `1`.
-* `TauCeti.CombinatorialMap.IsConnected.abs_distLabel_α_sub`,
-  `TauCeti.CombinatorialMap.IsConnected.exists_distLabel_α_lt`: the distance labels change by
-  exactly `1` along the edges of a connected bipartite map, and decrease along some edge at each
-  vertex of a connected map other than `v`.
+* `TauCeti.CombinatorialMap.IsConnected.abs_distLabel_α_sub`: the distance labels change by exactly
+  `1` along the edges of a connected bipartite map.
+* `SimpleGraph.Reachable.exists_distLabel_α_lt`: the distance labels decrease along some edge at
+  each vertex other than `v` that is joined by a path to `v`.
 
 ## References
 
@@ -106,8 +106,8 @@ theorem IsConnected.abs_distLabel_α_sub (hM : M.IsConnected) (hB : M.IsBipartit
   hB.abs_distLabel_α_sub (hM.graph_connected.preconnected _ _)
 
 /-- A vertex other than `v` that is joined by a path to `v` has a neighbour closer to `v`. -/
-theorem exists_distLabel_α_lt {v : M.Vertex} {d : D} (hr : M.graph.Reachable (M.vertexOf d) v)
-    (hd : M.vertexOf d ≠ v) :
+theorem _root_.SimpleGraph.Reachable.exists_distLabel_α_lt {v : M.Vertex} {d : D}
+    (hr : M.graph.Reachable (M.vertexOf d) v) (hd : M.vertexOf d ≠ v) :
     ∃ e, M.vertexOf e = M.vertexOf d ∧ M.distLabel v (M.α e) < M.distLabel v e := by
   obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (hr.dist_eq_zero_iff.not.2 hd)
   obtain ⟨u, hu, hun⟩ := SimpleGraph.exists_adj_dist_eq hn
@@ -115,12 +115,6 @@ theorem exists_distLabel_α_lt {v : M.Vertex} {d : D} (hr : M.graph.Reachable (M
   refine ⟨e, he, ?_⟩
   rw [distLabel_apply, distLabel_apply, he]
   omega
-
-/-- In a connected map, every vertex other than `v` has a neighbour closer to `v`. -/
-theorem IsConnected.exists_distLabel_α_lt (hM : M.IsConnected) {v : M.Vertex} {d : D}
-    (hd : M.vertexOf d ≠ v) :
-    ∃ e, M.vertexOf e = M.vertexOf d ∧ M.distLabel v (M.α e) < M.distLabel v e :=
-  CombinatorialMap.exists_distLabel_α_lt (hM.graph_connected.preconnected _ _) hd
 
 end CombinatorialMap
 
