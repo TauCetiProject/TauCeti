@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The coinvariant kernel of representations
@@ -95,9 +94,6 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   a sum of `#s` translates of `v` is `#s • v`.
 * `Representation.mem_coinvariantsKer_iff_exists_sum`: for finite `G`, the coinvariant kernel
   is the set of sums `∑ g, (ρ g (y g) - y g)`.
-* `LinearIndependent.exists_sub_mem_span_image_of_sum_pow_mem`: a relative version of the vanishing
-  criterion `Representation.mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero`, for a linear map which
-  permutes a linearly independent family and modulo the span of a subfamily.
 * `Representation.coinvariantsEquivOfIsTrivial`: the coinvariants of a trivial representation are
   the representation space.
 * `Representation.coinvariantsKer_eq_span_two_smul_top` and
@@ -637,84 +633,6 @@ theorem mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero [CommRing k] [Group G] [
   refine MonoidAlgebra.coeff_injective (hn.finsupp ?_)
   simpa only [MonoidAlgebra.coeff_smul] using
     congrArg MonoidAlgebra.coeff (hsum.trans (smul_zero n).symm)
-
-/-- The case of a `g`-stable set `s` in
-`LinearIndependent.exists_sub_mem_span_image_of_sum_pow_mem`. -/
-private theorem exists_sub_mem_span_image_of_forall_mem_iff {k V X : Type*}
-    [CommRing k] [AddCommGroup V] [Module k V] {v : X → V} (hv : LinearIndependent k v)
-    {T : V →ₗ[k] V} {g : Equiv.Perm X} (hT : ∀ x, T (v x) = v (g x)) {s : Set X}
-    (hs : ∀ x, g x ∈ s ↔ x ∈ s) {n : ℕ} (hn : IsSMulRegular k n) {q : V}
-    (hq : q ∈ Submodule.span k (Set.range v))
-    (h : ∑ i ∈ Finset.range n, (T ^ i) q ∈ Submodule.span k (v '' s)) :
-    ∃ z ∈ Submodule.span k (Set.range v), q - (T z - z) ∈ Submodule.span k (v '' s) := by
-  have hsc : Function.Semiconj v g T := fun x ↦ (hT x).symm
-  have hstable {t : Set X} (ht : ∀ x, g x ∈ t ↔ x ∈ t) (i : ℕ) {y : V}
-      (hy : y ∈ Submodule.span k (v '' t)) : (T ^ i) y ∈ Submodule.span k (v '' t) :=
-    Module.End.pow_apply_mem_of_forall_mem i
-      (hsc.mapsTo_image fun x hx ↦ (ht x).mpr hx).submoduleSpan y hy
-  -- Split off the part `q₂` of `q` outside `s`. The sum of its translates vanishes.
-  rw [← Set.image_univ, ← Set.union_compl_self s, Set.image_union, Submodule.span_union] at hq
-  obtain ⟨q₁, hq₁, q₂, hq₂, rfl⟩ := Submodule.mem_sup.mp hq
-  have hsum : ∑ i ∈ Finset.range n, (T ^ i) q₂ = 0 := by
-    refine Submodule.disjoint_def.mp (hv.disjoint_span_image disjoint_compl_right) _ ?_
-      (sum_mem fun i _ ↦ hstable (t := sᶜ) (fun x ↦ (hs x).not) i hq₂)
-    simp only [map_add, Finset.sum_add_distrib] at h
-    exact (Submodule.add_mem_iff_right _ (sum_mem fun i _ ↦ hstable hs i hq₁)).mp h
-  -- Lift `q₂` to the permutation module.
-  let Φ : k[X] →ₗ[k] V := Finsupp.linearCombination k v ∘ₗ (coeffLinearEquiv k).toLinearMap
-  have hΦ : Function.Injective Φ := by
-    simpa [Φ] using hv.finsuppLinearCombination_injective.comp (coeffLinearEquiv k).injective
-  have hΦT (i : ℕ) (w : k[X]) : Φ (ofMulAction k (Equiv.Perm X) X (g ^ i) w) = (T ^ i) (Φ w) := by
-    have hTv (x : X) : (T ^ i) (v x) = v ((g ^ i) x) := by
-      rw [pow_apply_eq_iterate, ← Equiv.Perm.iterate_eq_pow]
-      exact (hsc.iterate_right i x).symm
-    refine LinearMap.congr_fun (f := Φ ∘ₗ ofMulAction k _ X (g ^ i)) (g := (T ^ i) ∘ₗ Φ) ?_ w
-    ext x
-    simp [-map_pow, Φ, hTv]
-  have hrange : LinearMap.range Φ = Submodule.span k (Set.range v) := by
-    rw [LinearEquiv.range_comp, Finsupp.range_linearCombination]
-  obtain ⟨w, hw⟩ : q₂ ∈ LinearMap.range Φ :=
-    hrange ▸ Submodule.span_mono (Set.image_subset_range v _) hq₂
-  obtain ⟨u, hu⟩ := mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero g hn (v := w) <| hΦ <| by
-    simp only [map_sum, hΦT, hw, hsum, map_zero]
-  have hTu : T (Φ u) - Φ u = q₂ := by
-    rw [← hw, ← hu, LinearMap.sub_apply, map_sub, LinearMap.id_apply]
-    simpa using (hΦT 1 u).symm
-  exact ⟨Φ u, hrange ▸ LinearMap.mem_range_self Φ u, by rwa [hTu, add_sub_cancel_right]⟩
-
-/-- **Vanishing norms modulo a subfamily.** Let `T` permute a linearly independent family `v`
-through the permutation `g`, let `s` be a set of indices, and let multiplication by `n` be injective
-on the coefficient ring. Let `q` lie in the span of `v`. If the sum of the first `n` translates
-`Tⁱ q` lies in the span of the `v x` for `x` in the cycles of `g` which meet `s`, then `q` lies in
-the span of `v '' s` up to a difference `T z - z`. For `s = ∅` this is
-`Representation.mem_range_ofMulAction_sub_id_of_sum_pow_eq_zero`. -/
-theorem _root_.LinearIndependent.exists_sub_mem_span_image_of_sum_pow_mem {k V X : Type*}
-    [CommRing k] [AddCommGroup V] [Module k V] {v : X → V} (hv : LinearIndependent k v)
-    {T : V →ₗ[k] V} {g : Equiv.Perm X} (hT : ∀ x, T (v x) = v (g x)) {s : Set X}
-    {n : ℕ} (hn : IsSMulRegular k n) {q : V} (hq : q ∈ Submodule.span k (Set.range v))
-    (h : ∑ i ∈ Finset.range n, (T ^ i) q ∈
-      Submodule.span k (v '' {x | ∃ y ∈ s, g.SameCycle y x})) :
-    ∃ z ∈ Submodule.span k (Set.range v), q - (T z - z) ∈ Submodule.span k (v '' s) := by
-  obtain ⟨z, hz, hqz⟩ := exists_sub_mem_span_image_of_forall_mem_iff hv hT
-    (fun x ↦ by simp) hn hq h
-  -- Along a cycle of `g` the vectors `v x` differ by elements of the form `T u - u`.
-  set D := (Submodule.span k (Set.range v)).map (T - LinearMap.id)
-  have hD (x : X) : v (g x) - v x ∈ Submodule.span k (v '' s) ⊔ D :=
-    Submodule.mem_sup_right ⟨v x, Submodule.subset_span ⟨x, rfl⟩, by simp [hT]⟩
-  have hle : Submodule.span k (v '' {x | ∃ y ∈ s, g.SameCycle y x}) ≤
-      Submodule.span k (v '' s) ⊔ D := by
-    rw [Submodule.span_le]
-    rintro _ ⟨_, ⟨y, hy, i, rfl⟩, rfl⟩
-    refine (Equiv.Perm.zpow_apply_iff_of_apply_iff g
-      (P := fun x ↦ v x ∈ Submodule.span k (v '' s) ⊔ D)
-      (fun x ↦ ⟨fun h ↦ (Submodule.sub_mem_iff_right _ h).mp (hD x),
-        fun h ↦ (Submodule.sub_mem_iff_left _ h).mp (hD x)⟩) i y).mpr ?_
-    exact Submodule.mem_sup_left (Submodule.subset_span (Set.mem_image_of_mem v hy))
-  obtain ⟨a, ha, _, ⟨u, hu, rfl⟩, hau⟩ := Submodule.mem_sup.mp (hle hqz)
-  refine ⟨z + u, add_mem hz hu, ?_⟩
-  convert ha using 1
-  rw [← sub_eq_iff_eq_add.mpr hau.symm, map_add, LinearMap.sub_apply, LinearMap.id_apply]
-  abel
 
 end OrbitSum
 

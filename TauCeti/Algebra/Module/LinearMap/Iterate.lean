@@ -10,7 +10,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -41,8 +40,6 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   `φ^[n] x = u ^ k • x` for a `σ`-semilinear map `φ` persists for the multiples of `n`.
 * `LinearMap.iterate_zpow_smul_iterate`: if `σ` fixes the unit `u`, the iterates of
   `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are the `u ^ (c * m) • φ^[d * m]`.
-* `Module.End.sum_range_mul_pow_apply_mem`: if a stable submodule contains the sum of the first `n`
-  translates of `x`, it contains the sum of the first `n * m` translates.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -180,14 +177,3 @@ theorem iterate_zpow_smul_iterate {E V : Type*} [Semiring E] [AddCommMonoid V] [
     zpow_natCast]
 
 end LinearMap
-
-/-- If a submodule stable under the endomorphism `f` contains the sum of the first `n` translates
-`fⁱ x` of `x`, it contains the sum of the first `n * m` translates. -/
-theorem Module.End.sum_range_mul_pow_apply_mem {R V : Type*} [Semiring R] [AddCommMonoid V]
-    [Module R V] {f : Module.End R V} {p : Submodule R V} (hf : ∀ y ∈ p, f y ∈ p) {n : ℕ} {x : V}
-    (h : ∑ i ∈ Finset.range n, (f ^ i) x ∈ p) (m : ℕ) :
-    ∑ i ∈ Finset.range (n * m), (f ^ i) x ∈ p := by
-  rw [Finset.sum_range_mul_eq_sum_sum]
-  refine sum_mem fun j _ ↦ ?_
-  simp_rw [pow_add, mul_apply_eq_comp, ← map_sum]
-  exact Module.End.pow_apply_mem_of_forall_mem _ hf _ h
