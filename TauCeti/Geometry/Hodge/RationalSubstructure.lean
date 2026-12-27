@@ -52,9 +52,10 @@ used by the semisimplicity of polarizable rational Hodge structures in
 * `…mem_level_WQ_iff_mem_piece`: in weight `2 * p`, the rational level vectors are precisely
   the vectors of Hodge type `(p,p)`.
 
-The level filtration and its middle-weight characterization are the Hodge-theoretic part of
-[MotivesAndAlgebraicCycles §7.1a](https://github.com/TauCetiProject/TauCetiRoadmap/blob/8c8c970794fa69f2562aa6a6ab0795a238759ece/TauCetiRoadmap/MotivesAndAlgebraicCycles/README.md#71a-coniveau-level-and-the-generalized-hodge-conjecture).
-The rational level substructure can be smaller than the rational vectors in the filtration step.
+For the filtration formulation of the generalized Hodge conjecture, see A. Grothendieck,
+*Hodge's general conjecture is false for trivial reasons*, Topology 8 (1969), 299–303. For the
+rational Hodge condition, see P. Deligne, *The Hodge conjecture*, §2. The rational level
+substructure can be smaller than the rational vectors in the filtration step.
 -/
 
 public section
@@ -463,43 +464,6 @@ theorem level_WC_le_piece (p : ℤ) (hn : n = 2 * p) :
   rw [hs.piece_def, show n - p = p by omega]
   exact level_WC_le_inf p
 
-/-- In weight twice the level, rational level vectors are exactly rational vectors
-whose complexifications belong to the Hodge filtration. -/
-theorem mem_level_WQ_iff (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
-    x ∈ (level hℚ hs p).WQ ↔ rationalToComplexMap hℚ ιℂ x ∈ hs.F p := by
-  constructor
-  · intro hx
-    apply level_WC_le (hℚ := hℚ) (hs := hs) p
-    rw [WC_def]
-    simpa only [rationalToComplexLinearEquiv_one_tmul] using
-      rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hx
-  · intro hx
-    have hfixed : (latticeConjugation hℂ).toEquiv (rationalToComplexMap hℚ ιℂ x) =
-        rationalToComplexMap hℚ ιℂ x := by
-      simpa only [latticeConjugation_toEquiv_apply] using
-        latticeConj_rationalToComplexMap hℚ hℂ x
-    have hpiece : rationalToComplexMap hℚ ιℂ x ∈ hs.piece p := by
-      rw [hs.mem_piece_iff_of_conj_eq p hfixed, show n - p = p by omega]
-      exact ⟨hx, hx⟩
-    have hline : rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ≤ hs.piece p := by
-      rw [rationalToComplexSubmodule_eq_span]
-      apply Submodule.span_le.mpr
-      rintro _ ⟨y, hy, rfl⟩
-      obtain ⟨q, rfl⟩ := Submodule.mem_span_singleton.mp hy
-      dsimp only
-      rw [rationalToComplexLinearEquiv_one_tmul, rationalToComplexMap_smul]
-      exact Submodule.smul_mem _ _ hpiece
-    let W : RationalHodgeSubstructure hℚ hs :=
-      { WQ := Submodule.span ℚ {x}
-        hodge_spanning := le_antisymm
-          ((le_inf le_rfl hline).trans
-            (le_iSup (fun q : ℤ ↦
-              rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ⊓ hs.piece q) p))
-          (iSup_le fun _ ↦ inf_le_left) }
-    have hW : W ≤ level hℚ hs p :=
-      (le_level_iff W p).mpr (hline.trans (hs.piece_le_F p))
-    exact hW (Submodule.mem_span_singleton_self x)
-
 /-- The ordinary rational Hodge condition is the middle-weight rational level condition. -/
 theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
     x ∈ (level hℚ hs p).WQ ↔ rationalToComplexMap hℚ ιℂ x ∈ hs.piece p := by
@@ -510,7 +474,24 @@ theorem mem_level_WQ_iff_mem_piece (p : ℤ) (hn : n = 2 * p) (x : Vℚ) :
     simpa only [rationalToComplexLinearEquiv_one_tmul] using
       rationalToComplexLinearEquiv_one_tmul_mem hℚ hℂ hx
   · intro hx
-    exact (mem_level_WQ_iff p hn x).mpr (hs.piece_le_F p hx)
+    have hline : rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ≤ hs.piece p := by
+      rw [rationalToComplexSubmodule_eq_span]
+      apply Submodule.span_le.mpr
+      rintro _ ⟨y, hy, rfl⟩
+      obtain ⟨q, rfl⟩ := Submodule.mem_span_singleton.mp hy
+      dsimp only
+      rw [rationalToComplexLinearEquiv_one_tmul, rationalToComplexMap_smul]
+      exact Submodule.smul_mem _ _ hx
+    let W : RationalHodgeSubstructure hℚ hs :=
+      { WQ := Submodule.span ℚ {x}
+        hodge_spanning := le_antisymm
+          ((le_inf le_rfl hline).trans
+            (le_iSup (fun q : ℤ ↦
+              rationalToComplexSubmodule hℚ hℂ (Submodule.span ℚ {x}) ⊓ hs.piece q) p))
+          (iSup_le fun _ ↦ inf_le_left) }
+    have hW : W ≤ level hℚ hs p :=
+      (le_level_iff W p).mpr (hline.trans (hs.piece_le_F p))
+    exact hW (Submodule.mem_span_singleton_self x)
 
 end MiddleWeight
 
