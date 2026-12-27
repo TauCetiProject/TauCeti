@@ -90,6 +90,7 @@ lemma exteriorPowerSections_mk (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) 
 
 /-- The wedge of the germs of sections `m₁, …, mₙ` of `M` over `U` is the germ of the section of
 `⋀ⁿ M` over `U` given by the wedge of the `mₖ`. -/
+@[simp]
 theorem exteriorPowerStalkEquiv_symm_ιMulti_germ {x : X} (hx : x ∈ U) {n : ℕ}
     (m : Fin n → Γ(M, U)) :
     (SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) M x n).symm

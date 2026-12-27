@@ -220,6 +220,7 @@ theorem tensorStalkEquiv_germ_tmulRight {N : X.Modules} {U : X.Opens}
   exact TauCeti.SheafOfModules.tensorStalkEquivMonoidal_germ X.sheaf F N x U hx s t
 
 /-- The tensor of the germs of two sections is the germ of the tensor of the sections. -/
+@[simp]
 theorem tensorStalkEquiv_symm_tmul_germ {N : X.Modules} {U : X.Opens}
     (s : Γ(F, U)) (t : Γ(N, U)) {x : X} (hx : x ∈ U) :
     (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf F N x).symm

@@ -47,9 +47,8 @@ private lemma germTensor_germ {x : X} {U V : X.Opens} (hx : x ∈ U) (hxV : x �
     (m : Γ(M, U)) (n : Γ(N, V)) :
     germTensor N hx m (N.presheaf.germ V x hxV n) =
       (M ⊗ N).presheaf.germ V x hxV (tmulRight M n (M.presheaf.map (homOfLE hVU).op m)) := by
-  rw [germTensor, ← TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE hVU) x hxV m,
-    tmulRight_apply]
-  exact TauCeti.SheafOfModules.tensorStalkEquivMonoidal_symm_tmul_germ X.sheaf M N x V hxV _ n
+  rw [germTensor, ← TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE hVU) x hxV m]
+  exact tensorStalkEquiv_symm_tmul_germ M _ n hxV
 
 /-- A morphism out of a tensor product `M ⊗ N` of `𝒪_X`-modules is determined by its values on the
 pure tensors of sections over a basis of opens. -/

@@ -44,6 +44,38 @@ variable {X : Scheme.{u}}
 local notation "D[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
 
+/-- The stalk of `⋀ᵃ A ⊗ ⋀ᵇ B` at `x` is `⋀ᵃ A_x ⊗ ⋀ᵇ B_x`. The types are written over the local
+ring of `X`, which acts on the stalks of `X.Modules`. -/
+private noncomputable def exteriorPowerTensorStalkEquiv (A B : X.Modules) (a b : ℕ) (x : X) :
+    ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ⊗[X.presheaf.stalk x]
+        ⋀[X.presheaf.stalk x]^b (B.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+      (D[a,A] ⊗ D[b,B]).presheaf.stalk x :=
+  let eA : ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+      (D[a,A]).presheaf.stalk x :=
+    (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) A x a).symm
+  let eB : ⋀[X.presheaf.stalk x]^b (B.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
+      (D[b,B]).presheaf.stalk x :=
+    (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) B x b).symm
+  (TensorProduct.congr eA eB).trans
+    (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf D[a,A] D[b,B] x).symm
+
+/-- The tensor of the wedges of the germs of sections of `A` and `B` is the germ of the tensor of
+their wedges. -/
+private lemma exteriorPowerTensorStalkEquiv_ιMulti_tmul_ιMulti_germ {A B : X.Modules} {a b : ℕ}
+    {x : X} {U : X.Opens} (hx : x ∈ U) (v : Fin a → Γ(A, U)) (w : Fin b → Γ(B, U)) :
+    exteriorPowerTensorStalkEquiv A B a b x
+        (_root_.exteriorPower.ιMulti (X.presheaf.stalk x) a (fun i ↦ A.presheaf.germ U x hx (v i))
+          ⊗ₜ[X.presheaf.stalk x]
+        _root_.exteriorPower.ιMulti (X.presheaf.stalk x) b fun i ↦ B.presheaf.germ U x hx (w i)) =
+      (D[a,A] ⊗ D[b,B]).presheaf.germ U x hx (tmulRight D[a,A] (L := D[b,B])
+        (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
+        (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))) :=
+  (congrArg₂ (fun y z ↦ (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf
+      D[a,A] D[b,B] x).symm (y ⊗ₜ z))
+    (exteriorPowerStalkEquiv_symm_ιMulti_germ A hx v)
+    (exteriorPowerStalkEquiv_symm_ιMulti_germ B hx w)).trans
+      (tensorStalkEquiv_symm_tmul_germ _ _ _ hx)
+
 /-- A morphism out of `⋀ᵃ A ⊗ ⋀ᵇ B` is determined by its values on the sections
 `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens. -/
 theorem exteriorPower_tensor_hom_ext {A B : X.Modules} {a b : ℕ}
@@ -57,18 +89,8 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} {a b : ℕ}
         (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) :
     φ = ψ :=
   hom_ext_of_stalkₗ fun x ↦ by
-    -- The types are written over the local ring of `X`, which acts on the stalks of `X.Modules`.
-    let eA : ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
-        (D[a,A]).presheaf.stalk x :=
-      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) A x a).symm
-    let eB : ⋀[X.presheaf.stalk x]^b (B.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
-        (D[b,B]).presheaf.stalk x :=
-      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) B x b).symm
-    let t : (D[a,A]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[b,B]).presheaf.stalk x
-        ≃ₗ[X.presheaf.stalk x] (D[a,A] ⊗ D[b,B]).presheaf.stalk x :=
-      (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf D[a,A] D[b,B] x).symm
-    let e := (TensorProduct.congr eA eB).trans t
-    refine (LinearMap.cancel_right e.surjective).1 (TensorProduct.ext ?_)
+    refine (LinearMap.cancel_right (exteriorPowerTensorStalkEquiv A B a b x).surjective).1
+      (TensorProduct.ext ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ ?_)
     -- Represent the germs `v` and `w` by sections over a common affine open `U`.
@@ -76,10 +98,8 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} {a b : ℕ}
     obtain ⟨U, hU, hUV, hx, w, hw⟩ := exists_isAffineOpen_germ_eq_family B x w hxV
     obtain rfl := funext hw
     obtain rfl := funext fun i ↦ (A.presheaf.germ_res_apply (homOfLE hUV) x hx (v i)).trans (hv i)
-    have he := (congrArg₂ (fun y z ↦ t (y ⊗ₜ z))
-      (exteriorPowerStalkEquiv_symm_ιMulti_germ A hx fun i ↦ A.presheaf.map (homOfLE hUV).op (v i))
-      (exteriorPowerStalkEquiv_symm_ιMulti_germ B hx w)).trans
-        (tensorStalkEquiv_symm_tmul_germ _ _ _ hx)
+    have he := exteriorPowerTensorStalkEquiv_ιMulti_tmul_ιMulti_germ hx
+      (fun i ↦ A.presheaf.map (homOfLE hUV).op (v i)) w
     refine (congrArg (φ.stalkₗ x) he).trans (.trans ?_ (congrArg (ψ.stalkₗ x) he).symm)
     rw [Hom.stalkₗ_germ, Hom.stalkₗ_germ, h U hU]
 
@@ -119,23 +139,14 @@ theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} {a p q : ℕ}
           (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
     φ = ψ :=
   hom_ext_of_stalkₗ fun x ↦ by
-    -- As in `exteriorPower_tensor_hom_ext`, the types are written over the local ring of `X`.
-    let eA : ⋀[X.presheaf.stalk x]^a (A.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
-        (D[a,A]).presheaf.stalk x :=
-      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) A x a).symm
-    let eP : ⋀[X.presheaf.stalk x]^p (P.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
-        (D[p,P]).presheaf.stalk x :=
-      (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) P x p).symm
+    -- The types are written over the local ring of `X`, as in `exteriorPowerTensorStalkEquiv`.
     let eQ : ⋀[X.presheaf.stalk x]^q (Q.presheaf.stalk x) ≃ₗ[X.presheaf.stalk x]
         (D[q,Q]).presheaf.stalk x :=
       (_root_.SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) Q x q).symm
-    let t₁ : (D[a,A]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[p,P]).presheaf.stalk x
-        ≃ₗ[X.presheaf.stalk x] (D[a,A] ⊗ D[p,P]).presheaf.stalk x :=
-      (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf D[a,A] D[p,P] x).symm
-    let t₂ : (D[a,A] ⊗ D[p,P]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[q,Q]).presheaf.stalk x
+    let t : (D[a,A] ⊗ D[p,P]).presheaf.stalk x ⊗[X.presheaf.stalk x] (D[q,Q]).presheaf.stalk x
         ≃ₗ[X.presheaf.stalk x] ((D[a,A] ⊗ D[p,P]) ⊗ D[q,Q]).presheaf.stalk x :=
       (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf (D[a,A] ⊗ D[p,P]) D[q,Q] x).symm
-    let e := (TensorProduct.congr ((TensorProduct.congr eA eP).trans t₁) eQ).trans t₂
+    let e := (TensorProduct.congr (exteriorPowerTensorStalkEquiv A P a p x) eQ).trans t
     refine (LinearMap.cancel_right e.surjective).1 (TensorProduct.ext (TensorProduct.ext ?_))
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun w ↦ ?_)
@@ -148,13 +159,10 @@ theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} {a p q : ℕ}
     obtain rfl := funext fun i ↦ (P.presheaf.germ_res_apply (homOfLE hUV) x hx (w i)).trans (hw i)
     obtain rfl := funext fun i ↦
       (A.presheaf.germ_res_apply (homOfLE (hUV.trans hVW)) x hx (v i)).trans (hv i)
-    have he₁ := (congrArg₂ (fun y z ↦ t₁ (y ⊗ₜ z))
-      (exteriorPowerStalkEquiv_symm_ιMulti_germ A hx fun i ↦
-        A.presheaf.map (homOfLE (hUV.trans hVW)).op (v i))
-      (exteriorPowerStalkEquiv_symm_ιMulti_germ P hx fun i ↦
-        P.presheaf.map (homOfLE hUV).op (w i))).trans
-        (tensorStalkEquiv_symm_tmul_germ _ _ _ hx)
-    have he := (congrArg₂ (fun y z ↦ t₂ (y ⊗ₜ z)) he₁
+    have he₁ := exteriorPowerTensorStalkEquiv_ιMulti_tmul_ιMulti_germ hx
+      (fun i ↦ A.presheaf.map (homOfLE (hUV.trans hVW)).op (v i))
+      (fun i ↦ P.presheaf.map (homOfLE hUV).op (w i))
+    have he := (congrArg₂ (fun y z ↦ t (y ⊗ₜ z)) he₁
       (exteriorPowerStalkEquiv_symm_ιMulti_germ Q hx w')).trans
         (tensorStalkEquiv_symm_tmul_germ (D[a,A] ⊗ D[p,P]) _ _ hx)
     refine (congrArg (φ.stalkₗ x) he).trans (.trans ?_ (congrArg (ψ.stalkₗ x) he).symm)
