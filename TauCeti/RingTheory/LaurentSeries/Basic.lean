@@ -379,10 +379,13 @@ theorem ker_unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
     exact exists_units_map_eq_of_mem_range HahnSeries.ofPowerSeries_injective
       (mem_range_ofPowerSeries_iff_zero_le_order.mpr h.ge)
       (mem_range_ofPowerSeries_iff_zero_le_order.mpr (hinv.trans (by simp [h])).ge)
-  · rintro ⟨v, rfl⟩
-    refine le_antisymm (neg_nonneg.mp (hinv ▸ ?_)) ?_
-    · exact mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨v, by simp⟩
-    · exact mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨(v⁻¹ : R⟦X⟧ˣ), by simp⟩
+  · rintro ⟨v, hv⟩
+    -- Both `u` and `u⁻¹` are power series, so their orders are nonnegative.
+    have h₁ : 0 ≤ (u : R⸨X⸩).order :=
+      mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨v, by simp [← hv]⟩
+    have h₂ : 0 ≤ (↑u⁻¹ : R⸨X⸩).order :=
+      mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨(v⁻¹ : R⟦X⟧ˣ), by simp [← hv]⟩
+    omega
 
 attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- If `R` has no zero divisors, then the units of `R⸨X⸩` of order zero are the units of `R⟦X⟧`.

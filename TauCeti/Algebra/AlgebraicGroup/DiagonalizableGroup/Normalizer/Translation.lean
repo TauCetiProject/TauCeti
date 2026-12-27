@@ -131,7 +131,7 @@ theorem mem_integralTorusPoints_iff_forall_ord_eq_one {n : π.universalNormalize
   · intro h
     -- Lift the character of `t` along the injective homomorphism of units.
     have h' (χ : X) : pointsMulEquiv t χ ∈ Set.range (Units.map (i : B₀ →* B)) :=
-      MonoidHom.mem_range.mp <|       hord ▸ (MonoidHom.mem_ker.mpr (h χ))
+      Set.mem_range.mpr <| MonoidHom.mem_range.mp <| hord ▸ (MonoidHom.mem_ker.mpr (h χ))
     have hinj : Function.Injective (Units.map (i : B₀ →* B)) :=
       Units.map_injective (by rwa [MonoidHom.coe_ofClass])
     refine ⟨(pointsMulEquiv (R := R)).symm
@@ -382,13 +382,15 @@ private theorem inv_cocharacterPoint_mul_mem_integralTorusPoints
     (hn : π.mapDomain t = n) (ψ : X →* Multiplicative ℤ) :
     (cocharacterPoint π u ψ)⁻¹ * n ∈ integralTorusPoints hπ i ↔
       ord.comp (pointsMulEquiv t) = ψ := by
-  rw [mem_integralTorusPoints_iff_forall_ord_eq_one hπ hi hord
-    (t := (cocharPoints ψ ((pointsMulEquiv (R := R)).symm (zpowersHom Bˣ u)))⁻¹ * t)
-    (by rw [map_mul, map_inv, hn, ← pointsHom_cocharacter, Subgroup.coe_mul, Subgroup.coe_inv,
-      coe_cocharacterPoint]), MonoidHom.ext_iff]
-  refine forall_congr' fun χ ↦ ?_
-  rw [map_mul, map_inv, _root_.mul_apply, inv_apply, map_mul, map_inv,
-    ord_pointsMulEquiv_cocharPoints hu, inv_mul_eq_one, eq_comm, MonoidHom.comp_apply]
+  -- The point `ψ(u)⁻¹ t` of `T`.
+  let s := (cocharPoints ψ ((pointsMulEquiv (R := R)).symm (zpowersHom Bˣ u)))⁻¹ * t
+  have hs : π.mapDomain s = ((cocharacterPoint π u ψ)⁻¹ * n : π.universalNormalizerPoints B) := by
+    simp only [s, map_mul, map_inv, hn, ← pointsHom_cocharacter, Subgroup.coe_mul,
+      Subgroup.coe_inv, coe_cocharacterPoint]
+  have hord_s (χ : X) : ord (pointsMulEquiv s χ) = (ψ χ)⁻¹ * ord (pointsMulEquiv t χ) := by
+    simp only [s, map_mul, map_inv, _root_.mul_apply, inv_apply, ord_pointsMulEquiv_cocharPoints hu]
+  rw [mem_integralTorusPoints_iff_forall_ord_eq_one hπ hi hord hs, MonoidHom.ext_iff]
+  exact forall_congr' fun χ ↦ by rw [hord_s, inv_mul_eq_one, eq_comm, MonoidHom.comp_apply]
 
 include hi hord hu in
 private theorem translationHom_injective : Function.Injective (translationHom hπ i hZ u) := by
@@ -398,11 +400,12 @@ private theorem translationHom_injective : Function.Injective (translationHom h�
       Subgroup.coe_one]
   obtain ⟨ψ, w⟩ := x
   obtain rfl : w = 1 := hw
+  -- The class of `ψ(u)` is trivial, so `ψ` is the order of the trivial point of `T`.
   rw [translationHom_mk hπ hZ u ψ (g := 1) (by simp), map_one, mul_one,
-    QuotientGroup.eq_one_iff, ← inv_mem_iff, ← mul_one (cocharacterPoint π u ψ)⁻¹,
-    inv_cocharacterPoint_mul_mem_integralTorusPoints hπ hi hord hu (t := 1)
-      (map_one π.mapDomain)] at hx
-  obtain rfl : ψ = 1 := by rw [← hx, map_one, MonoidHom.comp_one]
+    QuotientGroup.eq_one_iff] at hx
+  have hψ := (inv_cocharacterPoint_mul_mem_integralTorusPoints hπ hi hord hu (n := 1)
+    (t := 1) (by rw [map_one, Subgroup.coe_one]) ψ).mp (by simpa using hx)
+  obtain rfl : ψ = 1 := by rw [← hψ, map_one, MonoidHom.comp_one]
   exact SemidirectProduct.ext (by simp) (by simp)
 
 variable (hW : (universalNormalizerCharacterHom hπ B).range = weylGroup π hπ)
