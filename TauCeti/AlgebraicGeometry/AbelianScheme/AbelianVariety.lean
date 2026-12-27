@@ -37,6 +37,8 @@ local rings is irreducible.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
   abelian schemes over `Spec K` and the category of abelian varieties over `K`; both categories
   have the homomorphisms of the underlying group schemes as morphisms.
+* `AbelianScheme.toAbelianVarietyHom`: the homomorphism of abelian varieties of a homomorphism of
+  abelian schemes over `Spec K`.
 * `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
   morphism of an abelian variety is invertible exactly when its relative dimension at the closed
   point of `Spec K` is zero.
@@ -179,6 +181,36 @@ lemma toAbelianVarietyFunctor_obj (A : AbelianScheme (Spec (.of K))) :
 lemma toOverHom_toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     AbelianVariety.Hom.toOverHom (toAbelianVarietyFunctor.map f) = toOverHom f :=
   AbelianVariety.Hom.toOverHom_mk' _ _ _
+
+/-- **The homomorphism of abelian varieties** underlying a homomorphism `f` of abelian schemes over
+`Spec K`: the value of `toAbelianVarietyFunctor` on `f`, with its source and target written as
+`A.toAbelianVariety` and `B.toAbelianVariety`. -/
+def toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    A.toAbelianVariety ⟶ B.toAbelianVariety :=
+  toAbelianVarietyFunctor.map f
+
+/-- `toAbelianVarietyHom` is the action of `toAbelianVarietyFunctor` on homomorphisms. -/
+lemma toAbelianVarietyFunctor_map {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    toAbelianVarietyFunctor.map f = toAbelianVarietyHom f :=
+  (rfl)
+
+/-- `toAbelianVarietyHom` does not change the underlying morphism of a homomorphism. -/
+@[simp]
+lemma toOverHom_toAbelianVarietyHom {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
+    AbelianVariety.Hom.toOverHom (toAbelianVarietyHom f) = toOverHom f :=
+  toOverHom_toAbelianVarietyFunctor_map f
+
+/-- `toAbelianVarietyHom` sends identities to identities. -/
+@[simp]
+lemma toAbelianVarietyHom_id (A : AbelianScheme (Spec (.of K))) :
+    toAbelianVarietyHom (𝟙 A) = 𝟙 A.toAbelianVariety :=
+  toAbelianVarietyFunctor.map_id A
+
+/-- `toAbelianVarietyHom` sends composites to composites. -/
+@[simp]
+lemma toAbelianVarietyHom_comp {A B C : AbelianScheme (Spec (.of K))} (f : A ⟶ B) (g : B ⟶ C) :
+    toAbelianVarietyHom (f ≫ g) = toAbelianVarietyHom f ≫ toAbelianVarietyHom g :=
+  toAbelianVarietyFunctor.map_comp f g
 
 /-- The functor from abelian varieties over `K` to abelian schemes over `Spec K`, the identity on
 underlying group-scheme homomorphisms. -/
