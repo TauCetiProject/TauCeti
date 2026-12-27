@@ -41,6 +41,7 @@ topology is the native matrix topology.
   matrix exactly when it commutes with the matrix.
 * `Matrix.IsHermitian.star_exp_mul_mul_exp_eq_iff`: the exponential of a Hermitian matrix `X`
   preserves a form `J` (`star (exp X) * J * exp X = J`) exactly when `J * X + X * J = 0`.
+* `Matrix.IsHermitian.inv_sqrt_exp`: `(exp H)^(-1/2) = exp (-H / 2)` for Hermitian `H`.
 * `Matrix.PosDef.cfc_log_inv`: `log P⁻¹ = -log P` for positive definite `P`.
 * `Matrix.PosDef.cfc_log_smul`: `log (c • P) = log c • 1 + log P` for positive definite `P` and
   `c > 0`.
@@ -165,6 +166,20 @@ theorem PosDef.cfc_log_inv {P : Matrix n n 𝕜} (hP : P.PosDef) :
       ((P.finite_real_spectrum.image _).continuousOn _) (P.finite_real_spectrum.continuousOn _)
       hP.1.isSelfAdjoint, ← cfc_neg]
   exact cfc_congr fun x _ ↦ Real.log_inv x
+
+/-- The inverse square root of the exponential of a Hermitian matrix `H` is `exp (-H / 2)`,
+written through the functional calculus of `H`. -/
+theorem IsHermitian.inv_sqrt_exp {H : Matrix n n 𝕜} (hH : H.IsHermitian) :
+    (CFC.sqrt (exp H))⁻¹ = cfc (fun x ↦ Real.exp (-x / 2)) H := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  have hfin := H.finite_real_spectrum
+  rw [hH.posDef_exp.posSemidef.inv_sqrt, ← Matrix.exp_neg]
+  refine CFC.sqrt_unique ?_ (cfc_nonneg fun x _ ↦ (Real.exp_pos _).le)
+  -- `exp (-x / 2) * exp (-x / 2) = exp (-x)`, and `cfc (exp (-·)) H = exp (-H)`.
+  rw [← cfc_mul _ _ H (hfin.continuousOn _) (hfin.continuousOn _),
+    ← CFC.real_exp_eq_normedSpace_exp hH.isSelfAdjoint.neg,
+    ← cfc_comp_neg Real.exp H ((hfin.image _).continuousOn _)]
+  exact cfc_congr fun x _ ↦ by rw [← Real.exp_add]; ring_nf
 
 /-- The logarithm of a positive multiple of a positive definite matrix, Mathlib's `CFC.log_smul`:
 `log (c • P) = log c • 1 + log P` for `c > 0`. -/

@@ -361,6 +361,21 @@ variable [DecidableEq ι] {S : Matrix ι ι 𝕜}
 theorem PosDef.isUnit_det_sqrt (hS : S.PosDef) : IsUnit (CFC.sqrt S).det :=
   (isUnit_iff_isUnit_det _).1 (hS.isStrictlyPositive.isUnit_cfcSqrt S)
 
+/-- Off the positive definite matrices, the inverse square root is the junk value `0`: the
+square root of `S` is invertible only when `S` is positive definite. -/
+theorem inv_sqrt_eq_zero_of_not_posDef (hS : ¬S.PosDef) : (CFC.sqrt S)⁻¹ = 0 := by
+  refine nonsing_inv_apply_not_isUnit _ fun h ↦ hS ?_
+  have hu : IsUnit (CFC.sqrt S) := (isUnit_iff_isUnit_det _).2 h
+  by_cases h0 : 0 ≤ S
+  · -- `S = (√S)ᴴ * 1 * √S` with `√S` invertible.
+    have hR : (CFC.sqrt S).IsHermitian := (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian
+    simpa [hR.eq, CFC.sqrt_mul_sqrt_self S h0] using
+      PosDef.one.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hu)
+  · -- Otherwise `√S = 0` is invertible, so the matrix ring is trivial and `S = 1`.
+    rw [CFC.sqrt_of_not_nonneg h0, isUnit_zero_iff] at hu
+    have h1 : S = 1 := by rw [← Matrix.mul_one S, ← hu, Matrix.mul_zero, hu]
+    exact h1 ▸ PosDef.one
+
 /-- For positive-definite `S` and `Θ`, the sandwich `(CFC.sqrt S)⁻¹ * Θ * (CFC.sqrt S)⁻¹` is
 positive definite. -/
 theorem PosDef.posDef_inv_sqrt_mul_mul_inv_sqrt (hS : S.PosDef) {Θ : Matrix ι ι 𝕜}
