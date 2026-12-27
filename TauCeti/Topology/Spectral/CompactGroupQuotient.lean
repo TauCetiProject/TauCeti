@@ -135,12 +135,16 @@ theorem isProConstructible_orbitRel :
     exact isCompact_univ.prod hUc
   have h := hclosed.preimage
     (hfst.continuous_withConstructibleTopology.prodMk hsnd.continuous_withConstructibleTopology)
-  unfold IsProConstructible
+  refine isProConstructible_iff_isClosed.2 ((WithConstructibleTopology.isClosed_iff
+    (s := WithTopology.ofTopology ⁻¹' {q : X × X | MulAction.orbitRel G X q.1 q.2})).1 ?_)
   convert h using 1
   ext z
   simp only [mem_preimage, mem_range, Function.comp_apply, mem_ofPred_eq,
     MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Prod.ext_iff]
   constructor
+  · rintro ⟨g, hg⟩
+    exact ⟨(g, WithTopology.toTopology _ z.ofTopology.2),
+      congrArg (WithTopology.toTopology _) hg, rfl⟩
   · rintro ⟨⟨g, y⟩, h₁, h₂⟩
     refine ⟨g, ?_⟩
     have h₁' := congrArg WithTopology.ofTopology h₁
@@ -148,9 +152,6 @@ theorem isProConstructible_orbitRel :
     simp only at h₁' h₂'
     rw [← h₂']
     exact h₁'
-  · rintro ⟨g, hg⟩
-    exact ⟨(g, WithTopology.toTopology _ z.ofTopology.2),
-      congrArg (WithTopology.toTopology _) hg, rfl⟩
 
 variable (G X) in
 /-- The orbit space of a spectral space under a jointly continuous action of a compact group is
@@ -179,6 +180,7 @@ theorem generalizingMap_quotientMk_orbitRel :
     ((MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
       MulAction.isOpenQuotientMap_quotientMk.isOpenMap))
 
+omit [CompactSpace G] [IsTopologicalGroup G] [SpectralSpace X] in
 /-- A compact open set `U` of a spectral space which is stable under a compact group is the inverse
 image of a unique set of the orbit space, and that set is compact open. -/
 theorem exists_isOpen_isCompact_preimage_quotientMk_eq {U : Set X} (hUo : IsOpen U)
