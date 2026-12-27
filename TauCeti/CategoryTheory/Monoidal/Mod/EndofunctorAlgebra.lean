@@ -61,4 +61,12 @@ def toEndofunctorAlgebraFullyFaithful :
     (f : (toEndofunctorAlgebra A).obj M ⟶ (toEndofunctorAlgebra A).obj N) :
     ((toEndofunctorAlgebraFullyFaithful A).preimage f).hom = f.f := (rfl)
 
+/-- The inclusion into algebras over the action endofunctor is full. -/
+instance toEndofunctorAlgebra_full : (toEndofunctorAlgebra (D := D) A).Full :=
+  (toEndofunctorAlgebraFullyFaithful A).full
+
+/-- The inclusion into algebras over the action endofunctor is faithful. -/
+instance toEndofunctorAlgebra_faithful : (toEndofunctorAlgebra (D := D) A).Faithful :=
+  (toEndofunctorAlgebraFullyFaithful A).faithful
+
 end CategoryTheory.Mod

@@ -51,6 +51,14 @@ def homSubmoduleAddEquiv (M N : Algebra F) : (M ⟶ N) ≃+ homSubmodule R M N w
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext ((forget F).map_add)
 
+/-- The forward additive hom equivalence keeps the carrier map. -/
+@[simp] theorem homSubmoduleAddEquiv_apply {M N : Algebra F} (f : M ⟶ N) :
+    (homSubmoduleAddEquiv R M N f).val = f.f := (rfl)
+
+/-- The inverse additive hom equivalence keeps the carrier map. -/
+@[simp] theorem homSubmoduleAddEquiv_symm_apply_f {M N : Algebra F}
+    (f : homSubmodule R M N) : ((homSubmoduleAddEquiv R M N).symm f).f = f.val := (rfl)
+
 private theorem transported_smul_f {M N : Algebra F} (r : R) (f : M ⟶ N) :
     letI := (homSubmoduleAddEquiv R M N).module R
     (r • f).f = r • f.f := by
