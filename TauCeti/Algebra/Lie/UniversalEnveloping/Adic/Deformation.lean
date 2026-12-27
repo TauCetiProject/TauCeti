@@ -328,12 +328,14 @@ theorem denseRange_lTensor_envelopingAdicMap_incl_smulTop (ha : a ≠ 0) :
 
 /-- **`Û((a * c) • L)_K` is dense in `Û(c • L)_K`** for all nonzero scalars `a` and `c`, for the
 norm on `Û(c • L)_K` whose unit ball is `Û(c • L)`. -/
-theorem denseRange_lTensor_envelopingAdicMap_inclusion_smulTop_mul [Module.Free R (smulTop R L c)]
-    (ha : a ≠ 0) (hc : c ≠ 0) :
+theorem denseRange_lTensor_envelopingAdicMap_inclusion_smulTop_mul (ha : a ≠ 0) (hc : c ≠ 0) :
+    haveI : IsDomain R := hR.hom_inj.isDomain (algebraMap R K)
+    haveI := free_smulTop (smul_right_injective L hc)
     letI := TauCeti.envelopingAdicBaseChangeNormedRing (smulTop R L c) hR hϖ hϖ₁
     DenseRange (Φ (inclusion (smulTop_mul_le (L := L) a c))) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   have hac := (isSMulRegular_of_ne_zero (L := L) hR ha).mul (isSMulRegular_of_ne_zero hR hc)
+  have := free_smulTop hac.of_mul
   exact (smulTopBasis b hac.of_mul).denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
     (smulTopBasis b hac) hR hϖ hϖ₁ (inclusion_smulTopBasis_mul_smulTopBasis b hac) fun _ => ha
 
