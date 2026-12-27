@@ -21,7 +21,7 @@ image `a • (⊤ : Submodule R M)` consists of the multiples `a • y`
 For a module `M` over a commutative semiring `R` and a scalar `a ∈ R` that is regular on `M`,
 multiplication by `a` identifies `M` with `a • ⊤` (`Submodule.smulTopEquiv`), so every basis `b`
 of `M` gives the basis `a • b` of `a • ⊤` (`Module.Basis.smulTop`) and `a • ⊤` is free when `M`
-is (`Submodule.free_smul_top`). For any `a`, the module `a • ⊤` is finite when `M` is
+is (`Submodule.free_smul_top`). For any scalar `a`, the module `a • ⊤` is finite when `M` is
 (`Submodule.finite_smul_top`).
 
 ## Main results
@@ -45,6 +45,14 @@ theorem mem_smul_top_iff_exists {α R M : Type*} [Semiring R] [AddCommMonoid M] 
     [Monoid α] [DistribMulAction α M] [SMulCommClass α R M] {a : α} {x : M} :
     x ∈ a • (⊤ : Submodule R M) ↔ ∃ y, a • y = x := by
   simp only [mem_smul_pointwise_iff_exists, mem_top, true_and]
+
+/-- The pointwise multiple `a • ⊤` of a finite module is finite: it is the image of `M` under
+multiplication by `a`. -/
+instance finite_smul_top {α R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Monoid α]
+    [DistribMulAction α M] [SMulCommClass α R M] [Module.Finite R M] (a : α) :
+    Module.Finite R (a • ⊤ : Submodule R M) := by
+  rw [pointwise_smul_def, map_top]
+  infer_instance
 
 end Submodule
 
@@ -79,15 +87,6 @@ theorem smulTopEquiv_symm_apply_mk (ha : IsSMulRegular M a) (x : M) :
 theorem free_smul_top [Module.Free R M] (ha : IsSMulRegular M a) :
     Module.Free R (a • ⊤ : Submodule R M) :=
   Module.Free.of_equiv (smulTopEquiv ha)
-
-/-- The pointwise multiple `a • ⊤` of a finite module is finite, as the image of
-multiplication by `a`. -/
-instance finite_smul_top [Module.Finite R M] (a : R) : Module.Finite R (a • ⊤ : Submodule R M) :=
-  Module.Finite.of_surjective
-    ((DistribSMul.toLinearMap R M a).codRestrict _ fun x => smul_mem_pointwise_smul x a ⊤ trivial)
-    fun ⟨_, hy⟩ => by
-      obtain ⟨x, rfl⟩ := mem_smul_top_iff_exists.1 hy
-      exact ⟨x, rfl⟩
 
 end Submodule
 

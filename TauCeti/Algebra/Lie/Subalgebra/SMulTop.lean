@@ -103,7 +103,7 @@ theorem free_smulTop [Module.Free R L] (ha : IsSMulRegular L a) :
 
 /-- The Lie subalgebra `a • L` of a finite Lie algebra `L` is finite. -/
 instance finite_smulTop [Module.Finite R L] (a : R) : Module.Finite R (smulTop R L a) :=
-  Submodule.finite_smul_top a
+  Submodule.finite_smul_top (R := R) (M := L) a
 
 /-- The inclusion `(a * c) • L ≤ c • L` sends the basis `(a * c) • b` to `a` times the basis
 `c • b`. -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.LinearAlgebra.Pi.Decomposition
@@ -88,9 +89,9 @@ hypothesis in the intended applications.
   sum. This is what makes the sum direct.
 * `IsIdempotentElem.isCompl_smul_top_one_sub_smul_top`: a single idempotent splits `M` as
   `e • M ⊕ (1 - e) • M`.
-* `IsIdempotentElem.projective_smul_top`, `IsIdempotentElem.flat_smul_top`,
-  `TauCeti.finite_smul_top`: the piece `e • M` is a direct summand, so it inherits projectivity,
-  flatness and finiteness from `M`.
+* `IsIdempotentElem.projective_smul_top`, `IsIdempotentElem.flat_smul_top`: the piece `e • M` is
+  a direct summand, so it inherits projectivity and flatness from `M`. Finiteness holds for any
+  scalar `e` (`Submodule.finite_smul_top`).
 * `TauCeti.finrank_eq_sum_finrank_smul_top`: for a module finite-dimensional over a division
   ring `S`, the dimensions of the pieces add up to the dimension of the module.
 * `IsIdempotentElem.instModuleCornerSmulTop`: for a single idempotent `e`, the piece `e • M` is a
@@ -657,13 +658,6 @@ namespace TauCeti
 
 variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
   [DistribMulAction A M] [SMulCommClass A S M]
-
-/-- The piece `e • M` of a finite module is finite: it is the image of `M` under multiplication
-by `e`. -/
-instance finite_smul_top [Module.Finite S M] (e : A) :
-    Module.Finite S ↥(e • (⊤ : Submodule S M)) := by
-  rw [Submodule.pointwise_smul_def, Submodule.map_top]
-  infer_instance
 
 /-- Multiplication by `e`, as a map from `M` onto the piece `e • M`. For an idempotent `e` it
 retracts `M` onto `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`). -/
