@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # The tangent and normal splitting along a nondegenerate immersion
@@ -255,17 +256,26 @@ theorem contMDiffAt_inducedFormL (hf : ContMDiffAt I J m f x) (hnk : n ≤ k) (h
   simpa only [inducedFormL_def, ContinuousLinearMap.pullbackBilin_def] using
     Bundle.contMDiffAt_bilinearForm_pullback ((g.contMDiff.of_le hnk) (f x)) (hf.of_le hnm)
 
-/-- On a Banach model space, an induced form which is strong at `x` is strong at all nearby points,
-for a `C¹` map and a continuous metric. -/
-theorem eventually_isInvertible_inducedFormL [CompleteSpace E] (hf : ContMDiffAt I J 1 f x)
+omit [IsManifold I 1 M] in
+/-- A strong induced form makes the model space of the source complete, since it identifies it with a
+dual space. -/
+theorem completeSpace_of_isInvertible_inducedFormL (hx : (g.inducedFormL I f x).IsInvertible) :
+    CompleteSpace E :=
+  -- The tangent space at `x` is the model space `E` by definition.
+  ContinuousLinearMap.completeSpace_of_isInvertible (E := E) (F := E →L[ℝ] ℝ) hx
+
+/-- An induced form which is strong at `x` is strong at all nearby points, for a `C¹` map and a
+continuous metric. -/
+theorem eventually_isInvertible_inducedFormL (hf : ContMDiffAt I J 1 f x)
     (hx : (g.inducedFormL I f x).IsInvertible) :
     ∀ᶠ y in 𝓝 x, (g.inducedFormL I f y).IsInvertible :=
+  have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL hx
   ContinuousAt.eventually_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E) (F₂ := E →L[ℝ] ℝ)
     (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (b := id)
     (ϕ := fun x : M ↦ g.inducedFormL I f x)
     (contMDiffAt_inducedFormL (n := 0) hf bot_le (by simp)).continuousAt hx
 
-variable [CompleteSpace E] {W : (y : M) → TangentSpace J (f y)}
+variable {W : (y : M) → TangentSpace J (f y)}
 
 /-- The tangential part of a `C^n` field along a `C^m` map is a `C^n` vector field at a point where
 the induced form is strong, for a metric of class `C^k`, `n ≤ k` and `n + 1 ≤ m`. -/
@@ -274,6 +284,7 @@ theorem contMDiffAt_tangentialPart_apply (hf : ContMDiffAt I J m f x) (hnk : n �
     (hW : ContMDiffAt I (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (W y)) x) :
     ContMDiffAt I (I.prod 𝓘(ℝ, E)) n
       (fun y ↦ TotalSpace.mk' E y (g.tangentialPart I f y (W y))) x := by
+  have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL hx
   have hfn : ContMDiffAt I J n f x := hf.of_le (le_self_add.trans hnm)
   -- The covector `g (W y, ·)` at `f y`, pulled back to `y`.
   have hΨ : ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n

@@ -120,12 +120,13 @@ theorem alongMap_mfderiv_eq_mfderiv_inducedConnection_add [FiniteDimensional ℝ
     mfderiv_tangentialPart_add_normalPart]
 
 /-- The connection induced by a torsion-free covariant derivative is torsion free. -/
-theorem isTorsionFree_inducedConnection [CompleteSpace E] [IsManifold I 2 M]
+theorem isTorsionFree_inducedConnection [IsManifold I 2 M]
     (hf : ContMDiff I J 2 f) (hx : ∀ x, (g.inducedFormL I f x).IsInvertible)
     (ht : cov.IsTorsionFree) : (g.inducedConnection cov hf hx).IsTorsionFree := by
   have : IsManifold J 2 N := .of_le (n := ∞) (by norm_cast)
   rw [CovariantDerivative.isTorsionFree_iff]
   intro X Y x hX hY
+  have : CompleteSpace E := completeSpace_of_isInvertible_inducedFormL (hx x)
   rw [inducedConnection_apply, inducedConnection_apply, ← map_sub,
     cov.alongMap_mfderiv_sub_alongMap_mfderiv ht (hf x) hX hY, tangentialPart_mfderiv (hx x)]
 

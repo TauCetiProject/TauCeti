@@ -35,9 +35,8 @@ It is symmetric if `∇` is torsion free. If `∇` is compatible with `g`, the W
 for the induced form when `∇` is the Levi-Civita connection. Over an indefinite induced metric it
 need not be diagonalizable.
 
-For the metric of a Riemannian bundle, `TauCeti.immersionSecondFundamentalFormAt` is the same
-form; the comparison is in
-`TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Riemannian`.
+For the metric of a Riemannian bundle the corresponding form is
+`TauCeti.immersionSecondFundamentalFormAt`.
 
 ## Main definitions
 
@@ -353,7 +352,7 @@ variable [IsManifold I 1 M] [T2Space N] {n : ℕ∞ω} [ENat.LEInfty n]
 /-- **Regularity of the normal connection.** For a `C^{n+1}` field `ν` along `f` and a `C^n` vector
 field `X`, the field `∇^⊥_X ν` is `C^n` at a point where the induced form is strong, for a metric
 and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_normalConnection_apply [CompleteSpace E] (hnk : n ≤ k)
+theorem contMDiffAt_normalConnection_apply (hnk : n ≤ k)
     (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
     (hν : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
     {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
@@ -366,7 +365,7 @@ theorem contMDiffAt_normalConnection_apply [CompleteSpace E] (hnk : n ≤ k)
 /-- **Regularity of the shape operator.** For a `C^{n+1}` field `ν` along `f` and a `C^n` vector
 field `X`, the vector field `S_ν X` is `C^n` at a point where the induced form is strong, for a
 metric and a covariant derivative of class `C^n`. -/
-theorem contMDiffAt_shapeOperator_apply [CompleteSpace E] [IsManifold I ∞ M] (hnk : n ≤ k)
+theorem contMDiffAt_shapeOperator_apply [IsManifold I ∞ M] (hnk : n ≤ k)
     (hx : (g.inducedFormL I f x).IsInvertible) {ν : Π y : M, TangentSpace J (f y)}
     (hν : ContMDiffAt I J.tangent (n + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
     {X : Π y : M, TangentSpace I y} (hX : CMDiffAt n (T% X) x) :
