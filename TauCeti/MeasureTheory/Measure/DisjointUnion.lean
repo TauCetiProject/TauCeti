@@ -28,8 +28,6 @@ mass of the union not yet covered by the first `n` sets tends to zero.
 * `MeasureTheory.measure_le_mul_measure_biUnion`: if almost all of `A` is covered by a countable
   a.e. disjoint family of sets, each meeting `A` in at most a `δ` fraction of its measure, then
   `μ A ≤ δ μ (⋃ i ∈ s, f i)`.
-* `MeasureTheory.exists_finset_measure_sdiff_biUnion_lt`: if countably many null-measurable sets
-  cover a set of finite measure up to measure less than `ε`, then so do finitely many of them.
 * `MeasureTheory.measure_biUnion_range_le_of_disjointed`: if each first-passage piece
   `disjointed A k`, `k < n`, of a sequence of measurable sets has at most `c` times the measure of
   its intersection with `C`, then `μ (⋃ k < n, A k) ≤ c μ C`.
@@ -90,32 +88,6 @@ theorem measure_le_mul_measure_biUnion {s : Set ι} {A : Set α} {δ : ℝ≥0�
     _ ≤ ∑' i : s, μ (A ∩ f i) := measure_biUnion_le _ hs _
     _ ≤ ∑' i : s, δ * μ (f i) := tsum_le_tsum fun i => hδ i i.property
     _ = δ * μ (⋃ i ∈ s, f i) := by rw [ENNReal.tsum_mul_left, measure_biUnion₀ hs hdisj hf]
-
-/-- If countably many null-measurable sets `f i`, `i ∈ s`, cover a set `A` of finite measure up to
-a set of measure less than `ε`, then so do finitely many of them. Neither disjointness of the
-family nor measurability of `A` is needed. -/
-theorem exists_finset_measure_sdiff_biUnion_lt {s : Set ι} {A : Set α} {ε : ℝ≥0∞}
-    (hs : s.Countable) (hf : ∀ i ∈ s, NullMeasurableSet (f i) μ) (hA : μ A ≠ ∞)
-    (h : μ (A \ ⋃ i ∈ s, f i) < ε) :
-    ∃ F : Finset ι, ↑F ⊆ s ∧ μ (A \ ⋃ i ∈ F, f i) < ε := by
-  have := hs.to_subtype
-  have hrestrict {B : Set α} (hB : NullMeasurableSet B μ) : μ.restrict A Bᶜ = μ (A \ B) := by
-    rw [Measure.restrict_apply₀ (hB.compl.mono_ac Measure.restrict_le_self.absolutelyContinuous),
-      inter_comm, Set.sdiff_eq]
-  have hmeas (F : Finset s) : NullMeasurableSet (⋃ i ∈ F, f i) μ :=
-    F.nullMeasurableSet_biUnion fun i _ ↦ hf i i.property
-  have hunion : ⋃ F : Finset s, ⋃ i ∈ F, f i = ⋃ i ∈ s, f i := by
-    rw [← iUnion_eq_iUnion_finset, biUnion_eq_iUnion]
-  -- Continuity from above of `μ.restrict A` along the complements of the finite unions.
-  have hlim := tendsto_measure_iInter_atTop (μ := μ.restrict A)
-    (s := fun F : Finset s ↦ (⋃ i ∈ F, f i)ᶜ)
-    (fun F ↦ (hmeas F).compl.mono_ac Measure.restrict_le_self.absolutelyContinuous)
-    (fun F G hFG ↦ compl_subset_compl.2 (biUnion_subset_biUnion_left hFG))
-    ⟨∅, by rw [hrestrict (hmeas ∅)]; exact measure_ne_top_of_subset sdiff_subset hA⟩
-  rw [← compl_iUnion, hunion, hrestrict (B := ⋃ i ∈ s, f i) (.biUnion hs hf)] at hlim
-  obtain ⟨F, hF⟩ := (hlim.eventually_lt_const h).exists
-  rw [comp_apply, hrestrict (hmeas F)] at hF
-  exact ⟨F.map (Embedding.subtype (· ∈ s)), by simp, by simpa using hF⟩
 
 /-- A first-passage decomposition: if each piece `disjointed A k`, `k < n`, of a sequence of
 measurable sets has at most `c` times the measure of its intersection with `C`, then the union of

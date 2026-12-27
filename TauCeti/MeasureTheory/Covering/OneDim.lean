@@ -7,8 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
-import Mathlib.MeasureTheory.Covering.Differentiation
-import Mathlib.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Covering.UncenteredBall
 
 /-!
@@ -41,7 +39,7 @@ The proof of `TauCeti.Real.volume_le_of_vitali_uIcc_cover` applies Mathlib's
 `Vitali.exists_disjoint_covering_ae` with centers `cᵢ` and radii `|dᵢ - cᵢ|`: the interval
 `[cᵢ, dᵢ]` lies in the closed ball of that radius about `cᵢ`, whose threefold enlargement has six
 times its length. For intervals containing the point anywhere, the selection is
-`MeasureTheory.Measure.exists_finset_disjoint_closedBall_measure_sdiff_ball_lt` for the balls about
+`MeasureTheory.Measure.exists_finset_disjoint_closedBall_addHaar_sdiff_ball_lt` for the balls about
 the midpoints. The comparison of measures applies Mathlib's
 `VitaliFamily.measure_le_of_frequently_le` to the Besicovitch Vitali family of closed balls.
 
@@ -107,7 +105,7 @@ theorem exists_finset_disjoint_Icc_volume_sdiff_Ioo_lt {ι : Type*} {s : Set ℝ
     ∃ F : Finset ι, ↑F ⊆ t ∧ (F : Set ι).PairwiseDisjoint (fun i ↦ Icc (a i) (b i)) ∧
       volume (s \ ⋃ i ∈ F, Ioo (a i) (b i)) < ε := by
   simp only [Real.Icc_eq_closedBall, Real.Ioo_eq_ball] at hfine ⊢
-  refine volume.exists_finset_disjoint_closedBall_measure_sdiff_ball_lt 1 hs hε fun x hx δ hδ ↦ ?_
+  refine volume.exists_finset_disjoint_closedBall_addHaar_sdiff_ball_lt 1 hs hε fun x hx δ hδ ↦ ?_
   obtain ⟨i, hit, hab, hδi, hxi⟩ := hfine x hx δ hδ
   exact ⟨i, hit, by linarith, by linarith, by rwa [one_mul]⟩
 
