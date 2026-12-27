@@ -63,6 +63,8 @@ tensor product of two semilinear endomorphisms on pure tensors and on pure tenso
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
 * `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
   `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map_of_eq_mul`: the same for semilinear maps, if the functionals agree
+  up to a factor.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm`: contraction against a product of
@@ -346,6 +348,19 @@ theorem tensorComponent_map {M' : Type x} {N' : Type y}
   induction t using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul m n => simp
+
+/-- Contraction is natural for semilinear maps `f` and `g` along a ring homomorphism `σ`: if the
+functionals satisfy `psi (g n) = u * σ (phi n)`, then contracting `f m ⊗ g n` against `psi` is `u`
+times the image under `f` of the contraction of `m ⊗ n` against `phi`. -/
+theorem tensorComponent_map_of_eq_mul {A B V W V' W' : Type*} [CommSemiring A] [CommSemiring B]
+    {σ : A →+* B} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+    [AddCommMonoid V'] [Module B V'] [AddCommMonoid W'] [Module B W'] {phi : W →ₗ[A] A}
+    {psi : W' →ₗ[B] B} {g : W →ₛₗ[σ] W'} {u : B} (h : ∀ n, psi (g n) = u * σ (phi n))
+    (f : V →ₛₗ[σ] V') (t : V ⊗[A] W) :
+    tensorComponent psi (TensorProduct.map f g t) = u • f (tensorComponent phi t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m n => simp [h, mul_smul]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 /-- Taking a right tensor component commutes with a map on the left factor. -/
 @[simp]
