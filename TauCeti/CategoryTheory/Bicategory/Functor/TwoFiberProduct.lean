@@ -735,16 +735,12 @@ lemma whiskerLeft_lift_iso_hom :
     lift α β a b e ◁ (iso α β).hom =
       (α_ _ _ _).inv ≫ (liftCompFst α β a b e).hom ▷ α ≫ e.hom ≫
         (liftCompSnd α β a b e).inv ▷ β ≫ (α_ _ _ _).hom := by
-  ext X k
-  -- As in `liftCompFst`, the components of `liftCompFst` and `liftCompSnd` are identities between
-  -- `1`-morphisms that agree only definitionally. `simp only` with `whiskerLeft_as_app`,
-  -- `homCategory_comp_as_app`, `whiskerRight_as_app`, `associator_hom_as_app`, `Cat.Hom₂.comp_app`
-  -- and `iso_hom_as_app_toNatTrans_app` stops at `(isoMk _ _).hom.as.app X ▷ α.app X`, which
-  -- `isoMk_hom_as_app` does not rewrite. So `change` states the goal with the components
-  -- evaluated. The left side is the structure isomorphism `liftIso` of `lift a b e` at `k`. The
-  -- right side is `e` at `k` between the images of identities and the associators of `Cat`.
-  change (liftIso α β a b e X k).hom = 𝟙 _ ≫ (α.app X).toFunctor.map (𝟙 _) ≫
-    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _) ≫ 𝟙 _
+  refine (Pseudofunctor.StrongTrans.whiskerLeft_eq_iff _ _ _ _ _).mpr fun X k ↦ ?_
+  -- The components of `liftCompFst` and `liftCompSnd` are identities between `1`-morphisms that
+  -- agree only definitionally. The left side is the structure isomorphism `liftIso` of
+  -- `lift a b e` at `k`, and the right side is `e` at `k` between the images of identities.
+  change (liftIso α β a b e X k).hom = (α.app X).toFunctor.map (𝟙 _) ≫
+    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _)
   simp
 
 end lift

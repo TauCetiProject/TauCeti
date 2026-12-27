@@ -253,24 +253,13 @@ lemma whiskerLeft_lift_step_hom (j : Fin k) :
     lift r a e ◁ (isoChain.step.{u', v'} r j).hom =
       (α_ _ _ _).inv ≫ (liftCompProj r a e j.castSucc).hom ▷ r j ≫ (e j).hom ≫
         (liftCompProj r a e j.succ).inv ▷ r j ≫ (α_ _ _ _).hom := by
-  ext X x
-  -- As for `isoInserter.whiskerLeft_lift_iso_hom`, `change` states the right side with its
-  -- components evaluated: those of the associators are identities by definition.
-  change _ = 𝟙 _ ≫ ((r j).app X).toFunctor.map (((liftCompProj r a e j.castSucc).hom.as.app
-    X).toNatTrans.app x) ≫ ((e j).hom.as.app X).toNatTrans.app x ≫ ((r j).app X).toFunctor.map
-      (((liftCompProj r a e j.succ).inv.as.app X).toNatTrans.app x) ≫ 𝟙 _
-  rw [Pseudofunctor.StrongTrans.whiskerLeft_as_app, liftCompProj_hom_as_app,
-    liftCompProj_inv_as_app]
-  -- The component of a whiskered natural transformation at `x` is its component at the image of
-  -- `x`, and that of an identity is an identity, by definition.
-  change _ = 𝟙 _ ≫ ((r j).app X).toFunctor.map (𝟙 _) ≫ ((e j).hom.as.app X).toNatTrans.app x ≫
-    ((r j).app X).toFunctor.map (𝟙 _) ≫ 𝟙 _
-  change ((isoChain.step.{u', v'} r j).hom.as.app X).toNatTrans.app _ = _
-  rw [step_hom_as_app_toNatTrans_app]
-  simp only [Category.id_comp, CategoryTheory.Functor.map_id]
-  -- The remaining identities live over objects that agree with the target of `e j` by definition.
-  exact (stepIso_lift_app_obj_hom r a e X x j).trans
-    ((congrArg (_ ≫ ·) (Category.comp_id _)).trans (Category.comp_id _)).symm
+  refine (Pseudofunctor.StrongTrans.whiskerLeft_eq_iff _ _ _ _ _).mpr fun X x ↦ ?_
+  rw [step_hom_as_app_toNatTrans_app, liftCompProj_hom_as_app, liftCompProj_inv_as_app]
+  refine (stepIso_lift_app_obj_hom r a e X x j).trans ?_
+  -- As for `isoInserter.whiskerLeft_lift_iso_hom`.
+  change _ = ((r j).app X).toFunctor.map (𝟙 _) ≫ _ ≫ ((r j).app X).toFunctor.map (𝟙 _)
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end lift
 

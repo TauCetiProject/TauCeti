@@ -257,8 +257,8 @@ def pointBundleOfChainIso (C : ModificationChain n fun j ↦ pullback.snd T.hom 
   -- By `bundle_app_obj_ofChain`, which holds by definition.
   bundleIso C j
 
-/-- The isomorphism `pointBundleOfChainIso C j` is the component of the counit of `objEquiv n Y T` at
-the `j`-th bundle of `C`. -/
+/-- The isomorphism `pointBundleOfChainIso C j` is the component of the counit of `objEquiv n Y T`
+at the `j`-th bundle of `C`. -/
 lemma pointBundleOfChainIso_hom
     (C : ModificationChain n fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j) (j : Fin (k + 1)) :
     (pointBundleOfChainIso C j).hom =

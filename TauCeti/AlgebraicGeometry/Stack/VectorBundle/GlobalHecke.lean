@@ -112,6 +112,16 @@ def objEquiv (hy : ∀ i, t ≫ x i = y i) :
 
 variable {p n}
 
+/-- The equivalence `heckeStack.objEquiv` is composed of `modificationChainStack.objEquiv` and
+pullback of chains along the inverse of `pullbackFstBaseChangeIso f t`. This describes its unit and
+counit; the next two lemmas describe its functor and its inverse. -/
+lemma objEquiv_def (hy : ∀ i, t ≫ x i = y i) :
+    objEquiv p n t hy = (modificationChainStack.objEquiv n (Y := Over.mk (pullback.fst S.hom f))
+      (legsCompl p x) (Over.mk t.left)).trans
+        (ModificationChain.pullbackEquivOfIso (pullbackFstBaseChangeIso f t)
+          (fun j ↦ (preimage_legsCompl p t hy j).le)
+          fun j ↦ (inv_preimage_preimage_legsCompl p t hy j).ge).symm.core := (rfl)
+
 /-- The chain on `T ×_B X` corresponding to a point of the Hecke stack is the pullback along the
 inverse of `pullbackFstBaseChangeIso f t` of the corresponding chain on `T ×_S (S ×_B X)`. -/
 lemma objEquiv_functor (hy : ∀ i, t ≫ x i = y i) :

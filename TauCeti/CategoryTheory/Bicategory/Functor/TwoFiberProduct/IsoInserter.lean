@@ -211,14 +211,11 @@ private lemma map_forget_comp_isoOne_hom {k l : (isoInserter.{u', v'} α β).obj
 
 variable (α β X) in
 /-- A morphism of the iso-inserter is determined by the underlying morphism of `F`. -/
-instance faithful_forget_app : ((forget.{u', v'} α β).app X).toFunctor.Faithful where
-  map_injective {k l f g} h := by
-    -- `h`, and the second component of `f = g`, are stated through the projections, which send a
-    -- morphism to its two components by definition.
-    refine CategoricalPullback.hom_ext h ((cancel_epi (isoZero k).hom).mp ?_)
-    exact (map_forget_comp_isoZero_hom f).symm.trans
-      ((congrArg (fun m ↦ (α.app X).toFunctor.map m ≫ (isoZero l).hom) h).trans
-        (map_forget_comp_isoZero_hom g))
+instance faithful_forget_app : ((forget.{u', v'} α β).app X).toFunctor.Faithful :=
+  -- The image of a morphism under the diagonal has this morphism as components, by definition.
+  have : ((pi.lift.{v'} fun _ : ULift.{v'} (Fin 2) ↦ 𝟙 H).app X).toFunctor.Faithful :=
+    ⟨fun h ↦ congrFun h ⟨0⟩⟩
+  twoFiberProduct.faithful_fst_app _ _ X
 
 /-- A morphism between the underlying objects comes from a morphism of the iso-inserter if and only
 if it is compatible with the structure isomorphisms. -/
@@ -299,21 +296,13 @@ lemma whiskerLeft_lift_iso_hom :
     lift α β a e ◁ (isoInserter.iso α β).hom =
       (α_ _ _ _).inv ≫ (liftCompForget α β a e).hom ▷ α ≫ e.hom ≫
         (liftCompForget α β a e).inv ▷ β ≫ (α_ _ _ _).hom := by
-  ext X k
-  -- The components of `liftCompForget`, of the associators and of the unitors are identities
-  -- between `1`-morphisms that agree only by definition, so `change` states the goal with the
-  -- components evaluated, as for `twoFiberProduct.whiskerLeft_lift_iso_hom`.
-  change _ = 𝟙 _ ≫ (α.app X).toFunctor.map (𝟙 _) ≫
-    (e.hom.as.app X).toNatTrans.app k ≫ (β.app X).toFunctor.map (𝟙 _) ≫ 𝟙 _
-  rw [Pseudofunctor.StrongTrans.whiskerLeft_as_app]
-  -- The component of a whiskered natural transformation at `k` is its component at the image of
-  -- `k`, by definition.
-  change ((isoInserter.iso α β).hom.as.app X).toNatTrans.app _ = _
-  rw [iso_hom_as_app_toNatTrans_app]
-  simp only [Category.id_comp, CategoryTheory.Functor.map_id]
-  -- The remaining identities live over objects that agree with the target of `e` by definition.
-  exact (structureIso_lift_app_obj_hom α β a e X k).trans
-    ((congrArg (_ ≫ ·) (Category.comp_id _)).trans (Category.comp_id _)).symm
+  refine (Pseudofunctor.StrongTrans.whiskerLeft_eq_iff _ _ _ _ _).mpr fun X k ↦ ?_
+  rw [iso_hom_as_app_toNatTrans_app, liftCompForget_hom_as_app, liftCompForget_inv_as_app]
+  refine (structureIso_lift_app_obj_hom α β a e X k).trans ?_
+  -- The components of the identities are identities, by definition.
+  change _ = (α.app X).toFunctor.map (𝟙 _) ≫ _ ≫ (β.app X).toFunctor.map (𝟙 _)
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end lift
 

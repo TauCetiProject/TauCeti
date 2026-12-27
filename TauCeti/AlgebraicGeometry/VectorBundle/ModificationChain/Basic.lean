@@ -40,7 +40,8 @@ For lattices in a vector space, chains of modifications along ideals are the sub
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCongr`: compatibility with identities,
   composites and equality of morphisms;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackEquivOfIso`: pullback along an isomorphism of
-  schemes is an equivalence.
+  schemes is an equivalence, with unit and counit given by
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCompIsoId`.
 
 ## References
 
@@ -383,19 +384,59 @@ def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ 
   rfl
 
 /-- If `g` is a retraction of `f`, pulling back along `g` and then along `f` does nothing to a
-chain. -/
-private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+chain. On bundles this is `FiniteLocallyFreeSheaf.pullbackCompIsoId`. -/
+def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
     (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) :
     pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=
   pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
 
+@[simp] lemma pullbackCompIsoId_hom_app_app {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackCompIsoId (n := n) hfg h h').hom.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).hom.app (C.bundle j).obj := by
+  have h₂ := (pullbackCongr_hom_app_app hfg (fun j ↦ (h' j).trans (f.preimage_mono (h j)))
+    C j).trans (eqToHom_app (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hfg)
+      (C.bundle j).obj).symm
+  -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks, and the
+  -- components of the four factors are those of `FiniteLocallyFreeSheaf.pullbackCompIsoId_hom_app`
+  -- and an identity, by definition.
+  exact (congrArg (_ ≫ ·) ((congrArg (· ≫ _) h₂).trans
+    (congrArg (_ ≫ ·) (Category.comp_id _)))).trans
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId_hom_app hfg _).symm
+
+@[simp] lemma pullbackCompIsoId_inv_app_app {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackCompIsoId (n := n) hfg h h').inv.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).inv.app (C.bundle j).obj := by
+  -- Both sides are inverse to the morphism in `pullbackCompIsoId_hom_app_app`.
+  let e := pullbackCompIsoId (n := n) hfg h h'
+  let e' : (((pullback g h ⋙ pullback f h').obj C).bundle j).obj ≅ (C.bundle j).obj :=
+    { hom := (e.hom.app C).app j
+      inv := (e.inv.app C).app j
+      hom_inv_id := congrArg (fun q ↦ q.app j) (e.hom_inv_id_app C)
+      inv_hom_id := congrArg (fun q ↦ q.app j) (e.inv_hom_id_app C) }
+  exact congrArg Iso.inv (Iso.ext (α := e')
+    (β := (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).app (C.bundle j).obj)
+    (pullbackCompIsoId_hom_app_app hfg h h' C j))
+
 /-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
 along `U_j` and the chains on `Y` modified along `W_j`, if `W_j` is the preimage of `U_j`. This is
 stated as the two inclusions along which chains are pulled back. -/
+@[expose]
 def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
-    ModificationChain n U ≌ ModificationChain n W :=
-  .mk (pullback e.hom h) (pullback e.inv h')
-    (pullbackCompIsoId e.inv_hom_id h h').symm (pullbackCompIsoId e.hom_inv_id h' h)
+    ModificationChain n U ≌ ModificationChain n W where
+  functor := pullback e.hom h
+  inverse := pullback e.inv h'
+  unitIso := (pullbackCompIsoId e.inv_hom_id h h').symm
+  counitIso := pullbackCompIsoId e.hom_inv_id h' h
+  functor_unitIso_comp C := hom_ext fun j ↦ by
+    have h₁ := pullbackCompIsoId_inv_app_app e.inv_hom_id h h' C j
+    have h₂ := pullbackCompIsoId_hom_app_app e.hom_inv_id h' h ((pullback e.hom h).obj C) j
+    rw [comp_app, pullback_map_app, Iso.symm_hom, h₁, h₂]
+    -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
+    exact (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).functor_unitIso_comp (C.bundle j).obj
 
 @[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
     (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
@@ -404,6 +445,14 @@ def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j) (h'
 @[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
     (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
     (pullbackEquivOfIso (n := n) e h h').inverse = pullback e.inv h' := (rfl)
+
+@[simp] lemma pullbackEquivOfIso_unitIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').unitIso = (pullbackCompIsoId e.inv_hom_id h h').symm := rfl
+
+@[simp] lemma pullbackEquivOfIso_counitIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').counitIso = pullbackCompIsoId e.hom_inv_id h' h := rfl
 
 end Pullback
 

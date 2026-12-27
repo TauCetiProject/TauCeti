@@ -49,8 +49,10 @@ and computes the image of a morphism between pullbacks along an identity transpo
 the target pseudofunctor are groupoids, every modification between strong transformations into it
 is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
-Compatibility of whiskered modifications with a `2`-cell can be checked on components
-(`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`).
+Compatibility of whiskered modifications with a `2`-cell, and the restriction of a `2`-cell along a
+strong transformation, can be checked on components
+(`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`,
+`Pseudofunctor.StrongTrans.whiskerLeft_eq_iff`).
 
 Strong transformations into `Cat` whose component functors are equivalences are stable under
 composition (`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
@@ -438,6 +440,33 @@ lemma whiskerRight_comp_whiskerLeft_eq_iff
   · rw [← hl, w, hr]
   · ext X k
     exact (hl X k).trans ((h X k).trans (hr X k).symm)
+
+/-- Let `γ : p ≫ α ⟶ q ≫ β` be a modification, and let `c₁ : l ≫ p ≅ a` and `c₂ : l ≫ q ≅ b`. Then
+`γ` restricts along `l` to `e : a ≫ α ⟶ b ≫ β`, up to `c₁` and `c₂`, if and only if, for every
+object `k`, the component of `γ` at `l k` is that of `e` at `k`, up to the components of `c₁` and
+`c₂`. -/
+lemma whiskerLeft_eq_iff
+    {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G H K L : B ⥤ᵖ Cat.{v, w}} {α : F ⟶ H} {β : G ⟶ H}
+    {p : L ⟶ F} {q : L ⟶ G} (γ : p ≫ α ⟶ q ≫ β) (l : K ⟶ L) {a : K ⟶ F} {b : K ⟶ G}
+    (c₁ : l ≫ p ≅ a) (c₂ : l ≫ q ≅ b) (e : a ≫ α ⟶ b ≫ β) :
+    l ◁ γ = (α_ _ _ _).inv ≫ c₁.hom ▷ α ≫ e ≫ c₂.inv ▷ β ≫ (α_ _ _ _).hom ↔
+      ∀ (X : B) (k : K.obj X), (γ.as.app X).toNatTrans.app ((l.app X).toFunctor.obj k) =
+        (α.app X).toFunctor.map ((c₁.hom.as.app X).toNatTrans.app k) ≫
+          (e.as.app X).toNatTrans.app k ≫
+            (β.app X).toFunctor.map ((c₂.inv.as.app X).toNatTrans.app k) := by
+  -- As in `whiskerRight_comp_whiskerLeft_eq_iff`, the associators have identity components, and the
+  -- components of whiskerings are those of the whiskered modifications, by definition.
+  have hr (X : B) (k : K.obj X) :
+      (((α_ _ _ _).inv ≫ c₁.hom ▷ α ≫ e ≫ c₂.inv ▷ β ≫ (α_ _ _ _).hom).as.app X).toNatTrans.app k =
+        (α.app X).toFunctor.map ((c₁.hom.as.app X).toNatTrans.app k) ≫
+          (e.as.app X).toNatTrans.app k ≫
+            (β.app X).toFunctor.map ((c₂.inv.as.app X).toNatTrans.app k) :=
+    (Category.id_comp _).trans (congrArg (_ ≫ _ ≫ ·) (Category.comp_id _))
+  refine ⟨fun w X k ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hr, ← w]
+    rfl
+  · ext X k
+    exact (h X k).trans (hr X k).symm
 
 end Pseudofunctor.StrongTrans
 
