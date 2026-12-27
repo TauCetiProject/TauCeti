@@ -34,6 +34,8 @@ Jordan factors.
   surjective coordinate morphism detects semisimple points.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_semisimplePart`: the semisimple part of a point is a
   semisimple point.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_iff_semisimplePart_eq_self`: a point is semisimple exactly
+  when it equals its semisimple part.
 
 ## References
 
@@ -153,6 +155,12 @@ theorem isSemisimplePoint_iff_unipotentPart_eq_one (g : WithConv (H₁ →ₐ[k]
       exact hmul
     rw [hg_eq]
     exact hdecomp.1 M
+
+/-- A point is semisimple exactly when it equals its semisimple part. -/
+theorem isSemisimplePoint_iff_semisimplePart_eq_self (g : WithConv (H₁ →ₐ[k] K)) :
+    IsSemisimplePoint g ↔ Point.semisimplePart k H₁ K g = g :=
+  ⟨fun hg ↦ Point.semisimplePart_eq_self k H₁ K ((isSemisimplePoint_def g).mp hg),
+    fun hg ↦ hg ▸ isSemisimplePoint_semisimplePart g⟩
 
 /-- Precomposition with a surjective coordinate Hopf-algebra morphism detects semisimple points.
 

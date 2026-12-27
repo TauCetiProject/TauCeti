@@ -110,7 +110,8 @@ zero section corresponding to the point at infinity.
   point with homogeneous coordinates `(0, 1, 0)`.
 * `WeierstrassCurve.projModelZero_eq_projModelPoint`: the zero section is the point with
   homogeneous coordinates `(0, 1, 0)`, along the identity of `R`.
-* `WeierstrassCurve.projModelPointsEquiv_projModelZero`: the zero section corresponds to `0`.
+* `WeierstrassCurve.projModelPointsEquiv_projModelZero` and
+  `WeierstrassCurve.projModelPointsEquiv_symm_zero`: the zero section corresponds to `0`.
 * `WeierstrassCurve.projModelPointsEquiv_symm_some`: the affine point `(x, y)` corresponds to
   `Spec` of `chartRingEval` at `(x, y)`, followed by the inclusion of the chart `D₊(Z)`.
 * `WeierstrassCurve.projModelPointsEquiv_projModelPoint`: the section with homogeneous coordinates
@@ -887,6 +888,12 @@ theorem projModelPointsEquiv_projModelZero :
     Projective.Point.ext <| by
       rw [Projective.Point.equivUnimodularLift_symm_point, Projective.Point.zero_def]
   simp [projModelPointsEquiv, h, Projective.Point.toAffineLift_zero]
+
+/-- The point at infinity corresponds to the zero section `[0 : 1 : 0]`. -/
+@[simp]
+theorem projModelPointsEquiv_symm_zero : (W.projModelPointsEquiv.symm 0).val = W.projModelZero :=
+  congrArg Subtype.val
+    (W.projModelPointsEquiv.symm_apply_eq.mpr W.projModelPointsEquiv_projModelZero.symm)
 
 /-- The affine point `(x, y)` corresponds to the section through the chart `D₊(Z)` at which
 `X / Z = x` and `Y / Z = y`: `Spec` of the evaluation `chartRingEval` at `(x, y)` on

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 
 /-!
 # Changing the base ring of a conjugacy class of cocharacters
@@ -39,15 +40,12 @@ noncomputable def baseChange (C : CocharacterClass G) :
     ofHom (CommHopfAlgCat.ofHom (μ.hom.baseChangeCocharacter S))) (by
       intro μ ν h
       obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.mp h
-      have he := CommHopfAlgCat.baseChangeMap_smul (S := S) g (𝟙 G)
-      rw [CommHopfAlgCat.smul_hom_def, Category.comp_id,
-        ← CommHopfAlgCat.baseChangeFunctor_map (𝟙 G), CategoryTheory.Functor.map_id,
-        Category.comp_id] at he
       dsimp only
       rw [CommHopfAlgCat.smul_hom_def g ν, CommHopfAlgCat.hom_comp,
         BialgHom.baseChangeCocharacter_comp,
-        ← CommHopfAlgCat.hom_baseChangeMap, he, CommHopfAlgCat.ofHom_comp,
-        CommHopfAlgCat.ofHom_hom, ofHom_innerConjugation]) C
+        ← CommHopfAlgCat.hom_baseChangeMap, ← GaloisPoints.conjIso_ofRational,
+        GaloisPoints.conjIso_def, CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_hom,
+        ofHom_innerConjugation]) C
 
 /-- The scalar extension of the class of `μ` is represented by the scalar extension of `μ`. -/
 @[simp]

@@ -120,7 +120,7 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
   have hT := D.isMixedLaw_slice W μ hθ hθ₀
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   exact ⟨c, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇
-    (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
+    (D.slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The zero term of the vacuum.** Let `D` be adapted to `1` and some `t`, as a base-adapted
@@ -183,7 +183,7 @@ theorem IsMixedLaw.exists_eq_smul_slice (h_ne : θ ≠ 0)
     {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hT : D.IsMixedLaw W T) : ∃ c : ℂ, T = c • D.slice W μ θ θ₀ :=
   hT.exists_eq_smul W h₄ h₇ (D.isMixedLaw_slice W μ hθ hθ₀)
-    (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)
+    (D.slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)
 
 include hθ h₄ h₇ hθ₀ in
 /-- A family satisfying the mixed law agrees with the slices everywhere if and only if its

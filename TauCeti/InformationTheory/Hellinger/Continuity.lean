@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hellinger.Integral
-import TauCeti.MeasureTheory.Integral.Lebesgue.RpowNhdsLTOne
+import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.NhdsLTOne
 
 /-!
 # The Hellinger integral near order one
