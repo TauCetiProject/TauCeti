@@ -230,8 +230,8 @@ variable (K) in
 /-- **The splitting of `K₂` of a local field by the norm-residue map.** There is an isomorphism of
 `K₂(K)` with the direct sum of its maximal divisible subgroup and the group `μ(K)` of roots of unity
 which sends `x` in the maximal divisible subgroup to `(x, 0)` and whose second component is the full
-norm-residue map. It is not canonical: it depends on the choice of a complement of the maximal
-divisible subgroup. -/
+norm-residue map. The proof chooses a complement of the maximal divisible subgroup; uniqueness of
+the isomorphism, which would follow from that subgroup being torsion-free, is not proved here. -/
 theorem exists_addEquiv_maxDivisible_prod_rootsOfUnity :
     ∃ e : SymbolGroup K ≃+ AddCommGroup.maxDivisible (SymbolGroup K) ×
         Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K),
