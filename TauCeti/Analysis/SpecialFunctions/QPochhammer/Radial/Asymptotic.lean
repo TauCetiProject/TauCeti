@@ -167,7 +167,7 @@ private theorem sum_radial_eq (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (hx : 
   have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
   rw [sum_range_sum_range_two_bernoulli_mul_polylog]
   simp only [pow_succ_mul_inv_mul (hζ.ne_zero hn), add_mul, one_mul, sum_add_distrib,
-    ← log_one_sub_pow_of_isPrimitiveRoot hζ (sub_ne_zero.1 hx).symm]
+    ← hζ.log_one_sub_pow (sub_ne_zero.1 hx).symm]
   generalize ∑ r ∈ range n, (r : ℂ) * Complex.log (1 - ζ ^ r * x) = D
   generalize ∑ r ∈ range n, polylog 2 (ζ ^ r * x) = P
   field_simp

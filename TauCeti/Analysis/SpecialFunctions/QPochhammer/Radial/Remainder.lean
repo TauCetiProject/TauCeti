@@ -32,12 +32,12 @@ and this file expands the remainder `ψ_{w,ζ}(ν, ε)`. For the proof, collect 
 `ψ_{w,ζ}(ν, ε) ∼ -∑_{r ≥ 2} ε ^ (r - 1) / r! ∑_{1 ≤ a ≤ m}
 (Bᵣ(1 - (a + ν) / m) - [r = 2] ν ^ 2 / m ^ 2) Li_{2 - r}(ζ ^ a w)`.
 
-The truncation after `r = J` has an error `O(ε ^ J (1 + ‖ν‖) ^ (J + 1))`, uniformly in `w` and `ν`
-as long as the `m` paths `t ↦ exp (-t ε (a + ν) / m) ζ ^ a w`, `0 ≤ t ≤ 1`, `1 ≤ a ≤ m`, stay in a
-fixed compact subset of `ℂ ∖ [1, ∞)`. The uniformity in `ν` matters for a sum over `ν` that is
-concentrated on `ν = O(ε ^ (-1 / 2))`, such as a Nahm sum near a root of unity. There the quadratic
-term `ε ν ^ 2 w ^ m / (2 m (1 - w ^ m))` has order one and is part of the leading terms, and the
-remainder is small.
+For `J ≥ 1`, the truncation after `r = J` has an error `O(ε ^ J (1 + ‖ν‖) ^ (J + 1))`, uniformly in
+`w` and `ν` as long as the `m` paths `t ↦ exp (-t ε (a + ν) / m) ζ ^ a w`, `0 ≤ t ≤ 1`,
+`1 ≤ a ≤ m`, stay in a fixed compact subset of `ℂ ∖ [1, ∞)`. The uniformity in `ν` matters for a
+sum over `ν` that is concentrated on `ν = O(ε ^ (-1 / 2))`, such as a Nahm sum near a root of unity.
+There the quadratic term `ε ν ^ 2 w ^ m / (2 m (1 - w ^ m))` has order one and is part of the
+leading terms, and the remainder is small.
 
 ## Main definitions
 
@@ -104,7 +104,7 @@ theorem logQPochhammerInf_eq_add_pochhammerRadialPsi (m : ℕ) (ζ w ν : ℂ) (
   ring
 
 @[simp]
-theorem pochhammerRadialPsi_zero (m : ℕ) (ζ ν : ℂ) (ε : ℝ) :
+theorem pochhammerRadialPsi_zero_middle (m : ℕ) (ζ ν : ℂ) (ε : ℝ) :
     pochhammerRadialPsi m ζ 0 ν ε = 0 := by
   rcases eq_or_ne m 0 with rfl | hm <;> simp [pochhammerRadialPsi, *]
 
@@ -122,7 +122,7 @@ private theorem sum_range_polylog_zero_pow_succ (hζ : IsPrimitiveRoot ζ m) (hw
 private theorem sum_range_log_one_sub_pow_succ (hζ : IsPrimitiveRoot ζ m) (hw : w ^ m ≠ 1) :
     ∑ a ∈ range m, Complex.log (1 - ζ ^ (a + 1) * w) = Complex.log (1 - w ^ m) := by
   rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ Complex.log (1 - z * w),
-    log_one_sub_pow_of_isPrimitiveRoot hζ hw]
+    hζ.log_one_sub_pow hw]
 
 /-- The sum of the logarithms `Log (1 - z)` for the powers `ζ, …, ζ ^ m`, weighted by the
 exponents. -/
@@ -202,7 +202,8 @@ theorem eval_pochhammerRadialCoeff (m : ℕ) (ζ w : ℂ) (r : ℕ) (ν : ℂ) :
   split_ifs <;> simp [Polynomial.eval_comp, Polynomial.eval_map_algebraMap, h] <;> ring
 
 @[simp]
-theorem pochhammerRadialCoeff_zero (m : ℕ) (ζ : ℂ) (r : ℕ) : pochhammerRadialCoeff m ζ 0 r = 0 := by
+theorem pochhammerRadialCoeff_zero_third (m : ℕ) (ζ : ℂ) (r : ℕ) :
+    pochhammerRadialCoeff m ζ 0 r = 0 := by
   simp [pochhammerRadialCoeff]
 
 /-- **Cyclic root shift of the coefficients.** Replacing `w` by `ζ w` amounts to replacing `ν` by
