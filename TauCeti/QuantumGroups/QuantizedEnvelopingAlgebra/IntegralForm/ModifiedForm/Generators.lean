@@ -55,11 +55,14 @@ theorem generators_def : generators D R = Set.range (idem D R) ∪
     (Set.range (fun p : ι × ℕ × X => specializedDividedE D R p.1 p.2.1 • idem D R p.2.2) ∪
       Set.range fun p : ι × ℕ × X => specializedDividedF D R p.1 p.2.1 • idem D R p.2.2) := (rfl)
 
+@[simp]
 theorem idem_mem_generators (μ : X) : idem D R μ ∈ generators D R := Or.inl ⟨μ, rfl⟩
 
+@[simp]
 theorem specializedDividedE_smul_idem_mem_generators (i : ι) (n : ℕ) (μ : X) :
     specializedDividedE D R i n • idem D R μ ∈ generators D R := Or.inr (Or.inl ⟨(i, n, μ), rfl⟩)
 
+@[simp]
 theorem specializedDividedF_smul_idem_mem_generators (i : ι) (n : ℕ) (μ : X) :
     specializedDividedF D R i n • idem D R μ ∈ generators D R := Or.inr (Or.inr ⟨(i, n, μ), rfl⟩)
 
@@ -108,7 +111,8 @@ theorem adjoin_generators : NonUnitalAlgebra.adjoin R (generators D R) = ⊤ := 
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 /-- Two homomorphisms from the modified form are equal if they agree on the `1_μ`, the
-`Eᵢ^(n) 1_μ` and the `Fᵢ^(n) 1_μ`. -/
+`Eᵢ^(n) 1_μ` and the `Fᵢ^(n) 1_μ`. The priority puts this rule before `NonUnitalAlgHom.ext`. -/
+@[ext high]
 theorem nonUnitalAlgHom_ext {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
     {f g : ModifiedForm D R →ₙₐ[R] B}
     (h : ∀ μ, f (idem D R μ) = g (idem D R μ))

@@ -185,14 +185,12 @@ private theorem baseChangeLinearEquiv_tmul (s : S) (x : ModifiedForm D R) :
 private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] ModifiedForm D R) :
     baseChangeLinearEquiv D R S (x * y) =
       baseChangeLinearEquiv D R S x * baseChangeLinearEquiv D R S y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => rw [add_mul, map_add, map_add, hx, hx', add_mul]
-  | tmul s x =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => rw [mul_add, map_add, map_add, hy, hy', mul_add]
-    | tmul t y =>
-      rw [Algebra.TensorProduct.tmul_mul_tmul, baseChangeLinearEquiv_tmul,
-        baseChangeLinearEquiv_tmul, baseChangeLinearEquiv_tmul, map_mul, smul_mul_smul_comm]
+  refine (LinearMap.map_mul_iff (baseChangeLinearEquiv D R S).toLinearMap).2 ?_ x y
+  refine TensorProduct.AlgebraTensorModule.ext fun s x =>
+    TensorProduct.AlgebraTensorModule.ext fun t y => ?_
+  simp only [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
+    LinearMap.mul_apply', LinearEquiv.coe_toLinearMap, Algebra.TensorProduct.tmul_mul_tmul,
+    baseChangeLinearEquiv_tmul, map_mul, smul_mul_smul_comm]
 
 variable (D R S) in
 /-- **Base change of the modified form.** The isomorphism of `S`-algebras from
