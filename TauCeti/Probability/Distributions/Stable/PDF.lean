@@ -65,8 +65,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   `TauCeti.Probability.stablePDFReal_le`: nonnegativity, continuity and the uniform bound.
 * `TauCeti.Probability.stablePDFReal_zero_skew_self` and
   `TauCeti.Probability.iSup_stablePDFReal_zero_skew`: for skewness `0` the uniform bound is attained
-  at the location, so it is the largest value of the density. The Cauchy case is
-  `TauCeti.Probability.iSup_cauchyPDFReal`.
+  at the location, so it is the largest value of the density.
 * `TauCeti.Probability.stablePDFReal_affine`: the density of an affine image of a stable law.
 * `TauCeti.Probability.norm_stablePDFReal_le_integral`: the bound `(2π)⁻¹ ∫ ‖φ‖` (Bochner
   integral) for every parameter value.
@@ -372,11 +371,6 @@ theorem stablePDFReal_one_zero (s : ℝ≥0) (m : ℝ) :
     (fun x ↦ (cauchyPDF_pos m hs.ne' x).le) ?_
   rw [← stableMeasure_eq_withDensity_ofReal 1 0 hs, stableMeasure_one_zero,
     cauchyMeasure_of_scale_ne_zero m hs.ne', funext (cauchyPDF_def m s)]
-
-/-- The largest value of the Cauchy density with scale `γ` is `1 / (π γ)`. At scale zero both sides
-are `0`. -/
-theorem iSup_cauchyPDFReal (x₀ : ℝ) (γ : ℝ≥0) : ⨆ x, cauchyPDFReal x₀ γ x = (π * γ)⁻¹ := by
-  simpa using iSup_stablePDFReal_zero_skew (α := 1) (by norm_num) γ x₀
 
 /-- At `α = 2` the `ℝ≥0∞`-valued stable density is the normal density with mean `m` and variance
 `2 s²`. -/

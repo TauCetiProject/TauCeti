@@ -9,6 +9,7 @@ public import TauCeti.Probability.LocalLimit.Stable.LargestProbability
 import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Probability.CentralLimitTheorem.SlowVariation
 import TauCeti.Probability.Distributions.Cauchy.CharFun
+import TauCeti.Probability.Distributions.Cauchy.PDF
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Classification
