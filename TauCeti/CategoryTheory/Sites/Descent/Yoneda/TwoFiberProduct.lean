@@ -47,6 +47,8 @@ lemma faithful_app_iff_forall_isThin_fiber (X : C) [IsGroupoid (F.obj (.mk (op X
     refine ⟨fun {x y} f g hfg ↦ ?_⟩
     let β := yonedaPullbackObj.{w} H X (A.obj x)
     let t := (ofPresheaf.objEquiv.{w} (P := yoneda.obj X) (op X)).symm (𝟙 X)
+    -- The fibre is the categorical pullback `Fiber β α (op X)` by definition.
+    -- Stating thinness on this pullback lets instance search infer faithfulness of `π₁`.
     have : Quiver.IsThin (Fiber β α (op X)) := h X β
     exact map_injective_of_faithful_π₁ (F := (β.app (.mk (op X))).toFunctor) (G := A)
       ⟨t, ⟨(yonedaCounitIso H X).app (A.obj x)⟩⟩ hfg

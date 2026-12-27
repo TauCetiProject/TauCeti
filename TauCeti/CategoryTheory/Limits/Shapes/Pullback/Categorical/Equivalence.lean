@@ -24,7 +24,8 @@ Conversely, when `B` is a groupoid, full faithfulness of `π₁ F G` passes back
 objects `c` with `G c` in the essential image of `F`: for `F a ≅ G c`, morphisms out of `c` are
 compared through the objects `(a, c', F a ≅ G c ≅ G c')` of `F ⊡ G`. Applied to all base changes
 of a morphism of stacks along objects of its target, this checks full faithfulness of a morphism
-of stacks on its base changes.
+of stacks on its base changes. For faithfulness alone, the comparison works over any category
+`B` whenever the common image of the two arrows is invertible.
 
 The explicit form `CategoricalPullback.sndEquiv` transports extra structure along an
 equivalence: when `e : A ≌ B` identifies objects of `A` with objects of `B`, the category of
@@ -50,10 +51,12 @@ objects of `A` whose image in `B` is equipped with a lift along `G` is equivalen
   projection consists of the objects which `F` sends into the essential image of `G`;
 * `CategoryTheory.Limits.CategoricalPullback.essImage_π₂_iff`: the essential image of the second
   projection consists of the objects which `G` sends into the essential image of `F`;
-* `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`,
-  `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a
-  faithful or full first projection makes `G` faithful or full on morphisms out of objects whose
-  image lies in the essential image of `F`.
+* `CategoryTheory.Limits.CategoricalPullback.map_injective_of_faithful_π₁`: if `π₁ F G` is faithful
+  and `G c` lies in the essential image of `F`, parallel arrows out of `c` with the same invertible
+  image under `G` agree.
+* `CategoryTheory.Limits.CategoricalPullback.map_surjective_of_full_π₁`: over a groupoid, a full
+  first projection makes `G` full on morphisms out of objects whose image lies in the essential
+  image of `F`.
 
 ## References
 
