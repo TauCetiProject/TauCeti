@@ -327,7 +327,11 @@ section Ring
 
 variable [Ring K] [AddCommGroup W] [Module K W]
 
-/-- The shifted principal map and its Schur block have the same index. -/
+/-- The shifted principal map and its Schur block have the same index.
+
+Unlike the surrounding kernel, cokernel, bijectivity, realization and determinant API, this
+statement needs an additive group on `W` because `LinearMap.index` is defined for maps between
+additive groups. -/
 theorem index_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     (shiftedPrincipal D m).index = (removedToAdded D m).index := by
   rw [shiftedPrincipal, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv, index_fstProdCoprod]
