@@ -91,7 +91,8 @@ theorem enlargement_eq_union_image (hpos : 0 ≤ δ) (hδ : δ < min b 1) :
   · rintro (hy | ⟨p, ⟨-, hp, hn⟩, rfl⟩)
     · exact le_trans (neg_nonpos.mpr hpos) ((hρ.nonneg_iff h hf hi hν).2 hy)
     · have hpb : |p.2| < b := by rw [abs_of_neg hn]; linarith [hd.1]
-      exact hp.trans_eq (hρ.apply_riemannianExpAlong h hb hW hpb).symm
+      have hpc : p ∈ c.source := h.mem_source_iff.mpr (hpb.trans_le (hb p.1))
+      exact hp.trans_eq (hρ.apply_riemannianExpAlong h hpc (hW ⟨p, hpb, rfl⟩)).symm
 
 /-- The level `ρ = -δ` is the parallel hypersurface at outward distance parameter `δ`. -/
 theorem preimage_singleton_neg_eq_image (hpos : 0 < δ) (hδ : δ < min b 1) :
@@ -105,9 +106,13 @@ theorem preimage_singleton_neg_eq_image (hpos : 0 < δ) (hδ : δ < min b 1) :
     obtain ⟨p, ⟨-, hp, hn⟩, rfl⟩ :=
       hρ.exists_height_of_mem_enlargement h hf hi hν hd.2 ha hy.ge
     have hpb : |p.2| < b := by rw [abs_of_neg hn]; linarith [hd.1]
-    exact ⟨p, ⟨mem_univ _, (hρ.apply_riemannianExpAlong h hb hW hpb).symm.trans hy⟩, rfl⟩
+    have hpc : p ∈ c.source := h.mem_source_iff.mpr (hpb.trans_le (hb p.1))
+    have he := hρ.apply_riemannianExpAlong h hpc (hW ⟨p, hpb, rfl⟩)
+    exact ⟨p, ⟨mem_univ _, he.symm.trans hy⟩, rfl⟩
   · rintro ⟨⟨x, r⟩, ⟨-, rfl⟩, rfl⟩
-    exact hρ.apply_riemannianExpAlong h hb hW (by simpa [abs_of_pos hpos] using hd.1)
+    have ht : |-δ| < b := by simpa [abs_of_pos hpos] using hd.1
+    have hp : (x, -δ) ∈ c.source := h.mem_source_iff.mpr (ht.trans_le (hb x))
+    exact hρ.apply_riemannianExpAlong h hp (hW ⟨(x, -δ), ht, rfl⟩)
 
 /-- The level at height `-δ` is regular throughout the allowed range of positive widths,
 independently of convexity or compactness. -/

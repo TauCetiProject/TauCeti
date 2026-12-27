@@ -115,14 +115,12 @@ namespace IsNormalizedDefiningFunction
 variable {W₁ : Set N} {ρ : N → ℝ}
 
 omit [J.Boundaryless] [T2Space N] in
-/-- On each normal segment inside the inner tube the defining function reads off the height. -/
-theorem apply_riemannianExpAlong {b : ℝ} {W : Set N}
+/-- The defining function reads off the height of any tube point whose image lies in `W`. -/
+theorem apply_riemannianExpAlong {W : Set N}
     (hρ : IsNormalizedDefiningFunction f a c W ρ) (h : IsNormalTube i ν ε c)
-    (hb : ∀ x, b ≤ ε x) (hW : riemannianExpAlong J i ν '' {p | |p.2| < b} ⊆ W)
-    {p : M × ℝ} (hp : |p.2| < b) :
+    {p : M × ℝ} (hp : p ∈ c.source) (hW : riemannianExpAlong J i ν p ∈ W) :
     ρ (riemannianExpAlong J i ν p) = p.2 :=
-  (hρ.eqOn (hW ⟨p, hp, rfl⟩)).trans
-    (h.coordinate_riemannianExpAlong (h.mem_source_iff.2 (hp.trans_le (hb p.1))))
+  (hρ.eqOn hW).trans (h.coordinate_riemannianExpAlong hp)
 
 /-- A normalized defining function is negative outside the domain. -/
 theorem neg_of_lt (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNormalTube i ν ε c)
