@@ -17,7 +17,7 @@ On a nonzero atomless measure space, a martingale on a σ-finite cover with term
 `1 ≤ p < ∞`, is approximated at the times `0, …, n` by a finite binary (Paley–Walsh) martingale
 (`TauCeti.BinaryModel`) on a set of positive finite measure, extended by zero
 (`TauCeti.MartingaleOnCover.exists_binaryModel_strictMono_eLpNorm_sub_lt`). The approximating
-martingale is longer than the given one: `f k` is approximated by the generation `t k`, where
+martingale may be longer than the given one: `f k` is approximated by the generation `t k`, where
 `t 0 < t 1 < ⋯ < t n` and `t n` is the last generation. The errors are measured in `Lᵖ` of the
 original measure, and a zero initial value is preserved. An inequality between the values of a
 martingale at finitely many times that is stable under such approximation therefore only needs to
