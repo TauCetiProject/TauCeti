@@ -78,14 +78,6 @@ theorem isMomentFunctional_iff : IsMomentFunctional K L ↔
 
 namespace IsMomentFunctional
 
-/-- A moment functional admits a finite representing measure. -/
-theorem exists_isFiniteMeasure (h : IsMomentFunctional K L) :
-    ∃ μ : Measure (ι → ℝ), IsFiniteMeasure μ ∧ μ Kᶜ = 0 ∧
-      ∀ p : MvPolynomial ι ℝ, Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
-  obtain ⟨μ, hμ, hL⟩ := h
-  exact ⟨μ, (integrable_const_iff_isFiniteMeasure (one_ne_zero : (1 : ℝ) ≠ 0)).mp
-    (by simpa using (hL 1).1), hμ, hL⟩
-
 /-- A `K`-moment functional is a `K'`-moment functional for every larger set `K'`. -/
 theorem mono (h : IsMomentFunctional K L) (hK : K ⊆ K') : IsMomentFunctional K' L :=
   let ⟨μ, hμK, hμ⟩ := h
@@ -102,18 +94,13 @@ theorem nonneg (h : IsMomentFunctional K L) {p : MvPolynomial ι ℝ}
 
 end IsMomentFunctional
 
-/-- The zero measure represents the zero functional on every set. -/
-@[simp]
-theorem isMomentFunctional_zero (K : Set (ι → ℝ)) : IsMomentFunctional K 0 :=
-  ⟨0, by simp, by simp⟩
-
 /-- The only `∅`-moment functional is `0`. -/
 @[simp]
 theorem isMomentFunctional_empty_iff : IsMomentFunctional ∅ L ↔ L = 0 := by
   refine ⟨fun h ↦ LinearMap.ext fun p ↦ le_antisymm ?_ (h.nonneg (by simp)), ?_⟩
   · simpa using h.nonneg (p := -p) (by simp)
   · rintro rfl
-    exact isMomentFunctional_zero _
+    exact ⟨0, by simp, fun p ↦ by simp⟩
 
 /-- For countably many variables, evaluation at a point `a` is a `K`-moment functional exactly when
 `a ∈ K`. In particular, in one variable, evaluation at `2` is not a `[-1, 1]`-moment functional. -/
