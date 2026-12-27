@@ -506,9 +506,9 @@ theorem summable_descFactorial_norm_of_lt_radius {c : ℕ → ℂ} (d : ℕ)
       ‖c (k + d)‖ * (ρ : ℝ) ^ k) := by
   have hnorm : ‖(ρ : ℂ)‖₊ = ρ := by
     ext
-    simp only [coe_nnnorm, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg]
+    simp only [coe_nnNorm, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ρ.coe_nonneg]
   have hρ' : ‖(ρ : ℂ)‖ₑ < (ofScalars ℂ c).radius := by
-    simpa only [enorm_eq_nnnorm, hnorm] using hρ
+    simpa only [eNorm_eq_nnNorm, hnorm] using hρ
   have h := (hasSum_iteratedDeriv_tsum_mul_pow c hρ' d).summable.norm
   have htail := (summable_nat_add_iff d).2 h
   simpa only [norm_mul, Complex.norm_natCast, norm_pow, Complex.norm_real,
