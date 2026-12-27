@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SupportFunction
-import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.Extreme
 
 /-!

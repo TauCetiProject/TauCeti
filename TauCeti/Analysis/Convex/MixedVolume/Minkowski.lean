@@ -90,6 +90,11 @@ private theorem hessMatrix_sum {ι : Type*} {s : Finset ι} {φ : ι → Euclide
   simp [hessMatrix, hessianOperator_sum fun i hi => (hφ i hi).contDiffAt,
     ContinuousLinearMap.toLinearMap_sum]
 
+/-- A convex set in `ℝⁿ` stays convex when read in Euclidean space. -/
+private theorem convex_image_toLp {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) :
+    Convex ℝ (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) :=
+  hP.is_linear_image ⟨WithLp.toLp_add 2, WithLp.toLp_smul 2⟩
+
 /-- `φ` is a potential of `P`: a convex `C²` function at bounded distance from the support function
 of the nonempty bounded convex set `P`, read in Euclidean space. -/
 private structure IsPotential (φ : EuclideanSpace ℝ (Fin n) → ℝ) (P : Set (Fin n → ℝ)) :
@@ -131,8 +136,8 @@ private theorem add (hφ : IsPotential φ P) (hψ : IsPotential ψ Q) :
     obtain ⟨D, hD⟩ := hψ.exists_bound
     refine ⟨C + D, fun x => ?_⟩
     have himage : (WithLp.toLp 2 '' (P + Q) : Set (EuclideanSpace ℝ (Fin n))) =
-        WithLp.toLp 2 '' P + WithLp.toLp 2 '' Q :=
-      image_add (EuclideanSpace.equiv (Fin n) ℝ).symm
+        WithLp.toLp 2 '' P + WithLp.toLp 2 '' Q := by
+      rw [← PiLp.coe_symm_continuousLinearEquiv 2 ℝ, image_add]
     rw [himage, realSupportFunction_add_of_bddAbove (hφ.nonempty.image _) (hψ.nonempty.image _) x
       (((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded).image_inner x).bddAbove
       (((PiLp.lipschitzWith_toLp 2 _).isBounded_image hψ.isBounded).image_inner x).bddAbove,
@@ -150,8 +155,8 @@ private theorem smul (hφ : IsPotential φ P) {c : ℝ} (hc : 0 ≤ c) :
     obtain ⟨C, hC⟩ := hφ.exists_bound
     refine ⟨c * C, fun x => ?_⟩
     have himage : (WithLp.toLp 2 '' (c • P) : Set (EuclideanSpace ℝ (Fin n))) =
-        c • WithLp.toLp 2 '' P :=
-      image_smul_set (EuclideanSpace.equiv (Fin n) ℝ).symm c P
+        c • WithLp.toLp 2 '' P := by
+      rw [← PiLp.coe_symm_continuousLinearEquiv 2 ℝ, image_smul_set]
     rw [himage, realSupportFunction_smul _ x hc, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul,
       abs_of_nonneg hc]
     exact mul_le_mul_of_nonneg_left (hC x) hc
@@ -162,21 +167,21 @@ private theorem sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ
   rw [← Finset.sum_attach s φ, ← Finset.sum_attach s P]
   exact Finset.sum_hom_rel (r := IsPotential) zero fun i _ _ ih => (h i i.property).add ih
 
-private theorem posSemidef (hφ : IsPotential φ P) (x : EuclideanSpace ℝ (Fin n)) :
-    (hessMatrix φ x).PosSemidef :=
-  (LinearMap.posSemidef_toMatrix_iff _).2
-    (hφ.convexOn.isPositive_hessianOperator Filter.univ_mem hφ.contDiff.contDiffAt)
-
 private theorem differentiable_gradient (hφ : IsPotential φ P) : Differentiable ℝ (∇ φ) :=
   fun _ => hφ.contDiff.contDiffAt.hasFDerivAt_gradient.differentiableAt
+
+private theorem posSemidef (hφ : IsPotential φ P) (x : EuclideanSpace ℝ (Fin n)) :
+    (hessMatrix φ x).PosSemidef :=
+  (LinearMap.posSemidef_toMatrix_iff _).2 (hφ.convexOn.isPositive_hessianOperator Filter.univ_mem
+    (.of_forall (hφ.contDiff.differentiable two_ne_zero)) (hφ.differentiable_gradient x))
 
 private theorem integrable_det (hφ : IsPotential φ P) :
     Integrable fun x => (hessMatrix φ x).det := by
   obtain ⟨C, hC⟩ := hφ.exists_bound
   simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
     Measure.integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le volume
-      (hφ.convex.linear_image (EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap)
-      (hφ.nonempty.image _) ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
+      (convex_image_toLp hφ.convex) (hφ.nonempty.image _)
+      ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
       (hφ.contDiff.differentiable two_ne_zero) hφ.differentiable_gradient hC
 
 private theorem integral_det (hφ : IsPotential φ P) :
@@ -184,15 +189,12 @@ private theorem integral_det (hφ : IsPotential φ P) :
   obtain ⟨C, hC⟩ := hφ.exists_bound
   simp only [hessMatrix, LinearMap.det_toMatrix]
   rw [Measure.integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le volume
-    (hφ.convex.linear_image (EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap)
-    (hφ.nonempty.image _) ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
+    (convex_image_toLp hφ.convex) (hφ.nonempty.image _)
+    ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
     (hφ.contDiff.differentiable two_ne_zero) hφ.differentiable_gradient hC]
-  have himage : (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) =
-      (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm ⁻¹' P :=
-    (MeasurableEquiv.toLp 2 (Fin n → ℝ)).image_eq_preimage_symm P
-  exact congrArg ENNReal.toReal ((congrArg volume himage).trans
-    ((PiLp.volume_preserving_ofLp (Fin n)).measure_preimage_equiv
-      (f := (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm) P))
+  rw [measureReal_def, measureReal_def, ← MeasurableEquiv.coe_toLp,
+    MeasurableEquiv.image_eq_preimage_symm,
+    (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n)).measure_preimage_equiv]
 
 end IsPotential
 

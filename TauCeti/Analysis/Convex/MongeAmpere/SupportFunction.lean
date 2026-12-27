@@ -107,8 +107,7 @@ theorem integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le (hK : C
     (hu : ∀ x, |u x - realSupportFunction K x| ≤ C) :
     Integrable (fun x => (hessianOperator u x).det) μ := by
   have hpos (x : E) : (hessianOperator u x : E →ₗ[ℝ] E).IsPositive :=
-    hconv.isPositive_of_hasFDerivAt_gradient univ_mem (Eventually.of_forall hd)
-      (fderiv_gradient u x ▸ (hd₂ x).hasFDerivAt)
+    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd) (hd₂ x)
   have hmeas : Measurable fun x => (hessianOperator u x).det := by
     simp only [← fderiv_gradient]
     exact ContinuousLinearMap.continuous_det.measurable.comp (measurable_fderiv ℝ (∇ u))
@@ -126,8 +125,7 @@ theorem integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le (hK : 
     (hu : ∀ x, |u x - realSupportFunction K x| ≤ C) :
     ∫ x, (hessianOperator u x).det ∂μ = μ.real K := by
   have hpos (x : E) : (hessianOperator u x : E →ₗ[ℝ] E).IsPositive :=
-    hconv.isPositive_of_hasFDerivAt_gradient univ_mem (Eventually.of_forall hd)
-      (fderiv_gradient u x ▸ (hd₂ x).hasFDerivAt)
+    hconv.isPositive_hessianOperator univ_mem (Eventually.of_forall hd) (hd₂ x)
   rw [integral_eq_lintegral_of_nonneg_ae
     (Eventually.of_forall fun x => (hpos x).det_nonneg)
     (integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le μ hK hne hb hconv hd hd₂
