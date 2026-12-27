@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Schwarz.Basic
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 import TauCeti.Analysis.InnerProductSpace.ConditionNumber
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
@@ -21,9 +22,11 @@ and the local gradient spaces, restricted to the gradient space of the fine mesh
 constructs this operator (`TauCeti.SimplicialMesh.lagrangeTwoLevelSchwarz`) and bounds its condition
 number, which governs the convergence of the preconditioned conjugate gradient method.
 
-Let the fine mesh refine a coarse mesh of size `H` of the same domain, both with `h_K ≤ σ ρ_K`, let
-every fine cell belong to at most `N` subdomains, and let the subdomains carry a partition of unity
-with Lipschitz constant `L`. Then
+Let the fine mesh refine a coarse mesh of size `H` of the same open domain, both with
+`h_K ≤ σ ρ_K`, and let the coarse mesh have connected stars. Let the Lagrange degrees of the coarse
+and the fine space be positive. Let every fine cell belong to at most `N` of the finitely many
+subdomains, and let the subdomains carry a nodal partition of unity with Lipschitz constant `L`.
+Then
 
 * every fine function `u` splits as `u₀ + ∑_j u_j`, with `u₀` in the coarse space and `u_j` in the
   local spaces, so that `‖∇u₀‖² + ∑_j ‖∇u_j‖² ≤ C (N + 1) (1 + L H)² ‖∇u‖²`
@@ -74,9 +77,8 @@ def lagrangeTwoLevelSchwarz (k : ℕ) (U : Submodule ℝ (Lp (EuclideanSpace ℝ
     (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))))
     [U.HasOrthogonalProjection] (S : ι → Set (Fin M.numCells)) :
     M.lagrangeGradientSpace k M.domainOpens →L[ℝ] M.lagrangeGradientSpace k M.domainOpens :=
-  (M.lagrangeGradientSpace k M.domainOpens).orthogonalProjectionOnto ∘L
-    (U.starProjection + M.lagrangeAdditiveSchwarz k S) ∘L
-      (M.lagrangeGradientSpace k M.domainOpens).subtypeL
+  (U.starProjection + M.lagrangeAdditiveSchwarz k S).compression
+    (M.lagrangeGradientSpace k M.domainOpens).subtypeL
 
 variable (U : Submodule ℝ (Lp (EuclideanSpace ℝ (Fin d)) 2
     (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))))
@@ -86,9 +88,8 @@ variable (U : Submodule ℝ (Lp (EuclideanSpace ℝ (Fin d)) 2
 Schwarz operator to the gradient space of the mesh. -/
 theorem lagrangeTwoLevelSchwarz_def :
     M.lagrangeTwoLevelSchwarz k U S =
-      (M.lagrangeGradientSpace k M.domainOpens).orthogonalProjectionOnto ∘L
-        (U.starProjection + M.lagrangeAdditiveSchwarz k S) ∘L
-          (M.lagrangeGradientSpace k M.domainOpens).subtypeL := (rfl)
+      (U.starProjection + M.lagrangeAdditiveSchwarz k S).compression
+        (M.lagrangeGradientSpace k M.domainOpens).subtypeL := (rfl)
 
 variable {U} in
 /-- For a coarse space inside the gradient space of the mesh, the two-level operator adds the
@@ -98,25 +99,25 @@ theorem coe_lagrangeTwoLevelSchwarz_apply (hU : U ≤ M.lagrangeGradientSpace k 
     (M.lagrangeTwoLevelSchwarz k U S g : Lp (EuclideanSpace ℝ (Fin d)) 2
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) =
       U.starProjection g + ∑ j, (M.localLagrangeGradientSpace k (S j)).starProjection g := by
-  rw [← lagrangeAdditiveSchwarz_apply]
-  exact Submodule.starProjection_eq_self_iff.2
-    (add_mem (hU (U.starProjection_apply_mem g)) (M.lagrangeAdditiveSchwarz_apply_mem S g))
+  rw [← lagrangeAdditiveSchwarz_apply, ← add_apply, lagrangeTwoLevelSchwarz_def]
+  refine ContinuousLinearMap.coe_compression_subtypeL_apply _ _ _ ?_
+  rw [add_apply]
+  exact add_mem (hU (U.starProjection_apply_mem g)) (M.lagrangeAdditiveSchwarz_apply_mem S g)
 
 /-- The bilinear form of the two-level operator is that of the sum of the coarse projection and the
 additive Schwarz operator. -/
 theorem inner_lagrangeTwoLevelSchwarz_apply (g h : M.lagrangeGradientSpace k M.domainOpens) :
     ⟪M.lagrangeTwoLevelSchwarz k U S g, h⟫_ℝ =
-      ⟪(U.starProjection + M.lagrangeAdditiveSchwarz k S) g, h⟫_ℝ :=
-  Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right h _
+      ⟪(U.starProjection + M.lagrangeAdditiveSchwarz k S) g, h⟫_ℝ := by
+  rw [lagrangeTwoLevelSchwarz_def, ContinuousLinearMap.compression_apply_inner,
+    Submodule.subtypeL_apply, Submodule.subtypeL_apply]
 
 /-- The two-level operator is positive, and therefore self-adjoint. -/
 theorem isPositive_lagrangeTwoLevelSchwarz : (M.lagrangeTwoLevelSchwarz k U S).IsPositive := by
   have hU : U.starProjection.IsPositive :=
     (Submodule.isSymmetricProjection_starProjection U).isPositive
-  have h := ContinuousLinearMap.IsPositive.adjoint_conj
-    (hU.add (M.isPositive_lagrangeAdditiveSchwarz (k := k) S))
-    (M.lagrangeGradientSpace k M.domainOpens).subtypeL
-  rwa [Submodule.adjoint_subtypeL] at h
+  rw [lagrangeTwoLevelSchwarz_def, ContinuousLinearMap.compression_def]
+  exact (hU.add (M.isPositive_lagrangeAdditiveSchwarz S)).adjoint_conj _
 
 /-- For the gradient `g` of a finite element function, the two-level operator gives the gradient of
 the sum of the exact coarse and local variational corrections. Here the coarse space is the
@@ -146,7 +147,8 @@ subdomains. -/
 theorem norm_lagrangeTwoLevelSchwarz_le {N : ℕ} (hN : ∀ i, {j | i ∈ S j}.ncard ≤ N) :
     ‖M.lagrangeTwoLevelSchwarz k U S‖ ≤ (N : ℝ) + 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun g ↦ ?_
-  rw [lagrangeTwoLevelSchwarz_def]
+  rw [lagrangeTwoLevelSchwarz_def, ContinuousLinearMap.compression_apply,
+    Submodule.adjoint_subtypeL, Submodule.subtypeL_apply]
   exact ((M.lagrangeGradientSpace k M.domainOpens).norm_orthogonalProjectionOnto_apply_le
     ((U.starProjection + M.lagrangeAdditiveSchwarz k S) g)).trans
     ((U.starProjection + M.lagrangeAdditiveSchwarz k S).le_of_opNorm_le
@@ -306,11 +308,14 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le [NeZero d] {l : ℕ} (
   rw [div_inv_eq_mul, hKdef]
   ring
 
-/-- **The two-level bound** (Brenner–Scott, Theorem 7.4.28). Suppose that the fine mesh `M` refines
-the coarse mesh `M₀` of size `H`, that every fine cell belongs to at most `N` subdomains, and that
-the subdomains overlap by a width `δ`, in the sense that they carry a nodal partition of unity with
-Lipschitz constant `c/δ`. Then the two-level additive Schwarz operator is invertible with condition
-number at most `C (N + 1)² (1 + H/δ)²`. The constant `C` depends only on the dimension, the degrees,
+/-- **The two-level bound** (Brenner–Scott, Theorem 7.4.28). For positive degrees `l`, `k`, every
+real `σ` and every `c ≥ 0` there is `C > 0` with the following property. Let the mesh `M` refine the
+mesh `M₀` of the same open domain, with `h_K ≤ σ ρ_K` for every cell of either and with `M₀` having
+connected stars and mesh size `H`. Let every cell of `M` belong to at most `N` of the finitely many
+subdomains `S j`, which overlap by a width `δ`, in the sense that they carry a nodal partition of
+unity with Lipschitz constant `c/δ`. Then the two-level additive Schwarz operator, with the coarse
+space of degree `l` on `M₀` and the local spaces of degree `k` on `M`, is invertible with condition
+number at most `C (N + 1)² (1 + H/δ)²`. The constant `C` depends only on the dimension, `l`, `k`,
 `σ` and `c`. -/
 theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_div [NeZero d] {l : ℕ} (hl : 0 < l)
     (hk : 0 < k) (σ : ℝ) (c : ℝ≥0) :
