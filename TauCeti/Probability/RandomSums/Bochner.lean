@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
@@ -88,8 +89,8 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, AEStronglyMeasurable (a i)
       eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm Finset.univ (fun i _ ↦ ha i) hsq hs f
     _ ≤ C * eLpNorm (fun t ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f i t) p P) s μ :=
       eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s
-        (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-          (ha i).comp_snd.smul (Lp.aestronglyMeasurable (f i)).comp_fst).eLpNorm_prod_right
+        (aestronglyMeasurable_finsetSum_snd_smul_fst Finset.univ (fun i _ ↦ ha i)
+          fun i _ ↦ Lp.aestronglyMeasurable (f i)).eLpNorm_prod_right
         (.of_forall fun t ↦ by simpa only [eNorm_eq_self] using h (fun i ↦ f i t))
     _ ≤ _ := mul_le_mul_right (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp
       Finset.univ (fun i _ ↦ ha i) hps hs f) C

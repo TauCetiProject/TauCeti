@@ -71,13 +71,6 @@ private theorem exists_sigmaFinite_restrict_mixedNorms_eq
       Finset.sum_eq_zero fun i hi ↦ by rw [hx hxB ⟨i, hi⟩, smul_zero]
     simp only [h0, eLpNorm_fun_zero]
 
-omit [Fact (1 ≤ s)] in
-private theorem aestronglyMeasurable_finsetSum_smul_Lp {ν : Measure T}
-    (t : Finset ι) (ha : ∀ i ∈ t, AEStronglyMeasurable (a i) P) (f : ι → Lp E s μ) :
-    AEStronglyMeasurable (fun z : T × Ω ↦ ∑ i ∈ t, a i z.2 • f i z.1) (ν.prod P) :=
-  Finset.aestronglyMeasurable_fun_sum _ fun i hi ↦
-    (ha i hi).comp_snd.smul (Lp.stronglyMeasurable (f i)).aestronglyMeasurable.comp_fst
-
 /-- **Minkowski's inequality for random sums in a Bochner space**, for `p ≤ s < ∞`: the `Lˢ(μ)`
 norm of the pointwise `Lᵖ(P)` norms of a finite coefficient sum is at most its `Lᵖ(P)` norm in
 `Lˢ(μ; E)`. The coefficients need not be independent, and the spatial measure need not be
@@ -89,7 +82,8 @@ theorem eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp [SFinite P]
       eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p P := by
   obtain ⟨B, _, hrandom, hspatial⟩ := exists_sigmaFinite_restrict_mixedNorms_eq t ha hs f
   rw [← hrandom, ← hspatial]
-  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_smul_Lp t ha f).prod_swap hps
+  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_snd_smul_fst t ha fun i _ ↦
+    (Lp.stronglyMeasurable (f i)).aestronglyMeasurable).prod_swap hps
 
 /-- **Minkowski's inequality for random sums in a Bochner space**, for `s ≤ p` and `s < ∞`: the
 `Lᵖ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` is at most the `Lˢ(μ)` norm of its
@@ -102,7 +96,8 @@ theorem eLpNorm_finsetSum_smul_Lp_le_eLpNorm_eLpNorm [SFinite P]
       eLpNorm (fun x ↦ eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i x) p P) s μ := by
   obtain ⟨B, _, hrandom, hspatial⟩ := exists_sigmaFinite_restrict_mixedNorms_eq t ha hs f
   rw [← hrandom, ← hspatial]
-  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_smul_Lp t ha f) hsp
+  exact eLpNorm_eLpNorm_swap_le (aestronglyMeasurable_finsetSum_snd_smul_fst t ha fun i _ ↦
+    (Lp.stronglyMeasurable (f i)).aestronglyMeasurable) hsp
 
 /-- **Mixed-norm bounds for random sums in a Bochner space.** Over a probability space and for
 `1 ≤ s < ∞`, the `Lᵖ(P)` norm of a finite coefficient sum in `Lˢ(μ; E)` lies between the `Lˢ(μ)`

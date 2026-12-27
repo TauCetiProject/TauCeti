@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
@@ -96,14 +97,6 @@ theorem squareFunctionNorm_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) 
   ext t
   rw [e.sum_comp fun i ↦ ‖f i t‖ ^ 2]
 
-/-- The random sum `(ω, t) ↦ ∑ᵢ ξᵢ(ω) fᵢ(t)` is jointly almost everywhere strongly measurable. -/
-private theorem aestronglyMeasurable_sum_smul
-    (hξ : ∀ i, AEStronglyMeasurable (ξ i) P) (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
-    AEStronglyMeasurable (fun z : Ω × A ↦ ∑ i, ξ i z.1 • f i z.2) (P.prod μ) :=
-  Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    ((hξ i).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst).smul
-      ((hf i).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
-
 /-- **Lower square function estimate.** If the random sums `∑ᵢ ξᵢ cᵢ` dominate the Euclidean norm
 of their coefficients in `L^{min p s}(P)` with constant `a`, then the square function of `f` in
 `Lˢ(μ)` is at most `a` times the `Lᵖ(P)` norm of `ω ↦ ‖∑ᵢ ξᵢ(ω) fᵢ‖_{Lˢ(μ)}`. -/
@@ -113,7 +106,7 @@ theorem squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul [IsProbabilityMeasure
       a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • c i) (min p s) P) :
     squareFunctionNorm μ s f ≤
       a * eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P := by
-  have hG := aestronglyMeasurable_sum_smul hξ hf
+  have hG := aestronglyMeasurable_sum_smul_prod ξ f hξ hf
   calc squareFunctionNorm μ s f
       ≤ eLpNorm (fun t ↦ a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • f i t) (min p s) P) s μ := by
         refine eLpNorm_mono_eNorm (by fun_prop) fun t ↦ ?_
@@ -137,7 +130,7 @@ theorem eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm [IsProbabilityMeasure
       b * ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2)) :
     eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P ≤
       b * squareFunctionNorm μ s f := by
-  have hG := aestronglyMeasurable_sum_smul hξ hf
+  have hG := aestronglyMeasurable_sum_smul_prod ξ f hξ hf
   have hG' : AEStronglyMeasurable (fun z : A × Ω ↦ ∑ i, ξ i z.2 • f i z.1) (μ.prod P) :=
     hG.prod_swap
   calc eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P
@@ -180,9 +173,8 @@ theorem eLpNorm_sum_smul_le_mul_squareFunctionNorm [Fact (1 ≤ s)] [IsProbabili
     (hb : ∀ c : ι → E, eLpNorm (fun ω ↦ ∑ i, ξ i ω • c i) (max p s) P ≤
       b * ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2)) (x : ι → Lp E s μ) :
     eLpNorm (fun ω ↦ ∑ i, ξ i ω • x i) p P ≤ b * squareFunctionNorm μ s (fun i ↦ x i) := by
-  have hG : AEStronglyMeasurable (fun z : A × Ω ↦ ∑ i, ξ i z.2 • x i z.1) (μ.prod P) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hξ i).comp_snd.smul (Lp.aestronglyMeasurable (x i)).comp_fst
+  have hG := aestronglyMeasurable_finsetSum_snd_smul_fst Finset.univ (fun i _ ↦ hξ i)
+    fun i _ ↦ Lp.aestronglyMeasurable (x i)
   refine (eLpNorm_finsetSum_smul_Lp_mem_Icc Finset.univ (fun i _ ↦ hξ i) hs x).2.trans
     (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s hG.eLpNorm_prod_right (.of_forall fun t ↦ ?_))
   rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _), eNorm_eq_self]
