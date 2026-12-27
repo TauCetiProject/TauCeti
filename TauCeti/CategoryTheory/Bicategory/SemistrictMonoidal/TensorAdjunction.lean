@@ -165,6 +165,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         (eqToHom (tensorRightMap_id a d).symm ≫ tensorRightMap₂ af.unit d ≫
           eqToHom (tensorRightMap_comp f f' d)) ▷ tensorLeftMap a g' ⊗≫ 𝟙 _) ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv = _
+  unfold tensorAdjunctionCell
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
@@ -173,7 +174,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+  simp_rw (config := { failIfUnchanged := false }) [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
@@ -203,6 +204,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         eqToHom (tensorLeftMap_id a d)) ▷ tensorRightMap f d ⊗≫
       (eqToHom (tensorRightMap_comp f' f d).symm ≫ tensorRightMap₂ af.counit d ≫
         eqToHom (tensorRightMap_id b d))) = _
+  unfold tensorAdjunctionCell
   apply eq_of_heq
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
@@ -211,7 +213,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+  simp_rw (config := { failIfUnchanged := false }) [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
     eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
