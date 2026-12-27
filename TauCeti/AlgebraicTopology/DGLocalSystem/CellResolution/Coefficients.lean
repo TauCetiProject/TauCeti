@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.HomologySequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CellResolution
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
-public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
+public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.ZeroAction
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation.TrivialAction
