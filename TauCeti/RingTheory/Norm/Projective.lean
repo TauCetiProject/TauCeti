@@ -11,8 +11,11 @@ public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.IsTensorProduct.Pushout
+-- The localization criteria are used only in the proof of transitivity, and
 -- `baseChangeTowerAlgEquiv` and its comparison with `rTensor` are used only in the proof of
 -- `Algebra.projectiveNorm_rTensor`.
+import Mathlib.RingTheory.LocalProperties.Submodule
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
@@ -52,10 +55,10 @@ sections, required after every base change (Katz–Mazur, *Arithmetic Moduli of 
 * `Algebra.isUnit_projectiveNorm_iff`: an element is a unit if and only if its norm is.
 * `Algebra.projectiveNorm_mem_iff`: for a commutative algebra, the norm of `x` lies in a prime `p`
   if and only if `x` lies in some prime over `p`.
-* `LinearMap.projectiveDet_restrictScalars` and `Algebra.norm_projectiveNorm`: transitivity of the
-  determinant and of the norm in a tower `R → S → C` with `S` finite free over `R` and `C` finite
-  projective over `S`, extending Mathlib's `LinearMap.det_restrictScalars` and
-  `Algebra.norm_norm`.
+* `LinearMap.projectiveDet_restrictScalars` and `Algebra.projectiveNorm_projectiveNorm`:
+  transitivity of the determinant and of the norm in a tower `R → S → C` with `S` finite projective
+  over `R` and `C` finite projective over `S`, extending Mathlib's
+  `LinearMap.det_restrictScalars` and `Algebra.norm_norm`.
 
 ## References
 
@@ -193,16 +196,17 @@ end Primes
 
 section Transitivity
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Free R S]
-  [Module.Finite R S]
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
 
-/-- **Transitivity of the determinant** for a finite projective module over a finite free
-algebra: if `S` is finite free over `R` and `M` is a finite projective `S`-module, the determinant
-over `R` of an `S`-linear endomorphism `f` of `M` is the norm from `S` to `R` of its determinant
-over `S`. This extends Mathlib's `LinearMap.det_restrictScalars`, where `M` is free over `S`. -/
-theorem LinearMap.projectiveDet_restrictScalars {M : Type*} [AddCommGroup M] [Module R M]
-    [Module S M] [IsScalarTower R S M] [Module.Finite S M] [Module.Projective S M]
-    [Module.Finite R M] [Module.Projective R M] (f : Module.End S M) :
+section Determinant
+
+variable {M : Type*} [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [Module.Finite S M] [Module.Projective S M] [Module.Finite R M] [Module.Projective R M]
+
+/-- `LinearMap.projectiveDet_restrictScalars` for a free algebra `S`, where it extends Mathlib's
+`LinearMap.det_restrictScalars` from free to projective modules `M`. -/
+private theorem LinearMap.projectiveDet_restrictScalars_of_free [Module.Free R S]
+    (f : Module.End S M) :
     projectiveDet (f.restrictScalars R) = Algebra.norm R (projectiveDet f) := by
   obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective S M
   have hR : π.restrictScalars R ∘ₗ σ.restrictScalars R = LinearMap.id := by
@@ -212,15 +216,51 @@ theorem LinearMap.projectiveDet_restrictScalars {M : Type*} [AddCommGroup M] [Mo
   simp only [sub_eq_add_neg, restrictScalars_add, restrictScalars_neg, restrictScalars_comp,
     Module.End.one_eq_id, restrictScalars_id]
 
-/-- **Transitivity of the norm** for a finite projective algebra over a finite free algebra: if
-`S` is finite free over `R` and `C` is a finite projective `S`-algebra, then
-`Norm_{S/R} ∘ Norm_{C/S} = Norm_{C/R}`. This extends Mathlib's `Algebra.norm_norm`, where `C` is
-free over `S`. -/
-theorem Algebra.norm_projectiveNorm {C : Type*} [Ring C] [Algebra R C] [Algebra S C]
-    [IsScalarTower R S C] [Module.Finite S C] [Module.Projective S C] [Module.Finite R C]
-    [Module.Projective R C] (c : C) :
-    Algebra.norm R (Algebra.projectiveNorm S c) = Algebra.projectiveNorm R c := by
-  rw [Algebra.projectiveNorm_apply, Algebra.projectiveNorm_apply,
+variable [Module.Projective R S]
+
+/-- `LinearMap.projectiveDet_restrictScalars` after a base change `R → A` that makes `S` free. -/
+private theorem LinearMap.algebraMap_projectiveDet_restrictScalars (A : Type*) [CommRing A]
+    [Algebra R A] [Module.Free A (A ⊗[R] S)] (f : Module.End S M) :
+    algebraMap R A (projectiveDet (f.restrictScalars R)) =
+      algebraMap R A (Algebra.projectiveNorm R (projectiveDet f)) := by
+  -- `A ⊗[R] M` is the base change `(A ⊗[R] S) ⊗[S] M` of the `S`-module `M`
+  let := Algebra.TensorProduct.rightAlgebra (R := R) (A := A) (B := S)
+  let e := Algebra.IsPushout.cancelBaseChange R A S (A ⊗[R] S) M
+  have : Module.Finite A ((A ⊗[R] S) ⊗[S] M) := .equiv e.symm
+  have : Module.Projective A ((A ⊗[R] S) ⊗[S] M) := .of_equiv e.symm
+  have he : (f.restrictScalars R).baseChange A = (e : _ →ₗ[A] _) ∘ₗ
+      (f.baseChange (A ⊗[R] S)).restrictScalars A ∘ₗ (e.symm : _ →ₗ[A] _) := by
+    ext x
+    simp [e, ← Algebra.TensorProduct.one_def]
+  rw [← projectiveDet_baseChange, he, projectiveDet_conj, projectiveDet_restrictScalars_of_free,
+    projectiveDet_baseChange, ← Algebra.projectiveNorm_baseChange_tmul,
+    Algebra.projectiveNorm_eq_norm, Algebra.TensorProduct.algebraMap_eq_includeRight]
+  simp
+
+/-- **Transitivity of the determinant** for finite projective modules and algebras: if `S` is a
+finite projective `R`-algebra and `M` is a finite projective `S`-module, the determinant over `R` of
+an `S`-linear endomorphism `f` of `M` is the norm from `S` to `R` of its determinant over `S`. This
+extends Mathlib's `LinearMap.det_restrictScalars`, where `S` is free over `R` and `M` over `S`. -/
+theorem LinearMap.projectiveDet_restrictScalars (f : Module.End S M) :
+    projectiveDet (f.restrictScalars R) = Algebra.projectiveNorm R (projectiveDet f) := by
+  refine Module.eq_of_localization_maximal (fun P _ ↦ Localization.AtPrime P)
+    (fun P _ ↦ Algebra.linearMap R (Localization.AtPrime P)) _ _ fun P _ ↦ ?_
+  have : Module.Free (Localization.AtPrime P) (Localization.AtPrime P ⊗[R] S) :=
+    Module.free_of_flat_of_isLocalRing
+  simpa only [Algebra.linearMap_apply] using
+    algebraMap_projectiveDet_restrictScalars (Localization.AtPrime P) f
+
+end Determinant
+
+/-- **Transitivity of the norm** for finite projective algebras: if `S` is a finite projective
+`R`-algebra and `C` is a finite projective `S`-algebra, then
+`Norm_{S/R} ∘ Norm_{C/S} = Norm_{C/R}`. This extends Mathlib's `Algebra.norm_norm`, where `S` is
+free over `R` and `C` over `S`. -/
+theorem Algebra.projectiveNorm_projectiveNorm [Module.Projective R S] {C : Type*} [Ring C]
+    [Algebra R C] [Algebra S C] [IsScalarTower R S C] [Module.Finite S C] [Module.Projective S C]
+    [Module.Finite R C] [Module.Projective R C] (c : C) :
+    Algebra.projectiveNorm R (Algebra.projectiveNorm S c) = Algebra.projectiveNorm R c := by
+  rw [Algebra.projectiveNorm_apply R c, Algebra.projectiveNorm_apply S c,
     ← LinearMap.projectiveDet_restrictScalars]
   -- multiplication by `c` over `R` is multiplication by `c` over `S` with scalars restricted
   rfl

@@ -32,8 +32,9 @@ These are the statements of the fully ramified theorem
 (`TauCeti.RepresentationTheory.Character.FullyRamified`) for `J = H(V)`, its subgroup
 `H = {(t, 0)}` and the character `θ(t, 0) = ψ(t)`
 (`LinearMap.BilinForm.heisenbergCentralChar`). The hypotheses of that theorem hold: the commutator
-of `(t, v)` and `(s, w)` is `(ω(v, w), 0)`, which lies in `H`, and for `v ≠ 0` the functional
-`ω(v, ·)` is onto `k`, so some `w` has `ψ(ω(v, w)) ≠ 1`
+of `(t, v)` and `(s, w)` is `(ω(v, w), 0)`, which lies in `H`; it is trivial for `w = 0`, so `H` is
+central and `θ` is invariant under conjugation; and for `v ≠ 0` the functional `ω(v, ·)` is onto
+`k`, so some `w` has `ψ(ω(v, w)) ≠ 1`
 (`LinearMap.BilinForm.IsAlt.isFullyRamified_heisenbergCentralChar`). The index of `H` is `|V|`.
 No injectivity of `ψ` is used, so `k` need not be a prime field.
 
@@ -113,14 +114,20 @@ namespace IsAlt
 
 /-- **The central character of `H(V)` is fully ramified.** For an alternating left-separating
 form `ω` with `2 ≠ 0` in `k` and a nontrivial additive character `ψ`, every commutator of `H(V)`
-lies in the subgroup `{(t, 0)}`, and every `(t, v)` with `v ≠ 0` has a commutator `(ω(v, w), 0)`
-on which `ψ` is nontrivial. -/
+lies in the subgroup `{(t, 0)}`, this subgroup is central, so its character is invariant under
+conjugation, and every `(t, v)` with `v ≠ 0` has a commutator `(ω(v, w), 0)` on which `ψ` is
+nontrivial. -/
 theorem isFullyRamified_heisenbergCentralChar (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
     (hsep : ω.SeparatingLeft) (hψ : ψ ≠ 1) :
     (ω.heisenbergCentralChar ψ).IsFullyRamified where
   commutator_mem g x := by
     rw [← commutatorElement_def, hω.heisenberg_commutatorElement_eq_inl h2]
     exact ⟨_, rfl⟩
+  apply_commutator_eq_one g h := by
+    obtain ⟨_, t, rfl⟩ := h
+    simp_rw [← commutatorElement_def, hω.heisenberg_commutatorElement_eq_inl h2]
+    simp only [FactorSet.inl_right, toAdd_one, map_zero, ofAdd_zero, map_one]
+    exact map_one (ω.heisenbergCentralChar ψ)
   exists_ne_one g hg := by
     have hv : g.right.toAdd ≠ 0 := by
       rwa [FactorSet.mem_range_inl_iff, ← toAdd_eq_zero] at hg

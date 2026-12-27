@@ -15,10 +15,11 @@ import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.OffspringSum.Donsker
+import TauCeti.Probability.GaltonWatson.OffspringSum.PathLimit
 import TauCeti.Probability.LocalLimit.ConditionedSum
 
 /-!
-# The Łukasiewicz bridge before a time `a < 1`
+# The Łukasiewicz bridge
 
 Let `ν` be a critical offspring law with a finite positive variance `σ²` and span `1`. The
 **Łukasiewicz bridge** is the Łukasiewicz path `W 0, …, W n` of a word of `n` independent letters
@@ -27,12 +28,14 @@ is the depth-first word of the Bienaymé–Galton–Watson tree conditioned to h
 (`MeasureTheory.Measure.map_degrees_sizeConditionedLaw`).
 
 Let `X n` be the linear interpolation of `W j / (σ √n)` at the times `j / n`. This file proves that,
-under the conditioning, the path `X n` stopped at a fixed time `a < 1` converges in distribution to
-the Brownian bridge stopped at `a`, in the space `C([0, 1], ℝ)`.
+under the conditioning, the path `X n` converges in distribution to the Brownian bridge, in the
+space `C([0, 1], ℝ)`. Liggett's invariance principle for conditioned sums is a statement of this
+kind in `D[0, 1]`.
 
-The proof compares the stopped path under the conditioning with the same path for independent
-letters: for every function `F` on `C([0, 1], ℝ)` such that `|F (stopAt a (X n))| ≤ 1` almost surely
-for independent letters, the conditioned mean of `F (stopAt a (X n))` is close to the free mean of
+The first step is the convergence of the path stopped at a fixed time `a < 1`. Its proof compares
+the stopped path under the conditioning with the same path for independent letters: for every
+function `F` on `C([0, 1], ℝ)` such that `|F (stopAt a (X n))| ≤ 1` almost surely for independent
+letters, the conditioned mean of `F (stopAt a (X n))` is close to the free mean of
 
 `F (stopAt a (X n)) p_{1-a}(X n a, 0) / p_1(0, 0)`,
 
@@ -40,6 +43,12 @@ uniformly in `F`, where `p_t(x, y)` is Mathlib's `gaussianPDFReal x t y`. The we
 of the Brownian bridge stopped at `a` with respect to Brownian motion stopped at `a`
 (`TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`). So the limit of the Łukasiewicz bridge
 before time `a` follows from the limit of the free path, which is given by Donsker's theorem.
+
+There is no such density at `a = 1`, since the bridge ends at `0`. The limit extends from the times
+`a < 1` to `[0, 1]` because the conditioned letters are exchangeable: the path
+`k ↦ W n - W (n - k)` of the letters in reverse order has the law of the path `W`, so the
+oscillations of `W` near the time `n` are controlled by those near the time `0`
+(`MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_cond_of_forall_stopAt`).
 
 The interpolated path on `[0, a]` is a function of `W 0, …, W ⌈n a⌉`, and the density of these
 values is a function of `W ⌈n a⌉`. The value at `⌊n a⌋` does not suffice when `n a` is not an
@@ -54,9 +63,14 @@ step divided by `σ √n`, whose mean tends to `0`.
   the weight at `X n a`.
 * `MeasureTheory.Measure.tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond`: the limit of the
   Łukasiewicz bridge stopped at a time `a < 1`.
+* `MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_cond`: the limit of the
+  Łukasiewicz bridge on `[0, 1]`.
 
 ## References
 
+* T. Duquesne, *A limit theorem for the contour process of conditioned Galton–Watson trees*,
+  Ann. Probab. **31** (2003), 996–1027, (36)–(37), p. 1021, for the use of exchangeability to
+  control the end of the path.
 * T. M. Liggett, *An invariance principle for conditioned sums of independent random variables*,
   J. Math. Mech. **18** (1968), 559–570. Theorem 4, p. 564, is an invariance principle for the whole
   path of conditioned sums, in `D[0, 1]`.
@@ -269,5 +283,27 @@ theorem tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond {ν : Measure �
     ha (ε / 2) (half_pos hε)] with n hn
   rw [Real.dist_0_eq_abs, abs_dist, dist_comm, Real.dist_eq]
   exact (hn F (.of_forall fun x ↦ (F.norm_coe_le_norm _).trans hF)).trans_lt (half_lt_self hε)
+
+/-- **The Łukasiewicz bridge converges to the Brownian bridge.** Let `ν` be a probability measure on
+`ℕ` of mean `1`, finite variance `σ² > 0` and span `1`. Take the Łukasiewicz path of `n` independent
+letters of law `ν` conditioned on having sum `n - 1`, divide it by `σ √n` and interpolate it on
+`[0, 1]` at speed `n`. As `n → ∞`, the mean of every bounded continuous function of this path
+converges to its mean for a Brownian bridge. A variance `Var[·; ν]` that is infinite is `0` by
+convention, so `hvar` contains the finiteness. The conditioned law is the zero measure when the sum
+`n - 1` has probability `0`. By the statement for `F = 1`, this happens for finitely many `n`
+only. -/
+theorem tendsto_integral_interpolate_lukasiewiczPath_cond {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hspan : ν.offspringSpan = 1) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P)
+    (F : C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, F (interpolate n fun j ↦
+        ((List.ofFn x).lukasiewiczPath j : ℝ) / (√(Var[fun k : ℕ ↦ (k : ℝ); ν]) * √(n : ℝ)))
+          ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + 1 = n}]) atTop
+      (𝓝 (∫ ω, F (b ω) ∂P)) :=
+  have := hb.isProbabilityMeasure
+  ν.tendsto_integral_interpolate_lukasiewiczPath_cond_of_forall_stopAt (fun _ ha ↦
+    tendsto_integral_stopAt_interpolate_lukasiewiczPath_cond hmean hvar hspan hb
+      (coe_lt_one.2 ha)) F
 
 end MeasureTheory.Measure

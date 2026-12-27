@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
-import TauCeti.Algebra.Module.Torsion.IdealQuotient
+import TauCeti.Algebra.Module.Torsion.Ideal.Quotient
 
 /-!
 # Torsion of `K ⧸ R` by an ideal

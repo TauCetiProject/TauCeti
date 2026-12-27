@@ -105,6 +105,21 @@ end
 local notation "A" => MonoidAlgebra R (Multiplicative (I →₀ ℤ))
 local notation "C" => CounitAlgebra R A B
 
+-- A character of the standard torus is written multiplicatively, but its
+-- exponent is a vector in an additive lattice. Precompose to remove both tags.
+private def exponentHomEquiv {X : Type*} [AddMonoid X] [Semiring B] :
+    (Additive (Multiplicative X) →+ B) ≃ₗ[B] (X →+ B) :=
+  ((AddEquiv.additiveMultiplicative X).addMonoidHomCongrLeft (N := B)).toLinearEquiv
+    fun _ _ ↦ rfl
+
+private theorem exponentHomEquiv_apply {X : Type*} [AddMonoid X] [Semiring B]
+    (f : Additive (Multiplicative X) →+ B) (x : X) :
+    exponentHomEquiv f x = f (.ofMul (.ofAdd x)) := rfl
+
+private theorem exponentHomEquiv_symm_apply {X : Type*} [AddMonoid X] [Semiring B]
+    (f : X →+ B) (x : Multiplicative X) :
+    exponentHomEquiv.symm f (.ofMul x) = f x.toAdd := rfl
+
 section
 
 variable [CommSemiring R] [Semiring B] [Algebra R B]
@@ -116,13 +131,12 @@ theorem derivation_ext {d e : Derivation R A C}
     (h : ∀ i, d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1) =
       e (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) : d = e := by
   apply tangentAddHomEquiv.injective
-  apply Finsupp.addHom_ext' (α := I) (M := ℤ)
+  apply (exponentHomEquiv (X := I →₀ ℤ) (B := B)).injective
+  apply Finsupp.addHom_ext'
   intro i
   apply AddMonoidHom.ext_int
-  let m := Additive.ofMul (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)))
-  have h' (u : Derivation R A C) := (tangentAddHomEquiv_apply u m).trans
-    (characterToTangentDual_apply m u)
-  exact (h' d).trans ((congrArg (CounitAlgebra.algEquivSelf R A B) (h i)).trans (h' e).symm)
+  simp only [AddMonoidHom.comp_apply, Finsupp.singleAddHom_apply, exponentHomEquiv_apply,
+    tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul, h i]
 
 end
 
@@ -133,8 +147,8 @@ variable [CommSemiring R] [Ring B] [Algebra R B]
 /-- Evaluation on the coordinate monomials identifies the tangent space of a split
 torus with the corresponding power of any coefficient ring. -/
 def tangentLinearEquiv : Derivation R A C ≃ₗ[B] (I → B) :=
-  tangentAddHomEquiv.trans
-    ((addMonoidHomLequivInt B).trans (Finsupp.llift B ℤ B I).symm)
+  tangentAddHomEquiv.trans <| exponentHomEquiv.trans <|
+    (addMonoidHomLequivInt B).trans (Finsupp.llift B ℤ B I).symm
 
 /-- The tangent coordinates are the values on the standard character monomials. -/
 @[simp]
@@ -142,10 +156,10 @@ theorem tangentLinearEquiv_apply (d : Derivation R A C) (i : I) :
     tangentLinearEquiv d i =
       CounitAlgebra.algEquivSelf R A B
         (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
-  rw [tangentLinearEquiv]
-  exact (tangentAddHomEquiv_apply d
-    (Additive.ofMul (Multiplicative.ofAdd (Finsupp.single i 1)))).trans
-      (characterToTangentDual_apply _ d)
+  rw [tangentLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, Finsupp.llift_symm_apply, addMonoidHomLequivInt_apply,
+    AddMonoidHom.coe_toIntLinearMap, exponentHomEquiv_apply, tangentAddHomEquiv_apply,
+    characterToTangentDual_apply, toMul_ofMul]
 
 /-- The tangent vector with coordinates b differentiates a monomial to
 the sum of its exponents times the corresponding coordinates. -/
@@ -154,10 +168,11 @@ theorem tangentLinearEquiv_symm_apply_single (b : I → B) (x : Multiplicative (
     CounitAlgebra.algEquivSelf R A B
       ((tangentLinearEquiv (R := R)).symm b (MonoidAlgebra.single x 1)) =
         x.toAdd.sum fun i n ↦ n • b i := by
-  rw [tangentLinearEquiv]
-  exact (tangentAddHomEquiv_symm_apply_single (R := R) (X := Multiplicative (I →₀ ℤ))
-    (Finsupp.llift B ℤ B I b).toAddMonoidHom x).trans
-    ((Finsupp.llift_apply B ℤ B I b x.toAdd).trans (Finsupp.lift_apply B ℤ I b x.toAdd))
+  rw [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    tangentAddHomEquiv_symm_apply_single, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    exponentHomEquiv_symm_apply, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    addMonoidHomLequivInt_symm_apply,
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.symm_symm, Finsupp.llift_apply, Finsupp.lift_apply]
 
 private def coordinateDerivation (i : I) : Derivation R A C :=
   derivationComp
