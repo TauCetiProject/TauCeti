@@ -1,0 +1,248 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Group.Integral
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
+public import TauCeti.MeasureTheory.Group.Convolution.Basic
+
+/-!
+# Spherical functions and the spherical transform
+
+Let `G` be a topological group, `K` a subgroup and `ν` a probability measure on `K`. A function
+`φ : G → 𝕜` is a **spherical function** for `(G, K)` and `ν`
+(`Subgroup.IsSphericalFunction K ν φ`) if it is continuous, `K`-bi-invariant, takes the value
+`1` at `1`, and satisfies the functional equation
+`∫ k, φ (x * k * y) ∂ν = φ x * φ y`.
+Boundedness is not required. For compact `K` and its Haar probability measure these are the
+spherical functions of harmonic analysis on the double coset space `K\G/K`; for the trivial
+subgroup they are the continuous characters `G → 𝕜` (`Subgroup.isSphericalFunction_bot_iff`).
+
+The **spherical transform** of `f : G → 𝕜` with respect to a measure `μ` on `G` is
+`μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ` (`MeasureTheory.Measure.sphericalTransform`).
+
+## Main results
+
+* `Subgroup.isSphericalFunction_iff`: **the functional equation suffices.** If `ν` is a left and
+  right invariant probability measure on `K`, a continuous `φ` is spherical exactly when it is
+  not identically zero and satisfies the functional equation: bi-invariance and `φ 1 = 1`
+  follow. No compactness of `K` is needed.
+* `Subgroup.IsSphericalFunction.mconvolution_eq_smul`: a spherical function is an eigenfunction
+  of convolution on the left by continuous compactly supported left `K`-invariant functions `f`:
+  `f ⋆ₘ[μ] φ = μ.sphericalTransform φ f • φ`, for compact `K` and a left invariant `μ`.
+* `Subgroup.IsSphericalFunction.sphericalTransform_mconvolution`: **multiplicativity of the
+  spherical transform**, `S (f ⋆ₘ[μ] h) = S f * S h` for continuous compactly supported `f` and
+  `h` with `h` left `K`-invariant; in particular on continuous compactly supported
+  bi-`K`-invariant functions.
+* `Subgroup.isSphericalFunction_bot_iff`: for the trivial subgroup, the spherical functions are
+  the continuous multiplicative functions with `φ 1 = 1`.
+* `Subgroup.isSphericalFunction_exp_mul`: on the additive group `ℝ` (written multiplicatively),
+  `x ↦ exp (s * x)` is spherical for the trivial subgroup and every `s : ℂ`, while
+  `x ↦ 2 * exp x` is not (`Subgroup.not_isSphericalFunction_two_mul_exp`).
+
+## References
+
+* A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, §5.1,
+  Theorem 5.1.1, (5.1.2)–(5.1.5), pp. 208–209, Lemma 5.1.3, p. 210.
+* J. Dieudonné, *Special Functions and Linear Representations of Lie Groups*, CBMS Regional
+  Conference Series in Mathematics 42, AMS, 1980, §8 (107), p. 28, §9 (108)–(109), p. 30.
+-/
+
+public section
+
+open MeasureTheory Set
+open scoped Pointwise
+
+variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [RCLike 𝕜]
+
+namespace Subgroup
+
+/-- `φ` is a **spherical function** for the pair `(G, K)` and the measure `ν` on `K`: it is
+continuous, `K`-bi-invariant, `φ 1 = 1`, and it satisfies the functional equation
+`∫ k, φ (x * k * y) ∂ν = φ x * φ y`. It is meant for a compact subgroup `K` and its Haar
+probability measure `ν`. Boundedness is not required. -/
+structure IsSphericalFunction (K : Subgroup G) (ν : Measure K) (φ : G → 𝕜) : Prop where
+  /-- A spherical function is continuous. -/
+  continuous : Continuous φ
+  /-- A spherical function is `K`-bi-invariant. -/
+  biInvariant : K.BiInvariant φ
+  /-- A spherical function takes the value `1` at `1`. -/
+  map_one : φ 1 = 1
+  /-- **The functional equation** of a spherical function. -/
+  integral_eq_mul : ∀ x y, ∫ k, φ (x * k * y) ∂ν = φ x * φ y
+
+variable {K : Subgroup G} {ν : Measure K} {φ : G → 𝕜}
+
+/-- The constant function `1` is spherical for every probability measure on `K`. -/
+@[simp] theorem isSphericalFunction_one [IsProbabilityMeasure ν] :
+    K.IsSphericalFunction ν (1 : G → 𝕜) where
+  continuous := continuous_const
+  biInvariant := biInvariant_iff.2 fun _ _ _ ↦ rfl
+  map_one := rfl
+  integral_eq_mul _ _ := by simp
+
+/-- A spherical function does not vanish identically. -/
+theorem IsSphericalFunction.exists_ne_zero (hφ : K.IsSphericalFunction ν φ) : ∃ x, φ x ≠ 0 :=
+  ⟨1, by simp [hφ.map_one]⟩
+
+/-- The measure of a spherical function is a probability measure: at `x = y = 1` the functional
+equation reads `∫ k, φ k ∂ν = 1`, and `φ = 1` on `K`. -/
+theorem IsSphericalFunction.isProbabilityMeasure (hφ : K.IsSphericalFunction ν φ) :
+    IsProbabilityMeasure ν := by
+  have hK (k : K) : φ k = 1 := by
+    rw [← one_mul (k : G), hφ.biInvariant.mul_right 1 k.property, hφ.map_one]
+  have h := hφ.integral_eq_mul 1 1
+  simp only [one_mul, mul_one, hK, hφ.map_one, integral_const] at h
+  rw [measureReal_def, RCLike.real_smul_eq_coe_mul, mul_one, ← RCLike.ofReal_one,
+    RCLike.ofReal_inj, ENNReal.toReal_eq_one_iff] at h
+  exact ⟨h⟩
+
+/-- **The functional equation suffices.** Let `ν` be a left and right invariant probability
+measure on `K`. A continuous function `φ : G → 𝕜` is spherical exactly when it does not vanish
+identically and satisfies the functional equation `∫ k, φ (x * k * y) ∂ν = φ x * φ y`: its
+bi-invariance and `φ 1 = 1` follow. -/
+theorem isSphericalFunction_iff [IsTopologicalGroup G] [BorelSpace G]
+    [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (hφ : Continuous φ) :
+    K.IsSphericalFunction ν φ ↔
+      (∃ x, φ x ≠ 0) ∧ ∀ x y, ∫ k, φ (x * k * y) ∂ν = φ x * φ y := by
+  refine ⟨fun h ↦ ⟨h.exists_ne_zero, h.integral_eq_mul⟩, fun ⟨⟨x₀, hx₀⟩, hfe⟩ ↦ ?_⟩
+  -- Left invariance: `φ x₀ * φ (k₀ * y) = ∫ k, φ (x₀ * (k * k₀) * y) ∂ν = φ x₀ * φ y`.
+  have hleft : ∀ k₀ : K, ∀ y, φ (k₀ * y) = φ y := fun k₀ y ↦ by
+    refine mul_left_cancel₀ hx₀ ?_
+    rw [← hfe, ← hfe, ← integral_mul_right_eq_self (fun k : K ↦ φ (x₀ * k * y)) k₀]
+    simp [mul_assoc]
+  -- Right invariance: `φ (x * k₀) * φ x₀ = ∫ k, φ (x * (k₀ * k) * x₀) ∂ν = φ x * φ x₀`.
+  have hright : ∀ k₀ : K, ∀ x, φ (x * k₀) = φ x := fun k₀ x ↦ by
+    refine mul_right_cancel₀ hx₀ ?_
+    rw [← hfe, ← hfe, ← integral_mul_left_eq_self (fun k : K ↦ φ (x * k * x₀)) k₀]
+    simp [mul_assoc]
+  refine ⟨hφ, biInvariant_iff.2 fun a b x ↦ by rw [hright, hleft], mul_left_cancel₀ hx₀ ?_, hfe⟩
+  -- `φ x₀ * φ 1 = ∫ k, φ (x₀ * k) ∂ν = φ x₀`.
+  rw [← hfe, mul_one]
+  simp [hright]
+
+/-- For the trivial subgroup, the spherical functions are the continuous multiplicative
+functions `φ` with `φ 1 = 1`. -/
+theorem isSphericalFunction_bot_iff {ν : Measure (⊥ : Subgroup G)} [IsProbabilityMeasure ν] :
+    (⊥ : Subgroup G).IsSphericalFunction ν φ ↔
+      Continuous φ ∧ φ 1 = 1 ∧ ∀ x y, φ (x * y) = φ x * φ y := by
+  have hint : ∀ x y, ∫ k : (⊥ : Subgroup G), φ (x * k * y) ∂ν = φ (x * y) := fun x y ↦ by
+    simp [Subsingleton.elim _ (1 : (⊥ : Subgroup G))]
+  refine ⟨fun h ↦ ⟨h.continuous, h.map_one, fun x y ↦ by rw [← hint, h.integral_eq_mul]⟩,
+    fun ⟨hc, h1, hmul⟩ ↦ ⟨hc, biInvariant_bot φ, h1, fun x y ↦ by rw [hint, hmul]⟩⟩
+
+end Subgroup
+
+namespace MeasureTheory.Measure
+
+/-- The **spherical transform** of `f : G → 𝕜` with respect to the measure `μ` and the
+function `φ`: `μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ`. It is meant for a spherical
+function `φ` and a Haar measure `μ`. -/
+noncomputable def sphericalTransform (μ : Measure G) (φ f : G → 𝕜) : 𝕜 :=
+  ∫ x, f x * φ x⁻¹ ∂μ
+
+omit [TopologicalSpace G] in
+theorem sphericalTransform_def (μ : Measure G) (φ f : G → 𝕜) :
+    μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ :=
+  (rfl)
+
+end MeasureTheory.Measure
+
+namespace Subgroup.IsSphericalFunction
+
+variable [IsTopologicalGroup G] [OpensMeasurableSpace G] {K : Subgroup G} {ν : Measure K}
+  {φ : G → 𝕜} {μ : Measure G} [MeasurableMul G] [μ.IsMulLeftInvariant]
+  [IsFiniteMeasureOnCompacts μ]
+
+/-- **Spherical functions are eigenfunctions of convolution.** For compact `K`, a spherical
+function `φ` and a continuous compactly supported function `f` that is invariant under left
+translation by `K`, `f ⋆ₘ[μ] φ = μ.sphericalTransform φ f • φ` for every left invariant measure
+`μ` that is finite on compact sets. In particular this holds for bi-`K`-invariant `f`. -/
+theorem mconvolution_eq_smul (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFunction ν φ)
+    {f : G → 𝕜} (hf : Continuous f) (h'f : HasCompactSupport f)
+    (hfK : ∀ k ∈ K, ∀ y, f (k * y) = f y) :
+    f ⋆ₘ[μ] φ = μ.sphericalTransform φ f • φ := by
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  have := hφ.isProbabilityMeasure
+  ext x
+  -- Translating by `k⁻¹` on the left: `(f ⋆ₘ[μ] φ) x = ∫ y, f y * φ (y⁻¹ * k * x) ∂μ`.
+  have hk (k : K) : ∫ y, f y * φ (y⁻¹ * k * x) ∂μ = (f ⋆ₘ[μ] φ) x := by
+    rw [mconvolution_def, ← integral_mul_left_eq_self (fun y ↦ f y * φ (y⁻¹ * x)) ((k : G)⁻¹)]
+    simp [hfK _ (inv_mem k.property), mul_assoc]
+  -- The integrand `(k, y) ↦ f y * φ (y⁻¹ * k * x)` on `K × G` is continuous with compact support.
+  have hc : Continuous (Function.uncurry fun (k : K) (y : G) ↦ f y * φ (y⁻¹ * k * x)) := by
+    have := hφ.continuous
+    fun_prop
+  have hs : HasCompactSupport (Function.uncurry fun (k : K) (y : G) ↦ f y * φ (y⁻¹ * k * x)) :=
+    HasCompactSupport.intro (isCompact_univ.prod h'f) fun p hp ↦ by
+      have : p.2 ∉ tsupport f := fun h ↦ hp ⟨mem_univ _, h⟩
+      simp [Function.uncurry, image_eq_zero_of_notMem_tsupport this]
+  calc (f ⋆ₘ[μ] φ) x = ∫ k : K, ∫ y, f y * φ (y⁻¹ * k * x) ∂μ ∂ν := by simp [hk]
+    _ = ∫ y, ∫ k : K, f y * φ (y⁻¹ * k * x) ∂ν ∂μ :=
+      integral_integral_swap_of_hasCompactSupport hc hs
+    _ = (∫ y, f y * φ y⁻¹ ∂μ) * φ x := by
+      rw [← integral_mul_const]
+      exact integral_congr_ae (.of_forall fun y ↦ by
+        simp only [integral_const_mul, hφ.integral_eq_mul]
+        ring)
+    _ = (μ.sphericalTransform φ f • φ) x := (rfl)
+
+/-- **Multiplicativity of the spherical transform.** For compact `K`, a spherical function `φ`, a
+left invariant measure `μ` that is finite on compact sets, and continuous compactly supported
+functions `f` and `h` with `h` invariant under left translation by `K`,
+`μ.sphericalTransform φ (f ⋆ₘ[μ] h) = μ.sphericalTransform φ f * μ.sphericalTransform φ h`.
+In particular the spherical transform is multiplicative on continuous compactly supported
+bi-`K`-invariant functions. -/
+theorem sphericalTransform_mconvolution (hK : IsCompact (K : Set G))
+    (hφ : K.IsSphericalFunction ν φ) {f h : G → 𝕜} (hf : Continuous f) (h'f : HasCompactSupport f)
+    (hh : Continuous h) (h'h : HasCompactSupport h) (hhK : ∀ k ∈ K, ∀ y, h (k * y) = h y) :
+    μ.sphericalTransform φ (f ⋆ₘ[μ] h) = μ.sphericalTransform φ f * μ.sphericalTransform φ h := by
+  -- The inner integral is the convolution `h ⋆ₘ[μ] φ` at `y⁻¹`.
+  have hin (y : G) :
+      ∫ x, h (y⁻¹ * x) * φ x⁻¹ ∂μ = μ.sphericalTransform φ h * φ y⁻¹ := by
+    have := congrFun (hφ.mconvolution_eq_smul hK hh h'h hhK (μ := μ)) y⁻¹
+    rw [← integral_mul_left_eq_self _ y]
+    simpa [mconvolution_def] using this
+  -- The integrand `(x, y) ↦ f y * h (y⁻¹ * x) * φ x⁻¹` is continuous with compact support.
+  have hc : Continuous (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) := by
+    have := hφ.continuous
+    fun_prop
+  have hs : HasCompactSupport (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) := by
+    refine HasCompactSupport.intro ((h'f.mul h'h).prod h'f) fun p hp ↦ ?_
+    by_contra hne
+    simp only [Function.uncurry, mul_eq_zero, not_or] at hne
+    refine hp ⟨?_, subset_tsupport _ hne.1.1⟩
+    simpa using mul_mem_mul (subset_tsupport _ hne.1.1) (subset_tsupport _ hne.1.2)
+  simp only [Measure.sphericalTransform_def, mconvolution_def, ← integral_mul_const]
+  rw [integral_integral_swap_of_hasCompactSupport hc hs]
+  simp only [mul_assoc, integral_const_mul, hin]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [Measure.sphericalTransform_def]
+  ring
+
+end Subgroup.IsSphericalFunction
+
+namespace Subgroup
+
+/-- On the additive group `ℝ`, written multiplicatively, `x ↦ exp (s * x)` is a spherical
+function for the trivial subgroup, for every `s : ℂ`. -/
+theorem isSphericalFunction_exp_mul (s : ℂ) {ν : Measure (⊥ : Subgroup (Multiplicative ℝ))}
+    [IsProbabilityMeasure ν] :
+    (⊥ : Subgroup (Multiplicative ℝ)).IsSphericalFunction ν
+      fun x ↦ Complex.exp (s * (x.toAdd : ℂ)) :=
+  isSphericalFunction_bot_iff.2 ⟨by fun_prop, by simp, fun x y ↦ by
+    simp [mul_add, Complex.exp_add]⟩
+
+/-- On the additive group `ℝ`, written multiplicatively, `x ↦ 2 * exp x` is not a spherical
+function for the trivial subgroup: it takes the value `2` at `0`. -/
+theorem not_isSphericalFunction_two_mul_exp {ν : Measure (⊥ : Subgroup (Multiplicative ℝ))} :
+    ¬ (⊥ : Subgroup (Multiplicative ℝ)).IsSphericalFunction ν
+      fun x ↦ 2 * Complex.exp (x.toAdd : ℂ) := fun h ↦ by
+  have := h.map_one
+  norm_num at this
+
+end Subgroup
