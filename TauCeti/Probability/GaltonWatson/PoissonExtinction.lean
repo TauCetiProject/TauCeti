@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.GaltonWatson.Extinction
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
@@ -40,6 +41,7 @@ Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
   `1 - ζ = exp (-c ζ)` if and only if `1 < c` and `ζ = 1 - q`;
   `TauCeti.Probability.existsUnique_pos_one_sub_eq_exp_neg_mul`: for `c > 1` the equation has a
   unique positive root.
+* `TauCeti.Probability.one_sub_exp_neg_mul_lt`: `1 - exp (-c x) < x` for `x > ζ`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_lt_one_iff`: `c q < 1` if and only if
   `c ≠ 1`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_sub_one_sub_log`: the rates agree,
@@ -123,6 +125,25 @@ theorem existsUnique_pos_one_sub_eq_exp_neg_mul {c : ℝ≥0} (hc : 1 < c) :
     ∃! ζ : ℝ, 0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) :=
   ⟨1 - (poissonMeasure c).extinctionProb, (pos_and_one_sub_eq_exp_neg_mul_iff c).2 ⟨hc, rfl⟩,
     fun _ hζ => ((pos_and_one_sub_eq_exp_neg_mul_iff c).1 hζ).2⟩
+
+/-- Above the positive root `ζ` of `1 - ζ = exp (-c ζ)`, the strictly concave function
+`x ↦ 1 - exp (-c x)` lies below the diagonal. -/
+theorem one_sub_exp_neg_mul_lt {c ζ x : ℝ} (hζ : 1 - ζ = exp (-(c * ζ))) (hζ0 : 0 < ζ)
+    (hx : ζ < x) : 1 - exp (-(c * x)) < x := by
+  by_contra! h
+  -- Otherwise the function is above the diagonal at `x`, and strictly above it at `ζ < x`.
+  have hx0 : 0 < x := hζ0.trans hx
+  have hc : c ≠ 0 := by
+    rintro rfl
+    simp [hζ0.ne'] at hζ
+  have h' := strictConvexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (-(c * x)))
+    (by simp [hc, hx0.ne']) (sub_pos.2 ((div_lt_one hx0).2 hx)) (div_pos hζ0 hx0)
+    (sub_add_cancel _ _)
+  simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h'
+  rw [show ζ / x * -(c * x) = -(c * ζ) by field_simp, ← hζ] at h'
+  have h₁ : ζ / x * exp (-(c * x)) ≤ ζ / x * (1 - x) := by gcongr; linarith
+  rw [show ζ / x * (1 - x) = ζ / x - ζ by field_simp] at h₁
+  linarith
 
 /-- **The dual mean is subcritical.** For Poisson offspring of mean `c` with extinction
 probability `q`, the mean `c q` of the offspring law conditioned on extinction is below `1`

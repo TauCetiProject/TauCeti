@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Duality
 public import TauCeti.Probability.Martingale.Transform.LpCLM
-import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
 
 /-!
 # Duality of finite deterministic martingale transforms
@@ -56,37 +56,8 @@ continuous dual at conjugate exponents, including the endpoints. Reflexivity of 
 fibre and identification of the full Bochner dual are unnecessary. -/
 theorem norm_scalarTransformLpCLM_dual (F : Filtration ℕ m) (c : ℕ → 𝕜) (n : ℕ) :
     ‖(F.scalarTransformLpCLM μ q c n : Lp (StrongDual 𝕜 X) q μ →L[𝕜] _)‖ =
-      ‖(F.scalarTransformLpCLM μ p c n : Lp X p μ →L[𝕜] _)‖ := by
-  let T : Lp X p μ →L[𝕜] Lp X p μ := F.scalarTransformLpCLM μ p c n
-  let S : Lp (StrongDual 𝕜 X) q μ →L[𝕜] Lp (StrongDual 𝕜 X) q μ :=
-    F.scalarTransformLpCLM μ q c n
-  have hpair (g : Lp (StrongDual 𝕜 X) q μ) (f : Lp X p μ) :
-      TauCeti.bochnerDualMap 𝕜 X μ p q (S g) f =
-        TauCeti.bochnerDualMap 𝕜 X μ p q g (T f) :=
-    F.bochnerDualMap_scalarTransformLpCLM c n g f
-  apply le_antisymm
-  · apply S.opNorm_le_bound (norm_nonneg T)
-    intro g
-    rw [← TauCeti.norm_bochnerDualMap (p := p) (S g)]
-    apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    intro f
-    rw [hpair]
-    calc _ ≤ ‖TauCeti.bochnerDualMap 𝕜 X μ p q g‖ * ‖T f‖ :=
-          (TauCeti.bochnerDualMap 𝕜 X μ p q g).le_opNorm _
-      _ ≤ ‖g‖ * (‖T‖ * ‖f‖) := mul_le_mul
-          (TauCeti.norm_bochnerDualMap_apply_le g) (T.le_opNorm f)
-          (norm_nonneg _) (norm_nonneg _)
-      _ = _ := by ring
-  · apply T.opNorm_le_bound (norm_nonneg S)
-    intro f
-    apply TauCeti.norm_le_of_dual_pairing_bound (𝕜 := 𝕜) (q := q) (T f) (by positivity)
-    intro g
-    rw [← hpair]
-    calc _ ≤ ‖TauCeti.bochnerDualMap 𝕜 X μ p q (S g)‖ * ‖f‖ :=
-          (TauCeti.bochnerDualMap 𝕜 X μ p q (S g)).le_opNorm f
-      _ ≤ (‖S‖ * ‖g‖) * ‖f‖ := by
-          gcongr
-          exact (TauCeti.norm_bochnerDualMap_apply_le (S g)).trans (S.le_opNorm g)
-      _ = _ := by ring
+      ‖(F.scalarTransformLpCLM μ p c n : Lp X p μ →L[𝕜] _)‖ :=
+  TauCeti.norm_eq_of_bochnerDualMap_apply_eq (.inr inferInstance) (.inr inferInstance)
+    (F.bochnerDualMap_scalarTransformLpCLM c n)
 
 end MeasureTheory.Filtration

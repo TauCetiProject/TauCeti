@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -14,7 +15,6 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
@@ -65,6 +65,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
   class of `1 ⊗ h`, which determines it (`TauCeti.Bialgebra.dual_ext_cotangentMap_one_tmul`).
+* `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv`: under the
+  base change of cotangent spaces, `s ⊗ x` becomes `s` times the scalar extension of `x`.
 * `Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul`,
   `Derivation.dualCotangentMap_lid_symm_cotangentDualBaseChangeEquiv` and
   `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul`: the
@@ -523,6 +525,24 @@ theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap (s : S)
   simp only [cotangentDualBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     LieEquiv.coe_toLinearEquiv, tangentBaseChangeLieEquiv_tmul, one_mul,
     Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
+
+/-- If the cotangent space of `H` is finite projective, then the functional that `s ⊗ x` gives on
+the cotangent space of `S ⊗[R] H`, evaluated at the image of `c`, is `s` times the scalar extension
+of `x` at `c`. -/
+@[simp]
+theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv (s : S)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H))
+    (c : S ⊗[R] Bialgebra.CotangentSpace R H) :
+    cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) (Bialgebra.cotangentSpaceBaseChangeEquiv R S H c) =
+      s * x.baseChange S c := by
+  induction c with
+  | tmul t v =>
+    obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H v
+    rw [Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap, LinearMap.map_smul,
+      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, Module.Dual.baseChange_apply_tmul,
+      smul_eq_mul, Algebra.smul_def]
+    ring
+  | add c c' hc hc' => simp only [map_add, hc, hc', mul_add]
 
 /-- The tangent vector of `Spec (S ⊗[R] H)` attached to the scalar extension `s ⊗ x` takes the
 value `s * x (dh)` on `1 ⊗ h`, after identifying counit-valued coefficients with `S`. -/
