@@ -37,7 +37,9 @@ vertices.
 For instance, if `x` is a terminal vertex of `L`, a cocone under a diagram on `L` is a colimit
 cocone exactly when its edge at `x` is an equivalence
 (`SSet.IsTerminalVertex.isColimit_iff_isEquivalence_edge`), and dually for limit cones and initial
-vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). Let moreover `f : K ⟶ L` be final.
+vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). In particular, such diagrams have
+colimit cocones (`SSet.IsTerminalVertex.exists_isColimit`) and limit cones
+(`SSet.IsInitialVertex.exists_isLimit`), respectively. Let moreover `f : K ⟶ L` be final.
 Then every cocone under `f` with cone point `x` is a colimit cocone
 (`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one after applying any map
 `X : L ⟶ C` to a quasicategory (`SSet.IsTerminalVertex.isColimit_map_of_isFinal`). Such cocones
@@ -231,6 +233,12 @@ theorem isColimit_iff_isEquivalence_edge (hx : L.IsTerminalVertex x) {p : L ⟶ 
   rw [← coslice.isColimit_map_iff_of_isFinal hx.isFinal_const rfl,
     coslice.isColimit_map_const_iff_isEquivalence_edge]
 
+/-- A diagram in a quasicategory on a quasicategory with a terminal vertex has a colimit cocone. -/
+theorem exists_isColimit (hx : L.IsTerminalVertex x) (p : L ⟶ C) :
+    ∃ c, coslice.IsColimit p c :=
+  (coslice.exists_isColimit_iff_of_isFinal hx.isFinal_const (by simp)).1
+    (coslice.exists_isColimit_const (p.app _ x))
+
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cocone under the identity of `L` with
 terminal cone point is a colimit cocone. -/
 private lemma isColimit_map_id (hx : L.IsTerminalVertex x) {c : (coslice (𝟙 L)) _⦋0⦌}
@@ -293,19 +301,29 @@ namespace IsInitialVertex
 
 variable [Quasicategory L] [Quasicategory C] {x : L _⦋0⦌}
 
+omit [Quasicategory L] in
+/-- The opposite of the inclusion of an initial vertex is final. -/
+lemma isFinal_op_const (hx : L.IsInitialVertex x) :
+    IsFinal (opFunctor.map (const x : Δ[0] ⟶ L)) := by
+  -- The opposite of the inclusion of `x` is the inclusion of the terminal vertex `x` of `Lᵒᵖ`.
+  have e : opFunctor.map (const x : Δ[0] ⟶ L) =
+      (stdSimplex.opIso ⦋0⦌).hom ≫ const (opObjEquiv.symm x) := by
+    rw [← Iso.inv_comp_eq, ← yonedaEquiv_symm_zero, ← yonedaEquiv_symm_zero,
+      stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm]
+  rw [e, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
+  exact ((isInitialVertex_iff_isTerminalVertex_op x).1 hx).isFinal_const
+
 /-- For an initial vertex `x` of a quasicategory `L`, a cone over a diagram `p : L ⟶ C` in a
 quasicategory is a limit cone exactly when its edge at `x` is an equivalence. -/
 theorem isLimit_iff_isEquivalence_edge (hx : L.IsInitialVertex x) {p : L ⟶ C} (c : (slice p) _⦋0⦌) :
     slice.IsLimit p c ↔ (slice.edge c x).IsEquivalence := by
-  have hf : IsFinal (opFunctor.map (const x : Δ[0] ⟶ L)) := by
-    -- The opposite of the inclusion of `x` is the inclusion of the terminal vertex `x` of `Lᵒᵖ`.
-    have e : opFunctor.map (const x : Δ[0] ⟶ L) =
-        (stdSimplex.opIso ⦋0⦌).hom ≫ const (opObjEquiv.symm x) := by
-      rw [← Iso.inv_comp_eq, ← yonedaEquiv_symm_zero, ← yonedaEquiv_symm_zero,
-        stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm]
-    rw [e, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
-    exact ((isInitialVertex_iff_isTerminalVertex_op x).1 hx).isFinal_const
-  rw [← slice.isLimit_map_iff_of_isFinal_op hf rfl, slice.isLimit_map_const_iff_isEquivalence_edge]
+  rw [← slice.isLimit_map_iff_of_isFinal_op hx.isFinal_op_const rfl,
+    slice.isLimit_map_const_iff_isEquivalence_edge]
+
+/-- A diagram in a quasicategory on a quasicategory with an initial vertex has a limit cone. -/
+theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.IsLimit p c :=
+  (slice.exists_isLimit_iff_of_isFinal_op hx.isFinal_op_const (by simp)).1
+    (slice.exists_isLimit_const (p.app _ x))
 
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cone over the identity of `L` with
 initial cone point is a limit cone. -/
