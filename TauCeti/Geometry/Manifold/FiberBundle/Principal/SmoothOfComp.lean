@@ -18,7 +18,8 @@ section determine it, so `g` is smooth as soon as its composite with one smooth 
 (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_of_comp`).
 
 The case of interest is the canonical map `f : p ↦ [p, 1]` to an extension `Q = P ×_χ H` of the
-structure group: a map out of `P ×_χ H` is smooth when its restriction to `P` is.
+structure group: a map of fibres from `P ×_χ H` to a principal bundle, equivariant along a smooth
+map of the structure groups, is smooth when its restriction to `P` is.
 
 ## References
 
