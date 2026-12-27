@@ -38,8 +38,9 @@ Write `p(i, j) = gridParam enlarged k κ g m t o i j`. This is `g(i, j)` in the 
   (`TauCeti.ThetaLift.isBlockRule_neg_gridParam_insert_first`).
 
 Here `N` is the rank of each node and `κ_a = κ + (2 a + 1) g`. For `enlarged = true`, under
-these oddness assumptions, the ranks are even, so the weights agree with `⌈N/2⌉ - κ_{o+j+1}`,
-resp. `⌊N/2⌋ - κ_{i+1}`, and these are the correspondences of the enlarged grid.
+these oddness assumptions, the ranks are even, so the weights of the first two steps agree with
+`⌈N/2⌉ - κ_{o+j+1}`, resp. `⌊N/2⌋ - κ_{i+1}`, and the enlarged left-pair weight is
+`N/2 + κ_{o+1}`; these are the correspondences of the enlarged grid.
 
 ## Main results
 
