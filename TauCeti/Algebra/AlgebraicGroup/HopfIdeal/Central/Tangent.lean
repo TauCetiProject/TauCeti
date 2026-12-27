@@ -17,9 +17,6 @@ Lie algebra. This holds over commutative rings and with arbitrary coefficient al
 without smoothness or reducedness assumptions. In particular it applies to infinitesimal
 central subgroups in positive characteristic.
 
-Likewise the Lie algebra of a commutative closed subgroup is abelian
-(`TauCeti.HopfIdeal.lie_eq_zero_of_mem_lieSubalgebra`).
-
 A universally central point acts trivially on tangent vectors: conjugation fixes their
 dual-number points. Applied to a tangent point of a central subgroup, the infinitesimal
 adjoint formula then says that the Lie bracket vanishes.
@@ -86,17 +83,5 @@ theorem IsCentral.lieSubalgebra_le_center (hI : I.IsCentral) :
       Bialgebra.CounitAlgebra.algEquivSelf_apply, snd_inl] at ha
     exact ha
   rw [← lie_skew, hbracket, neg_zero]
-
-/-- Two tangent vectors of a commutative closed subgroup commute. -/
-theorem lie_eq_zero_of_mem_lieSubalgebra {B : Type*} [CommRing B] [Algebra R B]
-    [Coalgebra.IsCocomm R (H ⧸ I.toIdeal)] {x y : Derivation R H (Bialgebra.CounitAlgebra R H B)}
-    (hx : x ∈ I.lieSubalgebra (B := B)) (hy : y ∈ I.lieSubalgebra (B := B)) : ⁅x, y⁆ = 0 := by
-  have h (z : I.lieSubalgebra (B := B)) :
-      I.quotientLieHom ((I.quotientLieEquiv (B := B)).symm z) = z := by
-    rw [← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
-  have hxy := I.quotientLieHom.map_lie ((I.quotientLieEquiv (B := B)).symm ⟨x, hx⟩)
-    ((I.quotientLieEquiv (B := B)).symm ⟨y, hy⟩)
-  rw [trivial_lie_zero, map_zero, h, h] at hxy
-  exact hxy.symm
 
 end TauCeti.HopfIdeal

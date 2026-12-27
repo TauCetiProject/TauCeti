@@ -112,19 +112,19 @@ private theorem adjointRepresentation_eq_self_of_forall_levi_eq_top {D : HopfIde
     obtain ⟨e, rfl⟩ := hy
     rw [LieHom.coe_toLinearMap, derivationCompLieHom_apply]
     exact G.forall_adjointRepresentation_eq_iff_mem_center.mp fun g ↦
-      adjointRepresentation_derivationComp_of_forall_mem_levi (fun i ↦ hl' _ ▸ mem_top _) e
-  obtain ⟨y, hy⟩ := (D.quotientLieEquiv (B := k)).surjective ⟨x, hx⟩
-  replace hy : derivationComp (B := k) p y = x :=
-    (HopfIdeal.quotientLieHom_apply D y).symm.trans
-      ((HopfIdeal.quotientLieEquiv_apply_coe D y).symm.trans (congrArg Subtype.val hy))
-  have hyT : y ∈ T.definingIdeal.lieSubalgebra (B := k) := hT ▸ LieSubalgebra.mem_top y
-  rw [T.lieSubalgebra_definingIdeal] at hyT
-  obtain ⟨e, rfl⟩ := hyT
-  have he := adjointRepresentation_derivationComp_of_forall_mem_levi (g := g)
+      adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi (fun i ↦ hl' _ ▸ mem_top _) e
+  have hxT : D.quotientLieEquiv.symm ⟨x, hx⟩ ∈ T.definingIdeal.lieSubalgebra (B := k) :=
+    hT ▸ LieSubalgebra.mem_top _
+  rw [T.lieSubalgebra_definingIdeal] at hxT
+  obtain ⟨e, he⟩ := hxT
+  have hex : derivationComp p (derivationComp T.coordinateMap.hom e) = x := by
+    unfold p
+    rw [← derivationCompLieHom_apply T.coordinateMap.hom, ← LieHom.coe_toLinearMap, he,
+      CommHopfAlgCat.hom_mkQuotient, ← HopfIdeal.quotientLieHom_apply,
+      HopfIdeal.quotientLieHom_quotientLieEquiv_symm]
+  have h := adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi (g := g)
     (π := T.coordinateMap.hom.comp p) (fun i ↦ by rw [← cocharacter_comp, hl]; exact mem_top _) e
-  rw [derivationComp_comp, LinearMap.comp_apply] at he
-  rw [LieHom.coe_toLinearMap, derivationCompLieHom_apply] at hy
-  exact hy ▸ he
+  rwa [derivationComp_comp, LinearMap.comp_apply, hex] at h
 
 /-- **An elliptic subgroup lies in the parabolic subgroups of central cocharacters only.** Over an
 algebraically closed field of characteristic zero, let `Γ` be elliptic in the normal closed subgroup

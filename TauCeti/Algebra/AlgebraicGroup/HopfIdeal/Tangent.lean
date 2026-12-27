@@ -50,6 +50,8 @@ the ambient group.
 * `TauCeti.HopfIdeal.quotientLieHom_quotientLieEquiv_symm` and
   `TauCeti.HopfIdeal.quotientLieEquiv_symm_mapValue`: the inverse equivalence is a section of the
   differential, and it commutes with extension of the coefficient algebra.
+* `TauCeti.HopfIdeal.lie_eq_zero_of_mem_lieSubalgebra`: the Lie algebra of a commutative closed
+  subgroup is abelian.
 * `TauCeti.HopfIdeal.lieSubalgebra_map`: tangent Lie algebras commute with inverse images of
   closed subgroups under arbitrary group homomorphisms.
 * `TauCeti.HopfIdeal.derivationComp_mem_lieSubalgebra_comapOfSurjective_iff`: along a closed
@@ -522,6 +524,16 @@ theorem quotientLieHom_quotientLieEquiv_symm (I : HopfIdeal R H)
     (d : lieSubalgebra (B := B) I) :
     quotientLieHom I ((quotientLieEquiv I).symm d) = d := by
   rw [← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
+
+/-- Two tangent vectors of a commutative closed subgroup commute. -/
+theorem lie_eq_zero_of_mem_lieSubalgebra {I : HopfIdeal R H}
+    [Coalgebra.IsCocomm R (H ⧸ I.toIdeal)] {x y : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hx : x ∈ lieSubalgebra (B := B) I) (hy : y ∈ lieSubalgebra (B := B) I) : ⁅x, y⁆ = 0 := by
+  have h := (quotientLieHom I).map_lie ((quotientLieEquiv I).symm ⟨x, hx⟩)
+    ((quotientLieEquiv I).symm ⟨y, hy⟩)
+  rw [trivial_lie_zero, map_zero, quotientLieHom_quotientLieEquiv_symm,
+    quotientLieHom_quotientLieEquiv_symm] at h
+  exact h.symm
 
 /-- The inverse of the canonical Lie equivalence commutes with extension of the coefficient
 algebra. -/

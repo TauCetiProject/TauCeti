@@ -35,10 +35,10 @@ derived ideal of the fixed algebra. No finite-order hypothesis on the automorphi
 Let a group act on a finite-dimensional reductive Lie algebra by automorphisms, semisimply as a
 representation, over a field of characteristic zero. An `ad`-nilpotent fixed vector `x` with
 `⁅x, ⁅x, y⁆⁆ = 0` for every fixed vector `y` is central in the whole algebra
-(`TauCeti.mem_center_of_mem_invariants_of_isNilpotent_ad`). For example `x` may be an `ad`-nilpotent
-element of an abelian ideal of the fixed algebra. Indeed the Killing form pairs `x` to zero with
-every fixed vector, and by semisimplicity this puts `x` in the radical of the Killing form, which
-is the centre.
+(`Representation.mem_center_of_mem_invariants_of_isNilpotent_ad`). For example `x` may be an
+`ad`-nilpotent element of an abelian ideal of the fixed algebra. Indeed the Killing form pairs `x`
+to zero with every fixed vector, and by semisimplicity this puts `x` in the radical of the Killing
+form, which is the centre.
 
 ## References
 
@@ -186,7 +186,7 @@ end LieEquiv
 zero by Lie algebra automorphisms, semisimply as a representation. Let `x` be a fixed vector that is
 `ad`-nilpotent and satisfies `⁅x, ⁅x, y⁆⁆ = 0` for every fixed vector `y`. Then `x` is central in
 `L`. -/
-theorem TauCeti.mem_center_of_mem_invariants_of_isNilpotent_ad {K L G : Type*} [Field K]
+theorem Representation.mem_center_of_mem_invariants_of_isNilpotent_ad {K L G : Type*} [Field K]
     [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]
     [Group G] (ρ : Representation K G L) [ρ.IsSemisimpleRepresentation]
     (hρ : ∀ g x y, ρ g ⁅x, y⁆ = ⁅ρ g x, ρ g y⁆) {x : L} (hx : x ∈ ρ.invariants)

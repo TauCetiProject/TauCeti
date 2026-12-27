@@ -36,8 +36,8 @@ It is a commutative normal subgroup of `C`, and it is trivial only if the unipot
 Lie algebra of `C` consists of the vectors of `Lie N` fixed by `Γ`. An element `x` of `Lie U` is
 `ad`-nilpotent and `⁅x, ⁅x, y⁆⁆ = 0` for all `y` in `Lie C`. Since `Γ` acts semisimply on the
 reductive Lie algebra `Lie N`, it follows that `x` is central in `Lie N`
-(`TauCeti.mem_center_of_mem_invariants_of_isNilpotent_ad`). So `U` is a unipotent subgroup of the
-reductive group `N°` with central Lie algebra, and it is trivial.
+(`Representation.mem_center_of_mem_invariants_of_isNilpotent_ad`). So `U` is a unipotent subgroup of
+the reductive group `N°` with central Lie algebra, and it is trivial.
 
 ## Main results
 
@@ -90,11 +90,8 @@ private theorem eq_augmentation_of_forall_lie_eq_zero {I U : HopfIdeal k H}
     have hx' : I.identityComponent.quotientLieHom x ∈ U.lieSubalgebra (B := k) := by
       rw [← hV, quotientLieHom_apply]
       exact (derivationComp_mem_lieSubalgebra_comapOfSurjective_iff V f.hom hf x).mpr hx
-    apply (quotientLieEquiv (B := k) I.identityComponent).injective
-    apply Subtype.ext
-    refine (quotientLieEquiv_apply_coe _ _).trans ?_
-    rw [_root_.map_zero, LieHom.map_lie, ← lie_skew, hlie _ hx' _ hy, neg_zero,
-      ZeroMemClass.coe_zero]
+    apply quotientLieHom_injective (B := k) I.identityComponent
+    rw [_root_.map_zero, LieHom.map_lie, ← lie_skew, hlie _ hx' _ hy, neg_zero]
   rw [← hV, hVtriv, comapOfSurjective_augmentation]
 
 /-- Let `N` be a normal closed subgroup with reductive identity component, on whose Lie algebra `Γ`
@@ -118,14 +115,12 @@ private theorem lie_eq_zero_of_isSemisimpleRepresentation {I : HopfIdeal k H} (h
     LieAlgebra.hasCentralRadical_of_equiv ((I.identityComponent.quotientLieEquiv (B := k)).trans
       (LieEquiv.ofEq _ _ (congrArg _ I.lieSubalgebra_identityComponent)))
   have hnil : IsNilpotent (LieAlgebra.ad k _ x) := by
-    obtain ⟨d, hd⟩ := (U.quotientLieEquiv (B := k)).surjective ⟨x, hx⟩
     have h := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hU).2
-      |>.isNilpotent_ad_derivationComp (Bialgebra.Quotient.mkBialgHom (R := k) U.toIdeal) d
-    have hd' : (U.quotientLieEquiv d : Derivation k H (Bialgebra.CounitAlgebra k H k)) = x :=
-      congrArg Subtype.val hd
-    rwa [← quotientLieHom_apply, ← quotientLieEquiv_apply_coe, hd'] at h
+      |>.isNilpotent_ad_derivationComp (Bialgebra.Quotient.mkBialgHom (R := k) U.toIdeal)
+        (U.quotientLieEquiv.symm ⟨x, hx⟩)
+    rwa [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm] at h
   have hz : (⟨x, hxI⟩ : I.lieSubalgebra (B := k)) ∈ LieAlgebra.center k _ := by
-    refine mem_center_of_mem_invariants_of_isNilpotent_ad
+    refine Representation.mem_center_of_mem_invariants_of_isNilpotent_ad
       ((hI.adjointRepresentation k).comp Γ.subtype) (fun g a b ↦ Subtype.ext ?_)
       (hI.mem_invariants_adjointRepresentation_comp_iff.mpr hxΓ)
       (LieSubalgebra.isNilpotent_ad_of_isNilpotent_ad _ hnil) fun z hz ↦ Subtype.ext ?_

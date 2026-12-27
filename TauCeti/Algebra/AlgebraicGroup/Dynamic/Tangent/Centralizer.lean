@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Basic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
@@ -49,9 +49,12 @@ points modulo such sums, then it equals that vector, and hence `l` is central.
   closed subgroup scheme of the centralizer `C_G(dl(1))`.
 * `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`: in characteristic zero,
   `Z_G(l)` and `C_G(dl(1))` have the same tangent Lie algebra.
-* `BialgHom.adjointRepresentation_derivationComp_of_mem_levi`: rational points of `Z_G(l)` fix the
-  values of the differential of `l`; `adjointRepresentation_derivationComp_of_forall_mem_levi` in
-  the same namespace is the analogue for homomorphisms from a split torus.
+* `BialgHom.derivationComp_conjCocharacter`: conjugating a cocharacter by a rational point changes
+  its differential by the adjoint action of the point.
+* `BialgHom.adjointRepresentation_derivationComp_eq_self_of_mem_levi`: rational points of `Z_G(l)`
+  fix the values of the differential of `l`;
+  `BialgHom.adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi` is the analogue for
+  homomorphisms from a split torus.
 * `BialgHom.eq_of_derivationComp_tangentLinearEquiv_symm_one_eq`: in characteristic zero, a
   cocharacter is determined by its unit tangent differential.
 * `BialgHom.mem_levi_iff_adjointRepresentation_derivationComp_eq`: in characteristic zero, `Z_G(l)`
@@ -132,26 +135,32 @@ end Centralizer
 
 section Adjoint
 
+/-- Conjugating a cocharacter by a rational point `g` changes its differential by the adjoint action
+of `g`. -/
+theorem derivationComp_conjCocharacter {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R (LaurentPolynomial R)
+      (Bialgebra.CounitAlgebra R (LaurentPolynomial R) R)) :
+    derivationComp (l.conjCocharacter g) d =
+      Derivation.adjointRepresentation R H R g (derivationComp l d) := by
+  rw [conjCocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    derivationComp_pointConjugationBialgEquiv, Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+    Derivation.adjointRepresentation_apply]
+
 /-- The rational points of the dynamic Levi subgroup `Z_G(l)` fix every value of the differential of
 the cocharacter `l` under the adjoint action. -/
-theorem adjointRepresentation_derivationComp_of_mem_levi {R H : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] R)}
-    (hg : g ∈ levi R l)
+theorem adjointRepresentation_derivationComp_eq_self_of_mem_levi {R H : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R}
+    {g : WithConv (H →ₐ[R] R)} (hg : g ∈ levi R l)
     (d : Derivation R (LaurentPolynomial R)
       (Bialgebra.CounitAlgebra R (LaurentPolynomial R) R)) :
     Derivation.adjointRepresentation R H R g (derivationComp l d) = derivationComp l d := by
-  rw [Derivation.adjointRepresentation_apply, ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
-    ← TauCeti.derivationComp_pointConjugationBialgEquiv]
-  have h : l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom = l :=
-    (l.conjCocharacter_def g).symm.trans ((l.conjCocharacter_eq_self_iff g).mpr hg)
-  ext a
-  simpa using
-    congrArg (fun φ : H →ₐc[R] LaurentPolynomial R ↦ derivationComp (B := R) φ d a) h
+  rw [← derivationComp_conjCocharacter, (l.conjCocharacter_eq_self_iff g).mpr hg]
 
 /-- Let `π` be a homomorphism from a split torus to an affine group. A rational point that lies in
 the dynamic Levi subgroups of all coordinate cocharacters of `π` fixes every value of the
 differential of `π` under the adjoint action. -/
-theorem adjointRepresentation_derivationComp_of_forall_mem_levi {R H ι : Type*} [CommRing R]
+theorem adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi {R H ι : Type*} [CommRing R]
     [CommRing H] [HopfAlgebra R H] [Finite ι]
     {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (ι →₀ ℤ))} {g : WithConv (H →ₐ[R] R)}
     (hg : ∀ i, g ∈ levi R
@@ -163,7 +172,7 @@ theorem adjointRepresentation_derivationComp_of_forall_mem_levi {R H ι : Type*}
   have hi (i : ι) : Derivation.adjointRepresentation R H R g
       (derivationComp π (SplitTorus.tangentBasis i)) =
         derivationComp π (SplitTorus.tangentBasis i) := by
-    have h := adjointRepresentation_derivationComp_of_mem_levi (hg i)
+    have h := adjointRepresentation_derivationComp_eq_self_of_mem_levi (hg i)
       ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)
     rw [← cocharacter_id_comp, derivationComp_comp, LinearMap.comp_apply] at h
     rw [SplitTorus.tangentBasis_apply, derivationCompLieHom_apply]
@@ -195,13 +204,8 @@ theorem mem_levi_iff_adjointRepresentation_derivationComp_eq {l : H →ₐc[k] L
     g ∈ levi k l ↔ Derivation.adjointRepresentation k H k g
         (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) =
       derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) := by
-  refine ⟨fun h ↦ adjointRepresentation_derivationComp_of_mem_levi h _, fun h ↦ ?_⟩
-  rw [← l.conjCocharacter_eq_self_iff]
-  apply eq_of_derivationComp_tangentLinearEquiv_symm_one_eq
-  rw [Derivation.adjointRepresentation_apply, ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
-    ← TauCeti.derivationComp_pointConjugationBialgEquiv] at h
-  rw [conjCocharacter_def, derivationComp_comp]
-  exact h
+  rw [← l.conjCocharacter_eq_self_iff, ← derivationComp_conjCocharacter]
+  exact ⟨fun h ↦ by rw [h], eq_of_derivationComp_tangentLinearEquiv_symm_one_eq⟩
 
 end Adjoint
 
@@ -238,7 +242,7 @@ theorem adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic
     rw [l.cocharacterWeightProj_of_mem h0]
     apply Derivation.cotangentLinearEquiv.injective
     rw [Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply]
-    exact adjointRepresentation_derivationComp_of_mem_levi (limit_mem_levi _) _
+    exact adjointRepresentation_derivationComp_eq_self_of_mem_levi (limit_mem_levi _) _
   · rw [LinearEquiv.coe_toLinearMap, map_sub,
       Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply]
 
