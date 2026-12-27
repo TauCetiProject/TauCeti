@@ -44,6 +44,8 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
   `‖f‖ ^ r` and `‖g‖ ^ r` is a bound between seminorms of `f` and `g` at `r` times the exponents.
 * `MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le`: on a finite measure space,
   `‖f‖_p ≤ c ‖f‖_q` for `p ≤ q`, with `c` independent of `f`.
+  `MeasureTheory.exists_eLpNorm_restrict_le_mul_eLpNorm_restrict` is the form
+  `‖f‖_{Lᵖ(V)} ≤ c ‖f‖_{L^q(W)}` for `V ⊆ W` with `V` of finite measure.
 * `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
   bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
@@ -367,6 +369,16 @@ theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q)
   rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
     (measure_ne_top μ _)), mul_comm]
   exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
+
+/-- For a subset `V` of finite measure of a set `W`, the `Lᵖ` seminorm on `V` is bounded by a
+constant multiple of the `L^q` seminorm on `W` for `p ≤ q`, with a constant independent of the
+function. -/
+theorem exists_eLpNorm_restrict_le_mul_eLpNorm_restrict {V W : Set α} (hV : μ V ≠ ∞) (hVW : V ⊆ W)
+    (hpq : p ≤ q) :
+    ∃ c : NNReal, ∀ f : α → E, eLpNorm f p (μ.restrict V) ≤ c * eLpNorm f q (μ.restrict W) := by
+  have : IsFiniteMeasure (μ.restrict V) := isFiniteMeasure_restrict.2 hV
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ.restrict V) (E := E) hpq
+  exact ⟨c, fun f => (hc f).trans (by gcongr)⟩
 
 /-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
 whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 import Mathlib.Algebra.FiveLemma
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Category.ModuleCat.Quotient
@@ -18,7 +19,7 @@ Let `M` be a linearized Frobenius module over `(S, σ)`, and let `N` be a submod
 `F(N) ⊆ N`. In general the linearization `S ⊗_{S,σ} N → N` is not surjective. This file proves that
 it is bijective if `M ⧸ N` is finite flat and its rank function is invariant under `σ`. Then `N` and
 `M ⧸ N` are linearized Frobenius modules, and `N → M → M ⧸ N` is a short complex of such modules
-whose underlying sequence of modules is short exact.
+which is short exact both before and after forgetting the Frobenius.
 
 The linearization of `M ⧸ N` is surjective, because that of `M` is. It is a map between finite flat
 modules of the same rank, so it is bijective. The statement for `N` follows from the five lemma:
@@ -34,19 +35,16 @@ on `N`.
 
 ## Main declarations
 
-* `TauCeti.FrobeniusModuleCat.isIso_linearization_quotient` and
-  `TauCeti.FrobeniusModuleCat.isIso_linearization_submodule`: the linearizations of `M ⧸ N` and of
-  `N` are isomorphisms, if `M ⧸ N` is finite flat with a rank function that is invariant under `σ`.
-
-Under the same hypotheses:
-
-* `TauCeti.FrobeniusModuleCat.saturatedSub` and `TauCeti.FrobeniusModuleCat.quotientOfSaturated`:
-  the linearized Frobenius modules `N` and `M ⧸ N`, with the morphisms
-  `TauCeti.FrobeniusModuleCat.saturatedSubι` and `TauCeti.FrobeniusModuleCat.quotientOfSaturatedπ`.
-* `TauCeti.FrobeniusModuleCat.saturatedShortComplex`: the short complex `N → M → M ⧸ N` of
-  linearized Frobenius modules. By
-  `TauCeti.FrobeniusModuleCat.shortExact_saturatedShortComplex_map_forget` its underlying sequence
-  of modules is short exact.
+* `TauCeti.FrobeniusModuleCat.isIso_linearization_quotient`: the quotient by a stable submodule
+  has invertible linearization if it is finite flat with `σ`-invariant rank.
+* `TauCeti.FrobeniusModuleCat.quotientOfSaturated` and `quotientOfSaturatedπ`: the quotient and
+  its projection given invertibility of the quotient linearization.
+* Under that invertibility hypothesis, if the quotient is flat,
+  `TauCeti.FrobeniusModuleCat.isIso_linearization_submodule` gives invertibility on `N`.
+  The resulting submodule and inclusion are `saturatedSub` and `saturatedSubι`.
+* With these same hypotheses, `saturatedShortComplex` is short exact in the Frobenius category
+  (`shortExact_saturatedShortComplex`) and on underlying modules
+  (`shortExact_saturatedShortComplex_map_forget`).
 
 ## References
 
@@ -82,6 +80,8 @@ private theorem quotient_square :
   exact (ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff σ
     (ModuleCat.ofHom N.mkQ) (ModuleCat.ofHom N.mkQ) _ _).2 fun _ ↦ rfl
 
+section
+
 variable [Module.Finite S (M.carrier ⧸ N)] [Module.Flat S (M.carrier ⧸ N)]
   (hrank : ∀ p : PrimeSpectrum S, Module.rankAtStalk (R := S) (M.carrier ⧸ N) (p.comap σ) =
     Module.rankAtStalk (R := S) (M.carrier ⧸ N) p)
@@ -99,14 +99,47 @@ theorem isIso_linearization_quotient :
     ((ModuleCat.epi_iff_surjective _).1 this) fun m _ ↦ ?_
   exact (Module.rankAtStalk_extendScalars_obj σ (.of S (M.carrier ⧸ N)) _).trans (hrank _)
 
-include hrank in
-/-- **A saturated stable submodule.** If `M ⧸ N` is finite flat with a rank function that is
-invariant under `σ`, then the linearization of `N` is an isomorphism. -/
+end
+
+variable [IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
+  (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN))]
+
+/-- The quotient by a stable submodule as a linearized Frobenius module when the quotient
+linearization is invertible. -/
+@[expose] noncomputable def quotientOfSaturated : FrobeniusModuleCat σ :=
+  ofFrobenius (.of S (M.carrier ⧸ N)) (N.mapQ N M.frobenius hN)
+
+@[simp]
+theorem quotientOfSaturated_carrier :
+    (M.quotientOfSaturated hN).carrier = .of S (M.carrier ⧸ N) := (rfl)
+
+/-- The Frobenius of the quotient by a saturated stable submodule is induced by the Frobenius. -/
+@[simp]
+theorem frobenius_quotientOfSaturated_mk (x : M.carrier) :
+    (M.quotientOfSaturated hN).frobenius (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (M.frobenius x) :=
+  LinearMap.congr_fun (frobenius_ofFrobenius (.of S (M.carrier ⧸ N)) _) (N.mkQ x)
+
+/-- The projection to the quotient by a saturated stable submodule. -/
+noncomputable def quotientOfSaturatedπ : M ⟶ M.quotientOfSaturated hN :=
+  homMkOfFrobenius (ModuleCat.ofHom N.mkQ) fun x ↦
+    (M.frobenius_quotientOfSaturated_mk hN x).symm
+
+@[simp]
+theorem quotientOfSaturatedπ_hom_f :
+    (M.quotientOfSaturatedπ hN).hom.f = ModuleCat.ofHom N.mkQ :=
+  homMkOfFrobenius_hom_f _ _
+
+variable [Module.Flat S (M.carrier ⧸ N)]
+
+/-- If the quotient by a stable submodule is flat and its linearization is an isomorphism,
+then the linearization of the submodule is an isomorphism. -/
 theorem isIso_linearization_submodule :
     IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S N) (.of S N)).symm
       (M.frobenius.restrict hN)) := by
   have hQ := (ConcreteCategory.isIso_iff_bijective _).1
-    (M.isIso_linearization_quotient hN hrank)
+    (inferInstance : IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap σ
+      (.of S (M.carrier ⧸ N)) (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN)))
   have : Module.Flat S N.quotientShortComplex.X₃ :=
     inferInstanceAs (Module.Flat S (M.carrier ⧸ N))
   have hσX := N.shortExact_quotientShortComplex.map_extendScalars σ
@@ -122,61 +155,33 @@ theorem isIso_linearization_submodule :
     ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1 inferInstance)
     hQ.1 hσX.moduleCat_injective_f N.subtype_injective
 
-/-- A stable submodule with finite flat quotient of `σ`-invariant rank, as a linearized
-Frobenius module. -/
+/-- A stable submodule as a linearized Frobenius module when the quotient is flat and
+its linearization is invertible. -/
 @[expose] noncomputable def saturatedSub : FrobeniusModuleCat σ :=
-  have := M.isIso_linearization_submodule hN hrank
+  have := M.isIso_linearization_submodule hN
   ofFrobenius (.of S N) (M.frobenius.restrict hN)
 
-/-- The quotient by a stable submodule, if it is finite flat of `σ`-invariant rank, as a linearized
-Frobenius module. -/
-@[expose] noncomputable def quotientOfSaturated : FrobeniusModuleCat σ :=
-  have := M.isIso_linearization_quotient hN hrank
-  ofFrobenius (.of S (M.carrier ⧸ N)) (N.mapQ N M.frobenius hN)
-
 @[simp]
-theorem saturatedSub_carrier : (M.saturatedSub hN hrank).carrier = .of S N := (rfl)
-
-@[simp]
-theorem quotientOfSaturated_carrier :
-    (M.quotientOfSaturated hN hrank).carrier = .of S (M.carrier ⧸ N) := (rfl)
+theorem saturatedSub_carrier : (M.saturatedSub hN).carrier = .of S N := (rfl)
 
 /-- The Frobenius of a saturated stable submodule is the restriction of the Frobenius. -/
 @[simp]
 theorem coe_frobenius_saturatedSub (x : N) :
-    ((M.saturatedSub hN hrank).frobenius x : N).val = M.frobenius x :=
-  have := M.isIso_linearization_submodule hN hrank
+    ((M.saturatedSub hN).frobenius x : N).val = M.frobenius x :=
+  have := M.isIso_linearization_submodule hN
   congrArg Subtype.val (LinearMap.congr_fun (frobenius_ofFrobenius (.of S N) _) x)
 
-/-- The Frobenius of the quotient by a saturated stable submodule is induced by the Frobenius. -/
-@[simp]
-theorem frobenius_quotientOfSaturated_mk (x : M.carrier) :
-    (M.quotientOfSaturated hN hrank).frobenius (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (M.frobenius x) :=
-  have := M.isIso_linearization_quotient hN hrank
-  LinearMap.congr_fun (frobenius_ofFrobenius (.of S (M.carrier ⧸ N)) _) (N.mkQ x)
-
 /-- The inclusion of a saturated stable submodule. -/
-noncomputable def saturatedSubι : M.saturatedSub hN hrank ⟶ M :=
-  homMkOfFrobenius (ModuleCat.ofHom N.subtype) (M.coe_frobenius_saturatedSub hN hrank)
-
-/-- The projection to the quotient by a saturated stable submodule. -/
-noncomputable def quotientOfSaturatedπ : M ⟶ M.quotientOfSaturated hN hrank :=
-  homMkOfFrobenius (ModuleCat.ofHom N.mkQ) fun x ↦
-    (M.frobenius_quotientOfSaturated_mk hN hrank x).symm
+noncomputable def saturatedSubι : M.saturatedSub hN ⟶ M :=
+  homMkOfFrobenius (ModuleCat.ofHom N.subtype) (M.coe_frobenius_saturatedSub hN)
 
 @[simp]
-theorem saturatedSubι_hom_f : (M.saturatedSubι hN hrank).hom.f = ModuleCat.ofHom N.subtype :=
-  homMkOfFrobenius_hom_f _ _
-
-@[simp]
-theorem quotientOfSaturatedπ_hom_f :
-    (M.quotientOfSaturatedπ hN hrank).hom.f = ModuleCat.ofHom N.mkQ :=
+theorem saturatedSubι_hom_f : (M.saturatedSubι hN).hom.f = ModuleCat.ofHom N.subtype :=
   homMkOfFrobenius_hom_f _ _
 
 @[reassoc (attr := simp)]
 theorem saturatedSubι_comp_quotientOfSaturatedπ :
-    M.saturatedSubι hN hrank ≫ M.quotientOfSaturatedπ hN hrank = 0 := by
+    M.saturatedSubι hN ≫ M.quotientOfSaturatedπ hN = 0 := by
   apply hom_ext
   rw [comp_hom_f, saturatedSubι_hom_f, quotientOfSaturatedπ_hom_f, zero_hom_f]
   exact N.quotientShortComplex.zero
@@ -185,26 +190,32 @@ theorem saturatedSubι_comp_quotientOfSaturatedπ :
 submodule `N`. -/
 @[expose, simps]
 noncomputable def saturatedShortComplex : ShortComplex (FrobeniusModuleCat σ) where
-  f := M.saturatedSubι hN hrank
-  g := M.quotientOfSaturatedπ hN hrank
-  zero := M.saturatedSubι_comp_quotientOfSaturatedπ hN hrank
+  f := M.saturatedSubι hN
+  g := M.quotientOfSaturatedπ hN
+  zero := M.saturatedSubι_comp_quotientOfSaturatedπ hN
 
 /-- The underlying sequence of modules `0 → N → M → M ⧸ N → 0` is short exact. -/
 theorem shortExact_saturatedShortComplex_map_forget :
-    ((M.saturatedShortComplex hN hrank).map (forget σ)).ShortExact := by
+    ((M.saturatedShortComplex hN).map (forget σ)).ShortExact := by
   refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := N.quotientShortComplex)
     (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_) N.shortExact_quotientShortComplex
   -- The modules of the two complexes agree after unfolding `saturatedSub`, `quotientOfSaturated`
   -- and `forget`, so all three isomorphisms are the identity.
   · exact (Category.id_comp _).trans
-      ((M.saturatedSubι_hom_f hN hrank).trans (Category.comp_id _).symm)
+      ((M.saturatedSubι_hom_f hN).trans (Category.comp_id _).symm)
   · exact (Category.id_comp _).trans
-      ((M.quotientOfSaturatedπ_hom_f hN hrank).trans (Category.comp_id _).symm)
+      ((M.quotientOfSaturatedπ_hom_f hN).trans (Category.comp_id _).symm)
 
-instance : Mono (M.saturatedSubι hN hrank) :=
-  (forget σ).mono_of_mono_map (M.shortExact_saturatedShortComplex_map_forget hN hrank).mono_f
+/-- For a stable submodule with flat quotient and invertible quotient linearization,
+the inclusion and projection form a short exact sequence of linearized Frobenius modules. -/
+theorem shortExact_saturatedShortComplex :
+    (M.saturatedShortComplex hN).ShortExact :=
+  .of_map (forget σ) (M.shortExact_saturatedShortComplex_map_forget hN)
 
-instance : Epi (M.quotientOfSaturatedπ hN hrank) :=
-  (forget σ).epi_of_epi_map (M.shortExact_saturatedShortComplex_map_forget hN hrank).epi_g
+instance : Mono (M.saturatedSubι hN) :=
+  (M.shortExact_saturatedShortComplex hN).mono_f
+
+instance : Epi (M.quotientOfSaturatedπ hN) :=
+  (M.shortExact_saturatedShortComplex hN).epi_g
 
 end TauCeti.FrobeniusModuleCat
