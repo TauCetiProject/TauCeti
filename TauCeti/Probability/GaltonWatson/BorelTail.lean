@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
+import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 
@@ -32,8 +34,8 @@ that clusters of `a log n` vertices with `a < 1 / I_c` occur, and in the supercr
 finite part of the tail decays exponentially, so that a cluster of `K log n` vertices is
 essentially as likely as survival.
 
-For the binomial offspring law `Bin(m + 1, p)`, Dwass's formula gives a lower bound of the same
-shape. With `l = m p`,
+For the binomial offspring law `Bin(m + 1, p)` with `p < 1`, Dwass's formula gives a lower bound of
+the same shape. With `l = m p > 0` and `k ≥ 1`,
 
   `P(T = k) ≥ (1 - p)^{k (m + 1)} (l k)^{k-1} / k! ≥ e^{-k J} / (e l k √k)`,
   `J = (m + 1) p / (1 - p) - 1 - log l`,
@@ -224,13 +226,12 @@ theorem IsGaltonWatson.pow_le_measureReal_totalProgeny_eq_of_binomial
   -- `C(N, j) ≥ (N + 1 - j)^j / j!`, and `N + 1 - j ≥ (j + 1) m` for `N = (j + 1) (m + 1)`.
   have hchoose : (((j + 1 : ℕ) : ℝ) * m) ^ j / j.factorial ≤
       ((j + 1) * (m + 1)).choose j := by
-    rw [div_le_iff₀ (by positivity)]
     have h₁ : (j + 1) * m ≤ (j + 1) * (m + 1) + 1 - j := by
       rw [mul_add_one]
       omega
-    have h₂ := (Nat.pow_le_pow_left h₁ j).trans (Nat.pow_sub_le_descFactorial _ j)
-    rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm j.factorial] at h₂
-    exact_mod_cast h₂
+    refine le_trans ?_ (Nat.pow_le_choose (α := ℝ) j ((j + 1) * (m + 1)))
+    gcongr
+    exact_mod_cast h₁
   refine le_of_mul_le_mul_left ?_ (by positivity : (0 : ℝ) < (j + 1 : ℕ))
   rw [hmul, Nat.add_sub_cancel]
   calc ((j + 1 : ℕ) : ℝ) * (((j + 1 : ℕ) * (m * p)) ^ j / (j + 1).factorial *
@@ -257,18 +258,9 @@ theorem IsGaltonWatson.le_measureReal_totalProgeny_eq_of_binomial
   have hp0 : (0 : ℝ) ≤ p := p.property.1
   rcases (by positivity : (0 : ℝ) ≤ m * p).eq_or_lt with hl | hl
   · simp [← hl]
-  have hq : (0 : ℝ) < 1 - p := sub_pos.2 hp
-  -- `log (1 - p) ≥ -p / (1 - p)`.
   have hpow : exp (-(k * ((m + 1) * p / (1 - p)))) ≤ (1 - p : ℝ) ^ (k * (m + 1)) := by
-    have hlog := one_sub_inv_le_log_of_pos hq
-    have hinv : 1 - (1 - p : ℝ)⁻¹ = -(p / (1 - p)) := by
-      field_simp
-      ring
-    rw [← exp_log (pow_pos hq _), log_pow, exp_le_exp]
-    push_cast
-    calc -(k * ((m + 1) * p / (1 - p)) : ℝ) = k * (m + 1) * (1 - (1 - p : ℝ)⁻¹) := by
-          rw [hinv]; ring
-      _ ≤ _ := by gcongr
+    simpa [mul_assoc, mul_div_assoc] using
+      exp_neg_mul_div_one_sub_le_one_sub_pow (u := (p : ℝ)) hp (k * (m + 1))
   refine le_trans ?_ (h.pow_le_measureReal_totalProgeny_eq_of_binomial hk)
   -- Compare with Borel's law of mean `l`, whose lower bound contains Stirling's formula.
   have hborel := (isGaltonWatson_coord (ν := poissonMeasure (m * unitInterval.toNNReal p))

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TotalProgeny
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.GaltonWatson.BorelTail
 
@@ -22,13 +24,15 @@ For `0 < c < 1` this is the first-moment half of the lower bound `log n / I_c` o
 largest component: components of `a log n` vertices are expected for every `a < 1 / I_c`. The
 bounds hold for `c ≥ 1` as well.
 
-The component of a vertex dominates the total progeny of a branching process with binomial
-offspring, whose law is bounded below by Dwass's formula and Stirling's formula.
+For each threshold `k ≤ |V|`, the component of a vertex of `G(V, p)` has at least `k` vertices with
+probability at least `P(T ≥ k)`, where `T` is the total progeny of a branching process with
+offspring law `Bin(|V| - k + 1, p)`. This law depends on `k`. The probability `P(T = k)` is bounded
+below by Dwass's formula and Stirling's formula.
 
 ## Main results
 
 * `SimpleGraph.le_binomialRandom_real_le_componentSize`: the explicit lower bound
-  `P(componentSize G v ≥ k) ≥ e ^ (-k J) / (e l k √k)` for every finite graph.
+  `P(componentSize G v ≥ k) ≥ e ^ (-k J) / (e l k √k)` for `G(V, p)` with `V` finite and `p < 1`.
 * `SimpleGraph.eventually_rpow_neg_le_binomialRandom_real_le_componentSize`: the bound `n ^ (-b)`,
   uniformly in the vertex and in `k ≤ a log n`.
 * `SimpleGraph.eventually_rpow_le_integral_card_le_componentSize`: the bound `n ^ (1 - b)` for the
@@ -42,7 +46,7 @@ offspring, whose law is bounded below by Dwass's formula and Stirling's formula.
 
 public section
 
-open Asymptotics Filter Finset MeasureTheory Measure ProbabilityTheory Real unitInterval
+open Filter Finset MeasureTheory Measure ProbabilityTheory Real unitInterval
 open TauCeti.Probability
 open scoped Topology
 
@@ -71,14 +75,14 @@ variable {p : ℕ → I} {a b c : ℝ}
 
 /-- The explicit lower bound at a vertex of a graph with `n` vertices, simplified for `k ≤ a log n`:
 the rate is at most `r`, and the mean of the offspring law is at most `d`. -/
-private lemma rpow_div_le_binomialRandom_real {n k : ℕ} {p : I} {r d : ℝ} (hn : 0 < n)
+private lemma rpow_div_le_binomialRandom_real {n k : ℕ} {p : I} {r d : ℝ}
     (hk1 : 1 ≤ k) (hk : k ≤ a * log n) (hp : p < 1) (hr : 0 ≤ r)
     (hl : 0 < (n - a * log n) * (p : ℝ)) (hd : n * (p : ℝ) ≤ d)
     (hrate : n * (p : ℝ) / (1 - p) - 1 - log ((n - a * log n) * (p : ℝ)) ≤ r) (v : Fin n) :
     (n : ℝ) ^ (-(a * r)) / (exp 1 * d * (a * log n) ^ 2) ≤
       G(Fin n, p).real {G | k ≤ G.componentSize v} := by
   have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast v.pos
   have hp0 : (0 : ℝ) < p := by
     refine (p.property.1).lt_of_ne fun h ↦ ?_
     simp [← h] at hl
@@ -126,15 +130,7 @@ private lemma tendsto_rate (hc : 0 < c) (hp : Tendsto (fun n ↦ n * (p n : ℝ)
     refine (hp.div_atTop hnat).congr' ?_
     filter_upwards [eventually_ne_atTop 0] with n hn
     exact mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn)
-  have hlogp : Tendsto (fun n : ℕ ↦ (n - a * log n) * (p n : ℝ)) atTop (𝓝 c) := by
-    have h₁ : Tendsto (fun n : ℕ ↦ log n / n) atTop (𝓝 0) :=
-      isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hnat
-    have h₂ := hp.sub ((h₁.mul hp).const_mul a)
-    rw [zero_mul, mul_zero, sub_zero] at h₂
-    refine h₂.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-    field_simp
+  have hlogp := TauCeti.Real.tendsto_sub_mul_log_mul hnat hp a
   refine ⟨hp0, hlogp, ?_⟩
   have h := ((hp.div (hp0.const_sub 1) (by norm_num)).sub_const 1).sub (hlogp.log hc.ne')
   simpa using h
@@ -164,12 +160,9 @@ theorem eventually_rpow_neg_le_binomialRandom_real_le_componentSize (hc : 0 < c)
   -- The logarithmic factors are absorbed by a power of `n`.
   have hsmall : ∀ᶠ n : ℕ in atTop,
       exp 1 * (c + 1) * (a * log n) ^ 2 ≤ (n : ℝ) ^ (b - a * r) := by
-    have h := ((isLittleO_log_rpow_rpow_atTop 2 (sub_pos.2 hrb)).comp_tendsto hnat
-      ).const_mul_left (exp 1 * (c + 1) * a ^ 2)
-    filter_upwards [h.bound one_pos] with n hn
-    simp only [Function.comp_apply, rpow_ofNat, norm_eq_abs, one_mul] at hn
-    calc _ = exp 1 * (c + 1) * a ^ 2 * log n ^ 2 := by ring
-      _ ≤ _ := (le_abs_self _).trans (hn.trans_eq (abs_of_nonneg (by positivity)))
+    filter_upwards [hnat.eventually (TauCeti.eventually_mul_log_pow_le_rpow
+      (exp 1 * (c + 1) * a ^ 2) 2 (sub_pos.2 hrb))] with n hn
+    rwa [mul_pow, ← mul_assoc]
   filter_upwards [eventually_gt_atTop 1, hp0.eventually_lt_const one_pos,
     hlogp.eventually_const_lt hc, hp.eventually_le_const (lt_add_one c),
     hrate.eventually_le_const hrI, hsmall] with n hn hpn hln hd hJ hs k hk v
@@ -177,7 +170,7 @@ theorem eventually_rpow_neg_le_binomialRandom_real_le_componentSize (hc : 0 < c)
   rcases Nat.eq_zero_or_pos k with rfl | hk1
   · simpa using rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hn.le) (neg_nonpos.2 hb0.le)
   refine le_trans ?_
-    (rpow_div_le_binomialRandom_real (by omega) hk1 hk hpn (hI.trans hrI.le) hln hd hJ v)
+    (rpow_div_le_binomialRandom_real hk1 hk hpn (hI.trans hrI.le) hln hd hJ v)
   have hk0 : (0 : ℝ) < a * log n := lt_of_lt_of_le (by exact_mod_cast hk1) hk
   rw [le_div_iff₀ (by positivity)]
   calc _ ≤ (n : ℝ) ^ (-b) * (n : ℝ) ^ (b - a * r) := by gcongr
