@@ -28,10 +28,10 @@ the centre of mass is the average (`MeasureTheory.MemLp.isMinOn_integral_dist_sq
 ## Main results
 
 * `TauCeti.integral_dist_rpow_eq_toReal_frechetPower_map`: the mean of `d(x, φ ω) ^ p` is the
-  Fréchet power functional of `μ.map φ`; `TauCeti.integral_dist_sq_eq_toReal_frechetPower_map` is
-  the case `p = 2`.
-* `TauCeti.isFrechetBarycenter_map_iff_isMinOn`: the points minimizing this mean are the `p`-Fréchet
-  barycenters of `μ.map φ`; `TauCeti.isFrechetBarycenter_two_map_iff_isMinOn` is the case `p = 2`.
+  Fréchet power functional of `μ.map φ`.
+* `TauCeti.isFrechetBarycenter_map_iff_isMinOn`: for finite `μ` and `0 < p < ∞`, the points
+  minimizing this mean are the `p`-Fréchet barycenters of `μ.map φ`, provided that it is finite at
+  one point; `TauCeti.isFrechetBarycenter_two_map_iff_isMinOn` is the case `p = 2`.
 * `TauCeti.existsUnique_isMinOn_integral_dist_sq`: in a complete CAT(0) metric space the centre of
   mass exists and is unique.
 * `IsMinOn.smul_eq_of_integral_dist_smul_sq`: the centre of mass of an orbit is a fixed point.
@@ -64,13 +64,6 @@ theorem integral_dist_rpow_eq_toReal_frechetPower_map (hφ : AEMeasurable φ μ)
     (hm.comp_aemeasurable hφ).aestronglyMeasurable]
   simp only [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg ENNReal.toReal_nonneg]
 
-/-- The mean squared distance to `φ` is the real value of the quadratic Fréchet functional of the
-image measure `μ.map φ`. If the mean squared distance is infinite, both sides are `0`. -/
-theorem integral_dist_sq_eq_toReal_frechetPower_map (hφ : AEMeasurable φ μ) (x : X) :
-    ∫ ω, dist x (φ ω) ^ 2 ∂μ = (frechetPower 2 (μ.map φ) x).toReal := by
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_ofNat] using
-    integral_dist_rpow_eq_toReal_frechetPower_map hφ 2 x
-
 /-- If the mean of `d(x₀, φ ω) ^ p` is finite at one point `x₀`, the Fréchet power functional of the
 image measure `μ.map φ` is finite there. -/
 theorem frechetPower_map_ne_top (hφ : AEMeasurable φ μ) {p : ENNReal} {x₀ : X}
@@ -80,8 +73,9 @@ theorem frechetPower_map_ne_top (hφ : AEMeasurable φ μ) {p : ENNReal} {x₀ :
   simpa only [edist_dist, ENNReal.ofReal_rpow_of_nonneg dist_nonneg ENNReal.toReal_nonneg] using
     h₀.lintegral_lt_top.ne
 
-/-- For a finite positive exponent `p`, if the mean of `d(x, φ ω) ^ p` is finite at one point, the
-points minimizing it are the `p`-Fréchet barycenters of the image measure `μ.map φ`. -/
+/-- For a finite measure `μ` and a finite positive exponent `p`, if the mean of `d(x, φ ω) ^ p` is
+finite at one point, the points minimizing it are the `p`-Fréchet barycenters of the image measure
+`μ.map φ`. -/
 theorem isFrechetBarycenter_map_iff_isMinOn [IsFiniteMeasure μ] (hφ : AEMeasurable φ μ)
     {p : ENNReal} (hp₀ : p ≠ 0) (hp_top : p ≠ ⊤) {x₀ : X}
     (h₀ : Integrable (fun ω ↦ dist x₀ (φ ω) ^ p.toReal) μ) {c : X} :
@@ -92,8 +86,8 @@ theorem isFrechetBarycenter_map_iff_isMinOn [IsFiniteMeasure μ] (hφ : AEMeasur
     isMinOn_univ_iff, integral_dist_rpow_eq_toReal_frechetPower_map hφ,
     ENNReal.toReal_le_toReal (hfin _) (hfin _), ne_eq, hfin c, not_false_eq_true, true_and]
 
-/-- If the mean squared distance to `φ` is finite at one point, the points minimizing it are the
-quadratic Fréchet barycenters of the image measure `μ.map φ`. -/
+/-- For a finite measure `μ`, if the mean squared distance to `φ` is finite at one point, the points
+minimizing it are the quadratic Fréchet barycenters of the image measure `μ.map φ`. -/
 theorem isFrechetBarycenter_two_map_iff_isMinOn [IsFiniteMeasure μ] (hφ : AEMeasurable φ μ)
     {x₀ : X} (h₀ : Integrable (fun ω ↦ dist x₀ (φ ω) ^ 2) μ) {c : X} :
     IsFrechetBarycenter 2 (μ.map φ) c ↔

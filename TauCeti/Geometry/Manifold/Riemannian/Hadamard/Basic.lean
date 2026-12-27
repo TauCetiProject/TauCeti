@@ -40,6 +40,8 @@ In the namespace `TauCeti.Manifold`, for a Hadamard manifold:
 
 * `cartanHadamard_isNormalDomain_univ`: every tangent space is a normal domain.
 * `cartanHadamard_dist_riemannianExp`: `d(p, exp_p v) = ‖v‖`.
+* `cartanHadamard_dist_eq_norm_curveVelocityWithin_mul`: `d(γ x, γ y) = c |x - y|` along a geodesic
+  `γ` of speed `c`.
 * `cartanHadamard_isGeodesicCurveOn_iff_isGeodesicSegment`: Riemannian geodesics on `[0, 1]` are
   the geodesic segments of the metric space.
 * `cartanHadamard_contMDiff_dist_sq` and `cartanHadamard_two_mul_norm_sq_le_hessian_dist_sq`: the
@@ -71,7 +73,8 @@ variable
 /-! ### The exponential map -/
 
 /-- On a Hadamard manifold every tangent space is a normal domain: the exponential map is a
-diffeomorphism from it onto the manifold. -/
+diffeomorphism from it onto its image. The image is the whole manifold
+(`cartanHadamard_surjective`), and `cartanHadamardDiffeomorph` is the resulting diffeomorphism. -/
 theorem cartanHadamard_isNormalDomain_univ
     {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -133,9 +136,10 @@ private theorem isGeodesicSegment_comp_lineMap
   exact isGeodesicSegment_of_isGeodesicCurveOn hK
     (hγ.comp_affine (y - x) x (uniqueDiffOn_Icc zero_lt_one) hmaps) (by simp) (by simp)
 
-/-- On a Hadamard manifold, the distance between two points of a geodesic is its speed times the
-elapsed time. -/
-private theorem dist_eq_mul_of_isGeodesicCurveOn
+/-- **Geodesics of a Hadamard manifold are parametrized proportionally to distance**: on a convex
+set of parameters, the distance between two points of a geodesic is its speed times the elapsed
+time. The speed is constant, and `r` is any time at which it is measured. -/
+theorem cartanHadamard_dist_eq_norm_curveVelocityWithin_mul
     (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
       (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
         x u w ≤ 0) {γ : ℝ → M} {s : Set ℝ} (hs : Convex ℝ s) (hγ : IsGeodesicCurveOn I γ s)
@@ -250,21 +254,10 @@ theorem cartanHadamard_strongConvexOn_dist_sq
   obtain rfl : a = 1 - b := by linarith
   -- Read from `x` to `y`, the geodesic is a geodesic segment on `[0, 1]` of length `c |x - y|`.
   have h := (isGeodesicSegment_comp_lineMap hK hs hγ hx hy).dist_sq_le z ⟨hb, by linarith⟩
-  rw [dist_eq_mul_of_isGeodesicCurveOn hK hs hγ hx hx hy, hc x hx] at h
+  rw [cartanHadamard_dist_eq_norm_curveVelocityWithin_mul hK hs hγ hx hx hy, hc x hx] at h
   simp only [Function.comp_apply, AffineMap.lineMap_apply_module, smul_eq_mul] at h
   simp only [smul_eq_mul, Real.norm_eq_abs]
   linarith
-
-/-- Strong convexity of the squared distance along a geodesic `γ` of a Hadamard manifold on
-`[0, 1]`, in terms of its endpoints: `t ↦ d(z, γ t)²` is `2 d(γ 0, γ 1)²`-strongly convex. -/
-theorem cartanHadamard_strongConvexOn_dist_sq_Icc
-    (hK : ∀ x : M, ∀ u w : TangentSpace I x, LinearIndependent ℝ ![u, w] →
-      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
-        x u w ≤ 0) {γ : ℝ → M} (hγ : IsGeodesicCurveOn I γ (Icc 0 1)) (z : M) :
-    StrongConvexOn (Icc 0 1) (2 * dist (γ 0) (γ 1) ^ 2) fun t ↦ dist z (γ t) ^ 2 :=
-  cartanHadamard_strongConvexOn_dist_sq hK (convex_Icc 0 1) hγ (fun t ht ↦ by
-    simp [dist_eq_mul_of_isGeodesicCurveOn hK (convex_Icc 0 1) hγ ht
-      (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)]) z
 
 /-- **The distance between two geodesics of a Hadamard manifold is convex.** Each geodesic is
 parametrized proportionally to arclength, with its own speed. -/
