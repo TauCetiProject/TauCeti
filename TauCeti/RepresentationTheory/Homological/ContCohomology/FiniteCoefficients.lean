@@ -152,7 +152,7 @@ theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injec
       simp only [nhds_discrete, Filter.comap_pure, ← Set.image_singleton, hι.preimage_image,
         Filter.principal_singleton]
     have hcont : Continuous y :=
-      (isInducing_resolutionMap_id hind n).continuous_iff.2 <|
+      (hind.resolutionMap_id n).continuous_iff.2 <|
         (map_continuous (F : C(G, (resolutionX X n).V))).congr fun g ↦ (hy g).symm
     refine ⟨⟨y, hcont⟩, ?_⟩
     ext g

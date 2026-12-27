@@ -149,7 +149,7 @@ theorem resolutionMap_id_exact {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsInducing f.ho
           rfl
       choose φ hφ using hx
       have hφc : Continuous φ :=
-        (isInducing_resolutionMap_id hf n).continuous_iff.2 <| by
+        (hf.resolutionMap_id n).continuous_iff.2 <| by
           simpa only [Function.comp_def, hφ] using ψ.continuous
       exact ⟨(⟨φ, hφc⟩ : C(G, (TopRep.resolutionX X n).V)), ContinuousMap.ext hφ⟩
     · rintro ⟨F, rfl⟩

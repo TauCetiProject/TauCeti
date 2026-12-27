@@ -62,8 +62,8 @@ recorded by the natural transformation `inflNatTrans`, matching the shape of Mat
 * `TauCeti.ContinuousCohomology.resolutionMap_injective` and
   `TauCeti.ContinuousCohomology.cochainsMap_f_injective`: a surjective group map paired with an
   injective coefficient map induces injective maps on resolutions and homogeneous cochains.
-* `TauCeti.ContinuousCohomology.isInducing_resolutionMap_id`: an inducing coefficient map induces
-  inducing maps on resolutions.
+* `Topology.IsInducing.resolutionMap_id`: an inducing coefficient map induces inducing maps on
+  resolutions.
 * `TauCeti.ContinuousCohomology.resolutionMap_id_apply_of_comp_eq` and
   `TauCeti.ContinuousCohomology.cochainsMap_id_apply_of_comp_eq`: elementwise composition of
   coefficient maps on resolutions and homogeneous cochains.
@@ -291,14 +291,14 @@ variable {k : Type u} [Ring k] [TopologicalSpace k]
 /-- The maps induced on the coinduced resolutions by an inducing morphism of representations are
 inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
 corresponding term of the resolution of `X`. -/
-theorem isInducing_resolutionMap_id (hι : Topology.IsInducing ι.hom) :
+theorem _root_.Topology.IsInducing.resolutionMap_id (hι : Topology.IsInducing ι.hom) :
     ∀ n : ℕ, Topology.IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
   | 0 => hι
   | n + 1 =>
     -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
     ContinuousMap.isInducing_postcomp
       ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
-      (isInducing_resolutionMap_id hι n)
+      (hι.resolutionMap_id n)
 
 end InducingResolutionMap
 
