@@ -106,7 +106,7 @@ noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
 
 omit [IsLocallyNoetherian X] in
 /-- If the restriction of `f` to the closure of `v` vanishes, `restrictDivisor f v` is zero. -/
-private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
+theorem restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
     (h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0) :
     restrictDivisor f v = 0 := by
@@ -115,7 +115,7 @@ private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
 omit [IsLocallyNoetherian X] in
 /-- If the restriction of `f` to the closure of `v` does not vanish, `restrictDivisor f v` is its
 principal divisor. -/
-private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
+theorem restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
     (h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) ≠ 0) :
     restrictDivisor f v = Scheme.principalCartierDivisor _ (Units.mk0 _ h) := by
@@ -123,7 +123,7 @@ private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
 
 /-- The coefficients of `restrictDivisor f v` are orders of vanishing, also when `f` vanishes on the
 closure of `v`, since `Scheme.ord 0 = 0`. -/
-private lemma toAlgebraicCycle_restrictDivisor (f : Γ(X, ⊤)) (v : X)
+theorem toAlgebraicCycle_restrictDivisor (f : Γ(X, ⊤)) (v : X)
     (w : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) :
     (restrictDivisor f v).toAlgebraicCycle w = Scheme.ord (Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f)) w := by
