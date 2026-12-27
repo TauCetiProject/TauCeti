@@ -54,7 +54,7 @@ the coefficient pairings along which cup products into tensor powers are taken.
 * `TauCeti.DiagonalTensorPower.addMonoidHom_ext`: additive maps out of `M^{⊗h}` are determined by
   their values on pure tensors.
 * `TauCeti.DiagonalTensorPower.nsmul_eq_zero`: an integer killing `M` kills `M^{⊗h}` for `h ≠ 0`.
-* `TauCeti.DiagonalTensorPower.bijective_tmulPairing`: if `m` generates `M`, then `x ↦ m ⊗ x` is a
+* `TauCeti.DiagonalTensorPower.tmulPairing_bijective`: if `m` generates `M`, then `x ↦ m ⊗ x` is a
   bijection `M → M^{⊗2}`.
 * `TauCeti.DiagonalTensorPower.map_id`, `TauCeti.DiagonalTensorPower.map_comp`: functoriality of
   `M^{⊗h}` in `M`.
@@ -489,7 +489,7 @@ theorem tmulLift_smul [DistribMulAction G N] {f : M →+ M →+ N}
 
 /-- **The tensor square of a cyclic group is cyclic**: if `m` generates `M`, then `x ↦ m ⊗ x` is a
 bijection from `M` onto `M^{⊗2}`. -/
-theorem bijective_tmulPairing {m : M} (hm : ∀ x, x ∈ AddSubgroup.zmultiples m) :
+theorem tmulPairing_bijective {m : M} (hm : ∀ x, x ∈ AddSubgroup.zmultiples m) :
     Function.Bijective (tmulPairing G M m) := by
   -- the inverse is the lift of the multiplication of the ring `ℤ/n ≃ M`, `1 ↦ m`
   let e := zmodAddEquivOfGenerator hm rfl
@@ -504,9 +504,12 @@ theorem bijective_tmulPairing {m : M} (hm : ∀ x, x ∈ AddSubgroup.zmultiples 
   · refine DFunLike.congr_fun (f := (tmulPairing G M m).comp (tmulLift μ)) (g := .id _) ?_ t
     ext x
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (hm (x 0))
-    rw [AddMonoidHom.comp_apply, tmulLift_tprod, ← hk, hμ, map_zsmul, ← smul_apply,
-      ← map_zsmul, hk, tmulPairing_apply, AddMonoidHom.id_apply]
-    exact congrArg tprod (FinVec.etaExpand_eq x)
+    calc tmulPairing G M m (tmulLift μ (tprod x))
+        = tmulPairing G M m (k • x 1) := by rw [tmulLift_tprod, ← hk, hμ]
+      _ = tmulPairing G M (x 0) (x 1) := by simp only [← hk, map_zsmul, smul_apply]
+      _ = tprod x := by
+        rw [tmulPairing_apply]
+        exact congrArg tprod (FinVec.etaExpand_eq x)
 
 end Lift
 

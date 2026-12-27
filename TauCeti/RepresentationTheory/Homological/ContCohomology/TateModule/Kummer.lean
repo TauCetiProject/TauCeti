@@ -157,9 +157,10 @@ theorem exists_mk_eq_tateKummerMap (x : TateModule p A) (r : ℕ)
     rw [← add_assoc, TateModule.coe_proj_eq_pow_nsmul x (r + n) 1, pow_one]
   refine ⟨_, (tateKummerMap_eq_mk hp (α := fun n ↦ TateModule.proj (r + n) x) hα ⟨_, hx⟩ rfl).symm,
     fun g ↦ TateModule.ext fun n ↦ Subtype.ext ?_⟩
-  rw [map_nsmul, AddSubgroup.coe_nsmul, coe_proj_tateKummerCocycle, smul_sub, smul_comm,
-    Nat.add_comm r n, ← TateModule.coe_proj_eq_pow_nsmul, map_sub, AddSubgroup.coe_sub,
-    TateModule.coe_proj_smul]
+  have hx' : p ^ r • (TateModule.proj (r + n) x : A) = TateModule.proj n x := by
+    rw [add_comm, ← TateModule.coe_proj_eq_pow_nsmul]
+  simp only [map_nsmul, map_sub, AddSubgroup.coe_nsmul, AddSubgroup.coe_sub,
+    coe_proj_tateKummerCocycle, TateModule.coe_proj_smul, smul_sub, smul_comm (p ^ r) g, hx']
 
 /-- **Naturality of the Kummer map** along a compatible pair: a continuous homomorphism
 `φ : H → G` and an additive map `f : A → B` with `f (φ h • a) = h • f a`. -/

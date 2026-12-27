@@ -105,10 +105,9 @@ theorem explicitDelta1_rootKummerCup (hℓ : IsUnit (ℓ : K)) (r : ℕ)
     obtain ⟨z, w, hz, hw, hwz⟩ := exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk hℓ r ζ.toMul
     obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (padicTateTwistKummerMap ℓ K hℓ a.toMul).toAdd
     obtain ⟨hcc, hcoc⟩ := mem_Z1_iff.1 c.property
-    rw [SymbolGroup.rootSymbol_tmul, adicTateSymbol_symbol, adicKummerCup_def, hw, ← hc,
-      explicitCup11_mk, rootKummerCup_tmul,
-      ← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap hℓ, ← hc, explicitCoeff1_mk,
-      explicitCup01_mk]
+    rw [rootKummerCup_tmul, ← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap hℓ,
+      SymbolGroup.rootSymbol_tmul, adicTateSymbol_symbol, adicKummerCup_def, hw, ← hc]
+    simp only [explicitCoeff1_mk, explicitCup01_mk, explicitCup11_mk]
     -- lift the cocycle `g ↦ ζ ⊗ c(g)ᵣ` to the cochain `g ↦ z ⊗ c(g)`
     refine (tateTwistTwoShortExact ℓ K r).explicitDelta1_apply _
       (e := fun g ↦ PadicTateTwistTwo.tmul ℓ _ z
@@ -121,8 +120,12 @@ theorem explicitDelta1_rootKummerCup (hℓ : IsUnit (ℓ : K)) (r : ℕ)
         (tateTwistProj ℓ K r : PadicTateTwist ℓ (SeparableClosure K) →+ KummerCoeff K (ℓ ^ r))
         (continuous_tateTwistProj r) _ c g).symm
     · obtain ⟨g, h⟩ := p
-      rw [tateTwistTwoShortExact_incl_apply, d1_apply, hcoc g h, ← smul_apply, ← map_nsmul, hwz,
-        map_sub, sub_apply, PadicTateTwistTwo.galois_smul_tmul, map_add]
+      have hw' (y : PadicTateTwist ℓ (SeparableClosure K)) :
+          ℓ ^ r • PadicTateTwistTwo.tmul ℓ _ ((w : AbsoluteGaloisGroup K → _) g) y =
+            PadicTateTwistTwo.tmul ℓ _ (g • z) y - PadicTateTwistTwo.tmul ℓ _ z y := by
+        rw [← smul_apply, ← map_nsmul, hwz, map_sub, sub_apply]
+      rw [tateTwistTwoShortExact_incl_apply, d1_apply, hcoc g h, hw', map_add,
+        PadicTateTwistTwo.galois_smul_tmul]
       abel
 
 /-- **Exactness of Tate's diagram at the second `H²(K, ℤ_ℓ(2))`**: `h_K x` is divisible by `ℓʳ` in
@@ -151,7 +154,7 @@ theorem _root_.IsPrimitiveRoot.range_explicitDelta1_tateTwistTwoShortExact :
   rw [AddMonoidHom.map_range]
   constructor
   · rintro ⟨x, rfl⟩
-    obtain ⟨t, rfl⟩ := (hζ.bijective_rootKummerCup (hℓ.natCast_pow r)).surjective x
+    obtain ⟨t, rfl⟩ := (hζ.rootKummerCup_bijective (hℓ.natCast_pow r)).surjective x
     exact ⟨t, (explicitDelta1_rootKummerCup hℓ r t).symm⟩
   · rintro ⟨t, rfl⟩
     exact ⟨_, explicitDelta1_rootKummerCup hℓ r t⟩

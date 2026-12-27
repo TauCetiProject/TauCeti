@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
-import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -19,8 +18,9 @@ root of unity and `a` a unit are killed by `n`. They are the values of the **roo
 `γ : μₙ(R) ⊗ Rˣ → K₂(R)`, `ζ ⊗ a ↦ {ζ, a}`,
 
 on Matsumoto's presentation `TauCeti.SymbolGroup R`. If `R` is a domain with a primitive `n`-th root
-of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`, so the image of `γ` consists
-of the symbols `{ζ, a}`.
+of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
+(`IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`), so the image of `γ` consists of the symbols
+`{ζ, a}`.
 
 ## Main definitions
 
@@ -28,11 +28,10 @@ of the symbols `{ζ, a}`.
 
 ## Main results
 
-* `TauCeti.SymbolGroup.nsmul_rootSymbol`: its values are killed by `n`.
+* `TauCeti.SymbolGroup.nsmul_rootSymbol_eq_zero`: its values are killed by `n`.
 * `TauCeti.SymbolGroup.map_rootSymbol`: it is natural in the ring.
-* `IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`,
-  `IsPrimitiveRoot.mem_range_rootSymbol_iff`: the source and the image of `γ` in the presence of a
-  primitive root of unity.
+* `IsPrimitiveRoot.mem_range_rootSymbol_iff`: the image of `γ` in the presence of a primitive root of
+  unity.
 
 ## References
 
@@ -63,7 +62,7 @@ theorem rootSymbol_tmul (ζ : Additive (rootsOfUnity n R)) (a : Additive Rˣ) :
 
 /-- The values of the root-symbol map are killed by `n`. -/
 @[simp]
-theorem nsmul_rootSymbol (t : Additive (rootsOfUnity n R) ⊗[ℤ] Additive Rˣ) :
+theorem nsmul_rootSymbol_eq_zero (t : Additive (rootsOfUnity n R) ⊗[ℤ] Additive Rˣ) :
     n • rootSymbol R n t = 0 := by
   induction t using TensorProduct.inductionOn with
   | tmul ζ a =>
@@ -79,25 +78,14 @@ theorem map_rootSymbol {S : Type*} [CommSemiring S] (f : R →+* S)
         (Units.map f.toMonoidHom).toAdditive.toIntLinearMap t) := by
   induction t using TensorProduct.inductionOn with
   | tmul ζ a =>
-    rw [rootSymbol_tmul, map_symbol, TensorProduct.map_tmul, rootSymbol_tmul]
-    -- `restrictRootsOfUnity f n` is `Units.map f` on underlying units, by definition
-    rfl
+    have hζ : (restrictRootsOfUnity f n ζ.toMul : Sˣ) = Units.map f.toMonoidHom ζ.toMul :=
+      Units.ext (restrictRootsOfUnity_coe_apply f _)
+    simp [hζ]
   | add s t hs ht => simp only [map_add, hs, ht]
 
 section PrimitiveRoot
 
 variable {R : Type*} [CommRing R] [IsDomain R] {n : ℕ} [NeZero n] {ζ : R}
-
-/-- **The source of the root-symbol map in the presence of a primitive root**: if `ζ` is a primitive
-`n`-th root of unity of a domain `R`, then every element of `μₙ(R) ⊗ Rˣ` is of the form `ζ ⊗ a`. -/
-theorem _root_.IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq (hζ : IsPrimitiveRoot ζ n)
-    (t : Additive (rootsOfUnity n R) ⊗[ℤ] Additive Rˣ) :
-    ∃ a : Rˣ, .ofMul hζ.toRootsOfUnity ⊗ₜ .ofMul a = t := by
-  have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
-    eq_top_iff.2 fun ξ _ ↦ Submodule.mem_span_singleton.2 <|
-      (hζ.toRootsOfUnity_zpow_surjective ξ.toMul).imp fun _ ↦ congrArg Additive.ofMul
-  obtain ⟨a, rfl⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t
-  exact ⟨a.toMul, rfl⟩
 
 /-- **The image of the root-symbol map in the presence of a primitive root** `ζ` consists of the
 symbols `{ζ, a}`. -/

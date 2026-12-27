@@ -174,23 +174,19 @@ theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ
     (DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero)
     (tateTwistTwoProj ℓ K r).toAddMonoidHom).continuous
 
-private theorem expChar_separableClosure (h : (ℓ : K) = 0) : ExpChar (SeparableClosure K) ℓ :=
-  have : CharP (SeparableClosure K) ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 <| by
-    rw [← map_natCast (algebraMap K (SeparableClosure K)), h, map_zero]
-  .prime Fact.out
-
 /-- **The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective.** If `ℓ = 0` in `K`, both sides vanish. -/
 theorem tateTwistTwoProj_surjective (r : ℕ) :
     Function.Surjective (tateTwistTwoProj ℓ K r) := fun t ↦ by
   rcases eq_or_ne (ℓ : K) 0 with h | h
-  · have := expChar_separableClosure h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
     have := subsingleton_rootsOfUnity_prime_pow (R := SeparableClosure K) ℓ r
     refine ⟨0, ?_⟩
     rw [map_zero, ← one_nsmul t]
     exact (DiagonalTensorPower.nsmul_eq_zero (fun _ ↦ Subsingleton.elim _ _) two_ne_zero t).symm
   have : NeZero (ℓ : K) := ⟨h⟩
   obtain ⟨x, hx⟩ := PadicTateTwist.exists_span_singleton_eq_top ℓ (SeparableClosure K)
-  obtain ⟨y, rfl⟩ := (bijective_tmulPairing (PadicTateTwist.mem_zmultiples_proj hx r)).surjective t
+  obtain ⟨y, rfl⟩ := (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).surjective t
   obtain ⟨y, rfl⟩ := PadicTateTwist.proj_surjective r y
   exact ⟨_, tateTwistTwoProj_tmul r x y⟩
 
@@ -198,7 +194,8 @@ theorem tateTwistTwoProj_surjective (r : ℕ) :
 theorem tateTwistTwoProj_eq_zero_iff {r : ℕ} {z : PadicTateTwistTwo ℓ (SeparableClosure K)} :
     tateTwistTwoProj ℓ K r z = 0 ↔ ∃ w, ℓ ^ r • w = z := by
   rcases eq_or_ne (ℓ : K) 0 with h | h
-  · have := expChar_separableClosure h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
     have := PadicTateTwist.subsingleton_of_expChar ℓ (SeparableClosure K)
     have := (PadicTateTwistTwo.equivTensorProduct ℓ (SeparableClosure K)).toEquiv.subsingleton
     exact ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ by rw [Subsingleton.elim z 0, map_zero]⟩
@@ -211,7 +208,7 @@ theorem tateTwistTwoProj_eq_zero_iff {r : ℕ} {z : PadicTateTwistTwo ℓ (Separ
     obtain rfl : PadicTateTwistTwo.tmul ℓ _ x y = z :=
       (PadicTateTwistTwo.equivTensorProduct ℓ _).injective (by simp [hy])
     rw [tateTwistTwoProj_tmul,
-      map_eq_zero_iff _ (bijective_tmulPairing (PadicTateTwist.mem_zmultiples_proj hx r)).injective,
+      map_eq_zero_iff _ (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).injective,
       PadicTateTwist.proj_eq_zero_iff]
     rintro ⟨w, rfl⟩
     exact ⟨_, (map_nsmul _ _ _).symm⟩
