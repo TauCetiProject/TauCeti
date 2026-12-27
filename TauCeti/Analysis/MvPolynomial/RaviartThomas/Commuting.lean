@@ -11,6 +11,8 @@ import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.BoundedVariation.Simplex.IntegrationByParts
 import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The commuting property of the Raviart–Thomas degrees of freedom
@@ -49,28 +51,6 @@ open MeasureTheory MvPolynomial
 open scoped RealInnerProductSpace
 
 open TauCeti
-
-/-- **Best approximation in `L²` from orthogonality.** If `D`, `V` and `Q` are continuous on a
-compact set `s` and `V` has the same moment as `D` against `V - Q` in `L²(s)`, that is, the error
-`D - V` is orthogonal to `V - Q`, then `V` is at least as close to `D` as `Q` is. -/
-private theorem setIntegral_sub_sq_le_of_setIntegral_mul_sub_eq {E : Type*}
-    [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {s : Set E} (hs : IsCompact s) {D V Q : E → ℝ}
-    (hD : ContinuousOn D s) (hV : ContinuousOn V s) (hQ : ContinuousOn Q s)
-    (horth : ∫ x in s, V x * (V x - Q x) ∂μ = ∫ x in s, D x * (V x - Q x) ∂μ) :
-    ∫ x in s, (D x - V x) ^ 2 ∂μ ≤ ∫ x in s, (D x - Q x) ^ 2 ∂μ := by
-  have hint {f : E → ℝ} (hf : ContinuousOn f s) : IntegrableOn f s μ := hf.integrableOn_compact hs
-  have h0 : ∫ x in s, (D x - V x) * (V x - Q x) ∂μ = 0 := by
-    simp only [sub_mul (D _)]
-    rw [integral_sub (hint (by fun_prop)) (hint (by fun_prop)), horth, sub_self]
-  -- `(D - Q)² = (D - V)² + 2 (D - V)(V - Q) + (V - Q)²`, and the middle term integrates to `0`.
-  calc
-    _ = ∫ x in s, ((D x - V x) ^ 2 + 2 * ((D x - V x) * (V x - Q x))) ∂μ := by
-      rw [integral_add (hint (by fun_prop)) (hint (by fun_prop)), integral_const_mul, h0,
-        mul_zero, add_zero]
-    _ ≤ ∫ x in s, (D x - Q x) ^ 2 ∂μ :=
-      integral_mono (hint (by fun_prop)) (hint (by fun_prop)) fun x ↦ by
-        linarith only [sq_nonneg (V x - Q x)]
 
 namespace Affine.Simplex
 
@@ -142,9 +122,12 @@ theorem setIntegral_trace_fderiv_sub_polyDivergence_sq_le_of_raviartThomas_momen
     (Submodule.sub_mem _ hv hp)
   rw [map_sub] at horth
   simp only [Pi.sub_apply] at horth
-  exact setIntegral_sub_sq_le_of_setIntegral_mul_sub_eq K.isCompact_closedInterior
-    (continuousOn_trace_fderiv hu)
-    (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn
-    (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn horth
+  have hs := K.isCompact_closedInterior
+  have hmem {f : EuclideanSpace ℝ ι → ℝ} (hf : ContinuousOn f K.closedInterior) :
+      MemLp f 2 (volume.restrict K.closedInterior) :=
+    hf.memLp_restrict_of_subset_isCompact hs hs.measurableSet Set.Subset.rfl 2
+  exact (hmem (continuousOn_trace_fderiv hu)).integral_sub_sq_le_of_integral_mul_sub_eq
+    (hmem (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn)
+    (hmem (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn) horth
 
 end Affine.Simplex

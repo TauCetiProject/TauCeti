@@ -23,7 +23,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Prod.Basic

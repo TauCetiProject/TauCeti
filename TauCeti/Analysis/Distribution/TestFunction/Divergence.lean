@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
-public import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Trace

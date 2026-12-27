@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Space
+import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Analysis.Calculus.Gradient

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Cofactor
 public import TauCeti.Analysis.PDE.CompensatedCompactness.DivCurl
+import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!

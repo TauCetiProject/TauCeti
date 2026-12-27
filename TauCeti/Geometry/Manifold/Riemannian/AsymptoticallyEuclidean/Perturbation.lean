@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Geometry.Euclidean.Volume.Divergence
