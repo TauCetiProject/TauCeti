@@ -724,12 +724,14 @@ private theorem rightModTensor_balance_desc
   apply (cancel_epi ((p.hom.unmop ▷ A.X) ▷ V.X)).1
   have hlinear : p.hom.unmop ▷ A.X ≫ γ[mop A.X, M.X].unmop =
       γ[mop A.X, M₁.X].unmop ≫ p.hom.unmop := by
-    simpa using (congrArg Quiver.Hom.unmop (IsModHom.smul_hom (f := p.hom))).symm
+    have h : γ[mop A.X, M₁.X] ≫ p.hom =
+        mop A.X ◁ p.hom ≫ γ[mop A.X, M.X] := IsModHom.smul_hom (f := p.hom)
+    exact (congrArg Quiver.Hom.unmop h).symm
   calc
     _ = γ[mop A.X, M₁.X].unmop ▷ V.X ≫ k := by
       rw [← comp_whiskerRight_assoc, hlinear, comp_whiskerRight_assoc, hd]
     _ = (α_ (unmop M₁.X) A.X V.X).hom ≫ unmop M₁.X ◁ V.actLeft ≫ k := hk
-    _ = _ := by rw [associator_naturality_left_assoc, whisker_exchange_assoc, hd]
+    _ = _ := by rw [associator_naturality_left_assoc, ← whisker_exchange_assoc, hd]
 
 /-- Tensoring with a fixed bimodule maps every colimiting cofork of right modules to a
 colimiting cofork. The factorization descends first through the tensor of the original
@@ -748,24 +750,25 @@ noncomputable def rightModTensorIsColimit
   have hav := isColimitCoforkMapOfIsColimit (tensorRight V.X) _ ha
   letI : Epi ((p.hom.unmop ▷ A.X) ▷ V.X) :=
     ⟨fun _ _ h => Cofork.IsColimit.hom_ext hav h⟩
-  let descend (s : Cofork (W.map ((rightModTensor V).map f))
-      (W.map ((rightModTensor V).map g))) :=
+  let descend (s : Cofork (((rightModTensor V).map f).hom.unmop)
+      (((rightModTensor V).map g).hom.unmop)) :=
     let k := rightModTensorπ V M₁ ≫ s.π
     have hk : f.hom.unmop ▷ V.X ≫ k = g.hom.unmop ▷ V.X ≫ k := by
       dsimp only [k]
       rw [← rightModTensorπ_map_hom_assoc, ← rightModTensorπ_map_hom_assoc]
       exact congrArg (rightModTensorπ V M₀ ≫ ·) s.condition
-    rightModTensorDesc V (hv.desc k hk) (rightModTensor_balance_desc V p k _
+    rightModTensorDesc V (Cofork.IsColimit.desc hv k hk) (rightModTensor_balance_desc V p k _
       (Cofork.IsColimit.π_desc' hv k hk) (by
         dsimp only [k]
         exact rightModTensorπ_condition_assoc V M₁ s.π))
-  have fac (s) : W.map ((rightModTensor V).map p) ≫ descend s = s.π := by
+  have fac (s) : ((rightModTensor V).map p).hom.unmop ≫ descend s = s.π := by
     apply rightModTensor_hom_ext V
     change rightModTensorπ V M₁ ≫ ((rightModTensor V).map p).hom.unmop ≫ _ = _
     rw [rightModTensorπ_map_hom_assoc]
-    simp only [descend, rightModTensorπ_rightModTensorDesc, ← Category.assoc,
-      Cofork.IsColimit.π_desc']
+    simp only [descend, rightModTensorπ_rightModTensorDesc, Cofork.IsColimit.π_desc']
   apply isColimitOfIsColimitCoforkMap W
+  change IsColimit (Cofork.ofπ (((rightModTensor V).map p).hom.unmop) _ :
+    Cofork (((rightModTensor V).map f).hom.unmop) (((rightModTensor V).map g).hom.unmop))
   refine Cofork.IsColimit.mk _ descend fac ?_
   intro s m hm
   apply rightModTensor_hom_ext V
