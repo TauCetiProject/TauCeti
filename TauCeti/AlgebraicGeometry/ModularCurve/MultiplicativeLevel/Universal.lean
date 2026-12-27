@@ -293,9 +293,13 @@ theorem isUniversal_iff {U : MuMarkedWeierstrassCurve R N} :
   refine ⟨{ homEquiv := .ofBijective (fun φ ↦ (functor K N).map φ U) ⟨fun φ ψ hφ ↦ ?_, fun X ↦ ?_⟩
             homEquiv_comp := fun φ ψ ↦ Functor.map_comp_apply (functor K N) ψ φ U },
     Functor.map_id_apply (functor K N) (.of K R) U⟩
-  · exact CommAlgCat.hom_ext ((h _).unique hφ rfl)
+  · dsimp only at hφ
+    rw [functor_map_apply, functor_map_apply] at hφ
+    exact CommAlgCat.hom_ext ((h _).unique hφ rfl)
   · obtain ⟨φ, hφ, -⟩ := h X
-    exact ⟨CommAlgCat.ofHom φ, hφ⟩
+    refine ⟨CommAlgCat.ofHom φ, ?_⟩
+    dsimp only
+    rw [functor_map_apply, CommAlgCat.hom_ofHom, hφ]
 
 namespace IsUniversal
 
@@ -395,15 +399,14 @@ theorem coaction_baseChange (K' : Type u) [CommRing K'] [Algebra K K'] (r : R) :
       ChangeRing.mapAlgHom (Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R)
         (hU.coaction r) := by
   let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
-  refine DFunLike.congr_fun (hU.algHom_ext
-    (φ := ((hU.baseChange K').coaction.restrictScalars K).comp i)
-    (ψ := (ChangeRing.mapAlgHom i).comp hU.coaction) ?_) r
-  have h := (hU.baseChange K').map_coaction
-  rw [map_map] at h
-  refine h.trans ?_
-  rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
-    ChangeRing.toRingHom_mapAlgHom, ChangeRing.universalChange_map_map,
-    ChangeRing.map_comp_algebraMap]
+  have h : ((hU.baseChange K').coaction.restrictScalars K).comp i =
+      (ChangeRing.mapAlgHom i).comp hU.coaction := hU.algHom_ext <| by
+    rw [AlgHom.comp_toRingHom, AlgHom.coe_restrictScalars, ← map_map, map_coaction,
+      AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
+      ChangeRing.toRingHom_mapAlgHom, ChangeRing.universalChange_map_map,
+      ChangeRing.map_comp_algebraMap]
+  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, i,
+    Algebra.TensorProduct.includeRight_apply] using DFunLike.congr_fun h r
 
 end IsUniversal
 

@@ -175,12 +175,12 @@ theorem isIntegralModularForm_iff_universal : IsIntegralModularForm k f ↔
         (Universal.curveOver CoordinateRing).specialize f := by
   refine ⟨fun hf ↦ hf.specialize_smul _ _, fun h R _ W C ↦ ?_⟩
   -- Specialize `h` along the classifying homomorphism `ψ` of `(W, C)`.
-  set ψ := eval₂Hom C.specialize (Coeff.rec W.a₁ W.a₂ W.a₃ W.a₄ W.a₆) with hψ
-  have hW : (Universal.curveOver CoordinateRing).map ψ = W := by
-    ext <;> simp [hψ]
+  let : Algebra CoordinateRing R := C.specialize.toAlgebra
+  let ψ := (W.specializeOver CoordinateRing : MvPolynomial Coeff CoordinateRing →+* R)
+  have hW : (Universal.curveOver CoordinateRing).map ψ = W := W.map_specializeOver CoordinateRing
   -- On the change-of-variables coordinates, `ψ` restricts to the classifying map of `C`.
-  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize :=
-    RingHom.ext fun _ ↦ by simp [hψ]
+  have hψC : ψ.comp (algebraMap CoordinateRing _) = C.specialize := by
+    rw [AlgHom.comp_algebraMap, RingHom.algebraMap_toAlgebra]
   have hC : ((universalChange ℤ).map (algebraMap _ _)).map ψ = C := by
     rw [VariableChange.map_map, hψC, VariableChange.map_specialize]
   clear_value ψ

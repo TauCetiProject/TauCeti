@@ -319,6 +319,7 @@ private theorem isBaseChange_extendScalarsLinearMap :
     IsBaseChange K' (extendScalarsLinearMap (K := K) (N := N) K' k) := by
   obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
   let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
+  -- `i` is `r ↦ 1 ⊗ₜ r` by definition
   have hi : IsBaseChange K' i.toLinearMap := TensorProduct.isBaseChange K R K'
   refine IsBaseChange.of_left_exact K' _ (h₂ := i.toLinearMap)
     (h₃ := (ChangeRing.mapAlgHom i).toLinearMap) (f := U.eval K k) (g := hU.weightDefect k)
