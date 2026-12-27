@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.RegularSequence
 public import TauCeti.Algebra.MvPolynomial.Laurent.TwistedDeRham
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Submodule.ISupMap
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.KoszulComplex.Regular
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -35,9 +36,14 @@ convenient, `A` is the whole Laurent ring, so the top twisted de Rham cohomology
 theorem the leading forms are regular when `Δ` is full dimensional and `φ` is Newton-nondegenerate;
 that theorem is not proved here.
 
+The main step, which holds over any commutative ring, is the **strictness** of the `D_i` for the
+Newton filtration: under the same regularity hypothesis, `F_a ∩ ∑ᵢ D_i(A) = ∑ᵢ D_i(F_{a-1})`
+(`TauCeti.LaurentRing.exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem` gives the
+nontrivial inclusion).
+
 ## Proof
 
-The heart of the argument is **strictness**: if `y ∈ F_a` is of the form `∑ᵢ D_i x_i` with
+The heart of the argument is strictness: if `y ∈ F_a` is of the form `∑ᵢ D_i x_i` with
 `x_i ∈ A`, then it is of that form with `x_i ∈ F_{a-1}`. Suppose `x_i ∈ F_b` with `b > a - 1`.
 The degree-`b + 1` symbol of `y` vanishes, so the symbols `s_i ∈ gr_b` of the `x_i` satisfy
 `∑ᵢ G_i s_i = 0`. As the `G_i` are weakly regular, the first Koszul homology of `gr` vanishes
@@ -154,18 +160,12 @@ theorem map_subtype_iSup_range_newtonConeTwistedEuler :
   rw [Submodule.map_iSup]
   exact iSup_congr map_subtype_range_newtonConeTwistedEuler
 
-end CommRing
-
 /-! ### Symbols of the twisted Euler operators in coordinates -/
-
-section Field
-
-variable {k : Type*} [Field k] {φ : LaurentRing k K}
 
 namespace NewtonGraded
 
 /-- The symbol of a twisted Euler operator, in terms of coefficients. -/
-private theorem proj_toGr_twistedEuler (i : K) {a : ℝ} {f : LaurentRing k K}
+private theorem proj_toGr_twistedEuler (i : K) {a : ℝ} {f : LaurentRing R K}
     (hf : f ∈ newtonFiltration φ a) :
     GradedAlgebra.proj (newtonGradedPiece φ) (a + 1) (toGr φ (twistedEuler φ i f)) =
       newtonEulerForm φ i * GradedAlgebra.proj (newtonGradedPiece φ) a (toGr φ f) := by
@@ -209,7 +209,7 @@ open NewtonGraded
 /-! ### Strictness -/
 
 /-- For a commuting family, `∑ⱼ D_j (∑ᵢ D_i (w_{ij} - w_{ji})) = 0`. -/
-private theorem sum_twistedEuler_sum_twistedEuler_sub [Fintype K] (w : K → K → LaurentRing k K) :
+private theorem sum_twistedEuler_sum_twistedEuler_sub [Fintype K] (w : K → K → LaurentRing R K) :
     ∑ j, twistedEuler φ j (∑ i, twistedEuler φ i (w i j - w j i)) = 0 := by
   simp only [map_sum, map_sub, Finset.sum_sub_distrib]
   rw [sub_eq_zero, Finset.sum_comm]
@@ -222,9 +222,9 @@ the leading forms, hence a Koszul boundary, which lifts. -/
 private theorem exists_forall_mem_newtonFiltrationLT [Fintype K] {n : ℕ} (e : Fin n ≃ K)
     (hreg : RingTheory.Sequence.IsWeaklyRegular (NewtonGraded φ)
       (List.ofFn fun j ↦ newtonEulerForm φ (e j)))
-    {x : K → LaurentRing k K} {b : ℝ} (hx : ∀ i, x i ∈ newtonFiltration φ b)
+    {x : K → LaurentRing R K} {b : ℝ} (hx : ∀ i, x i ∈ newtonFiltration φ b)
     (hsum : ∑ i, twistedEuler φ i (x i) ∈ newtonFiltrationLT φ (b + 1)) :
-    ∃ x' : K → LaurentRing k K, (∀ i, x' i ∈ newtonFiltrationLT φ b) ∧
+    ∃ x' : K → LaurentRing R K, (∀ i, x' i ∈ newtonFiltrationLT φ b) ∧
       ∑ i, twistedEuler φ i (x' i) = ∑ i, twistedEuler φ i (x i) := by
   -- the symbols `s_i` of the `x_i` form a Koszul cycle
   have hs : ∑ i, GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (x i)) *
@@ -256,26 +256,33 @@ private theorem exists_forall_mem_newtonFiltrationLT [Fintype K] {n : ℕ} (e : 
   · rw [mem_newtonFiltrationLT_iff_proj_toGr_eq_zero (sub_mem (hx j) (sum_mem fun i _ ↦ hDw i j)),
       map_sub, map_sub, map_sum, map_sum, hc' j, sub_eq_zero]
     exact Finset.sum_congr rfl fun i _ ↦ (proj_toGr_twistedEuler_ofGr i (hc'mem i j)).symm
-  · simp only [map_sub, Finset.sum_sub_distrib]
-    simpa [map_sub] using sum_twistedEuler_sum_twistedEuler_sub (φ := φ)
-      fun i j ↦ ofGr φ (c' i j)
+  · -- the correction terms cancel, as the `D_i` commute
+    have h := sum_twistedEuler_sum_twistedEuler_sub (φ := φ) fun i j ↦ ofGr φ (c' i j)
+    simp only [← map_sub (ofGr φ)] at h
+    simp only [map_sub (twistedEuler φ _)]
+    rw [Finset.sum_sub_distrib, h, sub_zero]
 
-/-- **Strictness.** If `∑ᵢ D_i x_i ∈ F_a` with every `x_i ∈ F_b`, then the same sum is
-`∑ᵢ D_i x'_i` with every `x'_i ∈ F_{a-1}`. -/
-private theorem exists_forall_mem_newtonFiltration_sub_one [Fintype K] {n : ℕ} (e : Fin n ≃ K)
+/-- **Strictness of the twisted Euler operators for the Newton filtration.** Suppose that the
+leading forms of the Euler derivatives `θ_i φ`, enumerated by `e`, form a weakly regular sequence
+on the associated graded ring. If `∑ᵢ D_i x_i ∈ F_a` with every `x_i` in the cone algebra
+`⋃_b F_b`, where `D_i = θ_i + θ_i(φ)`, then the same sum is `∑ᵢ D_i x'_i` with every
+`x'_i ∈ F_{a-1}`. -/
+theorem exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem [Fintype K] {n : ℕ}
+    (e : Fin n ≃ K)
     (hreg : RingTheory.Sequence.IsWeaklyRegular (NewtonGraded φ)
       (List.ofFn fun j ↦ newtonEulerForm φ (e j)))
-    (a b : ℝ) {x : K → LaurentRing k K} (hx : ∀ i, x i ∈ newtonFiltration φ b)
+    {a : ℝ} {x : K → LaurentRing R K} (hx : ∀ i, x i ∈ ⨆ b, newtonFiltration φ b)
     (hsum : ∑ i, twistedEuler φ i (x i) ∈ newtonFiltration φ a) :
-    ∃ x' : K → LaurentRing k K, (∀ i, x' i ∈ newtonFiltration φ (a - 1)) ∧
+    ∃ x' : K → LaurentRing R K, (∀ i, x' i ∈ newtonFiltration φ (a - 1)) ∧
       ∑ i, twistedEuler φ i (x' i) = ∑ i, twistedEuler φ i (x i) := by
-  refine newtonFiltration_induction (P := fun W ↦ ∀ x : K → LaurentRing k K, (∀ i, x i ∈ W) →
-    ∑ i, twistedEuler φ i (x i) ∈ newtonFiltration φ a → ∃ x' : K → LaurentRing k K,
+  obtain ⟨b, hx⟩ := exists_forall_mem_newtonFiltration_of_mem_iSup hx
+  refine newtonFiltration_induction (P := fun W ↦ ∀ x : K → LaurentRing R K, (∀ i, x i ∈ W) →
+    ∑ i, twistedEuler φ i (x i) ∈ newtonFiltration φ a → ∃ x' : K → LaurentRing R K,
       (∀ i, x' i ∈ newtonFiltration φ (a - 1)) ∧
         ∑ i, twistedEuler φ i (x' i) = ∑ i, twistedEuler φ i (x i)) ?_ ?_ b x hx hsum
   · intro x hx _
     refine ⟨x, fun i ↦ ?_, rfl⟩
-    rw [(Submodule.mem_bot k).1 (hx i)]
+    rw [(Submodule.mem_bot R).1 (hx i)]
     exact zero_mem _
   · intro b ih x hx hsum
     by_cases hb : b ≤ a - 1
@@ -286,17 +293,15 @@ private theorem exists_forall_mem_newtonFiltration_sub_one [Fintype K] {n : ℕ}
     obtain ⟨x'', hx'', hsum''⟩ := ih c hcb x' hc (hsum' ▸ hsum)
     exact ⟨x'', hx'', hsum''.trans hsum'⟩
 
+end CommRing
+
 /-! ### A complement of the coboundaries -/
 
-/-- An element of `∑ᵢ D_i(A)` is a sum `∑ᵢ D_i x_i` with `x_i ∈ A`. -/
-private theorem exists_eq_sum_of_mem_iSup_map [Fintype K] {v : LaurentRing k K}
-    (hv : v ∈ ⨆ i, (⨆ a, newtonFiltration φ a).map (twistedEuler φ i)) :
-    ∃ x : K → LaurentRing k K, (∀ i, x i ∈ ⨆ a, newtonFiltration φ a) ∧
-      ∑ i, twistedEuler φ i (x i) = v := by
-  obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum (s := Finset.univ)
-    (fun i ↦ (⨆ a, newtonFiltration φ a).map (twistedEuler φ i)) v).1 (by simpa using hv)
-  choose x hx hxμ using fun i ↦ Submodule.mem_map.1 (μ i).property
-  exact ⟨x, hx, by simpa [hxμ] using hμ⟩
+section Field
+
+open NewtonGraded
+
+variable {k : Type*} [Field k] {φ : LaurentRing k K}
 
 /-- There is a space `W` of monomials of `gr` mapping isomorphically onto
 `gr / (G_1, …, G_n)`; being spanned by monomials, it is stable under taking homogeneous
@@ -387,10 +392,9 @@ private theorem eq_zero_of_mem_map_of_mem_iSup {W : Submodule k (NewtonGraded φ
       v ∈ ⨆ i, (⨆ a, newtonFiltration φ a).map (twistedEuler φ i) → v = 0)
     (fun v hv _ _ ↦ (Submodule.mem_bot k).1 hv) (fun b ih v hv hvW hvS ↦ ?_) b
   obtain ⟨w, hw, rfl⟩ := hvW
-  obtain ⟨x, hxA, hxsum⟩ := exists_eq_sum_of_mem_iSup_map hvS
-  obtain ⟨B, hB⟩ := exists_forall_mem_newtonFiltration_of_mem_iSup hxA
+  obtain ⟨x, hxA, hxsum⟩ := Submodule.mem_iSup_map_iff_exists_sum.1 hvS
   obtain ⟨x', hx', hsum'⟩ :=
-    exists_forall_mem_newtonFiltration_sub_one e hreg b B hB (hxsum ▸ hv)
+    exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem e hreg hxA (hxsum ▸ hv)
   -- the symbol of `v` lies in the ideal of the leading forms, and in `W`
   have hI : GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (ofGr φ w)) ∈
       Ideal.span (Set.range (newtonEulerForm φ)) := by

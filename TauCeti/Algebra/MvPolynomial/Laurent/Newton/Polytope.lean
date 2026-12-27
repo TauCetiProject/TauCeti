@@ -438,7 +438,7 @@ every exponent lies in the cone over the Newton polytope. -/
 theorem IsConvenient.iSup_newtonFiltration_eq_top (hφ : IsConvenient φ) :
     ⨆ a, newtonFiltration φ a = ⊤ := by
   rw [iSup_newtonFiltration, hφ.hull_newtonPolytope_eq_top]
-  exact eq_top_iff.2 fun f _ ↦ mem_supported.2 fun _ _ ↦ ⟨⟩
+  exact eq_top_iff.2 fun f _ ↦ mem_supported.2 fun _ _ ↦ Set.mem_ofPred.2 ConvexCone.mem_top
 
 end Filtration
 
