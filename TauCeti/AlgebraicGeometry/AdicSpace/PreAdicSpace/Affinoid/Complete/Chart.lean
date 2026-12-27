@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 
@@ -436,22 +435,16 @@ theorem chartLocally_of_comp {X Y Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
   refine chartLocally_of_forall_openImmersion_sq fun x ↦ ?_
   obtain ⟨CZ, CX, χ, hχ, c₀, hc₀, hsq_fg⟩ :=
     exists_complete_openImmersion_chart_of_chartLocally Q (fun _ h ↦ hQc h) hfg x
-  have hfxO : f.hom.base x ∈ (⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
-      CZ.hom.isOpenEmbedding.isOpen_range.preimage
-        g.hom.base.hom.continuous_toFun⟩ : Opens Y.obj) :=
-    ⟨(CZ.pairComap CX χ).base c₀,
-      CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀⟩
-  obtain ⟨W, hW, hfxW, hWO⟩ :=
-    Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens Y.property.isLocallyAffinoid) hfxO
-  obtain ⟨B, _, _, _, _, _, _, _, T, P', hP', hsheafB, ⟨eW⟩⟩ :=
-    Y.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hW
-  let CY := ofRestrictIso T P' hP' hsheafB eW
-  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom <| by
-    rintro _ ⟨b, rfl⟩
-    rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
-    exact hWO (eW.inv.base b).property
+  obtain ⟨CY₀, b, hb⟩ := exists_mem_range_hom_base Y.property.isLocallyAffinoid
+    Y.property.isSheafy (f.hom.base x)
+  obtain ⟨TB, sB, hTB, -, b₀, ψ, hb₀, hsq_g⟩ := exists_ofRationalLocalization_lift
+    CY₀.pairOfDefinition CY₀.le_plus CY₀.isSheaf CY₀.hom CZ g.hom
+    (a₀ := b) (d₀ := (CZ.pairComap CX χ).base c₀)
+    (by rw [PreAdicSpace.comp_base_apply, hb,
+      CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀])
+  let CY := CY₀.rationalLocalization TB sB hTB
   obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
-    (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
+    (g := g.hom) CZ CY CX ψ χ (hb₀.trans hb) hc₀ hsq_g hsq_fg
   exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
     hQc (hφψ ▸ hQcomp hχ (hQloc CX TC sC hTC)),
     c₁, hc₁, hsq_f⟩

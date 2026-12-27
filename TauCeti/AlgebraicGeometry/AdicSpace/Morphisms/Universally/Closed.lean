@@ -54,7 +54,8 @@ nonarchimedean field is closed, its target being a point, but it is not universa
 * `TauCeti.AdicSpace.UniversallyClosed.of_isIso`, `TauCeti.AdicSpace.UniversallyClosed.of_isEmpty`:
   isomorphisms, in particular identities, and morphisms out of the empty adic space are universally
   closed.
-* `TauCeti.AdicSpace.UniversallyClosed.of_comp_of_surjective`: if `f ≫ g` is universally closed, `f`
+* `TauCeti.AdicSpace.UniversallyClosed.of_comp_of_surjective`:
+  if `f ≫ g` is universally closed, `f`
   is surjective on points and `g` is locally of weakly finite type, then `g` is universally closed.
 * `TauCeti.AdicSpace.UniversallyClosed.comp`,
   `TauCeti.AdicSpace.UniversallyClosed.isMultiplicative`,
@@ -192,21 +193,12 @@ theorem UniversallyClosed.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
 /-- **Universal closedness descends along surjections**: let `f : X ⟶ Y` be surjective on points
 and `g : Y ⟶ Z` locally of weakly finite type. If `f ≫ g` is universally closed, then so is `g`.
 This is the analogue for adic spaces of [Stacks, Tag 03GN]. -/
-theorem UniversallyClosed.of_comp_of_surjective {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+theorem UniversallyClosed.of_comp_of_surjective
+    {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : UniversallyClosed (f ≫ g)) (hg : LocallyOfWeaklyFiniteType g)
-    (hf : Function.Surjective f.hom.base) : UniversallyClosed g := by
-  refine (universallyClosed_iff_forall_isPullback g).mpr ⟨hg, fun Y' Z' p q h hs hh hZ' ↦ ?_⟩
-  have hf' : LocallyOfWeaklyFiniteType f := .of_comp hfg.locallyOfWeaklyFiniteType
-  have hY' : Y'.IsLocallyStablySheafy :=
-    hZ'.of_locallyOfWeaklyFiniteType (hg.of_isPullback hs hh hZ')
-  have hp : IsAdic p := .of_isPullback_of_locallyOfWeaklyFiniteType hs hg hh hZ'
-  have := hasPullback_of_locallyOfWeaklyFiniteType_left hf' hp hY'
-  -- the base change of `f ≫ g` along `h` is the base change of `f` along `p`, followed by `q`
-  have hsq := IsPullback.of_hasPullback f p
-  have hclosed := hfg.isClosedMap_of_isPullback (hsq.paste_vert hs) hh hZ'
-  rw [ObjectProperty.FullSubcategory.comp_hom] at hclosed
-  exact .of_comp_surjective (surjective_hom_base_of_isPullback hsq hf' hp hY' hf)
-    (pullback.snd f p).hom.base.hom.continuous hclosed
+    (hf : Function.Surjective f.hom.base) : UniversallyClosed g :=
+  universallyTopologically.of_comp_of_surjective
+    (fun he he' hh ↦ IsClosedMap.of_comp_surjective he he' hh) hfg hg hf
 
 /-- Universal closedness is stable under composition. -/
 instance UniversallyClosed.isStableUnderComposition :
