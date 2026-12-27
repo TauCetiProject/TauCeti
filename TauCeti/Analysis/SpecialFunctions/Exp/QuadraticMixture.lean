@@ -7,6 +7,7 @@ module
 
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -115,33 +116,12 @@ theorem exp_neg_half_le_quadratic_mixture {p z : ℝ} (hp : 0 ≤ p) (hp' : p �
 
 /-! ### A criterion for larger weights
 
-Write `d = z - h²` where `h` is the reciprocal of the scale in the quadratic exponential.
+Let `h` be the reciprocal of the quadratic scale. For `0 ≤ z ≤ h²`, we compare the
+exponents directly. For `z ≥ h²`, write `d = z - h² ≥ 0` and `u = p exp (-d/2)`.
 After multiplication by `p exp (h²/2)`, the difference of the two exponential terms
-becomes `u - u² + u² (1 - exp (-d²/(2h²)))`, with `u = p exp (-d/2)`.
-The first two terms contribute at most `1/4`. We bound the remainder by `1/12`.
+becomes `u - u² + u² (1 - exp (-d²/(2h²)))`. The first two terms contribute at most
+`1/4`. Under the bounds `p² ≤ 1` and `5 (p / h)² ≤ 2`, the remainder is at most `1/12`.
 -/
-
--- Tangents at 8/5 to exp d and to exp d / d², with weights cancelling their slopes.
-private theorem quadratic_mixture_envelope {d : ℝ} (hd : 0 ≤ d) :
-    12 * d ^ 2 ≤ (5 + d ^ 2 / 2) * exp d := by
-  have he : 123 / 25 ≤ exp (8 / 5) := by
-    have h := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 8 / 5) 7
-    norm_num [Finset.sum_range_succ] at h
-    linarith
-  have ht (x : ℝ) : exp (8 / 5) * (x + 1) ≤ exp (8 / 5 + x) := by
-    rw [exp_add]
-    exact mul_le_mul_of_nonneg_left (add_one_le_exp _) (exp_pos _).le
-  have hsq : (5 * d / 8) ^ 2 ≤ exp (2 * (5 * d / 8 - 1)) := by
-    rw [two_mul, exp_add, ← sq]
-    exact pow_le_pow_left₀ (by positivity) (by linarith [add_one_le_exp (5 * d / 8 - 1)]) 2
-  have h₁ := mul_le_mul_of_nonneg_left (ht (-(d - 8 / 5) / 4)) (sq_nonneg (5 * d / 8))
-  have h₂ := mul_le_mul_of_nonneg_right hsq (exp_pos (8 / 5 + -(d - 8 / 5) / 4)).le
-  rw [← exp_add, show 2 * (5 * d / 8 - 1) + (8 / 5 + -(d - 8 / 5) / 4) = d by ring] at h₂
-  have h₃ := ht (d - 8 / 5)
-  rw [add_sub_cancel] at h₃
-  linarith only [h₁.trans h₂, mul_le_mul_of_nonneg_left h₃ (sq_nonneg d),
-    mul_le_mul_of_nonneg_right he (sq_nonneg d), mul_nonneg (sq_nonneg d) (exp_pos d).le,
-    sq_nonneg d]
 
 private theorem quadratic_mixture_remainder {p r d : ℝ} (hp : p ^ 2 ≤ 1)
     (hr : 5 * (p * r) ^ 2 ≤ 2) (hd : 0 ≤ d) :
@@ -163,7 +143,8 @@ private theorem quadratic_mixture_remainder {p r d : ℝ} (hp : p ^ 2 ≤ 1)
   apply le_of_mul_le_mul_right _ (by positivity : 0 < (1 + v) * (5 + d ^ 2 / 2))
   linarith only [mul_le_mul_of_nonneg_left hrat
     (by positivity : 0 ≤ p ^ 2 * (5 + d ^ 2 / 2)), hvp,
-    mul_le_mul_of_nonneg_right (quadratic_mixture_envelope hd) (by positivity : 0 ≤ 1 + v)]
+    mul_le_mul_of_nonneg_right (twelve_mul_sq_le_mul_exp_of_nonneg hd)
+      (by positivity : 0 ≤ 1 + v)]
 
 /-- When the quadratic exponent is no more negative than the linear one, mixing with
 the constant one dominates the linear exponential for any weight at most one. -/

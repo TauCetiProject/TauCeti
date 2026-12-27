@@ -35,18 +35,6 @@ open Real ProbabilityTheory
 
 namespace TauCeti.Probability
 
-private theorem cdf_mul_millsRatio_sq_le (y : ℝ) :
-    (cdf (gaussianReal 0 1) y * millsRatio y) ^ 2 ≤ π / 8 := by
-  have hp := cdf_gaussianReal_pos 0 one_ne_zero y
-  have hφ := gaussianPDFReal_pos 0 1 y one_ne_zero
-  have hbound := cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four y
-  rw [← millsRatio_mul_gaussianPDFReal, neg_div,
-    exp_neg_sq_div_two_eq_mul_gaussianPDFReal] at hbound
-  have hmul : cdf (gaussianReal 0 1) y * millsRatio y ≤ √(2 * π) / 4 := by
-    nlinarith
-  nlinarith [Real.sq_sqrt (by positivity : 0 ≤ 2 * π),
-    mul_nonneg hp.le (millsRatio_pos y).le]
-
 private theorem exp_neg_half_le_cdf_quadratic_mixture_of_nonpos {y z : ℝ}
     (hy : y ≤ 0) (hz : 0 ≤ z) :
     exp (-z / 2) ≤ cdf (gaussianReal 0 1) y * exp (-millsRatio y ^ 2 * z ^ 2 / 2) +
@@ -55,7 +43,7 @@ private theorem exp_neg_half_le_cdf_quadratic_mixture_of_nonpos {y z : ℝ}
   have hp' : cdf (gaussianReal 0 1) y ≤ 1 / 2 := by
     simpa only [cdf_gaussianReal_self 0 one_ne_zero] using
       (monotone_cdf (μ := gaussianReal 0 1) hy)
-  have hsq := cdf_mul_millsRatio_sq_le y
+  have hsq := sq_cdf_mul_millsRatio_le_pi_div_eight y
   have hcoef : millsRatio y ^ 2 / 2 ≤ π / (16 * cdf (gaussianReal 0 1) y ^ 2) := by
     rw [le_div_iff₀ (by positivity)]
     nlinarith [hsq]
@@ -181,7 +169,7 @@ theorem exp_neg_half_le_cdf_quadratic_mixture {y z : ℝ}
   rcases le_or_gt y (3 / 2) with h | h
   · have hr : 5 * (cdf (gaussianReal 0 1) y * (gaussianHazard y)⁻¹) ^ 2 ≤ 2 := by
       rw [inv_gaussianHazard]
-      linarith [cdf_mul_millsRatio_sq_le y, Real.pi_lt_d2]
+      linarith [sq_cdf_mul_millsRatio_le_pi_div_eight y, Real.pi_lt_d2]
     simpa only [inv_gaussianHazard] using
       exp_neg_half_le_quadratic_mixture_of_mul_exp_ge hr (mixture_mass_lower hy h) hz
   have hsmall : z ≤ gaussianHazard y ^ 2 := by
