@@ -68,9 +68,10 @@ With the unbroken trajectories and the unbroken half-trajectories as the interio
 `hUB` follows from the injectivity of the composition maps. The charts of the interiors are
 proved here as well. The local generators, the fundamental classes of the cells, and the assembly
 of the cell chain systems are in `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing`.
-The collars of the boundaries `∂Ū(x)` are in
-`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`. The remaining hypothesis, the charts of
-dimension `ind x - 1` of the boundaries of the cells of positive index, is not proved here.
+The collars of the boundaries `∂Ū(x)` and their charts of dimension `ind x - 1`
+(`IsMorseSmale.isCollared_morseLatourCellBoundary`,
+`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`) are in
+`TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`.
 
 ## Main results
 

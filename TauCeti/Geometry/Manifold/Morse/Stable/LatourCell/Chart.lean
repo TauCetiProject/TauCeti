@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
-import TauCeti.Geometry.Manifold.Instances.EuclideanProd
-import TauCeti.Geometry.Manifold.Instances.Sigma
-import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # The once-broken half-trajectories of a Latour cell
@@ -24,8 +21,7 @@ the composition maps `κ : L(x, z) × Ū(z) → Ū(x)`
 manifold of dimension `ind x - 1`
 (`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner`). This file describes its open part made
-of the half-trajectories broken exactly once, and the half-trajectories broken more than once in
-index two.
+of the half-trajectories broken exactly once, and the half-trajectories broken more than once.
 
 **The once-broken half-trajectories.** In every index, the part of the boundary made of the
 half-trajectories broken exactly once
@@ -34,20 +30,12 @@ half-trajectories broken exactly once
 union over the critical points `z` of the products of the unbroken trajectories from `x` to `z`
 with the unbroken half-trajectories leaving `z`
 (`IsMorseSmale.exists_homeomorph_sigma_morseLatourCellFaceInterior`), since the interior of a face
-misses every other face. These form manifolds of dimensions `ind x - ind z - 1` and `ind z`, so the
-once-broken half-trajectories form a manifold of dimension `ind x - 1`
-(`IsMorseSmale.nonempty_chartedSpace_morseLatourCellFaceInterior`).
+misses every other face.
 
-**The corners in index two.** Let `ind x = 2`. A half-trajectory of `∂Ū(x)` broken more than once
-is `w = a ⋆ (r ⋆ t)`, for a rigid trajectory `a` from `x` to a critical point `z₁` of index `1`,
-a rigid trajectory `r` from `z₁` to a critical point `z₂` of index `0`, and the constant
-half-trajectory `t` at `z₂`
-(`IsMorseSmale.exists_morseLatourCellComp_eq_of_manifoldMorseIndex_eq_two`). So `w` lies on two
-faces, and on no other
-(`IsMorseSmale.eq_or_eq_of_morseLatourCellComp_eq`): on the face `L(x, z₁) × Ū(z₁)` of `z₁`, as
-the pair of the rigid `a` and the boundary point `r ⋆ t` of the index-one cell `Ū(z₁)`, and on the
-face `L(x, z₂) × Ū(z₂)` of `z₂`, as the pair of the boundary point `a ⋆ r` of the one-dimensional
-`L(x, z₂)` and the point `t` of the cell `Ū(z₂) = {t}`.
+**The half-trajectories broken more than once.** A boundary point that is not broken exactly once
+is the concatenation `a ⋆ b` at a critical point `z` of an unbroken trajectory `a` from `x` to `z`
+and a broken half-trajectory `b` leaving `z`, so that `0 < ind z < ind x`
+(`IsMorseSmale.exists_morseLatourCellComp_eq_of_notMem_morseLatourCellFaceInterior`).
 
 ## Main results
 
@@ -56,13 +44,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `isOpen_morseLatourCellFaceInterior`: the once-broken half-trajectories are open in the boundary.
 * `exists_homeomorph_sigma_morseLatourCellFaceInterior`: they form the disjoint union of the
   products of the spaces of their unbroken components.
-* `nonempty_chartedSpace_morseLatourCellFaceInterior`: they form a manifold of dimension
-  `ind x - 1`.
 * `exists_morseLatourCellComp_eq_of_notMem_morseLatourCellFaceInterior`: a half-trajectory broken
   more than once is an unbroken trajectory followed by a broken half-trajectory.
-* `exists_morseLatourCellComp_eq_of_manifoldMorseIndex_eq_two`: in index two, such a corner is
-  `a ⋆ (r ⋆ t)` for rigid trajectories `a`, `r` and a constant half-trajectory `t`.
-* `eq_or_eq_of_morseLatourCellComp_eq`: a corner lies only on the faces of its two breaks.
 
 ## References
 
@@ -159,56 +142,7 @@ theorem exists_homeomorph_sigma_morseLatourCellFaceInterior [Countable ι]
   obtain ⟨F, hF, hrange, hFr⟩ := h.exists_isOpenEmbedding_sigma_compl_prod_compl hf hc hdense x
   exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), hFr⟩
 
-/-! ### Charts on the once-broken half-trajectories -/
-
-include h hf hc hdense in
-/-- The product of the unbroken trajectories from `x` to `z` and the unbroken half-trajectories
-leaving `z` is a manifold of dimension `ind x - 1`. When it is empty every dimension serves. -/
-private theorem nonempty_chartedSpace_compl_prod_compl [Countable ι]
-    {x z : criticalPoints 𝓘(ℝ, E) f} {d : ℕ}
-    (hd : 0 < manifoldMorseIndex 𝓘(ℝ, E) f x → d + 1 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ × ↥(hX.morseLatourCellBoundary c z)ᶜ)) := by
-  rcases isEmpty_or_nonempty (↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
-      ↥(hX.morseLatourCellBoundary c z)ᶜ) with hP | ⟨a, -⟩
-  · exact ⟨ChartedSpace.empty _ _⟩
-  -- The first factor is nonempty, so the index drops from `x` to `z`.
-  have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.val.property
-  have hd' := hd (by omega)
-  set d₁ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f z - 1
-  set d₂ := manifoldMorseIndex 𝓘(ℝ, E) f z
-  obtain ⟨C₁⟩ := h.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf hc hdense
-    (x := x) (y := z) (d := d₁) fun _ ↦ by omega
-  obtain ⟨C₂⟩ := hX.nonempty_chartedSpace_compl_morseLatourCellBoundary (c := c) hf z
-  -- The product is charted on `ℝ^(d₁ + d₂)`, which is a copy of `ℝ^d`.
-  let := C₁
-  let := C₂
-  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := d₁) (m := d₂)
-    (M := ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ)
-    (N := ↥(hX.morseLatourCellBoundary c z)ᶜ)
-  exact ⟨ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin (d₁ + d₂))) _
-    (by simp only [finrank_euclideanSpace_fin]; omega)⟩
-
-include h hf hc hdense in
-/-- **The once-broken half-trajectories form a manifold of dimension `ind x - 1`.** For countably
-many levels, dense between the critical values and none of which is a critical value, the
-concatenations at some critical point `z` of an unbroken trajectory and an unbroken
-half-trajectory, a subspace of the boundary of the Latour cell `Ū(x)`, form a topological manifold
-modelled on `ℝᵈ`, `d + 1 = ind x`. It is the disjoint union over `z` of products of manifolds of
-dimensions `ind x - ind z - 1` and `ind z`. When `ind x = 0` it is empty, and every `d` serves. -/
-theorem nonempty_chartedSpace_morseLatourCellFaceInterior [Countable ι]
-    {x : criticalPoints 𝓘(ℝ, E) f} {d : ℕ}
-    (hd : 0 < manifoldMorseIndex 𝓘(ℝ, E) f x → d + 1 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
-    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d)) (hX.morseLatourCellFaceInterior hc x)) := by
-  obtain ⟨Φ, -⟩ := h.exists_homeomorph_sigma_morseLatourCellFaceInterior hf hc hdense x
-  -- Chart each summand on `ℝ^d`; these instances give the disjoint union its charts
-  -- (`ChartedSpace.sigma`), which `Φ` transports to the once-broken half-trajectories.
-  let : ∀ z : criticalPoints 𝓘(ℝ, E) f, ChartedSpace (EuclideanSpace ℝ (Fin d))
-      (↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ × ↥(hX.morseLatourCellBoundary c z)ᶜ) :=
-    fun _ ↦ (h.nonempty_chartedSpace_compl_prod_compl hf hc hdense hd).some
-  exact ⟨Φ.chartedSpace⟩
-
-/-! ### The corners in index two -/
+/-! ### The half-trajectories broken more than once -/
 
 include h hf hc in
 /-- **A half-trajectory broken more than once breaks first at `z` and again after `z`.** A boundary
@@ -239,59 +173,6 @@ theorem exists_morseLatourCellComp_eq_of_notMem_morseLatourCellFaceInterior
     exact hb
   exact ⟨z, a, b, h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property, hz, ha,
     hb, hab⟩
-
-include h hf hc in
-/-- **In index two, a half-trajectory broken more than once breaks twice.** For `ind x = 2` it is
-`a ⋆ (r ⋆ t)` for rigid trajectories `a` from `x` to a critical point `z₁` of index `1` and `r`
-from `z₁` to a critical point `z₂` of index `0`, and a half-trajectory `t` leaving `z₂`, which is
-constant since `Ū(z₂)` is a point. -/
-theorem exists_morseLatourCellComp_eq_of_manifoldMorseIndex_eq_two
-    {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2)
-    {w : hX.morseLatourCellBoundary c x} (hw : w ∉ hX.morseLatourCellFaceInterior hc x) :
-    ∃ (z₁ z₂ : criticalPoints 𝓘(ℝ, E) f) (a : hX.morseBrokenTrajectorySpace c x z₁)
-      (r : hX.morseBrokenTrajectorySpace c z₁ z₂) (t : hX.morseLatourCell c z₂),
-      manifoldMorseIndex 𝓘(ℝ, E) f z₁ = 1 ∧ manifoldMorseIndex 𝓘(ℝ, E) f z₂ = 0 ∧
-      a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁ ∧
-      r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂ ∧
-      hX.morseLatourCellComp hc x z₁ (a, hX.morseLatourCellComp hc z₁ z₂ (r, t)) = w := by
-  obtain ⟨z₁, a, b, hxz₁, hz₁, ha, hb, hab⟩ :=
-    h.exists_morseLatourCellComp_eq_of_notMem_morseLatourCellFaceInterior hf hc hw
-  obtain ⟨z₂, r, t, hr, rfl⟩ :=
-    hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hb
-  have hz₁z₂ := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf r.property
-  exact ⟨z₁, z₂, a, r, t, by omega, by omega, ha, hr, hab⟩
-
-include h hf hc hdense in
-/-- **A corner lies only on the faces of its two breaks.** A corner `a ⋆ (r ⋆ t)` of the boundary of
-a Latour cell, with `a` and `r` unbroken and `ind z₁ = 1`, lies on the faces of `z₁` and `z₂`
-only. -/
-theorem eq_or_eq_of_morseLatourCellComp_eq {x z₁ z₂ z : criticalPoints 𝓘(ℝ, E) f}
-    (hz₁ : manifoldMorseIndex 𝓘(ℝ, E) f z₁ = 1)
-    {a : hX.morseBrokenTrajectorySpace c x z₁} {r : hX.morseBrokenTrajectorySpace c z₁ z₂}
-    {t : hX.morseLatourCell c z₂}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z₁)
-    (hr : r ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z₂)
-    {p : hX.morseBrokenTrajectorySpace c x z × hX.morseLatourCell c z}
-    (hp : hX.morseLatourCellComp hc x z p =
-      hX.morseLatourCellComp hc x z₁ (a, hX.morseLatourCellComp hc z₁ z₂ (r, t))) :
-    z = z₁ ∨ z = z₂ := by
-  obtain ⟨a', u'⟩ := p
-  by_cases ha' : a' ∈ hX.morseBrokenTrajectorySpaceBoundary c x z
-  · -- If `a'` is broken, it breaks first at `z₁`, and the rest `r' ⋆ u'` of `p` breaks first at
-    -- `z`; this is the break `z₂` of `r ⋆ t`.
-    right
-    obtain ⟨z', a'', r', ha'', rfl⟩ :=
-      hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc ha'
-    rw [hX.morseLatourCellComp_assoc hc] at hp
-    obtain rfl := (hX.eq_of_morseLatourCellComp_eq hc hdense ha'' ha hp).symm
-    have hru := (Prod.mk.inj ((hX.injective_morseLatourCellComp hc _ _) hp)).2
-    -- The trajectory `r'` from `z₁` to `z` is rigid, so unbroken.
-    have hz₁z := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf r'.property
-    have hr' : r' ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
-      exact notMem_empty _
-    exact hX.eq_of_morseLatourCellComp_eq hc hdense hr' hr hru
-  · exact Or.inl (hX.eq_of_morseLatourCellComp_eq hc hdense ha' ha hp)
 
 end Charts
 
