@@ -12,7 +12,7 @@ public import TauCeti.Probability.Process.MarkovChain
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
-import TauCeti.Probability.CentralLimitTheorem.Gordin
+import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 import TauCeti.Probability.MarkovChain.RatioLimit
 import TauCeti.Probability.Martingale.Difference.Batch
 import TauCeti.Probability.Martingale.Difference.Series
