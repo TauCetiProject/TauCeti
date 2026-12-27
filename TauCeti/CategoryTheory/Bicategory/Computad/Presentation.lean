@@ -114,6 +114,8 @@ theorem strictPseudofunctor_ext {F G : StrictPseudofunctor (S.Presented rels) C}
       HEq (F.map (ofPath rels e.toPath)) (G.map (ofPath rels e.toPath)))
     (map₂ : ∀ {a b : S.Obj} {p q : Path a b} (α : S.Cell p q),
       HEq (F.map₂ (cell rels α)) (G.map₂ (cell rels α))) : F = G :=
+  -- Precomposing with the quotient functor gives the generator images in `obj`, `map` and
+  -- `map₂` definitionally, since `ofPath` and `cell` are already images under that functor.
   TwoIdeal.strictPseudofunctor_ext (LinearFree.strictPseudofunctor_ext R obj map map₂)
 
 end Presented

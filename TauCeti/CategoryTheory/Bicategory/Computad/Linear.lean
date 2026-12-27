@@ -85,6 +85,8 @@ theorem strictPseudofunctor_ext {F G : StrictPseudofunctor (S.LinearFree R) C}
     (map : ∀ {a b : S.Obj} (e : a ⟶ b), HEq (F.map (ofPath R e.toPath)) (G.map (ofPath R e.toPath)))
     (map₂ : ∀ {a b : S.Obj} {p q : Path a b} (α : S.Cell p q),
       HEq (F.map₂ (cell R α)) (G.map₂ (cell R α))) : F = G := by
+  -- After precomposition with the embedding, the generator images reduce to those in
+  -- `obj`, `map` and `map₂` by the definitions of `ofPath` and `cell`.
   have h : (Linearization.embedding R).comp F = (Linearization.embedding R).comp G :=
     Free.strictPseudofunctor_ext obj map map₂
   exact StrictPseudofunctor.ext <| Linearization.prelaxFunctor_ext (R := R)

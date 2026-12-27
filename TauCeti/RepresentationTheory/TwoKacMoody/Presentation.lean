@@ -385,10 +385,13 @@ theorem generators_def :
 theorem isAction_generators : (generators D P).IsAction P := by
   refine (isAction_freeFamily_map_iff P (ofFree D P).toPseudofunctor).2 ⟨?_, fun j ↦ ?_⟩
   · intro _ _ _ _ ζ hζ
+    -- The `map₂` of `ofFree` applies the quotient and then the inverse-adjoining functor.
     exact (congrArg (Presented.adjoinInversesFunctor (invertedMatrix D k) (relations D P)).map₂
       (Presented.map₂_eq_zero hζ)).trans
         (PrelaxFunctor.LocallyAdditive.map₂_zero _ _ _)
-  · exact Presented.isIso_map_adjoinInverses (invertedMatrix D k) (relations D P) j
+  · -- Forgetting strictness and then taking the prelax projection gives the same
+    -- matrix map as taking the prelax projection of the strict composite directly.
+    exact Presented.isIso_map_adjoinInverses (invertedMatrix D k) (relations D P) j
 
 /-! ### The universal property -/
 

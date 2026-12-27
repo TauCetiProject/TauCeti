@@ -262,6 +262,8 @@ theorem map_crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.crossingLeft hl hj hi hi' hj') ≫
         (Φ.mapComp₃ _ _ _).hom := by
   rw [crossingLeft_def, crossingLeft_def]
+  simp only [map_crossing, Iso.homCongr_apply]
+  -- The mapped `E` strands in the whiskering and associators reduce to `Φ.map` of the strands.
   exact Φ.map₂_whiskerLeft_mapComp₃ (G.E l hl) (G.crossing hj hi hi' hj')
 
 /-- The sideways crossing of the image of a family is the image of the sideways crossing, up to the
@@ -271,6 +273,8 @@ theorem map_sideways {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x +
     (G.map Φ).sideways hi hj hj' hi' =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.sideways hi hj hj' hi') ≫ (Φ.mapComp _ _).hom := by
   rw [sideways_def, sideways_def]
+  simp only [map_unit, map_crossing, map_counit, Iso.homCongr_apply]
+  -- The mapped `E` and `F` strands in the mate pasting reduce to their images under `Φ.map`.
   exact Φ.map₂_mate_pasting (G.unit i hi') (G.crossing hj hi' hi hj') (G.counit i hi)
 
 /-- A sideways crossing of the image of a family is invertible exactly when the image of the
@@ -324,6 +328,8 @@ theorem map_evalDots₂ {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + 
     (G.map Φ).evalDots₂ hj hi p =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.evalDots₂ hj hi p) ≫ (Φ.mapComp _ _).hom := by
   rw [evalDots₂_def, evalDots₂_def]
+  simp only [map_dot]
+  -- The strand projections in the whiskered dots reduce together with their hom types.
   exact map_evalDots₂_aux Φ (G.dot j hj) (G.dot i hi) p
 
 /-- Evaluating at three dots commutes with a locally linear pseudofunctor up to comparison. -/
@@ -332,6 +338,8 @@ theorem map_evalDots₃ {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
     (G.map Φ).evalDots₃ hl hj hi p =
       (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.evalDots₃ hl hj hi p) ≫ (Φ.mapComp₃ _ _ _).hom := by
   rw [evalDots₃_def, evalDots₃_def]
+  simp only [map_dot]
+  -- As for two dots, the strand projections in the whiskering reduce with their hom types.
   exact map_evalDots₃_aux Φ (G.dot l hl) (G.dot j hj) (G.dot i hi) p
 
 end EvalDots
@@ -358,6 +366,9 @@ relations exactly when `Φ` identifies the two sides of each of these relations 
 theorem map_satisfies_iff : (G.map Φ).Satisfies P ↔
     ∀ ⦃a b : C⦄ ⦃f g : a ⟶ b⦄ ⦃η θ : f ⟶ g⦄, G.Rel P η θ → Φ.map₂ η = Φ.map₂ θ := by
   have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
+  -- The relation transport lemmas match by reducing the dependent projections of `Family.map`
+  -- together. Rewriting an underlying 1-morphism by itself would change the type of its cells.
+  -- The mapped crossings, units and counits also reduce through `Iso.homCongr`.
   constructor
   case' mp => intro h _ _ _ _ _ _ hr; cases hr
   case' mpr => intro h; refine (satisfies_iff _ _).2 (fun _ _ _ _ _ _ hr ↦ ?_); cases hr
