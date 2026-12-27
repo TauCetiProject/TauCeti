@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.StringBasis.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
+import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.QuantumGroups.QuantumInteger.Binomial
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 import TauCeti.RepresentationTheory.Crystal.String.Filtration
@@ -162,26 +163,17 @@ theorem exists_mem_weightSpace_f_pow_smul_eq (hM : IsTypeOneWeightModule D q M)
     (hx : x ∈ weightSpace D q M mu)
     (hxk : x ∈ LinearMap.range (Algebra.lsmul K K M (f D q i ^ k))) :
     ∃ y ∈ weightSpace D q M (mu + k • D.root i), f D q i ^ k • y = x := by
-  obtain ⟨y, rfl⟩ := mem_range_f_pow.1 hxk
-  have h1 : y ∈ weightSpace D q M (mu + k • D.root i) ⊔
-      ⨆ nu, ⨆ (_ : nu ≠ mu + k • D.root i), weightSpace D q M nu := by
-    rw [← iSup_split_single, isTypeOneWeightModule_iff.1 hM]
-    exact mem_top
-  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := mem_sup.1 h1
-  refine ⟨y₁, hy₁, ?_⟩
-  have h2 : (⨆ nu, ⨆ (_ : nu ≠ mu + k • D.root i), weightSpace D q M nu) ≤
-      (⨆ nu, ⨆ (_ : nu ≠ mu), weightSpace D q M nu).comap
-        (Algebra.lsmul K K M (f D q i ^ k)) := by
-    refine iSup₂_le fun nu hnu z hz => ?_
-    exact mem_iSup_of_mem (nu - k • D.root i) (mem_iSup_of_mem
-      (fun h => hnu (sub_eq_iff_eq_add.1 h)) (f_pow_smul_mem_weightSpace hz i k))
-  have h3 : f D q i ^ k • y₁ ∈ weightSpace D q M mu := by
-    simpa using f_pow_smul_mem_weightSpace hy₁ i k
-  have h4 : f D q i ^ k • y₂ = 0 := by
-    refine disjoint_def.1 (iSupIndep_weightSpace (D := D) (M := M) hq mu) _ ?_ (h2 hy₂)
-    rw [smul_add] at hx
-    simpa using sub_mem hx h3
-  rw [smul_add, h4, add_zero]
+  classical
+  let _ := (hM.isInternal_weightSpace hq).chooseDecomposition
+  have hF : LinearMap.IsHomogeneous (Algebra.lsmul K K M (f D q i ^ k)) (weightSpace D q M)
+      (weightSpace D q M) (-(k • D.root i)) := LinearMap.isHomogeneous_def.2 fun nu z hz => by
+    rw [← sub_eq_add_neg]
+    exact f_pow_smul_mem_weightSpace hz i k
+  have hx' : x ∈ (weightSpace D q M (mu + k • D.root i)).map
+      (Algebra.lsmul K K M (f D q i ^ k)) := by
+    rw [hF.map_piece_eq_inf_range, add_neg_cancel_right]
+    exact ⟨hx, hxk⟩
+  exact mem_map.1 hx'
 
 /-! ### The formula for `Eᵢ` -/
 
