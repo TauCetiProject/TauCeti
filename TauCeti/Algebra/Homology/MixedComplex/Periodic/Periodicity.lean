@@ -268,7 +268,7 @@ lemma negativeCyclicU_negativeCyclicToPeriodicCyclic :
         M.periodicCyclicStageU 0 := by
     ext n : 1
     ext (_ | i) <;> simp
-  rw [negativeCyclicToPeriodicCyclic, reassoc_of% h, HomologicalComplex.restrictionMap_comp,
+  rw [negativeCyclicToPeriodicCyclic_def, reassoc_of% h, HomologicalComplex.restrictionMap_comp,
     Category.assoc, toPeriodicCyclicShiftTwo_periodicCyclicU]
 
 /-- The inverse of multiplication by `u`, the chain map `CP(M) ⟶ CP(M)[-2]`, sending the stage

@@ -119,6 +119,11 @@ noncomputable def periodicCyclicStageπ (r : ℕ) (n : ℤ) (i : ℕ) :
     (M.periodicCyclicStage r).X n ⟶ M.complex.X (n - 2 * r + 2 * i) :=
   Pi.π (fun i : ℕ ↦ M.complex.X (n - 2 * r + 2 * i)) i
 
+/-- The coefficients on the stage `r` are those of `CC⁻(M)`, reindexed by `n ↦ n - 2 r`. -/
+lemma periodicCyclicStageπ_eq (r : ℕ) (n : ℤ) (i : ℕ) :
+    M.periodicCyclicStageπ r n i = M.negativeCyclicπ (n - 2 * r) i :=
+  (rfl)
+
 /-- The morphism into the term of the stage `r` in degree `n` with the given coefficients. -/
 noncomputable def periodicCyclicStageLift {r : ℕ} {n : ℤ} {Z : C}
     (c : ∀ i : ℕ, Z ⟶ M.complex.X (n - 2 * r + 2 * i)) : Z ⟶ (M.periodicCyclicStage r).X n :=
@@ -189,14 +194,16 @@ noncomputable def periodicCyclicStageιZero (r : ℕ) (n : ℤ) :
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageιZero_π_zero (r : ℕ) (n : ℤ) :
     M.periodicCyclicStageιZero r n ≫ M.periodicCyclicStageπ r n 0 =
-      (M.complex.XIsoOfEq (by simp)).hom :=
-  M.negativeCyclicιZero_π_zero _
+      (M.complex.XIsoOfEq (by simp)).hom := by
+  rw [periodicCyclicStageπ_eq]
+  exact M.negativeCyclicιZero_π_zero _
 
 /-- The coefficients of `periodicCyclicStageιZero` other than the lowest one vanish. -/
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageιZero_π_succ (r : ℕ) (n : ℤ) (i : ℕ) :
-    M.periodicCyclicStageιZero r n ≫ M.periodicCyclicStageπ r n (i + 1) = 0 :=
-  M.negativeCyclicιZero_π_succ _ i
+    M.periodicCyclicStageιZero r n ≫ M.periodicCyclicStageπ r n (i + 1) = 0 := by
+  rw [periodicCyclicStageπ_eq]
+  exact M.negativeCyclicιZero_π_succ _ i
 
 /-- The boundary of an element `x` in the lowest coefficient `u ^ (-(r + 1))` of the stage `r + 1`
 is `b x` in the same coefficient plus `B x` in the coefficient of `u ^ (-r)`, the lowest one of the
@@ -272,21 +279,35 @@ noncomputable def periodicCyclicStageZeroIso : M.periodicCyclicStage 0 ≅ M.neg
     fun _ _ _ ↦ (M.negativeCyclic.XIsoOfEq_hom_comp_d _ _).trans
       (M.negativeCyclic.d_comp_XIsoOfEq_hom _ _).symm
 
+/-- In degree `n`, the identification of the stage `0` with `CC⁻(M)` is the transport along
+`n - 2 * 0 = n`. -/
+lemma periodicCyclicStageZeroIso_hom_f (n : ℤ) :
+    M.periodicCyclicStageZeroIso.hom.f n = (M.negativeCyclic.XIsoOfEq (by simp)).hom :=
+  (rfl)
+
+/-- In degree `n`, the identification of `CC⁻(M)` with the stage `0` is the transport along
+`n = n - 2 * 0`. -/
+lemma periodicCyclicStageZeroIso_inv_f (n : ℤ) :
+    M.periodicCyclicStageZeroIso.inv.f n = (M.negativeCyclic.XIsoOfEq (by simp)).hom :=
+  (rfl)
+
 /-- The identification of the stage `0` with `CC⁻(M)` is the identity on coefficients. -/
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageZeroIso_hom_f_π (n : ℤ) (i : ℕ) :
     M.periodicCyclicStageZeroIso.hom.f n ≫ M.negativeCyclicπ n i =
       M.periodicCyclicStageπ 0 n i ≫
-        (M.complex.XIsoOfEq (by simp : n - 2 * ((0 : ℕ) : ℤ) + 2 * i = n + 2 * i)).hom :=
-  M.XIsoOfEq_hom_negativeCyclicπ (by simp) i
+        (M.complex.XIsoOfEq (by simp : n - 2 * ((0 : ℕ) : ℤ) + 2 * i = n + 2 * i)).hom := by
+  rw [periodicCyclicStageZeroIso_hom_f, periodicCyclicStageπ_eq]
+  exact M.XIsoOfEq_hom_negativeCyclicπ _ i
 
 /-- The identification of `CC⁻(M)` with the stage `0` is the identity on coefficients. -/
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageZeroIso_inv_f_π (n : ℤ) (i : ℕ) :
     M.periodicCyclicStageZeroIso.inv.f n ≫ M.periodicCyclicStageπ 0 n i =
       M.negativeCyclicπ n i ≫
-        (M.complex.XIsoOfEq (by simp : n + 2 * i = n - 2 * ((0 : ℕ) : ℤ) + 2 * i)).hom :=
-  M.XIsoOfEq_hom_negativeCyclicπ (by simp) i
+        (M.complex.XIsoOfEq (by simp : n + 2 * i = n - 2 * ((0 : ℕ) : ℤ) + 2 * i)).hom := by
+  rw [periodicCyclicStageZeroIso_inv_f, periodicCyclicStageπ_eq]
+  exact M.XIsoOfEq_hom_negativeCyclicπ _ i
 
 /-- The sequence of stages `CC⁻(M) ⟶ u ^ (-1) CC⁻(M) ⟶ u ^ (-2) CC⁻(M) ⟶ ⋯`. -/
 noncomputable def periodicCyclicDiagram : ℕ ⥤ ChainComplex C ℤ :=
@@ -367,8 +388,8 @@ lemma periodicCyclicStageZeroIso_hom_naturality (f : M ⟶ N) :
     periodicCyclicStageMap f 0 ≫ N.periodicCyclicStageZeroIso.hom =
       M.periodicCyclicStageZeroIso.hom ≫ negativeCyclicMap f := by
   ext n : 1
-  -- by definition, the stage `0` in degree `n` is `CC⁻` in degree `n - 2 * 0`, and the
-  -- identification is the transport along `n - 2 * 0 = n`
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, periodicCyclicStageZeroIso_hom_f,
+    periodicCyclicStageZeroIso_hom_f, periodicCyclicStageMap_f]
   exact HomologicalComplex.XIsoOfEq_hom_naturality (negativeCyclicMap f) (by simp)
 
 /-- The identification of `CC⁻` with the stage `0` is natural in the mixed complex. -/
@@ -421,12 +442,30 @@ series. -/
 noncomputable def negativeCyclicToPeriodicCyclic : M.negativeCyclic ⟶ M.periodicCyclic :=
   M.periodicCyclicStageZeroIso.inv ≫ M.toPeriodicCyclic 0
 
+/-- The canonical map `CC⁻(M) ⟶ CP(M)` is the identification of `CC⁻(M)` with the stage `0`,
+followed by the map from that stage to `CP(M)`. -/
+lemma negativeCyclicToPeriodicCyclic_def :
+    M.negativeCyclicToPeriodicCyclic =
+      M.periodicCyclicStageZeroIso.inv ≫ M.toPeriodicCyclic 0 := by
+  rw [negativeCyclicToPeriodicCyclic]
+
+/-- The canonical map sends the `u ^ 0`-coefficient of `CC⁻(M)` to that of the stage `0`. -/
+@[reassoc (attr := simp)]
+lemma negativeCyclicιZero_negativeCyclicToPeriodicCyclic_f (n : ℤ) :
+    M.negativeCyclicιZero n ≫ M.negativeCyclicToPeriodicCyclic.f n =
+      (M.complex.XIsoOfEq (by simp)).hom ≫ M.periodicCyclicStageιZero 0 n ≫
+        (M.toPeriodicCyclic 0).f n := by
+  have h : M.negativeCyclicιZero n ≫ M.periodicCyclicStageZeroIso.inv.f n =
+      (M.complex.XIsoOfEq (by simp)).hom ≫ M.periodicCyclicStageιZero 0 n := by
+    ext (_ | i) <;> simp
+  rw [negativeCyclicToPeriodicCyclic_def, HomologicalComplex.comp_f, reassoc_of% h]
+
 /-- On the stage `0`, which is `CC⁻(M)`, the canonical map is the map to `CP(M)`. -/
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageZeroIso_hom_negativeCyclicToPeriodicCyclic :
     M.periodicCyclicStageZeroIso.hom ≫ M.negativeCyclicToPeriodicCyclic =
-      M.toPeriodicCyclic 0 :=
-  Iso.hom_inv_id_assoc _ _
+      M.toPeriodicCyclic 0 := by
+  rw [negativeCyclicToPeriodicCyclic_def, Iso.hom_inv_id_assoc]
 
 /-- Two chain maps out of `CP(M)` agreeing on every stage are equal. -/
 @[ext]
@@ -550,7 +589,7 @@ lemma periodicCyclicMap_comp (f : M ⟶ N) (g : N ⟶ P) :
 lemma negativeCyclicToPeriodicCyclic_naturality (f : M ⟶ N) :
     negativeCyclicMap f ≫ N.negativeCyclicToPeriodicCyclic =
       M.negativeCyclicToPeriodicCyclic ≫ periodicCyclicMap f := by
-  simp [negativeCyclicToPeriodicCyclic, periodicCyclicStageZeroIso_inv_naturality_assoc]
+  simp [negativeCyclicToPeriodicCyclic_def, periodicCyclicStageZeroIso_inv_naturality_assoc]
 
 /-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` is natural in `M`. -/
 @[reassoc]

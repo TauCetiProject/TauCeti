@@ -127,6 +127,9 @@ private noncomputable def stagePrincipalPartf (n : ℤ) :
       M.periodicCyclicStageπ (r + 1) n 0 ≫ (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫
         M.cyclicι (n - 2) r
 
+private lemma stagePrincipalPartf_zero (n : ℤ) : M.stagePrincipalPartf n 0 = 0 := by
+  rw [stagePrincipalPartf]
+
 private lemma stagePrincipalPartf_succ (n : ℤ) (r : ℕ) :
     M.stagePrincipalPartf n (r + 1) =
       M.periodicCyclicStageTail r n ≫ M.stagePrincipalPartf n r +
@@ -194,19 +197,23 @@ noncomputable def periodicCyclicStagePrincipalPart (r : ℕ) :
   f n := M.stagePrincipalPartf n r
   comm' n m _ := M.stagePrincipalPartf_d n m r
 
+private lemma periodicCyclicStagePrincipalPart_f (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStagePrincipalPart r).f n = M.stagePrincipalPartf n r := by
+  rw [periodicCyclicStagePrincipalPart]
+
 /-- The elements of the stage `0`, that is of `CC⁻(M)`, have no principal part. -/
 @[simp]
 lemma periodicCyclicStagePrincipalPart_zero : M.periodicCyclicStagePrincipalPart 0 = 0 := by
   ext n : 1
-  exact stagePrincipalPartf.eq_1 M n
+  rw [periodicCyclicStagePrincipalPart_f, stagePrincipalPartf_zero, HomologicalComplex.zero_f]
 
 /-- The lowest coefficient of the stage `r + 1`, that of `u ^ (-(r + 1))`, goes to the column of
 `u ^ (-r)`. -/
 @[reassoc (attr := simp)]
 lemma periodicCyclicStageιZero_principalPart_f (r : ℕ) (n : ℤ) :
     M.periodicCyclicStageιZero (r + 1) n ≫ (M.periodicCyclicStagePrincipalPart (r + 1)).f n =
-      (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫ M.cyclicι (n - 2) r :=
-  M.ιZero_stagePrincipalPartf_succ n r
+      (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫ M.cyclicι (n - 2) r := by
+  rw [periodicCyclicStagePrincipalPart_f, ιZero_stagePrincipalPartf_succ]
 
 /-- The principal parts on the stages are compatible with the stage inclusions. -/
 @[reassoc (attr := simp)]
@@ -214,7 +221,8 @@ lemma periodicCyclicStageInclusion_principalPart (r : ℕ) :
     M.periodicCyclicStageInclusion r ≫ M.periodicCyclicStagePrincipalPart (r + 1) =
       M.periodicCyclicStagePrincipalPart r := by
   ext n : 1
-  exact M.stageInclusion_stagePrincipalPartf n r
+  rw [HomologicalComplex.comp_f, periodicCyclicStagePrincipalPart_f,
+    periodicCyclicStagePrincipalPart_f, stageInclusion_stagePrincipalPartf]
 
 variable {M} {N : MixedComplex C}
 
@@ -225,6 +233,10 @@ lemma periodicCyclicStagePrincipalPart_naturality (f : M ⟶ N) (r : ℕ) :
       M.periodicCyclicStagePrincipalPart r ≫
         HomologicalComplex.restrictionMap (cyclicMap f) _ := by
   ext n : 1
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, periodicCyclicStagePrincipalPart_f,
+    periodicCyclicStagePrincipalPart_f]
+  -- the restriction of `CC(f)` in degree `n` is `CC(f)` in degree `n + -2`, which is `n - 2` by
+  -- definition
   exact stagePrincipalPartf_naturality f n r
 
 end Stages
@@ -258,9 +270,8 @@ private noncomputable def regularPart (n : ℤ) : M.periodicCyclic.X n ⟶ M.neg
 
 private lemma negativeCyclicToPeriodicCyclic_f_regularPart (n : ℤ) :
     M.negativeCyclicToPeriodicCyclic.f n ≫ M.regularPart n = 𝟙 _ := by
-  rw [negativeCyclicToPeriodicCyclic, HomologicalComplex.comp_f, Category.assoc, regularPart,
-    toPeriodicCyclic_f_periodicCyclicXDesc, stageRegularPart, ← HomologicalComplex.comp_f,
-    Iso.inv_hom_id, HomologicalComplex.id_f]
+  rw [negativeCyclicToPeriodicCyclic_def, HomologicalComplex.comp_f, Category.assoc, regularPart,
+    toPeriodicCyclic_f_periodicCyclicXDesc, stageRegularPart, HomologicalComplex.inv_hom_id_f]
 
 variable [HasCoproductsOfShape ℕ C]
 
@@ -297,7 +308,7 @@ lemma periodicCyclicPrincipalPart_naturality {N : MixedComplex C} (f : M ⟶ N) 
 @[reassoc (attr := simp)]
 lemma negativeCyclicToPeriodicCyclic_principalPart :
     M.negativeCyclicToPeriodicCyclic ≫ M.periodicCyclicPrincipalPart = 0 := by
-  simp [negativeCyclicToPeriodicCyclic]
+  simp [negativeCyclicToPeriodicCyclic_def]
 
 /-- Multiplication by `u` on `CP(M)` induces the map `S` on principal parts. -/
 @[reassoc]
@@ -310,7 +321,8 @@ lemma periodicCyclicU_f_periodicCyclicPrincipalPart_f (n : ℤ) :
         (M.periodicCyclicStageU r).f n ≫ (M.toPeriodicCyclic r).f n :=
       HomologicalComplex.congr_hom (M.toPeriodicCyclicShiftTwo_periodicCyclicU r) n
     rw [reassoc_of% h, toPeriodicCyclic_f_periodicCyclicPrincipalPart_f,
-      toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc]
+      toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, periodicCyclicStagePrincipalPart_f,
+      periodicCyclicStagePrincipalPart_f]
     exact M.stageU_f_stagePrincipalPartf n r
 
 /-- The short complex `CC⁻(M) ⟶ CP(M) ⟶ CC(M)[2]`. -/
@@ -367,8 +379,8 @@ noncomputable def normShortComplexSplitting (n : ℤ) :
     simp only [ShortComplex.map_X₂, ShortComplex.map_f, ShortComplex.map_g,
       HomologicalComplex.eval_obj, HomologicalComplex.eval_map]
     rw [Preadditive.comp_add, regularPart, toPeriodicCyclic_f_periodicCyclicXDesc_assoc,
-      toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, Category.comp_id]
-    exact M.stageRegularPart_add_principalPart n r
+      toPeriodicCyclic_f_periodicCyclicPrincipalPart_f_assoc, Category.comp_id,
+      periodicCyclicStagePrincipalPart_f, stageRegularPart_add_principalPart]
 
 /-- The retraction `CP(M)_n ⟶ CC⁻(M)_n` of the splitting takes the regular part: its coefficient of
 `u ^ i` on the stage `r` is the coefficient of `u ^ i` there, which has index `i + r`. -/
@@ -405,15 +417,9 @@ private lemma principalPartι_d (n m : ℤ) :
   have h (r : ℕ) : (M.periodicCyclicStageInclusion r).f m ≫ (M.toPeriodicCyclic (r + 1)).f m =
       (M.toPeriodicCyclic r).f m :=
     HomologicalComplex.congr_hom (M.periodicCyclicStageInclusion_comp_toPeriodicCyclic r) m
-  have h₀ : M.negativeCyclicιZero m ≫ M.negativeCyclicToPeriodicCyclic.f m =
-      (M.complex.XIsoOfEq (by simp)).hom ≫ M.periodicCyclicStageιZero 0 m ≫
-        (M.toPeriodicCyclic 0).f m := by
-    rw [negativeCyclicToPeriodicCyclic, HomologicalComplex.comp_f, ← Category.assoc,
-      ← Category.assoc]
-    congr 1
-    ext (_ | j) <;> simp
   rw [cyclicι_principalPartι_assoc, HomologicalComplex.Hom.comm,
-    periodicCyclicStageιZero_d_assoc, Preadditive.comp_add, h₀]
+    periodicCyclicStageιZero_d_assoc, Preadditive.comp_add,
+    negativeCyclicιZero_negativeCyclicToPeriodicCyclic_f]
   simp only [Preadditive.add_comp, Preadditive.comp_add, Category.assoc, h]
   rcases i with _ | i
   · simp only [cyclicι_d_zero_assoc, cyclicι_principalPartι, cyclicι_cyclicπZero_zero_assoc,
@@ -615,6 +621,8 @@ theorem liftCycles_homologyπ_cyclicHomologyNorm {m n : ℤ} (h : m + 1 = n) {A 
   rw [M.cyclicHomologyNorm_eq_δ h (sub_eq_add_neg k 2).symm,
     ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc
       _ _ _ z (k - 1) (k - 2 - 1) (by simp) (by simp) hz]
+  -- the degree `k` term of `CC(M)[2]` is `CC(M)_{k - 2}` by definition, so the transport between
+  -- them is the identity
   simp only [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.comp_id]
   exact M.normShortComplex_shortExact.δ_eq k (k - 1) (by simp) z _ (z ≫ M.principalPartι k)
     (by simp) _ (M.comp_principalPartι_d z hz).symm (k - 1 - 1) (by simp)
@@ -741,14 +749,9 @@ lemma isIso_cyclicHomologyNorm {m n : ℤ} (h : m + 1 = n)
     (h₁ : IsZero (M.periodicCyclic.homology (m + 2)))
     (h₂ : IsZero (M.periodicCyclic.homology n)) :
     IsIso (M.cyclicHomologyNorm m n h) := by
-  obtain ⟨k, rfl⟩ : ∃ k, m = k - 2 := ⟨m + 2, by omega⟩
-  obtain rfl : n = k - 1 := by omega
-  rw [sub_add_cancel] at h₁
-  have := (M.exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm k).mono_g
-    (h₁.eq_of_src _ _)
-  have := (M.exact_cyclicHomologyNorm_homologyMap_negativeCyclicToPeriodicCyclic _ _ h).epi_f
-    (h₂.eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+  have := M.normShortComplex_shortExact.isIso_δ (m + 2) n (by simp; omega) h₁ h₂
+  rw [cyclicHomologyNorm]
+  infer_instance
 
 end Abelian
 
