@@ -76,12 +76,11 @@ noncomputable def commutatorIdealQuotientPointsMulEquiv :
 @[simp]
 theorem commutatorIdealQuotientPointsMulEquiv_apply_apply
     (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) (h : H) :
-    commutatorIdealQuotientPointsMulEquiv R H A f h = f.ofConv (Ideal.Quotient.mk _ h) :=
-  by
-    -- The forward function of MulEquiv.ofBijective is the original mapDomain.
-    rw [commutatorIdealQuotientPointsMulEquiv]
-    exact (BialgHom.mapDomain_apply_apply _ _ _).trans
-      (congrArg f.ofConv (Bialgebra.Quotient.mkBialgHom_apply _ h))
+    commutatorIdealQuotientPointsMulEquiv R H A f h = f.ofConv (Ideal.Quotient.mk _ h) := by
+  have hmap : commutatorIdealQuotientPointsMulEquiv R H A f =
+      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)) f :=
+    MulEquiv.ofBijective_apply _ _ _
+  rw [hmap, BialgHom.mapDomain_apply_apply, Bialgebra.Quotient.mkBialgHom_apply]
 
 /-- The inverse isomorphism factors a point of `H` through the abelianization. -/
 @[simp]
@@ -94,7 +93,10 @@ theorem commutatorIdealQuotientPointsMulEquiv_mapValue {B : Type*} [CommSemiring
     (φ : A →ₐ[R] B) (f : WithConv (H ⧸ commutatorIdeal H →ₐ[R] A)) :
     commutatorIdealQuotientPointsMulEquiv R H B (AlgHom.mapValue φ f) =
       AlgHom.mapValue φ (commutatorIdealQuotientPointsMulEquiv R H A f) := by
-  rw [commutatorIdealQuotientPointsMulEquiv, commutatorIdealQuotientPointsMulEquiv]
+  have hmap : commutatorIdealQuotientPointsMulEquiv R H A f =
+      BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (commutatorIdeal H)) f :=
+    MulEquiv.ofBijective_apply _ _ _
+  rw [hmap]
   exact BialgHom.mapDomain_mapValue_apply _ φ f
 
 end Bialgebra

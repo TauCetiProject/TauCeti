@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.RingQuot.Abelianization
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.RingQuot
+import TauCeti.RingTheory.TwoSidedIdeal.Span
 
 /-!
 # The commutator ideal of a ring
@@ -56,34 +58,14 @@ theorem mul_sub_mul_mem_commutatorIdeal (a b : A) : a * b - b * a ∈ commutator
 theorem commutatorIdeal_le_iff {I : Ideal A} :
     commutatorIdeal A ≤ I ↔ ∀ a b, a * b - b * a ∈ I := by
   refine ⟨fun h a b ↦ h (mul_sub_mul_mem_commutatorIdeal a b), fun h x hx ↦ ?_⟩
-  let J := Ideal.span (Set.range fun p : A × A ↦ p.1 * p.2 - p.2 * p.1)
-  have hJ : J ≤ I := Ideal.span_le.mpr <| by
-    rintro _ ⟨⟨a, b⟩, rfl⟩
-    exact h a b
-  -- The span is two-sided by closure of commutators under right multiplication modulo the span.
-  have : J.IsTwoSided := by
-    constructor
-    intro x z hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨⟨a, b⟩, rfl⟩ := hx
-      dsimp only
-      have he : (a * b - b * a) * z =
-          (a * (b * z) - b * z * a) - b * (a * z - z * a) := by noncomm_ring
-      rw [he]
-      exact J.sub_mem (Ideal.subset_span ⟨(_, _), rfl⟩)
-        (Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨(_, _), rfl⟩))
-    | zero => simp
-    | add x y _ _ hx hy => rw [add_mul]; exact J.add_mem hx hy
-    | smul a x _ hx => rw [smul_eq_mul, mul_assoc]; exact Ideal.mul_mem_left _ _ hx
-  have hw : ∀ ⦃x y⦄, commRel A x y → Ideal.Quotient.mk J x = Ideal.Quotient.mk J y := by
-    intro x y he
-    obtain ⟨a, b, rfl, rfl⟩ := commRel_iff.mp he
-    exact Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨(a, b), rfl⟩)
-  apply hJ
-  apply Ideal.Quotient.eq_zero_iff_mem.mp
-  rw [← RingQuot.lift_mkRingHom_apply (Ideal.Quotient.mk J) hw,
-    RingHom.mem_ker.mp hx, map_zero]
+  rw [commutatorIdeal_def, RingQuot.ker_mkRingHom_eq_span, _root_.TwoSidedIdeal.mem_asIdeal] at hx
+  refine (TwoSidedIdeal.coe_span_subset_addSubgroup_iff (H := I.toAddSubgroup)).2 ?_ hx
+  rintro u _ ⟨c, d, hcd, rfl⟩ v
+  obtain ⟨a, b, rfl, rfl⟩ := commRel_iff.mp hcd
+  have he : (a * b - b * a) * v =
+      (a * (b * v) - b * v * a) - b * (a * v - v * a) := by noncomm_ring
+  rw [mul_assoc, he]
+  exact I.mul_mem_left u (I.sub_mem (h a (b * v)) (I.mul_mem_left b (h a v)))
 
 /-- Every ring morphism to a commutative semiring kills the commutator ideal. -/
 theorem _root_.RingHom.commutatorIdeal_le_ker {B : Type*} [CommSemiring B] (f : A →+* B) :
