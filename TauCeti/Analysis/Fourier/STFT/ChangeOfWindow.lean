@@ -71,53 +71,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "H" => Lp ℂ 2 (volume : Measure E)
 
-/-! ### Symmetries of the modulus -/
-
-/-- Exchanging the window and the signal reflects the modulus of the coefficient:
-`|V_g f(-z)| = |V_f g(z)|`. -/
-theorem norm_stft_neg (g f : H) (z : E × E) : ‖stft g f (-z)‖ = ‖stft f g z‖ := by
-  rw [← norm_ambiguity, ← conj_ambiguity, Complex.norm_conj, norm_ambiguity]
-
-/-- A time-frequency shift of the signal translates the modulus of the coefficient. -/
-@[simp] theorem norm_stft_shift (g f : H) (z w : E × E) :
-    ‖stft g (shift z f) w‖ = ‖stft g f (w - z)‖ := by
-  simp [stft_shift]
-
-/-- The coefficient `V_g f` is integrable if and only if `V_f g` is. -/
-theorem integrable_stft_comm {g f : H} : Integrable (stft g f) ↔ Integrable (stft f g) := by
-  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
-  -- One direction suffices, by symmetry.
-  have key (g f : H) (h : Integrable (stft g f)) : Integrable (stft f g) :=
-    h.norm.comp_neg.mono' (continuous_stft f g).aestronglyMeasurable
-      (.of_forall fun z ↦ (norm_stft_neg g f z).ge)
-  exact ⟨key g f, key f g⟩
-
-/-- The coefficients `V_g f` and `V_f g` have the same `L¹` norm. -/
-theorem integral_norm_stft_comm (g f : H) : ∫ z, ‖stft g f z‖ = ∫ z, ‖stft f g z‖ := by
-  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
-  rw [← integral_neg_eq_self (fun z ↦ ‖stft g f z‖) volume]
-  simp only [norm_stft_neg]
-
-/-- The coefficient vanishes identically only when the window or the signal is zero. -/
-theorem stft_eq_zero_iff {g f : H} : stft g f = 0 ↔ g = 0 ∨ f = 0 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have hsq := integral_norm_stft_sq g f
-    simp only [h, Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, integral_zero] at hsq
-    simpa [eq_comm (a := (0 : ℝ)), mul_eq_zero] using hsq
-  · rintro (rfl | rfl) <;> ext z <;> simp
-
 /-! ### Change of window -/
 
-/-- **Change of window.** Testing mixed-window reconstruction against a shifted window `π(z) h`
-expresses `⟪g, u⟫ V_h f(z)` through the coefficient `V_g f`. -/
+/-- **Change of window.** `⟪g, u⟫ V_h f(z) = ∫ conj (V_u (π(z) h)(w)) V_g f(w) dw`: any
+coefficient `V_h f` is recovered from `V_g f` by integrating against `V_u (π(z) h)`. -/
 theorem inner_mul_stft_eq_integral (g u h f : H) (z : E × E) :
     ⟪g, u⟫_ℂ * stft h f z = ∫ w, conj (stft u (shift z h) w) * stft g f w := by
   rw [mul_comm, stft_apply, ← integral_inner_stft u (shift z h) g f]
   exact integral_congr_ae (.of_forall fun w ↦ by simp [RCLike.inner_apply, mul_comm])
 
-/-- The convolution of the moduli of two coefficients converges at every point, by the `L²`
-Cauchy–Schwarz inequality. -/
+/-- The convolution of the moduli of two coefficients converges at every point. -/
 theorem convolutionExists_norm_stft (g f h u : H) :
     ConvolutionExists (fun w ↦ ‖stft g f w‖) (fun w ↦ ‖stft h u w‖) (mul ℝ ℝ) volume := by
   have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
@@ -155,15 +118,14 @@ theorem integrable_stft_of_inner_ne_zero {g u h f : H} (hgu : ⟪g, u⟫_ℂ ≠
   exact norm_inner_mul_norm_stft_le g u h f z
 
 /-- Let `φ` be a window with integrable self-coefficient `V_φ φ`. If a nonzero window `g` gives
-an integrable coefficient `V_g f`, then so does `φ`.
-
-Some shift `π(w) φ` pairs nontrivially with `g`, and the coefficient of this shift against `φ` is
-a translate of `V_φ φ` in modulus. -/
+an integrable coefficient `V_g f`, then so does `φ`. -/
 theorem integrable_stft_of_integrable_stft_self {φ g f : H} (hφ : Integrable (stft φ φ))
     (hg : g ≠ 0) (hgf : Integrable (stft g f)) : Integrable (stft φ f) := by
   rcases eq_or_ne φ 0 with rfl | hφ0
-  · rw [show stft 0 f = 0 from funext (stft_zero_left f)]
+  · rw [stft_eq_zero_iff.2 (.inl rfl)]
     exact integrable_zero _ _ _
+  -- Some shift `π(w) φ` pairs nontrivially with `g`, and the coefficient of this shift against
+  -- `φ` is a translate of `V_φ φ` in modulus.
   obtain ⟨w, hw⟩ : ∃ w, stft φ g w ≠ 0 := by
     by_contra! h
     exact (not_or.2 ⟨hφ0, hg⟩) (stft_eq_zero_iff.1 (funext h))
@@ -186,15 +148,11 @@ theorem integrable_stft_iff {φ g f : H} (hφ : Integrable (stft φ φ)) (hφ0 :
 
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
 
-private theorem inner_unitGaussian_self : ⟪γ, γ⟫_ℂ = 1 := by
-  rw [inner_self_eq_norm_sq_to_K, norm_toLp_unitGaussian]
-  simp
-
 /-- If `g` and `f` lie in Feichtinger's algebra, the coefficient `V_g f` is integrable. -/
 theorem integrable_stft_of_mem_feichtingerSubmodule {g f : H} (hg : g ∈ feichtingerSubmodule E)
     (hf : f ∈ feichtingerSubmodule E) : Integrable (stft g f) :=
   integrable_stft_of_inner_ne_zero (g := γ) (u := γ)
-    (by rw [inner_unitGaussian_self]; exact one_ne_zero)
+    (by simp)
     ((mem_feichtingerSubmodule_iff f).1 hf)
     (integrable_stft_comm.1 ((mem_feichtingerSubmodule_iff g).1 hg))
 
@@ -211,13 +169,8 @@ theorem integrable_stft_iff_of_mem_feichtingerSubmodule {g : H}
 lie in Feichtinger's algebra. -/
 theorem integrable_stft_iff_mem_feichtingerSubmodule {g f : H} (hg : g ≠ 0) (hf : f ≠ 0) :
     Integrable (stft g f) ↔ f ∈ feichtingerSubmodule E ∧ g ∈ feichtingerSubmodule E := by
-  have hγ : γ ≠ 0 := by
-    intro h
-    have h1 := norm_toLp_unitGaussian (E := E)
-    rw [h, norm_zero] at h1
-    exact zero_ne_one h1
   simpa only [mem_feichtingerSubmodule_iff] using
-    integrable_stft_iff integrable_stft_unitGaussian hγ hg hf
+    integrable_stft_iff integrable_stft_unitGaussian toLp_unitGaussian_ne_zero hg hf
 
 /-- A signal lies in Feichtinger's algebra if and only if its coefficient against itself is
 integrable. -/
@@ -240,7 +193,7 @@ theorem integral_norm_stft_toL2_le (g f : FeichtingerAlgebra E) :
     ∫ z, ‖stft g.toL2 f.toL2 z‖ ≤ ‖g‖ * ‖f‖ := by
   have h := norm_inner_mul_integral_norm_stft_le (u := γ) f.integrable_stft
     (integrable_stft_comm.1 g.integrable_stft)
-  rwa [inner_unitGaussian_self, norm_one, one_mul, integral_norm_stft_comm g.toL2 γ,
+  rwa [inner_toLp_unitGaussian_self, norm_one, one_mul, integral_norm_stft_comm g.toL2 γ,
     ← norm_eq_integral_norm_stft, ← norm_eq_integral_norm_stft, mul_comm] at h
 
 /-- **Second window bound.** For `g, f ∈ S₀(E)`, `‖g‖₂² ‖f‖₀ ≤ ‖g‖₀ ‖V_g f‖₁`. For nonzero `g`
