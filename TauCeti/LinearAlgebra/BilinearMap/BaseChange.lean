@@ -108,9 +108,10 @@ theorem baseChange₂_smul (r : R) (p : M →ₗ[R] N →ₗ[R] L) :
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   simp [baseChange₂_tmul, LinearMap.baseChange_smul, smul_comm a r]
 
-/-- Extending scalars commutes with negation. This is stated with a fixed first argument, since
-instance search finds a `Neg` instance on `S ⊗[R] N →ₗ[S] S ⊗[R] L`, but none on the type
-`S ⊗[R] M →ₗ[S] S ⊗[R] N →ₗ[S] S ⊗[R] L` of the bilinear map itself. -/
+/-- Extending scalars commutes with negation. This is stated with a fixed first argument, because
+`-p.baseChange₂ S` does not elaborate: instance search finds a `Neg` instance on
+`S ⊗[R] N →ₗ[S] S ⊗[R] L`, but none on the type `S ⊗[R] M →ₗ[S] S ⊗[R] N →ₗ[S] S ⊗[R] L` of the
+bilinear map itself. -/
 @[simp]
 theorem baseChange₂_neg_apply {R M N L : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] [AddCommGroup L] [Module R L] (S : Type*) [CommRing S]

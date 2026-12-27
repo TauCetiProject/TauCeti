@@ -262,8 +262,8 @@ noncomputable def baseChangeTowerIso (M : PolarizedModuleChain.{u, w, x} D R) (S
     [IsScalarTower R S T] : ((M.baseChange S).baseChange T).Iso (M.baseChange T) where
   toIso := M.toPeriodicSystem.baseChangeTowerIso S T
   lineEquiv := AlgebraTensorModule.cancelBaseChange R S T T M.line
-  -- As in `Iso.baseChange`, the modules of the extended chains are tensor products by definition, so
-  -- the equations are composed and not rewritten.
+  -- As in `Iso.baseChange`, the modules of the extended chains are tensor products by definition,
+  -- so the equations are composed and not rewritten.
   pairing_equiv Λ m n :=
     (congrArg₂ (fun x y ↦ (M.polarization.pairing Λ).baseChange₂ T x y)
       (Representation.baseChangeTowerEquiv_apply (M.rep Λ) m)
