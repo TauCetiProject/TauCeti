@@ -383,34 +383,37 @@ private theorem completedKoszulBracket_d_d_of_coord {g : 𝒜}
     continuous_const fun i j ↦ sub_eq_zero.2 (h i j)) f
 
 /-- The bracket of exact differentials is `[df, dg] = d{f, g}`. -/
+@[simp]
 theorem completedKoszulBracket_d_d (f g : 𝒜) :
     K (LaurentCoordinateAlgebra.d ι k f) (LaurentCoordinateAlgebra.d ι k g) =
       LaurentCoordinateAlgebra.d ι k (ρ f g) := by
+  have hcoord (i i' : ι) (j j' : ℤ) :
+      K (LaurentCoordinateAlgebra.d ι k (coord i j))
+          (LaurentCoordinateAlgebra.d ι k (coord i' j')) =
+        LaurentCoordinateAlgebra.d ι k (ρ (coord i j) (coord i' j')) := by
+    rw [completedKoszulBracket_apply, nabla_d_coord, nabla_d_coord, torsion_d_coord,
+      torsionAt_d_coord, sub_zero, zero_add]
   refine completedKoszulBracket_d_d_of_coord ρ hρ (fun i j ↦ ?_) f
-  rw [← completedKoszulBracket_skew, completedKoszulBracket_d_d_of_coord ρ hρ fun i' j' ↦ ?_,
-    ← map_neg, ρ.apply_skew]
-  rw [completedKoszulBracket_apply, nabla_d_coord, nabla_d_coord, torsion_d_coord,
-    torsionAt_d_coord, sub_zero, zero_add]
+  rw [← completedKoszulBracket_skew,
+    completedKoszulBracket_d_d_of_coord ρ hρ (fun i' j' ↦ hcoord i' i j' j), ← map_neg,
+    ρ.apply_skew]
 
 /-! ### Comparison with the algebraic differentials -/
 
-variable (ι k) in
-/-- The map from the algebraic to the continuous differentials, `f dg ↦ f dg`. -/
-private def ofAlgebraic : Ω[𝒜⁄k] →ₗ[𝒜] Ω :=
-  (LaurentCoordinateAlgebra.d ι k).liftKaehlerDifferential
+local notation "j" => CompletedDifferential.ofKaehler ι k
 
-local notation "j" => ofAlgebraic ι k
-
-private theorem ofAlgebraic_D (f : 𝒜) : j (D k 𝒜 f) = LaurentCoordinateAlgebra.d ι k f :=
-  Derivation.liftKaehlerDifferential_comp_D _ f
-
-private theorem completedSharp_ofAlgebraic (α : Ω[𝒜⁄k]) :
+/-- The Hamiltonian map on continuous differentials extends the one on algebraic differentials. -/
+@[simp]
+theorem completedSharp_ofKaehler (α : Ω[𝒜⁄k]) :
     ρ.completedSharp hρ (j α) = ρ.sharp α := by
   have h : ρ.completedSharp hρ ∘ₗ j = ρ.sharp :=
-    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.ext fun f ↦ by simp [ofAlgebraic_D])
+    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.ext fun f ↦ by simp)
   exact LinearMap.congr_fun h α
 
-private theorem completedKoszulBracket_ofAlgebraic (α β : Ω[𝒜⁄k]) :
+/-- The bracket on continuous differentials extends the Koszul bracket on algebraic
+differentials. -/
+@[simp]
+theorem completedKoszulBracket_ofKaehler (α β : Ω[𝒜⁄k]) :
     K (j α) (j β) = j (ρ.koszulBracket α β) := by
   have step (α : Ω[𝒜⁄k]) (h : ∀ g : 𝒜, K (j α) (j (D k 𝒜 g)) =
       j (ρ.koszulBracket α (D k 𝒜 g))) (β : Ω[𝒜⁄k]) :
@@ -422,27 +425,21 @@ private theorem completedKoszulBracket_ofAlgebraic (α β : Ω[𝒜⁄k]) :
       have h₂ : j (a • ρ.koszulBracket α β) = a • j (ρ.koszulBracket α β) :=
         map_smul _ a _
       have h₃ : j (ρ.sharp α a • β) = ρ.sharp α a • j β := map_smul _ _ β
-      rw [h₁, completedKoszulBracket_smul_right, ih, completedSharp_ofAlgebraic,
+      rw [h₁, completedKoszulBracket_smul_right, ih, completedSharp_ofKaehler,
         koszulBracket_smul_right, map_add, h₂, h₃]
     | add β β' ih ih' => simp only [map_add, ih, ih']
+  have hD (f g : 𝒜) : K (j (D k 𝒜 f)) (j (D k 𝒜 g)) = j (ρ.koszulBracket (D k 𝒜 f) (D k 𝒜 g)) := by
+    simp only [koszulBracket_D_D, CompletedDifferential.ofKaehler_D, completedKoszulBracket_d_d]
   refine step α (fun g ↦ ?_) β
-  rw [← completedKoszulBracket_skew, step (D k 𝒜 g) (fun f ↦ ?_) α, ← map_neg, koszulBracket_skew]
-  simp only [koszulBracket_D_D, ofAlgebraic_D, completedKoszulBracket_d_d]
-
-/-- The algebraic differentials are dense in the continuous ones: every continuous differential is
-the sum of a series with terms `f dg`. -/
-private theorem denseRange_ofAlgebraic : DenseRange j := fun ξ ↦
-  mem_closure_of_tendsto (hasSum_coeff_smul_d_coord ξ) <| .of_forall fun _ ↦
-    (LinearMap.range j).sum_mem fun _ _ ↦ Submodule.smul_mem _ _
-      ⟨D k 𝒜 _, ofAlgebraic_D _⟩
+  rw [← completedKoszulBracket_skew, step (D k 𝒜 g) (hD g) α, ← map_neg, koszulBracket_skew]
 
 /-- The bracket on continuous differentials is alternating. -/
 @[simp]
 theorem completedKoszulBracket_self (ξ : Ω) : K ξ ξ = 0 := by
-  refine denseRange_ofAlgebraic.induction_on (p := fun ξ ↦ K ξ ξ = 0) ξ
+  refine denseRange_ofKaehler.induction_on (p := fun ξ ↦ K ξ ξ = 0) ξ
     (isClosed_eq ((continuous_completedKoszulBracket ρ hρ).comp (continuous_id.prodMk
       continuous_id)) continuous_const) fun α ↦ ?_
-  rw [completedKoszulBracket_ofAlgebraic, koszulBracket_self, map_zero]
+  rw [completedKoszulBracket_ofKaehler, koszulBracket_self, map_zero]
 
 /-- The Hamiltonian map carries the bracket of continuous differentials to the commutator of
 derivations. -/
@@ -453,14 +450,14 @@ theorem completedSharp_completedKoszulBracket (ξ η : Ω) :
   have hK := continuous_completedKoszulBracket ρ hρ
   refine Derivation.ext fun f ↦ ?_
   rw [Derivation.commutator_apply]
-  refine denseRange_ofAlgebraic.induction_on₂ (p := fun ξ η ↦ ρ.completedSharp hρ (K ξ η) f =
+  refine denseRange_ofKaehler.induction_on₂ (p := fun ξ η ↦ ρ.completedSharp hρ (K ξ η) f =
     ρ.completedSharp hρ ξ (ρ.completedSharp hρ η f) -
       ρ.completedSharp hρ η (ρ.completedSharp hρ ξ f)) ?_ (fun α β ↦ ?_) ξ η
   · have h₁ : Continuous fun y : Ω × Ω ↦ ρ.completedSharp hρ y.1 (ρ.completedSharp hρ y.2 f) :=
       hS.comp (continuous_fst.prodMk (hS.comp (continuous_snd.prodMk continuous_const)))
     exact isClosed_eq (hS.comp (hK.prodMk continuous_const)) (h₁.sub (h₁.comp continuous_swap))
-  · rw [completedKoszulBracket_ofAlgebraic]
-    simp only [completedSharp_ofAlgebraic]
+  · rw [completedKoszulBracket_ofKaehler]
+    simp only [completedSharp_ofKaehler]
     rw [sharp_koszulBracket, Derivation.commutator_apply]
 
 /-- The Jacobi identity for the bracket on continuous differentials, in the form of a Leibniz
@@ -468,7 +465,7 @@ rule. -/
 theorem completedKoszulBracket_leibniz_lie (ξ η ζ : Ω) :
     K ξ (K η ζ) = K (K ξ η) ζ + K η (K ξ ζ) := by
   have hK := continuous_completedKoszulBracket ρ hρ
-  refine denseRange_ofAlgebraic.induction_on₃
+  refine denseRange_ofKaehler.induction_on₃
     (p := fun ξ η ζ ↦ K ξ (K η ζ) = K (K ξ η) ζ + K η (K ξ ζ)) ?_ (fun α β γ ↦ ?_) ξ η ζ
   · have h₁ : Continuous fun y : Ω × Ω × Ω ↦ K y.1 (K y.2.1 y.2.2) :=
       hK.comp (continuous_fst.prodMk (hK.comp continuous_snd))
@@ -477,7 +474,7 @@ theorem completedKoszulBracket_leibniz_lie (ξ η ζ : Ω) :
         (by fun_prop))
     exact isClosed_eq h₁ (h₂.add (h₁.comp
       (by fun_prop : Continuous fun y : Ω × Ω × Ω ↦ (y.2.1, y.1, y.2.2))))
-  · simp only [completedKoszulBracket_ofAlgebraic, ← map_add, ← koszulBracket_leibniz_lie]
+  · simp only [completedKoszulBracket_ofKaehler, ← map_add, ← koszulBracket_leibniz_lie]
 
 end Bracket
 
@@ -633,6 +630,12 @@ theorem anchor_ofCompletedDifferential (ξ : Ω) :
     LieRinehartAlgebra.anchor k 𝒜 𝒯 (ρ.ofCompletedDifferential hρ ξ) = ρ.completedSharp hρ ξ :=
   Derivation.ext fun f ↦ by simp
 
+/-- The anchor sends `df` to the Hamiltonian derivation `{f, ·}`. -/
+@[simp]
+theorem anchor_completedD (f : 𝒜) :
+    LieRinehartAlgebra.anchor k 𝒜 𝒯 (ρ.completedD hρ f) = ρ f :=
+  Derivation.ext fun g ↦ by simp
+
 /-- **The comparison with the algebraic differentials**: the morphism of Lie–Rinehart algebras
 `f dg ↦ f dg` from the cotangent Lie–Rinehart algebra of `ρ` to the one of continuous
 differentials. -/
@@ -645,17 +648,26 @@ theorem Cotangent.toCompleted_d (f : 𝒜) :
     Cotangent.toCompleted ρ hρ (ρ.d f) = ρ.completedD hρ f :=
   Cotangent.lift_d _ _ _ f
 
+/-- The comparison with the algebraic differentials is the map
+`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.ofKaehler` on the modules of
+differentials. -/
+@[simp]
+theorem Cotangent.toCompleted_ofKaehler (α : Ω[𝒜⁄k]) :
+    Cotangent.toCompleted ρ hρ (ρ.ofKaehler α) =
+      ρ.ofCompletedDifferential hρ (CompletedDifferential.ofKaehler ι k α) := by
+  have hD : (ρ.completedD hρ).liftKaehlerDifferential =
+      (ρ.ofCompletedDifferential hρ).toLinearEquiv.toLinearMap ∘ₗ
+        CompletedDifferential.ofKaehler ι k :=
+    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.ext fun f ↦ by simp)
+  exact (Cotangent.lift_ofKaehler _ _ _ α).trans (LinearMap.congr_fun hD α)
+
 /-- The algebraic differentials are dense in the continuous ones. -/
 theorem Cotangent.denseRange_toCompleted : DenseRange (Cotangent.toCompleted ρ hρ) := by
-  have hD : (ρ.completedD hρ).liftKaehlerDifferential =
-      (ρ.ofCompletedDifferential hρ).toLinearEquiv.toLinearMap ∘ₗ ofAlgebraic ι k :=
-    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.ext fun f ↦ by
-      simp [ofAlgebraic_D])
   have h : ⇑(Cotangent.toCompleted ρ hρ) ∘ ρ.ofKaehler =
-      ρ.ofCompletedDifferential hρ ∘ ofAlgebraic ι k := funext fun α ↦
-    (Cotangent.lift_ofKaehler _ _ _ α).trans (LinearMap.congr_fun hD α)
+      ρ.ofCompletedDifferential hρ ∘ CompletedDifferential.ofKaehler ι k :=
+    funext (Cotangent.toCompleted_ofKaehler ρ hρ)
   exact .of_comp (h ▸ (ρ.ofCompletedDifferential hρ).surjective.denseRange.comp
-    denseRange_ofAlgebraic (ρ.ofCompletedDifferential hρ).continuous)
+    denseRange_ofKaehler (ρ.ofCompletedDifferential hρ).continuous)
 
 end CompletedCotangent
 

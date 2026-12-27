@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Bases
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
@@ -59,6 +60,8 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.mapCoeff`: the action of a continuous
   linear map on the coefficients.
 * `TauCeti.LaurentCoordinateAlgebra.d`: the differential, a continuous derivation.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.ofKaehler`: the map from the algebraic to
+  the continuous differentials.
 
 ## Main results
 
@@ -68,6 +71,8 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
   continuous semilinear map is determined by its values on the `dq_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.inductionOn`: induction for closed
   conditions, starting with the `dq_(i,j)`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.denseRange_ofKaehler`: the algebraic
+  differentials are dense in the continuous ones.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.tendsto_lift`: the lift depends
   continuously on parameters.
 * `TauCeti.LaurentCoordinateAlgebra.proj_coeff_d`: the coefficients of `d x` in the stage `N` are
@@ -90,6 +95,7 @@ public section
 noncomputable section
 
 open Filter MvPolynomial Topology Uniformity
+open scoped KaehlerDifferential
 
 namespace TauCeti.LaurentCoordinateAlgebra
 
@@ -666,6 +672,24 @@ theorem linearMap_ext_of_continuous {S M : Type*} [Semiring S] [AddCommMonoid M]
   convert (hasSum_coeff_smul_d_coord ξ).map ψ hψ using 1
   ext p
   simp [h]
+
+variable (ι k) in
+/-- The map from the algebraic to the continuous differentials of the coordinate algebra,
+`f dg ↦ f dg`. -/
+def ofKaehler : Ω[𝒜⁄k] →ₗ[𝒜] Ω :=
+  (d ι k).liftKaehlerDifferential
+
+/-- The map from the algebraic to the continuous differentials sends `df` to `df`. -/
+@[simp]
+theorem ofKaehler_D (f : 𝒜) : ofKaehler ι k (KaehlerDifferential.D k 𝒜 f) = d ι k f :=
+  (d ι k).liftKaehlerDifferential_comp_D f
+
+/-- The algebraic differentials are dense in the continuous ones: every continuous differential is
+the sum of a series with terms `f dg`. -/
+theorem denseRange_ofKaehler : DenseRange (ofKaehler ι k) := fun ξ ↦
+  mem_closure_of_tendsto (hasSum_coeff_smul_d_coord ξ) <| .of_forall fun _ ↦
+    (LinearMap.range (ofKaehler ι k)).sum_mem fun _ _ ↦ Submodule.smul_mem _ _
+      ⟨KaehlerDifferential.D k 𝒜 _, ofKaehler_D _⟩
 
 section Lift
 

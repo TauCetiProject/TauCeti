@@ -39,16 +39,16 @@ complete and Hausdorff with a topology defined by left ideals, so that the order
 
 ## Main definitions
 
-* `AlgHom.completedCotangentToOuterDerivation`: the morphism `θ` of Lie–Rinehart algebras.
+* `AlgHom.completedDifferentialToOuterDerivationHom`: the morphism `θ` of Lie–Rinehart algebras.
 
 ## Main results
 
 * `AlgHom.restrictCenter_completedDifferentialToDerivation`: `D_ξ` acts on the center by the
   Hamiltonian derivation of `ξ`.
 * `AlgHom.exists_lie_completedDifferentialToDerivation_eq_add`: the inner correction of the bracket.
-* `AlgHom.completedCotangentToOuterDerivation_completedD`,
-  `AlgHom.completedCotangentToOuterDerivation_toCompleted`: the values of `θ` at `df` and at finite
-  sums `∑ f dg`.
+* `AlgHom.completedDifferentialToOuterDerivationHom_completedD`,
+  `AlgHom.completedDifferentialToOuterDerivationHom_toCompleted`: the values of `θ` at `df` and
+  at finite sums `∑ f dg`.
 
 ## References
 
@@ -299,7 +299,7 @@ theorem exists_lie_completedDifferentialToDerivation_eq_add :
 /-- **The morphism `θ` from continuous differentials of the center to outer derivations**, as a
 morphism of Lie–Rinehart algebras over the chart `c` of the center. Its underlying map is
 `AlgHom.completedDifferentialToOuterDerivation`. -/
-noncomputable def completedCotangentToOuterDerivation :
+noncomputable def completedDifferentialToOuterDerivationHom :
     LieRinehartAlgebra.Hom c (ρ.CompletedCotangent hρ) (ContinuousOuterDerivation k B) where
   toFun y := θ hx ((ρ.ofCompletedDifferential hρ).symm y)
   map_add' y z := by rw [map_add, map_add]
@@ -322,40 +322,40 @@ noncomputable def completedCotangentToOuterDerivation :
       restrictCenter_completedDifferentialToDerivation π h hcentral hregular hkernel hopen hind c hc
         hx hxc hρ hcρ, PoissonBracket.completedCotangent_lie_def]
 
-local notation "Θ" => completedCotangentToOuterDerivation π h hcentral hregular hkernel hopen hind c
-  hc hx hxc hρ hcρ
+local notation "Θ" => completedDifferentialToOuterDerivationHom π h hcentral hregular hkernel hopen
+  hind c hc hx hxc hρ hcρ
 
 /-- The underlying map of the morphism `θ` is `AlgHom.completedDifferentialToOuterDerivation`. -/
-theorem completedCotangentToOuterDerivation_apply (y : ρ.CompletedCotangent hρ) :
+theorem completedDifferentialToOuterDerivationHom_apply (y : ρ.CompletedCotangent hρ) :
     Θ y = θ hx ((ρ.ofCompletedDifferential hρ).symm y) :=
   (rfl)
 
 /-- The value of the morphism `θ` at an element given by a continuous differential. -/
 @[simp]
-theorem completedCotangentToOuterDerivation_ofCompletedDifferential
+theorem completedDifferentialToOuterDerivationHom_ofCompletedDifferential
     (ξ : CompletedDifferential ι k) : Θ (ρ.ofCompletedDifferential hρ ξ) = θ hx ξ := by
-  rw [completedCotangentToOuterDerivation_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [completedDifferentialToOuterDerivationHom_apply, ContinuousLinearEquiv.symm_apply_apply]
 
 /-- The value of the morphism `θ` at `df` is the outer derivation attached to the central element
 `c f`. -/
 @[simp]
-theorem completedCotangentToOuterDerivation_completedD (f : LaurentCoordinateAlgebra ι k) :
+theorem completedDifferentialToOuterDerivationHom_completedD (f : LaurentCoordinateAlgebra ι k) :
     Θ (ρ.completedD hρ f) = centerToOuterDerivation π h hopen.surjective hcentral hregular hkernel
       (continuous_centerDividedDerivation π h hcentral hregular hkernel hopen.isQuotientMap hind)
         (c f) := by
   rw [← PoissonBracket.ofCompletedDifferential_d,
-    completedCotangentToOuterDerivation_ofCompletedDifferential,
+    completedDifferentialToOuterDerivationHom_ofCompletedDifferential,
     completedDifferentialToOuterDerivation_d π h hcentral hregular hkernel hopen hind c hc hx hxc]
 
 /-- The morphism `θ` is continuous. -/
-theorem continuous_completedCotangentToOuterDerivation : Continuous Θ :=
+theorem continuous_completedDifferentialToOuterDerivationHom : Continuous Θ :=
   (continuous_completedDifferentialToOuterDerivation π h hcentral hregular hkernel hopen hind c hc
     hx).comp (ρ.ofCompletedDifferential hρ).symm.continuous
 
 /-- **Compatibility with the algebraic differentials.** On finite sums `∑ f dg` the morphism `θ` on
 continuous differentials is the morphism `AlgHom.cotangentToOuterDerivation` on the algebraic
 differentials of the center, composed with the map of differentials along `c`. -/
-theorem completedCotangentToOuterDerivation_toCompleted (α : ρ.Cotangent) :
+theorem completedDifferentialToOuterDerivationHom_toCompleted (α : ρ.Cotangent) :
     Θ (PoissonBracket.Cotangent.toCompleted ρ hρ α) =
       cotangentToOuterDerivation π h hopen.surjective hcentral hregular hkernel
         (continuous_centerDividedDerivation π h hcentral hregular hkernel hopen.isQuotientMap hind)

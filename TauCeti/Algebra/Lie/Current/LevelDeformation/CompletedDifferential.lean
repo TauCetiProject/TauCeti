@@ -98,8 +98,9 @@ level. Then `θ` sends `∑ f_(i,j) dq_(i,j)` to the class of the derivation
 uniformly in `i`. It is a morphism of Lie–Rinehart algebras. -/
 def chartCotangentToOuterDerivation :
     LieRinehartAlgebra.Hom χ (ρ.CompletedCotangent hρ) (ContinuousOuterDerivation K Û) :=
-  (levelSpecialization Φ hΦ hΦs a).completedCotangentToOuterDerivation (levelParameter Φ hΦ hΦs a)
-    (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
+  (levelSpecialization Φ hΦ hΦs a).completedDifferentialToOuterDerivationHom
+    (levelParameter Φ hΦ hΦs a) (levelParameter_mem_center Φ hΦ hΦs a)
+    (isLeftRegular_levelParameter Φ hΦ hΦs a)
     (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
     χ hχ (exists_tendsto_lift hχ).choose_spec.1 (exists_tendsto_lift hχ).choose_spec.2 hρ hχρ
@@ -119,7 +120,7 @@ theorem chartCotangentToOuterDerivation_ofCompletedDifferential
         (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a)
         (isInducing_levelParameter_mul Φ hΦ hΦs a) χ hχ hx ξ := by
   rw [chartCotangentToOuterDerivation,
-    AlgHom.completedCotangentToOuterDerivation_ofCompletedDifferential]
+    AlgHom.completedDifferentialToOuterDerivationHom_ofCompletedDifferential]
   exact LinearMap.congr_fun (AlgHom.completedDifferentialToOuterDerivation_eq _ _ _ _ _ _ _ _ _ _ hx
     fun p ↦ ((exists_tendsto_lift hχ).choose_spec.2 p).trans (hxχ p).symm) ξ
 
@@ -128,7 +129,7 @@ algebraic differentials of the center, composed with the map of differentials al
 theorem chartCotangentToOuterDerivation_toCompleted (α : ρ.Cotangent) :
     chartCotangentToOuterDerivation hχ hρ hχρ (PoissonBracket.Cotangent.toCompleted ρ hρ α) =
       completedCotangentToOuterDerivation Φ hΦ hΦs a (hχρ.cotangentMap α) :=
-  AlgHom.completedCotangentToOuterDerivation_toCompleted ..
+  AlgHom.completedDifferentialToOuterDerivationHom_toCompleted ..
 
 /-- The value of `θ` at `df` is its value on the algebraic differential of the central
 element `χ f`. -/
@@ -143,6 +144,6 @@ theorem chartCotangentToOuterDerivation_completedD (f : LaurentCoordinateAlgebra
 /-- The morphism `θ` on continuous differentials is continuous. -/
 theorem continuous_chartCotangentToOuterDerivation :
     Continuous (chartCotangentToOuterDerivation hχ hρ hχρ) :=
-  AlgHom.continuous_completedCotangentToOuterDerivation ..
+  AlgHom.continuous_completedDifferentialToOuterDerivationHom ..
 
 end TauCeti.CurrentAlgebra
