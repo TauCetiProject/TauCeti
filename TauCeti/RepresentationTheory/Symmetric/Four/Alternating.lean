@@ -195,7 +195,8 @@ theorem map_alternatingGroupFourExactCharacterTable {k : Type*} [CommRing k]
       (![(Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter 1)).character,
         (Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter ω)).character,
         (Representation.ofLinearCharacter (alternatingGroupFourLinearCharacter (ω ^ 2))).character,
-        (alternatingGroupFourStandard k).ρ.character] : Fin 4 → alternatingGroup (Fin 4) → k)
+        Representation.character (alternatingGroupFourStandard k).ρ] :
+        Fin 4 → alternatingGroup (Fin 4) → k)
         (i.cast numClasses_alternatingGroupFourClassData)
         (alternatingGroupFourClassData.rep j) := by
   have h4 : (((ω : kˣ) : k) ^ 2) ^ 2 = ((ω : kˣ) : k) := by

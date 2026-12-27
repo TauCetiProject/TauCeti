@@ -55,7 +55,7 @@ theorem alternatingGroupFourStandard_def :
 /-- The restricted standard character is the number of fixed points minus one. -/
 @[simp]
 theorem character_alternatingGroupFourStandard (g : alternatingGroup (Fin 4)) :
-    (alternatingGroupFourStandard k).ρ.character g =
+    Representation.character (alternatingGroupFourStandard k).ρ g =
       (Fintype.card {x : Fin 4 // g.val x = x} : k) - 1 := by
   rw [alternatingGroupFourStandard_def, Subgroup.resFDRep_ρ, FDRep.of_ρ',
     Representation.character_comp, Function.comp_apply, char_standardRepresentation,
@@ -67,7 +67,8 @@ the restricted standard character takes the values `3, -1, 0, 0`. -/
 @[simp high]
 theorem character_alternatingGroupFourStandard_rep
     (i : Fin alternatingGroupFourClassData.numClasses) :
-    (alternatingGroupFourStandard k).ρ.character (alternatingGroupFourClassData.rep i) =
+    Representation.character (alternatingGroupFourStandard k).ρ
+        (alternatingGroupFourClassData.rep i) =
       (![3, -1, 0, 0] : Fin 4 → k) (i.cast numClasses_alternatingGroupFourClassData) := by
   have hc : Fintype.card {x : Fin 4 // (alternatingGroupFourClassData.rep i).val x = x} =
       (![4, 0, 1, 1] : Fin 4 → ℕ) (i.cast numClasses_alternatingGroupFourClassData) := by
