@@ -262,7 +262,7 @@ theorem mem_weightSpace_of_mem_weightSpace_weightGroupLike
 
 /-- A vector on which the upper triangular subgroup acts through `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ`
 has weight `d` for the diagonal torus. -/
-theorem mem_diagonalTorusWeightSpace {d : Fin n → ℤ} {v : V}
+theorem mem_weightSpace_diagonalTorus_of_mem_weightSpace_weightGroupLike {d : Fin n → ℤ} {v : V}
     (hv : v ∈ (definingHopfIdeal R n).weightSpace V (weightGroupLike R n d)) :
     v ∈ weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom
       (SplitTorus.weightCharacter fun i : ULift.{u} (Fin n) ↦ d i.down) :=

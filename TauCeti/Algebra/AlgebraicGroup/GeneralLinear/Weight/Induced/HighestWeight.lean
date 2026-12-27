@@ -93,8 +93,9 @@ theorem weightSpace_eq_bot_of_ne {d e : Fin n → ℤ} (hde : d ≠ e) :
       exact Submodule.smul_mem _ _ (highestWeightVector_mem_weightSpace ⟨e, he⟩)
     by_contra hv₀
     have h := SplitTorus.weightCharacter_injective
-      (eq_of_mem_weightSpace hv₀ (UpperTriangular.mem_diagonalTorusWeightSpace hv)
-        (UpperTriangular.mem_diagonalTorusWeightSpace hve))
+      (eq_of_mem_weightSpace hv₀
+        (UpperTriangular.mem_weightSpace_diagonalTorus_of_mem_weightSpace_weightGroupLike hv)
+        (UpperTriangular.mem_weightSpace_diagonalTorus_of_mem_weightSpace_weightGroupLike hve))
     exact hde (funext fun i ↦ congrFun h (ULift.up i))
   · exact Subtype.ext (Subcomodule.mem_bot.mp
       ((lowerInduced_eq_bot_of_not_antitone R he).le v.property))

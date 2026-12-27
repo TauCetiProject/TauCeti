@@ -290,7 +290,8 @@ theorem exists_eq_smul_id
     ∃ c : k, f = c • Comodule.Hom.id k (coordinateHopfAlgebra k n) (WeylModule k d) :=
   exists_eq_smul_id_of_cyclic_highestWeight k
     (Subcomodule.cyclic_eq_top_iff.mp (cyclic_generator k d))
-    (UpperTriangular.mem_diagonalTorusWeightSpace (generator_mem_weightSpace k d))
+    (UpperTriangular.mem_weightSpace_diagonalTorus_of_mem_weightSpace_weightGroupLike
+      (generator_mem_weightSpace k d))
     (UpperTriangular.lTensor_coact_eq_tmul_one_of_mem_weightSpace
       (generator_mem_weightSpace k d)) f
 
