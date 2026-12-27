@@ -33,6 +33,8 @@ homeomorphic to `ℂ` but not Hausdorff.
 * `TauCeti.doubleGlueData_ι_eq_iff`, `TauCeti.mem_doubleGlueData_chartRel_iff`: the gluing
   relation.
 * `TauCeti.doubleFold` restricts to the identity on each copy of `X`.
+* `TauCeti.doubleFold_eq_iff`, `TauCeti.injOn_doubleFold`: the points of the double over a point of
+  `X` are its two copies, which coincide over `U`.
 * `TauCeti.doubleFoldFiberEquiv` identifies the fibre over a point outside `U` with `Bool`,
   one point from each copy.
 * `TauCeti.t2Space_doubleGlueData_iff`: the double is Hausdorff exactly when `X` is Hausdorff and
@@ -134,6 +136,36 @@ theorem doubleFold_ι (i : (doubleGlueData X U).J) (x : X) :
     doubleFold U ((doubleGlueData X U).toGlueData.ι i x) = x :=
   ConcreteCategory.congr_hom (Multicoequalizer.π_desc (doubleGlueData X U).toGlueData.diagram
     (TopCat.of X) (fun _ ↦ 𝟙 (TopCat.of X)) _ i) x
+
+/-- Every point of the double is the copy, in one of the two charts, of its image under the fold
+map. -/
+theorem exists_doubleGlueData_ι_doubleFold_eq (p : (doubleGlueData X U).toGlueData.glued) :
+    ∃ i, (doubleGlueData X U).toGlueData.ι i (doubleFold U p) = p := by
+  obtain ⟨i, x, rfl⟩ := (doubleGlueData X U).ι_jointly_surjective p
+  exact ⟨i, congrArg _ (doubleFold_ι i x)⟩
+
+/-- The points of the double over `x` are its images under the two charts. -/
+theorem doubleFold_eq_iff {i j : (doubleGlueData X U).J} (hij : i ≠ j)
+    {p : (doubleGlueData X U).toGlueData.glued} {x : X} :
+    doubleFold U p = x ↔
+      p = (doubleGlueData X U).toGlueData.ι i x ∨ p = (doubleGlueData X U).toGlueData.ι j x := by
+  constructor
+  · rintro rfl
+    obtain ⟨k, hk⟩ := exists_doubleGlueData_ι_doubleFold_eq p
+    have hBool : ∀ a b c : Bool, a ≠ b → c = a ∨ c = b := by decide
+    rcases hBool i.down j.down k.down (ULift.down_injective.ne hij) with h | h
+    · exact Or.inl ((ULift.down_injective h) ▸ hk.symm)
+    · exact Or.inr ((ULift.down_injective h) ▸ hk.symm)
+  · rintro (rfl | rfl) <;> exact doubleFold_ι _ _
+
+/-- The fold map is injective over the gluing locus: a point of `U` has a single preimage in the
+double. -/
+theorem injOn_doubleFold : InjOn (doubleFold U) (doubleFold U ⁻¹' U) := by
+  intro p hp q _ h
+  obtain ⟨i, hi⟩ := exists_doubleGlueData_ι_doubleFold_eq p
+  obtain ⟨j, hj⟩ := exists_doubleGlueData_ι_doubleFold_eq q
+  rw [← hi, ← hj]
+  exact doubleGlueData_ι_eq_iff.2 ⟨h, Or.inr hp⟩
 
 /-- Away from the gluing locus, the fibre of the fold map consists of one point from each
 copy of `X`. -/
