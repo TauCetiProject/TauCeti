@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.CharP.Two
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
@@ -309,6 +308,12 @@ theorem wordBasis_apply [NeZero q] (j : Bool × Fin q × Bool) :
     wordBasis R q j = WordAlgebra.word R q j := by
   rw [wordBasis, Basis.coe_mk]
 
+/-- The coordinates of a normal word are the unit vector at its index. -/
+@[simp]
+theorem wordBasis_repr_word [NeZero q] (j : Bool × Fin q × Bool) :
+    (wordBasis R q).repr (WordAlgebra.word R q j) = Finsupp.single j 1 := by
+  rw [← wordBasis_apply, Basis.repr_self]
+
 /-- For positive q over a commutative semiring satisfying the strong rank condition,
 the presentation has rank 4q. At zero its infinite rank gives finrank zero. -/
 @[simp]
@@ -326,9 +331,7 @@ end
 
 noncomputable section
 
-open WordAlgebra
-
-variable (R : Type*) [CommRing R] (m : ℕ)
+variable (R : Type*) [Ring R] (m : ℕ)
 
 local notation "D" => DihedralGroup m
 local notation "ι" => MonoidAlgebra.of R D
@@ -339,22 +342,6 @@ def reflectionDiff (i : Bool) : MonoidAlgebra R D :=
 
 theorem reflectionDiff_def (i : Bool) :
     reflectionDiff R m i = ι (sr (if i then 1 else 0)) - 1 := (rfl)
-
-/-- The two adjacent reflection differences generate the entire group algebra. -/
-@[simp↓]
-theorem adjoin_range_reflectionDiff :
-    Algebra.adjoin R (Set.range (reflectionDiff R m)) = ⊤ := by
-  let S := Algebra.adjoin R (Set.range (reflectionDiff R m))
-  have hs (i : Bool) : ι (sr (if i then 1 else 0)) ∈ S := by
-    have h : reflectionDiff R m i ∈ S := Algebra.subset_adjoin ⟨i, rfl⟩
-    simpa only [reflectionDiff, sub_add_cancel] using S.add_mem h S.one_mem
-  have h : Algebra.adjoin R (ι '' {sr 0, sr 1}) = ⊤ :=
-    top_unique fun f _ => MonoidAlgebra.mem_adjoin_image_of_iff.mpr
-      (by simp [submonoidClosure_dihedralSr_zero_one])
-  rw [← top_le_iff, ← h]
-  apply Algebra.adjoin_le
-  rintro _ ⟨_, (rfl | rfl), rfl⟩
-  exacts [hs false, hs true]
 
 variable [CharP R 2]
 
@@ -381,9 +368,7 @@ end
 
 noncomputable section
 
-open WordAlgebra
-
-variable (R : Type*) [CommRing R] [CharP R 2] (n : ℕ)
+variable (R : Type*) [Ring R] [CharP R 2] (n : ℕ)
 
 local notation "D" => DihedralGroup (2 * 2 ^ n)
 local notation "ι" => MonoidAlgebra.of R D
@@ -404,6 +389,42 @@ theorem reflectionDiff_mul_pow_comm :
     reflectionDiff_mul_add_mul,
     add_pow_char_pow_of_commute 2 n ((Commute.refl (r 1 : D)).inv_right.map ι),
     ← map_pow, ← map_pow, hr, CharTwo.add_self_eq_zero]
+
+end
+
+noncomputable section
+
+variable (R : Type*) [CommRing R] (m : ℕ)
+
+local notation "ι" => MonoidAlgebra.of R (DihedralGroup m)
+
+/-- The two adjacent reflection differences generate the entire group algebra. -/
+@[simp↓]
+theorem adjoin_range_reflectionDiff :
+    Algebra.adjoin R (Set.range (reflectionDiff R m)) = ⊤ := by
+  let S := Algebra.adjoin R (Set.range (reflectionDiff R m))
+  have hs (i : Bool) : ι (sr (if i then 1 else 0)) ∈ S := by
+    have h : reflectionDiff R m i ∈ S := Algebra.subset_adjoin ⟨i, rfl⟩
+    simpa only [reflectionDiff, sub_add_cancel] using S.add_mem h S.one_mem
+  have hgen := ZMod.submonoidClosure_dihedralSr_add_one (0 : ZMod m)
+  rw [zero_add] at hgen
+  have h : Algebra.adjoin R (ι '' {sr 0, sr 1}) = ⊤ :=
+    top_unique fun f _ => MonoidAlgebra.mem_adjoin_image_of_iff.mpr
+      (by simp [hgen])
+  rw [← top_le_iff, ← h]
+  apply Algebra.adjoin_le
+  rintro _ ⟨_, (rfl | rfl), rfl⟩
+  exacts [hs false, hs true]
+
+end
+
+noncomputable section
+
+open WordAlgebra
+
+variable (R : Type*) [CommRing R] [CharP R 2] (n : ℕ)
+
+local notation "D" => DihedralGroup (2 * 2 ^ n)
 
 /-- Evaluate the presented algebra at the two reflection differences. -/
 private def toGroupAlgebra : WordAlgebra R (2 ^ n) →ₐ[R] MonoidAlgebra R D :=
