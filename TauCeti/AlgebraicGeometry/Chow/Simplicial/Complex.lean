@@ -44,7 +44,8 @@ fibre at `1` minus the fibre at `0`.
 
 ## Main declarations
 
-* `Chow.simplicialFace` and `Chow.simplicialDegen`: the faces and degeneracies of simplicial cycles;
+* `Chow.simplicialFace` and `Chow.simplicialCyclesDegen`: the faces and degeneracies of simplicial
+  cycles;
 * `Chow.map_simplicialFace`: the pushforward of `∂_i α` to the larger simplex is `t_i · α`;
 * `Chow.simplicialCycleModule`: the simplicial abelian group of face-admissible cycles;
 * `Chow.simplicialCycleComplex`: Bloch's cycle complex;
@@ -87,29 +88,29 @@ private lemma pullback_cubeForget_mem_simplicialCycles (i : Fin (n + 1))
 /-- The degeneracy `σ_i` on simplicial cycles: the pullback of a cycle along the projection of
 simplices merging the vertices `i` and `i + 1`, which is the coordinate projection
 `AlgebraicGeometry.AffineSpace.cubeForget X i`. -/
-def simplicialDegen (j : ℤ) (i : Fin (n + 1)) :
+def simplicialCyclesDegen (j : ℤ) (i : Fin (n + 1)) :
     simplicialCycles X j n →+ simplicialCycles X j (n + 1) :=
   ((AlgebraicCycle.pullback (cubeForget X i)).comp (simplicialCycles X j n).subtype).codRestrict _
     fun α ↦ pullback_cubeForget_mem_simplicialCycles i α.property
 
 /-- Forgetting admissibility, a degeneracy is the flat pullback of cycles. -/
 @[simp]
-lemma coe_simplicialDegen (i : Fin (n + 1)) (α : simplicialCycles X j n) :
-    (simplicialDegen j i α : AlgebraicCycle _ ℤ) =
+lemma coe_simplicialCyclesDegen (i : Fin (n + 1)) (α : simplicialCycles X j n) :
+    (simplicialCyclesDegen j i α : AlgebraicCycle _ ℤ) =
       AlgebraicCycle.pullback (cubeForget X i) α.val :=
   (rfl)
 
 /-- The simplicial identity `σ_i σ_l = σ_{l+1} σ_i` for `i ≤ l`. -/
-theorem simplicialDegen_simplicialDegen {i l : Fin (n + 1)} (h : i ≤ l)
+theorem simplicialCyclesDegen_simplicialCyclesDegen {i l : Fin (n + 1)} (h : i ≤ l)
     (α : simplicialCycles X j n) :
-    simplicialDegen j i.castSucc (simplicialDegen j l α) =
-      simplicialDegen j l.succ (simplicialDegen j i α) := by
+    simplicialCyclesDegen j i.castSucc (simplicialCyclesDegen j l α) =
+      simplicialCyclesDegen j l.succ (simplicialCyclesDegen j i α) := by
   have hc : cubeForget X i.castSucc ≫ cubeForget X l = cubeForget X l.succ ≫ cubeForget X i := by
     have H := congr(($((algebraicSimplex X).σ_comp_σ h)).left)
     simp only [Over.comp_left, algebraicSimplex_σ_left] at H
     exact H
   apply Subtype.ext
-  simp only [coe_simplicialDegen]
+  simp only [coe_simplicialCyclesDegen]
   simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, hc]
 
 /-! ### Faces -/
@@ -199,47 +200,49 @@ theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
 
 /-! ### Faces of degenerate cycles -/
 
-private lemma simplicialFace_simplicialDegen_of_section {i : Fin (n + 1)} {l : Fin (n + 2)}
+private lemma simplicialFace_simplicialCyclesDegen_of_section {i : Fin (n + 1)} {l : Fin (n + 2)}
     (hl : simplexMap X l.succAbove ≫ cubeForget X i = 𝟙 _) (α : simplicialCycles X j n) :
-    simplicialFace k j l (simplicialDegen j i α) = α := by
+    simplicialFace k j l (simplicialCyclesDegen j i α) = α := by
   apply Subtype.ext
-  rw [coe_simplicialFace, coe_simplicialDegen]
+  rw [coe_simplicialFace, coe_simplicialCyclesDegen]
   exact principalRestriction_pullback_of_section hl (ker_simplexMap_succAbove l)
     (not_isFiberGenericPoint_of_comp_cubeForget_eq_id hl) _
 
 /-- The simplicial identity `∂_i σ_i = id`. -/
 @[simp]
-theorem simplicialFace_castSucc_simplicialDegen (i : Fin (n + 1)) (α : simplicialCycles X j n) :
-    simplicialFace k j i.castSucc (simplicialDegen j i α) = α :=
-  simplicialFace_simplicialDegen_of_section k (simplexMap_succAbove_castSucc_cubeForget i) α
+theorem simplicialFace_castSucc_simplicialCyclesDegen (i : Fin (n + 1))
+    (α : simplicialCycles X j n) :
+    simplicialFace k j i.castSucc (simplicialCyclesDegen j i α) = α :=
+  simplicialFace_simplicialCyclesDegen_of_section k (simplexMap_succAbove_castSucc_cubeForget i) α
 
 /-- The simplicial identity `∂_{i+1} σ_i = id`. -/
 @[simp]
-theorem simplicialFace_succ_simplicialDegen (i : Fin (n + 1)) (α : simplicialCycles X j n) :
-    simplicialFace k j i.succ (simplicialDegen j i α) = α :=
-  simplicialFace_simplicialDegen_of_section k (simplexMap_succAbove_succ_cubeForget i) α
+theorem simplicialFace_succ_simplicialCyclesDegen (i : Fin (n + 1)) (α : simplicialCycles X j n) :
+    simplicialFace k j i.succ (simplicialCyclesDegen j i α) = α :=
+  simplicialFace_simplicialCyclesDegen_of_section k (simplexMap_succAbove_succ_cubeForget i) α
 
 /-- A face commutes with a degeneracy if its vertex has a single preimage `i'` under the map of
 vertices underlying the degeneracy. -/
-private lemma simplicialFace_simplicialDegen_of_iff {l : Fin (n + 2)} {i : Fin (n + 2)}
+private lemma simplicialFace_simplicialCyclesDegen_of_iff {l : Fin (n + 2)} {i : Fin (n + 2)}
     {i' : Fin (n + 3)} {l' : Fin (n + 1)} (h : ∀ x, l.predAbove x = i ↔ x = i')
     (w : l.predAbove ∘ i'.succAbove = i.succAbove ∘ l'.predAbove)
     (α : simplicialCycles X j (n + 1)) :
-    simplicialFace k j i' (simplicialDegen j l α) =
-      simplicialDegen j l' (simplicialFace k j i α) := by
+    simplicialFace k j i' (simplicialCyclesDegen j l α) =
+      simplicialCyclesDegen j l' (simplicialFace k j i α) := by
   have H := isPullback_simplexMap_succAbove (S := X) h w
   have e := simplexMap_appTop_simplexCoord_of_iff (S := X) h
   simp only [simplexMap_predAbove] at H e
   apply Subtype.ext
-  rw [coe_simplicialFace, coe_simplicialDegen, coe_simplicialDegen, coe_simplicialFace, ← e]
+  rw [coe_simplicialFace, coe_simplicialCyclesDegen, coe_simplicialCyclesDegen, coe_simplicialFace,
+    ← e]
   exact principalRestriction_pullback_of_isPullback k 1 H _ _
 
 /-- The simplicial identity `∂_i σ_{l+1} = σ_l ∂_i` for `i ≤ l`. -/
-theorem simplicialFace_castSucc_simplicialDegen_succ {i : Fin (n + 2)} {l : Fin (n + 1)}
+theorem simplicialFace_castSucc_simplicialCyclesDegen_succ {i : Fin (n + 2)} {l : Fin (n + 1)}
     (h : i ≤ l.castSucc) (α : simplicialCycles X j (n + 1)) :
-    simplicialFace k j i.castSucc (simplicialDegen j l.succ α) =
-      simplicialDegen j l (simplicialFace k j i α) := by
-  refine simplicialFace_simplicialDegen_of_iff k (fun x ↦ ?_)
+    simplicialFace k j i.castSucc (simplicialCyclesDegen j l.succ α) =
+      simplicialCyclesDegen j l (simplicialFace k j i α) := by
+  refine simplicialFace_simplicialCyclesDegen_of_iff k (fun x ↦ ?_)
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_le h)).toOrderHom) α
   simp only [Fin.le_def, Fin.val_castSucc] at h
@@ -247,11 +250,11 @@ theorem simplicialFace_castSucc_simplicialDegen_succ {i : Fin (n + 2)} {l : Fin 
   split_ifs <;> omega
 
 /-- The simplicial identity `∂_{i+1} σ_l = σ_l ∂_i` for `l < i`. -/
-theorem simplicialFace_succ_simplicialDegen_castSucc {i : Fin (n + 2)} {l : Fin (n + 1)}
+theorem simplicialFace_succ_simplicialCyclesDegen_castSucc {i : Fin (n + 2)} {l : Fin (n + 1)}
     (h : l.castSucc < i) (α : simplicialCycles X j (n + 1)) :
-    simplicialFace k j i.succ (simplicialDegen j l.castSucc α) =
-      simplicialDegen j l (simplicialFace k j i α) := by
-  refine simplicialFace_simplicialDegen_of_iff k (fun x ↦ ?_)
+    simplicialFace k j i.succ (simplicialCyclesDegen j l.castSucc α) =
+      simplicialCyclesDegen j l (simplicialFace k j i α) := by
+  refine simplicialFace_simplicialCyclesDegen_of_iff k (fun x ↦ ?_)
     -- The underlying maps of the cofaces and codegeneracies are `succAbove` and `predAbove`.
     congr(⇑($(SimplexCategory.δ_comp_σ_of_gt h)).toOrderHom) α
   simp only [Fin.lt_def, Fin.val_castSucc] at h
@@ -270,16 +273,16 @@ the simplicial identities. -/
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   { obj n := ModuleCat.of ℤ (simplicialCycles X j n)
     δ i := ModuleCat.ofHom (simplicialFace k j i).toIntLinearMap
-    σ i := ModuleCat.ofHom (simplicialDegen j i).toIntLinearMap
+    σ i := ModuleCat.ofHom (simplicialCyclesDegen j i).toIntLinearMap
     δ_comp_δ h := by ext1; exact LinearMap.ext (simplicialFace_simplicialFace k h)
     δ_comp_σ_of_le h := by
-      ext1; exact LinearMap.ext (simplicialFace_castSucc_simplicialDegen_succ k h)
+      ext1; exact LinearMap.ext (simplicialFace_castSucc_simplicialCyclesDegen_succ k h)
     δ_comp_σ_self i := by
-      ext1; exact LinearMap.ext (simplicialFace_castSucc_simplicialDegen k i)
-    δ_comp_σ_succ i := by ext1; exact LinearMap.ext (simplicialFace_succ_simplicialDegen k i)
+      ext1; exact LinearMap.ext (simplicialFace_castSucc_simplicialCyclesDegen k i)
+    δ_comp_σ_succ i := by ext1; exact LinearMap.ext (simplicialFace_succ_simplicialCyclesDegen k i)
     δ_comp_σ_of_gt h := by
-      ext1; exact LinearMap.ext (simplicialFace_succ_simplicialDegen_castSucc k h)
-    σ_comp_σ h := by ext1; exact LinearMap.ext (simplicialDegen_simplicialDegen h) }
+      ext1; exact LinearMap.ext (simplicialFace_succ_simplicialCyclesDegen_castSucc k h)
+    σ_comp_σ h := by ext1; exact LinearMap.ext (simplicialCyclesDegen_simplicialCyclesDegen h) }
 
 /-- The **simplicial abelian group of face-admissible cycles** of a scheme `X` locally of finite
 type over a field, in dimension grading `j`: its `n`-simplices are the cycles of dimension `j + n`
@@ -287,6 +290,11 @@ on the algebraic `n`-simplex over `X` which meet all faces in the expected dimen
 @[expose] def simplicialCycleModule (X : Scheme.{u}) [X.Over (Spec (.of k))]
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) : SimplicialObject (ModuleCat.{u} ℤ) :=
   (simplicialCycleFaceDegeneracyData k X j).toSimplicialObject
+
+/- The `n`-simplices of `simplicialCycleModule` and the terms of `simplicialCycleComplex` are the
+groups `simplicialCycles X j n` by definition (`simplicialCycleModule_obj`). The statements below
+use this on purpose: they apply the maps of the simplicial object and of the complex to simplicial
+cycles. -/
 
 /-- The `n`-simplices are the face-admissible cycles on the `n`-simplex over `X`. -/
 @[simp]
@@ -306,7 +314,7 @@ lemma simplicialCycleModule_δ_apply [IsLocallyNoetherian X] (i : Fin (n + 2))
 @[simp]
 lemma simplicialCycleModule_σ_apply [IsLocallyNoetherian X] (i : Fin (n + 1))
     (α : simplicialCycles X j n) :
-    (simplicialCycleModule k X j).σ i α = simplicialDegen j i α :=
+    (simplicialCycleModule k X j).σ i α = simplicialCyclesDegen j i α :=
   congr((ModuleCat.Hom.hom
     $((simplicialCycleFaceDegeneracyData k X j).toSimplicialObject_σ i)) α)
 

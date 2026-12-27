@@ -150,6 +150,28 @@ lemma simplicialCycles_le_cyclesOfDimension :
     simplicialCycles X j n ≤ cyclesOfDimension _ (j + n) :=
   fun _ h ↦ mem_cyclesOfDimension_iff.mpr fun _ hx ↦ (mem_simplicialCycles_iff.mp h hx).1
 
+/-- The cycle with a single coefficient is face-admissible exactly when its coefficient vanishes or
+its generic point is admissible. -/
+lemma single_mem_simplicialCycles_iff [DecidableEq 𝔸(ULift.{u} (Fin n); X)]
+    {x : 𝔸(ULift.{u} (Fin n); X)} {r : ℤ} :
+    Function.locallyFinsuppWithin.single x r ∈ simplicialCycles X j n ↔
+      r = 0 ∨ x ∈ admissibleSimplexPoints X j n := by
+  by_cases hr : r = 0
+  · simp [hr]
+  · simp [mem_simplicialCycles_iff, Function.locallyFinsuppWithin.support,
+      Pi.support_single_of_ne hr, hr]
+
+/-- Two simplicial cycles agree if their coefficients agree at the admissible points. -/
+@[ext]
+lemma simplicialCycles_ext {α β : simplicialCycles X j n}
+    (h : ∀ x : admissibleSimplexPoints X j n, α.val x.val = β.val x.val) : α = β := by
+  refine Subtype.ext (Function.locallyFinsuppWithin.ext fun x ↦ ?_)
+  by_cases hx : x ∈ admissibleSimplexPoints X j n
+  · exact h ⟨x, hx⟩
+  · have hz (γ : simplicialCycles X j n) : γ.val x = 0 :=
+      Function.notMem_support.mp fun hy ↦ hx (mem_simplicialCycles_iff.mp γ.property hy)
+    rw [hz, hz]
+
 /-- In degree zero there is no condition on faces. -/
 @[simp]
 lemma simplicialCycles_zero (X : Scheme.{u}) (j : ℤ) :

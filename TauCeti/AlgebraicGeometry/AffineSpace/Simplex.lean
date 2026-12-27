@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
@@ -131,7 +132,7 @@ lemma simplex_hom_ext {f g : X ⟶ 𝔸(ULift.{u} (Fin n); S)}
 @[simp]
 lemma map_appTop_simplexCoord (f : S ⟶ T) (i : Fin (n + 1)) :
     (map (ULift.{u} (Fin n)) f).appTop (simplexCoord T n i) = simplexCoord S n i := by
-  refine congrFun (IncidenceAlgebra.eq_of_sum_Ici_eq
+  refine congrFun (TauCeti.eq_of_forall_sum_Ici_eq
     (f := fun i ↦ (map _ f).appTop (simplexCoord T n i)) fun j ↦ ?_) i
   rw [← map_sum, sum_Ici_simplexCoord, sum_Ici_simplexCoord]
   cases j using Fin.cases <;> simp
@@ -160,7 +161,7 @@ coordinates of the vertices over `i`. -/
 @[simp]
 lemma simplexMap_appTop_simplexCoord (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin (n + 1)) :
     (simplexMap S φ).appTop (simplexCoord S n i) = ∑ l with φ l = i, simplexCoord S m l := by
-  refine congrFun (IncidenceAlgebra.eq_of_sum_Ici_eq
+  refine congrFun (TauCeti.eq_of_forall_sum_Ici_eq
     (f := fun i ↦ (simplexMap S φ).appTop (simplexCoord S n i))
     (g := fun i ↦ ∑ l with φ l = i, simplexCoord S m l) fun j ↦ ?_) i
   have h : ∑ i ∈ Finset.Ici j, ∑ l with φ l = i, simplexCoord S m l =
