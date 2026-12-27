@@ -43,6 +43,8 @@ subset, then the graph of `A` consists exactly of these pairs
   original domain from equal norms on the graph-dense partial map.
 * `LinearPMap.HasCore.domain_le_of_norm_le`: the norm-inequality comparison on a core.
 * `LinearPMap.HasCore.norm_apply_eq_of_norm_eq`: the norm-equality comparison on a core.
+* `LinearPMap.HasCore.range_subset_closure_range_domRestrict`: core graph density in
+  input-output range form.
 -/
 
 public section
@@ -162,6 +164,18 @@ end LinearPMap
 
 namespace LinearPMap.HasCore
 
+/-- The input-output pairs of a partial map lie in the closure of those of its restriction
+to a core. -/
+theorem range_subset_closure_range_domRestrict {R E F : Type*} [CommRing R]
+    [TopologicalSpace R] [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E]
+    [AddCommGroup F] [TopologicalSpace F] [ContinuousAdd F]
+    [Module R E] [Module R F] [ContinuousSMul R E] [ContinuousSMul R F]
+    {T : E →ₗ.[R] F} {S : Submodule R E} (hT : T.HasCore S) :
+    Set.range (fun x : T.domain ↦ ((x : E), T x)) ⊆
+      _root_.closure (Set.range fun x : (T.domRestrict S).domain ↦ ((x : E), (T.domRestrict S) x)) := by
+  simpa only [coe_graph_eq_range] using
+    hT.graph_subset_of_isClosed isClosed_closure subset_closure
+
 variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
   [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E]
   [SeminormedAddCommGroup F] [SeminormedAddCommGroup G]
@@ -171,38 +185,41 @@ variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
 
 include hT hU hle
 
-/-- A norm bound on a graph core forces domain inclusion for a closed comparison operator. -/
-theorem domain_le_of_norm_le
-    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) :
-    T.domain ≤ U.domain :=
-  fun x hx ↦ (T.exists_mem_domain_norm_le_of_graph_subset_closure
+private theorem exists_mem_domain_mem_closure
+    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖)
+    (x : T.domain) : ∃ hx : (x : E) ∈ U.domain,
+      (T x, U ⟨x, hx⟩) ∈ _root_.closure
+        (Set.range fun y : S ↦ (T ⟨y, hT.le_domain y.property⟩, U ⟨y, hle y.property⟩)) := by
+  obtain ⟨hx, h⟩ := T.exists_mem_domain_mem_closure_of_graph_subset_closure
     (T := T.domRestrict S)
     (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
-    (by simpa only [coe_graph_eq_range] using
-      hT.graph_subset_of_isClosed isClosed_closure subset_closure)
+    hT.range_subset_closure_range_domRestrict
     (by rw [← coe_graph_eq_range]; exact hU)
     (fun z ↦ by
       have hz := domRestrict_apply (f := T) (x := z)
         (y := ⟨z, (Submodule.mem_inf.1 z.property).2⟩) rfl
       rw [hz]
-      exact hn ⟨z, domRestrict_domain_le T S z.property⟩) ⟨x, hx⟩).choose
+      exact hn ⟨z, domRestrict_domain_le T S z.property⟩) x
+  refine ⟨hx, closure_mono ?_ h⟩
+  rintro _ ⟨z, rfl⟩
+  refine ⟨⟨z, domRestrict_domain_le T S z.property⟩, ?_⟩
+  exact Prod.ext (domRestrict_apply rfl).symm rfl
+
+/-- A norm bound on a graph core forces domain inclusion for a closed comparison operator. -/
+theorem domain_le_of_norm_le
+    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) :
+    T.domain ≤ U.domain :=
+  fun x hx ↦ (hT.exists_mem_domain_mem_closure hU hle hn ⟨x, hx⟩).fst
 
 /-- Equality of the output norms on a graph core extends to every domain vector. -/
 theorem norm_apply_eq_of_norm_eq
     (hn : ∀ x : S, ‖T ⟨x, hT.le_domain x.property⟩‖ = ‖U ⟨x, hle x.property⟩‖) (x : T.domain) :
     ‖T x‖ = ‖U ⟨x, hT.domain_le_of_norm_le hU hle (fun z ↦ (hn z).ge) x.property⟩‖ := by
-  obtain ⟨_, h⟩ := T.exists_mem_domain_norm_eq_of_graph_subset_closure
-    (T := T.domRestrict S)
-    (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
-    (by simpa only [coe_graph_eq_range] using
-      hT.graph_subset_of_isClosed isClosed_closure subset_closure)
-    (by rw [← coe_graph_eq_range]; exact hU)
-    (fun z ↦ by
-      have hz := domRestrict_apply (f := T) (x := z)
-        (y := ⟨z, (Submodule.mem_inf.1 z.property).2⟩) rfl
-      rw [hz]
-      exact (hn ⟨z, domRestrict_domain_le T S z.property⟩).symm) x
-  exact h.symm
+  apply closure_minimal (t := {p : F × G | ‖p.1‖ = ‖p.2‖}) _
+    (isClosed_eq (continuous_norm.comp continuous_fst) (continuous_norm.comp continuous_snd))
+    (hT.exists_mem_domain_mem_closure hU hle (fun z ↦ (hn z).ge) x).snd
+  rintro _ ⟨z, rfl⟩
+  exact hn z
 
 omit hT hU hle
 

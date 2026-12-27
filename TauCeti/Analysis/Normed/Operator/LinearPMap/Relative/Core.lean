@@ -109,8 +109,7 @@ theorem HasCore.isRelativelyBounded_of_domRestrict
     B.IsRelativelyBounded A a b :=
   A.isRelativelyBounded_of_graph_subset_closure
     (T := A.domRestrict D)
-    (by simpa only [coe_graph_eq_range] using
-      hD.graph_subset_of_isClosed isClosed_closure subset_closure)
+    hD.range_subset_closure_range_domRestrict
     (by rw [← coe_graph_eq_range]; exact hB)
     hbound
 
