@@ -274,7 +274,7 @@ theorem exists_polynomial_nilpotentConeExp_smul_apply_eq_eval {z : A ⊗[k] 𝔤
   have hd := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz
   refine ⟨Bialgebra.expPointPolynomial _ hd (1 ⊗ₜ[k] h), fun a ↦ ?_⟩
   simp only [nilpotentConeExp_eq_expValuePoint, map_smul]
-  exact Bialgebra.expValuePoint_smul_apply hd a _ h
+  exact Bialgebra.expValuePoint_smul_apply hd a h
 
 /-- **The exponential of a natural multiple** is a power: `exp (n • z) = (exp z) ^ n`. -/
 @[simp]

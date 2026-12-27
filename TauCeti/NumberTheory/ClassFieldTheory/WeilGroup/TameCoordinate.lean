@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
@@ -47,6 +48,10 @@ representations, `ρ(w) = exp (τ_Φ(w) N) r(w)`.
 * `TauCeti.ClassFieldTheory.weilTameCoordinate_eq_mul`: the dependence on `T`.
 * `TauCeti.ClassFieldTheory.coe_weilTameCoordinate_eq_add`: the dependence on `Φ`. Two choices give
   cocycles that differ by a coboundary with values in `ℚ_ℓ`.
+* `TauCeti.ClassFieldTheory.exists_mul_eq_pow_mul_of_openSubgroup_inertia`: let `c` be a crossed
+  cocycle for an action through a finite group. If `c` is trivial on the elements of an open
+  subgroup of inertia with tame coordinate zero, then this subgroup has an element `τ` with nonzero
+  tame coordinate such that `c τ` is conjugate to `(c τ) ^ q'` for some `q' > 1`.
 
 ## References
 
@@ -248,6 +253,57 @@ theorem exists_algebraMap_weilTameCoordinate_ne_zero (E : Type*) [CommRing E] [N
     ∃ w ∈ U, weilDegree K w = 1 ∧ algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) ≠ 0 :=
   (exists_isUnit_algebraMap_weilTameCoordinate hℓ T hΦ E U hU).imp
     fun _ h ↦ ⟨h.1, h.2.1, h.2.2.ne_zero⟩
+
+/-! ### Crossed cocycles -/
+
+/-- **Frobenius conjugation on the values of a crossed cocycle.** Let `c` be a crossed cocycle of
+`W_K` in a group `G`, for an action through a homomorphism `η` to a finite group. Let `J` be an open
+subgroup of inertia, and let `c` be trivial on the elements of `J` with tame coordinate zero. Then
+`J` contains an element `τ` with nonzero tame coordinate such that `c τ` is conjugate to
+`(c τ) ^ q` for some `q > 1`. -/
+theorem exists_mul_eq_pow_mul_of_openSubgroup_inertia {Q G : Type*} [Group Q] [Finite Q]
+    [Group G] {β : Q →* MulAut G} {η : WeilGroup K →* Q} {c : CrossedCocycle (β.comp η)}
+    {J : OpenSubgroup (inertiaSubgroup K)}
+    (hc : ∀ σ ∈ J, inertiaTameCoordinate K hℓ T σ = 1 → c (inertiaToWeil K σ) = 1) :
+    ∃ τ ∈ J, inertiaTameCoordinate K hℓ T τ ≠ 1 ∧ ∃ (F : G) (q : ℕ), 1 < q ∧
+      F * c (inertiaToWeil K τ) = c (inertiaToWeil K τ) ^ q * F := by
+  obtain ⟨Φ, hΦ⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
+  have hΦ : weilDegree K Φ = .ofAdd 1 := weilDegree_eq_ofAdd_one_iff.2 hΦ
+  -- The `m`-th powers act trivially on `G`.
+  set m := Nat.card Q
+  have hm : m ≠ 0 := Nat.card_pos.ne'
+  have hβ (w : WeilGroup K) : β (η (w ^ m)) = 1 := by simp [m]
+  have hq : 1 < Nat.card 𝓀[K] ^ m := Nat.one_lt_pow hm Finite.one_lt_card
+  let κ := MulAut.conjNormal (H := inertiaSubgroup K) (weilToAbsolute K (Φ ^ m))
+  obtain ⟨σ, hσ, hσ0⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T
+    (J := J.toSubgroup ⊓ J.toSubgroup.comap κ.toMonoidHom) (J.isOpen.inter
+      (J.isOpen.preimage (ContinuousAut.continuous_mulAut_conjNormal (weilToAbsolute K (Φ ^ m)))))
+  obtain ⟨τ, hτσ⟩ : ∃ τ, τ = σ ^ m := ⟨_, rfl⟩
+  have hτ : τ ∈ J := hτσ ▸ pow_mem hσ.1 m
+  have hκσ : κ σ ∈ J := hσ.2
+  have hκτ : κ τ ∈ J := by simpa only [hτσ, map_pow] using pow_mem hκσ m
+  have hβτ : β (η (inertiaToWeil K τ)) = 1 := by rw [hτσ, map_pow, hβ]
+  have hβκτ : β (η (inertiaToWeil K (κ τ))) = 1 := by rw [hτσ, map_pow, map_pow, hβ]
+  have ht : inertiaTameCoordinate K hℓ T (κ τ * (τ ^ (Nat.card 𝓀[K] ^ m))⁻¹) = 1 := by
+    have h : ((inertiaTameCoordinate K hℓ T (κ τ)).toAdd : ℚ_[ℓ]) =
+        ((Nat.card 𝓀[K] ^ m : ℕ) : ℚ_[ℓ]) * (inertiaTameCoordinate K hℓ T τ).toAdd := by
+      rw [toAdd_inertiaTameCoordinate_conjNormal, PadicInt.coe_mul,
+        GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_pow, hΦ]
+      simp
+    rw [map_mul, map_inv, map_pow, mul_inv_eq_one]
+    refine Multiplicative.toAdd.injective (PadicInt.ext ?_)
+    rw [h, toAdd_pow, nsmul_eq_mul, PadicInt.coe_mul, PadicInt.coe_natCast]
+  have hconj : Φ ^ m * inertiaToWeil K τ = inertiaToWeil K (κ τ) * Φ ^ m :=
+    injective_weilToAbsolute K <| by
+      simp only [κ, map_mul, weilToAbsolute_inertiaToWeil, MulAut.conjNormal_apply,
+        inv_mul_cancel_right]
+  refine ⟨τ, hτ, fun h ↦ hσ0 (by simpa [hτσ, hm] using h), c (Φ ^ m), _, hq, ?_⟩
+  have hmul {w : WeilGroup K} (hw : β (η w) = 1) (w' : WeilGroup K) : c (w * w') = c w * c w' := by
+    simp [c.apply_mul, hw]
+  have hu := hc _ (mul_mem hκτ (inv_mem (pow_mem hτ _))) ht
+  rw [map_mul, map_inv, c.apply_mul_inv_eq_one_iff (by simp [hβκτ, hβτ]), map_pow,
+    c.apply_pow_of_eq_one hβτ] at hu
+  rw [← hmul (hβ Φ), hconj, hmul hβκτ, hu]
 
 end Coordinate
 

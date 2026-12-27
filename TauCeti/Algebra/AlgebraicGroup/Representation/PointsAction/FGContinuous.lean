@@ -91,7 +91,7 @@ theorem isSmooth_pointsRepresentation_comp (hI : IsAdic I) (hIj : I ≤ Ring.jac
     (hP : HasUnitProOrder R P) {φ : P →* WithConv (H →ₐ[k] A)}
     (hφ : ∀ h, FGContinuous R fun x ↦ (φ x).ofConv h) :
     Representation.IsSmooth ((pointsRepresentation V).comp φ : Representation A P (A ⊗[k] V)) :=
-  have : SMulCommClass k R A := ⟨fun a b x ↦ by simp only [Algebra.smul_def, mul_left_comm]⟩
+  have : SMulCommClass k R A := .of_commMonoid k R A
   Representation.isSmooth_of_forall_fgContinuous hI hIj hP fun z ↦ by
     simpa using fgContinuous_endOfPoint hφ z
 

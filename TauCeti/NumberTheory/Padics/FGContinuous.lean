@@ -84,8 +84,6 @@ itself is FG-continuous over `ℚ_p` only. -/
 theorem fgContinuous_padicInt_iff_padic {M : Type*} [AddCommGroup M] [Module ℚ_[p] M]
     [Module ℤ_[p] M] [IsScalarTower ℤ_[p] ℚ_[p] M] {f : S → M} :
     FGContinuous ℤ_[p] f ↔ FGContinuous ℚ_[p] f := by
-  have : ContinuousSMul ℤ_[p] ℚ_[p] :=
-    ⟨(continuous_subtypeVal.comp continuous_fst).mul continuous_snd⟩
   refine ⟨.of_isScalarTower, fun hf ↦ ?_⟩
   obtain ⟨N, h, hN, hf⟩ := fgContinuous_iff.1 hf
   let _ : TopologicalSpace N := moduleTopology ℚ_[p] N

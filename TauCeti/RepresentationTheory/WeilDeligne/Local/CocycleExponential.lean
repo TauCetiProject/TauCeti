@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.TameCoordinate
 public import TauCeti.RepresentationTheory.WeilDeligne.CocycleExponential
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Weil–Deligne parameters of a local field and `ℓ`-adic crossed cocycles
@@ -34,6 +35,9 @@ changes. The parameter depends on `Φ` only up to gauge by a point `exp (-b • 
 * `TauCeti.CrossedCocycle.hasExpMonodromy_weilTameCoordinate_congr` and
   `TauCeti.CrossedCocycle.hasExpMonodromy_weilTameCoordinate_iff_smul`: the dependence of the
   monodromy on `Φ` and on `T`.
+* `TauCeti.CrossedCocycle.HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp`: if `σ ∈ I_K` acts
+  trivially on `G(Λ)` and `c σ = exp z`, then `z = t σ • N`. If `τ` acts trivially and `t τ ≠ 0`,
+  this gives `N = (m * t τ)⁻¹ • log (c (τ ^ m))` for each `m > 0` for which the logarithm exists.
 * `TauCeti.LocalCrossedWeilDeligneParameter.tameCocycle`: the crossed cocycle of a parameter.
 * `TauCeti.LocalCrossedWeilDeligneParameter.tameCocycleEquiv`: **the bijection.**
 * `TauCeti.LocalCrossedWeilDeligneParameter.tameCocycle_smul` and
@@ -111,6 +115,36 @@ theorem hasExpMonodromy_weilTameCoordinate_iff_smul
   obtain ⟨a, ha⟩ := hu
   rw [← ha, ← hasExpMonodromy_mul_iff]
   simp only [weilTameCoordinate_eq_mul hℓ T hΦ T', PadicInt.coe_mul, map_mul, ha]
+
+/-- **The monodromy is a rescaled logarithm.** Let the crossed cocycle `c` have exponential
+monodromy `N`. If `σ ∈ I_K` acts trivially on `G(Λ)` and `c σ = exp z` for a point `z` of the
+nilpotent cone, then `z = t σ • N` for the tame coordinate `t` of inertia. For an element `τ` that
+acts trivially with `t τ ≠ 0`, this gives `N = (m * t τ)⁻¹ • log (c (τ ^ m))` for all `m > 0` for
+which the logarithm exists, so the right-hand side does not depend on `m`. If the action comes from
+one on `G`, an element that acts trivially on `G` acts trivially on `G(Λ)`, by
+`TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`. -/
+theorem HasExpMonodromy.eq_smul_of_apply_eq_nilpotentConeExp
+    (hc : c.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] Λ (weilTameCoordinate hℓ T hΦ w)) N)
+    {σ : inertiaSubgroup K} (hσ : α (inertiaToWeil K σ) = 1)
+    {z : Λ ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} (hz : z ∈ nilpotentConePoints k H Λ)
+    (h : c (inertiaToWeil K σ) = nilpotentConeExp z hz) :
+    z = algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T σ).toAdd • N := by
+  obtain ⟨hN, U, hU⟩ := (hasExpMonodromy_weilTameCoordinate_iff hℓ T hΦ).1 hc
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  have : Finite (inertiaSubgroup K ⧸ U.toSubgroup) :=
+    U.toSubgroup.quotient_finite_of_isOpen U.isOpen
+  -- Compare the two exponentials at a power of `σ` in `U`.
+  obtain ⟨n, hn, -, hσn⟩ :=
+    Subgroup.exists_pow_mem_of_index_ne_zero U.toSubgroup.index_ne_zero_of_finite σ
+  have hexp : n • z =
+      algebraMap ℚ_[ℓ] Λ (inertiaTameCoordinate K hℓ T (σ ^ n)).toAdd • N := by
+    refine (nilpotentConeExp_inj (nsmul_mem_nilpotentConePoints n hz)
+      (smul_mem_nilpotentConePoints _ hN)).1 ?_
+    rw [nilpotentConeExp_nsmul hz, ← h, ← c.apply_pow_of_eq_one hσ, ← map_pow, hU _ hσn]
+  -- The tame coordinate of `σ ^ n` is `n` times the one of `σ`, and `n` is invertible in `Λ`.
+  refine (isUnit_natCast_of_ne_zero (A := Λ) k hn.ne').smul_left_cancel.1 ?_
+  simpa [mul_smul, Nat.cast_smul_eq_nsmul] using hexp
 
 end CrossedCocycle
 

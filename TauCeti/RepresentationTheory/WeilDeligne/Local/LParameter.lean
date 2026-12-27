@@ -24,9 +24,11 @@ An L-parameter with values in `G(Λ)` (`TauCeti.LParameter`) is a crossed cocycl
 that is continuous in the sense of Fargues and Scholze. A Weil–Deligne parameter
 (`TauCeti.LocalCrossedWeilDeligneParameter`) is a pair of a crossed cocycle `φ₀`, trivial on an open
 subgroup, and a `Λ`-point `N` of the nilpotent cone of the Lie algebra with
-`Ad (φ₀ w) (w • N) = q ^ (-deg w) • N`. An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and an element `Φ` of
-degree one in `W_K` give the tame coordinate `τ : W_K → ℤ_ℓ`. This file shows that the two notions
-are equivalent for this choice: `φ` corresponds to `(φ₀, N)` with `φ w = exp (τ w • N) * φ₀ w`.
+`Ad (φ₀ w) (w • N) = q ^ deg w • N`, where `deg` is the arithmetic degree
+`TauCeti.ClassFieldTheory.weilDegree`. An isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and an element `Φ` of `W_K`
+with `deg Φ = 1`, that is, an arithmetic Frobenius lift, give the tame coordinate `τ : W_K → ℤ_ℓ`.
+This file shows that the two notions are equivalent for this choice: `φ` corresponds to `(φ₀, N)`
+with `φ w = exp (τ w • N) * φ₀ w`.
 
 The equivalence is natural in `Λ` and equivariant for gauge by `G(Λ)`. So on points, it is the
 `G`-equivariant isomorphism from the space of L-parameters to the space of Weil–Deligne parameters.
@@ -115,6 +117,14 @@ def weilDeligneEquiv : LParameter ρ η Λ ≃ LocalCrossedWeilDeligneParameter 
 theorem toCrossedCocycle_weilDeligneEquiv_symm (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
     ((weilDeligneEquiv hℓ T hΦ Λ ρ η).symm D).toCrossedCocycle = D.tameCocycle hℓ T hΦ :=
   (rfl)
+
+/-- The values of the L-parameter of a Weil–Deligne parameter `D` are those of the crossed cocycle
+of `D`. -/
+@[simp]
+theorem weilDeligneEquiv_symm_apply (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
+    (w : WeilGroup K) :
+    (weilDeligneEquiv hℓ T hΦ Λ ρ η).symm D w = D.tameCocycle hℓ T hΦ w := by
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_weilDeligneEquiv_symm]
 
 /-- The crossed cocycle of the Weil–Deligne parameter of `φ` is `φ`. -/
 @[simp]

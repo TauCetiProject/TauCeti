@@ -247,17 +247,6 @@ private theorem exists_inertiaTameCharacter_pow_eq [Fact ℓ.Prime] {hℓ : ℓ.
     toAdd_one, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ]] at h
   exact (smul_eq_zero.1 h).resolve_left (Nat.cast_ne_zero.2 (Fact.out : ℓ.Prime).ne_zero)
 
-/-- The iterated `p`-th powers of an element of wild inertia tend to `1`. -/
-private theorem tendsto_pow_ringChar_pow {σ : inertiaSubgroup K}
-    (hσ : inertiaTameCharacter K σ = 1) :
-    Filter.Tendsto (fun n ↦ σ ^ ringChar 𝓀[K] ^ n) Filter.atTop (nhds 1) := by
-  have : CompactSpace (wildInertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
-  have hlim := (isProP_wildInertiaSubgroup (K := K) (ringChar 𝓀[K])).tendsto_pow_pow
-    ⟨σ, (inertiaTameCharacter_eq_one_iff σ.property).1 hσ⟩
-  rw [tendsto_subtype_rng] at hlim ⊢
-  simpa using hlim
-
 variable (K) in
 /-- **The kernel of the `ℓ`-adic tame character has pro-order prime to `ℓ`**, for a prime `ℓ`
 different from the residue characteristic: every finite continuous quotient of `ker t_ℓ` has order
@@ -274,8 +263,18 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
     MonoidHom.mem_ker
   refine hasUnitProOrder_iff.2 fun N ↦ ?_
   have : Finite (D ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen'
-  let W : Subgroup (D ⧸ N.toSubgroup) :=
-    ((inertiaTameCharacter K).toMonoidHom.comp D.subtype).ker.map (QuotientGroup.mk' N.toSubgroup)
+  -- The wild inertia group as a subgroup of `D`: the kernel of the tame character on `D`.
+  let P : Subgroup D := ((wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)).subgroupOf D
+  have hker : ((inertiaTameCharacter K).toMonoidHom.domRestrict D).ker = P := by
+    rw [MonoidHom.ker_domRestrict, ker_inertiaTameCharacter]
+  have hP : IsProP (ringChar 𝓀[K]) P := by
+    have hle : (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K) ≤ D := fun σ hσ ↦
+      hmem.2 (inertiaPadicTameCharacter_eq_one_of_mem_wildInertiaSubgroup σ.property
+        (Subgroup.mem_subgroupOf.1 hσ))
+    exact (Subgroup.isProP_subgroupOf_iff hle).2 <|
+      (Subgroup.isProP_subgroupOf_iff (wildInertiaSubgroup_le_inertiaSubgroup K)).2
+        (isProP_wildInertiaSubgroup _ _)
+  let W : Subgroup (D ⧸ N.toSubgroup) := P.map (QuotientGroup.mk' N.toSubgroup)
   have hW : W.Normal := Subgroup.Normal.map inferInstance _ (QuotientGroup.mk'_surjective _)
   -- Modulo the image `W` of wild inertia, the finite quotient is `ℓ`-divisible.
   have hsurj : Function.Surjective fun x : (D ⧸ N.toSubgroup) ⧸ W ↦ x ^ ℓ := by
@@ -287,7 +286,7 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
     refine ⟨QuotientGroup.mk (QuotientGroup.mk τ), ?_⟩
     simp only [← QuotientGroup.mk_pow]
     refine QuotientGroup.eq.2 (Subgroup.mem_map_of_mem (QuotientGroup.mk' N.toSubgroup)
-      (x := (τ ^ ℓ)⁻¹ * σ) (MonoidHom.mem_ker.2 ?_))
+      (x := (τ ^ ℓ)⁻¹ * σ) (hker ▸ MonoidHom.mem_ker.2 ?_))
     rw [map_mul, map_inv, map_pow, inv_mul_eq_one]
     exact h
   -- So an element of order `ℓ` would be in `W`, whose elements have `p`-power order.
@@ -296,16 +295,9 @@ theorem hasUnitProOrder_ker_inertiaPadicTameCharacter [Fact ℓ.Prime]
     have hxW : x ∈ W := by
       refine (QuotientGroup.eq_one_iff x).1 (Finite.injective_iff_surjective.2 hsurj ?_)
       simp only [one_pow, ← QuotientGroup.mk_pow, ← hx, pow_orderOf_eq_one, QuotientGroup.mk_one]
-    obtain ⟨σ, hσ, rfl⟩ := hxW
-    have hlim : Filter.Tendsto (fun n ↦ σ ^ ringChar 𝓀[K] ^ n) Filter.atTop (nhds 1) := by
-      rw [tendsto_subtype_rng]
-      simpa using tendsto_pow_ringChar_pow (MonoidHom.mem_ker.1 hσ)
-    obtain ⟨n, hn⟩ := (hlim.eventually (N.isOpen'.mem_nhds N.one_mem)).exists
-    have h : (QuotientGroup.mk' N.toSubgroup σ) ^ ringChar 𝓀[K] ^ n = 1 := by
-      rw [← map_pow]
-      exact (QuotientGroup.eq_one_iff _).2 hn
+    obtain ⟨n, hn⟩ := (hP.isPGroup_map_mk' N).exists_pow_pow_eq_one_map W.subtype ⟨x, hxW⟩
     exact (Fact.out : ℓ.Prime).ne_one
-      (Nat.Coprime.eq_one_of_dvd (hℓ.pow_right n) (hx ▸ orderOf_dvd_of_pow_eq_one h))
+      (Nat.Coprime.eq_one_of_dvd (hℓ.pow_right n) (hx ▸ orderOf_dvd_of_pow_eq_one hn))
   exact PadicInt.isUnit_natCast_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hx)
 
 /-! ### Tame inertia as a product of `ℓ`-adic integers -/
