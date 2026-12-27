@@ -34,6 +34,8 @@ of an open subscheme of it, which is the condition `CoarseModuliData.IsZariskiLo
   coarse moduli data over two open subschemes covering `B` glue to coarse moduli data over `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData`: a relatively representable
   moduli problem which is affine over `Ell/B` has a coarse moduli scheme, affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.isAffineHom_structureMap`: every coarse moduli scheme
+  of such a problem is affine over `B`.
 
 ## References
 
@@ -492,5 +494,14 @@ theorem ModuliProblem.exists_coarseModuliData {B : Scheme.{u}} {P : ModuliProble
     (U 3).ι (U 4).ι hcover C₁ C₂ h₁ h₂
   exact ⟨C, (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (P := @IsAffineHom) e₁ e₂
     hcover).2 ⟨inferInstance, inferInstance⟩⟩
+
+/-- Every coarse moduli scheme of a relatively representable moduli problem over `Ell/B` which is
+affine over `Ell/B` is affine over `B`. -/
+theorem CoarseModuliData.isAffineHom_structureMap {B : Scheme.{u}} {P : ModuliProblem B}
+    (C : CoarseModuliData P) (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom) :
+    IsAffineHom C.structureMap := by
+  obtain ⟨C₀, _⟩ := ModuliProblem.exists_coarseModuliData D hD
+  rw [← C.map_structureMap C₀ (Iso.refl P).hom, ← C.mapIso_hom C₀]
+  infer_instance
 
 end TauCeti.AlgebraicGeometry

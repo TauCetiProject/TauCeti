@@ -27,6 +27,8 @@ classes of elliptic curves with level structure over that field.
   a morphism of moduli problems. It is compatible with identities and composition, so an isomorphism
   of moduli problems induces an isomorphism (`CoarseModuliData.mapIso`). In particular two coarse
   moduli schemes for the same problem are isomorphic, compatibly with the classifying morphisms.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut`: the action of the automorphisms of a moduli
+  problem on its coarse moduli scheme.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.IsZariskiLocal`: the universal property holds over
   every open subscheme of the coarse moduli scheme.
 
@@ -150,6 +152,17 @@ theorem mapIso_hom (e : P ≅ P') : (C.mapIso C' e).hom = C.map C' e.hom := (rfl
 /-- The inverse of `mapIso e` is induced by `e.inv`. -/
 @[simp]
 theorem mapIso_inv (e : P ≅ P') : (C.mapIso C' e).inv = C'.map C e.inv := (rfl)
+
+/-- Automorphisms of a moduli problem act on its coarse moduli scheme by functoriality. An action
+`ρ : H →* Aut 𝒫` of a group on `𝒫` thus induces the action `C.mapAut.comp ρ` on `C.M`. -/
+noncomputable def mapAut : Aut P →* Aut C.M where
+  toFun σ := .of (C.mapIso C σ.asIso)
+  map_one' := by ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; simp
+
+/-- The automorphism `mapAut σ` of the coarse moduli scheme is the one induced by `σ`. -/
+@[simp]
+theorem mapAut_apply_asIso (σ : Aut P) : (C.mapAut σ).asIso = C.mapIso C σ.asIso := (rfl)
 
 /-- Coarse moduli data are **Zariski-local** if the universal property holds over every open
 subscheme `i : O ⟶ C.M`. Consider the elliptic curves with level structure whose classifying

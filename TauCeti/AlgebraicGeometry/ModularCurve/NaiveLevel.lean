@@ -201,6 +201,9 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaOneNaiveRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaNaiveRelRepData`: if `N` is
   invertible on `B`, the naive problems `[Γ₁(N)]` and `[Γ(N)]` are finite over `Ell/B`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.mem_range_naiveLevel_rep_hom`: the scheme of naive
+  structures by a group embedding in `(ℤ/Nℤ)²` meets the fibre over every point of the base at which
+  `N` is invertible.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_naiveLevel`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_gammaOneNaiveRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_gammaNaiveRelRepData`: if `N` is
@@ -973,24 +976,34 @@ section Surjective
 
 variable {B} {A : Type} [Group A]
 
-/-- **Naive structures exist over geometric points.** Let `A` be a group embedding in `(ℤ/Nℤ)²`,
-where `N` is invertible in every residue field of `B`. Then every relatively representable problem
-of naive `A`-structures is surjective over `Ell/B`: an elliptic curve acquires a naive
-`A`-structure over an algebraic closure of each residue field of its base, since there its
-`N`-torsion is `(ℤ/Nℤ)²` (`EllipticCurveGeom.exists_isFiberwiseInjective`). -/
-theorem hasProperty_surjective_naiveLevel (D : (naiveLevel B A).RelRepData) {N : ℕ}
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {ψ : A →* Multiplicative (ZMod N × ZMod N)}
-    (hψ : Function.Injective ψ) : D.HasProperty @Surjective := by
-  refine (RelRepData.hasProperty_surjective_iff _).mpr fun X s ↦ ?_
+/-- **Naive structures exist over geometric points.** Let `A` be a group embedding in `(ℤ/Nℤ)²`, and
+let `𝒫_{E/S}` represent the naive `A`-structures on an elliptic curve `E/S`. Every point `s` of `S`
+at which `N` is invertible lies in the image of `𝒫_{E/S}`: over an algebraic closure of the residue
+field of `s` the `N`-torsion of `E` is `(ℤ/Nℤ)²` (`EllipticCurveGeom.exists_isFiberwiseInjective`),
+so `E` has a naive `A`-structure there. -/
+theorem mem_range_naiveLevel_rep_hom (D : (naiveLevel B A).RelRepData) {N : ℕ}
+    {ψ : A →* Multiplicative (ZMod N × ZMod N)} (hψ : Function.Injective ψ) (X : EllObj B)
+    {s : X.base} (hs : (N : X.base.residueField s) ≠ 0) : s ∈ Set.range (D.rep X).hom := by
   let L := AlgebraicClosure (X.base.residueField s)
   let t : Spec (.of L) ⟶ X.base := X.base.fromSpecAlgebraicClosure s
-  have hNL : (N : L) ≠ 0 :=
-    ((X.structureMap.natCast_residueField_ne_zero_iff (x := s)).mpr
-      (hN _)).isUnit.natCast_ne_zero_of_algebra
+  have hNL : (N : L) ≠ 0 := hs.isUnit.natCast_ne_zero_of_algebra
   obtain ⟨φ, hφ⟩ := (X.curve.baseChange t).exists_isFiberwiseInjective hNL
   obtain ⟨p⟩ : Nonempty (Spec (.of L)) := inferInstance
-  exact ⟨Over.mk t, ⟨p, Scheme.fromSpecAlgebraicClosure_apply _ _ p⟩,
-    ⟨(naiveLevelEquiv _).symm ⟨φ.comp ψ, hφ.comp hψ⟩⟩⟩
+  let α : (naiveLevel B A).obj (op (X.baseChangeFunctor.obj (Over.mk t))) :=
+    (naiveLevelEquiv _).symm ⟨φ.comp ψ, hφ.comp hψ⟩
+  let u : Over.mk t ⟶ D.rep X := (D.representableBy X).homEquiv.symm α
+  exact ⟨u.left p, by
+    rw [← Scheme.Hom.comp_apply, Over.w u]
+    exact Scheme.fromSpecAlgebraicClosure_apply _ _ p⟩
+
+/-- Let `A` be a group embedding in `(ℤ/Nℤ)²`, where `N` is invertible in every residue field of
+`B`. Then every relatively representable problem of naive `A`-structures is surjective over
+`Ell/B`. -/
+theorem hasProperty_surjective_naiveLevel (D : (naiveLevel B A).RelRepData) {N : ℕ}
+    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {ψ : A →* Multiplicative (ZMod N × ZMod N)}
+    (hψ : Function.Injective ψ) : D.HasProperty @Surjective :=
+  D.hasProperty_iff.mpr fun X ↦ ⟨fun _ ↦ mem_range_naiveLevel_rep_hom D hψ X
+    (X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _))⟩
 
 end Surjective
 
