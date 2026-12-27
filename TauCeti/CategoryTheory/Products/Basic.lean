@@ -21,7 +21,8 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 This file supplies componentwise smallness, countability, zero morphisms, and zero objects for
 Cartesian product categories. These structures let additive constructions and invariants apply to
-products.
+products. An object of a product category is zero exactly when both components are
+(`CategoryTheory.Prod.isZero_iff`).
 
 It also shows that pushout and pullback squares in a product category are detected
 componentwise: a square in `C × D` is a pushout (resp. pullback) exactly when both of its
