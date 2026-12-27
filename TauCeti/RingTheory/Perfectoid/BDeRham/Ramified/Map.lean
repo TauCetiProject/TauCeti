@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Uniqueness
-
 
 /-!
 # Functoriality of the completed local period ring
@@ -101,12 +101,13 @@ theorem mapAway_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
 /-- The ideal of the untilt `R` is carried into the ideal of the untilt `S`. -/
 theorem untiltIdeal_le_comap_mapAway (g : R →ₐ[O] S) :
     untiltIdeal π R p f Q ≤ (untiltIdeal π S p f Q').comap (mapAway π p f Q Q' g) := by
-  rw [untiltIdeal_def, Ideal.map_le_iff_le_comap]
-  intro x hx
-  rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, mapAway_algebraMap, untiltIdeal_def]
+  rw [untiltIdeal_def, untiltIdeal_def]
+  refine Ideal.map_le_comap_of_apply_algebraMap _ (F := (map (mapOfResidueField g) :
+    W[R, Q] →ₐ[O] W[S, Q'])) (Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_) _
+      (mapAway_algebraMap π p f Q Q' g)
   rw [RingHom.mem_ker, RingHom.coe_coe] at hx
-  refine Ideal.mem_map_of_mem _ ?_
-  rw [RingHom.mem_ker, RingHom.coe_coe, fontaineTheta_map_mapOfResidueField, hx, map_zero]
+  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+    fontaineTheta_map_mapOfResidueField, hx, map_zero]
 
 /-- **Functoriality of `B_dR⁺`**: the map induced by an `O`-algebra map `g : R → S`, for any two
 polynomials `Q, Q' ≡ X ^ q` modulo `π`. -/
@@ -124,6 +125,15 @@ theorem evalₐ_bDeRhamPlusMap (g : R →ₐ[O] S) (n : ℕ) (x : BDeRhamPlus π
           (Ideal.le_comap_pow _ n))
         (AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x) :=
   AdicCompletion.evalₐ_mapₐ _ _ n x
+
+/-- Modulo the ideals of the untilts, `bDeRhamPlusMap` is the map induced by `mapAway`. -/
+@[simp]
+theorem evalOneₐ_bDeRhamPlusMap (g : R →ₐ[O] S) (x : BDeRhamPlus π R p f Q) :
+    AdicCompletion.evalOneₐ (untiltIdeal π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) =
+      Ideal.quotientMap _ (mapAway π p f Q Q' g : L[R, Q] →+* L[S, Q'])
+        (untiltIdeal_le_comap_mapAway π p f Q Q' g)
+        (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x) :=
+  AdicCompletion.evalOneₐ_mapₐ _ _ x
 
 /-- `bDeRhamPlusMap` extends `mapAway`. -/
 @[simp]
@@ -186,7 +196,7 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusMap (g : R →ₐ[O] S) (h : C →+*
   rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm,
     ← fontaineThetaAway_mapAway π p f Q Q' g h hgh]
   refine fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π S p f Q' D ?_
-  rw [bDeRhamPlusMap, AdicCompletion.evalOneₐ_mapₐ, ← hy, Ideal.quotientMap_mk, RingHom.coe_coe]
+  rw [evalOneₐ_bDeRhamPlusMap, ← hy, Ideal.quotientMap_mk, RingHom.coe_coe]
 
 end Theta
 
@@ -213,23 +223,40 @@ theorem bDeRhamPlusMapEquiv_symm (e : R ≃ₐ[O] S) :
 theorem map_bDeRhamPlusIdeal_le (g : R →ₐ[O] S) :
     (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) ≤
       bDeRhamPlusIdeal π S p f Q' := by
-  rw [bDeRhamPlusIdeal_def, bDeRhamPlusIdeal_def, Ideal.map_le_iff_le_comap,
-    Ideal.map_le_iff_le_comap]
-  intro x hx
-  rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, bDeRhamPlusMap_algebraMap_away]
-  exact Ideal.mem_map_of_mem _ (untiltIdeal_le_comap_mapAway π p f Q Q' g hx)
+  rw [bDeRhamPlusIdeal_def, bDeRhamPlusIdeal_def, Ideal.map_le_iff_le_comap]
+  exact Ideal.map_le_comap_of_apply_algebraMap _
+    (Ideal.map_le_iff_le_comap.2 (untiltIdeal_le_comap_mapAway π p f Q Q' g)) _
+      (bDeRhamPlusMap_algebraMap_away π p f Q Q' g)
+
+/-- The map induced by the identity of `R` carries the ideal of the untilt onto itself. -/
+theorem map_bDeRhamPlusIdeal_id :
+    (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q (AlgHom.id O R)) =
+      bDeRhamPlusIdeal π R p f Q := by
+  rw [bDeRhamPlusMap_id]
+  exact Ideal.map_id _
+
+variable {π p f Q Q' Q''} in
+/-- If the ideal of the untilt `R` generates that of `S`, and that of `S` generates that of `U`,
+then the ideal of the untilt `R` generates that of `U`. -/
+theorem map_bDeRhamPlusIdeal_comp {h : S →ₐ[O] U} {g : R →ₐ[O] S}
+    (hh : (bDeRhamPlusIdeal π S p f Q').map (bDeRhamPlusMap π p f Q' Q'' h) =
+      bDeRhamPlusIdeal π U p f Q'')
+    (hg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
+      bDeRhamPlusIdeal π S p f Q') :
+    (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q'' (h.comp g)) =
+      bDeRhamPlusIdeal π U p f Q'' := by
+  rw [bDeRhamPlusMap_comp π p f Q Q' Q'', ← Ideal.map_mapₐ, hg, hh]
 
 /-- The map induced by an isomorphism `R ≃ S` carries the ideal of the untilt `R` onto that of the
 untilt `S`. -/
 theorem map_bDeRhamPlusIdeal_algEquiv (e : R ≃ₐ[O] S) :
     (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' (e : R →ₐ[O] S)) =
       bDeRhamPlusIdeal π S p f Q' := by
-  refine (map_bDeRhamPlusIdeal_le π p f Q Q' _).antisymm fun x hx ↦ ?_
-  have h := Ideal.mem_map_of_mem
-    (bDeRhamPlusMap π p f Q Q' (e : R →ₐ[O] S) : BDeRhamPlus π R p f Q →+* BDeRhamPlus π S p f Q')
-    (map_bDeRhamPlusIdeal_le π p f Q' Q (e.symm : S →ₐ[O] R) (Ideal.mem_map_of_mem _ hx))
-  rwa [RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, ← bDeRhamPlusMap_comp,
-    AlgEquiv.comp_symm, bDeRhamPlusMap_id, AlgHom.id_apply] at h
+  refine (map_bDeRhamPlusIdeal_le π p f Q Q' _).antisymm ?_
+  have h := Ideal.map_mono (f := (bDeRhamPlusMap π p f Q Q' (e : R →ₐ[O] S) :
+    BDeRhamPlus π R p f Q →+* BDeRhamPlus π S p f Q'))
+      (map_bDeRhamPlusIdeal_le π p f Q' Q (e.symm : S →ₐ[O] R))
+  rwa [Ideal.map_mapₐ, ← bDeRhamPlusMap_comp, AlgEquiv.comp_symm, map_bDeRhamPlusIdeal_id] at h
 
 section BDeRham
 
@@ -279,9 +306,9 @@ end BDeRham
 
 /-- The identity induces the identity of `B_dR`. -/
 @[simp]
-theorem bDeRhamMap_id (h : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q
-      (AlgHom.id O R)) = bDeRhamPlusIdeal π R p f Q) :
-    bDeRhamMap π p f Q Q (AlgHom.id O R) h = AlgHom.id O (BDeRham π R p f Q) :=
+theorem bDeRhamMap_id :
+    bDeRhamMap π p f Q Q (AlgHom.id O R) (map_bDeRhamPlusIdeal_id π p f Q) =
+      AlgHom.id O (BDeRham π R p f Q) :=
   IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
     simp [Algebra.algHom]
 
@@ -290,10 +317,8 @@ theorem bDeRhamMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S)
     (hh : (bDeRhamPlusIdeal π S p f Q').map (bDeRhamPlusMap π p f Q' Q'' h) =
       bDeRhamPlusIdeal π U p f Q'')
     (hg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
-      bDeRhamPlusIdeal π S p f Q')
-    (hhg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q'' (h.comp g)) =
-      bDeRhamPlusIdeal π U p f Q'') :
-    bDeRhamMap π p f Q Q'' (h.comp g) hhg =
+      bDeRhamPlusIdeal π S p f Q') :
+    bDeRhamMap π p f Q Q'' (h.comp g) (map_bDeRhamPlusIdeal_comp hh hg) =
       (bDeRhamMap π p f Q' Q'' h hh).comp (bDeRhamMap π p f Q Q' g hg) :=
   IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
     simp [Algebra.algHom, bDeRhamPlusMap_comp π p f Q Q' Q'']
@@ -307,12 +332,10 @@ noncomputable def bDeRhamMapEquiv (e : R ≃ₐ[O] S) : BDeRham π R p f Q ≃�
   AlgEquiv.ofAlgHom (bDeRhamMap π p f Q Q' (e : R →ₐ[O] S) he)
     (bDeRhamMap π p f Q' Q (e.symm : S →ₐ[O] R) he')
     (by
-      rw [← bDeRhamMap_comp π p f Q' Q Q' _ _ he he' (by
-        rw [AlgEquiv.comp_symm, bDeRhamPlusMap_id]; exact Ideal.map_id _)]
+      rw [← bDeRhamMap_comp π p f Q' Q Q' _ _ he he']
       simp only [AlgEquiv.comp_symm, bDeRhamMap_id])
     (by
-      rw [← bDeRhamMap_comp π p f Q Q' Q _ _ he' he (by
-        rw [AlgEquiv.symm_comp, bDeRhamPlusMap_id]; exact Ideal.map_id _)]
+      rw [← bDeRhamMap_comp π p f Q Q' Q _ _ he' he]
       simp only [AlgEquiv.symm_comp, bDeRhamMap_id])
 
 /-- `bDeRhamMapEquiv` is the map induced by the isomorphism. -/

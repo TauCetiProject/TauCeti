@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.IntegralPerfectoid
 
 import Mathlib.Algebra.Group.Submonoid.Saturation
@@ -12,6 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.RegularPrincipal
+import TauCeti.RingTheory.Regular.AssociatedGraded
 
 /-!
 # The completed local period ring of an untilt
@@ -46,6 +48,8 @@ the theorems about generators hold for every generator of the ideal of the until
 * `TauCeti.RamifiedWittVector.BDeRham`: the period ring `B_dR`.
 * `TauCeti.RamifiedWittVector.quotientBDeRhamPlusIdealPowEquiv`: the finite thickenings of the
   untilt computed before completion.
+* `TauCeti.RamifiedWittVector.quotientBDeRhamPlusIdealEquivGradedPiece`: the graded pieces of the
+  filtration by the powers of the ideal of the untilt, for `R` integral perfectoid.
 
 ## Main results
 
@@ -66,8 +70,8 @@ For `R` integral perfectoid:
 * `TauCeti.RamifiedWittVector.mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span` and
   `TauCeti.RamifiedWittVector.associated_of_bDeRhamPlusIdeal_eq_span`: its generators are
   nonzerodivisors, and any two of them differ by a unit.
-* `TauCeti.RamifiedWittVector.pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff`: the graded pieces of the
-  filtration by its powers.
+* `TauCeti.RamifiedWittVector.pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff`: multiplication by the
+  `n`-th power of a generator carries exactly the ideal itself into its `(n + 1)`-st power.
 * `TauCeti.RamifiedWittVector.algebraMap_bDeRhamPlus_injective`: `B_dR⁺` embeds in `B_dR`.
 
 ## References
@@ -177,12 +181,9 @@ theorem fontaineThetaAway_algebraMap (x : W) :
 @[simp]
 theorem ker_fontaineThetaAway :
     RingHom.ker (fontaineThetaAway π R p f Q C : L →+* C) = untiltIdeal π R p f Q := by
-  have hpow : (Submonoid.powers (algebraMap O W π)).map (θ : W →+* R) =
-      .powers (algebraMap O R π) := by simp
-  have hmap : (fontaineThetaAway π R p f Q C : L →+* C) =
-      IsLocalization.map C (θ : W →+* R) (Submonoid.map_le_iff_le_comap.1 hpow.le) :=
-    IsLocalization.ringHom_ext (.powers (algebraMap O W π)) (RingHom.ext fun x ↦ by simp)
-  rw [hmap, untiltIdeal_def, IsLocalization.ker_map C _ hpow]
+  rw [fontaineThetaAway, untiltIdeal_def]
+  -- By definition, the ring homomorphism underlying `Away.mapₐ` is `IsLocalization.map`.
+  exact IsLocalization.ker_map C (T := .powers (algebraMap O R π)) (θ : W →+* R) (by simp)
 
 /-- `untiltIdeal` consists of the elements that Fontaine's map kills, for every model `C` of
 `R[1/π]`. -/
@@ -238,9 +239,15 @@ theorem ker_fontaineThetaBDeRhamPlus_of_fg (h : (untiltIdeal π R p f Q).FG) :
   have hlift : (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) =
       (Ideal.Quotient.lift _ _ hzero).comp
         (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q)).toRingHom := RingHom.ext fun x ↦ by
-    obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ _ x)
-    simp [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ π R p f Q C hy.symm, ← hy]
+    rw [RingHom.coe_coe, fontaineThetaBDeRhamPlus, AlgHom.comp_apply, Ideal.Quotient.liftₐ_apply,
+      AlgHom.restrictScalars_apply, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   rw [hlift, RingHom.ker_comp_of_injective _ ((Ideal.injective_lift_iff hzero).2 hker)]
+
+/-- If `untiltIdeal` is finitely generated, `bDeRhamPlusIdeal` consists of the elements that
+Fontaine's map kills, for every model `C` of `R[1/π]`. -/
+theorem mem_bDeRhamPlusIdeal_iff_of_fg (h : (untiltIdeal π R p f Q).FG) {x : B⁺} :
+    x ∈ bDeRhamPlusIdeal π R p f Q ↔ fontaineThetaBDeRhamPlus π R p f Q C x = 0 := by
+  rw [← ker_fontaineThetaBDeRhamPlus_of_fg π R p f Q C h, RingHom.mem_ker, RingHom.coe_coe]
 
 end Theta
 
@@ -343,8 +350,8 @@ theorem ker_fontaineThetaBDeRhamPlus (C : Type*) [CommRing C] [Algebra O C] [Alg
 `R[1/π]`. -/
 theorem mem_bDeRhamPlusIdeal_iff (C : Type*) [CommRing C] [Algebra O C] [Algebra R C]
     [IsScalarTower O R C] [IsLocalization.Away (algebraMap O R π) C] {x : B⁺} :
-    x ∈ bDeRhamPlusIdeal π R p f Q ↔ fontaineThetaBDeRhamPlus π R p f Q C x = 0 := by
-  rw [← ker_fontaineThetaBDeRhamPlus π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
+    x ∈ bDeRhamPlusIdeal π R p f Q ↔ fontaineThetaBDeRhamPlus π R p f Q C x = 0 :=
+  mem_bDeRhamPlusIdeal_iff_of_fg π R p f Q C (fg_untiltIdeal π R p f Q)
 
 variable {π R p f Q}
 
@@ -393,15 +400,39 @@ theorem associated_of_bDeRhamPlusIdeal_eq_span {t t' : B⁺}
       (Ideal.span_singleton_le_span_singleton.1 (ht'.symm.trans ht).le)
       (Ideal.span_singleton_le_span_singleton.1 (ht.symm.trans ht').le)
 
-/-- **The graded pieces of the filtration of `B_dR⁺`**: multiplication by `tⁿ` carries `b` into
-`Filⁿ⁺¹` exactly when `b` lies in the ideal of the untilt. So `tⁿ b ↦ θ(b)` identifies
-`Filⁿ ⧸ Filⁿ⁺¹` with `B_dR⁺ ⧸ Fil¹`, that is, with `R[1/π]`. -/
+/-- For a generator `t` of the ideal of the untilt, multiplication by `tⁿ` carries `b` into `Filⁿ⁺¹`
+exactly when `b` lies in that ideal. -/
 theorem pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff {t : B⁺}
     (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) (n : ℕ) (b : B⁺) :
-    t ^ n * b ∈ bDeRhamPlusIdeal π R p f Q ^ (n + 1) ↔ b ∈ bDeRhamPlusIdeal π R p f Q := by
-  rw [ht, Ideal.span_singleton_pow, Ideal.mem_span_singleton, Ideal.mem_span_singleton, pow_succ,
-    dvd_cancel_left_mem_nonZeroDivisors
-      (pow_mem (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) n)]
+    t ^ n * b ∈ bDeRhamPlusIdeal π R p f Q ^ (n + 1) ↔ b ∈ bDeRhamPlusIdeal π R p f Q :=
+  Ideal.pow_mul_mem_pow_succ_iff (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) ht n b
+
+/-- **The graded pieces of the filtration of `B_dR⁺`**: for a generator `t` of the ideal of the
+untilt, multiplication by `tⁿ` identifies `B_dR⁺ ⧸ Fil¹` with `Filⁿ ⧸ Filⁿ⁺¹`. The ring `R` may have
+zero divisors. -/
+noncomputable def quotientBDeRhamPlusIdealEquivGradedPiece {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) (n : ℕ) :
+    (B⁺ ⧸ bDeRhamPlusIdeal π R p f Q) ≃ₗ[B⁺] (bDeRhamPlusIdeal π R p f Q).GradedPiece n :=
+  Ideal.quotientEquivGradedPiece (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) ht n
+
+/-- `quotientBDeRhamPlusIdealEquivGradedPiece` sends the class of `b` to the class of `tⁿ b`. -/
+@[simp]
+theorem quotientBDeRhamPlusIdealEquivGradedPiece_mk {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) (n : ℕ) (b : B⁺) :
+    quotientBDeRhamPlusIdealEquivGradedPiece ht n (Ideal.Quotient.mk _ b) =
+      Submodule.Quotient.mk ⟨t ^ n * b, Ideal.mul_mem_right b _
+        (Ideal.pow_mem_pow (ht ▸ Ideal.mem_span_singleton_self t) n)⟩ :=
+  Ideal.quotientEquivGradedPiece_mk _ ht n b
+
+/-- The inverse of `quotientBDeRhamPlusIdealEquivGradedPiece` sends the class of `tⁿ b` to the class
+of `b`. -/
+@[simp]
+theorem quotientBDeRhamPlusIdealEquivGradedPiece_symm_mk {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) (n : ℕ) (b : B⁺)
+    (hb : t ^ n * b ∈ bDeRhamPlusIdeal π R p f Q ^ n) :
+    (quotientBDeRhamPlusIdealEquivGradedPiece ht n).symm (Submodule.Quotient.mk ⟨t ^ n * b, hb⟩) =
+      Ideal.Quotient.mk _ b :=
+  Ideal.quotientEquivGradedPiece_symm_mk _ ht n b hb
 
 /-- `B_dR⁺` embeds in `B_dR`. -/
 theorem algebraMap_bDeRhamPlus_injective :

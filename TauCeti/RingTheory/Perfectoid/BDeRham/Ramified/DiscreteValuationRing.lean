@@ -10,9 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
-import TauCeti.RingTheory.Perfectoid.Integral.Reduced
-import TauCeti.RingTheory.Valuation.AdicSeparated
-import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Perfectoid.Integral.Localization
 
 /-!
 # The completed local period ring at an untilt which is a field
@@ -28,6 +26,10 @@ The theorems hold for every model `C` of the field `R[1/π]`. If `R` is a valuat
 is not zero, then `R[1/π]` is the fraction field of `R`, and the structure on `B_dR⁺` and `B_dR` is
 available as instances.
 
+The descriptions of the maximal ideal and of the units of `B_dR⁺` only need that `θ_Q` is surjective
+and that the ideal of the untilt is finitely generated, and the one of the residue field only needs
+the first of these. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` is the field `ℚ_p`.
+
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.residueFieldBDeRhamPlusEquiv`: the residue field of `B_dR⁺` is `C`.
@@ -40,6 +42,9 @@ available as instances.
   untilt.
 * `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero`: its units are the
   elements that Fontaine's map does not kill.
+* `TauCeti.RamifiedWittVector.maximalIdeal_bDeRhamPlus_of_surjective_of_fg` and
+  `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg`: the
+  last two statements if `θ_Q` is surjective and the ideal of the untilt is finitely generated.
 * `TauCeti.RamifiedWittVector.isFractionRing_bDeRham`: `B_dR` is its fraction field.
 
 ## References
@@ -63,10 +68,10 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] (π 
   [Fact (Nat.card (ResidueField O) = p ^ f)] [Fact (f ≠ 0)]
   [CharP (R ⧸ Ideal.span {algebraMap O R π}) p] [IsAdicComplete (Ideal.span {algebraMap O R π}) R]
   (Q : O[X]) [Fact (Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
-  [IsIntegralPerfectoid p R]
 
 local notation "W" => RamifiedWittVector π
   (TwistedPreTilt (Ideal.span {algebraMap O R π}) p f (Q.map (algebraMap O R)))
+local notation "θ" => fontaineTheta (π := π) (R := R) (p := p) (f := f) (Q := Q)
 local notation "kerθ" => RingHom.ker (fontaineTheta (π := π) (R := R) (p := p) (f := f) (Q := Q) :
   RamifiedWittVector π (TwistedPreTilt (Ideal.span {algebraMap O R π}) p f
     (Q.map (algebraMap O R))) →+* R)
@@ -79,17 +84,81 @@ variable (C : Type*) [Field C] [Algebra O C] [Algebra R C] [IsScalarTower O R C]
   [IsLocalization.Away (algebraMap O R π) C]
 
 include C in
+/-- If `R[1/π]` is a field and `θ_Q` is surjective, the ideal of the untilt is maximal in
+`W_π(R^(♭,Q))[1/π]`. -/
+theorem isMaximal_untiltIdeal_of_surjective (h : Function.Surjective θ) :
+    (untiltIdeal π R p f Q).IsMaximal :=
+  ker_fontaineThetaAway π R p f Q C ▸ RingHom.ker_isMaximal_of_surjective _
+    (surjective_fontaineThetaAway π R p f Q C h)
+
+include C in
+/-- If `R[1/π]` is a field, `θ_Q` is surjective and `untiltIdeal` is finitely generated, the ideal
+of the untilt is maximal in `B_dR⁺`. -/
+theorem isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg (h : Function.Surjective θ)
+    (hfg : (untiltIdeal π R p f Q).FG) : (bDeRhamPlusIdeal π R p f Q).IsMaximal :=
+  ker_fontaineThetaBDeRhamPlus_of_fg π R p f Q C hfg ▸ RingHom.ker_isMaximal_of_surjective _
+    (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)
+
+include C in
+/-- If `R[1/π]` is a field, `θ_Q` is surjective and `untiltIdeal` is finitely generated, the maximal
+ideal of `B_dR⁺` is the ideal of the untilt. -/
+theorem maximalIdeal_bDeRhamPlus_of_surjective_of_fg [IsLocalRing B⁺] (h : Function.Surjective θ)
+    (hfg : (untiltIdeal π R p f Q).FG) : maximalIdeal B⁺ = bDeRhamPlusIdeal π R p f Q :=
+  (IsLocalRing.eq_maximalIdeal
+    (isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg π R p f Q C h hfg)).symm
+
+/-- If `R[1/π]` is a field, `θ_Q` is surjective and `untiltIdeal` is finitely generated, an element
+of `B_dR⁺` is a unit exactly when its image under Fontaine's map is not zero. -/
+theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg
+    (h : Function.Surjective θ) (hfg : (untiltIdeal π R p f Q).FG) (x : B⁺) :
+    IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 := by
+  have := isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg π R p f Q C h hfg
+  have := isAdicComplete_bDeRhamPlus_of_fg hfg
+  have := isLocalRing_of_isAdicComplete_maximal (bDeRhamPlusIdeal π R p f Q)
+  rw [← IsLocalRing.notMem_maximalIdeal,
+    maximalIdeal_bDeRhamPlus_of_surjective_of_fg π R p f Q C h hfg,
+    mem_bDeRhamPlusIdeal_iff_of_fg π R p f Q C hfg]
+
+/-- **The residue field of `B_dR⁺`** is `R[1/π]`, through Fontaine's map, if `R[1/π]` is a field and
+`θ_Q` is surjective. For `R` integral perfectoid, `θ_Q` is surjective by
+`surjective_fontaineTheta_of_isIntegralPerfectoid`. -/
+noncomputable def residueFieldBDeRhamPlusEquiv [IsLocalRing B⁺] (h : Function.Surjective θ) :
+    ResidueField B⁺ ≃ₐ[O] C :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq (f := fontaineThetaBDeRhamPlus π R p f Q C)
+    (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)
+    (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _
+      (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)))
+
+/-- `residueFieldBDeRhamPlusEquiv` sends the residue class of `x` to its image under Fontaine's
+map. -/
+@[simp]
+theorem residueFieldBDeRhamPlusEquiv_residue [IsLocalRing B⁺] (h : Function.Surjective θ)
+    (x : B⁺) :
+    residueFieldBDeRhamPlusEquiv π R p f Q C h (residue B⁺ x) =
+      fontaineThetaBDeRhamPlus π R p f Q C x :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_mk ..
+
+/-- The inverse of `residueFieldBDeRhamPlusEquiv` sends the image of `x` under Fontaine's map to the
+residue class of `x`. -/
+@[simp]
+theorem residueFieldBDeRhamPlusEquiv_symm_apply [IsLocalRing B⁺] (h : Function.Surjective θ)
+    (x : B⁺) :
+    (residueFieldBDeRhamPlusEquiv π R p f Q C h).symm (fontaineThetaBDeRhamPlus π R p f Q C x) =
+      residue B⁺ x :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
+
+variable [IsIntegralPerfectoid p R]
+
+include C in
 /-- If `R[1/π]` is a field, the ideal of the untilt is maximal in `W_π(R^(♭,Q))[1/π]`. -/
 theorem isMaximal_untiltIdeal : (untiltIdeal π R p f Q).IsMaximal :=
-  ker_fontaineThetaAway π R p f Q C ▸ RingHom.ker_isMaximal_of_surjective _
-    (surjective_fontaineThetaAway π R p f Q C surjective_fontaineTheta_of_isIntegralPerfectoid)
+  isMaximal_untiltIdeal_of_surjective π R p f Q C surjective_fontaineTheta_of_isIntegralPerfectoid
 
 include C in
 /-- If `R[1/π]` is a field, the ideal of the untilt is maximal in `B_dR⁺`. -/
 theorem isMaximal_bDeRhamPlusIdeal : (bDeRhamPlusIdeal π R p f Q).IsMaximal :=
-  ker_fontaineThetaBDeRhamPlus π R p f Q C ▸ RingHom.ker_isMaximal_of_surjective _
-    (surjective_fontaineThetaBDeRhamPlus π R p f Q C
-      surjective_fontaineTheta_of_isIntegralPerfectoid)
+  isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg π R p f Q C
+    surjective_fontaineTheta_of_isIntegralPerfectoid (fg_untiltIdeal π R p f Q)
 
 include C in
 private theorem exists_isDomain_isDiscreteValuationRing :
@@ -123,16 +192,15 @@ are the filtration of `B_dR⁺`, and its generators, in particular the generator
 the uniformizers. -/
 theorem maximalIdeal_bDeRhamPlus [IsLocalRing B⁺] :
     maximalIdeal B⁺ = bDeRhamPlusIdeal π R p f Q :=
-  (IsLocalRing.eq_maximalIdeal (isMaximal_bDeRhamPlusIdeal π R p f Q C)).symm
+  maximalIdeal_bDeRhamPlus_of_surjective_of_fg π R p f Q C
+    surjective_fontaineTheta_of_isIntegralPerfectoid (fg_untiltIdeal π R p f Q)
 
 /-- If `R[1/π]` is a field, an element of `B_dR⁺` is a unit exactly when its image under Fontaine's
 map is not zero. -/
 theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero (x : B⁺) :
-    IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 := by
-  have := isDomain_bDeRhamPlus π R p f Q C
-  have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
-  rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_bDeRhamPlus π R p f Q C,
-    mem_bDeRhamPlusIdeal_iff π R p f Q C]
+    IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 :=
+  isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg π R p f Q C
+    surjective_fontaineTheta_of_isIntegralPerfectoid (fg_untiltIdeal π R p f Q) x
 
 include C in
 /-- **`B_dR` is a field**, the fraction field of `B_dR⁺`, if `R[1/π]` is a field. -/
@@ -143,64 +211,31 @@ theorem isFractionRing_bDeRham : IsFractionRing B⁺ (BDeRham π R p f Q) := by
   exact ht.isLocalizationAway_iff_isFractionRing.1 (isLocalization_away_bDeRham
     ((maximalIdeal_bDeRhamPlus π R p f Q C).symm.trans ht.maximalIdeal_eq))
 
-/-- **The residue field of `B_dR⁺`** is `R[1/π]`, through Fontaine's map. -/
-noncomputable def residueFieldBDeRhamPlusEquiv [IsLocalRing B⁺] : ResidueField B⁺ ≃ₐ[O] C :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq (f := fontaineThetaBDeRhamPlus π R p f Q C)
-    (surjective_fontaineThetaBDeRhamPlus π R p f Q C
-      surjective_fontaineTheta_of_isIntegralPerfectoid)
-    ((ker_fontaineThetaBDeRhamPlus π R p f Q C).trans (maximalIdeal_bDeRhamPlus π R p f Q C).symm)
-
-/-- `residueFieldBDeRhamPlusEquiv` sends the residue class of `x` to its image under Fontaine's
-map. -/
-@[simp]
-theorem residueFieldBDeRhamPlusEquiv_residue [IsLocalRing B⁺] (x : B⁺) :
-    residueFieldBDeRhamPlusEquiv π R p f Q C (residue B⁺ x) =
-      fontaineThetaBDeRhamPlus π R p f Q C x :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq_mk ..
-
-/-- The inverse of `residueFieldBDeRhamPlusEquiv` sends the image of `x` under Fontaine's map to the
-residue class of `x`. -/
-@[simp]
-theorem residueFieldBDeRhamPlusEquiv_symm_apply [IsLocalRing B⁺] (x : B⁺) :
-    (residueFieldBDeRhamPlusEquiv π R p f Q C).symm (fontaineThetaBDeRhamPlus π R p f Q C x) =
-      residue B⁺ x :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
-
 end Field
 
 section PreValuationRing
 
-variable [PreValuationRing R] [NeZero (algebraMap O R π)]
-
-omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] [CharP (R ⧸ Ideal.span {algebraMap O R π}) p] in
-include p in
-/-- If `R` is a valuation ring in which `π` is not zero, it is a domain and `R[1/π]` is its fraction
-field. -/
-private theorem exists_isDomain_isLocalization_away_fractionRing :
-    ∃ _ : IsDomain R, IsLocalization.Away (algebraMap O R π) (FractionRing R) :=
-  have hπ := NeZero.ne (algebraMap O R π)
-  have := nontrivial_of_ne _ _ hπ
-  have := IsIntegralPerfectoid.isReduced p (A := R)
-  have := PreValuationRing.isDomain_of_isReduced R
-  ⟨this, PreValuationRing.isLocalization_away_of_isFractionRing hπ (FractionRing R)⟩
+variable [IsIntegralPerfectoid p R] [PreValuationRing R] [NeZero (algebraMap O R π)]
 
 /-- `B_dR⁺` is a domain if `R` is a valuation ring in which `π` is not zero. -/
 instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
-  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
   isDomain_bDeRhamPlus π R p f Q (FractionRing R)
 
 /-- **`B_dR⁺` is a discrete valuation ring** if `R` is a valuation ring in which `π` is not zero,
 such as the ring of integers of a perfectoid field over `O[1/π]`. -/
 instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
     IsDiscreteValuationRing B⁺ :=
-  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
   isDiscreteValuationRing_bDeRhamPlus π R p f Q (FractionRing R)
 
 /-- `B_dR` is the fraction field of `B_dR⁺` if `R` is a valuation ring in which `π` is not zero. -/
 instance isFractionRing_bDeRham_of_preValuationRing :
     IsFractionRing B⁺ (BDeRham π R p f Q) :=
-  have ⟨_, _⟩ := exists_isDomain_isLocalization_away_fractionRing π R p
+  have ⟨_, _⟩ := IsIntegralPerfectoid.exists_isDomain_isLocalization_away_fractionRing p
+    (NeZero.ne (algebraMap O R π))
   isFractionRing_bDeRham π R p f Q (FractionRing R)
 
 end PreValuationRing

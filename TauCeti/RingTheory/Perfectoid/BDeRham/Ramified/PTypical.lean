@@ -153,6 +153,21 @@ theorem evalₐ_bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p) (n
   AdicCompletion.evalₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
     (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) n x
 
+/-- Modulo the ideals themselves, `bDeRhamPlusEquivPTypical` is the map induced by
+`awayWittVectorPreTiltEquiv`. -/
+@[simp]
+theorem evalOneₐ_bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p)
+    (x : BDeRhamPlus (p : O) R p f Q) :
+    AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
+        (bDeRhamPlusEquivPTypical hq x) =
+      Ideal.quotientMap _ ((awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) :
+          L →+* Localization.Away (p : 𝕎))
+        (Ideal.map_le_iff_le_comap.1 (map_untiltIdeal_awayWittVectorPreTiltEquiv hq).le)
+        (AdicCompletion.evalOneₐ (untiltIdeal (p : O) R p f Q) x) :=
+  letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
+  AdicCompletion.evalOneₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
+    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) x
+
 /-- `bDeRhamPlusEquivPTypical` extends `awayWittVectorPreTiltEquiv`. -/
 @[simp]
 theorem bDeRhamPlusEquivPTypical_algebraMap_away (hq : Nat.card (ResidueField O) = p) (x : L) :
@@ -181,10 +196,6 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical (hq : Nat.card (Residu
   rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ (p : O) R p f Q _ hy.symm,
     ← fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq]
   refine TauCeti.fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p _ _ ?_
-  let := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
-  refine (AdicCompletion.evalOneₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
-    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) x).trans ?_
-  rw [← hy]
-  exact Ideal.quotientMap_mk ..
+  rw [evalOneₐ_bDeRhamPlusEquivPTypical, ← hy, Ideal.quotientMap_mk, RingHom.coe_coe]
 
 end TauCeti.RamifiedWittVector
