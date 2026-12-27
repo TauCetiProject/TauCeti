@@ -12,11 +12,15 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 /-!
 # The rescaled Lie subalgebra `a • L`
 
-For a Lie algebra `L` over a commutative ring `R` and a scalar `a ∈ R`, the multiples `a • x` of
-the elements of `L` form a Lie subalgebra `LieSubalgebra.smulTop R L a`, since
-`⁅a • x, a • y⁆ = a • (a • ⁅x, y⁆)`. Its underlying submodule is the pointwise multiple `a • ⊤`.
-When `a` is a regular scalar on `L`, multiplication by `a` identifies `L` with `a • L` as modules,
-so every basis `b` of `L` gives the basis `a • b` of `a • L` (`Module.Basis.smulTop`).
+For a module `M` over a commutative semiring `R` and a scalar `a ∈ R` that is regular on `M`,
+multiplication by `a` identifies `M` with the pointwise multiple `a • ⊤` of its top submodule
+(`Submodule.smulTopEquiv`), so every basis `b` of `M` gives the basis `a • b` of `a • ⊤`
+(`Module.Basis.smulTop`).
+
+For a Lie algebra `L` over a commutative ring `R`, the multiples `a • x` of the elements of `L`
+form a Lie subalgebra `LieSubalgebra.smulTop R L a`, since `⁅a • x, a • y⁆ = a • (a • ⁅x, y⁆)`. Its
+underlying submodule is `a • ⊤`, so for a regular `a` a basis `b` of `L` gives the basis `a • b`
+of the Lie subalgebra `a • L` (`LieSubalgebra.smulTopBasis`).
 
 For a Lie lattice `L` over a discrete valuation ring with uniformiser `π`, the Lie subalgebras
 `πⁿ • L` are the lattices whose completed enveloping algebras are the deformations
@@ -32,6 +36,59 @@ public section
 
 open scoped Pointwise
 
+noncomputable section
+
+namespace Submodule
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
+
+/-- Multiplication by a regular scalar `a` as a linear equivalence from `M` onto the pointwise
+multiple `a • ⊤` of its top submodule. -/
+def smulTopEquiv (ha : IsSMulRegular M a) : M ≃ₗ[R] (a • ⊤ : Submodule R M) :=
+  LinearEquiv.ofBijective
+    { toFun x := ⟨a • x, smul_mem_pointwise_smul x a ⊤ trivial⟩
+      map_add' x y := Subtype.ext (smul_add a x y)
+      map_smul' c x := Subtype.ext (smul_comm a c x) }
+    ⟨fun x y hxy => ha (congrArg Subtype.val hxy), fun ⟨_, hy⟩ => by
+      obtain ⟨x, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hy
+      exact ⟨x, rfl⟩⟩
+
+@[simp]
+theorem coe_smulTopEquiv_apply (ha : IsSMulRegular M a) (x : M) :
+    (smulTopEquiv ha x : M) = a • x :=
+  (rfl)
+
+@[simp]
+theorem smulTopEquiv_symm_apply_mk (ha : IsSMulRegular M a) (x : M) :
+    (smulTopEquiv ha).symm ⟨a • x, smul_mem_pointwise_smul x a ⊤ trivial⟩ = x :=
+  (smulTopEquiv ha).symm_apply_apply x
+
+end Submodule
+
+namespace Module.Basis
+
+variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {a : R}
+
+/-- **A basis of a rescaled module.** If `b` is a basis of `M` and the scalar `a` is regular on
+`M`, then `a • b` is a basis of the pointwise multiple `a • ⊤` of the top submodule. -/
+def smulTop (b : Basis ι R M) (ha : IsSMulRegular M a) : Basis ι R (a • ⊤ : Submodule R M) :=
+  b.map (Submodule.smulTopEquiv ha)
+
+@[simp]
+theorem coe_smulTop_apply (b : Basis ι R M) (ha : IsSMulRegular M a) (i : ι) :
+    (b.smulTop ha i : M) = a • b i :=
+  (rfl)
+
+/-- The coordinates of `a • x` in the basis `a • b` are the coordinates of `x` in `b`. -/
+@[simp]
+theorem repr_smulTop (b : Basis ι R M) (ha : IsSMulRegular M a) (x : M) :
+    (b.smulTop ha).repr ⟨a • x, Submodule.smul_mem_pointwise_smul x a ⊤ trivial⟩ = b.repr x := by
+  simp [smulTop]
+
+end Module.Basis
+
+end
+
 namespace LieSubalgebra
 
 variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
@@ -40,9 +97,11 @@ variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
 underlying submodule is the pointwise multiple `a • ⊤`. -/
 def smulTop (a : R) : LieSubalgebra R L where
   toSubmodule := a • ⊤
-  lie_mem' := by
-    rintro _ _ ⟨x, -, rfl⟩ ⟨y, -, rfl⟩
-    exact ⟨a • ⁅x, y⁆, trivial, by simp only [DistribSMul.toLinearMap_apply, smul_lie, lie_smul]⟩
+  lie_mem' {_ _} hx hy := by
+    obtain ⟨x, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
+    rw [smul_lie, lie_smul]
+    exact Submodule.smul_mem_pointwise_smul _ a ⊤ trivial
 
 variable {R L}
 
@@ -59,6 +118,11 @@ theorem smul_mem_smulTop (a : R) (x : L) : a • x ∈ smulTop R L a :=
   mem_smulTop.2 ⟨x, rfl⟩
 
 @[simp]
+theorem smulTop_zero : smulTop R L 0 = ⊥ := by
+  ext x
+  simp [eq_comm]
+
+@[simp]
 theorem smulTop_one : smulTop R L 1 = ⊤ :=
   eq_top_iff.2 fun x _ => mem_smulTop.2 ⟨x, one_smul R x⟩
 
@@ -68,42 +132,36 @@ theorem smulTop_mul_le (a c : R) : smulTop R L (a * c) ≤ smulTop R L c := by
   obtain ⟨x, rfl⟩ := mem_smulTop.1 hx
   exact mem_smulTop.2 ⟨a • x, by rw [smul_comm, mul_smul]⟩
 
-end LieSubalgebra
+section Basis
 
-noncomputable section
-
-namespace Module.Basis
-
-open LieSubalgebra
-
-variable {R L ι : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {a : R}
-
-/-- Multiplication by a regular scalar `a` as a linear equivalence from `L` onto `a • L`. -/
-private def smulTopEquiv (ha : IsSMulRegular L a) : L ≃ₗ[R] smulTop R L a :=
-  LinearEquiv.ofBijective
-    { toFun x := ⟨a • x, smul_mem_smulTop a x⟩
-      map_add' x y := Subtype.ext (smul_add a x y)
-      map_smul' c x := Subtype.ext (smul_comm a c x) }
-    ⟨fun x y hxy => ha (congrArg Subtype.val hxy), fun ⟨_, hy⟩ => by
-      obtain ⟨x, rfl⟩ := mem_smulTop.1 hy
-      exact ⟨x, rfl⟩⟩
+variable {ι : Type*} {a : R}
 
 /-- **A basis of the rescaled Lie subalgebra.** If `b` is a basis of `L` and the scalar `a` is
-regular on `L`, then `a • b` is a basis of the Lie subalgebra `a • L`. -/
-def smulTop (b : Basis ι R L) (ha : IsSMulRegular L a) : Basis ι R (smulTop R L a) :=
-  b.map (smulTopEquiv ha)
+regular on `L`, then `a • b` is a basis of the Lie subalgebra `a • L`. This is the module basis
+`Module.Basis.smulTop` of `a • ⊤`, the underlying submodule of `a • L` (`toSubmodule_smulTop`). -/
+noncomputable def smulTopBasis (b : Module.Basis ι R L) (ha : IsSMulRegular L a) :
+    Module.Basis ι R (smulTop R L a) :=
+  b.smulTop ha
 
 @[simp]
-theorem coe_smulTop_apply (b : Basis ι R L) (ha : IsSMulRegular L a) (i : ι) :
-    (b.smulTop ha i : L) = a • b i :=
+theorem coe_smulTopBasis_apply (b : Module.Basis ι R L) (ha : IsSMulRegular L a) (i : ι) :
+    (smulTopBasis b ha i : L) = a • b i :=
   (rfl)
+
+/-- The coordinates of `a • x` in the basis `a • b` of `a • L` are the coordinates of `x` in
+`b`. -/
+@[simp]
+theorem repr_smulTopBasis (b : Module.Basis ι R L) (ha : IsSMulRegular L a) (x : L) :
+    (smulTopBasis b ha).repr ⟨a • x, smul_mem_smulTop a x⟩ = b.repr x :=
+  b.repr_smulTop ha x
 
 /-- The inclusion `(a * c) • L ≤ c • L` sends the basis `(a * c) • b` to `a` times the basis
 `c • b`. -/
-theorem inclusion_smulTop_mul_smulTop {c : R} (b : Basis ι R L) (hac : IsSMulRegular L (a * c))
-    (i : ι) : inclusion (smulTop_mul_le a c) (b.smulTop hac i) = a • b.smulTop hac.of_mul i :=
+theorem inclusion_smulTopBasis_mul_smulTopBasis {c : R} (b : Module.Basis ι R L)
+    (hac : IsSMulRegular L (a * c)) (i : ι) :
+    inclusion (smulTop_mul_le a c) (smulTopBasis b hac i) = a • smulTopBasis b hac.of_mul i :=
   Subtype.ext <| by simp [mul_smul]
 
-end Module.Basis
+end Basis
 
-end
+end LieSubalgebra

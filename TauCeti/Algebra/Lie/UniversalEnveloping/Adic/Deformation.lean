@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Banach
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Lift
 public import TauCeti.Algebra.Lie.Subalgebra.SMulTop
 
-import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Algebra.BigOperators.Finsupp.Pow
 import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.LinearAlgebra.FreeModule.LinearOrder
 
@@ -77,36 +77,6 @@ variable {R : Type*} [CommRing R] {L L' : Type*} [LieRing L] [LieAlgebra R L] [L
   [LieAlgebra R L'] {ι : Type*} [LinearOrder ι] (b : Basis ι R L) (b' : Basis ι R L')
   {f : L' →ₗ⁅R⁆ L} {a : ι → R}
 
-omit [LinearOrder ι] in
-/-- A PBW monomial in a rescaled family is the product of the scalars times the PBW monomial. -/
-private theorem pbwMonomial_smul (word : List ι) :
-    pbwMonomial R L (fun i => a i • b i) word = (word.map a).prod • pbwMonomial R L b word := by
-  induction word with
-  | nil => simp
-  | cons i word ih =>
-    rw [pbwMonomial_cons, pbwMonomial_cons, ih, map_smul, List.map_cons,
-      List.prod_cons, smul_mul_smul_comm]
-
-/-- **PBW monomials under a Lie map rescaling a basis.** If `f` sends the basis vector `b' i` to
-`a i • b i`, it sends the PBW monomial `b'^α` to `(∏ i, a i ^ α i) • b^α`. -/
-theorem map_pbwBasis_of_apply_eq_smul (h : ∀ i, f (b' i) = a i • b i) (α : ι →₀ ℕ) :
-    map R f (b'.pbwBasis α) = (α.prod fun i k => a i ^ k) • b.pbwBasis α := by
-  rw [pbwBasis_apply, map_pbwMonomial, pbwBasis_apply]
-  simp only [h]
-  rw [pbwMonomial_smul, ← Finsupp.prod_map_toMultiset, ← Multiset.prod_coe, ← Multiset.map_coe,
-    Multiset.sort_eq]
-
-/-- **PBW coordinates under a Lie map rescaling a basis.** If `f` sends `b' i` to `a i • b i`, the
-`α`-th PBW coordinate of `f u` is `∏ i, a i ^ α i` times the `α`-th PBW coordinate of `u`. -/
-theorem pbwBasis_repr_map_of_apply_eq_smul (h : ∀ i, f (b' i) = a i • b i)
-    (u : UniversalEnvelopingAlgebra R L') (α : ι →₀ ℕ) :
-    b.pbwBasis.repr (map R f u) α = (α.prod fun i k => a i ^ k) * b'.pbwBasis.repr u α := by
-  have key : (b.pbwBasis.coord α).comp (map R f).toLinearMap =
-      (α.prod fun i k => a i ^ k) • b'.pbwBasis.coord α := b'.pbwBasis.ext fun β => by
-    obtain rfl | hβ := eq_or_ne β α <;>
-      simp [map_pbwBasis_of_apply_eq_smul b b' h, *]
-  simpa using LinearMap.congr_fun key u
-
 variable (I : Ideal R) [IsAdicComplete I R]
 
 /-- **PBW coefficients in `Û(L)` under a Lie map rescaling a basis.** If `f` sends `b' i` to
@@ -147,16 +117,6 @@ end Module.Basis
 
 /-! ### Over the ring of integers of a nonarchimedean field -/
 
-/-- The scalar `∏ i, a i ^ α i` is nonzero in a field `K` containing `R` when every `a i` is
-nonzero. -/
-private theorem algebraMap_prod_pow_ne_zero {R K ι : Type*} [CommRing R] [Field K] [Algebra R K]
-    (hR : Function.Injective (algebraMap R K)) {a : ι → R} (ha : ∀ i, a i ≠ 0) (α : ι →₀ ℕ) :
-    algebraMap R K (α.prod fun i k => a i ^ k) ≠ 0 := by
-  rw [map_finsuppProd]
-  exact Finsupp.prod_ne_zero_iff.2 fun i _ => by
-    rw [map_pow]
-    exact pow_ne_zero _ ((map_ne_zero_iff _ hR).2 (ha i))
-
 namespace Module.Basis
 
 variable {R : Type*} [CommRing R] {L L' : Type*} [LieRing L] [LieAlgebra R L] [LieRing L']
@@ -184,12 +144,12 @@ theorem lTensor_envelopingAdicMap_injective_of_apply_eq_smul (h : ∀ i, f (b' i
   rw [map_zero]
   have hα := b.envelopingAdicBaseChangeCoeff_lTensor_envelopingAdicMap_of_apply_eq_smul b' _ K h y α
   rw [hy, map_zero, eq_comm, mul_eq_zero] at hα
-  exact hα.resolve_left (algebraMap_prod_pow_ne_zero hR.hom_inj ha α)
+  exact hα.resolve_left <| by
+    simpa only [map_finsuppProd, map_pow] using
+      Finsupp.prod_pow_ne_zero (fun i => (map_ne_zero_iff _ hR.hom_inj).2 (ha i)) α
 
 /-- **A Lie map contracting a basis direction is not onto after completion.** If `f` sends `b' i`
-to `a i • b i` and `‖a i‖ < 1` for some `i`, then `Û(L')_K → Û(L)_K` is not surjective. For
-`a i ≠ 0`, the convergent series `∑ k, a i ^ k • (b i) ^ k` of `Û(L)_K` is not in the image, since
-it would be the image of the divergent series `∑ k, (b' i) ^ k`; for `a i = 0`, `b i` is not. -/
+to `a i • b i` and `‖a i‖ < 1` for some `i`, then `Û(L')_K → Û(L)_K` is not surjective. -/
 theorem not_surjective_lTensor_envelopingAdicMap_of_apply_eq_smul
     (h : ∀ i, f (b' i) = a i • b i) {i : ι} (hai : ‖algebraMap R K (a i)‖ < 1) :
     ¬ Function.Surjective (Φ f) := by
@@ -209,7 +169,9 @@ theorem not_surjective_lTensor_envelopingAdicMap_of_apply_eq_smul
       TauCeti.AlgFiltration.toCompletionₐ_apply, envelopingAdicCoeff_toCompletion,
       Basis.repr_self, Finsupp.single_eq_same, map_one, one_mul] at this
     exact one_ne_zero this
-  · -- The series `∑ k, a i ^ k • (b i) ^ k` would be the image of `∑ k, (b' i) ^ k`.
+  · -- The element of `Û(L)_K` with PBW coefficient `a i ^ k` at `(b i) ^ k` (and `0` elsewhere)
+    -- is not in the image: a preimage would have PBW coefficient `1` at every `(b' i) ^ k`, but
+    -- the PBW coefficients of an element of `Û(L')_K` tend to zero.
     obtain ⟨y, hy⟩ := b.exists_envelopingAdicBaseChangeCoeff_eq_of_tendsto hR hϖ hϖ₁
       (((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hai).mono_left
         Nat.cofinite_eq_atTop.le).extend_cofinite (Finsupp.single i) (pure_le_nhds 0))
@@ -246,12 +208,15 @@ theorem denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul (h : ∀ i, f (b' 
       simp
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, hmap,
       map_pbwBasis_of_apply_eq_smul b b' h, map_smul, tmul_smul, algebraMap_smul]
+  have hprod : ∀ α : ι →₀ ℕ, algebraMap R K (α.prod fun i k => a i ^ k) ≠ 0 := fun α => by
+    simpa only [map_finsuppProd, map_pow] using
+      Finsupp.prod_pow_ne_zero (fun i => (map_ne_zero_iff _ hR.hom_inj).2 (ha i)) α
   have hspan : Submodule.span K (Set.range e) ≤ LinearMap.range (Φ f).toLinearMap :=
     Submodule.span_le.2 <| Set.range_subset_iff.2 fun α =>
       ⟨(algebraMap R K (α.prod fun i k => a i ^ k))⁻¹ • (1 : K) ⊗ₜ[R]
         (Ideal.span {ϖ}).envelopingAdicToCompletionₐ L' (b'.pbwBasis α), by
         rw [AlgHom.toLinearMap_apply, map_smul, he, smul_smul,
-          inv_mul_cancel₀ (algebraMap_prod_pow_ne_zero hR.hom_inj ha α), one_smul]⟩
+          inv_mul_cancel₀ (hprod α), one_smul]⟩
   refine (b.isOrthonormalBasis_envelopingAdicBaseChange L hR hϖ hϖ₁).dense_span.mono
     fun y hy => ?_
   obtain ⟨z, rfl⟩ := hspan hy
@@ -324,15 +289,16 @@ theorem lTensor_envelopingAdicMap_incl_smulTop_injective (ha : a ≠ 0) :
     Function.Injective (Φ (smulTop R L a).incl) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   exact b.lTensor_envelopingAdicMap_injective_of_apply_eq_smul
-    (b.smulTop (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (b.coe_smulTop_apply _) fun _ => ha
+    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
+    fun _ => ha
 
 /-- **`Û((a * c) • L)_K` embeds in `Û(c • L)_K`** for all nonzero scalars `a` and `c`. -/
 theorem lTensor_envelopingAdicMap_inclusion_smulTop_mul_injective (ha : a ≠ 0) (hc : c ≠ 0) :
     Function.Injective (Φ (inclusion (smulTop_mul_le (L := L) a c))) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   have hac := (isSMulRegular_of_ne_zero (L := L) hR ha).mul (isSMulRegular_of_ne_zero hR hc)
-  exact (b.smulTop hac.of_mul).lTensor_envelopingAdicMap_injective_of_apply_eq_smul
-    (b.smulTop hac) hR hϖ hϖ₁ (b.inclusion_smulTop_mul_smulTop hac) fun _ => ha
+  exact (smulTopBasis b hac.of_mul).lTensor_envelopingAdicMap_injective_of_apply_eq_smul
+    (smulTopBasis b hac) hR hϖ hϖ₁ (inclusion_smulTopBasis_mul_smulTopBasis b hac) fun _ => ha
 
 /-- **`Û(a • L)_K` is a proper subalgebra of `Û(L)_K`** for a nonzero scalar `a` with `‖a‖ < 1`
 and a nonzero Lie algebra `L`: the induced map `Û(a • L)_K → Û(L)_K` is not surjective. -/
@@ -341,8 +307,8 @@ theorem not_surjective_lTensor_envelopingAdicMap_incl_smulTop [Nontrivial L] (ha
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   obtain ⟨i⟩ := b.index_nonempty
   exact b.not_surjective_lTensor_envelopingAdicMap_of_apply_eq_smul
-    (b.smulTop (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (a := fun _ => a) (b.coe_smulTop_apply _)
-    (i := i) ha₁
+    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (a := fun _ => a)
+    (coe_smulTopBasis_apply b _) (i := i) ha₁
 
 end Integral
 
@@ -357,7 +323,8 @@ theorem denseRange_lTensor_envelopingAdicMap_incl_smulTop (ha : a ≠ 0) :
     DenseRange (Φ (smulTop R L a).incl) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   exact b.denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
-    (b.smulTop (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (b.coe_smulTop_apply _) fun _ => ha
+    (smulTopBasis b (isSMulRegular_of_ne_zero hR ha)) hR hϖ hϖ₁ (coe_smulTopBasis_apply b _)
+    fun _ => ha
 
 /-- **`Û((a * c) • L)_K` is dense in `Û(c • L)_K`** for all nonzero scalars `a` and `c`, for the
 norm on `Û(c • L)_K` whose unit ball is `Û(c • L)`. -/
@@ -367,7 +334,7 @@ theorem denseRange_lTensor_envelopingAdicMap_inclusion_smulTop_mul [Module.Free 
     DenseRange (Φ (inclusion (smulTop_mul_le (L := L) a c))) := by
   obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
   have hac := (isSMulRegular_of_ne_zero (L := L) hR ha).mul (isSMulRegular_of_ne_zero hR hc)
-  exact (b.smulTop hac.of_mul).denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
-    (b.smulTop hac) hR hϖ hϖ₁ (b.inclusion_smulTop_mul_smulTop hac) fun _ => ha
+  exact (smulTopBasis b hac.of_mul).denseRange_lTensor_envelopingAdicMap_of_apply_eq_smul
+    (smulTopBasis b hac) hR hϖ hϖ₁ (inclusion_smulTopBasis_mul_smulTopBasis b hac) fun _ => ha
 
 end LieSubalgebra
