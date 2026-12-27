@@ -30,12 +30,17 @@ neighbourhood `N` does not depend on the parameter. In a transversality argument
 solutions in a neighbourhood of `Z` are nondegenerate only for generic parameters, this makes the
 number of solutions near `Z` finite for each generic parameter.
 
+For a single equation, a regular level set of a Fredholm map is locally a manifold, and its small
+closed pieces about a point are compact.
+
 ## Main results
 
 * `IsCompact.exists_mem_nhdsSet_forall_isCompact_setOf_mem`: near `Z` the solutions at each
   parameter form a compact set.
 * `IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq`: near `Z` there are finitely many
   solutions at each parameter at which they are nondegenerate.
+* `TauCeti.eventually_isCompact_and_exists_isOpenEmbedding_levelSet`: near a regular point, small
+  closed pieces of the level set are compact and small open pieces are open subsets of `𝕜ⁿ`.
 
 ## References
 
@@ -46,7 +51,7 @@ number of solutions near `Z` finite for each generic parameter.
 
 public section
 
-open Set Topology Function
+open Metric Set Topology Function
 
 namespace TauCeti
 
@@ -98,5 +103,47 @@ theorem _root_.IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq (hZ : IsCompa
   simp only [mem_singleton_iff, h] at hK ⊢
   exact finite_levelSet_inter_of_injective_of_isClosed_range hK (fun x hx ↦ (hA x hx.2 hx.1).1)
     (fun x hx ↦ (hA x hx.2 hx.1).2.1) fun x hx ↦ (hA x hx.2 hx.1).2.2
+
+/-- **Small pieces of a regular level set.** Let `f` be strictly differentiable at `a`, with a
+surjective Fredholm derivative whose kernel has dimension `n`. Then, for all small `r > 0`, the
+part of the level set of `f` through `a` in the closed ball of radius `r` about `a` is compact, and
+its part in the open ball is homeomorphic to an open subset of `𝕜ⁿ`. -/
+theorem eventually_isCompact_and_exists_isOpenEmbedding_levelSet {f : E → F} {f' : E →L[𝕜] F}
+    {a : E} (hf : HasStrictFDerivAt f f' a) (hf' : Surjective f') (hFred : f'.IsFredholm) {n : ℕ}
+    (hn : Module.finrank 𝕜 f'.ker = n) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), IsCompact (closedBall a r ∩ {x | f x = f a}) ∧
+      ∃ e : ↥(ball a r ∩ {x | f x = f a}) → (Fin n → 𝕜), IsOpenEmbedding e := by
+  let φ := levelSetChartModel hf (LinearMap.range_eq_top.2 hf') hFred.closedComplemented_ker
+    hFred.finite_ker hn rfl
+  have ha : (⟨a, rfl⟩ : {x | f x = f a}) ∈ φ.source := mem_levelSetChartModel_source ..
+  -- A compact neighbourhood of `a` in the level set, inside the domain of the chart.
+  obtain ⟨N, hN, haN, hNφ⟩ := exists_compact_subset φ.open_target (φ.map_source ha)
+  have hC : IsCompact (φ.symm '' N) := hN.image_of_continuousOn (φ.continuousOn_symm.mono hNφ)
+  have haC : φ.symm '' N ∈ 𝓝 (⟨a, rfl⟩ : {x | f x = f a}) := by
+    have := φ.symm.image_mem_nhds (φ.map_source ha) (mem_interior_iff_mem_nhds.1 haN)
+    rwa [φ.left_inv ha] at this
+  obtain ⟨ε, hε, hεC⟩ := Metric.mem_nhds_iff.1 haC
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  constructor
+  · convert (hC.image continuous_subtypeVal).inter_left (isClosed_closedBall (x := a) (ε := r))
+      using 1
+    ext x
+    refine and_congr_right fun hx ↦ ⟨fun hxa ↦ ⟨⟨x, hxa⟩, hεC ?_, rfl⟩, ?_⟩
+    · exact mem_ball.2 ((mem_closedBall.1 hx).trans_lt hr.2)
+    · rintro ⟨y, -, rfl⟩
+      exact y.property
+  · -- The open piece is an open subset of the domain of the chart.
+    let i : ↥(ball a r ∩ {x | f x = f a}) → {x | f x = f a} := inclusion inter_subset_right
+    have hsrc (x) : i x ∈ φ.source := by
+      obtain ⟨y, hy, hyx⟩ := hεC (mem_ball.2 ((mem_ball.1 x.property.1).trans hr.2) :
+        i x ∈ ball (⟨a, rfl⟩ : {x | f x = f a}) ε)
+      exact hyx ▸ φ.map_target (hNφ hy)
+    have hi : IsOpenEmbedding i := by
+      refine .inclusion _ ?_
+      convert (isOpen_ball (x := a) (ε := r)).preimage
+        (continuous_subtypeVal (p := fun x ↦ f x = f a)) using 1
+      exact ext fun x ↦ and_iff_left x.property
+    exact ⟨_, φ.isOpenEmbedding_restrict.comp (.of_comp (fun x ↦ (⟨i x, hsrc x⟩ : φ.source))
+      φ.open_source.isOpenEmbedding_subtypeVal hi)⟩
 
 end TauCeti

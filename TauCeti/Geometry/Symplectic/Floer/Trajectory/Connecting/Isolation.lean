@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Analysis.Calculus.ContDiff.Translation
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Analysis.Sobolev.Strip.Translation
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
@@ -42,6 +44,10 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   `exists_pos_forall_norm_floerSobolevOperator_le_mul`). When the supremum is small, this
   contradicts the linear estimate unless `v = u`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_eq_of_integral_inner_eq_zero`).
+
+The quadratic estimate also shows, for `2 < q < ∞` and without a condition on the dimension of the
+kernel, that trajectories uniformly close to `u` are close to `u` in `W^{1,q}`
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_exists_ae_eq_jet_and_norm_le`).
 
 ## References
 
@@ -184,6 +190,62 @@ theorem exists_pos_forall_norm_floerSobolevOperator_le_mul {p : ℝ≥0∞} [Fac
   calc _ ≤ A * ε * (‖jet ξ z‖ + ‖jet ξ z‖) := by gcongr
     _ = A * 2 * ε * ‖jet ξ z‖ := by ring
     _ = A * 2 * ε * ‖(x : Lp (V × V × V) p stripMeasure) z‖ := by rw [h₂]
+
+/-- **Uniformly close trajectories are close in `W^{1,q}`.** Let `u` be a connecting trajectory in
+the compact set `K` between nondegenerate one-periodic orbits, and suppose that, for some
+`2 < q < ∞`, the linearized operator `D_u : W^{1,q} → L^q` has closed range and a finite-dimensional
+kernel. If `v` is a connecting trajectory with the same ends and `‖v - u‖ ≤ ε` is small, then
+`v - u` represents an element of `W^{1,q}` of norm at most `C ε`, where `C` depends only on `u`. -/
+theorem exists_pos_forall_exists_ae_eq_jet_and_norm_le {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 < q)
+    (hqt : q ≠ ∞) (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₁ 0))
+    (hcl : IsClosed ((ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+      u).range : Set (Lp V q stripMeasure)))
+    [FiniteDimensional ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+      u).ker] :
+    ∃ δ > 0, ∃ C, 0 ≤ C ∧ ∀ v, ω.IsConnectingTrajectory H J K x₀ x₁ v → ∀ ε ≤ δ,
+      (∀ z, ‖v z - u z‖ ≤ ε) → ∃ x : W1p V q,
+        ((x : Lp (V × V × V) q stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) ∧
+          ‖x‖ ≤ C * ε := by
+  -- The operator and the supremum control the `W^{1,q}` norm, as the range of `D_u` is closed.
+  obtain ⟨c, hc0, hc⟩ :=
+    exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range hq hqt hcl
+  obtain ⟨δ, hδ, A, hA, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul (p := q)
+    hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
+  refine ⟨min δ (1 / (2 * (c * A + 1))), lt_min hδ (by positivity), 2 * c, by positivity,
+    fun v hv ε hε hvu ↦ ?_⟩
+  have hξ : ContDiff ℝ 2 (v - u) := (hv.contDiff_nat 2).sub (h.contDiff_nat 2)
+  have hξper (s t : ℝ) : (v - u) (s, t + 1) = (v - u) (s, t) :=
+    congrArg₂ (· - ·) (hv.periodic s t) (h.periodic s t)
+  obtain ⟨κ, hκ, B, hB⟩ := h.exists_pos_norm_jet_sub_le_exp hv hH hHper hJ hJper hK hJt hL
+    hx₀ hnd₀ hx₁ hnd₁
+  obtain ⟨hj, hmem, -⟩ := exists_mem_W1p_norm_le hqt hξ hξper
+    ((memLp_exp_neg_mul_abs hκ q (zero_lt_two.trans hq).ne').const_mul B) hB
+  set x : W1p V q := ⟨_, hmem⟩
+  refine ⟨x, hj.coeFn_toLp, ?_⟩
+  have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hvu 0)
+  have hD := hquad v hv ε (hε.trans (min_le_left _ _)) hvu x hj.coeFn_toLp
+  have hcv : ‖continuousValue q x‖ ≤ ε := by
+    refine (BoundedContinuousFunction.norm_le hε0).2 fun z ↦ ?_
+    rw [coe_continuousValue_eq_of_ae_eq_jet hq hqt hξ.continuous hξper x hj.coeFn_toLp]
+    exact hvu z
+  -- For small `ε` the quadratic term is absorbed.
+  have hsmall : c * A * ε ≤ 1 / 2 := by
+    calc c * A * ε ≤ (c * A + 1) * (1 / (2 * (c * A + 1))) :=
+          mul_le_mul (by linarith) (hε.trans (min_le_right _ _)) hε0 (by positivity)
+      _ = 1 / 2 := by field_simp
+  have h₁ := (hc x).trans (mul_le_mul_of_nonneg_left (add_le_add hD hcv) hc0)
+  have h₂ := mul_le_mul_of_nonneg_right hsmall (norm_nonneg x)
+  linarith
 
 /-- **Uniqueness of rigid trajectories on the slice.** Let `u` be a nonstationary connecting
 trajectory in the compact set `K` between nondegenerate one-periodic orbits, for a Hamiltonian whose
