@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Convex.Polyhedron.Extreme
 
 /-!
 # Points of a zonotope with few fractional coefficients
@@ -42,30 +43,11 @@ except on at most `d` pieces.
 
 public section
 
-open Set Finset Module Filter Topology
+open Set Finset Module
 
 namespace TauCeti
 
 variable {κ E : Type*} [Fintype κ] [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
-
-omit [Fintype κ] in
-/-- A point of the cube `[0, 1]^κ` can be moved both ways along a direction `l` that vanishes on
-the coordinates where the point is `0` or `1`. -/
-private theorem exists_pos_add_mul_mem_Icc [Finite κ] {w l : κ → ℝ} (hw : ∀ i, w i ∈ Icc (0 : ℝ) 1)
-    (hl : ∀ i, w i ∉ Ioo (0 : ℝ) 1 → l i = 0) :
-    ∃ t > 0, ∀ i, w i + t * l i ∈ Icc (0 : ℝ) 1 ∧ w i + -t * l i ∈ Icc (0 : ℝ) 1 := by
-  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, w i + t * l i ∈ Icc (0 : ℝ) 1 := by
-    refine eventually_all.2 fun i ↦ ?_
-    by_cases hi : w i ∈ Ioo (0 : ℝ) 1
-    · have h₁ : Tendsto (fun t : ℝ ↦ w i + t * l i) (𝓝 0) (𝓝 (w i)) := by
-        simpa using ((by fun_prop) : Continuous fun t : ℝ ↦ w i + t * l i).tendsto 0
-      exact (h₁.eventually (isOpen_Ioo.mem_nhds hi)).mono fun t ht ↦ Set.Ioo_subset_Icc_self ht
-    · exact Eventually.of_forall fun t ↦ by simp [hl i hi, hw i]
-  have hev' : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, w i + -t * l i ∈ Icc (0 : ℝ) 1 :=
-    (neg_zero (G := ℝ) ▸ (continuous_neg.tendsto (0 : ℝ))).eventually hev
-  obtain ⟨t, ⟨ht, ht'⟩, htpos⟩ := (((hev.and hev').filter_mono nhdsWithin_le_nhds).and
-    self_mem_nhdsWithin).exists (f := 𝓝[>] (0 : ℝ))
-  exact ⟨t, htpos, fun i ↦ ⟨ht i, ht' i⟩⟩
 
 /-- Every point `∑ i, v i • m i` of the zonotope spanned by a finite family `m` in a real vector
 space of finite dimension `d`, with coefficients `v i ∈ [0, 1]`, can be written as
@@ -104,16 +86,23 @@ theorem exists_sum_smul_eq_card_fractional_le (m : κ → E) (v : κ → ℝ)
       Finsupp.sum_fintype] using hl0
   have hlJ' (i : κ) (hi : w i ∉ Ioo (0 : ℝ) 1) : l i = 0 :=
     Finsupp.notMem_support_iff.1 fun h ↦ hi (by simpa [J] using hlJ h)
-  obtain ⟨t, htpos, ht⟩ := exists_pos_add_mul_mem_Icc hw01 hlJ'
-  have hmem (r : ℝ) (hr : ∀ i, w i + r * l i ∈ Icc (0 : ℝ) 1) : w + r • ⇑l ∈ K :=
-    (hmemK _).2 ⟨fun i ↦ by simpa using hr i, by rw [map_add, map_smul, hLl, smul_zero, add_zero,
-      hwL]⟩
+  -- The cube is a polyhedron, and `l` does not change the constraints active at `w`.
+  let f : κ ⊕ κ → Module.Dual ℝ (κ → ℝ) := Sum.elim (LinearMap.proj ·) (-LinearMap.proj ·)
+  let c : κ ⊕ κ → ℝ := Sum.elim 0 (-1)
+  have hcube (w : κ → ℝ) : w ∈ polyhedron f c ↔ ∀ i, w i ∈ Icc (0 : ℝ) 1 := by
+    simp [f, c, forall_and]
+  have hact (j) (hj : j ∈ activeSet f c w) : f j l = 0 := by
+    rcases j with i | i
+    · simpa [f] using hlJ' i (by simp [show w i = 0 by simpa [f, c] using hj])
+    · simpa [f] using hlJ' i (by simp [show w i = 1 by simpa [f, c] using hj])
+  obtain ⟨t, htpos, ht⟩ := exists_pos_forall_add_smul_mem_polyhedron ((hcube w).2 hw01) ⇑l
+  have hmem (r : ℝ) (hr : |r| ≤ t) : w + r • ⇑l ∈ K :=
+    (hmemK _).2 ⟨(hcube _).1 (ht r hr fun j hj ↦ by simp [hact j hj]), by
+      rw [map_add, map_smul, hLl, smul_zero, add_zero, hwL]⟩
   have hseg : w ∈ openSegment ℝ (w + t • ⇑l) (w + -t • ⇑l) :=
-    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by
-      rw [smul_add, smul_add, add_add_add_comm, ← add_smul, neg_smul, smul_neg, add_neg_cancel,
-        add_zero]
-      norm_num⟩
-  have h := (hwext _ (hmem t fun i ↦ (ht i).1) _ (hmem (-t) fun i ↦ (ht i).2) hseg).1
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+  have h := (hwext _ (hmem t (abs_of_pos htpos).le) _
+    (hmem (-t) (by rw [abs_neg, abs_of_pos htpos])) hseg).1
   rw [add_eq_left, smul_eq_zero] at h
   exact hl (FunLike.coe_zero_iff.1 ((h.resolve_left htpos.ne')))
 

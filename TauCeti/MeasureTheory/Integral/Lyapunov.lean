@@ -125,28 +125,60 @@ private theorem exists_fin_reindex {κ : Type*} {d : ℕ} {A : κ → Set Ω}
       ← Finset.sum_coe_sort F]
     exact e.sum_comp fun q : F ↦ w q • ∫ ω in A q, f ω ∂P
 
-/-- One rounding step: a weighted sum of set integrals over disjoint sets is the integral over a
-subset of their union plus a weighted sum over at most `finrank ℝ E` further disjoint subsets of
-measure at most `η`. -/
-private theorem exists_round [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f P)
-    {ι : Type*} [Fintype ι] {C : ι → Set Ω} (hC : ∀ i, MeasurableSet (C i))
-    (hCd : Pairwise (Disjoint on C)) {v : ι → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1)
-    {η : ℝ≥0∞} (hη : η ≠ 0) :
-    ∃ (B : Set Ω) (D : Fin (finrank ℝ E) → Set Ω) (w : Fin (finrank ℝ E) → ℝ),
-      MeasurableSet B ∧ B ⊆ ⋃ i, C i ∧ (∀ k, MeasurableSet (D k)) ∧
-      Pairwise (Disjoint on D) ∧ (∀ k, Disjoint B (D k)) ∧ (∀ k, D k ⊆ ⋃ i, C i) ∧
-      (∀ k, P (D k) ≤ η) ∧ (∀ k, w k ∈ Icc (0 : ℝ) 1) ∧
-      ∑ i, v i • ∫ ω in C i, f ω ∂P = ∫ ω in B, f ω ∂P + ∑ k, w k • ∫ ω in D k, f ω ∂P := by
+omit [FiniteDimensional ℝ E] in
+/-- A sum with weights in `[0, 1]` is the sum of the terms of weight `1` plus the weighted sum of
+the terms of fractional weight. -/
+private theorem sum_smul_eq_sum_add_sum_fractional {κ : Type*} [Fintype κ] {w : κ → ℝ}
+    (hw : ∀ p, w p ∈ Icc (0 : ℝ) 1) (m : κ → E) :
+    ∑ p, w p • m p = ∑ p with w p = 1, m p + ∑ p with w p ∈ Ioo (0 : ℝ) 1, w p • m p := by
+  rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rcases (hw p).1.eq_or_lt with h0 | h0
+  · simp [← h0]
+  rcases (hw p).2.eq_or_lt with h1 | h1
+  · simp [h1]
+  · simp [h0, h1, h1.ne]
+
+/-- Finitely many disjoint measurable sets with weights in `[0, 1]`: the state that the rounding
+steps below pass on. -/
+private structure WeightedPieces (Ω κ : Type*) [MeasurableSpace Ω] where
+  /-- The sets. -/
+  sets : κ → Set Ω
+  /-- The weights. -/
+  weight : κ → ℝ
+  measurableSet_sets : ∀ k, MeasurableSet (sets k)
+  pairwise_disjoint_sets : Pairwise (Disjoint on sets)
+  weight_mem_Icc : ∀ k, weight k ∈ Icc (0 : ℝ) 1
+
+/-- The result of rounding the weighted pieces `C`: a set `B` of full weight and pieces `D` of
+measure at most `η`, disjoint from `B`, with the same weighted sum of integrals of `f`. -/
+private structure IsRounding (P : Measure Ω) (f : Ω → E) {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (C : WeightedPieces Ω ι) (η : ℝ≥0∞) (B : Set Ω) (D : WeightedPieces Ω κ) : Prop where
+  measurableSet : MeasurableSet B
+  subset_iUnion : B ⊆ ⋃ i, C.sets i
+  sets_subset_iUnion : ∀ k, D.sets k ⊆ ⋃ i, C.sets i
+  disjoint_sets : ∀ k, Disjoint B (D.sets k)
+  measure_sets_le : ∀ k, P (D.sets k) ≤ η
+  sum_eq : ∑ i, C.weight i • ∫ ω in C.sets i, f ω ∂P =
+    ∫ ω in B, f ω ∂P + ∑ k, D.weight k • ∫ ω in D.sets k, f ω ∂P
+
+/-- One rounding step: weighted pieces can be rounded to a subset of their union and at most
+`finrank ℝ E` further weighted pieces of measure at most `η`. -/
+private theorem exists_isRounding [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f P)
+    {ι : Type*} [Fintype ι] (C : WeightedPieces Ω ι) {η : ℝ≥0∞} (hη : η ≠ 0) :
+    ∃ (B : Set Ω) (D : WeightedPieces Ω (Fin (finrank ℝ E))), IsRounding P f C η B D := by
   classical
   -- Cut the sets into small pieces and round the weights on the pieces.
   obtain ⟨N, A, hAm, hAd, hAU, hAμ⟩ :=
-    NoAtoms.exists_partition_measure_le hC hCd (measure_ne_top P _) hη
-  have hAC (p : ι × Fin N) : A p ⊆ ⋃ i, C i :=
-    (hAU p.1 ▸ subset_iUnion (fun j ↦ A (p.1, j)) p.2).trans (subset_iUnion C p.1)
+    NoAtoms.exists_partition_measure_le C.measurableSet_sets C.pairwise_disjoint_sets
+      (measure_ne_top P _) hη
+  have hAC (p : ι × Fin N) : A p ⊆ ⋃ i, C.sets i :=
+    (hAU p.1 ▸ subset_iUnion (fun j ↦ A (p.1, j)) p.2).trans (subset_iUnion C.sets p.1)
   let m : ι × Fin N → E := fun p ↦ ∫ ω in A p, f ω ∂P
   obtain ⟨w, hw01, hwsum, hwcard⟩ :=
-    TauCeti.exists_sum_smul_eq_card_fractional_le m (fun p ↦ v p.1) (fun p ↦ hv p.1)
-  have hlhs : ∑ i, v i • ∫ ω in C i, f ω ∂P = ∑ p, v p.1 • m p := by
+    TauCeti.exists_sum_smul_eq_card_fractional_le m (fun p ↦ C.weight p.1)
+      fun p ↦ C.weight_mem_Icc p.1
+  have hlhs : ∑ i, C.weight i • ∫ ω in C.sets i, f ω ∂P = ∑ p, C.weight p.1 • m p := by
     rw [Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← hAU i, integral_iUnion_fintype (s := fun j ↦ A (i, j)) (fun j ↦ hAm _)
@@ -155,14 +187,8 @@ private theorem exists_round [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f 
   -- weight are listed as `D`.
   set T : Finset (ι × Fin N) := {p | w p = 1}
   set F : Finset (ι × Fin N) := {p | w p ∈ Ioo (0 : ℝ) 1}
-  have hsplit : ∑ p, w p • m p = ∑ p ∈ T, m p + ∑ p ∈ F, w p • m p := by
-    rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rcases (hw01 p).1.eq_or_lt with h0 | h0
-    · simp [← h0]
-    rcases (hw01 p).2.eq_or_lt with h1 | h1
-    · simp [h1]
-    · simp [h0, h1, h1.ne]
+  have hsplit : ∑ p, w p • m p = ∑ p ∈ T, m p + ∑ p ∈ F, w p • m p :=
+    sum_smul_eq_sum_add_sum_fractional hw01 m
   let B := ⋃ p ∈ T, A p
   have hB : ∫ ω in B, f ω ∂P = ∑ p ∈ T, m p :=
     integral_biUnion_finset T (fun p _ ↦ hAm p) (fun p _ q _ hpq ↦ hAd hpq)
@@ -172,84 +198,37 @@ private theorem exists_round [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f 
     refine Set.disjoint_iUnion₂_left.2 fun q hq ↦ hAd fun hqp ↦ ?_
     have h₁ : w q = 1 := (Finset.mem_filter.1 hq).2
     exact (Finset.mem_filter.1 hp).2.2.ne (hqp ▸ h₁)
-  refine ⟨B, D, w', Finset.measurableSet_biUnion _ fun p _ ↦ hAm p,
-    iUnion₂_subset fun p _ ↦ hAC p, fun k ↦ ?_, hDd, fun k ↦ ?_, fun k ↦ ?_, fun k ↦ ?_,
-    fun k ↦ ?_, by rw [hlhs, ← hwsum, hsplit, hB, hDsum]⟩ <;>
-  rcases hDk k with ⟨p, hp, hD, hw⟩ | ⟨hD, hw⟩ <;> simp only [hD, hw]
-  exacts [hAm p, .empty, hBF p hp, disjoint_empty _, hAC p, empty_subset _, hAμ p,
-    by simp, Ioo_subset_Icc_self (Finset.mem_filter.1 hp).2, ⟨le_rfl, zero_le_one⟩]
+  -- A property of the pieces in `F` and of the empty set with weight `0` holds for all of `D`.
+  have hDF {Q : Set Ω → ℝ → Prop} (hQ : ∀ p ∈ F, Q (A p) (w p)) (hQ₀ : Q ∅ 0) (k) :
+      Q (D k) (w' k) := by
+    rcases hDk k with ⟨p, hp, hD, hw⟩ | ⟨hD, hw⟩
+    · exact hD ▸ hw ▸ hQ p hp
+    · exact hD ▸ hw ▸ hQ₀
+  exact ⟨B,
+    { sets := D
+      weight := w'
+      measurableSet_sets := hDF (Q := fun s _ ↦ MeasurableSet s) (fun p _ ↦ hAm p) .empty
+      pairwise_disjoint_sets := hDd
+      weight_mem_Icc := hDF (Q := fun _ r ↦ r ∈ Icc (0 : ℝ) 1) (fun p _ ↦ hw01 p) (by simp) },
+    { measurableSet := Finset.measurableSet_biUnion _ fun p _ ↦ hAm p
+      subset_iUnion := iUnion₂_subset fun p _ ↦ hAC p
+      sets_subset_iUnion := hDF (Q := fun s _ ↦ s ⊆ _) (fun p _ ↦ hAC p) (empty_subset _)
+      disjoint_sets := hDF (Q := fun s _ ↦ Disjoint B s) hBF (disjoint_empty _)
+      measure_sets_le := hDF (Q := fun s _ ↦ P s ≤ η) (fun p _ ↦ hAμ p) (by simp)
+      sum_eq := by rw [hlhs, ← hwsum, hsplit, hB, hDsum] }⟩
 
-/-- Iterated rounding: a weighted sum of set integrals over disjoint sets is, for every `n`, the
-sum of the integrals over `n + 1` disjoint sets `Bs m` plus a weighted sum over at most
-`finrank ℝ E` disjoint sets of measure at most `2⁻¹ ^ n`, whose unions decrease with `n`. -/
-private theorem exists_round_seq [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f P)
-    {ι : Type*} [Fintype ι] {C : ι → Set Ω} (hC : ∀ i, MeasurableSet (C i))
-    (hCd : Pairwise (Disjoint on C)) {v : ι → ℝ} (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) :
-    ∃ (Bs : ℕ → Set Ω) (D : ℕ → Fin (finrank ℝ E) → Set Ω) (w : ℕ → Fin (finrank ℝ E) → ℝ),
-      (∀ n, MeasurableSet (Bs n)) ∧ (∀ n k, MeasurableSet (D n k)) ∧
-      (∀ n k, w n k ∈ Icc (0 : ℝ) 1) ∧ (∀ n k, P (D n k) ≤ 2⁻¹ ^ n) ∧
-      Antitone (fun n ↦ ⋃ k, D n k) ∧ (∀ n, Disjoint (Bs n) (⋃ k, D n k)) ∧
-      (∀ n, Bs (n + 1) ⊆ ⋃ k, D n k) ∧ Bs 0 ⊆ ⋃ i, C i ∧ (⋃ k, D 0 k) ⊆ ⋃ i, C i ∧
-      ∀ n, ∑ i, v i • ∫ ω in C i, f ω ∂P =
-        ∑ m ∈ Finset.range (n + 1), ∫ ω in Bs m, f ω ∂P + ∑ k, w n k • ∫ ω in D n k, f ω ∂P := by
-  set d := finrank ℝ E
-  -- Step `n + 1` rounds the fractional pieces left by step `n`, into pieces of measure at most
-  -- `2⁻¹ ^ (n + 1)`. The validity hypotheses on `D` and `w` are placed after the existential, with
-  -- an arbitrary witness when they fail, so that `choose` turns the step into functions `B'`,
-  -- `D'`, `w'` of all `D` and `w`, which can then be iterated by recursion on `n`.
-  have H (n : ℕ) (D : Fin d → Set Ω) (w : Fin d → ℝ) :
-      ∃ (B : Set Ω) (D' : Fin d → Set Ω) (w' : Fin d → ℝ),
-      (∀ k, MeasurableSet (D k)) → Pairwise (Disjoint on D) → (∀ k, w k ∈ Icc (0 : ℝ) 1) →
-      MeasurableSet B ∧ B ⊆ ⋃ k, D k ∧ (∀ k, MeasurableSet (D' k)) ∧
-      Pairwise (Disjoint on D') ∧ (∀ k, Disjoint B (D' k)) ∧ (∀ k, D' k ⊆ ⋃ k, D k) ∧
-      (∀ k, P (D' k) ≤ 2⁻¹ ^ (n + 1)) ∧ (∀ k, w' k ∈ Icc (0 : ℝ) 1) ∧
-      ∑ k, w k • ∫ ω in D k, f ω ∂P = ∫ ω in B, f ω ∂P + ∑ k, w' k • ∫ ω in D' k, f ω ∂P := by
-    by_cases h : (∀ k, MeasurableSet (D k)) ∧ Pairwise (Disjoint on D) ∧
-        ∀ k, w k ∈ Icc (0 : ℝ) 1
-    · obtain ⟨B, D', w', hB⟩ := exists_round hf h.1 h.2.1 h.2.2 (η := 2⁻¹ ^ (n + 1)) (by simp)
-      exact ⟨B, D', w', fun _ _ _ ↦ hB⟩
-    · exact ⟨∅, D, w, fun h₁ h₂ h₃ ↦ (h ⟨h₁, h₂, h₃⟩).elim⟩
-  choose B' D' w' hstep using H
-  obtain ⟨B₀, D₀, w₀, hB₀, hB₀C, hD₀, hD₀d, hB₀D₀, hD₀C, hD₀μ, hw₀, hsum₀⟩ :=
-    exists_round hf hC hCd hv (η := 1) one_ne_zero
-  -- `s n` lists the fractional pieces and their weights after step `n`.
-  let s : ℕ → (Fin d → Set Ω) × (Fin d → ℝ) := fun n ↦
-    Nat.rec (D₀, w₀) (fun n p ↦ (D' n p.1 p.2, w' n p.1 p.2)) n
-  have hsucc (n) : s (n + 1) = (D' n (s n).1 (s n).2, w' n (s n).1 (s n).2) := rfl
-  have hvalid (n) : (∀ k, MeasurableSet ((s n).1 k)) ∧ Pairwise (Disjoint on (s n).1) ∧
-      ∀ k, (s n).2 k ∈ Icc (0 : ℝ) 1 := by
-    induction n with
-    | zero => exact ⟨hD₀, hD₀d, hw₀⟩
-    | succ n ih =>
-      obtain ⟨-, -, h1, h2, -, -, -, h3, -⟩ := hstep n _ _ ih.1 ih.2.1 ih.2.2
-      rw [hsucc]
-      exact ⟨h1, h2, h3⟩
-  have hst (n) := hstep n _ _ (hvalid n).1 (hvalid n).2.1 (hvalid n).2.2
-  -- `Bs n` is the set of full weight produced by step `n`.
-  let Bs : ℕ → Set Ω := fun n ↦ Nat.casesOn n B₀ fun n ↦ B' n (s n).1 (s n).2
-  refine ⟨Bs, fun n ↦ (s n).1, fun n ↦ (s n).2, fun n ↦ ?_, fun n ↦ (hvalid n).1,
-    fun n ↦ (hvalid n).2.2, fun n k ↦ ?_, antitone_nat_of_succ_le fun n ↦ ?_, fun n ↦ ?_,
-    fun n ↦ (hst n).2.1, hB₀C, iUnion_subset hD₀C, fun n ↦ ?_⟩
-  · cases n
-    exacts [hB₀, (hst _).1]
-  · cases n with
-    | zero => exact pow_zero (2⁻¹ : ℝ≥0∞) ▸ hD₀μ k
-    | succ n =>
-      obtain ⟨-, -, -, -, -, -, hDμ, -, -⟩ := hst n
-      exact hDμ k
-  · obtain ⟨-, -, -, -, -, hDD, -, -, -⟩ := hst n
-    exact iUnion_subset hDD
-  · cases n with
-    | zero => exact disjoint_iUnion_right.2 hB₀D₀
-    | succ n =>
-      obtain ⟨-, -, -, -, hBD, -, -, -, -⟩ := hst n
-      exact disjoint_iUnion_right.2 hBD
-  · induction n with
-    | zero => simpa [Bs, s] using hsum₀
-    | succ n ih =>
-      obtain ⟨-, -, -, -, -, -, -, -, hsum⟩ := hst n
-      rw [ih, Finset.sum_range_succ _ (n + 1), add_assoc]
-      exact congrArg _ hsum
+/-- Iterated rounding: round the weighted pieces `C`, then at step `n + 1` round the pieces `D n`
+left by step `n` into pieces of measure at most `2⁻¹ ^ (n + 1)`. -/
+private theorem exists_isRounding_seq [IsFiniteMeasure P] [NoAtoms P] (hf : Integrable f P)
+    {ι : Type*} [Fintype ι] (C : WeightedPieces Ω ι) :
+    ∃ (Bs : ℕ → Set Ω) (D : ℕ → WeightedPieces Ω (Fin (finrank ℝ E))),
+      IsRounding P f C 1 (Bs 0) (D 0) ∧
+      ∀ n, IsRounding P f (D n) (2⁻¹ ^ (n + 1)) (Bs (n + 1)) (D (n + 1)) := by
+  obtain ⟨B₀, D₀, h₀⟩ := exists_isRounding hf C one_ne_zero
+  choose B' D' hstep using fun (n : ℕ) (D : WeightedPieces Ω (Fin (finrank ℝ E))) ↦
+    exists_isRounding hf D (η := 2⁻¹ ^ (n + 1)) (by simp)
+  let D (n : ℕ) : WeightedPieces Ω (Fin (finrank ℝ E)) := Nat.rec D₀ D' n
+  exact ⟨fun n ↦ Nat.casesOn n B₀ fun n ↦ B' n (D n), D, h₀, fun n ↦ hstep n (D n)⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- The remainders of the iterated rounding tend to `0`: the fractional pieces have weights in
@@ -296,26 +275,46 @@ theorem exists_measurableSet_subset_setIntegral_eq_sum [IsFiniteMeasure P] [NoAt
     (hC : ∀ i, MeasurableSet (C i)) (hCd : Pairwise (Disjoint on C)) {v : ι → ℝ}
     (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) :
     ∃ B ⊆ ⋃ i, C i, MeasurableSet B ∧ ∫ ω in B, f ω ∂P = ∑ i, v i • ∫ ω in C i, f ω ∂P := by
-  obtain ⟨Bs, D, w, hBsm, hDm, hw, hDμ, hanti, hBsD, hBsD', hBs0, hD0, hsum⟩ :=
-    exists_round_seq hf hC hCd hv
+  obtain ⟨Bs, D, h₀, hstep⟩ := exists_isRounding_seq hf ⟨C, v, hC, hCd, hv⟩
+  have hBsm (n) : MeasurableSet (Bs n) := by
+    cases n with
+    | zero => exact h₀.measurableSet
+    | succ n => exact (hstep n).measurableSet
+  have hBsD (n) : Disjoint (Bs n) (⋃ k, (D n).sets k) := by
+    cases n with
+    | zero => exact disjoint_iUnion_right.2 h₀.disjoint_sets
+    | succ n => exact disjoint_iUnion_right.2 (hstep n).disjoint_sets
+  have hDμ (n k) : P ((D n).sets k) ≤ 2⁻¹ ^ n := by
+    cases n with
+    | zero => simpa using h₀.measure_sets_le k
+    | succ n => exact (hstep n).measure_sets_le k
+  have hanti : Antitone fun n ↦ ⋃ k, (D n).sets k :=
+    antitone_nat_of_succ_le fun n ↦ iUnion_subset (hstep n).sets_subset_iUnion
+  have hsum (n) : ∑ i, v i • ∫ ω in C i, f ω ∂P = ∑ m ∈ Finset.range (n + 1),
+      ∫ ω in Bs m, f ω ∂P + ∑ k, (D n).weight k • ∫ ω in (D n).sets k, f ω ∂P := by
+    induction n with
+    | zero => simpa using h₀.sum_eq
+    | succ n ih => rw [ih, (hstep n).sum_eq, Finset.sum_range_succ _ (n + 1), add_assoc]
   -- The sets `Bs n` are disjoint and lie in `⋃ i, C i`; their union is the required set.
   have hBsd : Pairwise (Disjoint on Bs) := by
     have key (m n : ℕ) (h : m < n) : Disjoint (Bs m) (Bs n) := by
       obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h
-      exact (hBsD m).mono_right ((hBsD' _).trans (hanti (by omega)))
+      exact (hBsD m).mono_right ((hstep _).subset_iUnion.trans (hanti (by omega)))
     intro m n hmn
     rcases lt_or_gt_of_ne hmn with h | h
     exacts [key m n h, (key n m h).symm]
   have hBsC (n) : Bs n ⊆ ⋃ i, C i := by
     cases n with
-    | zero => exact hBs0
-    | succ n => exact (hBsD' n).trans ((hanti (Nat.zero_le n)).trans hD0)
+    | zero => exact h₀.subset_iUnion
+    | succ n => exact (hstep n).subset_iUnion.trans ((hanti (Nat.zero_le n)).trans
+        (iUnion_subset h₀.sets_subset_iUnion))
   refine ⟨⋃ n, Bs n, iUnion_subset hBsC, .iUnion hBsm, ?_⟩
   have h₁ := (hasSum_integral_iUnion hBsm hBsd hf.integrableOn).tendsto_sum_nat
   have h₂ : Tendsto (fun n ↦ ∑ m ∈ Finset.range (n + 1), ∫ ω in Bs m, f ω ∂P) atTop
       (𝓝 (∑ i, v i • ∫ ω in C i, f ω ∂P)) := by
     have := (tendsto_const_nhds (x := ∑ i, v i • ∫ ω in C i, f ω ∂P)).sub
-      (tendsto_sum_smul_setIntegral hf hDm hw hDμ hanti)
+      (tendsto_sum_smul_setIntegral hf (fun n ↦ (D n).measurableSet_sets)
+        (fun n ↦ (D n).weight_mem_Icc) hDμ hanti)
     rw [sub_zero] at this
     exact this.congr fun n ↦ by rw [hsum n, add_sub_cancel_right]
   exact tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).2 h₁) h₂
