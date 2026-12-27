@@ -31,7 +31,7 @@ It holds for natural numbers by induction, then for all parameters by polynomial
 Dividing the normalized coefficient by the truncation through degree `N` gives a sequence
 with limit `1 / Γ(α)` and increments of order `O(n^(-N-1))`. Telescoping gives the remainder
 `O(n^(-N))` before restoring the factor `n ^ (α - 1)`. This uses
-`TauCeti.tendsto_ringChoose_add_sub_one_div_cpow` for the limit and
+`Complex.tendsto_ringChoose_add_sub_one_div_cpow` for the limit and
 `TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub` for the rate.
 
 The result is available as `Complex.hasAsymptoticExpansion_ringChoose_add_sub_one` and with

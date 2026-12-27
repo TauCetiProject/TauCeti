@@ -32,11 +32,13 @@ where both sides are `0` for large `n`.
 
 ## Main results
 
-* `TauCeti.tendsto_ringChoose_add_sub_one_div_cpow`:
+* `Complex.tendsto_ringChoose_add_sub_one_div_cpow`:
   `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`.
-* `TauCeti.isEquivalent_ringChoose_add_sub_one`:
+* `Complex.isEquivalent_ringChoose_add_sub_one`:
   `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`.
-* `TauCeti.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
+* `Complex.ringChoose_add_sub_one_div_cpow_succ` relates consecutive normalized coefficients
+  when `n ≠ 0`.
+* `Complex.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
 * `TauCeti.hasSum_multichoose_neg_mul_pow_of_norm_le_one`: for `Re α > 0`, the Taylor series of
   `(1 - z) ^ α` at `0` converges to it on the closed unit disc.
 
@@ -57,7 +59,7 @@ namespace TauCeti
 
 /-- The Taylor coefficients of `(1 - z) ^ (-α)`, normalized by `n ^ (α - 1)`, tend to
 `1/Γ(α)`, for every complex `α`. -/
-theorem tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
+theorem _root_.Complex.tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
     Tendsto (fun n : ℕ ↦ Ring.choose (α + n - 1) n / (n : ℂ) ^ (α - 1)) atTop
       (𝓝 (Gamma α)⁻¹) := by
   refine (tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial α).congr fun n ↦ ?_
@@ -67,7 +69,7 @@ theorem tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
 /-- **Leading term of the coefficients of `(1 - z) ^ (-α)`**:
 `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)` for every complex `α`. At
 `α = 0, -1, -2, …` both sides vanish for large `n`. -/
-theorem isEquivalent_ringChoose_add_sub_one (α : ℂ) :
+theorem _root_.Complex.isEquivalent_ringChoose_add_sub_one (α : ℂ) :
     (fun n : ℕ ↦ Ring.choose (α + n - 1) n) ~[atTop]
       fun n ↦ (n : ℂ) ^ (α - 1) * (Gamma α)⁻¹ := by
   have hlim := tendsto_ringChoose_add_sub_one_div_cpow α
@@ -118,7 +120,7 @@ theorem _root_.Complex.ringChoose_add_sub_one_div_cpow_succ (α : ℂ) {n : ℕ}
   ring
 
 /-- The coefficients of `(1 - z) ^ (-α)` are `O(n ^ (Re α - 1))`. -/
-theorem isBigO_ringChoose_add_sub_one (α : ℂ) :
+theorem _root_.Complex.isBigO_ringChoose_add_sub_one (α : ℂ) :
     (fun n : ℕ ↦ Ring.choose (α + n - 1) n) =O[atTop] fun n ↦ (n : ℝ) ^ (α.re - 1) := by
   refine (isEquivalent_ringChoose_add_sub_one α).isBigO.trans (IsBigO.of_bound ‖(Gamma α)⁻¹‖ ?_)
   filter_upwards [eventually_gt_atTop 0] with n hn
