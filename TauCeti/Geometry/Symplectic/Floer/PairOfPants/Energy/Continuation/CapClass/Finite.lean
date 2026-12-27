@@ -79,7 +79,7 @@ variable {E HM : Type} {V ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {G H : Puncture → ℝ → M → ℝ}
   {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {hJ₁ : ∀ q t, ω.Tames (J₁ q t)} {hJ₂ : ∀ q t, ω.Tames (J₂ q t)}
@@ -163,8 +163,20 @@ theorem finite_range_pantsGlue_of_floer_pantsContinuation (h₀ : ω.Compatible 
     h₀.exists_forall_norm_setIntegral_truncation_le_of_floer_pantsContinuation (hJ₁ := hJ₁)
       (hJ₂ := hJ₂) (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property) hJ₁p
       hJ₂p hJ₁s hJ₂s hG hH hGs hHs hisoG hisoH E₀
-  exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hend
-    hc₀ hc₁ h C (fun φ i ↦ hC φ ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+  refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C
+    (fun φ i ↦ .of_forall (hC φ ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
+  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
+    simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) hq)
+      hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
+    simp only [Puncture.endSign_inf, neg_one_mul] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp)))
+      hξ hp ht hs hv⟩
 
 omit [ChartedSpace HM M] [T2Space M] in
 /-- Continuous Hamiltonians `G_q` and `H_q` of period one on a compact space are bounded by common
