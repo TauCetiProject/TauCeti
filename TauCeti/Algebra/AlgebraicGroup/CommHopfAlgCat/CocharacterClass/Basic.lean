@@ -122,6 +122,35 @@ theorem map_ofHom (f : H ⟶ G) (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomi
     map f (ofHom μ) = ofHom (f ≫ μ) := by
   rw [ofHom, map, Quotient.lift_mk]
 
+variable (G) in
+/-- The class of the trivial cocharacter, the base point of the set of classes. -/
+noncomputable def trivial : CocharacterClass G :=
+  ofHom (CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G)))
+
+variable (G) in
+theorem trivial_def : trivial G = ofHom (CommHopfAlgCat.ofHom
+    ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G))) :=
+  (rfl)
+
+/-- The only cocharacter in the class of the trivial cocharacter is the trivial one. -/
+@[simp]
+theorem ofHom_eq_trivial_iff {μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)} :
+    ofHom μ = trivial G ↔ μ = CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R G)) := by
+  rw [trivial_def, eq_comm (a := ofHom μ), ofHom_eq_ofHom_iff]
+  have hfix (g : HopfAlgebra.points (R := R) (H := G) (CommAlgCat.of R R)) :=
+    CommHopfAlgCat.smul_hom_unit_comp_counit (H := G)
+      (L := CommHopfAlgCat.of R (LaurentPolynomial R)) g
+  exact ⟨fun ⟨g, hg⟩ ↦ hg.symm.trans (hfix g), fun h ↦ ⟨1, (hfix 1).trans h.symm⟩⟩
+
+/-- A homomorphism sends the trivial class to the trivial class. -/
+@[simp]
+theorem map_trivial (f : H ⟶ G) : map f (trivial G) = trivial H := by
+  rw [trivial_def, map_ofHom, ofHom_eq_trivial_iff]
+  apply CommHopfAlgCat.hom_ext
+  ext x
+  simp
+
 /-- The identity morphism preserves each cocharacter class. -/
 @[simp]
 theorem map_id (C : CocharacterClass G) : map (𝟙 G) C = C := by

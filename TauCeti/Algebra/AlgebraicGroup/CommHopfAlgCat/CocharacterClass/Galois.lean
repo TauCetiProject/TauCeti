@@ -149,6 +149,24 @@ theorem scalarConjCocharacter_eq_self_of_forall_coeff_eq {σ : K ≃ₐ[k] K} {s
   rw [AddMonoidAlgebra.coeff_mapRingEquiv]
   exact hμ h hh n
 
+/-- Automorphisms fix the trivial cocharacter. -/
+-- Match the trivial homomorphism before `ofHom_comp` expands it into two arrows.
+@[simp↓]
+theorem scalarConjCocharacter_unit_comp_counit (σ : K ≃ₐ[k] K) :
+    scalarConjCocharacter σ (CommHopfAlgCat.ofHom ((_root_.Bialgebra.unitBialgHom K _).comp
+        (_root_.Bialgebra.counitBialgHom K (baseChange (K := K) H))) : baseChange (K := K) H ⟶ L) =
+      CommHopfAlgCat.ofHom ((_root_.Bialgebra.unitBialgHom K _).comp
+        (_root_.Bialgebra.counitBialgHom K (baseChange (K := K) H))) := by
+  refine scalarConjCocharacter_eq_self_of_forall_coeff_eq (Algebra.adjoin_univ k H) fun h _ n ↦ ?_
+  have hC : (_root_.Bialgebra.unitBialgHom K (LaurentPolynomial K))
+      (_root_.Bialgebra.counitBialgHom K (baseChange (K := K) H) (1 ⊗ₜ h)) =
+        LaurentPolynomial.C (algebraMap k K (Coalgebra.counit h)) := by
+    rw [_root_.Bialgebra.counitBialgHom_apply, TensorProduct.counit_tmul,
+      CommSemiring.counit_apply, ← Algebra.algebraMap_eq_smul_one]
+    exact LaurentPolynomial.algebraMap_apply _
+  rw [CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply, hC, LaurentPolynomial.C_apply]
+  split_ifs <;> simp
+
 /-- **Automorphisms fix the cocharacters of a split group of multiplicative type**, such as a split
 torus: a cocharacter over an extension `K` with connected spectrum sends each character defined over
 `k` to a power of the coordinate, whose coefficients are `0` and `1`. -/
