@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Valuation.SpanPow
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedHomeomorph
@@ -70,6 +69,8 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.isRankLeOne_iff_forall_specializes_imp_eq` : an analytic point of
   `Spa(A, A⁺)` has rank at most one exactly when it has no generization in `Spa(A, A⁺)` other than
   itself; over a Tate ring these are the maximal points of `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.spaAnalytic_subset_biUnion_rationalSubset` : a finite family
+  spanning an open ideal gives a rational cover of the analytic locus.
 * `TauCeti.ValuationSpectrum.spaAnalytic_eq_biUnion_rationalSubset` : generators of an ideal of
   definition give a finite rational cover of the analytic locus.
 * `TauCeti.ValuationSpectrum.exists_mem_rationalSubset_isTopologicallyNilpotent_of_mem_spaAnalytic`:
@@ -429,6 +430,21 @@ theorem rationalSubset_subset_spaAnalytic_of_mem_extendedIdealOfDefinition
   exact hmem.2.2 ((mem_supp_iff v s).mp
     ((inferInstance : v.supp.IsPrime).mem_of_pow_mem n (hle (Ideal.pow_mem_pow hs n))))
 
+/-- The rational domains with denominators in a finite family spanning an open ideal
+cover all analytic points. -/
+theorem spaAnalytic_subset_biUnion_rationalSubset (Aplus : Subring A) (T : Finset A)
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    spaAnalytic Aplus ⊆ ⋃ t ∈ T, rationalSubset Aplus T t := by
+  intro v hv
+  obtain ⟨hvSpa, hvAnalytic⟩ := (mem_spaAnalytic_iff Aplus v).mp hv
+  have hnot : ¬ Ideal.span (T : Set A) ≤ v.supp :=
+    fun h ↦ hvAnalytic (Submodule.isOpen_mono h hT)
+  obtain ⟨a, ha, haSupp⟩ := Set.not_subset.mp hnot
+  have ha0 := (mem_supp_iff_valuation_eq_zero v a).not.mp haSupp
+  obtain ⟨t, htT, ht⟩ :=
+    mem_rationalSubset_of_mem_span_of_valuation_ne_zero Aplus hvSpa ha ha0
+  exact Set.mem_iUnion₂_of_mem htT ht
+
 open scoped Classical in
 /-- **A finite rational cover of the analytic locus.** If `T` generates the extended ideal of
 definition, then the rational subsets `R(T/t)`, for `t ∈ T`, cover exactly the analytic locus.
@@ -439,25 +455,8 @@ theorem spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefiniti
     spaAnalytic Aplus =
       ⋃ t ∈ T, rationalSubset Aplus T t := by
   apply Set.Subset.antisymm
-  · intro v hv
-    have hvSpa := spaAnalytic_subset_spa Aplus hv
-    obtain ⟨a, haI, haSupp⟩ :=
-      (isAnalyticPoint_iff_exists_mem_extendedIdealOfDefinition_notMem_supp P v).mp
-        ((mem_spaAnalytic_iff Aplus v).mp hv).2
-    have ha0 : v.valuation a ≠ 0 := by
-      intro ha0
-      apply haSupp
-      rw [v.supp_eq_valuation_supp, v.valuation.mem_supp_iff]
-      exact ha0
-    obtain ⟨t, htT, ht0, hmax⟩ :=
-      Valuation.exists_mem_max_restrict_ne_zero (v := v.valuation)
-        (by rw [hspan]; exact Ideal.le_radical haI) ha0
-    refine Set.mem_iUnion₂_of_mem htT
-      ((mem_rationalSubset_iff Aplus T t v).mpr ⟨hvSpa, ?_, ?_⟩)
-    · intro u huT
-      exact (valuation_le_iff v u t).mp (v.valuation.restrict_le_iff.mp (hmax u huT))
-    · intro hzero
-      exact ht0 (by simpa using (valuation_le_iff v t 0).mpr hzero)
+  · exact spaAnalytic_subset_biUnion_rationalSubset Aplus T
+      (hspan.symm ▸ P.isOpen_extendedIdealOfDefinition)
   · refine Set.iUnion₂_subset fun t ht ↦ ?_
     apply rationalSubset_subset_spaAnalytic_of_mem_extendedIdealOfDefinition P Aplus
     rw [← hspan]
