@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.Directional
+import TauCeti.Analysis.Fourier.Multiplier.Measure
 
 /-!
 # Directional Fourier multipliers from randomized line convolutions
@@ -17,7 +18,9 @@ line convolutions gives the same estimate for these multipliers along any unit d
 The input need only belong to the inverse Fourier core. Neither the input nor its
 directional convolutions need to be spatially integrable.
 
-The bound combines `MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul` with
+The membership result specializes `TauCeti.eLpNorm_fourierInv_integral_smul_le` to the map
+`t ↦ t • v`. The randomized bound combines
+`MeasureTheory.Integrable.integral_smul_fourierInv_sub_smul` with
 `TauCeti.eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution` on the spatial side.
 
 ## References
@@ -33,16 +36,20 @@ open scoped ENNReal Convolution FourierTransform RealInnerProductSpace
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] {g : E → X}
+  [NormedAddCommGroup X] [NormedSpace ℂ X] {g : E → X}
 
 /-- A directional Fourier multiplier given by an integrable line kernel preserves
 `Lᵖ` membership of inverse transforms for `1 ≤ p ≤ ∞`, along any vector `v`. -/
 theorem MeasureTheory.Integrable.memLp_fourierInv_fourier_inner_smul
     {K : ℝ → ℂ} (hK : Integrable K) (hg : Integrable g) {p : ℝ≥0∞}
     (hgp : MemLp (𝓕⁻ g) p volume) (hp : 1 ≤ p) (v : E) :
-    MemLp (𝓕⁻ fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) p volume :=
-  MemLp.ae_eq (.of_forall fun x ↦ hK.integral_smul_fourierInv_sub_smul hg v x)
-    (hK.ae_integrable_and_memLp_integral_smul_comp_sub_smul hgp hp v).2
+    MemLp (𝓕⁻ fun ξ ↦ 𝓕 K ⟪ξ, v⟫ • g ξ) p volume := by
+  rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne']
+  have h := TauCeti.eLpNorm_fourierInv_integral_smul_le hK hg
+    (ContinuousLinearMap.toSpanSingleton ℝ v) hp
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply, real_inner_smul_left,
+    real_inner_comm v, Real.fourier_real_eq] using
+    h.trans_lt (ENNReal.mul_lt_top hK.hasFiniteIntegral hgp.eLpNorm_lt_top)
 
 namespace TauCeti
 
@@ -51,7 +58,7 @@ variable {ι Ω 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω
 
 /-- A randomized convolution estimate with real kernels on the line transfers to their
 directional Fourier multipliers, with no change in the constant. -/
-theorem eLpNorm_sum_smul_fourierInv_inner_le_of_convolution
+theorem eLpNorm_sum_smul_fourierInv_fourier_inner_smul_le_of_convolution
     {K : ι → ℝ → ℝ} (hK : ∀ i, Integrable (K i))
     {r : ι → Ω → 𝕜} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
     {C : ℝ≥0∞}

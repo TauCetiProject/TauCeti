@@ -20,8 +20,9 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 /-!
 # Fourier–Stieltjes multipliers
 
-Convolution with an integrable complex density against a positive measure acts on the inverse
-Fourier image of integrable frequency data by its Fourier–Stieltjes symbol. For `1 ≤ p ≤ ∞`,
+Averaging translations by `A y` against an integrable complex density acts on the inverse
+Fourier image of integrable frequency data by the Fourier–Stieltjes symbol for the pairing
+`⟪A y, ξ⟫`, where `A` is a continuous linear map. For `1 ≤ p ≤ ∞`,
 the `Lᵖ` seminorm of the inverse transform of the symbol times the datum is bounded by the
 integral of the absolute value of the density times the `Lᵖ` seminorm of the inverse transform
 of the datum. Taking the polar density of a finite complex measure gives its total variation
@@ -52,7 +53,7 @@ open scoped ENNReal FourierTransform RealInnerProductSpace
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
   {μ : Measure V} [SigmaFinite μ] {k : V → ℂ} {v : V → F}
 
 namespace TauCeti
@@ -64,7 +65,6 @@ theorem integral_smul_fourierInv_eq (hk : Integrable k μ) (hv : Integrable v) (
       𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x :=
   hk.integral_smul_fourierInv_sub_clm hv (ContinuousLinearMap.id ℝ V) x
 
-omit [CompleteSpace F] in
 /-- **Averaging over translates.** For a finite measure `μ`, the average over `y` of the translates
 `𝓕⁻ v (x + y)` of the inverse transform of integrable frequency data is the inverse transform of
 `ξ ↦ charFun μ (2πξ) • v ξ`. If the space of values is not complete, all these integrals are `0` by
@@ -86,37 +86,41 @@ theorem _root_.MeasureTheory.Integrable.integral_fourierInv_add_eq (hv : Integra
   simp only [hsymbol, one_smul] at h
   simp only [hneg v, hneg (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ), neg_add', h]
 
-/-- For integrable frequency data and `1 ≤ p ≤ ∞`, the `Lᵖ` seminorm of the inverse
-transform of the density's Fourier–Stieltjes symbol times the datum is bounded by
-`∫⁻ y, ‖k y‖ₑ ∂μ` times the `Lᵖ` seminorm of the inverse transform of the datum. -/
-theorem eLpNorm_fourierInv_integral_smul_le (hk : Integrable k μ) (hv : Integrable v)
+/-- For `1 ≤ p ≤ ∞`, multiplication by the Fourier–Stieltjes symbol of a density along
+a continuous linear map `A` bounds the inverse transform's `Lᵖ` seminorm by
+`∫⁻ y, ‖K y‖ₑ ∂ν` times the `Lᵖ` seminorm of the inverse transform of the datum. -/
+theorem eLpNorm_fourierInv_integral_smul_le
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] [BorelSpace W]
+    {ν : Measure W} [SigmaFinite ν] {K : W → ℂ}
+    (hK : Integrable K ν) (hv : Integrable v) (A : W →L[ℝ] V)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    eLpNorm (𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ)) p volume ≤
-      (∫⁻ y, ‖k y‖ₑ ∂μ) * eLpNorm (𝓕⁻ v) p volume := by
+    eLpNorm (𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪A y, ξ⟫) • K y ∂ν) • v ξ)) p volume ≤
+      (∫⁻ y, ‖K y‖ₑ ∂ν) * eLpNorm (𝓕⁻ v) p volume := by
+  have hsub : Measurable (fun z : V × W ↦ z.1 - A z.2) :=
+    measurable_fst.sub (A.continuous.measurable.comp measurable_snd)
   have hF : AEStronglyMeasurable
-      (fun z : V × V ↦ k z.2 • 𝓕⁻ v (z.1 - z.2)) (volume.prod μ) :=
-    hk.aestronglyMeasurable.comp_snd.smul
-      ((hv.continuous_fourierInv.comp (by fun_prop)).aestronglyMeasurable)
-  have heq : 𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) =
-      fun x ↦ ∫ y, k y • 𝓕⁻ v (x - y) ∂μ :=
-    funext fun x ↦ (integral_smul_fourierInv_eq hk hv x).symm
+      (fun z : V × W ↦ K z.2 • 𝓕⁻ v (z.1 - A z.2)) (volume.prod ν) :=
+    hK.aestronglyMeasurable.comp_snd.smul
+      (hv.continuous_fourierInv.stronglyMeasurable.comp_measurable hsub).aestronglyMeasurable
+  have heq : 𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪A y, ξ⟫) • K y ∂ν) • v ξ) =
+      fun x ↦ ∫ y, K y • 𝓕⁻ v (x - A y) ∂ν :=
+    funext fun x ↦ (hK.integral_smul_fourierInv_sub_clm hv A x).symm
   rw [heq]
-  refine (eLpNorm_integral_le_lintegral_eLpNorm (by simp [Measure.support_eq_univ]) hF
+  refine (eLpNorm_integral_le_lintegral_eLpNorm
+    (F := fun x y ↦ K y • 𝓕⁻ v (x - A y)) (by simp [Measure.support_eq_univ]) hF
     (fun y ↦ continuous_const.smul
-      (hv.continuous_fourierInv.comp (continuous_sub_right y))) hp).trans (le_of_eq ?_)
+      (hv.continuous_fourierInv.comp (continuous_sub_right (A y)))) hp).trans (le_of_eq ?_)
   calc
-    _ = ∫⁻ y, ‖k y‖ₑ * eLpNorm (𝓕⁻ v) p volume ∂μ := by
+    _ = ∫⁻ y, ‖K y‖ₑ * eLpNorm (𝓕⁻ v) p volume ∂ν := by
       apply lintegral_congr
       intro y
-      simp only [Pi.smul_apply', Function.comp_apply]
       rw [← Pi.smul_def, eLpNorm_const_smul, eLpNorm_comp_sub_right]
-    _ = _ := lintegral_mul_const'' _ hk.aestronglyMeasurable.eNorm
+    _ = _ := lintegral_mul_const'' _ hK.aestronglyMeasurable.eNorm
 
 end TauCeti
 
 namespace MeasureTheory.ComplexMeasure
 
-omit [CompleteSpace F] in
 /-- The translate of the inverse Fourier transform of integrable frequency data is
 integrable against every finite complex measure. -/
 theorem integrable_fourierInv_comp_sub (η : ComplexMeasure V) (hv : Integrable v) (x : V) :
@@ -145,11 +149,11 @@ theorem eLpNorm_fourierInv_smul_le (η : ComplexMeasure V) (hv : Integrable v)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (𝓕⁻ (fun ξ ↦ η.fourier ξ • v ξ)) p volume ≤
       η.variation Set.univ * eLpNorm (𝓕⁻ v) p volume := by
-  simpa only [ComplexMeasure.fourier_eq_integral,
+  simpa only [ComplexMeasure.fourier_eq_integral, ContinuousLinearMap.id_apply,
     VectorMeasure.lintegral_enorm_scalarRNDeriv η η.variation
       Measure.AbsolutelyContinuous.rfl] using
     TauCeti.eLpNorm_fourierInv_integral_smul_le
-      (VectorMeasure.integrable_scalarRNDeriv η η.variation) hv hp
+      (VectorMeasure.integrable_scalarRNDeriv η η.variation) hv (ContinuousLinearMap.id ℝ V) hp
 
 end MeasureTheory.ComplexMeasure
 

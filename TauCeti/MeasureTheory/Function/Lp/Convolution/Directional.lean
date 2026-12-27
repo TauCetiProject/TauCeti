@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Randomized convolutions along parallel lines
@@ -22,10 +20,7 @@ Whitney cube. The coefficients can be dependent and the random measure need only
 s-finite.
 
 We use `TauCeti.measurePreserving_orthogonalLineEquiv` to apply the estimate on almost
-every parallel line. For integrable kernels a directional Young inequality gives
-a.e. integrability of the line integrands and an `Lᵖ` output. When the target is complete,
-the Bochner integrals therefore exist almost everywhere. The proof adapts the lower
-integral estimate in `MeasureTheory.eLpNorm_lintegral_convolution_le` to translations by `t • v`.
+every parallel line.
 
 ## References
 
@@ -39,49 +34,6 @@ open MeasureTheory
 open scoped ENNReal Convolution RealInnerProductSpace
 
 variable {X : Type*} [NormedAddCommGroup X] {p : ℝ≥0∞}
-
-namespace MeasureTheory
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] {μ : Measure E} [SFinite μ]
-  [μ.IsAddRightInvariant] {f : E → X}
-
-/-- For any vector, including zero, the line integrand is `Integrable` almost everywhere
-and the output satisfies `MemLp`. If `X` is complete, the Bochner integral exists a.e. -/
-theorem Integrable.ae_integrable_and_memLp_integral_smul_comp_sub_smul [NormedSpace ℝ X]
-    {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X]
-    {K : ℝ → 𝕜} (hK : Integrable K) (hf : MemLp f p μ) (hp : 1 ≤ p) (v : E) :
-    (∀ᵐ x ∂μ, Integrable fun t : ℝ ↦ K t • f (x - t • v)) ∧
-      MemLp (fun x ↦ ∫ t : ℝ, K t • f (x - t • v)) p μ := by
-  have hp₀ := (zero_lt_one.trans_le hp).ne'
-  -- Joint continuity on E × ℝ suffices even when subtraction on E × E is not measurable.
-  have hg : AEStronglyMeasurable (fun z : E × ℝ ↦ f (z.1 - z.2 • v)) (μ.prod volume) :=
-    hf.aestronglyMeasurable.comp_quasiMeasurePreserving (QuasiMeasurePreserving.prod_of_left
-      (f := fun z : E × ℝ ↦ z.1 - z.2 • v)
-      (continuous_fst.sub (continuous_snd.smul continuous_const)).measurable.aemeasurable
-      (.of_forall fun t ↦ (measurePreserving_sub_right μ (t • v)).quasiMeasurePreserving))
-  have hm : AEStronglyMeasurable (fun z : E × ℝ ↦ K z.2 • f (z.1 - z.2 • v))
-      (μ.prod volume) := hK.aestronglyMeasurable.comp_snd.smul hg
-  have hbound : eLpNorm (fun x ↦ ∫⁻ t : ℝ, ‖K t‖ₑ * ‖f (x - t • v)‖ₑ) p μ < ∞ := by
-    refine (TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le
-      (K := fun x t ↦ ‖f (x - t • v)‖ₑ) hK.aestronglyMeasurable.eNorm hg.eNorm hp
-      (C := eLpNorm f p μ) ?_).trans_lt
-      (ENNReal.mul_lt_top hK.hasFiniteIntegral hf.eLpNorm_lt_top)
-    refine .of_forall fun t ↦ ?_
-    have ht := measurePreserving_sub_right μ (t • v)
-    exact ((eLpNorm_eNorm _ (hf.aestronglyMeasurable.comp_measurePreserving ht)).trans
-      (eLpNorm_comp_measurePreserving hf.aestronglyMeasurable ht)).le
-  constructor
-  · filter_upwards [hm.prodMk_left, TauCeti.ae_lt_top_of_eLpNorm_ne_top hp₀ hbound.ne]
-      with x hx hfin
-    exact ⟨hx, by simpa only [HasFiniteIntegral, eNorm_smul] using hfin⟩
-  · refine (memLp_iff_eLpNorm_of_ne_zero hp₀).2
-      ((eLpNorm_mono_eNorm_ae hm.integral_prod_right' ?_).trans_lt hbound)
-    exact .of_forall fun x ↦ by
-      simpa only [eNorm_smul, eNorm_eq_self] using
-        eNorm_integral_le_lintegral_eNorm (fun t : ℝ ↦ K t • f (x - t • v))
-
-end MeasureTheory
 
 namespace TauCeti
 

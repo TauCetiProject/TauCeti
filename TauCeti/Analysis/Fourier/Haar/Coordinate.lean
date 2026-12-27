@@ -37,14 +37,14 @@ open scoped ENNReal NNReal FourierTransform Convolution RealInnerProductSpace
 namespace TauCeti
 
 variable {d ι X Y : Type*} [Fintype d] [Fintype ι]
-  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {ν : Measure Circle}
   {p : ℝ≥0∞} {B C : ℝ≥0} {A : ℝ≥0∞}
 
 /-- Filtering by the Haar correlation in a single coordinate preserves `Lᵖ` membership
 of the inverse transform at each dyadic scale. -/
-theorem memLp_fourierInv_fourier_shiftCorrelation_haarStep (hp : 1 ≤ p) (j : d) (k : ℤ)
+theorem memLp_fourierInv_fourier_shiftCorrelation_haarStep_smul (hp : 1 ≤ p) (j : d) (k : ℤ)
     {g : EuclideanSpace ℝ d → X} (hg : Integrable g) (hgp : MemLp (𝓕⁻ g) p volume) :
     MemLp (𝓕⁻ fun ξ : EuclideanSpace ℝ d ↦
       𝓕 (fun y ↦ ((shiftCorrelation haarStep y : ℝ) : ℂ)) (ξ j / 2 ^ k / 2) • g ξ) p volume := by
@@ -57,7 +57,7 @@ theorem memLp_fourierInv_fourier_shiftCorrelation_haarStep (hp : 1 ≤ p) (j : d
 
 /-- The inverse transforms filtered by the coordinate Haar factors satisfy the same
 randomized estimate as the corresponding convolutions on the line. -/
-theorem eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convolution
+theorem eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_smul_le_of_convolution
     [SFinite (Measure.pi fun _ : ι ↦ ν)] (j : d) (k : ι → ℤ)
     (hA : ∀ f : ℝ → X, MemLp f p volume →
       eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
@@ -86,7 +86,7 @@ theorem eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convoluti
     simpa only [v, EuclideanSpace.inner_single_right, RCLike.conj_to_real, one_mul, K,
       Module.finrank_self, pow_one, inv_inv, he, φ, smul_eq_mul, Complex.real_smul,
       Complex.ofReal_mul] using fourier_inv_pow_finrank_smul_comp_inv_smul φ hc (ξ j)
-  have hb := eLpNorm_sum_smul_fourierInv_inner_le_of_convolution hK
+  have hb := eLpNorm_sum_smul_fourierInv_fourier_inner_smul_le_of_convolution hK
     (μ := Measure.pi fun _ : ι ↦ ν) (r := fun i z ↦ (z i : ℂ))
     (fun i ↦ (Circle.measurable_coe.comp (measurable_pi_apply i)).aestronglyMeasurable)
     hA hv hg hgp
@@ -94,7 +94,7 @@ theorem eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convoluti
 
 namespace MihlinBound
 
-variable [DecidableEq d] [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
+variable [CompleteSpace X] [DecidableEq d] [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
 
 /-- Given a line Hilbert transform bound `C` on either fibre and a randomized line
 convolution bound `A` for the even Haar correlation, the localized Mihlin estimate on a
@@ -127,8 +127,9 @@ theorem randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le_o
     have hu : Continuous u := by unfold u; fun_prop
     exact hg.bdd_smul (∫ t, ‖φ t‖) (hi.continuous_fourier.comp hu).aestronglyMeasurable
       (.of_forall fun ξ ↦ Real.norm_fourier_le_integral_norm φ (u ξ))
-  have hmem (i : ι) := memLp_fourierInv_fourier_shiftCorrelation_haarStep hp j (k i) hg hgp
-  have hbound := eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_le_of_convolution
+  have hmem (i : ι) := memLp_fourierInv_fourier_shiftCorrelation_haarStep_smul
+    hp j (k i) hg hgp
+  have hbound := eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_smul_le_of_convolution
     (ν := ν) j k hA hg hgp
   rw [mul_assoc]
   exact (hm.randomized_whitney_cutoff_inv_fourier_shiftCorrelation_haarStep_pow_le

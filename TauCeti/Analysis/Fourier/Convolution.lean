@@ -113,7 +113,7 @@ namespace MeasureTheory.Integrable
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X]
-  [CompleteSpace X] {g : E → X}
+  {g : E → X}
 
 /-- Averaging translates by `A w` against a complex density multiplies the frequency
 datum by the Fourier–Stieltjes symbol for the pairing `⟪A w, ξ⟫`. -/
@@ -123,6 +123,9 @@ theorem integral_smul_fourierInv_sub_clm
     (hK : Integrable K μ) (hg : Integrable g) (A : W →L[ℝ] E) (x : E) :
     (∫ w, K w • 𝓕⁻ g (x - A w) ∂μ) =
       𝓕⁻ (fun ξ ↦ (∫ w, 𝐞 (-⟪A w, ξ⟫) • K w ∂μ) • g ξ) x := by
+  by_cases hX : CompleteSpace X
+  swap
+  · simp [Real.fourierInv_eq, integral_of_not_completeSpace hX]
   let L := (innerₗ E).flip ∘ₗ A.toLinearMap
   let u := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • g ξ
   have hu : Integrable u := hg.fourierChar_smul (by fun_prop)
