@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 /-!
 # Representations in the image of the holonomy maps of the flat moduli spaces
 
+Assume the base is Hausdorff and σ-compact, with finite-dimensional boundaryless models for
+both the base and the structure group.
+
 Let `P` be a principal `G`-bundle over a connected manifold `X` without boundary, and let
 `ρ : π₁(X, x₀) →* G` be a homomorphism. The moduli spaces of flat connections on `P`, framed at a
 point `y₀` over `x₀` or unbased, have holonomy maps to the homomorphisms `π₁(X, x₀) →* G` and to

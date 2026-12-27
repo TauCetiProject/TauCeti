@@ -15,6 +15,10 @@ public import TauCeti.Topology.Covering.DeckChange
 /-!
 # The flat principal bundle of a representation of the group acting on a quotient covering
 
+We construct the connection over a finite-dimensional σ-compact Hausdorff base and compute its
+holonomy for the universal cover when the base is path-connected. The curvature calculation
+also assumes both models are boundaryless and the group model is finite-dimensional.
+
 Let `p : E → X` be a quotient covering for an action of a group `Γ`
 (`IsQuotientCoveringMap p Γ`), for instance the universal cover `UniversalCover x₀` of `X` with the
 action of `π₁(X, x₀)`, and let `ρ : Γ →* G` be a homomorphism into a Lie group. This file

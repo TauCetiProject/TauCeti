@@ -15,6 +15,9 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 /-!
 # De Rham and group cohomology for central curvature
 
+For the comparison with group cohomology we assume finite-dimensional boundaryless base and
+group models.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected σ-compact
 Hausdorff base without boundary, with Lie algebra `𝔤`, and suppose that its curvature is
 **central**: every bracket `[F_A(v, w), z]` vanishes. This holds for flat connections, and also for

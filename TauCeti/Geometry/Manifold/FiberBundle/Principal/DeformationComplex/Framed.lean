@@ -14,6 +14,9 @@ import Mathlib.RingTheory.Finiteness.Finsupp
 /-!
 # The framed deformation space of a connection with central curvature
 
+Assume both models are boundaryless and the group model is finite-dimensional. For the
+coboundary and dimension formulas we also assume the base is finite-dimensional and Hausdorff.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, whose
 curvature is central: every bracket `[F_A(v, w), z]` vanishes, as it does for a flat connection. Fix
 a point `x₀` of the total space. The *based* (or framed) gauge group consists of the gauge

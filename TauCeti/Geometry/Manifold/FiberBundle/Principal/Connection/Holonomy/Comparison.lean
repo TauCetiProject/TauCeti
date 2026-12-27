@@ -11,6 +11,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Fam
 /-!
 # Connections with conjugate holonomies are isomorphic
 
+The reconstruction of the bundle isomorphism assumes a complete group model.
+
 Let `P → B` and `P' → B` be smooth principal `G`-bundles over the same connected
 finite-dimensional base without boundary, with connection forms `A` on `P` and `A'` on `P'`, and
 fix points `x₀` of `P` and `x₀'` of `P'` over the same point `b₀` of the base. A smooth map

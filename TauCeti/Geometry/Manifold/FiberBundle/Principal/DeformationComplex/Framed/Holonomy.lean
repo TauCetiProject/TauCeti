@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 /-!
 # The dimension of the framed deformation space through the holonomy representation
 
+The dimension formula assumes a Hausdorff base and a finite-dimensional boundaryless group model.
+
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
 space over `b`. Its framed deformation space

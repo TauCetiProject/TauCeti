@@ -13,6 +13,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Exten
 /-!
 # Parallel sections of the adjoint bundle are the holonomy invariants
 
+For the identification with holonomy invariants we assume a finite-dimensional boundaryless
+group model.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, let `𝔤` be the Lie algebra of `G`, and fix a point `x₀`
 of the total space over `b₀`. The parallel sections of the adjoint bundle, the space

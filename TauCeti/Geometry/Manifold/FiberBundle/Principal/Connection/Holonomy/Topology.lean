@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Conti
 /-!
 # The holonomy maps of the flat moduli spaces for the weak Whitney topology
 
-Let `P → B` be a smooth principal `G`-bundle over a finite-dimensional manifold without
-boundary. The connection forms on `P` carry the weak Whitney topology, the topology of uniform
+Let `P → B` be a smooth principal `G`-bundle with finite-dimensional base and group models.
+The connection forms on `P` carry the weak Whitney topology, the topology of uniform
 convergence of all derivatives on compact sets. Let `x₀` be a point of `P` over `b`.
 
 The value of a form at a tangent vector is jointly continuous in the form and the vector for this
@@ -22,6 +22,9 @@ topologies with this property, in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Continuity` and
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge.Continuity`, apply. This
 file records them for the weak Whitney topology.
+
+The fixed-path results allow corners in both models. For the flat holonomy representation and
+the moduli spaces we assume both models are boundaryless.
 
 **Holonomy on the space of connections.** The holonomy along a fixed `C³` loop is a continuous
 function of the connection form (`TauCeti.PrincipalBundle.continuous_holonomy_connectionForms`).
@@ -54,8 +57,8 @@ the inverse maps from the images of the holonomy maps to the moduli spaces are c
   `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_weakWhitney`: the holonomy maps of
   the framed and the unbased moduli space are continuous.
 * `TauCeti.PrincipalBundle.t2Space_framedFlatModuli_weakWhitney` and
-  `TauCeti.PrincipalBundle.t2Space_flatModuli`: the framed moduli space, and for compact `G` the
-  unbased moduli space, are Hausdorff.
+  `TauCeti.PrincipalBundle.t2Space_flatModuli`: over a connected base the framed moduli space is
+  Hausdorff, and so is the unbased moduli space for compact `G`.
 
 ## References
 

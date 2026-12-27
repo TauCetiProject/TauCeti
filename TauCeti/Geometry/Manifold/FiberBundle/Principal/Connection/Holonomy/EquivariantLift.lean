@@ -13,6 +13,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 /-!
 # Flat connections from equivariant lifts of the universal cover
 
+Assume the base is Hausdorff and σ-compact, with finite-dimensional boundaryless models for
+both the base and the structure group.
+
 Let `P → B` be a smooth principal `G`-bundle over a connected base and let `X` be the universal
 cover of `B` based at `b₀`. A flat connection on `P` with holonomy `ρ` lifts the covering projection
 to a smooth horizontal map `s : X → P` with `s (γ • e) = s e · ρ(γ)⁻¹`

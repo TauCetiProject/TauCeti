@@ -19,6 +19,9 @@ import TauCeti.Geometry.Manifold.IsManifold.Pi
 /-!
 # The moduli spaces of flat connections are homeomorphic to the representation loci
 
+We assume the base is Hausdorff and both base and group models are finite-dimensional and
+boundaryless.
+
 Let `P → B` be a smooth principal `G`-bundle over a compact connected manifold without boundary, and
 let `y₀` be a point of `P` over `b₀`. The holonomy at `y₀` descends to continuous bijections
 

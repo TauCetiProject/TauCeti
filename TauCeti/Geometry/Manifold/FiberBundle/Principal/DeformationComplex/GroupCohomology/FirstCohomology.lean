@@ -12,6 +12,9 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 /-!
 # De Rham and group cohomology in degree one
 
+For the comparison with group cohomology we assume finite-dimensional boundaryless base and
+group models.
+
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 σ-compact Hausdorff base without boundary, with Lie algebra `𝔤`, and let `ρ : π₁(B, b₀) →* G` be the
 holonomy representation based at a point `x₀` of the total space over `b₀`. The first cohomology of

@@ -12,6 +12,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 /-!
 # The stabilizer of a connection is the centralizer of its holonomy
 
+For the stabilizer identification we assume the group model is complete.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, and fix a point `x₀` of the total space over `b₀`. The
 stabilizer of `A` in the gauge group (`TauCeti.PrincipalBundle.gaugeStabilizer A`) embeds in `G`

@@ -36,7 +36,8 @@ in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
   periods satisfy `c_[s,u] - c_[s,t] = Ad(hol_[s,t]⁻¹) c_[t,u]`
   (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_trans`),
   while the holonomies multiply as `hol_[s,u] = hol_[t,u] hol_[s,t]`.
-* **Coboundaries.** For a connection with central curvature the coboundary `𝔤 → T_fr`,
+* **Coboundaries.** Assume in addition that the base is finite-dimensional and Hausdorff.
+  For a connection with central curvature the coboundary `𝔤 → T_fr`,
   `v ↦ [d_A ξ]` with `ξ(x₀) = v` (`TauCeti.PrincipalBundle.adFramedDeformationSpace.coboundary`),
   is carried to the group coboundary `Ad(hol⁻¹) v - v`
   (`TauCeti.PrincipalBundle.adFramedDeformationSpace.horizontalPeriod_coboundary`). So for a flat
@@ -167,7 +168,8 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
   have hb := mem_adTensorialForms.1 (b : adTensorialForms G P IB IG 1).property
   exact hA.horizontalPeriod_trans (isAdTensorialForm_one_iff.1 hb).2 hγ hts u
 
-/-- **The periods of coboundaries are group coboundaries.** For a connection with central
+/-- **The periods of coboundaries are group coboundaries.** Assume in addition that the base is
+finite-dimensional and Hausdorff. For a connection with central
 curvature, in particular for a flat one, the period along a `C²` loop of the coboundary `[d_A ξ]` of
 `v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy being based at `x₀`. -/
 theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]

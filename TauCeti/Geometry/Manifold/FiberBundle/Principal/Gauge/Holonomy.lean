@@ -12,6 +12,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Compa
 /-!
 # Connections with conjugate holonomies are gauge equivalent
 
+We assume a complete group model to reconstruct a gauge transformation. For the flat moduli
+spaces we take the group model to be finite-dimensional and boundaryless.
+
 Let `A` and `A'` be connection forms on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, and fix a point `x₀` of the total space over `b₀`. A
 gauge function `u` changes the holonomy by conjugation with its value at `x₀`: the holonomy of

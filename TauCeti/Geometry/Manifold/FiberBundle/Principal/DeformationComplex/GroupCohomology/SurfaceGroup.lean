@@ -18,6 +18,8 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 /-!
 # The Euler formula for connections with central curvature over a surface
 
+For the dimension formulas we assume finite-dimensional boundaryless base and group models.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`, whose
 curvature is central: every bracket `[F_A(v, w), z]` vanishes. Flat connections are an example, and
 so are the projectively flat connections on a unitary bundle of nonzero degree. Let `B` be

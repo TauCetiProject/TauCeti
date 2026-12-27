@@ -17,6 +17,8 @@ import TauCeti.RepresentationTheory.Affine
 /-!
 # The framed deformation space of a flat connection as a space of group cocycles
 
+For the cocycle description we assume finite-dimensional boundaryless base and group models.
+
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 σ-compact Hausdorff base without boundary, with Lie algebra `𝔤`. Fix a point `x₀` of the total space
 over `b₀`, and let `ρ : π₁(B, b₀) →* G` be the holonomy representation based at `x₀`. This file

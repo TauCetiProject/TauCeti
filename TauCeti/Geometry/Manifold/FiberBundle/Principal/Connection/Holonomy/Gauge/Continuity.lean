@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Unive
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous
 
-Let `P → B` be a smooth principal `G`-bundle over a base without boundary, and let `x₀` be
-a point of `P` over `b`. The holonomy at `x₀` descends to maps
+Let `P → B` be a smooth principal `G`-bundle with finite-dimensional boundaryless base and group
+models. Fix a point `x₀` of `P` over `b`. The holonomy at `x₀` descends to maps
 
 `framedFlatModuli x₀ → Hom(π₁(B, b), G)` and `flatModuli → Hom(π₁(B, b), G) / G`
 
@@ -52,7 +52,8 @@ is injective over a connected base, hence the framed moduli space is Hausdorff
 * `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy`,
   `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy`: the holonomy maps of the framed and of
   the unbased moduli space are continuous.
-* `TauCeti.PrincipalBundle.t2Space_framedFlatModuli`: the framed moduli space is Hausdorff.
+* `TauCeti.PrincipalBundle.t2Space_framedFlatModuli`: over a connected base the framed moduli
+  space is Hausdorff.
 * `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_frameTopology`,
   `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_frameTopology`: continuity for the `C^∞`
   topology on connection forms.

@@ -11,6 +11,10 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 /-!
 # Parallel sections of the adjoint bundle are determined by one value
 
+For the embedding we take the group model to be finite-dimensional and boundaryless. To show
+that a parallel section is determined by one value, completeness of the group model suffices
+over a preconnected base.
+
 Let `P → B` be a smooth principal `G`-bundle with connection form `A`. A section of the adjoint
 bundle is a tensorial zero-form, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, and it
 is parallel when `d_A ξ = dξ + [A, ξ] = 0`. The parallel sections form the space

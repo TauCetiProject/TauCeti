@@ -12,6 +12,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Compa
 /-!
 # A flat bundle is the flat bundle of its holonomy representation
 
+Assume the base is Hausdorff and σ-compact and the group model is finite-dimensional and
+boundaryless.
+
 Let `X` be a connected finite-dimensional manifold without boundary, with base point `x₀`, and let
 `ρ : π₁(X, x₀) →* G` be a homomorphism into a Lie group. The flat bundle `P_ρ` of `ρ`, the quotient
 of `E × G` by the diagonal action of `π₁(X, x₀)`, where `E` is the universal cover of `X`, carries

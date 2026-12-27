@@ -14,6 +14,9 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 /-!
 # Finiteness of the residual stabilizer of a connection
 
+Assume the base is Hausdorff and σ-compact, both models are boundaryless, and the group model
+is finite-dimensional.
+
 Let `P → B` be a smooth principal `K`-bundle over a connected finite-dimensional base of positive
 dimension, whose structure group `K` is a compact Lie group, possibly disconnected, with Lie
 algebra `𝔨 = 𝔷 ⊕ 𝔨_ss`, and let `A` be a connection form on `P`. The stabilizer `Stab(A)` of `A`

@@ -12,6 +12,10 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.E
 /-!
 # The moduli spaces of flat connections, based and unbased
 
+For the moduli spaces we assume both models are boundaryless and the group model is
+finite-dimensional. For freeness of the based gauge action on all connections, completeness of
+the group model suffices over a preconnected base.
+
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the flat connection forms on `P` by
 `u • A = (Φ_{u⁻¹})^* A` (`TauCeti.PrincipalBundle.flatConnectionForms`). This file defines the two

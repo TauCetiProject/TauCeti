@@ -14,6 +14,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Unive
 /-!
 # Parallel sections of a flat connection are the invariants of its holonomy representation
 
+For the identification with holonomy invariants we assume a finite-dimensional boundaryless
+group model.
+
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, with Lie algebra `𝔤`, and fix a point `x₀` of the total
 space over `b`. Its holonomy representation `ρ : π₁(B, b) →* G`
