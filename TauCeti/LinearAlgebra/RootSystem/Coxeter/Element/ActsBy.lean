@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.LinearAlgebra.Charpoly.Comp
 
 /-!
@@ -26,9 +29,10 @@ the roots need not span), so the order of `w` is the order of `W`.
 Every element of the Weyl group acts by some integer matrix, because every root is an integer
 combination of the simple roots. When the roots span, the simple roots form a basis of the weight
 space and `W` is the matrix of `w` in that basis. In general `w` acts trivially modulo the span of
-the simple roots, so its characteristic polynomial is that of `W` times a power of `X - 1`. So the
-characteristic polynomial of every Weyl-group element has integer coefficients, and its roots are
-closed under Galois conjugation.
+the simple roots, so if the weight space is finite free, the characteristic polynomial of `w` is
+that of `W` times a power of `X - 1`. So the characteristic polynomial of every Weyl-group element
+on a finite free weight space has integer coefficients, and its roots are closed under Galois
+conjugation.
 
 ## Main results
 
@@ -45,12 +49,16 @@ closed under Galois conjugation.
   `RootPairing.Base.ActsBy.charpoly_weylGroupRootRep`: for a root system, the integer matrix of `w`
   is its matrix on the weight space in the basis of simple roots, so the two have the same
   characteristic polynomial.
-* `RootPairing.Base.ActsBy.charpoly_weylGroupRootRep_eq_pow_mul`: if the roots need not span, the
-  characteristic polynomial of `w` is that of its integer matrix times a power of `X - 1`.
+* `RootPairing.Base.ActsBy.charpoly_weylGroupRootRep_eq_pow_mul`: on a finite free weight space,
+  which the roots need not span, the characteristic polynomial of `w` is that of its integer matrix
+  times a power of `X - 1`.
 * `RootPairing.Base.exists_charpoly_weylGroupRootRep_eq_map`: the characteristic polynomial of
-  every Weyl-group element on the weight space has integer coefficients.
+  every Weyl-group element on a finite free weight space has integer coefficients.
 * `RootPairing.Base.exists_charpoly_weylGroupRootRep_eq_map_rat`: over a `ℚ`-algebra, the same
   characteristic polynomial has rational coefficients.
+* `RootPairing.exists_map_int_eq_charpoly_weylGroupRootRep` and
+  `RootPairing.exists_map_rat_eq_charpoly_weylGroupRootRep`: the same two results without choosing
+  a base, for a finite reduced crystallographic root system in characteristic zero.
 * `RootPairing.Base.orderOf_wordProd_of_cartanMatrix_eq`: for a base whose Cartan matrix is `A` up
   to a relabelling `e`, the Coxeter element spelled in the order `e` has the order of
   `coxeterElement A`.
@@ -223,9 +231,10 @@ theorem exists_actsBy (b : P.Base) (w : P.weylGroup) :
 
 open Polynomial in
 omit [P.IsCrystallographic] in
-/-- If `w` acts on the simple roots by the integer matrix `W`, then its characteristic polynomial on
-the weight space `M` is that of `W` times a power of `X - 1`. The exponent is the difference of the
-ranks, which is `0` for a root system (`RootPairing.Base.ActsBy.charpoly_weylGroupRootRep`). -/
+/-- If `w` acts on the simple roots by the integer matrix `W`, and the weight space `M` is finite
+free, then the characteristic polynomial of `w` on `M` is that of `W` times a power of `X - 1`. The
+exponent is the difference of the ranks, which is `0` for a root system
+(`RootPairing.Base.ActsBy.charpoly_weylGroupRootRep`). -/
 theorem ActsBy.charpoly_weylGroupRootRep_eq_pow_mul [Module.Free R M] [Module.Finite R M]
     {b : P.Base} {w : P.weylGroup} {W : Matrix b.support b.support ℤ} (h : ActsBy b w W) :
     (P.weylGroupRootRep w).charpoly =
@@ -234,17 +243,13 @@ theorem ActsBy.charpoly_weylGroupRootRep_eq_pow_mul [Module.Free R M] [Module.Fi
   let U := Fintype.linearCombination R (fun i : b.support ↦ P.root i)
   have hli : LinearIndependent R (fun i : b.support ↦ P.root i) := b.linearIndepOn_root
   have hU : Function.Injective U := hli.fintypeLinearCombination_injective
-  have hmem (x : M) : (P.weylGroupRootRep w - 1) x ∈ LinearMap.range U := by
+  -- `V x` lists the coefficients of `w x - x` in the simple roots.
+  obtain ⟨V, hUV⟩ := TauCeti.exists_comp_eq_of_range_le (a := P.weylGroupRootRep w - 1) (b := U) (by
+    rintro _ ⟨x, rfl⟩
     rw [Fintype.range_linearCombination,
       show Set.range (fun i : b.support ↦ P.root i) = P.root '' b.support from
         (Set.image_eq_range _ _).symm, b.span_root_support]
-    exact weylGroup.smul_sub_mem_rootSpan w x
-  -- `V x` lists the coefficients of `w x - x` in the simple roots.
-  let V := (LinearEquiv.ofInjective U hU).symm.toLinearMap ∘ₗ
-    (P.weylGroupRootRep w - 1).codRestrict (LinearMap.range U) hmem
-  have hUV : U ∘ₗ V = P.weylGroupRootRep w - 1 := by
-    ext x
-    exact congrArg Subtype.val ((LinearEquiv.ofInjective U hU).apply_symm_apply ⟨_, hmem x⟩)
+    simpa using weylGroup.smul_sub_mem_rootSpan w x)
   have hVU : V ∘ₗ U - (-1 : R) • 1 = (W.map (Int.castRingHom R)).mulVecLin := by
     refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (hU ?_)
     have h₁ : U (V (P.root j)) + P.root j = ∑ k, W k j • P.root k := by
@@ -252,24 +257,18 @@ theorem ActsBy.charpoly_weylGroupRootRep_eq_pow_mul [Module.Free R M] [Module.Fi
       simp
     simpa [U, Fintype.linearCombination_apply, Int.cast_smul_eq_zsmul, add_smul,
       Finset.sum_add_distrib, Pi.single_apply] using h₁
-  have hle : b.support.card ≤ Module.finrank R M := by
+  have hle : Module.finrank R (b.support → R) ≤ Module.finrank R M := by
     simpa using hli.fintype_card_le_finrank
-  have key : (U ∘ₗ V).charpoly =
-      X ^ (Module.finrank R M - b.support.card) * (V ∘ₗ U).charpoly := by
-    apply (isRegular_X_pow b.support.card).left
-    have h' := LinearMap.X_pow_finrank_mul_charpoly_comp_comm V U
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at h'
-    simp only [h', ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hle]
   rw [show P.weylGroupRootRep w = U ∘ₗ V - (-1 : R) • 1 by simp [hUV],
-    LinearMap.charpoly_sub_smul, key, mul_comp, ← LinearMap.charpoly_sub_smul, hVU,
-    Matrix.charpoly_mulVecLin, Matrix.charpoly_map]
+    LinearMap.charpoly_comp_sub_smul_one V U _ hle, hVU, Matrix.charpoly_mulVecLin,
+    Matrix.charpoly_map]
   simp [sub_eq_add_neg]
 
 open Polynomial in
 omit [DecidableEq ι] [P.IsCrystallographic] in
 /-- **The characteristic polynomials of the Weyl group are integral**: if the root pairing has a
-base, every Weyl-group element has a characteristic polynomial on the weight space with integer
-coefficients. The roots need not span. -/
+base and the weight space is finite free, every Weyl-group element has a characteristic polynomial
+on the weight space with integer coefficients. The roots need not span. -/
 theorem exists_charpoly_weylGroupRootRep_eq_map [Module.Free R M] [Module.Finite R M]
     (b : P.Base) (w : P.weylGroup) :
     ∃ p : Polynomial ℤ, p.map (Int.castRingHom R) = (P.weylGroupRootRep w).charpoly := by
@@ -280,8 +279,8 @@ theorem exists_charpoly_weylGroupRootRep_eq_map [Module.Free R M] [Module.Finite
 
 omit [DecidableEq ι] [P.IsCrystallographic] in
 /-- **The characteristic polynomials of the Weyl group are rational**: over a `ℚ`-algebra, if
-the root pairing has a base, every Weyl-group element has a characteristic polynomial on the weight
-space with rational coefficients. -/
+the root pairing has a base and the weight space is finite free, every Weyl-group element has a
+characteristic polynomial on the weight space with rational coefficients. -/
 theorem exists_charpoly_weylGroupRootRep_eq_map_rat [Algebra ℚ R] [Module.Free R M]
     [Module.Finite R M] (b : P.Base) (w : P.weylGroup) :
     ∃ q : Polynomial ℚ, q.map (algebraMap ℚ R) = (P.weylGroupRootRep w).charpoly := by
@@ -372,5 +371,33 @@ theorem exists_weylGroupToMatrix_eq_reindex [CharZero R] [Finite ι] [IsDomain R
   simp [map_list_prod, Function.comp_def, reflMatrix_submatrix]
 
 end RootPairing.Base
+
+namespace RootPairing
+
+/-! ### Integral characteristic polynomials without choosing a base -/
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+  [AddCommGroup N] [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic]
+  [P.IsReduced] [P.IsRootSystem]
+
+/-- On a finite reduced crystallographic root system in characteristic zero, the characteristic
+polynomial of any Weyl-group element on `M` is the scalar extension of an integer polynomial. -/
+theorem exists_map_int_eq_charpoly_weylGroupRootRep (w : P.weylGroup) :
+    letI := P.finite_weight_of_isRootSystem
+    ∃ p : Polynomial ℤ, p.map (algebraMap ℤ K) = (P.weylGroupRootRep w).charpoly := by
+  let := P.finite_weight_of_isRootSystem
+  obtain ⟨b⟩ := P.nonempty_base
+  simpa only [algebraMap_int_eq] using b.exists_charpoly_weylGroupRootRep_eq_map w
+
+/-- On a finite reduced crystallographic root system in characteristic zero, the characteristic
+polynomial of any Weyl-group element on `M` is the scalar extension of a rational polynomial. -/
+theorem exists_map_rat_eq_charpoly_weylGroupRootRep (w : P.weylGroup) :
+    letI := P.finite_weight_of_isRootSystem
+    ∃ p : Polynomial ℚ, p.map (algebraMap ℚ K) = (P.weylGroupRootRep w).charpoly := by
+  let := P.finite_weight_of_isRootSystem
+  obtain ⟨b⟩ := P.nonempty_base
+  exact b.exists_charpoly_weylGroupRootRep_eq_map_rat w
+
+end RootPairing
 
 end
