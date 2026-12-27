@@ -62,6 +62,10 @@ theorem isFiniteType_of_epi {M N : X.Modules} (p : M ⟶ N) [Epi p] [M.IsFiniteT
       X := q.X
       coversTop := q.coversTop
       generators := fun i ↦
+        -- Supply `PreservesFiniteColimits` for `overFunctor.{u}` explicitly so instance search
+        -- derives `PreservesEpimorphisms`; `X.Modules` is a `def` over
+        -- `SheafOfModules X.ringCatSheaf` whose category instance agrees only by unfolding,
+        -- so `Epi p` is restated in `SheafOfModules X.ringCatSheaf`.
         have := SheafOfModules.preservesFiniteColimits_overFunctor.{u} (R := X.ringCatSheaf) (q.X i)
         have : @Epi (SheafOfModules X.ringCatSheaf) _ M N p := ‹Epi p›
         have := (SheafOfModules.overFunctor.{u} X.ringCatSheaf (q.X i)).map_epi p
