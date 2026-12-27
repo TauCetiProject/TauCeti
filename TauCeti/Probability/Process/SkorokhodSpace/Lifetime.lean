@@ -339,18 +339,13 @@ theorem lt_lifetime_iff : τ < lifetime x ↔ ∃ t : ℝ≥0, τ < t ∧ x t �
 
 /-- The lifetime is infinite exactly when the path is not zero at arbitrarily large times. -/
 theorem lifetime_eq_top_iff : lifetime x = ⊤ ↔ ∀ s : ℝ≥0, ∃ t, s < t ∧ x t ≠ 0 := by
-  refine ⟨fun h s ↦ ?_, fun h ↦ ENNReal.eq_top_of_forall_nnreal_le fun s ↦ ?_⟩
-  · obtain ⟨t, hst, ht⟩ := lt_lifetime_iff.1 (ENNReal.coe_lt_top.trans_eq h.symm)
-    exact ⟨t, ENNReal.coe_lt_coe.1 hst, ht⟩
-  · obtain ⟨t, hst, ht⟩ := h s
-    exact (lt_lifetime_iff.2 ⟨t, ENNReal.coe_lt_coe.2 hst, ht⟩).le
+  simp only [lifetime_def, iSup₂_eq_top, lt_top_iff_ne_top, ENNReal.forall_ne_top, exists_prop,
+    ENNReal.coe_lt_coe, and_comm]
 
 /-- The lifetime is finite exactly when the path vanishes from some finite time on. -/
 theorem lifetime_lt_top_iff : lifetime x < ⊤ ↔ ∃ T, ∀ t, T ≤ t → x t = 0 := by
-  rw [lt_top_iff_ne_top, ne_eq, lifetime_eq_top_iff]
-  push Not
-  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s + 1, fun t ht ↦ hs t ((lt_add_one s).trans_le ht)⟩,
-    fun ⟨T, hT⟩ ↦ ⟨T, fun t ht ↦ hT t ht.le⟩⟩
+  rw [lt_top_iff_ne_top, ne_eq, lifetime_eq_top_iff, ← frequently_atTop', not_frequently]
+  simp only [not_not, eventually_atTop]
 
 /-- A path vanishing after `t`, and not zero at the times of `(0, t)` which belong to some dense
 set, has lifetime `t`. -/
