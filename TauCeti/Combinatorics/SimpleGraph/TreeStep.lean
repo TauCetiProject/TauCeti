@@ -81,16 +81,6 @@ private theorem reflTransGen_rootMove_insert_insert {F : Finset (Sym2 V)} {a b b
     (w := b) (by simp [hba]) (by rw [hba, erase_insert hbF]; exact hb.symm) hab'.symm x y
   rwa [hba, erase_insert hbF, Sym2.eq_swap (a := b')] at h
 
-/-- A walk of the graph of `F` that does not use the edge `f` is a walk of the graph of every edge
-set containing the other edges of `F`. -/
-private theorem mem_edgeSet_of_erase_subset {F S : Finset (Sym2 V)} {f : Sym2 V}
-    (hS : F.erase f ⊆ S) {u v : V} {w : (fromEdgeSet (F : Set (Sym2 V))).Walk u v}
-    (hw : f ∉ w.edges) : ∀ e ∈ w.edges, e ∈ (fromEdgeSet (S : Set (Sym2 V))).edgeSet := by
-  intro e he
-  have heF := w.edges_subset_edgeSet he
-  rw [edgeSet_fromEdgeSet] at heF ⊢
-  exact ⟨hS (mem_erase.2 ⟨fun h => hw (h ▸ he), heF.1⟩), heF.2⟩
-
 /-- Moves of the root exchange the edge `s(a, b)` of the tree
 `(F ∪ {s(a, b), s(a', b')}) ∖ {s(a₁, a)}` for the edge `s(a₁, a)` of `F`. -/
 private theorem reflTransGen_rootMove_restore {F : Finset (Sym2 V)} {a a₁ a' b b' : V}
@@ -141,26 +131,26 @@ private theorem reflTransGen_rootMove_of_isPath {F : Finset (Sym2 V)} {a a' b b'
       rcases Sym2.eq_iff.1 he with ⟨rfl, -⟩ | ⟨rfl, -⟩
       exacts [haq q.end_mem_support, (hsep a').1 (q.reachable.symm.trans h.symm.reachable) .rfl]
     -- Exchange `s(a₁, a)` for `s(a', b')` in the tree `F ∪ {s(a, b)}`, by induction.
+    have hF₁F := erase_mem_rootedForests_pair hT (mem_insert_of_mem hfF)
     set F₁ := (insert s(a, b) F).erase s(a₁, a) with hF₁
-    have hF₁F : F₁ ∈ G.rootedForests {a₁, a} :=
-      erase_mem_rootedForests_pair hT (mem_insert_of_mem hfF)
-    have hsub : F.erase s(a₁, a) ⊆ F₁ := erase_subset_erase _ (subset_insert _ _)
+    have hle {S : Finset (Sym2 V)} (hS : F.erase s(a₁, a) ⊆ S) :
+        (fromEdgeSet (F : Set (Sym2 V))).deleteEdges {s(a₁, a)} ≤ fromEdgeSet S := by
+      simpa only [deleteEdges_fromEdgeSet, ← coe_erase] using fromEdgeSet_mono (coe_subset.2 hS)
+    have hsub := hle (erase_subset_erase s(a₁, a) (subset_insert s(a, b) F))
     have hbF₁ : s(a, b) ∈ F₁ := mem_erase.2 ⟨fun he => hbF (he ▸ hfF), mem_insert_self _ _⟩
-    have hq₁ := mem_edgeSet_of_erase_subset hsub hqa
     have hab₁ : (fromEdgeSet (F₁ : Set (Sym2 V))).Reachable a b' :=
       .trans ((fromEdgeSet_adj _).2 ⟨hbF₁, hab.ne⟩).reachable
-        (r.transfer _ (mem_edgeSet_of_erase_subset hsub hra)).reachable
-    have hT₁ : insert s(a', b') F₁ ∈ G.spanningTrees := insert_mem_spanningTrees
-      (mem_rootedForests_pair_of_reachable_of_reachable hF₁F haa₁.ne
-        (q.transfer _ hq₁).reachable.symm hab₁.symm) hab'
-    have h₁ := ih hF₁F haa₁ (q.transfer _ hq₁) (hq.transfer _) hab₁ x a
-      (by simpa using hn)
+        ((r.toDeleteEdge _ hra).reachable.mono hsub)
+    have hT₁ := insert_mem_spanningTrees (mem_rootedForests_pair_of_reachable_of_reachable hF₁F
+      haa₁.ne ((q.toDeleteEdge _ hqa).reachable.mono hsub).symm hab₁.symm) hab'
+    have h₁ := ih hF₁F haa₁ ((q.toDeleteEdge _ hqa).mapLe hsub)
+      ((hq.toDeleteEdges _ _ _).mapLe hsub) hab₁ x a (by simpa using hn)
     rw [hF₁, insert_erase (mem_insert_of_mem hfF), ← hF₁] at h₁
     -- In the resulting tree, exchange `s(a, b)` for `s(a₁, a)`.
-    have hsub' : F.erase s(a₁, a) ⊆ insert s(a', b') (F.erase s(a₁, a)) := subset_insert _ _
+    have hsub' := hle (subset_insert s(a', b') (F.erase s(a₁, a)))
     refine h₁.trans (reflTransGen_rootMove_restore hfF hbF hne haa₁ hT₁ ?_ a y)
-    refine (q.transfer _ (mem_edgeSet_of_erase_subset hsub' hqa)).reachable.trans (.trans ?_
-      (r.transfer _ (mem_edgeSet_of_erase_subset hsub' hra)).reachable.symm)
+    refine ((q.toDeleteEdge _ hqa).reachable.mono hsub').trans (.trans ?_
+      ((r.toDeleteEdge _ hra).reachable.mono hsub').symm)
     exact ((fromEdgeSet_adj _).2 ⟨mem_insert_self _ _, hab'.ne⟩).reachable
 
 /-- **Moving the root connects all rooted spanning trees.** For any two spanning trees `T`, `T'` of

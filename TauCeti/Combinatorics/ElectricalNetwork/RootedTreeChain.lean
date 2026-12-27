@@ -281,6 +281,7 @@ omit [DecidableEq V] in
 /-- **The normalized rooted weight.** An independent pair of a vertex drawn from the stationary
 measure of the walk and a weighted uniform spanning tree is the rooted spanning tree `(r, T)` with
 probability `c(r) w(T) / (c_G Z)`, where `w(T) = ∏_{e ∈ T} c e` and `Z = ∑_T w(T)`. -/
+@[simp]
 theorem stationaryMeasure_prod_ust_singleton_of_mem (r : V) {T : Finset (Sym2 V)}
     (hT : T ∈ N.graph.spanningTrees) :
     N.stationaryMeasure.prod N.ust {(r, T)} =
@@ -294,6 +295,7 @@ omit [DecidableEq V] [DiscreteMeasurableSpace V] in
 /-- An independent pair of a vertex drawn from the stationary measure of the walk and a weighted
 uniform spanning tree is almost surely a rooted spanning tree: `(r, T)` has mass `0` if `T` is not a
 spanning tree. -/
+@[simp]
 theorem stationaryMeasure_prod_ust_singleton_of_notMem (r : V) {T : Finset (Sym2 V)}
     (hT : T ∉ N.graph.spanningTrees) : N.stationaryMeasure.prod N.ust {(r, T)} = 0 := by
   rw [← Set.singleton_prod_singleton, Measure.prod_prod, N.ust_singleton_of_notMem hT, mul_zero]
@@ -347,18 +349,18 @@ theorem invariant_rootedTreeWalk :
   rw [← ENNReal.ofReal_sum_of_nonneg fun r _ => sum_nonneg fun T _ => h0 r T]
   simp_rw [← sum_div]
 
-/-- **Uniqueness of the invariant law.** On a preconnected network of positive total weight, the law
-of an independent pair of a stationary vertex of the walk and a weighted uniform spanning tree is
-the only probability measure on rooted spanning trees left invariant by the rooted-tree chain. The
-total weight of a nonempty preconnected network vanishes only on a single vertex without a loop. -/
-theorem invariant_rootedTreeWalk_iff (hN : N.graph.Preconnected) (hN₀ : 0 < N.totalWeight)
+/-- **Uniqueness of the invariant law.** On a network of positive total weight, the law of an
+independent pair of a stationary vertex of the walk and a weighted uniform spanning tree is the only
+probability measure on rooted spanning trees left invariant by the rooted-tree chain. A network with
+such a measure is connected, and the total weight of a connected network vanishes only on a single
+vertex without a loop. -/
+theorem invariant_rootedTreeWalk_iff (hN₀ : 0 < N.totalWeight)
     {μ : Measure (V × Finset (Sym2 V))} [IsProbabilityMeasure μ]
     (hμ : ∀ᵐ p ∂μ, p.2 ∈ N.graph.spanningTrees) :
     N.rootedTreeWalk.Invariant μ ↔ μ = N.stationaryMeasure.prod N.ust := by
   refine ⟨fun h => ?_, fun h => h ▸ N.invariant_rootedTreeWalk⟩
   obtain ⟨p, hp⟩ := hμ.exists
-  have : Nonempty V := ⟨p.1⟩
-  have := N.isProbabilityMeasure_ust ⟨hN⟩
+  have := N.isProbabilityMeasure_ust (spanningTrees_nonempty_iff.1 ⟨p.2, hp⟩)
   have := N.isProbabilityMeasure_stationaryMeasure hN₀
   have hS := N.communicatingClass_rootedTreeWalk hp
   refine (Kernel.IsClosedSet.existsUnique_invariant_probability_of_finite_communicatingClass

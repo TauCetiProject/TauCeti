@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Combinatorics.SimpleGraph.Star
 import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.RootedTreeChain
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
@@ -47,12 +48,8 @@ first edge of the path `0, 1, 2`. -/
 theorem treeStep_two_zero :
     treeStep {s(0, 1), s(1, 2)} (2 : Fin 3) 0 = {s(0, 2), s(1, 2)} := by
   have hT : {s(0, 1), s(1, 2)} ∈ (⊤ : SimpleGraph (Fin 3)).spanningTrees := by
-    rw [← rootedForests_singleton 1, mem_rootedForests_iff_card]
-    refine ⟨by simp [insert_subset_iff], by decide, fun v => ⟨1, by simp, ?_⟩⟩
-    fin_cases v
-    · exact ((fromEdgeSet_adj _).2 ⟨by simp, by decide⟩).reachable
-    · exact .rfl
-    · exact ((fromEdgeSet_adj _).2 ⟨by simp, by decide⟩).reachable
+    convert (isTree_starGraph (1 : Fin 3)).edgeFinset_mem_spanningTrees le_top
+    decide
   rw [treeStep_eq_insert_erase hT (w := 1) (by decide)
     ((fromEdgeSet_adj _).2 ⟨mem_coe.2 (by decide), by decide⟩).reachable]
   decide
@@ -64,13 +61,11 @@ variable (N : ElectricalNetwork (Fin 3)) [DecidableRel N.graph.Adj]
 /-- If `01` and `02` are edges, they form a spanning tree. -/
 theorem star_mem_spanningTrees (h₁ : N.graph.Adj 0 1) (h₂ : N.graph.Adj 0 2) :
     {s(0, 1), s(0, 2)} ∈ N.graph.spanningTrees := by
-  rw [← rootedForests_singleton 0, mem_rootedForests_iff_card]
-  refine ⟨by simpa [insert_subset_iff] using ⟨N.cond_pos_of_adj h₁, N.cond_pos_of_adj h₂⟩,
-    by decide, fun v => ⟨0, by simp, ?_⟩⟩
-  fin_cases v
-  · exact .rfl
-  · exact ((fromEdgeSet_adj _).2 ⟨by simp, by decide⟩).reachable
-  · exact ((fromEdgeSet_adj _).2 ⟨by simp, by decide⟩).reachable
+  have hstar : starGraph 0 ≤ N.graph := starGraph_le_iff.2 fun v hv => by
+    fin_cases v
+    exacts [absurd rfl hv, h₁, h₂]
+  convert (isTree_starGraph (0 : Fin 3)).edgeFinset_mem_spanningTrees hstar
+  decide
 
 /-- On a triangle, the weight flowing into `(0, {01, 02})` from a root `r ≠ 0` is
 `c(r, 0) w({01, 02})`: only the tree `{01, 02}` itself moves to `{01, 02}`. -/
@@ -183,11 +178,6 @@ theorem sum_sum_treeStep_loopTriangle :
 end Loop
 
 /-! ### The weight of the tree alone is not stationary -/
-
-/-- The weights of the vertices of the weighted triangle are `4`, `3` and `5`. -/
-theorem weight_weightedTriangle (r : Fin 3) : weightedTriangle.weight r = ![4, 3, 5] r := by
-  rw [weight_eq_sum, Fin.sum_univ_three]
-  fin_cases r <;> norm_num [weightedTriangle_cond]
 
 /-- **The factor `c(r)` is needed.** On the weighted triangle without a loop, let the rooted tree
 `(r, T)` have weight `w(T)`, and move the root by the walk, from `r` to `0` with probability
