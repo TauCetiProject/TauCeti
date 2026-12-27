@@ -167,11 +167,10 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_cappedEndGluing
           (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).coprod
             (cappedBandChart.endGluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
       coe_cappedFarEndTransfer (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
-      (hτ 1 le_rfl) (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
+      (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
 /-- **Gluing a cylinder operator into the input end of an operator on the capped surface.** Let `D`
@@ -223,11 +222,10 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing
         ((jetOperator 2 (volume.restrict cappedDomain) M').comp
           (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_cappedBandChart_endCutoff_le (V := V)
   simpa only [cappedBandChart_chart, cappedBandChart_bandCoord, endBandCoord_apply] using
     cappedBandChart.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
       coe_cappedFarEndTransfer (memLp_transferCoeff_cappedBandChart_endCutoff le_rfl)
-      (hτ 1 le_rfl) (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
+      (fun _ hζ ↦ transferCoeff_cappedBandChart_endCutoff_of_add_one_le hζ) hM hN
       (by simpa only [cappedBandChart_chart] using hMG) hNG hQ₁ hQ₂ B
 
 /-- **The gluing isomorphism of the kernels at the input end of the capped surface.** Let `D` and

@@ -106,13 +106,12 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 let `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be differentiable in `y`,
 with `J`, `ρ^(-1/2) G` and their derivatives `J'`, `G'` continuous in `(z, y)` on `U × V`, `J'`
 bounded by `K` and `M`-Lipschitz in `y`, `G'` bounded and `N`-Lipschitz in `y`, uniformly in `z`;
-let the Hamiltonian vector fields be differentiable at the values of `w`. Let `Q` be a right inverse
-of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let `c ∈ Lᵖ`
-satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then
+let the Hamiltonian vector field of `K_t` be differentiable at the values of `w`. Let `Q` be a right
+inverse of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let `c ∈
+Lᵖ` satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then
 `c + S` has a zero `x` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`, for the conformal Floer section
 `S` around `w`. For `c` representing `ρ^(-1/2) F(w)`, such a zero is a solution of the Floer
-equation in jet form near `w`
-(`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`). -/
+equation in jet form near `w` (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`). -/
 theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -123,7 +122,6 @@ theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBou
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -132,7 +130,7 @@ theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBou
     ∃ x ∈ range Q, ‖x‖ ≤ 2 * ‖Q‖ * ‖c‖ ∧
       c + ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0 := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
   simp only [floerConformalSection_def]
   exact exists_mem_range_norm_le_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
@@ -154,7 +152,6 @@ theorem eq_of_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ) 
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -165,7 +162,7 @@ theorem eq_of_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ) 
     (hyQ : y ∈ range Q)
     (hyc : c + ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w y = 0) : x = y := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
   rw [floerConformalSection_def] at hxc hyc
   exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hJ'c hG'c hw
@@ -191,7 +188,6 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -201,7 +197,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
       (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
   rw [← quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at hQ
   -- `J` is `K`-Lipschitz in `y`, as its derivative is bounded by `K`.
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
@@ -221,15 +217,15 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
 let `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be differentiable in `y`,
 with `J`, `ρ^(-1/2) G` and their derivatives `J'`, `G'` continuous in `(z, y)` on `U × V`, `J'`
 bounded by `K` and `M`-Lipschitz in `y`, `G'` bounded and `N`-Lipschitz in `y`, uniformly in `z`;
-let the Hamiltonian vector fields be differentiable along `w`. Let `Q` be a right inverse of the
-realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let the defect
-`ρ^(-1/2) F(w)` lie in `Lᵖ(U, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where
-`Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then some `ξ` in the range of `Q`, of
-norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a solution of the Floer equation in jet form:
-with the continuous value of `ξ` and its orthonormal jet components `ξ_s`, `ξ_t`, almost everywhere
-on `U`, `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0`, with
-`∂s w`, `∂t w` the pointwise derivative `fderiv ℝ w`. This is a weak solution when `fderiv ℝ w` is
-the weak derivative of `w`, for instance for `w` continuously differentiable on `U`. -/
+let the Hamiltonian vector field of `K_t` be differentiable along `w`. Let `Q` be a right inverse of
+the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, and let the defect
+`ρ^(-1/2) F(w)` lie in `Lᵖ(U, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M
+B + N)` with `e` the Sobolev embedding. Then some `ξ` in the range of `Q`, of norm at most `2 ‖Q‖
+‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a solution of the Floer equation in jet form: with the continuous
+value of `ξ` and its orthonormal jet components `ξ_s`, `ξ_t`, almost everywhere on `U`, `ρ^(-1/2) ∂s
+w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0`, with `∂s w`, `∂t w` the pointwise
+derivative `fderiv ℝ w`. This is a weak solution when `fderiv ℝ w` is the weak derivative of `w`,
+for instance for `w` continuously differentiable on `U`. -/
 theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
     (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -240,7 +236,6 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -262,7 +257,7 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
   have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_floerConformalSection_eq_zero hρ hp hpt
-    hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ (c := hF.toLp)
+    hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ (c := hF.toLp)
     (by rwa [Lp.norm_toLp])
   -- The zero of `ρ^(-1/2) F(w) + S ξ` is the Floer equation for `w + ξ` in jet form.
   exact ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn,
@@ -290,7 +285,6 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add (hρ : Has
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p) {r : ℝ} {ξ η : W1p V U ρ p}
     (hξ : ‖ξ‖ ≤ r) (hη : ‖η‖ ≤ r)
@@ -329,7 +323,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add (hρ : Has
     (by rw [← floerConformalSection_def]; exact neg_add_cancel _)
     (by rw [← floerConformalSection_def, hS]; exact neg_add_cancel _)
   rwa [quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw hwB
-    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at h
+    hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt] at h
 
 /-- **A Floer solution near an approximate solution with a prescribed kernel component, for a
 conformal metric.** Under the hypotheses of
@@ -348,7 +342,6 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -373,7 +366,7 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   -- `D_w` is the linearization of the conformal Floer section at `0`.
   have hD := quasilinearLinearization_zero_eq_floerConformalW1pOperator hρ hp hpt hJc hJ'c hG'c hw
-    hwB hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt
+    hwB hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKt
   rw [← hD] at hQ hk ⊢
   obtain ⟨ξ, hξk, hξc, hξ⟩ := exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)

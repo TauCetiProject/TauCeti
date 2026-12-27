@@ -291,12 +291,12 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_c
                 (Complex.equivRealProdCLM.symm z) y Complex.I) z
               (preglueEnd x u v R z +
                 continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
-  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
     hasBoundedGeometry_cylindricalWeight (by simp) hκ hwc hB' hp hpt hCF
-    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
+    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKt hQ
 
 /-- **Near the PSS plane pre-glued to a continuation cylinder, the solutions form a graph over the
 kernel.** Under the hypotheses of
@@ -447,12 +447,12 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
               (fun z y ↦ positive.continuationPerturbation G H (2 * R)
                 (Complex.equivRealProdCLM.symm z) y Complex.I)
               (preglueEnd x u v R) ξ) = k := by
-  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
     hasBoundedGeometry_cylindricalWeight (by simp) hκ hwc hB' hp hpt hCF
-    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
+    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKt hQ
 
 /-- **PSS planes with a continuation neck whose jets converge in `Lᵖ` to the pre-glued planes are
 glued solutions.** Let `2 < p < ∞`. Under the hypotheses of
@@ -598,7 +598,7 @@ theorem
                   (Complex.equivRealProdCLM.symm z) y Complex.I)
                 (preglueEnd x u v (R k)) ξ) →
             η = ξ := by
-  obtain ⟨B', CF, -, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+  obtain ⟨B', CF, -, hB', hCF, hGc, hJ'c, hG'c, -, hKt⟩ :=
     exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
       (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt
       hJ1 hJ hG'
@@ -608,7 +608,7 @@ theorem
     ((eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
       (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx) hxp hu hv hvp
       hR).contDiffOn)
-    hB' hCF hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ hR
+    hB' hCF hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKt hQ hR
     (fun k ↦ (hw k).contDiffOn) (fun k z _ ↦ hwF k z) hwj hwlim
 
 end TauCeti.Floer.PSSPlane

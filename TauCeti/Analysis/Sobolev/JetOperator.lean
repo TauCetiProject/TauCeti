@@ -695,11 +695,11 @@ theorem norm_firstOrderJetCoeff_flip_add_le {J G : V →L[ℝ] V} {J' : V →L[�
   rw [ContinuousLinearMap.opNorm_flip]
   exact mul_le_mul hJ' hb (norm_nonneg _) ((norm_nonneg J').trans hJ')
 
-/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
-almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
-`U × V`, along an almost everywhere strongly measurable map `u`. For an essentially bounded, almost
-everywhere strongly measurable `b`, the coefficient field
-`z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
+/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry almost
+all of `μ`, let `J`, `J'`, `G'` be continuous in `(z, y)` on `U × V`, and let `u` be an almost
+everywhere strongly measurable map along which all three are essentially bounded. For an essentially
+bounded, almost everywhere strongly measurable `b`, the coefficient field `z ↦ (J(z, u z), J'(z, u
+z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
 theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
     (hU : ∀ᵐ z ∂μ, z ∈ U) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : ContinuousOn (Function.uncurry J) (U ×ˢ Set.univ))
@@ -707,8 +707,8 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ Set.univ))
     {u b : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ)
     (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
-    (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
+    (hJC : ∀ᵐ z ∂μ, ‖J z (u z)‖ ≤ C) (hJ'K : ∀ᵐ z ∂μ, ‖J' z (u z)‖ ≤ K)
+    (hG'K : ∀ᵐ z ∂μ, ‖G' z (u z)‖ ≤ L) (hbB : ∀ᵐ z ∂μ, ‖b z‖ ≤ B) :
     MemLp (fun z ↦ firstOrderJetCoeff (J z (u z)) ((J' z (u z)).flip (b z) + G' z (u z))) ∞ μ := by
   refine memLp_top_of_bound ?_ (1 + C + (K * B + L)) ?_
   · have hΦ : Continuous fun q : (V →L[ℝ] V) × ((V →L[ℝ] V →L[ℝ] V) × V) × (V →L[ℝ] V) ↦
@@ -727,7 +727,7 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : S
     exact (hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
         |>.prodMk (hy G' hG'c))) :)
-  · filter_upwards [hbB] with z hz
-    exact norm_firstOrderJetCoeff_flip_add_le (hJC _ _) (hJ'K _ _) (hG'K _ _) hz
+  · filter_upwards [hJC, hJ'K, hG'K, hbB] with z h₁ h₂ h₃ h₄
+    exact norm_firstOrderJetCoeff_flip_add_le h₁ h₂ h₃ h₄
 
 end TauCeti

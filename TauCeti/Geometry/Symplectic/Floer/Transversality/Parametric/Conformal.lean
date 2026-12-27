@@ -638,7 +638,7 @@ variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact
 /-- **The derivative of the perturbed conformal Floer section at the reference map is the
 universal operator.** Let `2 < p < ∞` and let `ρ` have bounded geometry on `U`. Under the
 hypotheses of `TauCeti.SymplecticForm.contDiff_perturbedFloerConformalSection` on
-`W^{1,p}_0(U, V)`, and with the Hamiltonian vector fields of `K_s` and `K_t` differentiable along
+`W^{1,p}_0(U, V)`, and with the Hamiltonian vector field of `K_t` differentiable along
 `w`, the perturbed section is strictly differentiable at `(0, 0)`, with derivative
 `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`, where `D_w` is the `W^{1,p}` realization of the linearized Floer
 operator along `w`. -/
@@ -664,7 +664,6 @@ theorem hasStrictFDerivAt_perturbedFloerConformalSection_zero (hρ : HasBoundedG
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
     HasStrictFDerivAt (ω.perturbedFloerConformalSection ρ (continuousValue p hρ) J Ks Kt δK w d)
       ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).coprod
@@ -684,7 +683,7 @@ theorem hasStrictFDerivAt_perturbedFloerConformalSection_zero (hρ : HasBoundedG
   rw [perturbedFloerConformalSection_eq_fun he hU hJc hGc hGsc hρm hw hwB hJC hJ hJ'K hG hG'K hGs
     hGs'K hKs hδK]
   convert (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ
-    hJ'K hJ'u hG hG'K hG'u hXs hXt).add_sum_smul_snd 0 fun i ↦
+    hJ'K hJ'u hG hG'K hG'u hXt).add_sum_smul_snd 0 fun i ↦
       (hT i).hasStrictFDerivAt one_ne_zero using 1
   simp
 
@@ -720,7 +719,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hd : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).range ⊔ Submodule.span ℝ (Set.range d) =
@@ -744,7 +742,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
   obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
     perturbedFloerConformalSection_zero hf.contDiffAt
     (hasStrictFDerivAt_perturbedFloerConformalSection_zero hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c
-      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt hFred
+      hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXt).hasFDerivAt hFred
     (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hind
   refine ⟨U', hU', N, hN, fun x c hxc hzero hcN ↦ ?_⟩
   -- The derivative of the section in the increment at `(x, c)` is that of the perturbed data.
@@ -785,7 +783,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hind : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).index ≤ 0)
@@ -800,7 +797,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isWeight.isOpen.measurableSet
   refine exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_of_contDiff
     hρ hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u
-    hKs hδK hXs hXt hFred hd (n := 1)
+    hKs hδK hXt hFred hd (n := 1)
     (contDiff_floerConformalSection he hU hJc hGc hJ'c hG'c hρ.isWeight.aemeasurable hw hwB hJC hJ
       hJ'K hJ'u hG hG'K hG'u)
     (fun i ↦ contDiff_floerConformalSection he hU hJc (hGsc i) hJ'c (hGs'c i)

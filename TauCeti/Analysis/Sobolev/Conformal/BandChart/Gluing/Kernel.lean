@@ -796,7 +796,8 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective
   have hBdM : ∀ᵐ z ∂(volume.restrict U), ‖M' z - M z‖ ≤ Bd := by
     filter_upwards [hMB', ae_le_lpNorm_exponent_top hM] with z h₁ h₂
     exact (norm_sub_le _ _).trans (hBd ▸ add_le_add h₁ (h₂.trans (le_max_left _ _)))
-  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ (M := M) hR0 hRa hRT₁
+  have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 (ae_of_all _ hτ)
+    (M := M) hR0 hRa hRT₁
     hRT₂ hδ0.le hT₁ hT₂ hcore hend
   have hsmall := endGluingKer_arith (norm_nonneg Q) (hQC.trans (hC' ▸ le_max_left C 0)) hBd0 hτ0
     hR0 hθ hδ hε₀ hRB
@@ -860,7 +861,7 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
       Module.finrank ℝ (((jetOperator 2 (volume.restrict U) M').comp
         (ConformalSobolev.H1 V U ρ).subtypeL).coprod (Φ.endGluedStabilizer ι₁ ι₂ R)).ker := by
   obtain ⟨δ₁, hδ₁, R₁, C, hR₁⟩ :=
-    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hτ hβ1 hM hN hMG
+    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hβ1 hM hN hMG
       hNG hι₂ hQ₁ hQ₂ B
   obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_injective hTr hβN hτ hβ1
     hρ hM hN hMG hNG (ι₁ := ι₁) hι₂ B C

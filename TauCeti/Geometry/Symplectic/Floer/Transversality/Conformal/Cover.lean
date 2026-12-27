@@ -295,8 +295,6 @@ theorem exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top [Unifor
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (x : ConformalSobolev.W1p V U ρ p)
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z))
-      (w z + continuousValue p hρ x z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z))
       (w z + continuousValue p hρ x z))
     (hx : ∀ᵐ z ∂(areaMeasure U ρ),
@@ -336,11 +334,12 @@ theorem exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top [Unifor
   have hSx : fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x =
       ω.floerConformalW1pOperator U ρ p J Ks Kt u :=
     (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-      hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x hXs hXt hx hxB).hasFDerivAt.fderiv
+      hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x hXt hx hxB).hasFDerivAt.fderiv
   have hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (areaMeasure U ρ) :=
     ω.memLp_top_floerConformalJetCoeff hUae hJc hJ'c hG'c hρ.isWeight.aemeasurable
-      (hw.add (continuousValue p hρ x).continuous.aestronglyMeasurable) hJC hJ'K hG'K
-      (fun z ↦ hJ z _) (fun z ↦ hG z _) hXt hxB
+      (hw.add (continuousValue p hρ x).continuous.aestronglyMeasurable)
+      (.of_forall fun z ↦ hJC z _) (.of_forall fun z ↦ hJ'K z _) (.of_forall fun z ↦ hG'K z _)
+      (.of_forall fun z ↦ hJ z _) (.of_forall fun z ↦ hG z _) (.of_forall hXt) hxB
   -- Finitely many Hamiltonian variations along `u`, in `W` over `O`, span a complement of the
   -- range of `D_u`.
   have hW' (z : ℝ × ℝ) (hz : z ∈ O) : W ∩ O ×ˢ univ ∈ 𝓝 (z, u z) :=
@@ -386,11 +385,11 @@ differentiable. Let `Z` be a compact set of increments in `W^{1,p}_0(U, V)`, suc
 moduli space of Floer solutions near `w`, at each point `x = (ξ, ξ_s, ξ_t)` of which the map
 `u = w + ξ` satisfies the hypotheses of
 `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top`: the
-Hamiltonian vector fields are differentiable along `u`, `ρ^(-1/2) ∂t u = ρ^(-1/2) ∂t w + ξ_t` almost
-everywhere and is essentially bounded, over `U` the map `u` and `J` are `C²` along `u` with
+Hamiltonian vector field of `K_t` is differentiable along `u`, `ρ^(-1/2) ∂t u = ρ^(-1/2) ∂t w + ξ_t`
+almost everywhere and is essentially bounded, over `U` the map `u` and `J` are `C²` along `u` with
 `J² = -1` and `K_s`, `K_t` are `C³` along `u`, and the linearized Floer operator `D_u` on
-`W^{1,p}_0(U, V)` has closed range of finite codimension, as it does when `D_u` is Fredholm. Let
-`W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open subset `O` of `U`.
+`W^{1,p}_0(U, V)` has closed range of finite codimension, as it does when `D_u` is Fredholm. Let `W`
+be a neighbourhood of the graphs of all these maps `u` over a nonempty open subset `O` of `U`.
 
 Then there are finitely many smooth variations `δKᵢ` of `K_s`, of compact support in `W`, with
 classes `dᵢ` of the changes `ρ^(-1/2) (F(J, K_s + δKᵢ, K_t)(w) - F(J, K_s, K_t)(w))` of the Floer
@@ -484,7 +483,7 @@ theorem
       hZ fun x hxZ ↦ by
         obtain ⟨B', hB'⟩ := hxB x hxZ
         exact exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top hρ hUc hp hpt hJc
-          hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs x (hXs x hxZ) (hXt x hxZ)
+          hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs x (hXt x hxZ)
           (hx x hxZ) hB' (hJu x hxZ) (hJJ x hxZ) (hKsu x hxZ) (hKtu x hxZ) (hu x hxZ) (hDc x hxZ)
           (hDf x hxZ) hO hOne hOU (hW x hxZ) fun δK hδK hδKc hδKO ↦
             hd δK (hδK.of_le (WithTop.coe_le_coe.2 le_top)) hδKc

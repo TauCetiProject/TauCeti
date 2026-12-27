@@ -474,8 +474,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation
     (fun R ↦ (hK R Complex.I).contDiffOn) (hc 0).1.continuousOn (fun R ↦ (hc R).2.continuousOn) hJC
     hJ hJ'K hJ'L hG' hG'K hG'L
     (fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
-      ((hK R 1).of_le h2) z y)
-    (fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
       ((hK R Complex.I).of_le h2) z y) hQ
   refine ⟨C', hC'.mono fun R ⟨w, hwℓ, hwF, hwn⟩ ↦ ⟨w, contDiffOn_univ.1 hwℓ,
     fun z ↦ hwF z (mem_univ z), hwn⟩⟩

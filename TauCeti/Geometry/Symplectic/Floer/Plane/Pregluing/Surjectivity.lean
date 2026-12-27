@@ -188,7 +188,6 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
         W1p V univ cylindricalWeight p,
@@ -251,7 +250,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   obtain ⟨δ, hδ, hev⟩ :=
     exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_apply_eq ω hH
       hHs hJeq hK hJe hx hxp (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux
-      hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      hvx hdvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   -- The operators `D_{w_R}` are bounded uniformly in `R`.
   obtain ⟨b, hb0, hb⟩ := exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueEnd_apply_le
     ω hx hxp (hu.differentiable two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ huB hvB hux

@@ -172,10 +172,10 @@ variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {ω : SymplecticForm V
 hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`:
 `ρ^(-1/2) ∂t w` and `J` bounded, `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame
 continuous in `(z, y)` on `U × V` and differentiable in `y` with bounded, uniformly equicontinuous
-derivatives `J'` and `G'` continuous on `U × V`, and the Hamiltonian vector fields differentiable
-along `w`. If the linearized operator `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt; V)` is Fredholm and
-onto, of index `n`, then a neighbourhood of `0` in the zero set of the conformal Floer section
-around `w` is homeomorphic to an open subset of `ℝⁿ`, by a chart sending `0` to `0`. -/
+derivatives `J'` and `G'` continuous on `U × V`, and the Hamiltonian vector field of `K_t`
+differentiable along `w`. If the linearized operator `D_w : W^{1,p}_0(U, V) → Lᵖ(U, ρ ds dt; V)` is
+Fredholm and onto, of index `n`, then a neighbourhood of `0` in the zero set of the conformal Floer
+section around `w` is homeomorphic to an open subset of `ℝⁿ`, by a chart sending `0` to `0`. -/
 theorem exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero
     (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
@@ -188,7 +188,6 @@ theorem exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hsurj : Function.Surjective (ω.floerConformalW1pOperator U ρ p J Ks Kt w)) {n : ℕ}
@@ -198,7 +197,7 @@ theorem exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero
         (Fin n → ℝ),
       ⟨0, floerConformalSection_zero ..⟩ ∈ φ.source ∧ φ ⟨0, floerConformalSection_zero ..⟩ = 0 := by
   have hS := hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC
-    hJ hJ'K hJ'u hG hG'K hG'u hKs hKt
+    hJ hJ'K hJ'u hG hG'K hG'u hKt
   have hk := ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).finrank_ker_eq_iff_index_eq hsurj).2 hn
   exact ⟨levelSetChartModel hS (LinearMap.range_eq_top.2 hsurj) hFred.closedComplemented_ker
       hFred.finite_ker hk (floerConformalSection_zero ..),
@@ -225,7 +224,6 @@ theorem exists_openPartialHomeomorph_setOf_ae_floerConformal
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFw : ∀ᵐ z ∂areaMeasure U ρ, ω.floerOperator J Ks Kt w z = 0)
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
@@ -253,7 +251,7 @@ theorem exists_openPartialHomeomorph_setOf_ae_floerConformal
   have hiff := floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt) hU hJc hGc
     hρ.isWeight.aemeasurable hρpos hw hwB hJC hJL hGL hFw
   obtain ⟨φ, hφs, hφ0⟩ := exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero hρ hp
-    hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hFred hsurj hn
+    hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hFred hsurj hn
   -- Transport the chart along the equality of the zero set with the set of weak solutions.
   refine Eq.subst (motive := fun S : Set (W1p V U ρ p) ↦
     ∃ φ : OpenPartialHomeomorph S (Fin n → ℝ), ∃ h0, ⟨0, h0⟩ ∈ φ.source ∧ φ ⟨0, h0⟩ = 0)
@@ -277,7 +275,6 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_injective
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hinj : Function.Injective (ω.floerConformalW1pOperator U ρ p J Ks Kt w))
     (hclosed : IsClosed (Set.range (ω.floerConformalW1pOperator U ρ p J Ks Kt w))) :
@@ -285,7 +282,7 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_injective
       (𝓟 {x | ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0}) :=
   not_accPt_levelSet_of_injective_of_isClosed_range
     (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K
-      hJ'u hG hG'K hG'u hKs hKt).hasFDerivAt hinj hclosed
+      hJ'u hG hG'K hG'u hKt).hasFDerivAt hinj hclosed
 
 /-- **A rigid regular solution is isolated.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`, if the linearized operator
@@ -304,7 +301,6 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_index_eq_zero
     (hJ'u : UniformEquicontinuous J')
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous G')
-    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hsurj : Function.Surjective (ω.floerConformalW1pOperator U ρ p J Ks Kt w))
     (hfin : FiniteDimensional ℝ (ω.floerConformalW1pOperator U ρ p J Ks Kt w).ker)
@@ -313,7 +309,7 @@ theorem not_accPt_setOf_floerConformalSection_eq_zero_of_index_eq_zero
       (𝓟 {x | ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w x = 0}) :=
   not_accPt_levelSet_of_index_eq_zero
     (hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K
-      hJ'u hG hG'K hG'u hKs hKt).hasFDerivAt (LinearMap.range_eq_top.2 hsurj) hfin hindex
+      hJ'u hG hG'K hG'u hKt).hasFDerivAt (LinearMap.range_eq_top.2 hsurj) hfin hindex
 
 end LocalModel
 

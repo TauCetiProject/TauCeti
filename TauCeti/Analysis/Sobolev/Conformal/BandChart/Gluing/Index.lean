@@ -150,7 +150,7 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (hρm : 
           finrank ℝ (((jetOperator 2 stripMeasure N).comp
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := Φ.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
-    hρm hφ hφK hTr hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂
+    hρm hφ hφK hTr hβN hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂
   obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
     hTr hβN hτ hβ1 hρ hM hN hMG hNG hι₂ hQ₁ hQ₂ B
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
@@ -423,7 +423,6 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
@@ -474,7 +473,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
       hz ((le_max_left T₁ T₂).trans_lt hzT)
   exact ⟨S₁, S₂, hc₁, hc₂, hS₁, hS₂, max T₁ T₂, hι₁,
     ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂), Q₁, Q₂, hQ₁, hQ₂,
-    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hτ hβ1 hM hN hMG
+    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hβ1 hM hN hMG
       hNG (ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)) hQ₁ hQ₂⟩
 
 /-- **Index additivity for a cylinder glued into the end of a band-chart domain.** Under the
@@ -522,7 +521,7 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (hρm : M
         ((jetOperator 2 (volume.restrict U) M).comp (ConformalSobolev.H1 V U ρ).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
   obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, hglue⟩ :=
-    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm hTr hβN hτ
+    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm hTr hβN
       hβ1 hM hN hMG hNG hD hDN
   have := hD.finite_ker
   have := hDN.finite_ker

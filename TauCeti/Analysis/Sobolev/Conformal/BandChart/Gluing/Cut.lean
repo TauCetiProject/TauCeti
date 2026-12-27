@@ -412,7 +412,7 @@ private theorem eq_zero_of_endCut
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -465,11 +465,14 @@ private theorem eq_zero_of_endCut
   set p₂ : CylinderSobolev.H1 V × S₂ :=
     (translate 2 (CylinderSobolev.testSection V) (2 * R) y, v.2.2)
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  have hτ0 : 0 ≤ τ := by
+    have : NeZero stripMeasure := ⟨by simp [Measure.restrict_eq_zero, Measure.volume_eq_prod]⟩
+    obtain ⟨ζ, hζ⟩ := hτ.exists
+    exact (norm_nonneg _).trans hζ
   -- The piece on `U` plus the transfer of the cylinder piece is `ξ`.
   have hTry : ‖Tr y‖ ≤ τ * ‖y‖ := by
     rw [← Submodule.norm_coe (Tr y), hTr, ← Submodule.norm_coe y]
-    exact Φ.norm_transfer_apply_le (ae_of_all _ hτ) _
+    exact Φ.norm_transfer_apply_le hτ _
   have hξ : ‖v.1‖ ≤ ‖p₁.1‖ + τ * ‖p₂.1‖ :=
     calc ‖v.1‖ = ‖p₁.1 + Tr y‖ := by rw [sub_add_cancel]
       _ ≤ ‖p₁.1‖ + τ * ‖y‖ := (norm_add_le _ _).trans (add_le_add_right hTry _)
@@ -505,7 +508,7 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -671,11 +674,10 @@ the glued stabilizer `j_R (σ₁, σ₂) = ι₁ σ₁ + (ι₂ σ₂)(· - 2R, 
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : Measurable ρ)
     (hφ : ContDiff ℝ 2 Φ.chart)
     (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
-    {β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {τ a : ℝ}
+    {β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {a : ℝ}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -713,7 +715,9 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
           finrank ℝ (((jetOperator 2 stripMeasure N).comp
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  obtain ⟨τ, hτ, hτ0⟩ : ∃ τ : ℝ,
+      (∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ) ∧ 0 ≤ τ :=
+    ⟨_, ae_le_lpNorm_exponent_top hβN, lpNorm_nonneg⟩
   obtain ⟨c, χ, hc0, hac, hχ1, hχN, K, hK0, hχK, y₀, hy₀, hy₀K⟩ :=
     Φ.exists_restrictH1_cutoff (V := V) hρm hφ hφK hρ
   -- Opaque names for the constants keep the arithmetic away from the operator norms.

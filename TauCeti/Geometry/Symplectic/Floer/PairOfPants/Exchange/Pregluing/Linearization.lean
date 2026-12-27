@@ -1068,13 +1068,12 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   -- The bound on the transfer along the recentred output end.
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
   -- The linear gluing estimate along the recentred chart.
   set Φc := (positiveEndBandChart inf).translate (c, 0)
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := Φc.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     (Tr := recenteredFarEndTransfer hc₀ hc₁) (coe_recenteredFarEndTransfer hc₀ hc₁)
-    (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
+    (memLp_transferCoeff_translate_endCutoff hc₀ hc₁)
     (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ) hM hN hMGc hNG (Q₁ := Qu)
     (by rwa [floerConformalSobolevOperator_def] at hQu)
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv

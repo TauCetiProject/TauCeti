@@ -167,7 +167,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoun
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure (U R) (ρ R)) →L[ℝ] W1p V (U R) (ρ R) p,
@@ -197,8 +196,8 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoun
     exact h.eventually (gt_mem_nhds one_pos)
   refine ⟨2 * C₁ * CF, ?_⟩
   filter_upwards [hU, hE, hw, hwB, hF, hJc, hGc, hJ'c, hG'c, hJC, hJ, hJ'K, hJ'L, hG, hG'K, hG'L,
-    hKs, hKt, hQ, hsmall] with R hUR hER hwR hBR ⟨hFm, hFn⟩ hJcR hGcR hJ'cR hG'cR hJCR hJR hJ'KR
-    hJ'LR hGR hG'KR hG'LR hKsR hKtR ⟨Q, hQR, hQn⟩ hsm
+    hKt, hQ, hsmall] with R hUR hER hwR hBR ⟨hFm, hFn⟩ hJcR hGcR hJ'cR hG'cR hJCR hJR hJ'KR
+    hJ'LR hGR hG'KR hG'LR hKtR ⟨Q, hQR, hQn⟩ hsm
   -- A map continuous on `U_R` is measurable for the area measure on `U_R`.
   have hwm : AEStronglyMeasurable (w R) (areaMeasure (U R) (ρ R)) :=
     (hwR.aestronglyMeasurable (hρ R).isWeight.isOpen.measurableSet).mono_ac
@@ -207,7 +206,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoun
   have hC₁ : 0 ≤ C₁ := hQ0.trans hQn
   have hcv : ‖continuousValue (V := V) p (hρ R)‖ ≤ max E 0 := hER.trans (le_max_left _ _)
   obtain ⟨ξ, hξn, hξ⟩ := exists_norm_le_ae_floerConformal_add_of_finite_compl (hρ R) hUR hp hpt
-    hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKsR hKtR hQR hFm
+    hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKtR hQR hFm
     ((by gcongr : 2 * ‖Q‖ ^ 2 * (‖continuousValue (V := V) p (hρ R)‖ *
       (2 * K + M * max B' 0 + N)) * _ ≤ 2 * C₁ ^ 2 * (max E 0 * (2 * K + M * max B' 0 + N)) *
         (CF * exp (-(κ * R)))).trans_lt hsm)
@@ -256,7 +255,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeome
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure (U R) (ρ R)) →L[ℝ] W1p V (U R) (ρ R) p,
@@ -277,7 +275,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeome
   obtain ⟨C', hC'⟩ :=
     ω.exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry hρ hU hκ
       hp hpt hE (hw.mono fun _ h ↦ h.continuousOn) hwB hF (hJℓ.mono fun _ h ↦ h.continuousOn) hGc
-      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   refine ⟨max E 0 * C', ?_⟩
   filter_upwards [hC', hw, hJℓ, hKsℓ, hKtℓ, hE] with R ⟨ξ, hξn, hξ⟩ hwR hJR hKsR hKtR hER
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `U_R`.
@@ -331,7 +329,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add (ω : SymplecticF
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -352,7 +349,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_add (ω : SymplecticF
     (.of_forall fun _ ↦ le_rfl) hw hwB hF (.of_forall fun _ ↦ hJc) (.of_forall hGc)
     (.of_forall fun _ ↦ hJ'c) (.of_forall hG'c) (.of_forall fun _ ↦ hJC) (.of_forall fun _ ↦ hJ)
     (.of_forall fun _ ↦ hJ'K) (.of_forall fun _ ↦ hJ'L) (.of_forall hG) (.of_forall hG'K)
-    (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ
+    (.of_forall hG'L) (.of_forall hKt) hQ
 
 /-- **Classical solutions near a family of approximate solutions.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_add`, with
@@ -388,7 +385,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V)
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -403,7 +399,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V)
     (.of_forall fun _ ↦ le_rfl) hw hwB hF (.of_forall fun _ ↦ hJℓ) (.of_forall hKsℓ)
     (.of_forall hKtℓ) (.of_forall fun _ ↦ hJ'c) (.of_forall hG'c) (.of_forall fun _ ↦ hJC)
     (.of_forall fun _ ↦ hJ) (.of_forall fun _ ↦ hJ'K) (.of_forall fun _ ↦ hJ'L)
-    (.of_forall hG) (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ
+    (.of_forall hG) (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKt) hQ
 
 /-- The radius of the Newton contraction, chosen once for a family: there is `r > 0` with
 `2 c (e (2 K + M max(B', 0) + N)) r ≤ 1` for every `0 ≤ c ≤ C₁` and every `0 ≤ e ≤ E`, where `c`
@@ -471,7 +467,6 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -496,7 +491,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
               (w R z + continuousValue p hρ ξ z) = 0 := by
   -- The Newton corrections of norm `O(e^{-κ R})`, and a radius `r` independent of `R`.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floerConformal_add hρ hU hκ hw hwB hp
-    hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   obtain ⟨r, hr0, hrΛ⟩ :=
     exists_pos_forall_two_mul_mul_le_one K M N B' C₁ ‖continuousValue (V := V) p hρ‖
   have hexp := tendsto_const_mul_exp_neg_mul_atTop C' hκ
@@ -513,7 +508,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConform
       (hG'c R)
       ((hwR.aestronglyMeasurable hρ.isWeight.isOpen.measurableSet).mono_ac
         areaMeasure_absolutelyContinuous)
-      hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R) hQR hsmall
+      hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKt R) hQR hsmall
   exact ⟨Q', hQ', hQ'n.trans (by gcongr)⟩
 
 /-- **Near a family of approximate solutions on a family of domains, the solutions form a graph
@@ -564,7 +559,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure (U R) (ρ R)) →L[ℝ] W1p V (U R) (ρ R) p,
@@ -623,9 +617,9 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
   have hexp := tendsto_const_mul_exp_neg_mul_atTop (8 * max C₁ 0 * CF) hκ
   refine ⟨r, hr0, ?_⟩
   filter_upwards [hU, hE, hF, hQ, hw, hwB, hJc, hGc, hJ'c, hG'c, hJC, hJ, hJ'K, hJ'L, hG, hG'K,
-    hG'L, hKs, hKt, hexp.eventually (gt_mem_nhds hr0)]
+    hG'L, hKt, hexp.eventually (gt_mem_nhds hr0)]
     with R hUR hER ⟨hFm, hFn⟩ ⟨Q, hQR, hQn⟩ hwR hBR hJcR hGcR hJ'cR hG'cR hJCR hJR hJ'KR hJ'LR hGR
-      hG'KR hG'LR hKsR hKtR hRr
+      hG'KR hG'LR hKtR hRr
   have hwm : AEStronglyMeasurable (w R) (areaMeasure (U R) (ρ R)) :=
     (hwR.aestronglyMeasurable (hρ R).isWeight.isOpen.measurableSet).mono_ac
       areaMeasure_absolutelyContinuous
@@ -635,7 +629,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
   refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
   · -- Two solutions in the ball of radius `r` are compared through their kernel components.
     have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl (hρ R)
-      hUR hp hpt hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKsR hKtR Q hξ
+      hUR hp hpt hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKtR Q hξ
       hη hξF hηF
     nlinarith [norm_nonneg (ξ - η)]
   · -- The defect is small against `r`, so the kernel element `k` is attained.
@@ -647,7 +641,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
         _ ≤ r := hRr.le
     obtain ⟨ξ, hξk, hξF, hξ⟩ :=
       exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_compl (hρ R) hUR hp hpt
-        hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKsR hKtR hQR hFm hk hkr
+        hJcR hGcR hJ'cR hG'cR hwm hBR hJCR hJR hJ'KR hJ'LR hGR hG'KR hG'LR hKtR hQR hFm hk hkr
         (r := r / 2) (by linarith) (by nlinarith [norm_nonneg Q])
     refine ⟨ξ, ?_, hξF, hξ⟩
     calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
@@ -699,7 +693,6 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -755,7 +748,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_appl
     (.of_forall fun _ ↦ le_rfl) hw hwB hF (.of_forall fun _ ↦ hJc) (.of_forall hGc)
     (.of_forall fun _ ↦ hJ'c) (.of_forall hG'c) (.of_forall fun _ ↦ hJC) (.of_forall fun _ ↦ hJ)
     (.of_forall fun _ ↦ hJ'K) (.of_forall fun _ ↦ hJ'L) (.of_forall hG) (.of_forall hG'K)
-    (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ
+    (.of_forall hG'L) (.of_forall hKt) hQ
 
 /-- The linearized operators along a family of approximate solutions on a family of domains are
 bounded uniformly in the gluing parameter, for Floer data `(J_R, K_s^R, K_t^R)` that may depend on
@@ -849,7 +842,6 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
       (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ᶠ R in atTop, ∀ z y, ‖G' R z y‖ ≤ L)
     (hG'L : ∀ᶠ R in atTop, ∀ z, LipschitzWith N (G' R z))
-    (hKs : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure (U R) (ρ R)) →L[ℝ] W1p V (U R) (ρ R) p,
@@ -908,7 +900,7 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   -- The radius `r` and the right inverses of the local surjectivity of gluing.
   obtain ⟨r, hr, hev⟩ :=
     ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq_of_forall
-      hρ hU hκ hp hpt hE hwc hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+      hρ hU hκ hp hpt hE hwc hwB hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   -- The operators `D_{w_R}` are bounded uniformly in `R`, by `b`.
   have hb := ω.eventually_norm_floerConformalW1pOperator_apply_le (fun R ↦ (hρ R).isWeight) hwB p
     hJC hJ hJ'K hG hG'K hKt
@@ -1002,7 +994,6 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder ρ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (ω.floerConformalW1pOperator U ρ p
@@ -1059,6 +1050,6 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
     (fun _ ↦ hmem) hκ (.of_forall fun _ ↦ le_rfl) hw hwB hF (.of_forall fun _ ↦ hJc)
     (.of_forall hGc) (.of_forall fun _ ↦ hJ'c) (.of_forall hG'c) (.of_forall fun _ ↦ hJC)
     (.of_forall fun _ ↦ hJ) (.of_forall fun _ ↦ hJ'K) (.of_forall fun _ ↦ hJ'L) (.of_forall hG)
-    (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKs) (.of_forall hKt) hQ hR hu huF huj hulim
+    (.of_forall hG'K) (.of_forall hG'L) (.of_forall hKt) hQ hR hu huF huj hulim
 
 end TauCeti.SymplecticForm

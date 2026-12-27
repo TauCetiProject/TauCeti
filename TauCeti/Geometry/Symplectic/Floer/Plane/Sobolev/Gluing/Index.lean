@@ -368,10 +368,9 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
               (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).coprod
                 (endLiftBandChart.endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
               ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       hM hN (by simpa only [endLiftBandChart_chart] using hMG) hNG hD hDN
 

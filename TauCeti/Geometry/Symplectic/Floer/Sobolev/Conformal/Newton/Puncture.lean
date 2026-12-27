@@ -128,13 +128,13 @@ private theorem ae_floerConformal_add_congr (hρ : HasBoundedGeometry U ρ) {w' 
 Newton iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` for a
 weight `ρ` of bounded geometry on an open set `U` with finite complement, with the bound `B` on
 `ρ^(-1/2) ∂t w` required only on `U`, for an almost everywhere strongly measurable map `w`, and
-the differentiability of the Hamiltonian vector fields at every target point. Let `Q` be a right
-inverse of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U)`, `2 < p < ∞`,
-and let the defect `ρ^(-1/2) F(w)` lie in `Lᵖ(U, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`,
+the differentiability of the Hamiltonian vector field of `K_t` at every target point. Let `Q` be a
+right inverse of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U)`, `2 < p <
+∞`, and let the defect `ρ^(-1/2) F(w)` lie in `Lᵖ(U, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`,
 where `Λ = ‖e‖ (2 K + M max(B, 0) + N)` with `e` the Sobolev embedding. Then some `ξ`, of norm at
 most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a solution of the Floer equation in jet form, read in
-the orthonormal frame, almost everywhere on `U`. The values of `w` at the punctures do not
-matter. -/
+the orthonormal frame, almost everywhere on `U`. The values of `w` at the punctures do not matter.
+-/
 theorem exists_norm_le_ae_floerConformal_add_of_finite_compl (hρ : HasBoundedGeometry U ρ)
     (hU : Uᶜ.Finite) (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -145,7 +145,6 @@ theorem exists_norm_le_ae_floerConformal_add_of_finite_compl (hρ : HasBoundedGe
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -168,7 +167,7 @@ theorem exists_norm_le_ae_floerConformal_add_of_finite_compl (hρ : HasBoundedGe
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floerConformal_add hρ hp hpt hJc hGc hJ'c
-    hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) (Q := Q)
+    hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKt z _) (Q := Q)
     (by rwa [hD]) ((memLp_congr_ae hFae).2 hF) (by rwa [eLpNorm_congr_ae hFae])
   exact ⟨ξ, by rwa [eLpNorm_congr_ae hFae] at hξn, (ae_floerConformal_add_congr hρ hae ξ).1 hξ⟩
 
@@ -193,7 +192,6 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_finite_compl
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -207,7 +205,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_finite_compl
       hU hw hwB
   rw [← hS]
   exact exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le hρ hp hpt hJc hGc hJ'c
-    hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _)
+    hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKt z _)
     (by rwa [hD]) hx
 
 /-- **Solutions in jet form near an approximate solution off finitely many punctures are determined
@@ -229,7 +227,6 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     (Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p) {r : ℝ} {ξ η : W1p V U ρ p} (hξ : ‖ξ‖ ≤ r)
     (hη : ‖η‖ ≤ r)
@@ -253,7 +250,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_
       hU hw hwB
   rw [← hD]
   exact one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add hρ hp hpt hJc hGc hJ'c hG'c
-    hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) Q hξ hη
+    hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKt z _) Q hξ hη
     ((ae_floerConformal_add_congr hρ hae ξ).2 hξF) ((ae_floerConformal_add_congr hρ hae η).2 hηF)
 
 /-- **A solution in jet form near an approximate solution off finitely many punctures with a
@@ -276,7 +273,6 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_comp
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Q : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p}
     (hQ : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _)
@@ -299,7 +295,7 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_comp
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   obtain ⟨ξ, hξk, hξF, hξ⟩ := exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq hρ hp hpt
-    hJc hGc hJ'c hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _)
+    hJc hGc hJ'c hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKt z _)
     (by rwa [hD]) ((memLp_congr_ae hFae).2 hF) (by rwa [hD]) hkκ hκr
     (by rwa [eLpNorm_congr_ae hFae])
   exact ⟨ξ, hξk, (ae_floerConformal_add_congr hρ hae ξ).1 hξF, by rwa [hD] at hξ⟩

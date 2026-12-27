@@ -359,7 +359,7 @@ private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerC
   -- At `x ∈ Z` the derivative of the conformal Floer section is the linearized operator `D_u`.
   obtain ⟨B', hB'⟩ := hxB x hxZ
   exact (hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator hρ hp hpt hJc hGc hJ'c
-    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXs x hxZ) (hXt x hxZ) (hx x hxZ)
+    hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x (hXt x hxZ) (hx x hxZ)
     hB').hasFDerivAt.fderiv
 
 /-- **Generic regularity of rigid conformal Floer solutions near a compact set.** Let `2 < p < ∞`,
