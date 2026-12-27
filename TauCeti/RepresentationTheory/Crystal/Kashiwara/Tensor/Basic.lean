@@ -47,6 +47,9 @@ on the left factor.
   tensor product rule on each side of the tie.
 * `TauCeti.KashiwaraCrystal.tensor_ε_of_le`, `TauCeti.KashiwaraCrystal.tensor_φ_of_le`:
   `εᵢ (b₁ ⊗ b₂) = εᵢ b₁` if `εᵢ b₂ ≤ φᵢ b₁`, and `φᵢ (b₁ ⊗ b₂) = φᵢ b₂` if `φᵢ b₁ ≤ εᵢ b₂`.
+* `TauCeti.KashiwaraCrystal.tensor_ε_of_ge`, `TauCeti.KashiwaraCrystal.tensor_φ_of_ge`:
+  `εᵢ (b₁ ⊗ b₂) = εᵢ b₂ - ⟨wt b₁, hᵢ⟩` if `φᵢ b₁ ≤ εᵢ b₂`, and
+  `φᵢ (b₁ ⊗ b₂) = φᵢ b₁ + ⟨wt b₂, hᵢ⟩` if `εᵢ b₂ ≤ φᵢ b₁`.
 * `TauCeti.KashiwaraCrystal.tensor_assoc`: associativity of the tensor product.
 * `TauCeti.KashiwaraCrystal.tensor_ofWeight_ε`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_φ`,
   `TauCeti.KashiwaraCrystal.tensor_ofWeight_e`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_f`:
@@ -230,6 +233,19 @@ theorem tensor_ε_of_le (h : d.ε i x₂ ≤ c.φ i x₁) : (c.tensor d).ε i (x
 theorem tensor_φ_of_le (h : c.φ i x₁ ≤ d.ε i x₂) : (c.tensor d).φ i (x₁, x₂) = d.φ i x₂ := by
   rw [tensor_φ]
   exact max_eq_right ((add_le_add_left h _).trans_eq (d.φ_eq_ε_add i x₂).symm)
+
+/-- If `φᵢ b₁ ≤ εᵢ b₂`, then `εᵢ (b₁ ⊗ b₂) = εᵢ b₂ - ⟨wt b₁, hᵢ⟩`. -/
+theorem tensor_ε_of_ge (h : c.φ i x₁ ≤ d.ε i x₂) : (c.tensor d).ε i (x₁, x₂) =
+    d.ε i x₂ + ((-D.pairing (c.wt x₁) (D.coroot i) : ℤ) : WithBot ℤ) := by
+  rw [tensor_ε]
+  refine max_eq_right (le_trans (Eq.le ?_) (add_le_add_left h _))
+  rw [c.φ_eq_ε_add, add_assoc, ← WithBot.coe_add, add_neg_cancel, WithBot.coe_zero, add_zero]
+
+/-- If `εᵢ b₂ ≤ φᵢ b₁`, then `φᵢ (b₁ ⊗ b₂) = φᵢ b₁ + ⟨wt b₂, hᵢ⟩`. -/
+theorem tensor_φ_of_ge (h : d.ε i x₂ ≤ c.φ i x₁) : (c.tensor d).φ i (x₁, x₂) =
+    c.φ i x₁ + (D.pairing (d.wt x₂) (D.coroot i) : WithBot ℤ) := by
+  rw [tensor_φ]
+  exact max_eq_left ((d.φ_eq_ε_add i x₂).trans_le (add_le_add_left h _))
 
 end Tensor
 

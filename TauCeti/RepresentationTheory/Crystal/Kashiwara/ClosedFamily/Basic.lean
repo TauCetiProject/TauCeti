@@ -133,6 +133,13 @@ theorem tensor_ε_eq_left {lam : D.dominantWeights} (mu : D.dominantWeights) (i 
     ((c lam).tensor (c mu)).ε i (x, b mu) = (c lam).ε i x :=
   tensor_ε_of_le ((hc.ε_eq_zero mu i).trans_le ((hc.isSeminormal lam).zero_le_φ i x))
 
+/-- `φᵢ (x ⊗ b_μ) = φᵢ x + ⟨μ, hᵢ⟩` for `x` in `B_λ`. -/
+theorem tensor_φ_eq_left_add {lam : D.dominantWeights} (mu : D.dominantWeights) (i : ι)
+    (x : B lam) : ((c lam).tensor (c mu)).φ i (x, b mu) =
+      (c lam).φ i x + (D.coweight (mu : X) i : WithBot ℤ) := by
+  rw [tensor_φ_of_ge ((hc.ε_eq_zero mu i).trans_le ((hc.isSeminormal lam).zero_le_φ i x)),
+    hc.wt_apply, D.coweight_def]
+
 /-- A lowering word defined on `b_λ ⊗ b_μ` is defined on `b_(λ+μ)`, and the two values have the same
 `εᵢ`. -/
 private theorem exists_fWord_eq_some_and_ε_eq {lam mu : D.dominantWeights} {w : List ι}
