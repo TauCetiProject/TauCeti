@@ -288,6 +288,13 @@ residue fields. It is `TauCeti.SchemeAnalytification.mapOfCommSq` for the identi
   mapOfCommSq (RingHom.id k) RingHom.isBounded_id g.left
     ⟨by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, Over.w]⟩
 
+/-- The map induced by a morphism over `Spec k` is `TauCeti.SchemeAnalytification.mapOfCommSq` for
+the identity of `k`. Not a simp lemma: `map` is the simpler form. -/
+theorem map_eq_mapOfCommSq (g : X ⟶ Y) :
+    map g = mapOfCommSq (RingHom.id k) RingHom.isBounded_id g.left
+      ⟨by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, Over.w]⟩ :=
+  (rfl)
+
 /-- The point of `X` under `map g y` is the image under `g` of the point under `y`. -/
 @[simp]
 theorem map_point (g : X ⟶ Y) (y : SchemeAnalytification X) :
@@ -313,14 +320,14 @@ theorem map_id : map (𝟙 X) = ContinuousMap.id _ := by
 /-- The analytification of a composite is the composite of the analytifications. -/
 theorem map_comp (f : X ⟶ Y) (g : Y ⟶ Z) : map (f ≫ g) = (map g).comp (map f) := by
   ext y : 1
-  rw [ContinuousMap.comp_apply]
-  exact (mapOfCommSq_mapOfCommSq (RingHom.id k) _ g.left _ (RingHom.id k) _ f.left _ y).symm
+  simp only [ContinuousMap.comp_apply, map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq,
+    RingHom.comp_id, Over.comp_left]
 
 /-- A morphism over `Spec k` commutes with the structure maps to `M(k)`. -/
 @[simp]
 theorem toSpectrum_map (g : X ⟶ Y) (y : SchemeAnalytification X) :
-    toSpectrum (map g y) = toSpectrum y :=
-  (toSpectrum_mapOfCommSq _ _ _ _ y).trans (DFunLike.congr_fun Spectrum.comap_id _)
+    toSpectrum (map g y) = toSpectrum y := by
+  rw [map_eq_mapOfCommSq, toSpectrum_mapOfCommSq, Spectrum.comap_id, ContinuousMap.id_apply]
 
 section MapOfCommSq
 
@@ -332,15 +339,15 @@ variable {K : Type u} [SeminormedCommRing K] {W W' : Over (Spec (CommRingCat.of 
 is `TauCeti.SchemeAnalytification.mapOfCommSq` of the composite. -/
 theorem mapOfCommSq_map (h : W' ⟶ W) (w : SchemeAnalytification W') :
     mapOfCommSq φ hφ g hg (map h w) =
-      mapOfCommSq φ hφ (h.left ≫ g) ⟨by rw [Category.assoc, hg.w, ← Category.assoc, Over.w]⟩ w :=
-  mapOfCommSq_mapOfCommSq φ hφ g hg (RingHom.id K) _ h.left _ w
+      mapOfCommSq φ hφ (h.left ≫ g) ⟨by rw [Category.assoc, hg.w, ← Category.assoc, Over.w]⟩ w := by
+  simp only [map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq, RingHom.id_comp]
 
 /-- The map induced by a morphism over `Spec k` after `TauCeti.SchemeAnalytification.mapOfCommSq`
 is `TauCeti.SchemeAnalytification.mapOfCommSq` of the composite. -/
 theorem map_mapOfCommSq (h : X ⟶ Y) (w : SchemeAnalytification W) :
     map h (mapOfCommSq φ hφ g hg w) =
-      mapOfCommSq φ hφ (g ≫ h.left) ⟨by rw [Category.assoc, Over.w, hg.w]⟩ w :=
-  mapOfCommSq_mapOfCommSq (RingHom.id k) _ h.left _ φ hφ g hg w
+      mapOfCommSq φ hφ (g ≫ h.left) ⟨by rw [Category.assoc, Over.w, hg.w]⟩ w := by
+  simp only [map_eq_mapOfCommSq, mapOfCommSq_mapOfCommSq, RingHom.comp_id]
 
 end MapOfCommSq
 
@@ -630,9 +637,9 @@ theorem specHomeomorph_map_specMap (q : A →ₐ[k] B)
       (V := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A))))
       (Spec.map (CommRingCat.ofHom (q : A →+* B))) hq) y) =
       AffineAnalytification.comap q (specHomeomorph B y) :=
-  AffineAnalytification.ext fun a ↦
-    (specHomeomorph_mapOfCommSq_specMap (RingHom.id k) _ (q : A →+* B) _ y a).trans
-      (AffineAnalytification.comap_apply _ _ _).symm
+  AffineAnalytification.ext fun a ↦ by
+    simp only [map_eq_mapOfCommSq, Over.homMk_left, specHomeomorph_mapOfCommSq_specMap,
+      AffineAnalytification.comap_apply, RingHom.coe_coe]
 
 end Spec
 
