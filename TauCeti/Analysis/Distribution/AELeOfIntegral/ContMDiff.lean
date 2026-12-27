@@ -210,7 +210,8 @@ theorem exists_integrable_forall_eq_integral_mul {v : M → ℝ} (hv : Integrabl
       _ = ∫ x, |g x| ∂ν := by simp only [hν, abs_mul, abs_abs, mul_comm]
       _ = inner ℝ e |j g| := by
           refine integral_congr_ae ?_
-          filter_upwards [(memLp_const (1 : ℝ)).coeFn_toLp, hj g, Lp.coeFn_abs (j g)] with x h₁ h₂ h₃
+          filter_upwards [(memLp_const (1 : ℝ)).coeFn_toLp, hj g, Lp.coeFn_abs (j g)]
+            with x h₁ h₂ h₃
           rw [h₁, h₃, h₂, RCLike.inner_apply, conj_trivial, mul_one]
       _ ≤ ‖e‖ * ‖|j g|‖ := real_inner_le_norm _ _
       _ = ‖e‖ * ‖j g‖ := by rw [norm_abs_eq_norm]
