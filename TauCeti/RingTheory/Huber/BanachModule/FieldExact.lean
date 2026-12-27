@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.RingTheory.Huber.BanachModule.BaseChange
 import TauCeti.RingTheory.Huber.BanachModule.ProductNorm
 import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
+import TauCeti.Topology.LiftTendstoCofinite
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -121,22 +122,16 @@ theorem exists_isClosedEmbedding_mem_range_id_map (z : CompletedTensor K V X) :
     obtain ⟨s, rfl⟩ := Module.Finite.iff_fg.1 hN
     exact ⟨s, h rfl⟩
   choose s hs using hfin
-  obtain ⟨S, j, hj, hsj⟩ := exists_isClosedEmbedding_subset_range_of_countable (K := K)
-    (countable_iUnion fun n ↦ (s n).countable_toSet)
+  obtain ⟨S, j, hj, hsj⟩ := (countable_iUnion fun n ↦
+    (s n).countable_toSet).exists_isClosedEmbedding_subset_range (K := K)
   refine ⟨S, j, hj, (isClosedEmbedding_id_map hj).isClosed_range.mem_of_tendsto ha
     (.of_forall fun n ↦ ?_)⟩
   have hle : LinearMap.range ((span K (s n : Set X)).subtype.lTensor V) ≤
       LinearMap.range ((j : C₀(S, K) →ₗ[K] X).lTensor V) := by
     have h : span K (s n : Set X) ≤ LinearMap.range (j : C₀(S, K) →ₗ[K] X) :=
       span_le.2 fun x hx ↦ hsj (mem_iUnion_of_mem n hx)
-    obtain ⟨g, hg⟩ := Module.projective_lifting_property
-      (j : C₀(S, K) →ₗ[K] X).rangeRestrict (Submodule.inclusion h)
-      (LinearMap.surjective_rangeRestrict _)
-    have : (span K (s n : Set X)).subtype = (j : C₀(S, K) →ₗ[K] X) ∘ₗ g := by
-      ext x
-      exact (congrArg Subtype.val (DFunLike.congr_fun hg x)).symm
-    rw [this, LinearMap.lTensor_comp]
-    exact LinearMap.range_comp_le_range _ _
+    rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
+    exact TensorProduct.range_map_mono le_rfl (by simpa only [range_subtype] using h)
   obtain ⟨b, hb⟩ := hle (hs n)
   exact ⟨toCompletion K V _ b, by rw [map_toCompletion, ← hb]; rfl⟩
 
@@ -224,12 +219,11 @@ theorem map_id_surjective {q : V →L[K] W} (hq : Function.Surjective q) :
     Function.Surjective (map q (.id K X)) := by
   intro z
   obtain ⟨S, j, -, y, rfl⟩ := exists_isClosedEmbedding_mem_range_id_map z
-  obtain ⟨C, -, hC⟩ := q.exists_preimage_norm_le_of_isTate hq
-  choose c hqc hc using fun i ↦ hC (coordEquiv K W S y i)
-  have hlim : Tendsto c (cocompact S) (𝓝 0) := by
-    refine squeeze_zero_norm hc ?_
-    simpa using (coordEquiv K W S y).zero_at_infty'.norm.const_mul C
-  obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv q y c hlim hqc
+  have hlim := (coordEquiv K W S y).zero_at_infty'
+  rw [cocompact_eq_cofinite] at hlim
+  obtain ⟨c, hqc, hc⟩ := exists_lift_tendsto_cofinite_nhds q
+    (by simpa only [map_zero] using (q.isOpenMap hq).nhds_le 0) _ (fun _ ↦ hq _) hlim
+  obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv q y c (by rwa [cocompact_eq_cofinite]) hqc
   exact ⟨map (.id K V) j y', map_id_map_comm _ _ _⟩
 
 omit [CompleteSpace W] in

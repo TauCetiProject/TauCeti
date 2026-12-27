@@ -801,7 +801,7 @@ theorem exists_productSeminorm_le_mul_tensorProduct_map {i : V →L[L] V'}
     (hi : Topology.IsClosedEmbedding i) :
     ∃ C : ℝ, 0 < C ∧ ∀ u : V ⊗[L] W, productSeminorm L V W u ≤
       C * productSeminorm L V' W (TensorProduct.map (i : V →ₗ[L] V') (.id : W →ₗ[L] W) u) := by
-  obtain ⟨C, hC, hψ⟩ := exists_retraction_norm_le hi
+  obtain ⟨C, hC, hψ⟩ := hi.exists_retraction_norm_le
   refine ⟨C, hC, fun u ↦ ?_⟩
   by_contra! h
   obtain ⟨n, v, w, hu, hlt⟩ := productSeminorm_lt_iff.1 ((lt_div_iff₀' hC).2 h)

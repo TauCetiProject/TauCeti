@@ -24,7 +24,7 @@ normed field is potentially orthonormalisable. In infinite dimension its model i
 No discreteness assumption on the value group is needed. These coordinates allow the lifting
 property of model spaces to be applied to spaces of countable type. In particular, countably many
 vectors of a complete ultrametric space lie in a closed subspace isomorphic to `C₀(S, K)` for a set
-`S` of natural numbers (`TauCeti.exists_isClosedEmbedding_subset_range_of_countable`).
+`S` of natural numbers (`Set.Countable.exists_isClosedEmbedding_subset_range`).
 
 ## References
 
@@ -192,7 +192,7 @@ theorem isPotentiallyONable_of_dense_span [CompleteSpace E] {v : ℕ → E}
 
 /-- Countably many vectors of a complete ultrametric normed space lie in a closed subspace that is
 isomorphic to `C₀(S, K)` for a set `S` of natural numbers. -/
-theorem exists_isClosedEmbedding_subset_range_of_countable [CompleteSpace E] {s : Set E}
+theorem _root_.Set.Countable.exists_isClosedEmbedding_subset_range [CompleteSpace E] {s : Set E}
     (hs : s.Countable) :
     ∃ (S : Set ℕ) (j : C₀(S, K) →L[K] E), IsClosedEmbedding j ∧ s ⊆ Set.range j := by
   obtain ⟨w, hw⟩ := (hs.insert 0).exists_eq_range (Set.insert_nonempty 0 s)
