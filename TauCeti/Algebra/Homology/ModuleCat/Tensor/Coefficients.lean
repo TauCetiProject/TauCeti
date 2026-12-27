@@ -61,14 +61,18 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
 * `HomologicalComplex.isZero_homologyCoefficients_restrictScalars_iff`: vanishing under change of
   rings.
 * `HomologicalComplex.exact_homologyCoefficients` and
-  `HomologicalComplex.exists_exact_exact_homologyCoefficients`: the long exact sequence.
+  `HomologicalComplex.exists_exact_exact_homologyCoefficients`: the long exact sequence, for
+  `P` with flat terms.
 * `HomologicalComplex.isZero_homologyCoefficients_X₁`,
   `HomologicalComplex.isZero_homologyCoefficients_X₂`,
   `HomologicalComplex.isZero_homologyCoefficients_X₃` and
-  `HomologicalComplex.homologyCoefficients_map_f_injective`: consequences of vanishing.
+  `HomologicalComplex.homologyCoefficients_map_f_injective`: consequences of vanishing, for
+  `P` with flat terms.
 * `HomologicalComplex.isSMulRegular_homologyCoefficients` and
-  `HomologicalComplex.pow_smul_homologyCoefficients_eq_zero`: regularity of `r ∈ A`, and a bound on
-  the `r`-power torsion, pass from `N` to homology with coefficients in `N`.
+  `HomologicalComplex.pow_smul_homologyCoefficients_eq_zero`: for `P` with flat terms, regularity of
+  `r ∈ A`, and a bound on the `r`-power torsion, pass from `N` to homology with coefficients in `N`
+  when homology with coefficients in the reduction modulo `r` (of `N`, respectively of `N` modulo
+  its `r`-power torsion) vanishes in the previous degree.
 -/
 
 public section
@@ -327,22 +331,23 @@ theorem isZero_homologyCoefficients_restrictScalars_iff {S : Type u} [CommRing S
 
 section LongExactSequence
 
-/-! By definition, `P.homologyCoefficients i` is `P.tensorCoefficients` followed by homology in
-degree `i`. So the results below are the exactness statements of the homology sequence of the short
-exact sequence of complexes `S.map P.tensorCoefficients`. -/
+/-! In this section the terms of `P` are flat. By definition, `P.homologyCoefficients i` is
+`P.tensorCoefficients` followed by homology in degree `i`. So the results below are the exactness
+statements of the homology sequence of the short exact sequence of complexes
+`S.map P.tensorCoefficients`. -/
 
 variable (hP : ∀ i, Module.Flat A (P.X i)) {S : ShortComplex (ModuleCat.{u} A)}
   (hS : S.ShortExact)
 include hP hS
 
-/-- The long exact sequence of coefficients at `Hᵢ(X₂ ⊗ P)`. -/
+/-- The long exact sequence of coefficients at `Hᵢ(X₂ ⊗ P)`, for `P` with flat terms. -/
 theorem exact_homologyCoefficients (i : ι) :
     Function.Exact ((P.homologyCoefficients i).map S.f) ((P.homologyCoefficients i).map S.g) :=
   (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i)
 
-/-- The long exact sequence of coefficients at `Hᵢ(X₃ ⊗ P)` and `Hⱼ(X₁ ⊗ P)`, where the
-differential of `P` goes from degree `i` to degree `j`. -/
+/-- The long exact sequence of coefficients at `Hᵢ(X₃ ⊗ P)` and `Hⱼ(X₁ ⊗ P)`, for `P` with flat
+terms, where the differential of `P` goes from degree `i` to degree `j`. -/
 theorem exists_exact_exact_homologyCoefficients {i j : ι} (h : c.Rel i j) :
     ∃ δ : (P.homologyCoefficients i).obj S.X₃ ⟶ (P.homologyCoefficients j).obj S.X₁,
       Function.Exact ((P.homologyCoefficients i).map S.g) δ ∧
@@ -352,8 +357,8 @@ theorem exists_exact_exact_homologyCoefficients {i j : ι} (h : c.Rel i j) :
       (h'.homology_exact₃ i j h),
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (h'.homology_exact₁ i j h)⟩
 
-/-- If homology with coefficients in the outer terms of a short exact sequence vanishes in degree
-`i`, so does homology with coefficients in the middle term. -/
+/-- Let `P` have flat terms. If homology with coefficients in the outer terms of a short exact
+sequence vanishes in degree `i`, so does homology with coefficients in the middle term. -/
 theorem isZero_homologyCoefficients_X₂ {i : ι}
     (h₁ : IsZero ((P.homologyCoefficients i).obj S.X₁))
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
@@ -361,9 +366,9 @@ theorem isZero_homologyCoefficients_X₂ {i : ι}
   ((P.shortExact_map_tensorCoefficients hP hS).homology_exact₂ i).isZero_of_both_zeros
     (h₁.eq_of_src _ _) (h₃.eq_of_tgt _ _)
 
-/-- If homology with coefficients in the last term of a short exact sequence vanishes in degree
-`i`, then homology with coefficients in the first term embeds in that with coefficients in the
-middle term in the next degree `j`. -/
+/-- Let `P` have flat terms. If homology with coefficients in the last term of a short exact
+sequence vanishes in degree `i`, then homology with coefficients in the first term embeds in that
+with coefficients in the middle term in the next degree `j`. -/
 theorem homologyCoefficients_map_f_injective {i j : ι} (h : c.Rel i j)
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃)) :
     Function.Injective ((P.homologyCoefficients j).map S.f) := by
@@ -373,9 +378,9 @@ theorem homologyCoefficients_map_f_injective {i j : ι} (h : c.Rel i j)
   obtain ⟨z, rfl⟩ := (hδ y).1 hy
   rw [Subsingleton.elim z 0, map_zero]
 
-/-- If homology with coefficients vanishes for the last term of a short exact sequence in degree `i`
-and for the middle term in the next degree `j`, then it vanishes for the first term in degree
-`j`. -/
+/-- Let `P` have flat terms. If homology with coefficients vanishes for the last term of a short
+exact sequence in degree `i` and for the middle term in the next degree `j`, then it vanishes for
+the first term in degree `j`. -/
 theorem isZero_homologyCoefficients_X₁ {i j : ι} (h : c.Rel i j)
     (h₃ : IsZero ((P.homologyCoefficients i).obj S.X₃))
     (h₂ : IsZero ((P.homologyCoefficients j).obj S.X₂)) :
@@ -384,10 +389,10 @@ theorem isZero_homologyCoefficients_X₁ {i j : ι} (h : c.Rel i j)
   have := (P.homologyCoefficients_map_f_injective hP hS h h₃).subsingleton
   ModuleCat.isZero_of_subsingleton _
 
-/-- If homology with coefficients in the middle term of a short exact sequence vanishes in degree
-`i`, and homology with coefficients in the first term embeds in that with coefficients in the middle
-term in the next degree `j`, then homology with coefficients in the last term vanishes in degree
-`i`. -/
+/-- Let `P` have flat terms. If homology with coefficients in the middle term of a short exact
+sequence vanishes in degree `i`, and homology with coefficients in the first term embeds in that
+with coefficients in the middle term in the next degree `j`, then homology with coefficients in the
+last term vanishes in degree `i`. -/
 theorem isZero_homologyCoefficients_X₃_of_injective {i j : ι} (h : c.Rel i j)
     (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
     (hf : Function.Injective ((P.homologyCoefficients j).map S.f)) :
@@ -398,9 +403,9 @@ theorem isZero_homologyCoefficients_X₃_of_injective {i j : ι} (h : c.Rel i j)
   obtain ⟨y, rfl⟩ := (hg x).1 (hf (by rw [(hδ _).2 ⟨x, rfl⟩, map_zero]))
   rw [Subsingleton.elim y 0, map_zero]
 
-/-- If homology with coefficients vanishes for the middle term of a short exact sequence in degree
-`i` and for the first term in the next degree `j`, then it vanishes for the last term in degree
-`i`. -/
+/-- Let `P` have flat terms. If homology with coefficients vanishes for the middle term of a short
+exact sequence in degree `i` and for the first term in the next degree `j`, then it vanishes for the
+last term in degree `i`. -/
 theorem isZero_homologyCoefficients_X₃ {i j : ι} (h : c.Rel i j)
     (h₂ : IsZero ((P.homologyCoefficients i).obj S.X₂))
     (h₁ : IsZero ((P.homologyCoefficients j).obj S.X₁)) :
@@ -417,8 +422,9 @@ section Torsion
 variable (hP : ∀ i, Module.Flat A (P.X i)) {N : ModuleCat.{u} A} {r : A} {i j : ι}
 include hP
 
-/-- Let `r` be regular on `N`. If homology with coefficients in `N ⧸ r N` vanishes in degree `i`,
-then `r` is regular on homology with coefficients in `N` in the next degree `j`. -/
+/-- Let `P` have flat terms and let `r` be regular on `N`. If homology with coefficients in
+`N ⧸ r N` vanishes in degree `i`, then `r` is regular on homology with coefficients in `N` in
+the next degree `j`. -/
 theorem isSMulRegular_homologyCoefficients (hij : c.Rel i j) (hr : IsSMulRegular N r)
     (h : IsZero ((P.homologyCoefficients i).obj (.of A (QuotSMulTop r N)))) :
     IsSMulRegular ((P.homologyCoefficients j).obj N) r := by
@@ -430,9 +436,9 @@ theorem isSMulRegular_homologyCoefficients (hij : c.Rel i j) (hr : IsSMulRegular
     exact homologyCoefficients_map_smul_id N r y
   exact fun y z hyz ↦ hf ((hmap y).trans (hyz.trans (hmap z).symm))
 
-/-- Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the `r`-power torsion of `N`.
-If homology with coefficients in `(N ⧸ T) ⧸ r` vanishes in degree `i`, then `r ^ k` kills the
-`r`-power torsion of homology with coefficients in `N` in the next degree `j`. -/
+/-- Let `P` have flat terms. Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the
+`r`-power torsion of `N`. If homology with coefficients in `(N ⧸ T) ⧸ r` vanishes in degree `i`, then
+`r ^ k` kills the `r`-power torsion of homology with coefficients in `N` in the next degree `j`. -/
 theorem pow_smul_homologyCoefficients_eq_zero {k : ℕ} (hij : c.Rel i j)
     (hk : ∀ x : N, r ^ (k + 1) • x = 0 → r ^ k • x = 0)
     (h : IsZero ((P.homologyCoefficients i).obj

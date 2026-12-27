@@ -17,10 +17,10 @@ import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 Let `P` be a complex of modules over a commutative ring `A`, of any shape, and `J` an ideal of `A`.
 We record how derived `J`-completeness of the homology of `P` with coefficients in a module
-(`HomologicalComplex.homologyCoefficients`) depends on the module. For `r ∈ A` and derived
-`(r)`-complete homology, vanishing with coefficients in `N` can be tested on `N ⧸ r N` if `r` is
-regular on `N`, by the derived Nakayama lemma, and on the `r`-power torsion `T` of `N` and on
-`(N ⧸ T) ⧸ r` if that torsion is bounded.
+(`HomologicalComplex.homologyCoefficients`) depends on the module. If the terms of `P` are flat,
+then for `r ∈ A` and derived `(r)`-complete homology, vanishing with coefficients in `N` can be
+tested on `N ⧸ r N` if `r` is regular on `N`, by the derived Nakayama lemma, and on the `r`-power
+torsion `T` of `N` and on `(N ⧸ T) ⧸ r` if that torsion is bounded.
 
 ## Main results
 
@@ -29,7 +29,8 @@ regular on `N`, by the derived Nakayama lemma, and on the `r`-power torsion `T` 
 * `HomologicalComplex.isDerivedComplete_homologyCoefficients_of_projective`: derived completeness
   passes from coefficients in `A` to coefficients in a finite projective module.
 * `HomologicalComplex.isZero_homologyCoefficients_of_isSMulRegular`,
-  `HomologicalComplex.isZero_homologyCoefficients_of_torsionBy_pow`: the two tests for vanishing.
+  `HomologicalComplex.isZero_homologyCoefficients_of_torsionBy_pow`: the two tests for vanishing, if
+  the terms of `P` are flat.
 -/
 
 public section
@@ -44,9 +45,9 @@ namespace HomologicalComplex
 variable {A : Type u} [CommRing A] {ι : Type*} {c : ComplexShape ι}
   (P : HomologicalComplex (ModuleCat.{u} A) c) {J : Ideal A}
 
-/-- If homology with coefficients in the first two terms of a short exact sequence is derived
-`J`-complete in degree `i` and in the next degree `j`, then homology with coefficients in the last
-term is derived `J`-complete in degree `i`. -/
+/-- Let `P` have flat terms. If homology with coefficients in the first two terms of a short exact
+sequence is derived `J`-complete in degree `i` and in the next degree `j`, then homology with
+coefficients in the last term is derived `J`-complete in degree `i`. -/
 theorem isDerivedComplete_homologyCoefficients_X₃ (hP : ∀ i, Module.Flat A (P.X i))
     {S : ShortComplex (ModuleCat.{u} A)} (hS : S.ShortExact)
     {i j : ι} (hij : c.Rel i j)
@@ -84,9 +85,9 @@ section Vanishing
 variable (hP : ∀ i, Module.Flat A (P.X i)) {N : ModuleCat.{u} A} {r : A} {i j : ι}
 include hP
 
-/-- Let `r` be regular on `N`. If homology with coefficients in `N` is derived `(r)`-complete in
-degree `i`, and homology with coefficients in `N ⧸ r N` vanishes there, then so does homology with
-coefficients in `N`. -/
+/-- Let `P` have flat terms and let `r` be regular on `N`. If homology with coefficients in `N` is
+derived `(r)`-complete in degree `i`, and homology with coefficients in `N ⧸ r N` vanishes there,
+then so does homology with coefficients in `N`. -/
 theorem isZero_homologyCoefficients_of_isSMulRegular (hr : IsSMulRegular N r)
     (hc : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients i).obj N))
     (h : IsZero ((P.homologyCoefficients i).obj (.of A (QuotSMulTop r N)))) :
@@ -108,10 +109,10 @@ theorem isZero_homologyCoefficients_of_isSMulRegular (hr : IsSMulRegular N r)
         exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top).le
   exact ModuleCat.isZero_of_subsingleton _
 
-/-- Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the `r`-power torsion of `N`.
-Suppose that homology with coefficients in `N` is derived `(r)`-complete in degree `i` and in the
-next degree `j`. If homology with coefficients in `T` and in `(N ⧸ T) ⧸ r` vanishes in degree `i`,
-then so does homology with coefficients in `N`. -/
+/-- Let `P` have flat terms. Let `T` be the `r ^ k`-torsion of `N`, and suppose that it is all the
+`r`-power torsion of `N`. Suppose that homology with coefficients in `N` is derived `(r)`-complete
+in degree `i` and in the next degree `j`. If homology with coefficients in `T` and in `(N ⧸ T) ⧸ r`
+vanishes in degree `i`, then so does homology with coefficients in `N`. -/
 theorem isZero_homologyCoefficients_of_torsionBy_pow {k : ℕ} (hij : c.Rel i j)
     (hk : ∀ x : N, r ^ (k + 1) • x = 0 → r ^ k • x = 0)
     (hc : IsDerivedComplete (Ideal.span {r}) ((P.homologyCoefficients i).obj N))

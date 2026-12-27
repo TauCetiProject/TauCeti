@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Bifunctor.Single
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
-import TauCeti.Algebra.Homology.Bifunctor.Single
 import TauCeti.Algebra.Homology.Bifunctor.TwoTermSupport
 import TauCeti.Algebra.Homology.Monoidal.Summand
 import TauCeti.CategoryTheory.GradedObject.Monoidal
@@ -28,7 +28,8 @@ monoidal unit.
 
 On the other side, for a cochain complex `P`, the complex `N ⊗ P` with terms `N ⊗ Pⁿ`
 (`HomologicalComplex.tensorCoefficients`) is the tensor product `N[0] ⊗ P`
-(`CochainComplex.tensorCoefficientsIsoSingleTensor`).
+(`CochainComplex.tensorCoefficientsIsoSingleTensor`). This tensor product always exists, since each
+degree has only one summand which can be nonzero.
 -/
 
 public section
@@ -142,7 +143,6 @@ open HomologicalComplex
 
 variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
   [HasZeroObject C] (P : CochainComplex C ℤ) (N : C)
-  [∀ K : CochainComplex C ℤ, HasTensor ((single C (.up ℤ) 0).obj N) K]
 
 /-- The complex `N ⊗ P` is the tensor product of `N`, placed in degree zero, with `P`. -/
 def tensorCoefficientsIsoSingleTensor :
@@ -174,7 +174,7 @@ variable {N} in
 /-- `tensorCoefficientsIsoSingleTensor` is natural in the object of coefficients. -/
 @[reassoc]
 theorem tensorCoefficientsIsoSingleTensor_hom_naturality_left {N' : C}
-    [∀ K : CochainComplex C ℤ, HasTensor ((single C (.up ℤ) 0).obj N') K] (f : N ⟶ N') :
+    (f : N ⟶ N') :
     (P.tensorCoefficientsIsoSingleTensor N).hom ≫
         tensorHom ((single C (.up ℤ) 0).map f) (𝟙 P) =
       P.tensorCoefficients.map f ≫ (P.tensorCoefficientsIsoSingleTensor N').hom := by

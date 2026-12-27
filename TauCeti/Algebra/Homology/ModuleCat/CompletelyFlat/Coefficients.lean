@@ -14,17 +14,23 @@ import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
 
 /-!
-# Cohomology with torsion coefficients of a completely flat complex
+# Complete Tor-amplitude and cohomology with torsion coefficients
 
-Let `P` be a K-flat complex of flat modules over a commutative ring `A` which is `I`-completely flat
-for an ideal `I`, that is, `P ⊗_A A/I` is quasi-isomorphic to a flat `A/I`-module in degree zero.
-Then the cohomology of `P` with coefficients (`HomologicalComplex.homologyCoefficients`) in a
-module killed by a power of `I` is concentrated in degree zero. This is the
+Let `P` be a K-flat complex of flat modules over a commutative ring `A` which has `I`-complete
+Tor-amplitude in `[a, b]` for an ideal `I`, that is, `P ⊗_A A/I` has Tor amplitude in `[a, b]` over
+`A/I`. Then the cohomology of `P` with coefficients (`HomologicalComplex.homologyCoefficients`) in a
+module killed by a power of `I` vanishes outside the degrees `a ≤ n ≤ b`.
+
+If `P` is `I`-completely flat, that is, if `P ⊗_A A/I` is quasi-isomorphic to a flat `A/I`-module in
+degree zero, then this cohomology is concentrated in degree zero. This is the
 analogue for unbounded complexes, and for modules killed by a power of `I`, of the forward direction
 of the criterion `TauCeti.DerivedDeRham.isCompletelyFlatModule_iff_forall_isTorsionBySet`.
 
 ## Main results
 
+* `CochainComplex.isZero_homologyCoefficients_of_hasCompleteTorAmplitude`: cohomology with
+  coefficients in a module killed by a power of `I` vanishes outside `[a, b]` if `P` has
+  `I`-complete Tor-amplitude in `[a, b]`.
 * `CochainComplex.isZero_homologyCoefficients_of_isCompletelyFlat`: cohomology with coefficients in
   a module killed by a power of `I` is concentrated in degree zero if `P` is `I`-completely flat.
 
@@ -50,12 +56,14 @@ open DerivedCategory TauCeti TauCeti.DerivedDeRham
 variable {I : Ideal A} [HasDerivedCategory.{w} (ModuleCat.{u} A)]
   [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))]
 
-/-- **Completely flat complexes and torsion coefficients.** Let `P` be a K-flat complex of flat
-modules which is `I`-completely flat. If `N` is killed by a power of `I`, then `N ⊗ P`, which
-computes the derived tensor product of `N` with `P`, has cohomology only in degree zero. -/
-theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
-    (hP : ∀ n, Module.Flat A (P.X n)) (h : IsCompletelyFlat.{w, w'} I (Q.obj P)) {k : ℕ}
-    {N : ModuleCat.{u} A} (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) {n : ℤ} (hn : n ≠ 0) :
+/-- **Complete Tor-amplitude and torsion coefficients.** Let `P` be a K-flat complex of flat
+modules which has `I`-complete Tor-amplitude in `[a, b]`. If `N` is killed by a power of `I`, then
+the cohomology of `N ⊗ P`, which computes the derived tensor product of `N` with `P`, vanishes
+outside the degrees `a ≤ n ≤ b`. -/
+theorem isZero_homologyCoefficients_of_hasCompleteTorAmplitude [P.IsKFlat]
+    (hP : ∀ n, Module.Flat A (P.X n)) {a b : ℤ}
+    (h : HasCompleteTorAmplitude.{w, w'} I a b (Q.obj P)) {k : ℕ} {N : ModuleCat.{u} A}
+    (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) {n : ℤ} (hn : n < a ∨ b < n) :
     IsZero ((P.homologyCoefficients n).obj N) := by
   refine hN.induction_pow
     (motive := fun N _ _ ↦ IsZero ((P.homologyCoefficients n).obj (.of A N)))
@@ -66,8 +74,8 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
   have := hN.isScalarTower (S := A)
   let P' := (complexBaseChange (Ideal.Quotient.mk I)).obj P
   let L := (single (ModuleCat.{u} (A ⧸ I)) (.up ℤ) 0).obj (.of (A ⧸ I) N)
-  -- Over `A ⧸ I`, the complex `N ⊗ P'` computes the derived tensor product of `P'` with `N`, which
-  -- is concentrated in degree zero since `P'` has Tor amplitude in `[0, 0]`.
+  -- Over `A ⧸ I`, the complex `N ⊗ P'` computes the derived tensor product of `P'` with `N`, whose
+  -- cohomology vanishes outside `[a, b]` since `P'` has Tor amplitude in `[a, b]`.
   let e : ((derivedTensor _).obj ((derivedReduction I).obj (Q.obj P))).obj
       ((DerivedCategory.singleFunctor _ 0).obj (.of (A ⧸ I) N)) ≅
         Q.obj (P'.tensorCoefficients.obj (.of (A ⧸ I) N)) :=
@@ -80,10 +88,20 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
   -- `algebraMap A (A ⧸ I)` by definition (`Ideal.Quotient.algebraMap_eq`).
   have := (P.isZero_homologyCoefficients_restrictScalars_iff (algebraMap A (A ⧸ I))
     (.of (A ⧸ I) N) n).2 <|
-      ((torAmplitude_iff.1 (hasCompleteTorAmplitude_iff.1 h.hasCompleteTorAmplitude) _ n
-        (by lia)).of_iso ((DerivedCategory.homologyFunctor _ n).mapIso e).symm).of_iso
+      ((torAmplitude_iff.1 (hasCompleteTorAmplitude_iff.1 h) _ n hn).of_iso
+        ((DerivedCategory.homologyFunctor _ n).mapIso e).symm).of_iso
           ((homologyFunctorFactors _ n).app _).symm
   exact this.of_iso ((P.homologyCoefficients n).mapIso
     (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) N).symm)
+
+/-- **Completely flat complexes and torsion coefficients.** Let `P` be a K-flat complex of flat
+modules which is `I`-completely flat. If `N` is killed by a power of `I`, then `N ⊗ P`, which
+computes the derived tensor product of `N` with `P`, has cohomology only in degree zero. -/
+theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
+    (hP : ∀ n, Module.Flat A (P.X n)) (h : IsCompletelyFlat.{w, w'} I (Q.obj P)) {k : ℕ}
+    {N : ModuleCat.{u} A} (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) {n : ℤ} (hn : n ≠ 0) :
+    IsZero ((P.homologyCoefficients n).obj N) :=
+  isZero_homologyCoefficients_of_hasCompleteTorAmplitude hP h.hasCompleteTorAmplitude hN
+    (lt_or_gt_of_ne hn)
 
 end CochainComplex
