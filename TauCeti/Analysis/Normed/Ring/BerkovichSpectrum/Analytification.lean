@@ -614,6 +614,7 @@ theorem le_gaussPoint_iff {y : AffineAnalytification k k[X]} (hy : toSpectrum y 
 
 /-- The Gauss points over `x` are ordered by inclusion of their discs: `ζ(a, r) ≤ ζ(b, s)` exactly
 when `r ≤ s` and `x (a - b) ≤ s`. -/
+@[simp high]
 theorem gaussPoint_le_gaussPoint_iff :
     gaussPoint x hx a r hr ≤ gaussPoint x hx b s hs ↔ r ≤ s ∧ x (a - b) ≤ s := by
   rw [le_gaussPoint_iff x hx b hs (by simp), gaussPoint_X_sub_C, max_le_iff]
