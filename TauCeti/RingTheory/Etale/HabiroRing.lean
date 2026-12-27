@@ -75,6 +75,8 @@ completing: `ℤ[1/Δ][q]^ℕ` is in general not the localization `ℤ[q]^ℕ[1/
   epi over `ℤ`.
 * `TauCeti.arithmeticHabiroRing.cycloCompletionEquiv R`: Taylor expansion as an isomorphism
   `R[q]^ℕ ≃+* H_R`, for `R` epi over `ℤ`.
+* `TauCeti.arithmeticHabiroRing.q R`: the element `q` of `H_R`, with component `ζ_m + x` in order
+  `m`.
 
 ## Main results
 
@@ -143,6 +145,16 @@ theorem mem_arithmeticHabiroRing_iff {f : TaylorProduct R} :
           (TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f) n := by
   simp only [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing, mem_padicHabiroRing_iff]
 
+omit [Algebra.FormallyEtale ℤ R] in
+/-- If `p` is invertible in `R`, the `p`-adic completion of `R` is zero, and with it the ring
+`A_n(R̂_p)⟦x⟧` in which the gluing equations at `p` are stated. -/
+theorem subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion {p : ℕ}
+    (hu : IsUnit (p : R)) (n : ℕ) :
+    Subsingleton (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R)))) :=
+  have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
+    subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
+  Module.subsingleton (AdicCompletion (span {(p : R)}) R) _
+
 /-- A prime `p` that is invertible in `R` imposes no gluing condition, as the `p`-adic completion of
 `R` is then zero. -/
 theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct R} :
@@ -155,10 +167,7 @@ theorem mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit {f : TaylorProduct 
   refine mem_arithmeticHabiroRing_iff.trans
     ⟨fun hf p _ m n h _ ↦ hf p h, fun hf p _ m n h ↦ ?_⟩
   by_cases hu : IsUnit (p : R)
-  · have : Subsingleton (AdicCompletion (span {(p : R)}) R) :=
-      subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr hu)
-    have := Module.subsingleton (AdicCompletion (span {(p : R)}) R)
-      (PowerSeries (AdjoinRoot (cyclotomic n (AdicCompletion (span {(p : R)}) R))))
+  · have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion hu n
     exact Subsingleton.elim _ _
   · exact hf p h hu
 
@@ -489,6 +498,29 @@ instance isDomain_int : IsDomain (arithmeticHabiroRing ℤ) :=
   (cycloCompletionEquiv ℤ).symm.toMulEquiv.isDomain _
 
 end CycloCompletionEquiv
+
+variable (R) in
+/-- The element `q` of the arithmetic Habiro ring, the image of the variable of `ℤ[q]`. Its
+component of order `m` is `ζ_m + x`. -/
+noncomputable def q : arithmeticHabiroRing R :=
+  ofCycloCompletion R ℤ (CycloCompletion.fromPoly ℤ _ X)
+
+variable (R) in
+/-- The element `q` of `H_R` is the image of the variable of `ℤ[q]`. -/
+@[simp]
+theorem ofCycloCompletion_fromPoly_X :
+    ofCycloCompletion R ℤ (CycloCompletion.fromPoly ℤ _ X) = q R := (rfl)
+
+@[simp]
+theorem coe_q_apply (m : ℕ+) : (q R : TaylorProduct R) m =
+    PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
+  rw [q, coe_ofCycloCompletion_apply, CycloCompletion.taylorAt_fromPoly]
+  simp
+
+@[simp]
+theorem map_q {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] (g : R →+* S) :
+    map g (q R) = q S :=
+  map_ofCycloCompletion g _
 
 end arithmeticHabiroRing
 

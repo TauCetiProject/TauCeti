@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.RingTheory.Flat.Rank
-import Mathlib.Algebra.Category.ModuleCat.Projective
+import Mathlib.Algebra.FiveLemma
 import Mathlib.RingTheory.Flat.LocallyFree
+import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Basic
 
 /-!
 # Saturated Frobenius-stable submodules
@@ -19,8 +21,9 @@ it is bijective if `M ⧸ N` is finite projective and its rank function is invar
 instance if `S` is a domain. Then `N` and `M ⧸ N` are linearized Frobenius modules.
 
 The linearization of `M ⧸ N` is surjective, because that of `M` is. It is a map between finite
-projective modules of the same rank, so it is bijective. The statement for `N` follows by a diagram
-chase, because the sequence `0 → N → M → M ⧸ N → 0` splits as a sequence of modules.
+projective modules of the same rank, so it is bijective. The statement for `N` follows from the five
+lemma: extension of scalars along `σ` preserves the short exact sequence `0 → N → M → M ⧸ N → 0`,
+because `M ⧸ N` is flat.
 
 The condition on the rank is necessary. For `S = k × k` and `σ (a, b) = (a, a)` the module `S` with
 `F = σ` has the stable submodule `N = 0 × k` with projective quotient `k × 0`, and `F` is zero
@@ -51,12 +54,6 @@ namespace TauCeti.FrobeniusModuleCat
 
 variable {S : Type u} [CommRing S] {σ : S →+* S} (M : FrobeniusModuleCat σ)
   {N : Submodule S M.carrier} (hN : ∀ x ∈ N, M.frobenius x ∈ N)
-
-/-- The short exact sequence of a submodule. -/
-private abbrev submoduleComplex (N : Submodule S M.carrier) : ShortComplex (ModuleCat.{u} S) :=
-  .mk (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.mkQ) <| by
-    ext x
-    exact (Submodule.Quotient.mk_eq_zero N).2 x.property
 
 private theorem submodule_square :
     (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype) ≫ M.linearization.hom =
@@ -100,27 +97,20 @@ theorem isIso_linearization_submodule :
       (M.frobenius.restrict hN)) := by
   have hQ := (ConcreteCategory.isIso_iff_bijective _).1
     (M.isIso_linearization_quotient hN hrank)
-  have hX : (M.submoduleComplex N).ShortExact := ModuleCat.shortComplex_shortExact _
-    (LinearMap.exact_subtype_mkQ N) N.subtype_injective N.mkQ_surjective
-  have : Projective (M.submoduleComplex N).X₃ :=
-    (IsProjective.iff_projective (M.carrier ⧸ N)).1 inferInstance
-  have hσX := (hX.splittingOfProjective.map (ModuleCat.extendScalars σ)).shortExact
-  have : Mono ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)) := hσX.mono_f
-  refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun n ↦ ?_⟩
-  · have := mono_comp ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype))
-      M.linearization.hom
-    rw [M.submodule_square hN] at this
-    exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ (ModuleCat.ofHom N.subtype))
-  · obtain ⟨t, ht⟩ := ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1
-      inferInstance).2 (n : M.carrier)
-    -- The image of `t` in the extension of scalars of `M ⧸ N` is zero, so `t` comes from `N`.
-    have ht0 : (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ) t = 0 := by
-      refine hQ.1 ((ConcreteCategory.congr_hom (M.quotient_square hN) t).trans ?_)
-      rw [map_zero]
-      exact (congrArg N.mkQ ht).trans ((Submodule.Quotient.mk_eq_zero N).2 n.property)
-    obtain ⟨s, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1 hσX.exact t ht0
-    exact ⟨s, Subtype.ext
-      ((ConcreteCategory.congr_hom (M.submodule_square hN) s).symm.trans ht)⟩
+  have : Module.Flat S N.quotientShortComplex.X₃ :=
+    inferInstanceAs (Module.Flat S (M.carrier ⧸ N))
+  have hσX := N.shortExact_quotientShortComplex.map_extendScalars σ
+  refine (ConcreteCategory.isIso_iff_bijective _).2 ?_
+  exact LinearMap.bijective_of_bijective_of_injective_of_left_exact
+    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.subtype)).hom
+    ((ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ)).hom N.subtype N.mkQ
+    _ M.linearization.hom.hom _
+    (congrArg ModuleCat.Hom.hom (M.submodule_square hN)).symm
+    (congrArg ModuleCat.Hom.hom (M.quotient_square hN)).symm
+    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hσX.exact)
+    (LinearMap.exact_subtype_mkQ N)
+    ((ConcreteCategory.isIso_iff_bijective M.linearization.hom).1 inferInstance)
+    hQ.1 hσX.moduleCat_injective_f N.subtype_injective
 
 /-- A stable submodule with finite projective quotient of `σ`-invariant rank, as a linearized
 Frobenius module. -/

@@ -350,22 +350,12 @@ private theorem hamiltonianAction_slice_mem_Icc_pos (hu : u ∈ ω.floerCylinder
   have hJet := hcyl.tames_almostComplex_pos hJt
   have hA := tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH hu hx
     hlim
-  have hF (z : ℝ × ℝ) (hz : z ∈ Ioi R ×ˢ Icc (0 : ℝ) 1) :=
-    (floer_pos hcyl hu (mem_Ioi.1 hz.1).le).1
-  have hEn := ω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction
-    (hH.of_le (by simp)) (contDiff_of_mem_floerCylinderSet hu).contDiffOn
-    (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t)
-    (J := fun z ↦ Jp z.2 (u z)) (fun z _ ↦ hJet _ _ (mem_of_mem_floerCylinderSet hu z)) hF hs hA
-  have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi (hH.of_le (by simp))
+  exact ω.hamiltonianAction_mem_Icc_of_tendsto_hamiltonianAction (hH.of_le (by simp))
     (contDiff_of_mem_floerCylinderSet hu).contDiffOn
     (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t)
-    (J := fun z ↦ Jp z.2 (u z)) (fun z _ ↦ hJet _ _ (mem_of_mem_floerCylinderSet hu z)) hF
-  refine ⟨?_, ge_of_tendsto hA ((eventually_ge_atTop s).mono fun s' h ↦
-    hmono hs (hs.trans_le h) h)⟩
-  have hle := hEn ▸ setLIntegral_pos_le hcyl hu measurableSet_Ici (Ici_subset_Ici.2 hs.le)
-  rcases ENNReal.ofReal_le_ofReal_iff'.1 hle with h | h
-  · linarith [le_max_left E 0]
-  · linarith [le_max_right E 0]
+    (J := fun z ↦ Jp z.2 (u z)) (fun z _ ↦ hJet _ _ (mem_of_mem_floerCylinderSet hu z))
+    (fun z hz ↦ (floer_pos hcyl hu (mem_Ioi.1 hz.1).le).1)
+    (setLIntegral_pos_le hcyl hu measurableSet_Ioi Ioi_subset_Ici_self) hA hs
 
 omit hJper in
 /-- Below `-R` the action of the loops of a cylinder that converges to the orbit `x` of `H₋` lies

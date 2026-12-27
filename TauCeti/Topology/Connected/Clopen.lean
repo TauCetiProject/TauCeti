@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Connected.Clopen
 
 /-!
-# Relatively clopen subsets of a preconnected set
+# Clopen subsets and preconnected sets
 
 A preconnected set `s` lies in a closed set `t` that it meets, as soon as `t` contains all points
 of `s` near each point of `s ∩ t` (`IsPreconnected.subset_of_mem_nhdsWithin`): then `s ∩ t` is
@@ -27,6 +27,10 @@ misses `v` (`TauCeti.isClopen_preimage_val_of_disjoint_frontier`), with no openn
 A continuous closed map that is open on a set maps each open component contained in that set onto
 a component (`IsClosedMap.image_connectedComponent_of_subset`), since the image is clopen and
 preconnected.
+
+For a coinducing map with preconnected fibres, for instance a quotient map with connected fibres,
+every clopen subset of the source is a union of fibres, hence the preimage of a clopen subset of
+the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`).
 -/
 
 public section
@@ -75,6 +79,17 @@ theorem IsClosedMap.image_connectedComponent_of_subset
   exact ((isPreconnected_connectedComponent.image i hic.continuousOn).subset_connectedComponent
     hmem).antisymm (IsClopen.connectedComponent_subset
       ⟨hi _ isClosed_connectedComponent, hOpen⟩ hmem)
+
+/-- For a coinducing map `f` with preconnected fibres, every clopen subset of the source is the
+preimage of a clopen subset of the target: it is a union of fibres. -/
+theorem Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
+    {β : Type*} [TopologicalSpace β] {f : α → β} (hf : IsCoinducing f)
+    (hfib : ∀ b, IsPreconnected (f ⁻¹' {b})) (hs : IsClopen s) :
+    ∃ t, IsClopen t ∧ f ⁻¹' t = s := by
+  have h : f ⁻¹' (f '' s) = s := (subset_preimage_image f s).antisymm' fun y ⟨z, hz, hzy⟩ ↦
+    (hfib (f y)).subset_isClopen hs ⟨z, hzy, hz⟩ rfl
+  exact ⟨f '' s, ⟨hf.isClosed_preimage.mp (h.symm ▸ hs.isClosed),
+    hf.isOpen_preimage.mp (h.symm ▸ hs.isOpen)⟩, h⟩
 
 namespace TauCeti
 

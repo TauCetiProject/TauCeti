@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Cusp multipliers of `Γ₀(N)` with a Dirichlet character
@@ -31,6 +32,8 @@ character with `χ(4) ≠ 1`, such as the even characters of order `3`, and such
 
 * `TauCeti.cuspMultiplier`: the multiplier `χ(1 + wac)` of the cusp `γ ∞`.
 * `TauCeti.IsRegularCusp`: the multiplier is `1`.
+* `TauCeti.IsRegularCusp.exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier`: at a regular cusp, the
+  multiplier is `exp(2πin)` for every integer `n`.
 * `TauCeti.cuspMultiplier_pow_div_cuspWidthGamma0`: the multiplier is an `N / w`-th root of unity.
 * `TauCeti.cuspMultiplier_eq_of_cuspOrbitOfSL2Z_eq`: it depends only on the cusp orbit.
 * `TauCeti.exists_not_isRegularCusp_nine`: some character modulo `9` has an irregular cusp.
@@ -45,7 +48,7 @@ character with `χ(4) ≠ 1`, such as the even characters of order `3`, and such
 public section
 
 open Matrix Matrix.SpecialLinearGroup CongruenceSubgroup
-open scoped MatrixGroups
+open scoped MatrixGroups Real
 
 namespace TauCeti
 
@@ -101,6 +104,16 @@ def IsRegularCusp (χ : DirichletCharacter R N) (γ : SL(2, ℤ)) : Prop :=
 
 theorem isRegularCusp_iff (χ : DirichletCharacter R N) (γ : SL(2, ℤ)) :
     IsRegularCusp χ γ ↔ cuspMultiplier χ γ = 1 := Iff.rfl
+
+/-- At a regular cusp the integers are allowed frequencies: `e(n) = cuspMultiplier χ γ` for every
+integer `n`, where `e(t) = exp(2πit)`. Here the *allowed frequencies* at `γ ∞` are the real numbers
+`ν` with `e(ν) = cuspMultiplier χ γ`, for which `x ↦ e(νx/w)` has the multiplier of the cusp under
+translation by its width `w`. Since they are real numbers, `n` is cast through `ℝ`. -/
+theorem IsRegularCusp.exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier {χ : DirichletCharacter ℂ N}
+    {γ : SL(2, ℤ)} (hγ : IsRegularCusp χ γ) (n : ℤ) :
+    Complex.exp (2 * π * Complex.I * ((n : ℝ) : ℂ)) = cuspMultiplier χ γ := by
+  rw [(isRegularCusp_iff χ γ).mp hγ]
+  exact (Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff n).mpr ⟨n, rfl⟩
 
 /-- The cusp `∞` is regular for every character. -/
 @[simp]
