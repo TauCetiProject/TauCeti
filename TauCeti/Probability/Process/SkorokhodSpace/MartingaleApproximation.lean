@@ -95,14 +95,11 @@ theorem isTightMeasureSet_map_pi_of_isMartingaleApproximable {κ : Type*} [Finty
       simpa only [map_apply _ hfc, Function.comp_def] using hfc.measurable.comp (hX i t))
     dense_univ (fun t _ ↦ ?_) fun N ε hε η hη ↦ ?_
   · -- The values at time `t` are bounded by `‖f‖`.
-    have hlt (x : E) : ¬‖f‖ + 1 < ‖fun j ↦ f j x‖ := by
-      refine (((pi_norm_le_iff_of_nonneg (norm_nonneg f)).2 fun j ↦ ?_).trans
-        (le_add_of_nonneg_right zero_le_one)).not_gt
-      exact ((f j).norm_coe_le_norm x).trans (norm_le_pi_norm f j)
     simp only [map_apply _ hfc]
     refine IsBoundedInProbabilityAlong.isTightMeasureSet_range_map <|
-      isBoundedInProbabilityAlong_iff.2 fun η hη ↦ ⟨‖f‖ + 1, by positivity, .of_forall fun i ↦ ?_⟩
-    simp only [hlt, ofPred_false, measureReal_empty, hη.le]
+      isBoundedInProbabilityAlong_of_norm_le (C := ‖f‖) <| .of_forall fun i ↦ .of_forall fun ω ↦ ?_
+    exact (pi_norm_le_iff_of_nonneg (norm_nonneg f)).2 fun j ↦
+      ((f j).norm_coe_le_norm _).trans (norm_le_pi_norm f j)
   · -- An increment of size at least `ε` has a coordinate of size at least `ε`.
     obtain ⟨η', hη', hsum⟩ := ENNReal.exists_pos_sum_of_countable' hη.ne' κ
     choose δ hδ hle using fun j ↦ hinc j N hε (hη' j)
