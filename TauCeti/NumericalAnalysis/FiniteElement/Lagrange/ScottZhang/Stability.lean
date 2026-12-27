@@ -155,16 +155,15 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_hasConnectedStars (hn : 1 
   obtain ⟨C, hC, hstab⟩ :=
     exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional (n := n) hp hk σ
   set e : ℝ := (n + 1) * (1 / p).toReal
-  set κ : ℝ := σ ^ (⌊(1 + 2 * σ) ^ (n + 1)⌋₊ - 1)
-  refine ⟨C * max κ 0 ^ e, by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
+  -- Neighbouring cells have comparable diameters.
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1) σ
+  refine ⟨C * κ ^ e, by positivity, fun M hσ hM L hL u v hv i ↦ ?_⟩
   refine (hstab M L hL u v hv i fun j _ ↦ hσ j).trans ?_
-  rw [mul_assoc, Finset.mul_sum (a := max κ 0 ^ e)]
+  rw [mul_assoc, Finset.mul_sum (a := κ ^ e)]
   refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j hj ↦ ?_) hC
-  have hij := (Finset.mem_filter.mp hj).2
-  have hratio : (M.cell i).cellDiam / (M.cell j).cellDiam ≤ max κ 0 :=
+  have hratio : (M.cell i).cellDiam / (M.cell j).cellDiam ≤ κ :=
     (div_le_iff₀ (M.cell j).cellDiam_pos).mpr
-      ((M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (by omega) hσ hM hij).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg))
+      (hcmp M hσ hM (.inr (by omega)) (Finset.mem_filter.mp hj).2)
   exact mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow (div_nonneg (M.cell i).cellDiam_nonneg (M.cell j).cellDiam_nonneg) hratio
       (by positivity))

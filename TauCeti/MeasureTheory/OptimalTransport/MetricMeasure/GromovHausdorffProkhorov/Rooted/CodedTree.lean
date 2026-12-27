@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Height
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space.Scaling
 public import TauCeti.Topology.MetricSpace.RealTree.Reroot
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RealTree
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Estimates
 
 /-!
@@ -34,6 +35,9 @@ costs nothing more than comparing the distances.
 * `TauCeti.codedTreeClass_eq_toRootedGHPSpace`: if `P` maps `I` onto `X` with
   `d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, then `codedTreeClass g` is the
   class of `X` with the root `P 0` and the measure `μ`.
+* `ContinuousMap.isRealTree_rep_codedTreeClass`,
+  `ContinuousMap.isOpenPosMeasure_measure_codedTreeClass`: the chosen space in the class of `T_g` is
+  a real tree, and its measure has full support.
 * `TauCeti.height_codedTreeClass`: when `g` is smallest at `0`, the height of the class of `T_g` is
   `max g - g 0`.
 * `TauCeti.height_codedTreeClass_smul`: for every `g` and `a ≥ 0`, the height of the class of
@@ -89,6 +93,18 @@ theorem codedTreeClass_def (g : C(I, ℝ)) :
 theorem forgetRoot_codedTreeClass (g : C(I, ℝ)) :
     (codedTreeClass g).forgetRoot = toGHPSpace (CodedTree g) (CodedTree.mass g) := by
   rw [codedTreeClass_def, RootedGHPSpace.forgetRoot_toRootedGHPSpace]
+
+/-- The chosen space in the class of a coded tree is a real tree. -/
+theorem _root_.ContinuousMap.isRealTree_rep_codedTreeClass (g : C(I, ℝ)) :
+    IsRealTree (codedTreeClass g).Rep := by
+  rw [codedTreeClass_def, isRealTree_rep_toRootedGHPSpace_iff]
+  exact isRealTree_codedTree g
+
+/-- The measure of the chosen space in the class of a coded tree charges every nonempty open set. -/
+instance _root_.ContinuousMap.isOpenPosMeasure_measure_codedTreeClass (g : C(I, ℝ)) :
+    ((codedTreeClass g).measure : Measure (codedTreeClass g).Rep).IsOpenPosMeasure := by
+  rw [codedTreeClass_def, isOpenPosMeasure_measure_toRootedGHPSpace_iff]
+  infer_instance
 
 /-- **Recognizing the class of a coded tree.** If `P` maps `[0, 1]` onto the compact metric space
 `X`, with `d_g(s, t) = dist (P s) (P t)`, and sends Lebesgue measure to `μ`, then the class of `T_g`
