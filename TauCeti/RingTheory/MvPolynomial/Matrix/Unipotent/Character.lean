@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
 import Mathlib.Algebra.CharP.Reduced
-import Mathlib.LinearAlgebra.Matrix.CharP
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 import Mathlib.Algebra.MvPolynomial.Polynomial
 import Mathlib.Algebra.Polynomial.Roots
 
@@ -82,14 +82,7 @@ theorem eval_eq_one_of_unipotent_character {U : Subgroup G}
     rw [hc, Polynomial.eval_C, pow_zero, h1] at hq₀
     rw [hc, Polynomial.eval_C, pow_one] at hq₁
     exact hq₁.symm.trans hq₀
-  obtain ⟨n, hn⟩ := hn u hu
-  have hpow : (ρ u).val ^ (l ^ n) = 1 := by
-    cases isEmpty_or_nonempty ι with
-    | inl h => exact Subsingleton.elim _ _
-    | inr h =>
-      have he := pow_eq_zero_of_le (Nat.lt_pow_self hl.out.one_lt).le hn
-      rw [sub_pow_char_pow_of_commute l n (Commute.one_right _), one_pow] at he
-      exact sub_eq_zero.mp he
+  let n := Fintype.card ι
   have hmul (k : ℕ) : eval (matrixCoordinates ρ (u ^ k)) p =
       eval (matrixCoordinates ρ u) p ^ k := by
     induction k with
@@ -97,7 +90,8 @@ theorem eval_eq_one_of_unipotent_character {U : Subgroup G}
     | succ k ih => rw [pow_succ, hm _ (U.pow_mem hu _) _ hu, ih, pow_succ]
   have he : ρ (u ^ (l ^ n)) = ρ 1 := by
     rw [map_pow, map_one]
-    exact Units.ext (by rw [Units.val_pow_eq_pow_val, hpow, Units.val_one])
+    exact Matrix.GeneralLinearGroup.pow_eq_one_of_isNilpotent_sub_one (hn u hu)
+      (Nat.lt_pow_self hl.out.one_lt).le
   apply iterateFrobenius_inj K l n
   rw [iterateFrobenius_def, ← hmul, map_one]
   simpa only [matrixCoordinates_def, he] using h1
