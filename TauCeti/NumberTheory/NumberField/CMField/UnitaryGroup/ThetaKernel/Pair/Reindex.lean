@@ -214,8 +214,8 @@ theorem exists_norm_eq_one_modKernel_reindexEquiv {S : FramedHermitianSpace E s}
       simp [smul_eq_mul]
       ring
     rw [W.modKernel_reindexEquiv e e' hhe hhe' a b h₄ h₇ h𝔪 ((c₀ * θ₀ (W.dataVacuum 1)) • θ) θ₁
-      hθ_eq hg hh Ψ P, modKernel_apply, pairTheta_apply, ← pairTheta_apply, ← modKernel_apply]
-    simp [modKernel_apply, pairTheta_apply, smul_eq_mul]
+      hθ_eq hg hh Ψ P, modKernel_apply, modKernel_apply, pairTheta_apply, pairTheta_apply,
+      _root_.smul_apply, smul_eq_mul]
 
 end WeilData
 

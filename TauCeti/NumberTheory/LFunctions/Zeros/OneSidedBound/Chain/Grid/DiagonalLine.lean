@@ -10,17 +10,22 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip.Line
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.OrthogonalSum.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Reindex
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Rank
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Signature
 
 /-!
 # Diagonal line kernels and space identifications for the two grids
 
-A diagonal turn at `(j, j)` of a path through the two grids `Y` (`z = false`) and `Y'` (`z = true`)
-replaces `(j, j)` by `(j + 1, j + 1)` across the common subdiagonal space
-`S = Y'^(j+1)_j = Y^(j+1)_j`. At each diagonal node `j ≤ m`, the enlarged space `Y'^j_j` is the
-orthogonal sum of `Y^j_j` and the signed line `L_j` of sign `(-1) ^ j` (`gridDiagEquiv`,
-`frame_gridSpace_diag`); at each subdiagonal node, `Y'^(j+1)_j` is `Y^(j+1)_j` with its basis
-renumbered (`subdiagEquiv`, `frame_gridSpace_subdiag`).
+Throughout this file, `Y^i_j` denotes `gridSpace W 0 false i j` (the ordinary grid `z = false`),
+while `Y'^i_j` denotes `gridSpace W 0 true j i` (the enlarged grid `z = true`): the indices of
+the enlarged grid are transposed.
+
+A diagonal turn at `(j, j)` of a path through the two grids `Y` and `Y'` replaces `(j, j)` by
+`(j + 1, j + 1)` across the common subdiagonal space `S = Y'^(j+1)_j = Y^(j+1)_j`. At each
+diagonal node `j ≤ 2 ^ D.e`, the enlarged space `Y'^j_j` is the orthogonal sum of `Y^j_j` and the
+signed line `L_j` of sign `(-1) ^ j` (`gridDiagEquiv`, `frame_gridSpace_diag`); at each
+subdiagonal node, `Y'^(j+1)_j` is `Y^(j+1)_j` with its basis renumbered (`subdiagEquiv`,
+`frame_gridSpace_subdiag`).
 
 The line `L_j` enters the diagonal turn through the theta kernel `columnLineKernel` of `(L_j, S)`
 evaluated at `f ^ j` on the line, where `f = W.lineFlipScalar` is the flip scalar of the grid
@@ -32,9 +37,11 @@ modulus `𝔪 = ϖ ^ b · Q(ξ)` (`gridRayModulus`), and `L_(j+1)` enters throug
   `rowLineKernel` for an additive character `ψ` of `R_𝔪`, with the polynomial map
   `Fock.pairFlipPoly` independent of the twist;
 * the two orthogonal-sum factorisations (`exists_norm_eq_one_modKernel_eq_columnLineKernel_mul` and
-  `exists_norm_eq_one_rowLineKernel_mul_modKernel`): the kernels of the edges `Y'^j_j → Y'^(j+1)_j`
-  and `Y'^(j+1)_j → Y'^(j+1)_(j+1)` at block-diagonal points factor as products of
-  `columnLineKernel` or `rowLineKernel` with the corresponding edge kernel in grid `Y`.
+  `exists_norm_eq_one_modKernel_eq_rowLineKernel_mul`): the kernels of the edges
+  `Y'^j_j → Y'^(j+1)_j` and `Y'^(j+1)_j → Y'^(j+1)_(j+1)` at block-diagonal points factor, up to a
+  constant of modulus one, as products of `columnLineKernel` or `rowLineKernel` with the
+  corresponding edge kernel in grid `Y` (in the row case, when `υ` is the restriction to the
+  norm-one ideles of the splitting character `W.υ`).
 
 ## Attribution
 
@@ -146,60 +153,31 @@ theorem frame_gridSpace_diag (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ} 
   | succ j =>
     rw [D.gridSpace_eq_signed W (Or.inl (Nat.succ_ne_zero j)),
       D.gridSpace_eq_signed W (Or.inl (Nat.succ_ne_zero j))]
-    apply Prod.ext <;> apply Units.ext <;> ext i k
-    · simp [FramedHermitianSpace.frame_reindex, FramedHermitianSpace.frame_sum, lineSpace,
-        Matrix.one_apply, (D.gridDiagEquiv hj).symm.injective.eq_iff]
-    · simp only [FramedHermitianSpace.val_frame_snd_signed, FramedHermitianSpace.frame_reindex,
-        FramedHermitianSpace.frame_sum, Equiv.coe_reindexGL, Matrix.submatrix_apply,
-        coe_fromBlocksGL, lineSpace]
-      have hsign (a : D.GridIndex true (j + 1) (j + 1)) :
-          D.gridSign true 0 (j + 1) (j + 1) a =
-            Sum.elim (D.gridSign false 0 (j + 1) (j + 1)) (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
-              ((D.gridDiagEquiv hj).symm a) := by
-        rw [← D.gridSign_comp_gridDiagEquiv hj, Function.comp_apply, Equiv.apply_symm_apply]
-      cases hi : (D.gridDiagEquiv hj).symm i with
-      | inl i' =>
-        cases hk : (D.gridDiagEquiv hj).symm k with
-        | inl k' =>
-          have hik : i = k ↔ i' = k' := by
-            rw [← (D.gridDiagEquiv hj).symm.injective.eq_iff, hi, hk, Sum.inl.injEq]
-          simp [Matrix.fromBlocks_apply₁₁, Matrix.diagonal_apply, hik, hsign i, hi]
-        | inr k' =>
-          have hik : i ≠ k := fun h ↦ by subst h; simp [hi] at hk
-          simp [Matrix.fromBlocks_apply₁₂, hik]
-      | inr i' =>
-        cases hk : (D.gridDiagEquiv hj).symm k with
-        | inl k' =>
-          have hik : i ≠ k := fun h ↦ by subst h; simp [hi] at hk
-          simp [Matrix.fromBlocks_apply₂₁, hik]
-        | inr k' =>
-          have hik : i = k ↔ i' = k' := by
-            rw [← (D.gridDiagEquiv hj).symm.injective.eq_iff, hi, hk, Sum.inr.injEq]
-          simp [Matrix.fromBlocks_apply₂₂, Matrix.diagonal_apply, hik, hsign i, hi]
+    have hsign : Sum.elim (D.gridSign false 0 (j + 1) (j + 1)) (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1))
+        ∘ (D.gridDiagEquiv hj).symm = D.gridSign true 0 (j + 1) (j + 1) := by
+      funext i
+      rw [Function.comp_apply, ← D.gridSign_comp_gridDiagEquiv hj, Function.comp_apply,
+        Equiv.apply_symm_apply]
+    rw [FramedHermitianSpace.frame_signed_reindex _ _ (D.gridDiagEquiv hj) hsign,
+      FramedHermitianSpace.frame_reindex, FramedHermitianSpace.frame_reindex,
+      FramedHermitianSpace.frame_signed_sumElim]
 
 /-- On the subdiagonal, `Y'^(j+1)_j` and `Y^(j+1)_j` have equal rank and the same number of signs
 `-1`, so a bijection of their index types preserves signs. -/
-theorem exists_subdiagEquiv (j : ℕ) :
+private theorem exists_subdiagEquiv_aux (j : ℕ) :
     ∃ e : D.GridIndex true j (j + 1) ≃ D.GridIndex false (j + 1) j,
-      D.gridSign false 0 (j + 1) j ∘ e = D.gridSign true 0 j (j + 1) := by
-  refine Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq ?_ ?_
-  · rw [ThetaLift.card_gridIndex, ThetaLift.card_gridIndex]
-    have ht : 1 ≤ 5 * 3 ^ D.e' := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
-    simp only [Bool.toNat_true, Bool.toNat_false, Nat.add_zero, Nat.sub_zero]
-    zify [ht]
-    ring
-  · rw [ThetaLift.occCount_gridSign_neg_one, ThetaLift.occCount_gridSign_neg_one]
-    simp only [Bool.toNat_true, Bool.toNat_false, Nat.add_zero]
-    omega
+      D.gridSign false 0 (j + 1) j ∘ e = D.gridSign true 0 j (j + 1) :=
+  ThetaLift.exists_gridIndex_subdiag_equiv _ _ j _
+    (Nat.mul_pos (by decide) (Nat.pow_pos (by decide)))
 
 /-- The renumbering `Y'^(j+1)_j ≃ Y^(j+1)_j` of the subdiagonal basis indices. -/
 def subdiagEquiv (j : ℕ) : D.GridIndex true j (j + 1) ≃ D.GridIndex false (j + 1) j :=
-  (D.exists_subdiagEquiv j).choose
+  (D.exists_subdiagEquiv_aux j).choose
 
 /-- `subdiagEquiv` carries the signs of `Y'^(j+1)_j` to those of `Y^(j+1)_j`. -/
 theorem gridSign_comp_subdiagEquiv (j : ℕ) :
     D.gridSign false 0 (j + 1) j ∘ D.subdiagEquiv j = D.gridSign true 0 j (j + 1) :=
-  (D.exists_subdiagEquiv j).choose_spec
+  (D.exists_subdiagEquiv_aux j).choose_spec
 
 /-- The frame of `Y'^(j+1)_j` is that of `Y^(j+1)_j` reindexed along `(subdiagEquiv j).symm`. -/
 theorem frame_gridSpace_subdiag (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
@@ -207,37 +185,18 @@ theorem frame_gridSpace_subdiag (W : WeilData (P.hostCMType (22 * D.e))) (j : �
       ((D.gridSpace W 0 false (j + 1) j).reindex (D.subdiagEquiv j).symm).frame := by
   rw [D.gridSpace_eq_signed W (Or.inr ⟨Nat.succ_ne_zero j, Or.inr rfl⟩),
     D.gridSpace_eq_signed W (Or.inl (Nat.succ_ne_zero j))]
-  ext i k
-  · simp [FramedHermitianSpace.frame_reindex]
-  · simp only [FramedHermitianSpace.val_frame_snd_signed, FramedHermitianSpace.frame_reindex,
-      Equiv.coe_reindexGL, Equiv.symm_symm, Matrix.submatrix_apply, Matrix.diagonal_apply,
-      (D.subdiagEquiv j).injective.eq_iff, ← D.gridSign_comp_subdiagEquiv j, Function.comp_apply]
+  exact FramedHermitianSpace.frame_signed_reindex _ _ (D.subdiagEquiv j).symm
+    (by simpa [Equiv.symm_symm] using D.gridSign_comp_subdiagEquiv j)
 
 /-- The isomorphism `G(Y'^(j+1)_j) ≃* G(Y^(j+1)_j)` reindexing adelic matrices along
 `subdiagEquiv j`. -/
 def subdiagGroupEquiv (j : ℕ) :
     adelicUnitaryGroup E (D.gridSign true 0 j (j + 1)) ≃*
-      adelicUnitaryGroup E (D.gridSign false 0 (j + 1) j) where
-  toFun g := (adelicUnitaryGroup.reindexEquiv E (D.subdiagEquiv j).symm
-    (D.gridSign false 0 (j + 1) j)).symm
-      ⟨g.val, by rw [Equiv.symm_symm, D.gridSign_comp_subdiagEquiv j]; exact g.prop⟩
-  invFun g := ⟨(adelicUnitaryGroup.reindexEquiv E (D.subdiagEquiv j).symm
-    (D.gridSign false 0 (j + 1) j) g).val, by
-      have hsign : D.gridSign false 0 (j + 1) j ∘ ⇑(D.subdiagEquiv j).symm.symm =
-          D.gridSign true 0 j (j + 1) := by
-        rw [Equiv.symm_symm, D.gridSign_comp_subdiagEquiv j]
-      rw [← hsign]
-      exact (adelicUnitaryGroup.reindexEquiv E (D.subdiagEquiv j).symm
-        (D.gridSign false 0 (j + 1) j) g).prop⟩
-  left_inv g := by
-    apply Subtype.ext
-    simp
-  right_inv g := by
-    apply Subtype.ext
-    simp [adelicUnitaryGroup.coe_reindexEquiv, adelicUnitaryGroup.coe_reindexEquiv_symm]
-  map_mul' g₁ g₂ := by
-    apply Subtype.ext
-    simp [adelicUnitaryGroup.coe_reindexEquiv_symm]
+      adelicUnitaryGroup E (D.gridSign false 0 (j + 1) j) :=
+  adelicUnitaryGroup.reindexEquivOfEq E (D.subdiagEquiv j) <| by
+    funext i
+    rw [Function.comp_apply, ← D.gridSign_comp_subdiagEquiv j, Function.comp_apply,
+      Equiv.apply_symm_apply]
 
 /-- `subdiagGroupEquiv j` reindexes both components of an adelic matrix along `subdiagEquiv j`. -/
 @[simp]
@@ -250,8 +209,8 @@ theorem coe_subdiagGroupEquiv (j : ℕ)
             GL (D.GridIndex true j (j + 1)) 𝔸ᶠ[E]).1,
         (D.subdiagEquiv j).reindexGL _
           (g : GL (D.GridIndex true j (j + 1)) (InfiniteAdeleRing E) ×
-            GL (D.GridIndex true j (j + 1)) 𝔸ᶠ[E]).2) := by
-  simp [subdiagGroupEquiv, adelicUnitaryGroup.coe_reindexEquiv_symm]
+            GL (D.GridIndex true j (j + 1)) 𝔸ᶠ[E]).2) :=
+  adelicUnitaryGroup.coe_reindexEquivOfEq ..
 
 /-- The inverse of `subdiagGroupEquiv j` reindexes both components along `(subdiagEquiv j).symm`. -/
 @[simp]
@@ -264,8 +223,8 @@ theorem coe_subdiagGroupEquiv_symm (j : ℕ)
             GL (D.GridIndex false (j + 1) j) 𝔸ᶠ[E]).1,
         (D.subdiagEquiv j).symm.reindexGL _
           (g : GL (D.GridIndex false (j + 1) j) (InfiniteAdeleRing E) ×
-            GL (D.GridIndex false (j + 1) j) 𝔸ᶠ[E]).2) := by
-  simp [subdiagGroupEquiv, adelicUnitaryGroup.coe_reindexEquiv]
+            GL (D.GridIndex false (j + 1) j) 𝔸ᶠ[E]).2) :=
+  adelicUnitaryGroup.coe_reindexEquivOfEq_symm ..
 
 /-! ### Grid ray modulus and edge character identities -/
 
@@ -281,6 +240,11 @@ theorem gridRayModulus_finitePart {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ 
     (D.gridRayModulus ξ).finitePart = D.twistModulus ξ D.b :=
   (rfl)
 
+/-- The infinite part of `gridRayModulus ξ` is empty. -/
+theorem gridRayModulus_infinitePart {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    (D.gridRayModulus ξ).infinitePart = ∅ :=
+  Modulus.ofIdeal_infinitePart _ _
+
 /-- The grid ray modulus is conjugation-free. -/
 theorem isConjFree_gridRayModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     (D.gridRayModulus ξ).IsConjFree :=
@@ -294,16 +258,18 @@ theorem gridChar_subdiag {m : ℕ} (υ : U →ₜ* Circle) (ξ : MFoldTwist E (D
       D.gridChar υ ξ c l (Fintype.card (D.GridIndex false (j + 1) j)) := by
   rw [Fintype.card_congr (D.subdiagEquiv j)]
 
-omit [IsCMField (P.hostField (22 * D.e))] in
-/-- On the diagonal, `Y'^j_j` has rank one more than `Y^j_j`. -/
-private theorem card_gridIndex_diag_true (j : ℕ) :
-    Fintype.card (D.GridIndex true j j) = Fintype.card (D.GridIndex false j j) + 1 := by
-  rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-    ThetaLift.card_gridIndex, ThetaLift.card_gridIndex]
-  have ht : 1 ≤ 5 * 3 ^ D.e' := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
-  simp only [Bool.toNat_true, Bool.toNat_false, Nat.add_zero, Nat.sub_zero]
-  zify [ht]
-  ring
+/-- On the subdiagonal, `gridAutChar` agrees at `Y'^(j+1)_j` and `Y^(j+1)_j`. -/
+private theorem gridAutChar_subdiag {m : ℕ} (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : Bool) (l j : ℕ)
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+      D.gridChar υ ξ c l (Fintype.card (D.GridIndex false (j + 1) j)) x = 1) :
+    D.gridAutChar υ ξ c l (Fintype.card (D.GridIndex true j (j + 1)))
+        (by rwa [D.gridChar_subdiag υ ξ c l j]) =
+      D.gridAutChar υ ξ c l (Fintype.card (D.GridIndex false (j + 1) j)) hχ := by
+  rw [gridAutChar_def, gridAutChar_def]
+  ext x
+  simp only [circleNormOneAutomorphicCharacter_apply, D.gridChar_subdiag υ ξ c l j]
 
 /-- On the diagonal, the horizontal character `gridChar υ ξ false l` agrees at `Y'^j_j` and
 `Y^j_j`, as `rk Y'^j_j = rk Y^j_j + 1` is even. -/
@@ -311,7 +277,11 @@ theorem gridChar_false_diag_true {m : ℕ} (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (l j : ℕ) :
     D.gridChar υ ξ false l (Fintype.card (D.GridIndex true j j)) =
       D.gridChar υ ξ false l (Fintype.card (D.GridIndex false j j)) := by
-  have hcard := D.card_gridIndex_diag_true j
+  have ht : 0 < 5 * 3 ^ D.e' := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
+  have hcard : Fintype.card (D.GridIndex true j j) = Fintype.card (D.GridIndex false j j) + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using
+      ThetaLift.card_gridIndex_true_diag_eq_false_add_one
+        (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (j := j) ht
   obtain ⟨k, hk⟩ := D.even_card_gridIndex_true j j
   simp only [gridChar_def, Bool.not_false, Bool.toNat_true]
   congr 2
@@ -323,7 +293,11 @@ theorem gridChar_true_diag_true {m : ℕ} (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (l j : ℕ) :
     D.gridChar υ ξ true l (Fintype.card (D.GridIndex true j j)) =
       D.gridChar υ ξ true l (Fintype.card (D.GridIndex false j j)) * υ := by
-  have hcard := D.card_gridIndex_diag_true j
+  have ht : 0 < 5 * 3 ^ D.e' := Nat.mul_pos (by decide) (Nat.pow_pos (by decide))
+  have hcard : Fintype.card (D.GridIndex true j j) = Fintype.card (D.GridIndex false j j) + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using
+      ThetaLift.card_gridIndex_true_diag_eq_false_add_one
+        (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (j := j) ht
   obtain ⟨k, hk⟩ := D.even_card_gridIndex_true j j
   have hdiv : Fintype.card (D.GridIndex true j j) / 2 =
       Fintype.card (D.GridIndex false j j) / 2 + 1 := by omega
@@ -371,8 +345,10 @@ theorem columnLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
   (rfl)
 
 /-- The row line kernel on `G(Y'^(j+1)_j)`: the kernel modulo `gridRayModulus ξ` of the pair
-`(Y^(j+1)_j, L_(j+1))` with characters `gridAutChar υ ξ true j` and `υ₁`, evaluated at
-`subdiagGroupEquiv j g` on `Y^(j+1)_j` and `f ^ (j + 1)` on the line. -/
+`(Y^(j+1)_j, L_(j+1))` with characters `gridAutChar υ ξ true j` and
+`normOneAutomorphicRestriction W.υ` (the restriction of the splitting character of `W`, independent
+of the argument `υ`), evaluated at `subdiagGroupEquiv j g` on `Y^(j+1)_j` and `f ^ (j + 1)` on the
+line, where `f = W.lineFlipScalar (D.gridRayModulus ξ)`. -/
 def rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -528,6 +504,45 @@ theorem exists_columnLineKernel_eq {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
   D.exists_columnLineKernel_eq_aux h₄ h₇ W j υ ξ hχ_false hχ_true hθ _
     (funext fun _ ↦ by simp [pow_succ]) hθ'
 
+/-- Pulling a product of two finite-place functions back along a product of bijections composes
+each factor's index map componentwise. -/
+private theorem mul_comp_prodCongr {α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ R : Type*}
+    (e₁ : α₁ ≃ β₁) (e₂ : α₂ ≃ β₂) (f₁ : γ₁ → α₁) (f₂ : γ₂ → α₂) (g₁ : δ₁ → α₁) (g₂ : δ₂ → α₂)
+    (Ψ₁ : (γ₁ × γ₂ → R) → ℂ) (Ψ₂ : (δ₁ × δ₂ → R) → ℂ) :
+    (fun r : β₁ × β₂ → R ↦
+        Ψ₁ ((r ∘ e₁.prodCongr e₂) ∘ Prod.map f₁ f₂) *
+          Ψ₂ ((r ∘ e₁.prodCongr e₂) ∘ Prod.map g₁ g₂)) =
+      fun r ↦ Ψ₁ (r ∘ Prod.map (e₁ ∘ f₁) (e₂ ∘ f₂)) *
+        Ψ₂ (r ∘ Prod.map (e₁ ∘ g₁) (e₂ ∘ g₂)) := by
+  funext r
+  have h₁ : (r ∘ e₁.prodCongr e₂) ∘ Prod.map f₁ f₂ = r ∘ Prod.map (e₁ ∘ f₁) (e₂ ∘ f₂) := by
+    funext ⟨a, b⟩
+    simp [Equiv.prodCongr_apply]
+  have h₂ : (r ∘ e₁.prodCongr e₂) ∘ Prod.map g₁ g₂ = r ∘ Prod.map (e₁ ∘ g₁) (e₂ ∘ g₂) := by
+    funext ⟨a, b⟩
+    simp [Equiv.prodCongr_apply]
+  rw [h₁, h₂]
+
+/-- Renaming a product of two renamed polynomials along `id × (e₁ × e₂)` composes each factor's
+index map componentwise. -/
+private theorem rename_mul_prodCongr {ι α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*}
+    (e₁ : α₁ ≃ β₁) (e₂ : α₂ ≃ β₂) (f₁ : γ₁ → α₁) (f₂ : γ₂ → α₂) (g₁ : δ₁ → α₁) (g₂ : δ₂ → α₂)
+    (P₁ : MvPolynomial (ι × γ₁ × γ₂) ℂ) (P₂ : MvPolynomial (ι × δ₁ × δ₂) ℂ) :
+    MvPolynomial.rename (Prod.map id (e₁.prodCongr e₂))
+        (MvPolynomial.rename (Prod.map id (Prod.map f₁ f₂)) P₁ *
+          MvPolynomial.rename (Prod.map id (Prod.map g₁ g₂)) P₂) =
+      MvPolynomial.rename (Prod.map id (Prod.map (e₁ ∘ f₁) (e₂ ∘ f₂))) P₁ *
+        MvPolynomial.rename (Prod.map id (Prod.map (e₁ ∘ g₁) (e₂ ∘ g₂))) P₂ := by
+  have h₁ : Prod.map (id : ι → ι) (e₁.prodCongr e₂) ∘ Prod.map id (Prod.map f₁ f₂) =
+      Prod.map id (Prod.map (e₁ ∘ f₁) (e₂ ∘ f₂)) := by
+    funext ⟨v, a, b⟩
+    simp [Equiv.prodCongr_apply]
+  have h₂ : Prod.map (id : ι → ι) (e₁.prodCongr e₂) ∘ Prod.map id (Prod.map g₁ g₂) =
+      Prod.map id (Prod.map (e₁ ∘ g₁) (e₂ ∘ g₂)) := by
+    funext ⟨v, a, b⟩
+    simp [Equiv.prodCongr_apply]
+  rw [map_mul, MvPolynomial.rename_rename, MvPolynomial.rename_rename, h₁, h₂]
+
 /-- **Factoring the edge kernel `Y'^j_j → Y'^(j+1)_j` at `h ⊕ f^j`.** For `j ≤ 2 ^ D.e`, the kernel
 modulo `gridRayModulus ξ` of `(Y'^j_j, Y'^(j+1)_j)` at `(h ⊕ f^j, g)` (with `f = W.lineFlipScalar`)
 factors, up to a constant `c` of modulus one, as `columnLineKernel` times the kernel of the edge
@@ -609,40 +624,28 @@ theorem exists_norm_eq_one_modKernel_eq_columnLineKernel_mul {m : ℕ} {j : ℕ}
       D.gridAutChar υ ξ false j (Fintype.card (D.GridIndex false j j)) hχ_diag * 1 := by
     rw [mul_one, gridAutChar_def, gridAutChar_def]; ext x
     simp only [circleNormOneAutomorphicCharacter_apply, D.gridChar_false_diag_true υ ξ j j]
-  have hchar_sub : D.gridAutChar υ ξ false j (Fintype.card (D.GridIndex true j (j + 1)))
-        (by rwa [D.gridChar_subdiag υ ξ false j j]) =
-      D.gridAutChar υ ξ false j (Fintype.card (D.GridIndex false (j + 1) j)) hχ_sub := by
-    rw [gridAutChar_def, gridAutChar_def]; ext x
-    simp only [circleNormOneAutomorphicCharacter_apply, D.gridChar_subdiag υ ξ false j j]
-  have hΨ_eq : (fun r ↦ (fun r' ↦ Ψ₁ (r' ∘ Prod.map id (D.gridDiagEquiv hj ∘ Sum.inl)) *
-        Ψ₂ (r' ∘ Prod.map id (D.gridDiagEquiv hj ∘ Sum.inr)))
-      (r ∘ (D.subdiagEquiv j).symm.prodCongr (.refl _))) =
-      fun r ↦ Ψ₁ (r ∘ Prod.map (D.subdiagEquiv j).symm (D.gridDiagEquiv hj ∘ Sum.inl)) *
-        Ψ₂ (r ∘ Prod.map (D.subdiagEquiv j).symm (D.gridDiagEquiv hj ∘ Sum.inr)) := rfl
-  have hP_eq : MvPolynomial.rename (Prod.map id ((D.subdiagEquiv j).symm.prodCongr (.refl _)))
-      (MvPolynomial.rename (Prod.map id (Prod.map id (D.gridDiagEquiv hj ∘ Sum.inl))) P₁ *
-        MvPolynomial.rename (Prod.map id (Prod.map id (D.gridDiagEquiv hj ∘ Sum.inr))) P₂) =
-      MvPolynomial.rename
-          (Prod.map id (Prod.map (D.subdiagEquiv j).symm (D.gridDiagEquiv hj ∘ Sum.inl))) P₁ *
-        MvPolynomial.rename
-          (Prod.map id (Prod.map (D.subdiagEquiv j).symm (D.gridDiagEquiv hj ∘ Sum.inr))) P₂ := by
-    rw [map_mul, MvPolynomial.rename_rename, MvPolynomial.rename_rename]; rfl
+  have hΨ_eq := mul_comp_prodCongr (D.subdiagEquiv j).symm (Equiv.refl _)
+    id (D.gridDiagEquiv hj ∘ Sum.inl) id (D.gridDiagEquiv hj ∘ Sum.inr) Ψ₁ Ψ₂
+  have hP_eq := rename_mul_prodCongr (D.subdiagEquiv j).symm (Equiv.refl _)
+    id (D.gridDiagEquiv hj ∘ Sum.inl) id (D.gridDiagEquiv hj ∘ Sum.inr) P₁ P₂
+  simp only [Function.comp_id, Equiv.coe_refl, Function.id_comp] at hΨ_eq hP_eq
   rw [← hΨ_eq, ← hP_eq, hreidx _ _ (D.gridRayModulus ξ) (D.isConjFree_gridRayModulus ξ)
       (fun r ↦ Ψ₁ (r ∘ Prod.map id (D.gridDiagEquiv hj ∘ Sum.inl)) *
         Ψ₂ (r ∘ Prod.map id (D.gridDiagEquiv hj ∘ Sum.inr))) _ h' (D.subdiagGroupEquiv j g) h' g
       (by simp) (by simp [coe_subdiagGroupEquiv]),
-    hchar_diag, hchar_sub, hsplit (D.gridAutChar υ ξ false j _ hχ_diag) 1
+    hchar_diag, D.gridAutChar_subdiag υ ξ false j j hχ_sub,
+    hsplit (D.gridAutChar υ ξ false j _ hχ_diag) 1
       (D.gridAutChar υ ξ false j _ hχ_sub) (D.gridRayModulus ξ) (D.isConjFree_gridRayModulus ξ)
       Ψ₁ Ψ₂ P₁ P₂ h' h (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))
       (D.subdiagGroupEquiv j g) hh', columnLineKernel_def]
   ring
 
 /-- **Factoring the edge kernel `Y'^(j+1)_j → Y'^(j+1)_(j+1)` at `(g, h ⊕ f^(j+1))`.** For
-`j < 2 ^ D.e`, the kernel modulo `gridRayModulus ξ` of `(Y'^(j+1)_j, Y'^(j+1)_(j+1))` at
-`(g, h ⊕ f^(j+1))` (with `f = W.lineFlipScalar`) factors, up to a constant `c` of modulus one, as
-`rowLineKernel` times the kernel of the edge `(Y^(j+1)_j, Y^(j+1)_(j+1))` at
-`(subdiagGroupEquiv j g, h)`. -/
-theorem exists_norm_eq_one_rowLineKernel_mul_modKernel {m : ℕ} {j : ℕ} (hj : j < 2 ^ D.e)
+`j < 2 ^ D.e`, when `υ` is the restriction to the norm-one ideles of the splitting character `W.υ`,
+the kernel modulo `gridRayModulus ξ` of `(Y'^(j+1)_j, Y'^(j+1)_(j+1))` at `(g, h ⊕ f^(j+1))`
+(with `f = W.lineFlipScalar`) factors, up to a constant `c` of modulus one, as `rowLineKernel`
+times the kernel of the edge `(Y^(j+1)_j, Y^(j+1)_(j+1))` at `(subdiagGroupEquiv j g, h)`. -/
+theorem exists_norm_eq_one_modKernel_eq_rowLineKernel_mul {m : ℕ} {j : ℕ} (hj : j < 2 ^ D.e)
     {ν : Measure (((D.GridIndex true (j + 1) (j + 1) × D.GridIndex true j (j + 1) →
         InfiniteAdeleRing E) ×
         (D.GridIndex true (j + 1) (j + 1) × D.GridIndex true j (j + 1) → 𝔸ᶠ[E])) ⧸
@@ -727,11 +730,6 @@ theorem exists_norm_eq_one_rowLineKernel_mul_modKernel {m : ℕ} {j : ℕ} (hj :
     (D.frame_gridSpace_diag W hj) hθ_mid hθ₁ hθ₂
   refine ⟨c₁ * c₂, by rw [norm_mul, hc₁, hc₂, mul_one],
     fun υ ξ hυ hυ_eq hχ_sub hχ_diag Ψ₁ Ψ₂ P₁ P₂ g h h' hh' ↦ ?_⟩
-  have hchar_sub : D.gridAutChar υ ξ true j (Fintype.card (D.GridIndex true j (j + 1)))
-        (by rwa [D.gridChar_subdiag υ ξ true j j]) =
-      D.gridAutChar υ ξ true j (Fintype.card (D.GridIndex false (j + 1) j)) hχ_sub := by
-    rw [gridAutChar_def, gridAutChar_def]; ext x
-    simp only [circleNormOneAutomorphicCharacter_apply, D.gridChar_subdiag υ ξ true j j]
   have hchar_diag : D.gridAutChar υ ξ true j (Fintype.card (D.GridIndex true (j + 1) (j + 1)))
         (fun x hx ↦ by
           rw [D.gridChar_true_diag_true υ ξ j (j + 1), _root_.mul_apply, hχ_diag x hx,
@@ -741,24 +739,17 @@ theorem exists_norm_eq_one_rowLineKernel_mul_modKernel {m : ℕ} {j : ℕ} (hj :
     rw [← hυ_eq, gridAutChar_def, gridAutChar_def]; ext x
     simp only [Subgroup.coe_mul, _root_.mul_apply, circleNormOneAutomorphicCharacter_apply,
       D.gridChar_true_diag_true υ ξ j (j + 1), map_mul, Units.val_mul]
-  have hΨ_eq : (fun r ↦ (fun r' ↦ Ψ₁ (r' ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inl) id) *
-        Ψ₂ (r' ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inr) id))
-      (r ∘ (Equiv.refl _).prodCongr (D.subdiagEquiv j).symm)) =
-      fun r ↦ Ψ₁ (r ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inl) (D.subdiagEquiv j).symm) *
-        Ψ₂ (r ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inr) (D.subdiagEquiv j).symm) := rfl
-  have hP_eq : MvPolynomial.rename (Prod.map id ((Equiv.refl _).prodCongr (D.subdiagEquiv j).symm))
-      (MvPolynomial.rename (Prod.map id (Prod.map (D.gridDiagEquiv hj ∘ Sum.inl) id)) P₁ *
-        MvPolynomial.rename (Prod.map id (Prod.map (D.gridDiagEquiv hj ∘ Sum.inr) id)) P₂) =
-      MvPolynomial.rename
-          (Prod.map id (Prod.map (D.gridDiagEquiv hj ∘ Sum.inl) (D.subdiagEquiv j).symm)) P₁ *
-        MvPolynomial.rename
-          (Prod.map id (Prod.map (D.gridDiagEquiv hj ∘ Sum.inr) (D.subdiagEquiv j).symm)) P₂ := by
-    rw [map_mul, MvPolynomial.rename_rename, MvPolynomial.rename_rename]; rfl
+  have hΨ_eq := mul_comp_prodCongr (Equiv.refl _) (D.subdiagEquiv j).symm
+    (D.gridDiagEquiv hj ∘ Sum.inl) id (D.gridDiagEquiv hj ∘ Sum.inr) id Ψ₁ Ψ₂
+  have hP_eq := rename_mul_prodCongr (Equiv.refl _) (D.subdiagEquiv j).symm
+    (D.gridDiagEquiv hj ∘ Sum.inl) id (D.gridDiagEquiv hj ∘ Sum.inr) id P₁ P₂
+  simp only [Function.comp_id, Equiv.coe_refl, Function.id_comp] at hΨ_eq hP_eq
   rw [← hΨ_eq, ← hP_eq, hreidx _ _ (D.gridRayModulus ξ) (D.isConjFree_gridRayModulus ξ)
       (fun r ↦ Ψ₁ (r ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inl) id) *
         Ψ₂ (r ∘ Prod.map (D.gridDiagEquiv hj ∘ Sum.inr) id)) _ (D.subdiagGroupEquiv j g) h' g h'
       (by simp [coe_subdiagGroupEquiv]) (by simp),
-    hchar_sub, hchar_diag, hsplit (D.gridAutChar υ ξ true j _ hχ_sub)
+    D.gridAutChar_subdiag υ ξ true j j hχ_sub, hchar_diag,
+    hsplit (D.gridAutChar υ ξ true j _ hχ_sub)
       (D.gridAutChar υ ξ true j _ hχ_diag) (normOneAutomorphicRestriction W.υ) (D.gridRayModulus ξ)
       (D.isConjFree_gridRayModulus ξ) Ψ₁ Ψ₂ P₁ P₂ (D.subdiagGroupEquiv j g) h' h
       (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1))) hh',
