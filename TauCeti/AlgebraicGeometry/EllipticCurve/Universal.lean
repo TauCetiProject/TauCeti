@@ -766,7 +766,8 @@ theorem specializeOver_map_castRingHom (p : MvPolynomial Coeff ℤ) :
 
 /-- The classifying homomorphism of `W` sends the discriminant of `Universal.curveOver K` to that of
 `W`. -/
--- Not `@[simp]`: `simp` proves it from `map_Δ`, `specializeOver_map_castRingHom` and `specialize_Δ`.
+-- Not `@[simp]`: `simp` proves it from `map_Δ`, `specializeOver_map_castRingHom` and
+-- `specialize_Δ`.
 theorem specializeOver_Δ : W.specializeOver K (Universal.curveOver K).Δ = W.Δ := by
   rw [map_Δ, specializeOver_map_castRingHom, specialize_Δ]
 
