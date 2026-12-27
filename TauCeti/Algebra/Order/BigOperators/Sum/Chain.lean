@@ -20,14 +20,14 @@ as well as real numbers, so it describes lattice points in the same coordinates 
 Both the chain and the coefficients on it are unique. The chain can be read off from the
 function by taking superlevel sets (`IsChain.mem_iff_exists_pos_superlevel`). For a fixed chain,
 even without positivity, the coefficients are determined by the sum
-(`IsChain.sum_indicator_eq_sum_indicator_iff`).
+(`IsChain.eqOn_of_sum_indicator_eq`).
 -/
 
 public section
 
 open Set Function
 
-variable {α R : Type*} {𝓕 : Finset (Set α)} {c d : Set α → R}
+variable {α R : Type*} {𝓕 : Finset (Set α)} {c : Set α → R}
 
 section Expansion
 
@@ -120,39 +120,6 @@ end Expansion
 
 namespace IsChain
 
-/-- On a chain of nonempty sets, the coefficients of an indicator sum are uniquely determined.
-This includes integer lattice coordinates and does not require division or subtraction. -/
-theorem sum_indicator_eq_sum_indicator_iff [AddCancelCommMonoid R]
-    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hne : ∀ F ∈ 𝓕, F.Nonempty) :
-    (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) = (∑ F ∈ 𝓕, F.indicator fun _ ↦ d F) ↔
-      ∀ F ∈ 𝓕, c F = d F := by
-  classical
-  refine ⟨fun h ↦ ?_, fun he ↦ Finset.sum_congr rfl fun F hF ↦ by rw [he F hF]⟩
-  -- Evaluate at the first appearance of the largest set where the coefficients differ.
-  by_contra! hdiff
-  let S := {F ∈ (𝓕 : Set (Set α)) | c F ≠ d F}
-  have hS : IsChain (· ⊆ ·) S := h𝓕.mono fun _ hF ↦ hF.1
-  obtain ⟨F, ⟨hF, hneF⟩, htop⟩ :=
-    hS.exists_isGreatest (𝓕.finite_toSet.sep _) (by simpa [S, Set.nonempty_def] using hdiff)
-  obtain ⟨p, -, hp⟩ := h𝓕.exists_embedding_mem_iff_subset 𝓕.finite_toSet
-    (fun G hG ↦ (hne G hG).empty_ssubset)
-  let e := p ⟨F, hF⟩
-  have he : e ∈ F := (hp ⟨F, hF⟩ ⟨F, hF⟩).2 Subset.rfl
-  have heq := congrFun h e
-  rw [Finset.sum_apply, Finset.sum_apply, ← Finset.add_sum_erase _ _ hF,
-    ← Finset.add_sum_erase _ (fun G ↦ G.indicator (fun _ ↦ d G) e) hF,
-    indicator_of_mem he, indicator_of_mem he] at heq
-  apply hneF
-  refine add_right_cancel (heq.trans (congrArg (d F + ·) ?_))
-  refine Finset.sum_congr rfl fun G hG ↦ ?_
-  obtain ⟨hneG, hG⟩ := Finset.mem_erase.1 hG
-  by_cases heG : e ∈ G
-  · have hc : c G = d G := by
-      by_contra hne'
-      exact hneG (Subset.antisymm (htop ⟨hG, hne'⟩) ((hp ⟨F, hF⟩ ⟨G, hG⟩).1 heG))
-    rw [hc]
-  simp [heG]
-
 /-- For a sum with strictly positive coefficients, the members of a chain of nonempty sets
 are precisely the superlevel sets at attained positive levels. -/
 theorem mem_iff_exists_pos_superlevel [AddCommMonoid R] [PartialOrder R]
@@ -163,11 +130,10 @@ theorem mem_iff_exists_pos_superlevel [AddCommMonoid R] [PartialOrder R]
   have hle (e x : α) : w e ≤ w x ↔ ∀ G ∈ 𝓕, e ∈ G → x ∈ G := by
     rw [← hw, h𝓕.sum_indicator_apply_le_iff hc]
   have hpos (e : α) : 0 < w e ↔ ∃ G ∈ 𝓕, e ∈ G := by
-    rw [← hw, Finset.sum_apply,
-      Finset.sum_pos_iff_of_nonneg (f := fun G ↦ G.indicator (fun _ ↦ c G) e)
-      (fun G hG ↦ indicator_nonneg (fun _ _ ↦ (hc G hG).le) e)]
-    exact exists_congr fun G ↦ and_congr_right fun hG ↦ by
-      by_cases he : e ∈ G <;> simp [he, hc G hG]
+    have hnonneg : 0 ≤ w e := by
+      rw [← hw, Finset.sum_apply]
+      exact Finset.sum_nonneg fun G hG ↦ indicator_nonneg (fun _ _ ↦ (hc G hG).le) e
+    rw [hnonneg.lt_iff_ne', ← hw, Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
   constructor
   · intro hF
     obtain ⟨p, -, hp⟩ := h𝓕.exists_embedding_mem_iff_subset 𝓕.finite_toSet
