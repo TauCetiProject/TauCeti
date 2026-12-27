@@ -12,9 +12,10 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 public import TauCeti.FieldTheory.RatFunc.Map
 import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.FunctionField.Place.OfValuationSubring
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Constant field extensions of the rational function field
@@ -49,7 +50,7 @@ single place.
 * `TauCeti.Place.restrict_ratFunc_eq_infty_iff`: a place of `k'(X)` lies over the place at
   infinity of `k(X)` exactly when it is the place at infinity of `k'(X)`.
 * `TauCeti.Place.integers_infty_eq_of_comap_eq`: the valuation ring at infinity of `k'(X)` is the
-  only valuation ring of `k'(X)` over that of `k(X)`.
+  only valuation ring of `k'(X)` over that of `k(X)`, for `k' / k` algebraic.
 * `TauCeti.Place.restrict_adicOfIrreducible_eq_iff`: the finite place of `q'` lies over the
   finite place of `q` exactly when `q'` divides `q` in `k'[X]`.
 * `TauCeti.Place.restrict_eq_adicOfIrreducible_iff`: the places over the finite place of `q` are
@@ -188,18 +189,26 @@ theorem restrict_ratFunc_eq_infty_iff
   rw [← X_notMem_integers_iff_eq_infty, ← X_notMem_integers_iff_eq_infty,
     mem_integers_restrict_iff, hX]
 
-/-- **The valuation ring at infinity of `k'(X)` is the only one over that of `k(X)`**, for a finite
-extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with `k → k'` and
-sends `X` to `X`. -/
-theorem integers_infty_eq_of_comap_eq
+omit [FiniteDimensional k k'] in
+/-- **The valuation ring at infinity of `k'(X)` is the only one over that of `k(X)`**, for an
+algebraic extension `k' / k` and any `k(X)`-algebra structure on `k'(X)` that is compatible with
+`k → k'` and sends `X` to `X`. -/
+theorem integers_infty_eq_of_comap_eq [Algebra.IsAlgebraic k k']
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X)
     {A : ValuationSubring (RatFunc k')}
     (hA : A.comap (algebraMap (RatFunc k) (RatFunc k')) = (infty k).integers) :
     (infty k').integers = A := by
-  have := finiteDimensional_of_constantCompositum_eq_top (k := k)
-    (constantCompositum_ratFunc_eq_top hX)
-  obtain ⟨Q, hQ, -⟩ := existsUnique_restrict_eq_and_integers_eq (k' := k') (infty k) hA
-  rwa [(restrict_ratFunc_eq_infty_iff hX Q.val).1 Q.property] at hQ
+  have hk (c : k') : algebraMap k' (RatFunc k') c ∈ A :=
+    A.mem_of_isAlgebraic (k := k) (fun c ↦ by
+      rw [IsScalarTower.algebraMap_apply k (RatFunc k), ← ValuationSubring.mem_comap, hA]
+      exact (infty k).algebraMap_mem_integers c) (Algebra.IsAlgebraic.isAlgebraic c).algebraMap
+  have hXA : RatFunc.X ∉ A := by
+    rw [← hX, ← ValuationSubring.mem_comap, hA]
+    exact X_notMem_integers_iff_eq_infty.2 rfl
+  -- So `A` is the valuation ring of a place of `k'(X)`, at which `X` has a pole.
+  obtain ⟨Q, rfl, -⟩ := existsUnique_integers_eq (.ratFunc k') hk
+    fun h ↦ hXA (h ▸ ValuationSubring.mem_top _)
+  rw [X_notMem_integers_iff_eq_infty.1 hXA]
 
 end Place
 

@@ -46,8 +46,8 @@ least `[F' : F]`; the strict triangle inequality then forbids the relation.
 * `TauCeti.Place.existsUnique_restrict_eq_and_integers_eq`: for `k' / k` algebraic, a
   valuation ring of `F'` over that of `P` is the valuation ring of a unique place of `F' / k'`,
   which lies over `P`.
-* `TauCeti.Place.ncard_setOf_restrict_eq_le_finrank`: it has at most `[F' : F]` of them
-  (Stichtenoth, Corollary 3.1.12).
+* `TauCeti.Place.ncard_setOf_restrict_eq_le_finrank`: a place of `F / k` has at most `[F' : F]`
+  extensions to `F' / k'` (Stichtenoth, Corollary 3.1.12).
 * `TauCeti.Place.image_eq_setOf_restrict_eq`: if `[F' : F]` distinct places of `F'` lie over
   `P`, they exhaust the fibre.
 * `TauCeti.Place.encard_setOf_degree_eq_one_le_finrank_mul`: over the same constant field, `F'`

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
 
@@ -27,10 +25,8 @@ discrete valuation ring.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.hasExtension_valued_adicCompletion`: the valuation of the
-  completion at `P` extends the `P`-adic valuation.
-* `ramificationIdx_eq_one_and_surjective_algebraMap_residueField_adicCompletion` (in the same
-  namespace): the completion at `P` is an immediate extension.
+* `ramificationIdx_eq_one_and_surjective_algebraMap_residueField_adicCompletion` (in the namespace
+  `IsDedekindDomain.HeightOneSpectrum`): the completion at `P` is an immediate extension.
 * `Valuation.exists_isAdicComplete_immediate`: a normalized discrete valuation has an immediate
   extension to a complete field.
 
@@ -51,11 +47,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
   [IsFractionRing R K] (P : HeightOneSpectrum R)
-
-/-- The valuation of the completion of `K` at `P` extends the `P`-adic valuation of `K`. -/
-instance hasExtension_valued_adicCompletion :
-    (P.valuation K).HasExtension (Valued.v : Valuation (P.adicCompletion K) ℤᵐ⁰) where
-  val_isEquiv_comap := .of_eq (Valuation.ext fun x ↦ (P.valuedAdicCompletion_algebraMap x).symm)
 
 /-- **The completion is an immediate extension.** The completion of `K` at `P` has ramification
 index `1` over `K`, and its residue field is that of the `P`-adic valuation of `K`. -/

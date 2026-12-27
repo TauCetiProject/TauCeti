@@ -43,8 +43,9 @@ unit. That is exactly Mathlib's `HasUnitMulPowIrreducibleFactorization`.
   valuation ring is a given discrete valuation subring containing the constants, for an arbitrary
   field extension `F / k`.
 * `TauCeti.Place.ofValuationSubring`, with `TauCeti.Place.valuation_ofValuationSubring` and
-  `TauCeti.Place.integers_ofValuationSubring`: the place attached to such a valuation subring,
-  its valuation, and the fact that its valuation ring is the subring one started from.
+  `TauCeti.Place.integers_ofValuationSubring`: the place attached to a proper valuation
+  subring of an algebraic function field containing the constants, its valuation, and the fact that
+  its valuation ring is the subring one started from.
 * `TauCeti.Place.existsUnique_integers_eq`: the place is the unique one with that valuation ring
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.isTrivialOn_or_existsUnique_integers_comap_eq`:
   every place of an extension field is trivial on `F` or contracts to the valuation ring of a

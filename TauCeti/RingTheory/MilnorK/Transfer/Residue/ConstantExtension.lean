@@ -32,8 +32,8 @@ and the transfers are taken along any generating lists.
 
 ## Main results
 
-* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime`: the formula at
-  a place of `F(t)`.
+* `TauCeti.MilnorK.degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime`: the formula
+  at a place of `F(t)`.
 * `TauCeti.MilnorK.degreeRatFuncInftyResidue_towerTransfer_of_finrank_prime`: the formula at
   infinity, for the residue `TauCeti.MilnorK.degreeRatFuncInftyResidue` with values in the Milnor
   K-theory of the constants.

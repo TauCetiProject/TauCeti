@@ -13,10 +13,10 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
-import Mathlib.RingTheory.Polynomial.Ideal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -641,28 +641,26 @@ theorem isIntegral_iff_forall_comap_eq [Algebra K L] (O : ValuationSubring K) {x
     IsIntegral O x ↔ ∀ W : ValuationSubring L, W.comap (algebraMap K L) = O → x ∈ W := by
   refine ⟨fun hx W hW ↦ (isIntegral_iff_forall_comap_le O).1 hx W hW.ge, fun h ↦ ?_⟩
   by_contra hx
-  -- The maximal ideal of `O` and `x⁻¹` generate a proper ideal `I` of `O[x⁻¹]`.
-  have hx0 : x ≠ 0 := by rintro rfl; exact hx isIntegral_zero
-  let := invertibleOfNonzero hx0
-  let B := Algebra.adjoin O {⅟x}
-  let y : B := ⟨⅟x, Algebra.subset_adjoin rfl⟩
-  let I : Ideal B := (IsLocalRing.maximalIdeal O).map (algebraMap O B) ⊔ .span {y}
-  have hI : I ≠ ⊤ := fun eq ↦ hx <| by
-    obtain ⟨p, hp, hpx⟩ :=
-      Algebra.exists_aeval_invOf_eq_zero_of_idealMap_adjoin_sup_span_eq_top (⅟x) _
-        (IsLocalRing.maximalIdeal.isMaximal O).ne_top eq
-    have hu : IsUnit p.leadingCoeff := of_not_not fun hn ↦ by simpa using sub_mem hn hp
-    refine ⟨Polynomial.C (hu.unit⁻¹ : Oˣ).val * p, ?_, ?_⟩
-    · simp [Polynomial.Monic]
-    · rw [invOf_invOf] at hpx
-      rw [← Polynomial.aeval_def, map_mul, hpx, mul_zero]
-  -- A valuation subring `W ⊇ O[x⁻¹]` whose nonunits contain `I` restricts to `O`, and `x ∉ W`.
-  obtain ⟨W, hBW, hW⟩ := Ideal.image_subset_nonunits_valuationSubring (A := B.toSubring) I hI
-  have hxW : x ∉ W := (W.inv_mem_nonunits_iff.1 (invOf_eq_inv x ▸
-    hW ⟨y, Ideal.mem_sup_right (Ideal.subset_span rfl), rfl⟩)).resolve_left hx0
-  exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O B) (algebraMap B L) (Q := I)
-    le_sup_left (fun b ↦ hBW b.property) (fun b hb ↦ hW ⟨b, hb, rfl⟩) (algebraMap K L)
-    (IsScalarTower.algebraMap_apply O B L)
+  -- The integral closure `R` has a maximal ideal `M` containing the denominators of `x`, and `M`
+  -- contains the maximal ideal of `O`.
+  let R := (integralClosure O L).toSubring
+  let : Algebra O R := inferInstanceAs (Algebra O (integralClosure O L))
+  have : Algebra.IsIntegral O R := inferInstanceAs (Algebra.IsIntegral O (integralClosure O L))
+  have hden : Algebra.denIdeal L x ≠ (⊤ : Ideal R) := fun h1 ↦ hx <| by
+    obtain ⟨y, hy⟩ := (Algebra.mem_denIdeal_iff L).1 ((Ideal.eq_top_iff_one _).1 h1)
+    rw [map_one, one_mul] at hy
+    exact hy ▸ y.property
+  obtain ⟨M, hM, hdM⟩ := Ideal.exists_le_maximal _ hden
+  have hOM : (maximalIdeal O).map (algebraMap O R) ≤ M := by
+    rw [← eq_maximalIdeal (Ideal.isMaximal_under_of_isIntegral_of_isMaximal (R := O) M)]
+    exact Ideal.map_comap_le
+  -- A valuation subring `W ⊇ R` with `x ∉ W` whose nonunits contain the maximal ideal of `O`
+  -- restricts to `O`.
+  obtain ⟨W, hRW, hxW, hW⟩ := Subring.exists_le_valuationSubring_notMem_valuation_lt_one R
+    (ne_top_of_le_ne_top hM.ne_top (sup_le hdM hOM))
+  exact hxW <| h W <| comap_eq_of_map_maximalIdeal_le (algebraMap O R) R.subtype le_rfl
+    (fun b ↦ hRW b.property) (fun b hb ↦ W.mem_nonunits_iff.2 (hW b hb)) (algebraMap K L)
+    fun _ ↦ rfl
 
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
