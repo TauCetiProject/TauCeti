@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
@@ -54,9 +53,12 @@ the moduli is locally uniform.
   regular variation of `|a|`, by which the ratios also converge for `r = 0`.
 
 For the centering, `(S n - b n) / a n` has the law of the sum of `n` independent random variables
-with the law of `(X 0 - b n / n) / a n`. These laws converge to the point mass at `0`, and so do the
-laws of `X 0 / a n`, as `|a n| → ∞`. The quotient of their characteristic functions is that of the
-point mass at `-b n / (n a n)`, which therefore tends to `0`.
+with the law of `(X 0 - b n / n) / a n`. These laws converge to the point mass at `0`. If `X 0` is
+not almost surely constant, this forces `1 / a n → 0`
+(`MeasureTheory.TendstoInDistribution.tendsto_inv_zero_of_isDegenerate`), so the laws of `X 0 / a n`
+converge to the same point mass. The two variables differ by the constant `b n / (n a n)`, which
+therefore tends to `0`
+(`MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq`).
 
 ## Main results
 
@@ -68,12 +70,19 @@ point mass at `-b n / (n a n)`, which therefore tends to `0`.
 * `TauCeti.not_isDegenerate_of_tendsto_norm_charFun_pow`: if `ν` is not a point mass, neither is
   `μ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_atTop`: `a n → ∞` when `ν` is not a point mass.
-* `ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming`: `b n / (n a n) → 0` when
-  `ν` is not a point mass.
-* `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ a ⌈x⌉₊` is regularly varying with
-  index `1 / α`.
+* `ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming_of_map`,
+  `ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming`: `b n / (n a n) → 0` when
+  the law of `X 0` is not a point mass, in particular when `ν` is not a point mass.
+* `ProbabilityTheory.iIndepFun.isRegularlyVarying_abs_norming`,
+  `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ |a ⌈x⌉₊|`, and `x ↦ a ⌈x⌉₊` if
+  `a n > 0` for large `n`, is regularly varying with index `1 / α`.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_div`: `a (m i) / a (n i) → r ^ (1 / α)` when
   `n i → ∞` and `m i / n i → r`.
+* `ProbabilityTheory.iIndepFun.exists_forall_abs_norming_div_le`: Potter's bounds. For `ε > 0` and
+  some constant `C`, `|a m / a n| ≤ C max ((m / n) ^ (1 / α + ε)) ((m / n) ^ (1 / α - ε))` for all
+  `m, n ≥ 1`, whatever the sign of the constants.
+* `ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming`: for `ε > 0`,
+  `n ^ (1 / α - ε) ≤ |a n| ≤ n ^ (1 / α + ε)` for all large `n`.
 * `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming`: `a n = n ^ (1 / α) L(n)` for
   `n ≥ 1`, with `L` measurable and slowly varying.
 
@@ -278,6 +287,39 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_atTop (hindep : iInde
     (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr'
       (ha.mono fun _ ↦ abs_of_pos)
 
+/-- **The centering constants are `o(n a n)`, for summands that are not constant.** If the
+normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random
+variables converge in distribution, and the law of `X 0` is not a point mass, then
+`b n / (n a n) → 0`. The limit can be a point mass, and the signs of the `a n` play no role. This
+can fail for constant summands: for `X i = 1`, `a n = 1` and `b n = n` the limit is the point mass
+at `0`, and `b n / (n a n) = 1` for `n ≥ 1`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming_of_map
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hX0 : ¬ IsDegenerate (P.map (X 0)))
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    Tendsto (fun n ↦ b n / (n * a n)) atTop (𝓝 0) := by
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident).1 hconv
+  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
+  have hmap (n : ℕ) : P.map (fun ω ↦ (X 0 ω - b n / n) / a n) =
+      (P.map (X 0)).map fun x ↦ (x - b n / n) / a n := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX, Function.comp_def]
+  -- Both the rows and `X 0 / a n` tend to `0`, and they differ by the constant `b n / (n a n)`.
+  have h1 : TendstoInDistribution (fun n ω ↦ (X 0 ω - b n / n) / a n) atTop (fun _ ↦ (0 : ℝ))
+      (fun _ ↦ P) P := by
+    refine (tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop)
+      aemeasurable_const).2 fun t ↦ ?_
+    simpa [hmap, charFun_dirac] using hrows.tendsto_charFun_pow_of_iid tendsto_id
+      (j := fun _ ↦ 1) (c := 0) (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
+  have hinv := h1.tendsto_inv_zero_of_isDegenerate (isDegenerate_iff.2 ⟨0, by simp⟩) hX0
+  have h2 : TendstoInDistribution (fun n ω ↦ (X 0 ω - 0) / a n) atTop (fun _ ↦ (0 : ℝ))
+      (fun _ ↦ P) P :=
+    tendstoInDistribution_of_ae_tendsto (fun _ ↦ by fun_prop) aemeasurable_const
+      (.of_forall fun ω ↦ by simpa [div_eq_mul_inv] using hinv.const_mul (X 0 ω))
+  obtain ⟨d, hd, hd'⟩ := h1.exists_tendsto_sub_div_and_map_eq h2
+  have hd0 : d = 0 := by simpa [Measure.map_const, dirac_eq_dirac_iff] using hd'.symm
+  simpa [div_div, hd0] using hd
+
 /-- **The centering constants are `o(n a n)`.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
 in distribution to a law that is not a point mass, then `b n / (n a n) → 0`. The signs of the `a n`
@@ -287,35 +329,24 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_nor
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : ¬ IsDegenerate ν)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) :
-    Tendsto (fun n ↦ b n / (n * a n)) atTop (𝓝 0) := by
-  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident).1 hconv
-  have hinv : Tendsto (fun n ↦ (a n)⁻¹) atTop (𝓝 0) :=
-    (tendsto_zero_iff_abs_tendsto_zero _).2 <| by
-      simpa only [Function.comp_def, abs_inv] using tendsto_inv_atTop_zero.comp
-        (tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν
-          (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv))
-  -- It suffices that the point masses at `-b n / (n a n)` converge weakly to the point mass at `0`.
-  have hneg : Tendsto (fun n ↦ -(b n / (n * a n))) atTop (𝓝 0) := by
-    refine tendsto_map'_iff.1 ((tendsto_diracProba_iff_tendsto _).1 (tendsto_map'_iff.2 ?_))
-    refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-    -- Both the rows and `X 0 / a n` tend to `0`, and their quotient is the point mass.
-    have h1 := hrows.tendsto_charFun_pow_of_iid tendsto_id (j := fun _ ↦ 1) (c := 0)
-      (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
-    have h2 : Tendsto (fun n ↦ charFun (P.map (X 0)) (t / a n)) atTop (𝓝 1) := by
-      have := (continuous_charFun_of_opensMeasurableSpace (μ := P.map (X 0))).tendsto 0
-      rw [charFun_zero, probReal_univ, Complex.ofReal_one] at this
-      exact this.comp (by simpa only [div_eq_mul_inv, mul_zero] using hinv.const_mul t)
-    have h3 := h1.div h2 one_ne_zero
-    simp only [pow_one, Complex.ofReal_zero, zero_mul, Complex.exp_zero, div_one] at h3
-    simp only [Function.comp_apply, diracProba, ProbabilityMeasure.coe_mk, charFun_dirac,
-      inner_zero_left, Complex.ofReal_zero, zero_mul, Complex.exp_zero]
-    refine h3.congr' ?_
-    filter_upwards [h2.eventually_ne one_ne_zero] with n hn
-    rw [Pi.div_apply, Measure.charFun_map_sub_div, mul_div_cancel_right₀ _ hn]
-    simp [div_div, mul_comm]
-  simpa using hneg.neg
+    Tendsto (fun n ↦ b n / (n * a n)) atTop (𝓝 0) :=
+  hindep.tendsto_centering_div_natCast_mul_norming_of_map hident
+    (not_isDegenerate_of_tendsto_norm_charFun_pow hν
+      (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)) hconv
 
-/-- **Norming constants are regularly varying.** If the normalized sums
+/-- **Norming constants are regularly varying**, whatever their sign. If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then `x ↦ |a ⌈x⌉₊|` is regularly varying with index
+`1 / α`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.isRegularlyVarying_abs_norming (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    IsRegularlyVarying α⁻¹ (fun x ↦ |a ⌈x⌉₊|) :=
+  isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)
+
+/-- **Positive norming constants are regularly varying.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
 `a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
 `x ↦ a ⌈x⌉₊` is regularly varying with index `1 / α`. -/
@@ -325,9 +356,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.isRegularlyVarying_norming (hindep : 
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) :
     IsRegularlyVarying α⁻¹ (fun x ↦ a ⌈x⌉₊) :=
-  (isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
-    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr
-      ((tendsto_nat_ceil_atTop.eventually ha).mono fun _ ↦ abs_of_pos)
+  (hindep.isRegularlyVarying_abs_norming hident hν hconv).congr
+    ((tendsto_nat_ceil_atTop.eventually ha).mono fun _ ↦ abs_of_pos)
 
 /-- **Ratios of norming constants.** If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of
 independent identically distributed random variables, with `a n > 0` for large `n`, converge in
@@ -343,6 +373,35 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepF
     Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ α⁻¹)) :=
   (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_div_of_natCeil
     (Or.inr (inv_pos.2 hν.index_pos)) hn hmn
+
+/-- **Potter's bounds for norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then for every `ε > 0` some constant `C > 0`
+satisfies `|a m / a n| ≤ C max ((m / n) ^ (1 / α + ε)) ((m / n) ^ (1 / α - ε))` for all `m, n ≥ 1`.
+No sign is assumed for the constants, and finitely many of them may vanish; the ratio is `0` when
+`a n = 0`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_forall_abs_norming_div_le
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C > 0, ∀ m n : ℕ, m ≠ 0 → n ≠ 0 →
+      |a m / a n| ≤ C * max (((m : ℝ) / n) ^ (α⁻¹ + ε)) (((m : ℝ) / n) ^ (α⁻¹ - ε)) := by
+  simpa only [abs_div, abs_abs] using (hindep.isRegularlyVarying_abs_norming hident hν hconv)
+    |>.exists_forall_abs_div_le_of_natCeil (a := fun n ↦ |a n|) hε
+
+/-- **Polynomial growth of norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
+in distribution to a stable law with index `α`, then for every `ε > 0`, eventually
+`n ^ (1 / α - ε) ≤ |a n| ≤ n ^ (1 / α + ε)`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.eventually_rpow_le_and_le_rpow_abs_norming
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, (n : ℝ) ^ (α⁻¹ - ε) ≤ |a n| ∧ |a n| ≤ (n : ℝ) ^ (α⁻¹ + ε) :=
+  (hindep.isRegularlyVarying_abs_norming hident hν hconv)
+    |>.eventually_rpow_le_and_le_rpow_of_natCeil (a := fun n ↦ |a n|) hε
 
 /-- **The form of the norming constants.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with

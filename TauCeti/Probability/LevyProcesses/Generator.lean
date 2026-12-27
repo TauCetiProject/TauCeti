@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Probability.InfinitelyDivisible.Gaussian
 public import TauCeti.Probability.InfinitelyDivisible.Poisson
 public import TauCeti.Probability.LevyProcesses.Triplet
-import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.Deriv.Truncate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -45,8 +45,15 @@ applied to `ℓ ∘ f` for the continuous linear forms `ℓ`, with a bound propo
 * `TauCeti.levyGenerator_gaussian`, `TauCeti.levyGenerator_poisson`: the generator is
   `b f' + (v / 2) f''` for the triplet `(b, v, 0)` and `r (f (x + 1) - f x)` for the triplet
   `(r, 0, r δ₁)` of the Poisson process of rate `r`, the latter for values in a Banach space.
+* `TauCeti.levyGenerator_compoundPoisson`: the generator is `∫ (f (x + y) - f x) dl(y)` for the
+  compound Poisson process with finite jump measure `l`, for values in a Banach space.
 * `TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`: the jump integrand is integrable
-  for a bounded differentiable function with a Lipschitz derivative.
+  at `x` for a bounded function `f`, differentiable with a Lipschitz derivative near `x`, if
+  `y ↦ f (x + y)` is a.e. strongly measurable for the Lévy measure.
+* `TauCeti.norm_levyGenerator_le`: a bound for `L f (x)`, for a bounded function `f` with a
+  Lipschitz derivative near `x`.
+* `TauCeti.continuous_levyGenerator`: `L f` is continuous for a bounded twice continuously
+  differentiable function `f`.
 * `TauCeti.levyGenerator_eq_fourierInv`: on Schwartz functions with values in a complex Banach
   space, the generator is the Fourier multiplier with symbol `ξ ↦ ψ(2πξ)`.
 * `TauCeti.IsLevyProcessInLaw.integral_comp_add_eq_fourierInv`: `x ↦ E f (x + X t)` is the Fourier
@@ -79,8 +86,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 `L f (x) = b f'(x) + σ² f''(x) / 2 + ∫ (f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)) dν(y)`,
 for `f : ℝ → E` with values in a real normed space. As usual for `deriv` and the Bochner integral,
 a derivative that does not exist and an integral that does not converge are read as `0`, and so is
-every integral if `E` is not complete. The integrand is integrable for a bounded differentiable `f`
-with a Lipschitz derivative (`TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`). -/
+every integral if `E` is not complete. The integrand is integrable for a bounded continuous `f`,
+differentiable with a Lipschitz derivative near `x`
+(`TauCeti.LevyTriplet.integrable_sub_sub_truncate_smul_deriv`). -/
 def levyGenerator (T : LevyTriplet) (f : ℝ → E) (x : ℝ) : E :=
   T.drift • deriv f x + ((T.gaussVar : ℝ) / 2) • iteratedDeriv 2 f x +
     ∫ y, (f (x + y) - f x - Real.truncate 1 y • deriv f x) ∂T.levyMeasure
@@ -140,6 +148,20 @@ theorem levyGenerator_poisson [CompleteSpace E] (r : ℝ≥0) (f : ℝ → E) (x
 
 variable {f g : ℝ → E} {x : ℝ}
 
+/-- The generator of the compound Poisson process with finite jump measure `l` is
+`x ↦ ∫ (f (x + y) - f x) dl(y)`, for values in a Banach space: the drift `∫ y 1_{|y| ≤ 1} dl(y)`
+cancels the truncation term. No regularity of `f` is needed, only integrability of `f (x + ·)`. -/
+theorem levyGenerator_compoundPoisson [CompleteSpace E] (l : Measure ℝ) [IsFiniteMeasure l]
+    (hf : Integrable (fun y ↦ f (x + y)) l) :
+    levyGenerator (.compoundPoisson l) f x = ∫ y, (f (x + y) - f x) ∂l := by
+  have ht : Integrable (fun y ↦ Real.truncate 1 y • deriv f x) l :=
+    (Integrable.of_bound (Real.measurable_truncate 1).aestronglyMeasurable 1
+      (ae_of_all _ fun y ↦ by simp)).smul_const _
+  rw [levyGenerator_apply, LevyTriplet.integral_compoundPoisson_levyMeasure l
+    (by simp [Real.truncate_of_abs_le]),
+    integral_sub (by exact hf.sub (integrable_const _)) ht, integral_smul_const]
+  simp
+
 /-- The Lévy generator is additive on functions that are twice continuously differentiable at the
 point and have an integrable jump integrand there. -/
 theorem levyGenerator_add (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x)
@@ -170,39 +192,85 @@ theorem _root_.ContinuousLinearMap.levyGenerator_comp_left [CompleteSpace E] [Co
   simp only [levyGenerator_apply, hd, L.iteratedDeriv_comp_left hf le_rfl, map_add, map_smul,
     ← L.integral_comp_comm hfi, map_sub, Function.comp_apply]
 
-/-- **Integrability of the jump integrand.** For a bounded differentiable function `f` with a
-Lipschitz derivative, `y ↦ f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)` is integrable against every Lévy
-measure: it is `O(y²)` on `|y| ≤ 1` and bounded on `|y| > 1`. -/
+/-- **Integrability of the jump integrand.** Let `f` be bounded by `C`, and differentiable with
+`K`-Lipschitz derivative on `[x - 1, x + 1]`. If `y ↦ f (x + y)` is almost everywhere strongly
+measurable for the Lévy measure, for instance if `f` is continuous, then
+`y ↦ f (x + y) - f x - y 1_{|y| ≤ 1} f'(x)` is integrable against it: it is `O(y²)` on `|y| ≤ 1` and
+bounded on `|y| > 1`. -/
 theorem LevyTriplet.integrable_sub_sub_truncate_smul_deriv {K : ℝ≥0} {C : ℝ}
-    (hf : Differentiable ℝ f) (hK : LipschitzWith K (deriv f)) (hC : ∀ x, ‖f x‖ ≤ C) (x : ℝ) :
-    Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  have hK' : LipschitzWith K (fderiv ℝ f) := by
-    simpa [Function.comp_def, toSpanSingleton_deriv] using
-      (ContinuousLinearMap.toSpanSingletonLIE ℝ E).lipschitzWith.comp hK
-  refine (T.integrable_min_one_sq.const_mul (K + 2 * C)).mono'
-    (((hf.continuous.comp (by fun_prop)).aestronglyMeasurable.sub
-      aestronglyMeasurable_const).sub
-        ((Real.measurable_truncate 1).aestronglyMeasurable.smul_const _)) (ae_of_all _ fun y ↦ ?_)
-  rcases le_or_gt |y| 1 with hy | hy
-  · have h := hK'.norm_add_sub_sub_fderiv_le hf x y
-    rw [fderiv_eq_smul_deriv, mul_assoc, Real.norm_eq_abs, abs_mul_abs_self, ← sq] at h
-    rw [Real.truncate_of_abs_le hy, min_eq_right ((sq_le_one_iff_abs_le_one y).2 hy)]
-    nlinarith [sq_nonneg y]
-  · rw [Real.truncate_of_lt_abs hy, zero_smul, sub_zero,
-      min_eq_left ((one_lt_sq_iff_one_lt_abs y).2 hy).le, mul_one]
-    linarith [norm_sub_le (f (x + y)) (f x), hC (x + y), hC x, K.coe_nonneg]
+    (hfm : AEStronglyMeasurable (fun y ↦ f (x + y)) T.levyMeasure)
+    (hf : ∀ z ∈ Metric.closedBall x 1, DifferentiableAt ℝ f z)
+    (hK : LipschitzOnWith K (deriv f) (Metric.closedBall x 1)) (hC : ∀ z, ‖f z‖ ≤ C) :
+    Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure :=
+  (T.integrable_min_one_sq.const_mul (K + 2 * C)).mono'
+    ((hfm.sub aestronglyMeasurable_const).sub
+      ((Real.measurable_truncate 1).aestronglyMeasurable.smul_const _))
+    (ae_of_all _ (hK.norm_sub_sub_truncate_smul_deriv_le hf hC))
 
 /-- The jump integrand of the Lévy generator of a Schwartz function is integrable. -/
 theorem LevyTriplet.integrable_schwartzMap_sub_sub_truncate_smul_deriv (f : 𝓢(ℝ, E)) (x : ℝ) :
-    Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure := by
-  -- The derivative of `f` is a Schwartz function, so it has a bounded derivative.
-  let f' := SchwartzMap.derivCLM ℝ E f
-  have hK : LipschitzWith (SchwartzMap.seminorm ℝ 0 1 f').toNNReal f' :=
-    lipschitzWith_of_nnNorm_fderiv_le (𝕜 := ℝ) f'.differentiable fun z ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
-      exact (f'.norm_fderiv_le_seminorm ℝ z).trans (Real.le_coe_toNNReal _)
-  exact T.integrable_sub_sub_truncate_smul_deriv f.differentiable hK (f.norm_le_seminorm ℝ) x
+    Integrable (fun y ↦ f (x + y) - f x - Real.truncate 1 y • deriv f x) T.levyMeasure :=
+  T.integrable_sub_sub_truncate_smul_deriv
+    (f.continuous.comp (continuous_const_add x)).aestronglyMeasurable
+    (fun _ _ ↦ f.differentiableAt) (f.lipschitzWith_deriv ℝ).lipschitzOnWith
+    (f.norm_le_seminorm ℝ)
+
+/-- **Bound for the Lévy generator.** Let `f` be bounded by `C`, and differentiable with
+`K`-Lipschitz derivative on `[x - 1, x + 1]`. Then
+`‖L f (x)‖ ≤ |b| ‖f'(x)‖ + σ² K / 2 + (K + 2 C) ∫ min 1 y² dν(y)`. -/
+theorem norm_levyGenerator_le {K : ℝ≥0} {C : ℝ}
+    (hf : ∀ z ∈ Metric.closedBall x 1, DifferentiableAt ℝ f z)
+    (hK : LipschitzOnWith K (deriv f) (Metric.closedBall x 1)) (hC : ∀ z, ‖f z‖ ≤ C) :
+    ‖levyGenerator T f x‖ ≤ |T.drift| * ‖deriv f x‖ + T.gaussVar / 2 * K +
+      (K + 2 * C) * ∫ y, min 1 (y ^ 2) ∂T.levyMeasure := by
+  have h2 : ‖iteratedDeriv 2 f x‖ ≤ K := by
+    simpa [iteratedDeriv_succ] using
+      norm_deriv_le_of_lipschitzOn (Metric.closedBall_mem_nhds x one_pos) hK
+  rw [levyGenerator_apply, ← integral_const_mul]
+  refine norm_add₃_le.trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact norm_integral_le_of_norm_le (T.integrable_min_one_sq.const_mul _)
+    (ae_of_all _ (hK.norm_sub_sub_truncate_smul_deriv_le hf hC))
+
+/-- The Lévy generator maps a bounded twice continuously differentiable function to a continuous
+function. -/
+theorem continuous_levyGenerator {C : ℝ} (hf : ContDiff ℝ 2 f) (hC : ∀ x, ‖f x‖ ≤ C) :
+    Continuous (levyGenerator T f) := by
+  have hd : ContDiff ℝ 1 (deriv f) := hf.deriv'
+  have hf0 := hf.continuous
+  have hd0 := hd.continuous
+  have hj : Continuous fun x ↦
+      ∫ y, (f (x + y) - f x - Real.truncate 1 y • deriv f x) ∂T.levyMeasure := by
+    refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+    -- As `f'` is Lipschitz near `x₀`, the jump integrands have a common bound there.
+    obtain ⟨K, hK⟩ := hd.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_closedBall x₀ 2)
+      (isCompact_closedBall x₀ 2)
+    have hsub {x : ℝ} (hx : x ∈ Metric.closedBall x₀ 1) :
+        Metric.closedBall x 1 ⊆ Metric.closedBall x₀ 2 :=
+      Metric.closedBall_subset_closedBall' (by linarith [Metric.mem_closedBall.1 hx])
+    refine continuousAt_of_dominated (.of_forall fun x ↦ ?_)
+      (Filter.mem_of_superset (Metric.closedBall_mem_nhds x₀ one_pos) fun x hx ↦
+        ae_of_all _ ((hK.mono (hsub hx)).norm_sub_sub_truncate_smul_deriv_le
+          (fun z _ ↦ hf.differentiable two_ne_zero z) hC))
+      (T.integrable_min_one_sq.const_mul _) (ae_of_all _ fun y ↦ by fun_prop)
+    exact ((hf0.comp (continuous_const_add x)).sub continuous_const).aestronglyMeasurable.sub
+      ((Real.measurable_truncate 1).aestronglyMeasurable.smul_const _)
+  exact (((hd0.const_smul _).add
+    ((hf.continuous_iteratedDeriv 2 le_rfl).const_smul _)).add hj).congr
+      fun x ↦ (levyGenerator_apply T f x).symm
+
+/-- The Lévy generator maps a Schwartz function to a bounded function. -/
+theorem exists_forall_norm_levyGenerator_schwartzMap_le (f : 𝓢(ℝ, E)) :
+    ∃ C, ∀ x, ‖levyGenerator T f x‖ ≤ C :=
+  ⟨_, fun x ↦ (norm_levyGenerator_le T (fun _ _ ↦ f.differentiableAt)
+    (f.lipschitzWith_deriv ℝ).lipschitzOnWith (f.norm_le_seminorm ℝ)).trans <|
+      add_le_add_three (mul_le_mul_of_nonneg_left
+        (f.norm_deriv_le_seminorm ℝ x) (abs_nonneg _)) le_rfl le_rfl⟩
+
+/-- The Lévy generator maps a Schwartz function to a continuous function. -/
+theorem continuous_levyGenerator_schwartzMap (f : 𝓢(ℝ, E)) : Continuous (levyGenerator T f) :=
+  continuous_levyGenerator T (f.smooth 2) (f.norm_le_seminorm ℝ)
 
 end Generator
 

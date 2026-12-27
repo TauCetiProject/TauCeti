@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import Mathlib.Algebra.Algebra.Shrink
+import Mathlib.Logic.Small.Set
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -19,7 +21,8 @@ For a finite family of dimensions, the product of the general linear groups is t
 subscheme of the space of matrix families where the product of their determinants is
 invertible. Its coordinate ring is the localization of the joint polynomial ring away
 from that product. This file gives the universal evaluation map, identifies its points
-with families of invertible matrices, and proves that polynomial coordinates embed over
+with families of invertible matrices, provides the generic point and extensionality by values,
+and proves that polynomial coordinates embed over
 every commutative ring. Every regular function becomes polynomial after multiplication
 by a power of the determinant product. For integer exponents `e_τ`, `detZPow` is the unit
 `∏_τ det_τ ^ e_τ` of the coordinate ring.
@@ -45,7 +48,9 @@ namespace TauCeti.GeneralLinear.Product
 
 open MvPolynomial Matrix
 
-variable (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ] (N : Φ → ℕ)
+universe u v
+
+variable (R : Type u) [CommRing R] {Φ : Type v} [Fintype Φ] (N : Φ → ℕ)
 
 /-- The product of the determinants of the generic matrix blocks, in their joint
 polynomial ring. -/
@@ -219,6 +224,69 @@ theorem pointsEquiv_comp {B : Type*} [CommRing B] [Algebra R B]
       fun τ ↦ GeneralLinearGroup.map φ.toRingHom (pointsEquiv R N A f τ) := by
   funext τ
   exact DFunLike.congr_fun (GeneralLinearGroup.map_comp f.toRingHom φ.toRingHom) _
+
+/-- Values of regular functions are natural in the value algebra. -/
+theorem map_eval {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) (g : ∀ τ, GL (Fin (N τ)) A) (F : CoordinateRing R N) :
+    φ (eval g F) = eval (fun τ ↦ GeneralLinearGroup.map (φ : A →+* B) (g τ)) F := by
+  refine DFunLike.congr_fun (f := φ.comp (eval g)) (algHom_ext fun τ i j ↦ ?_) F
+  simp
+
+variable (R N) in
+/-- The generic point of `∏_τ GL(N_τ)`: the family of the generic invertible matrices over the
+coordinate ring. -/
+noncomputable def genericPoint (τ : Φ) : GL (Fin (N τ)) (CoordinateRing R N) :=
+  pointsEquiv R N (CoordinateRing R N) (AlgHom.id R _) τ
+
+/-- The matrix of the generic point at a place is the generic matrix. -/
+@[simp]
+theorem coe_genericPoint (τ : Φ) : (genericPoint R N τ).val = genericMatrix R N τ := by
+  ext i j
+  simp [genericPoint]
+
+/-- The value of a regular function at the generic point is the function itself. -/
+@[simp]
+theorem eval_genericPoint (F : CoordinateRing R N) : eval (genericPoint R N) F = F :=
+  DFunLike.congr_fun (eval_pointsEquiv (AlgHom.id R (CoordinateRing R N))) F
+
+/-- Every point is the specialization of the generic point along evaluation. -/
+@[simp]
+theorem map_eval_genericPoint (g : ∀ τ, GL (Fin (N τ)) A) (τ : Φ) :
+    GeneralLinearGroup.map (eval (R := R) g : CoordinateRing R N →+* A) (genericPoint R N τ) =
+      g τ := by
+  ext i j
+  simp
+
+/-- A regular function on `∏_τ GL(N_τ)` is determined by its values at the points in all
+commutative `R`-algebras. -/
+theorem ext_eval {F F' : CoordinateRing R N}
+    (h : ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] (g : ∀ τ, GL (Fin (N τ)) A),
+      eval g F = eval g F') : F = F' := by
+  simpa using h _ (genericPoint R N)
+
+/-- A finite family of general linear points over a commutative `R`-algebra `A`
+lifts along an injective algebra map from a commutative `R`-algebra in
+`Type (max u v)`, where `u` and `v` are the universes of `R` and the index type. -/
+theorem exists_small_point_lift {J : Type v} [Finite J] {dims : J → ℕ}
+    {A : Type*} [CommRing A] [Algebra R A] (points : ∀ j, GL (Fin (dims j)) A) :
+    ∃ (B : Type (max u v)) (_ : CommRing B) (_ : Algebra R B)
+      (φ : B →ₐ[R] A) (_ : Function.Injective φ) (lifts : ∀ j, GL (Fin (dims j)) B),
+        ∀ j, GeneralLinearGroup.map φ.toRingHom (lifts j) = points j := by
+  let := Fintype.ofFinite J
+  let f := eval (R := R) (N := dims) points
+  have : Small.{max u v} f.range := small_range f
+  let e : Shrink.{max u v} f.range ≃ₐ[R] f.range := Shrink.algEquiv R _
+  let φ := (Subalgebra.val f.range).comp e.toAlgHom
+  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
+  let lifts := pointsEquiv R dims _ (e.symm.toAlgHom.comp f.rangeRestrict)
+  refine ⟨_, inferInstance, inferInstance, φ, hφ, lifts, fun j ↦ ?_⟩
+  have hcomp : φ.comp (e.symm.toAlgHom.comp f.rangeRestrict) = f := by
+    ext x
+    simp [φ]
+  have h := pointsEquiv_comp φ (e.symm.toAlgHom.comp f.rangeRestrict)
+  have hf : pointsEquiv R dims A f = points := pointsEquiv_eval points
+  rw [hcomp, hf] at h
+  exact (congrFun h j).symm
 
 variable (R N)
 

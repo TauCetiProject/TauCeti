@@ -34,6 +34,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.continuous_integral_binomial` and
   `TauCeti.Probability.integrable_integral_binomial` prove continuity and finite-measure
   integrability of parameter-dependent binomial expectations;
+* `TauCeti.Probability.integral_natCast_binomial` computes the mean `p n` on the native carrier, and
+  `TauCeti.Probability.integral_mul_natCast_add_const_binomial` the mean of an affine function;
 * `TauCeti.Probability.variance_id_map_cast_binomial` computes the variance of the cast law;
 * `TauCeti.Probability.integral_sq_id_map_cast_binomial` computes its second raw moment;
 * `TauCeti.Probability.integrableExpSet_binomial` and
@@ -45,6 +47,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
+* `TauCeti.Probability.map_cast_binomial_one_eq_bernoulliMeasure` identifies the single-trial cast
+  binomial law `Bin(R, 1, p)` with `Ber((1 : R), 0, p)`;
 * `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
   exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
@@ -194,6 +198,13 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
 
+/-- A cast binomial law with a single trial is the cast Bernoulli law `Ber(1, 0, p)`. -/
+theorem map_cast_binomial_one_eq_bernoulliMeasure {R : Type*} [MeasurableSpace R]
+    [AddMonoidWithOne R] (p : unitInterval) :
+    Bin(R, 1, p) = Ber((1 : R), 0, p) := by
+  rw [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' _ _ .of_discrete,
+    Nat.cast_one, Nat.cast_zero]
+
 /-- The binomial law `Bin(n, p)` is the point mass at `k` exactly when `k = 0` and either `n = 0`
 or `p = 0`, or when `k = n` and `p = 1`. -/
 @[simp]
@@ -325,7 +336,20 @@ theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
   simpa only [Fintype.card_fin, Fin.sum_univ_eq_sum_range] using hlaw.map_eq
 
-/-! ### Variance -/
+/-! ### Mean and variance -/
+
+/-- The mean of the binomial law on `ℕ`: `∫ k, k ∂Bin(n, p) = p n`. -/
+@[simp]
+theorem integral_natCast_binomial (n : ℕ) (p : unitInterval) :
+    ∫ k, (k : ℝ) ∂Bin(n, p) = p * n :=
+  integral_of_hasLaw_binomial (hasLaw_map (by fun_prop))
+
+/-- The mean of an affine function under the binomial law on `ℕ`:
+`∫ k, (c k + d) ∂Bin(n, p) = c (p n) + d`. -/
+theorem integral_mul_natCast_add_const_binomial (n : ℕ) (p : unitInterval) (c d : ℝ) :
+    ∫ k, (c * (k : ℝ) + d) ∂Bin(n, p) = c * (p * n) + d := by
+  rw [integral_add (integrable_binomial _) (integrable_const d), integral_const_mul,
+    integral_natCast_binomial, integral_const, probReal_univ, one_smul]
 
 /-- The variance of the real-valued binomial measure itself. -/
 theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
