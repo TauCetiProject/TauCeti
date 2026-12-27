@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 
 /-!
 # Localized edge coordinates for split Hecke operators
@@ -43,13 +45,6 @@ section Localization
 
 variable {E : Type*} [Field E] [NumberField E] (w : HeightOneSpectrum (𝓞 E))
 
-private lemma isUnit_localizationToCompletionIntegers_iff
-    (x : Localization.AtPrime w.asIdeal) :
-    IsUnit (w.localizationToCompletionIntegers (K := E) x) ↔ IsUnit x := by
-  rw [isUnit_iff_dvd_one, isUnit_iff_dvd_one,
-    ← map_one (w.localizationToCompletionIntegers (K := E)),
-    w.localizationToCompletionIntegers_dvd_iff]
-
 private lemma map_localizationToCompletionIntegers_mem_parahoricSubgroup_iff {n j : ℕ}
     (g : GL (Fin n) (Localization.AtPrime w.asIdeal)) :
     GeneralLinearGroup.map (w.localizationToCompletionIntegers (K := E)) g ∈
@@ -58,39 +53,25 @@ private lemma map_localizationToCompletionIntegers_mem_parahoricSubgroup_iff {n 
   simp only [mem_parahoricSubgroup, GeneralLinearGroup.map_apply]
   refine forall₂_congr fun a b ↦ imp_congr_right fun _ ↦ ?_
   rw [mem_maximalIdeal, mem_maximalIdeal, mem_nonunits_iff, mem_nonunits_iff,
-    isUnit_localizationToCompletionIntegers_iff]
+    ← w.algebraMap_localization_adicCompletionIntegers (K := E), isUnit_map_iff]
 
 private lemma exists_lift_gl_localization {n : ℕ} (u : GL (Fin n) (w.adicCompletionIntegers E)) :
     ∃ g : GL (Fin n) (Localization.AtPrime w.asIdeal),
       (GeneralLinearGroup.map (w.localizationToCompletionIntegers (K := E)) g).val.map
         (residue (w.adicCompletionIntegers E)) =
         u.val.map (residue (w.adicCompletionIntegers E)) := by
-  let ι := w.localizationToCompletionIntegers (K := E)
-  have hlift (a b : Fin n) : ∃ m : 𝓞 E,
-      residue (w.adicCompletionIntegers E) (algebraMap (𝓞 E) (w.adicCompletionIntegers E) m) =
-        residue (w.adicCompletionIntegers E) (u.val a b) :=
-    w.residue_algebraMap_adicCompletionIntegers_surjective (K := E) _
-  choose m hm using hlift
-  let M : Matrix (Fin n) (Fin n) (Localization.AtPrime w.asIdeal) :=
-    Matrix.of fun a b ↦ algebraMap (𝓞 E) (Localization.AtPrime w.asIdeal) (m a b)
-  have hres_entry (a b : Fin n) :
-      residue (w.adicCompletionIntegers E) (ι (M a b)) =
-        residue (w.adicCompletionIntegers E) (u.val a b) := by
-    simpa [M, ι, w.localizationToCompletionIntegers_algebraMap] using hm a b
-  have hres_det : residue (w.adicCompletionIntegers E) (ι M.det) =
-      residue (w.adicCompletionIntegers E) u.val.det := by
-    rw [RingHom.map_det ι, RingHom.map_det (residue _), RingHom.map_det (residue _)]
-    congr 1; ext a b; exact hres_entry a b
-  have hu_det : IsUnit (ι M.det) := by
-    by_contra hnu
-    have h0 : residue (w.adicCompletionIntegers E) (ι M.det) = 0 :=
-      (residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr hnu)
-    rw [hres_det, residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff] at h0
-    exact h0 ((Matrix.isUnit_iff_isUnit_det u.val).mp u.isUnit)
-  have hM_unit : IsUnit M :=
-    (Matrix.isUnit_iff_isUnit_det M).mpr
-      ((isUnit_localizationToCompletionIntegers_iff w _).mp hu_det)
-  exact ⟨hM_unit.unit, Matrix.ext fun a b ↦ hres_entry a b⟩
+  let φ := (residue (w.adicCompletionIntegers E)).comp
+    (algebraMap (Localization.AtPrime w.asIdeal) (w.adicCompletionIntegers E))
+  have hφ : Function.Surjective φ := fun y ↦ by
+    obtain ⟨m, hm⟩ := w.residue_algebraMap_adicCompletionIntegers_surjective (K := E) y
+    exact ⟨algebraMap (𝓞 E) _ m, by
+      simpa [φ, w.algebraMap_localization_adicCompletionIntegers,
+        w.localizationToCompletionIntegers_algebraMap] using hm⟩
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.map_surjective φ hφ (GeneralLinearGroup.map (residue _) u)
+  refine ⟨g, ?_⟩
+  have hval := congrArg Units.val hg
+  simpa [φ, GeneralLinearGroup.val_map_apply, Matrix.map_map,
+    w.algebraMap_localization_adicCompletionIntegers] using hval
 
 /-- The canonical bijection between the two-block parahoric cosets over
 `Localization.AtPrime w.asIdeal` and over `w.adicCompletionIntegers E`. -/

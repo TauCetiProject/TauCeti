@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
+public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
@@ -35,8 +35,9 @@ forms are two instances.
 
 * `TauCeti.FrobeniusCycle.twistedAction`: the twisted action of `GL_k(W)` on
   `MvPolynomial (Fin k × ZMod N) R`, as a monoid homomorphism to its algebra endomorphisms.
-* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents
-  of degree `n` in each letter, and the polynomial of a form.
+* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.Exponent.equivPiSym`,
+  `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents of degree `n` in each letter, their
+  equivalence with letterwise multisets of size `n`, and the polynomial of a form.
 * `TauCeti.FrobeniusCycle.letterDegree`: the degree in each letter, as a weight with values in
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
@@ -250,25 +251,34 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
 
+/-- An exponent of degree `n` in each letter is equivalent to a `ZMod N`-family of multisets of
+size `n` in `Fin k`. -/
+noncomputable def Exponent.equivPiSym [NeZero N] (k n : ℕ) :
+    Exponent N k n ≃ (ZMod N → Sym (Fin k) n) where
+  toFun β s := (Sym.equivNatSumOfFintype _ _).symm ⟨fun b ↦ β.val (b, s), β.property s⟩
+  invFun β := ⟨Finsupp.equivFunOnFinite.symm fun p ↦
+      (Sym.equivNatSumOfFintype _ _ (β p.2)).val p.1,
+    fun s ↦ by simp⟩
+  left_inv β := Exponent.ext fun ⟨b, s⟩ ↦ by simp
+  right_inv β := funext fun s ↦ (Sym.equivNatSumOfFintype _ _).injective (by
+    apply Subtype.ext
+    funext b
+    simp)
+
+@[simp]
+theorem Exponent.equivPiSym_symm_apply_val [NeZero N] (k n : ℕ)
+    (β : ZMod N → Sym (Fin k) n) (p : Fin k × ZMod N) :
+    ((Exponent.equivPiSym (N := N) k n).symm β).val p =
+      (β p.2 : Multiset (Fin k)).count p.1 := by
+  simp [Exponent.equivPiSym]
+
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
 theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
     Fintype.card (Exponent N (k + 1) n) = (n + k).choose k ^ N := by
   classical
-  rw [← Nat.card_eq_fintype_card]
-  let e : Exponent N (k + 1) n ≃ (ZMod N → Sym (Fin (k + 1)) n) :=
-    { toFun := fun β s ↦ (Sym.equivNatSumOfFintype _ _).symm
-        ⟨fun b ↦ β.val (b, s), β.property s⟩
-      invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
-          (Sym.equivNatSumOfFintype _ _ (β p.2)).val p.1,
-        fun s ↦ by simp⟩
-      left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
-      right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype _ _).injective (by
-        apply Subtype.ext
-        funext b
-        simp) }
-  rw [Nat.card_congr e, Nat.card_fun, Sym.natCard_sym_eq_choose, Nat.card_fin,
-    Nat.card_eq_fintype_card, ZMod.card]
+  rw [← Nat.card_eq_fintype_card, Nat.card_congr (Exponent.equivPiSym (N := N) (k + 1) n),
+    Nat.card_fun, Sym.natCard_sym_eq_choose, Nat.card_fin, Nat.card_eq_fintype_card, ZMod.card]
   have h : k + 1 + n - 1 = n + k := by omega
   rw [h, Nat.choose_symm_add]
 

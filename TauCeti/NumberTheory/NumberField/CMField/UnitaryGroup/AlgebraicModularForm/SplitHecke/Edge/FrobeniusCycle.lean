@@ -287,95 +287,17 @@ section Splitting
 
 variable {Φ : Type*} {N n a : ℕ}
 
-private lemma finsupp_finset_sum_apply {α ι M : Type*} [AddCommMonoid M]
-    (S : Finset ι) (f : ι → α →₀ M) (x : α) :
-    (∑ s ∈ S, f s) x = ∑ s ∈ S, f s x :=
-  map_sum (FunLike.evalAddMonoidHom (F := α →₀ M) x) f S
-
 private lemma colLen_rect_one_le_one (a : ℕ) : (YoungDiagram.rect 1 a).colLen 0 ≤ 1 := by
   rw [YoungDiagram.colLen_rect]; split_ifs <;> omega
-
-private lemma sum_mapDomain_weight_eq [NeZero N]
-    (A : ZMod N → BoundedSSYT n (YoungDiagram.rect 1 a)) (s : ZMod N) :
-    ∑ b : Fin n, (∑ t : ZMod N, (A t).weight.mapDomain (fun b : Fin n ↦ (b, t))) (b, s) = a := by
-  classical
-  simp_rw [finsupp_finset_sum_apply]
-  rw [Finset.sum_comm]
-  have hsingle (t : ZMod N) : ∑ b : Fin n,
-      (A t).weight.mapDomain (fun b : Fin n ↦ (b, t)) (b, s) = if t = s then a else 0 := by
-    split_ifs with hts
-    · subst hts
-      simp_rw [Finsupp.mapDomain_apply_of_injective (Prod.mk_left_injective t)]
-      have hrow := colLen_rect_one_le_one a
-      rw [BoundedSSYT.weight_eq_toFinsupp hrow]
-      change ∑ x : Fin n, id ((Multiset.toFinsupp (A t).rowMultiset) x) = a
-      rw [← Finsupp.sum_fintype _ (fun _ ↦ id) (fun _ ↦ rfl),
-        Multiset.toFinsupp_sum_eq, ← BoundedSSYT.rowMultisetEquiv_apply_coe hrow]
-      simp
-    · refine Finset.sum_eq_zero fun b _ ↦ ?_
-      rw [Finsupp.mapDomain_of_notMem_range]
-      rintro ⟨b', hb'⟩; exact hts (Prod.mk.inj hb').2
-  simp [hsingle]
-
-private lemma card_toMultiset_onFinset (β : Exponent N n a) (s : ZMod N) :
-    (Finsupp.onFinset Finset.univ (fun b : Fin n ↦ β.val (b, s))
-      (fun _ _ ↦ Finset.mem_univ _)).toMultiset.card = (YoungDiagram.rect 1 a).card := by
-  rw [YoungDiagram.card_rect, one_mul, Finsupp.card_toMultiset,
-    Finsupp.sum_fintype _ (fun _ ↦ id) (fun _ ↦ rfl)]
-  simpa only [id_eq, Finsupp.onFinset_apply] using β.property s
-
-private def exponentToSym (β : Exponent N n a) (s : ZMod N) :
-    Sym (Fin n) (YoungDiagram.rect 1 a).card :=
-  ⟨(Finsupp.onFinset Finset.univ (fun b ↦ β.val (b, s))
-    (fun _ _ ↦ Finset.mem_univ _)).toMultiset, card_toMultiset_onFinset β s⟩
-
-private lemma coe_exponentToSym (β : Exponent N n a) (s : ZMod N) :
-    (exponentToSym β s : Multiset (Fin n)) =
-      (Finsupp.onFinset Finset.univ (fun b ↦ β.val (b, s))
-        (fun _ _ ↦ Finset.mem_univ _)).toMultiset :=
-  rfl
 
 /-- A family of one-row tableaux of length `a` indexed by `ZMod N` is equivalent to a
 Frobenius-cycle exponent of degree `a` in each letter. -/
 def piOneRowEquivExponent [NeZero N] :
-    (ZMod N → BoundedSSYT n (YoungDiagram.rect 1 a)) ≃ Exponent N n a where
-  toFun A := ⟨∑ s : ZMod N, (A s).weight.mapDomain (fun b : Fin n ↦ (b, s)),
-    sum_mapDomain_weight_eq A⟩
-  invFun β s :=
-    (BoundedSSYT.rowMultisetEquiv (colLen_rect_one_le_one a)).symm (exponentToSym β s)
-  left_inv A := by
-    funext s
-    have hrow := colLen_rect_one_le_one a
-    apply (BoundedSSYT.rowMultisetEquiv hrow).injective
-    apply Sym.ext
-    dsimp only
-    rw [Equiv.apply_symm_apply, coe_exponentToSym]
-    apply Multiset.toFinsupp.injective
-    rw [Finsupp.toMultiset_toFinsupp, BoundedSSYT.rowMultisetEquiv_apply_coe hrow,
-      ← BoundedSSYT.weight_eq_toFinsupp hrow]
-    ext b
-    classical
-    simp only [Finsupp.onFinset_apply, finsupp_finset_sum_apply]
-    rw [Finset.sum_eq_single s]
-    · exact Finsupp.mapDomain_apply_of_injective (Prod.mk_left_injective s) _ _
-    · intro t _ hts
-      rw [Finsupp.mapDomain_of_notMem_range]
-      rintro ⟨b', hb'⟩; exact hts (Prod.mk.inj hb').2
-    · intro hs; exact absurd (Finset.mem_univ s) hs
-  right_inv β := by
-    ext ⟨b, s⟩
-    have hrow := colLen_rect_one_le_one a
-    classical
-    rw [finsupp_finset_sum_apply, Finset.sum_eq_single s]
-    · rw [Finsupp.mapDomain_apply_of_injective (Prod.mk_left_injective s),
-        BoundedSSYT.weight_eq_toFinsupp hrow, ← BoundedSSYT.rowMultisetEquiv_apply_coe hrow]
-      dsimp only
-      rw [Equiv.apply_symm_apply, coe_exponentToSym, Finsupp.toMultiset_toFinsupp,
-        Finsupp.onFinset_apply]
-    · intro t _ hts
-      rw [Finsupp.mapDomain_of_notMem_range]
-      rintro ⟨b', hb'⟩; exact hts (Prod.mk.inj hb').2
-    · intro hs; exact absurd (Finset.mem_univ s) hs
+    (ZMod N → BoundedSSYT n (YoungDiagram.rect 1 a)) ≃ Exponent N n a :=
+  (Equiv.piCongrRight fun _ ↦
+      (BoundedSSYT.rowMultisetEquiv (colLen_rect_one_le_one a)).trans
+        (Sym.cast (by rw [YoungDiagram.card_rect, one_mul]))).trans
+    (Exponent.equivPiSym (N := N) n a).symm
 
 /-- Coordinate splitting: when `t : ZMod N ≃ Subtype Q` indexes places where `μ` is a single row
 of length `a`, the tableau coordinates split into `Exponent N n a` on `Q` and the remaining
@@ -464,7 +386,7 @@ private lemma coeff_prod_rename_mapDomain {R : Type*} [CommRing R]
             exact hs (second_mem_of_coeff_prod_rename_ne_zero S p h2
               (Finsupp.mem_support_iff.mpr h))
           have hu2_zero : u₂ (b, t) = 0 := by
-            rw [finsupp_finset_sum_apply]
+            rw [_root_.sum_apply]
             refine Finset.sum_eq_zero fun r hr ↦ ?_
             rw [Finsupp.mapDomain_of_notMem_range]
             rintro ⟨_, h'⟩; exact hs ((Prod.mk.inj h').2 ▸ hr)
@@ -511,24 +433,6 @@ private lemma polynomialAction_blockDiagonal_rename_monomial [NeZero N] {R : Typ
     · rintro ⟨_, h'⟩; exact hs' (Prod.mk.inj h').2.symm
   · intro hs; exact absurd (Finset.mem_univ s) hs
 
-private lemma polynomialAction_smul_monomial_weight {R : Type*} [CommRing R]
-    {μ : YoungDiagram} (hμ : μ = YoungDiagram.rect 1 a) (c : R) (M : Matrix (Fin n) (Fin n) R)
-    (A : BoundedSSYT n μ) :
-    polynomialAction (c • M) (monomial A.weight (1 : R)) =
-      c ^ a • polynomialAction M (monomial A.weight (1 : R)) := by
-  have hrow : μ.colLen 0 ≤ 1 := by rw [hμ]; exact colLen_rect_one_le_one a
-  have hdeg : A.weight.sum (fun _ e ↦ e) = a := by
-    rw [BoundedSSYT.weight_eq_toFinsupp hrow]
-    refine (Multiset.toFinsupp_sum_eq (BoundedSSYT.rowMultiset A)).trans ?_
-    rw [← BoundedSSYT.rowMultisetEquiv_apply_coe hrow]
-    exact (BoundedSSYT.rowMultisetEquiv hrow A).property.trans
-      (by rw [hμ, YoungDiagram.card_rect, one_mul])
-  have hhom : (monomial A.weight (1 : R)).IsHomogeneous a :=
-    isHomogeneous_monomial (1 : R) (by simpa [Finsupp.degree_apply, Finsupp.sum] using hdeg)
-  have hmat : c • M = Matrix.scalar (Fin n) c * M := by
-    ext i k; simp [Matrix.scalar_apply, Matrix.diagonal_mul]
-  rw [hmat, polynomialAction_mul_apply, (hhom.polynomialAction _).polynomialAction_scalar]
-
 /-- **Factorization of `prodSchurMatrix` on one-row places.** With
 `J = oneRowCoordEquivExponentProd`, `(∏ s, c s) ^ a * prodSchurMatrix μ z A B` factors into the
 remaining Schur matrix outside `Q` times the transpose of
@@ -546,20 +450,21 @@ theorem prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*
   intro J
   have hval (X : ∀ τ : Φ, BoundedSSYT n (μ τ)) :
       (J X).1.val = ∑ s : ZMod N, (X (t s)).weight.mapDomain (fun b : Fin n ↦ (b, s)) := by
-    dsimp only [J, oneRowCoordEquivExponentProd, piOneRowEquivExponent, Equiv.trans_apply,
-      Equiv.prodCongr_apply, Equiv.piEquivPiSubtypeProd_apply, Prod.map_apply, Equiv.coe_fn_mk]
-    exact Finset.sum_congr rfl fun s _ ↦ congrArg (Finsupp.mapDomain _) (weight_cast_eq (hμ s) _)
+    ext ⟨b, s⟩
+    rw [_root_.sum_apply, Finset.sum_eq_single s]
+    · rw [Finsupp.mapDomain_apply_of_injective (Prod.mk_left_injective s),
+        ← weight_cast_eq (hμ s) (X (t s)),
+        BoundedSSYT.weight_eq_toFinsupp (colLen_rect_one_le_one a), Multiset.toFinsupp_apply]
+      simp [J, oneRowCoordEquivExponentProd, piOneRowEquivExponent,
+        BoundedSSYT.rowMultisetEquiv_apply_coe]
+    · intro s' _ hs'
+      rw [Finsupp.mapDomain_of_notMem_range]
+      rintro ⟨_, h'⟩; exact hs' (Prod.mk.inj h').2
+    · intro hs; exact absurd (Finset.mem_univ s) hs
   have hmono : monomial (∑ s : ZMod N, (A (t s)).weight.mapDomain (fun b : Fin n ↦ (b, s)))
       (1 : R) = ∏ s : ZMod N, MvPolynomial.rename (fun b : Fin n ↦ (b, s))
         (monomial (A (t s)).weight (1 : R)) := by
-    have hprod_m : ∀ S : Finset (ZMod N),
-        monomial (∑ s ∈ S, (A (t s)).weight.mapDomain (fun b : Fin n ↦ (b, s))) (1 : R) =
-          ∏ s ∈ S, monomial ((A (t s)).weight.mapDomain (fun b : Fin n ↦ (b, s))) (1 : R) := by
-      intro S; induction S using Finset.induction_on with
-      | empty => simp [monomial_zero']
-      | insert s S hs ih =>
-        rw [Finset.sum_insert hs, Finset.prod_insert hs, ← ih, monomial_mul_monomial, one_mul]
-    rw [hprod_m Finset.univ]
+    rw [monomial_sum_one]
     exact Finset.prod_congr rfl fun s _ ↦ (rename_monomial _ _ _).symm
   have hblock : blockLetterRep a (fun s : ZMod N ↦ c s • (z (t s))ᵀ) (J B).1 (J A).1 =
       ∏ s : ZMod N, c s ^ a * schurMatrix (μ (t s)) (z (t s)) (A (t s)) (B (t s)) := by
@@ -568,8 +473,10 @@ theorem prodSchurMatrix_eq_mul_blockLetterRep [Fintype Φ] [NeZero N] {R : Type*
     rw [coeff_prod_rename_mapDomain]
     refine Finset.prod_congr rfl fun s _ ↦ ?_
     have hrow : (μ (t s)).colLen 0 ≤ 1 := by rw [hμ s]; exact colLen_rect_one_le_one a
-    rw [schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one hrow,
-      polynomialAction_smul_monomial_weight (hμ s), smul_eq_C_mul, coeff_C_mul]
+    have hcard : (μ (t s)).card = a := by rw [hμ s, YoungDiagram.card_rect, one_mul]
+    rw [← Matrix.transpose_smul,
+      ← schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one hrow,
+      schurMatrix_smul, hcard, Matrix.smul_apply, smul_eq_mul]
   rw [hblock, prodSchurMatrix_apply, prodSchurMatrix_apply,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← Finset.prod_pow,
     ← Finset.prod_mul_distrib, mul_comm]
@@ -617,19 +524,9 @@ private lemma coe_localizationToIntegralScalars_eq (τ : E →+* ℂ)
 private lemma schurMatrix_bot_eq_schurMatrix_bot {R : Type*} [CommRing R]
     (z₁ z₂ : Matrix (Fin n) (Fin n) R) :
     schurMatrix (⊥ : YoungDiagram) z₁ = schurMatrix (⊥ : YoungDiagram) z₂ := by
-  ext A B
-  have hA : A = default := Subsingleton.elim _ _
-  have hB : B = default := Subsingleton.elim _ _
-  subst hA; subst hB
-  have hrow : (⊥ : YoungDiagram).colLen 0 ≤ 1 := by simp
-  rw [schurMatrix_of_colLen_le_one hrow, schurMatrix_of_colLen_le_one hrow]
-  have hw : (default : BoundedSSYT n (⊥ : YoungDiagram)).weight = 0 := by
-    rw [BoundedSSYT.weight_eq_toFinsupp hrow]
-    have : (BoundedSSYT.rowMultiset (default : BoundedSSYT n (⊥ : YoungDiagram))).card = 0 := by
-      rw [← BoundedSSYT.rowMultisetEquiv_apply_coe hrow]
-      exact (BoundedSSYT.rowMultisetEquiv hrow default).property
-    simp [Multiset.card_eq_zero.mp this]
-  simp [hw]
+  have h (z : Matrix (Fin n) (Fin n) R) : schurMatrix (⊥ : YoungDiagram) z = schurMatrix ⊥ 0 := by
+    simpa [YoungDiagram.card] using (schurMatrix_smul (μ := ⊥) (0 : R) z).symm
+  rw [h z₁, h z₂]
 
 omit [IsCMField E] in
 /-- If `γ ∈ GL_n(E)` is integral at `vOf τ` for every `τ ∈ S` whose diagram `μ τ` is nonempty,
@@ -672,18 +569,6 @@ theorem exists_prodSchurMatrix_eq_map_of_integral {S : InfinitePlace E → Prop}
     prodSchurMatrix_apply, map_prod, hm]
   refine Finset.prod_congr rfl fun x _ ↦ ?_
   rw [schurMatrix_map, Matrix.map_apply]
-
-omit [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
-  [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] in
-private lemma coords_finset_sum {ι : Type*} (S : Finset ι)
-    (u : ι → WeylCoord (fun _ : InfinitePlace E ↦ n) μ)
-    (A : ∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) :
-    (∑ i ∈ S, u i).coords A = ∑ i ∈ S, (u i).coords A := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => simp [WeylCoord.coords_zero]
-  | insert i S hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi, WeylCoord.coords_add, Pi.add_apply, ih]
 
 private lemma exists_extra_matrix_of_edge
     {v : HeightOneSpectrum (𝓞 E)} (hv : v.conjPlace ≠ v)
@@ -938,14 +823,15 @@ theorem exists_edgeCoordinates_scaled_splitHeckeOperator_eq [NeZero N]
           (c x)).coords A) = ((f (C.edgeHeckeOperator T a F)).val.val (c x)).coords A
   rw [Submodule.coe_smul, Pi.smul_apply,
     Φ.splitHeckeOperator_apply_rep_eq_sum_locEdge μ p hv hϖ hJ_sph hc hcv g hg x,
-    WeylCoord.coords_smul, Pi.smul_apply, smul_eq_mul, coords_finset_sum, Finset.mul_sum,
+    WeylCoord.coords_smul, Pi.smul_apply, smul_eq_mul, ← WeylCoord.toCoords_apply, map_sum,
+    Finset.sum_apply, Finset.mul_sum,
     show ((f (C.edgeHeckeOperator T a F)).val.val (c x)).coords A =
       ((C.edgeHeckeOperator T a F x (J_eq A) : 𝒪) : ℂ) by simp [f],
     C.edgeHeckeOperator_apply, finsum_eq_sum_of_fintype, Finset.sum_apply,
     ← Subring.coe_subtype, map_sum]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [Φ.coords_coefficientRep_schurWeightRep_standard μ 0, Matrix.mulVec, dotProduct,
-    Finset.mul_sum, Matrix.mulVec, dotProduct, map_sum]
+  rw [WeylCoord.toCoords_apply, Φ.coords_coefficientRep_schurWeightRep_standard μ 0, Matrix.mulVec,
+    dotProduct, Finset.mul_sum, Matrix.mulVec, dotProduct, map_sum]
   refine Fintype.sum_equiv J_eq _ _ fun B ↦ ?_
   rw [coe_prodSchurRep_apply]
   simp only [Pi.zero_apply, zpow_zero, Finset.prod_const_one, Units.val_one, one_smul,
