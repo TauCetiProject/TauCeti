@@ -17,7 +17,7 @@ nowhere vanishing sections of `V` correspond bijectively to the isomorphism clas
 structures inducing the given orientation (`TauCeti.VectorFieldClass.equivSpinCIsoClass`), which
 form a torsor under `H²(M; ℤ)` (`TauCeti.SpinCStructure.isoClassAddTorsor`). So the classes of
 vector fields form a torsor under `H²(M; ℤ)` when there are any
-(`TauCeti.VectorFieldClass.addTorsor`), and `V ↦ 𝔰(V)` is equivariant
+(`TauCeti.VectorFieldClass.addTorsor`), and the map `v ↦ 𝔰(v)` from sections is equivariant
 (`TauCeti.VectorFieldClass.toSpinCIsoClass_vadd`).
 
 As for `Spinᶜ` structures, the model with corners cannot be inferred from `H²(M; ℤ)`, and moreover
@@ -81,6 +81,16 @@ def addTorsor [Nonempty (VectorFieldClass F V)] : AddTorsor (H²(M; ℤ)) (Vecto
   letI : VSub (H²(M; ℤ)) (VectorFieldClass F V) := ⟨fun c d ↦ e c -ᵥ e d⟩
   e.injective.addTorsor e (fun _ _ ↦ e.apply_symm_apply _) fun _ _ ↦ rfl
 
+/-- The action of `H²(M; ℤ)` in `TauCeti.VectorFieldClass.addTorsor` is transported from the
+action on `Spinᶜ` structures along `TauCeti.VectorFieldClass.equivSpinCIsoClass`. -/
+theorem addTorsor_vadd_def [Nonempty (VectorFieldClass F V)] (a : H²(M; ℤ))
+    (c : VectorFieldClass F V) :
+    haveI := Nonempty.map (equivSpinCIsoClass IM s o hEM hF) ‹_›
+    letI := SpinCStructure.isoClassAddTorsor IM (F := F) o s
+    letI := addTorsor IM s o hEM hF
+    a +ᵥ c = (equivSpinCIsoClass IM s o hEM hF).symm (a +ᵥ equivSpinCIsoClass IM s o hEM hF c) :=
+  (rfl)
+
 /-- **The `Spinᶜ` structure of a vector field is equivariant** for the actions of `H²(M; ℤ)` on
 classes of vector fields and on classes of `Spinᶜ` structures. -/
 @[simp]
@@ -91,10 +101,8 @@ theorem toSpinCIsoClass_vadd [Nonempty (VectorFieldClass F V)] (a : H²(M; ℤ))
     toSpinCIsoClass s o hF (a +ᵥ c) = a +ᵥ toSpinCIsoClass s o hF c := by
   have := Nonempty.map (equivSpinCIsoClass IM s o hEM hF) ‹_›
   let _ := SpinCStructure.isoClassAddTorsor IM (F := F) o s
-  rw [← coe_equivSpinCIsoClass_apply IM s o hEM hF c]
-  exact (toSpinCIsoClass_equivSpinCIsoClass_symm IM s o hEM hF
-    (a +ᵥ equivSpinCIsoClass IM s o hEM hF c)).trans
-      (SpinCStructure.coe_vadd_isoClassAddTorsor IM o s a _)
+  rw [addTorsor_vadd_def IM s o hEM hF, toSpinCIsoClass_equivSpinCIsoClass_symm,
+    SpinCStructure.coe_vadd_isoClassAddTorsor, coe_equivSpinCIsoClass_apply]
 
 /-- The difference of two classes of vector fields is the class of `H²(M; ℤ)` whose twist carries
 the `Spinᶜ` structure of the second to that of the first. -/

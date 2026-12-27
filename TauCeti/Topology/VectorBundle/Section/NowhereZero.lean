@@ -21,14 +21,16 @@ import TauCeti.Topology.VectorBundle.ZeroSection
 
 Let `E → B` be a continuous real vector bundle over a compact Hausdorff space `B` which is locally
 homeomorphic to a normed space `X`, such as a compact topological manifold. Neither the bundle nor
-the base is assumed to be smooth. Let `σ` be a continuous section without zeros on a closed set `D`.
+the base is assumed to be smooth. Let `σ` be a continuous section of `E` (on all of `B`) with no
+zeros on a closed set `D`.
 
-* If the rank of `E` is larger than the dimension of `X`, then some continuous section without
-  zeros agrees with `σ` on `D` (`TauCeti.exists_continuous_section_forall_ne_zero_eqOn`). In
+* If the rank of `E` is larger than the dimension of `X`, then `σ` can be changed outside `D` to a
+  continuous section without zeros (`TauCeti.exists_continuous_section_forall_ne_zero_eqOn`). In
   particular `E` has a continuous section without zeros
   (`TauCeti.exists_continuous_section_forall_ne_zero_of_finrank_lt`).
-* If the rank of `E` is at least the dimension of `X`, then some continuous section with finitely
-  many zeros agrees with `σ` on `D` (`TauCeti.exists_continuous_section_finite_zeros_eqOn`).
+* If the rank of `E` is at least the dimension of `X`, then `σ` can be changed outside `D` to a
+  continuous section with finitely many zeros
+  (`TauCeti.exists_continuous_section_finite_zeros_eqOn`).
 
 Locally these are approximation statements for maps from a compact subset of a chart domain to a
 normed space (`OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt`,
@@ -220,10 +222,10 @@ private theorem exists_continuous_section_eventually_ne_zero_eqOn
 end Filter
 
 variable (X) in
-/-- **Extending sections without zeros.** Let `E` be a continuous real vector bundle over a compact
-Hausdorff space `B` locally homeomorphic to the normed space `X`, whose fibre `F` has larger
-dimension than `X`. A continuous section without zeros on a closed set `D` agrees on `D` with some
-continuous section without zeros. -/
+/-- **Removing zeros away from a closed set.** Let `E` be a continuous real vector bundle over a
+compact Hausdorff space `B` locally homeomorphic to the normed space `X`, whose fibre `F` has larger
+dimension than `X`. A continuous section of `E` with no zeros on a closed set `D` can be changed
+outside `D` to a continuous section without zeros. -/
 theorem exists_continuous_section_forall_ne_zero_eqOn (hdim : finrank ℝ X < finrank ℝ F)
     {D : Set B} (hD : IsClosed D) {σ : ∀ x, E x}
     (hσ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) (hσD : ∀ x ∈ D, σ x ≠ 0) :
@@ -253,8 +255,8 @@ theorem exists_continuous_section_forall_ne_zero_of_finrank_lt
 variable (X) in
 /-- **Sections with finitely many zeros.** Let `E` be a continuous real vector bundle over a compact
 Hausdorff space `B` locally homeomorphic to the normed space `X`, whose fibre `F` has at least the
-dimension of `X`. A continuous section without zeros on a closed set `D` agrees on `D` with some
-continuous section with finitely many zeros. -/
+dimension of `X`. A continuous section of `E` with no zeros on a closed set `D` can be changed
+outside `D` to a continuous section with finitely many zeros. -/
 theorem exists_continuous_section_finite_zeros_eqOn (hdim : finrank ℝ X ≤ finrank ℝ F)
     {D : Set B} (hD : IsClosed D) {σ : ∀ x, E x}
     (hσ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F E)) (hσD : ∀ x ∈ D, σ x ≠ 0) :
