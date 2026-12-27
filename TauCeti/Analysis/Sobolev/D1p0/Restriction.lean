@@ -7,14 +7,16 @@ module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
-# Restricting `D^{1,p}_0(Ω)` to open subsets
+# Restriction and extension by zero for `D^{1,p}_0(Ω)`
 
 An element of the homogeneous Sobolev space `D^{1,p}_0(Ω)` (`TauCeti.D1p0`) is recorded by its
 gradient field in `Lᵖ(Ω, E)`, a limit of gradients of test functions. It need not be the gradient
@@ -31,6 +33,9 @@ When the Sobolev exponent `q` is finite, the Sobolev embedding fixes a represent
 `L^q(Ω)`. On any finite-measure open subset `U ⊆ Ω`, Hölder's inequality puts this representative
 in `Lᵖ(U)`. The map `TauCeti.D1p0.restrictW1pL` thus gives a canonical restriction to `W^{1,p}(U)`
 for use in local compactness estimates.
+
+In the other direction, `TauCeti.D1p0.extendByZeroₗᵢ` embeds the space isometrically into
+the homogeneous space on any larger open set by extending the gradient field by zero.
 
 ## Local potentials on convex sets
 
@@ -57,9 +62,47 @@ open scoped Distributions ENNReal NNReal
 namespace D1p0
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  {Ω U V : Opens E} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+  [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
+  {Ω Ω' U V : Opens E} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
+section Extension
+
+variable [IsFiniteMeasureOnCompacts μ] (h : Ω ≤ Ω')
+
+/-- Isometric extension by zero from `D^{1,p}_0(Ω)` to a larger open set. -/
+def extendByZeroₗᵢ : D1p0 μ Ω p →ₗᵢ[ℝ] D1p0 μ Ω' p :=
+  ((ofTestFunctionₗ μ Ω' p).comp (TestFunction.monoCLM ℝ).toLinearMap).extendOfIsometry
+    denseRange_ofTestFunctionₗ (fun φ ↦ by
+      simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, norm_ofTestFunctionₗ,
+        TestFunction.coe_monoCLM_of_le le_rfl h])
+
+/-- A test function extends to the same test function on the larger open set. -/
+@[simp]
+theorem extendByZeroₗᵢ_ofTestFunctionₗ (φ : 𝓓(Ω, ℝ)) :
+    extendByZeroₗᵢ h (ofTestFunctionₗ μ Ω p φ) =
+      ofTestFunctionₗ μ Ω' p (TestFunction.monoCLM ℝ φ) := by
+  rw [extendByZeroₗᵢ, LinearMap.extendOfIsometry_eq]
+  rfl
+
+/-- The gradient field of the extension is the extension by zero of the gradient field. -/
+@[simp]
+theorem coe_extendByZeroₗᵢ (u : D1p0 μ Ω p) :
+    (extendByZeroₗᵢ h u : Lp E p (μ.restrict Ω')) =
+      extendByZeroLpₗᵢ ℝ μ Ω.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr h)
+        (u : Lp E p (μ.restrict Ω)) := by
+  refine (denseRange_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := p)).induction_on u
+    (isClosed_eq (continuous_subtypeVal.comp (extendByZeroₗᵢ h).continuous)
+      (LinearIsometry.continuous _ |>.comp continuous_subtypeVal)) ?_
+  intro φ
+  rw [extendByZeroₗᵢ_ofTestFunctionₗ, coe_ofTestFunctionₗ, coe_ofTestFunctionₗ]
+  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ (support_gradient_testFunction_subset φ)
+    (gradientTestFunctionLp_apply_ae p φ) ?_).symm
+  simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
+    gradientTestFunctionLp_apply_ae (mu := μ) (Omega := Ω') p (TestFunction.monoCLM ℝ φ)
+
+end Extension
+
+variable [μ.IsAddHaarMeasure]
 variable (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
   (hU : U ≤ Ω) [IsFiniteMeasure (μ.restrict U)]
 
@@ -107,6 +150,18 @@ theorem value_restrictW1pL_ae (u : D1p0 μ Ω p) :
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   rw [value_restrictW1pL, Lp.coeFn_ofExponentLEL]
   exact Lp.coeFn_restrictOfSubsetL (SetLike.coe_subset_coe.mpr hU) (sobolevEmbeddingL hexp u)
+
+/-- Restricting a test function agrees with restricting its Sobolev jet. -/
+@[simp]
+theorem restrictW1pL_ofTestFunctionₗ (φ : 𝓓(Ω, ℝ)) :
+    restrictW1pL hq hexp hU (ofTestFunctionₗ μ Ω p φ) =
+      W1p.restrictL hU (W1p.ofTestFunctionₗ μ Ω p φ) := by
+  apply W1p.ext_value
+  refine Lp.ext ((value_restrictW1pL_ae hq hexp hU _).trans
+    (.trans ?_ (W1p.value_restrictL_ofTestFunctionₗ_ae hU φ).symm))
+  rw [sobolevEmbeddingL_ofTestFunctionₗ hq]
+  exact ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hU)
+    (testFunctionLp_apply_ae q φ)
 
 /-- The weak gradient of the restriction is the restricted gradient field. -/
 @[simp]

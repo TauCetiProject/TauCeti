@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 public import TauCeti.Analysis.Sobolev.D1p0.LocalCompactness
+import TauCeti.Analysis.Sobolev.W1p.Complex
 import TauCeti.Analysis.Normed.Operator.Compact.Complexification
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -43,24 +44,21 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- Restriction of the complex Sobolev representative to a finite-measure open set in `L²`. -/
 def restrictL2 (V : Opens E) [IsFiniteMeasure (volume.restrict (V : Set E))] :
     HomogeneousH1 E →L[ℂ] Lp ℂ 2 (volume.restrict (V : Set E)) :=
-  (Lp.complexificationEquiv 2 (volume.restrict (V : Set E))).toContinuousLinearMap.comp
-    (W1p.value.comp (D1p0.restrictW1pL hq hexp (show V ≤ ⊤ from le_top))).complexifyL2
+  ComplexW12.value.comp (D1p0.restrictW1pL hq hexp (show V ≤ ⊤ from le_top)).complexifyL2
 
 /-- The local `L²` value agrees almost everywhere with the global Sobolev representative. -/
 theorem coeFn_restrictL2 [IsFiniteMeasure (volume.restrict (V : Set E))]
     (f : HomogeneousH1 E) :
     restrictL2 hq hexp V f =ᵐ[volume.restrict (V : Set E)] sobolevEmbeddingL hexp f := by
-  let A := W1p.value.comp
-    (D1p0.restrictW1pL (μ := volume) hq hexp (show V ≤ ⊤ from le_top))
-  filter_upwards [Lp.coeFn_complexificationEquiv (A.complexifyL2 f),
+  filter_upwards [ComplexW12.value_apply_ae
+    ((D1p0.restrictW1pL hq hexp (show V ≤ ⊤ from le_top)).complexifyL2 f),
     ae_restrict_of_ae (coeFn_sobolevEmbeddingL hexp f),
     D1p0.value_restrictW1pL_ae hq hexp (show V ≤ ⊤ from le_top) f.ofLp.re,
     D1p0.value_restrictW1pL_ae hq hexp (show V ≤ ⊤ from le_top) f.ofLp.im] with x hx hf hr hi
-  rw [restrictL2, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+  rw [restrictL2, ContinuousLinearMap.comp_apply]
   refine hx.trans ?_
   simp only [hf, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im, A,
-    ContinuousLinearMap.comp_apply, hr, hi]
+    ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im, hr, hi]
 
 /-- **Local Rellich compactness in `\dot H^1`.** Restriction to any bounded open set is compact
 as an operator into `L²`. -/
@@ -70,8 +68,11 @@ theorem isCompactOperator_restrictL2 (hV : IsBounded (V : Set E)) :
     IsCompactOperator (restrictL2 hq hexp V) := by
   have h := D1p0.isCompactOperator_value_restrictW1pL (μ := volume) (Ω := ⊤)
     hq hexp le_top hV
-  rw [restrictL2]
-  exact h.complexifyL2.clm_comp _
+  convert h.complexifyL2.clm_comp
+    (Lp.complexificationEquiv 2 (volume.restrict (V : Set E))).toContinuousLinearMap using 1
+  funext f
+  simp only [restrictL2, ContinuousLinearMap.comp_apply, ComplexW12.value_def,
+    ContinuousLinearMap.complexifyL2_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply]
 
 include hq in
 /-- Weak convergence in `\dot H^1` implies strong convergence in `L²` on every bounded set. -/
