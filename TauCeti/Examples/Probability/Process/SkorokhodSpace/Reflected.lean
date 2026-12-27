@@ -18,15 +18,15 @@ For the descending path `t ↦ -t` of the half-line:
   `-t < 0` at every `t > 0`;
 * its reflection at its running infimum is the zero path.
 
-The path `t ↦ -min t 1` agrees with it on `[0, 1]` but never passes below `-1`. So the event that
-the first-passage time below `-1` is at most `1` does not belong to the canonical filtration at time
-`1`: this time is a stopping time for the right-continuous hull of the canonical filtration, but not
-for the canonical filtration itself.
+The path stopped at time `1`, `t ↦ -min t 1`, agrees with it on `[0, 1]` but never passes below
+`-1`. So the event that the first-passage time below `-1` is at most `1` does not belong to the
+canonical filtration at time `1`: this time is a stopping time for the right-continuous hull of the
+canonical filtration, but not for the canonical filtration itself.
 -/
 
 public section
 
-open MeasureTheory TauCeti.Cadlag
+open MeasureTheory ProbabilityTheory TauCeti.Cadlag
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.CadlagReflected
@@ -68,25 +68,26 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
     refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
     rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
 
-/-- The path `t ↦ -min t 1`, which descends to `-1` and stays there. -/
-noncomputable def flattenedPath : Cadlag ℝ :=
-  ofContinuous ⟨fun t : ℝ≥0 ↦ -min (t : ℝ) 1, by fun_prop⟩
-
-@[simp] theorem flattenedPath_apply (t : ℝ≥0) : flattenedPath t = -min (t : ℝ) 1 := by
-  simp [flattenedPath]
-
-/-- The path `t ↦ -min t 1` never passes strictly below `-1`. -/
-theorem firstPassageBelow_flattenedPath : firstPassageBelow 1 flattenedPath = ⊤ := by
-  simp
-
 /-- The first-passage time below `-1` is a stopping time for the right-continuous hull of the
 canonical filtration. -/
 example : IsStoppingTime (canonicalFiltration ℝ).rightCont (firstPassageBelow 1) :=
   (adapted_canonicalFiltration ℝ).isStoppingTime_firstPassageBelow 1
 
+/-- If the coordinate process has independent increments and starts at `0` almost surely, then its
+increment over `[s, t]` is independent of the right-continuous hull of the canonical filtration at
+time `s`. -/
+example {Q : Measure (Cadlag ℝ)} [IsProbabilityMeasure Q]
+    (hQ : HasIndepIncrements (fun t (x : Cadlag ℝ) ↦ x t) Q) (h0 : ∀ᵐ x ∂Q, x 0 = 0)
+    {s t : ℝ≥0} (hst : s ≤ t) :
+    Indep (.comap (fun x : Cadlag ℝ ↦ x t - x s) inferInstance)
+      ((canonicalFiltration ℝ).rightCont s) Q :=
+  (isStoppingTime_firstPassageBelow (canonicalFiltration ℝ)
+    (fun t ↦ (adapted_canonicalFiltration ℝ t).stronglyMeasurable)
+    fun _ _ h ↦ hQ.indep_comap_sub_canonicalFiltration h0 h).2.1 hst
+
 /-- The first-passage time below `-1` is not a stopping time for the canonical filtration itself:
-`t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their first-passage times below `-1` are `1` and
-`∞`. -/
+`t ↦ -t` and the same path stopped at time `1`, `t ↦ -min t 1`, agree on `[0, 1]`, but their
+first-passage times below `-1` are `1` and `∞`. -/
 theorem not_isStoppingTime_firstPassageBelow_canonicalFiltration :
     ¬IsStoppingTime (canonicalFiltration ℝ) (firstPassageBelow 1) := by
   intro h
@@ -99,11 +100,13 @@ theorem not_isStoppingTime_firstPassageBelow_canonicalFiltration :
     Set.ext_iff.1 hB x
   -- The two paths have the same restriction to `[0, 1]`.
   have hrestrict : (fun s : Set.Iic (1 : ℝ≥0) ↦ descendingPath s) =
-      fun s : Set.Iic (1 : ℝ≥0) ↦ flattenedPath s := by
+      fun s : Set.Iic (1 : ℝ≥0) ↦ stop 1 descendingPath s := by
     ext ⟨s, hs⟩
-    simpa using (min_eq_left (NNReal.coe_le_one.2 hs)).symm
+    rw [stop_apply, min_eq_left (Set.mem_Iic.1 hs)]
   have hle := (hmem descendingPath).2 (by simp [firstPassageBelow_descendingPath])
-  rw [hrestrict, hmem, firstPassageBelow_flattenedPath] at hle
+  -- The stopped path never passes strictly below `-1`.
+  have htop : firstPassageBelow 1 (stop 1 descendingPath) = ⊤ := by simp
+  rw [hrestrict, hmem, htop] at hle
   exact ENNReal.coe_ne_top (top_le_iff.1 hle)
 
 end TauCeti.Examples.CadlagReflected

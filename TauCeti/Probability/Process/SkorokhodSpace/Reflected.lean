@@ -385,8 +385,7 @@ theorem isStoppingTime_firstPassageBelow {Q : Measure (Cadlag ℝ)} [IsZeroOrPro
   exact indep_of_indep_of_le_left
     (hℱ.adapted.indep_comap_sub_Ici_rightCont hind
       (ae_of_all _ fun x ↦ x.isCadlag.isRightContinuous s))
-    ((measurable_pi_apply (⟨t, hst⟩ : Ici s)).comp
-      (comap_measurable fun (x : Cadlag ℝ) (u : Ici s) ↦ x u - x s)).comap_le
+    (MeasurableSpace.comap_le_comap_pi (g := fun (u : Ici s) (x : Cadlag ℝ) ↦ x u - x s) ⟨t, hst⟩)
 
 end StoppingTime
 
