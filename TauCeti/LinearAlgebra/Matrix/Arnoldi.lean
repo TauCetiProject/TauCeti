@@ -56,6 +56,8 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
 * `Matrix.lanczosVec_zero`: the first Arnoldi vector is `b / ‖b‖` (and `0` when `b = 0`).
 * `Matrix.span_lanczosVec`: the first `j` Arnoldi vectors span `K_j(A, b)`.
+* `Matrix.sub_mem_krylov_iff_exists_arnoldiBasis_mulVec`: Arnoldi coordinates parametrize
+  every translate of the Krylov space.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
 * `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
@@ -192,6 +194,18 @@ theorem span_lanczosVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
   rw [← map_span_krylovSeq, ← span_gramSchmidt_Iio 𝕜, ← span_gramSchmidtNormed,
     Submodule.map_span, ← Set.image_comp, ← Fin.range_val, ← Set.range_comp]
   simp [Function.comp_def, WithLp.coe_linearEquiv, ← toLp_lanczosVec]
+
+/-- Arnoldi coordinates parametrize any translate of a Krylov space, including when
+the coordinates are not unique. -/
+theorem sub_mem_krylov_iff_exists_arnoldiBasis_mulVec (A : Matrix ι ι 𝕜) (r : ι → 𝕜)
+    (k : ℕ) (x x₀ : ι → 𝕜) :
+    x - x₀ ∈ krylov A r k ↔ ∃ y : Fin k → 𝕜, x = x₀ + arnoldiBasis A r k *ᵥ y := by
+  have h : (arnoldiBasis A r k).mulVecLin.range = krylov A r k := by
+    rw [range_mulVecLin, ← span_lanczosVec]
+    rw [show (arnoldiBasis A r k).col = fun i : Fin k ↦ lanczosVec A r i from
+      funext (col_arnoldiBasis A r k)]
+  rw [← h, LinearMap.mem_range]
+  exact exists_congr fun y ↦ by rw [mulVecLin_apply, eq_sub_iff_add_eq', eq_comm]
 
 /-- The `j`-th Arnoldi vector lies in the Krylov space `K_k(A, b)` for every `k > j`. -/
 theorem lanczosVec_mem_krylov {j k : ℕ} (hjk : j < k) : lanczosVec A b j ∈ krylov A b k := by

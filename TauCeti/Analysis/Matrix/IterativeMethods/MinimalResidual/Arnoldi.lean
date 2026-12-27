@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.MinimalResidual
-public import TauCeti.LinearAlgebra.Matrix.Arnoldi
+public import TauCeti.LinearAlgebra.Matrix.Arnoldi.EnergyNorm
 
 /-!
 # GMRES as a Hessenberg least-squares problem
@@ -33,26 +32,6 @@ open scoped Matrix
 namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
-
-/-- Arnoldi coordinates parametrize any translate of a Krylov space, including when
-the coordinates are not unique. -/
-theorem sub_mem_krylov_iff_exists_arnoldiBasis_mulVec (A : Matrix ι ι 𝕜) (r : ι → 𝕜)
-    (k : ℕ) (x x₀ : ι → 𝕜) :
-    x - x₀ ∈ krylov A r k ↔ ∃ y : Fin k → 𝕜, x = x₀ + arnoldiBasis A r k *ᵥ y := by
-  have h : (arnoldiBasis A r k).mulVecLin.range = krylov A r k := by
-    rw [range_mulVecLin, ← span_lanczosVec]
-    rw [show (arnoldiBasis A r k).col = fun i : Fin k ↦ lanczosVec A r i from
-      funext (col_arnoldiBasis A r k)]
-  rw [← h, LinearMap.mem_range]
-  exact exists_congr fun y ↦ by rw [mulVecLin_apply, eq_sub_iff_add_eq', eq_comm]
-
-/-- Taking Arnoldi coordinates preserves the Euclidean norm on the Krylov space
-regardless of its dimension. -/
-theorem energyNorm_one_conjTranspose_arnoldiBasis_mulVec {A : Matrix ι ι 𝕜} {r v : ι → 𝕜}
-    {k : ℕ} (hv : v ∈ krylov A r k) :
-    energyNorm 1 ((arnoldiBasis A r k)ᴴ *ᵥ v) = energyNorm 1 v := by
-  rw [← energyNorm_mul_mul_conjTranspose, Matrix.mul_one, energyNorm_def, ← mulVec_mulVec,
-    arnoldiBasis_mulVec_conjTranspose_mulVec hv, energyNorm_def, one_mulVec]
 
 /-- The norm of the residual associated to any Arnoldi coefficients is exactly
 the norm of the residual in the reduced Hessenberg least-squares problem. -/
