@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.Cartan.KacMoodyRootDatum
 public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 
@@ -29,6 +29,7 @@ divisor of its entries leaves the lattices, pairing, roots, coroots and reflecti
 
 * `TauCeti.CartanDatum.toSymmetrizableDatum`: the underlying `SymmetrizableDatum` of a
   `CartanDatum`.
+* `TauCeti.CartanDatum.toKacMoodyRootDatum`: the underlying Kac–Moody root datum.
 * `TauCeti.CartanDatum.normalizeSymmetrizer`: the same `CartanDatum` with its symmetrizer divided
   by the greatest common divisor of its entries.
 * `TauCeti.SymmetrizableDatum.simplyConnectedCartanDatum`: the simply connected `CartanDatum` of a
@@ -62,6 +63,20 @@ lemma toSymmetrizableDatum_cartan : D.toSymmetrizableDatum.cartan = D.cartan := 
 @[simp]
 lemma toSymmetrizableDatum_symmetrizer :
     D.toSymmetrizableDatum.symmetrizer = D.symmetrizer := (rfl)
+
+/-- The Kac–Moody root datum underlying a Cartan datum on full lattices: the coweight lattice is
+forgotten, and the simple coroots are retained as homomorphisms on weights. -/
+def toKacMoodyRootDatum : KacMoodyRootDatum D.toSymmetrizableDatum X where
+  root := D.root
+  coroot i := (D.pairing.flip (D.coroot i)).toAddMonoidHom
+  coroot_root i j := by simp
+
+@[simp]
+theorem toKacMoodyRootDatum_root (i : ι) : D.toKacMoodyRootDatum.root i = D.root i := (rfl)
+
+@[simp]
+theorem toKacMoodyRootDatum_coroot_apply (i : ι) (x : X) :
+    D.toKacMoodyRootDatum.coroot i x = D.pairing x (D.coroot i) := (rfl)
 
 /-- Two distinct vertices of the diagram with the same colour have zero Cartan entry. -/
 theorem cartan_apply_eq_zero_of_color_eq {α : Type*} (C : (diagramGraph D.cartan).Coloring α)

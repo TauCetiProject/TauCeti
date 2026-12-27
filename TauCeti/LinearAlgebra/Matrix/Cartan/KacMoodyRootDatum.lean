@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 /-!
 # Kac–Moody root data
@@ -18,8 +18,7 @@ the elements of `X`.
 Nothing else is assumed: the index set and the rank of `X` may be infinite, `X` may have torsion,
 and neither the roots nor the coroots need be linearly independent. This is what distinguishes it
 from `TauCeti.CartanDatum`, which records a perfect pairing with a coweight lattice and independent
-roots and coroots, and which has an underlying Kac–Moody root datum
-(`TauCeti.CartanDatum.toKacMoodyRootDatum`).
+roots and coroots.
 
 ## References
 
@@ -49,22 +48,5 @@ namespace KacMoodyRootDatum
 attribute [simp] coroot_root
 
 end KacMoodyRootDatum
-
-/-- The Kac–Moody root datum underlying a Cartan datum on full lattices: the coweight lattice is
-forgotten, and the simple coroots are retained as homomorphisms on weights. -/
-def CartanDatum.toKacMoodyRootDatum {Y : Type*} [AddCommGroup Y] (D : CartanDatum I X Y) :
-    KacMoodyRootDatum D.toSymmetrizableDatum X where
-  root := D.root
-  coroot i := (D.pairing.flip (D.coroot i)).toAddMonoidHom
-  coroot_root i j := by simp
-
-@[simp]
-theorem CartanDatum.toKacMoodyRootDatum_root {Y : Type*} [AddCommGroup Y] (D : CartanDatum I X Y)
-    (i : I) : D.toKacMoodyRootDatum.root i = D.root i := (rfl)
-
-@[simp]
-theorem CartanDatum.toKacMoodyRootDatum_coroot_apply {Y : Type*} [AddCommGroup Y]
-    (D : CartanDatum I X Y) (i : I) (x : X) :
-    D.toKacMoodyRootDatum.coroot i x = D.pairing x (D.coroot i) := (rfl)
 
 end TauCeti
