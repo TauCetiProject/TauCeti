@@ -59,27 +59,31 @@ For the least partition `(1ⁿ)` the triangularity condition is empty, and `P_{(
 
 * `TauCeti.Macdonald.stableMsymmBasis_repr_stableMacdonaldP_self`,
   `TauCeti.Macdonald.stableMsymmBasis_repr_stableMacdonaldP_eq_zero`,
-  `TauCeti.Macdonald.stableDifference_stableMacdonaldP`: `P_λ` is monic, dominance-triangular and
-  an eigenvector of `E`.
-* `TauCeti.Macdonald.eq_stableMacdonaldP`: these properties characterize `P_λ`.
+  `TauCeti.Macdonald.stableDifference_stableMacdonaldP`: when the eigenvalues of `D_n^1` separate
+  `λ` by units from the partitions that it strictly dominates (`hsep`), `P_λ` is monic,
+  dominance-triangular and an eigenvector of `E`.
+* `TauCeti.Macdonald.eq_stableMacdonaldP`: under the same hypothesis `hsep`, these properties
+  characterize `P_λ`.
 * `TauCeti.Macdonald.stableMacdonaldP_spec`, `TauCeti.Macdonald.stableMacdonaldP_eq_zero`: for
   arbitrary parameters, `P_λ` is monic, dominance-triangular and an eigenvector of `E` as soon as
   some symmetric function is, and `P_λ = 0` otherwise.
 * `TauCeti.Macdonald.stableMacdonaldP_ones`: `P_{(1ⁿ)} = e_n`.
-* `TauCeti.Macdonald.stableSymmetricProj_stableMacdonaldP_eq_zero_iff`: `P_λ` vanishes in `N`
-  variables exactly when `λ` has more than `N` parts.
+* `TauCeti.Macdonald.stableSymmetricProj_stableMacdonaldP_eq_zero_iff`: under the hypothesis
+  `hsep`, `P_λ` vanishes in `N` variables exactly when `λ` has more than `N` parts.
 * `TauCeti.Macdonald.eq_stableSymmetricProj_stableMacdonaldP_iff`,
   `TauCeti.Macdonald.difference_stableSymmetricProj_stableMacdonaldP`: for algebraically
   independent `q` and `t`, the member of `P_λ` in `N` variables is the Macdonald polynomial, with
   eigenvalue `e_r(q^{λ_0} t^{N-1}, …, q^{λ_{N-1}})` for `D_N^r`.
 * `TauCeti.Macdonald.macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne`,
   `TauCeti.Macdonald.macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_self_ne_zero`:
-  the `P_λ` are orthogonal for the `(q, t)`-scalar product, with nonzero norms.
-* `TauCeti.Macdonald.macdonaldHallInner_of_of_stableMacdonaldP`: `⟨x, P_ν⟩_(q,t)` is the
-  coordinate of `x` at `P_ν` in the Macdonald basis times `⟨P_ν, P_ν⟩_(q,t)`.
-* `TauCeti.Macdonald.eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero`: monic dominance-triangular
-  symmetric functions `f λ` with `⟨f λ, f μ⟩_(q,t) = 0` whenever `λ` strictly dominates `μ` are the
-  `P_λ`.
+  over a field of characteristic zero in which `q` and `t` are algebraically independent, the
+  `P_λ` are orthogonal for the `(q, t)`-scalar product, with nonzero norms.
+* `TauCeti.Macdonald.macdonaldHallInner_of_of_stableMacdonaldP`: under the same hypotheses,
+  `⟨x, P_ν⟩_(q,t)` is the coordinate of `x` at `P_ν` in the Macdonald basis times
+  `⟨P_ν, P_ν⟩_(q,t)`.
+* `TauCeti.Macdonald.eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero`: under the same
+  hypotheses, monic dominance-triangular symmetric functions `f λ` with `⟨f λ, f μ⟩_(q,t) = 0`
+  whenever `λ` strictly dominates `μ` are the `P_λ`.
 
 ## Proof
 
