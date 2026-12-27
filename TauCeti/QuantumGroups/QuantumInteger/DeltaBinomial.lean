@@ -21,7 +21,7 @@ Polynomial coefficients allow specialization even when a quantum factorial vanis
 * `Int.existsUnique_deltaBinomial` characterizes the polynomial by clearing the factorial.
 * `Int.eval₂_deltaBinomial` identifies its Laurent expansion with
   `TauCeti.signedLaurentQuantumBinomial`.
-* `Int.deltaBinomial_add_two` gives a Pascal recursion entirely in the loop parameter.
+* `Int.deltaBinomial_add_two_add_two` gives a Pascal recursion entirely in the loop parameter.
 -/
 
 public section
@@ -38,7 +38,8 @@ local notation "φ" => Polynomial.eval₂RingHom (C : ℤ →+* ℤ[T;T⁻¹]) (
 
 /-- Clearing the quantum factorial in the loop variable characterizes precisely the
 polynomial whose Laurent expansion is the signed Gaussian coefficient. -/
-theorem deltaBinomial_spec_iff (m : ℤ) (k : ℕ) (p : Polynomial ℤ) :
+theorem mul_prod_S_eq_prod_S_iff_eval₂_eq_signedLaurentQuantumBinomial
+    (m : ℤ) (k : ℕ) (p : Polynomial ℤ) :
     p * ∏ i ∈ range k, S ℤ (i : ℤ) = ∏ i ∈ range k, S ℤ (m - 1 - i) ↔
       Polynomial.eval₂ C (T 1 + T (-1)) p = signedLaurentQuantumBinomial m k := by
   have inj : Function.Injective φ := by
@@ -63,7 +64,7 @@ theorem existsUnique_deltaBinomial (m : ℤ) (k : ℕ) :
       ∏ i ∈ range k, S ℤ (m - 1 - i) := by
   obtain ⟨p, hp⟩ := (invert_eq_self_iff_exists_eval₂ _).mp
     (invert_signedLaurentQuantumBinomial m k)
-  have h := (deltaBinomial_spec_iff m k p).mpr hp
+  have h := (mul_prod_S_eq_prod_S_iff_eval₂_eq_signedLaurentQuantumBinomial m k p).mpr hp
   refine ⟨p, h, fun q hq ↦ mul_right_cancel₀ ?_ (hq.trans h.symm)⟩
   exact (Polynomial.monic_prod_of_monic _ _ fun i _ ↦ monic_S_natCast ℤ i).ne_zero
 
@@ -97,7 +98,8 @@ theorem deltaBinomial_mul_prod (m : ℤ) (k : ℕ) :
 theorem eval₂_deltaBinomial (m : ℤ) (k : ℕ) :
     Polynomial.eval₂ C (T 1 + T (-1)) (deltaBinomial m k) =
       signedLaurentQuantumBinomial m k :=
-  (deltaBinomial_spec_iff m k _).mp (deltaBinomial_mul_prod m k)
+  (mul_prod_S_eq_prod_S_iff_eval₂_eq_signedLaurentQuantumBinomial m k _).mp
+    (deltaBinomial_mul_prod m k)
 
 /-- At a unit of any ring, the loop polynomial specializes to the signed Gaussian
 without requiring the specialized factorial to be regular. -/
@@ -113,7 +115,7 @@ theorem _root_.Units.eval₂_deltaBinomial_add_inv {R : Type*} [Ring R] (q : Rˣ
 theorem deltaBinomial_eq_iff (m : ℤ) (k : ℕ) (p : Polynomial ℤ) :
     deltaBinomial m k = p ↔
       Polynomial.eval₂ C (T 1 + T (-1)) p = signedLaurentQuantumBinomial m k := by
-  rw [← deltaBinomial_spec_iff]
+  rw [← mul_prod_S_eq_prod_S_iff_eval₂_eq_signedLaurentQuantumBinomial]
   exact ⟨fun h ↦ h ▸ deltaBinomial_mul_prod m k,
     (existsUnique_deltaBinomial m k).unique (deltaBinomial_mul_prod m k)⟩
 
@@ -172,7 +174,7 @@ local notation "E" => Polynomial.eval₂ (C : ℤ →+* ℤ[T;T⁻¹]) (T 1 + T 
 
 /-- The two-term Pascal identity after adjoining the Laurent variable, including
 the boundary at lower index zero. -/
-theorem eval₂_deltaBinomial_add_one (m k : ℤ) :
+theorem eval₂_deltaBinomial_add_one_add_one (m k : ℤ) :
     E (deltaBinomial (m + 1) (k + 1)) =
       T (m - k) * E (deltaBinomial m k) +
         T (-(k + 1)) * E (deltaBinomial m (k + 1)) := by
@@ -186,7 +188,7 @@ theorem eval₂_deltaBinomial_add_one (m k : ℤ) :
 
 /-- Pascal recursion over the loop ring, with `C k` the rescaled first-kind Chebyshev
 polynomial. This computes a row from the preceding two without any division. -/
-theorem deltaBinomial_add_two (m k : ℤ) :
+theorem deltaBinomial_add_two_add_two (m k : ℤ) :
     deltaBinomial (m + 2) (k + 2) =
       Polynomial.Chebyshev.C ℤ (k + 2) * deltaBinomial (m + 1) (k + 2) -
         deltaBinomial m (k + 2) + deltaBinomial m k := by
@@ -194,14 +196,14 @@ theorem deltaBinomial_add_two (m k : ℤ) :
   simp only [map_one, one_mul, map_zero, add_zero] at inj
   apply inj
   -- Invert one Pascal identity to express the intermediate term with opposite powers.
-  have h := congrArg (invert (R := ℤ)) (eval₂_deltaBinomial_add_one m k)
+  have h := congrArg (invert (R := ℤ)) (eval₂_deltaBinomial_add_one_add_one m k)
   have fixed (p : Polynomial ℤ) : invert (E p) = E p :=
     (invert_eq_self_iff_exists_eval₂ _).mpr ⟨p, rfl⟩
   simp only [map_add, map_mul, fixed, invert_T, neg_neg] at h
   simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_mul, eval₂_C_add_T_neg]
   have step (i : ℤ) : i + 2 = i + 1 + 1 := by omega
-  rw [step m, step k, eval₂_deltaBinomial_add_one, h]
-  rw [add_mul, eval₂_deltaBinomial_add_one m (k + 1)]
+  rw [step m, step k, eval₂_deltaBinomial_add_one_add_one, h]
+  rw [add_mul, eval₂_deltaBinomial_add_one_add_one m (k + 1)]
   simp only [mul_add, ← mul_assoc, ← T_add]
   ring_nf
   rw [LaurentPolynomial.T_zero]
@@ -215,7 +217,7 @@ open Polynomial (X) in
 example : deltaBinomial 4 2 = X ^ 4 - 3 * X ^ 2 + 2 := by
   have h : deltaBinomial 3 2 = X ^ 2 - 1 := by
     simpa [S_two] using deltaBinomial_symm (m := 3) (k := 1) (by decide)
-  have e := deltaBinomial_add_two 2 0
+  have e := deltaBinomial_add_two_add_two 2 0
   norm_num [h, C_two] at e
   rw [e]
   ring
