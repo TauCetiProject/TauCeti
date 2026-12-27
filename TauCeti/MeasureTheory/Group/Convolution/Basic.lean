@@ -388,8 +388,8 @@ variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [OpensMeasurableS
 continuous `h` on a topological group, for a measure `ν` finite on compact sets and a
 left-invariant measure `μ` finite on compact sets: the two parenthesizations of
 `f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at every `x`. Unlike `MeasureTheory.mconvolution_assoc_apply`, no
-σ-finiteness, measurability of the group operations or integrability is assumed: the Fubini swap
-uses only that the triple integrand is continuous with compact support. -/
+σ-finiteness or integrability is assumed, and of the measurability of the group operations only
+`MeasurableMul G` is required, not `MeasurableMul₂ G` or `MeasurableInv G`. -/
 theorem mconvolution_assoc_apply_of_hasCompactSupport [IsFiniteMeasureOnCompacts ν]
     [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (hf : Continuous f)
     (h'f : HasCompactSupport f) (hg : Continuous g) (h'g : HasCompactSupport g)
