@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 public import Mathlib.Algebra.Category.ModuleCat.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
@@ -230,13 +231,7 @@ theorem exists_dualBasis (M : finiteProjectivePseudofunctor.{u}.obj R) :
       (∀ x, ∑ i, l i x • e i = x) ∧
         ∀ ⦃S : LocallyDiscrete CommRingCat.{u}⦄ (f : R ⟶ S) (y),
           ∑ i, functional f (l i) y • oneTmul f M (e i) = y := by
-  obtain ⟨n, p, s, -, -, hs⟩ := Module.Finite.exists_comp_eq_id_of_projective R.as (carrier M)
-  let e (i : Fin n) := p fun j ↦ if i = j then 1 else 0
-  let l (i : Fin n) := LinearMap.proj i ∘ₗ s
-  have h (x : carrier M) : ∑ i, l i x • e i = x := by
-    refine Eq.trans ?_ (LinearMap.congr_fun hs x)
-    rw [LinearMap.comp_apply, LinearMap.pi_apply_eq_sum_univ p]
-    rfl
+  obtain ⟨n, e, l, h⟩ := TauCeti.exists_sum_dual_smul_eq (R := R.as) (M := carrier M)
   refine ⟨n, e, l, h, fun S f y ↦ ?_⟩
   let F := ∑ i, (functional f (l i)).smulRight (oneTmul f M (e i))
   have hF : F = LinearMap.id := semilinear_ext fun x ↦ by
@@ -246,10 +241,7 @@ theorem exists_dualBasis (M : finiteProjectivePseudofunctor.{u}.obj R) :
 
 theorem oneTmul_surjective {f : R ⟶ S} (hf : Function.Surjective f.as.hom)
     (M : finiteProjectivePseudofunctor.{u}.obj R) : Function.Surjective (oneTmul f M) := by
-  obtain ⟨n, e, l, -, h⟩ := exists_dualBasis M
-  intro y
-  choose c hc using fun i ↦ hf (functional f (l i) y)
-  exact ⟨∑ i, c i • e i, by simp only [map_sum, LinearMap.map_smulₛₗ, hc, h]⟩
+  exact ExtendScalars.oneTmul_surjective f.as.hom hf (carrier M)
 
 /-- If the elements of the kernel of `f` are multiples of `r`, then the elements of `M` that vanish
 in the extension of scalars along `f` are multiples of `r`. -/

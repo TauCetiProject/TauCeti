@@ -25,9 +25,10 @@ Let `D` be a descent datum of finite projective modules over `R` along a family 
 that a module `N` descends its reduction to `R'`. An element of `N` gives an invariant family of
 elements of the reductions of the `D i`. This file lifts it to an invariant family of elements of
 the `D i`, if additive cocycles with values in `R'` are coboundaries. The lift is constructed modulo
-`p ^ k` by induction on `k`: the failure of invariance of a lift modulo `p ^ k` is an additive
-cocycle with values in `N`, and if it is the coboundary of `z`, then a correction of the lift by
-`p ^ k z` is invariant modulo `p ^ (k + 1)`.
+`p ^ k` by induction on `k`. Divide the defect of invariance by `p ^ k` and reduce modulo
+`p`. The torsion hypothesis makes the result well defined when `p ^ k` is nonzero, and it
+gives a cocycle with values in `N`. Correct the lift by `p ^ k` times a lift of a coboundary
+witness to obtain invariance modulo `p ^ (k + 1)`.
 
 ## Main definitions
 
@@ -51,6 +52,8 @@ cocycle with values in `N`, and if it is the coboundary of `z`, then a correctio
 
 public section
 
+open CategoryTheory.Functor (finiteProjectiveOver)
+
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor.DescentData (mapObjHom)
 
@@ -65,8 +68,6 @@ variable {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ : R ⟶ R'} {p : ℕ} {ι : Ty
 
 /-- A family of elements `x i` of the modules of a descent datum `D` is *invariant* if the
 transition morphisms of `D` send the restriction of `x i` to the restriction of `x j`. -/
--- The body is exposed so that invariance can be used as an equation between elements.
-@[expose]
 def IsInvariant (D : (finiteProjectiveOver R).DescentData f) (x : ∀ i, carrier (D.obj i)) : Prop :=
   ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
     (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j)
@@ -79,6 +80,20 @@ private def IsInvariantMod (D : (finiteProjectiveOver R).DescentData f) (p k : �
       linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) - oneTmul v _ (x j) = p ^ k • a
 
 variable {D : (finiteProjectiveOver R).DescentData f} {N : Fiber R' S}
+
+/-- An invariant family agrees on every overlap. -/
+theorem IsInvariant.eq {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
+    {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+    (hv : v ≫ f j = q) :
+    linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j) :=
+  hx q u v hu hv
+
+theorem IsInvariant.zero (D : (finiteProjectiveOver R).DescentData f) :
+    IsInvariant D 0 := fun Y q i j u v hu hv ↦ by simp
+
+theorem IsInvariant.add {x y : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
+    (hy : IsInvariant D y) : IsInvariant D (x + y) := fun Y q i j u v hu hv ↦ by
+  simp only [Pi.add_apply, map_add, hx q u v hu hv, hy q u v hu hv]
 
 theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
     IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
@@ -200,7 +215,8 @@ theorem IsPadicLift.exists_isInvariant (hf : SplitsCocycles R' f) (n : carrier N
     .of_finite_projective _ _
   -- The limit `L` of the approximations `x k`.
   choose L hL using fun i ↦ exists_forall_eq_add_pow_nsmul (R.obj (op (X i)))
-    (x := fun k ↦ (x k).val i) fun k ↦ ⟨_, hx k i⟩
+    (x := fun k ↦ (x k).val i) fun k ↦
+      ⟨p • z k (x k) i, by rw [hx, pow_succ, mul_smul]⟩
   refine ⟨L, fun Y q i j u v hu hv ↦ ?_, fun i ↦ ?_⟩
   · have : IsAdicComplete (Ideal.span {(p : R.obj (op Y))}) (carrier (pullbackObj v (D.obj j))) :=
       have := hρ.isAdicComplete Y

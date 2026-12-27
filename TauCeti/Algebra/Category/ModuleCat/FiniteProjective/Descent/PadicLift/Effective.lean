@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicL
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.Projective.Lift
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.AdicCompletion.SpanSingleton
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Effective descent of finite projective modules along a `p`-adic lift
@@ -47,6 +47,8 @@ with values in `R'`, and they vanish by effective descent for extensions of `R'`
 
 public section
 
+open CategoryTheory.Functor (finiteProjectiveOver)
+
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor.DescentData (mapObjHom objIsoMk)
 
@@ -64,12 +66,8 @@ theorem IsPadicLift.exists_isIso_reduceDesc (hρ : IsPadicLift ρ p) (N : Fiber 
     ∃ (M : Fiber R S) (g : carrier M →ₛₗ[(ρ.app (op S)).hom] carrier N),
       IsIso (reduceDesc ρ g) := by
   have := hρ.isAdicComplete S
-  have hker : RingHom.ker (ρ.app (op S)).hom = Ideal.span {(p : R.obj (op S))} := le_antisymm
-    (fun a ha ↦ Ideal.mem_span_singleton.mpr (hρ.dvd S a ha))
-    ((Ideal.span_singleton_le_iff_mem _).mpr
-      (by rw [RingHom.mem_ker, map_natCast, hρ.natCast_eq_zero]))
-  obtain ⟨P, _, _, _, _, g, hg, hg'⟩ := exists_finite_projective_semilinear_lift
-    (ρ.app (op S)).hom (hρ.surjective S) hker (carrier N)
+  obtain ⟨P, _, _, _, _, g, hg, hg'⟩ := RingHom.exists_finite_projective_semilinear_lift
+    (ρ.app (op S)).hom (hρ.surjective S) (hρ.ker_eq_span S) (carrier N)
   let m := ofModuleEquiv S R P
   refine ⟨ofModule S R P, g.comp m.toLinearMap, isIso_of_bijective _ ⟨?_, fun y ↦ ?_⟩⟩
   · refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
@@ -101,9 +99,8 @@ private theorem IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
   let G : Submodule (R.obj (op S)) ((∀ i, carrier (D.obj i)) × carrier N) :=
     { carrier := {x | IsInvariant D x.1 ∧
         ∀ i, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x.1 i)) = oneTmul (f i) N x.2}
-      zero_mem' := ⟨fun Y q i j u v hu hv ↦ by simp, fun i ↦ by simp⟩
-      add_mem' {x y} hx hy := ⟨fun Y q i j u v hu hv ↦ by
-        simp only [Prod.fst_add, Pi.add_apply, map_add, hx.1 q u v hu hv, hy.1 q u v hu hv],
+      zero_mem' := ⟨IsInvariant.zero D, fun i ↦ by simp⟩
+      add_mem' {x y} hx hy := ⟨hx.1.add hy.1,
         fun i ↦ by simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, map_add, hx.2, hy.2]⟩
       smul_mem' a x hx := ⟨hx.1.smul a, fun i ↦ by
         refine (congrArg _ ((reduce ρ _).map_smulₛₗ ((R.map (f i).op).hom a) (x.1 i))).trans ?_
@@ -113,13 +110,16 @@ private theorem IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
   have hπ : Function.Surjective π := fun n ↦ by
     obtain ⟨x, hx⟩ := hρ.exists_isInvariant e hf n
     exact ⟨⟨(x, n), hx⟩, rfl⟩
-  let g' : carrier M →ₗ[R.obj (op S)] carrier N := { g with map_smul' := g.map_smulₛₗ }
+  let g' : carrier M →ₗ[R.obj (op S)] carrier N := g.toLinearMapOfCompHom (fun _ _ ↦ rfl)
   obtain ⟨h, hh⟩ := Module.projective_lifting_property π g' hπ
   refine ⟨fun i ↦
     { toFun m := (h m).val.1 i
       map_add' := by simp
       map_smul' a m := congrArg (fun x : G ↦ x.val.1 i) (h.map_smul a m) }, fun m ↦ ?_⟩
-  have h2 : (h m).val.2 = g m := LinearMap.congr_fun hh m
+  have h2 : (h m).val.2 = g m := by
+    have hgm := LinearMap.congr_fun hh m
+    simp only [g', LinearMap.coe_toLinearMapOfCompHom] at hgm
+    exact hgm
   exact h2 ▸ (h m).property
 
 /-- Semilinear maps `M → D i` with invariant values, whose linear extensions `(f i)^* M → D i` are
@@ -133,7 +133,7 @@ private theorem nonempty_iso_of_isInvariant {M : Fiber R S}
   refine ⟨objIsoMk (fun i ↦ asIso (desc (s i))) fun Y q i j u v hu hv ↦
     hom_ext_pullbackObj fun m ↦ ?_⟩
   rw [linearMap_comp_apply, linearMap_comp_apply, asIso_hom, asIso_hom, linearMap_map_oneTmul,
-    linearMap_desc_oneTmul, hs m q u v hu hv,
+    linearMap_desc_oneTmul, (hs m).eq q u v hu hv,
     linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul, linearMap_desc_oneTmul]
 
 /-- Let `s : M → D i` be a semilinear map whose reduction is an isomorphism, in the sense that it is
@@ -196,11 +196,13 @@ theorem IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLift ρ p)
     [((finiteProjectiveOver R').toDescentData f).IsEquivalence]
     (hI : ∀ I : Ideal (R'.obj (op S)), (∀ i, I.map (R'.map (f i).op).hom = ⊤) → I = ⊤) :
     ((finiteProjectiveOver R).toDescentData f).IsEquivalence where
-  faithful := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).faithful
-  full := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).full
+  faithful := faithful_of_injective (injective_of_isSheafFor
+    (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))))
+  full := full_of_isSheafFor (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f)))
   essSurj := ⟨fun D ↦ by
     obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
       (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
-    exact hρ.exists_nonempty_iso (isSheafFor_of_full_of_faithful.splitsCocycles hI) e⟩
+    have hg := hasScalarGluing_of_isSheafFor (isSheafFor_of_full_of_faithful (R := R') (f := f))
+    exact hρ.exists_nonempty_iso (hg.splitsCocycles hI) e⟩
 
 end TauCeti.finiteProjectiveOver

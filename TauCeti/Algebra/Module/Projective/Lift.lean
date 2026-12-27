@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -314,15 +315,7 @@ theorem LinearMap.injective_of_surjective_of_ker_le_smul {A M M' : Type*}
     (hr : I ≤ Ring.jacobson A) (hsurj : Function.Surjective φ)
     (h' : LinearMap.ker φ ≤ I • ⊤) : Function.Injective φ := by
   obtain ⟨σ, hσ⟩ := Module.projective_lifting_property φ LinearMap.id hsurj
-  replace hσ (y) : φ (σ y) = y := LinearMap.congr_fun hσ y
-  -- Project to the kernel, a finite direct summand, and apply Nakayama again.
-  have hker : LinearMap.ker φ = LinearMap.range (LinearMap.id - σ ∘ₗ φ) := by
-    ext x
-    simp only [LinearMap.mem_ker, LinearMap.mem_range, LinearMap.sub_apply, LinearMap.id_apply,
-      LinearMap.comp_apply]
-    refine ⟨fun hx ↦ ⟨x, by rw [hx, map_zero, sub_zero]⟩, ?_⟩
-    rintro ⟨y, rfl⟩
-    rw [map_sub, hσ, sub_self]
+  have hker := LinearMap.ker_eq_range_of_comp_eq_id hσ
   refine LinearMap.ker_eq_bot.mp (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _
     (by rw [hker]; exact Submodule.fg_range _) ?_ hr)
   intro x hx
@@ -340,7 +333,8 @@ universe u
 /-- Let `σ : A → A'` be a surjection of commutative rings with kernel `I`, where `A` is
 `I`-adically complete. Every finite projective `A'`-module `N` is the reduction of a finite
 projective `A`-module `P`: there is a surjective semilinear map `P → N` with kernel `I P`. -/
-theorem exists_finite_projective_semilinear_lift {A : Type u} {A' : Type*} [CommRing A]
+theorem _root_.RingHom.exists_finite_projective_semilinear_lift
+    {A : Type u} {A' : Type*} [CommRing A]
     [CommRing A'] {I : Ideal A} (σ : A →+* A') (hσ : Function.Surjective σ)
     (hker : RingHom.ker σ = I) [IsAdicComplete I A] (N : Type*)
     [AddCommGroup N] [Module A' N] [Module.Finite A' N] [Module.Projective A' N] :
@@ -351,7 +345,11 @@ theorem exists_finite_projective_semilinear_lift {A : Type u} {A' : Type*} [Comm
     (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hσ)
   let _ : Module (A ⧸ I) N := Module.compHom N ε.toRingHom
   let _ : Module A N := Module.compHom N σ
-  have : IsScalarTower A (A ⧸ I) N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have hε (a : A) : ε (Ideal.Quotient.mk I a) = σ a := by
+    rw [RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+    exact RingHom.quotientKerEquivOfSurjective_apply_mk hσ a
+  have : IsScalarTower A (A ⧸ I) N :=
+    .of_algebraMap_smul fun a x ↦ congrArg (· • x) (hε a)
   -- The module `N` is finite projective over `A ⧸ I`, by transport along the isomorphism `ε`.
   have : RingHomInvPair ε.toRingHom ε.symm.toRingHom := .of_ringEquiv ε
   have : RingHomInvPair ε.symm.toRingHom ε.toRingHom := .symm _ _
@@ -361,8 +359,8 @@ theorem exists_finite_projective_semilinear_lift {A : Type u} {A' : Type*} [Comm
   have : Module.Finite (A ⧸ I) N := .of_surjective e.toLinearMap e.surjective
   have : Module.Projective (A ⧸ I) N := .of_equiv e
   obtain ⟨P, _, _, hfin, hproj, g, hg, hker⟩ := exists_finite_projective_lift I N
-  refine ⟨P, _, _, hfin, hproj, { g with map_smul' := g.map_smul }, hg, fun x ↦ ?_⟩
-  rw [← hker]
-  exact LinearMap.mem_ker.symm
+  refine ⟨P, _, _, hfin, hproj, g.toSemilinearMapOfCompHom (σ := σ) (fun _ _ ↦ rfl),
+    by simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using hg, fun x ↦ ?_⟩
+  rw [LinearMap.coe_toSemilinearMapOfCompHom, ← hker, LinearMap.mem_ker]
 
 end TauCeti

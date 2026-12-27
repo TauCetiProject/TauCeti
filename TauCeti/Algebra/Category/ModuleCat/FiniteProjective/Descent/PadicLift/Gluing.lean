@@ -34,7 +34,8 @@ namespace TauCeti.finiteProjectiveOver.IsPadicLift
 variable {C : Type w} [Category.{v} C] {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ : R ⟶ R'} {p : ℕ}
   {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f)
+private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p)
+    (hf : Presieve.IsSheafFor (R' ⋙ forget CommRingCat) (Presieve.ofArrows X f))
     {a : R.obj (op S)} (ha : ∀ i, (R.map (f i).op).hom a = 0) : a = 0 := by
   have := hρ.isAdicComplete S
   refine IsHausdorff.eq_zero_of_forall_exists_eq_pow_smul (r := (p : R.obj (op S))) fun k ↦ ?_
@@ -46,7 +47,8 @@ private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : IsSheafFor
     rcases hρ.pow_eq_zero_or_dvd k with h0 | hk
     · exact ⟨0, by rw [hb, h0, zero_mul, mul_zero]⟩
     have h : (ρ.app (op S)).hom b = 0 := by
-      refine (hf (fun _ ↦ 0) (fun _ _ _ _ _ _ ↦ by rw [map_zero, map_zero])).unique
+      refine (isSheafFor_iff.mp hf (fun _ ↦ 0)
+        (fun _ _ _ _ _ _ ↦ by rw [map_zero, map_zero])).unique
         (fun i ↦ ?_) (fun _ ↦ map_zero _)
       obtain ⟨z, hz⟩ := hk (X i) ((R.map (f i).op).hom b) (by
         simpa only [hb, map_mul, map_pow, map_natCast] using ha i)
@@ -55,7 +57,8 @@ private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : IsSheafFor
     obtain ⟨z, hz⟩ := hρ.dvd S b h
     exact ⟨z, by rw [hb, hz, pow_succ, mul_assoc]⟩
 
-private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f) {k : ℕ}
+private theorem exists_correction (hρ : IsPadicLift ρ p)
+    (hf : Presieve.IsSheafFor (R' ⋙ forget CommRingCat) (Presieve.ofArrows X f)) {k : ℕ}
     (c : ∀ i, R.obj (op (X i)))
     (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
       u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j))
@@ -77,7 +80,7 @@ private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f
     rw [← NatTrans.naturality_hom_apply_op, ← NatTrans.naturality_hom_apply_op,
       ← sub_eq_zero, ← map_sub, hz,
       map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
-  obtain ⟨a, ha, -⟩ := hf _ hcompat
+  obtain ⟨a, ha, -⟩ := isSheafFor_iff.mp hf _ hcompat
   obtain ⟨b, rfl⟩ := hρ.surjective S a
   refine ⟨b, fun i ↦ ?_⟩
   obtain ⟨z, hz⟩ := hρ.dvd (X i) (y i - (R.map (f i).op).hom b)
@@ -85,7 +88,10 @@ private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f
   exact ⟨z, by rw [hy, map_mul, map_pow, map_natCast, ← mul_sub, hz, pow_succ, mul_assoc]⟩
 
 /-- The sheaf condition for a family passes to a `p`-adic lift. -/
-theorem isSheafFor (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f) : IsSheafFor R f := by
+theorem isSheafFor (hρ : IsPadicLift ρ p)
+    (hf : Presieve.IsSheafFor (R' ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) := by
+  rw [isSheafFor_iff]
   intro c hc
   let Approx (k : ℕ) := {a : R.obj (op S) // ∀ i, ∃ z,
     c i - (R.map (f i).op).hom a = (p : R.obj (op (X i))) ^ k * z}

@@ -116,6 +116,22 @@ theorem homApp_eq {M M' : F.obj (.mk (op S))}
     (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') (i : ι) :
     homApp ψ i = ψ.hom i := (rfl)
 
+@[simp]
+theorem homApp_id (M : F.obj (.mk (op S))) (i : ι) :
+    homApp (𝟙 ((F.toDescentData f).obj M)) i = 𝟙 _ := by rw [homApp_eq]; rfl
+
+@[simp]
+theorem homApp_comp {M N P : F.obj (.mk (op S))}
+    (φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N)
+    (ψ : (F.toDescentData f).obj N ⟶ (F.toDescentData f).obj P) (i : ι) :
+    homApp (φ ≫ ψ) i = homApp φ i ≫ homApp ψ i := by simp only [homApp_eq]; rfl
+
+@[simp]
+theorem homApp_map {M N : F.obj (.mk (op S))} (φ : M ⟶ N) (i : ι) :
+    homApp ((F.toDescentData f).map φ) i = (F.map (f i).op.toLoc).toFunctor.map φ := by
+  rw [homApp_eq]
+  rfl
+
 theorem homApp_comm {M M' : F.obj (.mk (op S))}
     (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') {Y : C} (q : Y ⟶ S) {i j : ι}
     (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
@@ -187,7 +203,7 @@ def mapObjHom (i : ι) : (η.app (.mk (op (X i)))).toFunctor.obj (D.obj i) ⟶
 theorem mapObjHom_eq (i : ι) : mapObjHom η e i = e.inv.hom i := (rfl)
 
 instance (i : ι) : IsIso (mapObjHom η e i) :=
-  ⟨e.hom.hom i, congrArg (fun φ ↦ φ.hom i) e.inv_hom_id, congrArg (fun φ ↦ φ.hom i) e.hom_inv_id⟩
+  by rw [mapObjHom_eq, ← isoApp_inv]; exact (isoApp e i).isIso_inv
 
 theorem mapObjHom_comm {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j)
     (hu : u ≫ f i = q) (hv : v ≫ f j = q) :

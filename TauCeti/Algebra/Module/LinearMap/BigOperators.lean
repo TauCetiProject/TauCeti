@@ -37,3 +37,15 @@ theorem comp_finsetSum (s : Finset ι) (f : ι → M →ₗ[R] N) (g : N →ₗ[
   LinearMap.ext fun x ↦ by simp only [comp_apply, LinearMap.sum_apply, map_sum]
 
 end LinearMap
+
+/-- Subtracting two semilinear images with a common family of target vectors amounts
+to subtracting their transported coefficients. -/
+theorem LinearMap.sum_smul_eq_sub_of_coordinates
+    {A A' B M M' N κ : Type*} [Semiring A] [Semiring A']
+    [Ring B] [AddCommMonoid M] [AddCommMonoid M'] [AddCommGroup N] [Module A M] [Module A' M']
+    [Module B N] [Fintype κ] {σ : A →+* B} {σ' : A' →+* B} (φ : M →ₛₗ[σ] N) (φ' : M' →ₛₗ[σ'] N)
+    {c : κ → A} {c' : κ → A'} {d : κ → B} {m : κ → M} {m' : κ → M'} {n : κ → N}
+    (hd : ∀ a, d a = σ' (c' a) - σ (c a)) (h : ∀ a, φ (m a) = n a)
+    (h' : ∀ a, φ' (m' a) = n a) :
+    ∑ a, d a • n a = φ' (∑ a, c' a • m' a) - φ (∑ a, c a • m a) := by
+  simp only [map_sum, LinearMap.map_smulₛₗ, h, h', hd, sub_smul, Finset.sum_sub_distrib]

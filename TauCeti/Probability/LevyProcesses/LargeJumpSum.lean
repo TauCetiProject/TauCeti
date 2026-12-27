@@ -13,6 +13,7 @@ import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -55,6 +56,8 @@ Since every Lévy measure gives finite mass to `{r | 1 < |r|}`
 * `TauCeti.Probability.IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod` and
   `TauCeti.Probability.IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub`:
   independent and stationary increments.
+* `TauCeti.Probability.IsPoissonRandomMeasure.hasIndepIncrements_real_Ioc_prod`: the numbers of
+  points with marks in finitely many sets have jointly independent increments.
 * `TauCeti.Probability.IsPoissonRandomMeasure.tendstoInMeasure_setIntegral_Ioc_prod`: continuity
   in probability.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isLevyProcess_setIntegral_Ioc_prod`: the sum of `f`
@@ -127,11 +130,12 @@ theorem IsPoissonRandomMeasure.ae_isCadlag_setIntegral_Ioc_prod
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   exact isCadlag_setIntegral_Ioc_prod hB hω
 
-/-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` has
-independent increments, when `ν B < ∞`. -/
-theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) (hf : Measurable f) (hB : MeasurableSet B)
-    (hν : ν B < ∞) :
+/-- The sum of a vector-valued function `f` over the marks in `B` of a Poisson random measure of
+intensity `ds ⊗ ν` has independent increments, when `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {f : M → E} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hf : Measurable f) (hB : MeasurableSet B) (hν : ν B < ∞) :
     HasIndepIncrements (fun t ω ↦ ∫ p in Ioc 0 t ×ˢ B, f p.2 ∂N ω) P := by
   intro n t ht
   -- The increments are almost surely integrals against `N` restricted to disjoint strips.
@@ -148,6 +152,31 @@ theorem IsPoissonRandomMeasure.hasIndepIncrements_setIntegral_Ioc_prod
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
   exact (setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB (ht (Fin.castSucc_le_succ i))
     (hω _)).symm
+
+/-- The number of points in `(0, t] × B` of a Poisson random measure of intensity `ds ⊗ ν` has
+independent increments, jointly for finitely many sets `B` of marks with `ν B < ∞`. -/
+theorem IsPoissonRandomMeasure.hasIndepIncrements_real_Ioc_prod {ι : Type*} [Finite ι]
+    {B : ι → Set M} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hB : ∀ i, MeasurableSet (B i)) (hν : ∀ i, ν (B i) < ∞) :
+    HasIndepIncrements (fun t ω i ↦ (N ω).real (Ioc 0 t ×ˢ B i)) P := by
+  cases nonempty_fintype ι
+  have hU : MeasurableSet (⋃ i, B i) := .iUnion hB
+  have hνU : ν (⋃ i, B i) < ∞ :=
+    (measure_iUnion_fintype_le _ _).trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦ hν i)
+  have hf : Measurable fun (r : M) i ↦ (B i).indicator (1 : M → ℝ) r :=
+    Measurable.of_eval fun i ↦ measurable_one.indicator (hB i)
+  -- The counts are the integrals of the vector of the indicators of the sets `B i`.
+  refine (hN.hasIndepIncrements_setIntegral_Ioc_prod hf hU hνU).congr fun t ↦ ?_
+  filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hU hνU] with ω hω
+  funext i
+  have hi (p : ℝ≥0 × M) : (B i).indicator (1 : M → ℝ) p.2 =
+      (univ ×ˢ B i).indicator (1 : ℝ≥0 × M → ℝ) p := by
+    by_cases hp : p.2 ∈ B i <;> simp [indicator, hp]
+  rw [eval_integral fun j ↦ (hω t).eval j]
+  simp only [hi]
+  rw [integral_indicator_one (MeasurableSet.univ.prod (hB i)),
+    measureReal_restrict_apply (MeasurableSet.univ.prod (hB i)), prod_inter_prod, univ_inter,
+    inter_eq_left.2 (subset_iUnion B i)]
 
 /-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` has
 stationary increments, when `ν B < ∞`: its increment over `(s, s + t]` has the law of its value

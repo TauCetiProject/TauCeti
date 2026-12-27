@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Gluing
-import Mathlib.Algebra.DirectSum.Module
-import Mathlib.RingTheory.Finiteness.Finsupp
+import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
@@ -22,9 +22,10 @@ elements `z i ∈ R(X i)`.
 
 Assume that finite projective modules satisfy effective descent along `f` and that an
 ideal of `R(S)` generating the unit ideal in every `R(X i)` is the unit ideal. Then each
-additive cocycle is a coboundary (`IsSheafFor.splitsCocycles`). Descend the rank-two free modules
+additive cocycle is a coboundary (`HasScalarGluing.splitsCocycles`). Descend the free modules
+of rank two
 with unipotent transitions given by the cocycle. Unit-ideal detection makes the descended
-projection onto `R(S)` surjective, so it splits. The sheaf condition `IsSheafFor R f` supplies
+projection onto `R(S)` surjective, so it splits. The sheaf condition `Presieve.IsSheafFor` supplies
 degree-zero exactness. No higher Čech exactness is assumed.
 
 ## Main definitions
@@ -36,7 +37,7 @@ degree-zero exactness. No higher Čech exactness is assumed.
 
 * `TauCeti.finiteProjectiveOver.SplitsCocycles.exists_eq_sub`: then additive cocycles with values in
   a finite projective module over `R(S)` are coboundaries.
-* `TauCeti.finiteProjectiveOver.IsSheafFor.splitsCocycles`: effective descent and unit-ideal
+* `TauCeti.finiteProjectiveOver.HasScalarGluing.splitsCocycles`: effective descent and unit-ideal
   detection imply that every additive cocycle is a coboundary.
 
 ## References
@@ -49,6 +50,8 @@ degree-zero exactness. No higher Čech exactness is assumed.
 -/
 
 public section
+
+open CategoryTheory.Functor (finiteProjectiveOver)
 
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor (mapCompIso)
@@ -70,8 +73,6 @@ structure IsAddCocycle (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S)
     (h' : v ≫ f j = w ≫ f k) : y u w (h.trans h') = y u v h + y v w h'
 
 /-- Every additive cocycle along the family `f` with values in `R` is a coboundary. -/
--- The body is exposed so that the condition can be used as an existence statement.
-@[expose]
 def SplitsCocycles (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
   ∀ y : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j), u ≫ f i = v ≫ f j → R.obj (op Y),
     IsAddCocycle R f y → ∃ z : ∀ i, R.obj (op (X i)), ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i)
@@ -80,15 +81,12 @@ def SplitsCocycles (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Pr
 
 variable {R : Cᵒᵖ ⥤ CommRingCat.{u}} {f : ∀ i, X i ⟶ S}
 
-private theorem eq_sub_of_coordinates {A A' B M M' N κ : Type*} [Semiring A] [Semiring A']
-    [Ring B] [AddCommMonoid M] [AddCommMonoid M'] [AddCommGroup N] [Module A M] [Module A' M']
-    [Module B N] [Fintype κ] {σ : A →+* B} {σ' : A' →+* B} (φ : M →ₛₗ[σ] N) (φ' : M' →ₛₗ[σ'] N)
-    {c : κ → A} {c' : κ → A'} {d : κ → B} {m : κ → M} {m' : κ → M'} {n : κ → N} {y : N}
-    {x : M} {x' : M'} (hx : x = ∑ a, c a • m a) (hx' : x' = ∑ a, c' a • m' a)
-    (hy : ∑ a, d a • n a = y) (hd : ∀ a, d a = σ' (c' a) - σ (c a)) (h : ∀ a, φ (m a) = n a)
-    (h' : ∀ a, φ' (m' a) = n a) : y = φ' x' - φ x := by
-  subst hx hx'
-  simp only [map_sum, LinearMap.map_smulₛₗ, h, h', ← hy, hd, sub_smul, Finset.sum_sub_distrib]
+/-- Evaluate splitting of scalar cocycles as a coboundary equation. -/
+theorem splitsCocycles_iff : SplitsCocycles R f ↔
+  ∀ y : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j), u ≫ f i = v ≫ f j → R.obj (op Y),
+    IsAddCocycle R f y → ∃ z : ∀ i, R.obj (op (X i)), ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i)
+      (v : Y ⟶ X j) (h : u ≫ f i = v ≫ f j),
+        y u v h = (R.map v.op).hom (z j) - (R.map u.op).hom (z i) := Iff.rfl
 
 /-- If additive cocycles with values in `R` are coboundaries, then so are additive cocycles with
 values in the restrictions of a finite projective module `N` over `S`. -/
@@ -124,7 +122,9 @@ theorem SplitsCocycles.exists_eq_sub (h : SplitsCocycles R f) (N : Fiber R S)
   choose z' hz' using fun i ↦ (⟨_, rfl⟩ : ∃ m, m = ∑ a, z a i • oneTmul (f i) N (e a))
   refine ⟨z', fun Y q i j u v hu hv ↦ ?_⟩
   subst hu
-  exact eq_sub_of_coordinates _ _ (hz' i) (hz' j) (hl _ _) (fun a ↦ hz a u v hv.symm)
+  rw [hz' i, hz' j]
+  refine (hl _ _).symm.trans ?_
+  exact LinearMap.sum_smul_eq_sub_of_coordinates _ _ (fun a ↦ hz a u v hv.symm)
     (fun a ↦ restrict_oneTmul _ _ _ _ _ _) fun a ↦ restrict_oneTmul _ _ _ _ _ _
 
 /-! ### Descent data twisted by a cocycle -/
@@ -261,7 +261,7 @@ every additive cocycle along `f` with values in `R` is a coboundary.
 The hypothesis on ideals cannot be omitted. For the covering of the punctured affine plane by the
 two basic opens `D(x)` and `D(y)`, and `S` the affine plane, the other hypotheses hold, but the
 first cohomology of the punctured plane does not vanish. -/
-theorem IsSheafFor.splitsCocycles (h : IsSheafFor R f)
+theorem HasScalarGluing.splitsCocycles (h : HasScalarGluing R f)
     [((finiteProjectiveOver R).toDescentData f).EssSurj]
     (hI : ∀ I : Ideal (R.obj (op S)), (∀ i, I.map (R.map (f i).op).hom = ⊤) → I = ⊤) :
     SplitsCocycles R f := by
@@ -278,8 +278,9 @@ theorem IsSheafFor.splitsCocycles (h : IsSheafFor R f)
   have ht (x) ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (huv : u ≫ f i = v ≫ f j) :=
     restrict_eq_of_twistHom (α := fun i ↦ (α i).hom) (objIsoApp_comm φ _ u v rfl huv.symm) x
   -- The functional `l` is invariant under the twisted transition maps, so it descends to `E`.
-  choose a ha _ using fun x ↦ h
-    (fun i ↦ functional (f i) l (linearMap (α i).hom (oneTmul (f i) E x))) fun Y i j u v huv ↦ by
+  choose a ha using fun x ↦ h.exists_lift
+    (c := fun i ↦ functional (f i) l (linearMap (α i).hom (oneTmul (f i) E x)))
+    fun Y i j u v huv ↦ by
       have := congrArg (functional _ l) (ht x u v huv)
       rw [map_add, map_smul, functional_oneTmul, hle, map_zero, smul_zero, add_zero,
         functional_restrict, functional_restrict] at this

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.LocalProperties.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
@@ -407,24 +408,13 @@ theorem isVCover_iff_exists_isPrime_le_of_valuationRing [IsDomain A] [ValuationR
 
 end RingHom
 
-/-- Joint surjectivity on spectra detects the unit ideal, even for infinite families. -/
-theorem Ideal.eq_top_of_forall_map_eq_top_of_jointly_surjective {κ : Type*} {A : Type*}
-    [CommRing A] {B : κ → Type*} [∀ i, CommRing (B i)] {f : ∀ i, A →+* B i}
-    (h : ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), PrimeSpectrum.comap (f i) q = p)
-    {I : Ideal A} (hI : ∀ i, I.map (f i) = ⊤) : I = ⊤ := by
-  by_contra hn
-  obtain ⟨m, hm, hIm⟩ := I.exists_le_maximal hn
-  obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
-  have hi : I ≤ q.asIdeal.comap (f i) :=
-    hIm.trans (congrArg PrimeSpectrum.asIdeal hq).ge
-  exact q.isPrime.ne_top (top_unique ((hI i).ge.trans (Ideal.map_le_iff_le_comap.mpr hi)))
-
 /-- Let `f k : A → B k` be a finite family of ring homomorphisms such that `A → ∏ B k` is a v-cover.
 An ideal of `A` which generates the unit ideal of every `B k` is the unit ideal. -/
-theorem RingHom.IsVCover.eq_top_of_forall_map_eq_top {κ : Type} [_root_.Finite κ] {A : Type u}
-    [CommRing A] {B : κ → Type u} [∀ k, CommRing (B k)] {f : ∀ k, A →+* B k}
+theorem RingHom.IsVCover.eq_top_of_forall_map_eq_top {κ : Type w} [_root_.Finite κ]
+    {A : Type max u w}
+    [CommRing A] {B : κ → Type max u w} [∀ k, CommRing (B k)] {f : ∀ k, A →+* B k}
     (hf : (RingHom.pi f).IsVCover) {I : Ideal A} (hI : ∀ k, I.map (f k) = ⊤) : I = ⊤ := by
-  refine Ideal.eq_top_of_forall_map_eq_top_of_jointly_surjective ?_ hI
+  refine Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top ?_ hI
   intro p
   obtain ⟨q, hq⟩ := hf.comap_surjective p
   obtain ⟨i, r, rfl⟩ := PrimeSpectrum.exists_comap_evalRingHom_eq q

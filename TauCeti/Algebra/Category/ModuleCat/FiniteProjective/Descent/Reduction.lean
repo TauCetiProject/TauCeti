@@ -41,6 +41,8 @@ of elements over different members of the family can be compared in the one modu
 
 public section
 
+open CategoryTheory.Functor (finiteProjectiveOver)
+
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor (mapCompIso)
 open CategoryTheory.Pseudofunctor.DescentData (mapObjHom mapObjHom_comm)

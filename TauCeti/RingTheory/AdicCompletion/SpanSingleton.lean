@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Jacobson.Radical
-import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
 # Successive approximation modulo the powers of an element
@@ -33,18 +28,6 @@ quotients:
 -/
 
 public section
-
-namespace TauCeti
-
-/-- Membership in the `k`-th power of a principal ideal times a module is divisibility by the
-`k`-th power of the generator. -/
-theorem mem_span_singleton_pow_smul_top_iff_exists {A M : Type*} [CommSemiring A]
-    [AddCommMonoid M] [Module A M] {r : A} {k : ℕ} {x : M} :
-    x ∈ (Ideal.span {r} ^ k • ⊤ : Submodule A M) ↔ ∃ z, x = r ^ k • z := by
-  rw [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff]
-  exact exists_congr fun _ ↦ eq_comm
-
-end TauCeti
 
 open TauCeti
 
@@ -75,14 +58,12 @@ section Adic
 
 variable (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M] [Module A M] {p : ℕ}
 
-/-- Successive differences divisible by `p^(k+1)` give a limit modulo every `p^k`. -/
+/-- Successive differences divisible by `p^k` give a limit modulo every `p^k`. -/
 theorem exists_forall_eq_add_pow_nsmul [IsPrecomplete (Ideal.span {(p : A)}) M]
-    {x : ℕ → M} (h : ∀ k, ∃ z, x (k + 1) = x k + p ^ (k + 1) • z) :
+    {x : ℕ → M} (h : ∀ k, ∃ z, x (k + 1) = x k + p ^ k • z) :
     ∃ L, ∀ k, ∃ z, L = x k + p ^ k • z := by
   simp only [← Nat.cast_smul_eq_nsmul A, Nat.cast_pow] at h ⊢
-  refine IsPrecomplete.exists_forall_eq_add_pow_smul fun k ↦ ?_
-  obtain ⟨z, hz⟩ := h k
-  exact ⟨(p : A) • z, by rw [hz, pow_succ, mul_smul]⟩
+  exact IsPrecomplete.exists_forall_eq_add_pow_smul h
 
 /-- An element divisible by every power of `p` in a separated module vanishes. -/
 theorem eq_zero_of_forall_exists_eq_pow_nsmul [IsHausdorff (Ideal.span {(p : A)}) M]

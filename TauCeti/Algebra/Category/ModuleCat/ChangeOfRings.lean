@@ -650,6 +650,14 @@ theorem ExtendScalars.oneTmul_apply (M : ModuleCat.{w} R) (m : M) :
     ExtendScalars.oneTmul f M m = (1 : S) ⊗ₜ[R,f] m := by
   rfl
 
+/-- Every element after base change along a surjection is a pure tensor with first factor one. -/
+theorem ExtendScalars.oneTmul_surjective (hf : Function.Surjective f) (M : ModuleCat.{w} R) :
+    Function.Surjective (ExtendScalars.oneTmul f M) := by
+  let := f.toAlgebra
+  intro y
+  obtain ⟨x, hx⟩ := TensorProduct.mk_surjective R M S hf y
+  exact ⟨x, (ExtendScalars.oneTmul_apply f M x).trans hx⟩
+
 /-- Extension of scalars of a morphism `g` sends `1 ⊗ m` to `1 ⊗ g m`. -/
 @[simp]
 theorem ExtendScalars.map_oneTmul {M M' : ModuleCat.{w} R} (g : M ⟶ M') (m : M) :

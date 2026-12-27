@@ -9,8 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.LinearAlgebra.Matrix.PseudoDet
 public import TauCeti.Probability.MarkovRandomField.FullConditional
-import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.QuadraticForm
+import TauCeti.Probability.GaussianMarkov.FullConditional
 
 /-!
 # Improper Gaussian densities
@@ -88,55 +87,16 @@ theorem fullConditional_improperDensity (μ : ι → ℝ) {Q : Matrix ι ι ℝ}
     fullConditional (E := fun _ ↦ ℝ) (fun _ ↦ volume) (improperDensity μ Q) i x =
       gaussianPDF (μ i - (Q i i)⁻¹ * ∑ j ∈ univ.erase i, Q i j * (x j - μ j))
         (Q i i)⁻¹.toNNReal := by
-  rcases (hQ.diag_nonneg (i := i)).eq_or_lt with hi | hi
-  · -- `Q_{ii} = 0`: column `i` vanishes, so the density is constant along the fibre.
-    have hcol (j : ι) : Q j i = 0 := by
-      simpa using congrFun ((hQ.dotProduct_mulVec_zero_iff (x := Pi.single i 1)).1
-        (by simp [← hi])) j
-    have hc (y : ℝ) : improperDensity μ Q (Function.update x i y) = improperDensity μ Q x := by
-      rw [← improperDensity_add_of_mulVec_eq_zero μ hQ.isHermitian (v := Pi.single i (y - x i))
-        (by ext j; simp [mulVec_single, hcol]) x]
-      congr 1
-      ext j
-      by_cases hj : j = i <;> simp [hj]
-    funext y
-    simp_rw [fullConditional_def, siteNormalizer_def, ← hi, hc]
-    rcases eq_or_ne (improperDensity μ Q x : ℝ≥0∞) 0 with h | h
-    · simp [h]
-    · simp [lintegral_const, ENNReal.mul_top h]
-  set s := ∑ j ∈ univ.erase i, Q i j * (x j - μ j)
-  set m := μ i - (Q i i)⁻¹ * s
-  set v : ℝ≥0 := (Q i i)⁻¹.toNNReal
-  have hv : (v : ℝ) = (Q i i)⁻¹ := Real.coe_toNNReal _ (inv_nonneg.2 hi.le)
-  have hv0 : v ≠ 0 := by
-    simpa [← NNReal.coe_ne_zero, hv] using (inv_pos.2 hi).ne'
-  set A := Function.update (x - μ) i 0 ⬝ᵥ Q *ᵥ Function.update (x - μ) i 0
-  -- Completing the square in `x i`, the density along the fibre is `K` times the Gaussian.
-  set K : ℝ := (2 * π) ^ (-(Q.rank : ℝ) / 2) * √(pseudoDet Q) * exp (-(A - s ^ 2 / Q i i) / 2) *
-    √(2 * π * v) with hKdef
-  have hK : 0 < K := by
-    have h2 : 0 < 2 * π * v := by rw [hv]; positivity
-    exact mul_pos (mul_pos (mul_pos (by positivity) (Real.sqrt_pos.2 hQ.pseudoDet_pos))
-      (exp_pos _)) (Real.sqrt_pos.2 h2)
-  have hfib (y : ℝ) :
-      (improperDensity μ Q (Function.update x i y) : ℝ≥0∞) =
-        ENNReal.ofReal K * gaussianPDF m v y := by
-    rw [gaussianPDF_def, ← ENNReal.ofReal_mul hK.le, improperDensity_def, ENNReal.ofNNReal_toNNReal,
-      hQ.isHermitian.isSymm.update_sub_dotProduct_mulVec, gaussianPDFReal_def]
-    congr 1
-    have h2 : √(2 * π * v) ≠ 0 := (Real.sqrt_pos.2 (by rw [hv]; positivity)).ne'
-    have hsq : -(A + 2 * (y - μ i) * s + Q i i * (y - μ i) ^ 2) / 2 =
-        -(A - s ^ 2 / Q i i) / 2 + -(y - m) ^ 2 / (2 * v) := by
-      simp only [hv, m]
-      field_simp
-      ring
-    rw [hsq, exp_add, hKdef]
-    field_simp
-  funext y
-  rw [fullConditional_def, siteNormalizer_def, hfib]
-  simp_rw [hfib]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_gaussianPDF_eq_one m hv0,
-    mul_one, mul_comm, ENNReal.mul_div_cancel_right (ENNReal.ofReal_pos.2 hK).ne'
-      ENNReal.ofReal_ne_top]
+  set c : ℝ≥0 := ((2 * π) ^ (-(Q.rank : ℝ) / 2) * √(pseudoDet Q)).toNNReal
+  have hc_pos : 0 < (2 * π) ^ (-(Q.rank : ℝ) / 2) * √(pseudoDet Q) :=
+    mul_pos (by positivity) (Real.sqrt_pos.2 hQ.pseudoDet_pos)
+  have hc : c ≠ 0 := (Real.toNNReal_pos.2 hc_pos).ne'
+  have himp : improperDensity μ Q =
+      c • fun z ↦ (exp (-((z - μ) ⬝ᵥ Q *ᵥ (z - μ)) / 2)).toNNReal := by
+    funext z
+    simp only [improperDensity_def, Pi.smul_apply, smul_eq_mul, c,
+      ← Real.toNNReal_mul hc_pos.le]
+  rw [himp, fullConditional_smul hc]
+  exact fullConditional_exp_neg_dotProduct_mulVec_div_two μ hQ.isHermitian.isSymm i x
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Ring.Presheaf.Apply
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Sites.Descent.MapCompIso
@@ -29,7 +30,7 @@ the semilinear maps `x ↦ 1 ⊗ x` (`reduce`) and their restrictions (`reduceMa
 
 ## Main definitions
 
-* `TauCeti.finiteProjectiveOver`: the pseudofunctor `X ↦ {finite projective R(X)-modules}`.
+* `CategoryTheory.Functor.finiteProjectiveOver`: `X ↦ {finite projective R(X)-modules}`.
 * `TauCeti.finiteProjectiveOver.Fiber`, `TauCeti.finiteProjectiveOver.pullbackObj`,
   `TauCeti.finiteProjectiveOver.pullbackMap`: abbreviations for its values.
 * `TauCeti.finiteProjectiveOver.oneTmul`: the semilinear map `M → u^* M`, `x ↦ 1 ⊗ x`.
@@ -74,6 +75,7 @@ which is slow, does not occur.
 
 public section
 
+
 open CategoryTheory ModuleCat Bicategory Opposite
 open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat (pullHom)
 open CategoryTheory.Pseudofunctor (mapCompIso mapCompIso_hom mapPullHom_eq_naturalityObjIso
@@ -88,9 +90,12 @@ variable {C : Type w} [Category.{v} C]
 
 /-- For a presheaf of commutative rings `R` on `C`, the pseudofunctor which sends `X` to the
 category of finite projective `R(X)`-modules, and a morphism to extension of scalars. -/
-noncomputable abbrev finiteProjectiveOver (R : Cᵒᵖ ⥤ CommRingCat.{u}) :
+noncomputable abbrev _root_.CategoryTheory.Functor.finiteProjectiveOver
+    (R : Cᵒᵖ ⥤ CommRingCat.{u}) :
     LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{u, u + 1} :=
   R.toPseudofunctor.comp finiteProjectivePseudofunctor.{u}
+
+open CategoryTheory.Functor (finiteProjectiveOver)
 
 namespace finiteProjectiveOver
 
@@ -122,6 +127,16 @@ abbrev ringMap (R : Cᵒᵖ ⥤ CommRingCat.{u}) (u : Y ⟶ X) :
 /-- The underlying linear map of a morphism over `X`. -/
 def linearMap {M N : Fiber R X} (φ : M ⟶ N) : carrier M →ₗ[R.obj (op X)] carrier N :=
   finiteProjectivePseudofunctor.linearMap (R := R.toPseudofunctor.obj (.mk (op X))) φ
+
+/-- Identify the module over a section with the module underlying the full subcategory. -/
+noncomputable def carrierEquiv (M : Fiber R X) :
+    carrier M ≃ₗ[R.obj (op X)] (ObjectProperty.FullSubcategory.obj M : ModuleCat (R.obj (op X))) :=
+  LinearEquiv.refl _ _
+
+@[simp]
+theorem carrierEquiv_linearMap {M N : Fiber R X} (φ : M ⟶ N) (x : carrier M) :
+    carrierEquiv N (linearMap φ x) = (InducedCategory.Hom.hom φ).hom (carrierEquiv M x) :=
+  (rfl)
 
 @[simp]
 theorem linearMap_comp_apply {M N P : Fiber R X} (φ : M ⟶ N) (ψ : N ⟶ P) (x : carrier M) :
@@ -345,12 +360,6 @@ theorem hom_ext_pullbackObj {u : Y ⟶ X} {g : Z ⟶ Y} {M : Fiber R X} {N : Fib
       linearMap ψ (oneTmul g _ (oneTmul u M x))) : φ = ψ :=
   hom_ext fun y ↦ comp_ext (oneTmul g _) (linearMap φ) (oneTmul g _) (linearMap ψ) rfl h y
 
-theorem _root_.CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u})
-    {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
-    (h : g ≫ u = gu) (a : R.obj (op X)) :
-    (R.map g.op).hom ((R.map u.op).hom a) = (R.map gu.op).hom a := by
-  rw [← h, op_comp, R.map_comp, CommRingCat.hom_comp, RingHom.comp_apply]
-
 /-- The transition isomorphism `u^* f^* M ≅ v^* f'^* M` of the descent datum of `M` sends
 `1 ⊗ (1 ⊗ x)` to `1 ⊗ (1 ⊗ x)`. -/
 theorem linearMap_mapCompIso_inv_hom_oneTmul {S X' : C} {f : X ⟶ S} {f' : X' ⟶ S}
@@ -366,10 +375,6 @@ theorem linearMap_mapCompIso_inv_hom_oneTmul {S X' : C} {f : X ⟶ S} {f' : X' �
 section MapRing
 
 variable {R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R')
-
-theorem _root_.CategoryTheory.NatTrans.naturality_hom_apply_op (u : Y ⟶ X) (a : R.obj (op X)) :
-    (ρ.app (op Y)).hom ((R.map u.op).hom a) = (R'.map u.op).hom ((ρ.app (op X)).hom a) :=
-  RingHom.congr_fun (congrArg CommRingCat.Hom.hom (ρ.naturality u.op)) a
 
 /-- Extension of scalars along a morphism `ρ : R ⟶ R'` of presheaves of rings, as a strong
 transformation. -/
@@ -484,6 +489,8 @@ theorem reduceMap_surjective (hρ : Function.Surjective (ρ.app (op Y)).hom) (u 
   refine ⟨x, ?_⟩
   rw [reduceMap_apply, hx, ← linearMap_comp_apply, Iso.inv_hom_id, linearMap_id_apply]
 
+/-- Divisibility by `r` in the coefficient kernel gives divisibility by `r` for elements
+that vanish after reduction. -/
 theorem exists_eq_smul_of_reduceMap_eq_zero {r : R.obj (op Y)}
     (hr : ∀ a, (ρ.app (op Y)).hom a = 0 → r ∣ a) (u : Y ⟶ X) {M : Fiber R X} {x}
     (hx : reduceMap ρ u M x = 0) : ∃ y, x = r • y := by

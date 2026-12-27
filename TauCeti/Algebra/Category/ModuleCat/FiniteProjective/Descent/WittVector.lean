@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Truncated.Truncation
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Truncated.Basic
 
@@ -42,30 +43,12 @@ to the zeroth Witt coordinate. At length zero all modules are trivial.
 
 public section
 
+open CategoryTheory.Functor (finiteProjectiveOver)
+
 open CategoryTheory Opposite
 open TauCeti.finiteProjectiveOver
 
 universe u
-
-/-- Below the truncation length, every element killed by `p^k` is divisible by `p`. -/
-theorem TruncatedWittVector.natCast_dvd_of_pow_mul_eq_zero {p m k : ℕ} [Fact p.Prime]
-    {A : Type*} [CommRing A] [PerfectRing A p] (hA : (p : A) = 0) (hk : k < m)
-    {a : TruncatedWittVector p m A} (h : (p : TruncatedWittVector p m A) ^ k * a = 0) :
-    (p : TruncatedWittVector p m A) ∣ a := by
-  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  obtain ⟨a, rfl⟩ := WittVector.truncate_surjective p m A a
-  have h1 : (p : WittVector p A) ^ k * a ∈
-      RingHom.ker (WittVector.truncate (p := p) (R := A) m) := by
-    rw [RingHom.mem_ker, map_mul, map_pow, map_natCast, h]
-  rw [WittVector.ker_truncate, Ideal.mem_span_singleton] at h1
-  obtain ⟨c, hc⟩ := h1
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hk
-  have h2 : a = p * (p ^ n * c) :=
-    (WittVector.isRegular_natCast (p := p) (R := A)).left.pow k
-      (by linear_combination hc)
-  exact ⟨WittVector.truncate _ ((p : WittVector p A) ^ n * c),
-    by rw [h2, map_mul, map_natCast]⟩
 
 namespace TauCeti
 

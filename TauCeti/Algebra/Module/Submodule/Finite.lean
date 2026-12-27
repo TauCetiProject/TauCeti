@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
@@ -36,6 +37,9 @@ the image of a finitely generated submodule, one inside `B ⊔ C` lies in `B ⊔
 generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely generated `W ≤ N`.
 One below the supremum of a directed family of submodules lies below a single member.
 
+If `M ⧸ K` is noetherian, for instance finite, then `I • N` agrees with `J • N` modulo `K` for some
+finitely generated ideal `J ≤ I`, even if `I` is not finitely generated.
+
 ## Main declarations
 
 * `Submodule.finite_iff_fg_restrictScalars`: an `R`-submodule is finite over a compatible scalar
@@ -52,6 +56,8 @@ One below the supremum of a directed family of submodules lies below a single me
 * `Submodule.FG.exists_fg_map_eq_of_le_range`, `Submodule.FG.exists_fg_le_sup`,
   `Submodule.FG.exists_fg_le_smul`: a finitely generated submodule of a range, a supremum or an
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
+* `Ideal.exists_fg_smul_le_smul_sup`: modulo a submodule with noetherian quotient, the multiple of a
+  submodule by an ideal is its multiple by a finitely generated ideal contained in that ideal.
 * `Submodule.FG.exists_le_of_le_iSup`: a finitely generated submodule below a directed supremum
   lies below one member.
 * `Submodule.fg_comap_subtype_iff`: the pullback of `N` into a submodule `P` is finitely
@@ -187,6 +193,21 @@ theorem FG.exists_fg_le_smul {I : Ideal R} {N C : Submodule R M} (hC : C.FG) (h 
       (hC₁.trans (smul_mono_right _ le_sup_left)) (hC₂.trans (smul_mono_right _ le_sup_right))⟩
 
 end Submodule
+
+/-- If `M ⧸ K` is noetherian, then modulo `K` the multiple `I • N` of a submodule `N` of `M` is the
+multiple of `N` by a finitely generated ideal contained in `I`. -/
+theorem Ideal.exists_fg_smul_le_smul_sup {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (I : Ideal R) (N K : Submodule R M) [IsNoetherian R (M ⧸ K)] :
+    ∃ J : Ideal R, J.FG ∧ J ≤ I ∧ I • N ≤ J • N ⊔ K := by
+  -- Take `J` such that the image of `J • N` in `M ⧸ K` is maximal.
+  obtain ⟨J, ⟨hJ, hJI⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
+    (fun J : Ideal R ↦ J.FG ∧ J ≤ I) (fun J ↦ (J • N).map K.mkQ) ⟨⊥, Submodule.fg_bot, bot_le⟩
+  refine ⟨J, hJ, hJI, Submodule.smul_le.2 fun r hr n hn ↦ ?_⟩
+  have h := hmax ⟨Submodule.FG.sup hJ (Submodule.fg_span_singleton r),
+    sup_le hJI ((span_singleton_le_iff_mem _).2 hr)⟩
+    (Submodule.map_mono (Submodule.smul_mono_left le_sup_left))
+  rw [Submodule.map_le_iff_le_comap, Submodule.comap_map_mkQ, sup_comm K] at h
+  exact h (Submodule.smul_mem_smul (mem_sup_right (mem_span_singleton_self r)) hn)
 
 /-- **Finiteness from the image and kernel over a semiring.** If the image and kernel of a
 linear map are finitely generated, then so is its source. Only the source needs additive

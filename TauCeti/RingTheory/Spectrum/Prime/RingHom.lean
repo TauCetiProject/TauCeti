@@ -64,3 +64,15 @@ theorem Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus {A B : Type*} [CommRi
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, Ideal.map, PrimeSpectrum.zeroLocus_span,
     ← PrimeSpectrum.preimage_comap_zeroLocus, Set.eq_empty_iff_forall_notMem]
   rfl
+
+/-- Joint surjectivity on spectra detects the unit ideal, even for infinite families. -/
+theorem Ideal.eq_top_of_comap_jointly_surjective_of_forall_map_eq_top {κ : Type*} {A : Type*}
+    [CommSemiring A] {B : κ → Type*} [∀ i, CommSemiring (B i)] {f : ∀ i, A →+* B i}
+    (h : ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), PrimeSpectrum.comap (f i) q = p)
+    {I : Ideal A} (hI : ∀ i, I.map (f i) = ⊤) : I = ⊤ := by
+  by_contra hn
+  obtain ⟨m, hm, hIm⟩ := I.exists_le_maximal hn
+  obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
+  have hi : I ≤ q.asIdeal.comap (f i) :=
+    hIm.trans (congrArg PrimeSpectrum.asIdeal hq).ge
+  exact q.isPrime.ne_top (top_unique ((hI i).ge.trans (Ideal.map_le_iff_le_comap.mpr hi)))

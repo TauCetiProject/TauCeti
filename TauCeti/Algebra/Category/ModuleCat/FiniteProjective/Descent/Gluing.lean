@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Presheaf
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Basic
@@ -13,7 +14,8 @@ import Mathlib.RingTheory.Finiteness.Basic
 # Gluing of elements and morphisms of finite projective modules
 
 Let `R` be a presheaf of commutative rings on a category `C` and `f i : X i ⟶ S` a family of
-morphisms. Suppose that `R` satisfies the sheaf condition for `f` (`IsSheafFor R f`). Then the same
+morphisms. Suppose that `R` satisfies the sheaf condition for `f` (`Presieve.IsSheafFor`). Then
+the same
 is
 true for every finite projective module over `R(S)`, by the coordinates of a dual basis, and the
 functor from finite projective modules over `R(S)` to descent data along `f` is fully faithful.
@@ -27,11 +29,11 @@ fibre products, so `C` need not have fibre products.
 
 ## Main statements
 
-* `TauCeti.finiteProjectiveOver.IsSheafFor.exists_oneTmul_eq`,
-  `TauCeti.finiteProjectiveOver.IsSheafFor.eq_of_forall`: gluing of elements of a finite projective
+* `TauCeti.finiteProjectiveOver.HasScalarGluing.exists_oneTmul_eq`,
+  `TauCeti.finiteProjectiveOver.eq_of_forall_of_injective`: gluing elements of a finite projective
   module.
-* `TauCeti.finiteProjectiveOver.IsSheafFor.full`,
-  `TauCeti.finiteProjectiveOver.IsSheafFor.faithful`:
+* `TauCeti.finiteProjectiveOver.full_of_isSheafFor`,
+  `TauCeti.finiteProjectiveOver.faithful_of_injective`:
   descent
   of morphisms.
 * `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero
@@ -48,6 +50,8 @@ fibre products, so `C` need not have fibre products.
 
 public section
 
+open CategoryTheory.Functor (finiteProjectiveOver)
+
 open CategoryTheory Bicategory Opposite
 open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm objIsoMk toDescentData_map_eq_iff)
 
@@ -58,47 +62,81 @@ namespace TauCeti.finiteProjectiveOver
 variable {C : Type w} [Category.{v} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : Type t} {S : C}
   {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- The sheaf condition of the presheaf of rings `R` for a family `f i : X i ⟶ S`: compatible
-elements of the rings `R(X i)` come from a unique element of `R(S)`. -/
--- Expose the condition so other modules can introduce and apply it to compatible families.
-@[expose]
-def IsSheafFor (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
+/-- The presieve sheaf condition in terms of compatible sections of a ring presheaf. -/
+theorem isSheafFor_iff :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) ↔
+      ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
+        u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
+          ∃! a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := by
+  rw [Presieve.isSheafFor_arrows_iff]
+  exact ⟨fun h c hc ↦ h c fun i j Y u v ↦ hc u v,
+    fun h c hc ↦ h c fun Y i j u v ↦ hc i j Y u v⟩
+
+/-- Scalar existence suffices for gluing, independently of uniqueness. -/
+def HasScalarGluing (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
   ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
     u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-      ∃! a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
+      ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
+
+theorem hasScalarGluing_of_isSheafFor
+    (h :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    HasScalarGluing R f := fun c hc ↦ (isSheafFor_iff.mp h c hc).exists
+
+theorem HasScalarGluing.exists_lift (h : HasScalarGluing R f) {c : ∀ i, R.obj (op (X i))}
+    (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
+      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) :
+    ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := h c hc
+
+/-- A sheaf has jointly injective scalar restriction maps. -/
+theorem injective_of_isSheafFor
+    (h :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a) := by
+  intro a b hab
+  refine (isSheafFor_iff.mp h (fun i ↦ (R.map (f i).op).hom a) ?_).unique
+    (fun _ ↦ rfl) (fun i ↦ congrFun hab.symm i)
+  intro Y i j u v huv
+  rw [Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]
 
 /-- An element of a finite projective module `M` over `S` is determined by its restrictions to the
 `X i`. -/
-theorem IsSheafFor.eq_of_forall (h : IsSheafFor R f) (M : Fiber R S) {m m' : carrier M}
+theorem eq_of_forall_of_injective
+    (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a))
+    (M : Fiber R S) {m m' : carrier M}
     (hm : ∀ i, oneTmul (f i) M m = oneTmul (f i) M m') : m = m' := by
   obtain ⟨n, e, l, hl, -⟩ := exists_dualBasis M
   rw [← hl m, ← hl m']
   refine Finset.sum_congr rfl fun a _ ↦ congrArg (· • e a) ?_
-  refine (h (fun i ↦ (R.map (f i).op).hom (l a m)) fun Y i j u v huv ↦ ?_).unique (fun _ ↦ rfl)
-    fun i ↦ ?_
-  · rw [Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]
-  · rw [← functional_oneTmul, ← functional_oneTmul, hm]
+  apply h
+  funext i
+  exact (functional_oneTmul _ _ _).symm.trans
+    ((congrArg (functional (f i) (l a)) (hm i)).trans (functional_oneTmul _ _ _))
 
 /-- Compatible elements of the restrictions of a finite projective module `M` to the `X i` come from
 an element of `M`. -/
-theorem IsSheafFor.exists_oneTmul_eq (h : IsSheafFor R f) (M : Fiber R S)
+theorem HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R f) (M : Fiber R S)
     {t : ∀ i, carrier (pullbackObj (f i) M)}
     (ht : ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
       (hv : v ≫ f j = q), restrict (f i) u q hu M (t i) = restrict (f j) v q hv M (t j)) :
     ∃ m, ∀ i, oneTmul (f i) M m = t i := by
   obtain ⟨n, e, l, -, hl⟩ := exists_dualBasis M
-  choose a ha _ using fun b ↦ h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
+  choose a ha using fun b ↦ h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
     rw [← functional_restrict (f i) u _ rfl, ← functional_restrict (f j) v _ huv.symm,
       ht _ u v rfl huv.symm]
   refine ⟨∑ b, a b • e b, fun i ↦ ?_⟩
   rw [map_sum, ← hl (f i) (t i)]
   exact Finset.sum_congr rfl fun b _ ↦ by rw [LinearMap.map_smulₛₗ, ha]
 
-private theorem IsSheafFor.exists_map_eq (h : IsSheafFor R f) {M M' : Fiber R S}
+private theorem exists_map_eq_of_isSheafFor
+    (h :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) {M M' : Fiber R S}
     (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
       ((finiteProjectiveOver R).toDescentData f).obj M') :
     ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
-  choose φ hφ using fun m ↦ h.exists_oneTmul_eq M'
+  have hg := hasScalarGluing_of_isSheafFor h
+  have hi := injective_of_isSheafFor h
+  choose φ hφ using fun m ↦ hg.exists_oneTmul_eq M'
     (t := fun i ↦ linearMap (homApp ψ i) (oneTmul (f i) M m)) fun Y q i j u v hu hv ↦ by
       have h1 := congrArg (fun k ↦ linearMap k (oneTmul u _ (oneTmul (f i) M m)))
         (homApp_comm ψ q u v hu hv)
@@ -109,8 +147,8 @@ private theorem IsSheafFor.exists_map_eq (h : IsSheafFor R f) {M M' : Fiber R S}
       exact linearMap_injective_of_isIso _ h1
   let φ' : carrier M →ₗ[R.obj (op S)] carrier M' :=
     { toFun := φ
-      map_add' m m' := h.eq_of_forall M' fun i ↦ by simp only [map_add, hφ]
-      map_smul' a m := h.eq_of_forall M' fun i ↦ by
+      map_add' m m' := eq_of_forall_of_injective hi M' fun i ↦ by simp only [map_add, hφ]
+      map_smul' a m := eq_of_forall_of_injective hi M' fun i ↦ by
         simp only [LinearMap.map_smulₛₗ, hφ, map_smul, RingHom.id_apply] }
   refine ⟨homOfLinearMap φ', (toDescentData_map_eq_iff _ _).mpr fun i ↦ hom_ext fun m ↦ ?_⟩
   rw [linearMap_map_oneTmul, linearMap_homOfLinearMap]
@@ -119,15 +157,19 @@ private theorem IsSheafFor.exists_map_eq (h : IsSheafFor R f) {M M' : Fiber R S}
 /-- If `R` satisfies the sheaf condition for `f`, then morphisms between finite projective modules
 satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism
 over `S`. -/
-theorem IsSheafFor.full (h : IsSheafFor R f) : ((finiteProjectiveOver R).toDescentData f).Full :=
-  ⟨fun ψ ↦ h.exists_map_eq ψ⟩
+theorem full_of_isSheafFor
+    (h :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
+    ((finiteProjectiveOver R).toDescentData f).Full :=
+  ⟨fun ψ ↦ exists_map_eq_of_isSheafFor h ψ⟩
 
-/-- If `R` satisfies the sheaf condition for `f`, then a morphism between finite projective modules
+/-- If scalar restrictions are jointly injective, then a morphism between finite projective modules
 over `S` is determined by its restrictions to the `X i`. -/
-theorem IsSheafFor.faithful (h : IsSheafFor R f) :
-    ((finiteProjectiveOver R).toDescentData f).Faithful where
+theorem faithful_of_injective
+    (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a))
+    : ((finiteProjectiveOver R).toDescentData f).Faithful where
   map_injective {M M' φ φ'} hφ := by
-    refine linearMap_injective (LinearMap.ext fun m ↦ h.eq_of_forall M' fun i ↦ ?_)
+    refine linearMap_injective (LinearMap.ext fun m ↦ eq_of_forall_of_injective h M' fun i ↦ ?_)
     rw [← linearMap_map_oneTmul, ← linearMap_map_oneTmul]
     exact congrArg (fun k ↦ linearMap k (oneTmul (f i) M m))
       (((toDescentData_map_eq_iff φ _).mp hφ i).trans
@@ -161,7 +203,9 @@ private noncomputable def scalarOfCompatible (D : (finiteProjectiveOver R).Desce
 
 /-- Descent of morphisms of finite projective modules implies the sheaf condition for the ring. -/
 theorem isSheafFor_of_full_of_faithful [((finiteProjectiveOver R).toDescentData f).Full]
-    [((finiteProjectiveOver R).toDescentData f).Faithful] : IsSheafFor R f := by
+    [((finiteProjectiveOver R).toDescentData f).Faithful] :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) := by
+  rw [isSheafFor_iff]
   intro c hc
   let M := ofModule S R (R.obj (op S))
   let e := ofModuleEquiv S R (R.obj (op S))
