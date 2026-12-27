@@ -10,7 +10,6 @@ public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
-public import TauCeti.Algebra.Homology.HomologicalComplex.QuotSMulTop
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
@@ -35,9 +34,6 @@ preserve its colimit, then the leg at `i₀` of a colimit cocone is a quasi-isom
 transition maps from `i₀` on are quasi-isomorphisms
 (`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`).
 
-Reduction modulo a natural number commutes with colimits of complexes of abelian groups
-(`HomologicalComplex.isColimitMapCoconeQuotSMulTopFunctor`).
-
 For complexes in a concrete category whose forgetful functor preserves filtered colimits, the
 elements of a filtered colimit are described as usual: each comes from some term of the diagram
 (`HomologicalComplex.isColimit_exists_rep`), and two elements of a term agree in the colimit iff
@@ -52,7 +48,7 @@ open CategoryTheory Limits
 
 namespace HomologicalComplex
 
-universe w w' w'' v u
+universe w w' v u
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*} (c : ComplexShape ι)
 
@@ -105,56 +101,6 @@ lemma quasiIso_ι_of_isColimit_of_quasiIso_map_succ {G : ℕ ⥤ HomologicalComp
     (fun k hk ↦ (quasiIsoAt_iff_isIso_homologyMap _ i).1 ((quasiIso_iff _).1 (hG k hk) i)) f
 
 end QuasiIso
-
-section QuotSMulTop
-
-variable {c} {J : Type*} [Category* J] (a : ℕ)
-
-/-- Reduction modulo `a` commutes with colimits of complexes of abelian groups: it sends a colimit
-cocone to a colimit cocone. -/
-noncomputable def isColimitMapCoconeQuotSMulTopFunctor
-    {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} {s : Cocone G} (hs : IsColimit s) :
-    IsColimit ((quotSMulTopFunctor c a).mapCocone s) :=
-  -- A cocone `t` on the reduced diagram gives, by precomposing with the projections, a cocone
-  -- `t' t` on the original diagram; the induced map out of the colimit kills `a`, so it factors
-  -- through the reduction of the colimit.
-  -- The legs of `t` have source `(G ⋙ quotSMulTopFunctor c a).obj j`, which is `(G.obj j) / a` only
-  -- by unfolding `quotSMulTopFunctor`; as this is not reducible, `rw` and `simp` cannot apply the
-  -- `quotSMulTop` lemmas to composites with these legs. The equations are therefore chained in
-  -- term mode, where `(G ⋙ quotSMulTopFunctor c a).map f` is `quotSMulTopMap a (G.map f)` and the
-  -- constant functor sends `f` to the identity by definition.
-  let t' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : Cocone G :=
-    { pt := t.pt
-      ι := { app j := (G.obj j).toQuotSMulTop a ≫ t.ι.app j
-             naturality j k f :=
-               (toQuotSMulTop_comp_quotSMulTopMap_assoc (G.map f) (t.ι.app k)).symm.trans
-                 (congr((G.obj j).toQuotSMulTop a ≫ $(t.w f)).trans (Category.comp_id _).symm) } }
-  have ht' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : a • hs.desc (t' t) = 0 :=
-    hs.hom_ext fun j ↦ by
-      have h : a • (G.obj j).toQuotSMulTop a = 0 := by
-        ext i x
-        simp
-      rw [Preadditive.comp_nsmul, hs.fac, comp_zero]
-      exact (Preadditive.nsmul_comp _ (t.ι.app j) a).symm.trans
-        (congr($h ≫ t.ι.app j).trans zero_comp)
-  { desc t := quotSMulTopDesc (hs.desc (t' t)) fun i x ↦ by
-      simpa using congr((($(ht' t)).f i).hom x)
-    fac t j := quotSMulTop_hom_ext <|
-      (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) _).trans <| by
-        rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
-    uniq t m hm := quotSMulTop_hom_ext <| hs.hom_ext fun j ↦ by
-      rw [toQuotSMulTop_comp_quotSMulTopDesc, hs.fac]
-      exact (toQuotSMulTop_comp_quotSMulTopMap_assoc (s.ι.app j) m).symm.trans
-        congr((G.obj j).toQuotSMulTop a ≫ $(hm j)) }
-
-/-- Reduction modulo `a` preserves colimits of complexes of abelian groups. -/
-instance preservesColimitsOfSize_quotSMulTopFunctor :
-    PreservesColimitsOfSize.{w', w''}
-      (quotSMulTopFunctor c a : HomologicalComplex AddCommGrpCat.{w} c ⥤ _) where
-  preservesColimitsOfShape :=
-    { preservesColimit := { preserves hs := ⟨isColimitMapCoconeQuotSMulTopFunctor a hs⟩ } }
-
-end QuotSMulTop
 
 section Elements
 
