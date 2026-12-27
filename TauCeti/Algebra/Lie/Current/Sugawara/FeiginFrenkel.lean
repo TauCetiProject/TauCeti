@@ -40,9 +40,10 @@ homomorphisms. For opers the Laurent series `q` is the potential of the projecti
 `K[q_j : j ≥ -2 N]`. So the image of the center in `U / I_N` is the polynomial ring on the modes
 `Sₙ` with `n ≤ 2 N - 2`.
 
-**Central characters.** For a discrete commutative `K`-algebra `R` the continuous characters
-`Z → R` are the evaluations at the Laurent series over `R`
-(`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`).
+**Central characters.** A Laurent series `q` over a commutative `K`-algebra `R` gives a character
+`χ_q : Z → R`, the isomorphism followed by evaluation at `q`
+(`TauCeti.CurrentAlgebra.slTwoCentralCharacter`). For discrete `R` these are all the continuous
+characters `Z → R` (`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`).
 
 **Method.** Injectivity and the statement on topologies hold for every nontrivial `L` with
 nondegenerate Killing form, and are proved in `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
@@ -60,6 +61,8 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
 * `TauCeti.CurrentAlgebra.slTwoSugawaraMode`: the modes `Sₙ` in the standard basis of `sl₂`.
 * `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv`: the Feigin--Frenkel isomorphism for `sl₂`,
   an isomorphism of topological algebras.
+* `TauCeti.CurrentAlgebra.slTwoCentralCharacter`: the central character `χ_q` of a Laurent series
+  `q`.
 * `TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`: the Laurent series over `R` are the
   continuous characters of the critical center with values in `R`.
 
@@ -73,8 +76,8 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
   topologically.
 * `TauCeti.CurrentAlgebra.eq_slTwoFeiginFrenkelEquiv`: uniqueness.
 * `TauCeti.CurrentAlgebra.proj_slTwoFeiginFrenkelEquiv_eq_zero_iff`: the stages of the center.
-* `TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv_slTwoSugawaraMode`: the central character of
-  `q` sends `Sₙ` to the coefficient of `q` in degree `-n - 2`.
+* `TauCeti.CurrentAlgebra.slTwoCentralCharacter_slTwoSugawaraMode`: the central character of `q`
+  sends `Sₙ` to the coefficient of `q` in degree `-n - 2`.
 
 ## References
 
@@ -323,40 +326,74 @@ theorem proj_slTwoFeiginFrenkelEquiv_eq_zero_iff {N : ℕ} {z : Z} :
 
 /-! ### Central characters -/
 
-variable (R : Type*) [CommRing R] [Algebra K R] [TopologicalSpace R] [DiscreteTopology R]
+section CentralCharacter
 
-/-- **The central characters of `sl₂` at the critical level.** For a commutative `K`-algebra `R`
-with the discrete topology, the continuous characters of the critical center with values in `R`
-correspond to the Laurent series `q` over `R`: the character attached to `q` is the Feigin--Frenkel
-isomorphism followed by evaluation at `q`, and sends `Sₙ` to the coefficient of `q` in degree
-`-n - 2`. -/
-def slTwoCentralCharacterEquiv : LaurentSeries R ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
-  ((Equiv.funUnique Unit _).symm.trans
-    (LaurentCoordinateAlgebra.continuousCharacterEquiv (k := K) R)).trans <|
-      ((slTwoFeiginFrenkelEquiv h).symm.toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
-        simpa [AlgEquiv.arrowCongr, Function.comp_def] using
-          (slTwoFeiginFrenkelEquiv h).comp_continuous_iff' (g := χ) |>.symm
+variable {R : Type*} [CommRing R] [Algebra K R]
 
-variable {R}
+/-- **The central character `χ_q` of a Laurent series `q`** over a commutative `K`-algebra `R`, at
+the critical level of `sl₂`: the Feigin--Frenkel isomorphism followed by evaluation at `q`. -/
+def slTwoCentralCharacter (q : LaurentSeries R) : Z →ₐ[K] R :=
+  (LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)).comp
+    (slTwoFeiginFrenkelEquiv h).toAlgEquiv.toAlgHom
 
-/-- The central character attached to `q` is the Feigin--Frenkel isomorphism followed by evaluation
-at `q`. -/
-theorem slTwoCentralCharacterEquiv_apply_apply (q : LaurentSeries R) (z : Z) :
-    (slTwoCentralCharacterEquiv h R q).val z =
+/-- The value of `χ_q` at a central element `z` is the value at `q` of the function on Laurent
+series corresponding to `z`. -/
+theorem slTwoCentralCharacter_apply (q : LaurentSeries R) (z : Z) :
+    slTwoCentralCharacter h q z =
       LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)
-        (slTwoFeiginFrenkelEquiv h z) := by
-  have hq : (uniqueElim q : Unit → LaurentSeries R) = fun _ ↦ q := funext (uniqueElim_const q)
-  simp [slTwoCentralCharacterEquiv, AlgEquiv.arrowCongr, hq]
+        (slTwoFeiginFrenkelEquiv h z) :=
+  (rfl)
 
-/-- The central character attached to `q` sends `Sₙ` to the coefficient of `q` in degree
+/-- The character `χ_q` sends the Segal--Sugawara mode `Sₙ` to the coefficient of `q` in degree
 `-n - 2`. -/
 @[simp]
-theorem slTwoCentralCharacterEquiv_slTwoSugawaraMode (q : LaurentSeries R) (n : ℤ) :
-    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h R q).val
+theorem slTwoCentralCharacter_slTwoSugawaraMode (q : LaurentSeries R) (n : ℤ) :
+    slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q
         ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
       q.coeff (-n - 2) := by
-  rw [slTwoCentralCharacterEquiv_apply_apply, slTwoFeiginFrenkelEquiv_slTwoSugawaraMode,
+  rw [slTwoCentralCharacter_apply, slTwoFeiginFrenkelEquiv_slTwoSugawaraMode,
     LaurentCoordinateAlgebra.eval_coord]
+
+/-- The character `χ_q` is continuous, for every topology on `R`. -/
+theorem continuous_slTwoCentralCharacter [TopologicalSpace R] (q : LaurentSeries R) :
+    Continuous (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q) :=
+  (LaurentCoordinateAlgebra.continuous_eval _).comp (slTwoFeiginFrenkelEquiv h).continuous
+
+/-- Different Laurent series have different central characters. -/
+theorem slTwoCentralCharacter_injective :
+    Function.Injective (slTwoCentralCharacter (R := R) (hΦ := hΦ) (hΦs := hΦs) h) :=
+  fun q q' hq ↦ by
+    ext j
+    simpa using DFunLike.congr_fun hq
+      ⟨slTwoSugawaraMode Φ hΦ hΦs a (-j - 2), slTwoSugawaraMode_mem_center h _⟩
+
+variable [TopologicalSpace R] [DiscreteTopology R]
+
+variable (R) in
+/-- **The central characters of `sl₂` at the critical level.** For a commutative `K`-algebra `R`
+with the discrete topology, the continuous characters of the critical center with values in `R`
+correspond to the Laurent series `q` over `R`, by `q ↦ χ_q`
+(`TauCeti.CurrentAlgebra.slTwoCentralCharacter`). -/
+def slTwoCentralCharacterEquiv : LaurentSeries R ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
+  Equiv.ofBijective
+    (fun q ↦ ⟨slTwoCentralCharacter h q, continuous_slTwoCentralCharacter h q⟩) <| by
+    refine ⟨fun q q' hq ↦ slTwoCentralCharacter_injective h (congrArg Subtype.val hq), fun χ ↦ ?_⟩
+    let e := slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h
+    obtain ⟨q, hq⟩ := (LaurentCoordinateAlgebra.continuousCharacterEquiv (ι := Unit) (k := K)
+      R).surjective ⟨χ.val.comp e.symm.toAlgEquiv.toAlgHom, χ.property.comp e.symm.continuous⟩
+    obtain ⟨q, rfl⟩ : ∃ p, q = fun _ ↦ p := ⟨q (), rfl⟩
+    refine ⟨q, Subtype.ext (AlgHom.ext fun z ↦ ?_)⟩
+    obtain ⟨x, rfl⟩ := e.symm.surjective z
+    rw [slTwoCentralCharacter_apply, ContinuousAlgEquiv.apply_symm_apply,
+      ← LaurentCoordinateAlgebra.continuousCharacterEquiv_apply_coe, hq]
+    exact AlgHom.comp_apply ..
+
+/-- The continuous character corresponding to `q` is `χ_q`. -/
+@[simp]
+theorem coe_slTwoCentralCharacterEquiv (q : LaurentSeries R) :
+    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h R q : Z →ₐ[K] R) =
+      slTwoCentralCharacter h q :=
+  (rfl)
 
 /-- The Laurent series attached to a central character `χ` has coefficients `χ(S_{-j-2})`. -/
 @[simp]
@@ -364,8 +401,10 @@ theorem coeff_slTwoCentralCharacterEquiv_symm (χ : {χ : Z →ₐ[K] R // Conti
     ((slTwoCentralCharacterEquiv h R).symm χ).coeff j =
       χ.val ⟨slTwoSugawaraMode Φ hΦ hΦs a (-j - 2), slTwoSugawaraMode_mem_center h _⟩ := by
   obtain ⟨q, rfl⟩ := (slTwoCentralCharacterEquiv h R).surjective χ
-  rw [Equiv.symm_apply_apply, slTwoCentralCharacterEquiv_slTwoSugawaraMode,
-    show -(-j - 2) - 2 = j by ring]
+  rw [Equiv.symm_apply_apply, coe_slTwoCentralCharacterEquiv,
+    slTwoCentralCharacter_slTwoSugawaraMode, show -(-j - 2) - 2 = j by ring]
+
+end CentralCharacter
 
 end SlTwo
 

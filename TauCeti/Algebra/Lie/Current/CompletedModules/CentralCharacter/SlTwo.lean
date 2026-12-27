@@ -70,52 +70,6 @@ variable {K : Type*} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K (sl (Fin
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "Z" => Subalgebra.center K Û
 
-/-! ### The central character of a Laurent series -/
-
-/-- **The central character `χ_q` of a Laurent series `q`** at the critical level of `sl₂`: the
-Feigin--Frenkel isomorphism followed by evaluation at `q`. -/
-def slTwoCentralCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
-  (LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)).comp
-    (slTwoFeiginFrenkelEquiv h).toAlgEquiv.toAlgHom
-
-/-- The value of `χ_q` at a central element `z` is the value at `q` of the function on Laurent
-series corresponding to `z`. -/
-theorem slTwoCentralCharacter_apply (q : K⸨X⸩) (z : Z) :
-    slTwoCentralCharacter h q z =
-      LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)
-        (slTwoFeiginFrenkelEquiv h z) :=
-  (rfl)
-
-/-- The character `χ_q` sends the Segal--Sugawara mode `Sₙ` to the coefficient of `q` in degree
-`-n - 2`. -/
-@[simp]
-theorem slTwoCentralCharacter_slTwoSugawaraMode (q : K⸨X⸩) (n : ℤ) :
-    slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q
-        ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
-      q.coeff (-n - 2) := by
-  rw [slTwoCentralCharacter_apply, slTwoFeiginFrenkelEquiv_slTwoSugawaraMode,
-    LaurentCoordinateAlgebra.eval_coord]
-
-/-- The character `χ_q` is continuous, for every topology on `K`. -/
-theorem continuous_slTwoCentralCharacter [TopologicalSpace K] (q : K⸨X⸩) :
-    Continuous (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h q) :=
-  (LaurentCoordinateAlgebra.continuous_eval _).comp (slTwoFeiginFrenkelEquiv h).continuous
-
-/-- For the discrete topology on `K`, the characters `χ_q` are the values of
-`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`. So every continuous character is some `χ_q`. -/
-@[simp]
-theorem coe_slTwoCentralCharacterEquiv [TopologicalSpace K] [DiscreteTopology K] (q : K⸨X⸩) :
-    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q : Z →ₐ[K] K) =
-      slTwoCentralCharacter h q :=
-  AlgHom.ext fun z ↦ slTwoCentralCharacterEquiv_apply_apply h q z
-
-/-- Different Laurent series have different central characters. -/
-theorem slTwoCentralCharacter_injective :
-    Function.Injective (slTwoCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h) := fun q q' hq ↦ by
-  ext j
-  simpa using DFunLike.congr_fun hq
-    ⟨slTwoSugawaraMode Φ hΦ hΦs a (-j - 2), slTwoSugawaraMode_mem_center h _⟩
-
 /-! ### The critical fibres -/
 
 /-- **The critical fibre of `sl₂` at a Laurent series `q`**: the discrete modules over the completed
