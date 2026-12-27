@@ -36,6 +36,10 @@ odd degree, and the binomial sum `∑_{j ≤ n} C(n, j) 2ʲ Bⱼ = 2ⁿ Bₙ(1/2
 identities and the shifted `1/2 + u` factorization feed the parity cancellations of single-valued
 polylogarithms.
 
+At an odd denominator `N`, von Staudt–Clausen makes the homogenized value `Nᵏ Bₖ(x / N)` integral
+at the primes dividing `N` and congruent to `xᵏ` modulo `N`; this is the input of the congruences
+for generalized Bernoulli numbers modulo an odd modulus.
+
 ## Main results
 
 * `TauCeti.mk_aeval_bernoulli_eq_bernoulliPowerSeries_mul_rescale_exp`:
@@ -63,6 +67,8 @@ polylogarithms.
   numerators and natural denominators (with `M ≠ 0` for the primorial result).
 * `TauCeti.factorial_mul_sum_range_add_mul_pow_eq_bernoulli_sub`: the factorial-scaled power sum
   along an arithmetic progression as a difference of homogenized Bernoulli values.
+* `TauCeti.exists_coprime_forall_exists_natCast_mul_pow_mul_bernoulli_eval_eq`:
+  `D Nᵏ Bₖ(x / N) ≡ D xᵏ (mod N)` for odd `N`, with `D` prime to `N`.
 
 ## References
 

@@ -31,12 +31,12 @@ residues, so
 
 `ℓ Bₙ,ω⁻ⁿ ≡ ℓ - 1 ≡ -1  (mod ker red)`.
 
-In particular `Bₙ,ω⁻ⁿ` is not integral at `ker red`: every `d ∈ A` with `d Bₙ,ω⁻ⁿ` in the image
-of `A` lies in `ker red`. When `ker red` is prime, with valuations normalized by `v(ℓ) = 1`, the
-congruence `ℓ Bₙ,ω⁻ⁿ ≡ -1` says that `Bₙ,ω⁻ⁿ` has valuation exactly `-1` there. This is the
-Kummer–von Staudt input of Ribet's construction of an Eisenstein series of character `ω⁻ⁿ`
-congruent to `1`, whose constant term `L(1 - n, ω⁻ⁿ) / 2 = -Bₙ,ω⁻ⁿ / (2n)` therefore has
-negative valuation.
+In particular `Bₙ,ω⁻ⁿ` is not integral at `ker red`: when `A → R` is injective, every `d ∈ A`
+with `d Bₙ,ω⁻ⁿ` in the image of `A` lies in `ker red`. When `ker red` is prime, with valuations
+normalized by `v(ℓ) = 1`, the congruence `ℓ Bₙ,ω⁻ⁿ ≡ -1` says that `Bₙ,ω⁻ⁿ` has valuation exactly
+`-1` there. This is the Kummer–von Staudt input of Ribet's construction of an Eisenstein series
+of character `ω⁻ⁿ` congruent to `1`, whose constant term `L(1 - n, ω⁻ⁿ) / 2 = -Bₙ,ω⁻ⁿ / (2n)`
+therefore has negative valuation.
 
 ## Main results
 
@@ -45,7 +45,7 @@ negative valuation.
 * `DirichletCharacter.exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one`:
   `ℓ Bₙ,ω⁻ⁿ ≡ -1 (mod ker red)` for `ω` lifting reduction modulo `ℓ`.
 * `DirichletCharacter.map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq`:
-  if `d Bₙ,ω⁻ⁿ` is the image of an element of `A`, then `red d = 0`.
+  for injective `A → R`, if `d Bₙ,ω⁻ⁿ` is the image of an element of `A`, then `red d = 0`.
 
 ## References
 
@@ -110,12 +110,13 @@ theorem exists_algebraMap_sum_add_mul_eq_natCast_mul_generalizedBernoulli (hN : 
   rw [mul_sum, ← sum_add_distrib, generalizedBernoulli_def, map_sum, mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun a _ ↦ ?_
   have hca : (c a : A) = (a.val : A) ^ n + N * e a := by
-    rw [← sub_eq_iff_eq_add', ← Int.cast_natCast, ← Int.cast_natCast (R := A) N,
-      ← Int.cast_pow, ← Int.cast_sub, he a, Int.cast_mul]
-  rw [← mul_left_comm, ← mul_add, ← hca, map_mul, map_intCast, ← map_intCast (algebraMap ℚ R),
-    ← hc a, MulChar.ringHomComp_apply]
-  simp only [map_mul, map_natCast, rep]
-  ring
+    have := congrArg (Int.cast (R := A)) (he a)
+    push_cast at this
+    linear_combination this
+  have hcR := congrArg (algebraMap ℚ R) (hc a)
+  rw [map_intCast, ← map_intCast (algebraMap A R), hca] at hcR
+  simp only [MulChar.ringHomComp_apply, map_add, map_mul, map_natCast, rep] at hcR ⊢
+  linear_combination -algebraMap A R (χ a) * hcR
 
 end OddModulus
 
@@ -144,8 +145,9 @@ theorem exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq
     by_cases ha : a = 0
     · rw [ha, MulChar.map_zero, map_zero, zero_mul, MulChar.map_zero]
     · obtain ⟨u, rfl⟩ := Ne.isUnit ha
-      rw [← hω, ← map_pow, ← map_mul, ← MulChar.pow_apply_coe, ← MulChar.mul_apply,
-        MulChar.inv_mul, MulChar.one_apply_coe, map_one, MulChar.one_apply_coe]
+      have hu : (ω ^ n)⁻¹ u * (ω ^ n) u = 1 := by
+        rw [← MulChar.mul_apply, MulChar.inv_mul, MulChar.one_apply_coe]
+      simpa [← hω, MulChar.pow_apply_coe] using congrArg red hu
   simp only [map_add, map_sum, map_mul, map_pow, map_natCast, CharP.cast_eq_zero, zero_mul,
     add_zero]
   rw [sum_congr rfl fun a _ ↦ hterm a, MulChar.sum_one_eq_card_units, ZMod.card_units,
@@ -164,12 +166,9 @@ theorem map_eq_zero_of_algebraMap_mul_generalizedBernoulli_inv_pow_eq (hℓ : �
     exists_algebraMap_eq_natCast_mul_generalizedBernoulli_inv_pow_and_map_eq_neg_one (R := R) hℓ
       red hω n
   have hdz : d * z = D * ℓ * y := hinj (by
-    rw [map_mul, hz, map_mul, map_mul, map_natCast, map_natCast, ← h]
+    simp only [map_mul, map_natCast, hz, ← h]
     ring)
-  have := congrArg red hdz
-  rw [map_mul, hred, map_mul, map_mul, map_natCast, map_natCast, CharP.cast_eq_zero F ℓ, mul_zero,
-    zero_mul, mul_neg_one, neg_eq_zero] at this
-  exact this
+  simpa [hred] using congrArg red hdz
 
 end PrimeModulus
 

@@ -104,16 +104,9 @@ homomorphism `red` to a ring of characteristic `ℓ`, then `ω (-1) = -1`. -/
 theorem odd_of_forall_map_apply_eq_val [NoZeroDivisors R] {F : Type*} [CommRing F] {ℓ : ℕ}
     [Fact ℓ.Prime] [CharP F ℓ] (hℓ : ℓ ≠ 2) {ω : DirichletCharacter R ℓ} (red : R →+* F)
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) : ω.Odd := by
-  refine ω.even_or_odd.resolve_left fun h ↦ hℓ ?_
-  have h1 : (1 : F) = -1 := by
-    have := hω (-1)
-    rw [h, map_one, ZMod.natCast_val, ZMod.cast_neg_one, CharP.cast_eq_zero, zero_sub] at this
-    exact this
-  have h20 : ((2 : ℕ) : F) = 0 := by
-    push_cast
-    linear_combination h1
-  exact (Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-    ((CharP.cast_eq_zero_iff F ℓ 2).mp h20)
+  have : Fact (2 < ℓ) := ⟨(Fact.out : ℓ.Prime).two_le.lt_of_ne' hℓ⟩
+  refine ω.even_or_odd.resolve_left fun h ↦ CharP.neg_one_ne_one F ℓ ?_
+  simpa [show ω (-1) = 1 from h, ZMod.cast_neg_one] using (hω (-1)).symm
 
 /-- Above level two there is an odd Dirichlet character: since `-1 ≠ 1` modulo `n`, some
 character separates them, and its value at `-1` is then `-1`. -/

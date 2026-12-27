@@ -64,10 +64,9 @@ private theorem one_apply_neg_one_mul_ringHomComp_inv_pow_apply_neg_one (hℓ : 
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) {i : ℕ} (hi0 : i ≠ 0) :
     (1 : DirichletCharacter ℂ 1) (-1) *
         ((ω ^ i)⁻¹).ringHomComp (algebraMap (integralClosure ℤ ℂ) ℂ) (-1) = (-1) ^ (i : ℤ) := by
-  rw [MulChar.one_apply (isUnit_of_subsingleton _), one_mul, MulChar.ringHomComp_apply,
-    MulChar.inv_apply', inv_neg, inv_one, MulChar.pow_apply' _ hi0,
-    DirichletCharacter.odd_of_forall_map_apply_eq_val hℓ red hω, zpow_natCast, map_pow, map_neg,
-    map_one]
+  have hodd : ω (-1) = -1 := DirichletCharacter.odd_of_forall_map_apply_eq_val hℓ red hω
+  simp [MulChar.one_apply (isUnit_of_subsingleton _), MulChar.inv_apply',
+    MulChar.pow_apply' _ hi0, hodd]
 
 open _root_.DirichletCharacter in
 /-- **An Eisenstein series of character `ω⁻ⁱ` congruent to `1`.** Let `ℓ` be a prime and `ω` a
