@@ -82,15 +82,12 @@ theorem benjaminiHochbergCount_le (p : Fin m → ℝ) (α : ℝ) : benjaminiHoch
 /-- The Benjamini–Hochberg count of no p-values is `0`. -/
 @[simp]
 theorem benjaminiHochbergCount_fin_zero (p : Fin 0 → ℝ) (α : ℝ) : benjaminiHochbergCount p α = 0 :=
-  Nat.le_zero.1 (benjaminiHochbergCount_le p α)
+  stepUpCount_fin_zero _ α p
 
 /-- The Benjamini–Hochberg count does not depend on the order of the p-values. -/
 theorem benjaminiHochbergCount_comp_perm (p : Fin m → ℝ) (α : ℝ) (σ : Equiv.Perm (Fin m)) :
-    benjaminiHochbergCount (p ∘ σ) α = benjaminiHochbergCount p α := by
-  rw [benjaminiHochbergCount_def, benjaminiHochbergCount_def]
-  congr 1
-  funext k
-  rw [card_equiv σ (t := {i | p i ≤ k * α / m}) fun i ↦ by simp]
+    benjaminiHochbergCount (p ∘ σ) α = benjaminiHochbergCount p α :=
+  stepUpCount_comp_perm _ α p σ
 
 /-- At least `k` p-values are at most `k α / m`, where `k` is the Benjamini–Hochberg count. -/
 @[grind! .]
@@ -108,13 +105,8 @@ theorem benjaminiHochbergCount_le_iff (p : Fin m → ℝ) (α : ℝ) {k : ℕ} :
 
 /-- The Benjamini–Hochberg count is monotone in the level `α`. -/
 theorem benjaminiHochbergCount_right_monotone (p : Fin m → ℝ) :
-    Monotone (benjaminiHochbergCount p) := by
-  intro α α' hαα'
-  rw [benjaminiHochbergCount_def, benjaminiHochbergCount_def]
-  refine Nat.findGreatest_mono_left (fun k hk ↦
-    hk.trans (card_le_card (monotone_filter_right _ fun i _ hi ↦ hi.trans ?_))) m
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hαα' (Nat.cast_nonneg _))
-    (Nat.cast_nonneg _)
+    Monotone (benjaminiHochbergCount p) :=
+  stepUpCount_monotone_level (fun k ↦ Nat.cast_nonneg k) p
 
 /-- The Benjamini–Hochberg count is antitone in the p-values. -/
 theorem benjaminiHochbergCount_left_antitone (α : ℝ) :
@@ -135,15 +127,6 @@ count. -/
 theorem stepUpRejections_natCast {α : ℝ} (hα : 0 ≤ α) (p : Fin m → ℝ) :
     stepUpRejections (fun k ↦ (k : ℝ)) α p =
       ({i | p i ≤ benjaminiHochbergCount p α * α / m} : Finset (Fin m)) := by
-  rw [stepUpRejections_def, stepUpCount_natCast]
-  split_ifs with h0
-  · -- A p-value at most `0` would make `k = 1` qualify.
-    refine (eq_empty_of_forall_notMem fun i hi ↦ ?_).symm
-    rw [mem_filter, h0, Nat.cast_zero, zero_mul, zero_div] at hi
-    have h1 : 1 ≤ #{j | p j ≤ (1 : ℕ) * α / m} :=
-      card_pos.2 ⟨i, mem_filter.2 ⟨mem_univ i, hi.2.trans
-        (div_nonneg (mul_nonneg (Nat.cast_nonneg _) hα) (Nat.cast_nonneg _))⟩⟩
-    exact absurd (le_benjaminiHochbergCount p α h1) (by omega)
-  · simp only [mul_comm α]
+  rw [stepUpRejections_eq_filter Nat.mono_cast hα, stepUpCount_natCast, mul_comm α]
 
 end TauCeti

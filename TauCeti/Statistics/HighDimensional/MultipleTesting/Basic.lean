@@ -9,6 +9,8 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Kernel.CondDistrib
 -- Proof-only: the averaging inequality `TauCeti.div_le_add_div_add`.
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Conditional
 
 /-!
 # Multiple testing: false discoveries and positive regression dependence
@@ -161,35 +163,30 @@ theorem isPRDS_of_indepFun {μ : Measure Ω} [IsFiniteMeasure μ] {p : Ω → Fi
   have hY : Measurable Y := measurable_pi_iff.2 fun j ↦ (measurable_pi_apply _).comp hp
   -- `g (t, r)` is the vector with coordinate `i` equal to `t` and the other coordinates `r`.
   set g := (Equiv.funSplitAt i ℝ).symm
-  have hg : Measurable g := measurable_pi_iff.2 fun j ↦ by
-    by_cases h : j = i
-    · subst h
-      simpa [g] using measurable_fst
-    · simp only [g, Equiv.funSplitAt_symm_apply, h, dite_false]
-      fun_prop
+  have hg : Measurable g := (Homeomorph.funSplitAt ℝ i).symm.measurable
   -- The version: the law of the other coordinates, with coordinate `i` set to `t`.
   let κ : Kernel ℝ (Fin m → ℝ) := (Kernel.id ×ₖ Kernel.const ℝ (μ.map Y)).map g
-  have hκ (t : ℝ) {D : Set (Fin m → ℝ)} (hD : MeasurableSet D) :
-      κ t D = μ.map Y (Prod.mk t ⁻¹' (g ⁻¹' D)) := by
-    rw [Kernel.map_apply' _ hg _ hD]
-    simp only [Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply, Measure.dirac_prod,
-      Measure.map_apply measurable_prodMk_left (hg hD)]
-  refine ⟨κ, condDistrib_ae_eq_of_measure_eq_compProd hX.aemeasurable hp.aemeasurable ?_,
-    fun D hD hDup t t' htt' ↦ ?_⟩
-  · have hF : Measurable fun z : ℝ × ({j // j ≠ i} → ℝ) ↦ (z.1, g z) := measurable_fst.prodMk hg
-    -- `p` is recovered from its coordinate `i` and the other coordinates.
-    have hp_eq : (fun ω ↦ (X ω, p ω)) = (fun z ↦ (z.1, g z)) ∘ fun ω ↦ (X ω, Y ω) := by
+  have hκ (t : ℝ) : κ t = (μ.map Y).map fun r ↦ g (t, r) := by
+    rw [Kernel.map_apply _ hg, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
+      Measure.dirac_prod, Measure.map_map hg measurable_prodMk_left, Function.comp_def]
+  refine ⟨κ, ?_, fun D hD hDup t t' htt' ↦ ?_⟩
+  · have := (hind i hi).isZeroOrProbabilityMeasure
+    rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
+    · simp [Filter.EventuallyEq]
+    have : IsProbabilityMeasure (μ.map Y) := (Measure.isProbabilityMeasure_map_iff
+      hY.aemeasurable).2 hμ
+    have hp_eq : (fun ω ↦ g (X ω, Y ω)) = p := by
       funext ω
-      exact Prod.ext rfl ((Equiv.funSplitAt i ℝ).symm_apply_apply (p ω)).symm
-    ext S hS
-    rw [hp_eq, ← Measure.map_map hF (hX.prodMk hY),
-      (indepFun_iff_map_prod_eq_prod_map_map hX.aemeasurable hY.aemeasurable).1 (hind i hi),
-      Measure.map_apply hF hS, Measure.prod_apply (hF hS), Measure.compProd_apply hS]
-    refine lintegral_congr fun t ↦ ?_
-    rw [hκ t (measurable_prodMk_left hS)]
-    simp only [Set.preimage_preimage]
+      have hsplit : Equiv.funSplitAt i ℝ (p ω) = (X ω, Y ω) := Equiv.funSplitAt_apply ..
+      rw [← hsplit]
+      exact (Equiv.funSplitAt i ℝ).symm_apply_apply _
+    have hae := condDistrib_comp_prodMk_ae_eq_of_indepFun hX.aemeasurable
+      (hasLaw_map hY.aemeasurable) (hind i hi).symm hg
+    rw [hp_eq] at hae
+    filter_upwards [hae] with t ht using ht.trans (hκ t).symm
   · dsimp only
-    rw [hκ t hD, hκ t' hD]
+    rw [hκ t, hκ t', Measure.map_apply (f := fun r ↦ g (t, r)) (by fun_prop) hD,
+      Measure.map_apply (f := fun r ↦ g (t', r)) (by fun_prop) hD]
     refine measure_mono fun r hr ↦ hDup (fun j ↦ ?_) hr
     by_cases h : j = i
     · subst h

@@ -92,6 +92,19 @@ theorem mem_stepUpRejections {β : ℕ → ℝ} {α : ℝ} {x : Fin m → ℝ} {
 theorem stepUpCount_le (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) : stepUpCount β α x ≤ m :=
   Nat.findGreatest_le m
 
+/-- The step-up count of no p-values is zero. -/
+@[simp]
+theorem stepUpCount_fin_zero (β : ℕ → ℝ) (α : ℝ) (x : Fin 0 → ℝ) : stepUpCount β α x = 0 :=
+  Nat.le_zero.1 (stepUpCount_le β α x)
+
+/-- Permuting the p-values preserves the step-up count. -/
+theorem stepUpCount_comp_perm (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) (σ : Equiv.Perm (Fin m)) :
+    stepUpCount β α (x ∘ σ) = stepUpCount β α x := by
+  rw [stepUpCount_def, stepUpCount_def]
+  congr 1
+  funext k
+  rw [card_equiv σ (t := {i | x i ≤ α * β k / m}) fun i ↦ by simp]
+
 /-- Every `k` such that at least `k` p-values are at most `α β(k) / m` is at most the step-up
 count. -/
 theorem le_stepUpCount (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) {k : ℕ}
@@ -119,6 +132,14 @@ theorem stepUpCount_antitone (β : ℕ → ℝ) (α : ℝ) :
   Nat.findGreatest_mono_left (fun _ hk ↦
     hk.trans (card_le_card (monotone_filter_right _ fun i _ hi ↦ (hxy i).trans hi))) m
 
+/-- For nonnegative `β`, the step-up count is monotone in the level. -/
+theorem stepUpCount_monotone_level {β : ℕ → ℝ} (hβ : ∀ k, 0 ≤ β k) (x : Fin m → ℝ) :
+    Monotone fun α ↦ stepUpCount β α x := by
+  intro α α' hα
+  refine Nat.findGreatest_mono_left (fun k hk ↦
+    hk.trans (card_le_card (monotone_filter_right _ fun i _ hi ↦ hi.trans ?_))) m
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hα (hβ _)) (Nat.cast_nonneg _)
+
 /-- For nondecreasing `β` and `α ≥ 0`, exactly `K` p-values are at most `α β(K) / m`, where `K` is
 the step-up count. -/
 theorem card_filter_eq_stepUpCount {β : ℕ → ℝ} (hβ : Monotone β) {α : ℝ} (hα : 0 ≤ α)
@@ -130,16 +151,24 @@ theorem card_filter_eq_stepUpCount {β : ℕ → ℝ} (hβ : Monotone β) {α : 
   refine le_stepUpCount β α x (card_le_card (monotone_filter_right _ fun i _ hi ↦ hi.trans ?_))
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (hβ hk) hα) (Nat.cast_nonneg _)
 
+/-- For nondecreasing `β` and nonnegative level, the threshold selects exactly the rejected
+hypotheses, even when the step-up count is zero. -/
+theorem stepUpRejections_eq_filter {β : ℕ → ℝ} (hβ : Monotone β) {α : ℝ} (hα : 0 ≤ α)
+    (x : Fin m → ℝ) : stepUpRejections β α x =
+      ({i | x i ≤ α * β (stepUpCount β α x) / m} : Finset (Fin m)) := by
+  rw [stepUpRejections_def]
+  split_ifs with h0
+  · exact (card_eq_zero.1 ((card_filter_eq_stepUpCount hβ hα x).trans h0)).symm
+  · rfl
+
 /-- For nondecreasing `β` and `α ≥ 0`, the step-up procedure rejects exactly `K` hypotheses,
 where `K` is the step-up count. -/
 theorem card_stepUpRejections {β : ℕ → ℝ} (hβ : Monotone β) {α : ℝ} (hα : 0 ≤ α)
     (x : Fin m → ℝ) : #(stepUpRejections β α x) = stepUpCount β α x := by
-  rw [stepUpRejections_def]
-  split_ifs with h0
-  · rw [h0, card_empty]
-  · exact card_filter_eq_stepUpCount hβ hα x
+  rw [stepUpRejections_eq_filter hβ hα, card_filter_eq_stepUpCount hβ hα]
 
 /-- The step-up procedure rejects nothing iff the step-up count is `0`. -/
+@[simp]
 theorem stepUpRejections_eq_empty_iff (β : ℕ → ℝ) (α : ℝ) (x : Fin m → ℝ) :
     stepUpRejections β α x = ∅ ↔ stepUpCount β α x = 0 := by
   refine ⟨fun h ↦ by_contra fun h0 ↦ ?_, fun h ↦ by rw [stepUpRejections_def, ite_eq_left h]⟩
