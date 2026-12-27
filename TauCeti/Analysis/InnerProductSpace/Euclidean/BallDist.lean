@@ -46,6 +46,8 @@ ball the square root and the division give junk values: for instance `ballDist w
 * `TauCeti.setOf_ballDist_zero_le`: the metric balls about the origin are Euclidean balls.
 * `TauCeti.ballDist_tanh_smul`: for a unit vector `v` the curve `s ↦ tanh (s / √2) • v` is a
   geodesic line through the origin: the points of parameters `s` and `t` have distance `|s - t|`.
+* `TauCeti.ballDist_smul_smul_lt`: scalars of norm less than `1` strictly decrease the distance.
+* `TauCeti.continuousOn_ballDist`: the distance is jointly continuous on the open ball.
 
 ## References
 
@@ -247,5 +249,94 @@ theorem ballDist_tanh_smul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (s t :
     field_simp
   rw [ballDist_def, h, ← cosh_abs, arcosh_cosh (abs_nonneg _), ← sub_div, abs_div,
     abs_of_pos h2, mul_div_cancel₀ _ h2.ne']
+
+/-- The polynomial inequality behind `TauCeti.ballDist_smul_smul_lt`, where `α` and `β` are the
+norms of two points, `s` and `p` the norm and the real part of their inner product, and `t` the
+squared norm of the scalar. -/
+private theorem mul_lt_mul_of_scaling {α β s p t : ℝ} (hα : 0 ≤ α) (hα1 : α < 1) (hβ : 0 ≤ β)
+    (hβ1 : β < 1) (hs : 0 ≤ s) (hsαβ : s ≤ α * β) (hps : p ≤ s) (hne : 0 < α ^ 2 + β ^ 2 - 2 * p)
+    (ht : 0 ≤ t) (ht1 : t < 1) :
+    (1 - 2 * t * p + t ^ 2 * s ^ 2) * ((1 - α ^ 2) * (1 - β ^ 2)) <
+      (1 - 2 * p + s ^ 2) * ((1 - t * α ^ 2) * (1 - t * β ^ 2)) := by
+  have hm : α * β < 1 := (mul_le_of_le_one_right hα hβ1.le).trans_lt hα1
+  -- The difference is `(1 - t) * ((1 - t) * X + t * Y)` with `X > 0` and `Y ≥ 0`.
+  have hX : 0 < α ^ 2 + β ^ 2 - 2 * p + s ^ 2 - (α * β) ^ 2 := by
+    have h1 : 0 < (1 - α * β) * (α ^ 2 + β ^ 2 - 2 * p) := mul_pos (by linarith) hne
+    nlinarith [mul_nonneg (mul_nonneg hα hβ) (sq_nonneg (α - β)),
+      mul_nonneg (mul_nonneg hα hβ) (sub_nonneg.2 hps), sq_nonneg (α * β - s)]
+  have hY : 0 ≤ (α ^ 2 + β ^ 2) * (1 - s ^ 2) - 2 * p * (1 - (α * β) ^ 2) -
+      2 * ((α * β) ^ 2 - s ^ 2) := by
+    have h1 : 0 ≤ (α - β) ^ 2 * (1 - s ^ 2) := mul_nonneg (sq_nonneg _) (by nlinarith)
+    have h2 : 0 ≤ (s - p) * (1 - (α * β) ^ 2) := mul_nonneg (by linarith) (by nlinarith)
+    have h3 : 0 ≤ (α * β - s) * ((1 - α * β) * (1 - s)) :=
+      mul_nonneg (by linarith) (mul_nonneg (by linarith) (by linarith))
+    linarith
+  have h : 0 < (1 - t) * ((1 - t) * (α ^ 2 + β ^ 2 - 2 * p + s ^ 2 - (α * β) ^ 2) +
+      t * ((α ^ 2 + β ^ 2) * (1 - s ^ 2) - 2 * p * (1 - (α * β) ^ 2) -
+        2 * ((α * β) ^ 2 - s ^ 2))) :=
+    mul_pos (by linarith)
+      (add_pos_of_pos_of_nonneg (mul_pos (by linarith) hX) (mul_nonneg ht hY))
+  linarith
+
+/-- **Scalars of norm less than `1` strictly decrease the distance on the ball**:
+`ballDist (r • w) (r • w') < ballDist w w'` for `‖r‖ < 1` and distinct points `w`, `w'` of the open
+unit ball. -/
+theorem ballDist_smul_smul_lt {r : 𝕜} (hr : ‖r‖ < 1) (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1)
+    (hne : w ≠ w') : ballDist (r • w) (r • w') < ballDist w w' := by
+  have hsmul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) : ‖r • v‖ < 1 := by
+    rw [norm_smul]
+    exact (mul_le_of_le_one_right (norm_nonneg r) hv.le).trans_lt hr
+  have hpos {v v' : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) (hv' : ‖v'‖ < 1) :
+      0 < (1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2) :=
+    mul_pos (by nlinarith [norm_nonneg v]) (by nlinarith [norm_nonneg v'])
+  have hn (z : 𝕜) : ‖1 - z‖ ^ 2 = 1 - 2 * RCLike.re z + ‖z‖ ^ 2 := by
+    rw [RCLike.norm_sq_eq_def, RCLike.norm_sq_eq_def, map_sub, map_sub, RCLike.one_re,
+      RCLike.one_im]
+    ring
+  have hi : inner 𝕜 (r • w) (r • w') = ((‖r‖ ^ 2 : ℝ) : 𝕜) * inner 𝕜 w w' := by
+    rw [inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul, RCLike.ofReal_pow]
+  have hd : 0 < ‖w‖ ^ 2 + ‖w'‖ ^ 2 - 2 * RCLike.re (inner 𝕜 w w') := by
+    have h := norm_sub_sq (𝕜 := 𝕜) w w'
+    have := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hne)) 2
+    linarith
+  have key := mul_lt_mul_of_scaling (norm_nonneg w) hw (norm_nonneg w') hw' (norm_nonneg _)
+    (norm_inner_le_norm (𝕜 := 𝕜) w w') (RCLike.re_le_norm _) hd (sq_nonneg ‖r‖)
+    (by nlinarith [norm_nonneg r])
+  -- The square of the argument of `arcosh`, at `w`, `w'` and at `r • w`, `r • w'`.
+  have hsq {v v' : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) (hv' : ‖v'‖ < 1) :
+      (‖1 - inner 𝕜 v v'‖ / √((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2))) ^ 2 =
+        (1 - 2 * RCLike.re (inner 𝕜 v v') + ‖inner 𝕜 v v'‖ ^ 2) /
+          ((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2)) := by
+    rw [div_pow, sq_sqrt (hpos hv hv').le, hn]
+  have hsqr : (‖1 - inner 𝕜 (r • w) (r • w')‖ /
+      √((1 - ‖r • w‖ ^ 2) * (1 - ‖r • w'‖ ^ 2))) ^ 2 =
+        (1 - 2 * ‖r‖ ^ 2 * RCLike.re (inner 𝕜 w w') + (‖r‖ ^ 2) ^ 2 * ‖inner 𝕜 w w'‖ ^ 2) /
+          ((1 - ‖r‖ ^ 2 * ‖w‖ ^ 2) * (1 - ‖r‖ ^ 2 * ‖w'‖ ^ 2)) := by
+    rw [hsq (hsmul hw) (hsmul hw')]
+    simp only [hi, RCLike.re_ofReal_mul, norm_mul, RCLike.norm_ofReal, abs_pow, abs_norm,
+      norm_smul, mul_pow, mul_assoc]
+  have hposr : 0 < (1 - ‖r‖ ^ 2 * ‖w‖ ^ 2) * (1 - ‖r‖ ^ 2 * ‖w'‖ ^ 2) := by
+    simpa only [norm_smul, mul_pow] using hpos (hsmul hw) (hsmul hw')
+  have h1 := one_le_norm_one_sub_inner_div_sqrt hw hw'
+  have h1' := one_le_norm_one_sub_inner_div_sqrt (hsmul hw) (hsmul hw')
+  rw [ballDist_def, ballDist_def]
+  refine mul_lt_mul_of_pos_left ?_ (by positivity)
+  rw [arcosh_lt_arcosh (by linarith) (by linarith)]
+  refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
+  rw [hsqr, hsq hw hw', div_lt_div_iff₀ hposr (hpos hw hw')]
+  exact key
+
+/-- The distance is jointly continuous on the open unit ball. -/
+theorem continuousOn_ballDist :
+    ContinuousOn (fun p : EuclideanSpace 𝕜 q × EuclideanSpace 𝕜 q ↦ ballDist p.1 p.2)
+      (Metric.ball 0 1 ×ˢ Metric.ball 0 1) := by
+  simp only [ballDist_def]
+  refine continuousOn_const.mul (continuousOn_arcosh.comp (.div (by fun_prop) (by fun_prop) ?_) ?_)
+  · rintro ⟨w, w'⟩ ⟨hw, hw'⟩
+    rw [mem_ball_zero_iff] at hw hw'
+    exact (sqrt_pos.2 (mul_pos (by nlinarith [norm_nonneg w])
+      (by nlinarith [norm_nonneg w']))).ne'
+  · rintro ⟨w, w'⟩ ⟨hw, hw'⟩
+    exact one_le_norm_one_sub_inner_div_sqrt (mem_ball_zero_iff.1 hw) (mem_ball_zero_iff.1 hw')
 
 end TauCeti

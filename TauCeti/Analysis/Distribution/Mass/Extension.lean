@@ -59,6 +59,8 @@ whose mass measures are `‖T‖ ⌞ A` and `‖T‖ ⌞ Aᶜ` has `R = T ⌞ A`
 * `Distribution.massRestrict_smul`: Borel restriction commutes with real multiples.
 * `Distribution.massRestrict_eq_zero_iff`: a restriction of `T` of locally finite mass vanishes
   exactly on sets of zero mass measure.
+* `Distribution.massRestrict_apply_congr_of_ae`: `(T ⌞ A) φ = (T ⌞ B) φ` when `A` and `B` agree
+  `‖T‖`-a.e. where `φ` does not vanish.
 * `Distribution.massRestrict_apply_eq_zero_of_ae`, `Distribution.massRestrict_apply_eq_apply_of_ae`:
   `(T ⌞ A) φ` is `0` when `φ` vanishes `‖T‖`-a.e. on `A`, and `T φ` when it vanishes off `A`.
 * `Distribution.dsupport_massRestrict_subset`: `T ⌞ A` is supported in the support of `T`.
@@ -494,6 +496,26 @@ theorem massRestrict_neg (T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) (hA : MeasurableSet
   rw [← neg_one_smul ℝ T, massRestrict_smul]
   ext φ
   simp
+
+/-- The Borel restriction depends only on the set, not on the proof that it is measurable. -/
+theorem massRestrict_congr (hA : MeasurableSet A) (hB : MeasurableSet B) (h : A = B) :
+    massRestrict T hA = massRestrict T hB := by
+  simp only [h]
+
+/-- **Locality of Borel restrictions.** If `‖T‖`-almost every point where `φ` does not vanish lies
+in `A` exactly when it lies in `B`, then `(T ⌞ A) φ = (T ⌞ B) φ`. -/
+theorem massRestrict_apply_congr_of_ae (hA : MeasurableSet A) (hB : MeasurableSet B)
+    {φ : 𝓓^{n}(Ω, F)} (h : ∀ᵐ x : Ω ∂massMeasure T, φ x ≠ 0 → (x ∈ A ↔ x ∈ B)) :
+    massRestrict T hA φ = massRestrict T hB φ := by
+  rw [massRestrict_apply, massRestrict_apply, TestFunction.indicatorToLp_apply,
+    TestFunction.indicatorToLp_apply]
+  congr 1
+  refine MemLp.toLp_congr _ _ (h.mono fun x hx ↦ ?_)
+  by_cases h0 : φ x = 0
+  · simp [indicator, h0]
+  · by_cases hxA : x ∈ A
+    · rw [indicator_of_mem hxA, indicator_of_mem ((hx h0).1 hxA)]
+    · rw [indicator_of_notMem hxA, indicator_of_notMem (mt (hx h0).2 hxA)]
 
 /-- A Borel restriction vanishes on a test that is `‖T‖`-almost everywhere zero on the
 restricting set. -/

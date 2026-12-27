@@ -63,6 +63,8 @@ the same affine change of the bilinear form of `A`.
 
 ## Main results
 
+* `Matrix.sum_sum_add_scalar_identity_mul_mul_eq`: over a semiring, adding `a • 1` to a matrix
+  adds `a * ∑ i, w i ^ 2` to its quadratic expression.
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the row and column indices
@@ -91,6 +93,7 @@ the same affine change of the bilinear form of `A`.
   in `d`.
 * `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
   domination of its matrix and the entrywise absolute values of its arguments.
+* `Matrix.indicator_dotProduct`: either factor may be restricted to a set `s` of indices.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -163,6 +166,17 @@ end RingHom
 
 namespace Matrix
 
+/-- Adding a scalar multiple of the identity adds that scalar times the sum of squares
+to the matrix's quadratic expression. -/
+theorem sum_sum_add_scalar_identity_mul_mul_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [Semiring R] (M : Matrix ι ι R) (w : ι → R) (a : R) :
+    (∑ i, ∑ j, (M i j + a * (if i = j then 1 else 0)) * w i * w j) =
+      (∑ i, ∑ j, M i j * w i * w j) + a * (∑ i, w i ^ 2) := by
+  simp only [add_mul, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+    ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    ← Finset.mul_sum, mul_assoc, pow_two]
+
+
 /-- A constant matrix sends a vector to the constant vector with value the matrix entry
 times the sum of the vector's entries. -/
 theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
@@ -222,6 +236,11 @@ theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
   simp only [abs_mul]
   gcongr
   exact h i j
+
+/-- Restricting either factor of a dot product to a set `s` of indices gives the same value. -/
+theorem indicator_dotProduct {R : Type*} [NonUnitalNonAssocSemiring R] (s : Set m) (x y : m → R) :
+    s.indicator x ⬝ᵥ y = x ⬝ᵥ s.indicator y :=
+  Finset.sum_congr rfl fun i _ ↦ by by_cases h : i ∈ s <;> simp [h]
 
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/

@@ -16,7 +16,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # Cokernel length and determinant

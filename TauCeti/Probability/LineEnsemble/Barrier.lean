@@ -31,6 +31,7 @@ values at two different times that are strictly ordered and strictly between the
 
 * `TauCeti.isOpen_avoidingEvent`, `TauCeti.measurableSet_avoidingEvent`: the event is open, hence
   Borel, for finitely many curves on a compact space of times and continuous barriers.
+* `TauCeti.isOpen_setOfPred_mem_avoidingEvent`: it is open jointly in the barriers and the curves.
 * `TauCeti.exists_mem_avoidingEvent`: between continuous barriers `g < f` on a normal paracompact
   T₁ space of times, configurations in the event with prescribed admissible values at two
   different times.
@@ -62,26 +63,34 @@ theorem avoidingEvent_top_bot :
   ext L
   simp [EReal.bot_lt_coe, EReal.coe_lt_top]
 
+/-- For finitely many curves on a compact space of times, staying strictly ordered and strictly
+between two continuous barriers is an open condition on the barriers and the curves together. -/
+theorem isOpen_setOfPred_mem_avoidingEvent [Finite ι] [CompactSpace T] :
+    IsOpen {p : (C(T, EReal) × C(T, EReal)) × C(ι × T, ℝ) | p.2 ∈ avoidingEvent p.1.1 p.1.2} := by
+  let up : C(ι × T, ℝ) → C(ι × T, EReal) := ContinuousMap.comp ⟨_, continuous_coe_real_ereal⟩
+  have hup : Continuous up := ContinuousMap.continuous_postcomp _
+  let ext : C(T, EReal) → C(ι × T, EReal) := fun f ↦ f.comp ContinuousMap.snd
+  have hext : Continuous ext := ContinuousMap.continuous_precomp _
+  have hlt := ContinuousMap.isOpen_setOfPred_mapsTo (isCompact_univ (X := ι × T))
+    (isOpen_lt_prod (X := EReal))
+  have hbar : IsOpen {p : (C(T, EReal) × C(T, EReal)) × C(ι × T, ℝ) |
+      ∀ i t, p.1.2 t < p.2 (i, t) ∧ (p.2 (i, t) : EReal) < p.1.1 t} := by
+    convert (hlt.preimage (ContinuousMap.continuous_prodMk.comp
+      ((hext.comp continuous_fst.snd).prodMk (hup.comp continuous_snd)))).inter
+      (hlt.preimage (ContinuousMap.continuous_prodMk.comp
+        ((hup.comp continuous_snd).prodMk (hext.comp continuous_fst.fst)))) using 1
+    ext p
+    simp [MapsTo, up, ext, forall_and]
+  simp only [avoidingEvent, ofPred_and]
+  exact (ContinuousMap.isOpen_setOfPred_isStrictlyOrdered.preimage continuous_snd).inter hbar
+
 /-- For finitely many curves on a compact space of times and continuous barriers, staying strictly
 ordered and strictly between the barriers is an open condition. -/
 theorem isOpen_avoidingEvent [Finite ι] [CompactSpace T]
     {f g : T → EReal} (hf : Continuous f) (hg : Continuous g) :
-    IsOpen (avoidingEvent (ι := ι) f g) := by
-  let up : C(ι × T, ℝ) → C(ι × T, EReal) := ContinuousMap.comp ⟨_, continuous_coe_real_ereal⟩
-  have hup : Continuous up := ContinuousMap.continuous_postcomp _
-  let F : C(ι × T, EReal) := ⟨fun p ↦ f p.2, hf.comp continuous_snd⟩
-  let G : C(ι × T, EReal) := ⟨fun p ↦ g p.2, hg.comp continuous_snd⟩
-  have hlt := ContinuousMap.isOpen_setOfPred_mapsTo (isCompact_univ (X := ι × T))
-    (isOpen_lt_prod (X := EReal))
-  have hbar : IsOpen {L : C(ι × T, ℝ) | ∀ i t, g t < L (i, t) ∧ (L (i, t) : EReal) < f t} := by
-    convert (hlt.preimage (ContinuousMap.continuous_prodMk.comp
-      (continuous_const.prodMk hup : Continuous fun L ↦ (G, up L)))).inter
-      (hlt.preimage (ContinuousMap.continuous_prodMk.comp
-        (hup.prodMk continuous_const : Continuous fun L ↦ (up L, F)))) using 1
-    ext L
-    simp [MapsTo, up, F, G, forall_and]
-  rw [avoidingEvent, ofPred_and]
-  exact ContinuousMap.isOpen_setOfPred_isStrictlyOrdered.inter hbar
+    IsOpen (avoidingEvent (ι := ι) f g) :=
+  isOpen_setOfPred_mem_avoidingEvent.preimage
+    (Continuous.prodMk_right ((⟨f, hf⟩, ⟨g, hg⟩) : C(T, EReal) × C(T, EReal)))
 
 /-- For finitely many curves on a compact space of times and continuous barriers, staying strictly
 ordered and strictly between the barriers is a Borel condition. -/

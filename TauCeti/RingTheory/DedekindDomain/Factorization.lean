@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.UniqueFactorizationDomain.Finite
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
 # Complements on Dedekind-domain factorization
@@ -21,6 +23,9 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 
 * `IsDedekindDomain.HeightOneSpectrum.unitOfPrime`: a height-one prime regarded as an invertible
   fractional ideal.
+* `IsDedekindDomain.HeightOneSpectrum.ringEquivOfRingEquiv_unitOfPrime`: transport along a ring
+  isomorphism
+  takes the invertible fractional ideal of `v` to that of the transported prime.
 * `IsDedekindDomain.HeightOneSpectrum.le_count_associates_iff_le_pow`: the multiplicity of `v` in
   a nonzero ideal `J` is at least `k` exactly when `v ^ k` contains `J`. The multiplicity here is
   `Associates.count`, as in Mathlib's `Ideal.count_associates_factors_eq`, and the statement turns
@@ -117,6 +122,19 @@ theorem coe_unitOfPrime (v : HeightOneSpectrum R) (K : Type*) [Field K] [Algebra
     (v.unitOfPrime K : FractionalIdeal R⁰ K) = v.asIdeal := by
   rw [unitOfPrime]
   exact Units.val_mk0 _
+
+/-- Transport along a ring isomorphism `σ : R ≃+* S` takes the invertible fractional ideal of the
+height one prime `v` to that of the prime `equivOfRingEquiv σ v`. -/
+@[simp]
+theorem ringEquivOfRingEquiv_unitOfPrime {S : Type*} [CommRing S] [IsDedekindDomain S]
+    (v : HeightOneSpectrum R) (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+    (L : Type*) [Field L] [Algebra S L] [IsFractionRing S L] (σ : R ≃+* S) :
+    Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ :
+        FractionalIdeal R⁰ K ≃* FractionalIdeal S⁰ L) (v.unitOfPrime K) =
+      (equivOfRingEquiv σ v).unitOfPrime L := by
+  refine Units.ext ?_
+  simp [FractionalIdeal.ringEquivOfRingEquiv_coeIdeal, asIdeal_equivOfRingEquiv,
+    -equivOfRingEquiv_apply]
 
 /-- The multiplicity of `v` in a nonzero ideal `J` is at least `k` exactly when `v ^ k` contains
 `J`. -/
@@ -459,6 +477,14 @@ theorem count_spanSingleton_eq_neg_log_valuation (v : HeightOneSpectrum A) (a : 
   · simp [count_zero]
   · simpa [coe_toPrincipalIdeal] using
       count_toPrincipalIdeal_eq_neg_log_valuation K v (Units.mk0 a ha)
+
+/-- Division by `x` lowers the multiplicity of `v` in a nonzero fractional ideal by the order of
+`x`. -/
+theorem count_spanSingleton_inv_mul (v : HeightOneSpectrum A) {I : FractionalIdeal A⁰ K}
+    (hI : I ≠ 0) {x : K} (hx : x ≠ 0) :
+    count K v (spanSingleton A⁰ x⁻¹ * I) = WithZero.log (v.valuation K x) + count K v I := by
+  rw [count_mul K v (spanSingleton_ne_zero_iff.2 (inv_ne_zero hx)) hI,
+    count_spanSingleton_eq_neg_log_valuation, map_inv₀, WithZero.log_inv, neg_neg]
 
 end PrincipalIdeal
 

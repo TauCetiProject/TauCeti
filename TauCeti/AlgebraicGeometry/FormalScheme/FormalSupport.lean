@@ -21,12 +21,16 @@ locally on `X` it is killed by a power of `𝒥`
 (`TauCeti.FormalScheme.IdealSheafData.formallySupported`).
 
 On a quasi-compact `X` a single power of `𝒥` kills `F`
-(`formallySupported_iff_exists_pow_le_annihilator`). The modules formally supported on `Y` form a
+(`formallySupported_iff_exists_pow_le_annihilator`), and on any `X` finitely many modules formally
+supported on `Y` are killed by a common power of `𝒥` near each point
+(`exists_forall_ofOpen_mul_pow_le_annihilator`). The modules formally supported on `Y` form a
 Serre class of the abelian category of `𝒪_X`-modules, so they are closed under submodules,
 quotients and extensions, and the class depends only on the powers of `𝒥`: it grows with `Y`
 (`formallySupported_anti`) and does not change when `𝒥` is replaced by `𝒥 ^ n` with `n ≠ 0`
 (`formallySupported_pow`) or, more generally, by an ideal sheaf with locally comparable powers
-(`formallySupported_le_of_forall_exists_pow_le`).
+(`formallySupported_le_of_forall_exists_pow_le`). A module is formally supported on an
+intersection `V(𝒥 ⊔ 𝒦)` exactly when it is formally supported on both `V(𝒥)` and `V(𝒦)`
+(`formallySupported_sup`).
 
 The structure sheaf is formally supported on `Y` exactly when `𝒥` is locally nilpotent
 (`formallySupported_unit_iff`), and the quotients `𝒪_X ⧸ 𝒥 ^ n` always are
@@ -91,6 +95,25 @@ theorem formallySupported_iff_exists_ge (n₀ : ℕ) :
     exact ⟨max n n₀, le_max_right _ _, (mul_mono (R := X.sheaf) _ _ le_rfl
       (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ (le_max_left _ _))).trans hn⟩
   · exact fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩
+
+/-- Finitely many modules formally supported on `V(𝒥)` are killed, near a given point, by one common
+power of `𝒥`. -/
+theorem exists_forall_ofOpen_mul_pow_le_annihilator {ι : Type*} {F : ι → X.Modules}
+    {t : Finset ι} (hF : ∀ i ∈ t, 𝒥.formallySupported (F i)) (x : X) :
+    ∃ U : Opens X, x ∈ U ∧ ∃ n : ℕ, ∀ i ∈ t,
+      ofOpen X.sheaf U * 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) (F i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => exact ⟨⊤, trivial, 0, by simp⟩
+  | insert i t _ ih =>
+    obtain ⟨U, hxU, m, hm⟩ := ih fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)
+    obtain ⟨V, hxV, n, hn⟩ := formallySupported_iff.mp (hF i (Finset.mem_insert_self i t)) x
+    refine ⟨U ⊓ V, ⟨hxU, hxV⟩, m ⊔ n, fun j hj ↦ ?_⟩
+    obtain rfl | hj := Finset.mem_insert.mp hj
+    · exact (mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_right)
+        (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ le_sup_right)).trans hn
+    · exact (mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_left)
+        (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ le_sup_left)).trans (hm j hj)
 
 /-- A module killed by a power of `𝒥` is formally supported on `V(𝒥)`. -/
 theorem formallySupported_of_pow_le_annihilator {n : ℕ}
@@ -178,6 +201,24 @@ theorem formallySupported_pow (𝒥 : X.IdealSheafData) {n : ℕ} (hn : n ≠ 0)
     (formallySupported_anti ((SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) 𝒥
       (Nat.one_le_iff_ne_zero.mpr hn)).trans_eq (pow_one 𝒥)))
 
+/-- A module is formally supported on the intersection `V(𝒥 ⊔ 𝒦)` exactly when it is formally
+supported on both `V(𝒥)` and `V(𝒦)`: locally, if `𝒥 ^ a` and `𝒦 ^ b` kill it, so does
+`(𝒥 ⊔ 𝒦) ^ (a + b)`. -/
+@[simp]
+theorem formallySupported_sup :
+    (𝒥 ⊔ 𝒦).formallySupported = 𝒥.formallySupported ⊓ 𝒦.formallySupported := by
+  refine le_antisymm (le_inf (formallySupported_anti le_sup_left)
+    (formallySupported_anti le_sup_right)) fun F ⟨hJ, hK⟩ ↦ formallySupported_iff.mpr fun x ↦ ?_
+  obtain ⟨U, hxU, a, ha⟩ := formallySupported_iff.mp hJ x
+  obtain ⟨V, hxV, b, hb⟩ := formallySupported_iff.mp hK x
+  refine ⟨U ⊓ V, ⟨hxU, hxV⟩, a + b, ?_⟩
+  refine (mul_mono (R := X.sheaf) _ _ le_rfl
+    (sup_pow_add_le_pow_sup_pow (R := X.sheaf) 𝒥 𝒦 a b)).trans ?_
+  rw [← add_eq_sup, mul_add, add_eq_sup]
+  exact sup_le
+    ((mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_left) le_rfl).trans ha)
+    ((mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_right) le_rfl).trans hb)
+
 /-- Every module is formally supported on `X = V(0)`. -/
 @[simp]
 theorem formallySupported_bot : (⊥ : X.IdealSheafData).formallySupported = ⊤ :=
@@ -232,16 +273,8 @@ theorem formallySupported_tensorObj_right (F : X.Modules) (hG : 𝒥.formallySup
 the intersection `V(𝒥 ⊔ 𝒦)`. -/
 theorem formallySupported_sup_tensorObj (hF : 𝒥.formallySupported F)
     (hG : 𝒦.formallySupported G) : (𝒥 ⊔ 𝒦).formallySupported (F ⊗ G) :=
-  formallySupported_iff.mpr fun x ↦ by
-    obtain ⟨U, hxU, a, ha⟩ := formallySupported_iff.mp (formallySupported_tensorObj_left hF G) x
-    obtain ⟨V, hxV, b, hb⟩ := formallySupported_iff.mp (formallySupported_tensorObj_right F hG) x
-    refine ⟨U ⊓ V, ⟨hxU, hxV⟩, a + b, ?_⟩
-    refine (mul_mono (R := X.sheaf) _ _ le_rfl
-      (sup_pow_add_le_pow_sup_pow (R := X.sheaf) 𝒥 𝒦 a b)).trans ?_
-    rw [← add_eq_sup, mul_add, add_eq_sup]
-    exact sup_le
-      ((mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_left) le_rfl).trans ha)
-      ((mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_right) le_rfl).trans hb)
+  formallySupported_sup.ge _ ⟨formallySupported_tensorObj_left hF G,
+    formallySupported_tensorObj_right F hG⟩
 
 /-! ### Inverse and direct images -/
 

@@ -23,7 +23,9 @@ scalars, so constructions requiring an invertible factorial apply automatically 
 The file also records `Nat.sq_eq_descFactorial_two_add`, the expansion `n ^ 2 = (n)₂ + n` of a
 square into falling factorials, which converts second factorial moments into second moments;
 `Nat.pow_succ_le_descFactorial_succ_add`, `n ^ (k + 1) ≤ (n)_{k + 1} + ((k + 1).choose 2) * n ^ k`,
-the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`;
+the pairwise-collision upper bound on `n ^ (k + 1) - (n)_{k + 1}`, and its consequence
+`Nat.pow_div_choose_eq_factorial`, `r ^ n / r.choose n = n !` when
+`n.choose 2 * (n ! + 1) < r`, which recovers factorials from large binomial coefficients;
 `Nat.six_pow_mul_factorial_le_factorial_two_mul_add_one`, `6 ^ n * n ! ≤ (2 * n + 1)!`, the
 termwise comparison of the power series of `x * exp (x ^ 2 / 6)` and `sinh x`;
 `Nat.factorial_succ_sq_le_four_pow_mul_factorial_two_mul`, `((n + 1)!)² ≤ 4 ^ n * (2 * n)!`, the
@@ -49,6 +51,11 @@ denominators in linear combinations of `ξ ^ n / n!`; and
 `Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
 which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
 only for `n ≤ 3`.
+
+## References
+
+* M. Davis, *Hilbert's tenth problem is unsolvable*, Amer. Math. Monthly 80 (1973), §4, for
+  `Nat.pow_div_choose_eq_factorial`.
 -/
 
 public section
@@ -87,6 +94,26 @@ theorem pow_succ_le_descFactorial_succ_add (n k : ℕ) :
             (Nat.add_le_add_left (Nat.mul_le_mul_left _ (descFactorial_le_pow n (k + 1))) _) _
       _ = n.descFactorial (k + 1 + 1) + (k + 1 + 1).choose 2 * n ^ (k + 1) := by
           rw [choose_succ_succ (k + 1) 1, choose_one_right, Nat.add_mul (k + 1), ← Nat.add_assoc]
+
+/-- **Factorials from binomial coefficients.** If `r` exceeds `n.choose 2 * (n ! + 1)`, then
+`n !` is the integer part of `r ^ n / r.choose n`. -/
+theorem pow_div_choose_eq_factorial {n r : ℕ} (h : n.choose 2 * (n ! + 1) < r) :
+    r ^ n / r.choose n = n ! := by
+  rcases n with _ | k
+  · simp
+  set c := (k + 1).choose 2
+  set F := (k + 1)!
+  have hd : r.descFactorial (k + 1) = F * r.choose (k + 1) :=
+    descFactorial_eq_factorial_mul_choose r (k + 1)
+  -- `r ^ (k + 1)` exceeds the falling factorial `F * C`, `C = r.choose (k + 1)`, by at most
+  -- `c * r ^ k`, while `c * (F + 1) * r ^ k < r ^ (k + 1)`; so `F * r ^ (k + 1) < F * (F + 1) * C`.
+  have hK := pow_succ_le_descFactorial_succ_add r k
+  have hr : c * (F + 1) * r ^ k < r ^ k * r :=
+    (Nat.mul_lt_mul_of_pos_right h (pow_pos (by omega) k)).trans_eq (Nat.mul_comm _ _)
+  rw [hd] at hK
+  rw [← pow_succ] at hr
+  have key : F * r ^ (k + 1) < F * ((F + 1) * r.choose (k + 1)) := by nlinarith
+  exact Nat.div_eq_of_lt_le (hd ▸ descFactorial_le_pow r (k + 1)) (Nat.lt_of_mul_lt_mul_left key)
 
 /-- `6 ^ n * n ! ≤ (2 * n + 1)!`, with equality at `n = 0` and `n = 1`. -/
 theorem six_pow_mul_factorial_le_factorial_two_mul_add_one (n : ℕ) :

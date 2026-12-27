@@ -86,11 +86,7 @@ private theorem lawNorm_ite_le_familyBound_mul (hg : SymmetricLaw 𝕜 id g) [Fa
   · rw [h0, mul_zero, nonpos_iff_eq_zero]
     rcases eq_or_ne (eLpNorm id p g) 0 with hg0 | hg0
     · -- Almost surely vanishing coefficients give every tuple random norm zero.
-      have hz := Measure.ae_eq_pi (μ := fun _ : Fin k ↦ g) fun _ ↦
-        (eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne').1 hg0
-      rw [lawNorm_def, eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne']
-      filter_upwards [hz] with z hz
-      simp [show z = 0 from hz]
+      exact lawNorm_eq_zero_of_eLpNorm_eq_zero (zero_lt_one.trans_le hp).ne' hg0 _
     · -- Otherwise only the zero block has random norm zero.
       simp only [congrFun ((lawNorm_eq_zero_iff hg0).1 h0), Pi.zero_apply, map_zero]
       exact lawNorm_zero

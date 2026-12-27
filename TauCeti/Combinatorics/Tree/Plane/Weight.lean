@@ -11,10 +11,9 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.ForgetOrder
+import TauCeti.Combinatorics.Tree.Plane.LeafCount
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.List.Finite
 
@@ -33,9 +32,10 @@ sums over trees with a marked index into sums over degree words
 
 Tilting the weights by `a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. The partition
 function vanishes when `w 0 = 0`, and at every size other than one when `w` charges no positive
-integer. Every tree has weight one for the constant weight sequence one, whose partition function
-at positive size `n` is `catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves
-every product weight.
+integer. When `w` charges only multiples of `d`, it vanishes at every size not congruent to `1`
+modulo `d` (`TauCeti.PlaneTree.modEq_one_of_partitionFunction_ne_zero`). Every tree has weight one
+for the constant weight sequence one, whose partition function at positive size `n` is
+`catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves every product weight.
 
 ## References
 
@@ -68,6 +68,17 @@ noncomputable def weight {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α
 /-- The product weight is the product of the mapped depth-first degree word. -/
 theorem weight_def {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
     t.weight w = (t.degrees.map w).prod := (rfl)
+
+/-- The product weight is the product of the weights of the degrees over the vertices. -/
+theorem weight_eq_prod_degreeAt {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
+    t.weight w = ∏ u : TreeVertex t, w (t.degreeAt u.val) := by
+  rw [weight_def, degrees_eq_map_degreeAt, List.map_map, ← List.prod_toFinset _ t.nodup_vertices]
+  exact Finset.prod_subtype _ (fun _ ↦ List.mem_toFinset) _
+
+/-- The product weight of a plane tree vanishes exactly when one of its vertices has weight zero. -/
+theorem weight_eq_zero_iff {α : Type*} {w : ℕ → ℝ≥0∞} {t : PlaneTree α} :
+    t.weight w = 0 ↔ ∃ k ∈ t.degrees, w k = 0 := by
+  simp [weight_def]
 
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
@@ -117,24 +128,30 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
   rw [partitionFunction_def, tsum_eq_zero_iff]
   rintro ⟨t, -⟩
   have hleaf : 0 ∈ t.degrees := by
-    rw [← List.count_pos_iff, ← leafCount_forgetPlane]
-    exact t.forgetPlane.one_le_leafCount
+    rw [← List.count_pos_iff, ← leafCount_def]
+    exact t.leafCount_pos
   rw [weight_def]
   exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
+
+/-- When `w` charges only multiples of `d`, the partition function vanishes at every size not
+congruent to `1` modulo `d`, since a tree with `n` vertices has `n - 1` edges. For `d = 0`, the
+weights charge at most `0`, and the only size left is `1`. -/
+theorem modEq_one_of_partitionFunction_ne_zero {w : ℕ → ℝ≥0∞} {d n : ℕ}
+    (h : ∀ k, w k ≠ 0 → d ∣ k) (hn : partitionFunction w n ≠ 0) : n ≡ 1 [MOD d] := by
+  obtain ⟨⟨t, rfl⟩, ht⟩ : ∃ t : {t : PlaneTree Unit // t.size = n}, t.val.weight w ≠ 0 := by
+    rwa [partitionFunction_def, Ne, tsum_eq_zero_iff, not_forall] at hn
+  have hdvd : d ∣ t.degrees.sum :=
+    List.dvd_sum fun k hk ↦ h k fun hk0 ↦ ht (weight_eq_zero_iff.2 ⟨k, hk, hk0⟩)
+  rw [← t.sum_degrees_add_one]
+  exact Nat.add_modEq_right_iff.2 hdvd
 
 /-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
 since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
 theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
     (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
-  rw [partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, ht⟩
-  have hsum := t.sum_degrees_add_one
-  obtain ⟨k, hk, hk0⟩ : ∃ k ∈ t.degrees, k ≠ 0 := by
-    by_contra! h0
-    have := List.sum_eq_zero h0
-    lia
-  rw [weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨k, hk, h k hk0⟩)
+  by_contra h0
+  exact hn (Nat.modEq_zero_iff.1 (modEq_one_of_partitionFunction_ne_zero
+    (fun k hk ↦ zero_dvd_iff.2 (not_imp_comm.1 (h k) hk)) h0))
 
 /-- Tilting the weights by `a * b ^ k` multiplies the weight of a tree with `n` vertices by
 `a ^ n * b ^ (n - 1)`: one factor `a` for each vertex and one factor `b` for each edge. -/
@@ -167,9 +184,6 @@ trees of size `n`, namely `catalan (n - 1)`. The hypothesis excludes `n = 0`, wh
 vanishes but `catalan (0 - 1) = 1`. -/
 theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
     partitionFunction (fun _ ↦ 1) n = catalan (n - 1) := by
-  let _ : Finite {t : PlaneTree Unit // t.size = n} := Nat.finite_of_card_ne_zero (by
-    rw [card_planeTree_size hn]
-    exact (Nat.catalan_pos _).ne')
   rw [partitionFunction_def]
   calc
     (∑' t : {t : PlaneTree Unit // t.size = n}, t.val.weight (fun _ ↦ 1)) =
@@ -238,16 +252,12 @@ theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
     (n : ℝ≥0∞) * partitionFunction w n =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
   -- A tree is a forest of one tree.
-  let g (t : {t : PlaneTree Unit // t.size = n}) :
-      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} := ⟨[t.val], by simp [t.property]⟩
-  have hg : Function.Bijective g := by
-    refine ⟨fun s t h ↦ Subtype.ext (by simpa [g] using h), ?_⟩
-    rintro ⟨f, hf, hn⟩
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
-    exact ⟨⟨t, by simpa using hn⟩, rfl⟩
+  let e : {t : PlaneTree Unit // t.size = n} ≃
+      {f : PlaneForest Unit // f.length = 1 ∧ f.size = n} :=
+    (PlaneForest.bijOn_singleton n).equiv _
+  have he (t) : (e t).val = [t.val] := rfl
   have h := PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod w 1 n
-  rw [Nat.cast_one, one_mul, ← (Equiv.ofBijective g hg).tsum_eq] at h
-  simpa only [Equiv.ofBijective_apply, g, PlaneForest.degrees_singleton, partitionFunction_def,
-    weight_def] using h
+  rw [Nat.cast_one, one_mul, ← e.tsum_eq] at h
+  simpa only [he, PlaneForest.degrees_singleton, partitionFunction_def, weight_def] using h
 
 end TauCeti.PlaneTree

@@ -35,7 +35,12 @@ ring structure (`CategoryTheory.Abelian.Ext.gRing`), inducing the `Ring` structu
 An exact functor `G` acts on total Ext groups (`CategoryTheory.Abelian.TotalExt.map`) compatibly
 with products (`CategoryTheory.Abelian.TotalExt.map_comp`), giving a ring homomorphism
 `CategoryTheory.Abelian.TotalExt.mapRingHom` on `TotalExt X X`, and compatibly with composition of
-functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`).
+functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`). It acts
+degree by degree (`CategoryTheory.Abelian.TotalExt.map_apply`), so it is bijective in each
+degree when it is bijective on total Ext groups
+(`CategoryTheory.Abelian.TotalExt.mapExactFunctor_bijective_of_map_bijective`), and a fully
+faithful one is bijective out of a projective object that it sends to a projective object
+(`CategoryTheory.Abelian.TotalExt.map_bijective_of_projective`).
 
 The long exact sequence of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in the first variable
 becomes, in all degrees at once, an exact triangle
@@ -136,6 +141,11 @@ lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w
 lemma mk₀_neg (f : X ⟶ Y) : mk₀.{w} (-f) = -mk₀.{w} f := by
   rw [mk₀, Ext.mk₀_neg, map_neg]
 
+/-- `TotalExt.mk₀` is additive. -/
+@[simp]
+lemma mk₀_add (f g : X ⟶ Y) : mk₀.{w} (f + g) = mk₀.{w} f + mk₀.{w} g := by
+  rw [mk₀, Ext.mk₀_add, map_add]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by
@@ -206,7 +216,7 @@ noncomputable def addEquivOfProjective [Projective X] : (X ⟶ Y) ≃+ TotalExt.
     | succ n =>
       rw [of_eq_of_ne 0 (n + 1) _ (Nat.succ_ne_zero n)]
       exact (Ext.eq_zero_of_projective (x (n + 1))).symm
-  map_add' f g := by simp [mk₀, Ext.mk₀_add]
+  map_add' := mk₀_add
 
 /-- `TotalExt.addEquivOfProjective` sends a morphism `f` to `TotalExt.mk₀ f`. -/
 @[simp]
@@ -434,6 +444,34 @@ lemma comp_map_mk₀ {G' : C ⥤ D} [G'.Additive] [PreservesFiniteLimits G']
   | zero => simp
   | add x x' hx hx' => simp_all
   | of a x => simp [Ext.mapExactFunctor_comp_mk₀_natTransApp]
+
+/-- `TotalExt.map G` acts degree by degree. -/
+@[simp]
+lemma map_apply (W : TotalExt.{w} X Y) (n : ℕ) : map.{w, w'} G W n = (W n).mapExactFunctor G :=
+  DirectSum.map_apply _ n W
+
+/-- If `TotalExt.map G` is bijective on `TotalExt (X, Y)`, then `G` is bijective on `Extⁿ(X, Y)`
+for every `n`. -/
+lemma mapExactFunctor_bijective_of_map_bijective
+    (h : Function.Bijective (map.{w, w'} G (X := X) (Y := Y))) (n : ℕ) :
+    Function.Bijective (Ext.mapExactFunctor.{w, w'} G (X := X) (Y := Y) (n := n)) :=
+  ⟨(DirectSum.map_injective _).1 h.1 n, (DirectSum.map_surjective _).1 h.2 n⟩
+
+/-- A fully faithful exact functor is bijective on `TotalExt` out of an object that it sends to a
+projective object; such an object is itself projective. -/
+lemma map_bijective_of_projective [G.Full] [G.Faithful] [Projective (G.obj X)] :
+    Function.Bijective (map.{w, w'} G (X := X) (Y := Y)) := by
+  have : Projective X := G.projective_of_map_projective ‹_›
+  have h : ⇑(map.{w, w'} G (X := X) (Y := Y)) =
+      addEquivOfProjective ∘ G.map ∘ (addEquivOfProjective (X := X) (Y := Y)).symm := by
+    refine funext fun x ↦ ?_
+    obtain ⟨f, rfl⟩ := addEquivOfProjective.surjective x
+    rw [Function.comp_apply, Function.comp_apply, AddEquiv.symm_apply_apply,
+      addEquivOfProjective_apply, addEquivOfProjective_apply, map_mk₀]
+  rw [h]
+  exact addEquivOfProjective.bijective.comp
+    ((Function.Bijective.comp ⟨G.map_injective, G.map_surjective⟩
+      addEquivOfProjective.symm.bijective))
 
 end Map
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Phase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Vacuum
@@ -27,6 +28,9 @@ vanish on translates of the vacuum. Here `ω` is the split Weil representation.
 
 * `Matrix.CompleteSplitting.mixedValue_splitWeilRep_one_left`: in the model of a complete splitting,
   `ω(1, h)` acts by `f[X] ↦ f[h⁻¹ X]`.
+* `Matrix.CompleteSplitting.mixedValue_splitWeilRep_adelicUnipotent`: in the model of a complete
+  splitting, the unipotent element `n(0, z)` acts on `f[X]` by the phase `ψ(½ tr(z X* ε′ X))`, with
+  `ε′ = diag(s′)` at the infinite places and `ε′ = 1` at the finite places.
 * `Matrix.IsLagrangian.exists_zeroTerm_splitWeilRep_schrodingerOp_eq`: for fixed `g` and `f`, the
   zero terms of `ω(g) (Ψ·f)` for `Ψ ≥ 0` are nonnegative multiples of one number.
 * `Matrix.IsLagrangian.zeroTerm_splitWeilRep_one_left`: the zero term is invariant under `ω(1, h)`.
@@ -41,6 +45,9 @@ Adapted from `New.SiegelWeil.mixedValue_splitWeil`, `New.SiegelWeil.norm_zeroTer
 [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
 (commit `bc0e48a9c6`, Apache 2.0, descended from
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean), Copyright 2026 Anthropic, PBC).
+`Matrix.CompleteSplitting.mixedValue_splitWeilRep_adelicUnipotent` is a step of
+`New.SiegelWeil.siegel_weil_one_vector` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+the same repository at that commit.
 -/
 
 public section
@@ -119,6 +126,33 @@ theorem mixedValue_splitWeilRep_one_left (h : adelicUnitaryGroup E s')
     (P.copy rfl gram_standard).homSlice_pairWeilRep_one_left T W μ hθ h₄ h₇
       (isThetaFunctional_evalCLM_zero ν₀), h_card, div_self']
   simp [pairWeilRep_of_isEmpty]
+
+include hθ in
+/-- **The unipotent radical acts in the model of a complete splitting by a phase**:
+`(ω(n(0, z), 1) f)[X] = ψ(½ tr(z X* ε′ X)) f[X]`, where `ω` is the split Weil representation,
+`ε′ = diag(s′)` at the infinite places and `ε′ = 1` at the finite places, and `f[X]` is the value
+`Matrix.CompleteSplitting.mixedValue` at `X`. -/
+theorem mixedValue_splitWeilRep_adelicUnipotent
+    (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    P.mixedValue T W μ θ X (W.splitWeilRep s s' h₄ h₇
+        ((P.copy rfl gram_standard).adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
+          0 z, 1) f) =
+      ((infiniteAdeleAddChar E (⅟2 * (z.1 * (X.1ᴴ *
+          diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1)).trace) : ℂ) *
+        (finiteAdeleAddChar E (⅟2 * (z.2 * (X.2ᴴ * X.2)).trace) : ℂ)) *
+        P.mixedValue T W μ θ X f := by
+  let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
+    ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
+      Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
+  rw [mixedValue_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    splitWeilRep_def, (P.copy rfl gram_standard).homSlice_pairWeilRep_adelicUnipotent T W μ hθ
+      (isThetaFunctional_evalCLM_zero ν₀) h₄ h₇ _ 1 0 z X f, map_smul, smul_eq_mul]
+  congr 2
+  rw [Subsingleton.elim (adelicUncurry E n' Empty _) 0]
+  exact HeisenbergDatum.Representation.zero_apply _ _
 
 include hθ in
 /-- The value at `0` in the model of a complete splitting is invariant under `ω(1, h)`, for the

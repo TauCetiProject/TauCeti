@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Fppf
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
+import TauCeti.AlgebraicGeometry.Descent.Galois
 import TauCeti.RingTheory.Invariant.Etale
 
 /-!
@@ -56,6 +57,8 @@ fixed locus is a closed subscheme, by Mathlib's instance
   `TauCeti.InvariantQuotient.isFinite_projection_of_forall_inertia_eq_bot`,
   `TauCeti.InvariantQuotient.isPullback_projection_of_forall_inertia_eq_bot`: if every point has
   trivial inertia, the quotient projection is a finite étale `G`-torsor.
+* `TauCeti.InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot`: if every point has trivial
+  inertia, the quotient commutes with every base change.
 * `TauCeti.InvariantQuotient.freeLocus_eq_compl_range_equalizer_ι`: for `G` of prime order and
   `g ≠ 1`, the free locus is the complement of the fixed locus of `g`.
 
@@ -210,6 +213,42 @@ theorem isPullback_projection_of_forall_inertia_eq_bot :
     IsPullback (Sigma.desc fun _ : G ↦ 𝟙 X) (Sigma.desc fun g : G ↦ (σ g).asIso.hom)
       (projection σ hσ) (projection σ hσ) :=
   isPullback_projection_of_free hσ fun x ↦ exists_span_smul_sub_eq_top_of_mem_freeLocus hσ (h x)
+
+/-- **Quotients by actions with trivial inertia commute with base change.** Let `G` act on `X` with
+trivial inertia, let `π : X ⟶ S` be a `G`-invariant morphism, and let `X'` be the base change of
+`X` along `g : S' ⟶ S`, with an action of `G` over `S'` for which `f : X' ⟶ X` is equivariant.
+Then `X'/G` is the base change of `X/G` along `g`.
+
+Trivial inertia cannot be dropped: for `C₂` acting on `Spec ℤ[x]` by `x ↦ -x`, the ring of
+invariants of `𝔽₂[x]` is `𝔽₂[x]`, while that of `ℤ[x]` reduces modulo `2` to `𝔽₂[x²]`. -/
+theorem isPullback_map_of_forall_inertia_eq_bot {X' S S' : Scheme.{u}} {σ' : G →* Aut X'}
+    {f : X' ⟶ X} {π' : X' ⟶ S'} {π : X ⟶ S} {g : S' ⟶ S}
+    (sq : IsPullback f π' π g)
+    (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
+    (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') (hπ : ∀ a : G, (σ a).asIso.hom ≫ π = π) :
+    IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g := by
+  have hσ' : HasInvariantAffineCover σ' := hσ.of_isPullback sq hf hπ'
+  have := etale_projection_of_forall_inertia_eq_bot hσ h
+  have w : map σ' hσ f hf ≫ desc σ π hπ = desc σ' π' hπ' ≫ g :=
+    hom_ext hσ' (by simp [sq.w])
+  -- The base change `q` of the projection of `X` is an effective epimorphism from `X'`.
+  let q : X' ⟶ pullback (desc σ π hπ) g :=
+    pullback.lift (f ≫ projection σ hσ) π' (by simp [sq.w])
+  have hq : IsPullback f q (projection σ hσ) (pullback.fst (desc σ π hπ) g) :=
+    .of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g)
+  have : Etale q := MorphismProperty.of_isPullback (P := @Etale) hq ‹_›
+  have : Surjective q := MorphismProperty.of_isPullback (P := @Surjective) hq inferInstance
+  -- The projection of `X'` is `G`-invariant, so it descends along `q`.
+  obtain ⟨e, he, -⟩ := Scheme.existsUnique_comp_eq_of_isPullback_sigmaDesc
+    (isPullback_projection_of_forall_inertia_eq_bot hσ h) hq.flip (fun a ↦ (σ' a).asIso.hom)
+    (fun a ↦ by ext <;> simp [q, reassoc_of% hf a, hπ' a]) hf (projection σ' hσ')
+    (asIso_hom_projection hσ')
+  refine .of_iso_pullback ⟨w⟩ ⟨pullback.lift _ _ w, e, ?_, ?_⟩ (by simp) (by simp)
+  · refine hom_ext hσ' ?_
+    rw [← Category.assoc, show projection σ' hσ' ≫ pullback.lift _ _ w = q by
+      ext <;> simp [q], he, Category.comp_id]
+  · rw [← cancel_epi q, reassoc_of% he]
+    ext <;> simp [q]
 
 end TrivialInertia
 

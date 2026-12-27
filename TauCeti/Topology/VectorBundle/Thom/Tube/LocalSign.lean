@@ -46,7 +46,8 @@ the fibres, `ζ` is the local orientation of the total space and the pairing `�
 of pairings of local orientations on the two factors. That computation, which identifies `i^![X]_ℤ`
 with `[B]_ℤ` and so fixes the sign in the self-intersection formula
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`
-(`TauCeti.intersectionPairing_map_intFundamentalClass_self`), is not made here.
+(`TauCeti.intersectionPairing_map_intFundamentalClass_self`), is made, for bundles of rank two, in
+a frame of the bundle in `TauCeti.Topology.VectorBundle.Thom.Tube.Frame`.
 
 **Thom classes with coefficients `ULift ℤ`.** The Thom class of an orientation of the fibres
 (`TauCeti.VectorBundleOrientation.thomClass`) and the local orientations of `B` and `X` have

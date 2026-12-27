@@ -142,13 +142,10 @@ theorem sq_sum_norm_sq_le_finrank_mul_sum_sum_norm_inner_sq [NormedAddCommGroup 
     [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] (x : ι → E) :
     (∑ i, ‖x i‖ ^ 2) ^ 2 ≤ finrank 𝕜 E * ∑ i, ∑ j, ‖⟪x i, x j⟫_𝕜‖ ^ 2 := by
   set b := stdOrthonormalBasis 𝕜 E
-  -- The coordinate vectors of the family are the columns of `A`.
-  set A : Matrix (Fin (finrank 𝕜 E)) ι 𝕜 := Matrix.of fun p i ↦ b.repr (x i) p
-  have hA (i : ι) : A.designCol i = b.repr (x i) := by
-    ext p
-    simp [A, Matrix.designCol_apply]
-  simpa only [hA, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.inner_map_map,
-    Fintype.card_fin] using A.sq_sum_norm_designCol_sq_le
+  -- The coordinate vectors of the family are the columns of its matrix in the basis `b`.
+  simpa only [b.designCol_toBasis_toMatrix, LinearIsometryEquiv.norm_map,
+    LinearIsometryEquiv.inner_map_map, Fintype.card_fin] using
+    (b.toBasis.toMatrix x).sq_sum_norm_designCol_sq_le
 
 /-- For `n` vectors of norm at most `1` with `‖⟪x i, x j⟫‖ ≤ α` for `i ≠ j`, the squared entries
 of the Gram matrix sum to at most `n (1 + (n - 1) α²)`. -/

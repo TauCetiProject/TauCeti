@@ -8,8 +8,12 @@ module
 public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.Probability.Independence.DisjointBlocks
 
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Completion
 
 /-!
 # Linear random fields, indexed by test functions
@@ -49,6 +53,8 @@ measure.
   in particular along translations, dilations and linear isometries of `ℝ^d`),
   `IsLinearRandomField.neg`, `IsLinearRandomField.const_smul`, `IsLinearRandomField.add` and
   `IsLinearRandomField.fst_add_snd` (the sum of independent fields).
+* `IsLinearRandomField.indep_blockSigma`: if every `T_f`, `f` in a subspace `K`, is independent of a
+  `σ`-algebra `m`, then so is the whole family `(T_f)_(f ∈ K)`.
 * `LinearMap.isLinearRandomField_const`: the deterministic field of a linear functional.
 
 ## References
@@ -291,6 +297,30 @@ theorem fst_add_snd (hT : IsLinearRandomField T P) (hT' : IsLinearRandomField T'
     IsLinearRandomField (fun f (ω : Ω × Ω') ↦ T f ω.1 + T' f ω.2) (P.prod P') :=
   (hT.comp_quasiMeasurePreserving measurable_fst Measure.quasiMeasurePreserving_fst).add
     (hT'.comp_quasiMeasurePreserving measurable_snd Measure.quasiMeasurePreserving_snd)
+
+/-- If each `T f`, `f` in a subspace `K` of test functions, is independent of a `σ`-algebra `m`,
+then `m` is independent of the whole family `(T f)_(f ∈ K)`: up to null sets, a finite linear
+combination of its members is again a member. -/
+theorem indep_blockSigma {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {T : F → Ω → ℝ} [IsFiniteMeasure P]
+    (hT : IsLinearRandomField T P) (hm : m ≤ mΩ) (K : Submodule ℝ F)
+    (h : ∀ f ∈ K, Indep m (.comap (T f) inferInstance) P) :
+    Indep m (Probability.blockSigma T K) P := by
+  have := (h 0 K.zero_mem).isZeroOrProbabilityMeasure
+  have hX : Measurable fun ω (f : (K : Set F)) ↦ T f ω := .of_eval fun f ↦ hT.measurable f
+  rw [Probability.blockSigma_eq_comap_restrict]
+  refine (indep_comap_of_forall_hasLaw_restrict (ν := P.map fun ω (f : (K : Set F)) ↦ T f ω)
+    hm fun A hA ↦ ⟨hX.aemeasurable, Measure.ext_of_map_linearCombination fun a ↦ ?_⟩).symm
+  -- A linear combination of values of `T` on `K` is almost surely again a value of `T` on `K`.
+  have hae : T (∑ f ∈ a.support, a f • (f : F)) =ᵐ[P]
+      fun ω ↦ Finsupp.linearCombination ℝ (fun f : (K : Set F) ↦ T f ω) a := by
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hT.apply_sum_smul a.support a (↑)
+  have hind := (h _ (K.sum_mem fun f _ ↦ K.smul_mem (a f) f.property)).comap_congr_right hae
+  have hL : Measurable fun x : ↥(K : Set F) → ℝ ↦ Finsupp.linearCombination ℝ x a := by
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum]
+    fun_prop
+  rw [Measure.map_smul _ hL.aemeasurable, Measure.map_map hL hX, Measure.map_map hL hX]
+  exact (hind.symm.hasLaw_restrict (hasLaw_map (hL.comp hX).aemeasurable) hA).map_eq
 
 end IsLinearRandomField
 

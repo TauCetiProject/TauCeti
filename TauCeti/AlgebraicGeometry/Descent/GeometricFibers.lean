@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
-public import TauCeti.AlgebraicGeometry.Descent.Contraction
+public import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 public import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!

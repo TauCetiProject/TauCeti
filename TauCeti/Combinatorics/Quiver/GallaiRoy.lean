@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
+public import TauCeti.Combinatorics.Quiver.Vertices
 import Mathlib.Order.Zorn
-import TauCeti.Combinatorics.Quiver.Vertices
 import TauCeti.Logic.Relation
 
 /-!
@@ -23,6 +22,8 @@ underlying graph forgets them, and a loop never lies on a path without repeated 
 
 * `TauCeti.Quiver.colorable_underlyingGraph_of_forall_length_lt`: if every path without repeated
   vertices has fewer than `k` arrows, the underlying graph is `k`-colourable.
+* `TauCeti.Quiver.isGreatest_nodupPathLengths_of_not_colorable`: if the underlying graph is
+  not `k`-colourable, an upper bound of `k` arrows on paths without repeated vertices is attained.
 * `TauCeti.Quiver.exists_path_chromaticNumber_underlyingGraph_le`: a nonempty quiver whose
   underlying graph is colourable with finitely many colours has a path without repeated vertices
   with at least as many vertices as the chromatic number of its underlying graph.
@@ -116,6 +117,21 @@ theorem colorable_underlyingGraph_of_forall_length_lt
   refine ⟨.mk g fun {a b} hab ↦ ?_⟩
   obtain ⟨hab, e | e⟩ := underlyingGraph_adj.mp hab
   exacts [hne a b e hab, (hne b a e hab.symm).symm]
+
+/-- If the underlying graph is not `k`-colourable and every path without repeated vertices has
+at most `k` arrows, then the maximum length of such a path is `k`. -/
+theorem isGreatest_nodupPathLengths_of_not_colorable (hk : ¬(underlyingGraph V).Colorable k)
+    (bound : ∀ (a b : V) (p : Path a b), p.vertices.Nodup → p.length ≤ k) :
+    IsGreatest (nodupPathLengths V) k := by
+  constructor
+  · by_contra h
+    apply hk
+    refine colorable_underlyingGraph_of_forall_length_lt fun a b p hp ↦
+      (bound a b p hp).lt_of_ne ?_
+    exact fun he ↦ h (mem_nodupPathLengths_iff.mpr ⟨a, b, p, hp, he⟩)
+  · intro n hn
+    obtain ⟨a, b, p, hp, rfl⟩ := mem_nodupPathLengths_iff.mp hn
+    exact bound a b p hp
 
 /-- **Long paths in a quiver.** A nonempty quiver whose underlying graph is colourable with finitely
 many colours has a path without repeated vertices whose number of vertices is at least the

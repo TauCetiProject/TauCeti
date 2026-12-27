@@ -22,8 +22,10 @@ Cauchy's interlacing theorem says that the eigenvalues `β₀ ≥ ⋯ ≥ β_{n-
 symmetric operator `T` to a hyperplane interlace the eigenvalues `α₀ ≥ ⋯ ≥ αₙ` of `T`:
 `α_{i+1} ≤ βᵢ ≤ αᵢ`. This file proves the converse: every sequence `β` interlacing the eigenvalues
 of `T` is the eigenvalue list of the compression `V† T V` of `T` to some hyperplane `V`. It is the
-inductive step for realizing prescribed data by positive definite matrices, as in the converse of
-Mirsky's lemma on the ratios of leading principal minors.
+inductive step in Horn and Johnson's proof of the converse of Mirsky's lemma on the ratios of
+leading principal minors. The proof of that converse in this library
+(`Matrix.exists_posDef_eigenvalues₀_eq_and_re_det_leadingBlock_succ_div_eq`) does not use
+interlacing: it goes through Horn's converse of Weyl's theorem for triangular matrices.
 
 In an orthonormal eigenbasis of `T` the statement is about real diagonal matrices: there are
 orthonormal vectors `c₀, …, c_{n-1}` in `ℝⁿ⁺¹` with `⟪cᵢ, diag(α) cₗ⟫ = βᵢ δᵢₗ`, that is, a real

@@ -24,7 +24,10 @@ monoidal unit axiom says that its component on the tensor unit fixes the canonic
 The resulting theorem is the unit-law prerequisite for gluing the local functionals into the
 algebra-valued point in Tannakian reconstruction.
 
-## Main declaration
+## Main declarations
+
+* `TauCeti.Tannaka.regularUnitHom`: the morphism from the tensor unit to a finite regular
+  subcomodule containing one.
 
 * `TauCeti.Tannaka.localFunctional_one`: every local functional sends the unit of a finite
   regular subcomodule to one.
@@ -48,7 +51,7 @@ variable (k H A : Type u) [CommSemiring k] [Semiring H] [Bialgebra k H] [Module.
   [CommSemiring A] [Algebra k A]
 
 /-- The comodule morphism from the tensor unit to a finite regular subcomodule containing one. -/
-private noncomputable def regularUnitHom
+noncomputable def regularUnitHom
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H))
     (hOne : (1 : H) ∈ N.val) :
     𝟙_ (FGComoduleCat.{u, u, u} k H) ⟶ finiteRegularObject k H N := by
@@ -58,8 +61,9 @@ private noncomputable def regularUnitHom
     ((Comodule.Hom.trivialToRegular (R := k) (C := H)).codRestrict N.val fun r ↦ by
       simpa [Algebra.smul_def] using N.val.toSubmodule.smul_mem r hOne)
 
+/-- The morphism from the tensor unit sends a scalar `r` to `r • 1`. -/
 @[simp]
-private theorem regularUnitHom_apply
+theorem regularUnitHom_apply
     (N : Subcomodule.finiteSubcomodules (R := k) (C := H) (M := H))
     (hOne : (1 : H) ∈ N.val) (r : k) :
     regularUnitHom k H N hOne r =

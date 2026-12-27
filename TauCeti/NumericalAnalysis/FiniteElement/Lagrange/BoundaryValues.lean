@@ -60,15 +60,8 @@ theorem eqOn_zero_frontier_of_mem_w1p0Submodule (v : M.lagrangeSpace k)
     rw [(isClopen_discrete M.domain).frontier_eq]
     exact eqOn_empty _ _
   | succ n =>
-    have : IsFiniteMeasure (volume.restrict (M.domainOpens : Set _)) :=
-      isFiniteMeasure_restrict.mpr
-        (ne_top_of_le_ne_top M.isCompact_domain.measure_lt_top.ne
-          (measure_mono M.domainOpens_subset_domain))
     have h₁ := W1p.ofExponentLE_mem_w1p0Submodule (Fact.out : 1 ≤ p) hv
-    rw [← (M.coe_lagrangeEquivW1p_eq_iff v (W1p.ofExponentLE (Fact.out : 1 ≤ p)
-      (M.lagrangeEquivW1p k p v))).2 (by
-      rw [W1p.coeFn_value_ofExponentLE]
-      exact M.value_lagrangeEquivW1p_ae v)] at h₁
+    rw [← W1p.ofExponentLEL_apply, M.ofExponentLEL_lagrangeEquivW1p] at h₁
     obtain ⟨I, -, -, -, hI, -, h0⟩ :=
       M.exists_scottZhangProjection (k := k + 1) (p := 1) k.succ_pos ENNReal.one_ne_top
     have h := (h0 _ ((M.coe_lagrangeEquivW1p_of_le (p := 1) k.le_succ v).symm ▸ h₁)).1

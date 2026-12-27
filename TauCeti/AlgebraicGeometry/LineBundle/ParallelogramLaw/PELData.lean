@@ -14,8 +14,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.PELData
 
 Let `D` be PEL data over a CM field `E` (`TauCeti.PELData`), with its integer `β` satisfying
 `conj β = 1 - β`, and let `G` be a commutative group scheme over `S` with an action
-`ρ : 𝓞 E →+* End (CommGrp.mk G)` of `𝓞_E`, as for abelian schemes with `𝓞_E`-action (see
-`TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`). The endomorphism `ρ a` acts on
+`ρ : 𝓞 E →+* End (CommGrp.mk G)` of `𝓞_E`, as for abelian schemes with `𝓞_E`-action (base changes
+of such actions are given by `TauCeti.GroupScheme.endBaseChange`). The endomorphism `ρ a` acts on
 `T`-points by `x ↦ x ≫ (ρ a).asHom.hom.hom.hom`, written `a x` below. A class `c` of line bundles
 on `G` (for instance the class of the line bundle of a projective embedding by theta coordinates)
 *has the class laws for `D`* (`TauCeti.PELData.HasClassLaws`) if
@@ -33,6 +33,8 @@ Picard group is written multiplicatively in the code, so `+` above is `*` there.
 ## Main results
 
 * `TauCeti.PELData.HasClassLaws.pairing_pow_beta`: `⟨βᵏ x, y⟩_c = ⟨x, (1 - β)ᵏ y⟩_c`.
+* `TauCeti.PELData.HasClassLaws.pullback_beta_add_one`: `(β + 1)^*c = c + c + β^*c` for a class
+  trivial along the unit section.
 * `TauCeti.PELData.HasClassLaws.eq_pullback_of_pairing_eq`: a homomorphism that commutes with `β`
   and respects the pairings of two classes with the class laws, both trivial along the unit
   section, pulls one class back to the other.
@@ -101,6 +103,20 @@ theorem pairing_pow_beta (h : D.HasClassLaws ρ c) {T : Over S} (k : ℕ) (x y :
   have := pairing_comp_pow_eq_of_adjoint c (f := φ (ρ D.beta)) (g := φ (ρ (1 - D.beta)))
     (fun x y ↦ by simpa only [hφ] using h.pairing_beta x y) k x y
   rwa [← map_pow φ, ← map_pow φ, ← map_pow ρ, ← map_pow ρ, hφ, hφ] at this
+
+/-- **The class law at the identity point.** A class `c` with the class laws that is trivial along
+the unit section satisfies `(β + 1)^*c = c + c + β^*c`. -/
+theorem pullback_beta_add_one (h : D.HasClassLaws ρ c) (hunit : pullback η[G].left c = 1) :
+    pullback (ρ (D.beta + 1)).asHom.hom.hom.hom.left c =
+      c * c * pullback (ρ D.beta).asHom.hom.hom.hom.left c := by
+  have h1 := h.pullback_eq (𝟙 G)
+  have hadd : (ρ (D.beta + 1)).asHom.hom.hom.hom = (ρ D.beta).asHom.hom.hom.hom * 𝟙 G := by
+    rw [map_add, map_one, End.add_asHom, CommGrp.add_hom_hom_hom, End.one_asHom]
+    -- the sum of homomorphisms of commutative group objects is the pointwise product
+    rfl
+  rw [pairing_def, pullback_one_point hunit, Category.id_comp, Over.id_left, pullback_id,
+    _root_.mul_one, _root_.mul_one, eq_mul_inv_iff_mul_eq, eq_mul_inv_iff_mul_eq] at h1
+  rw [hadd, h1]
 
 /-- **The pairing determines a class with the class laws.** Let `c` and `c'` have the class laws for
 `D` on commutative group schemes `G` and `G'` over `S`, both trivial along the unit section. A

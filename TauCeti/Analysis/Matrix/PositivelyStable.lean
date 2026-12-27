@@ -48,6 +48,11 @@ approximation.
 
 ## Main results
 
+* `Matrix.isPositivelyStable_diagonal_iff`, `Matrix.isHurwitz_diagonal_iff`: a real diagonal
+  matrix is positively stable exactly when its diagonal entries are positive, and Hurwitz exactly
+  when they are negative. `Matrix.isPositivelyStable_fin_one_iff` and
+  `Matrix.isHurwitz_fin_one_iff` are the `1 × 1` cases: `[a]` is positively stable exactly when
+  `a > 0`, and Hurwitz exactly when `a < 0`.
 * `Matrix.isHurwitz_iff_of_charpoly_eq`: Hurwitz stability depends only on the characteristic
   polynomial.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
@@ -92,6 +97,33 @@ def IsHurwitz (A : Matrix n n ℝ) : Prop :=
 theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
+
+/-- A real diagonal matrix is positively stable exactly when its diagonal entries are positive. -/
+@[simp]
+theorem isPositivelyStable_diagonal_iff {d : n → ℝ} :
+    (diagonal d).IsPositivelyStable ↔ ∀ i, 0 < d i := by
+  rw [isPositivelyStable_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
+  simp only [Complex.ofReal_re]
+
+/-- A real diagonal matrix is Hurwitz exactly when its diagonal entries are negative. -/
+@[simp]
+theorem isHurwitz_diagonal_iff {d : n → ℝ} : (diagonal d).IsHurwitz ↔ ∀ i, d i < 0 := by
+  rw [isHurwitz_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
+  simp only [Complex.ofReal_re]
+
+/-- The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`. -/
+@[simp]
+theorem isPositivelyStable_fin_one_iff {a : ℝ} :
+    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsPositivelyStable ↔ 0 < a := by
+  rw [← diagonal_vec1, isPositivelyStable_diagonal_iff, Fin.forall_fin_one]
+  simp
+
+/-- The `1 × 1` matrix `[a]` is Hurwitz exactly when `a < 0`. -/
+@[simp]
+theorem isHurwitz_fin_one_iff {a : ℝ} :
+    (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsHurwitz ↔ a < 0 := by
+  rw [← diagonal_vec1, isHurwitz_diagonal_iff, Fin.forall_fin_one]
+  simp
 
 /-- Hurwitz stability depends only on the characteristic polynomial; in particular it is
 invariant under similarity and reindexing. -/

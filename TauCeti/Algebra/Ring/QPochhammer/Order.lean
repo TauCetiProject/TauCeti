@@ -26,7 +26,8 @@ the geometric series turns this into the lower bound `1 - x / (1 - q) ≤ (x; q)
 holds for every `x < 1` in a partially strictly ordered commutative ring, and the Weierstrass
 inequality holds for every `x ≤ 1` in a linearly ordered commutative ring; only the upper bound
 `(x; q)_n ≤ 1` and the two lower bounds `(1 - x) ^ n ≤ (x; q)_n` and
-`1 - x / (1 - q) ≤ (x; q)_n` need `0 ≤ x`.
+`1 - x / (1 - q) ≤ (x; q)_n` need `0 ≤ x`. In a partially strictly ordered commutative ring,
+`(x; q)_n` strictly decreases in `n` when `0 < x < 1` and `0 < q ≤ 1`.
 
 With `qPochhammer_add`, in a linearly ordered field with `0 ≤ x ≤ 1`, `0 ≤ q < 1`, and `m ≤ n`,
 these bounds control how far a partial product `(x; q)_m` is from a longer one
@@ -98,6 +99,16 @@ theorem qPochhammer_pos {R : Type*} [CommRing R] [PartialOrder R] [IsStrictOrder
   · rw [← sub_add_sub_cancel 1 (q ^ i) (x * q ^ i), ← one_sub_mul]
     exact add_pos_of_nonneg_of_pos (sub_nonneg.2 (pow_le_one₀ hq₀ hq₁))
       (mul_pos (sub_pos.2 hx₁) hq)
+
+/-- For `0 < x < 1` and `0 < q ≤ 1` in a strictly ordered commutative ring, the q-Pochhammer
+product `(x; q)_n` strictly decreases in the length `n`. -/
+theorem strictAnti_qPochhammer {R : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R]
+    {x q : R} (hx₀ : 0 < x) (hx₁ : x < 1) (hq₀ : 0 < q) (hq₁ : q ≤ 1) :
+    StrictAnti (qPochhammer x q) := by
+  refine strictAnti_nat_of_succ_lt fun n ↦ ?_
+  rw [qPochhammer_succ]
+  exact mul_lt_of_lt_one_right (qPochhammer_pos hx₁ hq₀.le hq₁ n)
+    (sub_lt_self _ (mul_pos hx₀ (pow_pos hq₀ n)))
 
 /-- **Weierstrass product inequality** for q-Pochhammer products: for every `x ≤ 1` and
 `0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. -/

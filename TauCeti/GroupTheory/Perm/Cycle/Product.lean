@@ -25,12 +25,19 @@ included, each cycle read from its least element `i` in the order `i, σ i, σ²
 When `T(ab) = T(ba)`, `T` of a cycle product does not depend on where the cycle is read from, so
 the cycle term is unchanged by relabelling the entries.
 
+For a permutation of a finite set and entries in a finite group, the cycle products read from points
+on different cycles are equidistributed: every tuple of values is attained by the same number of
+families of entries.
+
 ## Main declarations
 
 * `Equiv.Perm.cycleProduct σ x i`: the product `x_i x_{σ i} ⋯ x_{σ^(k-1) i}` along the cycle of
   `i`, where `k` is the minimal period of `i`.
 * `Equiv.Perm.map_cycleProduct_eq_of_sameCycle`: for `T(ab) = T(ba)`, `T` of the cycle product
   is the same at all points of a cycle.
+* `Equiv.Perm.card_filter_cycleProduct_eq`, `Equiv.Perm.sum_comp_cycleProduct`: the number of
+  families of entries in a finite group with prescribed cycle products at points on different
+  cycles, and the sum over all families of a function of these cycle products.
 * `TauCeti.cycleTerm T σ x`: the product of `T (σ.cycleProduct x i)` over the least elements `i`
   of the cycles of `σ`.
 * `TauCeti.cycleTerm_conj`: for `T(ab) = T(ba)`, relabelling the entries does not change the
@@ -146,20 +153,79 @@ theorem cycleProduct_congr {σ : Perm α} {x x' : α → R} {i : α}
     (h : ∀ j : ℕ, x ((σ ^ j) i) = x' ((σ ^ j) i)) : σ.cycleProduct x i = σ.cycleProduct x' i := by
   simp only [cycleProduct_def, h]
 
+/-- If `u` is `1` at every point of the cycle of `i` other than `i`, then multiplying the entries by
+those of `u` on the left multiplies the cycle product read from `i` by `u i` on the left. -/
+theorem cycleProduct_mul_of_forall_ne_eq_one [Finite α] (σ : Perm α) {u : α → R} (x : α → R)
+    {i : α} (hu : ∀ j, σ.SameCycle i j → j ≠ i → u j = 1) :
+    σ.cycleProduct (u * x) i = u i * σ.cycleProduct x i := by
+  obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ i
+  have htail (j : Fin p) : u ((σ ^ (j + 1 : ℕ)) i) = 1 :=
+    hu _ (SameCycle.refl σ i).pow_right (pow_apply_ne_self_of_pos_of_lt_minimalPeriod
+      (Nat.succ_ne_zero _) (by rw [hp]; omega))
+  simp [cycleProduct_def, List.ofFn_congr hp, List.ofFn_succ, htail, mul_assoc]
+
 /-- Multiplying the entry at `i` by `a` on the left multiplies the cycle product read from `i` by
 `a` on the left. -/
 theorem cycleProduct_update_mul_self [Finite α] [DecidableEq α] (σ : Perm α) (x : α → R) (a : R)
     (i : α) :
     σ.cycleProduct (update x i (a * x i)) i = a * σ.cycleProduct x i := by
-  obtain ⟨p, hp⟩ := σ.exists_minimalPeriod_eq_succ i
-  have htail (j : Fin p) :
-      update x i (a * x i) ((σ ^ (j + 1 : ℕ)) i) = x ((σ ^ (j + 1 : ℕ)) i) :=
-    update_of_ne (pow_apply_ne_self_of_pos_of_lt_minimalPeriod (Nat.succ_ne_zero _)
-      (by rw [hp]; omega)) _ _
-  rw [cycleProduct_def, cycleProduct_def, List.ofFn_congr hp, List.ofFn_congr hp,
-    List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, ← mul_assoc]
-  simp only [Fin.val_cast, Fin.val_succ, htail, Fin.coe_ofNat_eq_mod, Nat.zero_mod]
-  rw [pow_zero, one_apply, update_self]
+  have h : update x i (a * x i) = Pi.mulSingle i a * x := by
+    ext j
+    obtain rfl | hj := eq_or_ne j i <;> simp [*]
+  rw [h, cycleProduct_mul_of_forall_ne_eq_one σ x fun j _ hj ↦ Pi.mulSingle_eq_of_ne hj _,
+    Pi.mulSingle_eq_same]
+
+section Equidistribution
+
+/-! ### Equidistribution of cycle products
+
+Fix points `r k` on different cycles of a permutation `σ` of a finite set `α`. When the entries
+range over all families `α → D` in a finite group, the cycle products read from the points `r k`
+take every value in `κ → D` equally often. -/
+
+variable {D κ : Type*} [Group D] [Fintype D] [Fintype α] [DecidableEq α] [Fintype κ]
+
+/-- For points `r k` on different cycles of `σ`, the number of families `x : α → D` with prescribed
+cycle products at the points `r k` is `|D| ^ (|α| - |κ|)`. -/
+theorem card_filter_cycleProduct_eq [DecidableEq D] (σ : Perm α) {r : κ → α}
+    (hr : Pairwise fun k l ↦ ¬σ.SameCycle (r k) (r l)) (g : κ → D) :
+    Finset.card {x : α → D | ∀ k, σ.cycleProduct x (r k) = g k} =
+      Fintype.card D ^ (Fintype.card α - Fintype.card κ) := by
+  classical
+  have hinj : Injective r := fun k l h ↦ by_contra fun hkl ↦ hr hkl (h ▸ SameCycle.refl σ (r k))
+  let N (g : κ → D) : ℕ := Finset.card {x : α → D | (fun k ↦ σ.cycleProduct x (r k)) = g}
+  -- Multiplying the entry at each `r k` by `g k` on the left maps the fibre over `1` to the one
+  -- over `g`.
+  have hN (g : κ → D) : N 1 = N g := by
+    refine Finset.card_equiv (Equiv.mulLeft (extend r g 1)) fun x ↦ ?_
+    have hx (k : κ) : σ.cycleProduct (extend r g 1 * x) (r k) = g k * σ.cycleProduct x (r k) := by
+      rw [cycleProduct_mul_of_forall_ne_eq_one, hinj.extend_apply]
+      refine fun j hj hjk ↦ extend_apply' _ _ _ ?_
+      rintro ⟨l, rfl⟩
+      exact hr (fun hkl ↦ hjk (congrArg r hkl.symm)) hj
+    simp [funext_iff, hx]
+  have hsum : Fintype.card D ^ Fintype.card κ * N g = Fintype.card D ^ Fintype.card α := by
+    have h := (Finset.card_eq_sum_card_fiberwise (s := Finset.univ) (t := Finset.univ)
+      (f := fun (x : α → D) k ↦ σ.cycleProduct x (r k)) (by simp)).trans
+        (Finset.sum_const_nat fun b _ ↦ (hN b).symm.trans (hN g))
+    simpa using h.symm
+  rw [← pow_mul_pow_sub _ (Fintype.card_le_of_injective r hinj)] at hsum
+  simpa [N, funext_iff] using Nat.eq_of_mul_eq_mul_left (pow_pos Fintype.card_pos _) hsum
+
+/-- For points `r k` on different cycles of `σ`, summing a function of the cycle products at the
+points `r k` over all families of entries `α → D` is summing it over `κ → D`, up to the factor
+`|D| ^ (|α| - |κ|)`. -/
+theorem sum_comp_cycleProduct [DecidableEq κ] {S : Type*} [AddCommMonoid S] (σ : Perm α)
+    {r : κ → α} (hr : Pairwise fun k l ↦ ¬σ.SameCycle (r k) (r l)) (G : (κ → D) → S) :
+    ∑ x : α → D, G (fun k ↦ σ.cycleProduct x (r k)) =
+      Fintype.card D ^ (Fintype.card α - Fintype.card κ) • ∑ g, G g := by
+  classical
+  rw [← Finset.sum_fiberwise' _ (fun x k ↦ σ.cycleProduct x (r k)) G, ← Finset.sum_nsmul]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  rw [Finset.sum_const, ← card_filter_cycleProduct_eq σ hr g]
+  simp only [funext_iff]
+
+end Equidistribution
 
 end Equiv.Perm
 
