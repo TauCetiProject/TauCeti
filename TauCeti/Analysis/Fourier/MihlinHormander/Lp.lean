@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Fourier.MihlinHormander
-import TauCeti.Analysis.Fourier.Multiplier.Extension
 import TauCeti.Analysis.Fourier.Multiplier.L2
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 import TauCeti.Analysis.Fourier.Multiplier.TemperedDistribution
 
 /-!
@@ -39,6 +39,12 @@ constructs the operator on all of `Lᵖ(V; F)` and describes it on every `f ∈ 
   `𝓕⁻ (σ • 𝓕 g) = 𝓕⁻ (σ m • 𝓕 f)` as tempered distributions for every test function `σ` supported
   away from the origin, and `‖g‖_p ≤ C A ‖f‖_p`
   (`TauCeti.exists_forall_fourierMultiplierCLM_eq_iff_of_norm_iteratedFDeriv_le`).
+
+The last two results hold for every scalar symbol with a multiplier bound on a Banach space
+(`TauCeti.FourierMultiplierBound.exists_continuousLinearMap`,
+`ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier` and
+`TauCeti.FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff`); here they are
+specialized to the Mihlin–Hörmander bound.
 
 The constant `C` depends only on `V`, `F`, `N` and `p`. Symbols that are homogeneous of degree `0`
 satisfy Mihlin's condition, so they have a multiplier bound on `Lᵖ(V; F)`
@@ -123,10 +129,7 @@ theorem exists_continuousLinearMap_fourierInv_of_norm_iteratedFDeriv_le [Nontriv
   obtain ⟨C, hC⟩ :=
     exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA ↦ ?_⟩
-  have hb := hC hm hmA
-  obtain ⟨T, hTC, hT, huniq⟩ := exists_fourierMultiplier_extension hp_top
-    (fun _ ha _ ↦ hb.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (hb.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hTC, hT, huniq⟩ := (hC hm hmA).exists_continuousLinearMap hp_top
   refine ⟨T, by simpa only [NNReal.coe_mul] using hTC, hT, fun m' hm' f hf ↦ ?_, huniq⟩
   refine T.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier hp_top (fun a ha hap ↦ ?_) hf
   refine (hT a ha hap).trans (.of_forall (Real.fourierInv_congr_ae ?_))
@@ -157,13 +160,8 @@ theorem exists_forall_fourierMultiplierCLM_eq_iff_of_norm_iteratedFDeriv_le [Non
   obtain ⟨C, hC⟩ :=
     exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA f ↦ ?_⟩
-  have hb := hC (hm.of_le (mod_cast le_top)) hmA
-  obtain ⟨T, hTC, hT, -⟩ := exists_fourierMultiplier_extension hp_top
-    (fun _ ha _ ↦ hb.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (hb.memLp_and_eLpNorm_le ha hap).2)
-  refine ⟨T f, by simpa only [NNReal.coe_mul] using T.le_of_opNorm_le hTC f, fun g' ↦ ?_⟩
-  rw [eq_comm (a := g')]
-  exact (T.apply_eq_iff_forall_fourierMultiplierCLM_eq hp_top hb.isFourierSymbol hT hm).symm
+  simpa only [NNReal.coe_mul] using
+    (hC (hm.of_le (mod_cast le_top)) hmA).exists_forall_fourierMultiplierCLM_eq_iff hp_top hm f
 
 /-- **Homogeneous symbols of degree zero are `Lᵖ` multipliers.** Let `m : V → ℂ` be of class `C^N`
 away from the origin, `2N > dim V ≥ 1`, and homogeneous of degree `0`, that is `m (t • ξ) = m ξ` for

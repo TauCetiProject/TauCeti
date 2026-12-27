@@ -79,20 +79,12 @@ theorem fourierMultiplierBound_smul_id_of_eLpNorm_fourierMultiplierCLM_le [Fact 
     (Lp.isFourierSymbol_smul_id (X := H) m) (fun s ↦ ?_) ha hap
   -- Test the `L²` estimate on `f = 𝓕⁻ s`, whose `L²` Fourier transform is `s`.
   set f : Lp H 2 (volume : Measure V) := (𝓕⁻ s : 𝓢(V, H)).toLp 2
-  have hFf : ⇑(𝓕 f : Lp H 2 (volume : Measure V)) =ᵐ[volume] s := by
-    simpa only [f, SchwartzMap.toLp_fourier_eq, FourierInvPair.fourier_fourierInv_eq] using
-      s.coeFn_toLp two_ne_zero
   have hf : ⇑f =ᵐ[volume] 𝓕⁻ (s : V → H) := by
     simpa only [f, SchwartzMap.fourierInv_coe] using (𝓕⁻ s : 𝓢(V, H)).coeFn_toLp two_ne_zero
-  have hms : (fun ξ ↦ m ξ • 𝓕 f ξ) =ᵐ[volume] fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (s ξ) := by
-    filter_upwards [hFf] with ξ hξ
-    rw [hξ, smul_apply, id_apply]
-  have hint : Integrable (fun ξ ↦ m ξ • 𝓕 f ξ) volume :=
-    ((Lp.isFourierSymbol_smul_id (X := H) m).integrable_apply s.integrable).congr hms.symm
   have hT : ⇑(fourierMultiplierCLM H m f) =ᵐ[volume]
       𝓕⁻ (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (s ξ)) := by
-    filter_upwards [coeFn_fourierMultiplierCLM_of_integrable (ae_eq_refl m) hint] with x hx
-    rw [hx, Real.fourierInv_congr_ae hms]
+    simpa only [← SchwartzMap.fourier_coe, FourierInvPair.fourier_fourierInv_eq, smul_apply,
+      id_apply] using (𝓕⁻ s : 𝓢(V, H)).coeFn_fourierMultiplierCLM_toLp_eq_fourierInv m
   have hfp : MemLp f p volume := ((𝓕⁻ s : 𝓢(V, H)).memLp p
     (zero_lt_one.trans_le Fact.out).ne' volume).ae_eq (by
       rw [SchwartzMap.fourierInv_coe]; exact hf.symm)
@@ -177,27 +169,6 @@ theorem fourierMultiplierBound_smul_id_iff [Fact (1 ≤ p)] (hp : p ≠ ∞)
   ⟨fun h _ hf ↦ h.eLpNorm_fourierMultiplierCLM_le hp hf,
     fourierMultiplierBound_smul_id_of_eLpNorm_fourierMultiplierCLM_le hp⟩
 
-/-- On a Schwartz function `s`, the multiplier `T_m` on `L²` is the inverse Fourier integral of
-`m • 𝓕 s`. -/
-private theorem coeFn_fourierMultiplierCLM_toLp_schwartzMap (m : Lp ℂ ∞ (volume : Measure V))
-    (s : 𝓢(V, H)) :
-    fourierMultiplierCLM H m (s.toLp 2 volume) =ᵐ[volume]
-      𝓕⁻ (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (𝓕 (s : V → H) ξ)) := by
-  set f : Lp H 2 (volume : Measure V) := s.toLp 2
-  have h𝓕 : ⇑(𝓕 f : Lp H 2 (volume : Measure V)) =ᵐ[volume] 𝓕 (s : V → H) := by
-    rw [SchwartzMap.toLp_fourier_eq, ← SchwartzMap.fourier_coe]
-    exact (𝓕 s).coeFn_toLp two_ne_zero volume
-  have hm𝓕 : (fun ξ ↦ m ξ • (𝓕 f : Lp H 2 (volume : Measure V)) ξ) =ᵐ[volume]
-      fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (𝓕 (s : V → H) ξ) := by
-    filter_upwards [h𝓕] with ξ hξ
-    rw [hξ, smul_apply, id_apply]
-  have hint : Integrable (𝓕 (s : V → H)) := by
-    rw [← SchwartzMap.fourier_coe]
-    exact (𝓕 s).integrable
-  filter_upwards [coeFn_fourierMultiplierCLM_of_integrable (ae_eq_refl m)
-    (((Lp.isFourierSymbol_smul_id (X := H) m).integrable_apply hint).congr hm𝓕.symm)] with x hx
-  rw [hx, Real.fourierInv_congr_ae hm𝓕]
-
 /-- **The operator on `Lᵖ` with symbol `m` extends the `L²` multiplier.** Let `T` be a bounded
 operator on `Lᵖ(V; H)`, `1 ≤ p < ∞`, which acts by `T (𝓕⁻ a) = 𝓕⁻ (m a)` on inverse Fourier
 transforms of integrable functions. Then `T f = T_m f` almost everywhere for every `f ∈ L² ∩ Lᵖ`. -/
@@ -225,9 +196,10 @@ theorem _root_.ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_four
     Lp.ext (hsp.coeFn_toLp.trans (hs₂.trans (s.coeFn_toLp hp0 volume).symm))
   have hS := LinearMap.strongTypeExtension_apply_of_memLp _ _ hb hp _ hsp
   rw [hs] at hS
-  exact ((fourierMultiplier_apply_schwartz_of_frequency
-    (m := fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ H) hT s).trans
-      (coeFn_fourierMultiplierCLM_toLp_schwartzMap m s).symm).trans hS.symm
+  refine ((fourierMultiplier_apply_schwartz_of_frequency
+    (m := fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ H) hT s).trans ?_).trans hS.symm
+  simpa only [smul_apply, id_apply, ContinuousLinearMap.coe_coe] using
+    (s.coeFn_fourierMultiplierCLM_toLp_eq_fourierInv m).symm
 
 /-- **The scalar multiplier norm through `L²`.** For `1 ≤ p < ∞`, the optimal Bochner multiplier
 norm of the symbol `m • id_H` is the supremum of `‖T_m f‖_p` over the functions `f ∈ L²(V; H)`
