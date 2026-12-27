@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
+import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
 
 /-!
 # Self-dual two-forms of the charge conjugate of a `Spinᶜ` structure
@@ -169,28 +170,22 @@ four and its charge conjugate, as a linear equivalence of smooth sections. -/
 def selfDualChargeConjSection :
     Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[ℝ]
       Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
-  -- On total spaces, `κ` and its inverse are the smooth identification of the bundles associated to
-  -- the extension `s.chargeConj.P` of `s.P` and its inverse.
+  -- On total spaces, `κ` acts on frames by `[p, α] ↦ [[p, 1], α]`, and its inverse is the smooth
+  -- identification of the bundles associated to the extension `s.chargeConj.P` of `s.P`.
   ContMDiffSection.mapEquiv
     (fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).toLinearEquiv)
-    (((ManifoldTotalSpace.contMDiff_homeomorph_symm (n := ∞) (IB := IB) (F := Λ⁺)
-        (E := AssociatedBundle SpinC (Extend s.P χ hχ) Λ⁺)).comp
-      ((Extend.associatedDiffeomorph (IF := 𝓘(ℝ, Λ⁺)) χ hχ
-          (fun g α ↦ (TwoFormModel.chargeConj_smul_selfDual g α).symm)).symm.contMDiff.comp
-        (ManifoldTotalSpace.contMDiff_homeomorph (n := ∞) (IB := IB) (F := Λ⁺)
-          (E := s.selfDualTwoFormBundle o hQ b)))).congr fun z ↦ by
-      rw [Function.comp_apply, Function.comp_apply, Extend.associatedDiffeomorph_symm_apply,
-        Homeomorph.symm_apply_apply, Extend.associatedHomeomorph_symm_apply]
-      exact congrArg (TotalSpace.mk z.proj) (congrFun
-        (Extend.coe_associatedContinuousLinearEquiv_symm (𝕜 := ℝ) (P := s.P) χ hχ _ z.proj) z.snd))
+    (ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id) s.contMDiff_fiberwiseMap_chargeConjInl
+      contDiff_id (fun _ p α ↦ s.selfDualTwoFormBundleChargeConjEquiv_mk p α) contMDiff_id)
     (((ManifoldTotalSpace.contMDiff_homeomorph_symm (n := ∞) (IB := IB) (F := Λ⁺)
         (E := s.selfDualTwoFormBundle o hQ b)).comp
       ((Extend.associatedDiffeomorph (IF := 𝓘(ℝ, Λ⁺)) χ hχ
           (fun g α ↦ (TwoFormModel.chargeConj_smul_selfDual g α).symm)).contMDiff.comp
         (ManifoldTotalSpace.contMDiff_homeomorph (n := ∞) (IB := IB) (F := Λ⁺)
           (E := AssociatedBundle SpinC (Extend s.P χ hχ) Λ⁺)))).congr fun z ↦ by
-      rw [Function.comp_apply, Function.comp_apply, Extend.associatedDiffeomorph_apply,
-        Homeomorph.symm_apply_apply, Extend.associatedHomeomorph_apply]
+      rw [Function.comp_apply, Function.comp_apply,
+        Extend.homeomorph_symm_associatedDiffeomorph_apply, Homeomorph.symm_apply_apply,
+        Extend.associatedHomeomorph_apply]
+      -- By definition, the inverse of `κ` is `Extend.associatedContinuousLinearEquiv`.
       exact congrArg (TotalSpace.mk z.proj) (congrFun
         (Extend.coe_associatedContinuousLinearEquiv (𝕜 := ℝ) (P := s.P) χ hχ _ z.proj) z.snd))
 

@@ -172,6 +172,15 @@ def conjDetConnection :
   pushforwardForm (𝓡 1) (𝓡 1) s.detCircleChargeConj s.contMDiff_fiberwiseMap_detCircleChargeConj
     invMonoidHom A
 
+omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] in
+/-- The conjugate connection is the pushforward of `A` along `[p, z] ↦ [[p, 1], z⁻¹]` and the
+inversion of the circle. -/
+theorem conjDetConnection_def :
+    s.conjDetConnection A =
+      pushforwardForm (𝓡 1) (𝓡 1) s.detCircleChargeConj
+        s.contMDiff_fiberwiseMap_detCircleChargeConj invMonoidHom A :=
+  (rfl)
+
 variable {A}
 
 /-- The conjugate of a connection form on the determinant circle bundle is a connection form. -/

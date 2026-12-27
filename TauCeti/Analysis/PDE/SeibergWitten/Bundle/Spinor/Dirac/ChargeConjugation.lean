@@ -114,24 +114,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [No
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   (s : SpinCStructure F E 4)
 
-/-- The inverse of charge conjugation of spinors is the map of associated bundles over the canonical
-map `[p, h] ↦ p · χ(h)` from the charge conjugate back to `s` and the model map `j⁻¹`. -/
-private theorem halfSpinorBundleChargeConjEquiv_symm_mk_eq (hε : starRingEnd ℂ ε = ε') {x : X}
-    (q : s.chargeConj.P x) (φ : o.HalfSpinModel hQ b ρ' hρ' ε') :
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm
-        (AssociatedBundle.mk SpinC q φ) =
-      AssociatedBundle.mk SpinC (s.ofChargeConj x q)
-        ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm φ) := by
-  obtain ⟨p, h, rfl⟩ := Extend.exists_mk (P := s.P) (ρ := χ) (hρ := hχ) (b := x) q
-  -- `j⁻¹ (h φ) = χ(h) (j⁻¹ φ)`.
-  have hj' : (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm (h • φ) =
-      spinCGroup.chargeConj (realCliffordForm 4 0) hpos h •
-        (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm φ := by
-    rw [LinearIsometryEquiv.symm_apply_eq, Orientation.HalfSpinModel.conjEquiv_smul,
-      spinCGroup.chargeConj_chargeConj, LinearIsometryEquiv.apply_symm_apply]
-  refine (s.halfSpinorBundleChargeConjEquiv_symm_mk o hQ b hρ hρ' j hj hε p h φ).trans ?_
-  rw [ofChargeConj_mk, AssociatedBundle.mk_smul, hj']
-
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB X]
 
@@ -161,7 +143,8 @@ def halfSpinorChargeConjSection (hε : starRingEnd ℂ ε = ε') :
       (Ψ := fun x ↦ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm)
       s.contMDiff_fiberwiseMap_ofChargeConj
       (Orientation.HalfSpinModel.contDiff_conjEquiv_symm hρ hρ' j hj hε)
-      (fun _ q φ ↦ s.halfSpinorBundleChargeConjEquiv_symm_mk_eq hε q φ) contMDiff_id)
+      (fun _ q φ ↦ s.halfSpinorBundleChargeConjEquiv_symm_mk_eq o hQ b hρ hρ' j hj hε q φ)
+      contMDiff_id)
 
 /-- Charge conjugation of smooth spinors is taken pointwise. -/
 @[simp]

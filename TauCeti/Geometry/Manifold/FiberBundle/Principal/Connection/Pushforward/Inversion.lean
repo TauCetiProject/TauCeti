@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
+import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.GroupLieAlgebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 
@@ -77,24 +78,13 @@ variable [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
   {f : ∀ b, P b → Q b}
   {hf : ContMDiff (IB.prod IH) (IB.prod IH) ∞ (fiberwiseMap (F := H) (F' := H) f)}
 
-/-- Applying the differential of inversion to the coefficients of a form negates it. -/
-private theorem mapCoeff_groupLieAlgebraMap_invMonoidHom {M EM HM : Type*} [NormedAddCommGroup EM]
-    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M]
-    [ChartedSpace HM M] [IsManifold IM 1 M] (α : SmoothForm IM M EH 1) :
-    SmoothForm.mapCoeff (F := EH) (G := EH) ((invMonoidHom : H →* H).groupLieAlgebraMap IH IH) α =
-      -α := by
-  have : LieGroup IH 1 H := .of_le (n := ∞) (by simp)
-  rw [MonoidHom.groupLieAlgebraMap_invMonoidHom]
-  exact (LinearMap.congr_fun (SmoothForm.mapCoeff_neg_left (ContinuousLinearMap.id ℝ EH)) α).trans
-    (congrArg Neg.neg (LinearMap.congr_fun SmoothForm.mapCoeff_id α))
-
 /-- **The conjugate connection** `A'` of a connection form `A`, its pushforward along a map
 `f : P → Q` inverting the group, satisfies `f^* A' = -A`. -/
 theorem mpullback_pushforwardForm_invMonoidHom (hA : IsConnectionForm A)
     (hfφ : ∀ b (p : P b) (h : H), f b (op h • p) = op h⁻¹ • f b p) :
     SmoothForm.mpullback _ hf (pushforwardForm IH IH f hf invMonoidHom A) = -A :=
   (hA.mpullback_pushforwardForm (contMDiff_inv IH ∞) hfφ).trans
-    (mapCoeff_groupLieAlgebraMap_invMonoidHom A)
+    (SmoothForm.mapCoeff_groupLieAlgebraMap_invMonoidHom A)
 
 /-- **Uniqueness of the conjugate connection**: a connection form `A'` on `Q` is the conjugate of
 `A` exactly when `f^* A' = -A`. -/
@@ -104,7 +94,7 @@ theorem eq_pushforwardForm_invMonoidHom_iff (hA : IsConnectionForm A)
     A' = pushforwardForm IH IH f hf invMonoidHom A ↔ SmoothForm.mpullback _ hf A' = -A := by
   refine ⟨fun h ↦ h ▸ hA.mpullback_pushforwardForm_invMonoidHom hfφ, fun h ↦ ?_⟩
   exact hA.eq_pushforwardForm (contMDiff_inv IH ∞) hfφ hA'
-    (h.trans (mapCoeff_groupLieAlgebraMap_invMonoidHom A).symm)
+    (h.trans (SmoothForm.mapCoeff_groupLieAlgebraMap_invMonoidHom A).symm)
 
 /-- **Conjugation reverses translations**: if `A'` is the conjugate of the connection form `A`, then
 the conjugate of `A + π^* a`, for a one-form `a` on the base, is `A' - π^* a`. -/
@@ -116,7 +106,7 @@ theorem pushforwardForm_invMonoidHom_add_mpullback_proj (hA : IsConnectionForm A
       pushforwardForm IH IH f hf invMonoidHom A -
         SmoothForm.mpullback (proj H Q) (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) a := by
   rw [hA.pushforwardForm_add_mpullback_proj (contMDiff_inv IH ∞) hfφ,
-    mapCoeff_groupLieAlgebraMap_invMonoidHom, map_neg, ← sub_eq_add_neg]
+    SmoothForm.mapCoeff_groupLieAlgebraMap_invMonoidHom, map_neg, ← sub_eq_add_neg]
 
 /-- **Conjugation of connections is a bijection**: over a boundaryless base and for a boundaryless
 commutative group, `A ↦ A'` is a bijection from the connection forms on `P` to those on `Q`. -/
