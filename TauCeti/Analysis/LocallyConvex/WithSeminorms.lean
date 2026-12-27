@@ -13,7 +13,9 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 Semilinear maps bounded with respect to families of seminorms are closed under composition.
 This supplies composite bounds without requiring topologies on the modules or directedness of
-the seminorm families.
+the seminorm families. On a compact set, finitely many continuous seminorms weighted by
+continuous functions are dominated by one continuous seminorm
+(`Seminorm.exists_continuous_sum_mul_le`).
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
 continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
@@ -66,6 +68,23 @@ theorem IsBounded.comp {p : ι → Seminorm 𝕜 E} {q : ι' → Seminorm 𝕜�
     _ = C • (s.sup q).comp f := smul_comp _ _ _
     _ ≤ C • (D • t.sup p) := IsOrderedSMul.smul_le_smul_left _ _ ht C
     _ = _ := (mul_smul C D (t.sup p)).symm
+
+/-- On a compact set `K`, finitely many continuous seminorms `p i`, weighted by functions `w i`
+continuous on `K`, are dominated by a single continuous seminorm `q`:
+`∑ i, p i a * w i x ≤ q a` for every vector `a` and every `x ∈ K`. -/
+theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [TopologicalSpace X] [Fintype ι] {p : ι → Seminorm 𝕜 E}
+    (hp : ∀ i, Continuous (p i)) {w : ι → X → ℝ} {K : Set X} (hK : IsCompact K)
+    (hw : ∀ i, ContinuousOn (w i) K) :
+    ∃ q : Seminorm 𝕜 E, Continuous q ∧ ∀ a, ∀ x ∈ K, ∑ i, p i a * w i x ≤ q a := by
+  choose B hB using fun i ↦ hK.exists_bound_of_continuousOn (hw i)
+  refine ⟨∑ i, (B i).toNNReal • p i,
+    continuous_finsetSum fun i _ ↦ (hp i).const_smul (B i).toNNReal, fun a x hx ↦ ?_⟩
+  rw [sum_apply]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    ((le_abs_self _).trans ((hB i x hx).trans (Real.le_coe_toNNReal _))) (apply_nonneg (p i) a)
 
 end Seminorm
 

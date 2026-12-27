@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Restrict
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Restriction of modules to the algebra of a set of simple roots
@@ -22,10 +24,16 @@ through `U`; for `Module.compHom` along `ofRestrict` the hypothesis holds by def
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_restrict`: the weight spaces do not change.
+* `TauCeti.QuantizedEnvelopingAlgebra.isIntegrableAlong_restrict_iff`: integrability along a set of
+  simple roots in `J` does not change.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.restrict`: type-1 weight modules, integrable modules
   and `O_int` are preserved.
+* `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_restrict_iff`: string decompositions
+  over `U_J` and over `U` agree.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringLift_restrict`: linear maps with prescribed values on
+  strings agree over `U_J` and over `U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_restrict_irreducibleIntegrable_hom`: the map of
   `U_J`-modules `V_J(λ) → M`, `u_λ ↦ m`, for a vector `m` of a `U`-module `M` that satisfies the
   relations of `u_λ` for the simple roots in `J`.
@@ -46,6 +54,14 @@ variable {ι κ X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Deci
   [Module (QuantizedEnvelopingAlgebra (D.restrict f) q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra (D.restrict f) q) M]
 
+/-- If `U_J` acts on `M` through `U`, then the action of `u ∈ U_J` on `M`, as a linear map, is that
+of its image in `U`. -/
+theorem lsmul_restrict
+    (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
+      u • m = ofRestrict D f q u • m) (u : QuantizedEnvelopingAlgebra (D.restrict f) q) :
+    Algebra.lsmul K K M u = Algebra.lsmul K K M (ofRestrict D f q u) :=
+  LinearMap.ext fun m => by simp [h]
+
 /-- The weight spaces of a `U`-module are its weight spaces as a `U_J`-module. -/
 theorem weightSpace_restrict
     (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
@@ -62,14 +78,52 @@ theorem IsTypeOneWeightModule.restrict (hM : IsTypeOneWeightModule D q M)
   rw [isTypeOneWeightModule_iff] at hM ⊢
   simpa only [weightSpace_restrict h] using hM
 
+/-- A `U`-module is integrable along `S ⊆ J` as a `U_J`-module if and only if it is integrable along
+the image of `S` as a `U`-module. -/
+theorem isIntegrableAlong_restrict_iff
+    (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
+      u • m = ofRestrict D f q u • m) {S : Set κ} :
+    IsIntegrableAlong (D.restrict f) q M S ↔ IsIntegrableAlong D q M (f '' S) := by
+  simp only [isIntegrableAlong_iff, isTypeOneWeightModule_iff, weightSpace_restrict h, h, map_pow,
+    ofRestrict_e, ofRestrict_f, Set.forall_mem_image]
+
 /-- The restriction of an integrable module to `U_J` is integrable. -/
 theorem IsIntegrable.restrict (hM : IsIntegrable D q M)
     (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
       u • m = ofRestrict D f q u • m) :
     IsIntegrable (D.restrict f) q M :=
-  .mk (hM.isTypeOneWeightModule.restrict h)
-    (fun j m => by simpa only [h, map_pow, ofRestrict_e] using hM.exists_pow_e_smul_eq_zero (f j) m)
-    (fun j m => by simpa only [h, map_pow, ofRestrict_f] using hM.exists_pow_f_smul_eq_zero (f j) m)
+  isIntegrableAlong_univ.mp ((isIntegrableAlong_restrict_iff h).mpr (hM.isIntegrableAlong _))
+
+/-- A string decomposition over `U_J` for the index `j` and the element `x` of `U_J` is a string
+decomposition over `U` for the index `f j` and the image of `x`. -/
+theorem isStringDecomposition_restrict_iff
+    (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
+      u • m = ofRestrict D f q u • m) {j : κ} {x : QuantizedEnvelopingAlgebra (D.restrict f) q}
+    {mu : X} {u : M} {us : ℕ →₀ M} :
+    IsStringDecomposition (D.restrict f) q j x mu u us ↔
+      IsStringDecomposition D q (f j) (ofRestrict D f q x) mu u us := by
+  simp only [isStringDecomposition_iff, weightSpace_restrict h, h, map_quantumDividedPower,
+    ofRestrict_e, CartanDatum.restrict_root, CartanDatum.restrict_coroot,
+    CartanDatum.restrict_pairing, CartanDatum.restrict_symmetrizer, Function.comp_apply]
+
+/-- Let `U_J` act on `M` through `U`, let `M` be integrable along `f j`, and let `q` to the power
+`d_(f j)` be generic. The linear map on `M` with prescribed values `G λ n u` on the vectors
+`Fⱼ^(n) u` of strings is the same over `U_J` as the one over `U` for the index `f j`. -/
+theorem stringLift_restrict
+    (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
+      u • m = ofRestrict D f q u • m) {P : Type*} [AddCommMonoid P] [Module K P]
+    (G : X → ℕ → M →ₗ[K] P) {j : κ} (hM : IsIntegrableAlong D q M {f j})
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer (f j)))
+    (hM' : IsIntegrableAlong (D.restrict f) q M {j})
+    (hgen' : IsGenericQuantumParameter (q ^ (D.restrict f).symmetrizer j)) :
+    stringLift G hM' hgen' = stringLift G hM hgen := by
+  refine Submodule.hom_ext_of_iSup_eq_top (isTypeOneWeightModule_iff.mp hM'.isTypeOneWeightModule)
+    fun mu u hu => ?_
+  obtain ⟨us, hus, -⟩ := hM'.existsUnique_isStringDecomposition_f rfl hgen' hu
+  have hus' := (isStringDecomposition_restrict_iff h).mp hus
+  rw [ofRestrict_f] at hus'
+  rw [hus.stringLift_apply G hM' hgen', hus'.stringLift_apply G hM hgen]
+  simp only [CartanDatum.restrict_root, Function.comp_apply]
 
 /-- The restriction of a module in `O_int` to `U_J` is in `O_int`. -/
 theorem InOint.restrict (hM : InOint D q M)

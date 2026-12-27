@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
@@ -28,7 +28,7 @@ whose scalar matrices act trivially. Since the `n`-th power map of `Kˣ` is open
 neighbourhood of `1` in `GL n K`
 (`Matrix.GeneralLinearGroup.image_scalar_mul_image_toGL_mem_nhds_one`). As the scalars are central
 these products form a subgroup `Z · J`, which is therefore open, and it is compact as the image of
-`Z × J`. Every element of `Z · J` acts as an element of `J`, so `V^J = V^{Z · J}` is finitely
+`J × Z`. Every element of `Z · J` acts as an element of `J`, so `V^J = V^{Z · J}` is finitely
 generated (`Representation.IsAdmissible.comp_of_image_subset`).
 
 The hypothesis on `n` cannot be dropped. Over `K = 𝔽_p((t))` with `n = p`, the group
@@ -71,30 +71,28 @@ theorem IsAdmissible.comp_toGL {A : Type*} [CommRing A] [IsNoetherianRing A] [Mo
   refine IsAdmissible.comp_of_image_subset SpecialLinearGroup.continuous_toGL fun J hJ ↦ ?_
   -- A compact open subgroup `Z = U(K, i)` of units whose scalar matrices act trivially.
   obtain ⟨i, -, hi⟩ := TauCeti.hasBasis_nhds_one_unitFiltration.mem_iff.1 hρ
-  -- The subgroup `Z · J` of `GL n K`, the image of `Z × J` under `(z, s) ↦ scalar n z * s`.
-  let φ : Kˣ × SpecialLinearGroup n K →* GL n K :=
-    MonoidHom.noncommCoprod (GeneralLinearGroup.scalar n) SpecialLinearGroup.toGL
-      fun z _ ↦ GeneralLinearGroup.scalar_commute z _
-  let U : Subgroup (GL n K) := ((TauCeti.unitFiltration K i).prod (J : Subgroup _)).map φ
-  have hφp (p : Kˣ × SpecialLinearGroup n K) :
-      φ p = GeneralLinearGroup.scalar n p.1 * SpecialLinearGroup.toGL p.2 :=
-    MonoidHom.noncommCoprod_apply _ _ _ p
-  have hφ : Continuous φ :=
-    ((GeneralLinearGroup.continuous_scalar.comp continuous_fst).mul
-      (SpecialLinearGroup.continuous_toGL.comp continuous_snd)).congr fun p ↦ (hφp p).symm
+  -- Centrality identifies the image of J × Z under the scalar cover with Z · J.
+  let U : Subgroup (GL n K) :=
+    ((J : Subgroup _).prod (TauCeti.unitFiltration K i)).map (GeneralLinearGroup.scalarCover n K)
+  have hφ : Continuous (GeneralLinearGroup.scalarCover n K) :=
+    ((SpecialLinearGroup.continuous_toGL.comp continuous_fst).mul
+      (GeneralLinearGroup.continuous_scalar.comp continuous_snd)).congr fun p ↦
+        (GeneralLinearGroup.scalarCover_apply n K p).symm
   have hU : IsOpen (U : Set (GL n K)) := by
     refine U.isOpen_of_mem_nhds (mem_of_superset
       (GeneralLinearGroup.image_scalar_mul_image_toGL_mem_nhds_one
         (TauCeti.nhds_one_le_map_pow hn) (TauCeti.unitFiltration_mem_nhds_one i)
         J.mem_nhds_one) ?_)
     rintro _ ⟨_, ⟨z, hz, rfl⟩, _, ⟨s, hs, rfl⟩, rfl⟩
-    exact ⟨(z, s), ⟨hz, hs⟩, hφp _⟩
+    refine ⟨(s, z), ⟨hs, hz⟩, ?_⟩
+    rw [GeneralLinearGroup.scalarCover_apply]
+    exact (GeneralLinearGroup.scalar_commute z (SpecialLinearGroup.toGL s)).symm
   refine ⟨⟨U, hU⟩, ?_, ?_⟩
-  · exact ((TauCeti.isCompact_unitFiltration i).prod hJ).image hφ
-  · rintro _ ⟨_, ⟨⟨z, s⟩, ⟨hz, hs⟩, rfl⟩, rfl⟩
+  · exact (hJ.prod (TauCeti.isCompact_unitFiltration i)).image hφ
+  · rintro _ ⟨_, ⟨⟨s, z⟩, ⟨hs, hz⟩, rfl⟩, rfl⟩
     refine ⟨s, hs, ?_⟩
-    rw [MonoidHom.comp_apply, hφp, map_mul, (hi hz : ρ (GeneralLinearGroup.scalar n z) = 1),
-      one_mul]
+    rw [MonoidHom.comp_apply, GeneralLinearGroup.scalarCover_apply, map_mul,
+      (hi hz : ρ (GeneralLinearGroup.scalar n z) = 1), mul_one]
 
 /-- **Admissibility on `SL n` with a central character.** Over a field `k`, let `ρ` be an
 admissible representation of `GL n K`, for a nonarchimedean local field `K` in which

@@ -213,6 +213,21 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
       (pivotalExactPairing X)]
   monoidal
 
+/-- **Closing `X` on the left and `Y` on the right can be done in either order.** On the left,
+`h` is first closed over `Y`, as in `rightTrace_tensorObj`, and then over `X`; on the right, it is
+first closed over `X`. -/
+theorem leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace {X Y : C}
+    (h : X ⊗ Y ⟶ X ⊗ Y) :
+    leftTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
+      h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
+        (ρ_ X).hom) = rightTrace (leftPartialTrace h) := by
+  have e := leftTrace_conj (ρ_ X) (X ◁ η_ Y Yᘁ ≫ ((α_ X Y Yᘁ).inv ≫ h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom) ≫
+    X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y))
+  simp only [Category.assoc] at e ⊢
+  rw [e, leftTrace_tensorObj, leftTrace_unit, leftPartialTrace_whiskerLeft_comp,
+    rightTrace_def, ← leftPartialTrace_whiskerRight, ← leftPartialTrace_comp_whiskerLeft]
+  simp only [Category.assoc]
+
 /-- **Tracing out a left whiskering factor.** The left trace of `(W ◁ f) ≫ g` is the left trace of
 `f` followed by the left partial trace of `g` over `W`. -/
 theorem leftTrace_whiskerLeft_comp (W : C) {X Y : C} (f : X ⟶ Y) (g : W ⊗ Y ⟶ W ⊗ X) :

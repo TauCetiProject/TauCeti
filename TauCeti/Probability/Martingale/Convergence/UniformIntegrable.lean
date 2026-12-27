@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.MeasureTheory.VectorMeasure.Basic
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.Convergence.Generated
@@ -28,6 +29,7 @@ Radon–Nikodým property are closed, and that closed martingales with right-con
 almost surely as time tends to infinity. The time set is a linear order whose order topology is
 second countable, such as `ℕ`, `ℝ≥0` or a closed interval; for the existence of `Z` any directed
 preorder will do. The measure is finite.
+Lévy's upward theorem in `L¹` for real functions is proved here for any preorder.
 
 A right-continuous closed martingale has a terminal value `X_∞`, Mathlib's `𝓕.limitProcess X P`: the
 paths converge to it almost surely, it closes the martingale, and, for `p ≥ 1`, its `Lᵖ` norm is the
@@ -49,6 +51,8 @@ martingale, but not for the convergence of a closed one or the properties of its
 * `MeasureTheory.Martingale.exists_ae_eq_condExp_of_uniformIntegrable`: a uniformly integrable
   martingale on a directed index set is closed by a function `Z` measurable for `⨆ i, 𝓕 i`, to which
   it converges in `L¹`.
+* `MeasureTheory.Filtration.tendsto_eLpNorm_condExp_iSup`: Lévy's upward theorem in `L¹` for the
+  conditional expectations of a real function along a filtration indexed by any preorder.
 * `MeasureTheory.Martingale.ae_tendsto_condExp_iSup`: a right-continuous martingale closed by `Z`
   converges almost surely to `P[Z | ⨆ i, 𝓕 i]`.
 * `MeasureTheory.Martingale.ae_tendsto_limitProcess_of_ae_eq_condExp`,
@@ -80,6 +84,7 @@ The statements follow brownian-motion (https://github.com/RemyDegenne/brownian-m
 Marion, Yongxi Lin, WojciechCzernous, Kexing Ying, YanYablonovskiy and Pietro Monticone, section
 "Uniformly integrable martingales". The proofs of the declarations about `limitProcess` are adapted
 from the second file; the closing theorem and the almost sure convergence are proved differently.
+The theorem `MeasureTheory.Filtration.tendsto_eLpNorm_condExp_iSup` is not taken from there.
 -/
 
 public section
@@ -146,6 +151,37 @@ theorem exists_ae_eq_condExp_of_uniformIntegrable (hE : TauCeti.HasRNP E)
   exact TauCeti.MeasureTheory.eLpNorm_condExp_sub_le hle hZint
     ((hX.stronglyAdapted i).mono (le_iSup (fun i ↦ 𝓕 i) i)).aestronglyMeasurable
     (hX.integrable i) le_rfl
+
+/-- **Lévy's upward theorem in `L¹` on an arbitrary time set.** On a finite measure space, the
+conditional expectations of a real function `g` on the σ-algebras of a filtration indexed by any
+preorder converge in `L¹` to its conditional expectation on their supremum. If `atTop` is countably
+generated, `MeasureTheory.MemLp.tendsto_eLpNorm_condExp` gives the convergence in `Lᵖ`, `p < ∞`, for
+functions in `Lᵖ` with values in a Banach space. -/
+theorem _root_.MeasureTheory.Filtration.tendsto_eLpNorm_condExp_iSup {ι : Type*} [Preorder ι]
+    (𝓕 : Filtration ι mΩ) (g : Ω → ℝ) :
+    Tendsto (fun t ↦ eLpNorm (P[g | 𝓕 t] - P[g | ⨆ t, 𝓕 t]) 1 P) atTop (𝓝 0) := by
+  rcases (atTop : Filter ι).eq_or_neBot with hι | hι
+  · simp [hι]
+  obtain ⟨_, _⟩ := atTop_neBot_iff.1 hι
+  by_cases hg : Integrable g P
+  swap
+  · simp [condExp_of_not_integrable hg]
+  have hle : ⨆ t, 𝓕 t ≤ mΩ := iSup_le 𝓕.le
+  obtain ⟨Z, hZm, hZint, hZ, hlim⟩ :=
+    (martingale_condExp g 𝓕 P).exists_ae_eq_condExp_of_uniformIntegrable
+      (TauCeti.hasRNP_rclike ℝ) hg.uniformIntegrable_condExp_filtration
+  -- The limit `Z` has the same integrals as `g` over the sets of every `𝓕 t`, hence of `⨆ t, 𝓕 t`.
+  suffices h : Z =ᵐ[P] P[g | ⨆ t, 𝓕 t] from hlim.congr fun t ↦ eLpNorm_congr_ae (.sub .rfl h)
+  refine ae_eq_of_ae_eq_trim (hm := hle) <| Integrable.ae_eq_of_withDensityᵥ_eq
+    (hZint.trim hle hZm) (integrable_condExp.trim hle stronglyMeasurable_condExp) <|
+    VectorMeasure.ext_of_iSup_eq 𝓕.mono'.directed_le rfl fun t s hs ↦ ?_
+  have hs' : MeasurableSet[⨆ t, 𝓕 t] s := le_iSup (fun t ↦ 𝓕 t) t s hs
+  rw [withDensityᵥ_apply (hZint.trim hle hZm) hs',
+    withDensityᵥ_apply (integrable_condExp.trim hle stronglyMeasurable_condExp) hs',
+    ← setIntegral_trim hle hZm hs', ← setIntegral_trim hle stronglyMeasurable_condExp hs',
+    setIntegral_condExp hle hg hs', ← setIntegral_condExp (𝓕.le t) hZint hs,
+    ← setIntegral_condExp (𝓕.le t) hg hs]
+  exact integral_congr_ae (ae_restrict_of_ae (hZ t).symm)
 
 end Closed
 

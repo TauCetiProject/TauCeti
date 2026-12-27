@@ -36,7 +36,8 @@ all maps from the integer shifts of the Koszul object to the complex vanish.
 Every quasi-compact open `W` of `Spec A` is such a union
 (`AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact`), so some perfect
 object vanishes on `W` and detects zero among the objects of `D_QCoh(𝒪_{Spec A})` vanishing on `W`
-(`TauCeti.AlgebraicGeometry.Coherent.exists_isPerfect_isZero_derivedRestrict_of_isCompact`).
+(`TauCeti.AlgebraicGeometry.Coherent.exists_isPerfect_isZero_derivedRestrict_of_isCompact`, which
+transports this to every affine scheme along `Scheme.isoSpec`).
 
 ## References
 
@@ -148,20 +149,33 @@ theorem isZero_iff_forall_shift_hom_eq_zero_singleFunctor_unit
   rw [← cancel_epi e.inv, comp_zero]
   exact h n _
 
-omit [HasDerivedCategory (ModuleCat.{u} A)] in
 /-- **Koszul objects of quasi-compact opens** (affine case of Stacks, Lemma 36.15.2, Tag 09IR). For
-a quasi-compact open `W` of `Spec A`, some perfect object `K` of `D(𝒪_{Spec A})` vanishes on `W`
-and detects zero among the objects of `D_QCoh(𝒪_{Spec A})` vanishing on `W`: such an object
-receiving no nonzero morphism from a shift of `K` is zero. -/
-theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact (W : (Spec A).Opens)
-    (hW : IsCompact (W : Set (Spec A))) [HasDerivedCategory.{w''} W.toScheme.Modules] :
-    ∃ K, Scheme.Modules.isPerfect (Spec A) K ∧ IsZero (W.ι.derivedRestrict.obj K) ∧
-      ∀ N, DQCoh (Spec A) N → IsZero (W.ι.derivedRestrict.obj N) →
+a quasi-compact open `W` of an affine scheme `X`, some perfect object `K` of `D(𝒪_X)` vanishes on
+`W` and detects zero among the objects of `D_QCoh(𝒪_X)` vanishing on `W`: such an object receiving
+no nonzero morphism from a shift of `K` is zero. -/
+theorem exists_isPerfect_isZero_derivedRestrict_of_isCompact {X : Scheme.{u}} [IsAffine X]
+    [HasDerivedCategory.{w} X.Modules] (W : X.Opens) (hW : IsCompact (W : Set X))
+    [HasDerivedCategory.{w''} W.toScheme.Modules] :
+    ∃ K, Scheme.Modules.isPerfect X K ∧ IsZero (W.ι.derivedRestrict.obj K) ∧
+      ∀ N, DQCoh X N → IsZero (W.ι.derivedRestrict.obj N) →
         (∀ (n : ℤ) (a : K⟦n⟧ ⟶ N), a = 0) → IsZero N := by
-  obtain ⟨r, f, rfl⟩ := W.exists_fin_iSup_basicOpen_eq_of_isCompact hW
-  let := HasDerivedCategory.standard (ModuleCat.{u} A)
-  exact ⟨_, Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f),
-    isZero_derivedRestrict_tilde_koszulDerived f,
-    fun _ hN hNW h ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hN hNW h⟩
+  let e := X.isoSpec.hom
+  obtain ⟨W₀, rfl⟩ : ∃ W₀, e ⁻¹ᵁ W₀ = W := ⟨e ''ᵁ W, e.preimage_image_eq W⟩
+  have hW₀ : IsCompact (W₀ : Set (Spec Γ(X, ⊤))) := e.homeomorph.isCompact_preimage.1 hW
+  obtain ⟨r, f, rfl⟩ := W₀.exists_fin_iSup_basicOpen_eq_of_isCompact hW₀
+  let := HasDerivedCategory.standard (ModuleCat.{u} Γ(X, ⊤))
+  let := HasDerivedCategory.standard (Spec Γ(X, ⊤)).Modules
+  let W₀ := ⨆ i, (Spec Γ(X, ⊤)).basicOpen ((Scheme.ΓSpecIso Γ(X, ⊤)).inv (f i))
+  let := HasDerivedCategory.standard W₀.toScheme.Modules
+  -- The Koszul object on `Spec Γ(X, ⊤)`, pulled back along `e`.
+  let K := (tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj (koszulDerived f)
+  refine ⟨e.derivedRestrict.obj K, Scheme.Modules.isPerfect_derivedRestrict e
+    (Scheme.Modules.isPerfect_mapDerivedCategory_tilde_obj (koszulDerived.isPerfect f)), ?_,
+    fun _ hN hNW h ↦ e.isZero_of_forall_shift_derivedRestrict_hom_eq_zero_of_isZero W₀
+      (fun _ hN hNW h ↦ isZero_of_forall_shift_hom_eq_zero_tilde_koszulDerived f hN hNW h)
+      hN hNW h⟩
+  exact ((e ∣_ W₀).derivedRestrict.map_isZero (isZero_derivedRestrict_tilde_koszulDerived f)).of_iso
+    ((Scheme.Hom.derivedRestrictComp (e ⁻¹ᵁ W₀).ι e _ rfl).app K ≪≫
+      ((Scheme.Hom.derivedRestrictComp (e ∣_ W₀) W₀.ι _ (morphismRestrict_ι e W₀)).app K).symm)
 
 end TauCeti.AlgebraicGeometry.Coherent
