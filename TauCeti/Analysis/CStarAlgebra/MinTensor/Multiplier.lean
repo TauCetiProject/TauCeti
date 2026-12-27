@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Nondegenerate
+import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Idealizer
 import TauCeti.Analysis.CStarAlgebra.Quotient
@@ -66,19 +67,14 @@ theorem mul_map_mem_range {A' B' : Type*} [NonUnitalCStarAlgebra A'] [NonUnitalC
   obtain ⟨d, hd⟩ := hψ b' b
   exact ⟨of _ (c ⊗ₜ d), (map_of_tmul φ ψ c d).trans (by simp [← map_mul, hc, hd])⟩
 
-/-- `A` absorbs multiplication by its unitization. -/
-private theorem mul_inr_mem_range (x : Unitization ℂ A) (a : A) :
-    x * Unitization.inrNonUnitalStarAlgHom ℂ A a ∈
-      Set.range (Unitization.inrNonUnitalStarAlgHom ℂ A) :=
-  ⟨(x * a).snd, by ext <;> simp⟩
-
 variable (A B) in
 /-- The star homomorphism `a ↦ a ⊗ 1` from the first factor of `A ⊗min B` to the multiplier
 algebra of `A ⊗min B`. -/
 def includeLeftMultiplier : A →⋆ₙₐ[ℂ] 𝓜(ℂ, MinTensorProduct A B) :=
   ((map (.id ℂ A) (Unitization.inrNonUnitalStarAlgHom ℂ B)).idealToMultiplier
     (map_injective_right Unitization.inr_injective)
-    (mul_map_mem_range (fun x a ↦ ⟨x * a, rfl⟩) mul_inr_mem_range)).comp
+    (mul_map_mem_range (fun x a ↦ ⟨x * a, rfl⟩)
+      fun y b ↦ ⟨_, (Unitization.mul_inr y b).symm⟩)).comp
       (tmulProjection (.one (Unitization ℂ B)))
 
 /-- `(a ⊗ 1) (a' ⊗ b) = a a' ⊗ b`. -/
@@ -105,7 +101,8 @@ algebra of `A ⊗min B`. -/
 def includeRightMultiplier : B →⋆ₙₐ[ℂ] 𝓜(ℂ, MinTensorProduct A B) :=
   ((map (Unitization.inrNonUnitalStarAlgHom ℂ A) (.id ℂ B)).idealToMultiplier
     (map_injective_left Unitization.inr_injective)
-    (mul_map_mem_range mul_inr_mem_range fun y b ↦ ⟨y * b, rfl⟩)).comp
+    (mul_map_mem_range (fun x a ↦ ⟨_, (Unitization.mul_inr x a).symm⟩)
+      fun y b ↦ ⟨y * b, rfl⟩)).comp
       (projectionTmul (.one (Unitization ℂ A)))
 
 /-- `(1 ⊗ b) (a ⊗ b') = a ⊗ b b'`. -/

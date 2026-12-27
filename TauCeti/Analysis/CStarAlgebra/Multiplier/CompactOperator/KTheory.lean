@@ -198,6 +198,7 @@ def tensorCompactIndex (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjection 
     (MonoidHom.toAdditive (UnitizationKOne.ofUnits ℂ _))
 
 /-- The index of an invertible corona element is the image of its class in `K₁`. -/
+@[simp]
 theorem tensorCompactIndex_ofMul (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (u : (CoronaAlgebra (MinTensorProduct A (compactOperatorIdeal ℂ H)))ˣ) :

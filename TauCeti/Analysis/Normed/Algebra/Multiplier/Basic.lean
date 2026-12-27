@@ -328,6 +328,7 @@ theorem mem_coeTwoSidedIdeal {m : 𝓜(𝕜, A)} :
   TwoSidedIdeal.mem_mk' _ _ _ _ _ _ m
 
 /-- The underlying set of the ideal `A` of `𝓜(𝕜, A)` is the range of the canonical inclusion. -/
+@[simp]
 theorem coe_coeTwoSidedIdeal :
     (coeTwoSidedIdeal 𝕜 A : Set 𝓜(𝕜, A)) = Set.range (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A)) :=
   TwoSidedIdeal.coe_mk' _ _ _ _ _ _
