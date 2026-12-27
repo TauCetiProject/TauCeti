@@ -197,7 +197,8 @@ theorem modularCharacter_coe_eq_of_smulInvariantMeasure [NeZero ρ]
     rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, show ν.orbitUnfold ρ = 0 from h0,
       quotientMeasure_zero]
   have h_left (a : H) : (modularCharacter (a⁻¹ : G) : ℝ≥0) • m = modularCharacter a⁻¹ • m := by
-    rw [← map_left_mul_eq_modularCharacter_inv_smul (a : G), ← map_smul_orbitUnfold]
+    rw [← map_left_mul_eq_modularCharacter_inv_smul (a : G),
+      ← map_smul_orbitUnfold_eq_modularCharacter_inv_smul]
     simp only [Subgroup.smul_def, smul_eq_mul, m]
   obtain ⟨s, -, -, hs_pos, hs_fin⟩ :=
     m.exists_subset_measure_lt_top .univ (measure_univ_pos.2 hm)

@@ -25,12 +25,13 @@ Worked examples for `TauCeti/MeasureTheory/Group/QuotientMeasure/Subgroup.lean`.
   measure of its part over `(0, 1]` (`addQuotientMeasure_int_apply`), and Weil's formula reads
   `∫_{ℤ \ ℝ} ∑_n f(n + x) = ∫_ℝ f` (`integral_tsum_int`). Integration over `2ℤ \ ℝ` may be done in
   stages, over `2ℤ \ ℤ` and then over `ℤ \ ℝ` (`integral_stages_int`).
-* *Discrete groups* (`Subgroup.quotientMeasure_count_count`). For a countable group and a subgroup,
-  both with counting measure, every right coset has mass `1`. In the symmetric group `S₃` with the
-  subgroup `H = {1, (1 2)}` there are three right cosets (`card_rightCosets_perm`), so the formula
-  reads `6 = 3 · 2 · 1` for `f = 1`; with the Haar probability measure `count / 2` on `H` each coset
-  has mass `2` (`quotientMeasure_half_count`). The right coset `H (1 3)` is not the left coset
-  `(1 3) H` (`rightCoset_ne_leftCoset`), and inversion carries the first to the second
+* *Discrete groups* (`Subgroup.quotientMeasure_count_count_singleton`). For a countable group and a
+  subgroup, both with counting measure, every right coset has mass `1`. In the symmetric group `S₃`
+  on the points `{0, 1, 2}` with the subgroup `H = {1, (0 1)}` there are three right cosets
+  (`card_rightCosets_perm`), so the formula reads `6 = 3 · 2 · 1` for `f = 1`; with the Haar
+  probability measure `count / 2` on `H` each coset has mass `2`
+  (`quotientMeasure_inv_two_smul_count_singleton`). The right coset `H (0 2)` is not the left coset
+  `(0 2) H` (`rightCoset_ne_leftCoset`), and inversion carries the first to the second
   (`inv_rightCoset_perm`).
 * *A pair with no invariant measure* (`eq_zero_of_invariant_dilations`). In the group of maps
   `x ↦ a x + b` with `a > 0`, let `H` be the subgroup `b = 0`. The modular character of the group
@@ -115,16 +116,16 @@ variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSing
 
 /-- In a countable group with counting measure, every right coset of a subgroup `H` with the measure
 `count / 2` has mass `2`. For `H` of order `2`, `count / 2` is the Haar probability measure. -/
-theorem quotientMeasure_half_count (q : orbitRel.Quotient H G) :
+theorem quotientMeasure_inv_two_smul_count_singleton (q : orbitRel.Quotient H G) :
     ((2 : ℝ≥0∞)⁻¹ • (count : Measure H)).quotientMeasure (count : Measure G) {q} = 2 := by
   have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
   rw [quotientMeasure_smul_left measurePreserving_cutoffMeasure (by simp) (by simp), inv_inv,
-    smul_apply, H.quotientMeasure_count_count, smul_eq_mul, mul_one]
+    smul_apply, H.quotientMeasure_count_count_singleton, smul_eq_mul, mul_one]
 
-/-- The subgroup `{1, (1 2)}` of `S₃`, for the symmetric group on `{0, 1, 2}`. -/
+/-- The subgroup `{1, (0 1)}` of `S₃`, for the symmetric group on `{0, 1, 2}`. -/
 abbrev swapSubgroup : Subgroup (Equiv.Perm (Fin 3)) := Subgroup.zpowers (Equiv.swap 0 1)
 
-/-- `S₃` has three right cosets of `{1, (1 2)}`. -/
+/-- `S₃` has three right cosets of `{1, (0 1)}`. -/
 theorem card_rightCosets_perm :
     Nat.card (orbitRel.Quotient swapSubgroup (Equiv.Perm (Fin 3))) = 3 := by
   have h_index : Nat.card (orbitRel.Quotient swapSubgroup (Equiv.Perm (Fin 3))) =
@@ -140,7 +141,7 @@ theorem card_rightCosets_perm :
   simp only [Nat.factorial] at h_card
   lia
 
-/-- In `S₃`, the right coset `H (1 3)` of `H = {1, (1 2)}` is not the left coset `(1 3) H`. -/
+/-- In `S₃`, the right coset `H (0 2)` of `H = {1, (0 1)}` is not the left coset `(0 2) H`. -/
 theorem rightCoset_ne_leftCoset :
     MulOpposite.op (Equiv.swap 0 2 : Equiv.Perm (Fin 3)) •
         (swapSubgroup : Set (Equiv.Perm (Fin 3))) ≠
@@ -151,13 +152,12 @@ theorem rightCoset_ne_leftCoset :
         (swapSubgroup : Set (Equiv.Perm (Fin 3))) :=
     ⟨Equiv.swap 0 1, Subgroup.mem_zpowers _, rfl⟩
   rw [h, mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe] at h_mem
-  -- Every element of `H` fixes `3`, but `(1 3)⁻¹ (1 2) (1 3)` sends `3` to `2`. In `Fin 3` these
-  -- points are `2` and `1`.
+  -- Every element of `H` fixes `2`, but `(0 2)⁻¹ (0 1) (0 2)` sends `2` to `1`.
   have h_le : swapSubgroup ≤ MulAction.stabilizer (Equiv.Perm (Fin 3)) (2 : Fin 3) :=
     Subgroup.zpowers_le.2 (MulAction.mem_stabilizer_iff.2 (by decide))
   exact absurd (MulAction.mem_stabilizer_iff.1 (h_le h_mem)) (by decide)
 
-/-- Inversion carries the right coset `H (1 3)` to the left coset `(1 3) H`. -/
+/-- Inversion carries the right coset `H (0 2)` to the left coset `(0 2) H`. -/
 theorem inv_rightCoset_perm :
     QuotientGroup.quotientRightRelEquivQuotientLeftRel swapSubgroup
       (Quotient.mk _ (Equiv.swap 0 2)) = (Equiv.swap 0 2 : Equiv.Perm (Fin 3)) := by

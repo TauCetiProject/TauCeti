@@ -44,8 +44,8 @@ results have additive versions; for example they apply to `ℤ ≤ ℝ`.
   with Mathlib's quotient measure on `H \ X` and on `Γ \ G`.
 * `MeasureTheory.Measure.integral_quotientMeasure_count_tsum`,
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
-* `Subgroup.quotientMeasure_count_count`: for a subgroup of a countable group, both with counting
-  measure, every right coset has mass `1`.
+* `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
+  counting measure, every right coset has mass `1`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -125,7 +125,7 @@ variable {G : Type*} [Group G] [Countable G] [MeasurableSpace G] [MeasurableSing
 measure has mass `1`. -/
 @[to_additive /-- In a countable additive group with counting measure, every right coset of an
 additive subgroup with counting measure has mass `1`. -/]
-theorem quotientMeasure_count_count (q : orbitRel.Quotient H G) :
+theorem quotientMeasure_count_count_singleton (q : orbitRel.Quotient H G) :
     (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
   classical
   have hq : MeasurableSet {q} := measurableSet_quotient.2 (.of_discrete)

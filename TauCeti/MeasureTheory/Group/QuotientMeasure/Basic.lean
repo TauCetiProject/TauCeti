@@ -68,8 +68,8 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   the action of `H` has an orbit cutoff.
 * `MeasureTheory.Measure.smulInvariantMeasure_orbitUnfold`: conversely, a measure on `H \ X`
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
-* `MeasureTheory.Measure.map_smul_orbitUnfold`: `H` scales an unfolded measure by its modular
-  character.
+* `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
+  measure by its modular character.
 
 Every definition and result that does not involve the modular character has an additive version, for
 an additive group acting by `h +ᵥ x`: `MeasureTheory.Measure.addOrbitUnfold`,
@@ -656,8 +656,9 @@ omit [MeasurableMul H] [SFinite ν] in
 image of `ν.orbitUnfold ρ` under `x ↦ a • x` is its multiple by `Δ(a⁻¹)`. So an unfolded measure
 satisfies the hypothesis of
 `MeasureTheory.IsOrbitCutoff.measurePreserving_smul_of_map_smul_eq`. -/
-theorem map_smul_orbitUnfold [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
-    [SecondCountableTopology H] [T2Space H] [BorelSpace H] [IsFiniteMeasureOnCompacts ν]
+theorem map_smul_orbitUnfold_eq_modularCharacter_inv_smul [TopologicalSpace H]
+    [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H]
+    [BorelSpace H] [IsFiniteMeasureOnCompacts ν]
     (ρ : Measure (orbitRel.Quotient H X)) (a : H) :
     (ν.orbitUnfold ρ).map (a • ·) = modularCharacter a⁻¹ • ν.orbitUnfold ρ := by
   refine ext_of_lintegral _ fun f hf ↦ ?_
