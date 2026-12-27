@@ -54,7 +54,8 @@ of law `spineStepLaw ν`, and an independent offspring field `f` of law `ν`. It
 * `MeasureTheory.Measure.ae_existsUnique_isRay_kestenLaw`: when `m ≤ 1`, Kesten's tree has almost
   surely exactly one infinite line of descent, and it is the spine
   (`MeasureTheory.Measure.ae_isRay_iff_eq_spineAddress_spinalLaw`).
-* `MeasureTheory.Measure.map_rootDegree_kestenLaw`: the root has a size-biased number of children.
+* `MeasureTheory.Measure.map_rootDegree_kestenLaw`: the root has a size-biased number of children;
+  `MeasureTheory.Measure.map_rootDegree_kestenLaw_singleton` gives the masses `k ν {k} / m`.
 * `MeasureTheory.Measure.map_prune_spinalDegrees_spinalLaw`: the **spine decomposition**. Kesten's
   tree, with its spine marked, is obtained from independent spine steps by attaching independent
   BGW trees with offspring law `ν` at the children of the spine vertices that are not on the
@@ -248,6 +249,13 @@ theorem map_rootDegree_kestenLaw (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     simp
   rw [h, ← map_map measurable_fst (by fun_prop), ← map_map (by fun_prop) measurable_fst, spinalLaw,
     map_fst_prod, measure_univ, one_smul, infinitePi_map_eval]
+
+/-- The root of Kesten's tree has `k` children with probability `k ν {k} / m`, where `m` is the
+offspring mean. When `m` is `0` or `∞`, both sides are zero. -/
+@[simp]
+theorem map_rootDegree_kestenLaw_singleton (ν : Measure ℕ) [IsProbabilityMeasure ν] (k : ℕ) :
+    (kestenLaw ν).map rootDegree {k} = k * ν {k} / offspringMean ν := by
+  rw [map_rootDegree_kestenLaw, ← map_fst_spineStepLaw, map_fst_spineStepLaw_singleton]
 
 /-- With `b ≥ 1` children at every vertex, size biasing has no effect: Kesten's tree is the
 complete `b`-ary tree. For `b = 0` the offspring mean is `0` and `kestenLaw (dirac 0)` is zero. -/

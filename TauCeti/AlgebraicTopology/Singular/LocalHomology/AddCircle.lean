@@ -366,11 +366,9 @@ theorem isFundamentalClass_addCircleProdFundamentalClass :
     IsFundamentalClass (M := AddCircle p × AddCircle q) (N := ModuleCat.of ℤ ℤ)
       (addCircleProdFundamentalClass p q) := by
   -- The class is the cross product followed by the coefficient identification `ℤ ⊗ ℤ ≅ ℤ`.
-  have h := (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ _)) _).2
-    (IsFundamentalClass.singularHomologyCross (E := ℝ) (F := ℝ) (LinearEquiv.refl ℤ ℤ)
-      (LinearEquiv.refl ℤ ℤ) (by simp) (by simp)
-      (AddCircle.isFundamentalClass_fundamentalClass p)
-      (AddCircle.isFundamentalClass_fundamentalClass q))
+  have h := isFundamentalClass_leftUnitor_singularHomologyCross (E := ℝ) (F := ℝ) (by simp)
+    (by simp) (rfl : 1 + 1 = 2) (AddCircle.isFundamentalClass_fundamentalClass p)
+    (AddCircle.isFundamentalClass_fundamentalClass q)
   rw [addCircleProdFundamentalClass_def, TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 1 2 rfl]
   exact h
 

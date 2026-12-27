@@ -40,7 +40,11 @@ Uniqueness of the partner comes from the disjointness of the open cells
 containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
 cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
 Conformity is what lets the neighbour be characterised by containment of the closed facet
-(`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
+(`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`), and two neighbouring cells
+meet exactly in their common facet
+(`TauCeti.SimplicialMesh.closedInterior_inter_eq_of_neighborFacet_eq_some`). Two cells share a facet
+in the sense of counting common vertices iff they are neighbours
+(`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
 
 ## References
 
@@ -152,6 +156,27 @@ theorem facetNormal_eq_neg_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b 
     (M.cell j).facetNormal b = -(M.cell i).facetNormal a := by
   rw [neighborFacet_eq_some_iff] at h
   exact M.facetNormal_eq_neg_of_range_eq h.1 h.2
+
+/-- Two cells sharing an interior facet meet exactly in it. -/
+theorem closedInterior_inter_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    (M.cell i).closedInterior ∩ (M.cell j).closedInterior =
+      ((M.cell i).faceOpposite a).closedInterior := by
+  have hF : ((M.cell i).faceOpposite a).closedInterior ⊆
+      (M.cell i).closedInterior ∩ (M.cell j).closedInterior :=
+    subset_inter ((M.cell i).closedInterior_faceOpposite_subset_closedInterior a)
+      (M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h ▸
+        (M.cell j).closedInterior_faceOpposite_subset_closedInterior b)
+  obtain ⟨a', ha'⟩ := M.exists_closedInterior_inter_subset_faceOpposite
+    (M.ne_of_neighborFacet_eq_some h).symm
+  -- The facet opposite `a` lies in the one opposite `a'`, so they agree.
+  obtain rfl : a = a' := by
+    by_contra hne
+    refine (M.cell i).points_notMem_affineSpan_faceOpposite a'
+      (closedInterior_subset_affineSpan (ha' (hF ?_)))
+    rw [← convexHull_eq_closedInterior, range_faceOpposite_points]
+    exact subset_convexHull ℝ _ (mem_image_of_mem _ (Ne.symm hne))
+  exact ha'.antisymm hF
 
 /-- **Each interior facet is seen from both of its cells.** For a quantity `f p q` attached to an
 oriented facet `p` and its partner `q`, summing over the oriented facets with a partner gives the
@@ -292,6 +317,58 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
     M.neighbor i a = some j ↔
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
+
+/-- Two cells share a facet iff one of them lies across some facet of the other. -/
+theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
+    M.SharesFacet i j ↔ ∃ a b, M.neighborFacet i a = some (j, b) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨a, b, h⟩ => ?_⟩
+  · -- The `d` common vertices are the vertices of a facet of each of the two cells.
+    have hne : j ≠ i := h.ne.symm
+    rw [sharesFacet_iff_card_inter, ← Set.ncard_coe_finset] at h
+    obtain ⟨a, ha⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).1) h
+    obtain ⟨b, hb⟩ := (M.cell j).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).2) h
+    exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb.trans ha.symm⟩⟩
+  · -- The vertices of `i` other than `a` are common, and `a` is not.
+    have hcard := Finset.card_sdiff_add_card_inter (M.cellVertices i) (M.cellVertices j)
+    rw [card_cellVertices] at hcard
+    rw [sharesFacet_iff_card_inter]
+    have hsub := (M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)).2
+    suffices M.cellVertices i \ M.cellVertices j = {(M.cell i).points a} by
+      rw [this, Finset.card_singleton] at hcard
+      omega
+    ext x
+    simp only [Finset.mem_sdiff, mem_cellVertices, Finset.mem_singleton]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨⟨l, rfl⟩, hl⟩
+      by_contra hla
+      refine hl (hsub ?_)
+      rw [range_faceOpposite_points]
+      exact mem_image_of_mem _ fun hal => hla (congrArg _ hal)
+    · rintro rfl
+      refine ⟨mem_range_self a, fun ⟨m, hm⟩ =>
+        (M.cell i).points_notMem_affineSpan_faceOpposite a (closedInterior_subset_affineSpan ?_)⟩
+      rw [← M.closedInterior_inter_eq_of_neighborFacet_eq_some h]
+      exact ⟨(M.cell i).point_mem_closedInterior a, hm ▸ (M.cell j).point_mem_closedInterior m⟩
+
+/-- In dimension one a facet is a point, so any cell containing a point of a facet of another cell
+has that facet. -/
+theorem exists_neighborFacet_eq_some_of_mem {d : ℕ} (M : SimplicialMesh (d + 1)) (hd : d = 0)
+    {i j : Fin M.numCells} (hij : j ≠ i) {a : Fin (d + 2)} {x : EuclideanSpace ℝ (Fin (d + 1))}
+    (hi : x ∈ ((M.cell i).faceOpposite a).closedInterior) (hj : x ∈ (M.cell j).closedInterior) :
+    ∃ b, M.neighborFacet i a = some (j, b) := by
+  subst hd
+  -- The facet is a vertex of the cell `i`, lying in the cell `j`.
+  have hsub : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points := by
+    rw [← M.closedInterior_faceOpposite_subset_iff]
+    have hF : ((M.cell i).faceOpposite a).closedInterior.Subsingleton := by
+      rw [closedInterior_eq_singleton]
+      exact subsingleton_singleton
+    exact fun y hy => hF hi hy ▸ hj
+  obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
+  exact ⟨b, M.neighborFacet_eq_some_iff.2 ⟨hij, hb⟩⟩
 
 /-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
 `1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a

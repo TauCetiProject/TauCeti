@@ -53,9 +53,8 @@ theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringS
     norm_num
 
 theorem variance_geometricMeasure_half : Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] = 2 := by
-  have h := variance_id_map_cast_geometricMeasure (p := half)
-  rw [variance_map aemeasurable_id .of_discrete] at h
-  exact h.trans (by norm_num)
+  rw [variance_natCast_geometricMeasure]
+  norm_num
 
 /-- For geometric offspring of parameter `½`, `n^(3/2) P(|T| = n) → 1 / √(4π)`. -/
 theorem tendsto_bgwLaw_geometricMeasure_half :
