@@ -48,6 +48,8 @@ accordingly to the tuples whose broken geodesic lies in `S`; this is a union of 
 
 ## Main results
 
+* `TauCeti.Manifold.energyCarrierOver_eq_image`: the energy carrier over `S` is the image in `Mⁿ⁺¹`
+  of the preimage of `S` under the broken geodesics.
 * `TauCeti.Manifold.energyCarrierOverGeodesic_comp_repeatFirstVertex`: `geoⁿ⁺¹ ∘ ιⁿ = geoⁿ`.
 * `TauCeti.Manifold.isSublevelSaturated_energyCarrierOver`: the energy carrier over a union of path
   components is a saturated region of a Morse function with sublevel `{E < c}`.
@@ -140,7 +142,7 @@ theorem energyCarrierOver_univ :
 
 /-- The energy carrier over `S` is the image in `Mⁿ⁺¹` of the preimage of `S` under the broken
 geodesics. -/
-private theorem energyCarrierOver_eq_image :
+theorem energyCarrierOver_eq_image :
     energyCarrierOver hr hc S n =
       (Subtype.val '' (((cyclicDiscreteEnergyCocone hr hc).ι.app n).hom ⁻¹' S :
         Set (cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c)) :

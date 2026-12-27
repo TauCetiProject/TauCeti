@@ -13,7 +13,13 @@ import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend.Basic
 
 /-!
-# Sending finitely many points of a manifold to a base point up to based homotopy
+# Moving finitely many points, or values of maps, on a manifold up to homotopy
+
+This file deforms the identity of a manifold so that finitely many points are sent to a base point,
+by a homotopy fixing the base point, and deforms a map from a manifold to any space so that its
+values at finitely many points become a given one.
+
+## Sending points to a base point
 
 Let `M` be a preconnected Hausdorff topological manifold without boundary, modelled on a
 finite-dimensional real normed space, and let `x₀ ∈ M`. For every finite set `S ⊆ M` there is a
@@ -31,7 +37,7 @@ them into loops at `x₀`, as `TauCeti.mooreLoopEvaluation` does. Since the homo
 identity fixes `x₀`, composing a loop at `x₀` with `θ` changes it only by a homotopy of loops
 at `x₀`.
 
-The proof has two steps.
+The proof of this result has two steps.
 
 * **Squashing a neighbourhood.** Let `z` be close to a point `y`. In the chart at `y`, the radial
   map that squashes a small ball about `z` to its centre, shrinks a larger ball onto itself and is
@@ -42,6 +48,23 @@ The proof has two steps.
   form an open set, by composing with `σ` for `y = z = x₀`, and a closed one: a point `y ≠ x₀` is
   carried to every nearby point by such a `σ` fixing `x₀`. On a preconnected manifold every point
   is such a `y`. For a finite set, compose these maps one point at a time.
+
+## Moving the values of a map
+
+Let `M` be a Hausdorff manifold without boundary as above, not necessarily connected, and let
+`θ : M → Y` be a continuous map to any topological space. If the values of `θ` at the points of a
+finite set `S ⊆ M` are joined to `y₀ ∈ Y`, then `θ` is homotopic to a map sending every point of `S`
+to `y₀` (`Set.Finite.exists_homotopic_apply_eq_of_joined`). Here no base point is fixed by the
+homotopy. The same holds for a map on an open set of `M`
+(`IsOpen.exists_homotopic_apply_eq_of_joined`). This provides the evaluation maps of the Morse
+complexes with differential graded coefficients of open saturated regions, which have to send the
+critical points in the region to the base point of `Y`.
+
+For one point `y`, let `σ` be the squashing map above, equal to `y` near `y`. Then `θ` is homotopic
+to `θ ∘ σ`, which is constant near `y`. An Urysohn function `l` with `l y = 1`, vanishing where
+`σ ≠ y`, moves the value there along a path `γ` from `θ y` to `y₀`: the new map is `γ ∘ l` where
+`σ = y`, and `θ ∘ σ` elsewhere. The homotopy is constant outside a given neighbourhood of `y`, so
+the points of a finite set can be treated one at a time.
 
 ## Main results
 
