@@ -111,10 +111,13 @@ theorem map_tateCuspParameter {L' : Type*} [CommRing L'] (σ : L →+* L') (ζ :
   simp only [tateCuspParameter_def, map_mul, map_zpow, hζ, map_mapRingHom_unitX]
 
 /-- The order of `ζ ^ d X ^ b` modulo the powers of `X ^ M`, through its multiples. -/
-private theorem orderOf_mk_tateCuspParameter_dvd_iff [Nontrivial L] {N M : ℕ} [NeZero N]
+private theorem orderOf_mk_tateCuspParameter_dvd_iff {N M : ℕ} [NeZero N]
     (hM : M ≠ 0) {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (h : M * c = N * b) (n : ℕ) :
     orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) ∣ n ↔
       N ∣ Int.gcd c d * n := by
+  cases subsingleton_or_nontrivial L
+  · obtain rfl : N = 1 := Nat.dvd_one.mp (hζ.dvd_of_pow_eq_one 1 (Subsingleton.elim _ _))
+    simp [Units.ext (Subsingleton.elim _ _ : (tateCuspParameter ζ d b : L⸨X⸩) = (1 : L⸨X⸩ˣ))]
   have hb : (M : ℤ) ∣ b * n ↔ (N : ℤ) ∣ c * n := by
     rw [← mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr (NeZero.ne N) : (N : ℤ) ≠ 0), ← mul_assoc,
       ← h, mul_comm (N : ℤ), mul_assoc, mul_dvd_mul_iff_left (Nat.cast_ne_zero.mpr hM)]
@@ -129,9 +132,6 @@ theorem orderOf_mk_tateCuspParameter_eq_iff {N M : ℕ} [NeZero N] (hM : M ≠ 0
     (hζ : IsPrimitiveRoot ζ N) {b c d : ℤ} (h : M * c = N * b) :
     orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) = N ↔
       Nat.Coprime (Int.gcd c d) N := by
-  cases subsingleton_or_nontrivial L
-  · obtain rfl : N = 1 := Nat.dvd_one.mp (hζ.dvd_of_pow_eq_one 1 (Subsingleton.elim _ _))
-    simp [Units.ext (Subsingleton.elim _ _ : (tateCuspParameter ζ d b : L⸨X⸩) = (1 : L⸨X⸩ˣ))]
   have hord : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ M : L⸨X⸩ˣ)) =
       N / N.gcd (Int.gcd c d) := by
     rw [← ZMod.addOrderOf_coe _ (NeZero.ne N)]
