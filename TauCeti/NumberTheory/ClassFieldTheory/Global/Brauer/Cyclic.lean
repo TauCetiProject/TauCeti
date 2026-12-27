@@ -35,8 +35,7 @@ invariants of `D` vanish over `L`, so `L` splits `D` by the Hasse principle. An 
 split by a cyclic extension of its degree is a cyclic algebra
 (`TauCeti.Algebra.IsSplittingField.exists_cyclic_generator_of_algHom`).
 
-The result holds for every degree. The proof for a composite degree needs cyclic extensions of that
-degree with full local degrees, and these are not constructed here.
+The proof treats prime degree. Composite degree requires cyclic extensions with full local degrees.
 
 ## Main results
 
@@ -89,6 +88,41 @@ private theorem exists_isGalois_isSplittingField_of_type (K : Type) [Field K] [N
   exact ⟨L, inferInstance, inferInstance, inferInstance, hgal, hL,
     (brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff (CSA.of K D)).1 h⟩
 
+/-- Along a surjective base map, restriction sends a generator to a generator. -/
+private theorem forall_mem_zpowers_restrictScalars {K₀ K L : Type*} [Field K₀] [Field K]
+    [Field L] [Algebra K₀ K] [Algebra K₀ L] [Algebra K L] [IsScalarTower K₀ K L]
+    (hsurj : Function.Surjective (algebraMap K₀ K)) {g : Gal(L/K)}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (σ : Gal(L/K₀)) :
+    σ ∈ Subgroup.zpowers (g.restrictScalars K₀) := by
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hg (σ.extendScalarsOfSurjective hsurj))
+  refine Subgroup.mem_zpowers_iff.mpr ⟨n, ?_⟩
+  rw [← AlgEquiv.restrictScalarsHom_apply, ← map_zpow, hn,
+    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_extendScalarsOfSurjective]
+
+/-- A central simple algebra over a number field can be presented over copies in `Type`.
+The given equivalences preserve degree and the resulting algebra is central and simple. -/
+private theorem exists_isGalois_isSplittingField_of_equiv (K : Type u) [Field K] [NumberField K]
+    (D : Type v) [Ring D] [Algebra K D] [Algebra.IsCentral K D] [IsSimpleRing D]
+    (hp : (Algebra.deg K D).Prime) {K₀ D₀ : Type} [Field K₀] [Ring D₀]
+    [Algebra K₀ K] [Algebra K D₀] [Algebra K₀ D₀] [IsScalarTower K₀ K D₀]
+    (e : K₀ ≃+* K) (he : ∀ x, algebraMap K₀ K x = e x) (ψ : D₀ ≃ₐ[K] D) :
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K₀ L),
+      IsGalois K₀ L ∧ finrank K₀ L = Algebra.deg K₀ D₀ ∧
+      Algebra.deg K₀ D₀ = Algebra.deg K D ∧ Algebra.IsSplittingField K₀ D₀ L := by
+  have : NumberField K₀ := .of_ringEquiv K _ e.symm
+  have : Algebra.IsCentral K D₀ := .of_algEquiv' K ψ.symm
+  have : Algebra.IsCentral K₀ D₀ := .of_surjective_algebraMap fun y ↦
+    ⟨e.symm y, (he _).trans (e.apply_symm_apply y)⟩
+  have : IsSimpleRing D₀ := .of_ringEquiv ψ.symm.toRingEquiv inferInstance
+  have hfin : finrank K₀ D₀ = finrank K D :=
+    _root_.Algebra.finrank_eq_of_equiv_equiv e ψ.toRingEquiv (RingHom.ext fun x ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, IsScalarTower.algebraMap_apply K₀ K D₀, he]
+      exact (ψ.commutes (e x)).symm)
+  have hdeg : Algebra.deg K₀ D₀ = Algebra.deg K D := Algebra.deg_eq_of_finrank_eq hfin
+  obtain ⟨L, _, _, _, hgal, hL, hsplit⟩ :=
+    exists_isGalois_isSplittingField_of_type K₀ D₀ (hdeg ▸ hp)
+  exact ⟨L, inferInstance, inferInstance, inferInstance, hgal, hL, hdeg, hsplit⟩
+
 /-- **A central simple algebra of prime degree over a number field is a cyclic algebra.** Let `D` be
 central simple of prime degree `p` over the number field `K`. There are a cyclic extension `L/K` of
 degree `p` and an embedding `f : L → D` such that for each generator `g` of `Gal(L/K)` there are
@@ -117,20 +151,12 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
   let D₀ := Shrink.{0} D
   let e : K₀ ≃+* K := Shrink.ringEquiv K
   let ψ : D₀ ≃ₐ[K] D := Shrink.algEquiv K D
-  have : NumberField K₀ := .of_ringEquiv K _ e.symm
   let _ : Algebra K₀ K := e.toRingHom.toAlgebra
   let _ : Algebra K₀ D₀ := .compHom D₀ (algebraMap K₀ K)
   have : IsScalarTower K₀ K D₀ := .of_algebraMap_eq fun _ ↦ rfl
   have hsurj : Function.Surjective (algebraMap K₀ K) := e.surjective
-  have : Algebra.IsCentral K D₀ := .of_algEquiv' K ψ.symm
-  have : Algebra.IsCentral K₀ D₀ := .of_surjective_algebraMap hsurj
-  have : IsSimpleRing D₀ := .of_ringEquiv ψ.symm.toRingEquiv inferInstance
-  have hfin : finrank K₀ D₀ = finrank K D :=
-    _root_.Algebra.finrank_eq_of_equiv_equiv e ψ.toRingEquiv
-      (RingHom.ext fun _ ↦ (ψ.commutes _).symm)
-  have hdeg : Algebra.deg K₀ D₀ = Algebra.deg K D := Algebra.deg_eq_of_finrank_eq hfin
-  obtain ⟨L, _, _, _, _, hL, hsplit⟩ :=
-    exists_isGalois_isSplittingField_of_type K₀ D₀ (hdeg ▸ hp)
+  obtain ⟨L, _, _, _, _, hL, hdeg, hsplit⟩ :=
+    exists_isGalois_isSplittingField_of_equiv K D hp e (fun _ ↦ rfl) ψ
   obtain ⟨f₀⟩ := hsplit.nonempty_algHom_of_finrank_eq_deg hL
   -- Return to `K` and `D`.
   let _ : Algebra K L := ((algebraMap K₀ L).comp e.symm.toRingHom).toAlgebra
@@ -148,17 +174,17 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
   refine ⟨L, inferInstance, inferInstance, inferInstance,
     ψ.toAlgHom.comp f, inferInstance,
     isCyclic_of_prime_card ((IsGalois.card_aut_eq_finrank K L).trans hcard), hcard, fun g hg ↦ ?_⟩
-  have hg₀ (σ : Gal(L/K₀)) : σ ∈ Subgroup.zpowers (g.restrictScalars K₀) := by
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hg (σ.extendScalarsOfSurjective hsurj))
-    refine Subgroup.mem_zpowers_iff.mpr ⟨n, ?_⟩
-    rw [← AlgEquiv.restrictScalarsHom_apply, ← map_zpow, hn,
-      AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_extendScalarsOfSurjective]
+  have : IsSimpleRing D₀ := .of_ringEquiv ψ.symm.toRingEquiv inferInstance
+  have : Algebra.IsCentral K D₀ := .of_algEquiv' K ψ.symm
+  have : Algebra.IsCentral K₀ D₀ := .of_surjective_algebraMap hsurj
+  have hg₀ := forall_mem_zpowers_restrictScalars hsurj hg
   obtain ⟨a, u, -, hconj, hpow, hbasis⟩ := hsplit.exists_cyclic_generator_of_algHom
     (by rw [hL, Algebra.deg_sq]) hg₀ f₀
   rw [hKL] at hpow hbasis
-  refine ⟨Units.map (algebraMap K₀ K) a, Units.map (ψ : D₀ →* D) u, fun x ↦ ?_, ?_, fun y ↦ ?_⟩
-  · simpa [hf] using congrArg ψ (hconj x)
-  · simpa [IsScalarTower.algebraMap_apply K₀ K D₀] using congrArg ψ hpow
-  · simpa [hf, ← map_pow, ← map_mul, ← map_sum, ← ψ.eq_symm_apply] using hbasis (ψ.symm y)
+  refine ⟨Units.map (algebraMap K₀ K) a, Units.map (ψ : D₀ →* D) u, ?_⟩
+  rw [IsScalarTower.algebraMap_apply K₀ K D₀] at hpow
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hf, Units.coe_map,
+    AlgEquiv.restrictScalars_apply] using!
+    ψ.map_cyclic_generator hconj hpow hbasis
 
 end TauCeti.ClassFieldTheory

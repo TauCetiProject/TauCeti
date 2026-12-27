@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.CentralSimple.SkolemNoether
+import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
@@ -36,6 +37,8 @@ In particular, a cyclic splitting field of degree `n` presents a central divisio
 * `TauCeti.Algebra.IsSplittingField.exists_cyclic_generator_of_algHom`: the same for a given
   embedding of `L`, by the Skolem-Noether theorem.
 
+* `AlgEquiv.map_cyclic_generator`: transport the three generator relations along an equivalence.
+
 ## References
 
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §2.5 and §4.7.
@@ -46,6 +49,29 @@ public section
 open Module
 
 universe u
+
+/-- An algebra equivalence transports conjugation, the scalar power and the unique expansion
+of a cyclic generator. Here `n` is the exponent and `f` gives the coefficients in the algebra. -/
+theorem AlgEquiv.map_cyclic_generator {K A B X : Type*} [CommSemiring K] [Ring A] [Ring B]
+    [Algebra K A] [Algebra K B] (e : A ≃ₐ[K] B) {f g : X → A} {u : Aˣ} {a : K} {n : ℕ}
+    (hconj : ∀ x, (u : A) * f x * (↑u⁻¹ : A) = g x)
+    (hpow : (u : A) ^ n = algebraMap K A a)
+    (hbasis : ∀ y, ∃! c : Fin n → X, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y) :
+    (∀ x, (Units.map (e : A →* B) u : B) * e (f x) *
+      (↑(Units.map (e : A →* B) u)⁻¹ : B) = e (g x)) ∧
+    (Units.map (e : A →* B) u : B) ^ n = algebraMap K B a ∧
+    ∀ y, ∃! c : Fin n → X, ∑ i, e (f (c i)) * (Units.map (e : A →* B) u : B) ^ (i : ℕ) = y := by
+  refine ⟨fun x ↦ ?_, ?_, fun y ↦ ?_⟩
+  · simpa using congrArg e (hconj x)
+  · simpa using congrArg e hpow
+  · obtain ⟨z, rfl⟩ := e.surjective y
+    obtain ⟨c, hc, hu⟩ := hbasis z
+    have hsum (d : Fin n → X) : e (∑ i, f (d i) * (u : A) ^ (i : ℕ)) =
+        ∑ i, e (f (d i)) * (Units.map (e : A →* B) u : B) ^ (i : ℕ) := by
+      simp only [map_sum, map_mul, map_pow, Units.coe_map]
+      rfl
+    refine ⟨c, (hsum c).symm.trans (congrArg e hc), fun d hd ↦ hu d ?_⟩
+    exact e.injective ((hsum d).trans hd)
 
 namespace TauCeti
 
@@ -87,19 +113,23 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
       ∀ y, ∃! c : Fin (finrank K L) → L, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y := by
   have := IsGalois.finiteDimensional_of_zpowers_eq_top g ((Subgroup.eq_top_iff' _).2 hg)
   obtain ⟨a, ⟨e⟩⟩ := h.exists_algEquiv_crossedProduct_cyclic hdim hg
-  obtain ⟨u, hmul, hpow, hbasis⟩ :=
-    CrossedProduct.exists_cyclic_generator hg (isOfFinOrder_of_finite g) a
   have ho := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
-  obtain ⟨B, hB⟩ := CrossedProduct.exists_powBasis_apply_eq_pow hg ho fun i hi ↦
-    hbasis i (hi.trans_eq ho.symm)
-  refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _), Units.map (e.symm : _ →* A) u, ⟨e⟩,
+  let B := CrossedProduct.cyclicPowBasis hg (TwoCocycle.cyclic hg a) ho
+  refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _),
+    Units.map (e.symm : _ →* A) (CrossedProduct.isUnit_cyclicGenerator hg a).unit, ⟨e⟩,
     fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun y ↦ ?_⟩
-  · simpa using congrArg e.symm (hmul x)
-  · simpa [ho] using congrArg e.symm hpow
+  · have h := congrArg e.symm (CrossedProduct.cyclicGenerator_mul_inc hg a x)
+    rw [map_mul, map_mul] at h
+    simpa using h
+  · simpa [ho] using congrArg e.symm
+      (CrossedProduct.cyclicGenerator_pow_orderOf hg a (isOfFinOrder_of_finite g))
   · have hsum (c : Fin (finrank K L) → L) : e.symm (B.equivFun.symm c) =
-        ∑ i, e.symm (CrossedProduct.inc _ (c i)) * e.symm u ^ (i : ℕ) := by
-      simp only [Basis.equivFun_symm_apply, map_sum, hB, CrossedProduct.smul_def, map_mul, map_pow]
+        ∑ i, e.symm (CrossedProduct.inc _ (c i)) *
+          e.symm (CrossedProduct.cyclicGenerator hg a) ^ (i : ℕ) := by
+      simp only [Basis.equivFun_symm_apply, map_sum, B,
+        CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow, CrossedProduct.smul_def,
+        map_mul, map_pow]
     have hbij := e.symm.bijective.comp B.equivFun.symm.bijective
     rw [Function.comp_def, funext hsum] at hbij
     simpa using hbij.existsUnique y
@@ -131,10 +161,8 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator_of_algHom
     simp only [φ, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
       ConjAct.ofConjAct_toConjAct]
   have hf (x : L) : f x = φ (f' x) := (hc x).trans (hφ _).symm
-  refine ⟨a, Units.map (φ : A →* A) u, he, fun x ↦ ?_, ?_, fun y ↦ ?_⟩
-  · simpa [hf] using congrArg φ (hconj x)
-  · simpa using congrArg φ hpow
-  · simpa [hf, ← map_pow, ← map_mul, ← map_sum, ← φ.eq_symm_apply] using hbasis (φ.symm y)
+  refine ⟨a, Units.map (φ : A →* A) u, he, ?_⟩
+  simpa only [hf] using φ.map_cyclic_generator hconj hpow hbasis
 
 /-- The case of a division algebra `D` of degree `n` with a cyclic splitting field `L` of
 degree `n`: `D` is a cyclic algebra `(L/K, g, a)`, with an embedding of `L` and a unit `u` as in

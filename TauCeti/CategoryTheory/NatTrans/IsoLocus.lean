@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
 
 import Mathlib.CategoryTheory.MorphismProperty.Retract
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # The objects at which a natural transformation is an isomorphism
 
 Let `τ : F ⟶ G` be a natural transformation. We study the property
 `CategoryTheory.NatTrans.isoLocus τ` of the objects `X` at which `τ.app X` is an isomorphism.
-It is stable under retracts, and it is stable under shifts if `F`, `G` and `τ` commute with the
-shifts.
+It is stable under retracts, it is stable under shifts if `F`, `G` and `τ` commute with the
+shifts, and it is closed under the colimits that `F` and `G` preserve.
 
 ## Main declarations
 
@@ -27,6 +28,8 @@ shifts.
 -/
 
 public section
+
+open CategoryTheory.Limits
 
 namespace CategoryTheory.NatTrans
 
@@ -56,5 +59,13 @@ instance (A : Type*) [AddMonoid A] [HasShift C A] [HasShift D A] [F.CommShift A]
         have : IsIso (τ.app X) := hX
         rw [ObjectProperty.prop_shift_iff, isoLocus_iff, NatTrans.app_shift τ a X]
         infer_instance }
+
+/-- The isomorphism locus of a natural transformation is closed under the colimits of a shape that
+both functors preserve. With `ObjectProperty.colimitsClosure_le_iff`, it is enough to check that `τ`
+is an isomorphism on a class of objects to know it on the colimit closure of the class. -/
+instance (J : Type*) [Category* J] [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
+    (isoLocus τ).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le _ := fun ⟨h⟩ ↦
+    TauCeti.isIso_app_coconePt_of_forall_isIso_app τ h.isColimit h.prop_diag_obj
 
 end CategoryTheory.NatTrans

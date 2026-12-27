@@ -37,6 +37,8 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   composition.
 * `AlgebraicGeometry.Scheme.Hom.isSchemeTheoreticallyDominant_fromNormalization`: relative
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
+* `AlgebraicGeometry.Scheme.Hom.surjectiveOnStalks_toNormalization`: if `f` is surjective on
+  stalks, then so is the canonical morphism from its source to the relative normalization.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fromNormalization_of_isIso`: relative normalization along an
   isomorphism is trivial.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
@@ -120,6 +122,14 @@ dominant. -/
 instance isSchemeTheoreticallyDominant_toNormalization :
     IsSchemeTheoreticallyDominant f.toNormalization :=
   ⟨f.ker_toNormalization⟩
+
+/-- If `f : Y ⟶ J` is surjective on stalks, then so is the canonical morphism from `Y` to the
+relative normalization of `J` in `Y`. -/
+instance surjectiveOnStalks_toNormalization [SurjectiveOnStalks f] :
+    SurjectiveOnStalks f.toNormalization := by
+  have : SurjectiveOnStalks (f.toNormalization ≫ f.fromNormalization) := by
+    rwa [toNormalization_fromNormalization]
+  exact .of_comp _ f.fromNormalization
 
 /-- The relative normalization of `J` along an isomorphism `f : Y ⟶ J` is `J` itself. -/
 instance isIso_fromNormalization_of_isIso [IsIso f] : IsIso f.fromNormalization := by
