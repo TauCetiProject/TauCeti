@@ -125,8 +125,8 @@ theorem qParam_mul_serreDerivative_eq_serreEuler (h : ℝ) (k r : ℂ)
       serreEuler h k r e y (Function.Periodic.qParam h τ) := by
   have hshift : Function.Periodic.qParam h (-r * τ) *
       Function.Periodic.qParam h (r * τ) = 1 := by
-    rw [← TauCeti.Periodic.qParam_add, neg_mul, neg_add_cancel]
-    simp [Function.Periodic.qParam]
+    rw [neg_mul]
+    exact TauCeti.Periodic.qParam_neg_mul_self _
   rw [Derivative.serreDerivative_apply, normalizedDerivOfComplex_complexShiftCuspPullback h r τ hy,
     TauCeti.UpperHalfPlane.complexShiftCuspPullback_apply, serreEuler_apply, he]
   linear_combination

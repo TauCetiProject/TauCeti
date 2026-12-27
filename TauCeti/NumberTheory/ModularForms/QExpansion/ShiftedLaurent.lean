@@ -21,18 +21,19 @@ it term by term under a uniform summable majorant on an open set.
 public noncomputable section
 
 open Complex Filter UpperHalfPlane
+open Function.Periodic (qParam)
 open scoped Manifold Topology
 
 namespace TauCeti
 
 /-- A shifted Laurent mode at an arbitrary integer exponent. -/
 def shiftedLaurentMode (h : ℝ) (r : ℂ) (a : ℤ → ℂ) (n : ℤ) (z : ℂ) : ℂ :=
-  a n * exp (2 * Real.pi * I * (((n : ℂ) + r) / (h : ℂ)) * z)
+  a n * qParam h (((n : ℂ) + r) * z)
 
 /-- Pointwise evaluation of a shifted Laurent mode. -/
 @[simp] theorem shiftedLaurentMode_apply (h : ℝ) (r : ℂ) (a : ℤ → ℂ) (n : ℤ) (z : ℂ) :
     shiftedLaurentMode h r a n z =
-      a n * exp (2 * Real.pi * I * (((n : ℂ) + r) / (h : ℂ)) * z) := (rfl)
+      a n * qParam h (((n : ℂ) + r) * z) := (rfl)
 
 /-- The `j`-th term of a shifted Laurent tail with lower exponent `n₀`. -/
 def shiftedLaurentTerm (h : ℝ) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (j : ℕ) (z : ℂ) : ℂ :=
@@ -66,13 +67,8 @@ theorem qParam_mul_mul_qParam_zpow_eq_shiftedLaurentTerm (h : ℝ) (r : ℂ) (n�
     Function.Periodic.qParam h (r * z) *
         (a (n₀ + j) * Function.Periodic.qParam h z ^ (n₀ + j : ℤ)) =
       shiftedLaurentTerm h r n₀ a j z := by
-  rw [TauCeti.Periodic.qParam_zpow]
-  rw [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
-  simp only [Function.Periodic.qParam]
-  rw [mul_left_comm, ← Complex.exp_add]
-  congr 2
-  push_cast
-  ring
+  rw [shiftedLaurentTerm_def, shiftedLaurentMode_apply, TauCeti.Periodic.qParam_intCast_add_mul]
+  exact mul_left_comm _ _ _
 
 /-- The shifted sum is the complex-shift cusp pullback of the Laurent germ; no branch of a
 fractional power of `q_h` is introduced. -/
@@ -100,13 +96,10 @@ theorem hasDerivAt_shiftedLaurentTerm (h : ℝ) (r : ℂ) (n₀ : ℤ) (a : ℤ 
     HasDerivAt (shiftedLaurentTerm h r n₀ a j)
       (2 * Real.pi * I * (((n₀ + j : ℤ) : ℂ) + r) / (h : ℂ) *
         shiftedLaurentTerm h r n₀ a j z) z := by
-  convert (((Complex.hasDerivAt_exp _).comp z
-      (hasDerivAt_const_mul
-        (2 * Real.pi * I * ((((n₀ + j : ℤ) : ℂ) + r) / (h : ℂ))))).const_mul
-          (a (n₀ + j))) using 1
-  · ext w
-    simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply, Function.comp_apply]
-  · simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
+  convert (TauCeti.Periodic.hasDerivAt_qParam_mul h (((n₀ + j : ℤ) : ℂ) + r) z).const_mul
+    (a (n₀ + j)) using 1
+  · rfl
+  · rw [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
     ring
 
 /-- Under a summable uniform majorant on an open set, the shifted Laurent sum is

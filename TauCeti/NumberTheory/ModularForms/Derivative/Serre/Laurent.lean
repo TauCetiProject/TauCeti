@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
+public import TauCeti.NumberTheory.ModularForms.Derivative.LogarithmicCoefficients
 public import TauCeti.NumberTheory.ModularForms.QExpansion.ShiftedLaurent
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 
 /-!
 # Shifted Laurent coefficients of the Serre derivative
 
-We differentiate a shifted Laurent tail under a uniform summable majorant and regroup its
-pointwise absolutely convergent product with the native `E₂` expansion. The resulting
+The scalar shifted Laurent coefficient and its convergent expansion specialize the
+logarithmic Serre coefficient rule to a one-dimensional diagonal block. The resulting
 coefficient rule preserves a lower integer bound on the input support. With that bound,
 only finitely many output exponents of negative real part have nonzero coefficients.
 The constant-coefficient formula concerns actual exponent zero.
@@ -24,90 +24,44 @@ modular forms for the modular group*, arXiv:1310.4458v1, §2.4, p. 7, equation (
 
 public noncomputable section
 
-open Complex Filter Finset UpperHalfPlane PowerSeries
-open scoped ArithmeticFunction.sigma BigOperators Manifold Topology
+open Complex Finset UpperHalfPlane
+open scoped ArithmeticFunction.sigma BigOperators
 
 namespace TauCeti
 
-/-- A positive Fourier mode of `E₂`, multiplied by the shifted input mode at `n - hm`,
-contributes exactly `2k σ₁(m) a(n-hm)` to the actual shifted exponential at output index `n`.
-This is the termwise analytic reindexing behind the finite coefficient convolution. -/
-private theorem neg_weight_mul_formalE2_mul_shiftedLaurentMode (h : ℕ+) (k r : ℂ)
-    (a : ℤ → ℂ) (n : ℤ) (m : ℕ) (hm : m ≠ 0) (τ : ℍ) :
-    -k / 12 * (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-        shiftedLaurentMode (h : ℝ) r a (n - (h : ℕ) * m) τ =
-      2 * k * (ArithmeticFunction.sigma 1 m : ℂ) *
-        a (n - (h : ℕ) * m) *
-          exp (2 * Real.pi * I * (((n : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-  have hq : cexp (2 * Real.pi * I * τ) ^ m = exp (2 * Real.pi * I * (m : ℂ) * τ) := by
-    rw [← Complex.exp_natCast_mul]
-    ring_nf
-  have hc : coeff m formalE2 = -24 * (ArithmeticFunction.sigma 1 m : ℂ) := by
-    obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-    exact coeff_succ_formalE2 m'
-  have hexp :
-      exp (2 * Real.pi * I * (m : ℂ) * τ) *
-        exp (2 * Real.pi * I * ((((n - (h : ℕ) * m : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) =
-      exp (2 * Real.pi * I * (((n : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-    rw [← Complex.exp_add]
-    congr 1
-    field_simp [show ((h : ℝ) : ℂ) ≠ 0 by positivity]
-    push_cast
-    ring
-  rw [hc, smul_eq_mul, hq, shiftedLaurentMode_apply, ← hexp]
-  ring
+open LogarithmicSerreCoefficients
 
-/-- After regrouping by output index `t`, a positive `E₂` mode in the finite fiber is exactly
-the corresponding positive-mode summand of the shifted Serre coefficient at `n₀ + t`. -/
-private theorem neg_weight_mul_formalE2_mul_shiftedLaurentTerm_of_mem_fiber
-    (h : ℕ+) (k r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (t m : ℕ)
-    (hm : m ≤ t / (h : ℕ)) (hm0 : m ≠ 0) (τ : ℍ) :
-    -k / 12 * (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-        shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ =
-      2 * k * (ArithmeticFunction.sigma 1 m : ℂ) *
-        a (n₀ + (t : ℤ) - ((h : ℕ) * m : ℕ)) *
-          exp (2 * Real.pi * I *
-            (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-  have hmul : (h : ℕ) * m ≤ t := by
-    have := (Nat.le_div_iff_mul_le (show 0 < (h : ℕ) by positivity)).1 hm
-    simpa [Nat.mul_comm] using this
-  have hindex : n₀ + ((t - (h : ℕ) * m : ℕ) : ℤ) =
-      n₀ + (t : ℤ) - ((h : ℕ) * m : ℕ) := by
-    omega
-  rw [shiftedLaurentTerm_def, hindex]
-  exact neg_weight_mul_formalE2_mul_shiftedLaurentMode h k r a (n₀ + t) m hm0 τ
-
-/-- The coefficient produced by the Serre derivative at width `h`, weight `k`, and shift `r`.
-The finite interval is exactly `m ≥ 1` and `n - h m ≥ n₀`. -/
+/-- The scalar Serre coefficient is the single coordinate of the diagonal logarithmic rule. -/
 def serreLaurentCoeff (h : ℕ+) (k r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (n : ℤ) : ℂ :=
-  ((((n : ℂ) + r) / ((h : ℝ) : ℂ)) - k / 12) * a n +
-    2 * k * ∑ m ∈ Icc 1 ((n - n₀).toNat / (h : ℕ)),
-      (ArithmeticFunction.sigma 1 m : ℂ) * a (n - (h : ℕ) * m)
+  serreCoefficient (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) k n₀ n (fun j _ ↦ a j) ()
 
-/-- The explicit shifted Laurent coefficient rule. -/
+/-- The explicit scalar coefficient rule with the canonical finite convolution index set. -/
 theorem serreLaurentCoeff_def (h : ℕ+) (k r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (n : ℤ) :
     serreLaurentCoeff h k r n₀ a n =
       ((((n : ℂ) + r) / ((h : ℝ) : ℂ)) - k / 12) * a n +
-        2 * k * ∑ m ∈ Icc 1 ((n - n₀).toNat / (h : ℕ)),
-          (ArithmeticFunction.sigma 1 m : ℂ) * a (n - (h : ℕ) * m) := (rfl)
+        2 * k * ∑ m ∈ convolutionIndices (h : ℕ) n₀ n,
+          (ArithmeticFunction.sigma 1 m : ℂ) * a (n - ((h : ℕ) * m : ℕ)) := by
+  simpa only [serreLaurentCoeff, Complex.ofReal_natCast] using
+    serreCoefficient_diagonal_apply (h : ℕ) (fun _ : Unit ↦ r) k n₀ n (fun j _ ↦ a j) ()
 
 /-- A Serre derivative creates no coefficient below the supplied Laurent lower bound. -/
 theorem serreLaurentCoeff_eq_zero_of_lt (h : ℕ+) (k r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
     (ha : ∀ n, n < n₀ → a n = 0) {n : ℤ} (hn : n < n₀) :
     serreLaurentCoeff h k r n₀ a n = 0 := by
-  rw [serreLaurentCoeff_def, ha n hn]
-  simp [Int.toNat_of_nonpos (sub_nonpos.mpr hn.le)]
+  exact congrFun
+    (serreCoefficient_eq_zero_of_lt (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r)
+      k n₀ n (fun j _ ↦ a j) (fun j hj ↦ funext fun _ ↦ ha j hj) hn) ()
 
 /-- If the input coefficients vanish at shifts of negative real part, the `E₂` convolution
 vanishes at every output shift of nonpositive real part. -/
 private theorem sum_sigma_mul_eq_zero_of_intCast_add_re_nonpos (h : ℕ+) (r : ℝ) (n₀ : ℤ) (a : ℤ → ℂ)
     (ha : ∀ n : ℤ, (n : ℝ) + r < 0 → a n = 0) {n : ℤ} (hn : (n : ℝ) + r ≤ 0) :
-    ∑ m ∈ Icc 1 ((n - n₀).toNat / (h : ℕ)),
-      (ArithmeticFunction.sigma 1 m : ℂ) * a (n - (h : ℕ) * m) = 0 := by
+    ∑ m ∈ convolutionIndices (h : ℕ) n₀ n,
+      (ArithmeticFunction.sigma 1 m : ℂ) * a (n - ((h : ℕ) * m : ℕ)) = 0 := by
   refine sum_eq_zero fun m hm ↦ ?_
-  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
+  have hmpos : 0 < (m : ℝ) := by exact_mod_cast ((mem_convolutionIndices _ _ _ _).mp hm).1
   have hhpos : 0 < (h : ℝ) := by positivity
-  rw [ha (n - (h : ℕ) * m) (by push_cast; nlinarith [mul_pos hhpos hmpos]), mul_zero]
+  rw [ha (n - ((h : ℕ) * m : ℕ)) (by push_cast; nlinarith [mul_pos hhpos hmpos]), mul_zero]
 
 /-- The output has no exponents of negative real part if the input has none. -/
 theorem serreLaurentCoeff_eq_zero_of_intCast_add_re_neg (h : ℕ+) (k r : ℂ)
@@ -151,84 +105,58 @@ theorem finite_setOf_serreLaurentCoeff_ne_zero_and_add_re_neg (h : ℕ+) (k r : 
   · rw [Int.lt_ceil]
     linarith [hn.2]
 
-/-- The reindexed finite `E₂` fiber is exactly the constant and positive-mode part of the
-shifted Serre coefficient at output index `n₀ + t`. -/
-private theorem neg_weight_mul_e2Fiber_eq_serreLaurentConvolution (h : ℕ+) (k r : ℂ)
-    (n₀ : ℤ) (a : ℤ → ℂ) (t : ℕ) (τ : ℍ) :
-    -k / 12 * (∑ m : Fin (t / (h : ℕ) + 1),
-        (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-          shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ) =
-      -k / 12 * a (n₀ + t) *
-          exp (2 * Real.pi * I *
-            (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) +
-        2 * k *
-          (∑ m ∈ Icc 1 (t / (h : ℕ)),
-            (ArithmeticFunction.sigma 1 m : ℂ) *
-              a (n₀ + (t : ℤ) - ((h : ℕ) * m : ℕ))) *
-          exp (2 * Real.pi * I *
-            (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-  let f : ℕ → ℂ := fun m =>
-    (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-      shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ
-  rw [Fin.sum_univ_eq_sum_range f]
-  dsimp only [f]
-  have hrange : range (t / (h : ℕ) + 1) = insert 0 (Icc 1 (t / (h : ℕ))) := by
-    rw [Nat.range_succ_eq_Icc_zero, ← Finset.insert_Icc_add_one_left_eq_Icc (Nat.zero_le _),
-      zero_add]
-  rw [hrange, sum_insert (by simp), mul_add]
-  have hzero : -k / 12 *
-      ((coeff 0 formalE2 • cexp (2 * Real.pi * I * τ) ^ 0) *
-        shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * 0) τ) =
-    -k / 12 * a (n₀ + t) *
-      exp (2 * Real.pi * I *
-        (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-    simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply, pow_zero, mul_zero, Nat.sub_zero,
-      coeff_zero_formalE2, smul_eq_mul, one_mul]
-    ring
-  rw [hzero]
-  congr 1
-  calc
-    -k / 12 *
-        (∑ m ∈ Icc 1 (t / (h : ℕ)),
-          (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-            shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ) =
-      ∑ m ∈ Icc 1 (t / (h : ℕ)),
-        -k / 12 *
-          ((coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-            shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ) := by
-        rw [Finset.mul_sum]
-    _ = ∑ m ∈ Icc 1 (t / (h : ℕ)),
-        (2 * k * (ArithmeticFunction.sigma 1 m : ℂ) *
-          a (n₀ + (t : ℤ) - ((h : ℕ) * m : ℕ))) *
-            exp (2 * Real.pi * I *
-              (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) * τ) := by
-      apply sum_congr rfl
-      intro m hm
-      have hm' := Finset.mem_Icc.mp hm
-      simpa only [mul_assoc] using
-        neg_weight_mul_formalE2_mul_shiftedLaurentTerm_of_mem_fiber h k r n₀ a t m hm'.2
-          (Nat.ne_of_gt hm'.1) τ
-    _ = _ := by
-      rw [Finset.mul_sum, Finset.sum_mul]
-      simp only [mul_assoc]
+private def tailIndex (n₀ : ℤ) (j : ℕ) : ℤ := n₀ + j
 
-/-- At each reindexed output mode, the differentiated term plus its complete finite `E₂` fiber
-is exactly the exponential carrying the explicit shifted Serre coefficient. -/
-private theorem shiftedLaurentTerm_serreLaurentCoeff_eq_normalizedTerm_add_e2Fiber
-    (h : ℕ+) (k r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) (t : ℕ) (τ : ℍ) :
-    shiftedLaurentTerm (h : ℝ) r n₀ (serreLaurentCoeff h k r n₀ a) t τ =
-      (((((n₀ + (t : ℤ)) : ℤ) : ℂ) + r) / ((h : ℝ) : ℂ)) *
-          shiftedLaurentTerm (h : ℝ) r n₀ a t τ +
-        -k / 12 * (∑ m : Fin (t / (h : ℕ) + 1),
-          (coeff m formalE2 • cexp (2 * Real.pi * I * τ) ^ (m : ℕ)) *
-            shiftedLaurentTerm (h : ℝ) r n₀ a (t - (h : ℕ) * m) τ) := by
-  rw [neg_weight_mul_e2Fiber_eq_serreLaurentConvolution]
-  simp only [shiftedLaurentTerm_def, shiftedLaurentMode_apply]
-  rw [serreLaurentCoeff_def]
-  have hindex : (n₀ + (t : ℤ) - n₀).toNat = t := by omega
-  rw [hindex]
+private theorem tailIndex_injective (n₀ : ℤ) : Function.Injective (tailIndex n₀) := by
+  intro j l hj
+  dsimp [tailIndex] at hj
+  omega
+
+private theorem mem_range_tailIndex {n₀ n : ℤ} :
+    n ∈ Set.range (tailIndex n₀) ↔ n₀ ≤ n := by
+  constructor
+  · rintro ⟨j, rfl⟩
+    simp [tailIndex]
+  · intro hn
+    exact ⟨(n - n₀).toNat, by dsimp [tailIndex]; omega⟩
+
+/-- At the sole coordinate, a diagonal logarithmic mode is the scalar shifted mode. -/
+private theorem logarithmicMode_unit (h : ℕ+) (r : ℂ) (n : ℤ) (v : Unit → ℂ) (z : ℂ) :
+    logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n v z () =
+      shiftedLaurentMode (h : ℝ) r (fun _ ↦ v ()) n z := by
+  rw [logarithmicMode_diagonal_apply, shiftedLaurentMode_apply, Function.Periodic.qParam, mul_comm]
+  congr 2
   push_cast
   ring
+
+private theorem serreLaurentCoeff_congr_above (h : ℕ+) (k r : ℂ) (n₀ n : ℤ)
+    (a b : ℤ → ℂ) (hab : ∀ j, n₀ ≤ j → a j = b j) (hn : n₀ ≤ n) :
+    serreLaurentCoeff h k r n₀ a n = serreLaurentCoeff h k r n₀ b n := by
+  rw [serreLaurentCoeff_def, serreLaurentCoeff_def, hab n hn]
+  congr 2
+  exact Finset.sum_congr rfl fun m hm ↦ by
+    rw [hab _ ((mem_convolutionIndices _ _ _ _).mp hm).2.2]
+
+private theorem logarithmicSeries_unit (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
+    (a₀ : ℤ → Unit → ℂ) (ha₀ : ∀ n < n₀, a₀ n = 0)
+    (ha : ∀ n, n₀ ≤ n → a₀ n () = a n) (z : ℂ) :
+    logarithmicSeries (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) a₀ z () =
+      shiftedLaurentSum (h : ℝ) r n₀ a z := by
+  rw [logarithmicSeries_apply, shiftedLaurentSum_apply]
+  let mode (n : ℤ) := logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z
+  change ContinuousLinearEquiv.funUnique Unit ℂ ℂ (∑' n, mode n) = _
+  rw [ContinuousLinearEquiv.map_tsum]
+  change (∑' n, logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z ()) = _
+  rw [← (tailIndex_injective n₀).tsum_eq]
+  · refine tsum_congr fun j ↦ ?_
+    have hj : n₀ ≤ tailIndex n₀ j := mem_range_tailIndex.mp ⟨j, rfl⟩
+    rw [logarithmicMode_unit, shiftedLaurentTerm_def, shiftedLaurentMode_apply,
+      shiftedLaurentMode_apply, ha _ hj]
+    rfl
+  · intro n hn
+    by_contra h
+    have ha' := ha₀ n (lt_of_not_ge (fun hn' ↦ h (mem_range_tailIndex.mpr hn')))
+    simp [ha'] at hn
 
 /-- A uniform summable majorant for the input tail on a neighborhood of `τ` gives the
 shifted Laurent expansion of the native Serre derivative at `τ`. -/
@@ -238,18 +166,51 @@ theorem hasSum_shiftedLaurentTerm_serreLaurentCoeff (h : ℕ+) (k r : ℂ) (n₀
     (hτ : (τ : ℂ) ∈ U) :
     HasSum (fun t ↦ shiftedLaurentTerm (h : ℝ) r n₀ (serreLaurentCoeff h k r n₀ a) t τ)
       (Derivative.serreDerivative k (shiftedLaurentFunction (h : ℝ) r n₀ a) τ) := by
-  have hF : Summable fun j ↦ ‖shiftedLaurentTerm (h : ℝ) r n₀ a j τ‖ :=
-    hu.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun j ↦ hFmaj j τ hτ
-  have hder := hasSum_normalizedDerivOfComplex_shiftedLaurentFunction
-    (h : ℝ) r n₀ a hu hU hFmaj τ hτ
-  have hprod := hasSum_formalE2_mul_sequence_fiberwise h τ hF
-  have hsum := hder.add (hprod.mul_left (-k / 12))
-  have hout := HasSum.congr_fun hsum fun t ↦
-    shiftedLaurentTerm_serreLaurentCoeff_eq_normalizedTerm_add_e2Fiber h k r n₀ a t τ
-  convert hout using 1
-  rw [Derivative.serreDerivative_apply]
-  simp only [shiftedLaurentFunction_apply, shiftedLaurentSum_apply]
-  ring
+  let a₀ (n : ℤ) : Unit → ℂ := if n₀ ≤ n then fun _ ↦ a n else 0
+  let u₀ := Function.extend (tailIndex n₀) u (fun _ ↦ 0)
+  let A := Matrix.diagonal fun _ : Unit ↦ r
+  have ha₀ (n : ℤ) (hn : n < n₀) : a₀ n = 0 := ite_eq_right (not_le_of_gt hn)
+  have ha (n : ℤ) (hn : n₀ ≤ n) : a₀ n () = a n := by simp [a₀, hn]
+  have hu₀ : Summable u₀ := (summable_extend_zero (tailIndex_injective n₀)).mpr hu
+  have hbound (n : ℤ) (z : ℂ) (hz : z ∈ U) :
+      ‖logarithmicMode (h : ℕ) A n (a₀ n) z‖ ≤ u₀ n := by
+    by_cases hn : n₀ ≤ n
+    · obtain ⟨j, rfl⟩ := mem_range_tailIndex.mpr hn
+      rw [show u₀ (tailIndex n₀ j) = u j from (tailIndex_injective n₀).extend_apply u (fun _ ↦ 0) j]
+      have hm := hFmaj j z hz
+      apply (pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans hm)).mpr
+      intro i
+      cases i
+      rw [logarithmicMode_unit, shiftedLaurentMode_apply, ha _ (by simp [tailIndex])]
+      simpa [shiftedLaurentTerm_def, shiftedLaurentMode_apply, tailIndex] using hm
+    · rw [ha₀ n (lt_of_not_ge hn), logarithmicMode_zero, norm_zero]
+      rw [show u₀ n = 0 from Function.extend_apply' (f := tailIndex n₀) u (fun _ ↦ 0) n
+        (fun hmem ↦ hn (mem_range_tailIndex.mp hmem))]
+  have hs := hasSum_serreCoefficient_logarithmicMode hU k (h : ℕ) A n₀ a₀ u₀ hu₀
+    hbound ha₀ τ hτ h.pos
+  have hfun : (fun t : ℍ ↦ logarithmicSeries (h : ℕ) A a₀ (t : ℂ) ()) =
+      shiftedLaurentFunction (h : ℝ) r n₀ a := by
+    funext t
+    rw [shiftedLaurentFunction_apply]
+    exact logarithmicSeries_unit h r n₀ a a₀ ha₀ ha t
+  have hscalar := Pi.hasSum.mp hs ()
+  rw [componentwiseSerreDerivative_apply, hfun] at hscalar
+  have htail := ((tailIndex_injective n₀).hasSum_iff (f := fun n ↦
+      logarithmicMode (h : ℕ) A n (serreCoefficient (h : ℕ) A k n₀ n a₀) (τ : ℂ) ())
+      (fun n hn ↦ by
+        rw [serreCoefficient_eq_zero_of_lt _ _ _ _ _ _ ha₀
+          (lt_of_not_ge (fun hle ↦ hn (mem_range_tailIndex.mpr hle)))]
+        simp)).mpr hscalar
+  refine htail.congr_fun fun j ↦ ?_
+  have hn : n₀ ≤ tailIndex n₀ j := mem_range_tailIndex.mp ⟨j, rfl⟩
+  have hc : serreLaurentCoeff h k r n₀ a (tailIndex n₀ j) =
+      serreCoefficient (h : ℕ) A k n₀ (tailIndex n₀ j) a₀ () := by
+    rw [← serreLaurentCoeff_congr_above h k r n₀ (tailIndex n₀ j) (fun n ↦ a₀ n ()) a ha hn]
+    unfold serreLaurentCoeff
+    congr 1
+  rw [Function.comp_apply, logarithmicMode_unit, shiftedLaurentTerm_def,
+    shiftedLaurentMode_apply, shiftedLaurentMode_apply]
+  exact congrArg (· * _) hc
 
 /-- At a point of an open set with a summable uniform majorant for the input tail, the Serre
 derivative evaluates to the shifted Laurent sum of the output coefficients. -/
