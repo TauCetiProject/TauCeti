@@ -485,12 +485,7 @@ private theorem orbitCount_list_prod_of_infinite [Infinite α] {L : List (Perm �
     (hL : ∀ g ∈ L, g.IsSwap) : orbitCount L.prod = 0 := by
   have hfin : (MulAction.fixedBy α L.prod)ᶜ.Finite :=
     mem_closure_isSwap'.1 (list_prod_mem fun g hg => Subgroup.subset_closure (hL g hg))
-  have : Infinite (MulAction.fixedBy α L.prod) :=
-    (Set.infinite_of_finite_compl hfin).to_subtype
-  have := Infinite.of_injective
-    (fun x : MulAction.fixedBy α L.prod => Quotient.mk (SameCycle.setoid L.prod) x.val)
-    fun x _ hxy => Subtype.ext ((Quotient.eq.1 hxy).eq_of_left x.property)
-  rw [orbitCount_def, Nat.card_eq_zero_of_infinite]
+  exact orbitCount_eq_zero_of_infinite_fixedBy (Set.infinite_of_finite_compl hfin)
 
 /-- **No factorization into transpositions is shorter than the reflection length.** Every
 factorization of a permutation into transpositions has at least `Nat.card α - orbitCount` factors,
