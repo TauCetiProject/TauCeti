@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.InnerProductSpace.PointSpectrum.Kernel
 import TauCeti.LinearAlgebra.Eigenspace.Isolated
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
@@ -306,27 +307,31 @@ private theorem exists_pos_finrank_squareIntegrableSolutionsOn (hA : Continuous 
     have := hr' μ h hμ0
     rw [Real.norm_eq_abs] at this
     linarith
-  have hbot (μ : ℝ) (hμ : |μ| ≤ r / 2) (hμ0 : μ ≠ 0) :
-      Module.End.eigenspace (Aplus : E →ₗ[ℝ] E) μ = ⊥ :=
-    not_not.1 (Module.End.hasEigenvalue_iff.not.1 (hgap μ hμ hμ0))
+  -- so two sets of values differing only within `[-ε, ε] \ {0}` select the same subspace
+  have hsel {Ω Ω' : Set ℝ} (hΩ : Ω' ⊆ Ω) (h : ∀ μ ∈ Ω, μ ∉ Ω' → |μ| ≤ r / 2 ∧ μ ≠ 0) :
+      Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) Ω =
+        Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) Ω' := by
+    refine le_antisymm (Module.End.pointSpectralSubspace_le_iff.2 fun μ hμ ↦ ?_)
+      (Module.End.pointSpectralSubspace_mono hΩ)
+    by_cases hμ' : μ ∈ Ω'
+    · exact Module.End.eigenspace_le_pointSpectralSubspace hμ'
+    · obtain ⟨h₁, h₂⟩ := h μ hμ hμ'
+      exact (not_not.1 (Module.End.hasEigenvalue_iff.not.1 (hgap μ h₁ h₂))).le.trans bot_le
   refine ⟨r / 2, half_pos hr, ?_, ?_⟩
-  · suffices h : Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Ioi (r / 2)) =
-        Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Ioi 0) by
-      rw [finrank_squareIntegrableSolutionsOn_sub_smul_id_Ioi hA hsym htop
-        (hgap _ (abs_of_pos (half_pos hr)).le (half_pos hr).ne'), h]
-    refine le_antisymm (Module.End.pointSpectralSubspace_mono (Ioi_subset_Ioi (half_pos hr).le))
-      (Module.End.pointSpectralSubspace_le_iff.2 fun μ (hμ : 0 < μ) ↦ ?_)
-    rcases le_or_gt μ (r / 2) with h | h
-    · exact (hbot μ (by rwa [abs_of_pos hμ]) hμ.ne').le.trans bot_le
-    · exact Module.End.eigenspace_le_pointSpectralSubspace (mem_Ioi.2 h)
+  · rw [finrank_squareIntegrableSolutionsOn_sub_smul_id_Ioi hA hsym htop
+      (hgap _ (abs_of_pos (half_pos hr)).le (half_pos hr).ne'),
+      ← hsel (Ioi_subset_Ioi (half_pos hr).le) fun μ (hμ : 0 < μ) hμ' ↦
+        ⟨(abs_of_pos hμ).trans_le (not_lt.1 hμ'), hμ.ne'⟩]
   · rw [finrank_squareIntegrableSolutionsOn_sub_smul_id_Ioi hA hsym htop
       (hgap _ (by rw [abs_neg, abs_of_pos (half_pos hr)]) (neg_ne_zero.2 (half_pos hr).ne')),
-      ← Ioc_union_Ioi_eq_Ioi (neg_nonpos.2 (half_pos hr).le),
-      Module.End.finrank_pointSpectralSubspace_union (Ioc_disjoint_Ioi le_rfl), add_comm,
-      Module.End.pointSpectralSubspace_eq_eigenspace (𝕜 := ℝ) (μ := 0)
-        (right_mem_Ioc.2 (neg_lt_zero.2 (half_pos hr))) fun ν hν hν0 ↦
-          hbot ν (abs_le.2 ⟨hν.1.le, hν.2.trans (half_pos hr).le⟩) hν0,
-      RCLike.ofReal_zero, Module.End.eigenspace_zero]
+      hsel (Ω' := insert 0 (Ioi 0))
+        (insert_subset_iff.2 ⟨neg_lt_zero.2 (half_pos hr),
+          Ioi_subset_Ioi (neg_nonpos.2 (half_pos hr).le)⟩)
+        fun μ (hμ : -(r / 2) < μ) hμ' ↦ ?_,
+      Module.End.finrank_pointSpectralSubspace_insert_zero (lt_irrefl 0)]
+    rw [mem_insert_iff, mem_Ioi, not_or] at hμ'
+    have hμ0 : μ < 0 := lt_of_le_of_ne (not_lt.1 hμ'.2) hμ'.1
+    exact ⟨(abs_of_neg hμ0).trans_le (by linarith), hμ'.1⟩
 
 /-- **The two shifts at a hyperbolic limit.** When the limit has a Lyapunov form, for a small
 `ε > 0` the solutions of `v' + A v = 0` decaying faster than `exp (-ε τ)` and those growing

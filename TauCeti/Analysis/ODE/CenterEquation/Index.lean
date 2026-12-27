@@ -12,6 +12,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.HalfLine
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.InnerProductSpace.PointSpectrum.Kernel
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.ODE.CenterEquation.KernelCokernel
 import TauCeti.Analysis.ODE.CenterEquation.SemiFredholm
@@ -350,10 +351,34 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {q : ℝ≥0∞} [Fact (1 ≤ q)] {v : ℝ → E} {c a : ℝ} {e : E} {B : ℝ → E →L[ℝ] E}
   {B₀ B₁ : E →L[ℝ] E}
 
+/-- **The two ends of the trajectory.** Along a trajectory with a nondegenerate end at `-∞` and a
+fold end at `+∞`, both limits of `B` are symmetric, the kernel of the limit `B₀` at the fold end
+is a line, and the velocity is a solution square integrable on `(0, ∞)` that does not decay
+exponentially. -/
+private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
+    (hB : ContDiff ℝ ∞ B) (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
+    (hBv : ∀ s, B s (v s) = -deriv v s)
+    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
+    (htop : Tendsto B atTop (𝓝 B₀)) (hker : B₀.ker ≤ ℝ ∙ e) (hbot : Tendsto B atBot (𝓝 B₁)) :
+    (B₀ : E →ₗ[ℝ] E).IsSymmetric ∧ (B₁ : E →ₗ[ℝ] E).IsSymmetric ∧
+      Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 ∧
+      v 0 ∈ squareIntegrableSolutionsOn B (Ioi 0) ∧
+      ∀ δ > 0, ¬(fun s ↦ dysonSeriesLeft (-B) s (v 0)) =O[atTop] fun s ↦ Real.exp (-δ * s) := by
+  obtain ⟨-, hv0, hexp⟩ := mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta
+    hB.continuous (hv.differentiable (by simp)) hBv hfold
+  exact ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
+    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
+    finrank_ker_eq_one_of_tendsto_inv_norm_smul (.of_forall hne)
+      (.of_forall fun s ↦ by rw [hBv, neg_neg])
+      ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he hker,
+    hv0, hexp⟩
+
 /-- **The solutions met by `W_u` at its two ends.** Along a trajectory with a nondegenerate end at
-`-∞` and a fold end at `+∞`, a section of `W_u` that is a solution near an end is square integrable
-there, and conversely every smooth function that is a square integrable solution near each end is a
-section of `W_u`. -/
+`-∞` and a fold end at `+∞`, the linearized operator is `∂_s + B` in weak form, a section of `W_u`
+that is a solution near an end is square integrable there, and conversely every smooth function that
+is a square integrable solution near each end is a section of `W_u`. -/
 private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
     (hB : ContDiff ℝ ∞ B) (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
     (hBv : ∀ s, B s (v s) = -deriv v s)
@@ -363,7 +388,11 @@ private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s 
     (htop : Tendsto B atTop (𝓝 B₀)) (hker : B₀.ker ≤ ℝ ∙ e)
     (hbot : Tendsto B atBot (𝓝 B₁)) (hinj : Function.Injective B₁)
     (hq : 1 < q) (hq' : q ≠ ⊤) :
+    haveI := FiniteDimensional.completeSpace ℝ E
     let w := ofVelocity v c a hv hne hc
+    (∀ (x : w.weightedSobolev q) (b b' : ℝ), ∫ s in b..b', (√(w.weight s))⁻¹ •
+      (w.linearizedCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
+        w.evalCLM q b' x - w.evalCLM q b x + ∫ s in b..b', B s (w.evalCLM q s x)) ∧
     (∀ (x : w.weightedSobolev q) (y : E),
       (fun s ↦ w.evalCLM q s x) =ᶠ[atBot] (fun s ↦ dysonSeriesLeft (-B) s y) →
         y ∈ squareIntegrableSolutionsOn B (Iio 0)) ∧
@@ -376,21 +405,15 @@ private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s 
       f =ᶠ[atTop] (fun s ↦ dysonSeriesLeft (-B) s y') →
       ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
   intro w
-  have hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
-  have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
+  obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
+    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
   have hvd : Differentiable ℝ v := hv.differentiable (by simp)
-  have hk := finrank_ker_eq_one_of_tendsto_inv_norm_smul (.of_forall hne)
-    (.of_forall fun s ↦ by rw [hBv, neg_neg])
-    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he hker
-  obtain ⟨-, hv0, hexp⟩ :=
-    mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta hB.continuous hvd hBv hfold
   obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
   have hlyap := ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁ hinj
   have hv1 : v =O[atTop] fun _ ↦ (1 : ℝ) := hfold.1.of_norm_left.trans
     ((tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop.isBigO_one ℝ)
-  refine ⟨fun x y h ↦ ?_, fun x y h ↦ ?_, fun f hf y hy y' hy' h h' ↦ ?_⟩
+  refine ⟨intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity q hv hne hc hB hBK hBsymm
+    hBv hfold.2 hfold', fun x y h ↦ ?_, fun x y h ↦ ?_, fun f hf y hy y' hy' h h' ↦ ?_⟩
   · exact (mem_squareIntegrableSolutionsOn_Iio_iff_isBigO_one hB.continuous hlyap hbot).2
       ((isBigO_evalCLM_one_atBot_ofVelocity hv hne hc x).congr' h .rfl)
   · exact (mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_not_isBigO_exp hB.continuous hB₀
@@ -450,12 +473,9 @@ theorem map_evalCLM_ker_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne 
         ((ofVelocity v c a hv hne hc).evalCLM q 0 :
           (ofVelocity v c a hv hne hc).weightedSobolev q →ₗ[ℝ] E) =
       squareIntegrableSolutions B := by
-  obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
-  obtain ⟨hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
+  obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
-  rw [map_evalCLM_ker_eq_inf hB
-      (intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity q hv hne hc hB hBK hBsymm
-        hBv hfold.2 hfold') hU hS hUS,
+  rw [map_evalCLM_ker_eq_inf hB hD hU hS hUS,
     squareIntegrableSolutionsOn_Iio_inf_Ioi hB.continuous]
 
 /-- **The dimension of the kernel of the linearized operator at a fold end.** Under the hypotheses
@@ -474,12 +494,9 @@ theorem finrank_ker_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : �
     haveI := FiniteDimensional.completeSpace ℝ E
     Module.finrank ℝ ((ofVelocity v c a hv hne hc).linearizedCLM q hB).ker =
       Module.finrank ℝ (squareIntegrableSolutions B) := by
-  obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
-  obtain ⟨hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
+  obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
-  rw [finrank_ker_eq_finrank_inf hB
-      (intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity q hv hne hc hB hBK hBsymm
-        hBv hfold.2 hfold') hU hS hUS,
+  rw [finrank_ker_eq_finrank_inf hB hD hU hS hUS,
     squareIntegrableSolutionsOn_Iio_inf_Ioi hB.continuous]
 
 /-- **The range of the linearized operator at a fold end.** Under the hypotheses of
@@ -503,12 +520,9 @@ theorem toWeightedLp_mem_range_linearizedCLM_ofVelocity_iff
         ((ofVelocity v c a hv hne hc).linearizedCLM q hB).range ↔
       ∫ s, dysonSeries B s (η s) ∈
         squareIntegrableSolutionsOn B (Iio 0) ⊔ squareIntegrableSolutionsOn B (Ioi 0) := by
-  obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
-  obtain ⟨hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
+  obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
-  exact toWeightedLp_mem_range_iff_integral_mem_sup hB
-    (intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity q hv hne hc
-      hB hBK hBsymm hBv hfold.2 hfold') hU hS hUS η
+  exact toWeightedLp_mem_range_iff_integral_mem_sup hB hD hU hS hUS η
 
 /-- **The index of the linearized operator at a fold end.** Under the hypotheses of
 `TauCeti.DegenerateEndWeight.isFredholm_linearizedCLM_ofVelocity`, the index of
@@ -529,19 +543,10 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
     ((ofVelocity v c a hv hne hc).linearizedCLM q hB).index =
       (Module.finrank ℝ (Module.End.pointSpectralSubspace (B₁ : E →ₗ[ℝ] E) (Iio 0)) : ℤ) -
         Module.finrank ℝ (Module.End.pointSpectralSubspace (B₀ : E →ₗ[ℝ] E) (Iio 0)) := by
-  obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
-  obtain ⟨hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
+  obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
-  have hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
-  have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
-    ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
-  have hk := finrank_ker_eq_one_of_tendsto_inv_norm_smul (.of_forall hne)
-    (.of_forall fun s ↦ by rw [hBv, neg_neg])
-    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he hker
-  obtain ⟨-, hv0, hexp⟩ :=
-    mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta hB.continuous
-      (hv.differentiable (by simp)) hBv hfold
+  obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
+    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
   -- the dimension of the unstable space at the nondegenerate end
   obtain ⟨M, -, hM⟩ := LinearMap.exists_antilipschitzWith _ (LinearMap.ker_eq_bot.2 hinj)
   obtain ⟨α, hα, hα'⟩ := antilipschitzWith_iff_exists_mul_le_norm.1 ⟨M, hM⟩
@@ -550,12 +555,9 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
   have hdimS := finrank_squareIntegrableSolutionsOn_Ioi_of_not_isBigO_exp hB.continuous hB₀ htop
     hk.le hv0 hexp
   have hcount := hB₀.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl (Iio 0)
-  rw [compl_Iio, ← Ioi_union_left, Module.End.finrank_pointSpectralSubspace_union (by simp),
-    Module.End.pointSpectralSubspace_singleton, RCLike.ofReal_zero, Module.End.eigenspace_zero,
+  rw [compl_Iio, ← insert_Ioi, Module.End.finrank_pointSpectralSubspace_insert_zero (lt_irrefl 0),
     hk] at hcount
-  rw [index_eq_finrank_add_finrank_sub_finrank hB
-    (intervalIntegral_inv_sqrt_weight_smul_linearizedCLM_ofVelocity q hv hne hc
-      hB hBK hBsymm hBv hfold.2 hfold') hU hS hUS
+  rw [index_eq_finrank_add_finrank_sub_finrank hB hD hU hS hUS
     (finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity q hv hne hc hB
       hBsymm hBv hfold hfold' he htop hker hbot hinj hq hq').2]
   omega
