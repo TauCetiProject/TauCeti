@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
-import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
 import TauCeti.Topology.Instances.Matrix
 
@@ -37,13 +36,15 @@ The orientation of the separation matters: for scalars `a`, `b` the integral is 
 `a` inside and `b` outside, but `-c / (a - b)` with the roles exchanged, and `0` when both points
 are outside.
 
-For disjoint spectra a separating circle need not exist: every disc containing both `-1`
-and `1` also contains `0`. A cycle always exists. If its winding numbers are the constant
-integers `j` and `k` on the respective spectra, the normalized integral solves the equation
-with right hand side `(j - k) • C`. In particular, a common extra turn around both spectra
-does not affect the solution. The circle formula is the case `j = 1` and `k = 0`.
-The existence of a separating cycle applies to elements of two complex normed algebras
-with summable geometric series.
+A circle need not separate disjoint spectra: every disc containing both `-1` and `1`
+also contains `0`. A separating cycle always exists
+(`TauCeti.Contour.Cycle.exists_separating_cycle_of_disjoint_spectrum`).
+
+For the general formula the cycle must avoid both spectra. If its winding numbers on
+the spectra of `A` and `B` are constant integers `j` and `k`, respectively, the normalized
+integral solves the equation with right hand side `(j - k) • C`. A common extra turn around
+both spectra therefore does not affect the solution. The circle formula takes `j = 1`
+and `k = 0`.
 
 ## Main results
 
@@ -51,7 +52,6 @@ with summable geometric series.
 * `Matrix.sylvesterMap_eq_iff_eq_circleIntegral`: it is the only solution.
 * `Matrix.sylvesterMap_cycleIntegral`: the formula with arbitrary constant winding numbers.
 * `Matrix.sylvesterMap_eq_iff_eq_cycleIntegral`: the entrywise solution for a difference of one.
-* `Matrix.exists_separating_cycle_of_disjoint_spectrum`: existence for all disjoint spectra.
 
 ## References
 
@@ -125,10 +125,10 @@ private theorem sylvesterMap_integral_resolvent_mul_mul_resolvent
   simpa only [resolvent, Algebra.algebraMap_eq_smul_one, nonsing_inv_eq_ringInverse] using
     sylvesterMap_inv_mul_mul_inv A B C ha' hb'
 
-/-- **Sylvester equation on a general cycle.** If the winding numbers on the two spectra
-are constant integers, the normalized integral solves the equation with right hand side
-scaled by their difference. In particular, winding once around both spectra gives zero
-after applying the Sylvester map. -/
+/-- **Sylvester equation on a general cycle.** Suppose the cycle avoids both spectra and
+has constant integer winding numbers `j` on the spectrum of `A` and `k` on that of `B`.
+The Sylvester map sends the normalized integral to `(j - k) • C`, which vanishes when
+the cycle winds once around both spectra. -/
 theorem sylvesterMap_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C : Matrix m n ℂ)
     {Γ : Cycle} (hA : Γ.IsIn (resolventSet ℂ A)) (hB : Γ.IsIn (resolventSet ℂ B))
     {j k : ℤ} (hj : ∀ z ∈ spectrum ℂ A, Cycle.windingNumber z Γ = j)
@@ -141,8 +141,9 @@ theorem sylvesterMap_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ) (C 
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
   rw [← sub_smul, smul_comm _ (j - k), inv_smul_smul₀ two_pi_I_ne_zero]
 
-/-- **Entrywise solution on a separating cycle.** The winding number on the spectrum of
-`A` need only exceed the one on the spectrum of `B` by one. The usual choice is `k = 0`. -/
+/-- **Entrywise solution on a separating cycle.** Suppose the cycle avoids both spectra.
+If its winding number is `k + 1` on the spectrum of `A` and `k` on the spectrum of `B`
+for some integer `k`, the entrywise integral gives the unique solution. -/
 theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n n ℂ)
     (C : Matrix m n ℂ) {Γ : Cycle} (hA : Γ.IsIn (resolventSet ℂ A))
     (hB : Γ.IsIn (resolventSet ℂ B)) {k : ℤ}
@@ -166,23 +167,6 @@ theorem sylvesterMap_eq_iff_eq_cycleIntegral (A : Matrix m m ℂ) (B : Matrix n 
     (fun z hz => by rw [ha z hz, Int.cast_add, Int.cast_one]) hb
   rw [add_sub_cancel_left, one_smul] at hs
   rw [← he, ← hu.eq_iff (a := X), hs]
-
-/-- **Existence of a separating cycle.** Disjoint spectra can always be separated by a
-cycle with winding numbers one and zero, even if neither spectrum fits inside a disc
-avoiding the other. -/
-theorem exists_separating_cycle_of_disjoint_spectrum {E F : Type*}
-    [NormedRing E] [NormedAlgebra ℂ E] [HasSummableGeomSeries E]
-    [NormedRing F] [NormedAlgebra ℂ F] [HasSummableGeomSeries F] {A : E} {B : F}
-    (h : Disjoint (spectrum ℂ A) (spectrum ℂ B)) :
-    ∃ Γ : Cycle, Γ.IsIn (resolventSet ℂ A) ∧ Γ.IsIn (resolventSet ℂ B) ∧
-      (∀ z ∈ spectrum ℂ A, Cycle.windingNumber z Γ = 1) ∧
-      ∀ z ∈ spectrum ℂ B, Cycle.windingNumber z Γ = 0 := by
-  have hs : spectrum ℂ A ⊆ resolventSet ℂ B :=
-    fun _ hz => spectrum.notMem_iff.mp (h.notMem_of_mem_left hz)
-  obtain ⟨Γ, hi, hn, hw⟩ := (spectrum.isCompact (𝕜 := ℂ) A).exists_cycle_windingNumber_eq_one
-    (isOpen_resolventSet ℂ B) hs
-  exact ⟨Γ, hi.mono (fun _ hz => spectrum.notMem_iff.mp hz.2), hi.mono Set.sdiff_subset, hw,
-    fun z hz => Cycle.isNullHomologous_iff.mp hn z hz⟩
 
 /-- If the spectrum of `A` lies inside a circle and that of `B` outside the closed disc, the
 entrywise contour integral is the unique solution of the Sylvester equation

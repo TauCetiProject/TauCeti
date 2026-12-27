@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Contour.Cycle.Fubini
 public import TauCeti.Analysis.Contour.Cycle.Residue
 public import TauCeti.Analysis.Normed.Algebra.Resolvent
+import TauCeti.Analysis.Contour.Cycle.Grid
 
 /-!
 # Resolvent integrals over contour cycles
@@ -40,6 +41,8 @@ No normalization `‖1‖ = 1` of the norm is assumed.
 
 ## Main results
 
+* `TauCeti.Contour.Cycle.exists_separating_cycle_of_disjoint_spectrum`: a cycle avoiding
+  two disjoint spectra with winding numbers one and zero, respectively.
 * `TauCeti.Contour.Cycle.integral_smul_resolvent_eq_of_windingNumber_eq`: independence of the
   cycle.
 * `TauCeti.Contour.Cycle.integral_resolvent`: `∫_Γ (z1 - a)⁻¹ dz = 2πi · 1`.
@@ -71,6 +74,23 @@ open Complex Metric Set Filter
 open scoped Real
 
 namespace TauCeti.Contour.Cycle
+
+/-- For elements of two complex normed algebras with disjoint spectra, there is a cycle
+that avoids both spectra, winds once around every point of the first and has winding
+number zero at every point of the second. -/
+theorem exists_separating_cycle_of_disjoint_spectrum {E F : Type*}
+    [NormedRing E] [NormedAlgebra ℂ E] [HasSummableGeomSeries E]
+    [NormedRing F] [NormedAlgebra ℂ F] [HasSummableGeomSeries F] {A : E} {B : F}
+    (h : Disjoint (spectrum ℂ A) (spectrum ℂ B)) :
+    ∃ Γ : Cycle, Γ.IsIn (resolventSet ℂ A) ∧ Γ.IsIn (resolventSet ℂ B) ∧
+      (∀ z ∈ spectrum ℂ A, windingNumber z Γ = 1) ∧
+      ∀ z ∈ spectrum ℂ B, windingNumber z Γ = 0 := by
+  have hs : spectrum ℂ A ⊆ resolventSet ℂ B :=
+    fun _ hz => spectrum.notMem_iff.mp (h.notMem_of_mem_left hz)
+  obtain ⟨Γ, hi, hn, hw⟩ := (spectrum.isCompact (𝕜 := ℂ) A).exists_cycle_windingNumber_eq_one
+    (isOpen_resolventSet ℂ B) hs
+  exact ⟨Γ, hi.mono (fun _ hz => spectrum.notMem_iff.mp hz.2), hi.mono Set.sdiff_subset, hw,
+    fun z hz => isNullHomologous_iff.mp hn z hz⟩
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} {Γ : Cycle}
 
