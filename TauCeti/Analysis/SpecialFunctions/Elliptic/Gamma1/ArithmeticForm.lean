@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Moduli
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.HopfAlgebroid
@@ -30,7 +30,9 @@ dividing by `(2 π i du)^k` gives the **analytic avatar** of `f`,
 The main result `TauCeti.IsWeakArithmeticForm.isWeakForm_analyticAvatar` says that for every
 `N ≥ 1` and every `k ∈ ℤ` it is a weak form of weight `k` on `Γ₁(N)`: it is holomorphic on `ℍ`,
 invariant under the weight-`k` action of `Γ₁(N)`, and meromorphic at every cusp. Meromorphy cannot
-be improved to holomorphy, since a weak arithmetic form satisfies no condition at the cusps.
+be improved to holomorphy, since a weak arithmetic form satisfies no condition at the cusps. So
+taking avatars is a linear map from the weak arithmetic forms to the weak forms
+(`TauCeti.analyticAvatarHom`).
 
 ## The proof
 
@@ -347,6 +349,22 @@ theorem IsWeakArithmeticForm.isWeakForm_analyticAvatar (hf : IsWeakArithmeticFor
     ⟨by simpa using (mem_periodicCuspMeromorphicSubalgebra.mp (hmem 1)).1,
       fun γ hγ ↦ hf.slash_analyticAvatar_eq_self_of_mem_Gamma1 hγ,
       fun γ ↦ ⟨N, NeZero.pos N, (mem_periodicCuspMeromorphicSubalgebra.mp (hmem γ)).2⟩⟩
+
+variable (N) in
+/-- The analytic avatar, as a linear map from the weak arithmetic modular forms of weight `k` on
+`Γ₁(N)` over `ℂ` to the weak forms of weight `k` for `Γ₁(N)`, for every `N ≥ 1`. -/
+noncomputable def analyticAvatarHom (k : ℤ) :
+    weakArithmeticForms ℂ N k →ₗ[ℂ] weakFormCarrier (Gamma1 N) k where
+  toFun f := ⟨analyticAvatar k f.val, (mem_weakFormCarrier_iff _ _ _).2
+    (mem_weakArithmeticForms.1 f.property).isWeakForm_analyticAvatar⟩
+  map_add' _ _ := Subtype.ext analyticAvatar_add
+  map_smul' c _ := Subtype.ext (analyticAvatar_smul c)
+
+/-- The function underlying `analyticAvatarHom N k f` is the avatar of `f`. -/
+@[simp]
+theorem coe_analyticAvatarHom_apply (f : weakArithmeticForms ℂ N k) :
+    (analyticAvatarHom N k f : ℍ → ℂ) = analyticAvatar k f.val :=
+  (rfl)
 
 /-! ### Complex values -/
 

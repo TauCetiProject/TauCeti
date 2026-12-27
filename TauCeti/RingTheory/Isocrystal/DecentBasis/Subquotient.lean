@@ -46,8 +46,10 @@ sequence `0 → N' → N → N ⧸ N' → 0` to a short exact sequence of `ℚ_{
 
 ## Main results
 
-* `LinearMap.exists_basis_iterate_eq_of_mapsTo`: a subspace stable under `Φ ^ r` has a decent
-  basis whose coordinate functionals are coordinates of `e`.
+* `LinearMap.exists_basis_iterate_eq_of_mapsTo`: if `Φ ^ r` is diagonal in the basis `e`, it is
+  diagonal in a basis of each subspace that is stable under `Φ ^ r`, with coordinate functionals
+  that are coordinates of `e`. `LinearMap.exists_basis_restrict_iterate_eq` states this for the
+  restriction of `Φ` to a `Φ`-stable subspace.
 * `LinearMap.HasNewtonSlopes.exists_set_restrict`: the Newton slopes of a `Φ`-stable subspace are
   a subfamily of those of `N`.
 * `LinearMap.HasNewtonSlopes.exists_submodule_restrict`: conversely, a subfamily with no
@@ -82,22 +84,22 @@ variable {L N : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L}
   {Φ : N →ₛₗ[σ] N} {π : L} {r : ℕ} {ι : Type*} [Finite ι] {e : Basis ι L N} {a : ι → ℤ}
   {W : Submodule L N}
 
-/-- **Decent bases of stable subspaces.** If `Φ ^ r (e i) = π ^ (a i) • e i` on a finite basis
-`e`, every subspace `W` stable under `Φ ^ r` has a basis `b`, indexed by a set `s`
-of indices of `e`, with `Φ ^ r (b j) = π ^ (a j) • b j`. Its coordinate functionals are the
-`e`-coordinates at `s`. -/
-theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i)
+/-- **Eigenbases of stable subspaces.** If `Φ ^ r (e i) = d i • e i` on a finite basis `e`, every
+subspace `W` stable under `Φ ^ r` has a basis `b`, indexed by a set `s` of indices of `e`, with
+`Φ ^ r (b j) = d j • b j`. Its coordinate functionals are the `e`-coordinates at `s`. For
+`d i = π ^ a i` these are decent bases. -/
+theorem exists_basis_iterate_eq_of_mapsTo {d : ι → L} (he : ∀ i, Φ^[r] (e i) = d i • e i)
     (hW : ∀ x ∈ W, Φ^[r] x ∈ W) :
     ∃ (s : Set ι) (b : Basis s L W), (∀ (x : W) (j : s), b.repr x j = e.repr x j) ∧
-      ∀ j : s, Φ^[r] (b j : N) = π ^ a j • (b j : N) := by
+      ∀ j : s, Φ^[r] (b j : N) = d j • (b j : N) := by
   classical
   obtain ⟨s, b, hb⟩ := e.exists_basis_submodule_repr_eq W
   refine ⟨s, b, hb, fun j ↦ ?_⟩
   have hbj (i : s) : e.repr (b j : N) i = if j = i then 1 else 0 := by
     rw [← hb, b.repr_self, Finsupp.single_apply]
     exact if_congr eq_comm rfl rfl
-  -- `Φ ^ r (b j)` and `π ^ (a j) • b j` lie in `W` and have the same `s`-coordinates.
-  have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
+  -- `Φ ^ r (b j)` and `d j • b j` lie in `W` and have the same `s`-coordinates.
+  have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = d j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by
       rw [hb, hb, repr_iterate _ fun i _ ↦ he i]
       simp only [hbj, Submodule.coe_smul, map_smul, _root_.smul_apply]
@@ -221,12 +223,13 @@ section Stable
 variable (hW : ∀ x ∈ W, Φ x ∈ W)
 include hW
 
-/-- The restriction of `Φ` to a `Φ`-stable subspace `W` has a decent basis: one indexed by a
-set `s` of indices of `e`, with the same exponents `a j`, whose coordinate functionals are the
-`e`-coordinates at `s`. -/
-private theorem exists_basis_restrict_iterate_eq (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) :
+/-- If `Φ ^ r` is diagonal on a finite basis `e`, with eigenvalues `d i`, the corresponding iterate
+of the restriction of `Φ` to a `Φ`-stable subspace `W` is diagonal on a basis of `W`. This basis is
+indexed by a set `s` of indices of `e`, with the same eigenvalues `d j`, and its coordinate
+functionals are the `e`-coordinates at `s`. -/
+theorem exists_basis_restrict_iterate_eq {d : ι → L} (he : ∀ i, Φ^[r] (e i) = d i • e i) :
     ∃ (s : Set ι) (b : Basis s L W), (∀ (x : W) (j : s), b.repr x j = e.repr x j) ∧
-      ∀ j : s, (Φ.restrict hW)^[r] (b j) = π ^ a j • b j := by
+      ∀ j : s, (Φ.restrict hW)^[r] (b j) = d j • b j := by
   obtain ⟨s, b, hb, hbr⟩ := exists_basis_iterate_eq_of_mapsTo he
     (Set.MapsTo.iterate (f := Φ) (s := W) (fun x hx ↦ hW x hx) r)
   exact ⟨s, b, hb, fun j ↦ Subtype.ext <|

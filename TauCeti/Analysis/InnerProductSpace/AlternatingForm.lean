@@ -87,6 +87,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   `∑ᵢ α(A eᵢ, eᵢ, w)` of a symmetric endomorphism `A` against an alternating form vanishes.
 * `ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft`: the pairing
   `∑ᵢ F(t, eᵢ) ℓ(eᵢ)` of a two-form with a functional `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` is `⟨t♭ ∧ ι_t F, G⟩`.
+* `TauCeti.alternatingFormInner_ofSubsingleton_innerSL_wedge_curryLeft_self`: for a unit vector
+  `t`, the part `t♭ ∧ ι_t F` of a two-form along `t` has `|t♭ ∧ ι_t F|² = |ι_t F|²`.
 * `Module.Basis.alternatingFormEquiv_symm_eq_sum`: the element of `⋀ᵏ V` representing a form, in
   an arbitrary basis.
 
@@ -672,6 +674,25 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_we
     exact F.map_eq_zero_of_eq ![t, t] (i := 0) (j := 1) rfl (by decide)
   rw [← hv', ← hℓ v hvt, ← b.sum_repr v, map_sum]
   simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
+
+/-- **The norm of the part of a two-form along a unit vector.** For a unit vector `t` with covector
+`t♭ = ⟪t, ·⟫` and a two-form `F`, `|t♭ ∧ ι_t F|² = |ι_t F|²`: the one-form `ι_t F` vanishes on `t`,
+so wedging it with the unit covector `t♭` preserves its norm. -/
+theorem alternatingFormInner_ofSubsingleton_innerSL_wedge_curryLeft_self {t : V} (ht : ‖t‖ = 1)
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    alternatingFormInner V 2
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+          (F.curryLeft t))
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+          (F.curryLeft t)) =
+      alternatingFormInner V 1 (F.curryLeft t) (F.curryLeft t) := by
+  obtain ⟨y, rfl⟩ := (alternatingFormEquiv V 2).surjective F
+  -- The vector dual to `ι_t F` is orthogonal to `t`, so the Gram determinant is its square norm.
+  have h := inner_twoVectorContraction_apply_self y t
+  rw [← alternatingFormEquiv_ιMulti_twoVectorContraction, ← alternatingFormEquiv_ιMulti_pair,
+    alternatingFormInner_alternatingFormEquiv, alternatingFormInner_alternatingFormEquiv,
+    inner_ιMulti_ιMulti, inner_ιMulti_ιMulti]
+  simp [Matrix.det_fin_two, ht, h]
 
 end TauCeti
 
