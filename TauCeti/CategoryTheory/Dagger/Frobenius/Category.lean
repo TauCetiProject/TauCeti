@@ -16,13 +16,13 @@ The dagger Frobenius objects of a dagger monoidal category `C` form a category
 involutions (`TauCeti.IsQSystemHom`). Q-systems, in any normalization of their multiplication and
 unit, form full subcategories.
 
-Let `C` be linear over a commutative star ring `R`. Rescaling the unit of a dagger Frobenius object
-`Q` by an invertible scalar `c` and its multiplication by `c⁻¹` gives an object `Q.rescale c`, and
-`c • 𝟙` is an isomorphism from `Q` to it in `DaggerFrobenius C`. So for any choice of invertible
-scalars `c Q` there is a functor `Q ↦ Q.rescale (c Q)`, which sends `f : P ⟶ Q` to
-`(c Q * (c P)⁻¹) • f`. If `c` is unchanged by rescaling, and this functor and the one for the
-reciprocal scalars exchange two classes of dagger Frobenius objects, then they are inverse
-equivalences between the two full subcategories.
+Let `C` be linear over a commutative star semiring `R`. Rescaling the unit of a dagger Frobenius
+object `Q` by an invertible scalar `c` and its multiplication by `c⁻¹` gives an object
+`Q.rescale c`, and `c • 𝟙` is an isomorphism from `Q` to it in `DaggerFrobenius C`. So for any
+choice of invertible scalars `c Q` there is a functor `Q ↦ Q.rescale (c Q)`, which sends
+`f : P ⟶ Q` to `(c Q * (c P)⁻¹) • f`. If `c` is unchanged by rescaling, and this functor and the
+one for the reciprocal scalars exchange two classes of dagger Frobenius objects, then they are
+inverse equivalences between the two full subcategories.
 
 ## Main declarations
 
@@ -32,7 +32,9 @@ equivalences between the two full subcategories.
 * `TauCeti.DaggerFrobenius.rescaleFunctor`, `TauCeti.DaggerFrobenius.rescaleFunctor_map_hom`:
   rescaling by chosen invertible scalars, as a functor.
 * `TauCeti.DaggerFrobenius.rescaleEquivalence`: the equivalence between two classes of dagger
-  Frobenius objects exchanged by rescaling and reciprocal rescaling.
+  Frobenius objects exchanged by rescaling and reciprocal rescaling. The values of its functors on
+  objects and morphisms, and the components of its unit and counit, are given by `simp` lemmas such
+  as `TauCeti.DaggerFrobenius.rescaleEquivalence_functor_map_hom_hom`.
 
 ## References
 
@@ -173,8 +175,8 @@ theorem rescaleFunctor_map_hom (c : DaggerFrobenius C → Rˣ) {P Q : DaggerFrob
     ((rescaleFunctor c).map f).hom = ((c Q : R) * ↑(c P)⁻¹) • f.hom := by
   simp [rescaleFunctor, Functor.copyObj, smul_smul]
 
-/-- Rescaling by `c` and then by `d` does not change the underlying morphisms if the two scalars are
-reciprocal on every object. -/
+/-- Rescaling by `c` and then by `d` does not change the underlying morphisms if the scalars `c Q`
+and `d (Q.rescale (c Q))` are reciprocal for every `Q`. -/
 theorem rescaleFunctor_map_rescaleFunctor_map_hom {c d : DaggerFrobenius C → Rˣ}
     (h : ∀ Q : DaggerFrobenius C, c Q * d (Q.rescale (c Q)) = 1) {P Q : DaggerFrobenius C}
     (f : P ⟶ Q) : ((rescaleFunctor d).map ((rescaleFunctor c).map f)).hom = f.hom := by
@@ -190,7 +192,11 @@ theorem rescaleFunctor_map_rescaleFunctor_map_hom {c d : DaggerFrobenius C → R
 rescaling. If rescaling by `c Q` takes the class `A` of dagger Frobenius objects into the class
 `B`, and rescaling by `(c Q)⁻¹` takes `B` into `A`, then these rescalings are inverse equivalences
 between the full subcategories on `A` and `B`. The unit and the counit are identities on underlying
-objects. -/
+objects.
+
+It is exposed because the types of the values on morphisms, and of the components of the unit and
+the counit, mention the values on objects. -/
+@[expose, implicit_reducible]
 def rescaleEquivalence (A B : ObjectProperty (DaggerFrobenius C)) (c : DaggerFrobenius C → Rˣ)
     (hc : ∀ (Q : DaggerFrobenius C) (a : Rˣ), c (Q.rescale a) = c Q)
     (hA : ∀ Q, A Q → B (Q.rescale (c Q))) (hB : ∀ Q, B Q → A (Q.rescale (c Q)⁻¹)) :
@@ -198,18 +204,21 @@ def rescaleEquivalence (A B : ObjectProperty (DaggerFrobenius C)) (c : DaggerFro
   functor := B.lift (A.ι ⋙ rescaleFunctor c) fun Q => hA _ Q.property
   inverse := A.lift (B.ι ⋙ rescaleFunctor fun Q => (c Q)⁻¹) fun Q => hB _ Q.property
   -- Lifting a functor to a full subcategory does not change its values, so the naturality squares
-  -- and the triangle identity are those of rescaling by reciprocal scalars.
+  -- and the triangle identity are those of rescaling by reciprocal scalars. The proofs use that
+  -- `rescaleRescaleIso` is the identity on underlying objects. Its definition is not exposed, so
+  -- they are tactic blocks, which can unfold it.
   unitIso := NatIso.ofComponents
     (fun Q => A.isoMk (Q.obj.rescaleRescaleIso (mul_inv_eq_one.2 (hc _ _).symm)).symm)
-    fun f => ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <|
+    fun f => by exact ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <|
       (rescaleFunctor_map_rescaleFunctor_map_hom (d := fun Q => (c Q)⁻¹)
         (fun _ => mul_inv_eq_one.2 (hc _ _).symm) f.hom).symm.trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents
     (fun Q => B.isoMk (Q.obj.rescaleRescaleIso (inv_mul_eq_one.2 (hc _ _).symm)))
-    fun f => ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <|
+    fun f => by exact ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <|
       (rescaleFunctor_map_rescaleFunctor_map_hom (c := fun Q => (c Q)⁻¹)
         (fun _ => inv_mul_eq_one.2 (hc _ _).symm) f.hom).trans (Category.id_comp _).symm
-  functor_unitIso_comp Q := ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <| by
+  functor_unitIso_comp Q := by
+    refine ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans ?_
     refine (rescaleFunctor_map_hom c (Q.obj.rescaleRescaleIso
       (mul_inv_eq_one.2 (hc Q.obj (c Q.obj)).symm)).inv).trans ?_
     -- Both sides are endomorphisms of the underlying object of the image of `Q` under `functor`,
@@ -231,6 +240,44 @@ theorem rescaleEquivalence_functor : (rescaleEquivalence A B c hc hA hB).functor
 /-- The inverse of `rescaleEquivalence` is rescaling by the reciprocals of `c`. -/
 theorem rescaleEquivalence_inverse : (rescaleEquivalence A B c hc hA hB).inverse =
     A.lift (B.ι ⋙ rescaleFunctor fun Q => (c Q)⁻¹) fun Q => hB _ Q.property := (rfl)
+
+@[simp]
+theorem rescaleEquivalence_functor_obj_obj (Q : A.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).functor.obj Q).obj = Q.obj.rescale (c Q.obj) := (rfl)
+
+@[simp]
+theorem rescaleEquivalence_inverse_obj_obj (Q : B.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).inverse.obj Q).obj = Q.obj.rescale (c Q.obj)⁻¹ := (rfl)
+
+/-- The functor of `rescaleEquivalence` multiplies `f : P ⟶ Q` by `c Q * (c P)⁻¹`. -/
+@[simp]
+theorem rescaleEquivalence_functor_map_hom_hom {P Q : A.FullSubcategory} (f : P ⟶ Q) :
+    ((rescaleEquivalence A B c hc hA hB).functor.map f).hom.hom =
+      ((c Q.obj : R) * ↑(c P.obj)⁻¹) • f.hom.hom :=
+  rescaleFunctor_map_hom c f.hom
+
+/-- The inverse of `rescaleEquivalence` multiplies `f : P ⟶ Q` by `(c Q)⁻¹ * c P`. -/
+@[simp]
+theorem rescaleEquivalence_inverse_map_hom_hom {P Q : B.FullSubcategory} (f : P ⟶ Q) :
+    ((rescaleEquivalence A B c hc hA hB).inverse.map f).hom.hom =
+      ((↑(c Q.obj)⁻¹ : R) * c P.obj) • f.hom.hom :=
+  (rescaleFunctor_map_hom (fun Q => (c Q)⁻¹) f.hom).trans <| by rw [inv_inv]
+
+@[simp]
+theorem rescaleEquivalence_unitIso_hom_app_hom_hom (Q : A.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).unitIso.hom.app Q).hom.hom = 𝟙 Q.obj.X := (rfl)
+
+@[simp]
+theorem rescaleEquivalence_unitIso_inv_app_hom_hom (Q : A.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).unitIso.inv.app Q).hom.hom = 𝟙 Q.obj.X := (rfl)
+
+@[simp]
+theorem rescaleEquivalence_counitIso_hom_app_hom_hom (Q : B.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).counitIso.hom.app Q).hom.hom = 𝟙 Q.obj.X := (rfl)
+
+@[simp]
+theorem rescaleEquivalence_counitIso_inv_app_hom_hom (Q : B.FullSubcategory) :
+    ((rescaleEquivalence A B c hc hA hB).counitIso.inv.app Q).hom.hom = 𝟙 Q.obj.X := (rfl)
 
 end
 

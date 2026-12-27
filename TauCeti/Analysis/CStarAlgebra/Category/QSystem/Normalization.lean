@@ -46,9 +46,12 @@ The rescalings do not change the underlying object of `Q`, so they preserve the 
   tensor unit, respectively a tensor unit with scalar endomorphisms.
 * `TauCeti.DaggerFrobenius.normalizationEquivalence`: the equivalence of the two categories, for a
   nonzero tensor unit with scalar endomorphisms.
+* `TauCeti.DaggerFrobenius.normalizationEquivalence_functor_map_hom_hom`,
+  `TauCeti.DaggerFrobenius.normalizationEquivalence_inverse_map_hom_hom`: it multiplies
+  `f : P ⟶ Q` by the square root of `d Q / d P`, and its inverse by that of `d P / d Q`.
 * `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtIntrinsicDimensionUnit_map_hom`,
-  `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom`: the effect on
-  morphisms.
+  `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom`: the same
+  formulas for the rescaling functors on all dagger Frobenius objects.
 
 ## References
 
@@ -243,7 +246,11 @@ theorem rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom {P Q : DaggerFrobe
 variable (C) in
 /-- **The two normalizations of standard Q-systems are equivalent.** If the tensor unit is nonzero
 with scalar endomorphisms, rescaling by `√d` is an equivalence from the category of standard dagger
-Frobenius objects in the unit-isometric normalization to that of standard Q-systems. -/
+Frobenius objects in the unit-isometric normalization to that of standard Q-systems.
+
+It is exposed because the types of the values on morphisms, and of the components of the unit and
+the counit, mention the values on objects. -/
+@[expose, implicit_reducible]
 noncomputable def normalizationEquivalence (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hC₀ : ¬IsZero (𝟙_ C)) :
     ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C)) ≌
@@ -251,21 +258,81 @@ noncomputable def normalizationEquivalence (hC : Function.Surjective (algebraMap
   rescaleEquivalence _ _ (fun Q => sqrtIntrinsicDimensionUnit Q.X) (fun _ _ => rfl)
     (fun _ h => h.rescale hC₀) fun _ h => h.rescale_inv hC
 
+section
+
+variable (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) (hC₀ : ¬IsZero (𝟙_ C))
+
 /-- The functor of `normalizationEquivalence` is rescaling by `√d`. -/
-theorem normalizationEquivalence_functor (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
-    (hC₀ : ¬IsZero (𝟙_ C)) : (normalizationEquivalence C hC hC₀).functor =
-      ObjectProperty.lift _
-        (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => sqrtIntrinsicDimensionUnit Q.X)
-        fun Q => Q.property.rescale hC₀ :=
+theorem normalizationEquivalence_functor : (normalizationEquivalence C hC hC₀).functor =
+    ObjectProperty.lift _
+      (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => sqrtIntrinsicDimensionUnit Q.X)
+      fun Q => Q.property.rescale hC₀ :=
   rescaleEquivalence_functor ..
 
 /-- The inverse of `normalizationEquivalence` is rescaling by `(√d)⁻¹`. -/
-theorem normalizationEquivalence_inverse (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
-    (hC₀ : ¬IsZero (𝟙_ C)) : (normalizationEquivalence C hC hC₀).inverse =
-      ObjectProperty.lift _
-        (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => (sqrtIntrinsicDimensionUnit Q.X)⁻¹)
-        fun Q => Q.property.rescale_inv hC :=
+theorem normalizationEquivalence_inverse : (normalizationEquivalence C hC hC₀).inverse =
+    ObjectProperty.lift _
+      (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => (sqrtIntrinsicDimensionUnit Q.X)⁻¹)
+      fun Q => Q.property.rescale_inv hC :=
   rescaleEquivalence_inverse ..
+
+@[simp]
+theorem normalizationEquivalence_functor_obj_obj
+    (Q : ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).functor.obj Q).obj =
+      Q.obj.rescale (sqrtIntrinsicDimensionUnit Q.obj.X) :=
+  rescaleEquivalence_functor_obj_obj ..
+
+@[simp]
+theorem normalizationEquivalence_inverse_obj_obj
+    (Q : ObjectProperty.FullSubcategory (IsStandardQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).inverse.obj Q).obj =
+      Q.obj.rescale (sqrtIntrinsicDimensionUnit Q.obj.X)⁻¹ :=
+  rescaleEquivalence_inverse_obj_obj ..
+
+/-- The functor of `normalizationEquivalence` multiplies `f : P ⟶ Q` by the square root of
+`d Q / d P`. -/
+@[simp]
+theorem normalizationEquivalence_functor_map_hom_hom
+    {P Q : ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C))} (f : P ⟶ Q) :
+    ((normalizationEquivalence C hC hC₀).functor.map f).hom.hom =
+      (√(intrinsicDimension Q.obj.X / intrinsicDimension P.obj.X) : ℂ) • f.hom.hom :=
+  rescaleFunctor_sqrtIntrinsicDimensionUnit_map_hom f.hom
+
+/-- The inverse of `normalizationEquivalence` multiplies `f : P ⟶ Q` by the square root of
+`d P / d Q`. -/
+@[simp]
+theorem normalizationEquivalence_inverse_map_hom_hom
+    {P Q : ObjectProperty.FullSubcategory (IsStandardQSystem (C := C))} (f : P ⟶ Q) :
+    ((normalizationEquivalence C hC hC₀).inverse.map f).hom.hom =
+      (√(intrinsicDimension P.obj.X / intrinsicDimension Q.obj.X) : ℂ) • f.hom.hom :=
+  rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom f.hom
+
+@[simp]
+theorem normalizationEquivalence_unitIso_hom_app_hom_hom
+    (Q : ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).unitIso.hom.app Q).hom.hom = 𝟙 Q.obj.X :=
+  rescaleEquivalence_unitIso_hom_app_hom_hom ..
+
+@[simp]
+theorem normalizationEquivalence_unitIso_inv_app_hom_hom
+    (Q : ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).unitIso.inv.app Q).hom.hom = 𝟙 Q.obj.X :=
+  rescaleEquivalence_unitIso_inv_app_hom_hom ..
+
+@[simp]
+theorem normalizationEquivalence_counitIso_hom_app_hom_hom
+    (Q : ObjectProperty.FullSubcategory (IsStandardQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).counitIso.hom.app Q).hom.hom = 𝟙 Q.obj.X :=
+  rescaleEquivalence_counitIso_hom_app_hom_hom ..
+
+@[simp]
+theorem normalizationEquivalence_counitIso_inv_app_hom_hom
+    (Q : ObjectProperty.FullSubcategory (IsStandardQSystem (C := C))) :
+    ((normalizationEquivalence C hC hC₀).counitIso.inv.app Q).hom.hom = 𝟙 Q.obj.X :=
+  rescaleEquivalence_counitIso_inv_app_hom_hom ..
+
+end
 
 end DaggerFrobenius
 
