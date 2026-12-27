@@ -210,30 +210,16 @@ theorem closureCorner_false (d : A) :
     T.closureCorner ℓ A (d, false) = T.closureSucc ℓ A d.val := by
   simp [closureCorner]
 
-/-- The closure target of `x` determines the corner of its dart: when it is a departing end
-`(j, true)` this corner is `j`, and when it is an arriving end `(y, false)` the successor of `y` is
-`j`. -/
-private theorem closureTarget_eq_or_closureSucc_eq {j : D} (hj : j ∈ A)
-    (x : T.closureCornerSet ℓ A j) :
-    (closureTarget T ℓ A j hj x).2 = true ∧
-        (closureTarget T ℓ A j hj x).1.val = j ∨
-      (closureTarget T ℓ A j hj x).2 = false ∧
-        T.closureSucc ℓ A (closureTarget T ℓ A j hj x).1.val = some j := by
-  by_cases hy : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x.val = j
-  · rw [closureTarget_of_eq T ℓ A hj x hy]
-    exact Or.inl ⟨rfl, rfl⟩
-  · rw [closureTarget_of_ne T ℓ A hj x hy]
-    exact Or.inr ⟨rfl,
-      ((mem_closureArrivals_iff (T := T) (ℓ := ℓ) (A := A)).mp
-        (inducedMap_mem_closureArrivals_of_ne T ℓ A hy)).2⟩
-
 /-- The closure target of any position of the closure corner set of `j` sits at the corner `j`. -/
 @[simp]
 theorem closureCorner_closureTarget {j : D} (hj : j ∈ A)
     (x : T.closureCornerSet ℓ A j) :
     T.closureCorner ℓ A (closureTarget T ℓ A j hj x) = some j := by
-  rcases closureTarget_eq_or_closureSucc_eq T ℓ A hj x with ⟨h, h'⟩ | ⟨h, h'⟩ <;>
-    simp [closureCorner, h, h']
+  by_cases hy : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x.val = j
+  · rw [closureTarget_of_eq T ℓ A hj x hy, closureCorner_true]
+  · rw [closureTarget_of_ne T ℓ A hj x hy, closureCorner_false]
+    exact ((mem_closureArrivals_iff (T := T) (ℓ := ℓ) (A := A)).mp
+      (inducedMap_mem_closureArrivals_of_ne T ℓ A hy)).2
 
 /-! ### The closure rotation -/
 
