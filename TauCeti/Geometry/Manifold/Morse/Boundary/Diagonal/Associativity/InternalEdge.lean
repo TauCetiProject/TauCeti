@@ -607,13 +607,14 @@ hypotheses of
 large `T` the comparison map restricts to an isomorphism on `0 × Vp` at every tree from `p` to `q`,
 `r` and `s` of signed length `T`, so that its sign at fixed length is `±1`. -/
 theorem eventually_forall_bijective_morseTreeComparison_comp_inr_atTop
-    (𝔬ₑ : MorseOrientation g' Y') (hR : IsMorseSmaleTriple hX₀ hX₁ hY')
+    (hR : IsMorseSmaleTriple hX₀ hX₁ hY')
     (hR' : IsMorseSmaleTriple hY' hX₂ hX₃) (hY's : hY'.IsMorseSmale) (hg' : IsMorse 𝓘(ℝ, E) g') :
     ∀ᶠ T in atTop, ∀ v, (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
       Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
         (𝔬₂.chart r) (𝔬₃.chart s) (T, v)).toLinearMap ∘ₗ
           LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ)) := by
   have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  obtain ⟨𝔬ₑ⟩ := hY'.nonempty_morseOrientation
   by_contra hcon
   -- Otherwise there are trees of lengths tending to infinity where this fails; a subsequence
   -- converges to a broken tree, near which it holds.
@@ -639,13 +640,14 @@ the hypotheses of
 negative enough the comparison map restricts to an isomorphism on `0 × Vp` at every tree from `p` to
 `q`, `r` and `s` of signed length `t`, so that its sign at fixed length is `±1`. -/
 theorem eventually_forall_bijective_morseTreeComparison_comp_inr_atBot
-    (𝔬ₑ : MorseOrientation g Y) (hL : IsMorseSmaleTriple hX₀ hY hX₃)
+    (hL : IsMorseSmaleTriple hX₀ hY hX₃)
     (hL' : IsMorseSmaleTriple hY hX₁ hX₂) (hYs : hY.IsMorseSmale) (hg : IsMorse 𝓘(ℝ, E) g) :
     ∀ᶠ t in atBot, ∀ v, (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
       Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' (𝔬₀.chart p) (𝔬₁.chart q)
         (𝔬₂.chart r) (𝔬₃.chart s) (t, v)).toLinearMap ∘ₗ
           LinearMap.inr ℝ ℝ ({i // (𝔬₀.chart p).weight i < 0} → ℝ)) := by
   have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  obtain ⟨𝔬ₑ⟩ := hY.nonempty_morseOrientation
   by_contra hcon
   -- As for large lengths, a sequence of counterexamples would converge to a broken tree.
   obtain ⟨T, hT, hTv⟩ := exists_seq_forall_of_frequently (not_eventually.1 hcon)

@@ -123,8 +123,11 @@ vector space.
   `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_tendsto`), as do the crossing times
   themselves away from the critical point
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_unstableSet`,
-  `TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_stableSet`). Upper level points
-  along points tending to a regular point on the level tend to that point
+  `TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_stableSet`), and so do the
+  crossing times along continuous maps into a stable manifold (see
+  `IsAdaptedPseudoGradient.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet`
+  in the namespace `TauCeti`). Upper level points along points tending to a regular point on the
+  level tend to that point
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_apply_eq`), and along points whose
   orbits pass near a trajectory crossing the level they tend to its crossing
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_tendsto_flow`). They are exchanged by
@@ -1242,6 +1245,26 @@ theorem continuousOn_levelCrossingTime_stableSet {r : M} {c : ℝ} (hrc : f r < 
     exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
       (hgap b (mem_criticalPoints_iff_mfderiv_eq_zero.2
         (hX.mfderiv_eq_zero_of_mem_unstableSet hxb.1)) (hI.1.trans hI.2))).exists
+
+/-- **Crossing times along a map into a stable manifold.** Let `V` be continuous and send a set `S`
+into `W^s(r)`, and `c > f r` a level below all higher critical values. At a point `x` of `S` with
+`V x` above `c`, the crossing time of `c` from `V` is continuous along `S`, and near `x` in `S` the
+orbits from `V` cross `c` with `f` strictly decreasing along them. -/
+theorem continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet {r : M} {c : ℝ}
+    (hrc : f r < c) (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f r < f x → c < f x) {W : Type*}
+    [TopologicalSpace W] {V : W → M} (hV : Continuous V) {S : Set W}
+    (hS : MapsTo V S (hX.flow.stableSet r)) {x : W} (hx : x ∈ S) (hcx : c < f (V x)) :
+    ContinuousWithinAt (fun y ↦ Flow.levelCrossingTime hX.flow f c (V y)) S x ∧
+      ∀ᶠ y in 𝓝[S] x, (StrictAnti fun t ↦ f (hX.flow t (V y))) ∧ ∃ t, f (hX.flow t (V y)) = c := by
+  have hev : ∀ᶠ y in 𝓝[S] x, V y ∈ hX.flow.stableSet r ∧ c < f (V y) := by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
+      (((hX.mdifferentiable.continuous.comp hV).tendsto x).eventually (lt_mem_nhds hcx))]
+      with y hy hcy
+    exact ⟨hS hy, hcy⟩
+  exact ⟨(hX.continuousOn_levelCrossingTime_stableSet hrc hgap _
+      ⟨hS hx, hrc.trans hcx⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
+        ⟨hV.continuousWithinAt, hev.mono fun y hy ↦ ⟨hy.1, hrc.trans hy.2⟩⟩),
+    hev.mono fun y hy ↦ hX.strictAnti_flow_and_exists_flow_eq_of_mem_stableSet hy.1 hrc hy.2⟩
 
 end LevelPoint
 

@@ -321,8 +321,8 @@ private theorem treeRecords_facts
     ∀ x : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T),
       ∀ᶠ w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) in 𝓝[≠] x,
         w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s := by
-  have hcl := h.closure_treeRecords_subset (T := T) h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁
-    hgap₁ hc₂ hgap₂ hc₃ hgap₃
+  have hcl := h.closure_truncTreeRecords_subset (T := T) h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀
+    hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
   generalize hP : truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T = P at hcl ⊢
   rw [truncTreeRecords_def] at hP
   subst hP
@@ -374,8 +374,6 @@ private theorem exists_coordinate_of_tendsto_atBot
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin
   obtain ⟨_, N, hN, δ, hδ, e, he⟩ := hchart x.val
     ((endTreeRecords_def hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).superset (.inl hx))
-  have hsign {k : ℤ} (hk : k = 1 ∨ k = -1) : (k : ℝ) = 1 ∨ (k : ℝ) = -1 := by
-    rcases hk with rfl | rfl <;> simp
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ :=
     exists_orientingCoordinate_of_tendsto_comp_atBot hP'o
       (notMem_morseTreeSlice_of_mem_brokenTreeRecords hx) (hsep x) continuous_subtypeVal
@@ -383,11 +381,43 @@ private theorem exists_coordinate_of_tendsto_atBot
       (fun w hw ↦ (truncTreeRecords_def hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).superset
         ⟨_, ⟨hw, (hrec w hw).2⟩, (hrec w hw).1.symm⟩) (fun _ hw ↦ hw)
       (fun z hz ↦ have ⟨hUo, hUm, _, hUc, hUi⟩ := hUref z hz; ⟨hUo, hUm, hUc, hUi⟩) hN hδ e he
-      (hsign hε) (hsign hk) hlim hκ
+      (by exact_mod_cast hε) (by exact_mod_cast hk) hlim hκ
   refine ⟨V, ψ, ⟨hVo, hxV, hψc, hψi, hψ⟩, ?_⟩
-  rcases hε with rfl | rfl <;> rcases hk with rfl | rfl
-  exacts [.inr ⟨by simp, hmin (by simp)⟩, .inl ⟨by simp, hmax (by simp)⟩,
-    .inl ⟨by simp, hmax (by simp)⟩, .inr ⟨by simp, hmin (by simp)⟩]
+  rcases Int.isUnit_iff.1 ((Int.isUnit_iff.2 hε).mul (Int.isUnit_iff.2 hk)) with h1 | h1
+  · exact .inr ⟨by rw [h1], hmin (by exact_mod_cast h1)⟩
+  · exact .inl ⟨by rw [h1, neg_neg], hmax (by exact_mod_cast h1)⟩
+
+include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
+/-- **The coordinate at a broken tree from a crossing time tending to `+∞`.** This is
+`exists_coordinate_of_tendsto_atBot` for `-κ`: if `κ → ∞` at the record `x` of a broken tree along
+the records of trees, and near `x` the function `κ` is continuous on the tree slice and `ε κ` orders
+it like `G`, then `x` has a coordinate with the endpoint sign `ε`. -/
+private theorem exists_coordinate_of_tendsto_atTop
+    (hBfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
+    (hchart : HasHalfOpenCharts
+      (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+      (endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+    {Uref : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) →
+      Set (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))}
+    (hUref : IsPullbackCoordinates
+      (fun w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) ↦ w.val.2.1)
+      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) G Uref)
+    (x : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+    (hx : x.val ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s) {κ : ℝ × M → ℝ}
+    {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+    (hκ : Tendsto (fun u : M × (ℝ × M) × M × M × M ↦ κ u.2.1)
+        (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] x.val) atTop ∧
+      ∀ᶠ u in 𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] x.val,
+        ContinuousWithinAt κ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) u.2.1 ∧
+          ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] u.2.1,
+            ((ε : ℝ) * κ u.2.1 < ε * κ y ↔ G u.2.1 u.2.1 < G u.2.1 y) ∧
+              ((ε : ℝ) * κ y < ε * κ u.2.1 ↔ G u.2.1 y < G u.2.1 u.2.1)) :
+    ∃ V ψ, IsCoordinateNear (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) G x V ψ ∧
+      IsEndpointSign x ψ ε := by
+  obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
+    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref x hx hε (.inr rfl)
+    ((tendsto_neg_atTop_atBot.comp hκ.1).congr fun _ ↦ by simp) hκ.2
+  exact ⟨V, ψ, hψ, by simpa using hs⟩
 
 /-- Along the records of trees of the slice near a record `u`, the trees tend to `u.2.1` and the
 points of the orbits of their vertices on the levels tend to the other components of `u`. -/
@@ -477,7 +507,7 @@ private theorem exists_coordinate_of_rootBroken
   simp only [edgeSign, treeSign, dite_eq_left hpa, dite_eq_left hrig] at hsgn hsgn' ⊢
   obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
     hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
-    (by rcases hsgn with h' | h' <;> rcases hsgn' with h'' | h'' <;> simp [h', h''])
+    (Int.isUnit_iff.1 ((Int.isUnit_iff.2 hsgn).mul (Int.isUnit_iff.2 hsgn')).neg)
     (.inl rfl) (key.1.congr fun _ ↦ by simp) key.2
   exact ⟨V, ψ, hψ, by simpa using hs⟩
 
@@ -519,15 +549,12 @@ private theorem exists_coordinate_of_firstLeafBroken
   have hu₀ : u.val.2.2.1 = hX₁.levelPoint c₁ x.2.2 := by rw [← hu, firstLeafRecord_apply]
   rw [hu₁] at hw
   rw [hu₀] at hz₀
-  have key := h.tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken hf₀
-    (𝔬₁.coord_mfderiv_chart x.1) h₁ hf₁ hrig hb (𝔬₁.orientation x.1) hG hc₁ hgap₁ hy
-    ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
-    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
-    (by rcases hsgn with h' | h' <;> rcases hsgn' with h'' | h'' <;> simp [h', h''])
-    (.inr rfl) ((tendsto_neg_atTop_atBot.comp key.1).congr fun _ ↦ by simp) key.2
-  exact ⟨V, ψ, hψ, by simpa using hs⟩
+  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
+    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
+    (Int.isUnit_iff.1 ((Int.isUnit_iff.2 hsgn').mul (Int.isUnit_iff.2 hsgn)))
+    (h.tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken hf₀ (𝔬₁.coord_mfderiv_chart x.1) h₁
+      hf₁ hrig hb (𝔬₁.orientation x.1) hG hc₁ hgap₁ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the second leaf**: its endpoint sign is `(-1) ^ ind q`
@@ -568,17 +595,13 @@ private theorem exists_coordinate_of_secondLeafBroken
   have hu₀ : u.val.2.2.2.1 = hX₂.levelPoint c₂ x.2.2 := by rw [← hu, secondLeafRecord_apply]
   rw [hu₁] at hw
   rw [hu₀] at hz₀
-  have key := h.tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken hf₀
-    (𝔬₂.coord_mfderiv_chart x.1) h₂ hf₂ hrig hb (𝔬₂.orientation x.1) hG hc₂ hgap₂ hy
-    ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
-    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
-    (by
-      rcases neg_one_pow_eq_or ℤ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q) with h₄ | h₄ <;>
-        rcases hsgn with h' | h' <;> rcases hsgn' with h'' | h'' <;> simp [h', h'', h₄])
-    (.inr rfl) ((tendsto_neg_atTop_atBot.comp key.1).congr fun _ ↦ by simp) key.2
-  exact ⟨V, ψ, hψ, by simpa using hs⟩
+  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
+    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (Int.isUnit_iff.1
+      (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2 hsgn').mul
+        (Int.isUnit_iff.2 hsgn))))
+    (h.tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken hf₀ (𝔬₂.coord_mfderiv_chart x.1) h₂
+      hf₂ hrig hb (𝔬₂.orientation x.1) hG hc₂ hgap₂ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree broken at the third leaf**: its endpoint sign is `(-1) ^ (ind q + ind
@@ -620,18 +643,13 @@ private theorem exists_coordinate_of_thirdLeafBroken
   have hu₀ : u.val.2.2.2.2 = hX₃.levelPoint c₃ x.2.2 := by rw [← hu, thirdLeafRecord_apply]
   rw [hu₁] at hw
   rw [hu₀] at hz₀
-  have key := h.tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken hf₀
-    (𝔬₃.coord_mfderiv_chart x.1) h₃ hf₃ hrig hb (𝔬₃.orientation x.1) hG hc₃ hgap₃ hy
-    ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl
   simp only [edgeSign, treeSign, dite_eq_left hb, dite_eq_left hrig] at hsgn hsgn' ⊢
-  obtain ⟨V, ψ, hψ, hs⟩ := exists_coordinate_of_tendsto_atBot h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
-    hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB
-    (by
-      rcases neg_one_pow_eq_or ℤ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-        manifoldMorseIndex 𝓘(ℝ, E) f₂ r) with h₄ | h₄ <;>
-        rcases hsgn with h' | h' <;> rcases hsgn' with h'' | h'' <;> simp [h', h'', h₄])
-    (.inr rfl) ((tendsto_neg_atTop_atBot.comp key.1).congr fun _ ↦ by simp) key.2
-  exact ⟨V, ψ, hψ, by simpa using hs⟩
+  exact exists_coordinate_of_tendsto_atTop h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁
+    hc₂ hgap₂ hc₃ hgap₃ hBfin hchart hUref u hB (Int.isUnit_iff.1
+      (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2 hsgn').mul
+        (Int.isUnit_iff.2 hsgn))))
+    (h.tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken hf₀ (𝔬₃.coord_mfderiv_chart x.1) h₃
+      hf₃ hrig hb (𝔬₃.orientation x.1) hG hc₃ hgap₃ hy ⟨hz'.1, hz'.2.1⟩ hw hwS hz₀ rfl fun _ ↦ rfl)
 
 include h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ in
 /-- **The coordinate at a tree of length `±T`.** The lengths of the records lie in `[-T, T]`, and
@@ -669,8 +687,8 @@ private theorem exists_coordinate_of_fst_eq
   obtain ⟨hUo, hUm, hUS, hUc, hUi⟩ := hUref u huS
   have hC := surjective_morseTreeComparison (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q)
     (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s) h hf₀ huS
-  obtain ⟨b, hb⟩ := exists_basis_orientation_eq (𝔬₀.orientation p) (𝔬₁.orientation q)
-    (𝔬₂.orientation r) (𝔬₃.orientation s) (by omega) hC
+  obtain ⟨b, hb⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation (𝔬₀.orientation p)
+    (𝔬₁.orientation q) (𝔬₂.orientation r) (𝔬₃.orientation s) (by omega) hC
   have hpos := (basis_orientation_eq_morseTreeSliceOrientation_iff hbij hC b).1 hb
   have ht : u.val.2.1.1 ≠ 0 := by
     rw [hut]
@@ -942,16 +960,23 @@ theorem IsMorseSmaleTree.signedMorseTreeDefect_eq_zero (p : criticalPoints 𝓘(
   obtain ⟨c₁, hc₁, hgap₁⟩ := hf₁.exists_gt_forall_gt (f₁ q)
   obtain ⟨c₂, hc₂, hgap₂⟩ := hf₂.exists_gt_forall_gt (f₂ r)
   obtain ⟨c₃, hc₃, hgap₃⟩ := hf₃.exists_gt_forall_gt (f₃ s)
-  obtain ⟨hBfin, hev⟩ := h.eventually_exists_homeomorph_Ico_of_mem_endTreeRecords hL hL' hR hR' h₀
-    h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
+  have hBfin := finite_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ fun a b c d habcd ↦
+      h.finite_morseTreeSlice hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd.le
   have hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
       (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)) := by omega
-  obtain ⟨T, ⟨hT, ⟨hpfin, -⟩, ⟨hmfin, -⟩, hchart⟩, hbijp, hbijm, hsp, hsm⟩ := (hev.and <|
+  obtain ⟨T, hT, hpfin, hmfin, hchart, hbijp, hbijm, hsp, hsm⟩ := ((eventually_gt_atTop 0).and <|
+    (eventually_finite_setOf_mk_mem_morseTreeSlice_atTop (hY := hY) hR hR' h₀ h₁ h₂ h₃ hY's hf₀
+      hf₁ hf₂ hf₃ hg' hind).and <|
+    (tendsto_neg_atTop_atBot.eventually (eventually_finite_setOf_mk_mem_morseTreeSlice_atBot
+      (hY' := hY') hL hL' h₀ h₁ h₂ h₃ hYs hf₀ hf₁ hf₂ hf₃ hg hind)).and <|
+    (h.eventually_forall_mem_endTreeRecords_exists_homeomorph_Ico hL hL' hR hR' h₀ h₁ h₂ h₃ hYs
+      hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃).and <|
     (eventually_forall_bijective_morseTreeComparison_comp_inr_atTop (hY := hY) 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₃ h₀ h₁ h₂
-      h₃ hf₀ hf₁ hf₂ hf₃ hk 𝔬ₑ' hR hR' hY's hg').and <|
+      h₃ hf₀ hf₁ hf₂ hf₃ hk hR hR' hY's hg').and <|
     (tendsto_neg_atTop_atBot.eventually
       (eventually_forall_bijective_morseTreeComparison_comp_inr_atBot (hY' := hY') 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₃ h₀
-        h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hk 𝔬ₑ hL hL' hYs hg)).and <|
+        h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hk hL hL' hYs hg)).and <|
     (eventually_finsum_mem_morseTreeFixedLengthSign_atTop (hY := hY) 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₃ h₀ h₁ h₂ h₃ hf₀
       hf₁ hf₂ hf₃ hk 𝔬ₑ' hR hR' hY's hg').and <|
     tendsto_neg_atTop_atBot.eventually

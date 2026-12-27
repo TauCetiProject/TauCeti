@@ -77,57 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsAdaptedPseudoGradient
 
-/-! ### Crossing times near a broken leaf -/
-
-section Leaf
-
-variable {f : M → ℝ} {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hZ : IsAdaptedPseudoGradient f Z)
-  {W : Type*} [TopologicalSpace W] {V : W → M} (hV : Continuous V) {c : ℝ}
-include hZ hV
-
-/-- Let `V` be continuous and send `S` into the stable manifold of `r`, and `c` a level separating
-`r` from the higher critical points. At a point `x` of `S` with `V x` above `c`, the crossing time
-of `c` from `V` is continuous along `S`, and near `x` the orbits from `V` cross `c` with `f`
-strictly decreasing. -/
-private theorem continuousWithinAt_and_eventually_of_mapsTo_stableSet {r : M} (hrc : f r < c)
-    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f r < f x → c < f x) {S : Set W}
-    (hS : MapsTo V S (hZ.flow.stableSet r)) {x : W} (hx : x ∈ S) (hcx : c < f (V x)) :
-    ContinuousWithinAt (fun y ↦ Flow.levelCrossingTime hZ.flow f c (V y)) S x ∧
-      ∀ᶠ y in 𝓝[S] x, (StrictAnti fun t ↦ f (hZ.flow t (V y))) ∧ ∃ t, f (hZ.flow t (V y)) = c := by
-  have hev : ∀ᶠ y in 𝓝[S] x, V y ∈ hZ.flow.stableSet r ∧ c < f (V y) := by
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-      (((hZ.mdifferentiable.continuous.comp hV).tendsto x).eventually (lt_mem_nhds hcx))]
-      with y hy hcy
-    exact ⟨hS hy, hcy⟩
-  exact ⟨(hZ.continuousOn_levelCrossingTime_stableSet hrc hgap _
-      ⟨hS hx, hrc.trans hcx⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
-        ⟨hV.continuousWithinAt, hev.mono fun y hy ↦ ⟨hy.1, hrc.trans hy.2⟩⟩),
-    hev.mono fun y hy ↦ hZ.strictAnti_flow_and_exists_flow_eq_of_mem_stableSet hy.1 hrc hy.2⟩
-
-/-- **Crossing times near a broken leaf.** Let `wₙ → x₀` with `V x₀` on the stable manifold of `b`,
-and let the lower level points of `V wₙ` on a level `c < f b` tend to the level point of a point
-`z₀` of a trajectory from `b` to `r`, below `b`. Then the orbits of `V wₙ`, eventually starting
-above `c`, cross it at times tending to `∞` and at points tending to the level point of `z₀`. -/
-private theorem tendsto_levelCrossingTime_of_leafBroken {b r : M} (hbr : b ≠ r) (hrc : f r < c)
-    (hcb : c < f b) {x₀ : W} (hx₀ : V x₀ ∈ hZ.flow.stableSet b) {z₀ : M}
-    (hz₀ : z₀ ∈ hZ.flow.unstableSet b ∩ hZ.flow.stableSet r) {ι : Type*} {l : Filter ι} {w : ι → W}
-    (hw : Tendsto w l (𝓝 x₀))
-    (hz : Tendsto (fun n ↦ hZ.lowerLevelPoint c (V (w n))) l (𝓝 (hZ.levelPoint c z₀))) :
-    Tendsto (fun n ↦ Flow.levelCrossingTime hZ.flow f c (V (w n))) l atTop ∧
-      Tendsto (fun n ↦ hZ.flow (Flow.levelCrossingTime hZ.flow f c (V (w n))) (V (w n))) l
-        (𝓝 (hZ.levelPoint c z₀)) ∧ ∀ᶠ n in l, c < f (V (w n)) := by
-  have hcont : Continuous f := hZ.mdifferentiable.continuous
-  obtain ⟨hz₁, hz₁c⟩ := hZ.mapsTo_levelPoint hbr hrc hcb hz₀
-  have hlt : c < f (V x₀) := hcb.trans_le
-    (Flow.le_of_mem_stableSet_of_antitone hx₀ hcont.continuousAt (hZ.antitone_flow _))
-  have hVw := (hV.tendsto x₀).comp hw
-  have hev : ∀ᶠ n in l, c < f (V (w n)) := ((hcont.tendsto _).comp hVw).eventually (lt_mem_nhds hlt)
-  have hz' := hz.congr' (hev.mono fun n hn ↦ by rw [hZ.lowerLevelPoint_of_lt hn, levelPoint_def])
-  exact ⟨hZ.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hx₀ hz₁.1 (hz₁c.trans_lt hlt) hVw hz',
-    hz', hev⟩
-
-end Leaf
-
 /-! ### Orders on the tree slice near broken trees -/
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -203,7 +152,7 @@ private theorem eventually_mul_levelCrossingTime_lt_iff
         ((ε : ℝ) * Flow.levelCrossingTime hZ.flow f c (V y) <
           ε * Flow.levelCrossingTime hZ.flow f c (V x) ↔ G x y < G x x) := by
   have hC := surjective_morseTreeComparison hφp hφq hφr hφs h hf₀ hx
-  obtain ⟨b, hb⟩ := exists_basis_orientation_eq o₀ o₁ o₂ o₃ hk hC
+  obtain ⟨b, hb⟩ := exists_basis_orientation_eq_morseTreeSliceOrientation o₀ o₁ o₂ o₃ hk hC
   have hFx : (f ∘ hZ.flow (Flow.levelCrossingTime hZ.flow f c (V x)) ∘ V) x = c :=
     Flow.apply_flow_levelCrossingTime (hex.self_of_nhdsWithin hx).2
   refine eventually_mul_lt_iff_and_of_mvfderiv_pos hφp hφq hφr hφs h hf₀ hk hx ht
@@ -305,16 +254,67 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
     eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hX₀ mdifferentiableAt_snd ?_
       (hnear.mono fun y hy ↦
         hX₀.strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet hy.1 hcp hy.2) fun hC e ↦ ?_⟩
-  · rcases trajectorySign_eq_one_or_eq_neg_one hφp hφa h₀ hf₀ (op := o₀) (oq := oa) (hpq := hpa) hy₀
-      with hs₁ | hs₁ <;>
-      rcases h.morseTreeSign_eq_one_or_eq_neg_one hφa hφq hφr hφs hf₀ (o₀ := oa) (o₁ := o₁)
-        (o₂ := o₂) (o₃ := o₃) (hind := hind) hx₀ with hs₂ | hs₂ <;> simp [hε, hs₁, hs₂]
+  · rw [hε]
+    exact Int.isUnit_iff.1 ((Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one hφp hφa h₀ hf₀
+      hy₀)).mul (Int.isUnit_iff.2 (h.morseTreeSign_eq_one_or_eq_neg_one hφa hφq hφr hφs hf₀
+        hx₀))).neg
   · simp only [comp_apply, neg_neg] at hnd
     exact (hnd hC e).trans (Iff.of_eq (congrArg₂ (0 < · * ·) (by simp [hε])
       (mvfderiv_comp_snd_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ, E))
         (f₀ ∘ hX₀.flow (Flow.levelCrossingTime hX₀.flow f₀ c (w n).2)) (w n)
         ((e 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1, (hX₀.unstableFrame φp (w n).2
           (e 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 : E))).symm))
+
+/-- **Near a tree broken at a leaf, the crossing time orders the tree slice.** Let `V` send the
+trees of the slice to `W^s(t)` for a pseudo-gradient adapted to `f`, differentiably near a tree `x₀`
+of nonzero length with `V x₀` on `W^s(b)`, where `ind b = ind t + 1`. Let `c > f t` be a level below
+the higher critical points, and `wₙ` trees of the slice tending to `x₀` such that the lower level
+points of `V wₙ` on `c` tend to the level point of a point `z₀` of a trajectory from `b` to `t`. If,
+along times `Tₙ → ∞` carrying `V wₙ` near that level point, the orientation of the slice at `wₙ` is
+read off from `ε f ∘ Ψ_{Tₙ} ∘ V`, then the conclusions of the three leaf cases hold for the times
+`σ` at which the orbits of `V` cross `c`. -/
+private theorem tendsto_and_eventually_mul_lt_iff_of_leafStart
+    {hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s))}
+    (hG : h.IsIncreasingAlongOrientation hφp hφq hφr hφs hf₀ o₀ o₁ o₂ o₃ hk G) {f : M → ℝ}
+    {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hZ : IsAdaptedPseudoGradient f Z) {V : ℝ × M → M}
+    (hV : Continuous V)
+    (hVd : ∀ᶠ x in 𝓝 x₀, x.1 ≠ 0 ∧ MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) V x) {b t : M}
+    (hVS : MapsTo V (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (hZ.flow.stableSet t))
+    (hbt : manifoldMorseIndex 𝓘(ℝ, E) f b = manifoldMorseIndex 𝓘(ℝ, E) f t + 1) (hc : f t < c)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f t < f x → c < f x)
+    (hx₀ : V x₀ ∈ hZ.flow.stableSet b) {z₀ : M}
+    (hz₀ : z₀ ∈ hZ.flow.unstableSet b ∩ hZ.flow.stableSet t) (hw : Tendsto w l (𝓝 x₀))
+    (hwl : ∀ᶠ n in l, w n ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s)
+    (hz : Tendsto (fun n ↦ hZ.lowerLevelPoint c (V (w n))) l (𝓝 (hZ.levelPoint c z₀))) {ε : ℤ}
+    (hε : ε = 1 ∨ ε = -1)
+    (hdir : ∀ {T : ι → ℝ}, Tendsto T l atTop →
+      Tendsto (fun n ↦ hZ.flow (T n) (V (w n))) l (𝓝 (hZ.levelPoint c z₀)) →
+      hZ.levelPoint c z₀ ∈ hZ.flow.unstableSet b ∩ hZ.flow.stableSet t →
+      ∀ᶠ n in l, ∀ (hC : Surjective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs (w n)))
+        (e : Basis (Fin 1) ℝ (LinearMap.ker
+          (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs (w n)).toLinearMap)),
+        e.orientation = hX₀.morseTreeSliceOrientation hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+            hk (w n) hC ↔
+          0 < (ε : ℝ) * mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) (f ∘ hZ.flow (T n) ∘ V) (w n)
+            ((e 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1,
+              hX₀.unstableFrame φp (w n).2 (e 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2))
+    {σ : ℝ × M → ℝ} (hσ : ∀ x, σ x = Flow.levelCrossingTime hZ.flow f c (V x)) :
+    Tendsto (fun n ↦ σ (w n)) l atTop ∧
+      ∀ᶠ n in l, ContinuousWithinAt σ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) (w n) ∧
+        ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] (w n),
+          ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
+            ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
+  obtain rfl := funext hσ
+  obtain ⟨hb', hcb⟩ := hZ.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbt hz₀
+  obtain ⟨hτ, hz', hev⟩ := hZ.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint hb' hc hcb
+    hx₀ hz₀ (y := fun n ↦ V (w n)) ((hV.tendsto x₀).comp hw) hz
+  refine ⟨hτ, ?_⟩
+  filter_upwards [hev, hwl, hdir hτ hz' (hZ.mapsTo_levelPoint hb' hc hcb hz₀).1,
+    hw.eventually hVd] with n hnc hnS hnd hnt
+  obtain ⟨hκ, hex⟩ := hZ.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet
+    hc hgap hV hVS hnS hnc
+  exact ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt.1 hZ hnt.2 hε hex hnd⟩
 
 /-- **Near a tree broken at the first leaf, the crossing time orders the tree slice.** Let `ind p =
 ind q + ind r + ind s` and `ind b = ind q + 1`, `x₀` a rigid tree from `p` to `b`, `r` and `s`, and
@@ -349,27 +349,21 @@ theorem tendsto_and_eventually_mul_lt_iff_of_firstLeafBroken {b : M} {φb : Mors
         ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] (w n),
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
-  obtain rfl := funext hσ
-  have hV := continuous_morseTreeFirstLeafStart hY
-  obtain ⟨hb', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hb hz₀
-  have hz₁ := (hX₁.mapsTo_levelPoint hb' hc hcb hz₀).1
-  obtain ⟨hτ, hz', hev⟩ := hX₁.tendsto_levelCrossingTime_of_leafBroken hV hb' hc hcb
-    (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.1 hz₀ hw hz
-  refine ⟨hτ, ?_⟩
-  have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_firstLeafBroken
-    hφp hφb hφq hφr hφs h₁ h hf₀ hf₁ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hτ hz'
-  rw [levelPoint_def, trajectorySign_flow hφb hφq h₁ hf₁ hz₀] at hdir
-  filter_upwards [hev, hwl, hdir, hw.eventually (eventually_mdifferentiableAt_leafStart (hY := hY)
-    (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀))] with n hnc hnS hnd hnt
-  obtain ⟨hκ, hex⟩ := hX₁.continuousWithinAt_and_eventually_of_mapsTo_stableSet hV hc hgap
-    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.1) hnS hnc
-  refine ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt.1 hX₁ hnt.2.1 ?_ hex
-    fun hC e ↦ ?_⟩
-  · rcases h.morseTreeSign_eq_one_or_eq_neg_one hφp hφb hφr hφs hf₀ (o₀ := o₀) (o₁ := ob)
-        (o₂ := o₂) (o₃ := o₃) (hind := hind) hx₀ with hs₁ | hs₁ <;>
-      rcases trajectorySign_eq_one_or_eq_neg_one hφb hφq h₁ hf₁ (op := ob) (oq := o₁)
-        (hpq := hb) hz₀ with hs₂ | hs₂ <;> simp [hε, hs₁, hs₂]
-  · exact (hnd hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε])))
+  refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₁
+    (continuous_morseTreeFirstLeafStart hY) ((eventually_mdifferentiableAt_leafStart (hY := hY)
+      (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono fun _ hx ↦
+        ⟨hx.1, hx.2.1⟩)
+    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.1) hb hc hgap
+    (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.1 hz₀ hw hwl hz ?_
+    (fun hT hz' hz₁ ↦ ?_) hσ
+  · rw [hε]
+    exact Int.isUnit_iff.1 ((Int.isUnit_iff.2 (h.morseTreeSign_eq_one_or_eq_neg_one hφp hφb hφr hφs
+      hf₀ hx₀)).mul (Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one hφb hφq h₁ hf₁ hz₀)))
+  · have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_firstLeafBroken
+      hφp hφb hφq hφr hφs h₁ h hf₀ hf₁ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hT hz'
+    rw [levelPoint_def, trajectorySign_flow hφb hφq h₁ hf₁ hz₀] at hdir
+    exact hdir.mono fun n hn hC e ↦
+      (hn hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε])))
 
 /-- **Near a tree broken at the second leaf, the crossing time orders the tree slice.** Let `ind p =
 ind q + ind r + ind s` and `ind b = ind r + 1`, `x₀` a rigid tree from `p` to `q`, `b` and `s`, and
@@ -406,28 +400,22 @@ theorem tendsto_and_eventually_mul_lt_iff_of_secondLeafBroken {b : M} {φb : Mor
         ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] (w n),
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
-  obtain rfl := funext hσ
-  have hV := continuous_morseTreeSecondLeafStart hY hY'
-  obtain ⟨hb', hcb⟩ := hX₂.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hb hz₀
-  have hz₁ := (hX₂.mapsTo_levelPoint hb' hc hcb hz₀).1
-  obtain ⟨hτ, hz', hev⟩ := hX₂.tendsto_levelCrossingTime_of_leafBroken hV hb' hc hcb
-    (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.1 hz₀ hw hz
-  refine ⟨hτ, ?_⟩
-  have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_secondLeafBroken
-    hφp hφq hφb hφr hφs h₂ h hf₀ hf₂ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hτ hz'
-  rw [levelPoint_def, trajectorySign_flow hφb hφr h₂ hf₂ hz₀] at hdir
-  filter_upwards [hev, hwl, hdir, hw.eventually (eventually_mdifferentiableAt_leafStart (hY := hY)
-    (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀))] with n hnc hnS hnd hnt
-  obtain ⟨hκ, hex⟩ := hX₂.continuousWithinAt_and_eventually_of_mapsTo_stableSet hV hc hgap
-    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.1) hnS hnc
-  refine ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt.1 hX₂ hnt.2.2.1 ?_ hex
-    fun hC e ↦ ?_⟩
-  · rcases neg_one_pow_eq_or ℤ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q) with hs₀ | hs₀ <;>
-      rcases h.morseTreeSign_eq_one_or_eq_neg_one hφp hφq hφb hφs hf₀ (o₀ := o₀) (o₁ := o₁)
-        (o₂ := ob) (o₃ := o₃) (hind := hind) hx₀ with hs₁ | hs₁ <;>
-      rcases trajectorySign_eq_one_or_eq_neg_one hφb hφr h₂ hf₂ (op := ob) (oq := o₂)
-        (hpq := hb) hz₀ with hs₂ | hs₂ <;> simp [hε, hs₀, hs₁, hs₂]
-  · exact (hnd hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε, mul_assoc])))
+  refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₂
+    (continuous_morseTreeSecondLeafStart hY hY') ((eventually_mdifferentiableAt_leafStart
+      (hY := hY) (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono
+        fun _ hx ↦ ⟨hx.1, hx.2.2.1⟩)
+    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.1) hb hc
+    hgap (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.1 hz₀ hw hwl hz ?_
+    (fun hT hz' hz₁ ↦ ?_) hσ
+  · rw [hε]
+    exact Int.isUnit_iff.1 (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2
+      (h.morseTreeSign_eq_one_or_eq_neg_one hφp hφq hφb hφs hf₀ hx₀)).mul
+        (Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one hφb hφr h₂ hf₂ hz₀))))
+  · have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_secondLeafBroken
+      hφp hφq hφb hφr hφs h₂ h hf₀ hf₂ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hT hz'
+    rw [levelPoint_def, trajectorySign_flow hφb hφr h₂ hf₂ hz₀] at hdir
+    exact hdir.mono fun n hn hC e ↦
+      (hn hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε, mul_assoc])))
 
 /-- **Near a tree broken at the third leaf, the crossing time orders the tree slice.** Let `ind p =
 ind q + ind r + ind s` and `ind b = ind s + 1`, `x₀` a rigid tree from `p` to `q`, `r` and `b`, and
@@ -464,29 +452,22 @@ theorem tendsto_and_eventually_mul_lt_iff_of_thirdLeafBroken {b : M} {φb : Mors
         ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] (w n),
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
-  obtain rfl := funext hσ
-  have hV := continuous_morseTreeThirdLeafStart hY'
-  obtain ⟨hb', hcb⟩ := hX₃.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hb hz₀
-  have hz₁ := (hX₃.mapsTo_levelPoint hb' hc hcb hz₀).1
-  obtain ⟨hτ, hz', hev⟩ := hX₃.tendsto_levelCrossingTime_of_leafBroken hV hb' hc hcb
-    (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.2 hz₀ hw hz
-  refine ⟨hτ, ?_⟩
-  have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_thirdLeafBroken
-    hφp hφq hφr hφb hφs h₃ h hf₀ hf₃ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hτ hz'
-  rw [levelPoint_def, trajectorySign_flow hφb hφs h₃ hf₃ hz₀] at hdir
-  filter_upwards [hev, hwl, hdir, hw.eventually (eventually_mdifferentiableAt_leafStart (hY := hY)
-    (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀))] with n hnc hnS hnd hnt
-  obtain ⟨hκ, hex⟩ := hX₃.continuousWithinAt_and_eventually_of_mapsTo_stableSet hV hc hgap
-    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.2) hnS hnc
-  refine ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt.1 hX₃ hnt.2.2.2 ?_ hex
-    fun hC e ↦ ?_⟩
-  · rcases neg_one_pow_eq_or ℤ (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-        manifoldMorseIndex 𝓘(ℝ, E) f₂ r) with hs₀ | hs₀ <;>
-      rcases h.morseTreeSign_eq_one_or_eq_neg_one hφp hφq hφr hφb hf₀ (o₀ := o₀) (o₁ := o₁)
-        (o₂ := o₂) (o₃ := ob) (hind := hind) hx₀ with hs₁ | hs₁ <;>
-      rcases trajectorySign_eq_one_or_eq_neg_one hφb hφs h₃ hf₃ (op := ob) (oq := o₃)
-        (hpq := hb) hz₀ with hs₂ | hs₂ <;> simp [hε, hs₀, hs₁, hs₂]
-  · exact (hnd hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε, mul_assoc])))
+  refine tendsto_and_eventually_mul_lt_iff_of_leafStart h hf₀ hG hX₃
+    (continuous_morseTreeThirdLeafStart hY') ((eventually_mdifferentiableAt_leafStart (hY := hY)
+      (hY' := hY') (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀)).mono fun _ hx ↦
+        ⟨hx.1, hx.2.2.2⟩)
+    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.2) hb hc
+    hgap (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).2.2.2 hz₀ hw hwl hz ?_
+    (fun hT hz' hz₁ ↦ ?_) hσ
+  · rw [hε]
+    exact Int.isUnit_iff.1 (((Int.isUnit_iff.2 (.inr rfl)).pow _).mul ((Int.isUnit_iff.2
+      (h.morseTreeSign_eq_one_or_eq_neg_one hφp hφq hφr hφb hf₀ hx₀)).mul
+        (Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one hφb hφs h₃ hf₃ hz₀))))
+  · have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_thirdLeafBroken
+      hφp hφq hφr hφb hφs h₃ h hf₀ hf₃ hind hb hx₀ hz₁ o₀ o₁ o₂ o₃ ob hw hwl hT hz'
+    rw [levelPoint_def, trajectorySign_flow hφb hφs h₃ hf₃ hz₀] at hdir
+    exact hdir.mono fun n hn hC e ↦
+      (hn hC e).trans (Iff.of_eq (congrArg (0 < · * _) (by simp [hε, mul_assoc])))
 
 end Broken
 
