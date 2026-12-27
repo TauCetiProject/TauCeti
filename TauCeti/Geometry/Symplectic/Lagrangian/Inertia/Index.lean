@@ -145,9 +145,9 @@ section Symmetry
 variable (σ L₁ L₂ L₃)
 
 /-- Replacing the last cyclic pairing by the pairing in the opposite order
-negates the signature. In particular, the graph of slope `-1` in an oriented
-symplectic plane then gives `-1` instead of `+1` for the vertical, horizontal
-and graph lines. -/
+negates the signature. In a symplectic plane, choose a vertical vector `v` and
+a horizontal vector `w` with `σ v w = 1`. For the lines spanned in order by
+`v`, `w` and the graph direction `w - v`, the signature changes from `+1` to `-1`. -/
 theorem signature_eq_neg_inertiaIndex_of_reverse_last
     (Q : QuadraticForm ℝ (L₁ × L₂ × L₃))
     (hQ : ∀ x, Q x = σ x.1 x.2.1 + σ x.2.1 x.2.2 + σ x.1 x.2.2) :
