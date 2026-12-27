@@ -54,11 +54,12 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The case of a prime `P` of `NumberField.dvd_absNorm_sub_one`: if `𝓞 K` contains a primitive
 `n`-th root of unity and the absolute norm of the prime `P` is prime to `n`, then
-`n ∣ N P - 1`. The proof adapts Mathlib's `NumberField.torsionOrder_dvd_absNorm_sub_one`, with `n`
-in place of the torsion order. -/
+`n ∣ N P - 1`. -/
 private theorem NumberField.dvd_absNorm_sub_one_of_isPrime {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
     {P : Ideal (𝓞 K)} [P.IsPrime]
     (hP : (Ideal.absNorm P).Coprime n) : n ∣ Ideal.absNorm P - 1 := by
+  -- Adapts Mathlib's `NumberField.torsionOrder_dvd_absNorm_sub_one`, with `n` in place of the
+  -- torsion order.
   obtain rfl | hn := eq_or_ne n 0
   · rw [Nat.coprime_zero_right, Ideal.absNorm_eq_one_iff] at hP
     exact absurd hP Ideal.IsPrime.ne_top'
@@ -100,7 +101,7 @@ primitive `n`-th root of unity and the absolute norm of the ideal `P` is prime t
 `n ∣ N P - 1`. The ideal `P` need not be prime. -/
 theorem NumberField.dvd_absNorm_sub_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
     {P : Ideal (𝓞 K)} (hP : (Ideal.absNorm P).Coprime n) : n ∣ Ideal.absNorm P - 1 :=
-  Nat.dvd_of_mod_eq_zero (Nat.sub_mod_eq_zero_of_mod_eq (absNorm_modEq_one hP))
+  (absNorm_modEq_one hP).symm.dvd'
 
 namespace Ideal
 
