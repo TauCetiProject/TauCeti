@@ -95,8 +95,7 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
   `AdjoinRoot.basisXPowSubC_repr_root_pow`, `AdjoinRoot.basisXPowSubC_repr_algebraMap_mul_root_pow`
   and `AdjoinRoot.basisXPowSubC_repr_root_pow_self` give the coordinates of `c root ^ k` and of
-  `root ^ n = a` in this basis, `AdjoinRoot.basisXPowSubC_repr_one` those of `1`, and
-  `AdjoinRoot.basisXPowSubC_repr_mul_apply` those of a product of two basis vectors.
+  `root ^ n = a` in this basis, and `AdjoinRoot.basisXPowSubC_repr_one` those of `1`.
 * `AdjoinRoot.apply_eq_apply_repr_zero_of_apply_root_eq_zero`: a ring map killing the root
   evaluates an expansion at its constant coordinate.
 * `AdjoinRoot.faithfulSMul_X_pow_sub_C`: for `n ≠ 0`, `R → R[X]/(X ^ n - C a)` is injective,
@@ -602,32 +601,6 @@ theorem basisXPowSubC_repr_root_pow_self [Nontrivial R] (n : ℕ) [NeZero n] (a 
 theorem basisXPowSubC_repr_one [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
     (basisXPowSubC n a).repr 1 = Finsupp.single 0 1 := by
   exact rootPowBasis_repr_one _ _
-
-/-- The product of two vectors `root ^ k` and `root ^ j` of `AdjoinRoot.basisXPowSubC` has the
-single coordinate `1` at `k + j` if `k + j < n`, and `a` at `k + j - n` otherwise; in both cases
-the coordinate at `i` is nonzero only if `i - j = k` in `Fin n`. -/
-theorem basisXPowSubC_repr_mul_apply [Nontrivial R] (n : ℕ) [NeZero n] (a : R) (i j k : Fin n) :
-    (basisXPowSubC n a).repr (basisXPowSubC n a k * basisXPowSubC n a j) i =
-      (if j ≤ i then 1 else a) * if k = i - j then 1 else 0 := by
-  have hk : k = i - j ↔ (i : ℕ) = k + j ∨ (i : ℕ) + n = k + j := by
-    rw [Fin.ext_iff]
-    rcases le_or_gt j i with h | h
-    · rw [Fin.coe_sub_iff_le.mpr h]
-      omega
-    · rw [Fin.coe_sub_iff_lt.mpr h]
-      omega
-  rw [basisXPowSubC_apply, basisXPowSubC_apply, ← pow_add]
-  rcases lt_or_ge ((k : ℕ) + j) n with h | h
-  · rw [basisXPowSubC_repr_root_pow _ _ ⟨k + j, h⟩, Finsupp.single_apply]
-    simp only [hk, Fin.ext_iff, Fin.le_def]
-    split_ifs <;> first | (exfalso; omega) | simp
-  · -- `y ^ (k + j) = a y ^ (k + j - n)`
-    have hlt : (k : ℕ) + j - n < n := by omega
-    rw [show (k : ℕ) + j = n + ((⟨k + j - n, hlt⟩ : Fin n) : ℕ) by simp; omega, pow_add,
-      AdjoinRoot.root_X_pow_sub_C_pow, ← algebraMap_eq,
-      basisXPowSubC_repr_algebraMap_mul_root_pow, Finsupp.single_apply]
-    simp only [hk, Fin.ext_iff, Fin.le_def]
-    split_ifs <;> first | (exfalso; omega) | simp
 
 /-- A ring map sending the adjoined root to zero sends each element to the image of its
 constant coordinate in the power basis. -/
