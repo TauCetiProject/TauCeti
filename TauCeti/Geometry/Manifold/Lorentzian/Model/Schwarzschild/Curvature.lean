@@ -74,22 +74,6 @@ variable {m : ℝ} {k : ℕ∞ω}
 
 section Base
 
-private theorem deriv_factor (m : ℝ) :
-    deriv (fun r : ℝ ↦ 1 - 2 * m / r) = fun r ↦ 2 * (m / r ^ 2) := by
-  ext r
-  simp only [div_eq_mul_inv, deriv_const_sub, deriv_const_mul_field, deriv_inv]
-  ring
-
-private theorem deriv_deriv_factor (m : ℝ) {r : ℝ} (hr : r ≠ 0) :
-    deriv (deriv fun r : ℝ ↦ 1 - 2 * m / r) r = -(4 * m / r ^ 3) := by
-  have h := (((hasDerivAt_pow 2 r).inv (pow_ne_zero 2 hr)).const_mul m).const_mul 2
-  rw [deriv_factor]
-  simp only [div_eq_mul_inv]
-  refine h.deriv.trans ?_
-  field_simp
-  norm_num
-  ring
-
 /-- The Schwarzschild plane is the static plane of `F = 1 - 2m/r`. -/
 theorem isStaticPlane_schwarzschildBaseMetric (hm : 0 ≤ m) :
     IsStaticPlane (schwarzschildBaseMetric hm k).val fun r ↦ 1 - 2 * m / r :=
@@ -128,7 +112,7 @@ theorem cov_gradient_radius_schwarzschildBaseMetric
       ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (((contDiffOn_one_sub_div_schwarzschildRadii hm 1).contDiffAt
       ((schwarzschildRadii m).isOpen.mem_nhds p.2.property)).differentiableAt (by simp)),
-    deriv_factor, mul_div_cancel_left₀ _ two_ne_zero]
+    deriv_one_sub_two_mul_div, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- Every Levi-Civita connection of the Schwarzschild plane is smooth, whatever the class `C^k` of
 the metric. -/
@@ -150,7 +134,7 @@ theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D 
   rw [(isStaticPlane_schwarzschildBaseMetric hm).curvatureTensor_eq_smul_apply_sub (by simp)
     ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hD)
     (contDiffOn_one_sub_div_schwarzschildRadii hm ∞),
-    deriv_deriv_factor m (schwarzschildRadii_pos hm p.2).ne', ← h, ← h]
+    deriv_deriv_one_sub_two_mul_div m (schwarzschildRadii_pos hm p.2).ne', ← h, ← h]
   simp only [LorentzianMetric.val_apply]
   congr 1
   ring

@@ -34,6 +34,9 @@ is allowed, and gives Minkowski space without the time axis, in polar coordinate
 
 ## Main results
 
+* `TauCeti.Manifold.deriv_one_sub_two_mul_div` and
+  `TauCeti.Manifold.deriv_deriv_one_sub_two_mul_div`: the first two derivatives `2m / r²` and
+  `-4m / r³` of the factor `1 - 2m/r`.
 * `TauCeti.Manifold.schwarzschildBaseMetric_eq`, `TauCeti.Manifold.schwarzschildExteriorMetric_eq`
   and `TauCeti.Manifold.schwarzschildTimeOrientation_eq`: the base is a static spacetime, and the
   exterior is its warped product with the sphere.
@@ -86,6 +89,24 @@ theorem contDiffOn_one_sub_div_schwarzschildRadii (hm : 0 ≤ m) (k : ℕ∞ω) 
     ContDiffOn ℝ k (fun r : ℝ ↦ 1 - 2 * m / r) (schwarzschildRadii m) :=
   contDiffOn_const.sub (contDiffOn_const.div contDiffOn_id fun r hr ↦
     (schwarzschildRadii_pos hm ⟨r, hr⟩).ne')
+
+/-- The derivative of the factor `1 - 2m/r` is `2m / r²`. At `r = 0` both sides are `0`. -/
+theorem deriv_one_sub_two_mul_div (m : ℝ) :
+    deriv (fun r : ℝ ↦ 1 - 2 * m / r) = fun r ↦ 2 * (m / r ^ 2) := by
+  ext r
+  simp only [div_eq_mul_inv, deriv_const_sub, deriv_const_mul_field, deriv_inv]
+  ring
+
+/-- The second derivative of the factor `1 - 2m/r` at `r ≠ 0` is `-4m / r³`. -/
+theorem deriv_deriv_one_sub_two_mul_div (m : ℝ) {r : ℝ} (hr : r ≠ 0) :
+    deriv (deriv fun r : ℝ ↦ 1 - 2 * m / r) r = -(4 * m / r ^ 3) := by
+  have h := (((hasDerivAt_pow 2 r).inv (pow_ne_zero 2 hr)).const_mul m).const_mul 2
+  rw [deriv_one_sub_two_mul_div]
+  simp only [div_eq_mul_inv]
+  refine h.deriv.trans ?_
+  field_simp
+  norm_num
+  ring
 
 private theorem contMDiff_factor (hm : 0 ≤ m) (k : ℕ∞ω) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ) k (fun r : schwarzschildRadii m ↦ 1 - 2 * m / (r : ℝ)) :=

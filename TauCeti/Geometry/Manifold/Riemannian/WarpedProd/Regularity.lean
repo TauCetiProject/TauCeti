@@ -14,21 +14,26 @@ import TauCeti.Geometry.Manifold.VectorField.Prod
 /-!
 # Regularity of the factors of a warped product
 
-If the warped metric `⟪u₁, v₁⟫ + f(x)² ⟪u₂, v₂⟫` on `M × N` is of class `C^n`, then so are its
-data. The metric of `M` is its restriction to a slice `M × {y}`, the metric of `N` is `1 / f(x)²`
-times its restriction to a fibre `{x} × N` with `f x ≠ 0`, and where `N` has a nonzero tangent
-vector `f²` is the squared length of a vertical vector field divided by its length in `N`. This is
-the converse of `TauCeti.Manifold.IsWarpedProduct.isContMDiffRiemannianBundle`.
+Suppose that the warped metric `⟪u₁, v₁⟫ + f(x)² ⟪u₂, v₂⟫` on `M × N` is of class `C^n`. If `N` is
+nonempty, the metric of `M` is `C^n`: it is the restriction to a slice `M × {y}`. If `f x ≠ 0` for
+some `x`, the metric of `N` is `C^n`: it is `1 / f(x)²` times the restriction to the fibre
+`{x} × N`. If `N` has a nonzero tangent vector, `f` is `C^n` at each point where it is continuous,
+since `f²` is the squared length of a vertical vector field divided by its squared length in `N`.
+For zero-dimensional `N` any other function may be used in place of `f`
+(`TauCeti.Manifold.IsWarpedProduct.of_subsingleton`). These are converses of
+`TauCeti.Manifold.IsWarpedProduct.isContMDiffRiemannianBundle`.
 
 ## Main results
 
 In the namespace `TauCeti.Manifold.IsWarpedProduct`:
 
-* `isContMDiffRiemannianBundle_base`: the metric of the base is `C^n`.
-* `isContMDiffRiemannianBundle_fiber`: the metric of the fibre is `C^n`.
-* `contMDiffAt_warping`: a continuous warping function is `C^n`.
-* `exists_contMDiff_ne_zero`: a smooth warped product with continuous warping function has a smooth
-  nowhere vanishing warping function.
+* `isContMDiffRiemannianBundle_base`: the metric of the base is `C^n`, if the fibre is nonempty.
+* `isContMDiffRiemannianBundle_fiber`: the metric of the fibre is `C^n`, if the warping function is
+  nonzero somewhere.
+* `contMDiffAt_warping`: the warping function is `C^n` at each point where it is continuous, if the
+  fibre has a nonzero tangent vector.
+* `exists_contMDiff_ne_zero`: a smooth warped product with nonempty fibre and continuous warping
+  function has a smooth nowhere vanishing warping function.
 -/
 
 public section
@@ -57,16 +62,13 @@ variable [IsManifold I 1 M] [IsManifold J 1 N]
 /-- The base of a `C^n` warped product with nonempty fibre has a `C^n` metric. -/
 theorem IsWarpedProduct.isContMDiffRiemannianBundle_base (h : IsWarpedProduct I J N f) (y : N) :
     IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) := by
-  obtain ⟨g, hg, hgi⟩ := IsContMDiffRiemannianBundle.exists_contMDiff (IB := I.prod J) (n := n)
-    (F := E × F) (E := fun p : M × N ↦ TangentSpace (I.prod J) p)
-  refine ⟨_, fun x ↦ contMDiffAt_bilinearForm_pullback (f := fun z : M ↦ (z, y)) (hg (x, y))
-    (contMDiffAt_id.prodMk contMDiffAt_const), fun x v w ↦ ?_⟩
-  have hd (u : TangentSpace I x) : tangentSpaceProdEquiv (J := J) (x, y)
+  have hd (x : M) (u : TangentSpace I x) : tangentSpaceProdEquiv (J := J) (x, y)
       (mfderiv I (I.prod J) (fun z : M ↦ (z, y)) x u) = (u, 0) :=
     (tangentSpaceProdEquiv_apply _ _).trans (mfderiv_prod_left_apply x y u)
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hgi, h.inner_eq, hd, hd,
-    inner_zero_left, mul_zero, add_zero]
+  have hy : ContMDiff I (I.prod J) (n + 1) fun z : M ↦ (z, y) :=
+    contMDiff_id.prodMk contMDiff_const
+  exact hy.isContMDiffRiemannianBundle_of_inner_mfderiv fun x v w ↦ by
+    rw [h.inner_eq, hd, hd, inner_zero_left, mul_zero, add_zero]
 
 /-- The fibre of a `C^n` warped product has a `C^n` metric, as soon as the warping function does
 not vanish identically. -/
@@ -121,9 +123,9 @@ theorem IsWarpedProduct.contMDiffAt_warping [IsManifold I 1 M] [IsManifold J 1 N
     filter_upwards [continuousAt_const.eventually_lt hf hpos] with z hz
     rw [Real.sqrt_sq_eq_abs, abs_of_pos hz]
 
-/-- A smooth warped product with continuous warping function `f` is a warped product with a smooth
-nowhere vanishing warping function: `f` itself if the fibre has positive dimension, and the
-constant `1` otherwise. -/
+/-- A smooth warped product with nonempty fibre and continuous warping function `f` is a warped
+product with a smooth nowhere vanishing warping function: `f` itself if the fibre has positive
+dimension, and the constant `1` otherwise. -/
 theorem IsWarpedProduct.exists_contMDiff_ne_zero [IsManifold I 1 M] [IsManifold J ∞ N]
     [IsContMDiffRiemannianBundle (I.prod J) ∞ (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p)]
     (h : IsWarpedProduct I J N f) (hf : Continuous f) (y : N) :
