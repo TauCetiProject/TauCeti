@@ -268,7 +268,8 @@ theorem thetaMatrix_eq_diagonal [DecidableEq (SimpleClasses C)] :
   · rw [thetaMatrix_apply_ne h, Matrix.diagonal_apply_ne _ h]
 
 /-- A forward twist entry cancels the corresponding inverse-twist entry. -/
-@[simp] theorem thetaMatrix_apply_self_mul_tMatrix_apply_self (i : SimpleClasses C) :
+-- The diagonal simp rules unfold the entries first; use this cancellation explicitly with `rw`.
+theorem thetaMatrix_apply_self_mul_tMatrix_apply_self (i : SimpleClasses C) :
     thetaMatrix k C i i * tMatrix k C i i = 1 := by
   rw [thetaMatrix_apply_eq, tMatrix_apply_eq, ← map_mul, ← End.of_comp]
   simp
