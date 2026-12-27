@@ -40,8 +40,8 @@ group schemes acts on them through the map of lattices
 * `TauCeti.SchemePointTopology.IsUniformization.coe_torsionEquiv_symm_mk`,
   `TauCeti.SchemePointTopology.IsUniformization.coe_proj_tateModuleEquiv_symm_one_tmul`: the two
   isomorphisms on elements.
-* `TauCeti.SchemePointTopology.IsUniformization.torsionEquiv_eq_factor`: multiplication on torsion
-  corresponds to reduction of lattice classes.
+* `TauCeti.SchemePointTopology.IsUniformization.torsionEquiv_apply_eq_factor_of_eq_smul`:
+  multiplication on torsion corresponds to reduction of lattice classes.
 * `TauCeti.SchemePointTopology.IsUniformization.torsionEquiv_torsionByMap`,
   `TauCeti.SchemePointTopology.IsUniformization.tateModuleEquiv_mapLinearMap`: naturality.
 
@@ -109,7 +109,8 @@ theorem coe_torsionEquiv_symm_mk (h : IsUniformization e) {m : ℤ} (hm : m ≠ 
 /-- **Multiplication on torsion is reduction of lattice classes.** If `x` is killed by `m * n` and
 `y = m • x`, which is killed by `n`, the class of `y` in `Λ / nΛ` is the reduction of the class of
 `x` in `Λ / mnΛ`. -/
-theorem torsionEquiv_eq_factor (h : IsUniformization e) {m n : ℤ} (hmn : m * n ≠ 0)
+theorem torsionEquiv_apply_eq_factor_of_eq_smul (h : IsUniformization e) {m n : ℤ}
+    (hmn : m * n ≠ 0)
     (x : Submodule.torsionBy ℤ (Additive (Points (R := R) A.hom)) (m * n))
     (y : Submodule.torsionBy ℤ (Additive (Points (R := R) A.hom)) n)
     (hy : (y : Additive (Points (R := R) A.hom)) = m • (x : Additive (Points (R := R) A.hom))) :

@@ -44,8 +44,8 @@ example {ℓ : ℤ} (hℓ : ℓ ≠ 0) (r : ℕ)
     (hx : A.torsionPeriodLatticeEquiv (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x =
       Submodule.Quotient.mk l) :
     A.torsionPeriodLatticeEquiv (pow_ne_zero r hℓ) y = Submodule.Quotient.mk l := by
-  rw [AbelianScheme.torsionPeriodLatticeEquiv_eq_factor (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x y hy,
-    hx]
+  rw [AbelianScheme.torsionPeriodLatticeEquiv_apply_eq_factor_of_eq_smul
+    (mul_ne_zero hℓ (pow_ne_zero r hℓ)) x y hy, hx]
   exact Submodule.factor_mk _ l
 
 /-- The endomorphism `[2]` of `A` acts on `ℤ_ℓ ⊗ Λ` as multiplication by two. -/

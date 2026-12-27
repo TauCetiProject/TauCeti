@@ -48,8 +48,8 @@ isomorphism compares the rational Tate module of `A` with that Hodge structure.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pointsEquiv_torsionPeriodLatticeEquiv_symm_mk`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.coe_proj_tateModuleEquiv_symm_one_tmul`: the
   isomorphisms on elements.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv_eq_factor`: multiplication by
-  `m` from `A(ℂ)[mn]` to `A(ℂ)[n]` is the reduction `Λ / mnΛ → Λ / nΛ`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv_apply_eq_factor_of_eq_smul`:
+  multiplication by `m` from `A(ℂ)[mn]` to `A(ℂ)[n]` is the reduction `Λ / mnΛ → Λ / nΛ`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.torsionPeriodLatticeEquiv_eq_map_of_eq_mapHom`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.tateModuleEquiv_tateMap`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.rationalTateModuleEquiv_baseChange_tateMap`: naturality.
@@ -120,7 +120,7 @@ theorem pointsEquiv_torsionPeriodLatticeEquiv_symm_mk (hn : n ≠ 0) (l : A.peri
 /-- **Multiplication on torsion is reduction of periods.** If `x` is killed by `m * n` and
 `y = m • x`, which is killed by `n`, the class of `y` in `Λ / nΛ` is the reduction of the class of
 `x` in `Λ / mnΛ`. -/
-theorem torsionPeriodLatticeEquiv_eq_factor (hmn : m * n ≠ 0)
+theorem torsionPeriodLatticeEquiv_apply_eq_factor_of_eq_smul (hmn : m * n ≠ 0)
     (x : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) (m * n))
     (y : AddSubgroup.torsionBy (A.toAbelianVariety.Points ℂ) n)
     (hy : (y : A.toAbelianVariety.Points ℂ) = m • (x : A.toAbelianVariety.Points ℂ)) :
@@ -128,7 +128,7 @@ theorem torsionPeriodLatticeEquiv_eq_factor (hmn : m * n ≠ 0)
       Submodule.factor (by rw [mul_smul]; exact Submodule.smul_le_self_of_tower m _)
         (A.torsionPeriodLatticeEquiv hmn x) := by
   rw [torsionPeriodLatticeEquiv_apply, torsionPeriodLatticeEquiv_apply]
-  refine A.isUniformization_uniformization.torsionEquiv_eq_factor hmn _ _ ?_
+  refine A.isUniformization_uniformization.torsionEquiv_apply_eq_factor_of_eq_smul hmn _ _ ?_
   rw [AddEquiv.torsionByCongr_apply_coe, AddEquiv.torsionByCongr_apply_coe, hy, map_zsmul]
 
 /-- **The torsion isomorphism is natural**: if a homomorphism `f` of complex abelian schemes sends
@@ -231,8 +231,7 @@ theorem rationalTateModuleEquiv_baseChange_tateMap (f : A ⟶ B)
   | tmul a x =>
     rw [LinearMap.baseChange_tmul, rationalTateModuleEquiv_tmul, rationalTateModuleEquiv_tmul,
       tateModuleEquiv_tateMap]
-    induction A.tateModuleEquiv ℓ x using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, TensorProduct.tmul_add, hy, hz]
-    | tmul b l => simp
+    exact (LinearEquiv.eq_symm_apply _).1 (LinearMap.congr_fun
+      (LinearMap.baseChange_baseChange (periodLatticeMap f)) (a ⊗ₜ A.tateModuleEquiv ℓ x))
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
