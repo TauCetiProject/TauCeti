@@ -89,7 +89,8 @@ include hef
 /-- On a proper integral curve with shift over the base field, the determinant
 divisor of a rational difference connection has relative degree zero. Each point is
 weighted by its residue degree. -/
-theorem relativeDegree_determinantDivisor_connectionIso [NoetherianSpace X] :
+theorem relativeDegree_determinantDivisor_connectionIso :
+    letI : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
     SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
       (determinantDivisor A.connectionIso) = 0 := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X

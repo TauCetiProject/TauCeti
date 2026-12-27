@@ -23,9 +23,9 @@ import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Support
-import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
 
 /-!
@@ -362,12 +362,12 @@ theorem length_quotient_comap_subtype_range_map {B M' : Type*} [Ring B] [AddComm
       Module.length A (M ⧸ N) := by
   let Q := (N.map φ).comap (LinearMap.range φ).subtype
   have he : Q.comap φ.rangeRestrict = N := by
-    change (N.map φ).comap φ = N
+    unfold Q
+    rw [← Submodule.comap_comp, LinearMap.subtype_comp_rangeRestrict]
     exact Submodule.comap_map_eq_of_injective hφ N
-  refine (LinearMap.length_eq_of_bijective (N.mapQ Q φ.rangeRestrict he.ge) ⟨?_, ?_⟩).symm
-  · rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, he, Submodule.mkQ_map_self]
-  · rw [← LinearMap.range_eq_top, Submodule.range_mapQ, LinearMap.range_rangeRestrict,
-      Submodule.map_top, Submodule.range_mkQ]
+  exact (LinearMap.length_eq_of_bijective (N.mapQ Q φ.rangeRestrict he.ge)
+    ⟨(N.mapQ_injective_iff Q φ.rangeRestrict he.ge).2 he.le,
+      N.mapQ_surjective Q φ.rangeRestrict he.ge φ.surjective_rangeRestrict⟩).symm
 
 /-- **The colength identity.** For submodules `S ≤ X` and `P`, the image of `X` in `M ⧸ P` is
 filtered by the image of `S` and by `X ⧸ (S ⊔ X ⊓ P)`: in `ℕ∞`,
