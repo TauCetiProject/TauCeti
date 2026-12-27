@@ -20,9 +20,9 @@ Let `f : R →+* S` be a morphism of commutative rings with `f ∘ σ = τ ∘ f
 
 * `TauCeti.FrobeniusModuleCat.isPeriodic_extendScalars`: if `τ ^ n = 1`, scalar extension sends the
   modules with `a F ^ n = 1` to modules with `f a F ^ n = 1`.
-* `TauCeti.FrobeniusModuleCat.extendScalarsPeriodic`: if `σ ^ d` fixes `c` and `τ ^ (d e) = 1`,
-  scalar extension as a functor from the modules over `R` with `c F ^ d = 1` to the modules over `S`
-  with `f c ^ e F ^ (d e) = 1`.
+* `TauCeti.FrobeniusModuleCat.extendScalarsPeriodic`: if `τ ^ (d e) = 1`, scalar extension as a
+  functor from the modules over `R` with `c F ^ d = 1` to the modules over `S` with
+  `f c ^ e F ^ (d e) = 1`.
 
 ## References
 
@@ -71,34 +71,34 @@ theorem isPeriodic_extendScalars (a : R) {n : ℕ} (hτ : τ^[n] = id) :
   rw [ObjectProperty.prop_inverseImage_iff, isPeriodic_iff]
   exact fun v ↦ (hU v).symm.trans (LinearMap.congr_fun hid v)
 
-variable {c : R} {d e : ℕ} (hc : σ^[d] c = c) (hτ : τ^[d * e] = id)
-include hc hτ
+variable (c : R) {d e : ℕ} (hτ : τ^[d * e] = id)
+include hτ
 
-/-- If `σ ^ d` fixes `c` and `τ ^ (d e) = 1`, scalar extension sends the modules with `c F ^ d = 1`
-to modules with `f c ^ e F ^ (d e) = 1`. -/
+/-- If `τ ^ (d e) = 1`, scalar extension sends the modules with `c F ^ d = 1` to modules with
+`f c ^ e F ^ (d e) = 1`. -/
 theorem isPeriodic_extendScalars_pow :
     isPeriodic σ c d ≤ (isPeriodic τ (f c ^ e) (d * e)).inverseImage (extendScalars f h) := by
   rw [← map_pow]
-  exact (isPeriodic_le_isPeriodic_pow hc e).trans (isPeriodic_extendScalars f h _ hτ)
+  exact (isPeriodic_le_isPeriodic_pow c d e).trans (isPeriodic_extendScalars f h _ hτ)
 
 /-- Scalar extension from the modules over `R` with `c F ^ d = 1` to the modules over `S` with
-`f c ^ e F ^ (d e) = 1`, if `σ ^ d` fixes `c` and `τ ^ (d e) = 1`. -/
+`f c ^ e F ^ (d e) = 1`, if `τ ^ (d e) = 1`. -/
 -- The object map is exposed: the types of the projection lemmas depend on it.
 @[expose] noncomputable def extendScalarsPeriodic :
     (isPeriodic σ c d).FullSubcategory ⥤ (isPeriodic τ (f c ^ e) (d * e)).FullSubcategory :=
   (isPeriodic τ (f c ^ e) (d * e)).lift ((isPeriodic σ c d).ι ⋙ extendScalars f h) fun M ↦
-    isPeriodic_extendScalars_pow f h hc hτ M.obj M.property
+    isPeriodic_extendScalars_pow f h c hτ M.obj M.property
 
 /-- The underlying module of `extendScalarsPeriodic` is the scalar extension. -/
 @[simp]
 theorem extendScalarsPeriodic_obj_obj (M : (isPeriodic σ c d).FullSubcategory) :
-    ((extendScalarsPeriodic f h hc hτ).obj M).obj = (extendScalars f h).obj M.obj :=
+    ((extendScalarsPeriodic f h c hτ).obj M).obj = (extendScalars f h).obj M.obj :=
   (rfl)
 
 /-- The underlying morphism of `extendScalarsPeriodic` is the scalar extension. -/
 @[simp]
 theorem extendScalarsPeriodic_map_hom {M N : (isPeriodic σ c d).FullSubcategory} (a : M ⟶ N) :
-    ((extendScalarsPeriodic f h hc hτ).map a).hom = (extendScalars f h).map a.hom :=
+    ((extendScalarsPeriodic f h c hτ).map a).hom = (extendScalars f h).map a.hom :=
   (rfl)
 
 end TauCeti.FrobeniusModuleCat

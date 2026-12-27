@@ -20,9 +20,9 @@ import TauCeti.RepresentationTheory.Intertwining
 # Change of the period for Frobenius modules with a scalar power of Frobenius
 
 Let `F` be the Frobenius of a linearized Frobenius module over `(K, σ)`, and let `c : K` and
-`d : ℕ`. For `K = ℚ_(p^d)`, its Frobenius `σ` and `c = p ^ k`, the condition `c F ^ d = 1` gives the
-coefficient data of an isogeny `(k, d)`-local system over a point, which is pure of slope determined
-by `k / d`.
+`d : ℕ`. For `K = ℚ_(p^d)`, its Frobenius `σ` and `c = p ^ k`, the finite-dimensional
+modules with `c F ^ d = 1` are the coefficient data of the isogeny `(k, d)`-local systems over a
+point, which are pure of slope determined by `k / d`. This file needs no finiteness condition.
 
 The pairs `(k, d)` and `(e k, e d)` give the same slope, and `p ^ (e k) = c ^ e`. This file proves
 that they give equivalent categories. Let `L/K` be a cyclic extension of degree `e` with compatible
@@ -62,6 +62,11 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {g₀ : G} (hg : ∀ g, g ∈ Subgroup.zpowers g₀) {d : ℕ} (hd : ∀ a : L, g₀ • a = τ^[d] a)
   {c : K} (hc : σ c = c)
 
+/- The operators below act on the restriction of scalars
+`(ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier`. This carrier is `M.carrier` by
+definition, but not at reducible transparency. So `rw` does not find the terms, and the steps are
+applied by unification and chained with `Eq.trans`. The proofs that need this refer to
+"the restricted carrier". -/
 section Operator
 
 variable (M : FrobeniusModuleCat (τ : L →+* L))
@@ -87,19 +92,13 @@ private noncomputable def periodicOperator (c : K) :
 
 private theorem coe_periodicOperator (c : K) :
     (periodicOperator hd M c : M.carrier → M.carrier) = algebraMap K L c • M.frobenius^[d] :=
+  -- The restricted carrier is `M.carrier` by definition; the module structure over `K` is the same.
   let := Module.restrictScalars K L M.carrier
   have := IsScalarTower.restrictScalars K L M.carrier
   (LinearMap.coe_toLinearMapOfMapAlgebraMap (F := K) (periodicSemilinearMap hd M c)
     (smul_algebraMap g₀)).trans (coe_periodicSemilinearMap hd M c)
 
 end Operator
-
-include hg hd in
-private theorem smul_apply_eq [Finite G] (g : G) (a : L) : MulEquiv.refl G g • τ a = τ (g • a) := by
-  obtain ⟨n, rfl⟩ := (Submonoid.mem_powers_iff _ _).1 (mem_powers_iff_mem_zpowers.2 (hg g))
-  have hτ : Function.Commute (g₀ • · : L → L) τ := fun a ↦ by
-    simp only [hd, (Function.Commute.iterate_self τ d) a]
-  simpa only [MulEquiv.refl_apply, smul_iterate_apply] using hτ.iterate_left n a
 
 include h hc in
 private theorem apply_algebraMap_eq : (τ : L →+* L) (algebraMap K L c) = algebraMap K L c :=
@@ -120,6 +119,7 @@ private theorem periodicOperator_pow_orderOf : periodicOperator hd M c ^ orderOf
       rw [orderOf_eq_card_of_forall_mem_zpowers hg,
         M.iterate_smul_iterate_frobenius (Function.iterate_fixed (apply_algebraMap_eq h hc) d)]
       exact isPeriodic_iff.1 hM m
+    -- `v` is in the restricted carrier, and `hU` is about `M.carrier`: the steps are chained.
     exact (pow_apply_eq_iterate _ _ v).trans <|
       (congrArg (·^[orderOf g₀] v) (coe_periodicOperator hd M c)).trans <|
         (hU v).trans (one_apply_eq_self v).symm
@@ -150,6 +150,7 @@ private noncomputable def periodicDescentData : GaloisDescentData G K (MulEquiv.
     have hU : Function.Commute (periodicOperator hd M c) M.frobenius := by
       rw [coe_periodicOperator]
       exact M.commute_smul_iterate_frobenius (apply_algebraMap_eq h hc) d
+    -- The representation acts on the restricted carrier, `M.frobenius` on `M.carrier`.
     exact (hρ _).trans ((hU.iterate_left n v).trans (congrArg M.frobenius (hρ v).symm))
 
 /-- The descended module satisfies `c F ^ d = 1`. -/
@@ -166,6 +167,7 @@ private theorem isPeriodic_descend :
     rw [← Representation.ofForallMemZpowers_apply_gen hg
       (periodicOperator_pow_orderOf h hg hd hc hM)]
     exact (Representation.mem_invariants _ _).1 x.property g₀
+  -- `periodicOperator` acts on the restricted carrier, so the steps are chained.
   exact (hs _).trans <| (congrArg (algebraMap K L c • ·) (hF.iterate_right d x)).trans <|
     (congrFun (coe_periodicOperator hd M c) x.val).symm.trans hU
 
@@ -196,6 +198,7 @@ private theorem ofExtendScalars_representation_gen
         rw [ModuleCat.ExtendScalars.oneTmul_apply]
         exact (D.semilinearMap_apply g₀ _).trans <| (hρ m).trans <| (hF m).symm.trans
           (congrFun (coe_periodicSemilinearMap hd E c) _).symm
+  -- `D.representation` acts on the restricted carrier, so the steps are chained.
   exact (D.semilinearMap_apply g₀ v).symm.trans <| (LinearMap.congr_fun hD v).trans <|
     congrFun (coe_periodicSemilinearMap hd E c) v
 
@@ -219,19 +222,19 @@ private theorem isEquivariant_of_isPeriodic
     (GaloisDescentData.ofExtendScalars G (MulEquiv.refl G) h W hτ).representation hg'
     ((ModuleCat.restrictScalars (algebraMap K L)).map f.hom.f).hom).2 fun g hg v ↦ by
       obtain rfl := Set.mem_singleton_iff.1 hg
+      -- The representations act on the restricted carriers, `f` is a map of the carriers over `L`.
       exact (congrArg f.hom.f (ofExtendScalars_representation_gen h hd hτ hV v)).trans <|
         (semiconj_smul_iterate_frobenius f (algebraMap K L c) d v).trans
           (ofExtendScalars_representation_gen h hd hτ hW (f.hom.f v)).symm
   exact fun g v ↦ (hf.isIntertwining g v).symm
 
-include hg in
+include hg hc in
 /-- **Change of the period.** Let `L/K` be a Galois extension of fields with cyclic Galois group of
 order `e`, let `σ` and `τ` be compatible automorphisms of `K` and `L`, and let `τ ^ d` generate the
 Galois group. If `σ c = c`, extension of scalars is an equivalence from the modules over `K` with
 `c F ^ d = 1` to the modules over `L` with `c ^ e F ^ (d e) = 1`. -/
 theorem isEquivalence_extendScalarsPeriodic [Finite G] :
-    (extendScalarsPeriodic (algebraMap K L) h
-      (Function.iterate_fixed (f := (σ : K →+* K)) hc d)
+    (extendScalarsPeriodic (algebraMap K L) h c
       (MulAction.iterate_mul_card_eq_id_of_smul_eq_iterate
         (f := (τ : L →+* L)) hd)).IsEquivalence where
   -- The instance for `ObjectProperty.lift` does not apply here: the proof that the lift is well
@@ -240,7 +243,8 @@ theorem isEquivalence_extendScalarsPeriodic [Finite G] :
     ((isPeriodic (σ : K →+* K) c d).ι ⋙ extendScalars (algebraMap K L) h) _
   full :=
     ⟨fun {V W} f ↦ by
-      have hτ := smul_apply_eq (τ := τ) hg hd
+      have hτ (g : G) (a : L) : MulEquiv.refl G g • τ a = τ (g • a) :=
+        MulAction.smul_apply_eq_apply_smul_of_mem_zpowers (hg g) hd a
       let F : (GaloisDescentCat.extendScalarsFunctor h hτ).obj V.obj ⟶
           (GaloisDescentCat.extendScalarsFunctor h hτ).obj W.obj :=
         ⟨f.hom, isEquivariant_of_isPeriodic h hg hd hτ V.property W.property f.hom⟩

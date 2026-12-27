@@ -14,8 +14,9 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 
 Let `F` be the Frobenius of a linearized Frobenius module over `(S, σ)`. For `a : S` and `d : ℕ`,
 this file defines the full subcategory of the modules with `a F ^ d = 1`. For `S = ℚ_(p^d)`, its
-Frobenius `σ` and `a = p ^ k`, these are the coefficient data `p ^ k F ^ d = 1` of an isogeny
-`(k, d)`-local system over a point.
+Frobenius `σ` and `a = p ^ k`, the finite-dimensional modules with `p ^ k F ^ d = 1` are the
+coefficient data of the isogeny `(k, d)`-local systems over a point. The definition has no
+finiteness condition.
 
 ## Main declarations
 
@@ -23,8 +24,8 @@ Frobenius `σ` and `a = p ^ k`, these are the coefficient data `p ^ k F ^ d = 1`
   closed under isomorphisms.
 * `TauCeti.FrobeniusModuleCat.iterate_smul_iterate_frobenius`: if `σ ^ d` fixes `a`, then
   `(a F ^ d) ^ e = a ^ e F ^ (d e)`.
-* `TauCeti.FrobeniusModuleCat.isPeriodic_le_isPeriodic_pow`: if `σ ^ d` fixes `a`, then the modules
-  with `a F ^ d = 1` satisfy `a ^ e F ^ (d e) = 1`.
+* `TauCeti.FrobeniusModuleCat.isPeriodic_le_isPeriodic_pow`: the modules with `a F ^ d = 1`
+  satisfy `a ^ e F ^ (d e) = 1`.
 
 ## References
 
@@ -69,6 +70,15 @@ instance (a : S) (d : ℕ) : (isPeriodic σ a d).IsClosedUnderIsomorphisms where
         (semiconj_smul_iterate_frobenius i.hom a d m).symm
       _ = i.hom.hom.f m := by rw [hM m]
 
+/-- If `a F ^ d = 1`, then `a ^ e F ^ (d e) = 1`. The scalar `a` need not be fixed by `σ ^ d`,
+because `a F ^ d = 1` holds on every element. -/
+theorem isPeriodic_le_isPeriodic_pow (a : S) (d e : ℕ) :
+    isPeriodic σ a d ≤ isPeriodic σ (a ^ e) (d * e) := fun M hM ↦ isPeriodic_iff.2 fun m ↦ by
+  induction e generalizing m with
+  | zero => rw [pow_zero, one_smul, Nat.mul_zero, Function.iterate_zero_apply]
+  | succ e ih =>
+    rw [pow_succ', mul_smul, Nat.mul_succ, Function.iterate_add_apply, ih, isPeriodic_iff.1 hM m]
+
 variable (M : FrobeniusModuleCat σ) {a : S}
 
 /-- The operator `a F ^ d` commutes with `F` if `σ a = a`. -/
@@ -89,12 +99,5 @@ theorem iterate_smul_iterate_frobenius {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) (
     rw [LinearMap.iterate_smul_apply_eq_twistedNorm_smul,
       MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ ha']
   rwa [LinearMap.coe_smul, hφ, ← Function.iterate_mul] at he
-
-/-- If `a F ^ d = 1` and `σ ^ d` fixes `a`, then `a ^ e F ^ (d e) = 1`. -/
-theorem isPeriodic_le_isPeriodic_pow {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) :
-    isPeriodic σ a d ≤ isPeriodic σ (a ^ e) (d * e) := fun M hM m ↦ by
-  have hm : Function.IsFixedPt (a • M.frobenius^[d]) m := hM m
-  rw [← M.iterate_smul_iterate_frobenius ha]
-  exact hm.iterate e
 
 end TauCeti.FrobeniusModuleCat
