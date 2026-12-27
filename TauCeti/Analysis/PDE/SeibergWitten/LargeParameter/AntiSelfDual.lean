@@ -95,6 +95,10 @@ application, are hypotheses here.
   by `|χ|²`, `ζ` and `|F⁻|`.
 * `TauCeti.SeibergWitten.neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero`: the differential
   inequality for the excess `q`.
+* `TauCeti.SeibergWitten.neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm`: the same
+  inequality for the connection `∇ + θ ⊗ J`, with hypotheses on the reference connection `∇`.
+* `TauCeti.SeibergWitten.neg_mul_sub_mul_le_laplaceBeltrami_norm_sq`: the lower bound for `Δ |χ|²`
+  from the vector equation.
 * `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`: the uniform
   bound on `|F⁻|`.
 
@@ -499,6 +503,92 @@ private theorem inner_le_of_norm_add_smul_add_smul_le {U : Type*} [NormedAddComm
     real_inner_self_eq_norm_sq] at hle
   nlinarith [mul_nonneg hr.le hsign]
 
+omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
+  [OpensMeasurableSpace M] in
+/-- **The squared norm of the spinor as a subsolution.** If the vector equation of the normalized
+spinor `χ` holds at `x` up to `Λ |χ|`, then
+`Δ |χ|² ≥ -(r / 2) (1 - |χ|²) |χ|² - 2 Λ |χ|²` at `x`. -/
+theorem neg_mul_sub_mul_le_laplaceBeltrami_norm_sq (hcov : cov.IsMetricCompatible) {x : M}
+    (hPadj : ∀ s t : V x, ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ s : V x, P x (P x s) = P x s)
+    {r Λ : ℝ} (hr : 0 < r) {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ))
+    (hW : ‖cov.roughLaplacian (leviCivitaConnection I M) χ x +
+      (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ Λ * ‖χ x‖) :
+    -(r / 2 * (1 - ‖χ x‖ ^ 2) * ‖χ x‖ ^ 2) - 2 * Λ * ‖χ x‖ ^ 2 ≤
+      Manifold.laplaceBeltrami I (fun y ↦ ‖χ y‖ ^ 2) x := by
+  rw [hcov.laplaceBeltrami_norm_sq hχ x (stdOrthonormalBasis ℝ _)]
+  have h := inner_le_of_norm_add_smul_add_smul_le hPadj hPP hr hW
+  have h' : 0 ≤ ∑ i, ‖cov χ x (stdOrthonormalBasis ℝ (TangentSpace I x) i)‖ ^ 2 := by positivity
+  linarith
+
+omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
+  [OpensMeasurableSpace M] in
+/-- **The differential inequality for the excess, for the connection `∇ + θ ⊗ J`.** The inequality
+`TauCeti.SeibergWitten.neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero` for a solution `χ`
+of the equations for `∇' = ∇ + θ ⊗ J` and `F = dθ`, in terms of the reference connection `∇`: the
+curvature bound is one on `∇`, and the vector equation is assumed up to `Λ |χ|`. -/
+theorem neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm
+    (o : Manifold.Orientation I M (Fin (2 + 2)))
+    (hcov : cov.IsMetricCompatible)
+    (hcomp : ∀ x, cov.IsCliffordCompatibleAt (leviCivitaConnection I M) c x)
+    (hcd : ∀ {x : M} {Y : Π y : M, TangentSpace I y} {s : Π y : M, V y}, MDiffAt (T% Y) x →
+      MDiffAt (T% s) x → MDiffAt (T% (fun y ↦ c y (Y y) (s y))) x)
+    (hskew : ∀ x (v : TangentSpace I x) (s t : V x), ⟪c x v s, t⟫ = -⟪s, c x v t⟫)
+    (hcl : ∀ x (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
+    (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
+    (hJJ : ∀ x (s : V x), J x (J x s) = -s)
+    (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+    (hJp : ∀ x, cov.hom cov J x = 0) {x : M}
+    (hPadj : ∀ s t : V x, ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ s : V x, P x (P x s) = P x s)
+    {C_R Cᵥ Λ : ℝ} (hC_R : 0 ≤ C_R) (hCᵥ : 0 ≤ Cᵥ) (hΛ : 0 ≤ Λ)
+    (hRT : ∀ u w z : TangentSpace I x,
+      ‖(leviCivitaConnection I M).curvatureTensor x u w z‖ ≤ C_R * ‖u‖ * ‖w‖ * ‖z‖)
+    (hR : ∀ (u w : TangentSpace I x) (t : V x),
+      ‖cov.curvatureTensor x u w t‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖t‖)
+    {r : ℝ} (hr : 0 < r) {θ : SmoothForm I M ℝ 1} {ζ : SmoothForm I M ℝ 2} {χ : Π y : M, V y}
+    (hχ : CMDiff ∞ (T% χ))
+    (hD : ∀ x, (cov.addOneForm (smulRightOneForm θ J)).diracOperator c χ x = 0)
+    (hF : ∀ x (u w : TangentSpace I x),
+      (mextDerivₗ I 1 θ + SmoothForm.hodgeStar o rfl (mextDerivₗ I 1 θ)).val x ![u, w] =
+        r / 4 * cliffordTwoForm c J χ x u w + ζ.val x ![u, w])
+    (hζ : ∀ u w : TangentSpace I x, |ζ.val x ![u, w]| ≤ Λ * r * ‖u‖ * ‖w‖)
+    (hdζ : ∀ u w : TangentSpace I x,
+      |(mextDerivₗ I 1 (SmoothForm.codifferential o rfl ζ)).val x ![u, w]| ≤ Λ * r * ‖u‖ * ‖w‖)
+    (hχ₂ : ‖χ x‖ ^ 2 ≤ 2)
+    (hW :
+      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+      ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) χ x +
+          (r / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (r / 2) • (χ x - P x (χ x))‖ ≤ Λ * ‖χ x‖)
+    {q : M → ℝ}
+    (hq : ∀ y, q y = √(alternatingFormInner (TangentSpace I y) 2
+      ((SmoothForm.antiSelfDualPart o (mextDerivₗ I 1 θ)).val y)
+      ((SmoothForm.antiSelfDualPart o (mextDerivₗ I 1 θ)).val y) + 1) -
+        r / (4 * √2) * (1 - ‖χ y‖ ^ 2)) :
+    -Manifold.laplaceBeltrami I q x + r / 2 * ‖χ x‖ ^ 2 * q x ≤
+      (1 + Λ + √6 * (Cᵥ + Λ) + 16 * √6 * C_R * (√6 / 2 * (1 / 2 + Λ) + 1)) * r +
+        16 * √6 * C_R * q x := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  have hcov' := hcov.addOneForm_smulRightOneForm θ hJskew
+  have hcomp' (y : M) : (cov.addOneForm (smulRightOneForm θ J)).IsCliffordCompatibleAt
+      (leviCivitaConnection I M) c y :=
+    (isCliffordCompatibleAt_iff _ _ _).2 fun Y t hY ht v ↦
+      addOneForm_smulRightOneForm_clifford_apply θ (hJc y)
+        ((isCliffordCompatibleAt_iff _ _ _).1 (hcomp y) hY ht v)
+  have hJp' (y : M) : (cov.addOneForm (smulRightOneForm θ J)).hom
+      (cov.addOneForm (smulRightOneForm θ J)) J y = 0 := by
+    rw [hom_addOneForm_smulRightOneForm cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl]
+    exact hJp y
+  refine neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero hcov' hcomp' hcd
+    hskew hcl hJskew hJJ hJc hJs hJp' hχ hD o
+    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 1) θ) hr hF hC_R hCᵥ hΛ x hχ₂ hRT
+    (fun u w t ↦ ?_) hζ hdζ (inner_le_of_norm_add_smul_add_smul_le hPadj hPP hr hW) hq
+  rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs x (hJp x),
+    mextDerivₗ_apply, add_sub_cancel_right]
+  exact hR u w t
+
 /-- **Taubes's bound on the anti-self-dual curvature.** Let `M` be a closed oriented Riemannian
 four-manifold and `V` a bundle of Clifford modules over `M` with a smooth metric connection `∇`
 compatible with the Clifford multiplication, a parallel complex structure `J` commuting with it, and
@@ -566,24 +656,6 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
   refine ⟨C, hC, r₀, hr₀,
     fun r hr θ ζ χ μ hχ hD hF hζ hdζ hχ₂ hW hlower hupper x ↦ ?_⟩
   have hr0 : 0 < r := hr₀.trans_le hr
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  have hcov' := hcov.addOneForm_smulRightOneForm θ hJskew
-  have hcomp' (y : M) : (cov.addOneForm (smulRightOneForm θ J)).IsCliffordCompatibleAt
-      (leviCivitaConnection I M) c y :=
-    (isCliffordCompatibleAt_iff _ _ _).2 fun Y t hY ht v ↦
-      addOneForm_smulRightOneForm_clifford_apply θ (hJc y)
-        ((isCliffordCompatibleAt_iff _ _ _).1 (hcomp y) hY ht v)
-  have hJp' (y : M) : (cov.addOneForm (smulRightOneForm θ J)).hom
-      (cov.addOneForm (smulRightOneForm θ J)) J y = 0 := by
-    rw [hom_addOneForm_smulRightOneForm cov θ J ((hJs y).mdifferentiableAt (by simp)) rfl]
-    exact hJp y
-  have hR' (y : M) (u w : TangentSpace I y) (t : V y) :
-      ‖(cov.addOneForm (smulRightOneForm θ J)).curvatureTensor y u w t -
-        (mextDerivₗ I 1 θ).val y ![u, w] • J y t‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖t‖ := by
-    rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs y (hJp y),
-      mextDerivₗ_apply, add_sub_cancel_right]
-    exact hR y u w t
   set G := mextDerivₗ I 1 θ
   set q : M → ℝ := fun y ↦ √(alternatingFormInner (TangentSpace I y) 2
     ((SmoothForm.antiSelfDualPart o G).val y) ((SmoothForm.antiSelfDualPart o G).val y) + 1) -
@@ -597,11 +669,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le
           ((SmoothForm.antiSelfDualPart o G).val x) + 1) := Real.sqrt_le_sqrt (by linarith)
     simp only [hq_def] at hle
     linarith
-  · refine le_trans ?_ (neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero hcov' hcomp' hcd
-      hskew hcl hJskew hJJ hJc hJs hJp' hχ hD o
-      (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I 1) θ) hr0 hF hC_R hCᵥ hΛ y (hχ₂ y) (hRT y)
-      (hR' y) (hζ y) (hdζ y)
-      (inner_le_of_norm_add_smul_add_smul_le (hPadj y) (hPP y) hr0 (hW y)) fun _ ↦ rfl)
+  · refine le_trans ?_ (neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm o hcov hcomp
+      hcd hskew hcl hJskew hJJ hJc hJs hJp (hPadj y) (hPP y) hC_R hCᵥ hΛ (hRT y) (hR y) hr0 hχ hD
+      hF (hζ y) (hdζ y) (hχ₂ y) (hW y) fun _ ↦ rfl)
     rw [one_div_mul_eq_div]
     gcongr
     exact LinearMap.IsSymmetricProjection.norm_apply_le (p := (P y).toLinearMap)
