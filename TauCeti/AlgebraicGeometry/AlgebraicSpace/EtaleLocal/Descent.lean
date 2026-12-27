@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 
 /-!
 # Fpqc descent of étale-local properties of morphisms of algebraic spaces
@@ -87,9 +88,7 @@ theorem of_pullback_snd_of_isFpqcCover [P.IsStableUnderBaseChange] {F G G' : Sch
   refine (iff_pullback_snd_of_etaleAtlas hc).2 (of_isPullback_yoneda_of_fpqc (hb.rep.snd c)
     (.of_hasPullback _ _) (hG'.exists_etaleAtlas_pullback hF
       ⟨V, 𝟙 _, .of_isIso _⟩ f c) ?_)
-  have sq := (IsPullback.of_hasPullback (pullback.snd f c) (yoneda.map (hb.rep.snd c))).paste_horiz
-    (.of_hasPullback f c)
-  rw [← hb.rep.w c] at sq
-  exact h.of_isPullback (.of_right' sq (.of_hasPullback f b)) ⟨_, 𝟙 _, .of_isIso _⟩
+  exact h.of_isPullback (.lift_of_comp_eq (.of_hasPullback _ _) (.of_hasPullback f c)
+    (.of_hasPullback f b) (hb.rep.w c)) ⟨_, 𝟙 _, .of_isIso _⟩
 
 end TauCeti.AlgebraicGeometry.Spaces.EtaleLocal

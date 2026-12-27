@@ -32,6 +32,10 @@ this map, with target `U ×_S S'` (`CategoryTheory.IsPullback.pullbackLift_pullb
 The same holds with the factors of the targets swapped, for the induced maps `S' ×_S U ⟶ T ×_S S'`
 (`CategoryTheory.IsPullback.pullbackLift_snd_comp`) and `U' ⟶ S' ×_S U`
 (`CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd`).
+
+If `T'` maps compatibly to two objects `T` and `S'` over `S`, then a base change to `T'` of
+`X ×_S T ⟶ T` is also a base change of `X ×_S S' ⟶ S'`
+(`CategoryTheory.IsPullback.lift_of_comp_eq`).
 -/
 
 public section
@@ -135,5 +139,16 @@ theorem _root_.CategoryTheory.IsPullback.pullbackLift_pullbackLift_snd {S S' T T
         (by rw [Category.assoc, ← pullback.condition])) i := by
   refine .of_right (by simpa using h.flip) (by apply pullback.hom_ext <;> simp [h.w])
     (IsPullback.pullbackLift_snd_comp α g p).flip
+
+/-- **Changing the intermediate base.** Let `P` and `P'` be the base changes of `f : X ⟶ S` along
+`g : T ⟶ S` and `b : S' ⟶ S`, and let `s : T' ⟶ T` and `u : T' ⟶ S'` agree over `S`. Then a base
+change `E` of `P ⟶ T` along `s` is also a base change of `P' ⟶ S'` along `u`. -/
+theorem _root_.CategoryTheory.IsPullback.lift_of_comp_eq {S S' T T' X P P' E : C} {f : X ⟶ S}
+    {g : T ⟶ S} {b : S' ⟶ S} {s : T' ⟶ T} {u : T' ⟶ S'} {p : P ⟶ X} {q : P ⟶ T} {p' : P' ⟶ X}
+    {q' : P' ⟶ S'} {fst : E ⟶ P} {snd : E ⟶ T'} (h : IsPullback fst snd q s)
+    (hP : IsPullback p q f g) (hP' : IsPullback p' q' f b) (w : u ≫ b = s ≫ g) :
+    IsPullback (hP'.lift (fst ≫ p) (snd ≫ u)
+      (by rw [Category.assoc, Category.assoc, hP.w, h.w_assoc, w])) snd q' u :=
+  .of_right' (w ▸ h.paste_horiz hP) hP'
 
 end CategoryTheory.Limits

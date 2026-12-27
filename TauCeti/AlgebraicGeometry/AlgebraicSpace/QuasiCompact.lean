@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcCover
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Cover
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Compact
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -249,16 +250,13 @@ theorem of_pullback_snd_of_isFpqcCover {G' : SchemePresheaf.{u}} {b : G' ⟶ G}
   have := hb.property_snd t
   obtain ⟨V, _, _, _⟩ := IsFpqcCover.exists_opens_quasiCompact (hb.rep.snd t)
   have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (V.ι ≫ hb.rep.snd t)
-  have hV : (yoneda.map V.ι ≫ hb.rep.fst t) ≫ b = yoneda.map (V.ι ≫ hb.rep.snd t) ≫ t := by
-    simp [hb.rep.w t]
+  -- The base change of `f` to `V` is also a base change of that to `G'`.
+  have sq := IsPullback.of_hasPullback (pullback.snd f t) (yoneda.map (V.ι ≫ hb.rep.snd t))
   have := h.compactSpace_of_isPullback ⟨V, 𝟙 _, .of_isIso _⟩
-    (.of_hasPullback _ (yoneda.map V.ι ≫ hb.rep.fst t))
-  have sq := (IsPullback.of_hasPullback (pullback.snd f b)
-    (yoneda.map V.ι ≫ hb.rep.fst t)).paste_horiz (IsPullback.of_hasPullback f b)
-  rw [hV] at sq
-  have := (SurjectiveOnPoints.of_isIso sq.isoPullback.hom).compactSpace
-  exact compactSpace_of_surjectiveOnPoints (SurjectiveOnPoints.yoneda_map_iff.2 ‹_›)
-    (.of_hasPullback f t)
+    (sq.lift_of_comp_eq (.of_hasPullback f t) (.of_hasPullback f b)
+      (u := yoneda.map V.ι ≫ hb.rep.fst t) (by simp [hb.rep.w t]))
+  exact (SurjectiveOnPoints.isStableUnderBaseChange.of_isPullback sq.flip
+    (SurjectiveOnPoints.yoneda_map_iff.2 ‹_›)).compactSpace
 
 /-- **Locality on the target.** Let `b : G' ⟶ G` be representable by fpqc covers, for instance by
 fppf covers (`presheaf_isFpqcCover_of_fppf`). Then `f : F ⟶ G` is quasi-compact exactly when its
@@ -285,12 +283,6 @@ instance quasiCompactSpace_isMultiplicative :
   id_mem F := QuasiCompactSpace.containsIdentities.id_mem F.obj
   comp_mem {_ G H} _ _ hf hg :=
     QuasiCompactSpace.comp hf hg G.property.exists_etaleAtlas H.property.representableDiagonal
-
-/-- Quasi-compact morphisms of algebraic spaces are stable under base change. -/
-instance quasiCompactSpace_isStableUnderBaseChange :
-    (QuasiCompactSpace.inverseImage toPresheaf.{u}).IsStableUnderBaseChange where
-  of_isPullback sq hf :=
-    QuasiCompactSpace.isStableUnderBaseChange.of_isPullback (sq.map toPresheaf) hf
 
 end AlgSpace
 

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcCover
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Cover
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+import TauCeti.AlgebraicGeometry.Cover.Open
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -172,20 +174,17 @@ theorem iff_forall_isAffine {f : F ⟶ G} :
   refine ⟨fun h T _ t ↦ (h.pullback_snd t).closedOnPoints, fun h ↦
     iff_forall_pullback_snd.2 fun T t W hW ↦ ?_⟩
   -- Test closedness of the image on an affine cover of `T`.
-  let e := pointSet.homeomorphOfScheme T
-  rw [← e.isClosed_preimage, ← isOpen_compl_iff,
-    T.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
+  refine (pointSet.homeomorphOfScheme T).isClosed_preimage.1 <|
+    T.affineCover.isClosed_iff.2 fun i ↦ ?_
   let j := T.affineCover.f i
+  -- The inverse image of the image of `W` is the image of the inverse image of `W`.
   have sq := IsPullback.of_hasPullback (pullback.snd f t) (yoneda.map j)
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  refine j.isOpenEmbedding.isOpenMap _ ?_
-  have hj : e ∘ j = pointSet.map (yoneda.map j) ∘ pointSet.homeomorphOfScheme _ :=
-    funext fun x ↦ (pointSet.map_yoneda_map_homeomorphOfScheme j x).symm
-  rw [Set.preimage_compl, isOpen_compl_iff, ← Set.preimage_comp, hj, Set.preimage_comp,
-    Homeomorph.isClosed_preimage, pointSet.preimage_map_image_map sq]
-  exact closedOnPoints_snd (sq.paste_horiz (.of_hasPullback f t)) (h _) _
-    (hW.preimage (pointSet.continuous_map _))
+  have hc := closedOnPoints_snd (sq.paste_horiz (.of_hasPullback f t)) (h _) _
+    (hW.preimage (pointSet.continuous_map (pullback.fst (pullback.snd f t) (yoneda.map j))))
+  rw [← pointSet.preimage_map_image_map sq] at hc
+  convert hc.preimage (pointSet.homeomorphOfScheme _).continuous using 1
+  ext x
+  simp [j]
 
 /-- **Agreement on representable morphisms.** A morphism representable by schemes is universally
 closed exactly when its base changes to schemes are universally closed. -/
@@ -244,10 +243,8 @@ theorem of_pullback_snd_of_isFpqcCover {G' : SchemePresheaf.{u}} {b : G' ⟶ G}
   rw [← (pointSet.isQuotientMap_map_yoneda_map (IsFpqcCover.isQuotientMap s)).isClosed_preimage,
     pointSet.preimage_map_image_map (.of_hasPullback (pullback.snd f t) (yoneda.map s))]
   -- The base change of `f` to `T'` is also a base change of that to `G'`.
-  have sq := (IsPullback.of_hasPullback (pullback.snd f t) (yoneda.map s)).paste_horiz
-    (.of_hasPullback f t)
-  rw [← hb.rep.w t] at sq
-  exact h _ _ _ (IsPullback.of_right' sq (.of_hasPullback f b)).flip _
+  exact h _ _ _ (IsPullback.lift_of_comp_eq (.of_hasPullback _ (yoneda.map s))
+    (.of_hasPullback f t) (.of_hasPullback f b) (hb.rep.w t)).flip _
     (hW.preimage (pointSet.continuous_map _))
 
 /-- **Locality on the target.** Let `b : G' ⟶ G` be representable by fpqc covers, for instance by

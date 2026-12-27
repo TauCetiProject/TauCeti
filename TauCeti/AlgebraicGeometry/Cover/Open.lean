@@ -26,7 +26,8 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
 `S`-schemes, and of their base changes, are determined by their restrictions to an open cover of
 `S`.
 Morphisms out of a scheme are determined by their restrictions to the spectra of the members of
-a cover by affine opens.
+a cover by affine opens. A set of points of a scheme is open, or closed, if its inverse images in
+the members of an open cover are.
 
 ## Main results
 
@@ -38,6 +39,9 @@ a cover by affine opens.
   through `A` or through `B` on each member of an open cover of `T`.
 * `AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom`: each member of the pullback cover
   forms a cartesian square with the corresponding member of the original cover.
+* `AlgebraicGeometry.Scheme.OpenCover.isOpen_iff` and
+  `AlgebraicGeometry.Scheme.OpenCover.isClosed_iff`: being open or closed is tested on the members
+  of an open cover.
 * `AlgebraicGeometry.Scheme.OpenCover.exists_lift_of_jointlyMono₂`: for a jointly monic pair
   `t, s : R ⟶ U`, a pair of morphisms `T ⟶ U` lifts to `R` once it lifts on an open cover of `T`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback₁_f_eq_counit_app_left`: the inclusions of the
@@ -127,6 +131,21 @@ theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X 
   simp only [Scheme.Cover.pullbackHom]
   apply (MorphismProperty.cancel_left_of_respectsIso (P := P) H.isoPullback.hom _).mp
   exact H.isoPullback_hom_snd.symm ▸ hb
+
+/-- A set of points of a scheme is open exactly when its inverse images in the members of an open
+cover are. -/
+theorem isOpen_iff {X : Scheme.{u}} (𝒰 : X.OpenCover.{v}) {s : Set X} :
+    IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) := by
+  refine ⟨fun h i ↦ h.preimage (𝒰.f i).continuous, fun h ↦
+    𝒰.isOpenCover_opensRange.isOpen_iff_inter.2 fun i ↦ ?_⟩
+  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
+  exact (𝒰.f i).isOpenEmbedding.isOpenMap _ (h i)
+
+/-- A set of points of a scheme is closed exactly when its inverse images in the members of an open
+cover are. -/
+theorem isClosed_iff {X : Scheme.{u}} (𝒰 : X.OpenCover.{v}) {s : Set X} :
+    IsClosed s ↔ ∀ i, IsClosed (𝒰.f i ⁻¹' s) := by
+  simp only [← isOpen_compl_iff, 𝒰.isOpen_iff, Set.preimage_compl]
 
 /-- For a jointly monic pair `t, s : R ⟶ U`, the pair `(a, c)` of morphisms `T ⟶ U` lifts to `R`
 as soon as it does on the members of an open cover of `T`. -/

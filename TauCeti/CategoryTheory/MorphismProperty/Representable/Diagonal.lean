@@ -128,11 +128,7 @@ theorem relative_diagonal_iff_pullback_snd [P.RespectsIso] [P.DescendsAlong Q]
   refine ⟨fun h ↦ pullback_snd f b h, fun h ↦ relative_diagonal_of_descendsAlong (Q := Q) hf
     fun a g ↦ ⟨_, hb.rep.snd g, hb.property_snd g, ?_⟩⟩
   -- The base change of `f` along `F.obj (Y' ×_Y a) ⟶ Y' ⟶ Y` is a base change of that along `b`.
-  refine of_isPullback (IsPullback.of_right (h₁₁ := pullback.lift (pullback.fst _ _)
-    (pullback.snd _ _ ≫ hb.rep.fst g) (by rw [pullback.condition, Category.assoc, hb.rep.w g]))
-    ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback f b)) h
-  rw [pullback.lift_fst, hb.rep.w g]
-  exact IsPullback.of_hasPullback f _
+  exact pullback_snd_of_comp_eq f b (hb.rep.fst g) (hb.rep.w g) h
 
 omit [F.Full] [F.Faithful] in
 /-- Let `f : X ⟶ Y` satisfy `(P.relative F).diagonal`, and let `R` and `S` be the fibre products

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
 public import TauCeti.CategoryTheory.Sites.Over.SigmaRestrict
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal.Descent
-import TauCeti.AlgebraicGeometry.AlgebraicSpace.FpqcSeparated
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.Fpqc.Separated
 
 /-!
 # Invariant properties of group algebraic spaces over fields
