@@ -8,23 +8,28 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 
 /-!
-# `ModuleCat.ofHom` of sums and of commuting squares
+# Equations of linear maps in the category of modules
 
-`ModuleCat.ofHom` takes finite sums of linear maps to sums of morphisms, and a commuting square of
-linear maps to a commuting square of the corresponding morphisms in the category of `R`-modules.
+`ModuleCat.ofHom` takes finite sums of linear maps to sums of morphisms. A commuting square of
+linear maps gives a commuting square of the corresponding morphisms `ModuleCat.ofHom` in the
+category of `R`-modules. A factorization of a difference of two linear maps gives an equation of
+these morphisms.
 
 ## Main results
 
 * `ModuleCat.ofHom_sum`: `ofHom (∑ i ∈ s, f i) = ∑ i ∈ s, ofHom (f i)`.
 * `ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq`: if `g' ∘ₗ f = f' ∘ₗ g` then
   `ofHom f ≫ ofHom g' = ofHom g ≫ ofHom f'`.
+* `ModuleCat.ofHom_eq_comp_add_of_comp_eq_sub`: if `g ∘ₗ f = s - t` then
+  `ofHom s = ofHom f ≫ ofHom g + ofHom t`.
 
 ## Implementation notes
 
-The lemma is meant to be applied as a term (`exact ofHom_comp_ofHom_eq_of_comp_eq h`). When the
-objects of the goal are, say, the objects of a chain complex built by `ChainComplex.of` that agree
-with `ModuleCat.of R M` only up to unfolding, `rw [← ModuleCat.ofHom_comp]` cannot match the goal,
-whereas elaborating this lemma against it unifies the objects up to definitional unfolding.
+The lemma on commuting squares is meant to be applied as a term
+(`exact ofHom_comp_ofHom_eq_of_comp_eq h`). When the objects of the goal are, say, the
+objects of a chain complex built by `ChainComplex.of` that agree with `ModuleCat.of R M` only up to
+unfolding, `rw [← ModuleCat.ofHom_comp]` cannot match the goal, whereas elaborating this lemma
+against it unifies the objects up to definitional unfolding.
 -/
 
 public section
@@ -48,5 +53,11 @@ theorem ofHom_sum {ι : Type*} (s : Finset ι) (f : ι → M →ₗ[R] N) :
 theorem ofHom_comp_ofHom_eq_of_comp_eq {f : M →ₗ[R] N} {g' : N →ₗ[R] Q} {g : M →ₗ[R] P}
     {f' : P →ₗ[R] Q} (h : g' ∘ₗ f = f' ∘ₗ g) : ofHom f ≫ ofHom g' = ofHom g ≫ ofHom f' := by
   rw [← ofHom_comp, ← ofHom_comp, h]
+
+/-- If the difference `s - t` of two linear maps is the composite `g ∘ₗ f`, then `ofHom s` is the
+sum of the composite `ofHom f ≫ ofHom g` and `ofHom t`. -/
+theorem ofHom_eq_comp_add_of_comp_eq_sub {f : M →ₗ[R] N} {g : N →ₗ[R] P} {s t : M →ₗ[R] P}
+    (h : g ∘ₗ f = s - t) : ofHom s = ofHom f ≫ ofHom g + ofHom t := by
+  rw [← ofHom_comp, h, ← ofHom_add, sub_add_cancel]
 
 end ModuleCat
