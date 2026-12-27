@@ -41,13 +41,6 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObj
   [MonoidalCategory D] (U : Set (Spc C)) (L : C ⥤ D)
   [L.IsLocalization (supportedOn Uᶜ).trW] [L.Monoidal] [L.CommShift ℤ] [L.IsTriangulated]
 
-omit [IsTriangulated C] in
-/-- The complement of a quasi-compact open is the support of a class of objects. -/
-theorem exists_classSupp_eq_compl_of_isOpen_of_isCompact [BraidedCategory C]
-    (hU : IsOpen U) (hc : IsCompact U) : ∃ J : ObjectProperty C, classSupp J = Uᶜ :=
-  ⟨_, classSupp_supportedOn (isOpen_inverseTopology_of_isClosed hU.isClosed_compl
-    (by simpa only [compl_compl] using hc))⟩
-
 /-- Killing objects supported outside `U` recovers exactly `U` on spectra precisely when
 every point outside `U` is detected by some object supported outside `U`. -/
 theorem range_comap_supportedOn_compl_iff :
@@ -92,7 +85,7 @@ theorem image_comap_supp_of_supportedOn_compl
   rw [image_comap_supp, (range_comap_supportedOn_compl_iff U L).2 hU]
 
 /-- Under the restriction homeomorphism, the support of a localized object is the
-preimage of its original support along the inclusion of the open subset. -/
+preimage of its original support along the inclusion of `U`. -/
 theorem image_homeomorphOfSupportedOnCompl_supp
     (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (X : C) :
     homeomorphOfSupportedOnCompl U L hU '' supp (L.obj X) = Subtype.val ⁻¹' supp X := by
