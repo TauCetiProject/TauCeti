@@ -247,7 +247,7 @@ theorem IsReducing.isSelfAdjoint_restrict [CompleteSpace E] {U : Submodule 𝕜 
 
 /-- A bounded operator on an invariant closed subspace whose full-domain partial map equals the
 restriction of a formally self-adjoint (symmetric) partial operator is itself self-adjoint. -/
-theorem IsInvariant.isSelfAdjoint_of_toPMap_top_eq_restrict [CompleteSpace E] {U : Submodule 𝕜 E}
+theorem IsInvariant.isSelfAdjoint_of_toPMap_top_eq_restrict {U : Submodule 𝕜 E}
     [CompleteSpace U] (hU : A.IsInvariant U) (hA : A.IsFormalAdjoint A) {T : U →L[𝕜] U}
     (hTeq : (T : U →ₗ[𝕜] U).toPMap ⊤ = A.restrict hU.apply_mem) :
     IsSelfAdjoint T := by
