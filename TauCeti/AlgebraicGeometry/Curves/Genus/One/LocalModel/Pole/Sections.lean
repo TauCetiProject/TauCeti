@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Pole.Relation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Independence
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
@@ -91,10 +92,7 @@ theorem exists_weierstrassPole_sections
     ((cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i))
   have hlin : LinearIndependent k v := linearIndependent_pullback_weierstrassPoleMonomials
     (k := k) g L p' z x y (hz.trans_ne hz') hgpz (hp.symm ▸ hx) (hp.symm ▸ hy)
-  have hgenus : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1 := by
-    have he : Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) default =
-        IsLocalRing.closedPoint R := IsLocalRing.PrimeSpectrum.comap_residue R _
-    rw [H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default, he, hg]
+  have hgenus := (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank_closedPoint 1).trans hg
   have hdim := finrank_cohomology_pullback_objTensorPow_sectionDivisorLineBundle_of_genus_eq_one
     hs 6 (by decide) k hgenus H
   have hcard : Fintype.card (Fin 6) =

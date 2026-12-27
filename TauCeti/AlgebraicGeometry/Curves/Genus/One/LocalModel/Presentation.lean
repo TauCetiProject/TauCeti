@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Cubic.Fiber
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LocalModelReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
@@ -75,9 +76,7 @@ theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
   have hl : l ≫ W.projModelBaseChange ρ = g ≫ F := G.lift_fst ..
   have hlq : l ≫ (W.map ρ).projModelOver = Y ↘ Spec (.of k) := G.lift_snd ..
   have : l.IsOver (Spec (.of k)) := ⟨hlq⟩
-  have hgenus : Module.finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1 := by
-    have he : t default = IsLocalRing.closedPoint R := IsLocalRing.PrimeSpectrum.comap_residue R _
-    rw [H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default, he, hg]
+  have hgenus := (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank_closedPoint 1).trans hg
   obtain ⟨hW, hIso⟩ :=
     isElliptic_and_isIso_closedFiber_projModelMapOfSections hs H hgenus W φ
       (φ (c 5)) z x y hz h hgen l hl

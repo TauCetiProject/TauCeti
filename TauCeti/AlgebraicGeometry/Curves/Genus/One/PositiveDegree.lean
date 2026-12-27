@@ -6,15 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Relative
-public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberVanishing
-import TauCeti.AlgebraicGeometry.Curves.GlobalGeneration.Basic
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Cohomology
-import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
-import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Curves.GlobalGeneration.Family
 
 /-!
 # Line bundles of positive degree on genus-one curves and families
@@ -114,32 +108,6 @@ theorem projective_and_subsingleton_cohomology_of_genus_eq_one (L : InvertibleSh
   simpa using L.projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
     hU hV hUV (γ := 1) (d := d) (by omega) hg hL
 
-private theorem cohomology_and_generation_residueFiber_of_genus_eq_one
-    (L : InvertibleSheaf X) (p : PrimeSpectrum R)
-    (hg : fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
-    (hd : 0 < (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
-    Subsingleton (Cohomology (L.residueFiber p).obj 1) ∧
-      (finrank p.asIdeal.ResidueField (Cohomology (L.residueFiber p).obj 0) : ℤ) =
-        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField ∧
-      (2 ≤ (L.residueFiber p).eulerDegree p.asIdeal.ResidueField →
-        (L.residueFiber p).IsGloballyGenerated) := by
-  let K := p.asIdeal.ResidueField
-  let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
-  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
-      (Spec.algebraMap R K) := .of_hasPullback _ _
-  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have hgenus : finrank K (Cohomology (trivial Y).obj 1) = 1 := by
-    rw [H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 (IsLocalRing.closedPoint K),
-      Spec.map_algebraMap_residueField_closedPoint p, hg]
-  refine ⟨subsingleton_cohomology_one_of_genus_eq_one _ hgenus hd,
-    finrank_cohomology_zero_eq_eulerDegree_of_genus_eq_one _ hgenus hd, fun h ↦ ?_⟩
-  apply isGloballyGenerated_of_smooth_of_two_mul_genus_le_eulerDegree (k := K) (X := Y)
-  rwa [hgenus, Nat.cast_one, mul_one]
-
 section Noetherian
 
 variable [IsNoetherianRing R] (L : InvertibleSheaf X)
@@ -147,32 +115,6 @@ variable [IsNoetherianRing R] (L : InvertibleSheaf X)
     fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
 
 include hg
-
-private theorem cohomology_of_positiveDegree_of_genus_eq_one
-    (hd : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
-      0 < (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
-    Module.Finite R (Cohomology L.obj 0) ∧ Module.Projective R (Cohomology L.obj 0) ∧
-      (∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
-        (Module.rankAtStalk (Cohomology L.obj 0) p : ℤ) =
-          (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) ∧
-      Subsingleton (Cohomology L.obj 1) ∧
-      ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
-        (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
-          (Spec.algebraMap R A)), Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
-  have hfiber (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :=
-    L.cohomology_and_generation_residueFiber_of_genus_eq_one p (hg p hp) (hd p hp)
-  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
-  obtain ⟨hv, hf, hp, hbc⟩ :=
-    finite_and_projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-      L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (fun I hI ↦ by
-        simpa only [residueFiber_obj] using (hfiber ⟨I, hI.isPrime⟩ hI).1)
-  refine ⟨hf, hp, ?_, hv, fun A _ _ Y _ _ H ↦ hbc A Y H⟩
-  intro p hmax
-  let K := p.asIdeal.ResidueField
-  let e := LinearEquiv.ofBijective _ (hbc K (Limits.pullback (X ↘ Spec (.of R))
-    (Spec.algebraMap R K)) (IsPullback.of_hasPullback _ _))
-  rw [Module.rankAtStalk_eq, e.finrank_eq, ← residueFiber_obj L p]
-  exact (hfiber p hmax).2.1
 
 /-- On a smooth proper family with geometrically connected closed fibres of genus one
 over a Noetherian affine base, a line bundle of constant positive degree `d` on the closed
@@ -188,14 +130,19 @@ theorem finite_and_projective_and_subsingleton_cohomology_of_genus_eq_one
         (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
           (Spec.algebraMap R A)), Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
   obtain ⟨hf, hp, hr, hv, hbc⟩ :=
-    L.cohomology_of_positiveDegree_of_genus_eq_one hg fun p h ↦ by rw [hL p h]; omega
-  refine ⟨hf, hp, ?_, hv, hbc⟩
+    L.finite_and_projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
+      (R := R) fun p h ↦ by
+        rw [hg p h, hL p h]
+        omega
+  refine ⟨hf, hp, ?_, hv, fun A _ _ Y _ _ H ↦ hbc A Y H⟩
   funext p
   obtain ⟨I, hI, hpI⟩ := p.asIdeal.exists_le_maximal p.isPrime.ne_top
   let q : PrimeSpectrum R := ⟨I, hI.isPrime⟩
   have hpq : p ≤ q := hpI
   rw [Module.rankAtStalk_eq_of_le_of_finite_of_flat (Cohomology L.obj 0) hpq]
-  exact_mod_cast (hr q hI).trans (hL q hI)
+  have h := hr q hI
+  rw [hL q hI, hg q hI, Nat.cast_one, add_sub_cancel_right] at h
+  exact_mod_cast h
 
 /-- Sections of a line bundle of positive degree on every closed genus-one fibre lift
 from any quotient of the Noetherian base ring. -/
@@ -206,9 +153,10 @@ theorem surjective_pullbackSections_of_genus_eq_one
     {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {g : Y ⟶ X}
     (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :
     Function.Surjective (g.pullbackSections L.obj ⊤) := by
-  apply surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero H.toCommSq _ hA
-  obtain ⟨_, _, _, _, hbc⟩ := L.cohomology_of_positiveDegree_of_genus_eq_one hg hd
-  exact (hbc A Y g H).2
+  refine L.surjective_pullbackSections_of_two_mul_genus_sub_two_lt_eulerDegree ?_ hA H
+  intro p hp
+  rw [hg p hp, Nat.cast_one, mul_one, sub_self]
+  exact hd p hp
 
 /-- Over a Noetherian affine base, a line bundle of degree at least two on every closed
 genus-one fibre is generated by its global sections. -/
@@ -216,13 +164,10 @@ theorem isGloballyGenerated_of_genus_eq_one
     (hd : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
       2 ≤ (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
     L.IsGloballyGenerated := by
-  have hpos (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :=
-    lt_of_lt_of_le (by decide : (0 : ℤ) < 2) (hd p hp)
-  obtain ⟨_, _, _, _, hbc⟩ := L.cohomology_of_positiveDegree_of_genus_eq_one hg hpos
-  refine L.isGloballyGenerated_of_residueFibers (X ↘ Spec (.of R)).isClosedMap
-    (fun p hp ↦ ?_) fun p _ ↦ (hbc _ _ _ (.of_hasPullback _ _)).2
-  exact (L.cohomology_and_generation_residueFiber_of_genus_eq_one p (hg p hp)
-    (hpos p hp)).2.2 (hd p hp)
+  apply L.isGloballyGenerated_of_two_mul_genus_le_eulerDegree (R := R)
+  intro p hp
+  rw [hg p hp, Nat.cast_one, mul_one]
+  exact hd p hp
 
 end Noetherian
 
