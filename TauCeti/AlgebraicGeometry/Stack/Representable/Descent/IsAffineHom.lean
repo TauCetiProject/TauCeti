@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
-import TauCeti.AlgebraicGeometry.Descent.FppfCover
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Cover
 import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj.Lift
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Presentation

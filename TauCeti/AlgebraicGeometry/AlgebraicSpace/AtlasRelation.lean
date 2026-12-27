@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel
-import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal

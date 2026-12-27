@@ -11,7 +11,7 @@ import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Opposites
 import TauCeti.Algebra.Category.Ring.Approximation
-import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 import TauCeti.CategoryTheory.Adjunction.Representable
 import TauCeti.RingTheory.FinitePresentation.Retract
 

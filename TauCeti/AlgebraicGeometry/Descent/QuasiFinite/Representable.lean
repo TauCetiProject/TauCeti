@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.AlgebraicGeometry.Descent.Fppf
+public import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
-import TauCeti.AlgebraicGeometry.Descent.FppfCover
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Cover
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.EffectiveEpi.Representable
 import TauCeti.CategoryTheory.MorphismProperty.Representable.Over

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.AlgebraicGeometry.Descent.Fppf
+public import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.Representable
 
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
