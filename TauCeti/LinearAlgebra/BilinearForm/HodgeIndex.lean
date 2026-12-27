@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -36,8 +37,10 @@ theorem:
   negativity on `a^⊥` is equivalent to the Hodge inequality for all pairs
   (`LinearMap.BilinForm.forall_apply_self_nonpos_iff`);
 * when `B h h > 0` and `x`, `y` have nonnegative square, `B h h * B x y` lies between `0` and
-  `2 * (B x h * B y h)` (`LinearMap.BilinForm.abs_apply_mul_apply_sub_le`), so that a nonzero
-  `B x y` has the sign of `B x h * B y h` and bounds it from below;
+  `2 * (B x h * B y h)` (`LinearMap.BilinForm.abs_apply_mul_apply_sub_le`). So
+  `B h h * |B x y| ≤ 2 * |B x h * B y h|` (`LinearMap.BilinForm.apply_mul_abs_apply_le`), and a
+  nonzero `B x y` has the sign of `B x h * B y h`
+  (`LinearMap.BilinForm.sign_apply_eq_sign_apply_mul_apply`);
 * in particular, two vectors of nonnegative square that pair nonnegatively with `h` pair
   nonnegatively with each other (`LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg`): the
   closure of the component of the positive cone containing `h` pairs nonnegatively with itself.
@@ -153,10 +156,7 @@ theorem forall_apply_self_nonpos_iff (hB : B.IsSymm) {a : M} (ha : 0 < B a a) :
 /-- **Two vectors of nonnegative square and a vector of positive square.** Let `B` be symmetric and
 negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
 square, then `|B h h * B x y - B x h * B y h| ≤ |B x h * B y h|`. In other words `B h h * B x y`
-lies between `0` and `2 * (B x h * B y h)`.
-
-So a nonzero `B x y` has the sign of `B x h * B y h`, and it bounds this product from below:
-`B h h * |B x y| ≤ 2 * |B x h * B y h|`. -/
+lies between `0` and `2 * (B x h * B y h)`. -/
 theorem abs_apply_mul_apply_sub_le (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
     (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y) :
     |B h h * B x y - B x h * B y h| ≤ |B x h * B y h| := by
@@ -190,6 +190,34 @@ theorem abs_apply_mul_apply_sub_le (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
   nlinarith [mul_nonneg (mul_nonneg hh.le hx) (mul_nonneg hh.le hy),
     mul_nonneg (neg_nonneg.mpr ha) (mul_nonneg hh.le hy),
     mul_nonneg (neg_nonneg.mpr hb) (mul_nonneg hh.le hx)]
+
+/-- **The size of a pairing in terms of a vector of positive square.** Let `B` be symmetric and
+negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
+square, then `B h h * |B x y| ≤ 2 * |B x h * B y h|`. -/
+theorem apply_mul_abs_apply_le (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y) :
+    B h h * |B x y| ≤ 2 * |B x h * B y h| := by
+  have h₁ := abs_apply_mul_apply_sub_le hB hh hneg hx hy
+  have h₂ := abs_sub_abs_le_abs_sub (B h h * B x y) (B x h * B y h)
+  rw [abs_mul (B h h), abs_of_pos hh] at h₂
+  linarith
+
+/-- **The sign of a pairing in terms of a vector of positive square.** Let `B` be symmetric and
+negative semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` have nonnegative
+square and `B x y ≠ 0`, then `B x y` has the sign of `B x h * B y h`. -/
+theorem sign_apply_eq_sign_apply_mul_apply (hB : B.IsSymm) {h : M} (hh : 0 < B h h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 ≤ B y y)
+    (hxy : B x y ≠ 0) : SignType.sign (B x y) = SignType.sign (B x h * B y h) := by
+  have hle := abs_apply_mul_apply_sub_le hB hh hneg hx hy
+  rcases lt_trichotomy (B x h * B y h) 0 with h0 | h0 | h0
+  · rw [abs_of_neg h0] at hle
+    rw [sign_neg h0, sign_neg (hxy.lt_of_le
+      (nonpos_of_mul_nonpos_right (by linarith [abs_le.1 hle]) hh))]
+  · rw [h0, sub_zero, abs_zero, abs_nonpos_iff] at hle
+    exact absurd ((mul_eq_zero.1 hle).resolve_left hh.ne') hxy
+  · rw [abs_of_pos h0] at hle
+    rw [sign_pos h0, sign_pos (hxy.lt_of_le'
+      (nonneg_of_mul_nonneg_right (by linarith [abs_le.1 hle]) hh))]
 
 /-- **The closed positive cone pairs nonnegatively.** Let `B` be symmetric and negative
 semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` both have nonnegative

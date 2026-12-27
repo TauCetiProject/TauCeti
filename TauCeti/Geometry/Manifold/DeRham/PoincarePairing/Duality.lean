@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.MayerVietoris
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import Mathlib.LinearAlgebra.Dimension.ErdosKaplansky
 import TauCeti.Geometry.Manifold.Metrizable
 
 /-!
@@ -40,6 +41,10 @@ pairing is bijective on it in all complementary degrees:
 ## Main results
 
 * `TauCeti.bijective_poincarePairing`: **Poincaré duality**, `H^k_dR(M) ≃ (H^l_c(M))^*`.
+* `TauCeti.Manifold.Orientation.finiteDimensional_deRhamCohomology`: the de Rham cohomology of a
+  compact oriented manifold of dimension `k + l` is finite-dimensional in degree `k`.
+* `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology`: on such a
+  manifold `dim H^k_dR(M) = dim H^l_dR(M)`.
 * `TauCeti.deRhamCohomology.map_subtypeVal_eq_zero_of_forall_poincarePairing_mk_eq_zero`: a class
   whose pairings with the forms supported in `U` vanish restricts to zero on `U`.
 
@@ -131,6 +136,46 @@ theorem bijective_poincarePairing (o : Manifold.Orientation I M (Fin (k + l))) :
     fun x ↦ by
       rw [Diffeomorph.coe_ofTop]
       exact o.isOrientationPreservingAt_restrict ⊤ x).mp h
+
+section CompactSpace
+
+variable [CompactSpace M]
+
+/-- On a compact manifold Poincaré duality identifies `H^k_dR(M)` with the dual of `H^l_dR(M)`. -/
+private theorem nonempty_deRhamCohomology_equiv_dual
+    (o : Manifold.Orientation I M (Fin (k + l))) :
+    Nonempty (deRhamCohomology I M k ≃ₗ[ℝ] Dual ℝ (deRhamCohomology I M l)) :=
+  ⟨(LinearEquiv.ofBijective _ (bijective_poincarePairing o)).trans
+    (LinearEquiv.ofBijective _ (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective I
+      (M := M) l)).symm.dualMap⟩
+
+/-- **The de Rham cohomology of a compact oriented manifold is finite-dimensional**, for a
+boundaryless manifold of dimension `k + l` in degree `k`. By Poincaré duality in the degrees `k` and
+`l`, the space `H^k_dR(M)` is isomorphic to its double dual, and the dimension of an
+infinite-dimensional space is strictly less than that of its dual. No metric is needed, unlike in
+`TauCeti.finiteDimensional_deRhamCohomology`, which is proved with harmonic forms. -/
+theorem Manifold.Orientation.finiteDimensional_deRhamCohomology
+    (o : Manifold.Orientation I M (Fin (k + l))) :
+    FiniteDimensional ℝ (deRhamCohomology I M k) := by
+  obtain ⟨e⟩ := nonempty_deRhamCohomology_equiv_dual o
+  obtain ⟨e'⟩ := nonempty_deRhamCohomology_equiv_dual (o.reindex (finCongr (add_comm k l)))
+  rw [FiniteDimensional, ← Module.rank_lt_aleph0_iff]
+  by_contra! hk
+  have h₁ := lift_rank_lt_rank_dual hk
+  rw [Cardinal.lift_uzero, ← e'.rank_eq] at h₁
+  have h₂ := lift_rank_lt_rank_dual (hk.trans h₁.le)
+  rw [Cardinal.lift_uzero, ← e.rank_eq] at h₂
+  exact h₁.not_gt h₂
+
+/-- **Poincaré duality for de Rham Betti numbers.** On a compact oriented manifold of dimension
+`k + l` without boundary, `dim H^k_dR(M) = dim H^l_dR(M)`. -/
+theorem Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology
+    (o : Manifold.Orientation I M (Fin (k + l))) :
+    finrank ℝ (deRhamCohomology I M k) = finrank ℝ (deRhamCohomology I M l) := by
+  obtain ⟨e⟩ := nonempty_deRhamCohomology_equiv_dual o
+  rw [e.finrank_eq, Subspace.dual_finrank_eq]
+
+end CompactSpace
 
 /-- **Classes orthogonal to an open subset restrict to zero.** On an oriented boundaryless
 manifold, a de Rham class whose Poincaré pairing with every compactly supported closed form

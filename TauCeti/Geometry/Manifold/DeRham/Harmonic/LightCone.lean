@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
@@ -35,7 +36,7 @@ distinguishes the two chambers.
 **The proof.** By Cauchy–Schwarz `η` does not change the sign as long as
 `∫ |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`. For the first case, `Q` is negative semidefinite on the
 orthogonal complement of `[γ]`, which gives `Q(γ, γ) |Q(φ, θ)| ≤ 2 |Q(φ, γ)| Q(γ, θ)`
-(`LinearMap.BilinForm.abs_apply_mul_apply_sub_le`), while
+(`LinearMap.BilinForm.apply_mul_abs_apply_le`), while
 `Q(γ, θ)² ≤ ∫ |θ⁺|² vol * Q(γ, γ)`. The second case is the Hodge index inequality
 `Q(φ, φ) Q(γ, γ) ≤ Q(φ, γ)²`.
 
@@ -81,12 +82,14 @@ theorem integralTopForm_inner_sub_eq_intersectionForm_sub
       intersectionForm o (mk I k φ) (mk I k γ) -
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x)
           (γ.val.val x) • riemannianVolumeForm o x) := by
-  have h := SmoothForm.integralTopForm_inner_add_left o rfl (φ.val - η) η γ.val
-    (.inr (by simp [compactlySupportedForms_eq_top]))
-  rw [sub_add_cancel] at h
-  rw [intersectionForm_mk, ← RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
-    o _ (SmoothForm.coe_mem_selfDualForms_iff.2 hγ)]
-  linarith
+  have hγc : γ.val ∈ compactlySupportedClosedForms I M k :=
+    (mem_compactlySupportedClosedForms _).2
+      ⟨by simp [compactlySupportedForms_eq_top], γ.property⟩
+  rw [← neg_sub η, ← neg_one_smul ℝ (η - φ.val), SmoothForm.integralTopForm_inner_smul_left,
+    SmoothForm.integralTopForm_inner_sub_eq_sub_poincarePairing o φ.property hγc hγ,
+    ← intersectionForm_toDeRhamCohomology,
+    compactlySupportedDeRhamCohomology.toDeRhamCohomology_mk]
+  ring
 
 /-- **Small perturbations preserve the sign of the pairing with a self-dual form.** Let `φ` be a
 closed form and `γ` a closed self-dual form. If `∫_M |η|² vol * Q([γ], [γ]) < Q([φ], [γ])²`, then
@@ -140,11 +143,20 @@ private theorem intersectionForm_self_pos (hγ : γ.val ∈ SmoothForm.selfDualF
   rw [intersectionForm_swap, pow_eq_zero_iff two_ne_zero |>.1 (hle.antisymm (sq_nonneg _)),
     mul_zero]
 
-variable [FiniteDimensional ℝ (deRhamCohomology I M k)]
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- When `b⁺ ≤ 1`, the intersection form is negative semidefinite on the orthogonal complement of
+every class of positive square. -/
+private theorem intersectionForm_self_nonpos (hk : Even k)
+    (hsig : sigPos (LinearMap.BilinMap.toQuadraticMap (intersectionForm o)) ≤ 1)
+    {h : deRhamCohomology I M k} (hh : 0 < intersectionForm o h h) (d : deRhamCohomology I M k)
+    (hd : intersectionForm o d h = 0) : intersectionForm o d d ≤ 0 :=
+  have := o.finiteDimensional_deRhamCohomology
+  LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one (isSymm_intersectionForm o hk) hsig hh hd
 
-/-- The sign and the size of `Q([φ], [γ])` for two classes of nonnegative square and a closed
-self-dual form, when `b⁺ ≤ 1`. -/
-private theorem sign_eq_and_le (hk : Even k)
+/-- For classes of nonnegative square with `Q([φ], [θ]) ≠ 0` and a closed self-dual form `γ` with
+`Q([γ], [θ]) > 0`, the numbers `Q([φ], [γ])` and `Q([φ], [θ])` have the same sign when `b⁺ ≤ 1`. -/
+private theorem sign_intersectionForm_eq (hk : Even k)
     (hsig : sigPos (LinearMap.BilinMap.toQuadraticMap (intersectionForm o)) ≤ 1)
     (hφ : 0 ≤ intersectionForm o (mk I k φ) (mk I k φ))
     (hθ : 0 ≤ intersectionForm o (mk I k θ) (mk I k θ))
@@ -152,30 +164,12 @@ private theorem sign_eq_and_le (hk : Even k)
     (hγ : γ.val ∈ SmoothForm.selfDualForms o)
     (hγθ : 0 < intersectionForm o (mk I k γ) (mk I k θ)) :
     SignType.sign (intersectionForm o (mk I k φ) (mk I k γ)) =
-        SignType.sign (intersectionForm o (mk I k φ) (mk I k θ)) ∧
-      intersectionForm o (mk I k γ) (mk I k γ) * |intersectionForm o (mk I k φ) (mk I k θ)| ≤
-        2 * (|intersectionForm o (mk I k φ) (mk I k γ)| *
-          intersectionForm o (mk I k γ) (mk I k θ)) := by
+      SignType.sign (intersectionForm o (mk I k φ) (mk I k θ)) := by
   have hsymm := isSymm_intersectionForm o hk
   have hpos := intersectionForm_self_pos hγ hγθ.ne'
-  have h := LinearMap.BilinForm.abs_apply_mul_apply_sub_le hsymm hpos
-    (fun d hd ↦ LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one hsymm hsig hpos hd) hφ hθ
-  rw [hsymm.eq (mk I k θ)] at h
-  set a := intersectionForm o (mk I k φ) (mk I k γ)
-  set b := intersectionForm o (mk I k γ) (mk I k θ)
-  set c := intersectionForm o (mk I k φ) (mk I k θ)
-  rcases lt_trichotomy a 0 with ha | ha | ha
-  · rw [abs_of_neg (mul_neg_of_neg_of_pos ha hγθ)] at h
-    have hc : c < 0 := hφθ.lt_of_le (nonpos_of_mul_nonpos_right (by linarith [abs_le.1 h]) hpos)
-    rw [sign_neg ha, sign_neg hc, abs_of_neg ha, abs_of_neg hc]
-    exact ⟨rfl, by linarith [abs_le.1 h]⟩
-  · rw [ha, zero_mul, sub_zero, abs_zero, abs_nonpos_iff, mul_eq_zero] at h
-    exact absurd (h.resolve_left hpos.ne') hφθ
-  · rw [abs_of_pos (mul_pos ha hγθ)] at h
-    have hc : 0 < c :=
-      hφθ.lt_of_le' (nonneg_of_mul_nonneg_right (by linarith [abs_le.1 h]) hpos)
-    rw [sign_pos ha, sign_pos hc, abs_of_pos ha, abs_of_pos hc]
-    exact ⟨rfl, by linarith [abs_le.1 h]⟩
+  rw [LinearMap.BilinForm.sign_apply_eq_sign_apply_mul_apply hsymm hpos
+    (intersectionForm_self_nonpos hk hsig hpos) hφ hθ hφθ, hsymm.eq (mk I k θ), sign_mul,
+    sign_pos hγθ, mul_one]
 
 /-- **The sign of the pairing with a self-dual form when `b⁺ ≤ 1`.** Let the intersection form `Q`
 in even degree `k` have positive index at most one. Let `φ` and `θ` be closed forms of nonnegative
@@ -205,12 +199,14 @@ theorem sign_integralTopForm_inner_sub_eq_of_four_mul_lt (hk : Even k)
   have hφθ : intersectionForm o (mk I k φ) (mk I k θ) ≠ 0 := fun h ↦ by
     rw [h] at hη
     nlinarith [mul_nonneg hN hT]
-  obtain ⟨hsign, hle⟩ := sign_eq_and_le hk hsig hφ hθ hφθ hγ hγθ
-  rw [← hsign]
+  rw [← sign_intersectionForm_eq hk hsig hφ hθ hφθ hγ hγθ]
   refine sign_integralTopForm_inner_sub_eq_sign_intersectionForm hγ ?_
+  have hsymm := isSymm_intersectionForm o hk
   have hpos := intersectionForm_self_pos hγ hγθ.ne'
   have hCS := sq_intersectionForm_mk_le_of_mem_selfDualForms (θ := θ) hγ
-  rw [(isSymm_intersectionForm o hk).eq (mk I k θ)] at hCS
+  have hle := LinearMap.BilinForm.apply_mul_abs_apply_le hsymm hpos
+    (intersectionForm_self_nonpos hk hsig hpos) hφ hθ
+  rw [hsymm.eq (mk I k θ)] at hCS hle
   -- With `N = ∫ |η|²`, `T = ∫ |θ⁺|²`, `G = Q(γ, γ)`, `a = Q(φ, γ)`, `b = Q(γ, θ)`, `c = Q(φ, θ)`:
   -- `4 N T G² < c² G² ≤ 4 a² b² ≤ 4 a² T G`, and `T G` is positive because `b` is.
   have hsq := pow_le_pow_left₀ (mul_nonneg hpos.le (abs_nonneg _)) hle 2
@@ -238,19 +234,17 @@ theorem sign_integralTopForm_inner_sub_eq_of_lt (hk : Even k)
   have hφ : 0 < intersectionForm o (mk I k φ) (mk I k φ) :=
     (SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o
       (by simp [compactlySupportedForms_eq_top])).trans_lt hη
-  have hneg {h d : deRhamCohomology I M k} (hh : 0 < intersectionForm o h h)
-      (hd : intersectionForm o d h = 0) : intersectionForm o d d ≤ 0 :=
-    LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one hsymm hsig hh hd
+  have hneg := intersectionForm_self_nonpos hk hsig hφ
   -- A class orthogonal to `[φ]` with nonnegative square is in the radical, and `[θ]` is not.
   have hφθ : intersectionForm o (mk I k φ) (mk I k θ) ≠ 0 := fun h ↦ by
     rw [← hsymm.eq] at h
     refine hγθ.ne' ((hsymm.eq _ _).symm.trans ?_)
     exact LinearMap.BilinForm.apply_eq_zero_of_apply_self_eq_zero hsymm hφ.ne'
-      (fun _ ↦ hneg hφ) h ((hneg hφ h).antisymm hθ) _
-  rw [← (sign_eq_and_le hk hsig hφ.le hθ hφθ hγ hγθ).1]
+      hneg h ((hneg _ h).antisymm hθ) _
+  rw [← sign_intersectionForm_eq hk hsig hφ.le hθ hφθ hγ hγθ]
   refine sign_integralTopForm_inner_sub_eq_sign_intersectionForm hγ ?_
   have hpos := intersectionForm_self_pos hγ hγθ.ne'
   exact (mul_lt_mul_of_pos_right hη hpos).trans_le
-    (LinearMap.BilinForm.apply_mul_apply_le_sq hsymm hφ.le (fun _ ↦ hneg hφ) _)
+    (LinearMap.BilinForm.apply_mul_apply_le_sq hsymm hφ.le hneg _)
 
 end TauCeti.deRhamCohomology
