@@ -23,7 +23,9 @@ generic point `H →ₐ[R] H`.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism.
+* `TauCeti.CommHopfAlgCat.isoOfPointsFunctorIso`: the isomorphism given by an isomorphism of
+  functors of points.
+* `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism given by identifications with `P A`.
 * `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
   points that have the same image in `P A`; `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_inv` and
@@ -54,6 +56,33 @@ theorem toConv_comp_inv_comp_hom (i : K ≅ H) {A : CommAlgCat.{w} R}
   WithConv.ofConv_injective <| AlgHom.ext fun x ↦
     congrArg y.ofConv (ConcreteCategory.congr_hom i.hom_inv_id x)
 
+/-! ### Isomorphic functors of points -/
+
+/-- **Commutative Hopf algebras with isomorphic functors of points are isomorphic**, by the Yoneda
+lemma. On points the isomorphism is `e` (`TauCeti.CommHopfAlgCat.mapPointsFunctor_homOfPointsMap`).
+Like `TauCeti.CommHopfAlgCat.homOfPointsMap` it is contravariant. -/
+noncomputable def isoOfPointsFunctorIso
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) : K ≅ H where
+  hom := homOfPointsMap e.hom
+  inv := homOfPointsMap e.inv
+  hom_inv_id := by rw [← homOfPointsMap_comp, Iso.inv_hom_id, homOfPointsMap_id]
+  inv_hom_id := by rw [← homOfPointsMap_comp, Iso.hom_inv_id, homOfPointsMap_id]
+
+/-- The morphism of `isoOfPointsFunctorIso e` is the one that induces `e.hom` on points. -/
+@[simp]
+theorem isoOfPointsFunctorIso_hom
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsFunctorIso e).hom = homOfPointsMap e.hom := (rfl)
+
+/-- The inverse of `isoOfPointsFunctorIso e` is the morphism that induces `e.inv` on points. -/
+@[simp]
+theorem isoOfPointsFunctorIso_inv
+    (e : HopfAlgebra.pointsFunctor (R := R) (H := H) ≅
+      HopfAlgebra.pointsFunctor (R := R) (H := K)) :
+    (isoOfPointsFunctorIso e).inv = homOfPointsMap e.inv := (rfl)
+
 section Points
 
 variable (P : CommAlgCat.{u} R → Type*) [∀ A, Mul (P A)]
@@ -67,11 +96,8 @@ variable (P : CommAlgCat.{u} R → Type*) [∀ A, Mul (P A)]
 `H` and of `K` are identified with the same groups `P A`, naturally in `A`, then `K ≅ H`, and
 precomposition with this isomorphism matches the points with the same image in `P A`
 (`TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`). -/
-noncomputable def isoOfPoints : K ≅ H where
-  hom := homOfPointsMap (GrpCat.isoOfPoints P e d h).hom
-  inv := homOfPointsMap (GrpCat.isoOfPoints P e d h).inv
-  hom_inv_id := by rw [← homOfPointsMap_comp, Iso.inv_hom_id, homOfPointsMap_id]
-  inv_hom_id := by rw [← homOfPointsMap_comp, Iso.hom_inv_id, homOfPointsMap_id]
+noncomputable def isoOfPoints : K ≅ H :=
+  isoOfPointsFunctorIso (GrpCat.isoOfPoints P e d h)
 
 /-- **Precomposition with `isoOfPoints`, for value algebras in any universe.** Let `E` and `D` be
 functions on the points of `H` and of `K` over `A`, and suppose that points of `H` and `K` over an
@@ -92,7 +118,7 @@ theorem apply_comp_isoOfPoints_hom {A : CommAlgCat.{w} R} {G : Type*}
     (toConv (AlgHom.id R H))).symm
   have hx : AlgHom.mapValue (H := H) x.ofConv (toConv (AlgHom.id R H)) = x := by
     rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, isoOfPoints,
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, isoOfPoints, isoOfPointsFunctorIso_hom,
     mapPointsFunctor_homOfPointsMap_app]
   exact (hED (CommAlgCat.of R H) x.ofConv _ _ hy).symm.trans (congrArg E hx)
 

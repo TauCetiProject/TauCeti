@@ -44,6 +44,8 @@ commutative group functor exactly when `H` is cocommutative
 * `TauCeti.HopfAlgebra.isCentralPoint_iff_commute_includeRight`: **one test algebra suffices**.
 * `TauCeti.HopfAlgebra.isCentralPoint_mapValue_iff`: for a flat bialgebra, centrality of a point can
   be tested after an injective map of value algebras.
+  `TauCeti.HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective` is the version for
+  a map which stays injective after tensoring with the bialgebra.
 * `TauCeti.HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm`: the two tensor-factor
   points of `H` commute exactly when `H` is cocommutative.
 * `TauCeti.HopfAlgebra.convMul_includeRight_includeLeft`: the convolution product of the two
@@ -277,10 +279,12 @@ theorem isCentralPoint_iff_commute_includeRight (g : WithConv (H →ₐ[R] A)) :
   simpa [AlgHom.mapValue_apply, ← AlgHom.comp_assoc] using
     hg.map (AlgHom.mapValue (H := H) (Algebra.TensorProduct.productMap φ h.ofConv))
 
-/-- **Centrality can be tested after an injective map of value algebras**, for a flat affine group:
-if `φ : A → B` is injective, then a point over `A` is central exactly when its image over `B` is. -/
-theorem isCentralPoint_mapValue_iff [Module.Flat R H] {B : Type x} [CommRing B] [Algebra R B]
-    {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {g : WithConv (H →ₐ[R] A)} :
+/-- **Centrality can be tested after a map of value algebras** `φ : A → B` for which
+`A ⊗[R] H → B ⊗[R] H` is injective, for instance if `φ` has an `R`-linear left inverse: a point of
+`Spec H` over `A` is central exactly when its image over `B` is. -/
+theorem isCentralPoint_mapValue_iff_of_rTensor_injective {B : Type x} [CommRing B] [Algebra R B]
+    {φ : A →ₐ[R] B} (hφ : Function.Injective (φ.toLinearMap.rTensor H))
+    {g : WithConv (H →ₐ[R] A)} :
     IsCentralPoint (AlgHom.mapValue φ g) ↔ IsCentralPoint g := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.mapValue φ⟩
   rw [isCentralPoint_iff_commute_includeRight] at h ⊢
@@ -288,11 +292,18 @@ theorem isCentralPoint_mapValue_iff [Module.Flat R H] {B : Type x} [CommRing B] 
   have hψ : Function.Injective ψ := by
     have hmap : ψ.toLinearMap = φ.toLinearMap.rTensor H :=
       TensorProduct.ext' fun a x ↦ by simp [ψ]
-    rw [← AlgHom.coe_toLinearMap, hmap]
-    exact Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ
+    rwa [← AlgHom.coe_toLinearMap, hmap]
   refine (commute_map_iff (AlgHom.mapValue_injective (H := H) hψ)).1 ?_
   convert h using 1 <;>
     exact ofConv_injective (AlgHom.ext fun x ↦ by simp [ψ, AlgHom.mapValue_apply])
+
+/-- **Centrality can be tested after an injective map of value algebras**, for a flat affine group:
+if `φ : A → B` is injective, then a point over `A` is central exactly when its image over `B` is. -/
+theorem isCentralPoint_mapValue_iff [Module.Flat R H] {B : Type x} [CommRing B] [Algebra R B]
+    {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {g : WithConv (H →ₐ[R] A)} :
+    IsCentralPoint (AlgHom.mapValue φ g) ↔ IsCentralPoint g :=
+  isCentralPoint_mapValue_iff_of_rTensor_injective
+    (Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ)
 
 end Universal
 

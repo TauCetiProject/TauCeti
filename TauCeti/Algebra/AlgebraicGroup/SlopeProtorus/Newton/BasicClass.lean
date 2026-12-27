@@ -54,7 +54,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
 * `isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is
-  basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal.
+  basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal. For a diagonal matrix with
+  entries `π ^ μ i` this is `isBasic_mk_diagonal_zpow_iff`.
 
 ## References
 
@@ -234,6 +235,19 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
+
+/-- The class of a diagonal matrix with entries `π ^ μ i` in `B(GL_n)` is basic if and only if all
+the exponents `μ i` are equal. For instance, the class of `diag(π, 1)` is not basic. -/
+theorem isBasic_mk_diagonal_zpow_iff (hπ : Irreducible π) (μ : Fin n → ℤ)
+    (hb : (GeneralLinear.pointToGeneralLinear n b : Matrix (Fin n) (Fin n) (Breve E)) =
+      Matrix.diagonal fun i ↦ algebraMap E (Breve E) π ^ μ i) :
+    IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
+      ∀ i j, μ i = μ j := by
+  rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ (s := fun i ↦ (μ i : ℚ))
+    (by rw [hb]; exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow _ _ μ)]
+  refine ⟨fun ⟨q, hq⟩ i j ↦ Int.cast_injective ((hq i).trans (hq j).symm), fun h ↦ ?_⟩
+  rcases isEmpty_or_nonempty (Fin n) with _ | ⟨⟨i⟩⟩
+  exacts [⟨0, isEmptyElim⟩, ⟨μ i, fun j ↦ congrArg _ (h j i)⟩]
 
 end GeneralLinear
 

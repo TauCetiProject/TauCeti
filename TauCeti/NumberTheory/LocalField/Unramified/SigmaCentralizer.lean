@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
@@ -30,6 +31,7 @@ of finite type if `G` is.
   `G(E_r)`, as an affine group over `E`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: if the image `b` of `b₀` is
   decent of period `r` for `ϖ`, then this affine group represents the functor `J_b` above.
+  `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsIso` is the isomorphism of functors.
 
 ## References
 
@@ -161,6 +163,32 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
       frobeniusCentralizerPointsMulEquiv h hϖ B (AlgHom.mapValue φ x) := by
   rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
   exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
+
+/-- **The affine group `frobeniusCentralizer b₀` represents the functor `J_b`**, for the image `b`
+of `b₀` in `G(Breve E)`: the identifications `frobeniusCentralizerPointsMulEquiv`, as an isomorphism
+of group-valued functors on commutative `E`-algebras. -/
+noncomputable def frobeniusCentralizerPointsIso :
+    HopfAlgebra.pointsFunctor (R := E) (H := frobeniusCentralizer b₀) ≅
+      AlgHom.twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E)
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) :=
+  NatIso.ofComponents
+    (fun A ↦ ((frobeniusCentralizerPointsMulEquiv h hϖ A).trans <| MulEquiv.subgroupCongr
+      (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toGrpIso) <| by
+    intro A B φ
+    refine GrpCat.ext fun x ↦ Subtype.ext ?_
+    refine (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm.trans ?_
+    exact (AlgHom.coe_twistedCentralizerFunctor_map_apply _ _ φ
+      (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm
+        (frobeniusCentralizerPointsMulEquiv h hϖ A x))).symm
+
+/-- On points, `frobeniusCentralizerPointsIso` is `frobeniusCentralizerPointsMulEquiv`. -/
+theorem coe_frobeniusCentralizerPointsIso_hom_app_apply (A : CommAlgCat.{w} E)
+    (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
+    Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange (frobenius E) A
+        (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))
+      ((frobeniusCentralizerPointsIso h hϖ).hom.app A x) =
+        frobeniusCentralizerPointsMulEquiv h hϖ A x :=
+  (rfl)
 
 end Points
 

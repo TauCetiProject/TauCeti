@@ -241,6 +241,15 @@ theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra
         (Units.map (ψ.comp (includeLeft : A →ₐ[E] A ⊗[E] Breve E)).toMonoidHom u)) :=
   SlopeProtorus.mapValue_cocharacterCentralizerHom (L := Breve E) _ _ _ _ ψ hψ u
 
+/-- If `r ν_b` is the base change of a cocharacter `l₀` of `G` over `E`, then the homomorphism
+`Aˣ → J_b(A) ⊆ G(A ⊗[E] Breve E)` sends `u` to the image of `l₀(u) ∈ G(A)`. -/
+theorem coe_cocharacterCentralizerHom_baseChangeCocharacter {l₀ : H →ₐc[E] LaurentPolynomial E}
+    (hl₀ : (character (Breve E) 1).comp (l₀.baseChangeCocharacter (Breve E)) =
+      (scale (Breve E) r).comp (newtonHom b)) (u : Aˣ) :
+    (cocharacterCentralizerHom A hl₀ u : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      mapValue (includeLeft : A →ₐ[E] A ⊗[E] Breve E) (Cocharacter.pointsHom A l₀ u) :=
+  SlopeProtorus.coe_cocharacterCentralizerHom_baseChangeCocharacter (L := Breve E) _ _ _ _ u
+
 /-- For `b = 1` the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` is trivial. -/
 @[simp]
 theorem cocharacterCentralizerHom_one
@@ -273,6 +282,15 @@ theorem twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom (g : WithCon
       cocharacterCentralizerHom A hl' u :=
   SlopeProtorus.twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom
     (L := Breve E) _ _ _ _ g _ _ u
+
+/-- **Comparison of `ν_b` and `r ν_b` in `J_b`.** Let `l = r ν_b` for a rational number `r`. The
+value of `D(A) → J_b(A)` at the multiple `r z` of `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
+image of `z` under the character of `D` of slope `1`. -/
+theorem newtonCentralizerHom_mapDomain_scale
+    (z : WithConv (SlopeProtorus.CoordinateRing E →ₐ[E] A)) :
+    newtonCentralizerHom A b (BialgHom.mapDomain (scale E r) z) = cocharacterCentralizerHom A hl
+      (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) :=
+  SlopeProtorus.newtonCentralizerHom_mapDomain_scale (L := Breve E) _ _ _ _ z
 
 /-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
 `n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
