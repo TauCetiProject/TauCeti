@@ -127,31 +127,6 @@ private theorem entropy_exp_le_sum_lintegral_update_of_integrable {f : (∀ i, �
   exact Measure.ofReal_entropy_exp_le_lintegral_lintegral
     (hf.comp (measurable_update x)).aemeasurable
 
-/-- Truncating `a` and `b` from above decreases `exp a φ(-(a - b)₊)`, with
-`φ(u) = exp u - u - 1`. -/
-private theorem exp_min_mul_le (a b c : ℝ) :
-    dropLoss (min a c) (min b c) ≤ dropLoss a b := by
-  have hr := dropLoss_nonneg a b
-  simp only [dropLoss_def] at hr ⊢
-  rcases le_total a c with hac | hca
-  · rcases le_total b c with hbc | hcb
-    · rw [min_eq_left hac, min_eq_left hbc]
-    · rw [min_eq_left hac, min_eq_right hcb, max_eq_right (sub_nonpos.2 hac)]
-      simpa using hr
-  rcases le_total b c with hbc | hcb
-  · rw [min_eq_right hca, min_eq_left hbc, max_eq_left (sub_nonneg.2 hbc),
-      max_eq_left (sub_nonneg.2 (hbc.trans hca))]
-    have h₁ : exp c * exp (-(c - b)) = exp b := by
-      simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 c b
-    have h₂ : exp a * exp (-(a - b)) = exp b := by
-      simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 a b
-    have h₃ : exp a * exp (c - a) = exp c := by
-      simpa only [one_mul, neg_sub] using exp_mul_exp_neg_mul_sub 1 a c
-    nlinarith [mul_le_mul_of_nonneg_left (add_one_le_exp (c - a)) (exp_pos a).le,
-      mul_nonneg (sub_nonneg.2 (exp_le_exp.2 hca)) (sub_nonneg.2 hbc)]
-  · rw [min_eq_right hca, min_eq_right hcb]
-    simpa using hr
-
 -- The truncations of `f` have entropies at most the right side, so `f exp f` is integrable
 -- unless the right side is infinite.
 private theorem entropy_exp_le_sum_lintegral_update_of_measurable {f : (∀ i, α i) → ℝ}
@@ -165,7 +140,7 @@ private theorem entropy_exp_le_sum_lintegral_update_of_measurable {f : (∀ i, �
   have hmin : Measurable fun x ↦ min (f x) (n : ℝ) := hf.min measurable_const
   refine (entropy_exp_le_sum_lintegral_update_of_integrable hmin ?_).trans
     (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun x ↦ lintegral_mono fun y ↦
-      ENNReal.ofReal_le_ofReal (exp_min_mul_le _ _ _))
+      ENNReal.ofReal_le_ofReal (dropLoss_min_le _ _ _))
   exact integrable_mul_exp_self_of_ae_le hmin.aemeasurable (.of_forall fun x ↦ min_le_right _ _)
 
 /-- **The modified logarithmic Sobolev inequality with an independent copy.** Let `f` be

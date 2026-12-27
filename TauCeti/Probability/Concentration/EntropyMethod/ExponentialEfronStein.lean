@@ -26,6 +26,7 @@ moment bound implies integrability of each positive drop and hence of `f` itself
 
 * `TauCeti.entropy_exp_le_of_resampling` bounds entropy by a weighted mean of any
   upper bound on the proxy.
+* `TauCeti.integrable_of_resampling` gives integrability of the upper bound and of `f`.
 * `TauCeti.log_mgf_le_of_efronStein_of_le` allows such an upper bound in the exponential moment.
 * `TauCeti.log_mgf_le_of_efronStein` uses the resampling proxy itself.
 
@@ -94,8 +95,9 @@ theorem entropy_exp_le_of_resampling (hf : AEMeasurable f (Measure.pi P)) {s : �
     (neg_nonpos.2 (mul_nonneg hs (le_max_right (f x - f (Function.update x i y)) 0)))
   linarith
 
--- The majorant controls each squared drop separately.
-private theorem integrable_of_resampling (hf : AEMeasurable f (Measure.pi P))
+/-- If a nonnegative upper bound `V` on the sum of mean squared positive drops has a finite
+exponential moment at a positive rate, then both `V` and `f` are integrable. -/
+theorem integrable_of_resampling (hf : AEMeasurable f (Measure.pi P))
     (hV : 0 ≤ᵐ[Measure.pi P] V)
     (hle : ∀ᵐ x ∂(Measure.pi P), ∑ i, ∫⁻ y,
       ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))

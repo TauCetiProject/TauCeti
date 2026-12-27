@@ -253,12 +253,8 @@ theorem integrable_of_integrable_update_drop {P : ∀ i, Measure (α i)}
       · exact ha.comp_quasiMeasurePreserving hp.quasiMeasurePreserving
       filter_upwards [] with q
       rcases q with ⟨⟨x, y⟩, z⟩
-      have he : s.piecewise (update y i z) x = s.piecewise y x := by
-        ext j
-        by_cases hj : j = i
-        · subst j
-          simp [hi]
-        · simp [Finset.piecewise, hj]
+      have he : s.piecewise (update y i z) x = s.piecewise y x :=
+        s.piecewise_congr (fun j hj ↦ update_of_ne (ne_of_mem_of_not_mem hj hi) _ _) fun _ _ ↦ rfl
       change ‖D (insert i s) (x, update y i z)‖ ≤
         D s (x, y) + max (f (s.piecewise y x) - f (update (s.piecewise y x) i z)) 0
       simp only [D, Finset.piecewise_insert, he, update_self,

@@ -62,6 +62,37 @@ theorem dropLoss_def (u v : ℝ) :
 theorem dropLoss_nonneg (u v : ℝ) : 0 ≤ dropLoss u v :=
   mul_nonneg (exp_pos _).le (exp_neg_add_sub_one_nonneg _)
 
+/-- For a downward change, the loss is the gap above the tangent to the exponential at `u`. -/
+theorem dropLoss_of_le {u v : ℝ} (h : v ≤ u) :
+    dropLoss u v = exp v + exp u * (u - v) - exp u := by
+  have he : exp u * exp (-(u - v)) = exp v := by
+    simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 u v
+  rw [dropLoss, max_eq_left (sub_nonneg.2 h)]
+  linear_combination he
+
+/-- An upward change incurs no loss. -/
+theorem dropLoss_of_ge {u v : ℝ} (h : u ≤ v) : dropLoss u v = 0 := by
+  simp [dropLoss, max_eq_right (sub_nonpos.2 h)]
+
+/-- Subtracting a common offset scales the loss by the exponential of its negation. -/
+theorem dropLoss_sub (u v c : ℝ) :
+    dropLoss (u - c) (v - c) = exp (-c) * dropLoss u v := by
+  rw [dropLoss, dropLoss, sub_sub_sub_cancel_right, sub_eq_neg_add, exp_add, mul_assoc]
+
+/-- Truncating both exponents from above cannot increase the loss. -/
+theorem dropLoss_min_le (a b c : ℝ) :
+    dropLoss (min a c) (min b c) ≤ dropLoss a b := by
+  rcases le_total c b with hcb | hbc
+  · rw [min_eq_right hcb, dropLoss_of_ge (min_le_right _ _)]
+    exact dropLoss_nonneg _ _
+  rw [min_eq_left hbc]
+  rcases le_total a c with hac | hca
+  · rw [min_eq_left hac]
+  rw [min_eq_right hca, dropLoss_of_le hbc, dropLoss_of_le (hbc.trans hca)]
+  have h := dropLoss_nonneg a c
+  rw [dropLoss_of_le hca] at h
+  nlinarith [mul_nonneg (sub_nonneg.2 (exp_le_exp.2 hca)) (sub_nonneg.2 hbc)]
+
 end TauCeti
 
 open TauCeti
@@ -171,20 +202,6 @@ theorem integrable_mul_exp_of_entropy_exp_min_le [IsFiniteMeasure μ] (hf : AEMe
       exact add_le_add_left (integral_mul_exp_le_of_entropy_le hf (fun x ↦ min_le_left _ _) hL
         (hexp n) (hmul n) hk hn) _)
   simpa [Pi.sub_def] using hadd.sub (integrable_const (exp (-1)))
-
-private theorem dropLoss_of_le {u v : ℝ} (h : v ≤ u) :
-    dropLoss u v = exp v + exp u * (u - v) - exp u := by
-  have he : exp u * exp (-(u - v)) = exp v := by
-    simpa only [one_mul] using exp_mul_exp_neg_mul_sub 1 u v
-  rw [dropLoss, max_eq_left (sub_nonneg.2 h)]
-  linear_combination he
-
-private theorem dropLoss_of_ge {u v : ℝ} (h : u ≤ v) : dropLoss u v = 0 := by
-  simp [dropLoss, max_eq_right (sub_nonpos.2 h)]
-
-private theorem dropLoss_sub (u v c : ℝ) :
-    dropLoss (u - c) (v - c) = exp (-c) * dropLoss u v := by
-  rw [dropLoss, dropLoss, sub_sub_sub_cancel_right, sub_eq_neg_add, exp_add, mul_assoc]
 
 /-- The multiplier in the pointwise inequality `exp_tangent_add_le`. -/
 private noncomputable def multiplier (u : ℝ) : ℝ :=

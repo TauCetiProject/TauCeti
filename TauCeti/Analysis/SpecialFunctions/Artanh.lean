@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 
 /-!
 # The algebra and the calculus of the inverse hyperbolic tangent
@@ -372,12 +373,9 @@ theorem _root_.Real.le_exp_sub_one_mul_one_sub_div_two {u : ℝ} (hu : u ≤ 0) 
     u ≤ (Real.exp u - 1) * (1 - u / 2) := by
   have h := Real.one_sub_mul_exp_le_one_add_mul_exp_neg (u := -(u / 2)) (by linarith)
   rw [neg_neg] at h
-  have he : Real.exp (u / 2) * Real.exp (u / 2) = Real.exp u := by
-    rw [← Real.exp_add, add_halves]
-  have hq : Real.exp (-(u / 2)) * Real.exp (u / 2) = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
   have h' := mul_le_mul_of_nonneg_right h (Real.exp_pos (u / 2)).le
-  linear_combination h' - (1 + u / 2) * hq + (1 - u / 2) * he
+  linear_combination h' - (1 + u / 2) * Real.exp_half_mul_exp_neg_half u +
+    (1 - u / 2) * Real.exp_half_mul_exp_half u
 
 /-- For `0 ≤ u ≤ 1 / 2`, `(1 + u) e^{-u} ≤ e^{(8 / 3) u³} (1 - u) e^u`: a converse of
 `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` up to the factor `e^{(8 / 3) u³}`, from the bound
