@@ -16,9 +16,9 @@ import TauCeti.Data.ZMod.MulCastHom
 
 For a scheme `S` and `N ≥ 1`, the group scheme `μ_N = D_S(ℤ/Nℤ)` of `N`-th roots of unity is
 finite locally free of rank `N` over `S` (`TauCeti.GroupScheme.finrank_mu`), whether or not `N` is
-invertible on `S`. For `d` dividing `N`, the reduction `ℤ/Nℤ → ℤ/dℤ` induces the inclusion
-`μ_d ⟶ μ_N` (`TauCeti.GroupScheme.muInclusion`), and this inclusion is the `d`-torsion of `μ_N`:
-it is the fibre of the `d`-th power map of `μ_N` over the unit section
+invertible on `S`. For `d` dividing `N`, the inclusion `μ_d ⟶ μ_N`
+(`TauCeti.GroupScheme.muInclusion`, induced by the reduction `ℤ/Nℤ → ℤ/dℤ`) is the `d`-torsion of
+`μ_N`: it is the fibre of the `d`-th power map of `μ_N` over the unit section
 (`TauCeti.GroupScheme.isPullback_muInclusion`), because the kernel of the reduction is `d ℤ/Nℤ`.
 
 These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (μ_{p^v})_v`.
@@ -26,11 +26,7 @@ These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (�
 ## Main declarations
 
 * `TauCeti.GroupScheme.finrank_mu`: `μ_N` has rank `N` over `S`.
-* `TauCeti.GroupScheme.muInclusion`: the inclusion `μ_d ⟶ μ_N` for `d ∣ N`, with
-  `muInclusion_self` and `muInclusion_comp_muInclusion`.
 * `TauCeti.GroupScheme.isPullback_muInclusion`: `μ_d` is the `d`-torsion of `μ_N`.
-* `TauCeti.GroupScheme.mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom`: the
-  inclusions commute with base change.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.mu`: the case `μ_N = D_S(ℤ/Nℤ)`.
 
 ## References
@@ -55,51 +51,17 @@ variable (S : Scheme.{u})
 theorem finrank_mu (N : ℕ) [NeZero N] (s : S) : (mu S N).X.hom.finrank s = N := by
   rw [finrank_diagonalizable, Nat.card_ulift, Nat.card_zmod]
 
-/-- **The inclusion `μ_d ⟶ μ_N`** for `d ∣ N`: the homomorphism induced by the reduction
-`ℤ/Nℤ → ℤ/dℤ` on character groups (`muInclusion_def`). -/
-noncomputable def muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) : mu S d ⟶ mu S N :=
-  diagonalizableMap S (AddEquiv.ulift.symm.toAddMonoidHom.comp
-    ((ZMod.castHom h (ZMod d)).toAddMonoidHom.comp AddEquiv.ulift.toAddMonoidHom))
-
-/-- The inclusion `μ_d ⟶ μ_N` is `diagonalizableMap` of the reduction `ℤ/Nℤ → ℤ/dℤ`. -/
-theorem muInclusion_def {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
-    muInclusion S h = diagonalizableMap S (AddEquiv.ulift.symm.toAddMonoidHom.comp
-      ((ZMod.castHom h (ZMod d)).toAddMonoidHom.comp AddEquiv.ulift.toAddMonoidHom)) :=
-  (rfl)
-
-/-- The inclusion `μ_N ⟶ μ_N` is the identity. -/
-@[simp]
-theorem muInclusion_self (N : ℕ) [NeZero N] : muInclusion S (dvd_refl N) = 𝟙 _ := by
-  rw [muInclusion_def, ZMod.castHom_self, ← diagonalizableMap_id]
-  rfl
-
-/-- The inclusions compose: `μ_d ⟶ μ_e ⟶ μ_N` is the inclusion `μ_d ⟶ μ_N`. -/
-@[reassoc (attr := simp)]
-theorem muInclusion_comp_muInclusion {d e N : ℕ} [NeZero d] [NeZero e] [NeZero N] (h : d ∣ e)
-    (h' : e ∣ N) : muInclusion S h ≫ muInclusion S h' = muInclusion S (h.trans h') := by
-  rw [muInclusion_def, muInclusion_def, muInclusion_def, ← diagonalizableMap_comp,
-    ← ZMod.castHom_comp h h']
-  rfl
-
 /-- **`μ_d` is the `d`-torsion of `μ_N`.** For `d ∣ N`, the inclusion `μ_d ⟶ μ_N` is the fibre of
 the `d`-th power map of `μ_N` over its unit section. -/
 theorem isPullback_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
     IsPullback (muInclusion S h).hom.hom (CartesianMonoidalCategory.toUnit (mu S d).X)
-      (𝟙 (mu S N).X ^ d) η[(mu S N).X] :=
-  isPullback_diagonalizableMap_pow_of_exact S
+      (𝟙 (mu S N).X ^ d) η[(mu S N).X] := by
+  rw [muInclusion_def]
+  exact isPullback_diagonalizableMap_pow_of_exact S
     (fun y ↦ have ⟨x, hx⟩ := ZMod.castHom_surjective h y.down; ⟨ULift.up x, ULift.ext hx⟩)
     -- the kernel of the reduction is `d ℤ/Nℤ`, transported across `ULift`
     fun x ↦ ULift.ext_iff.trans ((ZMod.exact_nsmul_castHom h x.down).trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨ULift.up y, ULift.ext hy⟩, fun ⟨y, hy⟩ ↦ ⟨y.down, congrArg ULift.down hy⟩⟩)
-
-/-- The inclusions `μ_d ⟶ μ_N` commute with base change along `f : S' ⟶ S`. -/
-@[reassoc]
-theorem mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom {S' : Scheme.{u}}
-    (f : S' ⟶ S) {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
-    (Over.pullback f).mapGrp.map (muInclusion S h) ≫
-        (diagonalizableBaseChangeIso (ULift.{u} (ZMod N)) f).hom =
-      (diagonalizableBaseChangeIso (ULift.{u} (ZMod d)) f).hom ≫ muInclusion S' h :=
-  diagonalizableBaseChangeIso_hom_naturality f _
 
 end TauCeti.GroupScheme
 
