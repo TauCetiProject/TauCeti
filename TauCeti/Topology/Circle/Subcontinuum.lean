@@ -19,8 +19,11 @@ adherent to its relative complement is a subsingleton. On the circle, cutting at
 dense complement gives a chart by angles. Two distinct points of the preconnected set would
 force it to contain a nonempty open arc.
 
-This criterion applies to Jordan curves and simple arcs in the general-position argument of
-TeichmullerGeometry §0.0d.
+The compact Jordan-curve case was established by
+`TauCeti.IsJordanCurve.subsingleton_of_subset_closure_sdiff` in
+`TauCeti/Topology/JordanCurve/Subcontinuum.lean`. The injection criterion applies to arbitrary
+preconnected subsets of Jordan curves and simple arcs under the same condition on the closure
+of the relative complement.
 -/
 
 public section
@@ -30,7 +33,7 @@ namespace TauCeti
 open Function Real Set Topology
 
 /-- A preconnected subset of the unit circle with dense complement has at most one point. -/
-private theorem circle_subsingleton_of_isPreconnected_of_dense_compl {U : Set Circle}
+theorem _root_.IsPreconnected.subsingleton_of_dense_compl_circle {U : Set Circle}
     (hpre : IsPreconnected U) (hdense : Dense Uᶜ) : U.Subsingleton := by
   obtain ⟨z, hz⟩ := hdense.nonempty
   obtain ⟨t, rfl⟩ := Circle.exp_surjective z
@@ -48,10 +51,9 @@ private theorem circle_subsingleton_of_isPreconnected_of_dense_compl {U : Set Ci
   let V := chart.symm '' U
   have hImage : chart '' V = U := chart.image_symm_image_of_subset_target hUtarget
   have hVpre : IsPreconnected V := hpre.image _ (chart.continuousOn_symm.mono hUtarget)
-  have hVsource : V ⊆ chart.source := (chart.mapsTo_symm.mono_left hUtarget).image_subset
-  have hInteriorSubset : chart '' interior V ⊆ interior U :=
-    interior_maximal ((image_mono interior_subset).trans_eq hImage)
-      (chart.isOpen_image_of_subset_source isOpen_interior (interior_subset.trans hVsource))
+  have hInteriorSubset : chart '' interior V ⊆ interior U := by
+    rw [← hImage]
+    exact isLocalHomeomorph_circleExp.isOpenMap.image_interior_subset V
   have hVinterior : interior V = ∅ := by
     rw [interior_eq_empty_iff_dense_compl.mpr hdense] at hInteriorSubset
     exact image_eq_empty.mp (subset_empty_iff.mp hInteriorSubset)
@@ -82,8 +84,7 @@ theorem _root_.Continuous.subsingleton_of_subset_closure_sdiff_of_injective_to_c
   have hImageDense : Dense (f '' T)ᶜ := by
     rw [dense_iff_closure_eq, ← univ_subset_iff, ← union_compl_self (f '' T)]
     exact union_subset hImageClosure subset_closure
-  have hsmall := circle_subsingleton_of_isPreconnected_of_dense_compl
-    (hTpre.image f hf.continuousOn) hImageDense
+  have hsmall := (hTpre.image f hf.continuousOn).subsingleton_of_dense_compl_circle hImageDense
   rw [← hTS]
   exact (subsingleton_of_image hi.injOn hsmall).image Subtype.val
 
