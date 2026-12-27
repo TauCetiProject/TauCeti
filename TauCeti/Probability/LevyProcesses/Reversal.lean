@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LevyProcesses.Basic
+public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Reversal
 import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
@@ -16,10 +17,12 @@ import TauCeti.Probability.Independence.Process.HasIndepIncrements
 Let `X` be a random càdlàg path which is a Lévy process in law. Reversed at a time `t`, its path
 `TauCeti.Cadlag.reverseAt t X`, equal to `s ↦ X t - X ((t - s)-)` before `t` and frozen at `X t`
 after, has at finitely many times the joint law of the path stopped at `t`, `s ↦ X (min s t)`
-(`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`). This is the finite-dimensional form of the
-duality lemma of fluctuation theory (Bertoin, Lemma II.2). Its consequences for the supremum and
-the infimum of `X` on `[0, t]` are not drawn here: neither is a function of the path at finitely
-many times, so they need the equality of the laws of whole paths.
+(`TauCeti.IsLevyProcessInLaw.identDistrib_reverseAt`). Since finite-dimensional laws determine
+laws on path space (`TauCeti.Cadlag.measure_ext_of_eval`), the reversed path has the law of the
+stopped path (`TauCeti.IsLevyProcessInLaw.map_reverseAt`). This is the duality lemma of
+fluctuation theory (Bertoin, Lemma II.2). It transfers to the reversed path the law of every
+measurable functional of the path on `[0, t]`, such as its supremum, its infimum or the time it
+spends near its running supremum, which are not functions of the path at finitely many times.
 
 The proof compares two processes started at `0` with independent increments. The increments read
 backwards, `Y s = X t - X (t - s)`, have independent increments because reversing time preserves
@@ -81,5 +84,20 @@ theorem identDistrib_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P)
   refine (IdentDistrib.of_ae_eq hfin.aemeasurable_fst ?_).symm
   filter_upwards [ae_all_iff.2 fun s : J ↦ hae s] with ω hω
   exact funext hω
+
+/-- **Duality of a Lévy process with its reversal**: reversed at a time `t`, a random càdlàg path
+which is a Lévy process in law has the law of the path stopped at `t`. Both are random càdlàg
+paths, and finite-dimensional laws determine laws on path space. -/
+theorem map_reverseAt (hX : IsLevyProcessInLaw (fun t ω ↦ X ω t) P) (t : ℝ≥0) :
+    P.map (fun ω ↦ Cadlag.reverseAt t (X ω)) = P.map (fun ω ↦ Cadlag.stop t (X ω)) := by
+  have hXm : Measurable X := Cadlag.measurable_iff_eval.2 hX.measurable
+  have := hX.isProbabilityMeasure
+  have hrev : Measurable fun ω ↦ Cadlag.reverseAt t (X ω) :=
+    (Cadlag.measurable_reverseAt t).comp hXm
+  have hstop : Measurable fun ω ↦ Cadlag.stop t (X ω) := (Cadlag.measurable_stop t).comp hXm
+  refine Cadlag.measure_ext_of_eval dense_univ fun J _ ↦ ?_
+  rw [Measure.map_map (Cadlag.measurable_finsetRestrict_eval J) hrev,
+    Measure.map_map (Cadlag.measurable_finsetRestrict_eval J) hstop]
+  simpa only [comp_def, Cadlag.stop_apply] using (hX.identDistrib_reverseAt t J).map_eq
 
 end TauCeti.IsLevyProcessInLaw
