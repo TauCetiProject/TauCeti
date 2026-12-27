@@ -79,6 +79,8 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
   of degree `0`.
 * `Homotopy.pairingComplexMap`, `HomotopyEquiv.pairingComplex`: the pullback of pairings along
   homotopies and homotopy equivalences.
+* `Homotopy.pairingSquare`: the family of degree `2` whose boundary is the failure of the homotopy
+  `Homotopy.pairingComplexMap` to commute with transposition.
 * `Homotopy.symmetricPairingComplexMap`, `HomotopyEquiv.symmetricPairingComplex`: the pullback of
   elements of `Hom_R(K, DK)^{hC₂}` along homotopies and homotopy equivalences.
 
@@ -86,6 +88,9 @@ the homology of `Hom_R(DC, DDC)^{hC₂}` depends only on the homotopy type of `C
 
 * `TauCeti.ModuleWithInvolution.pairingTranspose_comp_pairingTranspose`: transposition is an
   involution.
+* `TauCeti.ModuleWithInvolution.pairingTranspose_f_add_pairingTranspose_f`,
+  `TauCeti.ModuleWithInvolution.pairingComplex_d_add_pairingTranspose_f_eq_zero`: `b + T b` is fixed
+  by the transposition `T`, and closed if `b` is.
 * `TauCeti.ModuleWithInvolution.pairingComplexMap_comp_pairingTranspose`: transposition commutes
   with pullbacks.
 * `TauCeti.ModuleWithInvolution.symmetricPairingComplex_d_coeff_zero_apply`,
@@ -443,6 +448,21 @@ theorem pairingTranspose_comp_pairingTranspose :
     fun p q h x y ↦ ?_)
   simp [mul_comm q p, Units.smul_def, smul_smul]
 
+/-- For a pairing `b` of `K` with itself, `b + T b` is fixed by the transposition `T`. -/
+theorem pairingTranspose_f_add_pairingTranspose_f {n : ℤ} (b : (J.pairingComplex K K).X n) :
+    ((J.pairingTranspose K K).f n).hom (b + ((J.pairingTranspose K K).f n).hom b) =
+      b + ((J.pairingTranspose K K).f n).hom b := by
+  rw [map_add, ← AddCommGrpCat.comp_apply,
+    f_comp_f_of_comp_eq_id (J.pairingTranspose_comp_pairingTranspose K K), AddCommGrpCat.id_apply,
+    add_comm]
+
+/-- For a closed pairing `b` of `K` with itself, the pairing `b + T b` is closed. -/
+theorem pairingComplex_d_add_pairingTranspose_f_eq_zero {n m : ℤ} {b : (J.pairingComplex K K).X n}
+    (hb : ((J.pairingComplex K K).d n m).hom b = 0) :
+    ((J.pairingComplex K K).d n m).hom (b + ((J.pairingTranspose K K).f n).hom b) = 0 := by
+  rw [map_add, hb, zero_add, ← AddCommGrpCat.comp_apply, Hom.comm, AddCommGrpCat.comp_apply, hb,
+    map_zero]
+
 /-- Transposition commutes with the pullback of pairings. -/
 @[reassoc]
 theorem pairingComplexMap_comp_pairingTranspose (φ : K' ⟶ K) (ψ : L' ⟶ L) :
@@ -775,6 +795,15 @@ def symmetricPairingComplexMap (φ : K' ⟶ K) :
   ChainComplex.homotopyFixedPointsMap _ _ (J.pairingComplexMap φ φ)
     (J.pairingComplexMap_comp_pairingTranspose φ φ).symm
 
+/-- The pullback of elements of `Hom_R(K, DK)^{hC₂}` is the map of homotopy fixed points induced by
+the pullback of pairings. -/
+theorem symmetricPairingComplexMap_def (φ : K' ⟶ K) :
+    J.symmetricPairingComplexMap φ = ChainComplex.homotopyFixedPointsMap
+      (J.pairingTranspose_comp_pairingTranspose K K)
+      (J.pairingTranspose_comp_pairingTranspose K' K') (J.pairingComplexMap φ φ)
+      (J.pairingComplexMap_comp_pairingTranspose φ φ).symm :=
+  (rfl)
+
 variable (K) in
 /-- Pulling back elements of `Hom_R(K, DK)^{hC₂}` along the identity is the identity. -/
 @[simp]
@@ -906,13 +935,16 @@ private lemma pairingSquareHom_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithI
         ((h.hom q (q + 1)).hom y) := by
   simp [pairingSquareHom, Units.smul_def]
 
-/-- `pairingSquareHom` as a family of morphisms between the terms of the complexes of pairings, zero
-between degrees which do not differ by `2`. -/
-private def pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) (i j : ℤ) :
+/-- The anti-invariant family `f ↦ ((x, y) ↦ (-1)^(p + 1) f (h x, h y))` of degree `2` between the
+complexes of pairings, for a homotopy `h`; it is zero between degrees which do not differ by `2`.
+Its boundary measures the failure of the homotopy `h.pairingComplexMap h J` to commute with
+transposition (`Homotopy.pairingTranspose_comp_pairingComplexMap_hom_comp_pairingTranspose_sub`). -/
+def pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) (i j : ℤ) :
     (J.pairingComplex K K).X i ⟶ (J.pairingComplex K' K').X j :=
   if hij : i + 2 = j then AddCommGrpCat.ofHom (h.pairingSquareHom J hij) else 0
 
-private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+/-- The values of `pairingSquare`. -/
+lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
     (hij : i + 2 = j) (f : (J.pairingComplex K K).X i) (p q : ℤ) (hpq : p + q + j = 0)
     (x : K'.X p) (y : K'.X q) :
     (h.pairingSquare J i j).hom f p q ⟨hpq⟩ x y =
@@ -922,12 +954,14 @@ private lemma pairingSquare_apply (h : Homotopy φ₁ φ₂) (J : ModuleWithInvo
     dite_eq_left hij]
   exact h.pairingSquareHom_apply J hij f p q hpq x y
 
-private lemma pairingSquare_eq_zero (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
+/-- `pairingSquare` vanishes between degrees which do not differ by `2`. -/
+lemma pairingSquare_eq_zero (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) {i j : ℤ}
     (hij : i + 2 ≠ j) : h.pairingSquare J i j = 0 :=
   dite_eq_right hij
 
-private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
-    (i j : ℤ) :
+/-- The family `pairingSquare` is anti-invariant under transposition. -/
+lemma pairingTranspose_comp_pairingSquare_comp_pairingTranspose (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) (i j : ℤ) :
     (J.pairingTranspose K K).f i ≫ h.pairingSquare J i j ≫ (J.pairingTranspose K' K').f j =
       -h.pairingSquare J i j := by
   by_cases hij : i + 2 = j
@@ -945,8 +979,8 @@ private lemma transpose_pairingSquare (h : Homotopy φ₁ φ₂) (J : ModuleWith
 
 /-- The two homotopies between the pullbacks along `φ₁` and `φ₂` given by `h` and by the
 transposes differ by the boundary of `pairingSquare`. -/
-private lemma transpose_pairingComplexMap_hom (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M)
-    {i j k l : ℤ} (hki : k + 1 = i) (hjl : j + 1 = l) :
+lemma pairingTranspose_comp_pairingComplexMap_hom_comp_pairingTranspose_sub (h : Homotopy φ₁ φ₂)
+    (J : ModuleWithInvolution R M) {i j k l : ℤ} (hki : k + 1 = i) (hjl : j + 1 = l) :
     (J.pairingTranspose K K).f i ≫ (h.pairingComplexMap h J).hom i j ≫
         (J.pairingTranspose K' K').f j - (h.pairingComplexMap h J).hom i j =
       h.pairingSquare J i l ≫ (J.pairingComplex K' K').d l j -
@@ -997,8 +1031,9 @@ transposition. -/
 def symmetricPairingComplexMap (h : Homotopy φ₁ φ₂) (J : ModuleWithInvolution R M) :
     Homotopy (J.symmetricPairingComplexMap φ₁) (J.symmetricPairingComplexMap φ₂) :=
   (h.pairingComplexMap h J).homotopyFixedPointsMap _ _ (h.pairingSquare J)
-    (fun _ _ _ _ hki _ ↦ h.transpose_pairingComplexMap_hom J hki)
-    fun i j _ ↦ h.transpose_pairingSquare J i j
+    (fun _ _ _ _ hki _ ↦
+      h.pairingTranspose_comp_pairingComplexMap_hom_comp_pairingTranspose_sub J hki)
+    fun i j _ ↦ h.pairingTranspose_comp_pairingSquare_comp_pairingTranspose J i j
 
 /-- **The homotopy between pullbacks of symmetric structures, in position `0`.** From degree `n` to
 degree `m = n + 1`, for `x` of degree `p`, it is
