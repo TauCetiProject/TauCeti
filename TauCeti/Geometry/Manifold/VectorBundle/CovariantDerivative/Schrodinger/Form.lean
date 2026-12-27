@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodi
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
-import TauCeti.MeasureTheory.Function.LpSection.BundleMap
+import TauCeti.MeasureTheory.Function.LpSection.ContinuousHom
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.VectorBundle.Riemannian.OpNorm
 
@@ -25,12 +25,13 @@ Riemannian manifold `M`, let `∇` be a smooth connection on `V` and let `K` be 
 
 `Q_K(σ, τ) = ∫ ⟪∇σ, ∇τ⟫ + ⟪K σ, τ⟫ dV`.
 
-This file defines it on the smooth sections (`CovariantDerivative.schrodingerForm`) and on the
+This file defines it on the smooth sections (`CovariantDerivative.smoothSchrodingerForm`) and on the
 Sobolev space `H¹(V)`, where it is the energy form `CovariantDerivative.SobolevH1.energyForm` plus
 the form `CovariantDerivative.SobolevH1.endomorphismForm K`, the continuous extension of
 `∫ ⟪K σ, τ⟫ dV`. The two agree on smooth sections
-(`CovariantDerivative.SobolevH1.energyForm_add_endomorphismForm_ofSmooth`), and Green's identity
-says that `Q_K(σ, τ) = ∫ ⟪(∇*∇ + K) σ, τ⟫ dV` (`CovariantDerivative.schrodingerForm_eq_integral`).
+(`CovariantDerivative.SobolevH1.energyForm_add_endomorphismForm_ofSmooth`), and for a metric
+connection over a manifold without boundary Green's identity says that
+`Q_K(σ, τ) = ∫ ⟪(∇*∇ + K) σ, τ⟫ dV` (`CovariantDerivative.smoothSchrodingerForm_eq_integral`).
 
 When `∇` is metric and every `K x` is symmetric, the value map `H¹(V) → L²(V)` and `Q_K` are a
 compact form pair (`CovariantDerivative.SobolevH1.schrodingerFormPair`): the value map is compact by
@@ -39,16 +40,17 @@ all `x`. So the variational spectral theory of compact form pairs applies to `�
 
 ## Main definitions
 
-* `CovariantDerivative.schrodingerForm`: the form `Q_K` on smooth sections.
+* `CovariantDerivative.smoothSchrodingerForm`: the form `Q_K` on smooth sections.
 * `CovariantDerivative.SobolevH1.endomorphismForm`: the form `(w, v) ↦ ∫ ⟪K w, v⟫ dV` on `H¹(V)`.
 * `CovariantDerivative.SobolevH1.schrodingerFormPair`: the compact form pair of `∇*∇ + K`.
 
 ## Main results
 
-* `CovariantDerivative.schrodingerForm_eq_integral`: Green's identity.
-* `CovariantDerivative.isSymm_schrodingerForm`: `Q_K` is symmetric when `K` is.
-* `CovariantDerivative.negativeIndex_schrodingerForm_eq_zero`: the Morse index vanishes when `K` is
-  positive semidefinite.
+* `CovariantDerivative.smoothSchrodingerForm_eq_integral`: Green's identity, for a metric
+  connection over a manifold without boundary.
+* `CovariantDerivative.isSymm_smoothSchrodingerForm`: `Q_K` is symmetric when `K` is.
+* `CovariantDerivative.negativeIndex_smoothSchrodingerForm_eq_zero`: the Morse index vanishes when
+  `K` is positive semidefinite.
 * `CovariantDerivative.SobolevH1.mem_formEigenspace_schrodingerFormPair_iff`: the variational
   eigenvectors are the weak solutions `w ∈ H¹(V)` of `(∇*∇ + K) w = μ w`.
 
@@ -91,30 +93,10 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerForm :
 
 namespace SobolevH1
 
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [SecondCountableTopology M] [FiniteDimensional ℝ F]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] [IsContinuousRiemannianBundle F V] in
-private theorem isContinuousBundleMap : IsContinuousBundleMap ℝ F F id fun x ↦ K x :=
-  isContinuousBundleMap_id_of_continuous
-    ((K.contMDiff.continuous.comp (FiberBundle.continuous_proj F V)).clm_bundle_apply
-      (v := fun p : TotalSpace F V ↦ p.snd) continuous_id)
-
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] [BorelSpace M]
-  [SecondCountableTopology M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] in
-private theorem exists_ae_norm_le [MeasurableSpace M] (μ : Measure M) :
-    ∃ C, ∀ᵐ x ∂μ, ‖K x‖ ≤ C :=
-  let ⟨C, _, hC⟩ := exists_forall_opNorm_le_of_continuous_bundle K.contMDiff.continuous
-  ⟨C, .of_forall hC⟩
-
 /-- The action of a smooth endomorphism field on `L²(V)`. -/
 private def endomorphismL : LpSection ℝ F V 2 (riemannianVolume I M) →L[ℝ]
     LpSection ℝ F V 2 (riemannianVolume I M) :=
-  LpSection.compBundleMap 2 (.id _) (fun x ↦ K x) (isContinuousBundleMap K) (exists_ae_norm_le K _)
+  LpSection.clmApplyL 2 _ (fun x ↦ K x) K.contMDiff.continuous
 
 /-- The form `(w, v) ↦ ∫ ⟪K w, v⟫ dV` of a smooth endomorphism field `K` on `H¹(V)`: the continuous
 extension of its values on smooth sections
@@ -131,8 +113,8 @@ private theorem endomorphismForm_apply (w v : cov.SobolevH1) :
 private theorem endomorphismL_toLp_ofSmooth (σ : Cₛ^∞⟮I; F, V⟯) :
     endomorphismL K (toLp cov (ofSmooth cov σ)) = toLp cov (ofSmooth cov (K.clmApply σ)) := by
   refine LpSection.ext _ _ ?_
-  filter_upwards [LpSection.coeFn_compBundleMap (.id _) (isContinuousBundleMap K)
-      (exists_ae_norm_le K _) (toLp cov (ofSmooth cov σ)), toLp_ofSmooth_ae_eq (cov := cov) σ,
+  filter_upwards [LpSection.coeFn_clmApplyL K.contMDiff.continuous (toLp cov (ofSmooth cov σ)),
+    toLp_ofSmooth_ae_eq (cov := cov) σ,
     toLp_ofSmooth_ae_eq (cov := cov) (K.clmApply σ)] with x h₁ h₂ h₃
   rw [h₃, ContMDiffSection.clmApply_apply, ← h₂]
   exact h₁
@@ -168,8 +150,7 @@ theorem endomorphismForm_comm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) (w v :
 theorem abs_endomorphismForm_self_le {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, ‖K x‖ ≤ C)
     (w : cov.SobolevH1) : |endomorphismForm cov K w w| ≤ C * ‖toLp cov w‖ ^ 2 := by
   have h : ‖endomorphismL (I := I) (M := M) K‖ ≤ C :=
-    LpSection.norm_compBundleMap_le (.id _) (isContinuousBundleMap K) (exists_ae_norm_le K _) hC₀
-      (.of_forall hC)
+    LpSection.norm_clmApplyL_le K.contMDiff.continuous hC₀ (.of_forall hC)
   rw [endomorphismForm_apply]
   calc _ ≤ ‖endomorphismL K (toLp cov w)‖ * ‖toLp cov w‖ := abs_real_inner_le_norm _ _
     _ ≤ C * ‖toLp cov w‖ * ‖toLp cov w‖ := by
@@ -184,9 +165,9 @@ open SobolevH1
 /-! ### The form on smooth sections -/
 
 /-- The **Schrödinger form** `(σ, τ) ↦ ∫ ⟪∇σ, ∇τ⟫ + ⟪K σ, τ⟫ dV` on the smooth sections of `V`
-(`CovariantDerivative.schrodingerForm_apply`). Its negative index is the Morse index of
+(`CovariantDerivative.smoothSchrodingerForm_apply`). Its negative index is the Morse index of
 `∇*∇ + K`. -/
-def schrodingerForm : LinearMap.BilinForm ℝ Cₛ^∞⟮I; F, V⟯ :=
+def smoothSchrodingerForm : LinearMap.BilinForm ℝ Cₛ^∞⟮I; F, V⟯ :=
   (energyForm + endomorphismForm cov K).toLinearMap₁₂.compl₁₂ (ofSmooth cov) (ofSmooth cov)
 
 variable {cov K}
@@ -194,14 +175,15 @@ variable {cov K}
 /-- On smooth sections the form `Q_K` on `H¹(V)` is the Schrödinger form. -/
 theorem SobolevH1.energyForm_add_endomorphismForm_ofSmooth (σ τ : Cₛ^∞⟮I; F, V⟯) :
     energyForm (ofSmooth cov σ) (ofSmooth cov τ) +
-      endomorphismForm cov K (ofSmooth cov σ) (ofSmooth cov τ) = schrodingerForm cov K σ τ := by
-  simp only [schrodingerForm, LinearMap.compl₁₂_apply,
+        endomorphismForm cov K (ofSmooth cov σ) (ofSmooth cov τ) =
+      smoothSchrodingerForm cov K σ τ := by
+  simp only [smoothSchrodingerForm, LinearMap.compl₁₂_apply,
     ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, add_apply]
 
 /-- The Schrödinger form is `∫ ⟪∇σ, ∇τ⟫ + ⟪K σ, τ⟫ dV`. -/
 @[simp]
-theorem schrodingerForm_apply (σ τ : Cₛ^∞⟮I; F, V⟯) :
-    schrodingerForm cov K σ τ =
+theorem smoothSchrodingerForm_apply (σ τ : Cₛ^∞⟮I; F, V⟯) :
+    smoothSchrodingerForm cov K σ τ =
       ∫ x, cov.innerCovariantDerivative σ τ x + ⟪K x (σ x), τ x⟫_ℝ ∂riemannianVolume I M := by
   have h₁ : Continuous (cov.innerCovariantDerivative σ τ) :=
     (cov.contMDiff_innerCovariantDerivative σ.contMDiff τ.contMDiff).continuous
@@ -212,15 +194,15 @@ theorem schrodingerForm_apply (σ τ : Cₛ^∞⟮I; F, V⟯) :
     ← energyForm_add_endomorphismForm_ofSmooth, energyForm_ofSmooth, endomorphismForm_ofSmooth]
 
 /-- For a symmetric endomorphism field the Schrödinger form is symmetric. -/
-theorem isSymm_schrodingerForm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) :
-    (schrodingerForm cov K).IsSymm :=
+theorem isSymm_smoothSchrodingerForm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) :
+    (smoothSchrodingerForm cov K).IsSymm :=
   ⟨fun σ τ ↦ by
     rw [← energyForm_add_endomorphismForm_ofSmooth, ← energyForm_add_endomorphismForm_ofSmooth,
       energyForm_comm, endomorphismForm_comm hK]⟩
 
 /-- For a positive semidefinite endomorphism field the Morse index is zero. -/
-theorem negativeIndex_schrodingerForm_eq_zero (hK : ∀ x (v : V x), 0 ≤ ⟪K x v, v⟫_ℝ) :
-    (schrodingerForm cov K).negativeIndex = 0 :=
+theorem negativeIndex_smoothSchrodingerForm_eq_zero (hK : ∀ x (v : V x), 0 ≤ ⟪K x v, v⟫_ℝ) :
+    (smoothSchrodingerForm cov K).negativeIndex = 0 :=
   (LinearMap.BilinForm.negativeIndex_eq_zero_iff _).2 fun σ ↦ by
     rw [← energyForm_add_endomorphismForm_ofSmooth, endomorphismForm_ofSmooth]
     exact add_nonneg (energyForm_self_nonneg _) (integral_nonneg fun x ↦ hK x (σ x))
@@ -238,8 +220,8 @@ theorem SobolevH1.energyForm_add_endomorphismForm_ofSmooth_left (hcov : cov.IsMe
 
 /-- **Green's identity.** For a metric connection the Schrödinger form is
 `(σ, τ) ↦ ∫ ⟪∇*∇ σ + K σ, τ⟫ dV`. -/
-theorem schrodingerForm_eq_integral (hcov : cov.IsMetricCompatible) (σ τ : Cₛ^∞⟮I; F, V⟯) :
-    schrodingerForm cov K σ τ =
+theorem smoothSchrodingerForm_eq_integral (hcov : cov.IsMetricCompatible) (σ τ : Cₛ^∞⟮I; F, V⟯) :
+    smoothSchrodingerForm cov K σ τ =
       ∫ x, ⟪cov.smoothSchrodinger K σ x, τ x⟫_ℝ ∂riemannianVolume I M := by
   rw [← energyForm_add_endomorphismForm_ofSmooth,
     energyForm_add_endomorphismForm_ofSmooth_left hcov, inner_toLp_ofSmooth]

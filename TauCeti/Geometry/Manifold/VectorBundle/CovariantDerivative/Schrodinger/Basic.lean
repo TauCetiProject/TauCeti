@@ -21,8 +21,9 @@ For `V` the pullback of the tangent bundle along a geodesic, or the normal bundl
 submanifold, operators of this form are the Jacobi operators of second variation formulas.
 
 The endomorphism `K` enters through an operator of order zero, so `∇*∇ + K` is a differential
-operator of order at most two of Laplace type, hence elliptic. When `∇` is compatible with the fibre
-metric and every `K x` is symmetric, it is formally self-adjoint for the Riemannian volume.
+operator of order at most two of Laplace type, hence elliptic. Over a manifold without boundary,
+when `∇` is compatible with the fibre metric and every `K x` is symmetric, it is formally
+self-adjoint for the Riemannian volume.
 
 ## Main definitions
 
@@ -90,23 +91,13 @@ theorem smoothSchrodinger_zero :
   ext σ x
   simp [smoothRoughLaplacian_apply]
 
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [ContMDiffVectorBundle ∞ F V I] in
-/-- The action of an endomorphism field on sections has order zero. -/
-private theorem restrictScalars_clmApplyLinearMap_mem_differentialOperators_zero :
-    K.clmApplyLinearMap.restrictScalars ℝ ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F, V⟯ 0 :=
-  mem_differentialOperators_zero_iff.2 fun f σ ↦ by simp
-
 /-- The Schrödinger operator is a differential operator of order at most two. -/
 theorem smoothSchrodinger_mem_differentialOperators_two :
     cov.smoothSchrodinger K ∈
       differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F, V⟯ 2 :=
   add_mem (cov.smoothRoughLaplacian_mem_differentialOperators_two _)
     (differentialOperators_mono (Nat.zero_le _)
-      (restrictScalars_clmApplyLinearMap_mem_differentialOperators_zero K))
+      K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero)
 
 /-- **The Schrödinger operator is of Laplace type** with constant `1`, since `K` does not contribute
 to the principal symbol of order two. In particular it is elliptic. -/
@@ -115,9 +106,9 @@ theorem isSectionLaplaceType_smoothSchrodinger [FiniteDimensional ℝ F] :
       ⟨cov.smoothSchrodinger K, cov.smoothSchrodinger_mem_differentialOperators_two K⟩ 1 :=
   (cov.isSectionLaplaceType_smoothRoughLaplacian _).add_of_mem_differentialOperators_one
     (Q := ⟨_, differentialOperators_mono (Nat.zero_le _)
-      (restrictScalars_clmApplyLinearMap_mem_differentialOperators_zero K)⟩)
+      K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero⟩)
     (differentialOperators_mono (Nat.zero_le _)
-      (restrictScalars_clmApplyLinearMap_mem_differentialOperators_zero K))
+      K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero)
 
 /-- **Formal self-adjointness.** Over a manifold without boundary, `∇*∇ + K` is formally
 self-adjoint for the Riemannian volume if and only if `∇` is compatible with the fibre metric and
@@ -130,7 +121,7 @@ theorem isFormalAdjoint_smoothSchrodinger_iff [I.Boundaryless] [FiniteDimensiona
     (cov.smoothSchrodinger K).IsFormalAdjoint (cov.smoothSchrodinger K) (riemannianVolume I M) ↔
       cov.IsMetricCompatible ∧ ∀ x, (K x).toLinearMap.IsSymmetric := by
   have h := isFormalAdjoint_smul_smoothRoughLaplacian_add_iff (cov := cov) (one_ne_zero (α := ℝ))
-    (restrictScalars_clmApplyLinearMap_mem_differentialOperators_zero K)
+    K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero
   rw [one_smul] at h
   refine h.trans (and_congr_right fun _ ↦ ⟨fun hK x v w ↦ ?_, fun hK s t x ↦ ?_⟩)
   swap

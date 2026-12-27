@@ -25,6 +25,8 @@ statements of `TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Spectrum`.
 
 ## Main results
 
+* `CovariantDerivative.exists_hilbertBasis_smoothSchrodinger_eq_smul`: `L²(V)` has a Hilbert basis
+  of smooth eigensections.
 * `CovariantDerivative.exists_ordered_eigenbasis_smoothSchrodinger`: if `M` is nonempty of positive
   dimension and `V` has positive rank, then `L²(V)` has a Hilbert basis of smooth eigensections
   `L σ k = μ k σ k`, `k : ℕ`, with `μ` nondecreasing and tending to `+∞`.
@@ -32,13 +34,13 @@ statements of `TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Spectrum`.
   `CovariantDerivative.finiteDimensional_eigenspace_smoothSchrodinger`: only finitely many
   eigenvalues lie below any bound, and the eigenspaces are finite dimensional.
 * `CovariantDerivative.isLeast_isGreatest_rayleigh_smoothSchrodinger`: the **min-max formula**. In
-  such a basis `μ n` is the least of the maxima of the Rayleigh quotient
-  `(∫ |∇σ|² + ⟪K σ, σ⟫) / ∫ |σ|²` over the nonzero elements of an `(n + 1)`-dimensional space of
+  such a basis `μ m` is the least of the maxima of the Rayleigh quotient
+  `(∫ |∇σ|² + ⟪K σ, σ⟫) / ∫ |σ|²` over the nonzero elements of an `(m + 1)`-dimensional space of
   smooth sections.
-* `CovariantDerivative.negativeIndex_schrodingerForm_eq_encard`: the **index theorem**. The Morse
-  index is the number of negative eigenvalues in an eigenbasis, that is counted with multiplicity.
-  It is finite (`CovariantDerivative.negativeIndex_schrodingerForm_lt_top`), and it is the same on
-  smooth sections and on `H¹(V)`
+* `CovariantDerivative.negativeIndex_smoothSchrodingerForm_eq_encard`: the **index theorem**. The
+  Morse index is the number of negative eigenvalues in an eigenbasis, that is counted with
+  multiplicity. It is finite (`CovariantDerivative.negativeIndex_smoothSchrodingerForm_lt_top`), and
+  it is the same on smooth sections and on `H¹(V)`
   (`CovariantDerivative.negativeIndex_energyForm_add_endomorphismForm`).
 
 ## The argument
@@ -112,26 +114,19 @@ theorem exists_ordered_eigenbasis_smoothSchrodinger [Nonempty M] [NeZero n] [Non
     fun k ↦ ?_, fun k ↦ End.mem_eigenspace_iff.1 (Subtype.property _), hmono, hlim⟩
   rw [ofSmooth_eigenspaceSmoothSchrodingerEquiv_symm_apply, ← hb, schrodingerFormPair_inclusion]
 
-/-- `L²(V)` has a Hilbert basis of classes of smooth eigensections of `∇*∇ + K`, also when it is
-finite dimensional. -/
-private theorem exists_hilbertBasis_smoothSchrodinger (hcov : cov.IsMetricCompatible)
+/-- **The spectral theorem for Schrödinger operators on bundles.** `L²(V)` has a Hilbert basis of
+classes of smooth eigensections of `∇*∇ + K`. Here `M` may be empty or of dimension zero, and `V`
+may have rank zero. The statement with the eigenvalues in nondecreasing order is
+`CovariantDerivative.exists_ordered_eigenbasis_smoothSchrodinger`. -/
+theorem exists_hilbertBasis_smoothSchrodinger_eq_smul (hcov : cov.IsMetricCompatible)
     (hK : ∀ x, (K x).toLinearMap.IsSymmetric) :
     ∃ (ι : Type) (b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I₀ M))) (μ : ι → ℝ)
       (σ : ι → Cₛ^∞⟮I₀; F, V⟯), (∀ i, toLp cov (ofSmooth cov (σ i)) = b i) ∧
         ∀ i, cov.smoothSchrodinger K (σ i) = μ i • σ i := by
-  obtain ⟨ι, b, w, μ, hb, hw⟩ : ∃ (ι : Type)
-      (b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I₀ M))) (w : ι → cov.SobolevH1)
-      (μ : ι → ℝ), (∀ i, toLp cov (w i) = b i) ∧
-        ∀ i, w i ∈ (schrodingerFormPair K hcov hK).formEigenspace (μ i) := by
-    by_cases h : FiniteDimensional ℝ (LpSection ℝ F V 2 (riemannianVolume I₀ M))
-    · obtain ⟨b, w, μ, hb, -, hw⟩ := (schrodingerFormPair K hcov hK).exists_ordered_eigenbasis_fin
-      exact ⟨_, b.toHilbertBasis, w, μ, fun i ↦ by simpa using hb i, hw⟩
-    · obtain ⟨b, w, μ, hb, -, -, hw⟩ :=
-        (schrodingerFormPair K hcov hK).exists_ordered_eigenbasis h
-      exact ⟨_, b, w, μ, fun i ↦ by simpa using hb i, hw⟩
+  obtain ⟨ι, b, w, μ, hb, hw⟩ := (schrodingerFormPair K hcov hK).exists_hilbertBasis_formEigenspace
   refine ⟨ι, b, μ, fun i ↦ (eigenspaceSmoothSchrodingerEquiv K hcov hK _).symm ⟨w i, hw i⟩,
     fun i ↦ ?_, fun i ↦ End.mem_eigenspace_iff.1 (Subtype.property _)⟩
-  rw [ofSmooth_eigenspaceSmoothSchrodingerEquiv_symm_apply, hb]
+  rw [ofSmooth_eigenspaceSmoothSchrodingerEquiv_symm_apply, ← hb, schrodingerFormPair_inclusion]
 
 /-! ### Finiteness -/
 
@@ -161,7 +156,7 @@ theorem finiteDimensional_eigenspace_smoothSchrodinger (hcov : cov.IsMetricCompa
 
 /-- **The min-max formula on smooth sections.** Let `σ k`, `k : ℕ`, be smooth eigensections of
 `∇*∇ + K` with nondecreasing eigenvalues `μ k` whose classes form a Hilbert basis of `L²(V)`. Then
-`μ n` is the least, over the `(n + 1)`-dimensional spaces `W` of smooth sections, of the maximum
+`μ m` is the least, over the `(m + 1)`-dimensional spaces `W` of smooth sections, of the maximum
 over nonzero `τ ∈ W` of the Rayleigh quotient `(∫ |∇τ|² + ⟪K τ, τ⟫ dV) / ∫ |τ|² dV`. -/
 theorem isLeast_isGreatest_rayleigh_smoothSchrodinger (hcov : cov.IsMetricCompatible)
     (hK : ∀ x, (K x).toLinearMap.IsSymmetric)
@@ -177,8 +172,8 @@ theorem isLeast_isGreatest_rayleigh_smoothSchrodinger (hcov : cov.IsMetricCompat
     (fun k ↦ by rw [schrodingerFormPair_inclusion, hσ]) hmono
     (fun k ↦ ofSmooth_mem_formEigenspace_schrodingerFormPair K hcov hK (hμ k)) m
   simpa only [schrodingerFormPair_energy, schrodingerFormPair_inclusion,
-    energyForm_add_endomorphismForm_ofSmooth, schrodingerForm_apply, ← real_inner_self_eq_norm_sq,
-    inner_toLp_ofSmooth] using h
+    energyForm_add_endomorphismForm_ofSmooth, smoothSchrodingerForm_apply,
+    ← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth] using h
 
 /-! ### The index theorem -/
 
@@ -187,22 +182,23 @@ smooth eigensections of `∇*∇ + K` with eigenvalues `μ i`, then the Morse in
 largest dimension of a space of smooth sections `σ` on which `∫ |∇σ|² + ⟪K σ, σ⟫ dV` is negative
 definite, is the number of negative `μ i`. This number is finite
 (`CovariantDerivative.finite_setOf_eigenvalue_smoothSchrodinger_le`). -/
-theorem negativeIndex_schrodingerForm_eq_encard (hcov : cov.IsMetricCompatible)
+theorem negativeIndex_smoothSchrodingerForm_eq_encard (hcov : cov.IsMetricCompatible)
     (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {ι : Type*}
     (b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I₀ M)))
     {σ : ι → Cₛ^∞⟮I₀; F, V⟯} {μ : ι → ℝ} (hσ : ∀ i, toLp cov (ofSmooth cov (σ i)) = b i)
     (hμ : ∀ i, cov.smoothSchrodinger K (σ i) = μ i • σ i) :
-    (schrodingerForm cov K).negativeIndex = {i | μ i < 0}.encard :=
+    (smoothSchrodingerForm cov K).negativeIndex = {i | μ i < 0}.encard :=
   (schrodingerFormPair K hcov hK).negativeIndex_eq_encard (ofSmooth cov)
     (fun _ _ ↦ by rw [schrodingerFormPair_form_apply, energyForm_add_endomorphismForm_ofSmooth])
     b (fun i ↦ by rw [schrodingerFormPair_inclusion, hσ])
     (fun i ↦ ofSmooth_mem_formEigenspace_schrodingerFormPair K hcov hK (hμ i))
 
 /-- The Morse index of `∇*∇ + K` is finite. -/
-theorem negativeIndex_schrodingerForm_lt_top (hcov : cov.IsMetricCompatible)
-    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) : (schrodingerForm cov K).negativeIndex < ⊤ := by
-  obtain ⟨ι, b, μ, σ, hσ, hμ⟩ := exists_hilbertBasis_smoothSchrodinger hcov hK
-  rw [negativeIndex_schrodingerForm_eq_encard hcov hK b hσ hμ, Set.encard_lt_top_iff]
+theorem negativeIndex_smoothSchrodingerForm_lt_top (hcov : cov.IsMetricCompatible)
+    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) :
+    (smoothSchrodingerForm cov K).negativeIndex < ⊤ := by
+  obtain ⟨ι, b, μ, σ, hσ, hμ⟩ := exists_hilbertBasis_smoothSchrodinger_eq_smul hcov hK
+  rw [negativeIndex_smoothSchrodingerForm_eq_encard hcov hK b hσ hμ, Set.encard_lt_top_iff]
   exact (finite_setOf_eigenvalue_smoothSchrodinger_le hcov hK b hσ hμ 0).subset
     fun i (hi : μ i < 0) ↦ hi.le
 
@@ -214,9 +210,9 @@ theorem negativeIndex_energyForm_add_endomorphismForm (hcov : cov.IsMetricCompat
     LinearMap.BilinForm.negativeIndex
       (energyForm + endomorphismForm cov K :
         cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ).toLinearMap₁₂ =
-        (schrodingerForm cov K).negativeIndex := by
-  obtain ⟨ι, b, μ, σ, hσ, hμ⟩ := exists_hilbertBasis_smoothSchrodinger hcov hK
-  rw [negativeIndex_schrodingerForm_eq_encard hcov hK b hσ hμ]
+        (smoothSchrodingerForm cov K).negativeIndex := by
+  obtain ⟨ι, b, μ, σ, hσ, hμ⟩ := exists_hilbertBasis_smoothSchrodinger_eq_smul hcov hK
+  rw [negativeIndex_smoothSchrodingerForm_eq_encard hcov hK b hσ hμ]
   exact (schrodingerFormPair K hcov hK).negativeIndex_eq_encard LinearMap.id
     (fun _ _ ↦ (schrodingerFormPair_form_apply _ _).symm) b
     (fun i ↦ (congrArg (· (ofSmooth cov (σ i))) schrodingerFormPair_inclusion).trans (hσ i))

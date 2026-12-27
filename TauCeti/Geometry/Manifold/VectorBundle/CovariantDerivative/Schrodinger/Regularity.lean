@@ -8,10 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Form
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real
-import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.RiemannianBundle
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 
 /-!
 # Weak solutions of Schrödinger equations on a vector bundle are smooth
@@ -20,13 +18,13 @@ Let `V` be a smooth real vector bundle of finite rank with a smooth fibre metric
 Riemannian manifold `M` modelled on `ℝⁿ`, let `∇` be a metric connection on `V` and `K` a smooth
 field of symmetric endomorphisms. If `w ∈ H¹(V)` is a weak solution of `(∇*∇ + K) w = μ w + f` with
 `f` a smooth section, tested against smooth sections, then `w` is a smooth section and solves the
-equation (`CovariantDerivative.SobolevH1.exists_ofSmooth_eq_of_forall_eq_mul_inner_add`).
+equation (`SobolevH1.exists_ofSmooth_eq_and_smoothSchrodinger_eq_of_forall_eq_mul_inner_add`, in
+the namespace `CovariantDerivative`).
 
 The operator `∇*∇ + K - μ` is of Laplace type and formally self-adjoint, and by Green's identity the
 value of `w` in `L²(V)` is a weak solution of `(∇*∇ + K - μ) w = f`. So the statement follows from
-elliptic regularity for real elliptic operators (`TauCeti.exists_toLp_eq_of_forall_inner_eq`). That
-theorem is stated for the sections of a copy of `V` carrying a smooth metric `g`; for `g` the fibre
-metric of `V`, the identity of the fibres is an isometry onto this copy.
+elliptic regularity for formally self-adjoint operators of Laplace type
+(`TauCeti.IsSectionLaplaceType.exists_ofCompactlySupported_eq_of_forall_inner_eq`).
 
 Consequently the inclusion of the smooth sections in `H¹(V)` identifies the eigenspaces of
 `∇*∇ + K` on smooth sections with the variational eigenspaces of its compact form pair
@@ -45,39 +43,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Module TauCeti
-open scoped ContDiff Manifold InnerProductSpace TensorProduct
-
-/-! ### The isometry onto the copy of a bundle carrying a metric -/
-
-section FiberMetric
-
-variable {B : Type*} [TopologicalSpace B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  (g : ContinuousRiemannianMetric F V) (hg : ∀ x (v w : V x), g.inner x v w = ⟪v, w⟫_ℝ)
-
-/-- The identity of the fibre over `x`, as an isometry onto the copy carrying the metric `g`, when
-`g` consists of the inner products of the fibres. -/
-private def fiberIsometry (x : B) : V x →ₗᵢ[ℝ] WithFiberMetric g x where
-  toLinearMap := (WithFiberMetric.toWithFiberMetric g x).toLinearMap
-  norm_map' v := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq]
-    exact (WithFiberMetric.inner_toWithFiberMetric g x v v).trans (hg x v v)
-
-private theorem fiberIsometry_apply (x : B) (v : V x) :
-    fiberIsometry g hg x v = WithFiberMetric.toWithFiberMetric g x v :=
-  rfl
-
-private theorem isContinuousBundleMap_fiberIsometry :
-    IsContinuousBundleMap ℝ F F id fun x ↦ (fiberIsometry g hg x).toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous
-    ((WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_iff g
-      (p := fun p : TotalSpace F V ↦ p.proj) (s := fun p ↦ p.snd)).2 continuous_id)
-
-end FiberMetric
+open scoped ContDiff Manifold InnerProductSpace
 
 namespace CovariantDerivative
 
@@ -107,60 +73,13 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerRegularity
 
 open SobolevH1
 
-/-- **Elliptic regularity in the fibre norms of `V`.** Let `D` be a real operator of Laplace type
-which is formally self-adjoint for the Riemannian volume. If `u` is the value of some `w ∈ H¹(V)`
-and `⟪u, D φ⟫ = ⟪f, φ⟫` in `L²(V)` for a smooth section `f` and all smooth sections `φ`, then `u`
-is the class of a smooth section `σ` with `D σ = f`. -/
-private theorem exists_toLp_ofSmooth_eq
-    {D : differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ 2} {c : ℝ}
-    (hD : IsSectionLaplaceType D c)
-    (hDD : (D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯).IsFormalAdjoint D (riemannianVolume I₀ M))
-    {u : LpSection ℝ F V 2 (riemannianVolume I₀ M)} {f : Cₛ^∞⟮I₀; F, V⟯}
-    (hu : ∀ φ, ⟪u, toLp cov (ofSmooth cov ((D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯) φ))⟫_ℝ =
-      ⟪toLp cov (ofSmooth cov f), toLp cov (ofSmooth cov φ)⟫_ℝ) :
-    ∃ σ, (D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯) σ = f ∧ toLp cov (ofSmooth cov σ) = u := by
-  let g := ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V
-  have hg : ∀ x (v w : V x), g.inner x v w = ⟪v, w⟫_ℝ :=
-    ContMDiffRiemannianMetric.ofInnerProductSpace_inner
-  let G := g.toContinuousRiemannianMetric
-  have hG : ∀ x (v w : V x), G.inner x v w = ⟪v, w⟫_ℝ := hg
-  let := fun x ↦ complexificationTopology (V x)
-  -- The identity `L²(V) → L²(V, g)`.
-  let T : LpSection ℝ F V 2 (riemannianVolume I₀ M) →ₗᵢ[ℝ]
-      LpSection ℝ F (WithFiberMetric G) 2 (riemannianVolume I₀ M) :=
-    LpSection.compBundleMapₗᵢ 2 (.id _) (fiberIsometry G hG)
-      (isContinuousBundleMap_fiberIsometry G hG)
-  have hT (σ : Cₛ^∞⟮I₀; F, V⟯) :
-      T (toLp cov (ofSmooth cov σ)) = WithFiberMetric.toLp (riemannianVolume I₀ M) 2 G σ := by
-    refine LpSection.ext _ _ ?_
-    filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (.id _)
-        (isContinuousBundleMap_fiberIsometry G hG) (toLp cov (ofSmooth cov σ)),
-      toLp_ofSmooth_ae_eq (cov := cov) σ,
-      WithFiberMetric.coeFn_toLp (riemannianVolume I₀ M) 2 G σ] with x h₁ h₂ h₃
-    rw [h₃, ← fiberIsometry_apply G hG, ← h₂]
-    exact h₁
-  have hug (φ : Cₛ^∞⟮I₀; F, V⟯) :
-      ⟪T u, WithFiberMetric.toLp (riemannianVolume I₀ M) 2 G
-        ((D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯) φ)⟫_ℝ =
-      ⟪WithFiberMetric.toLp (riemannianVolume I₀ M) 2 G f,
-        WithFiberMetric.toLp (riemannianVolume I₀ M) 2 G φ⟫_ℝ := by
-    rw [← hT, ← hT, ← hT, T.inner_map_map, T.inner_map_map, hu]
-  obtain ⟨σ, hσ, hσu⟩ := exists_toLp_eq_of_forall_inner_eq
-    hasSmoothPositiveDensity_riemannianVolume g zero_le_two rfl
-    (by simpa using complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators D.property)
-    hD.isSectionClassicalElliptic_complexifyLinearMap
-    (LinearMap.isFormalAdjoint_iff.2 fun s t _ ↦ by
-      obtain ⟨s, rfl⟩ := (WithFiberMetric.contMDiffSectionEquiv G).surjective s
-      obtain ⟨t, rfl⟩ := (WithFiberMetric.contMDiffSectionEquiv G).surjective t
-      simpa [G, hg] using hDD.integral_inner_eq (.inl s.isClosed_tsupport.isCompact) (t := t)) hug
-  exact ⟨σ, hσ, T.injective ((hT σ).trans hσu)⟩
-
 /-- **Weak solutions are smooth.** For a metric connection `∇` and a smooth field `K` of symmetric
 endomorphisms on a bundle over a closed manifold, let `w ∈ H¹(V)` satisfy
 `∫ ⟪∇w, ∇φ⟫ + ⟪K w, φ⟫ dV = μ ∫ ⟪w, φ⟫ dV + ∫ ⟪f, φ⟫ dV` for all smooth sections `φ`, with `f` a
 smooth section. Then `w` is a smooth section `σ` with `∇*∇ σ + K σ = μ σ + f`. -/
-theorem SobolevH1.exists_ofSmooth_eq_of_forall_eq_mul_inner_add (hcov : cov.IsMetricCompatible)
-    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {w : cov.SobolevH1} {μ : ℝ} {f : Cₛ^∞⟮I₀; F, V⟯}
+theorem SobolevH1.exists_ofSmooth_eq_and_smoothSchrodinger_eq_of_forall_eq_mul_inner_add
+    (hcov : cov.IsMetricCompatible) (hK : ∀ x, (K x).toLinearMap.IsSymmetric)
+    {w : cov.SobolevH1} {μ : ℝ} {f : Cₛ^∞⟮I₀; F, V⟯}
     (hw : ∀ φ : Cₛ^∞⟮I₀; F, V⟯,
       energyForm w (ofSmooth cov φ) + endomorphismForm cov K w (ofSmooth cov φ) =
         μ * ⟪toLp cov w, toLp cov (ofSmooth cov φ)⟫_ℝ +
@@ -177,8 +96,9 @@ theorem SobolevH1.exists_ofSmooth_eq_of_forall_eq_mul_inner_add (hcov : cov.IsMe
   have hsμ := tsupport_differentialOperators_section_apply_subset hμ
   have hLL := ((cov.isFormalAdjoint_smoothSchrodinger_iff K).2 ⟨hcov, hK⟩).add
     (LinearMap.IsFormalAdjoint.id.smul μ).neg hsL hsμ hsL hsμ
-  obtain ⟨σ, hσ, hσw⟩ := exists_toLp_ofSmooth_eq (cov := cov) hL hLL (u := toLp cov w) (f := f)
-    fun φ ↦ by
+  obtain ⟨σ, hσ, hσw⟩ := hL.exists_ofCompactlySupported_eq_of_forall_inner_eq
+    hasSmoothPositiveDensity_riemannianVolume hLL (u := toLp cov w) (f := f) fun φ ↦ by
+      simp only [← toLp_ofSmooth (cov := cov)]
       have h := energyForm_add_endomorphismForm_ofSmooth_left (K := K) hcov φ w
       rw [energyForm_comm, endomorphismForm_comm hK, hw φ,
         real_inner_comm (toLp cov w) (toLp cov (ofSmooth cov (cov.smoothSchrodinger K φ)))] at h
@@ -186,7 +106,7 @@ theorem SobolevH1.exists_ofSmooth_eq_of_forall_eq_mul_inner_add (hcov : cov.IsMe
         LinearMap.id_apply, map_add, map_neg, map_smul, inner_add_right, inner_neg_right,
         inner_smul_right]
       linarith
-  refine ⟨σ, toLp_injective hcov hσw, ?_⟩
+  refine ⟨σ, toLp_injective hcov ((toLp_ofSmooth σ).trans hσw), ?_⟩
   simp only [← hσ, Submodule.coe_add, LinearMap.add_apply, LinearMap.neg_apply,
     LinearMap.smul_apply, LinearMap.id_apply]
   abel
@@ -213,8 +133,9 @@ def eigenspaceSmoothSchrodingerEquiv (hcov : cov.IsMetricCompatible)
     ((ofSmooth cov).restrict fun _ hσ ↦
       ofSmooth_mem_formEigenspace_schrodingerFormPair K hcov hK (End.mem_eigenspace_iff.1 hσ))
     ⟨fun _ _ h ↦ Subtype.ext (ofSmooth_injective (congrArg Subtype.val h)), fun w ↦ by
-      obtain ⟨σ, hσw, hσ⟩ := exists_ofSmooth_eq_of_forall_eq_mul_inner_add hcov hK (f := 0)
-        (w := w) (μ := μ) fun φ ↦ by
+      obtain ⟨σ, hσw, hσ⟩ :=
+        exists_ofSmooth_eq_and_smoothSchrodinger_eq_of_forall_eq_mul_inner_add hcov hK (f := 0)
+          (w := w) (μ := μ) fun φ ↦ by
           simpa using mem_formEigenspace_schrodingerFormPair_iff.1 w.property (ofSmooth cov φ)
       exact ⟨⟨σ, End.mem_eigenspace_iff.2 (by simpa using hσ)⟩, Subtype.ext hσw⟩⟩
 
