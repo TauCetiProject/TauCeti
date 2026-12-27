@@ -59,6 +59,8 @@ theorem isCompactForCoproducts_ofMulAction_quotient (U : OpenSubgroup G) :
     IsCompactForCoproducts
       (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ (U : Subgroup G)))) :=
   (isCompactForCoproducts_iff_preservesColimitsOfShape _).2 fun _ ↦
+    -- `preadditiveCoyoneda` is by definition `linearCoyoneda A _` followed by `forget₂` to additive
+    -- groups (`whiskering_linearCoyoneda₂`), so this isomorphism has the target that is needed.
     preservesColimitsOfShape_of_natIso
       (Functor.isoWhiskerRight (linearCoyonedaObjIsoInvariantsFunctor A U)
         (forget₂ (ModuleCat.{max u v} A) AddCommGrpCat.{max u v})).symm

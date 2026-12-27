@@ -63,10 +63,10 @@ exact coproducts and K-injective resolutions, then the objects of `P`, placed in
 compact for coproducts in the derived category. -/
 theorem map_singleFunctor_le_isCompactForCoproducts {P : ObjectProperty C}
     (hproj : ∀ X, P X → Projective X) (hcomp : P ≤ IsCompactForCoproducts) :
-    P.map (singleFunctor C 0) ≤ IsCompactForCoproducts := by
-  rintro Y ⟨X, hX, ⟨e⟩⟩
-  have := hproj X hX
-  exact (isCompactForCoproducts_singleFunctor_obj_of_projective (hcomp X hX) 0).of_iso e
+    P.map (singleFunctor C 0) ≤ IsCompactForCoproducts :=
+  (ObjectProperty.map_le_iff _ _ _).2 fun X hX ↦
+    have := hproj X hX
+    isCompactForCoproducts_singleFunctor_obj_of_projective (hcomp X hX) 0
 
 variable {P : ObjectProperty C} [ObjectProperty.EssentiallySmall.{v} P]
 

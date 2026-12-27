@@ -51,9 +51,7 @@ theorem localizingClosure_singleton_ring_eq_top :
     (ModuleCat.isSeparator_of_isGenerator (ModuleCat.of R R))
     (by rintro _ ⟨⟩; infer_instance) ((ObjectProperty.singleton_le_iff ..).2 hcomp)
   refine top_unique (h.ge.trans (ObjectProperty.localizingClosure_le ?_))
-  -- The localizing closure is closed under isomorphisms, so it contains the whole image class.
-  rintro _ ⟨_, ⟨⟩, ⟨e⟩⟩
-  exact ObjectProperty.prop_of_iso _ e
-    (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl))
+  exact (ObjectProperty.map_le_iff _ _ _).2 (ObjectProperty.singleton_le_iff.2
+    (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl)))
 
 end TauCeti
