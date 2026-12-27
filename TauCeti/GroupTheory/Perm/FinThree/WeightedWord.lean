@@ -29,7 +29,7 @@ private def weight (σ : Perm (Fin 3)) : ℕ :=
 
 /-- The weighted word norm on `S₃` for the generators `(0 1)` and `(1 2)` of weights one
 and two respectively. -/
-def weightedWordNormFinThree : GroupNorm (Perm (Fin 3)) where
+def _root_.TauCeti.weightedWordNormFinThree : GroupNorm (Perm (Fin 3)) where
   toFun σ := weight σ
   map_one' := by simp [weight]
   mul_le' σ τ := by
@@ -38,6 +38,8 @@ def weightedWordNormFinThree : GroupNorm (Perm (Fin 3)) where
     exact_mod_cast (by decide : ∀ a, weight a⁻¹ = weight a) σ
   eq_one_of_map_eq_zero' σ h := by
     exact (by decide : ∀ a, weight a = 0 → a = 1) σ (by exact_mod_cast h)
+
+open TauCeti
 
 /-- The three transpositions have weights one, two and four, and both rotations have
 weight three. -/
@@ -70,15 +72,13 @@ theorem isLeast_weightedWordNormFinThree (σ : Perm (Fin 3)) :
     have hσ : weightedWordNormFinThree σ = (weight σ : ℝ) := rfl
     simp [hσ, ← h, Nat.cast_list_sum, Function.comp_def, Nat.cast_ite]
   · rintro _ ⟨w, rfl, rfl⟩
-    induction w with
-    | nil => simp
-    | cons b w ih =>
-      rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons]
-      refine (map_mul_le_add _ _ _).trans (add_le_add ?_ ih)
-      cases b <;> simp +decide
+    refine (List.apply_prod_le_sum_map _ weightedWordNormFinThree
+      (map_one_eq_zero _).le (map_mul_le_add _)).trans_eq ?_
+    rw [List.map_map]
+    exact congrArg List.sum (List.map_congr_left fun b _ => by cases b <;> simp +decide)
 
-/-- The two adjacent transpositions are conjugate but have different weights. -/
-theorem not_isConjInvariant_weightedWordNormFinThree :
+/-- The weighted word norm on `S₃` is not conjugation invariant. -/
+theorem _root_.TauCeti.not_isConjInvariant_weightedWordNormFinThree :
     ¬ weightedWordNormFinThree.toGroupSeminorm.IsConjInvariant := by
   intro h
   have he := h.map_conj (swap 0 1) (finRotate 3)
