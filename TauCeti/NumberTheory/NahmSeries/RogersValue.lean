@@ -39,6 +39,8 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
 ## Main results
 
 * `TauCeti.nahmRogersValue_add_sum_rogers`: `Λ + ∑ i, R(x i) = N π² / 6`.
+* `TauCeti.nahmRogersValue_eq_sum_dilogExpNeg`: `Λ` as a sum over the coordinates of values of
+  `F(t) = Li₂(exp (-t))` and of products of logarithms.
 * `TauCeti.nahmRogersValue_nonneg`, `TauCeti.nahmRogersValue_pos`: `Λ ≥ 0`, and `Λ > 0` if there is
   at least one variable.
 * `TauCeti.card_mul_add_le_nahmRogersValue_add_nahmPotential`: the quadratic lower bound for the
@@ -88,6 +90,20 @@ theorem nahmRogersValue_add_sum_rogers (A : Matrix ι ι ℝ) :
     nahmRogersValue A + ∑ i, rogers (nahmSolution A i) = Fintype.card ι * (π ^ 2 / 6) := by
   rw [nahmRogersValue_def, ← Finset.sum_add_distrib]
   simp [add_comm (rogers (1 - _)), rogers_add_rogers_one_sub]
+
+/-- The Rogers value in terms of `F(t) = Li₂(exp (-t))` at the critical point `s = -log x` of the
+Nahm potential: `Λ = ∑ i, (π² / 6 - F(s i) - log (x i) log (1 - x i) / 2)`. The Nahm equations must
+have exactly one solution, as they do for a positive definite matrix
+(`TauCeti.existsUnique_nahmEq`). -/
+theorem nahmRogersValue_eq_sum_dilogExpNeg {A : Matrix ι ι ℝ} (h : ∃! x, NahmEq A x) :
+    nahmRogersValue A = ∑ i, (π ^ 2 / 6 - dilogExpNeg (-Real.log (nahmSolution A i)) -
+      Real.log (nahmSolution A i) * Real.log (1 - nahmSolution A i) / 2) := by
+  rw [nahmRogersValue_def]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hR := rogers_add_rogers_one_sub (nahmSolution A i)
+  rw [rogers_def (nahmSolution A i)] at hR
+  rw [dilogExpNeg_def, neg_neg, Real.exp_log ((nahmEq_nahmSolution_of_existsUnique h).pos i)]
+  linarith
 
 theorem nahmRogersValue_nonneg (A : Matrix ι ι ℝ) : 0 ≤ nahmRogersValue A := by
   rw [nahmRogersValue_def]

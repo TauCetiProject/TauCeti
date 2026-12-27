@@ -111,18 +111,6 @@ private theorem exists_abs_dilogExpNeg_add_sub_le [Finite ι] {s : ι → ℝ} (
     exact ⟨h₁.trans (by gcongr; linarith [le_abs_self (C₁ i), abs_nonneg (C₂ i), hle i]),
       h₂.trans (by gcongr; linarith [le_abs_self (C₂ i), abs_nonneg (C₁ i), hle i])⟩
 
-/-- The Rogers value as a sum over the coordinates of the terms of the Nahm potential at its
-critical point `s = -log x`. -/
-private theorem nahmRogersValue_eq_sum {A : Matrix ι ι ℝ} (hA : A.PosDef) :
-    nahmRogersValue A = ∑ i, (π ^ 2 / 6 - dilogExpNeg (-Real.log (nahmSolution A i)) -
-      Real.log (nahmSolution A i) * Real.log (1 - nahmSolution A i) / 2) := by
-  rw [nahmRogersValue_def]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := rogers_add_rogers_one_sub (nahmSolution A i)
-  rw [rogers_def (nahmSolution A i)] at h
-  rw [dilogExpNeg_def, neg_neg, Real.exp_log ((nahmEq_nahmSolution hA).pos i)]
-  linarith
-
 /-- The quadratic exponent of a Nahm datum in the coordinates `v` with
 `ε n = √ε v - log x`. -/
 private theorem mul_quadraticExponent_eq (D : NahmDatum ℝ ι) {ε : ℝ} (hε : 0 < ε) {n : ι → ℕ}
@@ -257,7 +245,8 @@ private theorem exists_residueMajorantSummand_one_eq [DecidableEq ι] (D : NahmD
     simp only [dotProduct, mulVec_diagonal]
     exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by ring)
   rw [hT, sqrt_pow_mul_prod_eq_exp (fun i ↦ ⟨hx.pos i, hx.lt_one i⟩) D.B hε₀, ← Real.exp_add,
-    ← Real.exp_add, ← Real.exp_add, nahmRogersValue_eq_sum D.posDef,
+    ← Real.exp_add, ← Real.exp_add,
+    nahmRogersValue_eq_sum_dilogExpNeg (existsUnique_nahmEq D.posDef),
     mul_quadraticExponent_eq D hε₀ hv, hvH]
   congr 1
   refine sum_exponents_eq fun i ↦ ?_
