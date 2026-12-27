@@ -366,11 +366,11 @@ instance isLocalization :
 localization of the polynomial ring. -/
 theorem formallyEtale_aeval_X {R : Type*} [CommRing R] :
     (MvPolynomial.aeval (R := R) (X : K → LaurentRing R K)).toRingHom.FormallyEtale := by
-  have h : MvPolynomial.aeval (X : K → LaurentRing R K) = toLaurent :=
-    MvPolynomial.algHom_ext fun i ↦ by simp
-  rw [h]
-  exact Algebra.FormallyEtale.of_isLocalization
-    (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
+  have h : (MvPolynomial.aeval (R := R) (X : K → LaurentRing R K)).toRingHom =
+      algebraMap (MvPolynomial K R) (LaurentRing R K) :=
+    MvPolynomial.ringHom_ext (by simp) (by simp)
+  rw [h, RingHom.formallyEtale_algebraMap]
+  exact .of_isLocalization (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
 
 /-- In finitely many variables, the Laurent ring is the localization of the polynomial ring away
 from the product of all the variables, since every monomial divides a power of that product. -/
