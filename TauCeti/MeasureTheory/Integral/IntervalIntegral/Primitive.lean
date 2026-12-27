@@ -83,11 +83,12 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `TauCeti.intervalIntegral.eLpNorm_primitive_le_mul_eLpNorm`: on a bounded interval `(a, b)`,
   the primitive based at a point of `[a, b]` is bounded by the `L¹(a, b)` norm of `f`, so its
   `Lᵖ(a, b)` norm is at most `(b - a) ^ (1 / p) ‖f‖₁`, and hence at most `(b - a) ‖f‖_p`.
-* `TauCeti.intervalIntegral.tendsto_primitive_of_ae_tendsto`: pointwise convergence of the
-  primitives of uniformly bounded, a.e. strongly measurable functions converging a.e.
-* `TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp`: the compositions of an `Lᵖ`
-  function with the primitives of a.e. strongly measurable functions bounded a.e. by a common
-  constant and tending to `0` a.e. tend to `0` in `Lᵖ`.
+* `TauCeti.intervalIntegral.tendsto_primitive_of_ae_tendsto`: along a countably generated
+  filter, a.e. convergence gives pointwise convergence of primitives under eventual a.e.
+  strong measurability and a common a.e. bound.
+* `TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp`: under the same hypotheses with
+  limit `0`, for `p < ∞` and `f ∈ Lᵖ`, the primitives based at zero composed with `f`,
+  `x ↦ ∫₀^{f x} gₙ`, tend to `0` in `Lᵖ`.
 * `TauCeti.intervalIntegral.continuous_of_forall_eq_add_integral`,
   `TauCeti.intervalIntegral.norm_le_of_forall_eq_add_integral` and
   `TauCeti.intervalIntegral.isCompact_closure_range_of_forall_eq_add_integral`: a family of
@@ -424,41 +425,46 @@ theorem eLpNorm_primitive_le_mul_eLpNorm {p : ENNReal} (hp : 1 ≤ p) {t₀ : �
 
 /-! ### Convergence of primitives -/
 
-/-- **Pointwise convergence of primitives.** If each `gₙ` is a.e. strongly measurable and
-bounded almost everywhere by a common constant `C`, and `gₙ → g₀` Lebesgue-almost everywhere,
-then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
-theorem tendsto_primitive_of_ae_tendsto {g : ℕ → ℝ → E} {g₀ : ℝ → E}
-    (hg : ∀ n, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ n, ∀ᵐ x, ‖g n x‖ ≤ C)
-    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x))) (a t : ℝ) :
-    Tendsto (fun n ↦ ∫ s in a..t, g n s) atTop (𝓝 (∫ s in a..t, g₀ s)) :=
+/-- **Pointwise convergence of primitives.** Suppose that eventually along `l`, `gₙ` is a.e.
+strongly measurable and
+bounded almost everywhere by a common constant `C`.
+If `gₙ → g₀` Lebesgue-almost everywhere along `l`, then
+`∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
+theorem tendsto_primitive_of_ae_tendsto {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {g : ι → ℝ → E} {g₀ : ℝ → E}
+    (hg : ∀ᶠ n in l, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ᶠ n in l, ∀ᵐ x, ‖g n x‖ ≤ C)
+    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) l (𝓝 (g₀ x))) (a t : ℝ) :
+    Tendsto (fun n ↦ ∫ s in a..t, g n s) l (𝓝 (∫ s in a..t, g₀ s)) :=
   _root_.intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C)
-    (.of_forall fun n ↦ (hg n).restrict) (.of_forall fun n ↦ (hC n).mono fun _ hx _ ↦ hx)
+    (hg.mono fun _ hn ↦ hn.restrict) (hC.mono fun _ hn ↦ hn.mono fun _ hx _ ↦ hx)
     intervalIntegrable_const (hlim.mono fun _ hx _ ↦ hx)
 
-/-- **Primitives composed with an `Lᵖ` function.** For `p < ∞` and `f ∈ Lᵖ`, if each `gₙ` is
-a.e. strongly measurable and bounded almost everywhere by a common constant `C`, and
-`gₙ → 0` Lebesgue-almost everywhere, then the
-compositions `x ↦ ∫₀^{f x} gₙ` tend to `0` in `Lᵖ`. -/
+/-- **Primitives composed with an `Lᵖ` function.** For `p < ∞` and `f ∈ Lᵖ`, suppose that
+eventually along `l`, `gₙ` is a.e. strongly measurable and bounded almost everywhere by a common
+constant `C`. If `gₙ → 0` Lebesgue-almost everywhere along `l`, then the compositions
+`x ↦ ∫₀^{f x} gₙ` tend to `0` in `Lᵖ`. -/
 theorem tendsto_eLpNorm_primitive_comp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    {p : ENNReal} (hp : p ≠ ⊤) {f : Ω → ℝ} (hf : MemLp f p P) {g : ℕ → ℝ → E}
-    (hg : ∀ n, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ n, ∀ᵐ x, ‖g n x‖ ≤ C)
-    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm (fun x ↦ ∫ s in 0..f x, g n s) p P) atTop (𝓝 0) := by
-  have hψ (n : ℕ) : Continuous fun t ↦ ∫ s in 0..t, g n s :=
-    _root_.intervalIntegral.continuous_primitive
-      (fun _ _ ↦ intervalIntegrable_const.mono_fun' (hg n).restrict (ae_restrict_of_ae (hC n))) 0
+    {p : ENNReal} (hp : p ≠ ⊤) {f : Ω → ℝ} (hf : MemLp f p P)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {g : ι → ℝ → E}
+    (hg : ∀ᶠ n in l, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ᶠ n in l, ∀ᵐ x, ‖g n x‖ ≤ C)
+    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) l (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (fun x ↦ ∫ s in 0..f x, g n s) p P) l (𝓝 0) := by
+  have hψ : ∀ᶠ n in l, Continuous fun t ↦ ∫ s in 0..t, g n s :=
+    (hg.and hC).mono fun _ hn ↦
+      _root_.intervalIntegral.continuous_primitive
+        (fun _ _ ↦ intervalIntegrable_const.mono_fun' hn.1.restrict (ae_restrict_of_ae hn.2)) 0
   have h := tendsto_eLpNorm_sub_of_ae_tendsto (g := 0) hp
-    (.of_forall fun n ↦ (hψ n).comp_aestronglyMeasurable hf.aestronglyMeasurable) hf
+    (hψ.mono fun _ hn ↦ hn.comp_aestronglyMeasurable hf.aestronglyMeasurable) hf
     (C := C.toNNReal)
-    (.of_forall fun n ↦ .of_forall fun x ↦ ?_)
+    (hC.mono fun n hn ↦ .of_forall fun x ↦ ?_)
     (.of_forall fun x ↦ by
       simpa using tendsto_primitive_of_ae_tendsto (g₀ := 0) hg hC hlim 0 (f x))
   · simpa using h
   · -- `‖∫₀^{f x} gₙ‖ ≤ C |f x|`
-    obtain ⟨y, hy⟩ := (hC n).exists
+    obtain ⟨y, hy⟩ := hn.exists
     have hC0 : 0 ≤ C := (norm_nonneg _).trans hy
     have h := _root_.intervalIntegral.norm_integral_le_of_norm_le_const_ae (a := 0) (b := f x)
-      ((hC n).mono fun _ hx _ ↦ hx)
+      (hn.mono fun _ hx _ ↦ hx)
     rw [Pi.zero_apply, sub_zero, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
       Real.coe_toNNReal _ hC0, ← ENNReal.ofReal_mul hC0]
     exact ENNReal.ofReal_le_ofReal (by simpa [mul_comm] using h)
