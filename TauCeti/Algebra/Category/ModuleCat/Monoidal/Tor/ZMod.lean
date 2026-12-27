@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.RingTheory.Regular.Tor
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
-import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Self-Tor of the integers modulo n
@@ -17,6 +16,7 @@ The degree-one Tor of `ZMod n` with itself over ℤ gives the degree −1 term o
 of `ZMod n` modulo `n`.
 
 * `ModuleCat.torOneZModSelfIso` identifies this Tor module with `ZMod n` for `n ≠ 0`.
+* `ModuleCat.torOneZModSelfIso_hom` describes the map through the regular quotient.
 * `ModuleCat.isZero_torOneZModSelf_iff` shows that it vanishes precisely when `n = 0` or `n = 1`.
   In particular it is nonzero for every prime modulus.
 
@@ -40,11 +40,22 @@ namespace ModuleCat
 def torOneZModSelfIso {n : ℕ} (hn : n ≠ 0) :
     ((Tor (ModuleCat ℤ) 1).obj (of ℤ (ZMod n))).obj (of ℤ (ZMod n)) ≅ of ℤ (ZMod n) :=
   let e := (Int.quotientSpanNatEquivZMod n).toAddEquiv.toIntLinearEquiv.toModuleIso
-  let h := (TauCeti.isSMulRegular_iff_mem_nonZeroDivisors (n : ℤ)).2
-    (mem_nonZeroDivisors_iff_ne_zero.mpr (Int.ofNat_ne_zero.mpr hn))
   ((Tor (ModuleCat ℤ) 1).obj (of ℤ (ZMod n))).mapIso e.symm ≪≫
     ((Tor (ModuleCat ℤ) 1).mapIso e.symm).app _ ≪≫
-    torOneQuotientSpanSingletonSelfIso h ≪≫ e
+    torOneQuotientSpanSingletonSelfIso (IsSMulRegular.of_ne_zero (Int.ofNat_ne_zero.mpr hn)) ≪≫ e
+
+/-- The forward map transports both arguments to the ideal quotient, computes its self-Tor,
+and identifies the quotient with `ZMod n`. -/
+@[simp, reassoc]
+theorem torOneZModSelfIso_hom {n : ℕ} (hn : n ≠ 0) :
+    (torOneZModSelfIso hn).hom =
+      let e := (Int.quotientSpanNatEquivZMod n).toAddEquiv.toIntLinearEquiv.toModuleIso
+      ((Tor (ModuleCat ℤ) 1).obj (of ℤ (ZMod n))).map e.inv ≫
+        ((Tor (ModuleCat ℤ) 1).map e.inv).app _ ≫
+        (torOneQuotientSpanSingletonSelfIso
+          (IsSMulRegular.of_ne_zero (Int.ofNat_ne_zero.mpr hn))).hom ≫ e.hom := by
+  simp only [torOneZModSelfIso, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    Iso.app_hom]
 
 /-- The first Tor of `ZMod n` with itself over ℤ vanishes exactly when `n = 0` or `n = 1`. -/
 theorem isZero_torOneZModSelf_iff (n : ℕ) :
