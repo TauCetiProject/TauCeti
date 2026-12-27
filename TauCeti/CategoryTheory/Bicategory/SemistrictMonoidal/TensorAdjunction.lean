@@ -155,6 +155,22 @@ theorem tensorAdjunctionCell_eq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
       tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d :=
   eq_of_heq (tensorAdjunctionCell_heq η)
 
+/-- Slide a supplied unit past the exchange with the second right adjoint. -/
+theorem tensorAdjunction_unit_slide (af : f ⊣ f') :
+    tensorRightMap₂ af.unit d ▷ tensorLeftMap a g' ≫
+      eqToHom (tensorRightMap_comp f f' d) ▷ tensorLeftMap a g' ≫
+        (α_ (tensorRightMap f d) (tensorRightMap f' d) (tensorLeftMap a g')).hom ≫
+          tensorRightMap f d ◁ (tensorator f' g').inv =
+    (tensorator (𝟙 a) g').inv ≫ tensorLeftMap a g' ◁ tensorRightMap₂ af.unit c ≫
+      tensorLeftMap a g' ◁ eqToHom (tensorRightMap_comp f f' c) ≫
+        (α_ (tensorLeftMap a g') (tensorRightMap f c) (tensorRightMap f' c)).inv ≫
+          (tensorator f g').hom ▷ tensorRightMap f' c ≫
+            (α_ (tensorRightMap f d) (tensorLeftMap b g') (tensorRightMap f' c)).hom := by
+  rw [← cancel_epi (tensorator (𝟙 a) g').hom]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← tensorator_hom_naturality_left_assoc af.unit g', tensorator_hom_comp_left]
+  simp [Category.assoc, ← whiskerLeft_comp]
+
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
 theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
@@ -190,8 +206,6 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  simp only [tensorLeftMap_comp, tensorRightMap_comp, tensorLeftMap_id,
-    tensorRightMap_id, Strict.assoc, Strict.id_comp, Strict.comp_id]
 
 /-- The transported counit is the inverse compositor followed by the tensor of the counits.
 The identity comparison has the forward direction. -/
@@ -229,7 +243,5 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     Category.id_comp, Category.comp_id, Category.assoc,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  simp only [tensorLeftMap_comp, tensorRightMap_comp, tensorLeftMap_id,
-    tensorRightMap_id, Strict.assoc, Strict.id_comp, Strict.comp_id]
 
 end TauCeti.SemistrictMonoidal
