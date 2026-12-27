@@ -12,6 +12,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Sort
+public import Mathlib.Order.Monotone.Monovary
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
@@ -129,6 +130,15 @@ theorem exists_equiv_fin_monotone_comp_symm {α β : Type*} [Fintype α] [Linear
     (w : α → β) : ∃ σ : α ≃ Fin (card α), Monotone (w ∘ σ.symm) :=
   (exists_equiv_fin_antitone_comp_symm (OrderDual.toDual ∘ w)).imp fun _ h ↦
     antitone_toDual_comp_iff.1 (by rwa [Function.comp_assoc] at h)
+
+/-- On a finite type, permuting the arguments of `y` can make it vary in the same order as `x`. -/
+theorem exists_perm_monovary_comp {ι α β : Type*} [Finite ι] [LinearOrder α] [LinearOrder β]
+    (x : ι → α) (y : ι → β) : ∃ σ : Equiv.Perm ι, Monovary x (y ∘ σ) := by
+  have := Fintype.ofFinite ι
+  obtain ⟨s, hs⟩ := exists_equiv_fin_antitone_comp_symm x
+  obtain ⟨t, ht⟩ := exists_equiv_fin_antitone_comp_symm y
+  refine ⟨s.trans t.symm, ?_⟩
+  simpa [Function.comp_def] using (hs.monovary ht).comp_right s
 
 /-- **Products over injective words.** If `F` is `1` at every non-injective word
 `w : Fin k → α` in a finite linear order `α`, then its product over all words is the product, over
