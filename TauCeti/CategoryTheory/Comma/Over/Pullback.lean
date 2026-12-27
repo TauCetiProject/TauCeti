@@ -273,6 +273,14 @@ theorem pullbackLeftMap_def (h : X ⟶ Y) :
       Limits.pullback.map g X.hom g Y.hom (𝟙 T) h.left (𝟙 S) (by simp) (by simp) :=
   (rfl)
 
+omit [HasPullback g X.hom] [HasPullback g Y.hom] in
+open MonoidalCategory in
+attribute [local instance] Over.cartesianMonoidalCategory in
+/-- The underlying map of left whiskering is the left-ordered pullback of a morphism. -/
+theorem whiskerLeft_left_eq_pullbackLeftMap [HasPullbacks C] {A : C} (T : Over A)
+    {U V : Over A} (h : U ⟶ V) : (T ◁ h).left = pullbackLeftMap T.hom h := by
+  rw [whiskerLeft_left, pullbackLeftMap_def]
+
 /-- The left-ordered base-change map preserves the first projection. -/
 @[reassoc (attr := simp)]
 theorem pullbackLeftMap_fst (h : X ⟶ Y) :
@@ -339,6 +347,77 @@ theorem pullbackRightPullbackFstIso_inv_naturality
   rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
   simpa only [pullbackLeftMap_def, pullbackLeftHom_left, mk_hom] using
     pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g p h.left h.w
+
+/-- Two left-ordered pullbacks in a slice are canonically isomorphic to the pullback along
+the composite. -/
+noncomputable def pullbackLeftCompIso {P : C} (p : P ⟶ T) (X : Over S)
+    [HasPullback g X.hom] [HasPullback (p ≫ g) X.hom]
+    [HasPullback p (pullback.fst g X.hom)] :
+    Over.mk (@pullback.fst C _ _ _ _ p (Over.mk (pullback.fst g X.hom)).hom
+      ‹HasPullback p (pullback.fst g X.hom)›) ≅ Over.mk (pullback.fst (p ≫ g) X.hom) :=
+  Over.isoMk (pullbackRightPullbackFstIso g X.hom p) (by simp)
+
+/-- The forward slice comparison has the pullback associator as its underlying morphism. -/
+@[simp]
+theorem pullbackLeftCompIso_hom_left {P : C} (p : P ⟶ T) (X : Over S)
+    [HasPullback g X.hom] [HasPullback (p ≫ g) X.hom]
+    [HasPullback p (pullback.fst g X.hom)] :
+    (pullbackLeftCompIso g p X).hom.left = (pullbackRightPullbackFstIso g X.hom p).hom :=
+  Over.isoMk_hom_left _ _
+
+/-- The inverse slice comparison has the inverse associator as its underlying morphism. -/
+@[simp]
+theorem pullbackLeftCompIso_inv_left {P : C} (p : P ⟶ T) (X : Over S)
+    [HasPullback g X.hom] [HasPullback (p ≫ g) X.hom]
+    [HasPullback p (pullback.fst g X.hom)] :
+    (pullbackLeftCompIso g p X).inv.left = (pullbackRightPullbackFstIso g X.hom p).inv :=
+  Over.isoMk_inv_left _ _
+
+/-- The inverse comparison of left-ordered pullbacks commutes with a map of families. -/
+@[reassoc]
+theorem pullbackLeftHom_comp_pullbackLeftCompIso_inv {P : C} (p : P ⟶ T) (v : X ⟶ Y)
+    [HasPullback (p ≫ g) X.hom] [HasPullback (p ≫ g) Y.hom]
+    [HasPullback p (pullback.fst g X.hom)] [HasPullback p (pullback.fst g Y.hom)] :
+    pullbackLeftHom (p ≫ g) v ≫ (pullbackLeftCompIso g p Y).inv =
+      (pullbackLeftCompIso g p X).inv ≫
+        @pullbackLeftHom _ _ _ _ p _ _ ‹HasPullback p (pullback.fst g X.hom)›
+          ‹HasPullback p (pullback.fst g Y.hom)› (pullbackLeftHom g v) := by
+  apply Over.OverMorphism.ext
+  simpa only [Over.comp_left, pullbackLeftHom_left, pullbackLeftCompIso_inv_left] using
+    (pullbackRightPullbackFstIso_inv_naturality g p v).symm
+
+/-- Left-ordered pullback along the identity is canonically the original slice object. -/
+noncomputable def pullbackLeftIdIso (X : Over S) [HasPullback (𝟙 S) X.hom] :
+    Over.mk (pullback.fst (𝟙 S) X.hom) ≅ X :=
+  Over.isoMk (asIso (pullback.snd (𝟙 S) X.hom)) (by
+    rw [asIso_hom, ← pullback.condition, Category.comp_id]
+    exact (Over.mk_hom _).symm)
+
+/-- The underlying morphism of the identity comparison is the second projection. -/
+@[simp]
+theorem pullbackLeftIdIso_hom_left (X : Over S) [HasPullback (𝟙 S) X.hom] :
+    (pullbackLeftIdIso X).hom.left = pullback.snd (𝟙 S) X.hom := by
+  simp [pullbackLeftIdIso]
+
+/-- The first projection of the inverse identity comparison is the structure map. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftIdIso_inv_left_fst (X : Over S) [HasPullback (𝟙 S) X.hom] :
+    (pullbackLeftIdIso X).inv.left ≫ pullback.fst (𝟙 S) X.hom = X.hom := by
+  simpa only [Over.mk_hom] using (pullbackLeftIdIso X).inv.w
+
+/-- The second projection of the inverse identity comparison is the identity. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftIdIso_inv_left_snd (X : Over S) [HasPullback (𝟙 S) X.hom] :
+    (pullbackLeftIdIso X).inv.left ≫ pullback.snd (𝟙 S) X.hom = 𝟙 X.left := by
+  rw [← pullbackLeftIdIso_hom_left, ← Over.comp_left, Iso.inv_hom_id, Over.id_left]
+
+/-- The identity comparison commutes with a map of families. -/
+@[reassoc]
+theorem pullbackLeftHom_comp_pullbackLeftIdIso_hom {X Y : Over S}
+    [HasPullback (𝟙 S) X.hom] [HasPullback (𝟙 S) Y.hom] (v : X ⟶ Y) :
+    pullbackLeftHom (𝟙 S) v ≫ (pullbackLeftIdIso Y).hom = (pullbackLeftIdIso X).hom ≫ v := by
+  apply Over.OverMorphism.ext
+  simp only [Over.comp_left, pullbackLeftHom_left, pullbackLeftIdIso_hom_left, pullbackLeftMap_snd]
 
 end LeftOrdered
 

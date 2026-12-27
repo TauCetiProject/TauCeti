@@ -257,6 +257,27 @@ theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' 
     congr 1
     apply pullback.hom_ext <;> simp
 
+instance isMonHom_pullbackLeftCompIso_hom (h : S'' ⟶ S') :
+    IsMonHom (Over.pullbackLeftCompIso g h G).hom where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Over.pullbackLeftCompIso_hom_left] using
+      baseChangeMonObj_one_left_comp_pullbackRightPullbackFstIso_hom (G := G) g h
+  mul_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Over.tensorHom_left, Over.pullbackLeftCompIso_hom_left,
+      Over.mk_hom] using baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (G := G) g h
+
+instance isMonHom_pullbackLeftIdIso_hom : IsMonHom (Over.pullbackLeftIdIso G).hom where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Category.id_comp, Over.pullbackLeftIdIso_hom_left] using
+      baseChangeMonObj_one_left_snd (G := G) (𝟙 S)
+  mul_hom := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Over.tensorHom_left, Over.pullbackLeftIdIso_hom_left,
+      Over.mk_hom] using baseChangeMonObj_mul_left_snd (G := G) (𝟙 S)
+
 end
 
 end TauCeti.GroupScheme

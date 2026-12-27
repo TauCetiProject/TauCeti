@@ -172,6 +172,19 @@ theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_toFppfSheaf
     (NatTrans.congr_app
       (relativePicardDegreeZeroToFppfSheaf_comp_baseChangeIso_hom f g) T) c
 
+/-- On multiplicatively written degree-zero classes, the sheaf comparison sends the
+sheafification image of a class to the sheafification image of its presheaf comparison. -/
+theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_toFppfSheafOfMul
+    {T : (Over S')ᵒᵖ} (a : (relativePicardDegreeZeroFunctor (pullback.fst g f)).obj T) :
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app T
+        ((relativePicardDegreeZeroToFppfSheafOfMul (pullback.fst g f)).app T a) =
+      (relativePicardDegreeZeroToFppfSheafOfMul f).app ((Over.map g).op.obj T)
+        ((relativePicardDegreeZeroFunctorBaseChangeIso f g).hom.app T a) := by
+  rw [relativePicardDegreeZeroToFppfSheafOfMul_app_apply,
+    relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_toFppfSheaf,
+    relativePicardDegreeZeroAddPresheafBaseChangeIso_hom_app_addEquiv_ofMul,
+    relativePicardDegreeZeroToFppfSheafOfMul_app_apply]
+
 /-- A scheme representing the degree-zero Picard fppf sheaf base changes to a scheme
 representing that sheaf for the base-changed family. -/
 def relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy {P : Over S}
