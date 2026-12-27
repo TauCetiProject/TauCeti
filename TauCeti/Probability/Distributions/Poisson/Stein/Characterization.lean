@@ -62,8 +62,7 @@ theorem eq_poissonMeasure_iff_integral_stein (μ : Measure ℕ) [IsProbabilityMe
         ∫ k, ((r : ℝ) * f (k + 1) - (k : ℝ) * f k) ∂μ = 0 := by
   constructor
   · rintro rfl f ⟨C, hC⟩
-    have hk : Integrable (fun k : ℕ ↦ (k : ℝ)) (poissonMeasure r) := by
-      simpa using integrable_natCast_rpow_poissonMeasure r 1
+    have hk := integrable_natCast_poissonMeasure r
     have hb (g : ℕ → ℕ) : ∀ᵐ k ∂poissonMeasure r, ‖f (g k)‖ ≤ C :=
       ae_of_all _ fun k ↦ by simpa using hC (g k)
     rw [integral_sub ((integrable_const _).mul_bdd (by fun_prop) (hb (· + 1)))
