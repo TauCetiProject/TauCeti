@@ -71,15 +71,8 @@ variable {R : Type u} {S : Type v} {ι : Type w} {σ : Type t} [CommRing R] [Com
   [Algebra R S] [Algebra.EssFiniteType R S]
   [Algebra.FormallyUnramified R (S ⧸ fittingIdeal S Ω[S⁄R] 1)] [Finite σ]
 
-/-- **A nodal relative curve is locally a hypersurface in a smooth relative surface.** Let `S`
-have a presentation `P` over `R` with one more generator than relations, and suppose that the
-singular locus `S ⧸ Fitt₁(Ω[S⁄R])` is unramified over `R`. Then around every prime `q` of `S`
-there are `a ∉ q`, an `R`-algebra `W` which is standard smooth of relative dimension two (so
-`Ω[W⁄R]` has a basis with two elements), and `f ∈ W` such that `W ⧸ (f) ≃ₐ[R] S[1/a]`.
-
-The presentation needs at least one relation; one without relations can be enlarged by a new
-generator `t` and the relation `t`. -/
-theorem exists_hypersurface_localizationAway_of_formallyUnramified [Nonempty σ]
+-- The case with at least one relation, so that one of the relations can be left out.
+private theorem exists_hypersurface_localizationAway_of_nonempty [Nonempty σ]
     (P : Presentation R S ι σ) (hP : Nat.card ι = 1 + Nat.card σ) (q : Ideal S) [q.IsPrime] :
     ∃ (W : Type (max u w)) (_ : CommRing W) (_ : Algebra R W)
       (_ : IsStandardSmoothOfRelativeDimension 2 R W) (_ : Module.Basis (Fin 2) W Ω[W⁄R])
@@ -188,5 +181,23 @@ theorem exists_hypersurface_localizationAway_of_formallyUnramified [Nonempty σ]
   exact ⟨W, inferInstance, inferInstance, hW, Module.finBasisOfFinrankEq W Ω[W⁄R]
     (Module.finrank_eq_of_rank_eq (IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential 2)),
     f, _, hrc, ⟨eW⟩⟩
+
+/-- **A nodal relative curve is locally a hypersurface in a smooth relative surface.** Let `S`
+have a presentation `P` over `R` with one more generator than relations, and suppose that the
+singular locus `S ⧸ Fitt₁(Ω[S⁄R])` is unramified over `R`. Then around every prime `q` of `S`
+there are `a ∉ q`, an `R`-algebra `W` which is standard smooth of relative dimension two (so
+`Ω[W⁄R]` has a basis with two elements), and `f ∈ W` such that `W ⧸ (f) ≃ₐ[R] S[1/a]`. -/
+theorem exists_hypersurface_localizationAway_of_formallyUnramified
+    (P : Presentation R S ι σ) (hP : Nat.card ι = 1 + Nat.card σ) (q : Ideal S) [q.IsPrime] :
+    ∃ (W : Type (max u w)) (_ : CommRing W) (_ : Algebra R W)
+      (_ : IsStandardSmoothOfRelativeDimension 2 R W) (_ : Module.Basis (Fin 2) W Ω[W⁄R])
+      (f : W) (a : S), a ∉ q ∧ Nonempty ((W ⧸ Ideal.span {f}) ≃ₐ[R] Localization.Away a) := by
+  have : Finite ι := Nat.finite_of_card_ne_zero (by omega)
+  -- Localizing at `1` adds one generator and one relation, so there is at least one relation.
+  have : IsLocalization.Away (1 : S) S := IsLocalization.away_of_isUnit_of_bijective S
+    isUnit_one Function.bijective_id
+  refine exists_hypersurface_localizationAway_of_nonempty
+    ((Presentation.localizationAway S (1 : S)).comp P) ?_ q
+  simp only [Nat.card_sum, Nat.card_unique, hP]
 
 end Algebra.Presentation
