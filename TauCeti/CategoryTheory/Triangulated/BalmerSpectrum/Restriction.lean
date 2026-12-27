@@ -17,15 +17,22 @@ complement is the support of a class of objects. In a braided category this mean
 the complement is Thomason. In particular, for a quasi-compact open `U`, the witness
 is `classSupp_supportedOn` applied to the open complement in the inverse topology.
 
-This treats the Verdier quotient step of Balmer and Favi, *Generalized tensor
-idempotents and the telescope conjecture*, Definition 5.12, before idempotent completion.
+This treats the Verdier quotient step of the restriction construction before idempotent
+completion.
+
+## References
+
+* P. Balmer, *Spectra, spectra, spectra – tensor triangular spectra versus Zariski spectra
+  of endomorphism rings*, Algebr. Geom. Topol. 10 (2010), Construction 6.1 and Remark 6.2.
+* P. Balmer and G. Favi, *Generalized tensor idempotents and the telescope conjecture*,
+  Proc. Lond. Math. Soc. 102 (2011), Definition 5.12.
 -/
 
 public section
 
 namespace TauCeti.Spc
 
-open CategoryTheory Limits ObjectProperty Pretriangulated Set
+open CategoryTheory Limits ObjectProperty Pretriangulated Set Topology
 
 variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObject D]
   [Preadditive C] [Preadditive D] [HasShift C ℤ] [HasShift D ℤ]
@@ -33,6 +40,13 @@ variable {C D : Type*} [Category* C] [Category* D] [HasZeroObject C] [HasZeroObj
   [Pretriangulated C] [Pretriangulated D] [IsTriangulated C] [MonoidalCategory C]
   [MonoidalCategory D] (U : Set (Spc C)) (L : C ⥤ D)
   [L.IsLocalization (supportedOn Uᶜ).trW] [L.Monoidal] [L.CommShift ℤ] [L.IsTriangulated]
+
+omit [IsTriangulated C] in
+/-- The complement of a quasi-compact open is the support of a class of objects. -/
+theorem exists_classSupp_eq_compl_of_isOpen_of_isCompact [BraidedCategory C]
+    (hU : IsOpen U) (hc : IsCompact U) : ∃ J : ObjectProperty C, classSupp J = Uᶜ :=
+  ⟨_, classSupp_supportedOn (isOpen_inverseTopology_of_isClosed hU.isClosed_compl
+    (by simpa only [compl_compl] using hc))⟩
 
 /-- Killing objects supported outside `U` recovers exactly `U` on spectra precisely when
 every point outside `U` is detected by some object supported outside `U`. -/
@@ -46,7 +60,8 @@ theorem range_comap_supportedOn_compl_iff :
   exact exists_congr fun _ ↦ eq_comm
 
 /-- The spectrum of the quotient by objects supported outside `U`, identified with `U`.
-This restricts the codomain of `TauCeti.Spc.homeomorphOfIsLocalization`.
+This is the quotient step of Balmer (2010), Remark 6.2.
+It restricts the codomain of `TauCeti.Spc.homeomorphOfIsLocalization`.
 For a quasi-compact open in a braided category one can take the class of all objects
 supported on the complement. -/
 noncomputable def homeomorphOfSupportedOnCompl
@@ -75,5 +90,14 @@ theorem image_comap_supp_of_supportedOn_compl
     (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (X : C) :
     comap L '' supp (L.obj X) = supp X ∩ U := by
   rw [image_comap_supp, (range_comap_supportedOn_compl_iff U L).2 hU]
+
+/-- Under the restriction homeomorphism, the support of a localized object is the
+preimage of its original support along the inclusion of the open subset. -/
+theorem image_homeomorphOfSupportedOnCompl_supp
+    (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (X : C) :
+    homeomorphOfSupportedOnCompl U L hU '' supp (L.obj X) = Subtype.val ⁻¹' supp X := by
+  ext P
+  rw [Homeomorph.image_eq_preimage_symm, mem_preimage, mem_preimage, mem_supp_iff,
+    mem_supp_iff, homeomorphOfSupportedOnCompl_symm_apply_asIdeal_obj]
 
 end TauCeti.Spc
