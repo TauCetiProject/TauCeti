@@ -85,7 +85,7 @@ theorem nonterminalMinimizingVectors_mono {R' : ℝ} (h : R ≤ R') :
 
 variable [I.Boundaryless] [IsRiemannianManifold I M]
 
-omit [IsRiemannianManifold I M] in
+omit [IsRiemannianManifold I M] [I.Boundaryless] in
 /-- A minimizing vector belongs to the domain of the exponential map. -/
 theorem minimizingVectors_subset_expDomain : minimizingVectors (I := I) p R ⊆ expDomain I M p :=
   fun _ hv ↦ mem_expDomain_of_norm_le_dist (mem_minimizingVectors.mp hv).2.ge

@@ -49,7 +49,9 @@ uniform exactly when all derivatives of `f` are bounded (`TauCeti.Symbol.isUnifo
 so the local estimates alone do not give uniform ones: a coordinate function `x_j` is a symbol of
 order `0` that is not uniform (`TauCeti.Symbol.not_isUniform_ofSpatial_smul`).
 The position slices of a uniform symbol have temperate growth
-(`TauCeti.Symbol.IsUniform.hasTemperateGrowth_coefficient_slice`).
+(`TauCeti.Symbol.IsUniform.hasTemperateGrowth_coefficient_slice`). A positively homogeneous
+quantity bounded on every family of uniform symbols with common constants is bounded by finitely
+many of these constants (`TauCeti.Symbol.exists_finset_forall_le_of_forall_seq_isUniform`).
 
 Spatial and frequency derivatives are developed in
 `TauCeti.Analysis.Pseudodifferential.Symbol.Deriv`, pointwise composition in
@@ -366,6 +368,49 @@ theorem isUniform_zero : (0 : Symbol n V W m).IsUniform :=
 theorem IsUniform.sum {ι : Type*} {s : Finset ι} {a : ι → Symbol n V W m}
     (ha : ∀ i ∈ s, (a i).IsUniform) : (∑ i ∈ s, a i).IsUniform :=
   Finset.sum_induction _ IsUniform (fun _ _ => IsUniform.add) isUniform_zero ha
+
+/-- **From bounded families to finitely many seminorms.** Let `F a x` be positively homogeneous in
+the uniform symbol `a`, let `w ≥ 0`, and suppose that for every sequence `aₖ` of symbols whose
+estimates have common constants, `F (aₖ) x ≤ C w x` with one constant `C`. Then `F` is estimated by
+finitely many of the constants of `a`: otherwise there are symbols `aₖ` with the first `k` constants
+at most `1` and `F (aₖ) x > k w x` somewhere, and they violate the hypothesis. -/
+theorem exists_finset_forall_le_of_forall_seq_isUniform {X : Type*}
+    (F : ∀ a : Symbol n V W m, a.IsUniform → X → ℝ) (w : X → ℝ) (hw : ∀ x, 0 ≤ w x)
+    (hsmul : ∀ (c : ℝ), 0 < c → ∀ a (ha : a.IsUniform) x, F ((c : ℂ) • a) (ha.smul c) x =
+      c * F a ha x)
+    (hseq : ∀ (a : ℕ → Symbol n V W m) (ha : ∀ k, (a k).IsUniform),
+      (∀ α β : List (Fin n), ∃ C, ∀ k x ξ, ‖mixedDeriv α β (a k).coefficient x ξ‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) → ∃ C, ∀ k x, F (a k) (ha k) x ≤ C * w x) :
+    ∃ (s : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
+      ∀ (a : Symbol n V W m) (ha : a.IsUniform) (A : ℝ), 0 < A →
+        (∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
+          A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2)) → ∀ x, F a ha x ≤ C * A * w x := by
+  classical
+  by_contra! H
+  obtain ⟨f, hf⟩ := exists_surjective_nat (List (Fin n) × List (Fin n))
+  choose a ha A hA hb x hx using fun k : ℕ ↦
+    H ((Finset.range (k + 1)).image f) k (Nat.cast_nonneg k)
+  obtain ⟨C, hC⟩ := hseq (fun k ↦ (((A k)⁻¹ : ℝ) : ℂ) • a k) (fun k ↦ (ha k).smul _) fun α β ↦ by
+    obtain ⟨i, hi⟩ := hf (α, β)
+    choose D hD0 hD using fun k ↦ isUniform_iff.1 ((ha k).smul (((A k)⁻¹ : ℝ) : ℂ)) α β
+    refine ⟨1 + ∑ k ∈ Finset.range i, D k, fun k x ξ ↦ ?_⟩
+    have hsum : 0 ≤ ∑ k ∈ Finset.range i, D k := Finset.sum_nonneg fun k _ ↦ hD0 k
+    rcases lt_or_ge k i with hk | hk
+    · refine (hD k x ξ).trans ?_
+      gcongr
+      exact (Finset.single_le_sum (fun k _ ↦ hD0 k) (Finset.mem_range.2 hk)).trans
+        (le_add_of_nonneg_left zero_le_one)
+    · have h := hb k (f i) (Finset.mem_image_of_mem f (Finset.mem_range.2 (by omega))) x ξ
+      rw [hi] at h
+      refine (norm_mixedDeriv_smul_le _ h).trans ?_
+      rw [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 (hA k).le),
+        inv_mul_cancel₀ (hA k).ne']
+      gcongr
+      exact le_add_of_nonneg_right hsum
+  obtain ⟨k, hk⟩ := exists_nat_ge C
+  have h := (hC k (x k)).trans (mul_le_mul_of_nonneg_right hk (hw _))
+  rw [hsmul _ (inv_pos.2 (hA k)) _ (ha k), inv_mul_le_iff₀ (hA k)] at h
+  exact (hx k).not_ge (h.trans_eq (by ring))
 
 theorem hasCompactSpatialSupport_zero : (0 : Symbol n V W m).HasCompactSpatialSupport :=
   ⟨∅, isCompact_empty, fun _ _ _ => rfl⟩

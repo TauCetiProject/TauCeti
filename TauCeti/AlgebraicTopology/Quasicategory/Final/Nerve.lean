@@ -8,8 +8,12 @@ module
 public import Mathlib.CategoryTheory.Limits.Final
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.WeaklyContractible
 import Mathlib.CategoryTheory.Adjunction.Comma
+import Mathlib.CategoryTheory.Adjunction.Opposites
+import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
 
 /-!
 # Finality for maps of nerves
@@ -20,7 +24,10 @@ of structured arrow categories. Weak contractibility implies connectedness. The 
 description `CategoryTheory.nerve.homEquiv` turns simplicial connectedness of those nerves
 into the zigzag condition for `CategoryTheory.Functor.Final`.
 For a right adjoint the unit provides initial objects in these structured arrow categories,
-so their nerves are contractible.
+so their nerves are contractible. The nerve of a right adjoint stays final after lifting it to a
+larger universe (`CategoryTheory.Functor.isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint`), and
+the lifted nerve of a left adjoint has a final opposite
+(`CategoryTheory.Functor.isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint`).
 
 In particular the nerve of the diagonal functor `D ⥤ D × D` is final when `D` has an endofunctor
 `J` with natural transformations to the identity functor, componentwise split epimorphisms, and
@@ -34,9 +41,9 @@ to a constant functor (`CategoryTheory.Functor.isFinal_nerveMap_diag_of_natTrans
 
 public section
 
-universe u
+universe w v u
 
-open SSet CategoryTheory Limits Simplicial
+open SSet CategoryTheory Limits MorphismProperty Simplicial
 
 namespace CategoryTheory.Functor
 
@@ -67,6 +74,43 @@ theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
   intro d
   exact IsWeaklyContractible.of_homotopy
     (mkInitialOfLeftAdjoint F (.ofIsRightAdjoint F) d).nerveContraction
+
+section ULift
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+
+/-- The nerve of a right adjoint, lifted to any universe, is final. -/
+theorem isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
+    SSet.IsFinal (SSet.uliftFunctor.{w}.map (nerveMap F)) := by
+  -- The lift is the nerve of the right adjoint `AsSmall C ⥤ AsSmall D` given by `F`.
+  have : (AsSmall.down.{v, u, w} (C := C)).IsRightAdjoint :=
+    inferInstanceAs AsSmall.equiv.inverse.IsRightAdjoint
+  have : (AsSmall.up.{v, u, w} (C := D)).IsRightAdjoint :=
+    inferInstanceAs AsSmall.equiv.functor.IsRightAdjoint
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso C).hom),
+    ← asSmallIso_hom_naturality,
+    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (asSmallIso D).hom)]
+  exact isFinal_nerveMap_of_isRightAdjoint _
+
+/-- The opposite of the nerve of a left adjoint, lifted to any universe, is final. -/
+theorem isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint (F : C ⥤ D)
+    [F.IsLeftAdjoint] :
+    SSet.IsFinal (opFunctor.map (SSet.uliftFunctor.{w}.map (nerveMap F))) := by
+  have := (Adjunction.ofIsLeftAdjoint F).op.isRightAdjoint
+  -- The nerve of `Cᵒᵖ` is the opposite of the nerve of `C`, naturally, also after lifting.
+  let e (E : Type u) [Category.{v} E] := SSet.uliftFunctor.{w}.mapIso (opIso E) ≪≫
+    opFunctorCompUliftFunctorIso.app (nerve E)
+  have he : SSet.uliftFunctor.{w}.map (nerveMap F.op) ≫ (e D).hom =
+      (e C).hom ≫ opFunctor.map (SSet.uliftFunctor.map (nerveMap F)) := by
+    have h := opFunctorCompUliftFunctorIso.{max u v, w}.hom.naturality (nerveMap F)
+    simp only [Functor.comp_map] at h
+    simp only [e, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc, ← h]
+    rw [← Functor.map_comp_assoc, opIso_hom_naturality, Functor.map_comp_assoc]
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e C).hom), ← he,
+    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e D).hom)]
+  exact F.op.isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint
+
+end ULift
 
 /-- A functor whose nerve map is final is final in the ordinary sense. -/
 theorem final_of_isFinal_nerveMap (F : C ⥤ D)

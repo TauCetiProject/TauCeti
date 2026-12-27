@@ -66,6 +66,18 @@ theorem eval₂_mpullback_comp_subtype_val {F HN N : Type*} [NormedAddCommGroup 
   rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
 
+/-- If a map `g` restricts on an open submanifold `U` to a smooth map `f`, then at a point of `U`
+the two-form `τ` evaluated through the differential of `g` is the pullback of `τ` along `f`. -/
+theorem eval₂_mfderiv_of_comp_subtype_val_eq {F HN N : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace HN] {K : ModelWithCorners ℝ F HN} [TopologicalSpace N]
+    [ChartedSpace HN N] [IsManifold K ∞ N] {U : Opens M} {g : M → N} {f : U → N}
+    (hf : ContMDiff I K ∞ f) (hgf : g ∘ Subtype.val = f) (τ : SmoothTwoForm K N) (x : U)
+    (v w : TangentSpace I x) :
+    SmoothBundleForm.eval₂ τ (g x) (mfderiv I K g x v) (mfderiv I K g x w) =
+      SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf τ) x v w := by
+  have hg : ContMDiff I K ∞ (g ∘ (Subtype.val : U → M)) := hgf ▸ hf
+  rw [← eval₂_mpullback_comp_subtype_val hg, SmoothForm.mpullback_congr hg hf hgf]
+
 /-- A two-form restricted to an open submanifold is nondegenerate at a point exactly when the
 two-form is nondegenerate there. -/
 theorem nondegenerate_bilinFormAt_mpullback_subtype_val_iff {U : Opens M} (x : U) :

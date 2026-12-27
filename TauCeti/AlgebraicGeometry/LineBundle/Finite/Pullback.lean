@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.QuasiAffine
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -25,9 +26,9 @@ For a source proper over an affine scheme and a separated target, the same ample
 condition makes the morphism affine. Apply finiteness to the graph over the affine base.
 
 This is the geometric step that turns ampleness of the pullback along a multiplication map of an
-abelian variety into finiteness. See [Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG)
-for that application and [Tag 02LS](https://stacks.math.columbia.edu/tag/02LS) for the proper
-finite-fibre criterion.
+abelian variety into finiteness. See
+[Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG) for that application and
+[Tag 02LS](https://stacks.math.columbia.edu/tag/02LS) for the proper finite-fibre criterion.
 -/
 
 public section
@@ -45,10 +46,6 @@ theorem isFinite_of_isAmple_pullback {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper 
   refine (IsFinite.iff_isProper_and_locallyQuasiFinite f).mpr ⟨inferInstance, ?_⟩
   apply LocallyQuasiFinite.of_fiberToSpecResidueField
   intro y
-  have hpoint : IsAffineHom (Y.fromSpecResidueField y) :=
-    ⟨fun _ _ ↦ .of_subsingleton Set.subsingleton_of_subsingleton⟩
-  have : IsAffineHom (f.fiberι y) :=
-    isAffineHom_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback f _).flip hpoint
   have htriv : LineBundleClass.pullback (Y.fromSpecResidueField y) L = 1 :=
     Subsingleton.elim _ _
   have hAmple := hL.pullback (f.fiberι y)

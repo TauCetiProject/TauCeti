@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -23,6 +24,7 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.MeasureTheory.Integral.Cosh
 
 /-!
 # The Legendre function of the second kind
@@ -39,6 +41,8 @@ used for automorphic Green kernels.
 
 * `Complex.legendreQ ν t` — Heine's integral `Q_ν(t)`, the Legendre function of the second kind,
   with `Complex.legendreQ_def` unfolding it.
+* `Complex.legendreQ_eq_zero_of_le_one` — `Q_ν(t) = 0` for `-1 ≤ t ≤ 1` and every `ν`,
+  with `Complex.legendreQ_one_right` giving the case `t = 1`.
 * `Complex.integrableOn_legendreQ_integrand` — the defining integral converges for `-1 < re ν`
   and `1 < t`.
 * `Complex.hasDerivAt_legendreQ`, `Complex.analyticOnNhd_legendreQ` — `ν ↦ Q_ν(t)` is
@@ -57,6 +61,7 @@ used for automorphic Green kernels.
 * `Complex.isBigO_legendreQ_rpow_atTop`, `Complex.tendsto_cpow_mul_legendreQ_atTop` — the decay
   `Q_ν(t) = O(t ^ (-(re ν + 1)))` at infinity, and its sharp form
   `t ^ (ν + 1) Q_ν(t) → 2 ^ ν Γ(ν + 1)² / Γ(2ν + 2)`.
+* `Complex.isBigO_legendreQ_rpow_Ici` — the same decay uniformly on `[t₀, ∞)` for every `1 < t₀`.
 * `Complex.tendsto_legendreQ_sub_half_log_div_nhdsGT_one`,
   `Complex.tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one` — the expansion at `t = 1` with its
   constant term, `Q_ν(t) = ½ log((t + 1) / (t - 1)) - (ψ(ν + 1) - ψ(1)) + o(1)` as `t → 1⁺`,
@@ -71,10 +76,10 @@ for every natural number `n` in terms of `Q₀(t) = ½ log((t + 1) / (t - 1))`.
 
 ## Implementation notes
 
-The definition is intended for `1 < t` and `-1 < re ν`, where the integral converges absolutely,
-and every theorem assumes these conditions (the degree is fixed in `legendreQ_zero` and
-`legendreQ_one`). Outside this range `legendreQ` is either the junk value `0` of a non-integrable
-Bochner integral or an integral without the classical meaning.
+The definition is intended for `1 < t` and `-1 < re ν`, where the integral converges absolutely.
+Outside this range `legendreQ` is either the junk value `0` of a non-integrable Bochner integral
+or an integral without the classical meaning. In particular, for `-1 ≤ t ≤ 1` the real square
+root vanishes, so the integrand is constant and its integral over `(0, ∞)` is `0` by convention.
 
 The hypergeometric form follows from Euler's integral `Complex.eulerIntegral` for
 `₂F₁(s, s; 2s; z)` under the substitution `x = eᵘ / (eᵘ + (t - 1) / √(t² - 1))`, which carries
@@ -135,13 +140,20 @@ theorem legendreQ_def (ν : ℂ) (t : ℝ) :
       ∫ u in Ioi (0 : ℝ), ((t + √(t ^ 2 - 1) * Real.cosh u : ℝ) : ℂ) ^ (-(ν + 1)) :=
   (rfl)
 
+variable {t : ℝ}
+
+/-- For `-1 ≤ t ≤ 1` the integrand of `Complex.legendreQ` is constant, so the integral takes the
+value `0` by convention. -/
+theorem legendreQ_eq_zero_of_le_one (ht₀ : -1 ≤ t) (ht : t ≤ 1) (ν : ℂ) :
+    legendreQ ν t = 0 := by
+  simp [legendreQ_def, Real.sqrt_eq_zero_of_nonpos (by nlinarith : t ^ 2 - 1 ≤ 0),
+    measureReal_def]
+
 /-- At `t = 1` Heine's integrand is the constant `1`, whose integral over `(0, ∞)` diverges, so
 `Q_ν(1)` is the junk value `0`. -/
 @[simp]
-theorem legendreQ_one_right (ν : ℂ) : legendreQ ν 1 = 0 := by
-  simp [legendreQ_def, MeasureTheory.measureReal_def]
-
-variable {t : ℝ}
+theorem legendreQ_one_right (ν : ℂ) : legendreQ ν 1 = 0 :=
+  legendreQ_eq_zero_of_le_one (by norm_num) le_rfl ν
 
 private lemma sqrt_sq_sub_one_pos (ht : 1 < t) : 0 < √(t ^ 2 - 1) :=
   Real.sqrt_pos.2 (by nlinarith)
@@ -286,59 +298,19 @@ theorem analyticOnNhd_legendreQ (ht : 1 < t) :
     (fun _ hν => (differentiableAt_legendreQ hν ht).differentiableWithinAt)
     (isOpen_lt continuous_const continuous_re)
 
-/-- An antiderivative of `1 / (t + √(t² - 1) cosh u)`. -/
-private lemma hasDerivAt_log_sub_log (ht : 1 < t) (u : ℝ) :
-    HasDerivAt (fun u => Real.log (√(t ^ 2 - 1) * Real.exp u + (t - 1)) -
-        Real.log (√(t ^ 2 - 1) * Real.exp u + (t + 1)))
-      ((t + √(t ^ 2 - 1) * Real.cosh u)⁻¹) u := by
-  have hb := sqrt_sq_sub_one_pos ht
-  have hb2 := sq_sqrt_sq_sub_one ht
-  have h1 : 0 < √(t ^ 2 - 1) * Real.exp u + (t - 1) := by positivity
-  have h2 : 0 < √(t ^ 2 - 1) * Real.exp u + (t + 1) := by positivity
-  have hd (a : ℝ) : HasDerivAt (fun u => √(t ^ 2 - 1) * Real.exp u + a)
-      (√(t ^ 2 - 1) * Real.exp u) u :=
-    ((Real.hasDerivAt_exp u).const_mul _).add_const a
-  refine ((hd _).log h1.ne').sub ((hd _).log h2.ne') |>.congr_deriv ?_
-  have hc := base_pos ht u
-  rw [Real.cosh_eq, Real.exp_neg] at hc ⊢
-  field_simp
-  linear_combination 2 * hb2
-
 /-- `Q₀(t) = ½ log((t + 1) / (t - 1))` for `1 < t`. -/
 theorem legendreQ_zero (ht : 1 < t) :
     legendreQ 0 t = (Real.log ((t + 1) / (t - 1)) / 2 : ℝ) := by
   have hb := sqrt_sq_sub_one_pos ht
   have hb2 := sq_sqrt_sq_sub_one ht
-  have hint : IntegrableOn (fun u => (t + √(t ^ 2 - 1) * Real.cosh u)⁻¹) (Ioi 0) := by
-    simpa [Real.rpow_neg_one] using integrableOn_base_rpow_neg ht one_pos
-  have htop : Tendsto (fun u => √(t ^ 2 - 1) * Real.exp u + (t + 1)) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ (Real.tendsto_exp_atTop.const_mul_atTop hb)
-  have hlim : Tendsto (fun u => Real.log (√(t ^ 2 - 1) * Real.exp u + (t - 1)) -
-      Real.log (√(t ^ 2 - 1) * Real.exp u + (t + 1))) atTop (𝓝 0) := by
-    have h := (Real.continuousAt_log one_ne_zero).tendsto.comp
-      (by simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (htop.const_div_atTop 2))
-    rw [Real.log_one] at h
-    refine h.congr' (Eventually.of_forall fun u => ?_)
-    have h2 : 0 < √(t ^ 2 - 1) * Real.exp u + (t + 1) := by positivity
-    have h1 : 0 < √(t ^ 2 - 1) * Real.exp u + (t - 1) := by
-      nlinarith [Real.exp_pos u]
-    simp only [Function.comp_apply]
-    rw [← Real.log_div h1.ne' h2.ne']
-    congr 1
+  have hbt : √(t ^ 2 - 1) < t := (Real.sqrt_lt' (by linarith)).2 (by linarith)
+  have hsq : (t + 1) / (t - 1) = ((t + 1) / √(t ^ 2 - 1)) ^ 2 := by
+    rw [div_pow, hb2, ← show (t + 1) * (t - 1) = t ^ 2 - 1 by ring]
     field_simp
-    ring
-  have hval := integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun u _ => hasDerivAt_log_sub_log ht u) hint hlim
-  have hsq : (t + 1) / (t - 1) =
-      ((√(t ^ 2 - 1) + (t + 1)) / (√(t ^ 2 - 1) + (t - 1))) ^ 2 := by
-    have : 0 < √(t ^ 2 - 1) + (t - 1) := by linarith
-    field_simp
-    linear_combination 2 * hb2
-  have hp : 0 < √(t ^ 2 - 1) + (t - 1) := by linarith
   rw [legendreQ, zero_add]
   simp_rw [cpow_neg_one, ← ofReal_inv]
-  rw [integral_complex_ofReal, hval, Real.exp_zero, mul_one, hsq, Real.log_pow,
-    Real.log_div (by positivity) hp.ne']
+  rw [integral_complex_ofReal, TauCeti.integral_Ioi_inv_add_mul_cosh hb.le hbt, hb2,
+    sub_sub_cancel, Real.sqrt_one, div_one, hsq, Real.log_pow]
   push_cast
   ring
 
@@ -1081,5 +1053,18 @@ theorem legendreQ_ode (hν : -1 < ν.re) (ht : 1 < t) :
   simpa using legendreQHG_ode ν (legendreQHG_domain_ofReal ht)
 
 end LegendreEquation
+
+/-! ### Uniform decay on half-lines -/
+
+/-- **Uniform decay of `Q_ν` away from `t = 1`**: for `-1 < re ν` and `1 < t₀`,
+`Q_ν(t) = O(t ^ (-(re ν + 1)))` uniformly on `[t₀, ∞)`. This strengthens
+`Complex.isBigO_legendreQ_rpow_atTop` from a neighbourhood of `∞` to the whole half-line. -/
+theorem isBigO_legendreQ_rpow_Ici {ν : ℂ} {t₀ : ℝ} (hν : -1 < ν.re) (ht₀ : 1 < t₀) :
+    legendreQ ν =O[𝓟 (Ici t₀)] fun t ↦ t ^ (-(ν.re + 1)) :=
+  (isBigO_legendreQ_rpow_atTop hν).isBigO_principal_Ici_of_continuousOn
+    (fun t ht ↦ (contDiffAt_legendreQ 0 hν (ht₀.trans_le ht)).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (Real.continuousAt_rpow_const _ _
+      (Or.inl (by linarith [ht.out] : (0 : ℝ) < t).ne')).continuousWithinAt)
+    fun t ht ↦ norm_ne_zero_iff.2 (Real.rpow_pos_of_pos (by linarith [ht.out]) _).ne'
 
 end Complex

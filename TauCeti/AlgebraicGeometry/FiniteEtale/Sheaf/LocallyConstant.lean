@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.EtaleLocallySplit
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
+public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 
 /-!
 # Sheaves of sections of finite étale covers are finite locally constant

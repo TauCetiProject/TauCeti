@@ -69,11 +69,16 @@ theorem antipode_antipode_e : antipode ℂ (antipode ℂ (e q)) = q⁻¹ ^ 2 •
 theorem antipode_antipode_f : antipode ℂ (antipode ℂ (f q)) = q ^ 2 • f q := by
   rw [antipode_antipode, kInv_mul_f, smul_mul_assoc, mul_assoc, kInv_mul_k, mul_one]
 
+/-- The square of the antipode is conjugation by the unit `K⁻¹`, in the form `S²(x) = g x g⁻¹`
+taken by the generic pivotal and double-dual constructions. -/
+theorem antipode_antipode_eq_kUnit_inv_conj (x : UqSl2 q) :
+    antipode ℂ (antipode ℂ x) = ((kUnit q)⁻¹ : (UqSl2 q)ˣ) * x * ↑((kUnit q)⁻¹)⁻¹ := by
+  simpa using antipode_antipode q x
+
 /-- The antipode of `UqSl2 q` is bijective. -/
 theorem antipode_bijective :
     Function.Bijective (antipode ℂ : UqSl2 q →ₗ[ℂ] UqSl2 q) :=
-  HopfAlgebra.antipode_bijective_of_antipode_antipode (g := (kUnit q)⁻¹) fun x => by
-    simpa using antipode_antipode q x
+  HopfAlgebra.antipode_bijective_of_antipode_antipode (antipode_antipode_eq_kUnit_inv_conj q)
 
 /-- The antipode of `UqSl2 q`, as an algebra isomorphism onto the opposite algebra. -/
 noncomputable def antipodeEquiv : UqSl2 q ≃ₐ[ℂ] (UqSl2 q)ᵐᵒᵖ :=

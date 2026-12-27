@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
 # Forms of a type on adelic unitary groups
@@ -34,6 +35,10 @@ that depend on a kernel `e` on the archimedean group `G_∞(s)`.
 
 * `TauCeti.adelicUnitaryGroup.infiniteConv_comp_mul_ofFinite`: right convolution over the real
   points commutes with right translation by `G_f`.
+* `TauCeti.adelicUnitaryGroup.infiniteConv_ite_finitePart`: on a function of the real part cut off
+  by a condition on the finite part, right convolution over the real points acts on the real part.
+* `TauCeti.adelicUnitaryGroup.integral_mul_indicator_mul_eq_smul_infiniteConv`: integrating
+  `k(h_∞) 1_K(h_f) F(g h)` over `G(s)`, for `F` right invariant under `K`, gives `vol(K) R(k)F(g)`.
 * `TauCeti.adelicUnitaryGroup.continuous_infiniteConv`,
   `TauCeti.adelicUnitaryGroup.norm_infiniteConv_le`: for integrable `k` and bounded continuous `F`,
   `R(k)F` is continuous and bounded by `‖k‖₁ ‖F‖`.
@@ -52,6 +57,15 @@ subrepresentation of the bounded automorphic functions
 the case of bounded continuous functions of `New.continuous_realConv` in
 `src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`TauCeti.adelicUnitaryGroup.infiniteConv_ite_finitePart` is adapted from the proof of
+`New.Filling.Fits.realConv_tsum_cutBessel_classUnipotent` in
+`src/New/Spanning/Unfolding/PoincareSeries.lean`, and
+`TauCeti.adelicUnitaryGroup.integral_mul_indicator_mul_eq_smul_infiniteConv` from
+`New.integral_mul_indicator_mul_eq_smul_realConv` in
+`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean`, both of
+leanprover-community/riemann-hypothesis at bc0e48a9c6; there the measure on `G(s)` is the product
+measure itself.
 -/
 
 public section
@@ -109,6 +123,46 @@ theorem infiniteConv_mul_ofFinite_eq_of_forall {F : adelicUnitaryGroup E s → �
   rw [← infiniteConv_comp_mul_ofFinite]
   exact congrArg (infiniteConv μ k · g) (funext fun x ↦ hK a ha x)
 
+/-- Right convolution over the real points of a function of the real part, cut off by a condition
+`P` on the finite part, acts on the real part alone:
+`R(k)(1_P(·_f) w(·_∞))(g) = 1_P(g_f) ∫ k(z) w(g_∞ z) dμ(z)`. -/
+theorem infiniteConv_ite_finitePart (P : finiteAdelicUnitaryGroup E ι → Prop) [DecidablePred P]
+    (w : infiniteAdelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
+    infiniteConv μ k (fun x ↦ if P (finitePart E s x) then w (infinitePart E s x) else 0) g =
+      if P (finitePart E s g) then ∫ z, k z * w (infinitePart E s g * z) ∂μ else 0 := by
+  simp only [infiniteConv_apply, map_mul, finitePart_ofInfinite, infinitePart_ofInfinite, mul_one]
+  split_ifs <;> simp
+
+/-- **Folding the finite part.** Let a measure `ν` on `G(s)` correspond to `μ × μ_f` on
+`G_∞(s) × G_f`, and let `F` be right invariant under a measurable set `K ⊂ G_f`. Integrating
+`k(h_∞) 1_K(h_f) F(g h)` over `h ∈ G(s)` gives `μ_f(K)` times the right convolution `R(k)F(g)`. -/
+theorem integral_mul_indicator_mul_eq_smul_infiniteConv
+    [BorelSpace (infiniteAdelicUnitaryGroup E s)] [MeasurableSpace (adelicUnitaryGroup E s)]
+    [BorelSpace (adelicUnitaryGroup E s)] [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
+    [BorelSpace (finiteAdelicUnitaryGroup E ι)] [SFinite μ]
+    {μf : Measure (finiteAdelicUnitaryGroup E ι)} [SFinite μf]
+    {ν : Measure (adelicUnitaryGroup E s)}
+    (hν : MeasurePreserving (prodEquiv E s) ν (μ.prod μf)) {K : Set (finiteAdelicUnitaryGroup E ι)}
+    (hK : MeasurableSet K) {F : adelicUnitaryGroup E s → ℂ}
+    (hF : ∀ a ∈ K, ∀ g, F (g * ofFinite E s a) = F g) (g : adelicUnitaryGroup E s) :
+    ∫ h, k (infinitePart E s h) * K.indicator 1 (finitePart E s h) * F (g * h) ∂ν =
+      μf.real K • infiniteConv μ k F g := by
+  let G (x : infiniteAdelicUnitaryGroup E s × finiteAdelicUnitaryGroup E ι) : ℂ :=
+    k x.1 * F (g * ofInfinite E s x.1) * K.indicator (fun _ ↦ 1) x.2
+  have h_pt (h : adelicUnitaryGroup E s) :
+      k (infinitePart E s h) * K.indicator 1 (finitePart E s h) * F (g * h) =
+        G (prodEquiv E s h) := by
+    simp only [G, prodEquiv_apply]
+    by_cases hh : finitePart E s h ∈ K
+    · rw [Set.indicator_of_mem hh, Set.indicator_of_mem hh, Pi.one_apply, mul_one, mul_one,
+        ← hF _ hh (g * ofInfinite E s _), mul_assoc, ofInfinite_mul_ofFinite,
+        ofFinite_finitePart_mul_ofInfinite_infinitePart]
+    · simp only [Set.indicator_of_notMem hh, mul_zero, zero_mul]
+  simp only [h_pt]
+  rw [hν.integral_comp (prodEquiv E s).toHomeomorph.measurableEmbedding G,
+    integral_prod_mul (fun x ↦ k x * F (g * ofInfinite E s x)) (K.indicator fun _ ↦ (1 : ℂ)),
+    integral_indicator_const _ hK, infiniteConv_apply, mul_comm, smul_one_mul]
+
 variable [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 /-- For integrable `k` and bounded continuous `F`, the integrand `z ↦ k(z) F(g (z, 1))` of
@@ -119,6 +173,12 @@ theorem integrable_mul_comp_mul_ofInfinite (hk : Integrable k μ)
   hk.mul_bdd
     (F.continuous.comp (continuous_const.mul (continuous_ofInfinite s))).aestronglyMeasurable
     (Filter.Eventually.of_forall fun _ ↦ F.norm_coe_le_norm _)
+
+/-- For a finite measure, a bounded continuous function is integrable on each translate of the real
+points: `z ↦ F(g (z, 1))` is integrable. -/
+theorem integrable_comp_mul_ofInfinite [IsFiniteMeasure μ] (F : adelicUnitaryGroup E s →ᵇ ℂ)
+    (g : adelicUnitaryGroup E s) : Integrable (fun z ↦ F (g * ofInfinite E s z)) μ := by
+  simpa only [one_mul] using integrable_mul_comp_mul_ofInfinite (integrable_const 1) F g
 
 /-- Right convolution over the real points with an integrable `k` is additive on bounded
 continuous functions. -/
@@ -225,6 +285,20 @@ theorem mem_formsOfType_iff (F : V.BoundedAutomorphicFunction) :
 theorem formsOfType_eq_top (he : ¬Integrable e μ) : V.formsOfType μ e = ⊤ :=
   eq_top_iff.2 fun F _ ↦ (mem_formsOfType_iff F).2 fun h ↦ absurd h he
 
+/-- **Rescaling the measure.** For a scalar `c ≠ ∞`, the forms of type `e` for the measure
+`c • μ` are the forms of type `c e` for `μ`: both convolutions are `c R(e)`. -/
+theorem formsOfType_smul_measure {c : ENNReal} (hc : c ≠ ⊤) :
+    V.formsOfType (c • μ) e = V.formsOfType μ fun z ↦ (c.toReal : ℂ) * e z := by
+  obtain rfl | hc₀ := eq_or_ne c 0
+  · refine Subrepresentation.toSubmodule_injective (Submodule.ext fun F ↦ ?_)
+    simp [adelicUnitaryGroup.infiniteConv_apply]
+  have hc' : (c.toReal : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ENNReal.toReal_ne_zero.2 ⟨hc₀, hc⟩)
+  refine Subrepresentation.toSubmodule_injective (Submodule.ext fun F ↦ ?_)
+  simp only [Subrepresentation.mem_toSubmodule, mem_formsOfType_iff,
+    integrable_smul_measure hc₀ hc, integrable_const_mul_iff (isUnit_iff_ne_zero.2 hc'),
+    adelicUnitaryGroup.infiniteConv_apply, integral_smul_measure, mul_assoc, integral_const_mul,
+    Complex.real_smul]
+
 section Conj
 
 variable {e' : infiniteAdelicUnitaryGroup E s → ℂ}
@@ -267,6 +341,11 @@ def formsOfTypeOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ V.BoundedAutomorphicFunction :=
   (V.formsOfType μ e).toSubmodule ⊓ V.boundedAutomorphicFunctionsOfLevel K
 
+/-- The forms of type `e` and level `K` are forms of type `e`. -/
+theorem formsOfTypeOfLevel_le_formsOfType (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel μ e K ≤ (V.formsOfType μ e).toSubmodule :=
+  inf_le_left
+
 variable {V μ e}
 
 /-- A form of type `e` and level `K` is a form of type `e` that is right invariant under `K`. -/
@@ -277,6 +356,29 @@ theorem mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι)
       ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g := by
   rw [formsOfTypeOfLevel, Submodule.mem_inf, Subrepresentation.mem_toSubmodule,
     mem_boundedAutomorphicFunctionsOfLevel_iff]
+
+/-- A form of type `e` has level `K` exactly when right translation by every `k ∈ K` fixes it. -/
+theorem val_mem_formsOfTypeOfLevel_iff (K : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (v : (V.formsOfType μ e).toSubmodule) :
+    v.val ∈ V.formsOfTypeOfLevel μ e K ↔
+      ∀ k ∈ K, (V.formsOfType μ e).toRepresentation k v = v := by
+  rw [mem_formsOfTypeOfLevel_iff]
+  refine ⟨fun hv k hk ↦ Subtype.ext (BoundedAutomorphicFunction.ext fun g ↦ ?_),
+    fun h ↦ ⟨v.prop, fun k hk g ↦ ?_⟩⟩
+  · rw [Subrepresentation.coe_toRepresentation_apply, boundedAutomorphicRepresentation_apply]
+    exact hv.2 k hk g
+  · have := congrArg (fun F ↦ (F.val : V.BoundedAutomorphicFunction) g) (h k hk)
+    simp only [Subrepresentation.coe_toRepresentation_apply,
+      boundedAutomorphicRepresentation_apply] at this
+    exact this
+
+/-- **Rescaling the measure at a level.** For a scalar `c ≠ ∞`, the forms of type `e` and level `K`
+for the measure `c • μ` are the forms of type `c e` and level `K` for `μ`. -/
+theorem formsOfTypeOfLevel_smul_measure {c : ENNReal} (hc : c ≠ ⊤)
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    V.formsOfTypeOfLevel (c • μ) e K =
+      V.formsOfTypeOfLevel μ (fun z ↦ (c.toReal : ℂ) * e z) K := by
+  rw [formsOfTypeOfLevel, formsOfTypeOfLevel, formsOfType_smul_measure hc]
 
 end FramedHermitianSpace
 

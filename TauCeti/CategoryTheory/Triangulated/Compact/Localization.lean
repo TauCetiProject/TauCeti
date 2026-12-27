@@ -175,7 +175,7 @@ theorem exists_triangle_localizingClosure (X : T) :
   obtain ⟨L, b, c, hT⟩ := distinguished_cocone_triangle s
   refine ⟨S, L, s, b, c, hT, hS, ?_⟩
   rw [rightOrthogonal_localizingClosure]
-  exact rightOrthogonal_obj₃_of_bijective _ _ hT hs
+  exact (rightOrthogonal_obj₃_iff_isColocal _ hT).2 hs
 
 /-- The localization triangles of
 `CategoryTheory.ObjectProperty.exists_triangle_localizingClosure`, in terms of extension products.

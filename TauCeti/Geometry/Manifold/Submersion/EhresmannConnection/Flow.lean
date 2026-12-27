@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.VectorField
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
+import TauCeti.Geometry.Manifold.Flow.Parametric
 
 /-!
 # Flows of horizontal lifts and the transport of fibres
@@ -44,7 +45,10 @@ onto a connected base, a diffeomorphism `Φ` of `P` covering a diffeomorphism `�
 (`Manifold.IsSubmersion.exists_diffeomorph_image_preimage_singleton_eq`). In particular all fibres
 of a proper submersion onto a connected base are homeomorphic
 (`Manifold.IsSubmersion.nonempty_homeomorph_preimage_singleton`). This is the fibre comparison
-in Ehresmann's fibration theorem; its local triviality is not proved here.
+in Ehresmann's fibration theorem; the local triviality is proved in
+`TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Fibration`, from the smooth dependence of
+the flow of the lifted field on a linear parameter
+(`TauCeti.IsEhresmannConnection.contMDiff_flowOf_horizontalLiftField_clm`).
 
 ## Main results
 
@@ -55,6 +59,10 @@ in Ehresmann's fibration theorem; its local triviality is not proved here.
   the flow of the field.
 * `TauCeti.IsEhresmannConnection.isCompleteVectorField_horizontalLiftField`: over a proper map,
   `C¹` horizontal lifts of complete `C¹` vector fields are complete.
+* `TauCeti.IsEhresmannConnection.contMDiff_horizontalLiftField_clm`,
+  `TauCeti.IsEhresmannConnection.contMDiff_flowOf_horizontalLiftField_clm`: the horizontal lifts of
+  smooth fields depending linearly on a parameter, and their flows when the lifts are complete,
+  are jointly smooth in the parameter and the point.
 * `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected base, a proper smooth
   submersion has diffeomorphisms of its source covering diffeomorphisms of the base which move a
   given point to any other point.
@@ -126,6 +134,52 @@ theorem isCompleteVectorField_horizontalLiftField (hfp : IsProperMap f) (hX : CM
     IsCompleteVectorField (hD.horizontalLiftField X) :=
   hD.mdifferentiable.isCompleteVectorField_of_isProperMap hfp hXh hX
     (hD.mfderiv_horizontalLiftField X) hXc
+
+end TauCeti.IsEhresmannConnection
+
+namespace TauCeti.IsEhresmannConnection
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H P] [IsManifold I ∞ P]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace G B] [IsManifold J ∞ B]
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ]
+  {f : P → B} {D : Π x : P, Submodule ℝ (TangentSpace I x)}
+  (hD : IsEhresmannConnection I J ∞ f D) {X : Π b : B, Λ →L[ℝ] TangentSpace J b}
+
+include hD
+
+/-- **Horizontal lifts of a linear family of fields.** If the smooth vector fields `b ↦ X b l` on
+the base depend linearly on `l` in a finite-dimensional space, their horizontal lifts along a smooth
+connection are jointly smooth in `l` and the point. -/
+theorem contMDiff_horizontalLiftField_clm (hf : ContMDiff I J ∞ f)
+    (hX : ∀ l, CMDiff ∞ (T% fun b ↦ X b l)) :
+    ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent ∞ (fun z : Λ × P ↦
+      (⟨z.2, hD.horizontalLiftField (fun b ↦ X b z.1) z.2⟩ : TangentBundle I P)) := by
+  let W (p : P) : Λ →L[ℝ] TangentSpace I p := LinearMap.toContinuousLinearMap
+    ((D p).subtype ∘ₗ (hD.horizontalLift p).toLinearMap ∘ₗ (X (f p)).toLinearMap)
+  have hW (p : P) (l : Λ) : W p l = hD.horizontalLiftField (fun b ↦ X b l) p := by
+    simp [W, horizontalLiftField_apply]
+  have h := (Bundle.contMDiff_zeroSection ℝ (TangentSpace I : P → Type _)).add_clm_apply_param
+    (W := W) fun l ↦ by
+      simpa only [hW] using hD.contMDiff_horizontalLiftField hf (by simp) (hX l)
+  simpa only [Pi.zero_apply, zero_add, hW] using h
+
+/-- **Flows of the horizontal lifts of a linear family of fields.** If the smooth vector fields
+`b ↦ X b l` on the base depend linearly on `l` in a finite-dimensional space and their horizontal
+lifts along a smooth connection are complete, the time-`t` maps of the lifts are jointly smooth in
+`l` and the point. -/
+theorem contMDiff_flowOf_horizontalLiftField_clm [CompleteSpace E] [T2Space P]
+    [BoundarylessManifold I P]
+    (hf : ContMDiff I J ∞ f) (hX : ∀ l, CMDiff ∞ (T% fun b ↦ X b l))
+    (hc : ∀ l, IsCompleteVectorField (hD.horizontalLiftField fun b ↦ X b l)) (t : ℝ) :
+    ContMDiff (𝓘(ℝ, Λ).prod I) I ∞
+      (fun z : Λ × P ↦ flowOf (hD.horizontalLiftField fun b ↦ X b z.1) t z.2) := fun z ↦ by
+  have h := contMDiffAt_flowOf_param (v := fun l ↦ hD.horizontalLiftField fun b ↦ X b l) (n := ⊤)
+    le_top (hD.contMDiff_horizontalLiftField_clm hf hX) ((hc z.1).mem_flowDomain t z.2)
+  exact h.comp z (contMDiffAt_fst.prodMk (contMDiffAt_const.prodMk contMDiffAt_snd))
 
 end TauCeti.IsEhresmannConnection
 

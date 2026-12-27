@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
+public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Pairing
 public import TauCeti.AlgebraicGeometry.Grassmannian.Projective
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Products
 
@@ -15,7 +15,8 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Products
 For a module `M` over a commutative ring `R`, fix a list `q` of ranks of finite projective
 quotients. Suppose the exterior power of `M` of degree `q i` is finite for each `i`.
 The product of the corresponding Grassmannians and the closed subscheme cut out by any
-family of transitions are projective over `R`. Identity transitions from each earlier step
+family of transitions are projective over `R`, and so is the closed subscheme of the latter on
+which a family of pairings of the kernels vanishes. Identity transitions from each earlier step
 to each later step give the flag scheme. The finiteness condition holds for every list when
 `M` is finite. The empty list is allowed.
 
@@ -25,6 +26,9 @@ to each later step give the flag scheme. The finiteness condition holds for ever
   ambient scheme for incidence conditions on the quotients.
 * `TauCeti.AlgebraicGeometry.isProjectiveOver_transitionScheme` gives projectivity of the
   locus where each transition maps its source kernel into its target kernel.
+* `TauCeti.AlgebraicGeometry.isProjectiveOver_pairingScheme` gives projectivity of the locus
+  in the transition scheme where prescribed pairs of kernels are orthogonal for given bilinear
+  forms.
 * `TauCeti.AlgebraicGeometry.isProjectiveOver_flagScheme` gives projectivity of the locus
   of nested kernels, including over nonreduced bases.
 
@@ -60,6 +64,13 @@ endomorphisms when the Plücker coordinate module of each step is finite. -/
 instance isProjectiveOver_transitionScheme {ι : Type*} (s t : ι → Fin n) (α : ι → Module.End R M) :
     (transitionScheme R M q s t α).left.IsProjectiveOver R :=
   Scheme.IsProjectiveOver.of_isClosedImmersion R (transitionSchemeι R M q s t α).left
+
+/-- The pairing scheme is projective over the coefficient ring for any families of endomorphisms
+and of bilinear forms when the Plücker coordinate module of each step is finite. -/
+instance isProjectiveOver_pairingScheme {ι κ : Type*} (s t : ι → Fin n) (α : ι → Module.End R M)
+    (u v : κ → Fin n) (ω : κ → LinearMap.BilinForm R M) :
+    (pairingScheme R M q s t α u v ω).left.IsProjectiveOver R :=
+  Scheme.IsProjectiveOver.of_isClosedImmersion R (pairingSchemeι R M q s t α u v ω).left
 
 /-- The flag scheme is projective over the coefficient ring when the Plücker coordinate
 module of each step is finite. -/

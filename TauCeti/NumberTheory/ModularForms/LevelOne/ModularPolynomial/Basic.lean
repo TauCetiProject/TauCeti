@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
+import TauCeti.NumberTheory.ModularForms.Degeneracy.PrimitiveMatrixOrbit
 import TauCeti.NumberTheory.ModularForms.LevelOne.IsogenyQExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 import TauCeti.RingTheory.HahnSeries.Map
@@ -57,6 +58,8 @@ over `ℤ`.
   `(cyclicIsogenyPolynomial n j τ).eval w`.
 * `TauCeti.ModularForm.aevalAeval_j_modularPolynomial_eq_zero_iff`: `Φ_n(j(τ), j(τ')) = 0` holds
   exactly when `τ' = A • τ` for some primitive integral matrix `A` of determinant `n`.
+* `TauCeti.ModularForm.aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq`: the complex zeros of
+  `Φ_n` are exactly the pairs `(j(τ), j(n τ))`.
 
 ## Provenance
 
@@ -422,6 +425,19 @@ theorem aevalAeval_j_modularPolynomial_eq_zero_iff (τ τ' : ℍ) :
   obtain ⟨γ, hγ⟩ := ModularGroup.j_eq_j_iff.1 hjB
   refine ⟨γ • B, (isPrimitive_smul_iff γ B).2 (mem_primitiveReps.1 hB).2, ?_⟩
   rwa [toGLReal_smul_smul]
+
+/-- **Parametrization of the complex zeros of the modular polynomial**: `Φ_n(x, y) = 0` holds if
+and only if `(x, y) = (j(τ), j(n τ))` for some `τ` in the upper half-plane. -/
+theorem aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq (x y : ℂ) :
+    aevalAeval x y (modularPolynomial n) = 0 ↔ ∃ τ : ℍ, j τ = x ∧ j (scaleGL n • τ) = y := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨τ, rfl⟩ := j_surjective x
+    obtain ⟨σ, rfl⟩ := j_surjective y
+    obtain ⟨A, hA, rfl⟩ := (aevalAeval_j_modularPolynomial_eq_zero_iff τ σ).mp h
+    obtain ⟨δ, hδ⟩ := TauCeti.exists_smul_eq_scaleGL_smul_of_isPrimitive hA j_smul_SL2Z
+    exact ⟨δ • τ, j_smul_SL2Z _ _, (hδ τ).symm⟩
+  · rintro ⟨τ, rfl, rfl⟩
+    exact aevalAeval_j_scaleGL_smul_modularPolynomial τ
 
 end ModularPolynomial
 

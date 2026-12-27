@@ -43,7 +43,8 @@ are named, in the order of the roots, as the explicit `2`-descent of a curve wit
 
 * `TauCeti.nonsingular_scaledLegendre_root`: the three root pairs are nonsingular points.
 * `TauCeti.scaledLegendreRootPoint_injective`: the three points are distinct.
-* `TauCeti.two_nsmul_scaledLegendreRootPoint`: each of them is killed by `2`.
+* `TauCeti.neg_scaledLegendreRootPoint`, `TauCeti.two_nsmul_scaledLegendreRootPoint`: each of
+  them is its own negative, and so is killed by `2`.
 * `TauCeti.sum_scaledLegendreRootPoint`: their sum is `0`.
 * `TauCeti.two_nsmul_eq_zero_iff_scaledLegendre`: over a field with `2 ≠ 0`, a point is killed
   by `2` exactly when it is `0` or one of the three points;
@@ -116,15 +117,20 @@ theorem scaledLegendreRootPoint_injective :
   have : d ≠ d * l := fun h ↦ hl₁ (mul_eq_left₀ hd |>.mp h.symm)
   fin_cases i <;> fin_cases j <;> simp_all [eq_comm (a := (0 : K))]
 
+/-- **Each labelled point is its own negative**, since `y = 0` and `a₁ = a₃ = 0`. -/
+@[simp]
+theorem neg_scaledLegendreRootPoint (j : Fin 3) :
+    -scaledLegendreRootPoint hd hl₀ hl₁ j = scaledLegendreRootPoint hd hl₀ hl₁ j := by
+  simp [scaledLegendreRootPoint_eq_some, Point.neg_some, negY]
+
 variable [DecidableEq K]
 
-/-- **Each labelled point is killed by `2`**: it is its own negative, since `y = 0` and
-`a₁ = a₃ = 0`. No hypothesis on the characteristic is needed. -/
+/-- **Each labelled point is killed by `2`**: it is its own negative. No hypothesis on the
+characteristic is needed. -/
 @[simp]
 theorem two_nsmul_scaledLegendreRootPoint (j : Fin 3) :
     2 • scaledLegendreRootPoint hd hl₀ hl₁ j = 0 := by
-  rw [two_nsmul, scaledLegendreRootPoint_eq_some]
-  exact Point.add_self_of_Y_eq (by simp [negY])
+  rw [two_nsmul, add_eq_zero_iff_eq_neg, neg_scaledLegendreRootPoint]
 
 /-- The sum of the first two labelled points is the third: the line `y = 0` through `(0, 0)` and
 `(d, 0)` meets the curve again at `(d l, 0)`, which is its own negative. -/

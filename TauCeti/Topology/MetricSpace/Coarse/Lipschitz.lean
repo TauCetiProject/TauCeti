@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.Coarse.Close
+public import Mathlib.Topology.Instances.Int
+public import TauCeti.Topology.MetricSpace.Coarse.Embedding
+import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -13,7 +15,10 @@ import Mathlib.Tactic.Linarith
 
 A coarse Lipschitz map controls distances by an affine function. The additive error
 allows jumps at small scales. Keeping both constants explicit gives quantitative
-bounds for composition and for the effect of postcomposition on close maps.
+bounds for composition and for the effect of postcomposition on close maps. A coarse
+Lipschitz map is bornologous. The floor map `ℝ → ℤ` is `(1, 1)`-coarse Lipschitz, while on a
+preconnected space every coarse Lipschitz map to `ℤ` with additive constant below `1` is
+constant.
 
 ## References
 
@@ -44,6 +49,12 @@ theorem coarseLipschitzWith_iff : CoarseLipschitzWith L C f ↔
     1 ≤ L ∧ 0 ≤ C ∧ ∀ x y, dist (f x) (f y) ≤ L * dist x y + C :=
   ⟨fun h ↦ ⟨h.one_le, h.nonneg, h.dist_le⟩, fun ⟨hL, hC, h⟩ ↦ ⟨hL, hC, h⟩⟩
 
+/-- The constants of a coarse Lipschitz bound may be enlarged. -/
+theorem CoarseLipschitzWith.weaken (hf : CoarseLipschitzWith L C f) (hLM : L ≤ M)
+    (hCD : C ≤ D) : CoarseLipschitzWith M D f :=
+  ⟨hf.one_le.trans hLM, hf.nonneg.trans hCD, fun x y => (hf.dist_le x y).trans
+    (add_le_add (mul_le_mul_of_nonneg_right hLM dist_nonneg) hCD)⟩
+
 /-- Composition of coarse Lipschitz maps composes their affine bounds. -/
 theorem CoarseLipschitzWith.comp (hg : CoarseLipschitzWith M D g)
     (hf : CoarseLipschitzWith L C f) : CoarseLipschitzWith (M * L) (M * C + D) (g ∘ f) := by
@@ -70,6 +81,13 @@ theorem CoarseLipschitzWith.comp_coarselyClose (hf : CoarseLipschitzWith L C f)
   obtain ⟨D, hD⟩ := coarselyClose_iff.mp h
   exact coarselyClose_iff.mpr ⟨_, hf.comp_closeWith hD⟩
 
+/-- An `(L, C)`-coarse Lipschitz map is bornologous: distances at most `R` go to distances at
+most `L * R + C`. -/
+theorem CoarseLipschitzWith.bornologous (hf : CoarseLipschitzWith L C f) : Bornologous f :=
+  bornologous_iff.mpr fun R ↦ ⟨L * R + C, fun x x' hxx' ↦ (hf.dist_le x x').trans <| by
+    gcongr
+    exact zero_le_one.trans hf.one_le⟩
+
 /-- Squaring on the nonnegative ray admits no coarse Lipschitz bound.
 The images of two consecutive points eventually exceed any fixed distance. -/
 theorem not_coarseLipschitzWith_sq (L C : ℝ) :
@@ -79,5 +97,32 @@ theorem not_coarseLipschitzWith_sq (L C : ℝ) :
   have h₁ := h.dist_le ⟨L + C + 1, add_nonneg h₀ zero_le_one⟩ ⟨L + C, h₀⟩
   simp only [Subtype.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_one, mul_one] at h₁
   linarith [le_abs_self ((L + C + 1) ^ 2 - (L + C) ^ 2)]
+
+/-- The floor map from the real line to the integers is `(1, 1)`-coarse Lipschitz. -/
+theorem coarseLipschitzWith_floor : CoarseLipschitzWith 1 1 (Int.floor : ℝ → ℤ) := by
+  refine ⟨le_rfl, zero_le_one, fun x y ↦ ?_⟩
+  rw [Int.dist_eq, Real.dist_eq, one_mul]
+  refine abs_le.mpr ⟨?_, ?_⟩ <;>
+  linarith [le_abs_self (x - y), neg_abs_le (x - y), Int.floor_le x, Int.lt_floor_add_one x,
+    Int.floor_le y, Int.lt_floor_add_one y]
+
+/-- No additive constant alone bounds the distances between floors, so in a coarse Lipschitz
+bound for the floor map the multiplicative constant cannot be `0`. -/
+theorem not_forall_dist_floor_le (C : ℝ) : ¬ ∀ x y : ℝ, dist ⌊x⌋ ⌊y⌋ ≤ C := by
+  intro h
+  have h₁ := h (C + 1) 0
+  rw [Int.floor_zero, Int.dist_eq, Int.cast_zero, sub_zero] at h₁
+  linarith [le_abs_self (⌊C + 1⌋ : ℝ), Int.lt_floor_add_one (C + 1)]
+
+/-- On a preconnected space, an `(L, C)`-coarse Lipschitz map to the integers with `C < 1` is
+constant: it is locally constant, since nearby points have images at distance less than `1`. -/
+theorem CoarseLipschitzWith.eq_of_lt_one [PreconnectedSpace X] {f : X → ℤ}
+    (hf : CoarseLipschitzWith L C f) (hC : C < 1) (x y : X) : f x = f y := by
+  have hL : 0 < L := zero_lt_one.trans_le hf.one_le
+  refine ((IsLocallyConstant.iff_eventually_eq f).mpr fun x ↦ ?_).apply_eq_of_preconnectedSpace x y
+  filter_upwards [ball_mem_nhds x (div_pos (sub_pos.mpr hC) hL)] with z hz
+  rw [mem_ball, lt_div_iff₀ hL] at hz
+  by_contra hne
+  linarith [hf.dist_le z x, Int.pairwise_one_le_dist hne]
 
 end Metric

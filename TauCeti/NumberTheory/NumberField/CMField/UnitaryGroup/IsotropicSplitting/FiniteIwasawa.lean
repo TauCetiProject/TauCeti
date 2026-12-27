@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Iwasawa
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralWitt
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
@@ -38,6 +40,9 @@ group of the core form `A₀`.
 * `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi`:
   for a unit `j` with `star j = -j`, the same with `g κ = n(c, z) m(b, g₀)`, where `b` is block
   triangular for `wt` and `g₀` lies in the unitary group of `A₀`.
+* `TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks`:
+  the Iwasawa decomposition along the flag `k_A ⊂ (k_A, k)` of the finite adelic frames of
+  rational splittings `A` and `C` with `C.k = (k_A, k)`.
 * `TauCeti.IsotropicSplitting.mem_range_integralGL_of_mul_k_eq_k_mul`: if the frames `k` and `l`
   of `S` are integral, an element `κ ∈ GL_n(Ô)` with `κ k = k a` has `a ∈ GL_p(Ô)`. As
   `K₀ ⊆ GL_n(Ô)`, in the Iwasawa decomposition `b` is unique up to right multiplication by
@@ -71,6 +76,11 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), where integrality is asked at a set of places and the frames are those of
 a base-adapted splitting.
+
+`TauCeti.IsotropicSplitting.exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks` is
+adapted from `New.Exchange.exists_mem_stdLevel_actsOnFrame_fromBlocks` in the same file of
+leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0), where the flag is that
+of a base-adapted splitting; here `C` is any splitting with frame `(k_A, k)`.
 
 ## References
 
@@ -175,6 +185,54 @@ theorem exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi {ζ₄ �
   refine ⟨κ, hκ, b', hb, c, z, g₀, ?_⟩
   rw [← he' (g * κ), hx]
 
+section Flag
+
+variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V : FramedHermitianSpace E s}
+  {V₀ : FramedHermitianSpace E s₀} {V₁ : FramedHermitianSpace E s₁}
+  {V₂ : FramedHermitianSpace E s₂}
+
+/-- **The Iwasawa decomposition along the flag `k_A ⊂ (k_A, k)`.** Let `E` contain primitive fourth
+and seventh roots of unity, `D` a rational isotropic splitting, and let the frame of a splitting
+`C` of the same space be `(k_A, k)` for a splitting `A` along one column. Every `G ∈ G_f` has a
+right translate `G κ`, `κ ∈ K₀`, that acts on the finite adelic frame `(k_A, k)` of `C` by a block
+upper triangular `b ∈ GL(𝔸_f)` whose lower diagonal block is invertible; so `G κ` acts on `k_A`
+by the block `b₁₁` and sends `k` to `k_A b₁₂ + k b₂₂`. -/
+theorem exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul_toBlocks {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    {D : IsotropicSplitting V.gram V₀.gram p} {A : IsotropicSplitting V.gram V₁.gram Unit}
+    {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)} (hC : C.k = fromCols A.k D.k)
+    (G : finiteAdelicUnitaryGroup E n) :
+    ∃ κ ∈ integralAdelicUnitaryGroup E n, ∃ b : GL (Unit ⊕ p) 𝔸ᶠ[E],
+      (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₂₁ = 0 ∧
+      IsUnit (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₂₂.det ∧
+      (((G * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+        C.finiteSplitting.k = C.finiteSplitting.k * (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]) ∧
+      (((G * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+        A.finiteSplitting.k =
+          A.finiteSplitting.k * (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₁₁ ∧
+      (((G * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+        D.finiteSplitting.k =
+          A.finiteSplitting.k * (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₁₂ +
+            D.finiteSplitting.k * (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]).toBlocks₂₂ := by
+  -- rank the line `k_A` below the frame `k`
+  obtain ⟨κ, hκ, b, hb, hbk⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_mul_mul_k_eq_k_mul h₄ h₇ C.finiteSplitting
+      (Sum.elim (fun _ ↦ (0 : ℕ)) fun _ ↦ 1) G
+  set B := (b : Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E])
+  have hB₂₁ : B.toBlocks₂₁ = 0 := Matrix.ext fun i j ↦ by
+    simpa [toBlocks₂₁] using hb (i := .inr i) (j := .inl j) (by simp)
+  have hdet : IsUnit B.toBlocks₂₂.det := by
+    have h : IsUnit B := b.isUnit
+    rw [← fromBlocks_toBlocks B, hB₂₁] at h
+    exact (isUnit_iff_isUnit_det _).1 (isUnit_fromBlocks_zero₂₁.1 h).2
+  have hbk' := hbk
+  rw [← fromBlocks_toBlocks B, hB₂₁, D.finiteSplitting_k_eq_fromCols hC, mul_fromCols,
+    fromCols_mul_fromBlocks, fromCols_ext_iff, Matrix.mul_zero, add_zero] at hbk'
+  exact ⟨κ, hκ, b, hB₂₁, hdet, hbk, hbk'⟩
+
+end Flag
+
 /-! ### The action of integral matrices on an integral frame -/
 
 /-- **Integral matrices act on an integral frame by integral matrices.** Let `S` be an isotropic
@@ -200,17 +258,31 @@ theorem mem_range_integralGL_of_mul_k_eq_k_mul
     a ∈ (integralGL E p (R := 𝓞 E)).range := by
   obtain ⟨hκ_int, hκ_inv⟩ := mem_range_integralGL_iff.1 hκ
   -- `κ⁻¹` acts on `k` by `a⁻¹`.
-  have ha_inv : ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
-      S.k * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) :=
-    calc ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k
-        = ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-            (S.k * (a : Matrix p p 𝔸ᶠ[E]) * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E])) := by
-          rw [Matrix.mul_assoc S.k, Units.mul_inv, Matrix.mul_one]
-      _ = ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * (κ : Matrix n n 𝔸ᶠ[E]) * S.k *
-            ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
-          rw [← ha]; simp only [Matrix.mul_assoc]
-      _ = _ := by rw [Units.inv_mul, Matrix.one_mul]
+  have ha_inv := S.inv_mul_k_of_mul_k ha
   exact mem_range_integralGL_iff.2 ⟨S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_int ha,
     S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_inv ha_inv⟩
+
+/-- Let `S` split `1_n` over `𝔸_f` with integral frames `k` and `l`, let `G ∈ G_f` act on `k` by
+`M`, and let `G κ`, for `κ ∈ K₀`, act on `k` by `b ∈ GL_p(𝔸_f)`. Then `b⁻¹ M` is integral: it is
+the action of `κ⁻¹ ∈ K₀` on `k`. -/
+theorem inv_mul_mem_integralAdeles_of_mul_k (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p)
+    (hk : ∀ i j, S.k i j ∈ integralAdeles (𝓞 E) E) (hl : ∀ i j, S.l i j ∈ integralAdeles (𝓞 E) E)
+    {G κ : finiteAdelicUnitaryGroup E n} (hκ : κ ∈ integralAdelicUnitaryGroup E n)
+    {M : Matrix p p 𝔸ᶠ[E]} {b : GL p 𝔸ᶠ[E]}
+    (hG : ((G : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k = S.k * M)
+    (hb : (((G * κ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+      S.k * (b : Matrix p p 𝔸ᶠ[E])) (i j : p) :
+    (((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) * M) i j ∈ integralAdeles (𝓞 E) E := by
+  -- `(G κ)⁻¹` acts on `k` by `b⁻¹`
+  have hinv : ((((G * κ)⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      S.k = S.k * ((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
+    rw [Subgroup.coe_inv]
+    exact S.inv_mul_k_of_mul_k hb
+  have hκ' : (((κ⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+      S.k * (((b⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) * M) := by
+    rw [show κ⁻¹ = (G * κ)⁻¹ * G by group, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hG,
+      ← Matrix.mul_assoc, hinv, Matrix.mul_assoc]
+  exact S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl
+    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hκ)) hκ' i j
 
 end TauCeti.IsotropicSplitting

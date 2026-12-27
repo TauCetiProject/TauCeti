@@ -87,10 +87,10 @@ theorem eLpNorm_iSup_eNorm_sum_dyadic_convolution_le :
       ∑ j ∈ Finset.Ico m n,
         ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k
           (t / ((2 : ℝ) ^ j * r))) ⋆ f) x := by
-    simpa only [one_smul] using integral_sum_randomHaarShiftGeneration hr
+    simpa only [one_smul, id_eq] using integral_sum_randomHaarShiftGeneration hr
       (measurable_of_eq_sum_haarStep hk) (norm_le_of_eq_sum_haarStep hk)
       (support_subset_Ico_of_eq_sum_haarStep hk) (hf.locallyIntegrable hp.le)
-      (Finset.Ico m n) (fun _ ↦ (1 : ℝ)) x
+      (Finset.Ico m n) id (fun _ ↦ (1 : ℝ)) x
   have hSm (q) : StronglyMeasurable (fun x ↦ ∫ ω, S q (x, ω) ∂randomDyadicGridLaw) :=
     (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
       stronglyMeasurable_randomHaarShiftGeneration (measurable_of_eq_sum_haarStep hk)
@@ -151,10 +151,10 @@ private theorem ae_exists_tendsto_sum_dyadic_convolution :
     (hx.mono fun ω hω ↦ tendsto_nhds_limUnder hω)
   apply ht.congr
   intro q
-  simpa only [one_smul] using (integral_sum_randomHaarShiftGeneration hr
+  simpa only [one_smul, id_eq] using (integral_sum_randomHaarShiftGeneration hr
     (measurable_of_eq_sum_haarStep hk) (norm_le_of_eq_sum_haarStep hk)
     (support_subset_Ico_of_eq_sum_haarStep hk) (hf.locallyIntegrable hp.le)
-    (Finset.Ico q.1 q.2) (fun _ ↦ (1 : ℝ)) x)
+    (Finset.Ico q.1 q.2) id (fun _ ↦ (1 : ℝ)) x)
 
 /-- Dyadic correlation convolutions of a bounded Haar block generator converge in `Lᵖ` and
 almost everywhere, with independent fine and coarse cutoffs. The limit retains the bound

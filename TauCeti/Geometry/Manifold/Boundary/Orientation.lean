@@ -30,7 +30,7 @@ coordinate of any preferred chart increases along outward vectors
 manifold on the chart source (`contMDiffAt_neg_chartAt_normal`, a case of
 `contMDiffAt_normal` for every chart of the maximal atlas). This is the interface used by
 boundary orientation and Stokes constructions. When the inward coordinate of the preferred chart
-is a nonzero multiple of `g - c` for a real function `g`, outwardness is the sign of the
+is a multiple of `g - c` for a real function `g`, outwardness is the sign of the
 derivative of `g` (`isOutwardPointing_iff_mul_mvfderiv_neg`); this is how a boundary defining
 function, such as the function cutting out a sublevel, detects the outward direction.
 
@@ -225,30 +225,27 @@ theorem isOutwardPointing_iff_mvfderiv_neg_chartAt_normal_pos [IsManifold (𝓡�
   rw [isOutwardPointing_iff_tangentCoordChange hqb (by rwa [extChartAt_source]),
     mvfderiv_neg_chartAt_normal_apply hq, neg_pos]
 
+/-- At a boundary point `x`, a vector is outward exactly when the differential at `x` of the
+normal coordinate of the preferred chart at `x` is negative on it. -/
+theorem isOutwardPointing_iff_mvfderiv_chartAt_normal_neg {x : M}
+    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) (v : TangentSpace (𝓡∂ (n + 1)) x) :
+    IsOutwardPointing x v ↔
+      mvfderiv (𝓡∂ (n + 1)) (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0) x v < 0 := by
+  rw [mvfderiv_chartAt_normal_apply, isOutwardPointing_iff, and_iff_right hx]
+
 /-- Suppose that, near a boundary point `x`, the inward coordinate (slot `0`) of the preferred
-chart at `x` is `s * (g - c)` for a real function `g` and constants `c` and `s ≠ 0`. Then a
-tangent vector `v` at `x` points outward exactly when `s` times the derivative of `g` is negative
-on it. For `s = -1` this says that `g` increases along outward vectors. -/
+chart at `x` is `s * (g - c)` for a real function `g` and constants `c` and `s`. Then a tangent
+vector `v` at `x` points outward exactly when `s` times the derivative of `g` is negative on it. For
+`s = -1` this says that `g` increases along outward vectors. -/
 theorem isOutwardPointing_iff_mul_mvfderiv_neg {x : M}
-    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) {g : M → ℝ} {c s : ℝ} (hs : s ≠ 0)
+    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) {g : M → ℝ} {c s : ℝ}
     (hchart : ∀ᶠ w in 𝓝 x, (chartAt (EuclideanHalfSpace (n + 1)) x w).val 0 = s * (g w - c))
     (v : TangentSpace (𝓡∂ (n + 1)) x) :
     IsOutwardPointing x v ↔ s * mvfderiv (𝓡∂ (n + 1)) g x v < 0 := by
-  -- The inward coordinate `t` of the preferred chart, and its derivative at `x`.
-  set t : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0 with ht
-  have hd : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) t x := mdifferentiableAt_chartAt_normal x
-  -- Near `x`, `g` is the affine function `c + s⁻¹ * t`.
-  have hg : g =ᶠ[𝓝 x] (fun r : ℝ ↦ c + s⁻¹ * r) ∘ t := by
-    filter_upwards [hchart] with w hw
-    simp only [ht, Function.comp_apply]
-    rw [hw]
-    field_simp
-    ring
-  have hφ : HasFDerivAt (fun r : ℝ ↦ c + s⁻¹ * r) (s⁻¹ • ContinuousLinearMap.id ℝ ℝ) (t x) :=
-    ((hasFDerivAt_id _).const_mul s⁻¹).const_add c
-  rw [isOutwardPointing_iff, and_iff_right hx, ← mvfderiv_chartAt_normal_apply, hg.mvfderiv_eq,
-    mvfderiv_comp_apply_of_differentiableAt hφ.differentiableAt hd, hφ.fderiv, smul_apply,
-    ContinuousLinearMap.id_apply, smul_eq_mul, mul_inv_cancel_left₀ hs]
+  have ht : (fun w ↦ (chartAt (EuclideanHalfSpace (n + 1)) x w).val 0) =ᶠ[𝓝 x]
+      s • fun w ↦ g w - c := hchart
+  rw [isOutwardPointing_iff_mvfderiv_chartAt_normal_neg hx, ht.mvfderiv_eq,
+    _root_.mvfderiv_const_smul, mvfderiv_sub_const, smul_apply, smul_eq_mul]
 
 namespace IsOutwardPointing
 
@@ -467,14 +464,6 @@ private theorem mvfderiv_chartAt_normal_single (x : M) :
   -- identity.
   change (EuclideanSpace.single (𝕜 := ℝ) (0 : Fin (n + 1)) 1) 0 = 1
   simp
-
-/-- At a boundary point `x`, a vector is outward exactly when the differential at `x` of the
-normal coordinate of the preferred chart at `x` is negative on it. -/
-theorem isOutwardPointing_iff_mvfderiv_chartAt_normal_neg {x : M}
-    (hx : x ∈ (𝓡∂ (n + 1)).boundary M) (v : TangentSpace (𝓡∂ (n + 1)) x) :
-    IsOutwardPointing x v ↔
-      mvfderiv (𝓡∂ (n + 1)) (fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) x y).val 0) x v < 0 := by
-  rw [mvfderiv_chartAt_normal_apply, isOutwardPointing_iff, and_iff_right hx]
 
 /-- At a boundary point, minus the first standard basis vector of the preferred chart is outward:
 the first standard basis vector is inward. -/

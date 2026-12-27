@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.ODE.Nonautonomous
 
@@ -29,6 +31,8 @@ weighted Picard contraction in `TauCeti.Analysis.ODE.Nonautonomous`.
 * `ODE.globalSolution_congr`: it does not depend on the chosen Lipschitz bound.
 * `ODE.globalSolution_add`: the flow law, following the solution for two successive times.
 * `ODE.globalSolution_neg`: reversing time solves the negated field.
+* `ODE.map_globalSolution`: a continuous linear map that intertwines two fields intertwines their
+  global solutions.
 * `ODE.dist_globalSolution_le`: two solutions drift apart at most exponentially.
 * `ODE.continuous_globalSolution`: joint continuity in time and initial condition.
 
@@ -108,6 +112,18 @@ theorem globalSolution_neg (v : E → E) {K : ℝ≥0} (hv : LipschitzWith K v) 
     simpa only [Function.comp_def, Pi.smul_def, mul_neg_one, neg_one_smul, Pi.neg_def] using
       (isIntegralCurve_globalSolution v hv x).comp_mul (-1)
   simpa using congrFun (eq_globalSolution (fun z ↦ -v z) hv.neg hγ) t
+
+/-- **Intertwined fields have intertwined solutions.** If a continuous linear map `A` satisfies
+`w ∘ A = A ∘ v`, then it maps the global solution of `v` through `x` to the global solution of `w`
+through `A x`. -/
+theorem map_globalSolution {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (A : E →L[ℝ] F) {v : E → E} {w : F → F} {K K' : ℝ≥0} (hv : LipschitzWith K v)
+    (hw : LipschitzWith K' w) (h : ∀ x, w (A x) = A (v x)) (x : E) (t : ℝ) :
+    A (globalSolution v hv x t) = globalSolution w hw (A x) t := by
+  have hγ (s : ℝ) : HasDerivAt (fun r ↦ A (globalSolution v hv x r))
+      (w (A (globalSolution v hv x s))) s :=
+    h _ ▸ A.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_globalSolution v hv x s)
+  simpa using congrFun (eq_globalSolution w hw hγ) t
 
 /-- **Continuous dependence on the initial condition.** Two global solutions drift apart at most
 exponentially, at the rate given by the Lipschitz constant of the vector field, in both time

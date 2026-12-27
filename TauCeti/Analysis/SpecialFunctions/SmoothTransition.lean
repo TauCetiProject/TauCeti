@@ -90,6 +90,7 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.hasCompactSupport_deriv`: the derivative is compactly supported.
 * `Real.smoothTransition.deriv_deriv_of_neg`: the second derivative vanishes on the negative
   half-line.
+* `Real.smoothTransition.deriv_deriv_of_one_lt`: the second derivative vanishes on `(1, ∞)`.
 * `Real.smoothTransition.exists_forall_norm_deriv_le` and
   `Real.smoothTransition.exists_forall_norm_deriv_deriv_le`: the first two derivatives are bounded.
 * `Real.smoothTransition.differentiable_deriv`: the derivative is differentiable.
@@ -413,6 +414,12 @@ theorem hasCompactSupport_deriv : HasCompactSupport (deriv smoothTransition) :=
 theorem deriv_deriv_of_neg {x : ℝ} (hx : x < 0) : deriv (deriv smoothTransition) x = 0 := by
   have h : deriv smoothTransition =ᶠ[𝓝 x] fun _ => 0 :=
     eventually_of_mem (Iio_mem_nhds hx) fun _ ht => deriv_of_nonpos ht.le
+  rw [h.deriv_eq, deriv_const]
+
+/-- The second derivative of the smooth transition function is zero to the right of `1`. -/
+theorem deriv_deriv_of_one_lt {x : ℝ} (hx : 1 < x) : deriv (deriv smoothTransition) x = 0 := by
+  have h : deriv smoothTransition =ᶠ[𝓝 x] fun _ => 0 :=
+    eventually_of_mem (Ioi_mem_nhds hx) fun _ ht => deriv_of_one_le ht.le
   rw [h.deriv_eq, deriv_const]
 
 /-- The derivative of the smooth transition function is bounded. -/

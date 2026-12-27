@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import Mathlib.CategoryTheory.Localization.Bousfield
+import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
 # Derived completion and restriction of scalars
@@ -39,7 +39,8 @@ property of the derived completion at `S`.
 ## Main results
 
 * `TauCeti.derivedCompleteAt_restrictScalars_iff`: derived completeness can be tested after
-  restriction of scalars.
+  restriction of scalars. In one direction it suffices that `T` is contained in the image of `S`
+  (`TauCeti.derivedCompleteAt.restrictScalars`).
 * `TauCeti.derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp`: the
   restriction of the unit of the derived completion at `T` has the universal property of the
   derived completion at `S`.
@@ -72,15 +73,15 @@ def derivedExtendScalarsSingleLocalizationIso :
     (derivedExtendScalars.{u, w, w'} f).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A (Localization S))) ≅
       (singleFunctor (ModuleCat.{u} B) 0).obj (.of B (Localization T)) :=
-  derivedExtendScalarsSingleIso f _ ≪≫
+  f.derivedExtendScalarsSingleIso _ 0 ≪≫
     (singleFunctor (ModuleCat.{u} B) 0).mapIso (ModuleCat.extendScalarsObjLocalizationIso f h)
 
 /-- `derivedExtendScalarsSingleLocalizationIso` is the comparison
-`derivedExtendScalarsSingleIso` of derived and ordinary extension of scalars on the flat module
-`S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
+`RingHom.derivedExtendScalarsSingleIso` of derived and ordinary extension of scalars on the flat
+module `S⁻¹A`, followed by the isomorphism `B ⊗_A S⁻¹A ≅ T⁻¹B` in degree zero. -/
 theorem derivedExtendScalarsSingleLocalizationIso_hom :
     (derivedExtendScalarsSingleLocalizationIso.{w, w'} f h).hom =
-      (derivedExtendScalarsSingleIso f (.of A (Localization S))).hom ≫
+      (f.derivedExtendScalarsSingleIso (.of A (Localization S)) 0).hom ≫
         (singleFunctor (ModuleCat.{u} B) 0).map
           (ModuleCat.extendScalarsObjLocalizationIso f h).hom := by
   simp [derivedExtendScalarsSingleLocalizationIso]
@@ -99,6 +100,14 @@ theorem derivedCompleteAt_restrictScalars_iff (M : DerivedCategory (ModuleCat.{u
   exact ((((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.commShiftIso n).app
     M).symm.homToEquiv.trans <| ((derivedExtendScalarsAdj f).homEquiv _ _).symm.trans
       (derivedExtendScalarsSingleLocalizationIso f h).homFromEquiv).subsingleton_congr
+
+variable {f} in
+/-- Restriction of scalars along `f : A → B` sends derived `T`-complete objects of `D(B)` to derived
+`S`-complete objects of `D(A)` as soon as `T` is contained in the image of `S`. -/
+theorem derivedCompleteAt.restrictScalars {M : DerivedCategory (ModuleCat.{u} B)}
+    (hM : derivedCompleteAt T M) (h : T ≤ S.map f) :
+    derivedCompleteAt S ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.obj M) :=
+  (derivedCompleteAt_restrictScalars_iff f rfl M).2 (derivedCompleteAt_mono h M hM)
 
 include h in
 /-- For a complex `K` of `B`-modules, the restriction of `Hom_B(T⁻¹B, K)` to `D(A)` has no nonzero
@@ -146,25 +155,7 @@ theorem derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_
   have hunit : P.trW (R.map ((derivedCompletionAtUnit T).app M)) := by
     rw [hfac]
     exact (P.trW.cancel_left_of_respectsIso _ _).2 hinr
-  have hN' : P.trW.isLocal N := by
-    rw [ObjectProperty.isLocal_trW]
-    exact fun X g hX ↦ hX g hN
-  exact hN' _ hunit
-
-/-- The derived completion at `S` inverts the restriction of the unit of the derived completion at
-`T`. -/
-private theorem isIso_derivedCompletionAt_map_restrictScalars_map_unit (h : S.map f = T)
-    (M : DerivedCategory (ModuleCat.{u} B)) :
-    IsIso ((derivedCompletionAt.{w} S).map ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
-      ((derivedCompletionAtUnit.{w'} T).app M))) := by
-  have : IsIso ((reflector (derivedCompleteAt.{w} S).ι).map
-      ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
-        ((derivedCompletionAtUnit.{w'} T).app M))) := by
-    rw [← ObjectProperty.isLocal_iff_isIso_map (reflectorAdjunction (derivedCompleteAt.{w} S).ι)]
-    rintro _ ⟨N, rfl⟩
-    exact N.property.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp f h M
-  rw [Functor.comp_map]
-  infer_instance
+  exact ObjectProperty.trW_leftOrthogonal_le_isLocal _ _ hunit N hN
 
 /-- **Restriction of scalars commutes with derived completion.** Let `T` be the image of `S` under
 `f : A → B`. For `M` in `D(B)`, the derived completion at `S` of the restriction of `M` to `D(A)`
@@ -180,7 +171,8 @@ def restrictScalarsCompDerivedCompletionAtIso :
   let β : derivedCompletionAt T ⋙ R ⟶ (derivedCompletionAt T ⋙ R) ⋙ derivedCompletionAt S :=
     Functor.whiskerLeft (derivedCompletionAt T ⋙ R) (derivedCompletionAtUnit S)
   haveI : ∀ M, IsIso (α.app M) := fun M ↦
-    isIso_derivedCompletionAt_map_restrictScalars_map_unit f h M
+    (isIso_derivedCompletionAt_map_iff _).2 fun _ hN ↦
+      hN.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp f h M
   haveI : ∀ M, IsIso (β.app M) := fun M ↦ (isIso_derivedCompletionAtUnit_app_iff S _).2
     ((derivedCompleteAt_restrictScalars_iff f h _).2
       (derivedCompleteAt_derivedCompletionAt_obj T M))

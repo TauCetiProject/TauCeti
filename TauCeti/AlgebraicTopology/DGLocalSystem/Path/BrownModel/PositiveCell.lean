@@ -77,12 +77,14 @@ public section
 
 noncomputable section
 
+universe u
+
 namespace TauCeti
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MooreReplacement unitInterval
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
-  {C D : Set B} [RelCWComplex C D] {R : Type} [CommRing R]
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
+  {C D : Set B} [RelCWComplex C D] {R : Type u} [CommRing R]
 
 variable (p C) in
 /-- The part `∂P` of the pullback of the Moore-path replacement to the disks of the `n`-cells

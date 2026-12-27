@@ -34,6 +34,10 @@ the graph along a fibre implies upper semicontinuity on it (`TauCeti.upperSemico
 These results are used in the proof of Berge's maximum theorem in
 `TauCeti.Topology.Semicontinuity.Berge`.
 
+In a topological lattice, the closed intervals between two functions `f` and `g` that are continuous
+at `x₀` and satisfy `f ≤ g` near `x₀` are lower hemicontinuous at `x₀`
+(`ContinuousAt.lowerHemicontinuousAt_Icc`).
+
 ## References
 
 * C. D. Aliprantis, K. C. Border, *Infinite Dimensional Analysis*, 3rd ed., Springer, 2006,
@@ -112,6 +116,24 @@ theorem LowerHemicontinuousAt.eventually_exists_mem (hl : LowerHemicontinuousAt 
   filter_upwards [hU.mem_nhds hxU, lowerHemicontinuousAt_iff.mp hl V hV ⟨y, hy, hyV⟩] with x hx hz
   obtain ⟨z, hzφ, hzV⟩ := hz
   exact ⟨z, hzφ, hUV (mk_mem_prod hx hzV) hzφ⟩
+
+/-- If `f` and `g` are continuous at `x₀` and `f ≤ g` nearby, then the correspondence with values
+the closed intervals from `f x` to `g x` is lower hemicontinuous at `x₀`.
+
+Neither endpoint may jump at `x₀`: if `f 0 = 0` and `f x = 1` for real `x ≠ 0`, the interval from
+`f x` to `1` shrinks from `[0, 1]` to `{1}`. The lattice operations must be continuous: add to the
+chain `[0, 1]` an isolated top and an isolated point `y` that is above `0` only. Then `y` lies
+between `x` and `⊤` for `x = 0` and for no other `x` in the chain. -/
+theorem ContinuousAt.lowerHemicontinuousAt_Icc [Lattice β] [TopologicalLattice β]
+    {f g : α → β} (hf : ContinuousAt f x₀) (hg : ContinuousAt g x₀)
+    (hfg : ∀ᶠ x in 𝓝 x₀, f x ≤ g x) : LowerHemicontinuousAt (fun x ↦ Icc (f x) (g x)) x₀ := by
+  refine lowerHemicontinuousAt_iff.mpr fun U hU ↦ ?_
+  rintro ⟨y, hy, hyU⟩
+  -- Clip `y` to the interval with the new endpoints.
+  have hm : ContinuousAt (fun x ↦ f x ⊔ y ⊓ g x) x₀ := hf.sup (continuousAt_const.inf hg)
+  filter_upwards [hfg, hm.eventually (hU.eventually_mem
+    (by simpa only [inf_eq_left.2 hy.2, sup_eq_right.2 hy.1] using hyU))] with x hx hxU
+  exact ⟨_, ⟨le_sup_left, sup_le hx inf_le_right⟩, hxU⟩
 
 /-- Upper semicontinuity within the graph at each point above `x₀` implies upper
 semicontinuity on the fibre at `x₀`. -/

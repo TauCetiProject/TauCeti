@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import Mathlib.RingTheory.Etale.Kaehler
 
@@ -42,6 +44,11 @@ over `k` (for example, separable without being finite), the conormal map is inje
 (`kerCotangentToTensor_injective_of_formallySmooth`), so the differentials `1 ⊗ d t_j` of any
 minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
 
+Suppose that `S` is formally smooth over `R` and that the kernel `K` of the surjection `P → S` lies
+in the square of an ideal `J` of `P`. Then `D` maps `K` into `J • Ω[P⁄R]`, so the retraction gives
+`K = J * K`. Hence `K ≤ J ^ n` for every `n`, and `P → S` is injective if the powers of `J` have
+zero intersection.
+
 ## Main results
 
 * `KaehlerDifferential.exists_retraction_kerCotangentToTensor_of_formallySmooth`: the conormal map
@@ -66,6 +73,9 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
   class in `Ω[P⁄R] ⧸ J • Ω[P⁄R]` is the class of `D x` for some `x ∈ J`.
 * `AlgHom.kerCotangentToTensor_residueField_bijective`: for the local ring `R` of a `k`-algebra at
   the kernel of a `k`-point, the conormal map `𝔪/𝔪² → κ ⊗[R] Ω[R⁄k]` is bijective.
+* `AlgHom.ker_le_mul_ker_of_ker_le_sq`: a surjection onto a formally smooth algebra whose kernel
+  `K` lies in `J ^ 2` satisfies `K ≤ J * K`.
+* `AlgHom.injective_of_ker_le_sq_of_iInf_pow_eq_bot`: it is injective if moreover `⨅ n, J ^ n = ⊥`.
 
 ## References
 
@@ -228,6 +238,55 @@ theorem exists_mem_and_mk_D_eq (J : Ideal P) [Algebra.FormallyUnramified R (P �
 end KaehlerDifferential
 
 namespace AlgHom
+
+section KernelSquare
+
+variable {R A B : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+  [Algebra.FormallySmooth R B] (f : A →ₐ[R] B) (hf : Surjective f) {J : Ideal A}
+  (hJ : RingHom.ker (f : A →+* B) ≤ J ^ 2)
+
+include hf hJ
+
+/-- Let `f : A → B` be a surjection onto a formally smooth `R`-algebra whose kernel is contained
+in the square of an ideal `J`. Then `ker f ≤ J * ker f`, so the two ideals are equal. -/
+theorem ker_le_mul_ker_of_ker_le_sq :
+    RingHom.ker (f : A →+* B) ≤ J * RingHom.ker (f : A →+* B) := by
+  algebraize [(f : A →+* B)]
+  have : IsScalarTower R A B := .of_algHom f
+  let K := RingHom.ker (f : A →+* B)
+  -- A retraction `l` of the conormal map gives a derivation `a ↦ l (1 ⊗ da)` into `K/K²` that is
+  -- the quotient map on `K`.
+  obtain ⟨l : B ⊗[A] Ω[A⁄R] →ₗ[A] K.Cotangent, hl⟩ :=
+    KaehlerDifferential.exists_retraction_kerCotangentToTensor_of_formallySmooth (R := R) hf
+  let D : Derivation R A K.Cotangent :=
+    (l ∘ₗ TensorProduct.mk A B _ 1).compDer (KaehlerDifferential.D R A)
+  have hD (x : K) : D x = K.toCotangent x := by
+    rw [LinearMap.compDer_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
+      ← KaehlerDifferential.kerCotangentToTensor_toCotangent R A B x]
+    exact congr($hl (K.toCotangent x))
+  intro x hx
+  -- As `x ∈ J ^ 2`, its class `D x` lies in `J • (K/K²)`.
+  have h : K.toCotangent ⟨x, hx⟩ ∈ (J • ⊤ : Submodule A K).map K.toCotangent := by
+    rw [Submodule.map_smul'', Submodule.map_top,
+      LinearMap.range_eq_top.2 K.toCotangent_surjective, ← hD]
+    exact D.apply_mem_smul_top_of_mem_sq (hJ hx)
+  obtain ⟨y, hy, hyx⟩ := h
+  have hK : (y : A) - x ∈ J * K :=
+    pow_two K ▸ Ideal.mul_mono_left (hJ.trans (Ideal.pow_le_self two_ne_zero)) <|
+      K.toCotangent_eq.1 hyx
+  simpa only [sub_sub_cancel, smul_eq_mul] using
+    sub_mem ((Submodule.mem_smul_top_iff J K y).1 hy) hK
+
+/-- A surjection onto a formally smooth `R`-algebra is injective if its kernel is contained in the
+square of an ideal whose powers have zero intersection. -/
+theorem injective_of_ker_le_sq_of_iInf_pow_eq_bot (hinf : ⨅ n : ℕ, J ^ n = ⊥) : Injective f := by
+  have hK : RingHom.ker (f : A →+* B) ≤ J • RingHom.ker (f : A →+* B) := by
+    simpa only [smul_eq_mul] using f.ker_le_mul_ker_of_ker_le_sq hf hJ
+  have h (n : ℕ) : RingHom.ker (f : A →+* B) ≤ J ^ n :=
+    (le_pow_smul hK n).trans <| (smul_eq_mul _ _).trans_le Ideal.mul_le_left
+  exact (RingHom.injective_iff_ker_eq_bot (f : A →+* B)).2 (le_bot_iff.1 (hinf ▸ le_iInf h))
+
+end KernelSquare
 
 variable {k A : Type*} [Field k] [CommRing A] [Algebra k A] (point : A →ₐ[k] k)
 

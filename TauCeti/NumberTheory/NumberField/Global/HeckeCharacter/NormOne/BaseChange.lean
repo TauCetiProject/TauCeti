@@ -44,6 +44,12 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`,
   `TauCeti.GlobalNumberFields.HeckeCharacter.conj_val_apply_normOneAutomorphicCharacters`:
   automorphic characters of `U(1)` are unitary, so conjugation inverts their values.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_mul`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_inv`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_pow`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_zpow`,
+  `TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_one`:
+  `circleNormOneAutomorphicCharacter` is a homomorphism.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
   character of `U(1)` is unitary (`shift = 0`).
 * `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson`:
@@ -129,6 +135,68 @@ theorem coe_circleNormOneAutomorphicCharacter_apply
     (x : normOneIdeles (maximalRealSubfield E) E) :
     ((circleNormOneAutomorphicCharacter ν hν).val x : ℂ) = ν x := by
   rw [circleNormOneAutomorphicCharacter_apply, Circle.toUnits_apply, Units.val_mk0]
+
+omit [IsCMField E] in
+/-- `circleNormOneAutomorphicCharacter` is multiplicative. -/
+theorem circleNormOneAutomorphicCharacter_mul
+    {ν ν' : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν' x = 1)
+    (hνν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (ν * ν') x = 1) :
+    circleNormOneAutomorphicCharacter (ν * ν') hνν' =
+      circleNormOneAutomorphicCharacter ν hν * circleNormOneAutomorphicCharacter ν' hν' :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
+    simp
+
+omit [IsCMField E] in
+/-- `circleNormOneAutomorphicCharacter` commutes with inverses. -/
+theorem circleNormOneAutomorphicCharacter_inv
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν⁻¹ x = 1) :
+    circleNormOneAutomorphicCharacter ν⁻¹ hν' = (circleNormOneAutomorphicCharacter ν hν)⁻¹ :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
+    simp
+
+omit [IsCMField E] in
+/-- `circleNormOneAutomorphicCharacter` commutes with powers. -/
+theorem circleNormOneAutomorphicCharacter_pow
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) (k : ℕ)
+    (hν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (ν ^ k) x = 1) :
+    circleNormOneAutomorphicCharacter (ν ^ k) hν' = circleNormOneAutomorphicCharacter ν hν ^ k :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
+    simp
+
+omit [IsCMField E] in
+/-- `circleNormOneAutomorphicCharacter` commutes with integer powers. -/
+theorem circleNormOneAutomorphicCharacter_zpow
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1) (k : ℤ)
+    (hν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (ν ^ k) x = 1) :
+    circleNormOneAutomorphicCharacter (ν ^ k) hν' = circleNormOneAutomorphicCharacter ν hν ^ k :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
+    simp
+
+omit [IsCMField E] in
+/-- `circleNormOneAutomorphicCharacter` sends the trivial character to the trivial character. -/
+@[simp]
+theorem circleNormOneAutomorphicCharacter_one
+    (h : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
+        (1 : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) x = 1) :
+    circleNormOneAutomorphicCharacter 1 h = 1 :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
+    simp
 
 /-- Base change from `U(1)`, `ν ↦ ν(· / conj ·)`, as a homomorphism from the automorphic
 characters of the norm-one torus to the Hecke characters. -/

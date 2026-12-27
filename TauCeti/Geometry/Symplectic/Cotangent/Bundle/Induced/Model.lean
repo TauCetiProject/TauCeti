@@ -51,6 +51,9 @@ coadjoint-equivariant moment map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) �
 of `G` (`TauCeti.CotangentBundle.balancedProductInducedForm`,
 `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`), equal to `Ad*_g ν` on
 the zero orbit (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_localModelMap_mk_zero`).
+The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth
+(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`) and `K`-equivariant
+(`TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
 **The level of the fibre map.** Conversely, any `f` whose restriction to `𝔨` is a moment map of
 `(𝔪* × V, pr_V^* ω)` agrees with `ν|_𝔨 + μ_V` on `𝔨`, since moment maps on the connected space
@@ -133,6 +136,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
 * `range_localModelMap`: when `𝔤 = 𝔨 ⊕ j(𝔪)`, the values of the fibre map are the covectors whose
   restriction to `𝔨` is `ν|_𝔨 + μ_V(v)` for some `v ∈ V`.
+* `contMDiff_mk_one_zero`: the inclusion `v ↦ [1, 0, v]` of the slice into `G ×_K (𝔪* × V)` is
+  smooth.
 * `eval₂_balancedProductInducedForm_localModelForm_mfderiv_one_zero`: the model tensor at the base
   point.
 * `eval₂_balancedProductInducedForm_localModelTangentEquiv`: read through
@@ -615,6 +620,19 @@ variable [FiniteDimensional ℝ 𝔪] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [I.
     (InfinitesimalAction.fundamental 𝓘(ℝ, F) K 𝓘(ℝ, StrongDual ℝ 𝔪 × V) (StrongDual ℝ 𝔪 × V))
     fun p ↦ (localModelMap ωV ν P R p : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap}
+
+omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
+/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into the local model `G ×_K (𝔪* × V)` is
+smooth. -/
+theorem contMDiff_mk_one_zero :
+    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+    ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) ∞
+      fun v : V ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
+    (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
 
 /-- **The form of the local model at its base point.** On images of tangent vectors
 `(ξ, a, u)` and `(ζ, b, w)` at `(1, 0, 0)`, the induced form of `G ×_K (𝔪* × V)` is
