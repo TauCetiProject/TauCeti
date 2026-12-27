@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Convex.MixedVolume.Basic
 public import TauCeti.Analysis.Convex.SupportFunction
 public import TauCeti.LinearAlgebra.Matrix.Determinant.MixedDiscriminant
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.SupportFunction
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.MongeAmpere.SupportFunction
 
 /-!
@@ -188,9 +189,9 @@ private theorem integrable_det (hφ : IsPotential φ P) :
     Integrable fun x => (hessMatrix φ x).det := by
   obtain ⟨C, hC⟩ := hφ.exists_bound
   simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
-    Measure.integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le volume
+    Measure.integrable_det_hessianOperator_of_le_realSupportFunction_add volume
       ((PiLp.lipschitzWith_toLp 2 _).isBounded_image hφ.isBounded) hφ.convexOn
-      hφ.differentiable hφ.differentiable_gradient hC
+      hφ.differentiable hφ.differentiable_gradient fun x => by linarith [(abs_le.1 (hC x)).2]
 
 private theorem integral_det (hφ : IsPotential φ P) :
     ∫ x, (hessMatrix φ x).det = volume.real P := by
@@ -210,26 +211,66 @@ section Integral
 
 variable {φ : Fin n → EuclideanSpace ℝ (Fin n) → ℝ} {P : Fin n → Set (Fin n → ℝ)}
 
-/-- The mixed discriminant of the Hessians of potentials, as a signed sum of determinants of
-Hessians of potentials. -/
-private theorem mixedDiscriminant_hessMatrix (h : ∀ i, IsPotential (φ i) (P i))
-    (x : EuclideanSpace ℝ (Fin n)) :
+/-- The mixed discriminant of the Hessians of twice differentiable functions, as a signed sum of
+determinants of Hessians of partial sums. -/
+private theorem mixedDiscriminant_hessMatrix (hφ : ∀ i, Differentiable ℝ (φ i))
+    (hφ₂ : ∀ i, Differentiable ℝ (∇ (φ i))) (x : EuclideanSpace ℝ (Fin n)) :
     Matrix.mixedDiscriminant (Fin n) ℝ (fun i => hessMatrix (φ i) x) =
       ∑ I : Finset (Fin n), (-1) ^ (n + #I) * (hessMatrix (∑ i ∈ I, φ i) x).det := by
   simp only [Matrix.mixedDiscriminant_eq_sum_neg_one_pow, Fintype.card_fin,
-    hessMatrix_sum (fun i _ => (h i).differentiable) fun i _ => (h i).differentiable_gradient]
+    hessMatrix_sum (fun i _ => hφ i) fun i _ => hφ₂ i]
+
+/-- The integrand of `TauCeti.mixedVolume_eq_integral_mixedDiscriminant` is integrable, and an
+upper bound on the `φ i` is enough: for bounded sets `P i`, not necessarily convex, and convex,
+twice differentiable functions `φ i` on `ℝⁿ` that exceed their support functions by at most
+constants, the mixed discriminant of the Hessian matrices of the `φ i` is integrable over `ℝⁿ`. -/
+theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i))
+    (hφ : ∀ i, Differentiable ℝ (φ i)) (hφ₂ : ∀ i, Differentiable ℝ (∇ (φ i)))
+    (hconv : ∀ i, ConvexOn ℝ univ (φ i))
+    (hd : ∀ i, ∃ C, ∀ x, φ i x ≤ realSupportFunction (WithLp.toLp 2 '' P i) x + C) :
+    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
+      LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap := by
+  choose C hC using hd
+  choose L hL using fun i =>
+    ((PiLp.lipschitzWith_toLp 2 _).isBounded_image (hb i)).exists_lipschitzWith_realSupportFunction
+  -- Each `φ i` grows at most linearly, so a partial sum is bounded by the support function of a
+  -- ball, up to a constant.
+  have hgrow (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) : φ i x ≤ L i * ‖x‖ + C i := by
+    have h := (hL i).dist_le_mul x 0
+    rw [realSupportFunction_zero_right, dist_zero_right, dist_zero_right, Real.norm_eq_abs] at h
+    linarith [hC i x, le_abs_self (realSupportFunction (WithLp.toLp 2 '' P i) x)]
+  have hint (I : Finset (Fin n)) : Integrable fun x => (hessMatrix (∑ i ∈ I, φ i) x).det := by
+    have hgrad : ∇ (∑ i ∈ I, φ i) = ∑ i ∈ I, ∇ (φ i) := funext fun x => by
+      simp only [gradient, fderiv_sum fun i _ => hφ i x, map_sum, Finset.sum_apply]
+    have hsum : ConvexOn ℝ univ (∑ i ∈ I, φ i) := by
+      simpa only [Finset.sum_fn] using convexOn_sum convex_univ fun i (_ : i ∈ I) => hconv i
+    simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
+      Measure.integrable_det_hessianOperator_of_le_realSupportFunction_add volume
+        (K := Metric.closedBall 0 (∑ i ∈ I, (L i : ℝ))) (C := ∑ i ∈ I, C i)
+        Metric.isBounded_closedBall hsum
+        (Differentiable.sum fun i _ => hφ i) (hgrad ▸ Differentiable.sum fun i _ => hφ₂ i)
+        fun x => by
+          rw [realSupportFunction_closedBall _ _ (by positivity), inner_zero_left, zero_add,
+            Finset.sum_mul, ← Finset.sum_add_distrib, Finset.sum_apply]
+          exact Finset.sum_le_sum fun i _ => hgrow i x
+  change Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x
+  simp only [mixedDiscriminant_hessMatrix hφ hφ₂]
+  exact integrable_finsetSum _ fun I _ => (hint I).const_mul _
 
 private theorem integrable_mixedDiscriminant (h : ∀ i, IsPotential (φ i) (P i)) :
-    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
-  simp only [mixedDiscriminant_hessMatrix h]
-  exact integrable_finsetSum _ fun I _ =>
-    (IsPotential.sum fun i _ => h i).integrable_det.const_mul _
+    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x :=
+  integrable_mixedDiscriminant_hessianOperator (fun i => (h i).isBounded)
+    (fun i => (h i).differentiable) (fun i => (h i).differentiable_gradient)
+    (fun i => (h i).convexOn) fun i => (h i).exists_bound.imp fun C hC x => by
+      linarith [(abs_le.1 (hC x)).2]
 
 private theorem mixedVolume_eq_integral (h : ∀ i, IsPotential (φ i) (P i)) :
     mixedVolume P =
       ∫ x, Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
   have hs (I : Finset (Fin n)) := IsPotential.sum (s := I) fun i _ => h i
-  simp only [mixedDiscriminant_hessMatrix h]
+  simp only [mixedDiscriminant_hessMatrix (fun i => (h i).differentiable)
+    fun i => (h i).differentiable_gradient]
   rw [integral_finsetSum _ fun I _ => (hs I).integrable_det.const_mul _, mixedVolume_def]
   exact Finset.sum_congr rfl fun I _ => by rw [integral_const_mul, (hs I).integral_det]
 
@@ -246,30 +287,6 @@ theorem mixedVolume_eq_integral_mixedDiscriminant (hP : ∀ i, Convex ℝ (P i))
       LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
         (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap :=
   mixedVolume_eq_integral fun i => ⟨hP i, hne i, hb i, hφ i, hφ₂ i, hconv i, hd i⟩
-
-/-- The integrand of `TauCeti.mixedVolume_eq_integral_mixedDiscriminant` is integrable: for
-bounded sets `P i`, not necessarily convex, and convex, twice differentiable functions `φ i` on `ℝⁿ`
-at bounded distance from their support functions, the mixed discriminant of the Hessian matrices of
-the `φ i` is integrable over `ℝⁿ`. -/
-theorem integrable_mixedDiscriminant_hessianOperator (hb : ∀ i, IsBounded (P i))
-    (hφ : ∀ i, Differentiable ℝ (φ i)) (hφ₂ : ∀ i, Differentiable ℝ (∇ (φ i)))
-    (hconv : ∀ i, ConvexOn ℝ univ (φ i))
-    (hd : ∀ i, ∃ C, ∀ x, |φ i x - realSupportFunction (WithLp.toLp 2 '' P i) x| ≤ C) :
-    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
-      LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
-        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap := by
-  -- `φ i` is also a potential of the convex hull of `P i`, or of `{0}` if `P i` is empty.
-  have h (i : Fin n) : ∃ Q, IsPotential (φ i) Q := by
-    obtain he | hne := (P i).eq_empty_or_nonempty
-    · exact ⟨{0}, convex_singleton 0, singleton_nonempty 0, isBounded_singleton, hφ i, hφ₂ i,
-        hconv i, by simpa [he] using hd i⟩
-    · refine ⟨convexHull ℝ (P i), convex_convexHull ℝ _, hne.convexHull,
-        isBounded_convexHull.2 (hb i), hφ i, hφ₂ i, hconv i, ?_⟩
-      rw [IsLinearMap.image_convexHull ⟨WithLp.toLp_add 2, WithLp.toLp_smul 2⟩,
-        realSupportFunction_convexHull]
-      exact hd i
-  choose Q hQ using h
-  exact integrable_mixedDiscriminant hQ
 
 end Integral
 

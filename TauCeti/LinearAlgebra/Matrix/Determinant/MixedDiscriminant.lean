@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 
@@ -101,14 +102,12 @@ theorem mixedDiscriminant_eq_sum_neg_one_pow (A : n → Matrix n n R) :
   simp only [detRows_apply] at h
   rw [mixedDiscriminant_apply]
   refine h.symm.trans (Fintype.sum_equiv (compl_involutive.toPerm _) _ _ fun S => ?_)
-  have hS := S.card_le_univ
-  rw [Function.Involutive.coe_toPerm, Finset.card_compl,
-    show Fintype.card n + (Fintype.card n - #S) = #S + 2 * (Fintype.card n - #S) by omega,
-    pow_add, pow_mul]
+  rw [Function.Involutive.coe_toPerm, Nat.add_comm (Fintype.card n),
+    TauCeti.neg_one_pow_add_eq_sub (Finset.card_le_univ Sᶜ), ← Finset.card_compl, compl_compl]
   have hrows : (of fun i => (∑ j ∈ Sᶜ, A j) i) = ∑ j ∈ Sᶜ, A j := by
     ext i j
     rw [of_apply]
-  simp only [hrows, even_two, Even.neg_pow, one_pow, mul_one, smul_eq_mul]
+  rw [hrows, smul_eq_mul]
 
 /-- The mixed discriminant of the rank one matrices `u i (v i)ᵀ` is the product of the determinants
 of the matrices with rows `u i` and `v i`. -/

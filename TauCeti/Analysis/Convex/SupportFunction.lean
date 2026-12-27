@@ -540,12 +540,10 @@ theorem abs_realSupportFunction_sub_le_of_subset_closedBall {R : ℝ}
 theorem _root_.Bornology.IsBounded.exists_lipschitzWith_realSupportFunction
     (hK : Bornology.IsBounded K) :
     ∃ L, LipschitzWith L (realSupportFunction K) := by
-  obtain ⟨R, hR⟩ := hK.subset_closedBall 0
-  have hR' : K ⊆ Metric.closedBall (0 : E) (max R 0) :=
-    hR.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
-  refine ⟨(max R 0).toNNReal, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
-  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (le_max_right _ _)]
-  exact abs_realSupportFunction_sub_le_of_subset_closedBall hR' (le_max_right _ _) u v
+  obtain ⟨R, hR, hsub⟩ := hK.subset_closedBall_lt 0 0
+  refine ⟨R.toNNReal, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
+  rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ hR.le]
+  exact abs_realSupportFunction_sub_le_of_subset_closedBall hsub hR.le u v
 
 /-- The real support function of a bounded set is continuous. -/
 theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
