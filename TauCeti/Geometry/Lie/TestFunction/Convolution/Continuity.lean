@@ -50,20 +50,17 @@ namespace FixedSupport
 /-- Convolution as a bilinear map between fixed-support spaces, with output supported in the
 product of the two prescribed sets in the given order. -/
 def convolution : FixedSupport I G C →ₗ[ℂ] FixedSupport I G D →ₗ[ℂ] FixedSupport I G (C * D) :=
-  LinearMap.mk₂ ℂ
-    (fun a b ↦ mk (LieTestFunction.convolution μ (inclusion I G C a) (inclusion I G D b))
-      ((tsupport_convolution_subset μ _ _).trans
-        (mul_subset_mul (tsupport_inclusion_subset a) (tsupport_inclusion_subset b))))
-    (fun _ _ _ ↦ ext (by simp))
-    (fun _ _ _ ↦ ext (by simp))
-    (fun _ _ _ ↦ ext (by simp))
-    (fun _ _ _ ↦ ext (by simp))
+  ((LieTestFunction.convolution μ).compl₁₂ (inclusion I G C) (inclusion I G D)).codRestrict₂
+    (inclusion I G (C * D)) inclusion_injective fun a b ↦
+      ⟨mk _ ((tsupport_convolution_subset μ _ _).trans
+        (mul_subset_mul (tsupport_inclusion_subset a) (tsupport_inclusion_subset b))),
+        inclusion_mk _ _⟩
 
 @[simp]
 theorem inclusion_convolution (a : FixedSupport I G C) (b : FixedSupport I G D) :
     inclusion I G (C * D) (convolution μ a b) =
       LieTestFunction.convolution μ (inclusion I G C a) (inclusion I G D b) :=
-  inclusion_mk _ _
+  LinearMap.codRestrict₂_apply _ _ _ _ a b
 
 end FixedSupport
 
@@ -119,8 +116,8 @@ theorem continuous_convolution_right (a : LieTestFunction I G) :
   refine continuous_of_fixedSupport_lift (convolution μ a) fun D ↦
     ⟨⟨tsupport a * (D : Set G), a.hasCompactSupport.isCompact.mul D.isCompact⟩,
       ⟨FixedSupport.convolution μ (FixedSupport.mk a (Subset.refl _)),
-        (FixedSupport.continuous_convolution μ a.hasCompactSupport.isCompact.measure_lt_top).comp
-          (.prodMk_right _)⟩, fun b ↦ ?_⟩
+        (FixedSupport.continuous_convolution μ
+          a.hasCompactSupport.isCompact.measure_lt_top).curry_right⟩, fun b ↦ ?_⟩
   simp
 
 end TauCeti.LieTestFunction
