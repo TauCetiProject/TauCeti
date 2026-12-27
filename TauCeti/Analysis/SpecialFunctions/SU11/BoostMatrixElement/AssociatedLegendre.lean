@@ -28,8 +28,8 @@ defined through the principal branch of the regularized Gauss function. At `m = 
 `𝔓^τ_{00}(cosh t)` is the Legendre function `P_τ(cosh t)`, for every real `t`; at
 `τ = -1/2 + iρ` this is the conical function `P_{-1/2+iρ}(cosh t)`.
 
-The restriction `t ≥ 0` is needed for `m ≠ 0`: by parity `𝔓^τ_{m0}` changes sign with `t` when `m`
-is odd, while `P^{-m}_τ(cosh t)` is even in `t`.
+The restriction `t ≥ 0` is imposed uniformly, and needed only for odd `m`: by parity `𝔓^τ_{m0}`
+changes sign with `t` when `m` is odd, while `P^{-m}_τ(cosh t)` is even in `t`.
 
 ## Main results
 
@@ -48,7 +48,8 @@ The `−sinh²` form of `𝔓^τ_{k0}`
 (`TauCeti.SU11.boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq`) carries the Gauss function
 `F(-τ, τ + 1; k + 1; -sinh²(t/2))`, which is `k!` times the regularized one; since
 `(1 - cosh t) / 2 = -sinh²(t/2)` and `((cosh t + 1) / (cosh t - 1))^{-k/2} = tanh^k(t/2)` for
-`t ≥ 0`, this is the definition of `P^{-k}_τ(cosh t)`. Negative `m` reduces to positive `m` by
+`t ≥ 0` (`Real.cosh_add_one_div_cosh_sub_one_cpow`), this is the definition of
+`P^{-k}_τ(cosh t)`. Negative `m` reduces to positive `m` by
 the sign reversal `𝔓^τ_{-m,0} = 𝔓^τ_{m0}` and the relation `(τ - m + 1)_{2m} P^{-m}_τ = P^m_τ`
 (`Complex.associatedLegendreP_neg_nat_order`).
 
@@ -79,29 +80,6 @@ private theorem associatedLegendreP_cosh (τ μ : ℂ) (t : ℝ) :
   simp only [ofReal_add, ofReal_mul, ofReal_pow, ofReal_one, ofReal_ofNat]
   ring
 
-/-- For `t ≥ 0`, the prefactor of `P^{-k}_τ(cosh t)` is `tanh^k(t/2)`:
-`((cosh t + 1) / (cosh t - 1))^{-k/2} = (sinh(t/2) / cosh(t/2))^k`. -/
-private theorem cosh_add_one_div_cosh_sub_one_cpow (k : ℕ) {t : ℝ} (ht : 0 ≤ t) :
-    (((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1)) ^ (-(k : ℂ) / 2) =
-      ((Real.sinh (t / 2) : ℂ) / (Real.cosh (t / 2) : ℂ)) ^ k := by
-  have hc0 : 0 < Real.cosh (t / 2) := Real.cosh_pos _
-  have hy : 0 ≤ Real.sinh (t / 2) / Real.cosh (t / 2) :=
-    div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) hc0.le
-  -- `(cosh t + 1) / (cosh t - 1) = (2 cosh²(t/2)) / (2 sinh²(t/2)) = tanh⁻²(t/2)`
-  have hreal : (Real.cosh t + 1) / (Real.cosh t - 1) =
-      ((Real.sinh (t / 2) / Real.cosh (t / 2)) ^ 2)⁻¹ := by
-    rw [div_pow, inv_div, Real.cosh_eq_one_add_two_mul_sinh_half_sq,
-      show 1 + 2 * Real.sinh (t / 2) ^ 2 + 1 = 2 * Real.cosh (t / 2) ^ 2 by
-        rw [Real.cosh_sq]; ring,
-      show 1 + 2 * Real.sinh (t / 2) ^ 2 - 1 = 2 * Real.sinh (t / 2) ^ 2 by ring,
-      mul_div_mul_left _ _ two_ne_zero]
-  have hbase : ((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1) =
-      (((Real.sinh (t / 2) / Real.cosh (t / 2)) ^ 2)⁻¹ : ℝ) := by
-    rw [← hreal, ofReal_div, ofReal_add, ofReal_sub, ofReal_one]
-  rw [hbase, ofReal_inv, inv_cpow_ofReal_nonneg (sq_nonneg _), ← cpow_neg, ← Real.rpow_natCast,
-    ← cpow_mul_ofReal_nonneg hy, ofReal_div,
-    show (((2 : ℕ) : ℝ) : ℂ) * -(-(k : ℂ) / 2) = (k : ℂ) by push_cast; ring, cpow_natCast]
-
 /-- **The first column as associated Legendre functions**, Pochhammer form
 (Vilenkin–Klimyk, §6.5.10 (2)). For `τ ∈ ℂ`, `k ∈ ℕ` and `t ≥ 0`,
 `𝔓^τ_{k0}(cosh t) = (τ - k + 1)_k P^{-k}_τ(cosh t)`, where the Pochhammer polynomial
@@ -113,9 +91,9 @@ theorem boostMatrixElement_natCast_zero_eq_associatedLegendreP (τ : ℂ) (k : �
   have h := boostMatrixElement_eq_gaussHypergeometric_neg_sinh_sq τ 0 k t
   have hk : ((k.factorial : ℕ) : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
   simp only [zero_add, ofReal_zero, sub_zero, mul_zero, ofReal_natCast] at h
-  rw [h, associatedLegendreP_cosh, cosh_add_one_div_cosh_sub_one_cpow k ht, gaussHypergeometric_def,
-    Gamma_nat_eq_factorial, regularizedGaussHypergeometric_comm, sub_neg_eq_add, add_comm 1,
-    cpow_neg, cpow_natCast, div_pow]
+  rw [h, associatedLegendreP_cosh, Real.cosh_add_one_div_cosh_sub_one_cpow ht, cpow_natCast,
+    gaussHypergeometric_def, Gamma_nat_eq_factorial, regularizedGaussHypergeometric_comm,
+    sub_neg_eq_add, add_comm 1, cpow_neg, cpow_natCast, div_pow]
   field_simp
 
 /-- **The first column as associated Legendre functions** (Vilenkin–Klimyk, §6.5.10 (2)). For

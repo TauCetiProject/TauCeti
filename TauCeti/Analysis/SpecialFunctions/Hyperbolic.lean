@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -110,6 +111,11 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
+* `Real.cosh_add_one_div_cosh_sub_one` and `Real.cosh_add_one_div_cosh_sub_one_cpow` —
+  `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`, written with `sinh (x / 2) / cosh (x / 2)`,
+  and for `0 ≤ x` its principal power `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is
+  `(sinh (x / 2) / cosh (x / 2)) ^ s`, the prefactor of an associated Legendre function of
+  `cosh x`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
@@ -386,6 +392,37 @@ theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (
   have h := cosh_two_mul (x / 2)
   rw [show 2 * (x / 2) = x by ring, cosh_sq] at h
   linarith
+
+/-- The half-argument form of `(cosh x + 1) / (cosh x - 1)`: it is the reciprocal of
+`tanh² (x / 2) = (sinh (x / 2) / cosh (x / 2)) ^ 2`, since `cosh x + 1 = 2 cosh² (x / 2)` and
+`cosh x - 1 = 2 sinh² (x / 2)`. -/
+theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
+    (cosh x + 1) / (cosh x - 1) = ((sinh (x / 2) / cosh (x / 2)) ^ 2)⁻¹ := by
+  rw [div_pow, inv_div, cosh_eq_one_add_two_mul_sinh_half_sq,
+    show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
+    show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
+    mul_div_mul_left _ _ two_ne_zero]
+
+/-- For `0 ≤ x` and a complex exponent `s`, the principal power
+`((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is `(sinh (x / 2) / cosh (x / 2)) ^ s`, the
+principal power of `tanh (x / 2) ≥ 0`. This is the prefactor of an associated Legendre function
+of `cosh x`. -/
+theorem cosh_add_one_div_cosh_sub_one_cpow {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
+    ((((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1)) ^ (-s / 2) =
+      (((sinh (x / 2) : ℝ) : ℂ) / ((cosh (x / 2) : ℝ) : ℂ)) ^ s := by
+  have hy : 0 ≤ sinh (x / 2) / cosh (x / 2) :=
+    div_nonneg (sinh_nonneg_iff.2 (by linarith)) (cosh_pos _).le
+  have hlog : (Complex.log ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) * (2 : ℕ)).im = 0 := by
+    rw [← Complex.ofReal_log hy]; norm_cast
+  rw [← Complex.ofReal_div, ← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_sub,
+    ← Complex.ofReal_div, cosh_add_one_div_cosh_sub_one, Complex.ofReal_inv,
+    Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
+    Complex.ofReal_pow, ← Complex.cpow_natCast, ← Complex.cpow_mul]
+  · congr 1
+    push_cast
+    ring
+  · rw [hlog]; linarith [pi_pos]
+  · rw [hlog]; exact pi_pos.le
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/

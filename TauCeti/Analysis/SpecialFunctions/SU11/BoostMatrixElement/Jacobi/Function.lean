@@ -32,8 +32,9 @@ Since the Jacobi function is the Gauss function at `−sinh²` (DLMF 15.9.11), t
 F(−τ − n, τ − n + 1; k + 1; −sinh²(t/2))`,
 
 with the principal branch `F = Complex.gaussHypergeometric` of the Gauss function on the cut plane;
-the reflection `τ ↦ −τ − 1` of the degree exchanges its two upper parameters. At `n = 0` it is the
-hypergeometric definition of the associated Legendre function of `cosh t`.
+the reflection `τ ↦ −τ − 1` of the degree exchanges its two upper parameters. At `n = 0` and
+`t ≥ 0` it is `(τ − k + 1)_k P^{-k}_τ(cosh t)`
+(`TauCeti.SU11.boostMatrixElement_natCast_zero_eq_associatedLegendreP`).
 
 ## Main results
 
