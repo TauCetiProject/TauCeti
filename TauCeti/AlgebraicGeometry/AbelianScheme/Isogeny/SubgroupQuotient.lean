@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Quotient
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
@@ -37,12 +36,11 @@ A quotient exists whenever `H` lies in the kernel of an affine homomorphism out 
 invariant functions relative to that homomorphism form the scheme of cosets
 (`TauCeti.GroupScheme.exists_quotient_of_comp_eq_one`), the group law descends to it, and
 properness, smoothness and geometric connectedness descend along the finite locally free
-projection. By Deligne's theorem a subgroup scheme of constant rank `n` is killed by `n`, and
-multiplication by a nonzero integer on `A` is finite
-(`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`), so every finite flat subgroup
-scheme of constant rank has a quotient
-(`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair_of_finrank`). In particular
-every finite subgroup scheme of an abelian variety has a quotient; this is
+projection. By Deligne's theorem a subgroup scheme of constant rank `n` is killed by `n`, so a
+quotient exists wherever multiplication by `n` is affine, for instance when `n` is invertible on `S`
+(`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair_of_finrank`). Over a field
+multiplication by every nonzero integer is finite, so every finite subgroup scheme of an abelian
+variety has a quotient; this is
 `TauCeti.AlgebraicGeometry.AbelianVariety.exists_isIsogeny_isKernelPair` in
 `TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.SubgroupQuotient`.
 
@@ -134,20 +132,19 @@ theorem exists_isIsogeny_isKernelPair_of_comp_eq_one (A : AbelianScheme S)
   exact ⟨‹_›, ‹_›⟩
 
 /-- **Quotients by subgroup schemes of constant rank.** Let `A` be an abelian scheme over `S`
-with commutative group law, and `i : H ⟶ A` a finite flat subgroup scheme of constant rank `n`.
-Then there are an abelian scheme `B`, again commutative, and an isogeny `q : A ⟶ B` whose kernel
-pair is the translation relation along `i`. -/
+with commutative group law, and `i : H ⟶ A` a finite locally free subgroup scheme of constant rank
+`n`. If multiplication by `n` on `A` is affine, then there are an abelian scheme `B` and an isogeny
+`q : A ⟶ B` whose kernel pair is the translation relation along `i`. Multiplication by `n` is
+finite, hence affine, when at every point of `S` either `n` is nonzero in the residue field or the
+fibre of `A` has dimension zero, for instance if `n` is invertible on `S`
+(`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_mulBy_left`), and over a field whenever
+`n ≠ 0`. -/
 theorem exists_isIsogeny_isKernelPair_of_finrank (A : AbelianScheme S) [IsCommMonObj A.toOver]
     [GrpObj H] (i : H ⟶ A.toOver) [IsMonHom i] [Mono i] [IsFinite H.hom] [Flat H.hom]
-    {n : ℕ} (hH : ∀ s, H.hom.finrank s = n) :
+    [LocallyOfFinitePresentation H.hom] {n : ℕ} [IsAffineHom (A.mulBy n).left]
+    (hH : ∀ s, H.hom.finrank s = n) :
     ∃ (B : AbelianScheme S) (q : A ⟶ B), IsCommMonObj B.toOver ∧ IsIsogeny q ∧
       IsKernelPair (toOverHom q) (fst A.toOver H) (rightTranslationAlong i) := by
-  have := H.hom.locallyOfFinitePresentation_of_finrank_eq hH
-  -- the rank is positive since `H` has a unit section, unless `S` is empty, so `[n]` is finite
-  have := isFinite_mulBy_left (A := A) (n := n) <| or_iff_not_imp_left.mpr fun hn s ↦ by
-    have := H.hom.one_le_finrank_map (η[H].left s)
-    rw [hH] at this
-    omega
   -- by Deligne's theorem the subgroup scheme is killed by its rank
   have hi : i ≫ A.mulBy n = 1 := by
     -- Deligne's theorem is stated for group objects written `Over.mk p`
