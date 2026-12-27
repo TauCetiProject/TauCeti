@@ -18,13 +18,12 @@ determines some elements of such a crystal from `λ` alone.
 
 ## Main results
 
-* `TauCeti.KashiwaraCrystal.IsSeminormal.φ_eq_pairing_of_forall_exists_fWord_eq_some`:
-  `φᵢ x₀ = ⟨λ, hᵢ⟩`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.exists_equiv_fin_of_subsingleton`,
   `TauCeti.KashiwaraCrystal.IsSeminormal.natCard_of_subsingleton`: for one simple root and
   `⟨λ, hᵢ⟩ = n`, the elements are the `fᵢᵐ x₀` with `m ≤ n`, so there are `n + 1` of them.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.existsUnique_wt_eq`: if `⟨λ, hᵢ⟩ ≥ 1`, `⟨λ, hⱼ⟩ = 0` and
-  `aⱼᵢ ≤ -1`, there is exactly one element of weight `λ - αᵢ - αⱼ`.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_fWord_eq_some_and_wt_eq_sub_root_sub_root_iff`:
+  if `⟨λ, hᵢ⟩ ≥ 1`, `⟨λ, hⱼ⟩ = 0` and `aⱼᵢ ≤ -1`, then `fⱼ fᵢ x₀` is defined, and it is the only
+  element of weight `λ - αᵢ - αⱼ`.
 
 ## References
 
@@ -40,22 +39,17 @@ variable {ι X Y B : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum �
   (hx₀ : ∀ y, ∃ w, c.fWord w x₀ = some y)
 include hc hx₀
 
-/-- Let every element of a seminormal crystal be reached from `x₀` by a lowering word. Then
-`φᵢ x₀ = ⟨wt x₀, hᵢ⟩`. -/
-theorem φ_eq_pairing_of_forall_exists_fWord_eq_some (i : ι) :
-    c.φ i x₀ = (D.pairing (c.wt x₀) (D.coroot i) : WithBot ℤ) := by
-  rw [c.φ_eq_ε_add, (hc.e_eq_none_iff i x₀).1 (e_eq_none_of_forall_exists_fWord_eq_some hx₀ i),
-    zero_add]
-
 /-- **One simple root.** Let there be one simple root `αᵢ`, and let every element of a seminormal
 crystal be reached from `x₀` by a lowering word. If `⟨wt x₀, hᵢ⟩ = n`, then the elements of the
 crystal are the `fᵢᵐ x₀` with `m ≤ n`, and these are different. -/
 theorem exists_equiv_fin_of_subsingleton [Subsingleton ι] {i : ι} {n : ℕ}
     (hn : D.pairing (c.wt x₀) (D.coroot i) = n) :
     ∃ g : Fin (n + 1) ≃ B, ∀ m : Fin (n + 1), c.fWord (List.replicate m i) x₀ = some (g m) := by
+  have hφ₀ (k : ι) := hc.isUpperSeminormal.φ_eq_pairing_of_e_eq_none
+    (e_eq_none_of_forall_exists_fWord_eq_some hx₀ k)
   have hφ : ∀ m : ℕ, (c.fWord (List.replicate m i) x₀).isSome ↔ m ≤ n := fun m => by
     rw [fWord_replicate, hc.isSome_iterate_f_iff,
-      hc.φ_eq_pairing_of_forall_exists_fWord_eq_some hx₀, hn]
+      hφ₀, hn]
     norm_cast
   let g (m : Fin (n + 1)) : B := (c.fWord (List.replicate m i) x₀).get ((hφ m).2 (by omega))
   have hg (m : Fin (n + 1)) : c.fWord (List.replicate m i) x₀ = some (g m) :=
@@ -81,17 +75,20 @@ theorem natCard_of_subsingleton [Subsingleton ι] {i : ι} {n : ℕ}
 
 /-- **One element of weight `λ - αᵢ - αⱼ`.** Let every element of a seminormal crystal be reached
 from an element `x₀` of weight `λ` by a lowering word. If `⟨λ, hᵢ⟩ ≥ 1`, `⟨λ, hⱼ⟩ = 0` and
-`aⱼᵢ ≤ -1`, then the crystal has exactly one element of weight `λ - αᵢ - αⱼ`, namely `fⱼ fᵢ x₀`. In
-type `A₁^(1)`, with `λ = Λ₀`, `i = 0` and `j = 1`, this is the weight `Λ₀ - δ`. -/
-theorem existsUnique_wt_eq {i j : ι} (hi : 1 ≤ D.pairing (c.wt x₀) (D.coroot i))
-    (hj : D.pairing (c.wt x₀) (D.coroot j) = 0) (hji : D.cartan j i ≤ -1) :
-    ∃! y, c.wt y = c.wt x₀ - D.root i - D.root j := by
+`aⱼᵢ ≤ -1`, then `fⱼ fᵢ x₀` is defined, and an element of the crystal has weight `λ - αᵢ - αⱼ` if
+and only if it is `fⱼ fᵢ x₀`. In type `A₁^(1)`, with `λ = Λ₀`, `i = 0` and `j = 1`, this is the
+weight `Λ₀ - δ`. -/
+theorem exists_fWord_eq_some_and_wt_eq_sub_root_sub_root_iff {i j : ι}
+    (hi : 1 ≤ D.pairing (c.wt x₀) (D.coroot i)) (hj : D.pairing (c.wt x₀) (D.coroot j) = 0)
+    (hji : D.cartan j i ≤ -1) :
+    ∃ z, c.fWord [i, j] x₀ = some z ∧ ∀ y, c.wt y = c.wt x₀ - D.root i - D.root j ↔ y = z := by
+  have hφ₀ (k : ι) := hc.isUpperSeminormal.φ_eq_pairing_of_e_eq_none
+    (e_eq_none_of_forall_exists_fWord_eq_some hx₀ k)
   have hj0 : c.f j x₀ = none := by
-    rw [hc.f_eq_none_iff, hc.φ_eq_pairing_of_forall_exists_fWord_eq_some hx₀, hj]
+    rw [hc.f_eq_none_iff, hφ₀, hj]
     rfl
   obtain ⟨y, hy⟩ : ∃ y, c.f i x₀ = some y := by
-    rw [← Option.ne_none_iff_exists', Ne, hc.f_eq_none_iff,
-      hc.φ_eq_pairing_of_forall_exists_fWord_eq_some hx₀]
+    rw [← Option.ne_none_iff_exists', Ne, hc.f_eq_none_iff, hφ₀]
     norm_cast
     omega
   obtain ⟨z, hz⟩ : ∃ z, c.f j y = some z := by
@@ -101,7 +98,10 @@ theorem existsUnique_wt_eq {i j : ι} (hi : 1 ≤ D.pairing (c.wt x₀) (D.coroo
     rw [← hm]
     norm_cast
     omega
-  refine ⟨z, (c.wt_of_f_eq_some hz).trans (by rw [c.wt_of_f_eq_some hy]), fun z' hz' => ?_⟩
+  refine ⟨z, by simp [fWord_cons, hy, hz], fun z' => ⟨fun hz' => ?_, ?_⟩⟩
+  swap
+  · rintro rfl
+    rw [c.wt_of_f_eq_some hz, c.wt_of_f_eq_some hy]
   obtain ⟨w, hw⟩ := hx₀ z'
   have hp : w.Perm [i, j] := D.linearIndependent_root.sum_map_eq_sum_map_iff.1 <| by
     have := (wt_of_fWord_eq_some hw).symm.trans hz'
