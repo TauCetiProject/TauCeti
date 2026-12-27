@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
+import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 import TauCeti.Data.ZMod.MonoidHomEquiv
@@ -74,6 +75,8 @@ free of rank `n²`, which rests on the finiteness and flatness of `[n]`.
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.locallyOfFinitePresentation_ker_torsionι_left`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_torsionι_le_of_subschemeι_comp_mulBy`: a closed
   subscheme of `E` that `[n]` sends to the origin is contained in `E[n]`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.subschemeι_comp_mulBy_of_finrank`: a finite locally
+  free subgroup scheme of `E` of constant rank `N` is killed by `N` (Deligne).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_torsionMap`: the `n`-torsion commutes
   with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mul_left_torsionMap`: the morphism `E'[n] ⟶ E[n]`
@@ -304,6 +307,25 @@ theorem ker_torsionι_le_of_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData
     (E.torsionι n).left
   simpa only [← Over.comp_left, torsionLift_torsionι, Over.homMk_left,
     Scheme.IdealSheafData.ker_subschemeι] using hker
+
+variable {E} in
+/-- **A finite locally free subgroup scheme of rank `N` is killed by `N`** (Deligne). If the closed
+subscheme of `E` cut out by `I` is a subgroup scheme, finite and flat of constant rank `N` over
+`S`, then multiplication by `N` on `E` restricts to the zero section on it. This is an equality of
+scheme morphisms, not only an equality on geometric points. -/
+theorem subschemeι_comp_mulBy_of_finrank {I : E.carrier.IdealSheafData} {N : ℕ}
+    (hgrp : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
+      IsMonHom (Over.homMk I.subschemeι :
+        Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
+    (hfinite : IsFinite (I.subschemeι ≫ E.structureMap))
+    (hflat : Flat (I.subschemeι ≫ E.structureMap))
+    (hN : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N) :
+    I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  obtain ⟨_, _⟩ := hgrp
+  have : Mono (Over.homMk I.subschemeι :
+    Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) := Over.mono_of_mono_left _
+  rw [← homMk_subschemeι_comp_mulBy_eq_one_iff, comp_mulBy, zpow_natCast]
+  exact GroupScheme.pow_eq_one_of_finrank_of_mono _ hfinite hflat hN
 
 /-! ### Base change -/
 

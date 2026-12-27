@@ -133,7 +133,9 @@ theorem finrank_iterateRelativeFrobenius_of_smoothOfRelativeDimension (d : ℕ)
     (π.iterateRelativeFrobenius p hS n).finrank = fun _ ↦ p ^ (d * n) := by
   have : Smooth π := SmoothOfRelativeDimension.smooth d π
   induction n with
-  | zero => simpa using! Scheme.Hom.finrank_eq_one_of_isIso (π.iterateRelativeFrobenius p hS 0)
+  | zero =>
+    funext x
+    simp [finrank_eq_one_of_isIso]
   | succ n ih =>
     funext x
     obtain ⟨y, rfl⟩ := (π.iterateFrobeniusTwistSuccIso p hS n).hom.surjective x

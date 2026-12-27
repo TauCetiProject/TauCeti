@@ -45,7 +45,7 @@ subgroup scheme of order `p`, which is étale, so supersingularity cannot be omi
   elliptic curve is supersingular at a prime `p` has characteristic `p`.
 * `EllipticCurveGeom.IsSupersingular.exists_grpObj_isMonHom_and_isFinite_and_finrank_eq_iff`:
   the kernel of `F^n` is the unique finite subgroup scheme of order `p ^ n`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.ker_torsionι_left_prime_pow`:
+* `IsSupersingular.ker_torsionι_left_prime_pow_eq_ker_kernel_ι_iterateRelativeFrobenius`:
   `E[p ^ n]` is the kernel of `F^{2n}`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsSupersingular.exists_prime_pow_eq`: if `E[N]` is
   connected and `N` is neither `0` nor `1`, then `N` is a power of the characteristic.
@@ -249,7 +249,8 @@ theorem exists_grpObj_isMonHom_and_isFinite_and_finrank_eq_iff (h : E.IsSupersin
   exact ⟨hc.exists_grpObj_isMonHom, hc.isFinite, hc.finrank_eq⟩
 
 /-- **`E[p ^ n]` is the kernel of `F^{2n}`** for a supersingular elliptic curve. -/
-theorem ker_torsionι_left_prime_pow (h : E.IsSupersingular p) :
+theorem ker_torsionι_left_prime_pow_eq_ker_kernel_ι_iterateRelativeFrobenius
+    (h : E.IsSupersingular p) :
     (E.torsionι (p ^ n : ℕ)).left.ker =
       (kernel.ι ((CommGrp.forget₂Grp (Over (Spec (.of K)))).map
         (E.iterateRelativeFrobenius p hp (2 * n)))).hom.hom.left.ker := by
