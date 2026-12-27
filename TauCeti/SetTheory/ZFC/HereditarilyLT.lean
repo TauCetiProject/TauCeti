@@ -23,12 +23,14 @@ place. This file proves their basic properties.
 
 * `H_ κ` is transitive and increasing in `κ`, and the ordinals in `H_ κ` are those below `κ.ord`.
 * For a regular cardinal `κ`, a set lies in `H_ κ` exactly when it is included in `H_ κ` and has
-  fewer than `κ` members. For a singular cardinal this fails: a set of fewer than `κ` ordinals that
-  is cofinal in `κ.ord` is included in `H_ κ` but does not lie in it.
-* `H_ κ ⊆ V_ κ.ord`, with equality when `κ` is a regular strong limit cardinal, that is, `ℵ₀` or an
-  inaccessible cardinal. In particular `H_ ℵ₀ = V_ ω`: a set is hereditarily finite exactly when
-  its transitive closure is finite. For infinite `κ` that is not a strong limit the inclusion is
-  strict: for some `μ < κ` the power set of `μ.ord` lies in `V_ κ.ord` and not in `H_ κ`.
+  fewer than `κ` members. For a singular infinite cardinal this fails: there is a set included in
+  `H_ κ` with fewer than `κ` members that does not lie in `H_ κ` (for instance, a set of fewer than
+  `κ` ordinals that is cofinal in `κ.ord`).
+* `H_ κ ⊆ V_ κ.ord`, with equality when `V_ κ.ord` has at most `κ` members, for instance when `κ`
+  is a regular strong limit cardinal, that is, `ℵ₀` or an inaccessible cardinal. In particular
+  `H_ ℵ₀ = V_ ω`: a set is hereditarily finite exactly when its transitive closure is finite. For
+  infinite `κ` that is not a strong limit the inclusion is strict: for some `μ < κ` the power set
+  of `μ.ord` lies in `V_ κ.ord` and not in `H_ κ`.
 * Every subset of `μ.ord` for a cardinal `μ < κ` lies in `H_ κ`.
 
 ## Main declarations
@@ -41,11 +43,14 @@ place. This file proves their basic properties.
 * `ZFSet.IsTransitive.mem_hereditarilyLT_iff`, `ZFSet.powerset_toZFSet_ord_mem_hereditarilyLT_iff`:
   a transitive set lies in `H_ κ` exactly when it has fewer than `κ` members; in particular the
   power set of `μ.ord` lies in `H_ κ` exactly when `2 ^ μ < κ`.
+* `ZFSet.card_iUnion_lt_of_isRegular`, `ZFSet.card_lt_aleph0_iff_finite`: a union of fewer than
+  `κ` sets with fewer than `κ` members each has fewer than `κ` members for regular `κ`, and a set
+  has fewer than `ℵ₀` members exactly when it is finite.
 * `ZFSet.mem_hereditarilyLT_iff_of_isRegular`: the characterization of `H_ κ` for regular `κ`, and
   `ZFSet.exists_subset_hereditarilyLT_notMem_of_not_isRegular`: its failure for singular `κ`.
 * `ZFSet.hereditarilyLT_subset_vonNeumann`, `ZFSet.hereditarilyLT_eq_vonNeumann`,
-  `ZFSet.hereditarilyLT_aleph0`, `ZFSet.mem_vonNeumann_omega0_iff_finite`: the comparison with the
-  cumulative hierarchy.
+  `ZFSet.hereditarilyLT_aleph0`, `ZFSet.mem_vonNeumann_omega0_iff_finite_transitiveClosure`: the
+  comparison with the cumulative hierarchy.
 * `ZFSet.isStrongLimit_of_hereditarilyLT_eq_vonNeumann`: for infinite `κ`, `H_ κ = V_ κ.ord` only
   if `κ` is a strong limit.
 * `ZFSet.mem_hereditarilyLT_of_subset_toZFSet_ord`: subsets of smaller cardinals lie in `H_ κ`.
@@ -58,7 +63,7 @@ place. This file proves their basic properties.
 
 public section
 
-universe u
+universe u v
 
 open Cardinal Order
 open scoped Ordinal
@@ -124,6 +129,21 @@ theorem mem_hereditarilyLT_of_subset_toZFSet_ord (h : μ < κ) (hy : y ⊆ μ.or
 theorem hereditarilyLT_subset_vonNeumann (κ : Cardinal.{u}) : H_ κ ⊆ V_ κ.ord :=
   sep_subset
 
+/-- For a regular cardinal `κ`, a union of fewer than `κ` sets, each with fewer than `κ` members,
+has fewer than `κ` members. -/
+theorem card_iUnion_lt_of_isRegular {ι : Type v} [Small.{u} ι] {f : ι → ZFSet.{u}}
+    (hκ : κ.IsRegular) (hι : lift.{u} #ι < lift κ) (h : ∀ i, card (f i) < κ) :
+    card (⋃ i, f i) < κ := by
+  rw [← lift_lt.{u, v}]
+  refine lift_card_iUnion_le_sum_card.trans_lt ?_
+  rw [← lift_id'.{v, u} (sum _), lift_sum]
+  exact sum_lt_lift_of_isRegular hκ.lift hι fun i ↦ lift_lt.2 (h i)
+
+/-- A set has fewer than `ℵ₀` members exactly when it is finite. -/
+theorem card_lt_aleph0_iff_finite : card x < ℵ₀ ↔ (x : Set ZFSet.{u}).Finite := by
+  rw [← lift_lt.{u, u + 1}, lift_aleph0, ← cardinalMk_coe_sort, ← SetLike.coe_sort_coe,
+    mk_lt_aleph0_iff, Set.finite_coe_iff]
+
 /-- For a regular cardinal `κ`, a set lies in `H_ κ` exactly when it is included in `H_ κ` and
 has fewer than `κ` members. -/
 theorem mem_hereditarilyLT_iff_of_isRegular (hκ : κ.IsRegular) :
@@ -132,15 +152,12 @@ theorem mem_hereditarilyLT_iff_of_isRegular (hκ : κ.IsRegular) :
     card_lt_of_mem_hereditarilyLT hx⟩, fun ⟨hsub, hcard⟩ ↦ ?_⟩
   rw [mem_hereditarilyLT, transitiveClosure_eq_union_iUnion]
   refine card_union_le.trans_lt (add_lt_of_lt hκ.aleph0_le hcard ?_)
-  rw [← lift_lt.{u, u + 1}, ← cardinalMk_coe_sort, ← SetLike.coe_sort_coe, coe_iUnion,
-    card_iUnion_lt_iff_forall_of_isRegular hκ.lift (by rwa [cardinalMk_coe_sort, lift_lt])]
-  intro y
-  rw [SetLike.coe_sort_coe, cardinalMk_coe_sort, lift_lt, ← mem_hereditarilyLT]
-  exact hsub y.property
+  refine card_iUnion_lt_of_isRegular hκ ?_ fun y ↦ mem_hereditarilyLT.1 (hsub y.property)
+  rwa [cardinalMk_coe_sort, lift_lift, lift_lt]
 
 /-- For a singular infinite cardinal `κ`, the characterization of `H_ κ` for regular cardinals
-fails: a set of fewer than `κ` ordinals that is cofinal in `κ.ord` is included in `H_ κ` but is not
-a member of `H_ κ`. -/
+fails: there is a set included in `H_ κ` with fewer than `κ` members that is not a member of
+`H_ κ` (for instance, a set of fewer than `κ` ordinals that is cofinal in `κ.ord`). -/
 theorem exists_subset_hereditarilyLT_notMem_of_not_isRegular (hκ : ℵ₀ ≤ κ)
     (hreg : ¬κ.IsRegular) : ∃ x ⊆ H_ κ, card x < κ ∧ x ∉ H_ κ := by
   obtain ⟨s, hs, hcard⟩ := Order.exists_cof_eq (Set.Iio κ.ord)
@@ -158,24 +175,24 @@ theorem exists_subset_hereditarilyLT_notMem_of_not_isRegular (hκ : ℵ₀ ≤ �
 
 /-! ### Comparison with the cumulative hierarchy -/
 
-/-- For a regular strong limit cardinal `κ`, that is, `ℵ₀` or an inaccessible cardinal, the set
-`H_ κ` is the level `V_ κ.ord` of the cumulative hierarchy. -/
-theorem hereditarilyLT_eq_vonNeumann (hreg : κ.IsRegular) (hlim : κ.IsStrongLimit) :
-    H_ κ = V_ κ.ord := by
+/-- If the level `V_ κ.ord` of the cumulative hierarchy has at most `κ` members, then `H_ κ` is
+that level. This applies to a regular strong limit cardinal `κ`, that is, `ℵ₀` or an inaccessible
+cardinal, by `ZFSet.card_vonNeumann_ord`. -/
+theorem hereditarilyLT_eq_vonNeumann (h : card (V_ κ.ord) ≤ κ) : H_ κ = V_ κ.ord := by
   refine (hereditarilyLT_subset_vonNeumann κ).antisymm fun x hx ↦ mem_hereditarilyLT.2 ?_
   calc card (transitiveClosure x) ≤ card (V_ (rank x)) :=
         card_mono (transitiveClosure_subset_vonNeumann_rank x)
-    _ < κ := card_lt_of_mem_vonNeumann_ord hreg hlim (vonNeumann_mem_of_lt (mem_vonNeumann.1 hx))
+    _ < card (V_ κ.ord) := card_lt_card_vonNeumann (vonNeumann_mem_of_lt (mem_vonNeumann.1 hx))
+    _ ≤ κ := h
 
 /-- The sets of hereditary cardinality below `ℵ₀` are the hereditarily finite sets `V_ ω`. -/
 theorem hereditarilyLT_aleph0 : H_ ℵ₀ = V_ ω := by
-  rw [hereditarilyLT_eq_vonNeumann isRegular_aleph0 isStrongLimit_aleph0, ord_aleph0]
+  rw [hereditarilyLT_eq_vonNeumann (by rw [ord_aleph0, card_vonNeumann_omega0]), ord_aleph0]
 
 /-- A set lies in `V_ ω` exactly when its transitive closure is finite. -/
-theorem mem_vonNeumann_omega0_iff_finite :
+theorem mem_vonNeumann_omega0_iff_finite_transitiveClosure :
     x ∈ V_ ω ↔ (transitiveClosure x : Set ZFSet.{u}).Finite := by
-  rw [← hereditarilyLT_aleph0, mem_hereditarilyLT, ← lift_lt.{u, u + 1}, lift_aleph0,
-    ← cardinalMk_coe_sort, ← SetLike.coe_sort_coe, mk_lt_aleph0_iff, Set.finite_coe_iff]
+  rw [← hereditarilyLT_aleph0, mem_hereditarilyLT, card_lt_aleph0_iff_finite]
 
 /-- For an infinite cardinal `κ`, if `H_ κ` is the level `V_ κ.ord` of the cumulative hierarchy
 then `κ` is a strong limit: for `μ < κ`, the power set of `μ.ord` lies in `V_ κ.ord`, and it lies
