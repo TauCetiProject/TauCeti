@@ -169,6 +169,16 @@ theorem extendedReesEquiv_apply (x : NodeAlgebra R a) :
   (rfl)
 
 @[simp]
+theorem extendedReesEquiv_symm_toExtendedRees (x : NodeAlgebra R a) :
+    (extendedReesEquiv ha).symm (toExtendedRees a x) = x := by
+  rw [AlgEquiv.symm_apply_eq, extendedReesEquiv_apply]
+
+@[simp]
+theorem toExtendedRees_extendedReesEquiv_symm (y : (span {a}).extendedReesAlgebra) :
+    toExtendedRees a ((extendedReesEquiv ha).symm y) = y := by
+  rw [← extendedReesEquiv_apply ha, AlgEquiv.apply_symm_apply]
+
+@[simp]
 theorem extendedReesEquiv_symm_tInv :
     (extendedReesEquiv ha).symm (extendedReesAlgebra.tInv _) = coord a 0 := by
   rw [AlgEquiv.symm_apply_eq, extendedReesEquiv_apply, toExtendedRees_coord_zero]
@@ -198,6 +208,16 @@ theorem quotientCoordZeroEquivAssociatedGraded_mk (x : NodeAlgebra R a) :
       extendedReesAlgebra.toAssociatedGraded _ (toExtendedRees a x) := by
   rw [quotientCoordZeroEquivAssociatedGraded, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
     extendedReesEquiv_apply, extendedReesAlgebra.quotientEquivAssociatedGraded_mk]
+
+/-- The class of an element `y` of the extended Rees algebra in the associated graded ring
+corresponds to the class of the preimage of `y`. -/
+@[simp]
+theorem quotientCoordZeroEquivAssociatedGraded_symm_toAssociatedGraded
+    (y : (span {a}).extendedReesAlgebra) :
+    (quotientCoordZeroEquivAssociatedGraded ha).symm (extendedReesAlgebra.toAssociatedGraded _ y) =
+      Ideal.Quotient.mk _ ((extendedReesEquiv ha).symm y) := by
+  rw [AlgEquiv.symm_apply_eq, quotientCoordZeroEquivAssociatedGraded_mk,
+    toExtendedRees_extendedReesEquiv_symm]
 
 /-- The generator `β` becomes the class of `a` in degree one of the associated graded ring. -/
 @[simp high]

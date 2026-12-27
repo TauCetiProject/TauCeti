@@ -268,25 +268,28 @@ def mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
 
 @[simp] lemma toRingHom_mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :
     (mapAlgHom φ hq : NodeAlgebra B q →+* NodeAlgebra B' q') =
-      mapRingHom φ.toRingHom hq := (rfl)
+      mapRingHom φ.toRingHom hq :=
+  ringHom_ext (fun _ ↦ by simp [mapAlgHom]) (by simp [mapAlgHom]) (by simp [mapAlgHom])
 
 @[simp] lemma mapAlgHom_algebraMap (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q')
     (b : B) :
     mapAlgHom φ hq (algebraMap B (NodeAlgebra B q) b) =
-      algebraMap B' (NodeAlgebra B' q') (φ b) := mapRingHom_algebraMap φ.toRingHom hq b
+      algebraMap B' (NodeAlgebra B' q') (φ b) := by
+  simp [mapAlgHom]
 
 @[simp] lemma mapAlgHom_coord (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') (i : Fin 2) :
-    mapAlgHom φ hq (coord q i) = coord q' i := mapRingHom_coord φ.toRingHom hq i
+    mapAlgHom φ hq (coord q i) = coord q' i := by
+  fin_cases i <;> simp [mapAlgHom]
 
 @[simp] lemma mapAlgHom_id (q : B) :
     mapAlgHom (AlgHom.id k B) (rfl : AlgHom.id k B q = q) = AlgHom.id k (NodeAlgebra B q) :=
-  AlgHom.toRingHom_injective (mapRingHom_id q)
+  AlgHom.toRingHom_injective ((toRingHom_mapAlgHom _ _).trans (mapRingHom_id q))
 
 lemma mapAlgHom_comp {B'' : Type*} [CommRing B''] [Algebra k B''] (ψ : B' →ₐ[k] B'')
     (φ : B →ₐ[k] B') {q : B} {q' : B'} {q'' : B''} (hq : φ q = q') (hq' : ψ q' = q'') :
     (mapAlgHom ψ hq').comp (mapAlgHom φ hq) =
       mapAlgHom (ψ.comp φ) (by rw [AlgHom.comp_apply, hq, hq']) :=
-  AlgHom.toRingHom_injective (mapRingHom_comp ψ.toRingHom φ.toRingHom hq hq')
+  algHom_ext_of_algebra (fun _ ↦ by simp) (by simp) (by simp)
 
 /-- Functorial `k`-algebra equivalence `NodeAlgebra B q ≃ₐ[k] NodeAlgebra B' q'` along a
 `k`-algebra equivalence `φ : B ≃ₐ[k] B'` sending `q` to `q'`. -/
