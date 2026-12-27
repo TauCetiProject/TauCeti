@@ -17,7 +17,9 @@ Let `G` be a sheaf of groups on a site and `i : K ⟶ G` a morphism of sheaves o
 sheaf `G/K` is a sheaf of sets with a left action of `G`. For every sheaf of sets `X` with an action
 of `G`, the orbit sheaf `K\X` is the orbit sheaf `G\(X × G/K)` of the diagonal action: the class of
 `x` corresponds to the class of `(x, K)`, and the class of `(x, gK)` to the class of `g⁻¹ • x`. On
-sections this is the bijection `TauCeti.MulAction.orbitRelQuotientEquivProdQuotient`.
+the presheaves of orbits of sections, before sheafification, this is the bijection
+`TauCeti.MulAction.orbitRelQuotientEquivProdQuotient` between `K(U)\X(U)` and
+`G(U)\(X(U) × G(U)/K(U))`.
 
 ## Main declarations
 
