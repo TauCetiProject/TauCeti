@@ -196,8 +196,8 @@ theorem mem_relations {x y : (computad D).LinearFree k} {f g : x ⟶ y} {ζ : f 
   Iff.rfl
 
 variable {C : Type u₁} [Bicategory.{w₁, v₁} C] [∀ a b : C, Preadditive (a ⟶ b)]
-  [∀ a b : C, Linear k (a ⟶ b)] [LocallyPreadditive C] [LocallyLinear k C]
 
+variable [∀ a b : C, Linear k (a ⟶ b)] [LocallyPreadditive C] [LocallyLinear k C] in
 /-- An interpretation kills the quiver Hecke and triangle relations exactly when it identifies
 the two sides of each relation. -/
 theorem satisfies_relations_iff (J : (computad D).Interpretation C) :
@@ -242,6 +242,26 @@ def invertedMatrix : Inversion D → CellMatrix k (computad D)
       target := (G.rhoTarget i h').X
       entry := G.rho i h h' }
 
+/-- A mapped sideways matrix is invertible exactly when the mapped crossing is invertible. -/
+@[simp]
+theorem isIso_map_invertedMatrix_sideways_iff
+    {i j : I} (hij : i ≠ j) {x x' y y' : X} (hi : x + D.root i = y)
+    (hj : x + D.root j = x') (hj' : y + D.root j = y') (hi' : x' + D.root i = y')
+    (F : PrelaxFunctor ((computad D).LinearFree k) C) :
+    IsIso ((invertedMatrix D k (.sideways hij hi hj hj' hi')).map F) ↔
+      IsIso (F.map₂ ((freeFamily D k).sideways hi hj hj' hi')) :=
+  CellMatrix.isIso_map_of_iff _ F
+
+/-- The entries of the mapped commutation matrix are the images of the corresponding
+entries of `Family.rho` for the free family. -/
+@[simp]
+theorem invertedMatrix_rho_map_apply (i : I) {x y z : X}
+    (h : x + D.root i = y) (h' : y + D.root i = z)
+    (F : PrelaxFunctor ((computad D).LinearFree k) C)
+    (a : ((freeFamily D k).rhoSource i h).ι) (b : ((freeFamily D k).rhoTarget i h').ι) :
+    (invertedMatrix D k (.rho i h h')).map F a b = F.map₂ ((freeFamily D k).rho i h h' a b) :=
+  CellMatrix.map_apply (invertedMatrix D k (.rho i h h')) F a b
+
 /-! ### The Kac–Moody `2`-category -/
 
 variable (D) in
@@ -268,13 +288,7 @@ theorem ofFree_map₂_eq {x y : (computad D).LinearFree k} {f g : x ⟶ y} {η �
   congrArg (Presented.adjoinInversesFunctor (invertedMatrix D k) (relations D P)).map₂
     (Presented.map₂_eq ((mem_relations P).2 ⟨η, θ, h, rfl⟩))
 
-/-- Each specified matrix becomes invertible in the additive envelope of the corresponding
-hom-category of the Kac–Moody 2-category. -/
-theorem isIso_ofFree_map_invertedMatrix (j : Inversion D) :
-    IsIso ((invertedMatrix D k j).map (ofFree D P).toPrelaxFunctor) :=
-  Presented.isIso_map_adjoinInverses (invertedMatrix D k) (relations D P) j
-
-variable (D C)
+variable (D C) [∀ a b : C, Linear k (a ⟶ b)] [LocallyPreadditive C] [LocallyLinear k C]
 
 /-- A locally linear strict 2-functor from the Kac–Moody 2-category is determined uniquely by
 a Kac–Moody family whose interpretation identifies the sides of each quiver Hecke and triangle
@@ -304,6 +318,24 @@ theorem strictPseudofunctorEquiv_apply_val [Bicategory.Strict C]
   unfold strictPseudofunctorEquiv
   rw [Equiv.trans_apply, Equiv.subtypeEquiv_apply]
   exact congrArg (familyEquiv D C) (adjoinInversesPresentedInterpretationEquiv_apply_val ..)
+
+/-- The functor induced by a Kac–Moody family restricts to its strict linear lift on the
+free 2-category. -/
+theorem ofFree_comp_strictPseudofunctorEquiv_symm [Bicategory.Strict C]
+    (G : {G : Family D C //
+      let J := (familyEquiv D C).symm G
+      (∀ ⦃x y : (computad D).LinearFree k⦄ ⦃f g : x ⟶ y⦄ ⦃η θ : f ⟶ g⦄,
+        (freeFamily D k).Rel P η θ → (J.linearLift k).map₂ η = (J.linearLift k).map₂ θ) ∧
+      ∀ j, IsIso ((invertedMatrix D k j).map (J.linearLift k).toPrelaxFunctor)}) :
+    (ofFree D P).comp ((strictPseudofunctorEquiv D P C).symm G).val =
+      ((familyEquiv D C).symm G.val).strictLinearLift k := by
+  rw [strictPseudofunctorEquiv, Equiv.symm_trans_apply,
+    adjoinInversesPresentedInterpretationEquiv_symm_apply_val]
+  unfold ofFree
+  rw [StrictPseudofunctor.comp_assoc, Presented.adjoinInversesFunctor_comp_strictPresentedLift,
+    Interpretation.quotientFunctor_comp_strictPresentedLift]
+  simp only [adjoinInversesInterpretationEquiv_symm_apply_val,
+    Interpretation.restrict_extendInverses, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
 
 end KacMoodyTwoCategory
 
