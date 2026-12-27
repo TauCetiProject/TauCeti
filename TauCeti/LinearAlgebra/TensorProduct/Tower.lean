@@ -184,6 +184,29 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_symm_tmul
       ((a * b) * c) ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p) := by
   simp [distribBaseChangeTriple]
 
+variable {R A M N P} {Q : Type*} [AddCommMonoid Q] [Module R Q]
+
+/-- Scalar extension is compatible with tensoring a linear map `f : M → N ⊗[R] P` with `Q` on the
+right: distributing and then applying the extended map is the three-factor distribution of the
+extension of `f ⊗ Q`. -/
+theorem TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange
+    (f : M →ₗ[R] N ⊗[R] P) (t : A ⊗[R] (M ⊗[R] Q)) :
+    ((distribBaseChange R A N P).toLinearMap ∘ₗ f.baseChange A).rTensor (A ⊗[R] Q)
+        (distribBaseChange R A M Q t) =
+      distribBaseChangeTriple R A N P Q ((f.rTensor Q).baseChange A t) := by
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a z =>
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul m q =>
+      simp only [distribBaseChange_tmul, LinearMap.rTensor_tmul, LinearMap.comp_apply,
+        LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
+      induction f m using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add, hx, hy]
+      | tmul n p =>
+        rw [distribBaseChange_tmul, distribBaseChangeTriple_tmul]
+
 end DistribBaseChangeTriple
 
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.RingTheory.Flat.Amitsur.LinearMap
 
 /-!
@@ -26,10 +25,11 @@ field extension.
 
 ## Main results
 
-* `TauCeti.Comodule.baseChange_injective`: a comodule is determined by its scalar extension.
 * `TauCeti.Comodule.exists_baseChange_eq_iff`: descent of the coaction.
-* `TauCeti.Comodule.Hom.baseChange_injective` and `TauCeti.Comodule.Hom.exists_baseChange_eq_iff`:
-  descent of the morphisms.
+* `TauCeti.Comodule.Hom.exists_baseChange_eq_iff`: descent of the morphisms.
+
+Uniqueness is given by `TauCeti.Comodule.baseChange_injective` and
+`TauCeti.Comodule.Hom.baseChange_injective`.
 
 ## References
 
@@ -46,20 +46,8 @@ open TensorProduct.AlgebraTensorModule (distribBaseChange)
 namespace TauCeti.Comodule
 
 variable {R S H M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S]
-  [AddCommGroup H] [Module R H] [Coalgebra R H] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N]
-
-variable (S) in
-/-- Along a faithfully flat algebra, a comodule is determined by its scalar extension. -/
-theorem baseChange_injective :
-    Function.Injective fun c : Comodule R H M ↦
-      letI := c; baseChange (R := R) (H := H) (M := M) S := by
-  intro c c' h
-  have hc := congrArg (fun d : Comodule S (S ⊗[R] H) (S ⊗[R] M) ↦ d.coact) h
-  simp only [baseChange_coact] at hc
-  refine Comodule.ext (LinearMap.baseChange_injective (A := S) (LinearMap.ext fun x ↦ ?_))
-  apply (distribBaseChange R S M H).injective
-  simpa only [baseChangeCoact_apply] using LinearMap.congr_fun hc x
+  [AddCommMonoid H] [Module R H] [Coalgebra R H] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
 
 /-- **Descent of a coaction.** For `S` faithfully flat over `R`, a comodule over `S ⊗[R] H` on
 `S ⊗[R] M` is the scalar extension of a comodule over `H` on `M` exactly when its coaction, as a
@@ -72,31 +60,15 @@ theorem exists_baseChange_eq_iff {c : Comodule S (S ⊗[R] H) (S ⊗[R] M)} :
   refine Iff.trans ⟨?_, ?_⟩ (LinearMap.exists_baseChange_eq_iff
     (g := (distribBaseChange R S M H).symm.toLinearMap ∘ₗ c.coact))
   · rintro ⟨c₀, rfl⟩
-    refine ⟨c₀.coact, LinearMap.ext fun x ↦ ?_⟩
-    simp [baseChangeCoact_apply]
+    refine ⟨c₀.coact, (LinearEquiv.eq_toLinearMap_symm_comp _ _).2 ?_⟩
+    rw [baseChange_coact, baseChangeCoact_def]
   · rintro ⟨ρ, hρ⟩
-    have h : (distribBaseChange R S M H).toLinearMap ∘ₗ ρ.baseChange S = c.coact := by
-      ext x
-      simp [hρ]
-    refine ⟨ofBaseChange c ρ h, Comodule.ext ?_⟩
-    rw [baseChange_coact, baseChangeCoact_def, ofBaseChange_coact, h]
+    have h := (LinearEquiv.eq_toLinearMap_symm_comp _ _).1 hρ
+    exact ⟨ofBaseChange c ρ h, baseChange_ofBaseChange c ρ h⟩
 
 namespace Hom
 
 variable [Comodule R H M] [Comodule R H N]
-
-variable (S) in
-/-- Along a faithfully flat algebra, a morphism of comodules is determined by its scalar
-extension. -/
-theorem baseChange_injective :
-    letI := Comodule.baseChange (R := R) (H := H) (M := M) S
-    letI := Comodule.baseChange (R := R) (H := H) (M := N) S
-    Function.Injective (baseChange (R := R) (H := H) (M := M) (N := N) S) := by
-  let := Comodule.baseChange (R := R) (H := H) (M := M) S
-  let := Comodule.baseChange (R := R) (H := H) (M := N) S
-  intro f g h
-  refine toLinearMap_injective (LinearMap.baseChange_injective (A := S) ?_)
-  rw [← baseChange_toLinearMap, ← baseChange_toLinearMap, h]
 
 /-- **Descent of a morphism of comodules.** For `S` faithfully flat over `R`, a morphism between
 scalar extensions of comodules over `H` is a scalar extension exactly when it is compatible with

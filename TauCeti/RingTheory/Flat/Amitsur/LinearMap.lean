@@ -30,8 +30,8 @@ public section
 
 open scoped TensorProduct
 
-variable {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R S M N : Type*} [CommRing R] [Ring S] [Algebra R S] [Module.FaithfullyFlat R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- **Descent of linear maps.** For `S` faithfully flat over `R`, an `S`-linear map
 `g : S ⊗[R] M → S ⊗[R] N` is the scalar extension of an `R`-linear map exactly when the elements
@@ -39,6 +39,8 @@ variable {R S M N : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Faith
 theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N} :
     (∃ f : M →ₗ[R] N, f.baseChange S = g) ↔
       ∀ m, (TensorProduct.mk R S N 1).lTensor S (g (1 ⊗ₜ m)) = 1 ⊗ₜ g (1 ⊗ₜ m) := by
+  -- Over a ring `N` is an additive group, as the exactness of the Amitsur sequence needs.
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨f, rfl⟩ m
     simp
@@ -47,7 +49,11 @@ theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N}
       rw [TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, h m, TensorProduct.mk_apply, sub_self]
     have hg' (m : M) : (g.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) m ∈
         LinearMap.range (TensorProduct.mk R S N 1) := hg m
-    have hi := Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S) N
+    have hi : Function.Injective (TensorProduct.mk R S N 1) := fun x y hxy ↦ by
+      rw [← sub_eq_zero]
+      refine (Module.FaithfullyFlat.one_tmul_eq_zero_iff R N (A := S) (x - y)).1 ?_
+      rw [TensorProduct.tmul_sub, sub_eq_zero]
+      exact hxy
     refine ⟨LinearMap.codRestrictOfInjective _ _ hi hg', ?_⟩
     ext m
     simpa [-LinearMap.codRestrictOfInjective_comp_apply] using
