@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.HighestWeight
 public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Algebra.Lie.Prod
+import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Raising
 
 /-!
 # `K`-highest vectors of representations of `gl ι`
@@ -51,6 +53,9 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
   particular for the action `LieHom.onRange` on the range of a linear map.
 * `TauCeti.IsKHighest.prodRepresentation`: a pair of `K`-highest vectors of the same weight is
   `K`-highest for `LieHom.prodRepresentation`.
+* `TauCeti.exists_mem_ne_zero_forall_map_single_eq_zero`: over a field of characteristic zero, a
+  nonzero finite-dimensional subspace stable under the diagonal matrix units and the compact
+  raising operators contains a nonzero vector killed by the compact raising operators.
 
 ## References
 
@@ -207,6 +212,36 @@ theorem isKHighest_zero : IsKHighest ρ ε l ν 0 :=
   ⟨fun _ ↦ by simp, fun _ _ _ _ ↦ by simp⟩
 
 end KHighest
+
+/-- **Vectors killed by the compact raising operators exist.** Over a field of characteristic
+zero, a nonzero finite-dimensional subspace stable under the diagonal matrix units and under the
+compact raising operators `E a b` (`ε a = ε b`, `l b < l a`) contains a nonzero vector killed by
+all these raising operators. The diagonal matrix units need not have eigenvectors. -/
+theorem exists_mem_ne_zero_forall_map_single_eq_zero {F ι M α : Type*} [Field F] [CharZero F]
+    [Fintype ι] [DecidableEq ι] [AddCommGroup M] [Module F M] [Preorder α]
+    {ρ : Matrix ι ι F →ₗ⁅F⁆ Module.End F M} {ε : ι → Bool} {l : ι → α} {V : Submodule F M}
+    [FiniteDimensional F V] (hV : V ≠ ⊥) (hdiag : ∀ a, Set.MapsTo (ρ (single a a 1)) V V)
+    (hraise : ∀ a b, ε a = ε b → l b < l a → Set.MapsTo (ρ (single a b 1)) V V) :
+    ∃ x ∈ V, x ≠ 0 ∧ ∀ a b, ε a = ε b → l b < l a → ρ (single a b 1) x = 0 := by
+  classical
+  -- `2ρ(l)` is a diagonal matrix whose eigenvalues the raising operators increase
+  set o : ι → ℤ := twoRhoOn l fun _ _ ↦ True
+  obtain ⟨x, hxV, hx0, hx⟩ := Submodule.exists_mem_ne_zero_forall_apply_eq_zero_of_lie_eq_smul hV
+    (H := ρ (diagonal fun a ↦ (o a : F)))
+    (E := fun q : {q : ι × ι // ε q.1 = ε q.2 ∧ l q.2 < l q.1} ↦ ρ (single q.val.1 q.val.2 1))
+    (c := fun q ↦ o q.val.1 - o q.val.2)
+    (fun q ↦ two_pos.trans_le <|
+      two_le_twoRhoOn_sub_twoRhoOn l _ (fun _ ↦ Iff.rfl) trivial trivial q.property.2)
+    (fun q ↦ by
+      rw [← LieHom.map_lie, lie_single_of_mem_diagonalCartan (diagonal_mem_diagonalCartan _),
+        map_smul, diagonal_apply_eq, diagonal_apply_eq, Int.cast_sub])
+    (fun x hx ↦ by
+      rw [← sum_single_eq_diagonal, map_sum, LinearMap.sum_apply]
+      refine V.sum_mem fun a _ ↦ ?_
+      rw [← mul_one (o a : F), ← smul_eq_mul, ← smul_single, map_smul]
+      exact V.smul_mem _ (hdiag a hx))
+    (fun q ↦ hraise _ _ q.property.1 q.property.2)
+  exact ⟨x, hxV, hx0, fun a b hab hl ↦ hx ⟨(a, b), hab, hl⟩⟩
 
 /-! ### Highest weight vectors as `K`-highest vectors -/
 
