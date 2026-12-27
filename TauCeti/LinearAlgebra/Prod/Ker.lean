@@ -81,14 +81,10 @@ theorem range_prod_comp_sup_prod_bot_eq_top {P : Type*} [AddCommMonoid P] [Modul
     {k : M₃ →ₗ[R] P} (h : range (f.prod g) ⊔ T.prod ⊥ = (⊤ : Submodule R M₂).prod N)
     (hk : N.map k = ⊤) :
     range (f.prod (k ∘ₗ g)) ⊔ T.prod ⊥ = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun ⟨x, y⟩ ↦ ?_
-  obtain ⟨n, hn, rfl⟩ : y ∈ N.map k := hk ▸ trivial
-  have hx : (x, n) ∈ range (f.prod g) ⊔ T.prod ⊥ := h ▸ ⟨trivial, hn⟩
-  obtain ⟨_, ⟨m, rfl⟩, ⟨t, b⟩, ⟨ht, hb⟩, hmt⟩ := Submodule.mem_sup.1 hx
-  obtain rfl : b = 0 := hb
-  exact Submodule.mem_sup.2 ⟨_, mem_range_self _ m, (t, 0), ⟨ht, rfl⟩, Prod.ext
-    (by simpa using congrArg Prod.fst hmt)
-    (by simpa using congrArg (fun q : M₂ × M₃ ↦ k q.2) hmt)⟩
+  -- The image of `h` under `id × k`.
+  simpa only [Submodule.map_sup, ← range_comp, prodMap_comp_prod, prodMap_map_prod,
+    Submodule.map_id, Submodule.map_bot, id_comp, hk, Submodule.prod_top] using
+    congrArg (Submodule.map (LinearMap.id.prodMap k)) h
 
 section Ring
 
