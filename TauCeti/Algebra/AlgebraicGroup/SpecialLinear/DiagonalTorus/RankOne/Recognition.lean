@@ -34,11 +34,11 @@ assumed to be reduced.
 * The simple representations of `H` have weights, for a cocharacter lifting that of `T`. If their
   highest weights are nonnegative and separate them, then `H` has no nontrivial characters.
 
-Together these are the lemma by which Fargues and Scholze identify the special fibre of the dual
-group of `PGL₂` with `SL₂`. In characteristic two the highest weights do not suffice, because they
-separate the simple representations of `N(T)` as well
-(`TauCeti.SpecialLinear.torusNormalizer_forall_exists_hom_bijective_iff`), and the count of
-invariants is an additional hypothesis.
+The resulting criterion by highest weights follows the lemma by which Fargues and Scholze identify
+the special fibre of the dual group of `PGL₂` with `SL₂`. The condition on the invariants when
+`2 = 0` is added here and is not part of their lemma: in characteristic two the highest weights do
+not suffice, because they separate the simple representations of `N(T)` as well
+(`TauCeti.SpecialLinear.torusNormalizer_forall_exists_hom_bijective_iff`).
 
 ## The argument
 
@@ -119,9 +119,9 @@ private theorem injective_or_isNilpotent (hT : ∀ y, q y = 0 → y ∈ diagonal
   · refine .inl <| (HopfIdeal.ker_eq_bot_iff q).mp <| le_bot_iff.mp ?_
     exact HopfIdeal.toIdeal_le_toIdeal.mp (Ideal.le_radical.trans h.le)
 
-/-- If two functions on `SL₂` are nilpotent along a morphism, there is another morphism along which
-their pullbacks by a power of the Frobenius vanish: its coordinate matrix consists of the `Q`-th
-powers, for a power `Q` of the characteristic exponent. -/
+/-- If finitely many functions `y i` on `SL₂` are nilpotent along a morphism `q` to `SL₂`, then there
+are a number `Q ≠ 0` with `q (y i) ^ Q = 0` for all `i` and a morphism `f` whose coordinate matrix
+consists of the `Q`-th powers of the entries of that of `q`. -/
 private theorem exists_bialgHom_forall_coefficientMatrix_eq_pow {ι : Type*} [Finite ι]
     {y : ι → coordinateHopfAlgebra k 2} (hy : ∀ i, IsNilpotent (q (y i))) :
     ∃ (Q : ℕ) (f : coordinateHopfAlgebra k 2 →ₐc[k] B), Q ≠ 0 ∧ (∀ i, q (y i) ^ Q = 0) ∧
@@ -228,9 +228,10 @@ theorem injective_of_forall_finrank_fixedSubcomodule_le (hB : ∀ g : GroupLike 
     have : CharP k 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
     exact not_and_isNilpotent_of_forall_finrank_fixedSubcomodule_le q F (hF h2) ⟨h 0, h 1⟩
 
-/-- **Recognition of `SL₂` by highest weights** (Fargues–Scholze, Lemma VI.11.2). Let `H` be an
-affine group over a field `k` with a cocharacter `χ` and a morphism to `SL₂` which takes `χ` to
-`t ↦ diag(t, t⁻¹)`; on coordinate rings the morphism is `q`. Suppose that
+/-- **Recognition of `SL₂` by highest weights**, after Fargues–Scholze, Lemma VI.11.2, with an extra
+condition when `2 = 0`. Let `H` be an affine group over a field `k` with a cocharacter `χ` and a
+morphism to `SL₂` which takes `χ` to `t ↦ diag(t, t⁻¹)`; on coordinate rings the morphism is `q`.
+Suppose that
 
 * every simple representation of `H` has a weight `n ≥ 0`;
 * two simple representations of `H` of highest weight `0` are isomorphic;
@@ -239,7 +240,8 @@ affine group over a field `k` with a cocharacter `χ` and a morphism to `SL₂` 
   characteristic zero.
 
 Then `H` maps onto `SL₂`, that is, `q` is injective. In characteristic two the first two conditions
-hold for the normalizer of the diagonal torus, so the third cannot be dropped. -/
+hold for the normalizer of the diagonal torus, so the third, which is not in the cited lemma, cannot
+be dropped. -/
 theorem injective_of_highestWeight (χ : B →ₐc[k] k[T;T⁻¹])
     (hχ : χ.comp q = simpleCorootCocharacter 1 k 0)
     (hpos : ∀ (L : FGComoduleCat.{u, v, u} k B) [IsSimpleOrder (Subcomodule k B L)],
