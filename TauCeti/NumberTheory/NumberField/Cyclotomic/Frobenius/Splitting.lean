@@ -39,13 +39,11 @@ theorem mem_frobeniusCoset_cyclotomicArtin_iff_forall (P : Ideal (𝓞 E)) [P.Is
     [P.LiesOver (span {(p : ℤ)})] {σ : Gal(E/ℚ)} {i : ℕ} :
     σ ∈ (E.cyclotomicArtin N).frobeniusCoset hp.out i ↔
       ∀ x : 𝓞 E, Ideal.Quotient.mk P (σ • x) = Ideal.Quotient.mk P x ^ (p ^ i) := by
-  obtain ⟨Q, -, hQ, hQP⟩ :=
-    Ideal.exists_ideal_over_prime_of_isIntegral P (⊥ : Ideal (𝓞 L)) (by simp)
-  have : Q.LiesOver P := ⟨hQP.symm⟩
+  obtain ⟨⟨Q, hQ, hQP⟩⟩ := P.nonempty_primesOver (S := 𝓞 L)
   have := Ideal.LiesOver.trans (𝔓 := Q) (P := P) (p := span {(p : ℤ)})
   have h := image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow
     (Nat.ordProj_mul_ordCompl_eq_self N p).symm (Nat.coprime_ordCompl hp.out (NeZero.ne N)) E Q i
-  rw [hQP] at h
+  rw [← Q.over_def P] at h
   rw [MonoidHom.mem_frobeniusCoset_iff]
   exact Set.ext_iff.mp h σ
 
@@ -106,9 +104,7 @@ theorem ncard_primesOver_mul_orderOf_mk_cyclotomicInertia_of_mem_frobeniusCoset 
       orderOf (QuotientGroup.mk' ((E.cyclotomicArtin N).cyclotomicInertia p) σ) =
         Nat.card (Gal(E/ℚ) ⧸ (E.cyclotomicArtin N).cyclotomicInertia p) := by
   have := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-  obtain ⟨P, -, hP, hPp⟩ := Ideal.exists_ideal_over_prime_of_isIntegral
-    (span {(p : ℤ)}) (⊥ : Ideal (𝓞 E)) (by simp)
-  have : P.LiesOver (span {(p : ℤ)}) := ⟨hPp.symm⟩
+  obtain ⟨⟨P, hP, hPp⟩⟩ := (span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 E)
   rw [← E.inertiaDeg_eq_orderOf_mk_cyclotomicInertia_of_mem_frobeniusCoset P hσ,
     E.cyclotomicInertia_cyclotomicArtin (N := N) (p := p) P]
   exact (P.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg
