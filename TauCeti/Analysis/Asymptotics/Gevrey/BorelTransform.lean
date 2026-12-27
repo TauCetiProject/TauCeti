@@ -119,7 +119,7 @@ open Complex in
 /-- The `n`-th Borel term of the level-`k` Laplace integral: with `u = k (iθ - ζ)`, the term
 `Γ(1 + n / k) exp (-u n / k) exp (inθ) bₙ` equals `exp (n ζ) aₙ`, `bₙ = aₙ / Γ(1 + n / k)`. -/
 theorem cexp_natCast_mul_smul_eq_smul_borelTransform
-    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {E : Type*} [AddCommGroup E] [Module ℂ E]
     {k : ℝ} (hk : 0 < k) (θ : ℝ) (ζ : ℂ) (a : ℕ → E)
     (n : ℕ) :
     cexp (n * ζ) • a n = (Real.Gamma (1 + n / k) * cexp (-(k * (θ * I - ζ) * n / k))) •

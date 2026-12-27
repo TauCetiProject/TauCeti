@@ -55,20 +55,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-! ### The truncated Laplace integral of the Borel series -/
 
-/-- If `‖cₙ‖ ≤ C Bⁿ` and `0 ≤ σ ≤ (2B)⁻¹`, then `‖σⁿ cₙ‖ ≤ C (1 / 2)ⁿ`. -/
-private theorem norm_pow_smul_le_half_pow {C B σ : ℝ} {c : ℕ → E}
-    (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ₀ : 0 ≤ σ) (hσ : σ ≤ (2 * B)⁻¹) (n : ℕ) :
-    ‖σ ^ n • c n‖ ≤ C * (1 / 2) ^ n := by
-  have h2B : 0 ≤ (2 * B)⁻¹ := hσ₀.trans hσ
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
-  rw [norm_smul, Real.norm_of_nonneg (pow_nonneg hσ₀ n)]
-  calc σ ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
-    _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
-    _ ≤ C * (1 / 2) ^ n := by
-        rcases eq_or_ne B 0 with rfl | hB
-        · gcongr; norm_num
-        · rw [mul_inv, mul_assoc, inv_mul_cancel₀ hB, mul_one, one_div]
-
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B > 0` and `k > 0`, the Borel series `∑ (s ^ (1 / k))ⁿ cₙ`, cut off at
 `R = (2B) ^ (-k)`, differs from its partial sum of `N` terms by at most `2C (2B s ^ (1 / k))ᴺ`, for
 every `s > 0`. -/
@@ -88,7 +74,7 @@ private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {
       exact (le_inv_comm₀ hσ₀ h2B).mp hσ
     have hterm (n : ℕ) : ‖((s ^ k⁻¹)⁻¹ ^ n)⁻¹ • c n‖ ≤ C * (1 / 2) ^ n := by
       rw [inv_pow, inv_inv]
-      exact norm_pow_smul_le_half_pow hc hσ₀.le hσ n
+      exact norm_pow_smul_le_of_geometric_bound hc ((Real.norm_of_nonneg hσ₀.le).trans_le hσ) n
     have h := Asymptotics.norm_sub_sum_le_of_hasSum (hB.trans_eq (Real.norm_of_nonneg hB.le).symm)
       hz hcB (Summable.of_norm_bounded (summable_geometric_two.mul_left C) hterm).hasSum N
     simp only [inv_pow, inv_inv, Real.norm_of_nonneg hB.le, norm_pow,
@@ -100,8 +86,11 @@ private theorem norm_indicator_tsum_sub_sum_le [CompleteSpace E] {k C B : ℝ} {
   · rw [indicator_of_notMem (show s ∉ Ioc 0 _ from fun h ↦ hsR h.2), zero_sub, norm_neg]
     have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
       hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
-    exact norm_sum_pow_smul_le_of_geometric_bound hc
-      ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
+    have hn := Real.norm_of_nonneg (Real.rpow_nonneg hs.le k⁻¹)
+    simpa only [hn] using norm_sum_pow_smul_le_of_geometric_bound (σ := s ^ k⁻¹) hc
+      (by
+        rw [hn]
+        exact (mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
 
 /-- **The remainder estimate.** Let `‖cₙ‖ ≤ C Bⁿ` with `B > 0`, `k > 0`, `R = (2B) ^ (-k)`, and
 `w = exp u` with `|im u| < π / 2`. Then `w ∫₀^R exp (-w s) ∑ₙ (s ^ (1 / k))ⁿ cₙ ds` differs from
@@ -123,8 +112,9 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
   have hG : ContinuousOn (fun s : ℝ ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) (Icc 0 R) :=
     continuousOn_tsum (fun n ↦ (((Real.continuous_rpow_const (by positivity)).pow n).smul
       continuous_const).continuousOn) (summable_geometric_two.mul_left C) fun n s hs ↦
-      norm_pow_smul_le_half_pow hc (Real.rpow_nonneg hs.1 _)
-        (hRk ▸ Real.rpow_le_rpow hs.1 hs.2 (by positivity)) n
+      norm_pow_smul_le_of_geometric_bound hc
+        ((Real.norm_of_nonneg (Real.rpow_nonneg hs.1 _)).trans_le
+          (hRk ▸ Real.rpow_le_rpow hs.1 hs.2 (by positivity))) n
   have hF : IntegrableOn (fun s ↦ K s • ∑' n, (s ^ k⁻¹) ^ n • c n) (Ioc 0 R) :=
     ((by fun_prop : Continuous K).continuousOn.smul hG).integrableOn_Icc.mono_set
       Ioc_subset_Icc_self
