@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
@@ -67,7 +66,6 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ N} C(N - i + k, k) = C(N + (k + 1), k + 1)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
-* `Nat.mul_sum_range_add_choose_le`: its ordered-ring scalar form.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
 * `Int.sum_range_neg_one_pow_mul_choose_sub`: the partial alternating sum read from its last term,
