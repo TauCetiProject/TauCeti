@@ -79,11 +79,11 @@ private theorem conjComp_ofMul (v : Additive (CharacterGroup ℝ ℂ H) →+ ℂ
 /-- If `v` is a logarithm of the point `g`, then `-conj ∘ v ∘ σ` is a logarithm of `σ(g)`. -/
 private theorem ofMul_splitPoints_mapValue_conjAe {g : WithConv (H →ₐ[ℝ] ℂ)}
     {v : Additive (CharacterGroup ℝ ℂ H) →+ ℂ}
-    (hv : ∀ χ, expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ))
+    (hv : ∀ χ, expPiIMulHom (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ))
     (χ : CharacterGroup ℝ ℂ H) :
     Additive.ofMul (splitPointsMulEquiv ℂ hsplit
-      (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g) χ) = expPiI (-conjComp v (.ofMul χ)) := by
-  have h := map_conj_expPiI (v (.ofMul (conjAe • χ)))
+      (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g) χ) = expPiIMulHom (-conjComp v (.ofMul χ)) := by
+  have h := map_conj_expPiIMulHom (v (.ofMul (conjAe • χ)))
   rw [hv, toMul_ofMul] at h
   rw [splitPoints_mapValue_conjAe, h, ofMul_toMul, conjComp_ofMul]
 
@@ -91,19 +91,19 @@ private theorem ofMul_splitPoints_mapValue_conjAe {g : WithConv (H →ₐ[ℝ] �
 private theorem ofMul_splitPoints_pointOfCocharacter (l : CocharacterGroup ℝ ℂ H)
     (χ : CharacterGroup ℝ ℂ H) :
     Additive.ofMul (splitPointsMulEquiv ℂ hsplit
-      (pointOfCocharacter hsplit (-1) (.ofAdd l)) χ) = expPiI (l (.ofMul χ)) := by
+      (pointOfCocharacter hsplit (-1) (.ofAdd l)) χ) = expPiIMulHom (l (.ofMul χ)) := by
   rw [splitPointsMulEquiv_pointOfCocharacter, MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd,
-    expPiI_intCast]
+    expPiIMulHom_intCast]
 
 /-- The logarithm of the twisted product at a character, given a logarithm of `g`. -/
 private theorem ofMul_splitPoints_twisted_product {g : WithConv (H →ₐ[ℝ] ℂ)}
     {v : Additive (CharacterGroup ℝ ℂ H) →+ ℂ}
-    (hv : ∀ χ, expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ))
+    (hv : ∀ χ, expPiIMulHom (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ))
     (μ : CocharacterGroup ℝ ℂ H) (χ : CharacterGroup ℝ ℂ H) :
     Additive.ofMul (splitPointsMulEquiv ℂ hsplit
       (g * pointOfCocharacter hsplit (-1) (.ofAdd μ) *
         (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g)⁻¹) χ) =
-      expPiI (v (.ofMul χ) + μ (.ofMul χ) + conjComp v (.ofMul χ)) := by
+      expPiIMulHom (v (.ofMul χ) + μ (.ofMul χ) + conjComp v (.ofMul χ)) := by
   simp only [map_mul, map_inv, _root_.mul_apply, _root_.inv_apply, ofMul_mul, ofMul_inv,
     ← hv, ofMul_splitPoints_mapValue_conjAe hsplit hv, ofMul_splitPoints_pointOfCocharacter,
     map_add, map_neg, neg_neg]
@@ -140,9 +140,9 @@ theorem exists_eq_mul_pointOfCocharacter_neg_one_mul_inv {ν : CocharacterGroup 
       ν = μ + cocharacterAut H conjAe μ ∧
         b = g * pointOfCocharacter hsplit (-1) (.ofAdd μ) *
           (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g)⁻¹ := by
-  obtain ⟨v, hv'⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit b).toAdditive
+  obtain ⟨v, hv'⟩ := exists_expPiIMulHom_eq (splitPointsMulEquiv ℂ hsplit b).toAdditive
   have hv (χ : CharacterGroup ℝ ℂ H) :
-    expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit b χ) :=
+    expPiIMulHom (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit b χ) :=
     hv' (.ofMul χ)
   -- `v - conj ∘ v ∘ σ - ν` has values in the kernel `2 ℤ` of the exponential map
   obtain ⟨l, hl⟩ := exists_eq_two_mul_dual
@@ -161,9 +161,9 @@ theorem exists_eq_mul_pointOfCocharacter_neg_one_mul_inv {ν : CocharacterGroup 
   have hu (x : Additive (CharacterGroup ℝ ℂ H)) : u x = 1 / 2 * (v x - l x) := by
     simp only [u, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, sub_apply,
       Int.coe_castAddHom, LinearMap.toAddMonoidHom_coe]
-  let g := (splitPointsMulEquiv ℂ hsplit).symm (MonoidHom.toAdditive.symm (expPiI.comp u))
+  let g := (splitPointsMulEquiv ℂ hsplit).symm (MonoidHom.toAdditive.symm (expPiIMulHom.comp u))
   have hg (χ : CharacterGroup ℝ ℂ H) :
-      expPiI (u (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) := by
+      expPiIMulHom (u (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) := by
     rw [MulEquiv.apply_symm_apply]
     rfl
   refine ⟨-l, g, hνl, (splitPointsMulEquiv ℂ hsplit).injective <|
@@ -180,7 +180,7 @@ theorem exists_eq_mul_pointOfCocharacter_neg_one_mul_inv {ν : CocharacterGroup 
     push_cast at h2 ⊢
     simp only [map_mul, map_sub, map_div₀, map_one, Complex.conj_ofNat, map_intCast]
     linear_combination (1 / 2 : ℂ) * h1 + (1 / 2 : ℂ) * h2
-  rw [h, expPiI_intCast, zpow_mul]
+  rw [h, expPiIMulHom_intCast, zpow_mul]
   simp
 
 /-- **Two cocharacters give equivalent pairs exactly when they agree in the coinvariants.** For
@@ -206,9 +206,9 @@ theorem exists_eq_sub_cocharacterAut_iff {μ μ' : CocharacterGroup ℝ ℂ H} :
     congr 2
     abel
   · rintro ⟨h, g, hg⟩
-    obtain ⟨v, hv'⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit g).toAdditive
+    obtain ⟨v, hv'⟩ := exists_expPiIMulHom_eq (splitPointsMulEquiv ℂ hsplit g).toAdditive
     have hv (χ : CharacterGroup ℝ ℂ H) :
-      expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) :=
+      expPiIMulHom (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) :=
       hv' (.ofMul χ)
     obtain ⟨l, hl⟩ := exists_eq_two_mul_dual (v := (Int.castAddHom ℂ).comp μ.toAddMonoidHom -
       (v + (Int.castAddHom ℂ).comp μ'.toAddMonoidHom + conjComp v)) fun x ↦ by
