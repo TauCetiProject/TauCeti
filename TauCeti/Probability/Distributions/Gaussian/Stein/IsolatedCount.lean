@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import TauCeti.Algebra.Order.Ring.OneSubPow
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LeafCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.NeighborSet
@@ -239,8 +239,8 @@ section Order
 
 variable {p}
 
-/-- The variance factor `1 + (n p - 1) r ^ (n - 2)` dominates the second moment of the increment of
-the size-bias coupling. Here `n = m + 2` and `r = 1 - p`. -/
+/-- The second moment of the increment of the size-bias coupling is at most `4` times the variance
+factor `1 + (n p - 1) r ^ (n - 2)`. Here `n = m + 2` and `r = 1 - p`. -/
 private theorem secondMoment_increment_le (m : ℕ) :
     let n : ℝ := (m + 2 : ℕ)
     let r : ℝ := 1 - p
@@ -269,8 +269,9 @@ private theorem secondMoment_increment_le (m : ℕ) :
   calc _ ≤ 4 * e₁ + 1 - r ^ (m + 1) := by linarith
     _ ≤ _ := by rw [he₁, hr, hn]; linarith
 
-/-- The variance factor `1 + (n p - 1) r ^ (n - 2)` dominates the variance of the number of vertices
-of degree one, multiplied by `r ^ (n - 1) / n`. Here `n = m + 2` and `r = 1 - p`. -/
+/-- The variance of the number of vertices of degree one, multiplied by `r ^ (n - 1) / n`, is at
+most `2` times the variance factor `1 + (n p - 1) r ^ (n - 2)`. Here `n = m + 2` and
+`r = 1 - p`. -/
 private theorem pow_mul_variance_leafCount_le (m : ℕ) :
     let n : ℝ := (m + 2 : ℕ)
     let r : ℝ := 1 - p
@@ -323,8 +324,8 @@ private theorem pow_mul_variance_leafCount_le (m : ℕ) :
     _ = _ := by ring
 
 /-- The two terms of the size-bias bound are at most `2 / s` and `4 / s`, given the estimates
-`S ≤ 4 K` of the second moment and `ρ V ≤ 2 n K` of the variance of the increment, where
-`s² = n ρ K`. -/
+`S ≤ 4 K` and `ρ W ≤ 2 n K`, where `s² = n ρ K`. Here `S` is the second moment of the increment of
+the size-bias coupling, and `W` is the variance `V₁` of the number of vertices of degree one. -/
 private theorem sizeBias_bound_le_six_div {n s ρ K S W : ℝ} (hn : 0 < n) (hs : 0 < s)
     (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1) (hK : n * ρ * K = s ^ 2) (hS : S ≤ 4 * K)
     (hW : ρ * W ≤ 2 * n * K) :
@@ -372,7 +373,7 @@ theorem wassersteinEDist_isolatedCount_le_six_div {s : ℝ} (hs : 0 < s)
   rw [variance_isolatedCount] at hvar
   refine (wassersteinEDist_isolatedCount_le p hs hvar.symm).trans (ENNReal.ofReal_le_ofReal ?_)
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
-  rw [hm] at hvar ⊢
+  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at hvar ⊢
   have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
   exact sizeBias_bound_le_six_div (by positivity) hs (pow_nonneg hr₀ _)
     (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p))) hvar

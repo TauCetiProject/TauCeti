@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
-import TauCeti.Algebra.Order.Ring.OneSubPow
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
@@ -370,6 +370,7 @@ theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁
 
 /-- On at most one vertex there is only one graph, so the number of isolated vertices has variance
 zero. -/
+@[simp]
 theorem variance_isolatedCount_of_subsingleton [Subsingleton V] :
     Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] = 0 := by
   have hconst : (fun G : SimpleGraph V ↦ (G.isolatedCount : ℝ)) =
