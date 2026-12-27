@@ -9,7 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 
 /-!
-# Examples: first passage below and reflection of the path `t ↦ -t`
+# Examples: first passage below a level and reflection at the infimum
 
 For the descending path `t ↦ -t` of the half-line:
 
@@ -17,11 +17,16 @@ For the descending path `t ↦ -t` of the half-line:
   particular it is `0` for `a = -1`, since the path starts at `0 < 1`, and for `a = 0`, since
   `-t < 0` at every `t > 0`;
 * its reflection at its running infimum is the zero path.
+
+The path `t ↦ -min t 1` agrees with it on `[0, 1]` but never passes below `-1`. So the event that
+the first-passage time below `-1` is at most `1` does not belong to the canonical filtration at time
+`1`: this time is a stopping time for the right-continuous hull of the canonical filtration, but not
+for the canonical filtration itself.
 -/
 
 public section
 
-open TauCeti.Cadlag
+open MeasureTheory TauCeti.Cadlag
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.CadlagReflected
@@ -62,5 +67,43 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
   · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
     refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
     rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
+
+/-- The path `t ↦ -min t 1`, which descends to `-1` and stays there. -/
+noncomputable def flattenedPath : Cadlag ℝ :=
+  ofContinuous ⟨fun t : ℝ≥0 ↦ -min (t : ℝ) 1, by fun_prop⟩
+
+@[simp] theorem flattenedPath_apply (t : ℝ≥0) : flattenedPath t = -min (t : ℝ) 1 := by
+  simp [flattenedPath]
+
+/-- The path `t ↦ -min t 1` never passes strictly below `-1`. -/
+theorem firstPassageBelow_flattenedPath : firstPassageBelow 1 flattenedPath = ⊤ := by
+  simp
+
+/-- The first-passage time below `-1` is a stopping time for the right-continuous hull of the
+canonical filtration. -/
+example : IsStoppingTime (canonicalFiltration ℝ).rightCont (firstPassageBelow 1) :=
+  (adapted_canonicalFiltration ℝ).isStoppingTime_firstPassageBelow 1
+
+/-- The first-passage time below `-1` is not a stopping time for the canonical filtration itself:
+`t ↦ -t` and `t ↦ -min t 1` agree on `[0, 1]`, but their first-passage times below `-1` are `1` and
+`∞`. -/
+theorem not_isStoppingTime_firstPassageBelow_canonicalFiltration :
+    ¬IsStoppingTime (canonicalFiltration ℝ) (firstPassageBelow 1) := by
+  intro h
+  have h1 := h.measurableSet_le 1
+  rw [canonicalFiltration_eq_comap, MeasurableSpace.measurableSet_comap] at h1
+  obtain ⟨B, -, hB⟩ := h1
+  -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  have hmem (x : Cadlag ℝ) :
+      (fun s : Set.Iic (1 : ℝ≥0) ↦ x s) ∈ B ↔ firstPassageBelow 1 x ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
+    Set.ext_iff.1 hB x
+  -- The two paths have the same restriction to `[0, 1]`.
+  have hrestrict : (fun s : Set.Iic (1 : ℝ≥0) ↦ descendingPath s) =
+      fun s : Set.Iic (1 : ℝ≥0) ↦ flattenedPath s := by
+    ext ⟨s, hs⟩
+    simpa using (min_eq_left (NNReal.coe_le_one.2 hs)).symm
+  have hle := (hmem descendingPath).2 (by simp [firstPassageBelow_descendingPath])
+  rw [hrestrict, hmem, firstPassageBelow_flattenedPath] at hle
+  exact ENNReal.coe_ne_top (top_le_iff.1 hle)
 
 end TauCeti.Examples.CadlagReflected
