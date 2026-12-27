@@ -144,7 +144,7 @@ theorem indep_restartedForestHeight (hτ : IsStoppingTime forestWalkFiltration �
     (hfin : ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ ↦ ν), τ x ≠ ⊤) :
     Indep (MeasurableSpace.comap (fun x ↦ restartedForestHeight x (τ x).untopA) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_restartedForestHeight hA
 
 end MeasureTheory.IsStoppingTime

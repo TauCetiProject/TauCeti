@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm.Completion
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # The Hilbert space completion of a unitary representation of exponent `A`
