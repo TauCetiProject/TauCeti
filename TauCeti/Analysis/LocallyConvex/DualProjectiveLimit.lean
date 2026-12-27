@@ -55,9 +55,12 @@ weakly compact, it is also a right inverse (`TauCeti.dualProjectiveLimit.apply�
 so `dualProjectiveLimit T` is strongly reflexive (`TauCeti.dualProjectiveLimit.bidualEquiv`), and
 the inverse of the strong transpose of this isomorphism is the canonical bidual evaluation of its
 strong dual (`TauCeti.dualProjectiveLimit.toLinearMap_bidualEquiv_arrowCongr_refl`). Over a proper
-nontrivially normed field, when the bonding maps are compact, Schauder's theorem makes each adjoint
-linking map compact (making `dualProjectiveLimit T` a Fréchet–Schwartz space over `ℝ` or `ℂ`), and
-hence every bounded subset of `dualProjectiveLimit T` has compact closure
+nontrivially normed field, when every bonding map `T n` sends the closed unit ball to a totally
+bounded set (in particular, when every `T n` is compact), `dualProjectiveLimit T` is a Schwartz
+space (`TauCeti.dualProjectiveLimit.schwartzSpace_of_totallyBounded`,
+`TauCeti.dualProjectiveLimit.schwartzSpace`). When the bonding maps are compact, Schauder's theorem
+makes each adjoint linking map compact (making `dualProjectiveLimit T` a Fréchet–Schwartz space
+over `ℝ` or `ℂ`), and hence every bounded subset of `dualProjectiveLimit T` has compact closure
 (`TauCeti.dualProjectiveLimit.isCompact_closure_of_isVonNBounded`), making `dualProjectiveLimit T`
 a Montel space (`TauCeti.dualProjectiveLimit.montelSpace`). No completeness or reflexivity of the
 spaces `B j` is needed.
@@ -785,8 +788,10 @@ theorem totallyBounded_of_isVonNBounded (hT : ∀ n, IsCompactOperator (T n))
     TotallyBounded A :=
   (isCompact_closure_of_isVonNBounded hT hA).totallyBounded.subset subset_closure
 
-/-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Schwartz space. -/
-theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
+/-- When every bonding map `T n` sends the closed unit ball to a totally bounded set,
+`dualProjectiveLimit T` is a Schwartz space. -/
+theorem schwartzSpace_of_totallyBounded
+    (hT : ∀ n, TotallyBounded (T n '' Metric.closedBall 0 1)) :
     SchwartzSpace 𝕜 (dualProjectiveLimit T) := by
   refine (withSeminorms T).schwartzSpace_iff.2 fun n ↦ ⟨{n + 1}, fun ε hε ↦ ?_⟩
   let q : ℕ → Seminorm 𝕜 (dualProjectiveLimit T) :=
@@ -801,20 +806,20 @@ theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
       exact mem_closedBall_zero_iff.2 hf'.le
     · simp only [coord_apply, ContinuousLinearMap.precomp_apply, apply_succ_comp]
   have htb : TotallyBounded (coord T n '' A) :=
-    ((hT n).precomp.isCompact_closure_image_of_isVonNBounded
-      (NormedSpace.isVonNBounded_closedBall 𝕜 (StrongDual 𝕜 (B (n + 1))) 1)).totallyBounded.subset
-      (hsub.trans subset_closure)
+    (ContinuousLinearMap.totallyBounded_precomp_image_closedBall (hT n)).subset hsub
   obtain ⟨S, hSA, hSfin, hScov⟩ := Metric.finite_approx_of_totallyBounded htb ε hε
-  classical
-  have hpre (z : S) : ∃ f ∈ A, coord T n f = z.val := hSA z.property
-  choose g _ hgz using hpre
-  have : Finite S := hSfin.to_subtype
-  refine ⟨Set.range g, Set.finite_range g, fun f hf ↦ ?_⟩
+  obtain ⟨F, _, hF, rfl⟩ := hSfin.exists_subset_finite_image_eq hSA
+  rw [Set.biUnion_image] at hScov
+  refine ⟨F, hF, fun f hf ↦ ?_⟩
   obtain ⟨z, hz, hfz⟩ := Set.mem_iUnion₂.1 (hScov (Set.mem_image_of_mem (coord T n) hf))
-  refine Set.mem_iUnion₂.2 ⟨g ⟨z, hz⟩, Set.mem_range_self (f := g) ⟨z, hz⟩, ?_⟩
-  rw [Seminorm.mem_ball]
+  refine Set.mem_iUnion₂.2 ⟨z, hz, (Seminorm.mem_ball _).2 ?_⟩
   simpa only [q, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe,
-    map_sub, ← dist_eq_norm, hgz ⟨z, hz⟩] using Metric.mem_ball.1 hfz
+    map_sub, ← dist_eq_norm] using Metric.mem_ball.1 hfz
+
+/-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Schwartz space. -/
+theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
+    SchwartzSpace 𝕜 (dualProjectiveLimit T) :=
+  schwartzSpace_of_totallyBounded fun n ↦ (hT n).totallyBounded_image_closedBall 1
 
 end Proper
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.LocallyConvex.BalancedCoreHull
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Locally convex Schwartz spaces
@@ -21,27 +22,29 @@ that is precompact relative to `U`: for every nonzero scalar `c : 𝕜`, finitel
 unit ball of `t.sup p` is precompact for the seminorm `p i` (`WithSeminorms.schwartzSpace_iff`).
 
 Mirroring Mathlib's `MontelSpace`, the class does not bundle completeness, Hausdorffness, or local
-convexity. Together with completeness and reflexivity results, a complete Schwartz space is a
-Montel space (`TauCeti.SchwartzSpace.montelSpace`), and hence a complete barrelled `T₁` locally
-convex Schwartz space (in particular a Fréchet–Schwartz space) is reflexive via
-`MontelSpace.strongBidualEquiv`. Note that this is Grothendieck's class of topological vector
-spaces, distinct from Mathlib's space `SchwartzMap` of rapidly decreasing smooth functions.
+convexity. A complete Schwartz space is a Montel space (`TauCeti.SchwartzSpace.montelSpace`), and
+hence over `ℝ` or `ℂ`, a barrelled `T₁` locally convex complete Schwartz space (in particular a
+Fréchet–Schwartz space) is reflexive via `MontelSpace.strongBidualEquiv`. Note that this is
+Grothendieck's class of topological vector spaces, distinct from Mathlib's space `SchwartzMap` of
+rapidly decreasing smooth functions.
 
 ## Main declarations
 
 * `TauCeti.SchwartzSpace`: the precompact-neighbourhood class of Schwartz spaces.
 * `Filter.HasBasis.schwartzSpace_iff`: characterization via a neighbourhood basis of `0`.
-* `TauCeti.SchwartzSpace.totallyBounded_of_isVonNBounded`,
-  `TauCeti.SchwartzSpace.isCompact_closure_of_isVonNBounded`,
+* `Bornology.IsVonNBounded.totallyBounded_of_schwartzSpace`,
+  `Bornology.IsVonNBounded.isCompact_closure_of_schwartzSpace`,
   `TauCeti.SchwartzSpace.montelSpace`: bounded subsets are totally bounded, and complete Schwartz
   spaces are Montel spaces.
-* `TauCeti.SchwartzSpace.finiteDimensional_of_normedSpace`: every normed Schwartz space over a
-  complete nontrivially normed field is finite-dimensional.
+* `TauCeti.SchwartzSpace.finiteDimensional_of_isVonNBounded_nhds_zero`,
+  `TauCeti.SchwartzSpace.finiteDimensional_of_normedSpace`: Hausdorff Schwartz spaces with a
+  bounded neighbourhood of `0` (in particular normed Schwartz spaces) over a complete nontrivially
+  normed field are finite-dimensional.
 * `TauCeti.SchwartzSpace.of_totallyBounded_nhds_zero`,
   `TauCeti.SchwartzSpace.of_properSpace`, `TauCeti.SchwartzSpace.instSelf`: spaces with a totally
   bounded zero-neighbourhood, proper normed spaces, and proper normed fields are Schwartz spaces.
-* `TauCeti.SchwartzSpace.of_isInducing`, `TauCeti.SchwartzSpace.submodule`,
-  `TauCeti.SchwartzSpace.of_isOpenMap`, `TauCeti.SchwartzSpace.quotient`,
+* `LinearMap.schwartzSpace_of_isInducing`, `Submodule.schwartzSpace`,
+  `ContinuousLinearMap.schwartzSpace_of_isOpenMap`, `Submodule.schwartzSpace_quotient`,
   `TauCeti.SchwartzSpace.pi`, `TauCeti.SchwartzSpace.prod`,
   `TauCeti.SchwartzSpace.of_isScalarTower`: stability under inducing maps, submodules, open
   continuous linear maps, quotients, arbitrary products, binary products, and scalar extensions.
@@ -63,21 +66,6 @@ open Filter Set Topology
 open scoped Pointwise
 
 namespace TauCeti
-
-private lemma mem_vadd_smul_iff {𝕜 E : Type*} [SMul 𝕜 E] [Add E]
-    {y : E} {c : 𝕜} {U : Set E} {x : E} :
-    x ∈ y +ᵥ (c • U) ↔ ∃ u ∈ U, y + c • u = x := by
-  simp only [mem_vadd_set, mem_smul_set, vadd_eq_add]
-  constructor
-  · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-    exact ⟨u, hu, rfl⟩
-  · rintro ⟨u, hu, rfl⟩
-    exact ⟨c • u, ⟨u, hu, rfl⟩, rfl⟩
-
-private lemma mem_iUnion_vadd_smul_iff {𝕜 E : Type*} [SMul 𝕜 E] [Add E]
-    {t : Set E} {c : 𝕜} {U : Set E} {x : E} :
-    x ∈ ⋃ y ∈ t, y +ᵥ (c • U) ↔ ∃ y ∈ t, ∃ u ∈ U, y + c • u = x := by
-  simp only [mem_iUnion, mem_vadd_smul_iff, exists_prop]
 
 /-- A topological vector space `E` over a nontrivially normed field `𝕜` is a **Schwartz space** if
 every neighbourhood `U` of `0` admits a neighbourhood `V` of `0` that is precompact relative to
@@ -117,6 +105,105 @@ theorem Filter.HasBasis.schwartzSpace_iff {𝕜 E ι : Type*} [NontriviallyNorme
     refine ⟨t, ht, hsub.trans (iUnion₂_mono fun y _ ↦ ?_)⟩
     exact vadd_set_mono (smul_set_mono his)
 
+/-- In a uniform additive group that is a Schwartz space, every von Neumann bounded set is
+totally bounded. -/
+theorem Bornology.IsVonNBounded.totallyBounded_of_schwartzSpace
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [UniformSpace E] [IsUniformAddGroup E] [TauCeti.SchwartzSpace 𝕜 E]
+    {s : Set E} (hs : Bornology.IsVonNBounded 𝕜 s) : TotallyBounded s := by
+  rw [totallyBounded_iff_subset_finite_iUnion_nhds_zero]
+  intro U hU
+  obtain ⟨V, hV, hpre⟩ := TauCeti.SchwartzSpace.exists_mem_nhds_precompact (𝕜 := 𝕜) U hU
+  obtain ⟨r, hr⟩ := absorbs_iff_norm.1 (hs hV)
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (max r 0)
+  have ha0 : a ≠ 0 := norm_pos_iff.1 (lt_of_le_of_lt (le_max_right _ _) ha)
+  have hsa : s ⊆ a • V := hr a (le_of_lt (lt_of_le_of_lt (le_max_left _ _) ha))
+  obtain ⟨t, ht, hVt⟩ := hpre a⁻¹ (inv_ne_zero ha0)
+  simp only [iUnion_vadd_set, vadd_eq_add] at hVt ⊢
+  refine ⟨a • t, ht.smul_set, ?_⟩
+  calc s ⊆ a • V := hsa
+    _ ⊆ a • (t + a⁻¹ • U) := smul_set_mono hVt
+    _ = a • t + a • (a⁻¹ • U) := smul_add a t _
+    _ = a • t + U := by rw [smul_inv_smul₀ ha0]
+
+/-- In a complete uniform additive group that is a Schwartz space, the closure of every von
+Neumann bounded set is compact. -/
+theorem Bornology.IsVonNBounded.isCompact_closure_of_schwartzSpace
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E] [TauCeti.SchwartzSpace 𝕜 E]
+    {s : Set E} (hs : Bornology.IsVonNBounded 𝕜 s) : IsCompact (_root_.closure s) :=
+  isCompact_iff_totallyBounded_isComplete.2
+    ⟨hs.totallyBounded_of_schwartzSpace.closure, isClosed_closure.isComplete⟩
+
+/-- The Schwartz property pulls back along any inducing linear map into a topological additive
+group. -/
+theorem LinearMap.schwartzSpace_of_isInducing {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [TauCeti.SchwartzSpace 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    (f : F →ₗ[𝕜] E) (hf : Topology.IsInducing f) : TauCeti.SchwartzSpace 𝕜 F where
+  exists_mem_nhds_precompact U hU := by
+    classical
+    obtain ⟨U', hU', hUsub⟩ := Filter.mem_comap.1
+      (by simpa [hf.nhds_eq_comap, map_zero] using hU : U ∈ Filter.comap f (𝓝 (0 : E)))
+    obtain ⟨W, hW, hWW⟩ := exists_nhds_half_neg hU'
+    obtain ⟨V', hV', hpre⟩ := TauCeti.SchwartzSpace.exists_mem_nhds_precompact (𝕜 := 𝕜) W hW
+    set V := f ⁻¹' V'
+    have hV : V ∈ 𝓝 (0 : F) := by
+      rw [hf.nhds_eq_comap, map_zero]
+      exact Filter.preimage_mem_comap hV'
+    refine ⟨V, hV, fun c hc ↦ ?_⟩
+    obtain ⟨t, ht, hVt⟩ := hpre c hc
+    have hcell (y : F) (hy : y ∈ V) : ∃ x ∈ t, f y ∈ x +ᵥ (c • W) := by
+      simpa only [exists_prop] using mem_iUnion₂.1 (hVt hy)
+    choose! φ hφt hφW using hcell
+    obtain ⟨G, hGV, hGfin, hGimg⟩ :=
+      (ht.subset (image_subset_iff.2 hφt)).exists_subset_finite_image_eq Subset.rfl
+    refine ⟨G, hGfin, fun y hy ↦ ?_⟩
+    obtain ⟨y₀, hy₀G, hφeq⟩ := hGimg.symm ▸ mem_image_of_mem φ hy
+    have hfy := hφW y hy
+    have hfy₀ := hφW y₀ (hGV hy₀G)
+    rw [hφeq] at hfy₀
+    simp only [mem_vadd_set, exists_mem_smul_set, vadd_eq_add] at hfy hfy₀
+    obtain ⟨w₁, hw₁, h1⟩ := hfy
+    obtain ⟨w₂, hw₂, h2⟩ := hfy₀
+    simp only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
+    refine ⟨y₀, hy₀G, c⁻¹ • (y - y₀), hUsub ?_, by simp only [smul_inv_smul₀ hc, add_sub_cancel]⟩
+    have hfw : f (c⁻¹ • (y - y₀)) = w₁ - w₂ := by
+      rw [map_smul, map_sub, ← h1, ← h2]
+      have : φ y + c • w₁ - (φ y + c • w₂) = c • (w₁ - w₂) := by rw [smul_sub]; abel
+      rw [this, inv_smul_smul₀ hc]
+    rw [mem_preimage, hfw]
+    exact hWW w₁ hw₁ w₂ hw₂
+
+/-- Every submodule of a Schwartz space (with the subspace topology) is a Schwartz space. -/
+instance Submodule.schwartzSpace {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [TauCeti.SchwartzSpace 𝕜 E] (S : Submodule 𝕜 E) : TauCeti.SchwartzSpace 𝕜 S :=
+  S.subtype.schwartzSpace_of_isInducing Topology.IsInducing.subtypeVal
+
+/-- The image of a Schwartz space under an open continuous linear map is a Schwartz space. -/
+theorem ContinuousLinearMap.schwartzSpace_of_isOpenMap {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [TauCeti.SchwartzSpace 𝕜 E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    (f : E →L[𝕜] F) (hf : IsOpenMap f) : TauCeti.SchwartzSpace 𝕜 F where
+  exists_mem_nhds_precompact U hU := by
+    have hfU : f ⁻¹' U ∈ 𝓝 (0 : E) :=
+      f.continuous.continuousAt.preimage_mem_nhds (by simpa [map_zero] using hU)
+    obtain ⟨V, hV, hpre⟩ := TauCeti.SchwartzSpace.exists_mem_nhds_precompact (𝕜 := 𝕜) (f ⁻¹' U) hfU
+    refine ⟨f '' V, map_zero f ▸ hf.image_mem_nhds hV, fun c hc ↦ ?_⟩
+    obtain ⟨t, ht, hVt⟩ := hpre c hc
+    simp only [iUnion_vadd_set, vadd_eq_add] at hVt ⊢
+    refine ⟨f '' t, ht.image f, ?_⟩
+    calc f '' V ⊆ f '' (t + c • (f ⁻¹' U)) := image_mono hVt
+      _ = f '' t + c • (f '' (f ⁻¹' U)) := by rw [Set.image_add, image_smul_set]
+      _ ⊆ f '' t + c • U := add_subset_add_left (smul_set_mono (image_preimage_subset _ _))
+
+/-- Every quotient of a Schwartz space by a submodule is a Schwartz space. -/
+instance Submodule.schwartzSpace_quotient {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
+    [TauCeti.SchwartzSpace 𝕜 E] (S : Submodule 𝕜 E) : TauCeti.SchwartzSpace 𝕜 (E ⧸ S) :=
+  S.mkQL.schwartzSpace_of_isOpenMap S.isOpenQuotientMap_mkQL.isOpenMap
+
 namespace TauCeti.SchwartzSpace
 
 section Basic
@@ -145,118 +232,33 @@ theorem of_properSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [
 instance instSelf [ProperSpace 𝕜] : SchwartzSpace 𝕜 𝕜 :=
   of_properSpace
 
-/-- In a uniform additive group that is a Schwartz space, every von Neumann bounded set is
-totally bounded. -/
-theorem totallyBounded_of_isVonNBounded {E : Type*} [AddCommGroup E] [Module 𝕜 E]
-    [UniformSpace E] [IsUniformAddGroup E] [SchwartzSpace 𝕜 E]
-    {s : Set E} (hs : Bornology.IsVonNBounded 𝕜 s) : TotallyBounded s := by
-  rw [totallyBounded_iff_subset_finite_iUnion_nhds_zero]
-  intro U hU
-  obtain ⟨V, hV, hpre⟩ := exists_mem_nhds_precompact (𝕜 := 𝕜) U hU
-  obtain ⟨r, hr⟩ := absorbs_iff_norm.1 (hs hV)
-  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (max r 0)
-  have ha0 : a ≠ 0 := norm_pos_iff.1 (lt_of_le_of_lt (le_max_right _ _) ha)
-  have hsa : s ⊆ a • V := hr a (le_of_lt (lt_of_le_of_lt (le_max_left _ _) ha))
-  obtain ⟨t, ht, hVt⟩ := hpre a⁻¹ (inv_ne_zero ha0)
-  refine ⟨(a • ·) '' t, ht.image _, fun x hx ↦ ?_⟩
-  obtain ⟨v, hv, rfl⟩ := hsa hx
-  obtain ⟨y, hy, w, hw, hvw⟩ := mem_iUnion_vadd_smul_iff.1 (hVt hv)
-  refine mem_iUnion₂.2 ⟨a • y, mem_image_of_mem _ hy, w, hw, ?_⟩
-  simp only [vadd_eq_add]
-  rw [← hvw, smul_add, smul_smul, mul_inv_cancel₀ ha0, one_smul]
-
-/-- In a complete uniform additive group that is a Schwartz space, the closure of every von
-Neumann bounded set is compact. -/
-theorem isCompact_closure_of_isVonNBounded {E : Type*} [AddCommGroup E] [Module 𝕜 E]
-    [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E] [SchwartzSpace 𝕜 E]
-    {s : Set E} (hs : Bornology.IsVonNBounded 𝕜 s) : IsCompact (closure s) :=
-  isCompact_iff_totallyBounded_isComplete.2
-    ⟨(totallyBounded_of_isVonNBounded hs).closure, isClosed_closure.isComplete⟩
-
-/-- Every complete uniform additive group that is a Schwartz space is a Montel space. Combined
-with `MontelSpace.strongBidualEquiv`, this shows that Fréchet–Schwartz spaces are reflexive. -/
-theorem montelSpace (𝕜 E : Type*) [NontriviallyNormedField 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [UniformSpace E] [IsUniformAddGroup E]
-    [CompleteSpace E] [SchwartzSpace 𝕜 E] : MontelSpace 𝕜 E where
+/-- Every complete uniform additive group that is a Schwartz space is a Montel space. Over `ℝ` or
+`ℂ`, combined with `MontelSpace.strongBidualEquiv`, this shows that Fréchet–Schwartz spaces are
+reflexive. -/
+instance (priority := low) montelSpace {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E] [SchwartzSpace 𝕜 E] :
+    MontelSpace 𝕜 E where
   heine_borel _ hclosed hbdd := by
     rw [← hclosed.closure_eq]
-    exact isCompact_closure_of_isVonNBounded hbdd
+    exact Bornology.IsVonNBounded.isCompact_closure_of_schwartzSpace hbdd
+
+/-- Every Hausdorff topological vector space over a complete nontrivially normed field that is a
+Schwartz space and has a von Neumann bounded neighbourhood of `0` is finite-dimensional. -/
+theorem finiteDimensional_of_isVonNBounded_nhds_zero [CompleteSpace 𝕜]
+    [IsTopologicalAddGroup E] [T2Space E] [ContinuousSMul 𝕜 E] [SchwartzSpace 𝕜 E]
+    {V : Set E} (hV : V ∈ 𝓝 (0 : E)) (hb : Bornology.IsVonNBounded 𝕜 V) :
+    FiniteDimensional 𝕜 E :=
+  let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  FiniteDimensional.of_totallyBounded_nhds_zero 𝕜 hV hb.totallyBounded_of_schwartzSpace
 
 /-- Every normed Schwartz space over a complete nontrivially normed field is
 finite-dimensional. -/
 theorem finiteDimensional_of_normedSpace {E : Type*} [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SchwartzSpace 𝕜 E] :
     FiniteDimensional 𝕜 E :=
-  FiniteDimensional.of_totallyBounded_nhds_zero 𝕜 (Metric.ball_mem_nhds 0 one_pos)
-    (totallyBounded_of_isVonNBounded (NormedSpace.isVonNBounded_ball 𝕜 E 1))
-
-/-- The Schwartz property pulls back along any inducing linear map into a topological additive
-group. -/
-theorem of_isInducing [IsTopologicalAddGroup E] [SchwartzSpace 𝕜 E]
-    (f : F →ₗ[𝕜] E) (hf : Topology.IsInducing f) : SchwartzSpace 𝕜 F where
-  exists_mem_nhds_precompact U hU := by
-    classical
-    have hU' : ∃ U' ∈ 𝓝 (0 : E), f ⁻¹' U' ⊆ U := by
-      have : U ∈ Filter.comap f (𝓝 (0 : E)) := by
-        simpa [hf.nhds_eq_comap, map_zero] using hU
-      exact Filter.mem_comap.1 this
-    obtain ⟨U', hU', hUsub⟩ := hU'
-    have hsub : {p : E × E | p.1 - p.2 ∈ U'} ∈ 𝓝 ((0 : E), (0 : E)) :=
-      continuous_sub.continuousAt.preimage_mem_nhds (by simpa using hU')
-    obtain ⟨W₁, hW₁, W₂, hW₂, hWW⟩ := mem_nhds_prod_iff.1 hsub
-    set W := W₁ ∩ W₂
-    have hW : W ∈ 𝓝 (0 : E) := inter_mem hW₁ hW₂
-    obtain ⟨V', hV', hpre⟩ := exists_mem_nhds_precompact (𝕜 := 𝕜) W hW
-    set V := f ⁻¹' V'
-    have hV : V ∈ 𝓝 (0 : F) := by
-      rw [hf.nhds_eq_comap, map_zero]
-      exact Filter.preimage_mem_comap hV'
-    refine ⟨V, hV, fun c hc ↦ ?_⟩
-    obtain ⟨t, ht, hVt⟩ := hpre c hc
-    set t₀ : Set E := {x ∈ t | ∃ y ∈ V, f y ∈ x +ᵥ (c • W)}
-    have : Finite t₀ := (ht.subset (t := t₀) fun _ hx ↦ hx.1).to_subtype
-    let g : t₀ → F := fun x ↦ Classical.choose x.property.2
-    refine ⟨range g, finite_range g, fun y hy ↦ ?_⟩
-    obtain ⟨x, hx, hfx⟩ := mem_iUnion₂.1 (hVt hy)
-    have hx₀ : x ∈ t₀ := ⟨hx, y, hy, hfx⟩
-    set y₀ : F := g ⟨x, hx₀⟩
-    have hfy₀ : f y₀ ∈ x +ᵥ (c • W) := (Classical.choose_spec hx₀.2).2
-    obtain ⟨w₁, hw₁, h1⟩ := mem_vadd_smul_iff.1 hfx
-    obtain ⟨w₂, hw₂, h2⟩ := mem_vadd_smul_iff.1 hfy₀
-    refine mem_iUnion_vadd_smul_iff.2
-      ⟨y₀, mem_range_self (f := g) ⟨x, hx₀⟩, c⁻¹ • (y - y₀), hUsub ?_, ?_⟩
-    · have hfw : f (c⁻¹ • (y - y₀)) = w₁ - w₂ := by
-        rw [map_smul, map_sub, ← h1, ← h2]
-        have : x + c • w₁ - (x + c • w₂) = c • (w₁ - w₂) := by rw [smul_sub]; abel
-        rw [this, inv_smul_smul₀ hc]
-      rw [mem_preimage, hfw]
-      exact hWW (Set.mk_mem_prod hw₁.1 hw₂.2)
-    · simp only [smul_inv_smul₀ hc, add_sub_cancel]
-
-/-- Every submodule of a Schwartz space (with the subspace topology) is a Schwartz space. -/
-instance submodule [IsTopologicalAddGroup E] [SchwartzSpace 𝕜 E] (S : Submodule 𝕜 E) :
-    SchwartzSpace 𝕜 S :=
-  of_isInducing S.subtype Topology.IsInducing.subtypeVal
-
-/-- The image of a Schwartz space under an open continuous linear map is a Schwartz space. -/
-theorem of_isOpenMap [SchwartzSpace 𝕜 E] (f : E →L[𝕜] F) (hf : IsOpenMap f) :
-    SchwartzSpace 𝕜 F where
-  exists_mem_nhds_precompact U hU := by
-    have hfU : f ⁻¹' U ∈ 𝓝 (0 : E) :=
-      f.continuous.continuousAt.preimage_mem_nhds (by simpa [map_zero] using hU)
-    obtain ⟨V, hV, hpre⟩ := exists_mem_nhds_precompact (𝕜 := 𝕜) (f ⁻¹' U) hfU
-    refine ⟨f '' V, map_zero f ▸ hf.image_mem_nhds hV, fun c hc ↦ ?_⟩
-    obtain ⟨t, ht, hVt⟩ := hpre c hc
-    refine ⟨f '' t, ht.image f, ?_⟩
-    rintro _ ⟨v, hv, rfl⟩
-    obtain ⟨y, hy, u, hu, hvu⟩ := mem_iUnion_vadd_smul_iff.1 (hVt hv)
-    refine mem_iUnion_vadd_smul_iff.2 ⟨f y, mem_image_of_mem f hy, f u, hu, ?_⟩
-    rw [← map_smul, ← map_add, hvu]
-
-/-- Every quotient of a Schwartz space by a submodule is a Schwartz space. -/
-instance quotient [ContinuousAdd E] [SchwartzSpace 𝕜 E] (S : Submodule 𝕜 E) :
-    SchwartzSpace 𝕜 (E ⧸ S) :=
-  of_isOpenMap S.mkQL S.isOpenQuotientMap_mkQL.isOpenMap
+  finiteDimensional_of_isVonNBounded_nhds_zero (Metric.ball_mem_nhds 0 one_pos)
+    (NormedSpace.isVonNBounded_ball 𝕜 E 1)
 
 /-- An arbitrary product of Schwartz spaces is a Schwartz space. -/
 instance pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)]
@@ -276,10 +278,12 @@ instance pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, 
     have hS : (Set.univ.pi fun i : I ↦ tᵢ i.val).Finite :=
       Set.Finite.pi fun i ↦ htᵢ i.val
     refine ⟨ext '' (Set.univ.pi fun i : I ↦ tᵢ i.val), hS.image ext, fun v hv ↦ ?_⟩
-    have hvi (i : I) : ∃ y ∈ tᵢ i.val, ∃ u ∈ Uᵢ i.val, y + c • u = v i.val :=
-      mem_iUnion_vadd_smul_iff.1 (hcov i.val (hv i.val i.property))
+    have hvi (i : I) : ∃ y ∈ tᵢ i.val, ∃ u ∈ Uᵢ i.val, y + c • u = v i.val := by
+      simpa only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
+        using hcov i.val (hv i.val i.property)
     choose y hy u hu hyv using hvi
-    refine mem_iUnion_vadd_smul_iff.2 ⟨ext y, mem_image_of_mem ext (fun i _ ↦ hy i),
+    simp only [mem_iUnion, mem_vadd_set, exists_mem_smul_set, vadd_eq_add, exists_prop]
+    refine ⟨ext y, mem_image_of_mem ext (fun i _ ↦ hy i),
       fun i ↦ if hi : i ∈ I then u ⟨i, hi⟩ else c⁻¹ • v i, hIU fun i hi ↦ ?_, ?_⟩
     · simpa only [hi, ↓reduceDIte] using hu ⟨i, hi⟩
     · ext i
@@ -299,11 +303,11 @@ instance prod [SchwartzSpace 𝕜 E] [SchwartzSpace 𝕜 F] : SchwartzSpace 𝕜
     refine ⟨V₁ ×ˢ V₂, prod_mem_nhds hV₁ hV₂, fun c hc ↦ ?_⟩
     obtain ⟨t₁, ht₁, hcov₁⟩ := hpre₁ c hc
     obtain ⟨t₂, ht₂, hcov₂⟩ := hpre₂ c hc
-    refine ⟨t₁ ×ˢ t₂, ht₁.prod ht₂, fun ⟨v₁, v₂⟩ ⟨hv₁, hv₂⟩ ↦ ?_⟩
-    obtain ⟨y₁, hy₁, u₁, hu₁, h₁⟩ := mem_iUnion_vadd_smul_iff.1 (hcov₁ hv₁)
-    obtain ⟨y₂, hy₂, u₂, hu₂, h₂⟩ := mem_iUnion_vadd_smul_iff.1 (hcov₂ hv₂)
-    exact mem_iUnion_vadd_smul_iff.2 ⟨(y₁, y₂), ⟨hy₁, hy₂⟩, (u₁, u₂), hUU ⟨hu₁, hu₂⟩,
-      Prod.ext h₁ h₂⟩
+    simp only [iUnion_vadd_set, vadd_eq_add] at hcov₁ hcov₂ ⊢
+    refine ⟨t₁ ×ˢ t₂, ht₁.prod ht₂, ?_⟩
+    calc V₁ ×ˢ V₂ ⊆ (t₁ + c • U₁) ×ˢ (t₂ + c • U₂) := prod_mono hcov₁ hcov₂
+      _ = t₁ ×ˢ t₂ + c • (U₁ ×ˢ U₂) := by rw [← prod_add_prod_comm, smul_set_prod]
+      _ ⊆ t₁ ×ˢ t₂ + c • W := add_subset_add_left (smul_set_mono hUU)
 
 /-- A Schwartz space over `𝕜` is a Schwartz space over every nontrivially normed field extension
 `𝕜'` acting compatibly and continuously. -/
@@ -317,13 +321,8 @@ theorem of_isScalarTower (𝕜' : Type*) [NontriviallyNormedField 𝕜'] [Normed
     obtain ⟨a, ha0, hac⟩ := NormedField.exists_norm_lt 𝕜 (norm_pos_iff.2 hc)
     obtain ⟨t, ht, hcov⟩ := hpre a (norm_pos_iff.1 ha0)
     refine ⟨t, ht, hcov.trans (iUnion₂_mono fun y _ ↦ vadd_set_mono ?_)⟩
-    rintro _ ⟨u, hu, rfl⟩
-    refine ⟨(c⁻¹ * algebraMap 𝕜 𝕜' a) • u, hU₀sub (hbal.smul_mem ?_ hu), ?_⟩
-    · rw [norm_mul, norm_inv, norm_algebraMap, norm_one, mul_one,
-        inv_mul_le_iff₀ (norm_pos_iff.2 hc), mul_one]
-      exact hac.le
-    · dsimp only
-      rw [smul_smul, mul_inv_cancel_left₀ hc, algebraMap_smul]
+    rw [← IsScalarTower.algebraMap_smul 𝕜' a U₀]
+    exact (hbal.smul_mono (by simpa [norm_algebraMap] using hac.le)).trans (smul_set_mono hU₀sub)
 
 end Basic
 
@@ -333,73 +332,6 @@ section Seminorms
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {p : SeminormFamily 𝕜 E ι}
-
-omit [TopologicalSpace E] in
-/-- Finite-product cell selection turning componentwise `ε`-nets on a unit ball into a joint
-`ε`-net for the finite supremum of seminorms. -/
-private lemma exists_finite_cover_finset_sup_ball {s : Finset ι} {T : Finset ι} {ε : ℝ}
-    (hε : 0 < ε)
-    (hnet : ∀ i ∈ s, ∃ F : Set E, F.Finite ∧
-      (T.sup p).ball 0 1 ⊆ ⋃ y ∈ F, (p i).ball y ε) :
-    ∃ F : Set E, F.Finite ∧
-      (T.sup p).ball 0 1 ⊆ ⋃ y ∈ F, (s.sup p).ball y (2 * ε) := by
-  classical
-  choose Fᵢ hFᵢ hcovᵢ using fun i : s ↦ hnet i.val i.property
-  let S : Set (s → E) := Set.univ.pi Fᵢ
-  have hS : S.Finite := Set.Finite.pi hFᵢ
-  let C : (s → E) → Set E :=
-    fun g ↦ {x ∈ (T.sup p).ball 0 1 | ∀ i : s, p i.val (x - g i) < ε}
-  let S₀ : Set (s → E) := {g ∈ S | (C g).Nonempty}
-  have : Finite S₀ := (hS.subset (t := S₀) fun _ hg ↦ hg.1).to_subtype
-  let pick : S₀ → E := fun g ↦ Classical.choose g.property.2
-  refine ⟨range pick, finite_range pick, fun x hx ↦ ?_⟩
-  have hxi (i : s) : ∃ y ∈ Fᵢ i, p i.val (x - y) < ε := by
-    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcovᵢ i hx)
-    exact ⟨y, hy, (Seminorm.mem_ball _).1 hxy⟩
-  choose g hg hgx using hxi
-  have hg₀ : g ∈ S₀ := ⟨fun i _ ↦ hg i, x, hx, hgx⟩
-  set y : E := pick ⟨g, hg₀⟩
-  have hy : y ∈ C g := Classical.choose_spec hg₀.2
-  refine mem_iUnion₂.2 ⟨y, mem_range_self (f := pick) ⟨g, hg₀⟩, ?_⟩
-  rw [Seminorm.mem_ball]
-  refine Seminorm.finset_sup_apply_lt (by positivity) fun i hi ↦ ?_
-  calc p i (x - y)
-      = p i ((x - g ⟨i, hi⟩) + (g ⟨i, hi⟩ - y)) := by congr 1; abel
-    _ ≤ p i (x - g ⟨i, hi⟩) + p i (g ⟨i, hi⟩ - y) := map_add_le_add _ _ _
-    _ = p i (x - g ⟨i, hi⟩) + p i (y - g ⟨i, hi⟩) := by rw [map_sub_rev (p i) (g ⟨i, hi⟩) y]
-    _ < ε + ε := add_lt_add (hgx ⟨i, hi⟩) (hy.2 ⟨i, hi⟩)
-    _ = 2 * ε := by ring
-
-omit [TopologicalSpace E] in
-/-- Forward seminorm estimate: relative precompactness of a `(t.sup p)`-ball with respect to a
-`p i`-ball yields finite `ε`-nets for `p i` on the unit ball of `t.sup p`. -/
-private lemma exists_finite_cover_of_precompact_ball {i : ι} {t : Finset ι} {r : ℝ} (hr : 0 < r)
-    (hpre : ∀ c : 𝕜, c ≠ 0 → ∃ F : Set E, F.Finite ∧
-      (t.sup p).ball 0 r ⊆ ⋃ y ∈ F, y +ᵥ (c • (({i} : Finset ι).sup p).ball 0 1))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ F : Set E, F.Finite ∧ (t.sup p).ball 0 1 ⊆ ⋃ y ∈ F, (p i).ball y ε := by
-  obtain ⟨a, ha0, har⟩ := NormedField.exists_norm_lt 𝕜 hr
-  have ha : a ≠ 0 := norm_pos_iff.1 ha0
-  obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt 𝕜 (mul_pos ha0 hε)
-  obtain ⟨F₀, hF₀, hcov⟩ := hpre c (norm_pos_iff.1 hc0)
-  refine ⟨(a⁻¹ • ·) '' F₀, hF₀.image _, fun x hx ↦ ?_⟩
-  have hax : a • x ∈ (t.sup p).ball 0 r := by
-    rw [Seminorm.mem_ball_zero, map_smul_eq_mul]
-    calc ‖a‖ * (t.sup p) x
-        ≤ ‖a‖ * 1 := mul_le_mul_of_nonneg_left ((Seminorm.mem_ball_zero _).1 hx).le ha0.le
-      _ < r := by simpa using har
-  obtain ⟨y, hy, u, hu, hvu⟩ := TauCeti.mem_iUnion_vadd_smul_iff.1 (hcov hax)
-  have hu' : p i u < 1 := by
-    simpa only [Finset.sup_singleton, Seminorm.mem_ball_zero] using hu
-  refine mem_iUnion₂.2 ⟨a⁻¹ • y, mem_image_of_mem _ hy, ?_⟩
-  rw [Seminorm.mem_ball]
-  have hdiff : x - a⁻¹ • y = (a⁻¹ * c) • u := by
-    have hx' : x = a⁻¹ • (y + c • u) := by rw [hvu, inv_smul_smul₀ ha]
-    rw [hx', smul_add, smul_smul, add_sub_cancel_left]
-  rw [hdiff, map_smul_eq_mul, norm_mul, norm_inv]
-  calc ‖a‖⁻¹ * ‖c‖ * p i u
-      ≤ ‖a‖⁻¹ * ‖c‖ * 1 := mul_le_mul_of_nonneg_left hu'.le (by positivity)
-    _ < ε := by rw [mul_one, inv_mul_lt_iff₀ ha0]; exact hc
 
 /-- Characterization of `TauCeti.SchwartzSpace` for a topology generated by a family of seminorms:
 each seminorm `p i` admits a finite subfamily `t` whose unit ball is precompact for `p i`. -/
@@ -411,7 +343,8 @@ theorem WithSeminorms.schwartzSpace_iff (hp : WithSeminorms p) :
   constructor
   · intro h i
     obtain ⟨⟨t, r⟩, hr, hpre⟩ := h ⟨{i}, 1⟩ one_pos
-    exact ⟨t, fun _ hε ↦ exists_finite_cover_of_precompact_ball hr hpre hε⟩
+    exact ⟨t, fun _ hε ↦ Seminorm.exists_finite_cover_ball_of_precompact hr
+      (by simpa only [Finset.sup_singleton] using hpre) hε⟩
   · intro h ⟨s, r⟩ hr
     classical
     choose tᵢ htᵢ using h
@@ -420,24 +353,15 @@ theorem WithSeminorms.schwartzSpace_iff (hp : WithSeminorms p) :
     have hε : 0 < ‖c‖ * r / 2 := by
       have := norm_pos_iff.2 hc
       positivity
-    obtain ⟨F, hF, hcov⟩ := exists_finite_cover_finset_sup_ball (p := p) (s := s) (T := T) hε
-      fun i hi ↦ by
+    obtain ⟨F, hF, hcov⟩ := Seminorm.exists_finite_cover_finset_sup_ball (p := p) (s := s)
+      (A := (T.sup p).ball 0 1) hε fun i hi ↦ by
         obtain ⟨Fᵢ, hFᵢ, hcovᵢ⟩ := htᵢ i (‖c‖ * r / 2) hε
-        refine ⟨Fᵢ, hFᵢ, fun x hx ↦ hcovᵢ ?_⟩
-        have hle : (tᵢ i).sup p ≤ T.sup p :=
-          Finset.sup_mono (Finset.subset_biUnion_of_mem tᵢ hi)
-        exact (Seminorm.mem_ball_zero _).2
-          (lt_of_le_of_lt (hle x) ((Seminorm.mem_ball_zero _).1 hx))
-    refine ⟨F, hF, fun x hx ↦ ?_⟩
-    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov hx)
-    refine TauCeti.mem_iUnion_vadd_smul_iff.2 ⟨y, hy, c⁻¹ • (x - y), ?_, ?_⟩
-    · rw [Seminorm.mem_ball_zero, map_smul_eq_mul, norm_inv]
-      have hxy' : (s.sup p) (x - y) < ‖c‖ * r := by
-        have := (Seminorm.mem_ball _).1 hxy
-        linarith
-      rw [inv_mul_lt_iff₀ (norm_pos_iff.2 hc)]
-      exact hxy'
-    · simp only [smul_inv_smul₀ hc, add_sub_cancel]
+        exact ⟨Fᵢ, hFᵢ,
+          (Seminorm.ball_antitone (Finset.sup_mono (Finset.subset_biUnion_of_mem tᵢ hi))).trans
+            hcovᵢ⟩
+    refine ⟨F, hF, ?_⟩
+    simpa only [Seminorm.smul_ball_zero hc, Seminorm.vadd_ball, vadd_eq_add, add_zero,
+      mul_div_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hcov
 
 /-- Characterization of `TauCeti.SchwartzSpace` for a topology generated by a directed family of
 seminorms: for every `i`, there exists `j` such that the unit ball of `p j` is precompact for
@@ -455,10 +379,7 @@ theorem WithSeminorms.schwartzSpace_iff_of_directed (hp : WithSeminorms p)
     obtain ⟨j, hj⟩ := hp_dir.finset_le t
     refine ⟨j, fun ε hε ↦ ?_⟩
     obtain ⟨F, hF, hcov⟩ := ht ε hε
-    refine ⟨F, hF, fun x hx ↦ hcov ?_⟩
-    have hle : t.sup p ≤ p j := Finset.sup_le hj
-    exact (Seminorm.mem_ball_zero _).2
-      (lt_of_le_of_lt (hle x) ((Seminorm.mem_ball_zero _).1 hx))
+    exact ⟨F, hF, (Seminorm.ball_antitone (Finset.sup_le hj)).trans hcov⟩
   · intro h i
     obtain ⟨j, hj⟩ := h i
     exact ⟨{j}, fun ε hε ↦ by simpa only [Finset.sup_singleton] using hj ε hε⟩
