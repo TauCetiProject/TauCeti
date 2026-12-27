@@ -54,7 +54,7 @@ theorem costandard_le_of_hasFiniteFlag_quotient {s : Set I}
   have hz : costandardι E i ≫ ModuleCat.ofHom K.mkQ = 0 := by
     refine hK.hom_eq_zero_of_tgt ?_ _
     intro Z hZ g
-    obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn W).mp hZ
+    obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
     obtain ⟨u, hu⟩ := hu j hj
     have := hE j hj
     exact (comp_eq_zero_iff_of_mono (e.hom ≫ u)).mp
