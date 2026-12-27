@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.ExtensionByZero
@@ -61,7 +61,7 @@ open CategoryTheory Limits
 
 namespace SheafOfModules
 
-universe u₁ v₁ v w u₂ v₂
+universe u₁ v₁ v w
 
 noncomputable section
 
@@ -136,45 +136,15 @@ instance preservesInjectiveObjects_overFunctor :
 
 end OverFunctor
 
-section Adjunction
-
-variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
-  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D} {G : D ⥤ C}
-  {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
-  [Functor.IsContinuous F J K] [Functor.IsContinuous G K J]
-  (adj : F ⊣ G) (φ : S ⟶ (F.sheafPushforwardContinuous RingCat J K).obj R)
-  (ψ : R ⟶ (G.sheafPushforwardContinuous RingCat K J).obj S)
-  (H₁ : haveI := Functor.isContinuous_comp G F K J K
-    pushforwardIdHom R ≫ (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app R =
-      pushforwardCompHom ψ φ)
-  (H₂ : haveI := Functor.isContinuous_comp F G J K J
-    pushforwardCompHom φ ψ ≫ (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app S =
-      pushforwardIdHom S)
-
-theorem isIso_pushforwardPushforwardAdj_counit [IsIso adj.unit] :
-    IsIso (pushforwardPushforwardAdj.{v} adj φ ψ H₁ H₂).counit := by
-  dsimp only [pushforwardPushforwardAdj]
-  have := Functor.isContinuous_comp F G J K J
-  refine IsIso.comp_isIso' (pushforwardComp _ _).isIso_hom (IsIso.comp_isIso' ?_ inferInstance)
-  exact (pushforwardNatIso _ (asIso adj.unit)).isIso_hom
-
-include ψ H₁ H₂ in
-theorem isIso_pullbackPushforwardAdjunction_unit_of_isIso_unit [IsIso adj.unit]
-    [(pushforward.{v} φ).IsRightAdjoint] :
-    IsIso (pullbackPushforwardAdjunction.{v} φ).unit := by
-  let t : Adjunction.Triple _ (pushforward.{v} φ) _ :=
-    ⟨pullbackPushforwardAdjunction φ, pushforwardPushforwardAdj adj φ ψ H₁ H₂⟩
-  exact t.isIso_unit_iff_isIso_counit.mpr
-    (isIso_pushforwardPushforwardAdj_counit adj φ ψ H₁ H₂)
-
-end Adjunction
-
 section OverMap
 
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C] {J : GrothendieckTopology C}
   (R : Sheaf J RingCat.{w}) {X Y : C} (i : X ⟶ Y) [Mono i]
 
+/-- The adjunction of slice pushforwards has invertible counit along a monomorphism. -/
 instance isIso_overMapPushforwardAdj_counit :
+    -- The type annotation fixes the module universe on overMap before taking the counit.
+    -- There is no equality to rewrite here.
     IsIso (show overMap.{v} R i ⊣ overPullback R i from overMapPushforwardAdj R i).counit := by
   have : IsIso (Over.mapPullbackAdj i).unit :=
     (NatTrans.isIso_iff_isIso_app _).mpr fun _ ↦ inferInstance
