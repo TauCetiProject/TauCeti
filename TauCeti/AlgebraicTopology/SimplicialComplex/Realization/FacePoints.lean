@@ -78,24 +78,31 @@ theorem facePoints_inj : facePoints L = facePoints L' ↔ L = L' :=
 
 @[simp]
 theorem facePoints_bot : facePoints (⊥ : PreAbstractSimplicialComplex ι) = ∅ :=
-  Set.eq_empty_of_forall_notMem fun _ hx ↦ hx
+  Set.eq_empty_of_forall_notMem fun _ hx ↦
+    PreAbstractSimplicialComplex.notMem_bot (mem_facePoints.mp hx)
 
 /-- Every point of the realization of the full simplex lies in a face of `⊤`. -/
 @[simp]
 theorem facePoints_top : facePoints (⊤ : PreAbstractSimplicialComplex ι) = Set.univ :=
   Set.eq_univ_of_forall fun x ↦
-    le_top (a := (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex)
-      (support_mem _ x)
+    facePoints_mono (PreAbstractSimplicialComplex.le_top
+      (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex)
+      (mem_facePoints.mpr (mem_toPreAbstractSimplicialComplex.mpr (support_mem _ x)))
 
 /-- The points of `L ⊔ L'` are those of `L` together with those of `L'`. -/
 @[simp]
 theorem facePoints_sup : facePoints (L ⊔ L') = facePoints L ∪ facePoints L' :=
-  Set.ext fun _ ↦ Iff.rfl
+  Set.ext fun x ↦ by
+    rw [Set.mem_union, mem_facePoints, mem_facePoints, mem_facePoints]
+    -- The faces of the supremum are defined as the union of the two face sets.
+    exact Set.mem_union x.val.support L.faces L'.faces
 
 /-- The points of `L ⊓ L'` are the points common to `L` and `L'`. -/
 @[simp]
 theorem facePoints_inf : facePoints (L ⊓ L') = facePoints L ∩ facePoints L' :=
-  Set.ext fun _ ↦ Iff.rfl
+  Set.ext fun _ ↦ by
+    rw [Set.mem_inter_iff, mem_facePoints, PreAbstractSimplicialComplex.mem_inf,
+      mem_facePoints, mem_facePoints]
 
 theorem isClosed_facePoints (L : PreAbstractSimplicialComplex ι) : IsClosed (facePoints L) :=
   isClosed_setOf_support_mem L
@@ -134,5 +141,29 @@ theorem realizationHomeomorphFacePoints_symm_val (K : AbstractSimplicialComplex 
   refine (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val ..).trans ?_
   ext
   simp only [Finsupp.comapDomain_apply, Function.Embedding.refl_apply]
+
+/-- The face-points homeomorphism with the support condition written explicitly, as in
+the polyhedron of a precomplex. -/
+def realizationHomeomorphSetOfSupportMem (K : AbstractSimplicialComplex ι) :
+    Realization K ≃ₜ {x : Realization (⊤ : AbstractSimplicialComplex ι) //
+      x.val.support ∈ K.toPreAbstractSimplicialComplex} :=
+  K.realizationHomeomorphFacePoints.trans
+    (Homeomorph.setCongr (t := {x : Realization (⊤ : AbstractSimplicialComplex ι) |
+      x.val.support ∈ K.toPreAbstractSimplicialComplex})
+      (Set.ext fun _ ↦ mem_facePoints))
+
+@[simp]
+theorem realizationHomeomorphSetOfSupportMem_val (K : AbstractSimplicialComplex ι)
+    (x : Realization K) : (K.realizationHomeomorphSetOfSupportMem x).val.val = x.val := by
+  -- setCongr changes only the membership proof of the image.
+  exact K.realizationHomeomorphFacePoints_val x
+
+@[simp]
+theorem realizationHomeomorphSetOfSupportMem_symm_val (K : AbstractSimplicialComplex ι)
+    (y : {x : Realization (⊤ : AbstractSimplicialComplex ι) //
+      x.val.support ∈ K.toPreAbstractSimplicialComplex}) :
+    (K.realizationHomeomorphSetOfSupportMem.symm y).val = y.val.val := by
+  -- The inverse setCongr keeps the same point with its facePoints membership proof.
+  exact K.realizationHomeomorphFacePoints_symm_val ⟨y.val, mem_facePoints.mpr y.property⟩
 
 end AbstractSimplicialComplex

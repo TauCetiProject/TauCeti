@@ -240,6 +240,16 @@ theorem PLHomeomorphic.exists_homeomorph_realization
     rw [← hy, heinv]
     rfl
 
+/-- The coordinates of the underlying precomplex are precisely the barycentric coordinates
+of points in the realization of the complex. -/
+theorem realizedCoords_toPreAbstractSimplicialComplex {γ : Type*}
+    (K : AbstractSimplicialComplex γ) :
+    realizedCoords K.toPreAbstractSimplicialComplex =
+      range fun x : Realization K => (x.val : γ → ℝ) := by
+  rw [realizedCoords, ← K.realizationHomeomorphSetOfSupportMem.surjective.range_comp]
+  exact congrArg range (funext fun x => by
+    rw [Function.comp_apply, realizationHomeomorphSetOfSupportMem_val])
+
 /-- A homeomorphism of full realizations with PL coordinate formulas in both directions is a
 `PLHomeomorphic` relation between the underlying precomplexes: the converse of
 `PLHomeomorphic.exists_homeomorph_realization`. The realizations are identified with the
@@ -251,32 +261,15 @@ theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
     (hg : IsPLOn g (range fun y : Realization D => (y.val : δ → ℝ)))
     (he : ∀ x, f (x.val : γ → ℝ) = (e x).val) (heinv : ∀ y, g (y.val : δ → ℝ) = (e.symm y).val) :
     PLHomeomorphic C.toPreAbstractSimplicialComplex D.toPreAbstractSimplicialComplex := by
-  let rC := C.realizationHomeomorphFacePoints.trans
-    (Homeomorph.setCongr (t := {x | x.val.support ∈ C.toPreAbstractSimplicialComplex})
-      (Set.ext fun _ => mem_facePoints))
-  let rD := D.realizationHomeomorphFacePoints.trans
-    (Homeomorph.setCongr (t := {x | x.val.support ∈ D.toPreAbstractSimplicialComplex})
-      (Set.ext fun _ => mem_facePoints))
-  have hCr : realizedCoords C.toPreAbstractSimplicialComplex =
-      range fun x : Realization C => (x.val : γ → ℝ) := by
-    rw [realizedCoords, ← rC.surjective.range_comp]
-    exact congrArg range (funext fun x => by simp [Function.comp, rC])
-  have hDr : realizedCoords D.toPreAbstractSimplicialComplex =
-      range fun y : Realization D => (y.val : δ → ℝ) := by
-    rw [realizedCoords, ← rD.surjective.range_comp]
-    exact congrArg range (funext fun x => by simp [Function.comp, rD])
-  refine PLHomeomorphic.intro ((rC.symm.trans e).trans rD) f g (hCr ▸ hf) (hDr ▸ hg)
-    (fun x => ?_) (fun y => ?_)
-  -- In both directions setCongr only changes the membership proof, so the retyped
-  -- points have definitionally equal coordinates.
-  · simpa only [rC, rD, Homeomorph.trans_apply, Homeomorph.symm_trans_apply,
-      Homeomorph.setCongr_apply, Homeomorph.setCongr_symm_apply,
-      realizationHomeomorphFacePoints_val, realizationHomeomorphFacePoints_symm_val]
-      using! he (rC.symm x)
-  · simpa only [rC, rD, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
-      Homeomorph.trans_apply, Homeomorph.setCongr_apply, Homeomorph.setCongr_symm_apply,
-      realizationHomeomorphFacePoints_val, realizationHomeomorphFacePoints_symm_val]
-      using! heinv (rD.symm y)
+  rw [← realizedCoords_toPreAbstractSimplicialComplex] at hf hg
+  refine PLHomeomorphic.intro
+    ((C.realizationHomeomorphSetOfSupportMem.symm.trans e).trans
+      D.realizationHomeomorphSetOfSupportMem) f g hf hg (fun x => ?_) (fun y => ?_)
+  · rw [Homeomorph.trans_apply, Homeomorph.trans_apply, realizationHomeomorphSetOfSupportMem_val,
+      ← he, realizationHomeomorphSetOfSupportMem_symm_val]
+  · rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
+      realizationHomeomorphSetOfSupportMem_val, ← heinv,
+      realizationHomeomorphSetOfSupportMem_symm_val]
 
 /-! ### Simplicial isomorphisms -/
 

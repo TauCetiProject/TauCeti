@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
@@ -46,7 +45,7 @@ The proof has two steps.
 * **Subcomplexes.** Inside the realization of `⊤`, the polyhedron of `K`, the points whose
   barycentric support is a face of `K`, is a retract of its open simplicial neighbourhood
   (`AbstractSimplicialComplex.openSimplicialNeighborhoodRetraction`), and it is homeomorphic to
-  `|K|` (`PreAbstractSimplicialComplex.realizationRelabelingHomeomorph`). A retract of an open
+  `|K|` (`AbstractSimplicialComplex.realizationHomeomorphFacePoints`). A retract of an open
   subset of a Euclidean neighbourhood retract is one
   (`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`).
 
@@ -168,9 +167,7 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
       (T.openSimplicialNeighborhoodRetraction P)
       (T.openSimplicialNeighborhoodRetraction_inclusion P)
   exact IsEuclideanNeighborhoodRetract.of_homeomorph
-    ((Homeomorph.setCongr (s := {x : Realization T | x.val.support ∈ P})
-      (Set.ext fun _ => mem_facePoints.symm)).trans
-      K.realizationHomeomorphFacePoints.symm)
+    K.realizationHomeomorphSetOfSupportMem.symm
 
 /-- **The skeleta of a finite polyhedron are Euclidean neighbourhood retracts.** For a complex on a
 finite vertex type, the `n`-skeleton of `|K|`, the closed subspace of points with at most `n + 1`
