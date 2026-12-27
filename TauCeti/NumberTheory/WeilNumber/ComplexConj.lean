@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.WeilNumber.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 
@@ -119,11 +120,8 @@ or CM. It is a number field, because a Weil number is algebraic over `ℚ`. -/
 theorem IsWeilNumber.isTotallyReal_or_isCMField [CharZero K] {q : ℚ} {n : ℤ} {x : K}
     (hx : IsWeilNumber (q : ℝ) n x) (hK : IntermediateField.adjoin ℚ {x} = ⊤) :
     IsTotallyReal K ∨ IsCMField K := by
-  have : NumberField K := by
-    have := IntermediateField.adjoin.finiteDimensional hx.isIntegral
-    rw [hK] at this
-    have := (IntermediateField.topEquiv (F := ℚ) (E := K)).toLinearEquiv.finiteDimensional
-    exact ⟨⟩
+  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hK fun y hy ↦
+    Set.mem_singleton_iff.1 hy ▸ hx.isIntegral
   refine NumberField.isTotallyReal_or_isCMField_of_adjoin_eq_top hK fun y hy ↦ ?_
   rw [Set.mem_singleton_iff.1 hy]
   exact ⟨(q : K) ^ n / x, fun φ ↦ by simp [hx.conj_apply φ]⟩
