@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
@@ -48,6 +50,9 @@ fixing the image of `κ(y)`, a finite extension of `K`
 * `AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq`:
   for any field `Ω` over `K`, a point of a scheme locally quasi-finite over `K` with values in `Ω`
   is fixed by the elements of `Gal(Ω/K)` fixing a finite extension of `K` in `Ω`.
+* `AlgebraicGeometry.Scheme.exists_forall_exists_comp_eq_genericPointScheme`: an irreducible scheme
+  has a geometric generic point which lifts through every point of a scheme locally quasi-finite
+  over its generic point.
 
 ## References
 
@@ -167,3 +172,30 @@ theorem connectedSpace_iff_forall_eq_comp_of_isAlgClosed {s : Spec (.of K) ⟶ X
             toNonempty := ⟨s (IsLocalRing.closedPoint K)⟩ }
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+open Limits
+
+/-- **Geometric generic points.** An irreducible scheme `Y` has a geometric point `c` over its
+generic point, flat and quasi-compact over the latter, such that every point of a scheme `Z` locally
+quasi-finite over the generic point of `Y` is the image of a lift of `c` to `Z`. -/
+theorem exists_forall_exists_comp_eq_genericPointScheme (Y : Scheme.{u}) [IrreducibleSpace Y] :
+    ∃ (Ω : Type u) (_ : Field Ω) (_ : IsAlgClosed Ω) (c : Spec (.of Ω) ⟶ Y.genericPointScheme),
+      Flat c ∧ QuasiCompact c ∧ ∀ {Z : Scheme.{u}} (z : Z ⟶ Y.genericPointScheme)
+        [LocallyQuasiFinite z] (x : Z), ∃ b : Spec (.of Ω) ⟶ Z, b ≫ z = c ∧ ∀ t, b t = x := by
+  let η : genericPoints Y := ⟨genericPoint Y, by simp [genericPoints_eq_singleton]⟩
+  let K : Type u := Y.residueField η
+  let : Field K := inferInstanceAs (Field (Y.residueField η))
+  let i : Spec (.of K) ⟶ Y.genericPointScheme :=
+    Sigma.ι (fun x : genericPoints Y ↦ Spec (Y.residueField x)) η
+  have : IsIso i := inferInstanceAs
+    (IsIso (Sigma.ι (fun x : genericPoints Y ↦ Spec (Y.residueField x)) η))
+  refine ⟨AlgebraicClosure K, inferInstance, inferInstance,
+    Spec.map (CommRingCat.ofHom (algebraMap K _)) ≫ i, inferInstance, inferInstance,
+    fun z _ x ↦ ?_⟩
+  obtain ⟨b, hb, hbx⟩ := (z ≫ inv i).exists_comp_eq_and_apply_eq_of_isAlgClosed
+    (Ω := AlgebraicClosure K) x
+  exact ⟨b, by rw [← hb]; simp, hbx⟩
+
+end AlgebraicGeometry.Scheme

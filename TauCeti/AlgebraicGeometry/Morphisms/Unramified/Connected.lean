@@ -21,7 +21,9 @@ connected, `f` and `g` are therefore equal as soon as they agree on one nonempty
 (`TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified`). More generally, this
 holds for morphisms invariant under an endomorphism `φ` of `X` if `X` has no nontrivial open and
 closed subset stable under `φ`
-(`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`).
+(`TauCeti.AlgebraicGeometry.ext_of_comp_eq_self_of_formallyUnramified`). For any `X` it is enough
+that `f` and `g` agree on a dominant test scheme
+(`TauCeti.AlgebraicGeometry.ext_of_isDominant_of_formallyUnramified`).
 
 ## References
 
@@ -88,5 +90,16 @@ theorem ext_of_preconnectedSpace_of_formallyUnramified [PreconnectedSpace X] [No
     (h : f ≫ s = g ≫ s) (q : W ⟶ X) (hq : q ≫ f = q ≫ g) : f = g :=
   ext_of_comp_eq_self_of_formallyUnramified (φ := 𝟙 X) (fun _ hE _ ↦ isClopen_iff.mp hE) s h
     (Category.id_comp f) (Category.id_comp g) q hq
+
+/-- Two morphisms into a scheme separated and unramified over `Z`, with the same composite to `Z`,
+are equal if they agree on a dominant test scheme. The source need not be reduced, since they agree
+on an open and closed subscheme. -/
+theorem ext_of_isDominant_of_formallyUnramified {f g : X ⟶ Y} (s : Y ⟶ Z) [IsSeparated s]
+    [FormallyUnramified s] [LocallyOfFiniteType s] (h : f ≫ s = g ≫ s) (q : W ⟶ X) [IsDominant q]
+    (hq : q ≫ f = q ≫ g) : f = g := by
+  obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s h
+  have hE' : E = Set.univ :=
+    hE.isClosed.closure_eq.symm.trans (q.denseRange.mono ((hEq q).mp hq)).closure_eq
+  simpa [hE'] using hEq (𝟙 X)
 
 end TauCeti.AlgebraicGeometry

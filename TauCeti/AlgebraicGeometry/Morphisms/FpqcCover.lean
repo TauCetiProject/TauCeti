@@ -34,6 +34,10 @@ together.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base
   change.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
+* `TauCeti.AlgebraicGeometry.effectiveEpiFamily_of_flat` and
+  `TauCeti.AlgebraicGeometry.effectiveEpiFamily_of_isPullback_of_flat`: a finite, jointly surjective
+  family of flat quasi-compact morphisms is an effective epimorphic family, and so are its base
+  changes.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isQuotientMap`: fpqc covers are topological quotient maps.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.descendsAlong`: a property of morphisms which is local on
   the target and descends along surjective, flat, quasi-compact morphisms descends along fpqc
@@ -179,5 +183,40 @@ instance descendsAlong (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget
     (IsZariskiLocalAtTarget.of_isPullback (.flip <| .of_hasPullback _ _) H)
 
 end IsFpqcCover
+
+/-- **Descent along a finite flat family.** A finite, jointly surjective family of flat
+quasi-compact morphisms is an effective epimorphic family: morphisms on its members which agree
+wherever two members meet descend uniquely to the target. -/
+theorem effectiveEpiFamily_of_flat {ι : Type*} [Finite ι] {S : Scheme.{u}} {Z : ι → Scheme.{u}}
+    (f : ∀ i, Z i ⟶ S) [∀ i, Flat (f i)] [∀ i, QuasiCompact (f i)] (hf : ∀ s, ∃ i z, f i z = s) :
+    EffectiveEpiFamily Z f := by
+  let P : MorphismProperty Scheme.{u} := @Flat
+  let 𝒰 : S.Cover (Scheme.precoverage P) :=
+    { I₀ := ι
+      X := Z
+      f := f
+      mem₀ := by
+        rw [Scheme.presieve₀_mem_precoverage_iff]
+        exact ⟨hf, fun i ↦ (inferInstance : Flat (f i))⟩ }
+  have : Finite 𝒰.I₀ := ‹_›
+  have hq (i) : QuasiCompact (𝒰.f i) := inferInstanceAs (QuasiCompact (f i))
+  rw [← Sieve.effectiveEpimorphic_family,
+    Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
+  exact fun T ↦ (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
+    (Precoverage.generate_mem_toGrothendieck (J := Scheme.fpqcPrecoverage)
+      ⟨Scheme.presieve₀_mem_qcPrecoverage_iff.mpr (.of_finite (𝒰 := 𝒰)), 𝒰.mem₀⟩)
+
+/-- Every base change of a finite, jointly surjective family of flat quasi-compact morphisms is an
+effective epimorphic family. -/
+theorem effectiveEpiFamily_of_isPullback_of_flat {ι : Type*} [Finite ι] {S W : Scheme.{u}}
+    {Z Z' : ι → Scheme.{u}} {f : ∀ i, Z i ⟶ S} [∀ i, Flat (f i)] [∀ i, QuasiCompact (f i)]
+    (hf : ∀ s, ∃ i z, f i z = s) {w : W ⟶ S} {f' : ∀ i, Z' i ⟶ W} {w' : ∀ i, Z' i ⟶ Z i}
+    (H : ∀ i, IsPullback (f' i) (w' i) w (f i)) : EffectiveEpiFamily Z' f' := by
+  have hflat (i) : Flat (f' i) := MorphismProperty.of_isPullback (H i).flip inferInstance
+  have hqc (i) : QuasiCompact (f' i) := MorphismProperty.of_isPullback (H i).flip inferInstance
+  refine effectiveEpiFamily_of_flat f' fun x ↦ ?_
+  obtain ⟨i, t, ht⟩ := hf (w x)
+  obtain ⟨z, hz, -⟩ := Scheme.exists_preimage_of_isPullback (H i) x t ht.symm
+  exact ⟨i, z, hz⟩
 
 end TauCeti.AlgebraicGeometry

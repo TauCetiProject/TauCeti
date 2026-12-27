@@ -56,6 +56,8 @@ All in the namespace `AlgebraicGeometry`:
 * `Scheme.le_isoLocus_fromNormalization_fromGenericPointScheme` and
   `Scheme.isIso_fromNormalization_fromGenericPointScheme`: the normalization is an isomorphism over
   every open that is a normal scheme, so a normal scheme is its own normalization.
+* `Scheme.existsUnique_pullback_snd_fromGenericPointScheme_comp_eq`: for `S` smooth over a normal
+  scheme, morphisms from `S` to an integral scheme extend uniquely from the generic fibres.
 * `Scheme.mem_isoLocus_fromNormalization_fromGenericPointScheme_iff`: a finite
   normalization is an isomorphism near `x` exactly when `X` is normal at `x`.
 * `Scheme.isModification_fromNormalization_fromGenericPointScheme`: the finite
@@ -218,6 +220,37 @@ instance isIso_fromNormalization_fromGenericPointScheme [IsNormalScheme X] :
   exact X.le_isoLocus_fromNormalization_fromGenericPointScheme ⊤
 
 end QuasiCompact
+
+/-- **Morphisms to integral schemes extend from the generic fibre.** Let `Y` be a normal scheme and
+`s : S ⟶ Y` smooth. A morphism to a scheme `T` integral over `P`, defined on the fibres of `S` over
+the generic points of `Y` and lying over a morphism `q : S ⟶ P`, extends uniquely to a morphism
+`S ⟶ T` over `q`. Indeed `S` is its own normalization in these fibres, since normalization commutes
+with smooth base change. -/
+theorem existsUnique_pullback_snd_fromGenericPointScheme_comp_eq {Y S T P : Scheme.{u}}
+    [IsNormalScheme Y] [QuasiCompact Y.fromGenericPointScheme] (s : S ⟶ Y) [Smooth s] (t : T ⟶ P)
+    [IsIntegralHom t] (q : S ⟶ P) (τ : pullback Y.fromGenericPointScheme s ⟶ T)
+    (hτ : τ ≫ t = pullback.snd _ _ ≫ q) :
+    ∃! β : S ⟶ T, β ≫ t = q ∧ pullback.snd Y.fromGenericPointScheme s ≫ β = τ := by
+  let r := pullback.snd Y.fromGenericPointScheme s
+  have hr : IsIso r.fromNormalization := by
+    rw [← Hom.normalizationPullback_snd]
+    infer_instance
+  let e : S ⟶ pullback t q := inv r.fromNormalization ≫
+    r.normalizationDesc (pullback.lift τ r hτ) (pullback.snd t q) (pullback.lift_snd _ _ _).symm
+  have he : e ≫ pullback.snd _ _ = 𝟙 S := by simp [e]
+  have he' : r ≫ e = pullback.lift τ r hτ := by
+    have : r ≫ inv r.fromNormalization = r.toNormalization := by simp
+    simp [e, reassoc_of% this]
+  refine ⟨e ≫ pullback.fst _ _, ⟨?_, ?_⟩, fun β ⟨hβ, hβ'⟩ ↦ ?_⟩
+  · rw [Category.assoc, pullback.condition, reassoc_of% he]
+  · rw [reassoc_of% he', pullback.lift_fst]
+  · have key : r.fromNormalization ≫ pullback.lift β (𝟙 S) (by simpa using hβ) =
+        r.fromNormalization ≫ e := by
+      refine Hom.normalization.hom_ext _ _ _ (pullback.snd t q) ?_ (by simp) (by simp [he])
+      rw [Hom.toNormalization_fromNormalization_assoc, Hom.toNormalization_fromNormalization_assoc,
+        he']
+      apply pullback.hom_ext <;> simp [r, hβ']
+    rw [← (cancel_epi _).mp key, pullback.lift_fst]
 
 section LocallyNoetherian
 
