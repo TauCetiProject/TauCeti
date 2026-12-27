@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
+import TauCeti.MeasureTheory.Group.OrbitCutoff.ClassSum
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
 /-!
@@ -213,45 +214,12 @@ theorem exists_integral_eq_smul_integral_besselInfinite {F : Type*} [NormedAddCo
       {a : V.besselInfinite Y → F},
       (∀ g t, f (V.besselProdEquiv Y (g, t₀ * t)) =
         (K : Set (finiteAdelicUnitaryGroup E ι)).indicator (fun _ ↦ (1 : ℝ)) t • a g) →
-      Integrable f μ → Integrable a ν₁ ∧ ∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁ := by
-  obtain ⟨κ, hκ, hmp⟩ := V.exists_measurePreserving_besselProdEquiv Y μ ν₁ haar
-  let J : Set (V.besselFinite Y) := Subtype.val ⁻¹' K
-  have hJo : IsOpen J := hK.isOpen.preimage continuous_subtypeVal
-  have hJc : IsCompact J :=
-    (V.isClosed_besselFinite Y).isClosedEmbedding_subtypeVal.isCompact_preimage hK.isCompact
-  have hJ₀ : haar J ≠ 0 := hJo.measure_ne_zero haar ⟨1, one_mem K⟩
-  have hemb : MeasurableEmbedding (V.besselProdEquiv Y) :=
-    (V.besselProdEquiv Y).toHomeomorph.measurableEmbedding
-  refine ⟨(κ⁻¹ : NNReal) * haar.real J, mul_ne_zero (by simp [hκ.ne']) ?_,
-    fun t₀ f a hfa hf ↦ ?_⟩
-  · simp [measureReal_def, ENNReal.toReal_eq_zero_iff, hJ₀, hJc.measure_ne_top]
-  -- Translate by `(1, t₀)`; in the coordinates `(g, t)` the integrand is a product.
-  set τ := V.besselProdEquiv Y (1, t₀)
-  have hprod (p : V.besselInfinite Y × V.besselFinite Y) :
-      f (τ * V.besselProdEquiv Y p) = J.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 := by
-    rw [← map_mul, Prod.mk_mul_mk, one_mul, hfa]
-    -- `J` is the preimage of `K` in `R_f`, so the two indicators agree by definition.
-    rfl
-  have hint : Integrable (fun p : V.besselInfinite Y × V.besselFinite Y ↦
-      J.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1) (ν₁.prod haar) := by
-    simpa only [Function.comp_def, hprod] using
-      (hmp.integrable_comp_emb hemb).2 (hf.comp_mul_left τ).smul_measure_nnreal
-  obtain ⟨t, ht, hslice⟩ :=
-    exists_mem_of_measure_ne_zero_of_ae hJ₀ (ae_restrict_of_ae hint.prod_left_ae)
-  refine ⟨by simpa [ht] using hslice, ?_⟩
-  -- Without completeness both integrals vanish by convention.
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [integral_of_not_completeSpace hF]
-  calc ∫ r, f r ∂μ = ∫ r, f (τ * r) ∂μ := (integral_mul_left_eq_self f τ).symm
-    _ = (κ⁻¹ : NNReal) • ∫ p, J.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 ∂ν₁.prod haar := by
-        rw [← inv_smul_smul₀ hκ.ne' μ, integral_smul_nnreal_measure,
-          ← hmp.integral_comp hemb]
-        simp [hprod]
-    _ = ((κ⁻¹ : NNReal) * haar.real J : ℝ) • ∫ g, a g ∂ν₁ := by
-        simp_rw [integral_prod _ hint, integral_smul_const, integral_smul,
-          integral_indicator_const _ hJo.measurableSet, mul_smul, NNReal.smul_def]
-        simp
+    Integrable f μ → Integrable a ν₁ ∧ ∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁ := by
+  let J : Subgroup (V.besselFinite Y) := K.comap (V.besselFinite Y).subtype
+  obtain ⟨c, hc, h_eq⟩ := exists_integral_eq_smul_integral_fst (V.besselProdEquiv Y) μ ν₁
+    (K := J) (hK.isOpen.preimage continuous_subtypeVal)
+    ((V.isClosed_besselFinite Y).isClosedEmbedding_subtypeVal.isCompact_preimage hK.isCompact)
+  exact ⟨c, hc.ne', fun t₀ f a hfa hf ↦ h_eq t₀ hfa hf⟩
 
 end Measure
 
