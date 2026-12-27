@@ -42,22 +42,19 @@ theorem symmetricAlgebraMapIso_baseChange_projection
         (symmetricAlgebraBaseChangeIso R S M).hom ≫ pullback.fst _ _ =
       (symmetricAlgebraBaseChangeIso R S N).hom ≫ pullback.fst _ _ ≫
         (symmetricAlgebraMapIso R e).hom := by
+  -- The reduction to graded maps follows `Proj.symmetricAlgebraParameterMap_baseChangeProjection`
+  -- in `SymmetricAlgebra/ParameterMap.lean`; the graded identity is the naturality theorem
+  -- `LinearMap.scalarTensorBialgEquiv_comp_map`.
   rw [symmetricAlgebraBaseChangeIso_hom_fst,
     symmetricAlgebraBaseChangeIso_hom_fst_assoc]
   simp only [← Category.assoc, symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection]
   rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom, ← map_comp, ← map_comp]
   apply map_congr
-  apply GradedRingHom.toRingHom_injective
-  apply _root_.SymmetricAlgebra.ringHom_ext
-  · ext r
-    simp [TauCeti.GradedAlgebra.baseChangeMap_apply,
-      TensorProduct.scalarTensorGradedAlgHom_apply,
-      ← Algebra.TensorProduct.tmul_one_eq_one_tmul,
-      _root_.SymmetricAlgebra.scalarTensorBialgEquiv_tmul_one]
-  · intro m
-    simp [TauCeti.GradedAlgebra.baseChangeMap_apply,
-      TensorProduct.scalarTensorGradedAlgHom_apply,
-      _root_.SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι]
+  apply GradedRingHom.ext
+  intro x
+  simpa [TauCeti.GradedAlgebra.baseChangeMap_apply] using
+    (AlgHom.congr_fun (e.toLinearMap.scalarTensorBialgEquiv_comp_map (S := S))
+      (1 ⊗ₜ[R] x)).symm
 
 /-- Extending a linear automorphism's coefficients gives the constant family of its
 projective scheme automorphism. -/
