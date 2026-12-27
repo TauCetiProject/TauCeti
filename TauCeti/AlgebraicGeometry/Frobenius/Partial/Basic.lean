@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
-public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
@@ -37,6 +37,8 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
 * `AlgebraicGeometry.Scheme.partialFrobenius_naturality`: the partial Frobenius maps commute with
   the morphisms of products induced by morphisms of the two factors. The case of
   `S' ×_k X ⟶ S ×_k X` is `AlgebraicGeometry.Scheme.partialFrobenius_comp_baseChangeMap`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_eq_baseChangeMap`: the partial Frobenius
+  `Frob × id_X` of `S ×_k X` is the base change of the `q`-power Frobenius of `S`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
 * `AlgebraicGeometry.Scheme.partialFrobenius_flip_apply_partialFrobenius_apply`: the two partial
@@ -128,6 +130,18 @@ theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S
     partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ≫ baseChangeMap f φ =
       baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
   partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
+
+open TauCeti.AlgebraicGeometry in
+/-- The partial Frobenius `Frob × id_X` of `S ×_k X` is the base change `φ × id_X` of the `q`-power
+Frobenius `φ` of `S`. -/
+theorem partialFrobenius_eq_baseChangeMap (S : Over (Spec (.of k))) :
+    partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha =
+      baseChangeMap f (qPowerFrobeniusOver k a ha S) := by
+  apply Limits.pullback.hom_ext
+  · rw [baseChangeMap_fst, qPowerFrobeniusOver_left]
+    exact partialFrobenius_snd (IsPullback.of_hasPullback S.hom f).flip ha
+  · rw [baseChangeMap_snd]
+    exact partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha
 
 /-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
 the product. -/

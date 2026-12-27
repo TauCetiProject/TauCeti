@@ -70,8 +70,8 @@ at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/gr
 2026 Anthropic, PBC). There the field is totally complex, the character is a pair `(θ, n)` of a
 character of the finite ideles and its infinity type, and `θ ↦ r_θ` is one chosen homomorphism;
 here `K` is any number field, `χ` is a Hecke character of Tau Ceti with a proof that its infinity
-type is `n`, and the existence theorem is Tau Ceti's
-`TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`.
+type is `n`, and the factorization through the Artin map is Tau Ceti's
+`ContinuousMonoidHom.finiteIdeleArtinLift`.
 
 ## References
 
@@ -131,19 +131,6 @@ theorem padicFinitePart_unitEmbedding (χ : HeckeCharacter K)
   have : ι (τ a) ≠ 0 := by simp
   simp [map_zpow₀, zpow_neg, this]
 
-/-- The `p`-adic Galois character of `χ` on the abelianization `G_K^ab`: the continuous
-character `μ` with `μ ∘ Art_K = padicFinitePart χ n ι`, which exists by the existence theorem
-`TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`. It is
-`TopologicalAbelianization.lift (galoisCharacter χ hn ι)`. -/
-private noncomputable def abelianGaloisCharacter (χ : HeckeCharacter K)
-    {n : AlgebraicInfinityType K} (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p) :
-    Field.absoluteGaloisGroupAbelianization K →ₜ* (PadicAlgCl p)ˣ :=
-  let h := (existsUnique_continuous_comp_finiteIdeleArtinMap_eq
-    (padicFinitePart χ n ι : (FiniteAdeleRing (𝓞 K) K)ˣ →* (PadicAlgCl p)ˣ)
-    (padicFinitePart χ n ι).continuous
-    (padicFinitePart_unitEmbedding χ hn ι)).exists
-  ⟨h.choose, h.choose_spec.1⟩
-
 /-- **The `p`-adic Galois character of an algebraic Hecke character.** For a Hecke character `χ`
 of `K` of algebraic infinity type `n` and `ι : ℂ →+* ℚ_pᵃˡᵍ`, the continuous character
 `r_χ : G_K → ℚ_pᵃˡᵍˣ` with `r_χ(g) = ι (χ_f x) * ∏_τ (ι ∘ τ)_𝔸(x) ^ (n τ)` whenever the class of
@@ -152,7 +139,8 @@ of `K` of algebraic infinity type `n` and `ι : ℂ →+* ℚ_pᵃˡᵍ`, the co
 noncomputable def galoisCharacter (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
     (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p) :
     Field.absoluteGaloisGroup K →ₜ* (PadicAlgCl p)ˣ :=
-  TopologicalAbelianization.lift.symm (abelianGaloisCharacter χ hn ι)
+  TopologicalAbelianization.lift.symm <|
+    (padicFinitePart χ n ι).finiteIdeleArtinLift (padicFinitePart_unitEmbedding χ hn ι)
 
 variable (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
   (hn : χ.infinityType = n.toContinuous) (ι : ℂ →+* PadicAlgCl p)
@@ -162,11 +150,8 @@ variable (χ : HeckeCharacter K) {n : AlgebraicInfinityType K}
 theorem lift_galoisCharacter_finiteIdeleArtinMap (x : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     TopologicalAbelianization.lift (galoisCharacter χ hn ι) (finiteIdeleArtinMap K x) =
       padicFinitePart χ n ι x := by
-  rw [galoisCharacter, Equiv.apply_symm_apply]
-  exact DFunLike.congr_fun (existsUnique_continuous_comp_finiteIdeleArtinMap_eq
-    (padicFinitePart χ n ι : (FiniteAdeleRing (𝓞 K) K)ˣ →* (PadicAlgCl p)ˣ)
-    (padicFinitePart χ n ι).continuous
-    (padicFinitePart_unitEmbedding χ hn ι)).exists.choose_spec.2 x
+  rw [galoisCharacter, Equiv.apply_symm_apply,
+    ContinuousMonoidHom.finiteIdeleArtinLift_finiteIdeleArtinMap]
 
 /-- **The defining formula.** If the class of `g` in `G_K^ab` is the Artin symbol of the finite
 idele `x`, then `r_χ(g) = ι (χ_f x) * ∏_τ (ι ∘ τ)_𝔸(x) ^ (n τ)`. -/

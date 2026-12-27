@@ -208,6 +208,14 @@ theorem zero_mem_compatibleConfigurations_iff :
     0 ∈ compatibleConfigurations r cls s A ↔ A = 0 := by
   simp [eq_comm]
 
+/-- The candidate `S` with multiplicity `k` is a configuration in the class `k • cls S`. -/
+theorem single_mem_compatibleConfigurations_nsmul {S : ι} (hS : S ∈ s) (k : ℕ) :
+    Finsupp.single S k ∈ compatibleConfigurations r cls s (k • cls S) := by
+  have hsupp : (↑(Finsupp.single S k).support : Set ι) ⊆ {S} :=
+    mod_cast Finsupp.support_single_subset
+  exact mem_compatibleConfigurations.2
+    ⟨hsupp.trans (Set.singleton_subset_iff.2 hS), (Set.pairwise_singleton S r).mono hsupp, by simp⟩
+
 /-- Restricting the candidates to a subset `t` of `s` does not change the configurations in
 class `A` if every configuration in class `A` from `s` is supported in `t`. -/
 theorem compatibleConfigurations_eq_of_forall_support_subset (hts : t ⊆ s)

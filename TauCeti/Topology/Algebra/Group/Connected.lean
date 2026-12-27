@@ -15,6 +15,7 @@ public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Connectedness of topological groups
@@ -54,11 +55,13 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
 * `Subgroup.totallyDisconnectedSpace_of_isOpen`: a group with a totally disconnected open subgroup
   is totally disconnected.
 * `Subgroup.ambientConnectedComponentOfOne`: the identity component of a subgroup, as a subgroup of
-  the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is, and
-  preserved by continuous self-maps of `G` that preserve `H` and fix `1`
+  the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is,
+  compact when `H` is, and preserved by continuous self-maps of `G` that preserve `H` and fix `1`
   (`Subgroup.mapsTo_ambientConnectedComponentOfOne`). The connected component of `x ∈ H` in `H` is
   the coset `x • H⁰` (`Subgroup.mem_connectedComponentIn_iff`), and `H` normalizes `H⁰`
   (`Subgroup.le_normalizer_ambientConnectedComponentOfOne`).
+* `Subgroup.mem_ambientConnectedComponentOfOne_conj_iff`: the identity component of a conjugate
+  subgroup `g H g⁻¹` is the conjugate of the identity component of `H`.
 * `TauCeti.exists_pow_mem_connectedComponentOfOne`: in a group with finitely many connected
   components, some positive power of each element lies in the identity component.
 * `Subgroup.connectedSpace_connectedComponentOfOne`,
@@ -303,6 +306,13 @@ theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
   rw [Subgroup.coe_ambientConnectedComponentOfOne]
   exact hH.connectedComponentIn
 
+/-- The identity component of a compact subgroup is compact. -/
+@[to_additive]
+theorem _root_.Subgroup.isCompact_ambientConnectedComponentOfOne {H : Subgroup G}
+    (hH : IsCompact (H : Set G)) : IsCompact (H.ambientConnectedComponentOfOne : Set G) := by
+  rw [Subgroup.coe_ambientConnectedComponentOfOne]
+  exact hH.connectedComponentIn 1
+
 /-- A continuous self-map of `G` that maps a subgroup `H` into itself and fixes `1` maps the
 identity component of `H` into itself. -/
 theorem _root_.Subgroup.mapsTo_ambientConnectedComponentOfOne {H : Subgroup G} {f : G → G}
@@ -335,6 +345,23 @@ theorem _root_.Subgroup.le_normalizer_ambientConnectedComponentOfOne (H : Subgro
   have h := Subgroup.le_normalizer_map (H := Subgroup.connectedComponentOfOne H) H.subtype
   rwa [Subgroup.normalizer_eq_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype,
     ← Subgroup.ambientConnectedComponentOfOne_eq_map] at h
+
+/-- **Identity components of conjugate subgroups.** If the members of `K` are the conjugates
+`g x g⁻¹` of the members `x` of `H`, then the members of the identity component of `K` are the
+conjugates of the members of the identity component of `H`. -/
+theorem _root_.Subgroup.mem_ambientConnectedComponentOfOne_conj_iff {H K : Subgroup G} {g : G}
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ H) {x : G} :
+    x ∈ K.ambientConnectedComponentOfOne ↔ g⁻¹ * x * g ∈ H.ambientConnectedComponentOfOne := by
+  -- Conjugation `x ↦ g⁻¹ x g` is a homeomorphism carrying `K` onto `H` and fixing `1`.
+  let e : G ≃ₜ G := (Homeomorph.mulLeft g⁻¹).trans (Homeomorph.mulRight g)
+  have he (y : G) : e y = g⁻¹ * y * g := rfl
+  have hKH : e '' (K : Set G) = H := by
+    ext y
+    rw [e.image_eq_preimage_symm, Set.mem_preimage, SetLike.mem_coe, hK, ← he, e.apply_symm_apply,
+      SetLike.mem_coe]
+  rw [← SetLike.mem_coe, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne,
+    Subgroup.coe_ambientConnectedComponentOfOne, ← he, ← e.injective.mem_set_image,
+    e.image_connectedComponentIn K.one_mem, hKH, he 1, mul_one, inv_mul_cancel]
 
 open scoped Pointwise in
 /-- In a topological group with finitely many connected components, some positive power of each

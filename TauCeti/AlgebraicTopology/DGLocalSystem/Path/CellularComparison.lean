@@ -217,8 +217,8 @@ private def isColimitCofanCellCubeHomologyLeg :
     (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc _).1
       ⟨TopPair.isColimitCofanCubicalHomologyOfIsColimit k
         (isColimitCofanCellCubeDiskPairHom C (m + 1)) (m + 1)⟩
-  have := TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso (k := k)
-    (characteristicPairMap C (m + 1)) (m + 1)
+  have := (TopPair.isIso_homologyMap_cubicalChainComplexMap_iff k
+    (characteristicPairMap C (m + 1)) (m + 1)).2 inferInstance
   have : IsIso (Sigma.desc (cellCubeHomologyLeg C k m)) := by
     -- Each leg is the leg of additivity, precomposed with the generator of the cube pair and
     -- followed by the characteristic maps.
