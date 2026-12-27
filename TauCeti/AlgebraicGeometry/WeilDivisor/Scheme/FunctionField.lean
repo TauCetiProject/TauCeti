@@ -97,10 +97,8 @@ theorem coeff_equivFunctionFieldDivisor
     (hdim : ∀ x : X, coheight x ≤ 1) (D : SchemeWeilDivisor X)
     (P : Place k X.functionField) :
     WeilDivisor.coeff (equivFunctionFieldDivisor hex hdim D) P =
-      WeilDivisor.coeff D ((CodimensionOnePoint.equivPlace hex hdim).symm P) :=
-  by
-    simp only [equivFunctionFieldDivisor, Finsupp.domCongr_apply, WeilDivisor.coeff,
-      Finsupp.equivMapDomain_apply]
+      WeilDivisor.coeff D ((CodimensionOnePoint.equivPlace hex hdim).symm P) := by
+  rw [equivFunctionFieldDivisor_eq_domCongr, WeilDivisor.coeff_domCongr]
 
 /-- The coefficient at the place attached to `x` is the coefficient at `x`. -/
 -- Not `@[simp]`: `coeff_equivFunctionFieldDivisor` first simplifies the left-hand side, so the
@@ -126,10 +124,8 @@ theorem coeff_equivFunctionFieldDivisor_symm
     (x : CodimensionOnePoint X) :
     WeilDivisor.coeff ((equivFunctionFieldDivisor hex hdim).symm D) x =
       WeilDivisor.coeff D (X.toPlace (k := k) (x : X)) := by
-  rw [equivFunctionFieldDivisor, Finsupp.domCongr_symm, Finsupp.domCongr_apply,
-    WeilDivisor.coeff, Finsupp.equivMapDomain_apply, Equiv.symm_symm,
-    CodimensionOnePoint.equivPlace_apply]
-  rfl
+  rw [equivFunctionFieldDivisor_eq_domCongr, Finsupp.domCongr_symm, WeilDivisor.coeff_domCongr,
+    Equiv.symm_symm, CodimensionOnePoint.equivPlace_apply]
 
 /-- Reindexing sends the prime divisor at a codimension-one point to the divisor of its place. -/
 @[simp]
@@ -386,17 +382,9 @@ theorem linearlyEquivalent_equivFunctionFieldDivisor_iff
     (Place.orderSystem hF).LinearlyEquivalent
         (equivFunctionFieldDivisor hex hdim D)
         (equivFunctionFieldDivisor hex hdim E) ↔
-      (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent D E := by
-  rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff_exists_principalDivisor,
-    WeilDivisor.OrderSystem.linearlyEquivalent_iff_exists_principalDivisor]
-  constructor
-  · rintro ⟨g, hg⟩
-    refine ⟨g, (equivFunctionFieldDivisor hex hdim).injective ?_⟩
-    rw [map_sub, equivFunctionFieldDivisor_principalDivisor]
-    exact hg
-  · rintro ⟨g, hg⟩
-    refine ⟨g, ?_⟩
-    rw [← equivFunctionFieldDivisor_principalDivisor, ← map_sub, hg]
+      (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent D E :=
+  WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff _ (AddEquiv.refl _)
+    (equivFunctionFieldDivisor_principalDivisor hex hdim hF)
 
 /-- **The divisor class group of `X` is the divisor class group of `k(X)`.** Reindexing along the
 equivalence between codimension-one points and places carries principal divisors to principal

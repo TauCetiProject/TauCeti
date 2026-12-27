@@ -104,7 +104,7 @@ corresponding codimension-one point of `X_F`. -/
 theorem coeff_equivDivisor (hxt : Transcendental k x)
     (D : SchemeWeilDivisor (twoChartModel hF hx)) (P : Place k F) :
     WeilDivisor.coeff (equivDivisor hxt D) P = WeilDivisor.coeff D ((equivPlace hxt).symm P) := by
-  simp only [equivDivisor, Finsupp.domCongr_apply, WeilDivisor.coeff, Finsupp.equivMapDomain_apply]
+  rw [equivDivisor_eq_domCongr, WeilDivisor.coeff_domCongr]
 
 /-- The coefficient of `equivDivisor hxt D` at the place of `p` is the coefficient of `D` at `p`.
 
@@ -121,8 +121,8 @@ theorem coeff_equivDivisor_symm (hxt : Transcendental k x) (D : Divisor k F)
     (p : CodimensionOnePoint (twoChartModel hF hx)) :
     WeilDivisor.coeff ((equivDivisor hxt).symm D) p =
       WeilDivisor.coeff D (equivPlace hxt p) := by
-  simp only [equivDivisor, Finsupp.domCongr_symm, Finsupp.domCongr_apply, WeilDivisor.coeff,
-    Finsupp.equivMapDomain_apply, Equiv.symm_symm]
+  rw [equivDivisor_eq_domCongr, Finsupp.domCongr_symm, WeilDivisor.coeff_domCongr,
+    Equiv.symm_symm]
 
 /-- `equivDivisor` sends the prime divisor of a codimension-one point to the prime divisor of its
 place. -/
@@ -227,17 +227,11 @@ theorem linearlyEquivalent_equivDivisor_iff (hxt : Transcendental k x)
     {D E : SchemeWeilDivisor (twoChartModel hF hx)} :
     (Place.orderSystem hF).LinearlyEquivalent (equivDivisor hxt D) (equivDivisor hxt E) ↔
       (WeilDivisor.OrderSystem.ofScheme (twoChartModel hF hx)).LinearlyEquivalent D E := by
-  rw [← SchemeWeilDivisor.linearlyEquivalent_equivFunctionFieldDivisor_iff
-      (valuativeCriterion_existence hF hx) coheight_le_one
-      (isFunctionField_functionField hxt),
-    ← WeilDivisor.OrderSystem.divisorClass_eq_iff, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
-    ← (Divisor.classGroupEquivOfRingEquiv (RingEquiv.refl k) (functionFieldEquiv hxt).toRingEquiv
-      (id (functionFieldEquiv hxt).commutes)
-      (isFunctionField_functionField hxt) hF).injective.eq_iff,
-    Divisor.classGroupEquivOfRingEquiv_divisorClass,
-    Divisor.classGroupEquivOfRingEquiv_divisorClass,
-    domCongr_equivOfRingEquiv_equivFunctionFieldDivisor,
-    domCongr_equivOfRingEquiv_equivFunctionFieldDivisor]
+  refine WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff (equivPlace hxt)
+    (Units.mapEquiv (functionFieldEquiv hxt : _ ≃* F)).toAdditive fun g ↦ ?_
+  rw [← equivDivisor_eq_domCongr, ← ofMul_toMul g, equivDivisor_principal,
+    Divisor.principalDivisor_eq]
+  exact congrArg _ (Units.ext (by simp))
 
 /-- Pulling back divisors along `equivDivisor` preserves and reflects linear equivalence. -/
 @[simp]

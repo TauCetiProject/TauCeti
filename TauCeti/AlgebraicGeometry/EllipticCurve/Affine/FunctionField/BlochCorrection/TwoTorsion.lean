@@ -55,11 +55,10 @@ private theorem exists_torsionFunction_two_eq (T : W.Point) :
       W.isIntegrallyClosedIn_functionField hdiv
     exact ⟨c, .inl (Units.ext (by simpa using hc))⟩
   · let u := Units.mk0 _ (sub_ne_zero.2 (W.genericX_ne_algebraMap e))
-    have hu := W.principal_eq_of_eq_genericX_sub_algebraMap h (z := u) (Units.val_mk0 _)
-    rw [neg_eq_of_add_eq_zero_left ((two_zsmul _).symm.trans hT), ← two_zsmul, ← smul_sub,
-      ← hdiv] at hu
+    have hu := W.principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap h
+      (neg_eq_of_add_eq_zero_left ((two_zsmul _).symm.trans hT)) (z := u) (Units.val_mk0 _)
     obtain ⟨c, hc⟩ := Divisor.exists_units_algebraMap_mul_of_principal_eq W.isFunctionField
-      W.isIntegrallyClosedIn_functionField hu.symm
+      W.isIntegrallyClosedIn_functionField (hdiv.trans hu.symm)
     exact ⟨c, .inr ⟨e, u, Units.val_mk0 _, Units.ext (by simpa using hc)⟩⟩
 
 omit [DecidableEq F] in

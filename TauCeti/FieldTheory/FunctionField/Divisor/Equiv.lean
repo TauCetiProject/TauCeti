@@ -57,6 +57,19 @@ theorem degree_domCongr_equivOfRingEquiv (D : Divisor k F) :
   rw [degree_apply, degree_apply, Finsupp.domCongr_apply, Finsupp.sum_equivMapDomain]
   simp only [Place.degree_equivOfRingEquiv]
 
+/-- The principal divisors of the order systems of places, transported along a semilinear field
+isomorphism. -/
+private theorem domCongr_equivOfRingEquiv_principalDivisor (z : Additive Fˣ) :
+    Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) ((Place.orderSystem hF).principalDivisor z) =
+      (Place.orderSystem hF').principalDivisor
+        ((Units.mapEquiv (τ : F ≃* F')).toAdditive z) := by
+  refine WeilDivisor.OrderSystem.domCongr_principalDivisor (S := Place.orderSystem hF)
+    (T := Place.orderSystem hF') (Place.equivOfRingEquiv σ τ h)
+    (Units.mapEquiv (τ : F ≃* F')).toAdditive.toAddMonoidHom (fun P g ↦ ?_) z
+  rw [← ofMul_toMul g, AddEquiv.coe_toAddMonoidHom, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+    Place.orderSystem_ord, Place.orderSystem_ord, Place.ord_equivOfRingEquiv, Units.coe_mapEquiv,
+    RingEquiv.coe_toMulEquiv, RingEquiv.symm_apply_apply]
+
 -- Transport rules run before `Finsupp.domCongr_apply` expands the divisor reindexing.
 /-- **A semilinear field isomorphism transports principal divisors**: reindexing `div z` along the
 induced bijection of places gives `div (τ z)`. -/
@@ -64,20 +77,8 @@ induced bijection of places gives `div (τ z)`. -/
 theorem domCongr_equivOfRingEquiv_principal (z : Fˣ) :
     Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) (principal hF z) =
       principal hF' (Units.map (τ : F →* F') z) := by
-  refine WeilDivisor.ext fun Q ↦ ?_
-  obtain ⟨P, rfl⟩ := (Place.equivOfRingEquiv σ τ h).surjective Q
-  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-    Equiv.symm_apply_apply]
-  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_principal, coeff_principal,
-    Place.ord_equivOfRingEquiv, Units.coe_map, MonoidHom.coe_ofClass, RingEquiv.symm_apply_apply]
-
-/-- The principal divisors of the order systems of places, transported along a semilinear field
-isomorphism. -/
-private theorem domCongr_equivOfRingEquiv_principalDivisor (z : Additive Fˣ) :
-    Finsupp.domCongr (Place.equivOfRingEquiv σ τ h) ((Place.orderSystem hF).principalDivisor z) =
-      (Place.orderSystem hF').principalDivisor
-        ((Units.mapEquiv (τ : F ≃* F')).toAdditive z) := by
-  rw [principalDivisor_eq, principalDivisor_eq, domCongr_equivOfRingEquiv_principal σ τ h hF hF']
+  rw [← toMul_ofMul z, ← principalDivisor_eq,
+    domCongr_equivOfRingEquiv_principalDivisor σ τ h hF hF', principalDivisor_eq]
   -- The two mapped units agree on their underlying elements of `F'`.
   exact congrArg _ (Units.ext (by simp))
 

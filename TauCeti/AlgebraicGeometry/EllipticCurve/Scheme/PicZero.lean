@@ -108,9 +108,9 @@ theorem coe_projModelPicZeroAddEquiv_symm_apply
         Divisor.classGroupEquivOfRingEquiv_symm_divisorClass])]
   congr 2
   refine AlgebraicGeometry.WeilDivisor.ext fun x ↦ ?_
-  rw [SchemeWeilDivisor.coeff_equivFunctionFieldDivisor_symm]
-  simp only [AlgebraicGeometry.WeilDivisor.coeff, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_apply, Equiv.symm_symm, projModelCodimensionOnePointEquivPlace_apply]
+  rw [SchemeWeilDivisor.coeff_equivFunctionFieldDivisor_symm, WeilDivisor.coeff_domCongr,
+    WeilDivisor.coeff_domCongr, Equiv.symm_symm, Equiv.symm_symm,
+    projModelCodimensionOnePointEquivPlace_apply]
 
 /-- **The points of an elliptic curve form `Pic⁰` of its projective model.** For an elliptic
 curve `W` over a field `K`, the group `W.toAffine.Point` of Mathlib, with its chord-and-tangent

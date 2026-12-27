@@ -202,16 +202,11 @@ theorem linearlyEquivalent_equivDivisor_iff {D E : SchemeWeilDivisor (projective
     (Place.orderSystem (IsFunctionField.ratFunc k)).LinearlyEquivalent (equivDivisor k D)
         (equivDivisor k E) ↔
       (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).LinearlyEquivalent D E := by
-  rw [← SchemeWeilDivisor.linearlyEquivalent_equivFunctionFieldDivisor_iff
-      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
-      (Scheme.IsCurveOver.coheight_le_one (k := k)) (Scheme.IsCurveOver.isFunctionField (k := k)),
-    ← WeilDivisor.OrderSystem.divisorClass_eq_iff, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
-    ← (Divisor.classGroupEquivOfRingEquiv (RingEquiv.refl k) (functionFieldEquiv k).toRingEquiv
-      (id (functionFieldEquiv k).commutes) (Scheme.IsCurveOver.isFunctionField (k := k))
-      (IsFunctionField.ratFunc k)).injective.eq_iff,
-    Divisor.classGroupEquivOfRingEquiv_divisorClass,
-    Divisor.classGroupEquivOfRingEquiv_divisorClass]
-  simp only [equivDivisor_eq_trans, AddEquiv.trans_apply, Place.mapEquiv_eq_equivOfRingEquiv]
+  refine WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff (equivPlace k)
+    (Units.mapEquiv (functionFieldEquiv k : _ ≃* RatFunc k)).toAdditive fun g ↦ ?_
+  rw [← equivDivisor_eq_domCongr, ← ofMul_toMul g, equivDivisor_principal,
+    Divisor.principalDivisor_eq]
+  exact congrArg _ (Units.ext (by simp))
 
 /-- Pulling back divisors along `equivDivisor` preserves and reflects linear equivalence. -/
 @[simp]

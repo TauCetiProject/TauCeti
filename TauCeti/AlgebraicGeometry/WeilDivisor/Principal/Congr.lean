@@ -28,6 +28,8 @@ places of two isomorphic function fields.
 * `WeilDivisor.OrderSystem.domCongr_principalDivisor`: reindexing along a bijection of points that
   matches the orders carries principal divisors to principal divisors;
 * `WeilDivisor.OrderSystem.classGroupCongr`: the induced isomorphism of divisor class groups;
+* `WeilDivisor.OrderSystem.linearlyEquivalent_domCongr_iff`: reindexing preserves and reflects
+  linear equivalence;
 * `WeilDivisor.OrderSystem.picZeroCongr`: its restriction to the degree-zero parts.
 -/
 
@@ -98,6 +100,15 @@ lemma classGroupCongr_symm_divisorClass (D : WeilDivisor Y) :
   -- As above, the inverse of `QuotientAddGroup.congr` applies the inverse equivalence to a
   -- representative (`QuotientGroup.congr_symm` in the multiplicative setting).
   rfl
+
+include h in
+/-- Reindexing along `e` preserves and reflects linear equivalence, when it carries the principal
+divisor of each `g` to that of `φ g`. -/
+lemma linearlyEquivalent_domCongr_iff {D E : WeilDivisor X} :
+    T.LinearlyEquivalent (Finsupp.domCongr e D) (Finsupp.domCongr e E) ↔
+      S.LinearlyEquivalent D E := by
+  rw [← divisorClass_eq_iff, ← divisorClass_eq_iff, ← classGroupCongr_divisorClass e φ h,
+    ← classGroupCongr_divisorClass e φ h, (classGroupCongr e φ h).injective.eq_iff]
 
 variable {v : X → ℤ} {w : Y → ℤ} (hv : S.IsWeightedDegreeZero v) (hw : T.IsWeightedDegreeZero w)
   (hvw : ∀ x, w (e x) = v x)
