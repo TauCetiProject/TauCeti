@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
+import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.YoungParabolic
 
 /-!
 # The one-row seminormal block
@@ -48,15 +49,8 @@ theorem seminormalBlockRep_indiscrete_eq_indexCharacter (q : Kˣ)
     simp
   rw [hf, map_smul, map_smul, LinearMap.smul_apply, LinearMap.id_apply]
   congr 1
-  rw [seminormalBlockRep_apply_eq_seminormalRep, cast_T]
-  apply seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex
-  rw [mem_levelParabolicSet]
-  have hrow (x : Fin (ofPartition p).card) : YoungTableau.rowIndex t.toTableau x = 0 := by
-    have hx : YoungTableau.rowIndex t.toTableau x < 1 :=
-      (t.toTableau.rowIndex_lt_colLen_zero x).trans_le
-        (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
-    omega
-  rw [hrow, hrow]
+  exact seminormalBlockRep_T_single_rowSuperstandard hn (Nat.Partition.indiscrete n)
+    (by simp only [youngParabolicSet_indiscrete, Set.mem_univ])
 
 open scoped Classical in
 /-- The index character is `1` on the central Young idempotent of the one-row partition and
