@@ -447,6 +447,8 @@ open _root_.PreAbstractSimplicialComplex
 
 /-- A point of the realization of `L` lies in the image of the realization of a simplicial map
 `f` from `K` exactly when its support is the image of a face of `K`. -/
+-- Normalize to carrier membership before `Set.mem_range` expands the existential.
+@[simp 1100]
 theorem mem_range_realizationMap_iff {α β : Type*} [DecidableEq β]
     {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β}
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
@@ -483,7 +485,6 @@ theorem iff_forall_mem_support_of_support_mem_map {α β : Type*} [DecidableEq �
 
 /-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
 by a vertex map `f` exactly when its support is the image of a face of `K`. -/
-@[simp 1100]
 theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
     {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
     (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
