@@ -51,6 +51,8 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
   time.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
   `TauCeti.Cadlag.measurable_concat`: Borel measurability.
+* `TauCeti.Cadlag.measurable_shift₂`: joint Borel measurability of the shift in the time and the
+  path.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
   `TauCeti.Cadlag.continuousAt_concat`: J1 continuity at paths continuous at the cut time.
 * `TauCeti.Cadlag.continuousAt_shift₂`: joint continuity of the shift in the time and the path.
@@ -267,6 +269,13 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] [MeasurableSpace E] 
 /-- The shift is Borel measurable on half-line càdlàg paths. -/
 theorem measurable_shift (s : ℝ≥0) : Measurable (shift (E := E) s) :=
   measurable_iff_eval.2 fun t ↦ measurable_eval (s + t)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The shift is jointly Borel measurable in the time and the path. -/
+theorem measurable_shift₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ shift p.1 p.2 := by
+  borelize E
+  exact measurable_iff_eval.2 fun t ↦
+    measurable_eval₂.comp (measurable_snd.prodMk (measurable_fst.add_const t))
 
 /-- Stopping is Borel measurable on half-line càdlàg paths. -/
 theorem measurable_stop (s : ℝ≥0) : Measurable (stop (E := E) s) :=

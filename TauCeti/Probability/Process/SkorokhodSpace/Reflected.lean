@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
+public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
 
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
-import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -284,8 +284,23 @@ theorem le_firstPassageBelow_of_le_runningInf (h : -a ≤ runningInf x t) :
   rw [runningInf_eq_pathInf]
   exact x.pathInf_self 0
 
+/-- The running infimum of a constant path is the same constant path. -/
+@[simp] theorem runningInf_const {a : ℝ} : runningInf (const a) = const a :=
+  Cadlag.ext fun t ↦ le_antisymm (by simpa using runningInf_le (const a) (le_refl t))
+    ((le_runningInf_iff _).2 fun _ _ ↦ by simp)
+
+/-- Adding a constant to a path adds it to the running infimum. -/
+theorem runningInf_map_const_add (z : ℝ) (t : ℝ≥0) :
+    runningInf (map (z + ·) x) t = z + runningInf x t :=
+  eq_of_forall_le_iff fun a ↦ by
+    simp only [le_runningInf_iff, map_apply x (continuous_const_add z), ← sub_le_iff_le_add']
+
 /-- The reflected path at time `t` is the value of the path minus its running infimum. -/
 theorem reflected_apply (t : ℝ≥0) : reflected x t = x t - runningInf x t := (rfl)
+
+/-- The reflected path of a constant path is the zero path. -/
+@[simp] theorem reflected_const {a : ℝ} : reflected (const a) = const 0 :=
+  Cadlag.ext fun t ↦ by simp [reflected_apply]
 
 /-- The reflected path is nonnegative. -/
 theorem reflected_nonneg (t : ℝ≥0) : 0 ≤ reflected x t := by
