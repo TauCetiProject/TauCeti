@@ -65,8 +65,11 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
 * `Matrix.GeneralLinearGroup.mobiusAut_mobiusAut` and `Matrix.GeneralLinearGroup.mobiusAut_inv`:
   substituting `B` and then `A` is substituting `B * A`, and `A⁻¹` gives the inverse automorphism.
 * `Matrix.GeneralLinearGroup.mobiusAut_algebraMap_eq_div` and
-  `Matrix.GeneralLinearGroup.mapDegree_mobiusAut`: a polynomial of degree at most `n` becomes its
-  homogeneous substitution divided by `(c X + d) ^ n`, and substitution preserves the map degree.
+  `Matrix.GeneralLinearGroup.mobiusAut_algebraMap_div_algebraMap`: a polynomial of degree at most
+  `n` becomes its homogeneous substitution divided by `(c X + d) ^ n`, and a quotient of two such
+  polynomials becomes the quotient of their substitutions
+  (`Matrix.GeneralLinearGroup.mobiusAut_eq_div_homogSubst` for `num f / denom f`).
+* `Matrix.GeneralLinearGroup.mapDegree_mobiusAut`: substitution preserves the map degree.
 * `TauCeti.RatFunc.mobiusAutHom_surjective` and `TauCeti.RatFunc.ker_mobiusAutHom`: every
   automorphism of `k(X)` over `k` is a linear fractional transformation, and the kernel of
   `mobiusAutHom` is the centre of `GL₂(k)`.
@@ -439,6 +442,12 @@ theorem algebraMap_mobiusAut_algebraMap (p : K[X]) :
 
 end Algebra
 
+/-- The denominator `c X + d` of the linear fractional transformation of `A` is nonzero. -/
+private theorem C_mul_X_add_C_ne_zero :
+    C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X + C ((A : Matrix (Fin 2) (Fin 2) K) 1 1) ≠ 0 := by
+  simpa only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] using
+    algebraMap_mul_add_ne_zero (L := RatFunc K) A
+
 /-- **Substituting a linear fractional transformation into a polynomial**: for `p` of degree at
 most `n`, `p((a X + b) / (c X + d)) = (p ∘ₙ A) / (c X + d) ^ n`, where `p ∘ₙ A` is the homogeneous
 substitution `Polynomial.homogSubst p n A`. -/
@@ -448,24 +457,35 @@ theorem mobiusAut_algebraMap_eq_div {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n
         (C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X +
           C ((A : Matrix (Fin 2) (Fin 2) K) 1 1)) ^ n := by
   have h := pow_mul_aeval_algebraMap_mobius (L := RatFunc K) A hp
-  have hD := algebraMap_mul_add_ne_zero (L := RatFunc K) A
   rw [← algebraMap_mobiusAut_algebraMap] at h
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] at h hD
-  rw [eq_div_iff (pow_ne_zero _ hD), mul_comm, h]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] at h
+  rw [eq_div_iff (pow_ne_zero _ (C_mul_X_add_C_ne_zero A)), mul_comm, h]
+
+/-- **Substituting a linear fractional transformation into a fraction**: for `p` and `q` of degree
+at most `n`, `(p / q) ∘ A = (p ∘ₙ A) / (q ∘ₙ A)`, with the homogeneous substitutions
+`Polynomial.homogSubst` in degree `n`. -/
+theorem mobiusAut_algebraMap_div_algebraMap {p q : K[X]} {n : ℕ} (hp : p.natDegree ≤ n)
+    (hq : q.natDegree ≤ n) :
+    mobiusAut A (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) =
+      algebraMap K[X] (RatFunc K) (p.homogSubst n A) /
+        algebraMap K[X] (RatFunc K) (q.homogSubst n A) := by
+  rw [map_div₀, mobiusAut_algebraMap_eq_div A hp, mobiusAut_algebraMap_eq_div A hq,
+    div_div_div_cancel_right₀ (pow_ne_zero _ (C_mul_X_add_C_ne_zero A))]
+
+/-- `f ∘ A` is the quotient of the homogeneous substitutions of `A` into the numerator and the
+denominator of `f`, in degree the map degree of `f`. -/
+theorem mobiusAut_eq_div_homogSubst (f : RatFunc K) :
+    mobiusAut A f =
+      algebraMap K[X] (RatFunc K) (f.num.homogSubst f.mapDegree A) /
+        algebraMap K[X] (RatFunc K) (f.denom.homogSubst f.mapDegree A) := by
+  conv_lhs => rw [← f.num_div_denom]
+  exact mobiusAut_algebraMap_div_algebraMap A (f.mapDegree_def ▸ le_max_left _ _)
+    (f.mapDegree_def ▸ le_max_right _ _)
 
 /-- Substituting a linear fractional transformation does not increase the map degree. -/
 private theorem mapDegree_mobiusAut_le (f : RatFunc K) :
     (mobiusAut A f).mapDegree ≤ f.mapDegree := by
-  have hD := algebraMap_mul_add_ne_zero (L := RatFunc K) A
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] at hD
-  have hf : mobiusAut A f =
-      algebraMap K[X] (RatFunc K) (f.num.homogSubst f.mapDegree A) /
-        algebraMap K[X] (RatFunc K) (f.denom.homogSubst f.mapDegree A) := by
-    conv_lhs => rw [← f.num_div_denom]
-    rw [map_div₀, mobiusAut_algebraMap_eq_div A (f.mapDegree_def ▸ le_max_left _ _),
-      mobiusAut_algebraMap_eq_div A (f.mapDegree_def ▸ le_max_right _ _),
-      div_div_div_cancel_right₀ (pow_ne_zero _ hD)]
-  rw [hf]
+  rw [mobiusAut_eq_div_homogSubst]
   exact (mapDegree_div_le _ _).trans
     (max_le (Polynomial.natDegree_homogSubst_le _ _ _) (Polynomial.natDegree_homogSubst_le _ _ _))
 

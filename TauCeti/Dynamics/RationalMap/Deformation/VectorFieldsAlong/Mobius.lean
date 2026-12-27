@@ -17,7 +17,8 @@ The space `T_f` of holomorphic vector fields along a rational function `f`
 (`RatFunc.vectorFieldsAlong`) consists of sections `z ↦ w(z) ∂/∂ζ`, at the point `ζ = f(z)`, of the
 pullback of the tangent bundle of the projective line by `f`. A change of coordinates on the source
 or on the target of `f` by a linear fractional transformation therefore transports `T_f` to the
-corresponding space of the conjugated map, and this file shows that it does so isomorphically.
+corresponding space of the composite map (`f ∘ A` or `B ∘ f`), and this file shows that it does so
+isomorphically.
 
 * **Source.** For `A ∈ GL₂(K)`, substituting `A` for `X` (`Matrix.GeneralLinearGroup.mobiusAut A`)
   sends `f` to `f ∘ A` and a vector field `w` along `f` to `w ∘ A`. This is a linear isomorphism
@@ -27,8 +28,11 @@ corresponding space of the conjugated map, and this file shows that it does so i
   `T_f ≃ T_{B ∘ f}` (`RatFunc.vectorFieldsAlongMobiusCompEquiv`), as long as `c f + d ≠ 0`, that
   is, `B ∘ f` is not the constant `∞`.
 
-Composing the two equivalences (`LinearEquiv.trans`), for Möbius maps `A` and `B` the map
-`w ↦ (B' ∘ f ∘ A) · (w ∘ A)` is a linear isomorphism from `T_f` onto `T_g`, `g = B ∘ f ∘ A`.
+Composing the two equivalences, for Möbius maps `A` and `B` with `B ∘ f ∘ A` not the constant `∞`
+(that is, `c (f ∘ A) + d ≠ 0`), the map `w ↦ (B' ∘ f ∘ A) · (w ∘ A)` is a linear isomorphism from
+`T_f` onto `T_g`, `g = B ∘ f ∘ A` (`RatFunc.vectorFieldsAlongMobiusEquiv`). Replacing `A` by `A⁻¹`
+gives the form `w ↦ (B' ∘ f ∘ A⁻¹) · (w ∘ A⁻¹)`, `T_f ≃ T_{B ∘ f ∘ A⁻¹}`; conjugation of `f` is
+the case `B = A⁻¹`.
 
 The proofs are algebraic. Write `f = P / Q` in lowest terms with `n = max (deg P) (deg Q)`, so that
 `T_f = {N / Q² : deg N ≤ 2 n}`. After the substitution, `f ∘ A = P' / Q'` where `P'`, `Q'` are the
@@ -46,6 +50,7 @@ target, `B ∘ f = (a P + b Q) / (c P + d Q)`, again in lowest terms and of the 
 * `RatFunc.C_div_sq_mul_mem_vectorFieldsAlong_iff`: `(B' ∘ f) · w ∈ T_{B ∘ f}` if and only if
   `w ∈ T_f`.
 * `RatFunc.vectorFieldsAlongMobiusCompEquiv`: the linear isomorphism `T_f ≃ T_{B ∘ f}`.
+* `RatFunc.vectorFieldsAlongMobiusEquiv`: the linear isomorphism `T_f ≃ T_{B ∘ f ∘ A}`.
 
 ## References
 
@@ -71,43 +76,25 @@ private theorem mobiusAut_mem_vectorFieldsAlong (A : GL (Fin 2) K) {f w : RatFun
     (hw : w ∈ f.vectorFieldsAlong) : mobiusAut A w ∈ (mobiusAut A f).vectorFieldsAlong := by
   obtain ⟨N, hN, rfl⟩ := mem_vectorFieldsAlong_iff.1 hw
   set n := max f.num.natDegree f.denom.natDegree
-  set D : RatFunc K := C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X +
-    C ((A : Matrix (Fin 2) (Fin 2) K) 1 1)
-  have hD : D ≠ 0 := by
-    simpa only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] using
-      algebraMap_mul_add_ne_zero (L := RatFunc K) A
   set P := f.num.homogSubst n A
   set Q := f.denom.homogSubst n A
-  have hP : mobiusAut A (algebraMap K[X] (RatFunc K) f.num) =
-      algebraMap K[X] (RatFunc K) P / D ^ n :=
-    mobiusAut_algebraMap_eq_div A (le_max_left _ _)
-  have hQ : mobiusAut A (algebraMap K[X] (RatFunc K) f.denom) =
-      algebraMap K[X] (RatFunc K) Q / D ^ n :=
-    mobiusAut_algebraMap_eq_div A (le_max_right _ _)
-  have hQ₀ : Q ≠ 0 := by
-    intro h
-    rw [h, map_zero, zero_div, map_eq_zero_iff _ (mobiusAut A).injective] at hQ
-    exact algebraMap_ne_zero f.denom_ne_zero hQ
+  have hQ₀ : Q ≠ 0 :=
+    (Polynomial.homogSubst_eq_zero_iff (le_max_right _ _) A.det_ne_zero).not.2 f.denom_ne_zero
   -- `f ∘ A = P / Q`, a representation of degree at most `n = deg f = deg (f ∘ A)`, hence in
   -- lowest terms
   have hf : mobiusAut A f = algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q := by
-    conv_lhs => rw [← f.num_div_denom]
-    rw [map_div₀, hP, hQ, div_div_div_cancel_right₀ (pow_ne_zero _ hD)]
+    rw [mobiusAut_eq_div_homogSubst, mapDegree_def]
   have hmap : (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q).mapDegree = n := by
     rw [← hf, mapDegree_mobiusAut, mapDegree_def]
   have hcop : IsCoprime P Q := isCoprime_of_max_natDegree_le_mapDegree_div hQ₀
     (hmap ▸ max_le (Polynomial.natDegree_homogSubst_le _ _ _)
       (Polynomial.natDegree_homogSubst_le _ _ _))
   rw [hf, mem_vectorFieldsAlong_div_iff hcop hQ₀, ← mapDegree_div_of_isCoprime hcop, hmap]
+  -- `N / denom(f)²` becomes `N' / Q²`, with `N'` the substitution of `A` into `N` in degree `2 n`
   refine ⟨N.homogSubst (2 * n) A, Polynomial.natDegree_homogSubst_le _ _ _, ?_⟩
-  -- `N / denom(f)²` becomes `(N' / D ^ (2 n)) / (Q / D ^ n)² = N' / Q²`
-  have hQ' : algebraMap K[X] (RatFunc K) Q ≠ 0 := algebraMap_ne_zero hQ₀
-  have hN' : mobiusAut A (algebraMap K[X] (RatFunc K) N) =
-      algebraMap K[X] (RatFunc K) (N.homogSubst (2 * n) A) / D ^ (2 * n) :=
-    mobiusAut_algebraMap_eq_div A hN
-  rw [map_div₀, hN', map_pow, map_pow, hQ, map_pow]
-  field_simp
-  ring
+  rw [mobiusAut_algebraMap_div_algebraMap A hN
+      (Polynomial.natDegree_pow_le_of_le 2 (le_max_right _ _)),
+    Polynomial.sq_homogSubst _ (le_max_right _ _)]
 
 /-- **Möbius changes of coordinates on the source.** Substituting a linear fractional
 transformation `A` for `X` identifies the holomorphic vector fields along `f` with those along
@@ -140,11 +127,21 @@ theorem coe_vectorFieldsAlongMobiusAutEquiv_apply (f : RatFunc K) (A : GL (Fin 2
     (w : f.vectorFieldsAlong) :
     (f.vectorFieldsAlongMobiusAutEquiv A w : RatFunc K) = mobiusAut A w := (rfl)
 
+@[simp]
+theorem coe_vectorFieldsAlongMobiusAutEquiv_symm_apply (f : RatFunc K) (A : GL (Fin 2) K)
+    (w : (mobiusAut A f).vectorFieldsAlong) :
+    ((f.vectorFieldsAlongMobiusAutEquiv A).symm w : RatFunc K) = (mobiusAut A).symm w := (rfl)
+
 /-! ### Changes of coordinates on the target -/
 
 section Target
 
 variable {a b c d : K} {f : RatFunc K}
+
+/-- The multiplier `B' ∘ f = (a d - b c) / (c f + d)²` is nonzero. -/
+private theorem C_div_sq_ne_zero (hdet : a * d - b * c ≠ 0) (hf : C c * f + C d ≠ 0) :
+    C (a * d - b * c) / (C c * f + C d) ^ 2 ≠ 0 :=
+  div_ne_zero ((map_ne_zero C).2 hdet) (pow_ne_zero _ hf)
 
 /-- **Möbius changes of coordinates on the target.** Let `B(ζ) = (a ζ + b) / (c ζ + d)` with
 `a d - b c ≠ 0`, and let `f` be a rational function with `c f + d ≠ 0`. Multiplication by
@@ -205,8 +202,7 @@ theorem C_div_sq_mul_mem_vectorFieldsAlong_iff (hdet : a * d - b * c ≠ 0)
 theorem map_vectorFieldsAlong_mulLeft (hdet : a * d - b * c ≠ 0) (hf : C c * f + C d ≠ 0) :
     f.vectorFieldsAlong.map (LinearMap.mulLeft K (C (a * d - b * c) / (C c * f + C d) ^ 2)) =
       ((C a * f + C b) / (C c * f + C d)).vectorFieldsAlong := by
-  have hu : C (a * d - b * c) / (C c * f + C d) ^ 2 ≠ 0 :=
-    div_ne_zero ((map_ne_zero C).2 hdet) (pow_ne_zero _ hf)
+  have hu := C_div_sq_ne_zero hdet hf
   ext y
   simp only [Submodule.mem_map, LinearMap.mulLeft_apply]
   refine ⟨?_, fun hy ↦ ⟨(C (a * d - b * c) / (C c * f + C d) ^ 2)⁻¹ * y, ?_, ?_⟩⟩
@@ -220,12 +216,8 @@ theorem map_vectorFieldsAlong_mulLeft (hdet : a * d - b * c ≠ 0) (hf : C c * f
 noncomputable def vectorFieldsAlongMobiusCompEquiv (f : RatFunc K) (hdet : a * d - b * c ≠ 0)
     (hf : C c * f + C d ≠ 0) :
     f.vectorFieldsAlong ≃ₗ[K] ((C a * f + C b) / (C c * f + C d)).vectorFieldsAlong :=
-  (LinearEquiv.ofLinearMap (LinearMap.mulLeft K (C (a * d - b * c) / (C c * f + C d) ^ 2))
-      (LinearMap.mulLeft K (C (a * d - b * c) / (C c * f + C d) ^ 2)⁻¹)
-      (LinearMap.ext fun y ↦ mul_inv_cancel_left₀ (div_ne_zero ((map_ne_zero C).2 hdet)
-        (pow_ne_zero _ hf)) y)
-      (LinearMap.ext fun y ↦ inv_mul_cancel_left₀ (div_ne_zero ((map_ne_zero C).2 hdet)
-        (pow_ne_zero _ hf)) y)).ofSubmodules _ _ (map_vectorFieldsAlong_mulLeft hdet hf)
+  ((Units.mk0 _ (C_div_sq_ne_zero hdet hf)).mulLeftLinearEquiv K (RatFunc K)).ofSubmodules _ _
+    (map_vectorFieldsAlong_mulLeft hdet hf)
 
 @[simp]
 theorem coe_vectorFieldsAlongMobiusCompEquiv_apply (f : RatFunc K) (hdet : a * d - b * c ≠ 0)
@@ -233,6 +225,45 @@ theorem coe_vectorFieldsAlongMobiusCompEquiv_apply (f : RatFunc K) (hdet : a * d
     (f.vectorFieldsAlongMobiusCompEquiv hdet hf w : RatFunc K) =
       C (a * d - b * c) / (C c * f + C d) ^ 2 * w := (rfl)
 
+@[simp]
+theorem coe_vectorFieldsAlongMobiusCompEquiv_symm_apply (f : RatFunc K)
+    (hdet : a * d - b * c ≠ 0) (hf : C c * f + C d ≠ 0)
+    (w : ((C a * f + C b) / (C c * f + C d)).vectorFieldsAlong) :
+    ((f.vectorFieldsAlongMobiusCompEquiv hdet hf).symm w : RatFunc K) =
+      (C (a * d - b * c) / (C c * f + C d) ^ 2)⁻¹ * w := (rfl)
+
 end Target
+
+/-! ### Changes of coordinates on the source and on the target -/
+
+section SourceTarget
+
+variable {a b c d : K}
+
+/-- **Möbius changes of coordinates**, as a linear isomorphism `T_f ≃ T_{B ∘ f ∘ A}`,
+`w ↦ (B' ∘ f ∘ A) · (w ∘ A)`, for a linear fractional transformation `A` substituted for `X` and
+`B(ζ) = (a ζ + b) / (c ζ + d)` with `a d - b c ≠ 0` and `c (f ∘ A) + d ≠ 0`. Applied to `A⁻¹` it is
+the isomorphism `w ↦ (B' ∘ f ∘ A⁻¹) · (w ∘ A⁻¹)` from `T_f` onto `T_{B ∘ f ∘ A⁻¹}`. -/
+noncomputable def vectorFieldsAlongMobiusEquiv (f : RatFunc K) (A : GL (Fin 2) K)
+    (hdet : a * d - b * c ≠ 0) (hf : C c * mobiusAut A f + C d ≠ 0) :
+    f.vectorFieldsAlong ≃ₗ[K]
+      ((C a * mobiusAut A f + C b) / (C c * mobiusAut A f + C d)).vectorFieldsAlong :=
+  (f.vectorFieldsAlongMobiusAutEquiv A).trans
+    ((mobiusAut A f).vectorFieldsAlongMobiusCompEquiv hdet hf)
+
+@[simp]
+theorem coe_vectorFieldsAlongMobiusEquiv_apply (f : RatFunc K) (A : GL (Fin 2) K)
+    (hdet : a * d - b * c ≠ 0) (hf : C c * mobiusAut A f + C d ≠ 0) (w : f.vectorFieldsAlong) :
+    (f.vectorFieldsAlongMobiusEquiv A hdet hf w : RatFunc K) =
+      C (a * d - b * c) / (C c * mobiusAut A f + C d) ^ 2 * mobiusAut A w := (rfl)
+
+@[simp]
+theorem coe_vectorFieldsAlongMobiusEquiv_symm_apply (f : RatFunc K) (A : GL (Fin 2) K)
+    (hdet : a * d - b * c ≠ 0) (hf : C c * mobiusAut A f + C d ≠ 0)
+    (w : ((C a * mobiusAut A f + C b) / (C c * mobiusAut A f + C d)).vectorFieldsAlong) :
+    ((f.vectorFieldsAlongMobiusEquiv A hdet hf).symm w : RatFunc K) =
+      (mobiusAut A).symm ((C (a * d - b * c) / (C c * mobiusAut A f + C d) ^ 2)⁻¹ * w) := (rfl)
+
+end SourceTarget
 
 end RatFunc
