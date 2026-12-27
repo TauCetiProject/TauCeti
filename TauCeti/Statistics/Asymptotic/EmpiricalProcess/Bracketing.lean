@@ -8,11 +8,14 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.Entropy
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.ENat.Lattice
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Order.SuccPred.ENat
+import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Quantile
 
@@ -22,48 +25,54 @@ import TauCeti.Probability.Quantile
 Let `P` be a measure on `X` and `f : T → X → ℝ` a class of real-valued functions indexed by `T`.
 An `ε`-bracket in `Lʳ(P)` is a pair `[l, u]` of measurable functions `X → ℝ` with
 `eLpNorm (u - l) r P ≤ ε`; a function `g` belongs to `[l, u]` when `l ≤ g ≤ u` pointwise. The
-bracketing number `TauCeti.bracketingNumber r P f ε` is the least number of `ε`-brackets in
-`Lʳ(P)` covering every `f t`, taking values in `ℕ∞`. The bracketing entropy integral
-`TauCeti.bracketingEntropyIntegral P f δ` integrates `√(log N_[](ε, f, L²(P)))` over `(0, δ]`
-against Lebesgue measure, taking the value `∞` wherever the bracketing number is infinite.
+bracketing number `P.bracketingNumber r f ε` is the least number of `ε`-brackets in `Lʳ(P)`
+covering every `f t`, taking values in `ℕ∞`. The bracketing entropy integral
+`P.bracketingEntropyIntegral f δ` integrates `√(log N_[](ε, f, L²(P)))` (`ENat.sqrtLog`) over
+`(0, δ]` against Lebesgue measure, taking the value `∞` wherever the bracketing number is infinite.
 
 When `P` is a probability measure and every `f t` is `P`-integrable, finite `L¹(P)` bracketing
 numbers at every positive scale imply that the class is `P`-Glivenko–Cantelli
-(`TauCeti.isGlivenkoCantelli_of_bracketingNumber_lt_top`), and a finite `L²(P)` bracketing
-entropy integral governs the Donsker property. As a concrete instance, for every `m ≥ 1`,
-`0 < r < ∞`, and real probability measure `P` (including measures with atoms), the half-line
-indicators `1_{(-∞, t]}` on `ℝ` admit `m` brackets of `Lʳ(P)`-size at most `m^{-1/r}`, obtained
-by placing grid points at the quantiles `P.quantile (k / m)`; hence for every finite measure `P`
-on `ℝ`, their `Lʳ(P)` bracketing numbers are finite for every `r ≠ ∞` and `ε > 0`, and their
-`L²(P)` bracketing entropy integral is finite.
+(`MeasureTheory.Measure.isGlivenkoCantelli_of_bracketingNumber_lt_top`). For a class of
+square-integrable functions whose centred values `t ↦ f t x - ∫ y, f t y ∂P` are bounded at every
+point `x`, a finite `L²(P)` bracketing entropy integral over `(0, 1]` implies that the class is
+`P`-Donsker. As a concrete instance, for every `m ≥ 1`, `0 < r < ∞`, and real probability measure
+`P` (including measures with atoms), the half-line indicators `1_{(-∞, t]}` on `ℝ` admit `m`
+brackets of `Lʳ(P)`-size at most `m^{-1/r}`, obtained by placing grid points at the quantiles
+`P.quantile (k / m)`; hence for every finite measure `P` on `ℝ`, their `Lʳ(P)` bracketing numbers
+satisfy the explicit bound `max 1 ⌈P.real univ / ε ^ r.toReal⌉₊` for every `r ≠ ∞` and `ε > 0`,
+and their `L²(P)` bracketing entropy integral is finite.
 
 ## Main definitions
 
-* `TauCeti.bracketingNumber r P f ε`: the `Lʳ(P)` bracketing number of `f` at scale `ε`.
-* `TauCeti.bracketingEntropyIntegral P f δ`: the `L²(P)` bracketing entropy integral of `f` on
-  `(0, δ]`.
+In the namespace `MeasureTheory.Measure`:
+
+* `bracketingNumber P r f ε`: the `Lʳ(P)` bracketing number of `f` at scale `ε`.
+* `bracketingEntropyIntegral P f δ`: the `L²(P)` bracketing entropy integral of `f` on `(0, δ]`.
 
 ## Main results
 
-* `TauCeti.bracketingNumber_le_natCast_iff`, `TauCeti.bracketingNumber_lt_top_iff`:
-  characterizations of finite bracketing numbers by explicit finite families of brackets.
-* `TauCeti.bracketingNumber_eq_zero_iff`, `TauCeti.bracketingNumber_of_isEmpty`,
-  `TauCeti.bracketingNumber_le_one_of_subsingleton`,
-  `TauCeti.bracketingNumber_eq_one_of_subsingleton`: values on empty and singleton classes.
-* `TauCeti.bracketingNumber_anti`, `TauCeti.bracketingNumber_comp_le`,
-  `TauCeti.bracketingNumber_mono_measure`, `TauCeti.bracketingNumber_smul_measure_le`,
-  `TauCeti.bracketingNumber_mono_exponent`: monotonicity and scaling in the scale, index class,
-  measure and exponent.
-* `TauCeti.bracketingEntropyIntegral_of_nonpos`, `TauCeti.bracketingEntropyIntegral_mono`,
-  `TauCeti.bracketingEntropyIntegral_comp_le`, `TauCeti.bracketingEntropyIntegral_mono_measure`,
-  `TauCeti.bracketingEntropyIntegral_of_isEmpty`,
-  `TauCeti.bracketingEntropyIntegral_of_subsingleton`,
-  `TauCeti.bracketingEntropyIntegral_smul_measure_le`: basic properties of the bracketing
-  entropy integral.
-* `TauCeti.bracketingNumber_indicator_Iic_le`, `TauCeti.bracketingNumber_indicator_Iic_two_le`,
-  `TauCeti.bracketingNumber_indicator_Iic_lt_top`,
-  `TauCeti.bracketingEntropyIntegral_indicator_Iic_lt_top`: bracketing bounds and finite
-  bracketing entropy for the half-line indicators `1_{(-∞, t]}` on `ℝ`.
+In the namespace `MeasureTheory.Measure`:
+
+* `bracketingNumber_le_natCast_iff`, `bracketingNumber_lt_top_iff`: characterizations of finite
+  bracketing numbers by explicit finite families of brackets.
+* `bracketingNumber_eq_zero_iff`, `bracketingNumber_of_isEmpty`,
+  `bracketingNumber_le_one_of_subsingleton`, `bracketingNumber_eq_one_of_subsingleton`: values on
+  empty and singleton classes.
+* `bracketingNumber_anti`, `bracketingNumber_comp_le`, `bracketingNumber_mono_measure`,
+  `bracketingNumber_smul_measure_le`, `bracketingNumber_mono_exponent`: monotonicity and scaling
+  in the scale, index class, measure and exponent.
+* `bracketingEntropyIntegral_of_nonpos`, `bracketingEntropyIntegral_mono`,
+  `bracketingEntropyIntegral_comp_le`, `bracketingEntropyIntegral_mono_measure`,
+  `bracketingEntropyIntegral_of_isEmpty`, `bracketingEntropyIntegral_of_subsingleton`,
+  `bracketingEntropyIntegral_smul_measure_le`: basic properties of the bracketing entropy integral.
+* `bracketingNumber_lt_top_of_bracketingEntropyIntegral_lt_top`,
+  `tendsto_bracketingEntropyIntegral_zero`: finite bracketing entropy over `(0, δ]` (`δ > 0`)
+  implies finite `L²(P)` bracketing numbers at every positive scale and convergence of the
+  entropy integral to `0` at `0`.
+* `bracketingNumber_indicator_Iic_le`, `bracketingNumber_indicator_Iic_ofReal_le`,
+  `bracketingNumber_indicator_Iic_two_le`, `bracketingNumber_indicator_Iic_lt_top`,
+  `bracketingEntropyIntegral_indicator_Iic_lt_top`: bracketing bounds and finite bracketing
+  entropy for the half-line indicators `1_{(-∞, t]}` on `ℝ`.
 
 ## References
 
@@ -77,24 +86,24 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped ENNReal Topology
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {X T : Type*} [MeasurableSpace X]
 
 /-- The `Lʳ(P)` bracketing number `N_[](ε, f, Lʳ(P))` of a class `f : T → X → ℝ`: the least
 number of measurable brackets `[lo j, up j]` with `eLpNorm (up j - lo j) r P ≤ ε` that cover
 every `f t`. -/
-def bracketingNumber (r : ℝ≥0∞) (P : Measure X) (f : T → X → ℝ) (ε : ℝ≥0∞) : ℕ∞ :=
+def bracketingNumber (P : Measure X) (r : ℝ≥0∞) (f : T → X → ℝ) (ε : ℝ≥0∞) : ℕ∞ :=
   ⨅ (N : ℕ) (lo : Fin N → X → ℝ) (up : Fin N → X → ℝ)
     (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
     (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (N : ℕ∞)
 
-/-- Unfolding lemma for `TauCeti.bracketingNumber`. -/
-theorem bracketingNumber_def (r : ℝ≥0∞) (P : Measure X) (f : T → X → ℝ) (ε : ℝ≥0∞) :
-    bracketingNumber r P f ε =
+/-- Unfolding lemma for `MeasureTheory.Measure.bracketingNumber`. -/
+theorem bracketingNumber_def (P : Measure X) (r : ℝ≥0∞) (f : T → X → ℝ) (ε : ℝ≥0∞) :
+    P.bracketingNumber r f ε =
       ⨅ (N : ℕ) (lo : Fin N → X → ℝ) (up : Fin N → X → ℝ)
         (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
         (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (N : ℕ∞) :=
@@ -103,17 +112,12 @@ theorem bracketingNumber_def (r : ℝ≥0∞) (P : Measure X) (f : T → X → �
 /-- The `L²(P)` bracketing entropy integral `J_[](δ, f, L²(P)) = ∫₀^δ √(log N_[](ε, f, L²(P))) dε`,
 with integrand `∞` where the bracketing number is infinite. -/
 def bracketingEntropyIntegral (P : Measure X) (f : T → X → ℝ) (δ : ℝ) : ℝ≥0∞ :=
-  ∫⁻ ε in Ioc 0 δ,
-    (if bracketingNumber 2 P f (ENNReal.ofReal ε) = ⊤ then ⊤ else
-      ENNReal.ofReal (Real.sqrt (Real.log (bracketingNumber 2 P f (ENNReal.ofReal ε)).toNat)))
+  ∫⁻ ε in Ioc 0 δ, (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog
 
-/-- Unfolding lemma for `TauCeti.bracketingEntropyIntegral`. -/
+/-- Unfolding lemma for `MeasureTheory.Measure.bracketingEntropyIntegral`. -/
 theorem bracketingEntropyIntegral_def (P : Measure X) (f : T → X → ℝ) (δ : ℝ) :
-    bracketingEntropyIntegral P f δ =
-      ∫⁻ ε in Ioc 0 δ,
-        (if bracketingNumber 2 P f (ENNReal.ofReal ε) = ⊤ then ⊤ else
-          ENNReal.ofReal
-            (Real.sqrt (Real.log (bracketingNumber 2 P f (ENNReal.ofReal ε)).toNat))) :=
+    P.bracketingEntropyIntegral f δ =
+      ∫⁻ ε in Ioc 0 δ, (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog :=
   (rfl)
 
 section Basic
@@ -123,37 +127,16 @@ variable {r : ℝ≥0∞} {P : Measure X} {f : T → X → ℝ} {ε : ℝ≥0∞
 /-- The bracketing number is at most `N` if and only if `N` measurable brackets of `Lʳ(P)`-size
 at most `ε` cover every member of the class. -/
 theorem bracketingNumber_le_natCast_iff {N : ℕ} :
-    bracketingNumber r P f ε ≤ N ↔
+    P.bracketingNumber r f ε ≤ N ↔
       ∃ (lo up : Fin N → X → ℝ),
         (∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε) ∧
         ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j := by
   constructor
   · intro h
-    rw [bracketingNumber_def] at h
-    obtain ⟨M, hM⟩ := ENat.exists_eq_iInf (fun M : ℕ ↦
-      ⨅ (lo : Fin M → X → ℝ) (up : Fin M → X → ℝ)
-        (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
-        (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (M : ℕ∞))
-    rw [← hM] at h
-    have hlt : (⨅ (lo : Fin M → X → ℝ) (up : Fin M → X → ℝ)
-        (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
-        (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (M : ℕ∞)) < ⊤ :=
-      h.trans_lt (ENat.natCast_lt_top N)
-    obtain ⟨lo, hlo⟩ := ENat.exists_eq_iInf (fun lo : Fin M → X → ℝ ↦
-      ⨅ (up : Fin M → X → ℝ)
-        (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
-        (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (M : ℕ∞))
-    rw [← hlo] at h hlt
-    obtain ⟨up, hup⟩ := ENat.exists_eq_iInf (fun up : Fin M → X → ℝ ↦
-      ⨅ (_ : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε)
-        (_ : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j), (M : ℕ∞))
-    rw [← hup] at h hlt
-    have hvalid : ∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε := by
-      by_contra hc; simp [hc] at hlt
-    have hcov : ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j := by
-      by_contra hc; simp [hvalid, hc] at hlt
-    rw [iInf_pos hvalid, iInf_pos hcov] at h
-    have hMN : M ≤ N := Nat.cast_le.1 h
+    rw [← ENat.lt_add_one_iff (ENat.natCast_ne_top N), bracketingNumber_def] at h
+    simp only [iInf_lt_iff, exists_prop] at h
+    obtain ⟨M, lo, up, hvalid, hcov, hMN⟩ := h
+    rw [ENat.lt_add_one_iff (ENat.natCast_ne_top N), Nat.cast_le] at hMN
     refine ⟨fun j ↦ if hj : j.val < M then lo ⟨j.val, hj⟩ else 0,
       fun j ↦ if hj : j.val < M then up ⟨j.val, hj⟩ else 0, fun j ↦ ?_, fun t ↦ ?_⟩
     · by_cases hj : j.val < M
@@ -169,19 +152,20 @@ theorem bracketingNumber_le_natCast_iff {N : ℕ} :
 /-- The bracketing number is finite if and only if some finite family of measurable `ε`-brackets
 covers the class. -/
 theorem bracketingNumber_lt_top_iff :
-    bracketingNumber r P f ε < ⊤ ↔
+    P.bracketingNumber r f ε < ⊤ ↔
       ∃ (N : ℕ) (lo up : Fin N → X → ℝ),
         (∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r P ≤ ε) ∧
         ∀ t, ∃ j, lo j ≤ f t ∧ f t ≤ up j := by
   constructor
   · intro h
-    lift bracketingNumber r P f ε to ℕ using h.ne with N hN
+    lift P.bracketingNumber r f ε to ℕ using h.ne with N hN
     exact ⟨N, bracketingNumber_le_natCast_iff.1 hN.symm.le⟩
   · rintro ⟨N, h⟩
     exact (bracketingNumber_le_natCast_iff.2 h).trans_lt (ENat.natCast_lt_top N)
 
 /-- The bracketing number vanishes if and only if the index type is empty. -/
-theorem bracketingNumber_eq_zero_iff : bracketingNumber r P f ε = 0 ↔ IsEmpty T := by
+@[simp]
+theorem bracketingNumber_eq_zero_iff : P.bracketingNumber r f ε = 0 ↔ IsEmpty T := by
   rw [← nonpos_iff_eq_zero, ← Nat.cast_zero, bracketingNumber_le_natCast_iff]
   constructor
   · rintro ⟨_, _, _, hcov⟩
@@ -191,12 +175,12 @@ theorem bracketingNumber_eq_zero_iff : bracketingNumber r P f ε = 0 ↔ IsEmpty
 
 /-- An empty class has bracketing number `0`. -/
 @[simp]
-theorem bracketingNumber_of_isEmpty [IsEmpty T] : bracketingNumber r P f ε = 0 :=
+theorem bracketingNumber_of_isEmpty [IsEmpty T] : P.bracketingNumber r f ε = 0 :=
   bracketingNumber_eq_zero_iff.2 ‹_›
 
 /-- A subsingleton class of measurable functions has bracketing number at most `1`. -/
 theorem bracketingNumber_le_one_of_subsingleton [Subsingleton T] (hf : ∀ t, Measurable (f t)) :
-    bracketingNumber r P f ε ≤ 1 := by
+    P.bracketingNumber r f ε ≤ 1 := by
   rcases isEmpty_or_nonempty T with h | hne
   · simp
   · obtain ⟨t₀⟩ := hne
@@ -205,167 +189,125 @@ theorem bracketingNumber_le_one_of_subsingleton [Subsingleton T] (hf : ∀ t, Me
         fun t ↦ ⟨0, Subsingleton.elim t t₀ ▸ le_rfl, Subsingleton.elim t t₀ ▸ le_rfl⟩⟩
 
 /-- A singleton class of a measurable function has bracketing number `1`. -/
+@[simp]
 theorem bracketingNumber_eq_one_of_subsingleton [Nonempty T] [Subsingleton T]
-    (hf : ∀ t, Measurable (f t)) : bracketingNumber r P f ε = 1 :=
+    (hf : ∀ t, Measurable (f t)) : P.bracketingNumber r f ε = 1 :=
   le_antisymm (bracketingNumber_le_one_of_subsingleton hf)
     (Order.one_le_iff_pos.2 (pos_iff_ne_zero.2
       (mt bracketingNumber_eq_zero_iff.1 (not_isEmpty_of_nonempty T))))
 
+/-- Comparison principle for bracketing numbers: any transformation sending a finite bracket cover
+for the right-hand side to one of the same size for the left-hand side yields the inequality. -/
+private theorem bracketingNumber_le_of_cover {T₁ T₂ : Type*} {P₁ P₂ : Measure X}
+    {r₁ r₂ : ℝ≥0∞} {f₁ : T₁ → X → ℝ} {f₂ : T₂ → X → ℝ} {ε₁ ε₂ : ℝ≥0∞}
+    (h : ∀ (N : ℕ) (lo up : Fin N → X → ℝ),
+      (∀ j, Measurable (lo j) ∧ Measurable (up j) ∧ eLpNorm (up j - lo j) r₂ P₂ ≤ ε₂) →
+      (∀ t, ∃ j, lo j ≤ f₂ t ∧ f₂ t ≤ up j) →
+      ∃ (lo' up' : Fin N → X → ℝ),
+        (∀ j, Measurable (lo' j) ∧ Measurable (up' j) ∧ eLpNorm (up' j - lo' j) r₁ P₁ ≤ ε₁) ∧
+        ∀ t, ∃ j, lo' j ≤ f₁ t ∧ f₁ t ≤ up' j) :
+    P₁.bracketingNumber r₁ f₁ ε₁ ≤ P₂.bracketingNumber r₂ f₂ ε₂ := by
+  rw [bracketingNumber_def P₂]
+  exact le_iInf fun N ↦ le_iInf fun lo ↦ le_iInf fun up ↦ le_iInf fun hvalid ↦
+    le_iInf fun hcov ↦ bracketingNumber_le_natCast_iff.2 (h N lo up hvalid hcov)
+
 /-- The bracketing number is antitone in the bracket size `ε`. -/
 theorem bracketingNumber_anti {ε₁ ε₂ : ℝ≥0∞} (hε : ε₁ ≤ ε₂) :
-    bracketingNumber r P f ε₂ ≤ bracketingNumber r P f ε₁ := by
-  rcases eq_or_ne (bracketingNumber r P f ε₁) ⊤ with htop | hfin
-  · simp [htop]
-  · lift bracketingNumber r P f ε₁ to ℕ using hfin with N hN
-    obtain ⟨lo, up, hvalid, hcov⟩ := bracketingNumber_le_natCast_iff.1 hN.symm.le
-    exact bracketingNumber_le_natCast_iff.2
-      ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1, (hvalid j).2.2.trans hε⟩, hcov⟩
+    P.bracketingNumber r f ε₂ ≤ P.bracketingNumber r f ε₁ :=
+  bracketingNumber_le_of_cover fun _ lo up hvalid hcov ↦
+    ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1, (hvalid j).2.2.trans hε⟩, hcov⟩
 
 /-- Reindexing or passing to a subfamily does not increase the bracketing number. -/
 theorem bracketingNumber_comp_le {T' : Type*} (g : T' → T) :
-    bracketingNumber r P (f ∘ g) ε ≤ bracketingNumber r P f ε := by
-  rcases eq_or_ne (bracketingNumber r P f ε) ⊤ with htop | hfin
-  · simp [htop]
-  · lift bracketingNumber r P f ε to ℕ using hfin with N hN
-    obtain ⟨lo, up, hvalid, hcov⟩ := bracketingNumber_le_natCast_iff.1 hN.symm.le
-    exact bracketingNumber_le_natCast_iff.2 ⟨lo, up, hvalid, fun t' ↦ hcov (g t')⟩
+    P.bracketingNumber r (f ∘ g) ε ≤ P.bracketingNumber r f ε :=
+  bracketingNumber_le_of_cover fun _ lo up hvalid hcov ↦ ⟨lo, up, hvalid, fun t' ↦ hcov (g t')⟩
 
 /-- The bracketing number is monotone in the measure. -/
 theorem bracketingNumber_mono_measure {Q : Measure X} (hPQ : P ≤ Q) :
-    bracketingNumber r P f ε ≤ bracketingNumber r Q f ε := by
-  rcases eq_or_ne (bracketingNumber r Q f ε) ⊤ with htop | hfin
-  · simp [htop]
-  · lift bracketingNumber r Q f ε to ℕ using hfin with N hN
-    obtain ⟨lo, up, hvalid, hcov⟩ := bracketingNumber_le_natCast_iff.1 hN.symm.le
-    exact bracketingNumber_le_natCast_iff.2
-      ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1,
-        (eLpNorm_mono_measure _ hPQ).trans (hvalid j).2.2⟩, hcov⟩
+    P.bracketingNumber r f ε ≤ Q.bracketingNumber r f ε :=
+  bracketingNumber_le_of_cover fun _ lo up hvalid hcov ↦
+    ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1,
+      (eLpNorm_mono_measure _ hPQ).trans (hvalid j).2.2⟩, hcov⟩
 
 /-- Scaling a measure by a constant `c` rescales the `Lʳ` bracket scale by `c ^ (1 / r.toReal)`. -/
-theorem bracketingNumber_smul_measure_le (c : ℝ≥0∞) :
-    bracketingNumber r (c • P) f (c ^ (1 / r.toReal) * ε) ≤ bracketingNumber r P f ε := by
-  rcases eq_or_ne (bracketingNumber r P f ε) ⊤ with htop | hfin
-  · simp [htop]
-  · lift bracketingNumber r P f ε to ℕ using hfin with N hN
-    obtain ⟨lo, up, hvalid, hcov⟩ := bracketingNumber_le_natCast_iff.1 hN.symm.le
-    refine bracketingNumber_le_natCast_iff.2 ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1, ?_⟩,
-      hcov⟩
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    · rw [eLpNorm_smul_measure_of_ne_zero hc, ENNReal.toReal_div, ENNReal.toReal_one, smul_eq_mul]
-      exact mul_le_mul_right (hvalid j).2.2 _
+theorem bracketingNumber_smul_measure_le (P : Measure X) (c : ℝ≥0∞) :
+    (c • P).bracketingNumber r f (c ^ (1 / r.toReal) * ε) ≤ P.bracketingNumber r f ε :=
+  bracketingNumber_le_of_cover fun _ lo up hvalid hcov ↦
+    ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1, by
+      rcases eq_or_ne c 0 with rfl | hc
+      · simp
+      · rw [eLpNorm_smul_measure_of_ne_zero hc, ENNReal.toReal_div, ENNReal.toReal_one, smul_eq_mul]
+        exact mul_le_mul_right (hvalid j).2.2 _⟩, hcov⟩
 
 /-- Under a probability measure, the bracketing number is monotone in the `Lʳ` exponent. -/
 theorem bracketingNumber_mono_exponent [IsProbabilityMeasure P] {r₁ r₂ : ℝ≥0∞} (hr : r₁ ≤ r₂) :
-    bracketingNumber r₁ P f ε ≤ bracketingNumber r₂ P f ε := by
-  rcases eq_or_ne (bracketingNumber r₂ P f ε) ⊤ with htop | hfin
-  · simp [htop]
-  · lift bracketingNumber r₂ P f ε to ℕ using hfin with N hN
-    obtain ⟨lo, up, hvalid, hcov⟩ := bracketingNumber_le_natCast_iff.1 hN.symm.le
-    exact bracketingNumber_le_natCast_iff.2 ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1,
+    P.bracketingNumber r₁ f ε ≤ P.bracketingNumber r₂ f ε :=
+  bracketingNumber_le_of_cover fun _ lo up hvalid hcov ↦
+    ⟨lo, up, fun j ↦ ⟨(hvalid j).1, (hvalid j).2.1,
       (eLpNorm_le_eLpNorm_of_exponent_le hr).trans (hvalid j).2.2⟩, hcov⟩
 
 /-- The bracketing entropy integral vanishes for `δ ≤ 0`. -/
 @[simp]
 theorem bracketingEntropyIntegral_of_nonpos {δ : ℝ} (hδ : δ ≤ 0) :
-    bracketingEntropyIntegral P f δ = 0 := by
+    P.bracketingEntropyIntegral f δ = 0 := by
   rw [bracketingEntropyIntegral_def, Ioc_eq_empty_of_le hδ, Measure.restrict_empty,
     lintegral_zero_measure]
 
 /-- The bracketing entropy integral is monotone in the upper limit `δ`. -/
 theorem bracketingEntropyIntegral_mono {δ₁ δ₂ : ℝ} (hδ : δ₁ ≤ δ₂) :
-    bracketingEntropyIntegral P f δ₁ ≤ bracketingEntropyIntegral P f δ₂ := by
+    P.bracketingEntropyIntegral f δ₁ ≤ P.bracketingEntropyIntegral f δ₂ := by
   rw [bracketingEntropyIntegral_def, bracketingEntropyIntegral_def]
   exact lintegral_mono_set (Ioc_subset_Ioc_right hδ)
 
-/-- The bracketing entropy integrand `√(log N)` as a function of `N : ℕ∞` is monotone. -/
-private theorem entropyTerm_mono {a b : ℕ∞} (hab : a ≤ b) :
-    (if a = ⊤ then (⊤ : ℝ≥0∞) else ENNReal.ofReal (Real.sqrt (Real.log a.toNat))) ≤
-      (if b = ⊤ then ⊤ else ENNReal.ofReal (Real.sqrt (Real.log b.toNat))) := by
-  by_cases hb : b = ⊤
-  · simp [hb]
-  · have ha : a ≠ ⊤ := (hab.trans_lt (lt_top_iff_ne_top.2 hb)).ne
-    simp only [ha, hb, ↓reduceIte]
-    refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-    have hnat : a.toNat ≤ b.toNat := ENat.toNat_le_toNat hab hb
-    rcases Nat.eq_zero_or_pos a.toNat with h0 | hpos
-    · rw [h0, Nat.cast_zero, Real.log_zero]
-      rcases Nat.eq_zero_or_pos b.toNat with hb0 | hbpos
-      · simp [hb0]
-      · exact Real.log_nonneg (Nat.one_le_cast.2 hbpos)
-    · exact Real.log_le_log (Nat.cast_pos.2 hpos) (Nat.cast_le.2 hnat)
-
 /-- Reindexing or passing to a subfamily does not increase the bracketing entropy integral. -/
 theorem bracketingEntropyIntegral_comp_le {T' : Type*} (g : T' → T) (δ : ℝ) :
-    bracketingEntropyIntegral P (f ∘ g) δ ≤ bracketingEntropyIntegral P f δ :=
-  lintegral_mono fun _ ↦ entropyTerm_mono (bracketingNumber_comp_le g)
+    P.bracketingEntropyIntegral (f ∘ g) δ ≤ P.bracketingEntropyIntegral f δ :=
+  lintegral_mono fun _ ↦ ENat.sqrtLog_mono (bracketingNumber_comp_le g)
 
 /-- The bracketing entropy integral is monotone in the measure. -/
 theorem bracketingEntropyIntegral_mono_measure {Q : Measure X} (hPQ : P ≤ Q) (δ : ℝ) :
-    bracketingEntropyIntegral P f δ ≤ bracketingEntropyIntegral Q f δ :=
-  lintegral_mono fun _ ↦ entropyTerm_mono (bracketingNumber_mono_measure hPQ)
-
-/-- If a class has bracketing number at most `1` at scale `ε`, the entropy integrand vanishes at
-`ε`. -/
-private theorem bracketingEntropyIntegrand_eq_zero_of_le_one {P : Measure X} {f : T → X → ℝ}
-    {ε : ℝ} (h : bracketingNumber 2 P f (ENNReal.ofReal ε) ≤ 1) :
-    (if bracketingNumber 2 P f (ENNReal.ofReal ε) = ⊤ then (⊤ : ℝ≥0∞) else
-      ENNReal.ofReal (Real.sqrt (Real.log
-        (bracketingNumber 2 P f (ENNReal.ofReal ε)).toNat))) = 0 := by
-  have hne : bracketingNumber 2 P f (ENNReal.ofReal ε) ≠ ⊤ :=
-    (h.trans_lt (ENat.natCast_lt_top 1)).ne
-  have hnat : (bracketingNumber 2 P f (ENNReal.ofReal ε)).toNat ≤ 1 :=
-    ENat.toNat_le_of_le_natCast h
-  simp only [hne, ↓reduceIte]
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hnat with h0 | h1
-  · simp [h0]
-  · simp [h1]
+    P.bracketingEntropyIntegral f δ ≤ Q.bracketingEntropyIntegral f δ :=
+  lintegral_mono fun _ ↦ ENat.sqrtLog_mono (bracketingNumber_mono_measure hPQ)
 
 /-- A subsingleton class of measurable functions has bracketing entropy integral `0`. -/
+@[simp]
 theorem bracketingEntropyIntegral_of_subsingleton [Subsingleton T] (hf : ∀ t, Measurable (f t))
-    (δ : ℝ) : bracketingEntropyIntegral P f δ = 0 := by
+    (δ : ℝ) : P.bracketingEntropyIntegral f δ = 0 := by
   rw [bracketingEntropyIntegral_def]
-  have hzero : (fun ε : ℝ ↦
-      if bracketingNumber 2 P f (ENNReal.ofReal ε) = ⊤ then (⊤ : ℝ≥0∞) else
-        ENNReal.ofReal (Real.sqrt (Real.log
-          (bracketingNumber 2 P f (ENNReal.ofReal ε)).toNat))) = fun _ ↦ 0 :=
-    funext fun _ ↦ bracketingEntropyIntegrand_eq_zero_of_le_one
-      (bracketingNumber_le_one_of_subsingleton hf)
+  have hzero : (fun ε : ℝ ↦ (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog) = fun _ ↦ 0 :=
+    funext fun _ ↦ ENat.sqrtLog_eq_zero_iff.2 (bracketingNumber_le_one_of_subsingleton hf)
   rw [hzero, lintegral_zero]
 
 /-- An empty class has bracketing entropy integral `0`. -/
-@[simp]
-theorem bracketingEntropyIntegral_of_isEmpty [IsEmpty T] (δ : ℝ) :
-    bracketingEntropyIntegral P f δ = 0 :=
+theorem bracketingEntropyIntegral_of_isEmpty [IsEmpty T] (P : Measure X) (f : T → X → ℝ)
+    (δ : ℝ) : P.bracketingEntropyIntegral f δ = 0 :=
   bracketingEntropyIntegral_of_subsingleton (fun t ↦ isEmptyElim t) δ
 
-/-- Scaling the measure by a positive finite constant rescales the `L²` bracketing entropy
-integral by its square root. -/
+/-- Scaling the measure by a positive finite constant `c` satisfies
+`J_[](δ, f, L²(c • P)) ≤ √c · J_[](δ / √c, f, L²(P))`. -/
 theorem bracketingEntropyIntegral_smul_measure_le {c : ℝ≥0∞} (hc0 : c ≠ 0) (hctop : c ≠ ⊤)
     (δ : ℝ) :
-    bracketingEntropyIntegral (c • P) f δ ≤
+    (c • P).bracketingEntropyIntegral f δ ≤
       ENNReal.ofReal (Real.sqrt c.toReal) *
-        bracketingEntropyIntegral P f (δ / Real.sqrt c.toReal) := by
+        P.bracketingEntropyIntegral f (δ / Real.sqrt c.toReal) := by
   set s : ℝ := Real.sqrt c.toReal
   have hspos : 0 < s := Real.sqrt_pos.2 (ENNReal.toReal_pos hc0 hctop)
   have hs_enn : c ^ (1 / (2 : ℝ≥0∞).toReal) = ENNReal.ofReal s := by
     rw [ENNReal.toReal_ofNat, ← ENNReal.ofReal_toReal hctop,
       ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by positivity), ← Real.sqrt_eq_rpow]
   have hscale (ε : ℝ) :
-      bracketingNumber 2 (c • P) f (ENNReal.ofReal ε) ≤
-        bracketingNumber 2 P f (ENNReal.ofReal (ε / s)) := by
+      (c • P).bracketingNumber 2 f (ENNReal.ofReal ε) ≤
+        P.bracketingNumber 2 f (ENNReal.ofReal (ε / s)) := by
     have hmul : c ^ (1 / (2 : ℝ≥0∞).toReal) * ENNReal.ofReal (ε / s) = ENNReal.ofReal ε := by
       rw [hs_enn, ← ENNReal.ofReal_mul hspos.le, mul_div_cancel₀ _ hspos.ne']
     rw [← hmul]
-    exact bracketingNumber_smul_measure_le c
+    exact P.bracketingNumber_smul_measure_le c
   rw [bracketingEntropyIntegral_def, bracketingEntropyIntegral_def]
-  let g : ℝ → ℝ≥0∞ := fun u ↦
-    if bracketingNumber 2 P f (ENNReal.ofReal u) = ⊤ then ⊤ else
-      ENNReal.ofReal (Real.sqrt (Real.log (bracketingNumber 2 P f (ENNReal.ofReal u)).toNat))
+  let g : ℝ → ℝ≥0∞ := fun u ↦ (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog
   calc ∫⁻ ε in Ioc 0 δ, _
       ≤ ∫⁻ ε in Ioc 0 δ, g (s⁻¹ * ε) :=
         setLIntegral_mono_ae' measurableSet_Ioc (.of_forall fun ε _ ↦ by
-          simpa only [g, inv_mul_eq_div] using entropyTerm_mono (hscale ε))
+          simpa only [g, inv_mul_eq_div] using ENat.sqrtLog_mono (hscale ε))
     _ = ENNReal.ofReal s * ∫⁻ u in Ioc 0 (δ / s), g u := by
         rw [← lintegral_indicator measurableSet_Ioc, ← lintegral_indicator measurableSet_Ioc]
         have heq : (Ioc 0 δ).indicator (fun ε ↦ g (s⁻¹ * ε)) =
@@ -379,6 +321,75 @@ theorem bracketingEntropyIntegral_smul_measure_le {c : ℝ≥0∞} (hc0 : c ≠ 
         rw [MeasurableEquiv.coe_mulLeft₀, Real.map_volume_mul_left (inv_ne_zero hspos.ne'),
           lintegral_smul_measure, smul_eq_mul, inv_inv, abs_of_pos hspos] at hmap
         exact hmap.symm
+
+/-- If the `L²(P)` bracketing entropy integral over `(0, δ]` (`δ > 0`) is finite, then the
+`L²(P)` bracketing number is finite at every positive scale `ε`. -/
+theorem bracketingNumber_lt_top_of_bracketingEntropyIntegral_lt_top {δ : ℝ} (hδ : 0 < δ)
+    (hJ : P.bracketingEntropyIntegral f δ < ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    P.bracketingNumber 2 f ε < ⊤ := by
+  by_contra htop
+  rw [not_lt, top_le_iff] at htop
+  obtain ⟨η, hηpos, hηδ, hηε⟩ : ∃ η : ℝ, 0 < η ∧ η ≤ δ ∧ ENNReal.ofReal η ≤ ε := by
+    rcases eq_or_ne ε ⊤ with rfl | hεtop
+    · exact ⟨δ, hδ, le_rfl, le_top⟩
+    · refine ⟨min δ ε.toReal, lt_min hδ (ENNReal.toReal_pos hε.ne' hεtop), min_le_left _ _, ?_⟩
+      exact (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans_eq (ENNReal.ofReal_toReal hεtop)
+  have hconst : ∀ u ∈ Ioc 0 η, (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog = ⊤ := by
+    intro u hu
+    rw [ENat.sqrtLog_eq_top_iff, ← top_le_iff, ← htop]
+    exact bracketingNumber_anti ((ENNReal.ofReal_le_ofReal hu.2).trans hηε)
+  have hge : ⊤ ≤ P.bracketingEntropyIntegral f δ := by
+    calc ⊤ = ⊤ * ENNReal.ofReal (η - 0) := by
+            rw [sub_zero, ENNReal.top_mul (ENNReal.ofReal_pos.2 hηpos).ne']
+      _ = ∫⁻ _ in Ioc 0 η, (⊤ : ℝ≥0∞) := by
+            rw [setLIntegral_const, Real.volume_Ioc]
+      _ = ∫⁻ u in Ioc 0 η, (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog :=
+            setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ (hconst u hu).symm
+      _ ≤ P.bracketingEntropyIntegral f δ :=
+            lintegral_mono_set (Ioc_subset_Ioc_right hηδ)
+  exact hJ.not_ge hge
+
+/-- If the `L²(P)` bracketing entropy integral over `(0, δ]` (`δ > 0`) is finite, then the
+bracketing entropy integral over `(0, η]` converges to `0` as `η → 0`. -/
+theorem tendsto_bracketingEntropyIntegral_zero {δ : ℝ} (hδ : 0 < δ)
+    (hJ : P.bracketingEntropyIntegral f δ < ⊤) :
+    Tendsto (P.bracketingEntropyIntegral f) (𝓝 0) (𝓝 0) := by
+  let g : ℝ → ℝ≥0∞ := fun u ↦ (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog
+  have hg_anti : Antitone g := fun _ _ h ↦
+    ENat.sqrtLog_mono (bracketingNumber_anti (ENNReal.ofReal_le_ofReal h))
+  have hg_meas : Measurable g := hg_anti.measurable
+  have hseq :
+      Tendsto (fun n : ℕ ↦ P.bracketingEntropyIntegral f (δ / (n + 1 : ℝ))) atTop (𝓝 0) := by
+    have hdom : Tendsto (fun n : ℕ ↦ ∫⁻ u, (Ioc 0 (δ / (n + 1 : ℝ))).indicator g u)
+        atTop (𝓝 (∫⁻ _ : ℝ, (0 : ℝ≥0∞))) := by
+      refine tendsto_lintegral_of_dominated_convergence ((Ioc 0 δ).indicator g)
+        (fun _ ↦ hg_meas.indicator measurableSet_Ioc)
+        (fun n ↦ .of_forall fun u ↦ Set.indicator_le_indicator_of_subset
+          (Ioc_subset_Ioc_right (div_le_self hδ.le (by linarith [Nat.cast_nonneg (α := ℝ) n])))
+          (fun _ ↦ bot_le) u)
+        (by
+          rw [lintegral_indicator measurableSet_Ioc]
+          simpa only [g, ← bracketingEntropyIntegral_def] using hJ.ne)
+        (.of_forall fun u ↦ ?_)
+      rcases le_or_gt u 0 with hu | hu
+      · exact tendsto_const_nhds.congr fun n ↦
+          (Set.indicator_of_notMem (s := Ioc 0 (δ / (n + 1 : ℝ)))
+            (fun h ↦ hu.not_gt h.1) g).symm
+      · refine tendsto_const_nhds.congr' ?_
+        obtain ⟨N, hN⟩ := exists_nat_gt (δ / u)
+        filter_upwards [eventually_ge_atTop N] with n hn
+        have hlt : δ / (n + 1 : ℝ) < u := by
+          rw [div_lt_iff₀ (by positivity)]
+          have h1 : δ / u < (n + 1 : ℝ) := hN.trans (by exact_mod_cast Nat.lt_succ_of_le hn)
+          rwa [div_lt_iff₀ hu, mul_comm] at h1
+        exact (Set.indicator_of_notMem (s := Ioc 0 (δ / (n + 1 : ℝ)))
+          (fun h ↦ hlt.not_ge h.2) g).symm
+    simpa only [g, lintegral_indicator measurableSet_Ioc, lintegral_zero,
+      ← bracketingEntropyIntegral_def] using hdom
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨n, hn⟩ := (ENNReal.tendsto_nhds_zero.1 hseq ε hε).exists
+  filter_upwards [Iio_mem_nhds (by positivity : (0 : ℝ) < δ / (n + 1 : ℝ))] with η hη
+  exact (bracketingEntropyIntegral_mono hη.le).trans hn
 
 end Basic
 
@@ -472,23 +483,15 @@ private theorem quantileBracket_covers (P : Measure ℝ) {m : ℕ} (hm : 2 ≤ m
       · simp only [quantileBracketUp, hne, ↓reduceIte]
         exact indicator_le_indicator_of_subset (subset_univ _) (fun _ ↦ zero_le_one) x
     · replace htm : t < q (m - 1) := not_le.1 htm
-      let S : Finset ℕ := (Finset.Icc 1 (m - 1)).filter fun k ↦ q k ≤ t
-      have h1S : 1 ∈ S := Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨le_rfl, by omega⟩, ht1⟩
-      let k : ℕ := S.max' ⟨1, h1S⟩
-      have hkS : k ∈ S := Finset.max'_mem S ⟨1, h1S⟩
-      have hk_mem : k ∈ Finset.Icc 1 (m - 1) := (Finset.mem_filter.1 hkS).1
-      have hqk : q k ≤ t := (Finset.mem_filter.1 hkS).2
-      have hk1 : 1 ≤ k := (Finset.mem_Icc.1 hk_mem).1
-      have hkm : k ≤ m - 1 := (Finset.mem_Icc.1 hk_mem).2
-      have hkne : k ≠ m - 1 := fun h ↦ (hqk.trans_lt htm).ne (congrArg q h)
-      have hlt_k1 : t < q (k + 1) := by
-        by_contra hle
-        have hk1S : k + 1 ∈ S :=
-          Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨by omega, by omega⟩, not_lt.1 hle⟩
-        exact (Nat.lt_succ_self k).not_ge (Finset.le_max' S (k + 1) hk1S)
+      have hlast : t < q ((Fin.last (m - 2)).val + 1) := by
+        simpa [Fin.val_last, show m - 2 + 1 = m - 1 by omega] using htm
+      obtain ⟨i, hqk, hlt_k1⟩ := Fin.exists_castSucc_le_and_lt_succ
+        (fun i : Fin ((m - 2) + 1) ↦ q (i.val + 1)) ht1 hlast
+      set k : ℕ := i.val + 1
       have hqlt : P.quantile ((k : ℝ) / m) < P.quantile (((k + 1 : ℕ) : ℝ) / m) :=
         hqk.trans_lt hlt_k1
       have hk0 : k ≠ 0 := by omega
+      have hkne : k ≠ m - 1 := by omega
       refine ⟨⟨k, by omega⟩, fun x ↦ ?_, fun x ↦ ?_⟩
       · simp only [quantileBracketLo, hk0, hkne, hqlt, ↓reduceIte]
         exact indicator_le_indicator_of_subset (Iic_subset_Iic.2 hqk) (fun _ ↦ zero_le_one) x
@@ -501,7 +504,7 @@ of `Lʳ(P)`-size at most `m⁻¹ ^ (1 / r.toReal)` cover the class of half-line 
 `1_{(-∞, t]}`, `t ∈ ℝ`. -/
 theorem bracketingNumber_indicator_Iic_le (P : Measure ℝ) [IsProbabilityMeasure P] (r : ℝ≥0∞)
     {m : ℕ} (hm : 1 ≤ m) :
-    bracketingNumber r P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+    P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
       ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal)) ≤ m := by
   rcases eq_or_lt_of_le hm with rfl | hm2
   · rw [Nat.cast_one, inv_one, ENNReal.one_rpow, bracketingNumber_le_natCast_iff]
@@ -521,30 +524,11 @@ theorem bracketingNumber_indicator_Iic_le (P : Measure ℝ) [IsProbabilityMeasur
       ⟨quantileBracketLo P m, quantileBracketUp P m,
         quantileBracket_valid P r hm2, quantileBracket_covers P hm2⟩
 
-/-- Explicit `L²(P)` bracketing bound for half-line indicators under a probability measure `P` on
-`ℝ` at scale `ε > 0`: `N_[](ε, 1_{(-∞, t]}, L²(P)) ≤ ⌈1 / ε²⌉`. -/
-theorem bracketingNumber_indicator_Iic_two_le (P : Measure ℝ) [IsProbabilityMeasure P]
-    {ε : ℝ} (hε : 0 < ε) :
-    bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
-      (ENNReal.ofReal ε) ≤ ⌈(ε ^ 2)⁻¹⌉₊ := by
-  let m : ℕ := ⌈(ε ^ 2)⁻¹⌉₊
-  have hm1 : 1 ≤ m := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (by positivity)).ne'
-  have hscale : ((m : ℝ≥0∞)⁻¹) ^ (1 / (2 : ℝ≥0∞).toReal) ≤ ENNReal.ofReal ε := by
-    have h1 : (m : ℝ)⁻¹ ≤ ε ^ 2 := inv_le_of_inv_le₀ (by positivity) (Nat.le_ceil _)
-    have h2 : (m : ℝ)⁻¹ ^ (1 / 2 : ℝ) ≤ ε :=
-      (Real.rpow_le_rpow (by positivity) h1 (by positivity)).trans_eq
-        (by rw [← Real.rpow_natCast, ← Real.rpow_mul hε.le]; norm_num)
-    rw [ENNReal.toReal_ofNat, ← ENNReal.ofReal_natCast,
-      ← ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (by omega)),
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
-    exact ENNReal.ofReal_le_ofReal h2
-  exact (bracketingNumber_anti hscale).trans (bracketingNumber_indicator_Iic_le P 2 hm1)
-
 /-- A bracket `[0, 1]` covers the half-line indicators with `Lʳ(P)` width `0` when `r = 0` or
 `P = 0`. -/
 private theorem bracketingNumber_indicator_Iic_le_one_of_zero {r : ℝ≥0∞} {P : Measure ℝ}
     (h : r = 0 ∨ P = 0) (ε : ℝ≥0∞) :
-    bracketingNumber r P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) ε ≤ 1 := by
+    P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) ε ≤ 1 := by
   refine (bracketingNumber_le_natCast_iff (N := 1)).2
     ⟨fun _ ↦ 0, fun _ ↦ 1, fun _ ↦ ⟨measurable_const, measurable_const, ?_⟩,
       fun t ↦ ⟨0, fun x ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) x,
@@ -555,13 +539,17 @@ private theorem bracketingNumber_indicator_Iic_le_one_of_zero {r : ℝ≥0∞} {
     · exact (measurable_const.sub measurable_const).aestronglyMeasurable
   · simp
 
-/-- Every finite measure on `ℝ` has finite `Lʳ` bracketing numbers for the half-line indicators
-at every positive scale `ε` and every finite exponent `r`. -/
-theorem bracketingNumber_indicator_Iic_lt_top (P : Measure ℝ) [IsFiniteMeasure P]
-    {r : ℝ≥0∞} (hr : r ≠ ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
-    bracketingNumber r P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) ε < ⊤ := by
+/-- Explicit `Lʳ(P)` bracketing bound for half-line indicators under any finite measure `P` on `ℝ`,
+finite exponent `r ≠ ∞`, and positive real scale `ε`:
+`N_[](ε, 1_{(-∞, t]}, Lʳ(P)) ≤ max 1 ⌈P.real univ / ε ^ r.toReal⌉₊`. -/
+theorem bracketingNumber_indicator_Iic_ofReal_le (P : Measure ℝ) [IsFiniteMeasure P]
+    {r : ℝ≥0∞} (hr : r ≠ ⊤) {ε : ℝ} (hε : 0 < ε) :
+    P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε) ≤
+      max 1 ⌈P.real univ / ε ^ r.toReal⌉₊ := by
+  let m : ℕ := max 1 ⌈P.real univ / ε ^ r.toReal⌉₊
+  have hm1 : 1 ≤ m := le_max_left 1 _
   by_cases h0 : r = 0 ∨ P = 0
-  · exact (bracketingNumber_indicator_Iic_le_one_of_zero h0 ε).trans_lt (ENat.natCast_lt_top 1)
+  · exact (bracketingNumber_indicator_Iic_le_one_of_zero h0 _).trans (Nat.cast_le.2 hm1)
   push Not at h0
   obtain ⟨hr0, hP⟩ := h0
   have hP0 : P univ ≠ 0 := mt Measure.measure_univ_eq_zero.1 hP
@@ -570,95 +558,99 @@ theorem bracketingNumber_indicator_Iic_lt_top (P : Measure ℝ) [IsFiniteMeasure
   have hQprob : IsProbabilityMeasure Q := ⟨by simp [Q, ENNReal.inv_mul_cancel hP0 hPtop]⟩
   have hPQ : P = P univ • Q := by simp [Q, smul_smul, ENNReal.mul_inv_cancel hP0 hPtop]
   have hrpos : 0 < r.toReal := ENNReal.toReal_pos hr0 hr
-  obtain ⟨m, hm1, hmul⟩ : ∃ m : ℕ, 1 ≤ m ∧
-      P univ ^ (1 / r.toReal) * ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal)) ≤ ε := by
-    rcases eq_or_ne ε ⊤ with rfl | hεtop
-    · exact ⟨1, le_rfl, le_top⟩
-    · have hεr : 0 < ε.toReal := ENNReal.toReal_pos hε.ne' hεtop
-      obtain ⟨m, hm⟩ := exists_nat_gt (P.real univ / ε.toReal ^ r.toReal)
-      refine ⟨max 1 m, le_max_left 1 m, ?_⟩
-      have hmpos : (0 : ℝ) < (max 1 m : ℕ) := Nat.cast_pos.2 (by omega)
-      have hdiv : P.real univ / (max 1 m : ℕ) ≤ ε.toReal ^ r.toReal := by
-        rw [div_le_iff₀ hmpos]
-        have hgt : P.real univ / ε.toReal ^ r.toReal ≤ (max 1 m : ℕ) :=
-          hm.le.trans (Nat.cast_le.2 (le_max_right 1 m))
-        rw [div_le_iff₀ (Real.rpow_pos_of_pos hεr _)] at hgt
-        linarith
-      have hreal : (P.real univ / (max 1 m : ℕ)) ^ (1 / r.toReal) ≤ ε.toReal :=
-        (Real.rpow_le_rpow (by positivity) hdiv (by positivity)).trans_eq
-          (by rw [← Real.rpow_mul hεr.le, mul_one_div_cancel hrpos.ne', Real.rpow_one])
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ofReal_measureReal,
-        ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hmpos,
-        ← ENNReal.ofReal_mul measureReal_nonneg, ← div_eq_mul_inv,
-        ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-        ← ENNReal.ofReal_toReal hεtop]
-      exact ENNReal.ofReal_le_ofReal hreal
-  calc bracketingNumber r P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) ε
-      ≤ bracketingNumber r (P univ • Q) (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+  have hmpos : (0 : ℝ) < m := Nat.cast_pos.2 (by omega)
+  have hdiv : P.real univ / m ≤ ε ^ r.toReal := by
+    rw [div_le_iff₀ hmpos]
+    have hceil : P.real univ / ε ^ r.toReal ≤ m :=
+      (Nat.le_ceil _).trans (Nat.cast_le.2 (le_max_right 1 _))
+    rw [div_le_iff₀ (Real.rpow_pos_of_pos hε _)] at hceil
+    linarith
+  have hreal : (P.real univ / m) ^ (1 / r.toReal) ≤ ε :=
+    (Real.rpow_le_rpow (by positivity) hdiv (by positivity)).trans_eq
+      (by rw [← Real.rpow_mul hε.le, mul_one_div_cancel hrpos.ne', Real.rpow_one])
+  have hmul : P univ ^ (1 / r.toReal) * ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal)) ≤ ENNReal.ofReal ε := by
+    have h := ENNReal.ofReal_le_ofReal hreal
+    rwa [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
+      ENNReal.ofReal_div_of_pos hmpos, div_eq_mul_inv,
+      ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ofReal_measureReal,
+      ENNReal.ofReal_natCast] at h
+  calc P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)
+      ≤ (P univ • Q).bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
           (P univ ^ (1 / r.toReal) * ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal))) :=
         hPQ ▸ bracketingNumber_anti hmul
-    _ ≤ bracketingNumber r Q (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+    _ ≤ Q.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
           ((m : ℝ≥0∞)⁻¹ ^ (1 / r.toReal)) :=
-        bracketingNumber_smul_measure_le (P univ)
-    _ ≤ m := bracketingNumber_indicator_Iic_le Q r hm1
-    _ < ⊤ := ENat.natCast_lt_top m
+        Q.bracketingNumber_smul_measure_le (P univ)
+    _ ≤ m := Q.bracketingNumber_indicator_Iic_le r hm1
+
+/-- Explicit `L²(P)` bracketing bound for half-line indicators under a probability measure `P` on
+`ℝ` at scale `ε > 0`: `N_[](ε, 1_{(-∞, t]}, L²(P)) ≤ ⌈(ε ^ 2)⁻¹⌉₊`. -/
+theorem bracketingNumber_indicator_Iic_two_le (P : Measure ℝ) [IsProbabilityMeasure P]
+    {ε : ℝ} (hε : 0 < ε) :
+    P.bracketingNumber 2 (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+      (ENNReal.ofReal ε) ≤ ⌈(ε ^ 2)⁻¹⌉₊ := by
+  have h := P.bracketingNumber_indicator_Iic_ofReal_le (r := 2) (by norm_num) hε
+  have h1 : 1 ≤ ⌈(ε ^ 2)⁻¹⌉₊ := Nat.one_le_iff_ne_zero.2 (Nat.ceil_pos.2 (by positivity)).ne'
+  simpa [Measure.real, one_div, max_eq_right h1] using h
+
+/-- Every finite measure on `ℝ` has finite `Lʳ` bracketing numbers for the half-line indicators
+at every positive scale `ε` and every finite exponent `r`. -/
+theorem bracketingNumber_indicator_Iic_lt_top (P : Measure ℝ) [IsFiniteMeasure P]
+    {r : ℝ≥0∞} (hr : r ≠ ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    P.bracketingNumber r (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) ε < ⊤ := by
+  rcases eq_or_ne ε ⊤ with rfl | hεtop
+  · exact (bracketingNumber_anti le_top).trans_lt
+      ((P.bracketingNumber_indicator_Iic_ofReal_le hr zero_lt_one).trans_lt (ENat.natCast_lt_top _))
+  · rw [← ENNReal.ofReal_toReal hεtop]
+    exact (P.bracketingNumber_indicator_Iic_ofReal_le hr
+      (ENNReal.toReal_pos hε.ne' hεtop)).trans_lt (ENat.natCast_lt_top _)
 
 /-- Pointwise upper bound on the `L²(P)` bracketing entropy integrand of half-line indicators for
 a probability measure `P` on `ℝ`: on `(0, 1]` it is bounded by `√(2 √2) ε^{-1/2}`, and on `(1, ∞)`
 it vanishes. -/
 private theorem bracketingEntropyIntegrand_indicator_Iic_le (P : Measure ℝ)
     [IsProbabilityMeasure P] {ε : ℝ} (hε : 0 < ε) :
-    (if bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
-        (ENNReal.ofReal ε) = ⊤ then (⊤ : ℝ≥0∞) else
-      ENNReal.ofReal (Real.sqrt (Real.log (bracketingNumber 2 P
-        (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)).toNat))) ≤
-      if ε ≤ 1 then
-        ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))
-      else 0 := by
-  have hle_ceil := bracketingNumber_indicator_Iic_two_le P hε
+    (P.bracketingNumber 2 (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+      (ENNReal.ofReal ε)).sqrtLog ≤
+      (Iic (1 : ℝ)).indicator
+        (fun ε ↦ ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))) ε := by
+  have hle_ceil := P.bracketingNumber_indicator_Iic_two_le hε
   by_cases hε1 : ε ≤ 1
-  · simp only [hε1, ↓reduceIte]
-    have hfin : bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
-        (ENNReal.ofReal ε) ≠ ⊤ :=
-      (hle_ceil.trans_lt (ENat.natCast_lt_top _)).ne
-    simp only [hfin, ↓reduceIte]
-    have hNle : ((bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
-        (ENNReal.ofReal ε)).toNat : ℝ) ≤ 2 / ε ^ 2 := by
-      have h1 : (bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
-          (ENNReal.ofReal ε)).toNat ≤ ⌈(ε ^ 2)⁻¹⌉₊ := ENat.toNat_le_of_le_natCast hle_ceil
+  · rw [Set.indicator_of_mem hε1]
+    set N : ℕ∞ := P.bracketingNumber 2 (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)
+      (ENNReal.ofReal ε)
+    have hfin : N ≠ ⊤ := (hle_ceil.trans_lt (ENat.natCast_lt_top _)).ne
+    have hNle : (N.toNat : ℝ) ≤ 2 / ε ^ 2 := by
+      have h1 : N.toNat ≤ ⌈(ε ^ 2)⁻¹⌉₊ := ENat.toNat_le_of_le_natCast hle_ceil
       have h2 : (⌈(ε ^ 2)⁻¹⌉₊ : ℝ) < (ε ^ 2)⁻¹ + 1 := Nat.ceil_lt_add_one (by positivity)
       have h3 : (1 : ℝ) ≤ (ε ^ 2)⁻¹ := (one_le_inv₀ (by positivity)).2 (by nlinarith)
       have h4 : (2 : ℝ) / ε ^ 2 = (ε ^ 2)⁻¹ + (ε ^ 2)⁻¹ := by ring
       exact (Nat.cast_le.2 h1).trans (by linarith)
+    rw [← ENat.natCast_toNat hfin, ENat.sqrtLog_natCast]
     refine ENNReal.ofReal_le_ofReal ?_
-    rcases Nat.eq_zero_or_pos (bracketingNumber 2 P
-        (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)).toNat with h0 | hpos
-    · rw [h0]; simp only [Nat.cast_zero, Real.log_zero, Real.sqrt_zero]; positivity
-    · have hlog : Real.log ((bracketingNumber 2 P
-          (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)).toNat : ℝ) ≤
-          2 * Real.sqrt 2 * ε⁻¹ := by
-        calc Real.log _ ≤ Real.log (2 / ε ^ 2) := Real.log_le_log (Nat.cast_pos.2 hpos) hNle
-          _ = 2 * Real.log (Real.sqrt 2 / ε) := by
-              rw [show (2 : ℝ) / ε ^ 2 = (Real.sqrt 2 / ε) ^ 2 by
-                rw [div_pow, Real.sq_sqrt zero_le_two], Real.log_pow, Nat.cast_ofNat]
-          _ ≤ 2 * (Real.sqrt 2 / ε) := by
-              gcongr; exact (Real.log_le_sub_one_of_pos (by positivity)).trans (by linarith)
-          _ = 2 * Real.sqrt 2 * ε⁻¹ := by ring
-      calc Real.sqrt (Real.log _) ≤ Real.sqrt (2 * Real.sqrt 2 * ε⁻¹) := Real.sqrt_le_sqrt hlog
-        _ = Real.sqrt (2 * Real.sqrt 2) * Real.sqrt ε⁻¹ := Real.sqrt_mul (by positivity) _
-        _ = Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)) := by
-            rw [Real.sqrt_eq_rpow ε⁻¹, Real.inv_rpow hε.le, Real.rpow_neg hε.le]
-  · simp only [hε1, ↓reduceIte]
+    have hlog : Real.log (N.toNat : ℝ) ≤ 2 * Real.sqrt 2 * ε⁻¹ := by
+      calc Real.log (N.toNat : ℝ)
+          ≤ (N.toNat : ℝ) ^ (1 / 2 : ℝ) / (1 / 2 : ℝ) :=
+            Real.log_natCast_le_rpow_div N.toNat (by positivity)
+        _ = 2 * Real.sqrt (N.toNat : ℝ) := by rw [← Real.sqrt_eq_rpow]; ring
+        _ ≤ 2 * Real.sqrt (2 / ε ^ 2) := by gcongr
+        _ = 2 * (Real.sqrt 2 / ε) := by rw [Real.sqrt_div zero_le_two, Real.sqrt_sq hε.le]
+        _ = 2 * Real.sqrt 2 * ε⁻¹ := by ring
+    calc Real.sqrt (Real.log (N.toNat : ℝ))
+        ≤ Real.sqrt (2 * Real.sqrt 2 * ε⁻¹) := Real.sqrt_le_sqrt hlog
+      _ = Real.sqrt (2 * Real.sqrt 2) * Real.sqrt ε⁻¹ := Real.sqrt_mul (by positivity) _
+      _ = Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)) := by
+          rw [Real.sqrt_eq_rpow ε⁻¹, Real.inv_rpow hε.le, Real.rpow_neg hε.le]
+  · rw [Set.indicator_of_notMem hε1]
     have hceil1 : ⌈(ε ^ 2)⁻¹⌉₊ ≤ 1 := Nat.ceil_le.2 (by
       rw [Nat.cast_one]
       exact inv_le_one_of_one_le₀ (by nlinarith))
-    exact (bracketingEntropyIntegrand_eq_zero_of_le_one
-      (hle_ceil.trans (Nat.cast_le.2 hceil1))).le
+    exact (ENat.sqrtLog_eq_zero_iff.2 (hle_ceil.trans (Nat.cast_le.2 hceil1))).le
 
 /-- Probability-measure case of `bracketingEntropyIntegral_indicator_Iic_lt_top`. -/
 private theorem bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob (P : Measure ℝ)
     [IsProbabilityMeasure P] (δ : ℝ) :
-    bracketingEntropyIntegral P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) δ < ⊤ := by
+    P.bracketingEntropyIntegral (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) δ < ⊤ := by
   have hint : IntegrableOn (fun ε : ℝ ↦ Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))
       (Ioc 0 1) volume :=
     ((intervalIntegral.intervalIntegrable_rpow'
@@ -666,22 +658,14 @@ private theorem bracketingEntropyIntegral_indicator_Iic_lt_top_of_prob (P : Meas
   rw [bracketingEntropyIntegral_def]
   calc ∫⁻ ε in Ioc 0 δ, _
       ≤ ∫⁻ ε in Ioc 0 (max δ 1),
-          (if ε ≤ 1 then ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))
-            else 0) :=
+          (Iic (1 : ℝ)).indicator
+            (fun ε ↦ ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ)))) ε :=
         (lintegral_mono_set (Ioc_subset_Ioc_right (le_max_left δ 1))).trans
           (setLIntegral_mono_ae' measurableSet_Ioc (.of_forall fun ε hε ↦
             bracketingEntropyIntegrand_indicator_Iic_le P hε.1))
     _ = ∫⁻ ε in Ioc 0 1,
           ENNReal.ofReal (Real.sqrt (2 * Real.sqrt 2) * ε ^ (-(1 / 2 : ℝ))) := by
-        rw [← lintegral_indicator measurableSet_Ioc, ← lintegral_indicator measurableSet_Ioc]
-        congr 1 with ε
-        by_cases h1 : ε ∈ Ioc 0 1
-        · have h2 : ε ∈ Ioc 0 (max δ 1) := ⟨h1.1, h1.2.trans (le_max_right δ 1)⟩
-          simp only [Set.indicator_of_mem h1, Set.indicator_of_mem h2, h1.2, ↓reduceIte]
-        · rw [Set.indicator_of_notMem h1]
-          by_cases h2 : ε ∈ Ioc 0 (max δ 1)
-          · rw [Set.indicator_of_mem h2, ite_eq_right_iff.2 fun hle ↦ (h1 ⟨h2.1, hle⟩).elim]
-          · rw [Set.indicator_of_notMem h2]
+        rw [setLIntegral_indicator measurableSet_Iic, Iic_inter_Ioc_of_le (le_max_right δ 1)]
     _ < ⊤ := hint.lintegral_lt_top
 
 /-- **Finite bracketing entropy of half-line indicators (van der Vaart, Example 19.6).** For any
@@ -689,17 +673,15 @@ finite measure `P` on `ℝ` and any `δ : ℝ`, the `L²(P)` bracketing entropy 
 half-line indicators `1_{(-∞, t]}` over `(0, δ]` is finite. -/
 theorem bracketingEntropyIntegral_indicator_Iic_lt_top (P : Measure ℝ) [IsFiniteMeasure P]
     (δ : ℝ) :
-    bracketingEntropyIntegral P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) δ < ⊤ := by
+    P.bracketingEntropyIntegral (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) δ < ⊤ := by
   by_cases hP : P = 0
   · subst hP
     rw [bracketingEntropyIntegral_def]
     have hzero : (fun ε : ℝ ↦
-        if bracketingNumber 2 (0 : Measure ℝ)
-          (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε) = ⊤ then ⊤ else
-          ENNReal.ofReal (Real.sqrt (Real.log (bracketingNumber 2 (0 : Measure ℝ)
-            (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)).toNat))) =
+        ((0 : Measure ℝ).bracketingNumber 2
+          (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x) (ENNReal.ofReal ε)).sqrtLog) =
         fun _ ↦ 0 :=
-      funext fun ε ↦ bracketingEntropyIntegrand_eq_zero_of_le_one
+      funext fun ε ↦ ENat.sqrtLog_eq_zero_iff.2
         (bracketingNumber_indicator_Iic_le_one_of_zero (Or.inr rfl) _)
     rw [hzero, lintegral_zero]
     exact ENNReal.zero_lt_top
@@ -715,4 +697,4 @@ theorem bracketingEntropyIntegral_indicator_Iic_lt_top (P : Measure ℝ) [IsFini
 
 end IndicatorIic
 
-end TauCeti
+end MeasureTheory.Measure

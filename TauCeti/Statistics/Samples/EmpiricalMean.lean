@@ -51,6 +51,9 @@ sample, and for `n ≠ 0` and a `P`-integrable `g` the empirical mean is unbiase
   `(b - a) / n`.
 * `TauCeti.abs_empiricalMean_sub_integral_le`: the empirical mean of a function bounded by `M`
   differs from its mean under a probability measure by at most `2 M`.
+* `TauCeti.abs_empiricalMean_sub_integral_le_of_le_of_le`: for `lo ≤ g ≤ up` all `P`-integrable,
+  the deviation of the empirical mean of `g` from `∫ g ∂P` is bounded by the maximum of the
+  endpoint deviations plus `∫ up ∂P - ∫ lo ∂P`.
 * `TauCeti.measurable_empiricalMean`: measurability in the sample for a measurable `g`.
 * `TauCeti.integrable_empiricalMean`, `TauCeti.integral_empiricalMean`: for a `P`-integrable `g`,
   integrability under `Measure.pi fun _ ↦ P` for a finite measure `P`, and, for `n ≠ 0`, the
@@ -153,6 +156,29 @@ theorem abs_empiricalMean_sub_integral_le {g : Z → ℝ} {M : ℝ} (hg : ∀ w,
     · simpa using (abs_nonneg _).trans hP
     · exact abs_empiricalMean_le_of_abs_le z fun i ↦ hg (z i)
   linarith [abs_sub (empiricalMean g z) (∫ w, g w ∂P)]
+
+/-- If `lo ≤ g ≤ up` pointwise and all three functions are `P`-integrable, then the deviation
+of the empirical mean of `g` from `∫ g ∂P` is bounded by the larger of the endpoint deviations
+plus the integral gap `∫ up ∂P - ∫ lo ∂P`. -/
+theorem abs_empiricalMean_sub_integral_le_of_le_of_le {P : Measure Z} {lo up g : Z → ℝ}
+    (hlg : lo ≤ g) (hgu : g ≤ up) (hlo : Integrable lo P) (hup : Integrable up P)
+    (hg : Integrable g P) (z : Fin n → Z) :
+    |empiricalMean g z - ∫ w, g w ∂P| ≤
+      max |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P| +
+        (∫ w, up w ∂P - ∫ w, lo w ∂P) := by
+  have hmean_lo : empiricalMean lo z ≤ empiricalMean g z := by
+    simp only [empiricalMean_def]
+    exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ hlg (z i)) (Nat.cast_nonneg n)
+  have hmean_up : empiricalMean g z ≤ empiricalMean up z := by
+    simp only [empiricalMean_def]
+    exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ hgu (z i)) (Nat.cast_nonneg n)
+  have hint_lo : ∫ w, lo w ∂P ≤ ∫ w, g w ∂P := integral_mono hlo hg hlg
+  have hint_up : ∫ w, g w ∂P ≤ ∫ w, up w ∂P := integral_mono hg hup hgu
+  refine abs_le.2 ⟨?_, ?_⟩
+  · linarith [neg_abs_le (empiricalMean lo z - ∫ w, lo w ∂P),
+      le_max_right |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P|]
+  · linarith [le_abs_self (empiricalMean up z - ∫ w, up w ∂P),
+      le_max_left |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P|]
 
 /-- For a finite measure `P`, the empirical mean of a `P`-integrable function is integrable
 under the product measure `Measure.pi fun _ ↦ P`. -/
