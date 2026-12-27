@@ -10,11 +10,14 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Idempotent
+import TauCeti.Algebra.Ring.Commute
 
 /-!
 # Componentwise arithmetic along an idempotent
@@ -48,6 +51,14 @@ a combination of the family:
 `eᵢ (∑ₖ cₖ eₖ) = (∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ`. For operators these are the spectral projections of a
 finite spectral decomposition, and the identity says that each projection commutes with the
 operator and restricts it to a scalar.
+
+An element `x` of a ring with stabilizing powers `x ^ k = x ^ (k + 1)` splits orthogonally as
+`x = x ^ k + (x - x ^ k)` into an idempotent part `x ^ k`
+(`TauCeti.isIdempotentElem_pow_of_pow_eq_pow_succ`) and a nilpotent part `x - x ^ k`
+(`TauCeti.isNilpotent_sub_pow_of_pow_eq_pow_succ`), with
+`x ^ k * (x - x ^ k) = (x - x ^ k) * x ^ k = 0` and
+`x ^ (m + 1) = x ^ k + (x - x ^ k) ^ (m + 1)` for all `m`; in particular `x` is idempotent iff
+`x - x ^ k = 0` (`TauCeti.isIdempotentElem_iff_sub_pow_eq_zero`).
 
 ## Main results
 
@@ -96,6 +107,10 @@ operator and restricts it to a scalar.
   `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` and
   `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` of the extraction identities
   use it.
+* `TauCeti.pow_mul_sub_pow_eq_zero`, `TauCeti.sub_pow_mul_pow_eq_zero`,
+  `TauCeti.pow_succ_eq_pow_add_sub_pow`, `TauCeti.isNilpotent_sub_pow_of_pow_eq_pow_succ`, and
+  `TauCeti.isIdempotentElem_iff_sub_pow_eq_zero`: orthogonal idempotent/nilpotent splitting of a
+  ring element `x` satisfying `x ^ k = x ^ (k + 1)`.
 -/
 
 public section
@@ -360,5 +375,60 @@ theorem sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one [IsScalarTowe
     (isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one he h1 hi) c hi
 
 end CompleteFamily
+
+section StabilizingPow
+
+variable {R : Type*} [Ring R] {x : R} {k : ℕ}
+
+/-- If `x ^ k = x ^ (k + 1)` in a ring, then `x ^ k * (x - x ^ k) = 0`. -/
+theorem pow_mul_sub_pow_eq_zero (hx : x ^ k = x ^ (k + 1)) : x ^ k * (x - x ^ k) = 0 :=
+  (isIdempotentElem_pow_of_pow_eq_pow_succ hx).mul_sub_eq_zero_of_mul_eq_self
+    (by rw [← pow_succ, ← hx])
+
+/-- If `x ^ k = x ^ (k + 1)` in a ring, then `(x - x ^ k) * x ^ k = 0`. -/
+theorem sub_pow_mul_pow_eq_zero (hx : x ^ k = x ^ (k + 1)) : (x - x ^ k) * x ^ k = 0 :=
+  (isIdempotentElem_pow_of_pow_eq_pow_succ hx).sub_mul_eq_zero_of_mul_eq_self
+    (by rw [← pow_succ', ← hx])
+
+/-- If `x ^ k = x ^ (k + 1)` in a ring, then every positive power splits orthogonally as
+`x ^ (m + 1) = x ^ k + (x - x ^ k) ^ (m + 1)`. -/
+theorem pow_succ_eq_pow_add_sub_pow (hx : x ^ k = x ^ (k + 1)) (m : ℕ) :
+    x ^ (m + 1) = x ^ k + (x - x ^ k) ^ (m + 1) := by
+  have h1 := pow_mul_sub_pow_eq_zero hx
+  have h2 := sub_pow_mul_pow_eq_zero hx
+  calc x ^ (m + 1) = (x ^ k + (x - x ^ k)) ^ (m + 1) := by rw [add_sub_cancel]
+    _ = (x ^ k) ^ (m + 1) + (x - x ^ k) ^ (m + 1) :=
+        Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero (h1.trans h2.symm) h1 (Nat.succ_ne_zero m)
+    _ = x ^ k + (x - x ^ k) ^ (m + 1) := by
+        rw [(isIdempotentElem_pow_of_pow_eq_pow_succ hx).pow_succ_eq m]
+
+/-- If `x ^ k = x ^ (k + 1)` in a ring, then `x - x ^ k` is nilpotent. -/
+theorem isNilpotent_sub_pow_of_pow_eq_pow_succ (hx : x ^ k = x ^ (k + 1)) :
+    IsNilpotent (x - x ^ k) := by
+  cases k with
+  | zero =>
+    rw [pow_zero, pow_one] at hx
+    rw [pow_zero, ← hx, sub_self]
+    exact IsNilpotent.zero
+  | succ m =>
+    refine ⟨m + 1, ?_⟩
+    have h := pow_succ_eq_pow_add_sub_pow hx m
+    exact add_left_cancel (h.symm.trans (add_zero _).symm)
+
+/-- If `x ^ k = x ^ (k + 1)` in a ring, then `x` is idempotent if and only if its nilpotent part
+`x - x ^ k` vanishes. -/
+theorem isIdempotentElem_iff_sub_pow_eq_zero (hx : x ^ k = x ^ (k + 1)) :
+    IsIdempotentElem x ↔ x - x ^ k = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · cases k with
+    | zero =>
+      rw [pow_zero, pow_one] at hx
+      rw [pow_zero, ← hx, sub_self]
+    | succ m =>
+      rw [h.pow_succ_eq m, sub_self]
+  · rw [sub_eq_zero.mp h]
+    exact isIdempotentElem_pow_of_pow_eq_pow_succ hx
+
+end StabilizingPow
 
 end TauCeti
