@@ -18,7 +18,6 @@ import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Covering.LocalSection
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -40,7 +39,9 @@ holomorphic covers whose sources contain the disc and shrink to it is again a ho
 ## Main declarations
 
 * `TauCeti.IsHolomorphicCoverOn p U Ω`: `p` is a holomorphic cover of `Ω` by `U`.
-* `TauCeti.IsHolomorphicCoverOn.of_leftInvOn`: a biholomorphic map is a holomorphic cover.
+* `TauCeti.IsHolomorphicCoverOn.congr`: being a holomorphic cover depends only on the values of the
+  map on its source.
+* `TauCeti.IsHolomorphicCoverOn.of_invOn`: a biholomorphic map is a holomorphic cover.
 * `TauCeti.IsHolomorphicCoverOn.comp`: holomorphic covers compose.
 * `TauCeti.IsHolomorphicCoverOn.restrictPreimage`: a holomorphic cover of `Ω` restricts to one
   of any subset of `Ω`.
@@ -57,7 +58,7 @@ holomorphic covers whose sources contain the disc and shrink to it is again a ho
   on the unit disc of holomorphic covers whose sources contain the unit disc and shrink to it is a
   holomorphic cover.
 * `TauCeti.isHolomorphicCoverOn_koebeMap`: the Koebe map is a holomorphic cover of the unit disc
-  minus its branch value.
+  minus its branch value by the unit disc minus its branch point.
 
 ## References
 
@@ -91,14 +92,22 @@ namespace IsHolomorphicCoverOn
 
 variable {p q : ℂ → ℂ} {U V Ω Ω' : Set ℂ}
 
+/-- A function that agrees on the source with a holomorphic cover is a holomorphic cover. -/
+theorem congr (hp : IsHolomorphicCoverOn p U Ω) (h : EqOn q p U) : IsHolomorphicCoverOn q U Ω where
+  differentiableOn := hp.differentiableOn.congr h
+  mapsTo := hp.mapsTo.congr h.symm
+  exists_lift _ _ _ hf hfΩ _ _ hw hz hqz := by
+    obtain ⟨g, hg, hgU, hpg, hgw⟩ := hp.exists_lift hf hfΩ hw hz ((h hz).symm.trans hqz)
+    exact ⟨g, hg, hgU, fun x hx => (h (hgU hx)).trans (hpg hx), hgw⟩
+
 /-- A holomorphic map with a holomorphic inverse is a holomorphic cover. -/
-theorem of_leftInvOn {g : ℂ → ℂ} (hp : DifferentiableOn ℂ p U) (hpU : MapsTo p U Ω)
-    (hg : DifferentiableOn ℂ g Ω) (hgΩ : MapsTo g Ω U) (hpg : LeftInvOn p g Ω)
-    (hgp : LeftInvOn g p U) : IsHolomorphicCoverOn p U Ω where
+theorem of_invOn {g : ℂ → ℂ} (hp : DifferentiableOn ℂ p U) (hpU : MapsTo p U Ω)
+    (hg : DifferentiableOn ℂ g Ω) (hgΩ : MapsTo g Ω U) (hgp : InvOn g p U Ω) :
+    IsHolomorphicCoverOn p U Ω where
   differentiableOn := hp
   mapsTo := hpU
   exists_lift _ _ f hf hfΩ _ _ _ hz hpz := ⟨g ∘ f, hg.comp hf hfΩ, hgΩ.comp hfΩ,
-    fun _ hx => hpg (hfΩ hx), by rw [Function.comp_apply, ← hpz, hgp hz]⟩
+    fun _ hx => hgp.2 (hfΩ hx), by rw [Function.comp_apply, ← hpz, hgp.1 hz]⟩
 
 /-- **Composition.** If `q` is a holomorphic cover of `U` by `V` and `p` one of `Ω` by `U`, then
 `p ∘ q` is a holomorphic cover of `Ω` by `V`. -/
@@ -217,40 +226,6 @@ theorem surjOn (hp : IsHolomorphicCoverOn p U Ω) (hΩ : IsOpen Ω) (hΩc : IsPr
   have := hU.to_subtype
   exact hp.mapsTo.restrict_surjective_iff.mp (hp.isCoveringMap hΩ).surjective
 
-/-- Points of nearby fibres: if `F z₀` is interior to `Ω`, `q n → F` at `z₀` and the
-sources of the holomorphic covers `q n` are uniformly bounded, then the fibres of `q n` over `F z₀`
-contain points converging to `z₀`. -/
-private theorem exists_tendsto_fibre {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ} {V : ℕ → Set ℂ} {M : ℝ}
-    (hq : ∀ n, IsHolomorphicCoverOn (q n) (V n) Ω) (hVM : ∀ n, V n ⊆ closedBall 0 M)
-    {z₀ : ℂ} (hz₀ : ∀ n, z₀ ∈ V n) (hF : Ω ∈ 𝓝 (F z₀))
-    (hlim : Tendsto (fun n => q n z₀) atTop (𝓝 (F z₀))) :
-    ∃ u : ℕ → ℂ, Tendsto u atTop (𝓝 z₀) ∧ ∀ᶠ n in atTop, u n ∈ V n ∧ q n (u n) = F z₀ := by
-  obtain ⟨r, hr, hrΩ⟩ := Metric.mem_nhds_iff.mp hF
-  have hr2 : 0 < r / 2 := half_pos hr
-  have hdist : Tendsto (fun n => dist (F z₀) (q n z₀)) atTop (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := F z₀)).dist hlim
-  -- Follow the section of `q n` through `z₀` over a disc about `q n z₀`.
-  have hex : ∀ n, ∃ u : ℂ, dist (F z₀) (q n z₀) < r / 2 →
-      u ∈ V n ∧ q n u = F z₀ ∧ dist u z₀ ≤ 2 * M / (r / 2) * dist (F z₀) (q n z₀) := by
-    intro n
-    by_cases hn : dist (F z₀) (q n z₀) < r / 2
-    · have hsub : ball (q n z₀) (r / 2) ⊆ Ω := by
-        refine (ball_subset_ball' ?_).trans hrΩ
-        rw [dist_comm]
-        linarith
-      obtain ⟨g, hg, hgV, hqg, hgz⟩ := (hq n).exists_section hsub (hz₀ n) (mem_ball_self hr2)
-      refine ⟨g (F z₀), fun _ => ⟨hgV hn, hqg hn, ?_⟩⟩
-      have hmaps : MapsTo g (ball (q n z₀) (r / 2)) (closedBall (g (q n z₀)) (2 * M)) :=
-        mapsTo_closedBall_of_forall_norm_le
-          (fun x hx => mem_closedBall_zero_iff.mp (hVM n (hgV hx))) (mem_ball_self hr2)
-      simpa only [hgz] using dist_le_div_mul_dist_of_mapsTo_ball hg hmaps hn
-    · exact ⟨z₀, fun h => absurd h hn⟩
-  choose u hu using hex
-  have hev : ∀ᶠ n in atTop, dist (F z₀) (q n z₀) < r / 2 := hdist.eventually_lt_const hr2
-  refine ⟨u, ?_, hev.mono fun n hn => ⟨(hu n hn).1, (hu n hn).2.1⟩⟩
-  exact tendsto_iff_dist_tendsto_zero.mpr <| squeeze_zero' (.of_forall fun _ => dist_nonneg)
-    (hev.mono fun n hn => (hu n hn).2.2) (by simpa using hdist.const_mul (2 * M / (r / 2)))
-
 /-- **Locally uniform limits of holomorphic covers.** Let `q n` be holomorphic covers of a set `Ω`
 whose sources contain the unit disc and lie in discs `closedBall 0 (ρ n)` with `ρ n → 1`. If
 `q n` converges locally uniformly on the unit disc to `F`, and `F` is not constant there, then `F`
@@ -270,56 +245,56 @@ theorem of_tendstoLocallyUniformlyOn {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
     exact hurwitz_forall_ne isOpen_ball (convex_ball 0 1).isPreconnected (.of_forall hqd) hlim
       (.of_forall fun n x hx h => hv (mem_of_eq_of_mem h.symm ((hq n).mapsTo (hV n hx))))
       (fun h => hF ⟨_, h⟩) z hz rfl
-  -- `F` is an open map, so its values are interior points of `Ω`.
-  have hFo : IsOpen (F '' ball 0 1) :=
-    ((hFd.analyticOnNhd isOpen_ball).is_constant_or_isOpen
-      (convex_ball 0 1).isPreconnected).resolve_left hF _ subset_rfl isOpen_ball
   obtain ⟨M, hM⟩ := hρ.bddAbove_range
   have hVM : ∀ n, V n ⊆ closedBall 0 M := fun n =>
     (hVρ n).trans (closedBall_subset_closedBall (hM (mem_range_self n)))
   refine ⟨hFd, hFΩ, fun c r f hf hfΩ w z₀ hw hz₀ hFz => ?_⟩
-  obtain ⟨u, hu, huV⟩ := exists_tendsto_fibre hq hVM (fun n => hV n hz₀)
-    (mem_of_superset (hFo.mem_nhds (mem_image_of_mem F hz₀)) hFΩ.image_subset)
-    (hlim.tendsto_at hz₀)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp huV
-  -- Lift `f` through `q (n + N)` from `u (n + N)`, and extract a limit of the lifts.
-  choose g hg hgV hqg hgw using fun n => (hq (n + N)).exists_lift hf hfΩ hw
-    (hN (n + N) (Nat.le_add_left N n)).1 ((hN (n + N) (Nat.le_add_left N n)).2.trans hFz)
+  -- By Hurwitz's theorem a subsequence of `q` takes the value `F z₀` at points tending to `z₀`.
+  obtain ⟨ψ, hψ, hψF⟩ := extraction_forall_of_eventually fun k : ℕ =>
+    hurwitz_eventually_exists_eq isOpen_ball (convex_ball 0 1).isPreconnected (.of_forall hqd) hlim
+      hz₀ rfl (fun h => hF ⟨_, h⟩) (Nat.one_div_pos_of_nat (α := ℝ) (n := k))
+  choose u hu huF using hψF
+  have hulim : Tendsto u atTop (𝓝 z₀) := tendsto_iff_dist_tendsto_zero.mpr <|
+    squeeze_zero (fun _ => dist_nonneg) (fun n => (mem_ball.mp (hu n).2).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  -- Lift `f` through `q (ψ n)` from `u n`, and extract a limit of the lifts.
+  choose g hg hgV hqg hgw using fun n =>
+    (hq (ψ n)).exists_lift hf hfΩ hw (hV _ (hu n).1) ((huF n).trans hFz)
   obtain ⟨φ, G, hφ, hG, hgG⟩ := montel isOpen_ball hg (isLocallyBoundedOn_of_forall_norm_le
     fun n x hx => mem_closedBall_zero_iff.mp (hVM _ (hgV n hx)))
-  have hφN : Tendsto (fun n => φ n + N) atTop atTop :=
-    (tendsto_add_atTop_nat N).comp hφ.tendsto_atTop
+  have hψφ : Tendsto (fun n => ψ (φ n)) atTop atTop := (hψ.comp hφ).tendsto_atTop
   have hGw : G w = z₀ := tendsto_nhds_unique (hgG.tendsto_at hw)
-    ((hu.comp hφN).congr fun n => (hgw (φ n)).symm)
+    ((hulim.comp hφ.tendsto_atTop).congr fun n => (hgw (φ n)).symm)
   have hGball : MapsTo G (ball c r) (ball 0 1) :=
     mapsTo_ball_of_forall_norm_le (convex_ball c r).isPreconnected isOpen_ball hG
-      (fun x hx => le_of_tendsto_of_tendsto' (hgG.tendsto_at hx).norm (hρ.comp hφN)
+      (fun x hx => le_of_tendsto_of_tendsto' (hgG.tendsto_at hx).norm (hρ.comp hψφ)
         fun n => mem_closedBall_zero_iff.mp (hVρ _ (hgV _ hx))) hw (hGw ▸ hz₀)
   refine ⟨G, hG, hGball, fun x hx => ?_, hGw⟩
   -- Pass to the limit in `q n (g n x) = f x`.
-  have hsub : TendstoLocallyUniformlyOn (fun n => q (φ n + N)) F atTop (ball 0 1) :=
-    TendstoLocallyUniformlyOn.comp_tendsto hlim hφN
+  have hsub : TendstoLocallyUniformlyOn (fun n => q (ψ (φ n))) F atTop (ball 0 1) :=
+    TendstoLocallyUniformlyOn.comp_tendsto hlim hψφ
   have hin : Tendsto (fun n => g (φ n) x) atTop (𝓝[ball 0 1] G x) := by
     rw [isOpen_ball.nhdsWithin_eq (hGball hx)]
     exact hgG.tendsto_at hx
-  have hqG : Tendsto (fun n => q (φ n + N) (g (φ n) x)) atTop (𝓝 (F (G x))) :=
+  have hqG : Tendsto (fun n => q (ψ (φ n)) (g (φ n) x)) atTop (𝓝 (F (G x))) :=
     hsub.tendsto_comp (hFd.continuousOn _ (hGball hx)) (hGball hx) hin
   exact tendsto_nhds_unique hqG (tendsto_const_nhds.congr fun n => (hqg (φ n) hx).symm)
 
 end IsHolomorphicCoverOn
 
-/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value. -/
+/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value `-b ^ 2` by the unit
+disc minus its branch point `-b`. -/
 theorem isHolomorphicCoverOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
-    IsHolomorphicCoverOn (koebeMap b) (ball 0 1 ∩ koebeMap b ⁻¹' {-b ^ 2}ᶜ)
-      (ball 0 1 \ {-b ^ 2}) where
-  differentiableOn := (differentiableOn_koebeMap hb).mono inter_subset_left
-  mapsTo _ hz := ⟨mapsTo_koebeMap hb hz.1, hz.2⟩
+    IsHolomorphicCoverOn (koebeMap b) (ball 0 1 \ {-b}) (ball 0 1 \ {-b ^ 2}) where
+  differentiableOn := (differentiableOn_koebeMap hb).mono sdiff_subset
+  mapsTo _ hz := ⟨mapsTo_koebeMap hb hz.1, (koebeMap_eq_neg_sq_iff hb hz.1).not.mpr hz.2⟩
   exists_lift c r f hf hfm w z hw hz hzw := by
     obtain ⟨g, hg, hgm, he, hgw⟩ := exists_lift_koebeMap
       (((convex_ball c r).isSimplyConnected ⟨w, hw⟩).hasHolomorphicSquareRoots isOpen_ball) hb hf
       (fun x hx => (hfm hx).1) (fun x hx => (hfm hx).2) hw hz.1 hzw
     refine ⟨g, hg, fun x hx => ⟨hgm hx, ?_⟩, he, hgw⟩
-    rw [mem_preimage, ← Function.comp_apply (f := koebeMap b), he hx]
+    rw [mem_singleton_iff, ← koebeMap_eq_neg_sq_iff hb (hgm hx),
+      ← Function.comp_apply (f := koebeMap b), he hx]
     exact (hfm hx).2
 
 end TauCeti

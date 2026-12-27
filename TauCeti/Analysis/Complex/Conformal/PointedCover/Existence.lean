@@ -9,11 +9,9 @@ public import TauCeti.Analysis.Complex.Conformal.HolomorphicCover
 public import TauCeti.Analysis.Complex.Conformal.PointedCover.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Analysis.Complex.Conformal.Koebe
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
-import TauCeti.Topology.Covering.Homeomorph
 
 /-!
 # Existence of pointed covers of plane domains
@@ -88,16 +86,18 @@ pointed cover of `Ω` at `a`, once its values off the unit disc are replaced by 
 noncomputable def ofIsHolomorphicCoverOn {p : ℂ → ℂ} (hp : IsHolomorphicCoverOn p (ball 0 1) Ω)
     (hpa : p 0 = a) (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) : PointedCover Ω a :=
   have he : EqOn ((ball 0 1).piecewise p fun _ => a) p (ball 0 1) := piecewise_eqOn _ _ _
+  have hp' := hp.congr he
   { toFun := (ball 0 1).piecewise p fun _ => a
-    differentiableOn := hp.differentiableOn.congr he
-    mapsTo := hp.mapsTo.congr he.symm
+    differentiableOn := hp'.differentiableOn
+    mapsTo := hp'.mapsTo
     map_zero := (he (mem_ball_self one_pos)).trans hpa
     isCoveringMap := by
-      convert (hp.isCoveringMap hΩ).comp_homeomorph UnitDisc.homeomorphBall using 1
+      convert (hp'.isCoveringMap hΩ).comp_homeomorph UnitDisc.homeomorphBall using 1
       funext z
-      refine Subtype.ext ((he (mem_ball_zero_iff.2 z.norm_lt_one)).trans ?_)
-      simp
-    surjOn := (hp.surjOn hΩ hΩc ⟨0, mem_ball_self one_pos⟩).congr he.symm
+      refine Subtype.ext ?_
+      simp only [Function.comp_apply, MapsTo.val_restrict_apply]
+      exact congrArg _ (UnitDisc.coe_homeomorphBall z).symm
+    surjOn := hp'.surjOn hΩ hΩc ⟨0, mem_ball_self one_pos⟩
     toFun_of_notMem _ hz := piecewise_eq_of_notMem _ _ _ hz }
 
 /-- On the unit disc, `PointedCover.ofIsHolomorphicCoverOn` is the given holomorphic cover. -/
@@ -128,14 +128,11 @@ private theorem IsStage.exists_norm_deriv_eq {p : ℂ → ℂ} {U : Set ℂ} (h 
   have h₀ : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
   have hUb : U ⊆ ball 0 1 \ {-b ^ 2} := fun x hx =>
     ⟨h.subset_ball hx, fun hxb => hbU (mem_of_eq_of_mem (Eq.symm hxb) hx)⟩
-  have hV : ball 0 1 ∩ koebeMap b ⁻¹' {-b ^ 2}ᶜ ∩ koebeMap b ⁻¹' U =
-      ball 0 1 ∩ koebeMap b ⁻¹' U := by
-    ext x
-    exact ⟨fun hx => ⟨hx.1.1, hx.2⟩, fun hx => ⟨⟨hx.1, (hUb hx.2).2⟩, hx.2⟩⟩
-  have hc := (isHolomorphicCoverOn_koebeMap hb).restrictPreimage hUb
-  rw [hV] at hc
-  refine ⟨p ∘ koebeMap b, ball 0 1 ∩ koebeMap b ⁻¹' U, ⟨h.cover.comp hc,
-    inter_subset_left, ⟨h₀, by simpa using h.zero_mem⟩, by simpa using h.map_zero⟩, ?_⟩
+  have hb₀ : (0 : ℂ) ≠ -b := fun h0 => hbU (by simpa [neg_eq_zero.mp h0.symm] using h.zero_mem)
+  refine ⟨p ∘ koebeMap b, ball 0 1 \ {-b} ∩ koebeMap b ⁻¹' U,
+    ⟨h.cover.comp ((isHolomorphicCoverOn_koebeMap hb).restrictPreimage hUb),
+      inter_subset_left.trans sdiff_subset, ⟨⟨h₀, hb₀⟩, by simpa using h.zero_mem⟩,
+      by simpa using h.map_zero⟩, ?_⟩
   have hp : HasDerivAt p (deriv p 0) (koebeMap b 0) := by
     rw [koebeMap_zero]
     exact (h.cover.differentiableOn.differentiableAt
@@ -196,8 +193,8 @@ private theorem IsStage.comp_mul {p : ℂ → ℂ} {U : Set ℂ} (h : IsStage p 
       V ⊆ closedBall 0 r⁻¹ := by
   have hr : (r : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr₀.ne'
   have hscale : IsHolomorphicCoverOn (fun z : ℂ => r * z) ((fun z : ℂ => r * z) ⁻¹' U) U :=
-    .of_leftInvOn (g := fun z => (r : ℂ)⁻¹ * z) (by fun_prop) (mapsTo_preimage _ _) (by fun_prop)
-      (fun z hz => by simpa [hr] using hz) (fun z _ => by simp [hr]) (fun z _ => by simp [hr])
+    .of_invOn (g := fun z => (r : ℂ)⁻¹ * z) (by fun_prop) (mapsTo_preimage _ _) (by fun_prop)
+      (fun z hz => by simpa [hr] using hz) ⟨fun z _ => by simp [hr], fun z _ => by simp [hr]⟩
   refine ⟨_, h.cover.comp hscale, fun z hz => hrU ?_, fun z hz => ?_⟩
   · rw [mem_ball_zero_iff] at hz ⊢
     simpa [abs_of_pos hr₀] using mul_lt_of_lt_one_right hr₀ hz

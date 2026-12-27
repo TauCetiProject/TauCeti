@@ -49,6 +49,7 @@ there. Its derivative at the origin has norm `2 * ‖b‖ / (1 + ‖b‖ ^ 2) < 
 ## Main declarations
 
 * `TauCeti.koebeMap` — the Koebe map, a holomorphic self-map of the disc branched over `-b ^ 2`.
+* `TauCeti.koebeMap_eq_neg_sq_iff` — the fibre over the branch value is the single point `-b`.
 * `TauCeti.norm_deriv_koebeMap_zero` — the norm of its derivative at the origin.
 * `TauCeti.exists_lift_koebeMap` — holomorphic lifting through the Koebe map.
 * `TauCeti.exists_isPointedDiscInjectionOn_one_lt_norm_deriv` — a proper subdomain of the disc with
@@ -135,6 +136,24 @@ theorem differentiableOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
   rw [koebeMap_eq_comp]
   exact (differentiableOn_moebius (norm_pow_lt_one hb two_ne_zero)).comp
     ((differentiableOn_moebius (by rwa [norm_neg])).fun_pow 2) (mapsTo_moebius_neg_sq hb)
+
+/-- The Koebe map takes its branch point `-b` to its branch value `-b ^ 2`. -/
+@[simp]
+theorem koebeMap_neg_self (b : ℂ) : koebeMap b (-b) = -b ^ 2 := by
+  simp [koebeMap, moebius]
+
+/-- The branch point `-b` is the only point of the unit disc over the branch value `-b ^ 2` of the
+Koebe map. -/
+theorem koebeMap_eq_neg_sq_iff {b w : ℂ} (hb : ‖b‖ < 1) (hw : w ∈ ball (0 : ℂ) 1) :
+    koebeMap b w = -b ^ 2 ↔ w = -b := by
+  refine ⟨fun h => ?_, fun h => h ▸ koebeMap_neg_self b⟩
+  -- Undo the two disc automorphisms: the inner square vanishes, so `w` is its zero `-b`.
+  have hsq : moebius (-b) w ^ 2 = 0 := by
+    rw [← moebius_neg_moebius (z := moebius (-b) w ^ 2) (norm_pow_lt_one hb two_ne_zero)
+      (mapsTo_moebius_neg_sq hb hw), ← koebeMap, h]
+    simp [moebius]
+  rw [← moebius_moebius_neg hb hw, (pow_eq_zero_iff two_ne_zero).mp hsq]
+  simp [moebius]
 
 /-- The derivative of the Koebe map at the origin is `2 * b / (1 + ‖b‖ ^ 2)`. For `‖b‖ = 1` the map
 is constant near the origin and this fails. -/
