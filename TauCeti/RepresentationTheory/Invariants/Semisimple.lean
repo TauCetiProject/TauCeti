@@ -30,7 +30,7 @@ trivial representation, whose invariants are everything, while the invariants of
 
 Applied to the quotient map by a subrepresentation `W`, this lifts invariants modulo `W`: if every
 `g` moves `v` by an element of `W`, then `v` is congruent modulo `W` to an invariant vector
-(`Representation.exists_mem_invariants_sub_mem`).
+(`Subrepresentation.exists_mem_invariants_sub_mem`).
 
 For the representation of a compact stabilizer on a tangent space, which is semisimple, this
 computes the image of the fixed tangent vectors under an equivariant differential, such as the
@@ -40,8 +40,8 @@ differential of a coadjoint-equivariant moment map.
 
 * `Representation.IntertwiningMap.map_invariants_eq_range_inf_invariants`: out of a semisimple
   representation, the image of the invariants is the invariant part of the range.
-* `Representation.exists_mem_invariants_sub_mem`: in a semisimple representation, a vector that is
-  invariant modulo a subrepresentation is congruent to an invariant vector.
+* `Subrepresentation.exists_mem_invariants_sub_mem`: in a semisimple representation, a vector that
+  is invariant modulo a subrepresentation is congruent to an invariant vector.
 -/
 
 public section
@@ -79,7 +79,7 @@ end Representation.IntertwiningMap
 /-- **Lifting invariants modulo a subrepresentation.** Let `W` be a subrepresentation of a
 semisimple representation. If every group element moves `v` by an element of `W`, then `v` differs
 from an invariant vector by an element of `W`. -/
-theorem Representation.exists_mem_invariants_sub_mem {k G V : Type*} [Field k] [Group G]
+theorem Subrepresentation.exists_mem_invariants_sub_mem {k G V : Type*} [Field k] [Group G]
     [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.IsSemisimpleRepresentation]
     (W : Subrepresentation ρ) {v : V} (hv : ∀ g, ρ g v - v ∈ W) :
     ∃ u ∈ ρ.invariants, v - u ∈ W := by

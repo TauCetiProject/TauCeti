@@ -161,7 +161,7 @@ theorem IsEllipticIn.levi_eq_top_of_le_parabolic (hI : I.IsNormal)
       I.lieSubalgebra (B := k) :=
     HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
       ((range_pointsHom_le_quotientPointsSubgroup_iff I l).mp hl) _
-  obtain ⟨u, hu, hw⟩ := Representation.exists_mem_invariants_sub_mem W (v := ⟨_, hlI⟩)
+  obtain ⟨u, hu, hw⟩ := W.exists_mem_invariants_sub_mem (v := ⟨_, hlI⟩)
     fun γ ↦ by
       rw [hW, AddSubgroupClass.coe_sub, MonoidHom.comp_apply, hI.coe_adjointRepresentation_apply]
       exact l.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic (hP γ.property)
