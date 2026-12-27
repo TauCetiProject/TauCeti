@@ -17,8 +17,9 @@ The bounds from `Metric.IsUniformlyLocallyFinite.pi` transfer to finite ℓᵖ p
 since the identity into the supremum metric is nonexpanding.
 In particular this covers the integer lattice with its ℓ¹ metric.
 
-A coordinate axis embeds isometrically by `PiLp.edist_single_same`. In dimension at least
-two, points on a second axis lie arbitrarily far from its image.
+In a finite power of a seminormed additive commutative group, each coordinate axis
+embeds isometrically by `PiLp.edist_single_same`. If the norm is unbounded and there
+are at least two coordinates, a second axis contains points arbitrarily far from the first.
 -/
 
 public section
