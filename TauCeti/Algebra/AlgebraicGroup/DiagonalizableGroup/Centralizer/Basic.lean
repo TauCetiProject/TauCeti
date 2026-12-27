@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Char
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
-import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
@@ -342,7 +342,7 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* 
       centralizerHopfIdeal π :=
   -- The restriction of coefficients along `f` is a linear left inverse.
   centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
-    (MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf))
+    (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf))
 
 /-- Relabelling the characters by a small model of their group does not change the centralizer. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :

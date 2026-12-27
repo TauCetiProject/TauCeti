@@ -176,6 +176,8 @@ noncomputable def frobeniusCentralizerPointsIso :
       (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm).toGrpIso) <| by
     intro A B φ
     refine GrpCat.ext fun x ↦ Subtype.ext ?_
+    -- `GrpCat.comp_apply` does not rewrite here, because the values of the two functors are groups
+    -- of points only after unfolding the functors. `refine` and `exact` unfold them.
     refine (mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x).symm.trans ?_
     exact (AlgHom.coe_twistedCentralizerFunctor_map_apply _ _ φ
       (MulEquiv.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm

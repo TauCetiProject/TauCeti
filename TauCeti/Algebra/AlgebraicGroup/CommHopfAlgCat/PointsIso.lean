@@ -135,9 +135,11 @@ variable {F : CommAlgCat.{u} R ⥤ GrpCat.{u}} (α : HopfAlgebra.pointsFunctor (
 theorem hom_app_mapDomain_homOfPointsMap_comp_inv (A : CommAlgCat.{u} R)
     (x : WithConv (K →ₐ[R] A)) :
     α.hom.app A (BialgHom.mapDomain (homOfPointsMap (β ≫ α.inv)).hom x) = β.app A x := by
-  have h := congrArg (fun τ ↦ τ.app A x) (mapPointsFunctor_homOfPointsMap (β ≫ α.inv))
-  exact (congrArg (α.hom.app A) h).trans
-    (ConcreteCategory.congr_hom (α.inv_hom_id_app A) (β.app A x))
+  rw [BialgHom.mapDomain_apply, ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    mapPointsFunctor_homOfPointsMap, NatTrans.comp_app]
+  -- `GrpCat.comp_apply` does not rewrite here, because the values of the functor of points are the
+  -- groups of points only after unfolding the functor. `exact` unfolds it.
+  exact α.inv_hom_id_app_apply A (β.app A x)
 
 /-- Let the affine group `Spec J` represent the group functor `F` through `α`. Two homomorphisms
 from an affine monoid `Spec K` to `Spec J` are equal if they induce the same maps from the points of

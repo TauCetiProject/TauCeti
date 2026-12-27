@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 
 /-!
 # The slope protorus
@@ -297,7 +296,7 @@ theorem exists_comp_character_eq_id {q : ℚ} (hq : q ≠ 0) :
   refine ⟨(e.symm : _ ≃ₐ[R] _).toLinearMap ∘ₗ MonoidAlgebra.comapDomainLinearMap _ hinj,
     LinearMap.ext fun x ↦ ?_⟩
   have h := LinearMap.congr_fun
-    (MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom _ hinj) (e x)
+    (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom _ hinj) (e x)
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom,
     LinearMap.id_apply] at h
   simp [character_def, toDiagonalizable_def, e, h]

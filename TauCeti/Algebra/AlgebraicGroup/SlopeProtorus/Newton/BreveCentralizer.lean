@@ -330,6 +330,8 @@ noncomputable def newtonCentralizerNatTrans (b : WithConv (H →ₐ[E] Breve E))
     HopfAlgebra.pointsFunctor (R := E) (H := SlopeProtorus.CoordinateRing E) ⟶
       twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
   app A := GrpCat.ofHom (newtonCentralizerHom A b)
+  -- `GrpCat.comp_apply` does not rewrite here, because the values of the two functors are groups of
+  -- points only after unfolding the functors. The term below is checked by unfolding them.
   naturality _ _ φ := GrpCat.ext fun z ↦ Subtype.ext <|
     ((mapValue_map_newtonCentralizerHom b φ.hom z).symm.trans
       (AlgHom.coe_twistedCentralizerFunctor_map_apply _ b φ (newtonCentralizerHom _ b z)).symm)
@@ -350,6 +352,7 @@ noncomputable def cocharacterCentralizerNatTrans :
       twistedCentralizerFunctor.{u, u, w} (frobenius E : Breve E →ₐ[E] Breve E) b where
   app A := GrpCat.ofHom ((cocharacterCentralizerHom A hl).comp
     (MultiplicativeGroup.pointsMulEquiv (R := E) (A := A)).toMonoidHom)
+  -- As for `newtonCentralizerNatTrans`, the term is checked by unfolding the two functors.
   naturality _ B φ := GrpCat.ext fun z ↦ Subtype.ext <|
     (congrArg (fun u ↦ (cocharacterCentralizerHom B hl u).val)
       (MultiplicativeGroup.pointsMulEquiv_mapValue φ.hom z)).trans <|

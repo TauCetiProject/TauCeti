@@ -75,6 +75,8 @@ theorem coe_hom_app_mapValue
       mapValue (Algebra.TensorProduct.map φ (AlgHom.id R L))
         (Subtype.val (p := fun y ↦ y ∈ AlgHom.twistedCentralizerBaseChange σ A b)
           (α.hom.app A x)) :=
+  -- `GrpCat.comp_apply` does not rewrite the naturality square, because the values of the functors
+  -- are groups of points only after unfolding the functors. The term is checked by unfolding them.
   (congrArg Subtype.val
     (ConcreteCategory.congr_hom (α.hom.naturality (CommAlgCat.ofHom φ)) x)).trans
     (AlgHom.coe_twistedCentralizerFunctor_map_apply σ b (CommAlgCat.ofHom φ) (α.hom.app A x))
