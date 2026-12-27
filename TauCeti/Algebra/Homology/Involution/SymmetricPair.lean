@@ -352,12 +352,8 @@ theorem exists_relativeWuClass_eq_wuClass_homologyδ (f : C ⟶ C') (n : ℕ) {l
     have hz := congr($((J.formDualComplex C).moduleCat_d_iCycles_apply (p + 1) p z)
       ((homotopyCofiber.fstX f (-(p - 1)) (-p) h₁).hom u))
     rw [formDualComplex_d_apply, zero_apply, smul_eq_zero_iff_eq] at hz
-    have hu : (homotopyCofiber.fstX f (-p) (-(p + 1)) hr').hom
-        (((homotopyCofiber f).d (-(p - 1)) (-p)).hom u) =
-          -(C.d (-p) (-(p + 1))).hom ((homotopyCofiber.fstX f (-(p - 1)) (-p) h₁).hom u) :=
-      congr(($(homotopyCofiber.d_fstX f _ _ _ h₁ hr')).hom u)
     rw [Units.smul_def, map_zsmul, _root_.smul_apply, formDualComplex_d_apply, formDualMap_apply,
-      hu]
+      homotopyCofiber.d_fstX_apply f h₁ hr']
     simp [hz]
   refine ⟨(J.formDualComplex (homotopyCofiber f)).homologyπ p
     ((J.formDualComplex (homotopyCofiber f)).moduleCatCyclesMk _ (p - 1) (by simp) hw),

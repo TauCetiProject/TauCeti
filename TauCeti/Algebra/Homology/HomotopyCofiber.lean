@@ -459,7 +459,7 @@ lemma inlX_mapArrowHom_f (i j : ι) (hij : c.Rel j i) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `G'` is `α.right` after
 the projection onto `G`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_sndX (i : ι) :
     (mapArrowHom φ φ' hc α).f i ≫ sndX φ' i = sndX φ i ≫ α.right.f i := by
   by_cases hi : c.Rel i (c.next i)
@@ -468,7 +468,7 @@ lemma mapArrowHom_f_sndX (i : ι) :
 
 /-- The projection of the map of cones induced by `α` onto the summand `F'` is `α.left` after
 the projection onto `F`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma mapArrowHom_f_fstX (i j : ι) (hij : c.Rel i j) :
     (mapArrowHom φ φ' hc α).f i ≫ fstX φ' i j hij = fstX φ i j hij ≫ α.left.f j :=
   ext_from_X φ j i hij (by simp) (by simp)

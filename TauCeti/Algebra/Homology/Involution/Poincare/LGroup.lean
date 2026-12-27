@@ -238,14 +238,15 @@ theorem mk_orthogonalSum (X Y : J.SymmetricPoincareComplex n) :
 /-- Isometry classes form a commutative monoid under orthogonal sum. -/
 instance : AddCommMonoid (J.IsometryClass n) where
   add_assoc := mk_surjective.forall₃.2 fun X Y Z ↦ by
-    exact mk_eq_mk_iff.2 (isIsometric_orthogonalSum_assoc X Y Z)
+    simpa only [← mk_orthogonalSum] using mk_eq_mk_iff.2 (isIsometric_orthogonalSum_assoc X Y Z)
   add_comm := mk_surjective.forall₂.2 fun X Y ↦ by
-    exact mk_eq_mk_iff.2 (isIsometric_orthogonalSum_comm X Y)
+    simpa only [← mk_orthogonalSum] using mk_eq_mk_iff.2 (isIsometric_orthogonalSum_comm X Y)
   zero_add := mk_surjective.forall.2 fun X ↦ by
-    exact mk_eq_mk_iff.2 (isIsometric_zero_orthogonalSum X)
+    rw [← mk_zero, ← mk_orthogonalSum, mk_eq_mk_iff]
+    exact isIsometric_zero_orthogonalSum X
   add_zero := mk_surjective.forall.2 fun X ↦ by
-    exact mk_eq_mk_iff.2
-      ((isIsometric_orthogonalSum_comm X 0).trans (isIsometric_zero_orthogonalSum X))
+    rw [← mk_zero, ← mk_orthogonalSum, mk_eq_mk_iff]
+    exact (isIsometric_orthogonalSum_comm X 0).trans (isIsometric_zero_orthogonalSum X)
   nsmul := nsmulRec
 
 variable (J n) in
@@ -324,6 +325,7 @@ namespace ShortSymmetricLGroup
   __ : AddCommMonoid (J.ShortSymmetricLGroup n) :=
     inferInstanceAs (AddCommMonoid (IsometryClass.boundaries J n).quotientAddCon.Quotient)
   zsmul := zsmulRec
+  -- By definition, `-x` is the element chosen in the instance above.
   neg_add_cancel x := by exact (exists_add_eq_zero x).choose_spec
 
 /-- The **quotient map** from isometry classes of symmetric Poincaré complexes to the short
@@ -421,12 +423,16 @@ def lift (f : J.SymmetricPoincareComplex n → A)
     J.ShortSymmetricLGroup n →+ A :=
   let φ : J.IsometryClass n →+ A :=
     { toFun := IsometryClass.lift f fun _ _ ⟨e, he⟩ ↦ eq_of_homotopyEquiv f hf hf₀ (.ofIso e) he
-      map_zero' := hf₀ 0
-      map_add' := IsometryClass.mk_surjective.forall₂.2 hf }
+      map_zero' := by
+        rw [← IsometryClass.mk_zero, IsometryClass.lift_mk, ← SymmetricPoincarePair.zero_boundary,
+          hf₀]
+      map_add' := IsometryClass.mk_surjective.forall₂.2 fun X Y ↦ by
+        rw [← IsometryClass.mk_orthogonalSum, IsometryClass.lift_mk, IsometryClass.lift_mk,
+          IsometryClass.lift_mk, hf] }
   (IsometryClass.boundaries J n).quotientAddCon.lift φ <|
     AddSubmonoid.quotientAddCon_le_ker_iff.2 fun x hx ↦ by
       obtain ⟨P, rfl⟩ := IsometryClass.mem_boundaries_iff.1 hx
-      exact hf₀ P
+      simp [φ, AddMonoidHom.mem_mker, hf₀]
 
 /-- The homomorphism induced by an additive invariant `f` takes the class of `X` to `f X`. -/
 @[simp]

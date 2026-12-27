@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Involution.SymmetricPair
+import TauCeti.Algebra.Homology.AddCommGrpCat.HomotopyCofiber
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 
 /-!
@@ -117,35 +118,18 @@ private lemma d_pairingConeHom (g : K' ⟶ K) {m n l : ℤ} (hmn : (down ℤ).Re
   obtain rfl : n = l + 1 := hnl.symm
   obtain rfl : m = l + 1 + 1 := hmn.symm
   refine pairingComplex_X_ext fun p q h x y ↦ ?_
-  have h₁ : (homotopyCofiber.fstX (J.pairingComplexMap g (𝟙 L)) (l + 1) l hnl).hom
-      (((homotopyCofiber (J.pairingComplexMap g (𝟙 L))).d (l + 1 + 1) (l + 1)).hom η) =
-        -((J.pairingComplex K L).d (l + 1) l).hom
-          ((homotopyCofiber.fstX (J.pairingComplexMap g (𝟙 L)) _ _ hmn).hom η) :=
-    congr(($(homotopyCofiber.d_fstX (J.pairingComplexMap g (𝟙 L)) _ _ _ hmn hnl)).hom η)
-  have h₂ : (homotopyCofiber.sndX (J.pairingComplexMap g (𝟙 L)) (l + 1)).hom
-      (((homotopyCofiber (J.pairingComplexMap g (𝟙 L))).d (l + 1 + 1) (l + 1)).hom η) =
-        ((J.pairingComplexMap g (𝟙 L)).f (l + 1)).hom
-            ((homotopyCofiber.fstX (J.pairingComplexMap g (𝟙 L)) _ _ hmn).hom η) +
-          ((J.pairingComplex K' L).d (l + 1 + 1) (l + 1)).hom
-            ((homotopyCofiber.sndX (J.pairingComplexMap g (𝟙 L)) (l + 1 + 1)).hom η) :=
-    congr(($(homotopyCofiber.d_sndX (J.pairingComplexMap g (𝟙 L)) _ _ hmn)).hom η)
   have hr : (down ℤ).Rel p (p - 1) := by simp
   have hr' : (down ℤ).Rel (p - 1) (p - 1 - 1) := by simp
-  have e₁ : (homotopyCofiber.sndX g (p - 1)).hom (((homotopyCofiber g).d p (p - 1)).hom x) =
-      (g.f (p - 1)).hom ((homotopyCofiber.fstX g p (p - 1) hr).hom x) +
-        (K.d p (p - 1)).hom ((homotopyCofiber.sndX g p).hom x) :=
-    congr(($(homotopyCofiber.d_sndX g _ _ hr)).hom x)
-  have e₂ : (homotopyCofiber.fstX g (p - 1) (p - 1 - 1) hr').hom
-      (((homotopyCofiber g).d p (p - 1)).hom x) =
-        -(K'.d (p - 1) (p - 1 - 1)).hom ((homotopyCofiber.fstX g p (p - 1) hr).hom x) :=
-    congr(($(homotopyCofiber.d_fstX g _ _ _ hr hr')).hom x)
   -- Both sides are now sums of values of `φ` and `ψ`; the terms `φ (g x', g y)` cancel.
   rw [pairingComplex_d_eq _ h (p' := p - 1) (q' := q - 1) (by omega) (by omega)]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply, formDualMap_apply,
     pairingComplex_X_neg_apply, LinearMap.neg_apply, _root_.neg_apply, _root_.add_apply,
     _root_.smul_apply, Units.smul_def]
   rw [pairingConeHom_apply _ _ _ _ _ _ _ hr, pairingConeHom_apply _ _ _ _ _ _ _ hr',
-    pairingConeHom_apply _ _ _ _ _ _ _ hr, h₁, h₂, e₁, e₂]
+    pairingConeHom_apply _ _ _ _ _ _ _ hr,
+    homotopyCofiber.addCommGrpCat_d_fstX_apply _ hmn hnl,
+    homotopyCofiber.addCommGrpCat_d_sndX_apply _ hmn, homotopyCofiber.d_sndX_apply g hr,
+    homotopyCofiber.d_fstX_apply g hr hr']
   simp only [map_neg, map_add, pairingComplex_X_neg_apply, pairingComplex_X_add_apply,
     LinearMap.neg_apply, LinearMap.add_apply, _root_.neg_apply, _root_.add_apply,
     pairingComplexMap_f_apply, HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
@@ -252,33 +236,12 @@ private lemma pairingConeMap_comp_mapArrowHom {g : K' ⟶ K} {g₁ : K₁' ⟶ K
   simp only [Arrow.homMk_left]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun η ↦ pairingComplex_X_ext fun p q h x y ↦ ?_)
   have hp : (down ℤ).Rel p (p - 1) := by simp
-  let F := J.pairingComplexMap g (𝟙 L)
-  let F₁ := J.pairingComplexMap g₁ (𝟙 L')
-  let β : Arrow.mk F ⟶ Arrow.mk F₁ :=
-    Arrow.homMk (J.pairingComplexMap b ψ) (J.pairingComplexMap a ψ)
-      (by simp [F, F₁, ← pairingComplexMap_comp, w])
-  let B := homotopyCofiber.mapArrowHom F F₁ (fun j ↦ ⟨j + 1, rfl⟩) β
-  -- The components of the images of `η` and of `x`.
-  have h₁ : (homotopyCofiber.fstX F₁ m n hmn).hom ((B.f m).hom η) =
-      ((J.pairingComplexMap b ψ).f n).hom ((homotopyCofiber.fstX F m n hmn).hom η) :=
-    congr(($(homotopyCofiber.mapArrowHom_f_fstX F F₁ (fun j ↦ ⟨j + 1, rfl⟩) β m n hmn)).hom η)
-  have h₂ : (homotopyCofiber.sndX F₁ m).hom ((B.f m).hom η) =
-      ((J.pairingComplexMap a ψ).f m).hom ((homotopyCofiber.sndX F m).hom η) :=
-    congr(($(homotopyCofiber.mapArrowHom_f_sndX F F₁ (fun j ↦ ⟨j + 1, rfl⟩) β m)).hom η)
-  have e₁ : (homotopyCofiber.fstX g p (p - 1) hp).hom (((homotopyCofiber.mapArrowHom g₁ g
-      (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk a b w)).f p).hom x) =
-        (a.f (p - 1)).hom ((homotopyCofiber.fstX g₁ p (p - 1) hp).hom x) :=
-    congr(($(homotopyCofiber.mapArrowHom_f_fstX g₁ g (fun j ↦ ⟨j + 1, rfl⟩)
-      (Arrow.homMk a b w) p (p - 1) hp)).hom x)
-  have e₂ : (homotopyCofiber.sndX g p).hom (((homotopyCofiber.mapArrowHom g₁ g
-      (fun j ↦ ⟨j + 1, rfl⟩) (Arrow.homMk a b w)).f p).hom x) =
-        (b.f p).hom ((homotopyCofiber.sndX g₁ p).hom x) :=
-    congr(($(homotopyCofiber.mapArrowHom_f_sndX g₁ g (fun j ↦ ⟨j + 1, rfl⟩)
-      (Arrow.homMk a b w) p)).hom x)
   rw [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, pairingComplexMap_f_apply,
-    J.pairingConeMap_f_fstX_apply g hmn η h hp, e₁, e₂, AddCommGrpCat.hom_comp,
-    AddMonoidHom.comp_apply, J.pairingConeMap_f_fstX_apply g₁ hmn _ h hp, h₁, h₂,
-    pairingComplexMap_f_apply, pairingComplexMap_f_apply]
+    J.pairingConeMap_f_fstX_apply g hmn η h hp, homotopyCofiber.mapArrowHom_f_fstX_apply,
+    homotopyCofiber.mapArrowHom_f_sndX_apply, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
+    J.pairingConeMap_f_fstX_apply g₁ hmn _ h hp, homotopyCofiber.mapArrowHom_f_fstX_apply,
+    homotopyCofiber.mapArrowHom_f_sndX_apply]
+  simp only [Arrow.homMk_left, Arrow.homMk_right, pairingComplexMap_f_apply]
 
 /-- **The class of a relative pairing on the mapping cone.** The homomorphism from the homology of
 the cone of `Hom_R(K, DL) ⟶ Hom_R(K', DL)`, the pullback along `g : K' ⟶ K`, to the homology of the
@@ -408,19 +371,12 @@ theorem exists_relativeDualityClass_homologyπ_eq (g : K' ⟶ K) {m n : ℤ} (hm
     ((cyclesMap A m).hom z), ?_, fun p q r h hr x y ↦ ?_⟩
   · rw [relativeDualityClass, AddCommGrpCat.comp_apply, addCommGrpCat_homologyMap_homologyπ_apply,
       ← AddCommGrpCat.comp_apply, homologyπ_pairingConeHomologyMap, AddCommGrpCat.comp_apply]
-  · have h₁ := congr(($(homotopyCofiber.mapArrowHom_f_fstX (J.symmetricPairingComplexMap g)
-      (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)
-      m n hmn)).hom (((J.relativeSymmetricPairingComplex g).iCycles m).hom z))
-    have h₂ := congr(($(homotopyCofiber.mapArrowHom_f_sndX (J.symmetricPairingComplexMap g)
-      (J.pairingComplexMap g (𝟙 K')) (fun j ↦ ⟨j + 1, rfl⟩) (J.relativePairingArrowHom g)
-      m)).hom (((J.relativeSymmetricPairingComplex g).iCycles m).hom z))
-    rw [relativePairingArrowHom_left] at h₁
-    rw [relativePairingArrowHom_right] at h₂
-    rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply,
-      addCommGrpCat_iCycles_cyclesMap_apply, pairingConeMap_f_fstX_apply _ _ hmn _ h hr]
-    simp only [HomologicalComplex.comp_f, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h₁ h₂
-    rw [h₁, h₂, pairingComplexMap_f_apply, HomologicalComplex.id_f, ModuleCat.hom_id,
-      LinearMap.id_apply]
+  · rw [← AddCommGrpCat.comp_apply, liftCycles_i, AddCommGrpCat.comp_apply,
+      addCommGrpCat_iCycles_cyclesMap_apply, pairingConeMap_f_fstX_apply _ _ hmn _ h hr,
+      homotopyCofiber.mapArrowHom_f_fstX_apply, homotopyCofiber.mapArrowHom_f_sndX_apply,
+      relativePairingArrowHom_left, relativePairingArrowHom_right, HomologicalComplex.comp_f,
+      AddCommGrpCat.comp_apply, pairingComplexMap_f_apply, HomologicalComplex.id_f,
+      ModuleCat.hom_id, LinearMap.id_apply]
 
 /-- **The duality class restricts to the boundary.** Restricting the duality class of `η` along the
 inclusion of `K` into the mapping cone of `g : K' ⟶ K` gives the pairing underlying the boundary of

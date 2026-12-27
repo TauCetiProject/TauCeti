@@ -169,6 +169,8 @@ theorem isRelativePoincare_relativeOrthogonalSum_iff (hmn : (down ℤ).Rel m n)
     Functor.op_map, homotopyCofiber.arrowFunctor_map, formDualComplexFunctor_map] at key
   simp only [BinaryBicone.op_fst, BinaryBicone.op_snd, Arrow.biprodBicone_inl,
     Arrow.biprodBicone_inr, Quiver.Hom.unop_op, Arrow.rightFunc_map] at key
+  -- By definition, the objects `F.obj` and `G.obj` and the points of the mapped bicones in `key` are
+  -- the mapping cones of the duals, and the duals of the targets, in the goal.
   exact key
 
 end Sum
@@ -373,7 +375,9 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
       Y.form) :
     ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) :=
-  exists_boundary_eq_orthogonalSum (Y := -Y) e (he.trans (neg_neg Y.form).symm)
+  -- Negation does not change the underlying complex, so `e` is also an equivalence to that of `-Y`.
+  exists_boundary_eq_orthogonalSum (Y := -Y) e (by
+    rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact he)
 
 end SymmetricPoincarePair
 
