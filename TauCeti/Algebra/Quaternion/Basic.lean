@@ -26,7 +26,6 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
   quaternion conjugation, so for example `ℍ` is a real star module.
 * `QuaternionAlgebra.instInvertibleTwo`: `2` is invertible in `ℍ[R,c₁,c₂,c₃]` whenever `2` is
   invertible in `R`.
-* `QuaternionAlgebra.invOf_two_eq_coe`: in `ℍ[R,c₁,c₂,c₃]`, `⅟2` is the image of `⅟2` from `R`.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
 * `Quaternion.selfAdjointEquiv`, `Quaternion.finrank_selfAdjoint`: the `R`-linear equivalence
@@ -64,12 +63,6 @@ variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
 /-- `2` is invertible in a quaternion algebra whenever `2` is invertible in the base ring. -/
 instance instInvertibleTwo [Invertible (2 : R)] : Invertible (2 : ℍ[R,c₁,c₂,c₃]) :=
   TauCeti.invertibleTwoOfRingHom (algebraMap R ℍ[R,c₁,c₂,c₃])
-
-/-- In a quaternion algebra, `⅟2` is the image of `⅟2` from the base ring. -/
-theorem invOf_two_eq_coe [Invertible (2 : R)] [Invertible (2 : ℍ[R,c₁,c₂,c₃])] :
-    ⅟(2 : ℍ[R,c₁,c₂,c₃]) = ((⅟(2 : R) : R) : ℍ[R,c₁,c₂,c₃]) := by
-  rw [← TauCeti.map_invOf_ofNat (algebraMap R ℍ[R,c₁,c₂,c₃]) 2, Algebra.algebraMap_eq_smul_one]
-  ext <;> simp
 
 /-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
 theorem coe_basisOneIJK :

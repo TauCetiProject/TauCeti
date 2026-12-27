@@ -23,9 +23,11 @@ public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.FiniteDimensional.SelfAdjoint
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Coordinates
+import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
@@ -278,13 +280,7 @@ theorem val_mul_eq_smul {R : Type*} [Semiring R] [Invertible (2 : R)] [Module R 
     (A * B).val = ⅟(2 : R) • (A.val * B.val + B.val * A.val) := by
   ext i j
   simp only [val_mul, diagonal_mul, Matrix.smul_apply]
-  set x : K := (A.val * B.val + B.val * A.val) i j
-  have h2 : (2 : K) * (⅟(2 : R) • x) = x := by
-    rw [two_mul, ← two_smul R, smul_smul, mul_invOf_self, one_smul]
-  calc ⅟(2 : K) * x
-    _ = ⅟(2 : K) * (2 * (⅟(2 : R) • x)) := by rw [h2]
-    _ = (⅟(2 : K) * 2) * (⅟(2 : R) • x) := (mul_assoc _ _ _).symm
-    _ = ⅟(2 : R) • x := by rw [invOf_mul_self, one_mul]
+  rw [invOf_mul_eq_iff_eq_mul_left, two_mul, invOf_two_smul_add_invOf_two_smul]
 
 instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) :=
   letI : Invertible (2 : Matrix n n K) := TauCeti.invertibleTwoOfRingHom (Matrix.scalar n)
@@ -332,8 +328,8 @@ instance instIsScalarTower {R : Type*} [Semiring R] [Star R] [TrivialStar R]
     [Module R K] [StarModule R K] [IsScalarTower R K K] :
     IsScalarTower R (HermitianMatrix n K) (HermitianMatrix n K) where
   smul_assoc r A B := by
-    have : SMulCommClass R K K := ⟨fun s a b ↦ star_injective <| by
-      simp [star_mul, star_smul, star_trivial, smul_mul_assoc]⟩
+    have : SMulCommClass R K K :=
+      ⟨fun s a b ↦ (TauCeti.mul_smul_comm_of_starModule s a b).symm⟩
     ext i j
     simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
       diagonal_mul, Matrix.smul_apply, mul_smul_comm]
@@ -375,7 +371,7 @@ theorem im_apply_self (A : HermitianMatrix n K) (i : n) : RCLike.im (A.val i i) 
 @[simp]
 theorem ofReal_re_apply_self (A : HermitianMatrix n K) (i : n) :
     ((RCLike.re (A.val i i) : ℝ) : K) = A.val i i :=
-  RCLike.re_eq_self_of_im_eq_zero (im_apply_self A i)
+  A.isHermitian.coe_re_apply_self i
 
 /-- For a Hermitian matrix over an `RCLike` field, `re (trace (A * A))` equals the sum of squared
 norms of its entries. -/
