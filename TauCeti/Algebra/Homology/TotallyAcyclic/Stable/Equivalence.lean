@@ -20,9 +20,10 @@ Frobenius category of Gorenstein-projective modules. Other degrees reduce to deg
 the shift of totally acyclic complexes (`TauCeti.TotallyAcyclicComplex.shiftCyclesIso`). The
 inverse sends a module to a complete resolution of it.
 
-No noetherian hypothesis is needed. The triangulated structure of this homotopy category and the
-triangle equivalence are not treated here; for a general Frobenius exact category they are
-`TauCeti.ExactStructure.IsFrobenius.stableToCompleteResolutionHomotopyCategory_isTriangulated`.
+No noetherian hypothesis is needed. The module
+`TauCeti.Algebra.Homology.TotallyAcyclic.Stable.Triangulated` equips this homotopy category with
+a triangulated structure and proves that degree-zero cycles give a triangle equivalence
+(`TauCeti.TotallyAcyclicComplex.stableCyclesEquivalence_isTriangulated`).
 
 ## Main definitions
 

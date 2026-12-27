@@ -56,27 +56,6 @@ local notation "Qₘ" => _root_.HomotopyCategory.quotient (ModuleCat A) (Complex
 local notation "Qₚ" => _root_.HomotopyCategory.quotient (GorensteinProjectiveModuleCat A)
   (ComplexShape.up ℤ)
 
-/-- Resolving the cycles of a totally acyclic complex recovers the original complex up to
-homotopy. The comparison lifts the chosen identification of the degree-zero cycles. -/
-private def resolutionIso (P : TotallyAcyclicComplex.{v} A) :
-    (hE).completeResolutionFunctor.obj ((cyclesFunctor A 0).obj P) ≅
-      (Qₚ).obj P.property.completeResolution.complex :=
-  eqToIso ((hE).completeResolutionFunctor_obj _) ≪≫
-    _root_.HomotopyCategory.isoOfHomotopyEquiv (CompleteResolution.homotopyEquiv
-      _ P.property.completeResolution ((hE).completeResolutionIso ((cyclesFunctor A 0).obj P)))
-
-private theorem resolutionIso_naturality {P Q : TotallyAcyclicComplex.{v} A}
-    (g : (cyclesFunctor A 0).obj P ⟶ (cyclesFunctor A 0).obj Q) :
-    (hE).completeResolutionFunctor.map g ≫ (resolutionIso A Q).hom =
-      (resolutionIso A P).hom ≫ (Qₚ).map (CompleteResolution.lift
-        P.property.completeResolution Q.property.completeResolution g) := by
-  simp only [resolutionIso, Iso.trans_hom, eqToIso.hom,
-    _root_.HomotopyCategory.isoOfHomotopyEquiv_hom, (hE).completeResolutionFunctor_map,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  congr 1
-  rw [← Functor.map_comp, ← Functor.map_comp, (hE).quotient_map_eq_iff]
-  simp
-
 private theorem map_lift {P Q : TotallyAcyclicComplex.{v} A} (f : P ⟶ Q) :
     (K).map ((Qₚ).map (CompleteResolution.lift P.property.completeResolution
       Q.property.completeResolution ((cyclesFunctor A 0).map f))) ≫
@@ -98,14 +77,17 @@ private def stableCyclesCompResolutionIso :
       homotopyInclusion A := by
   apply CategoryTheory.Quotient.natIsoLift
   refine NatIso.ofComponents (fun P ↦
-    (K).mapIso (resolutionIso A P) ≪≫ (Qₘ).mapIso P.property.completeResolutionComplexIso) ?_
+    (K).mapIso ((hE).completeResolutionFunctorObjIso P.property.completeResolution) ≪≫
+      (Qₘ).mapIso P.property.completeResolutionComplexIso) ?_
   intro P Q f
   simp only [Functor.comp_map, stableCyclesEquivalence, Functor.asEquivalence_functor,
     stableCyclesFunctor_map_quotient_map,
     (hE).stableToHomotopyCategory_map_projectiveStableFunctor_map,
     homotopyInclusion_map_quotient_map, Iso.trans_hom, Functor.mapIso_hom, Category.assoc]
-  rw [← Functor.map_comp_assoc, resolutionIso_naturality, Functor.map_comp, Category.assoc,
-    map_lift]
+  -- The cycles functor computes the degree-zero cycles of the corresponding resolution.
+  erw [← Functor.map_comp_assoc, (hE).completeResolutionFunctorObjIso_naturality
+    (r := P.property.completeResolution) (r' := Q.property.completeResolution),
+    Functor.map_comp, Category.assoc, map_lift]
 
 /-- In the ambient homotopy category the inverse to stable cycles is the chosen complete
 resolution of a Gorenstein-projective module, with maps represented by lifts of module maps. -/
@@ -139,10 +121,9 @@ theorem stableCyclesEquivalenceInverseCompHomotopyInclusionIso_hom_app
     Category.comp_id]
   simp only [stableCyclesCompResolutionIso, CategoryTheory.Quotient.natIsoLift_inv,
     CategoryTheory.Quotient.natTransLift_app, NatIso.ofComponents_inv_app, Iso.trans_inv,
-    Functor.mapIso_inv, resolutionIso, _root_.HomotopyCategory.isoOfHomotopyEquiv_inv, eqToIso.inv]
-  congr 3
-  rw [(hE).quotient_map_eq_iff]
-  simp
+    Functor.mapIso_inv, (hE).completeResolutionFunctorObjIso_inv]
+  -- Both abbreviations use the same degree-zero cycles of P in the full subcategory.
+  rfl
 
 /-- The shift comparison for the inverse of stable cycles, induced by the comparison for
 complete resolutions in the Frobenius category of Gorenstein-projectives. -/
