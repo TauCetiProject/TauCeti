@@ -24,7 +24,8 @@ square-integrability implies temperedness, even when the quotient has infinite
 measure. Square-integrability on compact-finite vectors means
 `HasLpKFiniteMatrixCoefficientsMod` at exponent two. It follows from
 `IsSquareIntegrableMod`, which tests all vectors. Twisting by a unitary character
-preserves both the integrability and temperedness tests.
+preserves both the integrability and temperedness tests. Both tests pass to subrepresentations
+along norm-preserving intertwiners.
 
 ## References
 
@@ -115,26 +116,38 @@ theorem isTempered_charTwist_iff {δ : G →* 𝕜ˣ} (hδ : ∀ g, ‖(δ g : �
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace 𝕜 W]
   {σ : ContRepresentation 𝕜 G W} {ψ : σ.HasUnitaryCentralCharacter Z}
 
+/-- Integrability of compact-finite coefficients descends along an isometric
+intertwiner. Its image need not be the entire target. -/
+theorem HasLpKFiniteMatrixCoefficientsMod.of_norm_map {p : ℝ≥0∞}
+    (h : σ.HasLpKFiniteMatrixCoefficientsMod ψ K μ p)
+    (T : ContIntertwiningMap π σ) (hT : ∀ v, ‖T v‖ = ‖v‖) :
+    π.HasLpKFiniteMatrixCoefficientsMod χ K μ p := by
+  intro v w hv hw
+  rw [← χ.normCoeffMod_map_map T hT ψ]
+  exact h _ _ (hv.map T) (hw.map T)
+
+/-- An isometric subrepresentation of a tempered representation is tempered
+for the same subgroup and quotient measure. -/
+theorem IsTempered.of_norm_map (h : σ.IsTempered ψ K μ)
+    (T : ContIntertwiningMap π σ) (hT : ∀ v, ‖T v‖ = ‖v‖) :
+    π.IsTempered χ K μ :=
+  fun ε hε ↦ (h ε hε).of_norm_map T hT
+
 /-- An isometric equivalence preserves integrability of the `K`-finite coefficients
 on the quotient for all exponents, including the endpoints. -/
 theorem Equiv.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map (e : π.Equiv σ)
     (he : ∀ v, ‖e v‖ = ‖v‖) (p : ℝ≥0∞) :
-    π.HasLpKFiniteMatrixCoefficientsMod χ K μ p ↔ σ.HasLpKFiniteMatrixCoefficientsMod ψ K μ p := by
-  let T := e.toContIntertwiningMap
-  have hsurj : Function.Surjective T := EquivLike.surjective e
-  have hf := isKFinite_map_iff (K := K) T (EquivLike.injective e)
-  simp only [hasLpKFiniteMatrixCoefficientsMod_iff]
-  conv_rhs => rw [hsurj.forall]
-  refine forall_congr' fun v ↦ ?_
-  conv_rhs => rw [hsurj.forall]
-  exact forall_congr' fun w ↦ by rw [hf, hf, χ.normCoeffMod_map_map T he ψ]
+    π.HasLpKFiniteMatrixCoefficientsMod χ K μ p ↔ σ.HasLpKFiniteMatrixCoefficientsMod ψ K μ p :=
+  ⟨fun h ↦ h.of_norm_map e.symm.toContIntertwiningMap fun v ↦ by
+      rw [e.symm.coe_toContIntertwiningMap, ← he, e.apply_symm_apply],
+    fun h ↦ h.of_norm_map e.toContIntertwiningMap he⟩
 
 /-- An isometric equivalence preserves the temperedness test. -/
 theorem Equiv.isTempered_iff_of_norm_map (e : π.Equiv σ) (he : ∀ v, ‖e v‖ = ‖v‖) :
-    π.IsTempered χ K μ ↔ σ.IsTempered ψ K μ := by
-  rw [isTempered_iff, isTempered_iff]
-  exact forall_congr' fun ε ↦ forall_congr' fun _ ↦
-    e.hasLpKFiniteMatrixCoefficientsMod_iff_of_norm_map he _
+    π.IsTempered χ K μ ↔ σ.IsTempered ψ K μ :=
+  ⟨fun h ↦ h.of_norm_map e.symm.toContIntertwiningMap fun v ↦ by
+      rw [e.symm.coe_toContIntertwiningMap, ← he, e.apply_symm_apply],
+    fun h ↦ h.of_norm_map e.toContIntertwiningMap he⟩
 
 end Coefficients
 
