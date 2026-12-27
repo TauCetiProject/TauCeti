@@ -58,11 +58,9 @@ needs nothing beyond the definition of `gaussianReal`.
   `TauCeti.Probability.gaussianPDF_le` — the density
   attains its global maximum `(√(2 * π * v))⁻¹` at the mean (with both sides vanishing when
   `v = 0`).
-* `TauCeti.Probability.measurable_uncurry_gaussianPDFReal_toNNReal` — the density is jointly
-  measurable in a real variance parameter and the argument;
-  `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_le_one` — it has mass at most `1` for every
-  variance; `TauCeti.Probability.integrable_gaussianPDFReal_const_sub` — its reflected translates
-  are integrable against every finite measure.
+* `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_le_one` — the density has mass at most `1`
+  for every variance; `TauCeti.Probability.integrable_gaussianPDFReal_const_sub` — its reflected
+  translates are integrable against every finite measure.
 * `TauCeti.Probability.two_mul_gaussianPDFReal_self` — for unit variance, twice that maximum is
   `√(2 / π)`, the mean absolute deviation of the standard Gaussian law.
 * `TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact` — every Gaussian
@@ -265,13 +263,6 @@ theorem gaussianPDF_le (μ : ℝ) (v : ℝ≥0) (x : ℝ) :
     gaussianPDF μ v x ≤ ENNReal.ofReal (√(2 * π * (v : ℝ)))⁻¹ :=
   ENNReal.ofReal_le_ofReal (gaussianPDFReal_le μ v x)
 
-/-- The Gaussian density is jointly measurable in a real variance parameter, cut off at `0`, and the
-argument. -/
-theorem measurable_uncurry_gaussianPDFReal_toNNReal (μ : ℝ) :
-    Measurable (Function.uncurry fun t x : ℝ ↦ gaussianPDFReal μ t.toNNReal x) :=
-  measurable_uncurry_gaussianPDFReal.comp (f := fun a : ℝ × ℝ ↦ (μ, a.1.toNNReal, a.2))
-    (by fun_prop)
-
 /-- A Gaussian density has mass at most `1`; it has mass `0` when the variance is `0`. -/
 theorem lintegral_eNorm_gaussianPDFReal_le_one (μ : ℝ) (v : ℝ≥0) :
     ∫⁻ x, ‖gaussianPDFReal μ v x‖ₑ ≤ 1 := by
@@ -283,8 +274,8 @@ theorem lintegral_eNorm_gaussianPDFReal_le_one (μ : ℝ) (v : ℝ≥0) :
 /-- Against a finite measure the reflected translates of a Gaussian density are integrable. -/
 theorem integrable_gaussianPDFReal_const_sub (ς : Measure ℝ) [IsFiniteMeasure ς] (μ : ℝ) (v : ℝ≥0)
     (x : ℝ) : Integrable (fun y ↦ gaussianPDFReal μ v (x - y)) ς := by
-  refine .of_bound ((measurable_gaussianPDFReal μ v).comp
-    (measurable_const_sub x)).aestronglyMeasurable (√(2 * π * v))⁻¹ (.of_forall fun y ↦ ?_)
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (√(2 * π * v))⁻¹
+    (.of_forall fun y ↦ ?_)
   rw [norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
   exact gaussianPDFReal_le _ _ _
 

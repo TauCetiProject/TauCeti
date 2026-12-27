@@ -97,12 +97,11 @@ theorem planarHeatKernel_eq_inv_mul_exp (α : ℝ) {t : ℝ} (ht : 0 ≤ t) (z :
   ring
 
 /-- The planar heat kernel is jointly measurable in time and space. -/
+@[fun_prop]
 theorem measurable_uncurry_planarHeatKernel (α : ℝ) :
     Measurable (Function.uncurry (planarHeatKernel α)) := by
-  have h := Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0
   simp only [Function.uncurry_def, planarHeatKernel_def]
-  exact (h.comp (f := fun a : ℝ × ℝ × ℝ ↦ (α * a.1, a.2.1)) (by fun_prop)).mul
-    (h.comp (f := fun a : ℝ × ℝ × ℝ ↦ (a.1, a.2.2)) (by fun_prop))
+  fun_prop
 
 /-- The planar heat kernel has mass at most `1`. -/
 theorem lintegral_eNorm_planarHeatKernel_le_one (α t : ℝ) :
@@ -152,8 +151,7 @@ theorem integral_planarHeatKernel_sub_mul_planarHeatKernel_sub (α : ℝ) {s t :
 /-- Against a finite measure the planar heat kernel is integrable. -/
 theorem integrable_planarHeatKernel_const_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] (α t : ℝ)
     (x : ℝ × ℝ) : Integrable (fun y ↦ planarHeatKernel α t (x - y)) ς := by
-  refine .of_bound ((measurable_uncurry_planarHeatKernel α).comp (f := fun y ↦ (t, x - y))
-    (by fun_prop)).aestronglyMeasurable
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop))
       ((√(2 * π * (α * t).toNNReal))⁻¹ * (√(2 * π * t.toNNReal))⁻¹) (.of_forall fun y ↦ ?_)
   simp only [planarHeatKernel_def, norm_mul, norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
   exact mul_le_mul (Probability.gaussianPDFReal_le _ _ _) (Probability.gaussianPDFReal_le _ _ _)

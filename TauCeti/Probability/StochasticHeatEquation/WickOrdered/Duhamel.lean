@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Duhamel integrands of a convolution kernel
@@ -27,7 +28,7 @@ is first integrated over `s`, which gives a function of `y`, the *Duhamel integr
 Both are integrands of Wick-ordered mild solutions in the sense of `TauCeti.IsWickIntegrand`. For
 the Duhamel integrand it is enough that `p` is measurable, since it is additive at every point. The
 Duhamel integral is additive only where the integrals over time converge. We show this when the
-masses `∫ |p t x| dx` are bounded for `t ∈ (0, T]` and the measure on `X` is right invariant: then,
+mass `∫ |p t x| dx` is integrable over `t ∈ (0, T]` and the measure on `X` is right invariant: then,
 by Tonelli's theorem, for an integrable random field `u` and almost every `(x, t)`, the function
 `p (t - s) (x - y) u(y, s)` is integrable in `(s, y, ω)`.
 
@@ -139,18 +140,15 @@ theorem kernelFlow_dirac [MeasurableSpace X] [MeasurableSingletonClass X] (p : �
     kernelFlow p (.dirac y) z = p z.2 (z.1 - y) := by
   rw [kernelFlow_def, integral_dirac]
 
-/-- The flow of a sum of measures is the sum of the flows. -/
-theorem kernelFlow_add_measure [MeasurableSpace X] {ς ς' : Measure X}
-    (h : ∀ z : X × ℝ, Integrable (fun y ↦ p z.2 (z.1 - y)) ς)
-    (h' : ∀ z : X × ℝ, Integrable (fun y ↦ p z.2 (z.1 - y)) ς') :
-    kernelFlow p (ς + ς') = fun z ↦ kernelFlow p ς z + kernelFlow p ς' z := by
-  ext z
-  simp only [kernelFlow_def, integral_add_measure (h z) (h' z)]
+/-- The flow of a sum of measures is the sum of the flows, at the points where both converge. -/
+theorem kernelFlow_add_measure [MeasurableSpace X] {ς ς' : Measure X} {z : X × ℝ}
+    (h : Integrable (fun y ↦ p z.2 (z.1 - y)) ς) (h' : Integrable (fun y ↦ p z.2 (z.1 - y)) ς') :
+    kernelFlow p (ς + ς') z = kernelFlow p ς z + kernelFlow p ς' z := by
+  simp only [kernelFlow_def, integral_add_measure h h']
 
 /-- The flow of a multiple of a measure is the multiple of the flow. -/
-theorem kernelFlow_smul_measure [MeasurableSpace X] (p : ℝ → X → ℝ) (c : ℝ≥0) (ς : Measure X) :
-    kernelFlow p (c • ς) = fun z ↦ c * kernelFlow p ς z := by
-  ext z
+theorem kernelFlow_smul_measure [MeasurableSpace X] (p : ℝ → X → ℝ) (c : ℝ≥0) (ς : Measure X)
+    (z : X × ℝ) : kernelFlow p (c • ς) z = c * kernelFlow p ς z := by
   simp only [kernelFlow_def, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
 
 /-- The Duhamel integral is the integral over time of the Duhamel integrand. -/
@@ -231,24 +229,13 @@ end Measurable
 
 section Integrable
 
-variable [SFinite ρ] {C : ℝ≥0∞}
-
-omit [AddGroup X] [MeasurableSub₂ X] [SFinite ρ] in
-/-- Almost every point of `X × (0, T]` has time coordinate in `(0, T]`. -/
-private theorem ae_snd_mem_Ioc :
-    ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)), z.2 ∈ Ioc 0 T :=
-  Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem measurableSet_Ioc)
-
-omit [AddGroup X] [MeasurableSub₂ X] in
-private theorem prod_restrict_Ioc_eq :
-    ρ.prod (volume.restrict (Ioc 0 T)) = (ρ.prod volume).restrict (univ ×ˢ Ioc 0 T) := by
-  rw [← Measure.prod_restrict, Measure.restrict_univ]
+variable [SFinite ρ]
 
 /-- The kernel, cut off to times in `(0, T]`, is an integrable convolution kernel on `X × ℝ`: its
 translates, weighted by an integrable function of the shift, are jointly integrable. -/
 private theorem integrable_prod_indicator_kernel_mul [ρ.IsAddRightInvariant]
-    (hp : Measurable (Function.uncurry p)) (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C)
-    (hC' : C ≠ ∞) {S : Type*} [MeasurableSpace S] {μ : Measure S} {c : S → X × ℝ} {v : S → ℝ}
+    (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
+    {S : Type*} [MeasurableSpace S] {μ : Measure S} {c : S → X × ℝ} {v : S → ℝ}
     (hc : Measurable c) (hv : Integrable v μ) :
     Integrable (fun q : S × (X × ℝ) ↦
       (univ ×ˢ Ioc 0 T).indicator (fun z : X × ℝ ↦ p z.2 z.1) (q.2 - c q.1) * v q.1)
@@ -257,26 +244,23 @@ private theorem integrable_prod_indicator_kernel_mul [ρ.IsAddRightInvariant]
   have hk : Integrable ((univ ×ˢ Ioc 0 T).indicator fun z : X × ℝ ↦ p z.2 z.1)
       (ρ.prod volume) := by
     rw [integrable_indicator_iff (MeasurableSet.univ.prod measurableSet_Ioc), IntegrableOn,
-      ← prod_restrict_Ioc_eq]
+      ← Measure.prod_restrict_eq_univ_prod_of_measurableSet _ _ measurableSet_Ioc]
     refine ⟨hm.aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_eNorm, lintegral_prod_symm' _ hm.eNorm]
-    calc _ ≤ ∫⁻ _ in Ioc 0 T, C := setLIntegral_mono' measurableSet_Ioc hC
-      _ < ∞ := by
-          rw [setLIntegral_const]
-          exact ENNReal.mul_lt_top hC'.lt_top measure_Ioc_lt_top
+    exact hC.lt_top
   have := measurableAdd_of_measurableSub (G := X)
   have : MeasurableSub₂ (X × ℝ) :=
     ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk
       (measurable_fst.snd.sub measurable_snd.snd)⟩
   exact hk.integrable_prod_comp_sub_mul hc.aemeasurable hv
 
-/-- **Duhamel integrands of integrable random fields are integrable.** If the masses `∫ |p t x| dx`,
-`t ∈ (0, T]`, are at most `C < ∞` and `u` is integrable on `X × (0, T] × Ω`, then for almost every
+/-- **Duhamel integrands of integrable random fields are integrable.** If the mass `∫ |p t x| dx`
+is integrable over `t ∈ (0, T]` and `u` is integrable on `X × (0, T] × Ω`, then for almost every
 point `(x, t)` with `t ∈ (0, T]` the Duhamel integrand of `u` is integrable in all of
 `(s, y, ω)`. -/
 theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [SFinite P] {u : X × ℝ → Ω → ℝ} (hp : Measurable (Function.uncurry p))
-    (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C) (hC' : C ≠ ∞)
+    (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
     (hint : Integrable (Function.uncurry u) ((ρ.prod (volume.restrict (Ioc 0 T))).prod P)) :
     ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
       Integrable (fun a : (ℝ × X) × Ω ↦ duhamelIntegrand p (u · a.2) z a.1)
@@ -289,17 +273,16 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
       ← Measure.prod_restrict, ← Measure.prod_restrict, Measure.restrict_univ,
       Measure.restrict_univ]
     exact (Measure.measurePreserving_swap.prod (.id P)).integrable_comp_of_integrable hint
-  have h := (integrable_prod_indicator_kernel_mul hp hC hC'
+  have h := (integrable_prod_indicator_kernel_mul hp hC
     (c := fun a : (ℝ × X) × Ω ↦ (a.1.2, a.1.1)) (by fun_prop) hv).prod_left_ae
-  rw [prod_restrict_Ioc_eq]
-  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioc)]
-    with z hz hzT
+  rw [Measure.ae_prod_restrict_iff measurableSet_Ioc]
+  filter_upwards [h] with z hz hzT
   refine hz.congr (.of_forall fun a ↦ ?_)
   beta_reduce
   by_cases ha : a.1.1 ∈ Ioo 0 z.2
-  · have h1 : a.1.1 ∈ Ioc 0 T := ⟨ha.1, ha.2.le.trans hzT.2.2⟩
+  · have h1 : a.1.1 ∈ Ioc 0 T := ⟨ha.1, ha.2.le.trans hzT.2⟩
     have h2 : z.2 - a.1.1 ∈ Ioc 0 T :=
-      ⟨sub_pos.2 ha.2, (sub_le_self _ ha.1.le).trans hzT.2.2⟩
+      ⟨sub_pos.2 ha.2, (sub_le_self _ ha.1.le).trans hzT.2⟩
     simp [v, ha, h1, h2, -mem_Ioc, -mem_Ioo]
   · rw [duhamelIntegrand_of_notMem ha]
     by_cases h1 : 0 < a.1.1
@@ -309,11 +292,11 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
 
 /-- The flow of a finite measure is integrable on `X × (0, T]`. -/
 theorem integrable_kernelFlow [ρ.IsAddRightInvariant] (hp : Measurable (Function.uncurry p))
-    (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C) (hC' : C ≠ ∞) (ς : Measure X) [IsFiniteMeasure ς] :
+    (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) (ς : Measure X) [IsFiniteMeasure ς] :
     Integrable (kernelFlow p ς) (ρ.prod (volume.restrict (Ioc 0 T))) := by
-  have h := (integrable_prod_indicator_kernel_mul hp hC hC' (c := fun y : X ↦ (y, 0))
+  have h := (integrable_prod_indicator_kernel_mul hp hC (c := fun y : X ↦ (y, 0))
     (by fun_prop) (integrable_const (μ := ς) 1)).integral_prod_right
-  rw [prod_restrict_Ioc_eq]
+  rw [Measure.prod_restrict_eq_univ_prod_of_measurableSet _ _ measurableSet_Ioc]
   refine h.integrableOn.congr ?_
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioc)] with z hz
   simp [kernelFlow_def, hz.2, -mem_Ioc]
@@ -348,16 +331,17 @@ theorem isWickIntegrand_duhamelIntegrand (hp : Measurable (Function.uncurry p))
   measurable u hu z := by
     let _ : MeasurableSpace Ω := isonormalSigma W
     exact (measurable_duhamelIntegrand hp hu).comp measurable_prodMk_left
-  congr_ae := ae_snd_mem_Ioc.mono fun _ hz _ _ h ↦ duhamelIntegrand_congr_ae h hz.2
+  congr_ae := (Measure.ae_prod_restrict_iff measurableSet_Ioc).2 <|
+    .of_forall fun _ hz _ _ h ↦ duhamelIntegrand_congr_ae h hz.2
   const_mul := duhamelIntegrand_const_mul p
   add u v _ _ _ _ := .of_forall fun z ↦ .of_forall fun ω ↦ .of_forall fun q ↦
     duhamelIntegrand_add p (u · ω) (v · ω) z q
 
 /-- The Duhamel integral is an integrand of Wick-ordered mild solutions for noise in **space**, a
 noise on `X` that does not depend on time. -/
-theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant] {C : ℝ≥0∞}
-    (hp : Measurable (Function.uncurry p)) (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C)
-    (hC' : C ≠ ∞) (W : Lp ℝ 2 ρ → Ω → ℝ) :
+theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant]
+    (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
+    (W : Lp ℝ 2 ρ → Ω → ℝ) :
     IsWickIntegrand P W (ρ.prod (volume.restrict (Ioc 0 T))) (duhamelIntegral p) where
   measurable u hu z := by
     let _ : MeasurableSpace Ω := isonormalSigma W
@@ -366,7 +350,8 @@ theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant] {C 
       (f := fun a : (X × Ω) × ℝ ↦ (z, (a.2, a.1.1), a.1.2))
       (by fun_prop)).stronglyMeasurable.integral_prod_right'.measurable
   congr_ae := by
-    filter_upwards [ae_snd_mem_Ioc] with z hz f g h
+    rw [Measure.ae_prod_restrict_iff measurableSet_Ioc]
+    refine .of_forall fun z hz f g h ↦ ?_
     have hswap := Measure.measurePreserving_swap.quasiMeasurePreserving.ae
       (duhamelIntegrand_congr_ae (p := p) h hz.2)
     filter_upwards [Measure.ae_ae_of_ae_prod hswap] with y hy
@@ -374,8 +359,8 @@ theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant] {C 
     exact integral_congr_ae hy
   const_mul := duhamelIntegral_const_mul p
   add u v _ _ hu hv := by
-    filter_upwards [ae_integrable_duhamelIntegrand hp hC hC' hu,
-      ae_integrable_duhamelIntegrand hp hC hC' hv] with z hzu hzv
+    filter_upwards [ae_integrable_duhamelIntegrand hp hC hu,
+      ae_integrable_duhamelIntegrand hp hC hv] with z hzu hzv
     filter_upwards [hzu.prod_left_ae, hzv.prod_left_ae] with ω hωu hωv
     filter_upwards [hωu.prod_left_ae, hωv.prod_left_ae] with y hyu hyv
     exact duhamelIntegral_add hyu hyv
@@ -461,24 +446,24 @@ end KernelFlow
 section CouplingZero
 
 variable [SFinite ρ] [ρ.IsAddRightInvariant] {mΩ : MeasurableSpace Ω}
-  {P : Measure Ω} {C : ℝ≥0∞} {ς : Measure X} [IsFiniteMeasure ς]
+  {P : Measure Ω} {ς : Measure X} [IsFiniteMeasure ς]
 
 /-- The Duhamel integrand of the flow of a finite measure is integrable, for almost every point. -/
 theorem ae_integrable_duhamelIntegrand_kernelFlow (hp : Measurable (Function.uncurry p))
-    (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C) (hC' : C ≠ ∞) :
+    (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) :
     ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
       Integrable (duhamelIntegrand p (kernelFlow p ς) z) ((volume : Measure ℝ).prod ρ) := by
   filter_upwards [ae_integrable_duhamelIntegrand (P := Measure.dirac ())
-    (u := fun z _ ↦ kernelFlow p ς z) hp hC hC'
-    ((integrable_kernelFlow hp hC hC' ς).comp_fst _)] with z hz
+    (u := fun z _ ↦ kernelFlow p ς z) hp hC
+    ((integrable_kernelFlow hp hC ς).comp_fst _)] with z hz
   exact hz.prod_left_ae.exists.choose_spec
 
 /-- The Duhamel integral of the flow of a finite measure is integrable, for almost every point. -/
 theorem ae_integrable_duhamelIntegral_kernelFlow (hp : Measurable (Function.uncurry p))
-    (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C) (hC' : C ≠ ∞) :
+    (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞) :
     ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
       Integrable (duhamelIntegral p (kernelFlow p ς) z) ρ := by
-  filter_upwards [ae_integrable_duhamelIntegrand_kernelFlow (ς := ς) hp hC hC'] with z hz
+  filter_upwards [ae_integrable_duhamelIntegrand_kernelFlow (ς := ς) hp hC] with z hz
   rw [funext (duhamelIntegral_eq_integral_duhamelIntegrand p _ z)]
   exact hz.integral_prod_right
 
@@ -489,15 +474,15 @@ theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelInteg
     {W : Lp ℝ 2 ((volume : Measure ℝ).prod ρ) → Ω → ℝ} (hW : IsIsonormal W P)
     {b : HilbertBasis ℕ ℝ (Lp ℝ 2 ((volume : Measure ℝ).prod ρ))}
     (hb : ∀ n, MemLp (b n) ∞ ((volume : Measure ℝ).prod ρ))
-    (hp : Measurable (Function.uncurry p)) (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C)
-    (hC' : C ≠ ∞) (hL2 : ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
+    (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
+    (hL2 : ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
       MemLp (duhamelIntegrand p (kernelFlow p ς) z) 2 ((volume : Measure ℝ).prod ρ)) :
     IsWickMildSolution P W b (ρ.prod (volume.restrict (Ioc 0 T))) (duhamelIntegrand p) 0
       (kernelFlow p ς) fun z _ ↦ kernelFlow p ς z :=
   hW.isWickMildSolution_coupling_zero hb (measurable_kernelFlow hp ς)
-    (integrable_kernelFlow hp hC hC' ς)
+    (integrable_kernelFlow hp hC ς)
     (.of_forall (measurable_duhamelIntegrand_right hp (measurable_kernelFlow hp ς)))
-    (ae_integrable_duhamelIntegrand_kernelFlow hp hC hC') hL2
+    (ae_integrable_duhamelIntegrand_kernelFlow hp hC) hL2
 
 /-- **The equation without noise, for noise in space.** For `β = 0` the flow of a finite measure is
 a Wick-ordered mild solution, when its Duhamel integral is square integrable at almost every point;
@@ -505,15 +490,15 @@ see `TauCeti.WickOrdered.memLp_two_duhamelIntegral_kernelFlow`. -/
 theorem _root_.TauCeti.IsIsonormal.isWickMildSolution_coupling_zero_duhamelIntegral
     {W : Lp ℝ 2 ρ → Ω → ℝ} (hW : IsIsonormal W P) {b : HilbertBasis ℕ ℝ (Lp ℝ 2 ρ)}
     (hb : ∀ n, MemLp (b n) ∞ ρ)
-    (hp : Measurable (Function.uncurry p)) (hC : ∀ t ∈ Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≤ C)
-    (hC' : C ≠ ∞) (hL2 : ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
+    (hp : Measurable (Function.uncurry p)) (hC : ∫⁻ t in Ioc 0 T, ∫⁻ x, ‖p t x‖ₑ ∂ρ ≠ ∞)
+    (hL2 : ∀ᵐ z ∂ρ.prod (volume.restrict (Ioc 0 T)),
       MemLp (duhamelIntegral p (kernelFlow p ς) z) 2 ρ) :
     IsWickMildSolution P W b (ρ.prod (volume.restrict (Ioc 0 T))) (duhamelIntegral p) 0
       (kernelFlow p ς) fun z _ ↦ kernelFlow p ς z :=
   hW.isWickMildSolution_coupling_zero hb (measurable_kernelFlow hp ς)
-    (integrable_kernelFlow hp hC hC' ς)
+    (integrable_kernelFlow hp hC ς)
     (.of_forall (measurable_duhamelIntegral hp (measurable_kernelFlow hp ς)))
-    (ae_integrable_duhamelIntegral_kernelFlow hp hC hC') hL2
+    (ae_integrable_duhamelIntegral_kernelFlow hp hC) hL2
 
 end CouplingZero
 

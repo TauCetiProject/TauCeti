@@ -71,6 +71,11 @@ namespace TauCeti
 
 open WickOrdered
 
+/-- A mass that is at most `1` at all times is integrable over `(0, T]`. -/
+private theorem lintegral_Ioc_ne_top_of_le_one {f : ℝ → ℝ≥0∞} {T : ℝ} (hf : ∀ t, f t ≤ 1) :
+    ∫⁻ t in Ioc 0 T, f t ≠ ∞ :=
+  ((lintegral_mono hf).trans_lt (by simp)).ne
+
 /-! ### The planar equation -/
 
 section Planar
@@ -101,8 +106,8 @@ theorem isWickIntegrand_duhamelIntegral_planarHeatKernel [SFinite P]
     (W : Lp ℝ 2 (volume : Measure (ℝ × ℝ)) → Ω → ℝ) (α T : ℝ) :
     IsWickIntegrand P W ((volume : Measure (ℝ × ℝ)).prod (volume.restrict (Ioc 0 T)))
       (duhamelIntegral (planarHeatKernel α)) :=
-  isWickIntegrand_duhamelIntegral (measurable_uncurry_planarHeatKernel α)
-    (fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t) ENNReal.one_ne_top W
+  isWickIntegrand_duhamelIntegral (by fun_prop)
+    (lintegral_Ioc_ne_top_of_le_one (lintegral_eNorm_planarHeatKernel_le_one α)) W
 
 /-- Solutions of the planar equation for the same noise and basis add, together with their initial
 measures. -/
@@ -111,8 +116,9 @@ theorem IsPlanarWickMildSolution.add_initial [SFinite P] [IsFiniteMeasure ς] [I
     (hv : IsPlanarWickMildSolution P W b α β T ς' v) :
     IsPlanarWickMildSolution P W b α β T (ς + ς') fun z ω ↦ u z ω + v z ω := by
   have h := IsWickMildSolution.add (isWickIntegrand_duhamelIntegral_planarHeatKernel W α T) hW hu hv
-  rwa [← kernelFlow_add_measure (fun z ↦ integrable_planarHeatKernel_const_sub ς α z.2 z.1)
-    fun z ↦ integrable_planarHeatKernel_const_sub ς' α z.2 z.1] at h
+  rwa [← funext fun z ↦ kernelFlow_add_measure
+    (integrable_planarHeatKernel_const_sub ς α z.2 z.1)
+    (integrable_planarHeatKernel_const_sub ς' α z.2 z.1)] at h
 
 /-- Multiplying a solution of the planar equation by `c ≥ 0` multiplies its initial measure by
 `c`. -/
@@ -120,7 +126,7 @@ theorem IsPlanarWickMildSolution.smul_initial
     (hu : IsPlanarWickMildSolution P W b α β T ς u) (c : ℝ≥0) :
     IsPlanarWickMildSolution P W b α β T (c • ς) fun z ω ↦ c * u z ω := by
   have h := IsWickMildSolution.const_mul (duhamelIntegral_const_mul _) hu c
-  rwa [← kernelFlow_smul_measure] at h
+  rwa [← funext (kernelFlow_smul_measure _ c ς)] at h
 
 /-- **The Duhamel integral of the planar heat flow is square integrable**, at every point and for
 every finite initial measure. With the integrability of
@@ -135,13 +141,12 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
   · simp [duhamelIntegral_eq_zero_of_time_nonpos hz]
   let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
   let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
-  refine memLp_two_duhamelIntegral_kernelFlow (measurable_uncurry_planarHeatKernel α)
+  refine memLp_two_duhamelIntegral_kernelFlow (by fun_prop)
     (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s _ w ↦ ?_) ?_
   · have hm (c x w : ℝ) : Measurable fun y ↦
         ‖gaussianPDFReal 0 (c * (z.2 - s)).toNNReal (x - y) *
-          gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 :=
-      (((measurable_gaussianPDFReal 0 _).comp (measurable_const_sub x)).mul
-        ((measurable_gaussianPDFReal 0 _).comp (measurable_sub_const w))).eNorm.pow_const 2
+          gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 := by
+      fun_prop
     have h (y : ℝ × ℝ) :
         ‖planarHeatKernel α (z.2 - s) (z.1 - y) * planarHeatKernel α s (y - w)‖ₑ ^ 2 =
           ‖gaussianPDFReal 0 (α * (z.2 - s)).toNNReal (z.1.1 - y.1) *
@@ -173,8 +178,8 @@ theorem IsIsonormal.isPlanarWickMildSolution_coupling_zero (hW : IsIsonormal W P
     (hb : ∀ n, MemLp (b n) ∞ (volume : Measure (ℝ × ℝ))) (α T : ℝ)
     (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] :
     IsPlanarWickMildSolution P W b α 0 T ς fun z _ ↦ kernelFlow (planarHeatKernel α) ς z :=
-  hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (measurable_uncurry_planarHeatKernel α)
-    (fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t) ENNReal.one_ne_top
+  hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (by fun_prop)
+    (lintegral_Ioc_ne_top_of_le_one (lintegral_eNorm_planarHeatKernel_le_one α))
     (.of_forall (memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel α ς))
 
 end Planar
@@ -212,7 +217,7 @@ theorem isWickIntegrand_duhamelIntegrand_gaussianPDFReal
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod (volume : Measure ℝ)) → Ω → ℝ) (T : ℝ) :
     IsWickIntegrand P W ((volume : Measure ℝ).prod (volume.restrict (Ioc 0 T)))
       (duhamelIntegrand fun t x ↦ gaussianPDFReal 0 t.toNNReal x) :=
-  isWickIntegrand_duhamelIntegrand (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0) W
+  isWickIntegrand_duhamelIntegrand (by fun_prop) W
 
 /-- Solutions of the one-dimensional equation for the same noise and basis add, together with their
 initial measures. -/
@@ -221,8 +226,9 @@ theorem IsSpaceTimeWickMildSolution.add_initial [IsFiniteMeasure ς] [IsFiniteMe
     (hv : IsSpaceTimeWickMildSolution P W b β T ς' v) :
     IsSpaceTimeWickMildSolution P W b β T (ς + ς') fun z ω ↦ u z ω + v z ω := by
   have h := IsWickMildSolution.add (isWickIntegrand_duhamelIntegrand_gaussianPDFReal W T) hW hu hv
-  rwa [← kernelFlow_add_measure (fun z ↦ Probability.integrable_gaussianPDFReal_const_sub ς 0 _ z.1)
-    fun z ↦ Probability.integrable_gaussianPDFReal_const_sub ς' 0 _ z.1] at h
+  rwa [← funext fun z ↦ kernelFlow_add_measure
+    (Probability.integrable_gaussianPDFReal_const_sub ς 0 _ z.1)
+    (Probability.integrable_gaussianPDFReal_const_sub ς' 0 _ z.1)] at h
 
 /-- Multiplying a solution of the one-dimensional equation by `c ≥ 0` multiplies its initial measure
 by `c`. -/
@@ -230,7 +236,7 @@ theorem IsSpaceTimeWickMildSolution.smul_initial
     (hu : IsSpaceTimeWickMildSolution P W b β T ς u) (c : ℝ≥0) :
     IsSpaceTimeWickMildSolution P W b β T (c • ς) fun z ω ↦ c * u z ω := by
   have h := IsWickMildSolution.const_mul (duhamelIntegrand_const_mul _) hu c
-  rwa [← kernelFlow_smul_measure] at h
+  rwa [← funext (kernelFlow_smul_measure _ c ς)] at h
 
 /-- **The Duhamel integrand of the heat flow on the line is square integrable** on space-time, at
 every point and for every finite initial measure. With the integrability of
@@ -243,8 +249,7 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
       ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
   rcases le_or_gt z.2 0 with hz | hz
   · simp [duhamelIntegrand_eq_zero_of_time_nonpos hz]
-  refine memLp_two_duhamelIntegrand_kernelFlow
-    (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0)
+  refine memLp_two_duhamelIntegrand_kernelFlow (by fun_prop)
     (fun s _ w ↦ by
       simpa only [one_mul] using
         Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
@@ -261,9 +266,9 @@ theorem IsIsonormal.isSpaceTimeWickMildSolution_coupling_zero (hW : IsIsonormal 
     (ς : Measure ℝ) [IsFiniteMeasure ς] :
     IsSpaceTimeWickMildSolution P W b 0 T ς fun z _ ↦
       kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς z :=
-  hW.isWickMildSolution_coupling_zero_duhamelIntegrand hb
-    (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0)
-    (fun t _ ↦ Probability.lintegral_eNorm_gaussianPDFReal_le_one 0 t.toNNReal) ENNReal.one_ne_top
+  hW.isWickMildSolution_coupling_zero_duhamelIntegrand hb (by fun_prop)
+    (lintegral_Ioc_ne_top_of_le_one fun t ↦
+      Probability.lintegral_eNorm_gaussianPDFReal_le_one 0 t.toNNReal)
     (.of_forall (memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal ς))
 
 end SpaceTime

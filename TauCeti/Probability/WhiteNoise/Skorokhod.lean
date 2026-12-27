@@ -191,11 +191,9 @@ theorem isSkorokhodIntegralFun_mul (hW : IsIsonormal W P) (hb : ∀ n, MemLp (b 
     (hFint : Integrable F P) {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ)
     (h2 : MemLp h 2 μ) (hh : h2.toLp h ∈ Kᗮ) :
     IsSkorokhodIntegralFun P W b (fun y ω ↦ F ω * h y) (fun ω ↦ F ω * W (h2.toLp h) ω) := by
-  refine isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral hb (hF.mono ?_ le_rfl) hm h1 h2
+  exact isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral hb
+    (hF.mono (isonormalSigma_restrict_le W (K : Set (Lp ℝ 2 μ))) le_rfl) hm h1 h2
     (hW.isSkorokhodIntegral_mul b K hF hFint hh)
-  rw [isonormalSigma_def W]
-  exact (isonormalSigma_restrict W (K : Set (Lp ℝ 2 μ))).trans_le
-    (Probability.blockSigma_mono (Set.subset_univ _))
 
 /-- **Deterministic integrands.** The Skorokhod integral of a deterministic `h ∈ L¹(μ) ∩ L²(μ)` is
 `W(h)`. -/
