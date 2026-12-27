@@ -26,13 +26,13 @@ descend to classes by `TauCeti.VectorFieldClass.lift`.
 
 If two sections agree outside the open interiors of finitely many embedded closed three-balls with
 disjoint images, changing one into the other a ball at a time is a chain of homologous sections, so
-they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). More
-generally, two sections homotopic through sections without zeros outside a closed set covered by the
-open interiors of such balls have the same class
+they have the same class (`TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`). Hence a
+section with zeros in such balls determines a class as soon as its zeros can be removed inside the
+balls, and this class does not depend on how they are removed
+(`TauCeti.VectorFieldClass.ofModification_eq_mk`). Similarly, over a normal space, two sections
+homotopic through sections without zeros outside a closed set covered by the open interiors of such
+balls, of which there is at least one, have the same class
 (`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl_of_subset_iUnion_ball`).
-Hence a section with zeros in such balls determines a class as soon as its zeros can be removed
-inside the balls, and this class does not depend on how they are removed
-(`TauCeti.VectorFieldClass.ofModification_eq_mk`).
 
 ## Main definitions
 
