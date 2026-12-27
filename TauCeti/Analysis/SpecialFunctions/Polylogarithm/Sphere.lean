@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.SingleValued
-import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
-import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
-import TauCeti.Analysis.SpecialFunctions.Polylogarithm.DiscSeries
 
 /-!
 # Continuity of Zagier's polylogarithms on the Riemann sphere
@@ -29,42 +25,9 @@ See J. Oesterlé, *Polylogarithmes*, §3.2, (23)–(24), and D. Zagier,
 *Polylogarithms, Dedekind zeta functions and the algebraic K-theory of fields*, §7.
 -/
 
-open Filter Topology Asymptotics
+open Filter Topology
 
 namespace TauCeti.Polylog
-
-private lemma continuousAt_polylog_mul_log_pow_zero (j : ℤ) (k : ℕ) :
-    ContinuousAt (fun z : ℂ ↦ polylog j z * (Real.log ‖z‖ : ℂ) ^ k) 0 := by
-  rw [continuousAt_iff_punctured_nhds]
-  simp only [polylog_zero, zero_mul]
-  have hLi : polylog j =O[𝓝 (0 : ℂ)] fun z ↦ ‖z‖ := by
-    simpa using (hasDerivAt_polylog_zero j).isBigO_sub.norm_right
-  have hlog : (fun z : ℂ ↦ (Real.log ‖z‖ : ℂ)) =O[𝓝 (0 : ℂ)]
-      fun z ↦ 1 + |Real.log ‖z‖| := by
-    apply isBigO_of_le
-    intro z
-    simp only [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity :
-      0 ≤ 1 + |Real.log ‖z‖|)]
-    exact le_add_of_nonneg_left zero_le_one
-  apply ((hLi.mul (hlog.pow k)).mono nhdsWithin_le_nhds).trans_tendsto
-  simpa [Function.comp_def] using
-    (Real.tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero one_pos k).comp
-      (tendsto_norm_nhdsNE_zero (E := ℂ))
-
-private lemma continuousAt_polylog_one_mul_log_one :
-    ContinuousAt (fun z : ℂ ↦ polylog 1 z * (Real.log ‖z‖ : ℂ)) 1 := by
-  have hlog : (fun z : ℂ ↦ (Real.log ‖z‖ : ℂ)) =O[𝓝 1] fun z ↦ 1 - z := by
-    apply IsBigO.of_norm_left
-    apply IsBigO.of_norm_right
-    simpa [norm_sub_rev (1 : ℂ)] using
-      (hasFDerivAt_log_norm_of_ne (one_ne_zero : (1 : ℂ) ≠ 0)).isBigO_sub.norm_left.norm_right
-  have h := Complex.tendsto_mul_log_nhds_zero.comp
-    (show Tendsto (fun z : ℂ ↦ 1 - z) (𝓝 1) (𝓝 0) by
-      simpa using (show Continuous (fun z : ℂ ↦ 1 - z) by fun_prop).tendsto 1)
-  rw [ContinuousAt]
-  simp only [polylog_one, norm_one, Real.log_one, Complex.ofReal_zero, mul_zero, neg_mul]
-  apply ((isBigO_refl (fun z : ℂ ↦ Complex.log (1 - z)) _).mul hlog).neg_left.trans_tendsto
-  simpa [Function.comp_def, mul_comm] using h
 
 public section
 
@@ -90,6 +53,7 @@ theorem continuousAt_bernoulliSum_one {n : ℕ} (hn : n ≠ 1) :
   exact ((continuousAt_polylog (.inr (by omega)) (by simp)).mul (hc.pow k)).tendsto
 
 /-- Zagier's single-valued polylogarithms are continuous on the plane for every n ≠ 1. -/
+@[fun_prop]
 theorem continuous_singleValued {n : ℕ} (hn : n ≠ 1) : Continuous (singleValued n) := by
   refine continuous_iff_continuousAt.mpr fun z ↦ ?_
   have proj : ∀ w, ContinuousAt (bernoulliSum n) w → ContinuousAt (singleValued n) w := by
@@ -111,6 +75,7 @@ theorem tendsto_singleValued_cocompact {n : ℕ} (hn : n ≠ 1) :
     (h.comp tendsto_inv₀_cobounded).const_mul ((-1 : ℝ) ^ (n - 1))
 
 /-- For n ≠ 1 the extension by zero at infinity is continuous on the Riemann sphere. -/
+@[fun_prop]
 theorem continuous_singleValuedSphere {n : ℕ} (hn : n ≠ 1) :
     Continuous (singleValuedSphere n) := by
   rw [OnePoint.continuous_iff, coclosedCompact_eq_cocompact]
