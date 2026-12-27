@@ -540,6 +540,7 @@ private theorem contMDiffOn_interiorChart_symm_trans_collarChart [IsManifold (�
   have : Nonempty (N × ℝ) := ⟨(y, 0)⟩
   have hbinv (q : N × ℝ) : invFunOn b univ (b q) = q :=
     hb.isOpenEmbedding.injective.injOn.leftInvOn_invFunOn (mem_univ q)
+  -- The point of `M` with interior-chart coordinates `w`.
   let σ : EuclideanHalfSpace (n + 1) → M := fun w ↦
     (chartAt (EuclideanSpace ℝ (Fin (n + 1))) (x : M)).symm
       (((EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph _).symm w)
@@ -551,6 +552,7 @@ private theorem contMDiffOn_interiorChart_symm_trans_collarChart [IsManifold (�
             EuclideanHalfSpace.normalRay (invFunOn b univ (σ w)).2) := by
     intro w hw
     obtain ⟨q, hq, -, -, hσ⟩ := exists_collarPiece_eq_interiorChart_symm hb hC hCo x hx y hw
+    -- Only folds the local `let σ`: the hypothesis is `σ _ = _` with `σ` unfolded.
     replace hσ : σ w = b (q.1, q.2.val 0) := hσ
     rw [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hq, collarChart_apply_collarPiece,
       hσ, hbinv, EuclideanHalfSpace.normalRay_normalCoord]
