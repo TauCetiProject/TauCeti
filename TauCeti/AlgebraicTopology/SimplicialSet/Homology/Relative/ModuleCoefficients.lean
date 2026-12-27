@@ -15,8 +15,8 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 Restriction of scalars commutes with relative homology by
 `CategoryTheory.Functor.relativeHomologyFunctorObjCompIso`.
 Thus an inclusion of images can be checked after restricting scalars, for instance to the integers
-(`RingHom.range_relativeHomologyMap_le_of_restrictScalars`). The coefficient isomorphism lets a caller
-use the tensor product with the unit arising in a relative cross product.
+(`RingHom.range_relativeHomologyMap_le_of_restrictScalars`). The coefficient isomorphism
+lets a caller use the tensor product with the unit arising in a relative cross product.
 -/
 
 public section
