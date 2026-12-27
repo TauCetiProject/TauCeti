@@ -29,12 +29,6 @@ most one
 integrability of `J` is needed. If the Nijenhuis tensor of `J` vanishes, then `∂bar ∘ ∂bar = 0`
 (`TauCeti.SmoothAlmostComplexStructure.delBarSection_comp_delBarSection`).
 
-For a real function `f`, the form `∂bar f` at `x` is the `(0,1)`-part of the covector `df_x`
-(`TauCeti.SmoothAlmostComplexStructure.delBar_ofFunction_ofReal_val_apply`), and the `(0,1)`-part
-`ξ^{0,1}(v) = (ξ(v) + i ξ(J v)) / 2` of a real covector `ξ` vanishes only for `ξ = 0`
-(`ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_eq_zero_iff`), since its real part
-is `ξ / 2`.
-
 ## References
 
 * R. O. Wells, *Differential Analysis on Complex Manifolds*, 3rd ed., Springer GTM 65 (2008),
@@ -58,24 +52,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   (J : SmoothAlmostComplexStructure I M) {k : ℕ}
-
-/-- At a point `x`, `∂bar` of a real-valued smooth function `f` is the `(0,1)`-part of the covector
-`df_x`. -/
-theorem delBar_ofFunction_ofReal_val_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
-    (J.delBar (SmoothForm.ofFunction (ContMDiffMap.ofReal f))).val x =
-      (J.toEndomorphism x).typeProjection 0 1
-        (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℂ (0 : Fin 1)
-          (Complex.ofRealCLM ∘L mvfderiv I f x)) := by
-  ext v
-  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext (Fin.forall_fin_one.2 rfl)⟩
-  rw [ContinuousLinearMap.typeProjection_zero_one_ofRealCLM_comp_apply, delBar_apply_apply,
-    SmoothForm.ofFunction_apply_zero, smul_eq_mul, smul_eq_mul]
-  have h : ⇑(ContMDiffMap.ofReal f) = Complex.ofRealCLM ∘ f :=
-    funext (ContMDiffMap.ofReal_apply _)
-  have hf := (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt (x := x)
-  rw [h]
-  exact congrArg₂ (fun a b : ℂ ↦ (2 : ℂ)⁻¹ * (a + Complex.I * b))
-    (Complex.ofRealCLM.mvfderiv_comp_apply hf w) (Complex.ofRealCLM.mvfderiv_comp_apply hf _)
 
 variable (k) in
 /-- **The Dolbeault operator** `∂bar : Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)` of an almost complex

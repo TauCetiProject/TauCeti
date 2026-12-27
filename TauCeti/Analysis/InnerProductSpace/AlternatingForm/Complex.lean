@@ -141,7 +141,7 @@ theorem complexAlternatingFormEquiv_symm_apply (α : V [⋀^Fin k]→L[ℝ] ℂ)
     (complexAlternatingFormEquiv V k).symm α =
       1 ⊗ₜ (alternatingFormEquiv V k).symm (reCLM.compContinuousAlternatingMap α) +
         I ⊗ₜ (alternatingFormEquiv V k).symm (imCLM.compContinuousAlternatingMap α) := by
-  simp [complexAlternatingFormEquiv]
+  simp [complexAlternatingFormEquiv, ContinuousAlternatingMap.complexificationEquiv_symm_apply]
 
 /-! ### Types under the identification -/
 

@@ -221,11 +221,7 @@ theorem pairedWedge_eq_zero_iff_exists_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] K}
           a χ (w ∘ Fin.cast (Nat.add_comm 1 l)) := by
   constructor
   · intro h
-    obtain ⟨v, hv⟩ : ∃ v, a ![v] ≠ 0 := by
-      by_contra! hv
-      refine ha (ext fun w ↦ ?_)
-      rw [show w = ![w 0] from funext (Fin.forall_fin_one.2 rfl), hv, FunLike.coe_zero,
-        Pi.zero_apply]
+    obtain ⟨v, hv⟩ := not_forall.1 (mt (eq_zero_iff_forall_apply_fin_one a).2 ha)
     -- The homotopy formula gives `a(v) ψ = a ∧ ι_v ψ`; divide by `a(v)`.
     refine ⟨(a ![v])⁻¹ • curryLeftTopological ψ v, fun w ↦ ?_⟩
     have hc := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ v

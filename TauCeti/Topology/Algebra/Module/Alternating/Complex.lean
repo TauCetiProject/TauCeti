@@ -71,6 +71,7 @@ theorem ext_reCLM_imCLM {f g : M [⋀^ι]→L[ℝ] ℂ}
 
 /-- A complex-valued continuous alternating map is the sum of its real part and `i` times its
 imaginary part, both viewed as complex-valued. -/
+@[simp]
 theorem ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM (f : M [⋀^ι]→L[ℝ] ℂ) :
     Complex.ofRealCLM.compContinuousAlternatingMap (Complex.reCLM.compContinuousAlternatingMap f) +
         Complex.I • Complex.ofRealCLM.compContinuousAlternatingMap
@@ -89,27 +90,27 @@ noncomputable def complexificationEquiv :
   -- Recording the type as `Function.Bijective` lets `LinearEquiv.ofBijective_apply` rewrite below.
   refine show Function.Bijective _ from ⟨?_, fun f ↦ LinearMap.mem_range.1
     ((LinearMap.mem_range_liftBaseChange_complex_iff _).2
-      ⟨_, _, by simpa using ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM f⟩)⟩
+      ⟨Complex.reCLM.compContinuousAlternatingMap f, Complex.imCLM.compContinuousAlternatingMap f,
+        by simp⟩)⟩
   refine (LinearMap.liftBaseChange_complex_injective_iff _).2 fun a b h ↦ ?_
   have hv (v : ι → M) : (a v : ℂ) + Complex.I * b v = 0 := by simpa using congr($h v)
   exact ⟨ext fun v ↦ by simpa using congrArg Complex.re (hv v),
     ext fun v ↦ by simpa using congrArg Complex.im (hv v)⟩
 
 /-- The complexification equivalence sends `z ⊗ c` to `z c`. -/
+@[simp]
 theorem complexificationEquiv_tmul (z : ℂ) (c : M [⋀^ι]→L[ℝ] ℝ) :
     complexificationEquiv (z ⊗ₜ[ℝ] c) = z • Complex.ofRealCLM.compContinuousAlternatingMap c := by
   rw [complexificationEquiv, LinearEquiv.ofBijective_apply, LinearMap.liftBaseChange_tmul,
     ContinuousLinearMap.compContinuousAlternatingMapSemilinear_apply]
 
 /-- The complexification equivalence sends `z ⊗ c` to `z c`, evaluated on a tuple of vectors. -/
-@[simp]
 theorem complexificationEquiv_tmul_apply (z : ℂ) (c : M [⋀^ι]→L[ℝ] ℝ) (v : ι → M) :
     complexificationEquiv (z ⊗ₜ[ℝ] c) v = z * c v := by
   simp [complexificationEquiv_tmul]
 
 /-- The element of `ℂ ⊗[ℝ] (M [⋀^ι]→L[ℝ] ℝ)` representing a complex-valued map `f` is
 `1 ⊗ Re f + i ⊗ Im f`. -/
-@[simp]
 theorem complexificationEquiv_symm_apply (f : M [⋀^ι]→L[ℝ] ℂ) :
     complexificationEquiv.symm f = 1 ⊗ₜ Complex.reCLM.compContinuousAlternatingMap f +
       Complex.I ⊗ₜ Complex.imCLM.compContinuousAlternatingMap f := by

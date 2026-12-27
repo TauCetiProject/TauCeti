@@ -147,7 +147,7 @@ theorem exact_sectionClassicalPrincipalSymbol_delBarSection (x : M)
     apply (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x)).injective
     ext w
     simp [complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply, hχ, ha,
-      ← mul_assoc, -ContinuousAlternatingMap.complexificationEquiv_symm_apply]
+      ← mul_assoc]
   · rintro ⟨t, rfl⟩
     refine ⟨Complex.I • ContinuousAlternatingMap.complexificationEquiv
       (M := TangentSpace I₀ x) t, fun w ↦ ?_⟩
