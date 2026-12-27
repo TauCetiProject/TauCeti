@@ -8,9 +8,9 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.PrimeDegree
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Ramification
-import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Galois
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
@@ -201,24 +201,21 @@ theorem degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime [Normal F E]
         (integralClosure v.valuationSubring E) E (w default).valuationSubring).toLinearEquiv
     rw [Fintype.sum_unique]
     exact degreeMilnorResidue_towerTransfer_of_finrank_prime v (w default) t ht _ _ h _ hp x
-  · -- Several extensions: `E / F` is not purely inseparable, so it is Galois of prime order, and
-    -- no nontrivial automorphism fixes an extension.
+  · -- Several extensions: they are conjugate, so `E / F` has a nontrivial automorphism and is
+    -- Galois of prime order, and no nontrivial automorphism fixes an extension.
     obtain ⟨i, j, hij⟩ := exists_pair_ne ι
     have hne : (w i).valuationSubring ≠ (w j).valuationSubring := fun H ↦
       hij ((hw _ (hcomap j)).unique H rfl)
-    have : Algebra.IsSeparable F E := by
-      have := IntermediateField.isSimpleOrder_of_finrank_prime F E hp
-      refine (separableClosure.eq_top_iff ..).1 ((eq_bot_or_eq_top _).resolve_left fun hbot ↦ ?_)
-      have := (separableClosure.eq_bot_iff ..).1 hbot
-      exact hne (ValuationSubring.comap_injective_of_isPurelyInseparable (K := F)
-        ((hcomap i).trans (hcomap j).symm))
-    have : IsGalois F E := {}
+    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
+      ((hcomap i).trans (hcomap j).symm)
+    have : IsGalois F E := isGalois_of_prime_finrank_of_exists_aut_ne_one F E hp
+      ⟨σ, by
+        rintro rfl
+        exact hne (((ValuationSubring.mem_decompositionGroup_iff ..).1 (one_mem _)).symm.trans hσ)⟩
     refine degreeMilnorResidue_towerTransfer_eq_sum_of_decompositionGroup_eq_bot v w hw t ht s hs h
       h' (j := i) ?_ x
     have : Fact (Nat.card Gal(E/F)).Prime := ⟨by rwa [IsGalois.card_aut_eq_finrank]⟩
     refine (Subgroup.eq_bot_or_eq_top_of_prime_card _).resolve_right fun htop ↦ hne ?_
-    obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq
-      ((hcomap i).trans (hcomap j).symm)
     rw [← hσ, (ValuationSubring.mem_decompositionGroup_iff ..).1 (htop ▸ Subgroup.mem_top σ)]
 
 end Fibre

@@ -158,10 +158,10 @@ theorem exists_algEquiv_smul_eq_of_comap_eq [Normal K L] [Finite Gal(L/K)]
 end ValuationSubring
 
 /-- **The extensions of a valuation with trivial decomposition group.** Let `L / K` be normal with
-finite automorphism group, and let `w i` be surjective extensions of `v` to `L` such that every
-valuation subring of `L` over that of `v` is the valuation subring of exactly one `w i`. If the
-decomposition group of `w j` is trivial, then `σ ↦ w j ∘ σ` is a bijection from `Gal(L/K)` onto the
-family `w`. -/
+finite automorphism group. Let `w i` be surjective extensions of `v` to `L`, with values in a group
+with zero whose unit group is cyclic, for instance `ℤᵐ⁰`, such that every valuation subring of `L`
+over that of `v` is the valuation subring of exactly one `w i`. If the decomposition group of `w j`
+is trivial, then `σ ↦ w j ∘ σ` is a bijection from `Gal(L/K)` onto the family `w`. -/
 theorem Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot {K L Γ₀ Δ₀ ι : Type*}
     [Field K] [Field L] [Algebra K L] [Normal K L] [Finite Gal(L/K)]
     [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Δ₀] [IsCyclic Δ₀ˣ]

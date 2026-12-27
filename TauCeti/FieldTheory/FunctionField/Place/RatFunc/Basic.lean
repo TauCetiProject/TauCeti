@@ -304,12 +304,14 @@ noncomputable def inftyResidueFieldEquivValuationSubring :
 /-- A constant is sent to the residue of the constant function. -/
 @[simp]
 theorem inftyResidueFieldEquivValuationSubring_apply (c : k) :
-    inftyResidueFieldEquivValuationSubring k c = IsLocalRing.residue _ ⟨algebraMap k (RatFunc k) c,
-      integers_def (infty k) ▸ (infty k).algebraMap_mem_integers c⟩ := by
+    inftyResidueFieldEquivValuationSubring k c = IsLocalRing.residue _ ⟨RatFunc.C c, by
+      rw [← RatFunc.algebraMap_eq_C, ← integers_def]
+      exact (infty k).algebraMap_mem_integers c⟩ := by
   rw [inftyResidueFieldEquivValuationSubring, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
     inftyResidueFieldEquiv_apply, algebraMap_residueField,
     residueFieldEquivValuationSubring_residue]
-  rfl -- the algebra map from `k` to the valuation ring is `algebraMap k (RatFunc k)` by definition
+  -- the algebra map from `k` to the valuation ring is `algebraMap k (RatFunc k)` by definition
+  exact congrArg _ (Subtype.ext (DFunLike.congr_fun (RatFunc.algebraMap_eq_C (K := k)) c))
 
 /-- The inverse isomorphism, through the residue field of the place at infinity. -/
 theorem inftyResidueFieldEquivValuationSubring_symm_apply
@@ -320,10 +322,10 @@ theorem inftyResidueFieldEquivValuationSubring_symm_apply
 
 /-- The inverse isomorphism sends the residue of a constant function to the constant. -/
 @[simp]
-theorem inftyResidueFieldEquivValuationSubring_symm_residue_algebraMap (c : k)
-    (h : algebraMap k (RatFunc k) c ∈ (infty k).valuation.valuationSubring) :
+theorem inftyResidueFieldEquivValuationSubring_symm_residue_C (c : k)
+    (h : RatFunc.C c ∈ (infty k).valuation.valuationSubring) :
     (inftyResidueFieldEquivValuationSubring k).symm
-      (IsLocalRing.residue _ ⟨algebraMap k (RatFunc k) c, h⟩) = c := by
+      (IsLocalRing.residue _ ⟨RatFunc.C c, h⟩) = c := by
   rw [RingEquiv.symm_apply_eq, inftyResidueFieldEquivValuationSubring_apply]
 
 /-- The isomorphisms of `k` and `k'` with the residue fields at infinity of `k(x)` and `k'(x)` are
@@ -338,8 +340,7 @@ theorem inftyResidueFieldEquivValuationSubring_algebraMap {k' : Type*} [Field k'
     IsLocalRing.ResidueField.algebraMap_residue]
   refine congrArg _ (Subtype.ext ?_)
   rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq]
-  exact (IsScalarTower.algebraMap_apply k k' (RatFunc k') c).symm.trans
-    (IsScalarTower.algebraMap_apply k (RatFunc k) (RatFunc k') c)
+  simp only [← RatFunc.algebraMap_eq_C, ← IsScalarTower.algebraMap_apply]
 
 instance finiteDimensional_residueField_infty : Module.Finite k (infty k).ResidueField :=
   Module.Finite.equiv (inftyResidueFieldEquiv k).toLinearEquiv

@@ -8,9 +8,9 @@ module
 public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Residue.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import Mathlib.RingTheory.Valuation.LocalSubring
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
@@ -324,10 +324,9 @@ theorem degreeMilnorResidue_towerTransfer_of_finrank_prime [Normal F E]
     TauCeti.IntermediateField.exists_field_adjoin_image_eq_top F E F'
   have hl := hgen _ h
   have : Normal F' E' := TauCeti.IntermediateField.normal_of_adjoin_image_eq_top (K := F) hl
-  have : FiniteDimensional F' E' :=
-    finiteDimensional_of_constantCompositum_eq_top (k := F) (k' := E) (by
-      rw [constantCompositum_def, ← Set.image_univ]
-      exact hgen _ (IntermediateField.adjoin_univ ..))
+  have : Algebra.EssFiniteType F' E' := IntermediateField.fg_top_iff.1 <|
+    hl ▸ IntermediateField.fg_adjoin_of_finite (l.finite_toSet.image _)
+  have : FiniteDimensional F' E' := Algebra.finite_of_essFiniteType_of_isAlgebraic
   let w' := v'.normalizedExtension E' hv'
   have : v.HasExtension w' := .comp v v' w'
   have : w.HasExtension w' := .of_isIntegral_valuationSubring v w w'
