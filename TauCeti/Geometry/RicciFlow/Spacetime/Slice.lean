@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.RicciFlow.Spacetime.Worldline
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Interior
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Time slices of a spacetime
@@ -33,8 +32,10 @@ instance, since it depends on a proof that the time is positive. For it:
   embedding;
 * `TauCeti.SpacetimeClock.range_mfderiv_coe_slice`: its tangent space is `ker dt`;
 * `TauCeti.SpacetimeClock.isCompl_range_mfderiv_coe_slice_span_timeVector`: the tangent space of
-  the spacetime splits as the tangent space of the slice plus the line spanned by `∂ₜ`, the
-  splitting `T𝓜 = ker dt ⊕ ⟨∂ₜ⟩` through which spatial tensors are extended to the spacetime.
+  the spacetime splits as the tangent space of the slice plus the line spanned by `∂ₜ`. This is
+  the splitting `T𝓜 = ker dt ⊕ ⟨∂ₜ⟩` of
+  `TauCeti.SpacetimeClock.isCompl_ker_mvfderiv_time_span_timeVector`, which holds at every point
+  and through which spatial tensors are extended to the spacetime.
 
 ## References
 
@@ -58,9 +59,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalf
   [IsManifold (𝓡∂ (n + 1)) ∞ M] (C : SpacetimeClock n M) {x : M} {s : ℝ}
 
 /-- A point of a spacetime is an interior point exactly when its time is positive. -/
-theorem mem_interior_iff_time_pos : x ∈ (𝓡∂ (n + 1)).interior M ↔ 0 < C.time x := by
-  rw [← (𝓡∂ (n + 1)).compl_boundary, mem_compl_iff, ← C.time_eq_zero_iff,
-    (C.time_nonneg x).lt_iff_ne', ne_eq]
+theorem mem_interior_iff_time_pos : x ∈ (𝓡∂ (n + 1)).interior M ↔ 0 < C.time x :=
+  (C.isBoundaryDefiningFunctionOn_time.pos_iff (mem_univ x)).symm
 
 /-- The initial slice is the boundary of the spacetime. -/
 theorem time_preimage_zero : C.time ⁻¹' {0} = (𝓡∂ (n + 1)).boundary M :=
@@ -76,7 +76,7 @@ theorem isRegularPoint_time (x : M) : IsRegularPoint (𝓡∂ (n + 1)) 𝓘(ℝ)
 
 /-- A point lies on a slice at a positive time exactly when it is an interior point at that
 time. -/
-private theorem time_eq_iff_mem_interior_and (hs : 0 < s) :
+theorem time_eq_iff_mem_interior_and (hs : 0 < s) :
     C.time x = s ↔ x ∈ (𝓡∂ (n + 1)).interior M ∧ C.time x = s := by
   rw [mem_interior_iff_time_pos]
   exact ⟨fun h ↦ ⟨h ▸ hs, h⟩, And.right⟩
@@ -89,6 +89,17 @@ def sliceChartedSpace (hs : 0 < s) : ChartedSpace (Fin n → ℝ) {x : M // C.ti
   regularLevelInteriorChartedSpace (fun x _ ↦ C.contMDiff_time.contMDiffAt.of_le (by simp))
     (fun _ ↦ C.time_eq_iff_mem_interior_and hs) (fun x _ ↦ C.isRegularPoint_time x)
     (by simp)
+
+/-- The atlas of a time slice is the regular-level atlas
+`TauCeti.regularLevelInteriorChartedSpace` of time. Its charts are therefore given by
+`TauCeti.regularLevelInteriorChartedSpace_chartAt`. -/
+theorem sliceChartedSpace_eq (hs : 0 < s) :
+    C.sliceChartedSpace hs =
+      regularLevelInteriorChartedSpace
+        (fun x _ ↦ C.contMDiff_time.contMDiffAt.of_le (by simp))
+        (fun _ ↦ C.time_eq_iff_mem_interior_and hs) (fun x _ ↦ C.isRegularPoint_time x)
+        (by simp) :=
+  (rfl)
 
 /-- **A time slice is a smooth manifold.** At a positive time `s`, the slice `{x // C.time x = s}`
 is a smooth `n`-dimensional manifold for the atlas `TauCeti.SpacetimeClock.sliceChartedSpace`. -/
@@ -138,16 +149,7 @@ theorem isCompl_range_mfderiv_coe_slice_span_timeVector (hs : 0 < s)
       (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) (Subtype.val : {x : M // C.time x = s} → M) z).range
       (Submodule.span ℝ {C.timeVector z}) := by
   rw [C.range_mfderiv_coe_slice hs z]
-  refine Module.Dual.isCompl_ker_of_disjoint_of_ne_bot
-    (f := (mvfderiv (𝓡∂ (n + 1)) C.time z).toLinearMap) ?_ ?_
-  · refine Submodule.disjoint_def.2 fun v hv hvs ↦ ?_
-    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hvs
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_smul, C.mvfderiv_time_timeVector,
-      smul_eq_mul, mul_one] at hv
-    rw [hv, zero_smul]
-  · rw [ne_eq, Submodule.span_singleton_eq_bot]
-    intro h
-    simpa [h] using C.mvfderiv_time_timeVector z
+  exact C.isCompl_ker_mvfderiv_time_span_timeVector z
 
 end SpacetimeClock
 

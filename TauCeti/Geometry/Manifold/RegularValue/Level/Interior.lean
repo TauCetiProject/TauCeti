@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Interior
-public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+public import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -59,34 +59,6 @@ variable {𝕜 E H M F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpac
   [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {f : M → F} {c : F} {p : M → Prop} {n : ℕ}
 
-omit [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
-/-- A set cut out among the interior points of `M` by `f x = c` is the level of the restriction of
-`f` to the interior of `M`, with the same points. -/
-def regularLevelInteriorHomeomorph (hp : ∀ x, p x ↔ x ∈ I.interior M ∧ f x = c) :
-    {x : M // p x} ≃ₜ {y : I.interior M // f y = c} where
-  toFun x := ⟨⟨x.val, ((hp x).1 x.property).1⟩, ((hp x).1 x.property).2⟩
-  invFun y := ⟨y.val.val, (hp y.val).2 ⟨y.val.property, y.property⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-omit [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
-/-- The identification of the two levels does not move points. -/
-@[simp]
-theorem coe_coe_regularLevelInteriorHomeomorph_apply
-    (hp : ∀ x, p x ↔ x ∈ I.interior M ∧ f x = c) (x : {x : M // p x}) :
-    ((regularLevelInteriorHomeomorph hp x : I.interior M) : M) = x :=
-  (rfl)
-
-omit [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
-/-- The inverse identification of the two levels does not move points. -/
-@[simp]
-theorem coe_regularLevelInteriorHomeomorph_symm_apply
-    (hp : ∀ x, p x ↔ x ∈ I.interior M ∧ f x = c) (y : {y : I.interior M // f y = c}) :
-    ((regularLevelInteriorHomeomorph hp).symm y : M) = y :=
-  (rfl)
-
 /-- If `f` is `C^m` at the points of `{x : M // p x}`, its restriction to the interior of `M` is
 `C^m` at the points of its level. -/
 theorem contMDiffAt_restrict_regularLevelInterior {m : ℕ∞ω}
@@ -127,22 +99,22 @@ def regularLevelInteriorChartedSpace (hf : ∀ x, p x → ContMDiffAt I 𝓘(�
     (hreg : ∀ x, p x → IsRegularPoint I 𝓘(𝕜, F) f x) (hn : finrank 𝕜 E - finrank 𝕜 F = n) :
     ChartedSpace (Fin n → 𝕜) {x : M // p x} :=
   letI := regularLevelInteriorLevelChartedSpace hf hp hreg hn
-  (regularLevelInteriorHomeomorph hp).pullbackChartedSpace
+  (regularLevelOnHomeomorph hp).pullbackChartedSpace
 
 /-- The chart at `x` of the atlas `TauCeti.regularLevelInteriorChartedSpace` is the preferred
 chart `TauCeti.regularLevelChartAt` of the level of the restriction of `f` to the interior of `M`
-at the same point, read through the identification `TauCeti.regularLevelInteriorHomeomorph`. -/
+at the same point, read through the identification `TauCeti.regularLevelOnHomeomorph`. -/
 theorem regularLevelInteriorChartedSpace_chartAt
     (hf : ∀ x, p x → ContMDiffAt I 𝓘(𝕜, F) 1 f x) (hp : ∀ x, p x ↔ x ∈ I.interior M ∧ f x = c)
     (hreg : ∀ x, p x → IsRegularPoint I 𝓘(𝕜, F) f x) (hn : finrank 𝕜 E - finrank 𝕜 F = n)
     (x : {x : M // p x}) :
     @chartAt (Fin n → 𝕜) _ {x : M // p x} _ (regularLevelInteriorChartedSpace hf hp hreg hn) x =
-      (regularLevelInteriorHomeomorph hp).transOpenPartialHomeomorph
+      (regularLevelOnHomeomorph hp).transOpenPartialHomeomorph
         (regularLevelChartAt (contMDiffAt_restrict_regularLevelInterior hp hf)
           (isRegularValue_restrict_regularLevelInterior hp hreg) hn
-          (regularLevelInteriorHomeomorph hp x)) :=
+          (regularLevelOnHomeomorph hp x)) :=
   letI := regularLevelInteriorLevelChartedSpace hf hp hreg hn
-  ((regularLevelInteriorHomeomorph hp).pullbackChartedSpace_chartAt x).trans
+  ((regularLevelOnHomeomorph hp).pullbackChartedSpace_chartAt x).trans
     (congrArg _ (regularLevelChartedSpace_chartAt _ _ _ _))
 
 section Smooth
@@ -165,20 +137,20 @@ theorem isManifold_regularLevelInterior :
     IsManifold 𝓘(𝕜, Fin n → 𝕜) m {x : M // p x} :=
   letI := regularLevelInteriorLevelChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
   letI := isManifold_regularLevelInteriorLevel hm hfm hp hreg hn
-  (regularLevelInteriorHomeomorph hp).pullback_isManifold _ _
+  (regularLevelOnHomeomorph hp).pullback_isManifold _ _
 
 /-- The inclusion of `{x : M // p x}` into the interior of `M`, through the level of the
 restriction of `f`, is a `C^m` smooth embedding. -/
 private theorem isSmoothEmbedding_coe_regularLevelInterior_interior :
     letI := regularLevelInteriorChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
     Manifold.IsSmoothEmbedding 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) m
-      (fun x : {x : M // p x} ↦ (regularLevelInteriorHomeomorph hp x : I.interior M)) := by
+      (fun x : {x : M // p x} ↦ (regularLevelOnHomeomorph hp x : I.interior M)) := by
   let := regularLevelInteriorChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
   let := regularLevelInteriorLevelChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
   have := isManifold_regularLevelInterior hm hfm hp hreg hn
   have := isManifold_regularLevelInteriorLevel hm hfm hp hreg hn
   have h := isSmoothEmbedding_comp_diffeomorph
-    ((regularLevelInteriorHomeomorph hp).pullbackDiffeomorph 𝓘(𝕜, Fin n → 𝕜) m)
+    ((regularLevelOnHomeomorph hp).pullbackDiffeomorph 𝓘(𝕜, Fin n → 𝕜) m)
     (isSmoothEmbedding_coe_regularLevel hm (contMDiffAt_restrict_regularLevelInterior hp hfm)
       (isRegularValue_restrict_regularLevelInterior hp hreg) hn)
   rwa [Homeomorph.coe_pullbackDiffeomorph] at h
@@ -186,10 +158,10 @@ private theorem isSmoothEmbedding_coe_regularLevelInterior_interior :
 omit [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] in
 /-- The inclusion of `{x : M // p x}` into `M` is the inclusion of the interior of `M` after the
 inclusion into the interior. -/
-private theorem coe_eq_coe_comp_regularLevelInteriorHomeomorph :
+private theorem coe_eq_coe_comp_regularLevelOnHomeomorph_interior :
     (Subtype.val : {x : M // p x} → M) =
-      Subtype.val ∘ fun x : {x : M // p x} ↦ (regularLevelInteriorHomeomorph hp x : I.interior M) :=
-  (rfl)
+      Subtype.val ∘ fun x : {x : M // p x} ↦ (regularLevelOnHomeomorph hp x : I.interior M) :=
+  funext fun x ↦ (coe_coe_regularLevelOnHomeomorph_apply hp x).symm
 
 /-- **The inclusion of a regular level in the interior is smooth.** If `f` is `C^m` at the points
 of `{x : M // p x}`, `m ≥ 1`, its inclusion into `M` is `C^m` for the atlas
@@ -198,7 +170,7 @@ theorem contMDiff_coe_regularLevelInterior :
     letI := regularLevelInteriorChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
     ContMDiff 𝓘(𝕜, Fin n → 𝕜) I m (Subtype.val : {x : M // p x} → M) := by
   let := regularLevelInteriorChartedSpace (fun x hx ↦ (hfm x hx).of_le hm) hp hreg hn
-  rw [coe_eq_coe_comp_regularLevelInteriorHomeomorph hp]
+  rw [coe_eq_coe_comp_regularLevelOnHomeomorph_interior hp]
   exact I.contMDiff_subtypeVal_interior.comp
     (isSmoothEmbedding_coe_regularLevelInterior_interior hm hfm hp hreg hn).contMDiff
 
@@ -213,7 +185,7 @@ theorem injective_mfderiv_coe_regularLevelInterior (z : {x : M // p x}) :
   -- The inclusion into `M` has the derivative of the inclusion into the interior.
   have hd := (I.hasMFDerivAt_subtypeVal_comp_iff).2
     ((hg.contMDiff z).mdifferentiableAt hm0).hasMFDerivAt
-  rw [← coe_eq_coe_comp_regularLevelInteriorHomeomorph hp] at hd
+  rw [← coe_eq_coe_comp_regularLevelOnHomeomorph_interior hp] at hd
   rw [hd.mfderiv]
   exact hg.isImmersion.mfderiv_injective hm0 z
 
