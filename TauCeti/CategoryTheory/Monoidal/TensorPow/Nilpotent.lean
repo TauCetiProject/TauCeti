@@ -70,7 +70,6 @@ tensor-nilpotent on `Y ⊗ X`. -/
 theorem isTensorNilpotentOn_tensor [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] {f : I ⟶ J}
     (Y : C) {X : C} (hX : f.isTensorNilpotentOn X) : f.isTensorNilpotentOn (Y ⊗ X) := by
   obtain ⟨n, hn⟩ := isTensorNilpotentOn_iff.1 hX
-  refine isTensorNilpotentOn_iff.2 ⟨n, ?_⟩
-  rw [tensor_whiskerLeft, hn, whiskerLeft_zero_of_preservesZeroMorphisms, zero_comp, comp_zero]
+  exact isTensorNilpotentOn_iff.2 ⟨n, tensor_whiskerLeft_eq_zero Y hn⟩
 
 end Quiver.Hom

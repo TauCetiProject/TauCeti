@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!

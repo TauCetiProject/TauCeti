@@ -69,6 +69,8 @@ functional has null kernel, yielding the half-space formula
   integrable over both symmetric intervals.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
+* `MeasureTheory.integral_prod_pow_eq_zero_of_odd` — `∫ v, ∏ i ∈ s, v i ^ A i ∂μ = 0` for a
+  monomial of odd total degree and a measure `μ` on `ι → R` invariant under negation.
 * `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
@@ -175,6 +177,17 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [integral_congr_ae hodd, integral_neg] at h
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
+
+/-- **Odd mixed moments vanish.** A monomial of odd total degree in the coordinates integrates to
+zero against a measure on `ι → R` invariant under negation. No integrability hypothesis is needed.
+-/
+theorem integral_prod_pow_eq_zero_of_odd {ι R : Type*} [NormedCommRing R] [NormedSpace ℝ R]
+    [MeasurableSpace R] [MeasurableNeg R] {μ : Measure (ι → R)} [μ.IsNegInvariant]
+    {s : Finset ι} {A : ι → ℕ} (hA : Odd (∑ i ∈ s, A i)) :
+    ∫ v, ∏ i ∈ s, v i ^ A i ∂μ = 0 := by
+  refine integral_eq_zero_of_odd (ae_of_all _ fun v ↦ ?_)
+  simp_rw [Pi.neg_apply, neg_pow (v _), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
+    hA.neg_one_pow, neg_one_mul]
 
 open scoped Pointwise in
 /-- **An almost-everywhere odd integrand integrates to zero over a symmetric set** against a

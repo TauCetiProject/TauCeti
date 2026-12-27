@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Order.Chain
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Basis.Triangular
 
 /-!
@@ -127,15 +127,10 @@ theorem IsChain.exists_basis_quotient_indicator (hC : IsChain (· ⊆ ·) C) (hE
     ext i
     rw [indicator_of_mem]
     exact i.property
-  -- Transport the basis on the complementary span to the quotient by the top vector.
-  let S := ({t}ᶜ : Set E)
-  have hc : IsCompl (R ∙ (1 : E → R)) (span R (range (b ∘ (Subtype.val : S → E)))) := by
-    simpa only [range_comp, Subtype.range_coe, image_singleton, ht, S] using
-      b.linearIndependent.isCompl_span_image b.span_eq (isCompl_compl (x := {t}))
-  let c := (Basis.span (b.linearIndependent.comp _ Subtype.val_injective)).map
-    (quotientEquivOfIsCompl _ _ hc).symm
-  have hc' (i : S) : c i = Submodule.Quotient.mk (b i.val) := by
-    simp [c, quotientEquivOfIsCompl_symm_apply]
+  -- The top vector is the basis vector at `t`; the others give a basis of the quotient.
+  let c := (b.quotientSpanImage {t}).map (quotEquivOfEq _ _ (by rw [image_singleton, ht]))
+  have hc' (i : ({t}ᶜ : Set E)) : c i = Submodule.Quotient.mk (b i.val) := by
+    rw [Basis.map_apply, Basis.quotientSpanImage_apply, quotEquivOfEq_mk]
   refine ⟨c, fun i ↦ ?_, fun F ↦ ?_⟩
   · exact (hc' (a i)).trans (congrArg Submodule.Quotient.mk (hbn _ fun ⟨G, hG⟩ ↦ ha i G hG.symm))
   · exact (hc' (d F)).trans (congrArg Submodule.Quotient.mk (hbp (j F)))

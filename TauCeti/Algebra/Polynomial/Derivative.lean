@@ -14,6 +14,7 @@ import Mathlib.Basic.Sign.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.NatCast
 
@@ -56,7 +57,9 @@ in degree `i` add up to `p (1) c - p' (1)` (`Polynomial.sum_range_coeff_mul_sub_
 For `δ ≠ 0` over a semiring without zero divisors, the operator `q ↦ q' + δ q` and all of its
 iterates preserve the degree of a polynomial and have trivial kernel.
 
-Over any commutative ring, the quotient of `p` by `X - a` takes the value `p' (a)` at `a`.
+Over any commutative ring, the quotient of `p` by `X - a` takes the value `p' (a)` at `a`, and the
+remainder of `p` modulo `(X - a) ^ 2` is `p (a) + p' (a) (X - a)`
+(`Polynomial.modByMonic_X_sub_C_sq`).
 
 Over any semiring, the coefficient of `p q'` in degree `deg p + deg q - 1` is
 `leadingCoeff p · leadingCoeff q · deg q`.
@@ -372,6 +375,24 @@ Note that `a` need not be a root of `p`. -/
 theorem eval_divByMonic_X_sub_C_self {R : Type*} [CommRing R] (p : R[X]) (a : R) :
     (p /ₘ (X - C a)).eval a = p.derivative.eval a := by
   simpa using congrArg (eval a) (divByMonic_add_X_sub_C_mul_derivative_divByMonic_eq_derivative p a)
+
+/-- **Taylor's formula to first order.** The remainder of `p` modulo `(X - a) ^ 2` is
+`p (a) + p' (a) (X - a)`, over any commutative ring. -/
+theorem modByMonic_X_sub_C_sq {R : Type*} [CommRing R] (p : R[X]) (a : R) :
+    p %ₘ (X - C a) ^ 2 = C (p.eval a) + C (p.derivative.eval a) * (X - C a) := by
+  nontriviality R
+  set g := p /ₘ (X - C a)
+  -- `p = p (a) + (X - a) g` and `g = g (a) + (X - a) (g /ₘ (X - a))`, with `g (a) = p' (a)`.
+  have hp := modByMonic_add_div p (X - C a)
+  have hg := modByMonic_add_div g (X - C a)
+  rw [modByMonic_X_sub_C_eq_C_eval] at hp hg
+  rw [eval_divByMonic_X_sub_C_self] at hg
+  refine (div_modByMonic_unique (g /ₘ (X - C a)) _ ((monic_X_sub_C a).pow 2) ⟨?_, ?_⟩).2
+  · linear_combination hp + (X - C a) * hg
+  · rw [degree_eq_natDegree ((monic_X_sub_C a).pow 2).ne_zero, (monic_X_sub_C a).natDegree_pow,
+      natDegree_X_sub_C]
+    refine (degree_add_le _ _).trans_lt (max_lt (degree_C_le.trans_lt (by decide)) ?_)
+    exact (degree_mul_le _ _).trans_lt (by grw [degree_C_le, degree_X_sub_C_le]; decide)
 
 /-- The coefficient of `p * q'` in degree `deg p + deg q - 1` is
 `leadingCoeff p · leadingCoeff q · deg q`, that is, `leadingCoeff p` times the coefficient of

@@ -33,6 +33,12 @@ which `s` fills at most a fraction `c < 1`
 a finite-dimensional real normed space with a Haar measure this applies to porous sets
 (`TauCeti.measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff`).
 
+The topological Besicovitch covering theorem gives, for radii bounded above at the points of a
+set `s`, finitely many countable families of points of `s` with disjoint closed balls whose open
+balls cover `s` (`Besicovitch.exists_countable_disjoint_covering_families`). Summing over these
+families compares a measure with a set function that is superadditive on disjoint balls, as in
+maximal inequalities.
+
 The Besicovitch covering property passes to subspaces (`Isometry.hasBesicovitchCovering`), so
 an open subset of a finite-dimensional real normed space has it too. This lets differentiation
 theorems apply to measures that are only locally finite on an open set, such as derivative
@@ -125,6 +131,42 @@ theorem Isometry.hasBesicovitchCovering {α β : Type*} [MetricSpace α] [Metric
 instance Subtype.hasBesicovitchCovering {α : Type*} [MetricSpace α] [HasBesicovitchCovering α]
     (p : α → Prop) : HasBesicovitchCovering (Subtype p) :=
   isometry_subtypeVal.hasBesicovitchCovering
+
+/-! ### Countable covering families -/
+
+namespace Besicovitch
+
+variable {X : Type*} [MetricSpace X] [SecondCountableTopology X]
+
+/-- **The Besicovitch covering theorem, with countable families of points.** If there are no
+satellite configurations with `N + 1` points, then for every set `s` and radii `r x ∈ (0, R]` at
+its points there are `N` countable subsets of `s`, each with pairwise disjoint closed balls
+`closedBall x (r x)`, whose open balls `ball x (r x)` together cover `s`. This is the topological
+theorem `Besicovitch.exist_disjoint_covering_families` for the ball package of `s`; countability
+comes from second countability, since the balls have positive radii. -/
+theorem exists_countable_disjoint_covering_families {N : ℕ} {τ : ℝ} (hτ : 1 < τ)
+    (hN : IsEmpty (SatelliteConfig X N τ)) (s : Set X) {r : X → ℝ} {R : ℝ}
+    (hr : ∀ x ∈ s, 0 < r x) (hR : ∀ x ∈ s, r x ≤ R) :
+    ∃ t : Fin N → Set X, (∀ i, t i ⊆ s) ∧ (∀ i, (t i).Countable) ∧
+      (∀ i, (t i).PairwiseDisjoint fun x => closedBall x (r x)) ∧
+      s ⊆ ⋃ i, ⋃ x ∈ t i, ball x (r x) := by
+  let a : BallPackage s X :=
+    { c := fun x => x
+      r := fun x => r x
+      rpos := fun x => hr x x.property
+      r_bound := R
+      r_le := fun x => hR x x.property }
+  obtain ⟨u, hu, hcov⟩ := exist_disjoint_covering_families hτ hN a
+  have hts (i : Fin N) : ((↑) '' u i : Set X) ⊆ s := Subtype.coe_image_subset _ _
+  have hdisj (i : Fin N) :
+      ((↑) '' u i : Set X).PairwiseDisjoint fun x => closedBall x (r x) :=
+    Subtype.val_injective.injOn.pairwiseDisjoint_image.2 (hu i)
+  refine ⟨fun i => (↑) '' u i, hts, fun i => ?_, hdisj, fun x hx => ?_⟩
+  · exact (hdisj i).countable_of_nonempty_interior fun y hy =>
+      (nonempty_ball.2 (hr y (hts i hy))).mono ball_subset_interior_closedBall
+  · simpa [a] using hcov ⟨⟨x, hx⟩, rfl⟩
+
+end Besicovitch
 
 /-! ### Differentiation along concentric closed balls -/
 

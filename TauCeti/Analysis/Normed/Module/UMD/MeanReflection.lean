@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
@@ -24,13 +26,14 @@ defined on cubes.
 On a supremum space of positive dimension `N`, a uniform law on sign vectors gives the
 lower bound `|3 - 4 / N|`. At `N = 4` this is sharp at exponent two. In dimension two an
 unequal pair of weights and unequal input norms give the sharp value `√2` at that exponent.
-Both tests use a single scalar sign for the entire vector.
+For complex coordinates, conjugate phases give a uniform test in all dimensions up to
+four, including dimension three. All tests use a single scalar sign for the entire vector.
 
 ## References
 
 * A. Osękowski, *Sharp inequalities for martingales with values in ℓ∞ᴺ*,
   Electron. J. Probab. 18 (2013), paper 73, Theorem 1.4. The tests here give the
-  dimension two and four bounds directly, without coordinatewise signs.
+  small-dimension bounds directly, without coordinatewise signs.
 -/
 
 public noncomputable section
@@ -174,12 +177,7 @@ theorem sqrt_two_le_beta_pi (hι : 2 ≤ Fintype.card ι) (hp : 0 < p) :
 dimension two or four is exactly the square root of the dimension. -/
 @[simp] theorem beta_pi_two_eq_sqrt_card (hι : Fintype.card ι = 2 ∨ Fintype.card ι = 4) :
     beta 𝕜 (ι → 𝕜) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
-  apply le_antisymm
-  · refine (beta_pi_le_card_rpow_mul (𝕜 := 𝕜) (E := fun _ : ι ↦ 𝕜)
-      (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).trans ?_
-    rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
-      ENNReal.ofReal_natCast, ENNReal.toReal_ofNat]
-    exact mul_le_of_le_one_right' (iSup_le fun _ ↦ beta_two.le)
+  refine le_antisymm (beta_pi_two_le_sqrt_card (𝕜 := 𝕜) (E := fun _ : ι ↦ 𝕜)) ?_
   rcases hι with h | h
   · simpa [h] using sqrt_two_le_beta_pi (𝕜 := 𝕜) h.ge (by norm_num : (0 : ℝ) < 2)
   · have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
@@ -191,5 +189,91 @@ dimension two or four is exactly the square root of the dimension. -/
     exact hl
 
 end SupNorm
+
+section Complex
+
+open scoped ComplexConjugate
+
+variable {ι : Type*} [Fintype ι]
+
+-- Each atom changes just one entry of the all-ones vector. Pairing conjugate phases
+-- at that entry gives a real mean, constant across all coordinates.
+private theorem twice_mean_phaseVectors [DecidableEq ι] (z : Bool → ℂ)
+    (hz : z true + z false = 2 - Fintype.card ι) (j : ι) :
+    (2 : ℝ) • (∑ a : ι × Bool, (Fintype.card (ι × Bool) : ℝ)⁻¹ •
+      (if a.1 = j then z a.2 else 1)) = 1 := by
+  have : Nonempty ι := ⟨j⟩
+  have hn : (Fintype.card ι : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hsum (b : Bool) : ∑ i : ι, (if i = j then z b else 1) =
+      Fintype.card ι + (z b - 1) := by
+    rw [Finset.sum_ite_eq_card_nsmul_add]
+    simp [Finset.filter_eq', nsmul_eq_mul]
+  have htotal : ∑ a : ι × Bool, (if a.1 = j then z a.2 else 1) = Fintype.card ι := by
+    rw [Fintype.sum_prod_type_right, Fintype.sum_bool, hsum, hsum]
+    linear_combination hz
+  rw [← Finset.smul_sum, htotal]
+  simp only [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast,
+    Complex.ofReal_ofNat]
+  rw [Fintype.card_prod, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat]
+  field_simp
+
+/-- On a complex supremum space with at most four coordinates, even real signs give
+a lower bound of the square root of the dimension at every positive finite exponent.
+The scalar field of the transform may in particular be either ℝ or ℂ. -/
+theorem sqrt_card_le_beta_pi_complex {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 ℂ]
+    (hι : Fintype.card ι ≤ 4) {p : ℝ} (hp : 0 < p) :
+    ENNReal.ofReal (Real.sqrt (Fintype.card ι)) ≤ beta 𝕜 (ι → ℂ) (.ofReal p) := by
+  classical
+  by_cases hi : IsEmpty ι
+  · simp
+  have : Nonempty ι := not_isEmpty_iff.mp hi
+  let t : ℝ := 1 - Fintype.card ι / 2
+  have ht : ‖t‖ ≤ 1 := by
+    rw [Real.norm_eq_abs, abs_le]
+    unfold t
+    have hn : (Fintype.card ι : ℝ) ≤ 4 := by exact_mod_cast hι
+    constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card ι)]
+  let u := (t : ℂ) + Complex.I * Real.sqrt (1 - t ^ 2)
+  let z : Bool → ℂ := fun b ↦ if b then u else conj u
+  have hu : ‖u‖ = 1 := by
+    simp only [u, Complex.norm_def, Complex.normSq_ofReal_add_I_mul_sqrt_one_sub ht,
+      Real.sqrt_one]
+  have hz (b : Bool) : ‖z b‖ = 1 := by cases b <;> simp [z, hu]
+  have hre (b : Bool) : (z b).re = t := by cases b <;> simp [z, u]
+  have hsum : z true + z false = 2 - Fintype.card ι := by
+    simp only [z, ↓reduceIte, Bool.false_eq_true, Complex.add_conj]
+    simp [u, t]
+    ring
+  let x : ι × Bool → ι → ℂ := fun a j ↦ if a.1 = j then z a.2 else 1
+  have hx (a : ι × Bool) : ‖x a‖ = 1 := by
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 fun j ↦ ?_)
+      (le_trans ?_ (norm_le_pi_norm (x a) a.1))
+    · simp [x, apply_ite norm, hz]
+    · simp [x, hz]
+  let w := (Fintype.card (ι × Bool) : ℝ)⁻¹
+  have hcard : 0 < (Fintype.card (ι × Bool) : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
+  have hw : 0 < w := inv_pos.mpr hcard
+  have hw₁ : ∑ _ : ι × Bool, w = 1 :=
+    Finset.sum_inv_card_eq_one (s := Finset.univ (α := ι × Bool)) (K := ℝ) hcard.ne'
+  let i := Classical.arbitrary ι
+  refine le_beta_of_meanReflection hp (fun _ ↦ w) (fun _ ↦ hw.le) hw₁ x
+    ⟨(i, true), hw, norm_ne_zero_iff.mp (by rw [hx]; norm_num)⟩ fun a _ ↦ ?_
+  refine le_trans ?_ (norm_le_pi_norm _ a.1)
+  rw [hx, mul_one]
+  simp only [Pi.sub_apply, Pi.smul_apply, Finset.sum_apply, x, w,
+    twice_mean_phaseVectors z hsum, ite_true]
+  rw [norm_sub_rev, ← Real.sqrt_sq (norm_nonneg _),
+    Complex.norm_sub_one_sq_eq_of_norm_eq_one (hz _), hre]
+  rw [show 2 * (1 - t) = (Fintype.card ι : ℝ) by unfold t; ring]
+
+/-- For at most four complex coordinates the exponent-two UMD constant is the
+square root of their number, both for real signs and for complex phases. -/
+@[simp] theorem beta_pi_complex_two_eq_sqrt_card {𝕜 : Type*} [RCLike 𝕜]
+    [InnerProductSpace 𝕜 ℂ] (hι : Fintype.card ι ≤ 4) :
+    beta 𝕜 (ι → ℂ) 2 = ENNReal.ofReal (Real.sqrt (Fintype.card ι)) := by
+  refine le_antisymm (beta_pi_two_le_sqrt_card (𝕜 := 𝕜) (E := fun _ : ι ↦ ℂ)) ?_
+  simpa using sqrt_card_le_beta_pi_complex (𝕜 := 𝕜) hι (by norm_num : (0 : ℝ) < 2)
+
+end Complex
 
 end TauCeti.UMD

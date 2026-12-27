@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Patching.ExactSquare
 
 import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.RingTheory.Ideal.IdempotentFG
+import Mathlib.RingTheory.Ideal.Prod
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.FittingIdeal.BaseChange
@@ -25,6 +26,10 @@ Under the same covering condition an ideal of the base is the unit ideal when bo
 are (`TauCeti.ExactSquare.CoversMaximal.eq_top_of_map_eq_top`), and a finite module over the base is
 zero when both its extensions are zero
 (`TauCeti.ExactSquare.CoversMaximal.subsingleton_of_tensorProduct`).
+
+The covering condition is symmetric in the two corner rings
+(`TauCeti.ExactSquare.CoversMaximal.symm`), and it can be stated with the prime ideals of the
+product `R₁ × R₂` (`TauCeti.ExactSquare.coversMaximal_iff_exists_prod`).
 
 ## References
 
@@ -54,6 +59,30 @@ theorem coversMaximal_iff : CoversMaximal R R₁ R₂ ↔
       (∃ p : Ideal R₁, p.IsPrime ∧ p.comap (algebraMap R R₁) = m) ∨
       (∃ p : Ideal R₂, p.IsPrime ∧ p.comap (algebraMap R R₂) = m) :=
   .rfl
+
+/-- The spectra of `R₁` and `R₂` cover the maximal ideals of `R` if and only if every maximal
+ideal of `R` is the contraction of a prime ideal of `R₁ × R₂`. -/
+theorem coversMaximal_iff_exists_prod : CoversMaximal R R₁ R₂ ↔
+    ∀ m : Ideal R, m.IsMaximal → ∃ p : Ideal (R₁ × R₂), p.IsPrime ∧
+      p.comap ((algebraMap R R₁).prod (algebraMap R R₂)) = m := by
+  have hl (p : Ideal R₁) : (p.prod (⊤ : Ideal R₂)).comap
+      ((algebraMap R R₁).prod (algebraMap R R₂)) = p.comap (algebraMap R R₁) := by
+    ext; simp [Ideal.mem_prod]
+  have hr (p : Ideal R₂) : ((⊤ : Ideal R₁).prod p).comap
+      ((algebraMap R R₁).prod (algebraMap R R₂)) = p.comap (algebraMap R R₂) := by
+    ext; simp [Ideal.mem_prod]
+  refine forall₂_congr fun m _ ↦ ⟨?_, ?_⟩
+  · rintro (⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩)
+    · exact ⟨_, (Ideal.ideal_prod_prime _).mpr (.inl ⟨p, hp, rfl⟩), hl p⟩
+    · exact ⟨_, (Ideal.ideal_prod_prime _).mpr (.inr ⟨p, hp, rfl⟩), hr p⟩
+  · rintro ⟨q, hq, rfl⟩
+    obtain ⟨p, hp, rfl⟩ | ⟨p, hp, rfl⟩ := (Ideal.ideal_prod_prime q).mp hq
+    · exact .inl ⟨p, hp, (hl p).symm⟩
+    · exact .inr ⟨p, hp, (hr p).symm⟩
+
+/-- The covering condition is symmetric in the two corner rings. -/
+protected theorem CoversMaximal.symm (h : CoversMaximal R R₁ R₂) : CoversMaximal R R₂ R₁ :=
+  fun m hm ↦ (h m hm).symm
 
 /-- If every maximal ideal of `R` comes from a prime of `R₁` or of `R₂`, an ideal of `R` is the unit
 ideal as soon as its extensions to `R₁` and to `R₂` are. -/

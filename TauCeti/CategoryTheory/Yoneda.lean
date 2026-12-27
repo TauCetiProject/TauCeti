@@ -95,6 +95,8 @@ corepresented by its algebra.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
+* `CategoryTheory.Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply`:
+  a representation of `F`, viewed as one of the universe-lifted presheaf, on points.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_apply` and
@@ -226,6 +228,13 @@ noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Ty
   homEquiv_comp _ _ := Subsingleton.elim _ _
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
+
+/-- A representation of `F`, viewed as a representation of the universe-lifted presheaf, classifies
+a morphism by the universe lift of its class. Not `@[simp]`: `simp` first unfolds the left-hand side
+by Mathlib's projection lemma `representableByUliftFunctorEquiv_symm_apply_homEquiv`. -/
+theorem representableByUliftFunctorEquiv_symm_homEquiv_apply {T : C} (f : T ⟶ Y) :
+    (representableByUliftFunctorEquiv.{w'}.symm R).homEquiv f = ULift.up (R.homEquiv f) :=
+  (rfl)
 
 /-- An object represents its Yoneda presheaf after lifting the universe of its values. -/
 def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X :=
