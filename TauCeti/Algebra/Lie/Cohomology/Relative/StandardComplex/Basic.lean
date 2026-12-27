@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Lie.Cohomology.Relative.Basic
 public import TauCeti.Algebra.Lie.ExteriorPower.LieModule
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciprocity
@@ -24,7 +25,10 @@ where `[x]` is the class of `x ∈ L` in `L/H`. The tensor products over `U(H)` 
 scalars `TauCeti.BalancedExtension` along the algebra map `U(H) → U` induced by the inclusion
 `H → L`. For `H = 0`, where `U(H) = R`, it is the standard complex `U ⊗ ⋀ᵏ L` of `L`. When `H` and
 `L/H` are free over `R`, for instance over a field, the complex augmented by
-`U ⊗_{U(H)} ⋀⁰(L/H) → R` is a resolution of the trivial module `R`; this is not proved here.
+`U ⊗_{U(H)} ⋀⁰(L/H) → R` is a resolution of the trivial module `R`. Exactness in positive degrees
+is proved in `TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Exact` when `H` has a
+complement which is a Lie subalgebra, both free over `R`; the general case and the augmentation
+are not treated.
 
 A `U`-linear map out of `U ⊗_{U(H)} ⋀ᵏ(L/H)` is determined by its values on the generators
 `1 ⊗ [x₁] ∧ ⋯ ∧ [xₖ]` (`TauCeti.LieAlgebra.relativeStandardComplex.hom_ext`), which form a relative
@@ -63,6 +67,8 @@ instances: `open scoped TauCeti.LieAlgebra.relativeStandardComplex` activates th
 * `TauCeti.LieAlgebra.relativeStandardComplex.d_zero_tmul_ιMulti`,
   `TauCeti.LieAlgebra.relativeStandardComplex.d_succ_tmul_ιMulti`: the formula for the
   differential.
+* `TauCeti.LieAlgebra.relativeStandardComplex_exactAt_succ_iff`: the complex is exact in degree
+  `k + 1` exactly when the differentials into and out of that degree are exact.
 
 ## References
 
@@ -285,6 +291,17 @@ theorem relativeStandardComplex_d (k : ℕ) :
     eqToHom (relativeStandardComplex_X R H (k + 1)).symm ≫
         (relativeStandardComplex R H).d (k + 1) k ≫ eqToHom (relativeStandardComplex_X R H k) =
       ModuleCat.ofHom (relativeStandardComplex.d R H k) := by
+  unfold relativeStandardComplex
+  simp
+
+open CategoryTheory in
+/-- The relative standard complex is exact in degree `k + 1` exactly when the differentials
+`U(L) ⊗_{U(H)} ⋀ᵏ⁺²(L/H) → U(L) ⊗_{U(H)} ⋀ᵏ⁺¹(L/H) → U(L) ⊗_{U(H)} ⋀ᵏ(L/H)` are exact. -/
+theorem relativeStandardComplex_exactAt_succ_iff (k : ℕ) :
+    (relativeStandardComplex R H).ExactAt (k + 1) ↔
+      Function.Exact (relativeStandardComplex.d R H (k + 1)) (relativeStandardComplex.d R H k) := by
+  rw [HomologicalComplex.exactAt_iff' _ (k + 1 + 1) (k + 1) k (by simp) (by simp),
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   unfold relativeStandardComplex
   simp
 
