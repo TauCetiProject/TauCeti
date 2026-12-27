@@ -86,9 +86,9 @@ theorem zpowSub_apply_self (x : K) {m : ℕ} (i : Fin m) : zpowSub x m i i = 1 :
 
 end DivInvMonoid
 
-section DivisionRing
+section GroupWithZero
 
-variable {K : Type*} [DivisionRing K] {m : ℕ}
+variable {K : Type*} [GroupWithZero K] {m : ℕ}
 
 /-- For `x ≠ 0`, `zpowSub x m` is the product of the column `(x ^ i)_i` and the row
 `(x⁻¹ ^ j)_j`. -/
@@ -97,6 +97,12 @@ theorem zpowSub_eq_vecMulVec {x : K} (hx : x ≠ 0) :
   ext i j
   rw [zpowSub_apply, vecMulVec_apply, zpow_sub₀ hx, zpow_natCast, zpow_natCast, inv_pow,
     div_eq_mul_inv]
+
+end GroupWithZero
+
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K] {m : ℕ}
 
 /-- For an integer `a` with `(a : K) ≠ 0`, the entries of `zpowSub a m` lie in
 `a ^ (-(m - 1)) ℤ`. -/
@@ -150,15 +156,16 @@ theorem rank_blockDiagonal_zpowSub {ι : Type*} [Fintype ι] [DecidableEq ι] {x
 
 end Field
 
-section LinearOrderedField
+section LinearOrderedDivisionRing
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {m : ℕ}
+variable {K : Type*} [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K] {m : ℕ}
 
 /-- If `|x| ≥ 1`, the entries of `zpowSub x m` above the diagonal are at most `|x|⁻¹` in absolute
 value. -/
 theorem abs_zpowSub_apply_le_of_lt {x : K} (hx : 1 ≤ |x|) {i j : Fin m} (h : i < j) :
     |zpowSub x m i j| ≤ |x|⁻¹ := by
-  rw [zpowSub_apply, abs_zpow, ← _root_.zpow_neg_one]
+  have habs (n : ℤ) : |x ^ n| = |x| ^ n := map_zpow₀ (absHom : K →*₀ K) x n
+  rw [zpowSub_apply, habs, ← _root_.zpow_neg_one]
   have := Fin.lt_def.1 h
   exact zpow_le_zpow_right₀ hx (by omega)
 
@@ -214,7 +221,7 @@ theorem exists_blockDiagonal_zpowSub_add_add_eq_one (a : ℤ) :
     · exact hE _ _
     · simp
 
-end LinearOrderedField
+end LinearOrderedDivisionRing
 
 /-- **The bound under two errors is asymptotically sharp.** Let `m > 0`, and let `E q` be square
 matrices of size `N` whose entries are bounded in absolute value by a constant `C`. Then the lower
