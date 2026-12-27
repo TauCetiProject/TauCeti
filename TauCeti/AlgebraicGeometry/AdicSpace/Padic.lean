@@ -11,6 +11,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Strongly
 public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Huber.Restricted.Noetherian
 
+import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.RingTheory.Huber.OpenIdeal
+
 /-!
 # Morphisms to `Spa(ℚ_p, ℤ_p)` and `Spa(ℤ_p, ℤ_p)`
 
@@ -49,6 +52,9 @@ morphism `X → Spa(ℤ_p, ℤ_p)` factors through `Spa(ℚ_p, ℤ_p)` as soon a
   morphism to `Spa(ℤ_p, ℤ_p)` factors uniquely through `Spa(ℚ_p, ℤ_p)`.
 * `TauCeti.PreAdicSpace.isUnit_natCast_of_hom_spaPadic`: over `Spa(ℚ_p, ℤ_p)`, `p` is a unit in
   the ring of global sections.
+
+* `TauCeti.PreAdicSpace.no_baseMap_other_prime` and `no_hom_spaPadic_other_prime` exclude
+  morphisms between distinct residue primes under the indicated hypotheses.
 
 ## References
 
@@ -159,4 +165,44 @@ theorem isUnit_natCast_of_hom_spaPadic (f : X ⟶ spaPadic p) :
     isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   simpa using hp.map (presentationLimitAppTop _ _ _ _ f)
 
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+
+/-- For distinct primes `ℓ` and `p`, there is no morphism from `Spa(ℚ_ℓ, ℤ_ℓ)` to
+`Spa(ℤ_p, ℤ_p)`. The image of `p` would be topologically nilpotent despite having
+`ℓ`-adic norm one. -/
+theorem no_baseMap_other_prime (h : ℓ ≠ p) :
+    IsEmpty (spaPadic ℓ ⟶ spaPadicInt p) := by
+  refine ⟨fun f ↦ ?_⟩
+  have hp : IsTopologicallyNilpotent (p : ℤ_[p]) := by
+    have hlt : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+    exact tendsto_pow_atTop_nhds_zero_of_norm_lt_one (x := (p : ℤ_[p]))
+      (PadicInt.norm_p.trans_lt (inv_lt_one_of_one_lt₀ hlt))
+  have hn : IsTopologicallyNilpotent (p : ℚ_[ℓ]) := by
+    simpa using hp.map (continuous_presentationLimitHomRingHom _ _ _ _ _ _ _ _ f)
+  have he : ‖(p : ℚ_[ℓ])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_primes Fact.out Fact.out).mpr h)
+  exact (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul
+    (fun x n _ ↦ norm_pow x n)).mp hn |>.ne he
+
+/-- A pre-adic source with nonzero global sections and topologically nilpotent `p`
+cannot map to `Spa(ℚ_ℓ, ℤ_ℓ)` for a different prime `ℓ`. This applies to the source
+of a marked affine map from a nonempty perfectoid untilt. The inverse of `p` in
+`ℚ_ℓ` has norm one, so its image is power bounded. -/
+theorem no_hom_spaPadic_other_prime (h : ℓ ≠ p)
+    [Nontrivial (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj]
+    (hp : IsTopologicallyNilpotent (p : (X.toPresheafedSpace.presheaf.obj (Opposite.op ⊤)).obj)) :
+    IsEmpty (X ⟶ spaPadic ℓ) := by
+  refine ⟨fun f ↦ ?_⟩
+  have he : ‖(p : ℚ_[ℓ])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_primes Fact.out Fact.out).mpr h)
+  have hb : IsPowerBounded (p : ℚ_[ℓ])⁻¹ := by
+    rw [isPowerBounded_iff_norm_le_one, norm_inv, he, inv_one]
+  have hb' := hb.map_of_isTateRing
+    (continuous_presentationLimitAppTop _ _ _ _ f).continuousAt
+  have hn := hb'.isTopologicallyNilpotent_mul hp
+  rw [← map_natCast (presentationLimitAppTop _ _ _ _ f) p, ← map_mul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), map_one] at hn
+  exact not_isTopologicallyNilpotent_one _ hn
+
 end TauCeti.PreAdicSpace
+
