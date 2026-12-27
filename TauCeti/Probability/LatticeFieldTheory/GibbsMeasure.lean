@@ -59,7 +59,8 @@ admissible single-site measure makes every coupling stable, with
 * Degenerate cases: for `J = 0`, or at most one site, the Gibbs measure of a probability measure
   is the product measure (`gibbsMeasure_zero_left`, `gibbsMeasure_of_subsingleton`); for one site
   it is `ρ` (`gibbsMeasure_map_eval_of_unique`); for no site it is a Dirac measure
-  (`gibbsMeasure_of_isEmpty`).
+  (`gibbsMeasure_of_isEmpty`); if the product measure is zero, so is the Gibbs measure
+  (`gibbsMeasure_of_pi_eq_zero`).
 * Relabelling: for a bijection `e : W ≃ V`, the image of `μ_{V,J,ρ}` under `φ ↦ φ ∘ e` is the
   Gibbs measure on `W` of the coupling `J ∘ Sym2.map e` (`gibbsMeasure_map_comp_equiv`), with the
   same partition function (`partitionFunction_comp_equiv`).
@@ -354,12 +355,20 @@ theorem IsAdmissible.partitionFunction_ne_top (hρ : IsAdmissible ρ) (J : Sym2 
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (partitionFunction_le_ofReal hK (hρ.integrable_exp_mul_sq _))
 
+/-- The partition function of an admissible single-site measure is positive as a real number exactly
+when the product measure is nonzero. -/
+theorem IsAdmissible.toReal_partitionFunction_pos_iff (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) :
+    0 < (partitionFunction J ρ).toReal ↔ Measure.pi (fun _ : V ↦ ρ) ≠ 0 := by
+  rw [ENNReal.toReal_pos_iff, and_iff_left (hρ.partitionFunction_ne_top J).lt_top,
+    pos_iff_ne_zero, ne_eq, partitionFunction_eq_zero_iff]
+
 /-- The partition function of an admissible nonzero single-site measure is positive as a real
 number. -/
 theorem IsAdmissible.toReal_partitionFunction_pos (hρ : IsAdmissible ρ) [NeZero ρ]
     (J : Sym2 V → ℝ) : 0 < (partitionFunction J ρ).toReal := by
   have := hρ.isFiniteMeasure
-  exact ENNReal.toReal_pos partitionFunction_pos.ne' (hρ.partitionFunction_ne_top J)
+  exact (hρ.toReal_partitionFunction_pos_iff J).2
+    (mt partitionFunction_eq_zero_iff.2 (partitionFunction_pos (J := J)).ne')
 
 /-- Without coupling, the partition function is the total mass of the product measure. -/
 @[simp]
@@ -467,6 +476,11 @@ theorem integral_gibbsMeasure_eq_div (J : Sym2 V → ℝ) (ρ : Measure ℝ) (F 
 theorem gibbsMeasure_of_partitionFunction_eq_top (hZ : partitionFunction J ρ = ∞) :
     gibbsMeasure J ρ = 0 :=
   tilted_of_not_integrable fun h ↦ partitionFunction_ne_top_iff.mpr h hZ
+
+/-- If the product measure is zero, so is every Gibbs measure. -/
+theorem gibbsMeasure_of_pi_eq_zero (h : Measure.pi (fun _ : V ↦ ρ) = 0) (J : Sym2 V → ℝ) :
+    gibbsMeasure J ρ = 0 := by
+  rw [gibbsMeasure_def, h, tilted_zero_measure]
 
 /-- For a stable triple and a nonzero σ-finite single-site measure, the Gibbs measure is a
 probability measure. -/

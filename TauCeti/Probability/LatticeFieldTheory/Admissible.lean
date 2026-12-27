@@ -12,7 +12,6 @@ public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -44,8 +43,6 @@ facts about admissibility that the finite-volume Gibbs measures of φ⁴ and Isi
   by functions bounded above by a quadratic, in particular by `φ ↦ a φ² + h φ`.
 * Product formula: `∫ exp (c ∑_x φ_x²) d ρ^{⊗V} = (∫ exp (c φ²) dρ)^{|V|}`
   (`integral_exp_mul_sum_sq`), and the integrand is integrable for admissible `ρ`.
-* Growth: observables of polynomial growth and products of two spins are bounded by
-  `C exp (c ∑_x φ_x²)` (`norm_le_abs_mul_exp_of_le_mul_one_add_pow`, `abs_mul_le_exp_sum_sq`).
 * Criteria: a finite measure carried by a bounded set is admissible, as is a measure with
   `∫ exp (|φ|^α) dρ < ∞` for some `α > 2`, and a locally finite measure with a density bounded
   near infinity by `C exp (-ψ φ)` where `ψ φ / φ² → ∞`.
@@ -328,37 +325,5 @@ theorem not_isAdmissible_gaussianReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
   have := (TauCeti.Probability.mem_integrableExpSet_mul_sq_gaussianReal_iff 1 (1 / 2)).mp
     (by simpa [integrableExpSet] using h1.integrable_exp_mul_sq (1 / 2))
   norm_num at this
-
-/-! ### Observables of Gaussian growth
-
-An observable `F` with `‖F φ‖ ≤ C exp (c ∑_x φ_x²)` is integrable for `ρ^{⊗V}` when `ρ` is
-admissible. -/
-
-section Growth
-
-variable {V : Type*} [Fintype V]
-
-/-- An observable of polynomial growth `‖F φ‖ ≤ C (1 + ∑_x φ_x²)^k` has at most Gaussian growth. -/
-theorem norm_le_abs_mul_exp_of_le_mul_one_add_pow {E : Type*} [NormedAddCommGroup E]
-    {F : (V → ℝ) → E} {C : ℝ} {k : ℕ} {φ : V → ℝ}
-    (h : ‖F φ‖ ≤ C * (1 + ∑ x, φ x ^ 2) ^ k) :
-    ‖F φ‖ ≤ |C| * Real.exp (k * ∑ x, φ x ^ 2) := by
-  have : 0 ≤ ∑ x, φ x ^ 2 := Finset.sum_nonneg fun x _ ↦ sq_nonneg _
-  calc ‖F φ‖ ≤ C * (1 + ∑ x, φ x ^ 2) ^ k := h
-    _ ≤ |C| * (1 + ∑ x, φ x ^ 2) ^ k := mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity)
-    _ ≤ |C| * Real.exp (k * ∑ x, φ x ^ 2) := by
-      gcongr
-      simpa [Real.rpow_natCast] using Real.one_add_rpow_le_exp this k
-
-/-- The product of two spins has at most Gaussian growth: `|φ_x φ_y| ≤ exp (∑_z φ_z²)`. -/
-theorem abs_mul_le_exp_sum_sq (φ : V → ℝ) (x y : V) :
-    |φ x * φ y| ≤ Real.exp (∑ z, φ z ^ 2) := by
-  have h (z : V) : φ z ^ 2 ≤ ∑ z, φ z ^ 2 :=
-    Finset.single_le_sum (f := fun z ↦ φ z ^ 2) (fun z _ ↦ sq_nonneg _) (Finset.mem_univ z)
-  refine le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))
-  rw [abs_mul]
-  nlinarith [sq_nonneg (|φ x| - |φ y|), sq_abs (φ x), sq_abs (φ y), h x, h y]
-
-end Growth
 
 end TauCeti.LatticeFieldTheory

@@ -217,18 +217,6 @@ theorem contDiff_toReal_partitionFunction (hρ : IsAdmissible ρ) :
   exact contDiff_infty.2 fun n ↦
     hρ.contDiff_integral_exp_smul n aestronglyMeasurable_const ae_norm_one_le
 
-/-- The partition function of an admissible measure is nonzero for every coupling, unless the
-product measure is zero. -/
-private theorem toReal_partitionFunction_ne_zero (hρ : IsAdmissible ρ)
-    (h₀ : Measure.pi (fun _ : V ↦ ρ) ≠ 0) (J : Sym2 V → ℝ) :
-    (partitionFunction J ρ).toReal ≠ 0 :=
-  ENNReal.toReal_ne_zero.2 ⟨mt partitionFunction_eq_zero_iff.1 h₀, hρ.partitionFunction_ne_top J⟩
-
-/-- If the product measure is zero, so are all Gibbs measures. -/
-private theorem gibbsMeasure_eq_zero (h₀ : Measure.pi (fun _ : V ↦ ρ) = 0) (J : Sym2 V → ℝ) :
-    gibbsMeasure J ρ = 0 := by
-  rw [gibbsMeasure_def, h₀, tilted_zero_measure]
-
 /-- **Smooth dependence on the couplings.** For an admissible single-site measure and an observable
 `F` of at most Gaussian growth, `‖F φ‖ ≤ C exp (c ∑_x φ_x²)`, the expectation `J ↦ ⟨F⟩_J` is a
 `C^∞` function of the coupling. -/
@@ -237,10 +225,11 @@ theorem contDiff_integral_gibbsMeasure (hρ : IsAdmissible ρ) {F : (V → ℝ) 
     (hFC : ∀ᵐ φ ∂Measure.pi fun _ ↦ ρ, ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2)) :
     ContDiff ℝ ∞ fun J : Sym2 V → ℝ ↦ ∫ φ, F φ ∂gibbsMeasure J ρ := by
   rcases eq_or_ne (Measure.pi fun _ : V ↦ ρ) 0 with h₀ | h₀
-  · simp_rw [gibbsMeasure_eq_zero h₀, integral_zero_measure]
+  · simp_rw [gibbsMeasure_of_pi_eq_zero h₀, integral_zero_measure]
     exact contDiff_const
   simp_rw [integral_gibbsMeasure_eq_inv_smul]
-  exact (hρ.contDiff_toReal_partitionFunction.inv (hρ.toReal_partitionFunction_ne_zero h₀)).smul
+  exact (hρ.contDiff_toReal_partitionFunction.inv fun J ↦
+    ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne').smul
     (contDiff_infty.2 fun n ↦ hρ.contDiff_integral_exp_smul n hF hFC)
 
 /-- The derivative of the unnormalized expectation in the direction of a coupling `K`, as an
@@ -253,10 +242,10 @@ private theorem fderiv_integral_exp_smul_apply (hρ : IsAdmissible ρ)
         ∫ φ, Real.exp (-hamiltonian J φ) • F φ ∂Measure.pi fun _ ↦ ρ) J K =
       (partitionFunction J ρ).toReal • ∫ φ, -hamiltonian K φ • F φ ∂gibbsMeasure J ρ := by
   rcases eq_or_ne (Measure.pi fun _ : V ↦ ρ) 0 with h₀ | h₀
-  · simp [h₀, gibbsMeasure_eq_zero h₀]
+  · simp [h₀, gibbsMeasure_of_pi_eq_zero h₀]
   obtain ⟨hint, hderiv⟩ := hρ.hasFDerivAt_integral_exp_smul hF hFC J
   rw [hderiv.fderiv, ContinuousLinearMap.integral_apply hint, integral_gibbsMeasure_eq_inv_smul,
-    smul_inv_smul₀ (hρ.toReal_partitionFunction_ne_zero h₀ J)]
+    smul_inv_smul₀ ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne']
   simp [negHamiltonianCLM_apply]
 
 /-- The derivative of the partition function in the direction of a coupling `K` is
@@ -279,8 +268,8 @@ theorem fderiv_integral_gibbsMeasure_apply (hρ : IsAdmissible ρ) {F : (V → �
       (∫ φ, -hamiltonian K φ • F φ ∂gibbsMeasure J ρ) -
         (∫ φ, -hamiltonian K φ ∂gibbsMeasure J ρ) • ∫ φ, F φ ∂gibbsMeasure J ρ := by
   rcases eq_or_ne (Measure.pi fun _ : V ↦ ρ) 0 with h₀ | h₀
-  · simp [gibbsMeasure_eq_zero h₀]
-  have hZ := hρ.toReal_partitionFunction_ne_zero h₀ J
+  · simp [gibbsMeasure_of_pi_eq_zero h₀]
+  have hZ := ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne'
   -- Differentiate `Z_J ⟨F⟩_J = N_F(J)`.
   have hG : DifferentiableAt ℝ (fun J : Sym2 V → ℝ ↦ ∫ φ, F φ ∂gibbsMeasure J ρ) J :=
     (hρ.contDiff_integral_gibbsMeasure hF hFC).differentiable (by simp) J
@@ -291,7 +280,7 @@ theorem fderiv_integral_gibbsMeasure_apply (hρ : IsAdmissible ρ) {F : (V → �
       fun J ↦ ∫ φ, Real.exp (-hamiltonian J φ) • F φ ∂Measure.pi fun _ ↦ ρ := by
     funext J
     rw [integral_gibbsMeasure_eq_inv_smul,
-      smul_inv_smul₀ (hρ.toReal_partitionFunction_ne_zero h₀ J)]
+      smul_inv_smul₀ ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne']
   have h := congrArg (fun L ↦ L K) (hZd.hasFDerivAt.fun_smul hG.hasFDerivAt).fderiv
   rw [hprod, hρ.fderiv_integral_exp_smul_apply hF hFC] at h
   simp only [_root_.add_apply, _root_.smul_apply,

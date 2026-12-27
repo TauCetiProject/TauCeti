@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 public import TauCeti.Probability.LatticeFieldTheory.SingleSite
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
@@ -42,7 +43,8 @@ theorem tendsto_integral_mul_gibbsMeasure_phi4Measure (J : Sym2 (Fin 2) → ℝ)
   rw [← IsingBlock.integral_mul_gibbsMeasure_fin_two, ← tendsto_comp_val_Ioi_atTop (a := 0)]
   refine tendsto_integral_gibbsMeasure tendsto_phi4Measure_two_mul (fun c ↦ ?_) J
     (F := fun φ ↦ φ 0 * φ 1) (C := 1) (c := 1) (by fun_prop)
-    fun φ ↦ by simpa using abs_mul_le_exp_sum_sq φ 0 1
+    fun φ ↦ by simpa using
+      Finset.abs_mul_le_exp_sum_sq φ (Finset.mem_univ 0) (Finset.mem_univ 1)
   obtain ⟨B, hB⟩ := bddAbove_integral_exp_mul_sq_phi4Measure_two_mul c
   refine ⟨B.toNNReal, (eventually_ge_atTop ⟨1, one_pos⟩).mono fun lam hlam ↦ ?_⟩
   exact (isAdmissible_phi4Measure_iff.2

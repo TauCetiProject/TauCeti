@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
 import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -32,6 +33,8 @@ transform under the symmetries of the coupling and under the spin flip.
   polynomial integrability results rest on the domination of a monomial by `exp (∑_x φ_x²)`,
   `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`; against `ρ^{⊗V}` itself, every
   `φ_A exp (-H)` is integrable (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
+* `TauCeti.LatticeFieldTheory.norm_le_abs_mul_exp_of_le_mul_one_add_pow`: an observable of
+  polynomial growth, `‖F φ‖ ≤ C (1 + ∑_x φ_x²)^k`, satisfies such a domination.
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
   sites with `J_{gx,gy} = J_{xy}` for `x ≠ y` preserves the Gibbs measure under `φ ↦ φ ∘ g`;
   `integral_comp_perm_gibbsMeasure` is the resulting invariance of expectations.
@@ -60,6 +63,18 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {ρ : Measure ℝ}
   {E : Type*} [NormedAddCommGroup E]
 
 /-! ### Integrability -/
+
+omit [DecidableEq V] in
+/-- An observable of polynomial growth `‖F φ‖ ≤ C (1 + ∑_x φ_x²)^k` has at most Gaussian growth. -/
+theorem norm_le_abs_mul_exp_of_le_mul_one_add_pow {F : (V → ℝ) → E} {C : ℝ} {k : ℕ} {φ : V → ℝ}
+    (h : ‖F φ‖ ≤ C * (1 + ∑ x, φ x ^ 2) ^ k) :
+    ‖F φ‖ ≤ |C| * Real.exp (k * ∑ x, φ x ^ 2) := by
+  have : 0 ≤ ∑ x, φ x ^ 2 := sum_nonneg fun x _ ↦ sq_nonneg _
+  calc ‖F φ‖ ≤ C * (1 + ∑ x, φ x ^ 2) ^ k := h
+    _ ≤ |C| * (1 + ∑ x, φ x ^ 2) ^ k := mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity)
+    _ ≤ |C| * Real.exp (k * ∑ x, φ x ^ 2) := by
+      gcongr
+      simpa [Real.rpow_natCast] using Real.one_add_rpow_le_exp this k
 
 namespace IsAdmissible
 

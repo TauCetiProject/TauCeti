@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.Examples.Probability.LatticeFieldTheory.Griffiths
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -38,7 +39,8 @@ theorem hasDerivAt_integral_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) 
       (1 - Real.tanh (J s(0, 1)) ^ 2) (J s(0, 1)) := by
   have h := isAdmissible_rademacherMeasure.hasDerivAt_integral_gibbsMeasure_update
     (F := fun σ : Fin 2 → ℝ ↦ σ 0 * σ 1) (C := 1) (c := 1) (by fun_prop)
-    (ae_of_all _ fun σ ↦ by simpa using abs_mul_le_exp_sum_sq σ 0 1) J zero_ne_one
+    (ae_of_all _ fun σ ↦ by simpa using
+      Finset.abs_mul_le_exp_sum_sq σ (Finset.mem_univ 0) (Finset.mem_univ 1)) J zero_ne_one
   rwa [Griffiths.integral_mul_mul_mul_gibbsMeasure_fin_two,
     IsingBlock.integral_mul_gibbsMeasure_fin_two, ← sq] at h
 
@@ -51,7 +53,8 @@ theorem hasDerivAt_integral_mul_gibbsMeasure_zero {V : Type*} [Fintype V] [Decid
       ((∫ φ, φ ^ 2 ∂ρ) ^ 2) 0 := by
   have h := hρ.hasDerivAt_integral_gibbsMeasure_update
     (F := fun φ : V → ℝ ↦ φ x * φ y) (C := 1) (c := 1) (by fun_prop)
-    (ae_of_all _ fun φ ↦ by simpa using abs_mul_le_exp_sum_sq φ x y) 0 hxy
+    (ae_of_all _ fun φ ↦ by simpa using
+      Finset.abs_mul_le_exp_sum_sq φ (Finset.mem_univ x) (Finset.mem_univ y)) 0 hxy
   -- Under the product measure the two spins are independent with law `ρ`.
   have hprod (f : ℝ → ℝ) :
       ∫ φ : V → ℝ, f (φ x) * f (φ y) ∂Measure.pi (fun _ ↦ ρ) = (∫ φ, f φ ∂ρ) ^ 2 := by

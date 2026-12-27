@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.FiniteMeasurePi
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Pi
 
 /-!
 # Continuity of finite-volume lattice fields in the single-site measure
@@ -39,8 +40,8 @@ of `exp (c φ²)`. For admissible `ρ_i` a bound on the Bochner integrals is eno
 
 ## Proof
 
-The products `ρ_i^{⊗V}` converge weakly to `ρ^{⊗V}` (Mathlib's
-`MeasureTheory.ProbabilityMeasure.continuous_pi`). For a continuous `G` with
+The products `ρ_i^{⊗V}` converge weakly to `ρ^{⊗V}`
+(`MeasureTheory.ProbabilityMeasure.tendsto_pi`). For a continuous `G` with
 `|G φ| ≤ C exp (c ∑_x φ_x²)` the second moments `∫ G² dρ_i^{⊗V}` are eventually at most
 `C² (∫ exp (2 c φ²) dρ_i)^{|V|}`, hence bounded, so the integrals of `G` converge
 (`TauCeti.tendsto_integral_of_rpow_bound`). This applies to `G = exp (-H)` and `G = F exp (-H)`,
@@ -80,13 +81,6 @@ theorem isAdmissible_of_tendsto [l.NeBot] (hlim : Tendsto ρs l (𝓝 ρ))
       Real.eNorm_eq_ofReal (Real.exp_pos _).le,
       ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using hC)
   exact memLp_one_iff_integrable.1 (by simpa using h)
-
-/-- The product measures converge weakly. -/
-private theorem tendsto_pi (hlim : Tendsto ρs l (𝓝 ρ)) :
-    Tendsto (fun i ↦ (ProbabilityMeasure.pi fun _ : V ↦ ρs i).toFiniteMeasure) l
-      (𝓝 (ProbabilityMeasure.pi fun _ : V ↦ ρ).toFiniteMeasure) :=
-  (ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
-    ((ProbabilityMeasure.continuous_pi.tendsto _).comp (tendsto_pi_nhds.2 fun _ ↦ hlim))
 
 /-- The second moments of an observable of at most Gaussian growth are eventually bounded along the
 product measures. -/
@@ -130,7 +124,9 @@ theorem tendsto_integral_pi_of_tendsto (hlim : Tendsto ρs l (𝓝 ρ))
     Tendsto (fun i ↦ ∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρs i : Measure ℝ))) l
       (𝓝 (∫ φ, G φ ∂(Measure.pi fun _ : V ↦ (ρ : Measure ℝ)))) := by
   obtain ⟨D, hD⟩ := exists_lintegral_rpow_le hbound hGC
-  exact tendsto_integral_of_rpow_bound hG (tendsto_pi (V := V) hlim) one_lt_two hD
+  exact tendsto_integral_of_rpow_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
+      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two hD
 
 variable [DecidableEq V]
 
@@ -155,13 +151,14 @@ theorem tendsto_partitionFunction (hlim : Tendsto ρs l (𝓝 ρ))
   simp_rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le] at hD
   simp_rw [partitionFunction_def]
   exact tendsto_lintegral_of_rpow_bound (g := fun φ ↦ (Real.exp (-hamiltonian J φ)).toNNReal)
-    (by fun_prop) (tendsto_pi (V := V) hlim) one_lt_two hD
+    (by fun_prop) ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1
+      (ProbabilityMeasure.tendsto_pi fun _ : V ↦ hlim)) one_lt_two hD
 
 /-- **Continuity of Gibbs expectations in the single-site measure.** If `ρ_i → ρ` weakly and
 `∫ exp (c φ²) dρ_i` is eventually bounded for every real `c`, then `⟨F⟩_{V,J,ρ_i} → ⟨F⟩_{V,J,ρ}` for
 every coupling `J` and every continuous observable `F` with `|F φ| ≤ C exp (c ∑_x φ_x²)`. An
 observable of polynomial growth satisfies this
-(`norm_le_abs_mul_exp_of_le_mul_one_add_pow`). -/
+(`norm_le_abs_mul_exp_of_le_mul_one_add_pow` in `Correlation.lean`). -/
 theorem tendsto_integral_gibbsMeasure (hlim : Tendsto ρs l (𝓝 ρ))
     (hbound : ∀ c : ℝ, ∃ C : ℝ≥0, ∀ᶠ i in l,
       ∫⁻ φ, ENNReal.ofReal (Real.exp (c * φ ^ 2)) ∂(ρs i : Measure ℝ) ≤ C)
