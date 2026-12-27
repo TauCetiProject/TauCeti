@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Star.Free
 import TauCeti.QuantumGroups.QuantumInteger.FreeAlgebra
@@ -21,6 +21,7 @@ first proved in the free algebra on the `θᵢ`.
 
 ## Main results
 
+* `TauCeti.quantumDividedPower_halfGenerator_mem_halfGradedPiece`: the multidegree of `θᵢ^(n)`.
 * `TauCeti.freeRemove_quantumDividedPower_succ`, `TauCeti.diagScale_quantumDividedPower_ι`: the
   left skew derivative and the diagonal scalings of the divided powers in the free algebra.
 * `TauCeti.halfRemove_quantumDividedPower_succ`, `TauCeti.halfRemoveRight_quantumDividedPower_succ`:
@@ -72,6 +73,11 @@ end Free
 /-! ### The half algebra -/
 
 variable {I K : Type*} [DecidableEq I] [Field K] (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i)
+
+/-- The divided power `θᵢ^(n)` has multidegree `n αᵢ`, for every parameter `t`. -/
+theorem quantumDividedPower_halfGenerator_mem_halfGradedPiece (i : I) (t : K) (n : ℕ) :
+    quantumDividedPower t (halfGenerator χ hχ i) n ∈ halfGradedPiece χ hχ (Finsupp.single i n) := by
+  simpa using quantumDividedPower_mem_graded t (halfGenerator_mem_halfGradedPiece χ hχ i) n
 
 private theorem quantumDividedPower_halfGenerator (t : K) (i : I) (n : ℕ) :
     quantumDividedPower t (halfGenerator χ hχ i) n =
