@@ -144,9 +144,8 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
     (hf : ∀ x, f (a • x) = b • f x) (h : ∀ y, ∃ x z, y - f x = b • z) :
     Function.Surjective f := by
   have hpow (n : ℕ) (x : M) : f (a ^ n • x) = b ^ n • f x := by
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih => rw [pow_succ, mul_smul, ih, hf, ← mul_smul, ← pow_succ]
+    simpa only [smul_iterate_apply] using
+      Function.Semiconj.iterate_right (f := f) (ga := (a • ·)) (gb := (b • ·)) hf n x
   -- filter `M` by the multiples of `a ^ n`, and `N` by the multiples of `b ^ n`
   have hsurj : Set.SurjOn f (Set.range (a ^ 0 • · : M → M))
       (DistribSMul.toAddMonoidHom N (b ^ 0)).range := by
@@ -165,11 +164,7 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
           Submodule.mem_span_singleton_smul_top_iff, ← neg_add_eq_sub]
         exact hx n
       obtain ⟨l, hl⟩ := IsPrecomplete.prec ‹IsPrecomplete (Ideal.span {a}) M›
-        fun {m n} hmn ↦ by
-          induction n, hmn using Nat.le_induction with
-          | base => rfl
-          | succ n hmn ih =>
-            exact ih.trans ((hstep n).mono (Submodule.smul_mono_left (Ideal.pow_le_pow_right hmn)))
+        ((AdicCompletion.isAdicCauchy_iff (Ideal.span {a}) M x).mpr hstep)
       refine ⟨l, fun n ↦ ?_⟩
       have hn := (hl n).symm
       rwa [SModEq.sub_mem, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff,
