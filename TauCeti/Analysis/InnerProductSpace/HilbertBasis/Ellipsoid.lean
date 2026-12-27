@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -153,6 +153,26 @@ theorem norm_le_of_mem_ellipsoid {x y : V} {C : ℝ} (hC : 0 ≤ C)
     _ ≤ C ^ 2 := by
         rw [← Finset.mul_sum]
         exact mul_le_of_le_one_right (sq_nonneg C) (b.mem_ellipsoid_iff_forall_finset_sum_le.1 hx s)
+
+/-- The distance from an ellipsoid point to a finite coordinate span is at most `C`
+if the remaining semi-axes are nonzero and have absolute value at most `C`. -/
+theorem infDist_span_image_le_of_mem_ellipsoid {s : Set ι} (hs : s.Finite) {x : V}
+    (hx : x ∈ b.ellipsoid a) {C : ℝ} (hC : 0 ≤ C)
+    (ha : ∀ i ∉ s, 0 < |a i| ∧ |a i| ≤ C) :
+    infDist x (Submodule.span ℝ (b '' s) : Set V) ≤ C := by
+  have hmem : b.projection s x ∈ Submodule.span ℝ (b '' s) := by
+    refine (b.mem_span_image_iff hs).2 fun i hi ↦ ?_
+    rw [← b.repr_apply_apply, repr_projection, indicator_of_notMem hi]
+  refine (infDist_le_dist_of_mem hmem).trans ?_
+  rw [dist_eq_norm]
+  refine b.norm_le_of_mem_ellipsoid hC hx fun i ↦ ?_
+  rw [map_sub, FunLike.coe_sub, Pi.sub_apply, repr_projection]
+  by_cases hi : i ∈ s
+  · simpa [hi] using mul_nonneg hC (abs_nonneg (b.repr x i / a i))
+  · obtain ⟨hpos, hle⟩ := ha i hi
+    rw [indicator_of_notMem hi, sub_zero, abs_div]
+    exact (mul_div_cancel₀ _ hpos.ne').symm.trans_le
+      (mul_le_mul_of_nonneg_right hle (by positivity))
 
 /-- **Ellipsoids are closed**, for arbitrary semi-axes. -/
 theorem isClosed_ellipsoid : IsClosed (b.ellipsoid a) := by
