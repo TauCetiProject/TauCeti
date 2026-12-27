@@ -34,10 +34,10 @@ fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular 
 circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
 (`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
-The covering map also preserves the volume of each measurable set that lies in one period
+The covering map also preserves the volume of each set, measurable or not, that lies in one period
 (`AddCircle.volume_image_coe`), so an arc of the circle has the length of the interval it lifts to.
-In particular the open arc from a point `x` to the next point of a set `S` has volume
-`AddCircle.gapAfter S x` (`AddCircle.volume_real_image_Ioo_gapAfter`).
+In particular the open arc after a point `x` given by the interval `(0, AddCircle.gapAfter S x)` has
+volume `AddCircle.gapAfter S x` (`AddCircle.volume_real_image_Ioo_gapAfter`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -123,25 +123,31 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
 
-/-- The covering map `ℝ → AddCircle T` preserves the volume of every measurable set lying in an
-interval `(a, a + T]` of one period. In particular the arc of the circle covered by an interval
-shorter than the period has the length of that interval. -/
-theorem volume_image_coe {a : ℝ} {s : Set ℝ} (hs : MeasurableSet s) (hsub : s ⊆ Ioc a (a + T)) :
+/-- The covering map `ℝ → AddCircle T` preserves the volume of every set, measurable or not, lying
+in an interval `(a, a + T]` of one period. In particular the arc of the circle covered by an
+interval shorter than the period has the length of that interval. -/
+theorem volume_image_coe {a : ℝ} {s : Set ℝ} (hsub : s ⊆ Ioc a (a + T)) :
     volume (((↑) : ℝ → AddCircle T) '' s) = volume s := by
-  have hinj : InjOn ((↑) : ℝ → AddCircle T) (Ioc a (a + T)) := fun x hx y hy h ↦
-    (coe_eq_coe_iff_of_mem_Ioc hx hy).1 h
-  rw [add_projection_respects_measure T a
-    (hs.image_of_measurable_injOn AddCircle.measurable_mk' (hinj.mono hsub)),
-    hinj.preimage_image_inter hsub]
+  -- `measurableEquivIoc T a` has underlying equivalence `equivIoc T a`
+  have hemb : MeasurableEmbedding (equivIoc T a) := (measurableEquivIoc T a).measurableEmbedding
+  have hval : Subtype.val '' (Subtype.val ⁻¹' s : Set (Ioc a (a + T))) = s := by
+    rw [Subtype.image_preimage_coe, inter_eq_right.2 hsub]
+  -- the inverse of `equivIoc` is the quotient map
+  have himage : ((↑) : ℝ → AddCircle T) '' s = equivIoc T a ⁻¹' (Subtype.val ⁻¹' s) := by
+    rw [← Equiv.image_symm_eq_preimage]
+    nth_rw 1 [← hval]
+    exact image_image _ _ _
+  rw [himage, (measurePreserving_equivIoc (T := T) (a := a)).measure_preimage_emb hemb,
+    (MeasurableEmbedding.subtypeVal measurableSet_Ioc).comap_apply, hval]
 
-/-- The open arc from a point `x` of the circle to the next point of `S`, in the positive direction,
-has volume `gapAfter S x`. For empty `S` both sides are `0`. -/
+/-- The open arc after a point `x` of the circle, the image of `(0, gapAfter S x)` under
+`t ↦ x + t`, has volume `gapAfter S x`. For empty `S` both sides are `0`. -/
 theorem volume_real_image_Ioo_gapAfter (S : Set (AddCircle T)) (x : AddCircle T) :
     volume.real ((fun t : ℝ ↦ x + (t : AddCircle T)) '' Ioo 0 (gapAfter S x)) = gapAfter S x := by
   have hsub : Ioo 0 (gapAfter S x) ⊆ Ioc 0 (0 + T) := fun t ht ↦
     ⟨ht.1, by simpa using ht.2.le.trans (gapAfter_le_period S x)⟩
   rw [← image_image (x + ·) ((↑) : ℝ → AddCircle T), image_add_left, measureReal_def,
-    measure_preimage_add, volume_image_coe measurableSet_Ioo hsub, Real.volume_Ioo, sub_zero,
+    measure_preimage_add, volume_image_coe hsub, Real.volume_Ioo, sub_zero,
     ENNReal.toReal_ofReal (gapAfter_nonneg S x)]
 
 /-- Multiplication by a nonzero integer on the circle `ℝ / Tℤ` preserves the lower integral of

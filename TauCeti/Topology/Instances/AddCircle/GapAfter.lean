@@ -13,19 +13,20 @@ import TauCeti.Topology.Instances.AddCircle.Coe
 # The arcs cut out of a circle by finitely many points
 
 Let `S` be a set of points of the circle `AddCircle p` of period `p > 0`, and move from a point `x`
-in the positive direction. `AddCircle.gapAfter S x` is the distance travelled until the next point
-of `S`: the infimum of the `t > 0` with `x + t ∈ S`. The starting point does not count as reached
-at time `0`, but it is reached again after a full turn, so if `x` is the only point of `S` the gap
-after `x` is the whole period.
+in the positive direction. `AddCircle.gapAfter S x` is the infimum of the times `t > 0` at which `S`
+is reached, that is, with `x + t ∈ S`. The starting point does not count as reached at time `0`, but
+it is reached again after a full turn, so if `x` is the only point of `S` the gap after `x` is the
+whole period.
 
-If `S` is finite and nonempty, the infimum is attained. The open arcs that run from each `y ∈ S`
-to the next point of `S`, the images of `(0, gapAfter S y)` under `t ↦ y + t`, are then pairwise
-disjoint and cover exactly the complement of `S`.
+If `S` is finite and nonempty, the infimum is attained, and `AddCircle.gapAfter S x` is the distance
+from `x`, in the positive direction, to the next point of `S`. The open arcs that run from each
+`y ∈ S` to the next point of `S`, the images of `(0, gapAfter S y)` under `t ↦ y + t`, are then
+pairwise disjoint and cover exactly the complement of `S`.
 
 ## Main definitions
 
-* `AddCircle.gapAfter S x`: the distance from `x`, in the positive direction, to the next point of
-  `S`.
+* `AddCircle.gapAfter S x`: the infimum of the positive times at which `S` is reached from `x`,
+  moving in the positive direction.
 
 ## Main statements
 
@@ -48,8 +49,10 @@ namespace AddCircle
 
 variable {p : ℝ} {S : Set (AddCircle p)} {x : AddCircle p} {t : ℝ}
 
-/-- The distance from the point `x` of the circle, in the positive direction, to the next point of
-`S`: the infimum of the `t > 0` with `x + t ∈ S`. For empty `S` it is `0`. -/
+/-- The gap of the set `S` after the point `x` of the circle, in the positive direction: the infimum
+of the `t > 0` with `x + t ∈ S`. When this infimum is attained, as it is for finite nonempty `S`
+(`AddCircle.isLeast_gapAfter`), it is the distance from `x` to the next point of `S`. For empty `S`
+it is `0`. -/
 noncomputable def gapAfter (S : Set (AddCircle p)) (x : AddCircle p) : ℝ :=
   sInf {t : ℝ | 0 < t ∧ x + (t : AddCircle p) ∈ S}
 
@@ -73,7 +76,7 @@ theorem gapAfter_nonneg (S : Set (AddCircle p)) (x : AddCircle p) : 0 ≤ gapAft
 theorem gapAfter_le (ht : 0 < t) (h : x + (t : AddCircle p) ∈ S) : gapAfter S x ≤ t :=
   csInf_le ⟨0, fun _ hs ↦ hs.1.le⟩ ⟨ht, h⟩
 
-/-- No point of `S` lies strictly inside the arc from `x` to the next point of `S`. -/
+/-- No point of `S` lies on the open arc after `x` of length `gapAfter S x`. -/
 theorem add_coe_notMem_of_lt_gapAfter (ht : 0 < t) (h : t < gapAfter S x) :
     x + (t : AddCircle p) ∉ S :=
   fun hmem ↦ (gapAfter_le ht hmem).not_gt h
@@ -116,7 +119,8 @@ theorem gapAfter_image_coe_of_isGreatest {A : Set ℝ} {a w y : ℝ} (hA : A ⊆
       ⟨by linarith [hw.2 hy.1], by linarith⟩] at hmem
     linarith [hy.2 hmem]
 
-/-- The arcs from two distinct points of `S` to the respective next points of `S` are disjoint. -/
+/-- The open arcs after two distinct points `y` of `S`, the images of `(0, gapAfter S y)` under
+`t ↦ y + t`, are disjoint. -/
 theorem pairwiseDisjoint_image_Ioo_gapAfter (S : Set (AddCircle p)) :
     S.PairwiseDisjoint fun y ↦ (fun t : ℝ ↦ y + (t : AddCircle p)) '' Ioo 0 (gapAfter S y) := by
   -- If `y + s = z + t` with `s < t`, then `y = z + (t - s)` lies inside the arc after `z`.
@@ -147,22 +151,16 @@ theorem isLeast_gapAfter (hS : S.Finite) (hne : S.Nonempty) (x : AddCircle p) :
     IsLeast {t : ℝ | 0 < t ∧ x + (t : AddCircle p) ∈ S} (gapAfter S x) := by
   -- Up to time `p` every point of the circle is reached exactly once.
   set A : Set ℝ := {t | 0 < t ∧ x + (t : AddCircle p) ∈ S}
-  have hfin : (A ∩ Ioc 0 p).Finite := by
-    refine Set.Finite.of_finite_image (f := fun t : ℝ ↦ x + (t : AddCircle p))
-      (hS.subset ?_) fun s hs t ht hst ↦ ?_
-    · rintro _ ⟨t, ht, rfl⟩
-      exact ht.1.2
-    · exact (coe_eq_coe_iff_of_mem_Ioc (a := 0) (by simpa using hs.2) (by simpa using ht.2)).1
+  have hfin : (A ∩ Ioc 0 p).Finite :=
+    hS.of_injOn (f := fun t : ℝ ↦ x + (t : AddCircle p)) (fun _ ht ↦ ht.1.2) fun s hs t ht hst ↦
+      (coe_eq_coe_iff_of_mem_Ioc (a := 0) (by simpa using hs.2) (by simpa using ht.2)).1
         (add_left_cancel hst)
   obtain ⟨y, hy⟩ := hne
   obtain ⟨t₀, ht₀, rfl⟩ := exists_mem_Ioc_add_coe_eq x y
   have hmem : t₀ ∈ A ∩ Ioc 0 p := ⟨⟨ht₀.1, hy⟩, ht₀⟩
   obtain ⟨m, hm, hmin⟩ := hfin.exists_minimal ⟨t₀, hmem⟩
-  have hleast : IsLeast A m := by
-    refine ⟨hm.1, fun t ht ↦ ?_⟩
-    rcases le_or_gt t p with htp | htp
-    · exact le_of_not_gt fun h ↦ h.not_ge (hmin ⟨ht, ht.1, htp⟩ h.le)
-    · exact hm.2.2.trans htp.le
+  have hleast : IsLeast A m := minimal_iff_isLeast.1
+    ⟨hm.1, fun t ht htm ↦ hmin ⟨ht, ht.1, htm.trans hm.2.2⟩ htm⟩
   rwa [hleast.gapAfter_eq]
 
 theorem gapAfter_pos (hS : S.Finite) (hne : S.Nonempty) (x : AddCircle p) : 0 < gapAfter S x :=

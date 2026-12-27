@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Rotation.ThreeGap.Basic
 public import TauCeti.MeasureTheory.Measure.AddCircle
-public import TauCeti.Topology.Instances.AddCircle.GapAfter
 
 /-!
 # The three-gap theorem on the circle
@@ -64,25 +63,21 @@ the circle. -/
 theorem image_coe_orbitFract (α : ℝ) (N : ℕ) :
     (orbitFract α N).image ((↑) : ℝ → UnitAddCircle) =
       (range N).image fun n : ℕ ↦ n • (α : UnitAddCircle) := by
-  ext z
-  simp only [mem_image, mem_orbitFract, mem_range]
-  constructor
-  · rintro ⟨_, ⟨n, hn, rfl⟩, rfl⟩
-    exact ⟨n, hn, by rw [coe_fract, ← nsmul_eq_mul, AddCircle.coe_nsmul]⟩
-  · rintro ⟨n, hn, rfl⟩
-    exact ⟨_, ⟨n, hn, rfl⟩, by rw [coe_fract, ← nsmul_eq_mul, AddCircle.coe_nsmul]⟩
+  have h : orbitFract α N = (range N).image fun n : ℕ ↦ Int.fract (n * α) := by
+    ext
+    simp [mem_orbitFract]
+  rw [h, image_image]
+  refine image_congr fun n _ ↦ ?_
+  rw [Function.comp_apply, coe_fract, ← nsmul_eq_mul, AddCircle.coe_nsmul]
 
 /-- A real number represents one of the first `N` multiples of `α` on the circle exactly when its
 fractional part is one of the points `Int.fract (n * α)`, `n < N`. -/
 theorem coe_mem_image_nsmul_iff {r : ℝ} :
     (r : UnitAddCircle) ∈ (range N).image (fun n : ℕ ↦ n • (α : UnitAddCircle)) ↔
       Int.fract r ∈ orbitFract α N := by
-  rw [← image_coe_orbitFract, mem_image]
-  refine ⟨?_, fun h ↦ ⟨_, h, coe_fract r⟩⟩
-  rintro ⟨y, hy, hyr⟩
-  have hy' := coe_orbitFract_subset_Ico α N hy
-  rwa [← (coe_eq_coe_iff_of_mem_Ico (p := (1 : ℝ)) (a := 0) (by simpa using hy')
-    (by simp [Int.fract_lt_one])).1 (hyr.trans (coe_fract r).symm)]
+  rw [← image_coe_orbitFract, ← mem_coe, coe_image, ← coe_fract r,
+    (injOn_coe_Ico (1 : ℝ) 0).mem_image_iff (by simpa using coe_orbitFract_subset_Ico α N)
+      (by simp [Int.fract_lt_one]), mem_coe]
 
 /-- The first `N` points of the orbit of `x`, as the translate by `x` of the points represented by
 `Int.fract (n * α)`, `n < N`. -/
@@ -154,7 +149,7 @@ theorem card_image_gapAfter_orbit_le_three (x a : UnitAddCircle) (N : ℕ) :
       (gapAfter ((range N).image fun n : ℕ ↦ x + n • a))) ≤ 3 := by
   obtain ⟨α, rfl⟩ := QuotientAddGroup.mk_surjective a
   have h := card_toFinset_gaps_le_three α N
-  rwa [← map_gapAfter_orbit x] at h
+  rwa [← map_gapAfter_orbit x, Multiset.toFinset_map, val_toFinset] at h
 
 end Rotation
 
