@@ -85,23 +85,19 @@ theorem halfGradedPiece_eq_span_quantumDividedPower_mul (hν : quantumFactorial 
     refine (Submodule.image_span_subset (GradedAlgebra.proj 𝒜 ν) _ _).2 ?_ ⟨P, hP', rfl⟩
     rintro _ ⟨_, ha, c, hc, rfl⟩
     obtain ⟨n, rfl⟩ := Submonoid.mem_closure_singleton.1 ha
-    have hθ : halfGenerator χ hχ i ^ n ∈ 𝒜 (single i n) := by
-      simpa using SetLike.pow_mem_graded n (halfGenerator_mem_halfGradedPiece χ hχ i)
+    have hθ := halfGenerator_pow_mem_halfGradedPiece χ hχ i n
     simp only [GradedAlgebra.proj_apply]
     by_cases h : single i n ≤ ν
     · -- Here `n ≤ νᵢ`, so `[n]_t! ≠ 0` and `θᵢⁿ` is a multiple of `θᵢ^(n)`.
       have hn := quantumFactorial_ne_zero_of_le (Finsupp.single_le_iff.1 h) hν
-      have hpow : halfGenerator χ hχ i ^ n = quantumFactorial t n • θ^(n) := by
-        rw [quantumDividedPower_def, smul_inv_smul₀ hn]
-      rw [DirectSum.coe_decompose_mul_of_left_mem_of_le 𝒜 hθ h, hpow, smul_mul_assoc]
+      rw [DirectSum.coe_decompose_mul_of_left_mem_of_le 𝒜 hθ h,
+        ← quantumFactorial_smul_quantumDividedPower hn (halfGenerator χ hχ i), smul_mul_assoc]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, ν - single i n, _,
         tsub_add_cancel_of_le h, decompose_mem_halfRemoveKer hc _, SetLike.coe_mem _, rfl⟩)
     · rw [DirectSum.coe_decompose_mul_of_left_mem_of_not_le 𝒜 hθ h]
       exact zero_mem _
   · rintro _ ⟨n, μ, c, rfl, -, hc, rfl⟩
-    rw [add_comm]
-    exact SetLike.mul_mem_graded
-      (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i t n) hc
+    exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hc i t n
 
 /-- A sum `Σₙ θᵢ^(n) Pₙ` with `Pₙ ∈ ker Lᵢ` has multidegree `ν` if each nonzero `Pₙ` has a
 multidegree `μ` with `μ + n αᵢ = ν`. This holds for every parameter `t`. -/
@@ -112,41 +108,45 @@ theorem halfStringMap_mem_halfGradedPiece
   rw [halfStringMap_apply]
   refine sum_mem fun n hn => ?_
   obtain ⟨μ, rfl, hμ⟩ := h n (Finsupp.mem_support_iff.1 hn)
-  rw [add_comm]
-  exact SetLike.mul_mem_graded
-    (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i t n) hμ
+  exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hμ i t n
 
 variable (ht : χ i i = t ^ 2) (hgen : ∀ n, quantumFactorial t n ≠ 0)
+
+/-- Let `P` have multidegree `ν`. A subspace of `ker Lᵢ` that contains all `c ∈ ker Lᵢ` of a
+multidegree `μ` with `μ + n αᵢ = ν` contains the coefficient at `n` of the string decomposition of
+`P`. -/
+private theorem halfStringEquiv_symm_apply_mem {n : ℕ} (hP : P ∈ 𝒜 ν)
+    {N : Submodule K (Subalgebra.toSubmodule (halfRemoveKer χ hχ i))}
+    (hN : ∀ μ, μ + single i n = ν → ∀ c : Subalgebra.toSubmodule (halfRemoveKer χ hχ i),
+      (c : Half χ hχ) ∈ 𝒜 μ → c ∈ N) :
+    (halfStringEquiv χ hχ i ht hgen).symm P n ∈ N := by
+  rw [halfGradedPiece_eq_span_quantumDividedPower_mul (i := i) (hgen _)] at hP
+  refine (Submodule.image_span_subset (FunLike.evalLinearMap K _ n ∘ₗ
+    (halfStringEquiv χ hχ i ht hgen).symm.toLinearMap) _ N).2 ?_ ⟨P, hP, rfl⟩
+  rintro _ ⟨m, μ, c, h, hc, hμ, rfl⟩
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
+  rw [halfStringEquiv_symm_quantumDividedPower_mul ht hgen m ⟨c, hc⟩]
+  rcases eq_or_ne m n with rfl | hmn
+  · rw [Finsupp.single_eq_same]
+    exact hN μ h _ hμ
+  · rw [Finsupp.single_eq_of_ne hmn.symm]
+    exact zero_mem _
 
 /-- The coefficient at `n` of the string decomposition of an element of multidegree `μ + n αᵢ` has
 multidegree `μ`. -/
 theorem halfStringEquiv_symm_apply_mem_halfGradedPiece {n : ℕ} (hP : P ∈ 𝒜 (ν + single i n)) :
-    ((halfStringEquiv χ hχ i ht hgen).symm P n : Half χ hχ) ∈ 𝒜 ν := by
-  rw [halfGradedPiece_eq_span_quantumDividedPower_mul (i := i) (hgen _)] at hP
-  refine (Submodule.image_span_subset ((Subalgebra.toSubmodule (halfRemoveKer χ hχ i)).subtype ∘ₗ
-    FunLike.evalLinearMap K (ℕ →₀ Subalgebra.toSubmodule (halfRemoveKer χ hχ i)) n ∘ₗ
-      (halfStringEquiv χ hχ i ht hgen).symm.toLinearMap) _ (𝒜 ν)).2 ?_ ⟨P, hP, rfl⟩
-  rintro _ ⟨m, μ, c, h, hc, hμ, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
-    Submodule.subtype_apply]
-  rw [halfStringEquiv_symm_quantumDividedPower_mul ht hgen m ⟨c, hc⟩]
-  rcases eq_or_ne m n with rfl | hmn
-  · rwa [Finsupp.single_eq_same, ← add_right_cancel h]
-  · rw [Finsupp.single_eq_of_ne hmn.symm]
-    exact zero_mem _
+    ((halfStringEquiv χ hχ i ht hgen).symm P n : Half χ hχ) ∈ 𝒜 ν :=
+  halfStringEquiv_symm_apply_mem ht hgen hP
+    (N := (𝒜 ν).comap (Subalgebra.toSubmodule (halfRemoveKer χ hχ i)).subtype)
+    fun _ h _ hc => add_right_cancel h ▸ hc
 
 /-- The string decomposition of an element of multidegree `ν` has no terms `θᵢ^(n) Pₙ` with
 `n > νᵢ`. -/
 theorem halfStringEquiv_symm_apply_eq_zero {n : ℕ} (hn : ν i < n) (hP : P ∈ 𝒜 ν) :
     (halfStringEquiv χ hχ i ht hgen).symm P n = 0 := by
-  rw [halfGradedPiece_eq_span_quantumDividedPower_mul (i := i) (hgen _)] at hP
-  refine (Submodule.mem_bot K).1 <| (Submodule.image_span_subset (FunLike.evalLinearMap K _ n ∘ₗ
-    (halfStringEquiv χ hχ i ht hgen).symm.toLinearMap) _ ⊥).2 ?_ ⟨P, hP, rfl⟩
-  rintro _ ⟨m, μ, c, rfl, hc, -, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
-  rw [halfStringEquiv_symm_quantumDividedPower_mul ht hgen m ⟨c, hc⟩]
-  refine (Submodule.mem_bot K).2 (Finsupp.single_eq_of_ne fun h => ?_)
-  simp [h] at hn
+  refine (Submodule.mem_bot K).1 (halfStringEquiv_symm_apply_mem ht hgen hP ?_)
+  rintro μ rfl
+  simp at hn
 
 include ht hgen in
 /-- **The string decomposition respects the multidegree.** If `χ i i = t²` and all `[n]_t!` are
@@ -175,9 +175,8 @@ theorem halfKashiwaraF_mem_halfGradedPiece (hP : P ∈ 𝒜 ν) :
   rw [halfGradedPiece_eq_span_quantumDividedPower_mul (i := i) (hgen _)] at hP
   refine (Submodule.image_span_subset (halfKashiwaraF χ hχ i ht hgen) _ _).2 ?_ ⟨P, hP, rfl⟩
   rintro _ ⟨n, μ, c, rfl, hc, hμ, rfl⟩
-  rw [halfKashiwaraF_quantumDividedPower_mul ht hgen hc, add_assoc, ← Finsupp.single_add, add_comm]
-  exact SetLike.mul_mem_graded
-    (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i t (n + 1)) hμ
+  rw [halfKashiwaraF_quantumDividedPower_mul ht hgen hc, add_assoc, ← Finsupp.single_add]
+  exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hμ i t (n + 1)
 
 /-- `halfKashiwaraE` vanishes in the multidegrees `ν` with `νᵢ = 0`. -/
 theorem halfKashiwaraE_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hP : P ∈ 𝒜 ν) :
@@ -194,12 +193,9 @@ theorem halfKashiwaraE_mem_halfGradedPiece (hP : P ∈ 𝒜 (ν + single i 1)) :
   cases n with
   | zero => simp [halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen hc]
   | succ n =>
-    obtain rfl : single i n + μ = ν := by
-      rw [Finsupp.single_add, ← add_assoc] at h
-      rw [add_comm, add_right_cancel h]
-    rw [halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hc]
-    exact SetLike.mul_mem_graded
-      (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i t n) hμ
+    rw [Finsupp.single_add, ← add_assoc] at h
+    rw [halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hc, ← add_right_cancel h]
+    exact quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece hμ i t n
 
 /-- The `n`-th iterate of `halfKashiwaraE` vanishes in multidegree `ν` for `n > νᵢ`. -/
 theorem iterate_halfKashiwaraE_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)

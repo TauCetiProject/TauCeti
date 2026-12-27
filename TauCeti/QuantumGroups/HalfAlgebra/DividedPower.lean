@@ -21,7 +21,9 @@ first proved in the free algebra on the `θᵢ`.
 
 ## Main results
 
-* `TauCeti.quantumDividedPower_halfGenerator_mem_halfGradedPiece`: the multidegree of `θᵢ^(n)`.
+* `TauCeti.quantumDividedPower_halfGenerator_mem_halfGradedPiece`,
+  `TauCeti.quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece`: `θᵢ^(n)` has multidegree
+  `n αᵢ`, and multiplication by it raises the multidegree by `n αᵢ`.
 * `TauCeti.freeRemove_quantumDividedPower_succ`, `TauCeti.diagScale_quantumDividedPower_ι`: the
   left skew derivative and the diagonal scalings of the divided powers in the free algebra.
 * `TauCeti.halfRemove_quantumDividedPower_succ`, `TauCeti.halfRemoveRight_quantumDividedPower_succ`:
@@ -78,6 +80,16 @@ variable {I K : Type*} [DecidableEq I] [Field K] (χ : I → I → K) (hχ : ∀
 theorem quantumDividedPower_halfGenerator_mem_halfGradedPiece (i : I) (t : K) (n : ℕ) :
     quantumDividedPower t (halfGenerator χ hχ i) n ∈ halfGradedPiece χ hχ (Finsupp.single i n) := by
   simpa using quantumDividedPower_mem_graded t (halfGenerator_mem_halfGradedPiece χ hχ i) n
+
+variable {χ hχ} in
+/-- Left multiplication by the divided power `θᵢ^(n)` raises the multidegree by `n αᵢ`. -/
+theorem quantumDividedPower_halfGenerator_mul_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) (i : I) (t : K) (n : ℕ) :
+    quantumDividedPower t (halfGenerator χ hχ i) n * x ∈
+      halfGradedPiece χ hχ (ν + Finsupp.single i n) := by
+  rw [add_comm]
+  exact SetLike.mul_mem_graded
+    (quantumDividedPower_halfGenerator_mem_halfGradedPiece χ hχ i t n) hx
 
 private theorem quantumDividedPower_halfGenerator (t : K) (i : I) (n : ℕ) :
     quantumDividedPower t (halfGenerator χ hχ i) n =
