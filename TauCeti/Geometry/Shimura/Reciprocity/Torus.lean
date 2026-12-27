@@ -78,16 +78,16 @@ local notation "E" => PureDatum.reflexField (PureDatum.ofTorus T h)
 `G_E^ab → T(𝔸_f) / closure(T(ℚ))` that maps `art_E(s)` to the class of `r_h(s)`. -/
 def torusReciprocity : Field.absoluteGaloisGroupAbelianization E →ₜ*
     (PureDatum.ofTorus T h).FiniteAdelicPoints ⧸ (PureDatum.ofTorus T h).rationalClosure :=
-  ((QuotientTopGroup.mk _).comp (finiteAdelicReflexNorm T h)).finiteIdeleArtinLift fun b ↦
+  ((QuotientTopGroup.mk _).comp (finiteIdelicReflexNorm T h)).finiteIdeleArtinLift fun b ↦
     (QuotientGroup.eq_one_iff _).2 <| Subgroup.le_topologicalClosure _
-      ⟨rationalReflexNorm T h b, (finiteAdelicReflexNorm_unitEmbedding b).symm⟩
+      ⟨rationalReflexNorm T h b, (finiteIdelicReflexNorm_unitEmbedding b).symm⟩
 
 variable {T h}
 
 /-- The reciprocity homomorphism maps `art_E(s)` to the class of `r_h(s)`. -/
 @[simp]
 theorem torusReciprocity_finiteIdeleArtinMap (s : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    torusReciprocity T h (finiteIdeleArtinMap E s) = (finiteAdelicReflexNorm T h s : _ ⧸ _) :=
+    torusReciprocity T h (finiteIdeleArtinMap E s) = (finiteIdelicReflexNorm T h s : _ ⧸ _) :=
   ContinuousMonoidHom.finiteIdeleArtinLift_finiteIdeleArtinMap _ _ s
 
 /-- **The reciprocity homomorphism on full ideles.** The absolute global Artin map is in the
@@ -95,14 +95,14 @@ arithmetic normalization, hence the inverse. The infinite components of `y` do n
 @[simp]
 theorem torusReciprocity_absoluteGlobalArtinMap (y : IdeleGroup (𝓞 E) E) :
     torusReciprocity T h (absoluteGlobalArtinMap E y) =
-      ((finiteAdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ : _ ⧸ _) :=
+      ((finiteIdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ : _ ⧸ _) :=
   ContinuousMonoidHom.finiteIdeleArtinLift_absoluteGlobalArtinMap _ _ y
 
 /-- Finite ideles with the same Artin symbol have reflex norms that agree modulo the closure of
 `T(ℚ)`. -/
-theorem finiteAdelicReflexNorm_inv_mul_mem_rationalClosure {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
+theorem finiteIdelicReflexNorm_inv_mul_mem_rationalClosure {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
     (hst : finiteIdeleArtinMap E s = finiteIdeleArtinMap E t) :
-    (finiteAdelicReflexNorm T h s)⁻¹ * finiteAdelicReflexNorm T h t ∈
+    (finiteIdelicReflexNorm T h s)⁻¹ * finiteIdelicReflexNorm T h t ∈
       (PureDatum.ofTorus T h).rationalClosure := by
   rw [← QuotientGroup.eq, ← torusReciprocity_finiteIdeleArtinMap,
     ← torusReciprocity_finiteIdeleArtinMap, hst]
@@ -127,7 +127,7 @@ variable (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints))
 theorem torusGaloisAction_finiteIdeleArtinMap_mk (s : (FiniteAdeleRing (𝓞 E) E)ˣ)
     (x : (PureDatum.ofTorus T h).Point) (a : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     torusGaloisAction hK (finiteIdeleArtinMap E s) (.mk K x a) =
-      .mk K x (finiteAdelicReflexNorm T h s * a) := by
+      .mk K x (finiteIdelicReflexNorm T h s * a) := by
   simp [torusGaloisAction, mul_comm a]
 
 /-- **The reciprocity action on full ideles.** The absolute global Artin symbol of `y` sends
@@ -137,7 +137,7 @@ because the absolute global Artin map is in the arithmetic normalization. -/
 theorem torusGaloisAction_absoluteGlobalArtinMap_mk (y : IdeleGroup (𝓞 E) E)
     (x : (PureDatum.ofTorus T h).Point) (a : (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     torusGaloisAction hK (absoluteGlobalArtinMap E y) (.mk K x a) =
-      .mk K x ((finiteAdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ * a) := by
+      .mk K x ((finiteIdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E y))⁻¹ * a) := by
   simp [torusGaloisAction, mul_comm a]
 
 /-- An open subgroup of `G_E^ab` acts trivially on `Sh_K(T, h)`. -/
@@ -156,7 +156,7 @@ theorem reciprocity_finite_action :
         Equiv.Perm (AnalyticPoints (PureDatum.ofTorus T h) K),
       IsOpen (φ.ker : Set (Field.absoluteGaloisGroupAbelianization E)) ∧
         ∀ s x a, φ (finiteIdeleArtinMap E s) (.mk K x a) =
-          .mk K x (finiteAdelicReflexNorm T h s * a) := by
+          .mk K x (finiteIdelicReflexNorm T h s * a) := by
   refine ⟨torusGaloisAction hK, ⟨isOpen_ker_torusGaloisAction hK,
     torusGaloisAction_finiteIdeleArtinMap_mk hK⟩, fun φ hφ ↦ MonoidHom.ext <|
       (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun x ↦ ?_⟩
@@ -170,7 +170,7 @@ theorem torusGaloisAction_eq_one
     torusGaloisAction hK = 1 := by
   refine MonoidHom.ext <| (surjective_finiteIdeleArtinMap E).forall.2 fun s ↦ Equiv.ext fun z ↦ ?_
   cases z
-  simp [finiteAdelicReflexNorm_eq_one hμ]
+  simp [finiteIdelicReflexNorm_eq_one hμ]
 
 /-- The reciprocity action at level `K` factors through a finite quotient of `G_E^ab`. -/
 theorem finite_range_torusGaloisAction : Finite (torusGaloisAction hK).range :=

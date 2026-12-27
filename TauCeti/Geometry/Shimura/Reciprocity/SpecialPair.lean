@@ -41,7 +41,7 @@ depends only on the point `[h, a]_K` of `Sh_K(G, X)`.
 ## Main results
 
 * `TauCeti.Shimura.PureDatum.SpecialPair.galoisConj_finiteIdeleArtinMap`: the reciprocity law.
-* `TauCeti.Shimura.PureDatum.SpecialPair.mk_finiteAdelicReflexNorm_mul_eq`: independence of the
+* `TauCeti.Shimura.PureDatum.SpecialPair.mk_finiteIdelicReflexNorm_mul_eq`: independence of the
   idele.
 * `TauCeti.Shimura.PureDatum.SpecialPair.galoisConj_mul_finiteIdeleArtinMap`: conjugation by a
   product.
@@ -127,7 +127,7 @@ def galoisConj (σ : Field.absoluteGaloisGroupAbelianization E) (a : D.FiniteAde
 theorem galoisConj_finiteIdeleArtinMap (s : (FiniteAdeleRing (𝓞 E) E)ˣ)
     (a : D.FiniteAdelicPoints) :
     P.galoisConj hK (finiteIdeleArtinMap E s) a = .mk K P.point
-      (P.inclusion.mapFiniteAdelicPoints (finiteAdelicReflexNorm P.torus P.lift s) * a) := by
+      (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift s) * a) := by
   simp [galoisConj]
 
 /-- **The reciprocity law on full ideles.** The absolute global Artin map is in the arithmetic
@@ -136,18 +136,18 @@ normalization, hence the inverse. The infinite components of `y` do not contribu
 theorem galoisConj_absoluteGlobalArtinMap (y : IdeleGroup (𝓞 E) E) (a : D.FiniteAdelicPoints) :
     P.galoisConj hK (absoluteGlobalArtinMap E y) a = .mk K P.point
       ((P.inclusion.mapFiniteAdelicPoints
-        (finiteAdelicReflexNorm P.torus P.lift (IdeleGroup.toFiniteIdele (𝓞 E) E y)))⁻¹ * a) := by
+        (finiteIdelicReflexNorm P.torus P.lift (IdeleGroup.toFiniteIdele (𝓞 E) E y)))⁻¹ * a) := by
   simp [galoisConj]
 
 include hK in
 /-- **Independence of the idele.** For an open subgroup `K`, the point `[h, i(r_h(s)) a]_K` depends
 on the finite idele `s` only through its Artin symbol. -/
-theorem mk_finiteAdelicReflexNorm_mul_eq {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
+theorem mk_finiteIdelicReflexNorm_mul_eq {s t : (FiniteAdeleRing (𝓞 E) E)ˣ}
     (hst : finiteIdeleArtinMap E s = finiteIdeleArtinMap E t) (a : D.FiniteAdelicPoints) :
     AnalyticPoints.mk K P.point
-        (P.inclusion.mapFiniteAdelicPoints (finiteAdelicReflexNorm P.torus P.lift s) * a) =
+        (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift s) * a) =
       .mk K P.point
-        (P.inclusion.mapFiniteAdelicPoints (finiteAdelicReflexNorm P.torus P.lift t) * a) := by
+        (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift t) * a) := by
   rw [← P.galoisConj_finiteIdeleArtinMap hK, hst, galoisConj_finiteIdeleArtinMap]
 
 /-- The identity fixes `[h, a]_K`. -/
@@ -159,7 +159,7 @@ theorem galoisConj_one (a : D.FiniteAdelicPoints) : P.galoisConj hK 1 a = .mk K 
 theorem galoisConj_mul_finiteIdeleArtinMap (σ : Field.absoluteGaloisGroupAbelianization E)
     (s : (FiniteAdeleRing (𝓞 E) E)ˣ) (a : D.FiniteAdelicPoints) :
     P.galoisConj hK (σ * finiteIdeleArtinMap E s) a = P.galoisConj hK σ
-      (P.inclusion.mapFiniteAdelicPoints (finiteAdelicReflexNorm P.torus P.lift s) * a) := by
+      (P.inclusion.mapFiniteAdelicPoints (finiteIdelicReflexNorm P.torus P.lift s) * a) := by
   obtain ⟨t, rfl⟩ := surjective_finiteIdeleArtinMap E σ
   rw [← map_mul, galoisConj_finiteIdeleArtinMap, galoisConj_finiteIdeleArtinMap, map_mul, map_mul,
     mul_assoc]
