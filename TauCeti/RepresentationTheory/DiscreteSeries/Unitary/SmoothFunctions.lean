@@ -15,7 +15,7 @@ import TauCeti.Geometry.Lie.Subgroup.Units.Extension
 
 Let `J` be a complex `n × n` matrix and `U(J) = Matrix.unitaryGroupOf J` the group of
 the `g ∈ GL n ℂ` with `gᴴ * J * g = J`. The representation theory of `U(J)` is developed here for
-the functions `TauCeti.smoothUnitaryFunctions J V`, the restrictions to `U(J)` of the smooth
+the functions `Matrix.smoothUnitaryFunctions J V`, the restrictions to `U(J)` of the smooth
 functions on `n × n` matrices. On the other hand `U(J)` is a closed subgroup of `GL n ℂ`, hence a
 Lie group. This file shows that the two notions of smoothness agree on all functions when `J` is
 invertible, so that `U(J)` is closed among the matrices, and on the functions with compact support
@@ -28,7 +28,7 @@ closed-subgroup theorem provides one, `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsC
 ## Main results
 
 * `TauCeti.mem_smoothUnitaryFunctions_iff_contMDiff`: for invertible `J`, a function on `U(J)` lies
-  in `smoothUnitaryFunctions J V` if and only if it is smooth on the Lie group `U(J)`.
+  in `Matrix.smoothUnitaryFunctions J V` if and only if it is smooth on the Lie group `U(J)`.
 * `TauCeti.exists_bumps_coe_eq_iff`: a complex function on `U(J)` is a bump function,
   an element of `TauCeti.bumps J`, if and only if it is smooth on the Lie group `U(J)` and has
   compact support.
@@ -44,11 +44,11 @@ namespace TauCeti
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [cs : ChartedSpace H (unitaryGroupOf J)] [lg : LieGroup I ∞ (unitaryGroupOf J)]
 
 /-- For a function on `U(J)` with support closed among the matrices, membership in
-`smoothUnitaryFunctions J V` is smoothness on the Lie group `U(J)`. -/
+`Matrix.smoothUnitaryFunctions J V` is smoothness on the Lie group `U(J)`. -/
 private theorem mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed {f : unitaryGroupOf J → V}
     (hf : IsClosed ((fun g : unitaryGroupOf J ↦ g.val.val) '' tsupport f)) :
     f ∈ smoothUnitaryFunctions J V ↔ ContMDiff I 𝓘(ℝ, V) ∞ f := by
@@ -56,7 +56,7 @@ private theorem mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed {f : unitar
   -- The topology of the operator norm on matrices is the entrywise one by definition, but not
   -- reducibly, so the instances on `U(J)` are given explicitly.
   refine Iff.trans ⟨?_, ?_⟩ (@Subgroup.exists_contDiff_extension_iff_contMDiff (Matrix n n ℂ)
-    _ _ _ V _ _ E _ _ _ H _ I (unitaryGroupOf J) cs lg f hf)
+    _ _ _ V _ _ E _ _ _ H _ (unitaryGroupOf J) I cs lg ⊤ f hf)
   · rintro ⟨F, rfl⟩
     exact ⟨F, smoothMatrixFunctions.mem_iff.1 F.property, fun g ↦
       (smoothMatrixFunctions.restrictUnitary_apply F g).symm⟩
@@ -71,7 +71,7 @@ function on it need not extend to all matrices; see `TauCeti.exists_bumps_coe_eq
 functions with compact support, where `J` is arbitrary. -/
 theorem mem_smoothUnitaryFunctions_iff_contMDiff (hJ : IsUnit J) {f : unitaryGroupOf J → V} :
     f ∈ smoothUnitaryFunctions J V ↔ ContMDiff I 𝓘(ℝ, V) ∞ f :=
-  mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed I
+  mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed
     ((unitaryGroupOf.isClosedEmbedding_val hJ).isClosedMap _ (isClosed_tsupport f))
 
 /-- **Bump functions on `U(J)`.** For every complex matrix `J`, a complex function on `U(J)` is an
@@ -79,7 +79,7 @@ element of `TauCeti.bumps J` if and only if it is smooth on the Lie group `U(J)`
 support, for every Lie group structure on `U(J)` with its subspace topology. -/
 theorem exists_bumps_coe_eq_iff {f : unitaryGroupOf J → ℂ} :
     (∃ β : bumps J, β.val.val = f) ↔ ContMDiff I 𝓘(ℝ, ℂ) ∞ f ∧ HasCompactSupport f := by
-  have h (hc : HasCompactSupport f) := mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed I
+  have h (hc : HasCompactSupport f) := mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed (I := I)
     (hc.isCompact.image unitaryGroupOf.continuous_val).isClosed
   constructor
   · rintro ⟨β, rfl⟩
