@@ -28,7 +28,7 @@ degree zero, to a cochain complex `X` of smooth representations is the complex `
 
 * C. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §2.5, Proposition
   (Frobenius reciprocity).
-* [Stacks Project, Tag 0A5W](https://stacks.math.columbia.edu/tag/0A5W), for the Hom complex.
+* [Stacks Project, Tag 0A8H](https://stacks.math.columbia.edu/tag/0A8H), for the Hom complex.
 -/
 
 public section

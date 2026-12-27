@@ -16,7 +16,10 @@ public import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
 public import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
-# The Hom complex into an object placed in degree zero
+# The Hom complex into or out of an object placed in degree zero
+
+For a `k`-linear preadditive category with a zero object, `Hom^•(P[0], K)` is `Hom(P, -)`
+applied degreewise, without a sign.
 
 Let `K` be a cochain complex indexed by `ℤ` in a `k`-linear abelian category `C`, and let `Y : C`.
 The `k`-linear Hom complex `Hom(K, Y[0])` (`CochainComplex.linearHomComplex`) into the complex `Y`
