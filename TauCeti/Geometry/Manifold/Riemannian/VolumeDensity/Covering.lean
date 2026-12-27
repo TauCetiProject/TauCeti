@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 public import TauCeti.MeasureTheory.Function.Lp.QuotientCovering
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Covering.Quotient
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Covering
+import TauCeti.MeasureTheory.Integral.LocalHomeomorph
 
 /-!
 # Riemannian volume under finite quotient coverings
@@ -48,6 +51,9 @@ pullback along `q` multiplies `Lᵖ` norms by `|G| ^ (1/p)`.
 * `IsQuotientCoveringMap.riemannianVolume_preimage`: `vol_M (q⁻¹ B) = |G| vol_N B`.
 * `IsQuotientCoveringMap.lintegral_comp_riemannianVolume`,
   `IsQuotientCoveringMap.integral_comp_riemannianVolume`: `∫ f ∘ q = |G| ∫ f`.
+* `IsQuotientCoveringMap.lintegral_withMetric_pullback`: this change of variables on the metric
+  copies for a pulled back metric, with `riemannianVolume_univ_withMetric_pullback` as the
+  constant weight case.
 * `IsQuotientCoveringMap.eLpNorm_comp_riemannianVolume`: `‖f ∘ q‖_p = |G| ^ (1/p) ‖f‖_p`.
 * `IsQuotientCoveringMap.measurePreserving_smul_riemannianVolume`,
   `IsQuotientCoveringMap.smulInvariantMeasure_riemannianVolume`: the translations by `G` preserve
@@ -180,22 +186,23 @@ theorem riemannianVolume_preimage (hq : IsQuotientCoveringMap q G)
   rw [← Measure.map_apply hq.continuous.measurable hB, hq.map_riemannianVolume hinner hdim,
     smul_apply, smul_eq_mul]
 
+/-- Pulling any nonnegative function back along a finite quotient covering map preserving tangent
+inner products between manifolds of equal dimension multiplies its integral by `|G|`.
+The function need not be measurable. -/
+theorem lintegral_comp_riemannianVolume (hq : IsQuotientCoveringMap q G)
+    (hinner : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F)
+    (f : N → ℝ≥0∞) :
+    ∫⁻ x, f (q x) ∂riemannianVolume I M = Nat.card G * ∫⁻ y, f y ∂riemannianVolume I' N := by
+  rw [← hq.isLocalHomeomorph.lintegral_map,
+    hq.map_riemannianVolume hinner hdim, lintegral_smul_measure, smul_eq_mul]
+
 end EqualDimension
 
 variable {I' : ModelWithCorners ℝ E H'} [IsManifold I' 1 N]
   [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
   [IsContinuousRiemannianBundle E (fun y : N ↦ TangentSpace I' y)]
-
-/-- Pulling a nonnegative function back along a finite quotient covering map which is a local
-isometry multiplies its integral by `|G|`. -/
-theorem lintegral_comp_riemannianVolume (hq : IsQuotientCoveringMap q G)
-    (hinner : ∀ x (v w : TangentSpace I x),
-      ⟪mfderiv I I' q x v, mfderiv I I' q x w⟫_ℝ = ⟪v, w⟫_ℝ)
-    {f : N → ℝ≥0∞} (hf : AEMeasurable f (riemannianVolume I' N)) :
-    ∫⁻ x, f (q x) ∂riemannianVolume I M = Nat.card G * ∫⁻ y, f y ∂riemannianVolume I' N := by
-  have h := hq.map_riemannianVolume hinner rfl
-  rw [← lintegral_map' (by rw [h]; exact hf.smul_measure _) hq.continuous.aemeasurable, h,
-    lintegral_smul_measure, smul_eq_mul]
 
 /-- Pulling a function back along a finite quotient covering map which is a local isometry
 multiplies its Bochner integral by `|G|`. -/
@@ -385,6 +392,53 @@ theorem compLp_normalizedPullbackLp {𝕜' : Type*} [NormedField 𝕜'] [NormedA
 end Lp
 
 end IsQuotientCoveringMap
+
+section PullbackVolume
+
+open scoped ContDiff
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {H K : Type*} [TopologicalSpace H] [TopologicalSpace K]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F K}
+  {n : ℕ∞ω} {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [LindelofSpace M] [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N] [LindelofSpace N]
+  {G : Type*} [Group G] [Finite G] [MulAction G M] {q : M → N}
+
+/-- Pulling a nonnegative weight back along a finite quotient covering multiplies its integral
+by the covering degree. The volumes are taken on the metric copies, using the pullback metric
+upstairs. The weight need not be measurable. -/
+theorem IsQuotientCoveringMap.lintegral_withMetric_pullback
+    (hq : IsQuotientCoveringMap q G) (hf : IsLocalDiffeomorph I J (n + 1) q)
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) (φ : N → ℝ≥0∞) :
+    let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+    ∫⁻ x : WithMetric g', φ (q x.ofWithMetric) ∂riemannianVolume I (WithMetric g') =
+      Nat.card G * ∫⁻ y : WithMetric g, φ y.ofWithMetric ∂riemannianVolume J (WithMetric g) := by
+  intro g'
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  · have : IsEmpty N := hq.surjective.isEmpty
+    have : IsEmpty (WithMetric g') := (WithMetric.equiv g').isEmpty
+    have : IsEmpty (WithMetric g) := (WithMetric.equiv g).isEmpty
+    simp only [lintegral_of_isEmpty, mul_zero]
+  let q' : WithMetric g' → WithMetric g := fun x ↦ WithMetric.toWithMetric g (q x.ofWithMetric)
+  let _ := (WithMetric.homeomorph g').toEquiv.mulAction G
+  have hq' : IsQuotientCoveringMap q' G := hq.withMetric
+  exact hq'.lintegral_comp_riemannianVolume
+    (WithMetric.inner_mfderiv_toWithMetric_comp_ofWithMetric_pullback g hf.contMDiff _)
+    ((hf x).finrank_eq (by simp)) (fun y ↦ φ y.ofWithMetric)
+
+/-- The pullback metric on a finite quotient covering has total volume equal to the degree times
+the total volume of the base metric. The volumes are taken on the metric copies. -/
+theorem IsQuotientCoveringMap.riemannianVolume_univ_withMetric_pullback
+    (hq : IsQuotientCoveringMap q G) (hf : IsLocalDiffeomorph I J (n + 1) q)
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) :
+    let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+    riemannianVolume I (WithMetric g') univ =
+      Nat.card G * riemannianVolume J (WithMetric g) univ := by
+  simpa only [lintegral_const, one_mul] using
+    hq.lintegral_withMetric_pullback hf g (fun _ ↦ 1)
+
+end PullbackVolume
 
 namespace IsQuotientCoveringMap
 

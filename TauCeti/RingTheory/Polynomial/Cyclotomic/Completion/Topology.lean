@@ -67,6 +67,10 @@ import TauCeti.Topology.Discrete
   `TauCeti.CycloCompletion.isAdicComplete_span_cycloProd`: adic characterization and completeness
   when `S` is finite.
 * `TauCeti.CycloCompletion.denseRange_fromPoly`: density of `fromPoly R S`.
+* `TauCeti.CycloCompletion.ringHom_ext_of_continuous_left`,
+  `TauCeti.CycloCompletion.algHom_ext_of_continuous_left`: into a separated linearly topologized
+  ring, a continuous homomorphism is equal to every homomorphism, continuous or not, which agrees
+  with it on polynomials.
 * `TauCeti.CycloCompletion.existsUnique_continuous_comp_fromPoly_eq`: unique continuous extension of
   cyclotomically continuous homomorphisms out of `R[X]`.
 
@@ -337,6 +341,37 @@ theorem algHom_ext_of_continuous {A : Type*} [CommSemiring A] [Algebra A R]
       φ₂.comp ((fromPoly R S).restrictScalars A)) : φ₁ = φ₂ :=
   DFunLike.coe_injective <| (denseRange_fromPoly R S).equalizer h₁ h₂ <|
     funext fun p ↦ AlgHom.congr_fun h p
+
+/-- A continuous ring homomorphism from `CycloCompletion R S` into a separated linearly topologized
+ring is equal to every ring homomorphism, continuous or not, with the same restriction to `R[X]`. -/
+theorem ringHom_ext_of_continuous_left {B : Type*} [Ring B] [TopologicalSpace B]
+    [IsLinearTopology B B] [T1Space B] {φ₁ φ₂ : CycloCompletion R S →+* B} (h₁ : Continuous φ₁)
+    (h : φ₁.comp (fromPoly R S : R[X] →+* CycloCompletion R S) =
+      φ₂.comp (fromPoly R S : R[X] →+* CycloCompletion R S)) : φ₁ = φ₂ := by
+  have hp (p : R[X]) : φ₁ (fromPoly R S p) = φ₂ (fromPoly R S p) := RingHom.congr_fun h p
+  ext x
+  refine sub_eq_zero.mp (specializes_iff_pure.mpr
+    ((IsLinearTopology.hasBasis_ideal (R := B)).ge_iff.mpr fun I hI ↦ ?_)).eq
+  -- Modulo an open ideal, `φ₁` kills some index `f`, hence so does `φ₂`, and `x` is a polynomial
+  -- modulo `f`.
+  obtain ⟨f, -, hf⟩ := (hasBasis_nhds_zero R S).mem_iff.mp
+    (h₁.continuousAt.preimage_mem_nhds (by rwa [map_zero]))
+  have hf₁ : φ₁ (fromPoly R S f) ∈ I :=
+    hf (by simp [AdjoinRoot.mk_self])
+  obtain ⟨p, c, -, rfl⟩ := exists_eq_fromPoly_add_mul f x
+  rw [Filter.mem_pure, SetLike.mem_coe, mul_comm, map_add, map_add, hp, add_sub_add_left_eq_sub,
+    map_mul, map_mul, ← hp, ← sub_mul]
+  exact I.mul_mem_left _ hf₁
+
+/-- A continuous `R`-algebra homomorphism from `CycloCompletion R S` into a separated linearly
+topologized `R`-algebra is equal to every `R`-algebra homomorphism, continuous or not, with the same
+value at the variable. -/
+theorem algHom_ext_of_continuous_left {B : Type*} [Ring B] [Algebra R B] [TopologicalSpace B]
+    [IsLinearTopology B B] [T1Space B] {φ₁ φ₂ : CycloCompletion R S →ₐ[R] B} (h₁ : Continuous φ₁)
+    (h : φ₁ (fromPoly R S X) = φ₂ (fromPoly R S X)) : φ₁ = φ₂ := by
+  have hp : φ₁.comp (fromPoly R S) = φ₂.comp (fromPoly R S) := Polynomial.algHom_ext h
+  exact AlgHom.ext (RingHom.congr_fun (ringHom_ext_of_continuous_left (φ₁ := φ₁.toRingHom)
+    (φ₂ := φ₂.toRingHom) h₁ (RingHom.ext (AlgHom.congr_fun hp))))
 
 end Density
 

@@ -151,11 +151,14 @@ private theorem logDeriv_LFunctionTrivChar₁_one_eq {s : ℂ} (hs : s ≠ -2)
   rw [hfun, logDeriv_mul s hs2 hW (by fun_prop) (differentiable_zetaQuotient s)]
   simp [logDeriv_apply]
 
-/-- Off `1`, `-2` and the zeros of `ζ`, Kalmynin's function `G` is `-W′/W`. -/
-private theorem neg_logDeriv_zetaQuotient_eq {s : ℂ} (hs₁ : s ≠ 1) (hs₂ : s ≠ -2)
-    (hζ : riemannZeta s ≠ 0) :
+/-- Off `1` and the zeros of `ζ`, Kalmynin's function `G` is `-W′/W`. -/
+private theorem neg_logDeriv_zetaQuotient_eq {s : ℂ} (hs₁ : s ≠ 1) (hζ : riemannZeta s ≠ 0) :
     -(deriv riemannZeta s / riemannZeta s) - 1 / (s - 1) + 1 / (s + 2) =
       -logDeriv zetaQuotient s := by
+  -- `-2` is a zero of `ζ`
+  have hs₂ : s ≠ -2 := by
+    rintro rfl
+    exact hζ (by simpa using riemannZeta_neg_two_mul_nat_add_one 0)
   have h := logDeriv_riemannZeta_add_inv_sub_one hs₁ hζ
   rw [logDeriv_LFunctionTrivChar₁_one_eq hs₂ (zetaQuotient_ne_zero hζ), logDeriv_apply] at h
   rw [one_div, one_div]
@@ -229,7 +232,7 @@ private theorem norm_kalmyninG_le (hZ : ZetaZeroFreeUpTo 4) (hK : KalmyninRecord
   rw [mem_reProdIm] at hmem
   have hw₁ : w ≠ 1 := by rintro rfl; norm_num at hedge
   have hw₂ : w ≠ -2 := by rintro rfl; norm_num at hedge
-  rw [kalmyninG, ← neg_logDeriv_zetaQuotient_eq hw₁ hw₂
+  rw [kalmyninG, ← neg_logDeriv_zetaQuotient_eq hw₁
     (riemannZeta_ne_zero_of_mem_rect hZ hmem.1.1 (abs_le.2 hmem.2) hw₂)]
   exact hK.norm_le hmem.1.1 hmem.1.2 (abs_le.2 hmem.2) hedge.2
 
@@ -308,7 +311,7 @@ private theorem hasSum_laurentCoeff (hZ : ZetaZeroFreeUpTo 4) {s : ℂ} (hs₁ :
   have hζ := riemannZeta_ne_zero_of_mem_rect hZ hmem.1.1 (abs_le.2 hmem.2) hs₂
   have hval : kalmyninG s + -1 / (s + 2) =
       -(deriv riemannZeta s / riemannZeta s) - 1 / (s - 1) := by
-    rw [kalmyninG, ← neg_logDeriv_zetaQuotient_eq hs₁ hs₂ hζ]
+    rw [kalmyninG, ← neg_logDeriv_zetaQuotient_eq hs₁ hζ]
     ring
   rw [hval] at htaylor
   convert htaylor using 1
