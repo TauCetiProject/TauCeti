@@ -143,9 +143,10 @@ theorem taylorFrobenius_apply (g : P.TaylorFactor n) :
       PowerSeries.adicTaylorAlgHom _ (sub_mem_comm_iff.mp
         (root_sub_cyclotomicTransition_root_mem_radical _ hp.out h))
         (PowerSeries.map (AdjoinRoot.map (P.twistFrobenius p h : _ →+* _) _ _
-          (map_cyclotomic (n : ℕ) _).symm.dvd) g) :=
-  -- By definition, `taylorFrobenius` is the composite of the two maps.
-  congrArg _ (by ext k; simp)
+          (map_cyclotomic (n : ℕ) _).symm.dvd) g) := by
+  rw [taylorFrobenius, AlgHom.comp_apply, AlgHom.restrictScalars_apply, PowerSeries.mapAlgHom_apply]
+  refine congrArg _ (PowerSeries.ext fun k ↦ ?_)
+  simp only [PowerSeries.coeff_map, RingHom.coe_coe, AdjoinRoot.coe_mapAlgHom]
 
 /-- The second Taylor map applies the twist Frobenius to the coefficients. -/
 @[simp]
@@ -233,12 +234,20 @@ theorem taylorFactorMap_X (φ : P ⟶ Q) (n : ℕ+) :
     taylorFactorMap φ n PowerSeries.X = PowerSeries.X := by
   simp [taylorFactorMap_apply]
 
+/-- The map of the coefficient rings `R^(n)[ζ_n]` restricts to the map of the bases. -/
+private theorem adjoinRoot_map_twistMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
+    AdjoinRoot.map (twistMap φ n) _ _ (map_cyclotomic (n : ℕ) _).symm.dvd
+        (algebraMap P.base (AdjoinRoot (cyclotomic (n : ℕ) (P.Twist n))) a) =
+      algebraMap Q.base _ (φ.base.hom a) := by
+  rw [IsScalarTower.algebraMap_apply P.base (P.Twist n), AdjoinRoot.algebraMap_eq,
+    AdjoinRoot.map_of, twistMap_algebraMap, ← AdjoinRoot.algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
+
 /-- The map of Taylor factors restricts to the map of the bases. -/
 @[simp]
 theorem taylorFactorMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
     taylorFactorMap φ n (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
-  simp [PowerSeries.algebraMap_apply, AdjoinRoot.algebraMap_eq', twistMap_algebraMap,
-    -TensorAlong.algebraMap_apply]
+  simp [PowerSeries.algebraMap_apply, adjoinRoot_map_twistMap_algebraMap]
 
 @[simp]
 theorem taylorFactorMap_id (n : ℕ+) :
@@ -267,10 +276,7 @@ theorem taylorOverlapMap_X (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+) :
 @[simp]
 theorem taylorOverlapMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+) (a : P.base) :
     taylorOverlapMap φ p m n (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
-  simp [PowerSeries.algebraMap_apply, AdjoinRoot.algebraMap_eq', twistMap_algebraMap,
-    IsScalarTower.algebraMap_apply P.base (P.Twist m) (P.TwistCompletion p m),
-    IsScalarTower.algebraMap_apply Q.base (Q.Twist m) (Q.TwistCompletion p m),
-    -TensorAlong.algebraMap_apply]
+  simp [PowerSeries.algebraMap_apply, AdjoinRoot.algebraMap_eq']
 
 @[simp]
 theorem taylorOverlapMap_id (p : ℕ) (m n : ℕ+) :
@@ -295,9 +301,7 @@ theorem taylorFactorMap_taylorAt (φ : P ⟶ Q) {S : Set ℕ} (hn : (n : ℕ) �
         (CycloCompletion.map (φ.base.hom : P.base →+* Q.base) S x) := by
   have key := CycloCompletion.taylorAt_map (φ := (φ.base.hom : P.base →+* Q.base))
     (ψ := AdjoinRoot.map (twistMap φ n) _ _ (map_cyclotomic (n : ℕ) _).symm.dvd) hn
-    (RingHom.ext fun a ↦ by
-      simp [AdjoinRoot.algebraMap_eq', twistMap_algebraMap,
-        -TensorAlong.algebraMap_apply])
+    (RingHom.ext fun a ↦ (adjoinRoot_map_twistMap_algebraMap φ n a).symm)
     (aeval_root_cyclotomic P.base (P.Twist n) n) x
   simp only [AdjoinRoot.map_root] at key
   exact (taylorFactorMap_apply φ n _).trans key.symm
@@ -307,41 +311,29 @@ omit hp in
 theorem taylorOverlapMap_taylorExtend (φ : P ⟶ Q) (f : P.TaylorFactor m) :
     taylorOverlapMap φ p m n (P.taylorExtend p h f) =
       Q.taylorExtend p h (taylorFactorMap φ m f) := by
-  -- The two composites `R^(m) → (R'^(m))^_p` agree.
-  have key : (AdjoinRoot.map (twistCompletionMap φ p m) _ _
-      (map_cyclotomic (m : ℕ) _).symm.dvd).comp
-        (AdjoinRoot.map (algebraMap (P.Twist m) (P.TwistCompletion p m)) _ _
-          (map_cyclotomic (m : ℕ) _).symm.dvd) =
-      (AdjoinRoot.map (algebraMap (Q.Twist m) (Q.TwistCompletion p m)) _ _
-        (map_cyclotomic (m : ℕ) _).symm.dvd).comp
-        (AdjoinRoot.map (twistMap φ m) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd) :=
-    AdjoinRoot.ringHom_ext (RingHom.ext fun b ↦ by simp) (by simp)
+  have h' : (twistCompletionMap φ p m).comp (algebraMap (P.Twist m) (P.TwistCompletion p m)) =
+      (algebraMap (Q.Twist m) (Q.TwistCompletion p m)).comp (twistMap φ m) :=
+    RingHom.ext fun x ↦ by simp
   ext k
   simp only [taylorOverlapMap_apply, taylorExtend_apply, taylorFactorMap_apply,
     PowerSeries.coeff_map, RingHom.coe_coe, map_cyclotomicTransition]
-  exact congrArg _ (RingHom.congr_fun key (PowerSeries.coeff k f))
+  simp only [← RingHom.comp_apply, AdjoinRoot.map_comp_map, h']
 
 /-- The second Taylor map is natural in the pair. -/
 theorem taylorOverlapMap_taylorFrobenius (φ : P ⟶ Q) (g : P.TaylorFactor n) :
     taylorOverlapMap φ p m n (P.taylorFrobenius p h g) =
       Q.taylorFrobenius p h (taylorFactorMap φ n g) := by
-  -- The two composites `R^(n) → (R'^(m))^_p` agree by naturality of the twist Frobenius.
-  have key : (AdjoinRoot.map (twistCompletionMap φ p m) _ _
-      (map_cyclotomic (n : ℕ) _).symm.dvd).comp
-        (AdjoinRoot.map (RingHomClass.toRingHom (P.twistFrobenius p h)) _ _
-          (map_cyclotomic (n : ℕ) _).symm.dvd) =
-      (AdjoinRoot.map (RingHomClass.toRingHom (Q.twistFrobenius p h)) _ _
-        (map_cyclotomic (n : ℕ) _).symm.dvd).comp
-        (AdjoinRoot.map (twistMap φ n) _ _ (map_cyclotomic (n : ℕ) _).symm.dvd) :=
-    AdjoinRoot.ringHom_ext (RingHom.ext fun b ↦ by simp [twistFrobenius_twistMap]) (by simp)
+  have h' : (twistCompletionMap φ p m).comp (RingHomClass.toRingHom (P.twistFrobenius p h)) =
+      (RingHomClass.toRingHom (Q.twistFrobenius p h)).comp (twistMap φ n) :=
+    RingHom.ext fun x ↦ (twistFrobenius_twistMap p h φ x).symm
   rw [taylorOverlapMap_apply, taylorFrobenius_apply, taylorFrobenius_apply,
     PowerSeries.map_adicTaylorAlgHom (J := span {(p : AdjoinRoot (cyclotomic (n : ℕ)
       (Q.TwistCompletion p m)))}) (k := 1) _
       ((pow_one _).trans_le span_natCast_le_comap)]
   congr 1
   · simp only [map_sub, map_cyclotomicTransition, AdjoinRoot.map_root]
-  · ext k
-    simpa [taylorFactorMap_apply] using RingHom.congr_fun key (PowerSeries.coeff k g)
+  · simp only [taylorFactorMap_apply, ← RingHom.comp_apply, ← PowerSeries.map_comp,
+      AdjoinRoot.map_comp_map, h']
 
 end Map
 

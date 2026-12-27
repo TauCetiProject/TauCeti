@@ -19,8 +19,8 @@ families form an `A`-algebra, the *Taylor equalizer* `TauCeti.EtaleLambdaPair.ta
 `Eq (∏_n T_n ⇉ ∏_{p, m} T_{p,m})`.
 
 Wagner (§2.11 and Lemma 2.12) identifies this equalizer with the relative Habiro ring of `(A, R)`,
-which is constructed from étale lifts of relative `q`-Witt rings. Neither that ring nor the
-comparison is formalized here or elsewhere in Tau Ceti.
+which is constructed from étale lifts of relative `q`-Witt rings. This file constructs neither that
+ring nor the comparison.
 
 The equalizer is a functor of the pair, and every element of the completion `A[q]^ℕ` of `A[q]` at
 all cyclotomic polynomials has a glued family of Taylor expansions

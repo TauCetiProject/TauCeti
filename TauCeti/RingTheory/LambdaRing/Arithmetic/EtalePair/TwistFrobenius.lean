@@ -78,6 +78,13 @@ theorem twistCompletionMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (x : P
   (completion_map_algebraMap p ((adamsTwist m).map φ) x).trans
     (congrArg _ congr($(twistMap_eq_adamsTwist_map_alg φ m) x).symm)
 
+/-- The completed map of twists restricts to the map of the bases. -/
+@[simp]
+theorem twistCompletionMap_algebraMap_base (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (a : P.base) :
+    twistCompletionMap φ p m (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
+  rw [IsScalarTower.algebraMap_apply P.base (P.Twist m), twistCompletionMap_algebraMap,
+    twistMap_algebraMap, ← IsScalarTower.algebraMap_apply]
+
 @[simp]
 theorem twistCompletionMap_id (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) :
     twistCompletionMap (𝟙 P) p m = RingHom.id (P.TwistCompletion p m) :=
@@ -148,11 +155,7 @@ theorem twistFrobenius_twistMap (φ : P ⟶ Q) (x : P.Twist n) :
       twistCompletionMap φ p m (twistFrobenius P p h x) := by
   induction x using TensorAlong.inductionOn with
   | tmul a r =>
-    rw [twistMap_tmul, twistFrobenius_tmul, twistFrobenius_tmul, map_mul,
-      twistCompletionMap_completedEtaleFrobenius,
-      IsScalarTower.algebraMap_apply P.base (P.Twist m), twistCompletionMap_algebraMap,
-      twistCompletionMap_algebraMap, twistMap_algebraMap, ← IsScalarTower.algebraMap_apply,
-      twistMap_tmul, map_one]
+    simp [twistCompletionMap_completedEtaleFrobenius]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end Frobenius
