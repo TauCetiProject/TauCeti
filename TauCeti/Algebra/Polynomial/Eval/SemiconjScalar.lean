@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import TauCeti.Algebra.Polynomial.Semiconj
@@ -26,9 +25,10 @@ The proof moves `S` across the polynomial evaluation via `SemiconjBy.smeval_righ
 nonzero factor `ζ ^ b`, and extracts the constant term using Cramer's rule for the Vandermonde
 matrix (`TauCeti.det_vandermonde_smul_eq_sum_adjugate_smul`).
 
-Specializing to `S = T - 1` (so `(T - 1) * T = d 0 • (T - 1)`) and to a product of linear factors
-`∏ i : Fin N, (X - C (α i * d i ^ b))` with `d i = 1` and `α i ≠ 0` for `i ≠ 0` yields
-`F * (T - 1) = α 0 • (T - 1)` (`TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero`).
+Specializing to `S = T - 1` (so `(T - 1) * T = d i₀ • (T - 1)`) and to a product of linear factors
+`∏ i : m, (X - C (α i * d i ^ b))` over an arbitrary finite index type `m` with distinguished
+element `i₀ : m`, where `d i = 1` and `α i ≠ 0` for `i ≠ i₀`, yields
+`F * (T - 1) = α i₀ • (T - 1)` (`TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero`).
 
 ## Main results
 
@@ -100,38 +100,45 @@ theorem mul_eq_smul_of_aeval_mul_pow_eq_zero {R A : Type*} [CommRing R] [IsDomai
     exact (smul_eq_zero_iff_right hq).mp h0
   simpa [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero] using h_sub
 
-/-- Let `A` be a torsion-free algebra over an integral domain `R`, and let `F, T : A` commute
-with `(T - 1) * T = d 0 • (T - 1)`, where `d : Fin N → R` satisfies `d i = 1` for `i ≠ 0`,
-`d 0 ≠ 0`, and the powers `d 0 ^ b` (`b : Fin N`) are pairwise distinct. If `α : Fin N → R`
-satisfies `α i ≠ 0` for `i ≠ 0` and `∏ i, (X - C (α i * d i ^ b))` annihilates `F * T ^ b` for
-every `b : Fin N`, then `F * (T - 1) = α 0 • (T - 1)`. -/
-theorem mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero {R A : Type*} {N : ℕ}
-    [CommRing R] [IsDomain R] [Ring A] [Algebra R A] [Module.IsTorsionFree R A] [NeZero N]
-    {F T : A} {α d : Fin N → R} (hd : ∀ i : Fin N, i ≠ 0 → d i = 1) (hd_ne : d 0 ≠ 0)
-    (hζ_inj : Function.Injective fun b : Fin N ↦ d 0 ^ b.val)
-    (hα : ∀ i : Fin N, i ≠ 0 → α i ≠ 0) (hFT : Commute F T)
-    (hT : (T - 1) * T = d 0 • (T - 1))
-    (hF : ∀ b : Fin N, aeval (F * T ^ b.val) (∏ i : Fin N, (X - C (α i * d i ^ b.val))) = 0) :
-    F * (T - 1) = α 0 • (T - 1) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
-  let q : R[X] := ∏ i : Fin m, (X - C (α i.succ))
-  have hq_deg : q.natDegree = m := by
-    simp [q]
+/-- Let `A` be a torsion-free algebra over an integral domain `R`, let `m` be a finite index type
+with a distinguished element `i₀ : m`, and let `F, T : A` commute with
+`(T - 1) * T = d i₀ • (T - 1)`, where `d : m → R` satisfies `d i = 1` for `i ≠ i₀`, `d i₀ ≠ 0`,
+and the powers `d i₀ ^ b` (`b : Fin (Fintype.card m)`) are pairwise distinct. If `α : m → R`
+satisfies `α i ≠ 0` for `i ≠ i₀` and `∏ i, (X - C (α i * d i ^ b))` annihilates `F * T ^ b` for
+every `b : Fin (Fintype.card m)`, then `F * (T - 1) = α i₀ • (T - 1)`. -/
+theorem mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero {R A m : Type*}
+    [CommRing R] [IsDomain R] [Ring A] [Algebra R A] [Module.IsTorsionFree R A] [Fintype m]
+    (i₀ : m) {F T : A} {α d : m → R} (hd : ∀ i : m, i ≠ i₀ → d i = 1) (hd_ne : d i₀ ≠ 0)
+    (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ d i₀ ^ b.val)
+    (hα : ∀ i : m, i ≠ i₀ → α i ≠ 0) (hFT : Commute F T)
+    (hT : (T - 1) * T = d i₀ • (T - 1))
+    (hF : ∀ b : Fin (Fintype.card m),
+      aeval (F * T ^ b.val) (∏ i : m, (X - C (α i * d i ^ b.val))) = 0) :
+    F * (T - 1) = α i₀ • (T - 1) := by
+  classical
+  let q : R[X] := ∏ i ∈ Finset.univ.erase i₀, (X - C (α i))
+  have hq_deg : q.natDegree = Fintype.card m - 1 := by
+    simp [q, Finset.card_erase_of_mem (Finset.mem_univ i₀)]
+  have hcard : q.natDegree + 1 = Fintype.card m := by
+    rw [hq_deg, Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨i₀⟩)]
   have hq_coeff : q.coeff 0 ≠ 0 := by
-    simp [q, Polynomial.coeff_zero_prod, Finset.prod_eq_zero_iff, hα _ (Fin.succ_ne_zero _)]
+    simp only [q, Polynomial.coeff_zero_prod, ne_eq, Finset.prod_eq_zero_iff, Finset.mem_erase,
+      Finset.mem_univ, and_true, not_exists, not_and]
+    intro i hi
+    simpa [Polynomial.coeff_sub, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero] using hα i hi
   have hF_q (b : Fin (q.natDegree + 1)) :
-      aeval (F * T ^ b.val) (q * (X - C (α 0 * d 0 ^ b.val))) = 0 := by
-    let b' : Fin (m + 1) := b.cast (congrArg (· + 1) hq_deg)
-    have h_prod : ∏ i : Fin (m + 1), (X - C (α i * d i ^ b.val)) =
-        q * (X - C (α 0 * d 0 ^ b.val)) := by
-      rw [Fin.prod_univ_succ, mul_comm]
+      aeval (F * T ^ b.val) (q * (X - C (α i₀ * d i₀ ^ b.val))) = 0 := by
+    let b' : Fin (Fintype.card m) := b.cast hcard
+    have h_prod : ∏ i : m, (X - C (α i * d i ^ b.val)) =
+        q * (X - C (α i₀ * d i₀ ^ b.val)) := by
+      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀), mul_comm]
       congr 1
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [hd i.succ (Fin.succ_ne_zero i), one_pow, mul_one]
+      refine Finset.prod_congr rfl fun i hi ↦ ?_
+      rw [hd i (Finset.mem_erase.mp hi).1, one_pow, mul_one]
     rw [← h_prod]
     simpa [b'] using hF b'
-  have hζ_q : Function.Injective fun b : Fin (q.natDegree + 1) ↦ d 0 ^ b.val :=
-    hζ_inj.comp (Fin.castOrderIso (congrArg (· + 1) hq_deg)).injective
+  have hζ_q : Function.Injective fun b : Fin (q.natDegree + 1) ↦ d i₀ ^ b.val :=
+    hζ_inj.comp (Fin.castOrderIso hcard).injective
   exact mul_eq_smul_of_aeval_mul_pow_eq_zero (hFT.sub_right (Commute.one_right F)) hT hq_coeff
     hd_ne hζ_q hF_q
 

@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Algebra.Polynomial.Eval.SemiconjScalar
 import TauCeti.Algebra.Polynomial.SeparableKer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.Trace.PolynomialAction
 
 /-!
@@ -105,51 +106,6 @@ structure IsParahoricCompatible (ρ : Representation R (GL m K) V) [IsSmooth ρ]
 
 end IsParahoricCompatible
 
-/-- A diagonal matrix in `GL_m(K)` whose entries all have valuation `1` lies in the image of any
-parahoric subgroup `parahoricSubgroup τ 𝔪`. -/
-private theorem diagGL_mem_map_parahoricSubgroup_of_valued_eq_one {K Γ₀ m α : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] [Fintype m] [DecidableEq m] [LinearOrder α]
-    (τ : m → α) {t : m → Kˣ} (ht : ∀ i, Valued.v (t i : K) = 1) :
-    GeneralLinearGroup.diagonal t ∈
-      (TauCeti.parahoricSubgroup τ
-        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-        (GeneralLinearGroup.map (algebraMap _ K)) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  refine Subgroup.mem_map.mpr ⟨GeneralLinearGroup.diagonal fun i ↦
-    𝒪.unitGroupMulEquiv ⟨t i, (Valuation.mem_unitGroup_iff (v := Valued.v) (x := t i)).mpr (ht i)⟩,
-    TauCeti.leviSubgroup_le_parahoricSubgroup τ _ (TauCeti.diagGL_mem_leviSubgroup τ _), ?_⟩
-  rw [TauCeti.map_diagGL]
-  refine congrArg GeneralLinearGroup.diagonal (funext fun i ↦ Units.ext ?_)
-  simp [Units.coe_map, ValuationSubring.coe_unitGroupMulEquiv_apply]
-
-/-- Transport `TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero` from `Fin N` to an
-arbitrary finite index type `m` with a distinguished element `i₀`. -/
-private theorem mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero_at {R A m : Type*}
-    [CommRing R] [IsDomain R] [Ring A] [Algebra R A] [Module.IsTorsionFree R A] [Fintype m]
-    (i₀ : m) {F T : A} {α d : m → R} (hd : ∀ i : m, i ≠ i₀ → d i = 1) (hd_ne : d i₀ ≠ 0)
-    (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ d i₀ ^ b.val)
-    (hα : ∀ i : m, i ≠ i₀ → α i ≠ 0) (hFT : Commute F T)
-    (hT : (T - 1) * T = d i₀ • (T - 1))
-    (hF : ∀ b : Fin (Fintype.card m),
-      aeval (F * T ^ b.val) (∏ i : m, (X - C (α i * d i ^ b.val))) = 0) :
-    F * (T - 1) = α i₀ • (T - 1) := by
-  have : Nonempty m := ⟨i₀⟩
-  have : NeZero (Fintype.card m) := ⟨Fintype.card_ne_zero⟩
-  classical
-  let e₀ : Fin (Fintype.card m) ≃ m := (Fintype.equivFin m).symm
-  let em : Fin (Fintype.card m) ≃ m := e₀.trans (Equiv.swap (e₀ 0) i₀)
-  have h_em : em 0 = i₀ := Equiv.swap_apply_left (e₀ 0) i₀
-  simpa only [h_em] using TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero
-    (α := fun i ↦ α (em i)) (d := fun i ↦ d (em i))
-    (fun i hi ↦ hd (em i) (by rwa [← h_em, ne_eq, EmbeddingLike.apply_eq_iff_eq]))
-    (by simpa [h_em] using hd_ne) (by simpa [h_em] using hζ_inj)
-    (fun i hi ↦ hα (em i) (by rwa [← h_em, ne_eq, EmbeddingLike.apply_eq_iff_eq]))
-    hFT (by simpa [h_em] using hT)
-    (fun b ↦ by
-      rw [Fintype.prod_equiv em (fun i ↦ X - C (α (em i) * d (em i) ^ b.val))
-        (fun i ↦ X - C (α i * d i ^ b.val)) fun _ ↦ rfl]
-      exact hF b)
-
 section Producer
 
 variable {K L V A α : Type*} [Field K] [Valued K ℤᵐ⁰] [Field L] [AddCommGroup V] [Module ℂ V]
@@ -212,7 +168,9 @@ theorem isParahoricCompatible_of_mem_parahoricEigenspace
   obtain ⟨θ, h_exp, hθ, σ, h_anti, z, hz_mem, hz_ne, hz_inv, hz_eig⟩ :=
     ρ.exists_antitone_normalizedTorusChar_uOperator_eigenvector (hI := hI) δ hϖ hδ_one hδ_unif
       B hB hB_aniso hy_inv hy_ne (fun t ↦ c (GeneralLinearGroup.diagonal t))
-      (fun _ ht ↦ hy_P _ (diagGL_mem_map_parahoricSubgroup_of_valued_eq_one τ ht))
+      (fun _ ht ↦ hy_P _ ((𝒪.diagGL_mem_map_parahoricSubgroup_iff τ).mpr fun i ↦
+        (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.1
+          (ht i)))
       (fun σ hσ ↦ ⟨c (TauCeti.permutationGL σ), hy_P _ <| Subgroup.mem_map.mpr
         ⟨TauCeti.permutationGL σ,
           TauCeti.leviSubgroup_le_parahoricSubgroup τ _
@@ -346,7 +304,7 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
       by_cases hi : i = ⊥ <;> simp [IsRoot, d, hi, hχ_one]
     simpa [mul_sub, sub_eq_zero, Algebra.algebraMap_eq_smul_one] using h_ev
   have hFT : F * (T₀ - 1) = e (θ ⊥ ϖ : R) • (T₀ - 1) :=
-    mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero_at ⊥
+    TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero ⊥
       (α := fun i ↦ e (θ i ϖ : R)) (d := fun i ↦ e (d i))
       (fun i hi ↦ by simp [hd_ne i hi]) (by simpa [d] using hχ)
       (fun a b hab ↦ hζ_inj (e.injective (by simpa [d, ← map_pow] using hab)))

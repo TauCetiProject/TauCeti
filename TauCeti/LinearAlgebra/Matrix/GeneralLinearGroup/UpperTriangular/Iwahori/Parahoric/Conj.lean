@@ -26,6 +26,8 @@ subgroups, and diagonal conjugations by `GeneralLinearGroup.diagonal (Pi.mulSing
 
 * `TauCeti.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the image of
   `TauCeti.parahoricSubgroup τ 𝔪` in `GL_m(K)`.
+* `ValuationSubring.diagGL_mem_map_parahoricSubgroup_iff`: a diagonal matrix in `GL_m(K)` lies in
+  the image of `TauCeti.parahoricSubgroup τ 𝔪` iff all of its entries have valuation `1`.
 * `ValuationSubring.permutationGL_mul_diagGL_inv_mul_mul_mem_map_parahoricSubgroup`: valuation
   criterion for conjugation by `permutationGL σ * GeneralLinearGroup.diagonal t` into the image of
   `TauCeti.parahoricSubgroup τ 𝔪`.
@@ -88,6 +90,36 @@ theorem _root_.TauCeti.mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] 
       simpa using congr_fun₂ (congrArg (fun x : GL m K ↦ (x : Matrix m m K)) hk) i j
     rw [A.valuation_lt_one_iff, hentry]
     exact hlow i j hij
+
+/-- A diagonal matrix in `GL_m(K)` lies in the image of `parahoricSubgroup τ (maximalIdeal A)` if
+and only if all of its entries have valuation `1`. -/
+theorem diagGL_mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] [DecidableEq m]
+    [LinearOrder α] (τ : m → α) {t : m → Kˣ} :
+    GeneralLinearGroup.diagonal t ∈
+        (parahoricSubgroup τ (IsLocalRing.maximalIdeal A)).map
+          (GeneralLinearGroup.map (algebraMap A K)) ↔
+      ∀ i : m, A.valuation (t i : K) = 1 := by
+  rw [mem_map_parahoricSubgroup_iff]
+  refine ⟨fun ⟨h1, _, hdet⟩ i ↦ ?_, fun ht ↦ ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, ?_⟩⟩
+  · have hle : ∀ j : m, A.valuation (t j : K) ≤ 1 := fun j ↦ by
+      simpa using h1 j j
+    have hprod : ∏ j : m, A.valuation (t j : K) = 1 := by
+      simpa [Matrix.det_diagonal, map_prod] using hdet
+    exact le_antisymm (hle i) (by
+      by_contra hlt
+      have hlt' : A.valuation (t i : K) < 1 := lt_of_le_of_ne (hle i) (not_le.mp hlt).ne
+      have hrest : ∏ j ∈ Finset.univ.erase i, A.valuation (t j : K) ≤ 1 :=
+        Finset.prod_le_one fun j _ ↦ hle j
+      have hprod_lt : ∏ j : m, A.valuation (t j : K) < 1 := by
+        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+        exact (mul_le_of_le_one_right' hrest).trans_lt hlt'
+      exact hprod_lt.ne hprod)
+  · by_cases h : i = j
+    · subst h; simp [ht]
+    · simp [h]
+  · have hne : i ≠ j := fun h ↦ by subst h; exact lt_irrefl _ hij
+    simp [hne]
+  · simp [Matrix.det_diagonal, map_prod, ht]
 
 /-- Valuation criterion for a monomial conjugate
 `(permutationGL σ * GeneralLinearGroup.diagonal t)⁻¹ * g *
