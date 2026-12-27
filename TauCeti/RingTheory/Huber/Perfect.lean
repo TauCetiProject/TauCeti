@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import TauCeti.RingTheory.Huber.Uniform
+import Mathlib.Algebra.CharP.Subring
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.RingTheory.Huber.ZeroSequenceOfUnits
 import TauCeti.Topology.Algebra.OpenMapping.Henkel
@@ -29,7 +30,8 @@ Tate rings are exactly the perfect complete Tate rings.
 * `TauCeti.Huber.continuous_iterateFrobeniusEquiv_symm`: taking `p ^ n`-th roots is continuous.
 * `TauCeti.Huber.IsUniform.of_perfectRing`: `R` is uniform.
 * `RingHom.perfectRing_topologicalClosure_range`: the closure of a perfect ring's image in `R`
-  is perfect; no topology on the source or continuity of the homomorphism is required.
+  is perfect; no topology on the source or continuity of the homomorphism is required. So it is
+  closed under `p ^ k`-th roots (`RingHom.mem_topologicalClosure_range_of_pow_mem`).
 
 ## Implementation notes
 
@@ -174,3 +176,17 @@ theorem RingHom.perfectRing_topologicalClosure_range {A R : Type*} [CommRing A] 
   · intro x
     exact ⟨⟨(frobeniusEquiv R p).symm x, map_mem_closure hroot x.property hmem⟩,
       Subtype.ext ((frobeniusEquiv R p).apply_symm_apply x)⟩
+
+/-- The closure of the image of a perfect ring in a perfect complete Hausdorff Tate ring of
+characteristic `p` is closed under `p ^ k`-th roots: if `x ^ p ^ k` lies in it, so does `x`. -/
+theorem RingHom.mem_topologicalClosure_range_of_pow_mem {A R : Type*} [CommRing A] [CommRing R]
+    [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
+    [TauCeti.Huber.IsTateRing R] [CompleteSpace R] [T2Space R]
+    (f : A →+* R) (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing A p] [PerfectRing R p]
+    (k : ℕ) {x : R} (hx : x ^ p ^ k ∈ f.range.topologicalClosure) :
+    x ∈ f.range.topologicalClosure := by
+  have := f.perfectRing_topologicalClosure_range p
+  obtain ⟨z, hz⟩ :=
+    (iterateFrobeniusEquiv f.range.topologicalClosure p k).surjective ⟨_, hx⟩
+  have hzx : (z : R) = x := (iterateFrobeniusEquiv R p k).injective (congrArg Subtype.val hz)
+  exact hzx ▸ z.property

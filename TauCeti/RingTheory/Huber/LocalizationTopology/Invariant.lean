@@ -484,11 +484,11 @@ private theorem exists_mvPolynomial_eval₂_eq_pow_card (y : Localization.Away s
   -- the coefficients of `N` are power-bounded
   have hpb : N ∈ (MvPolynomial.map (powerBoundedSubring A).subtype).range :=
     Subring.prod_mem _ fun g _ ↦ ⟨MvPolynomial.map ((MulSemiringAction.toRingHom G A g).restrict
-      (powerBoundedSubring A) (powerBoundedSubring A)
-        fun _ hx ↦ IsInvariantSubring.smul_mem g hx) Q, by
+      (powerBoundedSubring A) (powerBoundedSubring A) fun _ hx ↦ by
+        rw [MulSemiringAction.toRingHom_apply]; exact IsInvariantSubring.smul_mem g hx) Q, by
         simp only [QA, MvPolynomial.map_map]
         exact congrArg (fun f : powerBoundedSubring A →+* A ↦ MvPolynomial.map f Q)
-          (RingHom.ext fun _ ↦ rfl)⟩
+          (RingHom.ext fun _ ↦ by simp [RingHom.coe_restrict_apply])⟩
   obtain ⟨N₀, hN₀⟩ := hpb
   refine ⟨N', fun i ↦ ?_, awayMap_injective s ?_⟩
   · have h := congrArg (fun q : MvPolynomial T A ↦ q.coeff i) (hN₀.trans hN'.symm)
@@ -597,6 +597,7 @@ theorem isHomeomorph_ratLocFixedPointsHom_of_denseRange [IsUniform (ratLoc P' T 
   have hcomp : (Subtype.val ∘ ψ) = ((↑) : Localization.Away (s : A) →
       ratLoc P (T.map (Function.Embedding.subtype _)) s hden) ∘ awayMap s := by
     funext x
+    rw [Function.comp_apply, Function.comp_apply, RingHom.comp_apply, coe_ratLocFixedPointsHom]
     exact P'.completionLocMap_coe T s _ hden' P _ _ _ (s : A) _ hden _ _ x
   have hψ : @IsInducing _ _ (P'.locTopology T s _ hden') _ ψ := by
     let _ := P.locUniformSpace (T.map (Function.Embedding.subtype _)) (s : A)

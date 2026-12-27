@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Invariant
 public import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
 import Mathlib.Algebra.CharP.Subring
-import Mathlib.Algebra.Field.ZMod
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.Perfect
@@ -62,32 +61,6 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [UniformSpace A] [IsU
   (P' : PairOfDefinition (FixedPoints.subring A G))
   (hden' : P'.HasDenominatorPower T s (Localization.Away s))
 
-/-- For `n ≠ 0` with `pᵏ ∥ n`, the binomial coefficient `(n choose pᵏ)` is invertible in
-characteristic `p`: by Lucas's theorem it is `n / pᵏ` modulo `p`, which `p` does not divide. -/
-private theorem exists_natCast_mul_choose_eq_one {C : Type*} [CommRing C] [CharP C p] (n : ℕ)
-    (hn : n ≠ 0) : ∃ d : ℕ, (d : C) * (n.choose (p ^ n.factorization p) : C) = 1 := by
-  have hne : ((n / p ^ n.factorization p : ℕ) : ZMod p) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact Nat.not_dvd_ordCompl Fact.out hn
-  have h := Choose.natCast_choose_pow_mul (R := C) (q := p) n (n.factorization p) 1
-  rw [mul_one, Nat.choose_one_right] at h
-  refine ⟨((n / p ^ n.factorization p : ℕ) : ZMod p)⁻¹.val, ?_⟩
-  rw [h, ← map_natCast (ZMod.castHom (dvd_refl p) C), ← map_natCast (ZMod.castHom (dvd_refl p) C)
-    (n / _), ← map_mul, ZMod.natCast_zmod_val, inv_mul_cancel₀ hne, map_one]
-
-/-- The closure of the image of a perfect ring in a perfect complete Hausdorff Tate ring of
-characteristic `p` is closed under `pᵏ`-th roots, being perfect
-(`RingHom.perfectRing_topologicalClosure_range`). -/
-private theorem mem_topologicalClosure_range_of_pow_mem {R S : Type*} [CommRing R] [CommRing S]
-    [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S] [IsTateRing S] [CompleteSpace S]
-    [T2Space S] [CharP S p] [PerfectRing S p] [PerfectRing R p] (ρ : R →+* S)
-    (k : ℕ) {x : S} (hx : x ^ p ^ k ∈ ρ.range.topologicalClosure) :
-    x ∈ ρ.range.topologicalClosure := by
-  have := ρ.perfectRing_topologicalClosure_range p
-  obtain ⟨z, hz⟩ := (iterateFrobeniusEquiv ρ.range.topologicalClosure p k).surjective ⟨_, hx⟩
-  have hzx : (z : S) = x := (iterateFrobeniusEquiv S p k).injective (congrArg Subtype.val hz)
-  exact hzx ▸ z.property
-
 omit [Fact p.Prime] [IsUniformAddGroup A] [IsTateRing A] [CompleteSpace A] [T2Space A]
   [PerfectRing A p] [Finite G] in
 /-- **Elementary symmetric functions of orbits land in the image of `Aᴳ⟨T/s⟩`.** For `z ∈ A[1/s]`,
@@ -137,11 +110,9 @@ private theorem esymm_map_univ_smul_coe_mem_range [Fintype G] (n : ℕ)
       FixedPoints.subring A G), ?_⟩
   exact coe_ratLocFixedPointsHom_algebraMap P T s hden P' hden' _
 
-/-- **Invariants of `A[1/s]` are dense in `A⟨T/s⟩ᴳ`** in characteristic `p`, for a perfect
-complete Hausdorff Tate ring `A` and a finite group `G` of any order. Write `|G| = pᵏ m` with
-`p ∤ m`. For an invariant `x`, the `pᵏ`-th elementary symmetric function of the orbit of an
-approximation of `x` is an invariant approximation of `(|G| choose pᵏ) x^{pᵏ}`; the binomial
-coefficient is a unit, and the closure of the image is perfect. -/
+/-- **Invariants of `A[1/s]` are dense in `A⟨T/s⟩ᴳ`** in characteristic `p`: for a perfect
+complete Hausdorff Tate ring `A` with `p = 0` and a finite group `G` of any order, the comparison
+`Aᴳ⟨T/s⟩ → A⟨T/s⟩ᴳ` has dense image. -/
 theorem denseRange_ratLocFixedPointsHom_of_perfectRing (hp0 : (p : A) = 0) :
     DenseRange (ratLocFixedPointsHom P T s hden P' hden') := by
   have := Fintype.ofFinite G
@@ -185,14 +156,14 @@ theorem denseRange_ratLocFixedPointsHom_of_perfectRing (hp0 : (p : A) = 0) :
     exact esymm_map_univ_smul_coe_mem_range P T s hden P' hden' _ z
   have hFx : F x = ((Fintype.card G).choose (p ^ k) : _) * x ^ p ^ k :=
     TauCeti.esymm_map_univ_smul_of_forall_smul_eq hx _
-  obtain ⟨d, hd⟩ := exists_natCast_mul_choose_eq_one
-    (C := ratLoc P (T.map (Function.Embedding.subtype _)) (s : A) hden) (Fintype.card G)
-    Fintype.card_ne_zero
+  obtain ⟨d, hd⟩ := Choose.exists_natCast_mul_choose_pow_factorization_eq_one
+    (R := ratLoc P (T.map (Function.Embedding.subtype _)) (s : A) hden) (p := p)
+    (Fintype.card_ne_zero (α := G))
   -- so `x ^ pᵏ` lies in the closure of the image of `ρ`, which is perfect
   have hxk : x ^ p ^ k ∈ ρ.range.topologicalClosure := by
     rw [← one_mul (x ^ _), ← hd, mul_assoc, ← hFx, ← map_natCast ρ]
     exact Subring.mul_mem _ (subset_closure ⟨_, rfl⟩) hFS
-  exact mem_topologicalClosure_range_of_pow_mem ρ k hxk
+  exact ρ.mem_topologicalClosure_range_of_pow_mem p k hxk
 
 omit [IsTateRing A] [Finite G] in
 /-- The completed rational localisation `Aᴳ⟨T/s⟩` of the invariants is perfectoid, hence

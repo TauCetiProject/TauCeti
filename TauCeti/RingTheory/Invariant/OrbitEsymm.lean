@@ -46,10 +46,6 @@ theorem smul_esymm_map_univ_smul (g : G) (a : R) (n : ℕ) :
 copies of `a`, are the binomial multiples `(|G| choose n) aⁿ`. -/
 theorem esymm_map_univ_smul_of_forall_smul_eq {a : R} (ha : ∀ g : G, g • a = a) (n : ℕ) :
     (Finset.univ.val.map fun h : G ↦ h • a).esymm n = (Fintype.card G).choose n * a ^ n := by
-  have h : Finset.univ.val.map (fun g : G ↦ g • a) =
-      (Multiset.replicate (Fintype.card G) (1 : R)).map (a * ·) := by
-    rw [Multiset.map_replicate, mul_one, funext ha, Multiset.map_const', Finset.card_val,
-      Finset.card_univ]
-  rw [h, Multiset.esymm_map_mul, Multiset.esymm_replicate_one, mul_comm]
+  rw [funext ha, Multiset.map_const', Finset.card_val, Finset.card_univ, Multiset.esymm_replicate]
 
 end TauCeti
