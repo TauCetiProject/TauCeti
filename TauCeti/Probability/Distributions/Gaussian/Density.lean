@@ -61,6 +61,10 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   `multivariateGaussian m (c • S)` when `S.PosDef`);
 * `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
   `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
+* `EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod` — the standard density is the product
+  of the real densities of the coordinates;
+* `EuclideanSpace.multivariateGaussianPDF_of_unique` — in dimension one the density is the real
+  Gaussian density;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
   `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — for symmetric `S`, the
   gradient `-φ(y) S⁻¹ (y - m)` of the density expression `φ`, and for positive definite `S` the
@@ -116,7 +120,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
-open scoped ENNReal RealInnerProductSpace MatrixOrder Matrix.Norms.L2Operator
+open scoped ENNReal NNReal RealInnerProductSpace MatrixOrder Matrix.Norms.L2Operator
 
 namespace TauCeti.Probability
 
@@ -299,6 +303,30 @@ theorem toReal_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix �
     (x : EuclideanSpace ℝ ι) :
     (multivariateGaussianPDF m S x).toReal = multivariateGaussianPDFReal m S x := by
   rw [multivariateGaussianPDF, ENNReal.toReal_ofReal (multivariateGaussianPDFReal_nonneg m S x)]
+
+/-- The standard Gaussian density is the product of the real standard Gaussian densities of the
+coordinates. -/
+theorem _root_.EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod (y : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDF 0 1 y = ∏ i, gaussianPDF 0 1 (y i) := by
+  simp only [multivariateGaussianPDF_def, gaussianPDF]
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg 0 1 (y i),
+    prod_gaussianPDFReal_zero_one, multivariateGaussianPDFReal_def]
+  simp [neg_div, EuclideanSpace.real_norm_sq_eq]
+
+/-- Over an index type with one element the multivariate Gaussian density is the real one. -/
+theorem _root_.EuclideanSpace.multivariateGaussianPDF_of_unique [Unique ι]
+    (m y : EuclideanSpace ℝ ι) (v : ℝ≥0) :
+    multivariateGaussianPDF m (Matrix.of fun _ _ ↦ (v : ℝ)) y =
+      gaussianPDF (m default) v (y default) := by
+  have hdet : (Matrix.of fun _ _ ↦ (v : ℝ) : Matrix ι ι ℝ).det = v := by simp
+  simp only [multivariateGaussianPDF_def, gaussianPDF_def, multivariateGaussianPDFReal_def,
+    gaussianPDFReal_def, hdet]
+  congr 2
+  · rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by positivity), Real.mul_rpow (by positivity)
+      v.coe_nonneg]
+    norm_num
+  · simp [PiLp.inner_apply, Matrix.toLpLin_apply]
+    ring
 
 /-- The real-valued density is measurable. -/
 @[fun_prop]

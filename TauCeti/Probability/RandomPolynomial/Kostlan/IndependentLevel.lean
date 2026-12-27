@@ -16,7 +16,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Wishart.AbsDet
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Pi
@@ -36,7 +35,7 @@ with `p` the density of `ξ`.
 
 This file proves that reduction and computes the integrand. Weighting the law of the coefficients of
 `Xᵢ` by the density of `-aᵢ₀` at `Fᵢ t` is Bayes' formula for one real observation
-(`TauCeti.withDensity_gaussianPDF_inner_multivariateGaussian`). It gives the factor
+(`Matrix.PosSemidef.withDensity_gaussianPDF_inner_multivariateGaussian`). It gives the factor
 `(2π qᵢ)^(-1/2)`, `qᵢ = (1 + ‖t‖²)^(dᵢ)`, times a Gaussian law under which `∇Fᵢ t` has covariance
 `qᵢ dᵢ M(t)`, with `M(t) = TauCeti.fubiniStudyMetric t`. The rows of `DF(t)` therefore have
 proportional covariance matrices, and the mean absolute determinant of a Gaussian matrix gives
@@ -47,7 +46,7 @@ The degrees may be zero, in which case both sides vanish, and so may the number 
 
 ## Main definitions
 
-* `TauCeti.kostlanNonconstantPart t x`: the value at `t` of the system of polynomials without
+* `EuclideanSpace.kostlanNonconstantPart t x`: the value at `t` of the system of polynomials without
   constant term whose coefficients are `x`.
 
 ## Main results
@@ -74,7 +73,7 @@ public section
 
 noncomputable section
 
-open Matrix MeasureTheory ProbabilityTheory Real TauCeti.Probability WithLp
+open EuclideanSpace Matrix MeasureTheory ProbabilityTheory Real TauCeti.Probability WithLp
 open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
@@ -83,13 +82,13 @@ variable {m : ℕ} {d : Fin m → ℕ}
 
 /-- The value at `t` of the system of `m` polynomials in `m` variables without constant term whose
 `i`-th member has degree at most `d i` and coefficients `x i j`, `j ≠ 0`. -/
-def kostlanNonconstantPart (t : EuclideanSpace ℝ (Fin m))
+def _root_.EuclideanSpace.kostlanNonconstantPart (t : EuclideanSpace ℝ (Fin m))
     (x : (i : Fin m) → EuclideanSpace ℝ {j : MultiIndex m (d i) // j ≠ 0}) :
     EuclideanSpace ℝ (Fin m) :=
   toLp 2 fun i ↦ ∑ j, x i j * j.val.monomial t
 
 @[simp]
-theorem kostlanNonconstantPart_apply (t : EuclideanSpace ℝ (Fin m))
+theorem _root_.EuclideanSpace.kostlanNonconstantPart_apply (t : EuclideanSpace ℝ (Fin m))
     (x : (i : Fin m) → EuclideanSpace ℝ {j : MultiIndex m (d i) // j ≠ 0}) (i : Fin m) :
     kostlanNonconstantPart t x i = ∑ j, x i j * j.val.monomial t := (rfl)
 
@@ -133,7 +132,8 @@ private theorem measurable_gradMatrix (t : EuclideanSpace ℝ (Fin m)) :
     (LinearMap.continuous_of_finiteDimensional (gradMatrix (d i) t).toEuclideanLin).measurable.comp
       (measurable_pi_apply i)
 
-/-- The derivative of the nonconstant part has the gradients of the polynomials as its rows. -/
+/-- The determinant of the derivative of the nonconstant part is that of the matrix whose rows are
+the gradients of the polynomials. -/
 private theorem det_fderiv_kostlanNonconstantPart (t : EuclideanSpace ℝ (Fin m))
     (x : (i : Fin m) → EuclideanSpace ℝ {j : MultiIndex m (d i) // j ≠ 0}) :
     (fderiv ℝ (fun s ↦ kostlanNonconstantPart s x) t).det =
@@ -179,11 +179,16 @@ private theorem gradMatrix_mul_sub_mul_transpose (k : ℕ) (t : EuclideanSpace �
     rw [Fintype.sum_eq_add_sum_subtype_ne _ 0, Matrix.mul_apply]
     simp only [C, mul_diagonal, gradMatrix, of_apply, transpose_apply]
     simp [mul_comm]
+  have hmat : gradMatrix k t * (C - ((1 + ‖t‖ ^ 2) ^ k)⁻¹ • vecMulVec v v) * (gradMatrix k t)ᵀ =
+      gradMatrix k t * C * (gradMatrix k t)ᵀ -
+        ((1 + ‖t‖ ^ 2) ^ k)⁻¹ • vecMulVec (gradMatrix k t *ᵥ v) (gradMatrix k t *ᵥ v) := by
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, mul_vecMulVec,
+      vecMulVec_mul, vecMul_transpose]
   ext l l'
-  rw [Matrix.smul_apply, smul_eq_mul, ← sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div,
-    sum_kostlanWeight_mul_monomial_mul_monomial, real_inner_self_eq_norm_sq, ← hv, ← hv, ← hC,
-    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul,
-    vecMul_transpose, Matrix.sub_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul]
+  have hcov := sum_kostlanWeight_mul_fderiv_mul_fderiv_sub_div (d := k) t l l'
+  simp only [← hC, ← hv, sum_kostlanWeight_mul_monomial_mul_monomial,
+    real_inner_self_eq_norm_sq] at hcov
+  simp only [hmat, Matrix.sub_apply, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, ← hcov]
   ring
 
 /-- The law of the gradient of one polynomial, weighted by the density of its constant coefficient
@@ -204,7 +209,7 @@ private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fi
     funext x
     rw [gaussianPDF, gaussianPDF, gaussianPDFReal_comm]
     simp [e, PiLp.inner_apply]
-  have h := withDensity_gaussianPDF_inner_multivariateGaussian hC 0 e one_ne_zero 0
+  have h := hC.withDensity_gaussianPDF_inner_multivariateGaussian 0 e one_ne_zero 0
   have hmap := map_affine_multivariateGaussian 0
     (S := C - ((1 + ‖t‖ ^ 2) ^ k)⁻¹ • vecMulVec (C *ᵥ e) (C *ᵥ e)) ?_ (gradMatrix k t) 0
   · simp only [map_zero, add_zero] at hmap
@@ -217,14 +222,6 @@ private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fi
     simp [gaussianPDF, gaussianPDFReal, hq]
   · have h1 := hC.sub_inv_smul_vecMulVec_mulVec e zero_le_one
     rwa [he, add_sub_cancel] at h1
-
-/-- The standard Gaussian density is the product of the densities of the coordinates. -/
-private theorem multivariateGaussianPDF_zero_one_eq_prod (y : EuclideanSpace ℝ (Fin m)) :
-    multivariateGaussianPDF 0 1 y = ∏ i, gaussianPDF 0 1 (y i) := by
-  simp only [multivariateGaussianPDF_def, gaussianPDF]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg 0 1 (y i),
-    prod_gaussianPDFReal_zero_one, multivariateGaussianPDFReal_def]
-  simp [neg_div, EuclideanSpace.real_norm_sq_eq]
 
 /-- The mean absolute determinant of a Gaussian matrix whose rows are independent, with covariance
 matrices proportional to a common one. -/
@@ -247,7 +244,7 @@ private theorem lintegral_abs_det_pi_smul {M : Matrix (Fin m) (Fin m) ℝ} (hM :
     rw [← ENNReal.ofReal_mul hp, show (∏ i, √(c i)) * |(of fun i l ↦ z i l).det| =
       |(∏ i, √(c i)) * (of fun i l ↦ z i l).det| by rw [abs_mul, abs_of_nonneg hp],
       ← det_mul_column]
-    rfl
+    simp only [PiLp.smul_apply, smul_eq_mul, of_apply]
   simp_rw [hdet]
   have h := lintegral_abs_det_gaussian
     (P := Measure.pi fun _ : Fin m ↦ multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) M)
@@ -267,11 +264,14 @@ private theorem prod_inv_sqrt_mul_eq (d : Fin m → ℕ) {q : ℝ} (hq : 0 < q) 
     field_simp
   have h2 {x : ℝ} (hx : 0 < x) : x ^ (-((m : ℝ) + 1) / 2) = (√x ^ (m + 1))⁻¹ := by
     rw [← inv_pow, inv_sqrt_pow_eq_rpow hx.le, Nat.cast_add_one]
-  rw [← mul_assoc, ← Finset.prod_mul_distrib, Finset.prod_congr rfl fun i _ ↦ h1 i,
-    Finset.prod_mul_distrib, h2 pi_pos, h2 hq, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin, sqrt_mul (by positivity : (0 : ℝ) ≤ 2 ^ m), sqrt_inv, sqrt_mul zero_le_two π,
-    ← sqrt_prod _ fun i _ ↦ by positivity]
-  rw [sqrt_pow (by positivity), sqrt_pow hq.le, mul_inv, mul_pow, inv_pow, inv_pow, pow_succ (√π)]
+  have hprod : (∏ i, (√(2 * π * q ^ d i))⁻¹) * ∏ i, √(q ^ d i * d i) =
+      (√(2 * π))⁻¹ ^ m * √(∏ i, (d i : ℝ)) := by
+    rw [← Finset.prod_mul_distrib, sqrt_prod _ fun i _ ↦ by positivity]
+    simp only [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  have hdet : √(2 ^ m * (q ^ (m + 1))⁻¹) = √2 ^ m * (√q ^ (m + 1))⁻¹ := by
+    rw [sqrt_mul (by positivity), sqrt_inv, sqrt_pow zero_le_two, sqrt_pow hq.le]
+  rw [← mul_assoc, hprod, hdet, h2 pi_pos, h2 hq, sqrt_mul zero_le_two π]
+  simp only [mul_inv, mul_pow, inv_pow, pow_succ]
   field_simp
 
 /-- The law of the derivative matrix, weighted by the density of the level at the value. -/
@@ -284,7 +284,7 @@ private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
       ENNReal.ofReal (∏ i, (√(2 * π * (1 + ‖t‖ ^ 2) ^ d i))⁻¹) •
         Measure.pi fun i ↦ multivariateGaussian 0
           (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t) := by
-  simp only [multivariateGaussianPDF_zero_one_eq_prod, kostlanNonconstantPart_apply]
+  simp only [EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod, kostlanNonconstantPart_apply]
   have (i : Fin m) : SigmaFinite ((multivariateGaussian 0
       (diagonal fun j : {j : MultiIndex m (d i) // j ≠ 0} ↦ kostlanWeight j.val)).withDensity
         fun x ↦ gaussianPDF 0 1 (∑ j, x j * j.val.monomial t)) :=
@@ -324,12 +324,18 @@ private theorem lintegral_abs_det_fderiv_kostlanNonconstantPart (d : Fin m → �
     (g := fun x ↦ ENNReal.ofReal |(of fun i l ↦ (gradMatrix (d i) t).toEuclideanLin (x i) l).det|)
     (by fun_prop)
   simp only [Pi.mul_apply] at h
-  rw [← h, ← lintegral_map (f := fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦
-      ENNReal.ofReal |(of fun i l ↦ z i l).det|) (by fun_prop) hlin,
-    map_withDensity_kostlanNonconstantPart, lintegral_smul_measure,
-    lintegral_abs_det_pi_smul (posDef_fubiniStudyMetric t).posSemidef fun i ↦ by positivity,
-    smul_eq_mul, ← ENNReal.ofReal_mul (Finset.prod_nonneg fun i _ ↦ by positivity),
-    det_fubiniStudyMetric, Fintype.card_fin, prod_inv_sqrt_mul_eq d (by positivity)]
+  -- Change variables to the rows of the derivative matrix.
+  have hmap := lintegral_map (μ := (Measure.pi fun i ↦ multivariateGaussian 0
+      (diagonal fun j : {j : MultiIndex m (d i) // j ≠ 0} ↦ kostlanWeight j.val)).withDensity
+        fun x ↦ multivariateGaussianPDF 0 1 (kostlanNonconstantPart t x))
+    (f := fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦ ENNReal.ofReal |(of fun i l ↦ z i l).det|)
+    (by fun_prop) hlin
+  rw [map_withDensity_kostlanNonconstantPart, lintegral_smul_measure, smul_eq_mul,
+    lintegral_abs_det_pi_smul (posDef_fubiniStudyMetric t).posSemidef fun i ↦ by positivity] at hmap
+  rw [← h, ← hmap, ← ENNReal.ofReal_mul (Finset.prod_nonneg fun i _ ↦ by positivity)]
+  -- What remains is an identity between the real constants.
+  simp only [det_fubiniStudyMetric, Fintype.card_fin, prod_inv_sqrt_mul_eq d
+    (by positivity : 0 < 1 + ‖t‖ ^ 2)]
 
 section RandomCoefficients
 

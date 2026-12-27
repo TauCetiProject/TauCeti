@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 public import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
@@ -33,13 +34,12 @@ the posterior covariance is the rank-one update `C - (C x) (C x)ᵀ / (v + x ⬝
 
 ## Main results
 
-* `TauCeti.lintegral_multivariateGaussianPDF_linearGaussian`: the average of the density of
+* `Matrix.lintegral_multivariateGaussianPDF_linearGaussian`: the average of the density of
   `N(A u, Γ)` at `y` over the prior is the density of `N(A m₀, A C Aᵀ + Γ)` at `y`.
-* `TauCeti.withDensity_multivariateGaussianPDF_linearGaussian`: the prior weighted by the density of
+* `Matrix.withDensity_multivariateGaussianPDF_linearGaussian`: the prior weighted by the density of
   the observation is the evidence times the posterior.
-* `TauCeti.withDensity_gaussianPDF_inner_multivariateGaussian`: the case of one real observation.
-* `Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec`: the posterior covariance after one real
-  observation is positive semidefinite.
+* `Matrix.PosSemidef.withDensity_gaussianPDF_inner_multivariateGaussian`: the case of one real
+  observation.
 
 ## References
 
@@ -99,8 +99,8 @@ private theorem continuous_lintegral_multivariateGaussianPDF (A : Matrix κ ι �
 /-- **The evidence of a linear Gaussian problem.** Averaging the density of `N(A u, Γ)` at `y` over
 the prior `u ∼ N(m₀, C)` gives the density of `N(A m₀, A C Aᵀ + Γ)` at `y`, for every `y`. The noise
 covariance `Γ` is positive definite and the prior covariance `C` may be singular. -/
-theorem lintegral_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ) (hΓ : Γ.PosDef)
-    (hC : C.PosSemidef) (m₀ : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
+theorem _root_.Matrix.lintegral_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ)
+    (hΓ : Γ.PosDef) (hC : C.PosSemidef) (m₀ : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
     ∫⁻ u, multivariateGaussianPDF (A.toEuclideanLin u) Γ y ∂multivariateGaussian m₀ C =
       multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C) y := by
   have hA : Continuous A.toEuclideanLin := LinearMap.continuous_of_finiteDimensional _
@@ -133,18 +133,14 @@ theorem lintegral_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ) 
       (multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C)) := by
     rw [multivariateGaussianPDF_def]
     exact ENNReal.continuous_ofReal.comp (continuous_multivariateGaussianPDFReal _ _)
-  refine congrFun (Measure.eq_of_ae_eq ((withDensity_eq_iff hcont.aemeasurable
-    hcont'.aemeasurable ?_).1 hlaw) hcont hcont') y
-  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, hlaw,
-    ← multivariateGaussian_eq_withDensity hS]
-  exact measure_ne_top _ _
+  exact congrFun ((withDensity_eq_iff_of_continuous hcont hcont').1 hlaw) y
 
 /-- **Bayes' formula for a linear Gaussian problem.** The prior `N(m₀, C)` weighted by the density
 of `N(A u, Γ)` at the data point `y` is the density of `N(A m₀, A C Aᵀ + Γ)` at `y` times the
 posterior `N(m₀ + K (y - A m₀), P⁺)`, for every `y`. The noise covariance `Γ` is positive definite
 and the prior covariance `C` may be singular. -/
-theorem withDensity_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ) (hΓ : Γ.PosDef)
-    (hC : C.PosSemidef) (m₀ : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
+theorem _root_.Matrix.withDensity_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ)
+    (hΓ : Γ.PosDef) (hC : C.PosSemidef) (m₀ : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ κ) :
     (multivariateGaussian m₀ C).withDensity
         (fun u ↦ multivariateGaussianPDF (A.toEuclideanLin u) Γ y) =
       multivariateGaussianPDF (A.toEuclideanLin m₀) (innovationCov A Γ C) y •
@@ -174,71 +170,13 @@ theorem withDensity_multivariateGaussianPDF_linearGaussian (A : Matrix κ ι ℝ
     lintegral_const_mul _ hm, ← evidence_def, ← smul_smul, ← hwd, ← withDensity_smul _ hm]
   exact congrArg _ (funext hdens)
 
-/-- Over a one-point index type the multivariate Gaussian density is the real one. -/
-private theorem multivariateGaussianPDF_unit {v : ℝ≥0} (m y : EuclideanSpace ℝ Unit) :
-    multivariateGaussianPDF m (of fun _ _ ↦ (v : ℝ)) y = gaussianPDF (m ()) v (y ()) := by
-  have hdet : (of fun _ _ ↦ (v : ℝ) : Matrix Unit Unit ℝ).det = v := by simp
-  rw [multivariateGaussianPDF_def, gaussianPDF_def]
-  simp only
-  rw [multivariateGaussianPDFReal_def, gaussianPDFReal_def]
-  simp only [hdet]
-  congr 2
-  · rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by positivity), Real.mul_rpow (by positivity)
-      v.coe_nonneg]
-    norm_num
-  · simp [PiLp.inner_apply, toLpLin_apply]
-    ring
-
-omit [DecidableEq ι] in
-/-- One step of the Kalman filter for a single real observation `⟪x, u⟫` with noise variance `v`:
-the innovation covariance, the gain and the updated covariance, with `s = v + x ⬝ C x`. -/
-private theorem kalman_replicateRow (hC : C.PosSemidef) (x : ι → ℝ) (v : ℝ) :
-    innovationCov (replicateRow Unit x) (of fun _ _ ↦ v) C =
-        of (fun _ _ ↦ v + x ⬝ᵥ C *ᵥ x) ∧
-      kalmanGain (replicateRow Unit x) (of fun _ _ ↦ v) C =
-        replicateCol Unit ((v + x ⬝ᵥ C *ᵥ x)⁻¹ • C *ᵥ x) ∧
-      measurementUpdate (replicateRow Unit x) (of fun _ _ ↦ v) C =
-        C - (v + x ⬝ᵥ C *ᵥ x)⁻¹ • vecMulVec (C *ᵥ x) (C *ᵥ x) := by
-  have hCA : C * (replicateRow Unit x)ᵀ = replicateCol Unit (C *ᵥ x) := by
-    ext i j
-    simp [Matrix.mul_apply, mulVec, dotProduct]
-  have hAC : replicateRow Unit x * C = replicateRow Unit (C *ᵥ x) := by
-    have := congrArg transpose hCA
-    rwa [transpose_mul, transpose_transpose, hC.isHermitian.isSymm.eq] at this
-  have hS : innovationCov (replicateRow Unit x) (of fun _ _ ↦ v) C =
-      of fun _ _ ↦ v + x ⬝ᵥ C *ᵥ x := by
-    ext i j
-    rw [innovationCov_def, Matrix.mul_assoc, hCA]
-    simp [Matrix.mul_apply, dotProduct, add_comm]
-  have hK : kalmanGain (replicateRow Unit x) (of fun _ _ ↦ v) C =
-      replicateCol Unit ((v + x ⬝ᵥ C *ᵥ x)⁻¹ • C *ᵥ x) := by
-    ext i j
-    rw [kalmanGain_def, hCA, hS]
-    simp [Matrix.mul_apply, mul_comm]
-  refine ⟨hS, hK, ?_⟩
-  ext i j
-  rw [measurementUpdate_def, Matrix.mul_assoc, hAC, hK]
-  simp [Matrix.mul_apply, vecMulVec_apply]
-
-omit [DecidableEq ι] in
-/-- The posterior covariance `C - (C x) (C x)ᵀ / (v + x ⬝ C x)` after one real observation with
-noise variance `v ≥ 0` is positive semidefinite. -/
-theorem _root_.Matrix.PosSemidef.sub_inv_smul_vecMulVec_mulVec (hC : C.PosSemidef) (x : ι → ℝ)
-    {v : ℝ} (hv : 0 ≤ v) :
-    (C - (v + x ⬝ᵥ C *ᵥ x)⁻¹ • vecMulVec (C *ᵥ x) (C *ᵥ x)).PosSemidef := by
-  have hΓ : (of fun _ _ ↦ v : Matrix Unit Unit ℝ).PosSemidef := by
-    rw [← diagonal_unique fun _ : Unit ↦ v]
-    exact PosSemidef.diagonal fun _ ↦ hv
-  rw [← (kalman_replicateRow hC x v).2.2]
-  exact hC.measurementUpdate hΓ _
-
 /-- **Bayes' formula for one real observation.** Let `u ∼ N(m₀, C)`, with `C` positive semidefinite,
 possibly singular, and observe `⟪x, u⟫` with independent noise `N(0, v)`, `v ≠ 0`. The prior
 weighted by the density of `N(⟪x, u⟫, v)` at `y` is the density of `N(⟪x, m₀⟫, v + x ⬝ C x)` at `y`
 times the Gaussian law with mean `m₀ + ((y - ⟪x, m₀⟫) / (v + x ⬝ C x)) C x` and covariance
 `C - (C x) (C x)ᵀ / (v + x ⬝ C x)`. -/
-theorem withDensity_gaussianPDF_inner_multivariateGaussian (hC : C.PosSemidef)
-    (m₀ x : EuclideanSpace ℝ ι) {v : ℝ≥0} (hv : v ≠ 0) (y : ℝ) :
+theorem _root_.Matrix.PosSemidef.withDensity_gaussianPDF_inner_multivariateGaussian
+    (hC : C.PosSemidef) (m₀ x : EuclideanSpace ℝ ι) {v : ℝ≥0} (hv : v ≠ 0) (y : ℝ) :
     (multivariateGaussian m₀ C).withDensity (fun u ↦ gaussianPDF ⟪x, u⟫ v y) =
       gaussianPDF ⟪x, m₀⟫ (v + (x ⬝ᵥ C *ᵥ x).toNNReal) y •
         multivariateGaussian
@@ -248,7 +186,6 @@ theorem withDensity_gaussianPDF_inner_multivariateGaussian (hC : C.PosSemidef)
   have hΓ : (of fun _ _ ↦ (v : ℝ) : Matrix Unit Unit ℝ).PosDef := by
     rw [← diagonal_unique fun _ : Unit ↦ (v : ℝ)]
     exact PosDef.diagonal fun _ ↦ NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  obtain ⟨hS, hK, hP⟩ := kalman_replicateRow hC x.ofLp (v : ℝ)
   have hs : (v : ℝ) + x ⬝ᵥ C *ᵥ x = ((v + (x ⬝ᵥ C *ᵥ x).toNNReal : ℝ≥0) : ℝ) := by
     rw [NNReal.coe_add, Real.coe_toNNReal _ hq]
   have hA (u : EuclideanSpace ℝ ι) :
@@ -256,8 +193,9 @@ theorem withDensity_gaussianPDF_inner_multivariateGaussian (hC : C.PosSemidef)
     simp [toLpLin_apply, mulVec, dotProduct, PiLp.inner_apply, mul_comm]
   have h := withDensity_multivariateGaussianPDF_linearGaussian (replicateRow Unit x.ofLp) hΓ hC m₀
     (toLp 2 fun _ ↦ y)
-  rw [hS, hK, hP, hs] at h
-  simp only [multivariateGaussianPDF_unit, hA] at h
+  rw [innovationCov_replicateRow, kalmanGain_replicateRow,
+    hC.isHermitian.isSymm.measurementUpdate_replicateRow, hs] at h
+  simp only [EuclideanSpace.multivariateGaussianPDF_of_unique, PUnit.default_eq_unit, hA] at h
   rw [h, hs]
   congr 3
   ext i
