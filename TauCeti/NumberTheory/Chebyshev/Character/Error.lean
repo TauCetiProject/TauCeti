@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebyshev.CharacterExpansion
+public import TauCeti.NumberTheory.Chebyshev.Character.Expansion
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem.HalfPlane
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
-import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
 # Prime-power sums relative to the principal contribution
@@ -23,7 +21,7 @@ characters modulo `q` is needed. The quantitative bound is uniform for `q ≤ 2x
 ## References
 
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., §20.
-* `Chebyshev.norm_psiAP_sub_le_mean_primitiveCharacter_error_add` gives the
+* `Chebyshev.norm_psiAP_sub_le_of_primitiveCharacter_errors` gives the
   character expansion including the cost of replacing an induced character.
 * `DirichletCharacter.exists_norm_sum_mul_vonMangoldt_le_of_zeroFree_box`
   supplies the estimate for each nonprincipal primitive character.
@@ -35,29 +33,6 @@ open Asymptotics Filter Finset TauCeti
 open scoped ArithmeticFunction.vonMangoldt ComplexConjugate
 
 namespace Chebyshev
-
-private theorem sum_primitiveCharacter_one_mul_vonMangoldt (q : ℕ) [NeZero q] (x : ℝ) :
-    (∑ n ∈ Ioc 0 ⌊x⌋₊,
-      (1 : DirichletCharacter ℂ q).primitiveCharacter n * (Λ n : ℂ)) = (psi x : ℂ) := by
-  rw [psi, Complex.ofReal_sum]
-  refine sum_congr rfl fun n _ ↦ ?_
-  rw [DirichletCharacter.primitiveCharacter_one, MulChar.one_apply, one_mul]
-  rw [ZMod.isUnit_iff_coprime, DirichletCharacter.conductor_one]
-  exact Nat.coprime_one_right _
-
-private theorem card_primeFactors_mul_log_le {q : ℕ} [NeZero q] {x : ℝ}
-    (hx : 2 ≤ x) (hq : (q : ℝ) ≤ 2 * x) :
-    (#q.primeFactors : ℝ) * Real.log (max x 1) ≤ 4 * Real.log x ^ 2 := by
-  have hq₀ : 0 < (q : ℝ) := by exact_mod_cast NeZero.pos q
-  have hx₀ : 0 < x := by linarith
-  have hh := (Nat.card_primeFactors_mul_log_two_le q).trans (Real.log_le_log hq₀ hq)
-  rw [Real.log_mul two_pos.ne' hx₀.ne'] at hh
-  have hcard : (#q.primeFactors : ℝ) ≤ 4 * Real.log x := by
-    linarith [Real.log_le_log two_pos hx,
-      mul_le_mul_of_nonneg_left (Real.one_half_le_log_of_two_le (le_refl 2))
-        (Nat.cast_nonneg (α := ℝ) #q.primeFactors)]
-  rw [max_eq_left (by linarith : 1 ≤ x)]
-  nlinarith [mul_le_mul_of_nonneg_right hcard (Real.log_nonneg (by linarith : 1 ≤ x))]
 
 open Classical in
 /-- The prime-power sum in any reduced residue class differs from `ψ(x) / φ(q)` by
@@ -92,17 +67,19 @@ theorem exists_abs_psiAP_sub_psi_div_totient_le_of_dirichletGRH {δ : ℝ} (hδ 
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_exponent_le hx₁ (add_le_add_right (min_le_left _ _) _)) hC.le)
       (sq_nonneg _)
-  have hap := norm_psiAP_sub_le_mean_primitiveCharacter_error_add a x M
+  have hap := norm_psiAP_sub_le_of_primitiveCharacter_errors a hx₁ M B (fun _ ↦ 0)
+    (by simpa only [add_zero] using hb)
   simp only [M, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true, MulChar.one_apply ha,
     map_one, one_mul, ← div_eq_inv_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_div,
     ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] at hap
-  refine hap.trans ((add_le_add (div_le_div_of_nonneg_right
-    (sum_le_sum (fun χ _ ↦ hb χ)) (by positivity)) (card_primeFactors_mul_log_le
-      (by linarith) hq)).trans ?_)
-  have hφ : (q.totient : ℝ) ≠ 0 := by exact_mod_cast (Nat.totient_pos.mpr (NeZero.pos q)).ne'
-  rw [sum_const, card_univ, ← Nat.card_eq_fintype_card,
-    DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity, nsmul_eq_mul,
-    mul_div_cancel_left₀ _ hφ]
+  rw [sum_const_zero, zero_div, add_zero] at hap
+  refine hap.trans ?_
+  have hlog : Real.log q ≤ 2 * Real.log x := by
+    have hp : 0 < (q : ℝ) := Nat.cast_pos.mpr (NeZero.pos q)
+    refine (Real.log_le_log hp hq).trans ?_
+    rw [Real.log_mul two_pos.ne' (by linarith : x ≠ 0), two_mul]
+    exact add_le_add_left (Real.log_le_log two_pos (by linarith)) _
+  have he := mul_le_mul_of_nonneg_right hlog (Real.log_nonneg hx₁)
   dsimp [B]
   linarith [mul_le_mul_of_nonneg_right (Real.one_le_rpow hx₁
     (show 0 ≤ 1 / 2 + δ by positivity)) (sq_nonneg (Real.log x))]
