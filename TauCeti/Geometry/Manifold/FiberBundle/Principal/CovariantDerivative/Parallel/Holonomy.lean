@@ -183,7 +183,7 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
   have hd : gaugeCovariantDeriv β A (SmoothForm.ofFunction F) = 0 :=
     (hA.gaugeCovariantDeriv_eq_zero_iff hβ hten).2 fun y w hw ↦ by
       rw [SmoothForm.ofFunction_apply_zero, hF, ContMDiffMap.coeFn_mk]
-      exact hA.mfderiv_horizontalExtension_apply_eq_zero hc (hcs.of_le (by norm_cast)) hw
+      exact hA.mfderiv_horizontalExtension_apply_eq_zero hc BoundarylessManifold.isInteriorPoint hw
   refine ⟨⟨⟨_, mem_adTensorialForms.2 hten⟩, (mem_ker_adCovariantDeriv_iff hβ hA).2 hd⟩, ?_⟩
   rw [evalKerAdCovariantDeriv_apply, hξ, hA.horizontalExtension_self hc]
   simp only [hcdef, inv_one, Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply]

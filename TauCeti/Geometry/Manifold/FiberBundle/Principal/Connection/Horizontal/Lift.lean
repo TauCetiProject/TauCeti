@@ -65,10 +65,9 @@ Transports compose and invert
 action (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul`) and with changes of time
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp`), and are trivial along constant
 paths (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_const`) and along the times where a
-path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
-`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`). Transport along a
-concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction is transport along
-`γ₁` followed by transport along `γ₂`
+path rests (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`).
+Transport along a concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their junction
+is transport along `γ₁` followed by transport along `γ₂`
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`). A map on the
 total space whose differential kills the horizontal vectors is invariant under parallel transport
 (`TauCeti.PrincipalBundle.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
@@ -106,7 +105,8 @@ sections which agree at a point of their open domains agree near it
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_comp_smoothTransition`: transport
   between two times is transport from time `0` to time `1` along the reparametrization by a smooth
   transition.
-* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_mem_uIcc`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_ge`,
   `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_forall_le`: transport is trivial
   where the path rests.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`: transport along a
@@ -707,41 +707,6 @@ theorem horizontalLift_const (hA : IsConnectionForm A) {b : B} :
         exact Submodule.zero_mem _) (fun _ ↦ hp₀) s).symm
   · exact horizontalLift_of_proj_ne _ _ _ _ hp₀
 
-/-- If `γ` rests at `b` on the image of a differentiable change of time `φ`, then its horizontal
-lift is constant on that image. -/
-private theorem horizontalLift_comp_eq_of_comp_eq_const (hA : IsConnectionForm A)
-    {b : B} {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hγφ : γ ∘ φ = fun _ ↦ b) (t a : ℝ) :
-    horizontalLift A γ s p₀ (φ t) = horizontalLift A γ s p₀ (φ a) := by
-  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
-  · have hc := hA.horizontalLift_comp_of_proj hφ (fun t ↦ h (φ t)) a
-    rw [hγφ, hA.horizontalLift_const] at hc
-    exact congrFun hc t
-  · rw [h]
-
-/-- **Transport along a path at rest.** If a path rests at a point from time `a` on, its
-horizontal lift is constant from time `a` on. -/
-theorem horizontalLift_eq_of_forall_ge (hA : IsConnectionForm A)
-    {a : ℝ} {b : B} (hb : ∀ t, a ≤ t → γ t = b) {t : ℝ} (ht : a ≤ t) :
-    horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
-  -- Reparametrize by `u ↦ a + u²`, which takes `ℝ` onto `[a, ∞)`.
-  have h := hA.horizontalLift_comp_eq_of_comp_eq_const (s := s) (p₀ := p₀) (γ := γ)
-    (φ := fun u ↦ a + u ^ 2) (b := b) (by fun_prop)
-    (funext fun u ↦ hb _ (le_add_of_nonneg_right (sq_nonneg u)))
-    (√(t - a)) 0
-  simpa [Real.sq_sqrt (sub_nonneg.2 ht)] using h
-
-/-- **Transport along a path at rest.** If a path rests at a point up to time `a`, its
-horizontal lift is constant up to time `a`. -/
-theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
-    {a : ℝ} {b : B} (hb : ∀ t ≤ a, γ t = b) {t : ℝ} (ht : t ≤ a) :
-    horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
-  -- Reparametrize by `u ↦ a - u²`, which takes `ℝ` onto `(-∞, a]`.
-  have h := hA.horizontalLift_comp_eq_of_comp_eq_const (s := s) (p₀ := p₀) (γ := γ)
-    (φ := fun u ↦ a - u ^ 2) (b := b) (by fun_prop)
-    (funext fun u ↦ hb _ (sub_le_self _ (sq_nonneg u)))
-    (√(a - t)) 0
-  simpa [Real.sq_sqrt (sub_nonneg.2 ht)] using h
-
 /-- On a closed interval where the lift projects to the path, its endpoint is recovered by
 lifting a smooth transition between the two times. -/
 theorem horizontalLift_eq_comp_smoothTransition_of_proj (hA : IsConnectionForm A) {t₀ t : ℝ}
@@ -752,6 +717,34 @@ theorem horizontalLift_eq_comp_smoothTransition_of_proj (hA : IsConnectionForm A
   have h := hA.horizontalLift_comp_of_proj (φ := fun u ↦ t₀ + (t - t₀) * Real.smoothTransition u)
     (by fun_prop) (fun u ↦ hπ _ (add_sub_mul_smoothTransition_mem_uIcc t₀ t u)) 0
   simpa using congrFun h 1
+
+/-- **Transport along a path at rest.** When a path is constant between two times, every
+horizontal lift takes the same value at those times. -/
+theorem horizontalLift_eq_of_forall_mem_uIcc (hA : IsConnectionForm A) {a t : ℝ} {b : B}
+    (hb : ∀ u ∈ uIcc a t, γ u = b) :
+    horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
+  rcases proj_horizontalLift_or_eq_const A γ s p₀ with h | h
+  · have he : γ ∘ (fun u ↦ a + (t - a) * Real.smoothTransition u) = fun _ ↦ b :=
+      funext fun u ↦ hb _ (add_sub_mul_smoothTransition_mem_uIcc a t u)
+    rw [hA.horizontalLift_eq_comp_smoothTransition_of_proj (t₀ := a) (fun u _ ↦ h u), he,
+      hA.horizontalLift_const]
+  · rw [h]
+
+/-- If a path rests at a point from time `a` on, its horizontal lift is constant from `a` on. -/
+theorem horizontalLift_eq_of_forall_ge (hA : IsConnectionForm A)
+    {a : ℝ} {b : B} (hb : ∀ t, a ≤ t → γ t = b) {t : ℝ} (ht : a ≤ t) :
+    horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
+  apply hA.horizontalLift_eq_of_forall_mem_uIcc (b := b)
+  rw [uIcc_of_le ht]
+  exact fun u hu ↦ hb u hu.1
+
+/-- If a path rests at a point up to time `a`, its horizontal lift is constant up to `a`. -/
+theorem horizontalLift_eq_of_forall_le (hA : IsConnectionForm A)
+    {a : ℝ} {b : B} (hb : ∀ t ≤ a, γ t = b) {t : ℝ} (ht : t ≤ a) :
+    horizontalLift A γ s p₀ t = horizontalLift A γ s p₀ a := by
+  apply hA.horizontalLift_eq_of_forall_mem_uIcc (b := b)
+  rw [uIcc_of_ge ht]
+  exact fun u hu ↦ hb u hu.2
 
 /-- **Locality of parallel transport.** If two lifts project to paths that agree on an interval
 `S`, they agree on `S` as soon as they agree at one of its times. -/

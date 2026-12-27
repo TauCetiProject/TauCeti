@@ -247,15 +247,15 @@ theorem horizontalExtension_eq {y : ManifoldTotalSpace G P} {γ : ℝ → B}
   simpa only [hA.horizontalLift_op_smul, hk, horizontalExtension_op_smul_self hA hc] using
     horizontalExtension_horizontalLift hA hc (y := op k • x₀) (s := s) hγ t
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
-  {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]
 
 /-- **The horizontal extension of a `C^n` map is `C^n`**, for every `n ≤ ∞`: if `c` is `C^n` and
 invariant under left multiplication by the based holonomies of `A` at `x₀`, then its horizontal
 extension is `C^n` on the total space. -/
-theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
+theorem contMDiff_horizontalExtension [IB.Boundaryless] [FiniteDimensional ℝ EB] {n : ℕ∞ω}
+    (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
     ContMDiff (IB.prod IG) IF n (horizontalExtension A x₀ c) := by
   -- Near `y₀`, write `y = σ(π y) · h(y)` for a local section `σ` through transport of `y₀` along
   -- smooth paths and a smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀`
@@ -296,30 +296,29 @@ theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : Con
   conv_lhs => rw [← hrep]
   exact hσu (h y)
 
-/-- **The horizontal extension is constant along horizontal vectors**: for a `C¹` map `c`, the
-derivative of its horizontal extension vanishes on every horizontal vector, the velocity at time
-`0` of a horizontal lift. -/
-theorem mfderiv_horizontalExtension_apply_eq_zero (hc₁ : ContMDiff IG IF 1 c)
-    {x : ManifoldTotalSpace G P} {v : TangentSpace (IB.prod IG) x}
-    (hv : v ∈ horizontalDistribution A x) :
+/-- Over an interior point of the base, the derivative of the horizontal extension vanishes
+on horizontal vectors. They are velocities of horizontal lifts, along which it is constant. -/
+theorem mfderiv_horizontalExtension_apply_eq_zero
+    {x : ManifoldTotalSpace G P} (hx : IB.IsInteriorPoint (proj G P x))
+    {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) x v = 0 := by
+  by_cases hd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) x
+  case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd]; rfl
   obtain ⟨γ, hγ0, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P x)
-    BoundarylessManifold.isInteriorPoint (mfderiv (IB.prod IG) IB (proj G P) x v) 0
+    hx (mfderiv (IB.prod IG) IB (proj G P) x v) 0
   rw [Manifold.curveVelocity_apply] at hvel
   have hγ2 : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_cast)
-  have hx : proj G P x = γ 0 := hγ0.symm
   set L := horizontalLift A γ 0 x
   have hLd := mdifferentiable_horizontalLift A γ 0 x
   have hL0 : L 0 = x := horizontalLift_self _ _ _ _
   -- The velocity of `L` at `0` is `v`, the horizontal vector over `dπ v`.
   have hLv : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1 = v :=
-    hA.mfderiv_horizontalLift_self_apply_one hγ2 hx hv hvel
+    hA.mfderiv_horizontalLift_self_apply_one hγ2 hγ0.symm hv hvel
   -- Along `L` the horizontal extension is constant.
   have hconst : horizontalExtension A x₀ c ∘ L = fun _ ↦ horizontalExtension A x₀ c x :=
     funext fun t ↦ horizontalExtension_horizontalLift hA hc hγ2 t
   have hsd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0) :=
-    (contMDiff_horizontalExtension hA hc (by norm_cast) hc₁ (L 0)).mdifferentiableAt
-      one_ne_zero
+    hL0.symm ▸ hd
   have hchain : mfderiv 𝓘(ℝ, ℝ) IF (horizontalExtension A x₀ c ∘ L) 0 1 =
       mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) (L 0)
         (mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L 0 1) :=
