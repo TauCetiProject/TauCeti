@@ -31,8 +31,7 @@ The nonzero primes that survive the localization therefore have height one, and 
 principality follows from unique factorization in `ℤ[v]`. The denominator submonoid uses
 `TauCeti.xPowSubOneSubmonoid` for the powers of `v` minus one.
 
-It receives `ℤ[v, v⁻¹]` by `TauCeti.SerreCoefficientRing.ofLaurentPolynomial`. The localization
-specializes at every generic field parameter. Its Laurent quantum factorials
+The localization specializes at every generic field parameter. Its Laurent quantum factorials
 at the positive powers of `v` are units and specialize to the corresponding field-valued
 factorials, as needed for the divided powers in the Serre relations.
 
@@ -148,26 +147,17 @@ theorem coe_parameter : (parameter : SerreCoefficientRing) =
     algebraMap ℤ[X] SerreCoefficientRing X :=
   IsUnit.unit_spec _
 
-/-- The ring map `ℤ[v, v⁻¹] → R` sending `v` to the parameter. -/
-def ofLaurentPolynomial : LaurentPolynomial ℤ →+* SerreCoefficientRing :=
-  LaurentPolynomial.eval₂ (Int.castRingHom _) parameter
-
-/-- The map `ℤ[v, v⁻¹] → R` sends `vⁿ` to the `n`-th power of the parameter. -/
-@[simp]
-theorem ofLaurentPolynomial_T (n : ℤ) :
-    ofLaurentPolynomial (LaurentPolynomial.T n) = ((parameter ^ n : SerreCoefficientRingˣ) :
-      SerreCoefficientRing) :=
-  LaurentPolynomial.eval₂_T _ _ n
-
 /-- If a ring is an algebra over `ℤ[v, v⁻¹]` and over the coefficient ring, and both algebra maps
-send `v` to the same element, then they are compatible with `ℤ[v, v⁻¹] → R`. -/
-theorem algebraMap_ofLaurentPolynomial {A : Type*} [Semiring A]
+send `v` to the same element, then they are compatible with the evaluation `ℤ[v, v⁻¹] → R` at the
+parameter. -/
+theorem algebraMap_laurentEval_parameter {A : Type*} [Semiring A]
     [Algebra (LaurentPolynomial ℤ) A] [Algebra SerreCoefficientRing A]
     (h : algebraMap SerreCoefficientRing A parameter =
       algebraMap (LaurentPolynomial ℤ) A (LaurentPolynomial.T 1))
     (a : LaurentPolynomial ℤ) :
-    algebraMap SerreCoefficientRing A (ofLaurentPolynomial a) = algebraMap _ A a := by
-  suffices (algebraMap SerreCoefficientRing A).comp ofLaurentPolynomial =
+    algebraMap SerreCoefficientRing A (laurentEval (R := ℤ) parameter a) =
+      algebraMap _ A a := by
+  suffices (algebraMap SerreCoefficientRing A).comp (laurentEval (R := ℤ) parameter).toRingHom =
       algebraMap (LaurentPolynomial ℤ) A from DFunLike.congr_fun this a
   exact LaurentPolynomial.ringHom_ext' (RingHom.ext_int _ _) (by simp [h])
 

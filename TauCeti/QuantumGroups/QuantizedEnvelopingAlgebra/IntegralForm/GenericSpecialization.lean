@@ -319,37 +319,35 @@ theorem genericSpecialization_surjective :
 
 The left inverse `U_K → U_q` is the scalar extension of `U_A → U_R → U_q`. Here `R` acts on `ℚ(v)`
 and on `K` by sending its parameter to `v`, respectively `q`. The images of the parameter are then
-only propositionally equal to `v` and `q`, and `parameterCast` identifies the corresponding
+only propositionally equal to `v` and `q`, and `AlgEquiv.cast` identifies the corresponding
 quantized enveloping algebras. -/
 
 section Injective
 
 local notation "𝓡" => SerreCoefficientRing
 
-/-- The quantized enveloping algebras at two equal parameters are isomorphic, generator for
-generator. -/
-private noncomputable def parameterCast {L : Type*} [Field L] {q₁ q₂ : L} (h : q₁ = q₂) :
-    QuantizedEnvelopingAlgebra D q₁ ≃ₐ[L] QuantizedEnvelopingAlgebra D q₂ :=
-  h ▸ AlgEquiv.refl
-
 section ParameterCast
 
 variable {L : Type*} [Field L] {q₁ q₂ : L} (h : q₁ = q₂)
 
-private theorem parameterCast_e (i : ι) : parameterCast D h (e D q₁ i) = e D q₂ i := by
+private theorem cast_e (i : ι) :
+    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (e D q₁ i) = e D q₂ i := by
   subst h
   rfl
 
-private theorem parameterCast_f (i : ι) : parameterCast D h (f D q₁ i) = f D q₂ i := by
+private theorem cast_f (i : ι) :
+    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (f D q₁ i) = f D q₂ i := by
   subst h
   rfl
 
-private theorem parameterCast_k (y : Y) : parameterCast D h (k D q₁ y) = k D q₂ y := by
+private theorem cast_k (y : Y) :
+    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (k D q₁ y) = k D q₂ y := by
   subst h
   rfl
 
-private theorem parameterCast_toralBinomial (u : L) (y : Y) (c : ℤ) (m : ℕ) :
-    parameterCast D h (toralBinomial D q₁ u y c m) = toralBinomial D q₂ u y c m := by
+private theorem cast_toralBinomial (u : L) (y : Y) (c : ℤ) (m : ℕ) :
+    AlgEquiv.cast (R := L) (A := QuantizedEnvelopingAlgebra D) h (toralBinomial D q₁ u y c m) =
+      toralBinomial D q₂ u y c m := by
   subst h
   rfl
 
@@ -371,31 +369,33 @@ private instance : FaithfulSMul 𝓡 Qv :=
     ((SerreCoefficientRing.specialize_injective_iff _).2 (transcendental_laurentParameter Qv))
 
 /-- Lusztig's integral form `U_A` lies in the localized integral form `U_R`. -/
-private theorem parameterCast_mem_localizedForm
+private theorem cast_mem_localizedForm
     {x : QuantizedEnvelopingAlgebra D (laurentParameter Qv)} (hx : x ∈ integralForm D Qv) :
-    parameterCast D algebraMap_parameter_fractionRing.symm x ∈ localizedForm D Qv := by
+    AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+      algebraMap_parameter_fractionRing.symm x ∈ localizedForm D Qv := by
   have hgen : integralFormGenerators D Qv ⊆
-      {x | parameterCast D algebraMap_parameter_fractionRing.symm x ∈ localizedForm D Qv} := by
+      {x | AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+        algebraMap_parameter_fractionRing.symm x ∈ localizedForm D Qv} := by
     refine (integralFormGenerators_subset_iff D Qv).2
       ⟨fun i m => ?_, fun i m => ?_, fun y => ?_, fun i m => ?_, fun y c m => ?_⟩ <;>
       simp only [Set.mem_ofPred_eq]
-    · rw [map_quantumDividedPower, parameterCast_e, ← algebraMap_parameter_fractionRing]
+    · rw [map_quantumDividedPower, cast_e, ← algebraMap_parameter_fractionRing]
       exact quantumDividedPower_e_mem_localizedForm D i m
-    · rw [map_quantumDividedPower, parameterCast_f, ← algebraMap_parameter_fractionRing]
+    · rw [map_quantumDividedPower, cast_f, ← algebraMap_parameter_fractionRing]
       exact quantumDividedPower_f_mem_localizedForm D i m
-    · rw [parameterCast_k]
+    · rw [cast_k]
       exact k_mem_localizedForm D Qv y
-    · rw [simpleToralBinomial_def, parameterCast_toralBinomial,
+    · rw [simpleToralBinomial_def, cast_toralBinomial,
         ← algebraMap_parameter_fractionRing]
       exact toralBinomial_pow_mem_localizedForm D _ _ 0 m
-    · rw [parameterCast_toralBinomial, ← algebraMap_parameter_fractionRing]
+    · rw [cast_toralBinomial, ← algebraMap_parameter_fractionRing]
       exact toralBinomial_mem_localizedForm D y c m
   rw [integralForm_def] at hx
   induction hx using Algebra.adjoin_induction with
   | mem x hx => exact hgen hx
   | algebraMap a =>
     rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] Qv, AlgEquiv.commutes,
-      ← SerreCoefficientRing.algebraMap_ofLaurentPolynomial
+      ← SerreCoefficientRing.algebraMap_laurentEval_parameter
         (algebraMap_parameter_fractionRing.trans (laurentParameter_def Qv)),
       ← IsScalarTower.algebraMap_apply]
     exact Subalgebra.algebraMap_mem _ _
@@ -405,22 +405,24 @@ private theorem parameterCast_mem_localizedForm
 /-- The inclusion `U_A → U_R`. -/
 private noncomputable def integralFormToLocalized : integralForm D Qv →+* localizedForm D Qv :=
   RingHom.codRestrict
-    ((parameterCast D algebraMap_parameter_fractionRing.symm).toAlgHom.toRingHom.comp
+    ((AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+      algebraMap_parameter_fractionRing.symm).toAlgHom.toRingHom.comp
       (integralForm D Qv).val.toRingHom)
-    (localizedForm D Qv) fun x => parameterCast_mem_localizedForm D x.property
+    (localizedForm D Qv) fun x => cast_mem_localizedForm D x.property
 
 private theorem coe_integralFormToLocalized (x : integralForm D Qv) :
     (integralFormToLocalized D x : QuantizedEnvelopingAlgebra D _) =
-      parameterCast D algebraMap_parameter_fractionRing.symm (x : QuantizedEnvelopingAlgebra D _) :=
+      AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+        algebraMap_parameter_fractionRing.symm (x : QuantizedEnvelopingAlgebra D _) :=
   (rfl)
 
 private theorem integralFormToLocalized_algebraMap (a : ℤ[T;T⁻¹]) :
     integralFormToLocalized D (algebraMap ℤ[T;T⁻¹] _ a) =
-      algebraMap 𝓡 _ (SerreCoefficientRing.ofLaurentPolynomial a) := by
+      algebraMap 𝓡 _ (laurentEval (R := ℤ) SerreCoefficientRing.parameter a) := by
   refine Subtype.ext ?_
   rw [coe_integralFormToLocalized, Subalgebra.coe_algebraMap,
     IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] Qv, AlgEquiv.commutes,
-    ← SerreCoefficientRing.algebraMap_ofLaurentPolynomial
+    ← SerreCoefficientRing.algebraMap_laurentEval_parameter
         (algebraMap_parameter_fractionRing.trans (laurentParameter_def Qv)),
     ← IsScalarTower.algebraMap_apply, Subalgebra.coe_algebraMap]
 
@@ -430,22 +432,23 @@ variable [Algebra 𝓡 K] (hK : algebraMap 𝓡 K (SerreCoefficientRing.paramete
 /-- The specialization `U_A → U_q`, through `U_R`. -/
 private noncomputable def integralFormToGeneric :
     integralForm D Qv →ₐ[ℤ[T;T⁻¹]] QuantizedEnvelopingAlgebra D (laurentParameter K) where
-  __ := (parameterCast D hK).toAlgHom.toRingHom.comp
+  __ := (AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK).toAlgHom.toRingHom.comp
     ((localizedFormSpecialize D Qv K).toRingHom.comp (integralFormToLocalized D))
   commutes' a := by
     simp only [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom, RingHom.toMonoidHom_eq_coe,
       OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass, RingHom.coe_comp,
       RingHom.coe_coe, Function.comp_apply, integralFormToLocalized_algebraMap, AlgHom.commutes]
     rw [IsScalarTower.algebraMap_apply 𝓡 K (QuantizedEnvelopingAlgebra D _), AlgEquiv.commutes,
-      SerreCoefficientRing.algebraMap_ofLaurentPolynomial
+      SerreCoefficientRing.algebraMap_laurentEval_parameter
         (hK.trans (laurentParameter_def K)), ← IsScalarTower.algebraMap_apply]
 
 private theorem integralFormToGeneric_apply (x : integralForm D Qv)
     {y : QuantizedEnvelopingAlgebra D _} (hy : y ∈ localizedForm D Qv)
-    (hxy : parameterCast D algebraMap_parameter_fractionRing.symm
-      (x : QuantizedEnvelopingAlgebra D _) = y) :
+    (hxy : AlgEquiv.cast (R := Qv) (A := QuantizedEnvelopingAlgebra D)
+      algebraMap_parameter_fractionRing.symm (x : QuantizedEnvelopingAlgebra D _) = y) :
     integralFormToGeneric D K hK x =
-      parameterCast D hK (localizedFormSpecialize D Qv K ⟨y, hy⟩) := by
+      AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK
+        (localizedFormSpecialize D Qv K ⟨y, hy⟩) := by
   have : integralFormToLocalized D x = ⟨y, hy⟩ := Subtype.ext hxy
   simp [integralFormToGeneric, this]
 
@@ -460,17 +463,17 @@ private theorem liftEquiv_integralFormToGeneric_comp_genericSpecialization :
   · simp only [AlgHom.comp_apply, genericSpecialization_e, specializedDividedE_def,
       AlgHom.liftEquiv_tmul, one_smul, AlgHom.id_apply]
     rw [integralFormToGeneric_apply D K hK _ (e_mem_localizedForm D Qv _)
-      (by simp only [quantumDividedPower_one (hd _)]; exact parameterCast_e D _ _),
-      localizedFormSpecialize_e, parameterCast_e]
+      (by simp only [quantumDividedPower_one (hd _)]; exact cast_e D _ _),
+      localizedFormSpecialize_e, cast_e]
   · simp only [AlgHom.comp_apply, genericSpecialization_f, specializedDividedF_def,
       AlgHom.liftEquiv_tmul, one_smul, AlgHom.id_apply]
     rw [integralFormToGeneric_apply D K hK _ (f_mem_localizedForm D Qv _)
-      (by simp only [quantumDividedPower_one (hd _)]; exact parameterCast_f D _ _),
-      localizedFormSpecialize_f, parameterCast_f]
+      (by simp only [quantumDividedPower_one (hd _)]; exact cast_f D _ _),
+      localizedFormSpecialize_f, cast_f]
   · simp only [AlgHom.comp_apply, genericSpecialization_k, specializedK_def,
       AlgHom.liftEquiv_tmul, one_smul, AlgHom.id_apply]
     rw [integralFormToGeneric_apply D K hK _ (k_mem_localizedForm D Qv _)
-      (parameterCast_k D _ _), localizedFormSpecialize_k, parameterCast_k]
+      (cast_k D _ _), localizedFormSpecialize_k, cast_k]
 
 end Injective
 
