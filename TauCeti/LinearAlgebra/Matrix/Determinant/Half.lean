@@ -228,7 +228,7 @@ alternating have the same `halfDet`. -/
 theorem halfDet_eq_of_isAltMod_bot {N N' : Matrix ι ι R} (h : IsAltMod ⊥ (N - N')) :
     N.halfDet = N'.halfDet := by
   obtain ⟨C, Z, hC, hZ⟩ := h.exists_eq_add_sub_transpose
-  have hC' : C = 0 := ext fun i j ↦ hC i j
+  have hC' : C = 0 := ext fun i j ↦ Ideal.mem_bot.mp (hC i j)
   rw [hC', zero_add, sub_eq_iff_eq_add'] at hZ
   rw [hZ, halfDet_add_sub_transpose]
 

@@ -70,7 +70,7 @@ theorem smooth_dicksonMap : (dicksonMap hq).hom.toAlgHom.toRingHom.Smooth := by
     .of_algebraMap_eq fun r ↦ ((dicksonMap hq).hom.toAlgHom.commutes r).symm
   have h : Algebra.Smooth C K :=
     ⟨.of_restrictScalars R C K, .of_restrict_scalars_finitePresentation R C K⟩
-  exact h
+  exact RingHom.smooth_algebraMap.mpr h
 
 /-- **The Dickson invariant `D_q : O(q) → ℤ/2ℤ` is faithfully flat**: it is smooth, hence flat, and
 surjective. -/

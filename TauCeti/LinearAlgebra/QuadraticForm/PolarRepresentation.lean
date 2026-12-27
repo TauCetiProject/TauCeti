@@ -57,8 +57,8 @@ section Transport
 
 variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [CommRing A]
 
-/-- The explicit solution when the polar form is perfect on the coordinates other than `m`, and the
-diagonal coefficient at `m` is `1`. -/
+/-- The explicit solution when `J` is a right inverse of the polar Gram matrix up to the matrix unit
+at `m`, that is `(M + Mᵀ) J = 1 - e_mm`, and the diagonal coefficient of `M` at `m` is `1`. -/
 private theorem isRepresenting_of_mul_eq {M J : Matrix ι ι A} {m : ι}
     (hJ : (M + Mᵀ) * J = 1 - single m m 1) (hm : M m m = 1) : IsRepresenting M := fun C ↦ by
   set e : Matrix ι ι A := single m m 1 with he

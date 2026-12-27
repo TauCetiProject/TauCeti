@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
@@ -30,22 +31,23 @@ entries in `I`. If `E` has entries in `I`, then `(1 + E)ᵀ M (1 + E)` has the s
 quadratic form.
 
 * If `M + Mᵀ`, the Gram matrix of the polar form, is invertible, then `E = (M + Mᵀ)⁻¹ C` solves this
-  equation (`Matrix.GeneralLinearGroup.exists_map_eq_of_isUnit_det_add_transpose`).
+  equation (`Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_of_isUnit_det_add_transpose`).
 * In odd rank `M + Mᵀ` is not invertible when `2` is not. For the form `x²` in characteristic two it
   is zero. Suppose instead that `C` has the quadratic form of `(M + Mᵀ) E + c M` for a scalar `c` in
   `I`. Then `(1 + E) G` multiplies `q` by `1 - c`. Now let `d = Matrix.halfDet M` be a unit, and let
   `det g = 1`. Comparing half-determinants gives `det ((1 + E) G) ^ 2 = (1 - c) ^ n`. As `n` is odd,
   this shows that `1 - c` is the square of `1 + w` for an explicit `w` in `I`, and that
   `(1 - w) (1 + E) G` preserves `q` and has determinant exactly `1`
-  (`Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq_one`).
+  (`Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_and_det_eq_one`).
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_exists`: lifting up to a scalar.
-* `Matrix.GeneralLinearGroup.exists_map_eq_of_isUnit_det_add_transpose`: lifting when the polar form
-  is perfect.
-* `Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq_one`: lifting in odd rank, with determinant
-  one.
+* `Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_sub_smul_of_forall_exists`: lifting up
+  to a scalar.
+* `Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_of_isUnit_det_add_transpose`: lifting
+  when the polar form is perfect.
+* `Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_and_det_eq_one`: lifting in odd rank,
+  with determinant one.
 
 ## References
 
@@ -66,6 +68,13 @@ variable [DecidableEq ι] {I : Ideal A}
 
 /-! ### Square-zero lifting -/
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A product of two elements of a square-zero ideal is zero. -/
+private theorem scalar_mul_eq_zero_of_sq (hI : I ^ 2 = ⊥) {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
+    x * y = 0 := by
+  rw [← Ideal.mem_bot, ← hI, sq]
+  exact Ideal.mul_mem_mul hx hy
+
 omit [DecidableEq ι] in
 /-- A product of two matrices with entries in a square-zero ideal is zero. -/
 private theorem mul_eq_zero_of_sq (hI : I ^ 2 = ⊥) {X Y : Matrix ι ι A} (hX : ∀ i j, X i j ∈ I)
@@ -81,9 +90,8 @@ private theorem isAltMod_one_add_transpose_mul_mul (hI : I ^ 2 = ⊥) {M E C : M
     IsAltMod ⊥ ((1 + E)ᵀ * M * (1 + E) - (1 - c) • (M + (C + (Z - Zᵀ)))) := by
   have hEME : Eᵀ * (M * E) = 0 :=
     mul_eq_zero_of_sq hI (fun i j ↦ hE j i) (mul_apply_mem_left hE M)
-  have hcC : c • C = 0 := Matrix.ext fun i j ↦ by
-    have h : c * C i j ∈ I ^ 2 := sq I ▸ Ideal.mul_mem_mul hc (hC i j)
-    rwa [hI, Ideal.mem_bot] at h
+  have hcC : c • C = 0 := Matrix.ext fun i j ↦
+    scalar_mul_eq_zero_of_sq hI hc (hC i j)
   have e : (1 + E)ᵀ * M * (1 + E) - (1 - c) • (M + (C + (Z - Zᵀ))) =
       -(C - ((M + Mᵀ) * E + c • M)) - (Z - Zᵀ) - (Mᵀ * E - (Mᵀ * E)ᵀ) + c • (Z - Zᵀ) := by
     have hx : (1 + E)ᵀ * M * (1 + E) = M + (Mᵀ * E)ᵀ + M * E + Eᵀ * (M * E) := by
@@ -100,8 +108,8 @@ private theorem isAltMod_one_add_transpose_mul_mul (hI : I ^ 2 = ⊥) {M E C : M
 `(M + Mᵀ) E + c M` for some `E` with entries in `I` and some `c ∈ J`. Then an invertible matrix over
 `A ⧸ I` which preserves the form `xᵀ M x` lifts to an invertible matrix over `A` which multiplies
 this form by `1 - c`, for some `c ∈ J`. -/
-theorem exists_map_eq_of_forall_exists (hI : I ^ 2 = ⊥) (M : Matrix ι ι A) {J : Ideal A}
-    (hJI : J ≤ I)
+theorem exists_map_eq_and_isAltMod_sub_smul_of_forall_exists (hI : I ^ 2 = ⊥) (M : Matrix ι ι A)
+    {J : Ideal A} (hJI : J ≤ I)
     (hM : ∀ C : Matrix ι ι A, (∀ i j, C i j ∈ I) → ∃ (E : Matrix ι ι A) (c : A),
       (∀ i j, E i j ∈ I) ∧ c ∈ J ∧ IsAltMod ⊥ (C - ((M + Mᵀ) * E + c • M)))
     (g : GL ι (A ⧸ I))
@@ -154,32 +162,27 @@ theorem exists_map_eq_of_forall_exists (hI : I ^ 2 = ⊥) (M : Matrix ι ι A) {
 /-- **Lifting when the polar form is perfect.** If `I ^ 2 = 0` and `M + Mᵀ` is invertible, an
 invertible matrix over `A ⧸ I` which preserves the quadratic form `xᵀ M x` lifts to an invertible
 matrix over `A` which preserves it. -/
-theorem exists_map_eq_of_isUnit_det_add_transpose (hI : I ^ 2 = ⊥) {M : Matrix ι ι A}
+theorem exists_map_eq_and_isAltMod_of_isUnit_det_add_transpose (hI : I ^ 2 = ⊥) {M : Matrix ι ι A}
     (hM : IsUnit (M + Mᵀ).det) (g : GL ι (A ⧸ I))
     (hg : IsAltMod ⊥ (g.valᵀ * M.map (Ideal.Quotient.mk I) * g.val -
       M.map (Ideal.Quotient.mk I))) :
     ∃ G : GL ι A, map (Ideal.Quotient.mk I) G = g ∧
       IsAltMod ⊥ (G.valᵀ * M * G.val - M) := by
-  obtain ⟨G, c, hG, hc, h⟩ := exists_map_eq_of_forall_exists hI M (J := ⊥) bot_le
-    (fun C hC ↦ ⟨(M + Mᵀ)⁻¹ * C, 0, mul_apply_mem_left hC _, zero_mem _, by
+  obtain ⟨G, c, hG, hc, h⟩ := exists_map_eq_and_isAltMod_sub_smul_of_forall_exists hI M (J := ⊥)
+    bot_le (fun C hC ↦ ⟨(M + Mᵀ)⁻¹ * C, 0, mul_apply_mem_left hC _, zero_mem _, by
       rw [zero_smul, add_zero, mul_nonsing_inv_cancel_left _ _ hM, sub_self]
       exact .zero⟩) g hg
   rw [Ideal.mem_bot] at hc
   rw [hc, sub_zero, one_smul] at h
   exact ⟨G, hG, h⟩
 
-/-- The scalar matrix of a unit congruent to `1` reduces to the identity. -/
-private theorem map_scalar_eq_one {u : Aˣ} (hu : Ideal.Quotient.mk I u = 1) :
-    map (Ideal.Quotient.mk I) (scalar ι u) = 1 :=
-  Units.ext <| Matrix.ext fun i j ↦ by
-    simp [hu, diagonal_apply, Matrix.one_apply, apply_ite (Ideal.Quotient.mk I)]
-
 /-- **Lifting in odd rank, with determinant one.** Let `I ^ 2 = 0`, let `Matrix.halfDet M` be a unit
 (so that the rank is odd, unless `A` is the zero ring), and suppose that every matrix `C` with
 entries in `I` has the quadratic form of `(M + Mᵀ) E + c M` for some `E` and `c` with entries in
 `I`. Then an invertible matrix over `A ⧸ I` of determinant one which preserves the form `xᵀ M x`
 lifts to an invertible matrix over `A` of determinant one which preserves it. -/
-theorem exists_map_eq_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix ι ι A} (hd : IsUnit M.halfDet)
+theorem exists_map_eq_and_isAltMod_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix ι ι A}
+    (hd : IsUnit M.halfDet)
     (hM : ∀ C : Matrix ι ι A, (∀ i j, C i j ∈ I) → ∃ (E : Matrix ι ι A) (c : A),
       (∀ i j, E i j ∈ I) ∧ c ∈ I ∧ IsAltMod ⊥ (C - ((M + Mᵀ) * E + c • M)))
     (g : GL ι (A ⧸ I))
@@ -196,17 +199,16 @@ theorem exists_map_eq_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix ι ι A} (hd
     have := Ideal.Quotient.mk_surjective (I := I) |>.subsingleton
     exact ⟨1, Units.ext (Subsingleton.elim _ _), by
       rw [Subsingleton.elim (_ - _) 0]; exact .zero, Subsingleton.elim _ _⟩
-  obtain ⟨G, c, rfl, hc, h⟩ := exists_map_eq_of_forall_exists hI M le_rfl hM g hg
-  have hmul {x y : A} (hx : x ∈ I) (hy : y ∈ I) : x * y = 0 := by
-    have h : x * y ∈ I ^ 2 := sq I ▸ Ideal.mul_mem_mul hx hy
-    rwa [hI] at h
+  obtain ⟨G, c, rfl, hc, h⟩ :=
+    exists_map_eq_and_isAltMod_sub_smul_of_forall_exists hI M le_rfl hM g hg
+  have hmul {x y : A} (hx : x ∈ I) (hy : y ∈ I) : x * y = 0 :=
+    scalar_mul_eq_zero_of_sq hI hx hy
   obtain ⟨k, hk⟩ := hι
   -- `δ = det G - 1` lies in `I`.
   obtain ⟨δ, hδ⟩ : ∃ δ, G.val.det = 1 + δ := ⟨_, (add_sub_cancel _ _).symm⟩
   have hδI : δ ∈ I := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, eq_sub_of_add_eq' hδ.symm, map_sub, map_one, sub_eq_zero,
-      ← hg1, RingHom.map_det]
-    rfl
+      ← hg1, RingHom.map_det, RingHom.mapMatrix_apply, val_map_apply]
   -- Compare half-determinants.
   have hdet : 2 * δ + (2 * k + 1) * c = 0 := by
     have h1 := halfDet_eq_of_isAltMod_bot h
@@ -219,10 +221,10 @@ theorem exists_map_eq_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix ι ι A} (hd
   have hww : w * w = 0 := hmul hwI hwI
   have hcw : 1 - c = 1 + 2 * w := by linear_combination -hdet
   let u : Aˣ := ⟨1 - w, 1 + w, by linear_combination -hww, by linear_combination -hww⟩
-  have hu : Ideal.Quotient.mk I u = 1 := by simp [u, Ideal.Quotient.eq_zero_iff_mem.mpr hwI]
-  have hval : (scalar ι u * G).val = (1 - w) • G.val := by
-    simp [u, smul_eq_diagonal_mul]
-  refine ⟨scalar ι u * G, by rw [_root_.map_mul, map_scalar_eq_one hu, one_mul], ?_, ?_⟩
+  have hu : Units.map (Ideal.Quotient.mk I : A →* A ⧸ I) u = 1 :=
+    Units.ext <| by simp [u, Ideal.Quotient.eq_zero_iff_mem.mpr hwI]
+  have hval : (scalar ι u * G).val = (1 - w) • G.val := coe_scalar_mul u G
+  refine ⟨scalar ι u * G, by rw [_root_.map_mul, map_scalar, hu, _root_.map_one, one_mul], ?_, ?_⟩
   · have h1 := h.smul ((1 - w) * (1 - w))
     rw [smul_sub, smul_smul, hcw, show (1 - w) * (1 - w) * (1 + 2 * w) = 1 by
       linear_combination (2 * w - 3) * hww, one_smul] at h1

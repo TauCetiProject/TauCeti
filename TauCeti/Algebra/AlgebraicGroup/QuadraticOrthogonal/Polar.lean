@@ -85,11 +85,9 @@ theorem transpose_mul_polarBilin_mul_of_mem {g : GL (Fin n) A}
             (algebraMap R A) *
         (g : Matrix (Fin n) (Fin n) A) =
       (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin).map (algebraMap R A) := by
-  rw [← sub_eq_zero, polar_relation]
-  have h := (mem_pointsSubgroup_iff_isAltMod g).mp hg
-  ext i j
-  rw [Matrix.add_apply, transpose_apply, Matrix.zero_apply]
-  exact (Submodule.mem_bot A).mp (h.add_transpose_mem i j)
+  rw [toMatrix_polarBilin_eq_coefficientMatrix_add_transpose, Matrix.map_add _ (map_add _),
+    transpose_map]
+  exact ((mem_pointsSubgroup_iff_isAltMod g).mp hg).transpose_mul_add_transpose_mul
 
 /-- **With `2` invertible, `O(q)(A)` is the group preserving the polar form**: `g ∈ O(q)(A)`
 exactly when `gᵀ B g = B`, for `B` the Gram matrix of `QuadraticMap.polarBilin q`. -/

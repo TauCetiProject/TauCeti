@@ -53,19 +53,13 @@ private theorem isDiscrNondegenerate_basisRepr {n : ℕ} (hq : q.IsDiscrNondegen
     _root_.QuadraticForm.IsDiscrNondegenerate (q.basisRepr b) :=
   hq.of_equivalent ⟨q.isometryEquivBasisRepr b⟩
 
-/-- Over the zero ring, every coordinate ring is the base. -/
-private noncomputable def algEquivOfSubsingleton (R : Type*) [CommRing R] [Subsingleton R]
-    (A : Type*) [CommRing A] [Algebra R A] : R ≃ₐ[R] A :=
-  have : Subsingleton A := Module.subsingleton R A
-  .ofBijective (Algebra.ofId R A)
-    ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
-
 /-- **`O(q)` is smooth for a nondegenerate form `q` on a finite free module of even rank** over any
 commutative ring, with no assumption on `2`. -/
 theorem algebraSmooth_coordinateHopfAlgebra (hV : Even (Module.finrank R V))
     (hq : q.IsDiscrNondegenerate) : Algebra.Smooth R (coordinateHopfAlgebra q) := by
   cases subsingleton_or_nontrivial R
-  · exact .of_equiv (algEquivOfSubsingleton R _)
+  · have : Subsingleton (coordinateHopfAlgebra q) := Module.subsingleton R _
+    exact .of_equiv (default : R ≃ₐ[R] coordinateHopfAlgebra q)
   let b := Module.finBasis R V
   have := QuadraticOrthogonal.algebraSmooth_coordinateHopfAlgebra hV
     (isDiscrNondegenerate_basisRepr hq b)
@@ -90,8 +84,8 @@ any rank. -/
 theorem faithfullyFlat_coordinateHopfAlgebra (hq : q.IsDiscrNondegenerate) :
     Module.FaithfullyFlat R (coordinateHopfAlgebra q) := by
   cases subsingleton_or_nontrivial R
-  · exact .of_linearEquiv _ _
-      (algEquivOfSubsingleton R (coordinateHopfAlgebra q)).symm.toLinearEquiv
+  · have : Subsingleton (coordinateHopfAlgebra q) := Module.subsingleton R _
+    exact .of_linearEquiv _ _ (LinearEquiv.ofSubsingleton (coordinateHopfAlgebra q) R)
   let b := Module.finBasis R V
   have := QuadraticOrthogonal.faithfullyFlat_coordinateHopfAlgebra
     (isDiscrNondegenerate_basisRepr hq b)

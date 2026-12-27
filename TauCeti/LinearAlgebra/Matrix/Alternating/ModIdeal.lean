@@ -298,8 +298,9 @@ theorem IsAltMod.exists_eq_add_sub_transpose [Finite ι] {I : Ideal S} {N : Matr
 
 /-- If `W` carries the quadratic form of `M'` to that of `M`, it carries the polar Gram matrix
 `M' + M'ᵀ` to `M + Mᵀ`. -/
-theorem IsAltMod.transpose_mul_add_transpose_mul [Fintype ι] {M M' W : Matrix ι ι S}
-    (h : IsAltMod ⊥ (Wᵀ * M' * W - M)) : Wᵀ * (M' + M'ᵀ) * W = M + Mᵀ := by
+theorem IsAltMod.transpose_mul_add_transpose_mul [Fintype ι] {M' : Matrix ι ι S}
+    {M : Matrix κ κ S} {W : Matrix ι κ S} (h : IsAltMod ⊥ (Wᵀ * M' * W - M)) :
+    Wᵀ * (M' + M'ᵀ) * W = M + Mᵀ := by
   ext i j
   have hij := h.add_transpose_mem i j
   have ht : (Wᵀ * M'ᵀ * W) i j = (Wᵀ * M' * W) j i := by

@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
-import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.LinearAlgebra.Matrix.Alternating.Lift
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Smoothness of the orthogonal group scheme of a quadratic form
@@ -25,9 +25,9 @@ an arbitrary commutative ring.
 
 The proof is by infinitesimal lifting. A point of `O(q)` over `B ⧸ I`, where `I ^ 2 = 0`, is an
 invertible matrix which preserves `q`. It lifts to such a matrix over `B` by
-`Matrix.GeneralLinearGroup.exists_map_eq_of_isUnit_det_add_transpose`. The equation for the
-correction of an arbitrary lift is linear, with the Gram matrix of the polar form as its
-coefficients, so neither a splitting of `q` nor flatness of an orbit map is needed.
+`Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_of_isUnit_det_add_transpose`. The
+equation for the correction of an arbitrary lift is linear, with the Gram matrix of the polar form
+as its coefficients, so neither a splitting of `q` nor flatness of an orbit map is needed.
 
 In odd rank a nondegenerate form has a perfect polar form only if `2` is invertible, and `O(q)` need
 not be smooth: for the form `x²` in characteristic two it is `μ₂`. The smooth group scheme in odd
@@ -43,8 +43,6 @@ rank is `SO(q) = ker(det)`, treated in
   `O(q)` is smooth if the discriminant of the polar form is a unit, in particular if `q` is
   nondegenerate of even rank.
 * `TauCeti.QuadraticOrthogonal.smooth_groupScheme`: the structure morphism of `O(q)` is smooth.
-* `TauCeti.QuadraticOrthogonal.faithfullyFlat_coordinateHopfAlgebra_of_even`: `O(q)` is faithfully
-  flat over `R`.
 
 ## References
 
@@ -79,7 +77,7 @@ private theorem formallySmooth_coordinateHopfAlgebra
     (hq : IsUnit (polarDiscr q (Pi.basisFun R (Fin n)))) :
     Algebra.FormallySmooth R (coordinateHopfAlgebra R n q) := by
   refine .of_comp_surjective fun B _ _ I hI f ↦ ?_
-  set M := (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R B) with hMdef
+  set M := (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R B)
   have hM : IsUnit (M + Mᵀ).det := by
     have h := hq.map (algebraMap R B)
     rwa [QuadraticForm.polarDiscr_def,
@@ -87,11 +85,11 @@ private theorem formallySmooth_coordinateHopfAlgebra
       RingHom.mapMatrix_apply, Matrix.map_add _ (map_add _), transpose_map] at h
   have hMI : (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R (B ⧸ I)) =
       M.map (Ideal.Quotient.mk I) := by
-    rw [hMdef, Matrix.map_map, ← Ideal.Quotient.algebraMap_eq, ← RingHom.coe_comp,
-      ← IsScalarTower.algebraMap_eq]
+    rw [← Ideal.Quotient.mkₐ_eq_mk R I, Matrix.map_map_algebraMap]
   let g := pointsMulEquiv R n q (B ⧸ I) (toConv f)
-  obtain ⟨G, hG, h⟩ := Matrix.GeneralLinearGroup.exists_map_eq_of_isUnit_det_add_transpose hI hM
-    (g : GL (Fin n) (B ⧸ I)) (hMI ▸ (mem_pointsSubgroup_iff_isAltMod _).mp g.property)
+  obtain ⟨G, hG, h⟩ :=
+    Matrix.GeneralLinearGroup.exists_map_eq_and_isAltMod_of_isUnit_det_add_transpose hI hM
+      (g : GL (Fin n) (B ⧸ I)) (hMI ▸ (mem_pointsSubgroup_iff_isAltMod _).mp g.property)
   refine ⟨((pointsMulEquiv R n q B).symm
     ⟨G, (mem_pointsSubgroup_iff_isAltMod G).mpr h⟩).ofConv, toConv_injective ?_⟩
   apply (pointsMulEquiv R n q (B ⧸ I)).injective
@@ -127,12 +125,5 @@ theorem smooth_groupScheme (hn : Even n) (hq : IsDiscrNondegenerate q) :
   (smoothAffineGroupSchemeProperty_iff _ _).mp <|
     (algebraSmooth_iff_smooth_hopfSpec R (coordinateHopfAlgebra R n q)).mp
       (smoothCommHopfAlgProperty_coordinateHopfAlgebra hn hq)
-
-/-- **`O(q)` is faithfully flat over `R`** for `q` nondegenerate of even rank: it is smooth, hence
-flat, and it has the identity section. -/
-theorem faithfullyFlat_coordinateHopfAlgebra_of_even (hn : Even n) (hq : IsDiscrNondegenerate q) :
-    Module.FaithfullyFlat R (coordinateHopfAlgebra R n q) :=
-  have := algebraSmooth_coordinateHopfAlgebra hn hq
-  Bialgebra.faithfullyFlat_of_flat
 
 end TauCeti.QuadraticOrthogonal
