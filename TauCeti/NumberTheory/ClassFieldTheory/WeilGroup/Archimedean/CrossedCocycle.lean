@@ -68,23 +68,24 @@ theorem _root_.MonoidHom.crossedCocycleOfJ_j :
 variable {β} (c : CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))))
 
 /-- The square relation for the value of a crossed cocycle at the lift of conjugation. -/
-theorem crossedCocycle_j_mul_conj :
+theorem crossedCocycle_apply_j_mul_conj_apply_j :
     c j * β Complex.conjAe (c j) = c (includeComplex (-1)) := by
   simpa using (c.apply_mul j j).symm
 
 /-- The value at the lift of conjugation intertwines the two complex restrictions. -/
-theorem crossedCocycle_j_mul_conj_includeComplex (z : ℂˣ) :
+theorem crossedCocycle_apply_j_mul_conj_apply_includeComplex (z : ℂˣ) :
     c j * β Complex.conjAe (c (includeComplex z)) = c (includeComplex (star z)) * c j := by
   rw [← eq_inv_mul_iff_mul_eq, ← mul_assoc]
   simpa using c.action_apply_inv_mul_mul j (includeComplex (star z))
 
 /-- Reconstruct a cocycle from its complex restriction and its value at the lift. -/
-theorem _root_.MonoidHom.crossedCocycleOfJ_apply_j
+theorem _root_.MonoidHom.crossedCocycleOfJ_eq_of_apply_includeComplex
     (f : ℂˣ →* H) {β : Gal(ℂ/ℝ) →* MulAut H}
     (c : CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))))
     (hc : ∀ z, c (includeComplex z) = f z) :
-    MonoidHom.crossedCocycleOfJ β f (c j) ((crossedCocycle_j_mul_conj c).trans (hc _))
-      (fun z ↦ by simpa only [hc] using crossedCocycle_j_mul_conj_includeComplex c z) = c := by
+    MonoidHom.crossedCocycleOfJ β f (c j) ((crossedCocycle_apply_j_mul_conj_apply_j c).trans (hc _))
+      (fun z ↦ by
+        simpa only [hc] using crossedCocycle_apply_j_mul_conj_apply_includeComplex c z) = c := by
   apply crossedCocycle_ext
   · intro z
     rw [MonoidHom.crossedCocycleOfJ_includeComplex, hc]

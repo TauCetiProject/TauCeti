@@ -87,7 +87,7 @@ theorem mem_orbit_quaternionCocycle_iff
     exact P.smul_quaternionCocycle_includeComplex z
   intro hc
   have h : c j * β Complex.conjAe (c j) = S (-1) := by
-    exact (crossedCocycle_j_mul_conj c).trans (hc _)
+    exact (crossedCocycle_apply_j_mul_conj_apply_j c).trans (hc _)
   have hm : (c j).val * (c j).val.map star = -1 := by
     rw [glMapMulAut_conjAe_apply] at h
     simpa [GeneralLinearGroup.val_map_apply, ← map_star_eq_map_starRingEnd,
