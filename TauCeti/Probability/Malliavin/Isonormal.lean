@@ -63,6 +63,7 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   of vectors.
 * `TauCeti.IsIsonormal.comp_linearIsometry`: the pullback of an isonormal process along a linear
   isometry is isonormal.
+* `TauCeti.IsIsonormal.neg`: the negative of an isonormal process is isonormal.
 * `TauCeti.IsIsonormal.hasLaw_pi`: along a finite orthonormal family `e`, the vector
   `(W (e i))ᵢ` has independent standard Gaussian coordinates.
 * `TauCeti.IsIsonormal.hasLaw_gaussianLaw_gram`: along any finite family `ψ`, the vector
@@ -337,6 +338,13 @@ theorem comp_linearIsometry (hW : IsIsonormal W P) {K : Type*} [NormedAddCommGro
   isGaussianProcess := hW.isGaussianProcess.comp_right T
   integral_eq_zero k := hW.integral_eq_zero (T k)
   integral_mul k l := by rw [hW.integral_mul, T.inner_map_map]
+
+/-- The negative of an isonormal process is isonormal. -/
+protected theorem neg (hW : IsIsonormal W P) : IsIsonormal (-W) P where
+  measurable h := (hW.measurable h).neg
+  isGaussianProcess := by simpa [Pi.neg_def] using hW.isGaussianProcess.smul (-1)
+  integral_eq_zero h := by simp [integral_neg, hW.integral_eq_zero]
+  integral_mul h g := by simpa using hW.integral_mul h g
 
 end IsIsonormal
 

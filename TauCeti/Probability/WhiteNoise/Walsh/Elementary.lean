@@ -43,6 +43,7 @@ integrals against Brownian motion.
 
 * `TauCeti.WhiteNoise.elementaryWalsh_translateTime`: invariance under translations in time.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
+* `TauCeti.WhiteNoise.elementaryWalsh.smul_noise`: homogeneity in the noise.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
 * `TauCeti.WhiteNoise.elementaryWalsh.integral_snd_apply_mul_snd_apply`: the isometry, in polarized
@@ -139,6 +140,22 @@ theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
   | zero => exact zero
   | add p q hp hq h h' => exact add p q hp hq h h'
   | smul c p hp h => exact smul c p hp h
+
+/-- **Multiples of the noise.** If `R` is the elementary integral process of `g` against the noise
+`W`, then `c R` is the elementary integral process of `g` against the noise `c W`. -/
+theorem smul_noise (hp : p ∈ elementaryWalsh ℱ t₀ W) (c : ℝ) :
+    (p.1, c • p.2) ∈ elementaryWalsh ℱ t₀ (c • W) := by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' h a hC ha A hA hνA =>
+    convert step_mem (t₀ := t₀) (W := c • W) h hC ha hA hνA using 2
+    ext t ω
+    simp only [martingaleMeasure_def, Pi.smul_apply, smul_eq_mul]
+    ring
+  | zero =>
+    rw [Prod.fst_zero, Prod.snd_zero, smul_zero, Prod.mk_zero_zero]
+    exact zero_mem _
+  | add p q _ _ hp hq => simpa using add_mem hp hq
+  | smul a p _ hp => simpa [smul_comm c a] using Submodule.smul_mem _ a hp
 
 /-- Elementary integrands are predictable. -/
 theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :

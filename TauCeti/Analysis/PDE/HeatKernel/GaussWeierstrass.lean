@@ -62,8 +62,8 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
   real `t`.
 * `TauCeti.measurable_gaussWeierstrass`: joint measurability in time and space.
 * `TauCeti.gaussWeierstrass_le_of_le_smul_volume`: a density bounded by `C` gives the bound `C`.
-* `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
-  bound.
+* `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_pos`, `TauCeti.gaussWeierstrass_le`:
+  positivity and the growth bound.
 * `TauCeti.contDiffOn_heatKernel_sub`: on the line, joint smoothness of `(t, x) ↦ K_t(x - y)`
   for `t > 0`.
 * `TauCeti.contDiffOn_gaussWeierstrass`: on the line, joint smoothness in `(t, x)`.
@@ -170,6 +170,14 @@ theorem gaussWeierstrass_smul_measure (C : ℝ≥0) (ν : Measure E) (t : ℝ) (
 /-- The Gauss–Weierstrass integral is nonnegative at nonnegative times. -/
 theorem gaussWeierstrass_nonneg (ht : 0 ≤ t) (x : E) : 0 ≤ gaussWeierstrass ν t x :=
   integral_nonneg fun _ ↦ by rw [heatKernel_apply]; positivity
+
+/-- The Gauss–Weierstrass integral of a nonzero measure is positive wherever it converges. -/
+theorem gaussWeierstrass_pos (hν₀ : ν ≠ 0) (ht : 0 < t) {x : E}
+    (hν : Integrable (fun y ↦ heatKernel t (x - y)) ν) : 0 < gaussWeierstrass ν t x := by
+  rw [gaussWeierstrass_def, integral_pos_iff_support_of_nonneg
+    (fun y ↦ (heatKernel_pos ht (x - y)).le) hν,
+    Function.support_eq_univ fun y ↦ (heatKernel_pos ht (x - y)).ne']
+  exact Measure.measure_univ_pos.2 hν₀
 
 variable [OpensMeasurableSpace E]
 
