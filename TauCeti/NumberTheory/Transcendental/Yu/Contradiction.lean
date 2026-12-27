@@ -22,10 +22,13 @@ field used for Kummer separation.
 This file combines the nonzero integer array of `TauCeti.Yu.exists_auxiliaryCoefficients` with
 Yu's main induction. The arithmetic estimates use a uniform majorant for the length of every
 row, obtained from the explicit coefficient bound. Consequently they no longer depend on which
-integer solution of the initial system was chosen. If the final counting inequality holds,
-the strict comparisons between the analytic upper bounds and these arithmetic lower bounds
-cannot hold at every stage. The radii, grids, derivative counts and numerical comparisons
-remain explicit parameters.
+integer solution of the initial system was chosen. Under the hypotheses of
+`TauCeti.Yu.exists_auxiliaryCoefficients` (in particular the initial equation deficit) and of
+`TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt` (in particular
+Kummer independence of the `q`-th roots `γ_j` over a field `F₀`, `L_n < q ^ J₀` and the final
+counting inequality), the strict comparisons between the analytic upper bounds and these
+arithmetic lower bounds cannot hold at every stage. The radii, grids, derivative counts and
+numerical comparisons remain explicit parameters.
 
 ## References
 
@@ -137,18 +140,29 @@ private theorem auxiliary_initial_vanishing [CompleteSpace K]
   simp only [Fintype.prod_option, Option.elim_none, Option.elim_some, Function.comp_apply,
     map_mul, map_pow, map_prod, map_ratCast, ← Nat.cast_mul, Int.toNat_natCast, mul_assoc]
 
-/-- **The contradiction from Yu's auxiliary system.** Construct the integer coefficients by
-Yu's Lemma 2.1 over `E`, then apply the main induction over the number field `F ⊇ E`.
-The monomials `δ ^ e₀ d ∏ j, β j ^ k d j` are independent over `ℚ` in `F`; they can be a basis
-of `E` without spanning the larger Kummer extension `F`. Their `p`-adic norms are bounded by
-`C`. Let `P` be the explicit integer coefficient bound of Lemma 2.1 and `t` the admissible
-exponents paired with the basis indices. In each arithmetic lower bound, replace the length
-of the chosen coefficient row on a support class by the uniform majorant
-`max 1 (denominator * ∑ i ∈ t, P * |Λ_i|)`.
+/-- **The contradiction from Yu's auxiliary system.** Let `E ⊆ F` be number fields, `σ` an
+embedding of `F` into the `p`-adic field `K` with `w(z) ^ ρ ≤ ‖σ z‖` at the finite place `w`.
+Suppose the monomials `δ ^ e₀ d ∏ j, β j ^ k d j` (with `δ` of finite order and `k d j ≤ M`)
+form a `ℚ`-basis of `E`, which need not span `F`, and that their images under `σ` have norm at
+most `C`. Let `γ_j ∈ F` be `q`-th roots of `β_j ^ N ζ ^ r_j` lying in the exponential disc,
+where `ζ ^ G₀ = δ ^ a`, and assume the Kummer condition: for `q ∤ s` the monomials in the
+`σ(γ_j) ^ s` with exponents below `q` are linearly independent over a field `F₀ → K` whose
+image contains the `σ(β_j) ^ N σ(ζ) ^ r_j` and the `σ` images of `δ` and the `β_j`. Let `b` be
+the linear form with `b_n ≠ 0` and `‖b_j‖ ≤ ‖b_n‖` in `K`, `A` bound the cross terms
+`|b_n| L_j + |b_j| L_n`, and `L_n < q ^ J₀`. For each stage `J < J₀`, let `c J ≥ 1` be a radius
+satisfying the convergence condition `hγc` on the reduced linear forms, `Ξ ≥ 1` bound the
+logarithms as in `hℓ`, and let `N' J` and `T J` be the grid size and the (nonincreasing)
+vanishing order. Assume the initial equation deficit `hdeficit` (with `c₀ > 1`, and `Θ ≥ e`
+bounding `lcm(1, …, L₁ + 1)`) and the last-stage counting inequality `hcount`.
 
-If the initial equation deficit and the last-stage counting inequality hold, the resulting
-strict comparisons cannot all hold. This is the auxiliary-system contradiction in the proof
-of Yu 1990, Proposition 2.1, with the numerical comparisons left explicit. -/
+Let `P` be the explicit integer coefficient bound of Yu's Lemma 2.1
+(`TauCeti.Yu.exists_auxiliaryCoefficients`) and `t` the admissible exponents paired with the
+basis indices. Then the analytic upper bounds cannot be smaller, at every stage `J < J₀`, point
+`s < N' (J + 1)` with `q ∤ s` and derivative order `(τ₀, τ)` with `τ₀ + ∑ τ ≤ T (J + 1)`, than
+the arithmetic lower bounds in which the length of the chosen coefficient row on a support
+class is replaced by the uniform majorant `max 1 (denominator * ∑ i ∈ t, P * |Λ_i|)`. This is
+the auxiliary-system contradiction in the proof of Yu 1990, Proposition 2.1, with the numerical
+comparisons left explicit. -/
 theorem not_forall_auxiliary_comparison_lt [DecidableEq ι] [CompleteSpace K]
     {E F : Type*} [Field E] [NumberField E] [Field F] [NumberField F] [Algebra E F]
     (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ}
