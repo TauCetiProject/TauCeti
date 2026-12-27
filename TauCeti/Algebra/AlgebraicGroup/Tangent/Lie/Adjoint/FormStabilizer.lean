@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import Mathlib.RingTheory.LocalProperties.Basic
 
 /-!
 # Points preserving a bilinear form on the Lie algebra
@@ -19,7 +20,9 @@ a commutative `R`-algebra `B`, the points `g ∈ G(B)` whose adjoint action on `
 the `B`-bilinear extension of `Φ` form a subgroup of `G(B)`
 (`Derivation.adjointFormStabilizer`), the preimage of the isometry group
 `LinearMap.isometryGroup` of that form. It is functorial in `B`
-(`Derivation.adjointFormStabilizerMap`, `Derivation.adjointFormStabilizerFunctor`).
+(`Derivation.adjointFormStabilizerMap`, `Derivation.adjointFormStabilizerFunctor`), and membership
+can be checked over the localizations of `B` at its maximal ideals
+(`Derivation.mem_adjointFormStabilizer_of_localization_maximal`).
 
 The condition is not implied by invariance of `Φ` under the Lie algebra: that says nothing about
 a disconnected group.
@@ -86,6 +89,24 @@ theorem mapValue_mem_adjointFormStabilizer {C : Type*} [CommRing C] [Algebra R C
       LinearMap.BilinForm.baseChange_one_tmul_one_tmul, AlgHom.commutes]
   intro u v
   simpa only [hf] using Φ.liftBaseChange (Φ.baseChange C) key u v
+
+/-- **Preserving a form is a local condition on the coefficients**: a point over `B` preserves `Φ`
+if its images over the localizations of `B` at all maximal ideals do. -/
+theorem mem_adjointFormStabilizer_of_localization_maximal {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ (J : Ideal B) [J.IsMaximal], AlgHom.mapValue
+      (IsScalarTower.toAlgHom R B (Localization.AtPrime J)) g ∈
+        adjointFormStabilizer (Localization.AtPrime J) Φ) :
+    g ∈ adjointFormStabilizer B Φ := by
+  refine mem_adjointFormStabilizer_iff.2 fun u v ↦ sub_eq_zero.1 <|
+    eq_zero_of_localization _ fun J _ ↦ ?_
+  let φ := IsScalarTower.toAlgHom R B (Localization.AtPrime J)
+  have h := mem_adjointFormStabilizer_iff.1 (hg J) (φ.toLinearMap.rTensor _ u)
+    (φ.toLinearMap.rTensor _ v)
+  rw [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
+  rw [map_sub, sub_eq_zero]
+  exact h
 
 variable (Φ) in
 /-- **Change of coefficients** on the points preserving `Φ`, as a group homomorphism. -/
