@@ -95,24 +95,16 @@ theorem cosetSum_eq_of_integralOn_eq_top (f : finiteAdelicUnitaryGroup E ι → 
     (hA : integralOn E ι A = ⊤) :
     cosetSum f A = f (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) := by
-  have h_one (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
-      q = ((1 : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    exact QuotientGroup.eq.2 (by rw [hA]; trivial)
+  have := QuotientGroup.subsingleton_iff.2 hA
   rw [cosetSum_def, tsum_eq_single ((1 : finiteAdelicUnitaryGroup E ι) :
-    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) fun q hq ↦ (hq (h_one q)).elim]
+    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) fun q hq ↦ (hq (Subsingleton.elim _ _)).elim]
 
 /-- Over the empty set of places there is one coset, represented by `1`. -/
 @[simp]
 theorem cosetSum_empty (f : finiteAdelicUnitaryGroup E ι → X) : cosetSum f ∅ = f 1 := by
   have h_one (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι ∅) : cosetRep q = 1 := by
     simpa using cosetRep_mem_supportedOn q
-  have : Subsingleton (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι ∅) :=
-    ⟨fun q q' ↦ cosetRep_injective ((h_one q).trans (h_one q').symm)⟩
-  rw [cosetSum_def, tsum_eq_single ((1 : finiteAdelicUnitaryGroup E ι) :
-    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι ∅) fun q hq ↦ (hq (Subsingleton.elim _ _)).elim,
-    h_one]
+  rw [cosetSum_eq_of_integralOn_eq_top f integralOn_empty, h_one]
 
 variable {κ : Type*} {r : κ → finiteAdelicUnitaryGroup E ι}
   (hf : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
