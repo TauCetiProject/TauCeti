@@ -28,7 +28,7 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
-* `TauCeti.stochel`: a functional has a representing measure on a closed set if and only if
+* `IsClosed.stochel`: a functional has a representing measure on a closed set if and only if
   each even-degree truncation has one.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
   set `K ⊆ ℝ^ι`, for finite `ι`, form an adapted subspace of `C(K, ℝ)`.
@@ -178,7 +178,7 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
 /-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
 closed set if and only if each even-degree truncation does. The measures need not be
 compatible across degrees. -/
-theorem stochel [Finite ι] (hK : IsClosed K) :
+theorem _root_.IsClosed.stochel [Finite ι] (hK : IsClosed K) :
     IsMomentFunctional K L ↔ ∀ n : ℕ, ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧
       ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ 2 * n →
         Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
