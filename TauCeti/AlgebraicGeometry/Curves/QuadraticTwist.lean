@@ -187,9 +187,11 @@ theorem twistedConj_baseChangeMap {f : X ⟶ Y} (hf : w ≫ f = f ≫ v) (g : M 
     twistedConj w δ g ≫ (baseChangeMap M f).hom = (baseChangeMap M f).hom ≫ twistedConj v δ g := by
   have h : (if δ g = 1 then 𝟙 X else w) ≫ f = f ≫ (if δ g = 1 then 𝟙 Y else v) := by
     split_ifs <;> simp [hf]
+  have h' : (baseChangeMap M (if δ g = 1 then 𝟙 X else w)).hom ≫ (baseChangeMap M f).hom =
+      (baseChangeMap M f).hom ≫ (baseChangeMap M (if δ g = 1 then 𝟙 Y else v)).hom := by
+    simp only [← comp_hom, baseChangeMap_comp_baseChangeMap, h]
   rw [twistedConj_def, twistedConj_def, Category.assoc, ← baseChangeMap_hom_baseChangeConj,
-    ← Category.assoc, ← Category.assoc, ← comp_hom, ← comp_hom, baseChangeMap_comp_baseChangeMap,
-    baseChangeMap_comp_baseChangeMap, h]
+    reassoc_of% h']
 
 end TwistedConj
 

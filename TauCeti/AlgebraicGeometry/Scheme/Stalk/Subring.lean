@@ -127,12 +127,10 @@ theorem Hom.functionFieldMap_mem_stalkSubring_iff {X Y : Scheme.{u}} [IsIntegral
   -- The inverse `b` of `f` is regular at `g x`, and its pullback is a unit at `x`.
   have hab : g.stalkMap x b * a = 1 :=
     FaithfulSMul.algebraMap_injective (X.presheaf.stalk x) X.functionField <| by
-      rw [map_mul, map_one, ha, ← g.functionFieldMap_algebraMap_stalk x b, hb, ← map_mul,
-        inv_mul_cancel₀ hf₀, map_one]
+      simp [ha, ← g.functionFieldMap_algebraMap_stalk x b, hb, hf₀]
   obtain ⟨c, hc⟩ := (isUnit_of_map_unit (g.stalkMap x).hom b (.of_mul_eq_one a hab)).exists_left_inv
-  refine (mem_stalkSubring_iff _ _).2 ⟨c, ?_⟩
-  rw [eq_comm, ← mul_one f, ← map_one (algebraMap (Y.presheaf.stalk (g x)) _), ← hc, map_mul, hb,
-    mul_comm (algebraMap _ _ c), mul_inv_cancel_left₀ hf₀]
+  exact (mem_stalkSubring_iff _ _).2 ⟨c, (mul_inv_eq_one₀ hf₀).1 <| by
+    rw [← hb, ← map_mul, hc, map_one]⟩
 
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/

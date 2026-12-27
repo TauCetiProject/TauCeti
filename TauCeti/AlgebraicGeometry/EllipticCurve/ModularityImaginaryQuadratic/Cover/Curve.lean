@@ -118,9 +118,7 @@ private noncomputable abbrev coverFieldReflection :
 private theorem coverFieldReflection_comp_self :
     coverFieldReflection hgen hy hS hR hnegR ≫ coverFieldReflection hgen hy hS hR hnegR = 𝟙 _ :=
   FunctionFieldCat.hom_ext <| AlgHom.ext fun a ↦ by
-    rw [FunctionFieldCat.hom_comp, FunctionFieldCat.hom_ofHom, FunctionFieldCat.hom_id,
-      AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply, ← AlgEquiv.mul_apply,
-      coverReflection_mul_self, AlgEquiv.one_apply, AlgHom.id_apply]
+    simp [← AlgEquiv.mul_apply, coverReflection_mul_self]
 
 /-- **The reflection `w(P, Y) = (-P, Y⁻¹)` of the curve `C_m`**: the morphism
 inducing the reflection of `L`. -/
