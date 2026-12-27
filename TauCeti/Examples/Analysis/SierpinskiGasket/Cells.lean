@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SierpinskiGasket.Barycentric
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.SierpinskiGasket.CellSeparation
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 
 /-!
@@ -49,7 +50,7 @@ open TauCeti SierpinskiGasket
 
 /-! ### The least distance between disjoint cells -/
 
-/-- Two cells of level at most `1` always meet, for any set `K` containing the corners. -/
+/-- Two cells of the same level `0` or `1` always meet, for any set `K` containing the corners. -/
 theorem not_disjoint_wordMap_image_of_length_le_one {K : Set Plane} (hK : ∀ i, corner i ∈ K)
     {w v : List (Fin 3)} (hlen : w.length = v.length) (hw : w.length ≤ 1) :
     ¬Disjoint (sierpinskiIFS.wordMap w '' K) (sierpinskiIFS.wordMap v '' K) := by
@@ -170,9 +171,8 @@ theorem interior_convexHull_range_midpoint :
       (Units.mk0 (-1 / 2 : ℝ) (by norm_num))
   have he (i : Fin 3) (x : Plane) :
       cornerBasis.coord i (e x) = (1 - cornerBasis.coord i x) / 2 := by
-    rw [AffineEquiv.coe_homothetyUnitsMulHom_apply, AffineMap.homothety_eq_lineMap,
-      AffineMap.apply_lineMap, coord_cornerBasis_centroid, AffineMap.lineMap_apply_ring',
-      Units.val_mk0]
+    rw [AffineEquiv.coe_homothetyUnitsMulHom_apply, Units.val_mk0, ← coe_cornerBasis,
+      cornerBasis.coord_homothety_centroid, Fintype.card_fin]
     ring
   have hq : (range fun i : Fin 3 ↦ midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
       e '' range corner := by
