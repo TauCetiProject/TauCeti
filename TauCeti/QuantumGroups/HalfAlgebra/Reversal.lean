@@ -27,7 +27,8 @@ is an isometry for each of the forms with `(θᵢ, θⱼ) = δᵢⱼ cᵢ`, in p
 * `halfReverse_mul`: it reverses products.
 * `halfRemove_halfReverse`, `halfRemoveRight_halfReverse`: it exchanges the skew derivatives.
 * `halfReverse_mem_halfGradedPiece_iff`, `decompose_halfReverse`: it preserves the multidegree.
-* `halfReverse_quantumDividedPower`: it commutes with quantum divided powers.
+* `halfReverse_halfScale`, `halfReverse_quantumDividedPower`: it commutes with diagonal scalings and
+  with quantum divided powers.
 * `halfPairingWithNorms_halfReverse`, `halfPairing_halfReverse`,
   `CartanDatum.lusztigHalfPairing_halfReverse`: it is an isometry.
 
@@ -148,6 +149,12 @@ theorem decompose_halfReverse (ν : I →₀ ℕ) (x : Half χ hχ) :
     (DirectSum.decompose (halfGradedPiece χ hχ) (halfReverse χ hχ x) ν : Half χ hχ) =
       halfReverse χ hχ (DirectSum.decompose (halfGradedPiece χ hχ) x ν) :=
   HalfQuotient.decompose_reverse _ _ ν x
+
+/-- The reversal commutes with the diagonal scalings. -/
+theorem halfReverse_halfScale (c : I → R) (x : Half χ hχ) :
+    halfReverse χ hχ (halfScale χ hχ c x) = halfScale χ hχ c (halfReverse χ hχ x) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  simp only [halfScale_halfMk, halfReverse_halfMk, star_diagScale]
 
 /-- The reversal commutes with quantum divided powers. In particular it fixes those of the
 generators. -/
