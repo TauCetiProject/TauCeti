@@ -87,6 +87,7 @@ private theorem deRhamD_naturality (n : ℕ) {U V : Cᵒᵖ} (i : U ⟶ V)
       _ = _ := by
         rw [deRhamForms_map_elementary, map_one, TauCeti.DeRham.elementary_one,
           ← Function.comp_def (B.map i) (Fin.cons c b), Fin.comp_cons]
+        -- The last expression expands the composite with the new list of factors.
         rfl
 
 /-- The sectionwise exterior differential, linear over the source presheaf of rings. -/
