@@ -73,8 +73,6 @@ lemma sigmaConstFlipObjAdj_homEquiv_symm_apply (S : Type w) {X Y : C}
 
 /-- The copower and the power by types form a parametrized adjunction
 `sigmaConst.flip ⊣₂ piConst.flip`, with the type as the parameter. -/
--- Exposed because the `module` system requires `@[expose]` for `@[simps]`.
-@[expose, simps adj]
 noncomputable def sigmaConstFlipAdjunction₂ :
     (sigmaConst.flip : Type w ⥤ C ⥤ C) ⊣₂ (piConst.flip : (Type w)ᵒᵖ ⥤ C ⥤ C) where
   adj := sigmaConstFlipObjAdj
@@ -83,12 +81,16 @@ noncomputable def sigmaConstFlipAdjunction₂ :
     dsimp [sigmaConstFlipObjAdj]
     cat_disch
 
+/-- At each type `S`, `sigmaConstFlipAdjunction₂` is the adjunction `sigmaConstFlipObjAdj S`. -/
+@[simp]
+lemma sigmaConstFlipAdjunction₂_adj (S : Type w) :
+    sigmaConstFlipAdjunction₂.adj S = sigmaConstFlipObjAdj (C := C) S :=
+  (rfl)
+
 end
 
 /-- The adjunctions `sigmaConstAdj X`, between the copowers of `X` and the hom functor out of `X`,
 form a parametrized adjunction `sigmaConst ⊣₂ coyoneda`, with the object as the parameter. -/
--- Exposed because the `module` system requires `@[expose]` for `@[simps]`.
-@[expose, simps adj]
 noncomputable def sigmaConstAdjunction₂ [HasCoproducts.{v} C] :
     (sigmaConst : C ⥤ Type v ⥤ C) ⊣₂ coyoneda where
   adj X := sigmaConstAdj X
@@ -96,5 +98,11 @@ noncomputable def sigmaConstAdjunction₂ [HasCoproducts.{v} C] :
     ext S
     dsimp [sigmaConstAdj]
     cat_disch
+
+/-- At each object `X`, `sigmaConstAdjunction₂` is the adjunction `sigmaConstAdj X`. -/
+@[simp]
+lemma sigmaConstAdjunction₂_adj [HasCoproducts.{v} C] (X : C) :
+    sigmaConstAdjunction₂.adj X = sigmaConstAdj X :=
+  (rfl)
 
 end CategoryTheory.Limits
