@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.Finiteness.Projective
+public import TauCeti.LinearAlgebra.Dual.Transfer
 public import TauCeti.RingTheory.Localization.Finiteness
 
 /-!
@@ -22,7 +23,12 @@ finite trace-dual family `bᵢ ∈ B` and `yᵢ ∈ Bᵛ` satisfying
 
 `x = ∑ᵢ Tr_{L/K}(x bᵢ) yᵢ` for every `x ∈ L`.
 
-This identity is used to compare trace duals after extending scalars, in particular when
+The trace restricts to a functional `Bᵛ → A` which represents `A`-linear forms: the pairing
+`y ↦ (b ↦ Tr_{L/K}(b y))` identifies `Bᵛ` with the `A`-linear forms on `B`. By
+`LinearMap.homTransferEquiv`, composition with it identifies the `B`-linear maps `M → Bᵛ` with the
+`A`-linear forms on `M`, for every `B`-module `M`.
+
+The dual family is used to compare trace duals after extending scalars, in particular when
 comparing a number-field different with the different of a completed extension.
 
 ## Main results
@@ -32,6 +38,9 @@ comparing a number-field different with the different of a completed extension.
   family `(bᵢ, yᵢ)` with `bᵢ ∈ B`, `yᵢ ∈ Bᵛ` and `x = ∑ᵢ Tr(x bᵢ) yᵢ`.
 * `TauCeti.exists_sum_trace_mul_smul_algebraMap_eq`: the same family in the other order,
   `x = ∑ᵢ Tr(x yᵢ) bᵢ`.
+* `TauCeti.traceDualTrace`: the trace as an `A`-linear functional `Bᵛ → A`.
+* `TauCeti.bijective_smulPairing_traceDualTrace`: this functional represents the `A`-linear forms
+  on `B`.
 
 ## References
 
@@ -143,5 +152,61 @@ theorem exists_sum_trace_mul_smul_algebraMap_eq :
   rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, Finset.sum_mul]
   conv_rhs => rw [← hxy z, Finset.mul_sum, map_sum]
   simp only [map_sum, mul_smul_comm, map_smul, smul_eq_mul, mul_comm]
+
+section TraceFunctional
+
+variable (A K : Type*) {L B : Type*} [CommRing A] [Field K] [CommRing B] [Field L]
+  [Algebra A K] [Algebra B L] [Algebra A B] [Algebra K L] [Algebra A L]
+  [IsScalarTower A K L] [IsScalarTower A B L]
+
+private theorem trace_mem_range_of_mem_traceDual {y : L}
+    (hy : y ∈ Submodule.traceDual A K (1 : Submodule B L)) :
+    Algebra.trace K L y ∈ LinearMap.range (Algebra.linearMap A K) := by
+  simpa [Algebra.traceForm_apply] using
+    Submodule.mem_traceDual.mp hy 1 (Submodule.mem_one.mpr ⟨1, map_one _⟩)
+
+variable [IsFractionRing A K]
+
+/-- The trace `L → K` restricted to the trace dual of `B`, on which it takes values in `A`. -/
+noncomputable def traceDualTrace : Submodule.traceDual A K (1 : Submodule B L) →ₗ[A] A :=
+  (LinearEquiv.ofInjective (Algebra.linearMap A K)
+      (IsFractionRing.injective A K)).symm.toLinearMap ∘ₗ
+    (((Algebra.trace K L).restrictScalars A) ∘ₗ
+      ((Submodule.traceDual A K (1 : Submodule B L)).subtype.restrictScalars A)).codRestrict _
+      fun y ↦ trace_mem_range_of_mem_traceDual A K y.property
+
+@[simp]
+theorem algebraMap_traceDualTrace (y : Submodule.traceDual A K (1 : Submodule B L)) :
+    algebraMap A K (traceDualTrace A K y) = Algebra.trace K L y :=
+  congrArg Subtype.val
+    ((LinearEquiv.ofInjective (Algebra.linearMap A K)
+      (IsFractionRing.injective A K)).apply_symm_apply
+        ⟨Algebra.trace K L y, trace_mem_range_of_mem_traceDual A K y.property⟩)
+
+variable [FiniteDimensional K L] [Algebra.IsSeparable K L] [IsIntegralClosure B A L]
+
+/-- **The trace dual represents linear forms.** The pairing `y ↦ (b ↦ Tr(b y))` identifies the trace
+dual of `B` with the `A`-linear forms on `B`. -/
+theorem bijective_smulPairing_traceDualTrace :
+    Function.Bijective ((traceDualTrace A K (L := L) (B := B)).smulPairing B) := by
+  have := (IsFractionRing.injective A K).isDomain
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun y hy ↦ Subtype.ext ?_
+    refine (traceForm_nondegenerate K L).1 _ fun z ↦ ?_
+    obtain ⟨s, b, hb⟩ := FiniteDimensional.exists_is_basis_integral A K L
+    suffices h : Algebra.traceForm K L y = 0 by rw [h, LinearMap.zero_apply]
+    refine b.ext fun i ↦ ?_
+    obtain ⟨x, hx⟩ := (IsIntegralClosure.isIntegral_iff (A := B)).mp (hb i)
+    simpa [Algebra.smul_def, hx, mul_comm] using
+      congrArg (algebraMap A K) (LinearMap.congr_fun hy x)
+  · intro f
+    obtain ⟨y, hy⟩ := exists_trace_mul_algebraMap_eq K (L := L) f
+    refine ⟨⟨y, Submodule.mem_traceDual.2 fun z hz ↦ ?_⟩, LinearMap.ext fun x ↦ ?_⟩
+    · obtain ⟨x, rfl⟩ := Submodule.mem_one.1 hz
+      exact ⟨f x, by rw [Algebra.traceForm_apply, hy]⟩
+    · refine IsFractionRing.injective A K ?_
+      simp [← hy, Algebra.smul_def, mul_comm]
+
+end TraceFunctional
 
 end TauCeti
