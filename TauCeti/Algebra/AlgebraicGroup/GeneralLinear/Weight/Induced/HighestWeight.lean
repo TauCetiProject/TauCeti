@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Induced
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BigCell.LeadingMinor
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnected
 
@@ -59,7 +60,8 @@ theorem eq_counit_smul_highestWeightVector {d : Fin n → ℤ} {e : DominantWeig
   rw [SetLike.val_smul, coe_highestWeightVector]
   refine eq_counit_smul_leadingMinorFunction R (strictMono_id (α := Fin n)) _ _ ?_
     (GroupLike.mem_rightWeightSubcomodule.mpr ?_)
-  · rw [funext e.natCast_leadingMinorWeight_detShiftShape_add_detShift]
+  · rw [funext e.natCast_leadingMinorWeight_detShiftShape_add_detShift,
+      leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_lowerInduced R _ strictMono_id]
     exact v.property
   · rw [GroupLike.val_one, ← Comodule.instSelf_coact]
     rw [HopfIdeal.weightSpace_subcomodule, Submodule.mem_comap, SMulMemClass.subtype_apply] at hv
@@ -84,8 +86,7 @@ theorem weightSpace_eq_bot_of_ne {d e : Fin n → ℤ} (hde : d ≠ e) :
         (UpperTriangular.mem_diagonalTorusWeightSpace hve))
     exact hde (funext fun i ↦ congrFun h (ULift.up i))
   · exact Subtype.ext (Subcomodule.mem_bot.mp
-      ((leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_bot_of_not_antitone R
-        strictMono_id he).le v.property))
+      ((lowerInduced_eq_bot_of_not_antitone R he).le v.property))
 
 end lowerInduced
 

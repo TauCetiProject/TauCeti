@@ -357,8 +357,6 @@ private theorem coact_tensorComponent_of_twisted_coact {v : M} {t : V ⊗[R] M}
   have hsub := Comodule.Hom.map_coact_apply V.subtype (LinearMap.tensorComponent φ t)
   rw [subtype_toLinearMap, subtype_apply, Comodule.instSelf_coact] at hsub
   rw [LinearMap.rTensor_def, hsub]
-  -- Express the coaction on the regular comodule as the coproduct of the ambient coefficient.
-  change Coalgebra.comul ((LinearMap.tensorComponent φ t : V) : H) = _
   have hmap := congrArg
     (TensorProduct.map (LinearMap.id : H →ₗ[R] H)
       (T ∘ₗ Comodule.matrixCoefficientLinear (C := H) φ)) ht
@@ -366,7 +364,7 @@ private theorem coact_tensorComponent_of_twisted_coact {v : M} {t : V ⊗[R] M}
     LinearMap.comp_id] at hmap
   rw [coe_tensorComponent_of_twisted_coact ht φ, TensorProduct.map_map, LinearMap.comp_id,
     LinearMap.id_comp, hmap]
-  dsimp [T]
+  simp only [T, CoalgHom.toLinearMap_eq_ofClass]
   rw [← CoalgHomClass.map_comp_comul_apply, TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
     Comodule.comul_matrixCoefficient, TensorProduct.map_map, ← TensorProduct.map_comm,
     TensorProduct.map_map, LinearMap.comp_id]

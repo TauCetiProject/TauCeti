@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ContravariantDual
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Classification
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Induced
+public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.Coalgebra.Subcomodule.ContravariantDual
 import TauCeti.Algebra.Coalgebra.Subcomodule.Head
+import TauCeti.Algebra.Coalgebra.Subcomodule.Transport
 
 /-!
 # The Weyl modules of `GLₙ` and their simple heads
@@ -243,10 +245,6 @@ section Definition
 
 variable (R : Type u) [CommRing R] (d : Fin n → ℤ)
 
-/- The Weyl module's coaction is definitionally that of the contravariant dual of `lowerInduced`.
-The linear equivalence `equivDual` is definitionally the identity, and `generator` reduces to the
-restricted counit. External proofs can transfer results using the comodule morphisms below. -/
-
 /-- The **Weyl module** `Δ(d)` of `GLₙ` over a commutative ring, for an integer vector `d`: the
 dual of the induced module `∇(d)`, on which `GLₙ` acts by `(g · x)(F) = x(gᵀ · F)`. -/
 def WeylModule : Type u :=
@@ -260,48 +258,23 @@ namespace WeylModule
 @[no_expose] noncomputable instance : Module R (WeylModule R d) :=
   inferInstanceAs (Module R (Module.Dual R (lowerInduced R d)))
 
-@[no_expose] noncomputable instance : Comodule R (coordinateHopfAlgebra R n) (WeylModule R d) :=
-  contravariantDual (lowerInduced R d)
+/-- The Weyl module `Δ(d)` is, as a module, the dual of the induced module `∇(d)`. -/
+noncomputable def equivDual : WeylModule R d ≃ₗ[R] Module.Dual R (lowerInduced R d) :=
+  LinearEquiv.refl R _
+
+/-- The coaction on the Weyl module `Δ(d)` is transported from the contravariant dual of `∇(d)`
+along `equivDual`. So `Comodule.transportToHom (equivDual R d).symm` and
+`Comodule.transportInvHom (equivDual R d).symm` are the mutually inverse morphisms between the
+two. -/
+noncomputable instance : Comodule R (coordinateHopfAlgebra R n) (WeylModule R d) :=
+  letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  Comodule.Transport (equivDual R d).symm
 
 instance : Module.Free R (WeylModule R d) :=
   inferInstanceAs (Module.Free R (Module.Dual R (lowerInduced R d)))
 
 instance : Module.Finite R (WeylModule R d) :=
   inferInstanceAs (Module.Finite R (Module.Dual R (lowerInduced R d)))
-
-/-- The Weyl module `Δ(d)` is, as a module, the dual of the induced module `∇(d)`. -/
-noncomputable def equivDual : WeylModule R d ≃ₗ[R] Module.Dual R (lowerInduced R d) :=
-  LinearEquiv.refl R _
-
-/-- The linear identification of `Δ(d)` with the contravariant dual respects the coactions. -/
-noncomputable def toDualHom :
-    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
-    Comodule.Hom R (coordinateHopfAlgebra R n) (WeylModule R d)
-      (Module.Dual R (lowerInduced R d)) := by
-  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
-  exact Comodule.Hom.id R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
-
-/-- The inverse identification of the contravariant dual with `Δ(d)` respects the coactions. -/
-noncomputable def ofDualHom :
-    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
-    Comodule.Hom R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
-      (WeylModule R d) := by
-  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
-  exact Comodule.Hom.id R (coordinateHopfAlgebra R n) (Module.Dual R (lowerInduced R d))
-
-/-- The forward comodule identification acts by the linear equivalence. -/
-@[simp]
-theorem toDualHom_apply (x : WeylModule R d) :
-    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
-    toDualHom R d x = equivDual R d x :=
-  (rfl)
-
-/-- The reverse comodule identification acts by the inverse linear equivalence. -/
-@[simp]
-theorem ofDualHom_apply (φ : Module.Dual R (lowerInduced R d)) :
-    letI := contravariantDual (R := R) (n := n) (lowerInduced R d)
-    ofDualHom R d φ = (equivDual R d).symm φ :=
-  (rfl)
 
 variable {R d} in
 /-- **The action on the Weyl module.** The coaction of `x` in `Δ(d)`, contracted against a
@@ -312,8 +285,13 @@ theorem matrixCoefficient_eval_equivDual (x : WeylModule R d) (F : lowerInduced 
         (Module.Dual.eval R (lowerInduced R d) F ∘ₗ (equivDual R d).toLinearMap) x =
       transposeCoordinateAlgEquiv R n
         (Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
-          (equivDual R d x) F) :=
-  matrixCoefficient_contravariantDual_eval (equivDual R d x) F
+          (equivDual R d x) F) := by
+  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  have h := Comodule.matrixCoefficient_map (C := coordinateHopfAlgebra R n)
+    (Comodule.transportInvHom (equivDual R d).symm) (Module.Dual.eval R (lowerInduced R d) F) x
+  rw [Comodule.transportInvHom_apply, Comodule.transportInvHom_toLinearMap,
+    LinearEquiv.symm_symm] at h
+  rw [← h, matrixCoefficient_contravariantDual_eval]
 
 /-- The **canonical generator** of the Weyl module `Δ(d)`: the evaluation `F ↦ F(1)` of functions
 at the identity matrix. It is a highest weight vector of weight `d`. -/
@@ -334,9 +312,14 @@ theorem equivDual_generator :
 the canonical generator of `Δ(d)` through the character `b ↦ ∏ᵢ bᵢᵢ ^ dᵢ`. -/
 theorem generator_mem_weightSpace :
     generator R d ∈ (UpperTriangular.definingHopfIdeal R n).weightSpace (WeylModule R d)
-      (UpperTriangular.weightGroupLike R n d) :=
-  counit_comp_subtype_mem_weightSpace_contravariantDual (R := R) (V := lowerInduced R d)
-    (d := d) strictMono_id le_rfl
+      (UpperTriangular.weightGroupLike R n d) := by
+  let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
+  have h := counit_comp_subtype_mem_weightSpace_contravariantDual (V := lowerInduced R d)
+    strictMono_id
+    (leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_lowerInduced R d strictMono_id).ge
+  rw [UpperTriangular.mem_weightSpace_iff_lTensor_coact] at h ⊢
+  have h' := (Comodule.transportToHom (equivDual R d).symm).lTensor_coact_apply_eq_tmul h
+  rwa [Comodule.transportToHom_apply, ← equivDual_generator, LinearEquiv.symm_apply_apply] at h'
 
 /-- **The rank of the Weyl module** `Δ(d)` of a dominant weight `d` is the Weyl dimension
 of `d`. -/
@@ -344,15 +327,14 @@ theorem finrank_eq_weylDimension [StrongRankCondition R] (d : DominantWeight n) 
     Module.finrank R (WeylModule R d.val) = weylDimension d := by
   rw [(equivDual R d.val).finrank_eq,
     (Module.Free.chooseBasis R (lowerInduced R d.val)).toDualEquiv.finrank_eq.symm,
-    finrank_leftWeightSubcomodule_weightParabolicWeightGroupLike R strictMono_id]
+    finrank_lowerInduced]
 
 /-- The Weyl module `Δ(d)` is zero unless `d` is weakly decreasing. -/
 theorem subsingleton_of_not_antitone {d : Fin n → ℤ} (hd : ¬Antitone d) :
     Subsingleton (WeylModule R d) := by
   refine ⟨fun x y ↦ (equivDual R d).injective (LinearMap.ext fun F ↦ ?_)⟩
   have hF : (F : coordinateHopfAlgebra R n) = 0 := Subcomodule.mem_bot.mp
-    ((leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_bot_of_not_antitone R
-      strictMono_id hd).le F.property)
+    ((lowerInduced_eq_bot_of_not_antitone R hd).le F.property)
   obtain rfl : F = 0 := Subtype.ext hF
   rw [map_zero, map_zero]
 
@@ -368,18 +350,30 @@ variable (k d) in
 /-- **The Weyl module is generated by its canonical generator**, over a field. -/
 @[simp]
 theorem cyclic_generator :
-    Subcomodule.cyclic k (coordinateHopfAlgebra k n) (generator k d) = ⊤ :=
-  cyclic_counit_comp_subtype_contravariantDual_eq_top (lowerInduced k d)
+    Subcomodule.cyclic k (coordinateHopfAlgebra k n) (generator k d) = ⊤ := by
+  let _ := contravariantDual (R := k) (n := n) (lowerInduced k d)
+  have h := (Subcomodule.transportOrderIso (C := coordinateHopfAlgebra k n)
+    (equivDual k d).symm).map_top
+  rwa [← cyclic_counit_comp_subtype_contravariantDual_eq_top (lowerInduced k d),
+    Subcomodule.transportOrderIso_apply, Subcomodule.map_cyclic,
+    Comodule.transportToHom_apply] at h
 
 /-- A simple quotient of the Weyl module of dominant weight `d` has highest weight `d`. -/
 theorem highestDominantWeight_eq_of_hom_ne_zero {d : DominantWeight n}
     {L : Type*} [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAlgebra k n) L]
     [IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) L)]
     {f : Comodule.Hom k (coordinateHopfAlgebra k n) (WeylModule k d.val) L} (hf : f ≠ 0) :
-    highestDominantWeight k n L = d :=
-  highestDominantWeight_eq_of_hom_contravariantDual_ne_zero strictMono_id
-    d.natCast_leadingMinorWeight_detShiftShape_add_detShift le_rfl
-    (lowerInduced.coe_highestWeightVector k d ▸ (lowerInduced.highestWeightVector k d).property) hf
+    highestDominantWeight k n L = d := by
+  let _ := contravariantDual (R := k) (n := n) (lowerInduced k d.val)
+  refine highestDominantWeight_eq_of_hom_contravariantDual_ne_zero strictMono_id
+    d.natCast_leadingMinorWeight_detShiftShape_add_detShift
+    (leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_lowerInduced k d.val strictMono_id).ge
+    (lowerInduced.coe_highestWeightVector k d ▸ (lowerInduced.highestWeightVector k d).property)
+    (f := f.comp (Comodule.transportToHom (equivDual k d.val).symm)) fun h ↦ hf ?_
+  refine Comodule.Hom.ext fun x ↦ ?_
+  simpa only [Comodule.Hom.comp_apply, Comodule.transportToHom_apply,
+    LinearEquiv.symm_apply_apply, Comodule.Hom.zero_apply] using
+      DFunLike.congr_fun h (equivDual k d.val x)
 
 end WeylModule
 

@@ -84,7 +84,7 @@ private theorem transpose_matrixCoefficient_mem_lowerInduced {v : M}
     transposeCoordinateAlgEquiv R n
       (Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n) φ v) ∈
         lowerInduced R d := by
-  rw [← transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_weightGroupLike_iff strictMono_id,
+  rw [mem_lowerInduced_iff,
     transposeCoordinateAlgEquiv_apply_apply, ← UpperTriangular.mem_weightSpace_self_iff,
     HopfIdeal.mem_weightSpace, Comodule.instSelf_coact]
   exact HopfIdeal.map_comul_matrixCoefficient_of_mem_weightSpace _ _ hv φ
@@ -105,13 +105,14 @@ theorem hom_ext [Module.Projective R M]
     {f g : Comodule.Hom R (coordinateHopfAlgebra R n) (WeylModule R d) M}
     (h : f (generator R d) = g (generator R d)) : f = g := by
   let _ := contravariantDual (R := R) (n := n) (lowerInduced R d)
-  have heq : f.comp (ofDualHom R d) = g.comp (ofDualHom R d) :=
+  have heq : f.comp (Comodule.transportToHom (equivDual R d).symm) =
+      g.comp (Comodule.transportToHom (equivDual R d).symm) :=
     hom_contravariantDual_ext (V := lowerInduced R d) (by
-      simpa only [Comodule.Hom.comp_apply, ofDualHom_apply, ← equivDual_generator,
+      simpa only [Comodule.Hom.comp_apply, Comodule.transportToHom_apply, ← equivDual_generator,
         LinearEquiv.symm_apply_apply] using h)
   exact Comodule.Hom.ext fun x ↦ by
-    simpa only [Comodule.Hom.comp_apply, ofDualHom_apply, LinearEquiv.symm_apply_apply] using
-      DFunLike.congr_fun heq (equivDual R d x)
+    simpa only [Comodule.Hom.comp_apply, Comodule.transportToHom_apply,
+      LinearEquiv.symm_apply_apply] using DFunLike.congr_fun heq (equivDual R d x)
 
 /-- **The universal property of the Weyl module over a commutative ring.** Let `v` be a vector of a
 projective representation `M` of `GLₙ`. There is a morphism `Δ(d) → M` sending
@@ -129,8 +130,9 @@ theorem existsUnique_hom_apply_generator_iff [Module.Projective R M] {v : M} :
     obtain ⟨f, hf, -⟩ :=
       (existsUnique_hom_contravariantDual_apply_counit_iff (V := lowerInduced R d)).mpr
         (transpose_matrixCoefficient_mem_lowerInduced hv)
-    have h : f.comp (toDualHom R d) (generator R d) = v := by
-      rwa [Comodule.Hom.comp_apply, toDualHom_apply, equivDual_generator]
+    have h : f.comp (Comodule.transportInvHom (equivDual R d).symm) (generator R d) = v := by
+      rwa [Comodule.Hom.comp_apply, Comodule.transportInvHom_apply, LinearEquiv.symm_symm,
+        equivDual_generator]
     exact ⟨_, h, fun _ hg ↦ hom_ext (hg.trans h.symm)⟩
 
 variable [Module.Projective R M]
@@ -305,34 +307,23 @@ theorem isGreatest_ker_toLowerInduced (d : DominantWeight n) :
     (Module.Dual.eval k (lowerInduced k d.val) ⟨_, hF⟩)
   -- Both morphisms to the regular representation send the canonical generator to the same minors.
   have h : (lowerInduced k d.val).subtype.comp (toLowerInduced k d) =
-      a.comp (toDualHom k d.val) := hom_ext (by
+      a.comp (Comodule.transportInvHom (equivDual k d.val).symm) := hom_ext (by
     rw [Comodule.Hom.comp_apply, toLowerInduced_generator, Subcomodule.subtype_apply,
-      lowerInduced.coe_highestWeightVector, Comodule.Hom.comp_apply, toDualHom_apply,
-      equivDual_generator]
+      lowerInduced.coe_highestWeightVector, Comodule.Hom.comp_apply,
+      Comodule.transportInvHom_apply, LinearEquiv.symm_symm, equivDual_generator]
     exact (matrixCoefficientHom_eval_leadingMinorFunction_counit_comp_subtype hF).symm)
   have ha : IsGreatest {W | W ≠ ⊤} a.ker :=
     isGreatest_ker_matrixCoefficientHom_eval_leadingMinorFunction strictMono_id
-      d.natCast_leadingMinorWeight_detShiftShape_add_detShift le_rfl hF
-  let e := Subcomodule.mapOrderIso (toDualHom k d.val) (ofDualHom k d.val)
-    (Comodule.Hom.ext fun x ↦ by
-      simp only [Comodule.Hom.comp_apply, toDualHom_apply, ofDualHom_apply,
-        LinearEquiv.symm_apply_apply, Comodule.Hom.id_apply])
-    (Comodule.Hom.ext fun x ↦ by
-      simp only [Comodule.Hom.comp_apply, ofDualHom_apply, toDualHom_apply,
-        LinearEquiv.apply_symm_apply, Comodule.Hom.id_apply])
+      d.natCast_leadingMinorWeight_detShiftShape_add_detShift
+      (leftWeightSubcomodule_weightParabolicWeightGroupLike_eq_lowerInduced k d.val
+        strictMono_id).ge hF
+  let e := (Subcomodule.transportOrderIso (C := coordinateHopfAlgebra k n)
+    (equivDual k d.val).symm).symm
   have hk : e (toLowerInduced k d).ker = a.ker := by
-    rw [Subcomodule.mapOrderIso_apply]
-    apply SetLike.ext
-    intro x
-    rw [Subcomodule.mem_map, Comodule.Hom.mem_ker]
-    have hzero (y : WeylModule k d.val) : toLowerInduced k d y = 0 ↔
-        a (toDualHom k d.val y) = 0 := by
-      rw [← Comodule.Hom.comp_apply, ← h, Comodule.Hom.comp_apply,
-        map_eq_zero_iff _ (Subcomodule.subtype_injective _)]
-    refine ⟨fun ⟨y, hy, hxy⟩ ↦ hxy ▸ (hzero y).mp (Comodule.Hom.mem_ker.mp hy), fun hx ↦ ?_⟩
-    obtain ⟨y, hy⟩ := (equivDual k d.val).surjective x
-    have hxy := (toDualHom_apply k d.val y).trans hy
-    exact ⟨y, Comodule.Hom.mem_ker.mpr ((hzero y).mpr (hxy.symm ▸ hx)), hxy⟩
+    rw [Subcomodule.transportOrderIso_symm_apply]
+    refine Comodule.Hom.map_ker_of_comp_eq (fun y ↦ ⟨(equivDual k d.val).symm y, ?_⟩)
+      (Subcomodule.subtype_injective _) h
+    rw [Comodule.transportInvHom_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
   refine ⟨fun ht ↦ ha.1 (by simpa only [ht, e.map_top] using hk.symm), fun W hW ↦ ?_⟩
   apply e.le_iff_le.mp
   exact hk ▸ ha.2 (fun ht ↦ hW (e.injective (ht.trans e.map_top.symm)))

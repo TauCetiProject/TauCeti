@@ -254,18 +254,9 @@ theorem exists_eq_smul_id_of_cyclic_highestWeight
             UpperUnitriangular.coordinateHopfAlgebra k (Fin n)).lTensor V (Comodule.coact v) =
         v ⊗ₜ[k] 1)
     (f : Comodule.Hom k (coordinateHopfAlgebra k n) V V) :
-    ∃ c : k, f = c • Comodule.Hom.id k (coordinateHopfAlgebra k n) V := by
-  have hf := map_mem_weightSpace _ f hv
-  rw [weightSpace_diagonalTorus_eq_span_singleton k hgen hv hu] at hf
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hf
-  let g := f - c • Comodule.Hom.id k (coordinateHopfAlgebra k n) V
-  have hg : g.ker = ⊤ := hgen _ (Comodule.Hom.mem_ker.mpr (by
-    dsimp only [g]
-    rw [Comodule.Hom.sub_apply, Comodule.Hom.smul_apply, Comodule.Hom.id_apply]
-    let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-    exact sub_eq_zero.mpr hc.symm))
-  exact ⟨c, sub_eq_zero.mp (Comodule.Hom.ext fun m ↦ by
-    exact Comodule.Hom.mem_ker.mp (hg ▸ Subcomodule.mem_top m))⟩
+    ∃ c : k, f = c • Comodule.Hom.id k (coordinateHopfAlgebra k n) V :=
+  exists_eq_smul_id_of_weightSpace_eq_span_singleton hgen
+    (weightSpace_diagonalTorus_eq_span_singleton k hgen hv hu) f
 
 variable {L L' : Type*} [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAlgebra k n) L]
   [AddCommGroup L'] [Module k L'] [Comodule k (coordinateHopfAlgebra k n) L']
