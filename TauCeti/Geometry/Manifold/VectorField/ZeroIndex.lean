@@ -267,7 +267,7 @@ theorem finite_setOf_eq_zero_of_zeroDet_ne_zero [I.Boundaryless] [FiniteDimensio
     (hdet : ∀ p, V p = 0 → zeroDet I V p ≠ 0) : {p | V p = 0}.Finite := by
   -- The zeros are the complement of the preimage of the open set of nonzero tangent vectors.
   have hclosed : IsClosed {p | V p = 0} := by
-    have h := (isOpen_zeroSectionCompl E (TangentSpace I : M → Type _)).preimage hV.continuous
+    have h := (isOpen_zeroSectionCompl ℝ E (TangentSpace I : M → Type _)).preimage hV.continuous
     convert h.isClosed_compl using 1
     ext p
     simp
