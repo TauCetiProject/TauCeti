@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Covering.OneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Topology.Algebra.Order.Group
 
@@ -127,23 +126,13 @@ theorem _root_.Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {I : Set ℝ}
     (hI : I.OrdConnected) {f : ℝ → E} (hf : ∀ u ∈ I, ∀ t ∈ I, IntervalIntegrable f volume u t)
     (h : ∀ u ∈ I, ∀ t ∈ I, ∫ s in u..t, f s = 0) : ∀ᵐ t ∂volume.restrict I, f t = 0 := by
-  rw [ae_restrict_iff' hI.measurableSet]
-  -- Differentiate the primitives based at the countably many rational points of `I`.
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hI.convex.addHaar_frontier volume),
-    ae_all_iff.2 fun a : {a : ℚ // (a : ℝ) ∈ I} ↦ ae_all_iff.2 fun b : {b : ℚ // (b : ℝ) ∈ I} ↦
-      (hf a a.property b b.property).ae_hasDerivAt_integral] with t htI ht hat
-  have hnhds : I ∈ 𝓝 t := by
-    rw [← mem_interior_iff_mem_nhds]
-    by_contra hint
-    exact htI ⟨subset_closure hat, hint⟩
-  obtain ⟨l, r, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hnhds
-  obtain ⟨a, hla, hat'⟩ := exists_rat_btwn hl
-  obtain ⟨b, htb, hbr⟩ := exists_rat_btwn hr
-  have ha : (a : ℝ) ∈ I := hsub ⟨hla, hat'.trans hr⟩
-  have hb : (b : ℝ) ∈ I := hsub ⟨hl.trans htb, hbr⟩
-  refine (ht ⟨a, ha⟩ ⟨b, hb⟩ (Icc_subset_uIcc ⟨hat'.le, htb.le⟩) a left_mem_uIcc).unique
+  refine ae_restrict_of_ae_restrict_inter_Ioo fun a b ha hb _ ↦ ?_
+  rw [ae_restrict_iff' (hI.measurableSet.inter measurableSet_Ioo)]
+  filter_upwards [(hf a ha b hb).ae_hasDerivAt_integral] with t ht hat
+  refine (ht (Icc_subset_uIcc (Ioo_subset_Icc_self hat.2)) a left_mem_uIcc).unique
     ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
-  filter_upwards [hnhds] with s hs using h a ha s hs
+  filter_upwards [Ioo_mem_nhds hat.2.1 hat.2.2] with s hs
+    using h a ha s (hI.out ha hb (Ioo_subset_Icc_self hs))
 
 /-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
 then `f` is zero almost everywhere on `(a, ∞)`. -/

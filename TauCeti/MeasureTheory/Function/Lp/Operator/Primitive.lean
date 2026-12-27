@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Restriction
 public import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # Derivatives of operator fields along their orbits
@@ -51,15 +52,6 @@ namespace TauCeti
 attribute [local instance] ContinuousConstSMul.smulCommClass_real
 attribute [local instance 100] SMulCommClass.symm
 
-/-- The integral between two points of an order-connected set `I` does not change when the measure
-is restricted to `I`. -/
-private theorem intervalIntegral_restrict_of_mem {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {I : Set ℝ} (hI : I.OrdConnected) {u t : ℝ} (hu : u ∈ I) (ht : t ∈ I)
-    {g : ℝ → E} : ∫ s in u..t, g s ∂volume.restrict I = ∫ s in u..t, g s := by
-  rw [intervalIntegral, intervalIntegral,
-    Measure.restrict_restrict_of_subset fun s hs ↦ hI.out hu ht (Ioc_subset_Icc_self hs),
-    Measure.restrict_restrict_of_subset fun s hs ↦ hI.out ht hu (Ioc_subset_Icc_self hs)]
-
 variable {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedSpace ℝ Y] [CompleteSpace Y]
@@ -80,7 +72,8 @@ theorem _root_.Set.OrdConnected.existsUnique_continuousLinearMap_intervalIntegra
   let J : I × I → Lp Y 1 (volume.restrict I) →L[𝕜] Y := fun p ↦
     L1.setIntegralCLM 𝕜 (Ioc (p.1 : ℝ) p.2) - L1.setIntegralCLM 𝕜 (Ioc (p.2 : ℝ) p.1)
   have hJ (u t : I) (φ : Lp Y 1 (volume.restrict I)) : J (u, t) φ = ∫ s in u..t, φ s := by
-    rw [← intervalIntegral_restrict_of_mem hI u.property t.property, intervalIntegral]
+    rw [← intervalIntegral_restrict_of_uIoc_subset (hI.uIoc_subset u.property t.property),
+      intervalIntegral]
     simp only [J, sub_apply, L1.setIntegralCLM_apply]
   have hint {g : ℝ → Y} (hg : IntegrableOn g I) (u : ℝ) (hu : u ∈ I) (t : ℝ) (ht : t ∈ I) :
       IntervalIntegrable g volume u t :=
@@ -125,7 +118,7 @@ theorem _root_.Set.OrdConnected.exists_continuousLinearMap_eq_add_setIntegral (h
       ∫ s in v..t, g s = (∫ s in I ∩ Iio t, g s) - ∫ s in I ∩ Iio v, g s := by
     simp only [inter_comm I, ← Measure.restrict_restrict measurableSet_Iio]
     rw [intervalIntegral.integral_Iio_sub_Iio' hg.integrableOn hg.integrableOn,
-      intervalIntegral_restrict_of_mem hI hv ht]
+      intervalIntegral_restrict_of_uIoc_subset (hI.uIoc_subset hv ht)]
   obtain ⟨D, hD, -⟩ :=
     hI.existsUnique_continuousLinearMap_intervalIntegral_eq_sub (f := f) fun x ↦ by
       obtain ⟨y, g, hg, hfg⟩ := h x
