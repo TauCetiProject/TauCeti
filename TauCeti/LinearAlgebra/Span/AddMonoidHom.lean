@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.RingTheory.Ideal.Defs
 
 /-!
 # Additive maps and spans
@@ -25,6 +26,8 @@ subgroup it generates.
   equal.
 * `Submodule.exists_intCast_eq_of_mem_span_int`: an additive map with integer values on `s` has
   integer values on the `ℤ`-span of `s`.
+* `Submodule.map_smul_mem_of_mem_span`: for additive `f`, an additive submonoid `W` and an ideal
+  `J` of `R`, the condition `f (b • x) ∈ W` for every `b ∈ J` extends from `X` to its `R`-span.
 
 ## Provenance
 
@@ -63,3 +66,22 @@ theorem Submodule.exists_intCast_eq_of_mem_span_int {X A F : Type*} [AddCommGrou
   | smul a x _ hx =>
     obtain ⟨n, hn⟩ := hx
     exact ⟨a * n, by simp [hn]⟩
+
+/-- Let `f : M →+ B` be additive, `W` an additive submonoid of `B` and `J` an ideal of `R`.
+If `f (b • x) ∈ W` for every `x ∈ X` and `b ∈ J`, the same holds for every `x` in the
+`R`-span of `X`. -/
+theorem Submodule.map_smul_mem_of_mem_span {R M B : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddMonoid B] (f : M →+ B) (W : AddSubmonoid B) (J : Ideal R) {X : Set M}
+    (h : ∀ x ∈ X, ∀ b ∈ J, f (b • x) ∈ W) {x : M} (hx : x ∈ Submodule.span R X) :
+    ∀ b ∈ J, f (b • x) ∈ W := by
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact h x hx
+  | zero => simp
+  | add x y _ _ hx hy =>
+    intro b hb
+    rw [smul_add, map_add]
+    exact W.add_mem (hx b hb) (hy b hb)
+  | smul a x _ hx =>
+    intro b hb
+    rw [smul_smul, mul_comm b a]
+    exact hx (a * b) (Ideal.mul_mem_left _ a hb)

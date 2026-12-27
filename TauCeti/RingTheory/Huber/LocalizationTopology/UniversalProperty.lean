@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
-import TauCeti.Algebra.Algebra.Operations
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # The localisation topology: the universal property

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -80,8 +79,6 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 * `Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff`, `Submodule.algebraMap_zpow_mem_one_iff`:
   for a nonzero nonunit `a` of `O ⊆ E`, `aᵐ ∈ O ∙ aⁿ` exactly when `n ≤ m`, and `aⁿ` lies in `O`
   exactly when `0 ≤ n`.
-* `Submodule.map_smul_mem_of_mem_span`: for additive `f`, an additive submonoid `W` and an ideal
-  `J` of `R`, the condition `f (b • x) ∈ W` for every `b ∈ J` extends from `X` to its `R`-span.
 * `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
   multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
   subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
@@ -91,25 +88,6 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 public section
 
 namespace Submodule
-
-/-- Let `f : M →+ B` be additive, `W` an additive submonoid of `B` and `J` an ideal of `R`.
-If `f (b • x) ∈ W` for every `x ∈ X` and `b ∈ J`, the same holds for every `x` in the
-`R`-span of `X`. -/
-theorem map_smul_mem_of_mem_span {R M B : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [AddMonoid B] (f : M →+ B) (W : AddSubmonoid B) (J : Ideal R) {X : Set M}
-    (h : ∀ x ∈ X, ∀ b ∈ J, f (b • x) ∈ W) {x : M} (hx : x ∈ span R X) :
-    ∀ b ∈ J, f (b • x) ∈ W := by
-  induction hx using Submodule.span_induction with
-  | mem x hx => exact h x hx
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b hb
-    rw [smul_add, map_add]
-    exact W.add_mem (hx b hb) (hy b hb)
-  | smul a x _ hx =>
-    intro b hb
-    rw [smul_smul, mul_comm b a]
-    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
 
 section Semiring
 
