@@ -226,7 +226,8 @@ private theorem gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter {f : K[X]} (hsq 
     isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
   have hnodup := ((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter
     (j < ·.natDegree)
-  obtain ⟨hm, -, hfac⟩ := monic_squarefree_prod_filter_normalizedFactors _ hnodup
+  obtain ⟨hm, -, hfac⟩ :=
+    monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _) hnodup
   rw [(associated_unit_mul_left _ _ hu).gcd_eq_right,
     gcd_X_pow_card_pow_sub_X_eq_prod hm.ne_zero _ (hfac.symm ▸ hnodup.filter _), hfac,
     Multiset.filter_filter]
@@ -275,7 +276,7 @@ theorem normalizedFactors_distinctDegreeRemainder {f : K[X]} (hsq : Squarefree f
     isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
   rw [distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod hsq,
     (associated_unit_mul_left _ _ hu).normalizedFactors_eq]
-  exact (monic_squarefree_prod_filter_normalizedFactors _
+  exact (monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _)
     (((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter _)).2.2
 
 /-- Over a finite field, for `f` squarefree and `i ≥ 1`, the normalized factors of the factor `gᵢ`
@@ -285,7 +286,7 @@ theorem normalizedFactors_distinctDegreeFactor {f : K[X]} (hsq : Squarefree f) {
     normalizedFactors (distinctDegreeFactor f i) =
       (normalizedFactors f).filter (·.natDegree = i) := by
   rw [distinctDegreeFactor_eq_prod hsq hi]
-  exact (monic_squarefree_prod_filter_normalizedFactors _
+  exact (monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _)
     (((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter _)).2.2
 
 /-- Over a finite field, for `f` squarefree, the remainder `fᵢ` is the leading coefficient of `f`

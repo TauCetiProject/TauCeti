@@ -66,8 +66,8 @@ of the fields `K[X] ⧸ (p)`.
   irreducible factors, counted with multiplicity, as its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
-* `Polynomial.monic_squarefree_prod_filter_normalizedFactors`: the same for the normalized factors
-  of a polynomial that satisfy a predicate, when they have no duplicates.
+* `Polynomial.monic_squarefree_prod_of_subset_normalizedFactors`: the same for a duplicate-free
+  multiset of normalized factors of a polynomial.
 * `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
   domain over the base field, are roots of `g`.
 * `Polynomial.aroots_eq_bind_normalizedFactors`: the roots of `g` in such a domain are the roots of
@@ -355,18 +355,16 @@ theorem monic_squarefree_normalizedFactors_prod {s : Multiset K[X]}
     (Multiset.prod_ne_zero fun hp ↦ (sirr 0 hp).ne_zero rfl), hfac]
   exact snodup
 
-/-- If the normalized factors of `f` that satisfy a predicate `p` have no duplicates, then their
-product is monic and squarefree, and its normalized factors are these factors. This is the
-filtered specialization of `Polynomial.monic_squarefree_normalizedFactors_prod`. -/
-theorem monic_squarefree_prod_filter_normalizedFactors (p : K[X] → Prop) [DecidablePred p]
-    (hnodup : ((normalizedFactors f).filter p).Nodup) :
-    ((normalizedFactors f).filter p).prod.Monic ∧
-      Squarefree ((normalizedFactors f).filter p).prod ∧
-      normalizedFactors ((normalizedFactors f).filter p).prod = (normalizedFactors f).filter p :=
+/-- The product of a duplicate-free multiset of normalized factors of `f` is monic and squarefree,
+and its normalized factors are the multiset itself. This is the specialization of
+`Polynomial.monic_squarefree_normalizedFactors_prod` to normalized factors of a polynomial. -/
+theorem monic_squarefree_prod_of_subset_normalizedFactors {s : Multiset K[X]}
+    (hs : s ⊆ normalizedFactors f) (hnodup : s.Nodup) :
+    s.prod.Monic ∧ Squarefree s.prod ∧ normalizedFactors s.prod = s :=
   monic_squarefree_normalizedFactors_prod
-    (fun g hg ↦ normalize_normalized_factor g (Multiset.mem_of_mem_filter hg) ▸
-      monic_normalize (irreducible_of_normalized_factor g (Multiset.mem_of_mem_filter hg)).ne_zero)
-    (fun g hg ↦ irreducible_of_normalized_factor g (Multiset.mem_of_mem_filter hg)) hnodup
+    (fun g hg ↦ normalize_normalized_factor g (Multiset.mem_of_subset hs hg) ▸
+      monic_normalize (irreducible_of_normalized_factor g (Multiset.mem_of_subset hs hg)).ne_zero)
+    (fun g hg ↦ irreducible_of_normalized_factor g (Multiset.mem_of_subset hs hg)) hnodup
 
 /-! ### Roots of the normalized irreducible factors
 
