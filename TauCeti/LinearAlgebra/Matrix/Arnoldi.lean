@@ -56,6 +56,12 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
 * `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
+* `Matrix.arnoldiBasis_mulVec_mem_krylov`: every linear combination of the basis columns
+  belongs to the Krylov space.
+* `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
+  first diagonal entry in Arnoldi coordinates.
+* `Matrix.pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis`: compressed powers give the
+  coordinates of the corresponding Krylov vectors.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
@@ -330,6 +336,46 @@ theorem arnoldiBasis_mul_conjTranspose_mul {κ : Type*} {m : ℕ} {M : Matrix ι
   rw [← col_apply (arnoldiBasis A b m * _), col_mul_eq_mulVec_col, col_mul_eq_mulVec_col]
   exact congrFun (arnoldiBasis_mulVec_conjTranspose_mulVec (hM j)) i
 
+/-- Every linear combination of the Arnoldi vectors belongs to the Krylov space. -/
+@[simp]
+theorem arnoldiBasis_mulVec_mem_krylov {k : ℕ} (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (y : Fin k → 𝕜) :
+    arnoldiBasis A b k *ᵥ y ∈ krylov A b k := by
+  have hc : (arnoldiBasis A b k).col = fun i : Fin k ↦ lanczosVec A b i :=
+    funext (col_arnoldiBasis A b k)
+  rw [← span_lanczosVec, ← hc, ← range_mulVecLin]
+  exact ⟨y, rfl⟩
+
+/-- On the starting vector only the first diagonal entry of a matrix acting in
+Arnoldi coordinates contributes to the quadratic form. -/
+theorem star_dotProduct_mulVec_conjTranspose_arnoldiBasis {k : ℕ}
+    (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    (hk : 0 < k) (M : Matrix (Fin k) (Fin k) 𝕜) :
+    let u := (arnoldiBasis A b k)ᴴ *ᵥ b
+    star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M ⟨0, hk⟩ ⟨0, hk⟩ := by
+  let u := (arnoldiBasis A b k)ᴴ *ᵥ b
+  let z : Fin k := ⟨0, hk⟩
+  have hu (i : Fin k) (hi : i ≠ z) : u i = 0 := by
+    have h : 0 < i.val := Nat.pos_of_ne_zero (Fin.val_injective.ne hi)
+    simpa only [u, mulVec, dotProduct, conjTranspose_apply, arnoldiBasis_apply, Pi.star_apply]
+      using star_lanczosVec_dotProduct_of_mem_krylov (self_mem_krylov (A := A) (r := b) h)
+  have hsingle : u = Pi.single z (u z) := by
+    funext i
+    by_cases hi : i = z
+    · simp [hi]
+    · rw [hu i hi, Pi.single_eq_of_ne hi]
+  have hd (y : Fin k → 𝕜) : star u ⬝ᵥ y = star (u z) * y z := by
+    conv_lhs => rw [hsingle, Pi.star_single, single_dotProduct]
+  have hb : star (u z) * u z = star b ⬝ᵥ b := by
+    rw [← hd u]
+    dsimp only [u]
+    rw [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+      arnoldiBasis_mulVec_conjTranspose_mulVec (self_mem_krylov hk)]
+  have hm : (M *ᵥ u) z = M z z * u z := by
+    conv_lhs => rw [hsingle, mulVec, dotProduct_single]
+  have hform : star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M z z := by
+    rw [hd, hm, ← hb, mul_assoc, mul_comm (M z z)]
+  exact hform
+
 /-! ### The QR factorization of the Krylov matrix -/
 
 /-- The component `q_j* A^j b` of the `j`-th Krylov vector along the `j`-th Arnoldi vector is
@@ -432,6 +478,20 @@ theorem mul_arnoldiBasis_of_krylov_succ_eq {m : ℕ} (h : krylov A b (m + 1) = k
   rw [lanczosMatrix_eq]
   exact mul_arnoldiBasis_eq_of_mem fun j ↦
     mulVec_mem_krylov_of_krylov_succ_eq h (lanczosVec_mem_krylov j.is_lt)
+
+/-- Arnoldi compression reproduces the coordinates of `A ^ m *ᵥ b` if all earlier
+powers applied to `b` belong to the trial space. This includes `m = k`. -/
+theorem pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis {k m : ℕ}
+    (h : krylov A b m ≤ krylov A b k) :
+    lanczosMatrix A b k ^ m *ᵥ ((arnoldiBasis A b k)ᴴ *ᵥ b) =
+      (arnoldiBasis A b k)ᴴ *ᵥ (A ^ m *ᵥ b) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hv : A ^ m *ᵥ b ∈ krylov A b k := h (pow_mulVec_mem_krylov (Nat.lt_succ_self _))
+    rw [pow_succ', ← mulVec_mulVec, ih ((krylov_mono A b (Nat.le_succ m)).trans h),
+      lanczosMatrix_eq, ← mulVec_mulVec, arnoldiBasis_mulVec_conjTranspose_mulVec hv,
+      ← mulVec_mulVec, pow_succ', ← mulVec_mulVec]
 
 /-! ### The Hessenberg matrix -/
 
