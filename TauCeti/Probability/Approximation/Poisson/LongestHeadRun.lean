@@ -9,6 +9,8 @@ public import TauCeti.Probability.Approximation.Poisson.HeadRuns
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Base
+import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
 # The longest run of heads
@@ -178,7 +180,7 @@ theorem tendstoUniformly_measureReal_longestHeadRun_lt_sub_exp {p : unitInterval
       (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real {y | longestHeadRun y < k} -
         Real.exp (-(n * (1 - p) * p ^ k))) 0 atTop := by
   have hp0 : (0 : ℝ) ≤ p := p.property.1
-  have hp1 : (p : ℝ) < 1 := hp
+  have hp1 : (p : ℝ) < 1 := unitInterval.coe_lt_one.2 hp
   have hbound := fun n k ↦ abs_measureReal_longestHeadRun_lt_sub_exp_le n k p
   rw [Metric.tendstoUniformly_iff]
   intro ε hε
@@ -233,72 +235,48 @@ theorem tendsto_measureReal_longestHeadRun_lt {α : Type*} {l : Filter α} {n k 
 
 /-! ### Concentration -/
 
-/-- With `ℓ = log (n (1 - p)) / log (1 / p)`, `n (1 - p) p^k = p^(k - ℓ)`. -/
-private theorem mul_pow_eq_exp_logb {p : unitInterval} (h0 : 0 < p) (hp : p < 1) (hn : 0 < n)
-    (k : ℕ) :
-    (n : ℝ) * (1 - p) * p ^ k =
-      Real.exp (Real.log (p : ℝ)⁻¹ * (Real.logb (p : ℝ)⁻¹ (n * (1 - p)) - k)) := by
-  have h0' : (0 : ℝ) < p := h0
-  have hp1 : (0 : ℝ) < 1 - p := sub_pos.2 hp
-  have ha : Real.log (p : ℝ)⁻¹ ≠ 0 := (Real.log_pos ((one_lt_inv₀ h0').2 hp)).ne'
-  rw [mul_sub (Real.log _), Real.logb, mul_div_cancel₀ _ ha, Real.exp_sub,
-    Real.exp_log (by positivity), mul_comm _ (k : ℝ), Real.exp_natCast_mul,
-    Real.exp_log (by positivity), inv_pow, div_inv_eq_mul]
-
-/-- The upper tail: if the approximation of the distribution function has error at most `δ` for
-every `k`, then the longest run is at least `ℓ + t`, for `ℓ = log (n (1 - p)) / log (1 / p)`, with
-probability at most `p^t + δ`. -/
-private theorem measureReal_logb_add_le_longestHeadRun_le {p : unitInterval} (h0 : 0 < p)
-    (hp : p < 1) (hn : 0 < n) {δ : ℝ} (t : ℝ)
-    (hδ : ∀ k : ℕ, |(Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
-      {y | longestHeadRun y < k} - Real.exp (-(n * (1 - p) * p ^ k))| ≤ δ) :
+/-- The upper tail: if the distribution function of the longest run is within `δ` of
+`k ↦ exp(-b^(ℓ - k))`, where `b > 1`, then the longest run is at least `ℓ + t` with probability at
+most `b^(-t) + δ`. -/
+private theorem measureReal_le_longestHeadRun_sub_le {p : unitInterval} {b ℓ δ : ℝ} (hb : 1 < b)
+    (t : ℝ) (hδ : ∀ k : ℕ, |(Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
+      {y | longestHeadRun y < k} - Real.exp (-b ^ (ℓ - k))| ≤ δ) :
     (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
-        {y | Real.logb (p : ℝ)⁻¹ (n * (1 - p)) + t ≤ longestHeadRun y} ≤
-      Real.exp (-(Real.log (p : ℝ)⁻¹ * t)) + δ := by
-  set ℓ := Real.logb (p : ℝ)⁻¹ (n * (1 - p))
-  have ha : 0 < Real.log (p : ℝ)⁻¹ := Real.log_pos ((one_lt_inv₀ h0).2 hp)
-  simp_rw [mul_pow_eq_exp_logb h0 hp hn] at hδ
-  have hset : {y : Fin n → Bool | ℓ + t ≤ longestHeadRun y} =
+        {y | t ≤ longestHeadRun y - ℓ} ≤ b ^ (-t) + δ := by
+  have hset : {y : Fin n → Bool | t ≤ longestHeadRun y - ℓ} =
       {y | longestHeadRun y < ⌈ℓ + t⌉₊}ᶜ := by
     ext y
-    simp [Nat.ceil_le]
+    simp [Nat.ceil_le, le_sub_iff_add_le']
   rw [hset, probReal_compl_eq_one_sub (.of_discrete)]
   have h1 := (abs_le.1 (hδ ⌈ℓ + t⌉₊)).1
-  have h2 := Real.one_sub_le_exp_neg (Real.exp (Real.log (p : ℝ)⁻¹ * (ℓ - ⌈ℓ + t⌉₊)))
-  have h3 : Real.exp (Real.log (p : ℝ)⁻¹ * (ℓ - ⌈ℓ + t⌉₊)) ≤
-      Real.exp (-(Real.log (p : ℝ)⁻¹ * t)) := by
-    rw [← mul_neg]
-    gcongr
-    linarith [Nat.le_ceil (ℓ + t)]
+  have h2 := Real.one_sub_le_exp_neg (b ^ (ℓ - ⌈ℓ + t⌉₊))
+  have h3 : b ^ (ℓ - ⌈ℓ + t⌉₊) ≤ b ^ (-t) :=
+    Real.rpow_le_rpow_of_exponent_le hb.le (by linarith [Nat.le_ceil (ℓ + t)])
   linarith
 
-/-- The lower tail: if the approximation of the distribution function has error at most `δ` for
-every `k`, then the longest run is at most `ℓ - t`, for `ℓ = log (n (1 - p)) / log (1 / p)`, with
-probability at most `exp(-p^(1 - t)) + δ`. -/
-private theorem measureReal_longestHeadRun_le_logb_sub_le {p : unitInterval} (h0 : 0 < p)
-    (hp : p < 1) (hn : 0 < n) {δ : ℝ} (t : ℝ)
+/-- The lower tail: if the distribution function of the longest run is within `δ` of
+`k ↦ exp(-b^(ℓ - k))`, where `b > 1`, then the longest run is at most `ℓ - t` with probability at
+most `exp(-b^(t - 1)) + δ`. -/
+private theorem measureReal_le_neg_longestHeadRun_sub_le {p : unitInterval} {b ℓ δ : ℝ}
+    (hb : 1 < b) (t : ℝ)
     (hδ : ∀ k : ℕ, |(Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
-      {y | longestHeadRun y < k} - Real.exp (-(n * (1 - p) * p ^ k))| ≤ δ) :
+      {y | longestHeadRun y < k} - Real.exp (-b ^ (ℓ - k))| ≤ δ) :
     (Measure.pi fun _ : Fin n ↦ bernoulliMeasure true false p).real
-        {y | (longestHeadRun y : ℝ) ≤ Real.logb (p : ℝ)⁻¹ (n * (1 - p)) - t} ≤
-      Real.exp (-Real.exp (Real.log (p : ℝ)⁻¹ * (t - 1))) + δ := by
-  set ℓ := Real.logb (p : ℝ)⁻¹ (n * (1 - p))
-  have ha : 0 < Real.log (p : ℝ)⁻¹ := Real.log_pos ((one_lt_inv₀ h0).2 hp)
-  simp_rw [mul_pow_eq_exp_logb h0 hp hn] at hδ
+        {y | t ≤ -(longestHeadRun y - ℓ)} ≤ Real.exp (-b ^ (t - 1)) + δ := by
+  have hle {y : Fin n → Bool} (hy : t ≤ -(longestHeadRun y - ℓ)) :
+      (longestHeadRun y : ℝ) ≤ ℓ - t := by linarith
   rcases lt_or_ge (ℓ - t) 0 with hneg | hpos
-  · have hempty : {y : Fin n → Bool | (longestHeadRun y : ℝ) ≤ ℓ - t} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun y hy ↦ (hneg.trans_le (Nat.cast_nonneg _)).not_ge hy
+  · have hempty : {y : Fin n → Bool | t ≤ -(longestHeadRun y - ℓ)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun y hy ↦ (hneg.trans_le (Nat.cast_nonneg _)).not_ge (hle hy)
     rw [hempty, measureReal_empty]
     exact add_nonneg (Real.exp_pos _).le ((abs_nonneg _).trans (hδ 0))
   have h1 := (abs_le.1 (hδ (⌊ℓ - t⌋₊ + 1))).2
-  have h2 : Real.exp (-Real.exp (Real.log (p : ℝ)⁻¹ * (ℓ - (⌊ℓ - t⌋₊ + 1 : ℕ)))) ≤
-      Real.exp (-Real.exp (Real.log (p : ℝ)⁻¹ * (t - 1))) := by
-    refine Real.exp_le_exp.2 (neg_le_neg (Real.exp_le_exp.2
-      (mul_le_mul_of_nonneg_left ?_ ha.le)))
+  have h2 : Real.exp (-b ^ (ℓ - (⌊ℓ - t⌋₊ + 1 : ℕ))) ≤ Real.exp (-b ^ (t - 1)) := by
+    refine Real.exp_le_exp.2 (neg_le_neg (Real.rpow_le_rpow_of_exponent_le hb.le ?_))
     push_cast
     linarith [Nat.floor_le hpos]
-  have hsub : {y : Fin n → Bool | (longestHeadRun y : ℝ) ≤ ℓ - t} ⊆
-      {y | longestHeadRun y < ⌊ℓ - t⌋₊ + 1} := fun y hy ↦ Nat.lt_succ_of_le (Nat.le_floor hy)
+  have hsub : {y : Fin n → Bool | t ≤ -(longestHeadRun y - ℓ)} ⊆
+      {y | longestHeadRun y < ⌊ℓ - t⌋₊ + 1} := fun y hy ↦ Nat.lt_succ_of_le (Nat.le_floor (hle hy))
   refine (measureReal_mono hsub).trans ?_
   linarith
 
@@ -323,29 +301,30 @@ theorem tendsto_measureReal_le_abs_longestHeadRun_sub_logb {p : unitInterval} (h
       exact htn.not_ge (by simpa [h0] using hy)
     refine (measureReal_mono_null hsub ?_).symm
     rw [probReal_compl_eq_one_sub (.of_discrete), h1, sub_self]
-  have ha : 0 < Real.log (p : ℝ)⁻¹ := Real.log_pos ((one_lt_inv₀ h0).2 hp)
-  have h1 : Tendsto (fun n ↦ Real.exp (-(Real.log (p : ℝ)⁻¹ * t n))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (ht.const_mul_atTop ha)
-  have h2 : Tendsto (fun n ↦ Real.exp (-Real.exp (Real.log (p : ℝ)⁻¹ * (t n - 1)))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (Real.tendsto_exp_atTop.comp
-      ((tendsto_atTop_add_const_right _ (-1) ht).const_mul_atTop ha))
+  have hp0 : (0 : ℝ) < p := unitInterval.coe_pos.2 h0
+  have hp1 : (0 : ℝ) < 1 - p := sub_pos.2 (unitInterval.coe_lt_one.2 hp)
+  have hb : 1 < (p : ℝ)⁻¹ := (one_lt_inv₀ hp0).2 (unitInterval.coe_lt_one.2 hp)
+  have h1 : Tendsto (fun n ↦ (p : ℝ)⁻¹ ^ (-t n)) atTop (𝓝 0) :=
+    (tendsto_rpow_atBot_of_base_gt_one _ hb).comp (tendsto_neg_atTop_atBot.comp ht)
+  have h2 : Tendsto (fun n ↦ Real.exp (-(p : ℝ)⁻¹ ^ (t n - 1))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp ((tendsto_rpow_atTop_of_base_gt_one _ hb).comp
+      (tendsto_atTop_add_const_right _ (-1) ht))
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   filter_upwards [Metric.tendstoUniformly_iff.1
     (tendstoUniformly_measureReal_longestHeadRun_lt_sub_exp hp) (ε / 4) (by linarith),
     h1.eventually_lt_const (show 0 < ε / 4 by linarith),
     h2.eventually_lt_const (show 0 < ε / 4 by linarith), eventually_gt_atTop 0] with n hu hn1 hn2 hn
   rw [Real.dist_0_eq_abs, abs_of_nonneg measureReal_nonneg]
+  set ℓ := Real.logb (p : ℝ)⁻¹ (n * (1 - p)) with hℓ
+  -- `n (1 - p) p^k = (1 / p)^(ℓ - k)`
+  have hpow (k : ℕ) : (n : ℝ) * (1 - p) * p ^ k = (p : ℝ)⁻¹ ^ (ℓ - k) := by
+    rw [hℓ, Real.rpow_logb_sub_natCast (inv_pos.2 hp0) hb.ne' (by positivity), inv_pow,
+      div_inv_eq_mul]
   have hδ := fun k ↦ (hu k).le
-  simp only [Pi.zero_apply, dist_zero_left, Real.norm_eq_abs] at hδ
-  set ℓ := Real.logb (p : ℝ)⁻¹ (n * (1 - p))
-  have hsub : {y : Fin n → Bool | t n ≤ |(longestHeadRun y : ℝ) - ℓ|} ⊆
-      {y | ℓ + t n ≤ longestHeadRun y} ∪ {y | (longestHeadRun y : ℝ) ≤ ℓ - t n} := fun y hy ↦
-    (le_abs.1 hy).imp le_sub_iff_add_le'.1 fun h ↦ by
-      rw [Set.mem_ofPred_eq]
-      linarith
-  refine ((measureReal_mono hsub).trans (measureReal_union_le _ _)).trans_lt ?_
-  linarith [measureReal_logb_add_le_longestHeadRun_le h0 hp hn (t n) hδ,
-    measureReal_longestHeadRun_le_logb_sub_le h0 hp hn (t n) hδ]
+  simp only [Pi.zero_apply, dist_zero_left, Real.norm_eq_abs, hpow] at hδ
+  refine measureReal_le_abs_le_add.trans_lt ?_
+  linarith [measureReal_le_longestHeadRun_sub_le hb (t n) hδ,
+    measureReal_le_neg_longestHeadRun_sub_le hb (t n) hδ]
 
 /-- **The Erdős–Rényi law for the longest head run, in probability.** For `p < 1`, the length of
 the longest run of heads in `n` tosses, divided by `log n`, tends to `1 / log (1 / p)` in
@@ -356,7 +335,7 @@ theorem tendsto_measureReal_le_abs_longestHeadRun_div_log_sub {p : unitInterval}
       {y | ε ≤ |longestHeadRun y / Real.log n - (Real.log (p : ℝ)⁻¹)⁻¹|}) atTop (𝓝 0) := by
   have hlog : Tendsto (fun n : ℕ ↦ Real.log n) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hp1 : (1 - p : ℝ) ≠ 0 := (sub_pos.2 (show (p : ℝ) < 1 from hp)).ne'
+  have hp1 : (1 - p : ℝ) ≠ 0 := (sub_pos.2 (unitInterval.coe_lt_one.2 hp)).ne'
   -- `log (n (1 - p)) / log (1 / p)` and `log n / log (1 / p)` differ by a constant
   refine squeeze_zero' (.of_forall fun _ ↦ measureReal_nonneg) ?_
     (tendsto_measureReal_le_abs_longestHeadRun_sub_logb hp (tendsto_atTop_add_const_right _
