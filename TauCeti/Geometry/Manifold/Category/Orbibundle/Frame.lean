@@ -335,7 +335,7 @@ variable {E H E' H' : Type*}
 
 /-- **The effective reduction acts freely on tangent frames.** The effective quotient of a proper
 étale Lie groupoid, itself a proper étale Lie groupoid by
-`TauCeti.IsProperEtaleGroupoid.effectiveQuotient`, acts on the frames of the tangent spaces of its
+`TauCeti.EffectiveQuotient.isProperEtaleGroupoid`, acts on the frames of the tangent spaces of its
 objects through its tangent orbibundle, and an arrow fixing a frame is an identity. -/
 theorem fiberMap_frameAction_tangent_eq_self_iff_eq_id :
     haveI := IsLieGroupoid.isTopologicalGroupoid I J C
@@ -343,7 +343,7 @@ theorem fiberMap_frameAction_tangent_eq_self_iff_eq_id :
       (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)).isLocalHomeomorph
     haveI := isManifold_arrows (I := I) (n := ∞)
       (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)).isLocalHomeomorph
-    haveI := IsProperEtaleGroupoid.effectiveQuotient (I := I) (J := J) (C := C)
+    haveI := isProperEtaleGroupoid (I := I) (J := J) (C := C)
     letI := (Orbibundle.tangent I I (EffectiveQuotient C)
       (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := I))).frameAction m
     ∀ {x : EffectiveQuotient C} (g : x ⟶ x)
@@ -353,7 +353,7 @@ theorem fiberMap_frameAction_tangent_eq_self_iff_eq_id :
   have hs := IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)
   let := chartedSpaceArrows (H := H) hs.isLocalHomeomorph
   have := isManifold_arrows (I := I) (n := ∞) hs.isLocalHomeomorph
-  have := IsProperEtaleGroupoid.effectiveQuotient (I := I) (J := J) (C := C)
+  have := isProperEtaleGroupoid (I := I) (J := J) (C := C)
   intro x g v
   exact IsProperEtaleGroupoid.fiberMap_frameAction_tangent_eq_self_iff_eq_id m
     (ineffectiveArrows_eq_range_unit hs.isLocalHomeomorph).le g v
