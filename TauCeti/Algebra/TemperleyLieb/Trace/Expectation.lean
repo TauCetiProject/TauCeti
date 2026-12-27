@@ -341,13 +341,11 @@ theorem quotientExpectation_star (n : ℕ) (a : htr.Quotient (n + 1)) :
     htr.quotientExpectation n (star a) = star (htr.quotientExpectation n a) := by
   refine LinearMap.traceExpectation_star (A := htr.Quotient (n + 1)) (B := htr.Quotient n) _
     (LinearMap.quotientTrace_mul_comm _ (htr.map_mul_comm n))
-    (htr.smul_quotientTrace_mul_comm n) (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_) a
+    (htr.smul_quotientTrace_mul_comm n) (fun x ↦ ?_) (fun x ↦ ?_) (htr.quotientStrandIncl_star n) a
   · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     simp [htr.map_star]
   · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     simp [htr.map_star, star_inv₀, (Fact.out : IsSelfAdjoint δ).star_eq]
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    simp
 
 end Star
 
