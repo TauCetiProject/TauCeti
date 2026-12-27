@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Pi
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 
@@ -47,7 +47,7 @@ variable (K : Type*) [Field K] [NumberField K]
 homomorphism from the group of positive real numbers. -/
 def positiveRealIdele : ℝ≥0ˣ →* IdeleGroup (𝓞 K) K :=
   (IdeleGroup.ofInfiniteIdele (𝓞 K) K).comp <| Units.map
-    ((RingHom.pi fun w : InfinitePlace K ↦ Completion.ofReal w).comp NNReal.toRealHom).toMonoidHom
+    ((infiniteAdeleOfReal K).comp NNReal.toRealHom).toMonoidHom
 
 variable {K}
 
@@ -55,7 +55,8 @@ variable {K}
 theorem coe_positiveRealIdele (t : ℝ≥0ˣ) :
     (positiveRealIdele K t : AdeleRing (𝓞 K) K) =
       ((fun w ↦ Completion.ofReal w (t : ℝ≥0) : InfiniteAdeleRing K), 1) :=
-  (IdeleGroup.coe_ofInfiniteIdele (𝓞 K) K _).trans (rfl)
+  (IdeleGroup.coe_ofInfiniteIdele (𝓞 K) K _).trans <|
+    congrArg (·, 1) <| funext fun w ↦ infiniteAdeleOfReal_apply _ w
 
 /-- The component of `positiveRealIdele K t` at an infinite place is `t`. -/
 @[simp]
@@ -76,8 +77,9 @@ theorem coe_ideleNorm_positiveRealIdele (t : ℝ≥0ˣ) :
   rw [positiveRealIdele, MonoidHom.comp_apply, coe_ideleNorm_ofInfiniteIdele, ← sum_mult_eq,
     ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  exact (completionNormalizedAbsValue_ofReal w _).trans
-    (congrArg (· ^ w.mult) (abs_of_nonneg (NNReal.coe_nonneg _)))
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply,
+    NNReal.coe_toRealHom, infiniteAdeleOfReal_apply]
+  rw [completionNormalizedAbsValue_ofReal, abs_of_nonneg (NNReal.coe_nonneg _)]
 
 variable (K)
 
@@ -91,6 +93,6 @@ theorem positiveRealIdele_injective : Function.Injective (positiveRealIdele K) :
 @[fun_prop]
 theorem continuous_positiveRealIdele : Continuous (positiveRealIdele K) :=
   (IdeleGroup.continuous_ofInfiniteIdele (𝓞 K) K).comp <| Continuous.units_map _ <|
-    continuous_pi fun w ↦ (Completion.continuous_ofReal w).comp NNReal.continuous_coe
+    continuous_infiniteAdeleOfReal.comp NNReal.continuous_coe
 
 end TauCeti.GlobalNumberFields

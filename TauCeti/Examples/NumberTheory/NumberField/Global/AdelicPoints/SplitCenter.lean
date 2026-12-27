@@ -14,8 +14,8 @@ Let `K` be a number field with two different real places `w` and `w'`, for examp
 field. The idele with component `2` at `w`, component `2⁻¹` at `w'` and component `1` at all other
 places has idele norm `1`. It is not in the split component `A_G(ℝ)^0` of `G = 𝔾ₘ`, which consists
 of the ideles with the same positive real component at every infinite place and component `1` at
-every finite place. So the split component is smaller than the identity component of the group of
-infinite ideles, whose dimension is the number of infinite places.
+every finite place. So the split component is smaller than the group of infinite ideles with
+positive real components, whose dimension is the number of infinite places.
 
 ## References
 

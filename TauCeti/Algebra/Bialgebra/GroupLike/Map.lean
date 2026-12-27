@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.GroupLike.Map
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Functoriality of group-like elements
@@ -65,22 +66,15 @@ theorem linearIndep_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
 /-- **A bialgebra map out of a bialgebra spanned by its group-like elements is injective if it is
 injective on group-like elements** and the group-like elements of the target are linearly
 independent. -/
-theorem injective_of_mapGroupLike_injective (f : A →ₐc[R] B)
+theorem injective_of_mapGroupLike_injective {R A B : Type*} [CommRing R] [Ring A] [Ring B]
+    [Bialgebra R A] [Bialgebra R B] (f : A →ₐc[R] B)
     (hA : Submodule.span R (Set.range (GroupLike.val (R := R) (A := A))) = ⊤)
     (hf : Function.Injective f.mapGroupLike)
     (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) : Function.Injective f := by
   have h : LinearIndependent R ((f : A →ₗ[R] B) ∘ GroupLike.val (R := R) (A := A)) := by
     simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
       hB.comp f.mapGroupLike hf
-  have hsurj :
-      Function.Surjective (Finsupp.linearCombination R (GroupLike.val (R := R) (A := A))) :=
-    LinearMap.range_eq_top.1 ((Finsupp.range_linearCombination R).trans hA)
-  refine Function.Injective.of_comp_right (g := Finsupp.linearCombination R GroupLike.val) ?_ hsurj
-  have hcomp : f ∘ Finsupp.linearCombination R (GroupLike.val (R := R) (A := A)) =
-      Finsupp.linearCombination R ((f : A →ₗ[R] B) ∘ GroupLike.val) :=
-    funext (Finsupp.apply_linearCombination R (f : A →ₗ[R] B) _)
-  rw [hcomp]
-  exact h
+  exact LinearMap.injective_of_linearIndependent hA h
 
 /-- Mapping group-like elements respects identity bialgebra morphisms. -/
 @[simp]

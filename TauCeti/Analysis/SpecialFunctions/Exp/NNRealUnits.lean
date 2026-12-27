@@ -29,34 +29,26 @@ namespace NNReal
 
 /-- The exponential, as an isomorphism of topological groups from the additive group of `ℝ` to the
 group `ℝ≥0ˣ` of positive real numbers. -/
-noncomputable def expUnits : Multiplicative ℝ ≃ₜ* ℝ≥0ˣ where
-  toFun r := Units.mk0 (Real.exp r.toAdd).toNNReal (Real.toNNReal_pos.2 (Real.exp_pos _)).ne'
-  invFun u := .ofAdd (Real.log (u : ℝ≥0))
-  left_inv r := by
-    refine Multiplicative.toAdd.injective ?_
-    exact (congrArg Real.log (Real.coe_toNNReal _ (Real.exp_pos _).le)).trans
-      (Real.log_exp _)
-  right_inv u := by
-    refine Units.ext (NNReal.coe_injective ?_)
-    exact (Real.coe_toNNReal _ (Real.exp_pos _).le).trans <|
-      Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 u.ne_zero))
-  map_mul' r s := Units.ext <|
-    (congrArg Real.toNNReal (Real.exp_add _ _)).trans (Real.toNNReal_mul (Real.exp_pos _).le)
-  continuous_toFun := Units.continuous_iff.2
-    ⟨continuous_real_toNNReal.comp (Real.continuous_exp.comp continuous_toAdd),
-      (continuous_real_toNNReal.comp (Real.continuous_exp.comp continuous_toAdd)).inv₀ fun r ↦
-        (Real.toNNReal_pos.2 (Real.exp_pos _)).ne'⟩
-  continuous_invFun := continuous_ofAdd.comp <|
-    (NNReal.continuous_coe.comp Units.continuous_val).log fun u ↦ by simp
+noncomputable def expUnits : Multiplicative ℝ ≃ₜ* ℝ≥0ˣ :=
+  let e : Multiplicative ℝ ≃ₜ ℝ≥0ˣ := Multiplicative.toAdd.toHomeomorphOfIsInducing .id |>.trans <|
+    Real.expOrderIso.toHomeomorph.trans (Nonneg.unitsHomeomorphPos ℝ).symm
+  have he (r : Multiplicative ℝ) : ((e r : ℝ≥0) : ℝ) = Real.exp r.toAdd :=
+    Nonneg.val_unitsHomeomorphPos_symm_apply_val ℝ (Real.expOrderIso r.toAdd)
+  { e with
+    map_mul' r s := by
+      change e (r * s) = e r * e s
+      refine Units.ext (NNReal.coe_injective ?_)
+      rw [Units.val_mul, NNReal.coe_mul, he, he, he, toAdd_mul, Real.exp_add] }
 
 /-- The underlying real number of `expUnits r` is `exp r`. -/
 @[simp]
 theorem coe_expUnits (r : Multiplicative ℝ) : ((expUnits r : ℝ≥0) : ℝ) = Real.exp r.toAdd :=
-  Real.coe_toNNReal _ (Real.exp_pos _).le
+  (rfl)
 
 /-- The inverse of `expUnits` is the logarithm. -/
 @[simp]
-theorem expUnits_symm_apply (u : ℝ≥0ˣ) : expUnits.symm u = .ofAdd (Real.log (u : ℝ≥0)) :=
-  (rfl)
+theorem expUnits_symm_apply (u : ℝ≥0ˣ) : expUnits.symm u = .ofAdd (Real.log (u : ℝ≥0)) := by
+  refine (ContinuousMulEquiv.symm_apply_eq _).2 (Units.ext (NNReal.coe_injective ?_))
+  rw [coe_expUnits, toAdd_ofAdd, Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 u.ne_zero))]
 
 end NNReal

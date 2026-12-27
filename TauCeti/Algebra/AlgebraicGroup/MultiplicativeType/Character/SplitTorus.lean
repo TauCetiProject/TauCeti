@@ -17,21 +17,23 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDesc
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.Topology.Algebra.Group.OpenStabilizer
 
 /-!
 # Rational characters of a group of multiplicative type are detected by a split torus
 
-Let `M = Spec H` be a group of multiplicative type over a field `k`, with rational characters
-`X = X*_k(M)`. We construct a homomorphism `T → M` from the split torus `T` with character group
-`X / X_tors` whose restriction of characters `X → X / X_tors` is a positive power of the projection.
-Hence a rational character of `M` which is trivial on every split subtorus has finite order
-(`TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_splitTorus_hom`).
+Let `M = Spec H` be a group of multiplicative type over a field `k`. There are a split torus `T` and
+a homomorphism `T → M` such that a rational character of `M` pulls back to the trivial character of
+`T` exactly when it has finite order
+(`TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_splitTorus_hom`). Hence a rational character
+of `M` which is trivial on every split subtorus has finite order.
 
-The geometric characters of `M` form a finitely generated group on which the absolute Galois group
-acts through a finite quotient. The product over this quotient is an equivariant map to the
-rational characters, which gives the homomorphism `T → M` by descent. No hypothesis on `k` is
-needed.
+In the proof, `T` is the split torus with character group `X / X_tors`, where `X = X*_k(M)` is the
+group of rational characters. The geometric characters of `M` form a finitely generated group on
+which the absolute Galois group acts through a finite quotient. The product over this quotient is an
+equivariant map to the rational characters, which gives the homomorphism `T → M` by descent. No
+hypothesis on `k` is needed.
 
 ## References
 
@@ -59,45 +61,49 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
         ∀ χ : GroupLike k H.obj, ν.hom.mapGroupLike χ = 1 ↔ IsOfFinOrder χ := by
   -- The Galois action on the geometric characters factors through a finite group.
   have : Group.FG (CommHopfAlgCat.geometricCharacterGroup H.obj) := inferInstance
-  have : Finite (MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
-      (CommHopfAlgCat.geometricCharacterGroup H.obj)).range :=
+  let Γ := (MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
+    (CommHopfAlgCat.geometricCharacterGroup H.obj)).range
+  have : Finite Γ :=
     finite_range_toMulAut_of_isOpen_stabilizer CommHopfAlgCat.stabilizer_groupLike_isOpen
-  obtain ⟨N, n, hn, hfix, hinv, hpow⟩ := exists_norm_of_finite_range_toMulAut
-    (Field.absoluteGaloisGroup k) (CommHopfAlgCat.geometricCharacterGroup H.obj)
+  have := Fintype.ofFinite Γ
   let X := GroupLike k H.obj
   let L := X ⧸ CommGroup.torsion X
   have : IsMulTorsionFree L := inferInstance
   let T : FiniteTypeCommHopfAlgCat.{u, u} k :=
     DiagonalizableGroup.coordinateRing k (FGCommGrpCat.of L)
   have hT : splitTorusCommHopfAlgProperty k T := splitTorusCommHopfAlgProperty_coordinateRing k _
-  -- The norm, as a map from the geometric characters to the rational ones.
+  -- The norm over the finite group `Γ`, from the geometric characters to the rational ones.
   let N' : CommHopfAlgCat.geometricCharacterGroup H.obj →* X :=
     hH.groupLikeEquivFixedPoints.symm.toMonoidHom.comp
-      (N.codRestrict _ fun x ↦ (FixedPoints.mem_subgroup _ _ _).2 fun σ ↦ hfix σ x)
+      ((MonoidHom.mk' (orbitProd Γ) (orbitProd_mul Γ)).codRestrict _ fun x ↦
+        (FixedPoints.mem_subgroup _ _ _).2 fun σ ↦ smul_orbitProd Γ ⟨_, σ, rfl⟩ x)
   let e : L →* GroupLike k T.obj :=
     (MonoidAlgebra.groupLikeEquiv (R := k) (H := L)).symm.toMonoidHom
   let f : CommHopfAlgCat.geometricCharacterGroup H.obj →*
       CommHopfAlgCat.geometricCharacterGroup T.obj :=
     groupLikeBaseChange.comp (e.comp ((QuotientGroup.mk' (CommGroup.torsion X)).comp N'))
-  have hN' (χ : X) : N' (groupLikeBaseChange χ) = χ ^ n := by
+  -- `f` is by definition the composite of these maps.
+  have hf_apply (x) : f x = groupLikeBaseChange (e (QuotientGroup.mk' _ (N' x))) := rfl
+  have hN' (χ : X) : N' (groupLikeBaseChange χ) = χ ^ Fintype.card Γ := by
     refine (MulEquiv.symm_apply_eq _).2 (Subtype.ext ?_)
     rw [coe_groupLikeEquivFixedPoints_apply, map_pow]
-    exact hpow _ fun σ ↦ CommHopfAlgCat.smul_groupLikeBaseChange σ χ
+    refine orbitProd_eq_pow_card Γ ?_
+    rintro ⟨_, σ, rfl⟩
+    exact CommHopfAlgCat.smul_groupLikeBaseChange σ χ
   have hf (σ : Field.absoluteGaloisGroup k) (x) : f (σ • x) = σ • f x := by
     have hx : N' (σ • x) = N' x :=
-      congrArg hH.groupLikeEquivFixedPoints.symm (Subtype.ext (hinv σ x))
-    refine Eq.trans ?_ (CommHopfAlgCat.smul_groupLikeBaseChange σ _).symm
-    exact congrArg (fun y ↦ groupLikeBaseChange (e (QuotientGroup.mk' _ y))) hx
+      congrArg hH.groupLikeEquivFixedPoints.symm
+        (Subtype.ext (orbitProd_smul Γ ⟨_, σ, rfl⟩ x))
+    rw [hf_apply, hf_apply, hx, CommHopfAlgCat.smul_groupLikeBaseChange]
   obtain ⟨ν, hν, -⟩ := existsUnique_geometricCharacterMap_eq_of_multiplicativeType hH
     (hT.torus.multiplicativeType k T) f hf
   refine ⟨T, ν, hT, fun χ ↦ ?_⟩
-  have key : ν.hom.mapGroupLike χ = e (QuotientGroup.mk' _ χ) ^ n := by
+  have key : ν.hom.mapGroupLike χ = e (QuotientGroup.mk' _ χ) ^ Fintype.card Γ := by
     refine groupLikeBaseChange_injective (K := AlgebraicClosure k) ?_
-    rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, ← map_pow, ← map_pow,
-      ← hN' χ]
-    rfl
-  rw [key, ← map_pow, map_eq_one_iff e (MulEquiv.injective _), pow_eq_one_iff_left hn.ne',
-    QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-  rfl
+    rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, hf_apply, hN', map_pow,
+      map_pow]
+  rw [key, ← map_pow, map_eq_one_iff e (MulEquiv.injective _),
+    pow_eq_one_iff_left Fintype.card_ne_zero, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
+  exact CommGroup.mem_torsion _
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty

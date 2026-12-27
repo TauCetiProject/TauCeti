@@ -156,29 +156,25 @@ theorem mem_splitComponent_iff_of_surjective {T : Type*} [CommRing T] [HopfAlgeb
       (∀ χ : GroupLike K T, χ.characterValue (AdeleRing (𝓞 K) K) s ∈
         (positiveRealIdele K).range) ∧ BialgHom.mapDomain f s = x := by
   have hker' : HopfIdeal.kerOfSurjective f hf =
-      FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H := by
-    rw [← hker]
-    ext y
-    rw [HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_ker]
+      FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H :=
+    (HopfIdeal.kerOfSurjective_eq_ker f hf).trans hker
   rw [mem_splitComponent_iff, ← hker']
   let e := HopfIdeal.kerLiftBialgEquiv f hf
+  have he : (BialgHom.ofClass e.symm).comp f =
+      Bialgebra.Quotient.mkBialgHom (HopfIdeal.kerOfSurjective f hf).toIdeal :=
+    BialgHom.ext (HopfIdeal.kerLiftBialgEquiv_symm_apply f hf)
   constructor
   · rintro ⟨s, hs, rfl⟩
-    refine ⟨BialgHom.mapDomain (BialgHom.ofClass e.symm) s, fun χ ↦ ?_,
-      WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)⟩
+    refine ⟨BialgHom.mapDomain (BialgHom.ofClass e.symm) s, fun χ ↦ ?_, ?_⟩
     · rw [GroupLike.characterValue_mapDomain]
       exact hs _
-    · rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
-        BialgHom.mapDomain_apply_apply]
-      exact congrArg s.ofConv (HopfIdeal.kerLiftBialgEquiv_symm_apply f hf y)
+    · rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, he]
   · rintro ⟨s, hs, rfl⟩
     refine ⟨BialgHom.mapDomain (HopfIdeal.kerLiftBialgHom f hf) s, fun χ ↦ ?_, ?_⟩
     · rw [GroupLike.characterValue_mapDomain]
       exact hs _
-    · refine WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)
-      rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
-        BialgHom.mapDomain_apply_apply]
-      exact congrArg s.ofConv (HopfIdeal.kerLiftBialgHom_mk f hf y)
+    · rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+        HopfIdeal.kerLiftBialgHom_comp_mkBialgHom]
 
 /-- **The split component of a split torus** consists of the points at which every character takes a
 positive real value. -/
@@ -189,24 +185,9 @@ theorem mem_splitComponent_iff_of_splitTorus (hH : splitTorusCommHopfAlgProperty
   have hker : HopfIdeal.ker (BialgHom.id K H) =
       FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H := by
     rw [FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_bot_iff.2 hH]
-    ext y
-    rw [HopfIdeal.mem_ker, HopfIdeal.mem_bot, BialgHom.id_apply]
+    exact (HopfIdeal.ker_eq_bot_iff _).2 Function.injective_id
   rw [mem_splitComponent_iff_of_surjective (BialgHom.id K H) Function.surjective_id hker]
   simp
-
-/-- Every character of `𝔾ₘ` takes a value in a subgroup at a point exactly when the coordinate of
-the point lies in it. -/
-private theorem forall_characterValue_mem_iff {U : Subgroup (AdeleRing (𝓞 K) K)ˣ}
-    {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
-    (∀ χ : GroupLike K K[T;T⁻¹], χ.characterValue (AdeleRing (𝓞 K) K) x ∈ U) ↔
-      MultiplicativeGroup.pointsMulEquiv x ∈ U := by
-  refine ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
-  · rw [← MultiplicativeGroup.characterValue_groupLikeT]
-    exact h _
-  · obtain ⟨n, rfl⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow χ
-    rw [← MultiplicativeGroup.characterValue_groupLikeT] at h
-    rw [GroupLike.characterValue_zpow]
-    exact zpow_mem h n
 
 /-- **The split component of `𝔾ₘ`** is the group of positive real ideles: the positive real numbers
 embedded diagonally at the infinite places. -/
@@ -215,7 +196,8 @@ theorem mem_splitComponent_laurentPolynomial_iff {x : AdelicPoints (𝓞 K) K K[
         (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
       MultiplicativeGroup.pointsMulEquiv x ∈ (positiveRealIdele K).range :=
   (mem_splitComponent_iff_of_splitTorus
-    (splitTorusCommHopfAlgProperty_laurentPolynomial K)).trans forall_characterValue_mem_iff
+    (splitTorusCommHopfAlgProperty_laurentPolynomial K)).trans
+      MultiplicativeGroup.forall_characterValue_mem_iff
 
 open GeneralLinear in
 /-- **The split component of `GLₙ`** is the group of positive real scalar matrices: the scalar
@@ -240,11 +222,11 @@ theorem mem_splitComponent_generalLinear_iff {n : ℕ}
       pointsMulEquiv_scalarTorusPoints]
   constructor
   · rintro ⟨s, hs, rfl⟩
-    obtain ⟨t, ht⟩ := forall_characterValue_mem_iff.1 hs
+    obtain ⟨t, ht⟩ := MultiplicativeGroup.forall_characterValue_mem_iff.1 hs
     exact ⟨t, by rw [key, ht]⟩
   · rintro ⟨t, ht⟩
     refine ⟨MultiplicativeGroup.pointsMulEquiv.symm (positiveRealIdele K t),
-      forall_characterValue_mem_iff.2 ⟨t, (MulEquiv.apply_symm_apply _ _).symm⟩,
+      MultiplicativeGroup.forall_characterValue_mem_iff.2 ⟨t, (MulEquiv.apply_symm_apply _ _).symm⟩,
       (pointsMulEquiv n).injective ?_⟩
     rw [key, MulEquiv.apply_symm_apply, ht]
 
@@ -414,9 +396,9 @@ def normOneProdSplitComponentEquiv :
   let i : splitComponent H →ₜ* AdelicPoints (𝓞 K) K H :=
     { toMonoidHom := (splitComponent H).subtype
       continuous_toFun := continuous_subtypeVal }
-  (ContinuousMulEquiv.kerProdOfRightInverseOfCentral p i
+  (ContinuousMulEquiv.kerProdOfRightInverseOfCommute p i
     (fun x ↦ (splitComponentEquiv hH).symm_apply_apply x)
-    (fun x ↦ splitComponent_le_center H x.property)
+    (fun x y ↦ (Subgroup.mem_center_iff.1 (splitComponent_le_center H y.property) x).symm)
     fun x ↦ by
       rw [← ker_harishChandra, MonoidHom.mem_ker]
       exact (map_eq_one_iff (splitComponentEquiv hH).symm
@@ -426,14 +408,14 @@ def normOneProdSplitComponentEquiv :
 @[simp]
 theorem normOneProdSplitComponentEquiv_apply (x : normOne K H × splitComponent H) :
     normOneProdSplitComponentEquiv hH x = x.1 * x.2 :=
-  ContinuousMulEquiv.kerProdOfRightInverseOfCentral_symm_apply _ _ _ _ _ x
+  ContinuousMulEquiv.kerProdOfRightInverseOfCommute_symm_apply _ _ _ _ _ x
 
 /-- The component of `x` in the split component is the value of the section at `H_G(x)`. -/
 @[simp]
 theorem coe_normOneProdSplitComponentEquiv_symm_apply_snd (x : AdelicPoints (𝓞 K) K H) :
     (((normOneProdSplitComponentEquiv hH).symm x).2 : AdelicPoints (𝓞 K) K H) =
       splitComponentSection hH (harishChandra K H x) :=
-  congrArg Subtype.val (ContinuousMulEquiv.kerProdOfRightInverseOfCentral_apply_snd _ _ _ _ _ x)
+  congrArg Subtype.val (ContinuousMulEquiv.kerProdOfRightInverseOfCommute_apply_snd _ _ _ _ _ x)
 
 /-- The norm-one component of `x` is `x` times the inverse of the value of the section at
 `H_G(x)`. -/
@@ -441,6 +423,6 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_snd (x : AdelicPoints (�
 theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (𝓞 K) K H) :
     (((normOneProdSplitComponentEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ :=
-  ContinuousMulEquiv.coe_kerProdOfRightInverseOfCentral_apply_fst _ _ _ _ _ x
+  ContinuousMulEquiv.coe_kerProdOfRightInverseOfCommute_apply_fst _ _ _ _ _ x
 
 end TauCeti.AdelicPoints

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Bialgebra.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
@@ -96,14 +97,8 @@ theorem isCentralSplitTorus_ker {K : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hK : splitTorusCommHopfAlgProperty k K) (f : H.obj ⟶ K.obj)
     (hf : (HopfIdeal.ker f.hom).IsCentral) : (HopfIdeal.ker f.hom).IsCentralSplitTorus where
   isCentral := hf
-  splitTorus := by
-    have hle : (HopfIdeal.ker f.hom).toIdeal ≤ RingHom.ker f.hom.toAlgHom.toRingHom :=
-      (ker_toIdeal f.hom).le
-    refine hK.of_injective (ObjectProperty.homMk (CommHopfAlgCat.liftQuotient _ f hle)) ?_
-    refine (injective_iff_map_eq_zero (CommHopfAlgCat.liftQuotient _ f hle).hom).2 fun x hx ↦ ?_
-    obtain ⟨h, rfl⟩ := Ideal.Quotient.mkₐ_surjective k _ x
-    rw [CommHopfAlgCat.liftQuotient_mk] at hx
-    exact Ideal.Quotient.eq_zero_iff_mem.2 ((mem_ker f.hom).2 hx)
+  splitTorus := hK.of_injective (ObjectProperty.homMk (CommHopfAlgCat.imageι f))
+    (CommHopfAlgCat.imageι_injective f)
 
 namespace IsCentralSplitTorus
 
@@ -124,6 +119,9 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
     ((Bialgebra.TensorProduct.map p q).comp
       (Bialgebra.comulBialgHom k (_root_.CommHopfAlgCat.quotient H.obj Z))).comp
         (_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom
+  -- `m` is by definition the composite of these maps.
+  have hm (h : H) : m h = TensorProduct.map p.toCoalgHom.toLinearMap q.toCoalgHom.toLinearMap
+      (Coalgebra.comul ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h)) := rfl
   have hp (h : H) : p ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h) =
       Ideal.Quotient.mk I.toIdeal h := _root_.CommHopfAlgCat.quotientMapOfLe_mk H.obj _ h
   have hq (h : H) : q ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h) =
@@ -131,15 +129,11 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
   -- The two factors are recovered from the product by the counits.
   have hl (h : H) : TensorProduct.rid k _ ((Coalgebra.counit (R := k)).lTensor _ (m h)) =
       Ideal.Quotient.mk I.toIdeal h := by
-    refine (congrArg _ (CoalgHom.lTensor_counit_map_comul q.toCoalgHom p.toCoalgHom.toLinearMap
-      ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h))).trans ?_
-    rw [TensorProduct.rid_tmul, one_smul]
+    rw [hm, CoalgHom.lTensor_counit_map_comul, TensorProduct.rid_tmul, one_smul]
     exact hp h
   have hr (h : H) : TensorProduct.lid k _ ((Coalgebra.counit (R := k)).rTensor _ (m h)) =
       Ideal.Quotient.mk J.toIdeal h := by
-    refine (congrArg _ (CoalgHom.rTensor_counit_map_comul p.toCoalgHom q.toCoalgHom.toLinearMap
-      ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h))).trans ?_
-    rw [TensorProduct.lid_tmul, one_smul]
+    rw [hm, CoalgHom.rTensor_counit_map_comul, TensorProduct.lid_tmul, one_smul]
     exact hq h
   have hker : Z ≤ HopfIdeal.ker m := fun h hh ↦ (mem_ker m).2 <| by
     have : (_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h = 0 :=
@@ -148,10 +142,12 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
   refine ⟨HopfIdeal.ker m, isCentralSplitTorus_ker
     (hI.splitTorus.tensorProduct k _ _ hJ.splitTorus) (_root_.CommHopfAlgCat.ofHom m)
     (hZ.mono hker), fun h hh ↦ ?_, fun h hh ↦ ?_⟩
-  · refine Ideal.Quotient.eq_zero_iff_mem.1 ((hl h).symm.trans ?_)
-    exact (congrArg _ ((congrArg _ ((mem_ker m).1 hh)).trans (map_zero _))).trans (map_zero _)
-  · refine Ideal.Quotient.eq_zero_iff_mem.1 ((hr h).symm.trans ?_)
-    exact (congrArg _ ((congrArg _ ((mem_ker m).1 hh)).trans (map_zero _))).trans (map_zero _)
+  · have h0 : Ideal.Quotient.mk I.toIdeal h = 0 := by
+      rw [← hl h, (mem_ker m).1 hh, map_zero, map_zero]
+    exact Ideal.Quotient.eq_zero_iff_mem.1 h0
+  · have h0 : Ideal.Quotient.mk J.toIdeal h = 0 := by
+      rw [← hr h, (mem_ker m).1 hh, map_zero, map_zero]
+    exact Ideal.Quotient.eq_zero_iff_mem.1 h0
 
 /-- The coordinate algebra of a central split torus is spanned by the characters of the torus. -/
 theorem span_groupLike_eq_top (hI : I.IsCentralSplitTorus) :

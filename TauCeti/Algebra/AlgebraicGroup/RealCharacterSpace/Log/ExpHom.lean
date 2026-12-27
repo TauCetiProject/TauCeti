@@ -29,6 +29,7 @@ field over `ℝ`, the homomorphism is `TauCeti.RealCharacterSpace.expPoint`.
 ## Main declarations
 
 * `TauCeti.RealCharacterSpace.expHom`: the homomorphism `a_G → G(A)`.
+* `TauCeti.RealCharacterSpace.expHom_injective`: it is injective when `ι` is.
 * `TauCeti.RealCharacterSpace.mem_range_expHom_iff`: its image.
 * `TauCeti.RealCharacterSpace.logHom_expHom`: its composite with a logarithm.
 * `TauCeti.RealCharacterSpace.mapDomain_expHom`: it is natural in `G`.
@@ -80,6 +81,15 @@ variable (hH : Submodule.span k (range (GroupLike.val (R := k) (A := H))) = ⊤)
 theorem characterValue_expHom (a : Multiplicative (RealCharacterSpace k H)) (χ : GroupLike k H) :
     χ.characterValue A (expHom hH ι a) = ι (NNReal.expUnits (.ofAdd (a.toAdd χ))) :=
   Units.ext <| by simp [expHom, expHomChar]
+
+variable {ι} in
+/-- When `ι` is injective, the homomorphism `a_G → G(A)` is injective: the values of the characters
+at `exp a` determine `a`. -/
+theorem expHom_injective (hι : Function.Injective ι) : Function.Injective (expHom hH ι) := by
+  refine fun a b h ↦ Multiplicative.toAdd.injective (ext fun χ ↦ ?_)
+  have hχ := congrArg (χ.characterValue A) h
+  rw [characterValue_expHom, characterValue_expHom] at hχ
+  exact Multiplicative.ofAdd.injective (NNReal.expUnits.injective (hι hχ))
 
 variable {ι} in
 /-- When `ι` is injective, the points `exp a` are exactly the points at which every character takes
