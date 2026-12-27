@@ -56,6 +56,10 @@ bounded continuous function is approximated from below and above by bounded Lips
   constant limit.
 * `MeasureTheory.TendstoInDistribution.tendstoInProbability_of_ae_eq_const`: convergence in
   distribution to an almost surely constant limit implies convergence in probability.
+* `MeasureTheory.TendstoInDistribution.const_mul_add_const`: if `Y i → Z` in distribution,
+  `a i → a₀` and `b i → b₀`, then `a i * Y i + b i → a₀ * Z + b₀` in distribution.
+* `MeasureTheory.TendstoInDistribution.sub_div_of_tendsto_sub_div`: if `(Y i - b i) / a i → Z` in
+  distribution and `(b i - b' i) / a i → c`, then `(Y i - b' i) / a i → Z + c` in distribution.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
   implies boundedness in probability.
 
@@ -285,6 +289,30 @@ theorem TendstoInDistribution.tendstoInProbability_of_ae_eq_const {E : Type*} [P
     simp
   exact tendstoInOuterDistribution_dirac_iff.1 (h.congr_map h.forall_aemeasurable
     aemeasurable_id (.of_forall fun _ ↦ rfl) hc).tendstoInOuterDistribution
+
+/-- **Affine images with convergent coefficients.** If the real random variables `Y i` converge in
+distribution to `Z`, and the constants `a i` and `b i` converge to `a₀` and `b₀`, then
+`a i * Y i + b i` converges in distribution to `a₀ * Z + b₀`, along any filter. The case `a₀ = 0` is
+allowed. -/
+theorem TendstoInDistribution.const_mul_add_const {Y : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ} {a b : ι → ℝ}
+    {a₀ b₀ : ℝ} (h : TendstoInDistribution Y l Z μ μ') (ha : Tendsto a l (𝓝 a₀))
+    (hb : Tendsto b l (𝓝 b₀)) :
+    TendstoInDistribution (fun i ω ↦ a i * Y i ω + b i) l (fun ω ↦ a₀ * Z ω + b₀) μ μ' := by
+  have hc : TendstoInProbability μ (fun i _ ↦ (a i, b i)) l (a₀, b₀) :=
+    ((tendstoInDistribution_const_iff (μ' := μ')).2
+      (ha.prodMk_nhds hb)).tendstoInProbability_of_ae_eq_const (.of_forall fun _ ↦ rfl)
+  exact (h.prodMk_of_tendstoInProbability (fun _ ↦ aemeasurable_const) hc).continuous_comp
+    (g := fun p : ℝ × ℝ × ℝ ↦ p.2.1 * p.1 + p.2.2) (by fun_prop)
+
+/-- **Change of centering.** If `(Y i - b i) / a i` converges in distribution to `Z` and
+`(b i - b' i) / a i → c`, then `(Y i - b' i) / a i` converges in distribution to `Z + c`, along any
+filter. There is no condition on the constants `a i`. -/
+theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {Y : ∀ i, Ω i → ℝ} {Z : Ω' → ℝ}
+    {a b b' : ι → ℝ} {c : ℝ} (h : TendstoInDistribution (fun i ω ↦ (Y i ω - b i) / a i) l Z μ μ')
+    (hc : Tendsto (fun i ↦ (b i - b' i) / a i) l (𝓝 c)) :
+    TendstoInDistribution (fun i ω ↦ (Y i ω - b' i) / a i) l (fun ω ↦ Z ω + c) μ μ' := by
+  have h1 := h.const_mul_add_const (tendsto_const_nhds (x := (1 : ℝ))) hc
+  simpa only [one_mul, ← add_div, sub_add_sub_cancel] using h1
 
 /-- **Convergence in distribution implies boundedness in probability.** If `X i → Z` in
 distribution along `l`, then `X` is bounded in probability along `l`. -/

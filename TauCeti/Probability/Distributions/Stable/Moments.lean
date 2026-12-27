@@ -139,8 +139,7 @@ theorem integral_abs_sub_rpow_stableMeasure (hα : α ∈ Ioc 0 2) (hq : 0 < q) 
   · simp [stableMeasure_zero_scale hα hβ, zero_rpow hq.ne']
   have hspos : 0 < (s : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs)
   have hcenter : (stableMeasure α 0 s m).map (fun x ↦ x - m) = stableMeasure α 0 s 0 := by
-    simpa [← sub_eq_neg_add] using stableMeasure_map_affine (α := α) (β := 0) (s := s)
-      (m := m) (a := -m) (b := 1) (Or.inl one_ne_zero)
+    simp [sub_eq_add_neg]
   rw [← integral_map_of_stronglyMeasurable (μ := stableMeasure α 0 s m)
     (f := fun x : ℝ ↦ |x| ^ q) (by fun_prop) (by fun_prop), hcenter]
   set ν := stableMeasure α 0 s 0 with hν

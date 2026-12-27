@@ -49,6 +49,8 @@ the stability relation for `k`.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff`: the normalized sums of an
   independent sequence with law `μ` have the same limits in distribution as the normalized sums of
   draws from `μ` on the product spaces `Fin n → ℝ`.
+* `ProbabilityTheory.iIndepFun.tendsto_charFun_pow_prod_nhds`: if these normalized sums converge in
+  distribution to `ν`, their characteristic functions converge jointly in `n` and in the argument.
 * `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds`,
   `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: if these
   normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
@@ -194,6 +196,22 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_
   simp_rw [charFun_map_pi_sum_sub_div]
 
 /-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
+distributed random variables converge in distribution to `ν`, then their characteristic functions
+`exp (-i (b n / a n) s) φ(s / a n) ^ n` converge to `ψ(t)` as `n → ∞` and `s → t` jointly, for every
+`t`, where `φ` and `ψ` are the characteristic functions of `X 0` and `ν`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_charFun_pow_prod_nhds
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (t : ℝ) :
+    Tendsto (fun x : ℕ × ℝ ↦ cexp (-(b x.1 / a x.1 * x.2) * I) *
+      charFun (P.map (X 0)) (x.2 / a x.1) ^ x.1) (atTop ×ˢ 𝓝 t) (𝓝 (charFun ν t)) := by
+  have h := tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
+    (tendsto_snd (f := atTop) (g := 𝓝 t))
+  simp only [Function.comp_apply, Measure.coe_toProbabilityMeasure, Measure.map_id] at h
+  exact h.congr fun x ↦ hindep.charFun_map_sum_range_sub_div hident _ _ _ _
+
+/-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
 distributed random variables converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as
 `n → ∞` and `s → t` jointly, for every `t`, where `φ` and `ψ` are the characteristic functions of
 `X 0` and `ν`. The centering `b` does not enter. -/
@@ -204,10 +222,9 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds
       (fun _ ↦ P) ν) (t : ℝ) :
     Tendsto (fun x : ℕ × ℝ ↦ ‖charFun (P.map (X 0)) (x.2 / a x.1)‖ ^ x.1) (atTop ×ˢ 𝓝 t)
       (𝓝 ‖charFun ν t‖) := by
-  have h := (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
-    (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
-  simp only [Function.comp_apply, Measure.coe_toProbabilityMeasure, Measure.map_id] at h
-  exact h.congr fun x ↦ hindep.norm_charFun_map_sum_range_sub_div hident _ _ _ _
+  refine (hindep.tendsto_charFun_pow_prod_nhds hident hconv t).norm.congr fun x ↦ ?_
+  rw [← hindep.charFun_map_sum_range_sub_div hident,
+    hindep.norm_charFun_map_sum_range_sub_div hident]
 
 /-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
 distributed random variables converge in distribution to `ν`, then

@@ -99,6 +99,14 @@ theorem stableMeasure_one_zero_map_affine {s : ℝ≥0} {m : ℝ} :
       stableMeasure_map_affine (α := α) (β := β) (s := 1) (m := 0) (a := m) (b := s)
         (Or.inl (NNReal.coe_ne_zero.mpr hs))
 
+/-- A translate of a stable law is stable, with the location translated. This holds for all
+parameters, since invalid shapes give the zero measure on both sides. -/
+@[simp]
+theorem stableMeasure_map_add_const (α β : ℝ) (s : ℝ≥0) (m c : ℝ) :
+    (stableMeasure α β s m).map (fun x ↦ x + c) = stableMeasure α β s (m + c) := by
+  simpa [add_comm] using
+    stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := c) (.inl one_ne_zero)
+
 /-- Reflection of a stable law negates its skewness and location. This holds for all
 parameters, since invalid shapes give the zero measure on both sides. -/
 @[simp]

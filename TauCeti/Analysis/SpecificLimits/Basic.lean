@@ -28,8 +28,9 @@ limit under the correction `d / (n + 1)`, with the equality of the averaged limi
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
 all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+that holds only on it, with the decay of a sequence whose terms are, up to a vanishing error, at
+most `q < 1` times earlier terms of large index, and with the comparison, for large `s`, of a finite
+sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
@@ -73,8 +74,12 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
+* `TauCeti.tendsto_natCast_natDiv_div_atTop`: `(n / m) / n → 1 / m` for the integer quotient
+  `n / m`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
+* `TauCeti.tendsto_zero_of_le_mul_comp_add`: if `0 ≤ u n ≤ q u (p n) + o(1)` with `q < 1`, `p n < n`
+  and `p n → ∞`, then `u n → 0`.
 * `Finset.eventually_sum_pow_lt_mul_pow`: for natural numbers with `∑ j ∈ S, d j ^ n < N`, all large
   `s` satisfy `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n`.
 
@@ -218,6 +223,14 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
 
+/-- The integer quotient satisfies `(n / m) / n → 1 / m` as `n → ∞`, for every natural number `m`.
+For `m = 0` both sides are `0`. -/
+theorem tendsto_natCast_natDiv_div_atTop (m : ℕ) :
+    Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (m : ℝ)⁻¹) := by
+  simpa only [Function.comp_def, inv_mul_eq_div, Nat.floor_div_eq_div] using
+    (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
+      tendsto_natCast_atTop_atTop
+
 /-- On a topological space `M` with a continuous `MulActionWithZero ℝ M` action (given `[Zero M]`,
 `[MulActionWithZero ℝ M]`, `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if
 `(n : ℝ)⁻¹ • u n` converges to `c`, then the rescaled sequence `(n : ℝ)⁻¹ • u (n / m)` converges
@@ -231,13 +244,9 @@ theorem tendsto_inv_smul_natDiv {M : Type*} [Zero M] [MulActionWithZero ℝ M]
   · simpa only [Nat.div_zero, Nat.cast_zero, inv_zero, zero_smul] using
       (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).zero_smul_const (u 0)
   have hm : 0 < m := Nat.pos_of_ne_zero hm0
-  have hdiv : Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (m : ℝ)⁻¹) := by
-    simpa only [Function.comp_def, inv_mul_eq_div, Nat.floor_div_eq_div] using
-      (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
-        tendsto_natCast_atTop_atTop
   have hmain : Tendsto (fun n : ℕ ↦ (((n / m : ℕ) : ℝ) / n) • (((n / m : ℕ) : ℝ)⁻¹ • u (n / m)))
       atTop (nhds ((m : ℝ)⁻¹ • c)) :=
-    hdiv.smul (hu.comp (Nat.tendsto_div_const_atTop hm0))
+    (tendsto_natCast_natDiv_div_atTop m).smul (hu.comp (Nat.tendsto_div_const_atTop hm0))
   refine hmain.congr' ((eventually_ge_atTop m).mono fun n hn ↦ ?_)
   have hq0 : ((n / m : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.div_pos hn hm).ne'
   rw [smul_smul]
@@ -386,6 +395,50 @@ theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq :
     ?_⟩
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
     (max_lt hq one_pos)).mul_const (u 0)
+
+open Topology in
+/-- **Decay under a contraction towards earlier terms.** Let `u n ≥ 0` and `p n < n` for large `n`,
+let `p n → ∞`, and let `q < 1`. If for every `ε > 0` the bound `u n ≤ q * u (p n) + ε` holds for
+large `n`, then `u n → 0`. For `p n = n - 1` this is a perturbed geometric decay; the index `p n`
+can also be a fraction of `n`. -/
+theorem tendsto_zero_of_le_mul_comp_add {u : ℕ → ℝ} {p : ℕ → ℕ} {q : ℝ}
+    (hq : q < 1) (hu : ∀ᶠ n in atTop, 0 ≤ u n) (hp : Tendsto p atTop atTop)
+    (hlt : ∀ᶠ n in atTop, p n < n) (h : ∀ ε > 0, ∀ᶠ n in atTop, u n ≤ q * u (p n) + ε) :
+    Tendsto u atTop (𝓝 0) := by
+  wlog hq0 : 0 ≤ q generalizing q
+  · refine this one_half_lt_one (fun ε hε ↦ ?_) one_half_pos.le
+    filter_upwards [h ε hε, hp.eventually hu] with n hn hn'
+    exact hn.trans (by gcongr; linarith)
+  have hq1 : 0 < 1 - q := sub_pos.2 hq
+  -- `u` is bounded above, by strong induction from an index after which the hypotheses hold.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hlt.and (h 1 one_pos))
+  obtain ⟨M, hM⟩ := ((Finset.range N).image u).bddAbove
+  set D := max M (1 - q)⁻¹
+  have hD : q * D + 1 ≤ D := by
+    linarith [(inv_le_iff_one_le_mul₀ hq1).1 (le_max_right _ _ : (1 - q)⁻¹ ≤ D)]
+  have hbdd (n : ℕ) : u n ≤ D := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases lt_or_ge n N with hn | hn
+      · exact (hM (Finset.mem_coe.2 (Finset.mem_image_of_mem _ (Finset.mem_range.2 hn)))).trans
+          (le_max_left _ _)
+      · refine (hN n hn).2.trans (le_trans ?_ hD)
+        gcongr
+        exact ih _ (hN n hn).1
+  -- Each use of the hypothesis multiplies the bound by `q`, up to a small error.
+  refine tendsto_order.2 ⟨fun a ha ↦ hu.mono fun n hn ↦ ha.trans_le hn, fun ε hε ↦ ?_⟩
+  have hstep (j : ℕ) : ∀ᶠ n in atTop, u n ≤ q ^ j * D + ε / 2 := by
+    induction j with
+    | zero => exact .of_forall fun n ↦ by linarith [hbdd n]
+    | succ j ih =>
+      filter_upwards [hp.eventually ih, h (ε / 2 * (1 - q)) (by positivity)] with n hn hn'
+      calc
+        _ ≤ q * (q ^ j * D + ε / 2) + ε / 2 * (1 - q) := hn'.trans (by gcongr)
+        _ = _ := by ring
+  have hlim : Tendsto (fun j : ℕ ↦ q ^ j * D + ε / 2) atTop (𝓝 (ε / 2)) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq).mul_const D).add_const (ε / 2)
+  obtain ⟨j, hj⟩ := (hlim.eventually_lt_const (half_lt_self hε)).exists
+  exact (hstep j).mono fun n hn ↦ hn.trans_lt hj
 
 /-- If `a i → ∞` and `u i` is within a fixed distance of `a i * z + b i`, then
 `(u i - b i) / a i → z`. -/
