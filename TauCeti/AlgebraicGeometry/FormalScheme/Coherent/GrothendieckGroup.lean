@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Pullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.Restrict
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+import TauCeti.CategoryTheory.GrothendieckGroup.Split.Zero
 
 /-!
 # The Grothendieck group of coherent modules on a formal scheme
@@ -94,17 +95,14 @@ theorem cohK0Pullback_of (f : X ⟶ Y) [Flat f] (F : Y.Coh) :
 /-- Inverse image along the identity is the identity of `K′₀(X)`. -/
 @[simp]
 theorem cohK0Pullback_id : cohK0Pullback (𝟙 X) = AddMonoidHom.id (CohK0 X) :=
-  AbelianK0.hom_ext fun F ↦ by
-    rw [cohK0Pullback_of, AddMonoidHom.id_apply]
-    exact AbelianK0.of_congr ((Coh.pullbackId X).app F)
+  (AbelianK0.map_congr _ (Coh.pullbackId X)).trans (AbelianK0.map_id _)
 
+attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Inverse image along a composite of flat morphisms is the composite of the inverse images. -/
 theorem cohK0Pullback_comp (f : X ⟶ Y) (g : Y ⟶ Z) [Flat f] [Flat g] :
     (cohK0Pullback (f ≫ g) : CohK0 Z →+ CohK0 X) =
       (cohK0Pullback f : CohK0 Y →+ CohK0 X).comp (cohK0Pullback g) :=
-  AbelianK0.hom_ext fun F ↦ by
-    rw [AddMonoidHom.comp_apply, cohK0Pullback_of, cohK0Pullback_of, cohK0Pullback_of]
-    exact AbelianK0.of_congr ((Coh.pullbackComp f g).symm.app F)
+  (AbelianK0.map_congr _ (Coh.pullbackComp f g).symm).trans (AbelianK0.map_comp _ _)
 
 @[simp]
 theorem cohK0Pullback_cohK0Pullback (f : X ⟶ Y) (g : Y ⟶ Z) [Flat f] [Flat g] (x : CohK0 Z) :
@@ -152,9 +150,8 @@ instance subsingleton_cohK0_of_isEmpty [IsEmpty X] : Subsingleton (CohK0 X) := b
   have h (F : X.Coh) : IsZero F :=
     .of_full_of_faithful_of_isZero (Coh.ι X) F
       (TauCeti.SheafOfModules.isZero_of_forall_subsingleton hR _)
-  have : AddMonoidHom.id (CohK0 X) = 0 :=
-    AbelianK0.hom_ext fun F ↦ AbelianK0.of_eq_zero_of_isZero (h F)
-  exact subsingleton_of_forall_eq 0 (DFunLike.congr_fun this)
+  have := SplitK0.subsingleton_of_forall_isZero.{w} h
+  exact (AbelianK0.fromSplit_surjective X.Coh).subsingleton
 
 end Opens
 
