@@ -130,15 +130,22 @@ def toRational : RelativeDifferenceConnection σ.hom I ⥤ RationalDifferenceCon
     ((toRational σ I).map f).hom.hom = f.hom.hom := rfl
 
 instance : (toRational σ I).Faithful where
-  map_injective h := hom_ext (congrArg (RationalDifferenceConnection.forgetBundle σ).map h)
+  map_injective h := by
+    have hh := congrArg (RationalDifferenceConnection.forgetBundle σ).map h
+    simp only [RationalDifferenceConnection.forgetBundle_map, toRational_map_hom_hom] at hh
+    exact hom_ext hh
 
 instance : (toRational σ I).Full where
   map_surjective {E F} f := by
     refine ⟨homMk f.hom.hom ((rationalIso_comm_iff E F _).mp ?_), ?_⟩
     · have h := RationalDifferenceConnection.comm f
-      rw [toRational_obj_connectionIso, toRational_obj_connectionIso] at h
+      rw [toRational_obj_connectionIso, toRational_obj_connectionIso,
+        RationalDifferenceConnection.forgetBundle_map] at h
       exact h
-    · exact (RationalDifferenceConnection.forgetBundle σ).map_injective rfl
+    · apply (RationalDifferenceConnection.forgetBundle σ).map_injective
+      rw [RationalDifferenceConnection.forgetBundle_map, toRational_map_hom_hom]
+      -- The map of rational bundles is a map E.sheaf ⟶ F.sheaf after unfolding toRational.
+      erw [homMk_hom_hom, RationalDifferenceConnection.forgetBundle_map]
 
 /-- Passing to the generic point commutes with enlarging the allowed poles. -/
 def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
@@ -154,28 +161,32 @@ def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
     simp)) (by
     intro E F f
     apply (RationalDifferenceConnection.forgetBundle σ).map_injective
-    rw [Functor.map_comp, Functor.map_comp, RationalDifferenceConnection.forgetBundle_map,
-      RationalDifferenceConnection.forgetBundle_map, RationalDifferenceConnection.forgetBundle_map,
-      RationalDifferenceConnection.forgetBundle_map]
-    -- Both components are identity maps on the underlying bundles.
+    rw [Functor.map_comp, Functor.map_comp]
+    simp only [RationalDifferenceConnection.forgetBundle_map, Functor.comp_map,
+      toRational_map_hom_hom, enlarge_map_hom]
+    -- The bundle of the enlarged rational object reduces to the original sheaf only
+    -- after unfolding both toRational and enlarge, which ordinary rw does not do.
     erw [RationalDifferenceConnection.isoMk_hom_hom_hom,
       RationalDifferenceConnection.isoMk_hom_hom_hom, Iso.refl_hom, Iso.refl_hom,
-      Category.id_comp, Category.comp_id]
-    rfl)
+      Category.id_comp, Category.comp_id])
 
 @[simp] theorem enlargeToRationalIso_hom_app {J : X.IdealSheafData} [Nonempty J.support.compl]
     (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
     ((enlargeToRationalIso σ I h).hom.app E).hom.hom = 𝟙 E.sheaf := by
   simp only [enlargeToRationalIso, NatIso.ofComponents_hom_app]
-  erw [RationalDifferenceConnection.isoMk_hom_hom_hom]
-  rfl
+  -- Unfolding toRational and enlarge identifies both bundles with E.sheaf.
+  exact RationalDifferenceConnection.isoMk_hom_hom_hom
+    (E := (toRational σ J).obj ((enlarge σ.hom h).obj E)) (F := (toRational σ I).obj E)
+    (Iso.refl E.sheaf) _
 
 @[simp] theorem enlargeToRationalIso_inv_app {J : X.IdealSheafData} [Nonempty J.support.compl]
     (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
     ((enlargeToRationalIso σ I h).inv.app E).hom.hom = 𝟙 E.sheaf := by
   simp only [enlargeToRationalIso, NatIso.ofComponents_inv_app]
-  erw [RationalDifferenceConnection.isoMk_inv_hom_hom]
-  rfl
+  -- Unfolding toRational and enlarge identifies both bundles with E.sheaf.
+  exact RationalDifferenceConnection.isoMk_inv_hom_hom
+    (E := (toRational σ J).obj ((enlarge σ.hom h).obj E)) (F := (toRational σ I).obj E)
+    (Iso.refl E.sheaf) _
 
 end RelativeDifferenceConnection
 

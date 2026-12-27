@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 
