@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.Dual.Transfer
-public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Transport
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
 /-!
@@ -34,7 +35,6 @@ not be the algebra trace. The pairing remains perfect by
 public section
 
 open LinearMap
-open scoped TensorProduct
 
 namespace IsBaseChange
 
@@ -48,14 +48,13 @@ of its scalar extension. -/
 theorem isPerfPair_mul_compr₂_toDual {j : A →ₐ[R] B} (hj : IsBaseChange S j.toLinearMap)
     (t : A →ₗ[R] R) [((mul R A).compr₂ t).IsPerfPair] [Module.Finite R A]
     [Module.Projective R A] : ((mul S B).compr₂ (hj.toDual t)).IsPerfPair := by
-  let e := hj.algEquiv
-  apply IsPerfPair.congr ((mul S (S ⊗[R] A)).compr₂ (Module.Dual.baseChange S t))
-    e.symm.toLinearEquiv e.symm.toLinearEquiv
-  rw [hj.toDual_apply, ← hj.toLinearEquiv_algEquiv]
-  refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
-  simp only [e, compl₁₂_apply, compr₂_apply, mul_apply_apply, Module.Dual.congr_apply_apply,
-    AlgEquiv.symm_symm, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
-    ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.symm_apply_apply, ← map_mul]
+  have ht : hj.toDual t = Module.Dual.baseChange S t ∘ₗ hj.algEquiv.symm.toLinearMap := by
+    apply hj.algHom_ext
+    intro a
+    rw [hj.toDual_comp_apply, comp_apply, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
+      hj.algEquiv_symm_apply, Module.Dual.baseChange_apply_tmul, Algebra.algebraMap_eq_smul_one]
+  rw [ht]
+  exact (LinearMap.isPerfPair_mul_compr₂_comp_iff _ hj.algEquiv.symm).mpr inferInstance
 
 end Trace
 
@@ -97,10 +96,7 @@ theorem dual_of_perfectTrace (hi : IsBaseChange B i) (t : A →ₗ[R] R)
       have he : t.dualTransferEquiv f = t.dualTransfer f := by ext; simp
       rw [comp_apply, LinearEquiv.coe_toLinearMap, he]
       exact (hi.dualTransfer_toDual (S := S) t f).symm.trans (LinearMap.ext fun x ↦ by simp)
-    · refine .of_equiv (TauCeti.Module.Dual.baseChangeEvaluationEquiv ≪≫ₗ
-        Module.Dual.congr h.equiv) fun φ ↦ ?_
-      rw [LinearEquiv.trans_apply, TauCeti.Module.Dual.baseChangeEvaluationEquiv_apply,
-        TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, h.toDual_apply]
+    · exact h.linearMapLeftRight_of_projective (.linearMap R S)
   -- Test the B-linear comparison for bijectivity after restriction to S.
   rw [iff_liftBaseChange_bijective]
   have hbc := (TensorProduct.isBaseChange A (Module.Dual A M) B).restrictScalars_of_isPushout

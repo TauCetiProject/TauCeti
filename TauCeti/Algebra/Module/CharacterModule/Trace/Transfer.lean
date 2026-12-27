@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.CharacterModule.Trace.Dual
 public import TauCeti.LinearAlgebra.Dual.Transfer
 import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 
 /-!
 # Transfer of Matlis generators
@@ -50,8 +51,7 @@ theorem dual_iff_injective :
     have he := DFunLike.congr_fun hx a
     simp only [compr₂_apply, mul_apply_apply, LinearMap.zero_apply] at he
     rw [toSpanSingleton_apply, CharacterModule.smul_apply, smul_eq_mul,
-      zero_apply]
-    -- CharacterModule wraps the additive homomorphism used by dual.
+      coe_dual_eq_opDual, opDual_apply, zero_apply]
     exact (congrArg χ he).trans (map_zero χ)
   · intro h x hx
     apply h x
@@ -60,7 +60,7 @@ theorem dual_iff_injective :
       intro b _
       have hb := DFunLike.congr_fun hx b
       rw [toSpanSingleton_apply, CharacterModule.smul_apply, smul_eq_mul,
-        zero_apply] at hb
+        coe_dual_eq_opDual, opDual_apply, zero_apply] at hb
       rw [compr₂_apply, mul_apply_apply]
       exact hb
     exact (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz a Submodule.mem_top
@@ -94,7 +94,7 @@ theorem dualEquiv_dual_of_isPerfPair [((mul R A).compr₂ t).IsPerfPair]
     (f : Module.Dual A M) :
     (hχ.dual_of_isPerfPair t).dualEquiv M f = hχ.dualEquiv M (t.dualTransferEquiv f) := by
   ext m
-  rw [dualEquiv_apply, dualEquiv_apply, dualTransferEquiv_apply]
-  rfl
+  rw [dualEquiv_apply, dualEquiv_apply, dualTransferEquiv_apply,
+    coe_dual_eq_opDual, opDual_apply]
 
 end CharacterModule.IsMatlisGenerator
