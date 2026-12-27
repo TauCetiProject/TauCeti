@@ -253,7 +253,8 @@ theorem IsEmbeddedSubmanifoldWith.inter_of_isOpen (h : IsEmbeddedSubmanifoldWith
 /-- The preimage of a discrete set is an embedded submanifold if the map is continuous
 on the preimage and each fibre is embedded with the same dimension and tangent condition.
 Near each point the preimage agrees with just one fibre. -/
-theorem isEmbeddedSubmanifoldWith_preimage_of_isDiscrete {Y : Type*} [TopologicalSpace Y]
+theorem _root_.ContinuousOn.isEmbeddedSubmanifoldWith_preimage_of_isDiscrete
+    {Y : Type*} [TopologicalSpace Y]
     {f : M → Y} {s : Set Y} (hf : ContinuousOn f (f ⁻¹' s)) (hs : IsDiscrete s)
     (h : ∀ y ∈ s, IsEmbeddedSubmanifoldWith I d P (f ⁻¹' {y})) :
     IsEmbeddedSubmanifoldWith I d P (f ⁻¹' s) := by
