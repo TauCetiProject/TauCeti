@@ -82,10 +82,14 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fin
 
 /-! ### The wave front set -/
 
-/-- The wave front set of `T` does not depend on the field `T` is taken to have values in: a real
-functional has the same wave front set when it is read as a complex one. -/
-theorem waveFrontSet_algebraMap_postcomp (T : BundleTest I F V →L_c[ℝ] 𝕜) :
-    waveFrontSet I (((algebraMapCLM 𝕜 ℂ).restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
+/-- The wave front set of `T` does not depend on the field `T` is taken to have values in: it does
+not change when `T` is read with values in a larger field `𝕜'`, for instance when a real functional
+is read as a complex one. -/
+theorem waveFrontSet_algebraMap_postcomp {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜']
+    [NormedAlgebra 𝕜' ℂ] [IsScalarTower ℝ 𝕜' ℂ] [NormedAlgebra 𝕜 𝕜'] [IsScalarTower ℝ 𝕜 𝕜']
+    [IsScalarTower 𝕜 𝕜' ℂ]
+    (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    waveFrontSet I (((algebraMapCLM 𝕜 𝕜').restrictScalars ℝ).postcompCompactConvergenceCLM _ T) =
       waveFrontSet I T := by
   simp only [waveFrontSet_eq_microlocalSingularSet, microlocalSingularSet_algebraMap_postcomp]
 

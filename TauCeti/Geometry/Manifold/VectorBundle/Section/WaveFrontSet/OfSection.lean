@@ -186,13 +186,7 @@ theorem waveFrontSet_algebraMap_postcomp_ofSection_contMDiffMap {𝕜 : Type*} [
     [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (f : C^∞⟮I, M; ℝ⟯) :
     waveFrontSet I (((algebraMapCLM ℝ 𝕜).restrictScalars ℝ).postcompCompactConvergenceCLM _
       (ofSection I ℝ (W := Trivial M ℝ) f)) = ∅ := by
-  -- Read with values in `ℂ`, the function with values in `𝕜` is the function with values in `ℝ`.
-  rw [← waveFrontSet_algebraMap_postcomp, ← waveFrontSet_ofSection_contMDiffMap f,
-    ← waveFrontSet_algebraMap_postcomp (𝕜 := ℝ)]
-  congr 1
-  ext s
-  simp only [postcompCompactConvergenceCLM_apply_apply, coe_restrictScalars', algebraMapCLM_apply,
-    ← IsScalarTower.algebraMap_apply ℝ 𝕜 ℂ]
+  rw [waveFrontSet_algebraMap_postcomp, waveFrontSet_ofSection_contMDiffMap]
 
 /-! ### The singular support is where a distributional section is not a smooth section -/
 

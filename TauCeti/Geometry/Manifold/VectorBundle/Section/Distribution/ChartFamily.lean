@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Complex.IntermediateScalars
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -95,8 +94,6 @@ where the cutoffs are `1`.
 * `TauCeti.BundleDistribution.existsUnique_restrictCLM_chartReading_eq`,
   `TauCeti.BundleDistribution.ofChartReadings`: a compatible family of chart distributions with
   values in `𝕜` comes from a unique `𝕜`-valued scalar distribution.
-* `Distribution.apply_mem_range_algebraMap_of_mapCLM_conj`: a chart distribution fixed by complex
-  conjugation whenever `𝕜` is has values in `𝕜`, as the gluing theorem asks.
 
 ## References
 
@@ -373,25 +370,6 @@ theorem exists_chartDensityCLM_eq (α : M)
 end ChartDensity
 
 end TauCeti
-
-namespace Distribution
-
-/-- **Values in a field between `ℝ` and `ℂ`.** Let `𝕜` be a field between `ℝ` and `ℂ`, or more
-generally a commutative semiring with algebra structures `ℝ → 𝕜 → ℂ`. If complex conjugation fixes
-a complex distribution `S` whenever it fixes `𝕜`, then the values of `S` lie in `𝕜`. For `𝕜 = ℝ`
-this says that a distribution fixed by conjugation is real, and for `𝕜 = ℂ` there is nothing to
-prove (`Complex.mem_range_algebraMap_iff_conj`). -/
-theorem apply_mem_range_algebraMap_of_mapCLM_conj {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {Ω : Opens E} {n : ℕ∞} {𝕜 : Type*} [CommSemiring 𝕜] [Algebra ℝ 𝕜]
-    [Algebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] {S : 𝓓'^{n}(Ω, ℂ)}
-    (h : (∀ a : 𝕜, conj (algebraMap 𝕜 ℂ a) = algebraMap 𝕜 ℂ a) →
-      mapCLM Complex.conjCLE.toContinuousLinearMap S = S) (φ : 𝓓^{n}(Ω, ℝ)) :
-    S φ ∈ range (algebraMap 𝕜 ℂ) :=
-  Complex.mem_range_algebraMap_iff_conj.2 fun h𝕜 ↦ by
-    simpa only [mapCLM_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply] using
-      congr($(h h𝕜) φ)
-
-end Distribution
 
 namespace TauCeti.BundleDistribution
 
