@@ -123,6 +123,31 @@ lemma mem_graphsCompl_iff_notMem_support {s : Set I} {x : I → (T ⟶ Over.mk f
     z ∈ graphsCompl s x ↔ ∀ i ∈ s, z ∉ Set.range (graphSection (x i)) := by
   simp [graphsCompl]
 
+/-- Away from the graphs of all legs, every modification is defined. -/
+lemma graphsCompl_inf_le_legsCompl (p : I → Fin k) (s : Set I) (x : I → (T ⟶ Over.mk f))
+    (j : Fin k) : graphsCompl sᶜ x ⊓ graphsCompl s x ≤ legsCompl p x j := fun z hz ↦ by
+  simp only [TopologicalSpace.Opens.mem_inf, mem_graphsCompl_iff_notMem_support] at hz
+  exact mem_legsCompl_iff_notMem_support.mpr fun i _ ↦ (em (i ∈ s)).elim (hz.2 i) (hz.1 i)
+
+/-- Away from the graphs of the legs `x_{ι j}`, all modifications at these legs are defined. -/
+lemma graphsCompl_range_le_legsCompl [Fintype J] (p : J → Fin k) (ι : J → I)
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    graphsCompl (Set.range ι) x ≤ legsCompl p (x ∘ ι) j := fun _ hz ↦
+  mem_legsCompl_iff_notMem_support.mpr fun i _ ↦
+    mem_graphsCompl_iff_notMem_support.mp hz (ι i) ⟨i, rfl⟩
+
+/-- Away from the graphs of the other legs, the converse of `legsCompl_le_legsCompl_comp` holds. -/
+lemma graphsCompl_inf_legsCompl_comp_le [Fintype J] (p : I → Fin k) (ι : J → I)
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    graphsCompl (Set.range ι)ᶜ x ⊓ legsCompl (p ∘ ι) (x ∘ ι) j ≤ legsCompl p x j := fun z hz ↦ by
+  simp only [TopologicalSpace.Opens.mem_inf, mem_graphsCompl_iff_notMem_support,
+    mem_legsCompl_iff_notMem_support] at hz
+  refine mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ ?_
+  by_cases h : i ∈ Set.range ι
+  · obtain ⟨i, rfl⟩ := h
+    exact hz.2 i hi
+  · exact hz.1 i h
+
 /-- The complement of the graphs commutes with base change in `T`. -/
 lemma graphsCompl_comp [IsSeparated f] (s : Set I) (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
     graphsCompl s (fun i ↦ φ ≫ x i) = baseChangeMap f φ ⁻¹ᵁ graphsCompl s x :=
@@ -261,30 +286,6 @@ end AgreeOver
 section RestrictLegs
 
 variable [Fintype I] [Fintype J] {p : I → Fin k}
-
-/-- Away from the graphs of all legs, every modification is defined. -/
-private lemma graphsCompl_inf_le_legsCompl (p : I → Fin k) (s : Set I) (x : I → (T ⟶ Over.mk f))
-    (j : Fin k) : graphsCompl sᶜ x ⊓ graphsCompl s x ≤ legsCompl p x j := fun z hz ↦ by
-  simp only [TopologicalSpace.Opens.mem_inf, mem_graphsCompl_iff_notMem_support] at hz
-  exact mem_legsCompl_iff_notMem_support.mpr fun i _ ↦ (em (i ∈ s)).elim (hz.2 i) (hz.1 i)
-
-/-- Away from the graphs of the legs `x_{ι j}`, all modifications at these legs are defined. -/
-private lemma graphsCompl_range_le_legsCompl (p : J → Fin k) (ι : J → I) (x : I → (T ⟶ Over.mk f))
-    (j : Fin k) : graphsCompl (Set.range ι) x ≤ legsCompl p (x ∘ ι) j := fun _ hz ↦
-  mem_legsCompl_iff_notMem_support.mpr fun i _ ↦
-    mem_graphsCompl_iff_notMem_support.mp hz (ι i) ⟨i, rfl⟩
-
-/-- Away from the graphs of the other legs, the converse of `legsCompl_le_legsCompl_comp` holds. -/
-private lemma graphsCompl_inf_legsCompl_comp_le (p : I → Fin k) (ι : J → I)
-    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
-    graphsCompl (Set.range ι)ᶜ x ⊓ legsCompl (p ∘ ι) (x ∘ ι) j ≤ legsCompl p x j := fun z hz ↦ by
-  simp only [TopologicalSpace.Opens.mem_inf, mem_graphsCompl_iff_notMem_support,
-    mem_legsCompl_iff_notMem_support] at hz
-  refine mem_legsCompl_iff_notMem_support.mpr fun i hi ↦ ?_
-  by_cases h : i ∈ Set.range ι
-  · obtain ⟨i, rfl⟩ := h
-    exact hz.2 i hi
-  · exact hz.1 i h
 
 variable [IsSeparated f]
 

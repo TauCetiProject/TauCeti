@@ -74,7 +74,6 @@ namespace IsoOver
 
 /-- To give an isomorphism over `V`, it suffices to check compatibility with the `j`-th
 modifications over one open `W j` which contains the part of `V` on which both are defined. -/
-@[expose, simps app]
 def mkOfLE {W : Fin k → X.Opens} (hV : ∀ j, W j ≤ V) (hA : ∀ j, W j ≤ A j) (hA' : ∀ j, W j ≤ A' j)
     (hW : ∀ j, V ⊓ A j ⊓ A' j ≤ W j)
     (app : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι V)).obj (C.bundle j).obj ≅
@@ -91,6 +90,12 @@ def mkOfLE {W : Fin k → X.Opens} (hV : ∀ j, W j ≤ V) (hA : ∀ j, W j ≤ 
     simpa only [restrictOpenHom_comp, restrictOpenHom_trans] using
       congrArg (restrictOpenHom ((le_inf (le_inf h₁ h₂) h₃).trans (hW j))) (comm j)
   trivialization_comp_app_last := h
+
+@[simp] lemma mkOfLE_app {W : Fin k → X.Opens} (hV : ∀ j, W j ≤ V) (hA : ∀ j, W j ≤ A j)
+    (hA' : ∀ j, W j ≤ A' j) (hW : ∀ j, V ⊓ A j ⊓ A' j ≤ W j)
+    (app : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι V)).obj (C.bundle j).obj ≅
+      (FiniteLocallyFreeSheaf.pullback (ι V)).obj (D.bundle j).obj) (comm) (h) (j : Fin (k + 1)) :
+    (mkOfLE hV hA hA' hW app comm h).app j = app j := (rfl)
 
 /-- An isomorphism of framed chains is an isomorphism over every open. -/
 def ofIso {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) : IsoOver V C D where
@@ -115,7 +120,6 @@ def ofIso {C D : FramedModificationChain n A} (e : C ≅ D) (V : X.Opens) : IsoO
       (FiniteLocallyFreeSheaf.pullback (ι V)).map (e.inv.toChain.app j) := (rfl)
 
 /-- The inverse of an isomorphism over `V`. -/
-@[expose, simps]
 def symm (e : IsoOver V C D) : IsoOver V D C where
   app j := (e.app j).symm
   comm j W hV hA hA' := by
@@ -125,9 +129,11 @@ def symm (e : IsoOver V C D) : IsoOver V D C where
   trivialization_comp_app_last := by
     rw [Iso.symm_hom, Iso.comp_inv_eq, e.trivialization_comp_app_last]
 
+@[simp] lemma symm_app (e : IsoOver V C D) (j : Fin (k + 1)) :
+    e.symm.app j = (e.app j).symm := (rfl)
+
 /-- The composite of isomorphisms over `V` from `C` to `D` and from `D` to `E`. Over `V`, the
 modifications of `D` have to be defined wherever those of `C` and `E` are. -/
-@[expose, simps]
 def trans (e : IsoOver V C D) (e' : IsoOver V D E) (h : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) :
     IsoOver V C E where
   app j := e.app j ≪≫ e'.app j
@@ -139,8 +145,11 @@ def trans (e : IsoOver V C D) (e' : IsoOver V D E) (h : ∀ j, V ⊓ A j ⊓ A''
   trivialization_comp_app_last := by
     rw [Iso.trans_hom, reassoc_of% e.trivialization_comp_app_last, e'.trivialization_comp_app_last]
 
+@[simp] lemma trans_app (e : IsoOver V C D) (e' : IsoOver V D E)
+    (h : ∀ j, V ⊓ A j ⊓ A'' j ≤ A' j) (j : Fin (k + 1)) :
+    (e.trans e' h).app j = e.app j ≪≫ e'.app j := (rfl)
+
 /-- The restriction of an isomorphism over `V` to a smaller open. -/
-@[expose, simps]
 def mono (e : IsoOver V C D) (h : V' ≤ V) : IsoOver V' C D where
   app j := asIso (restrictOpenHom h (e.app j).hom)
   comm j W hV hA hA' := by
@@ -148,6 +157,9 @@ def mono (e : IsoOver V C D) (h : V' ≤ V) : IsoOver V' C D where
   trivialization_comp_app_last := by
     simpa only [asIso_hom, restrictOpenHom_comp, restrictOpenHom_map] using
       congrArg (restrictOpenHom h) e.trivialization_comp_app_last
+
+@[simp] lemma mono_app (e : IsoOver V C D) (h : V' ≤ V) (j : Fin (k + 1)) :
+    (e.mono h).app j = asIso (restrictOpenHom h (e.app j).hom) := (rfl)
 
 /-- The pullback of an isomorphism over `V` along `g : Y ⟶ X` is an isomorphism over `g⁻¹ V` of the
 pulled-back chains. -/
