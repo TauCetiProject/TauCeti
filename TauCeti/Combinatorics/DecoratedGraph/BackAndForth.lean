@@ -15,11 +15,12 @@ import TauCeti.Data.ZMod.Cast
 
 A Rado decorated graph realizes every extension request: every finite configuration of decorations
 around a new vertex. Read through the relational encoding of decorated graphs, this says that every
-finite partial isomorphism into a Rado graph extends to any further point of its source, which is
-Mathlib's notion of an extension pair. The back-and-forth argument then shows that any two
-countable Rado graphs are isomorphic, and more precisely that every finite partial isomorphism
-between them extends to an isomorphism. In particular a countable Rado graph is homogeneous: every
-finite partial isomorphism of it extends to an automorphism.
+finite partial isomorphism from a decorated graph (satisfying the reciprocity law when `ℓ = 2`) into
+a Rado graph extends to any further point of its source, which is Mathlib's notion of an extension
+pair. The back-and-forth argument then shows that any two countable Rado graphs are isomorphic, and
+more precisely that every finite partial isomorphism between them extends to an isomorphism. In
+particular a countable Rado graph is homogeneous: every finite partial isomorphism of it extends to
+an automorphism.
 
 ## Main results
 
@@ -80,12 +81,6 @@ private def requestOver (hΨ : ℓ = 2 → Ψ.IsReciprocity) (T : Finset V) (p :
     rw [hrec]
     ring
 
-/-- Reducing a class modulo `ℓ ^ a` to `ℓ ^ b` for `a = b` keeps its canonical representative. -/
-private theorem val_natCast_val_of_eq {a b : ℕ} (h : a = b) (y : ZMod (ℓ ^ a)) :
-    ((y.val : ZMod (ℓ ^ b))).val = y.val := by
-  subst h
-  rw [ZMod.natCast_zmod_val]
-
 /-- A vertex `v` realizing `requestOver` carries the decorations of `u` over those of the `p t`:
 the maps sending `none` to `v` and `u`, and `some t` to `t` and `p t`, carry the same
 decorations. -/
@@ -109,15 +104,14 @@ private theorem sameDecorations_option_elim {hΨ : ℓ = 2 → Ψ.IsReciprocity}
     · have h := hv.cast_label_out_eq t'
       rw [Units.val_one, ZMod.cast_one (pow_dvd_pow ℓ (min_le_left _ _)), one_mul] at h
       exact (ZMod.val_eq_val_of_cast_eq (by rw [hl]; rfl) h).trans
-        (val_natCast_val_of_eq (by rw [hp.level_eq t']) _)
+        (ZMod.val_natCast_of_lt (by rw [hp.level_eq t']; exact ZMod.val_lt _))
     · exact (ZMod.val_eq_val_of_cast_eq (by rw [hl]; rfl) (hv.cast_label_inc_eq t)).trans
-        (val_natCast_val_of_eq (by rw [hp.level_eq t]) _)
+        (ZMod.val_natCast_of_lt (by rw [hp.level_eq t]; exact ZMod.val_lt _))
     · exact hp.val_label_eq t t'
 
 /-- **Rado graphs are targets of extension pairs.** Let `Φ` be Rado and `Ψ` any decorated graph,
 satisfying the reciprocity law at `ℓ = 2`. Every finite partial isomorphism from `Ψ` to `Φ` extends
-to any further vertex of `Ψ`: the new vertex and its decorations over the finite domain form an
-extension request over the finite image, and a vertex of `Φ` realizing it is a new image. -/
+to any further vertex of `Ψ`. -/
 theorem isExtensionPair_of_isRado (hΦ : Φ.IsRado) (Ψ : DecoratedGraph ℓ L U levelU)
     (hΨ : ℓ = 2 → Ψ.IsReciprocity) :
     @IsExtensionPair (language ℓ) U V Ψ.toStructure Φ.toStructure := by
@@ -143,6 +137,7 @@ theorem isExtensionPair_of_isRado (hΦ : Φ.IsRado) (Ψ : DecoratedGraph ℓ L U
     rw [e]
     exact (sameDecorations_of_hom f.toHom (Substructure.subtype S)).comp k
   have hpu (t : T) : p t ≠ u := fun h => hu (h ▸ (k t).property)
+  -- The decorations of `u` over the domain form an extension request over `T`; realize it by `v`.
   obtain ⟨v, hv⟩ := ((isRado_def Φ).1 hΦ).2 T (requestOver hΨ T p hp u hpu)
   -- The extension: send the points of `S` to `T` along `f`, and `u` to `v`.
   let c (x : (closure (language ℓ) {u} ⊔ S : (language ℓ).Substructure U)) : Option T :=

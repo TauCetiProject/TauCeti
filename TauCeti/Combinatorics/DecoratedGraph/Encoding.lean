@@ -88,9 +88,7 @@ instance : (language ℓ).IsRelational := fun _ => inferInstanceAs (IsEmpty Empt
 
 /-- The language of decorated graphs is countable. -/
 instance : Countable (language ℓ).Symbols := by
-  have (k : ℕ) : Countable (ZMod k) := by
-    cases k
-    exacts [inferInstanceAs (Countable ℤ), inferInstanceAs (Countable (Fin _))]
+  have (k : ℕ) : Countable (ZMod k) := ZMod.intCast_surjective.countable
   have hR : Countable (Σ n, (language ℓ).Relations n) := by
     let f : (Σ n, Rel ℓ n) → Fin 5 × Σ n, ZMod (ℓ ^ n)
       | ⟨_, .level n⟩ => (0, ⟨n, 0⟩)
@@ -177,12 +175,27 @@ variable {Φ : DecoratedGraph ℓ L V level} {Ψ : DecoratedGraph ℓ L W level'
 
 namespace SameDecorations
 
+/-- Any map carries the same decorations as itself. -/
+@[refl]
+theorem refl (Φ : DecoratedGraph ℓ L V level) (e : X → V) : SameDecorations Φ Φ e e :=
+  ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
+
 theorem symm (h : SameDecorations Φ Ψ e e') : SameDecorations Ψ Φ e' e where
   level_eq x := (h.level_eq x).symm
   val_gen_eq x := (h.val_gen_eq x).symm
   val_labelOne_eq x := (h.val_labelOne_eq x).symm
   val_labelTwo_eq x := (h.val_labelTwo_eq x).symm
   val_label_eq x y := (h.val_label_eq x y).symm
+
+/-- Carrying the same decorations is transitive, across three decorated graphs. -/
+theorem trans {U : Type*} {level'' : U → ℕ} {Ξ : DecoratedGraph ℓ L U level''} {e'' : X → U}
+    (h : SameDecorations Φ Ψ e e') (h' : SameDecorations Ψ Ξ e' e'') :
+    SameDecorations Φ Ξ e e'' where
+  level_eq x := (h.level_eq x).trans (h'.level_eq x)
+  val_gen_eq x := (h.val_gen_eq x).trans (h'.val_gen_eq x)
+  val_labelOne_eq x := (h.val_labelOne_eq x).trans (h'.val_labelOne_eq x)
+  val_labelTwo_eq x := (h.val_labelTwo_eq x).trans (h'.val_labelTwo_eq x)
+  val_label_eq x y := (h.val_label_eq x y).trans (h'.val_label_eq x y)
 
 /-- Maps carrying the same decorations still do so after precomposition. -/
 theorem comp (h : SameDecorations Φ Ψ e e') {Y : Type*} (k : Y → X) :
@@ -212,12 +225,13 @@ theorem relMap_iff (h : SameDecorations Φ Ψ e e') {n : ℕ} (r : (language ℓ
     simp only [relMap_label, Function.comp_apply, ZMod.cast_eq_val, h.val_label_eq, h.level_eq]
 
 /-- Two maps carry the same decorations as soon as every relation satisfied along `e'` is
-satisfied along `e`: each decoration along `e'` is named by a relation symbol. -/
+satisfied along `e`. -/
 theorem of_relMap_imp
     (h : ∀ {n : ℕ} (r : (language ℓ).Relations n) (x : Fin n → X),
       @RelMap (language ℓ) W Ψ.toStructure n r (e' ∘ x) →
         @RelMap (language ℓ) V Φ.toStructure n r (e ∘ x)) :
     SameDecorations Φ Ψ e e' := by
+  -- Each decoration along `e'` is named by a relation symbol.
   have hl (x : X) : level (e x) = level' (e' x) :=
     (relMap_level Φ _ _).1 (h (Rel.level (level' (e' x))) ![x] rfl)
   refine ⟨hl, fun x => ?_, fun x => ?_, fun x => ?_, fun x y => ?_⟩
@@ -244,12 +258,13 @@ theorem sameDecorations_iff_relMap :
         @RelMap (language ℓ) W Ψ.toStructure n r (e' ∘ x) :=
   ⟨fun h _ r x => h.relMap_iff r x, fun h => .of_relMap_imp fun r x => (h r x).2⟩
 
-/-- A **homomorphism `f` of encoded structures, followed by an embedding `g`**: since every
-decoration is named by a relation symbol, and `g` reflects the relations that `f` preserves, the two
-carry the same decorations. With `g` the identity, a homomorphism preserves all decorations. -/
+/-- A **homomorphism `f : M → V` and an embedding `g : M → W`** from the same structure `M` into the
+encodings of `Φ` and `Ψ` carry the same decorations. In particular, taking `g` to be the identity,
+a homomorphism of encoded structures preserves all decorations. -/
 theorem sameDecorations_of_hom {M : Type*} [(language ℓ).Structure M]
     (f : @Hom (language ℓ) M V _ Φ.toStructure) (g : @Embedding (language ℓ) M W _ Ψ.toStructure) :
     SameDecorations Φ Ψ f g :=
+  -- `g` reflects the relations that `f` preserves.
   .of_relMap_imp fun r x hx =>
     @Hom.map_rel _ _ _ _ Φ.toStructure f _ r x (by
       let := Ψ.toStructure
