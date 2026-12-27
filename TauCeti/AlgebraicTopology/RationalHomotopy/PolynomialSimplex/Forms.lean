@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.RingTheory.Kaehler.DeRham.FreeGradedCommutative
-import TauCeti.RingTheory.Kaehler.DeRham.PoincareLemma
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.PoincareLemma
 
 /-!
 # Polynomial differential forms on the standard simplices
