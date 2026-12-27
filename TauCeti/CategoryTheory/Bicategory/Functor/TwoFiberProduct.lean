@@ -907,6 +907,18 @@ instance faithful_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Fa
     ((snd α β).app X).toFunctor.Faithful :=
   inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Faithful
 
+/-- A faithful component of `β` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `F` is thin. -/
+instance isThin_obj (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful]
+    [Quiver.IsThin (F.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((fst α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
+
+/-- A faithful component of `α` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `G` is thin. -/
+instance isThin_obj_of_isThin_right (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful]
+    [Quiver.IsThin (G.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((snd α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
+
 /-! ### Pasting
 
 For `γ : K ⟶ F`, the 2-fiber product of `γ` with the first projection `fst α β` is equivalent to
