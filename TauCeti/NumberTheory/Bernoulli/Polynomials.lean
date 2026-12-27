@@ -52,7 +52,7 @@ polylogarithms.
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
 * `Polynomial.aeval_bernoulli_one_add`, `Polynomial.aeval_bernoulli_one_sub`:
-  `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)` and `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)` in any commutative `ℚ`-algebra.
+  `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)` and `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)` in any `ℚ`-algebra.
 * `Polynomial.exists_eval_add_one_sub_eval_eq_pow`: `xᵐ` has a polynomial antidifference of
   degree at most `m + 1`.
 * `TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub`: Faulhaber's identity for a shifted range.
@@ -131,23 +131,17 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
 
-section Aeval
-
-variable {A : Type*} [CommRing A] [Algebra ℚ A]
-
-/-- The difference equation of the Bernoulli polynomials in a commutative `ℚ`-algebra:
+/-- The difference equation of the Bernoulli polynomials in a `ℚ`-algebra:
 `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)`. At `n = 0` the last term is `0`. -/
-theorem aeval_bernoulli_one_add (n : ℕ) (x : A) :
+theorem aeval_bernoulli_one_add {A : Type*} [Semiring A] [Algebra ℚ A] (n : ℕ) (x : A) :
     aeval (1 + x) (bernoulli n) = aeval x (bernoulli n) + n * x ^ (n - 1) := by
   simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_add_X n)
 
-/-- The reflection formula of the Bernoulli polynomials in a commutative `ℚ`-algebra:
+/-- The reflection formula of the Bernoulli polynomials in a `ℚ`-algebra:
 `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)`. -/
-theorem aeval_bernoulli_one_sub (n : ℕ) (x : A) :
+theorem aeval_bernoulli_one_sub {A : Type*} [Ring A] [Algebra ℚ A] (n : ℕ) (x : A) :
     aeval (1 - x) (bernoulli n) = (-1) ^ n * aeval x (bernoulli n) := by
   simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_sub_X n)
-
-end Aeval
 
 /-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
 most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
