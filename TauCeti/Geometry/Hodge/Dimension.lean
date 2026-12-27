@@ -94,7 +94,7 @@ theorem hodgeNumber_symm (hs : HodgeStructureOn W ω n) (p : ℤ) :
 structure on a finite-dimensional complex vector space sum to its dimension. -/
 theorem finsum_hodgeNumber_eq_finrank (hs : HodgeStructureOn W ω n) [FiniteDimensional ℂ W] :
     ∑ᶠ p, hs.hodgeNumber p = Module.finrank ℂ W :=
-  finsum_finrank_eq_finrank_of_isInternal hs.isInternal_piece hs.finite_setOf_piece_ne_bot
+  finsum_finrank_eq_finrank_of_isInternal hs.isInternal_piece
 
 /-- On a finite-dimensional space, a Hodge number vanishes exactly when its Hodge component is
 zero. -/

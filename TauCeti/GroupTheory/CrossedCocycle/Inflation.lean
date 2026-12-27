@@ -58,6 +58,8 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.exists_comap_eq_iff`: for a surjection `f`, a crossed cocycle is a
+  restriction along `f` exactly when it is trivial on the kernel of `f`.
 * `TauCeti.CrossedCocycle.inflate_descend` and `TauCeti.CrossedCocycle.descend_inflate`:
   descent and inflation are inverse.
 * `TauCeti.CrossedCocycle.inflate_eq_comap` and
@@ -171,6 +173,28 @@ def descend (c : CrossedCocycle α) (hc : ∀ p ∈ P, c p = 1) : CrossedCocycle
 theorem descend_apply (c : CrossedCocycle α) (hc : ∀ p ∈ P, c p = 1) (γ : Γ) :
     c.descend hα hc γ = c γ :=
   (rfl)
+
+/-- A crossed cocycle of a group `Δ` for an action through a surjective homomorphism `f : Δ →* M`
+is the restriction of a crossed cocycle of `M` exactly when it is trivial on the kernel of `f`. The
+crossed cocycle of `M` is unique by `TauCeti.CrossedCocycle.comap_injective`. -/
+theorem exists_comap_eq_iff {M Δ : Type*} [Monoid M] [Group Δ] {β : M →* MulAut H} {f : Δ →* M}
+    (hf : Function.Surjective f) {c : CrossedCocycle (β.comp f)} :
+    (∃ d : CrossedCocycle β, d.comap f = c) ↔ ∀ δ ∈ f.ker, c δ = 1 := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨d, rfl⟩ δ hδ
+    rw [comap_apply, MonoidHom.mem_ker.mp hδ, d.apply_one]
+  · -- `QuotientGroup.quotientKerEquivOfSurjective` needs a group as target.
+    let e : Δ ⧸ f.ker ≃* M := MulEquiv.ofBijective (QuotientGroup.lift f.ker f le_rfl)
+      ⟨(QuotientGroup.injective_lift_iff f.ker f le_rfl).mpr rfl,
+        QuotientGroup.lift_surjective_of_surjective f.ker f hf le_rfl⟩
+    have he (δ : Δ) : e δ = f δ := QuotientGroup.lift_mk f.ker le_rfl δ
+    -- Descend `c` to the quotient by the kernel, and transport the descent along `e.symm`.
+    have hβ (δ : Δ) : β.comp e.toMonoidHom δ = β.comp f δ := congrArg β (he δ)
+    let d := c.descend hβ hc
+    refine ⟨⟨fun γ ↦ d (e.symm γ), fun γ γ' ↦ ?_⟩, ext fun δ ↦ (comap_apply _ f δ).trans ?_⟩
+    · rw [map_mul, d.apply_mul]
+      exact congrArg (fun x ↦ d (e.symm γ) * β x (d (e.symm γ'))) (e.apply_symm_apply γ)
+    · exact (congrArg d (e.symm_apply_eq.mpr (he δ).symm)).trans (descend_apply _ c hc δ)
 
 /-- Inflating the descent of a crossed cocycle recovers it. -/
 @[simp]

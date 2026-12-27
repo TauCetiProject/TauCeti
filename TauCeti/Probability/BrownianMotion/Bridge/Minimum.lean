@@ -26,9 +26,10 @@ The minima of the bridge over two intervals `[p, q]` and `[r, s]` with `q ≤ r 
 surely different (`TauCeti.IsBrownianBridge.ae_iInf_Icc_ne`). For `s < 1` this holds because before
 time `s` the law of the bridge is absolutely continuous with respect to that of Brownian motion.
 With `q = r = 0` it shows that the bridge takes negative values just after time `0`, hence, by time
-reversal, just before time `1`. So its minimum over `[r, 1]` is attained before time `1`, which
-gives the case `s = 1`. Two different minimum times would be separated by a time `q < 1` in a
-countable dense set, and the minima over `[0, q]` and `[q, 1]` would agree.
+reversal, just before time `1` (`TauCeti.IsBrownianBridge.ae_exists_neg`). So its minimum over
+`[r, 1]` is attained before time `1`, which gives the case `s = 1`. Two different minimum times
+would be separated by a time `q < 1` in a countable dense set, and the minima over `[0, q]` and
+`[q, 1]` would agree.
 
 ## References
 
@@ -74,7 +75,7 @@ private theorem IsBrownianBridge.ae_iInf_Icc_ne_of_lt_one (hb : IsBrownianBridge
   rwa [Function.comp_apply, hstop _ (hqr.trans hrs.le), hstop _ le_rfl] at hω
 
 /-- Almost surely, a Brownian bridge takes negative values on `[r, 1]`, for `r < 1`. -/
-private theorem IsBrownianBridge.ae_exists_neg (hb : IsBrownianBridge b P) {r : I} (hr : r < 1) :
+theorem IsBrownianBridge.ae_exists_neg (hb : IsBrownianBridge b P) {r : I} (hr : r < 1) :
     ∀ᵐ ω ∂P, ∃ u ∈ Icc r 1, b ω u < 0 := by
   obtain ⟨c, hrc, hc1⟩ := exists_between hr
   filter_upwards [hb.comp_symm.ae_iInf_Icc_ne_of_lt_one (p := 0) le_rfl

@@ -1251,16 +1251,16 @@ section Lipschitz
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq ι]
 
 /-- **The mixed Laplacian is coercive on a Lipschitz domain** for a boundary part of positive
-measure: let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ` meet the
-frontier of `Ω` in a set of positive surface measure. Then `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`,
-by the Poincaré–Friedrichs inequality. -/
+measure: let `Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain and `μ` an additive
+Haar measure, and let `Γ` meet the frontier of `Ω` in a set of positive surface measure. Then
+`∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, by the Poincaré–Friedrichs inequality. -/
 theorem isCoercive_mixedForm_laplacian_of_isLipschitzDomain
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
-    IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := Omega)
+    IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ 0) := by
   rw [mixedForm_zero]
   exact IsUniformlyEllipticAE.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomain
@@ -1270,8 +1270,9 @@ theorem isCoercive_mixedForm_laplacian_of_isLipschitzDomain
     hconn hΓ
 
 /-- **The spectrum of the mixed Laplacian is bounded away from `0`.** Let
-`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`,
-meet the frontier of `Ω` in a set of positive surface measure. Then the spectrum of `-Δ_Γ` lies in
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain and `μ` an additive Haar measure,
+and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then
+the spectrum of `-Δ_Γ` lies in
 `[C, ∞)` for some `C > 0`. -/
 theorem exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain
     (hΓ : Disjoint Γ Omega) (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
@@ -1280,13 +1281,13 @@ theorem exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDom
     (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
     ∃ C : ℝ, 0 < C ∧
-      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume) (Omega := Omega)
+      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) Γ).spectrum ⊆ Ici C := by
   obtain ⟨P, hP0, hP⟩ :=
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
-      (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓμ
+      (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓμ
   -- Enlarge the constant to `P + 1 > 0`, so that `(P + 1)⁻²` is positive.
-  have hP' : ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
+  have hP' : ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
       ‖W1p.value u‖ ≤ (P + 1) * ‖W1p.gradient u‖ := fun u hu ↦
     (hP u hu).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
       (norm_nonneg _))
@@ -1303,10 +1304,11 @@ theorem zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDo
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
-    (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+    (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet := by
   obtain ⟨C, hC, hsub⟩ :=
-    exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain hΓ hΩ hb hconn hΓμ
+    exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain (mu := mu) hΓ hΩ hb
+      hconn hΓμ
   by_contra h
   exact (hsub ((LinearPMap.mem_spectrum_iff _ _).2 h)).not_gt hC
 
@@ -1320,7 +1322,7 @@ theorem isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzD
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hΓμ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0) :
-    IsCompactOperator ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+    IsCompactOperator ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0) :=
   (hasCompactResolvent_mixedOperator_laplacian hΓ
     (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)).isCompactOperator_resolvent

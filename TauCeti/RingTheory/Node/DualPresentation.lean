@@ -27,6 +27,14 @@ Exactness of the node-section complex now identifies the relations with the imag
 over any commutative base, including in characteristic two and for degenerate quadratics.
 The signs fix the augmentation for the periodic resolution of the dual.
 
+Each presentation has the other module as its syzygy module. `sectionDualSyzygy`,
+`h ↦ (h(d), h(c))`, embeds the dual onto the kernel of the ideal presentation, and
+`sectionIdealSyzygy`, `j ↦ (-ε(j), -j)`, embeds `J` onto the kernel of the dual presentation
+(`exact_sectionDualSyzygy_sectionIdealPresentation`,
+`exact_sectionIdealSyzygy_sectionDualPresentation`). These give the short exact sequences
+`0 → Hom_R(J,R) → R² → J → 0` and `0 → J → R² → Hom_R(J,R) → 0`, which splice to the
+two-periodic free resolutions of `J` and its dual by `Φ` and `Ψ`.
+
 ## References
 
 * F. F. Knudsen, *A closer look at the stacks of stable pointed curves*, arXiv:1106.1588v2
@@ -226,5 +234,63 @@ theorem eq_sectionDualCokernelEquiv_iff
   apply LinearEquiv.toLinearMap_injective
   refine Submodule.quot_hom_ext _ _ _ fun z ↦ sectionDual_ext γ δ s t ?_
   exact (isRegular_coordY_sub γ δ s t).left ((he z dJ).trans (h z dJ).symm)
+
+/-! ### The syzygy embeddings -/
+
+/-- The dual `D = Hom_R(J,R)` as the syzygy module of the ideal presentation:
+`h ↦ (h(d), h(c))`. Its image is the kernel of `sectionIdealPresentation`. -/
+def sectionDualSyzygy : Module.Dual R J →ₗ[R] (Fin 2 → R) :=
+  LinearMap.pi ![Module.Dual.eval R J dJ, Module.Dual.eval R J cJ]
+
+@[simp]
+theorem sectionDualSyzygy_apply (h : Module.Dual R J) :
+    sectionDualSyzygy γ δ s t h = ![h dJ, h cJ] := by
+  ext i
+  fin_cases i <;> simp [sectionDualSyzygy]
+
+theorem sectionDualSyzygy_injective : Function.Injective (sectionDualSyzygy γ δ s t) :=
+  fun h k hhk ↦ sectionDual_ext γ δ s t (by simpa using congrFun hhk 0)
+
+/-- The syzygy embedding of the dual turns the dual presentation into `Ψ`. -/
+theorem sectionDualSyzygy_sectionDualPresentation (z : Fin 2 → R) :
+    sectionDualSyzygy γ δ s t (sectionDualPresentation γ δ s t z) = (Φ).adjugate.mulVecLin z := by
+  rw [adjugate_sectionMatrix_mulVecLin, sectionDualSyzygy_apply]
+
+/-- **The dual is the syzygy module of the section ideal**: `0 → D → R² → J → 0` is exact
+in the middle, where the first map is `h ↦ (h(d), h(c))`. -/
+theorem exact_sectionDualSyzygy_sectionIdealPresentation :
+    Function.Exact (sectionDualSyzygy γ δ s t) (sectionIdealPresentation γ δ s t) := by
+  refine (sectionDualPresentation_surjective γ δ s t).comp_exact_iff_exact.mp ?_
+  rw [show sectionDualSyzygy γ δ s t ∘ₗ sectionDualPresentation γ δ s t = (Φ).adjugate.mulVecLin
+    from LinearMap.ext (sectionDualSyzygy_sectionDualPresentation γ δ s t)]
+  exact exact_adjugate_sectionIdealPresentation γ δ s t
+
+/-- The section ideal as the syzygy module of the dual presentation: `j ↦ (-ε(j), -j)`.
+Its image is the kernel of `sectionDualPresentation`. -/
+def sectionIdealSyzygy : J →ₗ[R] (Fin 2 → R) :=
+  -LinearMap.pi ![sectionDualGenerator γ δ s t, (J).subtype]
+
+@[simp]
+theorem sectionIdealSyzygy_apply (j : J) :
+    sectionIdealSyzygy γ δ s t j = ![-sectionDualGenerator γ δ s t j, -(j : R)] := by
+  ext i
+  fin_cases i <;> simp [sectionIdealSyzygy]
+
+theorem sectionIdealSyzygy_injective : Function.Injective (sectionIdealSyzygy γ δ s t) :=
+  fun j k hjk ↦ Subtype.ext <| neg_injective (by simpa using congrFun hjk 1)
+
+/-- The syzygy embedding of the ideal turns the ideal presentation into `Φ`. -/
+theorem sectionIdealSyzygy_sectionIdealPresentation (z : Fin 2 → R) :
+    sectionIdealSyzygy γ δ s t (sectionIdealPresentation γ δ s t z) = (Φ).mulVecLin z := by
+  rw [sectionMatrix_mulVecLin, sectionIdealSyzygy_apply]
+
+/-- **The section ideal is the syzygy module of the dual**: `0 → J → R² → D → 0` is exact
+in the middle, where the first map is `j ↦ (-ε(j), -j)`. -/
+theorem exact_sectionIdealSyzygy_sectionDualPresentation :
+    Function.Exact (sectionIdealSyzygy γ δ s t) (sectionDualPresentation γ δ s t) := by
+  refine (sectionIdealPresentation_surjective γ δ s t).comp_exact_iff_exact.mp ?_
+  rw [show sectionIdealSyzygy γ δ s t ∘ₗ sectionIdealPresentation γ δ s t = (Φ).mulVecLin
+    from LinearMap.ext (sectionIdealSyzygy_sectionIdealPresentation γ δ s t)]
+  exact exact_sectionMatrix_sectionDualPresentation γ δ s t
 
 end TauCeti.PointedNodeRing

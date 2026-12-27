@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The quotient of a polynomial ring by a cyclotomic polynomial
@@ -35,6 +36,8 @@ the identity `1 - z = 2` reads `0 = 0`.
 * `Polynomial.isUnit_root_adjoinRoot_cyclotomic`: the root of `Φ_n` in `R[X]/(Φ_n)` is a unit.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
 * `Polynomial.root_adjoinRoot_cyclotomic_one`: the root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`.
+* `Polynomial.adjoinRootCyclotomicOneEquiv`: evaluation at `1`, as an isomorphism
+  `R[X]/(Φ_n) ≃ R` for `n = 1`.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
   a domain of characteristic zero is injective.
 * `Polynomial.isDomain_adjoinRoot_cyclotomic_int`,
@@ -43,6 +46,8 @@ the identity `1 - z = 2` reads `0 = 0`.
 * `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow`: `∏_{k = 1}^{n - 1} (1 - z ^ k) = n`
   in `R[X]/(Φ_n)`. `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add` shifts the
   exponents by a multiple `n j` of `n`.
+* `Polynomial.one_sub_root_adjoinRoot_cyclotomic_dvd`: `1 - z` divides `n` in `R[X]/(Φ_n)`, for
+  `n ≠ 1`.
 -/
 
 public section
@@ -98,6 +103,48 @@ theorem root_adjoinRoot_cyclotomic_one : AdjoinRoot.root (cyclotomic 1 R) = 1 :=
   rw [← sub_eq_zero, ← AdjoinRoot.mk_X, ← map_one (AdjoinRoot.mk _), ← map_sub,
     AdjoinRoot.mk_eq_zero, cyclotomic_one]
 
+section CyclotomicOne
+
+variable (R) in
+/-- Evaluation at `1` is an isomorphism `R[X]/(Φ_1) ≃ R`, as `Φ_1 = X - 1`. The order is a variable
+`n` with `n = 1`, so that the isomorphism applies to the order `((1 : ℕ+) : ℕ)`. -/
+noncomputable def adjoinRootCyclotomicOneEquiv (hn : n = 1) :
+    AdjoinRoot (cyclotomic n R) ≃ₐ[R] R :=
+  (quotientSpanAlgEquivAdjoinRoot _).symm.trans <|
+    (Ideal.quotientEquivAlgOfEq R (by rw [hn, cyclotomic_one, C_1])).trans
+      (quotientSpanXSubCAlgEquiv 1)
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_mk (hn : n = 1) (p : R[X]) :
+    adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.mk _ p) = p.eval 1 := by
+  simp [adjoinRootCyclotomicOneEquiv]
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_root (hn : n = 1) :
+    adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.root _) = 1 := by
+  rw [← AdjoinRoot.mk_X, adjoinRootCyclotomicOneEquiv_mk, eval_X]
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_of (hn : n = 1) (r : R) :
+    adjoinRootCyclotomicOneEquiv R hn (AdjoinRoot.of _ r) = r := by
+  rw [← AdjoinRoot.mk_C, adjoinRootCyclotomicOneEquiv_mk, eval_C]
+
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_symm_apply (hn : n = 1) (r : R) :
+    (adjoinRootCyclotomicOneEquiv R hn).symm r = AdjoinRoot.of _ r := by
+  rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicOneEquiv_of]
+
+/-- Evaluation at `1` commutes with a change of coefficients. -/
+@[simp]
+theorem adjoinRootCyclotomicOneEquiv_map {S : Type*} [CommRing S] (hn : n = 1) (g : R →+* S)
+    (h : cyclotomic n S ∣ (cyclotomic n R).map g) (x : AdjoinRoot (cyclotomic n R)) :
+    adjoinRootCyclotomicOneEquiv S hn (AdjoinRoot.map g _ _ h x) =
+      g (adjoinRootCyclotomicOneEquiv R hn x) := by
+  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
+  simp [eval_one_map]
+
+end CyclotomicOne
+
 /-- Realizing `ℤ[X]/(Φ_n)` at a root `μ` of `Φ_n` in a domain of characteristic zero is
 injective. -/
 theorem lift_adjoinRoot_cyclotomic_injective {K : Type*} [CommRing K] [IsDomain K] [CharZero K]
@@ -148,6 +195,16 @@ theorem prod_one_sub_root_adjoinRoot_cyclotomic_pow :
       (map_cyclotomic (n + 1) (Int.castRingHom R)).symm.dvd)
       isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.prod_one_sub_pow_eq_order
     simpa [map_prod, AdjoinRoot.map_root] using h
+
+variable (R) in
+/-- For `n ≠ 1`, the root `z` of `Φ_n` in `R[X]/(Φ_n)` satisfies `1 - z ∣ n`. -/
+theorem one_sub_root_adjoinRoot_cyclotomic_dvd (hn : n ≠ 1) :
+    1 - AdjoinRoot.root (cyclotomic n R) ∣ (n : AdjoinRoot (cyclotomic n R)) := by
+  obtain rfl | h0 := eq_or_ne n 0
+  · simp
+  have h := Finset.dvd_prod_of_mem (fun k ↦ 1 - AdjoinRoot.root (cyclotomic n R) ^ (k + 1))
+    (Finset.mem_range.2 (by omega : 0 < n - 1))
+  rwa [prod_one_sub_root_adjoinRoot_cyclotomic_pow, zero_add, pow_one] at h
 
 variable (R n) in
 /-- The root `z` of `Φ_n` in `R[X]/(Φ_n)` satisfies `∏_{i = 1}^{n - 1} (1 - z ^ (n k + i)) = n`,
