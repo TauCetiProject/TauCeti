@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
-import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
 # L-parameters with relatively discrete coefficients

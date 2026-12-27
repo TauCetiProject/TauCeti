@@ -89,7 +89,8 @@ action of `W_K⁰`, so `P` acts trivially. The other hypotheses are those of
 noncomputable def finiteWildEquiv :
     CrossedCocycle (pointsAction ρ' A) ≃
       {ψ : LParameter ρ η A // ∀ w ∈ P, ψ (wildInertiaToWeil K w) = 1} :=
-  (inflateEquiv ((isOpenEmbedding_ofWild Δ).isOpenMap _ hP) hρ).trans <|
+  (inflateEquiv (by rw [Subgroup.coe_map]; exact (isOpenEmbedding_ofWild Δ).isOpenMap _ hP)
+    hρ).trans <|
     ((weilDiscretizationEquiv hf hp hη hφ hηφ hτ hΔ).subtypeEquiv fun ψ ↦ by simp).symm
 
 /-- The L-parameter of a crossed cocycle of `W_K⁰ / P` has the values of this cocycle on `W_K⁰`. -/

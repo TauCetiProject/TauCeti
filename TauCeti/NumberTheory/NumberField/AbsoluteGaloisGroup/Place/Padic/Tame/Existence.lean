@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.E
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
 
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.RootsOfUnity.TateModule
 
 /-!
 # Existence of tame generators at the places of an algebraic closure

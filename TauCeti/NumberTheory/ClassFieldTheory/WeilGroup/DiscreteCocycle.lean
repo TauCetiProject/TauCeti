@@ -7,7 +7,7 @@ module
 
 import TauCeti.Algebra.Group.Pow
 public import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
-import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.LocalField.Tame.Discrete.Inertia
 
@@ -244,37 +244,22 @@ theorem exists_isLocallyConstant_comap_toWeil_eq_iff {φ : WeilGroup K}
         (c '' {x | weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K}).Finite := by
   refine ⟨fun ⟨c', hc', h⟩ ↦ h ▸ exists_isOpen_and_finite_image_comap_toWeil hc', ?_⟩
   rintro ⟨⟨U, hUopen, h1U, hU⟩, hfin⟩
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  -- An open normal subgroup `M` of inertia: `β` is trivial on it and `c` on its wild elements.
-  obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hUopen
-  obtain ⟨M, hM⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    (G := inertiaSubgroup K)
-    (U := Subtype.val ⁻¹' O ∩ inertiaToWeil K ⁻¹' β.ker)
-    ((hO.preimage continuous_subtypeVal).inter
-      (hβ.preimage (isOpenEmbedding_inertiaToWeil K).continuous))
-    ⟨by simpa using h1U, by simp⟩
-  -- The preimage `D` of `M` in `W_K⁰`, on which `c` is a homomorphism.
-  let D : Subgroup (WeilDiscretization Δ) :=
-    (M.toSubgroup.map (inertiaToWeil K)).comap (toWeil Δ)
-  have hβD (x : WeilDiscretization Δ) (hx : x ∈ D) : β (toWeil Δ x) = 1 := by
-    obtain ⟨g, hg, hgx⟩ := hx
-    rw [← hgx]
-    exact MonoidHom.mem_ker.1 (hM hg).2
-  let f : D →* H := MonoidHom.mk' (fun x ↦ c x) fun x y ↦ by
-    simp [c.apply_mul, hβD x x.property]
+  -- An open normal subgroup `N` of `W_K` in inertia: `β` is trivial on it and `c` on its wild
+  -- elements.
+  obtain ⟨N, -, hNo, hNI, hNβ, hNc⟩ := exists_normal_isOpen_forall_wildInertiaToWeil
+    (hβ.mem_nhds (one_mem _)) (Filter.mem_of_superset (hUopen.mem_nhds h1U) hU)
+  have hβN (x : WeilDiscretization Δ) (hx : toWeil Δ x ∈ N) : β (toWeil Δ x) = 1 :=
+    MonoidHom.mem_ker.1 (hNβ hx)
+  -- On the preimage of `N` in `W_K⁰`, the cocycle `c` is a homomorphism.
+  let f : N.comap (toWeil Δ) →* H := MonoidHom.mk' (fun x ↦ c x) fun x y ↦ by
+    simp [c.apply_mul, hβN x x.property]
   have : Finite f.range := by
     refine Set.Finite.to_subtype (hfin.subset ?_)
-    rintro _ ⟨⟨x, g, -, hgx⟩, rfl⟩
-    exact ⟨x, by rw [Set.mem_ofPred_eq, ← hgx, weilToAbsolute_inertiaToWeil]; exact g.property, rfl⟩
+    rintro _ ⟨⟨x, hx⟩, rfl⟩
+    exact ⟨x, by simpa [ker_weilDegree] using hNI hx, rfl⟩
   -- Near `1`, the values of `c` are powers of values in the finite group `f.range`, so trivial.
-  obtain ⟨V, hV, hVx⟩ := Filter.mem_comap.1 <| eventually_exists_apply_eq_pow hφ hτ hΔ
-    (N := M.toSubgroup.map (inertiaToWeil K)) (c := c)
-    ((isOpenEmbedding_inertiaToWeil K).isOpenMap _ M.isOpen') (fun x hx ↦ hβD x hx)
-    (fun w ⟨g, hg, hgw⟩ ↦ hU w <| by
-      rw [toWeil_ofWild] at hgw
-      simpa [(isOpenEmbedding_inertiaToWeil K).injective hgw] using (hM hg).1)
-    (Nat.card_pos (α := f.range)).ne'
+  obtain ⟨V, hV, hVx⟩ := Filter.mem_comap.1 <| eventually_exists_apply_eq_pow hφ hτ hΔ (c := c)
+    hNo hβN (fun w hw ↦ hNc w (by simpa using hw)) (Nat.card_pos (α := f.range)).ne'
   have hkill (x : WeilDiscretization Δ) (hx : toWeil Δ x ∈ V) : c x = 1 := by
     obtain ⟨y, hy, hxy⟩ := hVx hx
     rw [hxy]

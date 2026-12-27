@@ -186,15 +186,11 @@ theorem exists_forall_apply_toWeil_eq {n : ℕ}
     rw [range_toWeil, Subgroup.mem_comap, weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil,
       hΔ]
     exact Subgroup.subset_closure (by simp)
-  -- Near `1`, the homomorphism `η` is trivial, and `c` is trivial on wild elements.
-  have hU : ∀ᶠ x in 𝓝 (1 : WeilGroup K), η x = 1 ∧
-      ∀ w, wildInertiaToWeil K w = x → c (ofWild Δ w) = 1 := by
-    rw [(isEmbedding_wildInertiaToWeil K).nhds_eq_comap, _root_.map_one (wildInertiaToWeil K),
-      Filter.eventually_comap] at hc
-    exact .and (hη.mem_nhds (one_mem _)) hc
-  obtain ⟨N, hNn, hNo, -, hN⟩ := exists_normal_isOpen_le_ker_weilDegree hU
-  exact exists_forall_apply_eq_of_normal hf hp hφ hηφ hb hτ hΔ c hNo (fun x hx ↦ (hN hx).1)
-    fun w hw ↦ (hN hw).2 w (by simp)
+  -- The homomorphism `η` is trivial near `1`, and `c` is trivial near `1` on wild elements.
+  obtain ⟨N, hNn, hNo, -, hNη, hNc⟩ := exists_normal_isOpen_forall_wildInertiaToWeil
+    (hη.mem_nhds (one_mem _)) hc
+  exact exists_forall_apply_eq_of_normal hf hp hφ hηφ hb hτ hΔ c hNo hNη
+    fun w hw ↦ hNc w (by simpa using hw)
 
 /-! ### Restriction as a bijection -/
 

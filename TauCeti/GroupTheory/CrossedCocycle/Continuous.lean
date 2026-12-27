@@ -7,8 +7,10 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Continuity of crossed cocycles
@@ -19,6 +21,10 @@ continuous central twists preserve this subtype. When every action orbit map on 
 group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
 factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
 open subgroup.
+
+With no topology on the coefficient group, a crossed cocycle is locally constant exactly when it is
+trivial near `1` (`TauCeti.CrossedCocycle.isLocallyConstant_iff_eventually_eq_one`), for instance if
+it is trivial on an open subgroup (`TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen`).
 -/
 
 public section
@@ -96,5 +102,28 @@ theorem exists_openSubgroup_smul {η : W →ₜ* Q} (h : K) {c : CrossedCocycle 
   simp [hU w hw.1, hV w hw.2]
 
 end OpenSubgroup
+
+section LocallyConstant
+
+variable {W K : Type*} [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W] [Group K]
+  {β : W →* MulAut K} {c : CrossedCocycle β}
+
+/-- A crossed cocycle is locally constant exactly when it is trivial near `1`. There is no condition
+on the action. -/
+theorem isLocallyConstant_iff_eventually_eq_one :
+    IsLocallyConstant c ↔ ∀ᶠ w in nhds (1 : W), c w = 1 := by
+  refine ⟨fun hc ↦ by simpa using hc.eventually_eq 1, fun hc ↦ ?_⟩
+  have hker : IsOpen (c.ker : Set W) :=
+    c.ker.isOpen_of_mem_nhds (g := 1) (hc.mono fun _ ↦ mem_ker.2)
+  exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
+    (fun _ hu ↦ mem_rightTranslationStabilizer.2 fun w ↦ by
+      rw [c.apply_mul, mem_ker.1 hu, _root_.map_one, mul_one]) hker
+
+/-- A crossed cocycle that is trivial on an open subgroup is locally constant. -/
+theorem isLocallyConstant_of_isOpen {U : Subgroup W} (hU : IsOpen (U : Set W))
+    (hc : ∀ u ∈ U, c u = 1) : IsLocallyConstant c :=
+  isLocallyConstant_iff_eventually_eq_one.2 (Filter.mem_of_superset (hU.mem_nhds U.one_mem) hc)
+
+end LocallyConstant
 
 end TauCeti.CrossedCocycle

@@ -60,6 +60,8 @@ topologies; the description used here needs no choice.
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
 * `TauCeti.ClassFieldTheory.exists_normal_isOpen_le_ker_weilDegree`: the open normal subgroups of
   `W_K` that lie in inertia form a basis of neighbourhoods of `1`.
+* `TauCeti.ClassFieldTheory.exists_normal_isOpen_forall_wildInertiaToWeil`: they can be chosen so
+  that a property that holds near `1` on wild inertia holds on their wild elements.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
 * `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
   has finite inertia image.
@@ -224,6 +226,19 @@ theorem wildInertiaToWeil_apply (σ : wildInertiaSubgroup K) :
 theorem isEmbedding_wildInertiaToWeil : IsEmbedding (wildInertiaToWeil K) :=
   (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
     (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+
+variable {K} in
+/-- Let `U` be a neighbourhood of `1` in the Weil group and let `p` hold near `1` on wild inertia.
+Then some open normal subgroup of the Weil group in `U` lies in inertia, and `p` holds on its wild
+elements. -/
+theorem exists_normal_isOpen_forall_wildInertiaToWeil {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1)
+    {p : wildInertiaSubgroup K → Prop} (hp : ∀ᶠ w in 𝓝 1, p w) :
+    ∃ N : Subgroup (WeilGroup K), N.Normal ∧ IsOpen (N : Set (WeilGroup K)) ∧
+      N ≤ (weilDegree K).ker ∧ (N : Set (WeilGroup K)) ⊆ U ∧
+        ∀ w, wildInertiaToWeil K w ∈ N → p w := by
+  rw [(isEmbedding_wildInertiaToWeil K).nhds_eq_comap, map_one, Filter.eventually_comap] at hp
+  obtain ⟨N, hN, hNo, hNI, hNU⟩ := exists_normal_isOpen_le_ker_weilDegree (Filter.inter_mem hU hp)
+  exact ⟨N, hN, hNo, hNI, fun _ hx ↦ (hNU hx).1, fun w hw ↦ (hNU hw).2 w rfl⟩
 
 /-! ### Local compactness and noncompactness -/
 
