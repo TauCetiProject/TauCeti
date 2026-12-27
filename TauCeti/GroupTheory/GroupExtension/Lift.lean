@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Homomorphisms out of a group extension
@@ -148,10 +149,8 @@ theorem LiftData.isUnit_u (π : s.LiftData H) (q : Q) : IsUnit (π.u q) := by
   have h (r t : Q) (hrt : r * t = 1) : IsUnit (π.u r * π.u t) := by
     rw [π.u_mul_u, hrt, π.u_one, mul_one]
     exact (Group.isUnit _).map π.toMonoidHom
-  obtain ⟨a, ha⟩ := (h q q⁻¹ (mul_inv_cancel q)).exists_right_inv
-  obtain ⟨b, hb⟩ := (h q⁻¹ q (inv_mul_cancel q)).exists_left_inv
-  exact isUnit_iff_exists_and_exists.2
-    ⟨⟨π.u q⁻¹ * a, by rwa [← mul_assoc]⟩, ⟨b * π.u q⁻¹, by rwa [mul_assoc]⟩⟩
+  exact TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul (h q⁻¹ q (inv_mul_cancel q))
+    (h q q⁻¹ (mul_inv_cancel q))
 
 /-- **Homomorphisms out of an extension.** For a section `s` with `s 1 = 1`, the homomorphisms
 `ρ : E →* H` correspond to the lifting data: `π` is the restriction of `ρ` to the kernel, and
