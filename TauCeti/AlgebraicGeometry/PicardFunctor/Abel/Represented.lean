@@ -17,6 +17,12 @@ It sends a point to the class of its graph divisor minus the base point divisor.
 The degree-`d` effective divisor functor also gives represented morphisms to the degree-`d`
 Picard component and, after subtracting `d` copies of the section divisor, to the degree-zero
 component. These morphisms induce the corresponding Abel maps on test schemes.
+
+Adding the class of `d` copies of the section divisor identifies the degree-zero part of the Picard
+functor with the degree-`d` part, so an object representing the first also represents the second
+(`relativePicardDegreeRepresentableByOfBasePoint`). Under this identification the normalized
+Abel–Jacobi morphism is the Abel morphism
+(`abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint`).
 -/
 
 public section
@@ -142,6 +148,16 @@ theorem homEquiv_comp_abelMorphismOfDegree_val {P T : Over S}
     Equiv.ulift_symm_apply,
     abelMapOfDegreeToPicardDegreeFppf_app_val, representedAbelMapOfDegree_app_apply]
 
+/-- The represented Abel morphism sends the point classifying a divisor `E` to the image of the
+class of `𝒪(E)` in the Picard sheaf. -/
+theorem homEquiv_comp_abelMorphismOfDegree_val_eq_mk {P T : Over S}
+    (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (q : T ⟶ D) :
+    (rP.homEquiv (q ≫ abelMorphismOfDegree f rD rP)).val =
+      (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
+        (divisorBundleClass f (rD.homEquiv q).val)) := by
+  rw [homEquiv_comp_abelMorphismOfDegree_val, representedAbelMapOfDegree_app_apply,
+    abelMap_app_apply, relativePicardToFppfSheafOfMul_app_mk]
+
 /-- A `T`-point of `Picᵈ` lifts along the represented degree-`d` Abel morphism exactly when its
 class is the class of a relative effective Cartier divisor of degree `d` over `T`. -/
 theorem exists_comp_abelMorphismOfDegree_eq_iff {P T : Over S}
@@ -177,6 +193,48 @@ theorem homEquiv_comp_abelJacobiMorphismOfDegree {T : Over S} (q : T ⟶ D) :
   (Functor.representableByUliftFunctorEquiv.symm rD).homEquiv_comp_homOfNatTrans hPic _ q
 
 end EffectiveDivisors
+
+section BasePointTranslation
+
+variable (d : ℕ)
+
+/-- For a family with a section `x₀`, an object representing the degree-zero part of the Picard
+functor also represents the degree-`d` part: a point of `J` with degree-zero class `σ` corresponds
+to the degree-`d` class `σ + [𝒪(d • x₀)]`. -/
+def relativePicardDegreeRepresentableByOfBasePoint :
+    (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy J :=
+  hPic.ofIso (relativePicardDegreeZeroFppfSheafIso f ≪≫ relativePicardDegreeTranslateIso f 0 d
+    (zero_add _) (basePointClass f hx₀ d (op (Over.mk (𝟙 S)))))
+
+/-- The degree-`d` class of a point of `J` is its degree-zero class plus the class of `d • x₀`. -/
+-- Compute the represented value before simplifying the coerced equivalence application.
+@[simp↓]
+theorem relativePicardDegreeRepresentableByOfBasePoint_homEquiv_apply_val {T : Over S}
+    (q : T ⟶ J) :
+    ((relativePicardDegreeRepresentableByOfBasePoint f hx₀ hPic d).homEquiv q).val =
+      ((relativePicardDegreeZeroFppfSheafIso f).hom.app (op T) (hPic.homEquiv q)).val +
+        (basePointClass f hx₀ d (op T)).val := by
+  rw [relativePicardDegreeRepresentableByOfBasePoint, Functor.RepresentableBy.ofIso_homEquiv_apply,
+    Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    relativePicardDegreeTranslateIso_hom_app_val, map_basePointClass_val]
+
+variable {d} in
+/-- When `J` represents the degree-`d` part of the Picard functor by translation by `d • x₀`, the
+Abel morphism `E ↦ 𝒪(E)` is the normalized Abel–Jacobi morphism `E ↦ 𝒪(E - d • x₀)`. -/
+theorem abelMorphismOfDegree_relativePicardDegreeRepresentableByOfBasePoint {D : Over S}
+    (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D) :
+    abelMorphismOfDegree f rD (relativePicardDegreeRepresentableByOfBasePoint f hx₀ hPic d) =
+      abelJacobiMorphismOfDegree f hx₀ hPic rD := by
+  refine (relativePicardDegreeRepresentableByOfBasePoint f hx₀ hPic d).homEquiv.injective <|
+    Subtype.ext ?_
+  rw [homEquiv_abelMorphismOfDegree,
+    relativePicardDegreeRepresentableByOfBasePoint_homEquiv_apply_val,
+    relativePicardDegreeZeroFppfSheafIso_hom_app_val, homEquiv_abelJacobiMorphismOfDegree]
+  exact eq_add_of_sub_eq
+    (relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapOfDegreeToPicZeroFppf_app f hx₀
+      _).symm
+
+end BasePointTranslation
 
 end
 

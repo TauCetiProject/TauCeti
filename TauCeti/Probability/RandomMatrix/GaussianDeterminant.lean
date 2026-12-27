@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
-import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Wick
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative

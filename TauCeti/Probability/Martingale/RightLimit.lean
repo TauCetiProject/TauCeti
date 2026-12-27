@@ -165,11 +165,11 @@ theorem ae_forall_exists_tendsto_nhdsGT (hX : Martingale X ℱ μ) (hT : T.Count
     ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y) := by
   obtain ⟨D, hD, hlim⟩ := hX.exists_countable_ae_exists_tendsto_iff_forall_norm_sub hT
   have hR := (ae_ball_iff hD).2 fun e _ ↦
-    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto hT
+    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto_nhdsGT hT
   filter_upwards [hlim, hR] with ω hω hR t
   obtain ht | ⟨d, -, htd⟩ := (T ∩ Ioi t).eq_empty_or_nonempty
   · simp [ht]
-  refine (hω d _ ?_).2 fun e he ↦ (hR e he t).1
+  refine (hω d _ ?_).2 fun e he ↦ hR e he t
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htd)]
     with s hs hsd using ⟨hs.1, le_of_lt hsd⟩
 
@@ -180,10 +180,10 @@ theorem ae_forall_exists_tendsto_nhdsLT (hX : Martingale X ℱ μ) (hT : T.Count
     ∀ᵐ ω ∂μ, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
   obtain ⟨D, hD, hlim⟩ := hX.exists_countable_ae_exists_tendsto_iff_forall_norm_sub hT
   have hR := (ae_ball_iff hD).2 fun e _ ↦
-    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto hT
+    (hX.sub (martingale_const ℱ μ e)).submartingale_norm.ae_forall_exists_tendsto_nhdsLT hT
   filter_upwards [hlim, hR] with ω hω hR t
   exact (hω t _ (mem_of_superset self_mem_nhdsWithin
-    (inter_subset_inter_right T Iio_subset_Iic_self))).2 fun e he ↦ (hR e he t).2
+    (inter_subset_inter_right T Iio_subset_Iic_self))).2 fun e he ↦ hR e he t
 
 /-- **Càdlàg modification of a martingale.** Under the usual conditions, every martingale with
 values in a Banach space, indexed by a second countable linear order, has a modification which is a
