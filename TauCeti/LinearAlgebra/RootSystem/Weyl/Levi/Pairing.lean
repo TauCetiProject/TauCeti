@@ -40,7 +40,7 @@ and its lemmas follow the root pairing of the indivisible roots, `RootPairing.in
 * `RootPairing.Base.corootSpan_leviPairing` and
   `RootPairing.Base.closure_range_coreflection_leviPairing`: the coroot lattice of `M_J` is spanned
   by the simple coroots of `J`, and its coreflections generate the same group as those of `J`.
-* `RootPairing.Base.leviAut_mul`, `RootPairing.Base.leviAut_pow`, `RootPairing.Base.leviAut_inv`:
+* `RootPairing.Base.leviAut_mul`, `RootPairing.Base.leviAut_pow`, `RootPairing.Base.inv_leviAut`:
   restriction is compatible with the group operations.
 * `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism which permutes the roots of `M_J`
   restricts to a based one.
@@ -277,10 +277,10 @@ theorem leviAut_pow (n : ℕ) :
 
 /-- Restriction to the Levi subgroup is compatible with inverses. -/
 @[simp]
-theorem leviAut_inv :
+theorem inv_leviAut :
     (leviAut hδ)⁻¹ = leviAut (δ := δ⁻¹) fun i ↦ by
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ (-1) i :=
-  Equiv.restrictIdx_inv _ hδ
+  Equiv.inv_restrictIdx _ hδ
 
 /-- An automorphism of finite order restricts to one of finite order. -/
 theorem isOfFinOrder_leviAut (h : IsOfFinOrder δ) : IsOfFinOrder (leviAut hδ) :=

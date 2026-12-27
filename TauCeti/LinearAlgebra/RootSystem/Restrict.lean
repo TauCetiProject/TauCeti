@@ -36,7 +36,7 @@ The definition and its lemmas were first written for the indivisible roots, in
 ## Main results
 
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
-  `RootPairing.Equiv.restrictIdx_inv`: restriction is compatible with the group operations.
+  `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
 -/
 
 public section
@@ -198,7 +198,7 @@ theorem restrictIdx_pow (n : ℕ) :
 
 /-- Restriction to the roots with `p` is compatible with inverses. -/
 @[simp]
-theorem restrictIdx_inv :
+theorem inv_restrictIdx :
     (restrictIdx hp hg)⁻¹ = restrictIdx (g := g⁻¹) hp fun i ↦ by
       simpa using _root_.Equiv.Perm.zpow_apply_iff_of_apply_iff g.indexEquiv hg (-1) i :=
   weightHom_injective _ <| by
