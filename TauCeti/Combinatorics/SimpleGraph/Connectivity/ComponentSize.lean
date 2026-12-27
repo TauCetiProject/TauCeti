@@ -30,6 +30,10 @@ containing `v` and closed under adjacency bounds it from above.
 * `SimpleGraph.card_le_componentSize`, `SimpleGraph.componentSize_le_card`: a bound below by a set
   of reachable vertices, when the component is finite; a bound above by a finite set closed under
   adjacency.
+* `SimpleGraph.componentSize_mono`: the component of a vertex grows with the graph.
+* `SimpleGraph.componentSize_deleteEdges_of_not_reachable`: deleting the edges that meet the
+  component of `v` keeps the component size of every vertex outside it.
+* `SimpleGraph.Iso.componentSize_eq`: graph isomorphisms preserve component sizes.
 -/
 
 public section
@@ -84,5 +88,33 @@ theorem componentSize_le_card {v : V} {s : Finset V} (hv : v ∈ s)
   rw [componentSize_eq_ncard, ← Set.ncard_coe_finset]
   exact Set.ncard_le_ncard (fun w hw ↦ Reachable.imp_of_adj (p := (· ∈ s))
     (fun a b hab ha ↦ hs a ha b hab) hw hv) s.finite_toSet
+
+/-- When the component of `v` in the larger graph is finite, adding edges can only enlarge the
+component of `v`. -/
+theorem componentSize_mono {G H : SimpleGraph V} (h : G ≤ H) (v : V)
+    [Finite (H.connectedComponentMk v).supp] : G.componentSize v ≤ H.componentSize v := by
+  rw [componentSize, componentSize]
+  exact Nat.card_mono (Set.toFinite _) (ConnectedComponent.connectedComponentMk_supp_subset_supp h _
+    ConnectedComponent.connectedComponentMk_mem)
+
+/-- Deleting the edges that meet the component of `v` does not change the component of a vertex
+outside it. -/
+theorem componentSize_deleteEdges_of_not_reachable {G : SimpleGraph V} {v w : V}
+    (hvw : ¬ G.Reachable v w) :
+    (G.deleteEdges {e | ∃ x ∈ e, G.Reachable v x}).componentSize w = G.componentSize w := by
+  simp only [componentSize_eq_ncard]
+  congr 1
+  ext x
+  refine reachable_iff_of_forall_adj_iff (fun a ha b ↦ ?_) x
+  have hva : ¬ G.Reachable v a := fun h ↦ hvw (h.trans ha.symm)
+  simp only [deleteEdges_adj, Set.mem_ofPred_eq, Sym2.mem_iff, exists_eq_or_imp, exists_eq_left,
+    hva, false_or, and_iff_left_iff_imp]
+  exact fun hab hvb ↦ hva (hvb.trans hab.symm.reachable)
+
+/-- A graph isomorphism preserves the component size of each vertex. -/
+@[simp]
+theorem Iso.componentSize_eq {W : Type*} {G' : SimpleGraph W} (φ : G ≃g G') (v : V) :
+    G'.componentSize (φ v) = G.componentSize v :=
+  (Nat.card_congr (φ.bijOn_supp (G.connectedComponentMk v)).equiv).symm
 
 end SimpleGraph

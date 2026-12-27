@@ -12,16 +12,17 @@ public import TauCeti.Combinatorics.PermutationTriple.LMFDB.PassportRecord.Basic
 /-!
 # The primitivization of a passport record
 
-The stored primitivization of a row of the LMFDB table of Belyi passports is the label of a row of
-the table of Belyi maps. Here that row is read as sharing the passport of the block quotient of the
-chosen reference triple; this does not identify a particular quotient map, and it does not assert
+The stored primitivization of a row of the LMFDB table of Belyi passports is a passport label,
+without the orbit letter that ends the label of a map. Here a row of the table of Belyi maps with
+that passport label is read as sharing the passport of the block quotient of the chosen reference
+triple; this does not identify a particular quotient map, and it does not assert
 that every map of the passport factors through a map of that row.
 A valid passport row carries a block of sheets of its reference triple `t`, and a maximal proper
 one (`TauCeti.PermutationTriple.LMFDB.PassportRecord.IsValidAt`). This file ties the stored label
 to the mathematics through that block rather than through a label lookup:
 `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf q r t` says that the map row `q`
-carries the stored primitivization label of `r`, and that it is a valid row for the passport of
-the quotient of `t` by the translates of the stored block
+has the stored primitivization of `r` as its passport label, and that it is a valid row for the
+passport of the quotient of `t` by the translates of the stored block
 (`TauCeti.PermutationTriple.blockQuotient`).
 Geometrically, the cover described by `t` factors through the cover described by the quotient, and
 the fibres of the intermediate map are the translates of the block.
@@ -78,13 +79,13 @@ namespace BelyiRecord
 variable {n m : ℕ}
 
 /-- The map row `q` certifies the stored primitivization of the passport row `r` at the connected
-triple `t`: the label of `q` is the stored primitivization label of `r`, and, for some numbering of
-the translates of the primitivization block of `r` by the sheets of `q`, the row `q` is valid for
-the passport of the quotient of `t` by those translates. -/
+triple `t`: the passport label of `q` is the stored primitivization label of `r`, and, for some
+numbering of the translates of the primitivization block of `r` by the sheets of `q`, the row `q` is
+valid for the passport of the quotient of `t` by those translates. -/
 structure IsPrimitivizationOf (q : BelyiRecord m) (r : PassportRecord n) (t : ConnectedTriple n) :
     Prop where
-  /-- The label of the map row is the stored primitivization label. -/
-  label_eq : q.label = r.primitivization
+  /-- The passport label of the map row is the stored primitivization label. -/
+  plabel_eq : q.plabel = r.primitivization
   /-- The map row is valid for the passport of the quotient by the primitivization block. -/
   exists_isValidFor :
     ∃ e : orbit t.val.monodromyGroup (r.primitivizationBlock : Set (Fin n)) ≃ Fin m,
@@ -144,7 +145,7 @@ the stored primitivization label certifies the primitivization of `r` at `t` as 
 for some passport of `t`: the quotient of `t` by the translates of a single sheet is isomorphic to
 `t`. -/
 theorem of_card_primitivizationBlock_eq_one {q : BelyiRecord n} {P : PassportSpec n}
-    (hB : r.primitivizationBlock.card = 1) (hlabel : q.label = r.primitivization)
+    (hB : r.primitivizationBlock.card = 1) (hlabel : q.plabel = r.primitivization)
     (hP : PassportSpec.HasPassport t P) (hq : q.IsValidFor P) : q.IsPrimitivizationOf r t := by
   have ht := t.property.isPretransitive
   obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hB

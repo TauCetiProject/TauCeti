@@ -35,6 +35,18 @@ it inverts `d⁰` on `1`-cocycles: every `1`-cocycle `a` equals `d⁰ b`. Both i
 algebraic, and they hold for every finite group, including one whose order is not invertible in
 `A`. The weight `α = |G|⁻¹` with the trivial action recovers averaging.
 
+The same weight inverts `d¹` on `2`-cocycles. The **degree-two trace homotopy** sends a
+`2`-cochain `c : G × G → M` to the `1`-cochain
+
+```text
+traceHomotopy₂ α c = fun g ↦ ∑ τ, ((g τ) • α) • c (g, τ),
+```
+
+whose defect is `(d¹ b) (g, h) - c (g, h) = ∑ τ, ((g h τ) • α) • (d² c) (g, h, τ)`. So every
+`2`-cocycle is a coboundary: for a finite Galois extension `L/K` and a trace-one `α : L`, this is
+the vanishing of `H²(Gal(L/K), L)`, which with Artin–Schreier theory gives `H²(G_K, 𝔽_p) = 0` in
+characteristic `p`.
+
 On an ultrametric module with a bounded scalar action, and a weight whose conjugates have norm at
 most `‖α‖` (for instance under an isometric action on `A`), the defect identity gives the bounds
 
@@ -58,6 +70,11 @@ is unbounded as `G` grows.
   homotopy.
 * `TauCeti.ContCohomology.traceHomotopy_d0`: the trace homotopy of `d⁰ m` is
   `m - ∑ τ, τ • (α • m)`.
+* `TauCeti.ContCohomology.traceHomotopy₂`: the degree-two trace homotopy
+  `c ↦ (g ↦ ∑ τ, ((g τ) • α) • c (g, τ))`.
+* `TauCeti.ContCohomology.d1_traceHomotopy₂_apply_sub`: its defect identity.
+* `TauCeti.ContCohomology.d1_traceHomotopy₂_of_isCocycle₂`: a `2`-cocycle is `d¹` of its
+  degree-two trace homotopy.
 * `TauCeti.ContCohomology.norm_traceHomotopy_le` and
   `TauCeti.ContCohomology.norm_d0_traceHomotopy_apply_sub_le`: the ultrametric bounds.
 * `TauCeti.ContCohomology.subsingleton_H1_of_sum_smul_eq_one`: a finite group with a trace-one
@@ -73,6 +90,7 @@ is unbounded as `G` grows.
   and §14.3, Lemma 14.3.1 and its proof, for the trace homotopy and its estimates.
 * J. Tate, *p-divisible groups*, Proceedings of a Conference on Local Fields (Driebergen, 1966),
   Springer, 1967, §3.
+* J.-P. Serre, *Local Fields*, X, §1, Proposition 1, for the vanishing of `Hⁿ(Gal(L/K), L)`.
 -/
 
 public section
@@ -104,6 +122,21 @@ theorem traceHomotopy_apply (α : A) (a : G → M) :
 private theorem sum_mul_smul_eq_one {α : A} (hα : ∑ τ : G, τ • α = 1) (g : G) :
     ∑ τ : G, (g * τ) • α = 1 := by
   simp_rw [mul_smul, ← Finset.smul_sum, hα, smul_one]
+
+/-- The **degree-two trace homotopy** of a weight `α : A`, sending a `2`-cochain
+`c : G × G → M` of the finite group `G` to the `1`-cochain `g ↦ ∑ τ, ((g τ) • α) • c (g, τ)`.
+When the conjugates of `α` sum to `1`, it inverts `d¹` on `2`-cocycles
+(`TauCeti.ContCohomology.d1_traceHomotopy₂_of_isCocycle₂`), with the defect on an arbitrary
+cochain controlled by its `d²` (`TauCeti.ContCohomology.d1_traceHomotopy₂_apply_sub`). -/
+def traceHomotopy₂ (α : A) : (G × G → M) →+ (G → M) where
+  toFun c g := ∑ τ, ((g * τ) • α) • c (g, τ)
+  map_zero' := by ext; simp
+  map_add' c c' := by ext; simp [smul_add, Finset.sum_add_distrib]
+
+/-- The defining formula for the degree-two trace homotopy. -/
+@[simp]
+theorem traceHomotopy₂_apply (α : A) (c : G × G → M) (g : G) :
+    traceHomotopy₂ α c g = ∑ τ, ((g * τ) • α) • c (g, τ) := (rfl)
 
 variable [DistribMulAction G M] [SMulDistribClass G A M]
 
@@ -140,6 +173,34 @@ theorem traceHomotopy_d0 {α : A} (hα : ∑ τ : G, τ • α = 1) (m : M) :
   simp only [traceHomotopy_apply, d0_apply, smul_sub, Finset.sum_sub_distrib,
     ← smul_distrib_smul, ← Finset.sum_smul, hα, one_smul]
   abel
+
+/-- **The defect identity of the degree-two trace homotopy.** For a trace-one weight `α` and any
+`2`-cochain `c`, the trace homotopy `b` of `c` satisfies
+`(d¹ b) (g, h) - c (g, h) = ∑ τ, ((g h τ) • α) • (d² c) (g, h, τ)`. -/
+theorem d1_traceHomotopy₂_apply_sub {α : A} (hα : ∑ τ : G, τ • α = 1) (c : G × G → M)
+    (g h : G) :
+    d1 G M (traceHomotopy₂ α c) (g, h) - c (g, h) =
+      ∑ τ, ((g * h * τ) • α) • d2 G M c (g, h, τ) := by
+  -- Reindex the sum defining `b g` by `τ ↦ h τ`, and sum the constant face `c (g, h)` against
+  -- the translated weights, which add up to `1`.
+  have hshift : ∑ τ : G, ((g * (h * τ)) • α) • c (g, h * τ) = ∑ τ : G, ((g * τ) • α) • c (g, τ) :=
+    Equiv.sum_comp (Equiv.mulLeft h) fun τ ↦ ((g * τ) • α) • c (g, τ)
+  have hone : ∑ τ : G, ((g * (h * τ)) • α) • c (g, h) = c (g, h) := by
+    simp_rw [← mul_assoc]
+    rw [← Finset.sum_smul, sum_mul_smul_eq_one hα, one_smul]
+  simp only [d1_apply, d2_apply, traceHomotopy₂_apply, Finset.smul_sum, smul_distrib_smul,
+    ← mul_smul, smul_add, smul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc,
+    hone, ← hshift]
+
+/-- **The degree-two trace homotopy inverts `d¹` on `2`-cocycles.** For a trace-one weight `α`,
+every `2`-cocycle `c` is the coboundary of its degree-two trace homotopy. -/
+theorem d1_traceHomotopy₂_of_isCocycle₂ {α : A} (hα : ∑ τ : G, τ • α = 1) {c : G × G → M}
+    (hc : IsCocycle₂ c) : d1 G M (traceHomotopy₂ α c) = c := by
+  have hd : d2 G M c = 0 := d2_apply_eq_zero_iff.2 hc
+  funext ⟨g, h⟩
+  have key := d1_traceHomotopy₂_apply_sub hα c g h
+  rw [hd] at key
+  simpa [sub_eq_zero] using key
 
 end Algebraic
 

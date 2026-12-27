@@ -15,6 +15,8 @@ A topological module whose carrier is a subsingleton is a zero object of `TopMod
 `ModuleCat.isZero_of_subsingleton`. It turns the vanishing of a cohomology module of
 `TopModuleCat R`, recorded as a `Subsingleton` instance on its carrier, into the categorical
 statement `IsZero` used by bundled interfaces.
+`TopModuleCat.subsingleton_of_comp_eq_id` shows that a retract of a topological module with
+subsingleton carrier has a subsingleton carrier.
 -/
 
 public section
@@ -29,5 +31,12 @@ variable {R : Type*} [Ring R] [TopologicalSpace R]
 `ModuleCat.isZero_of_subsingleton`. -/
 theorem isZero_of_subsingleton (M : TopModuleCat R) [Subsingleton M] : IsZero M :=
   (IsZero.iff_id_eq_zero M).2 (by ext x; exact Subsingleton.elim _ _)
+
+/-- If `i ≫ ρ = 𝟙 X` and the carrier of `Y` is a subsingleton, then the carrier of `X` is a
+subsingleton. -/
+theorem subsingleton_of_comp_eq_id {X Y : TopModuleCat R} (i : X ⟶ Y) (ρ : Y ⟶ X)
+    (h : i ≫ ρ = 𝟙 X) [Subsingleton Y] : Subsingleton X :=
+  have : Function.LeftInverse ρ.hom i.hom := ConcreteCategory.congr_hom h
+  this.injective.subsingleton
 
 end TopModuleCat
