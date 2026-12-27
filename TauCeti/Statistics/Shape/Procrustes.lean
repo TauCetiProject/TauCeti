@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Trace.SpecialOrthogonal
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
@@ -192,10 +193,7 @@ theorem procrustesCos_nonneg (Z₁ Z₂ : Matrix k m ℝ) (hm : Fintype.card m �
 theorem procrustesCos_comm (Z₁ Z₂ : Matrix k m ℝ) :
     procrustesCos Z₁ Z₂ = procrustesCos Z₂ Z₁ := by
   refine (Equiv.inv (specialOrthogonalGroup m ℝ)).iSup_congr fun R ↦ ?_
-  have hR : ((R⁻¹ : specialOrthogonalGroup m ℝ) : Matrix m m ℝ) = (R : Matrix m m ℝ)ᵀ := by
-    rw [← star_eq_inv, specialUnitaryGroup.coe_star, star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial]
-  rw [Equiv.inv_apply, hR, ← trace_transpose, trace_mul_comm]
+  rw [Equiv.inv_apply, coe_specialOrthogonalGroup_inv, ← trace_transpose, trace_mul_comm]
   simp [Matrix.mul_assoc]
 
 /-- The Procrustes cosine does not change if the first configuration is rotated. -/
