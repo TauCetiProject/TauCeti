@@ -64,7 +64,7 @@ height `T` (`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`
 
 public section
 
-open Metric Set MeasureTheory
+open Filter Metric Set MeasureTheory Topology
 open scoped ENNReal
 
 namespace TauCeti.Floer.PSSPlane
@@ -202,6 +202,28 @@ theorem eLpNorm_le_indicator_disc_add_indicator_end {E : Type*} [NormedAddCommGr
       · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
   simpa only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
     eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+/-- **Convergence in `Lᵖ` of the plane, from the disc and the end.** For `1 ≤ p`, if the
+`Lᵖ(ℂ, ρ ds dt)` norms of functions `F_k` on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of
+the end tend to zero, then the `F_k` eventually lie in `Lᵖ(ℂ, ρ ds dt)`, and their norms tend to
+zero. -/
+theorem eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator {ι E : Type*}
+    [NormedAddCommGroup E] {l : Filter ι} {F : ι → ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hdisc : Tendsto (fun k ↦ eLpNorm
+      ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}.indicator (F k)) p
+        (areaMeasure univ cylindricalWeight)) l (𝓝 0))
+    (hend : Tendsto (fun k ↦ eLpNorm ({z : ℝ × ℝ | T < (endLiftCoord z).1}.indicator (F k)) p
+      (areaMeasure univ cylindricalWeight)) l (𝓝 0)) :
+    (∀ᶠ k in l, MemLp (F k) p (areaMeasure univ cylindricalWeight)) ∧
+      Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have htend : Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure univ cylindricalWeight)) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (by simpa using hdisc.add hend) (.of_forall fun _ ↦ bot_le)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_disc_add_indicator_end (F k) T)
+  refine ⟨?_, htend⟩
+  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
+  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
 
 end EndLift
 
