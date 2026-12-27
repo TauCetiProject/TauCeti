@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.DualForcing
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.LpValuedRepresentative
 
