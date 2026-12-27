@@ -12,7 +12,11 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
-# Scalar restriction of polynomial evaluation modules of square matrices
+# Polynomial evaluation modules of square matrices
+
+A square matrix `A` over a commutative semiring `R` makes the space of column vectors a module over
+`R[X]`, with `X` acting as `A`. Two matrices are conjugate exactly when these modules are isomorphic
+(`TauCeti.isConj_matrix_iff_nonempty_linearEquiv`).
 
 For a finite field extension `k₀ ⊆ k'` and a square matrix `M : Matrix n n k₀`, restricting scalars
 of the `k'[X]`-module `Module.AEval' (M.map (algebraMap k₀ k')).mulVecLin` to `k₀[X]` yields
@@ -21,6 +25,8 @@ of the `k'[X]`-module `Module.AEval' (M.map (algebraMap k₀ k')).mulVecLin` to 
 
 ## Main results
 
+* `TauCeti.isConj_matrix_iff_nonempty_linearEquiv`: over a commutative semiring `R`, two
+  matrices are conjugate exactly when their `R[X]`-modules are isomorphic.
 * `Matrix.nonempty_aeval_map_linearEquiv_fun`: scalar restriction of `Module.AEval'` of a mapped
   square matrix decomposes into `[k' : k₀]` copies of the base evaluation module.
 -/
@@ -28,6 +34,21 @@ of the `k'[X]`-module `Module.AEval' (M.map (algebraMap k₀ k')).mulVecLin` to 
 public section
 
 open Matrix Module Polynomial
+
+/-- Two square matrices over a commutative semiring `R` are conjugate if and only if the
+`R[X]`-modules on which `X` acts by these matrices are isomorphic. -/
+theorem TauCeti.isConj_matrix_iff_nonempty_linearEquiv {R ι : Type*} [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] {A B : Matrix ι ι R} :
+    IsConj A B ↔ Nonempty (AEval' (Matrix.toLin' A) ≃ₗ[R[X]] AEval' (Matrix.toLin' B)) := by
+  rw [AEval'.nonempty_linearEquiv_iff]
+  constructor
+  · intro h
+    obtain ⟨u, hu⟩ := (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).toMonoidHom.map_isConj h
+    exact ⟨LinearMap.GeneralLinearGroup.toLinearEquiv u, LinearMap.congr_fun hu.eq⟩
+  · rintro ⟨e, he⟩
+    have hu : IsConj (Matrix.toLinAlgEquiv' A) (Matrix.toLinAlgEquiv' B) :=
+      ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv e, LinearMap.ext he⟩
+    simpa using (Matrix.toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] _).symm.toMonoidHom.map_isConj hu
 
 namespace Matrix
 

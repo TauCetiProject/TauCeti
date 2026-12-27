@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 
 /-!
-# Tensor products of semilinear maps, and evaluating `Hom(M, P) ⊗ Q` at a point
+# Linear and semilinear maps of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
+
+The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
+multiplication in `f` (`TensorProduct.lift_smul`).
 
 Tensor products of semilinear maps commute with the associator
 (`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
@@ -35,6 +38,14 @@ public section
 open TensorProduct
 
 namespace TensorProduct
+
+/-- The linear map out of a tensor product induced by a scalar multiple `s • f` of a bilinear map
+`f` is the scalar multiple by `s` of the one induced by `f`. -/
+theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] {σ : R →+* R₂}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R₂ P]
+    [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
+    lift (s • f) = s • lift f :=
+  TensorProduct.ext' fun m n ↦ by simp
 
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']

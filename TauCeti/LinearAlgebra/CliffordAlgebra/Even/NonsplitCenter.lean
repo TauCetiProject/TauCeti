@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.QuaternionBasis
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Center
 

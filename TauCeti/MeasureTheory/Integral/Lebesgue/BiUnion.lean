@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Lebesgue integrals over a union
@@ -18,7 +19,9 @@ the sets, without any disjointness or measurability assumption. This is the fini
 covering a compact space becomes a global one. In the other direction, the sum of Lebesgue
 integrals over disjoint right intervals at separated points is bounded by the integral over the
 enclosing interval, and the integrals over the consecutive intervals `(a (k + 1), a k]` of an
-antitone sequence add up to the integral over their union.
+antitone sequence add up to the integral over their union. For a monotone sequence `t`, the
+integrals over the overlapping intervals `[t j, t (j + k + 1))` add up to at most `k + 1` times
+the integral over their union, since each point lies in at most `k + 1` of them.
 
 The same subadditivity bounds an integral by a weighted countable cover. Let `(S i)` be a countable
 family of sets with weights `w i`, and suppose almost every point `x` of a set `s` lies in some
@@ -27,13 +30,23 @@ holds is at most `w i` (`TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`
 `S i` is null, and these points cover almost all of `s`, so `∫_s f dρ ≤ ∑ᵢ w i`. No measurability
 of `f`, `s` or the `S i` is needed.
 
+Bounds on pieces also add up. If almost all of `s` is covered by countably many sets `A i ∩ C i`,
+with the `A i` null-measurable and pairwise almost everywhere disjoint, then bounds of
+`κ · μ (A i ∩ C i)` by the integrals of `g` over the `A i` add up to a bound of `κ · μ s` by the
+integral of `g` over the union of the `A i`.
+
 ## Main statements
 
 * `TauCeti.lintegral_biUnion_finset_le`: `∫_{⋃ b ∈ s, t b} f ≤ ∑ b ∈ s, ∫_{t b} f`.
 * `TauCeti.setLIntegral_le_tsum_of_ae_exists_mul_measure_le`: the bound `∫_s f dρ ≤ ∑ᵢ w i` by a
   weighted countable cover.
+* `TauCeti.mul_measure_le_setLIntegral_iUnion`: the bound `κ * μ s ≤ ∫_{⋃ i, A i} g` from the bounds
+  `κ * μ (A i ∩ C i) ≤ ∫_{A i} g` on the pieces of a countable cover.
 * `TauCeti.sum_lintegral_Ioc_of_antitone`: `∑_{k < K} ∫_{(a (k + 1), a k]} g = ∫_{(a K, a 0]} g`
   for an antitone sequence `a`.
+* `Monotone.sum_setLIntegral_Ico_le`:
+  `∑_{j < n} ∫_{[t j, t (j + k + 1))} g ≤ (k + 1) ∫_{[t 0, t (n + k))} g` for a monotone
+  sequence `t`.
 -/
 
 public section
@@ -71,6 +84,24 @@ theorem setLIntegral_le_tsum_of_ae_exists_mul_measure_le {ι : Type*} [Countable
         setLIntegral_le_of_measure_le_of_forall_mul_le (measure_mono fun _ hx ↦ hx.1)
           fun _ hx ↦ hx.2
 
+/-- If almost all of `s` is covered by countably many sets `A i ∩ C i`, with the `A i`
+null-measurable and pairwise a.e. disjoint, then bounds for `κ * μ (A i ∩ C i)` by the integrals of
+`g` over the `A i` add up to a bound for `κ * μ s` by the integral of `g` over the union of the
+`A i`. No measurability of `s`, `g` or the `C i` is needed. -/
+theorem mul_measure_le_setLIntegral_iUnion {ι : Type*} [Countable ι] {κ : ℝ≥0∞} {g : α → ℝ≥0∞}
+    {A C : ι → Set α} {s : Set α} (hA : ∀ i, NullMeasurableSet (A i) μ)
+    (hd : Pairwise (Function.onFun (AEDisjoint μ) A))
+    (hs : ∀ᵐ x ∂μ, x ∈ s → ∃ i, x ∈ A i ∧ x ∈ C i)
+    (h : ∀ i, κ * μ (A i ∩ C i) ≤ ∫⁻ x in A i, g x ∂μ) :
+    κ * μ s ≤ ∫⁻ x in ⋃ i, A i, g x ∂μ :=
+  calc κ * μ s ≤ κ * ∑' i, μ (A i ∩ C i) := by
+        gcongr
+        exact (measure_mono_ae (hs.mono fun x hx hxs ↦ mem_iUnion.2 (hx hxs))).trans
+          (measure_iUnion_le _)
+    _ = ∑' i, κ * μ (A i ∩ C i) := ENNReal.tsum_mul_left.symm
+    _ ≤ ∑' i, ∫⁻ x in A i, g x ∂μ := tsum_le_tsum h
+    _ = ∫⁻ x in ⋃ i, A i, g x ∂μ := (lintegral_iUnion₀ hA hd g).symm
+
 /-- The Lebesgue integrals over the consecutive intervals `(a (k + 1), a k]`, `k < K`, of an
 antitone sequence `a` add up to the integral over `(a K, a 0]`. -/
 theorem sum_lintegral_Ioc_of_antitone [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
@@ -82,6 +113,28 @@ theorem sum_lintegral_Ioc_of_antitone [LinearOrder α] [TopologicalSpace α] [Or
   | succ K ih =>
     rw [Finset.sum_range_succ, ih, ← Ioc_union_Ioc_eq_Ioc (ha K.le_succ) (ha K.zero_le),
       lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl), add_comm]
+
+/-- For a monotone sequence `t`, the integrals of a nonnegative function over the intervals
+`[t j, t (j + k + 1))`, `j < n`, add up to at most `k + 1` times its integral over
+`[t 0, t (n + k))`, since each point lies in at most `k + 1` of the intervals. -/
+theorem _root_.Monotone.sum_setLIntegral_Ico_le [LinearOrder α] [TopologicalSpace α]
+    [ClosedIciTopology α] [OpensMeasurableSpace α] {t : ℕ → α} (ht : Monotone t) (k n : ℕ)
+    (g : α → ℝ≥0∞) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Ico (t j) (t (j + k + 1)), g x ∂μ ≤
+      (k + 1) * ∫⁻ x in Ico (t 0) (t (n + k)), g x ∂μ := by
+  calc ∑ j ∈ Finset.range n, ∫⁻ x in Ico (t j) (t (j + k + 1)), g x ∂μ
+      = ∫⁻ x, g x ∂Measure.sum fun j : Fin n ↦ μ.restrict (Ico (t j) (t (j + k + 1))) := by
+        rw [lintegral_sum_measure, tsum_fintype, Fin.sum_univ_eq_sum_range
+          (fun j ↦ ∫⁻ x in Ico (t j) (t (j + k + 1)), g x ∂μ)]
+    _ ≤ ∫⁻ x, g x ∂((k + 1 : ℕ) • μ.restrict (⋃ j : Fin n, Ico (t j) (t (j + k + 1)))) :=
+        lintegral_mono' (Measure.sum_restrict_le (fun _ ↦ measurableSet_Ico) fun y ↦
+          (encard_le_encard_of_injOn (f := Fin.val) (fun _ hi ↦ hi) Fin.val_injective.injOn).trans
+            (by exact_mod_cast ht.encard_setOf_mem_Ico_le k y)) le_rfl
+    _ ≤ _ := by
+      rw [lintegral_smul_measure, nsmul_eq_mul]
+      push_cast
+      gcongr
+      exact iUnion_subset fun j ↦ Ico_subset_Ico (ht (Nat.zero_le _)) (ht (by omega))
 
 end TauCeti
 

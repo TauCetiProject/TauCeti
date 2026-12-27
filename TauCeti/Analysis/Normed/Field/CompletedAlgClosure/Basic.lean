@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Field.Instances
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.Analysis.Normed.Field.Completion
@@ -37,6 +38,7 @@ the instances for completions of nontrivially normed fields and of ultrametric s
   `AlgebraicClosure K ≃ₐ[K] SpectralAlgClosure K`.
 * `TauCeti.CompletedAlgClosure K`: the field `C`, the uniform completion of
   `SpectralAlgClosure K`.
+* `TauCeti.CompletedAlgClosure.separableClosureEmbedding` embeds `K^sep` into `C`.
 * `TauCeti.CompletedAlgClosure.separableClosureCompletionEquiv` identifies the completion of
   `K^sep` isometrically with `C`.
 
@@ -157,6 +159,17 @@ abbrev CompletedAlgClosure (K : Type u) [NontriviallyNormedField K] [CompleteSpa
 namespace CompletedAlgClosure
 
 variable (K : Type u) [NontriviallyNormedField K] [CompleteSpace K] [IsUltrametricDist K]
+
+/-- The canonical embedding of the separable closure of `K` into its completed algebraic closure. -/
+def separableClosureEmbedding : SeparableClosure K →ₐ[K] CompletedAlgClosure K :=
+  (IsScalarTower.toAlgHom K (SpectralAlgClosure K) (CompletedAlgClosure K)).comp
+    ((SpectralAlgClosure.algEquiv K).toAlgHom.comp
+      (separableClosure K (AlgebraicClosure K)).val)
+
+@[simp]
+theorem separableClosureEmbedding_apply (y : SeparableClosure K) :
+    separableClosureEmbedding K y = (SpectralAlgClosure.algEquiv K y : CompletedAlgClosure K) := by
+  simp [separableClosureEmbedding, UniformSpace.Completion.algebraMap_def]
 
 /-- **`K^sep` is dense in `C`**. -/
 theorem denseRange_separableClosure :

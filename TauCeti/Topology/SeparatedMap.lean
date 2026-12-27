@@ -28,6 +28,8 @@ For a continuous locally injective map into a Hausdorff space, distinct equal-im
 form a closed set (`IsLocallyInjective.isClosed_setOf_apply_eq_and_ne`).
 A continuous section of a continuous locally injective map over an open set has open image
 (`IsLocallyInjective.isOpen_image_of_leftInvOn`).
+If `ℓ` lifts a map `q` through a locally injective map `φ` and `s` is a local right inverse of `q`,
+then `ℓ ∘ s` is a local left inverse of `φ` (`IsLocallyInjective.eventually_lift_apply_eq`).
 For a separated, locally injective map, such as a covering map or any locally injective map with
 Hausdorff total space, two sections over a preconnected set that are continuous on that set and
 agree at one of its points agree on all of it (`IsSeparatedMap.eqOn_of_leftInvOn`). Two lifts of a
@@ -148,6 +150,20 @@ theorem IsLocallyInjective.isOpen_image_of_leftInvOn [TopologicalSpace B]
   filter_upwards [hUo.mem_nhds hyU, hU', hV'] with e heU hseU heV
   refine ⟨p e, heV, hUinj hseU heU ?_⟩
   exact hps heV
+
+/-- Let `ℓ` lift a map `q` through a locally injective map `φ`, and let `s` be a local right inverse
+of `q` near `q a` with `s (q a) = a`. Then `ℓ ∘ s` is a local left inverse of `φ` near `ℓ a`. -/
+theorem IsLocallyInjective.eventually_lift_apply_eq {A Z : Type*} [TopologicalSpace A]
+    [TopologicalSpace Z] [TopologicalSpace B] {φ : Z → B} {ℓ : A → Z} {q : A → B} {s : B → A}
+    {a : A} (hinj : IsLocallyInjective φ) (hℓ : ∀ z, φ (ℓ z) = q z) (hφ : ContinuousAt φ (ℓ a))
+    (hℓa : ContinuousAt ℓ a) (hs : ContinuousAt s (q a)) (hsa : s (q a) = a)
+    (hsr : ∀ᶠ y in 𝓝 (q a), q (s y) = y) : ∀ᶠ x in 𝓝 (ℓ a), ℓ (s (φ x)) = x := by
+  obtain ⟨U, hUo, haU, hUi⟩ := hinj (ℓ a)
+  have hU := hUo.mem_nhds haU
+  have hφc : Tendsto φ (𝓝 (ℓ a)) (𝓝 (q a)) := hℓ a ▸ hφ
+  have hsc : Tendsto s (𝓝 (q a)) (𝓝 a) := by simpa only [hsa] using hs.tendsto
+  filter_upwards [hU, (hℓa.tendsto.comp (hsc.comp hφc)) hU, hφc.eventually hsr] with x hx hx' hr
+  exact hUi hx' hx ((hℓ _).trans hr)
 
 /-- Two sections of `p` over a preconnected set `S` that are continuous on `S` and agree at one
 point of `S` agree on `S`, when `p` is separated and locally injective. Every map with Hausdorff

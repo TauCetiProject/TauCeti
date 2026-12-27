@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.Algebra.Ring.Commutator.Binomial
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
@@ -57,6 +59,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 * `Module.End.locallyNilpotentExp_symm`: the inverse is the exponential of `-f`.
 * `Module.End.map_locallyNilpotentExp`: an additive map intertwining two locally nilpotent
   endomorphisms intertwines their exponentials.
+* `Module.End.locallyNilpotentExp_apply_sub_self_mem`: the exponential moves `x` by an element of
+  every submodule containing the vectors `fⁿ (f x)`.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
@@ -67,6 +71,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
+* `Module.End.locallyNilpotentExp_apply_eq_sum_of_mul_eq_add`: conjugating an operator by the
+  exponential of `f` applies the exponential series of its iterated commutators with `f`.
 * `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`: a Leibniz-compatible biadditive pairing
   intertwines the exponentials of locally nilpotent endomorphisms.
 * `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
@@ -180,6 +186,19 @@ noncomputable def locallyNilpotentExp : M ≃ₗ[R] M :=
 theorem locallyNilpotentExp_apply_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     locallyNilpotentExp f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x :=
   locallyNilpotentSeries_apply_eq_sum f hf _ hk
+
+/-- **The displacement of the exponential.** The exponential of `f` moves `x` by an element of every
+submodule which contains the vectors `fⁿ (f x)` and whose coefficient semiring carries a compatible
+`ℚ`-action. The submodule need not be stable under `f`. -/
+theorem locallyNilpotentExp_apply_sub_self_mem {K : Type*} [Semiring K] [Module K M] [SMul ℚ K]
+    [IsScalarTower ℚ K M] (S : Submodule K M) {x : M} (hx : ∀ n, (f ^ n) (f x) ∈ S) :
+    locallyNilpotentExp f hf x - x ∈ S := by
+  obtain ⟨k, hk⟩ := hf x
+  rw [locallyNilpotentExp_apply_eq_sum f hf (pow_map_zero_of_le k.le_succ hk), sum_range_succ']
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, pow_zero,
+    _root_.one_apply_eq_self, add_sub_cancel_right]
+  exact S.sum_mem fun n _ ↦ S.smul_of_tower_mem _ (by
+    simpa only [pow_succ, _root_.mul_apply_eq_comp] using hx n)
 
 /-- **The exponential on a nilpotent piece.** On an `f`-stable `ℚ`-subspace `V` on which `f` is
 nilpotent, the exponential of `f` at a vector of `V` is Mathlib's `IsNilpotent.exp` of the
@@ -396,6 +415,49 @@ theorem AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz {R₁ R₂ R₃ M
   simpa [m] using key.symm
 
 namespace Module.End
+
+/-- **Conjugation by an exponential.** Let `f` be a locally nilpotent endomorphism and let
+`g 0, g 1, …` be the iterated commutators `g (i + 1) = f * g i - g i * f` of `f` with `g 0`. If the
+operators `g i` with `i ≥ k` kill all the vectors `fʲ x`, then
+`exp f (g 0 x) = (∑_{i < k} g i / i!) (exp f x)`. The iterated commutators need only be nilpotent on
+the orbit of `x`, not as operators. -/
+theorem locallyNilpotentExp_apply_eq_sum_of_mul_eq_add {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] [Module ℚ M] (f : Module.End R M) (hf : ∀ x, ∃ n, (f ^ n) x = 0)
+    {g : ℕ → Module.End R M} (hg : ∀ i, f * g i = g (i + 1) + g i * f) {k : ℕ} {x : M}
+    (hk : ∀ i ≥ k, ∀ j, g i ((f ^ j) x) = 0) :
+    locallyNilpotentExp f hf (g 0 x) =
+      ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • g i (locallyNilpotentExp f hf x) := by
+  obtain ⟨m, hm⟩ := hf x
+  let F (p : ℕ × ℕ) : M := (p.1.factorial : ℚ)⁻¹ • (p.2.factorial : ℚ)⁻¹ • g p.1 ((f ^ p.2) x)
+  have hF {p : ℕ × ℕ} (hp : p ∉ range k ×ˢ range m) : F p = 0 := by
+    rw [mem_product, mem_range, mem_range, not_and_or, not_lt, not_lt] at hp
+    rcases hp with hp | hp
+    · simp [F, hk _ hp]
+    · simp [F, pow_map_zero_of_le hp hm]
+  have hterm (n : ℕ) : (n.factorial : ℚ)⁻¹ • (f ^ n) (g 0 x) = ∑ p ∈ antidiagonal n, F p := by
+    rw [← mul_apply_eq_comp, TauCeti.Associative.pow_mul_eq_sum_of_mul_eq_add
+      (fun i ↦ (hg i).trans (add_comm _ _)), LinearMap.sum_apply, smul_sum]
+    refine sum_congr rfl fun p hp ↦ ?_
+    simp only [F, LinearMap.smul_apply, mul_apply_eq_comp, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+      Nat.inv_factorial_mul_choose n p.1 p.2 (mem_antidiagonal.1 hp)]
+  have hzero : (f ^ (k + m)) (g 0 x) = 0 := by
+    have h : ∑ p ∈ antidiagonal (k + m), F p = 0 := sum_eq_zero fun p hp ↦ hF <| by
+      have := mem_antidiagonal.1 hp
+      simp only [mem_product, mem_range]
+      omega
+    rwa [← hterm, smul_eq_zero_iff_right (by positivity)] at h
+  rw [locallyNilpotentExp_apply_eq_sum f hf hzero, locallyNilpotentExp_apply_eq_sum f hf hm]
+  calc _ = ∑ n ∈ range (k + m), ∑ p ∈ range k ×ˢ range m with p.1 + p.2 = n, F p := by
+        refine sum_congr rfl fun n _ ↦ (hterm n).trans (sum_subset_zero_on_sdiff ?_ ?_ ?_).symm
+        · exact fun p hp ↦ mem_antidiagonal.2 (mem_filter.1 hp).2
+        · refine fun p hp ↦ hF fun hp' ↦ (mem_sdiff.1 hp).2 (mem_filter.2 ⟨hp', ?_⟩)
+          exact mem_antidiagonal.1 (mem_sdiff.1 hp).1
+        · exact fun _ _ ↦ rfl
+    _ = ∑ p ∈ range k ×ˢ range m, F p := sum_fiberwise_of_maps_to (fun p hp ↦ by
+        simp only [mem_product, mem_range] at hp ⊢; omega) F
+    _ = _ := by
+        rw [sum_product]
+        exact sum_congr rfl fun i _ ↦ by simp [F, map_sum, smul_sum, map_rat_smul]
 
 variable {R A : Type*} [Semiring R] [NonUnitalNonAssocRing A] [Module R A] [Module ℚ A]
   {f : Module.End R A}
