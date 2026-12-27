@@ -255,18 +255,36 @@ theorem inv_app {s t : TransportSection L} (α : s ⟶ t) [IsIso α] (d : D) :
     (inv α).app d = inv (α.app d) :=
   (evaluation d).map_inv α
 
+/-- Inverting each component preserves the transport square. -/
+@[reassoc]
+theorem inv_naturality {s t : TransportSection L} (α : s ⟶ t)
+    [∀ d, IsIso (α.app d)] {d e : D} (f : d ⟶ e) :
+    (L.map f).toFunctor.map (inv (α.app d)) ≫ s.map f = t.map f ≫ inv (α.app e) := by
+  apply (cancel_mono (α.app e)).mp
+  simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  rw [← α.naturality, ← Category.assoc, ← Functor.map_comp]
+  simp
+
+/-- A morphism of transport sections is invertible exactly when each fiber component is.
+This applies to compatible systems along reduction functors and needs no invertibility
+of the transition maps. -/
+theorem isIso_iff_isIso_app {s t : TransportSection L} (α : s ⟶ t) :
+    IsIso α ↔ ∀ d, IsIso (α.app d) := by
+  constructor
+  · intro h d
+    exact app_isIso α d
+  · intro h
+    let β : t ⟶ s := ⟨fun d => inv (α.app d), inv_naturality α⟩
+    exact ⟨⟨β, by apply Hom.ext; funext d; exact IsIso.hom_inv_id (α.app d),
+      by apply Hom.ext; funext d; exact IsIso.inv_hom_id (α.app d)⟩⟩
+
 section GroupoidFibers
 
 variable [∀ d, IsGroupoid (L.obj d)]
 
 /-- A vertical morphism is inverted in every fiber. -/
 noncomputable instance : Groupoid (TransportSection L) where
-  inv α := ⟨fun d => inv (α.app d), by
-    intro d e f
-    apply (cancel_mono (α.app e)).mp
-    simp only [Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-    rw [← α.naturality, ← Category.assoc, ← Functor.map_comp]
-    simp⟩
+  inv α := ⟨fun d => inv (α.app d), inv_naturality α⟩
   inv_comp α := by apply Hom.ext; funext d; simp
   comp_inv α := by apply Hom.ext; funext d; simp
 
