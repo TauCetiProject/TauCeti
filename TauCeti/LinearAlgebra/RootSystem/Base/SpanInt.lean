@@ -47,10 +47,11 @@ theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRin
 /-- An additive map out of the root lattice is determined by its values on the simple roots. -/
 theorem Base.rootSpan_addMonoidHom_ext {ι R M N G : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
-    [AddCommGroup G] {f g : P.rootSpan ℤ →+ G}
+    [AddMonoid G] {f g : P.rootSpan ℤ →+ G}
     (h : ∀ i ∈ b.support, f (P.rootSpanMem ℤ i) = g (P.rootSpanMem ℤ i)) : f = g :=
-  AddMonoidHom.toIntLinearMap_injective <|
-    LinearMap.ext_on b.spanIntRootSupport (Set.forall_mem_image.2 h)
+  AddMonoidHom.eq_of_eqOn_dense (by
+    rw [← Submodule.span_int_eq_addSubgroupClosure, b.spanIntRootSupport,
+      Submodule.top_toAddSubgroup]) (Set.forall_mem_image.2 h)
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's

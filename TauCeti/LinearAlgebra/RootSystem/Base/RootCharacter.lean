@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -65,15 +64,6 @@ additively. -/
 noncomputable def rootCharacter (u : Aˣ) : P.rootSpan ℤ →+ Additive Aˣ :=
   (b.toWeightBasisInt.constr ℤ fun _ ↦ Additive.ofMul u).toAddMonoidHom
 
-/-- The value of the character on a simple root is `u`. -/
-@[simp high]
-theorem rootCharacter_simpleRoot (u : Aˣ) {i : ι} (hi : i ∈ b.support) :
-    b.rootCharacter u (P.rootSpanMem ℤ i) = Additive.ofMul u := by
-  have h : P.rootSpanMem ℤ i = b.toWeightBasisInt ⟨i, hi⟩ :=
-    Subtype.ext (b.coe_toWeightBasisInt_apply ⟨i, hi⟩).symm
-  rw [h]
-  exact b.toWeightBasisInt.constr_basis ℤ _ _
-
 /-- **The value of the character on a root `α` is `u ^ ht α`.** -/
 @[simp]
 theorem rootCharacter_root (u : Aˣ) (i : ι) :
@@ -83,6 +73,12 @@ theorem rootCharacter_root (u : Aˣ) (i : ι) :
       rw [← coe_toWeightBasisInt_equivFun_symm, LinearEquiv.symm_apply_apply]
   rw [rootCharacter, LinearMap.toAddMonoidHom_coe, Basis.constr_apply_fintype, ← h,
     ← Finset.sum_smul, b.sum_rootCoefficients_eq_height i, ofMul_zpow]
+
+/-- The value of the character on a simple root is `u`. -/
+@[simp high]
+theorem rootCharacter_simpleRoot (u : Aˣ) {i : ι} (hi : i ∈ b.support) :
+    b.rootCharacter u (P.rootSpanMem ℤ i) = Additive.ofMul u := by
+  rw [b.rootCharacter_root, height_one_of_mem_support hi, zpow_one]
 
 /-- The character attached to `1` is trivial. In characteristic two this applies to `u = -1`. -/
 @[simp]
