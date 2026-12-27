@@ -22,6 +22,10 @@ for the cokernel test. The orthogonal tests require enough projectives.
 These are dual to the criteria in C. M. Ringel,
 [Iyama's finiteness theorem via strongly
 quasi-hereditary algebras](https://arxiv.org/abs/0912.5001), Appendix A1.
+
+The flag and cokernel tests dualize the formalization in `Standard/Dimension.lean`
+(Tau Ceti PR #65500). The `ofObjOn` lemma in `Abelian/Injective/Dimension/Basic.lean`
+generalizes the dual of its flag argument to arbitrary indexed families.
 -/
 
 public section
@@ -52,7 +56,7 @@ theorem forall_hasInjectiveDimensionLT_costandard_iff_forall_of_hasFiniteFlag (d
       ∀ M, (ExactStructure.abelian _).hasFiniteFlag (costandardObjects E s) M →
         HasInjectiveDimensionLT M d :=
   (ObjectProperty.forall_hasInjectiveDimensionLT_ofObjOn_iff (costandard E) s d).trans
-    (ExactStructure.forall_hasInjectiveDimensionLT_iff_forall_of_hasFiniteFlag _ d)
+    (ObjectProperty.forall_hasInjectiveDimensionLT_iff_forall_of_hasFiniteFlag _ d)
 
 /-- Inside an injective module the costandard has injective dimension at most one
 exactly when the quotient by it is injective. -/
