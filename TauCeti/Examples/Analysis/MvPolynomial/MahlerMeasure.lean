@@ -10,6 +10,7 @@ public import TauCeti.Analysis.MvPolynomial.MahlerMeasure.CoeffBound
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure.Integer
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure.Jensen
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure.Landau
+public import TauCeti.Algebra.MvPolynomial.Support
 
 /-!
 # Checks for the Mahler measure in several variables
@@ -95,28 +96,15 @@ private theorem sum_support_bilinear (a b c d : ℂ) (f : ℂ → ℝ) (hf : f 0
   set e₀ : Fin 2 →₀ ℕ := Finsupp.single 0 1
   set e₁ : Fin 2 →₀ ℕ := Finsupp.single 1 1
   have hP : (C a + C b * X 0 + C c * X 1 + C d * (X 0 * X 1) : MvPolynomial (Fin 2) ℂ) =
-      monomial 0 a + monomial e₀ b + monomial e₁ c + monomial (e₀ + e₁) d := by
-    simp only [X, C_apply, monomial_mul_monomial, mul_one, zero_add, e₀, e₁]
-  have hcoeff (ν : Fin 2 →₀ ℕ) :
-      (C a + C b * X 0 + C c * X 1 + C d * (X 0 * X 1) : MvPolynomial (Fin 2) ℂ).coeff ν =
-        (if ν = 0 then a else 0) + (if ν = e₀ then b else 0) + (if ν = e₁ then c else 0) +
-          (if ν = e₀ + e₁ then d else 0) := by
-    simp only [hP, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, coeff_monomial]
-  have hne : (0 : Fin 2 →₀ ℕ) ≠ e₀ ∧ (0 : Fin 2 →₀ ℕ) ≠ e₁ ∧ (0 : Fin 2 →₀ ℕ) ≠ e₀ + e₁ ∧
-      e₀ ≠ e₁ ∧ e₀ ≠ e₀ + e₁ ∧ e₁ ≠ e₀ + e₁ := by
-    simp only [e₀, e₁, ne_eq, Finsupp.ext_iff, Fin.forall_fin_two]
-    simp
-  obtain ⟨h01, h02, h03, h12, h13, h23⟩ := hne
-  rw [Finset.sum_subset (s₂ := {0, e₀, e₁, e₀ + e₁}) (fun ν hν ↦ ?_) fun ν _ hν ↦ by
-    rw [notMem_support_iff.1 hν, hf]]
-  · rw [Finset.sum_insert (by simp [h01, h02, h03]), Finset.sum_insert (by simp [h12, h13]),
-      Finset.sum_insert (by simp [h23]), Finset.sum_singleton, hcoeff, hcoeff, hcoeff, hcoeff]
-    simp only [h01, h02, h03, h12, h13, h23, h01.symm, h02.symm, h03.symm, h12.symm,
-      h13.symm, h23.symm, ite_true, ite_false, add_zero, zero_add, add_assoc]
-  · rw [mem_support_iff, hcoeff] at hν
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    by_contra! h
-    simp [h.1, h.2.1, h.2.2.1, h.2.2.2] at hν
+      ∑ j : Fin 4, monomial (![0, e₀, e₁, e₀ + e₁] j) (![a, b, c, d] j) := by
+    simp only [Fin.sum_univ_four, X, C_apply, monomial_mul_monomial, mul_one, zero_add, e₀, e₁]
+    rfl
+  have ha : Set.InjOn ![(0 : Fin 2 →₀ ℕ), e₀, e₁, e₀ + e₁] (Finset.univ : Finset (Fin 4)) := by
+    intro j _ k _ h
+    fin_cases j <;> fin_cases k <;>
+      first | rfl | simp [e₀, e₁, Finsupp.ext_iff, Fin.forall_fin_two] at h
+  rw [hP, sum_support_sum_monomial _ ha _ hf, Fin.sum_univ_four]
+  rfl
 
 /-! ### The definitions -/
 
@@ -124,18 +112,12 @@ private theorem sum_support_bilinear (a b c d : ℂ) (f : ℂ → ℝ) (hf : f 0
 example : torusPoint (0 : Fin 3 → ℝ) = fun _ ↦ 1 := torusPoint_zero
 
 /-- The angle `1/2` gives the coordinate `-1`. -/
-example {σ : Type*} {t : σ → ℝ} {i : σ} (h : t i = 1 / 2) : torusPoint t i = -1 := by
-  rw [torusPoint_apply, h]
-  convert Complex.exp_pi_mul_I using 2
-  push_cast
-  ring
+example {σ : Type*} {t : σ → ℝ} {i : σ} (h : t i = 1 / 2) : torusPoint t i = -1 :=
+  torusPoint_apply_eq_neg_one_of_eq_half h
 
 /-- The angle `1/4` gives the coordinate `i`. -/
-example {σ : Type*} {t : σ → ℝ} {i : σ} (h : t i = 1 / 4) : torusPoint t i = Complex.I := by
-  rw [torusPoint_apply, h]
-  convert Complex.exp_pi_div_two_mul_I using 2
-  push_cast
-  ring
+example {σ : Type*} {t : σ → ℝ} {i : σ} (h : t i = 1 / 4) : torusPoint t i = Complex.I :=
+  torusPoint_apply_eq_I_of_eq_quarter h
 
 /-- `m(2) = log 2` in any number of variables. -/
 example {σ : Type*} [Fintype σ] : logMahlerMeasure (2 : MvPolynomial σ ℂ) = Real.log 2 := by

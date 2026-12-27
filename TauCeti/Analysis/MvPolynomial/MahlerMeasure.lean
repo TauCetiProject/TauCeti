@@ -33,6 +33,9 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
 ## Main results
 
 * `MvPolynomial.torusPoint_zero`: the torus point of the zero angles is `(1, …, 1)`.
+* `MvPolynomial.torusPoint_apply_eq_neg_one_of_eq_half`,
+  `MvPolynomial.torusPoint_apply_eq_I_of_eq_quarter`: the angles `1/2` and `1/4` give the
+  coordinates `-1` and `i`.
 * `MvPolynomial.torusPoint_comp`, `MvPolynomial.torusPoint_update_add_intCast`,
   `MvPolynomial.torusPoint_update_add_one`, `MvPolynomial.torusPoint_natCast_mul_apply`: the torus
   point commutes with reindexing, has period `1` in each angle, and scaling an angle by `k ∈ ℕ`
@@ -111,6 +114,22 @@ theorem torusPoint_eq_torusMap {n : ℕ} (t : Fin n → ℝ) :
 theorem torusPoint_zero : torusPoint (0 : σ → ℝ) = 1 := by
   funext i
   simp [torusPoint_apply]
+
+/-- The angle `1/2` gives the coordinate `-1`. -/
+theorem torusPoint_apply_eq_neg_one_of_eq_half {t : σ → ℝ} {i : σ} (h : t i = 1 / 2) :
+    torusPoint t i = -1 := by
+  rw [torusPoint_apply, h]
+  convert Complex.exp_pi_mul_I using 2
+  push_cast
+  ring
+
+/-- The angle `1/4` gives the coordinate `i`. -/
+theorem torusPoint_apply_eq_I_of_eq_quarter {t : σ → ℝ} {i : σ} (h : t i = 1 / 4) :
+    torusPoint t i = Complex.I := by
+  rw [torusPoint_apply, h]
+  convert Complex.exp_pi_div_two_mul_I using 2
+  push_cast
+  ring
 
 /-- Reindexing the angles reindexes the torus point: `torusPoint (t ∘ f) = torusPoint t ∘ f` for
 any map `f` of index types. -/
