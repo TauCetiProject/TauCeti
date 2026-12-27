@@ -9,9 +9,9 @@ public import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Basic
 public import TauCeti.Analysis.Matrix.DiagonalScaling
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Scaling
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.PartialProd
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Demmel's criteria for rounded Cholesky factorization
@@ -45,12 +45,6 @@ namespace TauCeti
 
 variable {n : ℕ} {rnd : ℝ → ℝ} {u : ℝ} {A R : Matrix (Fin n) (Fin n) ℝ}
 
-private theorem gram_pos_of_mulVec_ne_zero {v : Fin n → ℝ} (h : R *ᵥ v ≠ 0) :
-    0 < v ⬝ᵥ ((Rᵀ * R) *ᵥ v) := by
-  rw [← mulVec_mulVec, dotProduct_transpose_mulVec]
-  exact lt_of_le_of_ne (sum_nonneg fun i _ ↦ mul_self_nonneg _)
-    (Ne.symm (mt dotProduct_self_eq_zero.mp h))
-
 private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsSymm)
     (hu : 0 ≤ u) (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) (v : Fin n → ℝ) :
     v ⬝ᵥ ((Rᵀ * R - A) *ᵥ v) ≤ n * roundingGamma u (n + 1) /
@@ -67,10 +61,10 @@ private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsS
   refine sum_le_sum fun i _ ↦ ?_
   rw [Matrix.sub_apply, Fintype.card_fin, ← mul_assoc]
   apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
-  have hi := (abs_le.mp (herr i i)).2
-  have he : (Rᵀ.map abs * R.map abs) i i = (Rᵀ * R) i i := by
-    simp only [Matrix.mul_apply, transpose_apply, map_apply, ← sq, sq_abs]
-  rw [he] at hi
+  obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
+  have hi : (1 - roundingGamma u (n + 1)) * (Rᵀ * R) i i ≤ A i i := by
+    simpa only [Matrix.mul_apply, transpose_apply, sq] using
+      hrun.one_sub_roundingGamma_mul_sum_sq_le hn' (j := i) (fun _ hpi ↦ hT hpi) i.isLt
   rw [div_mul_eq_mul_div, le_div_iff₀ hp]
   linarith only [mul_le_mul_of_nonneg_right hi hp.le,
     mul_le_mul_of_nonneg_left hi (mul_nonneg (Nat.cast_nonneg n) hγ)]
@@ -91,13 +85,12 @@ theorem IsRoundedCholesky.lt_unitDiagonalScaling (h : IsRoundedCholesky rnd u A 
     obtain ⟨s, -, -, he⟩ := (isRoundedCholeskyUpTo_iff.mp hc).2 i i.isLt
     exact he.nonneg
   have hu₁ : u < 1 := lt_one_of_natCast_mul_lt_one (k := n + 1) (by omega) (by linarith)
-  have hdet : R.det ≠ 0 := by
-    rw [det_of_isUpperTriangular ht]
-    exact prod_ne_zero_iff.mpr fun i _ ↦ (hc.diag_pos hu₁ i.isLt).ne'
+  have hdet : R.det ≠ 0 :=
+    ht.det_ne_zero_iff.mpr fun i ↦ (hc.diag_pos hu₁ i.isLt).ne'
   have hne : R *ᵥ v ≠ 0 := fun hz ↦ hdet (exists_mulVec_eq_zero_iff.mp ⟨v, hv, hz⟩)
   have hb := completed_error_le h hA hu hn v
-  rw [sub_mulVec, dotProduct_sub] at hb
-  linarith only [hb, gram_pos_of_mulVec_ne_zero hne]
+  rw [sub_mulVec, dotProduct_sub, ← mulVec_mulVec, dotProduct_transpose_mulVec] at hb
+  linarith only [hb, Matrix.dotProduct_self_pos_iff.mpr hne]
 
 /-- **Demmel's failure criterion.** A direction at or below the negative threshold
 precludes a completed factorization, including equality at the threshold. -/
@@ -152,9 +145,8 @@ private theorem truncateFactor_run (h : IsRoundedCholeskyUpTo rnd u A R k) :
 
 private theorem truncateFactor_null (R : Matrix (Fin n) (Fin n) ℝ) (k : Fin n) :
     ∃ v : Fin n → ℝ, v ≠ 0 ∧ truncateFactor R k *ᵥ v = 0 ∧ ∀ i, v i ≠ 0 → i ≤ k := by
-  have hz : (truncateFactor R k).det = 0 := by
-    rw [det_of_isUpperTriangular truncateFactor_triangular]
-    exact prod_eq_zero (mem_univ k) (by simp [truncateFactor])
+  have hz : (truncateFactor R k).det = 0 :=
+    det_eq_zero_of_row_eq_zero k (fun j ↦ by simp [truncateFactor])
   obtain ⟨v, hv, he⟩ := exists_mulVec_eq_zero_iff.mpr hz
   refine ⟨v, hv, he, fun i hi ↦ ?_⟩
   by_contra! hki
@@ -164,17 +156,16 @@ private theorem truncateFactor_null (R : Matrix (Fin n) (Fin n) ℝ) (k : Fin n)
 private theorem truncateFactor_diag :
     ((truncateFactor R k)ᵀ * truncateFactor R k) k k =
       ∑ p : Fin k, R (Fin.castLE k.isLt.le p) k ^ 2 := by
-  rw [Matrix.mul_apply, ← sum_subset (subset_univ (Iio k)) (by
-    intro i _ hi
-    simp only [mem_Iio] at hi
-    by_cases h : i = k
-    · subst i; simp [truncateFactor]
-    simp [transpose_apply, truncateFactor, hi, h])]
-  rw [← Fin.sum_castLE_eq_sum_Iio]
-  apply sum_congr rfl
-  intro p _
+  have htail (p : Fin n) (hp : k < p) :
+      truncateFactor R k p k * truncateFactor R k p k = 0 := by
+    have hz : truncateFactor R k p k = 0 := truncateFactor_triangular hp
+    rw [hz, zero_mul]
+  have hkk : truncateFactor R k k k = 0 := by simp [truncateFactor]
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [Fin.sum_univ_eq_sum_castLE_add k _ htail, hkk, zero_mul, add_zero]
+  refine sum_congr rfl fun p _ ↦ ?_
   have hp : Fin.castLE k.isLt.le p < k := p.isLt
-  rw [transpose_apply, truncateFactor_eq hp hp.le, sq]
+  rw [truncateFactor_eq hp hp.le, sq]
 
 private theorem last_diag_le (hu : 0 ≤ u) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
     (hk : (k.val : ℝ) * u ≤ 1 / 2) {s : ℝ}

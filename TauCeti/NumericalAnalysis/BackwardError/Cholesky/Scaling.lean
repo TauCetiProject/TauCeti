@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.DiagonalScaling
+import TauCeti.Data.Matrix.DotProduct
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -84,11 +85,6 @@ theorem lt_dotProduct_unitDiagonalScaling_mulVec_iff [Fintype ι] {A : Matrix ι
     rw [h₁, h₂]
     exact h v hv
 
-private theorem gram_diag_nonneg (R : Matrix ρ ι ℝ) (i : ι) :
-    0 ≤ (Rᵀ * R) i i := by
-  simp only [Matrix.mul_apply, transpose_apply]
-  exact sum_nonneg fun _ _ ↦ mul_self_nonneg _
-
 private theorem offDiag_le {R : Matrix ρ ι ℝ} {γ e x y : ℝ} {i j : ι}
     (hγ : 0 ≤ γ) (h : |e| ≤ γ * (Rᵀ.map abs * R.map abs) i j) :
     x * (e * y) ≤ (γ * (Rᵀ * R) i i * x ^ 2 + γ * (Rᵀ * R) j j * y ^ 2) / 2 := by
@@ -134,7 +130,8 @@ theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι ℝ} {R : Matrix 
   classical
   let f := fun i ↦ γ * (Rᵀ * R) i i * v i ^ 2
   let g := fun i ↦ E i i * v i ^ 2
-  have hf (i) : 0 ≤ f i := mul_nonneg (mul_nonneg hγ (gram_diag_nonneg R i)) (sq_nonneg _)
+  have hf (i) : 0 ≤ f i :=
+    mul_nonneg (mul_nonneg hγ (Matrix.dotProduct_self_nonneg (fun p ↦ R p i))) (sq_nonneg _)
   have he (i j) : v i * (E i j * v j) ≤
       (f i + f j) / 2 + if i = j then g i - f i else 0 := by
     by_cases hij : i = j
