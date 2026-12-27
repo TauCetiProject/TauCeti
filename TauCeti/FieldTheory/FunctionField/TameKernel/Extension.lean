@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
@@ -245,8 +246,10 @@ noncomputable def quotientGaloisRepresentation [Normal k k'] :
   ((galoisRepresentation k k' F F').quotient (constantsSupTorsion k' F').toIntSubmodule
     fun σ _ hx ↦ (AddSubgroup.mem_toIntSubmodule _ _).2 <|
       galoisRepresentation_apply_mem_constantsSupTorsion k σ
-        ((AddSubgroup.mem_toIntSubmodule _ _).1 hx)).transport
-          (constantsSupTorsion k' F').quotientToIntSubmoduleEquiv
+        ((AddSubgroup.mem_toIntSubmodule _ _).1 hx)).transport <|
+          (((QuotientAddGroup.quotientAddEquivOfEq
+            (AddSubgroup.toIntSubmodule_toAddSubgroup (constantsSupTorsion k' F')).symm).trans <|
+              Submodule.quotientAddSubgroupEquiv _).toIntLinearEquiv).symm
 
 variable {k F F'}
 
@@ -263,7 +266,9 @@ variable (k) in
 theorem quotientGaloisRepresentation_mk [Normal k k'] (σ : F' ≃ₐ[F] F') (x : tameKernel k' F') :
     quotientGaloisRepresentation k k' F F' σ (x : tameKernel k' F' ⧸ constantsSupTorsion k' F') =
       (galoisRepresentation k k' F F' σ x : tameKernel k' F' ⧸ constantsSupTorsion k' F') := by
-  simp [quotientGaloisRepresentation]
+  rw [quotientGaloisRepresentation, Representation.transport_apply, LinearEquiv.symm_symm,
+    LinearEquiv.symm_apply_eq]
+  simp [QuotientAddGroup.quotientAddEquivOfEq_mk]
 
 /-- **Restriction modulo constants and torsion has Galois invariant values.** -/
 theorem quotientRestriction_apply_mem_invariants [Normal k k'] [Algebra.IsIntegral F F']
