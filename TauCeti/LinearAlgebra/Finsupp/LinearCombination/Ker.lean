@@ -17,10 +17,12 @@ import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 
 /-!
 # Kernels of finite linear combinations
@@ -41,7 +43,8 @@ gets those of an extension (`Function.Exact.span_range_sumElim_eq_ker_sumElim`),
 of `M₂` and relations in `M₃` one gets generators of `M₁`
 (`Function.Exact.span_range_eq_top_of_injective`) when `M₁ → M₂` is injective. Relations between
 elements of a ring are preserved by flat base change
-(`Fintype.span_algebraMap_eq_ker_linearCombination`).
+(`Fintype.span_algebraMap_eq_ker_linearCombination`), and relations between generators of a module
+by any base change (`IsBaseChange.span_algebraMap_eq_ker_linearCombination`).
 -/
 
 public section
@@ -327,5 +330,26 @@ theorem Fintype.span_algebraMap_eq_ker_linearCombination {A B : Type*} [CommRing
       ext i
       simp [hy i, Algebra.smul_def, mul_comm]
     exact hb' ▸ Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hcr j)
+
+omit [Fintype κ] in
+/-- **Presentations are preserved by base change.** Let `g : M → N` be a base change along `A → B`.
+If the `v i` generate `M` and the `r j` span the relations between them, then the images of the
+`r j` span the relations between the `g (v i)`. This needs no flatness of `B`, because
+the `v i` generate `M`. For general `v i` it fails: base change along `ℤ → ℤ/2` turns `2 : ℤ`, which
+has no relations, into `0`. -/
+theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+    [Module B N] [IsScalarTower A B N] {g : M →ₗ[A] N} (hg : IsBaseChange B g) {v : ι → M}
+    (hv : Submodule.span A (Set.range v) = ⊤) {r : κ → ι → A}
+    (hr : Submodule.span A (Set.range r) = LinearMap.ker (Fintype.linearCombination A v)) :
+    Submodule.span B (Set.range fun j i ↦ algebraMap A B (r j i)) =
+      LinearMap.ker (Fintype.linearCombination B fun i ↦ g (v i)) := by
+  have hs := (span_range_eq_top_iff_surjective_fintypeLinearCombination A v).mp hv
+  -- `Aᴵ → Bᴵ` is a base change, and the map defined by `g ∘ v` extends the one defined by `v`.
+  rw [((IsBaseChange.linearMap A B).finitePow ι).ker_eq_span_image_ker_of_surjective hg hs
+    (Fintype.linearCombination B fun i ↦ g (v i))
+    fun c ↦ by simp [Fintype.linearCombination_apply], ← hr, ← Submodule.map_coe,
+    Submodule.map_span, Submodule.span_span_of_tower, ← Set.range_comp]
+  exact congrArg (fun w ↦ Submodule.span B (Set.range w)) (funext₂ fun j i ↦ by simp)
 
 end Relations
