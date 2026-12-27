@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -24,6 +25,8 @@ what makes the corresponding quotients of `Γ` Hausdorff.
   stabiliser of the set `A` (`MulAction.isClosed_stabilizer_set`).
 * `ValuationSubring.isClosed_setOfPred_isFrob`: the Frobenius elements for `q` form a closed set.
 * `ValuationSubring.isClosed_inertiaGroup`: the inertia group is closed.
+* `ValuationSubring.isClosed_inertiaGroup_algEquiv`: the inertia group is closed in `Gal(L/K)` for
+  the Krull topology, for an algebraic extension `L / K`.
 
 ## Provenance
 
@@ -65,5 +68,16 @@ instance isClosed_inertiaGroup : IsClosed (A.inertiaGroup Γ : Set Γ) := by
     Set.ext fun _ ↦ mem_inertiaGroup_iff Γ A
   rw [h]
   exact isClosed_setOfPred_isFrob Γ A 1
+
+/-- **The inertia group is closed in the Krull topology**, for a valuation subring `B` of an
+algebraic extension `L / K`. -/
+theorem isClosed_inertiaGroup_algEquiv {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] (B : ValuationSubring L) :
+    IsClosed (B.inertiaGroup (L ≃ₐ[K] L) : Set (L ≃ₐ[K] L)) := by
+  let : TopologicalSpace L := ⊥
+  have : DiscreteTopology L := ⟨rfl⟩
+  have : ContinuousSMul (L ≃ₐ[K] L) L :=
+    continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
+  exact isClosed_inertiaGroup _ B
 
 end ValuationSubring

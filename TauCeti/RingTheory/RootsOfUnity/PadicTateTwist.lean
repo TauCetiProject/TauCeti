@@ -76,6 +76,8 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
   with nontrivial first component generates `ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.smul_eq_cyclotomicCharacter_smul`: the Galois action is scalar
   multiplication by the cyclotomic character. It is jointly continuous, as an instance.
+* `TauCeti.PadicTateTwist.galois_smul_eq_self`: it is trivial when the base has enough `p`-power
+  roots of unity.
 * `TauCeti.PadicTateTwist.proj_galois_smul`: the projections are Galois-equivariant.
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply`: it is the action `σ • x` on the Tate module.
 * `TauCeti.PadicTateTwist.free_of_isDomain`, `TauCeti.PadicTateTwist.finite_of_isDomain`: over a
@@ -414,6 +416,23 @@ instance {F K : Type*} [Field F] [Field K] [Algebra F K] :
       refine IsLocallyConstant.desc _ (fun u : Additive Kˣ ↦ (u.toMul : K)) ?_
         (Units.val_injective.comp Additive.toMul.injective)
       simpa [Function.comp_def] using hint.isLocallyConstant_apply
+
+/-- **The Galois action on `ℤ_p(1)` is trivial** over a base with enough `p`-power roots of
+unity. -/
+theorem galois_smul_eq_self {K : Type*} [CommRing K] [IsDomain K] [Algebra F K] [FaithfulSMul F K]
+    [∀ n, HasEnoughRootsOfUnity F (p ^ n)] (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
+    σ • x = x := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · have : Subsingleton (PadicTateTwist 0 K) :=
+      TateModule.subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ _ _ ↦ by simp
+    exact Subsingleton.elim _ _
+  have := NeZero.mk hp
+  refine ext_coe_tateModuleProj fun n ↦ ?_
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot F (p ^ n)
+  have hx := (mem_rootsOfUnity' _ _).1 (proj n x).toMul.property
+  obtain ⟨i, -, hi⟩ :=
+    (hζ.map_of_injective (FaithfulSMul.algebraMap_injective F K)).eq_pow_of_pow_eq_one hx
+  rw [TateModule.coe_proj_smul, AlgEquiv.coe_toMul_smul, ← coe_proj, ← hi, map_pow, σ.commutes]
 
 end Action
 
