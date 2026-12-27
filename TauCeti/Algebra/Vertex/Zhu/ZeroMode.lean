@@ -62,9 +62,6 @@ variable (B : A.WeakModule M)
 private theorem zeroMode_zhuStar_apply_of_mem {w : M} (hw : w ∈ B.omegaSpace 0) {d e : ℤ}
     {u v : V} (hu : u ∈ A.grading d) (hv : v ∈ A.grading e) :
     B.zeroMode (A.zhuStar u v) w = B.zeroMode u (B.zeroMode v w) := by
-  have hkill (d : ℤ) (u : V) (hu : u ∈ A.grading d) (p : ℕ) :
-      ((B.field u)[[d + p]]) w = 0 := by
-    simpa using (B.mem_omegaSpace.mp hw) d u hu p
   obtain ⟨P, hP⟩ := (A.field u).exists_forall_ncoeff_apply_eq_zero v
   -- the module Jacobi identity at `(m, n, r) = (d, -1, e - 1)`
   have h := B.jacobi u v w d (-1) (e - 1)
@@ -72,8 +69,9 @@ private theorem zeroMode_zhuStar_apply_of_mem {w : M} (hw : w ∈ B.omegaSpace 0
       simp [hP (-1 + i) (by omega)]),
     finsum_eq_single _ 0 (fun i hi ↦ by
       have hi' : 1 ≤ i := Nat.one_le_iff_ne_zero.2 hi
-      rw [show e - 1 + (i : ℤ) = e + ((i - 1 : ℕ) : ℤ) by omega, hkill e v hv (i - 1), map_zero,
-        hkill d u hu i, map_zero, smul_zero, sub_zero, smul_zero])] at h
+      rw [B.ncoeff_field_apply_eq_zero_of_mem_omegaSpace hw hv (by omega), map_zero,
+        B.ncoeff_field_apply_eq_zero_of_mem_omegaSpace hw hu (by omega), map_zero,
+        smul_zero, sub_zero, smul_zero])] at h
   rw [A.zhuStar_apply_of_mem hu, VertexOperator.zhuResidue_eq_sum_range hP (M := P + 1)
       le_rfl, map_sum, LinearMap.sum_apply, B.zeroMode_of_mem hu, B.zeroMode_of_mem hv]
   convert h using 1
@@ -82,7 +80,8 @@ private theorem zeroMode_zhuStar_apply_of_mem {w : M} (hw : w ∈ B.omegaSpace 0
     rw [map_zsmul, LinearMap.smul_apply, Nat.cast_one, B.zeroMode_of_mem hi,
       show (i : ℤ) - 1 = -1 + i by ring, show e + d - (-1 + (i : ℤ)) - 1 - 1 = d + (e - 1) - i by
         ring]
-  · have h₀ : ((B.field u)[[d]]) w = 0 := by simpa using hkill d u hu 0
+  · have h₀ : ((B.field u)[[d]]) w = 0 :=
+      B.ncoeff_field_apply_eq_zero_of_mem_omegaSpace hw hu (by omega)
     simp [h₀, sub_eq_add_neg]
 
 /-- **The product law**: `o(u * v) = o(u) o(v)` on `Ω₀(M)`. -/

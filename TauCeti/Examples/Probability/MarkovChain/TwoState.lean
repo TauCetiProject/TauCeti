@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 import Mathlib.Tactic.NormNum
+import TauCeti.Probability.MarkovChain.Examples.TwoState.Mixing
 import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Topology.UnitInterval.Quarter
 
 /-!
 # Examples: worked values for two-state chains
@@ -17,6 +19,8 @@ Worked values of the closed forms of `TauCeti.Probability.twoStateChain`.
 * With `a = 1/2` and `b = 1/4` the equilibrium law is `(1/3, 2/3)`, detailed balance reads
   `1/3 · 1/2 = 2/3 · 1/4`, the mean return time to `false` is `3 = 1 / π {false}`, and started at
   `false` the total variation distance to equilibrium is `(4/3) · 4⁻ⁿ`: `4/3, 1/3, 1/12, …`.
+* With `a = 3/10` and `b = 1/10`, the worst normalized total variation distance to equilibrium
+  (`tvDist / 2`) first falls below `1/4` after three steps.
 * The chain with `a = b = 1` always switches. Its equilibrium law is uniform, but started at
   `false` its distance to equilibrium is `1` at every time, so the aperiodicity hypothesis of
   `ProbabilityTheory.Kernel.Invariant.tendsto_tvDist_pow_comp` cannot be dropped. Two copies started
@@ -37,12 +41,6 @@ open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 namespace TauCeti.Examples.TwoStateChain
 
 /-! ### The chain with `a = 1/2` and `b = 1/4` -/
-
-/-- The switching probability `1/4`. -/
-def quarter : unitInterval := ⟨1 / 4, by norm_num, by norm_num⟩
-
-/-- The value of `quarter`. -/
-theorem coe_quarter : (quarter : ℝ) = 1 / 4 := (rfl)
 
 -- The equilibrium law is `(1/3, 2/3)`.
 example : (twoStateEquilibrium half quarter).real {false} = 1 / 3 ∧
@@ -72,6 +70,27 @@ example (n : ℕ) :
       4 / 3 * (1 / 4) ^ n := by
   rw [tvDist_twoStateChain_pow_false_twoStateEquilibrium, coe_half, coe_quarter]
   norm_num
+
+/-! ### Mixing with switching probabilities `3/10` and `1/10` -/
+
+-- The normalized distances after one step are 9/20 and 3/5. To locate the first crossing
+-- of 1/4, compare the distances at times two and three without rounding logarithms.
+example :
+    let a : unitInterval := ⟨3 / 10, by norm_num, by norm_num⟩
+    let b : unitInterval := ⟨1 / 10, by norm_num, by norm_num⟩
+    let κ := twoStateChain a b
+    let π := twoStateEquilibrium a b
+    κ.tvToStationary π 1 = 9 / 20 ∧ κ.tvBetweenStarts 1 = 3 / 5 ∧
+      κ.mixingTime π (1 / 4) = ↑(3 : ℕ) := by
+  dsimp only
+  refine ⟨?_, ?_, le_antisymm ?_ ?_⟩
+  · norm_num [twoStateChain_tvToStationary]
+  · norm_num [twoStateChain_tvBetweenStarts]
+  · rw [Kernel.mixingTime_le_iff]
+    norm_num [twoStateChain_tvToStationary]
+  · rw [Nat.cast_succ, ENat.add_one_le_iff (ENat.natCast_ne_top 2), ← not_le,
+      Kernel.mixingTime_le_iff]
+    norm_num [twoStateChain_tvToStationary]
 
 /-! ### The switching chain `a = b = 1` -/
 

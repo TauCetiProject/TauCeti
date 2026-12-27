@@ -10,7 +10,9 @@ public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.Frontier
 import TauCeti.Topology.OmegaLimit
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Convergence of the orbits of a flow with a Lyapunov function
@@ -30,6 +32,10 @@ flow.
 Along an orbit converging to `x`, a function antitone along orbits stays above its value at `x`
 in forward time and below it in backward time. Hence a strict maximum of the function is a fixed
 point with trivial stable set, and a strict minimum is a fixed point with trivial unstable set.
+A stable set with an injective parametrization by a locally compact space, such as the one of the
+stable manifold theorem, can return close to its limit `x`. It does not if a continuous function is
+antitone along its orbits, with a strict minimum on it at `x`, and if the orbits also converge in
+the parameter space: the parametrization is then a homeomorphism onto the stable set.
 
 ## Main declarations
 
@@ -45,10 +51,16 @@ point with trivial stable set, and a strict minimum is a fixed point with trivia
   `Flow.le_of_mem_closure_stableSet_of_antitone` and
   `Flow.le_of_mem_closure_unstableSet_of_antitone`: the same bounds on the closures, for a
   continuous function.
+* `Flow.lt_of_mem_closure_stableSet` and `Flow.lt_of_mem_closure_unstableSet`: for a continuous
+  strict Lyapunov function the closure bounds are strict away from rest points.
 * `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
   the stable set of a strict maximum, and the unstable set of a strict minimum, is a point.
+* `Flow.isEmbedding_of_semiconj_of_antitone`: a continuous injective map from a locally compact
+  space to a Hausdorff space, which intertwines a flow whose orbits all converge to one point with
+  another flow, is a homeomorphism onto its image if some continuous function is antitone along the
+  orbits in the image with a strict minimum there at the limit.
 
 ## References
 
@@ -110,19 +122,38 @@ theorem le_of_mem_closure_unstableSet_of_antitone (hg : Continuous g)
   ((isClosed_le hg continuous_const).closure_subset_iff.2 fun z hz ↦
     le_of_mem_unstableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
 
+/-- A strict Lyapunov function is strictly larger than its limiting level on the closure
+of the stable set away from rest points. -/
+theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
+    (hy : y ∈ closure (φ.stableSet x)) (hne : ¬ ∀ t, φ t y = y) :
+    f x < f y := by
+  have hm : ∃ t > 0, φ t y ≠ y := by
+    by_contra! h
+    exact hne (apply_eq_self_of_forall_pos h)
+  obtain ⟨t, ht, hty⟩ := hm
+  have hy' := (φ.isInvariant_stableSet x t).closure (φ.continuous_toFun t) hy
+  exact (le_of_mem_closure_stableSet_of_antitone hf
+    (fun z _ ↦ antitone_apply_of_lt hlt z) hy').trans_lt (hlt y t ht hty)
+
+/-- A strict Lyapunov function is strictly smaller than its limiting level on the closure
+of the unstable set away from rest points. -/
+theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
+    (hy : y ∈ closure (φ.unstableSet x)) (hne : ¬ ∀ t, φ t y = y) :
+    f y < f x := by
+  rw [← stableSet_reverse] at hy
+  exact neg_lt_neg_iff.mp (lt_of_mem_closure_stableSet (f := -f) hf.neg
+    (lt_reverse_neg hlt) hy fun hfix ↦ hne fun t ↦ by
+      simpa only [reverse_apply, neg_neg] using hfix (-t))
+
 /-- **A Lyapunov function attains its infimum along an orbit at the cluster points.** If `g` is
 antitone along the orbit of `y` and continuous at a cluster point `x` of the forward orbit, then
 `g x` is the greatest lower bound of the values of `g` along the orbit. -/
 theorem isGLB_of_mapClusterPt_of_antitone (hanti : Antitone fun t ↦ g (φ t y))
     (hg : ContinuousAt g x) (hx : MapClusterPt x atTop fun t ↦ φ t y) :
-    IsGLB (range fun t ↦ g (φ t y)) (g x) := by
-  -- `g x` is a cluster value of `g` along the orbit, hence lies in every closed set that eventually
-  -- contains these values.
-  have hcl : MapClusterPt (g x) atTop fun t ↦ g (φ t y) := hx.continuousAt_comp hg
-  refine ⟨?_, fun b hb ↦ ?_⟩
-  · rintro _ ⟨t, rfl⟩
-    exact isClosed_Iic.mem_of_mapClusterPt hcl ((eventually_ge_atTop t).mono fun s hs ↦ hanti hs)
-  · exact isClosed_Ici.mem_of_mapClusterPt hcl (.of_forall fun s ↦ hb ⟨s, rfl⟩)
+    IsGLB (range fun t ↦ g (φ t y)) (g x) :=
+  (hx.continuousAt_comp hg).isGLB_range_of_antitone hanti
 
 /-- **A Lyapunov function is constant along the orbit of a cluster point.** Let `g` be antitone
 along the orbit of `y`, and let `x` be a cluster point of the forward orbit of `y`. If `g` is
@@ -229,5 +260,50 @@ theorem exists_tendsto_atBot_of_antitone (hK : IsCompact K) (hyK : ∀ᶠ t in a
   refine ⟨x, hx, ?_⟩
   simpa only [Function.comp_def, _root_.Flow.reverse_apply, neg_neg] using
     hlim.comp tendsto_neg_atBot_atTop
+
+/-! ### Injective parametrizations of stable sets -/
+
+/-- **A strict Lyapunov function makes a parametrized stable set embedded.** Let `f` be a
+continuous injective map from a locally compact space to a Hausdorff space, which intertwines a flow
+`θ`, all of whose orbits converge to `a` in forward time, with a flow `φ`. If a continuous function
+`g` is antitone along the orbits of the points of the image of `f`, and its values at the points of
+the image other than `f a` are greater than `g (f a)`, then `f` is a homeomorphism onto its image.
+Without such a function an orbit of the image can return to `f a` in backward time, and then `f` is
+not an embedding. -/
+theorem isEmbedding_of_semiconj_of_antitone {α β : Type*} [TopologicalSpace α] [T2Space α]
+    [TopologicalSpace β] [WeaklyLocallyCompactSpace β] {φ : Flow ℝ α} {θ : Flow ℝ β} {f : β → α}
+    {g : α → ℝ} {a : β} (hf : Continuous f) (hinj : Function.Injective f)
+    (hconj : ∀ t, Function.Semiconj f (θ t) (φ t)) (ha : ∀ y, y ∈ θ.stableSet a)
+    (hg : Continuous g) (hanti : ∀ y, Antitone fun t ↦ g (φ t (f y)))
+    (hlt : ∀ y, y ≠ a → g (f a) < g (f y)) : IsEmbedding f := by
+  have : T2Space β := .of_injective_continuous hinj hf
+  have hlim (y : β) : Tendsto (fun t ↦ θ t y) atTop (𝓝 a) := mem_stableSet.1 (ha y)
+  obtain ⟨K, hK, haK⟩ := exists_compact_mem_nhds a
+  -- The points of low value lie in `K`: an orbit from outside `K` crosses the frontier of `K`.
+  obtain ⟨c, hac, hc⟩ : ∃ c, g (f a) < c ∧ ∀ y ∈ frontier K, c ≤ g (f y) := by
+    have hKf : IsCompact (frontier K) := hK.of_isClosed_subset isClosed_frontier
+      hK.isClosed.frontier_subset
+    refine hKf.exists_forall_le' (hg.comp hf).continuousOn fun y hy ↦ hlt y ?_
+    rintro rfl
+    exact hy.2 (mem_interior_iff_mem_nhds.2 haK)
+  have hlow {y : β} (hy : g (f y) < c) : y ∈ K := by
+    by_contra hyK
+    obtain ⟨t, htK, ht⟩ := (((hlim y).eventually haK).and (eventually_ge_atTop 0)).exists
+    obtain ⟨_, ⟨s, hs, rfl⟩, hsK⟩ := (isPreconnected_Ici.image (fun t ↦ θ t y)
+      (θ.continuous_eval_const y).continuousOn).inter_frontier_nonempty
+      ⟨_, mem_image_of_mem _ (mem_Ici.2 ht), htK⟩ ⟨y, ⟨0, self_mem_Ici, θ.map_zero_apply y⟩, hyK⟩
+    refine ((hc _ hsK).trans ?_).not_gt hy
+    simpa only [(hconj s).eq, map_zero_apply] using hanti y hs
+  refine ⟨isInducing_iff_nhds.2 fun y ↦ (hf.tendsto y).le_comap.antisymm ?_, hinj⟩
+  -- Some time map of `φ` moves `f y`, hence a neighbourhood of it, to points of low value.
+  obtain ⟨t, ht⟩ : ∃ t, g (φ t (f y)) < c := by
+    simp only [← (hconj _).eq]
+    exact ((((hg.comp hf).tendsto a).comp (hlim y)).eventually_lt_const hac).exists
+  refine ((hK.image (θ.continuous_toFun (-t))).le_nhds_of_unique_clusterPt ?_ fun z _ hz ↦ ?_)
+  · refine ⟨{x | g (φ t x) < c}, (isOpen_lt (hg.comp (φ.continuous_toFun t))
+      continuous_const).mem_nhds ht, fun z hz ↦ ⟨θ t z, hlow ?_, ?_⟩⟩
+    · rwa [(hconj t).eq]
+    · rw [← map_add, neg_add_cancel, map_zero_apply]
+  · exact hinj (eq_of_nhds_neBot ((hz.map hf.continuousAt tendsto_comap)))
 
 end Flow

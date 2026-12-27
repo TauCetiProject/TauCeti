@@ -62,6 +62,13 @@ theorem isCompleteFiltration_lattice (a : ℤ) :
       exact Function.notMem_support.2 (hx m (by lia))
     exact ⟨ofSuppBddBelow x hx', by rw [hcoe, coeff_ofSuppBddBelow]⟩
 
+variable (R V) in
+/-- The order filtration inside the formal lattice is complete. -/
+theorem isCompleteFiltration_lattice_comap (b : ℤ) :
+    IsCompleteFiltration (fun n : ℕ ↦
+      (lattice R V (b + n)).comap (lattice R V b).subtype) :=
+  (isCompleteFiltration_lattice R V b).comap _ Subtype.val_injective (by simp)
+
 /-- **Solving an equation term by term.** Let `T` be a linear operator on Laurent series which maps
 `U_(a+n)(V)` to `U_(b+n)(W)` for every `n`, such that every `w` is the coefficient at `b + n` of
 the image of some monomial at `a + n`. Then `T` maps `U_a(V)` onto `U_b(W)`. -/
@@ -71,7 +78,7 @@ theorem surjOn_lattice {a b : ℤ} (T : HahnSeries ℤ V →ₗ[R] HahnSeries �
     Set.SurjOn T (lattice R V a) (lattice R W b) := by
   have h := (isCompleteFiltration_lattice R V a).surjOn
     (isCompleteFiltration_lattice R W b).eq_zero_of_forall_mem T
-    (fun n ↦ Submodule.map_le_iff_le_comap.2 (hT n)) fun n z hz ↦ by
+    hT fun n z hz ↦ by
       obtain ⟨v, hv⟩ := hcoeff n (z.coeff (b + n))
       have hv' := single_mem_lattice (R := R) (le_refl (a + (n : ℤ))) v
       refine ⟨single (a + n) v, hv', ?_⟩

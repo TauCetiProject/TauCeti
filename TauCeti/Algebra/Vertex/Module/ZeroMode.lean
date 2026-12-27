@@ -27,6 +27,9 @@ The action of Zhu's algebra on `Ω₀(M)` is developed in `TauCeti.Algebra.Verte
 
 * `TauCeti.FormalVertexAxioms.WeakModule.zeroMode`: the zero modes `u ↦ o(u)`.
 * `TauCeti.FormalVertexAxioms.WeakModule.omegaSpace`: the level spaces `Ω_n(M)`.
+* `TauCeti.FormalVertexAxioms.WeakModule.omegaSpace_mono`: inclusion as the level increases.
+* `TauCeti.FormalVertexAxioms.WeakModule.ncoeff_field_apply_eq_zero_of_mem_omegaSpace`:
+  vanishing for every integer mode index at least the weight plus the level.
 * `TauCeti.FormalVertexAxioms.WeakModule.zeroMode_apply_mem_omegaSpace`: stability under zero modes.
 * `TauCeti.FormalVertexAxioms.WeakModule.Hom.map_mem_omegaSpace`: preservation of every level space.
 
@@ -103,6 +106,24 @@ theorem mem_omegaSpace {n : ℕ} {w : M} :
     w ∈ B.omegaSpace n ↔
       ∀ (d : ℤ) (u : V), u ∈ A.grading d → ∀ p : ℕ, ((B.field u)[[d + n + p]]) w = 0 :=
   Iff.rfl
+
+/-- A vector in `Ω_n(M)` is killed by every mode with index at least `d + n`
+of a homogeneous state of weight `d`. -/
+theorem ncoeff_field_apply_eq_zero_of_mem_omegaSpace {n : ℕ} {w : M}
+    (hw : w ∈ B.omegaSpace n) {d : ℤ} {u : V} (hu : u ∈ A.grading d)
+    {m : ℤ} (hm : d + n ≤ m) : ((B.field u)[[m]]) w = 0 := by
+  have hp : d + n + ((m - (d + n)).toNat : ℤ) = m := by
+    rw [Int.toNat_of_nonneg (by omega)]
+    omega
+  rw [← hp]
+  exact (B.mem_omegaSpace.mp hw) d u hu _
+
+/-- The level spaces increase with the level: `Ω_m(M) ≤ Ω_n(M)` for `m ≤ n`. -/
+@[gcongr]
+theorem omegaSpace_mono : Monotone B.omegaSpace := by
+  intro m n hmn w hw
+  refine B.mem_omegaSpace.mpr fun d u hu p ↦ ?_
+  exact B.ncoeff_field_apply_eq_zero_of_mem_omegaSpace hw hu (by omega)
 
 /-- Each `Ω_n(M)` is stable under the zero mode of every state. -/
 theorem zeroMode_apply_mem_omegaSpace {n : ℕ} {w : M} (hw : w ∈ B.omegaSpace n) (v : V) :

@@ -95,7 +95,7 @@ theorem alpha_gaussianReal (n : ℕ) : alpha (gaussianReal 0 1) n = 0 := by
   have hnext (m : ℕ) : (monic (gaussianReal 0 1) (m + 1)).nextCoeff = 0 := by
     rw [hp.nextCoeff_succ, monic_gaussianReal, coeff_map,
       coeff_hermite_of_odd_add ⟨m, by ring⟩, map_zero]
-  rw [← recB_monic, recB_eq_coeff hμ hp, hnext]
+  rw [← recB_monic, recB_eq_coeff hμ.integrable_pow hp (by simp), hnext]
   cases n with
   | zero => rw [hp.nextCoeff_zero, zero_div, zero_div, sub_zero]
   | succ n => rw [hnext, zero_div, zero_div, sub_zero]

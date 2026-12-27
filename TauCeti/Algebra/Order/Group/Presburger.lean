@@ -28,7 +28,7 @@ subgroups are cyclic.
 
 ## Main definitions
 
-* `TauCeti.IsPresburgerGroup Γ`: `Γ` is a `ℤ`-group.
+* `TauCeti.IsPresburgerGroup Γ`: for an ordered abelian group `Γ`, `Γ` is a `ℤ`-group.
 
 ## Main results
 
@@ -42,8 +42,8 @@ subgroups are cyclic.
 * `TauCeti.IsPresburgerGroup.bijective_mk_pow`: in a `ℤ`-group they are a full set of coset
   representatives of `Γ ⧸ Γⁿ`, and `TauCeti.IsPresburgerGroup.index_range_powMonoidHom`:
   `[Γ : Γⁿ] = n` for every `n`.
-* `TauCeti.isPresburgerGroup_iff_index`: conversely, a group with a least element `> 1` and
-  `[Γ : Γⁿ] = n` for every `n` is a `ℤ`-group.
+* `TauCeti.isPresburgerGroup_iff_index`: conversely, an ordered abelian group with a least element
+  `> 1` and `[Γ : Γⁿ] = n` for every `n` is a `ℤ`-group.
 * `OrderMonoidIso.isPresburgerGroup`: being a `ℤ`-group is invariant under isomorphism of
   ordered groups.
 * `TauCeti.isPresburgerGroup_multiplicative_int`: `ℤ` is a `ℤ`-group, and
@@ -69,10 +69,11 @@ public section
 
 namespace TauCeti
 
-/-- A `ℤ`-group: an abelian group with a linear order, with a least element `ϖ > 1` such that,
-for every `n > 0`, every element is `ϖ ^ k * δ ^ n` for some `k < n`. For ordered abelian groups
-this says `[Γ : Γⁿ] = n` with coset representatives `1, ϖ, …, ϖ ^ (n - 1)`
-(`TauCeti.IsPresburgerGroup.bijective_mk_pow`). -/
+/-- The defining property of a `ℤ`-group, for an abelian group with a linear order: there is a least
+element `ϖ > 1` such that, for every `n > 0`, every element is `ϖ ^ k * δ ^ n` for some `k < n`. A
+`ℤ`-group is moreover an ordered group; that is the separate assumption `IsOrderedMonoid Γ`, which
+this predicate does not include. For ordered abelian groups the property says `[Γ : Γⁿ] = n` with
+coset representatives `1, ϖ, …, ϖ ^ (n - 1)` (`TauCeti.IsPresburgerGroup.bijective_mk_pow`). -/
 def IsPresburgerGroup (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] : Prop :=
   ∃ ϖ : Γ, 1 < ϖ ∧ (∀ γ : Γ, 1 < γ → ϖ ≤ γ) ∧
     ∀ n : ℕ, 0 < n → ∀ γ : Γ, ∃ k < n, ∃ δ : Γ, γ = ϖ ^ k * δ ^ n

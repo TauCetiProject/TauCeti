@@ -50,6 +50,8 @@ ring embeds in the product of the fraction fields of its quotients by the minima
   extension of the fraction field, when `k` is perfect.
 * `MvPolynomial.fg_span_of_forall_exists_monic`: finiteness in a reduced ring, finite and
   torsion-free over the polynomial ring.
+* `MvPolynomial.exists_forall_iterate_exists_monic`: the iterates of an integral element under an
+  endomorphism that is semilinear over the polynomial ring satisfy equations of bounded degree.
 -/
 
 public section
@@ -284,5 +286,27 @@ theorem fg_span_of_forall_exists_monic [Finite ι] [PerfectField k] [CommRing B]
     (span k S).map (Ideal.Quotient.mkₐ k 𝔮.val).toLinearMap) ?_
   rintro _ ⟨x, hx, rfl⟩ 𝔮 -
   exact ⟨x, hx, by simp [Φ]⟩
+
+/-- Let `g : R[X] → B` be a ring homomorphism from a polynomial ring, and let `φ` be an endomorphism
+of `B` which acts on the image of `g` by applying an endomorphism `σ` of `R` to the coefficients of
+the polynomials. If `b` is integral over `R[X]`, then the elements `φ ^ j b` are roots of monic
+polynomials whose coefficients have bounded total degree, uniformly in `j`. -/
+theorem exists_forall_iterate_exists_monic {R : Type*} [CommRing R] [CommRing B]
+    {g : MvPolynomial ι R →+* B} {σ : R →+* R} {φ : B →+* B} (h : φ.comp g = g.comp (map σ))
+    {b : B} (hb : g.IsIntegralElem b) :
+    ∃ m, ∀ j, ∃ Q : (MvPolynomial ι R)[X], Q.Monic ∧
+      (∀ i, (Q.coeff i).totalDegree ≤ m) ∧ Q.eval₂ g (φ^[j] b) = 0 := by
+  obtain ⟨Q₀, hQ₀, hb⟩ := hb
+  obtain ⟨m, hm⟩ := Q₀.exists_forall_totalDegree_coeff_le
+  refine ⟨m, fun j ↦ ?_⟩
+  induction j with
+  | zero => exact ⟨Q₀, hQ₀, hm, hb⟩
+  | succ j ih =>
+    obtain ⟨Q, hQ, hQm, hQb⟩ := ih
+    refine ⟨Q.map (map σ), hQ.map _, fun i ↦ ?_, ?_⟩
+    · rw [Polynomial.coeff_map]
+      exact (totalDegree_map_le _ _).trans (hQm i)
+    · rw [Polynomial.eval₂_map, Function.iterate_succ_apply', ← h, ← Polynomial.hom_eval₂, hQb,
+        map_zero]
 
 end MvPolynomial

@@ -68,13 +68,15 @@ topology, not on the chosen ideal of definition.
   `TauCeti.AdicRing.CompletedAway.isUnit_algebraMap_self`: the canonical map `A → A_{f}` is
   continuous and sends `f` to a unit.
 * `TauCeti.AdicRing.CompletedAway.denseRange_algebraMap`: the image of `A_f` is dense.
-* `TauCeti.AdicRing.CompletedAway.exists_sub_mem_map`: every element of `A_{f}` is congruent
-  modulo `I A_{f}` to an element of `A_f`.
+* `TauCeti.AdicRing.CompletedAway.exists_sub_mem_map_pow`: every element of `A_{f}` is congruent
+  modulo `Iⁿ A_{f}` to an element of `A_f`.
 * `TauCeti.AdicRing.CompletedAway.ringHom_ext`: continuous ring homomorphisms out of `A_{f}` into
   a Hausdorff ring agreeing on `A` are equal.
 * `TauCeti.AdicRing.CompletedAway.existsUnique_lift`: the universal property of `A_{f}`.
 * `TauCeti.AdicRing.CompletedAway.isNoetherianRing`, `TauCeti.AdicRing.CompletedAway.flat`: for
   noetherian `A`, the ring `A_{f}` is noetherian and flat over `A`.
+* `TauCeti.AdicRing.CompletedAway.quotientMap_algebraMap_bijective_of_pow_le`: the map
+  `A_f → A_{f}` is bijective modulo every ideal of `A_f` containing a power of `I`.
 * `TauCeti.AdicRing.CompletedAway.quotientPowEquiv_algebraMap`: the isomorphism
   `quotientPowEquiv` is induced by the reduction `A_f → (A ⧸ I ^ n)_f`.
 * `TauCeti.AdicRing.CompletedAway.quotient_algHom_subsingleton`: there is at most one
@@ -86,6 +88,8 @@ topology, not on the chosen ideal of definition.
   `A`-algebra `B` along an ideal containing `I B`; no continuity is required.
 * `TauCeti.AdicRing.CompletedAway.isUnit_algebraMap_iff`: `f` is a unit in `A_{g}` if and only if
   `g` lies in the radical of `f A + I`.
+* `TauCeti.AdicRing.CompletedAway.algebraMap_bijective_of_isUnit`: `A → A_{f}` is bijective if `f`
+  is a unit.
 * `TauCeti.AdicRing.CompletedAway.subsingleton_iff`: `A_{f}` is the zero ring if and only if `f`
   is nilpotent modulo `I`.
 * `TauCeti.AdicRing.CompletedAway.restrict_unique`, `TauCeti.AdicRing.CompletedAway.restrict_self`,
@@ -202,13 +206,13 @@ theorem denseRange_algebraMap :
     inferInstanceAs (TopologicalSpace (CompletedAway A f))
   AdicCompletion.denseRange_algebraMap (fg_map A f) (map_algebraMap_eq A f ▸ isAdic A f)
 
-/-- Every element of the completed localisation `A_{f}` is congruent modulo `I A_{f}` to the image
+/-- Every element of the completed localisation `A_{f}` is congruent modulo `Iⁿ A_{f}` to the image
 of an element of `A_f`. -/
-theorem exists_sub_mem_map (x : CompletedAway A f) :
+theorem exists_sub_mem_map_pow (n : ℕ) (x : CompletedAway A f) :
     ∃ y : Localization.Away f, x - algebraMap (Localization.Away f) (CompletedAway A f) y ∈
-      (IsAdicRing.ideal A).map (algebraMap A (CompletedAway A f)) := by
-  rw [map_algebraMap_eq, ← pow_one (Ideal.map _ (IsAdicRing.ideal A))]
-  exact AdicCompletion.exists_sub_algebraMap_mem_map_pow (fg_map A f) 1 x
+      (IsAdicRing.ideal A ^ n).map (algebraMap A (CompletedAway A f)) := by
+  rw [Ideal.map_pow, map_algebraMap_eq, ← Ideal.map_pow]
+  exact AdicCompletion.exists_sub_algebraMap_mem_map_pow (fg_map A f) n x
 
 /-- Two continuous ring homomorphisms out of the completed localisation `A_{f}` into a Hausdorff
 ring are equal as soon as they agree on the image of `A`. -/
@@ -334,6 +338,15 @@ instance flat [IsNoetherianRing A] : Module.Flat A (CompletedAway A f) :=
 
 section Quotient
 
+variable {A f} in
+/-- The localisation `A_f` and its completion `A_{f}` agree modulo every ideal `K` of `A_f`
+containing a power of the ideal of definition: the map `A_f ⧸ K → A_{f} ⧸ K A_{f}` is bijective. -/
+theorem quotientMap_algebraMap_bijective_of_pow_le {K : Ideal (Localization.Away f)} {n : ℕ}
+    (hK : (IsAdicRing.ideal A).map (algebraMap A (Localization.Away f)) ^ n ≤ K) :
+    Function.Bijective (Ideal.quotientMap (K.map (algebraMap _ (CompletedAway A f)))
+      (algebraMap (Localization.Away f) (CompletedAway A f)) Ideal.le_comap_map) :=
+  AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le (fg_map A f) hK
+
 /-- Modulo `I ^ n`, the completed localisation is the ordinary localisation:
 `A_{f} ⧸ I ^ n A_{f}` is isomorphic as an `A`-algebra to the localisation of `A ⧸ I ^ n` away from
 the image of `f` (EGA I, Ch. 0, 7.6.2 and 7.6.15). -/
@@ -454,7 +467,8 @@ theorem mem_radical_of_isUnit_algebraMap
   set K := Ideal.span {f} ⊔ IsAdicRing.ideal A
   -- approximate the inverse `v` of `f` in `A_{g}` modulo `I A_{g}` by some `y ∈ A_g`
   obtain ⟨v, hv⟩ := h.exists_right_inv
-  obtain ⟨y, hy⟩ := exists_sub_mem_map A g v
+  obtain ⟨y, hy⟩ := exists_sub_mem_map_pow A g 1 v
+  rw [pow_one] at hy
   -- then `f y - 1` lies in `I A_g`
   have hfy : algebraMap A (Localization.Away g) f * y - 1 ∈ J := by
     rw [← pow_one J, ← algebraMap_mem_pow_iff A g 1, pow_one]
@@ -488,6 +502,20 @@ theorem subsingleton_iff :
     Subsingleton (CompletedAway A f) ↔ f ∈ (IsAdicRing.ideal A).radical := by
   rw [← subsingleton_iff_zero_eq_one, ← isUnit_zero_iff, ← map_zero (algebraMap A _),
     isUnit_algebraMap_iff, Ideal.span_singleton_eq_bot.mpr rfl, bot_sup_eq]
+
+/-- If `f` is a unit of `A`, then the completed localisation `A_{f}` is `A`: the canonical map
+`A → A_{f}` is bijective. In particular this holds for `f = 1`. -/
+theorem algebraMap_bijective_of_isUnit (hf : IsUnit f) :
+    Function.Bijective (algebraMap A (CompletedAway A f)) := by
+  let : UniformSpace A := IsTopologicalAddGroup.rightUniformSpace A
+  have : IsUniformAddGroup A := isUniformAddGroup_of_addCommGroup
+  -- the inverse is the extension of the identity of `A` to `A_{f}`
+  let l : CompletedAway A f →+* A := lift (RingHom.id A) continuous_id hf
+  have hl (a : A) : l (algebraMap A _ a) = a := lift_algebraMap _ continuous_id hf a
+  have hr : (algebraMap A (CompletedAway A f)).comp l = RingHom.id _ :=
+    ringHom_ext A f ((continuous_algebraMap A f).comp (continuous_lift _ continuous_id hf))
+      continuous_id (RingHom.ext fun a ↦ congrArg (algebraMap A _) (hl a))
+  exact Function.bijective_iff_has_inverse.mpr ⟨l, hl, RingHom.congr_fun hr⟩
 
 /-- Two continuous `A`-algebra homomorphisms out of the completed localisation `A_{f}` into a
 Hausdorff topological `A`-algebra are equal. -/

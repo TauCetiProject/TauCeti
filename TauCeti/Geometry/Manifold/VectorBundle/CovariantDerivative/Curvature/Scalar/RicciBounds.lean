@@ -38,6 +38,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
 
+/-- Positive Ricci curvature in positive tangent dimension gives positive scalar curvature. -/
+theorem scalarCurvature_pos_of_ricciTensor_pos (x : M)
+    (hdim : 0 < Module.finrank ℝ E)
+    (hRic : ∀ v : TangentSpace I x, v ≠ 0 → 0 < cov.ricciTensor x v v) :
+    0 < cov.scalarCurvature x := by
+  have hdim' : 0 < Module.finrank ℝ (TangentSpace I x) := by
+    simpa only [TauCeti.finrank_tangentSpace] using hdim
+  have : Nonempty (Fin (Module.finrank ℝ (TangentSpace I x))) := ⟨⟨0, hdim'⟩⟩
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [cov.scalarCurvature_eq_sum x b]
+  exact Finset.sum_pos (fun i _ ↦ hRic (b i) (b.toBasis.ne_zero i)) Finset.univ_nonempty
+
 /-- The squared scalar curvature is bounded by the dimension times the sum of the squared
 Ricci coefficients in an orthonormal basis. -/
 theorem scalarCurvature_sq_le_finrank_mul_sum_ricciTensor_sq {ι : Type*} [Fintype ι] (x : M)

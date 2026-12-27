@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Degree
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 
 /-!
@@ -34,6 +35,8 @@ points. Representability of `Pic⁰_{X/S}` is not treated here.
 
 * `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_abelMap_app`: the fibre degree of `𝒪(D)` is
   the rank of `D`;
+* `TauCeti.AlgebraicGeometry.eulerDegree_fiber_eq_of_mk_eq_abelMap_app`: a line bundle in the Abel
+  class of a divisor of degree `d` has degree `d` on every residue fibre;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegree_app_mem_relativePicardDegreeZeroSubfunctor_obj`:
   `𝒪(D - d • x₀_T)` has degree zero on every fibre;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZero`: the Abel–Jacobi map of degree `d`
@@ -67,7 +70,7 @@ noncomputable section
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f]
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- **The fibre degree of the Abel map is the degree of the divisor.** For a relative effective
 Cartier divisor `D` on `X_T` and a point `ξ : Spec Ω ⟶ T` with values in a field, the line bundle
 `𝒪(D)` has degree on the fibre over `ξ` equal to the rank of `D` over `T` at the image of `ξ`. -/
@@ -95,7 +98,7 @@ theorem relativePicardFiberDegree_abelMap_app {T : (Over S)ᵒᵖ} {Ω : Type u}
       hD.isEffectiveCartier hD'.isEffectiveCartier)
   -- The fibre is a connected smooth proper curve over `Ω`.
   have := SmoothOfRelativeDimension.smooth 1 f
-  rw [abelMap_app_apply, relativePicardFiberDegree_mk]
+  rw [abelMap_app_apply, relativePicardFiberDegree_mk, divisorBundleClass_def]
   refine (congrArg (LineBundleClass.eulerDegree Ω) hres).trans ?_
   rw [Scheme.IdealSheafData.IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth Ω
     _ hD'.isEffectiveCartier x]
@@ -112,6 +115,21 @@ theorem relativePicardFiberDegree_abelMap_app_of_mem {d : ℕ} {T : (Over S)ᵒ�
   obtain ⟨x⟩ : Nonempty (Spec (.of Ω)) := inferInstance
   rw [relativePicardFiberDegree_abelMap_app f ξ D x,
     (mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp hD]
+
+/-- If the relative Picard class of a line bundle `L` on `X_T` is the Abel class of a relative
+effective Cartier divisor of degree `d`, then `L` has degree `d` on every residue fibre. -/
+theorem eulerDegree_fiber_eq_of_mk_eq_abelMap_app {d : ℕ} {T : Over S}
+    {L : InvertibleSheaf (pullback T.hom f)}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj (op T))
+    (h : (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) =
+      (abelMap f).app (op T) (ULift.up D.val)) (t : T.left) :
+    letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
+    ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
+      (T.left.residueField t) = d := by
+  have hdeg := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f
+    (T.left.fromSpecResidueField t) (LineBundleClass.mk L)
+  rw [h, LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] at hdeg
+  exact hdeg.symm.trans (relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property)
 
 variable {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
 

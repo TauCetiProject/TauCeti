@@ -48,7 +48,7 @@ example :
     simp
   · simp [add_smul, smul_pow]
   · simp [smul_eq_mul]
-  · simp [smul_eq_mul, map_ofNat]
+  · simp [smul_eq_mul]
     ring
 
 end TauCeti.Examples

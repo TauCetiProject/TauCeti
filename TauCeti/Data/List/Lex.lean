@@ -18,9 +18,12 @@ public import Mathlib.Order.Max
 If every partial sum of a list of positive natural numbers is at most the corresponding partial
 sum of a different list, then the first list is lexicographically smaller than the second. For
 lists of the same length, the lexicographic order for any relation is preserved by appending
-arbitrary lists (`List.Lex.append_of_length_eq`), and replacing a prefix by a lexicographically
+arbitrary lists (`List.Lex.append_of_length_eq`), truncating two lists at the same length preserves
+their comparison (`List.take_le_take_of_le`), and replacing a prefix by a lexicographically
 smaller list of the same length makes long prefixes smaller in the shortlex order
-(`List.Lex.shortlex_take_append`).
+(`List.Lex.shortlex_take_append`). Inserting two lists of the same length after prefixes of the same
+length, the smaller one in the smaller list, keeps the lexicographic order
+(`List.append_append_le_append_append_of_length_eq`).
 
 Increasing the next letter after a prefix gives a strict upper bound for the original list
 and every smaller list (`List.lt_take_append_singleton_of_le`). A comparison with a shorter
@@ -157,6 +160,18 @@ section LinearOrder
 
 variable {α : Type*} [LinearOrder α]
 
+/-- If `l₁ ++ l₂ ≤ l₁' ++ l₂'`, where `l₁` and `l₁'` have the same length, then inserting `m ≤ m'`
+of the same length after `l₁` and `l₁'` keeps the lexicographic order. -/
+theorem append_append_le_append_append_of_length_eq
+    {l₁ l₁' m m' l₂ l₂' : List α} (hl : l₁.length = l₁'.length) (hm : m.length = m'.length)
+    (hmm : m ≤ m') (h : l₁ ++ l₂ ≤ l₁' ++ l₂') : l₁ ++ (m ++ l₂) ≤ l₁' ++ (m' ++ l₂') := by
+  rw [← not_lt, append_lt_append_iff_of_length_eq hl.symm] at h ⊢
+  rw [append_lt_append_iff_of_length_eq hm.symm]
+  rintro (h₁ | ⟨h₁, h₂ | ⟨-, h₂⟩⟩)
+  · exact h (.inl h₁)
+  · exact hmm.not_gt h₂
+  · exact h (.inr ⟨h₁, h₂⟩)
+
 /-- Increasing the next letter of a prefix of an upper bound gives a strict upper bound. -/
 theorem lt_take_append_singleton_of_le {u v : List α} (h : u ≤ v) {i : ℕ}
     (hi : i < v.length) {a : α} (ha : v[i] < a) : u < v.take i ++ [a] := by
@@ -185,6 +200,26 @@ theorem take_append_lt_of_lt_of_length_le {u v : List α} (h : u < v) {i : ℕ}
         · exact Lex.rel hab
         · subst b
           exact Lex.cons (ih huv (by simpa using hvi) (by simpa using hvu))
+
+/-- Truncating two lists at the same length preserves their lexicographic comparison. -/
+theorem take_le_take_of_le {u v : List α} (h : u ≤ v) (i : ℕ) : u.take i ≤ v.take i := by
+  induction i generalizing u v with
+  | zero => simp
+  | succ i ih =>
+    cases u with
+    | nil =>
+      cases v with
+      | nil => exact le_rfl
+      | cons b v => exact le_of_lt (nil_lt_cons _ _)
+    | cons a u =>
+      cases v with
+      | nil => exact absurd h (not_le.mpr (nil_lt_cons a u))
+      | cons b v =>
+        rcases h.lt_or_eq with h | h
+        · rcases cons_lt_cons_iff.mp h with hab | ⟨rfl, huv⟩
+          · exact le_of_lt (Lex.rel hab)
+          · exact cons_le_cons a (ih huv.le)
+        · rw [h]
 
 /-- A prefix is at most the containing list in Mathlib's lexicographic linear order. -/
 theorem IsPrefix.le' {l₁ l₂ : List α} (h : l₁ <+: l₂) : l₁ ≤ l₂ := by

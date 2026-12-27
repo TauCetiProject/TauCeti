@@ -109,11 +109,9 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
     ConcreteCategory.congr_hom (congr_app (Limits.prod.map_snd f g) c) p
   refine (free_tmul_eq h₁ h₂).trans ?_
   -- Tensoring with `f` on the left and `g` on the right acts on pure tensors.
-  exact ((ConcreteCategory.comp_apply _ _ _).trans <|
-    ((congrArg _ (objectwiseTensor.map_app_app_tmul _ _ c _ _)).trans
-      (objectwiseTensor.obj_map_app_tmul _ _ c _ _)).trans
-      (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
-        (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
+  exact ((objectwiseTensor.map_app_comp_obj_map_app_tmul _ _ c _ _).trans
+    (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
+      (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
 
 private noncomputable def freeProdToTensorObjIso (X Y : C ⥤ Type w) (c : C) :
     ((X ⨯ Y) ⋙ AddCommGrpCat.free).obj c ≅

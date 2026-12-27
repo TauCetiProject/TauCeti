@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
@@ -80,14 +81,20 @@ A continuous strictly monotone function on a preconnected linearly ordered space
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
-The inverse of a continuous bijection from a conditionally complete densely ordered linear order
-to a linearly ordered space with closed order relation is continuous,
-`Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
-continuity in the parameter at each fixed input gives joint continuity of the inverses,
+Let the domain be a densely ordered, conditionally complete linear order with its order
+topology, and the target a linearly ordered space with closed order relation. A continuous
+bijection has continuous inverse (`Continuous.continuous_symm_of_orderTopology`). A continuous
+injection on any interval is a topological embedding of that interval
+(`Set.InjOn.isEmbedding_domRestrict`). If the domain has no endpoints, a function continuous
+and strictly monotone on a neighbourhood of `x` maps it onto a neighbourhood of `f x`
+(`StrictMonoOn.image_mem_nhds`). Injectivity suffices (`Set.InjOn.image_mem_nhds`), so a
+continuous injection on an open set has open image (`Set.InjOn.isOpen_image`).
+
+For a family of strictly increasing surjections, continuity in the parameter at each fixed
+input gives joint continuity of the inverses,
 `TauCeti.continuous_parametric_invFun_of_strictMono`.
 
-A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
-neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
+On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
 `StrictMonoOn.continuousOn_invFunOn_Icc`. A left inverse `g` of such an `f` on `[a, b]` is also a
 right inverse just to the right of `f a`, and tends to `a` there,
@@ -440,8 +447,9 @@ theorem ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto [OrderTopology α]
     filter_upwards [H p (max b q) hlp (max_lt hb hqu), Ioo_mem_nhdsGT hε] with x hx hxε
     exact lt_of_not_ge fun hxb => hx ⟨hpq.le.trans (hge x hxε), hxb.trans (le_max_left _ _)⟩
 
-/-- A function continuous and strictly monotone on a neighbourhood `s` of `x` maps `s` onto a
-neighbourhood of `f x`. -/
+/-- In a densely ordered, conditionally complete linear order without endpoints with its
+order topology, a continuous strictly increasing map on a neighbourhood of `x` into a linearly
+ordered space with closed order relation maps it onto a neighbourhood of `f x`. -/
 theorem StrictMonoOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderTopology X]
     [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : StrictMonoOn f s)
     (hcont : ContinuousOn f s) {x : X} (hs : s ∈ 𝓝 x) : f '' s ∈ 𝓝 (f x) := by
@@ -453,6 +461,29 @@ theorem StrictMonoOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderT
   exact Filter.mem_of_superset (Icc_mem_nhds (hf (hab ⟨le_rfl, (hax.trans hxb).le⟩) hx hax)
     (hf hx (hab ⟨(hax.trans hxb).le, le_rfl⟩) hxb))
     ((intermediate_value_Icc (hax.trans hxb).le (hcont.mono hab)).trans (image_mono hab))
+
+/-- In a densely ordered, conditionally complete linear order without endpoints with its
+order topology, a continuous injection on a neighbourhood of `x` into a linearly ordered space
+with closed order relation maps it onto a neighbourhood of `f x`. -/
+theorem Set.InjOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : InjOn f s)
+    (hcont : ContinuousOn f s) {x : X} (hs : s ∈ 𝓝 x) : f '' s ∈ 𝓝 (f x) := by
+  obtain ⟨l, u, ⟨hl, hu⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hs
+  have hc := hcont.mono hsub
+  refine mem_of_superset ?_ (image_mono hsub)
+  rcases hc.strictMonoOn_of_injOn_Ioo (hl.trans hu) (hf.mono hsub) with hm | ha
+  · exact hm.image_mem_nhds hc (Ioo_mem_nhds hl hu)
+  · exact ha.dual_right.image_mem_nhds hc (Ioo_mem_nhds hl hu)
+
+/-- A continuous injection from an open subset of a densely ordered, conditionally complete
+linear order without endpoints with its order topology into a linearly ordered space with
+closed order relation has open image. -/
+theorem Set.InjOn.isOpen_image [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : InjOn f s)
+    (hc : ContinuousOn f s) (hs : IsOpen s) : IsOpen (f '' s) := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact hf.image_mem_nhds hc (hs.mem_nhds hx)
 
 /-- A continuous strictly increasing function on a preconnected linearly ordered space without
 end points, with limits `a` at `-∞` and `b` at `+∞`, has range the open interval `(a, b)`. -/
@@ -576,6 +607,21 @@ theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : T
       ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, hm.lt_iff_lt]
   · refine ⟨hopen (isOpen_Iio (a := e a)) ?_, hopen (isOpen_Ioi (a := e a)) ?_⟩ <;>
       ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, ha.lt_iff_gt]
+
+/-- A continuous injection on an interval in a densely ordered, conditionally complete
+linear order with its order topology is a topological embedding of the interval into any
+linearly ordered space with closed order relation. The interval may include endpoints. -/
+theorem Set.InjOn.isEmbedding_domRestrict [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] {f : X → α} (hf : InjOn f s) (hc : ContinuousOn f s)
+    (hs : s.OrdConnected) : Topology.IsEmbedding (s.domRestrict f) := by
+  cases isEmpty_or_nonempty s with
+  | inl _ => exact .of_subsingleton _
+  | inr h =>
+    let : Inhabited s := ⟨h.some⟩
+    let e := Equiv.ofInjective (s.domRestrict f) hf.injective
+    have he : Continuous e := hc.domRestrict.subtype_mk _
+    exact Topology.IsEmbedding.subtypeVal.comp
+      (Homeomorph.mk e he he.continuous_symm_of_orderTopology).isEmbedding
 
 namespace TauCeti
 

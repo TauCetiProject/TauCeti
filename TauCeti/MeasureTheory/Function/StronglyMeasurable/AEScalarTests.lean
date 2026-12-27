@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Orthogonal
+public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -14,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.Normed.Module.Span
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -31,12 +33,18 @@ set. The full-dual criterion requires no completeness of the target or supportin
 Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
 functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
 inner product space, the inner products with constant vectors are such a family
-(`TauCeti.ae_eq_of_forall_inner`). Two fields of continuous linear maps into an inner product
-space agree a.e. if their entries in countable bases do
+(`TauCeti.ae_eq_of_forall_inner`); for an a.e. strongly measurable function, the inner products
+with the vectors of a set with trivial orthogonal complement suffice, in any inner product space
+(`TauCeti.ae_eq_zero_of_forall_mem_inner`). Two fields of continuous linear maps into an
+inner product space agree a.e. if their entries in countable bases do
 (`TauCeti.ae_eq_of_forall_inner_apply_ae_eq`). They also detect a.e. norm bounds: over `ℝ` or
 `ℂ`, an a.e. strongly measurable function is bounded a.e. by `b` once the real parts of all its
 scalar tests of norm at most one are
-(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`). This holds uniformly over
+an arbitrary, possibly uncountable, family of functions with values in one separable set
+(`TopologicalSpace.IsSeparable.ae_forall_norm_le_of_forall_ae_abs_re_le`). In particular, bounds on
+the fixed finite combinations of scalar coefficients bound the norms of all finite sums over a
+countable orthonormal family (`Orthonormal.ae_forall_norm_sum_smul_le`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
@@ -125,6 +133,33 @@ theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGro
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
   filter_upwards [h v] with x hx
   simp [inner_sub_right, hx]
+
+/-- An a.e. strongly measurable function `U` with values in an inner product space vanishes a.e. if
+`⟪v, U s⟫` vanishes a.e. for every `v` in a set `S` whose span has trivial orthogonal complement;
+in a Hilbert space, this says that the span of `S` is dense
+(`Submodule.topologicalClosure_eq_top_iff`). The exceptional null set may depend on `v`, `S` may be
+uncountable, and the space need not be separable. -/
+theorem ae_eq_zero_of_forall_mem_inner {𝕜 H α : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [MeasurableSpace α] {μ : Measure α} {S : Set H}
+    (hS : (Submodule.span 𝕜 S)ᗮ = ⊥) {U : α → H} (hU : AEStronglyMeasurable U μ)
+    (h : ∀ v ∈ S, (fun s ↦ inner 𝕜 v (U s)) =ᵐ[μ] 0) : U =ᵐ[μ] 0 := by
+  -- The values of `U` lie almost everywhere in a separable subspace, whose points are separated by
+  -- the inner products with the vectors of `S`.
+  obtain ⟨t, ht, hUt⟩ := hU.isSeparable_ae_range
+  have : SeparableSpace (Submodule.span 𝕜 t) := (ht.span (R := 𝕜)).separableSpace
+  refine ae_eq_of_separating_tests (E := Submodule.span 𝕜 t) (Y := innerSL 𝕜 '' S)
+    (fun x _ hx ↦ ?_) (hUt.mono fun _ hs ↦ Submodule.subset_span hs)
+    (.of_forall fun _ ↦ Submodule.zero_mem _) ?_
+  · rw [← Submodule.mem_bot 𝕜, ← hS, Submodule.mem_orthogonal]
+    intro v hv
+    induction hv using Submodule.span_induction with
+    | mem v hv => simpa using hx _ (mem_image_of_mem _ hv)
+    | zero => exact inner_zero_left _
+    | add v w _ _ hv hw => rw [inner_add_left, hv, hw, add_zero]
+    | smul c v _ hv => rw [inner_smul_left, hv, mul_zero]
+  · rintro _ ⟨v, hv, rfl⟩
+    filter_upwards [h v hv] with s hs
+    simpa using hs
 
 /-- Two fields of continuous linear maps `E →L[𝕜] F` agree a.e. if all their entries
 `⟪A s (b i), b' j⟫` in bases `b` of `E` and `b'` of `F`, indexed by countable types, agree a.e.:
@@ -364,6 +399,50 @@ end SubSigmaAlgebra
 
 end TauCeti
 
+/-- **Scalar tests detect uniform a.e. norm bounds.** Let `g t`, for `t` in an arbitrary index type,
+be functions which almost everywhere all take values in one separable set. If for every scalar test
+`l` with `‖l‖ ≤ 1`, almost everywhere, the absolute value of the real part of `l ∘ g t` is bounded
+by `b t` for all `t` simultaneously, then almost everywhere `‖g t‖` is bounded by `b t` for all `t`
+simultaneously. The exceptional null set may depend on the test, and no measurability is needed. -/
+theorem TopologicalSpace.IsSeparable.ae_forall_norm_le_of_forall_ae_abs_re_le {𝕜 X S T : Type*}
+    [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [MeasurableSpace S] {μ : Measure S}
+    {K : Set X}
+    (hK : IsSeparable K) {g : T → S → X} {b : T → S → ℝ} (hgK : ∀ᵐ s ∂μ, ∀ t, g t s ∈ K)
+    (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ s ∂μ, ∀ t, |RCLike.re (l (g t s))| ≤ b t s) :
+    ∀ᵐ s ∂μ, ∀ t, ‖g t s‖ ≤ b t s := by
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have := IsScalarTower.restrictScalars ℝ 𝕜 X
+  -- Countably many real functionals recover the norm on the separable set `K`.
+  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
+  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
+  have hC : ∀ ψ ∈ C, ∀ᵐ s ∂μ, ∀ t, ‖ψ (g t s)‖ ≤ b t s := fun ψ hψ ↦ by
+    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
+      with s hs t
+    simpa only [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] using hs t
+  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with s hs hs' t
+  exact (hCn _ (hs t)).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ hs' ψ hψ t
+
+/-- **From combinations of coordinates to the norm.** Let `b` be a countable orthonormal family and
+`x i t`, for `t` in an arbitrary index type, random coefficients. If every fixed finite combination
+`∑ i ∈ J, a i * x i t` with `∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1` is almost surely bounded by `R t` for all `t`,
+then almost surely all the partial sums `∑ i ∈ J, x i t • b i` have norm at most `R t`. -/
+theorem Orthonormal.ae_forall_norm_sum_smul_le {κ Ω 𝕜 H T : Type*} [Countable κ] [RCLike 𝕜]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    {b : κ → H} (hb : Orthonormal 𝕜 b) {x : κ → T → Ω → 𝕜} {R : T → Ω → ℝ}
+    (h : ∀ (J : Finset κ) (a : κ → 𝕜), ∑ i ∈ J, ‖a i‖ ^ 2 ≤ 1 →
+      ∀ᵐ ω ∂P, ∀ t, ‖∑ i ∈ J, a i * x i t ω‖ ≤ R t ω) :
+    ∀ᵐ ω ∂P, ∀ (J : Finset κ) (t : T), ‖∑ i ∈ J, x i t ω • b i‖ ≤ R t ω := by
+  refine ae_all_iff.2 fun J ↦ ?_
+  -- the partial sums over `J` lie in the span of the countable family `b`
+  refine (countable_range b).isSeparable.span.ae_forall_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜)
+    (.of_forall fun ω t ↦ Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self i))) fun l hl ↦ ?_
+  have ha : ∑ i ∈ J, ‖l (b i)‖ ^ 2 ≤ 1 :=
+    (hb.sum_norm_apply_sq_le l J).trans (pow_le_one₀ (norm_nonneg l) hl)
+  filter_upwards [h J (fun i ↦ l (b i)) ha] with ω hω t
+  refine (RCLike.abs_re_le_norm _).trans (le_of_eq_of_le ?_ (hω t))
+  simp [map_sum, mul_comm]
+
 namespace MeasureTheory.AEStronglyMeasurable
 
 variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -371,23 +450,13 @@ variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 
 /-- **Scalar tests detect a.e. norm bounds.** If `g` is a.e. strongly measurable and the real
 part of every scalar test `l ∘ g` with `‖l‖ ≤ 1` is bounded by `b` almost everywhere, then so is
-`‖g‖`. The exceptional null set may depend on the test: since `g` is essentially separably
-valued, countably many real functionals recover its norm, and each is the real part of a
-`𝕜`-linear functional of the same norm. -/
+`‖g‖`. The exceptional null set may depend on the test. -/
 theorem ae_norm_le_of_forall_ae_abs_re_le {g : S → X} {b : S → ℝ}
     (hg : AEStronglyMeasurable g μ)
     (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ t ∂μ, |RCLike.re (l (g t))| ≤ b t) :
     ∀ᵐ t ∂μ, ‖g t‖ ≤ b t := by
   obtain ⟨K, hK, hgK⟩ := hg.isSeparable_ae_range
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  have := IsScalarTower.restrictScalars ℝ 𝕜 X
-  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
-  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
-  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂μ, ‖ψ (g t)‖ ≤ b t := fun ψ hψ ↦ by
-    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
-      with t ht
-    rwa [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at ht
-  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with t ht ht'
-  exact (hCn _ ht).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht' ψ hψ
+  simpa using hK.ae_forall_norm_le_of_forall_ae_abs_re_le (T := Unit)
+    (hgK.mono fun _ ht _ ↦ ht) fun l hl ↦ (h l hl).mono fun _ ht _ ↦ ht
 
 end MeasureTheory.AEStronglyMeasurable

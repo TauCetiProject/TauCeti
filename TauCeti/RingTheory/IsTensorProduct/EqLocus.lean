@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.IsBaseChange
 public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.RingTheory.Adjoin.EqLocus
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.RingTheory.Flat.Equalizer
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
@@ -36,8 +37,11 @@ and these results say that invariants commute with flat base change
 
 For a `K`-algebra endomorphism `φ` of `R` whose fixed elements come from `K` and a flat
 `K`-algebra `S`, the elements of `S ⊗[K] R` fixed by `lTensor S φ = id ⊗ φ` are the tensors
-`s ⊗ 1` (`AlgHom.lTensor_apply_eq_self_iff`). Consequently, when `K → R` is injective or `K` is a
-field, the fixed idempotents of `lTensor S φ` are `0` or `1` when those of `S` are. For a finite
+`s ⊗ 1` (`AlgHom.lTensor_apply_eq_self_iff`). This is the case `K → R` of
+`Algebra.TensorProduct.setOf_map_id_apply_eq_self_eq_range`, which describes the elements fixed by
+`id ⊗ φ` if those fixed by `φ` are the image of any `K`-algebra. Consequently, when `K → R` is
+injective or `K` is a field, the fixed idempotents of `lTensor S φ` are `0` or `1` when those of `S`
+are. For a finite
 field `K` and the Frobenius `φ = FiniteField.frobeniusAlgHom K R`, the map `lTensor S φ` is the
 partial Frobenius, and this is the step about Frobenius-invariant idempotents in the proof of
 Drinfeld's lemma by V. Lafforgue (§8, proof of Lemme 8.11).
@@ -197,7 +201,6 @@ open scoped TensorProduct
 
 namespace AlgHom
 
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- If `S` is flat over `K` and every fixed element of `φ` comes from `K`, the elements fixed by
 `Algebra.TensorProduct.lTensor S φ` are exactly the tensors `s ⊗ 1`. -/
 theorem lTensor_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [CommRing R]
@@ -205,31 +208,13 @@ theorem lTensor_apply_eq_self_iff {K S R : Type*} [CommRing K] [CommRing S] [Com
     (φ : R →ₐ[K] R) (hφ : ∀ r, φ r = r → r ∈ Set.range (algebraMap K R))
     (x : S ⊗[K] R) :
     Algebra.TensorProduct.lTensor (S := K) S φ x = x ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
-  set f := Algebra.TensorProduct.lTensor (S := K) S φ with hf
-  have hbase : (algebraMap R R).eqLocus φ.toRingHom = (algebraMap K R).range := by
-    ext r
-    rw [RingHom.mem_eqLocus, RingHom.mem_range, Algebra.algebraMap_self_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    constructor
-    · intro hr
-      exact hφ r hr.symm
-    · rintro ⟨k, rfl⟩
-      exact (φ.commutes k).symm
-  -- Both compatibilities hold pointwise: each side sends `r` to `1 ⊗ φ r` and `s` to `s ⊗ 1`.
-  have hright : f.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
-      (algebraMap R (S ⊗[K] R)).comp φ.toRingHom :=
-    RingHom.ext fun r ↦ by simp [hf, Algebra.TensorProduct.right_algebraMap_apply]
-  have hleft : f.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
-      (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) :=
-    RingHom.ext fun s ↦ by simp [hf]
-  have hfixed := RingHom.eqLocus_eq_range_of_isPushout
-    (R := K) (R' := S) (A := R) (B := R) (A' := S ⊗[K] R) (B' := S ⊗[K] R)
-    hbase hright hleft
-  have hrange : x ∈ (algebraMap S (S ⊗[K] R)).range ↔ ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
-    simp only [RingHom.mem_range, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self,
-      RingHom.id_apply]
-  rw [← hrange, ← hfixed]
-  simp [RingHom.mem_eqLocus, eq_comm]
+  have hrange : {r | φ r = r} = Set.range (Algebra.ofId K R) :=
+    Set.Subset.antisymm hφ (Set.range_subset_iff.2 φ.commutes)
+  -- The fixed elements are the image of `S ⊗[K] K`, and `S ≃ S ⊗[K] K` by `s ↦ s ⊗ 1`.
+  refine (Set.ext_iff.1
+    (Algebra.TensorProduct.setOf_map_id_apply_eq_self_eq_range S hrange) x).trans ?_
+  rw [Set.mem_range, (Algebra.TensorProduct.rid K K S).symm.surjective.exists]
+  simp
 
 /-- If `S` is flat over `K`, every fixed element of `φ` comes from `K`, every idempotent of `S`
 is `0` or `1`, and `K → R` is injective, then every idempotent fixed by

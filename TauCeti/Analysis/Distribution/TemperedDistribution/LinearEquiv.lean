@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Topology.Algebra.Module.Equiv.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # Tempered distributions under linear changes of variables
@@ -430,8 +431,8 @@ theorem isVanishingOn_fourier_compCLMOfContinuousLinearEquiv_of_eq_smul {e : E �
       (Metric.closedBall 0 (c * ρ))ᶜ := by
   -- `𝓕 (e^* T)` is a multiple of the pullback of `𝓕 T` along `(e⁻¹)† = c⁻¹ • id`.
   have hadj (ξ : E) : e.symm.adjointEquiv ξ = c⁻¹ • ξ := by
-    simpa using e.symm.adjointEquiv_apply_of_eq_smul (c := c⁻¹) (fun x ↦ by
-      rw [ContinuousLinearEquiv.symm_apply_eq, he, smul_inv_smul₀ hc.ne']) ξ
+    simpa using e.symm.adjointEquiv_apply_of_eq_smul (c := c⁻¹)
+      (e.symm_apply_of_eq_smul he) ξ
   have hsub : (Metric.closedBall (0 : E) (c * ρ))ᶜ ⊆
       e.symm.adjointEquiv ⁻¹' (Metric.closedBall 0 ρ)ᶜ := fun ξ hξ ↦ by
     simp only [Set.mem_compl_iff, Set.mem_preimage, Metric.mem_closedBall, dist_zero_right,

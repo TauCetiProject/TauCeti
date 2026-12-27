@@ -103,7 +103,7 @@ classes. -/
 theorem groupoidMass_eq_finsum_out :
     groupoidMass C = ∑ᶠ c : _root_.Quotient (isIsomorphicSetoid C),
       ((Nat.card (Aut c.out) : ℚ))⁻¹ :=
-  groupoidMass_eq_finsum Quotient.out (by convert bijective_id; exact Quotient.out_eq _)
+  groupoidMass_eq_finsum Quotient.out (isIsomorphicSetoid_mk_out_bijective C)
 
 /-- A nonempty category in which any two objects are isomorphic in exactly one way, such as the
 category of zero objects of a category, has mass `1`. -/
@@ -133,11 +133,7 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 /-- Equivalent categories have the same mass: an equivalence induces a bijection on isomorphism
 classes and isomorphisms of automorphism groups. -/
 theorem groupoidMass_eq (e : C ≌ D) : groupoidMass C = groupoidMass D := by
-  have hs : Bijective fun c : _root_.Quotient (isIsomorphicSetoid C) =>
-      (⟦e.functor.obj c.out⟧ : _root_.Quotient (isIsomorphicSetoid D)) := by
-    convert e.isomorphismClassesEquiv.bijective with c
-    rw [← isomorphismClassesEquiv_mk, Quotient.out_eq]
-  rw [groupoidMass_eq_finsum _ hs, groupoidMass_eq_finsum_out]
+  rw [groupoidMass_eq_finsum _ e.mk_functor_obj_out_bijective, groupoidMass_eq_finsum_out]
   exact finsum_congr fun c => by rw [e.fullyFaithfulFunctor.natCard_aut_obj]
 
 end CategoryTheory.Equivalence

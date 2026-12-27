@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.CategoryTheory.NatIso
 public import Mathlib.CategoryTheory.Types.Basic
 
@@ -13,9 +14,12 @@ public import Mathlib.CategoryTheory.Types.Basic
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
 commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_id` for
-composing with images of identities, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
+composing with images of identities, `CategoryTheory.Functor.map_comp_map_comp_map_eq` for the
+images of two equal triple composites, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
 naturally isomorphic functors identify the same pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
+`CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
+reflects whether two objects are isomorphic.
 `CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
 -/
 
@@ -40,6 +44,16 @@ lemma map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category D₁] [Category
     (h : f = g) : F.map (𝟙 X) ≫ f = g ≫ G.map (𝟙 Y) := by
   simp [h]
 
+/-- A functor carries an equality of two triple composites to the equality of the composites of the
+images. Unlike rewriting with `CategoryTheory.Functor.map_comp`, applying it only unifies the
+intermediate objects, so it also applies when these agree with those of the images only up to
+unfolding. -/
+theorem map_comp_map_comp_map_eq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+    {X X₁ X₂ X₁' X₂' X₃ : C} {a : X ⟶ X₁} {b : X₁ ⟶ X₂} {c : X₂ ⟶ X₃} {a' : X ⟶ X₁'}
+    {b' : X₁' ⟶ X₂'} {c' : X₂' ⟶ X₃} (h : a ≫ b ≫ c = a' ≫ b' ≫ c') :
+    F.map a ≫ F.map b ≫ F.map c = F.map a' ≫ F.map b' ≫ F.map c' := by
+  simp only [← F.map_comp, h]
+
 /-- Horizontally compose two strictly commuting squares of functors. -/
 lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
     [Category* 𝒮] [Category* 𝒯] [Category* 𝒰]
@@ -60,6 +74,12 @@ lemma map_eq_map_iff_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C �
     (e : F ≅ G) {X Y : C} {f g : X ⟶ Y} : F.map f = F.map g ↔ G.map f = G.map g where
   mp h := by rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g, h]
   mpr h := by rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g, h]
+
+/-- Under a fully faithful functor, two objects have isomorphic images exactly when they are
+isomorphic. -/
+theorem FullyFaithful.nonempty_iso_obj_iff {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D}
+    (hF : F.FullyFaithful) {X Y : C} : Nonempty (F.obj X ≅ F.obj Y) ↔ Nonempty (X ≅ Y) :=
+  hF.isoEquiv.nonempty_congr.symm
 
 end CategoryTheory.Functor
 

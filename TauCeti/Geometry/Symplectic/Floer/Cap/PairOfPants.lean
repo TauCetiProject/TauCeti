@@ -67,11 +67,15 @@ modulo spheres of zero area and zero first Chern number. On a path-connected spa
 `TauCeti.Floer.SphericalCapClass.pantsGlue P` is equivariant in each input under the spherical
 period group `Γ`. So it is a gluing map of the kind that the cap-class API of
 `TauCeti.Geometry.Symplectic.Floer.Cap.Basic` takes as input. In particular the class
-`A = D₀ + u - D₁ - D₂ ∈ Γ` of the pair of pants `u = P` relative to caps `D₁`, `D₂`, `D₀`, which is
+`A = D₀ - u - D₁ - D₂ ∈ Γ` of the pair of pants `u = P` relative to caps `D₁`, `D₂`, `D₀` oriented
+from the loop to the centre, which is
 `TauCeti.Floer.productClass (SphericalCapClass.pantsGlue P) D₁ D₂ D₀`, obeys the change of
-reference caps, and the topological energy `A₁(D₁) + A₂(D₂) - A₀(D₀) + ω(A)` of a pair of pants
-does not depend on the caps. These are `TauCeti.Floer.productClass_eq_add_sub` and
-`TauCeti.Floer.add_sub_add_map_productClass_eq` applied to the equivariance laws
+reference caps, and the topological energy `A₁(D₁) + A₂(D₂) - A₀(D₀) - ω(A)` of a pair of pants
+does not depend on the caps. The area enters with a minus sign because `A` is minus the class
+`D₀ + u - D₁ - D₂` formed with caps oriented from the centre to the loop: recapping by a class
+lowers the action by its area (`TauCeti.Floer.SphericalCapClass.action_vadd`). These are
+`TauCeti.Floer.productClass_eq_add_sub` and `TauCeti.Floer.add_sub_add_map_productClass_eq`, the
+latter for minus the area homomorphism, applied to the equivariance laws
 `TauCeti.Floer.SphericalCapClass.pantsGlue_vadd_left P` and
 `TauCeti.Floer.SphericalCapClass.pantsGlue_vadd_right P`.
 
