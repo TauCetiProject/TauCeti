@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Even
+public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Finset.Union
@@ -90,6 +91,9 @@ import Mathlib.Data.Rat.Cast.Order
   meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
+* `Finset.card_filter_card_le_le`, `Finset.card_filter_upperFrac_le_floor`, and
+  `Finset.card_filter_upperFrac_le`: deterministic upper-tail rank-count bounds on any finset
+  for functions into a linear order.
 * `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
   `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
   `Fintype.card β - Fintype.card α` elements off the range of `I`.
@@ -616,5 +620,55 @@ theorem card_le_card_sdiff_add_card_inter {α : Type*} [DecidableEq α]
     subset_sdiff.2 ⟨sdiff_le_iff'.2 (union_comm t u ▸ hsub), hdisj.mono_left sdiff_subset⟩
   rw [← card_sdiff_add_card_inter s u]
   exact Nat.add_le_add_right (card_le_card hsdiff) _
+
+/-- For any finset `s`, linear order `β`, `f : α → β`, and `k : ℕ`, at most `k` elements `a ∈ s`
+have at most `k` elements `b ∈ s` with `f a ≤ f b`. -/
+theorem card_filter_card_le_le {α β : Type*} [LinearOrder β] (s : Finset α) (f : α → β)
+    (k : ℕ) : #{a ∈ s | #{b ∈ s | f a ≤ f b} ≤ k} ≤ k := by
+  set t := s.filter fun a ↦ #{b ∈ s | f a ≤ f b} ≤ k
+  rcases t.eq_empty_or_nonempty with ht | ht
+  · simp [ht]
+  · obtain ⟨a₀, ha₀t, ha₀min⟩ := t.exists_min_image f ht
+    have hsub : t ⊆ s.filter fun b ↦ f a₀ ≤ f b :=
+      fun a ha ↦ mem_filter.mpr ⟨(mem_filter.mp ha).left, ha₀min a ha⟩
+    exact (card_le_card hsub).trans (mem_filter.mp ha₀t).right
+
+/-- Sharp discrete upper-tail fraction bound: on a finset `s`, the fraction of `a ∈ s` with
+upper-tail fraction `#{b ∈ s | f a ≤ f b} / #s ≤ c` is at most `⌊c * #s⌋₊ / #s`. -/
+theorem card_filter_upperFrac_le_floor {α β K : Type*} [LinearOrder β]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+    (s : Finset α) (f : α → β) (c : K) :
+    (#{a ∈ s | (#{b ∈ s | f a ≤ f b} : K) / #s ≤ c} : K) / #s ≤ (⌊c * #s⌋₊ : K) / #s := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  have hN : (0 : K) < #s := Nat.cast_pos.mpr hs.card_pos
+  rcases lt_or_ge c 0 with hc | hc
+  · have hempty : (s.filter fun a ↦ (#{b ∈ s | f a ≤ f b} : K) / #s ≤ c) = ∅ :=
+      filter_eq_empty_iff.mpr fun a _ ↦
+        not_le_of_gt (hc.trans_le (div_nonneg (Nat.cast_nonneg _) hN.le))
+    rw [hempty, card_empty, Nat.cast_zero, zero_div]
+    exact div_nonneg (Nat.cast_nonneg _) hN.le
+  · have hfilt : (s.filter fun a ↦ (#{b ∈ s | f a ≤ f b} : K) / #s ≤ c) =
+        s.filter fun a ↦ #{b ∈ s | f a ≤ f b} ≤ ⌊c * #s⌋₊ := by
+      ext a
+      simp only [mem_filter, div_le_iff₀ hN, Nat.le_floor_iff (mul_nonneg hc hN.le)]
+    rw [hfilt]
+    refine div_le_div_of_nonneg_right ?_ hN.le
+    exact_mod_cast card_filter_card_le_le s f ⌊c * #s⌋₊
+
+/-- For `0 ≤ c`, the fraction of `a ∈ s` whose upper-tail fraction `#{b ∈ s | f a ≤ f b} / #s`
+is at most `c` is itself at most `c`. -/
+theorem card_filter_upperFrac_le {α β K : Type*} [LinearOrder β]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    (s : Finset α) (f : α → β) {c : K} (hc : 0 ≤ c) :
+    (#{a ∈ s | (#{b ∈ s | f a ≤ f b} : K) / #s ≤ c} : K) / #s ≤ c := by
+  set t := s.filter fun a ↦ (#{b ∈ s | f a ≤ f b} : K) / #s ≤ c
+  rcases t.eq_empty_or_nonempty with ht | ht
+  · simp [ht, hc]
+  · obtain ⟨a₀, ha₀t, ha₀min⟩ := t.exists_min_image f ht
+    have hsub : t ⊆ s.filter fun b ↦ f a₀ ≤ f b :=
+      fun a ha ↦ mem_filter.mpr ⟨(mem_filter.mp ha).left, ha₀min a ha⟩
+    exact (div_le_div_of_nonneg_right (Nat.cast_le.mpr (card_le_card hsub))
+      (Nat.cast_nonneg _)).trans (mem_filter.mp ha₀t).right
 
 end Finset
