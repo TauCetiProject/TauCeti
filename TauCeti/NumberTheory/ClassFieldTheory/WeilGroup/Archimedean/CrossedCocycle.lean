@@ -74,10 +74,8 @@ theorem crossedCocycle_j_mul_conj :
 /-- The value at the lift of conjugation intertwines the two complex restrictions. -/
 theorem crossedCocycle_j_mul_conj_includeComplex (z : ℂˣ) :
     c j * β Complex.conjAe (c (includeComplex z)) = c (includeComplex (star z)) * c j := by
-  have h := mul_inv_eq_iff_eq_mul.mp (j_mul_includeComplex_mul_inv_j z)
-  have he := congrArg c h
-  rw [c.apply_mul, c.apply_mul] at he
-  simpa using he
+  rw [← eq_inv_mul_iff_mul_eq, ← mul_assoc]
+  simpa using c.action_apply_inv_mul_mul j (includeComplex (star z))
 
 /-- Reconstruct a cocycle from its complex restriction and its value at the lift. -/
 theorem crossedCocycleOfJ_apply_j (hc : ∀ z, c (includeComplex z) = f z) :

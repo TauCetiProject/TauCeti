@@ -17,7 +17,9 @@ public section
 
 open Matrix
 
-namespace TauCeti
+open TauCeti
+
+namespace Matrix.GeneralLinearGroup
 
 /-- The nontrivial complex Galois automorphism acts on invertible matrices by
 entrywise conjugation. -/
@@ -26,4 +28,4 @@ theorem glMapMulAut_conjAe_apply {n : Type*} [Fintype n] [DecidableEq n] (P : GL
   ext i j
   simp [AlgEquiv.smul_def]
 
-end TauCeti
+end Matrix.GeneralLinearGroup

@@ -26,6 +26,7 @@ public section
 noncomputable section
 
 open Matrix
+open Matrix.GeneralLinearGroup (glMapMulAut_conjAe_apply)
 open scoped Quaternion
 
 namespace TauCeti.ClassFieldTheory.WeilGroupReal
@@ -56,7 +57,8 @@ theorem quaternionCocycle_j : quaternionCocycle j = J := by
   exact crossedCocycleOfJ_j ..
 
 /-- Changing basis preserves the scalar restriction of the quaternionic cocycle. -/
-theorem smul_quaternionCocycle_includeComplex (P : GL (Fin 2) ℂ) (z : ℂˣ) :
+theorem _root_.Matrix.GeneralLinearGroup.smul_quaternionCocycle_includeComplex
+    (P : GL (Fin 2) ℂ) (z : ℂˣ) :
     (P • quaternionCocycle) (includeComplex z) = S z := by
   rw [CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, quaternionCocycle_includeComplex]
   simpa using (GeneralLinearGroup.scalar_commute z P).symm
@@ -71,7 +73,7 @@ theorem eq_smul_quaternionCocycle_iff
   · have he := CrossedCocycle.eq_smul_iff.mp h j
     rw [quaternionCocycle_j] at he
     simpa using he
-  apply crossedCocycle_ext fun z ↦ (hc z).trans (smul_quaternionCocycle_includeComplex P z).symm
+  apply crossedCocycle_ext fun z ↦ (hc z).trans (P.smul_quaternionCocycle_includeComplex z).symm
   rw [eq_comm, CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, quaternionCocycle_j]
   simpa using hj.symm
 
@@ -82,7 +84,7 @@ theorem mem_orbit_quaternionCocycle_iff
       ∀ z, c (includeComplex z) = S z := by
   constructor
   · rintro ⟨P, rfl⟩ z
-    exact smul_quaternionCocycle_includeComplex P z
+    exact P.smul_quaternionCocycle_includeComplex z
   intro hc
   have h : c j * β Complex.conjAe (c j) = S (-1) := by
     exact (crossedCocycle_j_mul_conj c).trans (hc _)
