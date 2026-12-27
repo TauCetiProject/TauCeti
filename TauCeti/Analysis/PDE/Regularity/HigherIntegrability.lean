@@ -369,6 +369,11 @@ theorem meyersGain_def (n : ℕ) (b : ℝ) :
     meyersGain n b = 2 * n / (n + 1) * gehringGain n ((n + 1) / n) b :=
   (rfl)
 
+/-- The gain in Meyers' theorem is `0` in dimension `0`. -/
+@[simp]
+theorem meyersGain_zero (b : ℝ) : meyersGain 0 b = 0 := by
+  simp [meyersGain_def]
+
 /-- The gain in Meyers' theorem is positive in every dimension `n ≥ 1` for `b > -1`. -/
 theorem meyersGain_pos {n : ℕ} (hn : 0 < n) {b : ℝ} (hb : -1 < b) : 0 < meyersGain n b := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -379,7 +384,7 @@ theorem meyersGain_pos {n : ℕ} (hn : 0 < n) {b : ℝ} (hb : -1 < b) : 0 < meye
 theorem meyersGain_antitoneOn (n : ℕ) : AntitoneOn (meyersGain n) (Ioi (-1)) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · intro b _ b' _ _
-    simp [meyersGain_def]
+    simp
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   intro b hb b' hb' hbb'
   exact mul_le_mul_of_nonneg_left
@@ -426,7 +431,7 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence :
           ⨍⁻ x in ball x₀ R, (‖F x‖ₑ / ENNReal.ofReal lam) ^ (2 + ε) ∂mu) := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K ε hε hεle => absurd hεle (by simp [hε])⟩
   have hn := Module.finrank_pos (R := ℝ) (M := EuclideanSpace ℝ ι)
   obtain ⟨s, hs, hs1', hs2', hsn⟩ := exists_one_le_lt_two_inv_sub_inv_lt hn
   have hs1 : 1 ≤ s := by exact_mod_cast hs1'
@@ -874,7 +879,7 @@ theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence :
               ∂mu) := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   have hn := Module.finrank_pos (R := ℝ) (M := EuclideanSpace ℝ ι)
   obtain ⟨s, hs, hs1', hs2', hsn⟩ := exists_one_le_lt_two_inv_sub_inv_lt hn
   have hs1 : 1 ≤ s := by exact_mod_cast hs1'

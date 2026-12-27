@@ -410,7 +410,7 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunctio
           eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -453,7 +453,7 @@ theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_e
         -∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence
     (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle {p _ _ Omega a lam Lam F r₀} hb h hK ha hF hdens hr₀ => ?_⟩

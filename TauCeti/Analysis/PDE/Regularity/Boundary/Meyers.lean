@@ -840,7 +840,7 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence :
           eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -910,7 +910,7 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence 
             -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
@@ -966,7 +966,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_conj
             eLpNorm F p (mu.restrict Omega) / ENNReal.ofReal lam := by
   -- In dimension `0` the gain is `0`, so there is no admissible `ε`.
   rcases isEmpty_or_nonempty ι with hι | hι
-  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [meyersGain_def, hε])⟩
+  · exact ⟨0, fun K θ _ ε hε hεle => absurd hεle (by simp [hε])⟩
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle

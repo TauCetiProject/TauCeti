@@ -216,10 +216,10 @@ reverse Hölder constant `b`:
 
 For `q > 1` and `b ≥ 0`, Gehring's lemma (`TauCeti.exists_setLAverage_rpow_add_le`) improves the
 reverse Hölder inequality with constant `b` in a space of dimension `d` from `L^q` to `L^{q + δ}`
-for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`) and
-decreases as `b` grows (`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal
-gain, which is itself at most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ`
-(`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
+for every `0 < δ ≤ gehringGain d q b`. The gain is positive (`TauCeti.gehringGain_pos`; for
+`b > -1` only when `q > 1`, `TauCeti.gehringGain_pos_iff`) and decreases as `b` grows
+(`TauCeti.gehringGain_antitoneOn`). It is a lower bound for the optimal gain, which is itself at
+most `q 4ᵈ / (b - 4ᵈ)` for `b > 4ᵈ` (`TauCeti.lt_div_sub_of_forall_setLAverage_rpow_add_le`). -/
 noncomputable def gehringGain (d : ℕ) (q b : ℝ) : ℝ :=
   min 1 ((q - 1) * (4 * (b + 1))⁻¹ ^ q / (4 * 4 ^ d * (b + 1)))
 
@@ -240,9 +240,9 @@ theorem gehringGain_pos (d : ℕ) {q b : ℝ} (hq : 1 < q) (hb : -1 < b) : 0 < g
   rw [gehringGain_def]
   exact lt_min one_pos (by positivity)
 
-/-- The gain in Gehring's lemma is positive only for `q > 1`, when `b > -1`. -/
-private theorem one_lt_of_gehringGain_pos {d : ℕ} {q b : ℝ} (hb : -1 < b)
-    (h : 0 < gehringGain d q b) : 1 < q := by
+/-- For `b > -1`, the gain in Gehring's lemma is positive exactly when `q > 1`. -/
+theorem gehringGain_pos_iff {d : ℕ} {q b : ℝ} (hb : -1 < b) : 0 < gehringGain d q b ↔ 1 < q := by
+  refine ⟨fun h ↦ ?_, fun hq ↦ gehringGain_pos d hq hb⟩
   have hb' : 0 < b + 1 := by linarith
   rw [gehringGain_def, lt_min_iff] at h
   by_contra! hq
@@ -747,7 +747,7 @@ private theorem exists_setLAverage_rpow_add_le_of_measurable {q δ : ℝ} (b : �
         C * ((⨍⁻ x in ball x₀ R, g x ^ q ∂μ) ^ ((q + δ) / q) +
           ⨍⁻ x in ball x₀ R, h x ^ (q + δ) ∂μ) := by
   have hq : 1 < q :=
-    one_lt_of_gehringGain_pos (neg_one_lt_zero.trans_le b.coe_nonneg) (hδ.trans_le hδb)
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1 (hδ.trans_le hδb)
   have hq0 : 0 < q := one_pos.trans hq
   -- The height ratio `ε`, and the constant `C₀` of the absorption lemma for the coefficient
   -- `θ < 1` and the exponent `β = dim E · δ / q`.
@@ -855,7 +855,7 @@ theorem exists_setLAverage_rpow_add_le_of_rpow {s p ε : ℝ} (hs : 0 < s) (b : 
     rw [div_le_iff₀ hs]
     linarith
   have hq : 1 < q :=
-    one_lt_of_gehringGain_pos (neg_one_lt_zero.trans_le b.coe_nonneg)
+    (gehringGain_pos_iff (neg_one_lt_zero.trans_le b.coe_nonneg)).1
       ((div_pos hε hs).trans_le hδle)
   have hsp : s < p := (one_lt_div hs).1 hq
   obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le (μ := μ) b (div_pos hε hs) hδle
