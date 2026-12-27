@@ -20,7 +20,8 @@ import TauCeti.MeasureTheory.Group.Measure
 
 An integer matrix `A : Matrix ι ι ℤ` acts on the unit torus `UnitAddTorus ι = (ℝ / ℤ)^ι` by the
 continuous additive map `TauCeti.toralEndomorphism A = Matrix.smulVecHom A UnitAddCircle`, the map
-induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`, and
+induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`, as a semiconjugacy
+`TauCeti.semiconj_coe_mulVec_toralEndomorphism`, and
 `TauCeti.toralEndomorphism_iterate_coe_pi` for its iterates). It is functorial in
 the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`), so its iterates are
 the toral endomorphisms of the powers of the matrix (`TauCeti.iterate_toralEndomorphism`).
@@ -92,6 +93,13 @@ theorem toralEndomorphism_coe_pi (A : Matrix ι ι ℤ) (t : ι → ℝ) :
       fun k ↦ ((A.map ((↑) : ℤ → ℝ) *ᵥ t) k : UnitAddCircle) :=
   A.smulVecHom_coe_pi (1 : ℝ) t
 
+/-- The coordinate quotient `ℝ^ι → (ℝ / ℤ)^ι` semiconjugates the real matrix action of `A` to the
+toral endomorphism of `A`. -/
+theorem semiconj_coe_mulVec_toralEndomorphism (A : Matrix ι ι ℤ) :
+    Function.Semiconj (fun (t : ι → ℝ) i ↦ (t i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
+      (A.map ((↑) : ℤ → ℝ) *ᵥ ·) (toralEndomorphism A) :=
+  fun t ↦ (toralEndomorphism_coe_pi A t).symm
+
 /-- The toral endomorphism of a product of matrices is the composite of their toral
 endomorphisms. -/
 theorem toralEndomorphism_mul (A B : Matrix ι ι ℤ) :
@@ -105,10 +113,8 @@ all iterates. -/
 theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : ι → ℝ) :
     (toralEndomorphism A)^[n] (fun i ↦ (t i : UnitAddCircle)) =
       fun k ↦ ((((A.map ((↑) : ℤ → ℝ)).toLin' ^ n) t k : ℝ) : UnitAddCircle) := by
-  have hsemi : Function.Semiconj (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle))
-      (A.map ((↑) : ℤ → ℝ)).toLin' (toralEndomorphism A) := fun t ↦ by
-    rw [toLin'_apply', mulVecLin_apply, toralEndomorphism_coe_pi]
-  rw [← hsemi.iterate_right n t, FunLike.coe_pow_eq_iterate]
+  rw [← (semiconj_coe_mulVec_toralEndomorphism A).iterate_right n t, FunLike.coe_pow_eq_iterate,
+    toLin'_apply', coe_mulVecLin]
 
 omit [DecidableEq ι] in
 /-- The toral endomorphism of an integer matrix is zero only for the zero matrix. -/

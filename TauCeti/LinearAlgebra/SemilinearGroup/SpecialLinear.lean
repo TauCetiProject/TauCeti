@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.SemilinearGroup.Scalar
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Determinant.Semilinear
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.LinearMap.Proportional
 import TauCeti.LinearAlgebra.SpecialLinearGroup.Basic
 
@@ -150,15 +151,12 @@ private theorem exists_forall_apply_smul_eq (hV : 1 < Module.rank K V) {f : V �
   rcases eq_or_ne v 0 with rfl | hv
   · exact ⟨0, by simp⟩
   obtain ⟨w, hw⟩ := exists_linearIndependent_pair_of_one_lt_rank hV hv
-  have hwv : w ∉ K ∙ v := fun h ↦
-    let ⟨a, ha⟩ := Submodule.mem_span_singleton.1 h
-    (LinearIndependent.pair_iff' hv).1 hw a ha
-  obtain ⟨φ, hφw, hφ⟩ := (K ∙ v).exists_dual_map_eq_bot_of_notMem hwv inferInstance
-  have hφv : φ v = 0 := by
-    simpa [hφ] using Submodule.mem_map_of_mem (f := φ) (Submodule.mem_span_singleton_self v)
-  refine ⟨φ (f ((φ w)⁻¹ • w)), fun c ↦ ?_⟩
-  simpa [hφw] using apply_smul_eq_of_mem_centralizer hf (φ := φ) (v := c • v) (by simp [hφv])
-    ((φ w)⁻¹ • w)
+  obtain ⟨φ, hφ⟩ := hw.exists_dual_forall_apply_eq_ite
+  have hφv : φ 1 v = 0 := by simpa using hφ 1 0
+  have hφw : φ 1 w = 1 := by simpa using hφ 1 1
+  refine ⟨φ 1 (f w), fun c ↦ ?_⟩
+  simpa [hφw] using
+    apply_smul_eq_of_mem_centralizer hf (φ := φ 1) (v := c • v) (by simp [hφv]) w
 
 /-- **The centralizer of `SL(V)`.** In dimension at least two, the additive automorphisms of `V`
 that commute with `SL(V)` are the multiplications by nonzero scalars. -/

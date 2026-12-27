@@ -222,16 +222,19 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {ι : Type*} [Fintype ι] (b : Basis ι ℂ F)
 
 /-- **Conjugating an automorphism by the conjugation of the coordinates inverts its normalized
-determinant**, as conjugating by any conjugate-linear isomorphism does
-(`ContinuousLinearEquiv.normalizedDet_conjₛₗ`). -/
+determinant**, since it conjugates the determinant
+(`Module.Basis.det_coordConj_comp_comp_coordConj`) and complex conjugation inverts points of the
+circle. -/
 @[simp]
 theorem normalizedDet_coordConjL_trans_trans_coordConjL (A : F ≃L[ℂ] F) :
     (b.coordConjL.trans (A.trans b.coordConjL) : F ≃L[ℂ] F).normalizedDet =
       A.normalizedDet⁻¹ := by
-  have h : (b.coordConjL.trans (A.trans b.coordConjL) : F ≃L[ℂ] F) =
-      (b.coordConjL.symm.trans A).trans b.coordConjL := by
-    ext v
-    simp
-  rw [h, ContinuousLinearEquiv.normalizedDet_conjₛₗ]
+  have h : ((b.coordConjL.trans (A.trans b.coordConjL) : F ≃L[ℂ] F).toLinearEquiv : F →ₗ[ℂ] F) =
+      b.coordConj.toLinearMap ∘ₛₗ (A.toLinearEquiv : F →ₗ[ℂ] F) ∘ₛₗ b.coordConj.toLinearMap :=
+    LinearMap.ext fun v ↦ by simp
+  ext1
+  rw [Circle.coe_inv_eq_conj, ContinuousLinearEquiv.coe_normalizedDet,
+    ContinuousLinearEquiv.coe_normalizedDet, h, det_coordConj_comp_comp_coordConj]
+  simp
 
 end Module.Basis

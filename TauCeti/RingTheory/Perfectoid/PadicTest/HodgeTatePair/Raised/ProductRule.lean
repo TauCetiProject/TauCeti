@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Raised.HodgeTateMap
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff.Tensor
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Product
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle.Leibniz
+public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ProductRule
+public import TauCeti.Algebra.Category.Grp.FunctorTensor.ModuleCoeff
+
+/-!
+# The product rule for the Hodge–Tate map with raised coefficients
+
+For Hodge classes `x` of degree `q` of `N` and `y` of `N'`, with `N`, `N'` valued in
+`AddCommGrpCat.{max u s}`, the Hodge–Tate map `λ` with raised coefficients
+(`TauCeti.PadicTest.HodgeTatePair.raisedHodgeTateMap`) satisfies the graded
+binomial rule `λ_l (x × y) = ∑_{i ≤ l} C(l, i) (-1)^((q + i)(l - i)) μ (λ_i x ⊠ λ_{l-i} y)`, where
+`×` is the external product along the wedge product of exterior forms, `⊠` the total external
+product and `μ` the multiplication of the generic rings.
+
+The exterior forms and the generic rings are raised by `CategoryTheory.Functor.uliftCoeff` to
+`AddCommGrpCat.{max u s}`, the setting of `raisedHodgeTateMap` (classes such as point classes live
+there). Raising commutes with objectwise tensor products only up to `Functor.uliftCoeffTensorIso`,
+so the wedge product and the multiplication are raised through it. For `N = N₀ ⋙ uliftFunctor` and
+`N' = N₀' ⋙ uliftFunctor`, the rule for the raised `N₀ ⊗ N₀'` follows by naturality
+(`mk₀_comp_raisedHodgeTateMap`) along `Functor.uliftCoeffTensorIso N₀ N₀'`.
+
+The proof applies the abstract product rule
+`CategoryTheory.Functor.weightedExtComparison_externalProduct_whiskerRight`: the class of the raised
+contraction cocycle (`raisedContractionCocycle`) is a graded derivation of the raised wedge product
+(`TauCeti.FunctorCocycle.externalProduct_comp_extClass`), and the
+comparison map from Hodge pairs is multiplicative
+(`whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom`).
+
+## Main results
+
+* `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_raisedWedgePairing_comp_contraction`: the
+  raised contraction class is a graded derivation of the raised wedge product.
+* `TauCeti.PadicTest.HodgeTatePair.raisedHodgeTateMap_mk₀_comp_externalProduct`: the product rule
+  for `raisedHodgeTateMap`.
+
+## Provenance
+
+Adapted from `New.Variety.HodgeTatePair.contractionPow_succ_cup`,
+`New.Variety.HodgeTatePair.contractionPow_cup` and `New.Variety.hodgeTateMap_cup` in
+`src/Lib/PadicComparison/HodgeTate/Map.lean`, and `New.Variety.Comparison.pull_cup`, of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open CategoryTheory Abelian TauCeti.Abelian Limits TensorProduct
+
+universe t' w' s u
+
+namespace TauCeti.PadicTest.HodgeTatePair
+
+variable (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
+
+local notation "T" => objectwiseTensor (HodgeTatePair p R)
+
+/-- The raised grade involution. -/
+noncomputable abbrev raisedGradeInvolution :
+    raisedExteriorAlg.{s, u} p R ⟶ raisedExteriorAlg.{s, u} p R :=
+  (Functor.uliftCoeff.{s, u} _).map (gradeInvolution p R)
+
+/-- The wedge product on the raised exterior algebras. -/
+noncomputable abbrev raisedWedgePairing :
+    ((T).obj (raisedExteriorAlg.{s, u} p R)).obj (raisedExteriorAlg.{s, u} p R) ⟶
+      raisedExteriorAlg.{s, u} p R :=
+  (Functor.uliftCoeffTensorIso.{s} (exteriorAlg p R) (exteriorAlg p R)).inv ≫
+    (Functor.uliftCoeff.{s, u} _).map (wedgePairing p R)
+
+/-- The multiplication of the raised generic rings. -/
+noncomputable abbrev raisedGenericMulPairing :
+    ((T).obj (raisedGenericAddCommGrp.{s, u} p R)).obj (raisedGenericAddCommGrp.{s, u} p R) ⟶
+      raisedGenericAddCommGrp.{s, u} p R :=
+  (Functor.uliftCoeffTensorIso.{s} (genericAddCommGrp p R) (genericAddCommGrp p R)).inv ≫
+    (Functor.uliftCoeff.{s, u} _).map (genericMulPairing p R)
+
+/-- The raised projection to the generic ring is multiplicative. -/
+theorem raisedWedgePairing_comp_raisedExteriorProj :
+    raisedWedgePairing.{s, u} p R ≫ raisedExteriorProj.{s, u} p R =
+      ((T).map (raisedExteriorProj.{s, u} p R)).app (raisedExteriorAlg.{s, u} p R) ≫
+        ((T).obj (raisedGenericAddCommGrp.{s, u} p R)).map (raisedExteriorProj.{s, u} p R) ≫
+          raisedGenericMulPairing.{s, u} p R :=
+  Functor.uliftCoeffTensorIso_inv_comp_map_comp_map wedgePairing_comp_exteriorProj
+
+/-- The raised grade involution fixes the projection to the generic ring. -/
+theorem raisedGradeInvolution_comp_raisedExteriorProj :
+    raisedGradeInvolution.{s, u} p R ≫ raisedExteriorProj.{s, u} p R =
+      raisedExteriorProj.{s, u} p R := by
+  rw [← Functor.map_comp, gradeInvolution_comp_exteriorProj]
+
+/-- The raised wedge product intertwines the tensor square of the raised contraction cocycle with
+the raised cocycle, as `wedgePairing_app_comp_contractionCocycle_component` does unraised. -/
+theorem raisedWedgePairing_app_comp_raisedContractionCocycle_component {P Q : HodgeTatePair p R}
+    (f : P ⟶ Q) :
+    (raisedWedgePairing.{s, u} p R).app P ≫ (raisedContractionCocycle.{s, u} p R).component f =
+      ((raisedContractionCocycle.{s, u} p R).tensor
+          (raisedContractionCocycle.{s, u} p R)).component f ≫
+        (biprod.fst ≫ raisedWedgePairing.{s, u} p R + biprod.snd ≫
+          ((T).map (raisedGradeInvolution.{s, u} p R)).app (raisedExteriorAlg.{s, u} p R) ≫
+            raisedWedgePairing.{s, u} p R).app Q :=
+  FunctorCocycle.uliftCoeffTensorIso_inv_app_comp_whiskerRight_component _ _ _ f
+    (wedgePairing_app_comp_contractionCocycle_component f)
+
+/-- The raised grade involution anticommutes with the raised contraction class (the raised
+`mk₀_gradeInvolution_comp_totalExtClass`). -/
+theorem mk₀_raisedGradeInvolution_comp_contraction
+    [HasExt.{w'} (HodgeTatePair p R ⥤ AddCommGrpCat.{max u s})] :
+    TotalExt.comp (TotalExt.mk₀ (raisedGradeInvolution.{s, u} p R))
+        (DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass : TotalExt.{w'} _ _) =
+      -TotalExt.comp (DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass)
+        (TotalExt.mk₀ (raisedGradeInvolution.{s, u} p R)) := by
+  -- the statement does not mention unraised `Ext` groups, so any choice of them will do
+  have := HasExt.standard (HodgeTatePair p R ⥤ AddCommGrpCat.{u})
+  have hc := congrArg (TotalExt.map (Functor.uliftCoeff.{s, u} _))
+    (mk₀_gradeInvolution_comp_totalExtClass (p := p) (R := R))
+  rwa [map_neg, TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_mk₀,
+    map_totalExtClass_contractionCocycle] at hc
+
+/-- **Leibniz rule for the raised contraction class**: it is a graded derivation of the raised
+wedge product on external products. -/
+theorem externalProduct_comp_raisedWedgePairing_comp_contraction
+    [HasExt.{w'} (HodgeTatePair p R ⥤ AddCommGrpCat.{max u s})]
+    {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{max u s}} [M.HasFlatValues] {a : ℕ}
+    (x : Ext.{w'} M (raisedExteriorAlg.{s, u} p R) a)
+    (y : TotalExt.{w'} L (raisedExteriorAlg.{s, u} p R)) :
+    TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
+        (TotalExt.mk₀ (raisedWedgePairing.{s, u} p R)))
+        (DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass) =
+      (-1 : ℤ) ^ a • TotalExt.comp (TotalExt.externalProduct
+          (TotalExt.comp (DirectSum.of _ a x) (TotalExt.mk₀ (raisedGradeInvolution.{s, u} p R)))
+          (TotalExt.comp y (DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass)))
+          (TotalExt.mk₀ (raisedWedgePairing.{s, u} p R)) +
+        TotalExt.comp (TotalExt.externalProduct
+          (TotalExt.comp (DirectSum.of _ a x)
+            (DirectSum.of _ 1 (raisedContractionCocycle.{s, u} p R).extClass)) y)
+          (TotalExt.mk₀ (raisedWedgePairing.{s, u} p R)) :=
+  FunctorCocycle.externalProduct_comp_extClass _ _ _
+    (raisedWedgePairing_app_comp_raisedContractionCocycle_component.{s, u} p R) x y
+
+section Comparison
+
+variable {p R} {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R))
+  {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
+  (toSqZero : B ⟶ toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.sqZeroExt)
+
+/-- The raised `toHodgePairExteriorHom` is multiplicative. -/
+theorem whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom :
+    (toHodgePair p R ψ).whiskerLeft TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} ≫
+        (Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ) =
+      ((T).map ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))).app _ ≫
+        ((T).obj (raisedExteriorAlg.{s, u} p R)).map
+          ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ)) ≫
+        raisedWedgePairing.{s, u} p R := by
+  rw [TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing, Functor.whiskerLeft_comp,
+    Functor.whiskerLeft_uliftCoeffTensorIso_inv, ← Functor.uliftCoeff_map_whiskerLeft]
+  -- `toHodgePair ⋙ (⋀ ⊗ ⋀)` and `(toHodgePair ⋙ ⋀) ⊗ (toHodgePair ⋙ ⋀)` agree by
+  -- `objectwiseTensor.comp_obj_obj`, which holds by `rfl`
+  exact Functor.uliftCoeffTensorIso_inv_comp_map_comp_map
+    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ)
+
+/-- **Product rule for the raised Hodge–Tate map.** For classes `x`, `y` of degrees `q`, `q'` with
+coefficient functors `N`, `N'` valued in `AddCommGrpCat.{max u s}`, the raised Hodge–Tate map sends
+their external product along the raised wedge product to
+`∑_{i ≤ l} C(l, i) (-1)^((q + i)(l - i)) μ (λ_i x ⊠ λ_{l-i} y)`, with `μ` the raised
+multiplication of the generic rings. -/
+theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
+    [HasExt.{w'} (HodgeTatePair p R ⥤ AddCommGrpCat.{max u s})]
+    [HasExt.{t'} (TauCeti.CommAlgCat.HodgePair.{u} k ⥤ AddCommGrpCat.{max u s})]
+    {N N' : CommAlgCat.{u} k ⥤ AddCommGrpCat.{max u s}}
+    [(TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N).HasFlatValues] [(B ⋙ N).HasFlatValues]
+    {q q' n : ℕ} (hq : q + q' = n) (l : ℕ)
+    (x : Ext.{t'} (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N)
+      ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp) q)
+    (y : Ext.{t'} (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N')
+      ((Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp) q') :
+    raisedHodgeTateMap.{t', w', s} ψ toSqZero (((objectwiseTensor _).obj N).obj N') l n
+        ((Ext.mk₀ (eqToHom
+            (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N'))).comp
+          (Ext.externalProduct TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u}
+            x y hq) (zero_add n)) =
+      ∑ i ∈ Finset.range (l + 1), ((l.choose i : ℤ) * (-1) ^ ((q + i) * (l - i))) •
+        TotalExt.comp (TotalExt.externalProduct
+          (raisedHodgeTateMap.{t', w', s} ψ toSqZero N i q x)
+          (raisedHodgeTateMap.{t', w', s} ψ toSqZero N' (l - i) q' y))
+          (TotalExt.mk₀ (raisedGenericMulPairing.{s, u} p R)) := by
+  simp only [raisedHodgeTateMap_def]
+  exact Functor.weightedExtComparison_externalProduct_whiskerRight
+    (F := (Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)
+    (F' := raisedExteriorAlg.{s, u} p R) (S := raisedGenericAddCommGrp.{s, u} p R)
+    (toHodgePair p R ψ) ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))
+    TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} (raisedWedgePairing.{s, u} p R)
+    toSqZero (raisedContractionCocycle.{s, u} p R).extClass
+    (raisedExteriorProj.{s, u} p R) (raisedGenericMulPairing.{s, u} p R)
+    (raisedGradeInvolution.{s, u} p R)
+    (raisedWedgePairing_comp_raisedExteriorProj p R)
+    (mk₀_raisedGradeInvolution_comp_contraction p R)
+    (raisedGradeInvolution_comp_raisedExteriorProj p R)
+    (fun x y ↦ externalProduct_comp_raisedWedgePairing_comp_contraction
+      (M := B ⋙ N) (L := B ⋙ N') p R x y)
+    (whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom ψ) hq l x y
+
+end Comparison
+
+end TauCeti.PadicTest.HodgeTatePair

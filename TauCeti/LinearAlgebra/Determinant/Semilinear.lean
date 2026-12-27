@@ -27,6 +27,8 @@ basis with `σ` applied to every entry, and `σ` commutes with determinants of m
 * `LinearMap.det_conjₛₗ`: conjugation by a `σ`-semilinear isomorphism applies `σ` to the
   determinant.
 * `LinearEquiv.det_conjₛₗ`: the same for a linear automorphism, with determinants in the units.
+* `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugation by the conjugation of the
+  coordinates in a basis conjugates the determinant.
 * `LinearMap.even_finrank_of_conjLinear_sq_eq_neg`: a conjugate-linear endomorphism squaring to
   minus the identity forces even finrank on a free module when no scalar times its conjugate
   equals minus one. For finite-dimensional complex cohomology, this gives the parity
@@ -71,6 +73,16 @@ theorem _root_.LinearEquiv.det_conjₛₗ (A : M ≃ₗ[R] M) (K : M ≃ₛₗ[�
     rw [LinearEquiv.coe_det, LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.det_conjₛₗ]
     simp
 
+/-- **Conjugating an endomorphism by the conjugation of the coordinates in a basis conjugates its
+determinant.** -/
+@[simp]
+theorem _root_.Module.Basis.det_coordConj_comp_comp_coordConj [StarRing R] {ι : Type*}
+    (b : Module.Basis ι R M) (f : M →ₗ[R] M) :
+    LinearMap.det (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
+      star (LinearMap.det f) := by
+  have h := LinearMap.det_conjₛₗ f b.coordConj
+  rwa [b.coordConj_symm, starRingEnd_apply] at h
+
 /-- A conjugate-linear endomorphism squaring to minus the identity forces even finrank on a free
 module when no scalar times its conjugate equals minus one. The finrank is zero for a free module
 with no finite basis.
@@ -96,9 +108,7 @@ theorem even_finrank_of_conjLinear_sq_eq_neg {K V : Type*} [CommRing K] [StarRin
       intro x
       simp only [mul_apply_eq_comp, f, g, κ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         b.coordConj_coordConj, hJ, LinearMap.neg_apply, one_apply_eq_self]
-    have hg : g.det = star f.det := by
-      have h := LinearMap.det_conjₛₗ f b.coordConj
-      rwa [b.coordConj_symm, starRingEnd_apply] at h
+    have hg : g.det = star f.det := b.det_coordConj_comp_comp_coordConj f
     have hdet : LinearMap.det (-1 : V →ₗ[K] V) = (-1 : K) ^ Module.finrank K V := by
       simpa using LinearMap.det_smul (-1 : K) (1 : V →ₗ[K] V)
     have hd : f.det * star f.det = -1 := by

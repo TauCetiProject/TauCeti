@@ -11,35 +11,56 @@ public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Basic.NNReal.Floor
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.Process.ConvergenceInDistribution
 import TauCeti.Probability.Independence.Process.PartialSums
 import TauCeti.Probability.InfinitelyDivisible.IidArray
+import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.CharFun
+import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
+import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk.Tight
 
 /-!
-# Random walks converging to a Lévy process: finite-dimensional laws
+# Random walks converging to a Lévy process
 
 Let `ρ n` be laws on `ℝ` and `k n → ∞` integers such that the sum of `k n` independent draws from
 `ρ n` converges in distribution to a law `ν`. Run the random walk with steps of law `ρ n` at speed
-`k n`: its path is the step path `t ↦ S ⌊k n * t⌋` of its partial sums `S`. If `X` is a Lévy process
-in law whose value at time `1` has law `ν`, then the values of the step paths at finitely many times
-converge jointly in distribution to those of `X`
-(`MeasureTheory.TendstoInDistribution.stepPath_eval_levy`). Such an `X` always exists: `ν` is
-infinitely divisible (`MeasureTheory.TendstoInDistribution.isInfinitelyDivisible_of_iid`), hence the
-law at time `1` of a Lévy process in law
-(`TauCeti.IsInfinitelyDivisible.exists_isLevyProcessInLaw_map_one_eq`).
+`k n`: its path is the step path `t ↦ S ⌊k n * t⌋` of its partial sums `S`. Skorokhod's theorem says
+that these random paths converge in distribution, for the J1 topology on `D([0, ∞); ℝ)`, to the Lévy
+process whose value at time `1` has law `ν`.
+
+## Main results
+
+* `MeasureTheory.TendstoInDistribution.stepPath_eval_levy`: convergence of the finite-dimensional
+  laws. If `X` is a Lévy process in law and `X 1` has law `ν`, then the values of the step paths at
+  finitely many times converge jointly in distribution to those of `X`.
+* `MeasureTheory.TendstoInDistribution.stepPath_levy`: **Skorokhod's theorem**. If moreover all the
+  paths of `X` are càdlàg, so that `X` is a random element of `D([0, ∞); ℝ)`, then the step paths
+  converge in distribution to `X` for the J1 topology.
+* `TauCeti.IsLevyProcessInLaw.tendstoInDistribution_stepPath_iff`: for `k n → ∞`, the step paths
+  converge to such an `X` if and only if their values at time `1` converge to `X 1`.
+* `MeasureTheory.TendstoInDistribution.exists_isLevyProcess_stepPath`: such a limiting Lévy process
+  always exists.
+
+The law `ν` is infinitely divisible
+(`MeasureTheory.TendstoInDistribution.isInfinitelyDivisible_of_iid`), hence there is exactly one law
+on `D([0, ∞); ℝ)` under which the coordinate process is a Lévy process with law `ν` at time `1`
+(`TauCeti.IsInfinitelyDivisible.existsUnique_levyLaw`).
 
 The increment of the step path over `[s, t]` is a sum of `⌊k n * t⌋ - ⌊k n * s⌋ ∼ (t - s) * k n`
 draws from `ρ n`, so its characteristic function converges to `exp ((t - s) * distLog (charFun ν))`,
 which is that of `X t - X s`. The increments over disjoint intervals are independent, for the walks
-and for `X`, and convergence of the finite-dimensional laws follows.
+and for `X`, and convergence of the finite-dimensional laws follows. Convergence of the paths
+combines it with the tightness of their laws
+(`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepPath`).
 
 ## References
 
 * A. V. Skorokhod, *Limit theorems for stochastic processes with independent increments*, Theory of
-  Probability and its Applications 2 (1957), 138–171, Theorem 2.7, p. 151.
+  Probability and its Applications 2 (1957), 138–171, Theorem 2.7, p. 151, for paths on `[0, 1]`
+  and under convergence of the laws at every time.
 -/
 
 public section
@@ -97,5 +118,73 @@ theorem _root_.MeasureTheory.TendstoInDistribution.stepPath_eval_levy {ρ : ℕ 
   simp only [hlaw]
   rw [hlim, hX.charFun_map_eq_cexp_mul_distLog, hX1]
   exact hρ.tendsto_charFun_pow_of_iid hk hj u
+
+/-! ### Convergence of the paths -/
+
+section Paths
+
+variable {ρ : ℕ → Measure ℝ} [∀ n, IsProbabilityMeasure (ρ n)] {k : ℕ → ℕ}
+
+/-- **Skorokhod's theorem for random walks.** Let the sums of `k n → ∞` independent draws from `ρ n`
+converge in distribution to `ν`, and let `Y` be a random càdlàg path which is a Lévy process with
+`Y 1` of law `ν`. Then the step paths at speed `k n` of the partial sums of independent draws from
+`ρ n` converge in distribution to `Y`, for the J1 topology on `D([0, ∞); ℝ)`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.stepPath_levy {ν : Measure ℝ}
+    [IsProbabilityMeasure ν]
+    (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
+      (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop)
+    {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
+    {Y : Ω' → Cadlag ℝ} (hY : IsLevyProcessInLaw (fun t ω' ↦ Y ω' t) P')
+    (hY1 : P'.map (fun ω' ↦ Y ω' 1) = ν) :
+    TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ stepPath (k n) fun j ↦ ∑ i ∈ range j, ω i) atTop Y
+      (fun n ↦ Measure.infinitePi fun _ : ℕ ↦ ρ n) P' :=
+  tendstoInDistribution_of_isTight hρ.isTightMeasureSet_map_stepPath dense_univ fun J _ ↦
+    hρ.stepPath_eval_levy hk hY hY1 J
+
+/-- **Convergence of random walks at the single time `1`.** Let `Y` be a random càdlàg path which is
+a Lévy process and `k n → ∞`. The step paths at speed `k n` of the partial sums of independent draws
+from `ρ n` converge in distribution to `Y`, for the J1 topology, if and only if the sums of `k n`
+independent draws from `ρ n`, which have the laws of the values of these paths at time `1`, converge
+in distribution to `Y 1`. Only the reverse implication uses `k n → ∞`. -/
+theorem _root_.TauCeti.IsLevyProcessInLaw.tendstoInDistribution_stepPath_iff
+    {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
+    {Y : Ω' → Cadlag ℝ} (hY : IsLevyProcessInLaw (fun t ω' ↦ Y ω' t) P')
+    (hk : Tendsto k atTop atTop) :
+    TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ stepPath (k n) fun j ↦ ∑ i ∈ range j, ω i) atTop Y
+        (fun n ↦ Measure.infinitePi fun _ : ℕ ↦ ρ n) P' ↔
+      TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop (fun ω' ↦ Y ω' 1)
+        (fun n ↦ Measure.pi fun _ ↦ ρ n) P' := by
+  have hY1 := hY.aemeasurable 1
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hL : IsLevyProcess (fun t ω' ↦ Y ω' t) P' := ⟨hY, ae_of_all _ fun ω' ↦ (Y ω').isCadlag⟩
+    have h1 := (h.cadlag_eval (J := {1}) (by simpa using hL.ae_continuousAt 1)).continuous_comp
+      (continuous_apply ⟨1, by simp⟩)
+    refine h1.congr_map (fun n ↦ by fun_prop) hY1 (.of_forall fun n ↦ ?_)
+      (by simp only [Function.comp_def])
+    simp only [Function.comp_def, stepPath_apply, mul_one, Nat.floor_natCast]
+    rw [(hasLaw_sum_range_infinitePi (ρ n) (k n)).map_eq, iidSumLaw_def]
+  · exact (h.congr_map (W := id) (μ'' := P'.map fun ω' ↦ Y ω' 1) h.forall_aemeasurable
+      aemeasurable_id (.of_forall fun _ ↦ rfl) Measure.map_id.symm).stepPath_levy hk hY rfl
+
+/-- **Skorokhod's theorem for random walks, with the limit constructed.** If the sums of `k n → ∞`
+independent draws from `ρ n` converge in distribution to `ν`, then there is a law `Q` on
+`D([0, ∞); ℝ)` under which the coordinate process is a Lévy process with law `ν` at time `1`, and
+the step paths at speed `k n` of the partial sums of independent draws from `ρ n` converge in
+distribution to `Q` for the J1 topology. This `Q` is unique by
+`TauCeti.IsInfinitelyDivisible.existsUnique_levyLaw`, as `ν` is infinitely divisible by
+`MeasureTheory.TendstoInDistribution.isInfinitelyDivisible_of_iid`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_isLevyProcess_stepPath
+    {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    (hρ : TendstoInDistribution (fun n (x : Fin (k n) → ℝ) ↦ ∑ i, x i) atTop id
+      (fun n ↦ Measure.pi fun _ ↦ ρ n) ν) (hk : Tendsto k atTop atTop) :
+    ∃ (Q : Measure (Cadlag ℝ)) (_ : IsProbabilityMeasure Q),
+      IsLevyProcess (fun t (x : Cadlag ℝ) ↦ x t) Q ∧ Q.map (fun x ↦ x 1) = ν ∧
+        TendstoInDistribution (fun n (ω : ℕ → ℝ) ↦ stepPath (k n) fun j ↦ ∑ i ∈ range j, ω i) atTop
+          id (fun n ↦ Measure.infinitePi fun _ : ℕ ↦ ρ n) Q := by
+  obtain ⟨Q, ⟨hQ, hQ1⟩, -⟩ := (hρ.isInfinitelyDivisible_of_iid hk).existsUnique_levyLaw
+  have := hQ.isProbabilityMeasure
+  exact ⟨Q, this, hQ, hQ1, hρ.stepPath_levy hk hQ.toIsLevyProcessInLaw hQ1⟩
+
+end Paths
 
 end TauCeti.Cadlag

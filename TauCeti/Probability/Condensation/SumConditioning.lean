@@ -10,7 +10,6 @@ public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
-import TauCeti.Probability.ConditionalProbability
 
 /-!
 # A word of independent letters conditioned on its sum
@@ -113,18 +112,15 @@ theorem sumCond_eq_zero_iff {n k : ℕ} : sumCond μ n k = 0 ↔ sumMass μ n k 
 
 /-- The conditioned law `sumCond μ n k` is invariant under each permutation `σ` of the
 coordinates. -/
-theorem sumCond_map_piCongrLeft [SigmaFinite μ] (n k : ℕ) (σ : Equiv.Perm (Fin n)) :
+theorem sumCond_map_piCongrLeft (n k : ℕ) (σ : Equiv.Perm (Fin n)) :
     (sumCond μ n k).map (MeasurableEquiv.piCongrLeft (fun _ ↦ ℕ) σ) = sumCond μ n k := by
-  set e := MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℕ) σ
-  have hS : e ⁻¹' {w : Fin n → ℕ | ∑ i, w i = k} = {w | ∑ i, w i = k} := by
-    ext w
-    simp only [mem_preimage, mem_ofPred_eq]
-    rw [← Equiv.sum_comp σ]
-    simp only [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
-  have hmap : (wordLaw μ n).map e = wordLaw μ n :=
-    (measurePreserving_piCongrLeft (fun _ : Fin n ↦ μ) σ).map_eq
-  conv_lhs => rw [sumCond_def, ← hS]
-  rw [e.measurableEmbedding.map_cond_preimage, hmap, sumCond_def]
+  have hσ : ⇑(MeasurableEquiv.piCongrLeft (fun _ ↦ ℕ) σ) = fun w ↦ w ∘ σ.symm := by
+    ext w i
+    obtain ⟨j, rfl⟩ := σ.surjective i
+    rw [MeasurableEquiv.piCongrLeft_apply_apply, Function.comp_apply, σ.symm_apply_apply]
+  rw [hσ, sumCond_def]
+  exact (Measure.measurePreserving_comp_perm_cond_pi μ σ.symm fun w ↦ by
+    simp [Equiv.sum_comp σ.symm w]).map_eq
 
 /-! ### Sums of two blocks and prefixes -/
 

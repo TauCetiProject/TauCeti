@@ -84,19 +84,9 @@ theorem IsTypeOneWeightModule.apply_eq_of_e_smul_eq_zero (hM : IsTypeOneWeightMo
     {g h : M →ₗ[K] P}
     (H : ∀ (lam : X) (w : M), w ∈ weightSpace D q M lam → e D q i • w = 0 → g w = h w)
     {u : M} (he : e D q i • u = 0) : g u = h u := by
-  let p : Submodule K M := LinearMap.ker (Algebra.lsmul K K M (e D q i))
-  have mem_p (w : M) : w ∈ p ↔ e D q i • w = 0 := by
-    simp only [p, LinearMap.mem_ker, Algebra.lsmul_coe]
-  have hp (y : Y) : Set.MapsTo (DistribSMul.toLinearMap K M (k D q y)) p p := fun w hw => by
-    rw [SetLike.mem_coe, mem_p] at hw ⊢
-    rw [DistribSMul.toLinearMap_apply, ← mul_smul, e_mul_k, smul_assoc, mul_smul, hw, smul_zero,
-      smul_zero]
-  have hdec := p.inf_iSup_iInf_eigenspace hp fun (lam : X) y => q ^ D.pairing lam y
-  simp_rw [← weightSpace_eq_iInf_eigenspace, isTypeOneWeightModule_iff.mp hM, inf_top_eq] at hdec
-  have hu : u ∈ ⨆ lam, p ⊓ weightSpace D q M lam := hdec ▸ (mem_p u).mpr he
-  refine Submodule.eqOn_iSup_iff.mpr (fun lam w hw => ?_) hu
-  obtain ⟨hwp, hw⟩ := Submodule.mem_inf.mp hw
-  exact H lam w hw ((mem_p w).mp hwp)
+  have hu := hM.mem_of_forall_mem_e_smul_eq_zero (S := {i}) (P := LinearMap.eqLocus g h) (m := u)
+  simp only [Set.mem_singleton_iff, forall_eq, LinearMap.mem_eqLocus] at hu
+  exact hu H he
 
 variable (G : X → ℕ → M →ₗ[K] P) (hM : IsIntegrableAlong D q M {i})
   (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))

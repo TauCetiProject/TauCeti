@@ -8,7 +8,11 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 
 /-!
-# Roots in the integral span of a base, for pairings sharing the reflections
+# The span of the roots and the simple roots of a base
+
+The simple roots of a base `b` of a root pairing `P` span the same submodule as all the roots, over
+every ring of scalars. So the elements of the root span are the linear combinations of the simple
+roots.
 
 Mathlib's `RootPairing.Base.root_mem_span_int` says that every root of `P` lies in the `ℤ`-span of
 the simple roots of a base `b` of `P`. This file extends the statement to any crystallographic
@@ -18,6 +22,8 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 
 ## Main results
 
+* `RootPairing.Base.mem_rootSpan_iff_exists_sum_smul_root`: the elements of the span of the roots
+  are the linear combinations of the simple roots.
 * `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: the roots of `Q` lie in the `ℤ`-span
   of `{Q.root i : i ∈ b.support}`.
 -/
@@ -25,6 +31,16 @@ Mathlib's `RootPairing.Base.induction_reflect` on `P`.
 public section
 
 namespace RootPairing
+
+/-- **The elements of the span of the roots are the linear combinations of the simple roots**, over
+every ring of scalars `S`. For `S = ℤ` this describes the root lattice. -/
+theorem Base.mem_rootSpan_iff_exists_sum_smul_root {ι R S M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    [CommRing S] [Module S M] (b : P.Base) {x : M} :
+    x ∈ P.rootSpan S ↔ ∃ c : ι → S, x = ∑ i ∈ b.support, c i • P.root i := by
+  rw [rootSpan, ← Submodule.span_span_of_tower ℤ, ← b.span_int_root_support,
+    Submodule.span_span_of_tower, Submodule.mem_span_image_finset_iff_exists_fun']
+  simp only [eq_comm]
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's

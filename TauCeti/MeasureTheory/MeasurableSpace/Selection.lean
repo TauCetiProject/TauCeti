@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 
@@ -51,6 +52,8 @@ sets `{z | x ∈ M z}` are measurable. This applies to approximation problems wi
   onto a T1 space has a Borel section;
 * `IsOpenQuotientMap.exists_measurable_rightInverse_apply_eq` — that section can be chosen to
   pass through any prescribed point, for instance to send `1` to `1` for a homomorphism;
+* `IsOpenQuotientMap.measurableEmbedding_of_injective` — a continuous injection from an open
+  quotient of a Polish space into a Hausdorff space is a Borel embedding;
 * `IsClosed.exists_measurable_forall_mem` — a closed relation with nonempty fibres in a
   σ-compact Polish space has a measurable selection;
 * `Continuous.exists_measurable_isMinOn` — a jointly continuous function on a product with a
@@ -307,3 +310,32 @@ theorem _root_.IsOpenQuotientMap.exists_measurable_rightInverse_apply_eq [Topolo
   · simp [hz, hsq z]
 
 end TauCeti
+
+/-- A continuous injection from an open quotient of a Polish space into a Hausdorff
+space is a measurable embedding for the Borel measurable spaces. -/
+theorem IsOpenQuotientMap.measurableEmbedding_of_injective
+    {E Z X : Type*} [TopologicalSpace E] [PolishSpace E] [TopologicalSpace Z]
+    [MeasurableSpace Z] [BorelSpace Z] [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [BorelSpace X] {q : E → Z} (hq : IsOpenQuotientMap q)
+    {f : Z → X} (hf : Continuous f) (hi : Function.Injective f) : MeasurableEmbedding f := by
+  have := T2Space.of_injective_continuous hi hf
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  obtain ⟨r, hr, hri⟩ := hq.exists_measurable_rightInverse
+  refine ⟨hi, hf.measurable, ?_⟩
+  intro B hB
+  let T := {e : E | r (q e) = e}
+  have hT : MeasurableSet T :=
+    measurableSet_eq_fun (hr.comp hq.continuous.measurable) measurable_id
+  have he : f '' B = (f ∘ q) '' (q ⁻¹' B ∩ T) := by
+    ext x
+    constructor
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨r a, ⟨show q (r a) ∈ B from (hri a).symm ▸ ha, congrArg r (hri a)⟩, congrArg f (hri a)⟩
+    · rintro ⟨e, ⟨he, -⟩, rfl⟩
+      exact ⟨q e, he, rfl⟩
+  rw [he]
+  apply ((hq.continuous.measurable hB).inter hT).image_of_continuousOn_injOn
+    (hf.comp hq.continuous).continuousOn
+  intro a ha b hb hab
+  exact (show r (q a) = a from ha.2).symm.trans ((congrArg r (hi hab)).trans hb.2)

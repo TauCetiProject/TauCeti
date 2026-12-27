@@ -266,10 +266,8 @@ theorem Ad_lieExp_apply_eq_self_of_lie_eq_zero {X Y : LeftInvariantDerivation I 
 
 /-- **Derivations that bracket to zero have commuting exponentials.** -/
 theorem commute_lieExp_of_lie_eq_zero {X Y : LeftInvariantDerivation I G} (h : ⁅X, Y⁆ = 0) :
-    Commute (lieExp (I := I) X) (lieExp (I := I) Y) := by
-  have hconj := conj_lieExp (I := I) (lieExp (I := I) X) Y
-  rw [Ad_lieExp_apply_eq_self_of_lie_eq_zero h] at hconj
-  exact mul_inv_eq_iff_eq_mul.mp hconj
+    Commute (lieExp (I := I) X) (lieExp (I := I) Y) :=
+  commute_lieExp_of_Ad_apply_eq_self (Ad_lieExp_apply_eq_self_of_lie_eq_zero h)
 
 /-- **The exponential of a sum of derivations that bracket to zero is the product of the
 exponentials.** -/
