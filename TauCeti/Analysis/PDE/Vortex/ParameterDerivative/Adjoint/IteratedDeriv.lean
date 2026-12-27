@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Adjoint
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting.IteratedDeriv
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev

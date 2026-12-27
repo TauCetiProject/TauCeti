@@ -95,7 +95,7 @@ of a normal current by a Lipschitz function is normal.
 
 * H. Federer, *Geometric Measure Theory*, §4.2.1 (slicing normal currents by a Lipschitz
   function, and the slicing inequality on strips `{a < u < b}`).
-* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §5 (slicing).
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §4 (slicing).
 -/
 
 public section

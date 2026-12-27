@@ -39,6 +39,8 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
+  distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
@@ -74,6 +76,8 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.isNegInvariant_map` — the law of a random variable with the law
+  of its negative is invariant under negation.
 * `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
   the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
@@ -332,6 +336,21 @@ end TauCeti.Probability
 
 namespace ProbabilityTheory.IdentDistrib
 
+/-- A common joint law gives identically distributed finite subsums. A.e. strong measurability
+of the selected coordinates of the first family suffices, even when addition is not jointly
+measurable on the ambient space. -/
+theorem finsetSum {Ω Ω' ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+    [AddCommMonoid E] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    [ContinuousAdd E] [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} {ν : Measure Ω'}
+    {X : Ω → ι → E} {Y : Ω' → ι → E} (h : IdentDistrib X Y μ ν) (s : Finset ι)
+    (hX : ∀ i ∈ s, AEStronglyMeasurable (fun ω ↦ X ω i) μ) :
+    IdentDistrib (fun ω ↦ ∑ i ∈ s, X ω i) (fun ω ↦ ∑ i ∈ s, Y ω i) μ ν := by
+  have hcoord (i : ι) (hi : i ∈ s) :
+      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) :=
+    (((hasLaw_map h.aemeasurable_fst).identDistrib HasLaw.id).comp
+      (measurable_pi_apply i)).aestronglyMeasurable_snd (hX i hi)
+  exact h.comp_of_aemeasurable (Finset.aestronglyMeasurable_fun_sum s hcoord).aemeasurable
+
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure α} {ν : Measure β} {f : α → E} {g : β → E}
@@ -389,21 +408,24 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
 
 end ProbabilityTheory.IdentDistrib
 
-/-! ### Symmetric real random variables -/
+/-! ### Symmetric random variables -/
 
 namespace ProbabilityTheory.IdentDistrib
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The law of a random variable with the law of its negative is invariant under negation. -/
+theorem isNegInvariant_map {E : Type*} [MeasurableSpace E] [Neg E] [MeasurableNeg E] {f : α → E}
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : (μ.map f).IsNegInvariant := ⟨by
+  rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+  exact h.map_eq⟩
 
 /-- A real random variable with the law of its negative is nonnegative with probability at least
 `1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
 `2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
-theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ] {f : α → ℝ}
     (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
-  -- The law of `f` is a negation-invariant probability measure on `ℝ`.
-  have : (μ.map f).IsNegInvariant := ⟨by
-    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
-    exact h.map_eq⟩
+  have := h.isNegInvariant_map
   have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
   rwa [← measureReal_def,
     map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,

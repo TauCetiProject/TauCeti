@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Group.ULift.Torsion
 public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.ConnectingMap
@@ -66,10 +67,6 @@ attribute [local instance] trivialZModAction
 /-- The trivial action on the integers, viewed as `ZMod 0`. -/
 local instance integralAction (G : Type u) [Monoid G] : DistribMulAction G ℤ :=
   trivialZModAction 0 G
-
-local instance : IsAddTorsionFree (ULift.{u} ℤ) :=
-  Function.Injective.isAddTorsionFree
-    (AddEquiv.ulift : ULift.{u} ℤ ≃+ ℤ).toAddMonoidHom ULift.down_injective
 
 section Coefficients
 
