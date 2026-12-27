@@ -58,6 +58,12 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
+* `TauCeti.twoWeylVector_sub_twoWeylVector` and `TauCeti.weylVector_sub_weylVector`: changing
+  the base moves `2ρ` and `ρ` by a sum of roots, `ρ_{b'} - ρ_b = -∑_{α >_b 0, α ≯_{b'} 0} α`, so the
+  class of `ρ` modulo the root lattice does not depend on the base.
+* `TauCeti.twoWeylVector_map` and `TauCeti.weylVector_map`: an equivalence of root pairings
+  carries the Weyl vector of a base to the Weyl vector of the transported base.
+* `TauCeti.twoWeylVector_of_isEmpty` and `TauCeti.weylVector_of_isEmpty`: without roots, `ρ = 0`.
 * `TauCeti.sum_root_filter_of_neg_iff` and `TauCeti.smul_sum_root_filter`: a set `T` of roots
   containing exactly one of `±β` for every root `β` sums to `2ρ - 2 ∑_{β > 0, β ∉ T} β`, and a
   Weyl-group element `w` carries the roots satisfying any predicate `p` onto the roots `j` with
@@ -133,6 +139,11 @@ noncomputable def twoWeylVector : M := ∑ i ∈ posRootsFinset P b, P.root i
 /-- `2ρ` is the sum of the positive roots, by definition. -/
 lemma twoWeylVector_def : twoWeylVector P b = ∑ i ∈ posRootsFinset P b, P.root i := by
   rw [twoWeylVector]
+
+/-- A root pairing without roots, such as the root datum of a torus, has `2ρ = 0`. -/
+@[simp]
+theorem twoWeylVector_of_isEmpty [IsEmpty ι] : twoWeylVector P b = 0 := by
+  rw [twoWeylVector_def, Finset.eq_empty_of_isEmpty (posRootsFinset P b), Finset.sum_empty]
 
 section Reduced
 
@@ -318,6 +329,32 @@ theorem smul_sum_root_filter [Fintype ι] (w : P.weylGroup) (p : ι → Prop)
   refine Finset.sum_equiv (P.weylGroupToPerm w) (fun j ↦ ?_) fun j _ ↦ rfl
   simp [map_inv, Equiv.Perm.inv_def]
 
+open scoped Classical in
+/-- **Changing the base moves `2ρ` by twice a sum of roots**: for two bases `b` and `b'`,
+`2ρ_{b'} - 2ρ_b = -2 ∑ α`, the sum over the roots positive for `b` but not for `b'`. So the two
+Weyl vectors are congruent modulo the root lattice, whichever base is chosen. -/
+theorem twoWeylVector_sub_twoWeylVector (b' : P.Base) :
+    twoWeylVector P b' - twoWeylVector P b =
+      -(2 : R) • ∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ b'.IsPos j), P.root j := by
+  have := Fintype.ofFinite ι
+  rw [twoWeylVector_def P b', posRootsFinset_eq_filter,
+    sum_root_filter_of_neg_iff P b b'.IsPos (RootPairing.Base.IsPos.neg_iff_not b')]
+  module
+
+/-- **An equivalence of root pairings carries `2ρ` to `2ρ`**: the sum of the positive roots of the
+transported base `b.map e` is the image of the sum of the positive roots of `b`. -/
+@[simp]
+theorem twoWeylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
+    twoWeylVector P₂ (b.map e) = e.weightEquiv (twoWeylVector P b) := by
+  have h : posRootsFinset P₂ (b.map e) = (posRootsFinset P b).map e.indexEquiv.toEmbedding := by
+    ext j
+    simp only [mem_posRootsFinset, posRoots_map, Finset.mem_map_equiv, Set.mem_image_equiv]
+  rw [twoWeylVector_def, twoWeylVector_def, h, Finset.sum_map, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Equiv.toEmbedding_apply, RootPairing.Equiv.weightEquiv_apply,
+    RootPairing.Hom.root_weightMap_apply]
+
 section Substitute
 
 /-! ### Integral substitutes for the Weyl vector
@@ -374,6 +411,11 @@ noncomputable def weylVector : M := ⅟(2 : R) • twoWeylVector P b
 lemma weylVector_def : weylVector P b = ⅟(2 : R) • twoWeylVector P b := by
   rw [weylVector]
 
+/-- A root pairing without roots, such as the root datum of a torus, has `ρ = 0`. -/
+@[simp]
+theorem weylVector_of_isEmpty [IsEmpty ι] : weylVector P b = 0 := by
+  rw [weylVector_def, twoWeylVector_of_isEmpty, smul_zero]
+
 /-- Doubling the Weyl vector recovers the sum of the positive roots. -/
 @[simp]
 lemma two_smul_weylVector : (2 : R) • weylVector P b = twoWeylVector P b := by
@@ -390,6 +432,24 @@ theorem smul_weylVector_sub_weylVector (w : P.weylGroup) :
     w • weylVector P b - weylVector P b = -∑ i ∈ inversionsFinset P b w⁻¹, P.root i := by
   rw [weylVector_def, smul_comm, ← smul_sub, smul_twoWeylVector_sub_twoWeylVector, smul_smul,
     mul_neg, invOf_mul_self, neg_one_smul]
+
+open scoped Classical in
+/-- **Changing the base moves `ρ` by a sum of roots**: for two bases `b` and `b'`,
+`ρ_{b'} - ρ_b = -∑ α`, the sum over the roots positive for `b` but not for `b'`. In particular
+`ρ_{b'} - ρ_b` lies in the root lattice, whether or not `ρ` does. -/
+theorem weylVector_sub_weylVector (b' : P.Base) :
+    weylVector P b' - weylVector P b =
+      -∑ j ∈ (posRootsFinset P b).filter (fun j ↦ ¬ b'.IsPos j), P.root j := by
+  rw [weylVector_def, weylVector_def, ← smul_sub, twoWeylVector_sub_twoWeylVector, smul_smul,
+    mul_neg, invOf_mul_self, neg_one_smul]
+
+/-- **An equivalence of root pairings carries `ρ` to `ρ`**: the Weyl vector of the transported
+base `b.map e` is the image of the Weyl vector of `b`. -/
+@[simp]
+theorem weylVector_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} (e : P.Equiv P₂) :
+    weylVector P₂ (b.map e) = e.weightEquiv (weylVector P b) := by
+  rw [weylVector_def, weylVector_def, twoWeylVector_map, map_smul]
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -473,31 +533,6 @@ theorem weylVector_ne_zero [Nonempty ι] : weylVector P b ≠ 0 :=
   (isRegularWeight_weylVector P b).ne_zero
 
 end Weyl
-
-section Transport
-
-variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
-  {Q : RootPairing ι₂ R M₂ N₂} {P}
-
-/-- An equivalence of root pairings transports the sum of the positive roots. -/
-@[simp]
-theorem twoWeylVector_map (e : P.Equiv Q) :
-    letI := Finite.of_equiv ι e.indexEquiv
-    twoWeylVector Q (b.map e) = e.weightEquiv (twoWeylVector P b) := by
-  rw [twoWeylVector_def, twoWeylVector_def, map_sum]
-  symm
-  refine Finset.sum_equiv e.indexEquiv (fun i ↦ ?_) (fun i _ ↦ ?_)
-  · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots, b.isPos_map_iff]
-  · exact RootPairing.Hom.root_weightMap_apply P Q i e.toHom
-
-/-- The Weyl vector of the transported base is the image of the original Weyl vector. -/
-@[simp]
-theorem weylVector_map [Invertible (2 : R)] (e : P.Equiv Q) :
-    letI := Finite.of_equiv ι e.indexEquiv
-    weylVector Q (b.map e) = e.weightEquiv (weylVector P b) := by
-  rw [weylVector_def, weylVector_def, twoWeylVector_map, map_smul]
-
-end Transport
 
 section OrderedTwoWeylVector
 

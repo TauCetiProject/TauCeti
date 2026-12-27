@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.MorphismProperty
 public import TauCeti.Algebra.Category.CommAlgCat.MorphismProperty
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Subcanonical
 
 /-!
 # The algebraic fppf topology on affine test objects
@@ -23,6 +23,8 @@ file.
 * `TauCeti.CommAlgCat.fppfPrecoverageAlgebraic`, `TauCeti.CommAlgCat.fppfTopologyAlgebraic`: the
   fppf covering families and their topology, a covering basis.
 * `TauCeti.CommAlgCat.fppfTopologyAlgebraic_le_fpqcTopology`: every fppf cover is an fpqc cover.
+* `TauCeti.CommAlgCat.fppfTopologyAlgebraic_subcanonical` gives fppf descent for every
+  representable functor on the affine site.
 * `TauCeti.CommAlgCat.mem_fppfTopologyAlgebraic_iff`: a sieve covers iff it contains a finite
   family of flat, finitely presented maps with faithfully flat product.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopologyAlgebraic`: a faithfully flat,
@@ -98,6 +100,10 @@ variable (R) in
 theorem fppfTopologyAlgebraic_le_fpqcTopology : fppfTopologyAlgebraic R ≤ fpqcTopology R :=
   (fppfTopologyAlgebraic_def R).trans_le <| (Precoverage.toGrothendieck_mono inf_le_left).trans_eq
     (fpqcTopology_def R).symm
+
+/-- Every representable on the affine test category is an algebraic fppf sheaf. -/
+instance fppfTopologyAlgebraic_subcanonical : (fppfTopologyAlgebraic R).Subcanonical :=
+  .of_le (fppfTopologyAlgebraic_le_fpqcTopology R)
 
 /-- **Covering sieves of the fppf topology.** A sieve on `op A` covers iff it contains a finite
 family of flat, finitely presented maps `A ⟶ Bᵢ` with `A → ∏ Bᵢ` faithfully flat. -/
