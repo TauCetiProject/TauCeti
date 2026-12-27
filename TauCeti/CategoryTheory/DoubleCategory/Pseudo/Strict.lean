@@ -50,6 +50,37 @@ namespace TauCeti
 open CategoryTheory PseudoDoubleCategoryStruct
 open scoped PseudoDoubleCategoryStruct
 
+/-! ### Equality cells
+
+The structural cells of a strict pseudo double category are equality cells. These rules
+let the simplifier compose and whisker them in the `Globular` API, using the corresponding
+Mathlib laws in `LooseHom` and `LooseBicat`.
+-/
+
+namespace Globular
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Equality cells compose by transitivity of the loose-arrow equalities. -/
+@[simp]
+theorem eqToHom_trans {a b : D} {m n p : LooseHom a b} (h : m = n) (k : n = p) :
+    Globular.comp (eqToHom h) (eqToHom k) = eqToHom (h.trans k) :=
+  CategoryTheory.eqToHom_trans h k
+
+/-- Left whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem whiskerLeft_eqToHom {a b c : D} (m : Loose a b) {n p : LooseHom b c} (h : n = p) :
+    Globular.whiskerLeft m (eqToHom h) = eqToHom (C := LooseHom a c) (congrArg (m ⊙ ·) h) :=
+  Bicategory.whiskerLeft_eqToHom (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m h
+
+/-- Right whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem eqToHom_whiskerRight {a b c : D} {m n : LooseHom a b} (h : m = n) (p : Loose b c) :
+    Globular.whiskerRight (eqToHom h) p = eqToHom (C := LooseHom a c) (congrArg (· ⊙ p) h) :=
+  Bicategory.eqToHom_whiskerRight (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) h p
+
+end Globular
+
 /-! ### Strict pseudo double categories -/
 
 namespace PseudoDoubleCategory
