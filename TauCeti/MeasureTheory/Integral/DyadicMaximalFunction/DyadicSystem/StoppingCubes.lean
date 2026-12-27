@@ -27,7 +27,6 @@ the superlevel set whenever the height exceeds the global average.
 
 ## References
 
-* Euclidean lower bound: `TauCeti.ae_enorm_le_dyadicMaximalFunction`.
 * E. Stein, *Harmonic Analysis*, Chapter I.
 -/
 
@@ -187,29 +186,5 @@ theorem setLAverage_le_of_mem_calderonZygmundCubes
   exact (setLAverage_le_div_mul_setLAverage_of_subset hsub hfin).trans
     (mul_le_mul' (ENNReal.div_le_of_le_mul (𝒟.measure_cube_parent_le hD l z))
       ((mem_calderonZygmundCubes.1 hq).2.2 l hl (lt_add_one l) _ hsub))
-
-/-- Almost everywhere a function is dominated in extended norm by its dyadic maximal
-function. Only the extended norm needs to be measurable. -/
-theorem ae_enorm_le_dyadicMaximalFunction [BorelSpace X] [IsLocallyFiniteMeasure ν]
-    (hD : IsDoubling ν D) {f : X → F} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) :
-    ∀ᵐ x ∂ν, ‖f x‖ₑ ≤ 𝒟.dyadicMaximalFunction ν f x := by
-  have hk (k : ℕ) : ∀ᵐ x ∂ν, min ‖f x‖ₑ k ≤ 𝒟.dyadicMaximalFunction ν f x := by
-    let u := fun y ↦ (min ‖f y‖ₑ (k : ℝ≥0∞)).toReal
-    have hu (y : X) : ‖u y‖ₑ = min ‖f y‖ₑ k :=
-      (Real.eNorm_of_nonneg ENNReal.toReal_nonneg).trans
-        (ENNReal.ofReal_toReal (ne_top_of_le_ne_top (ENNReal.natCast_ne_top k) (min_le_right _ _)))
-    have hi : LocallyIntegrable u ν := by
-      refine (locallyIntegrable_const (k : ℝ)).mono_eNorm
-        (hf.min aemeasurable_const).ennreal_toReal.aestronglyMeasurable ?_
-      exact .of_forall fun y ↦ by simp [hu]
-    filter_upwards [𝒟.ae_tendsto_setAverage_cube hD hi] with x hx
-    rw [← hu]
-    refine le_of_tendsto' hx.eNorm fun j ↦ (enorm_setAverage_le_setLAverage _ _ _).trans ?_
-    exact (setLAverage_mono_ae _ (.of_forall fun y ↦ (hu y).trans_le (min_le_left _ _))).trans
-      (𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf j x))
-  filter_upwards [ae_all_iff.2 hk] with x hx
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
-  exact (lt_min hlt hk).not_ge (hx k)
 
 end TauCeti.DyadicSystem

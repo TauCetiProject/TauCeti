@@ -211,25 +211,6 @@ theorem lintegral_enorm_le_of_eq_setAverage (hu : u.Countable) (hm : ∀ i ∈ u
     exact measure_mul_enorm_setAverage_le _ _ _
   · rw [hout x fun i hi hxi ↦ hx (mem_biUnion hi hxi)]
 
-/-- Replacing a function by its averages on a countable family of measurable sets preserves
-almost everywhere strong measurability whenever the prescribed values agree on overlaps. -/
-theorem aestronglyMeasurable_of_eq_setAverage (hu : u.Countable) (hm : ∀ i ∈ u, MeasurableSet (s i))
-    (hf : AEStronglyMeasurable f μ) (hin : ∀ i ∈ u, ∀ x ∈ s i, g x = ⨍ y in s i, f y ∂μ)
-    (hout : ∀ x, (∀ i ∈ u, x ∉ s i) → g x = f x) : AEStronglyMeasurable g μ := by
-  have := hu.to_subtype
-  have hΩ : MeasurableSet (⋃ i ∈ u, s i) := .biUnion hu hm
-  rw [← Measure.restrict_univ (μ := μ), ← union_compl_self (⋃ i ∈ u, s i),
-    aestronglyMeasurable_union_iff]
-  refine ⟨?_, ?_⟩
-  · rw [biUnion_eq_iUnion, aestronglyMeasurable_iUnion_iff]
-    intro i
-    refine (aestronglyMeasurable_const (b := ⨍ y in s i, f y ∂μ)).congr ?_
-    filter_upwards [ae_restrict_mem (hm i i.property)] with x hx
-    exact (hin i i.property x hx).symm
-  · refine hf.restrict.congr ?_
-    filter_upwards [ae_restrict_mem hΩ.compl] with x hx
-    exact (hout x fun i hi hxi ↦ hx (mem_biUnion hi hxi)).symm
-
 end
 
 omit [NormedSpace ℝ E] in

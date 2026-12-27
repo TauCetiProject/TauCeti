@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.DyadicSystem.StoppingCubes
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -119,8 +120,9 @@ theorem lintegral_enorm_calderonZygmundGood_le (ν : Measure X) (f : X → E) (t
 strong measurability. -/
 theorem aestronglyMeasurable_calderonZygmundGood (hf : AEStronglyMeasurable f ν) (t : ℝ≥0∞) :
     AEStronglyMeasurable (𝒟.calderonZygmundGood ν f t) ν :=
-  aestronglyMeasurable_of_eq_setAverage (to_countable (𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ))
-    (fun q _ ↦ 𝒟.measurableSet_cube q.1 q.2) hf
+  hf.of_eq_const_on (to_countable (𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ))
+    (s := fun q ↦ 𝒟.cube q.1 q.2) (c := fun q ↦ ⨍ y in 𝒟.cube q.1 q.2, f y ∂ν)
+    (fun q _ ↦ (𝒟.measurableSet_cube q.1 q.2).nullMeasurableSet)
     (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
     (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
@@ -159,14 +161,7 @@ theorem lintegral_enorm_indicator_sub_calderonZygmundGood_le
   have hfin := measure_cube_ne_top_of_mem_calderonZygmundCubes hq
   simp_rw [indicator_sub_calderonZygmundGood hq, eNorm_indicator_eq_indicator_eNorm]
   rw [lintegral_indicator (𝒟.measurableSet_cube _ _)]
-  refine le_trans (b := 2 * ∫⁻ x in 𝒟.cube q.1 q.2, ‖f x‖ₑ ∂ν) ?_ ?_
-  · by_cases hi : CompleteSpace E ∧ IntegrableOn f (𝒟.cube q.1 q.2) ν
-    · obtain ⟨_, hi⟩ := hi
-      simpa only [sub_zero] using
-        setLIntegral_enorm_sub_setAverage_le_two_mul hfin hi.aestronglyMeasurable 0
-    have hz := (not_and_or.1 hi).elim average_of_not_completeSpace average_undef
-    simp only [hz, sub_zero]
-    exact le_mul_of_one_le_left' one_le_two
+  refine (setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral ν f _).trans ?_
   rw [← measure_mul_setLAverage _ hfin, mul_comm (ν _), ← mul_assoc, mul_assoc 2 _ t]
   exact mul_le_mul_left (mul_le_mul_right
     (𝒟.setLAverage_le_of_mem_calderonZygmundCubes hD hq (mem_univ _)) _) _
@@ -176,14 +171,15 @@ bounded by the height times a constant depending only on the doubling and cube p
 theorem ae_enorm_calderonZygmundGood_le [BorelSpace X] [IsLocallyFiniteMeasure ν]
     (hD : IsDoubling ν D) (hf : Integrable f ν) (ht : (⨍⁻ y, ‖f y‖ₑ ∂ν) < t) :
     ∀ᵐ x ∂ν, ‖𝒟.calderonZygmundGood ν f t x‖ₑ ≤
-      max 1 (ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D)) * t := by
+      ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D) * t := by
+  by_cases hν : ν = 0
+  · simp [hν]
   filter_upwards [𝒟.ae_enorm_le_dyadicMaximalFunction hD hf.1.eNorm] with x hx
   by_cases h : ∃ q ∈ 𝒟.calderonZygmundCubes ν (‖f ·‖ₑ) t univ, x ∈ 𝒟.cube q.1 q.2
   · obtain ⟨q, hq, hxq⟩ := h
     rw [calderonZygmundGood_of_mem hq hxq]
     exact (enorm_setAverage_le_setLAverage _ _ _).trans
-      ((𝒟.setLAverage_le_of_mem_calderonZygmundCubes hD hq (mem_univ _)).trans
-        (mul_le_mul_left (le_max_right _ _) _))
+      (𝒟.setLAverage_le_of_mem_calderonZygmundCubes hD hq (mem_univ _))
   have hle : 𝒟.dyadicMaximalFunction ν f x ≤ t := by
     refine le_of_not_gt fun hgt ↦ h ?_
     have hm : x ∈ {y | t < 𝒟.dyadicMaximalFunction ν f y} := hgt
@@ -191,6 +187,12 @@ theorem ae_enorm_calderonZygmundGood_le [BorelSpace X] [IsLocallyFiniteMeasure �
     simpa only [mem_iUnion₂, exists_prop] using hm
   push Not at h
   rw [calderonZygmundGood_of_forall_notMem h]
-  exact (hx.trans hle).trans (le_mul_of_one_le_left' (le_max_left _ _))
+  have hD1 : 1 ≤ (D : ℝ) := by exact_mod_cast hD.one_le hν
+  have hr : 1 ≤ 2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ) := by
+    rw [one_le_div (mul_pos 𝒟.c₀_pos 𝒟.δ_pos)]
+    exact (mul_le_of_le_one_right 𝒟.c₀_pos.le 𝒟.δ_lt_one.le).trans
+      (𝒟.c₀_le_C₀.trans (le_mul_of_one_le_left 𝒟.C₀_pos.le one_le_two))
+  exact (hx.trans hle).trans (le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2
+    (one_le_mul_of_one_le_of_one_le hD1 (Real.one_le_rpow hr (Real.logb_nonneg one_lt_two hD1)))))
 
 end TauCeti.DyadicSystem

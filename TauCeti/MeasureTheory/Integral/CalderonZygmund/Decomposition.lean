@@ -8,8 +8,10 @@ module
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # The Calderón–Zygmund decomposition
@@ -82,7 +84,7 @@ public section
 
 namespace TauCeti
 
-open Filter MeasureTheory Set
+open Filter _root_.MeasureTheory Set
 open scoped ENNReal Topology
 
 variable {ι : Type*} [Fintype ι]
@@ -410,17 +412,8 @@ theorem integral_calderonZygmundBad (f : (ι → ℝ) → E) (q : ℤ × (ι →
 theorem lintegral_enorm_calderonZygmundBad_le (f : (ι → ℝ) → E) (q : ℤ × (ι → ℤ)) :
     ∫⁻ x, ‖calderonZygmundBad f q x‖ₑ ≤ 2 * ∫⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ := by
   simp_rw [calderonZygmundBad, eNorm_indicator_eq_indicator_eNorm]
-  rw [lintegral_indicator (measurableSet_dyadicCube q.1 q.2), two_mul]
-  calc ∫⁻ x in dyadicCube q.1 q.2, ‖f x - ⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ
-      ≤ ∫⁻ x in dyadicCube q.1 q.2, (‖f x‖ₑ + ‖⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ) :=
-        lintegral_mono fun x => eNorm_sub_le
-    _ = (∫⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ) +
-          ∫⁻ _ in dyadicCube q.1 q.2, ‖⨍ y in dyadicCube q.1 q.2, f y ∂volume‖ₑ :=
-        lintegral_add_right _ measurable_const
-    _ ≤ _ := by
-        rw [setLIntegral_const, mul_comm]
-        gcongr
-        exact measure_mul_enorm_setAverage_le _ _ _
+  rw [lintegral_indicator (measurableSet_dyadicCube q.1 q.2)]
+  exact setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral _ _ _
 
 /-- In positive dimension, the good part of an integrable `f` at a positive height `t` is bounded
 by `2ⁿ t` almost everywhere. -/
@@ -449,8 +442,9 @@ theorem lintegral_enorm_calderonZygmundGood_le (f : (ι → ℝ) → E) (t : ℝ
 measurable: it is constant on each Calderón–Zygmund cube and equal to `f` off them. -/
 theorem aestronglyMeasurable_calderonZygmundGood (hf : AEStronglyMeasurable f) (t : ℝ≥0∞) :
     AEStronglyMeasurable (calderonZygmundGood f t) :=
-  aestronglyMeasurable_of_eq_setAverage (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
-    (fun q _ ↦ measurableSet_dyadicCube q.1 q.2) hf
+  hf.of_eq_const_on (to_countable (calderonZygmundCubes (‖f ·‖ₑ) t))
+    (s := fun q ↦ dyadicCube q.1 q.2) (c := fun q ↦ ⨍ y in dyadicCube q.1 q.2, f y ∂volume)
+    (fun q _ ↦ (measurableSet_dyadicCube q.1 q.2).nullMeasurableSet)
     (fun _ hq _ hx ↦ calderonZygmundGood_of_mem hq hx)
     (fun _ ↦ calderonZygmundGood_of_forall_notMem)
 
