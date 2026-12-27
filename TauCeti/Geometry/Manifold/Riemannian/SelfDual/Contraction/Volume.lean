@@ -30,8 +30,6 @@ for the Riemannian volume `dV`, by
 
 ## Main results
 
-* `TauCeti.SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm`: the energy
-  `∫ |ι_T F|² dV` is the integral of the top form `|ι_T F|² vol`.
 * `TauCeti.SmoothForm.integral_sum_apply_mul_eq_integralTopForm`: the integral of the sum when
   `ℓ(v) = ⟨ds ∧ v♭, G⟩` for `v ⊥ T` and any two-form `G`.
 * `TauCeti.SmoothForm.two_mul_integral_sum_apply_mul_eq`: the integral of the sum for a compactly
@@ -71,23 +69,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 /-- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts. -/
 local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M := by
   simpa using (inferInstance : IsManifold I ∞ M)
-
-omit [T2Space M] in
-/-- **The energy of `ι_T F` against the Riemannian measure.** On an oriented Riemannian manifold,
-let `T` be a smooth vector field and `F` a compactly supported `(k + 1)`-form. Then the energy
-`∫ |ι_T F|² dV` for the Riemannian volume is the integral `∫_M |ι_T F|² vol` of a top form. -/
-theorem integral_alternatingFormInner_interior_eq_integralTopForm {m k : ℕ}
-    (o : Manifold.Orientation I M (Fin m))
-    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
-    {F : SmoothForm I M ℝ (k + 1)} (hF : F ∈ compactlySupportedForms I M (k + 1)) :
-    ∫ x, alternatingFormInner (TangentSpace I x) k (RoughForm.interior T F.val x)
-        (RoughForm.interior T F.val x) ∂riemannianVolume I M =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) •
-          riemannianVolumeForm o x) := by
-  obtain ⟨ιF, hιc, hιF⟩ := exists_mem_compactlySupportedForms_coe_eq_interior hTs hF
-  rw [← hιF]
-  exact (integralTopForm_inner_self_smul_riemannianVolumeForm o hιc).symm
 
 omit [T2Space M] in
 /-- **Vanishing from the energy `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`.** On an oriented Riemannian

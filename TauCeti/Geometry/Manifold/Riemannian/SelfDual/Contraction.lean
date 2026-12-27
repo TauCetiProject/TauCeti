@@ -58,8 +58,6 @@ rules out solutions on `Spinᶜ` structures whose determinant class is not pulle
 * `TauCeti.RoughForm.`
   `two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm_eq_wedge`: if `ι_T α = 0`,
   then `2 ⟨σ ∧ ι_T F, α⁺⟩ vol = F ∧ α`.
-* `TauCeti.SmoothForm.exists_mem_compactlySupportedForms_coe_eq_interior`: `ι_T F` is smooth and
-  compactly supported.
 * `TauCeti.SmoothForm.exists_mem_compactlySupportedForms_coe_eq_wedge_interior`: `σ ∧ ι_T F` is
   smooth and compactly supported.
 * `TauCeti.SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart`: the integrated
@@ -172,19 +170,6 @@ variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (o : Manifold.Orientation I M (Fin (2 + 2))) {T : (x : M) → TangentSpace I x}
   {σ : RoughForm I M ℝ 1}
-
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- **The interior product of a compactly supported form with a smooth vector field.** For a smooth
-vector field `T` and a compactly supported `(k + 1)`-form `F`, the `k`-form `ι_T F` is smooth and
-compactly supported. -/
-theorem exists_mem_compactlySupportedForms_coe_eq_interior {k : ℕ}
-    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
-    {F : SmoothForm I M ℝ (k + 1)} (hF : F ∈ compactlySupportedForms I M (k + 1)) :
-    ∃ a ∈ compactlySupportedForms I M k, a.val = RoughForm.interior T F.val :=
-  ⟨⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩,
-    (mem_compactlySupportedForms I).mpr
-      (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)), rfl⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **The component of a two-form along a vector field is smooth.** For a smooth vector field `T`
