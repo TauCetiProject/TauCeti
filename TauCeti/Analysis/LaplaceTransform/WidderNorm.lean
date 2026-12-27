@@ -30,10 +30,10 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
   basic properties.
 * `TauCeti.widderNorm_const_smul`, `TauCeti.widderNorm_neg`, `TauCeti.widderNorm_add_le`:
   homogeneity, invariance under negation and the triangle inequality.
-* `TauCeti.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and `Φ 0 = 0`,
-  then `‖r‖_W ≤ K`.
-* `TauCeti.lipschitzOnWith_of_widderNorm_le`: if `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on
-  `[0, ∞)`.
+* `TauCeti.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)`, `Φ 0 = 0`,
+  and `r x = x * (𝓛Φ)(x)` for `x > 0`, then `‖r‖_W ≤ K`.
+* `TauCeti.lipschitzOnWith_of_widderNorm_le`: if `E` is complete, `Φ` is Lipschitz on `[0, ∞)`,
+  `r x = x * (𝓛Φ)(x)` for `x > 0`, and `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`.
 * `TauCeti.widderNorm_le_iff_lipschitzOnWith`: the two together.
 * `TauCeti.widderNorm_lt_top_of_exists_lipschitzOnWith`: a function represented by a Lipschitz
   function has finite Widder norm.

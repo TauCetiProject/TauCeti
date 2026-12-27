@@ -114,12 +114,12 @@ instance (a r : ℝ) : SigmaFinite (gammaMeasure a r) := by
 
 /-! ### Reduction to the positive half-line -/
 
-/-- At zero shape the Gamma density vanishes. -/
+/-- The Gamma measure with shape zero is the zero measure. -/
 @[simp] theorem gammaMeasure_zero_shape (r : ℝ) : gammaMeasure 0 r = 0 := by
   have h : gammaPDF 0 r = 0 := by ext; simp [gammaPDF, gammaPDFReal]
   simp [gammaMeasure, h]
 
-/-- At zero rate the Gamma density vanishes. -/
+/-- The Gamma measure with rate zero is the zero measure. -/
 @[simp] theorem gammaMeasure_zero_rate (a : ℝ) : gammaMeasure a 0 = 0 := by
   by_cases ha : a = 0
   · simp [ha]

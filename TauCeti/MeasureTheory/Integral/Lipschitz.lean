@@ -158,8 +158,8 @@ open Set
 
 variable {E : Type*} [NormedAddCommGroup E] {K : ℝ≥0}
 
-/-- A Lipschitz function on a set of full measure is integrable if the measure has finite first
-moment. The set need not be measurable. -/
+/-- For a finite measure with finite first moment, a function that is Lipschitz on a set of full
+measure is integrable. The set need not be measurable. -/
 theorem integrable_of_ae_mem {X : Type*} [NormedAddCommGroup X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ] {f : X → E} {s : Set X}
     (hf : LipschitzOnWith K f s) (hμ : ∀ᵐ x ∂μ, x ∈ s) (hid : Integrable (fun x ↦ x) μ) :
