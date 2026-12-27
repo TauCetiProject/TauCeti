@@ -103,6 +103,7 @@ theorem eq_of_isFaceOf_of_barycenter_mem (hi : IsIntegralLattice i) (hσ : IsTor
 
 /-- A face of a toric cone contains the image of the barycentre exactly when it is the whole
 cone. -/
+@[simp]
 theorem barycenter_mem_iff_of_isFaceOf (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
     {F : PointedCone ℝ V} (hF : F.IsFaceOf σ) : i (barycenter hi hσ) ∈ F ↔ F = σ :=
   ⟨eq_of_isFaceOf_of_barycenter_mem hi hσ hF, fun h ↦ h ▸ barycenter_mem hi hσ⟩

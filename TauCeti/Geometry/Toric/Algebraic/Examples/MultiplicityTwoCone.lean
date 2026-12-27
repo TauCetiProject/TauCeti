@@ -124,13 +124,10 @@ theorem barycenter_multiplicityTwoCone :
 /-- The barycentre `(2, 2)` of the cone spanned by `(1, 0)` and `(1, 2)` is not primitive. -/
 theorem not_isPrimitive_barycenter_multiplicityTwoCone :
     ¬IsPrimitive (barycenter (isIntegralLattice_intCast 2) isToricCone_multiplicityTwoCone) := by
-  rw [barycenter_multiplicityTwoCone, isPrimitive_def]
-  rintro ⟨f, hf⟩
-  have h2 : (![2, 2] : Fin 2 → ℤ) = (2 : ℤ) • ![1, 1] := by
-    ext k
-    fin_cases k <;> simp
-  rw [h2, f.map_smul, smul_eq_mul] at hf
-  omega
+  rw [barycenter_multiplicityTwoCone]
+  intro h
+  have h2 : (![2, 2] : Fin 2 → ℤ) = 2 • ![1, 1] := by simp
+  exact absurd (h.eq_one_of_eq_nsmul h2) (by simp)
 
 /-- The cone spanned by `(1, 0)` and `(1, 2)` is not regular: its primitive ray generators only
 span the sublattice of vectors with even second coordinate. -/
