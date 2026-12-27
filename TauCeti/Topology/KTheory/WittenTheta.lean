@@ -224,6 +224,7 @@ theorem wittenTheta_mul_neg (a : TopologicalKZero 𝕜 X) :
 /-! ### Pullback -/
 
 /-- **Naturality**: pullback along `f` carries `Θ_q(V)` to `Θ_q(f* V)`. -/
+@[simp]
 theorem map_pullbackRingHom_wittenTheta {Y : Type w} [TopologicalSpace Y] (f : C(X, Y))
     (a : TopologicalKZero 𝕜 Y) :
     PowerSeries.map (pullbackRingHom 𝕜 f) (wittenTheta a) = wittenTheta (pullback 𝕜 f a) := by
