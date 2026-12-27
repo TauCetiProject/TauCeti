@@ -185,8 +185,7 @@ theorem e8PlumbingPrincipalMatrix_neg_det (k : ℕ) (hk : k ≤ 7) :
   induction k using Nat.twoStepInduction with
   | zero =>
     intro hk
-    simpa using (Matrix.det_fin_zero :
-      (-e8PlumbingPrincipalMatrix 0 (hk.trans (by decide))).det = 1)
+    simp
   | one =>
     intro hk
     rw [Matrix.det_fin_one]
