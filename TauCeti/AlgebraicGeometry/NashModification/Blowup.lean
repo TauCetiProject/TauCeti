@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 

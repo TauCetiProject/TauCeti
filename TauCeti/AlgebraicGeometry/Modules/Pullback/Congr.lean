@@ -31,11 +31,13 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq` and
   `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq`:
   transport of a compatibility of morphisms of modules along equalities of morphisms of schemes.
+* `AlgebraicGeometry.Scheme.Modules.pullback_map_comp_pullbackObjUnitIso`: pulling a morphism to
+  the structure sheaf back in two steps is pulling it back along the composite.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -124,5 +126,19 @@ lemma pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq {A B Y : Scheme.{u
         (pullbackCongr hᵢ).hom.app M ≫ ρᵢ := by
   subst hⱼ hᵢ h
   simp [pullbackCongr]
+
+/-- The pullback along `f` of the pullback along `g` of a morphism `φ : M ⟶ 𝒪_Z`, each read as a
+morphism to the structure sheaf, is the pullback of `φ` along `h = f ≫ g`, through the comparison of
+iterated pullback along `f`, `g` with pullback along `h`. -/
+@[reassoc]
+theorem pullback_map_comp_pullbackObjUnitIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    {h : X ⟶ Z} (w : f ≫ g = h) {M : Z.Modules} (φ : M ⟶ 𝟙_ Z.Modules) :
+    (pullback f).map ((pullback g).map φ ≫ (pullbackObjUnitIso g).hom) ≫
+        (pullbackObjUnitIso f).hom =
+      (pullbackComp f g ≪≫ pullbackCongr w).hom.app M ≫ (pullback h).map φ ≫
+        (pullbackObjUnitIso h).hom := by
+  subst w
+  rw [Functor.map_comp, Category.assoc, ← pullbackObjUnitIso_comp, pullbackCongr_refl,
+    Iso.trans_refl, ← NatTrans.naturality_assoc, Functor.comp_map, Iso.hom_inv_id_app_assoc]
 
 end AlgebraicGeometry.Scheme.Modules
