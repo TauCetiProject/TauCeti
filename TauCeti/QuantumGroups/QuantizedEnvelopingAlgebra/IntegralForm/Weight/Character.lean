@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.End.DiagonalAction
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 
 /-!
 # The characters of the toral part attached to the weights
@@ -25,8 +26,6 @@ character of `μ` in degree `μ`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralToralEquiv`: the isomorphism from the integral toral
-  subalgebra of the group algebra of `Y` to `U_A⁰`, `e_y ↦ K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusWeightCharacter`: the character of `R ⊗ U_A⁰` attached
   to a weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusGradedAction`: the action of `R ⊗ U_A⁰` on an `R`-module
@@ -52,33 +51,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
 
-/-! ### The toral part as a subalgebra of the group algebra -/
-
-section IntegralToralEquiv
-
-variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-/-- The isomorphism `e_y ↦ K_y` from the integral toral subalgebra of the group algebra of `Y` to
-the toral part `U_A⁰` of the integral form. -/
-noncomputable def integralToralEquiv :
-    integralToralSubalgebra K Y ≃ₐ[ℤ[T;T⁻¹]] integralFormTorus D K :=
-  ((integralToralSubalgebra K Y).equivMapOfInjective
-    ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹])
-      (torusAlgHom_injective D _)).trans
-    (Subalgebra.equivOfEq _ _ (integralFormTorus_eq_map D).symm)
-
-@[simp]
-theorem coe_integralToralEquiv (x : integralToralSubalgebra K Y) :
-    (integralToralEquiv D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      torusAlgHom D (laurentParameter K) x := (rfl)
-
-@[simp]
-theorem torusAlgHom_integralToralEquiv_symm (t : integralFormTorus D K) :
-    torusAlgHom D (laurentParameter K) ((integralToralEquiv D K).symm t) = t := by
-  rw [← coe_integralToralEquiv, AlgEquiv.apply_symm_apply]
-
-end IntegralToralEquiv
-
 /-! ### The characters -/
 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
@@ -87,11 +59,12 @@ variable (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- The character `K_y ↦ v^⟨μ, y⟩` of `R ⊗ U_A⁰` attached to a weight `μ`. -/
 noncomputable def torusWeightCharacter (μ : X) : TorusBaseChange D R →ₐ[R] R :=
-  Algebra.TensorProduct.lift (.id R R)
+  Algebra.TensorProduct.liftEquivRight ℤ[T;T⁻¹] R (integralFormTorus D K₀) R
     ((Algebra.ofId ℤ[T;T⁻¹] R).comp ((D.pairing μ).toAddMonoidHom.integralToralCharacter.comp
-      (integralToralEquiv D K₀).symm.toAlgHom)) fun _ _ => Commute.all _ _
+      (integralToralEquiv D K₀).symm.toAlgHom))
 
 /-- The value of the character of `μ` in terms of `AddMonoidHom.integralToralCharacter`. -/
+@[simp]
 theorem torusWeightCharacter_tmul (μ : X) (r : R) (t : integralFormTorus D K₀) :
     torusWeightCharacter D R μ (r ⊗ₜ t) = r * algebraMap ℤ[T;T⁻¹] R
       ((D.pairing μ).toAddMonoidHom.integralToralCharacter ((integralToralEquiv D K₀).symm t)) := by
@@ -102,7 +75,8 @@ private theorem torusWeightCharacter_one_tmul (μ : X) {t : integralFormTorus D 
     (h : torusAlgHom D (laurentParameter K₀) x = (t : QuantizedEnvelopingAlgebra D _)) :
     torusWeightCharacter D R μ (1 ⊗ₜ t) =
       algebraMap ℤ[T;T⁻¹] R ((D.pairing μ).toAddMonoidHom.integralToralCharacter x) := by
-  obtain rfl : integralToralEquiv D K₀ x = t := Subtype.ext h
+  obtain rfl : integralToralEquiv D K₀ x = t :=
+    Subtype.ext ((coe_integralToralEquiv D x).trans h)
   rw [torusWeightCharacter_tmul, one_mul, AlgEquiv.symm_apply_apply]
 
 @[simp]
@@ -110,15 +84,6 @@ theorem torusWeightCharacter_torusK (μ : X) (y : Y) :
     torusWeightCharacter D R μ (torusK D R y) = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) := by
   rw [torusK_def, torusWeightCharacter_one_tmul D R μ ⟨_, single_mem_integralToralSubalgebra y⟩
     (by simp), AddMonoidHom.integralToralCharacter_single, LinearMap.toAddMonoidHom_coe]
-
-@[simp]
-theorem torusWeightCharacter_torusBinomial (μ : X) (y : Y) (c : ℤ) (m : ℕ) :
-    torusWeightCharacter D R μ (torusBinomial D R y c m) =
-      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) m) := by
-  rw [torusBinomial_def, torusWeightCharacter_one_tmul D R μ
-    ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩
-    ((toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm).symm,
-    AddMonoidHom.integralToralCharacter_toralBinomial, LinearMap.toAddMonoidHom_coe]
 
 /-- For `d > 0`, the value of the character of `μ` at `[K_(d y); c choose m]`, in the parameter
 `v^d`, is `[⟨μ, y⟩ + c choose m]` in `v^d`. For `d = 0` and `m > 0` the element is `0`, since
@@ -133,26 +98,19 @@ theorem torusWeightCharacter_torusBinomialPow (μ : X) {d : ℕ} (hd : 0 < d) (y
     ((toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm).symm,
     AddMonoidHom.integralToralCharacter_toralBinomial_pow _ hd, LinearMap.toAddMonoidHom_coe]
 
+@[simp]
+theorem torusWeightCharacter_torusBinomial (μ : X) (y : Y) (c : ℤ) (m : ℕ) :
+    torusWeightCharacter D R μ (torusBinomial D R y c m) =
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) m) := by
+  simpa only [torusBinomialPow_one_left, pow_one, laurentEval_genericUnit_apply] using
+    torusWeightCharacter_torusBinomialPow D R μ one_pos y c m
+
 /-- **Different weights have different characters**, over every commutative `ℤ[v, v⁻¹]`-algebra
 `R ≠ 0`. -/
 theorem torusWeightCharacter_injective [Nontrivial R] :
-    Function.Injective (torusWeightCharacter D R) := by
-  -- If `⟨ρ, y⟩ < ⟨σ, y⟩`, then `[K_y; -⟨ρ, y⟩ choose ⟨σ, y⟩ - ⟨ρ, y⟩]` has the value `0` at `ρ` and
-  -- the value `1` at `σ`.
-  have key {ρ σ : X} {y : Y} (hlt : D.pairing ρ y < D.pairing σ y) :
-      torusWeightCharacter D R ρ ≠ torusWeightCharacter D R σ := by
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hlt.le)
-    intro h
-    have h' := DFunLike.congr_fun h (torusBinomial D R y (-D.pairing ρ y) n)
-    rw [torusWeightCharacter_torusBinomial, torusWeightCharacter_torusBinomial, add_neg_cancel,
-      ← sub_eq_add_neg, hn, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
-      signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_eq_zero_of_lt (by omega),
-      laurentQuantumBinomial_self, map_zero, map_one] at h'
-    exact zero_ne_one h'
-  intro μ ν h
-  refine (LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext fun y => ?_)
-  by_contra hy
-  exact (lt_or_gt_of_ne hy).elim (fun hlt => key hlt h) fun hlt => key hlt h.symm
+    Function.Injective (torusWeightCharacter D R) := fun _ _ h =>
+  toralBinomial_eigenvalue_injective D R <| funext fun t => by
+    simpa using DFunLike.congr_fun h (torusBinomial D R t.1 t.2.1 t.2.2)
 
 /-! ### Weight spaces -/
 
@@ -168,11 +126,11 @@ theorem torusToForm_smul_of_mem_toralWeightSpace (hm : m ∈ toralWeightSpace D 
   induction t using TensorProduct.inductionOn with
   | add t t' h h' => rw [map_add, map_add, add_smul, add_smul, h, h']
   | tmul r t =>
-    have h : (r ⊗ₜ t : TorusBaseChange D R) = r • (1 ⊗ₜ t) := by
-      rw [smul_tmul', smul_eq_mul, mul_one]
-    rw [h, map_smul, map_smul, smul_assoc, smul_assoc, torusToForm_tmul, map_one,
-      one_tmul_smul_of_mem_toralWeightSpace hm ((integralToralEquiv D K₀).symm t) (by simp),
-      torusWeightCharacter_tmul, one_mul]
+    have h : torusToForm D R R (1 ⊗ₜ t) • m = torusWeightCharacter D R μ (1 ⊗ₜ t) • m := by
+      rw [torusToForm_tmul, map_one, torusWeightCharacter_tmul, one_mul]
+      exact one_tmul_smul_of_mem_toralWeightSpace hm _ (by simp)
+    rw [tmul_eq_smul_one_tmul r t]
+    simp only [map_smul, smul_assoc, h]
 
 /-- A vector has weight `μ` exactly when `R ⊗ U_A⁰` acts on it by the character of `μ`. -/
 theorem mem_toralWeightSpace_iff_torusToForm_smul : m ∈ toralWeightSpace D R M μ ↔
@@ -187,7 +145,7 @@ end WeightSpace
 
 section GradedAction
 
-variable [DecidableEq X] {M : Type*} [AddCommGroup M] [Module R M] (G : InternalGrading R M X)
+variable [DecidableEq X] {M : Type*} [AddCommMonoid M] [Module R M] (G : InternalGrading R M X)
 
 variable {R} in
 /-- The action of `R ⊗ U_A⁰` on an `R`-module graded by `X`, by the character of `μ` in degree
