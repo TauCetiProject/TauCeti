@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Symplectic.Liouville.RelativeSkeleton
-public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
-import TauCeti.Geometry.Manifold.Flow.NormedSpace
+public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Dilation
 
 /-!
 # Product stops for radial Liouville spaces
@@ -198,72 +196,34 @@ theorem relativeLiouvilleSkeleton_productStop {c : ℝ} (hc : 0 < c) (s : Set E)
 
 open IdealContactBoundary
 
-/-- Every unit vector escapes under positive dilation. -/
-theorem sphere_mem_compl_liouvilleSkeleton {c : ℝ} (hc : 0 < c)
-    (x : Metric.sphere (0 : E) 1) :
-    (x : E) ∈ (liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y))ᶜ := by
-  rw [mem_compl_iff, liouvilleSkeleton_dilation hc, mem_singleton_iff]
-  exact norm_ne_zero_iff.mp ((mem_sphere_zero_iff_norm.mp x.property).trans_ne one_ne_zero)
-
-/-- The unit sphere is a global section of the escaping dilation orbits. -/
-noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
-    Metric.sphere (0 : E) 1 ≃ₜ
-      IdealContactBoundary (show (x : E) → TangentSpace 𝓘(ℝ, E) x from fun x ↦ c • x) := by
-  let Z : (x : E) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ c • x
-  have hZ : liouvilleSkeleton Z = {0} := liouvilleSkeleton_dilation hc
-  have hn (x : ↥(liouvilleSkeleton Z)ᶜ) : (x : E) ≠ 0 := by
-    simpa only [mem_compl_iff, hZ, mem_singleton_iff] using x.property
-  have hs := sphere_mem_compl_liouvilleSkeleton (E := E) hc
-  let σ : C(Metric.sphere (0 : E) 1, ↥(liouvilleSkeleton Z)ᶜ) :=
-    ⟨fun x ↦ ⟨x, hs x⟩, continuous_subtypeVal.subtype_mk hs⟩
-  refine homeomorphOfSection σ (normalizeToSphere Subtype.val continuous_subtypeVal hn) ?_ ?_ ?_
-  · intro x y t h
-    apply Subtype.ext
-    rw [coe_normalizeToSphere_apply, coe_normalizeToSphere_apply, ← h]
-    simp only [flowOf_dilation, normalize_smul_of_pos (Real.exp_pos _)]
-  · intro x
-    apply Subtype.ext
-    rw [coe_normalizeToSphere_apply]
-    exact normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.property)
-  · intro x
-    symm
-    apply mk_eq_mk_of_flowOf_eq (t := -Real.log ‖(x : E)‖ / c)
-    simp only [flowOf_dilation, mul_div_cancel₀ _ hc.ne', Real.exp_neg,
-      Real.exp_log (norm_pos_iff.mpr (hn x)), σ, ContinuousMap.coe_mk,
-      coe_normalizeToSphere_apply, NormedSpace.normalize]
-
-/-- The unit direction represents its own dilation orbit on the ideal boundary. -/
-@[simp] theorem sphereHomeomorph_apply {c : ℝ} (hc : 0 < c) (x : Metric.sphere (0 : E) 1) :
-    sphereHomeomorph hc x = mk (Z := fun y : E ↦ c • y) (I := 𝓘(ℝ, E))
-      ⟨x, sphere_mem_compl_liouvilleSkeleton hc x⟩ := by
-  rw [sphereHomeomorph, homeomorphOfSection_apply, ContinuousMap.coe_mk]
-
-/-- The section representative of an escaping trajectory is its unit direction. -/
-@[simp] theorem coe_sphereHomeomorph_symm_mk {c : ℝ} (hc : 0 < c)
-    (x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x))ᶜ) :
-    ((sphereHomeomorph (E := E) hc).symm (mk x) : E) = NormedSpace.normalize (x : E) := by
-  rw [sphereHomeomorph, homeomorphOfSection_symm_mk, coe_normalizeToSphere_apply]
-
-/-- On the ideal contact boundary the product stop consists exactly of the classes
-represented by escaping points of the product of the two relative skeleta. -/
-theorem preimage_productStop_sphereHomeomorph_symm {c : ℝ} (hc : 0 < c)
-    (s : Set E) (t : Set F) :
-    (fun q ↦ ((sphereHomeomorph (E := E × F) hc).symm q : E × F)) ⁻¹' productStop s t =
-      mk '' {p : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p))ᶜ |
-        (p : E × F) ∈ relativeSkeleton s ×ˢ relativeSkeleton t} := by
+/-- A set of unit directions specifies exactly the ideal boundary classes represented
+by escaping points in its radial relative skeleton. -/
+theorem preimage_sphereHomeomorph_symm {c : ℝ} (hc : 0 < c) (s : Set E) :
+    (fun q ↦ ((sphereHomeomorph (E := E) hc).symm q : E)) ⁻¹' s =
+      mk '' {x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x))ᶜ |
+        (x : E) ∈ relativeSkeleton s} := by
   ext q
   obtain ⟨p, rfl⟩ := mk_surjective q
-  have h (x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p))ᶜ) :
-      ((sphereHomeomorph (E := E × F) hc).symm (mk x) : E × F) ∈ productStop s t ↔
-        (x : E × F) ∈ relativeSkeleton s ×ˢ relativeSkeleton t := by
-    have hx : (x : E × F) ≠ 0 := by
+  have h (x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun p : E ↦ c • p))ᶜ) :
+      ((sphereHomeomorph (E := E) hc).symm (mk x) : E) ∈ s ↔
+        (x : E) ∈ relativeSkeleton s := by
+    have hx : (x : E) ≠ 0 := by
       simpa only [mem_compl_iff, liouvilleSkeleton_dilation hc, mem_singleton_iff] using x.property
-    rw [coe_sphereHomeomorph_symm_mk, ← relativeSkeleton_productStop, mem_relativeSkeleton,
+    rw [coe_sphereHomeomorph_symm_mk, mem_relativeSkeleton,
       or_iff_right hx]
   rw [mem_preimage]
   exact ⟨fun hp ↦ ⟨p, (h p).mp hp, rfl⟩, by
     rintro ⟨x, hx, he⟩
     rw [← he]
     exact (h x).mpr hx⟩
+
+/-- On the ideal contact boundary the product stop consists exactly of the classes
+represented by escaping points of the product of the two relative skeleta. -/
+theorem preimage_sphereHomeomorph_symm_productStop {c : ℝ} (hc : 0 < c)
+    (s : Set E) (t : Set F) :
+    (fun q ↦ ((sphereHomeomorph (E := E × F) hc).symm q : E × F)) ⁻¹' productStop s t =
+      mk '' {p : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p))ᶜ |
+        (p : E × F) ∈ relativeSkeleton s ×ˢ relativeSkeleton t} := by
+  rw [preimage_sphereHomeomorph_symm, relativeSkeleton_productStop]
 
 end TauCeti.Radial
