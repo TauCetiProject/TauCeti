@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Order
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.LeftRightLim
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Topology.Order.LimWithin
 
@@ -18,8 +20,10 @@ value `f a` when `a` is isolated on the left or no such limit exists, and `Funct
 mirror image. This file records how both behave under post-composition with a homeomorphism, under
 the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space, and
 under lower or upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally:
-the fallback cases match and no càdlàg hypothesis is required. Precomposition by an order
-isomorphism also preserves both one-sided limits, without any separation hypothesis on the target.
+the fallback cases match and no càdlàg hypothesis is required. A bound on the distance between two
+functions passes to their left limits at a point where both have a limit from the left.
+Precomposition by an order isomorphism also preserves both one-sided limits, without any separation
+hypothesis on the target.
 The file also computes limits from the left of functions stopped at a constant and the left limit of
 a step function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g`
 has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
@@ -55,11 +59,15 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
+* `TauCeti.edist_leftLim_le` and `TauCeti.dist_leftLim_le`: a bound on the distance between two
+  functions on `(-∞, t]` near `t` is preserved by `Function.leftLim`, if both have a limit from the
+  left at `t`.
 -/
 
 public section
 
 open Filter Topology Function
+open scoped ENNReal
 
 variable {α β γ : Type*}
 
@@ -256,6 +264,30 @@ theorem upperBounds_image_Iic_subset_leftLim {X α : Type*} [LinearOrder X] [Top
     upperBounds (g '' Iic T) ⊆ upperBounds (g.leftLim '' Iic T) := by
   rintro c hc _ ⟨t, ht, rfl⟩
   exact leftLim_le_of_forall_le fun s hs => hc ⟨s, hs.trans ht, rfl⟩
+
+/-- If `f` and `g` have limits from the left at `t`, a bound on their extended distance on
+`(-∞, t]` near `t` also bounds the extended distance between their strict left limits at `t`. The
+value at `t` matters only when `t` is isolated on the left. -/
+theorem edist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoEMetricSpace E] {f g : X → E} {t : X} {C : ℝ≥0∞}
+    (hf : ∃ a, Tendsto f (𝓝[<] t) (𝓝 a)) (hg : ∃ a, Tendsto g (𝓝[<] t) (𝓝 a))
+    (h : ∀ᶠ s in 𝓝[≤] t, edist (f s) (g s) ≤ C) : edist (f.leftLim t) (g.leftLim t) ≤ C := by
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
+    exact h.self_of_nhdsWithin self_mem_Iic
+  · exact le_of_tendsto ((tendsto_leftLim_of_tendsto hf).edist (tendsto_leftLim_of_tendsto hg))
+      (h.filter_mono (nhdsWithin_mono t Iio_subset_Iic_self))
+
+/-- If `f` and `g` have limits from the left at `t`, a bound on their distance on `(-∞, t]` near `t`
+also bounds the distance between their strict left limits at `t`. The value at `t` matters only when
+`t` is isolated on the left. -/
+theorem dist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoMetricSpace E] {f g : X → E} {t : X} {C : ℝ}
+    (hf : ∃ a, Tendsto f (𝓝[<] t) (𝓝 a)) (hg : ∃ a, Tendsto g (𝓝[<] t) (𝓝 a))
+    (h : ∀ᶠ s in 𝓝[≤] t, dist (f s) (g s) ≤ C) : dist (f.leftLim t) (g.leftLim t) ≤ C := by
+  have hC : 0 ≤ C := dist_nonneg.trans (h.self_of_nhdsWithin self_mem_Iic)
+  simp only [← edist_le_ofReal hC] at h ⊢
+  exact edist_leftLim_le hf hg h
 
 end TauCeti
 

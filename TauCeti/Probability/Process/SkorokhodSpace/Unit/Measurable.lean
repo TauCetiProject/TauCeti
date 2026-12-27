@@ -104,17 +104,15 @@ theorem Cadlag.measurable_restrictUnit (t : ℝ≥0) : Measurable (restrictUnit 
     fun p ↦ restrictUnit t (concat t p.1 p.2)
   have hg : Continuous g := continuous_restrictUnit_concat t
   -- Freeze a path at its left limit at `t`, and record its value at `t` separately.
-  have hleft : Measurable fun x : Cadlag E ↦ concat t x (const (Function.leftLim x t)) :=
-    (measurable_concat t).comp (measurable_id.prodMk
-      (measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t))
+  have hleft : Measurable (freeze (E := E) t) := by
+    have hlim : Measurable fun x : Cadlag E ↦ const (Function.leftLim x t) :=
+      measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t
+    exact measurable_comap_iff.2 <| by
+      simpa [Function.comp_def] using (measurable_concat t).comp (measurable_id.prodMk hlim)
   have hval : Measurable fun x : Cadlag E ↦ const (x t) :=
     measurable_iff_eval.2 fun _ ↦ by simpa using measurable_eval t
-  have heq (x : Cadlag E) : restrictUnit t x =
-      g (⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩,
-        const (x t)) := by
-    simp [g, concat_const_eq_stop]
-  rw [funext heq]
-  exact hg.measurable.comp (hleft.subtype_mk.prodMk hval)
+  rw [← funext (restrictUnit_concat_freeze t)]
+  exact hg.measurable.comp (hleft.prodMk hval)
 
 namespace CadlagUnit
 

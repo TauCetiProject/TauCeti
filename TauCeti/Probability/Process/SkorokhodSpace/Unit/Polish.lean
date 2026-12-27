@@ -58,31 +58,11 @@ namespace TauCeti.CadlagUnit
 
 variable {E : Type*} [PseudoEMetricSpace E]
 
-/-- The half-line path that follows `f` before time `1` and stays at the left limit of `f` at `1`
-from then on. It is continuous at `1`. -/
-private noncomputable def freeze (f : CadlagUnit E) : {x : Cadlag E // ContinuousAt x 1} :=
-  ⟨concat 1 (extendUnit f) (.const (leftLim f 1)), by
-    have h : leftLim (extendUnit f) 1 = leftLim f 1 := by simpa using leftLim_extendUnit f 1
-    exact h ▸ continuousAt_coe_concat_const_leftLim 1 (extendUnit f)⟩
-
-private theorem coe_freeze (f : CadlagUnit E) :
-    (freeze f : Cadlag E) = concat 1 (extendUnit f) (.const (leftLim f 1)) := rfl
-
-/-- The frozen path depends continuously on the path, even at paths that jump at `1`. -/
-private theorem continuous_freeze : Continuous (freeze (E := E)) :=
-  (continuous_concat_extendUnit.comp
-    (continuous_id.prodMk (Cadlag.continuous_const.comp continuous_leftLim_one))).subtype_mk _
-
-/-- A path is recovered from its frozen path and its final value. -/
-private theorem restrictUnit_concat_freeze (f : CadlagUnit E) :
-    restrictUnit 1 (concat 1 (freeze f) (.const (f 1))) = f := by
-  rw [coe_freeze, concat_concat_self, concat_extendUnit_const, restrictUnit_one_extendUnit]
-
 /-- The càdlàg paths on the unit interval form a separable space for the J1 topology if the state
 space is separable. The state space need not be complete. -/
 instance separableSpace [SeparableSpace E] : SeparableSpace (CadlagUnit E) :=
   (Surjective.denseRange fun f ↦
-    ⟨(freeze f, .const (f 1)), restrictUnit_concat_freeze f⟩).separableSpace
+    ⟨(freeze 1 (extendUnit f), .const (f 1)), by simp⟩).separableSpace
       (continuous_restrictUnit_concat (E := E) 1)
 
 /-- For a completely metrizable state space, the J1 topology on the càdlàg paths of the unit
@@ -96,9 +76,9 @@ instance isCompletelyMetrizableSpace [IsCompletelyMetrizableSpace E] :
     restrictUnit 1 (concat 1 p.1 (.const p.2))
   have hr : Continuous r :=
     (continuous_restrictUnit_concat 1).comp (continuous_id.prodMap Cadlag.continuous_const)
-  have hinv : LeftInverse r fun f ↦ (freeze f, f 1) := restrictUnit_concat_freeze
+  have hinv : LeftInverse r fun f ↦ (freeze 1 (extendUnit f), f 1) := fun f ↦ by simp [r]
   exact (hinv.isClosedEmbedding hr
-    (continuous_freeze.prodMk continuous_eval_one)).IsCompletelyMetrizableSpace
+    (continuous_freeze_extendUnit.prodMk continuous_eval_one)).IsCompletelyMetrizableSpace
 
 /-- **The Skorokhod space of the unit interval is Polish** for the J1 topology if and only if the
 state space is Polish. The given extended distance of the state space need not be complete.

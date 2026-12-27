@@ -12,7 +12,6 @@ public import Mathlib.Topology.UnitInterval
 import TauCeti.Topology.Bases
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.Order.Cadlag
-import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!

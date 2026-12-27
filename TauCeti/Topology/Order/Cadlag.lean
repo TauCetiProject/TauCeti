@@ -60,7 +60,9 @@ embedding (`Topology.IsInducing.isCadlag_comp_iff`). For functions into a produc
 on each coordinate (`TauCeti.isCadlag_pi_iff`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
-there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
+there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
+distance between two càdlàg functions on `(-∞, T]` also bounds the distance between their left
+limits there (`IsCadlag.edist_leftLim_le`, `IsCadlag.dist_leftLim_le`).
 Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
 strict left limit at `t` (`IsCadlag.eventually_mem`).
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
@@ -83,7 +85,7 @@ a predecessor: it is then the value of the path there. If `s` has no predecessor
 public section
 
 open Filter Function Set TopologicalSpace
-open scoped Topology
+open scoped ENNReal Topology
 
 /-- Right continuity at a bottom element of a partial order implies continuity there. -/
 theorem ContinuousWithinAt.continuousAt_of_isBot {α β : Type*} [PartialOrder α]
@@ -290,6 +292,23 @@ theorem inseparable_leftLim_iff {X Y : Type*} [LinearOrder X] [TopologicalSpace 
   rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
   · simp [hbot, leftLim_eq_of_eq_bot _ hbot, Inseparable.refl]
   · exact ⟨fun h ↦ h.nhds_eq ▸ hf.tendsto_nhdsLT_leftLim t, fun h ↦ h.inseparable_leftLim⟩
+
+/-- A uniform bound on the extended distance also bounds the extended distance between
+corresponding left limits. -/
+theorem edist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoEMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ≥0∞}
+    (h : ∀ s ≤ T, edist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    edist (f.leftLim t) (g.leftLim t) ≤ C :=
+  TauCeti.edist_leftLim_le (hf.tendsto_nhdsLT t) (hg.tendsto_nhdsLT t)
+    (eventually_nhdsWithin_of_forall fun s hs ↦ h s (le_trans hs ht))
+
+/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
+theorem dist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
+    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    dist (f.leftLim t) (g.leftLim t) ≤ C :=
+  TauCeti.dist_leftLim_le (hf.tendsto_nhdsLT t) (hg.tendsto_nhdsLT t)
+    (eventually_nhdsWithin_of_forall fun s hs ↦ h s (le_trans hs ht))
 
 /-- Along times approaching `x` strictly from the right, the strict left limit of a càdlàg
 function into a regular space converges to `f x`. -/

@@ -47,7 +47,12 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`,
   `TauCeti.Cadlag.continuous_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
+* `TauCeti.Cadlag.freeze`: the path that stays at its left limit at `t` from time `t` on, which is
+  continuous at `t`; `TauCeti.Cadlag.restrictUnit_concat_freeze` recovers the restriction to
+  `[0, t]` from it and from the value at `t`.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
+* `TauCeti.Cadlag.continuous_freeze_extendUnit`: continuity of the extension frozen at its left
+  limit at `1`.
 * `TauCeti.Cadlag.continuous_concat_extendUnit`: joint continuity of the continuation of a path of
   the unit interval by a half-line path started at time `1`.
 * `TauCeti.Cadlag.exists_continuous_comp_restrictUnit_eq_stop`: the stopped path is a continuous
@@ -177,6 +182,22 @@ theorem timeChange_extendUnit_restrictUnit {t : ℝ≥0} (ht : 0 < t) (x : Cadla
   have h1 : extendUnit f 1 = f 1 := by simp
   rw [← h1, concat_const_eq_stop, ← extendUnit_restrictUnit_one, restrictUnit_one_extendUnit]
 
+/-- The path `x` frozen at its left limit at `t`: it follows `x` before time `t` and stays at the
+left limit of `x` at `t` from then on. This removes the jump at `t`, so it is an element of the
+subtype of the paths continuous at `t`. For `t = 0` it is the constant path at `x 0`. -/
+noncomputable def freeze (t : ℝ≥0) (x : Cadlag E) : {y : Cadlag E // ContinuousAt y t} :=
+  ⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩
+
+/-- The frozen path is the concatenation at `t` of the path and of the constant path at its left
+limit. -/
+@[simp] theorem coe_freeze (t : ℝ≥0) (x : Cadlag E) :
+    (freeze t x : Cadlag E) = concat t x (const (Function.leftLim x t)) := (rfl)
+
+/-- The rescaled restriction to `[0, t]` is recovered from the frozen path and the value at `t`. -/
+theorem restrictUnit_concat_freeze (t : ℝ≥0) (x : Cadlag E) :
+    restrictUnit t (concat t (freeze t x) (const (x t))) = restrictUnit t x := by
+  simp [concat_const_eq_stop]
+
 end Defs
 
 section Jumps
@@ -300,6 +321,16 @@ theorem continuous_extendUnit : Continuous (extendUnit (E := E)) := by
   rw [← funext concat_extendUnit_const]
   exact continuous_concat_extendUnit.comp
     (continuous_id.prodMk (Cadlag.continuous_const.comp CadlagUnit.continuous_eval_one))
+
+/-- Freezing the extension of a path of the unit interval at its left limit at `1` is J1 continuous,
+even at paths that jump at `1`. -/
+theorem continuous_freeze_extendUnit :
+    Continuous fun f : CadlagUnit E ↦ freeze 1 (extendUnit f) := by
+  have h (f : CadlagUnit E) : Function.leftLim (extendUnit f) 1 = Function.leftLim f 1 := by
+    simpa using leftLim_extendUnit f 1
+  refine continuous_induced_rng.2 ?_
+  simpa only [Function.comp_def, coe_freeze, h, id_eq] using continuous_concat_extendUnit.comp
+    (continuous_id.prodMk (Cadlag.continuous_const.comp CadlagUnit.continuous_leftLim_one))
 
 /-- The path stopped at `t` is a J1 continuous function of the rescaled restriction to `[0, t]`. -/
 theorem exists_continuous_comp_restrictUnit_eq_stop (t : ℝ≥0) :
