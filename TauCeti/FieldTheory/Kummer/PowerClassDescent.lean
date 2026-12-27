@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
@@ -252,8 +253,10 @@ theorem inflation {K : IntermediateField L E} [Normal L K] {x : powerClassQuotie
   obtain ⟨u, v, hv, rfl, hu, hc⟩ := hx
   let r : Gal(E/L) →* Gal(K/L) := AlgEquiv.restrictNormalHom K
   let U := Units.map (algebraMap K E : K →* E)
+  -- The lemma writes the inclusion as `K.val` and the action on units as `Units.map`, which are
+  -- `algebraMap K E` and `•` by definition.
   have hU (σ : Gal(E/L)) (a : Kˣ) : σ • U a = U (r σ • a) :=
-    Units.ext (by simp [U, r, AlgEquiv.restrictNormalHom_apply])
+    (K.units_map_val_restrictNormalHom σ a).symm
   refine ⟨U u, fun σ ↦ U (v (r σ)),
     (hv.comp_continuous (InfiniteGalois.restrictNormalHom_continuous K)).comp _,
     by rw [powerClassHom_apply, powerClassHom_apply, powerClassMap_mk], fun σ ↦ ?_, fun σ τ ↦ ?_⟩
