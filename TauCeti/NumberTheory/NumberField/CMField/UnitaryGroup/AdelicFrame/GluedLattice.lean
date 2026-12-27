@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.GluedBasis
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Grading
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Hermitian spaces spanning a glued lattice
@@ -21,15 +21,11 @@ coordinates in the glued basis are integral.
 
 ## Main definitions
 
-* `TauCeti.FramedHermitianSpace.gradeZeroRows V Y`: the rows of the finite frame of `V` at the
-  definite (grade-zero) basis indices of a grading `Y`.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice V Y u a π`: `V` spans the glued lattice for `u`,
   `a`, `π`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.conjTranspose_gradeZeroRows`: the adjoint of `gradeZeroRows` is
-  the block of columns of the inverse finite frame at the definite indices.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff`:
   membership of a finite adelic vector in the closure of the lattice of `V`, in the coordinates of
   the glued basis.
@@ -47,9 +43,9 @@ coordinates in the glued basis are integral.
 The predicate is the counterpart of `New.Grading.SpansLattice` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). The odd-string membership test and the grade-zero row results are adapted from
-`New.Seesaw.inv_xFin_mulVec_mem_of_spansLattice`, `New.Grading.gradeZeroRows`,
-`New.Grading.isIntMatrix_gradeZeroRows` and `New.Grading.conjTranspose_gradeZeroRows` in
+Anthropic, PBC). The odd-string membership test and the integrality of the grade-zero rows are
+adapted from `New.Seesaw.inv_xFin_mulVec_mem_of_spansLattice` and
+`New.Grading.isIntMatrix_gradeZeroRows` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleEvaluation.lean` of the same repository.
 -/
 
@@ -63,41 +59,6 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 namespace FramedHermitianSpace
-
-section GradeZeroRows
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-  {X : Type*} [DecidableEq X] {m : ℕ} {N c : E} (Y : V.gram.Grading X m N c)
-
-/-- The rows of the finite frame `V.frame.2` at the definite (grade-zero) basis indices `X` of a
-grading `Y`. -/
-def gradeZeroRows : Matrix X ι 𝔸ᶠ[E] :=
-  (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]).submatrix (Y.indexEquiv.symm ∘ Sum.inl) id
-
-/-- The `(i, j)` entry of `gradeZeroRows` is the `(Y.indexEquiv.symm (.inl i), j)` entry of the
-finite frame. -/
-@[simp]
-theorem gradeZeroRows_apply (i : X) (j : ι) :
-    V.gradeZeroRows Y i j = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) (Y.indexEquiv.symm (.inl i)) j :=
-  (rfl)
-
-/-- The conjugate transpose of the grade-zero rows of the finite frame consists of the columns of
-the inverse finite frame at the definite indices `X`, because the Gram matrix is the identity on
-`X`. -/
-theorem conjTranspose_gradeZeroRows :
-    (V.gradeZeroRows Y)ᴴ =
-      (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]).submatrix id (Y.indexEquiv.symm ∘ Sum.inl) := by
-  refine Matrix.ext fun j i ↦ ?_
-  have h := congrFun (congrFun V.star_inv_frame_snd (Y.indexEquiv.symm (.inl i))) j
-  have hmul := (Y.map (algebraMap E 𝔸ᶠ[E])).gram_mul_apply_symm_inl
-    (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) i j
-  rw [star_eq_conjTranspose, conjTranspose_apply] at h
-  simp only [Matrix.Grading.map_indexEquiv] at hmul
-  rw [hmul] at h
-  have h' := congrArg star h
-  simpa [conjTranspose_apply, submatrix_apply, gradeZeroRows_apply] using h'.symm
-
-end GradeZeroRows
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   {X : Type*} [Fintype X] [DecidableEq X] {m : ℕ} {N c : E}
@@ -131,21 +92,14 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff
         integralAdeles (𝓞 E) E := by
   obtain ⟨k, hk⟩ := spansGluedLattice_iff.1 hV
   set e := Y.indexEquiv
-  let k' : GL ι 𝔸ᶠ[E] := integralGL E ι (GeneralLinearGroup.reindex _ e.symm k)
-  have hx : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = (gradedGluedBasis X m u a π).submatrix e e * k' := by
+  have hx : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = (gradedGluedBasis X m u a π).submatrix e e *
+      (integralGL E ι (GeneralLinearGroup.reindex _ e.symm k) : Matrix ι ι 𝔸ᶠ[E]) := by
     have h := congrArg (·.submatrix e e) hk
     simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at h
     rw [h, ← submatrix_mul_equiv _ _ _ e]
-    simp [k', integralGL_def, GeneralLinearGroup.reindex_apply, submatrix_map]
-  have hB : ((gradedGluedBasis X m u a π).submatrix e e) =
-      ((V.frame.2 * k'⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, hx, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  have hinv : ((gradedGluedBasis X m u a π).submatrix e e)⁻¹ *ᵥ vec =
-      (k' : Matrix ι ι 𝔸ᶠ[E]) *ᵥ ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ vec) := by
-    rw [hB, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul, mulVec_mulVec]
-  rw [← (forall_mulVec_mem_integralAdeles_iff (g := k') ⟨_, rfl⟩), ← hinv, inv_submatrix_equiv,
-    ← e.symm.forall_congr_right]
+    simp [integralGL_def, GeneralLinearGroup.reindex_apply, submatrix_map]
+  rw [V.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_frame_snd_eq_mul ⟨_, rfl⟩ hx,
+    inv_submatrix_equiv, ← e.symm.forall_congr_right]
   simp [submatrix_mulVec_equiv, Function.comp_def]
 
 /-- If `V` spans the glued lattice, its lattice consists of the vectors whose coordinates in the
@@ -178,7 +132,7 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
   have h_basis : gradedGluedBasis X m u a π *ᵥ y = vec ∘ Y.indexEquiv.symm := by
     funext i
     rcases i with (i | ⟨⟩) | b
-    · simp [gradedGluedBasis_mulVec_inl_inl, y, h_gradeZero]
+    · simp [y, h_gradeZero]
     · rw [gradedGluedBasis_mulVec_inl_inr_of_odd hm]
       simp [y, h_gradeZero, ← mul_assoc, h_cancel]
     · rw [gradedGluedBasis_mulVec_inr_of_odd hm]
@@ -192,8 +146,7 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
         exact add_comm _ _
       · simp [y, h_string, hb]
   rw [hV.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff, ← h_basis,
-    mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 (isUnit_gradedGluedBasis u a π)),
-    one_mulVec]
+    nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det _).1 (isUnit_gradedGluedBasis u a π))]
   constructor
   · intro hy
     refine ⟨fun i ↦ hy (.inl (.inl i)), hy (.inl (.inr ())), ?_⟩

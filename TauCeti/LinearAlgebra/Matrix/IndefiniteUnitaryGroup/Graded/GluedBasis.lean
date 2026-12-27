@@ -222,30 +222,21 @@ theorem gradedGluedBasis_apply_inl_of_even [Fintype X] [Semiring R] [StarMul R] 
 
 /-- The glued basis acts as the identity on the ordinary definite coordinates `X`, for any string
 length `s`. -/
+@[simp]
 theorem gradedGluedBasis_mulVec_inl_inl [Fintype X] [Semiring R] [StarMul R]
     (u : unitary R) (a π : Rˣ) (y : (X ⊕ Unit) ⊕ Fin s → R) (i : X) :
     (gradedGluedBasis X s u a π *ᵥ y) (.inl (.inl i)) = y (.inl (.inl i)) := by
   by_cases hs : Even s
   · simp [mulVec, dotProduct, gradedGluedBasis_apply_inl_of_even hs]
-  · rw [gradedGluedBasis_of_not_even hs, submatrix_mulVec_equiv]
-    simp only [Function.comp_apply, gradedGluedOddEquiv_apply, Sum.map_inl, id_eq,
-      oddGluedIndexEquiv_inl_inl, mulVec, dotProduct, oddGluedBasis_apply, Fintype.sum_sum_type,
-      fromBlocks_apply₂₁, fromBlocks_apply₂₂, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-      Matrix.zero_apply, zero_mul, Finset.sum_const_zero, add_zero, zero_add, Matrix.one_apply,
-      ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  · rw [gradedGluedBasis_of_not_even hs, submatrix_mulVec_equiv, oddGluedBasis_mulVec]
     simp [gradedGluedOddEquiv]
 
 /-- For odd `s`, the glued basis scales the last definite coordinate by `star π⁻¹`. -/
 theorem gradedGluedBasis_mulVec_inl_inr_of_odd [Fintype X] [Semiring R] [StarMul R] (hs : Odd s)
     (u : unitary R) (a π : Rˣ) (y : (X ⊕ Unit) ⊕ Fin s → R) :
     (gradedGluedBasis X s u a π *ᵥ y) (.inl (.inr ())) = star (↑π⁻¹ : R) * y (.inl (.inr ())) := by
-  have hne : ¬ Even s := Nat.not_even_iff_odd.2 hs
-  rw [gradedGluedBasis_of_not_even hne, submatrix_mulVec_equiv]
-  simp only [Function.comp_apply, gradedGluedOddEquiv_apply, Sum.map_inl, id_eq,
-    oddGluedIndexEquiv_inl_inr, mulVec, dotProduct, oddGluedBasis_apply, Fintype.sum_sum_type,
-    fromBlocks_apply₂₁, fromBlocks_apply₂₂, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-    Matrix.zero_apply, zero_mul, Finset.sum_const_zero, add_zero, zero_add, Fin.sum_univ_two,
-    Fin.isValue]
+  rw [gradedGluedBasis_of_not_even (Nat.not_even_iff_odd.2 hs), submatrix_mulVec_equiv,
+    oddGluedBasis_mulVec]
   simp [gradedGluedOddEquiv]
 
 /-- For odd `s`, the glued basis scales each string coordinate by `u`, and at the middle string
@@ -256,29 +247,20 @@ theorem gradedGluedBasis_mulVec_inr_of_odd [Fintype X] [Semiring R] [StarMul R] 
       if 2 * b.val + 1 = s then
         (u : R) * y (.inr b) + (u : R) * (↑π⁻¹ * star (↑π⁻¹ : R)) * y (.inl (.inr ()))
       else (u : R) * y (.inr b) := by
-  have hne : ¬ Even s := Nat.not_even_iff_odd.2 hs
   have hs_eq : 2 * (s / 2) + 1 = s := Nat.two_mul_div_two_add_one_of_odd hs
   have hb_lt : b.val < s := b.isLt
-  rw [gradedGluedBasis_of_not_even hne, submatrix_mulVec_equiv]
+  rw [gradedGluedBasis_of_not_even (Nat.not_even_iff_odd.2 hs), submatrix_mulVec_equiv,
+    oddGluedBasis_mulVec]
   simp only [Function.comp_apply, gradedGluedOddEquiv_apply, Sum.map_inr, oddGluedIndexEquiv_inr,
     Fin.val_cast]
   split_ifs with hlt hmid hmid'
   · omega
-  · simp only [mulVec, dotProduct, oddGluedBasis_apply, Fintype.sum_sum_type, fromBlocks_apply₁₁,
-      fromBlocks_apply₁₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
-      diagonal_apply, ite_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    simp [gradedGluedOddEquiv]
-  · simp only [mulVec, dotProduct, oddGluedBasis_apply, Fintype.sum_sum_type, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, fromBlocks_apply₁₁, fromBlocks_apply₁₂, Matrix.zero_apply, zero_mul,
-      Finset.sum_const_zero, add_zero, zero_add, Fin.sum_univ_two, Fin.isValue]
-    simp [gradedGluedOddEquiv,
+  · simp [gradedGluedOddEquiv]
+  · simp [gradedGluedOddEquiv,
       show (⟨s / 2, by omega⟩ : Fin s) = b from Fin.ext (by dsimp; omega)]
   · omega
   · omega
-  · simp only [mulVec, dotProduct, oddGluedBasis_apply, Fintype.sum_sum_type, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, Matrix.zero_apply, zero_mul, Finset.sum_const_zero, zero_add,
-      diagonal_apply, ite_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    simp [gradedGluedOddEquiv,
+  · simp [gradedGluedOddEquiv,
       show (⟨2 * (s / 2) - (2 * (s / 2) - b.val), by omega⟩ : Fin s) = b from
         Fin.ext (by dsimp; omega)]
 
