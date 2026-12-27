@@ -293,18 +293,8 @@ omit [NoZeroDivisors R] in
 parameter by the square of the top-left entry. This holds over any commutative ring. -/
 theorem mk_mul_upperRightHom_mul_inv (a : SL(2, R)) (ha : a 1 0 = 0) (x : R) :
     (a : PSL(2, R)) * upperRightHom x * (a : PSL(2, R))⁻¹ = upperRightHom (a 0 0 ^ 2 * x) := by
-  have hdet : a 0 0 * a 1 1 = 1 := by
-    have := a.det_coe
-    rw [det_fin_two, ha] at this
-    simpa using this
-  rw [mul_inv_eq_iff_eq_mul, upperRightHom_apply, upperRightHom_apply, ← QuotientGroup.mk_mul,
-    ← QuotientGroup.mk_mul]
-  congr 1
-  apply Subtype.ext
-  simp only [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_transvection_zero_one]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [ha, Matrix.mul_apply, Fin.sum_univ_two]
-  linear_combination -(a 0 0 * x) * hdet
+  rw [upperRightHom_apply, upperRightHom_apply, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
+    ← QuotientGroup.mk_mul, SpecialLinearGroup.mul_transvection_zero_one_mul_inv _ ha]
 
 omit [NoZeroDivisors R] in
 /-- An upper-triangular determinant-one matrix with equal diagonal entries represents the

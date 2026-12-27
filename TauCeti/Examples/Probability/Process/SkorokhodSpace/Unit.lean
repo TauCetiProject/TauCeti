@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Unit.Restriction
+import TauCeti.Examples.Probability.Process.SkorokhodSpace.FiniteDimensional
+import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.UnitInterval.NNReal
 
@@ -28,6 +30,7 @@ These examples check the statements of `TauCeti.Probability.Process.SkorokhodSpa
 -/
 
 open Filter Set TauCeti.Cadlag Topology
+open TauCeti.Examples.SkorokhodFiniteDimensional
 open scoped NNReal unitInterval
 
 public noncomputable section
@@ -54,20 +57,13 @@ theorem cutoff_apply (a t : ℝ≥0) : cutoff a t = if a ≤ t then 0 else 1 := 
 
 /-- On the half-line, `1_{[0, a)}` tends to `1_{[0, 1)}` as `a` tends to `1`. -/
 theorem tendsto_cutoff : Tendsto cutoff (𝓝 1) (𝓝 (cutoff 1)) := by
-  -- The clock is the dilation of ratio `a`, replaced by `1` at the irrelevant value `a = 0`.
-  let r (a : ℝ≥0) : ℝ≥0 ≃o ℝ≥0 :=
-    if h : 0 < a then OrderIso.mulLeft₀ a h else OrderIso.refl ℝ≥0
-  have hr : ∀ᶠ a : ℝ≥0 in 𝓝 1, 0 < a ∧ ∀ t, r a t = a * t := by
-    filter_upwards [Ioi_mem_nhds (zero_lt_one (α := ℝ≥0))] with a ha
-    exact ⟨ha, fun t ↦ by simp [r, mem_Ioi.1 ha]⟩
-  refine tendsto_of_tendsto_orderIso (r := r) (fun t ↦ ?_) fun T ↦ ?_
-  · have h : Tendsto (fun a : ℝ≥0 ↦ a * t) (𝓝 1) (𝓝 t) := by
-      simpa using (continuous_mul_const t).tendsto (1 : ℝ≥0)
-    exact h.congr' (hr.mono fun a ha ↦ (ha.2 t).symm)
-  · refine tendsto_const_nhds.congr' (hr.mono fun a ⟨ha, hra⟩ ↦ ?_)
-    have (t : ℝ≥0) : cutoff a (r a t) = cutoff 1 t := by
-      simp [cutoff_apply, hra, le_mul_iff_one_le_right ha]
-    simp [this]
+  have hc : Continuous ((1 : ℝ) - ·) := by fun_prop
+  have h (a : ℝ≥0) : map (1 - ·) (unitStep a) = cutoff a := by
+    ext t
+    rw [map_apply _ hc, unitStep_apply, cutoff_apply]
+    split_ifs <;> simp
+  simpa only [Function.comp_def, h] using
+    (hc.cadlagMap.tendsto _).comp (tendsto_unitStep_nhds one_pos)
 
 /-- For `a < 1`, the restrictions of `1_{[0, a)}` and `1_{[0, 1)}` to the unit interval are at
 distance `1`: a time change of `[0, 1]` sends some time before `1` to `a`. -/

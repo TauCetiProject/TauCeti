@@ -78,13 +78,6 @@ variable {Ω G : Type*} [MeasurableSpace Ω] [AddCommGroup G] {Z : G → Ω → 
 
 namespace IsIntrinsicallyStationary
 
-/-- The mean squared increment of an intrinsically stationary field is twice the semivariogram:
-`E (Z s - Z t)² = 2 γ(s - t)`. -/
-theorem integral_sub_sq (hZ : IsIntrinsicallyStationary Z P) (s t : G) :
-    ∫ ω, (Z s ω - Z t ω) ^ 2 ∂P = 2 * semivariogram Z P (s - t) := by
-  rw [← hZ.variance_sub', variance_of_integral_eq_zero (hZ.memLp_sub' s t).aemeasurable
-    (hZ.integral_sub_eq_zero' s t)]
-
 /-- The semivariogram of an intrinsically stationary field is even: `γ(-h) = γ(h)`. -/
 theorem semivariogram_neg (hZ : IsIntrinsicallyStationary Z P) (h : G) :
     semivariogram Z P (-h) = semivariogram Z P h := by
@@ -102,7 +95,7 @@ theorem exists_norm_sub_sq_eq (hZ : IsIntrinsicallyStationary Z P) :
   refine ⟨fun s ↦ (hZ.memLp_sub' s 0).toLp _, fun s t ↦ ?_⟩
   rw [← MemLp.toLp_sub, MemLp.norm_toLp_sq]
   simp only [Pi.sub_apply, sub_sub_sub_cancel_right, Real.norm_eq_abs, sq_abs]
-  exact hZ.integral_sub_sq s t
+  exact hZ.integral_sq_sub s t
 
 /-- **Variance of contrasts**: over a finite measure, for an intrinsically stationary field and
 coefficients with `∑ aᵢ = 0`, `Var(∑ aᵢ Z(sᵢ)) = -∑ᵢ ∑ⱼ aᵢ aⱼ γ(sᵢ - sⱼ)`. -/
