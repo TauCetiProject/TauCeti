@@ -122,6 +122,10 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   unchanged.
 * `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
   space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
+* `MeasureTheory.integral_indicator_prodMk`: integrating `s.indicator f` along a vertical line
+  integrates `f` over the vertical slice of `s`.
+* `MeasureTheory.ae_restrict_mem_Ioo_prod_Ioo`: for measures not charging points, almost every
+  point of a subset of a closed rectangle lies in the open rectangle.
 * `MeasureTheory.setIntegral_eq_integral_setIntegral_prodMk_left` is Fubini's theorem on a
   measurable subset `s` of a product, integrating over the vertical slices `Prod.mk x ⁻¹' s`, and
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
@@ -252,6 +256,31 @@ theorem integral_mul_integral_le_integral_mul_integral {X Y : Type*} [Measurable
   simp only [← integral_const_mul]
   exact integral_mono (hf'.const_mul _) (hg'.const_mul _) (h x)
 
+/-- Integrating the restriction of `f` to a measurable set `s` along the vertical line through `x`
+integrates `f` over the vertical slice `Prod.mk x ⁻¹' s`. This is the Bochner form of
+`MeasureTheory.lintegral_indicator_prodMk`. -/
+theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {ν : Measure β} {f : α × β → E} {s : Set (α × β)}
+    (hs : MeasurableSet s) (x : α) :
+    ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
+  rw [← integral_indicator (measurable_prodMk_left hs)]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
+
+/-- If neither measure charges points, almost every point of a subset of a closed rectangle lies in
+the open rectangle. -/
+theorem ae_restrict_mem_Ioo_prod_Ioo {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [TopologicalSpace α] [PartialOrder α] [OrderClosedTopology α] [OpensMeasurableSpace α]
+    [TopologicalSpace β] [PartialOrder β] [OrderClosedTopology β] [OpensMeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NullSingletonClass μ] [NullSingletonClass ν]
+    {s : Set (α × β)} {a b : α} {c d : β} (hs : s ⊆ Set.Icc a b ×ˢ Set.Icc c d) :
+    ∀ᵐ p ∂(μ.prod ν).restrict s, p ∈ Set.Ioo a b ×ˢ Set.Ioo c d := by
+  have h : Set.Ioo a b ×ˢ Set.Ioo c d =ᵐ[μ.prod ν] Set.Icc a b ×ˢ Set.Icc c d :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
+  refine ae_restrict_of_ae_restrict_of_subset hs ?_
+  filter_upwards [ae_restrict_of_ae h.mem_iff,
+    ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with p hp hpI
+  exact hp.mpr hpI
+
 end MeasureTheory
 
 namespace MeasureTheory.Measure
@@ -335,11 +364,7 @@ theorem aestronglyMeasurable_setIntegral_of_measurableSet [SFinite μ] {K : γ �
     {R : γ → α → Prop} (hR : MeasurableSet {z : γ × α | R z.1 z.2}) :
     AEStronglyMeasurable (fun t ↦ ∫ x in {x | R t x}, K t x ∂μ) κ := by
   refine (hK.indicator hR).integral_prod_right'.congr (ae_of_all _ fun t ↦ ?_)
-  dsimp only
-  have hRt : MeasurableSet {x | R t x} := measurable_prodMk_left hR
-  rw [← integral_indicator hRt]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  by_cases h : R t x <;> simp [Set.indicator, h]
+  exact integral_indicator_prodMk hR t
 
 /-- **Tonelli for a weighted integral of truncated integrals.** For a jointly measurable
 truncating relation `R` and a.e.-measurable integrand and weight, integrating first in `x` and then
@@ -1059,14 +1084,6 @@ theorem _root_.Filter.EventuallyEq.integral_prod_left [SFinite ν] [NormedSpace 
     {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
     (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
   (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
-
-/-- The integral over a vertical slice of a measurable set `s` is the integral of the
-corresponding slice of the indicator of `s`. -/
-private theorem integral_indicator_prodMk [NormedSpace ℝ E] {s : Set (α × β)}
-    (hs : MeasurableSet s) (x : α) :
-    ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
-  rw [← integral_indicator (measurable_prodMk_left hs)]
-  exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
 
 /-- **Fubini's theorem on a measurable set**: the integral over a measurable subset `s` of a product
 is the integral of the integrals over its vertical slices `Prod.mk x ⁻¹' s`. -/

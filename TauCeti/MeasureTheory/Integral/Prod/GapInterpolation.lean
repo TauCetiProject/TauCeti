@@ -62,14 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace TauCeti
 
-/-- Almost every point of a measurable subset of a closed rectangle lies in the open rectangle. -/
-private theorem ae_restrict_mem_Ioo_prod_Ioo (hFm : MeasurableSet F)
-    (hF : F ⊆ Icc x₀ x₁ ×ˢ Icc y₀ y₁) : ∀ᵐ p ∂volume.restrict F, p ∈ Ioo x₀ x₁ ×ˢ Ioo y₀ y₁ := by
-  have h : Ioo x₀ x₁ ×ˢ Ioo y₀ y₁ =ᵐ[volume] Icc x₀ x₁ ×ˢ Icc y₀ y₁ :=
-    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc
-  filter_upwards [ae_restrict_of_ae h.mem_iff, ae_restrict_mem hFm] with p hp hpF
-  exact hp.mpr (hF hpF)
-
 /-- A partial derivative in the second coordinate of a function continuous on a rectangle is
 integrable on a measurable part `F` of the rectangle, if the increments of the function along
 vertical lines from the points of `F` are at most `N` times the displacement. -/
@@ -81,7 +73,7 @@ private theorem integrableOn_of_hasDerivWithinAt_snd
     IntegrableOn φ' F := by
   -- Almost every point of `F` is interior to the rectangle, where `φ'` is a two-sided derivative.
   have hae : ∀ᵐ p ∂volume.restrict F, p ∈ F ∧ p ∈ Ioo x₀ x₁ ×ˢ Ioo y₀ y₁ :=
-    (ae_restrict_mem hFm).and (ae_restrict_mem_Ioo_prod_Ioo hFm hFR)
+    (ae_restrict_mem hFm).and (ae_restrict_mem_Ioo_prod_Ioo hFR)
   have hderiv (p : ℝ × ℝ) (hp : p ∈ F ∧ p ∈ Ioo x₀ x₁ ×ˢ Ioo y₀ y₁) :
       HasDerivAt (fun y ↦ φ (p.1, y)) (φ' p) p.2 :=
     (hd p hp.1).hasDerivAt (Icc_mem_nhds hp.2.2.1 hp.2.2.2)
@@ -277,8 +269,7 @@ theorem norm_intervalIntegral_sub_sub_setIntegral_le_of_hasDerivWithinAt_fst
     (by simpa using ha') (by simpa using hb') (fun p hp ↦ hd _ hp)
     (fun p hp ↦ ⟨(hN _ hp).2, (hN _ hp).1⟩) hratio
   rwa [hsw.setIntegral_preimage_emb MeasurableEquiv.prodComm.measurableEmbedding,
-    ← preimage_swap_prod, ← preimage_sdiff, measureReal_def, hsw.measure_preimage
-      ((measurableSet_Icc.prod measurableSet_Icc).diff hF.measurableSet).nullMeasurableSet,
-    ← measureReal_def] at h
+    ← preimage_swap_prod, ← preimage_sdiff, hsw.measureReal_preimage
+      ((measurableSet_Icc.prod measurableSet_Icc).diff hF.measurableSet).nullMeasurableSet] at h
 
 end ContinuousOn
