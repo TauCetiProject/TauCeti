@@ -191,23 +191,11 @@ theorem exists_mem_ker_one_tmul_D_eq (hf : Function.Surjective (algebraMap A B))
   have hfP : Function.Surjective (algebraMap P B) := fun b ↦ by
     obtain ⟨a, rfl⟩ := hf b
     exact ⟨algebraMap A P a, (IsScalarTower.algebraMap_apply A P B a).symm⟩
-  obtain ⟨ω, rfl⟩ := TensorProduct.mk_surjective P Ω[P⁄A] B hfP y
-  have hω : ω ∈ Submodule.span P (Set.range (D A P)) := span_range_derivation A P ▸ trivial
-  induction hω using Submodule.span_induction with
-  | mem ω h =>
-    obtain ⟨p, rfl⟩ := h
-    obtain ⟨a, ha⟩ := hf (algebraMap P B p)
-    refine ⟨p - algebraMap A P a, ?_, by simp⟩
-    rw [RingHom.mem_ker, map_sub, ← IsScalarTower.algebraMap_apply, ha, sub_self]
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add ω η _ _ hω hη =>
-    obtain ⟨x, hx, hx'⟩ := hω
-    obtain ⟨y, hy, hy'⟩ := hη
-    exact ⟨x + y, add_mem hx hy, by rw [map_add, tmul_add, hx', hy', map_add]⟩
-  | smul p ω _ hω =>
-    obtain ⟨x, hx, hx'⟩ := hω
-    refine ⟨p * x, Ideal.mul_mem_left _ _ hx, ?_⟩
-    rw [Derivation.leibniz, tmul_add, ← smul_tmul x, map_smul, ← hx', tmul_smul]
-    simp [Algebra.smul_def, RingHom.mem_ker.mp hx]
+  have := subsingleton_of_surjective A B hf
+  obtain ⟨z, rfl⟩ : y ∈ LinearMap.range (kerCotangentToTensor A P B) := by
+    rw [range_kerCotangentToTensor A P B hfP]
+    exact Subsingleton.elim (α := Ω[B⁄A]) _ _
+  obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ z
+  exact ⟨x, x.property, (kerCotangentToTensor_toCotangent A P B x).symm⟩
 
 end KaehlerDifferential

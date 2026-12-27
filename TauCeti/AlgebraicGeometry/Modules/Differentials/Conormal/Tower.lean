@@ -135,18 +135,19 @@ of `i'` to the pullback of `Ω_{Y'/Y}` that sends the class of a function `f` to
 `df`. -/
 def conormalRelativeDifferential :
     i'.conormalModule ⟶ (Scheme.Modules.pullback i').obj (cokernel (cotangentMap R p)) :=
-  i'.conormalDifferential R ≫ (Scheme.Modules.pullback i').map (cokernel.π _)
+  i'.conormalMap R ≫ (Scheme.Modules.pullback i').map (cokernel.π _)
 
 omit [IsImmersion i] in
 /-- `conormalRelativeDifferential` is the conormal map followed by the projection
 `Ω_{Y'/R} ⟶ Ω_{Y'/Y}`. -/
 @[reassoc (attr := simp)]
-theorem conormalDifferential_comp_map_cokernel_π :
-    i'.conormalDifferential R ≫ (Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)) =
+theorem conormalMap_comp_map_cokernel_π :
+    i'.conormalMap R ≫ (Scheme.Modules.pullback i').map (cokernel.π (cotangentMap R p)) =
       conormalRelativeDifferential R i' p :=
   (rfl)
 
 /-- `conormalRelativeDifferential` sends the class of `f` to the pullback of `df`. -/
+@[simp]
 theorem conormalRelativeDifferential_app_conormalMk (W : Y'.Opens) (V : X.Opens)
     (hV : V ≤ i' ⁻¹ᵁ W) (f : RingHom.ker (i'.app W).hom) :
     (conormalRelativeDifferential R i' p).app V (i'.conormalMk W V hV f) =
@@ -154,7 +155,7 @@ theorem conormalRelativeDifferential_app_conormalMk (W : Y'.Opens) (V : X.Opens)
         ((cokernel.π (cotangentMap R p)).app W
           ((Y'.universalDerivation R).d (X := op W) f.val)) := by
   rw [conormalRelativeDifferential, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    conormalDifferential_app_conormalMk]
+    conormalMap_app_conormalMk]
   exact i'.pullbackSectionsLE_naturality _ W V hV (cokernel.π (cotangentMap R p)) _
 
 omit [IsImmersion i] [IsImmersion i'] in
@@ -172,7 +173,7 @@ differential relative to `Y`. -/
 @[reassoc (attr := simp)]
 theorem conormalHom_comp_conormalRelativeDifferential (h : i' ≫ p = i) :
     conormalHom h ≫ conormalRelativeDifferential R i' p = 0 := by
-  rw [conormalRelativeDifferential, conormalHom_comp_conormalDifferential_assoc,
+  rw [conormalRelativeDifferential, conormalHom_comp_conormalMap_assoc,
     pullbackCotangentMap_comp_map_cokernel_π, comp_zero]
 
 private theorem exists_affine_nhds (h : i' ≫ p = i) (x : X) (U : X.Opens) (hx : x ∈ U) :
@@ -185,10 +186,8 @@ private theorem exists_affine_nhds (h : i' ≫ p = i) (x : X) (U : X.Opens) (hx 
       ∃ O' : Z.Opens, j x ∈ O' ∧ j ⁻¹ᵁ O' ≤ O := by
     obtain ⟨s, hs, hs'⟩ := j.isEmbedding.isInducing.isOpen_iff.mp O.isOpen
     refine ⟨⟨s, hs⟩, ?_, fun y hy ↦ ?_⟩
-    · change x ∈ j ⁻¹' s
-      rwa [hs']
-    · change y ∈ (O : Set X)
-      rw [← hs']
+    · rwa [← SetLike.mem_coe, Opens.coe_mk, ← Set.mem_preimage, hs']
+    · rw [Scheme.Hom.mem_preimage, ← SetLike.mem_coe, Opens.coe_mk, ← Set.mem_preimage, hs'] at hy
       exact hy
   obtain ⟨O, hxO, hOU⟩ := hopen i U hx
   obtain ⟨W₀, hW₀, hxW₀, hW₀le⟩ := exists_isAffineOpen_mem_and_subset
@@ -214,13 +213,6 @@ private theorem exists_affine_nhds (h : i' ≫ p = i) (x : X) (U : X.Opens) (hx 
 section Affine
 
 variable {W : Y.Opens} {W' : Y'.Opens} {V : X.Opens}
-
-omit [IsImmersion i] [IsImmersion i'] in
-private theorem appLE_appLE_of_comp_eq (h : i' ≫ p = i) (hWW' : W' ≤ p ⁻¹ᵁ W) (hV : V ≤ i ⁻¹ᵁ W)
-    (hV' : V ≤ i' ⁻¹ᵁ W') (a : Γ(Y, W)) :
-    i'.appLE W' V hV' (p.appLE W W' hWW' a) = i.appLE W V hV a := by
-  subst h
-  exact ConcreteCategory.congr_hom (Scheme.Hom.appLE_comp_appLE i' p W W' V hWW' hV') a
 
 private theorem conormalHom_app_injective [Smooth p] (h : i' ≫ p = i) (hW : IsAffineOpen W)
     (hW' : IsAffineOpen W') (hWW' : W' ≤ p ⁻¹ᵁ W) (hWc : W ≤ i.coborderRange)
