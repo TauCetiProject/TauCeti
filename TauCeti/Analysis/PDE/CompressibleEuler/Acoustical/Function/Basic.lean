@@ -520,6 +520,18 @@ theorem IsAcousticalFunction.eqOn_slab {c : ℝ × E → ℝ} {v : ℝ × E → 
 
 end Slab
 
+/-- The differential within `W` of the plane-front function `a (t − t₀) − ⟪e, x⟫`, at a point of
+unique differentiability, is `a dt − ⟪e, dx⟫`. -/
+theorem fderivWithin_planeFront_apply {p : ℝ × E} (hW : UniqueDiffWithinAt ℝ W p) (a t₀ : ℝ)
+    (e : E) (X : ℝ × E) :
+    fderivWithin ℝ (fun q : ℝ × E ↦ a * (q.1 - t₀) - ⟪e, q.2⟫) W p X = a * X.1 - ⟪e, X.2⟫ := by
+  have h : HasFDerivAt (fun q : ℝ × E ↦ a * (q.1 - t₀) - ⟪e, q.2⟫)
+      (a • ContinuousLinearMap.fst ℝ ℝ E - (innerSL ℝ e).comp (.snd ℝ ℝ E)) p :=
+    ((hasFDerivAt_fst.sub_const t₀).const_mul _).sub
+      ((innerSL ℝ e).hasFDerivAt.comp p hasFDerivAt_snd)
+  rw [h.hasFDerivWithinAt.fderivWithin hW]
+  simp
+
 /-- **Plane sound fronts.** For the constant field `(c₀, v₀)` and a unit vector `e`, the function
 `u(t, x) = (⟪v₀, e⟫ + c₀) (t − t₀) − ⟪e, x⟫` is an acoustical function on every set of unique
 differentiability. Its level sets are the hyperplanes `⟪e, x⟫ = (⟪v₀, e⟫ + c₀) (t − t₀) + const`,
@@ -528,28 +540,17 @@ theorem isAcousticalFunction_const (hW : UniqueDiffOn ℝ W) (c₀ : ℝ) (v₀ 
     (he : ‖e‖ = 1) (t₀ : ℝ) :
     IsAcousticalFunction (fun _ ↦ (c₀, v₀)) W
       (fun q ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫) := by
-  set φ : ℝ × E →L[ℝ] ℝ := (⟪v₀, e⟫ + c₀) • ContinuousLinearMap.fst ℝ ℝ E -
-    (innerSL ℝ e).comp (ContinuousLinearMap.snd ℝ ℝ E)
-  have hφ : ∀ q, HasFDerivAt (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫) φ q := by
-    intro q
-    have h := (φ.hasFDerivAt (x := q)).add_const (-((⟪v₀, e⟫ + c₀) * t₀))
-    convert h using 1
-    ext q'
-    simp only [sub_apply, smul_apply, ContinuousLinearMap.coe_fst', smul_eq_mul,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', coe_innerSL_apply, φ]
-    ring
-  have hd : ∀ q ∈ W, fderivWithin ℝ (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫)
-      W q = φ := fun q hq ↦ (hφ q).hasFDerivWithinAt.fderivWithin (hW q hq)
-  have hcomp : φ.comp (ContinuousLinearMap.inr ℝ ℝ E) = -innerSL ℝ e := by
+  have hcomp : ∀ q ∈ W, (fderivWithin ℝ (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫)
+      W q).comp (ContinuousLinearMap.inr ℝ ℝ E) = -innerSL ℝ e := fun q hq ↦ by
     ext x
-    simp [φ]
+    simp [fderivWithin_planeFront_apply (hW q hq)]
   have hcd : ContDiff ℝ 1 (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫) :=
     (contDiff_const.mul (contDiff_fst.sub contDiff_const)).sub (contDiff_const.inner ℝ contDiff_snd)
   refine ⟨hcd.contDiffOn, fun q hq ↦ ?_, fun q hq ↦ ?_⟩
-  · rw [hd q hq, hcomp, neg_ne_zero, ← norm_ne_zero_iff, innerSL_apply_norm, he]
+  · rw [hcomp q hq, neg_ne_zero, ← norm_ne_zero_iff, innerSL_apply_norm, he]
     exact one_ne_zero
-  · rw [hd q hq, hcomp, norm_neg, innerSL_apply_norm, he]
-    simp [φ, real_inner_comm]
+  · rw [hcomp q hq, norm_neg, innerSL_apply_norm, he, fderivWithin_planeFront_apply (hW q hq)]
+    simp [real_inner_comm]
 
 /-! ### The acoustical cone field of a fluid -/
 
