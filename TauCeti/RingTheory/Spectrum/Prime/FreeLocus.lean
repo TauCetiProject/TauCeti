@@ -69,7 +69,11 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
   subquotients of the filtration are.
 * `Module.mem_freeLocus_of_surjective_of_ker_le_torsion`: if a surjection has torsion kernel, the
   free locus of its source is contained in the free locus of its target.
+* `Module.Basis.rankAtStalk_eq_nat_card`: a module with a basis indexed by `ι` has rank `Nat.card ι`
+  at every prime.
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
+* `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
+  is its rank over the domain.
 * `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
   the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
@@ -309,6 +313,14 @@ theorem mem_freeLocus_of_surjective_of_ker_le_torsion {R M N : Type*} [CommRing 
     ⟨LocalizedModule.map_injective_of_ker_le_torsion p.asIdeal.primeCompl q htors,
       LocalizedModule.map_surjective p.asIdeal.primeCompl q hq⟩)
 
+/-- A module over a commutative ring `R` with a basis indexed by `ι` has rank `Nat.card ι` at every
+prime of `R`; this number is zero if `ι` is infinite. -/
+theorem Basis.rankAtStalk_eq_nat_card {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    (b : Basis ι R M) (p : PrimeSpectrum R) : rankAtStalk M p = Nat.card ι := by
+  have : Nontrivial R := p.nontrivial
+  have := Free.of_basis b
+  rw [rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id, finrank_eq_nat_card_basis b]
+
 /-- The free module `R^k` has rank `k` at every prime of `R`. -/
 theorem rankAtStalk_fin_fun {R : Type*} [CommRing R] (k : ℕ) (p : PrimeSpectrum R) :
     rankAtStalk (R := R) (Fin k → R) p = k := by
@@ -425,6 +437,14 @@ theorem exists_rankAtStalk_prod_quotient_eq_max {R : Type*} (M : Type*) [CommRin
   · have := hM.not.mpr hp
     omega
 
+/-- Over a domain `R`, the rank of a module `M` at every prime is `finrank R M`. -/
+@[simp]
+theorem rankAtStalk_eq_finrank_of_isDomain {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] (p : PrimeSpectrum R) : rankAtStalk M p = finrank R M :=
+  (IsLocalization.finrank_eq _ p.asIdeal.primeCompl p.asIdeal.primeCompl_le_nonZeroDivisors).trans
+    (IsLocalizedModule.finrank_eq p.asIdeal.primeCompl
+      (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M) p.asIdeal.primeCompl_le_nonZeroDivisors)
+
 open scoped TensorProduct in
 /-- The rank of a finite flat module at a maximal ideal `P` is the dimension of its reduction
 modulo `P` over the field `R ⧸ P`. -/
@@ -450,8 +470,8 @@ dimension `finrank R M` over `R ⧸ P`. -/
 theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
     [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
-  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans <| by
-    rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
+  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans
+    (rankAtStalk_eq_finrank_of_isDomain M _)
 
 end Module
 

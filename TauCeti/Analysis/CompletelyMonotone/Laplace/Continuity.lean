@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
@@ -45,6 +46,8 @@ theorem to the rescaled measures `μ (x ·)`.
 * `MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform`: finite measures on `ℝ≥0`
   converge weakly to `θ₀` iff their Laplace transforms converge to that of `θ₀` at every
   `t ≥ 0`.
+* `TauCeti.tendstoInDistribution_iff_tendsto_laplaceTransform`: random variables with values in
+  `ℝ≥0` converge in distribution iff the Laplace transforms of their laws converge.
 * `TauCeti.RepresentsLaplaceOnIoi.tendsto_massFunction`: if the transforms of `μ k` converge on
   `(0, ∞)` to the transform of `ν`, the mass functions converge at every point `ν` does not
   charge.
@@ -127,6 +130,22 @@ theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform
     simpa only [Function.comp_def, laplaceKernelBoundedContinuous_apply,
       ← laplaceTransform_apply] using hν.continuousAt_comp hint.continuousAt
   exact eq_of_nhds_neBot (ClusterPt.mono hcl (h n n.cast_nonneg))
+
+/-- **The continuity theorem for nonnegative random variables.** A sequence of random variables with
+values in `ℝ≥0` converges in distribution to `Z` if and only if the Laplace transforms of their laws
+converge to that of the law of `Z` at every `t ≥ 0`. -/
+theorem tendstoInDistribution_iff_tendsto_laplaceTransform {Ω : ℕ → Type*} {Ω' : Type*}
+    {m : ∀ k, MeasurableSpace (Ω k)} {P : ∀ k, Measure (Ω k)} [∀ k, IsProbabilityMeasure (P k)]
+    {m' : MeasurableSpace Ω'} {P' : Measure Ω'} [IsProbabilityMeasure P'] {X : ∀ k, Ω k → ℝ≥0}
+    {Z : Ω' → ℝ≥0} (hX : ∀ k, AEMeasurable (X k) (P k)) (hZ : AEMeasurable Z P') :
+    TendstoInDistribution X atTop Z P P' ↔
+      ∀ t, 0 ≤ t → Tendsto (fun k ↦ laplaceTransform ((P k).map (X k)) t) atTop
+        (𝓝 (laplaceTransform (P'.map Z) t)) := by
+  refine Iff.trans ⟨fun h ↦ h.tendsto, fun h ↦ ⟨hX, hZ, h⟩⟩ ?_
+  rw [ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds,
+    FiniteMeasure.tendsto_iff_tendsto_laplaceTransform]
+  simp only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure]
 
 /-! ## Exponential tilts -/
 

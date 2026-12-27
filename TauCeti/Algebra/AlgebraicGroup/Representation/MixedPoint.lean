@@ -204,12 +204,7 @@ theorem weightMultiset_endOfPoint_tensor {g : H →ₐ[k] K} (hM : IsMixed q (en
     weightMultiset q (endOfPoint (M ⊗[k] N) g) =
       (weightMultiset q (endOfPoint M g) ×ˢ weightMultiset q (endOfPoint N g)).map
         fun x ↦ x.1 + x.2 := by
-  have h : endOfPoint (M ⊗[k] N) g =
-      (TensorProduct.AlgebraTensorModule.distribBaseChange k K M N).symm.conj
-        (TensorProduct.map (endOfPoint M g) (endOfPoint N g)) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    exact (endOfPoint_tensor g).symm
-  rw [h]
+  rw [endOfPoint_tensor_eq_conj]
   -- `rw [weightMultiset_conj]` does not see through the module structure on `(K ⊗ M) ⊗ (K ⊗ N)`.
   exact (weightMultiset_conj _).trans (weightMultiset_tensorProduct hM hN)
 
@@ -232,14 +227,17 @@ section Hopf
 variable [Semiring H] [HopfAlgebra k H]
   {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
+/-- A point with values in the base field acts on a comodule by an endomorphism pure of weight `n`
+exactly when its action on the scalar extension of the comodule along the identity is. -/
+theorem isPure_basePointsRepresentation_iff [Algebra ℚ k] {n : ℤ} (g : WithConv (H →ₐ[k] k)) :
+    IsPure q n (basePointsRepresentation (H := H) M g) ↔ IsPure q n (endOfPoint M g.ofConv) := by
+  rw [basePointsRepresentation_eq_conj_endOfPoint, isPure_conj_iff]
+
 /-- A point with values in the base field acts on a comodule by a mixed endomorphism exactly when
 its action on the scalar extension of the comodule along the identity is mixed. -/
 theorem isMixed_basePointsRepresentation_iff [Algebra ℚ k] (g : WithConv (H →ₐ[k] k)) :
     IsMixed q (basePointsRepresentation (H := H) M g) ↔ IsMixed q (endOfPoint M g.ofConv) := by
-  have h : basePointsRepresentation (H := H) M g =
-      (TensorProduct.lid k M).conj (endOfPoint M g.ofConv) := LinearMap.ext fun m ↦ by
-    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
-  rw [h, isMixed_conj_iff]
+  rw [basePointsRepresentation_eq_conj_endOfPoint, isMixed_conj_iff]
 
 /-- The weights of the inverse of a point are the negatives of the weights of the point. -/
 @[simp]
