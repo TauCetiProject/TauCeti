@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 import Mathlib.RingTheory.KrullDimension.Zero
-import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Spectrum.Prime.ValuationRing
 
 /-!
 # Openness of the generic point
@@ -60,9 +61,8 @@ theorem exists_height_one_of_isOpen_singleton_bot (hR : ¬ IsField R)
     have hqb : q = ⊥ := by
       simpa only [asIdeal_bot] using congrArg asIdeal eq
     simp [hqb]
-  · have hfp : f ∈ p := hp.le (Ideal.mem_span_singleton_self f)
-    have hlt : ⊥ < p := bot_lt_iff_ne_bot.mpr fun he => hf0 (he ▸ hfp)
-    simpa using Ideal.height_add_one_le_of_lt_of_isPrime hlt
+  · exact Ideal.one_le_height_of_mem_minimalPrimes_span_singleton
+      (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using hf0) hp
 
 /-- In a domain that is not a field and whose prime ideals are totally ordered by inclusion,
 the singleton of the generic point is open if and only if a prime of height one exists. -/
@@ -91,9 +91,7 @@ theorem isOpen_singleton_bot_iff_exists_height_one (hR : ¬ IsField R)
 
 example [ValuationRing R] (hR : ¬ IsField R) :
     IsOpen ({⊥} : Set (PrimeSpectrum R)) ↔ ∃ p : PrimeSpectrum R, p.asIdeal.height = 1 :=
-  isOpen_singleton_bot_iff_exists_height_one hR fun p q =>
-    ((ValuationRing.le_total_ideal R).total p.asIdeal q.asIdeal).imp
-      (asIdeal_le_asIdeal p q).mp (asIdeal_le_asIdeal q p).mp
+  isOpen_singleton_bot_iff_exists_height_one hR le_total
 
 example (hR : IsField R) : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
   have := subsingleton_iff_isField_of_isReduced.mpr hR
