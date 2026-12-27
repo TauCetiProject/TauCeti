@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -28,6 +29,9 @@ In the other direction, `(4 ^ n) ^ 2 ≤ 4 n C(2n,n) ^ 2`, that is `4 ^ n ≤ 2 
 weaker bound `4 ^ n ≤ 2 n C(2n,n)` also reads `2 ^ n n! ≤ 2 n (2n - 1)‼` for the odd double
 factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)`.
 The bound `C(2k+1, k) ≤ 4 ^ k` gives `(2k+3)! ≤ (2k+3) (2 · 4 ^ k) (k+1)! ^ 2`.
+
+The partial sums of the normalized central binomial coefficients have a closed form,
+`∑_{q < n} C(2q,q) / 4 ^ q = 2 n C(2n,n) / 4 ^ n`, in every division semiring in which `2 ≠ 0`.
 
 ## References
 
@@ -120,6 +124,24 @@ theorem factorial_two_mul_add_three_le (k : ℕ) :
   rw [factorial_succ, ← centralBinom_mul_factorial_mul_factorial,
     centralBinom_succ_eq_two_mul_choose, mul_assoc _ (k + 1)!, ← mul_assoc]
   grw [choose_middle_le_pow k, mul_add_one 2 k]
+
+/-- The partial sums of the normalized central binomial coefficients:
+`∑_{q < n} C(2q, q) / 4 ^ q = 2 n C(2n, n) / 4 ^ n`, in a division semiring in which `2 ≠ 0`.
+For `n = 0` both sides are `0`. -/
+theorem sum_range_centralBinom_div_four_pow {K : Type*} [DivisionSemiring K] [NeZero (2 : K)]
+    (n : ℕ) :
+    ∑ q ∈ Finset.range n, (q.centralBinom : K) / 4 ^ q = 2 * n * n.centralBinom / 4 ^ n := by
+  have h4 : (4 : K) ≠ 0 := mt TauCeti.four_eq_zero_iff_two_eq_zero.1 two_ne_zero
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hrec : 2 * ((n + 1 : ℕ) : K) * (n + 1).centralBinom =
+        (2 * n * n.centralBinom + n.centralBinom) * 4 := by
+      have h : 2 * (n + 1) * (n + 1).centralBinom =
+          (2 * n * n.centralBinom + n.centralBinom) * 4 := by
+        linarith [succ_mul_centralBinom_succ n]
+      simpa using congrArg (Nat.cast : ℕ → K) h
+    rw [Finset.sum_range_succ, ih, hrec, _root_.pow_succ, mul_div_mul_right _ _ h4, add_div]
 
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
