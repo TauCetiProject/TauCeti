@@ -138,8 +138,10 @@ theorem addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero
   rw [relativeTranslate_comp] at h
   exact (surjective_coprod_fderiv_comp_extChartAt_symm_iff hxa hyb).1 h
 
-/-- Almost every parameter simultaneously makes all the relative translates transverse
-to `j`, provided each map is already transverse where the nonnegative cutoff vanishes. -/
+/-- For a countable family of maps, each satisfying the hypotheses of
+`TauCeti.addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero` including the
+Morse–Sard smoothness bound, almost every parameter makes all the relative translates
+simultaneously transverse to `j`. -/
 theorem ae_forall_isTransverseAt_relativeTranslate
     [LindelofSpace M] [LindelofSpace N] [MeasurableSpace V] [BorelSpace V]
     {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N] {ι : Type*} [Countable ι]

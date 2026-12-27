@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 public import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
@@ -114,15 +116,13 @@ theorem finiteAtlasSeminorm_smul_const (k : ℕ) (hk : k ≤ n) (β : C^n⟮I, M
       ‖chartIteratedFDeriv g x m hm z‖ = ‖chartIteratedFDeriv β x m hm z‖ * ‖v‖ := by
     rw [chartIteratedFDeriv_self_target_apply, chartIteratedFDeriv_self_target_apply]
     have hcomp : g ∘ (extChartAt I x).symm =
-        (ContinuousLinearMap.toSpanSingleton 𝕜 v) ∘ (β ∘ (extChartAt I x).symm) := by
-      -- Both the action on smooth functions and the span map evaluate by scalar multiplication.
-      rfl
+        fun y ↦ β ((extChartAt I x).symm y) • v := by
+      funext y
+      simp only [g, Function.comp_apply, coe_smul', Pi.smul_apply', const_apply]
+    rw [hcomp]
     have hβ := (β.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn
-    rw [hcomp, ContinuousLinearMap.iteratedFDerivWithin_comp_left _
-      (hβ z z.property) (uniqueDiffOn_extChartAt_target x) z.property hm,
-      ← ContinuousMultilinearMap.norm_smulRight]
-    -- Multilinear smulRight is composition with the span map.
-    rfl
+    exact ((hβ z z.property).of_le hm).norm_iteratedFDerivWithin_smul_const
+      (uniqueDiffOn_extChartAt_target x) z.property v
   apply le_antisymm
   · refine (finiteAtlasSeminorm_le_iff c K k hk g
       (mul_nonneg (apply_nonneg _ _) (norm_nonneg v))).2 ?_

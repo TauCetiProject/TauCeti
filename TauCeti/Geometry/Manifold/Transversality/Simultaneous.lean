@@ -15,8 +15,14 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 /-!
 # Simultaneous relative transverse perturbations
 
-A single vector can perturb a countable family of maps into transverse position with
-respect to a fixed map. The displacement is the same for every member, so its size in a
+Let `M` and `N` be boundaryless Lindelöf manifolds over finite-dimensional real models and
+`V` a finite-dimensional real normed space. Consider a countable family `f i : M → V`, a map
+`j : N → V` and a nonnegative cutoff `β : M → ℝ`, all of class `C^n` with
+`n ≥ max 0 (dim M + dim N - dim V) + 1`.
+Assume each `f i` is transverse to `j` at every zero of `β`.
+
+A single vector then makes all the relative translates transverse to `j`.
+The displacement is the same for every member, so its size in a
 finite atlas can be controlled uniformly even for an infinite family. On a compact source
 one can take chart pieces covering the source and thus control the full finite-order norm.
 
@@ -43,8 +49,11 @@ variable {E F H G M N V : Type*}
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N] {ι : Type*} [Countable ι]
 
-/-- **Simultaneous relative transversality with finite-order control.** One parameter makes
-all the maps transverse to `j`. At each time in the straight-line homotopy, the bundled map
+/-- **Simultaneous relative transversality with finite-order control.**
+Suppose the countable family `f i`, the nonnegative cutoff `β` and the map `j` are `C^n` with
+`n ≥ max 0 (dim M + dim N - dim V) + 1`, and each `f i` is transverse to `j` wherever `β` vanishes.
+Then one parameter `p` makes every `relativeTranslate (f i) β p` transverse to `j`.
+At each time in the straight-line homotopy, the bundled map
 `g` agrees with the original on the zero set of `β` and differs from it by less than `ε`
 in the given finite-atlas seminorm of order `k`. The chart pieces need not cover the source. -/
 theorem exists_forall_isTransverseAt_relativeTranslate_finiteAtlasSeminorm_lt
