@@ -52,14 +52,18 @@ lemma unitEnd_app (X : Inserter R (𝟭 C)) :
 
 /-- The property on `Inserter R (𝟭 C)` selecting pointed-endofunctor algebras. -/
 def unitEquifier : ObjectProperty (Inserter R (𝟭 C)) :=
-  equifier (unitEnd R η) (𝟙 _)
+  NatTrans.equifier (unitEnd R η) (𝟙 _)
+
+/-- The property `unitEquifier` is the equifier of `unitEnd` and the identity. -/
+lemma unitEquifier_eq : unitEquifier R η = NatTrans.equifier (unitEnd R η) (𝟙 _) :=
+  (rfl)
 
 /-- Membership in `unitEquifier` is precisely the defining unit equation. -/
 @[simp]
 lemma mem_unitEquifier_iff (X : Inserter R (𝟭 C)) :
     unitEquifier R η X ↔ η.app X.obj ≫ X.hom = 𝟙 X.obj := by
   -- Use the public equifier membership API; expose only the component of `unitEnd`.
-  simp only [unitEquifier, mem_equifier_iff, unitEnd_app, NatTrans.id_app,
+  simp only [unitEquifier, NatTrans.mem_equifier_iff, unitEnd_app, NatTrans.id_app,
     Inserter.proj_obj]
 
 /-- Introduce membership in the pointed-algebra equifier from its unit equation. -/
@@ -122,17 +126,12 @@ lemma ofUnitEquifier_map_f {X Y : (unitEquifier R η).FullSubcategory} (f : X �
 /-- The unit of the pointed-algebra/equifier equivalence, with identity components. -/
 def toOfUnitEquifierIso : 𝟭 (PointedEndofunctor.Algebra R η) ≅
     toUnitEquifier R η ⋙ ofUnitEquifier R η :=
-  NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦
-    -- Both composites have `f.f` as underlying morphism, up to composition with an identity.
-    Hom.ext ((Category.comp_id f.f).trans (Category.id_comp f.f).symm)
+  Iso.refl _
 
 /-- The counit of the pointed-algebra/equifier equivalence, with identity components. -/
 def ofToUnitEquifierIso : ofUnitEquifier R η ⋙ toUnitEquifier R η ≅
     𝟭 (unitEquifier R η).FullSubcategory :=
-  NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
-    -- Both composites have `f.hom.hom` as underlying morphism, up to composition with an identity.
-    ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
-      (Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm
+  Iso.refl _
 
 @[simp]
 lemma toOfUnitEquifierIso_hom_app_f (A : PointedEndofunctor.Algebra R η) :
@@ -217,14 +216,18 @@ lemma counitEnd_app (X : Inserter (𝟭 C) L) :
 
 /-- The property on `Inserter (𝟭 C) L` selecting copointed-endofunctor coalgebras. -/
 def counitEquifier : ObjectProperty (Inserter (𝟭 C) L) :=
-  equifier (counitEnd L ε) (𝟙 _)
+  NatTrans.equifier (counitEnd L ε) (𝟙 _)
+
+/-- The property `counitEquifier` is the equifier of `counitEnd` and the identity. -/
+lemma counitEquifier_eq : counitEquifier L ε = NatTrans.equifier (counitEnd L ε) (𝟙 _) :=
+  (rfl)
 
 /-- Membership in `counitEquifier` is precisely the defining counit equation. -/
 @[simp]
 lemma mem_counitEquifier_iff (X : Inserter (𝟭 C) L) :
     counitEquifier L ε X ↔ X.hom ≫ ε.app X.obj = 𝟙 X.obj := by
   -- Use the public equifier membership API; expose only the component of `counitEnd`.
-  simp only [counitEquifier, mem_equifier_iff, counitEnd_app, NatTrans.id_app,
+  simp only [counitEquifier, NatTrans.mem_equifier_iff, counitEnd_app, NatTrans.id_app,
     Inserter.proj_obj]
 
 /-- Introduce membership in the copointed-coalgebra equifier from its counit equation. -/
@@ -293,17 +296,12 @@ lemma ofCounitEquifier_map_f {X Y : (counitEquifier L ε).FullSubcategory} (f : 
 /-- The unit of the copointed-coalgebra/equifier equivalence, with identity components. -/
 def toOfCounitEquifierIso : 𝟭 (CopointedEndofunctor.Coalgebra L ε) ≅
     toCounitEquifier L ε ⋙ ofCounitEquifier L ε :=
-  NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦
-    -- Both composites have `f.f` as underlying morphism, up to composition with an identity.
-    Hom.ext ((Category.comp_id f.f).trans (Category.id_comp f.f).symm)
+  Iso.refl _
 
 /-- The counit of the copointed-coalgebra/equifier equivalence, with identity components. -/
 def ofToCounitEquifierIso : ofCounitEquifier L ε ⋙ toCounitEquifier L ε ≅
     𝟭 (counitEquifier L ε).FullSubcategory :=
-  NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
-    -- Both composites have `f.hom.hom` as underlying morphism, up to composition with an identity.
-    ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
-      (Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm
+  Iso.refl _
 
 @[simp]
 lemma toOfCounitEquifierIso_hom_app_f (A : CopointedEndofunctor.Coalgebra L ε) :
@@ -398,23 +396,27 @@ lemma algebraAssocRight_app (X : Inserter (T : C ⥤ C) (𝟭 C)) :
     (algebraAssocRight T).app X = T.map X.hom ≫ X.hom := by
   simp [algebraAssocRight]
 
-/-- The sources of the two monad-algebra equations: the identity on the projection for `false`,
-and the twice-`T`-shifted projection for `true`. -/
-private def algebraSource : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
+/-- The sources of the two monad-algebra equations: the projection for `false`, and the
+twice-`T`-shifted projection for `true`. -/
+@[expose, simp]
+def algebraSource : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
   | false => Inserter.proj (T : C ⥤ C) (𝟭 C)
   | true => Inserter.proj (T : C ⥤ C) (𝟭 C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C)
 
 /-- The common target of the two monad-algebra equations is the projection to the base. -/
-private def algebraTarget : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
+@[expose, simp]
+def algebraTarget : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
   | _ => Inserter.proj (T : C ⥤ C) (𝟭 C)
 
 /-- Left sides of the unit equation at `false` and associativity equation at `true`. -/
-private def algebraEquifierLeft : ∀ b, algebraSource T b ⟶ algebraTarget T b
+@[expose, simp]
+def algebraEquifierLeft : ∀ b, algebraSource T b ⟶ algebraTarget T b
   | false => PointedEndofunctor.Algebra.unitEnd (T : C ⥤ C) T.η
   | true => algebraAssocLeft T
 
 /-- Right sides of the unit equation at `false` and associativity equation at `true`. -/
-private def algebraEquifierRight : ∀ b, algebraSource T b ⟶ algebraTarget T b
+@[expose, simp]
+def algebraEquifierRight : ∀ b, algebraSource T b ⟶ algebraTarget T b
   | false => 𝟙 _
   | true => algebraAssocRight T
 
@@ -422,6 +424,12 @@ private def algebraEquifierRight : ∀ b, algebraSource T b ⟶ algebraTarget T 
 belongs to it exactly when it satisfies the two laws, see `mem_algebraEquifier_iff`. -/
 def algebraEquifier : ObjectProperty (Inserter (T : C ⥤ C) (𝟭 C)) :=
   jointEquifier (algebraEquifierLeft T) (algebraEquifierRight T)
+
+/-- The property `algebraEquifier` is the joint equifier of the pairs `algebraEquifierLeft` and
+`algebraEquifierRight`, indexed by `Bool`. -/
+lemma algebraEquifier_eq :
+    algebraEquifier T = jointEquifier (algebraEquifierLeft T) (algebraEquifierRight T) :=
+  (rfl)
 
 /-- Extract the unit law from membership in the monad-algebra joint equifier. -/
 lemma unit_of_mem_algebraEquifier {X : Inserter (T : C ⥤ C) (𝟭 C)}
@@ -513,17 +521,12 @@ lemma ofAlgebraEquifier_map_f {X Y : (algebraEquifier T).FullSubcategory} (f : X
 
 /-- The unit of the monad-algebra/joint-equifier equivalence, with identity components. -/
 def toOfAlgebraEquifierIso : 𝟭 T.Algebra ≅ toAlgebraEquifier T ⋙ ofAlgebraEquifier T :=
-  NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦
-    -- Both composites have `f.f` as underlying morphism, up to composition with an identity.
-    Algebra.Hom.ext ((Category.comp_id f.f).trans (Category.id_comp f.f).symm)
+  Iso.refl _
 
 /-- The counit of the monad-algebra/joint-equifier equivalence, with identity components. -/
 def ofToAlgebraEquifierIso : ofAlgebraEquifier T ⋙ toAlgebraEquifier T ≅
     𝟭 (algebraEquifier T).FullSubcategory :=
-  NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
-    -- Both composites have `f.hom.hom` as underlying morphism, up to composition with an identity.
-    ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
-      (Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm
+  Iso.refl _
 
 @[simp]
 lemma toOfAlgebraEquifierIso_hom_app_f (A : T.Algebra) :
@@ -618,22 +621,26 @@ lemma coalgebraCoassocRight_app (X : Inserter (𝟭 C) (T : C ⥤ C)) :
   simp [coalgebraCoassocRight]
 
 /-- The common source of the two comonad-coalgebra equations is projection to the base. -/
-private def coalgebraSource : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
+@[expose, simp]
+def coalgebraSource : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
   | _ => Inserter.proj (𝟭 C) (T : C ⥤ C)
 
 /-- The targets of the two comonad-coalgebra equations: the projection for `false`, and its
 twice-`T`-shift for `true`. -/
-private def coalgebraTarget : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
+@[expose, simp]
+def coalgebraTarget : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
   | false => Inserter.proj (𝟭 C) (T : C ⥤ C)
   | true => Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C)
 
 /-- Left sides of the counit equation at `false` and coassociativity equation at `true`. -/
-private def coalgebraEquifierLeft : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
+@[expose, simp]
+def coalgebraEquifierLeft : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
   | false => CopointedEndofunctor.Coalgebra.counitEnd (T : C ⥤ C) T.ε
   | true => coalgebraCoassocLeft T
 
 /-- Right sides of the counit equation at `false` and coassociativity equation at `true`. -/
-private def coalgebraEquifierRight : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
+@[expose, simp]
+def coalgebraEquifierRight : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
   | false => 𝟙 _
   | true => coalgebraCoassocRight T
 
@@ -641,6 +648,12 @@ private def coalgebraEquifierRight : ∀ b, coalgebraSource T b ⟶ coalgebraTar
 object belongs to it exactly when it satisfies the two laws, see `mem_coalgebraEquifier_iff`. -/
 def coalgebraEquifier : ObjectProperty (Inserter (𝟭 C) (T : C ⥤ C)) :=
   jointEquifier (coalgebraEquifierLeft T) (coalgebraEquifierRight T)
+
+/-- The property `coalgebraEquifier` is the joint equifier of the pairs `coalgebraEquifierLeft` and
+`coalgebraEquifierRight`, indexed by `Bool`. -/
+lemma coalgebraEquifier_eq :
+    coalgebraEquifier T = jointEquifier (coalgebraEquifierLeft T) (coalgebraEquifierRight T) :=
+  (rfl)
 
 /-- Extract the counit law from membership in the comonad-coalgebra joint equifier. -/
 lemma counit_of_mem_coalgebraEquifier {X : Inserter (𝟭 C) (T : C ⥤ C)}
@@ -736,17 +749,12 @@ lemma ofCoalgebraEquifier_map_f {X Y : (coalgebraEquifier T).FullSubcategory} (f
 /-- The unit of the comonad-coalgebra/joint-equifier equivalence, with identity components. -/
 def toOfCoalgebraEquifierIso : 𝟭 T.Coalgebra ≅
     toCoalgebraEquifier T ⋙ ofCoalgebraEquifier T :=
-  NatIso.ofComponents (fun A ↦ Iso.refl A) fun f ↦
-    -- Both composites have `f.f` as underlying morphism, up to composition with an identity.
-    Coalgebra.Hom.ext ((Category.comp_id f.f).trans (Category.id_comp f.f).symm)
+  Iso.refl _
 
 /-- The counit of the comonad-coalgebra/joint-equifier equivalence, with identity components. -/
 def ofToCoalgebraEquifierIso : ofCoalgebraEquifier T ⋙ toCoalgebraEquifier T ≅
     𝟭 (coalgebraEquifier T).FullSubcategory :=
-  NatIso.ofComponents (fun X ↦ Iso.refl X) fun f ↦
-    -- Both composites have `f.hom.hom` as underlying morphism, up to composition with an identity.
-    ObjectProperty.hom_ext _ <| Inserter.hom_ext <|
-      (Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm
+  Iso.refl _
 
 @[simp]
 lemma toOfCoalgebraEquifierIso_hom_app_f (A : T.Coalgebra) :

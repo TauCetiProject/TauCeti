@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
-public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
-public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
+public import TauCeti.CategoryTheory.NatTrans
 
 /-!
 # Equifiers of natural transformations
@@ -37,6 +36,8 @@ universe v v' u u' t
 
 variable {K : Type u} [Category.{v} K] {L : Type u'} [Category.{v'} L]
 
+namespace NatTrans
+
 /-- The equifier of `φ, ψ : F ⟶ G` is the property of objects `X` at which their components
 `φ.app X` and `ψ.app X` are equal. -/
 def equifier {F G : K ⥤ L} (φ ψ : F ⟶ G) : ObjectProperty K :=
@@ -64,6 +65,8 @@ lemma equifier_self {F G : K ⥤ L} (φ : F ⟶ G) : equifier φ φ = ⊤ := by
   apply top_unique
   intro X _
   exact mem_equifier φ φ rfl
+
+end NatTrans
 
 /-- The joint equifier of families `φ, ψ : ∀ i, F i ⟶ G i` is the property of objects `X` at
 which `(φ i).app X = (ψ i).app X` for every index `i`. -/
@@ -98,35 +101,29 @@ lemma jointEquifier_self {ι : Type t} {F G : ι → K ⥤ L}
   intro X _
   exact mem_jointEquifier φ φ (fun _ ↦ rfl)
 
-/-- A constant family indexed by `Unit` has the ordinary equifier as its joint equifier. -/
-@[simp]
-lemma jointEquifier_unit {F G : K ⥤ L} (φ ψ : F ⟶ G) :
-    jointEquifier (F := fun _ : Unit ↦ F) (G := fun _ : Unit ↦ G)
-      (fun _ ↦ φ) (fun _ ↦ ψ) = equifier φ ψ := by
-  apply le_antisymm
-  · intro X hX
-    exact mem_equifier φ ψ (app_eq_of_mem_jointEquifier hX ())
-  · intro X hX
-    exact mem_jointEquifier _ _ (fun _ ↦ eq_of_mem_equifier hX)
-
 /-- The joint equifier is the intersection of the equifiers of the individual pairs. -/
 lemma jointEquifier_eq_iInf {ι : Type t} {F G : ι → K ⥤ L} (φ ψ : ∀ i, F i ⟶ G i) :
-    jointEquifier φ ψ = ⨅ i, equifier (φ i) (ψ i) := by
+    jointEquifier φ ψ = ⨅ i, NatTrans.equifier (φ i) (ψ i) := by
   ext X
-  simp only [mem_jointEquifier_iff, iInf_apply, iInf_Prop_eq, mem_equifier_iff]
+  simp only [mem_jointEquifier_iff, iInf_apply, iInf_Prop_eq, NatTrans.mem_equifier_iff]
+
+/-- A constant family with nonempty index type has the ordinary equifier as its joint equifier. -/
+@[simp]
+lemma NatTrans.jointEquifier_const {ι : Type t} [Nonempty ι] {F G : K ⥤ L} (φ ψ : F ⟶ G) :
+    jointEquifier (F := fun _ : ι ↦ F) (G := fun _ : ι ↦ G)
+      (fun _ ↦ φ) (fun _ ↦ ψ) = equifier φ ψ := by
+  rw [jointEquifier_eq_iInf, iInf_const]
 
 open Limits
 
 universe w w'
 
+namespace NatTrans
+
 /-- The equifier of two natural transformations is closed under isomorphisms. -/
 instance isClosedUnderIsomorphisms_equifier {F G : K ⥤ L} (φ ψ : F ⟶ G) :
     (equifier φ ψ).IsClosedUnderIsomorphisms where
-  of_iso {X Y} e hX := by
-    apply mem_equifier φ ψ
-    -- Cancel the isomorphism on the sources, then use both naturality squares at `e.hom`.
-    rw [← cancel_epi (F.map e.hom), φ.naturality, ψ.naturality,
-      eq_of_mem_equifier hX]
+  of_iso e hX := mem_equifier φ ψ (app_eq_of_iso φ ψ e (eq_of_mem_equifier hX))
 
 /-- If `F` preserves a colimit cocone whose diagram objects lie in the equifier of `φ` and `ψ`,
 then its cocone point also lies in that equifier. -/
@@ -189,6 +186,28 @@ instance isClosedUnderLimitsOfShape_equifier {F G : K ⥤ L} (φ ψ : F ⟶ G)
     rintro X ⟨h⟩
     -- A limit presentation supplies exactly the cone and diagramwise membership hypotheses.
     exact mem_equifier_of_isLimit φ ψ h.isLimit h.prop_diag_obj
+
+end NatTrans
+
+/-- If every `F i` preserves a colimit cocone whose diagram objects lie in the joint equifier of
+`φ` and `ψ`, then its cocone point also lies in that joint equifier. -/
+lemma mem_jointEquifier_of_isColimit {ι : Type t} {F G : ι → K ⥤ L} (φ ψ : ∀ i, F i ⟶ G i)
+    {J : Type w} [Category.{w'} J] {D : J ⥤ K} {c : Cocone D}
+    [∀ i, PreservesColimit D (F i)] (hc : IsColimit c)
+    (hD : ∀ j, jointEquifier φ ψ (D.obj j)) : jointEquifier φ ψ c.pt :=
+  mem_jointEquifier φ ψ fun i ↦ NatTrans.eq_of_mem_equifier <|
+    NatTrans.mem_equifier_of_isColimit (φ i) (ψ i) hc fun j ↦
+      NatTrans.mem_equifier _ _ (app_eq_of_mem_jointEquifier (hD j) i)
+
+/-- If every `G i` preserves a limit cone whose diagram objects lie in the joint equifier of `φ`
+and `ψ`, then its cone point also lies in that joint equifier. -/
+lemma mem_jointEquifier_of_isLimit {ι : Type t} {F G : ι → K ⥤ L} (φ ψ : ∀ i, F i ⟶ G i)
+    {J : Type w} [Category.{w'} J] {D : J ⥤ K} {c : Cone D}
+    [∀ i, PreservesLimit D (G i)] (hc : IsLimit c)
+    (hD : ∀ j, jointEquifier φ ψ (D.obj j)) : jointEquifier φ ψ c.pt :=
+  mem_jointEquifier φ ψ fun i ↦ NatTrans.eq_of_mem_equifier <|
+    NatTrans.mem_equifier_of_isLimit (φ i) (ψ i) hc fun j ↦
+      NatTrans.mem_equifier _ _ (app_eq_of_mem_jointEquifier (hD j) i)
 
 /-- A joint equifier is closed under isomorphisms. -/
 instance isClosedUnderIsomorphisms_jointEquifier {ι : Type t} {F G : ι → K ⥤ L}
