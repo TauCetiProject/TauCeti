@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Central
 public import TauCeti.Probability.RandomWalk.Group.Basic
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
 # The spectral radius of a nearest-neighbour walk along an element of infinite order
@@ -88,8 +89,9 @@ theorem walkSpectralRadius_single_add_single_inv (hg : ¬IsOfFinOrder g) {a b : 
     (hb : 0 ≤ b) :
     walkSpectralRadius ⇑(single g a + single g⁻¹ b).coeff = 2 * √(a * b) := by
   set μ : G → ℝ := ⇑(single g a + single g⁻¹ b).coeff
-  have h0 : ∀ x, 0 ≤ μ x := fun x ↦
-    add_nonneg (Finsupp.single_nonneg.2 ha x) (Finsupp.single_nonneg.2 hb x)
+  have h0 (x : G) : 0 ≤ μ x := by
+    simp only [μ, coeff_add, coeff_single, add_apply]
+    exact add_nonneg (Finsupp.single_nonneg.2 ha x) (Finsupp.single_nonneg.2 hb x)
   have hsq (n : ℕ) : (2 * √(a * b)) ^ (2 * n) = 4 ^ n * (a * b) ^ n := by
     rw [pow_mul, mul_pow, Real.sq_sqrt (by positivity), mul_pow]
     norm_num
@@ -103,23 +105,16 @@ theorem walkSpectralRadius_single_add_single_inv (hg : ¬IsOfFinOrder g) {a b : 
       exact_mod_cast k.centralBinom_le_four_pow
     · rw [returnProb_single_add_single_inv_two_mul_add_one hg]
       positivity
-  · -- If `ρ < 2 √(a b)`, then `4ⁿ ≤ 2 n C(2n, n)` and `p_{2n} ≤ ρ^{2n}` give `1 ≤ 2 n qⁿ` for the
-    -- number `q = (ρ / (2 √(a b)))² < 1`, but `n qⁿ → 0`.
-    by_contra! hlt
-    have hρ := walkSpectralRadius_nonneg h0
-    have hr : 0 < 2 * √(a * b) := hρ.trans_lt hlt
-    set q := (walkSpectralRadius μ / (2 * √(a * b))) ^ 2
-    have hq : q < 1 := pow_lt_one₀ (by positivity) ((div_lt_one hr).2 hlt) two_ne_zero
-    have hlim : Tendsto (fun n : ℕ ↦ 2 * (n * q ^ n)) atTop (𝓝 0) := by
-      simpa using (tendsto_self_mul_const_pow_of_lt_one (sq_nonneg _) hq).const_mul 2
-    obtain ⟨n, hn, hn0⟩ := ((hlim.eventually_lt_const one_pos).and (eventually_gt_atTop 0)).exists
-    refine hn.not_ge ?_
+  · -- `4ⁿ ≤ 2 n C(2n, n)` and `p_{2n} ≤ ρ^{2n}` give `(2 √(a b))^{2n} ≤ 2 n ρ^{2n}`, and the
+    -- factor `2 n` cannot make up for a larger base.
+    refine le_of_sq_le_sq (Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := 2) (k := 1)
+      (sq_nonneg _) ((eventually_gt_atTop 0).mono fun n hn0 ↦ ?_)) (walkSpectralRadius_nonneg h0)
     have hp := returnProb_le_walkSpectralRadius_pow h0
       (summable_of_hasFiniteSupport (Finsupp.hasFiniteSupport _)) (2 * n)
     rw [returnProb_single_add_single_inv_two_mul hg] at hp
     have h4 : (4 : ℝ) ^ n ≤ 2 * n * n.centralBinom := by
       exact_mod_cast Nat.four_pow_le_two_mul_self_mul_centralBinom n hn0
-    rw [← pow_mul, div_pow, ← mul_assoc, mul_div_assoc', one_le_div (by positivity), hsq]
+    rw [← pow_mul, ← pow_mul, pow_one, hsq]
     calc 4 ^ n * (a * b) ^ n ≤ 2 * n * n.centralBinom * (a * b) ^ n := by gcongr
       _ = 2 * n * (n.centralBinom * (a * b) ^ n) := by ring
       _ ≤ 2 * n * walkSpectralRadius μ ^ (2 * n) := by gcongr

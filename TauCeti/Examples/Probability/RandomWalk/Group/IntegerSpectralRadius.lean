@@ -11,7 +11,7 @@ public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.Basic
 import TauCeti.Examples.Probability.RandomWalk.Group.FundamentalInequality
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
-import TauCeti.Probability.RandomWalk.Group.EntropyLowerBound
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.RandomWalk.Group.NearestNeighbour
 
 /-!
@@ -44,26 +44,16 @@ open MeasureTheory Measure ProbabilityTheory unitInterval
 
 namespace TauCeti.Examples.RandomWalk
 
-/-- The masses of the nearest-neighbour step law, as an element of the group algebra. -/
-private theorem measureReal_bernoulliMeasure_ofAdd_one (p : I) :
-    (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).real
-      {g}) = ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (p : ℝ) +
-        MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (1 - p : ℝ)).coeff := by
-  classical
-  funext g
-  rw [bernoulliMeasure_real_apply p (measurableSet_singleton g), MonoidAlgebra.coeff_add,
-    add_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_single,
-    Finsupp.single_apply]
-  simp only [Set.mem_singleton_iff, ofAdd_neg, eq_comm (a := g)]
-  split_ifs <;> simp
-
 /-- **The spectral radius of the nearest-neighbour walk on `ℤ`** that steps to the right with
 probability `p` is `2 √(p (1 - p))`. -/
 theorem walkSpectralRadius_bernoulliMeasure_ofAdd_one (p : I) :
     walkSpectralRadius (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ))
       (Multiplicative.ofAdd (-1)) p).real {g}) = 2 * √(p * (1 - p)) := by
-  rw [measureReal_bernoulliMeasure_ofAdd_one, walkSpectralRadius_single_add_single_inv
-    Int.not_isOfFinOrder_ofAdd_one p.property.1 (sub_nonneg.2 p.property.2)]
+  rw [← walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one p.property.1
+    (sub_nonneg.2 p.property.2)]
+  congr 1 with g
+  rw [Probability.measureReal_bernoulliMeasure_singleton, MonoidAlgebra.coeff_add,
+    MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, ofAdd_neg]
 
 /-- The simple random walk on `ℤ` has spectral radius `1`. -/
 theorem walkSpectralRadius_bernoulliMeasure_half :
@@ -86,8 +76,8 @@ example :
 
 /-- **Avez's lower bound needs symmetry.** For the walk on `ℤ` that steps to the right with
 probability `p ≠ 1 / 2`, `0 < p < 1`, the Avez entropy is `0`, less than `2 log (1 / ρ)`. -/
-theorem avezEntropy_lt_two_mul_log_inv_walkSpectralRadius {p : I} (hp0 : 0 < (p : ℝ))
-    (hp1 : (p : ℝ) < 1) (hp : (p : ℝ) ≠ 1 / 2) :
+theorem avezEntropy_bernoulliMeasure_ofAdd_one_lt {p : I} (hp0 : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1)
+    (hp : (p : ℝ) ≠ 1 / 2) :
     (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).avezEntropy <
       ENNReal.ofReal (2 * Real.log (walkSpectralRadius fun g ↦
         (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).real
@@ -112,7 +102,9 @@ example :
     (∀ g, 0 ≤ μ g) ∧ HasSum μ 1 ∧ Subgroup.closure (Function.support μ) = ⊤ ∧
       HasFoelnerSets (Multiplicative ℤ) ∧ walkSpectralRadius μ = 0 := by
   intro μ
-  refine ⟨Finsupp.single_nonneg.2 zero_le_one, ?_, ?_, hasFoelnerSets_multiplicative_int, ?_⟩
+  refine ⟨fun g ↦ ?_, ?_, ?_, hasFoelnerSets_multiplicative_int, ?_⟩
+  · simp only [μ, MonoidAlgebra.coeff_single]
+    exact Finsupp.single_nonneg.2 zero_le_one g
   · simpa only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single] using hasSum_pi_single _ _
   · simp only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single]
     rw [Pi.support_single_of_ne one_ne_zero, Int.closure_ofAdd_one]
