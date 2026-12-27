@@ -76,6 +76,9 @@ their restrictions to the module.
   `AdicCompletion.ofTensorProduct` is surjective.
 * `AdicCompletion.finite`: the `I`-adic completion of a finite `R`-module is a finite module over
   `AdicCompletion I R`.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing`: `R̂ ⊗[R] M → M̂` is
+  bijective for a finite module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary
+  universes.
 
 ## References
 
@@ -286,3 +289,19 @@ of `R`. No Noetherian hypothesis on `R` is needed. -/
 instance AdicCompletion.finite [Module.Finite R M] :
     Module.Finite (AdicCompletion I R) (AdicCompletion I M) :=
   Module.Finite.of_surjective (ofTensorProduct I M) (ofTensorProduct_surjective_of_finite I M)
+
+/-- For a finite module `M` over a Noetherian ring `R`, the canonical map
+`AdicCompletion I R ⊗[R] M → AdicCompletion I M` is bijective. This is Mathlib's
+`AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian` without the assumption that `R`
+and `M` are in the same universe. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherianRing
+    [IsNoetherianRing R] [Module.Finite R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  -- `M` is isomorphic to a quotient of some `Rⁿ`, which is in the universe of `R`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  let e := f.quotKerEquivOfSurjective hf
+  have h := ofTensorProduct_naturality I e.toLinearMap
+  have hl : Function.Bijective (map I e.toLinearMap ∘ₗ ofTensorProduct I _) :=
+    (congr I e).bijective.comp (ofTensorProduct_bijective_of_finite_of_isNoetherian I _)
+  rw [h, LinearMap.coe_comp] at hl
+  exact (Function.Bijective.of_comp_iff _ (e.baseChange R (AdicCompletion I R) _ _).bijective).mp hl
