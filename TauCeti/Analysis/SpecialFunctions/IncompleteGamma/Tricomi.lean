@@ -65,7 +65,9 @@ the error function (`erf z = z γ*(1/2, z²)`) are built.
 * `Complex.hasSum_tricomiIncompleteGamma_mul` — the multiplication theorem for `γ*`,
   `γ*(a, tz) = ∑ₖ (a)ₖ γ*(a + k, z) zᵏ (1 − t)ᵏ / k!`, for every `a`, `z` and `t` (DLMF 8.15.1 in
   terms of `γ*`, with DLMF's `λ` written `t`);
-* `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire;
+* `Complex.differentiable_tricomiIncompleteGamma_left` — `γ*(·, z)` is entire, and
+  `Complex.continuous_re_tricomiIncompleteGamma_ofReal_left` — its real part is continuous in real
+  `a` for real `z`;
 * `Complex.tricomiIncompleteGamma_ode` — the differential equation
   `z w'' + (a + 1 + z) w' + a w = 0` (DLMF 8.2.14).
 
@@ -312,6 +314,12 @@ theorem differentiable_tricomiIncompleteGamma_left (z : ℂ) :
     Differentiable ℂ fun a => tricomiIncompleteGamma a z := by
   simp only [tricomiIncompleteGamma_def]
   fun_prop
+
+/-- For real `x`, the function `a ↦ Re(γ*(a, x))` is continuous on `ℝ`. -/
+theorem continuous_re_tricomiIncompleteGamma_ofReal_left (x : ℝ) :
+    Continuous fun a : ℝ => (tricomiIncompleteGamma a x).re :=
+  continuous_re.comp
+    ((differentiable_tricomiIncompleteGamma_left x).continuous.comp continuous_ofReal)
 
 /-! ### The series in powers of `−z` and the integral -/
 

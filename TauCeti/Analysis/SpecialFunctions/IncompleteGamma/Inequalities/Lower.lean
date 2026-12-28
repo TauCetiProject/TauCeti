@@ -252,9 +252,8 @@ term of DLMF 8.10.8 at `a = 0`. -/
 theorem tendsto_mul_rpow_neg_mul_exp_neg_mul_intervalIntegral (hx : 0 < x) :
     Tendsto (fun a : ℝ => a * x ^ (-a) * Real.exp (-x) *
       ∫ t in (0 : ℝ)..x, t ^ (a - 1) * Real.exp t) (𝓝[>] 0) (𝓝 (Real.exp (-x))) := by
-  have h1 : ContinuousAt (fun a : ℝ => (tricomiIncompleteGamma a (-x)).re) 0 :=
-    (continuous_re.comp ((differentiable_tricomiIncompleteGamma_left (-x)).continuous.comp
-      continuous_ofReal)).continuousAt
+  have h1 : ContinuousAt (fun a : ℝ => (tricomiIncompleteGamma a (-x)).re) 0 := by
+    simpa using (continuous_re_tricomiIncompleteGamma_ofReal_left (-x)).continuousAt
   have h2 : ContinuousAt (fun a : ℝ => Real.Gamma (a + 1)) 0 :=
     ContinuousAt.comp (g := Real.Gamma) (Real.differentiableAt_Gamma fun m => by
       have : (0 : ℝ) ≤ m := m.cast_nonneg
