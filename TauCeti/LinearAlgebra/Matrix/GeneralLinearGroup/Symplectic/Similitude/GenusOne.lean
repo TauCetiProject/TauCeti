@@ -5,21 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.CongruenceLevel
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
 
 /-!
-# Genus one: the level groups of `GSp₂` and the congruence subgroups of `SL(2, ℤ)`
+# The level groups of `GSp` and the congruence subgroups of `SL(2, ℤ)`
 
-In genus one (`l` a singleton) every invertible `2 × 2` matrix is a symplectic similitude, with
-multiplier its determinant (`TauCeti.GSp.eq_top_of_unique`, `TauCeti.GSp.multiplier_eq_det`). In
-every genus `SL(2, ℤ)` maps into `GSp(l ⊕ l, R)` for every commutative ring `R`, by sending an
-integer matrix `(a b; c d)` to the block-scalar similitude `(a • 1, b • 1; c • 1, d • 1)` over `R`
-(`TauCeti.GSp.ofSL2Z`), which in genus one is the matrix itself. The map is injective when `l` is
-nonempty and `R` has characteristic zero, for instance `R = ℤ_p`.
+For every commutative ring `R` the group `SL(2, ℤ)` maps into `GSp(l ⊕ l, R)` by block-scalar
+similitudes (`TauCeti.GSp.ofSL2Z`). In genus one (`l` a singleton) every invertible `2 × 2` matrix
+is a symplectic similitude, with multiplier its determinant (`TauCeti.GSp.eq_top_of_unique`,
+`TauCeti.GSp.multiplier_eq_det`), and an integer matrix goes to itself, read over `R`.
 
-In genus one, along a ring morphism `f : R →+* ZMod N`, the level groups `Γ(f) ⊆ Γ₁(f) ⊆ Γ₀(f)` of
+For nonempty `l` and a ring morphism `f : R →+* ZMod N`, the level groups `Γ(f) ⊆ Γ₁(f) ⊆ Γ₀(f)` of
 `TauCeti.GSp.Gamma`, `TauCeti.GSp.Gamma1` and `TauCeti.GSp.Gamma0` pull back to Mathlib's
 congruence subgroups of `SL(2, ℤ)`:
 
@@ -29,20 +27,13 @@ congruence subgroups of `SL(2, ℤ)`:
 
 The reason is that every ring morphism out of `ℤ` is the cast, so `f` reduces an integer entry
 exactly as `ZMod N` does; and the similitude condition `c(γ) ≡ 1` in `Γ₀(f)` is automatic on
-`SL(2, ℤ)`, where the multiplier is the determinant `1`. For `R = ℤ_p` and
+`SL(2, ℤ)`, where the multiplier is the determinant `1`. In genus one, for `R = ℤ_p` and
 `f = PadicInt.toZModPow m` these are Scholze's level groups `Γ(pᵐ) ⊆ Γ₁(pᵐ) ⊆ Γ₀(pᵐ)` of
 `GL₂(ℤ_p) = GSp₂(ℤ_p)`, and `N = pᵐ`. On all of `GL₂(ℤ_p)` the group `Γ₀(pᵐ)` differs from the
 classical `Γ₀(pᵐ)` by the condition `det γ ≡ 1 mod pᵐ`; on `SL(2, ℤ)` the two agree.
 
-## Main definitions
-
-* `TauCeti.GSp.ofSL2Z`: the block-scalar morphism `SL(2, ℤ) →* GSp(l ⊕ l, R)`.
-
 ## Main results
 
-* `TauCeti.GSp.coe_ofSL2Z`: the image of `(a b; c d)` is the block matrix with blocks `a • 1`,
-  `b • 1`, `c • 1`, `d • 1`.
-* `TauCeti.GSp.ofSL2Z_injective`: the morphism is injective in characteristic zero.
 * `TauCeti.GSp.comap_ofSL2Z_Gamma`, `TauCeti.GSp.comap_ofSL2Z_Gamma1`,
   `TauCeti.GSp.comap_ofSL2Z_Gamma0`: the level groups along `f : R →+* ZMod N` pull back to
   `CongruenceSubgroup.Gamma N`, `CongruenceSubgroup.Gamma1 N` and `CongruenceSubgroup.Gamma0 N`.
@@ -63,56 +54,16 @@ namespace TauCeti
 
 namespace GSp
 
-variable (l : Type*) [DecidableEq l] [Fintype l] (R : Type*) [CommRing R]
+variable {l : Type*} [DecidableEq l] [Fintype l] [Nonempty l] {R : Type*} [CommRing R]
+  {N : ℕ} (f : R →+* ZMod N)
 
-/-- **`SL(2, ℤ)` in the similitude group**: an integer matrix `(a b; c d)` of determinant one, read
-over `R` as the block-scalar similitude (`TauCeti.GSp.blockScalar`) with blocks `a • 1`, `b • 1`,
-`c • 1`, `d • 1` (`TauCeti.GSp.coe_ofSL2Z`). It is injective in characteristic zero for nonempty `l`
-(`TauCeti.GSp.ofSL2Z_injective`). -/
-noncomputable def ofSL2Z : SL(2, ℤ) →* GSp l R :=
-  (blockScalar l).comp (SpecialLinearGroup.mapGL R)
-
-variable {l R}
-
-/-- **The image of `(a b; c d) ∈ SL(2, ℤ)`** is the block matrix with scalar `l × l` blocks
-`a • 1`, `b • 1`, `c • 1`, `d • 1` over `R`. -/
-@[simp]
-theorem coe_ofSL2Z (γ : SL(2, ℤ)) :
-    ((ofSL2Z l R γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
-      fromBlocks ((γ 0 0 : R) • 1) ((γ 0 1 : R) • 1) ((γ 1 0 : R) • 1) ((γ 1 1 : R) • 1) := by
-  rw [ofSL2Z, MonoidHom.comp_apply, coe_blockScalar]
-  simp
-
-/-- The image of `γ ∈ SL(2, ℤ)` has multiplier `1`. -/
-@[simp]
-theorem multiplier_ofSL2Z [Nonempty l] (γ : SL(2, ℤ)) : multiplier l R (ofSL2Z l R γ) = 1 := by
-  rw [ofSL2Z, MonoidHom.comp_apply, multiplier_blockScalar, SpecialLinearGroup.det_mapGL]
-
-/-- The morphism `SL(2, ℤ) →* GSp(l ⊕ l, R)` commutes with change of value ring. -/
-@[simp]
-theorem map_ofSL2Z {S : Type*} [CommRing S] (f : R →+* S) (γ : SL(2, ℤ)) :
-    map l f (ofSL2Z l R γ) = ofSL2Z l S γ := by
-  rw [ofSL2Z, ofSL2Z, MonoidHom.comp_apply, MonoidHom.comp_apply, map_blockScalar]
-  congr 1
-  ext i j
-  simp
-
-/-- **`SL(2, ℤ)` embeds in the similitude group over a ring of characteristic zero**, such as `ℤ_p`,
-for nonempty `l`. -/
-theorem ofSL2Z_injective [Nonempty l] [CharZero R] : Function.Injective (ofSL2Z l R) := by
-  intro γ δ h
-  obtain ⟨i⟩ := ‹Nonempty l›
-  have hc {a b : ℤ} (hab : (a : R) • (1 : Matrix l l R) = (b : R) • 1) : a = b := by
-    simpa using congrFun (congrFun hab i) i
-  have hb := congrArg (fun g : GSp l R ↦ ((g : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)) h
-  simp only [coe_ofSL2Z, fromBlocks_inj] at hb
-  ext a b
-  fin_cases a <;> fin_cases b
-  exacts [hc hb.1, hc hb.2.1, hc hb.2.2.1, hc hb.2.2.2]
-
-/-! ### The level groups on `SL(2, ℤ)` -/
-
-variable [Unique l] {N : ℕ} (f : R →+* ZMod N)
+omit [Fintype l] in
+/-- A scalar matrix with integer entry `a` reduces along `f : R →+* ZMod N` to the scalar matrix of
+`b` exactly when `a` is `b` modulo `N`. -/
+private theorem map_intCast_smul_one_eq_iff {a : ℤ} {b : ZMod N} :
+    ((a : R) • (1 : Matrix l l R)).map f = b • 1 ↔ (a : ZMod N) = b := by
+  rw [Matrix.map_smul' f _ _ (map_mul f), Matrix.map_one f (map_zero f) (map_one f), map_intCast,
+    smul_one_eq_diagonal, smul_one_eq_diagonal, diagonal_eq_diagonal_iff, forall_const]
 
 /-- **`Γ(f) ∩ SL(2, ℤ) = Γ(N)`**: an element of `SL(2, ℤ)` reduces to the identity along
 `f : R →+* ZMod N` exactly when it lies in Mathlib's principal congruence subgroup of level `N`.
@@ -120,19 +71,19 @@ For `f = PadicInt.toZModPow m` this is `Γ(pᵐ) ∩ SL(2, ℤ) = Γ(pᵐ)`. -/
 theorem comap_ofSL2Z_Gamma : (Gamma l f).comap (ofSL2Z l R) = CongruenceSubgroup.Gamma N := by
   ext γ
   rw [Subgroup.mem_comap, mem_Gamma_iff, coe_ofSL2Z, CongruenceSubgroup.Gamma_mem,
-    ← fromBlocks_one, fromBlocks_map, fromBlocks_inj]
-  simp only [← Matrix.ext_iff, map_apply, Matrix.smul_apply, smul_eq_mul, mul_one,
-    Matrix.one_apply_eq, Matrix.zero_apply, map_intCast, Unique.forall_iff]
+    ← fromBlocks_one, fromBlocks_map, fromBlocks_inj, ← one_smul (ZMod N) (1 : Matrix l l (ZMod N)),
+    ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N))]
+  simp only [map_intCast_smul_one_eq_iff]
 
 /-- **`Γ₁(f) ∩ SL(2, ℤ) = Γ₁(N)`**: an element `(a b; c d)` of `SL(2, ℤ)` reduces to `(1 ∗; 0 1)`
 along `f : R →+* ZMod N` exactly when `a ≡ d ≡ 1` and `c ≡ 0` modulo `N`. -/
 theorem comap_ofSL2Z_Gamma1 :
     (Gamma1 l f).comap (ofSL2Z l R) = CongruenceSubgroup.Gamma1 N := by
   ext γ
-  rw [Subgroup.mem_comap, mem_Gamma1_iff, coe_ofSL2Z, CongruenceSubgroup.Gamma1_mem]
-  simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂, ← Matrix.ext_iff,
-    map_apply, Matrix.smul_apply, smul_eq_mul, mul_one, Matrix.one_apply_eq, Matrix.zero_apply,
-    map_intCast, Unique.forall_iff]
+  rw [Subgroup.mem_comap, mem_Gamma1_iff, coe_ofSL2Z, CongruenceSubgroup.Gamma1_mem,
+    ← one_smul (ZMod N) (1 : Matrix l l (ZMod N)), ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N))]
+  simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂,
+    map_intCast_smul_one_eq_iff]
   tauto
 
 /-- **`Γ₀(f) ∩ SL(2, ℤ) = Γ₀(N)`**: an element `(a b; c d)` of `SL(2, ℤ)` reduces to a block
@@ -142,9 +93,8 @@ theorem comap_ofSL2Z_Gamma0 :
     (Gamma0 l f).comap (ofSL2Z l R) = CongruenceSubgroup.Gamma0 N := by
   ext γ
   rw [Subgroup.mem_comap, mem_Gamma0_iff, multiplier_ofSL2Z, coe_ofSL2Z,
-    CongruenceSubgroup.Gamma0_mem]
-  simp only [toBlocks_fromBlocks₂₁, ← Matrix.ext_iff, map_apply, Matrix.smul_apply, smul_eq_mul,
-    mul_one, Matrix.one_apply_eq, Matrix.zero_apply, map_intCast, Unique.forall_iff, Units.val_one, map_one, and_true]
+    CongruenceSubgroup.Gamma0_mem, toBlocks_fromBlocks₂₁, Units.val_one, map_one,
+    and_iff_left rfl, ← zero_smul (ZMod N) (1 : Matrix l l (ZMod N)), map_intCast_smul_one_eq_iff]
 
 -- Fire before the general `mem_Gamma_iff`, `mem_Gamma1_iff` and `mem_Gamma0_iff`, which would
 -- unfold membership into block-matrix equations.

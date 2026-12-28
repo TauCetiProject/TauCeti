@@ -76,6 +76,11 @@ theorem coe_blockScalarPoints (g : GL (Fin 2) A) :
       (GSp.blockScalarFin m g, GeneralLinearGroup.det g) :=
   (rfl)
 
+/-- The block-scalar homomorphism is injective on points, for `m ≠ 0`. -/
+theorem blockScalarPoints_injective [NeZero m] : Function.Injective (blockScalarPoints R m A) :=
+  fun g h hgh ↦ GSp.blockScalarFin_injective (m := m) <| by
+    simpa only [coe_blockScalarPoints] using congrArg (fun p ↦ p.val.1) hgh
+
 /-- The block-scalar homomorphism carries `diag(1, c)` to the value `(μ(c), c)` of the section of
 the multiplier. -/
 theorem blockScalarPoints_diagonal_eq_siegelCocharacterPoints (c : Aˣ) :

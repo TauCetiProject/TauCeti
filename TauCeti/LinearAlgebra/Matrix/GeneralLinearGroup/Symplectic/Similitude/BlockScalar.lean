@@ -32,17 +32,20 @@ commutative semiring `R`.
   `TauCeti.GSp.blockScalarMatrixFin`: the same in `Fin (m + m)` coordinates.
 * `TauCeti.GSp.blockScalar`: the homomorphism `GL₂(R) →* GSp(l ⊕ l, R)`, `g ↦ g ⊗ 1`.
 * `TauCeti.GSp.blockScalarFin`: the same homomorphism in `Fin (m + m)` coordinates.
+* `TauCeti.GSp.ofSL2Z`: its restriction `SL(2, ℤ) →* GSp(l ⊕ l, R)` to integral matrices.
 
 ## Main results
 
 * `TauCeti.GSp.multiplier_blockScalar`: for nonempty `l` the multiplier of `g ⊗ 1` is `det g`.
+* `TauCeti.GSp.blockScalar_injective` and `TauCeti.GSp.ofSL2Z_injective`: for nonempty `l` the first
+  homomorphism is injective, and so is the second if `R` has characteristic zero.
 * `TauCeti.GSp.blockScalarMatrixFin_mul_JFin_mul_transpose`: `(g ⊗ 1) Jₘ (g ⊗ 1)ᵀ = det g • Jₘ` for
   `TauCeti.JFin`, in every rank and for every `2 × 2` matrix `g`.
 -/
 
 public section
 
-open Matrix
+open Matrix MatrixGroups
 
 namespace TauCeti.GSp
 
@@ -67,6 +70,12 @@ theorem blockScalarMatrix_apply (g : Matrix (Fin 2) (Fin 2) R) :
     blockScalarMatrix l g =
       fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1) := by
   ext (i | i) (j | j) <;> simp [blockScalarMatrix, finTwoEquiv]
+
+variable {l} in
+/-- The homomorphism `g ↦ g ⊗ 1` on matrices is injective, for nonempty `l`. -/
+theorem blockScalarMatrix_injective [Nonempty l] :
+    Function.Injective (blockScalarMatrix l (R := R)) :=
+  (reindexAlgEquiv R R _).injective.comp kroneckerOneAlgHom_injective
 
 end Semiring
 
@@ -104,6 +113,50 @@ theorem map_blockScalar {S : Type*} [CommRing S] (f : R →+* S) (g : GL (Fin 2)
   refine Subtype.ext (Units.ext ?_)
   simp [fromBlocks_map, Matrix.map_smul', Matrix.map_one]
 
+/-- **Block-scalar similitudes embed `GL₂(R)` in the similitude group**, for nonempty `l`. -/
+theorem blockScalar_injective [Nonempty l] : Function.Injective (blockScalar l (R := R)) :=
+  fun g h hgh ↦ Units.ext <| blockScalarMatrix_injective (l := l) <| by
+    rw [blockScalarMatrix_apply, blockScalarMatrix_apply, ← coe_blockScalar, ← coe_blockScalar, hgh]
+
+variable (l R) in
+/-- **`SL(2, ℤ)` in the similitude group**: an integer matrix of determinant one, read over `R` and
+sent to its block-scalar similitude. -/
+def ofSL2Z : SL(2, ℤ) →* GSp l R :=
+  (blockScalar l).comp (SpecialLinearGroup.mapGL R)
+
+/-- The image of `γ ∈ SL(2, ℤ)` is the block-scalar similitude of `γ` over `R`. -/
+theorem ofSL2Z_apply (γ : SL(2, ℤ)) :
+    ofSL2Z l R γ = blockScalar l (SpecialLinearGroup.mapGL R γ) :=
+  (rfl)
+
+/-- **The image of `(a b; c d) ∈ SL(2, ℤ)`** is the block matrix with scalar `l × l` blocks
+`a • 1`, `b • 1`, `c • 1`, `d • 1` over `R`. -/
+@[simp]
+theorem coe_ofSL2Z (γ : SL(2, ℤ)) :
+    ((ofSL2Z l R γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
+      fromBlocks ((γ 0 0 : R) • 1) ((γ 0 1 : R) • 1) ((γ 1 0 : R) • 1) ((γ 1 1 : R) • 1) := by
+  rw [ofSL2Z_apply, coe_blockScalar]
+  simp
+
+/-- The image of `γ ∈ SL(2, ℤ)` has multiplier `1`. -/
+@[simp]
+theorem multiplier_ofSL2Z [Nonempty l] (γ : SL(2, ℤ)) : multiplier l R (ofSL2Z l R γ) = 1 := by
+  rw [ofSL2Z_apply, multiplier_blockScalar, SpecialLinearGroup.det_mapGL]
+
+/-- The morphism `SL(2, ℤ) →* GSp(l ⊕ l, R)` commutes with change of the coefficient ring. -/
+@[simp]
+theorem map_ofSL2Z {S : Type*} [CommRing S] (f : R →+* S) (γ : SL(2, ℤ)) :
+    map l f (ofSL2Z l R γ) = ofSL2Z l S γ := by
+  rw [ofSL2Z_apply, ofSL2Z_apply, map_blockScalar]
+  congr 1
+  ext i j
+  simp
+
+/-- **`SL(2, ℤ)` embeds in the similitude group over a ring of characteristic zero**, such as `ℤ_p`,
+for nonempty `l`. -/
+theorem ofSL2Z_injective [Nonempty l] [CharZero R] : Function.Injective (ofSL2Z l R) :=
+  blockScalar_injective.comp SpecialLinearGroup.mapGL_injective
+
 end Sum
 
 section FinIndex
@@ -128,6 +181,12 @@ theorem blockScalarMatrixFin_apply (g : Matrix (Fin 2) (Fin 2) R) :
       (fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1)).submatrix
         finSumFinEquiv.symm finSumFinEquiv.symm := by
   simp [blockScalarMatrixFin]
+
+/-- The homomorphism `g ↦ g ⊗ 1` on matrices is injective in `Fin (m + m)` coordinates, for
+`m ≠ 0`. -/
+theorem blockScalarMatrixFin_injective [NeZero m] :
+    Function.Injective (blockScalarMatrixFin m (R := R)) :=
+  (reindexAlgEquiv R R finSumFinEquiv).injective.comp blockScalarMatrix_injective
 
 /-- For `m = 1` the block-scalar matrix `g ⊗ 1` is `g`. -/
 theorem blockScalarMatrixFin_fin_one (g : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
@@ -179,6 +238,13 @@ of `g`. -/
 theorem coe_blockScalarFin_eq_blockScalarMatrixFin (g : GL (Fin 2) R) :
     (blockScalarFin m g : Matrix (Fin (m + m)) (Fin (m + m)) R) = blockScalarMatrixFin m g.val := by
   rw [coe_blockScalarFin, blockScalarMatrixFin_apply]
+
+/-- Block-scalar similitudes in `Fin (m + m)` coordinates embed `GL₂(R)` in `GL₂ₘ(R)`, for
+`m ≠ 0`. -/
+theorem blockScalarFin_injective [NeZero m] : Function.Injective (blockScalarFin m (R := R)) :=
+  fun g h hgh ↦ Units.ext <| blockScalarMatrixFin_injective (m := m) <| by
+    rw [← coe_blockScalarFin_eq_blockScalarMatrixFin, ← coe_blockScalarFin_eq_blockScalarMatrixFin,
+      hgh]
 
 /-- **Block-scalar similitudes scale `Jₘ` by the determinant**. -/
 theorem blockScalarFin_mul_JFin_mul_transpose (g : GL (Fin 2) R) :
