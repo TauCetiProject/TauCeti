@@ -36,7 +36,7 @@ other Adem relations, which express `P^i β P^j`, say that the family
 (`TauCeti.IsAdemFamily.succ_sub_succ_iff`).
 
 This file proves five facts about Adem families in an `𝔽_p`-vector space. The two identities and the
-statement on the Cartan formula are used to construct modules over the Steenrod algebra. The
+two statements on the Cartan formula are used to construct modules over the Steenrod algebra. The
 statement on the coefficients of polynomials gives the Adem relations for the reduced powers in the
 dual of the Milnor Hopf algebra.
 
@@ -66,13 +66,14 @@ dual of the Milnor Hopf algebra.
 ## The proof
 
 The second identity follows from the first one, applied to `a` and to `b - a`, by Pascal's rule. By
-linear functionals the first identity and the statement on the Cartan formula reduce to families
-with values in `𝔽_p`. The proof characterizes the Adem families `a` among these by a symmetry of
-the polynomials `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y` and
-`x ^ p * y`. This is a form of the description of the Adem relations by Bullett and Macdonald, and
-contains the statement on the coefficients of polynomials. The first identity compares the values
-of the polynomial at `(X, -(1 + X) ^ (1 - p))` and `(-1, X ^ p * (1 + X) ^ (1 - p))`, and the
-statement on the Cartan formula holds because the symmetry is inherited by products.
+linear functionals the first identity and the two statements on the Cartan formula reduce to
+families with values in `𝔽_p`; for the statement on bilinear maps, the functionals are the
+coordinates of `M ⊗ N` in a basis. The proof characterizes the Adem families `a` among these by a
+symmetry of the polynomials `∑_{k + l = n} a k l x ^ k y ^ l`: their value depends only on `x + y`
+and `x ^ p * y`. This is a form of the description of the Adem relations by Bullett and Macdonald,
+and contains the statement on the coefficients of polynomials. The first identity compares the
+values of the polynomial at `(X, -(1 + X) ^ (1 - p))` and `(-1, X ^ p * (1 + X) ^ (1 - p))`, and the
+statements on the Cartan formula hold because the symmetry is inherited by products.
 
 ## References
 

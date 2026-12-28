@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
-import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Polynomial
 
 /-!
 # The exterior algebra on Milnor's primitive elements
@@ -44,6 +44,8 @@ for `P^(i + 1) β P^j` follows from them and the Adem relations for `P^i P^j`.
 
 * `TauCeti.MilnorExterior.reducedPower_mul`: the Cartan formula.
 * `TauCeti.MilnorExterior.isAdemFamily_reducedPower_reducedPower`: the Adem relations.
+* `TauCeti.MilnorExterior.isAdemFamily_tensorReducedPower_mul_tensorReducedPower`: the Adem
+  relations on `E ⊗ B`.
 
 ## References
 
@@ -71,14 +73,18 @@ noncomputable def primitive (k : ℕ) : MilnorExterior p :=
 
 variable {p}
 
+/-- The generator `Qₖ` is the vector `single k 1` of the module `ℕ →₀ 𝔽_p`. -/
+theorem primitive_def (k : ℕ) :
+    primitive p k = ExteriorAlgebra.ι (ZMod p) (Finsupp.single k 1) := (rfl)
+
 @[simp]
-theorem primitive_mul_self (k : ℕ) : primitive p k * primitive p k = 0 :=
-  ExteriorAlgebra.ι_sq_zero _
+theorem primitive_mul_self (k : ℕ) : primitive p k * primitive p k = 0 := by
+  rw [primitive_def, ExteriorAlgebra.ι_sq_zero]
 
 /-- The generators `Qₖ` anticommute. -/
 theorem primitive_mul_add_mul (k l : ℕ) :
-    primitive p k * primitive p l + primitive p l * primitive p k = 0 :=
-  ExteriorAlgebra.ι_add_mul_swap _ _
+    primitive p k * primitive p l + primitive p l * primitive p k = 0 := by
+  rw [primitive_def, primitive_def, ExteriorAlgebra.ι_add_mul_swap]
 
 /-- Induction on elements of `Λ(Q₀, Q₁, …)`, as sums of products of the generators. -/
 @[elab_as_elim]
@@ -94,7 +100,7 @@ theorem induction {P : MilnorExterior p → Prop} (one : P 1)
     | add v w hv hw => simpa using add _ _ hv hw
     | single k a =>
       have := smul a _ (primitive k)
-      rwa [MilnorExterior.primitive, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at this
+      rwa [primitive_def, ← map_smul, Finsupp.smul_single, smul_eq_mul, mul_one] at this
   | mul x y hx hy => exact mul x y hx hy
   | add x y hx hy => exact add x y hx hy
 
@@ -105,11 +111,17 @@ variable (p) in
 noncomputable def basis : Module.Basis (Finset ℕ) (ZMod p) (MilnorExterior p) :=
   (Finsupp.basisSingleOne (R := ZMod p)).ExteriorAlgebra
 
+/-- The vector of the basis for `s = {s₁ < ⋯ < sₘ}` is `Q_{s₁} ⋯ Q_{sₘ}`. -/
+theorem basis_apply (s : Finset ℕ) : basis p s = (s.sort.map (primitive p)).prod := by
+  rw [basis, ExteriorAlgebra.basis_apply_ofCard _ rfl, ExteriorAlgebra.ιMulti_family,
+    ExteriorAlgebra.ιMulti_apply, List.ofFn_eq_map, ← s.listMap_orderEmbOfFin_finRange rfl,
+    List.map_map]
+  simp [Function.comp_def, primitive_def, Set.powersetCard.ofFinEmbEquiv_symm_apply]
+
 /-- The coordinates of `1`. -/
 theorem basis_repr_one (s : Finset ℕ) :
     (basis p).repr 1 s = if s = ∅ then 1 else 0 := by
-  have h : basis p ∅ = 1 := by
-    simp [basis, ExteriorAlgebra.basis_apply]
+  have h : basis p ∅ = 1 := by simp [basis_apply]
   rw [← h, Module.Basis.repr_self, Finsupp.single_apply]
 
 /-- Up to sign, multiplication by `Qₖ` moves the coordinate at `s` to `s ∪ {k}` if `k ∉ s`. -/
@@ -117,7 +129,7 @@ theorem basis_repr_primitive_mul (k : ℕ) (x : MilnorExterior p) (s : Finset �
     ∃ u : ℤˣ, (basis p).repr (primitive p k * x) s =
       if k ∈ s then u • (basis p).repr x (s.erase k) else 0 := by
   have := (Finsupp.basisSingleOne (R := ZMod p)).exteriorAlgebra_repr_ι_mul k x s
-  rw [Finsupp.coe_basisSingleOne] at this
+  rw [Finsupp.coe_basisSingleOne, ← primitive_def] at this
   exact ⟨_, this⟩
 
 /-- A product `Q_{l₁} ⋯ Q_{lₘ}` has nonzero coordinates only at sets with the sum `l₁ + ⋯ + lₘ`. -/
@@ -173,14 +185,14 @@ noncomputable def totalPower : MilnorExterior p →ₐ[ZMod p] (MilnorExterior p
         | zero => simp
         | add v w hv hw => simpa using add_mem hv hw
         | single k a =>
-          simp only [primitive, Finsupp.linearCombination_single, AddMonoidAlgebra.coeff_smul_apply,
-            Polynomial.coeff_add, coeff_C, coeff_C_mul_X_pow]
+          simp only [primitive_def, Finsupp.linearCombination_single,
+            AddMonoidAlgebra.coeff_smul_apply, Polynomial.coeff_add, coeff_C, coeff_C_mul_X_pow]
           refine Submodule.smul_mem _ _ (add_mem ?_ ?_) <;> split_ifs <;> simp⟩
 
 @[simp]
 theorem totalPower_primitive (k : ℕ) : totalPower p (primitive p k) =
     C (primitive p k) + C (primitive p (k + 1)) * X ^ p ^ k := by
-  simp [totalPower, primitive]
+  simp [totalPower, primitive_def]
 
 variable (p) in
 /-- The reduced power `P^i` on `Λ(Q₀, Q₁, …)`. -/
@@ -316,6 +328,22 @@ theorem tensorReducedPower_primitive_mul (i k : ℕ) (z : MilnorExterior p ⊗[Z
       have := mem_antidiagonal.1 hij
       rw [ite_eq_right (by lia), TensorProduct.zero_tmul]
 
+/-- **The Adem relations** for the operators `P^i` on `Λ(Q₀, Q₁, …) ⊗ B`, if they hold for the
+elements `Tᵢ` of `B`. -/
+theorem isAdemFamily_tensorReducedPower_mul_tensorReducedPower [Fact p.Prime] {T : ℕ → B}
+    (hT : IsAdemFamily p fun i j ↦ T i * T j) :
+    IsAdemFamily p fun i j ↦ (tensorReducedPower T i * tensorReducedPower T j :
+      Module.End (ZMod p) (MilnorExterior p ⊗[ZMod p] B)) :=
+  .of_forall_apply fun z ↦ by
+    induction z with
+    | add z w hz hw => simpa only [map_add] using hz.add hw
+    | tmul x y =>
+      convert (isAdemFamily_reducedPower_reducedPower x).sum_antidiagonal_apply
+        (hT.map (AddMonoidHom.mulRight y)) (TensorProduct.mk (ZMod p) _ B) using 3 with i j
+      simp only [mul_apply_eq_comp, tensorReducedPower_tmul, map_sum, mul_assoc,
+        AddMonoidHom.coe_mulRight, TensorProduct.mk_apply]
+      exact sum_comm
+
 variable [Fact p.Prime] {T} (hT₀ : T 0 = 1) (hT : IsAdemFamily p fun i j ↦ T i * T j)
 
 /-- The action of the Steenrod algebra at an odd prime `p` on `Λ(Q₀, Q₁, …) ⊗ B`, where `B` is an
@@ -323,23 +351,13 @@ algebra with elements `T₀ = 1, T₁, T₂, …` satisfying the Adem relations.
 multiplication by `Q₀`, and `P^i` acts as `∑ P^a ⊗ (T_b · )` over `a + b = i`. -/
 noncomputable def tensorAction :
     OddPrimeSteenrodAlgebra p →ₐ[ZMod p] Module.End (ZMod p) (MilnorExterior p ⊗[ZMod p] B) :=
-  have h : IsAdemFamily p fun i j ↦ tensorReducedPower T i * tensorReducedPower T j :=
-    .of_forall_apply fun z ↦ by
-      induction z with
-      | add z w hz hw => simpa only [map_add] using hz.add hw
-      | tmul x y =>
-        convert (isAdemFamily_reducedPower_reducedPower x).sum_antidiagonal_apply
-          (hT.map (AddMonoidHom.mulRight y)) (TensorProduct.mk (ZMod p) _ B) using 3 with i j
-        simp only [mul_apply_eq_comp, tensorReducedPower_tmul, map_sum, mul_assoc,
-          AddMonoidHom.coe_mulRight, TensorProduct.mk_apply]
-        exact sum_comm
   OddPrimeSteenrodAlgebra.lift ((LinearMap.mulLeft (ZMod p) (primitive p 0)).rTensor B)
     (tensorReducedPower T)
     (by ext; simp [← mul_assoc])
     (by ext; simp [hT₀])
-    h
+    (isAdemFamily_tensorReducedPower_mul_tensorReducedPower hT)
     (by
-      convert h.map (AddMonoidHom.mulLeft
+      convert (isAdemFamily_tensorReducedPower_mul_tensorReducedPower hT).map (AddMonoidHom.mulLeft
         ((LinearMap.mulLeft (ZMod p) (primitive p 1)).rTensor B)) using 3 with i j
       refine LinearMap.ext fun z ↦ ?_
       simp [tensorReducedPower_primitive_mul])

@@ -94,7 +94,7 @@ def primitiveIndices : List (ℕ × Fin 2) → List ℕ
   | [] => []
   | x :: l => (List.replicate x.2 0 ++ primitiveIndices l).map (· + 1)
 
-/-- The exponents of the reduced powers which are left of `P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` when every
+/-- The exponents of the reduced powers which remain in `P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` when every
 Bockstein is moved to the left end and its index is raised by each reduced power which it crosses:
 raising the index of `Qₛ` lowers the exponent by `p ^ s`. -/
 def reducedPowerIndices (p : ℕ) : List (ℕ × Fin 2) → List ℕ
@@ -187,7 +187,7 @@ theorem isChain_reducedPowerIndices {l : List (ℕ × Fin 2)}
 theorem isAdmissibleSequence_filter {l : List (ℕ × Fin 2)}
     (h : IsAdmissibleBocksteinSequence p l) :
     IsAdmissibleSequence p ((reducedPowerIndices p l).filter (· ≠ 0)) :=
-  .filter_ne_zero h.isChain_reducedPowerIndices
+  .filter_ne_zero_of_isChain h.isChain_reducedPowerIndices
 
 /-- An admissible product `β^ε P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` is determined by the indices of the factors
 `Qₛ` and the nonzero exponents of the reduced powers which are obtained from it by moving the

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Bockstein
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.BigOperators.Group.List.Filter
 import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
 import TauCeti.Algebra.SteenrodAlgebra.Admissible.Span
 import TauCeti.Algebra.SteenrodAlgebra.OddPrime.MilnorExterior
@@ -229,7 +230,7 @@ theorem span_bocksteinProd :
   have ha : a ∈ Algebra.adjoin (ZMod p)
       (insert bockstein (Set.range reducedPower) : Set (OddPrimeSteenrodAlgebra p)) := by
     rw [adjoin_insert_bockstein_range_reducedPower]
-    trivial
+    exact Algebra.mem_top
   suffices ∀ u ∈ U, a * u ∈ U by
     simpa using this 1 (Submodule.subset_span ⟨⟨(0, []), by simp⟩, by simp⟩)
   induction ha using Algebra.adjoin_induction with
@@ -423,10 +424,12 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
       split_ifs <;> simp_all [Units.smul_def, Int.cast_smul_eq_zsmul]
     · rw [not_lt, List.sum_toFinset _ hnd] at hs
       simpa using hs
-  -- Rank the products by the sums of the indices `s`.
+  -- Rank the products by the sums of the indices `s`. In the rest of the proof, `s < t` refers to
+  -- this order and not to the inclusion of sets.
   let : Preorder (Finset ℕ) := Preorder.lift fun s ↦ ∑ i ∈ s, i
+  have hlt (s t : Finset ℕ) : s < t ↔ ∑ i ∈ s, i < ∑ i ∈ t, i := Iff.rfl
   refine .of_linearIndepOn_of_not_lt f κ (fun s x hx hs ↦ ?_) fun s ↦ ?_
-  · obtain ⟨u, hu⟩ := hf s x hs
+  · obtain ⟨u, hu⟩ := hf s x (by rwa [← hlt])
     rw [hu, ite_eq_right (Ne.symm hx)]
   · choose u hu using fun x : {x | κ x = s} ↦ hf s x (by rw [x.property]; exact lt_irrefl _)
     have hinj : Function.Injective fun x : {x | κ x = s} ↦
@@ -442,8 +445,8 @@ theorem linearIndependent_bocksteinProd [Fact p.Prime] :
     convert ((MilnorHopfAlgebra.linearIndependent_prod_reducedPower (ZMod p) p).comp _
       hinj).group_smul u using 1
     funext x
-    rw [hu, ite_eq_left x.property.symm, ← List.prod_map_filter_ne_zero hT₀,
-      Pi.smul_apply', Function.comp_apply]
+    rw [hu, ite_eq_left x.property.symm, Pi.smul_apply', Function.comp_apply,
+      List.prod_map_filter_of_ne (p := (· ≠ 0)) fun i _ h hi ↦ h (hi ▸ hT₀)]
 
 /-- **The Serre–Cartan basis** of the Steenrod algebra at an odd prime `p`: the products
 `β^ε₀ P^i₁ β^ε₁ ⋯ P^iₖ β^εₖ` with `iⱼ > 0` and `iⱼ ≥ p iⱼ₊₁ + εⱼ` for `j ≥ 1`. -/
