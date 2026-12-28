@@ -93,12 +93,10 @@ computes the set. -/
 private theorem computableIn_concat_decide_mem {A : Set ℕ} [DecidablePred (· ∈ A)] {g : ℕ →. ℕ}
     (hA : TuringReducible A.oracle g) {f : ℕ × List Bool → ℕ} {u : ℕ × List Bool → List Bool}
     (hf : ComputableIn {g} f) (hu : ComputableIn {g} u) :
-    ComputableIn₂ {g} fun (_ : ℕ) q => u q ++ [decide (f q ∈ A)] := by
-  have hbit : ComputableIn {g} fun z => decide (z ∈ A) :=
-    ((Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp <|
-      (A.turingReducible_iff_computableIn_indicator g).1 hA).of_eq fun z => by
-        by_cases hz : z ∈ A <;> simp [hz]
-  exact Primrec.list_concat.computableIn.comp ((hu.pair (hbit.comp hf)).comp ComputableIn.snd)
+    ComputableIn₂ {g} fun (_ : ℕ) q => u q ++ [decide (f q ∈ A)] :=
+  Primrec.list_concat.computableIn.comp <|
+    (hu.pair (((A.turingReducible_iff_computableIn_decide_mem g).1 hA).comp hf)).comp
+      ComputableIn.snd
 
 /-- **The construction meets every c.e. set of strings.** Let the steps `meet s` deal with all c.e.
 sets of strings, as in `exists_computableIn_jump_meet`. If stage `s + 1` of a sequence of strings
