@@ -22,9 +22,9 @@ Dirichlet Laplacian with occupation times divided by the weight of the visited v
 Start the walk at `a` and stop it when it first reaches a different vertex `z`. Each visit
 to `a`, including time zero, gives the walk a fresh chance to escape to `z` before returning.
 On a connected network the number of visits has the geometric law on the positive integers
-with parameter `escapeProb {a} {z} a`. Its expectation, the diagonal Green function, is the
-weight of `a` times the effective resistance between the vertices. A loop at `a` is a one-step
-return.
+with parameter `escapeProb {a} {z} a`. The diagonal entry of `dirichletGreen {z}` at `a` is
+the effective resistance `R(a ↔ z)`. The expected visit count is this entry multiplied by
+the weight of `a`, giving `c(a) R(a ↔ z)`. A loop at `a` is a one-step return.
 
 See Levin and Peres, *Markov chains and mixing times*, second edition, §9.4,
 Lemma 9.6 and equation (9.17). For the Green function through capacities see Bovier,
@@ -32,8 +32,8 @@ Eckhoff, Gayrard and Klein, *Metastability and low lying spectra in reversible M
 arXiv:math/0007160v1, Theorem 3.1. Related statement references for the visit factorization
 are PaperLib (google-deepmind/formal-papers),
 `ProbabilityTheory.Kernel.killedGreen_eq_hitBefore_mul_self`
-and `ProbabilityTheory.Kernel.killedGreenENNReal_self_eq_inv_lt`. Here we sum the tails from
-`MeasureTheory.Measure.markovChainLaw_setOf_lt_encard_before_hittingAfter` directly.
+and `ProbabilityTheory.Kernel.killedGreenENNReal_self_eq_inv_lt`. The mean visit count
+specializes `MeasureTheory.Measure.lintegral_encard_before_hittingAfter_eq_markovChainLaw`.
 -/
 
 public section
@@ -89,8 +89,8 @@ theorem markovChainLaw_dirac_hittingAfter_one_lt_hittingAfter_eq_one_sub_escapeP
   simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, not_lt]
   exact ⟨le_of_lt, fun h => h.lt_of_ne hne⟩
 
-/-- **Geometric tail of visits before hitting a set.** The first visit contributes the
-hitting probability, and each further visit contributes one return factor. -/
+/-- The probability that the walk from `v` visits `a` more than `k` times strictly before
+hitting `B`, counting time zero, is `hitBefore {a} B v * (1 - escapeProb {a} B a) ^ k`. -/
 theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (v a : V) (B : Set V)
     (k : ℕ) :
     markovChainLaw (Measure.dirac v) N.walk {x | (k : ℕ∞) <
@@ -126,9 +126,10 @@ theorem hasLaw_encard_before_hittingAfter {B : Set V} (ha : a ∉ B) (hp : 0 < N
       one_mul] at ht
     exact congrArg (1 - ·) ht
 
-/-- The expected visit count before hitting `B`, including time zero. Division in
-`ℝ≥0∞` gives infinity when the walk can visit `a` but cannot escape, and zero when it
-never visits `a` before hitting `B`. -/
+/-- The expected number of visits to `a` by the walk from `v` strictly before hitting `B`,
+counting time zero, is `hitBefore {a} B v / escapeProb {a} B a` in `ℝ≥0∞`. This is infinite
+when the walk can visit `a` but cannot escape, and zero when the probability of visiting
+`a` before hitting `B` is zero. -/
 theorem lintegral_encard_before_hittingAfter_eq_hitBefore_div_escapeProb (v a : V) (B : Set V) :
     ∫⁻ x, ({n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x B 0 ∧ x n = a}.encard : ℝ≥0∞)
         ∂markovChainLaw (Measure.dirac v) N.walk =
@@ -155,7 +156,7 @@ theorem lintegral_encard_before_hittingAfter_eq_dirichletGreen_mul_weight [Decid
     dirichletGreen_mul_weight hB, ENNReal.ofReal_div_of_pos
       (pos_of_mul_pos_right hcap (N.weight_nonneg y))]
 
-/-- **Diagonal Green function.** If `N.graph.Preconnected`, the expected number of visits to `a`
+/-- If `N.graph.Preconnected`, the expected number of visits to the starting vertex `a`
 before first reaching `z` is `c(a) R(a ↔ z)`. Time zero counts exactly when `a ≠ z`. -/
 theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preconnected)
     (a z : V) :
