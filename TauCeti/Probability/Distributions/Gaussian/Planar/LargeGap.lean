@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
+import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Log
@@ -96,8 +97,8 @@ private theorem two_mul_div_mul_le_of_cdf_sub_le {x y a w : ℝ} (hx : 0 ≤ x)
     have hT (t : ℝ) := (two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf t).le
     exact mul_le_mul (hT y) ((mul_le_mul_of_nonneg_right (hT x) hE).trans h1) (by positivity)
       (sub_nonneg.2 (cdf_le_one _ _))
-  have hφw : gaussianPDFReal 0 1 w = √(2 * π) * gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 y *
-      exp (-(w ^ 2 - x ^ 2 - y ^ 2) / 2) := by
+  have hφ (v : ℝ) : gaussianPDFReal 0 1 v = √(2 * π) * gaussianPDFReal 0 1 x *
+      gaussianPDFReal 0 1 y * exp (-(v ^ 2 - x ^ 2 - y ^ 2) / 2) := by
     simp only [gaussianPDFReal_zero_one]
     field_simp
     rw [← exp_add, ← exp_add]
@@ -105,11 +106,10 @@ private theorem two_mul_div_mul_le_of_cdf_sub_le {x y a w : ℝ} (hx : 0 ≤ x)
     ring
   have hφa : gaussianPDFReal 0 1 a ≤ √(2 * π) * gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 y *
       exp (-(3 / 4)) := by
-    simp only [gaussianPDFReal_zero_one]
-    field_simp
-    rw [← exp_add, ← exp_add, exp_le_exp]
+    rw [hφ a]
+    gcongr
     linarith
-  rw [hφw] at h2
+  rw [hφ w] at h2
   have h3 := h2.trans (sub_le_sub_right hφa _)
   refine le_of_mul_le_mul_right ?_ (mul_pos hφx hφy)
   calc
@@ -127,16 +127,15 @@ private theorem le_chord_bound {x y s u p w k : ℝ} (hs : s = k * x + y)
     w ^ 2 - x ^ 2 - y ^ 2 ≤ 2 * log 4 ∧
     x ≤ √(2 * log 4 - (w ^ 2 - x ^ 2 - y ^ 2)) +
       √(-2 * log (2 - 4 * exp (-(w ^ 2 - x ^ 2 - y ^ 2) / 2))) := by
-  have hk2 : √(1 + k ^ 2) ^ 2 = 1 + k ^ 2 := sq_sqrt (by positivity)
-  let ν : ℂ := ⟨k / √(1 + k ^ 2), 1 / √(1 + k ^ 2)⟩
-  have hν : ‖ν‖ = 1 := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, Complex.sq_norm, Complex.normSq_mk]
-    field_simp
-    rw [hk2]; ring
-  have ha : ⟪(⟨x, y⟩ : ℂ), ν⟫ = u := by
-    rw [Complex.inner]; simp [ν, hu, hs]; ring
-  have hb : ⟪(⟨0, s⟩ : ℂ), ν⟫ = u := by
-    rw [Complex.inner]; simp [ν, hu]; ring
+  -- The unit normal of the line through `(x, y)` and `(0, s)`.
+  set ν : ℂ := NormedSpace.normalize ⟨k, 1⟩ with hνdef
+  have hν : ‖ν‖ = 1 := NormedSpace.norm_normalize fun h ↦ one_ne_zero (congrArg Complex.im h)
+  have hinner (z : ℂ) : ⟪z, ν⟫ = (k * z.re + z.im) / √(1 + k ^ 2) := by
+    rw [hνdef, NormedSpace.normalize, real_inner_smul_right, Complex.norm_eq_sqrt_sq_add_sq,
+      Complex.inner]
+    simp [add_comm, div_eq_inv_mul]
+  have ha : ⟪(⟨x, y⟩ : ℂ), ν⟫ = u := by rw [hinner, hu, hs]
+  have hb : ⟪(⟨0, s⟩ : ℂ), ν⟫ = u := by rw [hinner, hu, mul_zero, zero_add]
   have h := le_and_norm_sub_le_of_tangent_exp_comparison hν (ha.trans hb.symm) hd hstrip
     (a := ⟨x, y⟩) (b := ⟨0, s⟩) (by rw [Complex.sq_norm, Complex.normSq_mk]; linarith)
     (by rw [ha, Complex.sq_norm, Complex.normSq_mk]; simpa [sq] using hmix)
@@ -160,10 +159,10 @@ private theorem le_two_mul_div {x y a : ℝ} (hy : 3 / 2 ≤ y) (ha : 0 < a)
 Let `(x, y)` with `x ≥ 0` and `y ≥ 3/2` lie on the line of slope `-k` with vertical
 intercept `s = k x + y ≥ 0`, at distance `u = s / √(1 + k²)` from the origin. Suppose that `p ≥ 0`
 satisfies `2 Φ(p) - 1 ≤ 2 Φ(u) - Φ(s)`, the mass bound for a symmetric set below that line, and
-that `Φ(a) ≤ Φ(y) Φ(w) + (1 - Φ(y)) Φ(x)` with `0 ≤ a ≤ w`. If `w² ≤ p² + log 4`, then
+that `Φ(a) ≤ Φ(y) Φ(w) + (1 - Φ(y)) Φ(x)` with `a ≥ 0`. If `w² ≤ p² + log 4`, then
 `a² - x² ≤ y² + 3/2`. -/
 theorem sq_sub_sq_le_sq_add_three_halves_of_tangent {x y a w p k : ℝ} (hx : 0 ≤ x)
-    (hy : 3 / 2 ≤ y) (ha : 0 ≤ a) (haw : a ≤ w) (hp : 0 ≤ p) (hs0 : 0 ≤ k * x + y)
+    (hy : 3 / 2 ≤ y) (ha : 0 ≤ a) (hp : 0 ≤ p) (hs0 : 0 ≤ k * x + y)
     (hstrip : w ^ 2 ≤ p ^ 2 + log 4)
     (hmass : cdf (gaussianReal 0 1) a ≤ cdf (gaussianReal 0 1) y * cdf (gaussianReal 0 1) w +
       (1 - cdf (gaussianReal 0 1) y) * cdf (gaussianReal 0 1) x)
@@ -173,6 +172,12 @@ theorem sq_sub_sq_le_sq_add_three_halves_of_tangent {x y a w p k : ℝ} (hx : 0 
     a ^ 2 - x ^ 2 ≤ y ^ 2 + 3 / 2 := by
   by_contra! hgap
   have ha' : 0 < a := by nlinarith [sq_nonneg y, sq_nonneg x]
+  have hxa : x < a := lt_of_pow_lt_pow_left₀ 2 ha (by nlinarith [sq_nonneg y])
+  have haw : a ≤ w := by
+    -- Otherwise the mixture of `Φ(w)` and `Φ(x)` in `hmass` would be less than `Φ(a)`.
+    refine (strictMono_cdf_gaussianReal 0 one_ne_zero).le_iff_le.1 ?_
+    have hΦ := strictMono_cdf_gaussianReal 0 one_ne_zero hxa
+    nlinarith [cdf_gaussianReal_pos 0 one_ne_zero y, cdf_le_one (gaussianReal 0 1) y]
   have haw2 := pow_le_pow_left₀ ha haw 2
   have hlog : log 4 < 3 / 2 := by
     rw [log_four_eq]
@@ -241,7 +246,7 @@ theorem stripRadius_sq_sub_sq_le_of_concaveOn {w x : ℝ} {f : ℝ → ℝ}
     (hcont.aemeasurable measurableSet_Ioo)
     (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioo heven)] at hmass
   have hr := stripRadius_mem_Icc f hx.2.le
-  refine sq_sub_sq_le_sq_add_three_halves_of_tangent (k := -ℓ 1) hx.1 hy (hx.1.trans hr.1) hr.2
+  refine sq_sub_sq_le_sq_add_three_halves_of_tangent (k := -ℓ 1) hx.1 hy (hx.1.trans hr.1)
     (stripRadius_mem_Icc f hw.le).1 ?_ hstrip ?_ ?_
   · linarith [hline 0 (hsub 0 ⟨le_rfl, hw⟩), hanti ⟨le_rfl, hw⟩ hx hx.1]
   · rw [cdf_stripRadius]

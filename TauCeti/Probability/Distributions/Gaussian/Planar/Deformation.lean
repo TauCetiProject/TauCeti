@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Order.Monotone.Extension
+import TauCeti.Analysis.Calculus.Monotone.Basic
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -252,13 +253,16 @@ theorem boundaryIntegral_congr {w x : ℝ} {f g : ℝ → ℝ} (h : EqOn f g (uI
     simp only [h ht, h.deriv isOpen_Ioo ht]
 
 /-- The Gaussian arc-length density of a nonincreasing profile, formed with the pointwise
-derivative, is integrable, however steep the profile is near the endpoints. For sufficiently regular
-profiles, for instance continuously differentiable ones, this says that the graph has finite
-Gaussian length. -/
+derivative, is integrable, however steep the profile is near the endpoints. The endpoints may come
+in either order. For sufficiently regular profiles, for instance continuously differentiable ones,
+this says that the graph has finite Gaussian length. -/
 theorem intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn {w b : ℝ} {f : ℝ → ℝ}
-    (hbw : b ≤ w) (hanti : AntitoneOn f (Ioo b w)) :
+    (hanti : AntitoneOn f (uIoo b w)) :
     IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
       Real.sqrt (1 + (deriv f t) ^ 2)) volume b w := by
+  wlog hbw : b ≤ w generalizing b w
+  · exact (this (uIoo_comm b w ▸ hanti) (le_of_not_ge hbw)).symm
+  rw [uIoo_of_le hbw] at hanti
   have hfm := aemeasurable_restrict_of_antitoneOn (μ := volume) measurableSet_Ioo hanti
   -- Extend the bounded monotone function `-Φ ∘ f` from `(b, w)` to the line.
   obtain ⟨g, hg, hfg⟩ :=
@@ -269,9 +273,8 @@ theorem intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn {w b : ℝ} 
   have hgi := (intervalIntegrable_iff_integrableOn_Ioo_of_le hbw).1
     (hg.monotoneOn _).intervalIntegrable_deriv
   have hdiff : ∀ᵐ t ∂volume.restrict (Ioo b w), DifferentiableAt ℝ f t := by
-    rw [ae_restrict_iff' measurableSet_Ioo]
-    filter_upwards [hanti.neg.ae_differentiableWithinAt_of_mem] with t ht hmem
-    simpa using ((ht hmem).differentiableAt (Ioo_mem_nhds hmem.1 hmem.2)).neg
+    simpa only [ae_restrict_iff' measurableSet_Ioo, isOpen_Ioo.interior_eq,
+      differentiableAt_fun_neg_iff] using hanti.neg.ae_differentiableAt_of_mem_interior
   have hderiv : ∀ᵐ t ∂volume.restrict (Ioo b w),
       |deriv g t| = gaussianPDFReal 0 1 (f t) * |deriv f t| := by
     filter_upwards [hdiff, ae_restrict_mem measurableSet_Ioo] with t ht hmem

@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
+import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 import TauCeti.Analysis.Convex.Quasiconvex
 
 /-!
 # From the planar deformation to the Gaussian perimeter comparison
 
-Filling the vertical lines over `(-x, x)`, with `x` increasing to `w`, deforms the hypograph of an
-even profile `f` on `(-w, w)` into the strip of half-width `w`. Write `Φ` and `φ` for the standard
-normal distribution function and density, and let `p = stripRadius w f 0` be the half-width of the
-centered strip with the Gaussian mass of the hypograph. If the boundary comparison
-`perimeterGap w f` has nonpositive derivative along the deformation, integrating it gives the
-inequality `p φ(p) ≤ w (∫ t in 0..w, φ(t) φ(f(t)) √(1 + f'(t)²) + c φ(w))`. Here `c` is the limit
-of `Φ(f(x))` as `x` tends to `w`.
+Let `f` be an even concave profile on `(-w, w)` that is differentiable on `(0, w)`. Filling the
+vertical lines over `(-x, x)`, with `x` increasing to `w`, deforms the hypograph of `f` into the
+strip of half-width `w`. Write `Φ` and `φ` for the standard normal distribution function and
+density, let `p = stripRadius w f 0` be the half-width of the centered strip with the Gaussian mass
+of the hypograph, and let `c` be the limit of `Φ(f(x))` as `x` tends to `w`. If the boundary
+comparison `perimeterGap w f` has nonpositive derivative on `(0, w)`, integrating it gives the
+inequality `p φ(p) ≤ w (∫ t in 0..w, φ(t) φ(f(t)) √(1 + f'(t)²) + c φ(w))`.
 
 The two sides are half-perimeters weighted by the half-widths `p` and `w`. The strip has Gaussian
 half-perimeter `φ(p)`. For the hypograph, the integral is the contribution of the graph and `c φ(w)`
@@ -26,9 +27,13 @@ is that of the vertical sides at `±w`, which is zero exactly when the profile t
 infinity there. Since `p ≤ w`, the weighted inequality is weaker than a comparison of the perimeters
 themselves.
 
-Only the profile on the unfilled interval matters, so no regularity is assumed outside it. For an
-even differentiable concave profile, monotonicity on `[0, w)` and continuity of the derivative are
-automatic, and the graph has finite Gaussian length even if it is infinitely steep at `±w`.
+The general theorem starts from any stage `b < w` and needs neither evenness nor concavity. It
+assumes that the profile is continuously differentiable on `(b, w)` and continuous from the right at
+`b`, that its Gaussian arc-length density is integrable on `(b, w)`, and that `Φ(f(x))` converges at
+`w`. Nothing is assumed outside `[b, w)`. A profile concave on `(-w, w)`, even, and differentiable
+on `(0, w)` satisfies the regularity assumptions at `b = 0`: it is continuous, its derivative on
+`(0, w)` is continuous, and monotonicity makes the density integrable even if the graph is
+infinitely steep at `±w`. The profile may have a corner at zero.
 
 ## References
 
@@ -67,14 +72,18 @@ private theorem continuousWithinAt_perimeterGap {w b : ℝ} {f g : ℝ → ℝ} 
   exact ((hB.const_mul w).add ((continuousWithinAt_id.mul (hΦ.const_sub 1)).mul
     (hφ b).continuousWithinAt)).sub (hr.mul ((hφ _).comp_continuousWithinAt hr))
 
-/-- **Integrating the planar perimeter comparison.** Let `f` be nonincreasing and continuously
-differentiable on `(b, w)` and continuous from the right at `b`, let `Φ(f(x))` tend to `c` at `w`,
-and suppose that `perimeterGap w f` has nonpositive derivative on `(b, w)`. Then `a φ(a)`, for the
-strip radius `a` at stage `b`, is at most `w` times the Gaussian length of the graph over `(b, w)`
-and of the vertical side at `w`, plus `b` times the Gaussian length of the vertical side at `b`. -/
+/-- **Integrating the planar perimeter comparison.** Let `f` be continuously differentiable on
+`(b, w)` with integrable Gaussian arc-length density there, and continuous from the right at `b`.
+Let `Φ(f(x))` tend to `c` at `w`, and suppose that `perimeterGap w f` has nonpositive derivative on
+`(b, w)`. Then `a φ(a)`, for the strip radius `a` at stage `b`, is at most `w` times the Gaussian
+length of the graph over `(b, w)` and of the vertical side at `w`, plus `b` times the Gaussian
+length of the vertical side at `b`. For a profile nonincreasing on `(b, w)`, the density is
+integrable by `intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn`. -/
 theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c : ℝ} {f : ℝ → ℝ}
-    (hbw : b < w) (hanti : AntitoneOn f (Ioo b w)) (hfb : ContinuousWithinAt f (Ici b) b)
+    (hbw : b < w) (hfb : ContinuousWithinAt f (Ici b) b)
     (hd : ∀ x ∈ Ioo b w, DifferentiableAt ℝ f x) (hdc : ∀ x ∈ Ioo b w, ContinuousAt (deriv f) x)
+    (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
+      Real.sqrt (1 + (deriv f t) ^ 2)) volume b w)
     (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
     (hgap : ∀ x ∈ Ioo b w, deriv (perimeterGap w f) x ≤ 0) :
     stripRadius w f b * gaussianPDFReal 0 1 (stripRadius w f b) ≤
@@ -86,11 +95,14 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c :
     ⟨(Ioo b w).piecewise f 0, ContinuousOn.measurable_piecewise
       (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt) continuousOn_const measurableSet_Ioo,
       (piecewise_eqOn _ _ _).symm⟩
-  have hi := intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn hbw.le hanti
   have hdiff (x : ℝ) (hx : x ∈ Ioo b w) : DifferentiableAt ℝ (perimeterGap w f) x := by
     have hev : f =ᶠ[𝓝 x] g := hfg.eventuallyEq_of_mem (Ioo_mem_nhds hx.1 hx.2)
-    have hgi := intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn hx.2.le
-      ((hanti.congr hfg).mono (Ioo_subset_Ioo_left hx.1.le))
+    have hgi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (g t) *
+        Real.sqrt (1 + (deriv g t) ^ 2)) volume x w := by
+      refine (hi.congr_uIoo fun t ht ↦ ?_).mono_set (uIcc_subset_uIcc_right (Icc_subset_uIcc
+        ⟨hx.1.le, hx.2.le⟩))
+      rw [uIoo_of_le hbw.le] at ht
+      simp only [hfg ht, hfg.deriv isOpen_Ioo ht]
     refine (hasDerivAt_perimeterGap hg ((hd x hx).congr_of_eventuallyEq hev.symm)
       ((hdc x hx).congr hev.deriv) hgi).differentiableAt.congr_of_eventuallyEq ?_
     filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy
@@ -111,30 +123,31 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c :
   linarith
 
 /-- **Integrating the planar perimeter comparison for a concave profile.** Let `f` be an even
-differentiable concave profile on `(-w, w)` such that `Φ(f(x))` tends to `c` at `w`, and let
-`p = stripRadius w f 0` be the half-width of the centered strip with the Gaussian mass of its
-hypograph. If `perimeterGap w f` has nonpositive derivative on `(0, w)`, then `p φ(p)` is at most
-`w` times the Gaussian half-perimeter of the hypograph, vertical sides included. -/
+concave profile on `(-w, w)`, differentiable on `(0, w)`, such that `Φ(f(x))` tends to `c` at `w`,
+and let `p = stripRadius w f 0` be the half-width of the centered strip with the Gaussian mass of
+its hypograph. If `perimeterGap w f` has nonpositive derivative on `(0, w)`, then `p φ(p)` is at
+most `w` times the Gaussian half-perimeter of the hypograph, vertical sides included. -/
 theorem stripRadius_mul_gaussianPDFReal_le_mul_boundaryIntegral_add_of_concaveOn {w c : ℝ}
     {f : ℝ → ℝ} (hw : 0 < w) (hconc : ConcaveOn ℝ (Ioo (-w) w) f)
-    (heven : ∀ t ∈ Ioo (-w) w, f (-t) = f t) (hd : DifferentiableOn ℝ f (Ioo (-w) w))
+    (heven : ∀ t ∈ Ioo (-w) w, f (-t) = f t) (hd : DifferentiableOn ℝ f (Ioo 0 w))
     (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
     (hgap : ∀ x ∈ Ioo 0 w, deriv (perimeterGap w f) x ≤ 0) :
     stripRadius w f 0 * gaussianPDFReal 0 1 (stripRadius w f 0) ≤
       w * (boundaryIntegral w f 0 + c * gaussianPDFReal 0 1 w) := by
-  have hnhds (x : ℝ) (hx : x ∈ Ico 0 w) : Ioo (-w) w ∈ 𝓝 x :=
-    Ioo_mem_nhds (by linarith [hx.1]) hx.2
   have hanti : AntitoneOn f (Ioo 0 w) :=
     (hconc.quasiconcaveOn.antitoneOn_of_even (fun t ht ↦ ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩)
       heven).mono fun t ht ↦ ⟨⟨by linarith [ht.1], ht.2⟩, ht.1.le⟩
-  have hdiff (x : ℝ) (hx : x ∈ Ico 0 w) := hd.differentiableAt (hnhds x hx)
-  have hdc (x : ℝ) (hx : x ∈ Ico 0 w) : ContinuousAt (deriv f) x := by
-    have h := (hconc.neg.continuousOn_fderiv isOpen_Ioo hd.neg).continuousAt (hnhds x hx)
+  have hf0 : ContinuousAt f 0 :=
+    (hconc.continuousOn isOpen_Ioo).continuousAt (Ioo_mem_nhds (neg_lt_zero.2 hw) hw)
+  have hdc (x : ℝ) (hx : x ∈ Ioo 0 w) : ContinuousAt (deriv f) x := by
+    have hconc' := hconc.subset (Ioo_subset_Ioo_left (neg_nonpos.2 hw.le)) (convex_Ioo 0 w)
+    have h := (hconc'.neg.continuousOn_fderiv isOpen_Ioo hd.neg).continuousAt
+      (isOpen_Ioo.mem_nhds hx)
     simpa [Function.comp_def, fderiv_neg] using
       ((ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).continuous.continuousAt.comp h).neg
-  simpa using stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos hw hanti
-    (hdiff 0 ⟨le_rfl, hw⟩).continuousAt.continuousWithinAt
-    (fun x hx ↦ hdiff x (Ioo_subset_Ico_self hx)) (fun x hx ↦ hdc x (Ioo_subset_Ico_self hx))
+  simpa using stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos hw
+    hf0.continuousWithinAt (fun x hx ↦ hd.differentiableAt (isOpen_Ioo.mem_nhds hx)) hdc
+    (intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn (uIoo_of_le hw.le ▸ hanti))
     hlim hgap
 
 end TauCeti.Probability.GaussianPlanar
