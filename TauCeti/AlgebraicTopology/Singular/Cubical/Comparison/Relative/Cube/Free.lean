@@ -17,7 +17,7 @@ the cube pair `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` freely: `a ↦ a • [Iᵐ⁺¹]` is a
 `k ≃ₗ[k] Hₘ₊₁(Iᵐ⁺¹, ∂Iᵐ⁺¹; k)` (`TauCeti.cubicalHomologyCubeBoundaryPairEquiv`). This is what makes
 the identity cube a fundamental chain of the cube relative to its boundary, for every choice of
 coefficients. Indeed, read in relative singular homology `≅ k`, the class `[Iᵐ⁺¹]` is the sign
-`(-1) ^ (m (m + 1) / 2)`
+`(-1) ^ ((m + 1) (m + 2) / 2)`
 (`TauCeti.singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle`), a unit of `k`.
 
 Since the cube is contractible, the connecting morphism `Hₙ₊₂(Iⁿ⁺², ∂Iⁿ⁺²) ⟶ Hₙ₊₁(∂Iⁿ⁺²)` is an
@@ -67,7 +67,7 @@ theorem bijective_toSpanSingleton_homologyπ_cubeBoundaryPairCycle (m : ℕ) :
     ((TopPair.singularCubicalHomologyIso k _ (m + 1)).symm ≪≫
       singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (m + 1)).toLinearEquiv
   have he : e (((cubeBoundaryPair.{u} (m + 1)).cubicalChainComplex k).homologyπ (m + 1)
-      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ (m * (m + 1) / 2) := by
+      (cubeBoundaryPairCycle k m)) = (-1 : k) ^ ((m + 1) * (m + 2) / 2) := by
     unfold e
     rw [Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
     exact singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k m

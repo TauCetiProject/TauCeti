@@ -343,7 +343,6 @@ theorem isOpenMap_flatHolonomy :
 representations of the fundamental group, over a compact base and for the weak Whitney topology. -/
 theorem isOpenEmbedding_framedFlatModuliHolonomy :
     IsOpenEmbedding (framedFlatModuliHolonomy IB IG hβ y₀ hy₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine .of_continuous_injective_isOpenMap
     (continuous_framedFlatModuliHolonomy_weakWhitney hβ hy₀)
     (framedFlatModuliHolonomy_injective hβ hy₀) (.of_comp continuous_quotient_mk'
@@ -356,7 +355,6 @@ of the space of representations of the fundamental group, over a compact base an
 Whitney topology. -/
 theorem isOpenEmbedding_flatModuliHolonomy :
     IsOpenEmbedding (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine .of_continuous_injective_isOpenMap
     (continuous_flatModuliHolonomy_weakWhitney hβ hy₀)
     (flatModuliHolonomy_injective hβ hy₀) (.of_comp continuous_quotient_mk'

@@ -36,6 +36,8 @@ all `k` and is multiplied by a constant `C > 1` over some period is zero.
 ## Main results
 
 * `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: the geometric interpolation bound.
+* `TauCeti.le_mul_rpow_mul_rpow_of_pow_le`: the `k`-th root of such a bound, with the real exponents
+  `1 - j / k` and `j / k`.
 * `TauCeti.eq_zero_of_le_rpow_mul_rpow_of_add_eq_mul`: the vanishing of quasi-periodic sequences
   with a weighted log-convexity condition.
 -/
@@ -138,6 +140,17 @@ theorem pow_le_mul_pow_mul_pow_of_sq_le_mul {a : ℕ → ℝ} {c : ℝ} {k : ℕ
         exact mul_le_mul_of_nonneg_left ((le_abs_self _).trans (abs_mul _ _).le) hc)) hj
   simp only [abs_of_nonneg ha₀, abs_of_nonneg haₖ] at habs
   exact (le_abs_self _).trans ((abs_pow _ _).trans_le habs)
+
+/-- Taking `k`-th roots in a geometric bound: if `x ^ k ≤ D ^ k A ^ (k - j) B ^ j` with `j ≤ k`,
+`k ≠ 0` and `A`, `B`, `D` nonnegative, then `x ≤ D A ^ (1 - j / k) B ^ (j / k)`. -/
+theorem le_mul_rpow_mul_rpow_of_pow_le {j k : ℕ} (hk : k ≠ 0) (hjk : j ≤ k) {x A B D : ℝ}
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hD : 0 ≤ D) (h : x ^ k ≤ D ^ k * A ^ (k - j) * B ^ j) :
+    x ≤ D * A ^ (1 - (j : ℝ) / k) * B ^ ((j : ℝ) / k) := by
+  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk
+  refine le_of_pow_le_pow_left₀ hk (by positivity) (h.trans_eq ?_)
+  rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast hA, ← Real.rpow_mul_natCast hB,
+    show (1 - (j : ℝ) / k) * k = ((k - j : ℕ) : ℝ) by rw [Nat.cast_sub hjk]; field_simp,
+    show (j : ℝ) / k * k = (j : ℕ) by field_simp, Real.rpow_natCast, Real.rpow_natCast]
 
 /-- **Vanishing of quasi-periodic sequences with a weighted log-convexity condition.** Let `x` be a
 nonnegative sequence with `x (k + 1) ≤ x k ^ a * x (k + 2) ^ b` for all `k`, where `a + b = 1` and

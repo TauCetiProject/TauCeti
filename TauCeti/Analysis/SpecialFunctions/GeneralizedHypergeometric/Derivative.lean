@@ -9,7 +9,9 @@ public import TauCeti.Analysis.SpecialFunctions.Eulerian
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
@@ -68,12 +70,14 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 * `Complex.thetaShift_regularizedGeneralizedHypergeometric_top`,
   `Complex.thetaShift_regularizedGeneralizedHypergeometric_bottom`: the first-order relations in
   an upper and in a lower parameter.
+* `Complex.hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric`,
+  `Complex.iterate_cpow_mul_16_3_3`: DLMF 16.3.3 in regularized form.
 * `Complex.hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric`,
   `Complex.iteratedDeriv_cpow_mul_16_3_4`: DLMF 16.3.4 in regularized form.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §16.3, equations 16.3.1 and 16.3.4,
+* NIST Digital Library of Mathematical Functions, §16.3, equations 16.3.1, 16.3.3 and 16.3.4,
   <https://dlmf.nist.gov/16.3>.
 * D. Duverney, *An Introduction to Hypergeometric Functions*, Birkhäuser, 2024, Theorem 3.5,
   p. 74, and (3.40)–(3.41), p. 81.
@@ -282,6 +286,48 @@ theorem thetaShift_regularizedGeneralizedHypergeometric_bottom {b₀ : ℂ} {a b
   rw [one_mul, ← Multiset.erase_cons_head b₀ b, ← mul_regularizedHGFunCoeff_of_mem_right a n
     (Multiset.mem_cons_self b₀ b), Multiset.erase_cons_head]
   ring
+
+/-- The first step of DLMF 16.3.3 in regularized form:
+`(d/dz)(z · z^{γ − 1} 𝐅(γ, 𝐚; 𝐛; z)) = γ z^{γ − 1} 𝐅(γ + 1, 𝐚; 𝐛; z)`
+on the intersection of the slit plane and the principal domain, with at most one more
+upper parameter than lower parameters. -/
+theorem hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b : Multiset ℂ}
+    (h : a.card ≤ b.card) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain (γ ::ₘ a) b) :
+    HasDerivAt (fun w => w * (w ^ (γ - 1) * regularizedGeneralizedHypergeometric (γ ::ₘ a) b w))
+      (γ * z ^ (γ - 1) * regularizedGeneralizedHypergeometric ((γ + 1) ::ₘ a) b z) z := by
+  have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
+  have hθ := thetaShift_regularizedGeneralizedHypergeometric_top h hz'
+  rw [thetaShift_apply, hF.deriv] at hθ
+  refine ((hasDerivAt_id z).mul (((hasDerivAt_id z).cpow_const (c := γ - 1) hz).mul
+    hF)).congr_deriv ?_
+  simp only [Pi.mul_apply, id]
+  linear_combination
+    (γ - 1) * regularizedGeneralizedHypergeometric (γ ::ₘ a) b z *
+      mul_cpow_sub_one (slitPlane_ne_zero hz) (γ - 1) + z ^ (γ - 1) * hθ
+
+/-- **DLMF 16.3.3** in regularized form:
+`(z d/dz z)ⁿ (z^{γ − 1} 𝐅(γ, 𝐚; 𝐛; z)) = (γ)ₙ z^{γ + n − 1} 𝐅(γ + n, 𝐚; 𝐛; z)`
+on the intersection of the slit plane and the principal domain, with at most one more
+upper parameter than lower parameters. Here `(γ)ₙ` is the rising factorial. -/
+theorem iterate_cpow_mul_16_3_3 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ b.card)
+    (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain (γ ::ₘ a) b) :
+    (fun g : ℂ → ℂ => fun w => w * deriv (fun v => v * g v) w)^[n]
+        (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric (γ ::ₘ a) b w) z =
+      (ascPochhammer ℂ n).eval γ * z ^ (γ + n - 1) *
+        regularizedGeneralizedHypergeometric ((γ + n) ::ₘ a) b z := by
+  have ht := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
+    (F := fun k t => (ascPochhammer ℂ k).eval γ *
+      (t ^ (γ + k - 1) * regularizedGeneralizedHypergeometric ((γ + k) ::ₘ a) b t))
+    (isOpen_slitPlane.inter (isOpen_hgDomain (γ ::ₘ a) b)) (fun k _ x hx => by
+      have hd : x ∈ hgDomain ((γ + k) ::ₘ a) b := by
+        rw [hgDomain_congr_card (a := γ ::ₘ a) (a' := (γ + k) ::ₘ a) (b := b) (by simp) rfl]
+        exact hx.2
+      refine (TauCeti.weight_smul_deriv_smul_const_smul (fun t => t) _
+        (hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric h hx.1 hd)).trans ?_
+      rw [smul_eq_mul, smul_eq_mul, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
+        add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx.1) (γ + k)]
+      ring) ⟨hz, hz'⟩
+  simpa [mul_assoc] using ht
 
 /-- The derivative of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane and the domain:
 `d/dz (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-2} 𝐅(𝐚; γ - 1, 𝐛; z)`, for all parameters with at most one

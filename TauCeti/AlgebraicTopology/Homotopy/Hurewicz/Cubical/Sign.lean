@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Topology.Homotopy.GenLoop.Loop
 
 /-!
@@ -15,15 +16,15 @@ The Hurewicz class of a generalized loop `p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, 
 the selected generator of `Hₙ₊₁(Iⁿ⁺¹, ∂Iⁿ⁺¹)` (`GenLoop.hurewicz`), while its cubical Hurewicz
 class is the class of the singular cube `p` itself (`GenLoop.cubicalHurewicz`). The two agree up
 to a universal sign (`HomotopyGroup.exists_hurewicz_eq_units_smul_cubicalHurewicz`). The identity
-cube of `Iⁿ⁺¹` has coordinate `(-1)^(n(n+1)/2)` against the selected generator
+cube of `Iⁿ⁺¹` has coordinate `(-1)^((n+1)(n+2)/2)` against the selected generator
 (`TauCeti.singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle`), so that sign is
-`(-1)^(n(n+1)/2)`, over every ring:
+`(-1)^((n+1)(n+2)/2)`, over every ring:
 
-`hurewicz p = (-1)^(n(n+1)/2) • cubicalHurewicz p`
+`hurewicz p = (-1)^((n+1)(n+2)/2) • cubicalHurewicz p`
 
 (`GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`, and
 `HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz` on homotopy classes). In degree
-`m = n + 1` the two maps agree when `m ≡ 0, 1 mod 4` and differ by a sign when `m ≡ 2, 3 mod 4`; in
+`m = n + 1` the two maps agree when `m ≡ 0, 3 mod 4` and differ by a sign when `m ≡ 1, 2 mod 4`; in
 particular they differ by a sign on `π₂`.
 
 Transposing the two coordinates of a generalized loop of `X` in dimension two negates its cubical
@@ -42,7 +43,7 @@ of the corresponding double loop, whose first coordinate is the family parameter
 
 * `GenLoop.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`,
   `HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`: the Hurewicz class is
-  `(-1)^(n(n+1)/2)` times the cubical Hurewicz class, read in simplicial singular homology.
+  `(-1)^((n+1)(n+2)/2)` times the cubical Hurewicz class, read in simplicial singular homology.
 * `GenLoop.cubicalHurewicz_congr_swap`: transposing the coordinates of a generalized loop in
   dimension two negates its cubical Hurewicz class.
 
@@ -71,17 +72,16 @@ open TauCeti
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-/-- **The Hurewicz class is `(-1)^(n(n+1)/2)` times the cubical Hurewicz class.** Over every ring
-`k`, the Hurewicz class of a generalized loop `p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, x)` is `(-1)^(n(n+1)/2)`
-times its cubical Hurewicz class, read in simplicial singular homology. -/
+/-- **The Hurewicz class is `(-1)^((n+1)(n+2)/2)` times the cubical Hurewicz class.** Over every
+ring `k`, the Hurewicz class of a generalized loop `p : (Iⁿ⁺¹, ∂Iⁿ⁺¹) → (X, x)` is
+`(-1)^((n+1)(n+2)/2)` times its cubical Hurewicz class, read in simplicial singular homology. -/
 theorem hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz {n : ℕ}
     (p : Ω^ (Fin (n + 1)) X x) :
     (GenLoop.hurewicz (ModuleCat.of k k) p).hom 1 =
-      (-1 : k) ^ (n * (n + 1) / 2) •
+      (-1 : k) ^ ((n + 1) * (n + 2) / 2) •
         (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (GenLoop.cubicalHurewicz k p) := by
-  set ε : k := (-1 : k) ^ (n * (n + 1) / 2) with hε
-  have hεε : ε * ε = 1 := by
-    rw [hε, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+  set ε : k := (-1 : k) ^ ((n + 1) * (n + 2) / 2)
+  have hεε : ε * ε = 1 := neg_one_pow_mul_neg_one_pow _
   -- `p` carries the identity cube, which is `ε` times the selected generator, to the image of its
   -- cubical Hurewicz class in `Hₙ₊₁(X, {x})`
   have h := singularHomologyMap_toCubeBoundaryPairHom_cubeBoundaryPairCycle k p
@@ -108,14 +108,14 @@ open TauCeti
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-/-- **The Hurewicz map is `(-1)^(n(n+1)/2)` times the cubical Hurewicz map**, over every ring `k`:
-the Hurewicz class of `a ∈ πₙ₊₁(X, x)` is `(-1)^(n(n+1)/2)` times its cubical Hurewicz class, read
-in simplicial singular homology. This determines the universal sign of
+/-- **The Hurewicz map is `(-1)^((n+1)(n+2)/2)` times the cubical Hurewicz map**, over every ring
+`k`: the Hurewicz class of `a ∈ πₙ₊₁(X, x)` is `(-1)^((n+1)(n+2)/2)` times its cubical Hurewicz
+class, read in simplicial singular homology. This determines the universal sign of
 `HomotopyGroup.exists_hurewicz_eq_units_smul_cubicalHurewicz`. -/
 theorem hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz (n : ℕ)
     (a : HomotopyGroup (Fin (n + 1)) X x) :
     (hurewicz (ModuleCat.of k k) n a).hom 1 =
-      (-1 : k) ^ (n * (n + 1) / 2) •
+      (-1 : k) ^ ((n + 1) * (n + 2) / 2) •
         (singularCubicalHomologyIso k (TopCat.of X) (n + 1)).inv (cubicalHurewicz k n a) :=
   Quotient.inductionOn a fun p ↦ by
     rw [hurewicz_mk, cubicalHurewicz_mk]

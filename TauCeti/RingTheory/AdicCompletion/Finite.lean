@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
@@ -47,6 +48,8 @@ their restrictions to the module.
   Theorem 5.2.
 * `IsPrecomplete.of_surjective`: adic precompleteness passes along a surjective linear map.
 * `IsPrecomplete.of_finite`: a finite module over an adically precomplete ring is precomplete.
+* `IsPrecomplete.tensorProduct_of_finite`: more generally, `V ⊗[R] M` is precomplete for a
+  precomplete module `V` and a finite module `M`.
 * `Module.Finite.of_finite_quotient_smul_top`: Nakayama's lemma for complete rings, an adically
   separated module over an adically precomplete ring is finite once its reduction is.
 * `LinearMap.le_range_of_le_range_sup_smul`: a submodule `N` with `N ≤ range f + J N` lies in the
@@ -63,6 +66,8 @@ their restrictions to the module.
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_left_of_finite_projective`: the tensor product of a finite
+  projective module with an adically complete module is complete, over any ring.
 * `IsAdicComplete.tensorProduct_of_finite_projective` and
   `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
   `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
@@ -71,6 +76,8 @@ their restrictions to the module.
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
   local ring is complete at its own maximal ideal.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_projective`: completion of a finite
+  projective module agrees with scalar extension to the completed ring.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
   of a finite module is determined on the image of the module, since
   `AdicCompletion.ofTensorProduct` is surjective.
@@ -133,6 +140,20 @@ theorem IsHausdorff.of_finite_of_isTorsionFree {I : Ideal R} [IsDomain R]
 theorem IsPrecomplete.of_finite [IsPrecomplete I R] [Module.Finite R M] : IsPrecomplete I M := by
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
   exact IsPrecomplete.of_surjective I f hf
+
+variable {M} in
+open scoped TensorProduct in
+/-- The tensor product of an `I`-adically precomplete module with a finite module is
+`I`-adically precomplete. Neither flatness nor a Noetherian hypothesis is needed; `V = R` is
+`IsPrecomplete.of_finite`. -/
+theorem IsPrecomplete.tensorProduct_of_finite {V : Type*} [AddCommGroup V] [Module R V]
+    [IsPrecomplete I V] [Module.Finite R M] : IsPrecomplete I (V ⊗[R] M) := by
+  -- `V ⊗ M` is a quotient of `V ⊗ Rⁿ`, a finite power of `V`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  have : IsPrecomplete I (V ⊗[R] (Fin n → R)) := .of_surjective I
+    (TensorProduct.piScalarRight R R V (Fin n)).symm.toLinearMap
+    (TensorProduct.piScalarRight R R V _).symm.surjective
+  exact .of_surjective I (f.lTensor V) (LinearMap.lTensor_surjective V hf)
 
 /-- **Nakayama's lemma for adically complete rings**: an `I`-adically separated module over an
 `I`-adically precomplete ring is finite as soon as its reduction modulo `I` is. Lifting finitely
@@ -221,6 +242,24 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
           toIsPrecomplete := IsPrecomplete.of_finite I M }
 
 open scoped TensorProduct in
+/-- The tensor product of a finite projective module `P` with an `I`-adically complete module `M`
+is `I`-adically complete. No completeness of `R` is needed: `P ⊗[R] M` is a direct summand of a
+finite power of `M`. -/
+theorem IsAdicComplete.tensorProduct_left_of_finite_projective (P : Type*) [AddCommGroup P]
+    [Module R P] [Module.Finite R P] [Module.Projective R P] [IsAdicComplete I M] :
+    IsAdicComplete I (P ⊗[R] M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
+  have : IsAdicComplete I ((Fin n → R) ⊗[R] M) := IsAdicComplete.of_linearEquiv
+    ((TensorProduct.comm R _ M).trans (TensorProduct.piScalarRight R R M (Fin n))).symm
+  have hfg' : f.rTensor M ∘ₗ g.rTensor M = .id := by
+    rw [← LinearMap.rTensor_comp, hfg, LinearMap.rTensor_id]
+  exact
+    { toIsHausdorff :=
+        IsHausdorff.of_injective I (g.rTensor M) (LinearMap.injective_of_comp_eq_id _ _ hfg')
+      toIsPrecomplete :=
+        IsPrecomplete.of_surjective I (f.rTensor M) (LinearMap.surjective_of_comp_eq_id _ _ hfg') }
+
+open scoped TensorProduct in
 /-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then
 `S ⊗[A] T` is `I.map (algebraMap S (S ⊗[A] T))`-adically complete. -/
 theorem IsAdicComplete.tensorProduct_of_finite_projective {A S : Type*} [CommRing A] [CommRing S]
@@ -271,6 +310,23 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
   exact {
     toIsHausdorff := inferInstance
     toIsPrecomplete := IsPrecomplete.of_finite_of_isLocalRing R S }
+
+/-- For a finite projective module, completion agrees with extension of scalars to the
+completed ring over any commutative ring. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_projective
+    {R : Type*} [CommRing R] (I : Ideal R)
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
+  have hs := LinearMap.injective_of_comp_eq_id (g.baseChange (AdicCompletion I R))
+    (f.baseChange _) (by rw [← LinearMap.baseChange_comp, hfg, LinearMap.baseChange_id])
+  intro a b hab
+  apply hs
+  apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective
+  have he := ofTensorProduct_naturality I g
+  exact (LinearMap.congr_fun he a).symm.trans
+    ((congrArg (map I g) hab).trans (LinearMap.congr_fun he b))
 
 variable {M} in
 /-- Linear maps over the completion out of the completion of a finite module are determined by
