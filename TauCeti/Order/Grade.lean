@@ -74,6 +74,8 @@ maxima as an upper bound for this rank.
   `n`, those of the product have grade `m + n`.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
+* `TauCeti.covBy_piFin_iff`: in a product of finite chains, `y` covers `x` exactly when it is
+  obtained from `x` by increasing one coordinate by one.
 * `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
   grade increases by one at each step.
 * `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
@@ -413,6 +415,11 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
+/-- In a product of finite chains, `y` covers `x` exactly when `y` is obtained from `x` by
+increasing a single coordinate by one. -/
+theorem covBy_piFin_iff {n : ι → ℕ} {x y : (i : ι) → Fin (n i)} :
+    x ⋖ y ↔ ∃ i, (x i : ℕ) + 1 = y i ∧ ∀ j ≠ i, x j = y j := by
+  simp only [Pi.covBy_iff, Fin.covBy_iff, Nat.covBy_iff_add_one_eq]
 
 end TauCeti
 
