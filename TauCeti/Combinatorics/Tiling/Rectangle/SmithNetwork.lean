@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Defs
 public import TauCeti.Combinatorics.ElectricalNetwork.Basic
 public import TauCeti.Combinatorics.Tiling.Rectangle.Basic
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
 # The Smith network of a rectangle tiling
@@ -89,6 +91,16 @@ def smithNetwork : ElectricalNetwork D.SmithVertex where
 /-- The conductance of the Smith network between two segments. -/
 @[simp] theorem smithNetwork_cond (p q : D.SmithVertex) :
     D.smithNetwork.cond p q = D.smithCond p q := (rfl)
+
+/-- If the ratios of width to height of all tiles lie in an additive submonoid of `ℝ`, for instance
+in the natural or the rational numbers, then so do the conductances of the Smith network. -/
+theorem edgeCond_smithNetwork_mem {σ : Type*} [SetLike σ ℝ] [AddSubmonoidClass σ ℝ] {S : σ}
+    (h : ∀ i, D.a i / D.b i ∈ S) (e : Sym2 D.SmithVertex) : D.smithNetwork.edgeCond e ∈ S := by
+  induction e with | _ p q
+  simp_rw [← aspectRatio_apply] at h
+  rw [ElectricalNetwork.edgeCond_mk, smithNetwork_cond, smithCond_def, downwardCond_def,
+    downwardCond_def]
+  exact add_mem (sum_mem fun i _ => h i) (sum_mem fun i _ => h i)
 
 /-- A tile contributes its aspect ratio to the conductance between its two segments. -/
 theorem div_le_smithNetwork_cond (i : ι) :
