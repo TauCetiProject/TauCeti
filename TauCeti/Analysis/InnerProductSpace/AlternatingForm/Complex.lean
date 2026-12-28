@@ -75,6 +75,8 @@ symbol of the Dolbeault Laplacian.
 * `Orientation.complexFormHodgeStar`: the complex-linear Hodge star of complex-valued forms.
 * `TauCeti.complexWedgeCovector k u`: exterior multiplication `α ↦ ⟪u, ·⟫ ∧ α` of complex-valued
   `k`-forms by a real covector.
+* `TauCeti.complexWedgeCovectorₗ`: the same exterior multiplication as a real-linear map of the
+  covector `u ↦ ε_u`.
 
 ## Main results
 
@@ -422,43 +424,57 @@ theorem im_complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) 
       wedgeCovector u k (imCLM.compContinuousAlternatingMap α) v :=
   congr($(imCLM_complexWedgeCovector u α) v)
 
+variable (k) in
+/-- Exterior multiplication on complex-valued forms as a real-linear map of the covector:
+`u ↦ ε_u`, with `ε_u = TauCeti.complexWedgeCovector k u`. -/
+def complexWedgeCovectorₗ :
+    V →ₗ[ℝ] (V [⋀^Fin k]→L[ℝ] ℂ) →ₗ[ℂ] V [⋀^Fin (k + 1)]→L[ℝ] ℂ where
+  toFun u := complexWedgeCovector k u
+  map_add' u w := by
+    ext α v
+    apply Complex.ext <;> simp
+  map_smul' c u := by
+    ext α v
+    apply Complex.ext <;> simp
+
+/-- The bundled map `TauCeti.complexWedgeCovectorₗ` sends `u` to `ε_u`. -/
+@[simp]
+theorem complexWedgeCovectorₗ_apply (u : V) :
+    complexWedgeCovectorₗ k u = complexWedgeCovector k u := by
+  simp [complexWedgeCovectorₗ]
+
 /-- Exterior multiplication by a covector on complex-valued forms is additive in the covector:
 `ε_{u + w} = ε_u + ε_w`. -/
 @[simp]
 theorem complexWedgeCovector_add (u w : V) :
     complexWedgeCovector k (u + w) = complexWedgeCovector k u + complexWedgeCovector k w := by
-  ext α v
-  apply Complex.ext <;> simp
+  simpa only [complexWedgeCovectorₗ_apply] using (complexWedgeCovectorₗ k).map_add u w
 
 /-- Exterior multiplication by a covector on complex-valued forms is homogeneous in the covector:
 `ε_{c u} = c ε_u` for real `c`. -/
 @[simp]
 theorem complexWedgeCovector_smul (c : ℝ) (u : V) :
     complexWedgeCovector k (c • u) = c • complexWedgeCovector k u := by
-  ext α v
-  apply Complex.ext <;> simp
+  simpa only [complexWedgeCovectorₗ_apply] using (complexWedgeCovectorₗ k).map_smul c u
 
 /-- Exterior multiplication by the zero covector vanishes on complex-valued forms: `ε_0 = 0`. -/
 @[simp]
 theorem complexWedgeCovector_zero : complexWedgeCovector k (0 : V) = 0 := by
-  ext α v
-  apply Complex.ext <;> simp
+  simpa only [complexWedgeCovectorₗ_apply] using (complexWedgeCovectorₗ (V := V) k).map_zero
 
 /-- Exterior multiplication by a covector on complex-valued forms is odd in the covector:
 `ε_{-u} = -ε_u`. -/
 @[simp]
 theorem complexWedgeCovector_neg (u : V) :
     complexWedgeCovector k (-u) = -complexWedgeCovector k u := by
-  ext α v
-  apply Complex.ext <;> simp
+  simpa only [complexWedgeCovectorₗ_apply] using map_neg (complexWedgeCovectorₗ k) u
 
 /-- Exterior multiplication by a covector on complex-valued forms is subtractive in the covector:
 `ε_{u - w} = ε_u - ε_w`. -/
 @[simp]
 theorem complexWedgeCovector_sub (u w : V) :
     complexWedgeCovector k (u - w) = complexWedgeCovector k u - complexWedgeCovector k w := by
-  ext α v
-  apply Complex.ext <;> simp
+  simpa only [complexWedgeCovectorₗ_apply] using map_sub (complexWedgeCovectorₗ k) u w
 
 /-- **Exterior multiplication by a covector on vectors**:
 `(⟪u, ·⟫ ∧ α)(w₀, …, wₖ) = ∑ⱼ (-1)ʲ ⟪u, wⱼ⟫ α(w₀, …, wₖ)`, with `wⱼ` omitted from the arguments
