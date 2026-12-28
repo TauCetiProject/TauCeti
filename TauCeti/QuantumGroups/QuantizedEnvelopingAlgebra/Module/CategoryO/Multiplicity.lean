@@ -100,7 +100,7 @@ theorem weightSpace_directSum [DecidableEq A] (mu : X) :
 private theorem iSupIndep_map_lof_weightSpace [DecidableEq A] (mu : X) :
     iSupIndep fun a => (weightSpace D q (Q a) mu).map (lof K A Q a) :=
   have h : toModule K A _ (lof K A Q) = LinearMap.id :=
-    linearMap_ext K fun a => LinearMap.ext fun x => toModule_lof K a x
+    DFinsupp.lsum_lsingle ℕ
   (iSupIndep_range_of_toModule_injective (f := lof K A Q)
     (h ▸ Function.injective_id)).mono fun _ => LinearMap.map_le_range
 
