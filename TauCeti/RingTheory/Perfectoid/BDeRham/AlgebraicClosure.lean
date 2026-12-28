@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
 public import TauCeti.RingTheory.Perfectoid.Padic
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.FormallyEtale
 import TauCeti.RingTheory.Perfectoid.BDeRham.Section
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
@@ -27,6 +28,10 @@ Galois group.
 * `PadicAlgCl.toBDeRhamPlus_padic`, `PadicAlgCl.isIntegral_toBDeRhamPlus`: it is `ℚ_p`-linear and
   its values are integral over `ℚ_p`.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
+* `PadicAlgCl.instAlgebraBDeRhamPlus`, `PadicAlgCl.instAlgebraBDeRham`: the resulting structures of
+  `PadicAlgCl p`-algebra on `B_dR⁺` and `B_dR`.
+* `PadicAlgCl.bDeRhamPlusResidueAlgHom`: the map `θ : B_dR⁺ → ℂ_p` as a homomorphism of
+  `PadicAlgCl p`-algebras.
 
 ## Provenance
 
@@ -163,5 +168,58 @@ theorem smul_toBDeRhamPlus (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : Padic
         AlgEquiv.one_apply])
   rw [← congrArg (· (σ a)) h]
   exact congrArg (σ • toBDeRhamPlus p ·) (σ.symm_apply_apply a).symm
+
+section Algebra
+
+/-- `B_dR⁺` is an algebra over `PadicAlgCl p` through the embedding `PadicAlgCl.toBDeRhamPlus`. -/
+noncomputable instance instAlgebraBDeRhamPlus : Algebra (PadicAlgCl p) (BDeRhamPlus O p) :=
+  (toBDeRhamPlus p).toAlgebra
+
+/-- The structure map of the `PadicAlgCl p`-algebra `B_dR⁺` is `PadicAlgCl.toBDeRhamPlus`. -/
+theorem algebraMap_bDeRhamPlus (a : PadicAlgCl p) :
+    algebraMap (PadicAlgCl p) (BDeRhamPlus O p) a = toBDeRhamPlus p a :=
+  (rfl)
+
+/-- `B_dR` is an algebra over `PadicAlgCl p` through `B_dR⁺`. -/
+noncomputable instance instAlgebraBDeRham : Algebra (PadicAlgCl p) (BDeRham O p) :=
+  ((algebraMap (BDeRhamPlus O p) (BDeRham O p)).comp (toBDeRhamPlus p)).toAlgebra
+
+instance : IsScalarTower (PadicAlgCl p) (BDeRhamPlus O p) (BDeRham O p) :=
+  .of_algebraMap_eq' rfl
+
+instance : IsScalarTower ℚ_[p] (PadicAlgCl p) (BDeRhamPlus O p) :=
+  .of_algebraMap_eq fun r ↦ (toBDeRhamPlus_padic p r).symm
+
+instance : IsScalarTower ℚ_[p] (PadicAlgCl p) (BDeRham O p) :=
+  .to₁₂₄ ℚ_[p] (PadicAlgCl p) (BDeRhamPlus O p) (BDeRham O p)
+
+variable (p) in
+/-- Fontaine's map `θ : B_dR⁺ → ℂ_p` as a homomorphism of `PadicAlgCl p`-algebras. -/
+noncomputable def bDeRhamPlusResidueAlgHom : BDeRhamPlus O p →ₐ[PadicAlgCl p] ℂ_[p] :=
+  { bDeRhamPlusResidue O p ℂ_[p] with commutes' := bDeRhamPlusResidue_toBDeRhamPlus p }
+
+@[simp]
+theorem bDeRhamPlusResidueAlgHom_apply (x : BDeRhamPlus O p) :
+    bDeRhamPlusResidueAlgHom p x = bDeRhamPlusResidue O p ℂ_[p] x :=
+  (rfl)
+
+variable {F : Type*} [CommSemiring F] [Algebra F K] [Algebra F (PadicAlgCl p)]
+  [IsScalarTower F K (PadicAlgCl p)]
+
+/-- `Gal(PadicAlgCl p / K)` acts on `B_dR⁺` linearly over every subring of `K`. -/
+instance [Algebra F (BDeRhamPlus O p)] [IsScalarTower F (PadicAlgCl p) (BDeRhamPlus O p)] :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) F (BDeRhamPlus O p) where
+  smul_comm σ a x := by
+    rw [← algebraMap_smul (PadicAlgCl p) a x, ← algebraMap_smul (PadicAlgCl p) a (σ • x),
+      Algebra.smul_def, Algebra.smul_def, smul_mul', algebraMap_bDeRhamPlus, smul_toBDeRhamPlus,
+      IsScalarTower.algebraMap_apply F K, AlgEquiv.commutes]
+
+/-- `Gal(PadicAlgCl p / K)` acts on `B_dR` linearly over every subring of `K`. -/
+instance [Algebra F (BDeRhamPlus O p)] [IsScalarTower F (PadicAlgCl p) (BDeRhamPlus O p)]
+    [Algebra F (BDeRham O p)] [IsScalarTower F (BDeRhamPlus O p) (BDeRham O p)] :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) F (BDeRham O p) :=
+  TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass F (BDeRhamPlus O p) _ _
+
+end Algebra
 
 end PadicAlgCl
