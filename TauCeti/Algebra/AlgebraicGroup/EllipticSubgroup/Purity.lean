@@ -170,10 +170,11 @@ section WeilNumber
 
 variable [Algebra ℚ k] {q : ℝ} {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V}
 
-/-- **Ellipticity implies purity.** Let `Γ` be elliptic in the normal subgroup `N` of finite index
-in `J`, with semisimple action on `Lie N`. On a faithful representation of `J` let the point `γ` be
-pure on the graded pieces of a finite increasing filtration that `Γ` preserves. Then `γ` is pure of
-some integral weight on each simple representation of `J`. -/
+/-- **Ellipticity implies purity.** Let `q > 1`, and let `Γ` be elliptic in the normal subgroup `N`
+of finite index in `J`, with semisimple action on `Lie N`. On a faithful finite-dimensional
+representation of `J` let the point `γ` be pure on the graded pieces of a finite increasing
+filtration that `Γ` preserves. Then `γ` is pure of some integral weight on each finite-dimensional
+simple representation of `J`. -/
 theorem exists_isPure [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))
     (h : IsEllipticIn Γ (CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)))
@@ -189,11 +190,11 @@ theorem exists_isPure [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
   exists_isPure_of_forall_le_parabolic_imp_eq_bot hq
     (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_parabolic hI hΓ) hV hF ha₀ hb₀ hγ hΓF M
 
-/-- **Ellipticity in a semisimple group implies purity of weight zero.** Let `Γ` be elliptic in the
-semisimple normal subgroup `N` of finite index in `J`, with semisimple action on `Lie N`. On a
-faithful representation of `J` let the point `γ` be pure on the graded pieces of a finite increasing
-filtration that `Γ` preserves. Then `γ` is pure of weight zero on every finite-dimensional
-representation of `J`. -/
+/-- **Ellipticity in a semisimple group implies purity of weight zero.** Let `q > 1`, and let `Γ` be
+elliptic in the semisimple normal subgroup `N` of finite index in `J`, with semisimple action on
+`Lie N`. On a faithful finite-dimensional representation of `J` let the point `γ` be pure on the
+graded pieces of a finite increasing filtration that `Γ` preserves. Then `γ` is pure of weight zero
+on every finite-dimensional representation of `J`. -/
 theorem isPure_zero [FiniteDimensional k V] (hq : 1 < q) (hI : I.IsNormal)
     (hN : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
     (hΓ : Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype))

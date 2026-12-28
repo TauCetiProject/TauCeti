@@ -373,10 +373,10 @@ theorem exists_isPure_of_forall_le_parabolic_imp_eq_bot [FiniteDimensional k V] 
         (fun x hx y hy ↦ weilWeight_mul (hW x hx) (hW y hy)) hΓ' hμ hμ₀)
   · exact ⟨0, fun μ hμ ↦ (h ⟨μ, hμ⟩).elim⟩
 
-/-- **Purity of weight zero.** Suppose that `Γ` lies in no dynamic parabolic subgroup of a
-nontrivial cocharacter. On a faithful representation let `γ` be pure on the graded pieces of a
-finite increasing filtration that `Γ` preserves. Then `γ` is pure of weight zero on every
-finite-dimensional representation of `G`. -/
+/-- **Purity of weight zero.** Let `q > 1`, and suppose that `Γ` lies in no dynamic parabolic
+subgroup of a nontrivial cocharacter. On a faithful finite-dimensional representation let `γ` be
+pure on the graded pieces of a finite increasing filtration that `Γ` preserves. Then `γ` is pure of
+weight zero on every finite-dimensional representation of `G`. -/
 theorem isPure_zero_of_forall_le_parabolic_imp_eq_trivialCocharacter
     [FiniteDimensional k V] (hq : 1 < q)
     (hΓ₀ : ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l → l = trivialCocharacter k H)
