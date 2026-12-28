@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.LinearMultistep.ZeroStability
 import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Algebra.Polynomial.RealClosed.Complex
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Artanh.Series
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -160,11 +161,9 @@ private theorem exists_homogSubst_eq (hαk : m.α (Fin.last k) ≠ 0)
       rw [aeval_homogSubst_of_eq_mul m.natDegree_rho_le _ (y := (1 + z) / (1 - z))
         (by simp [cayley]; field_simp; ring), mul_eq_zero, or_iff_right (pow_ne_zero _ (by
           simpa [cayley, neg_add_eq_sub] using hz₂))] at hz'
-      have := hle _ hz'
-      rw [norm_div, div_le_one (norm_pos_iff.2 hz₂), ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-        Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply] at this
-      simp at this
-      nlinarith
+      refine (hle _ hz').not_gt ?_
+      have h := (Complex.one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hre⟩
+      rwa [norm_div, add_comm, norm_sub_rev, ← norm_div] at h
 
 /-- A method with `α_k ≠ 0`, with all roots of `ρ` in the closed unit disc and with `ρ'(1) ≠ 0`, has
 order at most `n` for every even `n > k`. Multiple roots of `ρ` on the unit circle other than `1`

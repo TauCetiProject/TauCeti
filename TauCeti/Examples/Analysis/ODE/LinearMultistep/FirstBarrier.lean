@@ -62,14 +62,13 @@ theorem threeStep_β : threeStep.β = ![3, 27, 27, 3] := (rfl)
 
 /-- **Check: the trapezoidal rule** satisfies the root condition. -/
 theorem rootCondition_trapezoid : trapezoid.RootCondition := by
-  refine (rootCondition_iff _).2 fun z hz ↦ ?_
-  have h₁ : z = 1 := by
-    simp only [aeval_rho, trapezoid_α, Fin.sum_univ_succ] at hz
-    simp at hz
-    linear_combination hz
-  subst h₁
-  refine ⟨norm_one.le, fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 ?_⟩
-  simp [aeval_derivative_rho, Fin.sum_univ_succ]
+  have hα : trapezoid.α = (adamsBashforth 1).α := by
+    ext j
+    fin_cases j <;> simp
+  have hρ : trapezoid.rho = (adamsBashforth 1).rho := by
+    simp only [rho_eq_sum_monomial, hα]
+  have h := adamsBashforth_rootCondition 1
+  rwa [rootCondition_iff, ← hρ, ← rootCondition_iff] at h
 
 /-- **Check: Simpson's method** satisfies the root condition. -/
 theorem rootCondition_simpson : simpson.RootCondition := by

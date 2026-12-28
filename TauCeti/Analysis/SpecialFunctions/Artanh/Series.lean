@@ -101,6 +101,7 @@ theorem artanhSeries_mul_divArtanhSeries :
 
 variable {K} in
 /-- The odd coefficients of the power series of `x / artanh x` vanish. -/
+@[simp]
 theorem coeff_divArtanhSeries_of_odd {n : ℕ} (hn : Odd n) :
     PowerSeries.coeff n (divArtanhSeries K) = 0 := by
   rw [divArtanhSeries, PowerSeries.coeff_expand, ite_eq_right (by grind)]
