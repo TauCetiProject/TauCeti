@@ -20,8 +20,9 @@ The energy of a probability measure is the lower-truncated integral of the symme
 `½ (g(x - y) + V(x) + V(y))` against the square of the measure. A confining field is lower
 semicontinuous and bounded below, and satisfies `κₛ g + V → ∞` outside compact sets. Under these
 hypotheses the energy is lower semicontinuous for weak convergence, bounded below, and has compact
-sublevel sets. An admissible field additionally has a probability measure of finite energy, so the
-infimum of the energy is finite.
+sublevel sets. An admissible field additionally has positive capacity on `{V < ⊤}`; normalizing a
+suitable restriction gives a probability measure of finite energy, so the infimum is finite and
+bounded below by a real constant.
 
 The compactness argument uses coercivity of the pair kernel directly: outside a compact rectangle,
 one coordinate is large, and the double integral then bounds the escaping mass. No moment or
@@ -67,9 +68,11 @@ structure IsGasConfining (s : ℝ) (V : E → EReal) : Prop where
   bddBelow : ∃ c : ℝ, ∀ x, (c : EReal) ≤ V x
   tendsto_top : Tendsto (gasConfinement s V) (cocompact E) (𝓝 ⊤)
 
-/-- A confining field is admissible when some probability measure has finite energy (A3). -/
+/-- A confining field is admissible when `{V < ⊤}` has positive capacity (A3): some compact
+subset carries a probability measure of finite interaction. -/
 structure IsGasAdmissible (s : ℝ) (V : E → EReal) : Prop extends IsGasConfining s V where
-  exists_finite : ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤
+  exists_finite_interaction : ∃ μ : ProbabilityMeasure E, ∃ K : Set E,
+    IsCompact K ∧ K ⊆ {x | V x < ⊤} ∧ (μ : Measure E) Kᶜ = 0 ∧ gasEnergy s 0 μ < ⊤
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The pair kernel is symmetric. -/
@@ -341,6 +344,140 @@ private theorem tendsto_gasEnergyKernel_cocompact {s : ℝ} {V : E → EReal}
     rw [gasEnergyKernel_swap] at h
     exact h
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem gasEnergyKernel_le_interaction_add {s : ℝ} {V : E → EReal} {M : ℝ}
+    {p : E × E} (hx : V p.1 ≤ M) (hy : V p.2 ≤ M) :
+    gasEnergyKernel s V p ≤ gasEnergyKernel s 0 p + M := by
+  have hhalf : (0 : EReal) ≤ (2⁻¹ : ℝ) := EReal.coe_nonneg.mpr (by norm_num)
+  simp only [gasEnergyKernel, Pi.zero_apply, add_zero]
+  calc
+    (2⁻¹ : ℝ) * (gasKernel s (p.1 - p.2) + V p.1 + V p.2) ≤
+        (2⁻¹ : ℝ) * (gasKernel s (p.1 - p.2) + (M + M : ℝ)) := by
+      apply mul_le_mul_of_nonneg_left _ hhalf
+      simpa only [EReal.coe_add, add_assoc] using add_le_add (add_le_add le_rfl hx) hy
+    _ = (2⁻¹ : ℝ) * gasKernel s (p.1 - p.2) + M := by
+      rw [EReal.coe_add, EReal.left_distrib_of_nonneg_of_ne_top hhalf (EReal.coe_ne_top _)]
+      congr 1
+      norm_cast
+      ring
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+  [BorelSpace E] in
+private theorem iUnion_compact_inter_field_sublevel {V : E → EReal} {K : Set E}
+    (hK : K ⊆ {x | V x < ⊤}) : (⋃ n : ℕ, K ∩ {x | V x ≤ (n : EReal)}) = K := by
+  apply (iUnion_subset fun _ ↦ inter_subset_left).antisymm
+  intro x hx
+  have htop := hK hx
+  induction hval : V x using EReal.rec with
+  | bot => exact mem_iUnion.mpr ⟨0, hx, by simp [hval]⟩
+  | coe r =>
+      obtain ⟨n, hn⟩ := exists_nat_gt r
+      have hn' : (r : EReal) ≤ (n : EReal) := by exact_mod_cast hn.le
+      exact mem_iUnion.mpr ⟨n, hx, by simpa [hval] using hn'⟩
+  | top => simp [hval] at htop
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+private theorem toMeasure_prod_normalize_restrict (μ : ProbabilityMeasure E) (A : Set E)
+    (hν : μ.toFiniteMeasure.restrict A ≠ 0) :
+    let ν := μ.toFiniteMeasure.restrict A
+    (ν.normalize.prod ν.normalize).toMeasure = (ν.mass⁻¹ * ν.mass⁻¹) •
+      (((μ : Measure E).prod μ).restrict (A ×ˢ A)) := by
+  let ν := μ.toFiniteMeasure.restrict A
+  let ρ := ν.normalize
+  have hρ : (ρ : Measure E) = ν.mass⁻¹ • (ν : Measure E) :=
+    FiniteMeasure.toMeasure_normalize_eq_of_ne_zero ν hν
+  change (ρ.prod ρ).toMeasure = _
+  rw [ProbabilityMeasure.toMeasure_prod, hρ, Measure.prod_smul_left,
+    Measure.prod_smul_right, smul_smul]
+  dsimp only [ν]
+  rw [FiniteMeasure.restrict_measure_eq, Measure.prod_restrict]
+  rfl
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+private theorem lintegral_gasEnergyKernel_normalize_restrict_le {s : ℝ} {V : E → EReal}
+    (μ : ProbabilityMeasure E) (A : Set E) (n : ℕ)
+    (hA : A ⊆ {x | V x ≤ (n : EReal)}) (hAm : MeasurableSet A)
+    (hν : μ.toFiniteMeasure.restrict A ≠ 0) (a : ℝ) :
+    let ν := μ.toFiniteMeasure.restrict A
+    let ρ := ν.normalize
+    let C : ℝ≥0∞ := ↑(ν.mass⁻¹ * ν.mass⁻¹)
+    (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≤
+      C * (∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal ∂(μ.prod μ).toMeasure) +
+        ENNReal.ofReal n := by
+  let ν := μ.toFiniteMeasure.restrict A
+  let ρ := ν.normalize
+  let C : ℝ≥0∞ := ↑(ν.mass⁻¹ * ν.mass⁻¹)
+  change (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≤ _
+  have hρprod : (ρ.prod ρ).toMeasure = (ν.mass⁻¹ * ν.mass⁻¹) •
+      (((μ : Measure E).prod μ).restrict (A ×ˢ A)) := by
+    simpa only [ν, ρ] using toMeasure_prod_normalize_restrict μ A hν
+  have hmem : ∀ᵐ p ∂(ρ.prod ρ).toMeasure, p ∈ A ×ˢ A := by
+    rw [hρprod]
+    exact Measure.ae_smul_measure (ae_restrict_mem (hAm.prod hAm)) _
+  calc
+    _ ≤ ∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal + ENNReal.ofReal n
+        ∂(ρ.prod ρ).toMeasure := by
+      apply lintegral_mono_ae
+      filter_upwards [hmem] with p hp
+      have hle := gasEnergyKernel_le_interaction_add (s := s) (V := V) (M := (n : ℝ))
+        (hA hp.1) (hA hp.2)
+      have hsub := EReal.sub_le_sub hle (le_refl (a : EReal))
+      rw [show gasEnergyKernel s 0 p + ((n : ℝ) : EReal) - a =
+        gasEnergyKernel s 0 p - a + ((n : ℝ) : EReal) by
+          rw [add_comm (gasEnergyKernel s 0 p), add_sub_assoc,
+            add_comm ((n : ℝ) : EReal)]] at hsub
+      exact (EReal.toENNReal_le_toENNReal hsub).trans (by
+        simpa only [EReal.real_coe_toENNReal] using
+          EReal.toENNReal_add_le (x := gasEnergyKernel s 0 p - a) (y := ((n : ℝ) : EReal)))
+    _ ≤ _ := by
+      rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
+        hρprod, lintegral_smul_measure]
+      change C * _ + _ ≤ C * _ + _
+      gcongr
+      exact Measure.restrict_le_self
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Positive capacity supplies a probability measure of finite total energy. -/
+theorem IsGasAdmissible.exists_finite {s : ℝ} {V : E → EReal}
+    (hV : IsGasAdmissible s V) : ∃ μ : ProbabilityMeasure E, gasEnergy s V μ < ⊤ := by
+  obtain ⟨μ, K, hK, hKV, hμK, hμ⟩ := hV.exists_finite_interaction
+  have hμK1 : (μ : Measure E) K = 1 := (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mp hμK
+  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null
+    (μ := (μ : Measure E)) (s := fun n : ℕ ↦ K ∩ {x | V x ≤ (n : EReal)}) (by
+      rw [iUnion_compact_inter_field_sublevel hKV, hμK1]
+      exact one_ne_zero)
+  let A := K ∩ {x | V x ≤ (n : EReal)}
+  let ν := μ.toFiniteMeasure.restrict A
+  have hν : ν ≠ 0 := (FiniteMeasure.restrict_ne_zero_iff _ _).mpr (by
+    rw [← ENNReal.coe_ne_zero, FiniteMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
+    rw [show (μ.toFiniteMeasure : Measure E) = μ from rfl]
+    simpa only [A] using hn.ne')
+  let ρ := ν.normalize
+  have hAm : MeasurableSet A := hK.isClosed.measurableSet.inter
+    (hV.lowerSemicontinuous.isClosed_preimage _).measurableSet
+  rw [gasEnergy] at hμ
+  obtain ⟨a, ha⟩ := iInf_lt_iff.mp hμ
+  let C : ℝ≥0∞ := ↑(ν.mass⁻¹ * ν.mass⁻¹)
+  have hbound :
+      (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≤
+        C * (∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal ∂(μ.prod μ).toMeasure) +
+          ENNReal.ofReal n := by
+    simpa only [ν, ρ, C] using
+      lintegral_gasEnergyKernel_normalize_restrict_le μ A n (fun _ hx ↦ hx.2) hAm hν a
+  have hJ : (∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal ∂(μ.prod μ).toMeasure) ≠ ∞ := by
+    intro hJ
+    rw [hJ, EReal.coe_ennreal_top, EReal.top_add_coe] at ha
+    exact (lt_irrefl _ ha)
+  have hI : (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
+      ⟨ENNReal.mul_ne_top (by dsimp only [C]; exact ENNReal.coe_ne_top) hJ,
+        ENNReal.ofReal_ne_top⟩) hbound
+  refine ⟨ρ, ?_⟩
+  rw [gasEnergy]
+  apply (iInf_le _ a).trans_lt
+  exact EReal.add_lt_top (fun htop ↦ hI (EReal.coe_ennreal_eq_top_iff.mp htop))
+    (EReal.coe_ne_top a)
+
 /-- The gas energy is lower semicontinuous for weak convergence of probability measures. -/
 theorem lowerSemicontinuous_gasEnergy {s : ℝ} {V : E → EReal}
     (hV : IsGasConfining s V) : LowerSemicontinuous (gasEnergy s V) := by
@@ -361,19 +498,20 @@ theorem lowerSemicontinuous_gasEnergy {s : ℝ} {V : E → EReal}
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- The gas energy of a confining field is uniformly bounded below by a real constant. -/
 theorem bddBelow_range_gasEnergy {s : ℝ} {V : E → EReal}
-    (hV : IsGasConfining s V) : BddBelow (range (gasEnergy s V)) := by
+    (hV : IsGasConfining s V) : ∃ a : ℝ, ∀ μ, (a : EReal) ≤ gasEnergy s V μ := by
   obtain ⟨a, ha⟩ := hV.exists_le_gasEnergyKernel
-  refine ⟨a, ?_⟩
-  rintro _ ⟨μ, rfl⟩
+  refine ⟨a, fun μ ↦ ?_⟩
   rw [gasEnergy_eq_lintegral_sub_add μ ha]
   exact le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- An admissible field has finite infimum of its gas energy. -/
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- An admissible field has a real-bounded, finite infimum of its gas energy. -/
 theorem IsGasAdmissible.iInf_gasEnergy_lt_top {s : ℝ} {V : E → EReal}
-    (hV : IsGasAdmissible s V) : (⨅ μ, gasEnergy s V μ) < ⊤ := by
+    (hV : IsGasAdmissible s V) : ⊥ < (⨅ μ, gasEnergy s V μ) ∧ (⨅ μ, gasEnergy s V μ) < ⊤ := by
+  obtain ⟨a, ha⟩ := bddBelow_range_gasEnergy hV.toIsGasConfining
   obtain ⟨μ, hμ⟩ := hV.exists_finite
-  exact (iInf_le (fun ν ↦ gasEnergy s V ν) μ).trans_lt hμ
+  exact ⟨(bot_lt_iff_ne_bot.mpr (EReal.coe_ne_bot a)).trans_le (le_iInf ha),
+    (iInf_le (fun ν ↦ gasEnergy s V ν) μ).trans_lt hμ⟩
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
 private theorem lintegral_gasEnergyKernel_sub_le_of_gasEnergy_le {s : ℝ} {V : E → EReal}
