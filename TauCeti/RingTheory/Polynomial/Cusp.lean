@@ -23,6 +23,9 @@ when `R` is nontrivial, used to compute the projective `K₀` of the cusp.
 The normalization square of the general cusp `R[X ^ a, X ^ b]`, whose other corner is a quotient of
 `R[X ^ a, X ^ b]`, is `Polynomial.isPullback_adjoin_X_pow_pair`.
 
+For `A = R[X², X³]` over a commutative ring, the two maps from `R[X]` into the reduction of
+`R[X] ⊗[A] R[X]` agree. Their equalizer is all of `R[X]`, although `X ∉ A` when `R` is nontrivial.
+
 See C. A. Weibel, *The K-book*, Chapter II, Example 2.9.1.
 -/
 
@@ -47,6 +50,19 @@ theorem Polynomial.mem_adjoin_X_sq_X_pow_three_iff {R : Type*} [CommSemiring R] 
       rwa [hc] at h
   rw [← semigroupSubalgebra_closure_pair, mem_semigroupSubalgebra_iff]
   simp [hS]
+
+example {R : Type*} [CommSemiring R] [Nontrivial R] :
+    (X : R[X]) ∉ Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3} := by
+  simp [mem_adjoin_X_sq_X_pow_three_iff]
+
+open scoped TensorProduct in
+example {R : Type*} [CommRing R] :
+    let A := Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3}
+    let q := Ideal.Quotient.mk (nilradical (R[X] ⊗[A] R[X]))
+    q.comp Algebra.TensorProduct.includeLeftRingHom =
+      q.comp Algebra.TensorProduct.includeRight.toRingHom :=
+  mk_nilradical_comp_includeLeft_eq_comp_includeRight_adjoin_X_pow_pair
+    (R := R) (by decide : Nat.Coprime 2 3)
 
 namespace TauCeti
 
