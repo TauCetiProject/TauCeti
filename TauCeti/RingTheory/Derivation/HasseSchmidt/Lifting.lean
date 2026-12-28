@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.Derivation.HasseSchmidt.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.Derivation.FormallyEtale
 import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.Smooth.AdicCompletion
 
 /-!
 # Hasse–Schmidt derivations along formally unramified and formally smooth extensions
@@ -93,44 +93,16 @@ theorem apply_mem_of_formallyUnramified [CommSemiring R] [Algebra R A'] [Algebra
         rw [map_add, ← smul_q, ← smul_q] at h
         exact h
     have hδ : δ = 0 := Derivation.eq_of_formallyUnramified (S := A) fun s ↦ hq (h k s)
+    -- `Derivation.mk'` keeps the underlying function, so `δ` is `q ∘ D k` by definition.
+    have δ_apply (b : A') : δ b = q (D k b) := rfl
+    have hqD : q (D k a) = 0 := by rw [← δ_apply, hδ, zero_apply]
     obtain ⟨s, hs⟩ := Submodule.mem_one.1 <|
-      (Submodule.Quotient.mk_eq_zero (1 : Submodule S B)).1 (congr($hδ a) : q (D k a) = 0)
+      (Submodule.Quotient.mk_eq_zero (1 : Submodule S B)).1 hqD
     exact hs ▸ s.property
 
 section FormallySmooth
 
-variable [CommRing R] [Algebra R A] [Algebra R A'] [IsScalarTower R A A'] [Algebra R B]
-
-/-- The constant coefficient of the jet of a Hasse–Schmidt derivation is its component of index
-zero. -/
-private theorem jetConstantCoeff_equivAlgHomAdjoinRoot_apply {m : ℕ}
-    (D : HasseSchmidtDerivation R A B m) (a : A) :
-    PowerSeries.jetConstantCoeff B m (equivAlgHomAdjoinRoot D a) = D.zerothAlgHom a := by
-  rw [equivAlgHomAdjoinRoot_apply, map_sum,
-    Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
-  simp [AdjoinRoot.algebraMap_eq]
-
-/-- Lifting along a surjection `π` with adically complete kernel, for a formally smooth algebra
-`A'` over `A`, relative to a given map `φ` on `A`. -/
-private theorem exists_algHom_of_isAdicComplete [Algebra.FormallySmooth A A'] {S : Type*}
-    [CommRing S] [Algebra R S] (π : S →ₐ[R] B) (hπ : Function.Surjective π)
-    [IsAdicComplete (RingHom.ker (π : S →+* B)) S] (φ : A →ₐ[R] S) (g : A' →ₐ[R] B)
-    (hg : g.comp (IsScalarTower.toAlgHom R A A') = π.comp φ) :
-    ∃ ψ : A' →ₐ[R] S, ψ.comp (IsScalarTower.toAlgHom R A A') = φ ∧ π.comp ψ = g := by
-  -- Regard `S` and `B` as `A`-algebras through `φ`; then `π` and `g` are `A`-algebra maps.
-  let : Algebra A S := φ.toRingHom.toAlgebra
-  let : Algebra A B := (π.comp φ).toRingHom.toAlgebra
-  have : IsScalarTower R A S := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
-  let πA : S →ₐ[A] B := { (π : S →+* B) with commutes' _ := rfl }
-  let gA : A' →ₐ[A] B := { (g : A' →+* B) with commutes' a := congr($hg a) }
-  let e := Ideal.quotientKerAlgEquivOfSurjective (f := πA) hπ
-  have : IsAdicComplete (RingHom.ker (πA : S →+* B)) S :=
-    ‹IsAdicComplete (RingHom.ker (π : S →+* B)) S›
-  obtain ⟨ψ, hψ⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete
-    (e.symm.toAlgHom.comp gA)
-  refine ⟨ψ.restrictScalars R, AlgHom.ext ψ.commutes, AlgHom.ext fun a ↦ ?_⟩
-  -- `e` sends the class of `s : S` to `π s`.
-  exact congr(e ($hψ a)).trans (e.apply_symm_apply (gA a))
+variable [CommSemiring R] [Algebra R A] [Algebra R A'] [IsScalarTower R A A'] [Algebra R B]
 
 /-- **Extension of Hasse–Schmidt derivations to a formally smooth extension.** If `A'` is formally
 smooth over `A`, a Hasse–Schmidt derivation `D` of `A` extends to `A'`, with component of index zero
@@ -147,8 +119,8 @@ theorem exists_compAlgHom_eq_of_formallySmooth [Algebra.FormallySmooth A A']
     have : IsAdicComplete (RingHom.ker (π : PowerSeries B →+* B)) (PowerSeries B) := by
       rw [PowerSeries.ker_constantCoeffAlgHom]
       infer_instance
-    obtain ⟨ψ, hψ, hπ⟩ := exists_algHom_of_isAdicComplete π
-      (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (equivAlgHomPowerSeries D) g (hg.trans <| by
+    obtain ⟨ψ, hψ, hπ⟩ := Algebra.FormallySmooth.exists_algHom_lift_of_isAdicComplete (π := π)
+      (fun b ↦ ⟨PowerSeries.C b, by simp [π]⟩) (φ := equivAlgHomPowerSeries D) (hg.trans <| by
         ext a; simp [π, ← PowerSeries.coeff_zero_eq_constantCoeff_apply])
     refine ⟨equivAlgHomPowerSeries.symm ψ, equivAlgHomPowerSeries.injective ?_, ?_⟩
     · rw [equivAlgHomPowerSeries_compAlgHom, Equiv.apply_symm_apply, hψ]
@@ -167,13 +139,16 @@ theorem exists_compAlgHom_eq_of_formallySmooth [Algebra.FormallySmooth A A']
         -- As a ring homomorphism, `π` is `PowerSeries.jetConstantCoeff B m`.
         change RingHom.ker (PowerSeries.jetConstantCoeff B m) ^ k • _ = _
         simp [hk])
-    obtain ⟨ψ, hψ, hπ⟩ := exists_algHom_of_isAdicComplete π
-      (fun b ↦ ⟨AdjoinRoot.of _ b, PowerSeries.jetConstantCoeff_of m b⟩) (equivAlgHomAdjoinRoot D) g
-      (hg.trans <| AlgHom.ext fun a ↦ (jetConstantCoeff_equivAlgHomAdjoinRoot_apply D a).symm)
+    obtain ⟨ψ, hψ, hπ⟩ := Algebra.FormallySmooth.exists_algHom_lift_of_isAdicComplete (π := π)
+      (fun b ↦ ⟨AdjoinRoot.of _ b, PowerSeries.jetConstantCoeff_of m b⟩)
+      (φ := equivAlgHomAdjoinRoot D)
+      (hg.trans <| AlgHom.ext fun a ↦
+        (D.zerothAlgHom_apply a).trans (jetConstantCoeff_equivAlgHomAdjoinRoot_apply D a).symm)
     refine ⟨equivAlgHomAdjoinRoot.symm ψ, equivAlgHomAdjoinRoot.injective ?_, ?_⟩
     · rw [equivAlgHomAdjoinRoot_compAlgHom, Equiv.apply_symm_apply, hψ]
     · ext a
-      rw [← jetConstantCoeff_equivAlgHomAdjoinRoot_apply, Equiv.apply_symm_apply]
+      rw [zerothAlgHom_apply, ← jetConstantCoeff_equivAlgHomAdjoinRoot_apply,
+        Equiv.apply_symm_apply]
       exact congr($hπ a)
 
 end FormallySmooth

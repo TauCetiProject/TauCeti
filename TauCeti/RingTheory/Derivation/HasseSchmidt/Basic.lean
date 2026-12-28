@@ -564,6 +564,15 @@ theorem equivAlgHomAdjoinRoot_symm_apply (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 
     (a : A) : equivAlgHomAdjoinRoot.symm φ k a =
       (AdjoinRoot.modByMonicHom (monic_X_pow (m + 1)) (φ a)).coeff k := (rfl)
 
+/-- The constant coefficient of the jet of a Hasse–Schmidt derivation is its component of index
+zero. -/
+@[simp↓]
+theorem jetConstantCoeff_equivAlgHomAdjoinRoot_apply (D : HasseSchmidtDerivation R A B m) (a : A) :
+    PowerSeries.jetConstantCoeff B m (equivAlgHomAdjoinRoot D a) = D 0 a := by
+  rw [equivAlgHomAdjoinRoot_apply, map_sum,
+    Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
+  simp [AdjoinRoot.algebraMap_eq]
+
 /-- **Restriction of the order is truncation of jets**: under
 `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`, restricting a Hasse–Schmidt derivation
 from order `m'` to order `m ≤ m'` corresponds to composing with the reduction

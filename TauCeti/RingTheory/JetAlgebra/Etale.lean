@@ -32,13 +32,14 @@ where the last `a` is the image of `a` in `A'`. On spectra it is the map
 image in `Spec A`. We show that the comparison map is
 
 * surjective if `A'` is formally unramified over `A`: the map of jet spaces is a closed immersion;
-* injective, with a left inverse, if `A'` is formally smooth over `A`;
+* injective if `A'` is formally smooth over `A`;
 * bijective if `A'` is formally étale over `A`: the square above is a pushout.
 
 The surjectivity holds because a subalgebra containing all `a'⁽⁰⁾` and all `a⁽ᵏ⁾` for `a` in the
-image of `A` is everything, by induction on the order; the left inverse classifies an extension
-to `A'` of the Hasse–Schmidt derivation `a ↦ 1 ⊗ a⁽ᵏ⁾` of `A`. Both arguments treat jets and arcs
-uniformly.
+image of `A` is everything, by induction on the order. The injectivity holds because jets and arcs
+of `Spec A` lift to `Spec A'` through any lift of their base point: the Hasse–Schmidt derivation
+`a ↦ 1 ⊗ a⁽ᵏ⁾` of `A` extends to `A'`, and the algebra map classifying an extension is a left
+inverse of the comparison map. Both arguments treat jets and arcs uniformly.
 
 Since localizations are formally étale, the algebra of Hasse–Schmidt derivations of a localization
 `M⁻¹A` is the localization of that of `A` at the elements `a⁽⁰⁾` for `a ∈ M`. When `A` itself is
@@ -114,15 +115,17 @@ section Algebra
 variable {R A A' : Type*} [CommRing R] [CommSemiring A] [CommSemiring A'] [Algebra R A']
   [Algebra A A'] {n : ℕ∞}
 
+@[simp]
 theorem algebraMap_projectionAlgebra (a : A) :
     algebraMap A (HasseSchmidtAlgebra R A' n) a = jetCoord R n (algebraMap A A' a) 0 :=
   projection_apply _
 
 instance isScalarTower_projectionAlgebra : IsScalarTower A A' (HasseSchmidtAlgebra R A' n) :=
-  .of_algebraMap_eq fun _ ↦ by simp [algebraMap_projectionAlgebra]
+  .of_algebraMap_eq fun _ ↦ by simp
 
 variable [Algebra R A] [IsScalarTower R A A']
 
+@[simp]
 theorem algebraMap_mapAlgebra (x : HasseSchmidtAlgebra R A n) :
     algebraMap (HasseSchmidtAlgebra R A n) (HasseSchmidtAlgebra R A' n) x =
       map (IsScalarTower.toAlgHom R A A') x := (rfl)
@@ -130,11 +133,11 @@ theorem algebraMap_mapAlgebra (x : HasseSchmidtAlgebra R A n) :
 instance isScalarTower_projectionAlgebra_left :
     IsScalarTower R A (HasseSchmidtAlgebra R A' n) :=
   .of_algebraMap_eq fun r ↦ by
-    simp [algebraMap_projectionAlgebra, ← IsScalarTower.algebraMap_apply R A A']
+    simp [← IsScalarTower.algebraMap_apply R A A']
 
 instance isScalarTower_mapAlgebra :
     IsScalarTower A (HasseSchmidtAlgebra R A n) (HasseSchmidtAlgebra R A' n) :=
-  .of_algebraMap_eq fun _ ↦ by simp [algebraMap_projectionAlgebra, algebraMap_mapAlgebra]
+  .of_algebraMap_eq fun _ ↦ by simp
 
 instance isScalarTower_mapAlgebra_left :
     IsScalarTower R (HasseSchmidtAlgebra R A n) (HasseSchmidtAlgebra R A' n) :=
@@ -156,7 +159,7 @@ def tensorComparison : A' ⊗[A] HasseSchmidtAlgebra R A n →ₐ[A'] HasseSchmi
 theorem tensorComparison_tmul (a' : A') (x : HasseSchmidtAlgebra R A n) :
     tensorComparison R A A' n (a' ⊗ₜ x) =
       jetCoord R n a' 0 * map (IsScalarTower.toAlgHom R A A') x := by
-  simp [tensorComparison, Algebra.ofId_apply, algebraMap_projectionAlgebra, algebraMap_mapAlgebra]
+  simp [tensorComparison, Algebra.ofId_apply]
 
 end Algebra
 
@@ -189,8 +192,7 @@ theorem tensorComparison_surjective_of_formallyUnramified [Algebra.FormallyUnram
 
 variable (R A A' n) in
 /-- **The comparison map is injective for formally smooth extensions**: if `A'` is formally smooth
-over `A`, the comparison map has a left inverse, because the jets and arcs of `Spec A` lift to
-`Spec A'` through any lift of their base point. -/
+over `A`, then `A' ⊗[A] HasseSchmidtAlgebra R A n → HasseSchmidtAlgebra R A' n` is injective. -/
 theorem tensorComparison_injective_of_formallySmooth [Algebra.FormallySmooth A A'] :
     Function.Injective (tensorComparison R A A' n) := by
   -- The Hasse–Schmidt derivation `a ↦ 1 ⊗ a⁽ᵏ⁾` of `A` extends to `A'`, with component of index
@@ -200,7 +202,7 @@ theorem tensorComparison_injective_of_formallySmooth [Algebra.FormallySmooth A A
   obtain ⟨E, hE, hE₀⟩ := (homEquiv R A n _ i).exists_compAlgHom_eq_of_formallySmooth
     (Algebra.TensorProduct.includeLeft : A' →ₐ[R] A' ⊗[A] HasseSchmidtAlgebra R A n) (by
       ext a
-      simp [i, algebraMap_projectionAlgebra, Algebra.TensorProduct.tmul_one_eq_one_tmul])
+      simp [i, Algebra.TensorProduct.tmul_one_eq_one_tmul])
   let r := (homEquiv R A' n _).symm E
   have hi : r.comp (map (IsScalarTower.toAlgHom R A A')) = i := by
     apply (homEquiv R A n _).injective
@@ -253,7 +255,7 @@ variable (R A A' n) in
 theorem isPushout_of_formallyEtale [Algebra.FormallyEtale A A'] :
     Algebra.IsPushout A A' (HasseSchmidtAlgebra R A n) (HasseSchmidtAlgebra R A' n) where
   out := .of_equiv (tensorEquivOfFormallyEtale R A A' n).toLinearEquiv fun x ↦ by
-    simp [algebraMap_mapAlgebra]
+    simp
 
 variable (R A' n) in
 /-- **Localization** (Vojta, Lemma 4.2): if `A'` is the localization of `A` at `M`, then the algebra
