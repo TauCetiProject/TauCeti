@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.CircleAverage
+public import TauCeti.MeasureTheory.Integral.Circle.Measure
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
-import TauCeti.Analysis.Matrix.ConfluentVandermonde.Hadamard
+import Mathlib.Probability.HasLaw
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Independence.InfinitePi
@@ -21,23 +23,8 @@ an equilibrium measure both of the circle `sphere c |r|` and of the closed disc 
 For `r ≠ 0` its logarithmic potential is `-log (max ‖z - c‖ |r|)` at every `z ∈ ℂ` and its
 logarithmic energy is `-log |r|`.
 
-## Main definitions
-
-* `MeasureTheory.circleMeasure c r`: the normalized arc-length measure on the circle of center
-  `c` and radius `|r|`; it is a probability measure for every `r`
-  (`MeasureTheory.isProbabilityMeasure_circleMeasure`).
-
 ## Main statements
 
-* `MeasureTheory.circleMeasure_compl_sphere` and `MeasureTheory.circleMeasure_singleton`: the
-  measure is carried by the circle and, for `r ≠ 0`, has no atoms.
-* `measurableEmbedding_domRestrict_circleMap`: for `r ≠ 0`, `circleMap c r` restricted to
-  `(0, 2π]` is a measurable embedding.
-* `MeasureTheory.aestronglyMeasurable_circleMeasure_iff` and
-  `MeasureTheory.integrable_circleMeasure_iff`: measurability and integrability against
-  `circleMeasure c r` are those of the composition with `circleMap c r` on `(0, 2π]`.
-* `MeasureTheory.integral_circleMeasure`: integrals against `circleMeasure c r` are circle
-  averages.
 * `MeasureTheory.ProbabilityMeasure.logPotential_circleMeasure`: the potential
   `-log (max ‖z - c‖ |r|)`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_circleMeasure`: the energy `-log |r|`.
@@ -49,10 +36,13 @@ logarithmic energy is `-log |r|`.
 ## Implementation notes
 
 The potential is Jensen's formula `TauCeti.circleAverage_log_norm_sub_const_eq_log_max`. The
-lower bound on the energy avoids Frostman's theorem: for `n` points of a closed disc of radius `R`,
+lower bound on the energy avoids Frostman's theorem: for `n` pairwise distinct points of a closed
+disc of radius `R`,
 Hadamard's inequality for the Vandermonde determinant
 (`Matrix.prod_prod_norm_sub_le_pow_mul_sqrt_pow`) bounds `∑_{i < j} log ‖z j - z i‖` by
-`N log R + n log √n`, with `N = n (n - 1) / 2` pairs. Integrating this bound against the infinite
+`N log R + n log √n`, with `N = n (n - 1) / 2` pairs. For a finite-energy probability measure `ν`
+carried by the disc, samples are almost surely distinct and the logarithmic kernel is integrable.
+Integrating this bound against the infinite
 product of copies of `ν`, whose two-dimensional marginals are `ν ⊗ ν`, gives
 `∫∫ log ‖z - w‖ dν dν ≤ log R + log n / (n - 1)` for every `n ≥ 2`.
 
@@ -70,103 +60,6 @@ open Filter Finset Metric Real Topology
 open scoped ENNReal
 
 namespace MeasureTheory
-
-/-- The normalized arc-length measure on the circle of center `c` and radius `|r|`: the image
-of `(2π)⁻¹` times Lebesgue measure on `(0, 2π]` under `circleMap c r`. -/
-def circleMeasure (c : ℂ) (r : ℝ) : Measure ℂ :=
-  ENNReal.ofReal (2 * π)⁻¹ • (volume.restrict (Set.Ioc 0 (2 * π))).map (circleMap c r)
-
-/-- Defining formula for `MeasureTheory.circleMeasure`. -/
-theorem circleMeasure_def (c : ℂ) (r : ℝ) :
-    circleMeasure c r =
-      ENNReal.ofReal (2 * π)⁻¹ • (volume.restrict (Set.Ioc 0 (2 * π))).map (circleMap c r) := by
-  rw [circleMeasure]
-
-/-- `circleMeasure c r` is a probability measure for every `r`. -/
-instance isProbabilityMeasure_circleMeasure (c : ℂ) (r : ℝ) :
-    IsProbabilityMeasure (circleMeasure c r) := by
-  constructor
-  rw [circleMeasure_def, smul_apply,
-    Measure.map_apply (continuous_circleMap c r).measurable MeasurableSet.univ, Set.preimage_univ,
-    Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, smul_eq_mul,
-    ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one]
-
-/-- `circleMeasure c r` is carried by the circle `sphere c |r|`. -/
-theorem circleMeasure_compl_sphere (c : ℂ) (r : ℝ) : circleMeasure c r (sphere c |r|)ᶜ = 0 := by
-  have hpre : circleMap c r ⁻¹' sphere c |r| = Set.univ :=
-    Set.eq_univ_of_forall (circleMap_mem_sphere' c r)
-  rw [circleMeasure_def, smul_apply,
-    Measure.map_apply (continuous_circleMap c r).measurable isClosed_sphere.measurableSet.compl,
-    Set.preimage_compl, hpre, Set.compl_univ, measure_empty, smul_zero]
-
-/-- For `r ≠ 0`, the restriction of `circleMap c r` to `(0, 2π]` is a measurable embedding. -/
-theorem _root_.measurableEmbedding_domRestrict_circleMap (c : ℂ) {r : ℝ} (hr : r ≠ 0) :
-    MeasurableEmbedding ((Set.Ioc 0 (2 * π)).domRestrict (circleMap c r)) := by
-  refine (continuous_circleMap c r).continuousOn.measurableEmbedding measurableSet_Ioc ?_
-  simpa [Set.uIoc_of_le two_pi_pos.le] using
-    injOn_circleMap_of_abs_sub_le (c := c) (a := 0) (b := 2 * π) hr
-      (by simp [abs_of_pos two_pi_pos])
-
-/-- For `r ≠ 0`, `circleMeasure c r` has no atoms. -/
-theorem circleMeasure_singleton (c : ℂ) {r : ℝ} (hr : r ≠ 0) (z : ℂ) :
-    circleMeasure c r {z} = 0 := by
-  have hinj : (Set.Ioc 0 (2 * π)).InjOn (circleMap c r) :=
-    Set.injOn_iff_injective.mpr (measurableEmbedding_domRestrict_circleMap c hr).injective
-  have hsub : (circleMap c r ⁻¹' {z} ∩ Set.Ioc 0 (2 * π)).Subsingleton := fun x hx y hy ↦
-    hinj hx.2 hy.2 ((Set.mem_singleton_iff.mp hx.1).trans (Set.mem_singleton_iff.mp hy.1).symm)
-  rw [circleMeasure_def, smul_apply,
-    Measure.map_apply (continuous_circleMap c r).measurable (measurableSet_singleton z),
-    Measure.restrict_apply (measurableSet_singleton z |>.preimage
-      (continuous_circleMap c r).measurable), hsub.measure_zero, smul_zero]
-
-variable {E : Type*} [NormedAddCommGroup E] {c : ℂ} {r : ℝ} {f : ℂ → E}
-
-/-- A function is a.e. strongly measurable for `circleMeasure c r` if and only if its composition
-with `circleMap c r` is a.e. strongly measurable for Lebesgue measure on `(0, 2π]`. -/
-theorem aestronglyMeasurable_circleMeasure_iff :
-    AEStronglyMeasurable f (circleMeasure c r) ↔
-      AEStronglyMeasurable (fun θ ↦ f (circleMap c r θ)) (volume.restrict (Set.Ioc 0 (2 * π))) := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · have h0 : circleMap c 0 = fun _ ↦ c := circleMap_zero_radius c
-    simp only [circleMeasure_def, h0, Measure.map_const]
-    exact iff_of_true ((aestronglyMeasurable_dirac.smul_measure _).smul_measure _)
-      aestronglyMeasurable_const
-  have hs : MeasurableSet (Set.Ioc 0 (2 * π)) := measurableSet_Ioc
-  have he := measurableEmbedding_domRestrict_circleMap c hr
-  rw [Set.domRestrict_eq] at he
-  -- Pass to the subtype `(0, 2π]`, on which `circleMap c r` is a measurable embedding.
-  have hiff : AEStronglyMeasurable f ((volume.restrict (Set.Ioc 0 (2 * π))).map (circleMap c r)) ↔
-      AEStronglyMeasurable (fun θ ↦ f (circleMap c r θ)) (volume.restrict (Set.Ioc 0 (2 * π))) := by
-    rw [← map_comap_subtypeVal hs, Measure.map_map (continuous_circleMap c r).measurable
-      measurable_subtypeVal, he.aestronglyMeasurable_map_iff,
-      (MeasurableEmbedding.subtypeVal hs).aestronglyMeasurable_map_iff]
-    -- Both sides are about `f ∘ circleMap c r ∘ Subtype.val`, up to the bracketing of `∘`.
-    rfl
-  rw [circleMeasure_def, ← hiff]
-  exact ⟨fun h ↦ h.mono_ac (Measure.absolutelyContinuous_smul (by positivity)),
-    fun h ↦ h.smul_measure _⟩
-
-/-- A function is integrable for `circleMeasure c r` if and only if it is circle integrable. -/
-theorem integrable_circleMeasure_iff :
-    Integrable f (circleMeasure c r) ↔ CircleIntegrable f c r := by
-  rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
-  by_cases hf : AEStronglyMeasurable f (circleMeasure c r)
-  · rw [circleMeasure_def,
-      integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top]
-    exact integrable_map_measure (hf.mono_ac (Measure.absolutelyContinuous_smul (by positivity)))
-      (continuous_circleMap c r).aemeasurable
-  · exact iff_of_false (fun h ↦ hf h.1) fun h ↦ hf (aestronglyMeasurable_circleMeasure_iff.mpr h.1)
-
-/-- Integrals against `circleMeasure c r` are circle averages. -/
-theorem integral_circleMeasure [NormedSpace ℝ E] :
-    ∫ z, f z ∂circleMeasure c r = circleAverage f c r := by
-  by_cases hf : AEStronglyMeasurable f (circleMeasure c r)
-  · rw [circleMeasure_def] at hf ⊢
-    rw [integral_smul_measure, integral_map (continuous_circleMap c r).aemeasurable
-      (hf.mono_ac (Measure.absolutelyContinuous_smul (by positivity))), circleAverage_def,
-      intervalIntegral.integral_of_le two_pi_pos.le, ENNReal.toReal_ofReal (by positivity)]
-  · rw [integral_undef fun h ↦ hf h.1, circleAverage.integral_undef fun h ↦ hf
-      (integrable_circleMeasure_iff.mpr h).1]
 
 namespace ProbabilityMeasure
 
@@ -204,8 +97,9 @@ theorem logarithmicEnergy_circleMeasure (c : ℂ) {r : ℝ} (hr : r ≠ 0) :
     filter_upwards [hσ] with x hx
     rw [logPotential_circleMeasure c hr x, mem_sphere_iff_norm.mp hx, max_self, ← EReal.coe_sub,
       EReal.real_coe_toENNReal]
-  rw [logarithmicEnergy_eq_lintegral_logPotential_sub_add σ ha, lintegral_congr_ae hU,
-    lintegral_const, measure_univ, mul_one, EReal.coe_ennreal_ofReal,
+  rw [logarithmicEnergy_eq_lintegral_logPotential_sub_add σ ha, lintegral_congr_ae hU]
+  simp only [lintegral_const, measure_univ, mul_one]
+  rw [EReal.coe_ennreal_ofReal,
     max_eq_left (sub_nonneg.mpr (min_le_right _ _)), ← EReal.coe_add, sub_add_cancel]
 
 /-- Integrating Hadamard's bound for the Vandermonde determinant: if `ν` is an atomless probability
@@ -218,7 +112,6 @@ private theorem card_mul_integral_log_dist_le {ν : Measure ℂ} [IsProbabilityM
     (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
       (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
   set P := Measure.infinitePi fun _ : ℕ ↦ ν
-  have hm : Measurable fun p : ℂ × ℂ ↦ Real.log (dist p.1 p.2) := by fun_prop
   -- Two distinct coordinates of the infinite product are distributed as `ν ⊗ ν`.
   have hpair (i j : Fin n) (hij : j ∈ Ioi i) :
       MeasurePreserving (fun x : ℕ → ℂ ↦ (x j, x i)) P (ν.prod ν) :=
@@ -227,8 +120,8 @@ private theorem card_mul_integral_log_dist_le {ν : Measure ℂ} [IsProbabilityM
       Integrable (fun x : ℕ → ℂ ↦ Real.log ‖x j - x i‖) P ∧
         ∫ x, Real.log ‖x j - x i‖ ∂P = ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν := by
     simp_rw [← Complex.dist_eq]
-    exact ⟨((hpair i j hij).integrable_comp hm.aestronglyMeasurable).mpr hint,
-      by rw [← (hpair i j hij).map_eq, integral_map (by fun_prop) hm.aestronglyMeasurable]⟩
+    have h := (hpair i j hij).hasLaw
+    exact ⟨h.integrable_comp hint, h.integral_comp hint.aestronglyMeasurable⟩
   have hbound : ∀ᵐ x ∂P, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ≤
       (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
     have hball : ∀ᵐ x ∂P, ∀ k, x k ∈ closedBall c R := ae_all_iff.mpr fun k ↦
@@ -290,12 +183,8 @@ theorem neg_log_le_logarithmicEnergy {ν : ProbabilityMeasure ℂ} {c : ℂ} {R 
   have h := card_mul_integral_log_dist_le hνK hint n
   -- The number of pairs is `n (n - 1) / 2`.
   have hN : 2 * (∑ i : Fin n, #(Ioi i) : ℝ) = n * (n - 1) := by
-    have hcard : ∑ i : Fin n, #(Ioi i) = n * (n - 1) / 2 := by
-      simp only [Fin.card_Ioi, Fin.sum_univ_eq_sum_range fun i ↦ n - 1 - i]
-      rw [sum_range_reflect (fun i ↦ i) n, sum_range_id]
-    rw [← Nat.cast_sum, hcard, Nat.cast_div (Nat.even_mul_pred_self n).two_dvd (by norm_num),
-      Nat.cast_mul, Nat.cast_pred (by omega)]
-    ring
+    simpa [nsmul_eq_mul, ← sum_mul, mul_comm, one_add_one_eq_two] using
+      sum_sum_Ioi_add_eq_card_sub_one_mul (fun _ : Fin n ↦ (1 : ℝ))
   have hn1 : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
