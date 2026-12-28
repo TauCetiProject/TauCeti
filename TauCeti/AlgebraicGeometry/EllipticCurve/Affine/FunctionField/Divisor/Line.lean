@@ -214,7 +214,7 @@ through `P` and `Q`, then `(μ (y - y₁) - ν (x - x₁)) / (x - x₃)` has div
 theorem principal_eq_of_eq_chord_div_vertical [DecidableEq F] {x₁ y₁ x₂ y₂ x₃ y₃ : F}
     {h₁ : W.Nonsingular x₁ y₁} {h₂ : W.Nonsingular x₂ y₂} {h₃ : W.Nonsingular x₃ y₃}
     (hx : x₁ ≠ x₂) (hadd : Point.some x₁ y₁ h₁ + .some x₂ y₂ h₂ = .some x₃ y₃ h₃) {μ ν : F}
-    (hμ : μ ≠ 0) (hν : μ * (y₁ - y₂) = ν * (x₁ - x₂)) {z : W.FunctionFieldˣ}
+    (hν : μ * (y₁ - y₂) = ν * (x₁ - x₂)) {z : W.FunctionFieldˣ}
     (hz : (z : W.FunctionField) =
       (algebraMap F W.FunctionField μ * (W.genericY - algebraMap F W.FunctionField y₁) -
         algebraMap F W.FunctionField ν * (W.genericX - algebraMap F W.FunctionField x₁)) /
@@ -224,6 +224,10 @@ theorem principal_eq_of_eq_chord_div_vertical [DecidableEq F] {x₁ y₁ x₂ y�
         WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x₂ y₂ h₂)).val -
         WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x₃ y₃ h₃)).val -
         WeilDivisor.ofPoint (Place.infinity W) := by
+  have hμ : μ ≠ 0 := by
+    rintro rfl
+    have hν0 : ν = 0 := by simpa [sub_ne_zero.mpr hx] using hν
+    exact z.ne_zero (by simp [hz, hν0])
   have hz0 := z.ne_zero
   rw [hz, div_ne_zero_iff] at hz0
   have hμ' : algebraMap F W.FunctionField μ ≠ 0 := by simpa using hμ

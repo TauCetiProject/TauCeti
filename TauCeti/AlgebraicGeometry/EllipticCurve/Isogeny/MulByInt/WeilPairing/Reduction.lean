@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Basic
+public import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Reduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
-import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Basic
@@ -37,14 +36,8 @@ divisors `[N]^* (T) - [N]^* (O)` and `[N]^* (T') - [N]^* (O)`, as reduction maps
 `e_N(S', T') = g'(P' + S') / g'(P')` for a point `P` whose reduction avoids the finitely many points
 where `g` may fail to reduce to `g'`, and the residues of the values of `g` are the values of `g'`.
 
-## Main definitions
-
-* `WeierstrassCurve.torsionReduction`: reduction of points, restricted to the `N`-torsion.
-
 ## Main results
 
-* `WeierstrassCurve.torsionReduction_bijective`: over a separably closed field, reduction is a
-  bijection from `W[N]` onto `W_κ[N]` for `N` invertible in `κ`.
 * `WeierstrassCurve.residue_weilPairing`: **the Weil pairing commutes with good reduction**.
 
 ## References
@@ -70,49 +63,6 @@ local notation "κ" => ResidueField v.valuationSubring
 local notation "W_κ" =>
   (WeierstrassCurve.map (integralModel v.valuationSubring W) (residue v.valuationSubring))
 
-omit [DecidableEq F] [DecidableEq (ResidueField v.valuationSubring)] in
--- An integer invertible in the residue field has valuation `1`.
-private theorem valuation_natCast_eq_one {N : ℕ} (hN : (N : κ) ≠ 0) : v N = 1 := by
-  rw [← map_natCast (residue O), residue_ne_zero_iff_isUnit] at hN
-  simpa using (Valuation.integer.integers v).one_of_isUnit hN
-
-omit [DecidableEq F] [DecidableEq (ResidueField v.valuationSubring)] in
-/-- An integer invertible in the residue field is invertible in `F`. -/
-theorem natCast_ne_zero_of_residue {N : ℕ} (hN : (N : κ) ≠ 0) : (N : F) ≠ 0 :=
-  v.ne_zero_iff.mp ((valuation_natCast_eq_one v hN).symm ▸ one_ne_zero)
-
-/-- **Reduction on the `N`-torsion**, at good reduction: the restriction of the reduction
-homomorphism `W(F) →+ W_κ(κ)` to the points of order dividing `N`. -/
-noncomputable def torsionReduction (N : ℤ) :
-    Submodule.torsionBy ℤ W.toAffine.Point N →+
-      Submodule.torsionBy ℤ (W_κ).toAffine.Point N :=
-  (torsionByMap N (Point.reductionHom v (W := W.toAffine)).toIntLinearMap).toAddMonoidHom
-
-/-- `WeierstrassCurve.torsionReduction` sends a point to its reduction. -/
-@[simp]
-theorem coe_torsionReduction_apply (N : ℤ) (P : Submodule.torsionBy ℤ W.toAffine.Point N) :
-    (torsionReduction v W N P : (W_κ).toAffine.Point) =
-      Point.reductionHom v (P : W.toAffine.Point) :=
-  coe_torsionByMap_apply _ _ _
-
-/-- **Reduction is a bijection on the `N`-torsion** over a separably closed field, at good
-reduction and for `N` invertible in the residue field: it is injective, and both groups have `N²`
-elements. -/
-theorem torsionReduction_bijective [IsSepClosed F] [W.IsElliptic] {N : ℕ} (hN : (N : κ) ≠ 0) :
-    Function.Bijective (torsionReduction v W N) := by
-  have hv : v ((N : ℤ) : F) = 1 := by simpa using valuation_natCast_eq_one v hN
-  have hNκ : ((N : ℤ) : κ) ≠ 0 := by simpa using hN
-  have : Finite (Submodule.torsionBy ℤ (W_κ).toAffine.Point (N : ℤ)) :=
-    (W_κ).finite_torsionBy (by rintro h; simp [h] at hNκ)
-  refine Function.Injective.bijective_of_nat_card_le (fun P Q hPQ ↦ Subtype.ext ?_)
-    (((W_κ).natCard_torsionBy_le_natAbs_sq hNκ).trans_eq ?_)
-  · exact Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v hv P.property Q.property
-      (by simpa using congrArg Subtype.val hPQ)
-  · symm
-    convert W.natCard_torsionBy (n := N) (v.ne_zero_iff.mp (hv ▸ one_ne_zero)) with P
-    simp only [Submodule.mem_torsionBy_iff, AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup]
-    convert Iff.rfl
-
 variable [IsSepClosed F] [W.IsElliptic]
 
 omit [IsIntegral v.valuationSubring W] [(integralModel v.valuationSubring W).IsElliptic]
@@ -135,17 +85,20 @@ private theorem residue_weilPairing_of_reducesTo (N : ℕ) [NeZero N] (hN : (N :
     {hψ' : psiFunctionField (W_κ) N ≠ 0}
     (hgT : Divisor.principal W.toAffine.isFunctionField g = weilPairingDivisor W hψ T)
     (hgT' : Divisor.principal (W_κ).toAffine.isFunctionField g' =
-      weilPairingDivisor (W_κ) hψ' (torsionReduction v W N T))
-    [HenselianLocalRing O] (hred : Affine.ReducesTo v W.toAffine g g') :
-    residue O ⟨((weilPairing W N (natCast_ne_zero_of_residue v hN) S T).toMul : Fˣ),
-      coe_weilPairing_mem_valuationSubring v W N (natCast_ne_zero_of_residue v hN) S T⟩ =
-      ((weilPairing (W_κ) N hN (torsionReduction v W N S) (torsionReduction v W N T)).toMul :
+      weilPairingDivisor (W_κ) hψ' (W.torsionReduction v N T))
+    (hred : Affine.ReducesTo v W.toAffine g g') :
+    residue O ⟨((weilPairing W N
+        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T).toMul : Fˣ),
+      coe_weilPairing_mem_valuationSubring v W N
+        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T⟩ =
+      ((weilPairing (W_κ) N hN (W.torsionReduction v N S) (W.torsionReduction v N T)).toMul :
         κˣ) := by
-  have hN' := natCast_ne_zero_of_residue v hN
+  have hN' := v.natCast_ne_zero_of_natCast_ne_zero_residueField hN
+  have := (ValuationRing.isStrictlyHenselianLocalRing (V := O) F).toHenselianLocalRing
   rw [reducesTo_iff] at hred
   -- evaluate at a point `P` whose reduction is generic
   have hshift := (add_left_injective
-    (torsionReduction v W N S : (W_κ).toAffine.Point)).tendsto_cofinite.eventually hred
+    (W.torsionReduction v N S : (W_κ).toAffine.Point)).tendsto_cofinite.eventually hred
   obtain ⟨Q, hQ, hQS⟩ := (hred.and hshift).exists
   obtain ⟨P, rfl⟩ := Point.reductionHom_surjective v Q
   obtain ⟨c, hc, hd⟩ := hQ P rfl
@@ -156,20 +109,19 @@ private theorem residue_weilPairing_of_reducesTo (N : ℕ) [NeZero N] (hN : (N :
   rw [key', ← map_mul]
   exact congrArg _ (Subtype.ext key)
 
-
 /-- **The Weil pairing commutes with good reduction** (Silverman III.8.1 and VII.3.1). Let `F` be
 separably closed with a valuation `v`, let `W` have good reduction at `v`, and let `N` be invertible
 in the residue field `κ`. Then the residue of `e_N(S, T)` is `e_N(S', T')`, the Weil pairing on the
 reduced curve at the reductions of `S` and `T`. -/
 theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
     (S T : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
-    residue O ⟨((weilPairing W N (natCast_ne_zero_of_residue v hN) S T).toMul : Fˣ),
-      coe_weilPairing_mem_valuationSubring v W N (natCast_ne_zero_of_residue v hN) S T⟩ =
-      ((weilPairing (W_κ) N hN (torsionReduction v W N S) (torsionReduction v W N T)).toMul :
+    residue O ⟨((weilPairing W N
+        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T).toMul : Fˣ),
+      coe_weilPairing_mem_valuationSubring v W N
+        (v.natCast_ne_zero_of_natCast_ne_zero_residueField hN) S T⟩ =
+      ((weilPairing (W_κ) N hN (W.torsionReduction v N S) (W.torsionReduction v N T)).toMul :
         κˣ) := by
-  have hN' := natCast_ne_zero_of_residue v hN
-  have := (ValuationRing.isStrictlyHenselianLocalRing (V := O) F).toHenselianLocalRing
-  have : Infinite (W_κ).toAffine.Point := inferInstance
+  have hN' := v.natCast_ne_zero_of_natCast_ne_zero_residueField hN
   have hNF : ((N : ℤ) : F) ≠ 0 := by simpa using hN'
   have hNκ : ((N : ℤ) : κ) ≠ 0 := by simpa using hN
   have hT := (Submodule.mem_torsionBy_iff _ _).mp T.property
@@ -190,7 +142,7 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
     rw [hg, weilPairingDivisor_eq_sum W hNF hR₀]
     simp [D, hs₀, map_sum]
   have hgT' : Divisor.principal (W_κ).toAffine.isFunctionField g' =
-      weilPairingDivisor (W_κ) (psiFunctionField_ne_zero (W_κ) hNκ) (torsionReduction v W N T) := by
+      weilPairingDivisor (W_κ) (psiFunctionField_ne_zero (W_κ) hNκ) (W.torsionReduction v N T) := by
     rw [hg', weilPairingDivisor_eq_sum (W_κ) hNκ (R₀ := Point.reductionHom v R₀)
       (by rw [← map_zsmul, hR₀, coe_torsionReduction_apply])]
     simp only [D, map_sum, map_sub, WeilDivisor.pushforward_ofPoint, map_add]
@@ -200,9 +152,9 @@ theorem residue_weilPairing (N : ℕ) [NeZero N] (hN : (N : κ) ≠ 0)
       rw [← map_zsmul, hP, map_zero]
     · simp only [hs₀, Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP hQ
       exact Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v
-        (by simpa using valuation_natCast_eq_one v hN) hP hQ hPQ
+        (by simpa using v.map_natCast_eq_one_of_natCast_ne_zero_residueField hN) hP hQ hPQ
     · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hP'
-      obtain ⟨P, hP⟩ := (torsionReduction_bijective v W hN).2
+      obtain ⟨P, hP⟩ := (W.torsionReduction_bijective v hN).2
         ⟨P', (Submodule.mem_torsionBy_iff _ _).mpr hP'⟩
       exact ⟨P, by
         rw [Set.Finite.coe_toFinset]; exact (Submodule.mem_torsionBy_iff _ _).mp P.property,

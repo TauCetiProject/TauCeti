@@ -93,7 +93,7 @@ theorem nsmul_ker_nonsingularReductionHom_bijective_of_localField {n : ℕ} (hn 
       rw [TauCeti.valuationSubring_valuation_maximalPrime]
       infer_instance
     have hle := Point.valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_nsmul_eq_zero
-      (TauCeti.maximalPrime K) (TauCeti.natCast_notMem_maximalPrime (L := K) hn) hP0
+      (TauCeti.maximalPrime K) (TauCeti.natCast_notMem_maximalPrime (L := K) hn)
       (congrArg Subtype.val hnP)
     exact hpole.not_ge ((TauCeti.isEquiv_valuation_maximalPrime K).le_one_iff_le_one.mp hle.1)
   constructor

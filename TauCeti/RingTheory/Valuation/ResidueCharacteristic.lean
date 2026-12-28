@@ -44,6 +44,9 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   exactly when the residue characteristic does not divide it.
 * `ValuationSubring.valuation_natCast_lt_one`: the residue characteristic has valuation less
   than `1`.
+* `Valuation.map_natCast_eq_one_of_natCast_ne_zero_residueField`,
+  `Valuation.natCast_ne_zero_of_natCast_ne_zero_residueField`: a natural number that is nonzero in
+  the residue field of a valuation has valuation `1`, so it is nonzero in the field.
 * `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
   integer has valuation less than `1`.
 * `ValuationSubring.ringChar_residueField_eq_iff_valuation_lt_one`: a prime is the residue
@@ -76,6 +79,21 @@ public section
 open IsLocalRing
 
 namespace Valuation
+
+/-- A natural number that is nonzero in the residue field of a valuation has valuation `1`. -/
+theorem map_natCast_eq_one_of_natCast_ne_zero_residueField {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {n : ℕ}
+    (hn : (n : ResidueField v.valuationSubring) ≠ 0) : v n = 1 := by
+  rw [← map_natCast (residue v.valuationSubring), residue_ne_zero_iff_isUnit] at hn
+  simpa using (integer.integers v).one_of_isUnit hn
+
+/-- A natural number that is nonzero in the residue field of a valuation on a field `K` is nonzero
+in `K`. -/
+theorem natCast_ne_zero_of_natCast_ne_zero_residueField {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {n : ℕ}
+    (hn : (n : ResidueField v.valuationSubring) ≠ 0) : (n : K) ≠ 0 :=
+  v.ne_zero_iff.mp
+    ((v.map_natCast_eq_one_of_natCast_ne_zero_residueField hn).symm ▸ one_ne_zero)
 
 /-- If the residue field of a valuation has characteristic zero, then no nonzero integer is in
 the maximal ideal. -/
