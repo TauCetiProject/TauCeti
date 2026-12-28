@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.GradedModuleCat.ZMod
 public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 /-!

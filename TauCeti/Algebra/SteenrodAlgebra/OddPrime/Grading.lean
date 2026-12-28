@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.ZMod
 public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 /-!

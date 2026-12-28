@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.Algebra.Module.ZMod
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
-public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 /-!
 # Graded modules over algebras over `ℤ/n`
@@ -17,7 +16,7 @@ Let `A` be an algebra over `ℤ/n`. The scalars from `ℤ/n` in an `A`-module ar
 additive subgroup is stable under them. A grading of an `A`-module can therefore be given by
 additive subgroups instead of `ℤ/n`-submodules, and no action of `ℤ/n` has to be specified. If the
 grading of `A` is given by the degrees of generators, it suffices that the generators raise degrees
-as they should.
+as they should: this is `TauCeti.GradedAlgebra.gradedSMul_wordSpan_zmod`.
 
 This is the form in which modules over algebras of cohomology operations arise.
 
@@ -25,11 +24,6 @@ This is the form in which modules over algebras of cohomology operations arise.
 
 * `TauCeti.GradedModuleCat.ofAddSubgroups`: the graded module given by an `A`-module with a grading
   by additive subgroups.
-
-## Main results
-
-* `TauCeti.GradedAlgebra.gradedSMul_wordSpan_zmod`: a module is graded over the algebra as soon as
-  the generators act with their degrees.
 -/
 
 public section
@@ -37,21 +31,6 @@ public section
 namespace TauCeti
 
 universe v
-
-/-- If each generator `e s` of a `ℤ/n`-algebra raises degrees in a module by `deg s`, then the
-module is graded over the word spans. Here the homogeneous parts of the module only have to be
-additive submonoids. -/
-theorem GradedAlgebra.gradedSMul_wordSpan_zmod {n : ℕ} [NeZero n] {A S Γ ι M σ : Type*}
-    [AddMonoid Γ] [AddAction Γ ι] [Semiring A] [Algebra (ZMod n) A] [AddCommMonoid M] [Module A M]
-    [SetLike σ M] [AddSubmonoidClass σ M] {e : S → A} {deg : S → Γ} {ℳ : ι → σ}
-    (h : ∀ s i, ∀ x ∈ ℳ i, e s • x ∈ ℳ (deg s +ᵥ i)) :
-    SetLike.GradedSMul (wordSpan (ZMod n) e deg) ℳ :=
-  letI : Module (ZMod n) M := Module.restrictScalars (ZMod n) A M
-  haveI : IsScalarTower (ZMod n) A M := .restrictScalars (ZMod n) A M
-  haveI : SMulMemClass σ (ZMod n) M := ⟨fun c _ hx ↦ by
-    rw [← ZMod.natCast_zmod_val c, Nat.cast_smul_eq_nsmul]
-    exact nsmul_mem hx _⟩
-  gradedSMul_wordSpan h
 
 namespace GradedModuleCat
 
