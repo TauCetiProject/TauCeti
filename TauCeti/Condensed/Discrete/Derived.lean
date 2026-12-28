@@ -74,7 +74,7 @@ theorem mem_essImage_mapDerivedCategory_discrete_iff (K : DerivedCategory (Conde
     (discrete (ModuleCat.{u + 1} R)).mapDerivedCategory.essImage K ↔
       ∀ n : ℤ, ((homologyFunctor (CondensedMod.{u} R) n).obj K).IsDiscrete := by
   let adj := discreteUnderlyingAdj (ModuleCat.{u + 1} R)
-  rw [adj.essImage_mapDerivedCategory_left_iff]
+  rw [adj.mem_essImage_mapDerivedCategory_left_iff]
   exact forall_congr' fun _ ↦
     (Sheaf.isConstant_iff_mem_essImage _ CompHaus.isTerminalPUnit adj _).symm
 
