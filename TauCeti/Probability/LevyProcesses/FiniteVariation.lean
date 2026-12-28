@@ -46,9 +46,11 @@ decomposition.
   (`TauCeti.HasLevyTriplet.expNeg_le_lintegral_expNeg`). With `d = b - ∫ x 1_{|x| ≤ 1} dν` this
   gives `E e^{-c V} ≥ exp (-t (c |d| + ∫ (1 - e^{-c |x|}) dν))`, which tends to `1` as `c → 0`.
 
-In particular the paths have bounded variation on `[0, t]` either almost surely or almost never.
-Both conditions are needed: Brownian motion has the triplet `(0, 1, 0)`, and the Cauchy process,
-with `ν(dx) = dx / (π x²)`, has `σ² = 0` and `∫ min (1, |x|) dν = ∞`.
+So either almost every path has bounded variation on every bounded interval, or almost every path
+has unbounded variation on every interval `[s, t]`, `s < t`
+(`TauCeti.IsLevyProcess.ae_forall_not_boundedVariationOn`). Both conditions are needed: Brownian
+motion has the triplet `(0, 1, 0)`, and the Cauchy process, with `ν(dx) = dx / (π x²)`, has `σ² = 0`
+and `∫ min (1, |x|) dν = ∞`.
 
 ## Main results
 
@@ -58,6 +60,8 @@ with `ν(dx) = dx / (π x²)`, has `σ² = 0` and `∫ min (1, |x|) dν = ∞`.
   `TauCeti.IsLevyProcess.gaussVar_eq_zero_and_lintegral_lt_top_of_frequently_boundedVariationOn`:
   the two directions of the criterion.
 * `TauCeti.IsLevyProcess.ae_boundedVariationOn_iff`: the criterion.
+* `TauCeti.IsLevyProcess.ae_forall_not_boundedVariationOn`: when the criterion fails, almost every
+  path has unbounded variation on every interval.
 
 ## References
 
@@ -188,6 +192,35 @@ theorem IsLevyProcess.gaussVar_eq_zero_and_lintegral_lt_top_of_frequently_bounde
           field_simp
   exact ⟨hX.gaussVar_eq_zero_of_frequently hT hsmall,
     (hX.lintegral_min_one_abs_le_of_frequently hT hsmall).trans_lt ENNReal.coe_lt_top⟩
+
+/-- **Infinite variation on every interval.** Let `X` be a Lévy process such that the law of `X 1`
+has a triplet `(b, σ², ν)` with `σ² ≠ 0` or `∫ min (1, |x|) dν = ∞`. Then almost every path of `X`
+has unbounded variation on every interval `[s, t]`, `s < t`. -/
+theorem IsLevyProcess.ae_forall_not_boundedVariationOn (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T)
+    (h : ¬ (T.gaussVar = 0 ∧ ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂T.levyMeasure < ∞)) :
+    ∀ᵐ ω ∂P, ∀ s t : ℝ≥0, s < t → ¬ BoundedVariationOn (X · ω) (Icc s t) := by
+  -- For fixed `s < t`, restart the process at `s`.
+  have hfix (s t : ℝ≥0) (hst : s < t) : ∀ᵐ ω ∂P, ¬ BoundedVariationOn (X · ω) (Icc s t) := by
+    have hY : HasLevyTriplet (P.map fun ω ↦ X (s + 1) ω - X s ω) T :=
+      (hX.map_eval_add_sub s 1).symm ▸ hT
+    refine not_frequently.1 fun hf ↦ h <|
+      (hX.shift s).gaussVar_eq_zero_and_lintegral_lt_top_of_frequently_boundedVariationOn hY
+        (tsub_pos_of_lt hst) (hf.mono fun ω hω ↦ ?_)
+    have hshift : BoundedVariationOn (fun u ↦ X (s + u) ω) (Icc 0 (t - s)) :=
+      ne_top_of_le_ne_top hω <| eVariationOn.comp_le_of_monotoneOn (X · ω) (s + ·)
+        (add_right_mono.monotoneOn _) fun u hu ↦
+          ⟨le_self_add, (le_tsub_iff_left hst.le).1 hu.2⟩
+    exact (IsometryEquiv.subRight (X s ω)).isometry.lipschitzWith.comp_boundedVariationOn hshift
+  -- Every interval contains one with endpoints in a countable dense set.
+  let d := TopologicalSpace.denseSeq ℝ≥0
+  have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq ℝ≥0
+  have hall : ∀ᵐ ω ∂P, ∀ m n, d m < d n → ¬ BoundedVariationOn (X · ω) (Icc (d m) (d n)) :=
+    ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ae_all_iff.2 (hfix _ _)
+  filter_upwards [hall] with ω hω s t hst hbv
+  obtain ⟨_, ⟨m, rfl⟩, hm⟩ := hd.exists_between hst
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hd.exists_between hm.2
+  exact hω m n hn.1 (hbv.mono (Icc_subset_Icc hm.1.le hn.2.le))
 
 /-! ### Finite variation of the paths from finite variation of the triplet -/
 
