@@ -267,12 +267,8 @@ theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
   have hmk (a : G) : QuotientGroup.kerLift ρ (QuotientGroup.mk' ρ.ker a) = ρ a :=
     QuotientGroup.kerLift_mk ρ a
   have hc (y : C) : Continuous fun a : G ⧸ ρ.ker ↦ QuotientGroup.kerLift ρ a y := by
-    -- The quotient projection is the canonical map for the kernel setoid.
-    apply (isQuotientMap_quotient_mk' (s := QuotientGroup.leftRel ρ.ker)).continuous_iff.mpr
-    have hcoe (a : G) : QuotientGroup.kerLift ρ
-        (@Quotient.mk' G (QuotientGroup.leftRel ρ.ker) a) = ρ a :=
-      QuotientGroup.kerLift_mk ρ a
-    simpa only [Function.comp_def, hcoe] using hcont y
+    apply (QuotientGroup.isQuotientMap_mk ρ.ker).continuous_iff.mpr
+    simpa only [Function.comp_def, QuotientGroup.kerLift_mk] using hcont y
   have hi := QuotientGroup.kerLift_injective ρ
   have : TotallyDisconnectedSpace (G ⧸ ρ.ker) :=
     totallyDisconnectedSpace_of_continuous_orbit _ hi hc
