@@ -32,6 +32,8 @@ Galois group.
   `PadicAlgCl p`-algebra on `B_dR⁺` and `B_dR`.
 * `PadicAlgCl.bDeRhamPlusResidueAlgHom`: the map `θ : B_dR⁺ → ℂ_p` as a homomorphism of
   `PadicAlgCl p`-algebras.
+* `TauCeti.PadicComplexInt.smulCommClass_bDeRham_of_algebraMap_eq`: the action of
+  `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear.
 
 ## Provenance
 
@@ -223,3 +225,24 @@ instance [Algebra F (BDeRhamPlus O p)] [IsScalarTower F (PadicAlgCl p) (BDeRhamP
 end Algebra
 
 end PadicAlgCl
+
+namespace TauCeti.PadicComplexInt
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "O" => 𝓞_ℂ_[p]
+
+variable {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
+  [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The action of `Gal(PadicAlgCl p / K)` on `B_dR` is `K`-linear, where `K` acts on `B_dR` through
+its embedding in `B_dR⁺`. -/
+theorem smulCommClass_bDeRham_of_algebraMap_eq [Algebra K (BDeRham O p)]
+    (hK : ∀ a : K, algebraMap K (BDeRham O p) a = algebraMap (BDeRhamPlus O p) (BDeRham O p)
+      (PadicAlgCl.toBDeRhamPlus p (algebraMap K (PadicAlgCl p) a))) :
+    SMulCommClass (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) K (BDeRham O p) where
+  smul_comm σ a b := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hK,
+      BDeRham.smul_algebraMap_eq_algebraMap_smul, PadicAlgCl.smul_toBDeRhamPlus, AlgEquiv.commutes]
+
+end TauCeti.PadicComplexInt

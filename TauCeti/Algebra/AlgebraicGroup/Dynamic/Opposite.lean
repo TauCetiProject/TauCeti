@@ -55,6 +55,15 @@ theorem conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     genericPoint_eq_pointsHom, inv_inv]
   rw [constPoint_apply, AlgHom.mapValue_apply]
 
+/-- The coefficients of the conjugation families of opposite cocharacters are the same, with
+opposite indices. -/
+theorem coeff_conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] A)) (h : H) (n : ℤ) :
+    ((conjugate A l.oppositeCocharacter g).ofConv h).coeff n =
+      ((conjugate A l g).ofConv h).coeff (-n) := by
+  rw [conjugate_oppositeCocharacter]
+  simp [AlgHom.mapValue_apply]
+
 /-- Opposite cocharacters have the same Levi subgroup. -/
 @[simp]
 theorem levi_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
@@ -69,13 +78,9 @@ theorem levi_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
 theorem parabolic_inf_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     parabolic A l ⊓ parabolic A l.oppositeCocharacter = levi A l := by
   ext g
-  have hopp (h : H) (n : ℤ) : ((conjugate A l.oppositeCocharacter g).ofConv h).coeff n =
-      ((conjugate A l g).ofConv h).coeff (-n) := by
-    rw [conjugate_oppositeCocharacter]
-    simp [AlgHom.mapValue_apply]
   rw [Subgroup.mem_inf, mem_parabolic_iff_forall_coeff_conjugate_eq_zero,
     mem_parabolic_iff_forall_coeff_conjugate_eq_zero, mem_levi_iff_forall_coeff_conjugate_eq_zero]
-  simp only [hopp]
+  simp only [coeff_conjugate_oppositeCocharacter]
   refine ⟨fun ⟨hneg, hpos⟩ h n hn ↦ ?_,
     fun hg ↦ ⟨fun h n hn ↦ hg h n hn.ne, fun h n hn ↦ hg h (-n) (neg_ne_zero.mpr hn.ne)⟩⟩
   rcases hn.lt_or_gt with hn | hn

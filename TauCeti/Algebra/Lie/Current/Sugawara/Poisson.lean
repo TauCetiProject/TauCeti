@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.VectorField
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.DividedCommutator
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Character
 public import TauCeti.Algebra.Lie.Current.Sugawara.Coordinate
 public import TauCeti.Algebra.Lie.Current.Sugawara.Independence
 public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
@@ -36,9 +36,8 @@ derivations of `Û`. If the derivation `D` represents `θ α`, then the first-or
 `χ + ε χ ∘ D` of the character `χ` is given by the value at `χ` of the anchor of `α`. For `α` in the
 `Z`-span of the differentials `d ψ(f)`, this motion replaces `q_χ` by `q_χ + ε P_(q_χ)(v)` for a
 Laurent series `v`, where `P_q(v) = v q' + 2 v' q - (1/2) v'''`
-(`TauCeti.ProjectiveGeneralLinear.operLieDeriv`). For `α = d ψ(f)` the series `v` is a multiple of
-the gradient of `f` at `q_χ`. The vectors `P_q(v)` are tangent to the gauge classes, so along `θ α`
-the oper changes, to first order, only by a gauge transformation.
+(`TauCeti.ProjectiveGeneralLinear.operLieDeriv`). The vectors `P_q(v)` are tangent to the gauge
+classes, so along `θ α` the oper changes, to first order, only by a gauge transformation.
 
 The homomorphism `ψ` is not surjective in general, and the results on the anchor concern only its
 image. For `𝔰𝔩₂` in characteristic zero it is an isomorphism by a theorem of Feigin and Frenkel,
@@ -51,13 +50,20 @@ which is not used here.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraCenterHom_coord`: the homomorphism
+  `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends `q_j` to the critical mode `S_{-j-2}`.
 * `TauCeti.CurrentAlgebra.comp_sugawaraOperHom`: `χ ∘ ψ` is evaluation at `q_χ`.
 * `TauCeti.CurrentAlgebra.isPoissonHom_sugawaraOperHom`: the Poisson property of `ψ`.
-* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom`,
-  `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
-  motion of a central character along `θ (d ψ(f))`, and along `θ α`.
-* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_characterDeformation`: the oper of the
-  deformed character is gauge equivalent to the constant deformation.
+* `TauCeti.CurrentAlgebra.exists_characterDeformation_comp_sugawaraOperHom_eq`: the first-order
+  motion of a central character along `θ α`.
+* `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder`: the
+  first-order motion of a central character along any derivation `D` of `Û` for which `χ ∘ D`, on
+  the functions on opers, is the derivative at `q_χ` in the direction of a Laurent series.
+* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq`: if the
+  motion of `χ` along a derivation is evaluation at `q_χ + ε P_(q_χ)(v)`, the oper of the deformed
+  character is gauge equivalent to the constant deformation.
+* `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_characterDeformation`: this holds for the
+  motions along `θ α`.
 
 ## References
 
@@ -88,6 +94,22 @@ local notation "Z" => Subalgebra.center K Û
 
 /-! ### The normalized homomorphism to the critical center -/
 
+/-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraCenterHom` sends the coordinate `q_j` to the
+critical Segal--Sugawara mode `S_{-j-2}`. -/
+@[simp]
+theorem sugawaraCenterHom_coord (j : ℤ) :
+    sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
+  Subtype.ext (by rw [coe_sugawaraCenterHom_coord, coe_criticalSugawaraMode])
+
+variable {hΦ hΦs} in
+/-- The inverse of `TauCeti.CurrentAlgebra.sugawaraCenterEquiv` sends the critical Segal--Sugawara
+mode `Sₙ` to the coordinate `q_{-n-2}`. -/
+@[simp]
+theorem sugawaraCenterEquiv_symm_criticalSugawaraMode [Nontrivial L]
+    (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h)) (n : ℤ) :
+    (sugawaraCenterEquiv h hs).symm (criticalSugawaraMode hΦ hΦs h n) = coord () (-n - 2) := by
+  rw [criticalSugawaraMode_def, sugawaraCenterEquiv_symm_sugawaraMode]
+
 /-- The normalized modes `(6 / dim L) S_{-j-2}` tend to zero in the center as `j → -∞`. -/
 private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ 𝓝 0) :
     ∃ N : ℕ, ∀ _ : Unit, ∀ j < -(N : ℤ),
@@ -100,9 +122,7 @@ private theorem exists_smul_criticalSugawaraMode_mem (V : Set Z) (hV : V ∈ �
     (hc.tendsto' 0 0 (by simp) hV)
   refine ⟨N, fun _ j hj ↦ ?_⟩
   have hmem := hN (show proj N (coord (k := K) () j) = 0 from proj_coord_of_lt () hj)
-  rw [Set.mem_preimage, map_smul] at hmem
-  convert hmem using 2
-  exact Subtype.ext (by simp)
+  rwa [Set.mem_preimage, map_smul, sugawaraCenterHom_coord] at hmem
 
 /-- **The functions on `PGL₂`-opers in the critical center.** At the critical level `2 a Φ = κ_L`,
 the continuous homomorphism from the functions of a Laurent series `q` to the center of `Û` which
@@ -131,8 +151,7 @@ theorem comp_sugawaraOperHom [TopologicalSpace K] [DiscreteTopology K] (χ : Z �
   refine algHom_ext_of_continuous (hχ.comp (continuous_sugawaraOperHom hΦ hΦs h))
     (continuous_eval (exists_isPoleBound _)) fun _ j ↦ ?_
   rw [AlgHom.comp_apply, sugawaraOperHom_coord, AlgHom.map_smul_of_tower, eval_coord,
-    coeff_sugawaraOperCoordinate, smul_eq_mul]
-  exact congrArg _ (congrArg χ (Subtype.ext (coe_criticalSugawaraMode ..)))
+    coeff_sugawaraOperCoordinate, smul_eq_mul, criticalSugawaraMode_def]
 
 /-! ### The Poisson property -/
 
@@ -190,11 +209,8 @@ theorem isPoissonHom_sugawaraOperHom :
     PoissonBracket.IsPoissonHom (-(6 / (a * Module.finrank K L)) • completedOperPoisson K)
       (completedCenterPoissonBracket Φ hΦ hΦs a) (sugawaraOperHom hΦ hΦs h) := by
   refine PoissonBracket.isPoissonHom_of_dense_adjoin dense_adjoin_range_coord
-    (continuous_sugawaraOperHom hΦ hΦs h) (fun f ↦ ?_) (fun z ↦ ?_) ?_
-  · have hr := (continuous_const_mul (algebraMap K (LaurentCoordinateAlgebra Unit K)
-      (-(6 / (a * Module.finrank K L))))).comp
-        ((continuous_completedOperPoisson K).comp (.prodMk_right f))
-    exact hr.congr fun g ↦ (Algebra.smul_def ..).symm
+    (continuous_sugawaraOperHom hΦ hΦs h)
+    (fun f ↦ (continuous_smul_completedOperPoisson K _).comp (.prodMk_right f)) (fun z ↦ ?_) ?_
   · exact ((continuous_completedCenterBracket Φ hΦ hΦs a).comp (.prodMk_right z)).congr fun w ↦
       (AlgHom.centerPoissonBracket_apply ..).symm
   · rintro _ ⟨⟨⟨⟩, i⟩, rfl⟩ _ ⟨⟨⟨⟩, j⟩, rfl⟩
@@ -207,43 +223,44 @@ variable [TopologicalSpace K] [DiscreteTopology K]
   (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K) (hχ : Continuous χ)
 
 omit [Invertible (2 : K)] in
-/-- If at `χ` the anchor of `α` is the vector `u` at `q_χ` on the functions on opers, then the
-deformation of `χ` along a derivation representing `θ α` is evaluation at `q_χ + ε u`. -/
-private theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
-    {α : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent}
-    {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
-    (hu : ∀ g, χ ⁅α, sugawaraOperHom hΦ hΦs h g⁆ =
+/-- **The motion of the oper of a central character.** Let `D` be a derivation of `Û`. If on the
+functions on opers the derivation `χ ∘ D` is the derivative at `q_χ` in the direction of the Laurent
+series `u`, then the first-order motion of the character `χ` along `D`, restricted to the functions
+on opers, is evaluation at `q_χ + ε u`. -/
+theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
+    {D : derivationLieAlgebra K Û} {u : K⸨X⸩}
+    (hu : ∀ g, (derivationLieAlgebra.characterDeformation D χ (sugawaraOperHom hΦ hΦs h g)).snd =
       (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd) :
-    (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
-        (sugawaraOperHom hΦ hΦs h) =
+    (derivationLieAlgebra.characterDeformation D χ).comp (sugawaraOperHom hΦ hΦs h) =
       evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
         (exists_isPoleBound _) (exists_isPoleBound _) := by
   ext g
   · rw [AlgHom.comp_apply, derivationLieAlgebra.fst_characterDeformation, fst_evalFirstOrder,
       ← AlgHom.comp_apply, comp_sugawaraOperHom]
-  · rw [AlgHom.comp_apply, AlgHom.snd_characterDeformation_of_mkQ_eq_cotangentToOuterDerivation
-      _ _ _ _ _ _ _ hD, hu]
+  · rw [AlgHom.comp_apply, hu]
 
-/-- **The anchor in oper coordinates.** Let `D` be a continuous derivation of `Û` representing
-`θ (d ψ(f))` for a function `f` on opers. The first-order motion of the character `χ` along `D`,
-restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, where `v` is the
-multiple `-(6 / (a dim L)) ∇f(q_χ)` of the gradient of `f`. -/
-theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra Unit K}
-    {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a
-      ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f))) :
-    (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
-        (sugawaraOperHom hΦ hΦs h) =
+/-- **Motions along the vectors `P_q(v)` are isomonodromic.** If the first-order motion of the
+character `χ` along the derivation `D`, restricted to the functions on opers, is evaluation at
+`q_χ + ε P_(q_χ)(v)`, then the oper of the deformed character over the dual numbers is gauge
+equivalent to the constant deformation of the oper of `χ`. -/
+theorem exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq
+    {D : derivationLieAlgebra K Û} {v : K⸨X⸩}
+    (hv : (derivationLieAlgebra.characterDeformation D χ).comp (sugawaraOperHom hΦ hΦs h) =
       evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
-        (fun _ ↦ operLieDeriv (-(6 / (a * Module.finrank K L)) •
-          gradient (fun _ ↦ sugawaraOperCoordinate h χ hχ) (exists_isPoleBound _) f ())
-            (sugawaraOperCoordinate h χ hχ)) (exists_isPoleBound _) (exists_isPoleBound _) :=
-  characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ hD fun g ↦ by
-    rw [PoissonBracket.d_lie,
-      apply_poissonBracket_eq_snd_evalFirstOrder (isPoissonHom_sugawaraOperHom hΦ hΦs h)
-        (comp_sugawaraOperHom hΦ hΦs h χ hχ), Algebra.algebraMap_self_apply]
+        (fun _ ↦ operLieDeriv v (sugawaraOperCoordinate h χ hχ))
+        (exists_isPoleBound _) (exists_isPoleBound _)) :
+    ∃ q : (DualNumber K)⸨X⸩,
+      (∀ j, q.coeff j = derivationLieAlgebra.characterDeformation D χ
+        (sugawaraOperHom hΦ hΦs h (coord () j))) ∧
+      ∃ g : GL (Fin 2) (DualNumber K)⸨X⸩,
+        (laurentSeriesAlgebraDerivation (DualNumber K)).pointGauge (pointOfMatrix 2 g)
+            (operTangent (DualNumber K) (HahnSeries.mapRingHom (TrivSqZeroExt.inlHom K K)
+              (sugawaraOperCoordinate h χ hχ))) =
+          operTangent (DualNumber K) q := by
+  refine ⟨_, fun j ↦ ?_, exists_pointGauge_operTangent_eq_dualNumber v _⟩
+  rw [← AlgHom.comp_apply, hv, evalFirstOrder_coord]
+  simp
 
 /-- **The anchor of a differential in oper coordinates.** Let `α` be a differential on the critical
 center in the span of the differentials of functions on opers, and let `D` be a continuous
@@ -264,7 +281,9 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
           (exists_isPoleBound _) (exists_isPoleBound _) := by
   obtain ⟨v, hv⟩ := exists_apply_lie_eq_snd_evalFirstOrder
     (isPoissonHom_sugawaraOperHom hΦ hΦs h) (comp_sugawaraOperHom hΦ hΦs h χ hχ) hα
-  exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ hD hv⟩
+  exact ⟨v, characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦
+    -- `θ` lies over the identity of the center, so the lemma gives the motion at `AlgHom.id K Z z`
+    (LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD χ _).trans (hv g)⟩
 
 /-- **The first-order motion of a central character along `θ` is isomonodromic.** Let `α` be a
 differential on the critical center in the span of the differentials of functions on opers, and let
@@ -287,9 +306,7 @@ theorem exists_pointGauge_operTangent_eq_characterDeformation
               (sugawaraOperCoordinate h χ hχ))) =
           operTangent (DualNumber K) q := by
   obtain ⟨v, hv⟩ := exists_characterDeformation_comp_sugawaraOperHom_eq hΦ hΦs h χ hχ hα hD
-  refine ⟨_, fun j ↦ ?_, exists_pointGauge_operTangent_eq_dualNumber v _⟩
-  rw [← AlgHom.comp_apply, hv, evalFirstOrder_coord]
-  simp
+  exact exists_pointGauge_operTangent_eq_of_characterDeformation_comp_eq hΦ hΦs h χ hχ hv
 
 end Poisson
 

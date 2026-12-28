@@ -248,8 +248,8 @@ noncomputable def deRhamGradedEquiv {ε : PreTilt O p} (hε : ε.IsPrimitiveRoot
     (fun g a ↦ (bDeRhamPlusResidueAlgHom_smul g a).symm)
     (χ := cyc (AlgEquiv.restrictScalarsHom ℚ_[p]))
     (smul_bDeRhamLogarithm_eq_cyc_restrictScalarsHom hε.untilt_eq_one)
-    (fun S _ hx ↦ exists_sub_algebraMap_mem_of_forall_smul_bDeRham_sub_mem_of_finiteDimensional
-      S hx) ((periodComparison_surjective_iff_of_scalars _ _ _ L).mp hρ) i).trans
+    (fun S _ hx ↦ exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem S hx)
+    ((periodComparison_surjective_iff_of_scalars _ _ _ L).mp hρ) i).trans
     (periodInvariantsCharTwistEquiv ρ i)
 
 /-- `deRhamGradedEquiv` sends the class of `d ∈ Filⁱ D_dR(V)` to its symbol. -/
@@ -281,8 +281,8 @@ theorem exists_basis_periodAction_eq_twist_smul
     (θ := (PadicAlgCl.bDeRhamPlusResidueAlgHom p).restrictScalars L)
     (fun g a ↦ (bDeRhamPlusResidueAlgHom_smul g a).symm)
     (smul_bDeRhamLogarithm_eq_cyc_restrictScalarsHom hε.untilt_eq_one)
-    (fun S _ hx ↦ exists_sub_algebraMap_mem_of_forall_smul_bDeRham_sub_mem_of_finiteDimensional
-      S hx) ((periodComparison_surjective_iff_of_scalars _ _ _ L).mp hρ)
+    (fun S _ hx ↦ exists_sub_toBDeRhamPlus_mem_of_forall_smul_sub_mem S hx)
+    ((periodComparison_surjective_iff_of_scalars _ _ _ L).mp hρ)
     (irreducible_bDeRhamLogarithm hε)
   rw [← Submodule.span_iUnion] at h
   obtain ⟨e, he⟩ := ((finBasis ℚ_[p] V).baseChange ℂ_[p]).exists_forall_mem_of_span_eq_top h
