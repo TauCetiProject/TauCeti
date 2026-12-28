@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
-import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.Tower
