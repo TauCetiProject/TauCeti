@@ -9,9 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Calculus.IntervalIntegral.SymmetricAverage
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.Probability.Cdf
 import TauCeti.Topology.Order.ProjIcc
 
@@ -44,40 +42,6 @@ namespace TauCeti.Probability.GaussianPlanar
 
 variable {w v c : ℝ} {f : ℝ → ℝ}
 
-/-- The Gaussian arc-length density of a nonincreasing graph is integrable even on an
-unbounded measurable set. The horizontal and vertical contributions are controlled by
-the one-dimensional Gaussian integrals on the domain and its image, respectively. -/
-theorem _root_.AntitoneOn.integrableOn_gaussianBoundaryDensity {s : Set ℝ}
-    (hf : AntitoneOn f s) (hs : MeasurableSet s) :
-    IntegrableOn (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
-      Real.sqrt (1 + (deriv f t) ^ 2)) s := by
-  -- Apply change of variables where the derivative exists. Elsewhere Lean's derivative is zero.
-  have hd : IntegrableOn (fun t ↦ (-deriv f t) • gaussianPDFReal 0 1 (f t)) s := by
-    have hm := hs.inter (measurableSet_of_differentiableAt ℝ f)
-    have hi := (integrableOn_image_iff_integrableOn_deriv_smul_of_antitoneOn
-      (f' := deriv f) hm (fun x hx ↦ hx.2.hasDerivAt.hasDerivWithinAt)
-      (hf.mono inter_subset_left) (gaussianPDFReal 0 1)).mp
-        (integrable_gaussianPDFReal 0 1).integrableOn
-    refine hi.of_forall_sdiff_eq_zero hs fun x hx ↦ ?_
-    have hnd : ¬ DifferentiableAt ℝ f x := fun h ↦ hx.2 ⟨hx.1, h⟩
-    simp [deriv_zero_of_not_differentiableAt hnd]
-  have hfm := aemeasurable_restrict_of_antitoneOn (μ := volume) hs hf
-  have hφ (x : ℝ) := gaussianPDFReal_nonneg 0 1 x
-  refine (((integrable_gaussianPDFReal 0 1).integrableOn.add hd.abs).mul_const
-    (gaussianPDFReal 0 1 0)).mono' (by fun_prop : AEMeasurable _ _).aestronglyMeasurable ?_
-  refine ae_of_all _ fun t ↦ ?_
-  rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (hφ _) (hφ _)) (Real.sqrt_nonneg _)),
-    Pi.add_apply, smul_eq_mul, abs_mul, abs_neg, abs_of_nonneg (hφ _), add_mul]
-  calc
-    _ ≤ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) * (1 + |deriv f t|) :=
-      mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.mp
-        (Real.sqrt_one_add_sq_sub_one_le_abs _)) (mul_nonneg (hφ _) (hφ _))
-    _ = gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) +
-        |deriv f t| * gaussianPDFReal 0 1 (f t) * gaussianPDFReal 0 1 t := by ring
-    _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left (gaussianPDFReal_le_self _ _ _) (hφ _))
-      (mul_le_mul_of_nonneg_left (gaussianPDFReal_le_self _ _ _)
-        (mul_nonneg (abs_nonneg _) (hφ _)))
-
 private noncomputable def regularData (w : ℝ) : Set (ℝ × ℝ × ℝ × ℝ) :=
   {z | ∃ (v : ℝ) (g : ℝ → ℝ), v ∈ Ioo 0 w ∧ Continuous g ∧
     ConcaveOn ℝ (Icc (-v) v) g ∧ (∀ t ∈ Icc (-v) v, g (-t) = g t) ∧
@@ -95,19 +59,10 @@ private theorem mem_regularData (hv : v ∈ Ioo 0 w) (hc : ContinuousOn f (Icc (
   refine ⟨v, g, hv, hgcont, hf.congr hg.symm, ?_, hd.congr (hg.mono Ioo_subset_Icc_self), ?_⟩
   · intro t ht
     rw [hg ht, hg (by constructor <;> linarith [ht.1, ht.2] : -t ∈ Icc (-v) v), he t ht]
-  · have hsub : Ioo 0 v ⊆ Ioo (-v) v := Ioo_subset_Ioo_left (neg_nonpos.mpr hv.1.le)
-    have hrad : stripRadius v f 0 = stripRadius v g 0 := by
-      simp only [stripRadius_def, stripLevel_def]
-      apply congrArg (gaussianReal 0 1).quantile
-      apply congrArg (cdf (gaussianReal 0 1) 0 + ·)
-      exact intervalIntegral.integral_congr_Ioo_of_le hv.1.le fun t ht ↦ by
-        rw [hg (Ioo_subset_Icc_self (hsub ht))]
-    have hbd : boundaryIntegral v f 0 = boundaryIntegral v g 0 := by
-      rw [boundaryIntegral_def, boundaryIntegral_def]
-      exact intervalIntegral.integral_congr_Ioo_of_le hv.1.le fun t ht ↦ by
-        rw [hg (Ioo_subset_Icc_self (hsub ht)),
-          (hg.mono Ioo_subset_Icc_self).deriv isOpen_Ioo (hsub ht)]
-    rw [hrad, hbd, hg (right_mem_Icc.mpr (neg_le_self hv.1.le))]
+  · have h : EqOn f g (uIoo 0 v) := hg.symm.mono ((uIoo_of_le hv.1.le).subset.trans
+      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left (neg_nonpos.mpr hv.1.le))))
+    rw [stripRadius_congr h, boundaryIntegral_congr h,
+      hg (right_mem_Icc.mpr (neg_le_self hv.1.le))]
 
 private theorem mem_closure_regularData_of_lt (hv : v ∈ Ioo 0 w)
     (hf : ConcaveOn ℝ (Ioo (-w) w) f) (he : ∀ t ∈ Ioo (-w) w, f (-t) = f t) :
@@ -183,15 +138,11 @@ private theorem mem_closure_regularData (hw : 0 < w) (hf : ConcaveOn ℝ (Ioo (-
       (stripLevel_mem_Ioo w f 0)).continuousAt.tendsto.comp
     simpa only [stripLevel_def] using (ht hmass).const_add (cdf (gaussianReal 0 1) 0)
   have hb : Tendsto (fun v ↦ boundaryIntegral v f 0) (𝓝[<] w) (𝓝 (boundaryIntegral w f 0)) := by
-    have hanti : AntitoneOn f (Ioo 0 w) := by
-      intro x hx y hy hxy
-      have hy' : y ∈ Ioo (-w) w := ⟨(neg_nonpos.mpr hw.le).trans_lt hy.1, hy.2⟩
-      have hneg : -y ∈ Ioo (-w) w := ⟨neg_lt_neg hy.2, (neg_lt_zero.mpr hy.1).trans hw⟩
-      simpa only [he y hy', min_self] using
-        hf.min_le_of_mem_Icc hneg hy' (show x ∈ Icc (-y) y from
-          ⟨(neg_nonpos.mpr hy.1.le).trans hx.1.le, hxy⟩)
-    have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le hw.le).mpr
-      (hanti.integrableOn_gaussianBoundaryDensity measurableSet_Ioo)
+    have hanti : AntitoneOn f (Ioo 0 w) :=
+      (hf.quasiconcaveOn.antitoneOn_of_even (fun t ht ↦ ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩)
+        he).mono fun t ht ↦ ⟨⟨(neg_lt_zero.mpr hw).trans ht.1, ht.2⟩, ht.1.le⟩
+    have hi := intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn
+      (uIoo_of_le hw.le ▸ hanti)
     simpa only [boundaryIntegral_def] using ht hi
   have hv : Tendsto (fun v ↦ v) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   apply isClosed_closure.mem_of_tendsto (hv.prodMk_nhds (hr.prodMk_nhds (hb.prodMk_nhds hc)))

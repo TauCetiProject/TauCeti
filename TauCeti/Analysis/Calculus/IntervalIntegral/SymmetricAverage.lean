@@ -10,12 +10,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Topology.MetricSpace.Lipschitz.Slope
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Symmetric interval averages
@@ -126,20 +126,16 @@ theorem _root_.LocallyLipschitzOn.tendsto_integral_intervalAverage_sub_add_deriv
         deriv (fun y ↦ ⨍ t in y - r..y + r, f t) x))
       (𝓝[>] 0) (𝓝 (∫ x in k, F (x, f x, deriv f x))) := by
   let : ProperSpace E := FiniteDimensional.proper_real E
-  obtain ⟨δ, hδ, hsub⟩ := hk.exists_cthickening_subset_open hs hks
-  obtain ⟨K, hK⟩ := (hf.mono hsub).exists_lipschitzOnWith_of_compact hk.cthickening
-  obtain ⟨M, hM⟩ := hk.cthickening.exists_bound_of_continuousOn hK.continuousOn
+  obtain ⟨U, hU, δ, hδ, hcU, hsub, hball⟩ := hk.exists_isOpen_closedBall_subset hs hks
+  obtain ⟨K, hK⟩ := (hf.mono hsub).exists_lipschitzOnWith_of_compact hcU
+  obtain ⟨M, hM⟩ := hcU.exists_bound_of_continuousOn hK.continuousOn
   obtain ⟨B, hB⟩ := (hk.prod ((isCompact_closedBall (0 : E) M).prod
     (isCompact_closedBall (0 : E) (K : ℝ)))).exists_bound_of_continuousOn hF.continuousOn
-  have hthin := thickening_subset_cthickening δ k
-  have hdom := hthin.trans hsub
-  have hw : ∀ᶠ r in 𝓝[>] (0 : ℝ),
-      ∀ x ∈ k, uIcc (x - r) (x + r) ⊆ thickening δ k := by
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hδ)]
-      with r (hr : 0 < r) (hrδ : r < δ)
-    intro x hx
-    rw [uIcc_of_le (by linarith), ← Real.closedBall_eq_Icc]
-    exact (closedBall_subset_ball hrδ).trans (ball_subset_thickening hx δ)
+  have hdom : U ⊆ s := subset_closure.trans hsub
+  have hw : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ x ∈ k, uIcc (x - r) (x + r) ⊆ U := by
+    filter_upwards [Ioc_mem_nhdsGT hδ] with r hr x hx
+    rw [uIcc_of_le (by linarith [hr.1]), ← Real.closedBall_eq_Icc]
+    exact hball x hx r hr.2
   let : IsFiniteMeasure (volume.restrict k) := ⟨by simpa using hk.measure_lt_top (μ := volume)⟩
   apply tendsto_integral_filter_of_norm_le_const
   · filter_upwards [hw] with r hr
@@ -153,13 +149,13 @@ theorem _root_.LocallyLipschitzOn.tendsto_integral_intervalAverage_sub_add_deriv
     filter_upwards [ae_restrict_mem hk.measurableSet] with x hx
     have h := hwin x hx
     have hb : ∀ t ∈ Ι (x - r) (x + r), ‖f t‖ ≤ M := fun t ht ↦
-      hM t (hthin (h (uIoc_subset_uIcc ht)))
+      hM t (subset_closure (h (uIoc_subset_uIcc ht)))
     refine hB _ ⟨hx, ?_, ?_⟩
     · rw [mem_closedBall, dist_zero_right]
       exact norm_setAverage_le_of_norm_le_const
-        ((norm_nonneg _).trans (hM x (self_subset_cthickening k hx))) hb
+        ((norm_nonneg _).trans (hM _ (subset_closure (h left_mem_uIcc)))) hb
     · rw [mem_closedBall, dist_zero_right]
-      exact (hK.mono hthin).norm_deriv_intervalAverage_sub_add_le isOpen_thickening h
+      exact (hK.mono subset_closure).norm_deriv_intervalAverage_sub_add_le hU h
   · filter_upwards [ae_restrict_mem hk.measurableSet,
       ae_restrict_of_ae (hf.ae_differentiableAt_of_mem hs)] with x hx hd
     have hc := hf.continuousOn
