@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Analysis.Matrix.EuclideanLin
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import TauCeti.Topology.Algebra.OrthogonalGroup
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
@@ -31,6 +32,8 @@ orthogonal group `TauCeti.specialOrthogonalGroup (EuclideanSpace ℝ ι)`.
 
 * `Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec`: a real special orthogonal matrix acts on
   `EuclideanSpace ℝ ι` by matrix-vector multiplication of coordinates.
+* `MvPolynomial.eval_smul_eq_eval_linearSubst`: evaluating a polynomial at `k • x` for
+  `k ∈ SO(ι)` is evaluating its linear substitution `MvPolynomial.linearSubst k` at `x`.
 * `TauCeti.exists_mem_stabilizer_smul_eq`: in dimension at least three, the rotations fixing a
   vector `η` act transitively on each set `{x : ⟪η, x⟫ = a, |x| = r}`. The rotation is a product
   of two reflections: in `x - y`, which exchanges `x` and `y`, and in a nonzero vector orthogonal
@@ -173,6 +176,14 @@ theorem _root_.Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec
     k • z = WithLp.toLp 2 ((k : Matrix ι ι ℝ) *ᵥ WithLp.ofLp z) := by
   rw [Submonoid.smul_def, ← WithLp.toLp_ofLp (p := 2) ((k : Matrix ι ι ℝ) • z),
     WithLp.ofLp_smul, Matrix.smul_eq_mulVec]
+
+/-- Evaluating a polynomial at `k • x` for a rotation `k ∈ SO(ι)` is evaluating its linear
+substitution along `k` at `x`. -/
+theorem _root_.MvPolynomial.eval_smul_eq_eval_linearSubst
+    (k : Matrix.specialOrthogonalGroup ι ℝ) (x : EuclideanSpace ℝ ι) (q : MvPolynomial ι ℝ) :
+    MvPolynomial.eval (fun i ↦ (k • x) i) q =
+      MvPolynomial.eval (fun i ↦ x i) (MvPolynomial.linearSubst (k : Matrix ι ι ℝ) q) := by
+  rw [MvPolynomial.eval_linearSubst, Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec]
 
 /-- **The stabilizer of `η` is transitive on the parallel spheres.** In dimension at least three,
 two vectors `x` and `y` with the same inner product with `η` and the same norm are related by a

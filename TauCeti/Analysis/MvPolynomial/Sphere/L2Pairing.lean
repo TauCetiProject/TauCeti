@@ -107,6 +107,7 @@ theorem sphereForm_nondegenerate [Nonempty ι] : (sphereForm ι d).Nondegenerate
 
 /-- The pairing `∫ p q dσ` is invariant under the orthogonal group acting on `H_d` by
 `MvPolynomial.harmonicRep`: `B(g • p, g • q) = B(p, q)`. -/
+@[simp]
 theorem sphereForm_harmonicRep [DecidableEq ι] (g : Matrix.orthogonalGroup ι ℝ)
     (p q : harmonicSubmodule ι ℝ d) :
     sphereForm ι d (harmonicRep ι ℝ d g p) (harmonicRep ι ℝ d g q) = sphereForm ι d p q := by

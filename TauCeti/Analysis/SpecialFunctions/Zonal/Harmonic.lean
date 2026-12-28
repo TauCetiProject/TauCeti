@@ -9,12 +9,10 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.MvPolynomial.LinearForm
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
-public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Matrix.SpecialOrthogonal
 import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.MvPolynomial.Laplacian
@@ -45,7 +43,6 @@ Groups*, §7, p. 23).
 * `TauCeti.zonalHarmonic_mem_harmonicSubmodule`: for `n ≥ 2` and a unit vector `η`, `Z_{l,η}`
   is a harmonic homogeneous polynomial of degree `l`.
 * `TauCeti.eval_zonalHarmonic`: for `n ≥ 2` and `|x| = 1`, `Z_{l,η}(x) = ω_{n,l}(⟪η, x⟫)`.
-* `TauCeti.eval_smul_eq_eval_linearSubst`: `p(k x) = (linearSubst k p)(x)` for `k ∈ SO(n)`.
 * `TauCeti.eval_smul_zonalHarmonic`: `Z_{l,η}(k x) = Z_{l,η}(x)` for every `k ∈ SO(n)` fixing
   `η`.
 
@@ -203,15 +200,6 @@ theorem eval_zonalHarmonic_eq_of_inner_eq {n : ℕ} (l : ℕ)
   simp only [zonalHarmonic_def, map_sum, apply_ite (MvPolynomial.eval _), map_zero, map_mul,
     map_pow, MvPolynomial.eval_C, eval_linearForm, MvPolynomial.eval_normSq,
     ← EuclideanSpace.real_norm_sq_eq, hinner, hnorm]
-
-/-- Evaluating a polynomial at `k • x` for a rotation `k ∈ SO(n)` is evaluating its substitution
-along `k` at `x`. -/
-theorem eval_smul_eq_eval_linearSubst {n : ℕ} (k : Matrix.specialOrthogonalGroup (Fin n) ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (q : MvPolynomial (Fin n) ℝ) :
-    MvPolynomial.eval (fun i ↦ (k • x) i) q =
-      MvPolynomial.eval (fun i ↦ x i)
-        (MvPolynomial.linearSubst (k : Matrix (Fin n) (Fin n) ℝ) q) := by
-  rw [MvPolynomial.eval_linearSubst, Matrix.SpecialOrthogonalGroup.smul_eq_toLp_mulVec]
 
 /-- **Invariance.** The zonal harmonic is invariant under every rotation `k ∈ SO(n)` fixing
 `η`: `Z_{l,η}(k x) = Z_{l,η}(x)`. -/
