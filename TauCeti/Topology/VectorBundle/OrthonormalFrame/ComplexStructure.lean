@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Reduction.Lift
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
-import TauCeti.Geometry.Symplectic.AlmostComplex.ContinuousLinearMap
 
 /-!
 # Unitary frames of a fibrewise orthogonal complex structure
@@ -184,7 +183,7 @@ theorem localComplexStructure_apply_apply (hJ₂ : ∀ b v, J b (J b v) = -v) (y
 variable {J} in
 /-- If `J` is continuous on the total space, `localComplexStructure` is continuous over the base set
 of `e`. -/
-private theorem continuousOn_localComplexStructure [ContinuousFiberNorm F E]
+theorem continuousOn_localComplexStructure [ContinuousFiberNorm F E]
     [FiniteDimensional ℝ V]
     (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     ContinuousOn (localComplexStructure J e cF β) e.baseSet := by
@@ -228,7 +227,8 @@ theorem mem_unitaryFrameBaseSet_iff {y : B} :
 
 omit [Fact (finrank ℝ V = 4)] in
 variable {J} in
-private theorem isOpen_unitaryFrameBaseSet
+/-- If `J` is continuous on the total space, `unitaryFrameBaseSet` is open. -/
+theorem isOpen_unitaryFrameBaseSet
     (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     IsOpen (unitaryFrameBaseSet J e cF β c) :=
   ((ContinuousLinearMap.continuous_complexLineResidual (β 0) c).comp_continuousOn
@@ -239,7 +239,7 @@ private theorem isOpen_unitaryFrameBaseSet
 omit [ContinuousFiberNorm F E] in
 /-- Some vector of `β` lies outside the complex line of `β 0` for `J` read at `x`, so the sets
 `unitaryFrameBaseSet` for the vectors of `β` cover the base. -/
-private theorem exists_mem_unitaryFrameBaseSet (x : B) :
+theorem exists_mem_unitaryFrameBaseSet (x : B) :
     ∃ j, x ∈ unitaryFrameBaseSet J (trivializationAt F E x) cF β (β j) := by
   obtain ⟨j, hj⟩ := ContinuousLinearMap.exists_complexLineResidual_ne_zero
     (by have : finrank ℝ V = 4 := Fact.out
@@ -290,7 +290,7 @@ private theorem continuousOn_unitaryToAdaptedFourBasis_localComplexStructure
     fun y hy ↦ ⟨localComplexStructure_apply_apply e cF β hJ₂ y, hy.2⟩
 
 /-- The corrected frame is continuous over `unitaryFrameBaseSet`. -/
-private theorem continuousOn_mk_frame_localUnitaryFrame
+theorem continuousOn_mk_frame_localUnitaryFrame
     (hJ₂ : ∀ b v, J b (J b v) = -v)
     (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     ContinuousOn (fun y ↦ (⟨y, (localUnitaryFrame J e cF β c y).frame⟩ :
@@ -298,27 +298,12 @@ private theorem continuousOn_mk_frame_localUnitaryFrame
   refine ((e.orthonormalFrameBundle cF β).toOpenPartialHomeomorph.continuousOn_symm.comp
     (continuousOn_id.prodMk (continuousOn_unitaryToAdaptedFourBasis_localComplexStructure hJ₂ hJ))
     fun y hy ↦ (Trivialization.mem_target _).2 (by simpa using hy.1)).congr fun y _ ↦ ?_
-  rw [Function.comp_apply, e.orthonormalFrameBundle_symm_apply' cF β]
-  rfl
+  rw [Function.comp_apply, e.orthonormalFrameBundle_symm_apply' cF β, localUnitaryFrame_def]
+  simpa only [totalSpaceEquiv_apply, TotalSpace.smul_mk, Fiber.frame_ofFrame, id_eq] using
+    totalSpaceEquiv_smul (op (β.unitaryToAdaptedFourBasis c (localComplexStructure J e cF β y)))
+      ⟨y, .ofFrame (e.orthonormalFrameAt cF β y)⟩
 
 end Trivialization
-
-/-- An inner product space of dimension four has an orthonormal basis adapted to a given orthogonal
-complex structure `J₀`: `β 1 = J₀ (β 0)` and `β 3 = J₀ (β 2)`. -/
-private theorem exists_adapted_orthonormalBasis_four {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [CompleteSpace V] {J₀ : unitary (V →L[ℝ] V)}
-    (hJ₀ : ∀ v, (J₀ : V →L[ℝ] V) ((J₀ : V →L[ℝ] V) v) = -v) (hV : finrank ℝ V = 4) :
-    ∃ β : OrthonormalBasis (Fin 4) ℝ V,
-      β 1 = (J₀ : V →L[ℝ] V) (β 0) ∧ β 3 = (J₀ : V →L[ℝ] V) (β 2) := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
-  let J₀' : AlmostComplexStructure V := .ofContinuousLinearMap (J₀ : V →L[ℝ] V) hJ₀
-  -- `ofContinuousLinearMap_apply` rewrites `J₀' v` to `J₀ v`: this lets `Unitary.norm_map J₀` say
-  -- that `J₀'` preserves norms, and gives the frame relations for `(J₀ : V →L[ℝ] V)`.
-  obtain ⟨β₀, hβ₀⟩ := J₀'.exists_adapted_orthonormalBasis
-    (fun v ↦ by simpa [J₀'] using Unitary.norm_map J₀ v) 2
-    (hV.trans (by norm_num))
-  exact ⟨β₀.reindex (finCongr (by norm_num)), by simpa [J₀'] using hβ₀ 0,
-    by simpa [J₀'] using hβ₀ 1⟩
 
 /-- In rank four, the unitary frames of a continuous fibrewise orthogonal complex structure are a
 locally trivial reduction of the orthonormal frame bundle to the centralizer of `J₀`. -/
@@ -336,7 +321,7 @@ theorem isLocallyTrivialReduction_unitaryFrames {B : Type*} [TopologicalSpace B]
   have : Fact (finrank ℝ V = 4) := ⟨hV⟩
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨β, hβ₁, hβ₃⟩ := exists_adapted_orthonormalBasis_four hJ₀ hV
+  obtain ⟨β, hβ₁, hβ₃⟩ := Unitary.exists_adapted_orthonormalBasis_four hJ₀ hV
   let cF := Module.finBasisOfFinrankEq ℝ F hF
   -- The local frame of the trivialization at `x`, corrected by `unitaryToAdaptedFourBasis`, is a
   -- continuous local unitary frame over `unitaryFrameBaseSet`.
@@ -385,34 +370,6 @@ local instance : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = 4) :=
 local instance : ContinuousStar (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) :=
   NormedStarGroup.to_continuousStar (E := EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 
-open scoped Classical in
-omit [ContinuousFiberNorm F E] in
-variable (J J₀) in
-/-- The corrected frame `localUnitaryFrame` where it is unitary, and an arbitrary unitary frame
-elsewhere. -/
-private def localUnitarySection [∀ x, Nonempty (ReductionFiber (unitaryFrames F J J₀) x)]
-    (e : Trivialization F (π F E)) [e.IsLinear ℝ] (cF : Module.Basis (Fin 4) ℝ F)
-    (β : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4))) (c : EuclideanSpace ℝ (Fin 4))
-    (y : X) : ReductionFiber (unitaryFrames F J J₀) y :=
-  if h : (⟨y, (localUnitaryFrame J e cF β c y).frame⟩ :
-      OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin 4))) ∈ unitaryFrames F J J₀ then
-    ⟨localUnitaryFrame J e cF β c y, h⟩
-  else Classical.arbitrary _
-
-omit [ContinuousFiberNorm F E] in
-private theorem val_localUnitarySection [∀ x, Nonempty (ReductionFiber (unitaryFrames F J J₀) x)]
-    {e : Trivialization F (π F E)} [e.IsLinear ℝ] {cF : Module.Basis (Fin 4) ℝ F}
-    {β : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4))} {c : EuclideanSpace ℝ (Fin 4)}
-    (hJ₂ : ∀ b v, J b (J b v) = -v)
-    (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-      ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
-    (hβ : β 1 = (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (β 0) ∧
-      β 3 = (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (β 2)) {y : X}
-    (hy : y ∈ unitaryFrameBaseSet J e cF β c) :
-    (localUnitarySection J J₀ e cF β c y).val = localUnitaryFrame J e cF β c y := by
-  rw [localUnitarySection,
-    dite_eq_left (mk_frame_localUnitaryFrame_mem_unitaryFrames hJ₂ hJ₀ hβ.1 hβ.2 hy)]
-
 /-- The local sections of the unitary frames given by the corrected Gram–Schmidt frames
 `localUnitaryFrame`: near `x`, that of the preferred trivialization of `E` at `x`, for a basis of
 `F` and an orthonormal basis `β` of `ℝ⁴` adapted to `J₀` which do not depend on `x`, and a vector
@@ -426,10 +383,7 @@ def unitarySectionAtlas
     PrincipalBundle.SectionAtlas (Subgroup.centralizer {J₀})
       (reductionLift (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀
         finrank_euclideanSpace_fin hF)).P :=
-  let s := reductionLift (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀
-        finrank_euclideanSpace_fin hF)
-  have hs (x : X) : Nonempty (ReductionFiber (unitaryFrames F J J₀) x) := s.nonempty_P x
-  let hβ := exists_adapted_orthonormalBasis_four hJ₀ finrank_euclideanSpace_fin
+  let hβ := Unitary.exists_adapted_orthonormalBasis_four hJ₀ finrank_euclideanSpace_fin
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
   let cF := Module.finBasisOfFinrankEq ℝ F hF
   let hc := exists_mem_unitaryFrameBaseSet J cF hβ.choose
@@ -437,14 +391,11 @@ def unitarySectionAtlas
       (hβ.choose (hc x).choose)
     isOpen_baseSet x := isOpen_unitaryFrameBaseSet _ cF _ _ hJ
     mem_baseSet x := (hc x).choose_spec
-    sectionAt x := localUnitarySection J J₀ (trivializationAt F E x) cF hβ.choose
-      (hβ.choose (hc x).choose)
-    continuousOn_sectionAt x :=
-      (isInducing_reductionLift_toFrame _).continuousOn_iff.2 <|
-        (continuousOn_mk_frame_localUnitaryFrame hJ₂ hJ).congr fun y hy ↦
-          congrArg (fun φ : Fiber ℝ F E (EuclideanSpace ℝ (Fin 4)) y ↦
-            (⟨y, φ.frame⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin 4))))
-            (val_localUnitarySection hJ₂ hJ₀ hβ.choose_spec hy) }
+    sectionAt x y hy := ⟨localUnitaryFrame J (trivializationAt F E x) cF hβ.choose
+      (hβ.choose (hc x).choose) y, mk_frame_localUnitaryFrame_mem_unitaryFrames hJ₂ hJ₀
+        hβ.choose_spec.1 hβ.choose_spec.2 hy⟩
+    continuous_sectionAt x := (isInducing_reductionLift_toFrame _).continuous_iff.2 <|
+      continuousOn_iff_continuous_domRestrict.1 (continuousOn_mk_frame_localUnitaryFrame hJ₂ hJ) }
 
 /-- **The unitary frame bundle** of a rank-four bundle with a continuous fibrewise orthogonal
 complex structure `J`, as a lift of the orthonormal frame bundle along
@@ -485,13 +436,15 @@ theorem unitaryFrameLift_toFrame
 @[simp]
 theorem frameAt_unitaryFrameLift {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
     (unitaryFrameLift hJ hJ₂ hJ₀ hF).frameAt p = p.val.frame :=
-  OrthonormalFrameBundle.mk_eq_mk_iff.1 ((OrthonormalFrameLift.toFrame_mk _ p).symm.trans
-    (unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF ⟨x, p⟩))
+  (OrthonormalFrameLift.frameAt_withSectionAtlas _ (unitarySectionAtlas hJ hJ₂ hJ₀ hF) p).trans
+    (frameAt_reductionLift _ p)
 
 /-- The total space of the unitary frame bundle carries the topology induced from the orthonormal
 frame bundle, so that continuity of a map into it can be tested on the underlying frames. -/
 theorem isInducing_unitaryFrameLift_toFrame :
     Topology.IsInducing (unitaryFrameLift hJ hJ₂ hJ₀ hF).toFrame :=
+  -- `withSectionAtlas` changes only the atlas: the total space, its topology and the frame map
+  -- (`OrthonormalFrameLift.withSectionAtlas_toFrame`) are those of `reductionLift`.
   isInducing_reductionLift_toFrame (isLocallyTrivialReduction_unitaryFrames hJ hJ₂ hJ₀
         finrank_euclideanSpace_fin hF)
 
@@ -503,13 +456,9 @@ theorem exists_sectionAt_unitarySectionAtlas_eq (x : X) :
       (c : EuclideanSpace ℝ (Fin 4)),
       (unitarySectionAtlas hJ hJ₂ hJ₀ hF).baseSet x =
         unitaryFrameBaseSet J (trivializationAt F E x) cF β c ∧
-      ∀ y ∈ unitaryFrameBaseSet J (trivializationAt F E x) cF β c,
-        ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).sectionAt x y).val =
-          localUnitaryFrame J (trivializationAt F E x) cF β c y :=
-  have (x : X) : Nonempty (ReductionFiber (unitaryFrames F J J₀) x) :=
-    (unitaryFrameLift hJ hJ₂ hJ₀ hF).nonempty_P x
-  ⟨_, _, _, rfl, fun _ hy ↦ val_localUnitarySection hJ₂ hJ₀
-    (exists_adapted_orthonormalBasis_four hJ₀ finrank_euclideanSpace_fin).choose_spec hy⟩
+      ∀ y hy, ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).sectionAt x y hy).val =
+        localUnitaryFrame J (trivializationAt F E x) cF β c y :=
+  ⟨_, _, _, rfl, fun _ _ ↦ rfl⟩
 
 /-! ### Changing the model complex structure -/
 

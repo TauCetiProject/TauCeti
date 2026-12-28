@@ -186,17 +186,18 @@ variable {n : ℕ∞ω} [ENat.LEInfty n]
 include hJs in
 /-- The local sections giving the atlas of the unitary frame bundle are `C^n` as sections of the
 orthonormal frame bundle. -/
-private theorem contMDiffOn_sectionAt_unitarySectionAtlas [FiniteDimensional ℝ F]
+private theorem contMDiffOn_extendSection_unitarySectionAtlas [FiniteDimensional ℝ F]
     [Fact (finrank ℝ ℝ⁴ = finrank ℝ F)] (x : X) :
     ContMDiffOn IB (IB.prod (Unitary.model (ℝ⁴ →L[ℝ] ℝ⁴))) n
       (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (ℝ⁴ →L[ℝ] ℝ⁴)) (Fiber ℝ F E ℝ⁴)
-        ⟨y, ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).sectionAt x y).val⟩)
+        ⟨y, ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).extendSection x y).val⟩)
       ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).baseSet x) := by
   have : Fact (finrank ℝ ℝ⁴ = 4) := ⟨finrank_euclideanSpace_fin⟩
   obtain ⟨cF, β, c, h, h'⟩ := exists_sectionAt_unitarySectionAtlas_eq hJ hJ₂ hJ₀ hF x
   rw [h]
   exact (contMDiffOn_localUnitaryFrame (trivializationAt F E x) cF β c hJs hJ₂).congr
-    fun y hy ↦ by rw [h' y hy]
+    fun y hy ↦ by
+      rw [SectionAtlas.extendSection_of_mem _ (h.ge hy), h']
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   (d : Lie.EmbeddedLieSubgroupData (Unitary.model (ℝ⁴ →L[ℝ] ℝ⁴)) (Subgroup.centralizer {J₀}) E')
@@ -212,7 +213,7 @@ theorem contMDiffFiberBundle_unitaryFrameLift :
   have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
   have : Fact (finrank ℝ ℝ⁴ = finrank ℝ F) := ⟨by rw [finrank_euclideanSpace_fin, hF]⟩
   exact contMDiffFiberBundle_reductionLift_withSectionAtlas _ _
-    (contMDiffOn_sectionAt_unitarySectionAtlas hJ hJ₂ hJ₀ hF hJs) d
+    (contMDiffOn_extendSection_unitarySectionAtlas hJ hJ₂ hJ₀ hF hJs) d
 
 include hJs in
 /-- **The inclusion of the unitary frame bundle into the orthonormal frame bundle is `C^n`** when
@@ -224,7 +225,7 @@ theorem contMDiff_fiberwiseMap_frameFiber_unitaryFrameLift [FiniteDimensional �
       (fiberwiseMap (F := Subgroup.centralizer {J₀}) (F' := unitary (ℝ⁴ →L[ℝ] ℝ⁴))
         (unitaryFrameLift hJ hJ₂ hJ₀ hF).frameFiber) :=
   contMDiff_fiberwiseMap_frameFiber_reductionLift_withSectionAtlas _ _
-    (contMDiffOn_sectionAt_unitarySectionAtlas hJ hJ₂ hJ₀ hF hJs) d
+    (contMDiffOn_extendSection_unitarySectionAtlas hJ hJ₂ hJ₀ hF hJs) d
 
 end Lift
 

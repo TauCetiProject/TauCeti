@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.VectorBundle.OrthonormalFrame
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Reduction.Lift
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.SectionAtlas
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -40,9 +41,9 @@ public section
 
 noncomputable section
 
-open Bundle Manifold Module MulOpposite Set TauCeti TauCeti.PrincipalBundle
+open Bundle Manifold Module Set TauCeti TauCeti.PrincipalBundle
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold
 
 universe w
 
@@ -80,7 +81,7 @@ variable {X : Type*} [TopologicalSpace X]
     (fun y ↦ ManifoldTotalSpace.homeomorph
       (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
       (Fiber ℝ F E (EuclideanSpace ℝ (Fin n)))
-      ⟨y, (A.sectionAt x y).val⟩) (A.baseSet x))
+      ⟨y, (A.extendSection x y).val⟩) (A.baseSet x))
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   (d : Lie.EmbeddedLieSubgroupData
     (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) H E')
@@ -98,7 +99,8 @@ theorem contMDiffFiberBundle_reductionLift_withSectionAtlas :
   have := d.lieGroup
   refine A.contMDiffFiberBundle fun x x' y hy ↦ ?_
   -- Smoothness of the quotients is tested in the orthogonal group.
-  have h : ContMDiffOn IB IO k (fun b ↦ (division H (A.sectionAt x' b) (A.sectionAt x b) : O(n)))
+  have h : ContMDiffOn IB IO k
+      (fun b ↦ (division H (A.extendSection x' b) (A.extendSection x b) : O(n)))
       (A.baseSet x ∩ A.baseSet x') :=
     (((hA x').mono inter_subset_right).division ((hA x).mono inter_subset_left)).congr
       fun y _ ↦ coe_division_reductionLift hS _ _
@@ -114,41 +116,22 @@ theorem contMDiff_fiberwiseMap_frameFiber_reductionLift_withSectionAtlas :
   let := d.chartedSpace
   have hk : k ≤ ∞ := ENat.LEInfty.out
   have := d.lieGroup
-  have := contMDiffFiberBundle_reductionLift_withSectionAtlas hS A hA d
+  have hσ := A.contMDiffOn_extendSection
+    (contMDiffFiberBundle_reductionLift_withSectionAtlas hS A hA d)
+  have hx (x : X) := (A.isOpen_baseSet x).mem_nhds (A.mem_baseSet x)
   let s := (reductionLift hS).withSectionAtlas A
-  let Φ := ManifoldTotalSpace.homeomorph H s.P
-  intro p₀
-  obtain ⟨z, rfl⟩ := Φ.surjective p₀
-  let t : Trivialization H (π _ s.P) := trivializationAt _ s.P z.proj
-  have ht : t.baseSet = A.baseSet z.proj := A.baseSet_trivAt z.proj
-  have hU : Φ.symm ⁻¹' t.source ∈ 𝓝 (Φ z) :=
-    (t.open_source.preimage Φ.symm.continuous).mem_nhds <| by
-      rw [mem_preimage, Φ.symm_apply_apply]
-      exact FiberBundle.mem_trivializationAt_proj_source
-  -- Over the base set of `t`, a point is the local section `A.sectionAt z.proj` acted on by its
-  -- fibre coordinate; both are `C^k`, and the inclusion is equivariant.
-  have h1 := (hA z.proj).comp
-    (ManifoldTotalSpace.contMDiff_proj k H s.P IB 𝓘(ℝ, E')).contMDiffOn
-    (s := Φ.symm ⁻¹' t.source) fun x hx ↦ ht ▸ t.mem_source.1 hx
-  have h2 := (d.contMDiff_subtypeVal.of_le hk).comp_contMDiffOn (contMDiff_snd.comp_contMDiffOn
-    (ManifoldTotalSpace.contMDiffOn_trivialization (n := k) (IB := IB) (IF := 𝓘(ℝ, E')) t))
-  refine ((ContMDiffOn.totalSpaceMk_smul h1 h2).congr fun p hp ↦ ?_).contMDiffAt hU
-  obtain ⟨q, rfl⟩ := Φ.surjective p
-  rw [ManifoldTotalSpace.fiberwiseMap_homeomorph]
-  congr 1
-  have h : s.frameFiber q.proj q.snd = (q.snd : ReductionFiber S _).val :=
-    Fiber.ext ((OrthonormalFrameLift.frame_frameFiber _ _).trans
-      (mk_eq_mk_iff.1 ((s.toFrame_mk q.snd).symm.trans (reductionLift_toFrame hS q))))
-  rw [h]
-  -- The right-hand side is indexed by `Φ.symm (Φ q)`, on which its fibre depends.
-  suffices key : ∀ r, r = q → TotalSpace.mk' O(n) q.proj
-      (q.snd : ReductionFiber S q.proj).val =
-        ⟨r.proj, op (((t r).2 : H) : O(n)) • (A.sectionAt z.proj r.proj).val⟩ from
-    key _ (Φ.symm_apply_apply q)
-  rintro r rfl
-  have hr : t r = _ := A.trivAt_apply z.proj r
-  rw [hr]
-  exact congrArg (TotalSpace.mk' _ r.proj) (congrArg Subtype.val
-    (smul_division (G := H) (P := (reductionLift hS).P) (A.sectionAt z.proj r.proj) r.snd)).symm
+  -- The frame of a point of the reduction is that point.
+  have h (x : X) (p : (reductionLift hS).P x) : s.frameFiber x p = p.val :=
+    Fiber.ext <| (OrthonormalFrameLift.frame_frameFiber _ _).trans <|
+      (OrthonormalFrameLift.frameAt_withSectionAtlas _ A p).trans (frameAt_reductionLift hS p)
+  -- The inclusion is equivariant, and carries the local sections of `A`, which are `C^k` for the
+  -- atlas they determine, to `C^k` sections.
+  refine contMDiff_fiberwiseMap_of_forall_exists_section (d.contMDiff_subtypeVal.of_le hk)
+    (s.frameFiber_op_smul fun g v ↦ ?_) fun x ↦ ⟨A.extendSection x, ?_, ?_⟩
+  · simp [← Unitary.coe_linearIsometryEquiv_apply]
+  · let := A.fiberBundle
+    exact (hσ x).contMDiffAt (hx x)
+  · exact ((hA x).contMDiffAt (hx x)).congr_of_eventuallyEq <| .of_forall fun b ↦
+      congrArg (fun p ↦ ManifoldTotalSpace.homeomorph O(n) _ ⟨b, p⟩) (h b _)
 
 end TauCeti.OrthonormalFrameBundle

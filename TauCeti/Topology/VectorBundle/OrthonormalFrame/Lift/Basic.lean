@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 import TauCeti.Topology.FiberBundle.Principal.Pullback
-public import TauCeti.Topology.FiberBundle.Principal.SectionAtlas
+public import TauCeti.Topology.FiberBundle.Principal.Section.Atlas
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Isometry
 
 /-!
@@ -167,6 +167,18 @@ those of `s`. -/
   fiberBundle := A.fiberBundle
   principal := A.principalBundle
 
+@[simp]
+theorem withSectionAtlas_P [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) : (s.withSectionAtlas A).P = s.P :=
+  rfl
+
+/-- Changing the atlas of a lift does not change its map to the orthonormal frames. -/
+@[simp]
+theorem withSectionAtlas_toFrame [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) (p : TotalSpace G s.P) :
+    (s.withSectionAtlas A).toFrame p = s.toFrame p :=
+  rfl
+
 /-- The fibres of the principal bundle of a lift are nonempty: each is homeomorphic to `G`. -/
 instance nonempty_P (s : OrthonormalFrameLift F E n G ρ) (x : X) : Nonempty (s.P x) :=
   ⟨(FiberBundle.homeomorphAt G s.P x).symm 1⟩
@@ -188,6 +200,15 @@ noncomputable def frameAt (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P
 theorem toFrame_mk (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     s.toFrame ⟨x, p⟩ = ⟨x, s.frameAt p⟩ :=
   (s.exists_toFrame_eq_mk ⟨x, p⟩).choose_spec
+
+/-- Changing the atlas of a lift does not change the frames attached to its points. -/
+@[simp]
+theorem frameAt_withSectionAtlas [IsTopologicalGroup G] (s : OrthonormalFrameLift F E n G ρ)
+    (A : PrincipalBundle.SectionAtlas G s.P) {x : X} (p : s.P x) :
+    (s.withSectionAtlas A).frameAt p = s.frameAt p :=
+  OrthonormalFrameBundle.mk_eq_mk_iff.1 <|
+    ((s.withSectionAtlas A).toFrame_mk p).symm.trans <|
+      (s.withSectionAtlas_toFrame A ⟨x, p⟩).trans (s.toFrame_mk p)
 
 /-- A continuous local section `r` of the principal bundle of a lift has continuous frames
 `y ↦ s.frameAt (r y)`. -/

@@ -29,7 +29,7 @@ properties under which spinor bundles and `Spinᶜ` connections are considered o
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.contMDiffFiberBundle_canonicalSpinCStructure`: the principal
-  bundle of the canonical `Spinᶜ` structure of a smooth `J` is smooth.
+  bundle of the canonical `Spinᶜ` structure of a `C^n` complex structure `J` is `C^n`, `n ≤ ∞`.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure`: its
   frame map is smooth.
 * `TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure`,
@@ -72,15 +72,13 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-  [ContinuousFiberNorm F E] [ContMDiffVectorBundle ∞ F E IB] [IsContMDiffRiemannianBundle IB ∞ F E]
+  [ContinuousFiberNorm F E]
   {J : ∀ x, E x ≃ₗᵢ[ℝ] E x} {J₀ : unitary (ℝ⁴ →L[ℝ] ℝ⁴)}
   (hJ : Continuous fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
   (hJ₂ : ∀ x v, J x (J x v) = -v)
   (hJ₀ : ∀ v, (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) ((J₀ : ℝ⁴ →L[ℝ] ℝ⁴) v) = -v) (hF : finrank ℝ F = 4)
   (e : OrthonormalBasis (Fin 4) ℝ ℝ⁴)
   (h₀ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 0) = e 1) (h₂ : (J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (e 2) = e 3)
-  (hJs : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) ∞
-    fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
 
 variable (J₀) in
 /-- The centralizer of `J₀` in the orthogonal group of `ℝ⁴` is closed, hence an embedded Lie
@@ -100,22 +98,27 @@ private theorem contMDiff_unitarySpinCLift :
   have := (centralizerLieSubgroupData J₀).finiteDimensional
   exact Lie.contMDiff_of_continuous_monoidHom _ (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
 
-include hJs
-
-/-- **The canonical `Spinᶜ` structure of a smooth complex structure is smooth**: its principal
-bundle is a smooth bundle when the vector bundle, its metric and `J` are smooth. -/
-theorem contMDiffFiberBundle_canonicalSpinCStructure :
-    ContMDiffFiberBundle ∞ SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P IB IC := by
+/-- **The canonical `Spinᶜ` structure of a `C^n` complex structure is `C^n`**, `n ≤ ∞`: its
+principal bundle is a `C^n` bundle when the vector bundle, its metric and `J` are `C^n`. -/
+theorem contMDiffFiberBundle_canonicalSpinCStructure {n : ℕ∞ω} [ENat.LEInfty n]
+    [ContMDiffVectorBundle n F E IB] [IsContMDiffRiemannianBundle IB n F E]
+    (hJs : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
+      fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
+    ContMDiffFiberBundle n SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P IB IC := by
   let d := centralizerLieSubgroupData J₀
   let := d.chartedSpace
   have := d.lieGroup
   have := contMDiffFiberBundle_unitaryFrameLift hJ hJ₂ hJ₀ hF hJs d
-  exact Extend.contMDiffFiberBundle _ (contMDiff_unitarySpinCLift hJ₀ e h₀ h₂)
+  exact Extend.contMDiffFiberBundle _
+    ((contMDiff_unitarySpinCLift hJ₀ e h₀ h₂).of_le ENat.LEInfty.out)
 
 /-- **The frame map of the canonical `Spinᶜ` structure is smooth** when the vector bundle, its
 metric and the complex structure `J` are smooth. -/
 theorem contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure [FiniteDimensional ℝ F]
-    [Fact (finrank ℝ ℝ⁴ = finrank ℝ F)] :
+    [Fact (finrank ℝ ℝ⁴ = finrank ℝ F)]
+    [ContMDiffVectorBundle ∞ F E IB] [IsContMDiffRiemannianBundle IB ∞ F E]
+    (hJs : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) ∞
+      fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E)) :
     ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := unitary (ℝ⁴ →L[ℝ] ℝ⁴))
         (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).frameFiber) := by
@@ -133,25 +136,7 @@ end OrthonormalFrameBundle
 
 namespace SmoothAlmostComplexStructure
 
-variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
-  [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
-
-/-- The isometries of a fibrewise orthogonal smooth almost complex structure are smooth on the
-tangent bundle: `v ↦ (v.proj, J v)` is smooth. -/
-theorem contMDiff_totalSpaceMk_tangentLinearIsometryEquiv (j : SmoothAlmostComplexStructure IB B)
-    (hj : ∀ (x : B) (u v : TangentSpace IB x), ⟪j x u, j x v⟫ = ⟪u, v⟫) :
-    ContMDiff (IB.prod 𝓘(ℝ, EB)) (IB.prod 𝓘(ℝ, EB)) ∞ fun v : TangentBundle IB B ↦
-      (⟨v.proj, j.tangentLinearIsometryEquiv hj v.proj v.snd⟩ : TangentBundle IB B) :=
-  (j.contMDiff_apply (V := fun v : TangentBundle IB B ↦ v.snd) contMDiff_id).congr fun v ↦ by
-    rw [tangentLinearIsometryEquiv_apply]
-
-end SmoothAlmostComplexStructure
-
-namespace SmoothAlmostComplexStructure
-
-variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
@@ -169,7 +154,7 @@ principal bundle is a smooth bundle. -/
 instance contMDiffFiberBundle_canonicalSpinCStructure :
     ContMDiffFiberBundle ∞ SpinC
       (OrthonormalFrameBundle.canonicalSpinCStructure (F := EB)
-        (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
+        (j.contMDiff_totalSpaceMk_tangentLinearIsometryEquiv hj).continuous
         (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC :=
   OrthonormalFrameBundle.contMDiffFiberBundle_canonicalSpinCStructure _ _ hJ₀ hF e h₀ h₂
     (j.contMDiff_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -177,7 +162,7 @@ instance contMDiffFiberBundle_canonicalSpinCStructure :
 /-- **The frame map of the canonical `Spinᶜ` structure of an almost Hermitian four-manifold is
 smooth.** -/
 theorem contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure
-    [Fact (finrank ℝ ℝ⁴ = finrank ℝ EB)] :
+    [FiniteDimensional ℝ EB] [Fact (finrank ℝ ℝ⁴ = finrank ℝ EB)] :
     ContMDiff (IB.prod IC) (IB.prod IO) ∞
       (fiberwiseMap (F := SpinC) (F' := unitary (ℝ⁴ →L[ℝ] ℝ⁴))
         (OrthonormalFrameBundle.canonicalSpinCStructure (F := EB)
