@@ -79,12 +79,10 @@ theorem det_of_ne_zero_or [NoZeroDivisors R] {u v z : Fin 2 → R} (huv : (of ![
     (hz : z ≠ 0) : (of ![z, u]).det ≠ 0 ∨ (of ![z, v]).det ≠ 0 := by
   by_contra! h
   simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one] at h huv
-  refine hz (funext fun i ↦ (mul_eq_zero.1 ?_).resolve_left huv)
-  fin_cases i
-  · simp only [Fin.zero_eta]
-    linear_combination u 0 * h.2 - v 0 * h.1
-  · simp only [Fin.mk_one]
-    linear_combination u 1 * h.2 - v 1 * h.1
+  refine hz (funext (Fin.forall_fin_two.2
+    ⟨(mul_eq_zero.1 ?_).resolve_left huv, (mul_eq_zero.1 ?_).resolve_left huv⟩))
+  · linear_combination u 0 * h.2 - v 0 * h.1
+  · linear_combination u 1 * h.2 - v 1 * h.1
 
 /-- If `u, v` are independent and `w, z` are independent vectors of the plane, then the products
 `[z, u] [w, v]` and `[z, v] [w, u]` of determinants do not both vanish. -/

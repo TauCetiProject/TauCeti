@@ -82,7 +82,8 @@ theorem cyclotomicEtaSum_five_golden' (hφ : φ ^ 2 = φ + 1) :
       of ∞ + 2 • of ((0 : F) : OnePoint F) + 2 • of ((φ - 1 : F) : OnePoint F) := by
   simpa only [sub_sub_cancel_left, neg_sub] using cyclotomicEtaSum_five_golden (one_sub_golden hφ)
 
-/-- Doubling the root multiplies the eta element of order five by four. -/
+/-- Squaring the root `ζ`, which replaces `δ = φ - 1` by `C₂(δ) = -φ`, multiplies the eta element of
+order five by four. -/
 theorem cyclotomicEta_five_golden (hφ : φ ^ 2 = φ + 1) :
     cyclotomicEta 5 (-φ) (qInt_five_golden' hφ) =
       4 • cyclotomicEta 5 (φ - 1) (qInt_five_golden hφ) := by

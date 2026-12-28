@@ -29,7 +29,7 @@ injective ring homomorphisms.
 The vanishing indices are governed by the first one. If `[m] = 0`, then `[m + 1]² = 1` and
 `[n + m] = [m + 1] [n]` (`qInt_add_of_qInt_eq_zero`). The quantum integers are the Lucas sequence
 `Uₙ(δ, 1)` (`qInt_eq_lucasU`), whose strong divisibility shows that the vanishing indices are closed
-under greatest common divisors (`qInt_gcd_eq_zero`), and at finite quantum order they are exactly its
+under greatest common divisors (`qInt_gcd_eq_zero`). At finite quantum order they are exactly its
 multiples (`qInt_eq_zero_iff_of_quantumOrder_eq`). At an index coprime to a vanishing index the
 quantum integer is a unit (`isUnit_qInt_of_coprime`).
 -/
