@@ -146,8 +146,7 @@ theorem linearComponentCondition_of_le_unitarySubgroup (hU : G ≤ unitarySubgro
   have h1 := h𝔞.mem_linearLieAlgebra H hH
   rw [← inf_eq_left.2 hU, mem_linearLieAlgebra_inf_unitarySubgroup_iff, star_eq_conjTranspose,
     conjTranspose_eq_transpose_of_trivial, (h𝔞.isSymm H hH).eq] at h1
-  have h2 : H = 0 := by simpa [← two_smul ℝ H] using eq_neg_iff_add_eq_zero.1 h1.2
-  rw [h2]
+  rw [self_eq_neg.1 h1.2]
   exact Commute.zero_right _
 
 /-! ### Characterizations of the component condition -/

@@ -323,6 +323,7 @@ theorem _root_.Subgroup.mapsTo_ambientConnectedComponentOfOne {H : Subgroup G} {
     (connectedComponentIn_mono _ (Set.mapsTo_iff_image_subset.1 hfH))
   rwa [hf1] at h
 
+open scoped Pointwise in
 /-- **Components of a subgroup are cosets of its identity component**: for `x ∈ H`, `y` lies in the
 connected component of `x` in `H` if and only if `x⁻¹ * y` lies in the identity component of `H`. -/
 @[to_additive /-- For `x ∈ H`, `y` lies in the connected component of `x` in the additive subgroup
@@ -330,8 +331,8 @@ connected component of `x` in `H` if and only if `x⁻¹ * y` lies in the identi
 theorem _root_.Subgroup.mem_connectedComponentIn_iff {H : Subgroup G} {x y : G} (hx : x ∈ H) :
     y ∈ connectedComponentIn (H : Set G) x ↔ x⁻¹ * y ∈ H.ambientConnectedComponentOfOne := by
   have hH : Homeomorph.mulLeft x⁻¹ '' (H : Set G) = H := by
-    simpa using (Homeomorph.mulLeft x⁻¹).toEquiv.image_eq_preimage_symm (H : Set G) |>.trans
-      (Set.ext fun z ↦ H.mul_mem_cancel_left (by simpa using hx))
+    simpa only [Homeomorph.coe_mulLeft, ← Set.image_smul, smul_eq_mul] using
+      smul_coe_set (inv_mem hx)
   have h := (Homeomorph.mulLeft x⁻¹).image_connectedComponentIn (s := (H : Set G)) hx
   rw [hH] at h
   simp only [Homeomorph.coe_mulLeft, inv_mul_cancel] at h
