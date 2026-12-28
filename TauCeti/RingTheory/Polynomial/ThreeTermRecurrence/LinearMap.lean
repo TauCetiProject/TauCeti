@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The Jacobi matrix of a tridiagonal linear map
@@ -40,42 +41,24 @@ For `j = n - 1` the first term vanishes, since `c_n • v_n = 0`. -/
 theorem sum_jacobiMatrix_apply_smul {n : ℕ} (v : ℕ → M) (hc : c n • v n = 0) (j : Fin n) :
     ∑ i, jacobiMatrix a b c n i j • v i =
       c (j + 1) • v (j + 1) + b j • v j + if (j : ℕ) = 0 then 0 else a (j - 1) • v (j - 1) := by
-  rw [sum_fin_eq_sum_range]
-  -- Only the entries in rows `j - 1`, `j` and `j + 1` of column `j` survive.
-  trans ∑ i ∈ range n,
-    ((if i = (j : ℕ) then b j • v j else 0) + (if i + 1 = (j : ℕ) then a i • v i else 0) +
-      (if i = (j : ℕ) + 1 then c ((j : ℕ) + 1) • v ((j : ℕ) + 1) else 0))
-  · refine sum_congr rfl fun i hi ↦ ?_
-    rw [dite_eq_left (mem_range.1 hi)]
-    obtain rfl | h | h | h : i = (j : ℕ) ∨ (j : ℕ) = i + 1 ∨ i = (j : ℕ) + 1 ∨
-        (i + 1 < (j : ℕ) ∨ (j : ℕ) + 1 < i) := by omega
-    · rw [Fin.eta, jacobiMatrix_apply_self]
-      simp
-    · rw [jacobiMatrix_apply_superdiag _ _ _ h, ite_eq_right (by omega), ite_eq_left h.symm,
-        ite_eq_right (by omega), zero_add, add_zero]
-    · rw [jacobiMatrix_apply_subdiag _ _ _ h, ite_eq_right (by omega), ite_eq_right (by omega),
-        ite_eq_left h, zero_add, zero_add]
-      simp only [h]
-    · rw [jacobiMatrix_apply_eq_zero _ _ _ h, ite_eq_right (by omega), ite_eq_right (by omega),
-        ite_eq_right (by omega), zero_smul, add_zero, add_zero]
-  simp only [sum_add_distrib, sum_ite_eq', mem_range, j.isLt, ite_true]
-  obtain ⟨j, hj⟩ := j
-  -- The term `c_{j+1} v_{j+1}` is present for `j + 1 < n` and vanishes for `j + 1 = n`.
-  have hc' : (if j + 1 < n then c (j + 1) • v (j + 1) else 0) = c (j + 1) • v (j + 1) := by
-    split_ifs with h
+  trans ∑ i : Fin n,
+    ((if (j : ℕ) = i then b i • v i else 0) + (if (j : ℕ) = i + 1 then a i • v i else 0) +
+      (if (i : ℕ) = j + 1 then c i • v i else 0))
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [jacobiMatrix_apply]
+    split_ifs <;> first | omega | simp
+  simp only [sum_add_distrib, sum_ite_eq_val, sum_ite_val_add _ _ 1, sum_ite_val_eq,
+    dite_eq_left j.isLt]
+  have hlast : (if _ : (j : ℕ) + 1 < n then c (j + 1) • v (j + 1) else 0) =
+      c (j + 1) • v (j + 1) := by
+    split
     · rfl
-    · rw [show j = n - 1 by omega, Nat.sub_add_cancel (by omega), hc]
-  rcases j with _ | j
-  · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, sum_const_zero,
-      ite_true] at hc' ⊢
-    rw [hc']
-    abel
-  · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, Nat.add_eq_zero_iff,
-      one_ne_zero, and_false, ite_false, Nat.add_sub_cancel] at hc' ⊢
-    rw [ite_eq_left (by omega), hc']
-    abel
+    · rw [show (j : ℕ) + 1 = n by omega, hc]
+  rw [hlast]
+  split_ifs <;> first | omega | abel
 
 /-- **The Jacobi matrix of a tridiagonal linear map**: if
+
 `E vⱼ = c_{j+1} v_{j+1} + bⱼ vⱼ + a_{j-1} v_{j-1}` for `j < n` (without the last term for `j = 0`)
 and `c_n • v_n = 0`, then `E (∑ᵢ Aᵢ vᵢ) = ∑ᵢ (J_n A)ᵢ vᵢ` for every `A : Fin n → R`. -/
 theorem map_sum_smul_eq_sum_jacobiMatrix_mulVec_smul {E : M →ₗ[R] M} {v : ℕ → M}

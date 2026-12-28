@@ -150,7 +150,7 @@ theorem lameTypeDegree_def (s c d : Bool) :
     lameTypeDegree s c d = s.toNat + c.toNat + d.toNat := (rfl)
 
 /-- The type `(1 − c, c, 0)` has one factor. -/
-theorem lameTypeDegree_not_self_false (c : Bool) : lameTypeDegree (!c) c false = 1 := by
+@[simp] theorem lameTypeDegree_not_self_false (c : Bool) : lameTypeDegree (!c) c false = 1 := by
   cases c <;> simp [lameTypeDegree_def]
 
 /-- The type `scd` has three factors. -/
@@ -559,8 +559,7 @@ theorem isHillSolution_lameTypeFactor_mul_eval_iff {k : ℝ} (hk : k ^ 2 < 1) (�
     ring
 
 /-- For `k² ≥ 1`, where `sn`, `cn` are the junk values `sin`, `cos`, there is no Lamé polynomial
-of positive order without the factor `dn`: in `ξ = sin²`, the equation would make the polynomial
-`ν(ν + 1)k² ξ P`, of degree `deg P + 1`, a combination of `P` and its derivatives. -/
+of positive order without the factor `dn`. -/
 theorem not_isLamePolynomial_of_one_le_sq {k : ℝ} (hk : 1 ≤ k ^ 2) {n : ℕ} (hn : n ≠ 0) {h : ℝ}
     {s c : Bool} {P : ℝ[X]} : ¬IsLamePolynomial n k h s c false P := by
   intro hP
