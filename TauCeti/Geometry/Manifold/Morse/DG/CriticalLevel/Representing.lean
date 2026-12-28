@@ -30,8 +30,9 @@ the cells relative to their boundaries
 representing chain systems of the theory do. So the fibration theorem holds for them, with no
 condition left on the critical levels
 (`exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_isRepresenting` in
-`TauCeti.IsAdaptedPseudoGradient`). Over a ring whose only unit is `1` such chains exist, so the
-theorem holds with no hypothesis on chains
+`TauCeti.IsAdaptedPseudoGradient`). Over a ring whose only unit is `1` such chains exist over
+every twisting chain system `S` representing the fundamental classes of the trajectory spaces, so
+for every such `S` the theorem holds with no hypothesis on cell chains
 (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq` in the same
 namespace), and `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it in homology over a
 path-connected base. Some condition on the chains is needed: for chains which are all zero the

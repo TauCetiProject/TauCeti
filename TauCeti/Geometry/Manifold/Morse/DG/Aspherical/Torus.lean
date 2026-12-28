@@ -50,10 +50,12 @@ This file puts the two together.
   classes of the trajectory spaces exists; this is packaged with the quasi-isomorphism for every
   chain system with the signs in
   `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`.
-  Over a commutative ring whose only unit is `1`, such as `ZMod 2`, the fibration theorem holds with
-  no hypothesis on chains over every compact boundaryless manifold, the torus included
+  Over a commutative ring whose only unit is `1`, such as `ZMod 2`, the fibration theorem holds
+  over every compact boundaryless manifold, the torus included, with no hypothesis on cell chains,
+  for every twisting chain system representing the fundamental classes of the trajectory spaces
   (`IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq`, in
-  `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`).
+  `TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`); such a system exists by
+  `IsMorseSmale.exists_representsFundamentalClasses`.
 
 Over the integers the twisting chain systems with the signs exist on the torus as well
 (`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`), but integral
