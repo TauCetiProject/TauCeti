@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
-import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 /-!
 # Normalized derivatives of raw cusp functions
@@ -59,46 +58,50 @@ theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : 
 
 
 open Derivative in
-/-- At nonnegative width, iterating the Euler derivative of a cusp pullback agrees with pulling
-back the iterated normalized derivative, multiplied by the width to that order. For positive
-width the function need only be analytic at the logarithmic lift of the point. The identity
-holds on the slit unit disc, including order zero and width zero. -/
+/-- At nonnegative width, iterating the Euler derivative of a raw cusp pullback agrees with
+pulling back the iterated normalized derivative, multiplied by the width to that order.
+The identity holds for every function on the slit unit disc, including order zero and width
+zero. No regularity of the function is required. -/
 theorem eulerDeriv_iterate_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ}
-    (t : ℕ) {q : ℂ}
-    (hF : 0 < h → AnalyticAt ℂ (F ∘ ofComplex) (Function.Periodic.invQParam h q))
-    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    (t : ℕ) {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
     TauCeti.eulerDeriv^[t] (UpperHalfPlane.cuspFunction h F) q =
       (h : ℂ) ^ t * UpperHalfPlane.cuspFunction h (D^[t] F) q := by
   induction t generalizing q with
   | zero => simp only [Function.iterate_zero, id_eq, pow_zero, one_mul]
   | succ t ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    have hD (hp : 0 < h) :
-        AnalyticAt ℂ ((D^[t] F) ∘ ofComplex) (Function.Periodic.invQParam h q) := by
-      have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hp hq1
-        (Complex.slitPlane_ne_zero hq)
-      exact Function.Iterate.rec
-        (fun g : ℍ → ℂ ↦ AnalyticAt ℂ (g ∘ ofComplex) (Function.Periodic.invQParam h q))
-        (hF hp) (fun _ hg ↦
-          TauCeti.SerreDerivative.analyticAt_normalizedDerivOfComplex_comp_ofComplex him hg) t
-    have hnear : ∀ᶠ z in 𝓝 q,
-        0 < h → AnalyticAt ℂ (F ∘ ofComplex) (Function.Periodic.invQParam h z) := by
-      by_cases hp : 0 < h
-      · exact (TauCeti.Periodic.analyticAt_invQParam (h := h) hq).continuousAt.tendsto.eventually
-          ((hF hp).eventually_analyticAt.mono fun _ hz _ ↦ hz)
-      · exact Filter.Eventually.of_forall fun _ hp' ↦ (hp hp').elim
     have heq : TauCeti.eulerDeriv^[t] (UpperHalfPlane.cuspFunction h F) =ᶠ[𝓝 q]
-        (h : ℂ) ^ t • UpperHalfPlane.cuspFunction h (D^[t] F) := by
-      filter_upwards [hnear, Complex.isOpen_slitPlane.mem_nhds hq,
-        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq1)] with z hFz hz hz1
-      simpa only [Pi.smul_apply, smul_eq_mul] using ih hFz hz (mem_ball_zero_iff.mp hz1)
-    have hMD (hp : 0 < h) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (D^[t] F)
-        (ofComplex (Function.Periodic.invQParam h q)) :=
-      (TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff hp
-        (Complex.slitPlane_ne_zero hq) hq1).mpr (hD hp).differentiableAt
-    rw [heq.eulerDeriv_eq, TauCeti.eulerDeriv_const_smul, Pi.smul_apply, smul_eq_mul,
-      eulerDeriv_cuspFunction hh hMD hq hq1,
-      cuspFunction_of_ne_zero (Complex.slitPlane_ne_zero hq), pow_succ, mul_assoc]
+        (h : ℂ)^t • UpperHalfPlane.cuspFunction h (D^[t] F) := by
+      filter_upwards [isOpen_slitPlane.mem_nhds hq,
+        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq1)] with z hz hz1
+      simpa only [Pi.smul_apply, smul_eq_mul] using ih hz (mem_ball_zero_iff.mp hz1)
+    have hstep : TauCeti.eulerDeriv (UpperHalfPlane.cuspFunction h (D^[t] F)) q =
+        (h : ℂ) * D (D^[t] F) (ofComplex (Periodic.invQParam h q)) := by
+      by_cases hD : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (D^[t] F)
+          (ofComplex (Periodic.invQParam h q))
+      · exact eulerDeriv_cuspFunction hh hD hq hq1
+      · obtain ⟨hp, hn⟩ := not_imp.mp hD
+        have hnc : ¬DifferentiableAt ℂ (cuspFunction h (D^[t] F)) q := by
+          intro hc
+          apply hn
+          apply (mdifferentiableAt_ofComplex_invQParam_iff hp (slitPlane_ne_zero hq) hq1).mpr
+          have hc' : DifferentiableAt ℂ (cuspFunction h (D^[t] F))
+              (Periodic.qParam h (Periodic.invQParam h q)) := by
+            simpa only [Periodic.qParam_right_inv hp.ne' (slitPlane_ne_zero hq)] using hc
+          have hcomp := hc'.comp _
+            (TauCeti.Periodic.hasDerivAt_qParam h (Periodic.invQParam h q)).differentiableAt
+          apply hcomp.congr_of_eventuallyEq
+          filter_upwards [TauCeti.Periodic.invQParam_qParam_eventuallyEq hp.ne' hq] with z hz
+          simp only [Function.comp_apply, cuspFunction_of_ne_zero (Periodic.qParam_ne_zero z),
+            hz, id_eq]
+        have hnd := (mdifferentiableAt_ofComplex_invQParam_iff hp
+          (slitPlane_ne_zero hq) hq1).not.mp hn
+        have him := Periodic.im_invQParam_pos_of_norm_lt_one hp hq1 (slitPlane_ne_zero hq)
+        simp only [TauCeti.eulerDeriv_apply, smul_eq_mul, Derivative.normalizedDerivOfComplex,
+          ofComplex_apply_of_im_pos him, deriv_zero_of_not_differentiableAt hnd,
+          deriv_zero_of_not_differentiableAt hnc, mul_zero]
+    rw [heq.eulerDeriv_eq, TauCeti.eulerDeriv_const_smul, Pi.smul_apply, smul_eq_mul, hstep,
+      cuspFunction_of_ne_zero (slitPlane_ne_zero hq), pow_succ, mul_assoc]
 
 
 end TauCeti.UpperHalfPlane

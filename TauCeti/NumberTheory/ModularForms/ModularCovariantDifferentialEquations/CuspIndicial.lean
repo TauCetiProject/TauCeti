@@ -21,7 +21,8 @@ The changing-weight Serre iterates of one function with a convergent shifted
 cusp germ determine the later cusp germs. Their leading coefficients give the indicial polynomial
 of a monic Serre equation at the full-group cusp. Representations use the canonical cusp function.
 For functions analytic at the logarithmic lift, the monic Euler expansion holds at slit-plane
-points of some punctured neighbourhood of zero. It presents the monic Serre equation as an Euler-type equation whose lower
+points of some punctured neighbourhood of zero. It presents the monic Serre equation as an
+Euler-type equation whose lower
 coefficients are analytic at the cusp, with an explicit next-to-leading coefficient.
 -/
 
@@ -392,7 +393,7 @@ theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
 
 
 private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : ℂ → ℂ)
-    (hF : MDiff F) (hc : AnalyticAt ℂ c 0)
+    (hc : AnalyticAt ℂ c 0)
     (h : ∀ q ∈ Complex.slitPlane, ‖q‖ < 1 →
       _root_.UpperHalfPlane.cuspFunction 1 F q = c q) :
     AnalyticAt ℂ
@@ -409,8 +410,17 @@ private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : �
       filter_upwards [Complex.isOpen_slitPlane.mem_nhds hs,
         Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq)] with z hz hz'
       exact h z hz (mem_ball_zero_iff.mp hz')
-    rw [TauCeti.UpperHalfPlane.cuspFunction_serreDerivative l (hF _) hs hq]
-    simp only [serreEuler_apply, heq.eulerDeriv_eq, heq.eq_of_nhds]
+    have hq₀ := Complex.slitPlane_ne_zero hs
+    have hD : eulerDeriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
+        Derivative.normalizedDerivOfComplex F
+          (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) := by
+      simpa only [Function.iterate_one, Complex.ofReal_one, one_pow, one_mul,
+        TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀] using
+        TauCeti.UpperHalfPlane.eulerDeriv_iterate_cuspFunction (h := 1) one_pos.le 1 hs hq
+    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Derivative.serreDerivative_apply,
+      ← hD, ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ F,
+      ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ _root_.EisensteinSeries.E2]
+    simp only [serreEuler_apply, heq.eulerDeriv_eq, heq.eq_of_nhds, div_eq_mul_inv]
 
 open scoped Derivative in
 private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℂ) (j t : ℕ) :
@@ -436,12 +446,12 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℂ) (j t : �
     | zero =>
       obtain ⟨c, hc, heq⟩ := ih 0
       rw [serreIterCoeff_succ_zero]
-      exact ⟨_, analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j 0) hc heq⟩
+      exact ⟨_, analyticAt_serreEuler_cuspRep l _ c hc heq⟩
     | succ t =>
       obtain ⟨c, hc, heq⟩ := ih (t + 1)
       obtain ⟨d, hd, heq'⟩ := ih t
       obtain ⟨h₁, h₂⟩ :=
-        analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j (t + 1)) hc heq
+        analyticAt_serreEuler_cuspRep l _ c hc heq
       refine ⟨_, h₁.add hd, fun q hs hq => ?_⟩
       have hq₀ := Complex.slitPlane_ne_zero hs
       have h₃ := h₂ q hs hq
@@ -469,8 +479,9 @@ private theorem sum_monicEuler_terms {n : ℕ} (a v : ℕ → ℂ) (b : Fin (n +
 open scoped Derivative in
 /-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower coefficient
 germs has a monic Euler-derivative expansion for every `f` analytic at the logarithmic lift, at
-slit-plane points of some punctured neighbourhood of zero. Its lower coefficients `u` are analytic at zero, and both
-`u` and the neighbourhood are independent of `f`. The coefficient of the `n`-th Euler derivative
+slit-plane points of some punctured neighbourhood of zero. Its lower coefficients `u` are analytic
+at zero, and both `u` and the neighbourhood are independent of `f`. The coefficient of the
+`n`-th Euler derivative
 is the final lower Serre coefficient minus `(n + 1) * (k + n) / 12` times the cusp function of
 `E₂`. -/
 theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
@@ -514,7 +525,7 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
       simpa only [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Complex.ofReal_one,
         one_pow, one_mul, v, τ] using
         (TauCeti.UpperHalfPlane.eulerDeriv_iterate_cuspFunction
-        (h := 1) one_pos.le t (fun _ ↦ hf) hs hq).symm
+        (h := 1) one_pos.le t hs hq).symm
     have hsum {j m : ℕ} (hj : j < m) : serreIter k j f τ =
         ∑ t ∈ Finset.range m, c j t q * v t := by
       rw [serreIter_eq_sum_range (f := f) k τ (by
