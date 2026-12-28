@@ -48,6 +48,7 @@ open Set Metric Topology
 namespace TauCeti.SolidTorus
 
 /-- The stabilizer of a point of the model fibred solid torus under its defining circle action. -/
+@[expose]
 def fiberStabilizer (p q : ℤ) (x : SolidTorus) : Subgroup Circle :=
   letI := fiberMulAction p q
   MulAction.stabilizer Circle x
@@ -62,7 +63,7 @@ theorem fiberStabilizer_def (p q : ℤ) (x : SolidTorus) :
 theorem mem_fiberStabilizer_iff {p q : ℤ} {x : SolidTorus} {t : Circle} :
     t ∈ fiberStabilizer p q x ↔
       ((t ^ p : Circle) : ℂ) * x.1 = x.1 ∧ t ^ q * x.2 = x.2 := by
-  letI := fiberMulAction p q
+  let _ := fiberMulAction p q
   rw [fiberStabilizer_def, MulAction.mem_stabilizer_iff, fiberMulAction_smul, Prod.ext_iff]
   simp only [Subtype.ext_iff, coe_fiberAction_fst, fiberAction_snd]
 
