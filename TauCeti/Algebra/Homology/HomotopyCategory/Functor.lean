@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
+import TauCeti.CategoryTheory.Shift.CommShift.Basic
 
 /-!
 # Functors induced on homotopy categories
@@ -37,6 +39,9 @@ and the file also records its components on the class of a complex.
 * `CategoryTheory.Functor.mapHomotopyCategoryCompIso_hom_app_quotient_obj`,
   `CategoryTheory.Functor.mapHomotopyCategoryCompIso_inv_app_quotient_obj`: on the class of a
   complex, the comparison and its inverse are the classes of the homological-complex comparisons.
+* `CategoryTheory.NatTrans.mapHomotopyCategory_commShift`: for cochain complexes indexed by `ℤ`,
+  the transformation `CategoryTheory.NatTrans.mapHomotopyCategory τ` induced by `τ : F ⟶ G`
+  commutes with the shifts.
 -/
 
 public section
@@ -99,3 +104,29 @@ lemma mapHomotopyCategoryCompIso_inv_app_quotient_obj (K : HomologicalComplex V 
   Quotient.natTransLift_app _ _ _ _ K
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {V W : Type*} [Category* V] [Category* W] [Preadditive V] [Preadditive W]
+  {F G : V ⥤ W} [F.Additive] [G.Additive]
+
+/-- The transformation induced by `τ : F ⟶ G` on homotopy categories of cochain complexes
+indexed by `ℤ` commutes with the shifts. -/
+instance mapHomotopyCategory_commShift (τ : F ⟶ G) :
+    NatTrans.CommShift (NatTrans.mapHomotopyCategory τ (.up ℤ)) ℤ := by
+  have h : Functor.whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (NatTrans.mapHomotopyCategory τ (.up ℤ)) =
+      (F.mapHomotopyCategoryFactors _).hom ≫
+        Functor.whiskerRight (τ.mapHomologicalComplex (.up ℤ)) _ ≫
+        (G.mapHomotopyCategoryFactors _).inv := by
+    ext K
+    simp [Functor.mapHomotopyCategoryFactors_hom_app, Functor.mapHomotopyCategoryFactors_inv_app]
+    rfl
+  -- The quotient functor is essentially surjective, so it suffices to check on complexes.
+  have : NatTrans.CommShift (Functor.whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (NatTrans.mapHomotopyCategory τ (.up ℤ))) ℤ := by
+    rw [h]
+    infer_instance
+  exact TauCeti.natTrans_commShift_of_whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+
+end CategoryTheory.NatTrans

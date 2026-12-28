@@ -18,7 +18,8 @@ import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 
 Let `C` be a monoidal abelian category in which K-flat complexes form a left derivability
 structure, and let `F : C ⥤ D` be an additive functor to an abelian category that sends
-quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then:
+quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then (the first item only needs
+`D` to have zero morphisms and homology, and `F` to preserve zero morphisms):
 
 * the K-flat localizer morphism derives termwise `F` followed by any functor inverting
   quasi-isomorphisms (`CategoryTheory.Functor.derives_mapHomologicalComplex_comp_of_isKFlat`);
@@ -29,7 +30,9 @@ quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then:
   postcomposition with an arbitrary functor
   (`CategoryTheory.Functor.isLeftDerivedFunctor_comp_of_isKFlat`), and its comparison map is an
   isomorphism on K-flat complexes
-  (`CategoryTheory.Functor.isIso_app_quotient_obj_of_isKFlat`).
+  (`CategoryTheory.Functor.isIso_app_quotient_obj_of_isKFlat`), so that `LF` is `F` applied
+  termwise on K-flat complexes (`CategoryTheory.Functor.leftDerivedKFlatIso`), naturally in maps of
+  K-flat complexes (`CategoryTheory.Functor.leftDerivedKFlatIso_hom_naturality`).
 
 The derived functor is taken on the homotopy category, so that it can be compared with right
 derived functors defined there; the passage between cochain complexes and the homotopy category
@@ -46,14 +49,15 @@ universe w w'
 namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L] [Category* D] [Abelian D]
-  (F : C ⥤ D) [F.Additive]
-  (hF : ∀ {P P' : CochainComplex C ℤ} [P.IsKFlat] [P'.IsKFlat] (g : P ⟶ P') [QuasiIso g],
-    QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map g))
+  [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L] [Category* D]
 
 section Derives
 
-variable {H : Type*} [Category* H] (G : CochainComplex D ℤ ⥤ H)
+variable [Limits.HasZeroMorphisms D] [CategoryWithHomology D] (F : C ⥤ D)
+  [F.PreservesZeroMorphisms]
+  (hF : ∀ {P P' : CochainComplex C ℤ} [P.IsKFlat] [P'.IsKFlat] (g : P ⟶ P') [QuasiIso g],
+    QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map g))
+  {H : Type*} [Category* H] (G : CochainComplex D ℤ ⥤ H)
   (hG : (HomologicalComplex.quasiIso D (.up ℤ)).IsInvertedBy G)
 
 include hF hG in
@@ -69,7 +73,10 @@ theorem derives_mapHomologicalComplex_comp_of_isKFlat :
 
 end Derives
 
-variable [HasDerivedCategory.{w'} D]
+variable [Abelian D] (F : C ⥤ D) [F.Additive]
+  (hF : ∀ {P P' : CochainComplex C ℤ} [P.IsKFlat] [P'.IsKFlat] (g : P ⟶ P') [QuasiIso g],
+    QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map g))
+  [HasDerivedCategory.{w'} D]
 
 include hF in
 /-- The K-flat localizer morphism derives the quotient functor to the homotopy category followed
@@ -134,5 +141,56 @@ theorem isIso_app_quotient_obj_of_isKFlat (P : CochainComplex C ℤ) [P.IsKFlat]
   simp only [NatTrans.comp_app, associator_hom_app, whiskerLeft_app, Category.id_comp,
     ObjectProperty.ι_obj] at h
   rwa [CochainComplex.KFlat.mk_obj] at h
+
+/-- If `F` sends quasi-isomorphisms between K-flat complexes to quasi-isomorphisms and `(LF, α)` is
+a left derived functor of `F` on homotopy categories followed by `DerivedCategory.Qh`, then on a
+K-flat complex `P` the left derived functor is `F` applied termwise: `LF P ≅ F P`. -/
+noncomputable def leftDerivedKFlatIso (P : CochainComplex C ℤ) [P.IsKFlat] :
+    LF.obj (Q.obj P) ≅ Q.obj ((F.mapHomologicalComplex (.up ℤ)).obj P) :=
+  have := isIso_app_quotient_obj_of_isKFlat hF α P
+  LF.mapIso ((quotientCompQhIso _).app P).symm ≪≫
+    asIso (α.app ((HomotopyCategory.quotient _ _).obj P)) ≪≫
+    Qh.mapIso ((F.mapHomotopyCategoryFactors (.up ℤ)).app P).symm ≪≫
+    (quotientCompQhIso _).app ((F.mapHomologicalComplex (.up ℤ)).obj P)
+
+/-- The forward morphism of `leftDerivedKFlatIso` is the comparison `LF P ⟶ F P`, between the
+identifications of `DerivedCategory.Q` with the quotient functor followed by
+`DerivedCategory.Qh`. -/
+@[simp]
+lemma leftDerivedKFlatIso_hom (P : CochainComplex C ℤ) [P.IsKFlat] :
+    (leftDerivedKFlatIso hF α P).hom =
+      LF.map ((quotientCompQhIso _).inv.app P) ≫
+        α.app ((HomotopyCategory.quotient _ _).obj P) ≫
+        Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.app P) ≫
+        (quotientCompQhIso _).hom.app ((F.mapHomologicalComplex (.up ℤ)).obj P) :=
+  (rfl)
+
+/-- The inverse morphism of `leftDerivedKFlatIso` is the inverse of the comparison `LF P ⟶ F P`,
+between the identifications of `DerivedCategory.Q` with the quotient functor followed by
+`DerivedCategory.Qh`. -/
+lemma leftDerivedKFlatIso_inv (P : CochainComplex C ℤ) [P.IsKFlat] :
+    have := isIso_app_quotient_obj_of_isKFlat hF α P
+    (leftDerivedKFlatIso hF α P).inv =
+      (quotientCompQhIso _).inv.app ((F.mapHomologicalComplex (.up ℤ)).obj P) ≫
+        Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).hom.app P) ≫
+        CategoryTheory.inv (α.app ((HomotopyCategory.quotient _ _).obj P)) ≫
+        LF.map ((quotientCompQhIso _).hom.app P) := by
+  simp [leftDerivedKFlatIso]
+
+/-- The isomorphisms `LF P ≅ F P` on K-flat complexes are natural: for a morphism `φ : P ⟶ P'` of
+K-flat complexes, `LF` acts on `Q.map φ` as `F` acts termwise on `φ`. -/
+@[reassoc]
+lemma leftDerivedKFlatIso_hom_naturality {P P' : CochainComplex C ℤ} [P.IsKFlat] [P'.IsKFlat]
+    (φ : P ⟶ P') :
+    LF.map (Q.map φ) ≫ (leftDerivedKFlatIso hF α P').hom =
+      (leftDerivedKFlatIso hF α P).hom ≫ Q.map ((F.mapHomologicalComplex (.up ℤ)).map φ) := by
+  have h₁ := (quotientCompQhIso C).inv.naturality φ
+  have h₂ := α.naturality ((HomotopyCategory.quotient _ _).map φ)
+  have h₃ := Qh.congr_map ((F.mapHomotopyCategoryFactors (.up ℤ)).inv.naturality φ)
+  have h₄ := (quotientCompQhIso D).hom.naturality ((F.mapHomologicalComplex (.up ℤ)).map φ)
+  simp only [Functor.map_comp] at h₃
+  dsimp at h₁ h₂ h₃ h₄
+  simp only [leftDerivedKFlatIso_hom, Category.assoc]
+  rw [← LF.map_comp_assoc, h₁, LF.map_comp_assoc, reassoc_of% h₂, reassoc_of% h₃, h₄]
 
 end CategoryTheory.Functor
