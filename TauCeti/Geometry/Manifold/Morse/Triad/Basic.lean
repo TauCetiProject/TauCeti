@@ -240,7 +240,7 @@ theorem IsTriadFunction.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
     IsTriadFunction I V₀ V₁ f := by
   have key {x : M} {c : ℝ} (hc : c ∉ Ioo 0 1) : f x = c ↔ f₀ x = c := by
     by_cases hx : x ∈ I.boundary M
-    · rw [heq.self_of_nhdsSet x hx]
+    · rw [heq.self_of_nhdsSet hx]
     · have hxi : x ∈ I.interior M := by rwa [← I.compl_boundary]
       exact iff_of_false (fun h ↦ hc (h ▸ hgval hxi))
         (fun h ↦ hc (h ▸ hf₀.mem_Ioo_of_mem_interior hV hxi))
@@ -252,7 +252,7 @@ theorem IsTriadFunction.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
   refine ⟨hfs, ?_, ?_, ?_, hnc⟩
   · intro x
     by_cases hx : x ∈ I.boundary M
-    · rw [heq.self_of_nhdsSet x hx]
+    · rw [heq.self_of_nhdsSet hx]
       exact hf₀.mem_Icc x
     · exact Ioo_subset_Icc_self (hgval (x := x) (by rw [← I.compl_boundary]; exact hx))
   · ext x

@@ -87,7 +87,7 @@ omit [TopologicalSpace W] in
 private theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ) k ρ) :
     ContMDiff I 𝓘(ℝ) k (boundaryHeight ρ) := by
-  rw [show boundaryHeight ρ = fun x ↦ 1 - Real.exp (-ρ x) from
+  rw [show TauCeti.boundaryHeight ρ = fun x ↦ 1 - Real.exp (-ρ x) from
     funext fun x ↦ boundaryHeight_apply ρ x]
   exact contMDiff_const.sub (Real.contDiff_exp.contMDiff.comp hρ.neg)
 
@@ -96,7 +96,7 @@ private theorem _root_.ContMDiff.triadInterpolation {ρ χ : W → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ) k ρ)
     (hχ : ContMDiff I 𝓘(ℝ) k χ) :
     ContMDiff I 𝓘(ℝ) k (triadInterpolation ρ χ) := by
-  rw [show triadInterpolation ρ χ = fun x ↦
+  rw [show TauCeti.triadInterpolation ρ χ = fun x ↦
       (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) from
     funext fun x ↦ triadInterpolation_apply ρ χ x]
   exact ((contMDiff_const.sub hχ).mul (ContMDiff.boundaryHeight hρ)).add
@@ -336,7 +336,7 @@ private theorem isMorse_of_approximation {U : Set M} {K C : Set (I.interior M)}
   exact hx.elim (fun hxK ↦ hgK.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hxK hxc)
     (fun hxC ↦ hgC.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hxC hxc)
 
-omit [CompactSpace M] in
+omit [CompactSpace M] [IsManifold I ∞ M] in
 /-- The interior approximation extends to an interiorly supported perturbation which is a triad
 function and is Morse on the interior. -/
 private theorem exists_extended_of_approximation
@@ -377,7 +377,9 @@ private theorem exists_extended_of_approximation
   have hgval' : MapsTo f (I.interior M) (Ioo 0 1) := fun x hx ↦ by
     rw [hf_int ⟨x, hx⟩]
     exact mem_Ioo_of_approximation hV hf hcover hgs hgval ⟨x, hx⟩
-  have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ := (hU.mem_nhdsSet.2 hbU).mono fun x hx ↦ hfU hx
+  have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ := by
+    filter_upwards [(hU.mem_nhdsSet.2 hbU)] with x hxU
+    exact hfU hxU
   refine ⟨⟨f, hfs⟩, hf.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
     hV hfs heq hgval', hfm, ?_⟩
   have hfd : (fun y ↦ f y - f₀ y) = δ := by
