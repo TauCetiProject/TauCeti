@@ -79,6 +79,13 @@ noncomputable def coeffBoundOfDiscrBdd (N : ℕ) : ℕ :=
   ⌈(max (Real.sqrt (1 + (boundOfDiscBdd N : ℝ) ^ 2)) 1) ^ rankOfDiscrBdd N
       * ((rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) : ℝ)⌉₊
 
+/-- The defining formula of `NumberField.coeffBoundOfDiscrBdd`. -/
+theorem coeffBoundOfDiscrBdd_def (N : ℕ) :
+    coeffBoundOfDiscrBdd N =
+      ⌈(max (Real.sqrt (1 + (boundOfDiscBdd N : ℝ) ^ 2)) 1) ^ rankOfDiscrBdd N
+        * ((rankOfDiscrBdd N).choose (rankOfDiscrBdd N / 2) : ℝ)⌉₊ :=
+  (rfl)
+
 /-- **Effective Hermite--Minkowski, generating element.** A number field `K` with `|discr K| ≤ N`
 has a primitive integral generator `a` all of whose infinite places are at most
 `max √(1 + boundOfDiscBdd N ^ 2) 1`. -/
