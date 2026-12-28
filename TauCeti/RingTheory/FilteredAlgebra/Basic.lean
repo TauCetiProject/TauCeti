@@ -27,7 +27,9 @@ forward along one to a commutative semiring (`AlgFiltration.map`).
 The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
 property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
 the family is decreasing and the ring commutative, then the congruences `a' ≡ cᵐ a` modulo the next
-step, for `a` of order `m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`).
+step, for `a` of order `m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`). In any decreasing
+family of ideals, `a' ≡ c a` modulo the next step implies that `a'` has order `m` too
+(`Ideal.mem_of_sub_mul_mem`).
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -276,6 +278,12 @@ theorem gradedMonoid_comap {ι B : Type*} [AddMonoid ι] [Semiring B] (F : ι �
   mul_mem _ _ _ _ ha hb := by
     rw [mem_comap, map_mul]
     exact SetLike.mul_mem_graded (mem_comap.1 ha) (mem_comap.1 hb)
+
+/-- In a decreasing family of ideals `F`, an element congruent modulo `F (n + 1)` to a multiple of
+an element of `F n` lies in `F n`. -/
+theorem mem_of_sub_mul_mem {A : Type*} [Ring A] {F : ℕ → Ideal A} (hF : Antitone F) {n : ℕ}
+    {a a' c : A} (ha : a ∈ F n) (ha' : a' - c * a ∈ F (n + 1)) : a' ∈ F n :=
+  (Submodule.sub_mem_iff_left _ (mul_mem_left _ c ha)).1 (hF n.le_succ ha')
 
 /-- **Congruences `a' ≡ cᵐ a` modulo the next step of a filtration multiply**: for a decreasing
 multiplicative family of ideals `F`, `a ∈ F m` and `b ∈ F n`, if `a' ≡ cᵐ a` modulo `F (m + 1)` and
