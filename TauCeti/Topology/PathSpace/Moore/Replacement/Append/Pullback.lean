@@ -29,14 +29,13 @@ pullback. Followed by the projection to `E'` it appends paths from `b`
 ## Main definitions
 
 * `TauCeti.MooreReplacementPullback.appendFromMap`: `((e, γ), (d, δ)) ↦ (d, (e, γ ⋆ δ))`.
-* `TauCeti.MooreReplacementPullback.mapOver`: the map of homotopy pullbacks induced by a map over
-  `B`.
 
 ## Main results
 
 * `TauCeti.MooreReplacementPullback.appendFromMap_op_smul`: it is balanced over the loops at `b`.
 * `TauCeti.MooreReplacementPullback.pullbackSnd_comp_appendFromMap`: its projection to `E'`.
-* `TauCeti.MooreReplacementPullback.mapOver_comp_appendFromMap`: it is natural in maps over `B`.
+* `TauCeti.MooreReplacementPullback.mapOver_comp_appendFromMap`: it is natural in maps over `B`, for
+  the map of homotopy pullbacks `TauCeti.MooreReplacementPullback.mapOver`.
 
 ## References
 
@@ -98,24 +97,6 @@ theorem appendFromMap_op_smul (ω : MooreLoopSpace B b) (x : Fiber p b)
   Function.Pullback.ext (by simp) (by simp [Fiber.act_appendFrom])
 
 /-! ### Maps over the base -/
-
-variable (f) in
-/-- **The map of homotopy pullbacks induced by a map `h : E → E'` over `B`**:
-`(d, (e, γ)) ↦ (d, (h e, γ))`. -/
-def mapOver (h : C(E, E')) (hh : p'.comp h = p) :
-    C(MooreReplacementPullback p f, MooreReplacementPullback p' f) :=
-  mapPullbackSnd (⇑f) (MooreReplacement.mapOver h hh)
-    (congrArg (⇑) (endpoint_comp_mapOver h hh))
-
-@[simp]
-theorem fst_mapOver (h : C(E, E')) (hh : p'.comp h = p) (y : MooreReplacementPullback p f) :
-    (mapOver f h hh y).fst = y.fst :=
-  congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
-
-@[simp]
-theorem snd_mapOver (h : C(E, E')) (hh : p'.comp h = p) (y : MooreReplacementPullback p f) :
-    (mapOver f h hh y).snd = MooreReplacement.mapOver h hh y.snd :=
-  congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
 
 /-- **Appending is natural in maps over `B`**: for `h : E → E'` over `B`, appending after the map
 of fibres induced by `h` is appending, followed by the map of homotopy pullbacks induced by `h`. -/

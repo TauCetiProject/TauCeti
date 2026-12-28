@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CochainComplex
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
 
@@ -35,10 +36,14 @@ maps, in `X`.
 ## Main results
 
 * `TauCeti.coefficientPairingCochainMap_f_apply`: its value on a coefficient vector.
+* `TauCeti.quasiIso_coefficientPairingCochainMap_iff`: it is a quasi-isomorphism exactly when every
+  relative cycle is a relative boundary.
 * `TauCeti.coefficientPairingCochainMap_comp_extendMap`: followed by the push-forward along
   `g : Z → Z'`, it is the pairing along `g ∘ f`.
 * `TauCeti.coefficientCochainComplexMap_comp_coefficientPairingCochainMap`: naturality in the space
   of coefficients.
+* `TauCeti.coefficientCochainComplexMap_comp_coefficientPairingCochainMap_eq_comp_extendMap`:
+  naturality in both spaces at once.
 
 ## References
 
@@ -54,6 +59,17 @@ open CategoryTheory HomologicalComplex MulOpposite
 
 namespace TauCeti
 
+/-- Pairing with chains `c x` of degree `-ind x` preserves degrees. -/
+theorem isHomogeneous_coefficientPairing {G K X Y Z R P : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] [CommRing R] {ind : P → ℤ}
+    {c : P → cubicalChainModule Y K R} (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x))
+    (f : C(X × Y, Z)) :
+    LinearMap.IsHomogeneous (coefficientPairing (G := G) c f)
+      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
+      (cubicalChainModuleGrading Z K R) 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦
+    coefficientPairing_mem_cubicalChainModuleGrading (fun x ↦ by simpa using hdeg x) f hu
+
 universe u
 
 variable {G K : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {X X' : Type u}
@@ -67,17 +83,6 @@ variable {G K : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {X X' :
   (hdeg : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x))
   (hc : ∀ x, Finsupp.linearCombination (normalizedCubicalChainAlgebra G R) c (m.m x) =
     cubicalChainModuleDifferential Y K R (c x))
-
-omit [Monoid G] [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ X] [ContinuousSMul Gᵐᵒᵖ X]
-  [MulAction G Y] [ContinuousSMul G Y] in
-include hdeg in
-/-- Pairing with chains `c x` of degree `-ind x` preserves degrees. -/
-theorem isHomogeneous_coefficientPairing (f : C(X × Y, Z)) :
-    LinearMap.IsHomogeneous (coefficientPairing (G := G) c f)
-      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
-      (cubicalChainModuleGrading Z K R) 0 :=
-  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦
-    coefficientPairing_mem_cubicalChainModuleGrading (fun x ↦ by simpa using hdeg x) f hu
 
 /-- The coefficient pairing, as a cochain map to the graded cochain complex of the chain module of
 `Z`. -/
@@ -115,15 +120,28 @@ theorem coefficientPairingCochainMap_f_apply {n : ℕ} {i : ℤ}
   (cubicalChainModuleCochainComplexIso_hom_f_apply h _).trans
     (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ i x)
 
+/-- **The coefficient pairing is a quasi-isomorphism exactly when every relative cycle is a relative
+boundary**: the cochain map `TauCeti.coefficientPairingCochainMap` is a quasi-isomorphism exactly
+when for every coefficient vector `u` with `D u = 0` and every chain `w` with `Ψ u = ∂ w`, where `Ψ`
+is the pairing, there are `u'` and `w'` with `D u' = u` and `Ψ u' + ∂ w' = w`. -/
+theorem quasiIso_coefficientPairingCochainMap_iff :
+    QuasiIso (coefficientPairingCochainMap m hdeg hc hf) ↔
+      ∀ u w, m.coefficientDifferential (cubicalChainModule_isDGRightModule X G R) u = 0 →
+        coefficientPairing (G := G) c f u = cubicalChainModuleDifferential Z K R w →
+        ∃ u' w', m.coefficientDifferential (cubicalChainModule_isDGRightModule X G R) u' = u ∧
+          coefficientPairing (G := G) c f u' + cubicalChainModuleDifferential Z K R w' = w :=
+  -- The coefficient complex is a graded cochain complex only up to unfolding, which `rw` does
+  -- not see through; the term-mode `Iff.trans` elaborates up to definitional unfolding.
+  (quasiIso_iff_comp_right _ _).trans (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _)
+
 /-- **Naturality in the target**: the pairing along `f` followed by the push-forward along
 `g : Z → Z'` is the pairing along `g ∘ f`. -/
 @[reassoc]
-theorem coefficientPairingCochainMap_comp_extendMap (g : C(Z, Z'))
-    (hgf : ∀ (a : G) (x : X) (y : Y), g.comp f (op a • x, y) = g.comp f (x, a • y)) :
+theorem coefficientPairingCochainMap_comp_extendMap (g : C(Z, Z')) :
     coefficientPairingCochainMap m hdeg hc hf ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom g))
           ComplexShape.embeddingDownNat =
-      coefficientPairingCochainMap m hdeg hc hgf := by
+      coefficientPairingCochainMap m hdeg hc (f := g.comp f) fun a x y ↦ congrArg g (hf a x y) := by
   rw [coefficientPairingCochainMap, coefficientPairingCochainMap, Category.assoc,
     ← cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom
       (G := K) (G' := K) g, ← Category.assoc]
@@ -156,5 +174,25 @@ theorem coefficientCochainComplexMap_comp_coefficientPairingCochainMap (h : C(X'
   rw [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, Finsupp.mapRange.linearMap_apply,
     Finsupp.mapRange_apply]
   exact hφ (u x)
+
+/-- **Naturality in both spaces**: let `h : X' → X` be an equivariant map, inducing the morphism
+`φ` of DG modules of chains, and let `f' : X' × Y → Z'` be balanced, with
+`f ∘ (h × 1) = g ∘ f'` for a map `g : Z' → Z`. The map which `φ` induces on the twisted complexes,
+followed by the pairing along `f`, is the pairing along `f'` followed by the push-forward along
+`g`. -/
+@[reassoc]
+theorem coefficientCochainComplexMap_comp_coefficientPairingCochainMap_eq_comp_extendMap
+    (h : C(X', X))
+    (φ : DGRightModuleHom (cubicalChainModule_isDGRightModule X' G R)
+      (cubicalChainModule_isDGRightModule X G R))
+    (hφ : ∀ σ, φ σ = cubicalChainModuleLinearMap R h σ) {f' : C(X' × Y, Z')}
+    (hf' : ∀ (g : G) (x : X') (y : Y), f' (op g • x, y) = f' (x, g • y)) (g : C(Z', Z))
+    (hfg : f.comp (h.prodMap (.id Y)) = g.comp f') :
+    m.coefficientCochainComplexMap _ _ φ ≫ coefficientPairingCochainMap m hdeg hc hf =
+      coefficientPairingCochainMap m hdeg hc hf' ≫
+        extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom g))
+          ComplexShape.embeddingDownNat :=
+  (coefficientCochainComplexMap_comp_coefficientPairingCochainMap m hdeg hc hf h φ hφ _ hfg).trans
+    (coefficientPairingCochainMap_comp_extendMap m hdeg hc hf' g).symm
 
 end TauCeti

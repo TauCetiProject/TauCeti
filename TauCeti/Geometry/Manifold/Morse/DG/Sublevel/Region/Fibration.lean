@@ -101,7 +101,7 @@ section Comparison
 universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*} [Countable ι]
   (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
@@ -316,17 +316,14 @@ theorem dgMorseRegionComplexFunctor_map_comp_dgMorseRegionFibrationHom {p : C(Z,
       hX.dgMorseRegionFibrationHom hf hdense hW hc h hθ Γ p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
           (MooreReplacementPullback.mapOver θ l hl))) ComplexShape.embeddingDownNat := by
-  have hbal {Z : Type u} [TopologicalSpace Z] (p : C(Z, Y)) :=
-    MooreReplacementPullback.appendFromMap_op_smul (p := p) (f := θ) (b := y₀)
-  have hpair := (coefficientCochainComplexMap_comp_coefficientPairingCochainMap
+  have hpair := coefficientCochainComplexMap_comp_coefficientPairingCochainMap_eq_comp_extendMap
     (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).toRowFinite
     ((hX.regionCellChainSystem hf hdense hW hc Γ).evaluatedChain_mem)
-    (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense hW hc h hθ Unit Γ) (hbal q)
-    (MooreReplacement.Fiber.map l hl) (fibrationLocalSystemMap R l hl)
-    (fibrationLocalSystemMap_apply R l hl) (fun a x y ↦ by
-      rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, hbal p])
-    (MooreReplacementPullback.mapOver_comp_appendFromMap l hl).symm).trans
-      (coefficientPairingCochainMap_comp_extendMap _ _ _ (hbal p) _ _).symm
+    (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense hW hc h hθ Unit Γ)
+    MooreReplacementPullback.appendFromMap_op_smul (MooreReplacement.Fiber.map l hl)
+    (fibrationLocalSystemMap R l hl) (fibrationLocalSystemMap_apply R l hl)
+    MooreReplacementPullback.appendFromMap_op_smul _
+    (MooreReplacementPullback.mapOver_comp_appendFromMap l hl).symm
   -- The DG Morse complex is the twisted complex only up to unfolding `dgMorseRegionComplex`, so the
   -- two naturality squares are pasted as terms.
   exact (Category.assoc _ _ _).symm.trans <| (eq_whisker

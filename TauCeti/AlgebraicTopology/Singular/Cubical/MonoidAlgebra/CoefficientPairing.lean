@@ -94,7 +94,7 @@ theorem coefficientPairing_single (c : P → cubicalChainModule Y K R) (f : C(X 
   simp [coefficientPairing]
 
 /-- **Pushing the pairing forward** along `g : Z → Z'` is the pairing along `g ∘ f`. -/
-theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type uZ} [TopologicalSpace Z']
+theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type*} [TopologicalSpace Z']
     (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z)) (g : C(Z, Z'))
     (u : P →₀ cubicalChainModule X G R) :
     cubicalChainModuleLinearMap R g (coefficientPairing c f u) =
@@ -123,7 +123,7 @@ theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
 
 /-- **Pairing with push-forwards of the family** along `k : Y' → Y` is the pairing along
 `f ∘ (1 × k)`. -/
-theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type uY} [TopologicalSpace Y']
+theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type*} [TopologicalSpace Y']
     (c : P → cubicalChainModule Y' K R) (k : C(Y', Y)) (f : C(X × Y, Z))
     (u : P →₀ cubicalChainModule X G R) :
     coefficientPairing (cubicalChainModuleLinearMap (G' := K) R k ∘ c) f u =

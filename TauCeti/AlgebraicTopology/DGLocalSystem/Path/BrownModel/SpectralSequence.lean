@@ -17,7 +17,8 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.Cubical.Serre
 -- maps of this file are built on that description, which stays hidden from consumers.
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Filtration
-import all TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Fibration
+-- The fibration comparison cochain map is the coefficient pairing cochain map, a graded cochain map
+-- followed by the cubical identification; that description is hidden from consumers.
 import all TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.CochainMap
 
 /-!
@@ -141,7 +142,7 @@ theorem isHomogeneous_fibrationComparison (M : BrownModel B b H R P ind) (p : C(
     LinearMap.IsHomogeneous (M.fibrationComparison p)
       (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R) ind)
       (cubicalChainModuleGrading (MooreReplacement p) H R) 0 :=
-  isHomogeneous_coefficientPairing M.comparison_mem _
+  fibrationComparison_def M p ▸ isHomogeneous_coefficientPairing M.comparison_mem _
 
 /-- **The fibration comparison as a cochain map**, from the twisted complex of a Brown model `M`
 with coefficients in the DG local system `C_*(F'_b)` of `p` to the normalized cubical chain
@@ -164,8 +165,9 @@ theorem fibrationComparisonCochainMap_f_apply (M : BrownModel B b H R P ind) (p 
     cubicalChainModuleLof (MooreReplacement p) H R n
       ((((normalizedCubicalChainComplex R).obj (TopCat.of (MooreReplacement p))).extendXIso
         ComplexShape.embeddingDownNat h).hom (((M.fibrationComparisonCochainMap p).f i).hom x)) =
-      M.fibrationComparison p (M.cocycle.coefficientCochainComplexXEquiv _ i x) :=
-  coefficientPairingCochainMap_f_apply _ _ _ _ h x
+      M.fibrationComparison p (M.cocycle.coefficientCochainComplexXEquiv _ i x) := by
+  rw [fibrationComparison_def]
+  exact coefficientPairingCochainMap_f_apply _ _ _ _ h x
 
 /-! ### The skeletal filtrations -/
 
@@ -263,16 +265,19 @@ private theorem stageCochainMap_comp_chainFiltrationι (q : ℤ) :
           (ContinuousMap.subtypeVal (preimageSkeleton C (endpoint p) q)) =
       M.cocycle.indexCochainComplexι
           (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) hm q ≫
-        gradedCochainComplexHom (M.fibrationComparison p) (M.isHomogeneous_fibrationComparison p)
-          (fun _ f ↦ (M.fibrationComparison_coefficientDifferential p f).symm) := by
+        gradedCochainComplexHom (coefficientPairing M.comparison (Fiber.appendFromMap p b))
+          (isHomogeneous_coefficientPairing M.comparison_mem _)
+          (fun _ u ↦ (coefficientPairing_coefficientDifferential M.cocycle
+            M.linearCombination_comparison_m (Fiber.appendFromMap_op_smul (p := p)) u).symm) := by
     refine gradedCochainComplex_hom_ext fun n x ↦ ?_
     simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
       gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply]
     rw [cubicalChainModuleLinearMap_stageComparison M p hM q
       (rowFiniteIndexGrading_le_rowFiniteIndexFiltration q n
-        (gradedCochainComplexXEquiv n x).property)]
+        (gradedCochainComplexXEquiv n x).property), fibrationComparison_def]
     refine Eq.trans ?_ (gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply
-      (M.fibrationComparison p) _ _ n ((M.cocycle.indexCochainComplexι _ hm q).f n x)).symm
+      (coefficientPairing M.comparison (Fiber.appendFromMap p b)) _ _ n
+        ((M.cocycle.indexCochainComplexι _ hm q).f n x)).symm
     exact congrArg _ (gradedCochainComplexInclusion_apply _ n x).symm
   rw [chainFiltrationι_def, TopPair.ofSubset_map]
   -- The two sides agree only after unfolding the graded cochain complexes, which `rw` does not
