@@ -28,7 +28,7 @@ specialise `TauCeti.measurePreserving_skew_add_right`.
   preserves Lebesgue measure on `ℝ × ℝ × ℝ`.
 * `TauCeti.measurePreserving_prod3_add_shear_snd`: `(x, y, z) ↦ (x + a, y + b, z + c + d y)`
   preserves Lebesgue measure on `ℝ × ℝ × ℝ`.
-* `TauCeti.measurePreserving_prod3_rotation_shear`: `(w, x, y) ↦ (u w + c x, x + a, y + s w x)`,
+* `Circle.measurePreserving_prod3_rotation_shear`: `(w, x, y) ↦ (u w + c x, x + a, y + s w x)`,
   for `u` on the unit circle and measurable `c` and `s`, preserves Lebesgue measure on
   `ℂ × ℝ × ℝ`.
 -/
@@ -66,9 +66,11 @@ theorem measurePreserving_prod3_add_shear_snd (a b c d : ℝ) :
   rw [Measure.volume_eq_prod]
   exact (measurePreserving_add_right volume a).prod (measurePreserving_prod_add_shear d b c)
 
+end TauCeti
+
 /-- On `ℂ × ℝ × ℝ`, the map `(w, x, y) ↦ (u w + c x, x + a, y + s w x)`, for `u` on the unit circle
 and measurable `c` and `s`, preserves Lebesgue measure. -/
-theorem measurePreserving_prod3_rotation_shear (u : Circle) (a : ℝ)
+theorem Circle.measurePreserving_prod3_rotation_shear (u : Circle) (a : ℝ)
     {c : ℝ → ℂ} (hc : Measurable c)
     {s : ℂ → ℝ → ℝ} (hs : Measurable (Function.uncurry s)) :
     MeasurePreserving
@@ -86,5 +88,3 @@ theorem measurePreserving_prod3_rotation_shear (u : Circle) (a : ℝ)
       (measurable_snd.add (hs.comp measurable_fst))
       (ae_of_all _ fun q ↦ map_add_right_eq_self volume _)
   exact volume_preserving_prodAssoc.comp (h₃.comp volume_preserving_prodAssoc.symm)
-
-end TauCeti

@@ -79,7 +79,7 @@ theorem measurePreserving_homeomorphProd_symm : MeasurePreserving homeomorphProd
 /-- Left translations preserve Lebesgue measure on the oscillator group. -/
 instance : (volume : Measure Oscillator).IsMulLeftInvariant := by
   refine ⟨fun g ↦ (MeasurePreserving.of_semiconj measurePreserving_homeomorphProd_symm
-    (measurePreserving_prod3_rotation_shear (Circle.exp (-g.angle)) g.angle
+    ((Circle.exp (-g.angle)).measurePreserving_prod3_rotation_shear g.angle
     (c := fun _ ↦ g.w) measurable_const
     (s := fun w _ ↦ g.delta - (conj g.w * ((Circle.exp (-g.angle) : ℂ) * w)).im / 4)
     (Continuous.measurable (by fun_prop))) (fun p ↦ ?_) (measurable_const_mul g)).map_eq⟩
@@ -93,7 +93,7 @@ instance : (volume : Measure Oscillator).IsMulLeftInvariant := by
 /-- Right translations preserve Lebesgue measure on the oscillator group: it is unimodular. -/
 instance : (volume : Measure Oscillator).IsMulRightInvariant := by
   refine ⟨fun g ↦ (MeasurePreserving.of_semiconj measurePreserving_homeomorphProd_symm
-    (measurePreserving_prod3_rotation_shear 1 g.angle
+    ((1 : Circle).measurePreserving_prod3_rotation_shear g.angle
     (c := fun a ↦ (Circle.exp (-a) : ℂ) * g.w) (Continuous.measurable (by fun_prop))
     (s := fun w a ↦ g.delta - (conj w * ((Circle.exp (-a) : ℂ) * g.w)).im / 4)
     (Continuous.measurable (by fun_prop))) (fun p ↦ ?_) (measurable_mul_const g)).map_eq⟩
