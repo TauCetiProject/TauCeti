@@ -207,11 +207,24 @@ structure `ModuleCat.instLinear` of a category of modules, the structure of the 
 `TopCat.uliftIntegralCohomologyEquiv`. -/
 attribute [local instance 1100] ModuleCat.instLinear
 
+/-- The point classes of
+`TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`, read in the
+integral cohomology ring, pull back to their negatives. -/
+private theorem singularCohomologyMap_uliftIntegralCohomologyEquiv_characterFirstChernClass_eq_neg
+    (hφ : ∀ b (p : P b) (u : G), φ b (op u • p) = op (θ u) • φ b p)
+    (hθ : ∀ u, χ' (θ u) = (χ u)⁻¹)
+    (hφc : Continuous fun y : TotalSpace G P ↦ TotalSpace.mk' G' (g y.proj) (φ y.proj y.snd)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) 2
+        ((TopCat.of B').uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P' χ')) =
+      -(TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P χ) := by
+  rw [← TopCat.uliftIntegralCohomologyEquiv_naturality,
+    singularCohomologyMap_characterFirstChernClass_eq_neg hφ hθ hφc, map_neg]
+
 /-- **Powers of the point class under charge conjugation.** In the situation of
 `TauCeti.PrincipalBundle.singularCohomologyMap_characterFirstChernClass_eq_neg`, the classes
 `μ = c₁(P ×_χ ℂ)` and `μ' = c₁(P' ×_χ' ℂ)`, read in the integral cohomology ring, satisfy
 `g^* (μ'ᵏ) = (-1)ᵏ μᵏ`. -/
-theorem singularCohomologyMap_singularCohomologyPow_characterFirstChernClass
+theorem singularCohomologyMap_singularCohomologyPow_characterFirstChernClass_eq_neg_one_pow_smul
     (hφ : ∀ b (p : P b) (u : G), φ b (op u • p) = op (θ u) • φ b p)
     (hθ : ∀ u, χ' (θ u) = (χ u)⁻¹)
     (hφc : Continuous fun y : TotalSpace G P ↦ TotalSpace.mk' G' (g y.proj) (φ y.proj y.snd))
@@ -220,14 +233,10 @@ theorem singularCohomologyMap_singularCohomologyPow_characterFirstChernClass
         (TopCat.singularCohomologyPow ((TopCat.of B').uliftIntegralCohomologyEquiv 2
           (characterFirstChernClass P' χ')) k hn) =
       (-1 : ℤ) ^ k • TopCat.singularCohomologyPow ((TopCat.of B).uliftIntegralCohomologyEquiv 2
-        (characterFirstChernClass P χ)) k hn := by
-  rw [TopCat.singularCohomologyMap_singularCohomologyPow,
-    ← TopCat.uliftIntegralCohomologyEquiv_naturality,
-    singularCohomologyMap_characterFirstChernClass_eq_neg hφ hθ hφc, map_neg,
-    TopCat.singularCohomologyPow_neg]
-  -- `singularCohomologyPow_neg` multiplies by `(-1) ^ k` through the `ℤ`-module structure of the
-  -- cohomology module, the statement through `zsmul`.
-  exact int_smul_eq_zsmul _ _ _
+        (characterFirstChernClass P χ)) k hn :=
+  TopCat.singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul
+    (singularCohomologyMap_uliftIntegralCohomologyEquiv_characterFirstChernClass_eq_neg hφ hθ hφc)
+    k hn
 
 variable {k n : ℕ} {ε : ℤ}
   {z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj (TopCat.of B)}
@@ -251,11 +260,10 @@ theorem smul_singularKronecker_singularCohomologyPow_characterFirstChernClass
           (characterFirstChernClass P' χ')) k hn)).hom z' =
       (-1 : ℤ) ^ k • ((TopCat.of B).singularKronecker ℤ n
         (TopCat.singularCohomologyPow ((TopCat.of B).uliftIntegralCohomologyEquiv 2
-          (characterFirstChernClass P χ)) k hn)).hom z := by
-  rw [← map_zsmul, ← hz, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-    ← TopCat.singularKronecker_naturality,
-    singularCohomologyMap_singularCohomologyPow_characterFirstChernClass hφ hθ hφc, map_zsmul,
-    ModuleCat.hom_zsmul, LinearMap.smul_apply]
+          (characterFirstChernClass P χ)) k hn)).hom z :=
+  TopCat.smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul
+    (singularCohomologyMap_uliftIntegralCohomologyEquiv_characterFirstChernClass_eq_neg hφ hθ hφc)
+    k hn hz
 
 /-- **Nonvanishing of point pairings under charge conjugation.** In the situation of
 `TauCeti.PrincipalBundle.smul_singularKronecker_singularCohomologyPow_characterFirstChernClass`,
@@ -272,11 +280,10 @@ theorem singularKronecker_singularCohomologyPow_characterFirstChernClass_ne_zero
           (characterFirstChernClass P' χ')) k hn)).hom z' ≠ 0 ↔
       ((TopCat.of B).singularKronecker ℤ n
         (TopCat.singularCohomologyPow ((TopCat.of B).uliftIntegralCohomologyEquiv 2
-          (characterFirstChernClass P χ)) k hn)).hom z ≠ 0 := by
-  -- Both sides of the pairing formula are nonzero integer multiples of one of the two pairings.
-  rw [← smul_ne_zero_iff_right hε,
-    smul_singularKronecker_singularCohomologyPow_characterFirstChernClass hφ hθ hφc hn hz,
-    smul_ne_zero_iff_right (pow_ne_zero k (neg_ne_zero.2 one_ne_zero))]
+          (characterFirstChernClass P χ)) k hn)).hom z ≠ 0 :=
+  TopCat.singularKronecker_singularCohomologyPow_ne_zero_iff
+    (singularCohomologyMap_uliftIntegralCohomologyEquiv_characterFirstChernClass_eq_neg hφ hθ hφc)
+    k hn (.of_ne_zero hε) hz
 
 end FirstChernClass
 
