@@ -24,7 +24,7 @@ cardinality of `H¹` is the same for all pure inner twists of `G`.
 
 We transport `TauCeti.NonabelianH1.Cocycle.ofTwistEquiv` and
 `TauCeti.NonabelianH1.ofTwistEquiv` to the pure inner twist via
-`TauCeti.PureInnerTwist.pointsEquiv`.
+`TauCeti.PureInnerTwist.pointsContinuousEquiv`.
 
 ## Main definitions
 
@@ -59,21 +59,13 @@ open TauCeti.CommHopfAlgCat GaloisPoints
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L]
   [Algebra k L] (P : PureInnerTwist H L)
 
--- The two coefficient transports use this open-set criterion for the discrete points.
-private theorem isOpen_preimage_pointsEquiv_iff (s : Set (GaloisPoints k P.form L)) :
-    IsOpen (P.pointsEquiv ⁻¹' s) ↔ IsOpen s := by
-  have : DiscreteTopology (NonabelianH1.Twist P.cocycle) :=
-    (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toHomeomorph.symm.discreteTopology
-  exact iff_of_true (isOpen_discrete _) (isOpen_discrete _)
-
 /-- The cocycle `σ ↦ ψ⁻¹(d(σ)) z(σ)` of `G(L)` for a cocycle `d` of `G'(L)`, where `(G', ψ, z)` is a
 pure inner twist of `G`. -/
 noncomputable def cocycleEquiv :
     NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L) ≃
       NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  (NonabelianH1.Cocycle.mapEquiv
-    (P.pointsEquiv.toContinuousMulEquiv P.isOpen_preimage_pointsEquiv_iff)
-    (fun σ x ↦ by simp only [MulEquiv.toContinuousMulEquiv_apply, pointsEquiv_smul])).symm.trans
+  (NonabelianH1.Cocycle.mapEquiv P.pointsContinuousEquiv
+    (fun σ x ↦ by simp only [pointsContinuousEquiv_apply, pointsEquiv_smul])).symm.trans
     P.cocycle.ofTwistEquiv
 
 /-- The values of the cocycle `σ ↦ ψ⁻¹(d(σ)) z(σ)`. -/
@@ -81,7 +73,7 @@ noncomputable def cocycleEquiv :
 theorem cocycleEquiv_apply (d : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k P.form L))
     (σ : L ≃ₐ[k] L) : P.cocycleEquiv d σ = mapOver P.iso.inv (d σ) * P.cocycle σ := by
   simp only [cocycleEquiv, Equiv.trans_apply, NonabelianH1.Cocycle.ofTwistEquiv_apply,
-    NonabelianH1.Cocycle.mapEquiv_symm_apply, MulEquiv.toContinuousMulEquiv_symm_apply,
+    NonabelianH1.Cocycle.mapEquiv_symm_apply, pointsContinuousEquiv_symm_apply,
     toOriginal_pointsEquiv_symm]
 
 /-- The inverse bijection removes the twisting cocycle before applying `ψ` to the result. -/
@@ -109,9 +101,8 @@ theorem cocycleEquiv_symm_cocycle : P.cocycleEquiv.symm P.cocycle = 1 :=
 noncomputable def h1Equiv :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k P.form L) ≃
       NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  (NonabelianH1.mapEquiv
-    (P.pointsEquiv.toContinuousMulEquiv P.isOpen_preimage_pointsEquiv_iff)
-    (fun σ x ↦ by simp only [MulEquiv.toContinuousMulEquiv_apply, pointsEquiv_smul])).symm.trans
+  (NonabelianH1.mapEquiv P.pointsContinuousEquiv
+    (fun σ x ↦ by simp only [pointsContinuousEquiv_apply, pointsEquiv_smul])).symm.trans
     (NonabelianH1.ofTwistEquiv P.cocycle)
 
 /-- The twist bijection on the class of a cocycle. -/

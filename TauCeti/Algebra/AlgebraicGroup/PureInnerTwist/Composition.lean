@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Automorphism
+public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.TwistBijection
 
 /-!
 # Composition of pure inner twists
 
 Let `P = (G', ψ, z)` be a pure inner twist of `G` split by `L`, and let `Q = (G'', χ, w)` be a pure
 inner twist of `G'`. Their **composite** is the pure inner twist `(G'', χ ∘ ψ, σ ↦ ψ⁻¹(w σ) z σ)`
-of `G`. The cocycle is the image of `w` under `Z¹(G'(L)) ≃ Z¹(₍z₎G(L)) ≃ Z¹(G(L))`, via
-`TauCeti.NonabelianH1.Cocycle.mapEquiv` and `TauCeti.NonabelianH1.Cocycle.ofTwistEquiv`.
-The **inverse** of `P` is the pure inner
-twist `(G, ψ⁻¹, σ ↦ ψ(z σ)⁻¹)` of `G'`.
+of `G`. The bijection `TauCeti.PureInnerTwist.cocycleEquiv` sends `w` to the composite cocycle.
+Its inverse sends the trivial cocycle of `G` to the cocycle of the **inverse** twist
+`(G, ψ⁻¹, σ ↦ ψ(z σ)⁻¹)` of `G'`.
 
 Composition with `P` is an equivalence from the groupoid of pure inner twists of `G'` to the
 groupoid of pure inner twists of `G`: an isomorphism `(f, g)` is sent to `(f, ψ⁻¹ g)`. So the
@@ -61,21 +60,15 @@ of `G'`: the pure inner twist `(G'', χ ∘ ψ, σ ↦ ψ⁻¹(w σ) z σ)` of `
 noncomputable def trans (Q : PureInnerTwist P.form L) : PureInnerTwist H L where
   form := Q.form
   iso := Q.iso ≪≫ P.iso
-  cocycle := P.cocycle.ofTwistEquiv <|
-    (NonabelianH1.Cocycle.mapEquiv P.pointsContinuousEquiv
-      (fun σ x ↦ by simp only [pointsContinuousEquiv_apply, pointsEquiv_smul])).symm Q.cocycle
+  cocycle := P.cocycleEquiv Q.cocycle
   scalarConj_iso σ := by
-    have hcomm : (conjIso (Q.cocycle σ)).hom ≫ P.iso.hom =
-        P.iso.hom ≫ (conjIso (mapOver P.iso.inv (Q.cocycle σ))).hom := by
-      rw [← conjIso_mapOver_hom_comp, mapOver_hom_mapOver_inv]
-    rw [NonabelianH1.Cocycle.ofTwistEquiv_apply, NonabelianH1.Cocycle.mapEquiv_symm_apply]
-    simp only [pointsContinuousEquiv_symm_apply, toOriginal_pointsEquiv_symm]
+    rw [cocycleEquiv_apply]
     have hσ : (Q.iso ≪≫ P.iso).hom.hom.scalarConj σ =
         ((Q.iso.hom ≫ (conjIso (Q.cocycle σ)).hom) ≫
           (P.iso.hom ≫ (conjIso (P.cocycle σ)).hom)).hom := by
       simp only [Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp,
         P.scalarConj_iso, Q.scalarConj_iso]
-    rw [hσ, Category.assoc, reassoc_of% hcomm, conjIso_mul]
+    rw [hσ, Category.assoc, conjIso_hom_comp_iso_hom_assoc P.iso (Q.cocycle σ), conjIso_mul]
     simp only [Iso.trans_hom, Category.assoc]
 
 /-- The form of a composite is the form of the second twist. -/
@@ -92,8 +85,7 @@ theorem trans_iso (Q : PureInnerTwist P.form L) : (P.trans Q).iso = Q.iso ≪≫
 @[simp]
 theorem trans_cocycle_apply (Q : PureInnerTwist P.form L) (σ : L ≃ₐ[k] L) :
     (P.trans Q).cocycle σ = mapOver P.iso.inv (Q.cocycle σ) * P.cocycle σ := by
-  rw [trans, NonabelianH1.Cocycle.ofTwistEquiv_apply, NonabelianH1.Cocycle.mapEquiv_symm_apply]
-  simp
+  rw [trans, cocycleEquiv_apply]
 
 /-- The inverse of a pure inner twist `(G', ψ, z)` of `G`: the pure inner twist
 `(G, ψ⁻¹, σ ↦ ψ(z σ)⁻¹)` of `G'`. -/
@@ -102,16 +94,9 @@ theorem trans_cocycle_apply (Q : PureInnerTwist P.form L) (σ : L ≃ₐ[k] L) :
 noncomputable def symm : PureInnerTwist P.form L where
   form := H
   iso := P.iso.symm
-  cocycle := NonabelianH1.Cocycle.mapEquiv P.pointsContinuousEquiv
-    (fun σ x ↦ by simp only [pointsContinuousEquiv_apply, pointsEquiv_smul])
-    (P.cocycle.ofTwistEquiv.symm 1)
+  cocycle := P.cocycleEquiv.symm 1
   scalarConj_iso σ := by
-    have hz : P.pointsEquiv (P.cocycle.ofTwistEquiv.symm 1 σ) =
-        mapOver P.iso.hom (P.cocycle σ)⁻¹ := by
-      rw [pointsEquiv_apply, NonabelianH1.Cocycle.toOriginal_ofTwistEquiv_symm_apply,
-        NonabelianH1.Cocycle.one_apply, one_mul]
-    rw [NonabelianH1.Cocycle.mapEquiv_apply]
-    simp only [pointsContinuousEquiv_apply, hz]
+    rw [cocycleEquiv_symm_apply, NonabelianH1.Cocycle.one_apply, one_mul]
     have h : _root_.CommHopfAlgCat.ofHom (P.iso.inv.hom.scalarConj σ) ≫
         (P.iso ≪≫ conjIso (P.cocycle σ)).hom = 𝟙 _ := by
       apply _root_.CommHopfAlgCat.hom_ext
@@ -120,12 +105,10 @@ noncomputable def symm : PureInnerTwist P.form L where
         hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id] using
         congrArg (fun f ↦ BialgHom.scalarConj σ (_root_.CommHopfAlgCat.Hom.hom f))
           P.iso.inv_hom_id
-    have hcomm : P.iso.inv ≫ (conjIso (mapOver P.iso.hom (P.cocycle σ)⁻¹)).hom =
-        (conjIso (P.cocycle σ)⁻¹).hom ≫ P.iso.inv := by
-      rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, conjIso_mapOver_hom_comp]
-    rw [Iso.comp_hom_eq_id, Iso.trans_inv, ← Iso.symm_hom (conjIso _), ← conjIso_inv,
-      ← hcomm] at h
-    simpa only [Iso.symm_hom, _root_.CommHopfAlgCat.hom_ofHom] using
+    have hcomm := (conjIso_hom_comp_iso_hom P.iso.symm (P.cocycle σ)⁻¹).symm
+    rw [Iso.symm_hom, Iso.symm_inv] at hcomm
+    rw [Iso.comp_hom_eq_id, Iso.trans_inv, ← Iso.symm_hom (conjIso _), ← conjIso_inv] at h
+    simpa only [Iso.symm_hom, _root_.CommHopfAlgCat.hom_ofHom, hcomm] using
       congrArg _root_.CommHopfAlgCat.Hom.hom h
 
 /-- The form of the inverse twist is the original group. -/
@@ -142,8 +125,7 @@ theorem symm_iso : P.symm.iso = P.iso.symm :=
 @[simp]
 theorem symm_cocycle_apply (σ : L ≃ₐ[k] L) :
     P.symm.cocycle σ = (mapOver P.iso.hom (P.cocycle σ))⁻¹ := by
-  rw [symm, NonabelianH1.Cocycle.mapEquiv_apply]
-  simp [pointsContinuousEquiv_apply, pointsEquiv_apply]
+  rw [symm, cocycleEquiv_symm_apply, NonabelianH1.Cocycle.one_apply, one_mul, map_inv]
 
 -- The forms of the twists below coincide by definition. We specify both twists before
 -- comparing their isomorphisms, whose source depends on the form.
@@ -223,21 +205,12 @@ noncomputable def transFunctor : PureInnerTwist P.form L ⥤ PureInnerTwist H L 
     { iso := (Hom.iso a :)
       point := mapOver P.iso.inv (Hom.point a :)
       baseChangeMap_comp := by
-        have hcomm : (conjIso (Hom.point a)).hom ≫ P.iso.hom =
-            P.iso.hom ≫ (conjIso (mapOver P.iso.inv (Hom.point a))).hom := by
-          rw [← conjIso_mapOver_hom_comp, mapOver_hom_mapOver_inv]
-        exact (Hom.baseChangeMap_comp_assoc a P.iso.hom).trans
-          (by rw [hcomm]; exact (Category.assoc _ _ _).symm)
+        refine (Hom.baseChangeMap_comp_assoc a P.iso.hom).trans ?_
+        rw [conjIso_hom_comp_iso_hom P.iso (Hom.point a)]
+        exact (Category.assoc _ _ _).symm
       cocycle_eq := fun σ ↦ by
-        have hsmul : mapOver P.iso.inv (σ • Hom.point a) =
-            P.cocycle σ * σ • mapOver P.iso.inv (Hom.point a) * (P.cocycle σ)⁻¹ := by
-          have h : P.pointsEquiv.symm (σ • Hom.point a) =
-              σ • P.pointsEquiv.symm (Hom.point a) := by
-            rw [MulEquiv.symm_apply_eq, pointsEquiv_smul, MulEquiv.apply_symm_apply]
-          simpa only [NonabelianH1.Twist.toOriginal_smul, toOriginal_pointsEquiv_symm] using
-            congrArg NonabelianH1.Twist.toOriginal h
         rw [trans_cocycle_apply, trans_cocycle_apply, Hom.cocycle_eq a]
-        simp only [map_mul, map_inv, hsmul]
+        simp only [map_mul, map_inv, P.mapOver_iso_inv_smul σ (Hom.point a)]
         group }
   map_id _ := hom_ext (map_one (mapOver P.iso.inv))
   map_comp _ _ := hom_ext (map_mul (mapOver P.iso.inv) _ _)

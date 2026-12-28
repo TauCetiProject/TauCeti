@@ -29,6 +29,7 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.scalarConj_conjIso`: Galois conjugates of inner automorphisms.
 * `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
+* `TauCeti.GaloisPoints.conjIso_hom_comp_iso_hom`: transport by the inverse of an isomorphism.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
 -/
 
@@ -204,6 +205,14 @@ theorem conjIso_mapOver_hom_comp (f : baseChange (K := L) H' ⟶ baseChange (K :
   have h := _root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp f (baseChangeEquiv k L H g)
   rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
   rwa [conjIso, conjIso, baseChangeEquiv_mapOver, BialgHom.mapDomain_apply]
+
+/-- For an isomorphism over `L`, conjugation by a point of the target corresponds to
+conjugation by its inverse image. The coordinate isomorphism `e` goes in the opposite direction. -/
+@[reassoc]
+theorem conjIso_hom_comp_iso_hom (e : baseChange (K := L) H' ≅ baseChange (K := L) H)
+    (g : GaloisPoints k H' L) :
+    (conjIso g).hom ≫ e.hom = e.hom ≫ (conjIso (mapOver e.inv g)).hom := by
+  rw [← conjIso_mapOver_hom_comp, mapOver_hom_mapOver_inv]
 
 /-- Conjugation by a rational point is the extension of scalars of conjugation over `k`. -/
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
