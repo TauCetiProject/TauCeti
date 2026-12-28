@@ -217,9 +217,7 @@ private theorem integral_Ioi_one_sub_poitouTestFunction_div {b : ℝ} (hb : 0 < 
     (hi : IntegrableOn (fun x ↦ (1 - poitouTestFunction b x) / k x) (Ioi 0)) :
     ∫ x in Ioi 0, (1 - poitouTestFunction b x) / k x =
       (∫ x in 0..b, (1 - poitouTestFunction b x) / k x) + ∫ x in Ioi b, (k x)⁻¹ := by
-  rw [← Ioc_union_Ioi_eq_Ioi hb.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (hi.mono_set Ioc_subset_Ioi_self) (hi.mono_set (Ioi_subset_Ioi hb.le)),
-    intervalIntegral.integral_of_le hb.le]
+  rw [← intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set (Ioi_subset_Ioi hb.le))]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
   rw [(poitouTestFunction_eq_zero_iff hb.ne').2 (abs_le_abs_of_nonneg hb.le hx.out.le), sub_zero,
