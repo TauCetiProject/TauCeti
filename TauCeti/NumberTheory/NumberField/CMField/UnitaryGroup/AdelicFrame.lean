@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
@@ -98,8 +99,7 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.exists_rationalEmbedding_eq_conj`: for two spaces of the same signs,
   a rational isometry becomes conjugation by an element of `G(s)`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
-  matrix `J` of a space is hermitian and invertible, its inverse commutes with base change
-  (`TauCeti.FramedHermitianSpace.inv_map_gram`), and the matrices `J x_∞` and `J x_f` are invertible
+  matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
   (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
   `TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_snd`);
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
@@ -238,12 +238,6 @@ theorem frame_castSigns {s' : ι → ℤˣ} (h : s = s') : (V.castSigns h).frame
 @[simp]
 theorem castSigns_rfl : V.castSigns rfl = V := (rfl)
 
-/-- Over any commutative ring receiving `E`, the inverse of the image of the Gram matrix is the
-image of its inverse. -/
-theorem inv_map_gram {R : Type*} [CommRing R] (φ : E →+* R) :
-    (V.gram.map φ)⁻¹ = V.gram⁻¹.map φ :=
-  inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv φ V.isUnit_gram.unit)
-
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
     IsUnit (V.gram.map (algebraMap E (InfiniteAdeleRing E)) * (V.frame.1 : Matrix ι ι _)) :=
@@ -296,7 +290,8 @@ theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
         (star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)))⁻¹ =
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
   have h := congrArg Inv.inv V.star_mul_gram_mul_fst
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, V.inv_map_gram,
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram,
     inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s)] at h
 
 /-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation `x* J x = 1`. -/
@@ -304,7 +299,8 @@ theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
     (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * V.gram⁻¹.map (algebraMap E _) *
         (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]))⁻¹ = 1 := by
   have h := congrArg Inv.inv V.star_mul_gram_mul_snd
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, V.inv_map_gram, inv_one] at h
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram, inv_one] at h
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
 public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.RationalVectors
 
 /-!
@@ -145,7 +146,8 @@ theorem pairFlip_equiv_frameCoords
           ((isUnit_iff_isUnit_det _).1 T.frame.1.isUnit.star)]
     have hV := V.star_inv_frame_fst_mul_diagonal
     rw [star_eq_conjTranspose] at hV
-    simp only [formAdjoint_def, T.inv_map_gram, conjTranspose_mul, frame_fst_pairFlipSpace]
+    simp only [formAdjoint_def, ← map_nonsing_inv_of_isUnit _ T.isUnit_gram, conjTranspose_mul,
+      frame_fst_pairFlipSpace]
     simp only [← Matrix.mul_assoc, hT]
     simp only [Matrix.mul_assoc, hV]
   · -- `x_T* = x_T⁻¹ J_T⁻¹` and `(y⁻¹)* = -J_V y` for the finite frame `y = conj κ · x_V` of `V^♭`,
@@ -158,7 +160,8 @@ theorem pairFlip_equiv_frameCoords
     have hV := (W.pairFlipSpace hc V).star_inv_frame_snd
     rw [star_eq_conjTranspose, gram_pairFlipSpace, val_frame_snd_pairFlipSpace,
       Matrix.map_neg _ (map_neg _)] at hV
-    simp only [formAdjoint_def, T.inv_map_gram, conjTranspose_mul, hT, hV]
+    simp only [formAdjoint_def, ← map_nonsing_inv_of_isUnit _ T.isUnit_gram, conjTranspose_mul, hT,
+      hV]
     simp only [Matrix.mul_smul, Matrix.neg_mul, Matrix.mul_neg, smul_neg, smul_smul,
       mul_comm (W.pairFlipScalar c), W.star_pairFlipScalar_mul_self hc, neg_smul, one_smul,
       neg_neg, Matrix.mul_assoc]

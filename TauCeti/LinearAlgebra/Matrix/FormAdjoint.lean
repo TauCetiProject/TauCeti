@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The adjoint of a matrix between two sesquilinear forms
@@ -171,11 +172,8 @@ theorem formAdjoint_map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
     (hf : ∀ x, f (star x) = star (f x)) (hJ : IsUnit J.det) (J' : Matrix m m R)
     (T : Matrix m n R) :
     formAdjoint (J.map f) (J'.map f) (T.map f) = (formAdjoint J J' T).map f := by
-  have hJ_inv : (J.map f)⁻¹ = J⁻¹.map f :=
-    inv_eq_right_inv
-      (GeneralLinearGroup.coe_map_mul_map_inv f ((isUnit_iff_isUnit_det J).2 hJ).unit)
-  rw [formAdjoint_def, formAdjoint_def, Matrix.map_mul, Matrix.map_mul, hJ_inv,
-    conjTranspose_map f hf]
+  rw [formAdjoint_def, formAdjoint_def, Matrix.map_mul, Matrix.map_mul,
+    map_nonsing_inv_of_isUnit f ((isUnit_iff_isUnit_det J).2 hJ), conjTranspose_map f hf]
 
 /-- **The form adjoint in other coordinates**: if the indices of both spaces are renamed along
 bijections, the form adjoint is renamed along them. -/

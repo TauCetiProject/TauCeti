@@ -297,8 +297,8 @@ theorem dataHeisenbergRep_fromRows_formAdjoint_arrowProduct
   have h_split : adelicUncurry E (n ⊕ n'') n' (fromRows M₁.1 M₂.1, fromRows M₁.2 M₂.2) =
       adelicSplitEquiv E (Equiv.sumProdDistrib n n'' n').symm
         (adelicUncurry E n n' M₁, adelicUncurry E n'' n' M₂) := by
-    refine Prod.ext (funext fun ⟨i, j⟩ ↦ ?_) (funext fun ⟨i, j⟩ ↦ ?_) <;> cases i <;>
-      simp [adelicUncurry_apply, vec]
+    simpa using
+      (adelicSplitEquiv_sumProdDistrib_adelicUncurry E (Equiv.refl (n ⊕ n'')) M₁ M₂).symm
   rw [h_rows, h_split, dataHeisenbergRep_arrowProduct, pairFlip_equiv_formAdjoint_frameCoords]
 
 /-- **Finite Heisenberg operators on joined data**: `ϱ_f(y)(f ⊛ f′)` acts on `f′` by the second
