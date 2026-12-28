@@ -226,12 +226,13 @@ theorem exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub (hpt : p ≠ ∞
 
 /-- **Convergence of the corrections gives uniform convergence of the corrected pre-glued pairs of
 pants.** Let `2 < p < ∞` and `R₀ > 1`, and let `u`, `x` and `v` be as in
-`TauCeti.Floer.exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub`. If sections
+`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub`. If sections
 `ξ_R ∈ W^{1,p}_0(S)` converge to `ξ₀` as `R → R₀`, along any filter, then the maps `w_R + ξ_R`, read
-through the continuous representatives, converge to `w_{R₀} + ξ₀` uniformly on `S`. -/
+through the continuous representatives, converge to `w_{R₀} + ξ₀` uniformly on `S`: the maps `w_R`
+converge uniformly by Morrey's estimate, and the corrections in the supremum norm. -/
 theorem tendstoUniformlyOn_preglueEnd_add_continuousValue [CompleteSpace V] (hp : 2 < p)
-    (hpt : p ≠ ∞) (hx : ContDiff ℝ 2 x) (hxp : Periodic x 1)
-    (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) (hv : ContDiff ℝ 2 v)
+    (hpt : p ≠ ∞) (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 2 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hj : MemLp (jet fun z ↦ fderiv ℝ v z (1, 0)) p stripMeasure) (hR₀ : 1 < R₀) {l : Filter ℝ}
     (hl : l ≤ 𝓝 R₀) {ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -241,25 +242,17 @@ theorem tendstoUniformlyOn_preglueEnd_add_continuousValue [CompleteSpace V] (hp 
       (fun z ↦ preglueEnd q x u v R₀ z +
         continuousValue p hasBoundedGeometry_cylindricalWeight ξ₀ z) l
           thricePuncturedSphereReal := by
-  obtain ⟨δ, hδ0, hδ⟩ := exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub (q := q) hpt hx
-    hxp hu hv hvp hj hR₀
-  have hsum := ((continuousValue (V := V) p
-    hasBoundedGeometry_cylindricalWeight).continuous.tendsto _).comp (hξ.add (hδ0.mono_left hl))
-  rw [add_zero, Metric.tendsto_nhds] at hsum
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hsum ε hε, hl hδ, hl (eventually_gt_nhds hR₀)] with R hR hδR hR1 z hz
-  have hcv : continuousValue p hasBoundedGeometry_cylindricalWeight (δ R) z =
-      preglueEnd q x u v R z - preglueEnd q x u v R₀ z :=
-    eqOn_continuousValue_of_ae_eq hasBoundedGeometry_cylindricalWeight hp hpt
-      ((contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR1.le).sub
-        (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR₀.le)).continuousOn
-      (hδR.mono fun z hz ↦ by rw [hz, orthonormalJet_apply, Pi.sub_apply]) hz
-  have h := (BoundedContinuousFunction.dist_coe_le_dist z).trans_lt hR
-  rw [comp_apply, map_add, add_apply, hcv] at h
-  rw [dist_comm, ← dist_add_left (preglueEnd q x u v R₀ z)] at h
-  rw [dist_comm] at h ⊢
-  convert h using 2
-  abel
+  have hw := (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (q := q) hpt hx
+    hxp hu hv hvp hj hR₀).2
+  lift p to ℝ≥0 using hpt
+  have hρ := hasBoundedGeometry_cylindricalWeight
+  have hcv := BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+    (((continuousValue (V := V) p hρ).continuous.tendsto _).comp hξ)
+  refine TendstoUniformlyOn.add ?_ (hcv.tendstoUniformlyOn (s := thricePuncturedSphereReal))
+  exact hρ.tendstoUniformlyOn_of_tendsto_eLpNorm_orthonormalJet_sub (mod_cast hp)
+    (((eventually_gt_nhds hR₀).filter_mono hl).mono fun R hR ↦
+      (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR.le).sub
+        (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR₀.le)) (hw.mono_left hl)
 
 end TauCeti.Floer
 

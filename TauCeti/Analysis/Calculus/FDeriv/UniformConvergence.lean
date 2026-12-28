@@ -304,10 +304,10 @@ theorem ContDiffOn.tendstoLocallyUniformlyOn_and_fderiv_of_uncurry
       TendstoLocallyUniformlyOn (fun a ↦ fderiv 𝕜 (f a)) (fderiv 𝕜 (f a₀)) (𝓝 a₀) U := by
   have hf' (x) (hx : x ∈ U) : ContDiffAt 𝕜 1 (Function.uncurry f) (a₀, x) :=
     hf.contDiffAt (prod_mem_nhds hs (hU.mem_nhds hx))
+  -- `ContDiffOn.fderiv_right` asks for smoothness of order `n + 1`; restate `C¹` with `n = 0`.
+  have hf₁ : ContDiffOn 𝕜 (0 + 1) (Function.uncurry f) (s ×ˢ U) := by rwa [zero_add]
   have hd (x) (hx : x ∈ U) : ContinuousAt (fun p : P × E ↦ fderiv 𝕜 (f p.1) p.2) (a₀, x) :=
-    (ContDiffAt.fderiv (m := 0) (f := fun (p : P × E) y ↦ f p.1 y) (g := Prod.snd)
-      ((hf' x hx).comp ((a₀, x), x) ((contDiff_fst.comp contDiff_fst).prodMk
-        contDiff_snd).contDiffAt) contDiffAt_snd (by simp)).continuousAt
+    (hf₁.fderiv_right hU).continuousOn.continuousAt (prod_mem_nhds hs (hU.mem_nhds hx))
   have hi (x : E) : ContinuousAt (fun y : E ↦ (a₀, y)) x := by fun_prop
   refine ⟨(hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn fun x hx ↦ ?_).2
     fun x hx ↦ ?_, (hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
