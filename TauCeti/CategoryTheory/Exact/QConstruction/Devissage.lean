@@ -42,8 +42,9 @@ factors through the contractible space `BL(M')`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.Layer.contractibleSpace_classifyingSpace_of_hasFiniteFlag`: the
-  partially ordered set of layers of an object with a finite filtration is contractible.
+* `CategoryTheory.ObjectProperty.Layer.contractibleSpace_classifyingSpace_of_hasFiniteFlag`: if `P`
+  contains zero and is closed under subobjects and binary products, then the partially ordered set
+  of layers of an object with a finite filtration whose factors have `P` is contractible.
 * `TauCeti.ExactStructure.QConstruction.contractibleSpace_classifyingSpace_costructuredArrow_map`:
   the hypothesis of Theorem A.
 * `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_of_hasFiniteFlag`: the functor

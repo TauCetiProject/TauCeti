@@ -81,7 +81,7 @@ lemma prop_cokernel_ofLE_iff [P.IsClosedUnderIsomorphisms] (S : SubquotientPrese
 
 /-- Let `P` be closed under subobjects, `I ≤ K`, and `g : K ⟶ Y` a morphism such that `t ≫ g = 0`
 exactly when `t` lands in `I`. If `Y` has `P`, then so has `K / I`, which embeds in `Y`. -/
-lemma prop_cokernel_ofLE_of_comp_eq_zero_iff [P.IsClosedUnderSubobjects]
+lemma prop_cokernel_ofLE_of_factors_iff_comp_eq_zero [P.IsClosedUnderSubobjects]
     {I K : Subobject X} (h : I ≤ K) (g : (K : C) ⟶ Y)
     (hg : ∀ ⦃T : C⦄ (t : T ⟶ K), t ≫ g = 0 ↔ I.Factors (t ≫ K.arrow)) (hY : P Y) :
     P (cokernel (Subobject.ofLE I K h)) := by
@@ -102,7 +102,7 @@ lemma prop_cokernel_ofLE_pullback [P.IsClosedUnderSubobjects] (f : X ⟶ Y)
     (S : SubquotientPresentation Y N) (hN : P N)
     (h : (Subobject.pullback f).obj S.B ≤ (Subobject.pullback f).obj S.Z) :
     P (cokernel (Subobject.ofLE _ _ h)) :=
-  prop_cokernel_ofLE_of_comp_eq_zero_iff h (Subobject.pullbackπ f S.Z ≫ S.π) (fun T t ↦ by
+  prop_cokernel_ofLE_of_factors_iff_comp_eq_zero h (Subobject.pullbackπ f S.Z ≫ S.π) (fun T t ↦ by
     rw [← Category.assoc, ← S.factors_B_iff, pullback_factors_iff, Category.assoc, Category.assoc,
       (Subobject.isPullback f S.Z).w]) hN
 
@@ -121,7 +121,7 @@ subquotient `K / I` of `X`. If `N` has `P`, and `g` is a morphism to an object w
 lemma prop_cokernel_ofLE_inf_kernelSubobject [P.IsClosedUnderSubobjects]
     [P.IsClosedUnderBinaryProducts] (S : SubquotientPresentation X N) (hN : P N) (g : X ⟶ Y)
     (hY : P Y) (h : S.B ⊓ kernelSubobject g ≤ S.Z) : P (cokernel (Subobject.ofLE _ _ h)) :=
-  prop_cokernel_ofLE_of_comp_eq_zero_iff h (biprod.lift S.π (S.Z.arrow ≫ g)) (fun T t ↦ by
+  prop_cokernel_ofLE_of_factors_iff_comp_eq_zero h (biprod.lift S.π (S.Z.arrow ≫ g)) (fun T t ↦ by
       rw [Subobject.inf_factors, kernelSubobject_factors_iff, S.factors_B_iff, Category.assoc]
       refine ⟨fun h₀ ↦ ⟨by simpa using h₀ =≫ biprod.fst, by simpa using h₀ =≫ biprod.snd⟩,
         fun ⟨h₁, h₂⟩ ↦ ?_⟩

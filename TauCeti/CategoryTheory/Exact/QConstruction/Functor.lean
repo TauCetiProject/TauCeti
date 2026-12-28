@@ -62,8 +62,9 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
 * `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
   a faithful functor.
-* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if the essential image of `F` is
-  closed under admissible subobjects, Q-morphisms from `F X` to its objects are given by spans
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if `F` is fully faithful, preserves
+  and reflects conflations, and its essential image is closed under admissible subobjects, then
+  every Q-morphism from `F X` to an object `Y` of the essential image is given by a span
   `F X ↞ F M ↣ Y`.
 * `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: a fully faithful exact
   functor between abelian categories whose essential image is closed under subobjects induces a full
@@ -432,6 +433,7 @@ instance full_map_of_isClosedUnderSubobjects {A : Type u} [Category.{v} A] [Abel
   map_surjective {X Y} f := by
     obtain ⟨X, rfl⟩ := mk_surjective _ X
     obtain ⟨Y, rfl⟩ := mk_surjective _ Y
+    -- By `map_obj_mk`, which is `rfl`, `f` is a Q-morphism from `F X` to `F Y`.
     obtain ⟨M, p, hp, i, hi, rfl⟩ := exists_homMk_map_eq (X := X) (Y := F.obj Y) hF
       (reflectsConflations_abelian_of_faithful F)
       (fun hS ↦ F.essImage.prop_X₁_of_shortExact ((abelian_conflation _).1 hS))

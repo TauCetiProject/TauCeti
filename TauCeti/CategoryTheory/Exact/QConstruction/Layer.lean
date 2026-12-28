@@ -55,7 +55,8 @@ variable {A : Type u} [Category.{v} A] [Abelian A] {B : Type u'} [Category.{v'} 
 
 The source of `Y.hom` is `(map hF).obj Y.left`, which is `mk (abelian A) (F.obj Y.left.obj)` only by
 unfolding definitions. So the lemmas on `subquotientPresentationEquiv` cannot rewrite expressions in
-`Y.hom`, and this definition and its lemmas confine the unfolding to one place. -/
+`Y.hom`, and this definition and its lemmas, with `exists_comp_hom_eq_iff`, confine the
+unfolding to one place. -/
 noncomputable def costructuredArrowMapPresentation {M : A}
     (Y : CostructuredArrow (map hF) (mk (abelian A) M)) :
     SubquotientPresentation M (F.obj Y.left.obj) :=
@@ -77,6 +78,20 @@ theorem costructuredArrowMapPresentation_mk {M : A} {Z : B}
       (subquotientPresentationEquiv M (F.obj Z)).symm f :=
   (rfl)
 
+/-- There is a morphism `F Y ⟶ F Y'` in `Q(A)` over `M` exactly when the subobjects of `M` presenting
+`F Y` lie between those presenting `F Y'`. -/
+private theorem exists_comp_hom_eq_iff {M : A}
+    {Y Y' : CostructuredArrow (map hF) (mk (abelian A) M)} :
+    (∃ h : (map hF).obj Y.left ⟶ (map hF).obj Y'.left, h ≫ Y'.hom = Y.hom) ↔
+      (costructuredArrowMapPresentation hF Y').B ≤ (costructuredArrowMapPresentation hF Y).B ∧
+        (costructuredArrowMapPresentation hF Y).Z ≤ (costructuredArrowMapPresentation hF Y').Z := by
+  rw [← exists_comp_ofSubquotientPresentation_eq_iff,
+    ofSubquotientPresentation_costructuredArrowMapPresentation,
+    ofSubquotientPresentation_costructuredArrowMapPresentation]
+  -- The two sides differ in the form of the objects `F Y` and `F Y'` of `Q(A)`: see the docstring of
+  -- `costructuredArrowMapPresentation`.
+  exact Iff.rfl
+
 /-- The functor which sends a Q-morphism `F Y ⟶ M`, represented by a span `F Y ↞ Z ↣ M`, to the
 layer `(B, Z)` of `M`, where `B` is the kernel of `Z ↠ F Y`. -/
 noncomputable def costructuredArrowMapToLayer (M : A) :
@@ -84,11 +99,8 @@ noncomputable def costructuredArrowMapToLayer (M : A) :
   obj Y :=
     let S := costructuredArrowMapPresentation hF Y
     ⟨⟨(S.B, S.Z), S.le⟩, (prop_cokernel_ofLE_iff S S.le rfl rfl).2 (F.obj_mem_essImage _)⟩
-  map g := homOfLE (Layer.le_iff.2 (exists_comp_ofSubquotientPresentation_eq_iff.1
-    ⟨(map hF).map g.left, by
-      rw [ofSubquotientPresentation_costructuredArrowMapPresentation,
-        ofSubquotientPresentation_costructuredArrowMapPresentation]
-      exact CostructuredArrow.w g⟩))
+  map g := homOfLE (Layer.le_iff.2 ((exists_comp_hom_eq_iff hF).1
+    ⟨(map hF).map g.left, CostructuredArrow.w g⟩))
 
 /-- The smaller subobject of the layer of a Q-morphism `F Y ⟶ M`. -/
 @[simp]
@@ -117,10 +129,7 @@ instance [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] (M : A) :
   full := ⟨fun {Y Y'} l ↦ by
     have hl := Layer.le_iff.1 (leOfHom l)
     simp only [costructuredArrowMapToLayer_obj_fst, costructuredArrowMapToLayer_obj_snd] at hl
-    obtain ⟨(h : (map hF).obj Y.left ⟶ (map hF).obj Y'.left), hh⟩ :=
-      exists_comp_ofSubquotientPresentation_eq_iff.2 hl
-    rw [ofSubquotientPresentation_costructuredArrowMapPresentation,
-      ofSubquotientPresentation_costructuredArrowMapPresentation] at hh
+    obtain ⟨h, hh⟩ := (exists_comp_hom_eq_iff hF).2 hl
     exact ⟨CostructuredArrow.homMk ((map hF).preimage h) (by rwa [Functor.map_preimage]),
       Subsingleton.elim _ _⟩⟩
   essSurj := ⟨fun I ↦ by

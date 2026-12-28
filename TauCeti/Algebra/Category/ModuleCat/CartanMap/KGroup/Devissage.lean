@@ -103,15 +103,19 @@ theorem finiteModulesSmallKGroupDevissageEquiv_symm_map (hker : IsNilpotent (Rin
 
 section PowTorsion
 
-/-- Restriction of scalars along `f`, as a functor to the abelian category of finitely generated
-`R`-modules killed by some power of the kernel of `f`, is conflation-exact. -/
-theorem isConflationExact_lift_finiteModulesRestrictScalars :
+/-- If `S` is a finitely generated `R`-module along `f`, then restriction of scalars, as a functor
+to the abelian category of finitely generated `R`-modules killed by some power of the kernel of `f`,
+is conflation-exact. -/
+theorem isConflationExact_lift_finiteModulesRestrictScalars
+    (hf : letI := f.toModule; Module.Finite R S) :
     (finiteModulesExactStructure S).IsConflationExact
       (abelian (FGModuleCat.isPowTorsion.{u, u} (RingHom.ker f)).FullSubcategory)
       ((FGModuleCat.isPowTorsion.{u, u} (RingHom.ker f)).lift
-        (f.finiteModulesRestrictScalars.{u} (f.finite_toModule_of_surjective hs))
-        (f.isPowTorsion_finiteModulesRestrictScalars_obj _)) := by
-  have := isNoetherianRing_of_surjective R S f hs
+        (f.finiteModulesRestrictScalars.{u} hf)
+        (f.isPowTorsion_finiteModulesRestrictScalars_obj hf)) := by
+  let := f.toModule
+  have : IsScalarTower R S S := ⟨fun r s t ↦ mul_assoc (f r) s t⟩
+  have := IsNoetherianRing.of_finite R S
   rw [finiteModulesExactStructure_eq_abelian]
   exact isConflationExact_abelian _
 
@@ -122,7 +126,8 @@ noncomputable def finiteModulesSmallKGroupPowTorsionEquiv (n : ℕ) :
     (finiteModulesExactStructure S).SmallKGroup.{u} n ≃*
       (abelian (FGModuleCat.isPowTorsion.{u, u} (RingHom.ker f)).FullSubcategory).SmallKGroup.{u}
         n :=
-  .ofBijective (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars hs) n) <| by
+  .ofBijective (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars
+      (f.finite_toModule_of_surjective hs)) n) <| by
     have := isNoetherianRing_of_surjective R S f hs
     have := f.full_finiteModulesRestrictScalars.{u} hs
     exact (SmallKGroup.map_bijective_congr.{u} (finiteModulesExactStructure_eq_abelian S) rfl _
@@ -134,7 +139,8 @@ noncomputable def finiteModulesSmallKGroupPowTorsionEquiv (n : ℕ) :
 theorem finiteModulesSmallKGroupPowTorsionEquiv_apply (n : ℕ)
     (x : (finiteModulesExactStructure S).SmallKGroup.{u} n) :
     f.finiteModulesSmallKGroupPowTorsionEquiv hs n x =
-      SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars hs) n x :=
+      SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars
+        (f.finite_toModule_of_surjective hs)) n x :=
   (rfl)
 
 /-- The inverse of the isomorphism of dévissage with supports undoes the map induced by restriction
@@ -143,7 +149,8 @@ of scalars. -/
 theorem finiteModulesSmallKGroupPowTorsionEquiv_symm_map (n : ℕ)
     (x : (finiteModulesExactStructure S).SmallKGroup.{u} n) :
     (f.finiteModulesSmallKGroupPowTorsionEquiv hs n).symm
-      (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars hs) n x) = x :=
+      (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars
+        (f.finite_toModule_of_surjective hs)) n x) = x :=
   (f.finiteModulesSmallKGroupPowTorsionEquiv hs n).symm_apply_apply x
 
 end PowTorsion
