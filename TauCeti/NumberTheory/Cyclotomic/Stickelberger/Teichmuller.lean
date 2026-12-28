@@ -54,6 +54,7 @@ theorem.
   lies in `ℤ_p`.
 * `TauCeti.toZMod_lift_smoothedStickelberger`: the value of `s_{p,b}` at `ω^i` reduces modulo `p`
   to `∑_a ⌊b a₀ / p⌋ a^(-i)`.
+* `TauCeti.not_neg_natCast_modEq_one`: for `e + 3 ≤ p`, `-e ≢ 1` modulo `p - 1`.
 * `TauCeti.norm_generalizedBernoulli_one_sub_bernoulli_div_lt_one`: the Teichmüller–Bernoulli
   congruence `B_{1, ω^(k-1)} ≡ B_k / k` modulo `p`, for `2 ≤ k ≤ p - 2`.
 
@@ -195,12 +196,16 @@ theorem toZMod_lift_smoothedStickelberger (hω : ∀ a, PadicInt.toZMod (ω a : 
         ((b * (a : ZMod p).val / p : ℕ) : ZMod p) * ((a ^ (-i) : (ZMod p)ˣ) : ZMod p) := by
   simp only [smoothedStickelberger_def, map_sum, lift_single]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [zsmul_eq_mul, map_mul, map_intCast, Int.cast_natCast, MonoidHom.comp_apply,
-    pow_apply, ← map_zpow, Units.coeHom_apply, hω, inv_zpow', zpow_neg]
+  -- keep the coefficient `⌊b a₀ / p⌋` as the cast of a natural number on both sides
+  simp [-Int.natCast_ediv, -ZMod.natCast_val, ← map_zpow, hω]
 
 omit [Fact p.Prime] in
-/-- For `e + 3 ≤ p`, the index `-e` is not `1` modulo `p - 1`, as `0 < e + 1 < p - 1`. -/
-private theorem not_modEq_neg_one {e : ℕ} (hep : e + 3 ≤ p) : ¬(-e : ℤ) ≡ 1 [ZMOD (p - 1 : ℕ)] :=
+/-- For `e + 3 ≤ p`, the index `-e` is not `1` modulo `p - 1`, as `0 < e + 1 < p - 1`. This is the
+condition on `i` in `TauCeti.exists_isUnit_natCast_sub_zpow` and
+`TauCeti.exists_coe_eq_generalizedBernoulli_one`, for the index `i = 1 - k = -e` with
+`k = e + 1 ≤ p - 2`. -/
+theorem not_neg_natCast_modEq_one {e : ℕ} (hep : e + 3 ≤ p) :
+    ¬(-e : ℤ) ≡ 1 [ZMOD (p - 1 : ℕ)] :=
   fun hi ↦ by
     have hdvd : ((p - 1 : ℕ) : ℤ) ∣ e + 1 := by simpa [add_comm] using Int.modEq_iff_dvd.1 hi
     have := Int.le_of_dvd (by omega) hdvd
@@ -214,8 +219,10 @@ private theorem exists_coe_eq_bernoulli_div {e : ℕ} (hep : e + 3 ≤ p) :
     ∃ B' : ℤ_[p], ((bernoulli (e + 1) / (e + 1 : ℕ) : ℚ) : ℚ_[p]) = B' ∧
       ((primorial (e + 2) * (e + 1) : ℕ) : ZMod p) * PadicInt.toZMod B' =
         primorialBernoulli 1 (e + 1) 0 := by
-  set B' : ℤ_[p] := ⟨_, norm_bernoulli_div_le_one (by omega)⟩
-  refine ⟨B', rfl, ?_⟩
+  obtain ⟨B', hB'⟩ : ∃ B' : ℤ_[p],
+      (B' : ℚ_[p]) = ((bernoulli (e + 1) / (e + 1 : ℕ) : ℚ) : ℚ_[p]) :=
+    ⟨⟨_, norm_bernoulli_div_le_one (by omega)⟩, rfl⟩
+  refine ⟨B', hB'.symm, ?_⟩
   have hβ : (primorialBernoulli 1 (e + 1) 0 : ℚ) = primorial (e + 2) * bernoulli (e + 1) := by
     simp [intCast_primorialBernoulli]
   have hq : bernoulli (e + 1) / (e + 1 : ℕ) * (primorial (e + 2) * (e + 1) : ℕ) =
@@ -225,8 +232,7 @@ private theorem exists_coe_eq_bernoulli_div {e : ℕ} (hep : e + 3 ≤ p) :
     field_simp
   have hB'D : B' * (primorial (e + 2) * (e + 1) : ℕ) = primorialBernoulli 1 (e + 1) 0 :=
     PadicInt.ext <| by
-      rw [PadicInt.coe_mul, PadicInt.coe_natCast, PadicInt.coe_intCast,
-        show (B' : ℚ_[p]) = ((bernoulli (e + 1) / (e + 1 : ℕ) : ℚ) : ℚ_[p]) from rfl]
+      rw [PadicInt.coe_mul, PadicInt.coe_natCast, PadicInt.coe_intCast, hB']
       exact_mod_cast hq
   have h := congrArg PadicInt.toZMod hB'D
   rwa [map_mul, map_natCast, map_intCast, mul_comm] at h
@@ -242,7 +248,7 @@ private theorem natCast_primorial_mul_toZMod_eq (hω : ∀ a, PadicInt.toZMod (�
     (hB : (B : ℚ_[p]) = χ.generalizedBernoulli 1) :
     ((primorial (e + 2) * (e + 1) : ℕ) : ZMod p) * PadicInt.toZMod B =
       primorialBernoulli 1 (e + 1) 0 := by
-  obtain ⟨b, hb, hd⟩ := exists_isUnit_natCast_sub_zpow hω (not_modEq_neg_one hep)
+  obtain ⟨b, hb, hd⟩ := exists_isUnit_natCast_sub_zpow hω (not_neg_natCast_modEq_one hep)
   have hx : (b : ZMod p) ≠ 0 := by
     simpa only [ZMod.coe_unitOfCoprime] using (ZMod.unitOfCoprime b hb).ne_zero
   have hred (u : (ZMod p)ˣ) :
@@ -284,7 +290,8 @@ theorem norm_generalizedBernoulli_one_sub_bernoulli_div_lt_one
   -- `χ = ω^(-i)` for the index `i = -e = 1 - k`, which is not `1` modulo `p - 1`.
   have hχ' (a : (ZMod p)ˣ) : χ a = (((ω a ^ (-(-e : ℤ)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
     rw [hχ, neg_neg, zpow_natCast, Nat.add_sub_cancel]
-  obtain ⟨B, hB⟩ := exists_coe_eq_generalizedBernoulli_one hω (not_modEq_neg_one (by omega)) hχ'
+  obtain ⟨B, hB⟩ :=
+    exists_coe_eq_generalizedBernoulli_one hω (not_neg_natCast_modEq_one (by omega)) hχ'
   obtain ⟨B', hB', hB'D⟩ := exists_coe_eq_bernoulli_div (p := p) (e := e) (by omega)
   -- `D B = β = D B'` modulo `p`, with `D` prime to `p`.
   have hD : ((primorial (e + 2) * (e + 1) : ℕ) : ZMod p) ≠ 0 := by

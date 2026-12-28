@@ -136,10 +136,9 @@ theorem cyclotomicClassEigenspace_eq_bot_of_not_dvd_num_bernoulli {ω : (ZMod p)
     simp [χ]
   have hχ' (a : (ZMod p)ˣ) : χ a = (((ω a ^ (-(1 - k : ℤ)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
     rw [hχ, neg_sub, ← zpow_natCast, Nat.cast_sub (by omega), Nat.cast_one]
-  have hi : ¬(1 - k : ℤ) ≡ 1 [ZMOD (p - 1 : ℕ)] := fun hi ↦ by
-    have hdvd : ((p - 1 : ℕ) : ℤ) ∣ k := by simpa using Int.modEq_iff_dvd.1 hi
-    have := Int.le_of_dvd (by omega) hdvd
-    omega
+  have hi : ¬(1 - k : ℤ) ≡ 1 [ZMOD (p - 1 : ℕ)] := by
+    simpa [Nat.cast_sub (by omega : 1 ≤ k)] using
+      not_neg_natCast_modEq_one (p := p) (e := k - 1) (by omega)
   obtain ⟨B, hB, hann⟩ :=
     generalizedBernoulli_annihilates_cyclotomicClassEigenspace (K := K) hω hi hχ'
   -- `B_k / k` has norm at least `1`, as `p` does not divide the numerator of `B_k`; since
