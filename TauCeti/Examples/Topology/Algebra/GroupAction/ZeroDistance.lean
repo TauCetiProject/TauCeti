@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Geometric
 
@@ -28,16 +29,11 @@ theorem exists_geometricAction_not_properSMul :
       IsGeometricAction Unit X ∧ ProperlyDiscontinuousSMul Unit X ∧ ¬ ProperSMul Unit X := by
   let metric : PseudoMetricSpace Bool := .induced (fun _ => (0 : ℝ)) inferInstance
   let topology : TopologicalSpace Bool := metric.toUniformSpace.toTopologicalSpace
-  let action : MulAction Unit Bool := {
-    smul _ x := x
-    one_smul _ := rfl
-    mul_smul _ _ _ := rfl }
+  let action : MulAction Unit Bool := inferInstance
+  let : IsIsometricSMul Unit Bool := ⟨fun _ => isometry_id⟩
   have hd (x y : Bool) : dist x y = 0 := dist_self (0 : ℝ)
-  have hg : IsGeometricAction Unit Bool := by
-    rw [isGeometricAction_def, isMetricallyProperAction_def, isCoboundedAction_def]
-    exact ⟨inferInstance, ⟨fun _ => isometry_id⟩, fun _ _ => Set.toFinite _,
-      Set.univ, (Set.toFinite (Set.univ : Set Bool)).isBounded,
-      fun x => ⟨1, x, Set.mem_univ _, rfl⟩⟩
+  have hg : IsGeometricAction Unit Bool :=
+    isGeometricAction_iff_compactSpace_orbitRelQuotient.mpr ⟨inferInstance, inferInstance⟩
   refine ⟨Bool, metric, action, by simp, hd, inferInstance, hg,
     hg.isMetricallyProperAction.properlyDiscontinuousSMul, ?_⟩
   intro h
