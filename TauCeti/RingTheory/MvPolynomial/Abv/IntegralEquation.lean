@@ -19,10 +19,10 @@ import TauCeti.RingTheory.Polynomial.Abv.Root
 # Absolute values and integral equations over the ratios of the coordinates
 
 Let `K` be a commutative ring, `x = (x i)` and `y = (y j)` finite tuples in a field `F` that is a
-`K`-algebra, and suppose that for each `i` with `x i ≠ 0` the quotient `y j / x i` is a root of a
-monic polynomial `P i j` whose coefficients are polynomials over `K` in the ratios `x l / x i`. Then
-at every absolute value `w` of `F` the `y j` are bounded by the `x i`, with constants that depend
-only on the polynomials `P i j` (`TauCeti.exists_iSup_abv_le_of_monic`):
+`K`-algebra, with `x ≠ 0`, and suppose that for each `i` with `x i ≠ 0` the quotient `y j / x i` is
+a root of a monic polynomial `P i j` whose coefficients are polynomials over `K` in the ratios
+`x l / x i`. Then at every absolute value `w` of `F` the `y j` are bounded by the `x i`, with
+constants that depend only on the polynomials `P i j` (`TauCeti.exists_iSup_abv_le_of_monic`):
 
   `max_j w (y j) ≤ N * max_c w c * max_i w (x i)`,
 

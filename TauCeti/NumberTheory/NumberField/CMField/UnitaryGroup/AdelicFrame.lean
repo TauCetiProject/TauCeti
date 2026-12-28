@@ -133,6 +133,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.coe_finiteRationalEmbedding_standard`,
+  `TauCeti.FramedHermitianSpace.coe_infiniteRationalEmbedding_standard`: the rational embeddings of
+  `I_n` map the matrix entries.
 * `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
   `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
@@ -1132,6 +1135,20 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- The finite rational embedding of the standard space maps the matrix entries into `𝔸_f`: its
+frame is `1`. -/
+theorem coe_finiteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
+  rw [coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+
+/-- The archimedean rational embedding of the standard space maps the matrix entries into `E_∞`:
+its frame is `1`. -/
+theorem coe_infiniteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).infiniteRationalEmbedding γ : GL ι (InfiniteAdeleRing E)) =
+      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ := by
+  rw [coe_infiniteRationalEmbedding, frame_standard, Prod.fst_one, inv_one, one_mul, mul_one]
 
 /-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
 `E`. -/

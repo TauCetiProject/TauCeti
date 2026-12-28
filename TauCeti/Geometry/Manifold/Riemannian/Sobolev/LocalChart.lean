@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Chart
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 /-!

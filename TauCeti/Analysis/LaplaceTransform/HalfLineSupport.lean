@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.LaplaceTransform.Improper.Basic
 import TauCeti.Analysis.LaplaceTransform.Truncated
 import TauCeti.Analysis.LaplaceTransform.Uniqueness
 import TauCeti.Analysis.Normed.Group.Bounded
@@ -245,22 +246,11 @@ theorem ae_eq_zero_Ioi_iff_exists_entire (σ : ℝ) (hh : 0 ≤ h)
         (∀ s : ℂ, σ < s.re →
           Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 (G s))) ∧
         ∃ C : ℝ, ∀ s, ‖G s‖ ≤ C * Real.exp (h * max 0 (-s.re)) := by
-  have hfi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
-    hf.intervalIntegrable (ordConnected_Ici.uIcc_subset ha hb)
   refine ⟨fun h0 ↦ ⟨fun s ↦ ∫ t in (0 : ℝ)..h, cexp (-s * t) • f t,
     differentiable_intervalIntegral_cexp_neg_mul_smul, fun s _ ↦ ?_, ∫ t in (0 : ℝ)..h, ‖f t‖,
     fun s ↦ (norm_intervalIntegral_cexp_neg_mul_smul_le hh s).trans_eq
       (mul_comm _ _)⟩, fun ⟨_, hG, hGf, _, hC⟩ ↦ ae_eq_zero_Ioi_of_norm_le_mul_exp hh hf hG hGf hC⟩
-  -- The truncated integrals are constant for `T ≥ h`.
-  refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun T hT ↦ ?_)
-  have hsi {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :=
-    (intervalIntegrable_cexp_neg_mul_smul_iff s).2 (hfi ha hb)
-  beta_reduce
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hsi le_rfl hh)
-    (hsi hh (hh.trans hT)), left_eq_add, intervalIntegral.integral_of_le hT]
-  refine integral_eq_zero_of_ae ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self h0] with t ht
-  simp [ht]
+  exact (hf.hasImproperLaplace_of_ae_eq_zero_Ioi h0 s).tendsto
 
 /-- **Functions vanishing on a half-line**, with an absolutely convergent Laplace integral. Let `f`
 be locally integrable on `[0, ∞)` with values in a complex Banach space, let `h ≥ 0` and let `σ` be

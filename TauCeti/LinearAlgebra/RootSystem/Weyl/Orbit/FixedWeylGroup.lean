@@ -8,8 +8,9 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.DualAction
-import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -28,7 +29,8 @@ fundamental domain for `W^g` acting on the weights fixed by `g`
 The reason is that a weight `x` has a preferred element `w` of the Weyl group carrying it into the
 dominant chamber, the one whose inversions are the positive roots pairing negatively with `x`
 (`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg`). If `g` fixes `x`, then it
-permutes these roots, so `g w g⁻¹` has the same inversions as `w` and is equal to it. The element
+permutes these roots, so `g w g⁻¹` has the same inversions as `w` and is equal to it
+(`RootPairing.commute_of_inversions_eq_setOf_isPos_and_coroot'_neg`). The element
 `w` depends only on `x`, so it commutes with every based automorphism fixing `x` at once
 (`RootPairing.exists_forall_commute_and_smul_mem_dominantChamber`); no reducedness hypothesis
 on `P` is needed, because a root pairing with a base is reduced.
@@ -38,6 +40,9 @@ is that of `P` (`RootPairing.weylGroupFlipEquiv_mem_fixedWeylGroup_iff`).
 
 ## Main results
 
+* `RootPairing.commute_of_inversions_eq_setOf_isPos_and_coroot'_neg` and
+  `RootPairing.commute_of_inversions_eq_setOf_isPos_and_root'_neg`: the preferred element for a
+  weight, or coweight, commutes with the based automorphisms fixing it.
 * `RootPairing.exists_forall_commute_and_smul_eq`: two weights in one Weyl orbit are conjugate by
   an element of the Weyl group commuting with every based automorphism fixing both.
 * `RootPairing.mem_orbit_fixedWeylGroup_iff`: weights fixed by a based automorphism `g` are
@@ -60,30 +65,60 @@ namespace RootPairing
 
 open MulAction TauCeti
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-  [Finite ι] [P.IsCrystallographic]
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
+
+section Commute
+
+variable [LT R] [CharZero R] [IsDomain R]
+
+/-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
+with every based automorphism fixing the weight `x`. -/
+theorem commute_of_inversions_eq_setOf_isPos_and_coroot'_neg {b : P.Base} {w : P.weylGroup} {x : M}
+    (hw : inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
+    (hx : g • x = x) : Commute (w : P.Aut) g := by
+  -- `g` permutes the positive roots pairing negatively with `x`, so `g w g⁻¹` is `w`.
+  have := b.isReduced
+  have hconj : b.conjWeylGroup ⟨g, hg⟩ w = w := by
+    refine inversionsFinset_injective P b (Finset.coe_injective ?_)
+    ext i
+    obtain ⟨i, rfl⟩ := g.indexEquiv.surjective i
+    have hcoroot : P.coroot' (g.indexEquiv i) x = P.coroot' i x := by
+      conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
+    rw [coe_inversionsFinset, coe_inversionsFinset, Base.inversions_conjWeylGroup,
+      g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hcoroot,
+      b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
+  have h := congrArg Subtype.val hconj
+  rw [Base.coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul] at h
+  exact h.symm
+
+/-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
+with every based automorphism fixing the coweight `x`. -/
+theorem commute_of_inversions_eq_setOf_isPos_and_root'_neg {b : P.Base} {w : P.weylGroup} {x : N}
+    (hw : inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
+    (hx : g.coweightEquiv.symm x = x) : Commute (w : P.Aut) g := by
+  -- Pass to the dual root pairing.
+  have := b.isReduced
+  have := b.flip.isReduced
+  refine mem_fixedWeylGroup_iff.mp <| weylGroupFlipEquiv_mem_fixedWeylGroup_iff.mp <|
+    mem_fixedWeylGroup_iff.mpr <| commute_of_inversions_eq_setOf_isPos_and_coroot'_neg
+      (b := b.flip) (x := x) ?_ (Base.autFlip_mem_basedAut_flip_iff.mpr hg)
+      (by rw [Equiv.autFlip_smul_coweight, hx])
+  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, ← P.flip.flip_root',
+    RootPairing.flip_flip] using hw
+
+end Commute
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- **Every weight `x` is carried into the dominant chamber by an element of the Weyl group
 commuting with all based automorphisms fixing `x`.** -/
 theorem exists_forall_commute_and_smul_mem_dominantChamber (b : P.Base) (x : M) :
     ∃ w : P.weylGroup, (∀ g ∈ b.basedAut, g • x = x → Commute (w : P.Aut) g) ∧
       w • x ∈ dominantChamber P b := by
-  have : CharZero R := CharZero.of_hasUniqueDiv R R
-  obtain ⟨w, hw, huniq⟩ := existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P b x
-  refine ⟨w, fun g hg hx ↦ ?_, (inversions_eq_setOf_isPos_and_coroot'_neg_iff.mp hw).1⟩
-  -- `g` permutes the positive roots pairing negatively with `x`, so `g w g⁻¹` is `w`.
-  have hconj : b.conjWeylGroup ⟨g, hg⟩ w = w := huniq _ <| by
-    ext i
-    obtain ⟨i, rfl⟩ := g.indexEquiv.surjective i
-    have hcoroot : P.coroot' (g.indexEquiv i) x = P.coroot' i x := by
-      conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
-    rw [Base.inversions_conjWeylGroup, g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq,
-      Set.mem_ofPred_eq, hcoroot,
-      b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
-  have h := congrArg Subtype.val hconj
-  rw [Base.coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul] at h
-  exact h.symm
+  obtain ⟨w, hw, -⟩ := existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P b x
+  exact ⟨w, fun _ hg hx ↦ commute_of_inversions_eq_setOf_isPos_and_coroot'_neg hw hg hx,
+    (inversions_eq_setOf_isPos_and_coroot'_neg_iff.mp hw).1⟩
 
 /-- **Two weights in one Weyl orbit are conjugate by an element of the Weyl group commuting with all
 based automorphisms fixing both.** -/

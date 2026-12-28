@@ -17,16 +17,17 @@ import TauCeti.RingTheory.MvPolynomial.Abv.IntegralEquation
 # Heights and integral equations over the ratios of the coordinates
 
 Let `K` be a generalized global field, `x = (x i)` and `y = (y j)` finite tuples in an algebraic
-extension `Ω` of `K`, and suppose that for each `i` with `x i ≠ 0` the quotient `y j / x i` is a
-root of a monic polynomial `P i j` whose coefficients are polynomials over `K` in the ratios
-`x l / x i`. Then `h_K (y) ≤ h_K (x) + C`, with a constant `C` that depends only on the `P i j`
-(`Height.GeneralizedGlobalField.exists_normalizedHeight_le_add_of_monic`). This is the sum over the
-places of the bound `TauCeti.exists_iSup_abv_le_of_monic` at one absolute value. The local bound has
-a trivial constant at all but finitely many nonarchimedean places of `K`, and at all places above
-them.
+extension `Ω` of `K`, with `x ≠ 0`, and suppose that for each `i` with `x i ≠ 0` the quotient
+`y j / x i` is a root of a monic polynomial `P i j` whose coefficients are polynomials over `K` in
+the ratios `x l / x i`. Then `h_K (y) ≤ h_K (x) + C`, with a constant `C` that depends only on the
+`P i j` (`Height.GeneralizedGlobalField.exists_normalizedHeight_le_add_of_monic`). This is the sum over
+the places of the bound `TauCeti.exists_iSup_abv_le_of_monic` at one absolute value. The local bound
+has a trivial constant at all but finitely many nonarchimedean places of `K`, and at all places
+above them.
 
-The equations hold for the coordinates of a point of a proper scheme with respect to two families of
-sections of a line bundle, if the first family has no common zero.
+For two finite families of sections of a line bundle on a proper scheme over `K`, the first without
+common zero, the coordinates of a point with respect to the two families satisfy such equations, and
+those with respect to the first family are not all zero.
 
 ## References
 

@@ -34,6 +34,8 @@ covers in particular every finite-dimensional `V` with `V ⊓ ker T₀ = ⊥`.
 
 * `ContinuousLinearMap.isInvertible_comp_subtypeL_coprod_iff`: `(v, w) ↦ T v + w` is invertible on
   `V × W` exactly when `V` meets `ker T` trivially and `W` is a topological complement of `T(V)`.
+* `ContinuousLinearMap.isInvertible_comp_subtypeL_coprod_of_isTopCompl`: in particular it is
+  invertible when `V` is a topological complement of `ker T` and `W` one of the range of `T`.
 * `ContinuousLinearMap.eventually_disjoint_ker_and_isTopCompl_map`: the transverse-subspace lemma;
   both conditions persist in an operator-norm neighbourhood of `T₀`.
 * `ContinuousLinearMap.isFredholm_of_disjoint_ker_of_isTopCompl_map` and
@@ -101,6 +103,14 @@ theorem isInvertible_comp_subtypeL_coprod_iff [CompleteSpace E] [CompleteSpace F
     exact ⟨(T ∘L V.subtypeL).coprodSubtypeLEquivOfIsCompl (hrange ▸ hW.isCompl)
       (LinearMap.ker_eq_bot.2 (LinearMap.injective_domRestrict_iff.2 hker)),
       coe_coprodSubtypeLEquivOfIsCompl ..⟩
+
+/-- If `V` is a topological complement of the kernel of `T` and `W` a topological complement of its
+range, then `V × W → F`, `(v, w) ↦ T v + w`, is invertible. -/
+theorem isInvertible_comp_subtypeL_coprod_of_isTopCompl [CompleteSpace E] [CompleteSpace F]
+    (hV : V.IsTopCompl T.ker) (hW : T.range.IsTopCompl W) :
+    ((T ∘L V.subtypeL).coprod W.subtypeL).IsInvertible :=
+  (isInvertible_comp_subtypeL_coprod_iff hV.isClosed).2
+    ⟨hV.isCompl.disjoint, (Submodule.map_eq_range_iff.2 hV.isCompl.codisjoint).symm ▸ hW⟩
 
 /-- **The transverse-subspace lemma** (Atiyah–Singer). Let `V` be a closed subspace of a Banach
 space `E` meeting the kernel of `T₀ : E →L[𝕜] F` trivially, and `W` a topological complement of

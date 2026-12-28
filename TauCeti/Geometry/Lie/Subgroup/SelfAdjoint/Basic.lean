@@ -14,6 +14,8 @@ import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.ConnectedComponents
@@ -74,6 +76,8 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
   `[𝔤, 𝔤]` semisimple.
 * `Subgroup.linearLieSubalgebra_le_of_forall_eigenvector`: the eigenvectors of `ad X` in `𝔤` span
   it, for any `G` and every symmetric `X ∈ 𝔤`.
+* `Subgroup.commute_of_forall_commute_inf_unitarySubgroup`: for transpose-stable `G`, a symmetric
+  `Φ ∈ 𝔤` commuting with `K` commutes with `𝔤`.
 
 ## References
 
@@ -210,6 +214,43 @@ theorem linearLieSubalgebra_le_of_forall_eigenvector {X : Matrix m m ℝ}
   refine Submodule.comap_subtype_eq_top.1 (eq_top_iff.2 (hXh.iSup_eigenspace_ad_eq_top.ge.trans ?_))
   exact iSup_le fun c Z hZ ↦
     hS c Z Z.property (congrArg Subtype.val (Module.End.mem_eigenspace_iff.1 hZ))
+
+/-- For a transpose-stable subgroup `G` of `GL m ℝ`, a symmetric `Φ ∈ 𝔤` commuting with the
+orthogonal elements of `G` commutes with all of `𝔤`. It commutes with the skew part `𝔨` of `𝔤`, the
+Lie algebra of `K = G ∩ O(m)`; for symmetric `A ∈ 𝔤` the commutator `C = [A, Φ]` is skew, so it
+commutes with `Φ`, and `tr (C C) = tr (A [Φ, C]) = 0` forces `C = 0`. -/
+theorem commute_of_forall_commute_inf_unitarySubgroup (hstar : ∀ g ∈ G, star g ∈ G)
+    {Φ : Matrix m m ℝ} (hΦ : Φ ∈ G.linearLieAlgebra) (hΦs : Φ.IsSymm)
+    (hK : ∀ k ∈ G ⊓ unitarySubgroup (GL m ℝ), Commute (k : Matrix m m ℝ) Φ)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) : Commute Φ X := by
+  -- `Φ` commutes with the skew part `𝔨` of `𝔤`, the Lie algebra of `K`.
+  have hskew {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra) (hZs : Zᵀ = -Z) : Commute Φ Z := by
+    refine forall_commute_exp_smul_iff.1 fun t ↦ ?_
+    have h : expUnit (t • Z) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
+      mem_linearLieAlgebra_iff.1 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
+        ⟨hZ, by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hZs]⟩) t
+    simpa using (hK _ h).symm
+  -- For symmetric `A ∈ 𝔤`, the commutator `C = [A, Φ]` is skew, so it commutes with `Φ`, and then
+  -- `tr (C C) = tr (A [Φ, C]) = 0` forces `C = 0`.
+  have hsymm {A : Matrix m m ℝ} (hA : A ∈ G.linearLieAlgebra) (hAs : A.IsSymm) :
+      Commute Φ A := by
+    set C := A * Φ - Φ * A with hCdef
+    have hC : C ∈ G.linearLieAlgebra := commutator_mem_linearLieAlgebra hA hΦ
+    have hCs : Cᵀ = -C := by
+      rw [hCdef, transpose_sub, transpose_mul, transpose_mul, hAs.eq, hΦs.eq, neg_sub]
+    have hΦC := hskew hC hCs
+    have hCC : (C * C).trace = 0 := by
+      have h := trace_commutator_mul A Φ C
+      rw [← hCdef, hΦC.eq, sub_self, Matrix.mul_zero, trace_zero] at h
+      exact h
+    have hC0 : C = 0 := by
+      by_contra hne
+      exact (trace_mul_self_neg_of_transpose_eq_neg hCs hne).ne hCC
+    exact (commute_iff_eq Φ A).2 (sub_eq_zero.1 hC0).symm
+  obtain ⟨⟨P, Z⟩, ⟨⟨hP, hPs⟩, ⟨hZ, hZs⟩, hXPZ⟩, -⟩ :=
+    existsUnique_isSymm_add_transpose_eq_neg_of_star_mem hstar hX
+  rw [hXPZ]
+  exact (hsymm hP hPs).add_right (hskew hZ hZs)
 
 namespace IsSelfAdjointLinearGroup
 

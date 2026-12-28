@@ -25,6 +25,8 @@ twice its absolute value is `|a| + |b| - |b - a|`.
 * `TauCeti.max_zero_min_add`: `max 0 (min t (a + b)) = max 0 (min t a) + max 0 (min (t - a) b)`.
 * `TauCeti.abs_max_min_le`: the max-min clipping formula is bounded by `|M|` for any height `M`.
 * `TauCeti.abs_max_min_le_abs`: clipping at a nonnegative height does not increase absolute value.
+* `TauCeti.abs_max_neg_le_abs`: truncating from below at a nonpositive height does not increase
+  absolute value.
 * `TauCeti.max_neg_min_eq_self_of_abs_le`: clipping fixes elements in the symmetric interval.
 * `TauCeti.add_max_neg_min_nonneg`: clamping two elements with nonnegative sum to `[-r, r]` leaves
   a nonnegative sum.
@@ -58,6 +60,11 @@ theorem abs_max_min_le (M x : α) : |max (-M) (min M x)| ≤ |M| := by
 /-- Clipping to a symmetric interval does not increase absolute value. -/
 theorem abs_max_min_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
     |max (-M) (min M x)| ≤ |x| := by
+  rw [abs_le]
+  constructor <;> grind [le_abs_self, neg_abs_le]
+
+/-- Truncating from below at a nonpositive height does not increase absolute value. -/
+theorem abs_max_neg_le_abs {M : α} (hM : 0 ≤ M) (x : α) : |max x (-M)| ≤ |x| := by
   rw [abs_le]
   constructor <;> grind [le_abs_self, neg_abs_le]
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Localization.Predicate
@@ -34,6 +35,9 @@ morphism to `L X`. In particular a localization of a category with a zero object
 A localization of an essentially small category is essentially small, again without any calculus of
 fractions: over a small category, the morphisms of `W.Localization` are classes of finite zigzags.
 
+If a localization functor has a right adjoint, then the counit is an isomorphism, that is, the right
+adjoint is fully faithful. Mathlib's `CategoryTheory.Adjunction.isLocalization'` is the converse.
+
 ## Main definitions
 
 * `CategoryTheory.Localization.isTerminalObj`, `CategoryTheory.Localization.isInitialObj`: a
@@ -48,6 +52,8 @@ fractions: over a small category, the morphisms of `W.Localization` are classes 
 * `CategoryTheory.Functor.IsLocalization.isEquivalence_of_le_isomorphisms`: a localization with
   respect to a class of isomorphisms is an equivalence.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
+* `CategoryTheory.Adjunction.isIso_counit_of_isLocalization`: the counit of an adjunction whose left
+  adjoint is a localization functor is an isomorphism.
 -/
 
 public section
@@ -135,3 +141,24 @@ lemma isZero_obj {X : C} (hX : IsZero X) : IsZero (L.obj X) :=
   ⟨fun Y ↦ ⟨⟨⟨hi.to Y⟩, fun _ ↦ hi.hom_ext _ _⟩⟩, fun Y ↦ ⟨⟨⟨ht.from Y⟩, fun _ ↦ ht.hom_ext _ _⟩⟩⟩
 
 end CategoryTheory.Localization
+
+namespace CategoryTheory
+
+/-- If a localization functor `L` has a right adjoint `R`, then the counit `R ⋙ L ⟶ 𝟭 D` is an
+isomorphism. So `R` is fully faithful, by Mathlib's
+`CategoryTheory.Adjunction.fullyFaithfulROfIsIsoCounit`. -/
+theorem Adjunction.isIso_counit_of_isLocalization {C D : Type*} [Category* C] [Category* D]
+    {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) (W : MorphismProperty C) [L.IsLocalization W] :
+    IsIso adj.counit := by
+  -- The inverse is induced by the image of the unit under `L`.
+  let σ : 𝟭 D ⟶ R ⋙ L := Localization.liftNatTrans L W L (L ⋙ R ⋙ L) _ _
+    { app X := L.map (adj.unit.app X)
+      naturality X Y f := by simp only [Functor.comp_map, ← L.map_comp, adj.unit_naturality] }
+  have hσ (X : C) : σ.app (L.obj X) = L.map (adj.unit.app X) := by simp [σ]
+  refine ⟨σ, ?_, Localization.natTrans_ext L W fun X ↦ by simp [hσ]⟩
+  ext Y
+  have h := σ.naturality (adj.counit.app Y)
+  dsimp at h hσ ⊢
+  rw [h, hσ, ← L.map_comp, adj.right_triangle_components, L.map_id]
+
+end CategoryTheory

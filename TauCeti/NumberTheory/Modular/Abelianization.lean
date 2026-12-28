@@ -47,7 +47,8 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
   `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_intCast`: values of
   `psl2zAbelianizationAddEquiv.symm`.
 * `TauCeti.ModularGroup.natCard_abelianization`, `TauCeti.ModularGroup.index_commutator`:
-  `Nat.card (Group.Abelianization PSL(2, ℤ)) = 6` and `(commutator PSL(2, ℤ)).index = 6`.
+  `Nat.card (Group.Abelianization PSL(2, ℤ)) = 6` and `(commutator PSL(2, ℤ)).index = 6`, so the
+  commutator subgroup has finite index (`TauCeti.ModularGroup.finiteIndex_commutator`).
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv`: the abelianization of `SL(2, ℤ)` is
   `Multiplicative (ZMod 12)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_S`, `_of_T`, `_of_neg_one`: the images
@@ -220,6 +221,10 @@ theorem index_commutator : (commutator PSL(2, ℤ)).index = 6 := by
   rw [← Group.Abelianization.ker_of PSL(2, ℤ), Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ (Group.Abelianization.surjective_of PSL(2, ℤ)),
     Subgroup.card_top, natCard_abelianization]
+
+/-- The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` has finite index. -/
+instance finiteIndex_commutator : (commutator PSL(2, ℤ)).FiniteIndex :=
+  ⟨by rw [index_commutator]; decide⟩
 
 /-! ### The abelianization of `SL(2, ℤ)` -/
 
