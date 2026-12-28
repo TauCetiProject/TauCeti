@@ -51,7 +51,8 @@ private theorem exists_mixedDirection_eq_smul (x : E) (y : F) (r : ℝ) :
   have hu := (norm_mixedDirection_eq_one_iff (x, y, r)).mpr h
   rw [mixedDirection_def, norm_normalize_eq_one_iff] at hu
   have hp := norm_pos_iff.mpr hu
-  exact ⟨_, inv_pos.mpr hp, rfl⟩
+  refine ⟨_, inv_pos.mpr hp, ?_⟩
+  rw [mixedDirection_def, NormedSpace.normalize, Prod.smul_mk]
 
 /-- The first direction is independent of the second input and relative scale. -/
 @[simp] theorem normalize_fst_mixedDirection (x : E) (y : F) (r : ℝ) :
@@ -94,7 +95,8 @@ private theorem exists_mixedDirection_eq_smul (x : E) (y : F) (r : ℝ) :
     rw [exp_log (div_pos (norm_pos_iff.mpr hy) hx'), div_eq_inv_mul, mul_smul,
       norm_smul_normalize]
   dsimp only [mixedDirection]
-  rw [he]
-  exact normalize_smul_of_pos (inv_pos.mpr hx') (x, y)
+  have hn : NormedSpace.normalize x = ‖x‖⁻¹ • x := by
+    rw [eq_inv_smul_iff₀ hx'.ne', norm_smul_normalize]
+  rw [he, hn, ← Prod.smul_mk, normalize_smul_of_pos (inv_pos.mpr hx')]
 
 end NormedSpace
