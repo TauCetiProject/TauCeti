@@ -176,7 +176,7 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_le_simpleGains_sub_lt
     Tendsto (fun k ↦ P {ω | ∃ t ≤ T, (ε : ℝ) <
       |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|}) atTop (𝓝 0) := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW hWc
+  obtain ⟨J, hJI, -, hJmart⟩ := hH.exists_isItoIntegral hW
   have hIJ : I ≡ᵐ[P] J := isItoIntegral_unique hW hI hJI
   have hset_congr (k : ℕ) :
       P {ω | ∃ t ≤ T, (ε : ℝ) < |Finance.simpleGains (τ k) (n k) (a k) W t ω - I t ω|} =
