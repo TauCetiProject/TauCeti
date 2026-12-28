@@ -49,6 +49,11 @@ morphisms of polarisations (`InvertibleSheaf.sectionAlgebraBaseChangeIso_hom_nat
   (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality`), and is the direct image of the
   multiplication `L^{⊗n} ⟶ Symⁿ L`
   (`pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra`);
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX`:
+  this identification is multiplicative, so the product of the elements attached to sections of
+  `L^{⊗i}` and `L^{⊗j}` is the element attached to their product, and powers of the element
+  attached to a section `t` are attached to the tensor powers of `t`
+  (`exists_of_pushforwardTensorPowIsoSectionAlgebraObjX_pow`);
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.sectionAlgebraBaseChangeIso`: its flat base change,
   described by `sectionAlgebraBaseChangeIso_hom`, naturally in the invertible sheaf
   (`sectionAlgebraBaseChangeNatIso`).
@@ -199,6 +204,121 @@ theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_naturality (f : X ⟶ S) [
   · -- The two sides now agree up to the proofs inside `eqToHom` and the category instances.
     rfl
   · exact (sectionAlgebra_obj_obj_X f L n).symm
+
+/-! ### Multiplication of sections of powers -/
+
+/-- Pushforward commutes with tensoring sections: the tensor comparison
+`f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f⁻¹ U`. -/
+private theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Opens}
+    (e : Γ((Scheme.Modules.pushforward f).obj L, U))
+    (t : Γ((Scheme.Modules.pushforward f).obj F, U)) :
+    (Functor.LaxMonoidal.μ (Scheme.Modules.pushforward f) F L).app U
+        (Scheme.Modules.tmulRight ((Scheme.Modules.pushforward f).obj F) e t) =
+      Scheme.Modules.tmulRight F (U := f ⁻¹ᵁ U) e t := by
+  rw [Scheme.Modules.tmulRight_apply]
+  exact (SheafOfModules.pushforward_μ_app_tmul f.toRingCatSheafHom F L (.op U) t e).trans
+    (Scheme.Modules.tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
+
+/-- A homogeneous element does not change when its degree is changed along an equality. -/
+private theorem of_eqToHom_app {Y : ℕ → X.Modules} {U : X.Opens} {a b : ℕ} (h : a = b)
+    (x : Γ(Y a, U)) :
+    DirectSum.of (fun k ↦ Γ(Y k, U)) b ((eqToHom (congrArg Y h)).app U x) =
+      DirectSum.of (fun k ↦ Γ(Y k, U)) a x := by
+  subst h
+  rfl
+
+open MonoidalCategory in
+/-- **The identification `f_* L^{⊗n} ≅ f_* Symⁿ L` is multiplicative.** It carries the tensor
+comparison of pushforward followed by the block decomposition `L^{⊗i} ⊗ L^{⊗j} ≅ L^{⊗(j + i)}` to
+the multiplication of the section algebra. -/
+theorem pushforwardTensorPowIsoSectionAlgebraObjX_hom_tensorHom_comp_mul (f : X ⟶ S)
+    [QuasiCompact f] [QuasiSeparated f] (L : InvertibleSheaf X) (i j : ℕ) :
+    ((pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom ⊗ₘ
+        (pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom) ≫
+        ((sectionAlgebra f).obj L).obj.toMon.mul i j ≫
+          eqToHom (congrArg ((sectionAlgebra f).obj L).obj.X (add_comm i j)) =
+      Functor.LaxMonoidal.μ (Scheme.Modules.pushforward f) _ _ ≫
+        (Scheme.Modules.pushforward f).map (TauCeti.tensorPowAddIso L.obj i j).hom ≫
+          (pushforwardTensorPowIsoSectionAlgebraObjX f L (j + i)).hom := by
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra,
+    pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra,
+    pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
+  exact GradedQuasicoherentAlgebra.pushforward_tensorHom_comp_mul f _ _ _ _ _
+    (tensorPowAddIso_hom_comp_tensorPowToGradedSymmetricAlgebra ((toQuasicoherent X).obj L) i
+      j).symm
+
+/-- **The product of sections of powers.** Over an open `U` of `S`, the product in
+`⨁ₙ Γ(U, f_* Symⁿ L)` of the elements attached to sections `u` of `L^{⊗i}` and `v` of `L^{⊗j}`
+over `f⁻¹ U` is the element attached to their product `u ⊗ v`, a section of `L^{⊗(j + i)}`
+(`AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`). -/
+theorem of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX (f : X ⟶ S) [QuasiCompact f]
+    [QuasiSeparated f] (L : InvertibleSheaf X) (U : S.Opens) {i j : ℕ}
+    (u : Γ(TauCeti.tensorPow L.obj i, f ⁻¹ᵁ U)) (v : Γ(TauCeti.tensorPow L.obj j, f ⁻¹ᵁ U)) :
+    DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) i
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom.app U u) *
+        DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) j
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom.app U v) =
+      DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) (j + i)
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L (j + i)).hom.app U
+          (Scheme.Modules.mulTensorPowSections u v)) := by
+  have h := congrArg (fun φ ↦ φ.app U (Scheme.Modules.tmulRight
+      ((Scheme.Modules.pushforward f).obj (TauCeti.tensorPow L.obj i)) v u))
+    (pushforwardTensorPowIsoSectionAlgebraObjX_hom_tensorHom_comp_mul f L i j)
+  rw [DirectSum.of_mul_of, CommMon.sections_gMul_eq_mul_app_tmulRight]
+  refine (of_eqToHom_app (add_comm i j) _).symm.trans (congrArg _ ?_)
+  refine (congrArg (Scheme.Modules.Hom.app
+      (((sectionAlgebra f).obj L).obj.toMon.mul i j ≫ eqToHom (congrArg _ (add_comm i j))) U)
+    (Scheme.Modules.tensorHom_app_tmulRight _
+      (pushforwardTensorPowIsoSectionAlgebraObjX f L i).hom
+      (pushforwardTensorPowIsoSectionAlgebraObjX f L j).hom (U := U) v u)).symm.trans (h.trans ?_)
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Scheme.Modules.mulTensorPowSections_def]
+  exact congrArg _ (congrArg _ (pushforward_μ_app_tmulRight f _ _ v u))
+
+open MonoidalCategory in
+/-- **Powers of sections of powers.** Over an open `U` of `S`, the `k`-th power of the element of
+`⨁ₙ Γ(U, f_* Symⁿ L)` attached to a section `t` of `L^{⊗n}` over `f⁻¹ U` is the element attached
+to the image of the tensor power `t^{⊗k}` under an isomorphism `(L^{⊗n})^{⊗k} ≅ L^{⊗kn}`. The
+degree `kn` is written as a `d` with `d = k • n`, so that no transport along a change of degree is
+needed. -/
+theorem exists_of_pushforwardTensorPowIsoSectionAlgebraObjX_pow (f : X ⟶ S) [QuasiCompact f]
+    [QuasiSeparated f] (L : InvertibleSheaf X) (U : S.Opens) {n : ℕ}
+    (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U)) (k : ℕ) :
+    ∃ (d : ℕ) (_ : d = k • n) (e : TauCeti.tensorPow (TauCeti.tensorPow L.obj n) k ≅
+        TauCeti.tensorPow L.obj d),
+      DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) n
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t) ^ k =
+        DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) d
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L d).hom.app U
+            (e.hom.app _ (Scheme.Modules.tensorPowSection t k))) := by
+  induction k with
+  | zero =>
+    refine ⟨0, (zero_smul ℕ n).symm, Iso.refl _, ?_⟩
+    rw [pow_zero, Scheme.Modules.tensorPowSection_zero]
+    -- The element attached to `1` fixes the element attached to a preimage `v` of `1`, by the
+    -- left unitor `𝒪 ⊗ L^{⊗ 0} ≅ L^{⊗ 0}`, so it is `1`.
+    obtain ⟨v, hv⟩ : ∃ v : Γ(TauCeti.tensorPow L.obj 0, f ⁻¹ᵁ U),
+        DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) 0
+          ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).hom.app U v) = 1 :=
+      ⟨_, (congrArg (DirectSum.of _ 0)
+        ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).modules_inv_hom_id_app_apply U _)).trans
+          (DirectSum.of_zero_one _)⟩
+    refine hv.symm.trans (Eq.trans ?_ (mul_one _))
+    rw [← hv, of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX,
+      Scheme.Modules.mulTensorPowSections_def, TauCeti.tensorPowAddIso_zero]
+    -- `L^{⊗ 0}` is `𝒪`, and the degree `0 + 0` is `0`, by definition
+    exact congrArg (fun x ↦ DirectSum.of (fun k ↦ Γ(((sectionAlgebra f).obj L).obj.X k, U)) 0
+      ((pushforwardTensorPowIsoSectionAlgebraObjX f L 0).hom.app U x))
+        ((Scheme.Modules.leftUnitor_hom_app_tmulRight (1 : Γ(X, f ⁻¹ᵁ U)) v).trans
+          (one_smul _ _)).symm
+  | succ k ih =>
+    obtain ⟨d, hd, e, he⟩ := ih
+    refine ⟨d + n, by rw [hd, succ_nsmul],
+      whiskerLeftIso _ e ≪≫ TauCeti.tensorPowAddIso L.obj n d, ?_⟩
+    rw [pow_succ', he, of_mul_of_pushforwardTensorPowIsoSectionAlgebraObjX,
+      Scheme.Modules.mulTensorPowSections_def, Scheme.Modules.tensorPowSection_succ, Iso.trans_hom,
+      Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      whiskerLeftIso_hom, Scheme.Modules.whiskerLeft_app_tmulRight]
 
 variable {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X}
   [QuasiCompact f] [QuasiSeparated f] [QuasiCompact f'] [QuasiSeparated f']
