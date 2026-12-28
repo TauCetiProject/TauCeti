@@ -282,46 +282,25 @@ theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [Topolog
         rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
     _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
 
-/-- If both the `Lᵖ` seminorm and the essential supremum are at most one, every larger-exponent
-`Lᵠ` seminorm is at most one, even on an infinite measure space. -/
-theorem eLpNorm_le_one_of_exponent_le {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
-    {f : α → ε} (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ 1)
-    (hf1 : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ 1) : eLpNorm f q μ ≤ 1 := by
-  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hfp)
-  by_cases hq : q = ∞
-  · subst q
-    rw [eLpNorm_exponent_top hf]
-    exact eLpNormEssSup_le_of_ae_eNorm_bound hf1
-  have h := eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp.ne' hpq hq hf1
-  rw [ENNReal.one_rpow, one_mul] at h
-  rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos (hp.trans_le hpq).ne' hq), ENNReal.one_rpow]
-  exact h.trans (ENNReal.rpow_le_one hfp ENNReal.toReal_nonneg)
-
-/-- A common positive bound for the `Lᵖ` seminorm and the essential supremum bounds every
-`Lᵠ` seminorm with `p ≤ q`. No finiteness assumption on the measure is needed. -/
-theorem eLpNorm_le_of_exponent_le
-    (hf : AEStronglyMeasurable f μ) (hp : 0 < p) (hpq : p ≤ q) {M : ℝ} (hM : 0 < M)
-    (hfp : eLpNorm f p μ ≤ ENNReal.ofReal M) (hfM : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) :
-    eLpNorm f q μ ≤ ENNReal.ofReal M := by
-  have hnorm : ∀ r, eLpNorm (M⁻¹ • fun x => ‖f x‖) r μ =
-      (ENNReal.ofReal M)⁻¹ * eLpNorm f r μ := by
-    intro r
-    rw [eLpNorm_const_smul, eLpNorm_congr_eNorm_ae hf.norm hf
-      (Filter.Eventually.of_forall fun x => eNorm_norm (f x)),
-      Real.eNorm_of_nonneg (by positivity), ENNReal.ofReal_inv_of_pos hM]
-  have hscaled : eLpNorm (M⁻¹ • fun x => ‖f x‖) p μ ≤ 1 := by
-    rw [hnorm]
-    exact (mul_le_mul_right hfp _).trans_eq
-      (ENNReal.inv_mul_cancel (ENNReal.ofReal_ne_zero_iff.2 hM) ENNReal.ofReal_ne_top)
-  have hbound : ∀ᵐ x ∂μ, ‖(M⁻¹ • fun x => ‖f x‖) x‖ₑ ≤ 1 := by
-    filter_upwards [hfM] with x hx
-    rw [Pi.smul_apply, ← ofReal_norm, norm_smul, norm_norm,
-      Real.norm_of_nonneg (by positivity), ENNReal.ofReal_le_one]
-    exact (inv_mul_le_iff₀ hM).2 (by simpa using hx)
-  have h := eLpNorm_le_one_of_exponent_le hp hpq hscaled hbound
-  rw [hnorm, ENNReal.inv_mul_le_iff (ENNReal.ofReal_ne_zero_iff.2 hM)
-    ENNReal.ofReal_ne_top, mul_one] at h
-  exact h
+/-- For `0 < p ≤ q`, a common bound for the `Lᵖ` seminorm and the essential supremum bounds the
+`Lᵠ` seminorm. No finiteness assumption on the measure is needed. -/
+theorem eLpNorm_le_of_exponent_le {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {f : α → ε} {M : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ M)
+    (hfM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) : eLpNorm f q μ ≤ M := by
+  rcases eq_or_ne M ∞ with rfl | hM
+  · exact le_top
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hM hfp)
+  rcases eq_or_ne q ∞ with rfl | hq
+  · rw [eLpNorm_exponent_top hf]
+    exact eLpNormEssSup_le_of_ae_eNorm_bound hfM
+  rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos (hp.trans_le hpq).ne' hq)]
+  calc eLpNorm f q μ ^ q.toReal
+      ≤ M ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal :=
+        eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp.ne' hpq hq hfM
+    _ ≤ M ^ (q.toReal - p.toReal) * M ^ p.toReal := by gcongr
+    _ = M ^ q.toReal := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 (ENNReal.toReal_mono hq hpq))
+          ENNReal.toReal_nonneg, sub_add_cancel]
 
 /-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
 any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential

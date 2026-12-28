@@ -140,7 +140,6 @@ theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0�
   set t := eLpNorm f p μ
   set s := {x | ‖f x‖ₑ ≤ t}
   have hs₀ : NullMeasurableSet s μ := nullMeasurableSet_le hf.eNorm aemeasurable_const
-  have hs : AEStronglyMeasurable (s.indicator f) μ := hf.indicator₀ hs₀
   have hst (x : α) : ‖s.indicator f x‖ₑ ≤ t := by
     by_cases hx : x ∈ s
     · rw [Set.indicator_of_mem hx]
@@ -152,18 +151,12 @@ theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0�
     have h0 : s.indicator f = 0 :=
       funext fun x => eNorm_eq_zero.1 (le_antisymm (ht0 ▸ hst x) bot_le)
     rw [h0, eLpNorm_zero, ht0]
-  rcases eq_or_ne t ∞ with ht | ht
-  · exact ht ▸ le_top
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact ht0 (eLpNorm_exponent_zero hf)
   -- `s.indicator f` is bounded by `t` both in `Lᵖ` and pointwise.
-  rw [← ENNReal.ofReal_toReal ht]
-  refine eLpNorm_le_of_exponent_le hs hp0.bot_lt h₁ (ENNReal.toReal_pos ht0 ht)
-    (by rw [ENNReal.ofReal_toReal ht]; exact eLpNorm_indicator_le f hs₀)
-    (Filter.Eventually.of_forall fun x => ?_)
-  rw [← toReal_eNorm]
-  exact ENNReal.toReal_mono ht (hst x)
+  exact eLpNorm_le_of_exponent_le hp0.bot_lt h₁ (eLpNorm_indicator_le f hs₀)
+    (Filter.Eventually.of_forall hst)
 
 /-- Above a height `h`, the power `‖f‖ ^ s` with `0 < s ≤ r` is at most `h ^ (s - r) ‖f‖ ^ r`, so
 `∫_{‖f‖ > h} ‖f‖ ^ s ≤ h ^ (s - r) ∫ ‖f‖ ^ r`. -/
