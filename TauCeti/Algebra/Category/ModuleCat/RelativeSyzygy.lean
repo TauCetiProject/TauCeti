@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.RelativeSyzygy
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The functor of relative syzygies
@@ -95,6 +96,8 @@ instance [Module.Flat A B] : PreservesFiniteLimits (relativeSyzygyFunctor A B) :
 @[expose, simps]
 noncomputable def relativeSyzygyShortComplex :
     ShortComplex (ModuleCat.{v} B ⥤ ModuleCat.{v} B) where
+  -- A composite in `ModuleCat B` is by definition given by the composite of the linear maps, so the
+  -- naturality squares and `zero` are the identities of linear maps proved for `relativeSyzygy`.
   X₁ := relativeSyzygyFunctor A B
   X₂ := relativeTensorFunctor A B
   X₃ := 𝟭 _
@@ -103,7 +106,10 @@ noncomputable def relativeSyzygyShortComplex :
       naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext <| coe_relativeSyzygyMap f.hom }
   g :=
     { app N := ModuleCat.ofHom ((LinearMap.id : N →ₗ[A] N).liftBaseChange B)
-      naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext <| liftBaseChange_id_baseChange f.hom }
+      naturality _ _ f := by
+        ext1
+        exact LinearMap.liftBaseChange_comp_baseChange B (f' := f.hom)
+          (by rw [LinearMap.id_comp, LinearMap.comp_id]) }
   zero := NatTrans.ext <| funext fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
     mem_relativeSyzygy.1 x.property
 
@@ -117,17 +123,23 @@ theorem relativeSyzygyShortComplex_shortExact (N : ModuleCat.{v} B) :
 variable [HasExt.{w} (ModuleCat.{v} B)]
 
 /-- The connecting class in `Ext¹(N, Z(N))` of the sequence `0 → Z(N) → B ⊗[A] N → N → 0`. -/
-@[expose]
 noncomputable def relativeSyzygyExtClass (N : ModuleCat.{v} B) :
     Ext.{w} N ((relativeSyzygyFunctor A B).obj N) 1 :=
   (relativeSyzygyShortComplex_shortExact A B N).extClass
+
+/-- The class in `Ext¹(N, Z(N))` is the connecting class of `relativeSyzygyShortComplex A B` at
+`N`. -/
+theorem relativeSyzygyExtClass_def (N : ModuleCat.{v} B) :
+    relativeSyzygyExtClass.{w} A B N = (relativeSyzygyShortComplex_shortExact A B N).extClass :=
+  (rfl)
 
 /-- The class in `Ext¹(N, Z(N))` is natural in `N`. -/
 theorem mk₀_comp_relativeSyzygyExtClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
     (Ext.mk₀ f).comp (relativeSyzygyExtClass.{w} A B N') (zero_add 1) =
       (relativeSyzygyExtClass A B N).comp (Ext.mk₀ ((relativeSyzygyFunctor A B).map f))
-        (add_zero 1) :=
-  ((relativeSyzygyShortComplex_shortExact A B N).extClass_naturality
+        (add_zero 1) := by
+  rw [relativeSyzygyExtClass_def, relativeSyzygyExtClass_def]
+  exact ((relativeSyzygyShortComplex_shortExact A B N).extClass_naturality
     (relativeSyzygyShortComplex_shortExact A B N')
     ((relativeSyzygyShortComplex A B).mapNatTrans ((evaluation _ _).map f))).symm
 

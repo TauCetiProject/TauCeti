@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Relative syzygies
@@ -32,7 +35,7 @@ left: for `R = ℤ`, `S = ℤ/4`, `B = ℤ/2` and `N = ℤ/2` the module `W` is 
 * `TauCeti.relativeSyzygyMap`: functoriality in `N`.
 * `TauCeti.relativeSyzygyScalarMap`: functoriality in `S`, for `S → B`.
 * `TauCeti.relativeSyzygyBaseChange`: the induced map `B ⊗[S] W → Z`.
-* `TauCeti.kerTensorToRelativeSyzygy`: the map `M ⊗[B] N → B ⊗[S] W`.
+* `TauCeti.kerTensorToBaseChangeSyzygy`: the map `M ⊗[B] N → B ⊗[S] W`.
 * `TauCeti.relativeSyzygyTransition`: functoriality of `B ⊗[S] W` in the algebra `S` over `B`.
 
 ## Main results
@@ -40,7 +43,7 @@ left: for `R = ℤ`, `S = ℤ/4`, `B = ℤ/2` and `N = ℤ/2` the module `W` is 
 * `TauCeti.relativeSyzygyMap_injective`, `TauCeti.relativeSyzygyMap_exact`,
   `TauCeti.relativeSyzygyMap_surjective`: relative syzygies are right exact in `N`, and exact if `S`
   is flat over `R`.
-* `TauCeti.kerTensorToRelativeSyzygy_injective`, `TauCeti.kerTensorToRelativeSyzygy_exact`,
+* `TauCeti.kerTensorToBaseChangeSyzygy_injective`, `TauCeti.kerTensorToBaseChangeSyzygy_exact`,
   `TauCeti.relativeSyzygyBaseChange_surjective`: exactness of the sequence above.
 
 ## References
@@ -97,20 +100,14 @@ theorem tmul_mem_relativeSyzygy_of_eq_zero {B : Type*} [CommRing B] [Algebra S B
 variable {N' : Type*} [AddCommGroup N'] [Module R N'] [Module S N'] [IsScalarTower R S N']
   {N'' : Type*} [AddCommGroup N''] [Module R N''] [Module S N''] [IsScalarTower R S N'']
 
-/-- The action map `S ⊗[R] N → N` is natural in the `S`-module `N`. -/
-theorem liftBaseChange_id_baseChange (f : N →ₗ[S] N') (x : S ⊗[R] N) :
-    (LinearMap.id : N' →ₗ[R] N').liftBaseChange S ((f.restrictScalars R).baseChange S x) =
-      f ((LinearMap.id : N →ₗ[R] N).liftBaseChange S x) := by
-  rw [← LinearMap.comp_apply, ← LinearMap.liftBaseChange_comp, ← LinearMap.comp_apply,
-    LinearMap.comp_liftBaseChange, LinearMap.id_comp, LinearMap.comp_id]
-
 variable (R) in
 /-- The map of relative syzygies induced by an `S`-linear map `f : N → N'`, the restriction of
 `S ⊗ f`. -/
 def relativeSyzygyMap (f : N →ₗ[S] N') : relativeSyzygy R S N →ₗ[S] relativeSyzygy R S N' :=
   ((f.restrictScalars R).baseChange S).restrict fun x hx ↦ by
     rw [mem_relativeSyzygy] at hx ⊢
-    rw [liftBaseChange_id_baseChange, hx, map_zero]
+    rw [← LinearMap.comp_apply, LinearMap.liftBaseChange_comp_baseChange S (h₁ := .id) (f' := f)
+      (by rw [LinearMap.id_comp, LinearMap.comp_id]), LinearMap.comp_apply, hx, map_zero]
 
 @[simp]
 theorem coe_relativeSyzygyMap (f : N →ₗ[S] N') (x : relativeSyzygy R S N) :
@@ -136,44 +133,45 @@ theorem relativeSyzygyMap_add (f g : N →ₗ[S] N') :
 
 /-- For `S` flat over `R`, relative syzygies preserve injections. -/
 theorem relativeSyzygyMap_injective [Module.Flat R S] {f : N →ₗ[S] N'} (hf : Injective f) :
-    Injective (relativeSyzygyMap R f) := fun _ _ h ↦ Subtype.ext <|
-  Module.Flat.lTensor_preserves_injective_linearMap (M := S) (f.restrictScalars R) hf
-    congr(($h : S ⊗[R] N'))
+    Injective (relativeSyzygyMap R f) := by
+  have h : Injective ((f.restrictScalars R).baseChange S) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap (f.restrictScalars R) hf
+  intro x y hxy
+  refine Subtype.ext (h ?_)
+  rw [← coe_relativeSyzygyMap, hxy, coe_relativeSyzygyMap]
 
-/-- Subtracting `1 ⊗ n` from an element of `S ⊗[R] N` does not change its image under `S ⊗ f` if
-`f n = 0`. -/
-private theorem baseChange_sub_one_tmul {f : N →ₗ[S] N'} {x : S ⊗[R] N} {n : N} (hn : f n = 0) :
-    (f.restrictScalars R).baseChange S (x - 1 ⊗ₜ n) = (f.restrictScalars R).baseChange S x := by
-  rw [map_sub, LinearMap.baseChange_tmul, LinearMap.restrictScalars_apply, hn, tmul_zero, sub_zero]
+/-- An element of the relative syzygy of `N'` which is the image of some `y ∈ S ⊗[R] N` is the image
+of an element of the relative syzygy of `N`, namely `y - 1 ⊗ n` for `n` the image of `y` in `N`. -/
+private theorem exists_relativeSyzygyMap_eq {f : N →ₗ[S] N'} (x : relativeSyzygy R S N')
+    {y : S ⊗[R] N} (hy : (f.restrictScalars R).baseChange S y = x) :
+    ∃ w, relativeSyzygyMap R f w = x := by
+  have hn : f ((LinearMap.id : N →ₗ[R] N).liftBaseChange S y) = 0 := by
+    rw [← LinearMap.comp_apply, ← LinearMap.liftBaseChange_comp_baseChange S (h₂ := .id)
+      (by rw [LinearMap.id_comp, LinearMap.comp_id]), LinearMap.comp_apply, hy,
+      mem_relativeSyzygy.1 x.property]
+  refine ⟨⟨_, sub_one_tmul_mem_relativeSyzygy y⟩, Subtype.ext ?_⟩
+  rw [coe_relativeSyzygyMap, map_sub, hy, LinearMap.baseChange_tmul,
+    LinearMap.restrictScalars_apply, hn, tmul_zero, sub_zero]
 
 /-- Relative syzygies preserve surjections. -/
 theorem relativeSyzygyMap_surjective {f : N →ₗ[S] N'} (hf : Surjective f) :
     Surjective (relativeSyzygyMap R f) := by
-  intro y
-  obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective S (g := f.restrictScalars R) hf y
-  -- Correct the lift `x` of `y` by `1 ⊗ n`, where `n` is the image of `x` in `N`.
-  have hn : f ((LinearMap.id : N →ₗ[R] N).liftBaseChange S x) = 0 := by
-    rw [← liftBaseChange_id_baseChange]
-    exact (congrArg _ hx).trans (mem_relativeSyzygy.1 y.property)
-  exact ⟨⟨_, sub_one_tmul_mem_relativeSyzygy x⟩,
-    Subtype.ext ((baseChange_sub_one_tmul hn).trans hx)⟩
+  intro x
+  obtain ⟨y, hy⟩ := LinearMap.lTensor_surjective S (g := f.restrictScalars R) hf x
+  exact exists_relativeSyzygyMap_eq x (by rwa [LinearMap.baseChange_eq_lTensor])
 
 /-- Relative syzygies preserve right exact sequences. -/
 theorem relativeSyzygyMap_exact {f : N →ₗ[S] N'} {g : N' →ₗ[S] N''} (hfg : Exact f g)
     (hg : Surjective g) : Exact (relativeSyzygyMap R f) (relativeSyzygyMap R g) := by
-  have h := lTensor_exact S (f := f.restrictScalars R) (g := g.restrictScalars R) hfg hg
+  have h : Exact ((f.restrictScalars R).baseChange S) ((g.restrictScalars R).baseChange S) := by
+    rw [LinearMap.baseChange_eq_lTensor, LinearMap.baseChange_eq_lTensor]
+    exact lTensor_exact S (f := f.restrictScalars R) (g := g.restrictScalars R) hfg hg
   intro x
-  rw [← Subtype.coe_inj, coe_relativeSyzygyMap, ZeroMemClass.coe_zero]
-  refine (h (x : S ⊗[R] N')).trans ⟨?_, ?_⟩
-  · rintro ⟨y, hy⟩
-    -- Correct `y` by `1 ⊗ n`, where `n` is the image of `y` in `N`; it goes to zero in `N'`.
-    have hn : f ((LinearMap.id : N →ₗ[R] N).liftBaseChange S y) = 0 := by
-      rw [← liftBaseChange_id_baseChange]
-      exact (congrArg _ hy).trans (mem_relativeSyzygy.1 x.property)
-    exact ⟨⟨_, sub_one_tmul_mem_relativeSyzygy y⟩,
-      Subtype.ext ((baseChange_sub_one_tmul hn).trans hy)⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨y, rfl⟩
+  rw [← Subtype.coe_inj, coe_relativeSyzygyMap, ZeroMemClass.coe_zero, h]
+  refine ⟨fun ⟨y, hy⟩ ↦ exists_relativeSyzygyMap_eq x hy, ?_⟩
+  rintro ⟨y, rfl⟩
+  exact ⟨y, (coe_relativeSyzygyMap f y).symm⟩
 
 end Defs
 
@@ -206,7 +204,7 @@ variable (R N) in
 /-- Let `M` be the kernel of a surjection `S → B`, and suppose that it is a `B`-module. For a
 `B`-module `N`, this is the map `M ⊗[B] N → B ⊗[S] W`, `m ⊗ n ↦ 1 ⊗ (m ⊗ n)`, into the base change
 of the relative syzygy `W` of `N` over `S`. -/
-def kerTensorToRelativeSyzygy : M ⊗[B] N →ₗ[B] B ⊗[S] relativeSyzygy R S N :=
+def kerTensorToBaseChangeSyzygy : M ⊗[B] N →ₗ[B] B ⊗[S] relativeSyzygy R S N :=
   TensorProduct.lift <| LinearMap.mk₂ B
     (fun m n ↦ 1 ⊗ₜ
       ⟨ι m ⊗ₜ n, tmul_mem_relativeSyzygy_of_eq_zero (hι.apply_apply_eq_zero m) n⟩)
@@ -223,42 +221,35 @@ def kerTensorToRelativeSyzygy : M ⊗[B] N →ₗ[B] B ⊗[S] relativeSyzygy R S
       exact one_tmul_apply_tmul_smul ι hι s m n)
 
 @[simp]
-theorem kerTensorToRelativeSyzygy_tmul (m : M) (n : N) :
-    kerTensorToRelativeSyzygy R N ι hι hB (m ⊗ₜ n) =
+theorem kerTensorToBaseChangeSyzygy_tmul (m : M) (n : N) :
+    kerTensorToBaseChangeSyzygy R N ι hι hB (m ⊗ₜ n) =
       1 ⊗ₜ ⟨ι m ⊗ₜ n,
         tmul_mem_relativeSyzygy_of_eq_zero (hι.apply_apply_eq_zero m) n⟩ :=
   (rfl)
 
 /-- The maps `M ⊗[B] N → B ⊗[S] W` are natural in the `B`-module `N`. -/
-theorem kerTensorToRelativeSyzygy_lTensor {N' : Type*} [AddCommGroup N'] [Module R N'] [Module S N']
-    [Module B N'] [IsScalarTower R S N'] [IsScalarTower S B N'] (f : N →ₗ[B] N') (t : M ⊗[B] N) :
-    kerTensorToRelativeSyzygy R N' ι hι hB (f.lTensor M t) =
+theorem kerTensorToBaseChangeSyzygy_lTensor {N' : Type*} [AddCommGroup N'] [Module R N']
+    [Module S N'] [Module B N'] [IsScalarTower R S N'] [IsScalarTower S B N'] (f : N →ₗ[B] N')
+    (t : M ⊗[B] N) :
+    kerTensorToBaseChangeSyzygy R N' ι hι hB (f.lTensor M t) =
       (relativeSyzygyMap R (f.restrictScalars S)).baseChange B
-        (kerTensorToRelativeSyzygy R N ι hι hB t) := by
+        (kerTensorToBaseChangeSyzygy R N ι hι hB t) := by
   induction t with
   | add t t' ht ht' => simp only [map_add, ht, ht']
   | tmul m n =>
-    rw [LinearMap.lTensor_tmul, kerTensorToRelativeSyzygy_tmul, kerTensorToRelativeSyzygy_tmul,
+    rw [LinearMap.lTensor_tmul, kerTensorToBaseChangeSyzygy_tmul, kerTensorToBaseChangeSyzygy_tmul,
       LinearMap.baseChange_tmul]
     congr 1
 
 variable [Algebra R B] [IsScalarTower R S B] [IsScalarTower R B N]
-
-/-- The action maps `S ⊗[R] N → N` and `B ⊗[R] N → N` are compatible. -/
-theorem liftBaseChange_id_rTensor (x : S ⊗[R] N) :
-    (LinearMap.id : N →ₗ[R] N).liftBaseChange B
-        (AlgebraTensorModule.rTensor R N (Algebra.linearMap S B) x) =
-      (LinearMap.id : N →ₗ[R] N).liftBaseChange S x := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul s n => simp
 
 variable (R S B N) in
 /-- The map of relative syzygies of a `B`-module `N` induced by `S → B`, the restriction of
 `S ⊗[R] N → B ⊗[R] N`. -/
 def relativeSyzygyScalarMap : relativeSyzygy R S N →ₗ[S] relativeSyzygy R B N where
   toFun x := ⟨AlgebraTensorModule.rTensor R N (Algebra.linearMap S B) x, by
-    rw [mem_relativeSyzygy, liftBaseChange_id_rTensor, mem_relativeSyzygy.1 x.property]⟩
+    rw [mem_relativeSyzygy, LinearMap.liftBaseChange_rTensor_linearMap,
+      mem_relativeSyzygy.1 x.property]⟩
   map_add' x y := by ext; simp
   map_smul' s x := by ext; simp
 
@@ -311,19 +302,19 @@ theorem relativeSyzygyBaseChange_surjective (hB : Surjective (algebraMap S B)) :
   intro y
   obtain ⟨x, hx⟩ := LinearMap.rTensor_surjective N
     (g := (Algebra.linearMap S B).restrictScalars R) hB y
+  rw [← AlgebraTensorModule.restrictScalars_rTensor, LinearMap.restrictScalars_apply] at hx
   refine ⟨1 ⊗ₜ ⟨x, ?_⟩, Subtype.ext ?_⟩
-  · rw [mem_relativeSyzygy, ← liftBaseChange_id_rTensor (B := B)]
-    exact (congrArg _ hx).trans (mem_relativeSyzygy.1 y.property)
-  · rw [relativeSyzygyBaseChange_tmul, one_smul]
-    exact hx
+  · rw [mem_relativeSyzygy, ← LinearMap.liftBaseChange_rTensor_linearMap B, hx,
+      mem_relativeSyzygy.1 y.property]
+  · rw [relativeSyzygyBaseChange_tmul, one_smul, coe_relativeSyzygyScalarMap, hx]
 
 omit [IsScalarTower R S B] in
 /-- On the image of `t ∈ M ⊗[R] N`, the map `M ⊗[B] N → B ⊗[S] W` is `1 ⊗ x`, where `x` is the image
 of `t` in `S ⊗[R] N`. -/
-private theorem kerTensorToRelativeSyzygy_mapOfCompatibleSMul [Module R M] [IsScalarTower R S M]
+private theorem kerTensorToBaseChangeSyzygy_mapOfCompatibleSMul [Module R M] [IsScalarTower R S M]
     [IsScalarTower R B M] (t : M ⊗[R] N) :
     ∃ x : relativeSyzygy R S N, (x : S ⊗[R] N) = (ι.restrictScalars R).rTensor N t ∧
-      kerTensorToRelativeSyzygy R N ι hι hB (mapOfCompatibleSMul B R B M N t) = 1 ⊗ₜ x := by
+      kerTensorToBaseChangeSyzygy R N ι hι hB (mapOfCompatibleSMul B R B M N t) = 1 ⊗ₜ x := by
   induction t with
   | add t t' ht ht' =>
     obtain ⟨x, hx, hx'⟩ := ht
@@ -334,8 +325,8 @@ private theorem kerTensorToRelativeSyzygy_mapOfCompatibleSMul [Module R M] [IsSc
       by simp⟩
 
 /-- The sequence `M ⊗[B] N → B ⊗[S] W → Z` is exact. -/
-theorem kerTensorToRelativeSyzygy_exact :
-    Exact (kerTensorToRelativeSyzygy R N ι hι hB) (relativeSyzygyBaseChange R S B N) := by
+theorem kerTensorToBaseChangeSyzygy_exact :
+    Exact (kerTensorToBaseChangeSyzygy R N ι hι hB) (relativeSyzygyBaseChange R S B N) := by
   let := Module.restrictScalars R S M
   have : IsScalarTower R S M := .restrictScalars R S M
   have : IsScalarTower R B M := .to₁₃₄ R S B M
@@ -343,48 +334,31 @@ theorem kerTensorToRelativeSyzygy_exact :
     (g := (Algebra.linearMap S B).restrictScalars R) hι hB
   refine fun z ↦ ⟨fun hz ↦ ?_, ?_⟩
   · obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective S _ B hB z
-    obtain ⟨t, ht⟩ := (h x).1 <| by simpa using! congr(($hz : B ⊗[R] N))
+    rw [mk_apply] at hz ⊢
+    rw [relativeSyzygyBaseChange_tmul, one_smul] at hz
+    obtain ⟨t, ht⟩ := (h x).1 <| by
+      rw [← AlgebraTensorModule.restrictScalars_rTensor, LinearMap.restrictScalars_apply,
+        ← coe_relativeSyzygyScalarMap, hz, ZeroMemClass.coe_zero]
     obtain ⟨y, hy, hy'⟩ :=
-      kerTensorToRelativeSyzygy_mapOfCompatibleSMul (R := R) (N := N) ι hι hB t
+      kerTensorToBaseChangeSyzygy_mapOfCompatibleSMul (R := R) (N := N) ι hι hB t
     exact ⟨_, hy'.trans congr(1 ⊗ₜ $(Subtype.ext (hy.trans ht)))⟩
   · rintro ⟨t, rfl⟩
     induction t with
     | add t t' ht ht' => rw [map_add, map_add, ht, ht', add_zero]
     | tmul m n => ext; simp [hι.apply_apply_eq_zero]
 
-omit [Module B M] [IsScalarTower S B M] [Module S N] [IsScalarTower R S N] in
-/-- Under `M ⊗[S] (S ⊗[R] N) ≅ M ⊗[R] N → S ⊗[R] N`, an element `m ⊗ y` goes to `m • y`. -/
-private theorem rTensor_cancelBaseChange_tmul [Module R M] [IsScalarTower R S M] (m : M)
-    (y : S ⊗[R] N) :
-    (ι.restrictScalars R).rTensor N (AlgebraTensorModule.cancelBaseChange R S S M N (m ⊗ₜ y)) =
-      ι m • y := by
-  induction y with
-  | add y y' hy hy' => simp only [tmul_add, map_add, smul_add, hy, hy']
-  | tmul s n => simp [smul_tmul', mul_comm]
-
-omit [IsScalarTower R S B] in
-/-- Under `M ⊗[S] (S ⊗[R] N) ≅ M ⊗[R] N → M ⊗[B] N`, an element `m ⊗ (s ⊗ n)` goes to `m ⊗ s n`. -/
-private theorem mapOfCompatibleSMul_cancelBaseChange_tmul [Module R M] [IsScalarTower R S M]
-    [IsScalarTower R B M] (m : M) (y : S ⊗[R] N) :
-    mapOfCompatibleSMul B R B M N (AlgebraTensorModule.cancelBaseChange R S S M N (m ⊗ₜ y)) =
-      m ⊗ₜ (LinearMap.id : N →ₗ[R] N).liftBaseChange S y := by
-  induction y with
-  | add y y' hy hy' => simp only [tmul_add, map_add, hy, hy']
-  | tmul s n =>
-    rw [AlgebraTensorModule.cancelBaseChange_tmul, mapOfCompatibleSMul_tmul,
-      LinearMap.liftBaseChange_tmul, LinearMap.id_apply, ← algebraMap_smul B s m,
-      ← algebraMap_smul B s n, smul_tmul]
-
+omit [IsScalarTower R B N] in
 /-- If `B` is flat over `R`, then the map `M ⊗[B] N → B ⊗[S] W` is injective. -/
-theorem kerTensorToRelativeSyzygy_injective [Module.Flat R B] (hinj : Injective ι) :
-    Injective (kerTensorToRelativeSyzygy R N ι hι hB) := by
+theorem kerTensorToBaseChangeSyzygy_injective [Module.Flat R B] (hinj : Injective ι) :
+    Injective (kerTensorToBaseChangeSyzygy R N ι hι hB) := by
   let := Module.restrictScalars R S M
   have : IsScalarTower R S M := .restrictScalars R S M
   have : IsScalarTower R B M := .to₁₃₄ R S B M
+  have : IsScalarTower R B N := .to₁₃₄ R S B N
   rw [injective_iff_map_eq_zero]
   intro t ht
   obtain ⟨t, rfl⟩ := mapOfCompatibleSMul_surjective B R B M N t
-  obtain ⟨x, hx, hx'⟩ := kerTensorToRelativeSyzygy_mapOfCompatibleSMul (R := R) (N := N) ι hι hB t
+  obtain ⟨x, hx, hx'⟩ := kerTensorToBaseChangeSyzygy_mapOfCompatibleSMul (R := R) (N := N) ι hι hB t
   -- `x` vanishes in `B ⊗[S] W`, so it lies in `ι M • W`.
   have hx₀ : (1 : B) ⊗ₜ[S] x = 0 := hx'.symm.trans ht
   obtain ⟨z, hz⟩ := (rTensor_exact (relativeSyzygy R S N) (g := Algebra.linearMap S B) hι hB
@@ -397,12 +371,15 @@ theorem kerTensorToRelativeSyzygy_injective [Module.Flat R B] (hinj : Injective 
       (TensorProduct.lid S (relativeSyzygy R S N) (ι.rTensor _ z) : S ⊗[R] N) := by
     induction z with
     | add z z' hz hz' => simp only [map_add, hz, hz', Submodule.coe_add]
-    | tmul m w => simpa [μ] using rTensor_cancelBaseChange_tmul ι m (w : S ⊗[R] N)
+    | tmul m w =>
+      simp [μ, ← AlgebraTensorModule.cancelBaseChange_rTensor,
+        AlgebraTensorModule.cancelBaseChange_self_eq_lid]
   have hμ' (z) : mapOfCompatibleSMul B R B M N (μ z) = 0 := by
     induction z with
     | add z z' hz hz' => simp only [map_add, hz, hz', add_zero]
-    | tmul m w => simpa [μ, mem_relativeSyzygy.1 w.property] using
-      mapOfCompatibleSMul_cancelBaseChange_tmul (B := B) m (w : S ⊗[R] N)
+    | tmul m w =>
+      simp [μ, AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul,
+        mem_relativeSyzygy.1 w.property]
   have hflat : Injective ((ι.restrictScalars R).rTensor N) := by
     rw [← LinearMap.lTensor_inj_iff_rTensor_inj]
     exact LinearMap.lTensor_injective_of_exact_of_flat
@@ -436,18 +413,18 @@ variable [Module B N] [IsScalarTower S B N] [IsScalarTower S' B N]
 
 /-- The maps `M ⊗[B] N → B ⊗[S] W` are natural in the algebra `S` over `B`, together with the
 kernel `M` of `S → B`. -/
-theorem relativeSyzygyTransition_kerTensorToRelativeSyzygy {M M' : Type*} [AddCommGroup M]
+theorem relativeSyzygyTransition_kerTensorToBaseChangeSyzygy {M M' : Type*} [AddCommGroup M]
     [Module S M] [Module B M] [IsScalarTower S B M] [AddCommGroup M'] [Module S' M'] [Module B M']
     [IsScalarTower S' B M'] (ι : M →ₗ[S] S) (hι : Exact ι (algebraMap S B))
     (hB : Surjective (algebraMap S B)) (ι' : M' →ₗ[S'] S') (hι' : Exact ι' (algebraMap S' B))
     (hB' : Surjective (algebraMap S' B)) (φ : M →ₗ[B] M')
     (hφ : ∀ m, algebraMap S S' (ι m) = ι' (φ m)) (t : M ⊗[B] N) :
-    relativeSyzygyTransition R S S' B N (kerTensorToRelativeSyzygy R N ι hι hB t) =
-      kerTensorToRelativeSyzygy R N ι' hι' hB' (φ.rTensor N t) := by
+    relativeSyzygyTransition R S S' B N (kerTensorToBaseChangeSyzygy R N ι hι hB t) =
+      kerTensorToBaseChangeSyzygy R N ι' hι' hB' (φ.rTensor N t) := by
   induction t with
   | add t t' ht ht' => simp only [map_add, ht, ht']
   | tmul m n =>
-    simp only [kerTensorToRelativeSyzygy_tmul, relativeSyzygyTransition_tmul,
+    simp only [kerTensorToBaseChangeSyzygy_tmul, relativeSyzygyTransition_tmul,
       LinearMap.rTensor_tmul]
     congr 1
     ext

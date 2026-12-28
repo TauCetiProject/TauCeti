@@ -51,7 +51,9 @@ Flatness of `B` over `A` makes the first sequence exact on the left, so the clas
 * `TauCeti.SquareZeroExtension.mk₀_comp_extTwoClass`: naturality in `N`.
 * `TauCeti.SquareZeroExtension.comp_extTwoClass`: for `M` flat over `B`, the class commutes with
   `Ext` classes of every degree.
-* `TauCeti.Exal.extOperator_map_lsmul`: the operators are linear over `B`.
+* `TauCeti.Exal.extTwoClass_map_lsmul`, `TauCeti.Exal.extOperator_map_lsmul`: the maps from `Exal`
+  are linear over `B`.
+* `TauCeti.Exal.mk₀_comp_extTwoClass`, `TauCeti.Exal.mk₀_comp_extOperator`: they are natural in `N`.
 * `TauCeti.Exal.comp_extOperator`, `TauCeti.Exal.of_extOperator_mem_center`: the operators commute
   with every `Ext` class, and are central in `Ext_B(N, N)`.
 
@@ -79,18 +81,7 @@ attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_mod
 variable {A : Type u} {B M : Type v} [CommRing A] [CommRing B] [Algebra A B] [AddCommGroup M]
   [Module B M]
 
-/-- `B` as an algebra over the ring of a square-zero extension of `B`, through the projection. This
-is not a global instance. -/
-abbrev algebraRing (E : SquareZeroExtension.{v} A B M) : Algebra E.Ring B :=
-  E.π.toRingHom.toAlgebra
-
-attribute [local instance] algebraRing
-
-/-- `A → E → B` is a scalar tower. -/
-theorem isScalarTower_ring (E : SquareZeroExtension.{v} A B M) : IsScalarTower A E.Ring B :=
-  .of_algebraMap_eq fun a ↦ (E.π.commutes a).symm
-
-attribute [local instance] isScalarTower_ring
+attribute [local instance] algebraRing isScalarTower_ring
 
 /-- The actions of `A` and `E` on a `B`-module form a scalar tower. -/
 theorem isScalarTower_ring_moduleCat (E : SquareZeroExtension.{v} A B M) (N : ModuleCat.{v} B) :
@@ -133,7 +124,7 @@ noncomputable def tensorToBaseChangeSyzygy (N : ModuleCat.{v} B) :
     M ⊗[B] N →ₗ[B] B ⊗[E.Ring] relativeSyzygy A E.Ring N :=
   let := Module.restrictScalars E.Ring B M
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
-  kerTensorToRelativeSyzygy A N E.ιLinearMap E.exact E.π_surjective
+  kerTensorToBaseChangeSyzygy A N E.ιLinearMap E.exact E.π_surjective
 
 @[simp]
 theorem tensorToBaseChangeSyzygy_tmul (N : ModuleCat.{v} B) (m : M) (n : N) :
@@ -141,7 +132,7 @@ theorem tensorToBaseChangeSyzygy_tmul (N : ModuleCat.{v} B) (m : M) (n : N) :
       (1 : B) ⊗ₜ[E.Ring] ⟨E.ι m ⊗ₜ n, E.ι_tmul_mem_relativeSyzygy N m n⟩ :=
   let := Module.restrictScalars E.Ring B M
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
-  kerTensorToRelativeSyzygy_tmul ..
+  kerTensorToBaseChangeSyzygy_tmul ..
 
 /-- The maps `M ⊗[B] N → B ⊗[E] W(N)` are natural in the `B`-module `N`. -/
 theorem tensorToBaseChangeSyzygy_lTensor {N N' : ModuleCat.{v} B} (f : N ⟶ N') (t : M ⊗[B] N) :
@@ -150,7 +141,7 @@ theorem tensorToBaseChangeSyzygy_lTensor {N N' : ModuleCat.{v} B} (f : N ⟶ N')
         (E.tensorToBaseChangeSyzygy N t) :=
   let := Module.restrictScalars E.Ring B M
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
-  kerTensorToRelativeSyzygy_lTensor E.ιLinearMap E.exact E.π_surjective f.hom t
+  kerTensorToBaseChangeSyzygy_lTensor E.ιLinearMap E.exact E.π_surjective f.hom t
 
 variable {E} in
 /-- The maps `M ⊗[B] N → B ⊗[E] W(N)` are natural in the extension `E`. -/
@@ -164,7 +155,7 @@ private theorem transition_tensorToBaseChangeSyzygy {M' : Type v} [AddCommGroup 
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
   let := Module.restrictScalars F.Ring B M'
   have : IsScalarTower F.Ring B M' := .restrictScalars F.Ring B M'
-  relativeSyzygyTransition_kerTensorToRelativeSyzygy E.ιLinearMap E.exact E.π_surjective
+  relativeSyzygyTransition_kerTensorToBaseChangeSyzygy E.ιLinearMap E.exact E.π_surjective
     F.ιLinearMap F.exact F.π_surjective φ hφ t
 
 /-- The sequence `M ⊗[B] N → B ⊗[E] W(N) → Z(N)` is exact. -/
@@ -172,18 +163,20 @@ theorem tensorToBaseChangeSyzygy_exact (N : ModuleCat.{v} B) :
     Exact (E.tensorToBaseChangeSyzygy N) (relativeSyzygyBaseChange A E.Ring B N) :=
   let := Module.restrictScalars E.Ring B M
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
-  kerTensorToRelativeSyzygy_exact E.ιLinearMap E.exact E.π_surjective
+  kerTensorToBaseChangeSyzygy_exact E.ιLinearMap E.exact E.π_surjective
 
 /-- If `B` is flat over `A`, then `M ⊗[B] N → B ⊗[E] W(N)` is injective. -/
 theorem tensorToBaseChangeSyzygy_injective [Module.Flat A B] (N : ModuleCat.{v} B) :
     Injective (E.tensorToBaseChangeSyzygy N) :=
   let := Module.restrictScalars E.Ring B M
   have : IsScalarTower E.Ring B M := .restrictScalars E.Ring B M
-  kerTensorToRelativeSyzygy_injective E.ιLinearMap E.exact E.π_surjective E.ι_injective
+  kerTensorToBaseChangeSyzygy_injective E.ιLinearMap E.exact E.π_surjective E.ι_injective
 
 /-- The sequence `0 → M ⊗[B] N → B ⊗[E] W(N) → Z(N) → 0`, functorially in the `B`-module `N`. -/
 @[expose, simps]
 noncomputable def syzygyShortComplex : ShortComplex (ModuleCat.{v} B ⥤ ModuleCat.{v} B) where
+  -- A composite in `ModuleCat B` is by definition given by the composite of the linear maps, so the
+  -- naturality squares and `zero` are the identities of linear maps proved above.
   X₁ := tensorLeft (ModuleCat.of B M)
   X₂ := E.baseChangeSyzygyFunctor
   X₃ := relativeSyzygyFunctor A B
@@ -211,24 +204,37 @@ noncomputable def extOneClass (N : ModuleCat.{v} B) :
     Ext.{w} ((relativeSyzygyFunctor A B).obj N) (ModuleCat.of B M ⊗ N) 1 :=
   (E.syzygyShortComplex_shortExact N).extClass
 
+/-- The class in `Ext¹(Z(N), M ⊗[B] N)` is the connecting class of `E.syzygyShortComplex` at `N`. -/
+theorem extOneClass_def (N : ModuleCat.{v} B) :
+    E.extOneClass.{w} N = (E.syzygyShortComplex_shortExact N).extClass :=
+  (rfl)
+
 /-- The class in `Ext²(N, M ⊗[B] N)` of a square-zero extension `E` of `B` by `M`: the product of
 the connecting classes of `0 → Z(N) → B ⊗[A] N → N → 0` and
 `0 → M ⊗[B] N → B ⊗[E] W(N) → Z(N) → 0`. -/
 noncomputable def extTwoClass (N : ModuleCat.{v} B) : Ext.{w} N (ModuleCat.of B M ⊗ N) 2 :=
   (relativeSyzygyExtClass A B N).comp (E.extOneClass N) one_add_one_eq_two
 
+/-- The class in `Ext²(N, M ⊗[B] N)` is the product of the two connecting classes. -/
+theorem extTwoClass_def (N : ModuleCat.{v} B) :
+    E.extTwoClass.{w} N =
+      (relativeSyzygyExtClass A B N).comp (E.extOneClass N) one_add_one_eq_two :=
+  (rfl)
+
 /-- The class in `Ext¹(Z(N), M ⊗[B] N)` is natural in `N`. -/
 theorem mk₀_comp_extOneClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
     (Ext.mk₀ ((relativeSyzygyFunctor A B).map f)).comp (E.extOneClass.{w} N') (zero_add 1) =
-      (E.extOneClass N).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 1) :=
-  ((E.syzygyShortComplex_shortExact N).extClass_naturality (E.syzygyShortComplex_shortExact N')
+      (E.extOneClass N).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 1) := by
+  rw [extOneClass_def, extOneClass_def]
+  exact ((E.syzygyShortComplex_shortExact N).extClass_naturality
+    (E.syzygyShortComplex_shortExact N')
     (E.syzygyShortComplex.mapNatTrans ((evaluation _ _).map f))).symm
 
 /-- The class in `Ext²(N, M ⊗[B] N)` is natural in `N`. -/
 theorem mk₀_comp_extTwoClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') :
     (Ext.mk₀ f).comp (E.extTwoClass.{w} N') (zero_add 2) =
       (E.extTwoClass N).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 2) := by
-  rw [extTwoClass, extTwoClass, Ext.comp_assoc_of_third_deg_zero, ← mk₀_comp_extOneClass,
+  rw [extTwoClass_def, extTwoClass_def, Ext.comp_assoc_of_third_deg_zero, ← mk₀_comp_extOneClass,
     ← Ext.comp_assoc_of_second_deg_zero, ← mk₀_comp_relativeSyzygyExtClass]
   exact (Ext.comp_assoc _ _ _ _ _ (by lia)).symm
 
@@ -250,9 +256,11 @@ theorem extOneClass_comp_mk₀ (f : E.Ring →ₐ[A] F.Ring) (hπ : ∀ x, F.π 
     { τ₁ := ModuleCat.ofHom φ ▷ N
       τ₂ := ModuleCat.ofHom (relativeSyzygyTransition A E.Ring F.Ring B N)
       τ₃ := 𝟙 _
+      -- As in `syzygyShortComplex`, these are identities of linear maps by definition.
       comm₁₂ := ModuleCat.hom_ext <| LinearMap.ext fun t ↦
         (transition_tensorToBaseChangeSyzygy N φ hι t).symm
       comm₂₃ := ModuleCat.hom_ext <| LinearMap.ext <| relativeSyzygyBaseChange_transition }
+  rw [extOneClass_def, extOneClass_def]
   exact ((E.syzygyShortComplex_shortExact N).extClass_naturality
     (F.syzygyShortComplex_shortExact N) τ).trans (Ext.mk₀_id_comp _)
 
@@ -264,7 +272,8 @@ theorem extTwoClass_comp_mk₀ (f : E.Ring →ₐ[A] F.Ring) (hπ : ∀ x, F.π 
     (φ : M →ₗ[B] M') (hι : ∀ m, f (E.ι m) = F.ι (φ m)) (N : ModuleCat.{v} B) :
     (E.extTwoClass N).comp (Ext.mk₀ (ModuleCat.ofHom φ ▷ N)) (add_zero 2) =
       F.extTwoClass.{w} N := by
-  rw [extTwoClass, Ext.comp_assoc_of_third_deg_zero, extOneClass_comp_mk₀ f hπ φ hι, extTwoClass]
+  rw [extTwoClass_def, Ext.comp_assoc_of_third_deg_zero, extOneClass_comp_mk₀ f hπ φ hι,
+    extTwoClass_def]
 
 /-- Isomorphic extensions have the same class. -/
 theorem extTwoClass_congr {E F : SquareZeroExtension.{v} A B M} (f : E ⟶ F) (N : ModuleCat.{v} B) :
@@ -301,11 +310,15 @@ theorem comp_extTwoClass [Module.Flat B M] {N N' : ModuleCat.{v} B} (y : TotalEx
   have h := TotalExt.comp_degreeTwo_comm (relativeSyzygyShortComplex_shortExact A B)
     E.syzygyShortComplex_shortExact (𝟙 _) y
   rw [TotalExt.map_id] at h
-  have hξ (Z : ModuleCat.{v} B) : (relativeSyzygyExtClass A B Z).comp
-      ((E.extOneClass Z).comp (Ext.mk₀ (𝟙 _)) (add_zero 1)) one_add_one_eq_two =
-        E.extTwoClass Z := by
-    rw [Ext.comp_mk₀_id, extTwoClass]
-  rw [← hξ, ← hξ]
+  have hξ (Z : ModuleCat.{v} B) : E.extTwoClass Z =
+      (relativeSyzygyExtClass A B Z).comp
+        ((E.extOneClass Z).comp (Ext.mk₀ (𝟙 _)) (add_zero 1)) one_add_one_eq_two := by
+    rw [Ext.comp_mk₀_id, extTwoClass_def]
+  simp only [NatTrans.id_app] at h
+  rw [hξ, hξ, relativeSyzygyExtClass_def, relativeSyzygyExtClass_def, extOneClass_def,
+    extOneClass_def]
+  -- The objects in `h` are values of the functors `𝟭 _` and `tensorLeft (ModuleCat.of B M)`, which
+  -- are by definition those in the goal.
   exact h
 
 end SquareZeroExtension
@@ -348,6 +361,23 @@ theorem extTwoClass_map [Module Bᵐᵒᵖ M'] [IsCentralScalar B M'] [Module A 
   rw [map_extensionClass, extTwoClass_extensionClass, extTwoClass_extensionClass]
   exact (extTwoClass_comp_mk₀ (E.toPushout φ) (E.π_toPushout φ) φ (E.toPushout_ι φ) N).symm
 
+/-- The map `Exal_A(B, M) → Ext²(N, M ⊗[B] N)` is natural in the `B`-module `N`. -/
+theorem mk₀_comp_extTwoClass {N N' : ModuleCat.{v} B} (f : N ⟶ N') (x : Exal A B M) :
+    (Ext.mk₀ f).comp (extTwoClass.{w} N' x) (zero_add 2) =
+      (extTwoClass N x).comp (Ext.mk₀ (ModuleCat.of B M ◁ f)) (add_zero 2) := by
+  induction x using Exal.ind with | h E => ?_
+  rw [extTwoClass_extensionClass, extTwoClass_extensionClass, E.mk₀_comp_extTwoClass]
+
+/-- The map `Exal_A(B, M) → Ext²(N, M ⊗[B] N)` is linear over `B`, where `b : B` acts on
+`Exal_A(B, M)` by pushout along multiplication by `b`. -/
+theorem extTwoClass_map_lsmul (N : ModuleCat.{v} B) (b : B) (x : Exal A B M) :
+    extTwoClass.{w} N (Exal.map (LinearMap.lsmul B M b) x) = b • extTwoClass N x := by
+  have h : ModuleCat.ofHom (LinearMap.lsmul B M b) = b • 𝟙 (ModuleCat.of B M) := by
+    ext
+    simp
+  rw [extTwoClass_map, h, MonoidalLinear.smul_whiskerRight, id_whiskerRight, Ext.mk₀_smul,
+    Ext.comp_smul, Ext.comp_mk₀_id]
+
 /-- If `M` is flat over `B`, the classes in `Ext²(N, M ⊗[B] N)` commute with `Ext` classes of every
 degree between `B`-modules. -/
 theorem comp_extTwoClass [Module.Flat B M] {N N' : ModuleCat.{v} B} (y : TotalExt.{w} N N')
@@ -374,14 +404,17 @@ theorem extOperator_apply (N : ModuleCat.{v} B) (x : Exal A B B) :
 along multiplication by `b`. -/
 theorem extOperator_map_lsmul (N : ModuleCat.{v} B) (b : B) (x : Exal A B B) :
     extOperator.{w} N (Exal.map (LinearMap.lsmul B B b) x) = b • extOperator N x := by
-  have h : ModuleCat.ofHom (LinearMap.lsmul B B b) ▷ N ≫ (λ_ N).hom = b • (λ_ N).hom := by
-    have h' : ModuleCat.ofHom (LinearMap.lsmul B B b) = b • 𝟙 (ModuleCat.of B B) := by
-      ext
-      simp
-    rw [h', MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
-    exact congrArg _ (by rw [id_whiskerRight, Category.id_comp])
-  rw [extOperator_apply, extTwoClass_map, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h,
-    Ext.mk₀_smul, Ext.comp_smul, extOperator_apply]
+  rw [extOperator_apply, extTwoClass_map_lsmul, Ext.smul_comp, extOperator_apply]
+
+/-- The degree-two operators are natural in the `B`-module `N`. -/
+theorem mk₀_comp_extOperator {N N' : ModuleCat.{v} B} (f : N ⟶ N') (x : Exal A B B) :
+    (Ext.mk₀ f).comp (extOperator.{w} N' x) (zero_add 2) =
+      (extOperator N x).comp (Ext.mk₀ f) (add_zero 2) := by
+  -- The unit object `𝟙_ (ModuleCat B)` is `ModuleCat.of B B` by definition.
+  have h : ModuleCat.of B B ◁ f ≫ (λ_ N').hom = (λ_ N).hom ≫ f := leftUnitor_naturality f
+  rw [extOperator_apply, extOperator_apply, ← Ext.comp_assoc_of_third_deg_zero,
+    mk₀_comp_extTwoClass, Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero,
+    Ext.mk₀_comp_mk₀, Ext.mk₀_comp_mk₀, h]
 
 /-- The degree-two operators commute with `Ext` classes of every degree between `B`-modules. -/
 theorem comp_extOperator {N N' : ModuleCat.{v} B} (y : TotalExt.{w} N N') (x : Exal A B B) :
@@ -393,7 +426,8 @@ theorem comp_extOperator {N N' : ModuleCat.{v} B} (y : TotalExt.{w} N N') (x : E
   rw [h, h, ← TotalExt.comp_assoc, comp_extTwoClass, TotalExt.comp_assoc, TotalExt.comp_assoc]
   have h' := TotalExt.comp_map_mk₀ (tensorLeft (𝟙_ _))
     (leftUnitorNatIso (ModuleCat.{v} B)).hom y
-  rw [TotalExt.map_id] at h'
+  rw [TotalExt.map_id, leftUnitorNatIso_hom_app, leftUnitorNatIso_hom_app] at h'
+  -- The unit object `𝟙_ (ModuleCat B)` in `h'` is `ModuleCat.of B B` by definition.
   exact congrArg _ h'
 
 /-- The degree-two operators are central in the graded ring `Ext(N, N)`. -/
