@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Action
 public import TauCeti.LinearAlgebra.Trace.Projective
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Trace
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trace
 
 /-!
 # Excursion operators of a pair of representations
@@ -129,6 +129,7 @@ theorem annihilation_ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) :
 
 /-- The creation map of `a : 1 ⟶ V ⊗ W` is fixed by the tuples that are equal on the two blocks of
 legs. -/
+@[reassoc]
 theorem creation_toDiagonalExternalTensor_comp_ρ (a : 𝟙_ _ ⟶ V ⊗ W) (γ : I → Γ) :
     L.creation h hp (PowerRep.externalTensor V W)
           (ε (repRestrictProjective n) ≫
@@ -147,6 +148,7 @@ theorem creation_toDiagonalExternalTensor_comp_ρ (a : 𝟙_ _ ⟶ V ⊗ W) (γ 
 
 /-- The annihilation map of `b : V ⊗ W ⟶ 1` is fixed by the tuples that are equal on the two blocks
 of legs. -/
+@[reassoc]
 theorem ρ_comp_annihilation_ofDiagonalExternalTensor (b : V ⊗ W ⟶ 𝟙_ _) (γ : I → Γ) :
     (((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).ρ (Sum.elim γ γ)).asHom ≫
         L.annihilation h hp (PowerRep.externalTensor V W)
@@ -243,7 +245,7 @@ theorem excursionOperator_twoLeg_exactPairing_self [ExactPairing V W] (γ : I �
         (ExcursionDatum.twoLeg n (η_ V W) ((β_ V W).hom ≫ ε_ V W) γ γ) =
       LinearMap.projectiveTrace R V.obj LinearMap.id • 1 :=
   L.excursionOperator_twoLeg_self_eq_smul h hp
-    ((braidedDim_def V W).symm.trans (braidedDim_eq_projectiveTrace_smul W)) γ
+    ((braidedDim_def V W).symm.trans (isProjective_braidedDim_eq_projectiveTrace_smul W)) γ
 
 /-- For an exact pairing `(V, W)` with `V` free, creation followed by annihilation is multiplication
 by the rank of `V`. -/

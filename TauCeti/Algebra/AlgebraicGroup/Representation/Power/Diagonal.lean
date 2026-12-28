@@ -206,6 +206,15 @@ theorem diagonalExternalTensorIso_hom_naturality {V V' : PowerRep R H I} {W W' :
   rw [externalTensorMap_def, diagonalExternalTensorIso_hom, diagonalExternalTensorIso_hom,
     ← δ_natural_assoc, tensorHom_comp_tensorHom, h1, h2, Category.assoc, tensorHom_comp_tensorHom]
 
+/-- The inverse of `diagonalExternalTensorIso` is natural in the two representations. -/
+@[reassoc]
+theorem diagonalExternalTensorIso_inv_naturality {V V' : PowerRep R H I} {W W' : PowerRep R H J}
+    (f : V ⟶ V') (g : W ⟶ W') :
+    ((diagonal R H I).map f ⊗ₘ (diagonal R H J).map g) ≫ (diagonalExternalTensorIso V' W').inv =
+      (diagonalExternalTensorIso V W).inv ≫ (diagonal R H (I ⊕ J)).map (externalTensorMap f g) := by
+  rw [Iso.eq_inv_comp, ← diagonalExternalTensorIso_hom_naturality_assoc, Iso.hom_inv_id,
+    Category.comp_id]
+
 /-- The comparison `diagonalExternalTensorIso` is the identity on the tensor product of the
 modules. -/
 @[simp]
@@ -288,6 +297,26 @@ theorem ofDiagonalExternalTensor_toLinearMap (b : V ⊗ W ⟶ 𝟙_ _) :
   -- `LinearMap.id_apply`: the restriction keeps the modules, by definition, so the other maps are
   -- identities.
   rfl
+
+/-- The map `toDiagonalExternalTensor a` is natural: maps `f` and `g` of representations of `G^I`
+can be composed with `a` first. -/
+@[reassoc]
+theorem toDiagonalExternalTensor_comp_map {V V' W W' : PowerRep R H I} (a : 𝟙_ _ ⟶ V ⊗ W)
+    (f : V ⟶ V') (g : W ⟶ W') :
+    toDiagonalExternalTensor a ≫ (diagonal R H (I ⊕ I)).map (externalTensorMap f g) =
+      toDiagonalExternalTensor (a ≫ (f ⊗ₘ g)) := by
+  simp only [toDiagonalExternalTensor_def, Category.assoc, Functor.map_comp,
+    ← diagonalExternalTensorIso_inv_naturality, δ_natural_assoc]
+
+/-- The map `ofDiagonalExternalTensor b` is natural: maps `f` and `g` of representations of `G^I`
+can be composed with `b` first. -/
+@[reassoc]
+theorem map_comp_ofDiagonalExternalTensor {V V' W W' : PowerRep R H I} (f : V ⟶ V') (g : W ⟶ W')
+    (b : V' ⊗ W' ⟶ 𝟙_ _) :
+    (diagonal R H (I ⊕ I)).map (externalTensorMap f g) ≫ ofDiagonalExternalTensor b =
+      ofDiagonalExternalTensor ((f ⊗ₘ g) ≫ b) := by
+  simp only [ofDiagonalExternalTensor_def, diagonalExternalTensorIso_hom_naturality_assoc,
+    μ_natural_assoc, Functor.map_comp, Category.assoc]
 
 /-- The composite of the two maps on the diagonal is the restriction of `a ≫ b`. -/
 @[reassoc]
@@ -632,6 +661,7 @@ theorem diagonalIso_hom_comp_η :
   exact h
 
 /-- `diagonalIso` is compatible with the inverse tensor maps. -/
+@[reassoc]
 theorem diagonalIso_hom_comp_δ (V W : PowerRep R H I) :
     (T.diagonalIso (V ⊗ W)).hom ≫ (δ (T.functor I) V W).hom =
       (δ (PowerRep.diagonal R H I ⋙ T.functor Unit) V W).hom ≫
@@ -646,6 +676,7 @@ theorem diagonalIso_hom_comp_δ (V W : PowerRep R H I) :
 /-- The value of the functor for one point at `PowerRep.diagonalExternalTensorIso` is compatible
 with `externalTensorIso`: the restriction to the diagonal of the external tensor product has the
 tensor product of the values at `V` and `W` as its value. -/
+@[reassoc]
 theorem map_diagonalExternalTensorIso_hom_comp_δ (V : PowerRep R H I) (W : PowerRep R H J) :
     ((T.functor Unit).map (PowerRep.diagonalExternalTensorIso V W).hom).hom ≫
         (δ (T.functor Unit) _ _).hom ≫ ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) =
@@ -698,6 +729,7 @@ private theorem diagonalIso_hom_comp_externalTensorUnderlyingIso_hom (V : PowerR
 
 /-- The value of the functor of one leg at `toDiagonalExternalTensor a` is the image of `a`
 under the functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
+@[reassoc]
 theorem map_toDiagonalExternalTensor_comp_diagonalIso_hom {V W : PowerRep R H I}
     (a : 𝟙_ _ ⟶ V ⊗ W) :
     (ε (T.functor Unit) ≫ (T.functor Unit).map (PowerRep.toDiagonalExternalTensor a)).hom ≫
@@ -748,6 +780,7 @@ theorem diagonalIso_inv_comp_map_ofDiagonalExternalTensor {V W : PowerRep R H I}
   rw [reassoc_of% h2]
 
 /-- `diagonalIso` takes the action of `γ : Γ` on the one leg to the action of the constant tuple. -/
+@[reassoc]
 theorem ρ_const_comp_diagonalIso_hom (V : PowerRep R H I) (γ : Γ) :
     (((T.functor Unit).obj ((PowerRep.diagonal R H I).obj V)).ρ fun _ ↦ γ).asHom ≫
         (T.diagonalIso V).hom =
@@ -757,6 +790,7 @@ theorem ρ_const_comp_diagonalIso_hom (V : PowerRep R H I) (γ : Γ) :
 
 /-- The inverse of `diagonalIso` takes the action of a constant tuple to the action on the one
 leg. -/
+@[reassoc]
 theorem ρ_const_comp_diagonalIso_inv (V : PowerRep R H I) (γ : Γ) :
     (((T.functor I).obj V).ρ fun _ ↦ γ).asHom ≫ (T.diagonalIso V).inv =
       (T.diagonalIso V).inv ≫

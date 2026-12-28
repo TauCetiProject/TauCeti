@@ -47,9 +47,9 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
   `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
   lax monoidal.
 * `Action.comp_forget_ε`, `Action.comp_forget_μ`, `Action.comp_forget_η`,
-  `Action.comp_comp_forget_ε`, `Action.comp_comp_forget_μ`: the structure maps of a monoidal functor
-  into actions, followed by `Action.forget`, are the underlying morphisms of the structure maps of
-  the functor.
+  `Action.comp_forget_δ`, `Action.comp_comp_forget_ε`, `Action.comp_comp_forget_μ`: the structure
+  maps of a monoidal functor into actions, followed by `Action.forget`, are the underlying morphisms
+  of the structure maps of the functor.
 * `Action.comp_res_ε_hom`, `Action.comp_res_μ_hom`, `Action.comp_res_η_hom`,
   `Action.comp_res_δ_hom`: restricting the actions does not change the underlying morphisms of the
   structure maps of a functor into actions.
@@ -175,6 +175,14 @@ theorem comp_forget_η (A : C ⥤ Action V G) [A.OplaxMonoidal] :
     η (A ⋙ Action.forget V G) = (η A).hom := by
   simp only [Functor.OplaxMonoidal.comp_η, forget_η, forget_map]
   -- `Action.forget_obj` and `Action.tensorUnit_V` identify the objects of the identity.
+  exact Category.comp_id _
+
+/-- The inverse tensor maps of a functor into actions, followed by forgetting the action, are the
+underlying morphisms of the inverse tensor maps of the functor. -/
+theorem comp_forget_δ (A : C ⥤ Action V G) [A.OplaxMonoidal] (X Y : C) :
+    δ (A ⋙ Action.forget V G) X Y = (δ A X Y).hom := by
+  simp only [Functor.OplaxMonoidal.comp_δ, forget_δ, forget_map]
+  -- `Action.forget_obj` and `Action.tensorObj_V` identify the objects of the identity.
   exact Category.comp_id _
 
 /-- The unit map of a composite functor into actions, followed by forgetting the action, is the
