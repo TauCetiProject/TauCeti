@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Basic
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
 /-!
