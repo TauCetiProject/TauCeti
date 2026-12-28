@@ -24,9 +24,9 @@ Consequently `₀F₁(; c + n; w)` is eventually nonzero and the ratio
 `J_ν(z) = (z / 2)^ν ₀F₁(; ν + 1; -z² / 4)` this is the behaviour of the Bessel functions for large
 order.
 
-For `₁F₂` with lower parameters `b/2 ± ν/2`, the Gamma-normalized factor at `-z²/4` differs
-from one by at most `2|z|² exp(|z|²/ε)/|ν|²` when `2|b|² ≤ |ν|²` and `ν` stays at distance
-at least `ε > 0` from every `±(b + 2j)`, `j ∈ ℕ`. This combines the two series estimates from
+For `₁F₂` with lower parameters `a ± μ`, the Gamma-normalized factor at `x` differs
+from one by at most `2|x| exp(2|x|/δ)/|μ|²` when `2|a|² ≤ |μ|²` and `μ` stays at distance
+at least `δ > 0` from every `±(a + j)`, `j ∈ ℕ`. This combines the two series estimates from
 B. Braams, `lean-DLMF`, `DLMF/Struve/Asymptotics/BinomialAndAnger.lean` and
 `DLMF/Struve/Asymptotics/AngerWeberExpansions.lean`.
 
@@ -39,12 +39,19 @@ B. Braams, `lean-DLMF`, `DLMF/Struve/Asymptotics/BinomialAndAnger.lean` and
 * `Complex.tendsto_regularizedHGFun_zero_singleton_add_natCast_add_one_div`:
   `₀F₁(; c + n + 1; w) / ₀F₁(; c + n; w) → 0`.
 
+* `Complex.norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le`: an explicit bound for
+  the deviation of `Γ(a + μ) Γ(a - μ) 𝐅₁₂(a + μ, a - μ; x)` from one.
+* `Complex.isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one`: this deviation is
+  `O(μ⁻²)` away from the poles.
+* `Complex.tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair`: convergence to one along
+  functions tending to infinity away from the poles.
+
 ## References
 
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, §13.3.
 
-The argument follows `tendsto_Gamma_mul_regularized0F1` of B. Braams, `lean-DLMF`, file
+The `₀F₁` argument follows `tendsto_Gamma_mul_regularized0F1` of B. Braams, `lean-DLMF`, file
 `DLMF/Bessel/LargeOrder.lean` (<https://github.com/bjbraams/lean-DLMF>), there for a real
 parameter tending to infinity, and the structure of
 `Complex.tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two`.
@@ -181,106 +188,90 @@ open Asymptotics Bornology
 
 /-! ### The normalized entire factor -/
 
-/-- If `ε > 0` and `ν` keeps distance at least `ε` from `-(b + 2m)` and from `b + 2m` for every
-`m ∈ ℕ`, then `b/2 + ν/2` and `b/2 - ν/2` are not poles of `Γ`. -/
-theorem ne_neg_natCast_of_forall_le_norm (b : ℂ) {ε : ℝ} (hε : 0 < ε) {ν : ℂ}
-    (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖) :
-    (∀ m : ℕ, (b / 2 + ν / 2 : ℂ) ≠ -m) ∧ ∀ m : ℕ, (b / 2 - ν / 2 : ℂ) ≠ -m := by
+/-- If `δ > 0` and `μ` keeps distance at least `δ` from `-(a + m)` and from `a + m` for every
+`m ∈ ℕ`, then `a + μ` and `a - μ` are not poles of `Γ`. -/
+theorem ne_neg_natCast_of_forall_le_norm (a : ℂ) {δ : ℝ} (hδ : 0 < δ) {μ : ℂ}
+    (hμ : ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖) :
+    (∀ m : ℕ, (a + μ : ℂ) ≠ -m) ∧ ∀ m : ℕ, (a - μ : ℂ) ≠ -m := by
   refine ⟨fun m h => ?_, fun m h => ?_⟩
-  · have h' := (hν m).1
-    rw [show (b + 2 * (m : ℂ)) + ν = 2 * (b / 2 + ν / 2 + m) by ring, h, neg_add_cancel,
-      mul_zero, norm_zero] at h'
+  · have h' := (hμ m).1
+    rw [add_right_comm, h, neg_add_cancel, norm_zero] at h'
     linarith
-  · have h' := (hν m).2
-    rw [show (b + 2 * (m : ℂ)) - ν = 2 * (b / 2 - ν / 2 + m) by ring, h, neg_add_cancel,
-      mul_zero, norm_zero] at h'
+  · have h' := (hμ m).2
+    rw [add_sub_right_comm, h, neg_add_cancel, norm_zero] at h'
     linarith
 
-/-- **A bound for the normalized entire factor of `𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4)`**, where
-`𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. If `ε > 0`, `ν` keeps distance at least
-`ε` from `b + 2j` and from `-(b + 2j)` for every `j ∈ ℕ`, and `2|b|² ≤ |ν|²`, then
-`|Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4) - 1| ≤ 2|z|² e^{|z|²/ε} / |ν|²`. -/
-theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le (b : ℂ) {ε : ℝ} (hε : 0 < ε)
-    {ν : ℂ} (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖)
-    (hνb : 2 * ‖b‖ ^ 2 ≤ ‖ν‖ ^ 2) (z : ℂ) :
-    ‖Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1‖ ≤
-      2 * ‖z‖ ^ 2 * Real.exp (‖z‖ ^ 2 / ε) / ‖ν‖ ^ 2 := by
-  obtain ⟨ha, hc⟩ := ne_neg_natCast_of_forall_le_norm b hε hν
-  have hx : ‖(-z ^ 2 / 4 : ℂ)‖ = ‖z‖ ^ 2 / 4 := by
-    rw [norm_div, norm_neg, norm_pow, RCLike.norm_ofNat]
-  have hsum : HasSum (fun k : ℕ => (-z ^ 2 / 4) ^ (k + 1) /
-      ((ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ)))
-      (Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1) := by
-    have hreg : ∀ d ∈ ({b / 2 + ν / 2, b / 2 - ν / 2} : Multiset ℂ), ∀ m : ℕ, d ≠ -m := by
-      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
-      rintro d (rfl | rfl)
-      exacts [ha, hc]
-    simpa using (hasSum_nat_add_iff' 1).mpr
-      (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg (-z ^ 2 / 4))
-  -- The first factor `(b² - ν²)/4` has modulus at least `|ν|²/8`.
-  have hac : ‖ν‖ ^ 2 / 8 ≤ ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ := by
-    have h := norm_sub_norm_le (ν ^ 2) ((b : ℂ) ^ 2)
-    rw [show (b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2) = -(ν ^ 2 - (b : ℂ) ^ 2) / 4 by ring,
-      norm_div, norm_neg, RCLike.norm_ofNat]
+/-- If `δ > 0`, `‖a + j ± μ‖ ≥ δ` for every `j ∈ ℕ`, and `2|a|² ≤ |μ|²`, then
+`|Γ(a + μ) Γ(a - μ) 𝐅₁₂(a + μ, a - μ; x) - 1| ≤ 2|x| exp(2|x|/δ) / |μ|²`, where
+`𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. -/
+theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le (a : ℂ) {δ : ℝ} (hδ : 0 < δ)
+    {μ : ℂ} (hμ : ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖)
+    (hμa : 2 * ‖a‖ ^ 2 ≤ ‖μ‖ ^ 2) (x : ℂ) :
+    ‖Gamma (a + μ) * Gamma (a - μ) *
+        regularizedHGFun {1} {a + μ, a - μ} x - 1‖ ≤
+      2 * ‖x‖ * Real.exp (2 * ‖x‖ / δ) / ‖μ‖ ^ 2 := by
+  obtain ⟨ha, hc⟩ := ne_neg_natCast_of_forall_le_norm a hδ hμ
+  have hsum := hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one ha hc x
+  have hac : ‖μ‖ ^ 2 / 2 ≤ ‖(a + μ : ℂ) * (a - μ)‖ := by
+    have h := norm_sub_norm_le (μ ^ 2) ((a : ℂ) ^ 2)
+    rw [show (a + μ : ℂ) * (a - μ) = -(μ ^ 2 - (a : ℂ) ^ 2) by ring,
+      norm_neg]
     rw [norm_pow, norm_pow] at h
     linarith
-  have hν₀ : 0 < ‖ν‖ := by
+  have hμ₀ : 0 < ‖μ‖ := by
     refine norm_pos_iff.2 fun h0 => ?_
-    have h' := (hν 0).1
-    simp [h0] at h' hνb
+    have h' := (hμ 0).1
+    simp [h0] at h' hμa
     nlinarith
-  have hle : ‖b‖ ≤ ‖ν‖ := by nlinarith [norm_nonneg b]
-  have hb (k : ℕ) : ‖(-z ^ 2 / 4) ^ (k + 1) /
-      ((ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ))‖ ≤
-      2 * ‖z‖ ^ 2 / ‖ν‖ ^ 2 * ((‖z‖ ^ 2 / ε) ^ k / k !) := by
+  have hle : ‖a‖ ≤ ‖μ‖ := by nlinarith [norm_nonneg a]
+  have hb (k : ℕ) : ‖x ^ (k + 1) /
+      ((ascPochhammer ℂ (k + 1)).eval (a + μ : ℂ) *
+        (ascPochhammer ℂ (k + 1)).eval (a - μ : ℂ))‖ ≤
+      2 * ‖x‖ / ‖μ‖ ^ 2 * ((2 * ‖x‖ / δ) ^ k / k !) := by
     have hP := (mul_le_mul_of_nonneg_right hac (by positivity)).trans
-      (mul_pow_mul_factorial_le_norm_ascPochhammer_pair hε.le hle hν k)
-    rw [norm_div, norm_pow, hx]
-    calc _ ≤ (‖z‖ ^ 2 / 4) ^ (k + 1) / (‖ν‖ ^ 2 / 8 * ((ε / 4) ^ k * k !)) :=
+      (mul_pow_mul_factorial_le_norm_ascPochhammer_pair hδ.le hle hμ k)
+    rw [norm_div, norm_pow]
+    calc _ ≤ ‖x‖ ^ (k + 1) / (‖μ‖ ^ 2 / 2 * ((δ / 2) ^ k * k !)) :=
           div_le_div_of_nonneg_left (by positivity) (by positivity) hP
       _ = _ := by
-          simp only [div_pow]
+          simp only [div_pow, mul_pow]
           field_simp
           ring
-  have hE : HasSum (fun k : ℕ => (‖z‖ ^ 2 / ε) ^ k / (k ! : ℝ)) (Real.exp (‖z‖ ^ 2 / ε)) := by
+  have hE : HasSum (fun k : ℕ => (2 * ‖x‖ / δ) ^ k / (k ! : ℝ)) (Real.exp (2 * ‖x‖ / δ)) := by
     rw [Real.exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp _
   refine (hsum.norm_le_of_bounded (hE.mul_left _) hb).trans_eq ?_
   ring
 
 /-- The asymptotic form of `Complex.norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le`: as
-`ν → ∞` keeping distance at least `ε > 0` from all the numbers `±(b + 2j)`, `j ∈ ℕ`,
-`Γ(b/2 + ν/2) Γ(b/2 - ν/2) 𝐅₁₂(b/2 + ν/2, b/2 - ν/2; -z²/4) = 1 + O(ν⁻²)`. -/
-theorem isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (b : ℂ) {ε : ℝ} (hε : 0 < ε)
-    (z : ℂ) :
-    (fun ν : ℂ => Gamma (b / 2 + ν / 2) * Gamma (b / 2 - ν / 2) *
-        regularizedHGFun {1} {b / 2 + ν / 2, b / 2 - ν / 2} (-z ^ 2 / 4) - 1)
-      =O[cobounded ℂ ⊓ 𝓟 {ν | ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖}]
-        fun ν => ν ^ (-2 : ℤ) := by
-  refine IsBigO.of_bound (2 * ‖z‖ ^ 2 * Real.exp (‖z‖ ^ 2 / ε)) ?_
+`μ → ∞` keeping distance at least `δ > 0` from all the numbers `±(a + j)`, `j ∈ ℕ`,
+`Γ(a + μ) Γ(a - μ) 𝐅₁₂(a + μ, a - μ; x) = 1 + O(μ⁻²)`. -/
+theorem isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (a : ℂ) {δ : ℝ} (hδ : 0 < δ)
+    (x : ℂ) :
+    (fun μ : ℂ => Gamma (a + μ) * Gamma (a - μ) *
+        regularizedHGFun {1} {a + μ, a - μ} x - 1)
+      =O[cobounded ℂ ⊓ 𝓟 {μ | ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖}]
+        fun μ => μ ^ (-2 : ℤ) := by
+  refine IsBigO.of_bound (2 * ‖x‖ * Real.exp (2 * ‖x‖ / δ)) ?_
   rw [eventually_inf_principal]
-  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop (2 * ‖b‖ + 1 : ℝ)] with ν hνb hν
-  have h2 : 2 * ‖b‖ ^ 2 ≤ ‖ν‖ ^ 2 := by nlinarith [norm_nonneg b]
-  refine (norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le b hε hν h2 z).trans_eq ?_
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop (2 * ‖a‖ + 1 : ℝ)] with μ hμa hμ
+  have h2 : 2 * ‖a‖ ^ 2 ≤ ‖μ‖ ^ 2 := by nlinarith [norm_nonneg a]
+  refine (norm_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one_le a hδ hμ h2 x).trans_eq ?_
   rw [norm_zpow, zpow_neg, zpow_ofNat, div_eq_mul_inv]
 
-/-- Composed with a function tending to infinity while keeping distance at least `ε > 0` from the
-numbers `±(b + 2j)`, the normalized factor tends to `1`. -/
+/-- If `f t → ∞` while staying at distance at least `δ > 0` from each `±(a + j)`, `j ∈ ℕ`, then
+`Γ(a + f t) Γ(a - f t) 𝐅₁₂(a + f t, a - f t; x) → 1`. -/
 theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair {α : Type*} {L : Filter α}
-    {f : α → ℂ} (b : ℂ) {ε : ℝ} (hε : 0 < ε) (z : ℂ)
+    {f : α → ℂ} (a : ℂ) {δ : ℝ} (hδ : 0 < δ) (x : ℂ)
     (hf : Tendsto f L (cobounded ℂ))
-    (hS : ∀ᶠ x in L, ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + f x‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - f x‖) :
-    Tendsto (fun x => Gamma (b / 2 + f x / 2) * Gamma (b / 2 - f x / 2) *
-      regularizedHGFun {1} {b / 2 + f x / 2, b / 2 - f x / 2} (-z ^ 2 / 4)) L (𝓝 1) := by
-  have h0 : Tendsto (fun ν : ℂ => ν ^ (-2 : ℤ)) (cobounded ℂ) (𝓝 0) := by
+    (hS : ∀ᶠ t in L, ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + f t‖ ∧ δ ≤ ‖(a + j : ℂ) - f t‖) :
+    Tendsto (fun t => Gamma (a + f t) * Gamma (a - f t) *
+      regularizedHGFun {1} {a + f t, a - f t} x) L (𝓝 1) := by
+  have h0 : Tendsto (fun μ : ℂ => μ ^ (-2 : ℤ)) (cobounded ℂ) (𝓝 0) := by
     have := tendsto_inv₀_cobounded.pow 2 (M := ℂ)
     simpa only [zpow_neg, zpow_ofNat, inv_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       zero_pow] using this
-  have h := ((isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one b hε z).comp_tendsto
+  have h := ((isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one a hδ x).comp_tendsto
     (tendsto_inf.2 ⟨hf, tendsto_principal.2 hS⟩)).trans_tendsto (h0.comp hf)
   exact tendsto_sub_nhds_zero_iff.1 h
 

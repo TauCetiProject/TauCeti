@@ -96,7 +96,9 @@ by itself; at `z = r`, Lean's totalized inverse gives value one.
 
 Two integers whose images in `ℂ` are at distance less than `1` are equal
 (`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
-integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integer (`TauCeti.ne_intCast_of_mem_ball`). Every point on the circle of radius `1/2` about `n`
+is at least `1/2` from every integer (`TauCeti.forall_le_norm_sub_intCast_of_norm_sub_eq`).
+On any compact subset of `ℂ` avoiding the nonpositive
 integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
 (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating

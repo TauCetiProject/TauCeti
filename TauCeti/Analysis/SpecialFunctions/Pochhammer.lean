@@ -24,7 +24,8 @@ evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
 complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
 factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`, and records that evaluating the complex
-polynomial at a real point gives the cast of the real one.
+polynomial at a real point gives the cast of the real one. For paired complex arguments
+`a ± μ` it gives a factorial lower bound when the factors stay uniformly away from zero.
 
 ## Main results
 
@@ -58,9 +59,14 @@ polynomial at a real point gives the cast of the real one.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
-The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
-bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Struve/RelativeBounds.lean`.
+* `Complex.mul_pow_mul_factorial_le_norm_ascPochhammer_pair`: a factorial lower bound for
+  `‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖` when `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for every `j ∈ ℕ`.
+
+`TauCeti.pow_le_norm_ascPochhammer_eval`, `TauCeti.mul_factorial_le_ascPochhammer_eval` and
+`TauCeti.mul_factorial_le_norm_ascPochhammer_eval` are adapted from B. Braams, lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Struve/RelativeBounds.lean`. The paired bound
+adapts `AngerAsymptotics.integerProduct_tail_ge` in
+`DLMF/Struve/Asymptotics/BinomialAndAnger.lean`.
 -/
 
 public section
@@ -299,48 +305,45 @@ theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
     (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
   ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
 
-/-- Lower bound for the Pochhammer products of the normalized factor: the factor
-`(b/2 + ν/2 + j) (b/2 - ν/2 + j) = (b + 2j + ν) (b + 2j - ν) / 4` has modulus at least
-`εj/4` for `j ≥ 1` when `‖b‖ ≤ ‖ν‖` and both unscaled terms have norm at least `ε`.
-The product through index `k` is bounded below in norm by the first norm times `(ε/4)^k k!`.
-Adapted from B. Braams, `lean-DLMF`, `AngerAsymptotics.integerProduct_tail_ge`. -/
-theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {b ν : ℂ} {ε : ℝ} (hε : 0 ≤ ε)
-    (hb : ‖b‖ ≤ ‖ν‖)
-    (hν : ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖) (k : ℕ) :
-    ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) ≤
-      ‖(ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ)‖ := by
+/-- If `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for every `j ∈ ℕ`, then
+`‖(a + μ)(a - μ)‖ (δ/2)^k k! ≤ ‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖`. -/
+theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {a μ : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
+    (ha : ‖a‖ ≤ ‖μ‖)
+    (hμ : ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖) (k : ℕ) :
+    ‖(a + μ : ℂ) * (a - μ)‖ * ((δ / 2) ^ k * k !) ≤
+      ‖(ascPochhammer ℂ (k + 1)).eval (a + μ : ℂ) *
+        (ascPochhammer ℂ (k + 1)).eval (a - μ : ℂ)‖ := by
   induction k with
   | zero => simp
   | succ k ih =>
-    obtain ⟨h₁, h₂⟩ := hν (k + 1)
-    set m : ℂ := b + 2 * ((k + 1 : ℕ) : ℂ) with hm_def
-    have hm : 2 * (k + 1 : ℝ) ≤ ‖m‖ + ‖ν‖ := by
-      have h := norm_sub_le m b
-      rw [show m - b = 2 * ((k + 1 : ℕ) : ℂ) by rw [hm_def, add_sub_cancel_left],
-        norm_mul, Complex.norm_two, norm_natCast] at h
+    obtain ⟨h₁, h₂⟩ := hμ (k + 1)
+    set m : ℂ := a + ((k + 1 : ℕ) : ℂ) with hm_def
+    have hm : (k + 1 : ℝ) ≤ ‖m‖ + ‖μ‖ := by
+      have h := norm_sub_le m a
+      rw [show m - a = ((k + 1 : ℕ) : ℂ) by rw [hm_def, add_sub_cancel_left],
+        norm_natCast] at h
       push_cast at h
-      exact h.trans (add_le_add_right hb _)
-    have hdiff := norm_sub_le (m + ν) (m - ν)
-    rw [show m + ν - (m - ν) = 2 * ν by ring, norm_mul, Complex.norm_two] at hdiff
-    -- `‖m + ν‖ + ‖m - ν‖ ≥ ‖2m‖`, so the larger of the two norms is at least `‖m‖`
-    have hsum : 2 * ‖m‖ ≤ ‖m + ν‖ + ‖m - ν‖ := by
-      have := norm_add_le (m + ν) (m - ν)
-      rwa [show m + ν + (m - ν) = 2 * m by ring, norm_mul, Complex.norm_two] at this
-    have hfac : ε * (k + 1) ≤ ‖(m + ν) * (m - ν)‖ := by
+      exact h.trans (add_le_add_right ha _)
+    have hdiff := norm_sub_le (m + μ) (m - μ)
+    rw [show m + μ - (m - μ) = 2 * μ by ring, norm_mul, Complex.norm_two] at hdiff
+    -- `‖m + μ‖ + ‖m - μ‖ ≥ ‖2m‖`, so the larger of the two norms is at least `‖m‖`
+    have hsum : 2 * ‖m‖ ≤ ‖m + μ‖ + ‖m - μ‖ := by
+      have := norm_add_le (m + μ) (m - μ)
+      rwa [show m + μ + (m - μ) = 2 * m by ring, norm_mul, Complex.norm_two] at this
+    have hfac : δ * ((k + 1) / 2) ≤ ‖(m + μ) * (m - μ)‖ := by
       rw [norm_mul]
-      rcases le_total ‖m + ν‖ ‖m - ν‖ with h | h
+      rcases le_total ‖m + μ‖ ‖m - μ‖ with h | h
       · exact mul_le_mul h₁ (by linarith) (by positivity) (norm_nonneg _)
-      · rw [mul_comm ‖m + ν‖]
+      · rw [mul_comm ‖m + μ‖]
         exact mul_le_mul h₂ (by linarith) (by positivity) (norm_nonneg _)
-    have heq : (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 + ν / 2 : ℂ) *
-        (ascPochhammer ℂ (k + 1 + 1)).eval (b / 2 - ν / 2 : ℂ) =
-        (ascPochhammer ℂ (k + 1)).eval (b / 2 + ν / 2 : ℂ) *
-          (ascPochhammer ℂ (k + 1)).eval (b / 2 - ν / 2 : ℂ) * ((m + ν) * (m - ν) / 4) := by
+    have heq : (ascPochhammer ℂ (k + 1 + 1)).eval (a + μ : ℂ) *
+        (ascPochhammer ℂ (k + 1 + 1)).eval (a - μ : ℂ) =
+        (ascPochhammer ℂ (k + 1)).eval (a + μ : ℂ) *
+          (ascPochhammer ℂ (k + 1)).eval (a - μ : ℂ) * ((m + μ) * (m - μ)) := by
       rw [ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval (k + 1), hm_def]
       ring
-    rw [heq, norm_mul _ ((m + ν) * (m - ν) / 4), norm_div, RCLike.norm_ofNat]
-    calc _ = ‖(b / 2 + ν / 2 : ℂ) * (b / 2 - ν / 2)‖ * ((ε / 4) ^ k * k !) * (ε * (k + 1) / 4) := by
+    rw [heq, norm_mul _ ((m + μ) * (m - μ))]
+    calc _ = ‖(a + μ : ℂ) * (a - μ)‖ * ((δ / 2) ^ k * k !) * (δ * ((k + 1) / 2)) := by
           rw [Nat.factorial_succ]
           push_cast
           ring

@@ -88,6 +88,15 @@ namespace Complex
 
 /-! ### Auxiliary facts for the non-integer orders -/
 
+/-- Halving the order and the center halves the separation from each pole. -/
+private theorem half_separation {b ν : ℂ} {ε : ℝ} {j : ℕ}
+    (h : ε ≤ ‖b + 2 * j + ν‖ ∧ ε ≤ ‖b + 2 * j - ν‖) :
+    ε / 2 ≤ ‖b / 2 + j + ν / 2‖ ∧ ε / 2 ≤ ‖b / 2 + j - ν / 2‖ := by
+  rw [show b / 2 + j + ν / 2 = (b + 2 * j + ν) / 2 by ring,
+    show b / 2 + j - ν / 2 = (b + 2 * j - ν) / 2 by ring,
+    norm_div, norm_div, Complex.norm_two]
+  exact ⟨div_le_div_of_nonneg_right h.1 zero_le_two, div_le_div_of_nonneg_right h.2 zero_le_two⟩
+
 /-- A point at distance at least `ε` from every integer keeps distance at least `ε` from the
 numbers `±(b + 2j)`. -/
 private theorem forall_le_norm_of_forall_le_norm_sub_intCast (b : ℕ) {ε : ℝ} {ν : ℂ}
@@ -108,17 +117,26 @@ private theorem isBigO_one_pair_sub_one (z : ℂ) {ε : ℝ} (hε : 0 < ε) :
     ((fun ν : ℂ => Gamma (3 / 2 + ν / 2) * Gamma (3 / 2 - ν / 2) *
         regularizedHGFun {1} {3 / 2 + ν / 2, 3 / 2 - ν / 2} (-z ^ 2 / 4) - 1)
       =O[cobounded ℂ ⊓ 𝓟 {ν | ∀ n : ℤ, ε ≤ ‖ν - n‖}] fun ν => ν ^ (-2 : ℤ)) := by
-  have hl (b : ℕ) : cobounded ℂ ⊓ 𝓟 {ν : ℂ | ∀ n : ℤ, ε ≤ ‖ν - n‖} ≤
-      cobounded ℂ ⊓ 𝓟 {ν | ∀ j : ℕ, ε ≤ ‖(b + 2 * j : ℂ) + ν‖ ∧ ε ≤ ‖(b + 2 * j : ℂ) - ν‖} :=
-    inf_le_inf_left _ (principal_mono.2 fun ν hν =>
-      forall_le_norm_of_forall_le_norm_sub_intCast b hν)
-  have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
-  have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  have h₂ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (2 : ℕ) hε z).mono (hl 2)
-  have h₃ := (isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one (3 : ℕ) hε z).mono (hl 3)
-  rw [e₂] at h₂
-  rw [e₃] at h₃
-  exact ⟨h₂, h₃⟩
+  let L := cobounded ℂ ⊓ 𝓟 {ν : ℂ | ∀ n : ℤ, ε ≤ ‖ν - n‖}
+  have hl (b : ℕ) : Tendsto (fun ν : ℂ => ν / 2) L
+      (cobounded ℂ ⊓ 𝓟 {μ | ∀ j : ℕ, ε / 2 ≤ ‖(b : ℂ) / 2 + j + μ‖ ∧
+        ε / 2 ≤ ‖(b : ℂ) / 2 + j - μ‖}) := by
+    refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+    · simp only [div_eq_mul_inv]
+      exact (tendsto_mul_right_cobounded (inv_ne_zero two_ne_zero)).mono_left inf_le_left
+    unfold L
+    rw [eventually_inf_principal]
+    exact Eventually.of_forall fun ν hν j =>
+      half_separation (forall_le_norm_of_forall_le_norm_sub_intCast b hν j)
+  have hp : (fun ν : ℂ => (ν / 2) ^ (-2 : ℤ)) =O[L] fun ν => ν ^ (-2 : ℤ) := by
+    simp only [div_eq_inv_mul, mul_zpow]
+    exact (isBigO_refl _ _).const_mul_left _
+  have bound (b : ℕ) := ((isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one
+    ((b : ℂ) / 2) (half_pos hε) (-z ^ 2 / 4)).comp_tendsto (hl b)).trans hp
+  constructor
+  · simpa only [Function.comp_def, Nat.cast_ofNat, div_self (two_ne_zero : (2 : ℂ) ≠ 0)]
+      using bound 2
+  · simpa only [Function.comp_def, Nat.cast_ofNat] using bound 3
 
 open Polynomial in
 /-- `νz/(ν² - 1)` is bounded as `ν → ∞`. -/
@@ -177,10 +195,10 @@ private theorem Gamma_ne_zero_of_forall_le_norm_sub_intCast {ε : ℝ} (hε : 0 
       Gamma (3 / 2 + ν / 2) ≠ 0 ∧ Gamma (3 / 2 - ν / 2) ≠ 0 := by
   have e₂ : ((2 : ℕ) : ℂ) / 2 = 1 := by norm_num
   have e₃ : ((3 : ℕ) : ℂ) / 2 = 3 / 2 := by norm_num
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm (2 : ℕ) hε
-    (forall_le_norm_of_forall_le_norm_sub_intCast 2 hν)
-  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm (3 : ℕ) hε
-    (forall_le_norm_of_forall_le_norm_sub_intCast 3 hν)
+  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm ((2 : ℕ) / 2 : ℂ) (half_pos hε)
+    (fun j => half_separation (forall_le_norm_of_forall_le_norm_sub_intCast 2 hν j))
+  obtain ⟨h₃, h₄⟩ := ne_neg_natCast_of_forall_le_norm ((3 : ℕ) / 2 : ℂ) (half_pos hε)
+    (fun j => half_separation (forall_le_norm_of_forall_le_norm_sub_intCast 3 hν j))
   rw [e₂] at h₁ h₂
   rw [e₃] at h₃ h₄
   exact ⟨⟨Gamma_ne_zero h₁, Gamma_ne_zero h₂⟩, Gamma_ne_zero h₃, Gamma_ne_zero h₄⟩
@@ -297,9 +315,7 @@ private theorem norm_le_of_forall_le_norm_sub_intCast {f : ℂ → ℂ} {C R : �
 /-- **DLMF 11.11.6, with the corrected error term.** For fixed `z`, as `ν → ∞` in `ℂ`,
 `(πν/2) 𝐄_ν(z) = sin²(πν/2) + (νz/(ν² - 1)) cos²(πν/2) + O(e^{π|Im ν|} ν⁻²)`. DLMF prints the
 error as `O(ν⁻²)`, which is false for complex `ν`; the two forms agree on the real axis. DLMF also
-keeps `ν` away from the integers, which is not needed: the left side is entire in `ν` away from
-`ν = ±1`, and the maximum modulus principle on the discs `|ν - n| ≤ 1/2` extends the bound from
-their boundary circles. -/
+keeps `ν` away from the integers, which is not needed. -/
 theorem isBigO_weberE_large_order (z : ℂ) :
     (fun ν => π * ν / 2 * weberE ν z - sin (π * ν / 2) ^ 2 -
         ν * z / (ν ^ 2 - 1) * cos (π * ν / 2) ^ 2)
@@ -385,11 +401,16 @@ private theorem isEquivalent_of_odd_add (b : ℕ) (a : ℤ) (ha : Odd ((b : ℤ)
   have hi : Function.Injective (fun n : ℤ => 2 * n + a) := fun x y h => by simpa using h
   have hf : Tendsto (fun n : ℤ => 2 * (n : ℂ) + a) cofinite (cobounded ℂ) := by
     simpa [Function.comp_def] using h.comp hi.tendsto_cofinite
-  have hT := tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair b one_pos z hf
-    (Eventually.of_forall hmem)
+  have hh : Tendsto (fun n : ℤ => (2 * (n : ℂ) + a) / 2) cofinite (cobounded ℂ) := by
+    simp only [div_eq_mul_inv]
+    exact (tendsto_mul_right_cobounded (inv_ne_zero two_ne_zero)).comp hf
+  have hT := tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair ((b : ℂ) / 2)
+    (half_pos one_pos) (-z ^ 2 / 4) hh
+    (Eventually.of_forall fun n j => half_separation (hmem n j))
   rw [hβ] at hT
   refine isEquivalent_iff_exists_eq_mul.mpr ⟨_, hT, Eventually.of_forall fun n => ?_⟩
-  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm b one_pos (hmem n)
+  obtain ⟨h₁, h₂⟩ := ne_neg_natCast_of_forall_le_norm ((b : ℂ) / 2) (half_pos one_pos)
+    (fun j => half_separation (hmem n j))
   rw [hβ] at h₁ h₂
   exact heq n (Gamma_ne_zero h₁) (Gamma_ne_zero h₂)
 

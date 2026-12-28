@@ -122,15 +122,9 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt {ν x : ℂ} (hx : 
   set T : ℕ → ℂ := fun k => x ^ k / ((ascPochhammer ℂ k).eval (3 / 2) *
     (ascPochhammer ℂ k).eval (ν + 3 / 2))
   have ht : HasSum (fun n => T (n + 1))
-      (Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x - 1) := by
-    -- the normalized series `∑ₖ xᵏ / ((3/2)ₖ (ν + 3/2)ₖ)` at the regular parameters `3/2`,
-    -- `ν + 3/2`
-    have hreg : ∀ c ∈ ({3 / 2, ν + 3 / 2} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
-      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
-      rintro c (rfl | rfl)
-      exacts [ne_neg_natCast_of_re_pos (by norm_num), hν]
-    simpa [T] using (hasSum_nat_add_iff' 1).mpr
-      (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg x)
+      (Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x - 1) :=
+    hasSum_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one
+      (ne_neg_natCast_of_re_pos (by norm_num)) hν x
   -- the exponential majorant `(2/3) ∑ₙ (|x|/d)ⁿ⁺¹ / (n + 1)!`
   have hm : HasSum (fun n : ℕ => 2 / 3 * ((‖x‖ / d) ^ (n + 1) / ((n + 1)! : ℝ)))
       (2 / 3 * (Real.exp (‖x‖ / d) - 1)) := by
