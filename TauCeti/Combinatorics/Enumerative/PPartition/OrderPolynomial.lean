@@ -361,10 +361,9 @@ theorem _root_.Monotone.eval_neg_natCast_orderPolynomial [Preorder L] (hγ : Mon
     (orderPolynomial γ).eval (-(m : ℚ)) =
       (-1) ^ Fintype.card P * Nat.card {f : P → Fin m // StrictMono f} := by
   have w : LinExt P (Fintype.card P) := Classical.arbitrary _
-  have hw : StrictAnti (OrderDual.toDual ∘ w.val.symm) := w.prop.dual_right
   rw [hγ.orderPolynomial_eq w.prop.monotone,
     TauCeti.eval_neg_natCast_orderPolynomial w.val.symm.injective]
-  simp only [isPPartition_iff_strictMono hw]
+  simp only [isPPartition_toDual_comp_iff_strictMono w.prop]
 
 open Classical in
 /-- The **`(P, γ)`-Eulerian polynomial** `∑_w x^(des(γ ∘ w) + 1)` of a finite poset `P` labelled by

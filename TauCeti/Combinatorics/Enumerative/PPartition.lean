@@ -79,7 +79,9 @@ Further facts:
 * `TauCeti.isPPartition_const_iff`: the constant P-partitions, which exist when `γ` is monotone.
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
 * `TauCeti.isPPartition_iff_monotone`, `TauCeti.isPPartition_iff_strictMono`: the P-partitions for
-  natural and for dual natural labellings.
+  natural and for dual natural labellings;
+  `TauCeti.isPPartition_toDual_comp_iff_strictMono`: those for a natural labelling and the reversed
+  order of the labels.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter; `TauCeti.isPPartition_congr_label_iff`: on a finite poset, two labellings have the same
   P-partitions exactly when they label the same covering pairs decreasingly.
@@ -203,6 +205,12 @@ theorem isPPartition_iff_monotone (hγ : Monotone γ) : IsPPartition γ f ↔ Mo
 `(P, γ)`-partitions are the strictly monotone functions. -/
 theorem isPPartition_iff_strictMono (hγ : StrictAnti γ) : IsPPartition γ f ↔ StrictMono f :=
   ⟨fun hf _ _ hst => hf.lt hst (hγ hst), fun hf => ⟨hf.monotone, fun _ _ hst _ => hf hst⟩⟩
+
+/-- **P-partitions for the reversed labels**: for a natural (strictly monotone) labelling `γ` and
+the reversed order of the labels, the P-partitions are the strictly monotone functions. -/
+theorem isPPartition_toDual_comp_iff_strictMono (hγ : StrictMono γ) :
+    IsPPartition (OrderDual.toDual ∘ γ) f ↔ StrictMono f :=
+  isPPartition_iff_strictMono hγ.dual_right
 
 end Natural
 

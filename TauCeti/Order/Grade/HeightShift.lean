@@ -37,6 +37,8 @@ generating function and for the order polynomial of the poset.
 ## Main results
 
 * `TauCeti.addHeight_injective`, `TauCeti.addHeightFin_injective`.
+* `TauCeti.DeltaChainCondition.monotone_sub_height`: under the δ-chain condition, subtracting the
+  height from a strictly monotone map leaves a monotone map.
 * `TauCeti.addHeight_surjective_iff`: the criterion for the δ-chain condition.
 * `TauCeti.addHeightFin_one_surjective_iff`: the criterion for the λ-chain condition.
 * `TauCeti.IsUniformlyGraded.addHeightFin_surjective`,
@@ -170,7 +172,7 @@ private theorem exists_strictMono_of_not_deltaChainCondition (h : ¬ DeltaChainC
 
 /-- Under the δ-chain condition, subtracting the height from a strictly monotone map to `ℕ` leaves a
 monotone map. -/
-private theorem DeltaChainCondition.monotone_sub_height (h : DeltaChainCondition P) {g : P → ℕ}
+theorem DeltaChainCondition.monotone_sub_height (h : DeltaChainCondition P) {g : P → ℕ}
     (hg : StrictMono g) : Monotone fun t => g t - (height t).toNat := by
   classical
   have := Fintype.ofFinite P

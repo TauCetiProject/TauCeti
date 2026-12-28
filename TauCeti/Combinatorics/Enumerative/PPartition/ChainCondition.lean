@@ -136,13 +136,6 @@ section GenFun
 
 variable [PartialOrder L] {γ : P → L}
 
-omit [Fintype P] in
-/-- For a natural labelling and the reversed order of the labels, the P-partitions are the strictly
-monotone maps. -/
-private theorem isPPartition_toDual_comp_iff (hγ : Monotone γ) (hγi : Injective γ) {f : P → ℕ} :
-    IsPPartition (OrderDual.toDual ∘ γ) f ↔ StrictMono f :=
-  isPPartition_iff_strictMono (hγ.strictMono_of_injective hγi).dual_right
-
 /-- **The δ-chain condition and generating functions**: for a natural labelling `γ`, all principal
 lower sets of `P` are uniformly graded exactly when the generating function of the strictly monotone
 maps `P → ℕ` is that of the monotone maps times `q^(∑ t, height t)`. The strictly monotone maps are
@@ -152,19 +145,20 @@ theorem _root_.Monotone.deltaChainCondition_iff_pPartitionGenFun (R : Type*) [Se
     DeltaChainCondition P ↔ pPartitionGenFun R (OrderDual.toDual ∘ γ) =
       PowerSeries.X ^ (∑ t : P, (height t).toNat) * pPartitionGenFun R γ := by
   classical
+  have hγs := hγ.strictMono_of_injective hγi
   rw [deltaChainCondition_iff_card_eq]
   constructor
   · intro h
     ext n
     simp only [PowerSeries.coeff_X_pow_mul', coeff_pPartitionGenFun,
-      isPPartition_toDual_comp_iff hγ hγi, isPPartition_iff_monotone hγ]
+      isPPartition_toDual_comp_iff_strictMono hγs, isPPartition_iff_monotone hγ]
     split_ifs with hn
     · rw [← h, Nat.sub_add_cancel hn]
     · rw [card_filter_strictMono_eq_zero (not_le.mp hn), Nat.cast_zero]
   · intro h m
     have := congrArg (PowerSeries.coeff (m + ∑ t : P, (height t).toNat)) h
     simpa only [PowerSeries.coeff_X_pow_mul', le_add_iff_nonneg_left, zero_le, ite_true,
-      Nat.add_sub_cancel, coeff_pPartitionGenFun, isPPartition_toDual_comp_iff hγ hγi,
+      Nat.add_sub_cancel, coeff_pPartitionGenFun, isPPartition_toDual_comp_iff_strictMono hγs,
       isPPartition_iff_monotone hγ, Nat.cast_inj] using this
 
 end GenFun
@@ -178,16 +172,17 @@ private theorem coeff_pPartitionComajPolynomial_toDual_comp (hγ : Monotone γ) 
       (pPartitionComajPolynomial (OrderDual.toDual ∘ γ)).coeff m = 0) ∧
     (pPartitionComajPolynomial (OrderDual.toDual ∘ γ)).coeff (∑ t : P, (height t).toNat) = 1 := by
   classical
+  have hγs := hγ.strictMono_of_injective hγi
   have hW := pPartitionGenFun_mul_prod_eq_coe_pPartitionComajPolynomial ℤ
     (OrderDual.toDual.injective.comp hγi)
   simp only [Int.castRingHom_int, Polynomial.map_id] at hW
   obtain ⟨G, hG⟩ : PowerSeries.X ^ (∑ t : P, (height t).toNat) ∣
       pPartitionGenFun ℤ (OrderDual.toDual ∘ γ) := PowerSeries.X_pow_dvd_iff.mpr fun m hm => by
-    simp only [coeff_pPartitionGenFun, isPPartition_toDual_comp_iff hγ hγi,
+    simp only [coeff_pPartitionGenFun, isPPartition_toDual_comp_iff_strictMono hγs,
       card_filter_strictMono_eq_zero hm, Nat.cast_zero]
   have hG0 : PowerSeries.constantCoeff G = 1 := by
     have := congrArg (PowerSeries.coeff (∑ t : P, (height t).toNat)) hG
-    simpa only [coeff_pPartitionGenFun, isPPartition_toDual_comp_iff hγ hγi,
+    simpa only [coeff_pPartitionGenFun, isPPartition_toDual_comp_iff_strictMono hγs,
       card_filter_strictMono_eq_one, Nat.cast_one, PowerSeries.coeff_X_pow_mul', le_refl, ite_true,
       Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, eq_comm] using this
   rw [hG, mul_assoc] at hW
