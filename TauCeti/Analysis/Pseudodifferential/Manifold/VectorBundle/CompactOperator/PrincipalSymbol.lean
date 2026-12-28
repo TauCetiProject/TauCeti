@@ -53,10 +53,14 @@ symbol of an operator in `𝒫^m_s`.
   `T_P` is `σ_m(P)`.
 * `TauCeti.eq_sectionClassicalClosurePrincipalSymbol`: the extended symbol is the only linear map
   with continuous readings which sends `T_P` to `σ_m(P)`.
+* `TauCeti.continuous_apply_sectionClassicalClosurePrincipalSymbol`: the values of the symbol of `T`
+  at a covector depend continuously on `T`.
 * `TauCeti.exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le`: the
   readings of the symbol of `T` are bounded by the distance from `T` to any compact operator.
 * `TauCeti.ker_sectionClassicalClosurePrincipalSymbol`: the kernel of the extended symbol is the
   space of compact operators.
+* `TauCeti.sectionClassicalClosurePrincipalSymbol_eq_iff`: two operators in `𝒫^m_s` have the same
+  symbol exactly when they differ by a compact operator.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_surjective`: every continuous homogeneous symbol
   is the symbol of an operator in `𝒫^m_s`.
 
@@ -231,6 +235,16 @@ theorem continuous_chartFrameReading_sectionClassicalClosurePrincipalSymbol
         T).val z :=
   continuous_chartFrameReading_continuousSymbolExtension _ c t₀ t₀' z
 
+/-- The values of the extended symbol at a covector depend continuously on the operator in the
+closure: so does their image under every linear map from `Hom(E_x, F_x)` to a topological vector
+space, such as the evaluation at a vector followed by a linear functional on `F_x`. -/
+theorem continuous_apply_sectionClassicalClosurePrincipalSymbol {X : Type*} [AddCommGroup X]
+    [Module ℂ X] [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℂ X] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (ℓ : (E x →ₗ[ℂ] F x) →ₗ[ℂ] X) :
+    Continuous fun T ↦ ℓ ((sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ
+      hρψ hφ hχφ m s hq T).val x ξ) :=
+  continuous_apply_continuousSymbolExtension _ x ξ ℓ
+
 /-- **Uniqueness of the extended principal symbol.** A linear map from the closure of the operators
 of order `m` to the continuous homogeneous symbols whose readings at positions over the base sets
 and nonzero frequencies depend continuously on the operator, and which sends every extension `T_P`
@@ -374,6 +388,19 @@ theorem ker_sectionClassicalClosurePrincipalSymbol :
       hφ hχφ m s hq)
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (x i)) (fun i ↦ trivializationAt V E (x i))
     (fun i ↦ trivializationAt W F (x i)) hθT hC isClosed_setOfPred_isCompactOperator hT
+
+/-- Two operators in the closure of the operators of order `m` have the same principal symbol
+exactly when they differ by a compact operator. -/
+theorem sectionClassicalClosurePrincipalSymbol_eq_iff
+    {T T' : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+      m s hq} :
+    sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq T =
+        sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+          T' ↔
+      IsCompactOperator (T.val - T'.val) := by
+  rw [← LinearMap.sub_mem_ker_iff, ker_sectionClassicalClosurePrincipalSymbol, Submodule.mem_comap]
+  -- Membership in `compactOperator` is by definition `IsCompactOperator`.
+  exact Iff.rfl
 
 /-- **Surjectivity of the extended principal symbol.** Every continuous positively homogeneous
 `Hom(E, F)`-valued symbol of degree `m` is the symbol of an operator `H^s(M; E) → H^q(M; F)`,
