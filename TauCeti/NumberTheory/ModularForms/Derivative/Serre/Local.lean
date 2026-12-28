@@ -237,6 +237,10 @@ theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) (γ : SL(2, ℤ)) :
     ∀ j : ℕ, Set.EqOn (serreIter k j F ∣[k + 2 * (j : ℤ)] γ)
       (serreIter k j (F ∣[k] γ)) ((fun z : ℍ ↦ γ • z) ⁻¹' U) := by
+  have hcont : Continuous (fun z : ℍ ↦ γ • z) := by
+    have hdet : 0 < (Matrix.SpecialLinearGroup.mapGL ℝ γ).val.det := by simp
+    simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
+      (mdifferentiable_smul hdet).continuous
   intro j
   induction j with
   | zero =>
@@ -255,7 +259,7 @@ theorem serreIter_slash_eqOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
       simpa only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] using
         hlocal.trans (serreDerivative_eq_of_eventuallyEq _
           (Filter.eventuallyEq_of_mem
-            ((hU.preimage (continuous_const_smul γ)).mem_nhds hz) fun w hw ↦ ih hw))
+            ((hU.preimage (hcont)).mem_nhds hz) fun w hw ↦ ih hw))
 
 /-- One changing-weight Serre derivative preserves a local scalar character law,
 raising the weight by two, including when the character is zero. -/
@@ -268,9 +272,8 @@ theorem serreIter_one_slash_eqOn_of_character (w : ℤ) {F : ℍ → ℂ} {U : S
     ((hF.mdifferentiableAt (hU.mem_nhds hz)).const_smul χ).congr_of_eventuallyEq
       (h.eventuallyEq_of_mem (hU.mem_nhds hz))
   have htrans : MDiffAt F (γ • z) := by
-    simpa only [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
-      Matrix.SpecialLinearGroup.mapGL_smul] using
-      (mdifferentiableAt_smul_of_slash (g := (γ : GL (Fin 2) ℝ))
+    simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
+      (mdifferentiableAt_smul_of_slash (g := Matrix.SpecialLinearGroup.mapGL ℝ γ)
         (by simpa only [ModularForm.SL_slash] using hslash))
   have hs : (serreIter w 1 F ∣[w + 2] γ) z = serreIter w 1 (F ∣[w] γ) z := by
     simpa only [serreIter_one] using serreDerivative_slash_equivariant_at (k := w) htrans
