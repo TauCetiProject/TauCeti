@@ -9,15 +9,19 @@ public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Module.PseudoCoherent.Basic
+import Mathlib.Algebra.Homology.CochainComplexMinus
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.FreeFinite
 import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 import TauCeti.Algebra.Homology.ModuleCat.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 import TauCeti.Algebra.Module.PseudoCoherent.ChainComplex
 import TauCeti.Algebra.Module.PseudoCoherent.Homology
+import TauCeti.CategoryTheory.ObjectProperty.Shift
 
 /-!
 # Pseudo-coherent objects in the derived category of modules
@@ -56,10 +60,17 @@ variable (A : Type u) [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
 /-- A pseudo-coherent object of the derived category of left modules admits a bounded-above
 representative whose terms are finite free. -/
-def IsPseudoCoherent (K : DerivedCategory (ModuleCat.{v} A)) : Prop :=
-  ∃ (P : CochainComplex (ModuleCat.{v} A) ℤ) (b : ℤ),
-    P.IsStrictlyLE b ∧ (∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i)) ∧
-      Nonempty (Q.obj P ≅ K)
+def IsPseudoCoherent : ObjectProperty (DerivedCategory (ModuleCat.{v} A)) :=
+  (CochainComplex.minus (ModuleCat.{v} A) ⊓
+    HomologicalComplex.termsIn (isFreeFiniteModule A) (.up ℤ)).map Q
+
+instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPseudoCoherent A) := by
+  unfold IsPseudoCoherent
+  infer_instance
+
+instance : ObjectProperty.IsStableUnderShift (IsPseudoCoherent A) ℤ := by
+  unfold IsPseudoCoherent
+  infer_instance
 
 end TauCeti.DerivedDeRham
 
@@ -74,8 +85,14 @@ theorem isPseudoCoherent_iff (K : DerivedCategory (ModuleCat.{v} A)) :
     IsPseudoCoherent A K ↔
       ∃ (P : CochainComplex (ModuleCat.{v} A) ℤ) (b : ℤ),
         P.IsStrictlyLE b ∧ (∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i)) ∧
-          Nonempty (Q.obj P ≅ K) :=
-  (Iff.rfl)
+          Nonempty (Q.obj P ≅ K) := by
+  constructor
+  · rintro ⟨P, ⟨⟨b, hb⟩, hterms⟩, e⟩
+    exact ⟨P, b, hb, fun i ↦ TauCeti.isFreeFiniteModule_iff.mp
+      (HomologicalComplex.termsIn_iff.mp hterms i), e⟩
+  · rintro ⟨P, b, hb, hterms, e⟩
+    exact ⟨P, ⟨⟨b, hb⟩, HomologicalComplex.termsIn_iff.mpr
+      (fun i ↦ TauCeti.isFreeFiniteModule_iff.mpr (hterms i))⟩, e⟩
 
 end DerivedCategory
 
@@ -88,20 +105,12 @@ namespace IsPseudoCoherent
 variable {K L : DerivedCategory (ModuleCat.{v} A)}
 
 /-- Pseudo-coherence is invariant under isomorphism in the derived category. -/
-theorem of_iso (hK : IsPseudoCoherent A K) (e : K ≅ L) : IsPseudoCoherent A L := by
-  obtain ⟨P, b, hP, hterms, ⟨eP⟩⟩ := (isPseudoCoherent_iff K).1 hK
-  exact (isPseudoCoherent_iff L).2 ⟨P, b, hP, hterms, ⟨eP ≪≫ e⟩⟩
+theorem of_iso (hK : IsPseudoCoherent A K) (e : K ≅ L) : IsPseudoCoherent A L :=
+  (IsPseudoCoherent A).prop_of_iso e hK
 
 /-- Every shift of a pseudo-coherent object is pseudo-coherent. -/
-theorem shift (hK : IsPseudoCoherent A K) (n : ℤ) : IsPseudoCoherent A (K⟦n⟧) := by
-  obtain ⟨P, b, _, hterms, ⟨e⟩⟩ := (isPseudoCoherent_iff K).1 hK
-  refine (isPseudoCoherent_iff _).2 ⟨P⟦n⟧, b - n, P.isStrictlyLE_shift b n _ (by lia), ?_,
-    ⟨(Q.commShiftIso n).app P ≪≫ (shiftFunctor _ n).mapIso e⟩⟩
-  intro i
-  have := (hterms (i + n)).1
-  have := (hterms (i + n)).2
-  let eX := (P.shiftFunctorObjXIso n i (i + n) rfl).toLinearEquiv.symm
-  exact ⟨Module.Free.of_equiv eX, Module.Finite.equiv eX⟩
+theorem shift (hK : IsPseudoCoherent A K) (n : ℤ) : IsPseudoCoherent A (K⟦n⟧) :=
+  (IsPseudoCoherent A).le_shift n K hK
 
 /-- A pseudo-coherent object has bounded-above cohomology. -/
 theorem exists_isLE (hK : IsPseudoCoherent A K) : ∃ b : ℤ, DerivedCategory.IsLE K b := by
@@ -125,12 +134,6 @@ theorem exists_quasiIso {M : CochainComplex (ModuleCat.{v} A) ℤ}
   infer_instance
 
 end IsPseudoCoherent
-
-instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPseudoCoherent A) where
-  of_iso e h := h.of_iso e
-
-instance : ObjectProperty.IsStableUnderShift (IsPseudoCoherent A) ℤ where
-  isStableUnderShiftBy n := ⟨fun _ h ↦ h.shift n⟩
 
 end TauCeti.DerivedDeRham
 
@@ -162,8 +165,7 @@ variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 @[simp]
 theorem isPseudoCoherent_shift_iff (K : DerivedCategory (ModuleCat.{v} A)) (n : ℤ) :
     IsPseudoCoherent A (K⟦n⟧) ↔ IsPseudoCoherent A K :=
-  ⟨fun h ↦ (h.shift (-n)).of_iso ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
-    fun h ↦ h.shift n⟩
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift (IsPseudoCoherent A) K n
 
 end
 
