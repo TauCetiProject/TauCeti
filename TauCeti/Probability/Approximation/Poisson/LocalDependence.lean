@@ -252,7 +252,8 @@ theorem integral_abs_condExp_sub_eq_of_aestronglyMeasurable {ξ : Measure (ι �
     · rw [Bool.toNat_true, Nat.cast_one, abs_of_nonneg (by linarith)]
       ring
   rw [integral_congr_ae habs, integral_add (integrable_const _) (hint.const_mul _),
-    integral_const_mul, integral_toNat_apply, integral_const, probReal_univ, one_smul]
+    integral_const_mul, (measurable_pi_apply i).aemeasurable.integral_toNat, integral_const,
+    probReal_univ, one_smul]
   ring
 
 omit [Fintype ι] in
@@ -285,7 +286,8 @@ theorem integral_abs_condExp_sub_eq_zero_of_ae_eq_const {β : Type*} [Measurable
   refine integral_eq_zero_of_ae ?_
   filter_upwards [TauCeti.MeasureTheory.condExp_comap_ae_eq_average_of_ae_eq_const hV hc
     fun x ↦ ((x i).toNat : ℝ)] with x hx
-  simp [hx, average_eq_integral, integral_toNat_apply]
+  have hi : AEMeasurable (fun x : ι → Bool ↦ x i) ξ := (measurable_pi_apply i).aemeasurable
+  simp [hx, average_eq_integral, hi.integral_toNat]
 
 /-- **The Chen-Stein estimate of Arratia, Goldstein and Gordon** with the term `b₃′`, for a test
 function `f` with Lipschitz constant `D` and `|f(n + 1)| ≤ M` for every `n`. Let `ξ` be the law of a
