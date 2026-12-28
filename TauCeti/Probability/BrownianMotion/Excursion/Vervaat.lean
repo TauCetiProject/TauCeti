@@ -14,11 +14,8 @@ public import TauCeti.Topology.ContinuousMap.Vervaat
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.Excursion.PlaneTree
-import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.GaltonWatson.GeometricOffspring
 import TauCeti.Probability.GaltonWatson.JointLimit
 import TauCeti.Probability.GaltonWatson.VervaatLimit
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Vervaat's theorem
@@ -70,7 +67,7 @@ excursion in the limit theorems for conditioned trees.
 
 public section
 
-open ContinuousMap Filter MeasureTheory Measure ProbabilityTheory TauCeti.Probability unitInterval
+open ContinuousMap Filter MeasureTheory Measure ProbabilityTheory unitInterval
 open scoped BoundedContinuousFunction Topology
 
 namespace TauCeti
@@ -83,22 +80,14 @@ private theorem IsBrownianBridge.tendstoInDistribution_contourFunction [IsProbab
     (hb : IsBrownianBridge b P) :
     TendstoInDistribution (fun (n : ℕ) (T : PlaneTree Unit) ↦ (√(2 * n))⁻¹ • T.contourFunction)
       atTop (fun ω ↦ vervaat (b ω)) (fun n ↦ uniformOn {T | T.size = n + 1}) P := by
-  -- The uniform plane tree is a conditioned tree with geometric offspring of parameter `1 / 2`.
-  have hmean : (geometricMeasure half).offspringMean = 1 := by norm_num
-  have hvar : Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] = 2 := by
-    rw [variance_natCast_geometricMeasure]
-    norm_num
-  have hspan := offspringSpan_geometricMeasure half_ne_zero half_ne_one
-  have hn := tendsto_add_atTop_nat 1
   -- The invariance principle, with the scale `√(n + 1)`.
   have hlim : TendstoInDistribution
       (fun (n : ℕ) (T : PlaneTree Unit) ↦ (√(n + 1 : ℕ))⁻¹ • T.contourFunction) atTop
       (fun ω ↦ √2 • vervaat (b ω)) (fun n ↦ uniformOn {T | T.size = n + 1}) P := by
     refine tendstoInDistribution_of_forall_integral_tendsto
       (fun _ ↦ Measurable.of_discrete.aemeasurable) fun F ↦ ?_
-    simpa [hvar, sizeConditionedLaw_geometric_eq_uniformOn, Function.comp_def] using
-      (tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_sizeConditionedLaw_vervaat
-        hmean (by simp [hvar]) hspan hb (F.compContinuous (.comp .snd .snd))).comp hn
+    exact (hb.tendsto_integral_lukasiewiczPath_heightFunction_contourFunction_uniformOn
+      (F.compContinuous (.comp .snd .snd))).comp (tendsto_add_atTop_nat 1)
   -- Change the scale to `√(2n)`.
   have hscale : Tendsto (fun n : ℕ ↦ √(n + 1 : ℕ) / √(2 * n)) atTop (𝓝 (√2)⁻¹) := by
     have h : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) / (2 * n)) atTop (𝓝 2⁻¹) := by
