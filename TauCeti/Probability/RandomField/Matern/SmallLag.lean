@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import TauCeti.Analysis.SpecialFunctions.Matern
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Probability.RandomField.MaternSpectral
+import TauCeti.Probability.RandomField.Matern.Spectral
 
 /-!
 # The small-lag order of the Matérn correlation
@@ -158,8 +158,7 @@ private lemma integral_maternDeficitKernel_one_le {s : ℝ} (hs : 0 < s) (hs₁ 
   have hf := integrableOn_maternDeficitKernel one_pos hs.le
   have hf' := hf.mono_set (Ioi_subset_Ioi hs.le)
   have hinv : IntegrableOn (fun u : ℝ ↦ u⁻¹) (Ioc s 1) :=
-    ((continuousOn_inv₀.mono fun u (hu : u ∈ Icc s 1) ↦ (hs.trans_le hu.1).ne'
-      ).integrableOn_Icc).mono_set Ioc_subset_Icc_self
+    (intervalIntegrable_inv_iff.2 (.inr (notMem_uIcc_of_lt hs one_pos))).1
   rw [← intervalIntegral.integral_interval_add_Ioi hf hf',
     ← intervalIntegral.integral_interval_add_Ioi hf' (hf'.mono_set (Ioi_subset_Ioi hs₁)),
     intervalIntegral.integral_of_le hs.le,
@@ -227,8 +226,7 @@ private lemma le_integral_maternDeficitKernel_one {s : ℝ} (hs : 0 < s) :
   have hInt := integrableOn_maternDeficitKernel one_pos hs.le
   have hsub : Ioc s 1 ⊆ Ioi 0 := Ioc_subset_Ioi_self.trans (Ioi_subset_Ioi hs.le)
   have hinv : IntegrableOn (fun u : ℝ ↦ u⁻¹) (Ioc s 1) :=
-    ((continuousOn_inv₀.mono fun u (hu : u ∈ Icc s 1) ↦ (hs.trans_le hu.1).ne'
-      ).integrableOn_Icc).mono_set Ioc_subset_Icc_self
+    (intervalIntegrable_inv_iff.2 (.inr (notMem_uIcc_of_lt hs one_pos))).1
   calc _ = ∫ u in Ioc s 1, exp (-1) / 2 * s * u⁻¹ := by
         rw [integral_const_mul, ← intervalIntegral.integral_of_le hs₁,
           integral_inv_of_pos hs one_pos, one_div]
