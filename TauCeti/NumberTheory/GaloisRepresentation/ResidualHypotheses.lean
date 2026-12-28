@@ -359,14 +359,9 @@ theorem invariants_eq_bot_iff (h : ρ.FWExplicitCondition I ω m μ) :
       (mem_invariants ρ x).mp hx i
     rw [h.invariants_comp_subtype_eq_span hv hv₁] at hxI
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hxI
-    have hfix := (mem_invariants ρ _).mp hx g
-    rw [map_smul, mem_weightSpace.mp hv₁ g, smul_comm] at hfix
-    have : (((μ * ω ^ (1 - m)) g : k) - 1) • c • v = 0 := by
-      rw [sub_smul, one_smul, sub_eq_zero]
-      simpa using hfix
-    rcases smul_eq_zero.mp this with h' | h'
-    · exact absurd (Units.val_eq_one.mp (sub_eq_zero.mp h')) hg
-    · exact h'
+    by_contra hc
+    exact hg (linearCharacter_eq_one_of_apply_eq_self hc
+      (mem_weightSpace.mp (Submodule.smul_mem _ c hv₁) g) ((mem_invariants ρ _).mp hx g))
 
 /-- **The auxiliary condition of Fouquet–Wan under the explicit condition.** If `ρ` satisfies the
 explicit condition of Fouquet–Wan relative to `I`, then it satisfies their auxiliary condition on
