@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Module.ProjectiveCover.Regular
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.HomologicalSystem
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
+import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 
 /-!
 # Testing standard filtrations on the regular module
@@ -51,8 +53,9 @@ theorem isStableUnderRetracts_hasFiniteFlag_standardQuotient
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
       x = 0) :
     ((ExactStructure.abelian _).hasFiniteFlag
-      (ObjectProperty.ofObj (standardQuotient D.P))).IsStableUnderRetracts :=
-  ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext_eq_zero _
+      (standardObjects D.P Set.univ)).IsStableUnderRetracts := by
+  rw [standardObjects, ObjectProperty.ofObjOn_univ, ExactStructure.hasFiniteFlag_isoClosure]
+  exact ExactStructure.isStableUnderRetracts_hasFiniteFlag_of_ext_eq_zero _
     (fun i ↦ isLocalRing_end_standardQuotient D i le_rfl)
     ((isHomologicalSystem_standardQuotient_iff D).mpr he).hom_eq_zero he
 
@@ -66,12 +69,12 @@ theorem hasFiniteFlag_standardQuotient_regular_iff (D : LabelledCovers.{u, u} R 
     [HasExt.{t} (ModuleCat.{u} R)]
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
       x = 0) :
-    (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P))
+    (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P Set.univ)
         (ModuleCat.of R R) ↔
-      ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj (standardQuotient D.P))
+      ∀ i, (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P Set.univ)
         (D.P i) := by
   have := isStableUnderRetracts_hasFiniteFlag_standardQuotient D he
   exact D.prop_regular_iff ((ExactStructure.abelian _).hasFiniteFlag
-    (ObjectProperty.ofObj (standardQuotient D.P)))
+    (standardObjects D.P Set.univ))
 
 end TauCeti.StratifiedAlgebras

@@ -32,11 +32,11 @@ filtered by the complementary labels. -/
 theorem exists_shortExact_of_isUpperSet [HasExt.{t} C] (Θ : I → C)
     (he : ∀ i j, ¬ i ≤ j → ∀ x : Ext.{t} (Θ i) (Θ j) 1, x = 0)
     {s : Set I} (hs : IsUpperSet s) {X : C}
-    (hX : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ) X) :
+    (hX : filteredBy Θ Set.univ X) :
     ∃ (A B : C) (i : A ⟶ X) (p : X ⟶ B) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).ShortExact ∧
-      (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj (fun j : s ↦ Θ j)) A ∧
-      (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj (fun j : ↥sᶜ ↦ Θ j)) B := by
+      filteredBy Θ s A ∧ filteredBy Θ sᶜ B := by
+  rw [filteredBy, ObjectProperty.ofObjOn_univ, hasFiniteFlag_isoClosure] at hX
   let P := ObjectProperty.ofObj (fun j : s ↦ Θ j)
   let Q := ObjectProperty.ofObj (fun j : ↥sᶜ ↦ Θ j)
   have sub : ObjectProperty.ofObj Θ ≤ P ⊔ Q := by
@@ -45,7 +45,7 @@ theorem exists_shortExact_of_isUpperSet [HasExt.{t} C] (Θ : I → C)
     · exact Or.inl (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : s))
     · exact Or.inr (ObjectProperty.ofObj_apply _ (⟨i, hi⟩ : ↥sᶜ))
   have h' := (ExactStructure.abelian C).hasFiniteFlag_monotone sub _ hX
-  simp only [← ExactStructure.abelian_conflation]
+  simp only [← abelian_conflation, filteredBy, ObjectProperty.ofObjOn, hasFiniteFlag_isoClosure]
   refine h'.exists_conflation_of_sup ?_
   rintro @⟨A, M, B, a, b, w⟩ hS ⟨i⟩ ⟨j⟩
   exact ((abelian_conflation _).mp hS).nonempty_splitting_of_ext_eq_zero

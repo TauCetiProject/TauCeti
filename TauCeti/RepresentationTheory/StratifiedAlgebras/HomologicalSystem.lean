@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Abelian
-public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
+public import TauCeti.CategoryTheory.Abelian.Fitting
 
 /-!
 # Homological systems and their filtered objects
@@ -15,8 +15,8 @@ A homological system has indecomposable, pairwise nonisomorphic terms. Nonzero m
 respect its preorder and first extensions can only go strictly upwards. These
 conditions make sense for infinite preorders as well.
 
-For finite-length modules over any ring, the local endomorphism ring condition in
-the ordered flag theorem follows from Fitting's lemma. This proves summand closure
+For finite-length objects in an abelian category, Fitting's lemma gives the local
+endomorphism rings needed by the ordered flag theorem. This proves summand closure
 as in Mendoza–Sáenz–Xi and Pérez Terrazas. The splitting axiom does not require
 a choice of universe for extension groups.
 
@@ -90,18 +90,16 @@ theorem ext_eq_zero [HasExt.{t} C] (h : IsHomologicalSystem Θ) (i j : I)
   obtain ⟨s⟩ := h.nonempty_splitting i j hij hS
   exact hS.extClass_eq_zero_iff_exists_section.mpr ⟨s.s, s.s_g⟩
 
-end IsHomologicalSystem
-
-/-- Direct summands of modules filtered by a homological system of finite-length
-modules admit flags by the same family. -/
-theorem IsHomologicalSystem.isStableUnderRetracts_hasFiniteFlag {R : Type u} [Ring R]
-    {Θ : I → ModuleCat.{v} R}
-    (h : IsHomologicalSystem Θ) (hfin : ∀ i, IsFiniteLength R (Θ i)) :
-    ((ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts := by
-  refine (ExactStructure.abelian _).isStableUnderRetracts_hasFiniteFlag_of_ordered Θ
-    (fun i ↦ (indecomposable_iff_isLocalRing_end _ (hfin i)).mp (h.indecomposable i))
-    h.hom_eq_zero ?_
+/-- Direct summands of objects filtered by a homological system of finite-length
+objects in an abelian category admit flags by the same family. -/
+theorem isStableUnderRetracts_hasFiniteFlag
+    (h : IsHomologicalSystem Θ) (hfin : ∀ i, length (Θ i) ≠ ⊤) :
+    ((ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ)).IsStableUnderRetracts := by
+  refine (ExactStructure.abelian C).isStableUnderRetracts_hasFiniteFlag_of_ordered Θ
+    (fun i ↦ (h.indecomposable i).isLocalRing_end (hfin i)) h.hom_eq_zero ?_
   intro i j hij M a b w hS
   exact h.nonempty_splitting i j hij ((ExactStructure.abelian_conflation _).mp hS)
+
+end IsHomologicalSystem
 
 end TauCeti
