@@ -10,11 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
-import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
-import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
@@ -46,9 +42,8 @@ that interpolates between the two loops is Fredholm of index `CZ(Ψ) - CZ(Ψ₀)
 (`TauCeti.Floer.index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub`), and
 `TauCeti.ConformalBandChart.isFredholm_and_index_eq_add_of_tendsto_end` adds it to the index.
 
-The loops of the model operators are constant. The loop `-2 a i` of the quadratic Hamiltonian
-`a ‖y‖²` is nondegenerate when `k π < a < (k + 1) π`, of Conley–Zehnder index `-n (2 k + 1)`, for
-`n` the complex dimension of `F` (`TauCeti.not_hasEigenvalue_dysonSeriesLeft_const_mul_I`,
+The loops of the model operators to which this is applied are the constant loops of the quadratic
+Hamiltonians `a ‖y‖²` (`TauCeti.not_hasEigenvalue_dysonSeriesLeft_const_mul_I`,
 `TauCeti.conleyZehnderIndex_propagatorPath_const_mul_I`).
 
 ## References
@@ -76,57 +71,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
-/-! ### The constant loops of the quadratic Hamiltonians -/
-
-section ConstantLoop
-
-/-- Multiplication by an imaginary number is infinitesimally symplectic for `Im ⟪·, ·⟫`. -/
-theorem im_inner_mul_I_smul_id_add_eq_zero (r : ℝ) (v w : F) :
-    (⟪(((r : ℂ) * I) • ContinuousLinearMap.id ℝ F) v, w⟫_ℂ).im +
-      (⟪v, (((r : ℂ) * I) • ContinuousLinearMap.id ℝ F) w⟫_ℂ).im = 0 := by
-  simp [inner_smul_left, inner_smul_right]
-
-variable [FiniteDimensional ℂ F]
-
-/-- The constant loop `-2 a i` is the linearization at the origin of the Hamiltonian vector field
-of `a ‖y‖²`. -/
-private theorem const_mul_I_eq_fderiv (a : ℝ) :
-    (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F =
-      fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ a * ‖y‖ ^ 2) 0 := by
-  rw [fderiv_hamiltonianVectorField_mul_norm_sq]
-
-/-- **The constant loop of `a ‖y‖²` is nondegenerate** for `a ∉ π ℤ`: the propagator of
-`ζ' = -2 a i ζ` at time `1` has no eigenvalue `1`. -/
-theorem not_hasEigenvalue_dysonSeriesLeft_const_mul_I {a : ℝ} (ha : ∀ k : ℤ, 2 * a ≠ 2 * π * k) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft
-      (fun _ ↦ (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F) 1 : F →L[ℝ] F) :
-        F →ₗ[ℝ] F) 1 := by
-  have h := (imInnerSymplecticForm F).eigenspace_linearizedFlowPath_one_eq_bot
-    (contDiff_uncurry_mul_norm_sq ℂ a)
-    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq a)
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) a)
-    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _ _ (s := 0) (t := 1)
-      fun k hk ↦ ha k (by linarith))
-  rw [Module.End.hasEigenvalue_iff, not_not, const_mul_I_eq_fderiv]
-  simpa only [Path.target] using h
-
-/-- **The Conley–Zehnder index of the constant loop of `a ‖y‖²`** is `-n (2 k + 1)` for
-`k π < a < (k + 1) π`, where `n` is the complex dimension. -/
-theorem conleyZehnderIndex_propagatorPath_const_mul_I {a : ℝ} {k : ℤ}
-    (ha : a ∈ Ioo (k * π) ((k + 1) * π)) :
-    (imInnerSymplecticForm F).conleyZehnderIndex
-        (propagatorPath (p := fun _ ↦ (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F)
-          continuous_const)
-        (imInnerSymplecticForm_propagatorPath_apply continuous_const
-          fun _ ↦ im_inner_mul_I_smul_id_add_eq_zero (-2 * a)) =
-      -(Module.finrank ℂ F : ℝ) * (2 * k + 1) := by
-  rw [← orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo ha (contDiff_uncurry_mul_norm_sq ℂ a),
-    orbitConleyZehnderIndex_def]
-  exact conleyZehnderIndex_congr _ _ _ _ fun t ↦ by
-    rw [propagatorPath_apply, linearizedFlowPath_apply, const_mul_I_eq_fderiv]
-
-end ConstantLoop
-
 namespace ConformalBandChart
 
 variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U)
@@ -136,27 +80,6 @@ local notation "𝐢L" =>
   LinearMap.toContinuousLinearMap (AlmostComplexStructure.toLinearMap (𝐢))
 
 /-! ### The zeroth-order term read along the chart -/
-
-/-- The derivative `∂s φ` of a conformal band chart, read in `ℂ`, has norm its conformal scale. -/
-theorem norm_equivRealProdCLM_symm_fderiv_chart (ζ : ℝ × ℝ) :
-    ‖equivRealProdCLM.symm (fderiv ℝ Φ.chart ζ (1, 0))‖ = Φ.scale ζ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (Φ.scale_pos ζ).le, Φ.sq_scale, Complex.sq_norm,
-    Complex.normSq_apply]
-  simp only [equivRealProdCLM_symm_apply_re, equivRealProdCLM_symm_apply_im]
-  ring
-
-/-- **The coefficient field is bounded by the field read along the chart.** Where the weighted
-conformal scale `r √ρ` is at least `1`, the zeroth-order term `(√ρ)⁻¹ x` on conformal jets is at
-most the term `i conj(φ') x` read along the chart `φ`. -/
-theorem norm_inv_sqrt_smul_le_norm_I_mul_conj_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hρ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) (x : E) :
-    ‖(√(ρ (Φ.chart ζ)))⁻¹ • x‖ ≤
-      ‖(I * conj (equivRealProdCLM.symm (fderiv ℝ Φ.chart ζ (1, 0)))) • x‖ := by
-  have hs : 0 < √(ρ (Φ.chart ζ)) := pos_of_mul_pos_right (one_pos.trans_le hρ) (Φ.scale_pos ζ).le
-  rw [norm_smul, norm_smul, norm_mul, norm_I, one_mul, RCLike.norm_conj,
-    Φ.norm_equivRealProdCLM_symm_fderiv_chart, Real.norm_of_nonneg (by positivity)]
-  gcongr
-  exact (inv_le_iff_one_le_mul₀ hs).2 hρ
 
 variable [FiniteDimensional ℂ F]
 
@@ -186,39 +109,31 @@ theorem firstOrderJetCoeff_comp_transferCoeff_eq_rotation_comp {ρ : ℝ × ℝ 
 
 /-! ### The interpolating cylinder -/
 
+/-- The rotation of the chart along a fixed almost complex structure depends only on the unit
+tangent `φ' / |φ'|` of the chart. -/
+private theorem rotation_const_eq_of_inv_scale_smul_eq (J : AlmostComplexStructure F) {ζ ζ' : ℝ × ℝ}
+    (h : (Φ.scale ζ)⁻¹ • fderiv ℝ Φ.chart ζ (1, 0) =
+      (Φ.scale ζ')⁻¹ • fderiv ℝ Φ.chart ζ' (1, 0)) :
+    Φ.rotation (fun _ ↦ J) ζ = Φ.rotation (fun _ ↦ J) ζ' := by
+  have h₁ := congrArg Prod.fst h
+  have h₂ := congrArg Prod.snd h
+  simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h₁ h₂
+  simp only [rotation_def, smul_add, smul_smul, h₁, h₂]
+
 /-- The coefficient field, at the angle `t`, of the operator `∂s + i (∂t - S_t)` followed by the
-rotation by `θ_t`: the limit, far out on an end whose chart has the unit tangent `θ`, of the
-operators read along the chart. -/
-private abbrev endModel (θ : ℝ → ℝ × ℝ) (S : ℝ → F →L[ℝ] F) (t : ℝ) : F × F × F →L[ℝ] F :=
-  ((𝐢).rotation (θ t)).comp (stationaryJetCoeff (fun _ ↦ 𝐢) S (0, t))
-
-omit [FiniteDimensional ℂ F] in
-/-- A loop on the circle is infinitesimally symplectic when its lift to the line is. -/
-private theorem im_inner_apply_add_im_inner_apply_eq_zero {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    {S : ℝ → F →L[ℝ] F} (hT : ∀ t : ℝ, T t = S t)
-    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (θ : AddCircle (1 : ℝ)) (v w : F) :
-    (⟪T θ v, w⟫_ℂ).im + (⟪v, T θ w⟫_ℂ).im = 0 := by
-  induction θ using QuotientAddGroup.induction_on with | H t => ?_
-  rw [hT]
-  exact hS t v w
-
-/-- For a continuous path `θ` of vectors of the plane, the rotations by `θ_t` for a fixed almost
-complex structure are essentially bounded on the strip. -/
-private theorem memLp_rotation_comp_snd (J : AlmostComplexStructure F) {θ : ℝ → ℝ × ℝ}
-    (hθ : Continuous θ) : MemLp (fun ζ : ℝ × ℝ ↦ J.rotation (θ ζ.2)) ∞ stripMeasure := by
-  refine CylinderSobolev.memLp_top_comp_snd (f := fun t ↦ J.rotation (θ t)) ?_
-  simp only [AlmostComplexStructure.rotation_def]
-  fun_prop
+rotation of the chart at `(0, t)`: the limit, far out on an end whose rotation depends only on the
+angle, of the operators read along the chart. -/
+private abbrev endModel (S : ℝ → F →L[ℝ] F) (t : ℝ) : F × F × F →L[ℝ] F :=
+  (Φ.rotation (fun _ ↦ 𝐢) (0, t)).comp (stationaryJetCoeff (fun _ ↦ 𝐢) S (0, t))
 
 /-- **The interpolating cylinder operator.** For two nondegenerate loops `S₀` and `S` of
 infinitesimally symplectic maps, the operator on the cylinder whose coefficient field interpolates
 between the end models of `S₀` and `S` is bounded and Fredholm, of index `CZ(Ψ) - CZ(Ψ₀)`: up to the
-rotation by the unit vectors `θ_t`, it is the operator of the path of loops
-`S₀ + β(s) (S - S₀)`. -/
-private theorem memLp_and_isFredholm_and_index_interpolation {θ : ℝ → ℝ × ℝ} (hθc : Continuous θ)
-    (hθ : ∀ t, (θ t).1 ^ 2 + (θ t).2 ^ 2 = 1) {S₀ S : ℝ → F →L[ℝ] F}
-    {B₀ B : F →L[ℝ] F} (hS₀c : Continuous S₀) (hSc : Continuous S) (hS₀p : Periodic S₀ 1)
-    (hSp : Periodic S 1)
+rotation of the chart, it is the operator of the path of loops `S₀ + β(s) (S - S₀)`. -/
+private theorem memLp_and_isFredholm_and_index_interpolation
+    (hrot : ∀ s t : ℝ, Φ.rotation (fun _ ↦ 𝐢) (s, t) = Φ.rotation (fun _ ↦ 𝐢) (0, t))
+    {S₀ S : ℝ → F →L[ℝ] F} {B₀ B : F →L[ℝ] F} (hS₀c : Continuous S₀) (hSc : Continuous S)
+    (hS₀p : Periodic S₀ 1) (hSp : Periodic S 1)
     (hS₀ω : ∀ t v w, (⟪S₀ t v, w⟫_ℂ).im + (⟪v, S₀ t w⟫_ℂ).im = 0)
     (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
     (hnd₀ : ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S₀ 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1)
@@ -228,10 +143,10 @@ private theorem memLp_and_isFredholm_and_index_interpolation {θ : ℝ → ℝ �
     (hΨ : ∀ t u v, imInnerSymplecticForm F (Ψ t u) (Ψ t v) = imInnerSymplecticForm F u v)
     (hΨ₀f : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft S₀ t)
     (hΨf : ∀ t : unitInterval, Ψ t = dysonSeriesLeft S t) :
-    MemLp (loopInterpolation (endModel θ S₀) (endModel θ S)) ∞ stripMeasure ∧
-    ((jetOperator 2 stripMeasure (loopInterpolation (endModel θ S₀) (endModel θ S))).comp
+    MemLp (loopInterpolation (Φ.endModel S₀) (Φ.endModel S)) ∞ stripMeasure ∧
+    ((jetOperator 2 stripMeasure (loopInterpolation (Φ.endModel S₀) (Φ.endModel S))).comp
       (CylinderSobolev.H1 F).subtypeL).IsFredholm ∧
-    (((jetOperator 2 stripMeasure (loopInterpolation (endModel θ S₀) (endModel θ S))).comp
+    (((jetOperator 2 stripMeasure (loopInterpolation (Φ.endModel S₀) (Φ.endModel S))).comp
       (CylinderSobolev.H1 F).subtypeL).index : ℝ) =
       (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
@@ -253,12 +168,12 @@ private theorem memLp_and_isFredholm_and_index_interpolation {θ : ℝ → ℝ �
     ae_of_all _ fun ζ v ↦ by
       simp only [N, 𝒮, smoothSegmentPath_def, stationaryJetCoeff_apply,
         AlmostComplexStructure.ofComplexModule_apply, add_apply, smul_apply, sub_apply, hT₀, hT₁]
-  have heq : loopInterpolation (endModel θ S₀) (endModel θ S) =
-      fun ζ ↦ ((𝐢).rotation (θ ζ.2)).comp (N ζ) := by
+  have heq : loopInterpolation (Φ.endModel S₀) (Φ.endModel S) =
+      fun ζ ↦ (Φ.rotation (fun _ ↦ 𝐢) ζ).comp (N ζ) := by
     funext ⟨s, t⟩
     rw [loopInterpolation_apply, smoothSegmentPath_def]
     unfold endModel
-    rw [← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.comp_smul,
+    rw [hrot s t, ← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.comp_smul,
       ← ContinuousLinearMap.comp_add]
     congr 1
     refine ContinuousLinearMap.ext fun v ↦ ?_
@@ -266,32 +181,31 @@ private theorem memLp_and_isFredholm_and_index_interpolation {θ : ℝ → ℝ �
       AlmostComplexStructure.ofComplexModule_apply]
     module
   have hN : MemLp N ∞ stripMeasure := memLp_jetCoeff_of_tendsto h𝒮c hbot htop hNv
-  have hω₀ := im_inner_apply_add_im_inner_apply_eq_zero hT₀ hS₀ω
-  have hω₁ := im_inner_apply_add_im_inner_apply_eq_zero hT₁ hSω
+  -- The loops on the circle are infinitesimally symplectic, as their lifts to the line are.
+  have hω₀ : ∀ θ v w, (⟪T₀ θ v, w⟫_ℂ).im + (⟪v, T₀ θ w⟫_ℂ).im = 0 :=
+    QuotientAddGroup.mk_surjective.forall.2 fun t ↦ by simpa only [hT₀] using hS₀ω t
+  have hω₁ : ∀ θ v w, (⟪T₁ θ v, w⟫_ℂ).im + (⟪v, T₁ θ w⟫_ℂ).im = 0 :=
+    QuotientAddGroup.mk_surjective.forall.2 fun t ↦ by simpa only [hT₁] using hSω t
   have hF := isFredholm_jetOperator_comp_subtypeL_of_tendsto h𝒮c hbot htop hω₀ hω₁
     (by simpa only [hT₀] using hnd₀) (by simpa only [hT₁] using hnd) hNv
   have hind := index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub h𝒮c hbot htop hω₀ hω₁
     (by simpa only [hT₀] using hnd₀) (by simpa only [hT₁] using hnd) hNv Ψ₀ Ψ hΨ₀ hΨ
     (by simpa only [hT₀] using hΨ₀f) (by simpa only [hT₁] using hΨf)
-  -- The rotation is invertible, with inverse the rotation of `-i`.
-  have hR := memLp_rotation_comp_snd (𝐢) hθc
-  have hR' := memLp_rotation_comp_snd (-𝐢) hθc
-  have h₁ : ∀ᵐ ζ : ℝ × ℝ ∂stripMeasure, ((𝐢).rotation (θ ζ.2)).comp ((-𝐢).rotation (θ ζ.2)) =
-      ContinuousLinearMap.id ℝ F := .of_forall fun ζ ↦ (𝐢).rotation_comp_rotation_neg (hθ _)
-  have h₂ : ∀ᵐ ζ : ℝ × ℝ ∂stripMeasure, ((-𝐢).rotation (θ ζ.2)).comp ((𝐢).rotation (θ ζ.2)) =
-      ContinuousLinearMap.id ℝ F := .of_forall fun ζ ↦ (𝐢).rotation_neg_comp_rotation (hθ _)
+  have hR : MemLp (Φ.rotation fun _ ↦ 𝐢) ∞ stripMeasure :=
+    Φ.memLp_rotation aestronglyMeasurable_const fun _ ↦ le_rfl
+  have hR' : MemLp (Φ.rotation fun _ ↦ -𝐢) ∞ stripMeasure :=
+    Φ.memLp_rotation aestronglyMeasurable_const fun _ ↦ le_rfl
+  obtain ⟨hF', hind'⟩ := Φ.isFredholm_and_index_jetOperator_rotation_comp hR hR' hN hF
   rw [heq]
-  exact ⟨hR.clm_comp ∞ hN, isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ hF,
-    by rw [index_jetOperator_comp_comp hR hR' hN h₁ h₂, hind]⟩
+  exact ⟨hR.clm_comp ∞ hN, hF', by rw [hind', hind]⟩
 
 /-! ### Changing the loop at an end -/
 
 /-- **The end of the operator.** If `i conj(φ') C(φ)` converges to the loop `S` far out on the end,
 then the coefficient field of `∂s + i ∂t + C`, read along `φ` through the jet coefficient of the
 transfer, converges to the end model of `S`. -/
-private theorem tendstoUniformlyOn_comp_transferCoeff {ρ : ℝ × ℝ → ℝ} {a : ℝ} {θ : ℝ → ℝ × ℝ}
-    (hθ : ∀ t, (θ t).1 ^ 2 + (θ t).2 ^ 2 = 1)
-    (hrot : ∀ ζ : ℝ × ℝ, (Φ.scale ζ)⁻¹ • fderiv ℝ Φ.chart ζ (1, 0) = θ ζ.2)
+private theorem tendstoUniformlyOn_comp_transferCoeff {ρ : ℝ × ℝ → ℝ} {a : ℝ}
+    (hrot : ∀ s t : ℝ, Φ.rotation (fun _ ↦ 𝐢) (s, t) = Φ.rotation (fun _ ↦ 𝐢) (0, t))
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     {C : ℝ × ℝ → F →L[ℝ] F} {S : ℝ → F →L[ℝ] F}
     (hend : TendstoUniformlyOn (fun s t : ℝ ↦
@@ -299,22 +213,18 @@ private theorem tendstoUniformlyOn_comp_transferCoeff {ρ : ℝ × ℝ → ℝ} 
       S atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ (firstOrderJetCoeff 𝐢L
         ((√(ρ (Φ.chart (s, t))))⁻¹ • C (Φ.chart (s, t)))).comp
-      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) (endModel θ S) atTop (Icc 0 1) := by
+      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) (Φ.endModel S) atTop (Icc 0 1) := by
   refine TendstoUniformlyOn.of_norm_sub_le_mul_norm_sub (β := F × F × F →L[ℝ] F)
     (γ := F →L[ℝ] F) (K := 1 + ‖(𝐢L : F →L[ℝ] F)‖) hend ?_
   filter_upwards [eventually_ge_atTop a] with s hs t _
   have hpos : 0 < ρ (Φ.chart (s, t)) := Real.sqrt_pos.1 <|
     pos_of_mul_pos_right (one_pos.trans_le (hρ (s, t) hs)) (Φ.scale_pos _).le
-  have hR : Φ.rotation (fun _ ↦ 𝐢) (s, t) = (𝐢).rotation (θ t) := by
-    rw [← hrot (s, t), AlmostComplexStructure.rotation_def, rotation_def, smul_add, smul_smul,
-      smul_smul]
-    rfl
-  rw [Φ.firstOrderJetCoeff_comp_transferCoeff_eq_rotation_comp hpos, hR, endModel,
+  rw [Φ.firstOrderJetCoeff_comp_transferCoeff_eq_rotation_comp hpos, hrot s t, endModel,
     stationaryJetCoeff_eq_of_snd_eq (z := (0, t)) (z' := (s, t)) rfl,
     ← ContinuousLinearMap.comp_sub]
   refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
   gcongr
-  · exact AlmostComplexStructure.norm_rotation_le _ (hθ t)
+  · exact Φ.norm_rotation_le (fun _ ↦ 𝐢) (0, t)
   · exact norm_stationaryJetCoeff_sub_le _ _ _
 
 variable {ρ β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 F →L[ℝ] ConformalSobolev.H1 F U ρ} {τ a : ℝ}
@@ -377,20 +287,9 @@ theorem isFredholm_and_index_eq_add_conleyZehnderIndex_sub (hρw : ConformalSobo
       ((imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀) := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  -- The unit tangent is a continuous path of unit vectors.
-  have hθt (t : ℝ) : θ t = (Φ.scale (0, t))⁻¹ • fderiv ℝ Φ.chart (0, t) (1, 0) := (hrot (0, t)).symm
-  have hθc : Continuous θ := by
-    rw [funext hθt]
-    have hs : Continuous fun t : ℝ ↦ (Φ.scale (0, t))⁻¹ :=
-      (Φ.continuous_scale.comp (by fun_prop)).inv₀ fun t ↦ (Φ.scale_pos _).ne'
-    exact hs.smul (((Φ.contDiff_chart.continuous_fderiv one_ne_zero).comp
-      (by fun_prop : Continuous fun t : ℝ ↦ ((0 : ℝ), t))).clm_apply continuous_const)
-  have hθ (t : ℝ) : (θ t).1 ^ 2 + (θ t).2 ^ 2 = 1 := by
-    have := (Φ.scale_pos (0, t)).ne'
-    rw [hθt, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, smul_eq_mul, mul_pow, mul_pow, ← mul_add,
-      ← Φ.sq_scale]
-    field_simp
-  obtain ⟨hN, hFN, hindN⟩ := memLp_and_isFredholm_and_index_interpolation hθc hθ hS₀c hSc hS₀p hSp
+  have hR (s t : ℝ) : Φ.rotation (fun _ ↦ 𝐢) (s, t) = Φ.rotation (fun _ ↦ 𝐢) (0, t) :=
+    Φ.rotation_const_eq_of_inv_scale_smul_eq _ ((hrot (s, t)).trans (hrot (0, t)).symm)
+  obtain ⟨hN, hFN, hindN⟩ := Φ.memLp_and_isFredholm_and_index_interpolation hR hS₀c hSc hS₀p hSp
     hS₀ω hSω hnd₀ hnd Ψ₀ Ψ hΨ₀ hΨ hΨ₀f hΨf
   have hi := memLp_top_const (μ := volume.restrict U) (𝐢L : F →L[ℝ] F)
   obtain ⟨hF, hind⟩ := Φ.isFredholm_and_index_eq_add_of_tendsto_end hρw hρm hφ hφK hTr hβN hτ hβ1
@@ -399,8 +298,8 @@ theorem isFredholm_and_index_eq_add_conleyZehnderIndex_sub (hρw : ConformalSobo
     (fun ε hε T ↦ (hlim ε hε T).imp fun K ⟨hK, hKU, h⟩ ↦ ⟨hK, hKU, h.mono fun z hz hzK hzT ↦
       (norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _).trans
         (by simpa only [← smul_sub] using hz hzK hzT)⟩)
-    (Φ.tendstoUniformlyOn_comp_transferCoeff hθ hrot hρ hend₀)
-    (Φ.tendstoUniformlyOn_comp_transferCoeff hθ hrot hρ hend) hN hD₀ hFN
+    (Φ.tendstoUniformlyOn_comp_transferCoeff hR hρ hend₀)
+    (Φ.tendstoUniformlyOn_comp_transferCoeff hR hρ hend) hN hD₀ hFN
   exact ⟨hF, by rw [hind, Int.cast_add, hindN]⟩
 
 end ConformalBandChart

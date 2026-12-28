@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.DysonSeries.Reflection
+import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.AsymptoticLoop
@@ -202,7 +203,7 @@ private theorem isFredholm_and_index_eq_finrank_add_positive
     rw [mul_div_cancel₀ _ two_ne_zero]
     exact ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
       ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π < 2 * π)⟩
-  have hCZ₀ := conleyZehnderIndex_propagatorPath_const_mul_I (F := F) (a := π / 2) (k := 0)
+  have hCZ₀ := conleyZehnderIndex_propagatorPath_const_mul_I (G := F) (a := π / 2) (k := 0)
     ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := F)
   simp only [← equivRealProdCLM_symm_fderiv_endLiftBandChart_chart, ← endLiftBandChart_chart]
