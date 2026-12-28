@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Relrank
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.LocalField.Discriminant.Tower
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Subextensions of given degree and residue degree, weighted by discriminant
@@ -62,6 +63,8 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
   `σ_F(e)`.
   `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension` is the case
   `F = K_f`, with its canonical local-field structure.
+* `TauCeti.tsum_finrank_eq_sum_divisors`: for `n ≥ 1`, a sum over the subextensions of degree `n`
+  splits by residue degree.
 * `TauCeti.encard_setOf_finrank_eq_sum_divisors` and
   `TauCeti.encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree`: for `n ≥ 1`, the
   subextensions of degree `n` are counted by residue degree, `∑_{f e = n} #σ_{K_f}(e)`.
@@ -487,6 +490,28 @@ theorem encard_setOf_finrank_eq_sum_divisors {n : ℕ} (hn : n ≠ 0) :
   -- Subextensions of different residue degrees are distinct.
   exact fun f _ g _ hfg ↦ Set.disjoint_left.2 fun L (hf : _ ∧ _) (hg : _ ∧ _) ↦
     hfg (hf.2.symm.trans hg.2)
+
+/-- **Sums over subextensions of given degree, by residue degree.** For `n ≥ 1`, the sum of any
+weight `g` over the subextensions of `SeparableClosure K` of degree `n` is the sum, over the
+divisors `f` of `n`, of its sums over those of residue degree `f`. -/
+theorem tsum_finrank_eq_sum_divisors {n : ℕ} (hn : n ≠ 0)
+    (g : IntermediateField K (SeparableClosure K) → ℝ≥0∞) :
+    ∑' L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = n}, g L.val =
+      ∑ f ∈ n.divisors, ∑' L : {L : IntermediateField K (SeparableClosure K) //
+        Module.finrank K L = n ∧ L.inertiaDegree = f}, g L.val := by
+  have hL (L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = n}) :
+      g L.val = ∑ f ∈ n.divisors, if L.val.inertiaDegree = f then g L.val else 0 := by
+    have hdvd : L.val.inertiaDegree ∣ n := by
+      simpa only [L.property] using L.val.inertiaDegree_dvd_finrank
+    simp [hdvd, hn]
+  rw [tsum_congr hL, Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  exact tsum_subtype_eq_of_indicator_eq (β := IntermediateField K (SeparableClosure K))
+    (p := fun L ↦ Module.finrank K L = n)
+    (q := fun L ↦ Module.finrank K L = n ∧ L.inertiaDegree = f)
+    (g := fun L ↦ if L.inertiaDegree = f then g L else 0) (g' := g) fun L ↦ by
+      by_cases h₁ : Module.finrank K L = n <;> by_cases h₂ : L.inertiaDegree = f <;>
+        simp [Set.indicator, h₁, h₂]
 
 /-- **Krasner's total count of extensions of degree `n`.** For `n ≥ 1`, the number of
 subextensions of `SeparableClosure K` of degree `n` over `K` is `∑_{f e = n} #σ_{K_f}(e)`, where

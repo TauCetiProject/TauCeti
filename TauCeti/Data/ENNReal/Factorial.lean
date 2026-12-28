@@ -12,7 +12,8 @@ public import Mathlib.Data.Nat.Choose.Basic
 # Factorial quotients in `ℝ≥0∞`
 
 `ENNReal.factorial_mul_inv_cancel` cancels a factorial with its inverse.
-`ENNReal.div_factorial_succ_mul` cancels the last factor of a factorial denominator, and
+`ENNReal.div_factorial_succ_mul` cancels the last factor of a factorial denominator,
+`ENNReal.inv_factorial_mul_factorial_pred_mul` evaluates `(1 / (f e)!) (f e - 1)! e` as `1 / f`, and
 `ENNReal.inv_pow_mul_factorial_mul_choose` splits the normalization `1 / (a ^ n n!)` of a count
 of labelled objects of size `n`, multiplied by the binomial coefficient `C(n, k)`, into the
 normalizations in sizes `k` and `n - k`.
@@ -35,6 +36,18 @@ theorem div_factorial_succ_mul (c : ℝ≥0∞) (n : ℕ) :
     c / ((n + 1).factorial : ℝ≥0∞) * (n + 1 : ℝ≥0∞) = c / n.factorial := by
   rw [← ENNReal.mul_div_right_comm, mul_comm c, Nat.factorial_succ, Nat.cast_mul,
     Nat.cast_add_one, ENNReal.mul_div_mul_left _ _ (by positivity) (by simp)]
+
+/-- `(1 / n!) · (n - 1)! · e = 1 / f` for `n = f e` positive. -/
+theorem inv_factorial_mul_factorial_pred_mul {f e : ℕ} (h : f * e ≠ 0) :
+    ((f * e).factorial : ℝ≥0∞)⁻¹ * ((f * e - 1).factorial * e) = (f : ℝ≥0∞)⁻¹ := by
+  have hfac : ((f * e).factorial : ℝ≥0∞) = f * ((f * e - 1).factorial * e) := by
+    rw [← Nat.mul_factorial_pred h]
+    push_cast
+    ring
+  have h0 : ((f * e - 1).factorial * e : ℝ≥0∞) ≠ 0 := by
+    simp [Nat.factorial_ne_zero, right_ne_zero_of_mul h]
+  rw [hfac, ENNReal.mul_inv (.inr (by finiteness)) (.inr h0), mul_assoc,
+    ENNReal.inv_mul_cancel h0 (by finiteness), mul_one]
 
 /-- `(1 / (a ^ n n!)) · C(n, k)` splits into the normalizations `1 / (a ^ k k!)` and
 `1 / (a ^ (n - k) (n - k)!)` in sizes `k` and `n - k`. -/
