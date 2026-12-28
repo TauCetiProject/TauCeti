@@ -435,10 +435,11 @@ theorem lipschitzOnWith_wordMap (u : List (ℕ × Fin d)) :
   have hC : ((8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length : ℝ≥0) : ℝ≥0∞) =
       ENNReal.ofReal ((40 * d + 39) / (40 * d + 41)) ^ u.length *
         ENNReal.ofReal (8 * (d + 1) ^ 2) := by
-    rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity), mul_comm,
+    rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_coe_nnreal]
+    congr 1
     push_cast
-    rfl
+    ring
   calc edist (wordMap u x) (wordMap u x')
       ≤ (wideCone d).hilbertProjectiveDist (simplexLift (wordMap u x))
           (simplexLift (wordMap u x')) :=
