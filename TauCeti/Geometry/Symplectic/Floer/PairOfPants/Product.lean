@@ -621,7 +621,7 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
   · rcases eq_or_ne z z' with rfl | hz
     · simp
     rw [ite_eq_left hz, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
       have := hM hz (hc (left_ne_zero_of_mul h₀))
       have h₃ := hN (hc (right_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢
@@ -629,7 +629,7 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
   · rcases eq_or_ne x' x with rfl | hx
     · simp
     rw [ite_eq_left hx, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
       have := hM hx (hc (right_ne_zero_of_mul h₀))
       have h₃ := hN (hc (left_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢
@@ -637,7 +637,7 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
   · rcases eq_or_ne y' y with rfl | hy
     · simp
     rw [ite_eq_left hy, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+    exact ite_zero_mul_ite_zero_eq_mul fun h₀ ↦ by
       have := hM hy (hc (right_ne_zero_of_mul h₀))
       have h₃ := hN (hc (left_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢

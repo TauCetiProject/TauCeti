@@ -46,8 +46,8 @@ when they hold as soon as the product is nonzero.
   with equal `n`-th and `(n + 1)`-st powers are equal.
 * `TauCeti.mul_ite_zero_eq_mul_ite_zero`: `a * (if p then b else 0) = c * (if p' then d else 0)`
   when `p ↔ p'` and `p → a * b = c * d`.
-* `TauCeti.ite_mul_ite_eq_mul`: `(if p then a else 0) * (if q then b else 0) = a * b` when `p` and
-  `q` hold as soon as `a * b ≠ 0`.
+* `TauCeti.ite_zero_mul_ite_zero_eq_mul`: `(if p then a else 0) * (if q then b else 0) = a * b`
+  when `p` and `q` hold as soon as `a * b ≠ 0`.
 -/
 
 public section
@@ -165,8 +165,8 @@ theorem mul_ite_zero_eq_mul_ite_zero {R : Type*} [MulZeroClass R] {p p' : Prop} 
 
 /-- In a `MulZeroClass`, replacing the factors of `a * b` by zero unless conditions `p` and `q` hold
 does not change the product, if both conditions hold whenever `a * b` is nonzero. -/
-theorem ite_mul_ite_eq_mul {R : Type*} [MulZeroClass R] {p q : Prop} [Decidable p] [Decidable q]
-    {a b : R} (h : a * b ≠ 0 → p ∧ q) :
+theorem ite_zero_mul_ite_zero_eq_mul {R : Type*} [MulZeroClass R] {p q : Prop} [Decidable p]
+    [Decidable q] {a b : R} (h : a * b ≠ 0 → p ∧ q) :
     (if p then a else 0) * (if q then b else 0) = a * b := by
   rw [ite_zero_mul_ite_zero, ite_eq_left_iff]
   exact fun hpq ↦ (not_imp_comm.1 h hpq).symm
