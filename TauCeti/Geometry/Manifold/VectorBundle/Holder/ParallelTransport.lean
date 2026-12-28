@@ -41,9 +41,9 @@ none of these choices.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_zero_iff_exists_hasParallelIncrementLE`: the
   characterization of `C^{0,α}` sections.
 * `TauCeti.FiniteBundleAtlas.exists_forall_hasParallelIncrementLE_mul_norm` and
-  `TauCeti.FiniteBundleAtlas.exists_forall_norm_le_of_hasParallelIncrementLE`: the finite-chart
-  norm of `C^{0,α}(V)` is equivalent to the supremum of the fibre norms plus the best constant in
-  the bound on the parallel increments at a fixed small scale.
+  `TauCeti.FiniteBundleAtlas.exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE`:
+  the finite-chart norm of `C^{0,α}(V)` is equivalent to the supremum of the fibre norms plus the
+  best constant in the bound on the parallel increments at a fixed small scale.
 
 ## The argument
 
@@ -417,8 +417,8 @@ theorem exists_forall_hasParallelIncrementLE_mul_norm {α : ℝ≥0} (hα : α �
 `α ≤ 1` and every scale `δ > 0` there is `C` such that `‖w‖ ≤ C (S + κ)` for every `w ∈ C^{0,α}(V)`
 with `‖w x‖ ≤ S` for all `x` and with `α`-Hölder parallel increments with constant `κ` at scale
 `δ`. -/
-theorem exists_forall_norm_le_of_hasParallelIncrementLE {α : ℝ≥0} (hα : α ≤ 1) {δ : ℝ}
-    (hδ : 0 < δ) :
+theorem exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE {α : ℝ≥0}
+    (hα : α ≤ 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ≥0, ∀ (w : HolderSection A 0 α) (S κ : ℝ≥0),
       (∀ x, ‖HolderSection.toSection w x‖ ≤ S) →
       cov.HasParallelIncrementLE α κ δ (HolderSection.toSection w) → ‖w‖ ≤ C * (S + κ) := by

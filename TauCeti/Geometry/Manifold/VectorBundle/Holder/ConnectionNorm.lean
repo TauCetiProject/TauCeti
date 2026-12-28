@@ -314,7 +314,7 @@ theorem exists_forall_norm_le_of_hasParallelIncrementLE (hα : α ≤ 1) {δ : �
   have := A.t2Space
   obtain ⟨C, hC⟩ := exists_norm_le_mul_add_norm_iteratedCovariantDerivativeHolderL (A := A)
     (k := 0) (j := k) covT cov hα (zero_add k).symm
-  obtain ⟨D, hD⟩ := FiniteBundleAtlas.exists_forall_norm_le_of_hasParallelIncrementLE
+  obtain ⟨D, hD⟩ := exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE
     (F := ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F)
     (V := fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ TangentSpace 𝓘(ℝ, E) x) (V x))
     (A.tangentMultilinear k) cov' hα hδ
