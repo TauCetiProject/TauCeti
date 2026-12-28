@@ -12,10 +12,9 @@ public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
 public import TauCeti.CategoryTheory.Subfunctor.Equalizer
 
 import Mathlib.Algebra.Group.MinimalAxioms
-import TauCeti.CategoryTheory.Comma.Over.Transpose
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Transpose
 
 /-!
 # The stabilizer of a groupoid object
@@ -588,9 +587,15 @@ lemma stabilizerComparison_left_fst :
     F.stabilizerComparison.left ≫ pullback.fst G'.stabilizer.hom F.homX = F.stabilizerMap :=
   Over.mapPullbackAdj_homEquiv_left_fst _ _
 
+/-- The second component of the comparison morphism is the structure morphism to `X`. -/
+@[reassoc (attr := simp)]
+lemma stabilizerComparison_left_snd :
+    F.stabilizerComparison.left ≫ pullback.snd G'.stabilizer.hom F.homX = G.stabilizer.hom :=
+  Over.mapPullbackAdj_homEquiv_left_snd _ _
+
 /-- **The comparison of stabilizers is a homomorphism of group objects.** -/
 instance isMonHom_stabilizerComparison : IsMonHom F.stabilizerComparison :=
-  ((Over.mapPullbackAdj F.homX).isMonHom_homEquiv_iff _).2 fun A ↦
+  ((Over.mapPullbackAdj F.homX).isMonHom_homEquiv_iff_forall_map_comp _).2 fun A ↦
     ⟨F.map_one_comp_overStabilizerMap A, F.map_mul_comp_overStabilizerMap⟩
 
 variable {F} in

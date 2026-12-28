@@ -59,6 +59,11 @@ def groupSpaceIsoStabilizerAt :
       ((Hom.isomGroupoidSpace x hU
         (Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal h hU x)).stabilizerAt
           (CategoryTheory.yonedaEquiv.symm p)).toGrp :=
+  -- The source is the group object `(Over.sigmaGrp T).obj _` of the presheaf of automorphisms
+  -- (`toGrp_groupSpace`). The target is
+  -- `Grp.mk ((Over.pullback _).obj (Hom.isomGroupoid x).stabilizer)` by definition of
+  -- `Groups.Groupoid.stabilizerAt`, since the groupoid object underlying
+  -- `Hom.isomGroupoidSpace x _ _` is `Hom.isomGroupoid x`.
   GroupoidObject.isom.automorphismGrpIsoStabilizer.{u + 1} (P := U.obj) x p
 
 /-- The morphism underlying `groupSpaceIsoStabilizerAt` sends a point `(f, a)` of `G_{x p}` to the
@@ -67,6 +72,8 @@ arrow from `f^* p` to itself which `a` is: it is `GroupoidObject.isom.autToStabi
 lemma groupSpaceIsoStabilizerAt_hom_hom_hom :
     (groupSpaceIsoStabilizerAt h hU x p).hom.hom.hom =
       GroupoidObject.isom.autToStabilizer.{u + 1} (P := U.obj) x p :=
+  -- `groupSpaceIsoStabilizerAt` is `automorphismGrpIsoStabilizer x p`, with the source and the
+  -- target identified by definition as explained there.
   GroupoidObject.isom.automorphismGrpIsoStabilizer_hom_hom_hom.{u + 1} (P := U.obj) x p
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.automorphismGroupSpace

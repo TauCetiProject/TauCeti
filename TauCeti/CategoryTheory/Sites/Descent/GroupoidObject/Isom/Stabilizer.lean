@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Stabilizer
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Grp
 
-import TauCeti.CategoryTheory.Comma.Over.Transpose
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Transpose
+import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The stabilizer of the groupoid of isomorphisms
@@ -241,7 +241,7 @@ lemma autToStabilizer_left_snd :
     (autToStabilizer h p).left ≫
         pullback.snd (isom h).stabilizer.hom ((yonedaEquiv (F := (isom h).X)).symm p) =
       Over.sigmaPresheafFst _ :=
-  Over.w (autToStabilizer h p)
+  Over.mapPullbackAdj_homEquiv_left_snd _ _
 
 /-- **The square of the comparison is cartesian**: the arrows from `f^* p` to itself are exactly
 the arrows given by the automorphisms of `f^* (h p)`, each by a unique one. -/
@@ -253,7 +253,13 @@ theorem isPullback_stabilizerOfAut :
   · rintro ⟨f, a⟩ ⟨f', a'⟩ ⟨e, rfl : f = f'⟩
     obtain rfl : a = a' := arrowOfAut_injective h p f (congrArg Subtype.val e)
     rfl
-  · obtain ⟨a, ha⟩ := exists_arrowOfAut_eq h p f r.val hr ((s_app_eq_t_app r).symm.trans hr)
+  · have hs : r.val.source = P.map f.op p :=
+      (s_app_apply h r.val).symm.trans ((stabilizer_hom_app_apply r).symm.trans
+        (hr.trans (yonedaEquiv_symm_app_apply p T f)))
+    have ht : r.val.target = P.map f.op p :=
+      (t_app_apply h r.val).symm.trans ((s_app_eq_t_app r).symm.trans
+        ((s_app_apply h r.val).trans hs))
+    obtain ⟨a, ha⟩ := exists_arrowOfAut_eq h p f r.val hs ht
     exact ⟨⟨f, a⟩, Subtype.ext ha, rfl⟩
 
 instance isIso_autToStabilizer : IsIso (autToStabilizer h p) :=
@@ -280,9 +286,14 @@ private lemma map_one_comp_stabilizerOfAutOver :
     (Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).map
         (1 : A ⟶ Over.sigmaOver (H.automorphismPresheaf (objApp h (a := .mk (op S)) p) ⋙
           forget GrpCat)) ≫ stabilizerOfAutOver h p = 1 :=
-  stabilizer_hom_ext fun T t ↦
-    (coe_map_comp_stabilizerOfAutOver_app h p _ (Over.sigmaOver_one_left_app T t)).trans
-      ((arrowOfAut_one h p _).trans (coe_stabilizer_one_app t).symm)
+  stabilizer_hom_ext fun T t ↦ by
+    have ht : P.map (A.hom.app T t).op p =
+        ((Over.map ((yonedaEquiv (F := (isom h).X)).symm p)).obj A).hom.app T t := by
+      rw [Over.map_obj_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+      exact (yonedaEquiv_symm_app_apply p T (A.hom.app T t)).symm
+    exact (coe_map_comp_stabilizerOfAutOver_app h p _ (Over.sigmaOver_one_left_app T t)).trans
+      ((arrowOfAut_one h p _).trans ((congrArg ((isom h).e.app T) ht).trans
+        (coe_stabilizer_one_app t).symm))
 
 private lemma map_mul_comp_stabilizerOfAutOver
     (x y : A ⟶ Over.sigmaOver (H.automorphismPresheaf (objApp h (a := .mk (op S)) p) ⋙
@@ -303,7 +314,8 @@ end MonHom
 
 /-- **The comparison is a homomorphism of group objects** over `h_S`. -/
 instance isMonHom_autToStabilizer : IsMonHom (autToStabilizer h p) :=
-  ((Over.mapPullbackAdj ((yonedaEquiv (F := (isom h).X)).symm p)).isMonHom_homEquiv_iff _).2
+  (Adjunction.isMonHom_homEquiv_iff_forall_map_comp
+    (Over.mapPullbackAdj ((yonedaEquiv (F := (isom h).X)).symm p)) _).2
     fun _ ↦ ⟨map_one_comp_stabilizerOfAutOver h p, map_mul_comp_stabilizerOfAutOver h p⟩
 
 /-- **The automorphism group of `h p` is the stabilizer of `isom h` at `p`**: the group object over
