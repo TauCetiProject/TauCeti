@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.StrongLaw
 public import TauCeti.Probability.Process.Excursion.MarkovChain
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.MarkovChain.Returns
 
 /-!
@@ -78,6 +79,9 @@ return cycles of the chain started at a recurrent state `x` are independent copi
   `μ`-integrable if the cycle sum of `‖f - c‖` is integrable for some constant `c`.
 * `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
   large numbers for the Banach-valued sums over successive return cycles.
+* `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub`: on a countable state space, the cycle
+  sum of a coboundary along the transitions, `h y = u y - u z` whenever `κ y {z} > 0`, vanishes
+  almost surely, by telescoping along the path.
 
 ## References
 
@@ -565,5 +569,31 @@ theorem IsRecurrent.ae_tendsto_inv_smul_sum_excursion (hx : κ.IsRecurrent x) {h
   simpa only [hF] using hw
 
 end Excursion
+
+/-! ### Cycle sums of coboundaries -/
+
+section Coboundary
+
+variable [Countable α]
+
+variable (x) in
+/-- **Coboundaries have vanishing cycle sums.** On a countable state space, if `h y = u y - u z`
+along every transition `y → z` of positive mass, then the cycle sum of `h` from `x` vanishes almost
+surely for the chain started at `x`: on a path that returns to `x` it telescopes to `u x - u x`, and
+on a path that does not return it is the empty sum. -/
+theorem cycleSum_ae_eq_zero_of_eq_sub {G : Type*} [AddCommGroup G] {h u : α → G}
+    (hu : ∀ y z, 0 < κ y {z} → h y = u y - u z) :
+    cycleSum x h =ᵐ[markovChainLaw (Measure.dirac x) κ] 0 := by
+  filter_upwards [κ.ae_forall_sum_range_eq_sub hu (Measure.dirac x),
+    markovChainLaw_dirac_ae_apply_zero κ x] with w hw h0
+  by_cases hT : Function.hittingAfter w {x} 1 = ⊤
+  · exact cycleSum_of_hittingAfter_eq_top hT h
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hT
+  have hwn : w n = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hT
+    rwa [← hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe] at hmem
+  rw [cycleSum_of_hittingAfter_eq hn.symm, hw n, h0, hwn, sub_self, Pi.zero_apply]
+
+end Coboundary
 
 end ProbabilityTheory.Kernel
