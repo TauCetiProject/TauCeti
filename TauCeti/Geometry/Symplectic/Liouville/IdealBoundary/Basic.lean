@@ -29,7 +29,9 @@ field `Z`, every section `ι : S → M` of the flow, with `S` boundaryless,
 (`TauCeti.IsLiouvilleSection`) gives a homeomorphism `S ≃ ∂∞M`
 (`TauCeti.IsLiouvilleSection.idealBoundaryHomeomorph`), whose inverse is induced by the projection
 to the section. On a completion of a Liouville domain `S` is therefore compact
-(`TauCeti.IsLiouvilleSection.compactSpace`). The smooth and contact structures of `∂∞M` are in
+(`TauCeti.IsLiouvilleSection.compactSpace`), and the neighbourhoods of infinity are described by the
+flow-out of `S` at large times (`TauCeti.IsLiouvilleSection.eventually_cocompact_iff`). The smooth
+and contact structures of `∂∞M` are in
 `TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact`.
 
 ## Main definitions
@@ -37,6 +39,7 @@ to the section. On a completion of a Liouville domain `S` is therefore compact
 * `TauCeti.IdealContactBoundary Z`: the space of trajectories of `Z` off its skeleton.
 * `TauCeti.IdealContactBoundary.mk`, `TauCeti.IdealContactBoundary.lift`: the quotient map, and the
   map induced by a function constant along trajectories.
+* `TauCeti.IdealContactBoundary.openMk`: the quotient map on the open submanifold off the skeleton.
 * `TauCeti.IdealContactBoundary.homeomorphOfSection`: a continuous section of the quotient map is a
   homeomorphism onto the ideal contact boundary, if it has a continuous left inverse constant along
   trajectories.
@@ -55,7 +58,7 @@ to the section. On a completion of a Liouville domain `S` is therefore compact
 
 public section
 
-open Function Set Topology
+open Filter Function Set Topology
 open scoped Manifold
 
 namespace TauCeti
@@ -84,6 +87,16 @@ namespace IdealContactBoundary
 /-- The class in the ideal contact boundary of a point off the skeleton. -/
 def mk (x : ↥(liouvilleSkeleton Z)ᶜ) : IdealContactBoundary Z :=
   Quotient.mk _ x
+
+/-- The projection to the ideal contact boundary **on the open submanifold off the skeleton**: the
+map `TauCeti.IdealContactBoundary.mk`, with domain a manifold, so that it has a differential. -/
+def openMk (x : liouvilleSkeletonCompl Z) : IdealContactBoundary Z :=
+  mk (Z := Z) ⟨x, notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property⟩
+
+/-- The value of the projection on the open submanifold off the skeleton. -/
+theorem openMk_apply (x : liouvilleSkeletonCompl Z) :
+    openMk x = mk (Z := Z) ⟨x, notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property⟩ :=
+  (rfl)
 
 /-- The projection to the ideal contact boundary is a quotient map. -/
 theorem isQuotientMap_mk : IsQuotientMap (mk (Z := Z)) :=
@@ -322,6 +335,64 @@ theorem compactSpace [I.Boundaryless] {ω : SmoothTwoForm I M} {α : SmoothForm 
   have := h.compactSpace_idealContactBoundary hZα
   (hσ.idealBoundaryHomeomorph (h.contMDiff_of_interior_eq hZα)
     (h.isCompleteVectorField hZα)).symm.compactSpace
+
+omit [BoundarylessManifold I M] in
+include hσ in
+/-- The boundary time of a Liouville domain is bounded along a boundaryless section of the Liouville
+flow of its completion, since the section is compact. -/
+private theorem exists_forall_abs_liouvilleBoundaryTime_le [I.Boundaryless] {ω : SmoothTwoForm I M}
+    {α : SmoothForm I M ℝ 1} {W : Set M} (h : IsLiouvilleCompletion ω α W)
+    (hZα : RoughForm.interior Z ω.val = α.val) :
+    ∃ B, ∀ s, |liouvilleBoundaryTime Z W (ι s)| ≤ B := by
+  have := hσ.compactSpace h hZα
+  have := hσ.finiteDimensional
+  obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
+    ((h.continuousOn_liouvilleBoundaryTime hZα).comp_continuous hσ.contMDiff.continuous
+      hσ.notMem_liouvilleSkeleton).continuousOn
+  exact ⟨B, fun s ↦ hB s (mem_univ s)⟩
+
+omit [BoundarylessManifold I M] in
+include hσ in
+/-- **Neighbourhoods of infinity in a completion are described by a section of the flow.** Let `M`
+be a completion of a Liouville domain, with Liouville flow `ψ`, and let `ι : S → M` be a
+boundaryless section of the flow. A property holds outside a compact subset of `M` exactly when, for
+all large `t`, it holds at `ψₜ(ι s)` for every `s`. In particular `ψₜ(ι s)` leaves every compact
+set, uniformly in `s`. -/
+theorem eventually_cocompact_iff [I.Boundaryless] {ω : SmoothTwoForm I M}
+    {α : SmoothForm I M ℝ 1} {W : Set M} (h : IsLiouvilleCompletion ω α W)
+    (hZα : RoughForm.interior Z ω.val = α.val) {p : M → Prop} :
+    (∀ᶠ x in cocompact M, p x) ↔ ∀ᶠ t in atTop, ∀ s, p (flowOf Z t (ι s)) := by
+  have := hσ.finiteDimensional
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZα).of_le (by simp)
+  obtain ⟨B, hB⟩ := hσ.exists_forall_abs_liouvilleBoundaryTime_le h hZα
+  -- `ψₜ(ι s)` lies in `ψ_T(W)` exactly when its boundary time `τ(ι s) + t` is at most `T`.
+  have hmem (t T : ℝ) (s : S) : flowOf Z t (ι s) ∈ flowOf Z T '' W ↔
+      liouvilleBoundaryTime Z W (ι s) + t ≤ T := by
+    rw [← sub_nonpos, add_sub_assoc, ← h.liouvilleBoundaryTime_flowOf hZα
+      (hσ.notMem_liouvilleSkeleton s), h.liouvilleBoundaryTime_nonpos_iff hZα]
+    refine ⟨fun ⟨y, hy, hyt⟩ ↦ ?_, fun hs ↦ ⟨_, hs, ?_⟩⟩
+    · rwa [sub_eq_neg_add, ← h.flowOf_flowOf hZα, ← hyt, h.flowOf_flowOf hZα, neg_add_cancel,
+        flowOf_zero Z]
+    · rw [h.flowOf_flowOf hZα, add_sub_cancel]
+  constructor
+  · intro hp
+    obtain ⟨K, hK, hKp⟩ := hasBasis_cocompact.eventually_iff.1 hp
+    obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZα hK).exists
+    filter_upwards [eventually_gt_atTop (T + B)] with t ht s
+    refine hKp fun hs ↦ ?_
+    linarith [(hmem t T s).1 (hT hs), neg_le_of_abs_le (hB s)]
+  · intro hp
+    obtain ⟨T, hT⟩ := eventually_atTop.1 hp
+    filter_upwards [(h.isCompact_image_flowOf hZα h.isCompact (T + B)).compl_mem_cocompact]
+      with x hx
+    -- The skeleton lies in `ψ_{T + B}(W)`, so `x` is on the flow-out of the section.
+    have hxZ : x ∉ liouvilleSkeleton Z := fun hxZ ↦ hx ⟨flowOf Z (-(T + B)) x, interior_subset
+      (h.liouvilleSkeleton_subset_interior hZα ((flowOf_mem_liouvilleSkeleton_iff hZ1 _).2 hxZ)),
+      by rw [h.flowOf_flowOf hZα, add_neg_cancel, flowOf_zero Z]⟩
+    have hxe : flowOf Z _ (ι _) = x := hσ.flowOf_crossingTime_projection ⟨x, hxZ⟩
+    rw [← hxe] at hx ⊢
+    rw [mem_compl_iff, hmem, not_le] at hx
+    exact hT _ (by linarith [le_of_abs_le (hB (hσ.projection ⟨x, hxZ⟩))]) _
 
 end IsLiouvilleSection
 

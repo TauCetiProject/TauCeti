@@ -42,6 +42,8 @@ preserves the cooriented contact structures `ker ι^* α` and `ker ι'^* α`
 * `TauCeti.IsLiouvilleSection J Z ι`: `ι` is a section of the flow of `Z` off its skeleton.
 * `TauCeti.IsLiouvilleSection.projection`, `TauCeti.IsLiouvilleSection.crossingTime`: the point at
   which a trajectory meets the section, and the time from there.
+* `TauCeti.IsLiouvilleSection.openProjection`: the projection to the section, as a map on the open
+  submanifold off the skeleton.
 * `TauCeti.IsLiouvilleSection.symplectizationPartialDiffeomorph`: the flow-out of a section, as a
   diffeomorphism from `ℝ × S` onto the complement of the skeleton.
 * `TauCeti.IsLiouvilleSection.transition`: the diffeomorphism between two sections along the flow.
@@ -54,6 +56,8 @@ preserves the cooriented contact structures `ker ι^* α` and `ker ι'^* α`
   section.
 * `TauCeti.IsLiouvilleSection.isContactForm_mpullback`: the Liouville form restricts to a
   contact form on every section.
+* `TauCeti.IsLiouvilleSection.comp_diffeomorph`: a section composed with a diffeomorphism is a
+  section.
 * `TauCeti.IsLiouvilleSection.comp_transition`, `TauCeti.IsLiouvilleSection.liouvilleGraph`,
   `TauCeti.IsLiouvilleSection.transitionFactor_liouvilleGraph`: the sections are the Liouville
   graphs of the smooth positive functions over a given one, and the function is recovered from the
@@ -148,6 +152,22 @@ theorem projection_eq_iff {x : ↥(liouvilleSkeleton Z)ᶜ} {s : S} :
 @[simp]
 theorem projection_apply (s : S) : hσ.projection ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩ = s :=
   hσ.projection_eq_iff.2 ⟨0, flowOf_zero Z _⟩
+
+/-- **The projection to a section on the open submanifold off the skeleton**: the map
+`TauCeti.IsLiouvilleSection.projection`, with domain a manifold, so that it has a differential. -/
+noncomputable def openProjection (x : liouvilleSkeletonCompl Z) : S :=
+  hσ.projection ⟨x, notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property⟩
+
+/-- The value of the projection on the open submanifold off the skeleton. -/
+theorem openProjection_apply (x : liouvilleSkeletonCompl Z) :
+    hσ.openProjection x =
+      hσ.projection ⟨x, notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property⟩ :=
+  (rfl)
+
+/-- The projection to a section sends the point `ψₜ(ι s)` of the flow-out to `s`. -/
+theorem openProjection_flowOf {t : ℝ} {s : S} (hx : flowOf Z t (ι s) ∈ liouvilleSkeletonCompl Z) :
+    hσ.openProjection ⟨_, hx⟩ = s :=
+  (hσ.openProjection_apply _).trans (hσ.projection_eq_iff.2 ⟨t, rfl⟩)
 
 include hσ in
 /-- A manifold whose vector field has a section is finite-dimensional. -/
@@ -427,6 +447,12 @@ theorem isOpen_compl_liouvilleSkeleton : IsOpen (liouvilleSkeleton Z)ᶜ := by
   exact (hσ.isLocalDiffeomorph_flowOf_comp hZ hc).isOpen_range
 
 include hZ hc in
+/-- The projection to a section is smooth on the open submanifold off the skeleton. -/
+theorem contMDiff_openProjection : ContMDiff I J (⊤ : ℕ∞) hσ.openProjection :=
+  hσ.contMDiff_projection_comp hZ hc contMDiff_subtypeVal
+    fun x ↦ notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property
+
+include hZ hc in
 /-- The projection to a section is continuous on the complement of the skeleton. -/
 theorem continuous_projection : Continuous hσ.projection :=
   (hσ.contMDiff_projection_comp hZ hc (m := 0) (contMDiff_subtypeVal
@@ -536,6 +562,45 @@ theorem comp_transition :
     ⟨ι s, hσ.notMem_liouvilleSkeleton s⟩).symm
 
 end FlowOut
+
+/-! ### Reparametrization of a section -/
+
+section Reparametrization
+
+variable {J₁ : ModelWithCorners ℝ E' H''} {S₁ : Type*} [TopologicalSpace S₁] [ChartedSpace H'' S₁]
+  (hσ : IsLiouvilleSection J Z ι) (e : S₁ ≃ₘ^(⊤ : ℕ∞)⟮J₁, J⟯ S)
+
+include hσ in
+/-- **A reparametrized section is a section**: if `ι : S → M` is a section of the flow and
+`e : S₁ ≃ S` is a diffeomorphism, with `S₁` modelled on the same vector space as `S`, then `ι ∘ e`
+is a section of the flow. -/
+theorem comp_diffeomorph : IsLiouvilleSection J₁ Z (ι ∘ e) := by
+  have hd (s : S₁) : mfderiv J₁ I (ι ∘ e) s = (mfderiv J I ι (e s)).comp (mfderiv J₁ J e s) :=
+    mfderiv_comp s (hσ.contMDiff.mdifferentiable (by simp) _) (e.mdifferentiable (by simp) _)
+  refine ⟨hσ.contMDiff.comp e.contMDiff, fun s ↦ ?_, hσ.finrank_eq,
+    isTransverseAlong_iff.2 fun s ↦ ?_, fun s ↦ hσ.notMem_liouvilleSkeleton _, fun {x} hx ↦ ?_⟩
+  · rw [hd]
+    exact (hσ.injective_mfderiv _).comp (e.isInvertible_mfderiv (by simp)).injective
+  · rw [hd]
+    exact fun ⟨v, hv⟩ ↦ isTransverseAlong_iff.1 hσ.isTransverseAlong (e s) ⟨_, hv⟩
+  · exact e.bijective.existsUnique_iff.1 (hσ.existsUnique_flowOf_eq hx)
+
+/-- The projection to a reparametrized section is the projection to the section, read in the new
+parameter. -/
+@[simp]
+theorem projection_comp_diffeomorph (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    (hσ.comp_diffeomorph e).projection x = e.symm (hσ.projection x) :=
+  (hσ.comp_diffeomorph e).projection_eq_iff.2
+    ⟨_, by simpa using hσ.flowOf_crossingTime_projection x⟩
+
+/-- The projection to a reparametrized section on the open submanifold off the skeleton is the
+projection to the section, read in the new parameter. -/
+@[simp]
+theorem openProjection_comp_diffeomorph (x : liouvilleSkeletonCompl Z) :
+    (hσ.comp_diffeomorph e).openProjection x = e.symm (hσ.openProjection x) := by
+  rw [openProjection_apply, openProjection_apply, projection_comp_diffeomorph]
+
+end Reparametrization
 
 /-! ### The contact forms of the sections of a Liouville flow -/
 

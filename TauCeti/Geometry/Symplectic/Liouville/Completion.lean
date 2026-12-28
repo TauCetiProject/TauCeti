@@ -72,6 +72,8 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.isCompact_image_flowOf`: its time-`t` map carries compact sets to
+  compact sets.
 * `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_of_le`,
   `TauCeti.IsLiouvilleCompletion.isClosed_setOf_flowOf_neg_mem`: the times `t` for which the
   backward flow `ψ_{-t}` carries a point into `W` form a closed set, closed upwards.
@@ -338,6 +340,18 @@ theorem exists_flow_eq (h : IsLiouvilleCompletion ω α W)
   have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   exact ⟨globalFlow Z hZs (h.isCompleteVectorField hZ), fun t x ↦
     congrFun₂ (flowOf_eq_globalFlow hZs (h.isCompleteVectorField hZ)) t x⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- On a completion, the time-`t` map of the Liouville flow carries compact sets to compact sets. -/
+theorem isCompact_image_flowOf (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {K : Set M} (hK : IsCompact K) (t : ℝ) :
+    IsCompact (flowOf Z t '' K) := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · simp
+  have := h.finiteDimensional x
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  rw [funext (hψ t)]
+  exact hK.image (ψ.continuous_toFun t)
 
 /-- On a completion, the time-`t` map of the Liouville flow is the diffeomorphism
 `TauCeti.globalFlowDiffeomorph` of the complete smooth Liouville field. -/

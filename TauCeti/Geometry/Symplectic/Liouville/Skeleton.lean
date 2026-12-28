@@ -45,6 +45,7 @@ the other.
 
 * `TauCeti.liouvilleSkeleton`: the points whose forward trajectory under the flow of a vector field
   stays in a compact set.
+* `TauCeti.liouvilleSkeletonCompl`: the open submanifold off the skeleton.
 
 ## Main results
 
@@ -115,6 +116,30 @@ variable {Z : (x : M) → TangentSpace I x} {x : M}
 theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
+
+variable (Z) in
+/-- The **open submanifold off the skeleton**: the interior of the complement of the skeleton. It is
+the whole complement when the skeleton is closed
+(`TauCeti.mem_liouvilleSkeletonCompl_iff`), as on a completion of a Liouville domain. -/
+def liouvilleSkeletonCompl : TopologicalSpace.Opens M :=
+  ⟨interior (liouvilleSkeleton Z)ᶜ, isOpen_interior⟩
+
+/-- The underlying set of the open submanifold off the skeleton. -/
+@[simp]
+theorem coe_liouvilleSkeletonCompl :
+    (liouvilleSkeletonCompl Z : Set M) = interior (liouvilleSkeleton Z)ᶜ :=
+  (rfl)
+
+/-- The points of the open submanifold off the skeleton do not lie in the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl
+    (hx : x ∈ liouvilleSkeletonCompl Z) : x ∉ liouvilleSkeleton Z :=
+  interior_subset (coe_liouvilleSkeletonCompl (Z := Z) ▸ SetLike.mem_coe.2 hx)
+
+/-- If the skeleton is closed, the open submanifold off the skeleton consists of all points off the
+skeleton. -/
+theorem mem_liouvilleSkeletonCompl_iff (h : IsClosed (liouvilleSkeleton Z)) :
+    x ∈ liouvilleSkeletonCompl Z ↔ x ∉ liouvilleSkeleton Z := by
+  rw [← SetLike.mem_coe, coe_liouvilleSkeletonCompl, h.isOpen_compl.interior_eq, mem_compl_iff]
 
 /-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
 compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
