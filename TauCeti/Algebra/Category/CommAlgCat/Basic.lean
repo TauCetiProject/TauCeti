@@ -38,11 +38,11 @@ reflects limits. The forgetful functor to algebras is full.
 * `TauCeti.CommAlgCat.subsingleton_of_surjective_pi` gives disjointness of distinct factors
   in a product decomposition.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
-* `TauCeti.CommAlgCat.constantCurve`: the constant curve in a functor `G` on commutative algebras with a
-  given value. Here a *curve* is a natural transformation from `forget (CommAlgCat k)`, the functor
-  of points of the affine line, to `G`.
-* `TauCeti.CommAlgCat.app_mem_of_app_X_mem`: a curve lies in a subfunctor if its value at the coordinate
-  `X ∈ k[X]` does.
+* `TauCeti.CommAlgCat.constantCurve`: the constant curve in a functor `G` on commutative algebras
+  with a given value. Here a *curve* is a natural transformation from `forget (CommAlgCat k)`, the
+  functor of points of the affine line, to `G`.
+* `TauCeti.CommAlgCat.app_mem_of_app_X_mem`: a curve lies in a subfunctor if its value at the
+  coordinate `X ∈ k[X]` does.
 -/
 
 public section
