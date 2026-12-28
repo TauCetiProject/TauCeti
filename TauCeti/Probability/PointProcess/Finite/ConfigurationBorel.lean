@@ -9,7 +9,9 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 public import Mathlib.Data.Finset.Sort
+import TauCeti.MeasureTheory.Constructions.Polish.RealInjection
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
+import TauCeti.MeasureTheory.MeasurableSpace.Sigma
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 
 /-!
@@ -188,42 +190,14 @@ theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated
     Measurable (uncurry g) ↔
       ∀ n : ℕ, Measurable fun z : T × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
   refine ⟨fun hg ↦ hg.comp_toConfig_snd, fun hg ↦ ?_⟩
-  obtain hS | ⟨⟨ξ₀⟩⟩ := isEmpty_or_nonempty S
-  · have he : uncurry g = fun p : T × Finset S ↦ g p.1 (toConfig (Fin.elim0 : Fin 0 → S)) :=
-      funext fun p ↦ congrArg (g p.1) (Subsingleton.elim _ _)
-    rw [he]
-    exact (hg 0).comp (measurable_fst.prodMk measurable_const)
-  -- An injective measurable real-valued map orders the points, and the increasing enumeration
-  -- `E x` of a configuration `x` is measurable in `x`.
-  obtain ⟨φ, hφ, hφi⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated S
-  have hf : Measurable (embeddingReal (ℕ → Bool) ∘ φ) := (measurable_embeddingReal _).comp hφ
-  have hfi : Injective (embeddingReal (ℕ → Bool) ∘ φ) :=
-    (measurableEmbedding_embeddingReal _).injective.comp hφi
-  let E := increasingTuplesMeasurableEquiv _ hf hfi
-  -- the first `n` entries of an enumeration, padded with `ξ₀`
-  let pad (n : ℕ) (z : Σ m : ℕ, Fin m → S) : Fin n → S := fun i ↦
-    if h : (i : ℕ) < z.1 then z.2 ⟨i, h⟩ else ξ₀
-  have hpad (n : ℕ) : Measurable (pad n) := measurable_pi_iff.2 fun i ↦
-    measurable_sigma_iff.2 fun m ↦ by
-      by_cases h : (i : ℕ) < m
-      · simpa only [pad, h, dite_true] using measurable_pi_apply (⟨i, h⟩ : Fin m)
-      · simpa only [pad, h, dite_false] using measurable_const
-  have hcfg (x : Finset S) : toConfig (pad x.card (E.symm x).val) = x := by
-    have hx : toConfig (E.symm x).val.2 = x := by
-      simpa only [E, increasingTuplesMeasurableEquiv_apply] using E.apply_symm_apply x
-    have hinj : Injective (E.symm x).val.2 := (E.symm x).property.injective.of_comp
-    generalize (E.symm x).val = z at hx hinj
-    obtain ⟨m, t⟩ := z
-    subst hx
-    rw [card_toConfig_of_injective hinj]
-    congr 1
-    funext i
-    simp [pad]
-  have h := (measurable_from_prod_countable_right (f := fun p : ℕ × (T × Finset S) ↦
-    g p.2.1 (toConfig (pad p.1 (E.symm p.2.2).val))) fun n ↦ (hg n).comp
-      (measurable_fst.prodMk ((hpad n).comp
-        (measurable_subtypeVal.comp (E.symm.measurable.comp measurable_snd))))).comp
-    ((measurable_card.comp measurable_snd).prodMk measurable_id)
-  simpa only [Function.comp_def, id_eq, hcfg, uncurry_def] using h
+  obtain ⟨f, hf, hfi, -⟩ := exists_measurable_injective_norm_le S
+  let E := increasingTuplesMeasurableEquiv f hf hfi
+  have hcfg (x : Finset S) : toConfig (E.symm x).val.2 = x := by
+    simpa only [E, increasingTuplesMeasurableEquiv_apply] using E.apply_symm_apply x
+  have h : Measurable fun p : T × (Σ n : ℕ, Fin n → S) ↦ g p.1 (toConfig p.2.2) :=
+    measurable_prod_sigma_iff.2 hg
+  simpa only [Function.comp_def, hcfg, uncurry_def] using
+    h.comp (measurable_fst.prodMk
+      (measurable_subtypeVal.comp (E.symm.measurable.comp measurable_snd)))
 
 end TauCeti

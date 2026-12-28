@@ -157,9 +157,9 @@ theorem measurable_gibbsIntensity_toConfig [MeasurableSpace S] (hH : IsEnergyMea
   have hc : Measurable fun p : S × (Fin n → S) ↦ toConfig p.2 :=
     (measurable_toConfig n).comp measurable_snd
   have hw := measurable_gibbsWeight hH β
-  simp_rw [gibbsIntensity_def]
+  simp_rw [gibbsIntensity_def, ← papangelou_def]
   exact Measurable.ite ((isEnergyMeasurable_iff.1 hH).2.preimage hc) measurable_const
-    (measurable_const.mul ((measurable_insert_toConfig hw n).div (hw.comp hc)))
+    (measurable_const.mul (measurable_papangelou_toConfig hw n))
 
 /-- The conditional intensity of a measurable energy at a fixed point is a measurable function of
 the configuration. -/
