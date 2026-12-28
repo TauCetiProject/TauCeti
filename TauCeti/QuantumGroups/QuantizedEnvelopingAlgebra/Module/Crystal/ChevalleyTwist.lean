@@ -60,7 +60,6 @@ section Operators
 
 variable {i : ι} (hM : IsIntegrableAlong D q M {i})
   (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
-  (hM' : IsIntegrableAlong D q (ChevalleyTwist D q M) {i})
 
 local notation "F^(" n ")" => quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n
 
@@ -83,9 +82,10 @@ include hM in
 /-- In the twist, the lowest vector `w = Fᵢ^(p) u` of the string of `u` is killed by `Eᵢ` and has a
 weight `μ` with `⟨μ, hᵢ⟩ = p`. So the `Fᵢ^(k) w` are a string for the operators of the twist. -/
 private theorem isOperatorString_lowest :
-    IsOperatorString (lusztigF D q (ChevalleyTwist D q M) i hM' hgen)
-      (lusztigE D q (ChevalleyTwist D q M) i hM' hgen) (fun k => F^(k) • ω (F^(p) • u)) p := by
-  refine hM'.isOperatorString_lusztig hgen (lam := -(lam - p • D.root i)) ?_ ?_ ?_
+    IsOperatorString (lusztigF D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen)
+      (lusztigE D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen)
+      (fun k => F^(k) • ω (F^(p) • u)) p := by
+  refine hM.chevalleyTwist.isOperatorString_lusztig hgen (lam := -(lam - p • D.root i)) ?_ ?_ ?_
   · rw [chevalleyTwist_mem_weightSpace_iff, neg_neg]
     exact quantumDividedPower_f_smul_mem_weightSpace hu i p _
   · have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hu he (hM.exists_pow_f_smul_eq_zero rfl u)
@@ -97,16 +97,18 @@ private theorem isOperatorString_lowest :
 
 end String
 
-/-- **Lusztig's lowering operator of the twist** is the raising operator of `M`, for `M` and its
-twist integrable along `i` and generic `qᵢ`. -/
+/-- **Lusztig's lowering operator of the twist** is the raising operator of `M`, for `M`
+integrable along `i` and generic `qᵢ`. -/
 theorem lusztigF_chevalleyTwist (x : M) :
-    lusztigF D q (ChevalleyTwist D q M) i hM' hgen (ω x) = ω (lusztigE D q M i hM hgen x) := by
-  refine LinearMap.congr_fun (hM.linearMap_ext hgen (g := lusztigF D q _ i hM' hgen ∘ₗ
-    (ω).toLinearMap) (h := (ω).toLinearMap ∘ₗ lusztigE D q M i hM hgen)
+    lusztigF D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen (ω x) =
+      ω (lusztigE D q M i hM hgen x) := by
+  refine LinearMap.congr_fun (hM.linearMap_ext hgen
+    (g := lusztigF D q _ i hM.chevalleyTwist hgen ∘ₗ (ω).toLinearMap)
+    (h := (ω).toLinearMap ∘ₗ lusztigE D q M i hM hgen)
     fun lam u n m hu he hnm => ?_) x
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hp : D.pairing lam (D.coroot i) = (n + m : ℕ) := by exact_mod_cast hnm
-  have hs := isOperatorString_lowest hM hgen hM' hu he hp
+  have hs := isOperatorString_lowest hM hgen hu he hp
   rw [← quantumDividedPower_f_smul_lowest hgen hu he hp rfl]
   refine (hs.left_apply_eq m).trans ?_
   cases n with
@@ -117,26 +119,17 @@ theorem lusztigF_chevalleyTwist (x : M) :
     rw [lusztigE_quantumDividedPower_succ_smul hM hgen hu he (by omega)]
     exact quantumDividedPower_f_smul_lowest hgen hu he hp (by omega)
 
-/-- **Lusztig's raising operator of the twist** is the lowering operator of `M`, for `M` and its
-twist integrable along `i` and generic `qᵢ`. -/
+/-- **Lusztig's raising operator of the twist** is the lowering operator of `M`, for `M`
+integrable along `i` and generic `qᵢ`. -/
 theorem lusztigE_chevalleyTwist (x : M) :
-    lusztigE D q (ChevalleyTwist D q M) i hM' hgen (ω x) = ω (lusztigF D q M i hM hgen x) := by
-  refine LinearMap.congr_fun (hM.linearMap_ext hgen (g := lusztigE D q _ i hM' hgen ∘ₗ
-    (ω).toLinearMap) (h := (ω).toLinearMap ∘ₗ lusztigF D q M i hM hgen)
-    fun lam u n m hu he hnm => ?_) x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have hp : D.pairing lam (D.coroot i) = (n + m : ℕ) := by exact_mod_cast hnm
-  have hs := isOperatorString_lowest hM hgen hM' hu he hp
-  rw [lusztigF_quantumDividedPower_smul hM hgen he,
-    ← quantumDividedPower_f_smul_lowest hgen hu he hp rfl]
-  cases m with
-  | zero =>
-    refine hs.right_apply_zero.trans ?_
-    rw [quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hu he
-      (hM.exists_pow_f_smul_eq_zero rfl u) (by omega), map_zero]
-  | succ m =>
-    exact (hs.right_apply_succ m (by omega)).trans
-      (quantumDividedPower_f_smul_lowest hgen hu he hp (by omega))
+    lusztigE D q (ChevalleyTwist D q M) i hM.chevalleyTwist hgen (ω x) =
+      ω (lusztigF D q M i hM hgen x) := by
+  -- Twisting twice gives back `M`, so this is `lusztigF_chevalleyTwist` for the twist.
+  apply (QuantizedEnvelopingAlgebra.chevalleyTwist D q (ChevalleyTwist D q M)).injective
+  rw [← lusztigF_chevalleyTwist hM.chevalleyTwist hgen, ← chevalleyTwistTwistEquiv_apply,
+    ← chevalleyTwistTwistEquiv_apply]
+  simpa only [LinearEquiv.coe_coe] using (map_lusztigF hM hgen hM.chevalleyTwist.chevalleyTwist
+    (chevalleyTwistTwistEquiv M).toLinearMap x).symm
 
 end Operators
 
@@ -148,16 +141,16 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O K] [Module O M] [Is
   [Module O (ChevalleyTwist D q M)] [IsScalarTower O K (ChevalleyTwist D q M)]
   {L : Submodule O M} {B : Set M}
 
-/-- **Crystal bases of the twist.** Let `M` and its twist be integrable along the simple roots
-`g k`, with `q_(g k)` generic. Then `(L, B)` is a crystal basis of the twist for Lusztig's operators
+/-- **Crystal bases of the twist.** Let `M` be integrable along the simple roots `g k`, with
+`q_(g k)` generic. Then `(L, B)` is a crystal basis of the twist for Lusztig's operators
 at the `g k` if and only if it is one of `M`. Here `L` and `B` are transported along the identity
 map from `M` to its twist. -/
 theorem isCrystalBasis_chevalleyTwist_lusztig_iff {κ : Type*} {g : κ → ι}
     (hM : ∀ k, IsIntegrableAlong D q M {g k})
-    (hM' : ∀ k, IsIntegrableAlong D q (ChevalleyTwist D q M) {g k})
     (hgen : ∀ k, IsGenericQuantumParameter (q ^ D.symmetrizer (g k))) :
-    IsCrystalBasis (fun k => lusztigF D q (ChevalleyTwist D q M) (g k) (hM' k) (hgen k))
-        (fun k => lusztigE D q (ChevalleyTwist D q M) (g k) (hM' k) (hgen k))
+    IsCrystalBasis
+        (fun k => lusztigF D q (ChevalleyTwist D q M) (g k) (hM k).chevalleyTwist (hgen k))
+        (fun k => lusztigE D q (ChevalleyTwist D q M) (g k) (hM k).chevalleyTwist (hgen k))
         (weightSpace D q (ChevalleyTwist D q M))
         (L.map ((ω).restrictScalars O).toLinearMap) (ω '' B) ↔
       IsCrystalBasis (fun k => lusztigF D q M (g k) (hM k) (hgen k))
@@ -181,15 +174,14 @@ theorem isCrystalBasis_chevalleyTwist_lusztig_iff {κ : Type*} {g : κ → ι}
           rw [chevalleyTwist_mem_weightSpace_iff, neg_neg] at hx
           rwa [LinearEquiv.symm_apply_apply]
     have hL : (L.map ((ω).restrictScalars O).toLinearMap).map
-        ((ω).symm.restrictScalars O).toLinearMap = L := by
-      ext x
-      simp [Submodule.mem_map]
-    have hB : (ω).symm '' (ω '' B) = B := by simp [Set.image_image]
+        ((ω).symm.restrictScalars O).toLinearMap = L :=
+      (Submodule.map_symm_eq_iff ((ω).restrictScalars O)).mpr rfl
+    have hB : (ω).symm '' (ω '' B) = B := (ω).toEquiv.symm_image_image B
     rwa [hL, hB] at h1
   · exact (h.symm.of_forall_exists_le (P' := fun mu => weightSpace D q M (-mu))
       fun mu => ⟨-mu, by rw [neg_neg]⟩).map ω
-        (fun k x => (lusztigF_chevalleyTwist (hM k) (hgen k) (hM' k) x).symm)
-        (fun k x => (lusztigE_chevalleyTwist (hM k) (hgen k) (hM' k) x).symm)
+        (fun k x => (lusztigF_chevalleyTwist (hM k) (hgen k) x).symm)
+        (fun k x => (lusztigE_chevalleyTwist (hM k) (hgen k) x).symm)
         fun _ _ hx => chevalleyTwist_mem_weightSpace_iff.mpr hx
 
 /-! ### The crystal of the twist -/
@@ -225,16 +217,16 @@ noncomputable def IsIntegrable.chevalleyTwistStrictIso
       exact h.mem_crystal_wt _ _ _ b)
     fun i b => by
       have hmem (x : M) : ω x ∈ maximalIdeal O • L' ↔ x ∈ maximalIdeal O • L := by
-        rw [← hL, ← Submodule.map_smul'', Submodule.mem_map]
-        exact ⟨fun ⟨y, hy, hyx⟩ => (ω).injective hyx ▸ hy, fun hx => ⟨x, hx, rfl⟩⟩
+        rw [← hL, ← Submodule.map_smul'', Submodule.mem_map_equiv]
+        simp
       refine Option.ext fun c => ?_
       obtain ⟨c, rfl⟩ := ((ω).toEquiv.subtypeEquiv hB).surjective c
       rw [h'.crystal_e_eq_some_iff, KashiwaraCrystal.dual_e, Option.map_eq_some_iff]
-      simp only [EmbeddingLike.apply_eq_iff_eq, exists_eq_right]
+      simp only [EmbeddingLike.apply_eq_iff_eq, exists_eq_right, Equiv.subtypeEquiv_apply,
+        LinearEquiv.coe_toEquiv]
       have key := hmem (lusztigF D q M i (hM.isIntegrableAlong {i})
         (hq.pow (D.symmetrizer_pos i)) b - c)
-      rw [map_sub, ← lusztigE_chevalleyTwist _ _ (hM.chevalleyTwist.isIntegrableAlong {i})] at key
-      -- The values of the bijection `B ≃ B'` are the images under `ω`, by definition.
+      rw [map_sub, ← lusztigE_chevalleyTwist] at key
       exact key.trans (h.crystal_f_eq_some_iff _ _ _).symm
 
 /-- The strict isomorphism is the identity map from `M` to its twist. -/
@@ -242,8 +234,7 @@ noncomputable def IsIntegrable.chevalleyTwistStrictIso
 theorem IsIntegrable.chevalleyTwistStrictIso_apply
     (hL : L.map ((ω).restrictScalars O).toLinearMap = L') (hB : ∀ x, x ∈ B ↔ ω x ∈ B') (b : B) :
     (hM.chevalleyTwistStrictIso hq h h' hL hB b : ChevalleyTwist D q M) = ω b := by
-  rw [IsIntegrable.chevalleyTwistStrictIso, KashiwaraCrystal.IsUpperSeminormal.strictIso_apply]
-  rfl
+  simp [IsIntegrable.chevalleyTwistStrictIso]
 
 end Crystal
 
