@@ -129,9 +129,9 @@ theorem isRectifiable_immersionMeasure_riemannianVolume :
     IsRectifiable (immersionMeasure I J hi (riemannianVolume I M) m) := by
   rw [immersionMeasure_riemannianVolume_eq_rectifiableVarifold hi hf hinner m]
   have hd := hf.mdifferentiable one_ne_zero
-  have hS := Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd
-  have hSm := Manifold.measurableSet_range_of_injective_mfderiv hd hi
-  exact isRectifiable_rectifiableVarifold hS hSm.nullMeasurableSet
+  exact isRectifiable_rectifiableVarifold
+    (Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd)
+    (Manifold.measurableSet_range_of_injective_mfderiv hd hi).nullMeasurableSet
     ((aemeasurable_encard_fiber_of_inner_mfderiv hf hinner).const_mul _).restrict
 
 /-- **Immersed manifolds are integral varifolds.** The varifold of an isometric immersion `f`, for
@@ -144,9 +144,8 @@ theorem isIntegerRectifiable_immersionMeasure_riemannianVolume
   have hd := hf.mdifferentiable one_ne_zero
   have hS := Manifold.countablyRectifiable_range_of_mdifferentiable rfl hd
   have hSm := Manifold.measurableSet_range_of_injective_mfderiv hd hi
-  have hθ : AEMeasurable (fun y ↦ (m * ((f ⁻¹' {y}).encard : ℝ≥0∞)))
-      (μHE[finrank ℝ E].restrict (range f)) :=
-    ((aemeasurable_encard_fiber_of_inner_mfderiv hf hinner).const_mul _).restrict
+  have hθ := ((aemeasurable_encard_fiber_of_inner_mfderiv hf hinner).const_mul
+    (m : ℝ≥0∞)).restrict (s := range f)
   have hfin : IsFiniteMeasureOnCompacts (rectifiableVarifold J (finrank ℝ E) (range f)
       fun y ↦ m * ((f ⁻¹' {y}).encard : ℝ≥0∞)) := h ▸ ‹_›
   rw [h, isIntegerRectifiable_rectifiableVarifold_iff hS hSm.nullMeasurableSet hθ]

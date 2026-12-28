@@ -32,9 +32,7 @@ Let `M` be a second countable Riemannian manifold without boundary, with its Rie
 * Conversely the image in `M` of a measurable subset of a `k`-dimensional manifold, under a map that
   is differentiable at its points, is countably `k`-rectifiable
   (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`). So are a countable union of
-  such images (`TauCeti.Manifold.countablyRectifiable_iUnion_image_of_mdifferentiableAt`) and the
-  range of a differentiable map
-  (`TauCeti.Manifold.countablyRectifiable_range_of_mdifferentiable`).
+  such images and the range of a differentiable map.
 
 ## References
 

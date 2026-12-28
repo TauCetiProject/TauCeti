@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Topology.Compactness.SigmaCompact
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
@@ -16,11 +18,16 @@ tend to its integral over their union. No measurability of `f` or of the sets is
 the `ℝ≥0∞`-valued counterpart of Mathlib's `MeasureTheory.tendsto_setIntegral_of_monotone`, and it
 computes integrals over unbounded domains by exhausting them with bounded pieces.
 
+A function whose integrals over the compact pieces of a σ-compact set are finite is finite almost
+everywhere on that set.
+
 ## Main statements
 
 * `TauCeti.tendsto_setLIntegral_of_monotone`: `∫⁻_{s i} f → ∫⁻_{⋃ i, s i} f` for monotone `s`.
 * `TauCeti.setLIntegral_le_of_forall_inter_le`: `∫_A g ≤ c` when the integrals over the pieces
   `A ∩ V n` of an exhaustion `V` of `A` are eventually bounded by a family converging to `c`.
+* `IsSigmaCompact.ae_restrict_inter_lt_top`: `f < ∞` almost everywhere on `s ∩ t`, for a σ-compact
+  set `t`, when the integrals of `f` over `s ∩ K` are finite for all compact `K ⊆ t`.
 -/
 
 public section
@@ -57,3 +64,19 @@ theorem setLIntegral_le_of_forall_inter_le {α ι : Type*} [MeasurableSpace α] 
   exact le_of_tendsto_of_tendsto h1 hf h
 
 end TauCeti
+
+open MeasureTheory Set
+open scoped ENNReal
+
+/-- **Local integrability implies finiteness almost everywhere.** If `t` is σ-compact and `f` has
+finite integral over `s ∩ K` for every compact `K ⊆ t`, then `f` is finite almost everywhere on
+`s ∩ t`. The sets `s` and `t` need not be measurable. -/
+theorem IsSigmaCompact.ae_restrict_inter_lt_top {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} {s t : Set X} (ht : IsSigmaCompact t) {f : X → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.restrict s))
+    (h : ∀ K, IsCompact K → K ⊆ t → ∫⁻ x in s ∩ K, f x ∂μ ≠ ∞) :
+    ∀ᵐ x ∂μ.restrict (s ∩ t), f x < ∞ := by
+  obtain ⟨K, hK, rfl⟩ := ht
+  rw [inter_iUnion, ae_restrict_iUnion_iff]
+  exact fun n ↦ ae_lt_top' (hf.mono_measure (Measure.restrict_mono_set _ inter_subset_left))
+    (h _ (hK n) (subset_iUnion K n))

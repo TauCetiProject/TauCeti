@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.GrassmannBundle
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
+import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import TauCeti.MeasureTheory.Measure.Restrict.Indicator
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -26,19 +27,10 @@ Euclidean space the differential of `e` carries them to the approximate tangent 
 As in the Euclidean case (`Euclidean.rectifiableVarifold`), neither local finiteness of `θ μHE[k]⌞S`
 nor positivity of `θ` is required. For an almost everywhere measurable `θ`, `v(S, θ)` determines
 `θ`, extended by zero off `S`, up to null sets
-(`TauCeti.grassmannBundle.rectifiableVarifold_eq_iff`).
-
-## Main declarations
-
-* `TauCeti.grassmannBundle.rectifiableVarifold I k S θ`: the varifold `v(S, θ)` on `M`.
-* `TauCeti.grassmannBundle.weight_rectifiableVarifold`: `‖v(S, θ)‖ = θ μHE[k]⌞S`, and
-  `TauCeti.grassmannBundle.rectifiableVarifold_univ`, its mass.
-* `TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`: `v(S, θ)` is finite
-  on compact sets exactly when `θ` is locally integrable on `S`.
-* `TauCeti.grassmannBundle.eq_rectifiableVarifold_iff`: `v(S, θ)` is the varifold with weight
-  `θ μHE[k]⌞S` almost all of whose planes are tangent planes of `S`.
-* `TauCeti.grassmannBundle.rectifiableVarifold_eq_iff`: the almost everywhere uniqueness of the
-  data.
+(`TauCeti.grassmannBundle.rectifiableVarifold_eq_iff`). Its weight is `θ μHE[k]⌞S`
+(`TauCeti.grassmannBundle.weight_rectifiableVarifold`), and it is the only varifold with this weight
+almost all of whose planes are tangent planes of `S`
+(`TauCeti.grassmannBundle.eq_rectifiableVarifold_iff`).
 
 ## References
 
@@ -144,12 +136,11 @@ theorem rectifiableVarifold_eq_map (hS : CountablyRectifiable k S)
   exact (h.choose_spec.2.ae_eq hP hS hSm).mono fun x hx hxS ↦
     congrArg _ (Euclidean.grassmannian.ext_range (hx hxS))
 
+variable (I) in
 /-- The varifold `v(S, θ)` is given by a measurable tangent plane field of `S`, or there are no
 `k`-planes and `μHE[k]⌞S` vanishes. -/
-private theorem rectifiableVarifold_cases (I : ModelWithCorners ℝ E H) [IsManifold I 1 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
-    (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
+private theorem rectifiableVarifold_cases (hS : CountablyRectifiable k S)
+    (hSm : NullMeasurableSet S μHE[k]) :
     (∃ P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k,
       (Measurable fun x ↦ fiberIncl E (TangentSpace I : M → Type _) k x (P x)) ∧
         Manifold.IsTangentPlaneField I k S
@@ -162,13 +153,12 @@ private theorem rectifiableVarifold_cases (I : ModelWithCorners ℝ E H) [IsMani
   · have h : finrank ℝ (p.val.snd.range : Submodule ℝ E) = k :=
       Euclidean.grassmannian.finrank_range (mem_grassmannBundle.1 p.property)
     exact hk.not_ge (h ▸ Submodule.finrank_le _)
-  · obtain ⟨ι, _, U, f, -, hf, -, hnull⟩ := Manifold.exists_immersed_cover I hS hSm
-    rw [Measure.restrict_eq_zero]
-    refine measure_mono_null (t := S \ ⋃ i, f i '' U i) (fun x hx ↦ ⟨hx, fun h ↦ ?_⟩) hnull
-    obtain ⟨i, u, hu, -⟩ := mem_iUnion.1 h
-    let D : EuclideanSpace ℝ (Fin k) →L[ℝ] E := mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) I (f i) u
-    have h := LinearMap.finrank_le_finrank_of_injective (f := D.toLinearMap) (hf i u hu).2
-    exact hk.not_ge (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k) ▸ h)
+  · obtain ⟨T, hT⟩ := Manifold.exists_isTangentPlaneField I hS hSm
+    rw [Measure.restrict_eq_zero, measure_eq_zero_iff_ae_notMem]
+    refine (hT.ae_finrank_eq hS hSm).mono fun x hx hxS ↦ hk.not_ge ?_
+    -- The tangent space at `x` is `E`.
+    let P : Submodule ℝ E := T x
+    exact (hx hxS).symm.trans_le P.finrank_le
 
 /-- The weight of `v(S, θ)` is `θ μHE[k]⌞S`. -/
 theorem weight_rectifiableVarifold (hS : CountablyRectifiable k S)
@@ -211,14 +201,8 @@ theorem ae_lt_top_of_isFiniteMeasureOnCompacts (hS : CountablyRectifiable k S)
     ∀ᵐ x ∂μHE[k], x ∈ S → θ x < ∞ := by
   have hfin := (isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS hSm).1 ‹_›
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have hpiece (n : ℕ) : ∀ᵐ x ∂μHE[k], x ∈ S ∩ compactCovering M n → θ x < ∞ :=
-    (ae_restrict_iff'₀ (hSm.inter
-      (isCompact_compactCovering M n).measurableSet.nullMeasurableSet)).1 <|
-      ae_lt_top' (hθ.mono_measure (Measure.restrict_mono_set _ inter_subset_left))
-        (hfin _ (isCompact_compactCovering M n))
-  filter_upwards [ae_all_iff.2 hpiece] with x hx hxS
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (iUnion_compactCovering M ▸ mem_univ x)
-  exact hx n ⟨hxS, hn⟩
+  have h := isSigmaCompact_univ.ae_restrict_inter_lt_top hθ fun K hK _ ↦ hfin K hK
+  rwa [inter_univ, ae_restrict_iff'₀ hSm] at h
 
 /-- **Characterisation of `v(S, θ)`.** Let `T` be a tangent plane field of `S`. A varifold `V` is
 `v(S, θ)` exactly when it has the weight of `v(S, θ)` and the plane of `V`-almost every point of the
@@ -378,17 +362,11 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS : S₁ =ᵐ[μHE[k]] S₂) (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
     rectifiableVarifold I k S₁ θ₁ = rectifiableVarifold I k S₂ θ₂ := by
-  have hiff : ∀ᵐ x ∂μHE[k], (x ∈ S₁ ↔ x ∈ S₂) := hS.mem_iff
+  have h := indicator_ae_eq_indicator hS hθ
   have hS₂m := hS₁m.congr hS
-  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) := by
-    rw [← Measure.restrict_congr_set hS]
-    refine hθ₁.congr ((ae_restrict_iff'₀ hS₁m).2 ?_)
-    filter_upwards [hiff, hθ] with x hx hxθ hx₁ using hxθ ⟨hx₁, hx.1 hx₁⟩
-  rw [rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂]
-  filter_upwards [hiff, hθ] with x hx hxθ
-  by_cases h : x ∈ S₁
-  · rw [indicator_of_mem h, indicator_of_mem (hx.1 h), hxθ ⟨h, hx.1 h⟩]
-  · rw [indicator_of_notMem h, indicator_of_notMem fun h' ↦ h (hx.2 h')]
+  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) :=
+    (aemeasurable_indicator_iff₀ hS₂m).1 (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).congr h)
+  exact (rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂).2 h
 
 /-! ### Restriction and sums -/
 
@@ -432,8 +410,6 @@ theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
   rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m]
   refine rectifiableVarifold_congr (hS₁.union hS₂) (hS₁m.union hS₂m) hθ .rfl ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hxS
-  rcases hxS.1 with hx₁ | hx₂
-  · simp [hx₁, show x ∉ S₂ from fun hx₂ ↦ hx ⟨hx₁, hx₂⟩]
-  · simp [hx₂, show x ∉ S₁ from fun hx₁ ↦ hx ⟨hx₁, hx₂⟩]
+  rw [← indicator_of_mem hxS.1 θ, indicator_union_of_notMem_inter hx, Pi.add_apply]
 
 end TauCeti.grassmannBundle

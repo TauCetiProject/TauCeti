@@ -34,8 +34,7 @@ differential of the inverse chart, and the fields of countably many charts are g
 
 ## References
 
-* L. Simon, *Lectures on Geometric Measure Theory*, §11 (approximate tangent spaces), §15 and §38
-  (rectifiable varifolds).
+* L. Simon, *Lectures on Geometric Measure Theory*, §11, §15 and §38.
 -/
 
 public section

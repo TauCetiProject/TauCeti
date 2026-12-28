@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 public import TauCeti.Geometry.MeasureTheory.Varifold.PlaneField
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
+import TauCeti.MeasureTheory.Measure.Restrict.Indicator
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -265,17 +266,11 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS : S₁ =ᵐ[μHE[k]] S₂) (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
     rectifiableVarifold k W S₁ θ₁ = rectifiableVarifold k W S₂ θ₂ := by
-  have hiff : ∀ᵐ x ∂μHE[k], (x ∈ S₁ ↔ x ∈ S₂) := hS.mem_iff
+  have h := indicator_ae_eq_indicator hS hθ
   have hS₂m := hS₁m.congr hS
-  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) := by
-    rw [← Measure.restrict_congr_set hS]
-    refine hθ₁.congr ((ae_restrict_iff'₀ hS₁m).2 ?_)
-    filter_upwards [hiff, hθ] with x hx hxθ hx₁ using hxθ ⟨hx₁, hx.1 hx₁⟩
-  rw [rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂]
-  filter_upwards [hiff, hθ] with x hx hxθ _
-  by_cases h : x ∈ S₁
-  · rw [indicator_of_mem h, indicator_of_mem (hx.1 h), hxθ ⟨h, hx.1 h⟩]
-  · rw [indicator_of_notMem h, indicator_of_notMem fun h' ↦ h (hx.2 h')]
+  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) :=
+    (aemeasurable_indicator_iff₀ hS₂m).1 (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).congr h)
+  exact (rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂).2 (h.mono fun _ hx _ ↦ hx)
 
 /-! ### Restriction and sums -/
 
@@ -359,9 +354,7 @@ theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
   rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m]
   refine rectifiableVarifold_congr (hS₁.union hS₂) (hS₁m.union hS₂m) hθ .rfl ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hxS
-  rcases hxS.1 with hx₁ | hx₂
-  · simp [hx₁, show x ∉ S₂ from fun hx₂ ↦ hx ⟨hx₁, hx₂⟩]
-  · simp [hx₂, show x ∉ S₁ from fun hx₁ ↦ hx ⟨hx₁, hx₂⟩]
+  rw [← indicator_of_mem hxS.1 θ, indicator_union_of_notMem_inter hx, Pi.add_apply]
 
 /-- Scaling the multiplicity scales the varifold. -/
 theorem rectifiableVarifold_smul (hS : CountablyRectifiable k S)

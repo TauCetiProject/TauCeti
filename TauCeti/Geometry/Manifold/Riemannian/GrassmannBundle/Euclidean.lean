@@ -23,11 +23,6 @@ point and a `k`-plane of `E`:
 * `TauCeti.grassmannBundle.vectorSpaceHomeomorph E k : G_k(TE) ≃ₜ E × G(E, k)`;
 * `TauCeti.grassmannBundle.opensHomeomorph W k : G_k(TW) ≃ₜ W × G(E, k)`.
 
-The base point and the plane of the point that corresponds to a pair are given by
-`TauCeti.grassmannBundle.vectorSpaceHomeomorph_symm_apply`,
-`TauCeti.grassmannBundle.proj_opensHomeomorph_symm_apply` and
-`TauCeti.grassmannBundle.coe_opensHomeomorph_symm_apply_snd`.
-
 A `C¹` immersion of `W` into a Riemannian manifold `M` maps the `k`-planes of `E` at the points of
 `W` to `k`-planes tangent to `M`, and this map `W × G(E, k) → G_k(TM)` is continuous
 (`TauCeti.grassmannBundle.exists_continuous_imagePlane_opens`).

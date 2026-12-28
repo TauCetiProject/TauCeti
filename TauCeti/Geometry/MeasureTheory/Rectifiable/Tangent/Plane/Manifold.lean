@@ -42,26 +42,14 @@ is the notion for subsets of Euclidean space:
 A rectifiable set is covered by countably many of its immersed pieces, up to a null set
 (`TauCeti.Manifold.exists_immersed_cover`). Therefore two tangent plane fields of rectifiable sets
 agree almost everywhere on their intersection
-(`TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`).
-
-## Main declarations
-
-* `TauCeti.Manifold.IsTangentPlaneField`: tangent plane fields.
-* `TauCeti.Manifold.IsTangentPlaneField.mono_ae`,
-  `TauCeti.Manifold.isTangentPlaneField_iUnion_iff`: the notion depends on the set only up to null
-  sets, and can be checked on the sets of a countable union.
-* `TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`: almost everywhere uniqueness.
-* `TauCeti.Manifold.isTangentPlaneField_image_iff`,
-  `TauCeti.Manifold.isTangentPlaneField_iff_chart`: change of charts, and comparison with the
-  Euclidean notion.
-* `TauCeti.Manifold.IsTangentPlaneField.ae_eq_range_mfderiv`: the tangent planes of an immersed
-  `k`-dimensional manifold.
+(`TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`). The notion depends on `S` only up to
+null sets (`TauCeti.Manifold.IsTangentPlaneField.mono_ae`) and can be checked on the sets of a
+countable union (`TauCeti.Manifold.isTangentPlaneField_iUnion_iff`).
 
 ## References
 
 * H. Federer, *Geometric Measure Theory*, 3.2.
-* L. Simon, *Lectures on Geometric Measure Theory*, §11 (approximate tangent spaces) and §15
-  (rectifiable varifolds).
+* L. Simon, *Lectures on Geometric Measure Theory*, §11 and §15.
 -/
 
 public section

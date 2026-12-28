@@ -11,14 +11,9 @@ import TauCeti.Geometry.Euclidean.Volume.Measure
 /-!
 # Checks for rectifiable and integral varifolds on a Riemannian manifold
 
-* *Countable sets.* For `k ≥ 1` the varifold of a countable set is zero
-  (`rectifiableVarifold_eq_zero_of_countable`).
-* *Dirac varifolds.* For `k ≥ 1` the Dirac varifold `δ_{(x, P)}` is not rectifiable
-  (`not_isRectifiable_dirac`).
-* *Fractional multiplicity.* If `S` is not a null set, `v(S, 1/2)` is rectifiable and not integral
-  (`isRectifiable_and_not_isIntegerRectifiable_inv_two`).
-* *The whole manifold.* For `k = dim M` the varifold of the identity of `M`, for the Riemannian
-  volume, is `v(M, 1)` (`immersionMeasure_id_eq_rectifiableVarifold`).
+For `k ≥ 1` countable sets have zero varifold and Dirac varifolds are not rectifiable. The varifold
+`v(S, 1/2)` is rectifiable and not integral, unless `S` is a null set. For `k = dim M` the varifold
+of the identity of `M`, for the Riemannian volume, is `v(M, 1)`.
 -/
 
 open Bundle Function MeasureTheory Measure Module Set TauCeti TauCeti.grassmannBundle

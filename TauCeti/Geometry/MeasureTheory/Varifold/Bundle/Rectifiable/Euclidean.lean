@@ -16,10 +16,8 @@ A Euclidean space `E` is a Riemannian manifold all of whose tangent spaces are `
 its Grassmann bundle is a pair of a point of `E` and a `k`-plane of `E`. This is the homeomorphism
 `TauCeti.grassmannBundle.vectorSpaceHomeomorph : G_k(TE) ≃ₜ E × G(E, k)`.
 
-There are therefore two varifolds `v(S, θ)` of a countably `k`-rectifiable set `S ⊆ E` and a
-multiplicity `θ`: `TauCeti.grassmannBundle.rectifiableVarifold`, on the manifold `E`, and
-`Euclidean.rectifiableVarifold k W S θ`, on an open subset `W` of `E`. The homeomorphism carries the
-part of the first over `W` to the second
+It carries the part of `TauCeti.grassmannBundle.rectifiableVarifold`, the varifold `v(S, θ)` on the
+manifold `E`, over an open set `W` to the varifold `Euclidean.rectifiableVarifold k W S θ` on `W`
 (`TauCeti.grassmannBundle.map_vectorSpaceHomeomorph_restrict_rectifiableVarifold`). So the
 predicates `IsRectifiable` and `IsIntegerRectifiable` for varifolds on a Riemannian manifold agree
 with the Euclidean ones (`TauCeti.grassmannBundle.isRectifiable_map_symm_iff` and
@@ -126,13 +124,11 @@ manifold `E`. -/
 theorem isRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsRectifiable V := by
-  constructor
-  · intro h
-    obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isRectifiable_iff.1 h
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isRectifiable_iff.1 h
     exact Euclidean.isRectifiable_iff.2
       ⟨S, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_map_symm hS hSm h⟩
-  · intro h
-    obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isRectifiable_iff.1 h
+  · obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isRectifiable_iff.1 h
     rw [map_symm_rectifiableVarifold hS hSm]
     exact (isRectifiable_rectifiableVarifold hS hSm hθ).restrict W.isOpen.measurableSet
 
@@ -142,13 +138,11 @@ Euclidean space `E` is integral exactly when it is integral as a varifold on the
 theorem isIntegerRectifiable_map_symm_iff {V : Measure (W × Euclidean.grassmannian ℝ E k)} :
     IsIntegerRectifiable (V.map ((vectorSpaceHomeomorph E k).symm ∘ Prod.map Subtype.val id)) ↔
       Euclidean.IsIntegerRectifiable V := by
-  constructor
-  · intro h
-    obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isIntegerRectifiable_iff.1 h
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨S, θ, hS, hSm, hθ, h⟩ := isIntegerRectifiable_iff.1 h
     exact Euclidean.isIntegerRectifiable_iff.2
       ⟨S, θ, hS, hSm, hθ, eq_rectifiableVarifold_of_map_symm hS hSm h⟩
-  · intro h
-    obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isIntegerRectifiable_iff.1 h
+  · obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := Euclidean.isIntegerRectifiable_iff.1 h
     rw [map_symm_rectifiableVarifold hS hSm]
     exact IsIntegerRectifiable.restrict (isIntegerRectifiable_iff.2 ⟨S, θ, hS, hSm, hθ, rfl⟩)
       W.isOpen.measurableSet

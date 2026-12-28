@@ -24,10 +24,8 @@ spaces cut `f(A)` into countably many images of measurable subsets of a Euclidea
 to a Euclidean space that are differentiable at their points
 (`TauCeti.Manifold.exists_image_eq_iUnion_symm_image`). If the differential of `f` is injective at
 the points of `A`, then `f(A)` is measurable
-(`TauCeti.Manifold.measurableSet_image_of_injective_mfderiv`); `f` need not be injective. The
-versions for a countable union of images and for the range of `f` are
-`TauCeti.Manifold.measurableSet_iUnion_image_of_injective_mfderiv` and
-`TauCeti.Manifold.measurableSet_range_of_injective_mfderiv`.
+(`TauCeti.Manifold.measurableSet_image_of_injective_mfderiv`); `f` need not be injective. The same
+holds for a countable union of such images and for the range of `f`.
 -/
 
 public section

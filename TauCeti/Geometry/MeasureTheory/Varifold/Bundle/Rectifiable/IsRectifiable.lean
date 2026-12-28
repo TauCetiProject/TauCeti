@@ -10,6 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Rectifiable.Varifol
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Geometry.Manifold.Measure.Image
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
+import TauCeti.MeasureTheory.Measure.Restrict.Indicator
 
 /-!
 # Rectifiable and integral varifolds on a Riemannian manifold
@@ -37,21 +38,8 @@ that are differentiable with injective differential at the points of measurable 
 the pieces
 (`TauCeti.grassmannBundle.isRectifiable_iff_exists_immersions`, and
 `TauCeti.grassmannBundle.isIntegerRectifiable_iff_exists_immersions` for integral varifolds). The
-pieces need not be injective, nor their images disjoint.
-
-## Main declarations
-
-* `TauCeti.grassmannBundle.IsRectifiable`, `TauCeti.grassmannBundle.IsIntegerRectifiable`:
-  rectifiable and integral varifolds.
-* `TauCeti.grassmannBundle.IsRectifiable.add`, `TauCeti.grassmannBundle.IsIntegerRectifiable.add`,
-  and the `smul` and `restrict` versions: closure properties.
-* `TauCeti.grassmannBundle.IsRectifiable.eq_of_weight_eq`: a rectifiable varifold is determined by
-  its weight.
-* `TauCeti.grassmannBundle.isIntegerRectifiable_rectifiableVarifold_iff`: when `v(S, θ)` is
-  integral.
-* `TauCeti.grassmannBundle.IsRectifiable.of_immersions`,
-  `TauCeti.grassmannBundle.IsIntegerRectifiable.of_immersions`: varifolds given by countably many
-  immersed pieces, and the two characterisations by such pieces.
+pieces need not be injective, nor their images disjoint. Both classes are closed under sums, under
+multiples (by integers for integral varifolds) and under restriction to a measurable set.
 
 ## References
 
@@ -251,26 +239,14 @@ theorem IsRectifiable.exists_normalized (hV : IsRectifiable V) [IsFiniteMeasureO
   obtain ⟨S, θ, hS, hSm, hθ, hVS⟩ := hV
   have : IsFiniteMeasureOnCompacts (rectifiableVarifold I k S θ) := hVS ▸ ‹_›
   have htop := ae_lt_top_of_isFiniteMeasureOnCompacts (I := I) hS hSm hθ
-  obtain ⟨S₀, hS₀, hS₀m, hS₀ae⟩ := hSm.exists_measurable_subset_ae_eq
-  let S' : Set M := S₀ ∩ {x | hθ.mk θ x ≠ 0 ∧ hθ.mk θ x ≠ ∞}
-  have hS'S : S' ⊆ S := fun x hx ↦ hS₀ hx.1
+  obtain ⟨S', θ', hS'S, hS'm, hθ', hpos, hae⟩ := hθ.exists_measurable_indicator_ae_eq hSm
+    (measurableSet_singleton ∞).compl
+    ((ae_restrict_iff'₀ hSm).2 (htop.mono fun x hx hxS ↦ (hx hxS).ne))
   have hS' : CountablyRectifiable k S' := hS.mono hS'S
-  have hS'm : MeasurableSet S' := hS₀m.inter
-    (((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl).preimage
-      hθ.measurable_mk)
-  have hVS' : V = rectifiableVarifold I k S' (hθ.mk θ) := by
-    rw [hVS, rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm.nullMeasurableSet
-      hθ.measurable_mk.aemeasurable]
-    filter_upwards [htop, (ae_restrict_iff'₀ hSm).1 hθ.ae_eq_mk, hS₀ae.mem_iff]
-      with x hxt hxθ hxS₀
-    by_cases hx : x ∈ S
-    · rw [indicator_of_mem hx]
-      by_cases h0 : hθ.mk θ x = 0
-      · rw [indicator_of_notMem fun h : x ∈ S' ↦ h.2.1 h0, hxθ hx, h0]
-      · rw [indicator_of_mem (by exact ⟨hxS₀.2 hx, h0, hxθ hx ▸ (hxt hx).ne⟩), hxθ hx]
-    · rw [indicator_of_notMem hx, indicator_of_notMem fun h : x ∈ S' ↦ hx (hS'S h)]
-  have hfin : IsFiniteMeasureOnCompacts (rectifiableVarifold I k S' (hθ.mk θ)) := hVS' ▸ ‹_›
-  exact ⟨S', hθ.mk θ, hS', hS'm, hθ.measurable_mk, fun x hx ↦ hx.2,
+  have hVS' : V = rectifiableVarifold I k S' θ' := hVS.trans <|
+    (rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm.nullMeasurableSet hθ'.aemeasurable).2 hae
+  have hfin : IsFiniteMeasureOnCompacts (rectifiableVarifold I k S' θ') := hVS' ▸ ‹_›
+  exact ⟨S', θ', hS', hS'm, hθ', hpos,
     (isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS' hS'm.nullMeasurableSet).1 hfin, hVS'⟩
 
 /-! ### Varifolds of immersed pieces -/

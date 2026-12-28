@@ -20,8 +20,7 @@ This applies to the tangent bundles of a Euclidean space and of its open subsets
 
 ## References
 
-* L. Simon, *Lectures on Geometric Measure Theory*, Proceedings of the Centre for Mathematical
-  Analysis, Australian National University 3, 1983, §38.
+* L. Simon, *Lectures on Geometric Measure Theory*, §38.
 -/
 
 public section
