@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Tor
-public import Mathlib.CategoryTheory.Abelian.Projective.Extend
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTor.Zero
+public import TauCeti.CategoryTheory.Abelian.Projective.Extend
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
-import TauCeti.Algebra.Homology.Embedding.MapExtend
 
 /-!
 # `Tor` computed by projective resolutions
@@ -22,9 +21,6 @@ the homology of `X ⊗ᴸ Y`, so `Tor_n(X, Y)`, defined by `TauCeti.derivedTor` 
 
 ## Main declarations
 
-* `CategoryTheory.ProjectiveResolution.homologyMapCochainComplexIso`: for an additive functor `F`,
-  the homology of `F` applied to `P` may be computed on the chain complex or on the cochain complex
-  of `P`.
 * `CategoryTheory.ProjectiveResolution.derivedTorIso`: `Tor_n(X, Y)` is the `n`-th homology of
   `P ⊗ Y`, naturally in `Y` and in the resolution `P`.
 * `TauCeti.derivedTorIsoTor'`: the isomorphism of `TauCeti.derivedTor C n` with
@@ -39,58 +35,6 @@ universe w
 
 open CategoryTheory Functor Limits HomologicalComplex DerivedCategory
 open scoped MonoidalCategory
-
-namespace CategoryTheory.ProjectiveResolution
-
-section Map
-
-variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
-  {X X' : C} (P : ProjectiveResolution X) (P' : ProjectiveResolution X')
-  (F G : C ⥤ D) [F.Additive] [G.Additive]
-
-/-- For an additive functor `F` and a projective resolution `P`, the homology of `F` applied to the
-cochain complex of `P` in degree `-n` is the homology of `F` applied to the chain complex of `P` in
-degree `n`. -/
-def homologyMapCochainComplexIso (n : ℕ) :
-    ((F.mapHomologicalComplex (.up ℤ)).obj P.cochainComplex).homology (-n) ≅
-      ((F.mapHomologicalComplex (.down ℕ)).obj P.complex).homology n :=
-  -- `P.cochainComplex` is by definition the extension by zero of `P.complex`
-  HomologicalComplex.homologyMapIso
-      (HomologicalComplex.mapExtendIso F P.complex ComplexShape.embeddingDownNat) (-n) ≪≫
-    HomologicalComplex.extendHomologyIso _ ComplexShape.embeddingDownNat (j := n) (by simp)
-
-variable {F G} in
-/-- The isomorphism `homologyMapCochainComplexIso` is natural in the functor. -/
-@[reassoc]
-lemma homologyMapCochainComplexIso_hom_natTrans (τ : F ⟶ G) (n : ℕ) :
-    HomologicalComplex.homologyMap
-        ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app P.cochainComplex) (-n) ≫
-        (P.homologyMapCochainComplexIso G n).hom =
-      (P.homologyMapCochainComplexIso F n).hom ≫ HomologicalComplex.homologyMap
-        ((NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex) n := by
-  have h := congr(HomologicalComplex.homologyMap $(HomologicalComplex.mapExtendIso_hom_natTrans
-    F P.complex ComplexShape.embeddingDownNat τ) (-n))
-  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at h
-  exact ((CommSq.mk h).vert_comp
-    ⟨HomologicalComplex.extendHomologyIso_hom_naturality _ ComplexShape.embeddingDownNat _⟩).w
-
-variable {P P'} in
-/-- The isomorphism `homologyMapCochainComplexIso` is natural in the resolution. -/
-@[reassoc]
-lemma homologyMapCochainComplexIso_hom_naturality {f : X ⟶ X'} (φ : Hom P P' f) (n : ℕ) :
-    HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.up ℤ)).map φ.hom') (-n) ≫
-        (P'.homologyMapCochainComplexIso F n).hom =
-      (P.homologyMapCochainComplexIso F n).hom ≫ HomologicalComplex.homologyMap
-        ((F.mapHomologicalComplex (.down ℕ)).map φ.hom) n := by
-  have h := congr(HomologicalComplex.homologyMap $(HomologicalComplex.mapExtendIso_hom_naturality
-    F ComplexShape.embeddingDownNat φ.hom) (-n))
-  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at h
-  exact ((CommSq.mk h).vert_comp
-    ⟨HomologicalComplex.extendHomologyIso_hom_naturality _ ComplexShape.embeddingDownNat _⟩).w
-
-end Map
-
-end CategoryTheory.ProjectiveResolution
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
@@ -116,6 +60,13 @@ def derivedTorIso (Y : C) (n : ℕ) :
       (((MonoidalCategory.tensorRight Y).mapHomologicalComplex _).obj P.complex).homology n :=
   P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n) ≪≫
     P.homologyMapCochainComplexIso (MonoidalCategory.tensorRight Y) n
+
+/-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is the comparison of `X ⊗ᴸ Y` with the cochain complex
+`P ⊗ Y`, followed by the comparison of the homology of the two complexes `P ⊗ Y`. -/
+lemma derivedTorIso_def (Y : C) (n : ℕ) :
+    P.derivedTorIso Y n = P.cochainComplex.homologyDerivedTensorSingleIso P.π' Y (-n) ≪≫
+      P.homologyMapCochainComplexIso (MonoidalCategory.tensorRight Y) n :=
+  (rfl)
 
 /-- The isomorphism `Tor_n(X, Y) ≅ Hₙ(P ⊗ Y)` is natural in `Y`. -/
 @[reassoc]

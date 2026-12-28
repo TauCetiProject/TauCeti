@@ -16,10 +16,11 @@ import TauCeti.Algebra.Category.ModuleCat.AB
 Let `A` be a noetherian adic ring and `i : Spf A ⟶ Spec A` the canonical morphism. The functor
 `M ↦ i^* M~` from `A`-modules to `𝒪`-modules on `Spf A`
 (`TauCeti.FormalScheme.Spf.pullbackTilde`) is exact and monoidal, and sends free modules to free
-modules (`TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Monoidal`). So it commutes with derived tensor products, and the Tor sheaves of `i^* M~` and `i^* N~`
-are the sheaves associated with the `A`-modules `Tor_n^A(M, N)`. For finite modules `M` and `N` this
-reads `Tor_n(M^Δ, N^Δ) ≅ Tor_n^A(M, N)^Δ`. Here `Tor` is taken over `A` itself, not over the
-quotients of `A` by the powers of an ideal of definition.
+modules (see `TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Monoidal`). So it commutes
+with derived tensor products, and the Tor sheaves of `i^* M~` and `i^* N~` are the sheaves
+associated with the `A`-modules `Tor_n^A(M, N)`. For finite modules `M` and `N` this reads
+`Tor_n(M^Δ, N^Δ) ≅ Tor_n^A(M, N)^Δ`. Here `Tor` is taken over `A` itself, not over the quotients of
+`A` by the powers of an ideal of definition.
 
 ## Main declarations
 

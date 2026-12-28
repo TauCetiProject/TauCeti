@@ -163,7 +163,9 @@ variable (R) in
 instance preservesHomology_stalkFunctor (x : X) : (stalkFunctor R x).PreservesHomology :=
   CategoryTheory.Functor.preservesHomology_of_map_exact _ fun _ hS ↦
     (ShortComplex.moduleCat_exact_iff _).mpr fun t ht ↦
-      (exact_stalkMapCommRing_of_exact hS x t).mp ht
+      have ⟨s, hs⟩ := (exact_stalkMapCommRing_of_exact hS x t).mp
+        ((stalkFunctor_map_apply _ t).symm.trans ht)
+      ⟨s, (stalkFunctor_map_apply _ s).trans hs⟩
 
 variable (R) in
 /-- Taking stalks at a point is left exact. -/

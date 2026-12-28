@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Germ
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
+import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
 # Tensor products with skyscraper sheaves
@@ -34,7 +35,7 @@ and only if every stalk `F_x` is a flat `R_x`-module
   in `G`;
 * `TauCeti.SheafOfModules.stalkMapCommRing_whiskerRight_tensorSkyscraperStalkEquiv_symm_tmul`: its
   naturality in `T`;
-* `TauCeti.SheafOfModules.flat_stalkFunctor_obj`: the stalks of a flat sheaf of modules are flat;
+* `SheafOfModules.flat_stalkFunctor_obj`: the stalks of a flat sheaf of modules are flat;
 * `SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_stalkFunctor_obj`: a sheaf of
   modules is flat exactly when all its stalks are.
 
@@ -136,7 +137,7 @@ theorem stalkMapCommRing_whiskerRight_tensorSkyscraperStalkEquiv_symm_tmul
 variable (R)
 
 /-- The stalks of a flat sheaf of modules are flat. -/
-instance flat_stalkFunctor_obj (F : SheafOfModules.{u} (ringCatSheaf R))
+instance _root_.SheafOfModules.flat_stalkFunctor_obj (F : SheafOfModules.{u} (ringCatSheaf R))
     [PreservesFiniteLimits (tensorLeft F)] :
     Module.Flat (TopCat.Presheaf.stalk (C := CommRingCat.{u}) R.obj x)
       ((SheafOfModules.stalkFunctor R x).obj F) := by
@@ -175,10 +176,11 @@ theorem _root_.SheafOfModules.preservesFiniteLimits_tensorLeft_iff_forall_flat_s
     refine (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing _).mpr fun x ↦ ?_
     have := Functor.PreservesMonomorphisms.of_iso
       (Functor.Monoidal.commTensorLeft (SheafOfModules.stalkFunctor R x) F)
-    exact (ModuleCat.mono_iff_injective _).mp
-      (Functor.map_mono (tensorLeft F ⋙ SheafOfModules.stalkFunctor R x) g)⟩
-  have := (tensorLeft F).preservesHomology_of_preservesMonos_and_cokernels
-  exact (tensorLeft F).preservesFiniteLimits_of_preservesHomology
+    have h := (ModuleCat.mono_iff_injective _).mp
+      (Functor.map_mono (tensorLeft F ⋙ SheafOfModules.stalkFunctor R x) g)
+    rw [Functor.comp_map] at h
+    exact (funext (SheafOfModules.stalkFunctor_map_apply ((tensorLeft F).map g))) ▸ h⟩
+  exact Functor.preservesFiniteLimits_of_preservesMonomorphisms _
 
 end SheafOfModules
 

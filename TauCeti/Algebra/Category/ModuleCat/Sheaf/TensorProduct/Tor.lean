@@ -106,8 +106,8 @@ instance isIso_mapDerivedTensorComparison_stalkFunctor :
     ⟨_, CochainComplex.kFlatResolution.π _ freeYonedaCoverπ K, inferInstance,
       (stalkFunctor R x).isKFlat_map_kFlatResolution _ _ K, fun _ _ ↦ inferInstance⟩
 
-/-- The isomorphism `H⁻ⁿ(F_x ⊗ᴸ G_x) ≅ Tor_n(F, G)_x`, natural in the sheaves of modules `F` and `G`.
-For Mathlib's `Tor` of modules, see `stalkTorIso`. -/
+/-- The isomorphism `H⁻ⁿ(F_x ⊗ᴸ G_x) ≅ Tor_n(F, G)_x`, natural in the sheaves of modules `F` and
+`G`. For Mathlib's `Tor` of modules, see `stalkTorIso`. -/
 def stalkDerivedTorIso (n : ℕ) :
     (((Functor.whiskeringLeft₂ _).obj (stalkFunctor R x)).obj (stalkFunctor R x)).obj
         (derivedTor _ n) ≅

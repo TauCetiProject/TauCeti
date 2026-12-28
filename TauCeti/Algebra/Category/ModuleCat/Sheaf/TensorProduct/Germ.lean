@@ -21,10 +21,10 @@ germ of their tensor product.
 
 ## Main declarations
 
-* `SheafOfModules.laxBraidedOpenSectionsFunctor`: sections over `U` are a lax braided functor,
+* `SheafOfModules.openSectionsFunctorLaxBraided`: sections over `U` are a lax braided functor,
   computed by `SheafOfModules.openSectionsFunctor_ε` and
   `SheafOfModules.openSectionsFunctor_μ_tmul`.
-* `SheafOfModules.monoidalStalkFunctor`, `SheafOfModules.braidedStalkFunctor`: stalks at `x` are a
+* `SheafOfModules.stalkFunctorMonoidal`, `SheafOfModules.stalkFunctorBraided`: stalks at `x` are a
   braided monoidal functor.
 * `SheafOfModules.stalkFunctor_ε_germ`, `SheafOfModules.stalkFunctor_μ_germ`: its structure
   morphisms on germs.
@@ -48,14 +48,14 @@ open TauCeti.SheafOfModules
 variable {X : TopCat.{u}} (R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u})
 
 /-- Taking sections over an open is lax braided. -/
-instance laxBraidedOpenSectionsFunctor (U : Opens X) : (openSectionsFunctor R U).LaxBraided :=
+instance openSectionsFunctorLaxBraided (U : Opens X) : (openSectionsFunctor R U).LaxBraided :=
   letI F : SheafOfModules.{u} (ringCatSheaf R) ⥤ PresheafOfModulesOfCommRing.{u} R.obj :=
     forget (ringCatSheaf R)
   letI : F.LaxBraided := forgetLaxBraided R
-  -- `openSectionsFunctor R U` is Mathlib's `SheafOfModules.evaluation`, defined as `forget` followed
-  -- by the evaluation of presheaves of modules. The presheaf of rings of `ringCatSheaf R` is by
-  -- definition `R.obj ⋙ forget₂ _ _`, so these are presheaves of modules over the presheaf `R.obj` of
-  -- commutative rings, whose evaluation is braided.
+  -- `openSectionsFunctor R U` is Mathlib's `SheafOfModules.evaluation`, defined as `forget`
+  -- followed by the evaluation of presheaves of modules. The presheaf of rings of `ringCatSheaf R`
+  -- is by definition `R.obj ⋙ forget₂ _ _`, so these are presheaves of modules over the presheaf
+  -- `R.obj` of commutative rings, whose evaluation is braided.
   inferInstanceAs (F ⋙ TauCeti.PresheafOfModulesOfCommRing.evaluation (op U)).LaxBraided
 
 variable {R} {x : X} {U : Opens X} {M N : SheafOfModules.{u} (ringCatSheaf R)}
@@ -147,7 +147,7 @@ private theorem stalkFunctorμIso_hom_associativity (M N P : SheafOfModules.{u} 
 
 variable (R x) in
 /-- **Taking stalks at a point is monoidal**: `M_x ⊗ N_x ≅ (M ⊗ N)_x`. -/
-@[no_expose] instance monoidalStalkFunctor : (stalkFunctor R x).Monoidal :=
+@[no_expose] instance stalkFunctorMonoidal : (stalkFunctor R x).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
   { εIso := stalkFunctorεIso R x
     μIso := stalkFunctorμIso R x
@@ -200,7 +200,7 @@ theorem stalkFunctor_μ_germ (hx : x ∈ U) (m : (openSectionsFunctor R U).obj M
 
 variable (R x) in
 /-- Taking stalks at a point is compatible with the symmetry of the tensor product. -/
-instance braidedStalkFunctor : (stalkFunctor R x).Braided where
+instance stalkFunctorBraided : (stalkFunctor R x).Braided where
   braided M N := stalkFunctor_tensor_hom_ext fun U hx m n ↦ by
     have h := congr($(Functor.LaxBraided.braided (F := openSectionsFunctor R U) M N) (m ⊗ₜ n))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply,

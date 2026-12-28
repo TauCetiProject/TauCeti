@@ -28,8 +28,8 @@ morphisms `M ⟶ x_* T` of sheaves of modules correspond to `R_x`-linear maps `M
   `TauCeti.SheafOfModules.skyscraperStalkEquiv_symm_apply`;
 * `TauCeti.SheafOfModules.skyscraperStalkEquiv_stalkMapCommRing_skyscraperHomEquiv`: the morphism
   `M ⟶ x_* T` attached to `g : M_x → T` is `g` on stalks at `x`;
-* `TauCeti.SheafOfModules.mono_skyscraperHomEquiv_comp_skyscraperStalkEquiv`: an injective linear map
-  `T → T'` induces a monomorphism `x_* T ⟶ x_* T'`.
+* `TauCeti.SheafOfModules.mono_skyscraperHomEquiv_comp_skyscraperStalkEquiv`: an injective linear
+  map `T → T'` induces a monomorphism `x_* T ⟶ x_* T'`.
 -/
 
 public section
