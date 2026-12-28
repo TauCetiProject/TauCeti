@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.WhiteheadGroup.Basic
+import TauCeti.Analysis.Complex.RootsOfUnity.Circle
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -62,7 +63,8 @@ ring homomorphism `ℤ[G] →+* ℂ`, take the determinant in `K₁(ℂ)`, and t
 def normDet (χ : G →* Circle) : WhiteheadGroup G →* ℝˣ :=
   lift ((Units.map (normHom : ℂ →*₀ ℝ).toMonoidHom).comp <| (AlgebraicK1.det ℂ).comp <|
     AlgebraicK1.map (MonoidAlgebra.lift ℤ ℂ G (Circle.coeHom.comp χ)).toRingHom) fun p ↦ by
-      have hχ : ‖Circle.coeHom (χ p.2)‖ = 1 := Circle.norm_coe _
+      have hχ : ‖Circle.coeHom (χ p.2)‖ = 1 := by
+        rw [show Circle.coeHom (χ p.2) = (χ p.2 : ℂ) from Circle.coeHom_apply _, Circle.norm_coe]
       ext
       rcases Int.units_eq_one_or p.1 with h | h <;> simp [h, hχ]
 
@@ -79,6 +81,19 @@ theorem coe_normDet_mk_ofUnits (χ : G →* Circle) (u : (MonoidAlgebra ℤ G)ˣ
       ‖MonoidAlgebra.lift ℤ ℂ G (Circle.coeHom.comp χ) u‖ := by
   simp
 
+/-- `normDet` is natural in the group: evaluating it at `χ` after the map of Whitehead groups
+induced by `φ : G →* H` is evaluating it at the character `χ ∘ φ` of `G`. -/
+@[simp]
+theorem normDet_map {H : Type*} [Group H] (χ : H →* Circle) (φ : G →* H) (x : WhiteheadGroup G) :
+    normDet χ (map φ x) = normDet (χ.comp φ) x := by
+  obtain ⟨x, rfl⟩ := mk_surjective x
+  have h : (MonoidAlgebra.lift ℤ ℂ H (Circle.coeHom.comp χ)).toRingHom.comp
+      (MonoidAlgebra.mapDomainRingHom ℤ φ) =
+        (MonoidAlgebra.lift ℤ ℂ G (Circle.coeHom.comp (χ.comp φ))).toRingHom := by
+    ext <;> simp
+  ext
+  rw [map_mk, coe_normDet_mk, coe_normDet_mk, AlgebraicK1.map_map, h]
+
 /-- The values of `normDet χ` are positive. -/
 theorem normDet_pos (χ : G →* Circle) (x : WhiteheadGroup G) : 0 < (normDet χ x : ℝ) := by
   obtain ⟨x, rfl⟩ := mk_surjective x
@@ -88,11 +103,9 @@ theorem normDet_pos (χ : G →* Circle) (x : WhiteheadGroup G) : 0 < (normDet �
 /-- An element of the Whitehead group at which some `normDet χ` differs from `1` has infinite
 order. -/
 theorem not_isOfFinOrder_of_normDet_ne_one {χ : G →* Circle} {x : WhiteheadGroup G}
-    (hx : normDet χ x ≠ 1) : ¬ IsOfFinOrder x := by
-  rw [isOfFinOrder_iff_pow_eq_one]
-  rintro ⟨n, hn, h⟩
-  refine hx (Units.ext ((pow_eq_one_iff_of_nonneg (normDet_pos χ x).le hn.ne').1 ?_))
-  rw [← Units.val_pow_eq_pow_val, ← map_pow, h, map_one, Units.val_one]
+    (hx : normDet χ x ≠ 1) : ¬ IsOfFinOrder x := fun h ↦
+  hx <| Units.ext <|
+    (Units.isOfFinOrder_val.2 ((normDet χ).isOfFinOrder h)).eq_one (normDet_pos χ x).le
 
 end WhiteheadGroup
 
@@ -103,17 +116,18 @@ generator `t`. Its inverse is `t² + t³ - 1`. -/
 def zmodFiveUnit : (MonoidAlgebra ℤ (Multiplicative (ZMod 5)))ˣ :=
   let t := MonoidAlgebra.of ℤ (Multiplicative (ZMod 5)) (.ofAdd 1)
   have ht : t ^ 5 = 1 := by
-    rw [← map_pow, ← ofAdd_nsmul]
-    exact map_one _
+    rw [← map_pow, ← ofAdd_nsmul, show 5 • (1 : ZMod 5) = 0 by decide, ofAdd_zero, map_one]
   Units.mkOfMulEqOne (t + t ^ 4 - 1) (t ^ 2 + t ^ 3 - 1) (by linear_combination (t + t ^ 2) * ht)
 
 /-- `zmodFiveUnit` is `t + t⁴ - 1`. -/
+@[simp]
 theorem coe_zmodFiveUnit :
     (zmodFiveUnit : MonoidAlgebra ℤ (Multiplicative (ZMod 5))) =
       .of ℤ _ (.ofAdd 1) + .of ℤ _ (.ofAdd 1) ^ 4 - 1 :=
   (rfl)
 
 /-- The inverse of `zmodFiveUnit` is `t² + t³ - 1`. -/
+@[simp]
 theorem coe_inv_zmodFiveUnit :
     ((zmodFiveUnit⁻¹ : (MonoidAlgebra ℤ (Multiplicative (ZMod 5)))ˣ) :
       MonoidAlgebra ℤ (Multiplicative (ZMod 5))) =
@@ -129,14 +143,13 @@ theorem coe_normDet_zmodFiveUnit :
       (mk _ (AlgebraicK1.ofUnits _ zmodFiveUnit)) : ℝ) = Real.goldenConj ^ 2 := by
   let ζ : ℂ := (ZMod.toCircle (1 : ZMod 5) : Circle)
   have hζ : ζ = Complex.exp ((2 * Real.pi / 5 : ℝ) * Complex.I) := by
-    have h := ZMod.toCircle_intCast (N := 5) 1
-    push_cast at h ⊢
-    exact h.trans (by ring_nf)
-  have hζ4 : ζ ^ 4 = Complex.exp (-(2 * Real.pi / 5 : ℝ) * Complex.I) := by
-    rw [hζ, ← Complex.exp_natCast_mul, Complex.exp_eq_exp_iff_exists_int]
-    exact ⟨1, by push_cast; ring⟩
+    simpa using congrArg ((↑) : Circle → ℂ) (ZMod.toCircle_intCast_eq_circleExp (n := 5) 1)
+  have hζ4 : ζ ^ 4 = ζ⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [← pow_succ, ← Circle.coe_pow, ZMod.toCircle_pow_eq_one (n := 5) 1, Circle.coe_one]
   have hsum : ζ + ζ ^ 4 - 1 = ((-Real.goldenConj ^ 2 : ℝ) : ℂ) := by
-    rw [hζ4, hζ, ← Complex.two_cos, ← Complex.ofReal_cos, Real.goldenConj_sq]
+    rw [hζ4, hζ, ← Complex.exp_neg, ← neg_mul, ← Complex.two_cos,
+      ← Complex.ofReal_cos, Real.goldenConj_sq]
     have h := congrArg (Complex.ofReal) two_mul_cos_two_pi_div_five_eq_neg_goldenConj
     push_cast at h ⊢
     rw [h]

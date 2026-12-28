@@ -41,6 +41,8 @@ point. The Whitehead group of the trivial group is trivial, because `K₁(ℤ) =
 
 * `TauCeti.WhiteheadGroup.mk_eq_one_iff`: a class of `K₁(ℤ[G])` is trivial in `Wh(G)` exactly when
   it is the class of some `±g`.
+* `TauCeti.WhiteheadGroup.mk_eq_mk_iff`: two classes of `K₁(ℤ[G])` agree in `Wh(G)` exactly when
+  they differ by the class of some `±g`.
 * `TauCeti.WhiteheadGroup.map_eq_map_of_eq_conj`, `TauCeti.WhiteheadGroup.map_conj`: conjugate
   homomorphisms induce the same map, and inner automorphisms induce the identity.
 * `TauCeti.WhiteheadGroup.instSubsingleton`: the Whitehead group of the trivial group is trivial.
@@ -118,6 +120,15 @@ theorem mk_ofUnits_unitsSingle (p : ℤˣ × Gˣ) :
   rw [← MonoidHom.mem_ker, ker_mk]
   exact ofUnits_unitsSingle_mem_trivialUnitsSubgroup p
 
+/-- Two classes of `K₁(ℤ[G])` agree in the Whitehead group exactly when they differ by the class of
+a trivial unit `±g`. -/
+theorem mk_eq_mk_iff {x y : AlgebraicK1 (MonoidAlgebra ℤ G)} :
+    mk G x = mk G y ↔ ∃ (s : ℤˣ) (g : G),
+      x * AlgebraicK1.ofUnits (MonoidAlgebra ℤ G) (MonoidAlgebra.unitsSingle (s, toUnits g)) =
+        y := by
+  rw [← inv_mul_eq_one, ← map_inv, ← map_mul, mk_eq_one_iff]
+  simp only [eq_inv_mul_iff_mul_eq]
+
 /-- Homomorphisms out of the Whitehead group agree when they agree on `K₁(ℤ[G])`. -/
 @[ext high]
 theorem hom_ext {A : Type*} [Monoid A] {f g : WhiteheadGroup G →* A}
@@ -126,7 +137,7 @@ theorem hom_ext {A : Type*} [Monoid A] {f g : WhiteheadGroup G →* A}
 
 /-- The **universal property of the Whitehead group**: a homomorphism out of `K₁(ℤ[G])` which
 is trivial on the trivial units induces a homomorphism out of `Wh(G)`. -/
-def lift {A : Type*} [Group A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) →* A)
+def lift {A : Type*} [Monoid A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) →* A)
     (hf : ∀ p, f (AlgebraicK1.ofUnits (MonoidAlgebra ℤ G) (MonoidAlgebra.unitsSingle p)) = 1) :
     WhiteheadGroup G →* A :=
   QuotientGroup.lift _ f <| by
@@ -135,7 +146,7 @@ def lift {A : Type*} [Group A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) →* A)
 
 /-- The homomorphism induced by `f` sends the class of `x` to `f x`. -/
 @[simp]
-theorem lift_mk {A : Type*} [Group A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) →* A)
+theorem lift_mk {A : Type*} [Monoid A] (f : AlgebraicK1 (MonoidAlgebra ℤ G) →* A)
     (hf : ∀ p, f (AlgebraicK1.ofUnits (MonoidAlgebra ℤ G) (MonoidAlgebra.unitsSingle p)) = 1)
     (x : AlgebraicK1 (MonoidAlgebra ℤ G)) : lift f hf (mk G x) = f x :=
   (rfl)
@@ -235,8 +246,8 @@ instance instSubsingleton [Subsingleton G] : Subsingleton (WhiteheadGroup G) := 
   have hs : Units.map ((e.symm : ℤ →+* MonoidAlgebra ℤ G) : ℤ →* MonoidAlgebra ℤ G) u =
       MonoidAlgebra.unitsSingle (u, 1) := by
     ext : 1
-    rw [MonoidAlgebra.coe_unitsSingle, Units.val_one]
-    exact MonoidAlgebra.uniqueRingEquiv_symm_apply (M := G) (u : ℤ)
+    rw [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe,
+      MonoidAlgebra.uniqueRingEquiv_symm_apply, MonoidAlgebra.coe_unitsSingle, Units.val_one]
   rw [hx, AlgebraicK1.map_ofUnits, hs, mk_ofUnits_unitsSingle]
 
 end WhiteheadGroup
