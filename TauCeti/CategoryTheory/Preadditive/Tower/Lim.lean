@@ -374,8 +374,8 @@ variable {C} in
 lemma towerLimMap_const_map_comp_towerLimConstIso_hom [HasKernels C] {A B : C} (f : A ⟶ B) :
     towerLimMap ((Functor.const ℕᵒᵖ).map f) ≫ (towerLimConstIso B).hom =
       (towerLimConstIso A).hom ≫ f := by
-  rw [towerLimConstIso_hom B 0, towerLimMap_ι_π, towerLimConstIso_hom A 0, Category.assoc]
-  rfl
+  rw [towerLimConstIso_hom B 0, towerLimMap_ι_π, towerLimConstIso_hom A 0, Category.assoc,
+    Functor.const_map_app]
 
 /-- `lim` of constant towers is the identity functor: the isomorphisms `towerLimConstIso` are
 natural. -/

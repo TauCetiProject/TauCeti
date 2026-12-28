@@ -349,6 +349,10 @@ variable [CountableAB4Star C] {S S' : ShortComplex (ℕᵒᵖ ⥤ C)} (hS : S.Sh
 /-- A morphism of short exact sequences of towers induces a morphism of their snake inputs, given
 by the induced morphisms of `lim`, of products and of `lim¹`. -/
 private def ShortExact.towerLimSnakeInputMap : hS.towerLimSnakeInput ⟶ hS'.towerLimSnakeInput where
+  -- The squares of `f₀` and `f₃` are stated between the objects `S.towerLim.X₁`, ..., which are
+  -- `S.X₁.towerLim`, ... only after unfolding `ShortComplex.towerLim`; even after `simp only` with
+  -- its `simps` lemmas, `rw` with `towerLimMap_comp` fails on those implicit objects. The squares
+  -- are therefore composed as terms, from the squares of `φ` and `towerLimMap_comp`.
   f₀ := (homMk (towerLimMap φ.τ₁) (towerLimMap φ.τ₂) (towerLimMap φ.τ₃)
     ((towerLimMap_comp _ _).symm.trans
       ((congrArg towerLimMap φ.comm₁₂).trans (towerLimMap_comp _ _)))

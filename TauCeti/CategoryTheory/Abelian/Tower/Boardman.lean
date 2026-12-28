@@ -58,19 +58,21 @@ variable {C : Type*} [Category* C] [Abelian C] (A : ℕᵒᵖ ⥤ C)
 
 section Bitower
 
-/-- The tower of image towers `s ↦ (r ↦ Im^r A^s)`, with the transitions induced by those of
-`A`. -/
-private abbrev imageBitower : ℕᵒᵖ ⥤ ℕᵒᵖ ⥤ C :=
-  ofOpSequence (X := A.imageTower) A.imageTowerMap
-
 /-- The inclusions of the image towers into the constant towers `r ↦ A^s`. -/
-private def imageBitowerι : imageBitower A ⟶ A ⋙ Functor.const ℕᵒᵖ :=
+private def imageBitowerι : A.imageBitower ⟶ A ⋙ Functor.const ℕᵒᵖ :=
   NatTrans.ofOpSequence (fun s ↦ A.imageTowerι s) fun s ↦ by
-    rw [ofOpSequence_map_homOfLE_succ]
+    rw [imageBitower_map_succ]
     exact A.imageTowerMap_comp_imageTowerι s
 
+/-- The components of `imageBitowerι` are the inclusions `imageTowerι`. -/
+@[simp]
+private lemma imageBitowerι_app (s : ℕ) : (imageBitowerι A).app (op s) = A.imageTowerι s :=
+  NatTrans.ofOpSequence_app _ _ _
+
 private instance : Mono (imageBitowerι A) :=
-  have (s : ℕᵒᵖ) : Mono ((imageBitowerι A).app s) := A.mono_imageTowerι s.unop
+  have (s : ℕᵒᵖ) : Mono ((imageBitowerι A).app s) := by
+    rw [← op_unop s, imageBitowerι_app]
+    exact A.mono_imageTowerι s.unop
   NatTrans.mono_of_mono_app _
 
 /-- The short exact sequence of towers of towers
@@ -101,15 +103,36 @@ private lemma isProZero_cokernel_flip (r : ℕ) :
   -- `Im^r A^s` is killed by the projection to the cokernel.
   have h := congr_app (congr_app (cokernel.condition (imageBitowerι A)) (op s)) (op r)
   rw [NatTrans.comp_app, NatTrans.comp_app, zero_app, zero_app] at h
-  have hι : ((imageBitowerι A).app (op s)).app (op r) = (A.towerImage s r).arrow :=
-    A.imageTowerι_app s (op r)
-  rw [hι] at h
-  rw [NatTrans.comp_app]
-  change A.towerIter s r ≫ _ = 0
-  rw [← imageSubobject_arrow_comp (A.towerIter s r), Category.assoc]
+  rw [imageBitowerι_app, imageTowerι_app] at h
+  rw [NatTrans.comp_app, Functor.comp_map, Functor.const_map_app]
+  -- This transition is `i^r`, whose image is `Im^r A^s`.
+  rw [← imageSubobject_arrow_comp (A.map (homOfLE (Nat.le_add_right s r)).op), Category.assoc]
+  -- The source of the projection is `Im^r A^s` only after unfolding `imageBitower`, so `rw [h]`
+  -- fails on a motive that is not type correct; `h` is applied as a term instead.
   exact (congrArg _ h).trans comp_zero
 
 end Bitower
+
+section Comparison
+
+variable [HasCountableProducts C]
+
+/-- The morphism of towers `Q ⟶ (s ↦ lim_r A^s)` induced by the inclusions of the image towers. -/
+private abbrev boardmanQLimι : A.boardmanQ ⟶ (A ⋙ Functor.const ℕᵒᵖ) ⋙ towerLimFunctor C :=
+  whiskerRight (imageBitowerι A) (towerLimFunctor C)
+
+/-- The tower `s ↦ lim_r A^s` of limits of constant towers is isomorphic to `A`. -/
+private def constTowerLimIso : (A ⋙ Functor.const ℕᵒᵖ) ⋙ towerLimFunctor C ≅ A :=
+  Functor.associator _ _ _ ≪≫ isoWhiskerLeft A (constCompTowerLimFunctorIso C) ≪≫ A.rightUnitor
+
+/-- The inclusion `Q ⟶ A` is `lim_r` of the inclusions of the image towers, followed by the
+isomorphism `lim_r A^s ≅ A^s`. -/
+private lemma boardmanQLimι_comp_constTowerLimIso_hom :
+    boardmanQLimι A ≫ (constTowerLimIso A).hom = A.boardmanQι := by
+  ext ⟨s⟩
+  simp [constTowerLimIso]
+
+end Comparison
 
 section Sequences
 
@@ -127,7 +150,7 @@ private lemma isIso_towerDifference_completionTower :
     (isProZero_cokernel_flip A r).isIso_towerDifference
 
 /-- The connecting morphisms `Â^s ⟶ RQ^s`, as a morphism of towers. -/
-private def completionTowerδ : completionTower A ⟶ imageBitower A ⋙ towerLimOneFunctor C where
+private def completionTowerδ : completionTower A ⟶ A.boardmanRQ where
   app s := (levelSequence_shortExact A s).towerLimδ
   naturality s s' f :=
     ((levelSequence_shortExact A s).towerLimδ_naturality (levelSequence_shortExact A s')
@@ -141,7 +164,7 @@ private instance : Epi (completionTowerδ A) :=
 
 /-- The exact sequence of towers `Q ⟶ A ⟶ Â`, with `A` written as `s ↦ lim_r A^s`. -/
 private abbrev limSequence : ShortComplex (ℕᵒᵖ ⥤ C) :=
-  ShortComplex.mk (whiskerRight (imageBitowerι A) (towerLimFunctor C))
+  ShortComplex.mk (boardmanQLimι A)
     (whiskerRight (cokernel.π (imageBitowerι A)) (towerLimFunctor C))
     (by ext s; exact (levelSequence A s).towerLim.zero)
 
@@ -159,7 +182,7 @@ private abbrev kernelTower : ℕᵒᵖ ⥤ C := Limits.kernel (completionTowerδ
 
 /-- The short exact sequence of towers `0 ⟶ Q ⟶ A ⟶ K ⟶ 0`, with `A` written as `s ↦ lim_r A^s`. -/
 private abbrev firstSequence : ShortComplex (ℕᵒᵖ ⥤ C) :=
-  ShortComplex.mk (whiskerRight (imageBitowerι A) (towerLimFunctor C))
+  ShortComplex.mk (boardmanQLimι A)
     (kernel.lift _ _ (completionSequence A).zero) (by
       refine (cancel_mono (kernel.ι (completionTowerδ A))).1 ?_
       rw [Category.assoc, kernel.lift_ι, zero_comp]
@@ -198,51 +221,10 @@ private lemma isIso_kernelSequence_towerLimδ : IsIso (kernelSequence_shortExact
   exact isIso_of_mono_of_epi _
 
 /-- The connecting isomorphism `lim_s RQ^s ≅ lim¹_s K^s` of `0 ⟶ K ⟶ Â ⟶ RQ ⟶ 0`. -/
-private def kernelTowerConnectingIso :
-    (imageBitower A ⋙ towerLimOneFunctor C).towerLim ≅ (kernelTower A).towerLimOne :=
+private def kernelTowerConnectingIso : A.boardmanRQ.towerLim ≅ (kernelTower A).towerLimOne :=
   @asIso _ _ _ _ _ (isIso_kernelSequence_towerLimδ A)
 
 end Sequences
-
-/-! ### Comparison with `boardmanQ` and `boardmanRQ` -/
-
-section Comparison
-
-variable [HasCountableProducts C]
-
-/-- The tower `s ↦ lim_r Im^r A^s` built from the image towers agrees with `boardmanQ`. -/
-private def imageBitowerTowerLimIso : imageBitower A ⋙ towerLimFunctor C ≅ A.boardmanQ :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
-    (NatTrans.ofOpSequence (F := imageBitower A ⋙ towerLimFunctor C) (G := A.boardmanQ)
-      (fun _ ↦ 𝟙 _) fun s ↦ by
-        rw [Functor.comp_map, ofOpSequence_map_homOfLE_succ, boardmanQ_map_succ]
-        exact (Category.comp_id _).trans (Category.id_comp _).symm).naturality f
-
-/-- The tower `s ↦ lim¹_r Im^r A^s` built from the image towers agrees with `boardmanRQ`. -/
-private def imageBitowerTowerLimOneIso : imageBitower A ⋙ towerLimOneFunctor C ≅ A.boardmanRQ :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
-    (NatTrans.ofOpSequence (F := imageBitower A ⋙ towerLimOneFunctor C) (G := A.boardmanRQ)
-      (fun _ ↦ 𝟙 _) fun s ↦ by
-        rw [Functor.comp_map, ofOpSequence_map_homOfLE_succ, boardmanRQ_map_succ]
-        exact (Category.comp_id _).trans (Category.id_comp _).symm).naturality f
-
-/-- The tower `s ↦ lim_r A^s` of limits of constant towers is isomorphic to `A`. -/
-private def constTowerLimIso : (A ⋙ Functor.const ℕᵒᵖ) ⋙ towerLimFunctor C ≅ A :=
-  Functor.associator _ _ _ ≪≫ isoWhiskerLeft A (constCompTowerLimFunctorIso C) ≪≫ A.rightUnitor
-
-private lemma imageBitowerTowerLimIso_hom_comp_boardmanQι :
-    (imageBitowerTowerLimIso A).hom ≫ A.boardmanQι =
-      whiskerRight (imageBitowerι A) (towerLimFunctor C) ≫ (constTowerLimIso A).hom := by
-  ext ⟨s⟩
-  have h₁ : (imageBitowerTowerLimIso A).hom.app (op s) = 𝟙 _ := rfl
-  have h₂ : (imageBitowerι A).app (op s) = A.imageTowerι s := rfl
-  simp only [constTowerLimIso, NatTrans.comp_app, boardmanQι_app, h₁, h₂, Iso.trans_hom,
-    Functor.associator_hom_app, isoWhiskerLeft_hom, whiskerLeft_app,
-    constCompTowerLimFunctorIso_hom_app, Functor.rightUnitor_hom_app, whiskerRight_app]
-  exact (Category.id_comp _).trans
-    (congrArg _ ((Category.id_comp _).trans (Category.comp_id _)).symm)
-
-end Comparison
 
 /-! ### Boardman's sequence -/
 
@@ -255,19 +237,18 @@ isomorphism `lim_s RQ^s ≅ lim¹_s K^s` of the short exact sequence of towers
 `0 ⟶ K ⟶ (s ↦ lim_r A^s / Im^r A^s) ⟶ RQ ⟶ 0`. -/
 def towerLimOneToTowerLimBoardmanRQ : A.towerLimOne ⟶ A.boardmanRQ.towerLim :=
   towerLimOneMap ((constTowerLimIso A).inv ≫ (firstSequence A).g) ≫
-    (kernelTowerConnectingIso A).inv ≫ towerLimMap (imageBitowerTowerLimOneIso A).hom
+    (kernelTowerConnectingIso A).inv
 
 private lemma boardmanQι_comp_constTowerLimIso_inv :
-    A.boardmanQι ≫ (constTowerLimIso A).inv =
-      (imageBitowerTowerLimIso A).inv ≫ (firstSequence A).f := by
-  rw [(Iso.eq_inv_comp _).2 (imageBitowerTowerLimIso_hom_comp_boardmanQι A), Category.assoc,
-    Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    A.boardmanQι ≫ (constTowerLimIso A).inv = (firstSequence A).f := by
+  rw [← boardmanQLimι_comp_constTowerLimIso_hom, Category.assoc, Iso.hom_inv_id,
+    Category.comp_id]
 
+@[reassoc (attr := simp)]
 theorem towerLimOneMap_boardmanQι_comp_towerLimOneToTowerLimBoardmanRQ :
     towerLimOneMap A.boardmanQι ≫ A.towerLimOneToTowerLimBoardmanRQ = 0 := by
   rw [towerLimOneToTowerLimBoardmanRQ, ← Category.assoc, towerLimOneMap_comp_eq_zero, zero_comp]
-  rw [← Category.assoc, boardmanQι_comp_constTowerLimIso_inv, Category.assoc,
-    (firstSequence A).zero, comp_zero]
+  rw [← Category.assoc, boardmanQι_comp_constTowerLimIso_inv, (firstSequence A).zero]
 
 /-- **Boardman's double-tower sequence** `lim¹_s Q^s ⟶ lim¹_s A^s ⟶ lim_s RQ^s`, for
 `Q^s = lim_r Im^r A^s` and `RQ^s = lim¹_r Im^r A^s`. The first map is induced by the inclusion
@@ -285,14 +266,20 @@ theorem boardmanShortComplex_shortExact : (boardmanShortComplex A).ShortExact :=
   have : Mono (firstSequence A).towerLimOne.f :=
     hS.mono_towerLimOneMap_of_isZero_towerLim (isZero_towerLim_kernelTower A)
   have : Epi (firstSequence A).towerLimOne.g := hS.epi_towerLimOneMap
-  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
-    (towerLimOneMapIso (imageBitowerTowerLimIso A)) (towerLimOneMapIso (constTowerLimIso A))
-    ((kernelTowerConnectingIso A).symm ≪≫ towerLimMapIso (imageBitowerTowerLimOneIso A)) ?_ ?_)
-    (ShortComplex.ShortExact.mk' hS.towerLimOne_exact inferInstance inferInstance)
-  · exact (towerLimOneMap_comp _ _).symm.trans
-      ((congrArg towerLimOneMap (imageBitowerTowerLimIso_hom_comp_boardmanQι A)).trans
-        (towerLimOneMap_comp _ _))
-  · exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) (towerLimOneMap_comp _ _).symm).trans
-      (congrArg (towerLimOneMap · ≫ _) (Iso.hom_inv_id_assoc _ _)))
+  have hS' : (firstSequence A).towerLimOne.ShortExact :=
+    ShortComplex.ShortExact.mk' hS.towerLimOne_exact inferInstance inferInstance
+  refine ShortComplex.shortExact_of_iso (S₁ := (firstSequence A).towerLimOne)
+    (ShortComplex.isoMk (Iso.refl _) (towerLimOneMapIso (constTowerLimIso A))
+      (kernelTowerConnectingIso A).symm ?_ ?_) hS'
+  -- In both squares the objects of `firstSequence A` and of `boardmanShortComplex A` agree only
+  -- after unfolding `boardmanQ`, so `rw` with `Category.id_comp` or `towerLimOneMap_comp` fails on
+  -- goals that are ill-typed at reducible transparency; the steps are composed as terms instead.
+  · rw [Iso.refl_hom, ShortComplex.towerLimOne_f, towerLimOneMapIso_hom, boardmanShortComplex_f]
+    exact (Category.id_comp _).trans ((congrArg towerLimOneMap
+      (boardmanQLimι_comp_constTowerLimIso_hom A)).symm.trans (towerLimOneMap_comp _ _))
+  · rw [ShortComplex.towerLimOne_g, towerLimOneMapIso_hom, Iso.symm_hom, boardmanShortComplex_g,
+      towerLimOneToTowerLimBoardmanRQ]
+    exact (towerLimOneMap_comp_assoc _ _ _).symm.trans
+      (congrArg (towerLimOneMap · ≫ _) (Iso.hom_inv_id_assoc _ _))
 
 end CategoryTheory.Functor
