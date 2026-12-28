@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.NumberTheory.Bernoulli.HigherOrder
-import Mathlib.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.BackwardDiff
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.SpecialValues
@@ -24,7 +24,7 @@ The Bernoulli polynomials of order `a` at `0`, `B_n^{(a)}(0) = n! [tⁿ] (t/(e�
 polynomial in the order `a`: the **Nörlund polynomial** `B_n^{(x)} ∈ ℚ[X]`, defined as `n!` times
 the coefficient of `tⁿ` in the power of order `X` of `t/(eᵗ - 1)` over `ℚ[X]`. It has degree `n` and
 leading coefficient `(-1/2)ⁿ`. At the special orders `-k`, `n` and `n + 1` it gives the Stirling
-numbers of both kinds and the harmonic numbers, and since its `(n + 1)`-st forward difference
+numbers of both kinds and the harmonic numbers, and since its `(n + 1)`-st backward difference
 vanishes, the Bernoulli number `Bₙ = B_n^{(1)}(0)` is a combination of Stirling numbers of the
 second kind.
 
@@ -36,8 +36,8 @@ second kind.
 
 * `TauCeti.aeval_norlundPolynomial`: `B_n^{(x)}` at `x = a` is `B_n^{(a)}(0)`, for `a` in any
   commutative `ℚ`-algebra with a binomial ring structure.
-* `Nat.natDegree_norlundPolynomial`: `B_n^{(x)}` has degree `n` and leading coefficient
-  `(-1/2)ⁿ`.
+* `Nat.natDegree_norlundPolynomial`: `B_n^{(x)}` has degree `n`.
+* `Nat.leadingCoeff_norlundPolynomial`: its leading coefficient is `(-1/2)ⁿ`.
 * `Nat.choose_mul_higherOrderBernoulli_neg_natCast`: `(n + k choose k) B_n^{(-k)}(0) =
   S(n + k, k)`.
 * `TauCeti.neg_one_pow_mul_stirlingFirst_eq_higherOrderBernoulli`: `(-1)^(n - m) [n, m] =
@@ -49,6 +49,10 @@ second kind.
 
 ## References
 
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF), in `DLMF/BernoulliEuler/`:
+  `Basic/HigherOrder.lean` defines `norlundPolynomial` via `binomialSeriesCoeff`, and
+  `RelatedNumbers.lean` proves DLMF 24.15.7 as `bernoulli_eq_sum_stirlingSecond_choose`.
+  The proof here uses backward differences independently of that power-series argument.
 * S. Roman, *The Umbral Calculus*, Academic Press, 1984, §4.2.2, pp. 99–100.
 * [DLMF] K. Dilcher, Bernoulli and Euler Polynomials, Chapter 24 of F. W. J. Olver,
   D. W. Lozier, R. F. Boisvert and C. W. Clark (eds.), *NIST Handbook of Mathematical
@@ -75,6 +79,11 @@ theorem _root_.Nat.norlundPolynomial_def (n : ℕ) :
       coeff n ((bernoulliPowerSeries (Polynomial ℚ)).binomialPow (Polynomial.X : Polynomial ℚ)) :=
   (rfl)
 
+/-- The Nörlund polynomial of index zero is constant one. -/
+@[simp] theorem _root_.Nat.norlundPolynomial_zero : norlundPolynomial 0 = 1 := by
+  simp [norlundPolynomial_def, constantCoeff_binomialPow
+    (constantCoeff_bernoulliPowerSeries (Polynomial ℚ))]
+
 /-- **Specialization of the Nörlund polynomial**: `B_n^{(x)}` at `x = a` is `B_n^{(a)}(0)`. -/
 theorem aeval_norlundPolynomial {K : Type*} [CommRing K] [Algebra ℚ K] [BinomialRing K] (a : K)
     (n : ℕ) : Polynomial.aeval a (norlundPolynomial n) = (higherOrderBernoulli K a n).eval 0 := by
@@ -86,6 +95,11 @@ theorem aeval_norlundPolynomial {K : Type*} [CommRing K] [Algebra ℚ K] [Binomi
   rw [higherOrderBernoulli_eval_zero, norlundPolynomial_def, map_mul, map_natCast]
   congr 1
   simpa using hc
+
+/-- Evaluation of the Nörlund polynomial at a rational order. -/
+theorem eval_norlundPolynomial (a : ℚ) (n : ℕ) :
+    (norlundPolynomial n).eval a = (higherOrderBernoulli ℚ a n).eval 0 := by
+  rw [← Polynomial.coe_aeval_eq_eval, aeval_norlundPolynomial]
 
 /-- The top coefficient `[tⁿ] (t/(eᵗ - 1) - 1)ⁿ` is `(-1/2)ⁿ`. -/
 private theorem coeff_bernoulliPowerSeries_sub_one_pow_self (n : ℕ) :
@@ -111,8 +125,7 @@ private theorem norlundPolynomial_eq_sum (n : ℕ) :
 
 /-- **Degree and leading coefficient of the Nörlund polynomial**: `B_n^{(x)}` has degree `n` and
 leading coefficient `(-1/2)ⁿ`. -/
-@[simp]
-theorem _root_.Nat.natDegree_norlundPolynomial (n : ℕ) :
+private theorem natDegree_leadingCoeff_norlundPolynomial (n : ℕ) :
     (norlundPolynomial n).natDegree = n ∧ (norlundPolynomial n).leadingCoeff = (-1 / 2) ^ n := by
   -- The terms `k < n` of the binomial expansion have degree less than `n`.
   have hlow : (∑ k ∈ range n, Ring.choose (Polynomial.X : Polynomial ℚ) k *
@@ -138,6 +151,16 @@ theorem _root_.Nat.natDegree_norlundPolynomial (n : ℕ) :
     simp only [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, leadingCoeff_ringChoose_X,
       Algebra.algebraMap_self, RingHom.id_apply]
     field_simp
+
+/-- The Nörlund polynomial of index `n` has degree `n`. -/
+@[simp] theorem _root_.Nat.natDegree_norlundPolynomial (n : ℕ) :
+    (norlundPolynomial n).natDegree = n :=
+  (natDegree_leadingCoeff_norlundPolynomial n).1
+
+/-- The leading coefficient of the Nörlund polynomial of index `n` is `(-1/2)ⁿ`. -/
+@[simp] theorem _root_.Nat.leadingCoeff_norlundPolynomial (n : ℕ) :
+    (norlundPolynomial n).leadingCoeff = (-1 / 2) ^ n :=
+  (natDegree_leadingCoeff_norlundPolynomial n).2
 
 /-! ### Special orders -/
 
@@ -208,29 +231,20 @@ theorem _root_.Nat.bernoulli_eq_sum_stirlingSecond_div_choose (n : ℕ) :
     bernoulli n = ∑ k ∈ range (n + 1),
       (-1) ^ k * ((n + 1).choose (k + 1) : ℚ) * Nat.stirlingSecond (n + k) k /
         (n + k).choose k := by
-  -- The `(n + 1)`-st forward difference of `B_n^{(x)}` at `x = -n` vanishes.
-  have h := congrFun (Polynomial.fwdDiff_iter_degree_add_one_eq_zero (norlundPolynomial n))
-    (-(n : ℚ))
+  -- The backward difference at 1 isolates the Bernoulli number in the zeroth term.
+  have h := congrFun (Polynomial.bwdDiff_iter_degree_add_one_eq_zero (norlundPolynomial n)) 1
   have hend : (norlundPolynomial n).eval 1 = bernoulli n := by
-    rw [← Polynomial.coe_aeval_eq_eval, aeval_norlundPolynomial, Nat.higherOrderBernoulli_one]
+    rw [eval_norlundPolynomial, Nat.higherOrderBernoulli_one]
     simp [Polynomial.bernoulli_eval_zero]
-  rw [(natDegree_norlundPolynomial n).1, fwdDiff_iter_eq_sum_shift, sum_range_succ] at h
-  have hsum : (∑ j ∈ range (n + 1), (-1 : ℚ) ^ (n + 1 - j) * (n + 1).choose j *
-      (norlundPolynomial n).eval (-(n : ℚ) + j)) + bernoulli n = 0 := by
-    simpa [hend] using h
-  rw [eq_neg_of_add_eq_zero_right hsum, ← sum_range_reflect, ← sum_neg_distrib]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hk' := mem_range.mp hk
+  rw [natDegree_norlundPolynomial, bwdDiff_iter_eq_sum, sum_range_succ'] at h
+  have hsum : (∑ k ∈ range (n + 1), (-1 : ℚ) ^ (k + 1) * (n + 1).choose (k + 1) *
+      (norlundPolynomial n).eval (-(k : ℚ))) + bernoulli n = 0 := by
+    simpa [hend, sub_add_eq_sub_sub] using h
+  rw [eq_neg_of_add_eq_zero_right hsum, ← sum_neg_distrib]
+  refine sum_congr rfl fun k _ ↦ ?_
   have hchoose : ((n + k).choose k : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
-  have harg : -(n : ℚ) + ((n - k : ℕ) : ℚ) = -(k : ℚ) := by
-    push_cast [Nat.cast_sub (show k ≤ n by omega)]
-    ring
-  have heval : (norlundPolynomial n).eval (-(n : ℚ) + ↑(n - k)) =
-      (higherOrderBernoulli ℚ (-(k : ℚ)) n).eval 0 := by
-    rw [harg, ← Polynomial.coe_aeval_eq_eval, aeval_norlundPolynomial]
-  rw [Nat.add_sub_cancel, heval, eq_div_iff hchoose, ← choose_mul_higherOrderBernoulli_neg_natCast]
-  rw [show n + 1 - (n - k) = k + 1 by omega,
-    Nat.choose_symm_of_eq_add (show n + 1 = n - k + (k + 1) by omega)]
+  rw [eval_norlundPolynomial, eq_div_iff hchoose, ← choose_mul_higherOrderBernoulli_neg_natCast,
+    pow_succ]
   ring
 
 end TauCeti

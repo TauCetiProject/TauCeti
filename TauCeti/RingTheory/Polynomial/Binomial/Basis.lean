@@ -101,7 +101,7 @@ theorem natDegree_ringChoose_X [BinomialRing K[X]] [Nontrivial K] (n : ℕ) :
 
 /-- The `n`th binomial polynomial is nonzero. -/
 @[simp]
-theorem ringChoose_X_ne_zero [Nontrivial K] (n : ℕ) :
+theorem ringChoose_X_ne_zero [BinomialRing K[X]] [Nontrivial K] (n : ℕ) :
     Ring.choose (X : K[X]) n ≠ 0 :=
   degree_ne_bot.mp (by rw [degree_ringChoose_X]; exact WithBot.coe_ne_bot)
 
@@ -138,7 +138,7 @@ theorem leadingCoeff_ringChoose_X [BinomialRing K[X]] (n : ℕ) :
     _ = algebraMap ℚ K (n.factorial : ℚ)⁻¹ := by rw [h, mul_one]
 
 /-- The leading coefficient of every binomial polynomial is a unit in `K`. -/
-theorem isUnit_leadingCoeff_ringChoose_X (n : ℕ) :
+theorem isUnit_leadingCoeff_ringChoose_X [BinomialRing K[X]] (n : ℕ) :
     IsUnit (Ring.choose (X : K[X]) n).leadingCoeff := by
   rw [leadingCoeff_ringChoose_X]
   exact (isUnit_iff_ne_zero.mpr (inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)))).map
