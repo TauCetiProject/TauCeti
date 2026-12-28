@@ -14,7 +14,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 Let `B` be a nondegenerate bilinear form on a finite-dimensional vector space `V` over a field
 `K`. Every endomorphism `f` of `V` has a left adjoint `f†`
 (`LinearMap.BilinForm.leftAdjointOfNondegenerate`), characterized by `B (f† x) y = B x (f y)`.
-This file shows that `f ↦ f†` is an anti-homomorphism of `K`-algebras, and that when `B` is
+This file shows that `f ↦ f†` is an anti-homomorphism of `K`-algebras (it preserves `0`, `1`,
+sums, differences, negatives and scalar multiples, and reverses products), and that when `B` is
 symmetric or alternating it is involutive and is also the right adjoint:
 `B (f x) y = B x (f† y)`. It is then the *adjoint involution* of `B` on `Module.End K V`, the
 involution of the first kind attached to `B` (Knus–Merkurjev–Rost–Tignol, §2.A).
@@ -27,8 +28,8 @@ equivariant endomorphisms an algebra with involution.
 ## Main results
 
 * `LinearMap.BilinForm.leftAdjointOfNondegenerate_mul`: `(f * g)† = g† * f†`.
-* `LinearMap.BilinForm.isAdjointPair_leftAdjointOfNondegenerate`: for a symmetric or alternating
-  form, `B (f x) y = B x (f† y)`.
+* `LinearMap.BilinForm.isAdjointPair_self_leftAdjointOfNondegenerate`: for a symmetric or
+  alternating form, `B (f x) y = B x (f† y)`.
 * `LinearMap.BilinForm.leftAdjointOfNondegenerate_leftAdjointOfNondegenerate`: for a symmetric or
   alternating form, `f†† = f`.
 * `LinearMap.BilinForm.commute_leftAdjointOfNondegenerate`: if `a'` is a right adjoint of `a` and
@@ -65,21 +66,41 @@ theorem leftAdjointOfNondegenerate_mul (f g : Module.End K V) :
     ((isAdjointPairLeftAdjointOfNondegenerate B hB g).mul
       (isAdjointPairLeftAdjointOfNondegenerate B hB f))).symm
 
+/-- The left adjoint of zero is zero. -/
+@[simp]
+theorem leftAdjointOfNondegenerate_zero : B.leftAdjointOfNondegenerate hB 0 = 0 :=
+  ((isAdjointPair_iff_eq_of_nondegenerate B hB 0 0).mp isAdjointPair_zero).symm
+
 /-- The left adjoint is additive. -/
 @[simp]
 theorem leftAdjointOfNondegenerate_add (f g : Module.End K V) :
     B.leftAdjointOfNondegenerate hB (f + g) =
-      B.leftAdjointOfNondegenerate hB f + B.leftAdjointOfNondegenerate hB g := by
-  refine ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp fun x y ↦ ?_).symm
-  simp [isAdjointPairLeftAdjointOfNondegenerate B hB f x y,
-    isAdjointPairLeftAdjointOfNondegenerate B hB g x y]
+      B.leftAdjointOfNondegenerate hB f + B.leftAdjointOfNondegenerate hB g :=
+  ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp
+    ((isAdjointPairLeftAdjointOfNondegenerate B hB f).add
+      (isAdjointPairLeftAdjointOfNondegenerate B hB g))).symm
+
+/-- The left adjoint commutes with subtraction. -/
+@[simp]
+theorem leftAdjointOfNondegenerate_sub (f g : Module.End K V) :
+    B.leftAdjointOfNondegenerate hB (f - g) =
+      B.leftAdjointOfNondegenerate hB f - B.leftAdjointOfNondegenerate hB g :=
+  ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp
+    ((isAdjointPairLeftAdjointOfNondegenerate B hB f).sub
+      (isAdjointPairLeftAdjointOfNondegenerate B hB g))).symm
+
+/-- The left adjoint commutes with negation. -/
+@[simp]
+theorem leftAdjointOfNondegenerate_neg (f : Module.End K V) :
+    B.leftAdjointOfNondegenerate hB (-f) = -B.leftAdjointOfNondegenerate hB f := by
+  simpa using leftAdjointOfNondegenerate_sub hB 0 f
 
 /-- The left adjoint is `K`-linear. -/
 @[simp]
 theorem leftAdjointOfNondegenerate_smul (c : K) (f : Module.End K V) :
-    B.leftAdjointOfNondegenerate hB (c • f) = c • B.leftAdjointOfNondegenerate hB f := by
-  refine ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp fun x y ↦ ?_).symm
-  simp [isAdjointPairLeftAdjointOfNondegenerate B hB f x y]
+    B.leftAdjointOfNondegenerate hB (c • f) = c • B.leftAdjointOfNondegenerate hB f :=
+  ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp
+    ((isAdjointPairLeftAdjointOfNondegenerate B hB f).smul c)).symm
 
 /-- **Adjoints and commutation.** If `a'` is a right adjoint of `a` and `f` commutes with `a'`,
 then the left adjoint of `f` commutes with `a`. -/
@@ -111,7 +132,7 @@ include hB'
 
 /-- For a symmetric or alternating form the left adjoint is also a right adjoint:
 `B (f x) y = B x (f† y)`. -/
-theorem isAdjointPair_leftAdjointOfNondegenerate (f : Module.End K V) :
+theorem isAdjointPair_self_leftAdjointOfNondegenerate (f : Module.End K V) :
     IsAdjointPair B B f (B.leftAdjointOfNondegenerate hB f) := fun x y ↦ by
   have h := isAdjointPairLeftAdjointOfNondegenerate B hB f y x
   rcases hB' with hs | ha
@@ -123,6 +144,6 @@ theorem isAdjointPair_leftAdjointOfNondegenerate (f : Module.End K V) :
 theorem leftAdjointOfNondegenerate_leftAdjointOfNondegenerate (f : Module.End K V) :
     B.leftAdjointOfNondegenerate hB (B.leftAdjointOfNondegenerate hB f) = f :=
   ((isAdjointPair_iff_eq_of_nondegenerate B hB _ _).mp
-    (isAdjointPair_leftAdjointOfNondegenerate hB hB' f)).symm
+    (isAdjointPair_self_leftAdjointOfNondegenerate hB hB' f)).symm
 
 end LinearMap.BilinForm

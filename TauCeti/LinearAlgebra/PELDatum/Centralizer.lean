@@ -8,13 +8,15 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.AdjointInvolution
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.LinearAlgebra.PELDatum.Rational
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # The centralizer algebra of a rational PEL datum
 
 For a rational PEL datum `(B, *, V, ψ, h)`, let `C = End_B(V)` be the algebra of `B`-linear
 endomorphisms of `V`. We realize it as the centralizer in `Module.End ℚ V` of the action of `B`
-(which `TauCeti.centralizerRangeLsmulAlgEquivEnd` identifies with `Module.End B V`). Since the
+(`TauCeti.RationalPELDatum.centralizer`, which `TauCeti.centralizerRangeLsmulAlgEquivEnd`
+identifies with `Module.End B V`). Since the
 action of `b` has adjoint the action of `b*` for `ψ`, the `ψ`-adjoint of a `B`-linear endomorphism
 is again `B`-linear, so the adjoint involution of the nondegenerate alternating form `ψ` restricts
 to an involution `c ↦ c*` of `C`, characterized by `ψ (c* x) y = ψ x (c y)`
@@ -25,19 +27,23 @@ to an involution `c ↦ c*` of `C`, characterized by `ψ (c* x) y = ψ x (c y)`
 The complex action `h` commutes with the realified action of `B`, so each `h z` lies in the
 centralizer of `B ⊗ ℝ` in `Module.End ℝ (ℝ ⊗[ℚ] V)`. Since taking centralizers commutes with
 the base change from `ℚ` to `ℝ` (`Subalgebra.centralizerBaseChangeEquiv`), `h` takes values in
-`C ⊗ ℝ` (`TauCeti.RationalPELDatum.hCentralizer`). Extending the involution of `C` to `C ⊗ ℝ`,
-conjugate adjointness of `h` becomes `h (star z) = (h z)*`
-(`TauCeti.RationalPELDatum.centralizerInvolutionReal_hCentralizer`), so `(C, *, h)` is the
+`C ⊗ ℝ` (`TauCeti.RationalPELDatum.hCentralizer`). The involution of `C` extends to `R ⊗[ℚ] C`
+for every commutative `ℚ`-algebra `R`, as the adjoint for the base-changed pairing
+(`TauCeti.RationalPELDatum.centralizerInvolutionBaseChange`). For `R = ℝ`, conjugate adjointness
+of `h` becomes `h (star z) = (h z)*`
+(`TauCeti.RationalPELDatum.centralizerInvolutionBaseChange_hCentralizer`), so `(C, *, h)` is the
 datum in Kottwitz's formulation.
 
 ## Main definitions
 
+* `TauCeti.RationalPELDatum.centralizer`: the algebra `C = End_B(V)`, as the centralizer of the
+  action of `B` in `Module.End ℚ V`.
 * `TauCeti.RationalPELDatum.centralizerInvolution`: the involution of `C = End_B(V)` given by
   the `ψ`-adjoint, as an isomorphism of `ℚ`-algebras onto the opposite algebra.
 * `TauCeti.RationalPELDatum.hCentralizer`: the complex action `h`, as an `ℝ`-algebra
   homomorphism `ℂ → ℝ ⊗[ℚ] C`.
-* `TauCeti.RationalPELDatum.centralizerInvolutionReal`: the base change of the involution to
-  `ℝ ⊗[ℚ] C`.
+* `TauCeti.RationalPELDatum.centralizerInvolutionBaseChange`: the base change of the involution
+  to `R ⊗[ℚ] C`, for a commutative `ℚ`-algebra `R`.
 
 ## Main results
 
@@ -46,7 +52,11 @@ datum in Kottwitz's formulation.
   with `ψ (c* x) y = ψ x (c y)`.
 * `TauCeti.RationalPELDatum.eq_hCentralizer_iff`: `hCentralizer z` is the unique element of
   `ℝ ⊗[ℚ] C` acting on `ℝ ⊗[ℚ] V` as `h z`.
-* `TauCeti.RationalPELDatum.centralizerInvolutionReal_hCentralizer`: `h (star z) = (h z)*`.
+* `TauCeti.RationalPELDatum.pairing_baseChange_centralizerInvolutionBaseChange` and
+  `TauCeti.RationalPELDatum.eq_unop_centralizerInvolutionBaseChange_iff`: the involution of
+  `R ⊗[ℚ] C` is the unique adjoint for the base-changed pairing.
+* `TauCeti.RationalPELDatum.centralizerInvolutionBaseChange_hCentralizer`:
+  `h (star z) = (h z)*`.
 
 ## References
 
@@ -70,27 +80,37 @@ namespace RationalPELDatum
 variable {B V : Type*} [Ring B] [StarRing B] [Algebra ℚ B] [AddCommGroup V] [Module ℚ V]
   [Module B V] (D : RationalPELDatum B V)
 
+/-! ### The centralizer -/
+
+variable (B V) in
+/-- **The algebra `C = End_B(V)`** of `B`-linear endomorphisms of `V`, realized as the centralizer
+in `Module.End ℚ V` of the action of `B`. -/
+abbrev centralizer : Subalgebra ℚ (Module.End ℚ V) :=
+  Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))
+
+omit [StarRing B] in
+/-- An endomorphism of `V` lies in `C = End_B(V)` exactly when it is `B`-linear. -/
+theorem mem_centralizer_iff {f : Module.End ℚ V} :
+    f ∈ centralizer B V ↔ ∀ (b : B) (x : V), f (b • x) = b • f x := by
+  simp only [Subalgebra.mem_centralizer_iff, Set.forall_mem_range, LinearMap.ext_iff,
+    mul_apply_eq_comp, Algebra.lsmul_coe]
+  exact forall_congr' fun _ ↦ forall_congr' fun _ ↦ eq_comm
+
 /-! ### The involution of the centralizer -/
 
 /-- The `ψ`-adjoint of a `B`-linear endomorphism is `B`-linear. -/
 private theorem leftAdjointOfNondegenerate_mem_centralizer [FiniteDimensional ℚ V]
-    {c : Module.End ℚ V}
-    (hc : c ∈ Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))) :
-    D.pairing.leftAdjointOfNondegenerate D.nondegenerate c ∈
-      Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)) := by
+    {c : Module.End ℚ V} (hc : c ∈ centralizer B V) :
+    D.pairing.leftAdjointOfNondegenerate D.nondegenerate c ∈ centralizer B V := by
   refine LinearMap.BilinForm.leftAdjointOfNondegenerate_mem_centralizer D.nondegenerate ?_ hc
   rintro _ ⟨b, rfl⟩
   exact ⟨_, ⟨star b, rfl⟩, D.adjoint b⟩
 
 /-- **The involution of the centralizer.** The adjoint involution of the pairing `ψ` restricts
-to the algebra `C = End_B(V)` of `B`-linear endomorphisms, realized as the centralizer of the
-action of `B`: `c*` is characterized by `ψ (c* x) y = ψ x (c y)`
-(`TauCeti.RationalPELDatum.pairing_centralizerInvolution_apply`). It is bundled as an
-isomorphism of `ℚ`-algebras from `C` onto its opposite. -/
-def centralizerInvolution :
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)) ≃ₐ[ℚ]
-      (Subalgebra.centralizer ℚ
-        (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)))ᵐᵒᵖ :=
+to the algebra `C = End_B(V)` of `B`-linear endomorphisms: `c*` is characterized by
+`ψ (c* x) y = ψ x (c y)` (`TauCeti.RationalPELDatum.pairing_centralizerInvolution_apply`). It is
+bundled as an isomorphism of `ℚ`-algebras from `C` onto its opposite. -/
+def centralizerInvolution : centralizer B V ≃ₐ[ℚ] (centralizer B V)ᵐᵒᵖ :=
   haveI := D.finiteModule
   { toFun c := op ⟨_, D.leftAdjointOfNondegenerate_mem_centralizer c.property⟩
     invFun c := ⟨_, D.leftAdjointOfNondegenerate_mem_centralizer c.unop.property⟩
@@ -107,47 +127,53 @@ def centralizerInvolution :
     map_smul' r c := unop_injective <| Subtype.ext <|
       LinearMap.BilinForm.leftAdjointOfNondegenerate_smul D.nondegenerate r c }
 
-variable (c : Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)))
+variable (c : centralizer B V)
+
+/-- As an endomorphism of `V`, `c*` is the left adjoint of `c` for the pairing `ψ`. -/
+theorem coe_unop_centralizerInvolution [FiniteDimensional ℚ V] :
+    ((D.centralizerInvolution c).unop : Module.End ℚ V) =
+      D.pairing.leftAdjointOfNondegenerate D.nondegenerate c :=
+  (rfl)
 
 /-- **The defining property of the involution**: `ψ (c* x) y = ψ x (c y)`. -/
 @[simp]
 theorem pairing_centralizerInvolution_apply (x y : V) :
     D.pairing (((D.centralizerInvolution c).unop : Module.End ℚ V) x) y =
-      D.pairing x ((c : Module.End ℚ V) y) :=
+      D.pairing x ((c : Module.End ℚ V) y) := by
   have := D.finiteModule
-  LinearMap.BilinForm.isAdjointPairLeftAdjointOfNondegenerate _ _ _ x y
+  rw [coe_unop_centralizerInvolution]
+  exact LinearMap.BilinForm.isAdjointPairLeftAdjointOfNondegenerate _ _ _ x y
 
 /-- Since the pairing is alternating, the involution is also a right adjoint:
 `ψ (c x) y = ψ x (c* y)`. -/
 theorem pairing_apply_centralizerInvolution (x y : V) :
     D.pairing ((c : Module.End ℚ V) x) y =
-      D.pairing x (((D.centralizerInvolution c).unop : Module.End ℚ V) y) :=
+      D.pairing x (((D.centralizerInvolution c).unop : Module.End ℚ V) y) := by
   have := D.finiteModule
-  LinearMap.BilinForm.isAdjointPair_leftAdjointOfNondegenerate D.nondegenerate (.inr D.isAlt)
-    _ x y
+  rw [coe_unop_centralizerInvolution]
+  exact LinearMap.BilinForm.isAdjointPair_self_leftAdjointOfNondegenerate D.nondegenerate
+    (.inr D.isAlt) _ x y
 
 /-- The involution is the unique map with its defining property. -/
-theorem eq_unop_centralizerInvolution_iff
-    (c' : Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))) :
+theorem eq_unop_centralizerInvolution_iff (c' : centralizer B V) :
     c' = (D.centralizerInvolution c).unop ↔
       ∀ x y, D.pairing ((c' : Module.End ℚ V) x) y = D.pairing x ((c : Module.End ℚ V) y) := by
   have := D.finiteModule
-  rw [← Subtype.coe_inj]
+  rw [← Subtype.coe_inj, coe_unop_centralizerInvolution]
   exact LinearMap.BilinForm.isAdjointPair_iff_eq_of_nondegenerate _ D.nondegenerate _ _ |>.symm
+
+/-- The inverse of the involution, read in the opposite algebra, is the involution itself. -/
+@[simp]
+theorem centralizerInvolution_symm_apply (c : (centralizer B V)ᵐᵒᵖ) :
+    D.centralizerInvolution.symm c = (D.centralizerInvolution c.unop).unop :=
+  (rfl)
 
 /-- The involution is involutive: `c** = c`. -/
 @[simp]
 theorem centralizerInvolution_unop_centralizerInvolution :
-    D.centralizerInvolution (D.centralizerInvolution c).unop = op c :=
-  D.centralizerInvolution.apply_symm_apply (op c)
-
-/-- The inverse of the involution, read in the opposite algebra, is the involution itself. -/
-@[simp]
-theorem centralizerInvolution_symm_apply
-    (c : (Subalgebra.centralizer ℚ
-      (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)))ᵐᵒᵖ) :
-    D.centralizerInvolution.symm c = (D.centralizerInvolution c.unop).unop :=
-  (rfl)
+    D.centralizerInvolution (D.centralizerInvolution c).unop = op c := by
+  have h := D.centralizerInvolution.apply_symm_apply (op c)
+  rwa [centralizerInvolution_symm_apply, unop_op] at h
 
 /-! ### The complex action takes values in the real centralizer -/
 
@@ -161,110 +187,118 @@ theorem h_mem_centralizer (z : ℂ) :
   rw [hb, ← baseChangeToModuleEnd_apply ℚ ℝ B V b]
   exact (D.h_commute z b).eq.symm
 
-/-- The base change `ℝ ⊗[ℚ] C` of the centralizer `C` of `B` is the centralizer of `B ⊗ ℝ`, by
-`Subalgebra.centralizerBaseChangeEquiv` applied to a basis of the finite-dimensional space `V`. -/
-private def centralizerRealEquiv :
-    ℝ ⊗[ℚ] Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))
-      ≃ₐ[ℝ] Subalgebra.centralizer ℝ (LinearMap.baseChange ℝ ''
-        Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)) :=
-  haveI := D.finiteModule
-  Subalgebra.centralizerBaseChangeEquiv (Set.finite_range (Module.finBasis ℚ V)) fun _ hP _ ↦
-    top_unique <| (Module.finBasis ℚ V).span_eq.symm.le.trans (Submodule.span_le.mpr hP)
-
-private theorem coe_centralizerRealEquiv (t : ℝ ⊗[ℚ]
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))) :
-    (D.centralizerRealEquiv t : Module.End ℝ (ℝ ⊗[ℚ] V)) =
-      Subalgebra.centralizerBaseChange ℝ _ t := by
-  rw [centralizerRealEquiv, Subalgebra.centralizerBaseChangeEquiv_apply]
-
 /-- **The complex action takes values in `C ⊗ ℝ`.** The homomorphism `h` corestricted to the
 centralizer of `B ⊗ ℝ`, read through the isomorphism of that centralizer with the base change
-`ℝ ⊗[ℚ] C` of the centralizer `C = End_B(V)`. -/
-def hCentralizer : ℂ →ₐ[ℝ] ℝ ⊗[ℚ]
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)) :=
-  D.centralizerRealEquiv.symm.toAlgHom.comp (D.h.codRestrict _ D.h_mem_centralizer)
+`ℝ ⊗[ℚ] C` of the centralizer `C = End_B(V)`
+(`Subalgebra.centralizerBaseChangeEquivOfFinite`). -/
+def hCentralizer : ℂ →ₐ[ℝ] ℝ ⊗[ℚ] centralizer B V :=
+  haveI := D.finiteModule
+  (Subalgebra.centralizerBaseChangeEquivOfFinite ℝ _).symm.toAlgHom.comp
+    (D.h.codRestrict _ D.h_mem_centralizer)
 
 /-- **The defining property of `hCentralizer`**: the element `D.hCentralizer z` of `ℝ ⊗[ℚ] C`
 acts on `ℝ ⊗[ℚ] V` as `h z`. -/
 @[simp]
-theorem centralizerBaseChange_hCentralizer (z : ℂ) :
+theorem coe_centralizerBaseChange_hCentralizer (z : ℂ) :
     (Subalgebra.centralizerBaseChange ℝ _ (D.hCentralizer z) : Module.End ℝ (ℝ ⊗[ℚ] V)) =
       D.h z := by
-  rw [← coe_centralizerRealEquiv, hCentralizer, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict]
+  have := D.finiteModule
+  rw [← Subalgebra.centralizerBaseChangeEquivOfFinite_apply, hCentralizer, AlgHom.comp_apply,
+    AlgEquiv.toAlgHom_apply, AlgEquiv.apply_symm_apply, AlgHom.coe_codRestrict]
 
 /-- `hCentralizer` is the unique homomorphism with its defining property: an element of
 `ℝ ⊗[ℚ] C` is `D.hCentralizer z` exactly when it acts on `ℝ ⊗[ℚ] V` as `h z`. -/
-theorem eq_hCentralizer_iff (z : ℂ) (t : ℝ ⊗[ℚ]
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))) :
+theorem eq_hCentralizer_iff (z : ℂ) (t : ℝ ⊗[ℚ] centralizer B V) :
     t = D.hCentralizer z ↔
       (Subalgebra.centralizerBaseChange ℝ _ t : Module.End ℝ (ℝ ⊗[ℚ] V)) = D.h z := by
-  refine ⟨fun ht ↦ ht ▸ D.centralizerBaseChange_hCentralizer z, fun ht ↦ ?_⟩
-  refine D.centralizerRealEquiv.injective (Subtype.ext ?_)
-  rw [coe_centralizerRealEquiv, coe_centralizerRealEquiv, ht, centralizerBaseChange_hCentralizer]
+  have := D.finiteModule
+  refine ⟨fun ht ↦ ht ▸ D.coe_centralizerBaseChange_hCentralizer z, fun ht ↦ ?_⟩
+  refine Subalgebra.centralizerBaseChange_injective_of_finite (Subtype.ext ?_)
+  rw [ht, coe_centralizerBaseChange_hCentralizer]
 
-/-! ### The involution of `C ⊗ ℝ` and complex conjugation -/
+/-! ### The involution of `R ⊗[ℚ] C` and complex conjugation -/
 
-/-- **The involution of `C ⊗ ℝ`**, the base change `r ⊗ c ↦ r ⊗ c*` of the involution of `C`. -/
-def centralizerInvolutionReal :
-    ℝ ⊗[ℚ] Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))
-      ≃ₐ[ℝ] (ℝ ⊗[ℚ]
-        Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)))ᵐᵒᵖ :=
-  (Algebra.TensorProduct.congr (AlgEquiv.toOpposite ℝ ℝ) D.centralizerInvolution).trans
-    (Algebra.TensorProduct.opAlgEquiv ℚ ℝ ℝ _)
+section BaseChange
 
-/-- The involution of `C ⊗ ℝ` on pure tensors: `(r ⊗ c)* = r ⊗ c*`. -/
+variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+/-- **The involution of `R ⊗[ℚ] C`**, for a commutative `ℚ`-algebra `R`: the base change
+`r ⊗ c ↦ r ⊗ c*` of the involution of `C`. -/
+def centralizerInvolutionBaseChange :
+    R ⊗[ℚ] centralizer B V ≃ₐ[R] (R ⊗[ℚ] centralizer B V)ᵐᵒᵖ :=
+  (Algebra.TensorProduct.congr (AlgEquiv.toOpposite R R) D.centralizerInvolution).trans
+    (Algebra.TensorProduct.opAlgEquiv ℚ R R _)
+
+/-- The involution of `R ⊗[ℚ] C` on pure tensors: `(r ⊗ c)* = r ⊗ c*`. -/
 @[simp]
-theorem centralizerInvolutionReal_tmul (r : ℝ) :
-    D.centralizerInvolutionReal (r ⊗ₜ c) = op (r ⊗ₜ (D.centralizerInvolution c).unop) := by
-  simp [centralizerInvolutionReal]
+theorem centralizerInvolutionBaseChange_tmul (r : R) :
+    D.centralizerInvolutionBaseChange R (r ⊗ₜ c) =
+      op (r ⊗ₜ (D.centralizerInvolution c).unop) := by
+  simp [centralizerInvolutionBaseChange]
 
-/-- The involution of `C ⊗ ℝ` is involutive: `t** = t`. -/
+/-- The involution of `R ⊗[ℚ] C` is involutive: `t** = t`. -/
 @[simp]
-theorem centralizerInvolutionReal_unop_centralizerInvolutionReal (t : ℝ ⊗[ℚ]
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V))) :
-    D.centralizerInvolutionReal (D.centralizerInvolutionReal t).unop = op t := by
+theorem centralizerInvolutionBaseChange_unop_centralizerInvolutionBaseChange
+    (t : R ⊗[ℚ] centralizer B V) :
+    D.centralizerInvolutionBaseChange R (D.centralizerInvolutionBaseChange R t).unop = op t := by
   induction t using TensorProduct.inductionOn with
   | add t t' ht ht' => simp only [map_add, unop_add, ht, ht', op_add]
   | tmul r c => simp
 
-/-- **The defining property of the involution of `C ⊗ ℝ`**: it is the adjoint for the real
-pairing `ψ_ℝ`, `ψ_ℝ (t* u) w = ψ_ℝ u (t w)`, where `t ∈ ℝ ⊗[ℚ] C` acts on `ℝ ⊗[ℚ] V` through
-`Subalgebra.centralizerBaseChange`. -/
-theorem pairing_baseChange_centralizerInvolutionReal (t : ℝ ⊗[ℚ]
-    Subalgebra.centralizer ℚ (Set.range (Algebra.lsmul ℚ ℚ V : B →ₐ[ℚ] Module.End ℚ V)))
-    (u w : ℝ ⊗[ℚ] V) :
-    D.pairing.baseChange ℝ ((Subalgebra.centralizerBaseChange ℝ _
-        (D.centralizerInvolutionReal t).unop : Module.End ℝ (ℝ ⊗[ℚ] V)) u) w =
-      D.pairing.baseChange ℝ u ((Subalgebra.centralizerBaseChange ℝ _ t :
-        Module.End ℝ (ℝ ⊗[ℚ] V)) w) := by
+/-- The inverse of the involution of `R ⊗[ℚ] C`, read in the opposite algebra, is the involution
+itself. -/
+@[simp]
+theorem centralizerInvolutionBaseChange_symm_apply (t : (R ⊗[ℚ] centralizer B V)ᵐᵒᵖ) :
+    (D.centralizerInvolutionBaseChange R).symm t =
+      (D.centralizerInvolutionBaseChange R t.unop).unop := by
+  rw [AlgEquiv.symm_apply_eq,
+    centralizerInvolutionBaseChange_unop_centralizerInvolutionBaseChange, op_unop]
+
+/-- **The defining property of the involution of `R ⊗[ℚ] C`**: it is the adjoint for the
+base-changed pairing `ψ_R`, `ψ_R (t* u) w = ψ_R u (t w)`, where `t ∈ R ⊗[ℚ] C` acts on
+`R ⊗[ℚ] V` through `Subalgebra.centralizerBaseChange`. -/
+theorem pairing_baseChange_centralizerInvolutionBaseChange (t : R ⊗[ℚ] centralizer B V)
+    (u w : R ⊗[ℚ] V) :
+    D.pairing.baseChange R ((Subalgebra.centralizerBaseChange R _
+        (D.centralizerInvolutionBaseChange R t).unop : Module.End R (R ⊗[ℚ] V)) u) w =
+      D.pairing.baseChange R u ((Subalgebra.centralizerBaseChange R _ t :
+        Module.End R (R ⊗[ℚ] V)) w) := by
   induction t using TensorProduct.inductionOn with
   | add t t' ht ht' =>
     simp only [map_add, unop_add, Subalgebra.coe_add, LinearMap.add_apply, ht, ht']
   | tmul r c =>
-    rw [centralizerInvolutionReal_tmul, unop_op, Subalgebra.coe_centralizerBaseChange_tmul,
+    rw [centralizerInvolutionBaseChange_tmul, unop_op, Subalgebra.coe_centralizerBaseChange_tmul,
       Subalgebra.coe_centralizerBaseChange_tmul]
-    induction u using TensorProduct.inductionOn with
-    | add u u' hu hu' => simp only [map_add, LinearMap.add_apply, hu, hu']
-    | tmul a x =>
-      induction w using TensorProduct.inductionOn with
-      | add w w' hw hw' => simp only [map_add, hw, hw']
-      | tmul a' y => simp
+    have hc : LinearMap.IsAdjointPair D.pairing D.pairing
+        ((D.centralizerInvolution c).unop : Module.End ℚ V) (c : Module.End ℚ V) :=
+      D.pairing_centralizerInvolution_apply c
+    exact (hc.baseChange (A := R)).smul r u w
 
-/-- The real pairing separates points: positivity makes it nondegenerate on the left. -/
-private theorem eq_of_forall_pairing_baseChange_eq {v v' : ℝ ⊗[ℚ] V}
-    (h : ∀ w, D.pairing.baseChange ℝ v w = D.pairing.baseChange ℝ v' w) : v = v' := by
-  by_contra hne
-  have hpos := D.pos (v - v') (sub_ne_zero.mpr hne)
-  rw [LinearMap.map_sub₂, h, sub_self] at hpos
-  exact lt_irrefl _ hpos
+/-- The involution of `R ⊗[ℚ] C` is the unique map with its defining property: an element `t'` of
+`R ⊗[ℚ] C` is `t*` exactly when it is a left adjoint of `t` for the base-changed pairing. -/
+theorem eq_unop_centralizerInvolutionBaseChange_iff (t t' : R ⊗[ℚ] centralizer B V) :
+    t' = (D.centralizerInvolutionBaseChange R t).unop ↔
+      ∀ u w, D.pairing.baseChange R
+          ((Subalgebra.centralizerBaseChange R _ t' : Module.End R (R ⊗[ℚ] V)) u) w =
+        D.pairing.baseChange R u
+          ((Subalgebra.centralizerBaseChange R _ t : Module.End R (R ⊗[ℚ] V)) w) := by
+  have := D.finiteModule
+  refine ⟨fun ht ↦ ht ▸ D.pairing_baseChange_centralizerInvolutionBaseChange R t, fun ht ↦ ?_⟩
+  refine Subalgebra.centralizerBaseChange_injective_of_finite (Subtype.ext ?_)
+  exact (D.pairing.baseChange R).isAdjointPair_unique_of_nondegenerate
+    (D.nondegenerate.baseChange R) _ _ _ ht
+    (D.pairing_baseChange_centralizerInvolutionBaseChange R t)
+
+end BaseChange
 
 /-- **Complex conjugation is the involution**: `h (star z) = (h z)*` in `C ⊗ ℝ`. -/
-theorem centralizerInvolutionReal_hCentralizer (z : ℂ) :
-    D.centralizerInvolutionReal (D.hCentralizer z) = op (D.hCentralizer (star z)) := by
-  rw [← op_unop (D.centralizerInvolutionReal _), op_inj, eq_hCentralizer_iff]
-  refine LinearMap.ext fun u ↦ D.eq_of_forall_pairing_baseChange_eq fun w ↦ ?_
-  rw [pairing_baseChange_centralizerInvolutionReal, centralizerBaseChange_hCentralizer,
+@[simp]
+theorem centralizerInvolutionBaseChange_hCentralizer (z : ℂ) :
+    D.centralizerInvolutionBaseChange ℝ (D.hCentralizer z) = op (D.hCentralizer (star z)) := by
+  rw [← op_unop (D.centralizerInvolutionBaseChange ℝ _), op_inj, eq_comm,
+    eq_unop_centralizerInvolutionBaseChange_iff]
+  intro u w
+  rw [coe_centralizerBaseChange_hCentralizer, coe_centralizerBaseChange_hCentralizer,
     D.h_adjoint, star_star]
 
 end RationalPELDatum
