@@ -377,8 +377,7 @@ theorem baseChange_isPushout :
     IsPushout (CommRingCat.ofHom (algebraMap R Q))
       (CommRingCat.ofHom (algebraMap R S))
       (CommRingCat.ofHom
-        ((comparison (S := S) εA εB).toRingHom.comp
-          (Algebra.TensorProduct.includeRight : Q →ₐ[R] S ⊗[R] Q).toRingHom))
+        (comparison (S := S) εA εB).baseChangeRingHom)
       (CommRingCat.ofHom (algebraMap S Q')) := by
   refine (CommRingCat.isPushout_tensorProduct R S Q).flip.of_iso
     (Iso.refl _) (Iso.refl _) (Iso.refl _)
@@ -389,7 +388,7 @@ theorem baseChange_isPushout :
     apply CommRingCat.hom_ext
     apply RingHom.ext
     intro p
-    rfl
+    simp [AlgHom.baseChangeRingHom_apply, baseChangeEquiv_apply]
   · rw [Iso.refl_hom, Category.id_comp]
     apply CommRingCat.hom_ext
     apply RingHom.ext
@@ -404,8 +403,7 @@ theorem baseChange_isPushout :
 theorem baseChange_isPullback :
     IsPullback
       (Spec.map (CommRingCat.ofHom
-        ((comparison (S := S) εA εB).toRingHom.comp
-          (Algebra.TensorProduct.includeRight : Q →ₐ[R] S ⊗[R] Q).toRingHom)))
+        (comparison (S := S) εA εB).baseChangeRingHom))
       (Spec.map (CommRingCat.ofHom (algebraMap S Q')))
       (Spec.map (CommRingCat.ofHom (algebraMap R Q)))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
