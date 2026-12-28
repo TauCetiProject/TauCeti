@@ -132,6 +132,18 @@ theorem extendedAffineLength_inclusion_affineWeylGroup (w : P.affineWeylGroup) :
   rw [inclusion_affineWeylGroup_eq_mulEquiv_inl b, extendedAffineLength_mulEquiv,
     SemidirectProduct.left_inl]
 
+/-- The length of `w f`, for `w` in the affine Weyl group, is the Coxeter length of the product of
+`w` and the affine factor of `f`. -/
+theorem extendedAffineLength_inclusion_affineWeylGroup_mul (w : P.affineWeylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.extendedAffineLength
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w * f) =
+      b.affineWeylCoxeterSystem.length
+        (w * ((P.extendedAffineWeylGroupMulEquiv b).symm f).left) := by
+  rw [extendedAffineLength_def, map_mul, inclusion_affineWeylGroup_eq_mulEquiv_inl b,
+    MulEquiv.symm_apply_apply]
+  simp
+
 /-- Length vanishes exactly on the stabilizer of the fundamental alcove. -/
 @[simp]
 theorem extendedAffineLength_eq_zero_iff (f : P.extendedAffineWeylGroup) :
@@ -160,12 +172,9 @@ theorem extendedAffineLength_eq_ncard (f : P.extendedAffineWeylGroup) {x : N}
   obtain ⟨g, rfl⟩ := (P.extendedAffineWeylGroupMulEquiv b).surjective f
   have hω := (P.mem_fundamentalAlcoveStabilizer b).mp g.right.property
   have hωx : g.right.val x ∈ fundamentalAlcove P b := hω.2 ▸ mem_image_of_mem _ hx
-  rw [extendedAffineLength_mulEquiv, b.affineWeylCoxeterSystem_length hωx]
-  congr 1
-  ext p
-  simp only [mem_separatingAffineRoots, coe_extendedAffineWeylGroupMulEquiv_apply,
-    AffineEquiv.coe_mul, comp_apply]
-  exact and_congr_left fun _ ↦ ((mem_fundamentalAlcove_iff_of_mem hx).mp hωx p.1 p.2).1
+  rw [extendedAffineLength_mulEquiv, b.affineWeylCoxeterSystem_length hωx,
+    separatingAffineRoots_eq_of_mem_fundamentalAlcove hωx hx,
+    coe_extendedAffineWeylGroupMulEquiv_apply, AffineEquiv.coe_mul, comp_apply]
 
 /-- **The length for the base alcove `-A`**, opposite to the fundamental alcove `A`, is the length
 after conjugation by `-1`: this is the number of affine root hyperplanes separating `-A` from its
@@ -457,6 +466,18 @@ theorem conjExtendedAffineWeylGroup_extendedAffineSimple {δ : P.Aut} (hδ : δ 
   rcases k with _ | i
   · simp [b.indexEquiv_highestRoot δ (mem_basedAut_iff_forall_mem_support.mp hδ)]
   · simp [← affineCoreflection_zero]
+
+omit [Archimedean R] in
+/-- An element `f` of the extended affine Weyl group which carries the affine simple root `aₗ` to
+`aₖ` conjugates the affine simple reflection at `k` to the one at `l`. -/
+theorem mul_extendedAffineSimple_mul_inv_eq {f : P.extendedAffineWeylGroup} {k l : Option b.support}
+    (h : ∀ x, b.affineSimpleRoot l ((f : N ≃ᵃ[R] N) x) = b.affineSimpleRoot k x) :
+    f * b.extendedAffineSimple k * f⁻¹ = b.extendedAffineSimple l := by
+  refine Subtype.ext ?_
+  simpa [affineSimpleReflection_eq_affineCoreflection] using
+    P.mul_affineCoreflection_mul_inv_eq (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
+      (c := -b.affineSimpleRoot k 0) (d := -b.affineSimpleRoot l 0) fun x ↦ by
+        simpa only [sub_neg_eq_add, ← affineSimpleRoot_eq_root'_add] using h x
 
 /-- An affine simple reflection has length one. -/
 @[simp]
