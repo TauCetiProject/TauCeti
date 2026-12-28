@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
 # Ranges and preimages of subfunctors
@@ -28,7 +29,9 @@ Restriction along a functor `G` preserves inclusions into a preimage and into a 
 preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
 `CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`). A subfunctor inside the union
 of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
-along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
+along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`). The range of a product
+`p × q` of two maps consists of the pairs with components in the ranges of `p` and `q`
+(`CategoryTheory.Subfunctor.range_prodMap`).
 
 Maps into a subfunctor `B` of `Y` are the maps into `Y` whose range is contained in `B`
 (`CategoryTheory.Subfunctor.homEquiv`).
@@ -131,6 +134,27 @@ lemma le_preimage_prodLift_of_le_sup {V' V X : C ⥤ Type w} {U' : Subfunctor V'
     U' ≤ (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).preimage
       (prod.lift a b) := by
   simpa only [preimage_sup, ← preimage_comp, prod.lift_fst, prod.lift_snd] using h
+
+/-- The range of `p × q` consists of the pairs whose components lie in the ranges of `p` and of
+`q`. -/
+@[simp]
+theorem range_prodMap {G G' : C ⥤ Type w} (p : F' ⟶ F) (q : G' ⟶ G) :
+    range (prod.map p q) = (range p).preimage (prod.fst : F ⨯ G ⟶ F) ⊓
+      (range q).preimage (prod.snd : F ⨯ G ⟶ G) := by
+  have h₁ {c : C} (y) : (prod.fst : F ⨯ G ⟶ F).app c ((prod.map p q).app c y) =
+      p.app c ((prod.fst : F' ⨯ G' ⟶ F').app c y) :=
+    ConcreteCategory.congr_hom (congr_app (prod.map_fst p q) c) y
+  have h₂ {c : C} (y) : (prod.snd : F ⨯ G ⟶ G).app c ((prod.map p q).app c y) =
+      q.app c ((prod.snd : F' ⨯ G' ⟶ G').app c y) :=
+    ConcreteCategory.congr_hom (congr_app (prod.map_snd p q) c) y
+  ext c x
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨⟨_, (h₁ y).symm⟩, ⟨_, (h₂ y).symm⟩⟩
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
+    refine ⟨FunctorToTypes.prodMk a b, FunctorToTypes.prod_ext' _ _ _ _ _ ?_ ?_⟩
+    · rw [h₁, FunctorToTypes.prodMk_fst, ha]
+    · rw [h₂, FunctorToTypes.prodMk_snd, hb]
 
 /-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
 theorem gc_image_preimage (p : F' ⟶ F) :
