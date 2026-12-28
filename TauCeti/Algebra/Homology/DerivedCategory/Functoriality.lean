@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
+import TauCeti.Algebra.Homology.Additive
+
 /-!
 # Functoriality of derived functors of exact functors
 
@@ -282,16 +284,6 @@ variable (F : C₁ ⥤ C₂) (G : C₂ ⥤ C₃) {H : C₁ ⥤ C₃}
   [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
   [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
 
-omit [HasDerivedCategory C₁] [HasDerivedCategory C₂] [HasDerivedCategory C₃]
-  [PreservesFiniteLimits F] [PreservesFiniteColimits F] [PreservesFiniteLimits G]
-  [PreservesFiniteColimits G] in
-/-- On complexes, the comparison `mapHomologicalComplexCompIso` for the identity of `F ⋙ G` is
-the identity. Mathlib builds `mapDerivedCategoryCompIso F G` from this comparison. -/
-private lemma mapHomologicalComplexCompIso_refl_hom_app (K : CochainComplex C₁ ℤ) :
-    (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K = 𝟙 _ := by
-  ext n
-  simp
-
 /-- On the image of a complex `K`, the comparison `F' ⋙ G' ⟶ H'` of derived functors induced by
 `τ : F ⋙ G ⟶ H` is `Q` applied to `τ` on the terms of `K`, up to the identifications
 `mapDerivedCategoryFactors` of the derived functors on complexes. -/
@@ -304,8 +296,7 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
         G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex _).obj K) ≫
           Q.map ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app K) ≫
             H.mapDerivedCategoryFactors.inv.app K := by
-  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj,
-    mapHomologicalComplexCompIso_refl_hom_app]
+  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj]
 
 end Comp
 
@@ -336,7 +327,7 @@ lemma mapDerivedCategoryCompIso_hom_comp_mapDerivedCategory_whiskerLeft (τ : G 
     ← NatTrans.naturality_assoc]
   dsimp only [Functor.comp_obj]
   rw [NatTrans.mapDerivedCategory_app_Q_obj, hK]
-  simp [mapHomologicalComplexCompIso_refl_hom_app]
+  simp
 
 end CompNaturality
 

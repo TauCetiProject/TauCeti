@@ -25,7 +25,9 @@ which acts on the cohomology of abelian sheaves.
 
 The action reverses composition, `(a ≫ b)^♮ = a^♮ ∘ b^♮`, and the identity acts trivially, so the
 automorphisms of `Y` over `X` act through the opposite group
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`), for any ring `Λ`. For a
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`), for any ring `Λ`. The action
+also commutes with precomposition by the right multiplications of `Λ` on the constant sheaf `Λ_Y`
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_singleFunctor_map_comp`). For a
 commutative ring `Λ`, they act by `Λ`-linear maps
 (`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionLinearHom`). The action commutes with
 the image under `p⁻¹` of every shifted morphism `M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, in particular with
@@ -38,6 +40,8 @@ the connecting morphisms of distinguished triangles.
   `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_id`: `(a ≫ b)^♮ = a^♮ ∘ b^♮` and
   `(𝟙 Y)^♮ = id`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_naturality`: naturality in `M`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_singleFunctor_map_comp`:
+  compatibility with right multiplication by `Λ` on `Λ_Y`, for any ring `Λ`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionHom`: the action of the automorphisms
   of `Y` over `X`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverActionLinearHom`: for commutative `Λ`, the
@@ -140,6 +144,30 @@ theorem smallEtaleDerivedCoverAction_naturality (a : Y ⟶ Y) (ha : a ≫ p = p)
       (p.smallEtaleDerivedCoverAction Λ a ha M n x).comp
         (f.map (p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory) h :=
   Functor.derivedCoverAction_naturality _ _ _ _ x f h
+
+/-- **Compatibility with the coefficient ring.** For any ring `Λ`, the action commutes with
+precomposition by the endomorphism of the constant sheaf `Λ_Y` induced by an endomorphism `g` of
+`Λ` as a left module over itself, placed in degree `0`. Such a `g` is right multiplication by
+`g 1`, so this is the compatibility of `a^♮` with the action of `Λ` on `Hⁿ(Y, p⁻¹ M)` through
+right multiplication on `Λ_Y`; for commutative `Λ`, see also `smallEtaleDerivedCoverAction_smul`. -/
+theorem smallEtaleDerivedCoverAction_singleFunctor_map_comp (a : Y ⟶ Y) (ha : a ≫ p = p)
+    (g : ModuleCat.of Λ Λ ⟶ ModuleCat.of Λ Λ) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      ((p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :
+    p.smallEtaleDerivedCoverAction Λ a ha M n ((singleFunctor _ 0).map
+        ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).map g) ≫ x) =
+      (singleFunctor _ 0).map ((constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).map g) ≫
+        p.smallEtaleDerivedCoverAction Λ a ha M n x := by
+  have hg : (constantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)).map g =
+      (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm.hom ≫
+        (p.smallEtalePullback (ModuleCat.{u} Λ)).map
+          ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).map g) ≫
+        (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm.inv := by
+    rw [Iso.symm_hom, Iso.symm_inv, ← Functor.sheafPullbackConstantSheafIso_inv_naturality_assoc,
+      Iso.inv_hom_id, Category.comp_id]
+  rw [hg]
+  exact Functor.derivedCoverAction_singleFunctor_map_comp _ _ _ _ _ M x
 
 /-- **The automorphisms of `Y` over `X` act on `Hⁿ(Y, p⁻¹ M)`**, through the opposite group,
 since `(a ≫ b)^♮ = a^♮ ∘ b^♮`. The automorphism `g` acts by `g.asIso.hom.left^♮`. -/

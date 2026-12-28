@@ -22,8 +22,10 @@ where `σ_X = id_X × Spec σ` (`TauCeti.genericFiberAut`) and `a ↦ a^♮` is 
 This is a left action, by `Λ`-linear automorphisms when `Λ` is commutative
 (`TauCeti.smallEtaleDerivedGaloisLinearAction`), natural in `M` for all shifted morphisms
 `M ⟶ M'⟦m⟧` of `D(X_ét, Λ)`, and in particular compatible with the connecting morphisms of
-distinguished triangles. It is the analogue for complexes of `Λ`-modules of
-`TauCeti.smallEtaleGaloisAction`, which acts on the cohomology of abelian sheaves.
+distinguished triangles. For any ring `Λ`, it commutes with right multiplication by `Λ` on the
+constant sheaf (`TauCeti.smallEtaleDerivedGaloisAction_singleFunctor_map_comp`). It is the
+analogue for complexes of `Λ`-modules of `TauCeti.smallEtaleGaloisAction`, which acts on the
+cohomology of abelian sheaves.
 
 For a field `k` and `Ω = k^sep = SeparableClosure k`, composing with restriction from the absolute
 Galois group `G_k = Field.absoluteGaloisGroup k` gives the Galois action of `G_k` on
@@ -36,6 +38,9 @@ Galois group `G_k = Field.absoluteGaloisGroup k` gives the Galois action of `G_k
 * `TauCeti.smallEtaleDerivedGaloisLinearAction R Ω toBase Λ M n`: for commutative `Λ`, the same
   action `Aut_R(Ω) →* Module.End Λ (Hⁿ(X_Ω, pr⁻¹ M))`.
 * `TauCeti.smallEtaleDerivedGaloisAction_naturality`: naturality in `M`.
+* `TauCeti.smallEtaleDerivedGaloisAction_singleFunctor_map_comp`,
+  `TauCeti.smallEtaleDerivedAbsoluteGaloisAction_singleFunctor_map_comp`: compatibility with right
+  multiplication by `Λ` on the constant sheaf, for any ring `Λ`.
 * `TauCeti.smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M n`: the action of
   `Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ M)` through restriction to `k^sep`, and
   its `Λ`-linear form `TauCeti.smallEtaleDerivedAbsoluteGaloisLinearAction` for commutative `Λ`.
@@ -115,6 +120,25 @@ theorem smallEtaleDerivedGaloisAction_naturality (σ : Ω ≃ₐ[R] Ω)
   simp only [smallEtaleDerivedGaloisAction_apply]
   exact Scheme.Hom.smallEtaleDerivedCoverAction_naturality _ _ _ _ _ x f h
 
+/-- **Compatibility with the coefficient ring.** For any ring `Λ`, the Galois action commutes
+with precomposition by the endomorphism of the constant sheaf `Λ` on `X_Ω` induced by an
+endomorphism `g` of `Λ` as a left module over itself, that is, by right multiplication by `g 1`. -/
+theorem smallEtaleDerivedGaloisAction_singleFunctor_map_comp (σ : Ω ≃ₐ[R] Ω)
+    (g : ModuleCat.of Λ Λ ⟶ ModuleCat.of Λ Λ) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ)).obj
+        (ModuleCat.of Λ Λ)))
+      (((genericFiberι R Ω toBase).smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory.obj
+        M) n) :
+    smallEtaleDerivedGaloisAction R Ω toBase Λ M n σ ((singleFunctor _ 0).map
+        ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology
+          (ModuleCat.{u} Λ)).map g) ≫ x) =
+      (singleFunctor _ 0).map ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology
+          (ModuleCat.{u} Λ)).map g) ≫
+        smallEtaleDerivedGaloisAction R Ω toBase Λ M n σ x := by
+  simp only [smallEtaleDerivedGaloisAction_apply]
+  exact Scheme.Hom.smallEtaleDerivedCoverAction_singleFunctor_map_comp _ _ _ _ _ g x
+
 end Ring
 
 section CommRing
@@ -186,6 +210,26 @@ lemma smallEtaleDerivedAbsoluteGaloisAction_apply {n : ℤ} (σ : Field.absolute
       smallEtaleDerivedGaloisAction k (SeparableClosure k) toBase Λ M n
         (absoluteGaloisGroupRestrictEquiv k σ) x :=
   (rfl)
+
+/-- **Compatibility with the coefficient ring.** For any ring `Λ`, the action of `G_k` commutes
+with precomposition by the endomorphism of the constant sheaf `Λ` on `X_{k^sep}` induced by an
+endomorphism `g` of `Λ` as a left module over itself, that is, by right multiplication by
+`g 1`. -/
+theorem smallEtaleDerivedAbsoluteGaloisAction_singleFunctor_map_comp
+    (σ : Field.absoluteGaloisGroup k) (g : ModuleCat.of Λ Λ ⟶ ModuleCat.of Λ Λ) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor _ 0).obj
+      ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
+        (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
+      (((genericFiberι k (SeparableClosure k) toBase).smallEtalePullback
+        (ModuleCat.{u} Λ)).mapDerivedCategory.obj M) n) :
+    smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M n σ ((singleFunctor _ 0).map
+        ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
+          (ModuleCat.{u} Λ)).map g) ≫ x) =
+      (singleFunctor _ 0).map
+          ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
+            (ModuleCat.{u} Λ)).map g) ≫
+        smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M n σ x :=
+  smallEtaleDerivedGaloisAction_singleFunctor_map_comp k (SeparableClosure k) toBase Λ M _ g x
 
 end Ring
 

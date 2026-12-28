@@ -22,7 +22,7 @@ The basic construction is the pullback
 `H.derivedPullback κ N n : ShiftedHom V N n →+ ShiftedHom V' (H' N) n` along an exact functor
 `H : D ⥤ D'` and a comparison `κ : V' ⟶ H V`: the map `x ↦ x.map H'` on shifted morphisms,
 preceded by `κ`. It is functorial in `H`, invariant under isomorphisms of functors, natural in `N`
-for all shifted morphisms, and linear over the scalars of `H`.
+for all shifted morphisms and in the source `V`, and linear over the scalars of `H`.
 
 From a pair `(A, c)` this file builds the induced map
 `P.derivedCoverAction ε A c M n : Hⁿ(Y, P' M) →+ Hⁿ(Y, P' M)`, written `a^♮` in de Jong–van der
@@ -35,14 +35,17 @@ linear over any ring for which `A` is linear.
 The map reverses composition: for a second pair `(B, d)`, the composite pair
 `(A ⋙ B, P ⋙ A ⋙ B ≅ P ⋙ B ≅ P)` acts by the action of `(B, d)` after that of `(A, c)`.
 It is natural in `M` for all shifted morphisms `M ⟶ M'⟦m⟧`, so in particular it commutes with
-the connecting morphisms of distinguished triangles.
+the connecting morphisms of distinguished triangles. It commutes with precomposition by the
+endomorphisms of `V` coming from endomorphisms of `U`; for `V = Λ_Y` these are the right
+multiplications of `Λ`, so this is its compatibility with the coefficients for every ring `Λ`.
 
 ## Main declarations
 
 * `CategoryTheory.Functor.derivedPullback`: the pullback of shifted morphisms along an exact
   functor, with `CategoryTheory.Functor.derivedPullback_comp_apply`,
   `CategoryTheory.Functor.derivedPullback_congr`, `CategoryTheory.Functor.derivedPullback_id`,
-  `CategoryTheory.Functor.derivedPullback_naturality` and
+  `CategoryTheory.Functor.derivedPullback_naturality`,
+  `CategoryTheory.Functor.derivedPullback_singleFunctor_map_comp` and
   `CategoryTheory.Functor.derivedPullback_smul`.
 * `CategoryTheory.Functor.derivedCoverAction`: the map induced by `(A, c)`.
 * `CategoryTheory.Functor.derivedCoverAction_comp_apply`: the composite pair acts by the
@@ -51,6 +54,8 @@ the connecting morphisms of distinguished triangles.
 * `CategoryTheory.Functor.derivedCoverAction_id`: the identity pair acts by the identity.
 * `CategoryTheory.Functor.derivedCoverAction_naturality`: naturality for shifted morphisms of the
   coefficient complex.
+* `CategoryTheory.Functor.derivedCoverAction_singleFunctor_map_comp`: compatibility with the
+  endomorphisms of the coefficient object.
 * `CategoryTheory.Functor.derivedCoverAction_smul`: linearity over the scalars of `A`.
 
 ## References
@@ -155,6 +160,20 @@ lemma derivedPullback_naturality {N N' : DerivedCategory D} {n m n' : ℤ}
       (H.derivedPullback κ N n x).comp (f.map H.mapDerivedCategory) h := by
   rw [derivedPullback_apply, derivedPullback_apply, ShiftedHom.map_comp]
   simp [ShiftedHom.comp]
+
+/-- **Naturality in the source.** For `g : V₁ ⟶ V` and `g' : V₁' ⟶ V'` intertwining the
+comparisons, `κ₁ ≫ H g = g' ≫ κ`, pulling back `g ≫ x` with `κ₁` is `g' ≫` the pullback of `x`
+with `κ`, where `g` and `g'` are placed in degree `0`. -/
+lemma derivedPullback_singleFunctor_map_comp {V₁ : D} {V₁' : D'} (κ₁ : V₁' ⟶ H.obj V₁)
+    (g : V₁ ⟶ V) (g' : V₁' ⟶ V') (hg : κ₁ ≫ H.map g = g' ≫ κ) (N : DerivedCategory D) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor D 0).obj V) N n) :
+    H.derivedPullback κ₁ N n ((singleFunctor D 0).map g ≫ x) =
+      (singleFunctor D' 0).map g' ≫ H.derivedPullback κ N n x := by
+  have h := (H.mapDerivedCategorySingleFunctor 0).inv.naturality g
+  dsimp at h
+  rw [derivedPullback_apply, derivedPullback_apply]
+  simp only [ShiftedHom.map, Functor.map_comp, Category.assoc, ← reassoc_of% h]
+  rw [← Functor.map_comp_assoc, hg, Functor.map_comp_assoc]
 
 /-- The pullback is linear over every ring of scalars for which `H` is linear. -/
 @[simp]
@@ -273,6 +292,21 @@ lemma derivedCoverAction_naturality {M M' : DerivedCategory C} {n m n' : ℤ}
     derivedPullback_naturality, ← ShiftedHom.comp_map,
     ShiftedHom.comp_assoc _ _ _ h (zero_add m) (by omega), f.map_naturality,
     ← ShiftedHom.comp_assoc _ _ _ (zero_add n) (add_zero m) (by omega)]
+
+/-- **Compatibility with endomorphisms of the coefficient object.** For an endomorphism `g` of
+`U`, the action commutes with precomposition by the endomorphism `ε ≫ P g ≫ ε⁻¹` of `V`, placed
+in degree `0`. For `V = Λ_Y`, this is the compatibility with the endomorphisms of the constant
+sheaf, the right multiplications of `Λ`, for every ring `Λ`. -/
+lemma derivedCoverAction_singleFunctor_map_comp (g : U ⟶ U) (M : DerivedCategory C) {n : ℤ}
+    (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) n) :
+    P.derivedCoverAction ε A c M n ((singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε.inv) ≫ x) =
+      (singleFunctor D 0).map (ε.hom ≫ P.map g ≫ ε.inv) ≫ P.derivedCoverAction ε A c M n x := by
+  have hc := c.inv.naturality g
+  dsimp at hc
+  rw [derivedCoverAction_apply, derivedCoverAction_apply,
+    derivedPullback_singleFunctor_map_comp A (ε.hom ≫ c.inv.app U ≫ A.map ε.inv)
+      (ε.hom ≫ c.inv.app U ≫ A.map ε.inv) (ε.hom ≫ P.map g ≫ ε.inv) (ε.hom ≫ P.map g ≫ ε.inv)
+      (by simp [reassoc_of% hc]), Category.assoc]
 
 /-- The action is linear over every ring of scalars for which `A` is linear. -/
 @[simp]
