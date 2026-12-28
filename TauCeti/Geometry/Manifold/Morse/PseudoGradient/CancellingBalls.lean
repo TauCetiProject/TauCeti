@@ -86,8 +86,8 @@ theorem CancellingBalls.exists_continuous_ne_zero_of_isAdaptedPseudoGradient
     (fun x hx ↦ hX.zeroDet_ne_zero (hX.eq_zero_iff.1 hx)) (c := (-1) ^ finrank ℝ E) fun x hx ↦ ?_
   -- `(-1) ^ (n - k) = (-1) ^ n * (-1) ^ k`.
   rw [hX.zeroSign_eq (hX.eq_zero_iff.1 hx),
-    ← pow_sub_mul_pow (-1 : ℤ) (manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := x)),
-    mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, mul_one]
+    ← pow_sub_mul_pow (-1 : ℤ) (manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := x))]
+  simp [mul_assoc, ← mul_pow]
 
 namespace IsAdaptedPseudoGradient
 

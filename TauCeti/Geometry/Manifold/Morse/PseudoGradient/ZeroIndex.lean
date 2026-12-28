@@ -115,17 +115,24 @@ theorem zeroSign_eq (hX : IsAdaptedPseudoGradient f X)
       simp
     rw [Finset.card_univ, Fintype.card_fin] at h
     omega
+  -- The factors `-wᵢ` are `1` at the negative weights and `-1` at the others.
+  have hneg : ∏ i with φ.weight i < 0, -φ.weight i = 1 := Finset.prod_eq_one fun i hi ↦ by
+    have hi := (Finset.mem_filter.1 hi).2
+    rcases φ.weight_eq_neg_one_or_eq_one i with h | h
+    · simp [h]
+    · norm_num [h] at hi
+  have hpos : ∏ i with ¬φ.weight i < 0, -φ.weight i =
+      (-1) ^ (finrank ℝ E - manifoldMorseIndex 𝓘(ℝ, E) f x) :=
+    hcard ▸ Finset.prod_eq_pow_card fun i hi ↦ by
+      have hi := (Finset.mem_filter.1 hi).2
+      rcases φ.weight_eq_neg_one_or_eq_one i with h | h
+      · norm_num [h] at hi
+      · rw [h]
   have hprod : zeroDet 𝓘(ℝ, E) X x =
       (-1) ^ (finrank ℝ E - manifoldMorseIndex 𝓘(ℝ, E) f x) := by
-    rw [hX.zeroDet_eq_prod φ hφ hx, ← hcard, ← Finset.prod_filter_mul_prod_filter_not
-      Finset.univ (fun i ↦ φ.weight i < 0),
-      Finset.prod_eq_one fun i hi ↦ ?_, one_mul, Finset.prod_eq_pow_card fun i hi ↦ ?_]
-    · rw [(φ.weight_eq_neg_one_or_eq_one i).resolve_left fun h ↦
-        (Finset.mem_filter.1 hi).2 (by norm_num [h])]
-    · rw [(φ.weight_eq_neg_one_or_eq_one i).resolve_right fun h ↦
-        absurd (Finset.mem_filter.1 hi).2 (by norm_num [h]), neg_neg]
-  rw [zeroSign_eq_sign (hX.zeroDet_ne_zero hx), hprod, sign_pow, sign_neg neg_one_lt_zero,
-    SignType.coe_pow, SignType.coe_neg_one]
+    rw [hX.zeroDet_eq_prod φ hφ hx, ← Finset.prod_filter_mul_prod_filter_not Finset.univ
+      (fun i ↦ φ.weight i < 0), hneg, hpos, one_mul]
+  simp [zeroSign_eq_sign (hX.zeroDet_ne_zero hx), hprod, sign_pow]
 
 /-- A function on a closed manifold with an adapted pseudo-gradient has finitely many critical
 points: they are the zeros of the pseudo-gradient, which are nondegenerate. -/
