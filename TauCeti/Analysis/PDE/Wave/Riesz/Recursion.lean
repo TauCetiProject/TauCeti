@@ -46,6 +46,8 @@ All declarations are in the namespace `TauCeti.Minkowski`.
   Lorentz form; that is, `2α ∂_μR(α + 2) = R(α) ∂_μγ` with `γ(t, x) = t² - ‖x‖²`.
 * `integral_rieszFunction_mul_comp_smul`: `∫ R(α)(p) φ(c p) dp = c^{-α} ∫ R(α) φ` for `c > 0` and
   any Haar measure.
+* `mul_integral_rieszFunction_add_two_mul_fderiv`: for `Re α > n + 1`, any Haar measure and a
+  direction `v`, `α ∫ R(α + 2) ∂ᵥφ = ∫ R(α) η(·, v) φ`.
 * `integral_rieszFunction_mul_fderiv_apply_self`: Euler's identity
   `∫ R(α)(p) ∂φ(p) p = -α ∫ R(α) φ` for `n = dim E ≥ 1` and `Re α > n - 1`.
 * `integral_rieszFunction_add_two_mul_waveOp`: the recursion `∫ R(α + 2) □φ = ∫ R(α) φ` for
@@ -207,6 +209,27 @@ theorem integral_rieszFunction_mul_comp_smul {ν : Measure (ℝ × E)} [ν.IsAdd
   push_cast
   ring
 
+/-- **Integration by parts against `R(α + 2)`**: on the half-plane `Re α > n + 1`, where
+`R(α + 2)` is `C¹`, for any Haar measure on Minkowski space, a compactly supported `C¹` function
+`φ` and a direction `v`, `α ∫ R(α + 2) ∂ᵥφ = ∫ R(α) η(·, v) φ`, with `η` the Lorentz form
+`TauCeti.lorentzForm`. -/
+theorem mul_integral_rieszFunction_add_two_mul_fderiv {ν : Measure (ℝ × E)}
+    [ν.IsAddHaarMeasure] {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < α.re) {φ : ℝ × E → ℂ}
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (v : ℝ × E) :
+    α * ∫ p, rieszFunction (α + 2) p * fderiv ℝ φ p v ∂ν =
+      ∫ p, rieszFunction α p * ((lorentzForm p v : ℂ) * φ p) ∂ν := by
+  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
+  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport
+    (μ := ν) (ContinuousLinearMap.mul ℝ ℂ) (f := rieszFunction (α + 2)) (g := φ)
+    (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) hφ hc v
+  simp only [ContinuousLinearMap.mul_apply', (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
+    ContinuousLinearMap.smulRight_apply] at h
+  rw [h, ← integral_neg, ← integral_const_mul]
+  congr 1
+  funext p
+  rw [real_smul]
+  field_simp
+
 /-- Integration by parts of `R(α + 2) ∂²φ(v, v)` against the derivative of `R(α + 2)`, for
 `Re α > n + 1` and any Haar measure on Minkowski space. -/
 private theorem integral_rieszFunction_add_two_mul_fderiv_fderiv {ν : Measure (ℝ × E)}
@@ -215,20 +238,14 @@ private theorem integral_rieszFunction_add_two_mul_fderiv_fderiv {ν : Measure (
     (hc : HasCompactSupport φ) (v : ℝ × E) :
     ∫ p, rieszFunction (α + 2) p * fderiv ℝ (fderiv ℝ φ) p v v ∂ν =
       α⁻¹ * ∫ p, rieszFunction α p * (lorentzForm p v * fderiv ℝ φ p v) ∂ν := by
+  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
   have hφ1 : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (m := 1) (by norm_num)
-  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := ν)
-    (ContinuousLinearMap.mul ℝ ℂ) (f := rieszFunction (α + 2)) (g := fun p ↦ fderiv ℝ φ p v)
-    (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) (hφ1.clm_apply contDiff_const)
-    (hc.fderiv_apply (𝕜 := ℝ) v) v
+  have h := mul_integral_rieszFunction_add_two_mul_fderiv (ν := ν) hα
+    (hφ1.clm_apply contDiff_const) (hc.fderiv_apply (𝕜 := ℝ) v) v
   have hfd (p : ℝ × E) : fderiv ℝ (fun q ↦ fderiv ℝ φ q v) p v = fderiv ℝ (fderiv ℝ φ) p v v := by
     simp [(hφ.contDiffAt.hasFDerivAt_fderiv_apply le_rfl v).fderiv]
-  simp only [ContinuousLinearMap.mul_apply', hfd, (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
-    ContinuousLinearMap.smulRight_apply] at h
-  rw [h, ← integral_neg, ← integral_const_mul]
-  congr 1
-  funext p
-  rw [real_smul]
-  field_simp
+  simp only [hfd] at h
+  rw [← h, inv_mul_cancel_left₀ hα0]
 
 variable [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
@@ -372,8 +389,9 @@ theorem integral_rieszFunction_add_two_mul_waveOp {α : ℂ} (hα : (finrank ℝ
       ∫ p, rieszFunction α p * φ p ∂(volume.prod μ) := by
   set n := finrank ℝ E
   set w : ℝ × E → ℂ := fun p ↦ waveOp (Function.curry φ) p.1 p.2
-  have hwc : Continuous w := (ContDiff.waveOp_curry (k := 0) (by simpa using hφ)).continuous
-  have hws : HasCompactSupport w := hc.waveOp_curry
+  have hw : w = dAlembertian φ := funext fun p ↦ (dAlembertian_apply φ p).symm
+  have hwc : Continuous w := hw ▸ (ContDiff.dAlembertian (k := 0) (by simpa using hφ)).continuous
+  have hws : HasCompactSupport w := hw ▸ hc.dAlembertian
   -- Both sides are holomorphic on `Re α > n - 1`, and they agree on `Re α > n + 1`.
   have hU : IsPreconnected {α : ℂ | (n : ℝ) - 1 < α.re} :=
     (convex_halfSpace_re_gt _).isPreconnected

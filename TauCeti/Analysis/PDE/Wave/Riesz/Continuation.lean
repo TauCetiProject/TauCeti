@@ -44,7 +44,7 @@ All declarations are in the namespace `TauCeti.Minkowski`.
 * `existsUnique_entire_rieszPairing`, `eq_rieszPairing_of_differentiable`: it is the only entire
   extension of `α ↦ ∫ R(α) φ` from the half-plane `Re α > n - 1`, or from any right half-plane.
 * `rieszPairing_add`, `rieszPairing_const_smul`: `R(α)` is linear in the test function.
-* `rieszPairing_add_two_waveOp`: `□R(α + 2) = R(α)` for every `α ∈ ℂ`.
+* `rieszPairing_add_two_dAlembertian`: `□R(α + 2) = R(α)` for every `α ∈ ℂ`.
 * `rieszPairing_sq_sub_sq_norm_mul`: `γR(α) = α(α - n + 1)R(α + 2)` for every `α ∈ ℂ`,
   `γ(t, x) = t² - ‖x‖²`.
 * `mul_rieszPairing_add_two_fderiv`: `α R(α + 2)[∂ᵥφ] = R(α)[η(·, v) φ]` for every `α ∈ ℂ`, `η`
@@ -90,37 +90,26 @@ private theorem lt_re_add_two_mul_ceil (α : ℂ) :
   linarith [Nat.le_ceil ((finrank ℝ E : ℝ) - α.re),
     (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌈(finrank ℝ E : ℝ) - α.re⌉₊)]
 
-variable [FiniteDimensional ℝ E]
-
-/-- The powers `□ᵏφ` of the wave operator of a smooth function are smooth. -/
-private theorem contDiff_iterate_waveOp {φ : ℝ × E → ℂ} (hφ : ContDiff ℝ ∞ φ) (k : ℕ) :
-    ContDiff ℝ ∞
-      ((fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[k] φ) :=
-  contDiff_infty.2 fun m ↦ ContDiff.iterate_waveOp_curry
-    (by exact_mod_cast contDiff_infty.1 hφ (m + 2 * k))
-
-variable [MeasurableSpace E]
+variable [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 /-- The *Riesz distribution* `R(α)` on Minkowski space `ℝ × E`, `n = dim E`, applied to a
 function `φ`: `∫ R(α + 2k) □ᵏφ` with `k = ⌈n - Re α⌉₊`, so that `Re α + 2k > n - 1` and
-`R(α + 2k)` is locally integrable. Here `□ = ∂ₜ² - Δ` is `TauCeti.waveOp`, and the integral is
-against Lebesgue measure in time times `μ` in space.
+`R(α + 2k)` is locally integrable. Here `□ = ∂ₜ² - Δ` is `TauCeti.dAlembertian`, and the integral
+is against Lebesgue measure in time times `μ` in space.
 
 For smooth compactly supported `φ` this is the analytic continuation of `α ↦ ∫ R(α) φ` from the
 half-plane `Re α > n - 1` (`TauCeti.Minkowski.rieszPairing_eq_integral`,
 `TauCeti.Minkowski.differentiable_rieszPairing`); for other `φ` it is meaningless. -/
 def rieszPairing (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) : ℂ :=
   ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
-    (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[⌈(finrank ℝ E : ℝ) - α.re⌉₊]
-      φ p ∂(volume.prod μ)
+    dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ)
 
 /-- The defining formula of the Riesz distribution: `R(α)[φ] = ∫ R(α + 2k) □ᵏφ` with
 `k = ⌈n - Re α⌉₊`. For smooth compactly supported `φ`, any `k` with `Re α + 2k > n - 1` may be used
 (`TauCeti.Minkowski.rieszPairing_eq_integral_iterate`). -/
 theorem rieszPairing_def (μ : Measure E) (α : ℂ) (φ : ℝ × E → ℂ) :
     rieszPairing μ α φ = ∫ p, rieszFunction (α + 2 * ⌈(finrank ℝ E : ℝ) - α.re⌉₊) p *
-      (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[⌈(finrank ℝ E : ℝ) - α.re⌉₊]
-        φ p ∂(volume.prod μ) :=
+      dAlembertian^[⌈(finrank ℝ E : ℝ) - α.re⌉₊] φ p ∂(volume.prod μ) :=
   (rfl)
 
 /-- **`R(α)` is supported in the closed future cone** `J⁺(0) = {‖x‖ ≤ t}`, for every `α ∈ ℂ`: it
@@ -131,29 +120,10 @@ theorem rieszPairing_eq_zero_of_notMem_tsupport {μ : Measure E} {φ : ℝ × E 
   refine integral_eq_zero_of_ae (Eventually.of_forall fun p ↦ ?_)
   rcases lt_or_ge ‖p.2‖ p.1 with hp | hp
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦
-      hcone p hp.le (tsupport_iterate_waveOp_curry_subset φ _ h)]
+      hcone p hp.le (tsupport_iterate_dAlembertian_subset φ _ h)]
   · simp [rieszFunction_of_le hp]
 
 variable [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {φ : ℝ × E → ℂ}
-
-/-- On the half-plane `Re α > n + 1`, where `R(α + 2)` is `C¹`, one integration by parts gives
-`α ∫ R(α + 2) ∂ᵥφ = ∫ R(α) η(·, v) φ`. -/
-private theorem mul_integral_rieszFunction_add_two_mul_fderiv {α : ℂ}
-    (hα : (finrank ℝ E : ℝ) + 1 < α.re) (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ)
-    (v : ℝ × E) :
-    α * ∫ p, rieszFunction (α + 2) p * fderiv ℝ φ p v ∂(volume.prod μ) =
-      ∫ p, rieszFunction α p * ((lorentzForm p v : ℂ) * φ p) ∂(volume.prod μ) := by
-  have hα0 : α ≠ 0 := ne_zero_of_re_pos (lt_trans (by positivity) hα)
-  have h := integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport
-    (μ := volume.prod μ) (ContinuousLinearMap.mul ℝ ℂ) (f := rieszFunction (α + 2)) (g := φ)
-    (fun x _ ↦ (contDiff_rieszFunction_add_two hα).contDiffAt) hφ hc v
-  simp only [ContinuousLinearMap.mul_apply', (hasFDerivAt_rieszFunction_add_two hα _).fderiv,
-    ContinuousLinearMap.smulRight_apply] at h
-  rw [h, ← integral_neg, ← integral_const_mul]
-  congr 1
-  funext p
-  rw [real_smul]
-  field_simp
 
 variable [Nontrivial E]
 
@@ -161,20 +131,17 @@ variable [Nontrivial E]
 private theorem integral_rieszFunction_mul_iterate_add (hφ : ContDiff ℝ ∞ φ)
     (hc : HasCompactSupport φ) {α : ℂ} {k : ℕ} (hk : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k)
     (j : ℕ) :
-    ∫ p, rieszFunction (α + 2 * (k + j : ℕ)) p *
-        (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[k + j] φ p
-        ∂(volume.prod μ) =
-      ∫ p, rieszFunction (α + 2 * k) p *
-        (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[k] φ p
-        ∂(volume.prod μ) := by
+    ∫ p, rieszFunction (α + 2 * (k + j : ℕ)) p * dAlembertian^[k + j] φ p ∂(volume.prod μ) =
+      ∫ p, rieszFunction (α + 2 * k) p * dAlembertian^[k] φ p ∂(volume.prod μ) := by
   induction j with
   | zero => simp
   | succ j ih =>
     rw [← ih, ← add_assoc, Function.iterate_succ_apply',
       show α + 2 * ((k + j + 1 : ℕ) : ℂ) = α + 2 * ((k + j : ℕ) : ℂ) + 2 by push_cast; ring]
+    simp only [dAlembertian_apply]
     refine integral_rieszFunction_add_two_mul_waveOp ?_
-      (contDiff_infty.1 (contDiff_iterate_waveOp hφ _) 2)
-      (hc.iterate_waveOp_curry _)
+      (contDiff_infty.1 (hφ.iterate_dAlembertian _) 2)
+      (hc.iterate_dAlembertian _)
     simp only [add_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero, sub_zero]
     push_cast
     linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
@@ -183,9 +150,8 @@ private theorem integral_rieszFunction_mul_iterate_add (hφ : ContDiff ℝ ∞ �
 `k ∈ ℕ` with `Re α + 2k > n - 1`, `R(α)[φ] = ∫ R(α + 2k) □ᵏφ`. -/
 theorem rieszPairing_eq_integral_iterate (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
     {α : ℂ} {k : ℕ} (hk : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k) :
-    rieszPairing μ α φ = ∫ p, rieszFunction (α + 2 * k) p *
-      (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[k] φ p
-      ∂(volume.prod μ) := by
+    rieszPairing μ α φ =
+      ∫ p, rieszFunction (α + 2 * k) p * dAlembertian^[k] φ p ∂(volume.prod μ) := by
   set k₀ := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
   have hk₀ : (finrank ℝ E : ℝ) - 1 < α.re + 2 * k₀ := lt_re_add_two_mul_ceil α
   have h₀ := integral_rieszFunction_mul_iterate_add (μ := μ) hφ hc hk₀ (max k k₀ - k₀)
@@ -209,14 +175,14 @@ theorem differentiable_rieszPairing (hφ : ContDiff ℝ ∞ φ) (hc : HasCompact
     Differentiable ℂ fun α ↦ rieszPairing μ α φ := by
   intro α₀
   set k := ⌈(finrank ℝ E : ℝ) - α₀.re⌉₊
-  set ψ := (fun ψ : ℝ × E → ℂ ↦ fun q ↦ waveOp (Function.curry ψ) q.1 q.2)^[k] φ
+  set ψ := dAlembertian^[k] φ
   set U : Set ℂ := {α | (finrank ℝ E : ℝ) - 1 < α.re + 2 * k}
   have hU : U ∈ 𝓝 α₀ :=
     (isOpen_lt continuous_const (continuous_re.add continuous_const)).mem_nhds
       (lt_re_add_two_mul_ceil α₀)
   have han : AnalyticAt ℂ (fun α ↦ ∫ p, rieszFunction α p * ψ p ∂(volume.prod μ)) (α₀ + 2 * k) :=
     analyticOnNhd_integral_rieszFunction_mul (μ := μ)
-      (contDiff_iterate_waveOp hφ k).continuous (hc.iterate_waveOp_curry k) _
+      (hφ.iterate_dAlembertian k).continuous (hc.iterate_dAlembertian k) _
       (by simpa [add_re] using lt_re_add_two_mul_ceil α₀)
   refine ((han.comp (f := fun α : ℂ ↦ α + 2 * k) (x := α₀)
     (analyticAt_id.add analyticAt_const)).differentiableAt).congr_of_eventuallyEq ?_
@@ -276,14 +242,13 @@ theorem rieszPairing_const_smul (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupp
   simp [mul_left_comm]
 
 /-- **The recursion `□R(α + 2) = R(α)` for every `α ∈ ℂ`**: for a smooth compactly supported `φ`,
-`R(α + 2)[□φ] = R(α)[φ]`, with `□ = ∂ₜ² - Δ` the wave operator `TauCeti.waveOp`. -/
-theorem rieszPairing_add_two_waveOp (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (α : ℂ) :
-    rieszPairing μ (α + 2) (fun p ↦ waveOp (Function.curry φ) p.1 p.2) = rieszPairing μ α φ := by
+`R(α + 2)[□φ] = R(α)[φ]`, with `□ = ∂ₜ² - Δ` the d'Alembertian `TauCeti.dAlembertian`. -/
+theorem rieszPairing_add_two_dAlembertian (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
+    (α : ℂ) : rieszPairing μ (α + 2) (dAlembertian φ) = rieszPairing μ α φ := by
   set k := ⌈(finrank ℝ E : ℝ) - α.re⌉₊
   have hk := lt_re_add_two_mul_ceil (E := E) α
-  have hφ' : ContDiff ℝ ∞ fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 :=
-    contDiff_iterate_waveOp hφ 1
-  rw [rieszPairing_eq_integral_iterate hφ' hc.waveOp_curry (k := k) (by simp; linarith),
+  have hφ' : ContDiff ℝ ∞ (dAlembertian φ) := hφ.iterate_dAlembertian 1
+  rw [rieszPairing_eq_integral_iterate hφ' hc.dAlembertian (k := k) (by simp; linarith),
     rieszPairing_eq_integral_iterate hφ hc (k := k + 1) (by push_cast; linarith),
     Function.iterate_succ_apply, show α + 2 + 2 * (k : ℂ) = α + 2 * ((k + 1 : ℕ) : ℂ) by
       push_cast; ring]
@@ -335,8 +300,8 @@ smooth compactly supported `φ` whose support misses the light cone `{‖x‖ = 
 theorem rieszPairing_eq_zero_of_rieszConst_eq_zero (hφ : ContDiff ℝ ∞ φ)
     (hc : HasCompactSupport φ) (hcone : ∀ p : ℝ × E, ‖p.2‖ = p.1 → p ∉ tsupport φ) {α : ℂ}
     (hα : rieszConst (finrank ℝ E) α = 0) : rieszPairing μ α φ = 0 :=
-  rieszPairing_eq_zero_of_disjoint hφ.continuous hc hcone (differentiable_rieszPairing hφ hc)
-    (fun _ hz ↦ rieszPairing_eq_integral hφ hc hz) hα
+  eq_zero_of_rieszConst_eq_zero_of_disjoint hφ.continuous hc hcone
+    (differentiable_rieszPairing hφ hc) (fun _ hz ↦ rieszPairing_eq_integral hφ hc hz) hα
 
 /-- **In odd space dimension `n ≥ 3`, `R(2)` is supported on the future light cone**: `R(2)[φ] = 0`
 for every smooth compactly supported `φ` whose support misses the light cone `{‖x‖ = t}`. This is

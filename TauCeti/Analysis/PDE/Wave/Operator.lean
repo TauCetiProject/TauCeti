@@ -23,6 +23,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv u t x`: the time derivative `∂ₜu(t, x)`, the derivative of `s ↦ u s x` at `t`.
 * `TauCeti.waveOp u t x`: the wave operator `Pu(t, x) = ∂ₜ²u(t, x) - Δu(t, x)` on a
   finite-dimensional real inner product space `E`.
+* `TauCeti.dAlembertian φ`: the d'Alembertian `□φ = ∂ₜ²φ - Δφ` of a function `φ` on `ℝ × E`, the
+  wave operator read on `ℝ × E`.
 
 ## Main statements
 
@@ -32,14 +34,14 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.waveOp_curry_eq_sub_sum`: for a function `φ` on `ℝ × E` of class `C²` at `p`, the
   wave operator at `p` is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis
   `b` of `E`.
-* `ContDiff.waveOp_curry`, `HasCompactSupport.waveOp_curry`: the wave operator of a `C^(k+2)`
+* `ContDiff.dAlembertian`, `HasCompactSupport.dAlembertian`: the d'Alembertian of a `C^(k+2)`
   function on `ℝ × E` is `C^k`, and that of a compactly supported function is compactly
   supported.
-* `TauCeti.tsupport_waveOp_curry_subset`: the wave operator of a function on `ℝ × E` is supported
+* `TauCeti.tsupport_dAlembertian_subset`: the d'Alembertian of a function on `ℝ × E` is supported
   in the support of that function.
-* `ContDiff.iterate_waveOp_curry`, `HasCompactSupport.iterate_waveOp_curry`,
-  `TauCeti.tsupport_iterate_waveOp_curry_subset`: the same for the powers `□ᵏ` of the wave
-  operator.
+* `ContDiff.iterate_dAlembertian'`, `ContDiff.iterate_dAlembertian`,
+  `HasCompactSupport.iterate_dAlembertian`, `TauCeti.tsupport_iterate_dAlembertian_subset`: the
+  same for the powers `□ᵏ` of the d'Alembertian.
 -/
 
 public section
@@ -47,7 +49,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped Laplacian Topology
+open scoped ContDiff Laplacian Topology
 
 namespace TauCeti
 
@@ -113,69 +115,79 @@ theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis 
   rw [waveOp_def, hx, hφ.laplacian_comp_prodMk_eq_sum b]
   simp only [Function.curry_apply, htt]
 
-/-- The wave operator of a `C^(k+2)` function `φ` on `ℝ × E`, read as a function on `ℝ × E`, is
-`C^k`. -/
-theorem _root_.ContDiff.waveOp_curry {k : WithTop ℕ∞} {φ : ℝ × E → F}
-    (hφ : ContDiff ℝ (k + 2) φ) :
-    ContDiff ℝ k fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 := by
+/-- The *d'Alembertian* `□φ = ∂ₜ²φ - Δφ` of a function `φ` on Minkowski space `ℝ × E`: the wave
+operator `TauCeti.waveOp` of `φ` read as a function of `t` and `x`, read back as a function on
+`ℝ × E`. Its powers `□ᵏφ` are the iterates `dAlembertian^[k] φ`. -/
+def dAlembertian (φ : ℝ × E → F) : ℝ × E → F :=
+  fun p ↦ waveOp (Function.curry φ) p.1 p.2
+
+/-- The d'Alembertian is the wave operator of the curried function. -/
+theorem dAlembertian_apply (φ : ℝ × E → F) (p : ℝ × E) :
+    dAlembertian φ p = waveOp (Function.curry φ) p.1 p.2 :=
+  (rfl)
+
+/-- The d'Alembertian of a `C^(k+2)` function `φ` on `ℝ × E` is `C^k`. -/
+theorem _root_.ContDiff.dAlembertian {k : WithTop ℕ∞} {φ : ℝ × E → F}
+    (hφ : ContDiff ℝ (k + 2) φ) : ContDiff ℝ k (TauCeti.dAlembertian φ) := by
   let b := stdOrthonormalBasis ℝ E
   have hD1 : ContDiff ℝ (k + 1) (fderiv ℝ φ) :=
     hφ.fderiv_right (by rw [add_assoc, one_add_one_eq_two])
   have hD2 (v : ℝ × E) : ContDiff ℝ k fun p ↦ fderiv ℝ (fderiv ℝ φ) p v v :=
     ((hD1.fderiv_right le_rfl).clm_apply contDiff_const).clm_apply contDiff_const
-  rw [funext fun p ↦ waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p))]
+  rw [show TauCeti.dAlembertian φ = _ from
+    funext fun p ↦ waveOp_curry_eq_sub_sum b ((hφ.of_le le_add_self).contDiffAt (x := p))]
   exact (hD2 _).sub (ContDiff.sum fun i _ ↦ hD2 _)
 
-/-- The wave operator of a function `φ` on `ℝ × E`, read as a function on `ℝ × E`, is supported
-in the support of `φ`: it vanishes wherever `φ` vanishes nearby. -/
-theorem tsupport_waveOp_curry_subset (φ : ℝ × E → F) :
-    tsupport (fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2) ⊆ tsupport φ := by
+/-- The d'Alembertian of a function `φ` on `ℝ × E` is supported in the support of `φ`: it
+vanishes wherever `φ` vanishes nearby. -/
+theorem tsupport_dAlembertian_subset (φ : ℝ × E → F) : tsupport (dAlembertian φ) ⊆ tsupport φ := by
   refine closure_minimal (fun p hp ↦ by_contra fun hpt ↦ hp ?_) (isClosed_tsupport φ)
   have h0 : φ =ᶠ[𝓝 p] 0 := notMem_tsupport_iff_eventuallyEq.1 hpt
   have ht : (fun s ↦ φ (s, p.2)) =ᶠ[𝓝 p.1] 0 :=
     ((continuous_id.prodMk continuous_const).tendsto' p.1 p rfl).eventually h0
   have hx : Δ (Function.curry φ p.1) p.2 = 0 :=
     (laplacian_comp_prodMk_congr h0).trans (by simp)
-  simp only [waveOp_def, Function.curry_apply, ht.deriv.deriv_eq, hx]
+  simp only [dAlembertian_apply, waveOp_def, Function.curry_apply, ht.deriv.deriv_eq, hx]
   simp
 
-/-- The wave operator of a compactly supported function `φ` on `ℝ × E`, read as a function on
-`ℝ × E`, has compact support. -/
-theorem _root_.HasCompactSupport.waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ) :
-    HasCompactSupport fun p : ℝ × E ↦ waveOp (Function.curry φ) p.1 p.2 :=
-  hc.mono' ((subset_tsupport _).trans (tsupport_waveOp_curry_subset φ))
+/-- The d'Alembertian of a compactly supported function `φ` on `ℝ × E` has compact support. -/
+theorem _root_.HasCompactSupport.dAlembertian {φ : ℝ × E → F} (hc : HasCompactSupport φ) :
+    HasCompactSupport (TauCeti.dAlembertian φ) :=
+  hc.mono' ((subset_tsupport _).trans (tsupport_dAlembertian_subset φ))
 
-/-- The `k`-th power `□ᵏφ` of the wave operator of a `C^(m+2k)` function `φ` on `ℝ × E`, each
-application read as a function on `ℝ × E`, is `C^m`. -/
-theorem _root_.ContDiff.iterate_waveOp_curry {m : WithTop ℕ∞} {k : ℕ} {φ : ℝ × E → F}
-    (hφ : ContDiff ℝ (m + 2 * k) φ) :
-    ContDiff ℝ m ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) := by
+/-- The `k`-th power `□ᵏφ` of the d'Alembertian of a `C^(m+2k)` function `φ` on `ℝ × E` is
+`C^m`. For smooth `φ`, see `ContDiff.iterate_dAlembertian`. -/
+theorem _root_.ContDiff.iterate_dAlembertian' {m : WithTop ℕ∞} {k : ℕ} {φ : ℝ × E → F}
+    (hφ : ContDiff ℝ (m + 2 * k) φ) : ContDiff ℝ m (TauCeti.dAlembertian^[k] φ) := by
   induction k generalizing m with
   | zero => simpa using hφ
   | succ k ih =>
     rw [Function.iterate_succ_apply']
-    refine (ih (m := m + 2) ?_).waveOp_curry
+    refine (ih (m := m + 2) ?_).dAlembertian
     rwa [show m + 2 + 2 * (k : WithTop ℕ∞) = m + 2 * ((k + 1 : ℕ) : WithTop ℕ∞) by
       push_cast; ring]
 
-/-- The `k`-th power `□ᵏφ` of the wave operator of a function `φ` on `ℝ × E`, each application
-read as a function on `ℝ × E`, is supported in the support of `φ`. -/
-theorem tsupport_iterate_waveOp_curry_subset (φ : ℝ × E → F) (k : ℕ) :
-    tsupport ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) ⊆
-      tsupport φ := by
+/-- The powers `□ᵏφ` of the d'Alembertian of a smooth function `φ` on `ℝ × E` are smooth. -/
+theorem _root_.ContDiff.iterate_dAlembertian {φ : ℝ × E → F} (hφ : ContDiff ℝ ∞ φ) (k : ℕ) :
+    ContDiff ℝ ∞ (TauCeti.dAlembertian^[k] φ) :=
+  contDiff_infty.2 fun m ↦ ContDiff.iterate_dAlembertian'
+    (by exact_mod_cast contDiff_infty.1 hφ (m + 2 * k))
+
+/-- The `k`-th power `□ᵏφ` of the d'Alembertian of a function `φ` on `ℝ × E` is supported in the
+support of `φ`. -/
+theorem tsupport_iterate_dAlembertian_subset (φ : ℝ × E → F) (k : ℕ) :
+    tsupport (dAlembertian^[k] φ) ⊆ tsupport φ := by
   induction k with
   | zero => exact subset_rfl
   | succ k ih =>
     rw [Function.iterate_succ_apply']
-    exact (tsupport_waveOp_curry_subset _).trans ih
+    exact (tsupport_dAlembertian_subset _).trans ih
 
-/-- The `k`-th power `□ᵏφ` of the wave operator of a compactly supported function `φ` on
-`ℝ × E`, each application read as a function on `ℝ × E`, has compact support. -/
-theorem _root_.HasCompactSupport.iterate_waveOp_curry {φ : ℝ × E → F} (hc : HasCompactSupport φ)
-    (k : ℕ) :
-    HasCompactSupport
-      ((fun ψ : ℝ × E → F ↦ fun p ↦ waveOp (Function.curry ψ) p.1 p.2)^[k] φ) :=
-  hc.mono' ((subset_tsupport _).trans (tsupport_iterate_waveOp_curry_subset φ k))
+/-- The `k`-th power `□ᵏφ` of the d'Alembertian of a compactly supported function `φ` on `ℝ × E`
+has compact support. -/
+theorem _root_.HasCompactSupport.iterate_dAlembertian {φ : ℝ × E → F} (hc : HasCompactSupport φ)
+    (k : ℕ) : HasCompactSupport (TauCeti.dAlembertian^[k] φ) :=
+  hc.mono' ((subset_tsupport _).trans (tsupport_iterate_dAlembertian_subset φ k))
 
 end WaveOp
 
