@@ -33,8 +33,9 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
 * `LinearMap.IsLeadingUnitEigenvector.le_of_apply_eq_smul`: if the quadratic form is at most
   `c ‖v‖²` on the orthogonal complement of some vector, every eigenvalue carried by an
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
-* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
-  eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
+* `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: for symmetric `M`, if no nonzero eigenvector
+  for the largest eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to
+  sign.
 * `LinearMap.IsLeadingUnitEigenvector.inner_self_apply_lt_of_forall_eq_or_eq_neg`: conversely, if
   the leading unit eigenvector is unique up to sign, the quadratic form is strictly below
   `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.

@@ -80,9 +80,10 @@ value map.
 
 * `TauCeti.PDE.dirichletSolutionOperator`: the solution operator on `L²(Ω)`, with
   `TauCeti.PDE.dirichletSolutionOperator_apply` identifying it as the value of the weak
-  solution, and `TauCeti.PDE.isCompactOperator_dirichletSolutionOperator`,
-  `TauCeti.PDE.isSymmetric_dirichletSolutionOperator` and
-  `TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`; on the empty domain it is zero
+  solution; it is compact on a bounded domain
+  (`TauCeti.PDE.isCompactOperator_dirichletSolutionOperator`), symmetric for a symmetric energy
+  form (`TauCeti.PDE.isSymmetric_dirichletSolutionOperator`) and positive semidefinite
+  (`TauCeti.PDE.inner_dirichletSolutionOperator_self_nonneg`); on the empty domain it is zero
   (`TauCeti.PDE.dirichletSolutionOperator_eq_zero_of_eq_empty`).
 * `TauCeti.PDE.IsDirichletEigenvalue`: the Dirichlet eigenvalue problem, with
   `TauCeti.PDE.isDirichletEigenvalue_iff_setIntegral` writing it as an integral identity and
@@ -106,11 +107,12 @@ value map.
 * `TauCeti.PDE.isDirichletEigenvalue_iff_hasEigenvalue`: the reciprocal correspondence with the
   nonzero eigenvalues of the solution operator.
 * `TauCeti.PDE.finiteDimensional_eigenspace_dirichletSolutionOperator` and
-  `TauCeti.PDE.orthogonalComplement_iSup_eigenspaces_dirichletSolutionOperator_eq_bot`: the
-  eigenspaces are finite dimensional and the eigenfunctions span a dense subspace of `L²(Ω)`.
-* `TauCeti.PDE.exists_hilbertBasis_forall_isDirichletEigenvalue`: the Dirichlet eigenfunctions
-  form an orthonormal basis of `L²(Ω)`, and the Dirichlet problem is solved in it by the
-  eigenfunction expansion.
+  `TauCeti.PDE.orthogonalComplement_iSup_eigenspaces_dirichletSolutionOperator_eq_bot`: on a
+  bounded domain the eigenspaces at nonzero eigenvalues are finite dimensional and, for a
+  symmetric energy form, the eigenfunctions span a dense subspace of `L²(Ω)`.
+* `TauCeti.PDE.exists_hilbertBasis_forall_isDirichletEigenvalue`: for a symmetric energy form on a
+  bounded domain, the Dirichlet eigenfunctions form an orthonormal basis of `L²(Ω)`, and the
+  Dirichlet problem is solved in it by the eigenfunction expansion.
 * `TauCeti.PDE.UniformlyEllipticOn.le_of_isDirichletEigenvalue_of_subset_ball` and
   `TauCeti.PDE.le_of_isDirichletEigenvalue_laplacian_of_subset_ball`: the explicit lower bound
   on the Dirichlet spectrum of a domain inside a ball, and its `-Δ` case
