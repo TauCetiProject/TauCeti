@@ -57,7 +57,7 @@ theorem TauCeti.IsSignedCup.isStandard_iff_existsUnique_isUnitary [HasRightDual 
 exactly one sign among its unitary self-dualities. For a simple object with kernels
 in the ambient category and finite-dimensional endomorphisms, the scalar hypothesis
 follows from `TauCeti.bijective_algebraMap_end_of_simple`. -/
-theorem CategoryTheory.Iso.existsUnique_sign_of_isomorphic_rightDual [RightRigidCategory C]
+theorem CategoryTheory.Iso.existsUnique_sign_of_iso_rightDual [RightRigidCategory C]
     [IsUnitaryDualFunctor C] [MonoidalLinear ℂ C] (e : X ≅ Xᘁ)
     (hX : Function.Bijective (algebraMap ℂ (End X))) :
     ∃! s : ℤˣ, ∃ r : X ≅ Xᘁ, IsUnitary r.hom ∧ r.IsSignedSelfDuality s := by
