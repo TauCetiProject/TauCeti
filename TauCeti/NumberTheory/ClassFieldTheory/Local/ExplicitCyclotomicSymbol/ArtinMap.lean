@@ -71,8 +71,9 @@ norms `a² - 3b²` fill only `1 + 3ℤ_3`, while the image is all of `ℤ_3ˣ`.
   character of `G_{ℚ_p}` maps its inertia subgroup onto `ℤ_pˣ`; in particular every integer prime
   to `p` is a value on inertia (`TauCeti.ClassFieldTheory.` +
   `exists_mem_inertiaSubgroup_coe_localCyclotomicCharacter_eq_intCast_padic`).
-* `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits`: for
-  `F/ℚ_p` finite and any `x : Fˣ`, `χ_cyc(Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x))`.
+* `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits`: for a
+  local field `F` over `ℚ_p` and any `x : Fˣ`,
+  `χ_cyc(Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x))`.
 * `TauCeti.ClassFieldTheory.localCyclotomicCharacter_artinMap_unit`: for `F/ℚ_p` finite, a
   representative of the Artin symbol of a unit `u` of the valuation ring of `F` has cyclotomic
   character `N_{F/ℚ_p}(u)⁻¹`, for every finite `ℚ_p`-algebra structure on the local field `F`.
@@ -337,8 +338,8 @@ theorem exists_mem_inertiaSubgroup_coe_localCyclotomicCharacter_eq_intCast_padic
   exact ⟨σ, hσ, by rw [h, IsUnit.unit_spec]⟩
 
 /-- **The cyclotomic normalization of the local Artin map of a finite extension of `ℚ_p` for
-arbitrary elements.** Let `F` be a nonarchimedean local field with any finite `ℚ_p`-algebra
-structure. For every `x : Fˣ`,
+arbitrary elements.** Let `F` be a nonarchimedean local field with any `ℚ_p`-algebra structure;
+it is automatically finite. For every `x : Fˣ`,
 
 ```text
 χ_cyc (Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x)).
@@ -348,7 +349,7 @@ No compatibility of the valuation of `F` with that of `ℚ_p` is assumed: it is 
 (`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [Field F]
     [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra ℚ_[p] F]
-    [FiniteDimensional ℚ_[p] F] (x : Fˣ) :
+    (x : Fˣ) :
     Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom
           (abelianizedLocalCyclotomicCharacter p F (artinMap F x)) *
         Algebra.normUnits ℚ_[p] x =
