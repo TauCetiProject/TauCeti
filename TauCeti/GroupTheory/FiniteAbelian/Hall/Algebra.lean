@@ -234,6 +234,7 @@ of `l`. -/
 theorem columnProduct_perm {p : ℕ} (hp : p.Prime) {l m : List ℕ} (h : l.Perm m) :
     columnProduct p l = columnProduct p m := by
   have := rightCommutative_hallMul hp
+  rw [columnProduct, columnProduct]
   exact (h.map _).foldl_eq _
 
 /-- For `p` prime, the product along a concatenation of lists is the Hall product of the products

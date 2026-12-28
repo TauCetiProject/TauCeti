@@ -53,7 +53,7 @@ same size strictly dominated by `λ`, hence of smaller rank, where the rank of a
 ## References
 
 * I. G. Macdonald, *Symmetric functions and Hall polynomials*, second edition, Oxford
-  University Press, 1995, Chapter II, §3.
+  University Press, 1995, Chapter II, §2, (2.3).
 * O. Schiffmann, *Lectures on Hall algebras*, arXiv:math/0611617, Theorem 2.6 ii) and its proof.
 -/
 
@@ -151,12 +151,18 @@ private def monomialEquiv : (ℕ →₀ ℕ) ≃ FinAbPGroupClass :=
   sigmaPartitionEquivFinsupp.symm.trans <| Equiv.sigmaCongrRight fun _ ↦
     Function.Involutive.toPerm _ Nat.Partition.conjugate_conjugate
 
+/-- The class corresponding to a monomial is the conjugate of the class given by the multiplicities
+of its exponents. -/
+private theorem monomialEquiv_apply (s : ℕ →₀ ℕ) :
+    monomialEquiv s = ⟨_, (sigmaPartitionEquivFinsupp.symm s).2.conjugate⟩ :=
+  rfl
+
 /-- The class corresponding to the monomial `∏_r X_r ^ (s r)` has columns of lengths `r + 1`,
 each repeated `s r` times. -/
 private theorem conjugate_parts_monomialEquiv (s : ℕ →₀ ℕ) :
     (monomialEquiv s).2.conjugate.parts = (toMultiset s).map (· + 1) := by
-  rw [← parts_sigmaPartitionEquivFinsupp_symm]
-  exact congrArg Nat.Partition.parts (sigmaPartitionEquivFinsupp.symm s).2.conjugate_conjugate
+  rw [monomialEquiv_apply, Nat.Partition.conjugate_conjugate,
+    parts_sigmaPartitionEquivFinsupp_symm]
 
 /-- The image of a monomial is the product of the classes `u_{(1^c)}` along the columns of the
 corresponding class. -/
