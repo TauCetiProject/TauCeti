@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Sard.Basic
 import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 import TauCeti.LinearAlgebra.Submodule.FiberProduct
 
 /-!
@@ -405,11 +406,7 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_eq_of_finrank_add_lt
   rintro s ⟨p, hp⟩
   refine ⟨p, hp, fun htop ↦ hdim.not_ge ?_⟩
   -- The two images span a space of dimension at most `dim M + dim Z`.
-  calc finrank ℝ EN = finrank ℝ (⊤ : Submodule ℝ (TangentSpace IN (F (p.1, s)))) :=
-        (finrank_top ℝ _).symm
-    _ ≤ _ := by rw [← htop]; exact Submodule.finrank_add_le_finrank_add_finrank _ _
-    _ ≤ finrank ℝ EM + finrank ℝ EZ :=
-        add_le_add (LinearMap.finrank_range_le _) (LinearMap.finrank_range_le _)
+  exact LinearMap.finrank_le_add_of_range_sup_range_eq_top (M₀ := EM) (M₁ := EZ) (N := EN) htop
 
 /-- **Generic incidence sets are manifolds of the expected dimension.** Let `F : M × S → N` be a
 `C^n` family of maps and `g : Z → N` a `C^n` map, with `M` and `Z` second countable and

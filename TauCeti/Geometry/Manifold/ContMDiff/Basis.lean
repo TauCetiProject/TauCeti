@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# `C^n` families of bases
+# Smooth families of bases and finite-basis coordinates
 
 Let `B : M → Basis ι 𝕜 F` be a family of bases of a normed space `F`, indexed by a finite type and
 parametrized by a manifold `M`. If every basis vector `B y i` depends `C^n` on `y`, then so do the
@@ -22,6 +23,9 @@ map is its inverse, which depends smoothly on the frame by `contDiffAt_map_inver
 These are the smooth counterparts of `Module.Basis.continuous_equivFunL_symm_of_continuous` and
 `Module.Basis.continuous_equivFunL_of_continuous`. They give smooth local coordinates adapted to a
 smoothly varying basis, as for the period frame of a smooth family of lattices.
+
+A differentiable map into a finite-basis normed space also remains differentiable after
+applying a fixed coordinate functional (`Module.Basis.mdifferentiable_coord`).
 
 ## Main results
 
@@ -86,5 +90,22 @@ theorem contMDiffAt_equivFunL_of_contMDiffAt
 theorem contMDiff_equivFunL_of_contMDiff (h : ∀ i, ContMDiff I 𝓘(𝕜, F) n fun y ↦ B y i) :
     ContMDiff I 𝓘(𝕜, F →L[𝕜] ι → 𝕜) n fun y ↦ ((B y).equivFunL : F →L[𝕜] ι → 𝕜) :=
   fun y ↦ contMDiffAt_equivFunL_of_contMDiffAt fun i ↦ h i y
+
+end Module.Basis
+
+namespace Module.Basis
+
+variable {𝕜 ι E H M V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+
+/-- Every coordinate of a differentiable map into a finite-basis normed space is differentiable. -/
+theorem mdifferentiable_coord [Finite ι] (b : Basis ι 𝕜 V) {F : M → V}
+    (hF : MDifferentiable I 𝓘(𝕜, V) F) (i : ι) :
+    MDifferentiable I 𝓘(𝕜, 𝕜) (b.coord i ∘ F) := by
+  let := b.finiteDimensional_of_finite
+  exact ((b.coord i).toContinuousLinearMap.contMDiff (n := 1)).mdifferentiable
+    one_ne_zero |>.comp hF
 
 end Module.Basis

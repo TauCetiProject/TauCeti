@@ -164,19 +164,22 @@ theorem effResistance_unitSquare_zero_one : unitSquare.effResistance 0 1 = 3 / 4
     Fin.sum_univ_four]
   norm_num [unitSquare_cond]
 
+/-- On the unit 4-cycle, the voltage of the unit current from `0` to `2` is `(1, 1/2, 0, 1/2)`. -/
+theorem voltage_unitSquare_zero_two :
+    unitSquare.voltage 0 2 = ![1, 1 / 2, 0, 1 / 2] := by
+  refine unitSquare.voltage_eq_of_harmonicAt unitSquare_preconnected
+    (fun x hx => ?_) (by simp) ?_
+  · fin_cases x
+    · simp at hx
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+    · simp at hx
+    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
+  · norm_num [Fin.sum_univ_four, unitSquare_cond]
+
 /-- **Opposite vertices of the unit 4-cycle**: two paths of two unit edges in parallel give
 `R(0 ↔ 2) = 1 / (1/2 + 1/2) = 1`. -/
 theorem effResistance_unitSquare_zero_two : unitSquare.effResistance 0 2 = 1 := by
-  have hW : ∀ x ∉ ({0, 2} : Set (Fin 4)), unitSquare.HarmonicAt ![1, 1 / 2, 0, 1 / 2] x := by
-    intro x hx
-    fin_cases x
-    · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-    · simp at hx
-    · norm_num [harmonicAt_def, Fin.sum_univ_four, unitSquare_cond]
-  rw [unitSquare.effResistance_eq_div unitSquare_preconnected hW (by norm_num),
-    Fin.sum_univ_four]
-  norm_num [unitSquare_cond]
+  simp [effResistance_def, voltage_unitSquare_zero_two]
 
 /-- The mean round trip between opposite vertices of the unit square takes eight steps. -/
 theorem meanHittingTime_add_meanHittingTime_unitSquare :

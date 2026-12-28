@@ -179,6 +179,21 @@ end Coefficient
 
 end CompletionMaps
 
+section CompletionIdeal
+
+variable {R L : Type*} [CommRing R] [AddCommGroup L] (d : PositiveDegrees L) (u : Rˣ)
+  (Λ : LinearMap.BilinForm ℤ L)
+
+/-- The image of a positive monomial with nonzero exponent lies in the first completion ideal. -/
+theorem toCompletion_positiveMonomial_mem_completionIdeal_one {n : L} (hn : n ∈ d.monoid)
+    (hn0 : n ≠ 0) :
+    (positiveFiltration d u Λ).toCompletion (positiveMonomial d.monoid u Λ n hn) ∈
+      (positiveFiltration d u Λ).completionIdeal 1 :=
+  ((positiveFiltration d u Λ).toCompletion_mem_completionIdeal_iff 1 _).mpr
+    (positiveMonomial_mem_positiveFiltration_ideal_one hn hn0)
+
+end CompletionIdeal
+
 section ConjugationAction
 
 variable {R S L : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup L]

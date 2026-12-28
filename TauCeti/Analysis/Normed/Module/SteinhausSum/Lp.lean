@@ -66,6 +66,20 @@ private theorem aestronglyMeasurable_sum_circle_smul
     (by fun_prop : Continuous (fun ω : ι → Circle ↦ (ω i : ℂ)))
       |>.aestronglyMeasurable.comp_snd.smul ((hg i).comp_fst)
 
+/-- The joint spatial and phase seminorm of a finite randomized sum equals the spatial
+seminorm of its pointwise Steinhaus moment, in any enumeration of the coefficients.
+The coefficient functions need only be almost everywhere strongly measurable. -/
+theorem eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment
+    {ι : Type*} [Fintype ι] [MeasurableSpace S] {σ : Measure S} {n : ℕ}
+    (e : ι ≃ Fin n) {f : ι → S → X} (hf : ∀ i, AEStronglyMeasurable (f i) σ) (p : ℝ) :
+    eLpNorm (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
+        (.ofReal p) (σ.prod (Measure.pi fun _ ↦ ν)) =
+      eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ f (e.symm j) x)) (.ofReal p) σ := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (aestronglyMeasurable_sum_circle_smul f hf),
+    ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
+  exact eLpNorm_congr_ae (.of_forall fun x ↦
+    (independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e (fun i ↦ f i x) p)
+
 /-- Rademacher bounds lift to diagonal actions on Bochner functions, with the same
 exponent in the spatial and independent phase variables. No integrability is required. -/
 theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
