@@ -30,6 +30,8 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
 * `AlgebraicGeometry.Scheme.PartialMap.comp_compHom` and
   `AlgebraicGeometry.Scheme.RationalMap.comp_compHom`:
   `(f.comp g).compHom h = f.comp (g.compHom h)`.
+* `AlgebraicGeometry.Scheme.RationalMap.comp_congr_left`: `f₁ = f₂` gives `f₁.comp g = f₂.comp g`,
+  whatever the dominance instances.
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_representative_comp_representative`: the
   composite of the representatives of `f` and `g` represents `f.comp g`.
 * `AlgebraicGeometry.Scheme.Hom.toRationalMap_comp`: the rational map of a composite of morphisms,
@@ -69,6 +71,13 @@ theorem RationalMap.comp_compHom (f : X ⤏ Y) [f.IsDominant] (g : Y ⤏ Z) (h :
   obtain ⟨g, rfl⟩ := g.exists_rep
   rw [← compHom_toRationalMap, comp_def, comp_def, ← compHom_toRationalMap,
     PartialMap.comp_compHom]
+
+/-- Composition of rational maps respects equality of the dominant first factor. The dominance
+instances of the two sides are unrelated, so `rw` along `f₁ = f₂` cannot be used. -/
+theorem RationalMap.comp_congr_left {f₁ f₂ : X ⤏ Y} [f₁.IsDominant] [f₂.IsDominant]
+    (hf : f₁ = f₂) (g : Y ⤏ Z) : f₁.comp g = f₂.comp g := by
+  subst hf
+  rfl
 
 /-- The composite of the representatives of `f` and `g` represents `f.comp g`. -/
 theorem RationalMap.toRationalMap_representative_comp_representative (f : X ⤏ Y) [f.IsDominant]

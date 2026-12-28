@@ -155,6 +155,13 @@ theorem mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom {S' : Scheme
       (diagonalizableBaseChangeIso (ULift.{u} (ZMod d)) f).hom ≫ muInclusion S' h :=
   diagonalizableBaseChangeIso_hom_naturality f _
 
+/-- Precomposing a closed immersion from `μ_N` with a unit power preserves closed immersions. -/
+instance isClosedImmersion_muPow_comp_left (a : (ZMod N)ˣ) {H : Over S}
+    (α : (mu S N).X ⟶ H) [IsClosedImmersion α.left] :
+    IsClosedImmersion ((muPow S N a).hom.hom ≫ α).left := by
+  rw [Over.comp_left]
+  infer_instance
+
 section Points
 
 variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 # Relative differentials over a tower of schemes
 
 For morphisms of schemes `f : X ⟶ S` and `g : S ⟶ T`, the canonical map
-`AlgebraicGeometry.Scheme.Hom.relativeDifferentialsOfComp` (in
+`AlgebraicGeometry.Scheme.Hom.relativeDifferentialsCompHom` (in
 `TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic`, by the same construction as the
 two directions of the comparison isomorphism `relativeDifferentialsIsoOfDerivation`) sends `da` to
 `da` from `Ω_{X/T}` to `Ω_{X/S}`. This file shows that it is an epimorphism and proves its
@@ -23,9 +23,9 @@ for all local functions `b` on `S`. This is the right exactness of the cotangent
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.epi_relativeDifferentialsOfComp`: the map `Ω_{X/T} ⟶ Ω_{X/S}` is
+* `AlgebraicGeometry.Scheme.Hom.epi_relativeDifferentialsCompHom`: the map `Ω_{X/T} ⟶ Ω_{X/S}` is
   an epimorphism.
-* `AlgebraicGeometry.Scheme.Hom.relativeDifferentialsOfCompDesc`: the factorization of a morphism
+* `AlgebraicGeometry.Scheme.Hom.relativeDifferentialsCompHomDesc`: the factorization of a morphism
   that kills the differentials of functions on `S`.
 -/
 
@@ -40,9 +40,9 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable {X S T : Scheme.{u}} (f : X ⟶ S) (g : S ⟶ T)
 
 /-- The map `Ω_{X/T} ⟶ Ω_{X/S}` is an epimorphism. -/
-instance epi_relativeDifferentialsOfComp : Epi (f.relativeDifferentialsOfComp g) where
+instance epi_relativeDifferentialsCompHom : Epi (f.relativeDifferentialsCompHom g) where
   left_cancellation φ ψ h := f.relativeDifferentials_hom_ext fun U a ↦ by
-    rw [← f.relativeDifferentialsOfComp_app_d g a, ← Scheme.Modules.Hom.comp_val_app_apply, h,
+    rw [← f.relativeDifferentialsCompHom_app_d g a, ← Scheme.Modules.Hom.comp_val_app_apply, h,
       Scheme.Modules.Hom.comp_val_app_apply]
 
 section Desc
@@ -53,28 +53,27 @@ variable {f g} {M : X.Modules} (φ : (f ≫ g).relativeDifferentials ⟶ M)
 
 /-- A morphism `Ω_{X/T} ⟶ M` that kills the differentials of all functions pulled back from `S`
 induces a morphism `Ω_{X/S} ⟶ M`. -/
-noncomputable def relativeDifferentialsOfCompDesc : f.relativeDifferentials ⟶ M :=
-  (f.relativeDifferentialsHomEquiv M).symm <|
-    let D := (f ≫ g).relativeDifferentialsHomEquiv M φ
-    f.derivationMk D.d D.d_mul D.d_map fun V b ↦ by simpa [D] using hφ V b
+noncomputable def relativeDifferentialsCompHomDesc : f.relativeDifferentials ⟶ M :=
+  f.relativeDifferentialsMapOfDerivation (f ≫ g) ((f ≫ g).relativeDifferentialsHomEquiv M φ)
+    fun V b ↦ by simpa using hφ V b
 
 /-- The induced morphism `Ω_{X/S} ⟶ M` agrees with the given one on differentials. -/
 @[simp↓]
-lemma relativeDifferentialsOfCompDesc_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
-    (relativeDifferentialsOfCompDesc φ hφ).val.app U (f.universalDerivation.d a) =
+lemma relativeDifferentialsCompHomDesc_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (relativeDifferentialsCompHomDesc φ hφ).val.app U (f.universalDerivation.d a) =
       φ.val.app U ((f ≫ g).universalDerivation.d a) := by
-  let D := (f ≫ g).relativeDifferentialsHomEquiv M φ
-  exact (f.relativeDifferentialsHomEquiv_symm_app_d _ a).trans <|
-    (f.derivationMk_d D.d D.d_mul D.d_map _ a).trans (by simp [D])
+  unfold relativeDifferentialsCompHomDesc
+  rw [relativeDifferentialsMapOfDerivation_app_d]
+  simp
 
 /-- The induced morphism `Ω_{X/S} ⟶ M` composes with `Ω_{X/T} ⟶ Ω_{X/S}` to the given one. By
-`epi_relativeDifferentialsOfComp` it is the only one. -/
+`epi_relativeDifferentialsCompHom` it is the only one. -/
 @[reassoc (attr := simp)]
-lemma relativeDifferentialsOfComp_comp_desc :
-    f.relativeDifferentialsOfComp g ≫ relativeDifferentialsOfCompDesc φ hφ = φ :=
+lemma relativeDifferentialsCompHom_comp_desc :
+    f.relativeDifferentialsCompHom g ≫ relativeDifferentialsCompHomDesc φ hφ = φ :=
   (f ≫ g).relativeDifferentials_hom_ext fun U a ↦ by
-    rw [Scheme.Modules.Hom.comp_val_app_apply, relativeDifferentialsOfComp_app_d,
-      relativeDifferentialsOfCompDesc_app_d]
+    rw [Scheme.Modules.Hom.comp_val_app_apply, relativeDifferentialsCompHom_app_d,
+      relativeDifferentialsCompHomDesc_app_d]
 
 end Desc
 

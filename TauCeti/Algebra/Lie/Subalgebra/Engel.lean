@@ -36,6 +36,8 @@ Engel subalgebra of `x + y` to commute with `x` and with `y`
   each of its elements.
 * `LieSubalgebra.mem_engel_iff_lie_eq_zero`: if `ad x` is semisimple, then `y` lies in the Engel
   subalgebra of `x` exactly when `⁅x, y⁆ = 0`.
+* `LieSubalgebra.codisjoint_engel_range_ad`: the Engel subalgebra of `x` and the range of `ad x`
+  span the Lie algebra.
 * `LieSubalgebra.lie_eq_zero_and_lie_eq_zero_of_mem_engel_add`: for commuting `x`, `y` with
   `x * x = 1` and `y * y = -1`, every element of the Engel subalgebra of `x + y` commutes with `x`
   and `y`.
@@ -70,6 +72,18 @@ theorem mem_engel_iff_lie_eq_zero {x y : L} (hx : (ad R L x).IsFinitelySemisimpl
     (Module.End.mem_maxGenEigenspace _ _ _).2 ⟨n, by simpa using hn⟩
   rw [h, Module.End.mem_eigenspace_iff, zero_smul] at hmem
   simpa using hmem
+
+/-- **The Engel subalgebra of `x` and the range of `ad x` span** a Lie algebra whose underlying
+module is Artinian, for instance finite-dimensional over a field, by the Fitting decomposition of
+`ad x`. -/
+theorem codisjoint_engel_range_ad [IsArtinian R L] (x : L) :
+    Codisjoint (engel R x).toSubmodule (LinearMap.range (ad R L x)) := by
+  obtain ⟨n, hn, hn0⟩ := ((ad R L x).eventually_codisjoint_ker_pow_range_pow.and
+    (Filter.eventually_ne_atTop 0)).exists
+  refine hn.mono (fun y hy ↦ (mem_engel_iff R x y).2 ⟨n, hy⟩) ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
+  rw [pow_succ']
+  exact LinearMap.range_comp_le_range _ _
 
 end LieSubalgebra
 

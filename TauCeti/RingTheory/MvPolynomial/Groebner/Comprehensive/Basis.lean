@@ -19,6 +19,11 @@ Gröbner basis is one set of polynomials over `A` that works for all values of t
 simultaneously, at the price of being non-reduced in general. Equivalently, its image along every
 ring map `φ : A →+* K` to a field is a Gröbner basis of the specialized ideal `I.map (map φ)`.
 
+Finiteness of `G` is not part of the definition here, as it is not part of
+`MonomialOrder.IsGroebnerBasis`. Wibmer's Definition 11 requires `G` to be finite. Over a
+Noetherian ring and in finitely many variables,
+`MonomialOrder.exists_isComprehensiveGroebnerBasis` gives a finite `G`.
+
 The polynomial sets of a comprehensive Gröbner system have union a comprehensive Gröbner basis:
 at each prime, one branch already specializes to a Gröbner basis of the fibre ideal, and the
 other polynomials specialize into the fibre ideal, so adjoining them changes nothing. Hence, over
@@ -51,8 +56,9 @@ Comprehensive Gröbner bases are stable under every change of the parameter ring
 * Volker Weispfenning, *Comprehensive Gröbner bases*, J. Symbolic Comput. 14 (1992), 1-29.
 * Michael Wibmer, *Gröbner bases for families of affine or projective schemes*, J. Symbolic
   Comput. 42 (2007), 803-834 (arXiv:math/0608019v1). Definition 11 there defines comprehensive
-  Gröbner bases, and the construction before Definition 12 obtains one from a Gröbner cover; here
-  the polynomial sets of a disjoint comprehensive Gröbner system play that role.
+  Gröbner bases, as finite subsets of `I`, and the construction before Definition 12 obtains one
+  from a Gröbner cover; here the polynomial sets of a disjoint comprehensive Gröbner system play
+  that role.
 -/
 
 public section
@@ -68,7 +74,10 @@ variable {σ : Type*} {A : Type u} [CommRing A] {m : MonomialOrder σ}
 
 variable (m) in
 /-- A subset `G` of the ideal `I` of `A[σ]` is a *comprehensive Gröbner basis* of `I` if its image
-in `κ(p)[σ]` is a Gröbner basis of the fibre ideal of `I` at every prime `p` of `A`. -/
+in `κ(p)[σ]` is a Gröbner basis of the fibre ideal of `I` at every prime `p` of `A`.
+
+The set `G` is not required to be finite, unlike in Wibmer's Definition 11; for the existence of a
+finite `G` see `MonomialOrder.exists_isComprehensiveGroebnerBasis`. -/
 def IsComprehensiveGroebnerBasis (G : Set (MvPolynomial σ A)) (I : Ideal (MvPolynomial σ A)) :
     Prop :=
   G ⊆ I ∧ ∀ p : PrimeSpectrum A,

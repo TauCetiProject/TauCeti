@@ -346,7 +346,7 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   · exact (mpcRowMonoNumber_succ_zero m p κ).trans_le (Nat.zero_le _)
   rcases finite_or_infinite κ with hκ | hκ
   · exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).succ hc
-      (isVdWBound_iff_vdWNumber_le.2 le_rfl)).mpcRowMonoNumber_le
+      (isVdWBound_vdWNumber _ κ)).mpcRowMonoNumber_le
   -- For infinitely many colours the number is `c` or `0`, and `vdWNumber 1 κ = 1`.
   rcases m with _ | m
   · simp

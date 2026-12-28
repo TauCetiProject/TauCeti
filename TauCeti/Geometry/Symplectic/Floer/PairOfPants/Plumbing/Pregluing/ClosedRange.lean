@@ -147,16 +147,6 @@ private theorem ne_zero_and_re_endCoord_inf_nonneg (hp : p ≠ inf) (hζ : 0 ≤
   rw [fst_positiveEndCoord, endSign_inf, neg_one_mul, neg_nonpos] at h
   exact ⟨(endChart_mem_thricePuncturedSphereReal_of_nonneg hp hζ ζ.2).1, h⟩
 
-/-- A point of the part `s > 0` of an end `p ≠ q` of the receiving pair of pants lies in the pair
-of pants, at a nonpositive height of the end `q`. -/
-private theorem positiveEndChart_mem_and_fst_positiveEndCoord_nonpos (hpq : p ≠ q)
-    (hζ : 0 < ζ.1) :
-    positiveEndChart p ζ ∈ thricePuncturedSphereReal ∧
-      (positiveEndCoord q (positiveEndChart p ζ)).1 ≤ 0 :=
-  ⟨positiveEndChart_mem_thricePuncturedSphereReal hζ, by
-    rw [positiveEndChart_apply]
-    exact fst_positiveEndCoord_endChart_nonpos_of_ne hpq.symm (by simpa [← mul_assoc] using hζ.le)⟩
-
 /-- On the part `s > 0` of an end `p ≠ q` of the receiving pair of pants, the pre-glued composition
 is `u`, for `R > 1`. -/
 private theorem preglueComposition_eventuallyEq_positiveEndChart (hpq : p ≠ q) (hR : 1 < R)
