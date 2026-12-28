@@ -135,8 +135,9 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
   -- The kernels are the kernel tori, by definition (`MonoidHom.coe_toMultiplicative_ker`).
   refine ⟨((DelzantQuotient.homeomorphOrbitRelQuotient i (u ∘ e) (c ∘ e)).symm.trans
     ((DelzantQuotient.relabel e).trans (DelzantQuotient.homeomorphOrbitRelQuotient i u c))).toEquiv,
-    (isToricOrbifoldPresentation_delzantLevel hΔ hβ hi
-      hne).isToricOrbifoldIso_of_isSymplecticMap hf hfσ χ hχ hfχ (fun z ↦ ?_) fun z ↦ ?_⟩
+    SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap
+      (isToricOrbifoldPresentation_delzantLevel hΔ hβ hi hne).apply_smul_eq hf hfσ χ hχ hfχ
+      (fun z ↦ ?_) fun z ↦ ?_⟩
   · rw [← hr, DelzantQuotient.reducedMomentMap_relabel e hβ hβ']
   · refine Eq.trans (congrArg (fun q ↦ DelzantQuotient.homeomorphOrbitRelQuotient i u c
       (DelzantQuotient.relabel e q)) (DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk z)) ?_

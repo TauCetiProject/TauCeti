@@ -42,11 +42,10 @@ orders of the isotropy groups over the open facets, are invariants of the toric 
 
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isTransverselySymplectic_ker`: the form of a
   toric orbifold presentation is transversely symplectic for the kernel of the homomorphism to `T`.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isToricOrbifoldIso_of_isSymplecticMap`: a
-  smooth symplectic map of the manifolds that matches the moment maps and is equivariant along a
-  homomorphism of the extensions of `T` gives an isomorphism if it induces a bijection of the orbit
-  spaces.
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.isToricOrbifoldIso_refl`,
+* `TauCeti.SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap`: a smooth symplectic map of the
+  manifolds that matches the moment maps and is equivariant along a homomorphism of the extensions
+  of `T` gives an isomorphism if it induces a bijection of the orbit spaces.
+* `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.refl`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.symm`, `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.trans`:
   isomorphism is an equivalence relation.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.range_eq`: the moment images agree.
@@ -148,7 +147,33 @@ variable {σ₁ : SmoothTwoForm I₁ P₁} {π₁ : G₁ →* T} {μ₁ : P₁ �
   {φ : Quotient (orbitRel π₁.ker P₁) ≃ Quotient (orbitRel π₂.ker P₂)}
   {ψ : Quotient (orbitRel π₂.ker P₂) ≃ Quotient (orbitRel π₃.ker P₃)}
 
+/-- **Isomorphisms from global lifts.** Let `f : P₁ → P₂` be a smooth map with `f^* σ₂ = σ₁` and
+`μ₂ ∘ f = μ₁`, equivariant along a homomorphism `χ : G₁ → G₂` over the torus, where `μ₂` is
+invariant. A bijection of the orbit spaces lifted by `f` is an isomorphism of toric orbifolds. -/
+theorem isToricOrbifoldIso_of_isSymplecticMap (hμ₂ : ∀ (g : G₂) x, μ₂ (g • x) = μ₂ x)
+    {f : P₁ → P₂} (hf : ContMDiff I₁ I₂ ∞ f) (hfσ : σ₁.IsSymplecticMap σ₂ f) (χ : G₁ →* G₂)
+    (hχ : ∀ g, π₂ (χ g) = π₁ g) (hfχ : ∀ g x, f (g • x) = χ g • f x)
+    (hfμ : ∀ x, μ₂ (f x) = μ₁ x) (hφ : ∀ x, φ (Quotient.mk _ x) = Quotient.mk _ (f x)) :
+    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ where
+  isOrbitSpaceSymplecticMap := hfσ.isOrbitSpaceSymplecticMap hf fun x ↦ (hφ x).symm
+  mk_smul {g₁ g₂} hg {x₁ x₂} hx := by
+    rw [hφ] at hx ⊢
+    rw [hfχ]
+    exact Quotient.sound (π₂.ker.orbitRel_smul_smul_of_inv_mul_mem (by
+      rw [MonoidHom.mem_ker, map_mul, map_inv, hχ, hg, inv_mul_cancel]) (Quotient.exact hx))
+  apply_eq {x₁ x₂} hx := by
+    rw [hφ] at hx
+    obtain ⟨k, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hx
+    rw [← hfμ, Subgroup.smul_def, hμ₂]
+
 namespace IsToricOrbifoldIso
+
+/-- The identity is an automorphism of a toric orbifold whose moment map is invariant. -/
+protected theorem refl (σ₁ : SmoothTwoForm I₁ P₁) (π₁ : G₁ →* T)
+    (hμ₁ : ∀ (g : G₁) x, μ₁ (g • x) = μ₁ x) :
+    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₁ π₁ μ₁ (Equiv.refl _) :=
+  isToricOrbifoldIso_of_isSymplecticMap hμ₁ contMDiff_id (isSymplecticMap_id σ₁) (MonoidHom.id G₁)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ rfl
 
 /-- Composites of isomorphisms of toric orbifolds are isomorphisms. -/
 protected theorem trans (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ)
@@ -197,34 +222,6 @@ variable {EG₁ HG₁ : Type*} [NormedAddCommGroup EG₁] [NormedSpace ℝ EG₁
   [TopologicalSpace HG₂] {J₂ : ModelWithCorners ℝ EG₂ HG₂} [TopologicalSpace G₂]
   [ChartedSpace HG₂ G₂] [LieGroup J₂ ∞ G₂] [ContMDiffSMul J₂ I₂ ∞ G₂ P₂]
   [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂] [LieGroup IT ∞ T]
-
-omit [TopologicalSpace G₁] [FiniteDimensional ℝ E₁] in
-/-- **Isomorphisms from global lifts.** Let `f : P₁ → P₂` be a smooth map with `f^* σ₂ = σ₁` and
-`μ₂ ∘ f = μ₁`, equivariant along a homomorphism `χ : G₁ → G₂` over the torus. A bijection of the
-orbit spaces lifted by `f` is an isomorphism of toric orbifolds. -/
-theorem IsToricOrbifoldPresentation.isToricOrbifoldIso_of_isSymplecticMap
-    (h₂ : σ₂.IsToricOrbifoldPresentation J₂ π₂ μ₂) {f : P₁ → P₂} (hf : ContMDiff I₁ I₂ ∞ f)
-    (hfσ : σ₁.IsSymplecticMap σ₂ f) (χ : G₁ →* G₂) (hχ : ∀ g, π₂ (χ g) = π₁ g)
-    (hfχ : ∀ g x, f (g • x) = χ g • f x) (hfμ : ∀ x, μ₂ (f x) = μ₁ x)
-    (hφ : ∀ x, φ (Quotient.mk _ x) = Quotient.mk _ (f x)) :
-    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ where
-  isOrbitSpaceSymplecticMap := hfσ.isOrbitSpaceSymplecticMap hf fun x ↦ (hφ x).symm
-  mk_smul {g₁ g₂} hg {x₁ x₂} hx := by
-    rw [hφ] at hx ⊢
-    rw [hfχ]
-    exact Quotient.sound (π₂.ker.orbitRel_smul_smul_of_inv_mul_mem (by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, hχ, hg, inv_mul_cancel]) (Quotient.exact hx))
-  apply_eq {x₁ x₂} hx := by
-    rw [hφ] at hx
-    obtain ⟨k, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hx
-    rw [← hfμ, Subgroup.smul_def, h₂.apply_smul_eq]
-
-/-- The identity is an automorphism of a toric orbifold. -/
-theorem IsToricOrbifoldPresentation.isToricOrbifoldIso_refl
-    (h₁ : σ₁.IsToricOrbifoldPresentation J₁ π₁ μ₁) :
-    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₁ π₁ μ₁ (Equiv.refl _) :=
-  h₁.isToricOrbifoldIso_of_isSymplecticMap contMDiff_id (isSymplecticMap_id σ₁) (MonoidHom.id G₁)
-    (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ rfl
 
 namespace IsToricOrbifoldIso
 

@@ -28,10 +28,11 @@ of `U` lie in distinct orbits (`TauCeti.MulAction.injOn_quotientMk_slice`). Supp
 Without injectivity, a local homeomorphism on `G × U` still makes `s ↦ [σ s]` an open map from
 `U` to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`). This is the chart of an orbit
 space with finite isotropy, where the points of `U` on one orbit form an orbit of the finite
-stabilizer. If the points with trivial stabilizer are dense in `X`, they are dense in every
-such slice (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map `t` into a
-second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice map of `σ`
-is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
+stabilizer. If the points with trivial stabilizer are dense in `X`, then every point of `U` is a
+limit of points `s` of `S` for which `σ s` has trivial stabilizer, so for open `U` these points of
+`U` are dense in `U` (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map
+`t` into a second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice
+map of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
 
 These are the charts of the orbit space of a free proper action of a Lie group: the inverse
 function theorem makes the slice map of a transverse slice a local diffeomorphism near `(1, s₀)`
@@ -139,8 +140,9 @@ theorem isOpenEmbedding_quotientMk_slice (hU : IsOpen U)
       isOpenMap_quotientMk_slice hU hloc⟩
 
 /-- **Slices meet a dense free locus densely.** If the points of `X` with trivial stabilizer are
-dense and the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, then the points `s`
-of `U` for which `σ s` has trivial stabilizer are dense in `U`. -/
+dense and the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, then every point
+of `U` is a limit of points `s` of `S` for which `σ s` has trivial stabilizer. For open `U`, the
+points `s` of `U` for which `σ s` has trivial stabilizer are therefore dense in `U`. -/
 theorem subset_closure_setOf_stabilizer_slice_eq_bot
     (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U))
     (hdense : Dense {x : X | MulAction.stabilizer G x = ⊥}) :
