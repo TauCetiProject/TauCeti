@@ -68,7 +68,7 @@ henselian. These are the four equivalent conditions with which Huber opens §3.1
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, §3.1, opening, p. 163.
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, Lemma 7.2.3 and its proof.
 * Stacks Project, Tag 0DYD, henselian pairs and smaller ideals.
-* Stacks Project, Tag 09XK, henselian pairs and universal homeomorphisms.
+* Stacks Project, Tag 09XK, henselian pairs and integral ring maps.
 -/
 
 public section

@@ -24,8 +24,9 @@ of `dX = μ X dt + σ X dW` with initial value `ξ` is the geometric Brownian mo
 `X t = ξ exp ((μ - σ² / 2) t + σ W t)`.
 
 The initial value needs no moments and may change sign, and `σ = 0` is allowed. The other results
-are stated for every strong solution: it is given by this formula, it stays positive if it starts
-positive, and `E |X t| ^ q = E |ξ| ^ q exp ((q μ + q (q - 1) σ² / 2) t)` for real `q`.
+are stated for every strong solution: almost surely, it agrees with this formula at all times and
+stays positive if it starts positive, and
+`E |X t| ^ q = E |ξ| ^ q exp ((q μ + q (q - 1) σ² / 2) t)` for real `q`.
 
 For existence, Itô's formula gives `exp (σ W t) = 1 + I t + σ² / 2 ∫₀ᵗ exp (σ W s) ds` with an Itô
 integral `I` of `σ exp (σ W)`. The product rule for `I` and `exp ((μ - σ² / 2) t)` and the
@@ -36,8 +37,8 @@ gives the equation. Uniqueness is the general theorem for Lipschitz coefficients
 
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isStrongSolution_geometricBrownianMotion`: if `W`
   is progressive, geometric Brownian motion is a strong solution.
-* `TauCeti.Probability.IsStrongSolution.eq_geometricBrownianMotion`: almost surely, every strong
-  solution is given by the formula at all times.
+* `TauCeti.Probability.IsStrongSolution.eq_geometricBrownianMotion`: each strong solution almost
+  surely agrees with the formula at all times.
 * `TauCeti.Probability.IsStrongSolution.pos_geometricBrownianMotion`: almost surely, a strong
   solution with positive initial value is positive at all times.
 * `TauCeti.Probability.IsStrongSolution.integral_abs_rpow_geometricBrownianMotion`: the absolute
@@ -205,18 +206,14 @@ theorem eq_geometricBrownianMotion (hW : IsFilteredPreBrownianReal ℱ W P)
     ∀ᵐ ω ∂P, ∀ t, X t ω = geometricBrownianMotion (ξ ω) μ σ W t ω := by
   -- Compare `X` with the explicit solution for a predictable modification of `W`.
   obtain ⟨V, hVp, hVB, hV, hVW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_indist hc
-  have hY := hV.isStrongSolution_geometricBrownianMotion hVB.cont hVp.isStronglyProgressive
-    (hX.stronglyAdapted 0) μ σ
-  have hX' : IsStrongSolution ℱ P V (fun _ x ↦ μ * x) (fun _ x ↦ σ * x) (X 0) X :=
-    { hX.congr_initial hX.eval_zero_ae_eq.symm with
-      exists_isItoIntegral := by
-        obtain ⟨H, I, hI, hH, he⟩ := (hX.congr_initial hX.eval_zero_ae_eq.symm).exists_isItoIntegral
-        exact ⟨H, I, hI.congr_integrator fun s ↦ (hVW.ae_eq_eval s).symm, hH, he⟩ }
-  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ t ≤ T, ∀ x y : ℝ,
+  have hY := (hV.isStrongSolution_geometricBrownianMotion hVB.cont hVp.isStronglyProgressive
+    (hX.stronglyAdapted 0) μ σ).congr_driver hVW.ae_eq_eval
+  have hX' := hX.congr_initial hX.eval_zero_ae_eq.symm
+  have hLip (T : ℝ≥0) : ∃ L : ℝ≥0, ∀ᵐ _ ∂timeMeasure T, ∀ x y : ℝ,
       |μ * x - μ * y| + |σ * x - σ * y| ≤ L * |x - y| :=
-    ⟨‖μ‖₊ + ‖σ‖₊, fun t _ x y ↦ by
+    ⟨‖μ‖₊ + ‖σ‖₊, .of_forall fun _ x y ↦ by
       simp only [← mul_sub, abs_mul, NNReal.coe_add, coe_nnNorm, norm_eq_abs, add_mul, le_refl]⟩
-  filter_upwards [hX'.indist_of_lipschitz hV hLip hY, hVW, hX.eval_zero_ae_eq] with ω h h1 h2 t
+  filter_upwards [hX'.indist_of_lipschitz hW hLip hY, hVW, hX.eval_zero_ae_eq] with ω h h1 h2 t
   rw [h, geometricBrownianMotion_def, geometricBrownianMotion_def, h1, h2]
 
 /-- **Positivity.** Almost surely, a strong solution of `dX = μ X dt + σ X dW` whose initial value

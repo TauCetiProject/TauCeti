@@ -67,6 +67,8 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
   continuous cocycles descend along an injective equivariant map into a discrete module, whatever
   the topology of the source, with `mem_Z1_of_injective_comp_eq_d0` and
   `mem_Z2_of_injective_comp_eq_d1` their forms over a coboundary.
+  `TauCeti.ContCohomology.mem_Z2_of_continuous_of_injective_comp_mem_Z2` is the version for a
+  continuous `2`-cochain and arbitrary topological coefficients.
 * `TauCeti.ContCohomology.subsingleton_H1_of_subsingleton` and
   `subsingleton_H2_of_subsingleton`: a trivial group has vanishing `H¹` and `H²`.
 * `TauCeti.ContCohomology.subsingleton_H1_of_subsingleton_coefficients` and
@@ -824,6 +826,18 @@ theorem B2_le_Z2 : B2 G M ≤ Z2 G M := by
 
 end ContinuityMulAction
 
+/-- **A continuous `2`-cochain on `A` lying over a `2`-cocycle on `B` along an injective equivariant
+map is a cocycle.** If `B` is discrete, the continuity of the cochain is automatic
+(`TauCeti.ContCohomology.mem_Z2_of_injective_comp_mem_Z2`). -/
+theorem mem_Z2_of_continuous_of_injective_comp_mem_Z2 {G : Type u} [TopologicalSpace G] [Mul G]
+    {A : Type*} [AddCommGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A] [DistribSMul G A]
+    {B : Type*} [AddCommGroup B] [TopologicalSpace B] [IsTopologicalAddGroup B] [DistribSMul G B]
+    {φ : A →+ B} (hφ : Function.Injective φ) (heq : ∀ (g : G) (a : A), φ (g • a) = g • φ a)
+    {a : G × G → A} (ha : Continuous a) {z : G × G → B} (haz : ∀ p : G × G, φ (a p) = z p)
+    (hz : z ∈ Z2 G B) : a ∈ Z2 G A :=
+  mem_Z2_iff.2 ⟨ha, fun g h j => hφ <| by
+    simpa only [map_add, heq, haz] using (mem_Z2_iff.1 hz).2 g h j⟩
+
 section InjectiveDescent
 
 /-! An injection into a discrete space reflects continuity, whatever the topology of its source
@@ -858,13 +872,9 @@ equivariant map is one**, the degree-`2` counterpart of
 `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1`. -/
 theorem mem_Z2_of_injective_comp_mem_Z2 (hφ : Function.Injective φ)
     (heq : ∀ (g : G) (a : A), φ (g • a) = g • φ a) {a : G × G → A} {z : G × G → B}
-    (haz : ∀ p : G × G, φ (a p) = z p) (hz : z ∈ Z2 G B) : a ∈ Z2 G A := by
-  obtain ⟨hcont, hcocycle⟩ := mem_Z2_iff.1 hz
-  refine mem_Z2_iff.2 ⟨continuous_of_injective_comp hφ ?_, fun g h j => ?_⟩
-  · simpa only [haz] using hcont
-  · refine hφ ?_
-    simp only [map_add, heq, haz]
-    exact hcocycle g h j
+    (haz : ∀ p : G × G, φ (a p) = z p) (hz : z ∈ Z2 G B) : a ∈ Z2 G A :=
+  mem_Z2_of_continuous_of_injective_comp_mem_Z2 hφ heq
+    (continuous_of_injective_comp hφ (by simpa only [haz] using (mem_Z2_iff.1 hz).1)) haz hz
 
 end Mul
 

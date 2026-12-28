@@ -390,38 +390,31 @@ theorem singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul [Co
   -- degree is pulled out of the change of coefficients.
   exact hint.symm.trans (map_zsmul (ModuleCat.Hom.hom _) _ _)
 
-/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A `C^k`
-diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `N` preconnected, preserving
-the orientations `o` and `o'` at every point, carries the fundamental class of `M` to that of
-`N`. -/
+/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A
+diffeomorphism `Φ : M ≃ N` between compact manifolds preserving the orientations `o` and `o'` at
+every point carries the fundamental class of `M` to that of `N`. The manifolds need not be
+connected. -/
 theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [CompactSpace M]
-    [CompactSpace N] [PreconnectedSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    [CompactSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N)
     (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
     (o.toHomologicalOrientation hE).mapFundamentalClass hE Φ.toHomeomorph.toContinuousMap =
-      (o'.toHomologicalOrientation hF).fundamentalClass hF := by
-  rcases isEmpty_or_nonempty N with hN | ⟨⟨y⟩⟩
-  · -- Over an empty manifold every class satisfies the local characterization vacuously.
-    exact HomologicalOrientation.eq_fundamentalClass _ _ fun y ↦ isEmptyElim y
-  -- Every value is regular, with the single preimage `Φ.symm y`, where `Φ` preserves orientation.
-  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} :=
-    (Φ.toEquiv.image_symm_eq_preimage {y}).symm.trans Set.image_singleton
-  have hdeg : degreeAtRegularValue o o' Φ y = 1 := by
-    rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hΦ x, hfib, Set.ncard_singleton, Nat.cast_one]
-  refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
-    (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
-  rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
+      (o'.toHomologicalOrientation hF).fundamentalClass hF :=
+  (o.toHomologicalOrientation hE).mapFundamentalClass_eq_fundamentalClass_of_localHomologyMap hE
+    (o'.toHomologicalOrientation hF) hF Φ.toHomeomorph fun x hx ↦
+      localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' _ rfl hx
+        (hΦ x)
 
 /-- **Inverses of orientation-preserving diffeomorphisms preserve fundamental classes.** If a
-`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `M` preconnected
-preserves the orientations `o` and `o'` at every point, then its inverse carries the fundamental
-class of `N` to that of `M`. -/
+`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds preserves the orientations
+`o` and `o'` at every point, then its inverse carries the fundamental class of `N` to that of
+`M`. -/
 theorem _root_.Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation [CompactSpace M]
-    [CompactSpace N] [PreconnectedSpace M] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    [CompactSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
     (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
     (o'.toHomologicalOrientation hF).mapFundamentalClass hF Φ.toHomeomorph.symm.toContinuousMap =
       (o.toHomologicalOrientation hE).fundamentalClass hE := by
   rw [← Diffeomorph.symm_toHomeomorph]
-  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o hk
+  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o
     fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm hk
 
 end General
