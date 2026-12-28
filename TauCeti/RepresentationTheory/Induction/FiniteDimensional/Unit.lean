@@ -80,13 +80,14 @@ theorem indFDRepUnit_naturality {A B : FDRep k S} (f : A ⟶ B) :
     indFDRepUnit A ≫ (Action.res (FGModuleCat k) S.subtype).map (indFDRepMap f) =
       f ≫ indFDRepUnit B := by
   refine ConcreteCategory.hom_ext _ _ fun a ↦ ?_
-  -- Restriction and forgetting preserve the underlying function, so we can evaluate the
-  -- restricted arrow using the formula for the forgotten induced map.
+  -- Restriction and forgetting preserve the underlying function. The unit lands in
+  -- `S.resFDRep (indFDRep A)`, whose carrier matches the forgotten `G`-representation
+  -- in the induced-map formula only at the default transparency of `erw`.
   change ((forget₂ (FDRep k G) (Rep k G)).map (indFDRepMap f)).hom (indFDRepUnit A a) =
     indFDRepUnit B (f a)
   apply EquivLike.injective (indFDRepForgetEquiv B)
-  rw [forget₂_map_indFDRepMap_apply, Representation.Equiv.apply_symm_apply,
-    indFDRepUnit_apply, indFDRepUnit_apply]
+  erw [forget₂_map_indFDRepMap_apply f (indFDRepUnit A a), Representation.Equiv.apply_symm_apply,
+    indFDRepUnit_apply A a, indFDRepUnit_apply B (f a)]
   exact Rep.indMap_hom_mk S.subtype ((forget₂ (FDRep k S) (Rep k S)).map f) 1 a
 
 /-- The unit map from a representation to the restriction of its induction is injective. -/
@@ -115,6 +116,6 @@ theorem forget₂_map_indFDRepUnit {k G : Type u} [Field k] [Group G] {S : Subgr
     _ = Representation.IndV.mk S.subtype A'.ρ 1 a := indFDRepUnit_apply A a
     _ = ((Rep.indResAdjunction.{u} k S.subtype).unit.app A').hom a :=
       (TauCeti.Rep.indResAdjunction_unit_app_hom_apply.{u, u, u, u} S.subtype A' a).symm
-    _ = _ := (Rep.hom_inv_apply (indFDRepForgetIso A) _).symm
+    _ = _ := (Rep.hom_inv_apply _ _ (indFDRepForgetIso A) _).symm
 
 end FDRep
