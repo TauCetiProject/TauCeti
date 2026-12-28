@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.StochasticInterval
 import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Data.Finset.Max
 import TauCeti.Topology.Order.Grid
 
@@ -22,7 +23,8 @@ space, is strongly progressive on its original filtration. No completeness or ri
 the filtration is required, and no separability is required on the state space. In particular, the
 result applies to adapted càdlàg processes and permits use of the progressive stopped-evaluation
 API. Restricting a strongly progressive process to an event measurable at every time also preserves
-strong progressivity, and the extended norm of a strongly progressive process is progressive.
+strong progressivity, and so does taking the pointwise upper limit of a sequence. The extended norm
+of a strongly progressive process is progressive.
 
 On each fixed horizon `T`, the times are rounded up to the finite grids of `TauCeti.exists_grids`,
 which approximate every point of `Set.Iic T` from the right. These approximations are
@@ -66,6 +68,17 @@ theorem MeasureTheory.IsStronglyProgressive.indicator
     (hX : IsStronglyProgressive ℱ X) (hA : ∀ t, MeasurableSet[ℱ t] A) :
     IsStronglyProgressive ℱ (fun t ↦ A.indicator (X t)) :=
   fun T ↦ (hX T).indicator ((hA T).preimage measurable_snd)
+
+/-- The pointwise upper limit of a sequence of strongly progressive processes is strongly
+progressive. No topology on the time index is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.limsup
+    {ι Ω E : Type*} [Preorder ι] {m : MeasurableSpace Ω} [MeasurableSpace ι]
+    [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
+    [SecondCountableTopology E] {ℱ : Filtration ι m} {X : ℕ → ι → Ω → E}
+    (hX : ∀ n, IsStronglyProgressive ℱ (X n)) :
+    IsStronglyProgressive ℱ (fun t ω ↦ Filter.limsup (fun n ↦ X n t ω) atTop) := by
+  borelize E
+  exact fun T ↦ (Measurable.limsup fun n ↦ (hX n T).measurable).stronglyMeasurable
 
 /-- The extended norm of a strongly progressive process is progressive. No topology on the time
 index is needed. -/
