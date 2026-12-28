@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Basic
+public import TauCeti.FieldTheory.FunctionField.Hermitian.Equiv
 public import Mathlib.Algebra.CharP.Lemmas
-public import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.PowAddSelf
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -37,12 +36,11 @@ exceeds `84 (g - 1)`. This is why the Hurwitz bound
 `TauCeti.natCard_le_eighty_four_mul_genus_sub_one` needs its tameness hypothesis. The genus and
 this comparison are not proved in this file.
 
-The automorphism is built in two steps. On `K(x)`, the substitution `x ↦ x + a` is defined
-because `x + a` is again transcendental. It extends to `F = K(x)(y)`, because the minimal
-polynomial of `y` over `K(x)` is `T ^ q + T - x ^ (q + 1)`
-(`TauCeti.IsHermitianCoordinates.minpoly_adjoin_x`). Its image under the substitution is
-`T ^ q + T - (x + a) ^ (q + 1)`, and `y + a ^ q x + b` is a root, since raising to the power `q`
-is additive. The two conditions on `(a, b)` are exactly what this needs.
+The automorphism exists because `x + a` and `y + a ^ q x + b` are again Hermitian coordinates:
+`x + a` is transcendental, `x` and `y` are recovered from the new pair, and
+`y + a ^ q x + b` is a root of `T ^ q + T - (x + a) ^ (q + 1)`, since raising to the power `q`
+is additive. The two conditions on `(a, b)` are exactly what this needs. Two pairs of Hermitian
+coordinates are related by a unique isomorphism (`TauCeti.IsHermitianCoordinates.algEquiv`).
 
 Closure of the set of these automorphisms under composition and inverses is a computation on
 the two generators: `σ_{a,b} ∘ σ_{a',b'} = σ_{a + a', b + b' + a a'^q}` and
@@ -51,8 +49,9 @@ the two generators: `σ_{a,b} ∘ σ_{a',b'} = σ_{a + a', b + b' + a a'^q}` and
 is defined by this action on `x` and `y`, so it makes sense with no hypothesis on `x` and `y`.
 Over `K = 𝔽_{q²}` every `a` satisfies `a ^ (q ^ 2) = a`, so the translations correspond to the
 pairs `(a, b)` with `b ^ q + b = a ^ (q + 1)`. Swapped, these are the solutions `(b, a)` of the
-affine trace equation `b + b ^ q = a ^ q a`, and `TauCeti.FiniteField.natCard_add_pow_eq_pow_mul`
-counts `q³` of them: `q` choices of `b` for each of the `q²` choices of `a`.
+affine trace equation `b + b ^ q = a ^ q a`, and
+`TauCeti.FiniteField.natCard_pow_add_self_eq_pow_succ` counts `q³` of them: `q` choices of `b`
+for each of the `q²` choices of `a`.
 
 ## Main definitions
 
@@ -182,21 +181,6 @@ namespace IsHermitianCoordinates
 
 variable {x y : F}
 
-section AdjoinRoot
-
-variable {q : ℕ} (h : IsHermitianCoordinates K q x y)
-include h
-
-/-- The identification of `F` with `K(x)[T] / (T ^ q + T - x ^ (q + 1))`. -/
-private noncomputable def adjoinRootEquiv : AdjoinRoot (minpoly K⟮x⟯ y) ≃ₐ[K⟮x⟯] F :=
-  (IntermediateField.adjoinRootEquivAdjoin K⟮x⟯ h.isIntegral_adjoin_x).trans
-    ((IntermediateField.equivOfEq h.adjoin_adjoin_eq_top).trans IntermediateField.topEquiv)
-
-private theorem adjoinRootEquiv_root : h.adjoinRootEquiv (AdjoinRoot.root _) = y := by
-  simp [adjoinRootEquiv, IntermediateField.adjoinRootEquivAdjoin_apply_root]
-
-end AdjoinRoot
-
 variable {p n : ℕ} [ExpChar K p] (h : IsHermitianCoordinates K (p ^ n) x y) (hq : 1 < p ^ n)
 
 include h in
@@ -212,81 +196,48 @@ private theorem pow_add_self_eq {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
   simp only [map_add, map_mul, map_pow, add_pow_expChar_pow, mul_pow, ha', pow_succ] at hb' ⊢
   linear_combination h.equation + hb'
 
+include h in
+/-- The translated coordinates `x + a` and `y + a ^ q x + b` are again Hermitian coordinates. -/
+private theorem translate {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
+    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
+    IsHermitianCoordinates K (p ^ n) (x + algebraMap K F a)
+      (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b) := by
+  have hu := IntermediateField.subset_adjoin K {x + algebraMap K F a,
+    y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b} (Set.mem_insert _ _)
+  have hw := IntermediateField.subset_adjoin K {x + algebraMap K F a,
+    y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b} (Set.mem_insert_of_mem _ rfl)
+  have hx : x ∈ K⟮x + algebraMap K F a, y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b⟯ := by
+    convert sub_mem hu (IntermediateField.algebraMap_mem _ a) using 1
+    ring
+  have hy : y ∈ K⟮x + algebraMap K F a, y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b⟯ := by
+    convert sub_mem (sub_mem hw (mul_mem (IntermediateField.algebraMap_mem _ (a ^ p ^ n)) hx))
+      (IntermediateField.algebraMap_mem _ b) using 1
+    ring
+  exact h.of_mem_adjoin ((transcendental_add_algebraMap_iff a).2 h.transcendental_x)
+    (h.pow_add_self_eq ha hb) hx hy
+
 include h hq
-
-/-- `y + a ^ q x + b` is a root of the image of the minimal polynomial of `y` under the
-substitution `x ↦ x + a`. -/
-private theorem eval₂_minpoly {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    (minpoly K⟮x⟯ y).eval₂ (h.transcendental_x.algHomAdjoin
-        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x))
-      (y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b) = 0 := by
-  simpa [h.minpoly_adjoin_x hq, sub_eq_zero, eval₂_pow] using h.pow_add_self_eq ha hb
-
-/-- The `K`-algebra endomorphism `σ_{a,b}` of `F`, before it is shown to be bijective: the
-substitution `x ↦ x + a` on `K(x)`, extended to `F = K(x)[T] / (minpoly)` by `T ↦ y + a ^ q x + b`.
--/
-private noncomputable def translationAlgHom {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : F →ₐ[K] F :=
-  (AdjoinRoot.liftAlgHom _ _ _ (h.eval₂_minpoly hq ha hb)).comp
-    ((h.adjoinRootEquiv).symm.restrictScalars K).toAlgHom
-
-private theorem translationAlgHom_algebraMap {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) (z : K⟮x⟯) :
-    h.translationAlgHom hq ha hb (algebraMap K⟮x⟯ F z) =
-      h.transcendental_x.algHomAdjoin
-        ((transcendental_add_algebraMap_iff a).2 h.transcendental_x) z := by
-  rw [← (h.adjoinRootEquiv).commutes z]
-  simp [translationAlgHom, AdjoinRoot.algebraMap_eq]
-
-private theorem translationAlgHom_apply_x {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    h.translationAlgHom hq ha hb x = x + algebraMap K F a := by
-  have := h.translationAlgHom_algebraMap hq ha hb (IntermediateField.AdjoinSimple.gen K x)
-  rwa [IntermediateField.AdjoinSimple.algebraMap_gen, Transcendental.algHomAdjoin_gen] at this
-
-private theorem translationAlgHom_apply_y {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
-    (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
-    h.translationAlgHom hq ha hb y = y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b := by
-  have : h.translationAlgHom hq ha hb (h.adjoinRootEquiv (AdjoinRoot.root _)) =
-      y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b := by
-    simp [translationAlgHom]
-  rwa [h.adjoinRootEquiv_root] at this
 
 /-- **The translation `σ_{a,b}` of the Hermitian function field**: the `K`-automorphism of `F`
 with `x ↦ x + a` and `y ↦ y + a ^ q x + b`, where `q = p ^ n`, for `a ^ (q ^ 2) = a` and
 `b ^ q + b = a ^ (q + 1)`. -/
 noncomputable def translation {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) : F ≃ₐ[K] F :=
-  AlgEquiv.ofBijective (h.translationAlgHom hq ha hb) ⟨(h.translationAlgHom hq ha hb).injective, by
-    -- The image is an intermediate field containing `x` and `y`.
-    rw [← AlgHom.fieldRange_eq_top, eq_top_iff, ← h.adjoin_eq_top,
-      IntermediateField.adjoin_le_iff]
-    have hx : x ∈ (h.translationAlgHom hq ha hb).fieldRange := by
-      have := sub_mem (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
-        ((h.translationAlgHom hq ha hb).fieldRange.algebraMap_mem a)
-      rwa [h.translationAlgHom_apply_x, add_sub_cancel_right] at this
-    have hy : y ∈ (h.translationAlgHom hq ha hb).fieldRange := by
-      have := sub_mem (sub_mem (AlgHom.mem_fieldRange.mpr ⟨y, rfl⟩)
-        (mul_mem ((h.translationAlgHom hq ha hb).fieldRange.algebraMap_mem (a ^ p ^ n)) hx))
-        ((h.translationAlgHom hq ha hb).fieldRange.algebraMap_mem b)
-      rwa [h.translationAlgHom_apply_y, sub_sub, add_assoc, add_sub_cancel_right] at this
-    rintro z (rfl | rfl)
-    exacts [hx, hy]⟩
+  h.algEquiv (h.translate ha hb) hq
 
 /-- `σ_{a,b} x = x + a`. -/
 @[simp]
 theorem translation_apply_x {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
     h.translation hq ha hb x = x + algebraMap K F a :=
-  h.translationAlgHom_apply_x hq ha hb
+  h.algEquiv_apply_x _ hq
 
 /-- `σ_{a,b} y = y + a ^ q x + b`. -/
 @[simp]
 theorem translation_apply_y {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
     (hb : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
     h.translation hq ha hb y = y + algebraMap K F (a ^ p ^ n) * x + algebraMap K F b :=
-  h.translationAlgHom_apply_y hq ha hb
+  h.algEquiv_apply_y _ hq
 
 /-- The translation `σ_{a,b}` lies in the translation group. -/
 theorem translation_mem_hermitianTranslations {a b : K} (ha : a ^ (p ^ n) ^ 2 = a)
@@ -381,15 +332,12 @@ theorem natCard_hermitianTranslations (hK : Nat.card K = (p ^ n) ^ 2) :
     ⟨h.translation hq (hpow ab.val.1) ab.property, h.translation_mem_hermitianTranslations hq _ _⟩
   have hf : Function.Bijective f := by
     refine ⟨fun ab ab' heq ↦ ?_, fun σ ↦ ?_⟩
-    · obtain ⟨h1, h2⟩ := (h.translation_inj hq _ _ _ _).mp (congrArg Subtype.val heq)
+    · obtain ⟨h1, h2⟩ := (h.translation_inj hq (hpow ab.val.1) ab.property (hpow ab'.val.1)
+        ab'.property).mp (congrArg Subtype.val heq)
       exact Subtype.ext (Prod.ext h1 h2)
     · obtain ⟨a, b, ha, hb, hσ⟩ := h.exists_translation_eq hq σ.property
       exact ⟨⟨(a, b), hb⟩, Subtype.ext hσ⟩
-  -- Swapping them, these pairs are the `q³` solutions `(b, a)` of the affine trace equation
-  -- `b + b ^ q = a ^ q * a`.
-  rw [← Nat.card_congr (Equiv.ofBijective f hf), ← FiniteField.natCard_add_pow_eq_pow_mul hK]
-  exact Nat.card_congr <| Equiv.subtypeEquiv (Equiv.prodComm K K) fun ab ↦ by
-    simp [pow_succ, add_comm]
+  rw [← Nat.card_congr (Equiv.ofBijective f hf), FiniteField.natCard_pow_add_self_eq_pow_succ hK]
 
 end IsHermitianCoordinates
 

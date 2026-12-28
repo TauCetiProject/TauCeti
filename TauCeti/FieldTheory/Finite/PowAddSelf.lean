@@ -43,6 +43,8 @@ groups under which their action on isotropic points is transitive with central k
 
 * `TauCeti.FiniteField.natCard_pow_add_self_eq`: for `q ≠ 0`, `#{b | b ^ q + b = c} = q` whenever
   `c ^ q = c`.
+* `TauCeti.FiniteField.natCard_pow_add_self_eq_pow_succ`: the equation `b ^ q + b = a ^ (q + 1)`
+  has `q³` solutions `(a, b)`.
 * `TauCeti.FiniteField.exists_pow_add_self_eq`: every `c` with `c ^ q = c` is of the form
   `b ^ q + b`.
 * `TauCeti.FiniteField.exists_add_neg_one_pow_mul_pow_eq`: for `ε = (-1) ^ k`, every `c` with
@@ -214,6 +216,16 @@ theorem natCard_add_pow_eq_pow_mul {q : ℕ} (hK : Nat.card K = q ^ 2) :
   simp only [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   rw [← Nat.card_eq_fintype_card, hK]
   ring
+
+/-- In a field `K` with `Nat.card K = q ^ 2`, the pairs `(a, b)` with `b ^ q + b = a ^ (q + 1)`
+have `Nat.card` equal to `q ^ 3`. These are the parameters of the translations of the Hermitian
+function field. It is `TauCeti.FiniteField.natCard_add_pow_eq_pow_mul` with the two coordinates
+swapped. -/
+theorem natCard_pow_add_self_eq_pow_succ {q : ℕ} (hK : Nat.card K = q ^ 2) :
+    Nat.card {c : K × K // c.2 ^ q + c.2 = c.1 ^ (q + 1)} = q ^ 3 := by
+  rw [← natCard_add_pow_eq_pow_mul hK]
+  exact Nat.card_congr <| Equiv.subtypeEquiv (Equiv.prodComm K K) fun c ↦ by
+    simp [pow_succ, add_comm]
 
 end FiniteField
 
