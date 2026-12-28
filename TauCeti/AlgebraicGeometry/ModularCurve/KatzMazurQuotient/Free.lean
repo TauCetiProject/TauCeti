@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
-import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FlatBaseChange
 
 /-!
 # Quotients of moduli problems by free actions of finite groups
@@ -42,8 +41,6 @@ order of `H` is needed, and no rigidifying moduli problem is used.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isPullback_quotientFunctor_map_of_flat`: for
-  an action which need not be free, the quotients `𝒫_{E/S}/H` commute with flat base change.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isCategoricalQuotient_mapRep_freeQuotientπ`: for every
   `(E/S)`, the morphism `𝒫_{E/S} ⟶ (𝒫/H)_{E/S}` is the categorical quotient by `H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.existsUnique_freeQuotientπ_comp_eq`: every `H`-invariant
@@ -131,14 +128,6 @@ theorem quotientFunctor_map_quotientToBase {X Y : EllObj B} (f : X ⟶ Y) :
   refine InvariantQuotient.hom_ext (hD.hasInvariantAffineCover_of_isAffineHom ρ X) ?_
   rw [InvariantQuotient.projection_map_assoc, projection_quotientToBase,
     projection_quotientToBase_assoc, repBaseChange_comp_hom]
-
-/-- The quotients `𝒫_{E/S}/H` commute with **flat base change**: the square given by an arrow of
-`Ell/B` whose morphism of bases is flat is cartesian. -/
-theorem isPullback_quotientFunctor_map_of_flat ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base] :
-    IsPullback ((quotientFunctor ρ hD).map f) (D.quotientToBase ρ X) (D.quotientToBase ρ Y)
-      f.base :=
-  InvariantQuotient.isPullback_map_of_flat (hD.hasInvariantAffineCover_of_isAffineHom ρ Y)
-    (D.isPullback f) _ _ _
 
 variable {ρ} (hρ : ActsFreely ρ)
 

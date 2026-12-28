@@ -21,7 +21,7 @@ The proof has two steps. First, a `G`-invariant affine morphism `p : X ⟶ Y` id
 `X/G` as soon as `Y` is covered by affine opens `W` for which `Γ(Y, W)` is the ring of invariants
 of `Γ(X, p⁻¹(W))` (`TauCeti.InvariantQuotient.isIso_desc_of_forall_exists`). Second, on affine opens
 the morphism `X' ⟶ X/G ×_S S'` satisfies this criterion, since invariants commute with flat base
-change of rings (`TauCeti.Algebra.IsInvariant.of_isPushout`).
+change of rings (`Algebra.IsInvariant.of_isPushout`).
 
 For actions with trivial inertia groups the quotient commutes with every base change
 (`TauCeti.InvariantQuotient.isPullback_map_of_forall_inertia_eq_bot`).
@@ -104,13 +104,12 @@ private theorem exists_flat_specMap_comp_chartι [Flat i] (U : InvariantAffineOp
     rintro _ ⟨x, rfl⟩
     exact hWU (hW.range_fromSpec.le ⟨x, rfl⟩)
   obtain ⟨ψ, hψ⟩ := Spec.map_surjective (IsOpenImmersion.lift (chartι σ U) (hW.fromSpec ≫ i) h)
-  have hψ : Spec.map ψ ≫ chartι σ U = hW.fromSpec ≫ i := by
+  -- `Spec ψ` is the base change of `hW.fromSpec ≫ i` along the open immersion `chartι σ U`.
+  have hsq : IsPullback (Spec.map ψ) (𝟙 _) (chartι σ U) (hW.fromSpec ≫ i) := by
     rw [hψ]
-    exact IsOpenImmersion.lift_fac _ _ h
-  -- `Spec ψ` is the base change of `hW.fromSpec ≫ i` along the monomorphism `chartι σ U`.
-  have hsq : IsPullback (Spec.map ψ) (𝟙 _) (chartι σ U) (hW.fromSpec ≫ i) :=
-    .of_vert_isIso_mono ⟨by rw [hψ, Category.id_comp]⟩
-  exact ⟨ψ, Flat.SpecMap_iff.mp (MorphismProperty.of_isPullback hsq.flip inferInstance), hψ⟩
+    exact IsOpenImmersion.isPullback_lift_id _ _ h
+  exact ⟨ψ, Flat.SpecMap_iff.mp (MorphismProperty.of_isPullback hsq.flip inferInstance),
+    hsq.w.trans (Category.id_comp _)⟩
 
 /-- Let `q : X' ⟶ Y` be the base change of `X ⟶ X/G` along `i`. For an affine open `W` of `Y` over
 the chart of an invariant affine open `U` of `X`, the sections over `q⁻¹(W)` are the pushout of
@@ -168,6 +167,11 @@ private theorem isIso_desc_of_isPullback_projection {σ' : G →* Aut X'} [Flat 
   let := (f.appLE U.val (q ⁻¹ᵁ W) hUW).hom.toAlgebra
   let := (q.app W).hom.toAlgebra
   let := (ψ ≫ q.app W).hom.toAlgebra
+  -- `q.app W` is the base change of the inclusion of the invariants along the flat map `ψ`.
+  have hinj : Function.Injective (q.app W) := by
+    rw [← hpo.inl_isoPushout_inv, CategoryTheory.hom_comp]
+    exact hpo.isoPushout.symm.commRingCatIsoToRingEquiv.injective.comp
+      (CommRingCat.inl_injective_of_flat ψ _ hψf Subtype.val_injective)
   have : Module.Flat R Γ(Y, W) := hψf
   have : IsScalarTower R Γ(Y, W) Γ(X', q ⁻¹ᵁ W) := .of_algebraMap_eq' rfl
   have : IsScalarTower R Γ(X, U.val) Γ(X', q ⁻¹ᵁ W) := .of_algebraMap_eq' congr($(hpo.w).hom)
@@ -177,9 +181,8 @@ private theorem isIso_desc_of_isPullback_projection {σ' : G →* Aut X'} [Flat 
     rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
     exact congr($(Scheme.smul_app_apply hqσ W a s) * _)⟩
   -- The algebra maps to `Γ(X', q⁻¹(W))` are `q.app W` and `f.appLE U (q⁻¹(W))` by definition.
-  exact ⟨Algebra.IsPushout.algebraMap_injective_of_flat R Γ(X, U.val) Subtype.val_injective,
-    (TauCeti.Algebra.IsInvariant.of_isPushout R Γ(X, U.val)
-      (Scheme.appLE_smul hf U.property.2 (.preimage hqσ W) hUW)).isInvariant⟩
+  exact ⟨hinj, (Algebra.IsInvariant.of_isPushout R Γ(X, U.val)
+    (Scheme.appLE_smul hf U.property.2 (.preimage hqσ W) hUW)).isInvariant⟩
 
 /-- **Quotients by finite groups commute with flat base change.** Let `π : X ⟶ S` be a `G`-invariant
 morphism, and let `X'` be the base change of `X` along a flat morphism `g : S' ⟶ S`, with an action
@@ -192,20 +195,9 @@ theorem isPullback_map_of_flat {S S' : Scheme.{u}} {σ' : G →* Aut X'} {π' : 
     {g : S' ⟶ S} [Flat g] (sq : IsPullback f π' π g)
     (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
     (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') (hπ : ∀ a : G, (σ a).asIso.hom ≫ π = π) :
-    IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g := by
-  have hσ' : HasInvariantAffineCover σ' := hσ.of_isPullback sq hf hπ'
-  have w : map σ' hσ f hf ≫ desc σ π hπ = desc σ' π' hπ' ≫ g :=
-    hom_ext hσ' (by simp [sq.w])
-  -- The base change `q` of the projection of `X` along the flat morphism `X/G ×_S S' ⟶ X/G`.
-  let q : X' ⟶ pullback (desc σ π hπ) g :=
-    pullback.lift (f ≫ projection σ hσ) π' (by simp [sq.w])
-  have hq : IsPullback f q (projection σ hσ) (pullback.fst (desc σ π hπ) g) :=
-    .of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g)
-  have hqσ (a : G) : (σ' a).asIso.hom ≫ q = q := by
-    ext <;> simp [q, reassoc_of% hf a, hπ' a]
-  have := isIso_desc_of_isPullback_projection hσ hq hf hqσ
-  refine .of_iso_pullback ⟨w⟩ (asIso (desc σ' q hqσ)) ?_ ?_ <;>
-    exact hom_ext hσ' (by simp [q])
+    IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g :=
+  isPullback_map_of_isIso_desc hσ sq hf hπ' hπ fun _ hqσ hq ↦
+    isIso_desc_of_isPullback_projection hσ hq hf hqσ
 
 end BaseChange
 

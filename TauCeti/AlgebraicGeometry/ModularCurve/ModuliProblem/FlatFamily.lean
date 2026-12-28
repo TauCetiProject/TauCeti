@@ -84,13 +84,18 @@ namespace FlatFamilySection
 variable {F π}
 
 /-- The pull-back of a section along an arrow of `Ell/B`. -/
-@[expose, simps]
 def pullback {X' X : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) :
     FlatFamilySection F π X' where
   app f a hV := s.app (f ≫ h) a hV
   app_over f a hV := s.app_over _ a hV
   app_comp g f a hV := by rw [Category.assoc, s.app_comp]
   app_map f a v hV hV' := s.app_map _ a v hV hV'
+
+/-- The value of a pull-back at `f` and `a` is the value of the section at `f ≫ h` and `a`. -/
+@[simp]
+theorem pullback_app {X' X Y V : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) (f : Y ⟶ X')
+    (a : Y ⟶ V) (hV : V.IsFlat) : (s.pullback h).app f a hV = s.app (f ≫ h) a hV :=
+  (rfl)
 
 /-- The value of a pull-back at an identity arrow. -/
 theorem pullback_app_id {X' X V : EllObj B} (h : X' ⟶ X) (s : FlatFamilySection F π X) {a : X ⟶ V}
@@ -238,7 +243,9 @@ noncomputable def ofFlatFamilyLift {P : ModuliProblem B}
   app X := TypeCat.ofHom fun α ↦ (ofFlatFamilyEquiv F π X.unop).symm (s X.unop α)
   naturality X Y f := by
     ext α
-    exact congrArg (ofFlatFamilyEquiv F π Y.unop).symm (hs f.unop α)
+    refine (ofFlatFamilyEquiv F π Y.unop).injective ?_
+    -- both sides are given by `s` by definition of `TypeCat.ofHom` and `ofFlatFamilyEquiv`
+    exact hs f.unop α
 
 /-- The section given by `ofFlatFamilyLift s hs` at `α` is `s α`. -/
 @[simp]
@@ -257,6 +264,8 @@ variable (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base],
 
 /-- If `Z` is the base change of `F V` along `a : X ⟶ V`, the points of `Z` over the base of `X` are
 the points of `F V` over the composite of `a` with the projection of the base change of `X`. -/
+-- The base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`; this
+-- identification is used in the proofs below.
 private noncomputable def pointsEquiv {X V : EllObj B} {a : X ⟶ V} {Z : Over X.base}
     {r : Z.left ⟶ F.obj V} (hr : IsPullback r Z.hom (π V) a.base) (T : Over X.base) :
     (T ⟶ Z) ≃ {c : (X.baseChangeFunctor.obj T).base ⟶ F.obj V //
@@ -282,6 +291,8 @@ noncomputable def ofFlatFamilyRepresentableBy {X V : EllObj B} (hV : V.IsFlat) {
     (FlatFamilySection.equivHom hF hπ (X.baseChangeFunctorHom T ≫ a) hV).symm.trans
       (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)).symm
   homEquiv_comp {T T'} g t := by
+    -- By definition, `homEquiv t` is the section `ofHom` with value `t.left ≫ r`, and restriction
+    -- along `g` is the pull-back of sections along `X.baseChangeFunctor.map g`, with base `g.left`.
     refine (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)).injective
       (FlatFamilySection.ext_of_app_id hF (X.baseChangeFunctorHom T ≫ a) hV ?_)
     refine (FlatFamilySection.ofHom_app_id hF hπ _ _ _ hV).trans ?_
@@ -298,6 +309,7 @@ theorem ofFlatFamilyRepresentableBy_homEquiv {X V : EllObj B} (hV : V.IsFlat) {a
     (ofFlatFamilyEquiv F π (X.baseChangeFunctor.obj T)
       ((ofFlatFamilyRepresentableBy hF hπ hV hr).homEquiv t)).app (𝟙 _)
         (X.baseChangeFunctorHom T ≫ a) hV = t.left ≫ r :=
+  -- the section classified by `t` is `ofHom` with value `t.left ≫ r` by definition
   FlatFamilySection.ofHom_app_id hF hπ _ _ _ _
 
 private theorem isPullback_id_self (V : EllObj B) :
@@ -369,7 +381,9 @@ theorem satisfiesFpqcDescent_ofFlatFamily : (ofFlatFamily F π).SatisfiesFpqcDes
     intro s hs
     choose d hd hdu using fun (Y V : EllObj B) (g : Y ⟶ X) (a : Y ⟶ V) (hV : V.IsFlat) ↦
       FlatFamilySection.existsUnique_descent f (ofFlatFamilyEquiv F π X' s)
-        (fun Z k l h ↦ hs k l h) g a hV
+        (fun Z k l h ↦ by
+          simpa only [ofFlatFamilyEquiv_map] using congrArg (ofFlatFamilyEquiv F π Z) (hs k l h))
+        g a hV
     let t : FlatFamilySection F π X :=
       { app {Y V} g a hV := d Y V g a hV
         app_over {Y V} g a hV := by
@@ -389,11 +403,12 @@ theorem satisfiesFpqcDescent_ofFlatFamily : (ofFlatFamily F π).SatisfiesFpqcDes
     · refine (ofFlatFamilyEquiv F π X').injective (FlatFamilySection.ext fun {Y V} g a hV ↦ ?_)
       have := hd Y V (g ≫ f) a hV (𝟙 Y) g (Category.id_comp _)
       rw [EllObj.id_base, Category.id_comp, Category.id_comp] at this
+      rw [ofFlatFamilyEquiv_map, FlatFamilySection.pullback_app, Equiv.apply_symm_apply]
       exact this
     · refine (ofFlatFamilyEquiv F π X).injective (FlatFamilySection.ext fun {Y V} g a hV ↦ ?_)
       refine hdu _ _ _ _ hV _ fun Z k l hkl ↦ ?_
-      rw [← FlatFamilySection.app_comp, hkl, ← ht']
-      rfl
+      rw [← FlatFamilySection.app_comp, hkl, ← ht', ofFlatFamilyEquiv_map,
+        FlatFamilySection.pullback_app]
 
 section RelRepData
 

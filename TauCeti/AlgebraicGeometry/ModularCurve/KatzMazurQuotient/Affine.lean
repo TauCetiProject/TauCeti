@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatFamily
+import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FlatBaseChange
 
 /-!
 # Quotients of affine moduli problems by finite groups
@@ -36,6 +37,8 @@ there is only a morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isPullback_quotientFunctor_map_of_flat`: the
+  quotients `𝒫_{E/S}/H` commute with flat base change.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_affineQuotientRelRepData`: the
   quotient is affine over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isCategoricalQuotient_mapRep_affineQuotientπ`: over an
@@ -61,6 +64,19 @@ open RelRepData
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} {H : Type w} [Group H] [Finite H]
   {D : P.RelRepData} (ρ : H →* Aut P) (hD : D.HasProperty @IsAffineHom)
+
+/-- The quotients `𝒫_{E/S}/H` commute with **flat base change**: the square given by an arrow of
+`Ell/B` whose morphism of bases is flat is cartesian. -/
+theorem RelRepData.isPullback_quotientFunctor_map_of_flat ⦃X Y : EllObj B⦄ (f : X ⟶ Y)
+    [Flat f.base] :
+    IsPullback ((quotientFunctor ρ hD).map f) (D.quotientToBase ρ X) (D.quotientToBase ρ Y)
+      f.base := by
+  have h (X : EllObj B) : D.quotientToBase ρ X = InvariantQuotient.desc _ (D.rep X).hom
+      (D.schemeAction_asIso_hom_comp_hom ρ X) :=
+    InvariantQuotient.hom_ext (hD.hasInvariantAffineCover_of_isAffineHom ρ X) (by simp)
+  rw [h, h]
+  exact InvariantQuotient.isPullback_map_of_flat (hD.hasInvariantAffineCover_of_isAffineHom ρ Y)
+    (D.isPullback f) _ _ _
 
 /-- The **quotient `𝒫/H`** of a relatively representable moduli problem `𝒫`, affine over `Ell/B`, by
 an action of a finite group `H`: the moduli problem determined by the quotients `𝒫_V/H` of the

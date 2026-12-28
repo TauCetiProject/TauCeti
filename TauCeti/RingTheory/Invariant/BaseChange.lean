@@ -20,9 +20,7 @@ Let a finitely generated group act by algebra automorphisms on `B/R`. If every f
 comes from `R`, then after flat base change to `S` every fixed element of `S ⊗[R] B` comes
 from `S`. This gives the fixed-ring condition for base change of Galois groups.
 The same holds for every model `C` of the base change of `B` whose action of the group extends that
-on `B` (`TauCeti.Algebra.IsInvariant.of_isPushout`). If moreover `R` is a subring of `B`, then `S`
-is a subring of `C` (`Algebra.IsPushout.algebraMap_injective_of_flat`), so that `S` is the ring of
-invariants of `C`.
+on `B` (`Algebra.IsInvariant.of_isPushout`).
 
 We use `Algebra.TensorProduct.rightMulSemiringAction` on the second factor and
 `Representation.mem_range_lTensor_subtype_iff_fixed_baseChange_of_fg`
@@ -66,7 +64,7 @@ theorem TauCeti.Algebra.IsInvariant.baseChange [SMulCommClass G R B] [Module.Fla
 /-- **Invariants of a flat base change.** Let `C` be the base change of the `R`-algebra `B` along a
 flat map `R → S`, with an action of `G` by `S`-algebra automorphisms which extends that on `B`. If
 every fixed element of `B` comes from `R`, then every fixed element of `C` comes from `S`. -/
-theorem TauCeti.Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [Group G]
+theorem Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [Group G]
     [Monoid.FG G] [CommRing R] [CommRing B] [CommRing S] [CommRing C] [Algebra R B] [Algebra R S]
     [Algebra S C] [Algebra B C] [Algebra R C] [IsScalarTower R S C] [IsScalarTower R B C]
     [Algebra.IsPushout R S B C] [Module.Flat R S] [MulSemiringAction G B] [SMulCommClass G R B]
@@ -84,16 +82,3 @@ theorem TauCeti.Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [
   obtain ⟨s, hs⟩ := Algebra.IsInvariant.isInvariant (A := S) (G := G) (e.symm c) fun g ↦
     e.injective (by rw [he, e.apply_symm_apply, hc])
   exact ⟨s, by rw [← e.commutes, hs, e.apply_symm_apply]⟩
-
-/-- An injective ring homomorphism `R → B` stays injective after a flat base change `R → S`. -/
-theorem Algebra.IsPushout.algebraMap_injective_of_flat (R B : Type*) {S C : Type*}
-    [CommRing R] [CommRing B] [CommRing S] [CommRing C] [Algebra R B] [Algebra R S] [Algebra S C]
-    [Algebra B C] [Algebra R C] [IsScalarTower R S C] [IsScalarTower R B C]
-    [Algebra.IsPushout R S B C] [Module.Flat R S] (h : Function.Injective (algebraMap R B)) :
-    Function.Injective (algebraMap S C) := by
-  have key : ⇑(algebraMap S C) = Algebra.IsPushout.equiv R S B C ∘
-      (Algebra.TensorProduct.includeLeft : S →ₐ[S] S ⊗[R] B) :=
-    funext fun s ↦ by simp [Algebra.IsPushout.equiv_tmul]
-  rw [key]
-  exact (Algebra.IsPushout.equiv R S B C).injective.comp
-    (Algebra.TensorProduct.includeLeft_injective h)

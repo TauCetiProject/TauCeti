@@ -81,6 +81,8 @@ also constructed relatively in `TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.R
   `TauCeti.InvariantQuotient.isCategoricalQuotient_projection`.
 * `TauCeti.InvariantQuotient.isFinite_projection_of_locallyOfFiniteType`: the projection is finite
   if X admits an invariant morphism locally of finite type.
+* `TauCeti.InvariantQuotient.isPullback_map_of_isIso_desc`: the quotient commutes with a base change
+  if the base change of the projection is again a quotient by `G`.
 * `TauCeti.InvariantQuotient.isAffineHom_desc`: if `X` is affine over a base `S` and `G` acts over
   `S`, then `X/G` is affine over `S`.
 
@@ -969,6 +971,27 @@ lemma map_comp_map (hτ : HasInvariantAffineCover τ) (hυ : HasInvariantAffineC
     map σ hτ f hf ≫ map τ hυ f' hf' =
       map σ hυ (f ≫ f') (fun g ↦ by rw [reassoc_of% hf g, hf' g, Category.assoc]) := by
   simp [map, desc_comp]
+
+/-- **Base change of the quotient by a finite group, reduced to the projection.** Let `π : X ⟶ S` be
+a `G`-invariant morphism, and let `X'` be the base change of `X` along `g : S' ⟶ S`, with an action
+of `G` over `S'` for which `f : X' ⟶ X` is equivariant. Then `X'` is also the base change of the
+projection `X ⟶ X/G` along `X/G ×_S S' ⟶ X/G`. If the resulting morphism `q : X' ⟶ X/G ×_S S'`
+identifies `X/G ×_S S'` with `X'/G`, then `X'/G` is the base change of `X/G` along `g`. -/
+theorem isPullback_map_of_isIso_desc (hσ : HasInvariantAffineCover σ) {X' S S' : Scheme.{u}}
+    {σ' : G →* Aut X'} {f : X' ⟶ X} {π' : X' ⟶ S'} {π : X ⟶ S} {g : S' ⟶ S}
+    (sq : IsPullback f π' π g) (hf : ∀ a : G, (σ' a).asIso.hom ≫ f = f ≫ (σ a).asIso.hom)
+    (hπ' : ∀ a : G, (σ' a).asIso.hom ≫ π' = π') (hπ : ∀ a : G, (σ a).asIso.hom ≫ π = π)
+    (h : ∀ (q : X' ⟶ pullback (desc σ π hπ) g) (hq : ∀ a : G, (σ' a).asIso.hom ≫ q = q),
+      IsPullback f q (projection σ hσ) (pullback.fst (desc σ π hπ) g) → IsIso (desc σ' q hq)) :
+    IsPullback (map σ' hσ f hf) (desc σ' π' hπ') (desc σ π hπ) g := by
+  have hσ' : HasInvariantAffineCover σ' := hσ.of_isPullback sq hf hπ'
+  let q : X' ⟶ pullback (desc σ π hπ) g :=
+    pullback.lift (f ≫ projection σ hσ) π' (by simp [sq.w])
+  have hq (a : G) : (σ' a).asIso.hom ≫ q = q := by
+    ext <;> simp [q, reassoc_of% hf a, hπ' a]
+  have := h q hq (.of_bot (by simpa [q] using sq) (by simp [q]) (IsPullback.of_hasPullback _ g))
+  refine .of_iso_pullback ⟨hom_ext hσ' (by simp [sq.w])⟩ (asIso (desc σ' q hq)) ?_ ?_ <;>
+    exact hom_ext hσ' (by simp [q])
 
 end Map
 
