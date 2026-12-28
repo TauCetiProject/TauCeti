@@ -106,17 +106,6 @@ theorem dist_sq_squareClass_of_affine {v : H} {a b : ℝ}
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, h₀, h₁, h₂]
   ring
 
-private theorem affine_coefficients {v : H} (hv : v ∈ polynomialClasses 2 1) :
-    ∃ a b : ℝ, (value 2 v : EuclideanSpace ℝ (Fin 1) → ℝ) =ᵐ[μ] fun x => a * x 0 + b := by
-  obtain ⟨q, hq, hvq⟩ := mem_polynomialClasses_iff.mp hv
-  obtain ⟨g, rfl⟩ := mem_polynomialsDegLE_one_iff.mp hq
-  refine ⟨g.linear (lineEquiv 1), g 0, hvq.trans (Filter.Eventually.of_forall fun x => ?_)⟩
-  have hx : x 0 • lineEquiv 1 = x := by rw [← map_smul]; simp
-  have hlin : g.linear x = g.linear (lineEquiv 1) * x 0 := by
-    calc g.linear x = g.linear (x 0 • lineEquiv 1) := congrArg g.linear hx.symm
-         _ = _ := by rw [map_smul, smul_eq_mul, mul_comm]
-  simpa only [vadd_eq_add, add_zero, hlin] using g.map_vadd 0 x
-
 /-- The graph norm of the class of the square modulo all affine functions. -/
 theorem norm_mkQL_squareClass :
     ‖(polynomialClasses 2 1).mkQL (squareClass 2)‖ = √(781 / 180) := by
@@ -129,14 +118,15 @@ theorem norm_mkQL_squareClass :
     let v : H := polynomialL isBounded_intervalDomain 2 1 q
     have hv : (value 2 v : EuclideanSpace ℝ (Fin 1) → ℝ) =ᵐ[μ] q :=
       value_polynomialL_ae isBounded_intervalDomain 2 1 q
-    have hmem : v ∈ polynomialClasses 2 1 := mem_polynomialClasses_iff.mpr ⟨q, q.property, hv⟩
+    have hmem : v ∈ polynomialClasses 2 1 :=
+      polynomialL_mem_polynomialClasses isBounded_intervalDomain q
     refine (Metric.infDist_le_dist_of_mem hmem).trans ?_
     have he := dist_sq_squareClass_of_affine (v := v) (a := 1) (b := -(1 / 6))
       (by simpa [sub_eq_add_neg, q] using hv)
     rw [← Real.sqrt_sq dist_nonneg, he]
     norm_num
   · refine (Metric.le_infDist (Submodule.nonempty _)).mpr fun v hv => ?_
-    obtain ⟨a, b, hab⟩ := affine_coefficients hv
+    obtain ⟨a, b, hab⟩ := (mem_polynomialClasses_one_iff 0).mp hv
     rw [Real.sqrt_le_iff, dist_sq_squareClass_of_affine hab]
     exact ⟨dist_nonneg, (le_add_of_nonneg_right (by positivity)).trans
       (le_add_of_nonneg_right (sq_nonneg _))⟩

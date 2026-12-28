@@ -48,6 +48,7 @@ on the quotient.
 ## Main declarations
 
 * `TauCeti.Wkp.polynomialClasses`: the subspace of polynomial classes of degree at most `m`.
+* `TauCeti.Wkp.mem_polynomialClasses_one_iff`: the scalar affine formula in one dimension.
 * `TauCeti.Wkp.ker_iteratedGradientL`: on a preconnected domain, the kernel of the top weak
   derivative on `W^{m+1,p}(Ω)` is `polynomialClasses (m + 1) m`.
 * `TauCeti.Wkp.seminorm_top_eq_zero_iff`: on a preconnected domain, the top seminorm
@@ -109,6 +110,31 @@ theorem mem_polynomialClasses_iff {k m : ℕ} {u : Wkp mu Omega p k} :
     u ∈ polynomialClasses k m ↔ ∃ q ∈ polynomialsDegLE ι m,
       (value k u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] q :=
   Iff.rfl
+
+/-- In one dimension the polynomial classes of degree at most one are exactly the functions
+whose values agree almost everywhere with an affine function of the single coordinate. -/
+theorem mem_polynomialClasses_one_iff [Subsingleton ι] (i : ι) {k : ℕ} {u : Wkp mu Omega p k} :
+    u ∈ polynomialClasses k 1 ↔ ∃ a b : ℝ,
+      (value k u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a * x i + b := by
+  rw [mem_polynomialClasses_iff]
+  constructor
+  · rintro ⟨q, hq, hu⟩
+    obtain ⟨g, rfl⟩ := mem_polynomialsDegLE_one_iff.mp hq
+    let e := (EuclideanSpace.equiv ι ℝ).symm.toLinearEquiv.toLinearMap.comp
+      (LinearMap.pi fun _ : ι => LinearMap.id)
+    let f := g.linear.comp e
+    refine ⟨f 1, g 0, hu.trans (Filter.Eventually.of_forall fun x => ?_)⟩
+    have hx : e (x i) = x := by
+      ext j
+      rw [Subsingleton.elim j i]
+      rfl
+    have hlin : f 1 * x i = g.linear x :=
+      (Dual.apply_one_mul_eq f (x i)).trans (congrArg g.linear hx)
+    simpa only [Pi.add_apply, hlin] using congrFun g.decomp x
+  · rintro ⟨a, b, hu⟩
+    refine ⟨_, ?_, hu⟩
+    exact add_mem ((polynomialsDegLE ι 1).smul_mem a
+      ((coordinate_mem_polynomialsDegLE_iff ι 1 i).2 le_rfl)) (const_mem_polynomialsDegLE ι 1 b)
 
 /-- Increasing the degree bound enlarges the subspace of polynomial classes. -/
 theorem polynomialClasses_mono (k : ℕ) :
