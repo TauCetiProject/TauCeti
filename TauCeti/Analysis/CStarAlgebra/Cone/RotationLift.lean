@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.BlockRotation
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # A unitary lift of `diag(u, u⋆)` over the cone
