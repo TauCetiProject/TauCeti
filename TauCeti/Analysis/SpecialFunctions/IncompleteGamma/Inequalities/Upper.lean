@@ -60,12 +60,6 @@ variable {a x : ℝ}
 
 /-! ### Elementary bounds and the correction factor `ϑ` -/
 
-/-- The normalizing factors of `x^{1-a} e^x Γ(a, x)` cancel `x^{a-1} e^{-x}`. -/
-private theorem rpow_mul_exp_mul_rpow_mul_exp_neg (a : ℝ) (hx : 0 < x) :
-    x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) = 1 := by
-  rw [mul_mul_mul_comm, ← Real.rpow_add hx, ← Real.exp_add]
-  simp
-
 /-- **The reverse of DLMF 8.10.1**: for `1 ≤ a` and `0 < x`, `x^{a-1} e^{-x} ≤ Γ(a, x)`. -/
 theorem rpow_mul_exp_neg_le_upperIncompleteGamma_ofReal_re (ha : 1 ≤ a) (hx : 0 < x) :
     x ^ (a - 1) * Real.exp (-x) ≤ (upperIncompleteGamma a x).re := by
@@ -74,14 +68,6 @@ theorem rpow_mul_exp_neg_le_upperIncompleteGamma_ofReal_re (ha : 1 ≤ a) (hx : 
   rw [h]
   exact le_add_of_nonneg_left (mul_nonneg (by linarith)
     (upperIncompleteGamma_ofReal_re_pos (a - 1) hx).le)
-
-/-- DLMF 8.10.1 for the normalized function: `x^{1-a} e^x Γ(a, x) ≤ 1` for `a ≤ 1`. -/
-private theorem rpow_mul_exp_mul_upperIncompleteGamma_le_one (ha : a ≤ 1) (hx : 0 < x) :
-    x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re ≤ 1 := by
-  calc _ ≤ x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) := by
-        gcongr
-        exact upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg ha hx
-    _ = 1 := rpow_mul_exp_mul_rpow_mul_exp_neg a hx
 
 /-- **DLMF 8.10.4**: for `a ≤ 2` and `0 < x`, the factor `ϑ` defined by DLMF 8.10.3,
 `x^{1-a} e^x Γ(a, x) = 1 + ((a - 1)/x) ϑ`, satisfies `0 < ϑ ≤ 1`. At `a = 1` the equation does not
@@ -93,7 +79,7 @@ theorem mem_Ioc_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ}
   rw [rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add a hx] at hϑ
   rw [← mul_left_cancel₀ (div_ne_zero (sub_ne_zero.2 ha1) hx.ne') (add_left_cancel hϑ)]
   exact ⟨mul_pos (by positivity) (upperIncompleteGamma_ofReal_re_pos _ hx),
-    rpow_mul_exp_mul_upperIncompleteGamma_le_one (by linarith) hx⟩
+    rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one (by linarith) hx⟩
 
 /-! ### The Padé bounds -/
 
@@ -101,14 +87,14 @@ theorem mem_Ioc_of_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq {ϑ : ℝ}
 private theorem lt_rpow_mul_exp_mul {r u : ℝ} (hx : 0 < x)
     (h : x ^ (a - 1) * Real.exp (-x) * r < u) : r < x ^ (1 - a) * Real.exp x * u := by
   calc r = x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x) * r) := by
-        rw [← mul_assoc, rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]
+        rw [← mul_assoc, Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]
     _ < _ := by gcongr
 
 /-- `Γ(a, x) < x^{a-1} e^{-x} r` says that `x^{1-a} e^x Γ(a, x) < r`. -/
 private theorem rpow_mul_exp_mul_lt {r u : ℝ} (hx : 0 < x)
     (h : u < x ^ (a - 1) * Real.exp (-x) * r) : x ^ (1 - a) * Real.exp x * u < r := by
   calc _ < x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x) * r) := by gcongr
-    _ = r := by rw [← mul_assoc, rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]
+    _ = r := by rw [← mul_assoc, Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx, one_mul]
 
 section Comparison
 
@@ -306,7 +292,7 @@ theorem tendsto_rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_atTop (a : ℝ) 
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_ ?_ <;>
       filter_upwards [eventually_gt_atTop 0] with x hx
     · exact (rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_mem_Ioo ha hx).1.le
-    · exact rpow_mul_exp_mul_upperIncompleteGamma_le_one ha.le hx
+    · exact rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one ha.le hx
   | succ n ih =>
     have h := (((tendsto_const_nhds (x := a - 1)).div_atTop tendsto_id).mul
       (ih (a - 1) (by push_cast at hn; linarith))).const_add 1

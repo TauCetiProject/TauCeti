@@ -44,7 +44,8 @@ as `x → 0+`.
   `Complex.upperIncompleteGamma_ofReal_re_pos`,
   `Complex.upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg`: for real `a`, `Γ(a, x)` is
   positive and strictly decreasing in `x > 0`, and `Γ(a, x) ≤ x^{a−1} e^{−x}` for `a ≤ 1`
-  (DLMF 8.10.1);
+  (DLMF 8.10.1); `Complex.rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one` is the
+  normalized form `x^{1−a} e^x Γ(a, x) ≤ 1`;
 * `Complex.hasDerivAt_upperIncompleteGamma`, `Complex.deriv_upperIncompleteGamma`,
   `Complex.analyticOnNhd_upperIncompleteGamma`: `∂Γ(a, z)/∂z = −z^{a−1} e^{−z}` on the slit
   plane (DLMF 8.8.13), so `Γ(a, ·)` is holomorphic there;
@@ -91,6 +92,13 @@ public section
 
 open MeasureTheory Set Filter Asymptotics
 open scoped Topology
+
+/-- The factors `x^{1−a} e^x` and `x^{a−1} e^{−x}` cancel for `x > 0`. The first normalizes
+`Γ(a, x)`, the second is its leading behaviour at infinity. -/
+theorem Real.rpow_mul_exp_mul_rpow_mul_exp_neg (a : ℝ) {x : ℝ} (hx : 0 < x) :
+    x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) = 1 := by
+  rw [mul_mul_mul_comm, ← Real.rpow_add hx, ← Real.exp_add]
+  simp
 
 namespace Complex
 
@@ -215,6 +223,15 @@ theorem upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg {a x : ℝ} (ha : a �
     fun t ht => ?_
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hx ht.le (by linarith))
     (Real.exp_pos _).le
+
+/-- **DLMF 8.10.1** for the normalized function: for `a ≤ 1` and `0 < x`,
+`x^{1−a} e^x Γ(a, x) ≤ 1`. -/
+theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one {a x : ℝ} (ha : a ≤ 1)
+    (hx : 0 < x) : x ^ (1 - a) * Real.exp x * (upperIncompleteGamma a x).re ≤ 1 := by
+  calc _ ≤ x ^ (1 - a) * Real.exp x * (x ^ (a - 1) * Real.exp (-x)) := by
+        gcongr
+        exact upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg ha hx
+    _ = 1 := Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx
 
 /-- At shape one the ray integral is an exponential, even on the branch cut. -/
 @[simp]

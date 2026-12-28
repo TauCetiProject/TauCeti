@@ -256,8 +256,7 @@ theorem rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_eq_one_add (a : ℝ) {x 
     rw [← Real.rpow_add_one hx.ne']
     ring_nf
   have hcancel : x ^ (1 - a) * x ^ (a - 1) * (Real.exp x * Real.exp (-x)) = 1 := by
-    rw [← Real.rpow_add hx, ← Real.exp_add]
-    simp
+    rw [mul_mul_mul_comm, Real.rpow_mul_exp_mul_rpow_mul_exp_neg a hx]
   rw [hrec, hpow]
   field_simp
   linear_combination hcancel

@@ -252,13 +252,8 @@ theorem exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc {a x : 
   set ρ : ℝ := Real.exp x * x ^ (1 - (a - n)) * (upperIncompleteGamma (a - n : ℝ) x).re
   have hρ0 : 0 ≤ ρ := mul_nonneg hpos.le (upperIncompleteGamma_ofReal_re_pos _ hx).le
   have hρ1 : ρ ≤ 1 := by
-    refine (mul_le_mul_of_nonneg_left (upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg
-      (by linarith) hx) hpos.le).trans_eq ?_
-    calc Real.exp x * x ^ (1 - (a - n)) * (x ^ (a - n - 1) * Real.exp (-x))
-        = x ^ (1 - (a - n)) * x ^ (a - n - 1) * (Real.exp x * Real.exp (-x)) := by ring
-      _ = 1 := by
-        rw [← Real.rpow_add hx, ← Real.exp_add]
-        simp
+    simpa only [ρ, mul_comm (Real.exp x)] using
+      rpow_mul_exp_mul_upperIncompleteGamma_ofReal_re_le_one (a := a - n) (by linarith) hx
   rw [Set.mem_uIcc]
   rcases le_total 0 ((descPochhammer ℝ n).eval (a - 1) / x ^ n) with h | h
   · exact Or.inl ⟨mul_nonneg h hρ0, mul_le_of_le_one_right h hρ1⟩
