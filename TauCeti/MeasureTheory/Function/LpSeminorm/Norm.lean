@@ -18,7 +18,9 @@ sum of almost everywhere nonnegative real functions is that of the sum of their 
 versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
 `MeasureTheory.eLpNorm_ofReal`. Multiplying the summands by vectors of extended norm one
 almost everywhere does not change the `Lᵖ` seminorm of the sum of pointwise extended norms
-(`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`).
+(`MeasureTheory.eLpNorm_sum_eNorm_smul_of_eNorm_eq_one`). The `L^(q / t)` seminorm of `‖f‖ ^ t` is
+at most the `t`-th power of the `L^q` seminorm of `f`, including for `t = 0`
+(`MeasureTheory.eLpNorm_norm_rpow_le`).
 
 For a nonzero measure, a function whose values almost everywhere have norm `c` has the `Lᵖ`
 seminorm of the constant function `c` for every `p ≠ 0`
@@ -47,6 +49,26 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
+
+/-- For `0 ≤ t` and `0 < q`, the `L^(q / t)` seminorm of `‖f‖ ^ t` is at most the `t`-th power of
+the `L^q` seminorm of `f`. For `0 < t` this is an equality, a case of Mathlib's
+`MeasureTheory.eLpNorm_norm_rpow`; for `t = 0` the left side is the `L^∞` seminorm of the constant
+`1`, which vanishes if `μ = 0`. -/
+theorem eLpNorm_norm_rpow_le {f : α → E} (hf : AEStronglyMeasurable f μ) {q t : ℝ} (hq : 0 < q)
+    (ht : 0 ≤ t) :
+    eLpNorm (fun x ↦ ‖f x‖ ^ t) (ENNReal.ofReal (t / q))⁻¹ μ ≤
+      eLpNorm f (ENNReal.ofReal q) μ ^ t := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp only [Real.rpow_zero, ENNReal.rpow_zero]
+    exact (eLpNorm_le_of_ae_bound (C := 1) aestronglyMeasurable_const
+      (.of_forall fun _ ↦ by simp)).trans (by simp)
+  · have hcq : (ENNReal.ofReal (t / q))⁻¹ * ENNReal.ofReal t = ENNReal.ofReal q := by
+      rw [← ENNReal.ofReal_inv_of_pos (by positivity), inv_div,
+        ← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ ht.ne']
+    have h := eLpNorm_norm_rpow (p := (ENNReal.ofReal (t / q))⁻¹) (fun x ↦ ‖f x‖)
+      (continuous_norm.comp_aestronglyMeasurable hf) ht
+    simp only [Real.norm_of_nonneg (norm_nonneg _)] at h
+    rw [h, hcq, eLpNorm_norm_of_seminormedAddGroup f hf]
 
 /-- For a nonzero measure, a function whose values almost everywhere have norm `c` has the
 same `Lᵖ` seminorm as the constant function `c`, for every `p ≠ 0`. This is the almost everywhere
