@@ -133,6 +133,8 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
+  interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
   values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
@@ -1055,6 +1057,12 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
+theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} (hf : LocallyIntegrable f μ) (x y : ℝ) :
+    IntervalIntegrable f μ x y :=
+  (hf.locallyIntegrableOn univ).intervalIntegrable (subset_univ _)
 
 /-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
 `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/

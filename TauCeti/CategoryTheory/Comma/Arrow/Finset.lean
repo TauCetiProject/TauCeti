@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
-public import Mathlib.CategoryTheory.Comma.CardinalArrow
-public import Mathlib.Data.Finset.Insert
+public import TauCeti.CategoryTheory.Comma.Arrow.Small
+public import TauCeti.Logic.Small.Finset
 
 /-!
 # Smallness of arrows between finite subsets
@@ -28,19 +28,9 @@ and coercion embeddings for finite subsets. The opposite case uses `Arrow.opEqui
 
 public section
 
-universe w v u
-
-/-- Finite subsets are small in the same universes as their elements. -/
-@[simp] theorem small_finset_iff (I : Type u) : Small.{w} (Finset I) ↔ Small.{w} I :=
-  ⟨fun _ => small_of_injective Finset.singleton_injective,
-    fun _ => small_of_injective Finset.coe_injective⟩
+universe w u
 
 namespace CategoryTheory
-
-/-- In a thin category the objects determine the size of the total arrow type. -/
-theorem small_arrow_iff_of_isThin (C : Type u) [Category.{v} C] [Quiver.IsThin C] :
-    Small.{w} (Arrow C) ↔ Small.{w} C :=
-  ⟨fun _ => small_of_small_arrow C, fun _ => inferInstance⟩
 
 /-- The total arrow type of the inclusion category on finite subsets is small exactly
 when the indexing type is small. -/

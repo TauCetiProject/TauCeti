@@ -160,20 +160,15 @@ theorem inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi (q : Puncture) {w :
     (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) :
     (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ * ‖fderiv ℝ w (positiveEndChart q ζ)‖ ≤
       ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / π := by
-  have hA := (positiveEndBandChart q).norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div
+  have h := (positiveEndBandChart q).norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div
     (w := w) (ζ := ζ) (by rwa [positiveEndBandChart_chart])
+    (Real.sqrt_nonneg (cylindricalWeight ((positiveEndBandChart q).chart ζ)))
   have hπ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
-  rw [positiveEndBandChart_chart] at hA hπ
-  set z := positiveEndChart q ζ
-  set D := ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖
-  have hr := (positiveEndBandChart q).scale_pos ζ
-  have hsq : 0 < √(cylindricalWeight z) :=
-    pos_of_mul_pos_right (hπ.trans_lt' (by positivity)) hr.le
-  calc (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ w z‖ ≤
-        (√(cylindricalWeight z))⁻¹ * (2 * D / (positiveEndBandChart q).scale ζ) := by gcongr
-    _ = 2 * D / ((positiveEndBandChart q).scale ζ * √(cylindricalWeight z)) := by field_simp
-    _ ≤ 2 * D / (2 * π) := by gcongr
-    _ = D / π := by field_simp
+  rw [positiveEndBandChart_chart] at h hπ
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))] at h
+  calc _ ≤ _ := h
+    _ ≤ 2 * ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by gcongr
+    _ = _ := by field_simp
 
 /-- **A bounded derivative on the ends is a bounded derivative in the cylindrical metric.** Let `u`
 be `C¹` on the pair of pants `S = ℂ ∖ {0, 1}`, with the derivative of its reading `u ∘ φ'_r` in the
