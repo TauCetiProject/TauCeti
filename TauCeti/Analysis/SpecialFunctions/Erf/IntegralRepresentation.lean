@@ -37,7 +37,7 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 
 ## Main results
 
-* `TauCeti.integrable_cexp_neg_sq_div_four_add_mul`: `s ↦ e^{−s²/4 + izs}` is integrable on `ℝ`
+* `Complex.integrable_cexp_neg_sq_div_four_add_mul`: `s ↦ e^{−s²/4 + izs}` is integrable on `ℝ`
   for every complex `z`.
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
@@ -71,7 +71,7 @@ namespace TauCeti
 
 /-- The integrand `e^{−s²/4 + izs}` of the half-line Gaussian integral of the Faddeeva function is
 integrable on the whole line, for every complex `z`. -/
-theorem integrable_cexp_neg_sq_div_four_add_mul (z : ℂ) :
+theorem _root_.Complex.integrable_cexp_neg_sq_div_four_add_mul (z : ℂ) :
     Integrable fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s) := by
   refine (integrable_cexp_quadratic' (b := -(1 / 4)) (by norm_num) (I * z) 0).congr
     (.of_forall fun s ↦ ?_)

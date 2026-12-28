@@ -34,8 +34,8 @@ The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basi
 * `TauCeti.Complex.erf_conj`, `TauCeti.faddeeva_neg_conj`: the conjugation symmetries.
 * `TauCeti.Complex.erf_sqrt_pi_mul`: `2 ∫₀ʷ e^{−πt²} dt = erf(√π w)` along the segment.
 * `TauCeti.faddeeva_neg`: the reflection formula DLMF 7.4.3.
-* `TauCeti.hasDerivAt_faddeeva`: `w′(z) = −2 z w(z) + 2i/√π` (DLMF 7.10.2).
-* `TauCeti.faddeeva_ofReal_re`: `Re w(x) = e^{−x²}` for real `x`.
+* `Complex.hasDerivAt_faddeeva`: `w′(z) = −2 z w(z) + 2i/√π` (DLMF 7.10.2).
+* `Real.faddeeva_ofReal_re`: `Re w(x) = e^{−x²}` for real `x`.
 * `TauCeti.faddeeva_I_mul`, `TauCeti.faddeeva_I_mul_ofReal`: `w(iz) = e^{z²} erfc z` and
   its restriction to real `z`.
 * Special values and symmetry identities: `erf` is odd, `w(0) = 1`, and `w(iy) = e^{y²} erfc y`
@@ -254,7 +254,7 @@ theorem differentiable_faddeeva : Differentiable ℂ faddeeva := by
   fun_prop
 
 /-- `w′(z) = −2 z w(z) + 2i/√π` (DLMF 7.10.2). -/
-theorem hasDerivAt_faddeeva (z : ℂ) :
+theorem _root_.Complex.hasDerivAt_faddeeva (z : ℂ) :
     HasDerivAt faddeeva (-2 * z * faddeeva z + 2 * I / (√π : ℂ)) z := by
   have hexp : HasDerivAt (fun u : ℂ ↦ cexp (-u ^ 2)) (cexp (-z ^ 2) * (-(2 * z))) z := by
     simpa using (hasDerivAt_pow 2 z).fun_neg.cexp
@@ -294,7 +294,7 @@ theorem faddeeva_neg_conj (z : ℂ) : faddeeva (-conj z) = conj (faddeeva z) := 
 
 /-- On the real line the real part of the Faddeeva function is the Gaussian: `Re w(x) = e^{−x²}`. -/
 @[simp]
-theorem faddeeva_ofReal_re (x : ℝ) : (faddeeva x).re = Real.exp (-x ^ 2) := by
+theorem _root_.Real.faddeeva_ofReal_re (x : ℝ) : (faddeeva x).re = Real.exp (-x ^ 2) := by
   have h := faddeeva_neg_conj x
   rw [conj_ofReal, faddeeva_neg] at h
   have hre := congrArg re h

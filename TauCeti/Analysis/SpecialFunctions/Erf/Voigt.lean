@@ -51,7 +51,7 @@ that remain true with these values carry no hypothesis on `t`.
 
 * `Real.voigtU_eq_convolution`, `Real.voigtV_eq_convolution`: `U(·, t)` and `V(·, t)` as
   convolutions with the heat kernel.
-* `TauCeti.voigt_eq_faddeeva`, `TauCeti.voigt_eq_erfc`: `U + iV` through `w` and through `erfc`
+* `Real.voigt_eq_faddeeva`, `Real.voigt_eq_erfc`: `U + iV` through `w` and through `erfc`
   (DLMF 7.19.3).
 * `Real.voigtH_eq_voigtU_div`, `Real.voigtH_eq_faddeeva_re`: `H(a, u) = U(u/a, 1/(4a²))/(a√π)`
   (DLMF 7.19.4) and `H(a, u) = Re w(u + ia)`.
@@ -80,7 +80,7 @@ open scoped Real Topology Convolution
 
 namespace Real
 
-open TauCeti
+open TauCeti TauCeti.Real
 
 /-! ### Definitions and convergence -/
 
@@ -296,10 +296,6 @@ theorem integral_voigtH {a : ℝ} (ha : 0 < a) : ∫ u : ℝ, voigtH a u = √π
     integral_voigtU (by positivity), abs_of_pos ha, smul_eq_mul, mul_div_mul_left _ _ ha.ne',
     Real.div_sqrt]
 
-end Real
-
-namespace TauCeti
-
 /-! ### The Faddeeva function: closed form, continuity and differential relations -/
 
 /-- The factor `√(π/(4t))` of the closed form vanishes for `t ≤ 0`, as the Voigt functions do. -/
@@ -310,15 +306,15 @@ private theorem sqrt_pi_div_four_mul_of_nonpos {t : ℝ} (ht : t ≤ 0) : √(π
 /-- For `t > 0` the integrals defining `U` and `V` are the parts of one complex integral, with
 kernel `(1 + iy)/(1 + y²) = i/(y + i)`. -/
 private theorem voigt_eq_integral (x : ℝ) {t : ℝ} (ht : 0 < t) :
-    (Real.voigtU x t : ℂ) + I * Real.voigtV x t =
+    (voigtU x t : ℂ) + I * voigtV x t =
       (1 / √(4 * π * t) : ℝ) * ∫ y : ℝ, cexp (-(x - y) ^ 2 / (4 * t)) * (I / (y + I)) := by
   have hU : Integrable fun y : ℝ ↦
       ((Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) : ℝ) : ℂ) :=
-    (Real.integrable_voigtU_integrand x ht.le).ofReal
+    (integrable_voigtU_integrand x ht.le).ofReal
   have hV : Integrable fun y : ℝ ↦
       ((y * Real.exp (-(x - y) ^ 2 / (4 * t)) / (1 + y ^ 2) : ℝ) : ℂ) :=
-    (Real.integrable_voigtV_integrand x ht).ofReal
-  rw [Real.voigtU_def, Real.voigtV_def, ofReal_mul, ofReal_mul, ← integral_complex_ofReal,
+    (integrable_voigtV_integrand x ht).ofReal
+  rw [voigtU_def, voigtV_def, ofReal_mul, ofReal_mul, ← integral_complex_ofReal,
     ← integral_complex_ofReal, mul_left_comm I, ← mul_add, ← integral_const_mul,
     ← integral_add hU (hV.const_mul I)]
   congr 2 with y
@@ -368,7 +364,7 @@ private theorem integral_cexp_mul_I_div_add_I (x : ℝ) {t : ℝ} (ht : 0 < t) :
 /-- **The Voigt functions through the Faddeeva function**:
 `U(x, t) + i V(x, t) = √(π/(4t)) w((x + i)/(2√t))`. -/
 theorem voigt_eq_faddeeva (x t : ℝ) :
-    (Real.voigtU x t : ℂ) + I * Real.voigtV x t =
+    (voigtU x t : ℂ) + I * voigtV x t =
       (√(π / (4 * t)) : ℂ) * faddeeva ((x + I) / (2 * √t)) := by
   rcases le_or_gt t 0 with ht | ht
   · simp [ht, sqrt_pi_div_four_mul_of_nonpos ht]
@@ -381,18 +377,12 @@ theorem voigt_eq_faddeeva (x t : ℝ) :
 /-- **The Voigt functions through the complementary error function** (DLMF 7.19.3):
 `U(x, t) + i V(x, t) = √(π/(4t)) e^{z²} erfc z` with `z = (1 − ix)/(2√t)`. -/
 theorem voigt_eq_erfc (x t : ℝ) :
-    (Real.voigtU x t : ℂ) + I * Real.voigtV x t =
+    (voigtU x t : ℂ) + I * voigtV x t =
       (√(π / (4 * t)) : ℂ) * cexp (((1 - I * x) / (2 * √t)) ^ 2) *
         Complex.erfc ((1 - I * x) / (2 * √t)) := by
   have h : ((x : ℂ) + I) / (2 * √t) = I * ((1 - I * x) / (2 * √t)) := by
     linear_combination ((x : ℂ) / (2 * √t)) * I_sq
   rw [voigt_eq_faddeeva, h, faddeeva_I_mul, mul_assoc]
-
-end TauCeti
-
-namespace Real
-
-open TauCeti TauCeti.Real
 
 /-- `U` as the real part of the closed form. -/
 private theorem voigtU_eq_re (x t : ℝ) :
