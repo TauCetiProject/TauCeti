@@ -677,8 +677,8 @@ theorem toRepresentation_lowerChainUpTo_eq_smul [DecidableEq (HeightOneSpectrum 
     -- Row `0` of the triangle `false` uses the characters `gridChar υ ξ (!false) (j + 0)`.
     dsimp only [Bool.not, Nat.add_zero]
     rw [D.pairCharacter_lowerChainStep j hυ ξ (hχ j) k' k,
-      D.prod_chainTamePart_succ ξ j k k' h_tri hk'_tri hk'_proj]
-    exact congrArg₂ (· • ·) (mul_comm _ _) rfl
+      D.prod_chainTamePart_succ ξ j k k' h_tri hk'_tri hk'_proj,
+      mul_comm (((D.lowerChainStepLevel ξ j).relIndex _ : ℕ) : ℂ)]
 
 /-! ### The full lower chain as algebraic modular forms on `Y_m` -/
 
@@ -912,8 +912,8 @@ theorem lowerChain_mem_algebraicModularFormsOfLevel
       (residueProj E _ w.val h).val.submatrix (D.lowerChainFirstBlock (2 ^ D.e))
         (D.lowerChainFirstBlock (2 ^ D.e)) =
         ((1 : ∀ _ : D.auxiliaryPrimePlaces, GL _ _) w).val := by
-    rw [hC w.val w.prop, Units.val_one, Matrix.submatrix_one_embedding]
-    rfl
+    rw [hC w.val w.prop, Units.val_one, Matrix.submatrix_one_embedding, Pi.one_apply,
+      Units.val_one]
   have hact := toRepresentation_lowerChain_eq_smul h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ
     1 y h h_tri h_first
   rw [map_one, one_apply_eq_self, D.prod_chainTamePart_eq_chainLevelChar ξ k h hh hC h_tri, hh]
@@ -1009,6 +1009,9 @@ private theorem exists_integral_extendGL_one {m : ℕ} (ξ : MFoldTwist E (D.p�
     | .inl w => (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (s w)
     | .inr _ => 1
   obtain ⟨k, hk⟩ := hsurj g
+  -- `columnFixingPlaces` reduces to `w` by definition on `.inl w` and `.inr ⟨w, hw⟩`
+  -- (`columnFixingPlaces_inl` / `columnFixingPlaces_inr`), and the residue group type depends on it
+  -- so it cannot be rewritten; `g` likewise reduces by its match on each branch.
   refine ⟨k, fun w ↦ ?_, fun w hw ↦ ?_⟩
   · have h := congrFun hk (.inl w)
     rw [residuePi_apply] at h
