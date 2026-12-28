@@ -114,9 +114,7 @@ theorem jsOffspringLaw_digon {a : ℝ≥0∞} (ha : a < 1) :
   rcases eq_or_ne k 0 with rfl | h0
   · simp [jsPartition_digon]
   rcases eq_or_ne k 1 with rfl | h1
-  · have hq : IsAdmissible (Pi.single 1 a) :=
-      isAdmissible_iff.2 (by simp [jsPartition_digon, tsub_eq_zero_iff_le, ha])
-    simpa using hq.jsOffspringLaw_singleton_succ 0
+  · simpa using (isAdmissible_digon_iff.2 ha).jsOffspringLaw_singleton_succ 0
   · simp [jsWeight_single_of_ne h0 h1, h0.symm, h1.symm]
 
 -- No weight `a` makes this law critical.
