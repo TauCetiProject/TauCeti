@@ -554,13 +554,13 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le {lam
     measurableSet_ball ham.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne hδ
     ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume c hrr).trans hη)
 
-/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be measurable on
-`ℝ^{n+1}`, let the VMO modulus of its operators at the scale `r₀` be at most `δ ≥ 0`, and let `a` be
-uniformly elliptic with constants `λ, Λ` on a measurable set `S`, with no ellipticity or bound off
-`S`. Then on every ball `B` of radius at most `r₀` some constant matrix `A_B`, uniformly elliptic on
-`S` with the constants of `a`, has `⨍_B 1_S ‖a - A_B‖ ≤ 2 δ`: the average of `a` over `B ∩ S`, which
-is elliptic although the average over `B` need not be. This is the oscillation hypothesis of the
-estimates on Reifenberg-flat domains, such as
+/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be a
+coefficient matrix on `ℝ^{n+1}`, measurable and uniformly elliptic with constants `λ, Λ` on a
+measurable set `S`, with no ellipticity or bound off `S`, and let the VMO modulus of its operators
+at the scale `r₀` be at most `δ ≥ 0`. Then on every ball `B` of radius at most `r₀` some constant
+matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has `⨍_B 1_S ‖a - A_B‖ ≤ 2 δ`:
+the average of `a` over `B ∩ S`, which is elliptic although the average over `B` need not be. This
+is the oscillation hypothesis of the estimates on Reifenberg-flat domains, such as
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
 theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}

@@ -18,9 +18,9 @@ import TauCeti.Topology.MetricSpace.Bounded
 # Global `W^{1,p}` regularity on a `C¹` domain for coefficients of vanishing mean oscillation
 
 Let `2 < p < ∞`, let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary
-(`Set.HasC1GraphBoundary`), and let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly
-elliptic on `Ω` with constants `λ, Λ`, neither symmetric nor continuous, with no ellipticity or
-bound off `Ω`. This file proves that every weak solution `u ∈ H¹₀(Ω)` of
+(`Set.HasC1GraphBoundary`), and let `a` be a coefficient matrix on `ℝ^{n+1}`, measurable and
+uniformly elliptic on `Ω` with constants `λ, Λ`, neither symmetric nor continuous, with no
+ellipticity or bound off `Ω`. This file proves that every weak solution `u ∈ H¹₀(Ω)` of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `Ω`, `u = 0` on `∂Ω`,
 

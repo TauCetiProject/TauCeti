@@ -12,9 +12,9 @@ import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 # Global `W^{1,p}` regularity on a `C¹` domain for VMO coefficients, normalized by `λ`
 
 Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`), and
-let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic on `Ω` with constants
-`λ, Λ`, neither symmetric nor continuous. Global `W^{1,p}` regularity of `H¹₀` solutions of the
-Dirichlet problem
+let `a` be a coefficient matrix on `ℝ^{n+1}`, measurable and uniformly elliptic on `Ω` with
+constants `λ, Λ`, neither symmetric nor continuous. Global `W^{1,p}` regularity of `H¹₀` solutions
+of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `Ω`, `u = 0` on `∂Ω`,
 
