@@ -96,6 +96,12 @@ variable (G) in
 def mk : AlgebraicK1 (MonoidAlgebra ℤ G) →* WhiteheadGroup G :=
   QuotientGroup.mk' _
 
+/-- The projection sends `x` to its coset in the quotient `K₁(ℤ[G]) / {[±g]}`. It rewrites `mk` into
+the form used by Mathlib's lemmas on quotient groups; `mk G x` is the normal form for `simp`. -/
+theorem mk_apply (x : AlgebraicK1 (MonoidAlgebra ℤ G)) :
+    mk G x = (QuotientGroup.mk x : WhiteheadGroup G) :=
+  (rfl)
+
 /-- Every element of the Whitehead group is the class of an element of `K₁(ℤ[G])`. -/
 theorem mk_surjective : Function.Surjective (mk G) :=
   QuotientGroup.mk'_surjective _

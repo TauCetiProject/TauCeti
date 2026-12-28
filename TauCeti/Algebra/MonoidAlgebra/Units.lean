@@ -253,6 +253,16 @@ theorem coe_inv_unitsSingle (p : Rˣ × Multiplicative (AddUnits M)) :
       single ((-p.2.toAdd : AddUnits M) : M) ((p.1⁻¹ : Rˣ) : R) := by
   rw [← map_inv, coe_unitsSingle, Prod.snd_inv, Prod.fst_inv, toAdd_inv]
 
+/-- Monomial units are natural in the additive monoid: the ring homomorphism induced by
+`φ : M →+ N` keeps the coefficient unit and applies `φ` to the additive unit exponent. -/
+@[simp]
+theorem units_map_mapDomainRingHom_unitsSingle {N : Type*} [AddMonoid N] (φ : M →+ N)
+    (p : Rˣ × Multiplicative (AddUnits M)) :
+    Units.map (mapDomainRingHom R φ : AddMonoidAlgebra R M →* AddMonoidAlgebra R N)
+        (unitsSingle p) =
+      unitsSingle (p.1, (AddUnits.map φ).toMultiplicative p.2) :=
+  Units.ext (by simp)
+
 /-- The coefficient unit and the additive unit exponent of a monomial unit are unique. -/
 theorem unitsSingle_injective [Nontrivial R] :
     Function.Injective (unitsSingle (R := R) (M := M)) := by
