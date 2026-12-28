@@ -52,9 +52,5 @@ theorem Submodule.iSup_inf_restrictedRootSpace {m : Type*} [Fintype m] [Decidabl
     have hH' : H.IsHermitian := isHermitian_iff_isSymm.2 (hs H hH)
     rw [← hH'.iSup_eigenspace_mulLeft_sub_mulRight_eq_top,
       LieAlgebra.ad_eq_lmul_left_sub_lmul_right, Pi.sub_apply]
-  simp only [restrictedRootSpace_eq_iInf] at htop ⊢
-  have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ LieAlgebra.ad ℝ (Matrix m m ℝ) H) p
-    (fun H Z hZ ↦ by
-      simpa only [SetLike.mem_coe, LieAlgebra.ad_apply, Ring.lie_def] using hp H H.property Z hZ)
-    (fun (μ : Dual ℝ 𝔞) H ↦ μ H)
-  rw [← h, htop, inf_top_eq]
+  exact iSup_inf_restrictedRootSpace_of_iSup_eq_top htop p fun H hH Z hZ ↦ by
+    simpa only [Ring.lie_def] using hp H hH Z hZ

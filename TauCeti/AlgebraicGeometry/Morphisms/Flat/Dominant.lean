@@ -11,11 +11,9 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.RingTheory.Flat.NonZeroDivisors
-import TauCeti.RingTheory.RegularLocalRing.Basic
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Dominant morphisms to curves are flat
@@ -90,13 +88,9 @@ rings. -/
 theorem flat_of_isDominant_of_smooth {K : Type u} [Field K] (f : X ⟶ Y)
     (g : Y ⟶ Spec (.of K)) [Smooth g] [RelativeDimensionLE 1 g] [IsIntegral X] [IsDominant f] :
     Flat f := by
-  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
-  have : ∀ y : Y, IsRegularLocalRing (Y.presheaf.stalk y) := isRegularLocalRing_stalk_of_smooth g
-  have hdim : topologicalKrullDim Y ≤ 1 := (relativeDimensionLE_iff_of_field g).mp inferInstance
-  have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) := fun y ↦
-    IsRegularLocalRing.valuationRing_of_ringKrullDim_le_one <| by
-      rw [ringKrullDim_stalk_eq_coheight]
-      exact (coheight_le_topologicalKrullDim y).trans hdim
+  have : IsRegular Y := .of_smooth g
+  have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) :=
+    Scheme.valuationRing_stalk_of_isRegular ((relativeDimensionLE_iff_of_field g).mp inferInstance)
   exact f.flat_of_isDominant_of_valuationRing
 
 /-- **A dominant morphism to a Dedekind scheme is flat.** If `X` is integral and `Y` is locally
