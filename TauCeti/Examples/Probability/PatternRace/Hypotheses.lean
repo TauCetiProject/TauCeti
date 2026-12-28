@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.PatternRace.ConwayReply
 public import TauCeti.Probability.PatternRace.Winner
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.PatternRace.Termination
 import TauCeti.Probability.PatternRace.TwoPatterns
 
@@ -20,20 +21,21 @@ pattern is a factor of another one, that no pattern is a suffix of the history, 
 game, that the coin is fair. Each example below drops one hypothesis, and the conclusion fails.
 
 * `TauCeti.Probability.PatternRace.correlation_eq_of_isSuffix` replaces a word by its suffix `u`
-  in the correlation with `v`, if `u` is not a factor of a longer `v`. For `u = H` and `v = TH` the
-  two correlations differ.
+  in the correlation with `v`, if `u` is not a factor of a longer `v`. For `u = H` and `v = TH`,
+  and a coin both of whose faces have positive probability, the two correlations differ.
 * `TauCeti.Probability.PatternRace.integral_correlation_stopped`, the fair-game identity, fails for
   a pattern that is a suffix of the history, and for a pattern with a letter of probability zero.
 * `TauCeti.Probability.PatternRace.measure_lt_raceTime_le_pow`, the geometric tail of the race,
   fails for the empty pattern.
 * `TauCeti.Probability.PatternRace.sum_measureReal_firstWins_eq_one` fails for `T` and `HT`, of
-  which the first is a suffix of the second: the winning probabilities are `1` and `P(H)`.
+  which the first is a suffix of the second, and a coin both of whose faces have positive
+  probability: the winning probabilities are `1` and `P(H)`.
 * `TauCeti.Probability.PatternRace.one_add_correlation_le_correlation_self` fails for the words
   `u = TH` and `w = H`: their correlations with `w` are equal.
-* For a coin that shows heads with probability `p`, Conway's reply `THH` to `HHH` comes first with
-  probability `1 - p ^ 3`. This is greater than `1/2` for the fair coin, and is `271/1000` for
-  `p = 9/10`. So the advantage of the second player in Penney's game needs an assumption on the
-  coin.
+* For a coin that shows heads with probability `p`, where `0 < p < 1`, Conway's reply `THH` to
+  `HHH` comes first with probability `1 - p ^ 3`. This is greater than `1/2` for the fair
+  coin, and is `271/1000` for `p = 9/10`. So the advantage of the second player in Penney's game
+  needs an assumption on the coin.
 
 In the examples with a coin, `true` is read as heads `H` and `false` as tails `T`.
 
@@ -72,18 +74,6 @@ example (μ : Measure Bool) :
 
 /-! ### The fair-game identity -/
 
-/-- Each draw is the letter `a` with probability `μ {a}`. -/
-private theorem measureReal_preimage_singleton [MeasurableSingletonClass α] {X : ℕ → Ω → α}
-    {μ : Measure α} (hX : IsIIDLetters P X μ) (n : ℕ) (a : α) :
-    P.real (X n ⁻¹' {a}) = μ.real {a} :=
-  (hX.hasLaw n).measureReal_eq (p := (· ∈ ({a} : Set α))) (measurableSet_singleton a)
-
-/-- The one-letter word `[b]` is a suffix of the word seen after `n + 1` draws iff the last draw is
-`b`. -/
-private theorem singleton_isSuffix_observed_succ {α Ω : Type*} {h : List α} {X : ℕ → Ω → α}
-    {ω : Ω} {n : ℕ} {b : α} : [b] <:+ observed h X ω (n + 1) ↔ X n ω = b := by
-  rw [observed_succ, List.singleton_suffix_append_singleton_iff, eq_comm]
-
 /-- **The fair-game identity for a pattern that is a suffix of the history.** The pattern `a` races
 alone from the history `a`, and the race is stopped at `n = 1`. The mean correlation of the word
 seen with the pattern is `1`, while the correlation of the history plus the mean length of the
@@ -107,7 +97,7 @@ theorem integral_correlation_stopped_of_isSuffix [MeasurableSingletonClass α] [
     simp only [Option.some_inj, Set.mem_preimage, Set.mem_singleton_iff]
   simp_rw [hcor]
   rw [integral_indicator_const _ (hX.measurable 0 (measurableSet_singleton a)),
-    measureReal_preimage_singleton hX, smul_eq_mul, mul_inv_cancel₀ ha.ne']
+    hX.measureReal_preimage_singleton, smul_eq_mul, mul_inv_cancel₀ ha.ne']
 
 /-- **The fair-game identity for a pattern with a letter of probability zero.** If `μ {b} = 0`, the
 pattern `b` almost surely never occurs. The correlations of the word seen and of the history with
@@ -123,7 +113,7 @@ theorem integral_correlation_stopped_of_measureReal_eq_zero [MeasurableSingleton
   have hcor (u : List α) : correlation μ u [b] = 0 := by simp [correlation_singleton_right, hb]
   have hne : ∀ᵐ ω ∂P, ∀ k, X k ω ≠ b := by
     refine ae_all_iff.2 fun k ↦ ?_
-    have hk := (measureReal_preimage_singleton hX k b).trans hb
+    have hk := (hX.measureReal_preimage_singleton k b).trans hb
     exact measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff (by finiteness)).1 hk)
   have hlen : ∀ᵐ ω ∂P,
       ((min (raceTime (fun _ : Unit ↦ [b]) h X ω) n).toNat : ℝ) = n := by
@@ -196,8 +186,8 @@ private theorem mem_firstWins_one_iff {ω : Ω}
       exact ⟨k + 2, by omega, ⟨observed [] X ω k, by simp [hk, hk']⟩, hlt⟩
 
 /-- **Winning probabilities of nested patterns.** The pattern `T` is a suffix of `HT`. In the race
-between them, `T` wins almost surely, and `HT` wins at the same time as `T` iff the first letter is
-`H`. So the winning probabilities sum to `1 + μ {H}`. -/
+between them, `T` wins almost surely, and almost surely `HT` wins at the same time as `T` iff the
+first letter is `H`. So the winning probabilities sum to `1 + μ {H}`. -/
 theorem measureReal_firstWins_nested (hX : IsIIDLetters P X μ) (hT : 0 < μ.real {false}) :
     P.real (firstWins ![[false], [true, false]] [] X 0) = 1 ∧
       P.real (firstWins ![[false], [true, false]] [] X 1) = μ.real {true} := by
@@ -206,7 +196,7 @@ theorem measureReal_firstWins_nested (hX : IsIIDLetters P X μ) (hT : 0 < μ.rea
   constructor
   · rw [firstWins_zero_eq, ← probReal_univ (μ := P)]
     exact measureReal_congr (eventuallyEqSet_univ.2 hae)
-  · rw [← measureReal_preimage_singleton hX 0 true]
+  · rw [← hX.measureReal_preimage_singleton 0 true]
     exact measureReal_congr (hae.mono fun ω hω ↦ mem_firstWins_one_iff hω)
 
 /-! ### Penney's game with a biased coin -/
@@ -219,8 +209,6 @@ theorem measureReal_firstWins_conwayReply_HHH (hX : IsIIDLetters P X μ) (hH : 0
     P.real (firstWins ![[true, true, true], conwayReply [true, true, true]] [] X 1) =
       1 - μ.real {true} ^ 3 := by
   have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
-  have hsum : μ.real {false} = 1 - μ.real {true} := by
-    simpa using probReal_compl_eq_one_sub (μ := μ) (measurableSet_singleton true)
   have hpos (w : List Bool) : ∀ a ∈ w, 0 < μ.real {a} := fun a _ ↦ by cases a <;> assumption
   have hreply : conwayReply [true, true, true] = [false, true, true] := by simp
   -- The four correlations of the words `HHH` and `THH`.
@@ -239,7 +227,7 @@ theorem measureReal_firstWins_conwayReply_HHH (hX : IsIIDLetters P X μ) (hH : 0
     simp [correlation_def, Finset.sum_Icc_succ_top, List.rtake, sq]
   rw [hreply, measureReal_firstWins_pair_one hX (by decide) (by decide) (hpos _) (hpos _)
     (by decide) (by decide), hAA, hAB, hBA, hBB, correlation_nil_left, correlation_nil_left]
-  rw [hsum] at hT ⊢
+  rw [measureReal_singleton_false, probReal_univ] at hT ⊢
   field_simp
   ring
 

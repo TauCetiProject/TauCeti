@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PatternRace.Winner
+import TauCeti.Examples.Probability.PatternRace.Hypotheses
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.PatternRace.TwoPatterns
 
@@ -17,9 +19,9 @@ A coin is tossed until one of finitely many patterns appears, with `true` read a
 
 * One pattern and a fair coin: `HH` takes `6` tosses on average, both from the empty history and
   from the history `T`, and `HTH` takes `6` tosses from the history `HT`.
-* `HH` against `TH`, for a coin that shows heads with probability `p`: `HH` comes first with
-  probability `p ^ 2` from the empty history and `p` from the history `H`, and the mean lengths of
-  the race are `(1 + p) / p` and `1 / p`.
+* `HH` against `TH`, for a coin that shows heads with probability `p`, where `0 < p < 1`: `HH`
+  comes first with probability `p ^ 2` from the empty history and `p` from the history `H`, and the
+  mean lengths of the race are `(1 + p) / p` and `1 / p`.
 * `HHT` against `THH`, and `HTH` against `HHT`, for a fair coin: the mean lengths are `13 / 2` and
   `6`.
 * Three patterns and a fair coin: `HHH`, `THT` and `HTT` win with probabilities `9 / 28`, `11 / 28`
@@ -47,12 +49,6 @@ namespace TauCeti.Examples.PatternRace
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → Bool}
 
-/-- Each face of a fair coin has positive probability. -/
-private theorem uniformOn_univ_real_singleton_pos (a : Bool) :
-    0 < (uniformOn (Set.univ : Set Bool)).real {a} := by
-  rw [uniformOn_univ_real_singleton]
-  simp
-
 /-! ### One pattern -/
 
 /-- A fair coin shows `HH` for the first time after `6` tosses on average, both from the empty
@@ -61,7 +57,7 @@ theorem toReal_lintegral_raceTime_HH (hX : IsIIDLetters P X (uniformOn Set.univ)
     (∫⁻ ω, (raceTime (fun _ : Unit ↦ [true, true]) [] X ω : ℝ≥0∞) ∂P).toReal = 6 ∧
       (∫⁻ ω, (raceTime (fun _ : Unit ↦ [true, true]) [false] X ω : ℝ≥0∞) ∂P).toReal = 6 := by
   have hpos : ∀ a ∈ [true, true], 0 < (uniformOn (Set.univ : Set Bool)).real {a} :=
-    fun a _ ↦ uniformOn_univ_real_singleton_pos a
+    fun a _ ↦ by simp [-Bool.univ_eq]
   rw [toReal_lintegral_raceTime_single hX hpos (by decide),
     toReal_lintegral_raceTime_single hX hpos (by decide)]
   norm_num [correlation_def, Finset.sum_Icc_succ_top, List.rtake, -Bool.univ_eq]
@@ -73,28 +69,21 @@ theorem toReal_lintegral_raceTime_HTH (hX : IsIIDLetters P X (uniformOn Set.univ
       (∫⁻ ω, (raceTime (fun _ : Unit ↦ [true, false, true]) [true, false] X ω : ℝ≥0∞) ∂P).toReal =
         6 := by
   have hpos : ∀ a ∈ [true, false, true], 0 < (uniformOn (Set.univ : Set Bool)).real {a} :=
-    fun a _ ↦ uniformOn_univ_real_singleton_pos a
+    fun a _ ↦ by simp [-Bool.univ_eq]
   rw [toReal_lintegral_raceTime_single hX hpos (by decide),
     toReal_lintegral_raceTime_single hX hpos (by decide)]
   norm_num [correlation_def, Finset.sum_Icc_succ_top, List.rtake, -Bool.univ_eq]
 
 /-! ### Two patterns -/
 
-/-- The correlations of `HH` and `TH` with each other and with the history `H`. -/
+/-- The correlations of `HH`, `TH` and the history `H` with `HH`, and of `HH` with `TH`. The other
+correlations with `TH` are in `correlation_H_TH_eq_zero_and_correlation_TH_TH_eq`. -/
 private theorem correlation_HH_TH (μ : Measure Bool) :
     correlation μ [true, true] [true, true] = (μ.real {true})⁻¹ + (μ.real {true})⁻¹ ^ 2 ∧
       correlation μ [true, true] [false, true] = 0 ∧
       correlation μ [false, true] [true, true] = (μ.real {true})⁻¹ ∧
-      correlation μ [false, true] [false, true] = (μ.real {false})⁻¹ * (μ.real {true})⁻¹ ∧
-      correlation μ [true] [true, true] = (μ.real {true})⁻¹ ∧
-      correlation μ [true] [false, true] = 0 := by
+      correlation μ [true] [true, true] = (μ.real {true})⁻¹ := by
   simp [correlation_def, Finset.sum_Icc_succ_top, List.rtake, sq]
-
-/-- A coin shows tails with probability `1 - p` if it shows heads with probability `p`. -/
-private theorem measureReal_singleton_false {μ : Measure Bool} (hX : IsIIDLetters P X μ) :
-    μ.real {false} = 1 - μ.real {true} := by
-  have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
-  simpa using probReal_compl_eq_one_sub (μ := μ) (measurableSet_singleton true)
 
 /-- **`HH` against `TH`.** For a coin that shows heads with probability `p`, where `0 < p < 1`, `HH`
 comes before `TH` with probability `p ^ 2`, the probability that the first two tosses are heads,
@@ -105,12 +94,14 @@ theorem race_HH_TH {μ : Measure Bool} (hX : IsIIDLetters P X μ) (hH : 0 < μ.r
       (∫⁻ ω, (raceTime ![[true, true], [false, true]] [] X ω : ℝ≥0∞) ∂P).toReal =
         (1 + μ.real {true}) / μ.real {true} := by
   have hpos (w : List Bool) : ∀ a ∈ w, 0 < μ.real {a} := fun a _ ↦ by cases a <;> assumption
-  obtain ⟨hAA, hAB, hBA, hBB, -, -⟩ := correlation_HH_TH μ
+  obtain ⟨hAA, hAB, hBA, -⟩ := correlation_HH_TH μ
+  obtain ⟨-, hBB⟩ := correlation_H_TH_eq_zero_and_correlation_TH_TH_eq μ
   rw [measureReal_firstWins_pair_zero hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
       (by decide),
     toReal_lintegral_raceTime_pair hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
       (by decide), hAA, hAB, hBA, hBB, correlation_nil_left, correlation_nil_left]
-  rw [measureReal_singleton_false hX] at hT ⊢
+  have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
+  rw [measureReal_singleton_false, probReal_univ] at hT ⊢
   constructor <;> field_simp <;> ring
 
 /-- **`HH` against `TH` from the history `H`.** For a coin that shows heads with probability `p`,
@@ -122,12 +113,14 @@ theorem race_HH_TH_of_history {μ : Measure Bool} (hX : IsIIDLetters P X μ)
       (∫⁻ ω, (raceTime ![[true, true], [false, true]] [true] X ω : ℝ≥0∞) ∂P).toReal =
         1 / μ.real {true} := by
   have hpos (w : List Bool) : ∀ a ∈ w, 0 < μ.real {a} := fun a _ ↦ by cases a <;> assumption
-  obtain ⟨hAA, hAB, hBA, hBB, hhA, hhB⟩ := correlation_HH_TH μ
+  obtain ⟨hAA, hAB, hBA, hhA⟩ := correlation_HH_TH μ
+  obtain ⟨hhB, hBB⟩ := correlation_H_TH_eq_zero_and_correlation_TH_TH_eq μ
   rw [measureReal_firstWins_pair_zero hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
       (by decide),
     toReal_lintegral_raceTime_pair hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
       (by decide), hAA, hAB, hBA, hBB, hhA, hhB]
-  rw [measureReal_singleton_false hX] at hT ⊢
+  have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
+  rw [measureReal_singleton_false, probReal_univ] at hT ⊢
   constructor <;> field_simp <;> ring
 
 /-- For a fair coin, the race between `HHT` and `THH` takes `13 / 2` tosses on average, and the race
@@ -138,7 +131,7 @@ theorem toReal_lintegral_raceTime_length_three (hX : IsIIDLetters P X (uniformOn
       (∫⁻ ω, (raceTime ![[true, false, true], [true, true, false]] [] X ω : ℝ≥0∞) ∂P).toReal =
         6 := by
   have hpos (w : List Bool) : ∀ a ∈ w, 0 < (uniformOn (Set.univ : Set Bool)).real {a} :=
-    fun a _ ↦ uniformOn_univ_real_singleton_pos a
+    fun a _ ↦ by simp [-Bool.univ_eq]
   rw [toReal_lintegral_raceTime_pair hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
       (by decide),
     toReal_lintegral_raceTime_pair hX (by decide) (by decide) (hpos _) (hpos _) (by decide)
@@ -156,7 +149,7 @@ theorem race_HHH_THT_HTT (hX : IsIIDLetters P X (uniformOn Set.univ)) :
       (∫⁻ ω, (raceTime A [] X ω : ℝ≥0∞) ∂P).toReal = 9 / 2 := by
   intro A
   obtain ⟨hsum, hlen⟩ := li_race_system (A := A) (h := []) hX
-    (fun _ a _ ↦ uniformOn_univ_real_singleton_pos a) (by decide) (by unfold Pairwise; decide)
+    (fun _ a _ ↦ by simp [-Bool.univ_eq]) (by decide) (by unfold Pairwise; decide)
   have h0 := hlen 0
   have h1 := hlen 1
   have h2 := hlen 2
