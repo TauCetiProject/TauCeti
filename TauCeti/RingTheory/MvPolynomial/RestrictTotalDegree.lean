@@ -17,6 +17,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.LinearAlgebra.Basis.Submodule
@@ -608,10 +609,12 @@ theorem map_killCompl_restrictTotalDegree {τ : Type*} {f : σ → τ} (hf : Fun
     (m : ℕ) :
     (restrictTotalDegree τ R m).map (killCompl hf).toLinearMap = restrictTotalDegree σ R m := by
   refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun p hp ↦ ?_) fun p hp ↦ ?_
-  · refine aeval_mem_restrictTotalDegree p (fun i _ ↦ ?_) hp
-    split_ifs
-    · exact TauCeti.totalDegree_X_le _
-    · simp
+  · rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, aeval_unique (killCompl hf)]
+    refine aeval_mem_restrictTotalDegree p (fun i _ ↦ ?_) hp
+    by_cases hi : i ∈ Set.range f
+    · obtain ⟨j, rfl⟩ := hi
+      simp
+    · simp [killCompl_X_of_notMem_range hf hi]
   · exact ⟨rename f p, (mem_restrictTotalDegree _ _ _).2 ((totalDegree_rename_le _ _).trans
       ((mem_restrictTotalDegree _ _ _).1 hp)), killCompl_rename_app hf p⟩
 

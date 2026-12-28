@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
@@ -23,8 +25,9 @@ appear (`isAssociatedPrime_iff`).
 
 For an ideal `J` of a commutative ring `B` and `b : B`, multiplication by `b` gives the exact
 sequence `B ⧸ (J : b) → B ⧸ J → B ⧸ (J + (b))`, without regularity of `b`, and its first map is
-injective. If `B` is an algebra over a field and `F, F'` are subspaces of `B` with `b F' ⊆ F`,
-counting dimensions along this sequence gives
+injective. If `b` is a nonzerodivisor modulo `J`, then `(J : b) = J`. If `B` is an algebra over a
+field, `F, F'` are subspaces of `B` with `b F' ⊆ F`, and the image of `F` in `B ⧸ J` is
+finite-dimensional, counting dimensions along this sequence gives
 
 `dim (F + J + (b)) / (J + (b)) + dim (F' + (J : b)) / (J : b) ≤ dim (F + J) / J`.
 
@@ -32,14 +35,17 @@ counting dimensions along this sequence gives
 
 * `TauCeti.Ideal.Quotient.mem_colon_singleton_mk`: `r` annihilates the class of `c` in
   `R ⧸ I` exactly when `r * c ∈ I`.
+* `IsSMulRegular.colon_singleton_eq`: `(I : b) = I` for a nonzerodivisor `b` modulo `I`.
 * `TauCeti.ColonQuotient.mulColon`: multiplication by `b` from `B ⧸ (J : b)` to `B ⧸ J`.
 * `TauCeti.ColonQuotient.mulColon_injective`: this map is injective.
 * `TauCeti.ColonQuotient.exact_mulColon_factorₐ`: the sequence
   `B ⧸ (J : b) → B ⧸ J → B ⧸ (J + (b))` is exact.
 * `TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`: the dimension
-  count for subspaces `F, F'` with `b F' ⊆ F`.
+  count for subspaces `F, F'` with `b F' ⊆ F`, when the image of `F` in `B ⧸ J` is
+  finite-dimensional.
 * `TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon`: equality, when
-  every element of `F` in `J + (b)` is congruent modulo `J` to `b` times an element of `F'`.
+  moreover every element of `F` in `J + (b)` is congruent modulo `J` to `b` times an element of
+  `F'`.
 -/
 
 public section
@@ -59,6 +65,12 @@ theorem mem_colon_singleton_mk {c r : R} :
     Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
 
 end TauCeti.Ideal.Quotient
+
+/-- If `b` is a nonzerodivisor modulo an ideal `I` of a commutative ring, then `(I : b) = I`. -/
+theorem IsSMulRegular.colon_singleton_eq {A : Type*} [CommRing A] {I : Ideal A} {b : A}
+    (hb : IsSMulRegular (A ⧸ I) b) : I.colon {b} = I := by
+  refine le_antisymm (fun x hx ↦ mem_of_isSMulRegular_quotient_of_smul_mem hb ?_) Ideal.le_colon
+  rwa [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at hx
 
 namespace TauCeti.ColonQuotient
 
@@ -138,9 +150,10 @@ private theorem map_mulColon_le_inf_ker (hbF : ∀ x ∈ F', b * x ∈ F) :
   exact ⟨⟨b * y, hbF y hy, by simp⟩, (exact_mulColon_factorₐ K I b _).2 ⟨_, rfl⟩⟩
 
 /-- **Dimension count for a colon ideal.** Let `I` be an ideal of an algebra `A` over a field, let
-`b ∈ A`, and let `F, F'` be subspaces of `A` with `b F' ⊆ F`. Then the dimension of the image of
-`F` modulo `I + (b)` plus that of the image of `F'` modulo `(I : b)` is at most the dimension of
-the image of `F` modulo `I`. No regularity of `b` is assumed. -/
+`b ∈ A`, and let `F, F'` be subspaces of `A` with `b F' ⊆ F`, such that the image of `F` in
+`A ⧸ I` is finite-dimensional. Then the dimension of the image of `F` modulo `I + (b)` plus that of
+the image of `F'` modulo `(I : b)` is at most the dimension of the image of `F` modulo `I`. No
+regularity of `b` is assumed. -/
 theorem finrank_map_sup_span_singleton_add_finrank_map_colon_le (hbF : ∀ x ∈ F', b * x ∈ F)
     [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :
     finrank K (F.map (mkₐ K (I ⊔ Ideal.span {b})).toLinearMap) +
@@ -151,8 +164,9 @@ theorem finrank_map_sup_span_singleton_add_finrank_map_colon_le (hbF : ∀ x ∈
   exact Nat.add_le_add_left (Submodule.finrank_mono (map_mulColon_le_inf_ker hbF)) _
 
 /-- **Equality in the dimension count for a colon ideal.** In the situation of
-`TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`, equality holds if
-every element of `F` lying in `I + (b)` is congruent modulo `I` to `b y` for some `y ∈ F'`. -/
+`TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`, in particular with
+the image of `F` in `A ⧸ I` finite-dimensional, equality holds if every element of `F` lying in
+`I + (b)` is congruent modulo `I` to `b y` for some `y ∈ F'`. -/
 theorem finrank_map_sup_span_singleton_add_finrank_map_colon (hbF : ∀ x ∈ F', b * x ∈ F)
     (hF : ∀ x ∈ F, x ∈ I ⊔ Ideal.span {b} → ∃ y ∈ F', x - b * y ∈ I)
     [FiniteDimensional K (F.map (mkₐ K I).toLinearMap)] :

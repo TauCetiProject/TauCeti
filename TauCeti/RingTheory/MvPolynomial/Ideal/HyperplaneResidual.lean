@@ -7,14 +7,14 @@ module
 
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.MvPolynomial.DoublePoint
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Rename
-import TauCeti.Data.Fintype.Card.Embedding
-import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Colon
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Residual and trace of an ideal along a coordinate hyperplane
@@ -45,19 +45,24 @@ subscheme.
 The residual and trace of a point and of a double point are computed here. A point `P` off `H`, in
 the sense that `P a` is a unit, is its own residual and has empty trace, and so does its double. If
 `P` lies on `H`, the double point at `P` has residual the reduced point `P` and trace the double
-point at `P` in `H`.
+point at `P` in `H`. Double points at a family of points on and off `H`, repetitions allowed, are
+treated in the same way. The computations of traces and the first Castelnuovo inequality hold more
+generally for a coordinate subspace contained in `H`, that is, for an injective `f` whose range does
+not contain `a`.
 
 ## Main results
 
 * `MvPolynomial.map_killCompl_ker_eval`, `MvPolynomial.map_killCompl_ker_eval_eq_top`: the trace
-  of a point on `H`, and of a point off `H`.
+  of a point on `H`, or on a smaller coordinate subspace, and of a point off `H`.
 * `MvPolynomial.colon_X_ker_eval_sq_of_apply_eq_zero`: the residual of a double point on `H`.
 * `MvPolynomial.colon_X_ker_eval_pow_of_isUnit`: the residual of any power of the ideal of a point
   off `H`.
-* `MvPolynomial.finrank_restrictTotalDegree_succ`: Pascal's rule for the dimensions of the spaces
-  `V_d`.
-* `MvPolynomial.finrank_map_mk_restrictTotalDegree_add_finrank_inf`: the number of conditions
-  imposed by an ideal is the codimension in `V_d` of the space of polynomials in the ideal.
+* `MvPolynomial.colon_X_iInf_ker_eval_sq`: the residual of the intersection of the squared ideals of
+  a family of points on and off `H`.
+* `TauCeti.map_killCompl_doubleIdeal_sumElim`: the trace of double points at points on and off `H`
+  consists of the double points of `H` at the points on it.
+* `TauCeti.colon_X_doubleIdeal_sumElim`: their residual consists of the reduced points on `H` and
+  the double points off it.
 * `MvPolynomial.finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le`: the Castelnuovo
   inequality for the numbers of conditions.
 * `MvPolynomial.finrank_restrictTotalDegree_inf_le`: the Castelnuovo inequality for the spaces of
@@ -81,13 +86,13 @@ section Points
 
 variable [CommSemiring R] {P : σ → R}
 
-/-- The trace on the hyperplane `X a = 0` of a point of the hyperplane is that point: the ideal of
-`P` maps onto the ideal of the restriction `P ∘ f` of `P` to the remaining coordinates. -/
-theorem map_killCompl_ker_eval (ha : Set.range f = {a}ᶜ) (hP : P a = 0) :
+/-- The trace of a point on a coordinate subspace containing it is that point: if the coordinates of
+`P` outside the range of `f` vanish, the ideal of `P` maps onto the ideal of the restriction `P ∘ f`
+of `P` to the remaining coordinates. -/
+theorem map_killCompl_ker_eval (hP : ∀ b ∉ Set.range f, P b = 0) :
     (RingHom.ker (eval P)).map (killCompl (R := R) hf) = RingHom.ker (eval (P ∘ f)) := by
-  have hP' : ∀ b ∉ Set.range f, P b = 0 := by simp [ha, hP]
   refine le_antisymm (Ideal.map_le_iff_le_comap.2 fun p hp ↦ ?_) fun p hp ↦ ?_
-  · rwa [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, eval_comp_killCompl hf hP']
+  · rwa [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, eval_comp_killCompl hf hP]
   · rw [← killCompl_rename_app hf p]
     exact Ideal.mem_map_of_mem _ (by rwa [RingHom.mem_ker, eval_rename])
 
@@ -122,62 +127,42 @@ theorem map_killCompl_ker_eval_eq_top (ha : a ∉ Set.range f) (hP : IsUnit (P a
 hyperplane. -/
 theorem colon_X_ker_eval_pow_of_isUnit (hP : IsUnit (P a)) (n : ℕ) :
     (RingHom.ker (eval P) ^ n).colon {X a} = RingHom.ker (eval P) ^ n := by
-  refine le_antisymm (fun p hp ↦ ?_) Ideal.le_colon
-  rw [Submodule.mem_colon_singleton, smul_eq_mul] at hp
   -- `X a` is a unit modulo the ideal of `P`, hence modulo its powers
   have hcop : IsCoprime (Ideal.span {X a}) (RingHom.ker (eval P) ^ n) := by
     refine IsCoprime.pow_right (Ideal.isCoprime_iff_exists.2 ?_)
     obtain ⟨u, hu⟩ := hP.exists_left_inv
     exact ⟨C u * X a, Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _),
       1 - C u * X a, by simp [RingHom.mem_ker, hu], by ring⟩
-  obtain ⟨x, hx, y, hy, hxy⟩ := Ideal.isCoprime_iff_exists.1 hcop
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.1 hx
-  rw [← mul_one p, ← hxy, mul_add, mul_left_comm]
-  exact add_mem (Ideal.mul_mem_left _ _ hp) (Ideal.mul_mem_left _ _ hy)
+  have hunit := Ideal.Quotient.isUnit_mk_iff.2 hcop.sup_eq
+  exact ((isSMulRegular_algebraMap_iff (MvPolynomial σ R ⧸ RingHom.ker (eval P) ^ n)).1
+    (hunit.isSMulRegular _)).colon_singleton_eq
+
+/-- The residual along the hyperplane `X a = 0` of the intersection of the squared ideals of points
+`P i` on the hyperplane and `Q j` off it is the intersection of the ideals of the `P i` and the
+squared ideals of the `Q j`. The families may be infinite and may contain repeated points. -/
+theorem colon_X_iInf_ker_eval_sq {ι κ : Type*} {P : ι → σ → R} {Q : κ → σ → R}
+    (hP : ∀ i, P i a = 0) (hQ : ∀ j, IsUnit (Q j a)) :
+    (⨅ z, RingHom.ker (eval (Sum.elim P Q z)) ^ 2).colon {X a} =
+      (⨅ i, RingHom.ker (eval (P i))) ⊓ ⨅ j, RingHom.ker (eval (Q j)) ^ 2 := by
+  rw [iInf_sum, Submodule.inf_colon, Submodule.iInf_colon, Submodule.iInf_colon]
+  congr 1
+  · exact iInf_congr fun i ↦ colon_X_ker_eval_sq_of_apply_eq_zero (hP i)
+  · exact iInf_congr fun j ↦ colon_X_ker_eval_pow_of_isUnit (hQ j) 2
 
 end PointsOff
 
 section Castelnuovo
 
-/-- **Pascal's rule for bounded-degree polynomials.** If `f : τ → σ` is injective with range
-`{a}ᶜ`, the polynomials of total degree at most `d + 1` in the variables `σ` have the dimension of
-those in the variables `τ` plus that of the polynomials of total degree at most `d` in the
-variables `σ`. -/
-theorem finrank_restrictTotalDegree_succ [CommSemiring R] [StrongRankCondition R] [Finite σ]
-    (hf : Function.Injective f) (ha : Set.range f = {a}ᶜ) (d : ℕ) :
-    finrank R (restrictTotalDegree σ R (d + 1)) =
-      finrank R (restrictTotalDegree τ R (d + 1)) + finrank R (restrictTotalDegree σ R d) := by
-  have : Finite τ := Finite.of_injective f hf
-  cases nonempty_fintype σ
-  cases nonempty_fintype τ
-  rw [TauCeti.finrank_restrictTotalDegree, TauCeti.finrank_restrictTotalDegree,
-    TauCeti.finrank_restrictTotalDegree,
-    Fintype.card_eq_card_add_one_of_range_eq_compl_singleton hf ha, ← add_assoc (d + 1),
-    Nat.choose_succ_succ', add_right_comm d 1, add_assoc d]
+variable [Field k] [Finite σ] (I : Ideal (MvPolynomial σ k)) (d : ℕ)
 
-/-- Over a field `k` and in finitely many variables, the number of conditions that an ideal `I`
-imposes on the polynomials of total degree at most `d`, that is, the dimension of their image in
-`k[σ] ⧸ I`, plus the dimension of the space of those lying in `I`, is the dimension of the space of
-all polynomials of total degree at most `d`. -/
-theorem finrank_map_mk_restrictTotalDegree_add_finrank_inf [Field k] [Finite σ]
-    (I : Ideal (MvPolynomial σ k)) (d : ℕ) :
-    finrank k ((restrictTotalDegree σ k d).map (Ideal.Quotient.mkₐ k I).toLinearMap) +
-      finrank k ↥(restrictTotalDegree σ k d ⊓ I.restrictScalars k) =
-        finrank k (restrictTotalDegree σ k d) := by
-  have hker : LinearMap.ker (Ideal.Quotient.mkₐ k I).toLinearMap = I.restrictScalars k := by
-    ext p; simp [Ideal.Quotient.eq_zero_iff_mem]
-  rw [← hker]
-  exact LinearMap.finrank_map_add_finrank_inf_ker _ _
-
-variable [Field k] [Finite σ] (ha : Set.range f = {a}ᶜ) (I : Ideal (MvPolynomial σ k)) (d : ℕ)
-include ha
-
-/-- **Castelnuovo inequality.** Let `I` be an ideal of `k[σ]`, for a field `k` and finite `σ`. The
-number of conditions that the trace of `I` on the hyperplane `X a = 0` imposes on the polynomials
-of total degree at most `d + 1` in the remaining variables, plus the number of conditions that the
-residual ideal `(I : X a)` imposes on the polynomials of total degree at most `d`, is at most the
-number of conditions that `I` imposes on the polynomials of total degree at most `d + 1`. -/
-theorem finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le :
+/-- **Castelnuovo inequality.** Let `I` be an ideal of `k[σ]`, for a field `k` and finite `σ`, and
+let `L` be the coordinate subspace on which the variables outside the range of `f` vanish, contained
+in the hyperplane `X a = 0`. The number of conditions that the trace of `I` on `L` imposes on the
+polynomials of total degree at most `d + 1` in the variables of `L`, plus the number of conditions
+that the residual ideal `(I : X a)` imposes on the polynomials of total degree at most `d`, is at
+most the number of conditions that `I` imposes on the polynomials of total degree at most
+`d + 1`. -/
+theorem finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le (ha : a ∉ Set.range f) :
     finrank k ((restrictTotalDegree τ k (d + 1)).map
         (Ideal.Quotient.mkₐ k (I.map (killCompl (R := k) hf))).toLinearMap) +
       finrank k ((restrictTotalDegree σ k d).map
@@ -191,23 +176,16 @@ theorem finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le :
   have hle : I ⊔ Ideal.span {X a} ≤ (I.map (killCompl (R := k) hf)).comap
       (killCompl (R := k) hf : MvPolynomial σ k →+* MvPolynomial τ k) := by
     rw [← Ideal.map_le_iff_le_comap, Ideal.map_sup, Ideal.map_span, Set.image_singleton,
-      RingHom.coe_coe, killCompl_X_of_notMem_range hf (by simp [ha])]
+      RingHom.coe_coe, killCompl_X_of_notMem_range hf ha]
     simp
   have htrace : finrank k ((restrictTotalDegree τ k (d + 1)).map
       (Ideal.Quotient.mkₐ k (I.map (killCompl (R := k) hf))).toLinearMap) ≤
       finrank k ((restrictTotalDegree σ k (d + 1)).map
         (Ideal.Quotient.mkₐ k (I ⊔ Ideal.span {X a})).toLinearMap) := by
-    rw [← map_killCompl_restrictTotalDegree hf, ← Submodule.map_comp]
-    have h₁ := finrank_map_mk_restrictTotalDegree_add_finrank_inf (I ⊔ Ideal.span {X a}) (d + 1)
-    have h₂ := LinearMap.finrank_map_add_finrank_inf_ker
-      ((Ideal.Quotient.mkₐ k (I.map (killCompl (R := k) hf))).toLinearMap ∘ₗ
-        (killCompl hf).toLinearMap) (restrictTotalDegree σ k (d + 1))
-    have h₃ := Submodule.finrank_mono (R := k) (inf_le_inf_left (restrictTotalDegree σ k (d + 1))
-      (show (I ⊔ Ideal.span {X a}).restrictScalars k ≤ LinearMap.ker
-        ((Ideal.Quotient.mkₐ k (I.map (killCompl (R := k) hf))).toLinearMap ∘ₗ
-          (killCompl hf).toLinearMap) from
-        fun p hp ↦ by simpa [Ideal.Quotient.eq_zero_iff_mem] using hle hp))
-    omega
+    rw [← map_killCompl_restrictTotalDegree hf, ← Submodule.map_comp, ← AlgHom.comp_toLinearMap,
+      ← Ideal.quotient_map_comp_mkₐ (R₁ := k) (I := I ⊔ Ideal.span {X a}) _ _ hle,
+      AlgHom.comp_toLinearMap, Submodule.map_comp]
+    exact Submodule.finrank_map_le _ _
   exact (Nat.add_le_add_right htrace _).trans
     (TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le (I := I) hX)
 
@@ -217,20 +195,67 @@ for a field `k` and finite `σ`. The space of polynomials of total degree at mos
 dimension at most that of the polynomials of total degree at most `d + 1` in the trace of `I` on the
 hyperplane `X a = 0`, plus that of the polynomials of total degree at most `d` in the residual ideal
 `(I : X a)`. -/
-theorem finrank_restrictTotalDegree_inf_le :
+theorem finrank_restrictTotalDegree_inf_le (ha : Set.range f = {a}ᶜ) :
     finrank k ↥(restrictTotalDegree σ k (d + 1) ⊓ I.restrictScalars k) ≤
       finrank k ↥(restrictTotalDegree τ k (d + 1) ⊓
         (I.map (killCompl (R := k) hf)).restrictScalars k) +
       finrank k ↥(restrictTotalDegree σ k d ⊓ (I.colon {X a}).restrictScalars k) := by
   have : Finite τ := Finite.of_injective f hf
-  have h₁ := finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le hf ha I d
+  have h₁ := finrank_map_mk_map_killCompl_add_finrank_map_mk_colon_le hf I d
+    (show a ∉ Set.range f by simp [ha])
   have h₂ := finrank_restrictTotalDegree_succ (R := k) hf ha d
-  have h₃ := finrank_map_mk_restrictTotalDegree_add_finrank_inf I (d + 1)
-  have h₄ := finrank_map_mk_restrictTotalDegree_add_finrank_inf
+  have h₃ := Ideal.finrank_map_mk_restrictTotalDegree_add_finrank_inf I (d + 1)
+  have h₄ := Ideal.finrank_map_mk_restrictTotalDegree_add_finrank_inf
     (I.map (killCompl (R := k) hf : MvPolynomial σ k →+* MvPolynomial τ k)) (d + 1)
-  have h₅ := finrank_map_mk_restrictTotalDegree_add_finrank_inf (I.colon {X a}) d
+  have h₅ := Ideal.finrank_map_mk_restrictTotalDegree_add_finrank_inf (I.colon {X a}) d
   omega
 
 end Castelnuovo
 
 end MvPolynomial
+
+namespace TauCeti
+
+open MvPolynomial
+
+variable {ι κ σ τ k : Type*} [Field k] {f : τ → σ} (hf : Function.Injective f) {a : σ}
+  {P : ι → σ → k} {Q : κ → σ → k}
+
+/-- Let `L` be the coordinate subspace on which the variables outside the range of `f` vanish,
+contained in the hyperplane `X a = 0`. The trace on `L` of the double points at points `P i` of `L`
+and at finitely many points `Q j` off the hyperplane consists of the double points of `L` at the
+`P i`. -/
+theorem map_killCompl_doubleIdeal_sumElim [Finite κ] (ha : a ∉ Set.range f)
+    (hP : ∀ i, ∀ b ∉ Set.range f, P i b = 0) (hQ : ∀ j, Q j a ≠ 0) :
+    (doubleIdeal (Sum.elim P Q)).map (killCompl (R := k) hf) = doubleIdeal fun i ↦ P i ∘ f := by
+  rw [doubleIdeal_def, doubleIdeal_def, Ideal.map_pow]
+  congr 1
+  refine le_antisymm (le_iInf fun i ↦ ?_) fun g hg ↦ ?_
+  · rw [← map_killCompl_ker_eval hf (hP i)]
+    exact Ideal.map_mono (iInf_le _ (Sum.inl i))
+  -- Correct the extension of `g` by a multiple of `X a` so that it also vanishes at the `Q j`.
+  obtain ⟨h, hh⟩ := Ideal.exists_forall_sub_mem_ideal
+    (I := fun x : Set.range Q ↦ RingHom.ker (eval (x : σ → k)))
+    (fun x y hxy ↦ isCoprime_ker_eval (Subtype.coe_injective.ne hxy))
+    fun x ↦ C (-(eval ((x : σ → k) ∘ f) g) / (x : σ → k) a)
+  have hmem : rename f g + X a * h ∈ ⨅ z, RingHom.ker (eval (Sum.elim P Q z)) := by
+    simp only [Ideal.mem_iInf, RingHom.mem_ker] at hg ⊢
+    rintro (i | j)
+    · simp [eval_rename, hg i, hP i a ha]
+    · have hj := hh ⟨Q j, j, rfl⟩
+      rw [RingHom.mem_ker, map_sub, eval_C, sub_eq_zero] at hj
+      simp [eval_rename, hj, mul_div_cancel₀ _ (hQ j)]
+  have := Ideal.mem_map_of_mem (killCompl (R := k) hf : MvPolynomial σ k →+* MvPolynomial τ k) hmem
+  simpa [killCompl_rename_app, killCompl_X_of_notMem_range hf ha] using this
+
+/-- The residual along the hyperplane `X a = 0` of the double points at finitely many points, the
+`P i` on the hyperplane and the `Q j` off it, consists of the reduced points `P i` and the double
+points at the `Q j`. The points need not be distinct. -/
+theorem colon_X_doubleIdeal_sumElim [Finite ι] [Finite κ] (hP : ∀ i, P i a = 0)
+    (hQ : ∀ j, Q j a ≠ 0) :
+    (doubleIdeal (Sum.elim P Q)).colon {X a} =
+      (⨅ i, RingHom.ker (eval (P i))) ⊓ doubleIdeal Q := by
+  rw [doubleIdeal_eq_iInf, doubleIdeal_eq_iInf,
+    colon_X_iInf_ker_eval_sq hP fun j ↦ (hQ j).isUnit]
+
+end TauCeti

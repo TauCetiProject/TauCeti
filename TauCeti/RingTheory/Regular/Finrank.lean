@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 
@@ -22,7 +21,7 @@ injective on `A ⧸ I`. Rank–nullity then gives Philippon's exact-sequence bou
 
 `dim (F + I + (P)) / (I + (P)) + dim (F' + I) / I ≤ dim (F + I) / I`.
 
-This is the case `(I : P) = I` of the dimension count
+This is the case `(I : P) = I` (`IsSMulRegular.colon_singleton_eq`) of the dimension count
 `TauCeti.ColonQuotient.finrank_map_sup_span_singleton_add_finrank_map_colon_le`, which holds for
 every `P`.
 
@@ -31,7 +30,6 @@ functions of W00, Lemma 5.4 and Lemma 8.5.
 
 ## Main results
 
-* `IsSMulRegular.colon_singleton_eq`: `(I : P) = I` for a nonzerodivisor `P` modulo `I`.
 * `IsSMulRegular.finrank_map_sup_span_singleton_add_finrank_map_le`: the exact-sequence bound for
   arbitrary subspaces `F, F'` of a `K`-algebra with `P F' ⊆ F`.
 * `IsSMulRegular.finrank_map_sup_span_singleton_add_finrank_map`: equality in the bound, when
@@ -54,15 +52,6 @@ namespace IsSMulRegular
 open Ideal
 
 variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
-
-/-- If `P` is a nonzerodivisor modulo `I`, then `(I : P) = I`. -/
-theorem colon_singleton_eq {I : Ideal A} {P : A} (hP : IsSMulRegular (A ⧸ I) P) :
-    I.colon {P} = I := by
-  refine le_antisymm (fun x hx ↦ ?_) le_colon
-  rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at hx
-  rw [← Quotient.eq_zero_iff_mem] at hx ⊢
-  refine hP ?_
-  simpa [Algebra.smul_def] using hx
 
 /-- **Philippon's exact-sequence bound.** Let `P` be a nonzerodivisor modulo an ideal `I` of a
 `K`-algebra `A`, and let `F, F'` be subspaces of `A` with `P F' ⊆ F`. Then the dimension of the
