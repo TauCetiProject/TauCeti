@@ -27,7 +27,8 @@ On the whole space, of dimension `d`, this is the scalar case of the inclusion
 
 where `c_{s,p}` is `TauCeti.CompatibleCouple.kMethodConst`, which is finite for `0 < s < 1`
 (`TauCeti.CompatibleCouple.kMethodConst_lt_top`). The scalar function `u` is viewed in the graph
-space through `TauCeti.WeakDerivStep.smulRightW1pL`, which at most doubles the norm.
+space through `TauCeti.WeakDerivStep.smulRightW1pL`, which at most doubles the norm
+(`TauCeti.WeakDerivStep.norm_smulRightW1pL_le`).
 
 Restricting to an open set `Ω` only decreases the `Lᵖ` norm and the energy
 (`TauCeti.W1p.slobodeckijEnergy_value_restrictL_le`). A domain with a bounded extension operator
@@ -72,28 +73,12 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
   [Fact (1 ≤ p)]
 
-/-- Viewing a scalar `W^{1,p}` function as an element of the weak-derivative graph space at most
-doubles its norm. -/
-private theorem norm_smulRightW1pL_one_le {Ω : Opens E} (u : W1p μ Ω p) :
-    ‖WeakDerivStep.smulRightW1pL (1 : ℝ) u‖ ≤ 2 * ‖u‖ := by
-  have hG : ‖WeakDerivStep.smulRightGradientL (E := E) (1 : ℝ)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun g ↦
-      ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ by
-        simpa using norm_inner_le_norm (𝕜 := ℝ) g v
-  refine (WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv _ _).trans ?_
-  rw [WeakDerivStep.prev_smulRightW1pL, WeakDerivStep.weakFDeriv_smulRightW1pL, two_mul]
-  refine add_le_add ?_ ?_
-  · refine ((ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)).norm_compLp_le _).trans ?_
-    simpa using W1p.norm_value_le u
-  · exact ((WeakDerivStep.smulRightGradientL (1 : ℝ)).norm_compLp_le _).trans <|
-      (mul_le_of_le_one_left (norm_nonneg _) hG).trans (W1p.norm_gradient_le u)
-
 /-- The field of the graph-space element attached to a scalar `W^{1,p}` function `u` is `u`. -/
 private theorem topBaseL_smulRightW1pL_one_ae (u : W1p μ ⊤ p) :
     WeakDerivStep.topBaseL _ (WeakDerivStep.smulRightW1pL (1 : ℝ) u) =ᵐ[μ] W1p.value u := by
-  have h := (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)).coeFn_compLpL (W1p.value u)
-  rw [WeakDerivStep.coeFn_topBaseL, WeakDerivStep.prev_smulRightW1pL, ContinuousLinearMap.id_apply]
-  filter_upwards [ae_mono (Measure.restrict_coe_opens_top μ).ge h] with x hx
+  rw [WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply]
+  filter_upwards [ae_mono (Measure.restrict_coe_opens_top μ).ge
+    (WeakDerivStep.prev_smulRightW1pL_ae (1 : ℝ) u)] with x hx
   simpa using hx
 
 /-- **A `W^{1,p}` function on the whole space has finite fractional energy.** For an additive Haar
@@ -115,7 +100,7 @@ theorem W1p.enorm_value_add_slobodeckijEnergy_rpow_le (hp : p ≠ ∞) {s : ℝ}
       (1 + 4 * (finrank ℝ E * μ (ball 0 1)) ^ (1 / p.toReal) *
         CompatibleCouple.kMethodConst s p) * ‖u‖ₑ := by
   set w := WeakDerivStep.smulRightW1pL (1 : ℝ) u
-  have hw : ‖w‖ ≤ 2 * ‖u‖ := norm_smulRightW1pL_one_le u
+  have hw : ‖w‖ ≤ 2 * ‖u‖ := by simpa using WeakDerivStep.norm_smulRightW1pL_le (1 : ℝ) u
   have hf : ‖WeakDerivStep.topBaseL _ w‖ ≤ 2 * ‖u‖ :=
     ((WeakDerivStep.norm_topBaseL _ w).trans_le (WeakDerivStep.norm_prev_le _ w)).trans hw
   have hfw : ‖WeakDerivStep.topBaseL _ w‖ ^ (1 - s) * ‖w‖ ^ s ≤ 2 * ‖u‖ :=
@@ -216,8 +201,7 @@ theorem w1p_value_mem_fractionalSobolevSet_normalHalfSpace {E : Type*} [NormedAd
     w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id hp hs0 hs1 hR u
   have hT : ‖W1p.extendByReflectionL (E := E) (p := p) a‖ₑ ≤ 2 :=
     calc _ = ENNReal.ofReal ‖W1p.extendByReflectionL (E := E) (p := p) a‖ := (ofReal_norm _).symm
-      _ ≤ ENNReal.ofReal 2 := ENNReal.ofReal_le_ofReal
-          (ContinuousLinearMap.opNorm_le_bound _ zero_le_two (W1p.norm_extendByReflectionL_le a))
+      _ ≤ ENNReal.ofReal 2 := ENNReal.ofReal_le_ofReal (W1p.opNorm_extendByReflectionL_le a)
       _ = 2 := ENNReal.ofReal_ofNat 2
   refine ⟨hmem, hle.trans ?_⟩
   rw [mul_comm (2 : ℝ≥0∞) (1 + _)]
