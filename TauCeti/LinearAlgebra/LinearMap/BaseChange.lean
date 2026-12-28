@@ -23,7 +23,7 @@ This comparison allows a scalar-extended Hom representation to act on scalar-ext
 The `A`-linear extension `A ⊗[R] M → N` of a surjective `R`-linear map from `M` to an `A`-module
 `N` is surjective (`LinearMap.liftBaseChange_surjective`). For `R → A → B` and a `B`-module `N`, it
 is the restriction to `A ⊗[R] M` of the `B`-linear extension
-(`LinearMap.liftBaseChange_rTensor_linearMap`). For the identity of `N` it describes the map
+(`LinearMap.liftBaseChange_rTensor_algebraLinearMap`). For the identity of `N` it describes the map
 `P ⊗[A] (A ⊗[R] N) ≃ P ⊗[R] N → P ⊗[B] N`
 (`TensorProduct.AlgebraTensorModule.mapOfCompatibleSMul_cancelBaseChange_tmul`).
 
@@ -85,9 +85,9 @@ theorem liftBaseChange_surjective [Module A N] [IsScalarTower R A N] {l : M →�
 
 /-- For algebras `R → A → B`, the `B`-linear extension `B ⊗[R] M → N` of an `R`-linear map
 `l : M → N` into a `B`-module restricts to the `A`-linear extension along `A ⊗[R] M → B ⊗[R] M`. -/
-theorem liftBaseChange_rTensor_linearMap (B : Type*) [CommSemiring B] [Algebra R B] [Algebra A B]
-    [IsScalarTower R A B] [Module A N] [Module B N] [IsScalarTower R A N] [IsScalarTower R B N]
-    [IsScalarTower A B N] (l : M →ₗ[R] N) (x : A ⊗[R] M) :
+theorem liftBaseChange_rTensor_algebraLinearMap (B : Type*) [CommSemiring B] [Algebra R B]
+    [Algebra A B] [IsScalarTower R A B] [Module A N] [Module B N] [IsScalarTower R A N]
+    [IsScalarTower R B N] [IsScalarTower A B N] (l : M →ₗ[R] N) (x : A ⊗[R] M) :
     l.liftBaseChange B
         (TensorProduct.AlgebraTensorModule.rTensor R M (Algebra.linearMap A B) x) =
       l.liftBaseChange A x := by

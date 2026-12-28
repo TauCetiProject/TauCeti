@@ -250,7 +250,7 @@ variable (R S B N) in
 `S ⊗[R] N → B ⊗[R] N`. -/
 def relativeSyzygyScalarMap : relativeSyzygy R S N →ₗ[S] relativeSyzygy R B N where
   toFun x := ⟨AlgebraTensorModule.rTensor R N (Algebra.linearMap S B) x, by
-    rw [mem_relativeSyzygy, LinearMap.liftBaseChange_rTensor_linearMap,
+    rw [mem_relativeSyzygy, LinearMap.liftBaseChange_rTensor_algebraLinearMap,
       mem_relativeSyzygy.1 x.property]⟩
   map_add' x y := by ext; simp
   map_smul' s x := by ext; simp
@@ -306,7 +306,7 @@ theorem relativeSyzygyBaseChange_surjective (hB : Surjective (algebraMap S B)) :
     (g := (Algebra.linearMap S B).restrictScalars R) hB y
   rw [← AlgebraTensorModule.restrictScalars_rTensor, LinearMap.restrictScalars_apply] at hx
   refine ⟨1 ⊗ₜ ⟨x, ?_⟩, Subtype.ext ?_⟩
-  · rw [mem_relativeSyzygy, ← LinearMap.liftBaseChange_rTensor_linearMap B, hx,
+  · rw [mem_relativeSyzygy, ← LinearMap.liftBaseChange_rTensor_algebraLinearMap B, hx,
       mem_relativeSyzygy.1 y.property]
   · rw [relativeSyzygyBaseChange_tmul, one_smul, coe_relativeSyzygyScalarMap, hx]
 
