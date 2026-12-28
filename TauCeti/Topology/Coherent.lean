@@ -53,6 +53,10 @@ Finally, a set is closed as soon as it meets every member of the family in a clo
 (`Topology.IsCoherentWith.isClosed_of_forall_isClosed_inter`), a restatement of
 `Topology.IsCoherentWith.isClosed_iff` with intersections in place of preimages in the subtypes.
 
+A space carries the topology coherent with every locally finite family of closed sets covering it
+(`Topology.IsCoherentWith.of_locallyFinite_closed_cover`), so continuous maps on the members of
+such a cover which agree on overlaps glue to a continuous map.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Appendix, Theorem A.6.
@@ -195,6 +199,13 @@ theorem uCompactlyGeneratedSpace (hS : IsCoherentWith (range S))
     have := hSc i
     UCompactlyGeneratedSpace.isOpen fun K f ↦
       hs K ((⟨Subtype.val, continuous_subtypeVal⟩ : C(S i, X)).comp f)
+
+/-- **Locally finite closed covers.** If `S i` is a locally finite family of closed subsets of `X`
+covering `X`, then `X` carries the topology coherent with the `S i`. -/
+theorem of_locallyFinite_closed_cover (hfin : LocallyFinite S) (hcover : ⋃ i, S i = univ)
+    (hclosed : ∀ i, IsClosed (S i)) : IsCoherentWith (range S) := by
+  refine of_continuous_prop fun f hf ↦ ?_
+  exact hfin.continuous hcover hclosed (forall_mem_range.mp hf)
 
 end Topology.IsCoherentWith
 

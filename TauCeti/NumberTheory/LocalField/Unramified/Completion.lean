@@ -53,6 +53,8 @@ isocrystals) is developed.
 
 ## Main results
 
+* `TauCeti.MaxUnramifiedCompletion.coe_toAlgHom`: the embedding of `E^{ur}` into `Breve E` as an
+  `E`-algebra homomorphism is the map into the completion.
 * `TauCeti.MaxUnramifiedCompletion.galAction_coe`, `continuous_galAction`: the action of `τ`
   extends `τ` and is continuous; `galAction_injective`: the action is faithful.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_coe`, `continuous_frobenius`: `σ` extends the
@@ -63,7 +65,9 @@ isocrystals) is developed.
   geometric, normalization. `frobenius_symm_coe_pow_natCard_of_pow_natCard_pow_eq_self` gives
   `σ⁻¹(ζ^q) = ζ`.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_unramifiedExtensionEmbedding`: `σ` restricts to the
-  arithmetic Frobenius of `E_n / E`.
+  arithmetic Frobenius of `E_n / E`, and
+  `TauCeti.MaxUnramifiedCompletion.unramifiedExtensionEmbedding_comp_frobeniusAlgEquiv` states this
+  for maps of `E`-algebras.
 * `TauCeti.MaxUnramifiedCompletion.frobenius_ne_one`: `σ` is not the identity.
 * `TauCeti.MaxUnramifiedCompletion.breveValuativeExtension`,
   `TauCeti.MaxUnramifiedCompletion.breveIsNontrivial`: the valuation of `Breve E` extends that of
@@ -124,6 +128,15 @@ instance unramifiedUniformContinuousConstSMul : UniformContinuousConstSMul E (Un
   haveI := IsScalarTower.continuousConstSMul E (Unramified E) (Unramified E)
   uniformContinuousConstSMul_of_continuousConstSMul E (Unramified E)
 
+/-- For an extension `E'` of `E`, multiplication by a scalar of `E` is uniformly continuous on the
+maximal unramified extension of `E'`, which makes `Breve E'` an algebra over `E`. -/
+instance unramifiedUniformContinuousConstSMulOfAlgebra (E' : Type*) [Field E'] [ValuativeRel E']
+    [TopologicalSpace E'] [IsNonarchimedeanLocalField E'] [Algebra E E'] :
+    UniformContinuousConstSMul E (Unramified E') where
+  uniformContinuous_const_smul c := by
+    simpa only [algebraMap_smul] using
+      uniformContinuous_const_smul (M := E') (X := Unramified E') (algebraMap E E' c)
+
 /-- **The arithmetic Frobenius of `E^{ur}/E`**: the automorphism raising every root of every
 polynomial `X^{q^n} − X`, `n ≠ 0`, to the `q`-th power (see
 `TauCeti.maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self`). -/
@@ -139,6 +152,19 @@ algebra over `E` and over `E^{ur}`, the latter embedding densely
 (`UniformSpace.Completion.denseRange_coe`). -/
 abbrev Breve : Type _ :=
   Completion (Unramified E)
+
+/-- The `𝒪[E]`-module structure of `Breve E` is that of its `𝒪[E]`-algebra structure. Without this
+shortcut, instance search first tries to complete an `𝒪[E]`-module structure of `E^{ur}`, by way of
+`unramifiedUniformContinuousConstSMulOfAlgebra`; that fails only after a long unification. -/
+instance breveModuleInteger : Module 𝒪[E] (Breve E) :=
+  Algebra.toModule
+
+/-- The `E`-algebra homomorphism from `E^{ur}` to `Breve E` is the map into the completion. -/
+theorem coe_toAlgHom :
+    ⇑(IsScalarTower.toAlgHom E (Unramified E) (Breve E)) = ((↑) : Unramified E → Breve E) := by
+  ext x
+  rw [IsScalarTower.toAlgHom_apply, Completion.algebraMap_def, Algebra.algebraMap_self,
+    RingHom.id_apply]
 
 /-- The valuative relation of `Breve E` extends that of `E`. -/
 instance breveValuativeExtension : ValuativeExtension E (Breve E) :=
@@ -270,6 +296,15 @@ theorem frobenius_unramifiedExtensionEmbedding
       unramifiedExtensionEmbedding E n (frobeniusAlgEquiv (K := E) x) := by
   rw [unramifiedExtensionEmbedding_apply, unramifiedExtensionEmbedding_apply, frobenius_coe]
   exact congrArg _ (Subtype.ext (coe_maximalUnramifiedFrobenius_apply_of_mem x.property))
+
+/-- The arithmetic Frobenius of `Breve E` extends the arithmetic Frobenius of `E_n / E`, as an
+equality of maps of `E`-algebras. -/
+theorem unramifiedExtensionEmbedding_comp_frobeniusAlgEquiv :
+    (unramifiedExtensionEmbedding E n).comp
+        ((frobeniusAlgEquiv (K := E) (L := unramifiedExtension E (AlgebraicClosure E) n) :
+          _ ≃ₐ[E] _) : _ →ₐ[E] _) =
+      (frobenius E : Breve E →ₐ[E] Breve E).comp (unramifiedExtensionEmbedding E n) :=
+  AlgHom.ext fun x ↦ (frobenius_unramifiedExtensionEmbedding x).symm
 
 end UnramifiedExtension
 

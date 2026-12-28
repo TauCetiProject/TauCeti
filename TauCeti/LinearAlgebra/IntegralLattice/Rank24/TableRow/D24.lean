@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Niemeier
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Basic
 
+import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Isometry
+
 /-!
 # The table lattice `D₂₄` in checkerboard coordinates
 
@@ -21,6 +23,10 @@ is the union of the integer checkerboard lattice and its translate by
 The construction uses the table's actual decoded glue subgroup and the naturality
 of isotropic gluing, rather than defining an unrelated lattice with the same
 invariants. Forward and inverse coordinate formulas identify both carriers.
+
+Through this isometry the isometry group of the table lattice is that of `D₂₄⁺`, the
+signed permutations of the coordinates with an even number of sign changes, of order
+`2²³ · 24!` (`TauCeti.natCard_isometry_niemeierD24`).
 
 ## References
 
@@ -185,5 +191,13 @@ theorem mem_niemeierD24_carrier_iff
   rw [← d24CheckerboardIsometry.apply_mem_carrier_iff,
     checkerboardPlusLattice_carrier, mem_checkerboardPlusCarrier_iff 24 (by decide),
     d24CheckerboardIsometry_apply, checkerboardLattice_carrier]
+
+/-- **The isometry group of the table lattice `D₂₄` has order
+`2²³ · 24! = 5204698426366666226930810880000`**, the order of the group of signed permutations of
+the 24 checkerboard coordinates with an even number of sign changes, which is `O(D₂₄⁺)`. -/
+theorem natCard_isometry_niemeierD24 :
+    Nat.card (IntegralLattice.Isometry niemeierD24 niemeierD24) = 2 ^ 23 * Nat.factorial 24 := by
+  rw [IntegralLattice.Isometry.natCard_isometry_eq d24CheckerboardIsometry,
+    natCard_isometry_checkerboardPlusLattice (n := 24) _ (by decide)]
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Morphisms.MaximallyDominating
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
@@ -18,11 +19,13 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.MinimalPrimes
+import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.Sober
@@ -50,6 +53,9 @@ up to the canonical isomorphism, so the identity reads `f^* div(r) = div(f^* r)`
 
 * `AlgebraicGeometry.Scheme.Hom.pullback_div_apply`: the coefficients of `f^* div(r)` are those
   of `Σ_ξ ℓ(𝒪_{X,ξ}) [div(r_ξ)]`.
+
+* `AlgebraicGeometry.Scheme.Hom.pullback_div`: `f^* div(r) = div(f^* r)` for flat morphisms of
+  locally Noetherian integral schemes, without a base field or relative-dimension assumption.
 
 ## Implementation notes
 
@@ -139,9 +145,10 @@ private lemma ord_functionFieldMap_algebraMap (f : X ⟶ W) (I : X.IdealSheafDat
       (algebraMap (W.presheaf.stalk (f (I.subschemeι x'))) W.functionField c) =
       algebraMap _ _ ((I.subschemeι ≫ f).stalkMap x' c) :=
     functionFieldMap_algebraMap_stalk (I.subschemeι ≫ f) x' c
-  rw [hc, ord_algebraMap_stalk hx', Scheme.Hom.stalkMap_comp,
-    ← TauCeti.Ring.ord_ringEquiv (I.stalkQuotientStalkIdealEquiv x'),
-    stalkQuotientStalkIdealEquiv_mk]
+  have hker := I.subschemeι.ker_stalkMap_of_isClosedImmersion x'
+  rw [ker_subschemeι] at hker
+  rw [hc, ← I.subschemeι.ord_algebraMap_stalkMap (I.subschemeι.stalkMap_surjective x') hx' hker,
+    Scheme.Hom.stalkMap_comp]
   -- The stalk map of `V(I) ⟶ X ⟶ W` at `x'` is the composite of the two stalk maps; `rw` does
   -- not see this application of a composite, whose source is the stalk at `(V(I) ⟶ W) x'`.
   rfl
@@ -317,9 +324,7 @@ private lemma exists_coheight_subschemeι (f : X ⟶ W) [Flat f] [f.IsOver (Spec
     isClosed_closure⟩).subschemeι x') = a := ⟨_, height_eq_toNat_trdeg_residueField k _⟩
   -- The closure of `ξ` has dimension `N + n`, since `ξ` is generic in its fibre over the generic
   -- point of `W`.
-  have hgξ : f.IsFiberGenericPoint ξ :=
-    (isFiberGenericPoint_iff_forall_specializes f _).mpr fun z _ hz ↦
-      TauCeti.mem_genericPoints_iff.mp hξ z hz
+  have hgξ := f.isFiberGenericPoint_of_mem_genericPoints hξ
   have h := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton k ξ x'
   rw [ha, height_eq_height_add_of_isFiberGenericPoint k f n hgξ,
     (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ, hN] at h
@@ -475,6 +480,93 @@ theorem pullback_div_apply (f : X ⟶ W) [Flat f] [f.IsOver (Spec (.of k))] (n :
   · rw [map_subschemeι_apply_eq_zero h, mul_zero]
 
 end OverField
+
+section Integral
+
+variable [IsIntegral X] [IsIntegral W] [IsLocallyNoetherian X] [IsLocallyNoetherian W]
+
+/-- The order of the image of a local element under a flat map is multiplied by the
+pullback multiplicity at the point. -/
+private lemma ord_stalkMap_eq_mul_pullbackMultiplicity (f : X ⟶ W) [Flat f]
+    {x : X} (c : W.presheaf.stalk (f x)) :
+    X.ord (algebraMap _ X.functionField (f.stalkMap x c)) x =
+      W.ord (algebraMap _ W.functionField c) (f x) *
+        (AlgebraicCycle.pullbackMultiplicity f x : ℤ) := by
+  by_cases hy : coheight (f x) = 1
+  · have hcodim : coheight x = 1 ↔ f.IsFiberGenericPoint x := by
+      have : QuasiSober (f ⁻¹' {f x}) := (f.fiberHomeo (f x)).symm.isOpenEmbedding.quasiSober
+      have hfiber : f.IsFiberGenericPoint x ↔
+          coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) = 0 := by
+        rw [f.isFiberGenericPoint_iff, ← TauCeti.isMax_iff_mem_genericPoints]
+        rw [← specializationPreorder_subtype]
+        exact (@coheight_eq_zero _ (specializationPreorder (f ⁻¹' {f x})) ⟨x, rfl⟩).symm
+      rw [f.coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap f), hy, hfiber]
+      exact ⟨fun h ↦ ENat.add_right_injective_of_ne_top (by simp : (1 : ℕ∞) ≠ ⊤)
+        (h.trans (add_zero 1).symm), fun h ↦ by rw [h, add_zero]⟩
+    by_cases hx' : coheight x = 1
+    · have hlen := IsLocalRing.length_quotient_map_comp
+        (RingHom.id (W.presheaf.stalk (f x))) (f.stalkMap x).hom (Flat.stalkMap f x)
+        (Ideal.span {c})
+      rw [RingHom.comp_id, Ideal.map_span, Set.image_singleton, Ideal.map_id] at hlen
+      rw [ord_algebraMap_stalk hx', ord_algebraMap_stalk hy,
+        AlgebraicCycle.pullbackMultiplicity_of_isFiberGenericPoint f (hcodim.mp hx'),
+        ← Nat.cast_mul, ← ENat.toNat_mul]
+      exact congrArg (fun a : ℕ∞ ↦ (a.toNat : ℤ)) hlen
+    · rw [Scheme.ord_eq_zero_of_coheight_neq_one hx',
+        AlgebraicCycle.pullbackMultiplicity_of_not_isFiberGenericPoint f
+          (fun h ↦ hx' (hcodim.mpr h)),
+        Nat.cast_zero, mul_zero]
+  · rw [Scheme.ord_eq_zero_of_coheight_neq_one hy, zero_mul]
+    by_cases hx : coheight x = 1
+    · have hle : coheight (f x) ≤ 1 := by
+        rw [← hx, f.coheight_eq_coheight_add_coheight_preimage (Flat.generalizingMap f)]
+        exact le_self_add
+      have hzero := Order.lt_one_iff.mp (lt_of_le_of_ne hle hy)
+      have hgeneric := TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax
+        (coheight_eq_zero.mp hzero)
+      have hfield : IsField (W.presheaf.stalk (f x)) :=
+        isField_stalk_of_closure_mem_irreducibleComponents W (f x) (by
+          rw [hgeneric, genericPoint_closure, irreducibleComponents_eq_singleton]
+          exact Set.mem_singleton _)
+      rcases eq_or_ne c 0 with rfl | hc
+      · simp only [map_zero, Scheme.ord_zero, Pi.zero_apply]
+      · let := hfield.toField
+        exact Scheme.ord_algebraMap_eq_zero_of_isUnit
+          ((isUnit_iff_ne_zero.mpr hc).map (f.stalkMap x).hom)
+    · exact Scheme.ord_eq_zero_of_coheight_neq_one hx _
+
+/-- **Flat pullback of a principal cycle on integral schemes.** For a flat morphism of locally
+Noetherian integral schemes, `f^* div(r) = div(f^* r)`. No base field, finite-type or
+relative-dimension hypothesis is required. -/
+@[simp]
+theorem pullback_div (f : X ⟶ W) [Flat f] (r : W.functionFieldˣ) :
+    haveI : IsDominant f :=
+      f.isMaximallyDominating_iff_isDominant.mp f.isMaximallyDominating_of_flat
+    AlgebraicCycle.pullback f (div r) = div (Units.map f.functionFieldMap.hom.toMonoidHom r) := by
+  have : IsDominant f := f.isMaximallyDominating_iff_isDominant.mp f.isMaximallyDominating_of_flat
+  ext x
+  rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.div_apply, AlgebraicCycle.div_apply]
+  simp only [Units.coe_map, RingHom.coe_toMonoidHom]
+  obtain ⟨p, q, hq, hpq⟩ :=
+    IsFractionRing.div_surjective (A := W.presheaf.stalk (f x)) (r : W.functionField)
+  have hq0 := nonZeroDivisors.ne_zero hq
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    simp only [map_zero, zero_div] at hpq
+    exact r.ne_zero hpq.symm
+  have hnz (c : W.presheaf.stalk (f x)) (hc : c ≠ 0) :
+      algebraMap _ X.functionField (f.stalkMap x c) ≠ 0 := by
+    rw [← f.functionFieldMap_algebraMap_stalk]
+    exact (map_ne_zero f.functionFieldMap.hom).mpr (Scheme.algebraMap_functionField_ne_zero hc)
+  rw [← hpq, map_div₀, f.functionFieldMap_algebraMap_stalk,
+    f.functionFieldMap_algebraMap_stalk,
+    Scheme.ord_div _ (Scheme.algebraMap_functionField_ne_zero hp0)
+      (Scheme.algebraMap_functionField_ne_zero hq0),
+    Scheme.ord_div _ (hnz p hp0) (hnz q hq0),
+    ord_stalkMap_eq_mul_pullbackMultiplicity f,
+    ord_stalkMap_eq_mul_pullbackMultiplicity f, sub_mul]
+
+end Integral
 
 end Scheme.Hom
 

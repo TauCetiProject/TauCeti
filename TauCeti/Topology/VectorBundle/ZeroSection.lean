@@ -20,10 +20,12 @@ sections of a bundle meet only over the points where they agree. No topology or 
 is used for these.
 
 The nonzero vectors form the complement of the zero section (`TauCeti.zeroSectionCompl`,
-`TauCeti.zeroSectionCompl_eq_compl_range`). In a real topological vector bundle they form an open
-set (`TauCeti.isOpen_zeroSectionCompl`), so a continuous section is nonzero on an open set
-(`Continuous.isOpen_setOf_ne_zero`), and a continuous map to the total space meets the zero
-section in a closed set (`Continuous.isClosed_setOf_snd_eq_zero`). The nonzero vectors are
+`TauCeti.zeroSectionCompl_eq_compl_range`). In a topological vector bundle over any nontrivially
+normed field they form an open set (`TauCeti.isOpen_zeroSectionCompl`), so a continuous section is
+nonzero on an open set (`Continuous.isOpen_setOf_ne_zero`), a section continuous at a point and
+nonzero there stays nonzero nearby (`ContinuousAt.eventually_section_ne_zero`), and a continuous
+map to the total space meets the zero section in a closed set
+(`Continuous.isClosed_setOf_snd_eq_zero`). The nonzero vectors are
 σ-compact when the base and the model fibre are locally compact and second countable
 (`TauCeti.isSigmaCompact_zeroSectionCompl`). The base and the fibres may lie in different
 universes.
@@ -35,7 +37,7 @@ containing all zeros of both sections, identifies their zero sets
 
 public section
 
-open Bundle Set
+open Bundle Set Topology
 
 namespace Bundle
 
@@ -94,18 +96,23 @@ theorem zeroSectionCompl_eq_compl_range :
 
 end Compl
 
-variable {B : Type*} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type*) [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
-  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+section Open
 
-/-- The nonzero vectors of a real vector bundle form an open set. -/
+variable {B : Type*} [TopologicalSpace B] (𝕜 : Type*) [NontriviallyNormedField 𝕜] (F : Type*)
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] (E : B → Type*) [TopologicalSpace (TotalSpace F E)]
+  [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E]
+
+include 𝕜
+
+/-- The nonzero vectors of a vector bundle form an open set. -/
 theorem isOpen_zeroSectionCompl : IsOpen (zeroSectionCompl F E) := by
   refine isOpen_iff_forall_mem_open.2 fun v hv ↦ ?_
   let e := trivializationAt F E v.proj
   -- Over the base set of `e`, a vector is nonzero exactly when its coordinate in `F` is.
   have key (w : TotalSpace F E) (hw : w ∈ e.source) : (e w).2 ≠ 0 ↔ w.snd ≠ 0 := by
-    rw [← e.continuousLinearEquivAt_apply' (R := ℝ) w hw]
-    exact map_ne_zero_iff _ (e.continuousLinearEquivAt ℝ _ _).injective
+    rw [← e.continuousLinearEquivAt_apply' (R := 𝕜) w hw]
+    exact map_ne_zero_iff _ (e.continuousLinearEquivAt 𝕜 _ _).injective
   refine ⟨e.source ∩ e ⁻¹' (univ ×ˢ {0}ᶜ), fun w ⟨hw, hw'⟩ ↦
     mem_zeroSectionCompl.2 ((key w hw).1 hw'.2),
     e.continuousOn.isOpen_inter_preimage e.open_source (isOpen_univ.prod isOpen_compl_singleton),
@@ -113,27 +120,37 @@ theorem isOpen_zeroSectionCompl : IsOpen (zeroSectionCompl F E) := by
     mem_univ _, (key v FiberBundle.mem_trivializationAt_proj_source).2 (mem_zeroSectionCompl.1 hv)⟩
 
 variable {F E} in
-/-- The points where a continuous section of a real vector bundle does not vanish form an open
-set: they are the preimage of the nonzero vectors. -/
+/-- The points where a continuous section of a vector bundle does not vanish form an open set:
+they are the preimage of the nonzero vectors. -/
 theorem _root_.Continuous.isOpen_setOf_ne_zero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) : IsOpen {b | s b ≠ 0} :=
-  (isOpen_zeroSectionCompl F E).preimage hs
+  (isOpen_zeroSectionCompl 𝕜 F E).preimage hs
 
 variable {F E} in
-/-- The points where a continuous map to the total space of a real vector bundle meets the zero
-section form a closed set: they are the complement of the preimage of the nonzero vectors. -/
+/-- A section of a vector bundle that is continuous at a point and nonzero there is nonzero near
+that point: it is eventually in the open set of nonzero vectors. -/
+theorem _root_.ContinuousAt.eventually_section_ne_zero {s : ∀ b, E b} {b₀ : B}
+    (hs : ContinuousAt (fun b ↦ TotalSpace.mk' F b (s b)) b₀) (hs₀ : s b₀ ≠ 0) :
+    ∀ᶠ b in 𝓝 b₀, s b ≠ 0 :=
+  hs ((isOpen_zeroSectionCompl 𝕜 F E).mem_nhds hs₀)
+
+variable {F E} in
+/-- The points where a continuous map to the total space of a vector bundle meets the zero section
+form a closed set: they are the complement of the preimage of the nonzero vectors. -/
 theorem _root_.Continuous.isClosed_setOf_snd_eq_zero {X : Type*} [TopologicalSpace X]
     {f : X → TotalSpace F E} (hf : Continuous f) : IsClosed {x | (f x).snd = 0} :=
-  isOpen_compl_iff.1 ((isOpen_zeroSectionCompl F E).preimage hf)
+  isOpen_compl_iff.1 ((isOpen_zeroSectionCompl 𝕜 F E).preimage hf)
 
-/-- The nonzero vectors of a real vector bundle with locally compact second-countable base and
+/-- The nonzero vectors of a vector bundle with locally compact second-countable base and
 model fibre form a σ-compact set: they are open in the total space, which is locally compact and
 second countable. -/
 theorem isSigmaCompact_zeroSectionCompl [LocallyCompactSpace B] [SecondCountableTopology B]
     [LocallyCompactSpace F] [SecondCountableTopology F] :
     IsSigmaCompact (zeroSectionCompl F E) := by
-  have := (isOpen_zeroSectionCompl F E).locallyCompactSpace
+  have := (isOpen_zeroSectionCompl 𝕜 F E).locallyCompactSpace
   exact isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance
+
+end Open
 
 section SectionZeros
 

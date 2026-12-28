@@ -489,12 +489,13 @@ theorem exists_three_mul_eq_one_padicInt_two : ∃ u : ℤ_[2], 3 * u = 1 := by
 
 variable {u : ℤ_[2]}
 
-/-- The inverse of `3` in `ℤ₂` reduces to `1` modulo `2`. -/
-private theorem toZMod_eq_one (hu : 3 * u = 1) : PadicInt.toZMod u = 1 := by
-  have := congr_arg PadicInt.toZMod hu
+/-- An inverse of `3` is mapped to `1` by every ring homomorphism to `𝔽₂`. -/
+private theorem map_eq_one {A : Type*} [CommRing A] (π : A →+* ZMod 2) {u : A} (hu : 3 * u = 1) :
+    π u = 1 := by
+  have := congr_arg π hu
   rw [map_mul, map_one, map_ofNat] at this
   revert this
-  generalize PadicInt.toZMod u = a
+  generalize π u = a
   revert a
   decide
 
@@ -526,7 +527,7 @@ theorem centerMapRingHom_toZMod_smul_one_add_r_add_r_sq (hu : 3 * u = 1) :
       toCenter (1 + of (ZMod 2) C₃ r + of (ZMod 2) C₃ (r ^ 2)) := by
   refine Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))
   rw [coe_centerMapRingHom, coe_toCenter, coeff_mapRingHom, coeff_smul_one_add_r_add_r_sq,
-    toZMod_eq_one hu]
+    map_eq_one _ hu]
   fin_cases g <;> simp +decide [one_def, Finsupp.single_apply]
 
 /-- **Lifting the blocks of `𝔽₂[C₃]`.** `(1 + r + r²)/3`, the lift of the block `1 + r + r²` of
@@ -547,7 +548,7 @@ theorem centerMapRingHom_toZMod_smul_two_sub_r_sub_r_sq (hu : 3 * u = 1) :
   refine Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))
   rw [coe_centerMapRingHom, coe_toCenter, smul_two_sub_r_sub_r_sq hu, map_sub, map_one,
     coeff_sub, sub_apply, coeff_mapRingHom, coeff_smul_one_add_r_add_r_sq,
-    toZMod_eq_one hu]
+    map_eq_one _ hu]
   fin_cases g <;> simp +decide [one_def, Finsupp.single_apply]
 
 /-- **Lifting the blocks of `𝔽₂[C₃]`.** `(2 - r - r²)/3`, the lift of the block `r + r²` of
@@ -597,18 +598,28 @@ theorem isIdempotentElem_smulRotationSumS₃ {R : Type*} [CommRing R] {u : R} (h
   congr 1
   linear_combination u * hu
 
-/-- The reduction of `(1 + ρ + ρ²)/3 ∈ ℤ₂[S₃]` in `𝔽₂[S₃]` is the block `1 + ρ + ρ²`. -/
-theorem centerMapRingHom_toZMod_smulRotationSumS₃ (hu : 3 * u = 1) :
-    centerMapRingHom S₃ PadicInt.toZMod (smulRotationSumS₃ u) = blockOneS₃ := by
+/-- Every ring homomorphism `π : A →+* 𝔽₂`, for instance the reduction of `ℤ₂`, maps
+`(1 + ρ + ρ²)/3 ∈ A[S₃]` to the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerMapRingHom_smulRotationSumS₃ {A : Type*} [CommRing A] (π : A →+* ZMod 2) {u : A}
+    (hu : 3 * u = 1) : centerMapRingHom S₃ π (smulRotationSumS₃ u) = blockOneS₃ := by
   refine Subtype.ext ?_
-  rw [coe_centerMapRingHom, mapRingHom_smulRotationSumS₃, toZMod_eq_one hu, one_smul,
+  rw [coe_centerMapRingHom, mapRingHom_smulRotationSumS₃, map_eq_one _ hu, one_smul,
     coe_blockOneS₃]
+
+/-- Every ring homomorphism `π : A →+* 𝔽₂`, for instance the reduction of `ℤ₂`, maps
+`1 - (1 + ρ + ρ²)/3 ∈ A[S₃]` to the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerMapRingHom_one_sub_smulRotationSumS₃ {A : Type*} [CommRing A] (π : A →+* ZMod 2)
+    {u : A} (hu : 3 * u = 1) :
+    centerMapRingHom S₃ π (1 - smulRotationSumS₃ u) = blockTwoS₃ := by
+  refine (map_sub _ _ _).trans ?_
+  rw [map_one, centerMapRingHom_smulRotationSumS₃ _ hu]
+  exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
 
 /-- `(1 + ρ + ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
 theorem isBlockIdempotent_smulRotationSumS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (smulRotationSumS₃ u) := by
   rw [← isBlockIdempotent_centerMapRingHom_toZMod_iff (isIdempotentElem_smulRotationSumS₃ hu),
-    centerMapRingHom_toZMod_smulRotationSumS₃ hu]
+    centerMapRingHom_smulRotationSumS₃ _ hu]
   exact isBlockIdempotent_blockOneS₃
 
 /-- `(2 - ρ - ρ²)/3 = 1 - (1 + ρ + ρ²)/3` in `ℤ₂[S₃]`. -/
@@ -630,10 +641,7 @@ theorem isBlockIdempotent_one_sub_smulRotationSumS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (1 - smulRotationSumS₃ u) := by
   refine (isBlockIdempotent_centerMapRingHom_toZMod_iff
     (isIdempotentElem_smulRotationSumS₃ hu).one_sub).1 ?_
-  have h : centerMapRingHom S₃ PadicInt.toZMod (1 - smulRotationSumS₃ u) = blockTwoS₃ := by
-    refine (map_sub _ _ _).trans ?_
-    rw [map_one, centerMapRingHom_toZMod_smulRotationSumS₃ hu]
-    exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
+  have h := centerMapRingHom_one_sub_smulRotationSumS₃ PadicInt.toZMod hu
   exact h ▸ isBlockIdempotent_blockTwoS₃
 
 /-- The ordinary idempotents `(1 ± t)/2` of `ℚ₂[C₂]` are not in `ℤ₂[C₂]`: no `x ∈ ℤ₂[C₂]`

@@ -74,16 +74,14 @@ open TauCeti
 
 namespace BialgHom
 
-universe u
+universe u w
 
 variable {k H X : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   [ConnectedSpace (PrimeSpectrum H)] [CommGroup X]
 
-/-- **A diagonalizable subgroup of a connected group is central exactly when it has no nontrivial
-adjoint weight.** Let `π` present a homomorphism `D(X) → G` to a connected affine group of finite
-type over a field. The centralizer of `D(X)` is all of `G` exactly when `D(X)` acts trivially on
-the Lie algebra of `G`. The group `G` need not be smooth, and `D(X)` need not be reduced. -/
-theorem centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
+/-- The case of `BialgHom.centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty` in
+which the characters lie in the universe of the base field. -/
+private theorem centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty_aux
     (π : H →ₐc[k] MonoidAlgebra k X) :
     centralizerHopfIdeal π = ⊥ ↔ Derivation.nontrivialAdjointWeights π = ∅ := by
   have hmem := cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff π
@@ -109,6 +107,22 @@ theorem centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
     refine HopfIdeal.eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal fun n ↦ ?_
     rw [centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal] at hsq ⊢
     exact ComoduleAlgebra.fixedPointIdeal_le_pow hsq n
+
+/-- **A diagonalizable subgroup of a connected group is central exactly when it has no nontrivial
+adjoint weight.** Let `π` present a homomorphism `D(X) → G` to a connected affine group of finite
+type over a field. The centralizer of `D(X)` is all of `G` exactly when `D(X)` acts trivially on
+the Lie algebra of `G`. The group `G` need not be smooth, `D(X)` need not be reduced, and the
+characters may lie in another universe. -/
+theorem centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
+    {X : Type w} [CommGroup X] [Small.{u} X] (π : H →ₐc[k] MonoidAlgebra k X) :
+    centralizerHopfIdeal π = ⊥ ↔ Derivation.nontrivialAdjointWeights π = ∅ := by
+  have he : ⇑(Shrink.mulEquiv.symm : X ≃* Shrink.{u} X).toMonoidHom ⁻¹' {1} = {1} :=
+    Set.ext fun _ ↦ map_eq_one_iff _ Shrink.mulEquiv.symm.injective
+  rw [← centralizerHopfIdeal_mapDomainBialgHom_shrink_comp.{_, _, _, u},
+    centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty_aux,
+    Derivation.nontrivialAdjointWeights_eq_empty_iff,
+    Derivation.adjointWeightSpace_mapDomainBialgHom_comp, he, iSup_singleton,
+    Derivation.nontrivialAdjointWeights_eq_empty_iff]
 
 /-- **The central subgroups of a diagonalizable subgroup.** Let `G` be connected of finite type
 over a field. For a homomorphism `q : X →* Y` of character groups, the image of
@@ -159,8 +173,8 @@ theorem inv_mul_mem_closure_nontrivialAdjointWeights
     by_contra hne
     have hle : DiagonalizableGroup.weightSpace V π.toCoalgHom w ≤
         DiagonalizableGroup.weightSpace V πQ.toCoalgHom (q w) := by
-      rw [BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
-      exact le_iSup₂_of_le w rfl le_rfl
+      rw [BialgHom.comp_toCoalgHom]
+      exact DiagonalizableGroup.weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ q w
     exact hw (le_bot_iff.mp
       (hle.trans_eq (DiagonalizableGroup.weightSpace_eq_bot_of_eq_top hz hne)))
   exact QuotientGroup.eq.mp ((hclass hx).trans (hclass hy).symm)

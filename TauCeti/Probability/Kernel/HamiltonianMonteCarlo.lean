@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Kernel.AuxiliaryVariable
-public import TauCeti.Probability.Kernel.MetropolisHastings
+public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Statistics.Bayes.Leapfrog.Basic
 import TauCeti.Probability.Kernel.Invariance
 

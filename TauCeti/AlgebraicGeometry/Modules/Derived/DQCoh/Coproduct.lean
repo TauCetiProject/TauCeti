@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
@@ -28,6 +29,8 @@ Let `f : X ⟶ Y` be a quasi-compact quasi-separated morphism of schemes. The to
 complexes with quasi-coherent cohomology, the canonical map `⨁ Rf_* Lᵢ ⟶ Rf_* (⨁ Lᵢ)` is an
 isomorphism. Equivalently, the restriction of `Rf_*` to `D_QCoh(𝒪_X)` preserves coproducts
 (`AlgebraicGeometry.Scheme.Hom.preservesColimitsOfShape_discrete_ι_comp_totalDirectImage`).
+The public full-subcategory lift instance also gives coproduct preservation for
+`AlgebraicGeometry.Scheme.Hom.totalDirectImageDQCoh`.
 This is [Stacks, Lemma 36.4.5](https://stacks.math.columbia.edu/tag/08DZ), the input that Brown
 representability needs to construct the right adjoint of `Rf_*`.
 
@@ -299,32 +302,21 @@ quasi-separated opens of a quasi-compact quasi-separated source. -/
 private theorem preservesDQCohCoproducts_of_isAffine_target {X Y : Scheme.{u}}
     [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y) [IsAffine Y] [CompactSpace X]
     [QuasiSeparatedSpace X] : PreservesDQCohCoproducts X ι f.totalDirectImage := by
-  let P (U : X.Opens) := ∀ {T : Scheme.{u}} (j : T ⟶ X) [IsOpenImmersion j], j.opensRange = U →
+  let P (_ : Unit) {T : Scheme.{u}} (j : T ⟶ X) :=
     PreservesDQCohCoproducts T ι (j ≫ f).totalDirectImage
-  have h : P ⊤ := Scheme.Opens.induction_on_isCompact_isQuasiSeparated ⊤ isCompact_univ
-    isQuasiSeparated_univ (P := P)
-    (fun U hU T j _ hj ↦ by
+  obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
+    (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
+    (fun U hU ↦ ⟨(), fun j _ hj ↦ by
       have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
-      exact preservesDQCohCoproducts_of_isAffine (j ≫ f)) (by
-    intro U V hU _ _ hPU hPV _ T j _ hj
-    let A := j ⁻¹ᵁ U
-    let B := j ⁻¹ᵁ V
-    have hAB : A ⊔ B = ⊤ := by
-      rw [← j.preimage_sup]
-      exact j.preimage_eq_top_of_opensRange_le hj.le
-    have hA : ((j ⁻¹ᵁ U).ι ≫ j).opensRange = U :=
-      j.opensRange_preimage_ι_comp_of_le (le_sup_left.trans hj.ge)
-    -- The inclusion of `A` is quasi-compact: `A` is quasi-compact and `X` is quasi-separated,
-    -- so `A ⟶ X` is quasi-compact, and `j` is separated.
-    have : CompactSpace A := (A.ι ≫ j).compactSpace_of_isCompact_opensRange (by rw [hA]; exact hU)
-    have : QuasiCompact A.ι := .of_comp A.ι j
-    refine preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
-      (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_
-    · rw [← Category.assoc]
-      exact hPU (A.ι ≫ j) hA
-    · rw [← Category.assoc]
-      exact hPV (B.ι ≫ j) (j.opensRange_preimage_ι_comp_of_le (le_sup_right.trans hj.ge)))
-  simpa using h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)
+      exact preservesDQCohCoproducts_of_isAffine (j ≫ f)⟩) (by
+      intro T j _ _ A B hA' _ hAB _ _ _ hA hB _
+      have : CompactSpace A := isCompact_iff_compactSpace.mp hA'
+      have : QuasiCompact A.ι := .of_comp A.ι j
+      refine preservesDQCohCoproducts_of_two_opens (j ≫ f) A B hAB
+        (preservesDQCohCoproducts_of_isOpenImmersion A.ι) ?_ ?_
+      · simpa only [P, Category.assoc] using hA
+      · simpa only [P, Category.assoc] using hB)
+  simpa only [P, Category.id_comp] using h (𝟙 X) (Scheme.Hom.opensRange_of_isIso _)
 
 /-- **Total direct images commute with direct sums of quasi-coherent complexes.** For a
 quasi-compact quasi-separated morphism `f : X ⟶ Y` and a family `Lᵢ` of objects of `D(𝒪_X)` with

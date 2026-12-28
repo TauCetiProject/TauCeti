@@ -110,11 +110,9 @@ theorem gammaRatioLogCoeff_one_left (j : ℕ) : gammaRatioLogCoeff (1 : K) j = 0
 theorem gammaRatioLogCoeff_add_one (α : K) (j : ℕ) :
     gammaRatioLogCoeff (α + 1) j = gammaRatioLogCoeff α j + (-1) ^ (j + 1) * α ^ j / j := by
   have : CharZero K := algebraRat.charZero K
-  have hB := congrArg (aeval α) (Polynomial.bernoulli_comp_one_add_X (j + 1))
-  simp only [aeval_comp, map_add, map_one, aeval_X, map_mul, map_pow, map_natCast,
-    Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at hB
   have hj1 : (j : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero j
-  rw [gammaRatioLogCoeff_eq, gammaRatioLogCoeff_eq, add_comm α, hB]
+  rw [gammaRatioLogCoeff_eq, gammaRatioLogCoeff_eq, add_comm α, aeval_bernoulli_one_add,
+    Nat.add_sub_cancel, Nat.cast_add_one]
   rcases eq_or_ne j 0 with rfl | hj
   · simp
   · have hj0 : (j : K) ≠ 0 := Nat.cast_ne_zero.2 hj

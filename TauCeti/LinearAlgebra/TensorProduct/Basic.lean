@@ -22,11 +22,12 @@ functional, and records its behavior on pure tensors and under tensor-product ma
 Such contractions extract coordinates and test tensor identities, supporting componentwise
 arguments about coactions and weight spaces. The file also proves the tensor identity that makes
 the Casimir element of a trace commute with multiplication, and writes every tensor as a sum of
-pure tensors over a finite spanning family of the right factor. It also expands pure tensors
-with a multiset sum in one factor, and pure tensors of two finite linear combinations. It
-shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
-`M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the tensor product of two semilinear
-endomorphisms on pure tensors and on pure tensors of eigenvectors.
+pure tensors over a finite spanning family of the right factor. More generally, it gives an
+induction principle for tensors by pure tensors whose right factors lie in one of a family of
+spanning submodules. It also expands pure tensors with a multiset sum in one factor, and pure
+tensors of two finite linear combinations. It shows that a scalar action which can be moved across
+`M ⊗[R] N` can also be moved across `M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the
+tensor product of two semilinear endomorphisms on pure tensors and on pure tensors of eigenvectors.
 
 ## Main declarations
 
@@ -37,6 +38,9 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
   on either pair of factors.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
+* `LinearMap.smul_eq_zero_of_lTensor_eq_zero` and `LinearMap.smul_mem_range_lTensor`: if `g ∘ f`,
+  respectively `f ∘ g`, is multiplication by `s`, then `s` kills the kernel, respectively the
+  cokernel, of `P ⊗ f`.
 * `LinearMap.baseChange_bijective_of_comp_eq_smul`: a linear map with scalar inverse composites
   becomes bijective after base change to an algebra in which both scalars are units.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
@@ -59,6 +63,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
 * `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
   `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map_of_eq_mul`: the same for semilinear maps, if the functionals agree
+  up to a factor.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm`: contraction against a product of
@@ -81,6 +87,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
   `TensorProduct.map` negates the tensor-product map.
 * `TensorProduct.exists_eq_sum_tmul_of_span_eq_top`: over a finite spanning family of the right
   factor, every tensor is a sum of pure tensors with those right factors.
+* `TensorProduct.inductionOn_iSup`: induction on pure tensors whose right factors lie in one of the
+  members of a family of submodules spanning the right factor.
 * `TensorProduct.nontrivial_right`: the right factor is nontrivial when the tensor product is.
 * `TensorProduct.mk_one_eq_rTensor_comp_lid_symm`: the map `M → A ⊗[R] M`, `m ↦ 1 ⊗ m`, is the
   structure map `R → A` tensored with `M`.
@@ -175,6 +183,20 @@ theorem lTensor_lTensor_of_comp_eq_smul {W A B : Type*} [Semiring W] [Algebra R 
     g₂.lTensor W (g₁.lTensor W x) = algebraMap R W r • x := by
   rw [← LinearMap.lTensor_comp_apply, hg, LinearMap.lTensor_smul, LinearMap.lTensor_id,
     LinearMap.smul_apply, LinearMap.id_apply, IsScalarTower.algebraMap_smul]
+
+/-- If `g ∘ f` is multiplication by `s`, then `s` kills the kernel of `P ⊗ f`. -/
+theorem smul_eq_zero_of_lTensor_eq_zero {f : M →ₗ[R] N} {g : N →ₗ[R] M} {s : R} (P : Type*)
+    [AddCommMonoid P] [Module R P] (h : g ∘ₗ f = s • .id) {x : P ⊗[R] M}
+    (hx : f.lTensor P x = 0) : s • x = 0 := by
+  have := congr($(congrArg (lTensor P) h) x)
+  simpa [lTensor_comp, hx] using this.symm
+
+/-- If `f ∘ g` is multiplication by `s`, then `s` kills the cokernel of `P ⊗ f`. -/
+theorem smul_mem_range_lTensor {f : M →ₗ[R] N} {g : N →ₗ[R] M} {s : R} (P : Type*)
+    [AddCommMonoid P] [Module R P] (h : f ∘ₗ g = s • .id) (y : P ⊗[R] N) :
+    s • y ∈ range (f.lTensor P) := by
+  have := congr($(congrArg (lTensor P) h) y)
+  exact ⟨g.lTensor P y, by simpa [lTensor_comp] using this⟩
 
 /-- A linear map `f` with two scalar inverse composites, `g ∘ₗ f = r • id` and `f ∘ₗ g = s • id`,
 becomes bijective after base change to any algebra `A` in which both scalars become units. -/
@@ -326,6 +348,19 @@ theorem tensorComponent_map {M' : Type x} {N' : Type y}
   induction t using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul m n => simp
+
+/-- Contraction is natural for semilinear maps `f` and `g` along a ring homomorphism `σ`: if the
+functionals satisfy `psi (g n) = u * σ (phi n)`, then contracting `f m ⊗ g n` against `psi` is `u`
+times the image under `f` of the contraction of `m ⊗ n` against `phi`. -/
+theorem tensorComponent_map_of_eq_mul {A B V W V' W' : Type*} [CommSemiring A] [CommSemiring B]
+    {σ : A →+* B} [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+    [AddCommMonoid V'] [Module B V'] [AddCommMonoid W'] [Module B W'] {phi : W →ₗ[A] A}
+    {psi : W' →ₗ[B] B} {g : W →ₛₗ[σ] W'} {u : B} (h : ∀ n, psi (g n) = u * σ (phi n))
+    (f : V →ₛₗ[σ] V') (t : V ⊗[A] W) :
+    tensorComponent psi (TensorProduct.map f g t) = u • f (tensorComponent phi t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m n => simp [h, mul_smul]
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 /-- Taking a right tensor component commutes with a map on the left factor. -/
 @[simp]
@@ -586,6 +621,23 @@ theorem exists_eq_sum_tmul_of_span_eq_top {κ : Type*} [Fintype κ] {n : κ → 
     obtain ⟨m, rfl⟩ := hx
     obtain ⟨m', rfl⟩ := hy
     exact ⟨m + m', by simp [add_tmul, Finset.sum_add_distrib]⟩
+
+/-- **Induction on homogeneous pure tensors.** If the submodules `p i` span `N`, then a property of
+elements of `M ⊗ N` holds for all of them as soon as it holds for `0` and for the pure tensors
+`m ⊗ n` with `n` in one of the `p i`, and is stable under addition. -/
+@[elab_as_elim]
+theorem inductionOn_iSup {ι : Sort*} {p : ι → Submodule R N} (hp : ⨆ i, p i = ⊤)
+    {motive : M ⊗[R] N → Prop} (z : M ⊗[R] N) (zero : motive 0)
+    (tmul : ∀ (i : ι) (m : M), ∀ n ∈ p i, motive (m ⊗ₜ n))
+    (add : ∀ y z, motive y → motive z → motive (y + z)) : motive z := by
+  induction z with
+  | add y z hy hz => exact add y z hy hz
+  | tmul m n =>
+    have hn : n ∈ ⨆ i, p i := hp ▸ Submodule.mem_top
+    induction hn using Submodule.iSup_induction' with
+    | mem i n hn => exact tmul i m n hn
+    | zero => simpa using zero
+    | add n n' _ _ h h' => simpa only [tmul_add] using add _ _ h h'
 
 /-- Splitting `F ⊗ F - id - (D ⊗ id + id ⊗ D)` into the terms in which one factor is the defect
 `F - id - D` and the term `(F - id) ⊗ (F - id)` in which both factors move. -/

@@ -133,6 +133,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.coe_finiteRationalEmbedding_standard`,
+  `TauCeti.FramedHermitianSpace.coe_infiniteRationalEmbedding_standard`: the rational embeddings of
+  `I_n` map the matrix entries.
 * `TauCeti.FramedHermitianSpace.mem_lattice_iff_of_frame_snd_eq_mul`: if the finite frame is
   `B k` with `k ∈ GL_n(Ô)`, the lattice is the set of vectors with integral coordinates in `B`.
 * `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of a (possibly
@@ -805,14 +808,9 @@ theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : G
     (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
     (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {y : ι → E} :
     y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  -- `B = x_f k⁻¹`, so `B⁻¹ y = k (x_f⁻¹ y)`, and `k ∈ GL_n(Ô)` preserves integrality.
-  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [mem_lattice_iff, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul,
-    ← mulVec_mulVec]
-  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  V.mem_lattice_iff.trans
+    (FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul hk h)
 
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/
@@ -924,6 +922,11 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
 @[simp]
 theorem gram_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gram = V.gram :=
   (rfl)
+
+/-- Moving a space does not change its Gram pairing. -/
+@[simp]
+theorem gramForm_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) : (g • V).gramForm = V.gramForm :=
+  LinearMap.ext₂ fun v w ↦ by rw [gramForm_apply, gramForm_apply, gram_smul]
 
 /-- The frame of the moved space `V · g` is `x g`. -/
 @[simp]
@@ -1127,6 +1130,20 @@ theorem gram_standard : (standard E ι).gram = 1 :=
 @[simp]
 theorem frame_standard : (standard E ι).frame = 1 :=
   (rfl)
+
+/-- The finite rational embedding of the standard space maps the matrix entries into `𝔸_f`: its
+frame is `1`. -/
+theorem coe_finiteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
+  rw [coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+
+/-- The archimedean rational embedding of the standard space maps the matrix entries into `E_∞`:
+its frame is `1`. -/
+theorem coe_infiniteRationalEmbedding_standard (γ : unitaryGroupOf (standard E ι).gram) :
+    ((standard E ι).infiniteRationalEmbedding γ : GL ι (InfiniteAdeleRing E)) =
+      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ := by
+  rw [coe_infiniteRationalEmbedding, frame_standard, Prod.fst_one, inv_one, one_mul, mul_one]
 
 /-- **The rational points of the standard space** are the elements of `G_f` whose entries lie in
 `E`. -/

@@ -48,9 +48,9 @@ varies the coefficients.
   `Scheme.Modules.finite_cohomology_of_kernel_cokernel`:
   over a Noetherian base, finiteness transfers along a monomorphism in degree zero and along a
   morphism with finite cohomology of its kernel, cokernel and target in all degrees;
-* `Scheme.Modules.exact_sections` and `Scheme.Modules.sections_injective`: global sections are
-  left exact, and `Scheme.Modules.sections_surjective`: they are exact on the right as soon as
-  `H¹(X, M₁)` vanishes. This last statement is the form in which the sequence is normally used;
+* `Scheme.Modules.sections_surjective`: global sections are exact on the right as soon as
+  `H¹(X, M₁)` vanishes. This is the form in which the sequence is normally used. Sections over
+  every open are left exact, by `AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`;
 * `Scheme.Modules.cohomologyδ_naturality`, the naturality of the connecting map in the short
   exact sequence, and the linearity it gives: `Scheme.Modules.cohomologyδLinear` over the ring
   of global functions and `Scheme.Modules.cohomologyδBaseLinear` over the base ring of a scheme
@@ -134,27 +134,10 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.coe_cohomologyMapLinear {M N : X.M
   rw [cohomologyMapLinear_apply, cohomologyFunctor_map]
   exact AddCommGrpCat.ofHom_apply (cohomologyMap f n) x
 
-private lemma sections_ladder {M N : X.Modules} (f : M ⟶ N) :
-    (f.app ⊤).hom.comp (cohomologyZeroEquiv M) =
-      (cohomologyZeroEquiv N : Cohomology N 0 →+ Γ(N, ⊤)).comp (cohomologyMap f 0) := by
-  ext x
-  exact (cohomologyZeroEquiv_cohomologyMap f x).symm
-
 /-- A monomorphism of sheaves of modules is injective on cohomology in degree zero. -/
 theorem cohomologyMap_injective {M N : X.Modules} (f : M ⟶ N) [Mono f] :
     Function.Injective (cohomologyMap f 0) :=
   CategoryTheory.Sheaf.H.map_injective ((toSheaf X).map f)
-
-/-- Global sections are left exact: a monomorphism of sheaves of modules is injective on global
-sections. -/
-theorem sections_injective {M N : X.Modules} (f : M ⟶ N) [Mono f] :
-    Function.Injective ⇑(f.app ⊤) := by
-  intro a b hab
-  apply (cohomologyZeroEquiv M).symm.injective
-  apply cohomologyMap_injective f
-  apply (cohomologyZeroEquiv N).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, cohomologyZeroEquiv_cohomologyMap,
-    AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply, hab]
 
 /-- Multiplication by a global function on cohomology is the map induced by multiplication by
 that function on the coefficient sheaf. -/
@@ -242,13 +225,6 @@ theorem cohomologyδ_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (h₂₀ : Subsingleton (Cohomology S.X₂ n₀)) (h₂₁ : Subsingleton (Cohomology S.X₂ n₁)) :
     Function.Bijective (cohomologyδ hS n₀ n₁ h) :=
   CategoryTheory.Sheaf.H.δ_bijective (shortExact_map_toSheaf hS) n₀ n₁ h h₂₀ h₂₁
-
-/-- Global sections are left exact: the sections of `M₁` are exactly the sections of `M₂` that
-die in `M₃`. -/
-theorem exact_sections : Function.Exact ⇑(S.f.app ⊤) ⇑(S.g.app ⊤) :=
-  Function.Exact.of_ladder_addEquiv_of_exact (cohomologyZeroEquiv S.X₁)
-    (cohomologyZeroEquiv S.X₂) (cohomologyZeroEquiv S.X₃) (sections_ladder S.f)
-    (sections_ladder S.g) (exact_cohomologyMap_cohomologyMap hS 0)
 
 /-- If `H¹(X, M₁)` vanishes, then every global section of `M₃` lifts to a global section of `M₂`.
 This is the form in which the long exact sequence is normally used. -/

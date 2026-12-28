@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
@@ -92,10 +93,6 @@ noncomputable instance : Linear (σ.eqLocus (RingHom.id S)) (FrobeniusModuleCat 
 instance : HasFiniteBiproducts (FrobeniusModuleCat σ) :=
   HasFiniteBiproducts.of_hasFiniteCoproducts
 
-/-- The forgetful functor computes finite biproducts on the underlying modules. -/
-instance {J : Type*} [Finite J] : PreservesBiproductsOfShape J (forget σ) :=
-  preservesBiproductsOfShape_of_preservesCoproductsOfShape _
-
 /-- Binary direct sums `M ⊞ N` of linearized modules exist for every ring endomorphism. -/
 instance : HasBinaryBiproducts (FrobeniusModuleCat σ) :=
   hasBinaryBiproducts_of_finite_biproducts _
@@ -105,8 +102,7 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts in
 instance [Module.Finite S M.carrier] [Module.Finite S N.carrier] :
     Module.Finite S (M ⊞ N).carrier := by
   let e : (M.carrier × N.carrier) ≃ₗ[S] (M ⊞ N).carrier :=
-    ((forget σ).mapBiprod M N ≪≫
-      ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+    ((forget σ).mapBiprodLinearEquiv M N).symm
   exact Module.Finite.of_surjective e.toLinearMap e.surjective
 
 /-- Linearized Frobenius modules form an abelian category whenever extension of scalars along

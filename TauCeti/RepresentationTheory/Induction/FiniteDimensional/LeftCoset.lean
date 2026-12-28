@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Induction in free left-coset coordinates
@@ -27,7 +28,8 @@ The same relabelling of Tau Ceti's right-coset model `TauCeti.Rep.coindSubtypeEq
 left-coset coordinates `Representation.coindVEquivPi : coindV S.subtype ρ ≃ₗ[k] (G ⧸ S → V)` for
 coinduction, with no finiteness assumption on `S`. In them `g` permutes the cosets by
 `q ↦ g⁻¹ • q` and acts blockwise by the right-coset factors
-(`Representation.coindVEquivPi_conj_coind`).
+(`Representation.coindVEquivPi_conj_coind`). An element of the normal core of `S` fixes every coset,
+so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`).
 
 ## References
 
@@ -182,5 +184,24 @@ theorem coindVEquivPi_conj_coind (g : G) :
   rw [coindVEquivPi_apply_eq, coindVEquivPi_apply_eq,
     quotientRightRelEquivQuotientLeftRel_symm_smul]
   exact coindSubtypeEquivPi_ρ_apply (Rep.of ρ) g f _
+
+/-- **Elements of the normal core act diagonally on a coinduced representation.** If every conjugate
+of `g` lies in `S`, then `g` fixes every coset, and in the coordinates
+`Representation.coindVEquivPi` it acts on the coordinate at `q` by `ρ (t * g * t⁻¹)`, where `t` is
+the representative used for `q`. -/
+theorem coindVEquivPi_conj_coind_of_mem_normalCore {g : G} (hg : g ∈ S.normalCore) :
+    (coindVEquivPi S ρ).conj (coind S.subtype ρ g) =
+      LinearMap.piMap fun q : G ⧸ S ↦
+        ρ ⟨((quotientRightRelEquivQuotientLeftRel S).symm q).out * g *
+          ((quotientRightRelEquivQuotientLeftRel S).symm q).out⁻¹, hg _⟩ := by
+  rw [coindVEquivPi_conj_coind]
+  ext u q
+  simp only [LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.proj_apply,
+    LinearMap.funLeft_apply, LinearMap.coe_piMap, Pi.map_apply,
+    smul_eq_self_of_mem_normalCore (inv_mem hg)]
+  congr 2
+  refine rightCosetFactor_eq_of_fixed S g _ ?_
+  rw [← S.out_mul_mul_out_inv_mem_iff]
+  exact hg _
 
 end Representation

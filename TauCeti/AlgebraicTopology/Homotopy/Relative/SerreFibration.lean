@@ -95,6 +95,20 @@ theorem preimageBasedPairHom_snd_apply (A : Set B) (e : p ⁻¹' A)
     (TopPair.Hom.snd (preimageBasedPairHom p A e).toTopPairHom x).val = p x.val :=
   TopPair.ofSubsetMap_snd_apply p _ x
 
+/-- The map of pairs `(E, p⁻¹(A)) → (B, A)` and the map of based pairs
+`TauCeti.TopCat.preimageBasedPairHom` induce bijections of relative homotopy sets
+simultaneously. -/
+theorem bijective_relHomotopyGroupMap_ofSubsetMap_iff (A : Set B) (e : p ⁻¹' A) {N : Type v} :
+    Function.Bijective (RelHomotopyGroup.map (N := N)
+      (TopPair.Hom.toBased (TopPair.ofSubsetMap p (Set.mapsTo_preimage p A)) e)) ↔
+      Function.Bijective (RelHomotopyGroup.map (N := N) (preimageBasedPairHom p A e)) := by
+  have : (preimageBasedPairHom p A e).toTopPairHom =
+      TopPair.ofSubsetMap p (Set.mapsTo_preimage p A) :=
+    TopPair.hom_ext_of_fst _ <| TopCat.ext fun x ↦
+      (preimageBasedPairHom_fst_apply A e x).trans (TopPair.ofSubsetMap_fst_apply p _ x).symm
+  rw [← this]
+  exact BasedTopPair.Hom.bijective_relHomotopyGroupMap_toBased_iff _
+
 /-- **A Serre fibration induces surjections of relative homotopy sets.** For a Serre fibration
 `p : E ⟶ B`, `A ⊆ B` and `e ∈ p⁻¹(A)`, every class of `π_{n+1}(B, A, p e)` is the image of a class
 of `π_{n+1}(E, p⁻¹(A), e)`, where `n` is the cardinality of `N`. -/
