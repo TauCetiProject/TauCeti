@@ -97,6 +97,16 @@ theorem mem_zeroTermLattice {w : n₀ → 𝔸ᶠ[E]} :
         D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b ∈ piIntegralAdeles (𝓞 E) E n :=
   Iff.rfl
 
+/-- `D.zeroTermLattice` is closed under scalar multiplication by `Ô`. -/
+theorem smul_mem_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}
+    {u : 𝔸ᶠ[E]} {x : n₀ → 𝔸ᶠ[E]}
+    (hu : u ∈ integralAdeles (𝓞 E) E) (hx : x ∈ D.zeroTermLattice) :
+    u • x ∈ D.zeroTermLattice := by
+  obtain ⟨b, hb⟩ := hx
+  refine ⟨u • b, mem_piIntegralAdeles.2 fun i ↦ ?_⟩
+  rw [mulVec_smul, mulVec_smul, ← smul_add]
+  exact mul_mem hu (mem_piIntegralAdeles.1 hb i)
+
 /-- If `g : Matrix n₀ m 𝔸ᶠ[E]`, `c : Matrix p m 𝔸ᶠ[E]` and `B = ι g + k c` has integral entries,
 then `g Ôᵐ ≤ D.zeroTermLattice`. -/
 theorem map_piIntegralAdeles_le_zeroTermLattice {D : IsotropicSplitting V.gram V₀.gram p}

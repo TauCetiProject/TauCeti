@@ -51,12 +51,7 @@ theorem mem_zeroTermLattice_iff_selfDualAddChar {w : n₀ → 𝔸ᶠ[E]} :
   rw [mem_zeroTermLattice_iff_forall_star_dotProduct_mem]
   refine ⟨fun h x hx ↦ W.selfDualAddChar_eq_one_of_mem (h x hx), fun h x hx ↦
     (W.forall_selfDualAddChar_mul_eq_one_iff _).1 fun u hu ↦ ?_⟩
-  -- The lattice is stable under `Ô`: test against `star u • x`.
-  obtain ⟨b, hb⟩ := D.mem_zeroTermLattice.1 hx
-  have hux : star u • x ∈ D.zeroTermLattice := by
-    refine D.mem_zeroTermLattice.2 ⟨star u • b, mem_piIntegralAdeles.2 fun i ↦ ?_⟩
-    rw [mulVec_smul, mulVec_smul, ← smul_add]
-    exact mul_mem (star_mem_integralAdeles_iff.2 hu) (mem_piIntegralAdeles.1 hb i)
-  simpa only [star_smul, star_star, smul_dotProduct, smul_eq_mul, mul_comm u] using h _ hux
+  simpa only [star_smul, star_star, smul_dotProduct, smul_eq_mul, mul_comm u] using
+    h _ (smul_mem_zeroTermLattice (star_mem_integralAdeles_iff.2 hu) hx)
 
 end TauCeti.IsotropicSplitting
