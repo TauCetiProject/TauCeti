@@ -376,6 +376,7 @@ theorem Measure.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochG
     rw [stochGraph_piecewise_top]
     ext p
     simp +contextual [eq_comm]
+  have hRU (n : ℕ) : stochGraph (R n) ⊆ stochGraph (U n) := (hR n).trans_subset sdiff_subset
   have hRstop (n : ℕ) : IsStoppingTime 𝓕 (R n) := by
     refine (hU' n).piecewise_top ((hU' n).leftMeasurableSpace_le _ ?_)
     simp only [ofPred_forall]
@@ -388,15 +389,13 @@ theorem Measure.exists_isPredictableTime_isTotallyInaccessibleTime_iUnion_stochG
         exact (hUσ ⟨n, hn⟩).trans
           (subset_iUnion (fun k ↦ ⋃ j, stochGraph (σ k j)) ⟨n, hn⟩)
       simp [← snd_image_stochGraph, hempty]
-    · exact hn.of_stochGraph_subset (hRstop n) ((hR n).trans_subset sdiff_subset)
-  · exact hUd.mono fun i j h ↦ h.mono ((hR i).trans_subset sdiff_subset)
-      ((hR j).trans_subset sdiff_subset)
+    · exact hn.of_stochGraph_subset (hRstop n) (hRU n)
+  · exact pairwise_disjoint_mono hUd hRU
   · rw [hR]
     exact disjoint_sdiff_right.mono_left (subset_iUnion (fun i ↦ stochGraph (S i)) i)
   · simp only [hR, ← hUT, ← iUnion_sdiff, union_sdiff_self]
     exact subset_union_right
-  · simp only [hR, ← hUT]
-    exact iUnion_mono fun n ↦ sdiff_subset
+  · exact (iUnion_mono hRU).trans hUT.subset
 
 end SecondCountable
 
