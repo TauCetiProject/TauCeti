@@ -201,7 +201,7 @@ theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t
 /-- Functions on the punctured disc are equal if their restrictions to the annuli with exponents in
 `[s, r]` are. -/
 @[ext]
-theorem puncturedPeriodDiscRing_ext {x y : D r} (h : ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
+theorem PuncturedPeriodDiscRing.ext {x y : D r} (h : ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
     puncturedDiscToInterval hs hsr le_rfl x = puncturedDiscToInterval hs hsr le_rfl y) : x = y :=
   Subtype.ext <| funext fun s ↦ by
     simpa only [puncturedDiscToInterval_eq_val] using h s.val s.property.1 s.property.2
@@ -211,7 +211,7 @@ circle. -/
 theorem puncturedDiscToInterval_injective (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
     Function.Injective
       (puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hs hst htr) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ puncturedPeriodDiscRing_ext fun u hu hur ↦ ?_
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ PuncturedPeriodDiscRing.ext fun u hu hur ↦ ?_
   -- `x` vanishes on `[s, t]`, hence on `[min u s, r]` and on `[u, r]`.
   have hm : 0 < min u s := lt_min hu hs
   have hmr : min u s ≤ r := (min_le_left _ _).trans hur
@@ -299,7 +299,7 @@ theorem existsUnique_puncturedDiscToInterval_eq
     rw [puncturedDiscToInterval_eq_val]
     exact (key (hi _ (hu0 j) (hur j)) le_rfl (hur j)).trans
       (by rw [intervalRingRestrict_self, AlgHom.id_apply])
-  refine ⟨x, hx, fun x' hx' ↦ puncturedPeriodDiscRing_ext fun s hs hsr ↦ ?_⟩
+  refine ⟨x, hx, fun x' hx' ↦ PuncturedPeriodDiscRing.ext fun s hs hsr ↦ ?_⟩
   have h (z : D r) := intervalRingRestrict_puncturedDiscToInterval (hu0 _) (hur _) le_rfl
     (hi s hs hsr) hsr le_rfl z
   rw [← h, ← h, hx, hx']
@@ -316,7 +316,7 @@ theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] 
 
 /-- For `r ≤ 0` there are no annuli, and the ring is trivial. -/
 theorem subsingleton_puncturedPeriodDiscRing (hr : r ≤ 0) : Subsingleton (D r) :=
-  ⟨fun _ _ ↦ puncturedPeriodDiscRing_ext fun _ hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim⟩
+  ⟨fun _ _ ↦ PuncturedPeriodDiscRing.ext fun _ hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim⟩
 
 /-- The uniform structure is countably generated: a sequence of inner exponents that tends to `0`
 suffices. -/
@@ -376,7 +376,7 @@ private noncomputable def ofLocalization :
 
 private theorem ofLocalization_algebraMap (x : Wᵇ) :
     ofLocalization hpow hπ hc r (algebraMap _ _ x) = algebraMap Wᵇ (D r) x :=
-  puncturedPeriodDiscRing_ext fun s hs hsr ↦ by
+  PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by
     simp [ofLocalization, Completion.coeRingHom, Completion.algebraMap_def]
 
 private theorem puncturedDiscToInterval_ofLocalization {s : ℝ} (hs : 0 < s) (hsr : s ≤ r)

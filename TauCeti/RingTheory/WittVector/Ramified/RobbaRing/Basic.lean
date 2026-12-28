@@ -41,11 +41,11 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 ## Main results
 
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of_injective`,
-  `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_eq`: `ℛ` is the union of the rings
+  `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of`: `ℛ` is the union of the rings
   `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_of`: the Frobenius divides
   exponents by `q`.
-* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul_eq`: every element comes
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
   from an exponent of the form `q r`, to which the previous result applies.
 
 ## References
@@ -148,12 +148,12 @@ theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
       (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))) _
 
 /-- **Every element of `ℛ` is a function on some punctured disc.** -/
-theorem exists_of_eq (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D r), of hpow hπ hc hr y = x := by
+theorem exists_of (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D r), of hpow hπ hc hr y = x := by
   obtain ⟨i, y, rfl⟩ := DirectLimit.exists_eq_mk _ x
   exact ⟨_, (ofDual i).property, y, rfl⟩
 
 /-- Finitely many elements of `ℛ` are functions on a common punctured disc. -/
-theorem exists_forall_of_eq {κ : Type*} [Finite κ] (x : κ → R) :
+theorem exists_lift {κ : Type*} [Finite κ] (x : κ → R) :
     ∃ (r : ℝ) (hr : 0 < r) (y : κ → D r), ∀ k, of hpow hπ hc hr (y k) = x k := by
   obtain ⟨i, y, hy⟩ := TauCeti.DirectLimit.Algebra.exists_lift x
   exact ⟨_, (ofDual i).property, y, hy⟩
@@ -163,7 +163,7 @@ discs. -/
 @[elab_as_elim]
 theorem induction_on {p : R → Prop} (x : R)
     (h : ∀ (r : ℝ) (hr : 0 < r) (y : D r), p (of hpow hπ hc hr y)) : p x := by
-  obtain ⟨r, hr, y, rfl⟩ := exists_of_eq x
+  obtain ⟨r, hr, y, rfl⟩ := exists_of x
   exact h r hr y
 
 /-- Two functions on punctured discs are equal in `ℛ` if and only if they agree on the smaller
@@ -245,9 +245,9 @@ private theorem frobeniusRingHom_of (hr : 0 < r) (x : D (q * r)) :
 
 /-- Every element of `ℛ` comes from an exponent of the form `q r`, so that `frobeniusEquiv_of`
 computes its Frobenius. -/
-theorem exists_of_natCard_mul_eq (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D (q * r)),
+theorem exists_of_natCard_mul (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D (q * r)),
     of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) y = x := by
-  obtain ⟨r, hr, y, rfl⟩ := exists_of_eq x
+  obtain ⟨r, hr, y, rfl⟩ := exists_of x
   exact ⟨r / q, div_pos hr (Nat.cast_pos.2 Nat.card_pos), puncturedDiscRestrict hpow hπ hc
     (mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')).le y, of_puncturedDiscRestrict ..⟩
 
@@ -260,11 +260,11 @@ private theorem frobeniusRingHom_algebraMap (x : Wᵇ) :
 
 private theorem frobeniusRingHom_bijective : Function.Bijective (frobeniusRingHom hpow hπ hc) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨r, hr, y, rfl⟩ := exists_of_natCard_mul_eq x
+  · obtain ⟨r, hr, y, rfl⟩ := exists_of_natCard_mul x
     rw [frobeniusRingHom_of hr, map_eq_zero_iff _ (of_injective hr),
       map_eq_zero_iff _ puncturedDiscFrobenius_bijective.injective] at hx
     rw [hx, map_zero]
-  · obtain ⟨r, hr, y, rfl⟩ := exists_of_eq x
+  · obtain ⟨r, hr, y, rfl⟩ := exists_of x
     obtain ⟨z, rfl⟩ := puncturedDiscFrobenius_bijective.surjective y
     exact ⟨_, frobeniusRingHom_of hr z⟩
 
@@ -377,7 +377,7 @@ theorem map_map {A'' : Type*} [CommRing A''] [Algebra O A''] {F'' : Type*} [FunL
 theorem map_frobeniusEquiv (x : R) :
     map hpow hπ hc hpow' hπ' g hg (frobeniusEquiv hpow hπ hc x) =
       frobeniusEquiv hpow' hπ' hc (map hpow hπ hc hpow' hπ' g hg x) := by
-  obtain ⟨r, hr, y, rfl⟩ := exists_of_natCard_mul_eq x
+  obtain ⟨r, hr, y, rfl⟩ := exists_of_natCard_mul x
   rw [frobeniusEquiv_of hr, map_of, map_of, frobeniusEquiv_of hr,
     puncturedDiscMap_puncturedDiscFrobenius]
 
