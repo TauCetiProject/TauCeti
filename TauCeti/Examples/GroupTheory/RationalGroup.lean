@@ -69,13 +69,15 @@ example : IsRationalGroup (Perm (Fin 3)) ∧ ¬IsRationalGroup (alternatingGroup
 to its square `(0 2 1)`. -/
 example : ¬IsRationalGroup (alternatingGroup (Fin 4)) := by
   intro h
-  let c : alternatingGroup (Fin 4) :=
-    ⟨[0, 1, 2].formPerm, by simp [List.formPerm_cons_cons, Perm.mem_alternatingGroup]⟩
-  have hc : orderOf c = 3 := orderOf_eq_prime (by decide) (by decide)
+  obtain ⟨c, hc_def⟩ : ∃ c : alternatingGroup (Fin 4), (c : Perm (Fin 4)) = [0, 1, 2].formPerm :=
+    ⟨⟨[0, 1, 2].formPerm, by simp [List.formPerm_cons_cons, Perm.mem_alternatingGroup]⟩, rfl⟩
+  have hc : orderOf c = 3 := by
+    rw [← Subgroup.orderOf_coe, hc_def]
+    exact orderOf_eq_prime (by decide) (by decide)
   have hconj := alternatingGroupFourZModThreeHom.map_isConj
     (h.isConj_pow c (n := 2) (by rw [hc]; decide))
   have hκ : alternatingGroupFourZModThreeHom c = .ofAdd 1 := by
-    rw [alternatingGroupFourZModThreeHom_eq_iff,
+    rw [alternatingGroupFourZModThreeHom_eq_iff, hc_def,
       symmetricGroupFourMatchingHom_formPerm_zero_one_two, toAdd_ofAdd, ZMod.val_one, pow_one]
   rw [isConj_iff_eq, map_pow, hκ] at hconj
   exact absurd hconj (by decide)

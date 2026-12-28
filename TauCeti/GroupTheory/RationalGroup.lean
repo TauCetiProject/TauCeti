@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.GroupTheory.Torsion
+import TauCeti.Algebra.Group.Conj.Prod
+import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.Units
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Power
 
 /-!
@@ -89,8 +92,7 @@ theorem IsRationalGroup.isConj_pow (h : IsRationalGroup G) (x : G) {n : ℕ}
 theorem IsRationalGroup.isConj_inv (h : IsRationalGroup G) {x : G} (hx : IsOfFinOrder x) :
     IsConj x x⁻¹ := by
   have hpos := hx.orderOf_pos
-  have hinv : x ^ (orderOf x - 1) = x⁻¹ := by
-    rw [pow_sub x hpos, pow_orderOf_eq_one, pow_one, one_mul]
+  have hinv : x ^ (orderOf x - 1) = x⁻¹ := by simpa using (inv_pow_eq_pow_orderOf_sub x hpos).symm
   exact hinv ▸ h.isConj_pow x ((Nat.coprime_self_sub_left hpos).mpr (Nat.coprime_one_left _))
 
 /-- In a group of nonzero exponent `e`, rationality only needs to be tested on the exponents
@@ -104,18 +106,6 @@ theorem isRationalGroup_iff_forall_coprime_exponent (hG : Monoid.exponent G ≠ 
   rw [← pow_eq_pow_iff_modEq.mpr hmod]
   exact h x n' hn'
 
-/-- Modulo `m ∣ 4` or `m ∣ 6`, the only residues prime to `m` are `1` and `-1`. -/
-private theorem mod_eq_one_or_eq_sub_one {m n : ℕ} (hm : m ∣ 4 ∨ m ∣ 6)
-    (hn : n.Coprime m) : n % m = 1 % m ∨ n % m = m - 1 := by
-  have hm0 : 0 < m := by
-    rcases hm with hm | hm <;> exact Nat.pos_of_dvd_of_pos hm (by norm_num)
-  have hr : (n % m).Coprime m := by rwa [Nat.Coprime, ← Nat.gcd_rec, Nat.gcd_comm]
-  have hlt := Nat.mod_lt n hm0
-  have hle : m ≤ 6 := by
-    rcases hm with hm | hm <;> have := Nat.le_of_dvd (by norm_num) hm <;> omega
-  generalize n % m = r at hr hlt ⊢
-  interval_cases m <;> interval_cases r <;> revert hm hr <;> decide
-
 /-- When every element has order dividing `4` or `6`, the only units modulo an element order are
 `±1`, so a group is rational exactly when every element is conjugate to its inverse. This covers
 the groups of exponent dividing `4` or `6`, such as the quaternion group of order eight and the
@@ -126,11 +116,14 @@ theorem isRationalGroup_iff_forall_isConj_inv (hG : ∀ x : G, orderOf x ∣ 4 �
     rw [← orderOf_pos_iff]
     rcases hG x with hx | hx <;> exact Nat.pos_of_dvd_of_pos hx (by norm_num)
   refine ⟨fun h x ↦ h.isConj_inv (hfin x), fun h x n hn ↦ ?_⟩
-  · have hx := hfin x
+  · have hpos := (hfin x).orderOf_pos
+    have hφ : (orderOf x).totient ≤ 2 := by
+      rcases hG x with hx | hx <;>
+        exact Nat.le_of_dvd (by decide) ((Nat.totient_dvd_of_dvd hx).trans (by decide))
     rw [← pow_mod_orderOf]
-    rcases mod_eq_one_or_eq_sub_one (hG x) hn with hr | hr
+    rcases Nat.mod_eq_one_or_eq_sub_one_of_totient_le_two hφ hn with hr | hr
     · rw [hr, pow_mod_orderOf, pow_one]
-    · rw [hr, pow_sub x hx.orderOf_pos, pow_orderOf_eq_one, pow_one, one_mul]
+    · rw [hr, ← inv_pow_eq_pow_orderOf_sub x (Nat.one_le_iff_ne_zero.mpr hpos.ne'), pow_one]
       exact h x
 
 open scoped IsMulCommutative in
@@ -198,14 +191,11 @@ theorem isRationalGroup_prod_iff :
     IsRationalGroup (G × H) ↔ IsRationalGroup G ∧ IsRationalGroup H := by
   refine ⟨fun h ↦ ⟨fun x n hn ↦ ?_, fun y n hn ↦ ?_⟩, fun ⟨hG, hH⟩ x n hn ↦ ?_⟩
   · rw [← orderOf_injective (MonoidHom.inl G H) (Prod.mk_left_injective 1) x] at hn
-    simpa using (MonoidHom.fst G H).map_isConj (h.isConj_pow (x, 1) hn)
+    simpa using ((Prod.isConj_iff _ _).mp (h.isConj_pow (x, 1) hn)).1
   · rw [← orderOf_injective (MonoidHom.inr G H) (Prod.mk_right_injective 1) y] at hn
-    simpa using (MonoidHom.snd G H).map_isConj (h.isConj_pow (1, y) hn)
-  · obtain ⟨c, hc⟩ := isConj_iff.mp
-      (hG x.1 n (hn.coprime_dvd_right orderOf_fst_dvd_orderOf))
-    obtain ⟨d, hd⟩ := isConj_iff.mp
-      (hH x.2 n (hn.coprime_dvd_right orderOf_snd_dvd_orderOf))
-    exact isConj_iff.mpr ⟨(c, d), Prod.ext (by simpa using hc) (by simpa using hd)⟩
+    simpa using ((Prod.isConj_iff _ _).mp (h.isConj_pow (1, y) hn)).2
+  · exact (Prod.isConj_iff _ _).mpr ⟨hG x.1 n (hn.coprime_dvd_right orderOf_fst_dvd_orderOf),
+      hH x.2 n (hn.coprime_dvd_right orderOf_snd_dvd_orderOf)⟩
 
 end TauCeti
 

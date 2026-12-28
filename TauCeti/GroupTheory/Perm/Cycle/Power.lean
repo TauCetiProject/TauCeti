@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Data.Multiset.Replicate
 
 /-!
-# Powers of a cycle
+# Powers of cycles and permutations
 
 A cycle `f` of a finite type has order the number `n = f.support.card` of points it moves
 (`Equiv.Perm.IsCycle.orderOf`), and every power `f ^ k` again moves either all of those points or
@@ -25,6 +25,11 @@ order of a power (`orderOf_pow`) and decides when a power of a cycle is again a 
 all the cycles of `f ^ k` have the *same* length, which holds because `(f ^ m) x = x` is
 equivalent to `orderOf f ∣ m` independently of the point `x` of the support.
 
+For an arbitrary permutation `σ`, a power `σ ^ k` with `k` prime to `orderOf σ` has the same
+cycle type as `σ`, since `k` is prime to the length of each cycle of `σ`; so `σ ^ k` is conjugate
+to `σ`. This is the fact `Equiv.Perm.isRationalGroup` uses to show that the symmetric groups are
+rational.
+
 The torus-link grid diagrams of `TauCeti.KnotTheory.Grid.TorusLink.Basic` use this: their
 component permutation is the inverse of a power of the cyclic shift `finRotate`, and its cycle
 type counts the components of the represented link.
@@ -39,8 +44,9 @@ type counts the components of the represented link.
 * `Equiv.Perm.cycleType_pow_of_coprime`: a power of any permutation `σ` with exponent prime to
   `orderOf σ` has the cycle type of `σ`, so it is conjugate to `σ`.
 
-The declarations are stated in the `Equiv.Perm.IsCycle` namespace, giving dot notation from
-`hf : f.IsCycle`, as upstream candidates.
+The cycle lemmas are stated in the `Equiv.Perm.IsCycle` namespace, giving dot notation from
+`hf : f.IsCycle`, as upstream candidates; `Equiv.Perm.cycleType_pow_of_coprime` is stated for any
+permutation, in the `Equiv.Perm` namespace.
 
 ## References
 
