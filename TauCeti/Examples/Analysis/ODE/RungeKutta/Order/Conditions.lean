@@ -42,13 +42,14 @@ example : explicitEuler.OrderConditions 1 ∧ ¬ explicitEuler.OrderConditions 2
   simp
 
 /-- Heun's method satisfies the order conditions through two but not through three. -/
-example : heun.OrderConditions 2 ∧ ¬ heun.OrderConditions 3 := by
+theorem heun_orderConditions : heun.OrderConditions 2 ∧ ¬ heun.OrderConditions 3 := by
   rw [orderConditions_two_iff, orderConditions_three_iff]
   norm_num [Fin.sum_univ_two]
 
 /-- The explicit midpoint method satisfies the order conditions through two but not through
 three. -/
-example : explicitMidpoint.OrderConditions 2 ∧ ¬ explicitMidpoint.OrderConditions 3 := by
+theorem explicitMidpoint_orderConditions :
+    explicitMidpoint.OrderConditions 2 ∧ ¬ explicitMidpoint.OrderConditions 3 := by
   rw [orderConditions_two_iff, orderConditions_three_iff]
   norm_num [Fin.sum_univ_two]
 
@@ -67,14 +68,6 @@ four. -/
 theorem kutta3_orderConditions : kutta3.OrderConditions 3 ∧ ¬ kutta3.OrderConditions 4 := by
   rw [orderConditions_three_iff, orderConditions_four_iff]
   norm_num [kutta3, Fin.sum_univ_three, mulVec, dotProduct]
-
-/-- Kutta's third-order method has local order three but not four. -/
-example : kutta3.HasLocalOrder 3 ∧ ¬ kutta3.HasLocalOrder 4 := by
-  have hc (i : Fin 3) : kutta3.c i = ∑ j, kutta3.A i j := by
-    fin_cases i <;> norm_num [kutta3, Fin.sum_univ_three]
-  rw [hasLocalOrder_iff_orderConditions hc (by norm_num),
-    hasLocalOrder_iff_orderConditions hc le_rfl]
-  exact kutta3_orderConditions
 
 /-- The explicit Euler method has order one and not two. -/
 example : explicitEuler.HasOrder 1 ∧ ¬ explicitEuler.HasOrder 2 := by

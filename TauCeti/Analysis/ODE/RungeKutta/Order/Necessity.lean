@@ -34,8 +34,6 @@ coordinate `σ` is therefore `h ^ |σ| (1 / γ(σ) - Φ(σ))`, a polynomial in `
 
 * `TauCeti.ButcherTableau.HasAutonomousOrder.treeConditions`: autonomous order `p` implies the
   tree conditions through `p`.
-* `TauCeti.ButcherTableau.HasAutonomousOrder.dotProduct_pow_mulVec_one`: a method of autonomous
-  order `p` satisfies `bᵀ A ^ k 𝟙 = 1 / (k + 1)!` for `k < p`.
 
 ## References
 
@@ -181,14 +179,6 @@ theorem HasAutonomousOrder.treeConditions {p : ℕ} (hT : T.HasAutonomousOrder p
   have := congrFun he ⟨τ, le_rfl⟩
   simp only [OrderedTree.testErrorCoeff, ite_true, Pi.zero_apply, sub_eq_zero] at this
   exact this.symm
-
-open scoped Matrix in
-/-- A method of autonomous order `p`, explicit or implicit, satisfies `bᵀ A ^ k 𝟙 = 1 / (k + 1)!`
-for `k < p`. -/
-theorem HasAutonomousOrder.dotProduct_pow_mulVec_one {p : ℕ}
-    (hT : T.HasAutonomousOrder p) {k : ℕ} (hk : k < p) :
-    T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) = 1 / (k + 1).factorial :=
-  hT.treeConditions.dotProduct_pow_mulVec_one hk
 
 end ButcherTableau
 

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Explicit
 public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
-public import TauCeti.Examples.Analysis.ODE.RungeKutta.OrderConditions
+public import TauCeti.Examples.Analysis.ODE.RungeKutta.Order.Conditions
 import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
 
 /-!
@@ -41,14 +41,14 @@ theorem explicitEuler_hasLocalOrder :
 /-- **The bound is attained with two stages**: Heun's method has order exactly `2`. -/
 theorem heun_hasLocalOrder : heun.HasLocalOrder 2 ∧ ¬heun.HasLocalOrder 3 :=
   ⟨(hasLocalOrder_iff_orderConditions (by simp [Fin.forall_fin_two]) (by norm_num)).2
-    (orderConditions_two_iff.2 (by norm_num [Fin.sum_univ_two])),
+    heun_orderConditions.1,
     not_hasLocalOrder_of_isExplicit heun_isExplicit (by norm_num)⟩
 
 /-- The explicit midpoint method has order exactly `2`. -/
 theorem explicitMidpoint_hasLocalOrder :
     explicitMidpoint.HasLocalOrder 2 ∧ ¬explicitMidpoint.HasLocalOrder 3 :=
   ⟨(hasLocalOrder_iff_orderConditions (by simp [Fin.forall_fin_two]) (by norm_num)).2
-    (orderConditions_two_iff.2 (by norm_num [Fin.sum_univ_two])),
+    explicitMidpoint_orderConditions.1,
     not_hasLocalOrder_of_isExplicit explicitMidpoint_isExplicit (by norm_num)⟩
 
 /-- **The bound is attained with three stages**: Kutta's method has order exactly `3`. -/
@@ -59,9 +59,8 @@ theorem kutta3_hasLocalOrder : kutta3.HasLocalOrder 3 ∧ ¬kutta3.HasLocalOrder
   exact ⟨(hasLocalOrder_iff_orderConditions hc (by norm_num)).2 kutta3_orderConditions.1,
     not_hasLocalOrder_of_isExplicit hE (by norm_num)⟩
 
-/-- **The bound is attained with four stages**: the classical Runge–Kutta method has order exactly
-`4`. -/
-theorem rk4_hasOrder : rk4.HasOrder 4 ∧ ¬rk4.HasOrder 5 :=
+-- The bound is attained with four stages: the classical Runge–Kutta method has order exactly `4`.
+example : rk4.HasOrder 4 ∧ ¬rk4.HasOrder 5 :=
   ⟨rk4_hasOrder_iff.2 le_rfl, not_hasOrder_of_isExplicit rk4_isExplicit (by norm_num)⟩
 
 /-- A tableau without stages does not have order `p ≥ 1`. -/

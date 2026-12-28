@@ -18,12 +18,18 @@ quadrature rules: if an `s`-point rule integrates every polynomial of degree les
 over `[0, 1]`, then `p ≤ 2 s`. The nodes need not be distinct and the weights need not be
 positive.
 
+For an explicit tableau `A ^ s = 0`, and the conditions of the tall trees give `p ≤ s`.
+
 ## Main results
 
 * `TauCeti.ButcherTableau.SimplifyingB.le_two_mul`: the quadrature conditions `B(p)` of an
   `s`-stage tableau imply `p ≤ 2 s`.
 * `TauCeti.ButcherTableau.le_two_mul_of_treeConditions`: the tree conditions through `p` of an
   `s`-stage tableau imply `p ≤ 2 s`.
+* `TauCeti.ButcherTableau.TreeConditions.le_of_pow_mulVec_one_eq_zero`: if `A ^ m 𝟙 = 0`, then the
+  tree conditions through `p` imply `p ≤ m`.
+* `TauCeti.ButcherTableau.TreeConditions.le_of_isExplicit`: for an explicit tableau with `s` stages
+  the tree conditions through `p` imply `p ≤ s`.
 
 ## References
 
@@ -32,6 +38,8 @@ positive.
 -/
 
 public section
+
+open Matrix
 
 namespace TauCeti
 
@@ -52,6 +60,19 @@ theorem le_two_mul_of_treeConditions (T : ButcherTableau s) (hp : T.TreeConditio
   let T' : ButcherTableau s := { T with c := fun i ↦ ∑ j, T.A i j }
   have hp' : T'.TreeConditions p := (treeConditions_congr (T := T) (T' := T') rfl rfl).1 hp
   exact (hp'.simplifyingB fun _ ↦ rfl).le_two_mul
+
+/-- If `A ^ m 𝟙 = 0`, then a tableau that satisfies the tree conditions through `p` has `p ≤ m`. -/
+theorem TreeConditions.le_of_pow_mulVec_one_eq_zero {T : ButcherTableau s} {m : ℕ} (hp : T.TreeConditions p)
+    (hA : (T.A ^ m *ᵥ fun _ ↦ 1) = 0) : p ≤ m := by
+  by_contra! h
+  have hm := hp.dotProduct_pow_mulVec_one h
+  rw [hA, dotProduct_zero] at hm
+  exact (by positivity : (0 : ℝ) < 1 / (m + 1).factorial).ne hm
+
+/-- An explicit tableau with `s` stages that satisfies the tree conditions through `p` has
+`p ≤ s`. -/
+theorem TreeConditions.le_of_isExplicit {T : ButcherTableau s} (hp : T.TreeConditions p) (hT : T.IsExplicit) : p ≤ s :=
+  hp.le_of_pow_mulVec_one_eq_zero (by rw [hT.pow_eq_zero, zero_mulVec])
 
 end ButcherTableau
 

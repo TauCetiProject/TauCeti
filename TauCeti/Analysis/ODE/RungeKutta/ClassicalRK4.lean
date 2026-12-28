@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Analysis.ODE.RungeKutta.Order.Explicit
 
 /-!
 # The classical fourth-order Runge–Kutta method
@@ -16,8 +15,9 @@ import Mathlib.LinearAlgebra.Matrix.Notation
 `TauCeti.ButcherTableau.rk4` is the explicit four-stage tableau with nodes `(0, 1/2, 1/2, 1)` and
 weights `(1/6, 1/3, 1/3, 1/6)`, whose stage `i + 1` evaluates the field at the point reached from
 stage `i`. For a field that depends on time only it is Simpson's rule. It satisfies the eight order
-conditions through order four, so it has order four; it does not have order five, since Simpson's
-rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-h ^ 5 / 120`.
+conditions through order four, so it has order four; it does not have order five, since an explicit
+method with four stages has order at most four
+(`TauCeti.ButcherTableau.not_hasOrder_of_isExplicit`).
 
 ## Main declarations
 
@@ -37,9 +37,6 @@ rule is not exact for `t ^ 4`: along `y = t ^ 5 / 5` the defect at `t = 0` is `-
 -/
 
 public section
-
-open Function Set
-open scoped ContDiff
 
 namespace TauCeti
 
@@ -111,36 +108,11 @@ theorem rk4_orderConditions : rk4.OrderConditions 4 := by
   rw [orderConditions_four_iff]
   norm_num [Fin.sum_univ_four, Matrix.mulVec, dotProduct]
 
-/-- The defect of the `rk4` method for `y' = t ^ 4 v`, along `y = (t ^ 5 / 5) v` at `t = 0`, is
-`-(h ^ 5 / 120) v`. -/
-private theorem oneStepDefect_rk4 {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (v : E)
-    (h : ℝ) : oneStepDefect (rk4.increment fun t _ ↦ t ^ 4 • v) (fun t ↦ (t ^ 5 / 5) • v) 0 h =
-      (-(h ^ 5 / 120)) • v := by
-  simp only [oneStepDefect_def, rk4_increment, smul_smul, ← add_smul, ← sub_smul]
-  congr 1
-  ring
-
 /-- **The classical Runge–Kutta method has order four and no higher.** -/
 theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 := by
   refine ⟨fun hT ↦ ?_, (rk4_orderConditions.hasOrder le_rfl rk4_isExplicit rk4_c_eq_sum).mono⟩
   by_contra! hp
-  let v : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-  obtain ⟨C, hC⟩ := hasOrder_iff.1 (hT.mono (Nat.succ_le_of_lt hp)) 1 (fun t _ ↦ t ^ 4 • v)
-    (fun t ↦ (t ^ 5 / 5) • v) 0 1 (by simp only [uncurry_def]; fun_prop) fun t _ ↦ by
-      refine (((hasDerivAt_pow 5 t).div_const 5).smul_const v).hasDerivWithinAt.congr_deriv ?_
-      norm_num
-  have hbd {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) : 1 / 120 ≤ C * h := by
-    have := hC 0 h le_rfl h0.le (by simpa using h1)
-    rw [oneStepDefect_rk4, norm_smul, norm_neg, Real.norm_of_nonneg (by positivity)] at this
-    have hv : ‖v‖ = 1 := by simp [v]
-    rw [hv, mul_one] at this
-    have h5 : 0 < h ^ 5 := by positivity
-    exact le_of_mul_le_mul_right (by linarith [pow_succ h 5]) h5
-  have hC0 : 0 < C := by linarith [hbd one_pos le_rfl]
-  have := hbd (h := min 1 (1 / (240 * C))) (by positivity) (min_le_left _ _)
-  have h2 : C * min 1 (1 / (240 * C)) ≤ C * (1 / (240 * C)) := by gcongr; exact min_le_right _ _
-  have h3 : C * (1 / (240 * C)) = 1 / 240 := by field_simp
-  linarith
+  exact not_hasOrder_of_isExplicit rk4_isExplicit hp hT
 
 end ButcherTableau
 

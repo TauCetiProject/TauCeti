@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
-import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
+import TauCeti.Analysis.ODE.RungeKutta.Order.Bound
 import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
 
 /-!
@@ -16,7 +16,8 @@ import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
 
 An explicit Runge–Kutta method with `s` stages has order at most `s`. The tall trees give
 `bᵀ A ^ k 𝟙 = 1 / (k + 1)!` for `k < p` for a method of order `p`, and the matrix `A` of an explicit
-tableau is strictly lower triangular, so `A ^ s = 0` and the condition fails for `k = s`.
+tableau is strictly lower triangular, so `A ^ s = 0` and the condition fails for `k = s`
+(`TauCeti.ButcherTableau.TreeConditions.le_of_isExplicit`).
 
 The barrier is visible on the scalar equation `u' = u` alone. One step of an explicit method from
 `1` is the polynomial `1 + ∑ m < s, (bᵀ A ^ m 𝟙) h ^ (m + 1)` in the step `h`, of degree at most
@@ -29,10 +30,6 @@ by the number of stages: they satisfy `p ≤ 2 s`
 
 ## Main results
 
-* `TauCeti.ButcherTableau.TreeConditions.le_of_pow_mulVec_one_eq_zero`: if `A ^ m 𝟙 = 0`, then the
-  tree conditions through `p` imply `p ≤ m`.
-* `TauCeti.ButcherTableau.TreeConditions.le_of_isExplicit`: for an explicit tableau with `s` stages
-  the tree conditions through `p` imply `p ≤ s`.
 * `TauCeti.ButcherTableau.HasOrder.dotProduct_pow_mulVec_one`: an explicit method of order `p`
   satisfies the conditions `bᵀ A ^ k 𝟙 = 1 / (k + 1)!` of the tall trees for `k < p`.
 * `TauCeti.ButcherTableau.dotProduct_pow_mulVec_one_of_isBigO_exp_sub_increment`: for this it is
@@ -62,19 +59,6 @@ namespace TauCeti
 namespace ButcherTableau
 
 variable {s p : ℕ} {T : ButcherTableau s}
-
-/-- If `A ^ m 𝟙 = 0`, then a tableau that satisfies the tree conditions through `p` has `p ≤ m`. -/
-theorem TreeConditions.le_of_pow_mulVec_one_eq_zero {m : ℕ} (hp : T.TreeConditions p)
-    (hA : (T.A ^ m *ᵥ fun _ ↦ 1) = 0) : p ≤ m := by
-  by_contra! h
-  have hm := hp.dotProduct_pow_mulVec_one h
-  rw [hA, dotProduct_zero] at hm
-  exact (by positivity : (0 : ℝ) < 1 / (m + 1).factorial).ne hm
-
-/-- An explicit tableau with `s` stages that satisfies the tree conditions through `p` has
-`p ≤ s`. -/
-theorem TreeConditions.le_of_isExplicit (hp : T.TreeConditions p) (hT : T.IsExplicit) : p ≤ s :=
-  hp.le_of_pow_mulVec_one_eq_zero (by rw [hT.pow_eq_zero, zero_mulVec])
 
 /-- **The order barrier for explicit methods**, on autonomous systems: an explicit method with `s`
 stages does not have autonomous order `p > s`. -/
