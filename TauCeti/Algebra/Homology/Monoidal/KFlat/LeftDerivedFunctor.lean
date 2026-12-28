@@ -33,7 +33,8 @@ quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then:
 
 The derived functor is taken on the homotopy category, so that it can be compared with right
 derived functors defined there; the passage between cochain complexes and the homotopy category
-uses `CategoryTheory.Functor.isLeftDerivedFunctor_iff_precomp_of_isLocalization`.
+uses `CategoryTheory.Functor.isLeftDerivedFunctor_iff_precomp_of_isLocalization` and
+`CategoryTheory.Functor.isLeftDerivedFunctor_precomp_quotient`.
 -/
 
 public section
@@ -98,20 +99,6 @@ theorem hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat :
 variable [HasDerivedCategory.{w} C] {F} {LF : DerivedCategory C ⥤ DerivedCategory D}
   (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)
   [LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ))]
-
-omit [MonoidalCategory C] [MonoidalPreadditive C]
-  [∀ K L : CochainComplex C ℤ, HomologicalComplex.HasTensor K L]
-  [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure] in
-/-- A left derived functor on the homotopy category is also a left derived functor on cochain
-complexes, along the quotient functor to the homotopy category followed by
-`DerivedCategory.Qh`. -/
-private lemma isLeftDerivedFunctor_precomp_quotient :
-    LF.IsLeftDerivedFunctor
-      ((associator _ _ _).hom ≫ whiskerLeft (HomotopyCategory.quotient _ _) α)
-      (HomologicalComplex.quasiIso C (.up ℤ)) :=
-  (isLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
-    (HomologicalComplex.homotopyEquivalences _ _) (HomotopyCategory.quasiIso _ _) _ _).1
-    inferInstance
 
 include hF in
 /-- **K-flat left derived functors are absolute.** If `F` sends quasi-isomorphisms between K-flat

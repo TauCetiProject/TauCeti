@@ -193,4 +193,24 @@ def derivedPullbackIdIso : derivedPullback (𝟙 X) ≅ 𝟭 (DerivedCategory X.
   (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointUniq
     (Adjunction.id.ofNatIsoRight (totalDirectImageIdIso X).symm)
 
+/-- The unit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*` followed by `R(𝟙 X)_*` of `derivedPullbackIdIso` is the
+identification `K ≅ R(𝟙 X)_* K` of `totalDirectImageIdIso`. -/
+@[reassoc (attr := simp)]
+lemma unit_derivedPullbackIdIso_hom_app (K : DerivedCategory X.Modules) :
+    (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).unit.app K ≫
+        (totalDirectImage (𝟙 X)).map ((derivedPullbackIdIso X).hom.app K) =
+      (totalDirectImageIdIso X).inv.app K := by
+  simp [derivedPullbackIdIso]
+
+/-- `derivedPullbackIdIso` on `R(𝟙 X)_* K`, followed by the identification `R(𝟙 X)_* K ≅ K` of
+`totalDirectImageIdIso`, is the counit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*`. -/
+@[reassoc (attr := simp)]
+lemma derivedPullbackIdIso_hom_app_counit (K : DerivedCategory X.Modules) :
+    (derivedPullbackIdIso X).hom.app ((totalDirectImage (𝟙 X)).obj K) ≫
+        (totalDirectImageIdIso X).hom.app K =
+      (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).counit.app K := by
+  simpa [derivedPullbackIdIso] using
+    (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointUniq_hom_app_counit
+      (Adjunction.id.ofNatIsoRight (totalDirectImageIdIso X).symm) K
+
 end AlgebraicGeometry.Scheme.Hom
