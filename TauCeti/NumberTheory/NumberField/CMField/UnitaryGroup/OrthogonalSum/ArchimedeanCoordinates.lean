@@ -142,10 +142,11 @@ theorem adeleCoords_reindex (e : ι ≃ κ) (z : κ → InfiniteAdeleRing E) (k 
 @[simp]
 theorem vectorLength_reindex (e : ι ≃ κ) (y : κ → E) :
     (V.reindex e).vectorLength y = V.vectorLength (y ∘ e) := by
-  rw [← sq_eq_sq₀ (vectorLength_nonneg _ _) (vectorLength_nonneg _ _),
-    vectorLength_def, vectorLength_def, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-  refine Fintype.sum_equiv (e.symm.prodCongr (Equiv.refl _)) _ _ fun ⟨k, w⟩ ↦ ?_
-  simp only [Equiv.prodCongr_apply, Equiv.refl_apply, Prod.map_apply, archCoords_eq_adeleCoords,
-    adeleCoords_reindex, Function.comp_assoc]
+  have h : (V.reindex e).archCoords y =
+      LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ (e.prodCongr (Equiv.refl (InfinitePlace E)))
+        (V.archCoords (y ∘ e)) := by
+    ext ⟨k, w⟩
+    simp [LinearIsometryEquiv.piLpCongrLeft_apply, archCoords_eq_adeleCoords, Function.comp_assoc]
+  rw [vectorLength_def, vectorLength_def, h, LinearIsometryEquiv.norm_map]
 
 end TauCeti.FramedHermitianSpace
