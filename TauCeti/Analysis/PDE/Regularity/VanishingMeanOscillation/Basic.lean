@@ -118,8 +118,9 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   open `V ⊆ Ω` where it has another integrability solves the same equation there.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_smul_eq`: multiplying the coefficients and the
   data of a weak solution by a constant.
-* `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
-  weak solution as integrals over the support of the cutoff, for test functions on any open set.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff
+  `ζ (u - c)` of a local weak solution `u ∈ W^{1,q}(Ω)` with a scalar datum, as integrals over a set
+  `U ⊆ Ω` of finite measure, for test functions `φ` on any open set with `ζ φ` supported in `U`.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
   `u ∈ W^{1,p}(Ω)` with a scalar datum, the extension by zero of a cutoff `ζ (u - c)` solves a
   whole-space equation with any zero-order shift `κ`.
