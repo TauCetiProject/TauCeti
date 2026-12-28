@@ -248,8 +248,8 @@ theorem sum_classFunction_smul_eq_smul_one {k G V : Type*} [Field k] [IsAlgClose
   have htr : ∑ g, f.val g * ρ.character g = centralCharacter ρ z * finrank k V := by
     rw [← trace_asAlgebraHom_center, hz]
     simp [Representation.character]
-  rw [← hz, asAlgebraHom_center, htr, mul_comm, mul_inv_cancel_right₀ hd,
-    Module.End.one_eq_id]
+  rw [← hz, asAlgebraHom_center, htr, mul_comm (centralCharacter ρ z),
+    inv_mul_cancel_left₀ hd, Module.End.one_eq_id]
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) [IsAlgClosed k] [FiniteDimensional k V] [ρ.IsIrreducible]

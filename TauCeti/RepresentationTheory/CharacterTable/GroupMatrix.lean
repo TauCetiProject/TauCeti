@@ -70,11 +70,13 @@ theorem charpoly_of_inv_mul (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i
     (Matrix.of fun x y : G ↦ f (x⁻¹ * y)).charpoly =
       ∏ i, (∑ g, f g • ρ i g).charpoly ^ finrank k (V i) := by
   let F := fourierAlgEquiv ρ hind hcard
+  have hblocks (x : ∀ i, Module.End k (V i)) :
+      (LinearMap.mulLeft k x).charpoly = ∏ i, (x i).charpoly ^ finrank k (V i) := by
+    simpa only [Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft, LinearMap.charpoly_mulLeft]
+      using Algebra.charpoly_lmul_pi (R := k) x
   -- The Fourier transform carries left multiplication by `∑_g f(g) e_g` to that by the blocks.
   rw [Matrix.charpoly_of_inv_mul_eq_charpoly_mulLeft, ← LinearEquiv.charpoly_conj F.toLinearEquiv,
-    AlgEquiv.linearEquivConj_mulLeft, ← Algebra.lsmul_eq_mulLeft, ← Algebra.lmul_eq_lsmul,
-    Algebra.charpoly_lmul_pi]
-  simp only [Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft, LinearMap.charpoly_mulLeft]
+    AlgEquiv.linearEquivConj_mulLeft, hblocks]
   simp [F]
 
 end Complete
