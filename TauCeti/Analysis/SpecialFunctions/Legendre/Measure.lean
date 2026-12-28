@@ -48,6 +48,10 @@ instance : IsFiniteMeasure legendreMeasure := by
   rw [legendreMeasure_def]
   exact Real.isFiniteMeasure_restrict_Icc (-1) 1
 
+/-- The Legendre measure has total mass two. -/
+@[simp] theorem legendreMeasure_real_univ : legendreMeasure.real univ = 2 := by
+  norm_num [legendreMeasure_def, measureReal_restrict_apply_univ, Real.volume_real_Icc]
+
 instance : legendreMeasure.IsNegInvariant := by
   rw [legendreMeasure_def]
   exact Measure.isNegInvariant_restrict (by simp)

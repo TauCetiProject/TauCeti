@@ -169,9 +169,7 @@ theorem norm_integral_sub_gaussLegendre_le_of_differentiableOn_bernsteinEllipse
     obtain rfl : n = 0 := by omega
     -- The one-point rule gives -2 on T₂, whose integral is -2/3.
     have hw : ∑ i, christoffelNumber legendreMeasure 1 i = 2 := by
-      rw [sum_christoffelNumber hμ (by decide)]
-      norm_num [legendreMeasure_def, MeasureTheory.measureReal_restrict_apply_univ,
-        Real.volume_real_Icc]
+      rw [sum_christoffelNumber hμ (by decide), legendreMeasure_real_univ]
     rw [Fin.sum_univ_one] at hw
     have hT := integral_chebyshevT 2
     norm_num at hT
