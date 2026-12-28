@@ -161,4 +161,19 @@ theorem exists_bilinearMap_seminorm_bound {E₁ E₂ σ₁ σ₂ : Type*} [AddCo
     _ = (∏ i, ‖c‖ / ε i) * (s₁.sup p₁ x * s₂.sup p₂ y) := by simp [p, Fin.prod_univ_two]
     _ = _ := (mul_assoc _ _ _).symm
 
+/-- `exists_bilinearMap_seminorm_bound` for a bundled map `B : E₁ →L[𝕜] E₂ →L[𝕜] F` that is jointly
+continuous: each continuous seminorm `q` of `B x y` is at most a constant times finitely many
+seminorms of `x` times finitely many seminorms of `y`. -/
+theorem exists_continuousBilinearMap_seminorm_bound {E₁ E₂ σ₁ σ₂ : Type*} [AddCommGroup E₁]
+    [Module 𝕜 E₁] [AddCommGroup E₂] [Module 𝕜 E₂] {p₁ : SeminormFamily 𝕜 E₁ σ₁}
+    {p₂ : SeminormFamily 𝕜 E₂ σ₂} [TopologicalSpace E₁] [TopologicalSpace E₂]
+    (hp₁ : WithSeminorms p₁) (hp₂ : WithSeminorms p₂) [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F] {q : Seminorm 𝕜 F} (hq : Continuous q)
+    {B : E₁ →L[𝕜] E₂ →L[𝕜] F} (hB : Continuous fun x : E₁ × E₂ ↦ B x.1 x.2) :
+    ∃ (s₁ : Finset σ₁) (s₂ : Finset σ₂) (C : NNReal),
+      ∀ x y, q (B x y) ≤ C * s₁.sup p₁ x * s₂.sup p₂ y := by
+  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+    exists_bilinearMap_seminorm_bound p₁ p₂ hp₁ hp₂ q hq B.toLinearMap₁₂
+      (by simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hB)
+
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # Continuity of bilinear maps from seminorm bounds
@@ -17,14 +16,9 @@ is at most a constant times finitely many seminorms of `x` times finitely many s
 completeness or barrelledness is assumed. The converse, that a jointly continuous bilinear map
 satisfies such bounds, is `TauCeti.exists_bilinearMap_seminorm_bound`.
 
-A jointly continuous bilinear map is in particular a continuous linear map from `E₁` to the space
-`E₂ →L[𝕜] F` with the topology of uniform convergence on bounded sets.
-
-## Main definitions and results
+## Main results
 
 * `LinearMap.continuous_uncurry_of_seminorm_le`: joint continuity from bilinear seminorm bounds.
-* `LinearMap.mkContinuousOfUncurry`: a jointly continuous bilinear map, as an element of
-  `E₁ →L[𝕜] E₂ →L[𝕜] F`.
 -/
 
 public section
@@ -73,29 +67,5 @@ theorem continuous_uncurry_of_seminorm_le (hp₁ : WithSeminorms p₁) (hp₂ : 
       (key (0, y) (.inl rfl)).comp ((Continuous.prodMk_left y).tendsto 0)
 
 end Seminorm
-
-section Bundled
-
-variable {𝕜 E₁ E₂ F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E₁] [Module 𝕜 E₁]
-  [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousConstSMul 𝕜 E₁] [AddCommGroup E₂]
-  [Module 𝕜 E₂] [TopologicalSpace E₂] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
-  [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F]
-
-/-- A jointly continuous bilinear map, as a continuous linear map into the continuous linear maps
-with the topology of uniform convergence on bounded sets. -/
-def mkContinuousOfUncurry (B : E₁ →ₗ[𝕜] E₂ →ₗ[𝕜] F)
-    (hB : Continuous fun z : E₁ × E₂ ↦ B z.1 z.2) : E₁ →L[𝕜] E₂ →L[𝕜] F :=
-  let L : E₁ →ₗ[𝕜] E₂ →L[𝕜] F :=
-    { toFun x := ⟨B x, hB.comp (Continuous.prodMk_right x)⟩
-      map_add' x y := ContinuousLinearMap.ext fun z ↦ by simp
-      map_smul' c x := ContinuousLinearMap.ext fun z ↦ by simp }
-  ⟨L, ContinuousLinearMap.continuous_of_continuous_uncurry L hB⟩
-
-@[simp]
-theorem mkContinuousOfUncurry_apply (B : E₁ →ₗ[𝕜] E₂ →ₗ[𝕜] F)
-    (hB : Continuous fun z : E₁ × E₂ ↦ B z.1 z.2) (x : E₁) (y : E₂) :
-    B.mkContinuousOfUncurry hB x y = B x y := (rfl)
-
-end Bundled
 
 end LinearMap

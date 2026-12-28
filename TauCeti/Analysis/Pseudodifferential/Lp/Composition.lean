@@ -13,9 +13,10 @@ import TauCeti.Analysis.Pseudodifferential.Lp.SymbolContinuity
 /-!
 # The truncated composition expansion on `H^{s,p}`
 
-Let `V`, `W` and `U` be complex Hilbert spaces, `1 < p < ∞` and `s` real. For uniform symbols `a` of
-order `m'` with values in `W →L[ℂ] U` and `b` of order `m` with values in `V →L[ℂ] W`, the symbol of
-`Op(a) ∘ Op(b)` has the expansion `a # b = ∑_{k < N} sharpTerm k a b + R_N(a, b)`
+Let `V` and `U` be complex Hilbert spaces, `W` a complex Banach space, `1 < p < ∞` and `s` real. For
+uniform symbols `a` of order `m'` with values in `W →L[ℂ] U` and `b` of order `m` with values in
+`V →L[ℂ] W`, the symbol of `Op(a) ∘ Op(b)` has the expansion
+`a # b = ∑_{k < N} sharpTerm k a b + R_N(a, b)`
 (`TauCeti.UniformSymbol.sharp_eq_sum_sharpTerm_add_sharpRemainder`). This file shows that the error
 `Op(a) Op(b) u - ∑_{k < N} Op(sharpTerm k a b) u` of the truncated expansion gains `N` derivatives
 over `Op(a) Op(b) u`: its `H^{s - (m' + m - N),p}` norm is at most a constant times finitely many
@@ -48,7 +49,7 @@ namespace TauCeti
 namespace UniformSymbol
 
 variable {n : ℕ} {V W U : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
   [NormedAddCommGroup U] [InnerProductSpace ℂ U] [CompleteSpace U] {m m' : ℝ}
 
 /-- **The truncated composition expansion on `H^{s,p}`.** Let `1 < p < ∞` and let `s` be real. For
@@ -67,11 +68,9 @@ theorem exists_norm_toBesselPotentialSpaceCLM_quantizeCLM_comp_sub_sum_le {p : �
           ‖SchwartzMap.toBesselPotentialSpaceCLM s p u‖ := by
   obtain ⟨r, C₁, h₁⟩ := exists_norm_quantizeUniformBesselPotentialSpace_le
     (n := n) (V := V) (W := U) (m := m' + m - N) s hp hp_top
-  obtain ⟨t, t', C₂, h₂⟩ := exists_bilinearMap_seminorm_bound _ _ withSeminorms withSeminorms
-    (r.sup (seminormFamily n V U (m' + m - N))) (withSeminorms.continuous_finsetSup_seminorm r)
-    (ContinuousLinearMap.coeLM ℂ ∘ₗ
-      (sharpRemainder (n := n) (V := V) (W := W) (U := U) (m := m) (m' := m') N).toLinearMap)
-    (continuous_sharpRemainder N)
+  obtain ⟨t, t', C₂, h₂⟩ := exists_continuousBilinearMap_seminorm_bound withSeminorms withSeminorms
+    (withSeminorms.continuous_finsetSup_seminorm r)
+    (continuous_sharpRemainder (n := n) (V := V) (W := W) (U := U) (m := m) (m' := m') N)
   refine ⟨t, t', C₁ * C₂, fun a b u ↦ ?_⟩
   have hu := congr($(quantizeCLM_comp_sub_sum N a b) u)
   rw [sub_apply, sum_apply, ContinuousLinearMap.comp_apply] at hu

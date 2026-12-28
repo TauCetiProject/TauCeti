@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Basic
 public import TauCeti.Analysis.Pseudodifferential.Quantization.Uniform
 import TauCeti.Analysis.LocallyConvex.Bilinear
 import TauCeti.Analysis.LocallyConvex.Multilinear
+import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # The composition of uniform symbols depends continuously on both symbols
@@ -64,9 +65,11 @@ common constants (`TauCeti.Symbol.IsUniformFamily.uniformSharp`,
 `TauCeti.Symbol.IsUniformFamily.sharpTerm` and
 `TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`), and by bilinearity this implies the bounds
 by finitely many constants
-(`TauCeti.Symbol.exists_finset_forall_le_mul_of_forall_seq_isUniformFamily`). The results on `a # b`
-and on the terms need no completeness of the coefficient spaces; those on `R_N`, whose existence
-comes from the lattice decomposition of `b`, assume it.
+(`TauCeti.Symbol.exists_finset_forall_le_mul_of_forall_seq_isUniformFamily`). The estimates and the
+continuity of `a # b` and of the terms need no completeness of the coefficient spaces.
+`TauCeti.UniformSymbol.quantizeCLM_sharp` assumes that `W` and `U` are complete, associativity that
+all coefficient spaces are, and the results on `R_N`, whose existence comes from the lattice
+decomposition of `b`, that `V`, `W` and `U` are.
 
 ## References
 
@@ -148,35 +151,6 @@ theorem exists_norm_mixedDeriv_uniformSharp_le (α β : List (Fin n)) :
 
 /-! ### The terms of the composition expansion -/
 
-/-- The pointwise compositions `aᵢ ∘ bᵢ` of the members of two uniform families form a uniform
-family. -/
-theorem IsUniformFamily.symbolComp {ι : Type*} {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m}
-    (ha : IsUniformFamily a) (hb : IsUniformFamily b) :
-    IsUniformFamily fun i ↦ (a i).comp (b i) := by
-  choose C hC using isUniformFamily_iff.1 ha
-  choose D hD using isUniformFamily_iff.1 hb
-  have h i : ((a i).comp (b i)).coefficient =
-      fun p ↦ ((a i).coefficient p).comp ((b i).coefficient p) := funext (coefficient_comp _ _)
-  exact isUniformFamily_iff.2 fun α β ↦ ⟨_, fun i x ξ ↦
-    (congrArg (‖mixedDeriv α β · x ξ‖) (h i)).trans_le <|
-      norm_mixedDeriv_comp_le (a i).contDiff_coefficient (b i).contDiff_coefficient
-        (fun s t ↦ hC s t i x ξ) (fun s t ↦ hD s t i x ξ) α β⟩
-
-/-- **The terms of the composition expansion preserve common constants.** If the symbol estimates of
-the families `aᵢ` and `bᵢ` hold with constants independent of the position and of `i`, so do those
-of order `m' + m - k` of the terms `sharpTerm aᵢ bᵢ k`. -/
-theorem IsUniformFamily.sharpTerm {ι : Type*} {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m}
-    (ha : IsUniformFamily a) (hb : IsUniformFamily b) (k : ℕ) :
-    IsUniformFamily fun i ↦ (a i).sharpTerm (b i) k := by
-  induction k generalizing m m' with
-  | zero =>
-    simp_rw [sharpTerm_zero]
-    exact (ha.symbolComp hb).inclusion _
-  | succ k ih =>
-    simp_rw [sharpTerm_succ]
-    exact ((IsUniformFamily.sum fun j _ ↦
-      ih (ha.frequencyDeriv j) (hb.spatialDeriv j)).smul _).inclusion _
-
 /-- **Estimates of the terms of the composition expansion.** For every `k` and words `α`, `β` there
 are finite sets `s` and `t` of pairs of words and a constant `C` such that, for all uniform symbols
 `a` of order `m'` and `b` of order `m` and all `A` and `B`, if
@@ -241,17 +215,6 @@ namespace UniformSymbol
 variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U]
 
-/-- A finite supremum of the seminorms of a uniform symbol is a constant for each of the
-corresponding symbol estimates. -/
-private theorem norm_mixedDeriv_le_sup (s : Finset (List (Fin n) × List (Fin n)))
-    (a : UniformSymbol n V W m) (i) (hi : i ∈ s) (x ξ : CoordinateSpace n) :
-    ‖mixedDeriv i.1 i.2 a.toSymbol.coefficient x ξ‖ ≤
-      s.sup (seminormFamily n V W m) a * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
-  refine (le_seminorm i.1 i.2 a x ξ).trans ?_
-  gcongr
-  rw [← seminormFamily_apply]
-  exact Seminorm.le_finset_sup_apply hi
-
 /-- A bilinear map on uniform symbols whose values satisfy symbol estimates with constants bounded
 by a multiple of the product of finitely many constants of the two factors is jointly continuous. -/
 private theorem continuous_uncurry_of_norm_mixedDeriv_le {k : ℝ}
@@ -272,20 +235,8 @@ private theorem continuous_uncurry_of_norm_mixedDeriv_le {k : ℝ}
   rw [seminormFamily_apply]
   exact seminorm_le_bound α β _
     (mul_nonneg (mul_nonneg hC0 (apply_nonneg _ _)) (apply_nonneg _ _))
-    (hC a b _ _ (norm_mixedDeriv_le_sup s a) (norm_mixedDeriv_le_sup t b))
-
-/-- Each seminorm of the values of a jointly continuous bilinear map on uniform symbols is at most a
-constant times finitely many seminorms of each factor. -/
-private theorem exists_seminorm_le_of_continuous_uncurry {k : ℝ}
-    (F : UniformSymbol n W U m' →L[ℂ] UniformSymbol n V W m →L[ℂ] UniformSymbol n V U k)
-    (hF : Continuous fun z : UniformSymbol n W U m' × UniformSymbol n V W m ↦ F z.1 z.2)
-    (α β : List (Fin n)) :
-    ∃ (s t : Finset (List (Fin n) × List (Fin n))) (C : ℝ≥0),
-      ∀ (a : UniformSymbol n W U m') (b : UniformSymbol n V W m),
-        UniformSymbol.seminorm α β (F a b) ≤
-          C * s.sup (seminormFamily n W U m') a * t.sup (seminormFamily n V W m) b :=
-  exists_bilinearMap_seminorm_bound _ _ withSeminorms withSeminorms _ (continuous_seminorm α β)
-    (ContinuousLinearMap.coeLM ℂ ∘ₗ F.toLinearMap) hF
+    (hC a b _ _ (norm_mixedDeriv_le_finset_sup_seminormFamily s a)
+      (norm_mixedDeriv_le_finset_sup_seminormFamily t b))
 
 /-! ### The composition symbol -/
 
@@ -304,12 +255,20 @@ private def sharpBilinearMap :
       (Symbol.uniformSharp_add a.toSymbol b₁.isUniform b₂.isUniform))
     fun c a b ↦ UniformSymbol.ext (Symbol.uniformSharp_smul a.toSymbol b.isUniform c)
 
+private theorem toSymbol_sharpBilinearMap (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    (sharpBilinearMap n m m' V W U a b).toSymbol =
+      a.toSymbol.uniformSharp b.toSymbol b.isUniform := (rfl)
+
 private theorem continuous_sharpBilinearMap :
     Continuous fun z : UniformSymbol n W U m' × UniformSymbol n V W m ↦
       sharpBilinearMap n m m' V W U z.1 z.2 :=
   continuous_uncurry_of_norm_mixedDeriv_le _ fun α β ↦
-    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_uniformSharp_le α β
-    ⟨s, t, C, hC0, fun a b ↦ hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
+    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_uniformSharp_le
+      (V := V) (W := W) (U := U) (m := m) (m' := m') α β
+    ⟨s, t, C, hC0, fun a b ↦ by
+      simpa only [toSymbol_sharpBilinearMap] using
+        hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
 
 /-- **The composition of uniform symbols, as a continuous bilinear map.** For uniform symbols `a` of
 order `m'` and `b` of order `m`, `sharp a b` is the symbol `a # b` of `Op(a) ∘ Op(b)`, a uniform
@@ -320,8 +279,8 @@ def sharp :
 
 @[simp]
 theorem toSymbol_sharp (a : UniformSymbol n W U m') (b : UniformSymbol n V W m) :
-    (sharp a b).toSymbol = a.toSymbol.uniformSharp b.toSymbol b.isUniform :=
-  congrArg toSymbol (LinearMap.mkContinuousOfUncurry_apply _ _ a b)
+    (sharp a b).toSymbol = a.toSymbol.uniformSharp b.toSymbol b.isUniform := by
+  rw [sharp, LinearMap.mkContinuousOfUncurry_apply, toSymbol_sharpBilinearMap]
 
 /-- **Joint continuity of the composition.** The symbol `a # b` depends continuously on the pair of
 uniform symbols `(a, b)`. -/
@@ -337,7 +296,8 @@ theorem exists_seminorm_sharp_le (α β : List (Fin n)) :
       ∀ (a : UniformSymbol n W U m') (b : UniformSymbol n V W m),
         UniformSymbol.seminorm α β (sharp a b) ≤
           C * s.sup (seminormFamily n W U m') a * t.sup (seminormFamily n V W m) b :=
-  exists_seminorm_le_of_continuous_uncurry _ continuous_sharp α β
+  exists_continuousBilinearMap_seminorm_bound withSeminorms withSeminorms
+    (continuous_seminorm α β) continuous_sharp
 
 /-- `Op(a # b) = Op(a) ∘ Op(b)` on Schwartz functions. -/
 theorem quantizeCLM_sharp [CompleteSpace W] [CompleteSpace U] (a : UniformSymbol n W U m')
@@ -400,12 +360,20 @@ private def sharpTermBilinearMap (k : ℕ) :
       Symbol.coefficient_sharpTerm_eq_add_right (by simp) a.toSymbol k)
     fun c a b ↦ UniformSymbol.ext <| Symbol.ext <| by simp
 
+private theorem toSymbol_sharpTermBilinearMap (k : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    (sharpTermBilinearMap n m m' V W U k a b).toSymbol =
+      a.toSymbol.sharpTerm b.toSymbol k := (rfl)
+
 private theorem continuous_sharpTermBilinearMap (k : ℕ) :
     Continuous fun z : UniformSymbol n W U m' × UniformSymbol n V W m ↦
       sharpTermBilinearMap n m m' V W U k z.1 z.2 :=
   continuous_uncurry_of_norm_mixedDeriv_le _ fun α β ↦
-    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_sharpTerm_le k α β
-    ⟨s, t, C, hC0, fun a b ↦ hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
+    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_sharpTerm_le
+      (V := V) (W := W) (U := U) (m := m) (m' := m') k α β
+    ⟨s, t, C, hC0, fun a b ↦ by
+      simpa only [toSymbol_sharpTermBilinearMap] using
+        hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
 
 /-- **The terms of the composition expansion, as continuous bilinear maps.** For uniform symbols `a`
 of order `m'` and `b` of order `m`, `sharpTerm k a b` is the term
@@ -417,8 +385,8 @@ def sharpTerm (k : ℕ) :
 
 @[simp]
 theorem toSymbol_sharpTerm (k : ℕ) (a : UniformSymbol n W U m') (b : UniformSymbol n V W m) :
-    (sharpTerm k a b).toSymbol = a.toSymbol.sharpTerm b.toSymbol k :=
-  congrArg toSymbol (LinearMap.mkContinuousOfUncurry_apply _ _ a b)
+    (sharpTerm k a b).toSymbol = a.toSymbol.sharpTerm b.toSymbol k := by
+  rw [sharpTerm, LinearMap.mkContinuousOfUncurry_apply, toSymbol_sharpTermBilinearMap]
 
 /-- **Joint continuity of the terms of the composition expansion.** The term `sharpTerm k a b`, as a
 uniform symbol of order `m' + m - k`, depends continuously on `(a, b)`. -/
@@ -435,7 +403,43 @@ theorem exists_seminorm_sharpTerm_le (k : ℕ) (α β : List (Fin n)) :
       ∀ (a : UniformSymbol n W U m') (b : UniformSymbol n V W m),
         UniformSymbol.seminorm α β (sharpTerm k a b) ≤
           C * s.sup (seminormFamily n W U m') a * t.sup (seminormFamily n V W m) b :=
-  exists_seminorm_le_of_continuous_uncurry _ (continuous_sharpTerm k) α β
+  exists_continuousBilinearMap_seminorm_bound withSeminorms withSeminorms
+    (continuous_seminorm α β) (continuous_sharpTerm k)
+
+/-- Raising the order of the left factor raises the order of the terms. -/
+@[simp]
+theorem sharpTerm_inclusion_left {m'' : ℝ} (h : m' ≤ m'') (k : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    sharpTerm k (inclusion h a) b = inclusion (by linarith) (sharpTerm k a b) :=
+  UniformSymbol.ext <| Symbol.ext <| by
+    simpa using Symbol.coefficient_sharpTerm_congr (Symbol.coefficient_inclusion h a.toSymbol) rfl k
+
+/-- Raising the order of the right factor raises the order of the terms. -/
+@[simp]
+theorem sharpTerm_inclusion_right {m'' : ℝ} (h : m ≤ m'') (k : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    sharpTerm k a (inclusion h b) = inclusion (by linarith) (sharpTerm k a b) :=
+  UniformSymbol.ext <| Symbol.ext <| by
+    simpa using Symbol.coefficient_sharpTerm_congr rfl (Symbol.coefficient_inclusion h b.toSymbol) k
+
+/-- **Leibniz rule for the terms in the position**:
+`∂_{xⱼ} (sharpTerm k a b) = sharpTerm k (∂_{xⱼ} a) b + sharpTerm k a (∂_{xⱼ} b)`. -/
+theorem spatialDeriv_sharpTerm (j : Fin n) (k : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    spatialDeriv j (sharpTerm k a b) =
+      sharpTerm k (spatialDeriv j a) b + sharpTerm k a (spatialDeriv j b) :=
+  UniformSymbol.ext <| by simpa using Symbol.spatialDeriv_sharpTerm j a.toSymbol b.toSymbol k
+
+/-- **Leibniz rule for the terms in the frequency**:
+`∂_{ξⱼ} (sharpTerm k a b) = sharpTerm k (∂_{ξⱼ} a) b + sharpTerm k a (∂_{ξⱼ} b)`. The three symbols
+have the same order `m' + m - k - 1`, written differently. -/
+theorem frequencyDeriv_sharpTerm (j : Fin n) (k : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    frequencyDeriv j (sharpTerm k a b) =
+      inclusion (by linarith) (sharpTerm k (frequencyDeriv j a) b) +
+        inclusion (by linarith) (sharpTerm k a (frequencyDeriv j b)) :=
+  UniformSymbol.ext <| Symbol.ext <| funext fun p ↦ by
+    simpa using Symbol.coefficient_frequencyDeriv_sharpTerm j a.toSymbol b.toSymbol k p
 
 end SharpTerm
 
@@ -461,12 +465,20 @@ private def sharpRemainderBilinearMap (N : ℕ) :
     fun c a b ↦ UniformSymbol.ext
       (Symbol.uniformSharpRemainder_smul a.isUniform b.isUniform c N)
 
+private theorem toSymbol_sharpRemainderBilinearMap (N : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    (sharpRemainderBilinearMap n m m' V W U N a b).toSymbol =
+      a.toSymbol.uniformSharpRemainder b.toSymbol a.isUniform b.isUniform N := (rfl)
+
 private theorem continuous_sharpRemainderBilinearMap (N : ℕ) :
     Continuous fun z : UniformSymbol n W U m' × UniformSymbol n V W m ↦
       sharpRemainderBilinearMap n m m' V W U N z.1 z.2 :=
   continuous_uncurry_of_norm_mixedDeriv_le _ fun α β ↦
-    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_uniformSharpRemainder_le N α β
-    ⟨s, t, C, hC0, fun a b ↦ hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
+    let ⟨s, t, C, hC0, hC⟩ := Symbol.exists_norm_mixedDeriv_uniformSharpRemainder_le
+      (V := V) (W := W) (U := U) (m := m) (m' := m') N α β
+    ⟨s, t, C, hC0, fun a b ↦ by
+      simpa only [toSymbol_sharpRemainderBilinearMap] using
+        hC a.toSymbol b.toSymbol a.isUniform b.isUniform⟩
 
 /-- **The remainders of the composition expansion, as continuous bilinear maps.** For uniform
 symbols `a` of order `m'` and `b` of order `m`, `sharpRemainder N a b` is the remainder
@@ -479,8 +491,8 @@ def sharpRemainder (N : ℕ) :
 @[simp]
 theorem toSymbol_sharpRemainder (N : ℕ) (a : UniformSymbol n W U m') (b : UniformSymbol n V W m) :
     (sharpRemainder N a b).toSymbol =
-      a.toSymbol.uniformSharpRemainder b.toSymbol a.isUniform b.isUniform N :=
-  congrArg toSymbol (LinearMap.mkContinuousOfUncurry_apply _ _ a b)
+      a.toSymbol.uniformSharpRemainder b.toSymbol a.isUniform b.isUniform N := by
+  rw [sharpRemainder, LinearMap.mkContinuousOfUncurry_apply, toSymbol_sharpRemainderBilinearMap]
 
 /-- **Joint continuity of the remainders of the composition expansion.** The remainder `R_N(a, b)`,
 as a uniform symbol of order `m' + m - N`, depends continuously on `(a, b)`. -/
@@ -498,7 +510,46 @@ theorem exists_seminorm_sharpRemainder_le (N : ℕ) (α β : List (Fin n)) :
       ∀ (a : UniformSymbol n W U m') (b : UniformSymbol n V W m),
         UniformSymbol.seminorm α β (sharpRemainder N a b) ≤
           C * s.sup (seminormFamily n W U m') a * t.sup (seminormFamily n V W m) b :=
-  exists_seminorm_le_of_continuous_uncurry _ (continuous_sharpRemainder N) α β
+  exists_continuousBilinearMap_seminorm_bound withSeminorms withSeminorms
+    (continuous_seminorm α β) (continuous_sharpRemainder N)
+
+/-- Raising the order of the left factor raises the order of the remainders. -/
+@[simp]
+theorem sharpRemainder_inclusion_left {m'' : ℝ} (h : m' ≤ m'') (N : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    sharpRemainder N (inclusion h a) b = inclusion (by linarith) (sharpRemainder N a b) :=
+  UniformSymbol.ext <| by
+    simpa using Symbol.inclusion_uniformSharpRemainder h a.isUniform b.isUniform N
+
+/-- Raising the order of the right factor raises the order of the remainders. -/
+@[simp]
+theorem sharpRemainder_inclusion_right {m'' : ℝ} (h : m ≤ m'') (N : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    sharpRemainder N a (inclusion h b) = inclusion (by linarith) (sharpRemainder N a b) :=
+  UniformSymbol.ext <| by
+    simpa using Symbol.uniformSharpRemainder_inclusion h a.isUniform b.isUniform N
+
+/-- **Leibniz rule for the remainders in the position**:
+`∂_{xⱼ} R_N(a, b) = R_N(∂_{xⱼ} a, b) + R_N(a, ∂_{xⱼ} b)`. -/
+theorem spatialDeriv_sharpRemainder (j : Fin n) (N : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    spatialDeriv j (sharpRemainder N a b) =
+      sharpRemainder N (spatialDeriv j a) b + sharpRemainder N a (spatialDeriv j b) :=
+  UniformSymbol.ext <| by
+    simpa using Symbol.spatialDeriv_uniformSharpRemainder a.isUniform b.isUniform N j
+
+/-- **Leibniz rule for the remainders in the frequency**:
+`∂_{ξⱼ} R_N(a, b) = R_N(∂_{ξⱼ} a, b) + R_N(a, ∂_{ξⱼ} b)`. The three symbols have the same order
+`m' + m - N - 1`, written differently. -/
+theorem frequencyDeriv_sharpRemainder (j : Fin n) (N : ℕ) (a : UniformSymbol n W U m')
+    (b : UniformSymbol n V W m) :
+    frequencyDeriv j (sharpRemainder N a b) =
+      inclusion (by linarith) (sharpRemainder N (frequencyDeriv j a) b) +
+        inclusion (by linarith) (sharpRemainder N a (frequencyDeriv j b)) :=
+  UniformSymbol.ext <| Symbol.ext <| by
+    simpa only [toSymbol_frequencyDeriv, toSymbol_sharpRemainder, toSymbol_add, toSymbol_inclusion,
+      Symbol.coefficient_add, Symbol.coefficient_inclusion] using
+      Symbol.coefficient_frequencyDeriv_uniformSharpRemainder a.isUniform b.isUniform N j
 
 /-- Passing from the remainder after `k` terms to the one after `k + 1` terms splits off the term
 of index `k`: `R_k(a, b) = sharpTerm k a b + R_{k + 1}(a, b)`. -/
@@ -527,12 +578,8 @@ theorem quantizeCLM_comp_sub_sum (N : ℕ) (a : UniformSymbol n W U m') (b : Uni
     quantizeCLM n W U m' a ∘L quantizeCLM n V W m b -
         ∑ k ∈ Finset.range N, quantizeCLM n V U (m' + m - k) (sharpTerm k a b) =
       quantizeCLM n V U (m' + m - N) (sharpRemainder N a b) := by
-  have h {μ : ℝ} (hμ : μ ≤ m' + m) (c : UniformSymbol n V U μ) :
-      quantizeCLM n V U (m' + m) (inclusion hμ c) = quantizeCLM n V U μ c := by
-    simpa only [quantizeCLM_apply, toSymbol_inclusion] using
-      Symbol.quantizeUniformCLM_inclusion c.isUniform hμ
   rw [← quantizeCLM_sharp, sharp_eq_sum_sharpTerm_add_sharpRemainder N a b, map_add, map_sum]
-  simp only [h, add_sub_cancel_left]
+  simp only [quantizeCLM_inclusion, add_sub_cancel_left]
 
 end SharpRemainder
 
