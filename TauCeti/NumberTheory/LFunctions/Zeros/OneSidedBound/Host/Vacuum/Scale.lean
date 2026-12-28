@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjuga
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Scale.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Covolume
-import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ThetaProduct.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Scale.Criterion
@@ -175,8 +174,7 @@ theorem exists_isVacuumScale_hostWeilData (P : Parameters) (s : ℕ) {n : Type*}
       simp [hn, sq]) ▸ hF.norm_map_apply_finVec_le_of_isCMLattice P.prime_d.squarefree
       P.d_mod_eight hC (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s
         (P.baseField_int_mul_mem_lattice hC.isCMPoint) hδ hperiod i) σ x)
-    (fun p _ ι x ↦ hint (PadicAlgCl p) (ι : ℂ →+* PadicAlgCl p)
-      (hC.norm_map_pow_four_sub_sixty_four_eq_one P.d_mod_eight P.prime_d.squarefree _) x) ?_
+    (fun p _ ι x ↦ hint (PadicAlgCl p) (ι : ℂ →+* PadicAlgCl p) x) ?_
   calc
     (((P.q₁ s ^ 2) ^ Fintype.card (InfinitePlace (P.hostField s) × n) : ℕ) : ℝ) *
         Real.exp (⌈M⌉₊ : ℝ) ^ (P.q₁ s ^ 2)

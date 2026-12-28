@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.TightFrameProduct
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 
 /-!
 # Theta products along the cyclotomic frame of the host
@@ -24,7 +25,7 @@ product of the degree-one theta sections of `(L, t)` along that frame
 `F` of the finite part whose rational theta functions factor along the frame, whose jet series obey
 the product translation law, whose theta function is invariant under the signed translations by the
 starred ideal lattice `star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every
-ultrametric place where `‖ι a₁ ^ 4 - 64‖ = 1`. Such a datum with integral, lattice-period
+ultrametric place. Such a datum with integral, lattice-period
 finite values is the input from which a lattice-invariant form acquires a vacuum scale.
 
 The period input is the membership
@@ -77,8 +78,7 @@ element of the quadratic base with `b * conj δ ∈ L.lattice`. For every lattic
 of the standard host space of rank `n` with `Θ_vac ≠ 0`, there is a vector `F` of the finite part
 that is a resolution product of the monomial sections `L.monomialSection t a₁ (x i).1 (x i).2.1
 (x i).2.2` along `w`, whose theta function is invariant under the signed translations by
-`star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every ultrametric place
-sending `a₁ ^ 4 - 64` to a unit. -/
+`star δ • 𝔞₀ⁿ`, and whose finite adelic theta values are integral at every ultrametric place. -/
 theorem exists_isResolutionProduct
     [DecidableEq (InfinitePlace (P.hostField s))] {I : Type*} [Fintype I]
     {L : PeriodPair} {t a₁ : ℂ} (hcm : L.IsCMPoint P.d t) (hnp : L.IsNormalizedPointed t a₁)
@@ -108,10 +108,11 @@ theorem exists_isResolutionProduct
           ((P.hostWeilData s).thetaDatum n).twistedTranslate ((P.hostWeilData s).realImage
             (star (algebraMap P.baseField (P.hostField s) δ) • γ₀))
             ((P.hostWeilData s).entireTheta θ F) = (P.hostWeilData s).entireTheta θ F) ∧
-      ∀ (A : Type) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A), ‖ι a₁ ^ 4 - 64‖ = 1 →
+      ∀ (A : Type*) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A),
         ∀ y : n → 𝔸ᶠ[(P.hostField s)],
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
+  have hC : L.IsCMLattice P.d t a₁ := ⟨hnp, hcm⟩
   have hΛ := P.baseField_int_mul_mem_lattice hcm
   obtain ⟨F, hF, hinv⟩ := (P.hostWeilData s).exists_isResolutionProduct_monomialSection (b := b)
     (w := w) (m := m) (M := M) hcm P.d_mod_eight
@@ -124,10 +125,10 @@ theorem exists_isResolutionProduct
       have hcoord :=
         (Submodule.mem_pi.1 (((P.hostWeilData s).idealLattice_eq_pi).le hγ₀)) i.2 (Set.mem_univ _)
       exact P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hperiod i (hw_mem i.1) hcoord)
-  refine ⟨F, hF, fun γ₀ hγ₀ ↦ hinv _ (Set.smul_mem_smul_set hγ₀),
-    fun A _ _ ι hdisc y ↦ ?_⟩
+  refine ⟨F, hF, fun γ₀ hγ₀ ↦ hinv _ (Set.smul_mem_smul_set hγ₀), fun A _ _ ι y ↦ ?_⟩
   exact hF.norm_map_apply_finVec_le_one_of_monomialSection hnp hx
-    (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s hΛ hδ hperiod i) ι hdisc y
+    (fun γ i ↦ P.frameMatrix_mulVec_realImage_mem_torsionPoints s hΛ hδ hperiod i) ι
+    (hC.norm_map_pow_four_sub_sixty_four_eq_one P.d_mod_eight P.prime_d.squarefree ι) y
 
 /-- **Theta products along the cyclotomic frame of the host.** Let `(L, t, a₁)` be a normalised CM
 point of the quadratic base, `z` a primitive `q₁`-th root of unity of the host, `b` a scale whose
@@ -136,9 +137,8 @@ quadratic base with `b * conj δ` in the lattice `L.lattice`. For every lattice-
 of the standard host space of rank `n` with `Θ_vac ≠ 0`, there is a vector `F` of the finite part
 that is a resolution product of the degree-one theta sections of `(L, t)` along the powers `z ^ k`,
 whose theta function is invariant under the signed translations by `star δ • 𝔞₀ⁿ`, and whose
-finite adelic theta values are integral at every ultrametric place sending `a₁ ^ 4 - 64` to a
-unit. The frame vectors `z ^ k`, as powers of a root of unity, are algebraic integers and so lie
-in the Weil lattice `𝔞₀`. -/
+finite adelic theta values are integral at every ultrametric place. The frame vectors `z ^ k`,
+as powers of a root of unity, are algebraic integers and so lie in the Weil lattice `𝔞₀`. -/
 theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
     {L : PeriodPair} {t a₁ : ℂ} (hcm : L.IsCMPoint P.d t) (hnp : L.IsNormalizedPointed t a₁)
     {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) {b : ℂ}
@@ -158,7 +158,7 @@ theorem exists_isResolutionProduct_pow_of_isPrimitiveRoot
           ((P.hostWeilData s).thetaDatum n).twistedTranslate ((P.hostWeilData s).realImage
             (star (algebraMap P.baseField (P.hostField s) δ) • γ₀))
             ((P.hostWeilData s).entireTheta θ F) = (P.hostWeilData s).entireTheta θ F) ∧
-      ∀ (A : Type) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A), ‖ι a₁ ^ 4 - 64‖ = 1 →
+      ∀ (A : Type*) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A),
         ∀ y : n → 𝔸ᶠ[(P.hostField s)],
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
@@ -177,7 +177,7 @@ a tight frame of bound `#κ * q₁`. For a normalised CM point `(L, t, a₁)` wh
 `‖b‖² * (#κ * q₁) / (2 * τ j)` and whose lattice contains `b * conj δ` (`δ ≠ 0`), there is a
 resolution product `F` of degree-one theta sections of `(L, t)` along this repeated frame whose
 theta function is invariant under signed translations by `star δ • 𝔞₀ⁿ` and whose finite adelic
-theta values are integral at every ultrametric place sending `a₁ ^ 4 - 64` to a unit. -/
+theta values are integral at every ultrametric place. -/
 theorem exists_isResolutionProduct_pow_prod_of_isPrimitiveRoot {κ : Type*} [Fintype κ]
     {L : PeriodPair} {t a₁ : ℂ} (hcm : L.IsCMPoint P.d t) (hnp : L.IsNormalizedPointed t a₁)
     {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) {b : ℂ}
@@ -198,7 +198,7 @@ theorem exists_isResolutionProduct_pow_prod_of_isPrimitiveRoot {κ : Type*} [Fin
           ((P.hostWeilData s).thetaDatum n).twistedTranslate ((P.hostWeilData s).realImage
             (star (algebraMap P.baseField (P.hostField s) δ) • γ₀))
             ((P.hostWeilData s).entireTheta θ F) = (P.hostWeilData s).entireTheta θ F) ∧
-      ∀ (A : Type) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A), ‖ι a₁ ^ 4 - 64‖ = 1 →
+      ∀ (A : Type*) [NormedField A] [IsUltrametricDist A] (ι : ℂ →+* A),
         ∀ y : n → 𝔸ᶠ[(P.hostField s)],
           ‖ι (θ ((P.hostWeilData s).dataHeisenbergRep 1 ((P.hostWeilData s).finVec y) F))‖ ≤ 1 := by
   classical
