@@ -149,6 +149,7 @@ theorem mmd_dirac_dirac [MeasurableSingletonClass X] (hk : Matrix.PosSemidef k) 
 
 /-- The MMD of two measures for the constant kernel `1` is the absolute difference of their masses.
 The masses are those of `Measure.real`, so an infinite mass counts as `0`. -/
+@[simp]
 theorem mmd_one (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X) :
     hk.mmd μ ν = |μ.real Set.univ - ν.real Set.univ| := by
   -- The feature map is constant: `‖Φ x - Φ y‖² = 1 - 2 + 1`.
@@ -166,7 +167,7 @@ theorem mmd_one (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Meas
 /-- The constant kernel does not separate probability measures. -/
 theorem mmd_one_eq_zero (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : hk.mmd μ ν = 0 := by
-  simp [hk.mmd_one]
+  simp
 
 /-! ### The unit-ball supremum and the witness function -/
 

@@ -71,8 +71,8 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   on a compact metrizable space, the mean embedding separates finite Borel measures.
 * `Matrix.PosSemidef.continuous_kernelMeanEmbedding_finiteMeasure` and
   `Matrix.PosSemidef.continuous_kernelMeanEmbedding`: the mean embedding of a continuous kernel with
-  bounded diagonal is continuous for the weak topology on finite measures and on probability
-  measures.
+  bounded diagonal, on a second-countable space or with a second-countable Kolmogorov space, is
+  continuous for the weak topology on finite measures and on probability measures.
 
 ## References
 
@@ -276,7 +276,7 @@ section WeakTopology
 variable [TopologicalSpace X] [OpensMeasurableSpace X] {C : ℝ}
 
 /-- **The mean embedding is continuous for the weak topology** on finite measures, if the kernel is
-continuous with bounded diagonal. -/
+continuous with bounded diagonal and the space or the Kolmogorov space is second-countable. -/
 theorem continuous_kernelMeanEmbedding_finiteMeasure (hk : Matrix.PosSemidef k)
     [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
     (hC : ∀ x, k x x ≤ C) :
@@ -288,7 +288,8 @@ theorem continuous_kernelMeanEmbedding_finiteMeasure (hk : Matrix.PosSemidef k)
     fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x)))
 
 /-- **The mean embedding is continuous for the weak topology** on probability measures, if the
-kernel is continuous with bounded diagonal. -/
+kernel is continuous with bounded diagonal and the space or the Kolmogorov space is
+second-countable. -/
 theorem continuous_kernelMeanEmbedding (hk : Matrix.PosSemidef k)
     [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
     (hC : ∀ x, k x x ≤ C) :

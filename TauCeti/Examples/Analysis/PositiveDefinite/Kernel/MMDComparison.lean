@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Bounds
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.WeakConvergence
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Bernoulli
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
-import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Checks for the comparison of the maximum mean discrepancy with other distances
@@ -22,7 +22,7 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 * **Mass far away.** For the two-point law `μ = (1 - 1/n) δ 0 + (1/n) δ x` with `‖x‖ = n`, the total
   variation bound gives `MMD(μ, δ 0) ≤ 2 / n` for the Gaussian kernel
   (`mmd_gaussianKernel_bernoulliMeasure_le`), while `W₁(μ, δ 0) = 1`
-  (`wassersteinEDist_bernoulliMeasure`).
+  (`wassersteinEDist_bernoulliMeasure_eq_one`).
 * **Equal masses are needed** in the bound by the Wasserstein distance: the feature map of the
   constant kernel `1` is `0`-Lipschitz, and `MMD(δ x, 0) = 1` (`mmd_one_dirac_zero`).
 * **Injectivity is needed** for the converse: the constant kernel does not separate probability
@@ -76,14 +76,13 @@ theorem mmd_gaussianKernel_bernoulliMeasure_le (σ : ℝ) (p : unitInterval)
   rw [Real.sqrt_one, one_mul, tvDist_comm, tvDist_dirac_left]
   linarith
 
-/-- The `1`-Wasserstein distance of `(1 - p) δ 0 + p δ x` and `δ 0` is `p ‖x‖`. With `p = 1 / n` and
-`‖x‖ = n` it is `1`, so no bound of `W₁` by the MMD holds. -/
-theorem wassersteinEDist_bernoulliMeasure (p : unitInterval) (x : EuclideanSpace ℝ (Fin d)) :
-    wassersteinEDist 1 (bernoulliMeasure x 0 p) (Measure.dirac 0) =
-      unitInterval.toNNReal p * ‖x‖ₑ := by
-  rw [wassersteinEDist_dirac_right (by fun_prop), eLpNorm_one_eq_lintegral_eNorm (by fun_prop),
-    TauCeti.Probability.lintegral_bernoulliMeasure]
-  simp [edist_zero_right, ENNReal.smul_def]
+/-- With `p = 1 / n` and `‖x‖ = n` the `1`-Wasserstein distance of `(1 - p) δ 0 + p δ x` and `δ 0`
+is `1`, so no bound of `W₁` by the MMD holds. -/
+theorem wassersteinEDist_bernoulliMeasure_eq_one (p : unitInterval) (x : EuclideanSpace ℝ (Fin d))
+    (h : p * ‖x‖ = 1) : wassersteinEDist 1 (bernoulliMeasure x 0 p) (Measure.dirac 0) = 1 := by
+  rw [wassersteinEDist_one_bernoulliMeasure_dirac_right measurable_edist, edist_zero_right,
+    ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _),
+    unitInterval.coe_toNNReal, h, ENNReal.ofReal_one]
 
 end Gaussian
 

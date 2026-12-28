@@ -14,9 +14,10 @@ import TauCeti.Topology.Compactness.Compact
 # Weak convergence and the maximum mean discrepancy
 
 Let `k` be a continuous positive-definite kernel with bounded diagonal, on a second-countable space
-or with a second-countable Kolmogorov space. Its feature map `Φ` is a bounded continuous function
-with values in the Kolmogorov space of `k`, so the mean embedding `μ ↦ ∫ Φ dμ` is continuous for the
-weak topology on finite measures, and weak convergence `μᵢ → μ` implies `MMD(μᵢ, μ) → 0`.
+or with a second-countable Kolmogorov space, as for every compact space. Its feature map `Φ` is a
+bounded continuous function with values in the Kolmogorov space of `k`, so the mean embedding `μ ↦ ∫
+Φ dμ` is continuous for the weak topology on finite measures, and weak convergence `μᵢ → μ` implies
+`MMD(μᵢ, μ) → 0`.
 
 Conversely, let `X` be a Hausdorff space and let the mean embedding be injective at `μ`: no other
 probability measure has the mean embedding of `μ`. Then a tight family with `MMD(μᵢ, μ) → 0`
@@ -93,10 +94,8 @@ theorem tendsto_of_tendsto_mmd (hk : Matrix.PosSemidef k)
       hk.kernelMeanEmbedding (ν : Measure X) = hk.kernelMeanEmbedding (μ : Measure X) → ν = μ)
     (ht : IsTightMeasureSet (Set.range fun i ↦ (μs i : Measure X)))
     (h : Tendsto (fun i ↦ hk.mmd (μs i) μ) l (𝓝 0)) : Tendsto μs l (𝓝 μ) := by
-  have hK : IsCompact (closure (Set.range μs)) := by
-    refine isCompact_closure_of_isTightMeasureSet (ht.subset ?_)
-    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact ⟨i, rfl⟩
+  have hK : IsCompact (closure (Set.range μs)) :=
+    isCompact_closure_of_isTightMeasureSet (by simpa [Set.range] using ht)
   simp only [mmd_def] at h
   exact hK.tendsto_nhds_of_unique_preimage (hk.continuous_kernelMeanEmbedding hkc hC).continuousOn
     (fun ν _ ↦ hinj ν) (.of_forall fun i ↦ subset_closure ⟨i, rfl⟩)
@@ -119,27 +118,26 @@ kernel is continuous and `μ` is the only probability measure with its mean embe
 embedding is injective on probability measures (a characteristic kernel), this holds for every `μ`,
 and the MMD metrizes weak convergence. -/
 theorem tendsto_mmd_iff_of_compactSpace [CompactSpace X] (hk : Matrix.PosSemidef k)
-    [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
+    (hkc : Continuous (uncurry k))
     (hinj : ∀ ν : ProbabilityMeasure X,
       hk.kernelMeanEmbedding (ν : Measure X) = hk.kernelMeanEmbedding (μ : Measure X) → ν = μ) :
     Tendsto (fun i ↦ hk.mmd (μs i) μ) l (𝓝 0) ↔ Tendsto μs l (𝓝 μ) := by
+  have := hk.secondCountableTopology_kolmogorovSpace hkc
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
     (hkc.comp (continuous_id.prodMk continuous_id)).continuousOn
   exact hk.tendsto_mmd_iff hkc (C := C) (fun x ↦ (le_abs_self _).trans (hC x (Set.mem_univ x))) hinj
-    (isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε _ ↦
-      ⟨Set.univ, isCompact_univ, by simp⟩)
+    .of_compactSpace
 
 end Tight
 
-/-- **On a compact metrizable space the MMD of a continuous universal kernel metrizes weak
-convergence** of probability measures. -/
-theorem tendsto_mmd_iff_of_isUniversalKernel [CompactSpace X]
-    [TopologicalSpace.MetrizableSpace X] [BorelSpace X] {ι : Type*} {l : Filter ι}
+/-- **On a compact Hausdorff space in which closed sets have outer approximations, for instance a
+compact metrizable space, the MMD of a continuous universal kernel metrizes weak convergence** of
+probability measures. -/
+theorem tendsto_mmd_iff_of_isUniversalKernel [CompactSpace X] [T2Space X]
+    [HasOuterApproxClosed X] [BorelSpace X] {ι : Type*} {l : Filter ι}
     {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X} (hk : Matrix.PosSemidef k)
     (hkc : Continuous (uncurry k)) (hku : TauCeti.IsUniversalKernel k) :
     Tendsto (fun i ↦ hk.mmd (μs i) μ) l (𝓝 0) ↔ Tendsto μs l (𝓝 μ) := by
-  let : MetricSpace X := TopologicalSpace.metrizableSpaceMetric X
-  have : SecondCountableTopology X := inferInstance
   refine hk.tendsto_mmd_iff_of_compactSpace hkc fun ν hν ↦ ?_
   have h : (ν : Measure X) = (μ : Measure X) := (hk.kernelMeanEmbedding_inj hkc hku).mp hν
   exact Subtype.ext h

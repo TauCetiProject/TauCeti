@@ -380,8 +380,8 @@ theorem lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm {E : Type*}
   rw [Real.coe_toNNReal _ (Real.sqrt_nonneg _), dist_eq_norm, mul_pow,
     Real.sq_sqrt (by positivity)]
   have h := Real.add_one_le_exp (-(c * ‖x - y‖ ^ 2))
-  simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    neg_zero, Real.exp_zero]
+  simp only [RCLike.re_to_real, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow, mul_zero, neg_zero, Real.exp_zero]
   linarith
 
 /-- The feature map of the Gaussian kernel `exp (-‖x - y‖² / (2σ²))` is `|σ|⁻¹`-Lipschitz. At

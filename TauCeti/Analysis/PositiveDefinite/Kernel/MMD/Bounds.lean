@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 # Upper bounds on the maximum mean discrepancy
 
 Let `k` be a positive-definite kernel on `X` with canonical feature map `Φ`. The maximum mean
-discrepancy `MMD(μ, ν) = ‖∫ Φ dμ - ∫ Φ dν‖` is bounded by three classical distances of measures:
+discrepancy `MMD(μ, ν) = ‖∫ Φ dμ - ∫ Φ dν‖` is bounded by the costs of couplings and by two
+classical distances of measures:
 
 * the cost `∫ ‖Φ x - Φ y‖ dπ(x, y)` of every coupling `π` of `μ` and `ν`, when `Φ` is integrable for
   both measures, since `∫ Φ dμ - ∫ Φ dν = ∫ (Φ x - Φ y) dπ`;
@@ -113,8 +114,7 @@ theorem ofReal_mmd_le_mul_wassersteinEDist [PseudoEMetricSpace X]
           exact lintegral_eNorm_le_eLpNorm_one
   rcases eq_or_ne L 0 with rfl | hL0
   · -- The feature map is constant, so equal masses give equal embeddings.
-    have hc (x y : X) : hk.kolmogorovFeature x = hk.kolmogorovFeature y := by
-      simpa using hL x y
+    have hc := (LipschitzWith.zero_iff _).mp hL
     rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
     · simp [Measure.eq_zero_of_isEmpty]
     · simp [mmd_def, kernelMeanEmbedding_def, hc _ a, Measure.real, h]
