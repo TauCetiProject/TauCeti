@@ -51,6 +51,9 @@ augmented interpolant reproduces the polynomials of degree `< m`
   `Matrix.PosSemidef`, respectively `Matrix.PosDef`, for a symmetric kernel.
 * `TauCeti.IsCondPosSemidef.mono`, `TauCeti.IsCondPosDef.mono`: order `m` implies order `n ≥ m`.
 * `TauCeti.annihilatesPolynomials_one_iff`: order `1` means `∑ₓ c(x) = 0`.
+* `TauCeti.AnnihilatesPolynomials.sum_mul_eval_cons_sub_eq_zero`: a vector annihilating the
+  polynomials of degree `< m` on `ℝᵈ`, put with opposite signs on two parallel copies of `ℝᵈ` in
+  `ℝᵈ⁺¹`, annihilates the polynomials of degree `< m + 1` there.
 * `TauCeti.AnnihilatesPolynomials.sum_sum_mul_eval_mul_eq_zero`,
   `TauCeti.AnnihilatesPolynomials.sum_sum_mul_norm_sub_sq_pow_mul_eq_zero`: a vector annihilating
   the polynomials of degree `< m` annihilates the kernels that are polynomials of total degree
@@ -181,6 +184,39 @@ theorem annihilatesPolynomials_one_iff :
   simp only [eval_C]
   rw [← Finsupp.sum_mul, h, zero_mul]
 
+/-- A coefficient vector annihilating the polynomials of degree `< m` annihilates the monomials of
+degree `< m` in the coordinates. -/
+theorem AnnihilatesPolynomials.sum_mul_prod_pow_eq_zero (hc : AnnihilatesPolynomials m c)
+    {t : Fin d → ℕ} (ht : ∑ i, t i < m) : (c.sum fun x a ↦ a * ∏ i, x i ^ t i) = 0 := by
+  have hdeg : (∏ i, (X i : MvPolynomial (Fin d) ℝ) ^ t i).totalDegree < m :=
+    (totalDegree_finsetProd _ _).trans_lt (by simpa only [totalDegree_X_pow] using ht)
+  simpa only [map_prod, map_pow, eval_X] using hc _ hdeg
+
+/-- **Raising the order by one dimension.** If `c` annihilates the polynomials of degree `< m` on
+`ℝᵈ`, then `c` on the copy `{a} × ℝᵈ` of `ℝᵈ` and `-c` on the copy `{b} × ℝᵈ` together annihilate
+the polynomials of degree `< m + 1` on `ℝᵈ⁺¹`: the difference `p (a, x) - p (b, x)` has degree
+`< m` in `x`. -/
+theorem AnnihilatesPolynomials.sum_mul_eval_cons_sub_eq_zero (hc : AnnihilatesPolynomials m c)
+    {p : MvPolynomial (Fin (d + 1)) ℝ} (hp : p.totalDegree < m + 1) (a b : ℝ) :
+    (c.sum fun x r ↦ r * (eval (Fin.cons a ⇑x) p - eval (Fin.cons b ⇑x) p)) = 0 := by
+  have hexpand (x : EuclideanSpace ℝ (Fin d)) :
+      c x * (eval (Fin.cons a ⇑x) p - eval (Fin.cons b ⇑x) p) = ∑ s ∈ p.support,
+        p.coeff s * (a ^ s 0 - b ^ s 0) * (c x * ∏ i : Fin d, x i ^ s i.succ) := by
+    simp only [eval_eq', Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ,
+      ← Finset.sum_sub_distrib, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun s _ ↦ by ring
+  simp only [Finsupp.sum, hexpand]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun s hs ↦ ?_
+  rw [← Finset.mul_sum]
+  rcases Nat.eq_zero_or_pos (s 0) with h0 | h0
+  · simp [h0]
+  -- a monomial involving the first coordinate has degree `< m` in the others
+  have hdeg : s 0 + ∑ i : Fin d, s i.succ < m + 1 := by
+    rw [← Fin.sum_univ_succ, ← Finsupp.degree_eq_sum]
+    exact (le_totalDegree hs).trans_lt hp
+  exact mul_eq_zero_of_right _ (hc.sum_mul_prod_pow_eq_zero (t := fun i ↦ s i.succ) (by omega))
+
 /-- A coefficient vector `c` annihilating the polynomials of degree `< m` annihilates, in both
 arguments together, the polynomial kernels of total degree `< 2 m`: if `P` is a polynomial in the
 coordinates of `x` and `y` of total degree `< 2 m`, then `∑ₓ ∑_y c(x) P(x, y) c(y) = 0`. Indeed,
@@ -190,10 +226,8 @@ theorem AnnihilatesPolynomials.sum_sum_mul_eval_mul_eq_zero (hc : AnnihilatesPol
     (c.sum fun x a ↦ c.sum fun y b ↦ a * eval (Sum.elim ⇑x ⇑y) P * b) = 0 := by
   -- a monomial in the coordinates of one argument, of degree `< m`, is annihilated
   have hmon (t : Fin d → ℕ) (ht : ∑ i, t i < m) :
-      ∑ x ∈ c.support, c x * ∏ i, x i ^ t i = 0 := by
-    have hdeg : (∏ i, (X i : MvPolynomial (Fin d) ℝ) ^ t i).totalDegree < m :=
-      (totalDegree_finsetProd _ _).trans_lt (by simpa only [totalDegree_X_pow] using ht)
-    simpa only [Finsupp.sum, map_prod, map_pow, eval_X] using hc _ hdeg
+      ∑ x ∈ c.support, c x * ∏ i, x i ^ t i = 0 :=
+    hc.sum_mul_prod_pow_eq_zero ht
   have hexpand (x y : EuclideanSpace ℝ (Fin d)) : c x * eval (Sum.elim ⇑x ⇑y) P * c y =
       ∑ s ∈ P.support, P.coeff s *
         ((c x * ∏ i, x i ^ s (Sum.inl i)) * (c y * ∏ i, y i ^ s (Sum.inr i))) := by
