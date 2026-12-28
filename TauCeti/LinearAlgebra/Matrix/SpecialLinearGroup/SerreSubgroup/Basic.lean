@@ -302,19 +302,15 @@ subgroup `Eˢ(A, I)` for some nonzero ideal `I`. -/
 theorem exists_serreElementarySubgroup_le_of_not_isOfFinOrder
     (H : Subgroup (SpecialLinearGroup (Fin 2) A)) [H.FiniteIndex] {u : Aˣ}
     (hu : ¬ IsOfFinOrder u) : ∃ I : Ideal A, I ≠ ⊥ ∧ I.serreElementarySubgroup ≤ H := by
-  -- a power `g = diag(v, v⁻¹)` of `diag(u, u⁻¹)` lies in the normal core of `H`
+  -- a power `diag(v, v⁻¹)` of `diag(u, u⁻¹)` lies in the normal core of `H`
   obtain ⟨n, hn, -, hmem⟩ := H.normalCore.exists_pow_mem_of_index_ne_zero
     FiniteIndex.index_ne_zero (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u)
   rw [diag2nUnit_pow] at hmem
-  set g := diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (u ^ n) with hg
-  refine ⟨Ideal.span {((u ^ n : Aˣ) : A) ^ 2 - 1}, fun h ↦ hu ?_, le_trans
-    (Ideal.serreElementarySubgroup_le_iff.2 fun t ht ↦ ?_) H.normalCore_le⟩
+  refine ⟨Ideal.span {((u ^ n : Aˣ) : A) ^ 2 - 1}, fun h ↦ hu ?_, le_trans ?_ H.normalCore_le⟩
   · refine isOfFinOrder_iff_pow_eq_one.2 ⟨n * 2, by omega, Units.ext ?_⟩
     simpa [Ideal.span_singleton_eq_bot, sub_eq_zero, ← pow_mul] using h
-  · -- the commutator of `g` with `e₀₁(a)` is `e₀₁((v² - 1) a)`
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 ht
-    convert transvection_zero_one_sq_sub_one_mul_mem zero_ne_one hmem (by simp [hg]) (t := a)
-      (le_normalizer_of_normal (mem_top _)) using 2
-    simp [hg, mul_comm]
+  · -- the commutators of `diag(v, v⁻¹)` with upper transvections generate this level
+    simpa using (Ideal.serreElementarySubgroup_span_mul_le_commutator hmem ⊤).trans
+      (commutator_le_left _ _)
 
 end Subgroup

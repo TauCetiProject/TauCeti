@@ -188,7 +188,7 @@ theorem ker_gammaAwayDegeneracyDiff_le_congruenceClassesOfLevel (hpN : p.Coprime
 private theorem congruenceClassesOfLevel_totient_le (hpN : p.Coprime N) (Γ : Subgroup SL(2, ℤ)) :
     congruenceClassesOfLevel Γ S B (N * (p ^ (2 * N.totient) - 1)) ≤ congruenceClasses Γ S B := by
   have hp : p.Prime := Fact.out
-  have hN : 0 < N := Nat.pos_of_ne_zero fun h ↦ hp.ne_one (by simpa [h] using hpN)
+  have hN : 0 < N := Nat.pos_of_ne_zero (hpN.ne_zero_of_ne_one hp.ne_one)
   refine congruenceClassesOfLevel_le_congruenceClasses (Nat.mul_pos hN (Nat.sub_pos_of_lt ?_))
   exact Nat.one_lt_pow (mul_ne_zero two_ne_zero (Nat.totient_pos.2 hN).ne') hp.one_lt
 
@@ -216,9 +216,7 @@ theorem exists_forall_mem_Gamma_eq_zero_of_forall_eq_conj (hpN : p.Coprime N)
     (h : ∀ g, ψ (Additive.ofMul ⟨g.val, g.property.1⟩) = φ (Additive.ofMul (c g))) :
     (∃ M, 0 < M ∧ N ∣ M ∧ ∀ g : Gamma N, g.val ∈ Gamma M → ψ (Additive.ofMul g) = 0) ∧
       ∃ M, 0 < M ∧ N ∣ M ∧ ∀ g : Gamma N, g.val ∈ Gamma M → φ (Additive.ofMul g) = 0 := by
-  have hN : N ≠ 0 := by
-    rintro rfl
-    exact (Fact.out : p.Prime).ne_one (by simpa using hpN)
+  have hN : N ≠ 0 := hpN.ne_zero_of_ne_one (Fact.out : p.Prime).ne_one
   have hfalse (g : ↥(Gamma N ⊓ Gamma0 p)) :
       gammaAwayEdgeHom hpN false g = ⟨g.val, g.property.1⟩ :=
     Subtype.ext (coe_gammaAwayEdgeHom_false hpN g)

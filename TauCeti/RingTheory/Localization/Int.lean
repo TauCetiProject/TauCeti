@@ -222,8 +222,7 @@ theorem sq_eq_one_of_isOfFinOrder_of_isLocalization_int {u : Aˣ} (hu : IsOfFinO
     rw [Int.cast_pow, Int.cast_pow, ← hx, mul_pow, ← Units.val_pow_eq_pow_val, h, Units.val_one,
       one_mul]
   have hsq : (m : ℤ) ^ 2 = x ^ 2 := by
-    rcases Int.natAbs_eq_natAbs_iff.1 (Nat.pow_left_injective hn.ne'
-      (by simpa [Int.natAbs_pow] using congrArg Int.natAbs hpow)) with h | h <;> simp [h]
+    rcases (pow_eq_pow_iff_of_ne_zero hn.ne').1 hpow with h | ⟨h, -⟩ <;> simp [h]
   refine Units.ext ((hm.pow 2).mul_right_cancel ?_)
   rw [Units.val_pow_eq_pow_val, ← mul_pow, hx, Units.val_one, one_mul]
   exact_mod_cast hsq.symm
