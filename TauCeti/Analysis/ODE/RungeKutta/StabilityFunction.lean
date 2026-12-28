@@ -13,8 +13,6 @@ public import TauCeti.Analysis.ODE.RungeKutta.Order.Conditions
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
 import Mathlib.LinearAlgebra.Complex.Module
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.Analysis.ODE.RungeKutta.Order.Necessity
-import TauCeti.Analysis.ODE.RungeKutta.Order.Sufficiency
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -39,9 +37,8 @@ denominator of degree at most `s`. For an explicit tableau `A` is strictly lower
 `det (1 - z A) = 1`, the inverse is the finite geometric series `∑ m < s, (z A) ^ m`, and `R` is the
 polynomial `1 + ∑ m < s, (bᵀ A ^ m 𝟙) z ^ (m + 1)`. If the tableau satisfies the tree conditions
 through `s`, the coefficients are `bᵀ A ^ m 𝟙 = 1 / (m + 1)!` and `R` is the Taylor polynomial of
-degree `s` of the exponential. By the characterisation of the local order through `p ≤ 4`, the
-same holds for an explicit tableau with `s ≤ 4` stages and `c = A 𝟙` that satisfies the order
-conditions through `s`.
+degree `s` of the exponential. The same holds for an explicit tableau with `s ≤ 4` stages and
+`c = A 𝟙` that satisfies the order conditions through `s`, since these give the same coefficients.
 
 The stability function is the AN-stability function `TauCeti.ButcherTableau.anStabilityFunction`
 at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
@@ -371,12 +368,12 @@ theorem stabilityFunction_eq_sum_of_treeConditions (hT : T.IsExplicit) (hTC : T.
 
 /-- **The stability function and the order conditions.** An explicit tableau with `s ≤ 4` stages
 and `c = A 𝟙` that satisfies the order conditions through `s` has `R z = ∑ k ≤ s, z ^ k / k!`: the
-order conditions through `s` give local order `s`, hence the tree conditions through `s`. -/
+order conditions through `s` give `bᵀ A ^ m 𝟙 = 1 / (m + 1)!` for `m < s`. -/
 theorem stabilityFunction_eq_sum_of_orderConditions (hT : T.IsExplicit)
     (hc : ∀ i, T.c i = ∑ j, T.A i j) (hs : s ≤ 4) (hord : T.OrderConditions s) (z : ℂ) :
     T.stabilityFunction z = ∑ k ∈ range (s + 1), z ^ k / (k.factorial : ℂ) :=
-  stabilityFunction_eq_sum_of_treeConditions hT
-    (hord.hasLocalOrder hs hc).hasAutonomousOrder.treeConditions z
+  stabilityFunction_eq_sum_of_forall_dotProduct_pow_mulVec_one hT
+    (fun _ hm ↦ hord.dotProduct_pow_mulVec_one hc hm (by omega)) z
 
 /-- The stability function of the explicit Euler method is `R z = 1 + z`. -/
 @[simp]
