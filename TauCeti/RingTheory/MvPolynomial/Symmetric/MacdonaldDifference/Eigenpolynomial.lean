@@ -113,16 +113,6 @@ theorem eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} 
     toMatrix_differenceEnd_apply_self, Pi.smul_apply, smul_eq_mul] at hmv
   simpa [hclam, l] using hmv.symm
 
-omit [IsDomain R] in
-/-- With more than `N` parts, the only polynomial `∑_ν c_ν m_ν` with `c_ν = 0` unless `λ`
-dominates `ν` is zero: every such `ν` has more than `N` parts too. -/
-private theorem sum_smul_msymm_eq_zero {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N)
-    {c : n.Partition → R} (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) :
-    ∑ ν, c ν • msymm (Fin N) R ν = 0 := by
-  rw [sum_smul_msymm_congr (c' := 0) fun ν hν ↦ by_contra fun h ↦
-    hlam ((hc ν h).card_parts_le.trans (by simpa using hν))]
-  simp
-
 /-- With more than `N` parts, the Macdonald polynomial in `N` variables is zero. -/
 private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {S : Set ℕ}
     {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N) :
@@ -131,14 +121,15 @@ private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {S : Set �
         P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
       ∀ r ∈ S, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
   classical
+  have hcard : Fintype.card (Fin N) < lam.parts.card := by simpa using hlam
   have hsingle (ν : n.Partition) (hν : (Pi.single lam 1 : n.Partition → R) ν ≠ 0) : ν = lam :=
     by_contra fun h ↦ hν (Pi.single_eq_of_ne h _)
   refine ⟨0, ⟨⟨Pi.single lam 1, Pi.single_eq_same _ _,
     fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl,
-    (sum_smul_msymm_eq_zero hlam fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
+    (sum_smul_msymm_eq_zero_of_dominates hcard fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
       fun r _ ↦ ⟨0, by simp⟩⟩, ?_⟩
   rintro P ⟨⟨c, -, hc, rfl⟩, -⟩
-  exact sum_smul_msymm_eq_zero hlam hc
+  exact sum_smul_msymm_eq_zero_of_dominates hcard hc
 
 /-- **Existence and uniqueness of the Macdonald polynomials**, when the joint eigenvalues of some of
 the difference operators separate `λ` by units from the partitions that it strictly dominates. Let

@@ -89,14 +89,7 @@ theorem apply_lineMap_secantMap_comp_eq_iff_of_le {κ : Type*} {L : AbstractSimp
     (x : Realization L) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ℓ (AffineMap.lineMap (f (φ x)) (L.secantMap (f ∘ φ) x) t) = c ↔ ℓ (f (φ x)) = c := by
   classical
-  apply ℓ.apply_lineMap_secantMap_eq_iff_of_le (f ∘ φ) x (hf _) (fun v _ => hf _) _ ht
-  rw [Function.comp_apply, hface, hφ, support_linearExtension]
-  constructor
-  · intro hy v hv
-    rw [Function.comp_apply, hface]
-    exact fun u hu => hy u (Finset.mem_biUnion.mpr ⟨v, hv, hu⟩)
-  · intro hy u hu
-    obtain ⟨v, hv, hu⟩ := Finset.mem_biUnion.mp hu
-    exact (hface _).mp (hy v hv) u hu
+  exact ℓ.apply_lineMap_secantMap_eq_iff_of_le (f ∘ φ) x (hf _) (fun v _ => hf _)
+    (iff_forall_mem_support_of_val_eq_linearExtension (P := fun y => ℓ (f y) = c) hface hφ x) ht
 
 end LinearMap

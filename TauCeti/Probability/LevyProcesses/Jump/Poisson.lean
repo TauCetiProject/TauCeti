@@ -17,7 +17,9 @@ import TauCeti.Probability.LevyProcesses.Jump.Exponential
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 import TauCeti.Probability.PointProcess.Poisson.Construction
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Jump.Window
 import TauCeti.Probability.RandomMeasure.PiSystem
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -34,7 +36,12 @@ surely càdlàg, `N` is almost surely equal to such a random measure
 finite if `X` almost surely has finitely many jumps up to some time `t > 0`
 (`TauCeti.IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top`).
 
-The proof compares `N` with a Poisson random measure `M` of intensity `ds ⊗ ν`.
+So `ν` charges exactly the sets of jump sizes which the jumps hit: if the paths of a Lévy process
+are almost surely càdlàg and `B` is a measurable set with `0 ∉ B`, then almost surely no jump lies
+in `B` if and only if `ν B = 0` (`TauCeti.IsLevyProcess.ae_forall_sub_leftLim_notMem_iff`).
+
+The proof of the Poisson property compares `N` with a Poisson random measure `M` of intensity
+`ds ⊗ ν`.
 
 * Over one window `(a, b]`, the Laplace functionals of `N` and `M` agree on the functions of the
   jump size which vanish near `0`. For `N` this is the case `u = 0` of the joint exponential formula
@@ -361,5 +368,31 @@ theorem IsLevyProcess.levyMeasure_univ_lt_top_of_ae_levyJumpMeasure_lt_top (hX :
     (by simp [Measure.prod_prod, top_le_iff.1 hinf, ht.ne'])
   obtain ⟨ω, hω, hXω, htopω⟩ := (h.and (hXN.and htop)).exists
   exact hω.ne (hXω ▸ htopω)
+
+/-- **The Lévy measure charges exactly the sets which the jumps hit.** Let `X` be a Lévy process and
+`T` the Lévy–Khintchine triplet of the law of `X 1`, with Lévy measure `ν`. For a measurable set `B`
+with `0 ∉ B`, almost surely no jump `X t - X (t-)`, `t ≥ 0`, lies in `B` if and only if
+`ν B = 0`. -/
+theorem IsLevyProcess.ae_forall_sub_leftLim_notMem_iff (hX : IsLevyProcess X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) {B : Set ℝ} (hB : MeasurableSet B) (h0 : 0 ∉ B) :
+    (∀ᵐ ω ∂P, ∀ t, X t ω - leftLim (X · ω) t ∉ B) ↔ T.levyMeasure B = 0 := by
+  -- `X` is indistinguishable from a Lévy process `Y` all of whose paths are càdlàg.
+  obtain ⟨Y, -, hY, hYX⟩ := hX.exists_isLevyProcess_modification
+  have hc (ω : Ω) : IsCadlag fun t ↦ Y ω t := (Y ω).isCadlag
+  have hXY : ∀ᵐ ω ∂P, ∀ t, X t ω = Y ω t := indist_of_ae_isRightContinuous
+    (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
+    (ae_of_all _ fun ω ↦ (hc ω).isRightContinuous) fun t ↦ (hYX t).symm
+  have hN := hY.isPoissonRandomMeasure_levyJumpMeasure hc (Measure.map_congr (hYX 1) ▸ hT)
+  -- No jump of `Y` lies in `B` if and only if the jump measure of `Y` vanishes on `[0, ∞) × B`.
+  calc (∀ᵐ ω ∂P, ∀ t, X t ω - leftLim (X · ω) t ∉ B)
+      ↔ ∀ᵐ ω ∂P, levyJumpMeasure (fun t ω ↦ Y ω t) ω (univ ×ˢ B) = 0 :=
+        eventually_congr <| hXY.mono fun ω hω ↦ by
+          rw [(hc ω).levyJumpMeasure_apply_eq_zero_iff (X := fun t ω ↦ Y ω t) (.prod .univ hB)
+            (by simp [h0])]
+          simp [hω]
+    _ ↔ T.levyMeasure B = 0 := by
+        rw [hN.ae_eq_zero_iff (MeasurableSet.univ.prod hB).nullMeasurableSet,
+          Measure.prod_prod, nnvolume_univ]
+        simp
 
 end TauCeti
