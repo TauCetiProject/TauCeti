@@ -119,28 +119,18 @@ variable (H) in
 /-- The inverse unit comparison of `F.mapEquivariantObject H` is that of `F`. -/
 @[simp]
 theorem mapEquivariantObject_η_hom :
-    (OplaxMonoidal.η (F.mapEquivariantObject H)).hom = OplaxMonoidal.η F := by
-  apply (cancel_mono (LaxMonoidal.ε F)).mp
-  refine Eq.trans ?_ (Monoidal.η_ε F).symm
-  have h := Monoidal.η_ε (F.mapEquivariantObject H)
-  have underlying := congrArg EquivariantObject.Hom.hom h
-  rw [EquivariantObject.comp_hom, EquivariantObject.id_hom,
-    mapEquivariantObject_ε_hom] at underlying
-  -- The underlying object of the mapped unit is its image under `F`.
-  exact underlying
+    (OplaxMonoidal.η (F.mapEquivariantObject H)).hom = OplaxMonoidal.η F :=
+  (Iso.inv_eq_inv
+    ((EquivariantObject.forget H D).mapIso (Monoidal.εIso (F.mapEquivariantObject H)))
+    (Monoidal.εIso F)).mpr rfl
 
 /-- The inverse tensor comparison of `F.mapEquivariantObject H` is that of `F`. -/
 @[simp]
 theorem mapEquivariantObject_δ_hom (X Y : EquivariantObject H C) :
-    (OplaxMonoidal.δ (F.mapEquivariantObject H) X Y).hom = OplaxMonoidal.δ F X.obj Y.obj := by
-  apply (cancel_mono (LaxMonoidal.μ F X.obj Y.obj)).mp
-  refine Eq.trans ?_ (Monoidal.δ_μ F X.obj Y.obj).symm
-  have h := Monoidal.δ_μ (F.mapEquivariantObject H) X Y
-  have underlying := congrArg EquivariantObject.Hom.hom h
-  rw [EquivariantObject.comp_hom, EquivariantObject.id_hom,
-    mapEquivariantObject_μ_hom] at underlying
-  -- The underlying object of the mapped tensor product is its image under `F`.
-  exact underlying
+    (OplaxMonoidal.δ (F.mapEquivariantObject H) X Y).hom = OplaxMonoidal.δ F X.obj Y.obj :=
+  (Iso.inv_eq_inv
+    ((EquivariantObject.forget H D).mapIso (Monoidal.μIso (F.mapEquivariantObject H) X Y))
+    (Monoidal.μIso F X.obj Y.obj)).mpr rfl
 
 end
 

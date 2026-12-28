@@ -21,11 +21,11 @@ that `F` commutes with the actions as a monoidal functor.
 
 ## Main definitions
 
-* `TauCeti.TensorAction.IsTensorLinear`: the lineators of `F` are monoidal transformations.
+* `CategoryTheory.Functor.IsTensorLinear`: the lineators of `F` are monoidal transformations.
 
 ## Main results
 
-* `TauCeti.TensorAction.IsTensorLinear.actionHomRight_μ_comp_μₗ` and `actionHomRight_ε_comp_μₗ`:
+* `CategoryTheory.Functor.IsTensorLinear.actionHomRight_μ_comp_μₗ` and `actionHomRight_ε_comp_μₗ`:
   the compatibility of the lineators with the tensor and the unit comparisons.
 
 ## References
@@ -36,9 +36,9 @@ that `F` commutes with the actions as a monoidal functor.
 
 public section
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction Functor
+namespace CategoryTheory.Functor
 
-namespace TauCeti.TensorAction
+open TauCeti TauCeti.TensorAction MonoidalCategory MonoidalLeftAction
 
 variable {S C D : Type*} [Category* S] [MonoidalCategory S] [Category* C] [MonoidalCategory C]
   [Category* D] [MonoidalCategory D] [MonoidalLeftAction S C] [MonoidalLeftAction S D]
@@ -135,4 +135,4 @@ theorem IsTensorLinear.of_comp_μₗ (F : C ⥤ D) [F.LaxMonoidal] [F.LaxLeftLin
     { unit := (IsTensorLinear.unit_iff F s).mpr (unit s)
       tensor X Y := (IsTensorLinear.tensor_iff F s X Y).mpr (tensor s X Y) }
 
-end TauCeti.TensorAction
+end CategoryTheory.Functor
