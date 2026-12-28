@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 public import TauCeti.Algebra.Homology.HomologySequenceBiprod
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
+public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Order.CompleteLattice.MulticoequalizerDiagram
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
@@ -93,15 +94,9 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 simplicial sets whose top map is a monomorphism, the Mayer–Vietoris short complex is short
 exact. -/
 lemma shortExact_mayerVietorisShortComplex (sq : IsPushout t l r b) [Mono t] :
-    (sq.map ((chainComplexFunctor C).obj R)).shortComplex.ShortExact where
-  -- The chain complex functor preserves pushouts.
-  exact := (sq.map ((chainComplexFunctor C).obj R)).exact_shortComplex
-  mono_f := by
-    -- Expose the chain map before typeclass synthesis of its mono instance.
-    change Mono (biprod.lift (chainComplexMap t R) (-chainComplexMap l R))
-    have : Mono (chainComplexMap t R) := inferInstance
-    exact mono_of_mono_fac (biprod.lift_fst (chainComplexMap t R) (-chainComplexMap l R))
-  epi_g := (sq.map ((chainComplexFunctor C).obj R)).epi_shortComplex_g
+    (sq.map ((chainComplexFunctor C).obj R)).shortComplex.ShortExact :=
+  -- The chain complex functor preserves pushouts and monomorphisms.
+  (sq.map ((chainComplexFunctor C).obj R)).shortExact_shortComplex
 
 /-! ### The long exact sequence -/
 
@@ -169,23 +164,9 @@ def mayerVietorisShortComplexMap (sq : IsPushout t l r b) (sq' : IsPushout t' l'
     (ht : t ≫ φ₂ = φ₁ ≫ t') (hl : l ≫ φ₃ = φ₁ ≫ l') (hr : r ≫ φ₄ = φ₂ ≫ r')
     (hb : b ≫ φ₄ = φ₃ ≫ b') :
     (sq.map ((chainComplexFunctor C).obj R)).shortComplex ⟶
-      (sq'.map ((chainComplexFunctor C).obj R)).shortComplex where
-  τ₁ := chainComplexMap φ₁ R
-  τ₂ := biprod.map (chainComplexMap φ₂ R) (chainComplexMap φ₃ R)
-  τ₃ := chainComplexMap φ₄ R
-  comm₁₂ := by
-    -- Expose the two `f` maps to check the square on both biproduct projections.
-    change chainComplexMap φ₁ R ≫
-        biprod.lift (chainComplexMap t' R) (-chainComplexMap l' R) =
-      biprod.lift (chainComplexMap t R) (-chainComplexMap l R) ≫
-        biprod.map (chainComplexMap φ₂ R) (chainComplexMap φ₃ R)
-    apply biprod.hom_ext <;> simp [← Functor.map_comp, ht, hl]
-  comm₂₃ := by
-    -- Expose the two `g` maps to check the square on both biproduct inclusions.
-    change biprod.map (chainComplexMap φ₂ R) (chainComplexMap φ₃ R) ≫
-        biprod.desc (chainComplexMap r' R) (chainComplexMap b' R) =
-      biprod.desc (chainComplexMap r R) (chainComplexMap b R) ≫ chainComplexMap φ₄ R
-    apply biprod.hom_ext' <;> simp [← Functor.map_comp, hr, hb]
+      (sq'.map ((chainComplexFunctor C).obj R)).shortComplex :=
+  (sq.map _).shortComplexMap (sq'.map _).toCommSq ((CommSq.mk ht).map _).w
+    ((CommSq.mk hl).map _).w ((CommSq.mk hr).map _).w ((CommSq.mk hb).map _).w
 
 section
 
@@ -429,44 +410,26 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' :
 complexes induced by a morphism of coefficients. -/
 def mayerVietorisShortComplexCoefficientMap :
     (sq.map ((chainComplexFunctor C).obj R)).shortComplex ⟶
-      (sq.map ((chainComplexFunctor C).obj R')).shortComplex where
-  τ₁ := ((chainComplexFunctor C).map φ).app X₁
-  τ₂ := biprod.map (((chainComplexFunctor C).map φ).app X₂)
-    (((chainComplexFunctor C).map φ).app X₃)
-  τ₃ := ((chainComplexFunctor C).map φ).app X₄
-  comm₁₂ := by
-    -- Expose the two `f` maps to check the square on both biproduct projections.
-    change ((chainComplexFunctor C).map φ).app X₁ ≫
-        biprod.lift (chainComplexMap t R') (-chainComplexMap l R') =
-      biprod.lift (chainComplexMap t R) (-chainComplexMap l R) ≫
-        biprod.map (((chainComplexFunctor C).map φ).app X₂)
-          (((chainComplexFunctor C).map φ).app X₃)
-    apply biprod.hom_ext <;> simp [chainComplexMap]
-  comm₂₃ := by
-    -- Expose the two `g` maps to check the square on both biproduct inclusions.
-    change biprod.map (((chainComplexFunctor C).map φ).app X₂)
-          (((chainComplexFunctor C).map φ).app X₃) ≫
-        biprod.desc (chainComplexMap r R') (chainComplexMap b R') =
-      biprod.desc (chainComplexMap r R) (chainComplexMap b R) ≫
-        ((chainComplexFunctor C).map φ).app X₄
-    apply biprod.hom_ext' <;> simp [chainComplexMap]
+      (sq.map ((chainComplexFunctor C).obj R')).shortComplex :=
+  (sq.map _).shortComplexMap (sq.map _).toCommSq (((chainComplexFunctor C).map φ).naturality t)
+    (((chainComplexFunctor C).map φ).naturality l) (((chainComplexFunctor C).map φ).naturality r)
+    (((chainComplexFunctor C).map φ).naturality b)
 
 @[simp]
 lemma mayerVietorisShortComplexCoefficientMap_τ₁ :
-    (mayerVietorisShortComplexCoefficientMap φ sq).τ₁ = ((chainComplexFunctor C).map φ).app X₁ := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+    (mayerVietorisShortComplexCoefficientMap φ sq).τ₁ = ((chainComplexFunctor C).map φ).app X₁ :=
+  (rfl)
 
 @[simp]
 lemma mayerVietorisShortComplexCoefficientMap_τ₂ :
     (mayerVietorisShortComplexCoefficientMap φ sq).τ₂ =
       biprod.map (((chainComplexFunctor C).map φ).app X₂)
-        (((chainComplexFunctor C).map φ).app X₃) := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+        (((chainComplexFunctor C).map φ).app X₃) := (rfl)
 
 @[simp]
 lemma mayerVietorisShortComplexCoefficientMap_τ₃ :
-    (mayerVietorisShortComplexCoefficientMap φ sq).τ₃ = ((chainComplexFunctor C).map φ).app X₄ := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
+    (mayerVietorisShortComplexCoefficientMap φ sq).τ₃ = ((chainComplexFunctor C).map φ).app X₄ :=
+  (rfl)
 
 /-- **The Mayer–Vietoris connecting morphism is natural in the coefficients.** -/
 @[reassoc]

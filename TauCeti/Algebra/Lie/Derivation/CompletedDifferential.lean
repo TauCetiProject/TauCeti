@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Derivation.Continuous
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 
 /-!
 # Derivations with coefficients in the continuous differentials

@@ -22,7 +22,7 @@ The smooth framed gauge group consists of all smooth circle-valued maps on the p
 to one at infinity. There is no condition at a finite base point. Its charge-one action is
 `(a, α) ↦ (a - u⁻¹ du, u α)`, in the real coordinates of `Vortex.equation`.
 
-The action is free and preserves the equation, the physical energy density and the end phase
+The action is free and preserves the equation, the energy density `energyDensity` and the end phase
 framing. It agrees with the existing real-phase action. The logarithmic derivative is expressed
 without choosing a real phase. This permits gauges whose phase tends to zero too slowly to lie in an
 unweighted Sobolev space. The smooth group here is not a Banach completion.
@@ -954,7 +954,7 @@ theorem curvature_gaugeTransform {u : ℂ → Circle}
   simp [curvature_apply, gaugeTransform, fderiv_fun_sub, hb₀, hb₁, hg, -gaugeForm_apply]
   linear_combination fderiv_gaugeForm_symm hu 1 I
 
-/-- Gauge invariance of the physical energy density; hence any integral finite-energy
+/-- Gauge invariance of the energy density; hence any integral finite-energy
 condition is preserved, without decay assumptions on derivatives of the gauge. -/
 @[simp]
 theorem energyDensity_gaugeTransform {u : ℂ → Circle}
