@@ -48,9 +48,9 @@ concatenation of `φ` and `ψ` (`TauCeti.Diffeotopy.exists_path_concat_homotopic
 stationary near both time ends. Induction along the path (`TauCeti.path_induction_of_trans`) then
 gives the statement for every path.
 
-This treats paths only. Comparing the path classes of smooth symplectic isotopies with the
-homotopy classes of continuous paths of symplectomorphisms also needs the same replacement for
-homotopies between paths, which is not done here.
+This treats paths only. The same replacement for homotopies between paths, which identifies the path
+classes of smooth symplectic isotopies with the homotopy classes of continuous paths of
+symplectomorphisms, is in `TauCeti.Geometry.Symplectic.Flux.DiagonalChart.HomotopySmoothing`.
 
 ## Main results
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 public import TauCeti.RingTheory.Poisson.Extension
 public import TauCeti.RingTheory.Poisson.MvPolynomial
 import TauCeti.RingTheory.Derivation.Ideal

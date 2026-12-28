@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.InfinitelyDivisible.Representation
 import TauCeti.Probability.LevyProcesses.Existence
 import TauCeti.Probability.LevyProcesses.PathLaw
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.SkorokhodSpace.IndepIncrements
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
@@ -26,6 +27,8 @@ process is a Lévy process with this law at time `1`.
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.exists_isLevyProcess_modification`: the càdlàg modification.
+* `TauCeti.IsLevyProcess.exists_cadlag_ae_forall_eq`: a Lévy process agrees almost surely, at all
+  times at once, with one all of whose paths are càdlàg.
 * `Measurable.isLevyProcess_map_cadlag_iff`: a random càdlàg path is a Lévy process if and only if
   the coordinate process is one under its law.
 * `TauCeti.IsLevyProcessInLaw.map_cadlag_eq`: the law of a random càdlàg path which is a Lévy
@@ -80,6 +83,18 @@ theorem IsLevyProcessInLaw.exists_isLevyProcess_modification {X : ℝ≥0 → Ω
     hX.hasIndepIncrements.exists_cadlag_modification hX.aemeasurable hX.tendstoInMeasure
   exact ⟨Y, hY, ⟨hX.congr (Cadlag.measurable_iff_eval.1 hY) fun t ↦ (hYX t).symm,
     .of_forall fun ω ↦ (Y ω).isCadlag⟩, hYX⟩
+
+/-- **A Lévy process is a random càdlàg path.** If `X` is a Lévy process, there is a random element
+`Y` of the Skorokhod space, that is, a process all of whose paths are càdlàg, which is a Lévy
+process and almost surely agrees with `X` at all times at once. So a statement about almost every
+path of `X` may be proved under the assumption that every path is càdlàg. -/
+theorem IsLevyProcess.exists_cadlag_ae_forall_eq {X : ℝ≥0 → Ω → ℝ} (hX : IsLevyProcess X P) :
+    ∃ Y : Ω → Cadlag ℝ, Measurable Y ∧ IsLevyProcess (fun t ω ↦ Y ω t) P ∧
+      ∀ᵐ ω ∂P, ∀ t, X t ω = Y ω t := by
+  obtain ⟨Y, hYm, hY, hYX⟩ := hX.toIsLevyProcessInLaw.exists_isLevyProcess_modification
+  exact ⟨Y, hYm, hY, indist_of_ae_isRightContinuous
+    (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
+    (.of_forall fun ω ↦ (Y ω).isCadlag.isRightContinuous) fun t ↦ (hYX t).symm⟩
 
 /-- **The law at time `1` determines the law on the Skorokhod space.** Two random càdlàg paths, on
 any two measure spaces, which are Lévy processes in law and have the same law at time `1`, have the

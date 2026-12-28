@@ -69,8 +69,10 @@ uses that ranks are additive over coproducts (`TauCeti.rankInv_sigma`).
 * `CategoryTheory.Iso.intervalModule_eq`: over a nontrivial ring, isomorphic interval modules
   have the same support interval.
 
-The coefficient ring `R` lives in `Type`, as the space of an interval module is `R` itself and
-persistence modules take values in `ModuleCat.{0}`; the usual setting is a field.
+The rank computations assume that `R` satisfies the strong rank condition, and those with value `0`
+only that `R` is nontrivial; both hold over a field. The coefficient ring `R` lives in `Type`, as
+the space of an interval module is `R` itself and persistence modules take values in
+`ModuleCat.{0}`; the usual setting is a field.
 -/
 
 public section
@@ -396,7 +398,7 @@ structure IntervalDecomposition (V : PersistenceModule R) where
   ι : Type
   /-- The interval of each summand. -/
   I : ι → Set ℝ
-  /-- Every interval is nonempty, so that no zero summand is listed. -/
+  /-- Every interval is nonempty, so that no zero summand is listed when `R` is nontrivial. -/
   nonempty : ∀ j, (I j).Nonempty
   /-- Every interval is order-connected. -/
   ordConnected : ∀ j, (I j).OrdConnected

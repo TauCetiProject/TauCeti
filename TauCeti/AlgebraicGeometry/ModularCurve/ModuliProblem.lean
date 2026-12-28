@@ -50,7 +50,9 @@ elliptic curve over a nonempty base is fixed only by the identity of `H`. The re
 nonempty bases is necessary: over the empty base a moduli problem such as the full level problem
 `[Γ(N)]` has exactly one structure, which every element fixes. Freeness passes to the restriction
 along an injective homomorphism (`ActsFreely.comp`), and to every problem with an equivariant
-morphism to one on which `H` acts freely (`ActsFreely.of_hom`).
+morphism to one on which `H` acts freely (`ActsFreely.of_hom`). The action is **transitive on
+geometric points** (`ModuliProblem.ActsTransitivelyOnGeometricPoints`) when any two `𝒫`-structures
+on an elliptic curve over an algebraically closed field are related by an element of `H`.
 
 ## Main definitions
 
@@ -70,6 +72,8 @@ morphism to one on which `H` acts freely (`ActsFreely.of_hom`).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.ActsFreely ρ`: the action `ρ` of a group on a moduli
   problem is free.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ActsTransitivelyOnGeometricPoints ρ`: the action `ρ` is
+  transitive on the level structures on every elliptic curve over an algebraically closed field.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isoTensorUnitOfUnique`: a moduli problem with exactly
   one level structure on every object is the trivial problem `[Γ(1)]`.
 
@@ -312,6 +316,14 @@ theorem hasProperty_iff_of_iso (D : P.RelRepData) (D' : Q.RelRepData) (e : P ≅
     D.HasProperty W ↔ D'.HasProperty W :=
   (D.ofIso e).hasProperty_congr D' W
 
+/-- If the base change of `X = (E/S)` to a scheme `T` over `S` carries a `𝒫`-structure, the image of
+`T` in `S` is contained in the image of the representing scheme `𝒫_{E/S}`. -/
+theorem mem_range_rep_hom {X : EllObj B} {T : Over X.base}
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) (p : T.left) :
+    T.hom p ∈ Set.range (D.rep X).hom := by
+  let u := (D.representableBy X).homEquiv.symm α
+  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+
 /-- **Surjectivity over `Ell/B`.** A relatively representable moduli problem `𝒫` is surjective
 over `Ell/B`, that is, every representing morphism `𝒫_{E/S} ⟶ S` is surjective, exactly when every
 point `s` of the base of every object `(E/S)` lies in the image of a scheme `T` over `S` such that
@@ -321,8 +333,7 @@ theorem hasProperty_surjective_iff :
       s ∈ Set.range T.hom ∧ Nonempty (P.obj (op (X.baseChangeFunctor.obj T))) := by
   refine ⟨fun h X s ↦ ⟨D.rep X, (h X).surj s, ⟨D.universal X⟩⟩, fun h X ↦ ⟨fun s ↦ ?_⟩⟩
   obtain ⟨T, ⟨p, rfl⟩, ⟨α⟩⟩ := h X s
-  let u := (D.representableBy X).homEquiv.symm α
-  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+  exact D.mem_range_rep_hom α p
 
 variable (B) in
 /-- The trivial moduli problem `[Γ(1)]`, the terminal presheaf `𝟙_` on `Ell/B`, is relatively
@@ -480,6 +491,27 @@ theorem ActsFreely.of_hom {ρ : H →* Aut P} {τ : H →* Aut Q} (φ : P ⟶ Q)
     rw [← NatTrans.comp_app_apply, ← hφ, NatTrans.comp_app_apply, hα])
 
 end ActsFreely
+
+section ActsTransitivelyOnGeometricPoints
+
+variable {H : Type*} [Monoid H]
+
+/-- An action `ρ` of `H` on a moduli problem `𝒫` is **transitive on geometric points** if `H`
+permutes transitively the `𝒫`-structures on every elliptic curve over an algebraically closed field.
+There may be no such structure at all. -/
+def ActsTransitivelyOnGeometricPoints (ρ : H →* Aut P) : Prop :=
+  ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ B)
+    (E : EllipticCurveGeom (Spec (.of K))) (α α' : P.obj (op ⟨_, s, E⟩)),
+    ∃ h : H, (ρ h).asIso.hom.app (op ⟨_, s, E⟩) α = α'
+
+/-- The defining condition of `ActsTransitivelyOnGeometricPoints`. -/
+theorem actsTransitivelyOnGeometricPoints_iff {ρ : H →* Aut P} :
+    ActsTransitivelyOnGeometricPoints ρ ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K]
+      (s : Spec (.of K) ⟶ B) (E : EllipticCurveGeom (Spec (.of K)))
+      (α α' : P.obj (op ⟨_, s, E⟩)), ∃ h : H, (ρ h).asIso.hom.app (op ⟨_, s, E⟩) α = α' :=
+  Iff.rfl
+
+end ActsTransitivelyOnGeometricPoints
 
 /-- A moduli problem with a morphism to a rigid moduli problem is rigid. -/
 theorem IsRigid.of_hom (φ : P ⟶ Q) (hQ : Q.IsRigid) : P.IsRigid :=

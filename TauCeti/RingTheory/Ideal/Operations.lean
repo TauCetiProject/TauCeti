@@ -39,6 +39,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
+* `Ideal.mul_eq_zero_of_mul_eq_bot`: if `I * J = ⊥`, then `x * y = 0` for `x ∈ I` and `y ∈ J`.
 * `Ideal.le_of_sup_eq_top_of_mul_le`: if `L ⊔ B = ⊤` with `L` two-sided and `B * C ≤ L`, then
   `C ≤ L`.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
@@ -139,6 +140,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Submodule.span_smul_le_iff`, `Submodule.span_mul_span_mul_smul_le`: bounding the action of
   (products of) spanned ideals on a submodule by checking generators.
 * `Submodule.sup_pow_add_smul_le_sup`: `(I ⊔ J) ^ (m + n) • N` lies in `I ^ m • N ⊔ J ^ n • N`.
+* `Submodule.pow_smul_le_pow_smul_of_smul_le`: if `I N ≤ J N`, then `I ^ n N ≤ J ^ n N` for
+  every `n`.
 * `Submodule.map_subtype_smul_top_inf_comap`: for submodules `N₀` and `L` and a left ideal `J`,
   pushing `J • ⊤ ⊓ L.comap N₀.subtype` forward along the inclusion `N₀ → M` gives `J • N₀ ⊓ L`.
 * `Submodule.smul_top_le_comap_smul_topₛₗ`, `Submodule.pow_smul_top_le_comap_pow_smul_topₛₗ`: if
@@ -187,6 +190,13 @@ unit ideal. -/
 theorem eq_one_of_mul_eq_one [I.IsTwoSided] (h : I * J = 1) : I = 1 := by
   rw [one_eq_top] at h ⊢
   exact eq_top_mono mul_le_left h
+
+/-- **If the product of two ideals is zero, so is the product of an element of the first and an
+element of the second.** -/
+theorem mul_eq_zero_of_mul_eq_bot (hIJ : I * J = ⊥) {x y : R} (hx : x ∈ I) (hy : y ∈ J) :
+    x * y = 0 := by
+  rw [← mem_bot, ← hIJ]
+  exact mul_mem_mul hx hy
 
 /-- Any left multiple of the `n`-th power of an element of an ideal lies in the `n`-th power of
 the ideal. -/
@@ -349,9 +359,7 @@ theorem natCast_factorial_mem_pow (I : Ideal R) {q : ℕ} (hq : q ≠ 0) (hI : (
 unit: `2 (x - 1) = (x ^ 2 - 1) - (x - 1) ^ 2` vanishes. -/
 theorem eq_one_of_sq_eq_one_of_sub_one_mem {I : Ideal R} (hI : I ^ 2 = ⊥)
     (h2 : IsUnit (2 : R)) {x : R} (hx : x - 1 ∈ I) (hx2 : x ^ 2 = 1) : x = 1 := by
-  have hsq : (x - 1) ^ 2 = 0 := by
-    rw [← mem_bot, ← hI, pow_two, pow_two]
-    exact mul_mem_mul hx hx
+  have hsq : (x - 1) * (x - 1) = 0 := mul_eq_zero_of_mul_eq_bot (pow_two I ▸ hI) hx hx
   apply sub_eq_zero.mp
   apply h2.mul_left_cancel
   linear_combination hx2 - hsq
@@ -543,6 +551,18 @@ of `Ideal.sup_pow_add_le_pow_sup_pow` for the action on submodules. -/
 theorem sup_pow_add_smul_le_sup (I J : Ideal R) (m n : ℕ) (N : Submodule R M) :
     (I ⊔ J) ^ (m + n) • N ≤ I ^ m • N ⊔ J ^ n • N :=
   (smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow).trans (sup_smul _ _ _).le
+
+/-- If `I N ≤ J N` for a submodule `N`, then `I ^ n N ≤ J ^ n N` for every `n`. -/
+theorem pow_smul_le_pow_smul_of_smul_le {I J : Ideal R} {N : Submodule R M} (h : I • N ≤ J • N)
+    (n : ℕ) : I ^ n • N ≤ J ^ n • N := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc I ^ (n + 1) • N = I ^ n • I • N := by rw [pow_succ, Submodule.mul_smul]
+      _ ≤ I ^ n • J • N := smul_mono_right _ h
+      _ = J • I ^ n • N := by rw [← Submodule.mul_smul, mul_comm, Submodule.mul_smul]
+      _ ≤ J • J ^ n • N := smul_mono_right _ ih
+      _ = J ^ (n + 1) • N := by rw [pow_succ', Submodule.mul_smul]
 
 /-- The ideal spanned by `s` multiplies `p` into `q` exactly when every element of `s` does. -/
 theorem span_smul_le_iff {s : Set R} {p q : Submodule R M} :
