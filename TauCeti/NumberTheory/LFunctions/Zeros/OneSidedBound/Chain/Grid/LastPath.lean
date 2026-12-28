@@ -70,7 +70,7 @@ public section
 
 noncomputable section
 
-open Finset IsDedekindDomain NumberField
+open IsDedekindDomain NumberField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -190,11 +190,7 @@ theorem exists_lastPathWeights (z : Bool) :
     refine ⟨Function.update κτ 0 0, Function.update_self ..,
       fun h hh ↦ by rw [Function.update_of_ne (by omega), hκ_above h hh], ?_⟩
     rw [Function.update_of_ne (Fintype.card_pos_iff.mpr (D.nonempty_lastPathIndex z 0)).ne']
-    refine isDoubledHCParameter_iff.mpr ⟨hκ_param.injective, fun i ↦
-      (hκ_param.exists_lt_eq i).imp fun p ⟨hp, hi⟩ ↦ ⟨hp, hi.trans <| by
-        rw [doubledHCParameter_eq, doubledHCParameter_eq, sum_congr rfl fun k hk ↦
-          congrArg Nat.cast
-            (Function.update_of_ne ((Nat.zero_le p).trans_lt (mem_Ioo.mp hk).1).ne' 0 κτ).symm]⟩⟩
+    exact hκ_param.congr fun k hk _ ↦ (Function.update_of_ne hk.ne' 0 κτ).symm
   choose κ h_zero0 h_above h_param using h_base
   let e (j : ℕ) (τ : InfinitePlace E) : ℤ :=
     D.gridWeight z j (Fintype.card (ι (j + 1))) τ + κ τ (Fintype.card (ι j))
