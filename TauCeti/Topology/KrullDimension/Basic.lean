@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
+public import Mathlib.Topology.Specialization
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -47,6 +48,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.coheight_eq_one_iff_notMem_genericPoints`: in a quasi-sober space of dimension at most
   one, the points of codimension one are exactly the points which are not generic points of
   irreducible components.
+* `TauCeti.krullDim_specialization_eq`: passing to the type synonym `Specialization` preserves
+  the Krull dimension of the specialization preorder.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -170,6 +173,12 @@ theorem height_pos_of_not_isClosed_singleton {α : Type*} [TopologicalSpace α] 
   -- `y ∈ closure {x}` says `y ≤ x` in the specialization order, so `y = x` by minimality.
   have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
   exact Set.mem_singleton_iff.mpr (le_antisymm hyx (hmin hyx))
+
+attribute [local instance] specializationPreorder in
+/-- The Krull dimension of `Specialization α` equals that of `α` with its specialization
+preorder. The type synonym carries this preorder by definition. -/
+theorem krullDim_specialization_eq (α : Type*) [TopologicalSpace α] :
+    krullDim (Specialization α) = krullDim α := (rfl)
 
 attribute [local instance] specializationPreorder in
 /-- The Krull dimension of a space for the specialization preorder is at most its topological

@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Differentials.BaseTower
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Kaehler.BaseChange
 
@@ -22,7 +23,9 @@ Let `f : X ⟶ Y` be a morphism of schemes fitting into a commutative square ove
 `X` defines an `R`-derivation from `𝒪_Y` into `f_* Ω_{X/S}`; by the universal property of `Ω_{Y/R}`
 and the pullback–pushforward adjunction, this corresponds to a canonical morphism of `𝒪_X`-modules
 `relativeDifferentialsPullbackHom : f^* Ω_{Y/R} ⟶ Ω_{X/S}` sending the pulled-back differential of
-a local function `b` on `Y` to `d (f^♯ b)`.
+a local function `b` on `Y` to `d (f^♯ b)`. It is the canonical morphism
+`CategoryTheory.CommSq.relativeDifferentialsPullbackHom` of the square, for the differentials over
+the rings `R` and `S` in place of those of the structure morphisms.
 
 Two special cases play central roles:
 
@@ -55,17 +58,14 @@ Functoriality of `relativeDifferentialsPullbackHom` along composite squares impl
 * `TauCeti.AlgebraicGeometry.isIso_relativeDifferentialsPullbackHom` and
   `TauCeti.AlgebraicGeometry.relativeDifferentialsBaseChangeIso`: arbitrary base change
   `g^* Ω_{X/R} ≅ Ω_{X'/S}` for a cartesian square over `Spec S ⟶ Spec R`;
-* `AlgebraicGeometry.Scheme.Modules.Derivation.d_app_eq_zero_of_isPullback`: for a base change `X'`
-  of `X` and a morphism `F : Y ⟶ X'`, a derivation on `Y` kills the functions from `X'` if it kills
-  the functions from `X`;
 * `TauCeti.AlgebraicGeometry.cotangentSourceBaseChangeIso_hom_comp_cotangentMap`: compatibility of
   `cotangentMap` with arbitrary base change `R → S`.
 
 ## References
 
 * [The Stacks Project, Tag 01UM](https://stacks.math.columbia.edu/tag/01UM), especially Lemma
-  29.33.4 (Tag 01UP, base change of differentials) and Lemma 29.33.8 (Tag 01UV, first exact
-  sequence of differentials).
+  29.33.8 (Tag 01UV, the canonical morphism of a commutative square) and Lemma 29.33.10 (Tag 01V0,
+  base change of differentials).
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.8.10 and Proposition II.8.11.
 -/
 
@@ -114,46 +114,14 @@ lemma pushforwardDerivationOfCommSq_d
       (f.app U a))
 
 /-- The canonical morphism `f^* Ω_{Y/R} ⟶ Ω_{X/S}` associated to a commutative square over
-`Spec S ⟶ Spec R`, obtained by transposing the universal `S`-derivation of `X` across the universal
-property of `Ω_{Y/R}` and the pullback–pushforward adjunction. -/
+`Spec S ⟶ Spec R`: the canonical morphism of the square for the differentials of the structure
+morphisms, carried over to the differentials over `R` and `S`. -/
 def relativeDifferentialsPullbackHom
     (C : CommSq f (X ↘ Spec (.of S)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
     (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ X.relativeDifferentials S :=
-  ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _).symm
-    ((Y.relativeDifferentialsHomEquiv R _).symm
-      (pushforwardDerivationOfCommSq C (X.universalDerivation S)))
-
-/-- The pullback–pushforward adjunction transpose of `relativeDifferentialsPullbackHom C` is the
-morphism induced by `pushforwardDerivationOfCommSq C (X.universalDerivation S)`. -/
-@[simp]
-theorem pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom
-    (C : CommSq f (X ↘ Spec (.of S)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
-    (Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _
-        (relativeDifferentialsPullbackHom C) =
-      (Y.relativeDifferentialsHomEquiv R _).symm
-        (pushforwardDerivationOfCommSq C (X.universalDerivation S)) :=
-  Equiv.apply_symm_apply _ _
-
-/-- On sections over `f⁻¹ V`, `relativeDifferentialsPullbackHom` sends the pulled-back differential
-of `b ∈ Γ(Y, V)` to `d (f.app V b)`. -/
-@[simp]
-theorem relativeDifferentialsPullbackHom_app_pullbackSections_d
-    (C : CommSq f (X ↘ Spec (.of S)) (Y ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (V : Y.Opens) (b : Γ(Y, V)) :
-    (relativeDifferentialsPullbackHom C).app (f ⁻¹ᵁ V)
-        (f.pullbackSections (Y.relativeDifferentials R) V
-          ((Y.universalDerivation R).d (X := op V) b)) =
-      (X.universalDerivation S).d (X := op (f ⁻¹ᵁ V)) (f.app V b) := by
-  refine (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply f
-    (relativeDifferentialsPullbackHom C) V _).symm.trans ?_
-  refine (congrArg (fun g ↦ g.app V ((Y.universalDerivation R).d (X := op V) b))
-    (pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom C)).trans ?_
-  exact (Y.relativeDifferentialsHomEquiv_symm_app_d R
-    (pushforwardDerivationOfCommSq C (X.universalDerivation S)) b).trans
-    (pushforwardDerivationOfCommSq_d C (X.universalDerivation S) V b)
+  (Scheme.Modules.pullback f).map (Y.relativeDifferentialsOverSpecIso R).inv ≫
+    C.relativeDifferentialsPullbackHom ≫ (X.relativeDifferentialsOverSpecIso S).hom
 
 /-- On sections over any open `U ≤ f⁻¹ V`, `relativeDifferentialsPullbackHom` sends the pulled-back
 differential of `b ∈ Γ(Y, V)` to `d (f.appLE V U hUV b)`. -/
@@ -166,16 +134,48 @@ theorem relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d
         (f.pullbackSectionsLE (Y.relativeDifferentials R) V U hUV
           ((Y.universalDerivation R).d (X := op V) b)) =
       (X.universalDerivation S).d (X := op U) (f.appLE V U hUV b) := by
-  -- Use transitivity rather than `rw` because `(Y.universalDerivation R).d` mentions `.val` on a
-  -- `Y.Modules` object, which does not pass `rw`'s implicit-transparency check.
-  refine (congrArg ((relativeDifferentialsPullbackHom C).app U)
-    (f.pullbackSectionsLE_apply (Y.relativeDifferentials R) V U hUV _)).trans ?_
-  refine ((relativeDifferentialsPullbackHom C).mapPresheaf.naturality_apply (homOfLE hUV).op
-    (f.pullbackSections (Y.relativeDifferentials R) V
-      ((Y.universalDerivation R).d (X := op V) b))).trans ?_
-  refine (congrArg ((X.relativeDifferentials S).presheaf.map (homOfLE hUV).op)
-    (relativeDifferentialsPullbackHom_app_pullbackSections_d C V b)).trans ?_
-  exact ((X.universalDerivation S).d_map (homOfLE hUV).op (f.app V b)).symm
+  simp only [relativeDifferentialsPullbackHom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply]
+  refine (congrArg _ ((congrArg _ ((f.pullbackSectionsLE_naturality _ V U hUV _ _).trans
+    (congrArg (f.pullbackSectionsLE _ V U hUV) ((Scheme.Modules.Hom.app_apply _ V _).trans
+      (Y.relativeDifferentialsOverSpecIso_inv_app_d R b))))).trans
+        (C.relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d V U hUV b))).trans ?_
+  exact (Scheme.Modules.Hom.app_apply _ U _).trans
+    (X.relativeDifferentialsOverSpecIso_hom_app_d S (U := op U) _)
+
+/-- On sections over `f⁻¹ V`, `relativeDifferentialsPullbackHom` sends the pulled-back differential
+of `b ∈ Γ(Y, V)` to `d (f.app V b)`. -/
+@[simp]
+theorem relativeDifferentialsPullbackHom_app_pullbackSections_d
+    (C : CommSq f (X ↘ Spec (.of S)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    (V : Y.Opens) (b : Γ(Y, V)) :
+    (relativeDifferentialsPullbackHom C).app (f ⁻¹ᵁ V)
+        (f.pullbackSections (Y.relativeDifferentials R) V
+          ((Y.universalDerivation R).d (X := op V) b)) =
+      (X.universalDerivation S).d (X := op (f ⁻¹ᵁ V)) (f.app V b) := by
+  -- `simp` cannot use `pullbackSectionsLE_self`, since `d b` is typed as a section of `.val`.
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    (congrArg ((relativeDifferentialsPullbackHom C).app (f ⁻¹ᵁ V))
+      (f.pullbackSectionsLE_self (Y.relativeDifferentials R) V _)).symm.trans
+        (relativeDifferentialsPullbackHom_app_pullbackSectionsLE_d C V (f ⁻¹ᵁ V) le_rfl b)
+
+/-- The pullback–pushforward adjunction transpose of `relativeDifferentialsPullbackHom C` is the
+morphism induced by `pushforwardDerivationOfCommSq C (X.universalDerivation S)`. -/
+@[simp]
+theorem pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom
+    (C : CommSq f (X ↘ Spec (.of S)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    (Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _
+        (relativeDifferentialsPullbackHom C) =
+      (Y.relativeDifferentialsHomEquiv R _).symm
+        (pushforwardDerivationOfCommSq C (X.universalDerivation S)) := by
+  refine Y.relativeDifferentials_hom_ext R fun V b ↦ ?_
+  exact (Scheme.Modules.Hom.app_apply _ V.unop _).symm.trans
+    ((Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply f _ V.unop _).trans
+      ((relativeDifferentialsPullbackHom_app_pullbackSections_d C V.unop b).trans
+        ((Y.relativeDifferentialsHomEquiv_symm_app_d R _ b).trans
+          (pushforwardDerivationOfCommSq_d C _ V.unop b)).symm))
 
 /-- Two morphisms out of `f^* Ω_{Y/R}` agree as soon as they agree on the pulled-back differentials
 `f.pullbackSections _ V (d b)` of all local functions `b` on `Y`. -/
@@ -188,12 +188,15 @@ theorem pullback_relativeDifferentials_hom_ext {R : Type u} [CommRing R]
       ψ.app (f ⁻¹ᵁ V) (f.pullbackSections (Y.relativeDifferentials R) V
         ((Y.universalDerivation R).d (X := op V) b))) :
     φ = ψ := by
-  apply ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _).injective
-  apply Y.relativeDifferentials_hom_ext R
+  rw [← cancel_epi ((Scheme.Modules.pullback f).map (Y.relativeDifferentialsOverSpecIso R).hom)]
+  apply (Y ↘ Spec (.of R)).pullback_relativeDifferentials_hom_ext
   intro V b
-  exact (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply f φ V.unop _).trans
-    ((h V.unop b).trans
-      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply f ψ V.unop _).symm)
+  have hb := (f.pullbackSections_naturality _ V (Y.relativeDifferentialsOverSpecIso R).hom
+    ((Y ↘ Spec (.of R)).universalDerivation.d (X := op V) b)).trans
+      (congrArg (f.pullbackSections _ V) ((Scheme.Modules.Hom.app_apply _ V _).trans
+        (Y.relativeDifferentialsOverSpecIso_hom_app_d R (U := op V) b)))
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  exact (congrArg (φ.app _) hb).trans ((h V b).trans (congrArg (ψ.app _) hb.symm))
 
 /-- Along the identity morphism and identity ring map, `relativeDifferentialsPullbackHom` is the
 canonical unitor `(𝟙 X)^* Ω_{X/R} ⟶ Ω_{X/R}`. -/
@@ -204,31 +207,8 @@ theorem relativeDifferentialsPullbackHom_id (R : Type u) [CommRing R]
       (Spec.map (CommRingCat.ofHom (algebraMap R R)))) :
     relativeDifferentialsPullbackHom C =
       (Scheme.Modules.pullbackId X).hom.app (X.relativeDifferentials R) := by
-  apply pullback_relativeDifferentials_hom_ext
-  intro V b
-  have hid : (Scheme.Modules.pullbackPushforwardAdjunction (𝟙 X)).homEquiv _ _
-      ((Scheme.Modules.pullbackId X).hom.app (X.relativeDifferentials R)) =
-      𝟙 (X.relativeDifferentials R) := by
-    rw [Adjunction.homEquiv_unit]
-    have hconj := CategoryTheory.unit_conjugateEquiv Adjunction.id
-      (Scheme.Modules.pullbackPushforwardAdjunction (𝟙 X))
-      (Scheme.Modules.pullbackId X).hom (X.relativeDifferentials R)
-    rw [Scheme.Modules.conjugateEquiv_pullbackId_hom] at hconj
-    exact hconj.symm
-  have happ := (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply (𝟙 X)
-    ((Scheme.Modules.pullbackId X).hom.app (X.relativeDifferentials R)) V
-      ((X.universalDerivation R).d (X := op V) b)).symm.trans
-    (congrArg (fun g ↦ g.app V ((X.universalDerivation R).d (X := op V) b)) hid)
-  refine (relativeDifferentialsPullbackHom_app_pullbackSections_d C V b).trans ?_
-  refine Eq.trans ?_ happ.symm
-  have hb : Scheme.Hom.app (𝟙 X) V b = b :=
-    (congrArg (fun φ : Γ(X, V) ⟶ Γ(X, V) ↦ φ b) (Scheme.Hom.id_app V)).trans
-      (ConcreteCategory.id_apply b)
-  exact (congrArg (X.universalDerivation R).d hb).trans
-    ((congrArg (fun φ : Γ(X.relativeDifferentials R, V) ⟶ Γ(X.relativeDifferentials R, V) ↦
-        φ ((X.universalDerivation R).d (X := op V) b))
-      (Scheme.Modules.Hom.id_app (M := X.relativeDifferentials R))).trans
-      (ConcreteCategory.id_apply _)).symm
+  rw [relativeDifferentialsPullbackHom, C.relativeDifferentialsPullbackHom_id,
+    NatTrans.naturality_assoc, Functor.id_map, Iso.inv_hom_id, Category.comp_id]
 
 /-- `relativeDifferentialsPullbackHom` is compatible with composition of commutative squares, up to
 `Scheme.Modules.pullbackComp`. -/
@@ -248,21 +228,12 @@ theorem relativeDifferentialsPullbackHom_comp
       (Scheme.Modules.pullbackComp f g).inv.app (Z.relativeDifferentials R) ≫
         (Scheme.Modules.pullback f).map (relativeDifferentialsPullbackHom C_g) ≫
         relativeDifferentialsPullbackHom C_f := by
-  apply pullback_relativeDifferentials_hom_ext
-  intro W c
-  refine (relativeDifferentialsPullbackHom_app_pullbackSections_d C_fg W c).trans ?_
-  refine Eq.trans ?_
-    (Scheme.Modules.pullbackComp_inv_comp_app_pullbackSections f g
-      (relativeDifferentialsPullbackHom C_g) (relativeDifferentialsPullbackHom C_f) W _).symm
-  refine Eq.trans ?_
-    (congrArg (fun x ↦ (relativeDifferentialsPullbackHom C_f).app (f ⁻¹ᵁ (g ⁻¹ᵁ W))
-      (f.pullbackSections _ (g ⁻¹ᵁ W) x))
-      (relativeDifferentialsPullbackHom_app_pullbackSections_d C_g W c)).symm
-  have happ : (f ≫ g).app W c = f.app (g ⁻¹ᵁ W) (g.app W c) :=
-    (congrArg (fun φ : Γ(Z, W) ⟶ Γ(X, f ⁻¹ᵁ g ⁻¹ᵁ W) ↦ φ c) (Scheme.Hom.comp_app f g W)).trans
-      (CommRingCat.comp_apply _ _ c)
-  exact (congrArg (X.universalDerivation T).d happ).trans
-    (relativeDifferentialsPullbackHom_app_pullbackSections_d C_f (g ⁻¹ᵁ W) (g.app W c)).symm
+  have h := C_fg.relativeDifferentialsPullbackHom_congr (C_f.horiz_comp C_g) rfl
+  rw [Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
+    C_f.relativeDifferentialsPullbackHom_comp C_g] at h
+  simp only [relativeDifferentialsPullbackHom, ← h, Functor.map_comp, Category.assoc,
+    Iso.hom_inv_id_map_assoc]
+  exact (Scheme.Modules.pullbackComp f g).inv.naturality_assoc _ _
 
 /-- `relativeDifferentialsPullbackHom` respects equality of morphisms via `pullbackCongr`. -/
 @[reassoc]
@@ -373,34 +344,13 @@ theorem cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     cotangentMap R f =
       (Scheme.Modules.restrictFunctorIsoPullback f).inv.app (Y.relativeDifferentials R) ≫
         (relativeDifferentialsRestrictIso R f).hom := by
-  apply ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv _ _).injective
-  have hA :
-      (Scheme.Modules.pullbackPushforwardAdjunction f).unit.app (Y.relativeDifferentials R) ≫
-        (Scheme.Modules.pushforward f).map
-          ((Scheme.Modules.restrictFunctorIsoPullback f).inv.app (Y.relativeDifferentials R)) =
-      (Scheme.Modules.restrictAdjunction f).unit.app (Y.relativeDifferentials R) :=
-    Adjunction.unit_leftAdjointUniq_hom_app
-      (Scheme.Modules.pullbackPushforwardAdjunction f)
-      (Scheme.Modules.restrictAdjunction f) (Y.relativeDifferentials R)
-  rw [cotangentMap, pullbackPushforwardAdjunction_homEquiv_relativeDifferentialsPullbackHom,
-    Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc, hA]
-  apply Y.relativeDifferentials_hom_ext R
-  intro V b
-  refine (Y.relativeDifferentialsHomEquiv_symm_app_d R _ (U := V) b).trans ?_
-  refine (pushforwardDerivationOfCommSq_d _ (X.universalDerivation R) V.unop b).trans ?_
-  -- Expose the evaluation of `restrictAdjunction.unit ≫ pushforward.map` on sections over `V`.
-  change (X.universalDerivation R).d (X := op (f ⁻¹ᵁ V.unop)) (f.app V.unop b) =
-    (relativeDifferentialsRestrictIso R f).hom.app (f ⁻¹ᵁ V.unop)
-      ((Y.relativeDifferentials R).val.map (homOfLE (f.image_preimage_le V.unop)).op
-        ((Y.universalDerivation R).d (X := V) b))
-  have hd := (Y.universalDerivation R).d_map (homOfLE (f.image_preimage_le V.unop)).op b
-  refine Eq.trans ?_
-    (congrArg ((relativeDifferentialsRestrictIso R f).hom.app (f ⁻¹ᵁ V.unop)) hd.symm).symm
-  refine Eq.trans ?_
-    (relativeDifferentialsRestrictIso_hom_app_d R f (f ⁻¹ᵁ V.unop) _).symm
-  apply congrArg (X.universalDerivation R).d
-  exact (congrArg (fun φ : Γ(Y, V.unop) ⟶ Γ(X, f ⁻¹ᵁ V.unop) ↦ φ b)
-    ((Iso.comp_inv_eq _).mp (f.app_appIso_inv V.unop))).trans (CommRingCat.comp_apply _ _ b)
+  have e : f ≫ (Y ↘ Spec (.of R)) = X ↘ Spec (.of R) := comp_over f (Spec (.of R))
+  rw [cotangentMap, relativeDifferentialsPullbackHom, relativeDifferentialsRestrictIso_hom,
+    (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom_eq_of_app_d
+      (eqToIso (congrArg Scheme.Hom.relativeDifferentials e)).hom
+      fun _ a ↦ Scheme.Hom.relativeDifferentials_congr_hom_app_d _ e a]
+  simp only [Category.assoc]
+  exact (Scheme.Modules.restrictFunctorIsoPullback f).inv.naturality_assoc _ _
 
 /-- Along an open immersion over `Spec R`, `cotangentMap R f` is an isomorphism. -/
 instance isIso_cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
@@ -626,46 +576,6 @@ theorem relativeDifferentialsBaseChangeIso_inv_app_d_appLE
 
 end SingleScheme
 
-section Derivation
-
-variable {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of S))]
-  [Y.Over (Spec (.of S))] {g : X' ⟶ X}
-
-/-- Let `X'` be the base change of the `R`-scheme `X` to `S`, with projection `g`, and let
-`F : Y ⟶ X'` be a morphism over `S`. If an `S`-derivation `D` of `𝒪_Y` kills the functions that
-come from `X` along `F ≫ g`, then it kills all functions that come from `X'` along `F`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_app_eq_zero_of_isPullback
-    {M : Y.Modules} (D : M.Derivation S)
-    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    (F : Y ⟶ X') [F.IsOver (Spec (.of S))]
-    (hF : ∀ (U : X.Opens) (a : Γ(X, U)), D.d (X := op ((F ≫ g) ⁻¹ᵁ U)) ((F ≫ g).app U a) = 0)
-    (V : X'.Opens) (b : Γ(X', V)) :
-    D.d (X := op (F ⁻¹ᵁ V)) (F.app V b) = 0 := by
-  let ψ := (X'.relativeDifferentialsHomEquiv S _).symm (pushforwardDerivation S F D)
-  have hψ (W : X'.Opens) (c : Γ(X', W)) : ψ.app W ((X'.universalDerivation S).d (X := op W) c) =
-      D.d (X := op (F ⁻¹ᵁ W)) (F.app W c) :=
-    (X'.relativeDifferentialsHomEquiv_symm_app_d S _ c).trans (pushforwardDerivation_d S F _ W c)
-  have := isIso_relativeDifferentialsPullbackHom H
-  have hz {Z : Scheme.{u}} (M N : Z.Modules) (W : Z.Opens) (x : Γ(M, W)) :
-      (0 : M ⟶ N).app W x = 0 := by
-    rw [Scheme.Modules.Hom.zero_app]
-    exact zero_apply _
-  have h0 : ψ = 0 := by
-    rw [← cancel_epi (relativeDifferentialsPullbackHom H.toCommSq), comp_zero]
-    apply pullback_relativeDifferentials_hom_ext
-    intro U a
-    have happ : (F ≫ g).app U a = F.app (g ⁻¹ᵁ U) (g.app U a) :=
-      (ConcreteCategory.congr_hom (Scheme.Hom.comp_app F g U) a).trans
-        (CommRingCat.comp_apply _ _ _)
-    rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-      relativeDifferentialsPullbackHom_app_pullbackSections_d, hψ, ← happ]
-    exact (hF U a).trans (hz ((Scheme.Modules.pullback g).obj (X.relativeDifferentials R))
-      ((Scheme.Modules.pushforward F).obj M) (g ⁻¹ᵁ U) _).symm
-  exact (hψ V b).symm.trans (by rw [h0]; exact hz _ _ _ _)
-
-end Derivation
-
 section MorphismSquare
 
 variable {X Y X' Y' : Scheme.{u}}
@@ -777,3 +687,22 @@ end BaseChange
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.CommSq
+
+universe u
+
+/-- Over affine bases the canonical morphism of a commutative square is the comparison of the
+differentials over the base rings. -/
+@[reassoc]
+theorem relativeDifferentialsPullbackHom_comp_relativeDifferentialsOverSpecIso_hom
+    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {X X' : Scheme.{u}} {g' : X' ⟶ X}
+    [X'.Over (Spec (.of S))] [X.Over (Spec (.of R))]
+    (C : CommSq g' (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    C.relativeDifferentialsPullbackHom ≫ (X'.relativeDifferentialsOverSpecIso S).hom =
+      (Scheme.Modules.pullback g').map (X.relativeDifferentialsOverSpecIso R).hom ≫
+        TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackHom C := by
+  rw [TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackHom, Iso.hom_inv_id_map_assoc]
+
+end CategoryTheory.CommSq

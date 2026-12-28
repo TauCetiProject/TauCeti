@@ -35,8 +35,9 @@ linear structure on additive functors out of a linear category.
 A biproduct `⨁ P` of functors `P j : C ⥤ D` into a preadditive category acts on a morphism `a` as
 the sum over `j` of the projection to `P j`, the action of `P j` on `a`, and the inclusion of
 `P j` (`CategoryTheory.biproduct_functor_map_eq_sum`). So a finite biproduct, and hence a finite
-coproduct, of additive functors is additive. A quotient of an additive functor
-`C ⥤ AddCommGrpCat` is additive, since every element of its values lifts to the additive functor.
+coproduct, of additive functors is additive. Conversely, an additive functor preserves biproducts
+indexed by any finite type. A quotient of an additive functor `C ⥤ AddCommGrpCat` is additive, since
+every element of its values lifts to the additive functor.
 
 Kernels, cokernels and (co)limits in a functor category are computed pointwise, so a (co)limit
 of additive functors is again additive. Hence the additive functors `D ⥤ A` into a preadditive
@@ -83,6 +84,8 @@ target is different.
   quotients of additive functors by pointwise epimorphisms, and subfunctors of additive functors,
   are additive; `CategoryTheory.Functor.additive_of_epi` is the case of an epimorphism of functors
   to abelian groups.
+* `CategoryTheory.Functor.preservesBiproductsOfShape_of_additive`: additive functors preserve
+  biproducts indexed by a finite type in any universe.
 * `CategoryTheory.AdditiveFunctor.simple_obj_iff`: simplicity can be checked in the ambient
   functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
@@ -159,6 +162,17 @@ additive: an epimorphism of functors to abelian groups is a pointwise epimorphis
 theorem additive_of_epi {F G : C ⥤ AddCommGrpCat.{v}} [F.Additive] (q : F ⟶ G) [Epi q] :
     G.Additive :=
   additive_of_epi_app q
+
+/-- An additive functor preserves biproducts indexed by a finite type in any universe. Mathlib's
+instance `CategoryTheory.Functor.preservesFiniteBiproductsOfAdditive` is the case of index types in
+`Type`. -/
+instance (priority := 100) preservesBiproductsOfShape_of_additive {J : Type*} [Finite J]
+    (F : C ⥤ D) [F.Additive] : PreservesBiproductsOfShape J F where
+  preserves := ⟨fun {b} hb ↦ by
+    -- Reindex by `Fin n`, where Mathlib's instance applies.
+    obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
+    exact ⟨(F.mapBicone b).whiskerIsBilimitIff e.symm
+      (isBilimitOfPreserves F ((b.whiskerIsBilimitIff e.symm).symm hb))⟩⟩
 
 end Functor
 

@@ -6,25 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.BaseChange
 import TauCeti.Algebra.Category.ModuleCat.Differentials.Presheaf
 
 /-!
 # Derivations kill the functions from the Frobenius twist
 
-Let `R` be a ring in which the prime `p` vanishes, let `X` be a scheme over `Spec R`, and let
-`F : X ⟶ X^{(p)}` be its relative Frobenius. Every `R`-derivation of `𝒪_X` with values in an
-`𝒪_X`-module kills the functions on `X` pulled back along `F`. In particular these functions have
-zero differential in `Ω¹_{X/R}`. No smoothness is assumed.
+Let `π : X ⟶ S` be a morphism of schemes with `p = 0` on `S` for a prime `p`. Every derivation of
+`𝒪_X` over `S` kills the functions pulled back along the relative Frobenius `F : X ⟶ X^{(p)}`.
+In particular these functions have zero differential in `Ω¹_{X/S}`. No smoothness is assumed.
 
-The functions pulled back from the twist are locally sums of products of `p`-th powers and
-functions from `Spec R`. The proof uses instead that `Ω¹` of the twist is the pullback of
-`Ω¹_{X/R}`.
+By base change of relative differentials it suffices to check functions coming from `X` along
+the first projection. Their pullbacks along `F` are `p`-th powers.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.Derivation.d_relativeFrobenius_app_eq_zero`: a derivation kills
-  the functions pulled back along the relative Frobenius.
+* `PresheafOfModulesOfCommRing.Derivation'.d_relativeFrobenius_app_eq_zero`: vanishing over
+  an arbitrary base scheme.
+* `AlgebraicGeometry.Scheme.Modules.Derivation.d_relativeFrobenius_app_eq_zero`: the specialization
+  to derivations over a ring.
 
 ## References
 
@@ -40,11 +41,13 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {M : X.Modules}
+open _root_.PresheafOfModulesOfCommRing
 
-local notation "π" => X ↘ Spec (CommRingCat.of R)
+variable {X S : Scheme.{u}} {π : X ⟶ S} {M : X.Modules}
 
-private lemma d_app_eq_zero_of_eq_frobenius (D : M.Derivation R) {p : ℕ} [Fact p.Prime]
+private lemma d_app_eq_zero_of_eq_frobenius
+    (D : Derivation' (R := X.presheaf) M.val π.inverseImageStructurePresheafHom)
+    {p : ℕ} [Fact p.Prime]
     (hX : (p : Γ(X, ⊤)) = 0) {φ : X ⟶ X} (hφ : φ = X.frobenius p hX) (U : X.Opens) (a : Γ(X, U)) :
     D.d (X := op (φ ⁻¹ᵁ U)) (φ.app U a) = 0 := by
   subst hφ
@@ -52,29 +55,33 @@ private lemma d_app_eq_zero_of_eq_frobenius (D : M.Derivation R) {p : ℕ} [Fact
   exact PresheafOfModulesOfCommRing.Derivation.d_pow_eq_zero_of_natCast_eq_zero D
     (natCast_app_eq_zero hX _) _
 
-/-- Let the prime `p` vanish in `R`. Every derivation of `𝒪_X` over `R` kills the functions pulled
-back from the Frobenius twist of `X` along the relative Frobenius. For the universal derivation this
-says that they have zero differential in `Ω¹_{X/R}`. -/
+/-- Relative derivations over a scheme of characteristic `p` kill functions pulled back
+along the relative Frobenius. -/
+@[simp]
+theorem _root_.PresheafOfModulesOfCommRing.Derivation'.d_relativeFrobenius_app_eq_zero
+    (D : Derivation' (R := X.presheaf) M.val π.inverseImageStructurePresheafHom)
+    (p : ℕ) [Fact p.Prime] (hS : (p : Γ(S, ⊤)) = 0)
+    (V : (pullback π (S.frobenius p hS)).Opens) (b : Γ(pullback π (S.frobenius p hS), V)) :
+    D.d (X := op (π.relativeFrobenius p hS ⁻¹ᵁ V))
+      ((π.relativeFrobenius p hS).app V b) = 0 :=
+  D.d_app_eq_zero_of_isPullback (IsPullback.of_hasPullback π (S.frobenius p hS))
+    (π.relativeFrobenius p hS) (fun U a ↦
+      d_app_eq_zero_of_eq_frobenius D _ (π.relativeFrobenius_fst p hS) U a)
+    V b (π.relativeFrobenius_snd p hS)
+
+variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+
+local notation "f" => X ↘ Spec (CommRingCat.of R)
+
+/-- An `R`-derivation kills functions pulled back along the relative Frobenius over `Spec R`. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_relativeFrobenius_app_eq_zero
     (D : M.Derivation R) (p : ℕ) [Fact p.Prime] (hR : (p : Γ(Spec (.of R), ⊤)) = 0)
-    (V : (pullback π ((Spec (.of R)).frobenius p hR)).Opens)
-    (b : Γ(pullback π ((Spec (.of R)).frobenius p hR), V)) :
-    D.d (X := op ((π).relativeFrobenius p hR ⁻¹ᵁ V))
-      (((π).relativeFrobenius p hR).app V b) = 0 := by
-  have hp : (p : CommRingCat.of R) = 0 := by
-    simpa using congr((ΓSpecIso (.of R)).hom $hR)
-  let T := pullback π ((Spec (.of R)).frobenius p hR)
-  let : T.Over (Spec (.of R)) := ⟨pullback.snd _ _⟩
-  let F : X ⟶ T := (π).relativeFrobenius p hR
-  have : F.IsOver (Spec (.of R)) := ⟨Hom.relativeFrobenius_snd _ p hR⟩
-  -- The twist is the base change along the Frobenius of `R`, viewed as an algebra structure.
-  let : Algebra R R := (powRingHom (CommRingCat.of R) p hp).toAlgebra
-  have H : IsPullback (pullback.fst _ _ : T ⟶ X) (T ↘ Spec (.of R)) π
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    rw [RingHom.algebraMap_toAlgebra, Spec_map_powRingHom _ hp]
-    exact IsPullback.of_hasPullback _ _
-  exact D.d_app_eq_zero_of_isPullback H F (fun U a ↦
-    d_app_eq_zero_of_eq_frobenius D _ (Hom.relativeFrobenius_fst _ p hR) U a) V b
+    (V : (pullback f ((Spec (.of R)).frobenius p hR)).Opens)
+    (b : Γ(pullback f ((Spec (.of R)).frobenius p hR), V)) :
+    D.d (X := op ((f).relativeFrobenius p hR ⁻¹ᵁ V))
+      (((f).relativeFrobenius p hR).app V b) = 0 :=
+  (Scheme.derivationOverSpecEquiv_symm_apply_d X R D _).symm.trans
+    (((Scheme.derivationOverSpecEquiv X R M).symm D).d_relativeFrobenius_app_eq_zero p hR V b)
 
 end TauCeti.AlgebraicGeometry
