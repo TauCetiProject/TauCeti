@@ -125,8 +125,7 @@ theorem injective_isotropyLinearization [FaithfulSMul G M] (p : M) :
     Function.Injective (isotropyLinearization I p :
       (InfinitesimalAction.fundamental J G I M).isotropy p →ₗ[ℝ] E →L[ℝ] E) := by
   refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ Subtype.ext ?_
-  have hp : fundamentalVectorField I (ξ : GroupLieAlgebra J G) p = 0 := by
-    simpa using (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
+  have hp := fundamentalVectorField_isotropy_eq_zero ξ
   -- Every `d(exp (t ξ))_p` fixes every tangent vector, since `A_ξ = 0` ...
   have hd (t : ℝ) :
       mfderiv I I (fun y : M ↦ mulInvariantExp (t • (ξ : GroupLieAlgebra J G)) • y) p =

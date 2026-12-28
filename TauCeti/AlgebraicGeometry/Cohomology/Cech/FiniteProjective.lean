@@ -64,8 +64,13 @@ The ordered complex and its comparison to the full complex are defined in
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`: the complex
   `P` above, with the quasi-isomorphism `ψ : P ⟶ Čₒ(U, M)`.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`:
-  such a complex for a quasi-compact scheme with affine diagonal, built from a finite affine open
-  cover.
+  for a quasi-compact scheme with affine diagonal, a complex of finite projective modules in
+  nonnegative degrees with isomorphisms as above, one for each base change and degree. The statement
+  does not give the upper bound on the degrees, the map `ψ` or any compatibility between the
+  isomorphisms. For the upper bound and `ψ` see
+  `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`; for isomorphisms
+  compatible with the canonical base change maps see
+  `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomologyBaseChange`.
 * `TauCeti.AlgebraicGeometry.isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered` and
   `TauCeti.AlgebraicGeometry.epi_kernelComparison_cech_iff_epi_kernelComparison_ordered`: for a
   complex with a map to `Čₒ(U, M)` which is an isomorphism on `H⁰` before and after extension of

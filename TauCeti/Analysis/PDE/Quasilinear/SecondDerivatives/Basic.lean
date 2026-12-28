@@ -231,7 +231,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball (hα : 0
     exact ball_subset_ball (by linarith)
   obtain ⟨C, hC⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH1_quasilinear_eq
-      (A := fun x s => A x (max (-M) (min M s))) (G := 0) le_top
+      (A := fun x s => A x (max (-M) (min M s))) (G := 0) ENNReal.top_ne_zero
       (fun s => (hA _).mono_set hBΩ) (fun s => (hHx s).mono hBK) (fun x hx => hLs x (hBK hx))
       ((HolderWith.zero (C := 0)).holderOnWith _) hfB hu' hα hα1 le_rfl (by simpa using hα1.le)
       isBounded_ball (by positivity) hth
