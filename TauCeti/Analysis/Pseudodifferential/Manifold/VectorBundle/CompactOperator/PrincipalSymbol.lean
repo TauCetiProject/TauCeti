@@ -53,7 +53,6 @@ symbol of an operator in `𝒫^m_s`.
 * `TauCeti.sectionChartSobolevExtension_mem_sectionClassicalPseudodifferentialOperatorClosure`:
   the extension `T_P` of a classical operator lies in `𝒫^m_s`.
 * `TauCeti.coe_sectionClassicalClosurePrincipalSymbol_toRangeClosure`,
-  `TauCeti.coe_sectionClassicalClosurePrincipalSymbol_sectionChartSobolevExtension`,
   `TauCeti.coe_sectionClassicalClosurePrincipalSymbol_of_eq`: the extended symbol of `T_P` is
   `σ_m(P)`.
 * `TauCeti.eq_sectionClassicalClosurePrincipalSymbol`: the extended symbol is the only linear map
@@ -259,21 +258,6 @@ theorem coe_sectionClassicalClosurePrincipalSymbol_of_eq
     Subtype.ext <| hTP.trans <| by
       rw [LinearMap.coe_toRangeClosure, sectionChartSobolevExtensionLinearMap_apply]
   rw [h, coe_sectionClassicalClosurePrincipalSymbol_toRangeClosure]
-
-variable {he ψ t ρ hρ b he' φ t' χ hχ b' m s} in
-/-- The symbol of the extension `T_P`, as an element of the closure, is the principal symbol
-`σ_m(P)`. -/
-@[simp]
-theorem coe_sectionClassicalClosurePrincipalSymbol_sectionChartSobolevExtension
-    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m)
-    (h : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P.val s q ∈
-      sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
-        hq) :
-    (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-      ⟨sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P.val s q, h⟩).val =
-      sectionClassicalPrincipalSymbol m P.val :=
-  coe_sectionClassicalClosurePrincipalSymbol_of_eq hψ hρψ hφ hχφ hq h rfl
 
 /-- The readings of the extended symbol depend continuously on the operator in the closure. -/
 theorem continuous_chartFrameReading_sectionClassicalClosurePrincipalSymbol
