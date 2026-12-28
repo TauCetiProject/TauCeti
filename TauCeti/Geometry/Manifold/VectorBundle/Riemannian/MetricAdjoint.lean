@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Musical
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -44,6 +45,8 @@ it is `ContinuousLinearMap.adjoint` on each fibre.
 * `Bundle.ContMDiffRiemannianMetric.adjointSection_apply`,
   `Bundle.ContMDiffRiemannianMetric.inner_adjointSection_apply`: the value and the
   characterization of the adjoint of a bilinear map.
+* `ContMDiffSection.exists_forall_inner_apply_eq`: for the fibre metrics of Riemannian bundles, a
+  `C^n` section of `Hom(V₁, V₂)` has a `C^n` adjoint section of `Hom(V₂, V₁)`.
 -/
 
 public section
@@ -182,3 +185,32 @@ theorem inner_adjointSection_apply
 end Bilinear
 
 end Bundle.ContMDiffRiemannianMetric
+
+/-- **The fibrewise adjoint of a `C^n` section of `Hom(V₁, V₂)` is `C^n`.** Let `V₁` and `V₂` be
+vector bundles of finite rank whose fibres carry inner products forming `C^n` metrics. For every
+`C^n` section `A` of `Hom(V₁, V₂)` there is a `C^n` section `A'` of `Hom(V₂, V₁)` with
+`⟪A x v, w⟫ = ⟪v, A' x w⟫` for all `x`, `v` and `w`. -/
+theorem ContMDiffSection.exists_forall_inner_apply_eq
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+    {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+    {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, NormedAddCommGroup (V₁ x)]
+    [∀ x, InnerProductSpace ℝ (V₁ x)] [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁]
+    [IsContMDiffRiemannianBundle I n F₁ V₁]
+    {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
+    {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, NormedAddCommGroup (V₂ x)]
+    [∀ x, InnerProductSpace ℝ (V₂ x)] [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂]
+    [IsContMDiffRiemannianBundle I n F₂ V₂]
+    (A : Cₛ^n⟮I; F₁ →L[ℝ] F₂, fun x ↦ V₁ x →L[ℝ] V₂ x⟯) :
+    ∃ A' : Cₛ^n⟮I; F₂ →L[ℝ] F₁, fun x ↦ V₂ x →L[ℝ] V₁ x⟯,
+      ∀ x v w, inner ℝ (A x v) w = inner ℝ v (A' x w) := by
+  let g₁ := ContMDiffRiemannianMetric.ofInnerProductSpace I n F₁ V₁
+  let g₂ := ContMDiffRiemannianMetric.ofInnerProductSpace I n F₂ V₂
+  let T : Cₛ^n⟮I; (F₁ →L[ℝ] F₂) →L[ℝ] F₂ →L[ℝ] F₁,
+      fun x ↦ (V₁ x →L[ℝ] V₂ x) →L[ℝ] V₂ x →L[ℝ] V₁ x⟯ :=
+    ⟨g₁.adjoint g₂, g₁.contMDiff_adjoint g₂⟩
+  refine ⟨T.clmApply A, fun x v w ↦ ?_⟩
+  have h := g₁.inner_adjoint_apply g₂ x (A x) w v
+  simp only [g₁, g₂, ContMDiffRiemannianMetric.ofInnerProductSpace_inner] at h
+  rw [ContMDiffSection.clmApply_apply, real_inner_comm, ← h, real_inner_comm]
+  rfl

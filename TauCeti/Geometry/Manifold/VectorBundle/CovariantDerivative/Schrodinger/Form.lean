@@ -144,9 +144,12 @@ theorem endomorphismForm_ofSmooth (σ τ : Cₛ^∞⟮I; F, V⟯) :
       ∫ x, ⟪K x (σ x), τ x⟫_ℝ ∂riemannianVolume I M := by
   simp [endomorphismForm_ofSmooth_left]
 
-/-- The form of a symmetric endomorphism field is symmetric. -/
-theorem endomorphismForm_comm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) (w v : cov.SobolevH1) :
-    endomorphismForm cov K w v = endomorphismForm cov K v w := by
+/-- The forms of fibrewise adjoint endomorphism fields `K` and `K'` are related by
+`∫ ⟪K w, v⟫ dV = ∫ ⟪K' v, w⟫ dV`. -/
+theorem endomorphismForm_eq_of_forall_inner_eq
+    {K' : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
+    (hK : ∀ x v w, ⟪K x v, w⟫_ℝ = ⟪v, K' x w⟫_ℝ) (w v : cov.SobolevH1) :
+    endomorphismForm cov K w v = endomorphismForm cov K' v w := by
   induction w using induction_on with
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | h σ =>
@@ -156,6 +159,11 @@ theorem endomorphismForm_comm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) (w v :
     rw [endomorphismForm_ofSmooth, endomorphismForm_ofSmooth]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     exact (hK x (σ x) (τ x)).trans (real_inner_comm _ _)
+
+/-- The form of a symmetric endomorphism field is symmetric. -/
+theorem endomorphismForm_comm (hK : ∀ x, (K x).toLinearMap.IsSymmetric) (w v : cov.SobolevH1) :
+    endomorphismForm cov K w v = endomorphismForm cov K v w :=
+  endomorphismForm_eq_of_forall_inner_eq hK w v
 
 /-- If `‖K x‖ ≤ C` for every `x`, then `|∫ ⟪K w, w⟫ dV| ≤ C ‖w‖²_{L²}`. -/
 theorem abs_endomorphismForm_self_le {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, ‖K x‖ ≤ C)

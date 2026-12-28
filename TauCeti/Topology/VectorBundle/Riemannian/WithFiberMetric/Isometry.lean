@@ -16,8 +16,9 @@ metric on `V` consisting of these inner products. The copy `TauCeti.WithFiberMet
 the same fibres with the same inner products, but its norm is built from `g`. The identity of the
 fibres is a linear isometric equivalence onto the copy
 (`TauCeti.WithFiberMetric.toWithFiberMetricₗᵢ`), and these form a bundle map continuous in charts
-(`TauCeti.WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ`). They transport statements
-about the copy, where a metric is given as data, to the fibre norms of `V`.
+(`TauCeti.WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ`), as do their inverses
+(`TauCeti.WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ_symm`). They transport
+statements about the copy, where a metric is given as data, to the fibre norms of `V`.
 -/
 
 public section
@@ -60,5 +61,17 @@ theorem isContinuousBundleMap_toWithFiberMetricₗᵢ :
   isContinuousBundleMap_id_of_continuous
     ((continuous_totalSpaceMk_toWithFiberMetric_iff g
       (p := fun p : TotalSpace F V ↦ p.proj) (s := fun p ↦ p.snd)).2 continuous_id)
+
+/-- The inverse isometries, from the copy carrying `g` to the fibres, are a bundle map continuous in
+charts. -/
+theorem isContinuousBundleMap_toWithFiberMetricₗᵢ_symm :
+    IsContinuousBundleMap ℝ F F id
+      fun x ↦ (toWithFiberMetricₗᵢ g hg x).symm.toLinearIsometry.toContinuousLinearMap :=
+  isContinuousBundleMap_id_of_continuous
+    ((continuous_totalSpaceMk_toWithFiberMetric_iff g
+      (p := fun p : TotalSpace F (WithFiberMetric g) ↦ p.proj)
+      (s := fun p ↦ (toWithFiberMetric g p.proj).symm p.snd)).1 (by
+        simp only [ContinuousLinearEquiv.apply_symm_apply]
+        exact continuous_id))
 
 end TauCeti.WithFiberMetric

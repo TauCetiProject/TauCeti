@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric.LpIsometry
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.WithFiberMetric
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.MeasureTheory.Function.LpSection.BundleMap
-import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric.Isometry
 
 /-!
 # Elliptic regularity in the fibre norms of a Riemannian bundle
@@ -30,8 +29,12 @@ formally self-adjoint operator `P = Q` of Laplace type
 
 The same statement for a smooth metric `g` given as data, and so for the sections of the copy
 `TauCeti.WithFiberMetric g` of `V`, is `TauCeti.exists_toLp_eq_of_forall_inner_eq`. For `g` the
-metric of the fibres of `V`, the identity of the fibres is an isometry onto this copy
-(`TauCeti.WithFiberMetric.toWithFiberMetricₗᵢ`), and the statement here follows by transport.
+metric of the fibres of `V`, the `L²` sections of `V` and of this copy are the same
+(`TauCeti.WithFiberMetric.lpSectionEquiv`), and the statement here follows by transport. In the same
+way the realization of `Q` on `L²(V, g)` with domain `H^m`
+(`Bundle.ContMDiffRiemannianMetric.realRealization`) is read on `L²(V, μ)`: its graph consists of
+the weak solutions of `Q u = w`, `u, w ∈ L²(V, μ)`
+(`TauCeti.lpSectionEquiv_mem_graph_realRealization_iff_forall_inner_eq`).
 
 ## References
 
@@ -42,7 +45,7 @@ metric of the fibres of `V`, the identity of the fibres is an isometry onto this
 public section
 
 open Bundle ContMDiffSection MeasureTheory
-open scoped ContDiff Manifold TensorProduct InnerProductSpace
+open scoped ContDiff Manifold TensorProduct InnerProductSpace Distributions
 
 namespace TauCeti
 
@@ -57,6 +60,42 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [IsContinuousRiemannianBundle F V]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
+
+omit [IsContMDiffRiemannianBundle I₀ ∞ F V] in
+/-- **The realization of a real elliptic operator, by weak equations**, in the fibre norms of a
+Riemannian bundle `V`. Let `P` and `Q` be real operators on the smooth sections of `V`, formally
+adjoint to each other for `μ`, such that the complexification of `Q` is an elliptic classical
+pseudodifferential operator of order `m ≥ 0`, and let `g` be the smooth metric consisting of the
+inner products of the fibres. For `u, w ∈ L²(V, μ)`, the pair `(u, w)` lies on the graph of the
+realization of `Q` with domain `H^m` exactly when `⟪u, P φ⟫ = ⟪w, φ⟫` for all smooth sections
+`φ`. -/
+theorem lpSectionEquiv_mem_graph_realRealization_iff_forall_inner_eq
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (g : ContMDiffRiemannianMetric I₀ ∞ F V)
+    (hg : ∀ x (v w : V x), g.toContinuousRiemannianMetric.inner x v w = ⟪v, w⟫_ℝ)
+    {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas I₀ ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (t : ι → Trivialization (Complexification F) (π (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x))
+    [∀ i, MemTrivializationAtlas (t i)]
+    (ρ : ι → C^∞⟮I₀, M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (b : Module.Basis κ ℂ (Complexification F))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    {m : ℝ} (hm : 0 ≤ m) {P Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
+    (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQe : IsSectionClassicalElliptic m (complexifyLinearMap Q)) (hPQ : P.IsFormalAdjoint Q μ)
+    {u w : LpSection ℝ F V 2 μ} :
+    (WithFiberMetric.lpSectionEquiv μ 2 g.toContinuousRiemannianMetric hg u,
+        WithFiberMetric.lpSectionEquiv μ 2 g.toContinuousRiemannianMetric hg w) ∈
+        (g.realRealization hμ he ψ t ρ hρ b hψ hρψ Q hm).graph ↔
+      ∀ φ, ⟪u, LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨P φ, by simp⟩⟫_ℝ =
+        ⟪w, LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨φ, by simp⟩⟫_ℝ := by
+  rw [g.mem_graph_realRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ hρψ hm hQ hQe
+    ((LinearMap.isFormalAdjoint_contMDiffSectionEquiv_iff _ _).2 fun s t hst ↦ by
+      simpa only [hg] using hPQ.integral_inner_eq hst)]
+  simp only [← WithFiberMetric.lpSectionEquiv_ofCompactlySupported μ 2 _ hg,
+    LinearIsometryEquiv.inner_map_map]
 
 /-- **Weak solutions of real elliptic equations with smooth right-hand sides are smooth**, in the
 fibre norms of a Riemannian bundle `V`. Let `P` and `Q` be real operators on the smooth sections of
@@ -80,22 +119,8 @@ theorem exists_ofCompactlySupported_eq_of_forall_inner_eq
   have hG (x : M) (v w : V x) : G.inner x v w = ⟪v, w⟫_ℝ := by
     rw [ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner,
       ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
-  have hm₀ := (WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ G
-    hG).aestronglyMeasurableBundleMap (aemeasurable_id (μ := μ))
-  -- The identity `L²(V) → L²(V, g)`, which sends the class of a smooth section to its class.
-  let T : LpSection ℝ F V 2 μ →ₗᵢ[ℝ] LpSection ℝ F (WithFiberMetric G) 2 μ :=
-    LpSection.compBundleMapₗᵢ 2 (.id μ)
-      (fun x ↦ (WithFiberMetric.toWithFiberMetricₗᵢ G hG x).toLinearIsometry) hm₀
-  have hT (σ : Cₛ^∞⟮I₀; F, V⟯) : T (LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨σ, by simp⟩) =
-      WithFiberMetric.toLp μ 2 G σ := by
-    refine LpSection.ext _ _ ?_
-    filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (.id μ) hm₀
-        (LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨σ, by simp⟩),
-      LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (p := 2) (μ := μ)
-        (⟨σ, by simp⟩ : compactlySupported I₀ F ∞ V),
-      WithFiberMetric.coeFn_toLp μ 2 G σ] with x h₁ h₂ h₃
-    rw [h₃, ← h₂]
-    exact h₁.trans (WithFiberMetric.toWithFiberMetricₗᵢ_apply G hG x _)
+  let T := WithFiberMetric.lpSectionEquiv μ 2 G hG
+  have hT (σ : Cₛ^∞⟮I₀; F, V⟯) := WithFiberMetric.lpSectionEquiv_ofCompactlySupported μ 2 G hG σ
   obtain ⟨σ, hσ, hσu⟩ := exists_toLp_eq_of_forall_inner_eq hμ g hm rfl hQ hQe
     ((LinearMap.isFormalAdjoint_contMDiffSectionEquiv_iff G G).2 fun s t hst ↦ by
       simpa only [hG] using hPQ.integral_inner_eq hst) (u := T u) (f := f)

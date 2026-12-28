@@ -953,13 +953,12 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.intertwines_realRealization :
     (g.oneTmulLp μ 2).injective
 
 /-- **The graph of the realization on real sections, by weak equations.** Let `P` and `Q` be real
-operators on the sections of `V`, formally adjoint to each other for `μ` and `g`, whose
-complexifications are classical pseudodifferential operators of order `m ≥ 0`, with `Q_ℂ`
-elliptic. Then `(u, w)` lies on the graph of the realization of `Q` on real sections exactly when
-`u` is a weak solution of `Q u = w`: `⟪u, P a⟫ = ⟪w, a⟫` for every smooth section `a` of `V`. -/
+operators on the sections of `V`, formally adjoint to each other for `μ` and `g`, such that the
+complexification `Q_ℂ` is an elliptic classical pseudodifferential operator of order `m ≥ 0`. Then
+`(u, w)` lies on the graph of the realization of `Q` on real sections exactly when `u` is a weak
+solution of `Q u = w`: `⟪u, P a⟫ = ⟪w, a⟫` for every smooth section `a` of `V`. -/
 theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_graph_realRealization_iff_forall_inner_eq
     {Q : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯}
-    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
     (hQ : complexifyLinearMap Q ∈ sectionClassicalPseudodifferentialOperators m)
     (hQe : IsSectionClassicalElliptic m (complexifyLinearMap Q))
     (hPQ : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
@@ -974,6 +973,11 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_graph_realRealization_iff_fo
     (u, w) ∈ (g.realRealization hμ he ψ t ρ hρ b hψ hρψ Q hm).graph ↔
       ∀ a, ⟪u, WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P a)⟫_ℝ =
         ⟪w, WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric a⟫_ℝ := by
+  smooth_hermitian_fibres g F V I₀
+  -- `P_ℂ` is classical, as the formal adjoint of `Q_ℂ` for the smooth Hermitian metric of `g`.
+  have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
+  have hP := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hE hQ
+    (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ.symm)
   have h := mem_graph_complexifiedRealization_iff_forall_inner_eq hμ g he ψ t ρ hρ b hψ hρψ hm rfl
     hP hQ hQe hPQ (u := u) (w := w)
   simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq] at h
@@ -1045,7 +1049,7 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization
       WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P s))) ?_ fun u w h ↦ ?_
   · rintro _ ⟨s, rfl⟩
     exact g.toLp_mem_graph_realRealization hμ he ψ t ρ hρ b hψ hρψ hm hP s
-  · exact (g.mem_graph_realRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ hρψ hm hP hP hPe
+  · exact (g.mem_graph_realRealization_iff_forall_inner_eq hμ he ψ t ρ hρ b hψ hρψ hm hP hPe
       hPP).2 fun a ↦ h _ ⟨a, rfl⟩
 
 /-- **The domain of the realization on real sections is the real part of `H^m(M; ℂ ⊗ V)`.**
