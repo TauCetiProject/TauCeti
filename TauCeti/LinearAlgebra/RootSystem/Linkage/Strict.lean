@@ -97,7 +97,6 @@ theorem finite_setOf_stronglyLinked_mem_dominantChamber :
   have := Fintype.ofFinite ι
   let B := P.RootForm (x + ρ) (x + ρ) + 1
   have hfin (a : R) : {m : ℤ | |a + m| ≤ B}.Finite := by
-    let := Archimedean.floorRing R
     refine (finite_setOf_abs_intCast_lt (B + |a| + 1)).subset fun m (hm : |a + m| ≤ B) ↦ ?_
     have h : |(m : R)| ≤ |a + m| + |a| := by simpa using abs_sub (a + m) a
     exact h.trans_lt (by linarith)

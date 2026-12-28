@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ExponentialSum.FirstDerivativeCount
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import TauCeti.Data.Int.Interval
+import TauCeti.Data.Finset.Card
 
 /-!
 # Second-derivative test for near-integer points
@@ -77,7 +77,7 @@ theorem nearIntegerCount_le_div_add_sum_nearIntegerCount (f : ℝ → ℝ) (a δ
     linarith [(mem_filter.mp hns).2]
   -- The integers not followed in this way are more than `A` apart.
   have hnotP : (#(s.filter fun n ↦ ¬P n) : ℝ) ≤ N / A + 1 := by
-    refine Finset.cast_card_le_div_add_one_of_le_sub _ hA hN (fun m hm n hn hmn ↦ ?_)
+    refine Finset.cast_card_le_div_add_one_of_le_sub _ (Int.cast) hA hN (fun m hm n hn hmn ↦ ?_)
       fun m hm n hn _ ↦ by linarith [(hmem m (mem_filter.mp hm).1).1,
         (hmem n (mem_filter.mp hn).1).2]
     by_contra hlt
