@@ -87,9 +87,8 @@ theorem mem_simplexBoundary : σ ∈ simplexBoundary V ↔ σ.Nonempty ∧ σ �
 is positive and strictly below the number of vertices. -/
 theorem mem_simplexBoundary_univ [Fintype ι] :
     σ ∈ simplexBoundary (Finset.univ : Finset ι) ↔ 0 < σ.card ∧ σ.card < Fintype.card ι := by
-  rw [mem_simplexBoundary, ← Finset.card_pos, ← Finset.card_univ]
-  exact and_congr_right fun _ ↦
-    ⟨Finset.card_lt_card, fun h ↦ Finset.ssubset_univ_iff.mpr fun hσ ↦ by simp [hσ] at h⟩
+  rw [mem_simplexBoundary, Finset.card_pos, Finset.ssubset_univ_iff,
+    Finset.card_lt_iff_ne_univ]
 
 /-- The spanning vertex set is a face of its simplex exactly when it is nonempty. -/
 theorem self_mem_simplex : V ∈ simplex V ↔ V.Nonempty := by
@@ -251,13 +250,10 @@ the underlying precomplex of the bottom abstract simplicial complex on `Fin 2`. 
 theorem simplexBoundary_univ_fin_two :
     simplexBoundary (Finset.univ : Finset (Fin 2)) =
       (⊥ : AbstractSimplicialComplex (Fin 2)).toPreAbstractSimplicialComplex := by
-  ext σ
-  rw [mem_faces, mem_simplexBoundary_univ, Fintype.card_fin]
-  constructor
-  · rintro ⟨hpos, hlt⟩
-    exact Finset.card_eq_one.mp (by omega)
-  · rintro ⟨v, rfl⟩
-    simp
+  refine SetLike.ext fun σ => ?_
+  rw [mem_simplexBoundary_univ, AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
+    TauCeti.AbstractSimplicialComplex.mem_bot, ← Finset.card_eq_one, Fintype.card_fin]
+  omega
 
 /-- The simplex on `V` is contained in a complex exactly when `V` is a face of the complex
 whenever `V` is nonempty.  For `V = ∅` the simplex is `⊥`, so it is contained in every complex. -/

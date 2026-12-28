@@ -82,30 +82,16 @@ theorem IsCombinatorialManifold.ncard_cofaces_eq_one (hK : IsCombinatorialManifo
       Set.mem_singleton_iff]
   rw [← hcard, ← ncard_setOf_singleton_mem_link, hlink, hverts, Set.ncard_singleton]
 
-/-- The faces with `n + 1` vertices containing `σ`, read in the finset of such faces. -/
-private theorem coe_bipartiteAbove_subset (hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite)
-    (σ : Finset ι) :
-    (↑(hT.toFinset.bipartiteAbove (fun σ τ : Finset ι => σ ⊆ τ) σ) : Set (Finset ι)) =
-      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1} := by
-  ext τ
-  simp only [Finset.mem_coe, Finset.mem_bipartiteAbove, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  tauto
-
 /-- For `n ≥ 1`, a face with `n + 1` vertices contains exactly `n + 1` faces with `n` vertices. -/
 private theorem card_bipartiteBelow_subset (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite)
     (hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite)
     {τ : Finset ι} (hτ : τ ∈ hT.toFinset) :
     #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 := by
   obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
-  have hbelow :
-      (↑(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) : Set (Finset ι)) =
-        {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n} := by
-    ext σ
-    simp only [Finset.mem_coe, Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset,
-      Set.mem_ofPred_eq]
-    tauto
-  rw [← Set.ncard_coe_finset, hbelow]
-  rw [ncard_subfaces hn hτK, hτc, Nat.choose_succ_self_right]
+  rw [← Set.ncard_coe_finset, Finset.coe_bipartiteBelow, Set.Finite.coe_toFinset,
+    Set.sep_ofPred]
+  simpa only [and_assoc, and_left_comm, and_comm, hτc, Nat.choose_succ_self_right] using
+    ncard_subfaces hn hτK
 
 open scoped Classical in
 /-- In a combinatorial `n`-manifold, the number of faces with `n + 1` vertices containing a
@@ -140,7 +126,11 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
       (if σ ∈ manifoldBoundary K then 1 else 0) = 2 := by
     intro σ hσ
     obtain ⟨hσK, hσc⟩ := hS.mem_toFinset.mp hσ
-    rw [← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT, hK.ncard_cofaces hσK hσc]
+    rw [← Set.ncard_coe_finset, Finset.coe_bipartiteAbove, Set.Finite.coe_toFinset,
+      Set.sep_ofPred]
+    have hcofaces := hK.ncard_cofaces hσK hσc
+    simp only [and_assoc, and_left_comm, and_comm] at hcofaces ⊢
+    rw [hcofaces]
     split_ifs <;> rfl
   have hbelow : ∀ τ ∈ hT.toFinset,
       #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 :=
