@@ -10,6 +10,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -270,6 +271,99 @@ theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpac
     (M.lagrangeEquivW1p l p ⟨v, M.lagrangeSpace_mono hkl v.property⟩ :
         W1p volume M.domainOpens p) = M.lagrangeEquivW1p k p v :=
   (M.coe_lagrangeEquivW1p_eq_iff _ _).2 (M.value_lagrangeEquivW1p_ae v)
+
+section NodalLift
+
+variable {ι : Type*} (p) (hk : 0 < k) (e : ι ↪ M.globalNodes k)
+
+/-- Interpolate the coefficients at the selected nodes, setting all other nodal values to zero,
+and take the Sobolev representative of the resulting Lagrange function. -/
+def lagrangeNodalLift : (ι → ℝ) →ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p :=
+  (M.lagrangeEquivW1p k p).toLinearMap ∘ₗ (M.lagrangeNodesEquiv k hk).symm.toLinearMap ∘ₗ
+    Function.ExtendByZero.linearMap ℝ ℝ e
+
+theorem lagrangeNodalLift_apply (x : ι → ℝ) :
+    M.lagrangeNodalLift p hk e x =
+      M.lagrangeEquivW1p k p ((M.lagrangeNodesEquiv k hk).symm (Function.extend e x 0)) := by
+  simp only [lagrangeNodalLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (fun y ↦ M.lagrangeEquivW1p k p ((M.lagrangeNodesEquiv k hk).symm y))
+    (funext (Function.ExtendByZero.linearMap_apply ℝ ℝ e x))
+
+/-- Nodal coefficients are recovered by evaluation of the continuous representative. -/
+@[simp]
+theorem lagrangeEquivW1p_symm_lagrangeNodalLift_apply (x : ι → ℝ) (a : M.globalNodes k) :
+    ((M.lagrangeEquivW1p k p).symm (M.lagrangeNodalLift p hk e x)).val a =
+      Function.extend e x 0 a := by
+  rw [lagrangeNodalLift_apply, LinearEquiv.symm_apply_apply, lagrangeNodesEquiv_symm_apply]
+
+/-- A Sobolev Lagrange function comes from the selected coefficients exactly when its
+continuous representative vanishes at every omitted node. -/
+theorem mem_range_lagrangeNodalLift_iff (u : M.lagrangeSubmoduleW1p k M.domainOpens p) :
+    u ∈ LinearMap.range (M.lagrangeNodalLift p hk e) ↔
+      ∀ a : M.globalNodes k, a ∉ range e → ((M.lagrangeEquivW1p k p).symm u).val a = 0 := by
+  constructor
+  · rintro ⟨x, rfl⟩ a ha
+    rw [lagrangeEquivW1p_symm_lagrangeNodalLift_apply, Function.extend_apply' _ _ _ ha,
+      Pi.zero_apply]
+  · intro h
+    refine ⟨fun i ↦ ((M.lagrangeEquivW1p k p).symm u).val (e i), ?_⟩
+    apply (M.lagrangeEquivW1p k p).symm.injective
+    apply (M.lagrangeNodesEquiv k hk).injective
+    funext a
+    rw [lagrangeNodesEquiv_apply, lagrangeEquivW1p_symm_lagrangeNodalLift_apply,
+      lagrangeNodesEquiv_apply]
+    by_cases ha : a ∈ range e
+    · obtain ⟨i, rfl⟩ := ha
+      rw [e.injective.extend_apply]
+    · rw [Function.extend_apply' _ _ _ ha, Pi.zero_apply, h a ha]
+
+end NodalLift
+
+open Metric in
+/-- The squared continuous `L²` norm is controlled by the mesh-weighted nodal sum, without
+shape regularity or quasi-uniformity. For linear elements only the unit ball volume enters
+the constant (Brenner and Scott, Lemma 6.2.7). -/
+theorem norm_value_lagrangeEquivW1p_sq_le (hk : 0 < k) (v : M.lagrangeSpace k) :
+    ‖W1p.value (M.lagrangeEquivW1p k 2 v).val‖ ^ 2 ≤
+      M.meshSize ^ d * (volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) *
+        (if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k) ^ 2) *
+          ∑ᶠ a : M.globalNodes k, v.val a ^ 2 := by
+  let := Fintype.ofFinite (M.globalNodes k)
+  rw [finsum_eq_sum_of_fintype]
+  let C := if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k
+  -- Every point is within one mesh diameter of a node controlling its value.
+  let f (a : M.globalNodes k) := (closedBall a.val M.meshSize).indicator
+    (fun _ ↦ (C * v.val a) ^ 2)
+  have hf (a : M.globalNodes k) : Integrable (f a) volume :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const measure_closedBall_lt_top.ne)
+  have hle (x) (hx : x ∈ M.domain) : v.val x ^ 2 ≤ ∑ a, f a x := by
+    obtain ⟨i, hi⟩ := M.mem_domain.mp hx
+    obtain ⟨j, hj⟩ := M.exists_abs_le_mul_abs_node hk v hi
+    let a : M.globalNodes k := ⟨_, M.range_node_subset_globalNodes k i (mem_range_self j)⟩
+    have hd : x ∈ closedBall a.val M.meshSize :=
+      ((M.cell i).dist_le_cellDiam hi ((M.cell i).node_mem_closedInterior hk j)).trans
+        (by rw [Affine.Simplex.cellDiam_def]; exact M.diam_le_meshSize i)
+    refine le_trans ?_ (Finset.single_le_sum (f := fun b ↦ f b x)
+      (fun b _ ↦ indicator_nonneg (fun _ _ ↦ sq_nonneg _) _) (Finset.mem_univ a))
+    simp only [f, indicator_of_mem hd, sq_le_sq, abs_mul]
+    exact hj.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (abs_nonneg _))
+  rw [L2.norm_sq_eq_integral_sq_of_ae_eq (M.value_lagrangeEquivW1p_ae v)]
+  have hi := integrable_finsetSum Finset.univ (fun a _ ↦ hf a)
+  calc
+    _ ≤ ∫ x in M.domainOpens, ∑ a, f a x :=
+      integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) hi.integrableOn
+        ((ae_restrict_iff' M.domainOpens.isOpen.measurableSet).2
+          (ae_of_all _ fun x hx ↦ hle x (M.domainOpens_subset_domain hx)))
+    _ ≤ ∫ x, ∑ a, f a x := setIntegral_le_integral hi (ae_of_all _ fun x ↦
+      Finset.sum_nonneg fun a _ ↦ indicator_nonneg (fun _ _ ↦ sq_nonneg _) _)
+    _ = _ := by
+      rw [integral_finsetSum _ (fun a _ ↦ hf a), Finset.mul_sum]
+      exact Finset.sum_congr rfl fun a _ ↦ by
+        rw [integral_indicator measurableSet_closedBall, setIntegral_const,
+          Measure.addHaar_real_closedBall volume _ M.meshSize_nonneg,
+          finrank_euclideanSpace_fin, smul_eq_mul, mul_pow]
+        simp only [C, mul_assoc]
 
 /-- Restricting a Sobolev function represented by a Lagrange function to an open cell gives
 the cell polynomial almost everywhere. -/

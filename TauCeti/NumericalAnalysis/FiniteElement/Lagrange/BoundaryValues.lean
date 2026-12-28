@@ -77,6 +77,27 @@ theorem coe_lagrangeEquivW1p_mem_w1p0Submodule_iff (hp : p ≠ ∞) (v : M.lagra
   ⟨M.eqOn_zero_frontier_of_mem_w1p0Submodule v,
     M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp v⟩
 
+/-- For finite exponent the nodal lift has zero trace exactly when every free boundary
+node carries zero data. -/
+@[simp]
+theorem lagrangeNodalLift_mem_w1p0Submodule_iff {ι : Type*} (hp : p ≠ ∞) (hk : 0 < k)
+    (e : ι ↪ M.globalNodes k) (x : ι → ℝ) :
+    (M.lagrangeNodalLift p hk e x).val ∈ w1p0Submodule volume M.domainOpens p ↔
+      ∀ i, (e i).val ∈ frontier M.domain → x i = 0 := by
+  rw [lagrangeNodalLift_apply, M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp,
+    M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (M.lagrangeSpace k).zero_mem]
+  let s := {a : M.globalNodes k | a.val ∈ frontier M.domain}
+  trans EqOn (Function.extend e x 0) 0 s
+  · constructor
+    · intro h a ha
+      rw [← M.lagrangeNodesEquiv_symm_apply k hk (Function.extend e x 0) a]
+      exact h ⟨a.property, ha⟩
+    · rintro h a ⟨ha, ha'⟩
+      exact (M.lagrangeNodesEquiv_symm_apply k hk _ ⟨a, ha⟩).trans (h ha')
+  · rw [← Function.support_disjoint_iff, Function.support_extend_zero e.injective,
+      disjoint_image_left, Function.support_disjoint_iff]
+    exact ⟨fun h i hi ↦ h hi, fun h i hi ↦ h i hi⟩
+
 /-- For `1 ≤ p < ∞`, an element of `W^{1,p}` of the open mesh domain is a zero-boundary Lagrange
 finite element function if and only if its value is almost everywhere a Lagrange function that
 vanishes on the frontier of the mesh region. -/

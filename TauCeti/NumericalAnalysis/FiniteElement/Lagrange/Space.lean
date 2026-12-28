@@ -138,6 +138,53 @@ theorem eqOn_cellPolynomial (f : M.lagrangeSpace k) (i : Fin M.numCells) :
   by simpa only [cellPolynomial, LinearMap.coe_mk, AddHom.coe_mk] using
     (M.existsUnique_cellPolynomial k f i).exists.choose_spec
 
+/-- The absolute value of a piecewise affine function at a point of a closed cell is bounded
+by its absolute value at some vertex of the cell. -/
+theorem exists_abs_le_abs_vertex (v : M.lagrangeSpace 1) {i : Fin M.numCells}
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).closedInterior) :
+    ∃ a, |v.val x| ≤ |v.val ((M.cell i).points a)| := by
+  obtain ⟨A, hA⟩ := mem_polynomialsDegLE_one_iff.1 (M.cellPolynomial 1 i v).property
+  have h := M.eqOn_cellPolynomial 1 v i
+  rw [← hA] at h
+  have hc := (convexOn_norm (convex_univ : Convex ℝ (univ : Set ℝ))).comp_affineMap A
+  obtain ⟨_, ⟨a, rfl⟩, ha⟩ := hc.exists_ge_of_mem_convexHull
+    (t := range (M.cell i).points) (by simp)
+    (by rw [Affine.Simplex.convexHull_eq_closedInterior]; exact hx)
+  refine ⟨a, ?_⟩
+  rw [h hx, h ((M.cell i).point_mem_closedInterior a)]
+  simpa only [Function.comp_apply, Real.norm_eq_abs] using ha
+
+variable {k} in
+/-- A value on a closed cell is bounded by a nodal value times a constant depending only
+on the dimension and degree. For linear elements the constant is one. -/
+theorem exists_abs_le_mul_abs_node (hk : 0 < k) (v : M.lagrangeSpace k) {i : Fin M.numCells}
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).closedInterior) :
+    ∃ α, |v.val x| ≤ (if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k) *
+      |v.val ((M.cell i).node k α)| := by
+  by_cases h : k = 1
+  · subst k
+    obtain ⟨a, ha⟩ := M.exists_abs_le_abs_vertex v hx
+    have hn : (M.cell i).points a ∈ range ((M.cell i).node 1) := by
+      rw [Affine.Simplex.range_node_one]
+      exact mem_range_self a
+    obtain ⟨α, hα⟩ := hn
+    exact ⟨α, by simpa only [ite_true, one_mul, hα] using ha⟩
+  let K := M.cell i
+  obtain ⟨α, -, hα⟩ := Finset.exists_max_image Finset.univ
+    (fun β ↦ |v.val (K.node k β)|) Finset.univ_nonempty
+  refine ⟨α, ?_⟩
+  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
+  have hp : K.IsLagrangeInterpolant k v.val (M.cellPolynomial k i v).val :=
+    K.isLagrangeInterpolant_iff.mpr ⟨Submodule.coe_mem _, fun β ↦
+      (M.eqOn_cellPolynomial k v i (K.node_mem_closedInterior hk β)).symm⟩
+  rw [ite_eq_right h, M.eqOn_cellPolynomial k v i hx, hp.eq_sum_smul_lagrangeBasis hspan,
+    Finset.sum_apply, mul_assoc, mul_comm ((k : ℝ) ^ k)]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  rw [← Finset.card_univ, ← nsmul_eq_mul]
+  refine Finset.sum_le_card_nsmul _ _ _ fun β hβ ↦ ?_
+  rw [Pi.smul_apply, smul_eq_mul, abs_mul]
+  exact mul_le_mul (hα β hβ) (K.abs_lagrangeBasis_le hspan β hx) (abs_nonneg _) (abs_nonneg _)
+
 /-- The cell polynomial is characterized by agreement on the closed cell. -/
 theorem cellPolynomial_eq_iff (f : M.lagrangeSpace k) (i : Fin M.numCells)
     (q : polynomialsDegLE (Fin d) k) :
