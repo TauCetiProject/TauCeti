@@ -162,7 +162,7 @@ private theorem card_filter_mul_eq_mul_le_of_mem_Icc {A N : ℕ}
   -- For `p = 0` every term with `p` in a denominator vanishes.
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp only [Nat.cast_zero, mul_zero, div_zero, zero_add, one_mul, add_zero]
-    rw [mul_div_assoc]
+    exact le_of_eq (by ring)
   replace hp : (0 : ℝ) < p := by exact_mod_cast hp
   -- Divide by `g p` only in the term `(a₁ + a₂) (N - 1) / (g p) ≤ 2 A (N - 1) / p`.
   have hle : ((a₁ : ℝ) + a₂) * (N - 1) / (g * p) ≤ 2 * A * (N - 1) / p :=

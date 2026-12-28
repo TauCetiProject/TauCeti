@@ -239,8 +239,10 @@ theorem card_filter_mul_eq_mul_le_mul {p a₁ a₂ : ℕ} (ha : 0 < max a₁ a�
     have ha₁ : (0 : ℤ) ≤ a₁ := Nat.cast_nonneg _
     have ha₂ : (0 : ℤ) ≤ a₂ := Nat.cast_nonneg _
     refine mem_filter.mpr ⟨mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
-    · nlinarith [mul_le_mul_of_nonneg_left hnI.2.1 ha₁, mul_le_mul_of_nonneg_left hnI.1.2 ha₂]
-    · nlinarith [mul_le_mul_of_nonneg_left hnI.2.2 ha₁, mul_le_mul_of_nonneg_left hnI.1.1 ha₂]
+    · nlinarith [mul_le_mul_of_nonneg_left (Int.add_one_le_of_lt hnI.2.1) ha₁,
+        mul_le_mul_of_nonneg_left hnI.1.2 ha₂]
+    · nlinarith [mul_le_mul_of_nonneg_left hnI.2.2 ha₁,
+        mul_le_mul_of_nonneg_left (Int.add_one_le_of_lt hnI.1.1) ha₂]
     · exact gcd_mul_dvd_mul_sub_mul_of_cast_mul_eq hp hn'
   have hL : (#L : K) ≤ (((a₁ + a₂) * (N - 1) : ℕ) : K) / (g * p) + 1 := by
     have hlen : ((a₁ : ℤ) * (M + N) - a₂ * (M + 1) - (a₁ * (M + 1) - a₂ * (M + N))).toNat =

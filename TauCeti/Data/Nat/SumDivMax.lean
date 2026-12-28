@@ -50,6 +50,20 @@ private theorem sum_Ico_add_div_eq {K : Type*} [Field K] [CharZero K] {b : ℕ} 
   field_simp
   ring
 
+/-- For `b ∈ [1, n]`, the sum over the `a ∈ [1, n]` below `b` of `f a b / max(a, b)` is the sum
+over `a ∈ [1, b)` of `f a b / b`. -/
+private theorem sum_Icc_filter_lt_div_max_eq {K : Type*} [DivisionSemiring K] (f : ℕ → ℕ → K)
+    {n b : ℕ} (hb : b ∈ Icc 1 n) :
+    ∑ a ∈ Icc 1 n with a < b, f a b / (max a b : ℕ) = ∑ a ∈ Ico 1 b, f a b / b := by
+  have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
+    ext a
+    simp only [mem_filter, mem_Icc, mem_Ico]
+    have := mem_Icc.mp hb
+    omega
+  rw [hfilt]
+  refine sum_congr rfl fun a ha ↦ ?_
+  rw [max_eq_right (mem_Ico.mp ha).2.le]
+
 /-- Over the ordered pairs of distinct `a₁, a₂ ∈ [1, n]`,
 `∑ (a₁ + a₂) / max(a₁, a₂) = 3 n (n - 1) / 2`: the pair `a < b` and its transpose contribute
 `2 (a + b) / b`, and `∑_{1 ≤ a < b} (a + b) / b = 3 (b - 1) / 2`. -/
@@ -63,15 +77,9 @@ theorem sum_sum_Icc_filter_ne_add_div_max_eq {K : Type*} [Field K] [CharZero K] 
   rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
     fun i _ j _ ↦ by rw [add_comm, max_comm]]
   have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
-      ∑ a ∈ Icc 1 n with a < b, (a + b : K) / max a b = 3 * (b - 1) / 2 := by
-    obtain ⟨hb1, hbn⟩ := mem_Icc.mp hb
-    have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
-      ext a
-      simp only [mem_filter, mem_Icc, mem_Ico]
-      omega
-    rw [hfilt, ← sum_Ico_add_div_eq hb1]
-    refine sum_congr rfl fun a ha ↦ ?_
-    rw [max_eq_right (by exact_mod_cast (mem_Ico.mp ha).2.le)]
+      ∑ a ∈ Icc 1 n with a < b, (a + b : K) / max a b = 3 * (b - 1) / 2 :=
+    (sum_Icc_filter_lt_div_max_eq (fun a b ↦ (a + b : K)) hb).trans
+      (sum_Ico_add_div_eq (mem_Icc.mp hb).1)
   rw [sum_congr rfl hin, nsmul_eq_mul, ← sum_div, ← mul_sum, hsum]
   push_cast
   ring
@@ -88,16 +96,9 @@ theorem sum_sum_Icc_filter_ne_gcd_div_max_le (n : ℕ) :
   rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
     fun i _ j _ ↦ by rw [gcd_comm, max_comm]]
   have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
-      ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b ≤ #b.divisors - 1 := by
-    obtain ⟨hb1, hbn⟩ := mem_Icc.mp hb
-    have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
-      ext a
-      simp only [mem_filter, mem_Icc, mem_Ico]
-      omega
-    rw [hfilt]
-    refine le_of_eq_of_le (sum_congr rfl fun a ha ↦ ?_)
-      (sum_Ico_gcd_div_le_card_divisors_sub_one hb1)
-    rw [max_eq_right (by exact_mod_cast (mem_Ico.mp ha).2.le)]
+      ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b ≤ #b.divisors - 1 :=
+    (sum_Icc_filter_lt_div_max_eq (fun a b ↦ (gcd a b : ℝ)) hb).trans_le
+      (sum_Ico_gcd_div_le_card_divisors_sub_one (mem_Icc.mp hb).1)
   -- `∑_{b ≤ n} τ(b) ≤ n (1 + log n)`.
   have hτ : ∑ b ∈ Icc 1 n, (#b.divisors : ℝ) ≤ n * (1 + Real.log n) := by
     have h := ArithmeticFunction.sum_Ioc_sigma_zero_le_mul_one_add_log
