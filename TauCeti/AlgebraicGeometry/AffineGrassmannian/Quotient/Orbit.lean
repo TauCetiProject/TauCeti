@@ -36,8 +36,8 @@ not a positive loop.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.positiveLoopPerm_constPt_class_eq_iff`: the stabilizer of the point defined
-  by `x` is `positiveLoopStabilizer x`.
+* `TauCeti.HopfAlgebra.positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff`: the stabilizer of
+  the point defined by `x` is `positiveLoopStabilizer x`.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_iff`: the points of the orbit of `x` are those which
   become of the form `g x` over each of finitely many algebras with faithfully flat product.
 * `TauCeti.HopfAlgebra.isSheaf_positiveLoopOrbit`: the orbit is an fpqc sheaf.
@@ -79,7 +79,7 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
 /-- **The stabilizer of a point of the loop Grassmannian.** Two positive loops `g`, `g'` over `R`
 take the class of `x ∈ LG(k)` to the same point exactly when `g⁻¹ g'` lies in
 `positiveLoopStabilizer x R`. -/
-theorem positiveLoopPerm_constPt_class_eq_iff (x : WithConv (H →ₐ[k] k⸨X⸩))
+theorem positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff (x : WithConv (H →ₐ[k] k⸨X⸩))
     (A : CommAlgCat.{u} k) (g g' : WithConv (H →ₐ[k] A⟦X⟧)) :
     positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) =
         positiveLoopPerm k H (op (op A)) g' (constPt (loopGrassmannianClass x) A) ↔
@@ -89,11 +89,11 @@ theorem positiveLoopPerm_constPt_class_eq_iff (x : WithConv (H →ₐ[k] k⸨X�
   let y := AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x
   have h (g) : positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) =
       (loopGrassmannianProjection k H).app (op (op A)) (ULift.up (i g * y)) := by
-    rw [constPt_loopGrassmannianClass, positiveLoopPerm_projection_app]
+    rw [constPt_loopGrassmannianClass, positiveLoopPerm_loopGrassmannianProjection_app]
   have hy : (i g * y)⁻¹ * (i g' * y) = positiveLoopConjInv x A (g⁻¹ * g') := by
     rw [positiveLoopConjInv_apply]
     simp only [map_mul, map_inv, mul_inv_rev, mul_assoc, i, y]
-  rw [h, h, mem_positiveLoopStabilizer_iff, ← hy]
+  rw [h, h, mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, ← hy]
   -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   exact (loopGrassmannianProjection_app_eq_iff k H (op (op A)) _ _).trans
@@ -133,8 +133,9 @@ theorem isSheaf_positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property)
 
 /-- The points `g x`, for a positive loop `g`, lie in the orbit of `x`. -/
-theorem positiveLoopPerm_constPt_class_mem_positiveLoopOrbit (x : WithConv (H →ₐ[k] k⸨X⸩))
-    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) :
+theorem positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit
+    (x : WithConv (H →ₐ[k] k⸨X⸩)) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+    (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) :
     positiveLoopPerm k H A g (constPt (loopGrassmannianClass x) A.unop.unop) ∈
       (positiveLoopOrbit x).obj A :=
   Subfunctor.le_sheafify _ _ _ ⟨g, rfl⟩
@@ -144,7 +145,7 @@ theorem constPt_loopGrassmannianClass_mem_positiveLoopOrbit (x : WithConv (H →
     (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     constPt (loopGrassmannianClass x) A.unop.unop ∈ (positiveLoopOrbit x).obj A := by
   simpa only [map_one, Equiv.Perm.coe_one, id_eq] using
-    positiveLoopPerm_constPt_class_mem_positiveLoopOrbit x A 1
+    positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A 1
 
 /-- **Minimality of the orbit.** The orbit of `x` is the smallest fpqc subsheaf of `Gr_G` which
 contains the points `g x` for all positive loops `g`. -/
@@ -154,7 +155,8 @@ theorem positiveLoopOrbit_le_iff {x : WithConv (H →ₐ[k] k⸨X⸩)}
     positiveLoopOrbit x ≤ F ↔
       ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)),
         positiveLoopPerm k H A g (constPt (loopGrassmannianClass x) A.unop.unop) ∈ F.obj A := by
-  refine ⟨fun h A g ↦ h A (positiveLoopPerm_constPt_class_mem_positiveLoopOrbit x A g), fun h ↦ ?_⟩
+  refine ⟨fun h A g ↦
+    h A (positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A g), fun h ↦ ?_⟩
   refine Subfunctor.sheafify_le _ _ ?_
     ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property) hF
   rintro A _ ⟨g, rfl⟩
@@ -210,7 +212,7 @@ private theorem inv_mul_mapValue_mem_positiveLoopStabilizer {x : WithConv (H →
     (f : A ⟶ A) {g : WithConv (H →ₐ[k] A⟦X⟧)}
     (hg : constPt z A = positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A)) :
     g⁻¹ * AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) g ∈ positiveLoopStabilizer x A :=
-  (positiveLoopPerm_constPt_class_eq_iff x A _ _).mp
+  (positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff x A _ _).mp
     (hg.symm.trans (constPt_eq_positiveLoopPerm_map f hg))
 
 end Points
@@ -284,7 +286,7 @@ private theorem exists_eq_positiveLoopPerm_of_isSepClosed [Finite k]
     (CommAlgCat.ofHom (Algebra.ofId k K))
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance) ?_⟩
   rw [← constPt_eq_map, ← constPt_eq_map, constPt_positiveLoopPerm, hg]
-  exact (positiveLoopPerm_constPt_class_eq_iff x (.of k K) _ _).mpr hg₀
+  exact (positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff x (.of k K) _ _).mpr hg₀
 
 /-- **Descent of a relation `z = g x` to a finite field.** Let `x ∈ LG(k)` be a loop over a finite
 field `k` whose stabilizer in `L⁺G` is geometrically connected, and `z` a point of `Gr_G` over `k`.
@@ -322,7 +324,7 @@ theorem mem_positiveLoopOrbit_obj_baseRing_iff_of_geometricallyConnected [Finite
     exact exists_eq_positiveLoopPerm_of_constPt_eq hx hg
   · rintro ⟨g, rfl⟩
     simpa only [constPt_self] using
-      positiveLoopPerm_constPt_class_mem_positiveLoopOrbit x (op (op (.of k k))) g
+      positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x (op (op (.of k k))) g
 
 /-- **Rational points of the orbit of a coweight lift to positive loops.** Let `G = Spec H` be a
 smooth connected affine group over a finite field `k`, and let `l` be a cocharacter of `G` over `k`.

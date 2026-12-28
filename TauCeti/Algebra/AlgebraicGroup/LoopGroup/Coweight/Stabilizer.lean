@@ -95,7 +95,7 @@ theorem mem_positiveLoopStabilizer_loopPoint_iff {g : WithConv (H →ₐ[k] R⟦
     rw [ofConv_positiveLoopConjInv_loopPoint_conjugationCoeff]
     simpa using HahnSeries.coeff_mul_single_add (r := (1 : R))
       (x := HahnSeries.ofPowerSeries ℤ R (g.ofConv (conjugationCoeff l n h))) (a := m + n) (b := -n)
-  rw [mem_positiveLoopStabilizer_iff]
+  rw [mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero]
   constructor
   · intro hg n h
     rw [X_pow_dvd_iff]

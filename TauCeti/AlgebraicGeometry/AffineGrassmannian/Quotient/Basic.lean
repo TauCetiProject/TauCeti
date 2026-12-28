@@ -259,7 +259,7 @@ theorem positiveLoopPerm_apply {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
 
 /-- A positive loop `g` sends the class of a loop `x` to the class of `g x`. -/
 @[simp]
-theorem positiveLoopPerm_projection_app {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
+theorem positiveLoopPerm_loopGrassmannianProjection_app {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
     (g : WithConv (H →ₐ[k] A.unop.unop⟦X⟧)) (x : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)) :
     dsimp% positiveLoopPerm k H A g ((loopGrassmannianProjection k H).app A (ULift.up x)) =
       (loopGrassmannianProjection k H).app A
@@ -323,7 +323,8 @@ theorem positiveLoopPerm_loopGrassmannianClass (g : WithConv (H →ₐ[k] k⟦X�
     (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     positiveLoopPerm k H (op (op (.of k k))) g (loopGrassmannianClass x) =
       loopGrassmannianClass (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * x) := by
-  rw [loopGrassmannianClass_def, positiveLoopPerm_projection_app, loopGrassmannianClass_def]
+  rw [loopGrassmannianClass_def, positiveLoopPerm_loopGrassmannianProjection_app,
+    loopGrassmannianClass_def]
 
 /-- The class of the trivial loop is the base point. -/
 @[simp]
@@ -340,7 +341,6 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
   rw [constPt_eq_map _ φ, loopGrassmannian_map_basePoint]
 
 /-- The extension of the class of a loop `x` is the class of the image of `x`. -/
-@[simp]
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     constPt (loopGrassmannianClass x) A = (loopGrassmannianProjection k H).app (op (op A))
       (ULift.up (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x)) := by

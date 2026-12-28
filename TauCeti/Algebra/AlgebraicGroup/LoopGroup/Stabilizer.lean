@@ -33,7 +33,8 @@ Hopf ideal of the coordinate ring of `L⁺G`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.mem_positiveLoopStabilizer_iff`: membership in terms of polar coefficients.
+* `TauCeti.HopfAlgebra.mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero`: membership in terms
+  of polar coefficients.
 * `TauCeti.HopfAlgebra.mem_quotientPointsSubgroup_positiveLoopStabilizerHopfIdeal_iff`: the points
   of the closed subgroup cut out by the Hopf ideal are the positive loops in the stabilizer.
 
@@ -104,7 +105,7 @@ noncomputable def positiveLoopStabilizer : Subgroup (WithConv (H →ₐ[k] R⟦X
 
 /-- A positive loop `g` lies in the stabilizer of `x` exactly when `x⁻¹ g x` is a positive
 loop. -/
-theorem mem_positiveLoopStabilizer {g : WithConv (H →ₐ[k] R⟦X⟧)} :
+theorem mem_positiveLoopStabilizer_iff {g : WithConv (H →ₐ[k] R⟦X⟧)} :
     g ∈ positiveLoopStabilizer x R ↔ positiveLoopConjInv x R g ∈
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
         WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range :=
@@ -112,17 +113,17 @@ theorem mem_positiveLoopStabilizer {g : WithConv (H →ₐ[k] R⟦X⟧)} :
 
 /-- A positive loop `g` lies in the stabilizer of `x` exactly when the values of `x⁻¹ g x` have no
 polar part. -/
-theorem mem_positiveLoopStabilizer_iff {g : WithConv (H →ₐ[k] R⟦X⟧)} :
+theorem mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero {g : WithConv (H →ₐ[k] R⟦X⟧)} :
     g ∈ positiveLoopStabilizer x R ↔
       ∀ h, ∀ n < 0, ((positiveLoopConjInv x R g).ofConv h).coeff n = 0 :=
-  mem_positiveLoopStabilizer.trans mem_range_mapValue_ofPowerSeriesAlg_iff
+  mem_positiveLoopStabilizer_iff.trans mem_range_mapValue_ofPowerSeriesAlg_iff
 
 /-- The stabilizer of `x` is a subfunctor of `L⁺G`: the image of a positive loop in the stabilizer
 under a map of coefficient algebras is in the stabilizer. -/
 theorem mapValue_mem_positiveLoopStabilizer {S : Type w'} [CommRing S] [Algebra k S]
     (φ : R →ₐ[k] S) {g : WithConv (H →ₐ[k] R⟦X⟧)} (hg : g ∈ positiveLoopStabilizer x R) :
     AlgHom.mapValue (PowerSeries.mapAlgHom φ) g ∈ positiveLoopStabilizer x S := by
-  rw [mem_positiveLoopStabilizer_iff] at hg ⊢
+  rw [mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero] at hg ⊢
   intro h n hn
   rw [positiveLoopConjInv_naturality]
   simp [AlgHom.mapValue_apply, hg h n hn]
@@ -131,7 +132,7 @@ theorem mapValue_mem_positiveLoopStabilizer {S : Type w'} [CommRing S] [Algebra 
 @[simp]
 theorem positiveLoopStabilizer_one :
     positiveLoopStabilizer (1 : WithConv (H →ₐ[k] k⸨X⸩)) R = ⊤ :=
-  eq_top_iff.2 fun g _ ↦ mem_positiveLoopStabilizer.2 ⟨g, by
+  eq_top_iff.2 fun g _ ↦ mem_positiveLoopStabilizer_iff.2 ⟨g, by
     rw [positiveLoopConjInv_apply, map_one, inv_one, one_mul, mul_one]⟩
 
 end Subgroup
@@ -155,7 +156,7 @@ private theorem mem_positiveLoopStabilizer_iff_polarCoefficientIdeal_le {R : Typ
         g.ofConv (((positiveLoopConjInv x _ (universalPositiveLoop k H)).ofConv h).coeff n) := by
     rw [← mapValue_universalPositiveLoop, positiveLoopConjInv_naturality]
     simp [AlgHom.mapValue_apply]
-  rw [mem_positiveLoopStabilizer_iff, polarCoefficientIdeal, Ideal.span_le]
+  rw [mem_positiveLoopStabilizer_iff_forall_coeff_eq_zero, polarCoefficientIdeal, Ideal.span_le]
   simp only [key, Set.subset_def, Set.mem_ofPred_eq, SetLike.mem_coe, RingHom.mem_ker,
     RingHom.coe_coe]
   grind
