@@ -248,9 +248,8 @@ theorem tendsto_iff_tendsto_one_and_tendsto_sum_sq (φ : ι → C(X, ℝ))
     (e := 1) (fun x ↦ by simp) h1 f
   · rw [hPeq]
     exact Finset.sum_nonneg fun i _ ↦ sq_nonneg _
-  · rw [hPeq, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _]
-    refine ⟨fun h ↦ hφ x y fun i ↦ ?_, fun h i _ ↦ by rw [h, sub_self, zero_pow two_ne_zero]⟩
-    exact sub_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (h i (Finset.mem_univ i)))
+  · simp only [hPeq, Finset.sum_sq_eq_zero_iff, Finset.mem_univ, forall_const, sub_eq_zero]
+    exact ⟨hφ x y, fun h i ↦ by rw [h]⟩
   · rintro (_ | _ | i)
     exacts [h1, hsq, hid i]
 
