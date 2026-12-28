@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.STree.Bracketing
+public import TauCeti.Combinatorics.Tree.Plane.STree.Binary
 public import TauCeti.Combinatorics.Tree.Plane.STree.Path
 
 /-!
@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.Tree.Plane.STree.Path
 
 The two plane `{2}`-trees with `5` vertices and `3` leaves have the words `[2, 2, 0, 0, 0]` and
 `[2, 0, 2, 0, 0]`. This file computes their step sequences, their paths below the diagonal, which
-end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`.
+end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`. They are also the plane trees of the
+two binary trees with `2` internal nodes. There are `catalan 3 = 5` plane `{2}`-trees with `7`
+vertices and `4` leaves.
 
 The other examples are boundary cases: a leaf is an `S`-tree for every `S`, also if `0 ∉ S`; the
 step `(0, 0)` occurs if `1 ∈ S`; `()` is not a bracketing, even if `0 ∈ S`; and there is no plane
@@ -52,6 +54,16 @@ example : leftTree.degrees.treeCodeToDiagPath = [(1, 0), (1, 0), (0, 1), (0, 1)]
 example : leftTree.bracketing = [lp, lp, x, x, rp, x, rp] ∧
     rightTree.bracketing = [lp, x, lp, x, x, rp, rp] := by
   simp [leftTree, rightTree]
+
+/-- The two binary trees with `2` internal nodes give the two plane `{2}`-trees with `5`
+vertices. -/
+example : (BinaryTree.node () (.node () .nil .nil) .nil).toPlaneTree = leftTree ∧
+    (BinaryTree.node () .nil (.node () .nil .nil)).toPlaneTree = rightTree := by
+  simp [leftTree, rightTree]
+
+/-- There are `catalan 3 = 5` plane `{2}`-trees with `7` vertices and `4` leaves. -/
+example : (sTrees {2} 7 4).ncard = 5 := by
+  rw [ncard_sTrees_two 3, catalan_three]
 
 /-- A leaf is always allowed: it is a `{2}`-tree. -/
 example : (leaf ()).IsSTree {2} := by

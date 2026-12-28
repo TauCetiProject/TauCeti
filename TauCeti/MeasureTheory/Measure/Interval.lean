@@ -49,6 +49,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
   the total mass of a finite measure as `x → -∞`.
+* `MeasureTheory.Measure.tendsto_measureReal_Iic_atTop`: the real mass of the ray `(-∞, x]` of a
+  finite measure tends to the total mass as `x → ∞`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
@@ -72,6 +74,9 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
+  `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
+  singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
 -/
 
 public section
@@ -221,6 +226,12 @@ theorem tendsto_measureReal_Ioi_atBot [NoMinOrder α] (μ : Measure α) [IsFinit
   rw [iUnion_Ioi] at h
   simp only [measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp h
+
+/-- For a finite measure, the real mass of `(-∞, x]` tends to the total real mass as `x → ∞`. -/
+theorem Measure.tendsto_measureReal_Iic_atTop {α : Type*} [Preorder α] [MeasurableSpace α]
+    [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] :
+    Tendsto (fun x ↦ μ.real (Iic x)) atTop (𝓝 (μ.real univ)) :=
+  (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp (tendsto_measure_Iic_atTop μ)
 
 end Preorder
 
@@ -471,6 +482,28 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+section SingletonAddIoi
+
+variable {α : Type*} [PartialOrder α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a` splits off its least
+point: `μ [a, ∞) = μ {a} + μ (a, ∞)`. -/
+theorem measure_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α) :
+    μ (Ici a) = μ {a} + μ (Ioi a) := by
+  rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
+    (measurableSet_singleton a), add_comm]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a`, if it has finite
+measure, splits off its least point: `μ.real [a, ∞) = μ.real {a} + μ.real (a, ∞)`. -/
+theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
+    (h : μ (Ici a) ≠ ∞ := by finiteness) :
+    μ.real (Ici a) = μ.real {a} + μ.real (Ioi a) := by
+  rw [measure_Ici_eq_singleton_add_Ioi, ENNReal.add_ne_top] at h
+  rw [measureReal_def, measure_Ici_eq_singleton_add_Ioi, ENNReal.toReal_add h.1 h.2,
+    measureReal_def, measureReal_def]
+
+end SingletonAddIoi
 
 end Measure
 

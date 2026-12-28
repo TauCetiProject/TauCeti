@@ -83,9 +83,8 @@ theorem not_anisotropic_of_isLocallyIsotropic {Q : _root_.QuadraticForm K V}
       · exact (not_anisotropic_iff_isLocallyIsotropic_of_finrank_le_two _ (hn.trans_le h)).mpr hw
       · exact not_anisotropic_of_isLocallyIsotropic_ternary hn hw
       · exact not_anisotropic_of_isLocallyIsotropic_quaternary hn hw
-      · exact not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank
-          (nondegenerate_presentedForm _) (h.trans_eq hn.symm) hw fun p hp ↦
-            ih p.1 (by rw [hn] at hp; omega) p.2
+      · exact not_anisotropic_of_isLocallyIsotropic_of_five_le_finrank (h.trans_eq hn.symm) hw
+          fun p hp ↦ ih p.1 (by rw [hn] at hp; omega) p.2
   -- An anisotropic form is regular, hence isometric to one of these diagonal forms.
   intro hA
   obtain ⟨p, hp⟩ := exists_presentedForm_equivalent Q hA.nondegenerate

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
 
 import Mathlib.Dynamics.FixedPoints.Topology
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd

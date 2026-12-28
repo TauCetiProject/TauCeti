@@ -129,14 +129,10 @@ pushforward commutes with base change along every `g : S' ⟶ S` whose image is 
 theorem isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
     (hg : ⨆ i, g ⁻¹ᵁ U i = ⊤) (H : IsPullback g' f' f g) :
-    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) := by
-  have :=
-    f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
-      M U hU hMU 0 h₁ hg H
-  refine (isIso_comp_left_iff ((Scheme.Modules.pullback g).map
-    (f.higherDirectImageZeroIso.hom.app M)) _).mp ?_
-  rw [← H.toCommSq.higherDirectImageBaseChange_zero_app_comp_higherDirectImageZeroIso_hom]
-  infer_instance
+    IsIso ((Scheme.Modules.pushforwardBaseChange H.toCommSq).app M) :=
+  (H.toCommSq.isIso_higherDirectImageBaseChange_zero_app_iff M).1
+    (f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+      M U hU hMU 0 h₁ hg H)
 
 /-- Under the degree-zero local-freeness criterion, the rank at any point of the base is
 the dimension of zeroth cohomology of the scheme-theoretic fibre. -/

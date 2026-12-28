@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Semisimple
 
@@ -52,6 +53,8 @@ idempotent `(2 - r - r²)/3` of `ℤ₂[C₃]`.
 
 * `TauCeti.character_mem_blockCharacters_iff`: membership of the character of an irreducible
   representation on any finite-dimensional space.
+* `TauCeti.character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible`: membership of the
+  character of an absolutely irreducible representation in any characteristic.
 * `TauCeti.asAlgebraHom_ne_zero_of_character_mem_blockCharacters`: a central element does not act as
   zero on the representations whose characters belong to it.
 * `TauCeti.mem_blockCharacters_iff_sum_ne_zero`, `TauCeti.mem_blockCharacters_iff_mul_eq`: for a
@@ -129,22 +132,46 @@ theorem blockCharacters_zero : blockCharacters K (0 : O[G]) = ∅ := by
   have := hρ.nontrivial
   simp at h
 
+private theorem character_mem_blockCharacters_iff_of_character_rigidity
+    {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    (ρ : Representation K G V) [ρ.IsIrreducible]
+    (hEquiv : ∀ {n : ℕ} (σ : Representation K G (Fin n → K)) [σ.IsIrreducible],
+      σ.character = ρ.character → Nonempty (σ.Equiv ρ)) :
+    ρ.character ∈ blockCharacters K b ↔
+      ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
+  rw [mem_blockCharacters_iff]
+  have key {n : ℕ} (σ : Representation K G (Fin n → K)) [σ.IsIrreducible]
+      (h : σ.character = ρ.character) :
+      σ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 ↔
+        ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
+    obtain ⟨φ⟩ := hEquiv σ h
+    rw [← φ.conjAlgEquiv_asAlgebraHom, map_eq_one_iff _ (φ.toLinearEquiv.conjAlgEquiv K).injective]
+  refine ⟨fun ⟨n, σ, hσ, h, hb⟩ ↦ (key σ h).mp hb, fun hb ↦ ?_⟩
+  obtain ⟨n, σ, hσ, h⟩ := mem_irreducibleCharacters_iff.mp (character_mem_irreducibleCharacters ρ)
+  exact ⟨n, σ, hσ, h, (key σ h).mpr hb⟩
+
 /-- **Membership does not depend on the representation.** In characteristic zero, the character of
 an irreducible representation `ρ` on any finite-dimensional space belongs to `b` exactly when `b`
 acts on `ρ` as the identity. -/
 theorem character_mem_blockCharacters_iff [CharZero K] {V : Type*} [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (ρ : Representation K G V) [ρ.IsIrreducible] :
     ρ.character ∈ blockCharacters K b ↔
+      ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 :=
+  character_mem_blockCharacters_iff_of_character_rigidity ρ
+    fun σ _ h ↦ Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation σ ρ h
+
+/-- Over a field of any characteristic, the character of an absolutely irreducible representation
+`ρ` belongs to `b` exactly when `b` acts on `ρ` as the identity. -/
+theorem character_mem_blockCharacters_iff_of_isAbsolutelyIrreducible
+    {V : Type*} [AddCommGroup V] [Module K V] {ρ : Representation K G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) :
+    ρ.character ∈ blockCharacters K b ↔
       ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
-  have key {n : ℕ} (σ : Representation K G (Fin n → K)) [σ.IsIrreducible]
-      (h : σ.character = ρ.character) :
-      σ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 ↔
-        ρ.asAlgebraHom (mapRingHom G (algebraMap O K) b) = 1 := by
-    obtain ⟨φ⟩ := Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation σ ρ h
-    rw [← φ.conjAlgEquiv_asAlgebraHom, map_eq_one_iff _ (φ.toLinearEquiv.conjAlgEquiv K).injective]
-  refine ⟨fun ⟨n, σ, hσ, h, hb⟩ ↦ (key σ h).mp hb, fun hb ↦ ?_⟩
-  obtain ⟨n, σ, hσ, h⟩ := mem_irreducibleCharacters_iff.mp (character_mem_irreducibleCharacters ρ)
-  exact ⟨n, σ, hσ, h, (key σ h).mpr hb⟩
+  have := hρ.isIrreducible
+  have := hρ.finiteDimensional
+  exact character_mem_blockCharacters_iff_of_character_rigidity ρ fun σ _ h ↦
+    (Representation.nonempty_equiv_of_character_eq_of_isAbsolutelyIrreducible hρ
+      (σ := σ) h.symm).map (·.symm)
 
 /-- A central element of `O[G]` does not act as zero on a representation whose character belongs to
 it, since it acts there as the identity. -/

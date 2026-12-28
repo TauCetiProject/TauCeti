@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.TwistMap.DeviatesRight
 public import TauCeti.Topology.Instances.AddCircle.Annulus
-import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -44,6 +43,8 @@ the strip is empty.
   `TauCeti.IsTwistLift.image_annulusHomeomorphOfLift_eq_right`). The general facts about
   homeomorphisms of the strip commuting with the deck translation are in
   `TauCeti.Topology.Instances.AddCircle.Annulus`.
+* `TauCeti.IsTwistLift.deviatesRight`: for `ℓ ≠ 0` and `a ≤ b`, a positive twist lift deviates the
+  verticals to the right (`TauCeti.DeviatesRight`).
 * `TauCeti.IsTwistLift.strictAnti_fst_symm_apply`: for `ℓ ≠ 0`, the inverse of a positive twist
   lift twists negatively, and `TauCeti.isTwistLift_symm_iff`: for `ℓ ≠ 0`, a homeomorphism is a
   negative twist lift exactly when its inverse is a positive one.
@@ -58,10 +59,9 @@ the strip is empty.
 ## Implementation notes
 
 The strip is `ℝ × Set.Icc a b`. For `ℓ ≠ 0`, the inverse of a positive twist lift twists
-negatively by a one-dimensional argument: the preimage of a vertical line under `F` meets every
-vertical at most once, so its first coordinate is injective and continuous in the height, hence
-strictly monotone; it decreases because, by the intermediate value theorem along a horizontal
-segment, its points above the boundary lie to the left of its foot.
+negatively, and that of a negative one positively, by the one-dimensional argument of
+`TauCeti.deviatesRight_of_strictMono` and `TauCeti.deviatesRight_symm_of_strictAnti`, which applies
+to every strip with a lower boundary line.
 -/
 
 public section
@@ -136,42 +136,14 @@ theorem snd_symm_apply_of_mem_boundary (hℓ : ℓ ≠ 0) {y : Icc a b}
     (hy : (y : ℝ) = a ∨ (y : ℝ) = b) (x : ℝ) : (F.symm (x, y)).2 = y :=
   snd_symm_apply_of_mapsTo_line hℓ hF.apply_add_period (hF.snd_apply_of_mem_boundary hy) x
 
-/-- The key step for `TauCeti.IsTwistLift.strictAnti_fst_symm_apply`: the preimage under a twist
-lift of a point `(x, y)` above the lower boundary lies strictly to the left of the preimage of
-`(x, a)`. -/
-private theorem fst_symm_apply_lt (hℓ : ℓ ≠ 0) (x : ℝ) {y₀ y : Icc a b} (hy₀ : (y₀ : ℝ) = a)
-    (hy : a < y) : (F.symm (x, y)).1 < (F.symm (x, y₀)).1 := by
-  set u := (F.symm (x, y₀)).1
-  have hu : F (u, y₀) = (x, y₀) := by
-    rw [← F.apply_symm_apply (x, y₀)]
-    congr 1
-    exact Prod.ext rfl (hF.snd_symm_apply_of_mem_boundary hℓ (Or.inl hy₀) x).symm
-  -- No point of the vertical through `u` is sent to height `y` on or left of `x`.
-  have key : ∀ (t : ℝ) (s : Icc a b), t ≤ x → F (u, s) ≠ (t, y) := by
-    intro t s ht hs
-    rcases (show y₀ ≤ s from Subtype.coe_le_coe.1 (by rw [hy₀]; exact s.property.1)).eq_or_lt
-      with h | h
-    · rw [← h, hu] at hs
-      have := congrArg (fun p => (p.2 : ℝ)) hs
-      simp only at this
-      linarith
-    · have := hF.strictMono_fst_apply u h
-      simp only [hu, hs] at this
-      linarith
-  by_contra hle
-  rw [not_lt] at hle
-  obtain ⟨k, hk⟩ := exists_lt_zsmul hℓ ((F.symm (x, y)).1 - u)
-  rw [zsmul_eq_mul] at hk
-  have hshift :=
-    apply_add_int_mul_of_apply_add (symm_apply_add_of_apply_add hF.apply_add_period) (-k) x y
-  push_cast at hshift
-  obtain ⟨t, ht, htu⟩ := intermediate_value_Icc (show x + -k * ℓ ≤ x by linarith)
-    (show Continuous fun t : ℝ => (F.symm (t, y)).1 by fun_prop).continuousOn
-    (show u ∈ Icc (F.symm (x + -k * ℓ, y)).1 (F.symm (x, y)).1 by
-      rw [hshift]
-      exact ⟨by simp only; linarith, hle⟩)
-  refine key t (F.symm (t, y)).2 ht.2 ?_
-  rw [← htu, F.apply_symm_apply]
+/-- For a nonzero period and `a ≤ b`, a positive twist lift deviates the verticals of the strip
+`ℝ × [a, b]` to the right. For a negative twist lift `F`, apply this to `F⁻¹`, which is a positive
+one (`TauCeti.isTwistLift_symm_iff`). -/
+theorem deviatesRight [Fact (a ≤ b)] (hℓ : ℓ ≠ 0) : DeviatesRight F :=
+  deviatesRight_of_strictMono (j := OrderEmbedding.subtype _)
+    (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Icc) hℓ
+    hF.apply_add_period (hF.snd_apply_of_mem_boundary (y := ⊥) (Or.inl (Set.Icc.coe_bot a b)))
+    hF.strictMono_fst_apply
 
 /-- **The inverse of a positive twist lift twists negatively**: for a nonzero period, the first
 coordinate of `F⁻¹` is strictly decreasing on every vertical. Together with the deck and boundary
@@ -182,23 +154,7 @@ theorem strictAnti_fst_symm_apply (hℓ : ℓ ≠ 0) (x : ℝ) :
   · intro y
     exact h.elim y
   have : Fact (a ≤ b) := ⟨hy₀.1.trans hy₀.2⟩
-  refine Continuous.strictAnti_of_inj_boundedOrder (by fun_prop) ?_ ?_
-  · rcases (bot_le : (⊥ : Icc a b) ≤ ⊤).eq_or_lt with h | h
-    · rw [h]
-    · have h' := Subtype.coe_lt_coe.2 h
-      rw [Set.Icc.coe_bot] at h'
-      exact (hF.fst_symm_apply_lt hℓ x (Set.Icc.coe_bot a b) h').le
-  · intro y₁ y₂ h
-    simp only at h
-    have hp : F.symm (x, y₁) = F.symm (x, y₂) := by
-      refine Prod.ext h ((hF.strictMono_fst_apply (F.symm (x, y₁)).1).injective ?_)
-      have e₁ : (F ((F.symm (x, y₁)).1, (F.symm (x, y₁)).2)).1 = x := by
-        rw [Prod.mk.eta, F.apply_symm_apply]
-      have e₂ : (F ((F.symm (x, y₂)).1, (F.symm (x, y₂)).2)).1 = x := by
-        rw [Prod.mk.eta, F.apply_symm_apply]
-      rw [← h] at e₂
-      exact e₁.trans e₂.symm
-    simpa using congrArg (fun p => (F p).2) hp
+  exact (hF.deviatesRight hℓ).strictAnti_fst_symm_apply x
 
 /-- Composing a twist lift with a deck translation gives a twist lift. -/
 theorem trans_stripDeck (m : ℤ) : IsTwistLift ℓ (F.trans (stripDeck ℓ m (Icc a b))) where
@@ -209,16 +165,6 @@ theorem trans_stripDeck (m : ℤ) : IsTwistLift ℓ (F.trans (stripDeck ℓ m (I
     simpa using (hF.strictMono_fst_apply x).add_const ((m : ℝ) * ℓ)
 
 end IsTwistLift
-
-/-- The reflection `(x, y) ↦ (-x, y)` of the strip, which conjugates negative twists to positive
-ones. -/
-private def stripReflect (Y : Type*) [TopologicalSpace Y] : ℝ × Y ≃ₜ ℝ × Y :=
-  (Homeomorph.neg ℝ).prodCongr (Homeomorph.refl Y)
-
-private theorem stripReflect_apply (p : ℝ × Y) : stripReflect Y p = (-p.1, p.2) := rfl
-
-private theorem stripReflect_symm_apply (p : ℝ × Y) : (stripReflect Y).symm p = (-p.1, p.2) :=
-  rfl
 
 /-- For a nonzero period, if a homeomorphism of `ℝ × [a, b]` commuting with the deck translation
 maps the horizontal line at height `c` into itself, so does its inverse. -/
@@ -248,22 +194,16 @@ theorem isTwistLift_symm_iff (hℓ : ℓ ≠ 0) :
     · simpa using snd_symm_apply_of_forall_eq hℓ h.apply_add_period h.snd_apply_of_eq_right p hp
     · simpa using h.strictAnti_fst_symm_apply hℓ x
   · rintro ⟨hd, hl, hr, hanti⟩
-    -- Conjugate by the reflection `(x, y) ↦ (-x, y)` to obtain a positive twist lift.
-    set G := (stripReflect (Icc a b)).trans (F.trans (stripReflect (Icc a b)))
-    have hdn := apply_add_int_mul_of_apply_add hd (-1)
-    have hG : IsTwistLift ℓ G := by
-      refine ⟨fun p => ?_, fun p hp => ?_, fun p hp => ?_, fun x => ?_⟩
-      · have := hdn (-p.1) p.2
-        rw [show -p.1 + ((-1 : ℤ) : ℝ) * ℓ = -(p.1 + ℓ) by push_cast; ring] at this
-        simp only [G, Homeomorph.trans_apply, stripReflect_apply, this]
-        exact Prod.ext (by push_cast; ring) rfl
-      · simpa [G, stripReflect_apply] using hl (-p.1, p.2) hp
-      · simpa [G, stripReflect_apply] using hr (-p.1, p.2) hp
-      · simpa [G, stripReflect_apply, Function.comp_def] using (hanti (-x)).neg
     refine ⟨symm_apply_add_of_apply_add hd, snd_symm_apply_of_forall_eq hℓ hd hl,
       snd_symm_apply_of_forall_eq hℓ hd hr, fun x => ?_⟩
-    · have := (hG.strictAnti_fst_symm_apply hℓ (-x)).neg
-      simpa [G, stripReflect_symm_apply, Function.comp_def] using this
+    rcases isEmpty_or_nonempty (Icc a b) with h | ⟨⟨y₀, hy₀⟩⟩
+    · intro y
+      exact h.elim y
+    have : Fact (a ≤ b) := ⟨hy₀.1.trans hy₀.2⟩
+    have hbot := Set.Icc.coe_bot a b
+    exact (deviatesRight_symm_of_strictAnti (j := OrderEmbedding.subtype _)
+      (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Icc) hℓ hd
+      (fun x => Subtype.ext ((hl (x, ⊥) hbot).trans hbot.symm)) hanti).strictMono_fst_apply x
 
 /-! ### Conjugation by a fibre reversal -/
 

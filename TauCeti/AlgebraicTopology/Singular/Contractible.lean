@@ -103,7 +103,7 @@ instance isIso_singularHomologyFunctor_map_of_contractibleSpace {X Y : TopCat.{w
     [ContractibleSpace X] [ContractibleSpace Y] (f : X ⟶ Y) (n : ℕ) :
     IsIso (((singularHomologyFunctor C n).obj R).map f) := by
   rcases n with _ | n
-  · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε R f)
+  · exact isIso_singularHomologyMap_zero_of_pathConnectedSpace R f
   · exact (isZero_singularHomologyFunctor_of_contractibleSpace R X n.succ_ne_zero).isIso
       (isZero_singularHomologyFunctor_of_contractibleSpace R Y n.succ_ne_zero) _
 

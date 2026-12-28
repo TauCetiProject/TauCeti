@@ -41,6 +41,7 @@ integrals against Brownian motion.
 
 ## Main results
 
+* `TauCeti.WhiteNoise.elementaryWalsh_translateTime`: invariance under translations in time.
 * `TauCeti.WhiteNoise.elementaryWalsh.induction_on`: induction on elementary integrals.
 * `TauCeti.WhiteNoise.elementaryWalsh.indicator_mul_mem`: restriction to a time interval, with a
   bounded factor known at its start.
@@ -95,6 +96,15 @@ theorem elementaryWalsh_def (ℱ : Filtration ℝ≥0 mΩ) (t₀ : ℝ)
               martingaleMeasure W t₀ (min r t) hA hνA ω))} :=
   (rfl)
 
+/-- **Translation in time.** The noise translated by `c`, read after `t₀ + c`, has the same
+elementary integrals as the original noise after `t₀`. -/
+@[simp]
+theorem elementaryWalsh_translateTime (ℱ : Filtration ℝ≥0 mΩ) (t₀ c : ℝ)
+    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) :
+    elementaryWalsh ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) = elementaryWalsh ℱ t₀ W := by
+  simp only [elementaryWalsh_def, martingaleMeasure_eq_cylindricalWiener,
+    cylindricalWiener_translateTime]
+
 namespace elementaryWalsh
 
 variable {p q : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
@@ -129,6 +139,15 @@ theorem induction_on {motive : ∀ p, p ∈ elementaryWalsh ℱ t₀ W → Prop}
   | zero => exact zero
   | add p q hp hq h h' => exact add p q hp hq h h'
   | smul c p hp h => exact smul c p hp h
+
+/-- Enlarging the filtration enlarges the space of elementary integrals. -/
+theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (h : ℱ ≤ 𝒢) :
+    elementaryWalsh ℱ t₀ W ≤ elementaryWalsh 𝒢 t₀ W := fun p hp ↦ by
+  induction hp using elementaryWalsh.induction_on with
+  | step r r' hr a hC ha A hA hνA => exact step_mem hr hC (ha.mono (h r) le_rfl) hA hνA
+  | zero => exact zero_mem _
+  | add p q _ _ hp hq => exact add_mem hp hq
+  | smul c p _ hp => exact Submodule.smul_mem _ c hp
 
 /-- Elementary integrands are predictable. -/
 theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :

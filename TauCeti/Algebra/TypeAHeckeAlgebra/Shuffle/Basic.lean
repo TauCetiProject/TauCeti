@@ -247,6 +247,15 @@ theorem restIndex_add_two_le_restIndex {S : ShuffleMask k l} {a b c : Fin (k + l
 def initial : ShuffleMask k l :=
   ⟨({x | (x : ℕ) < k} : Finset (Fin (k + l))), by rw [Fin.card_filter_val_lt]; omega⟩
 
+/-- With no rest strands, a mask selects every position. -/
+@[simp]
+theorem val_eq_univ (S : ShuffleMask k 0) : S.val = univ :=
+  eq_univ_of_card S.val (by simpa using S.property)
+
+instance : Unique (ShuffleMask k 0) where
+  default := initial
+  uniq S := Subtype.ext (S.val_eq_univ.trans (val_eq_univ initial).symm)
+
 /-- The selected positions of the initial mask are those less than `k`. -/
 @[simp]
 theorem mem_initial {x : Fin (k + l)} : x ∈ (initial : ShuffleMask k l).val ↔ (x : ℕ) < k := by
@@ -1005,6 +1014,24 @@ theorem shuffleRep_hom_ext {N : Type*} [AddCommGroup N] [Module R N]
   LinearMap.ext_on_range (span_range_shuffleRep_single_initial_eq_top ρ) fun p ↦ by
     rw [← LinearMap.comp_apply, hF, LinearMap.comp_apply, h, ← LinearMap.comp_apply, ← hF',
       LinearMap.comp_apply]
+
+/-- With no rest strands, the shuffle action is the index character. -/
+theorem shuffleRep_zero_right_eq_indexCharacter {R U : Type*} [CommRing R]
+    [AddCommGroup U] [Module R U]
+    (q : Rˣ) (ρ : TypeAHeckeAlgebra R q 0 →ₐ[R] Module.End R U) :
+    shuffleRep k ρ =
+      (Algebra.ofId R _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter R q).comp
+        (toInfinite R q (k + 0))) := by
+  apply hom_ext
+  intro i
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
+    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
+    Module.algebraMap_end_eq_smul_id]
+  apply LinearMap.ext
+  intro f
+  funext S
+  rw [LinearMap.smul_apply, LinearMap.id_apply, Pi.smul_apply]
+  exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp) (by simp) f
 
 end Rep
 

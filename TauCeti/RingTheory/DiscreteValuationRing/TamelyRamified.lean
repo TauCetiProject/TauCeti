@@ -26,7 +26,7 @@ import TauCeti.RingTheory.RamificationInertia.Bijective
 Let `A` be a discrete valuation ring with fraction field `K`, let `L / K` be a finite separable
 extension and let `B` be the integral closure of `A` in `L`. The maximal ideals `𝔪₁, …, 𝔪ₙ` of
 `B` are the primes over the maximal ideal of `A`; write `eᵢ` for their ramification indices and
-`fᵢ` for their residue degrees. Following Stacks, Definition 15.113.7, we say that `L` is
+`fᵢ` for their residue degrees. Following Stacks, Definition 15.114.7, we say that `L` is
 
 * *unramified with respect to `A`* (`TauCeti.Algebra.IsUnramifiedWRT A L`) if every `eᵢ = 1`
   and every residue extension `κ(𝔪ᵢ) / κ_A` is separable;
@@ -77,7 +77,7 @@ extensions of nonarchimedean local fields, the valuation-theoretic counterparts 
 
 ## References
 
-* [Stacks Project, Remark 15.113.6 and Definition 15.113.7](https://stacks.math.columbia.edu/tag/09E9).
+* [Stacks Project, Remark 15.114.6 and Definition 15.114.7](https://stacks.math.columbia.edu/tag/09E9).
 -/
 
 public section
