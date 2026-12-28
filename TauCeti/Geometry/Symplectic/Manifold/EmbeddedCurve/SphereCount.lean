@@ -87,9 +87,7 @@ theorem EmbeddedPseudoholomorphicCurve.incidenceSign_eq_one_of_genus_eq_zero
   have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
   have : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier := .restrictScalars ℝ C.isManifold
   have : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
-  have hχ : eulerChar C.carrier = 2 := by
-    rw [RiemannSurface.eulerChar_eq_two_sub_two_mul_genus, hg]
-    simp
+  have hχ := RiemannSurface.eulerChar_eq_two_of_genus_eq_zero hg
   rw [incidenceSign_def]
   exact SmoothEmbedding.normalIncidenceSign_eq_one_of_eulerChar_eq_two _ J _ _ _ _ hχ hx
     (by rw [hcard, normalChernNumber_def])

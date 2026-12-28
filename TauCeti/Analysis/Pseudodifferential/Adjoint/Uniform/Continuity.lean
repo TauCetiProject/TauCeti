@@ -89,11 +89,8 @@ private theorem isBounded_adjointRemainderLinearMap (N : ℕ) :
     Symbol.exists_norm_mixedDeriv_uniformAdjointRemainder_le (V := V) (W := W) (m := m) N α β
   refine ⟨s, C, fun a ↦ ?_⟩
   rw [seminormFamily_apply]
-  refine seminorm_le_bound α β _ (mul_nonneg hC (apply_nonneg _ _)) <|
-    h a.toSymbol a.isUniform _ fun i hi x ξ ↦ (le_seminorm i.1 i.2 a x ξ).trans ?_
-  gcongr
-  rw [← seminormFamily_apply]
-  exact Seminorm.le_finset_sup_apply (p := seminormFamily n V W m) hi
+  exact seminorm_le_bound α β _ (mul_nonneg hC (apply_nonneg _ _)) <|
+    h a.toSymbol a.isUniform _ (norm_mixedDeriv_le_finset_sup_seminormFamily s a)
 
 /-- **The remainders of the adjoint expansion, as continuous maps.** The remainder
 `R_N(a) = a* - ∑_{k < N} a_k` of the expansion of the adjoint of a uniform symbol `a` of order `m`,

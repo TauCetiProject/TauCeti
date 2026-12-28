@@ -140,7 +140,7 @@ private theorem exists_isItoIntegral_geometricBrownianMotion {V : ℝ≥0 → Ω
         hVp.measurable).stronglyMeasurable)
   rw [hd] at hI
   rw [iteratedDeriv_exp_const_mul] at hIto
-  have hJ := (hI.mul_sub_integral hV hc (a := fun t _ ↦ exp ((μ - σ ^ 2 / 2) * t))
+  have hJ := (hI.mul_sub_integral hV (a := fun t _ ↦ exp ((μ - σ ^ 2 / 2) * t))
     (a' := fun s _ ↦ (μ - σ ^ 2 / 2) * exp ((μ - σ ^ 2 / 2) * s))
     ((by fun_prop : Measurable fun t : ℝ≥0 ↦ exp ((μ - σ ^ 2 / 2) * t)).comp
       ℱ.measurable_fst_predictable).stronglyMeasurable
