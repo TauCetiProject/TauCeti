@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.Algebra.Star.Free
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.QuantumGroups.QuantumInteger.FreeAlgebra
 
 /-!
@@ -30,6 +32,9 @@ first proved in the free algebra on the `θᵢ`.
   the values on the divided powers of `θᵢ`.
 * `TauCeti.halfRemove_quantumDividedPower_of_ne`,
   `TauCeti.halfRemoveRight_quantumDividedPower_of_ne`: the values on those of `θⱼ`, `j ≠ i`.
+* `TauCeti.iterate_halfRemove_quantumDividedPower_add`,
+  `TauCeti.iterate_halfRemove_quantumDividedPower_of_lt`: the powers of `Lᵢ` on the divided powers
+  of `θᵢ`.
 
 ## References
 
@@ -123,6 +128,35 @@ theorem halfRemoveRight_quantumDividedPower_succ {i : I} {t : K} (ht : χ i i = 
   rw [halfRemoveRight_quantumDividedPower, freeRemove_quantumDividedPower_succ χ ht hn,
     FreeAlgebra.star_smul, star_quantumDividedPower, star_ι, map_smul,
     quantumDividedPower_halfGenerator]
+
+variable {χ} in
+/-- `Lᵢᵐ θᵢ^(n + m) = (∏_(s < m) t^(n + s)) θᵢ^(n)` when `χ i i = t²` and `[n + m]_t! ≠ 0`. -/
+theorem iterate_halfRemove_quantumDividedPower_add {i : I} {t : K} (ht : χ i i = t ^ 2) {n m : ℕ}
+    (hm : quantumFactorial t (n + m) ≠ 0) :
+    (halfRemove χ hχ i)^[m] (quantumDividedPower t (halfGenerator χ hχ i) (n + m)) =
+      (∏ s ∈ range m, t ^ (n + s)) • quantumDividedPower t (halfGenerator χ hχ i) n := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [← add_assoc] at hm ⊢
+    rw [Function.iterate_succ_apply, halfRemove_quantumDividedPower_succ hχ ht hm,
+      iterate_map_smul, ih (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hm), smul_smul,
+      prod_range_succ, mul_comm]
+
+variable {χ} in
+/-- `Lᵢᵐ θᵢ^(m) = ∏_(s < m) t^s` when `χ i i = t²` and `[m]_t! ≠ 0`. -/
+theorem iterate_halfRemove_quantumDividedPower_self {i : I} {t : K} (ht : χ i i = t ^ 2) {m : ℕ}
+    (hm : quantumFactorial t m ≠ 0) :
+    (halfRemove χ hχ i)^[m] (quantumDividedPower t (halfGenerator χ hχ i) m) =
+      (∏ s ∈ range m, t ^ s) • 1 := by
+  simpa using iterate_halfRemove_quantumDividedPower_add hχ ht (n := 0) (by simpa using hm)
+
+/-- `Lᵢᵐ θᵢ^(n) = 0` for `n < m`. -/
+theorem iterate_halfRemove_quantumDividedPower_of_lt (i : I) (t : K) {n m : ℕ} (hn : n < m) :
+    (halfRemove χ hχ i)^[m] (quantumDividedPower t (halfGenerator χ hχ i) n) = 0 := by
+  rw [quantumDividedPower_def, iterate_map_smul,
+    SigmaDerivation.iterate_pow_eq_zero_of_lt _ (halfScale_generator χ hχ _ i) (d := 1) (by simp)
+      hn, smul_zero]
 
 /-- `Lᵢ θⱼ^(n) = 0` for `i ≠ j`. -/
 @[simp]
