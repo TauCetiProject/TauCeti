@@ -52,16 +52,21 @@ function alone, which is what the random walk and the voltage problem depend on.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.reweight_reweight`: reweighting twice is reweighting by the product.
 * `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
 * `TauCeti.ElectricalNetwork.graph_induce`: the graph of an induced network is the induced
   subgraph.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex with finitely many nonzero
   conductances has weight zero exactly when it carries no edge and no loop.
+* `TauCeti.ElectricalNetwork.weight_pos_of_reachable`: a vertex joined to a different vertex by a
+  walk in the graph has positive weight.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
   connected, network with at least two vertices, every vertex with finitely many nonzero
   conductances (automatic on a finite vertex type) has positive weight.
 * `SimpleGraph.graph_unitNetwork` and `SimpleGraph.weight_unitNetwork`: the graph of the unit
   network of `G` is `G`, and the weight of a vertex is its degree.
+* `SimpleGraph.edgeFinset_graph_unitNetwork` and `SimpleGraph.edgeCond_unitNetwork_of_mem_edgeSet`:
+  the edges of the unit network of `G` are those of `G`, and each has conductance `1`.
 * `SimpleGraph.totalWeight_unitNetwork`: the total weight is twice the number of edges.
 
 ## References
@@ -158,6 +163,13 @@ for its unordered pair. -/
 @[simp]
 theorem reweight_cond (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (x y : V) :
     (N.reweight w).cond x y = (w s(x, y) : ℝ) * N.cond x y := (rfl)
+
+/-- Reweighting by `s` and then by `t` is reweighting by the product of the factors. -/
+@[simp]
+theorem reweight_reweight (N : ElectricalNetwork V) (s t : Sym2 V → ℝ≥0) :
+    (N.reweight s).reweight t = N.reweight fun e => t e * s e := by
+  ext x y
+  simp only [reweight_cond, NNReal.coe_mul, mul_assoc]
 
 /-- Reweighting scales the conductance of a pair by its assigned factor. -/
 @[simp]
@@ -260,6 +272,14 @@ theorem weight_pos_of_adj {x y : V} (h : N.graph.Adj x y)
     (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
     0 < N.weight x :=
   (N.weight_pos_iff hfin).2 ⟨y, N.cond_pos_of_adj h⟩
+
+/-- A vertex with finitely many nonzero conductances (automatic on a finite vertex type) that is
+joined to a different vertex by a walk in the graph of the network has positive weight. -/
+theorem weight_pos_of_reachable {x y : V} (h : N.graph.Reachable x y) (hxy : x ≠ y)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    0 < N.weight x :=
+  have ⟨_, hadj⟩ := (SimpleGraph.mem_support _).1 (SimpleGraph.mem_support_of_reachable hxy h)
+  N.weight_pos_of_adj hadj hfin
 
 /-- On a preconnected, in particular on a connected, network with at least two vertices, every
 vertex with finitely many nonzero conductances (automatic on a finite vertex type) has positive
@@ -401,6 +421,19 @@ theorem graph_unitNetwork : G.unitNetwork.graph = G := by
   split_ifs with h
   · simp [h, h.ne]
   · simp [h]
+
+/-- The edges of the unit network of `G` are those of `G`. -/
+@[simp]
+theorem edgeFinset_graph_unitNetwork [Fintype G.edgeSet] [Fintype G.unitNetwork.graph.edgeSet] :
+    G.unitNetwork.graph.edgeFinset = G.edgeFinset := by
+  ext; simp
+
+/-- Every edge of `G` has conductance `1` in the unit network of `G`. -/
+@[simp]
+theorem edgeCond_unitNetwork_of_mem_edgeSet {e : Sym2 V} (he : e ∈ G.edgeSet) :
+    G.unitNetwork.edgeCond e = 1 := by
+  induction e with | _ x y
+  simpa using he
 
 /-- The induced network of a unit network is the unit network of the induced subgraph. -/
 @[simp]

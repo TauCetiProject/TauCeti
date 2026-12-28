@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Choose.Factorization
 
 /-!
 # Natural casts and `p`-power maps in exponential characteristic `p`
@@ -31,10 +33,11 @@ characteristic `p` to a nontrivial ring shows that the target has characteristic
 iterated Frobenius `x ↦ x ^ p ^ k` of a commutative semiring receiving a ring map from a semiring of
 exponential characteristic `p` is additive, although the target itself may be the zero ring. In
 characteristic a prime `p`, the binomial coefficient `(p - 1).choose k` is `(-1) ^ k` for
-`k ≤ p - 1`. In characteristic `p`, the natural-number representative of the inverse of `m` modulo
-`p` inverts the cast of `m` when `m` is prime to `p`, so in a semiring of characteristic `p` every
-natural number prime to `p` (and `m!` for `m < p` when `p` is prime) is a unit; Mathlib's
-`CharP.isUnit_natCast_iff` states this for rings.
+`k ≤ p - 1`. In exponential characteristic `q`, for `n ≠ 0` some binomial coefficient
+`n.choose (q ^ e)` with `q ^ e ≤ n` is nonzero. In characteristic `p`, the natural-number
+representative of the inverse of `m` modulo `p` inverts the cast of `m` when `m` is prime to `p`, so
+in a semiring of characteristic `p` every natural number prime to `p` (and `m!` for `m < p` when `p`
+is prime) is a unit; Mathlib's `CharP.isUnit_natCast_iff` states this for rings.
 
 In a ring of exponential characteristic `p`, raising to the power `q = p ^ n` commutes with
 negation. Mathlib records the special case `(-1) ^ q = -1` (`neg_one_pow_expChar_pow`) and the
@@ -65,12 +68,16 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   number with nonzero cast is prime to it.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
+* `TauCeti.subsingleton_or_charP_of_natCast_eq_zero`: a ring in which a prime `p` vanishes is the
+  zero ring or has characteristic `p`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
 * `TauCeti.sum_pow_expChar_pow_of_ringHom`: `(∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k` in a
   commutative semiring receiving a ring map from a semiring of exponential characteristic `p`.
 * `TauCeti.natCast_choose_sub_one_eq_neg_one_pow`: `(p - 1).choose k = (-1) ^ k` in
   characteristic `p`.
+* `TauCeti.exists_natCast_choose_pow_ne_zero`: for `n ≠ 0`, some `n.choose (q ^ e)` with `q ^ e ≤ n`
+  is nonzero in exponential characteristic `q`.
 * `TauCeti.natCast_mul_natCast_val_inv_eq_one`: `m * (m⁻¹ : ZMod p).val = 1` in characteristic
   `p` when `m` is prime to `p`.
 * `TauCeti.isUnit_natCast_of_coprime`: `(m : R)` is a unit in characteristic `p` when `m` is
@@ -86,6 +93,7 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
 * `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
   `m x` is a `p`-th power modulo `π`, then so is `x`.
+* `TauCeti.natCast_eq_zero_of_algebra`: if `p = 0` in `R`, then `p = 0` in every `R`-algebra.
 -/
 
 public section
@@ -155,6 +163,12 @@ theorem ringChar_pow_dvd_iff_le_factorization (R : Type*) [NonAssocSemiring R] [
     · simp
     · simp [zero_pow hk, hn, hk]
 
+/-- A ring in which a prime `p` vanishes is either the zero ring or has characteristic `p`. -/
+theorem subsingleton_or_charP_of_natCast_eq_zero {R : Type*} [NonAssocSemiring R] {p : ℕ}
+    (hp : p.Prime) (h : (p : R) = 0) : Subsingleton R ∨ CharP R p :=
+  (subsingleton_or_nontrivial R).imp_right fun (_ : Nontrivial R) ↦
+    (CharP.charP_iff_prime_eq_zero hp).mpr h
+
 /-- A nontrivial ring receiving a ring map from a ring of prime characteristic `p` has
 characteristic `p`: the image of `p` vanishes, and only the characteristic can vanish among the
 primes. -/
@@ -203,6 +217,16 @@ theorem natCast_choose_sub_one_eq_neg_one_pow {R : Type*} [Ring R] (p : ℕ) [hp
       rw [← Nat.cast_add, add_comm, ← h, CharP.cast_eq_zero_iff R p]
       exact hp.out.dvd_choose_self (by omega) (by omega)
     rw [eq_neg_of_add_eq_zero_left hsum, ih (by omega), pow_succ, mul_neg_one]
+
+/-- Let `R` have exponential characteristic `q`. For every `n ≠ 0` there is a power `q ^ e ≤ n` with
+`n.choose (q ^ e) ≠ 0` in `R`; one may take the largest power of `q` dividing `n`. -/
+theorem exists_natCast_choose_pow_ne_zero (R : Type*) [AddMonoidWithOne R] (q : ℕ)
+    [hR : ExpChar R q] {n : ℕ} (hn : n ≠ 0) : ∃ e : ℕ, q ^ e ≤ n ∧ (n.choose (q ^ e) : R) ≠ 0 := by
+  cases hR with
+  | zero => exact ⟨0, by simpa using Nat.one_le_iff_ne_zero.2 hn, by simpa using hn⟩
+  | prime hq =>
+    exact ⟨n.factorization q, Nat.ordProj_le q hn,
+      (CharP.cast_eq_zero_iff R q _).not.2 (Nat.not_dvd_choose_pow_factorization hq hn)⟩
 
 /-- In characteristic `p`, the natural-number representative `(m⁻¹ : ZMod p).val` of the inverse
 of `m` modulo `p` is a right inverse of `m` whenever `m` is prime to `p`. -/
@@ -288,5 +312,10 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
     ring
   rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
+
+/-- If `p = 0` in `R`, then `p = 0` in every `R`-algebra `A`. -/
+theorem natCast_eq_zero_of_algebra {R : Type*} [CommSemiring R] {p : ℕ} (hp : (p : R) = 0)
+    (A : Type*) [Semiring A] [Algebra R A] : (p : A) = 0 := by
+  rw [← map_natCast (algebraMap R A), hp, map_zero]
 
 end TauCeti

@@ -266,44 +266,6 @@ private theorem exists_eq_δ_δ (C : Rep ℤ G) (u : groupCohomology C 2) :
 
 variable (M : Rep ℤ G)
 
-/-- Cup product with an integer `m` prime to `|G|`, read as a class of `H⁰(G, ℤ) = ℤ/|G|`, is
-bijective. -/
-private theorem cupH0_zsmul_bijective {r : ℤ} {m : ℤ}
-    (hm : ∀ p : ℕ, p.Prime → p ∣ Nat.card G → ¬ (p : ℤ) ∣ m) :
-    Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ) := by
-  have hone : Function.Bijective fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
-    rw [← cupUnit_eq_trivialOne]
-    -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
-    exact cupH0_cupUnit_bijective M r
-  -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
-  obtain ⟨a, b, hab⟩ : IsCoprime m (Nat.card G : ℤ) := by
-    rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast]
-    exact Nat.Coprime.symm <| Nat.coprime_of_dvd fun p hp hpG hpm ↦
-      hm p hp hpG (Int.natCast_dvd.2 hpm)
-  have ha : a • m • trivialOne (k := ℤ) (G := G) ℤ = trivialOne ℤ := by
-    apply (H0LinearEquivTrivialIntZModCard G).injective
-    have hab' : ((a * m : ℤ) : ZMod (Nat.card G)) = 1 := by
-      rw [show a * m = 1 - b * Nat.card G by linarith]
-      simp [-Nat.card_eq_fintype_card]
-    simp [smul_smul, hab']
-  -- Multiplication by `m` on the target is therefore inverted by multiplication by `a`.
-  have key (t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r) : a • m • t = t := by
-    obtain ⟨x, rfl⟩ := hone.2 t
-    simp only
-    rw [← map_zsmul, ← map_zsmul, ha]
-  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r ↦ m • t :=
-    Function.bijective_iff_has_inverse.2 ⟨fun t ↦ a • t, key, fun t ↦ by
-      simp only
-      rw [← mul_zsmul', mul_zsmul, key]⟩
-  have hmap : (fun x : tateCohomology M r ↦
-      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ)) =
-        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) :=
-    funext fun x ↦ map_zsmul _ m _
-  rw [hmap]
-  exact hm'.comp hone
-
 /-- **The Tate–Nakayama theorem** (Nakayama, Ann. of Math. 65 (1957); Serre, *Local Fields*, IX §8).
 Let `G` be a finite group, `C` a representation of `G` over `ℤ` and `u ∈ H²(G, C)`.
 Suppose that for every subgroup `S` of `G` of prime-power order
@@ -367,7 +329,10 @@ theorem cup_bijective_of_forall_isPGroup_of_lTensor_injective (C : Rep ℤ G)
   refine (cup_δ_bijective_iff_of_leftInverse M shortExact_augSES hs (p := r) (q := 0) (n := r)
     (add_zero r) (hMP _) (hMP _) _).2 ?_
   simp only [cup_zero_right]
-  exact cupH0_zsmul_bijective M (not_dvd_of_eq_zsmul C u hgen hcard huw)
+  refine cupH0_zsmul_bijective_of_isCoprime M ?_
+  rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, Int.natAbs_natCast]
+  exact Nat.Coprime.symm <| Nat.coprime_of_dvd fun p hp hpG hpm ↦
+    not_dvd_of_eq_zsmul C u hgen hcard huw p hp hpG (Int.natCast_dvd.2 hpm)
 
 end TateNakayama
 

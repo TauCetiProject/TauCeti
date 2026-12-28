@@ -105,11 +105,13 @@ restricting to it (`TauCeti.torusTwistSign_eq_coverTwistSign`), which are the si
 `P`. Read on `ℤ × ℤ` through the basis `ℓ`, `d i` (`TauCeti.coverTwistSign_map_addEquiv`), these
 products are the signs prescribed by `P ^ n` (`TauCeti.coverTwistSign_orbitTorusTwistSign`).
 
-The normal operator of the orbit torus is identified with the vertical operator only in the
-suspension cover (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Slice`); its identification
-with the normal operator of the embedded orbit torus in the symplectic suspension itself is not
-done here. For the connection of a unitary frame along an orbit, whose return map is conjugate to
-the linearized return map of the orbit, the signs and the local series are those of the latter
+The normal operator of the orbit torus is identified with the vertical operator in the suspension
+cover in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Slice`. The identification of the
+model operator with the normal operator of the embedded orbit torus in the symplectic suspension
+itself is in `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`, for block
+structures whose vertical family does not depend on `s` along the orbit; for other block structures
+it is not done. For the connection of a unitary frame along an orbit, whose return map is conjugate
+to the linearized return map of the orbit, the signs and the local series are those of the latter
 (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Label`).
 
 ## References

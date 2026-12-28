@@ -11,6 +11,7 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 
+import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Order.Fin.Basic
 
@@ -42,6 +43,8 @@ the Schur complement form of the reduced matrix.
 
 ## Main results
 
+* `Matrix.gaussReduced_apply_nonpos`: with nonnegative pivots, elimination preserves nonpositivity
+  off the diagonal.
 * `Matrix.apply_eq_gaussReduced_add_prefixSum`: the accumulated stages, row by row.
 * `Matrix.isLU_gaussLower_gaussReduced`: if the first `n - 1` pivots are nonzero, then
   `A = gaussLower A * gaussReduced A n` is an LU factorization.
@@ -231,6 +234,37 @@ theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j
   rw [gaussReduced_apply_of_lt A hjm, gaussReduced_succ A j.isLt, Fin.eta,
     gaussStep_apply_of_lt_of_le _ hji le_rfl, ← gaussPivot_def]
   simp [div_mul_cancel₀ _ hp]
+
+/-- Elimination with nonnegative pivots preserves nonpositivity off the diagonal. -/
+theorem gaussReduced_apply_nonpos [PartialOrder K] [IsStrictOrderedRing K]
+    [MulPosReflectLT K]
+    {A : Matrix (Fin n) (Fin n) K} (hA : ∀ i j, i ≠ j → A i j ≤ 0) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 ≤ gaussPivot A v) {i j : Fin n} (hij : i ≠ j) :
+    gaussReduced A k i j ≤ 0 := by
+  induction k generalizing i j with
+  | zero => simpa only [gaussReduced_zero] using hA i j hij
+  | succ k ih =>
+    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 ≤ gaussPivot A w := hp w (by omega)
+    rcases le_or_gt (i : ℕ) k with hi | hi
+    · rw [gaussReduced_succ_apply_of_le A hi]
+      exact ih hp' hij
+    rcases lt_or_ge (j : ℕ) k with hj | hj
+    · rw [gaussReduced_succ_apply_of_lt A hj]
+      exact ih hp' hij
+    have hk := hi.trans i.isLt
+    let v : Fin n := ⟨k, hk⟩
+    have hvi : v < i := Fin.lt_def.2 hi
+    have hvj : v ≤ j := Fin.le_def.2 hj
+    have hpv : 0 ≤ gaussReduced A k v v := by
+      simpa only [gaussPivot_def, v] using hp v (Nat.lt_succ_self k)
+    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj]
+    rcases hvj.eq_or_lt with rfl | hvj
+    · by_cases hz : gaussReduced A k v v = 0
+      · rw [hz, div_zero, zero_mul, sub_zero]
+        exact ih hp' hij
+      rw [div_mul_cancel₀ _ hz, sub_self]
+    exact sub_nonpos_of_le ((ih hp' hij).trans (mul_nonneg_of_nonpos_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (ih hp' hvi.ne') hpv) (ih hp' hvj.ne)))
 
 /-- If the pivots of the stages `j` with `j + 1 < m` are nonzero, then the rows `j < m` of the
 final matrix vanish left of the diagonal. -/

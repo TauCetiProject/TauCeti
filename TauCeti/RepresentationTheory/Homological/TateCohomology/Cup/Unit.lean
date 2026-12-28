@@ -15,6 +15,9 @@ for the cup product in every integer degree. The two unit laws use the right and
 of the tensor product of representations. These identities normalize the cup product used in
 Tate's theorem, including when the order of the finite group vanishes in the coefficient ring.
 
+For integral coefficients, `cupH0_zsmul_bijective_of_isCoprime` gives bijectivity of cup product
+with any multiple of the unit by an integer coprime to the group order.
+
 The construction follows the standard normalization of the cup product in Artin and Tate,
 *Class Field Theory*, Preliminaries §2.
 -/
@@ -73,5 +76,41 @@ theorem cup_left_unit (M : Rep k G) (p : ℤ) (x : tateCohomology M p) :
   rw [cup0H_apply, ← ModuleCat.comp_apply, ← Functor.map_comp,
     braiding_leftUnitor]
   simpa only [cup_zero_right] using cup_right_unit M p x
+
+/-- Cup product with an integer `m` prime to `|G|`, read as a class of `H⁰(G, ℤ) = ℤ/|G|`, is
+bijective. -/
+theorem cupH0_zsmul_bijective_of_isCoprime {G : Type} [Group G] [Fintype G]
+    (M : Rep ℤ G) {r m : ℤ}
+    (hm : IsCoprime m (Nat.card G : ℤ)) :
+    Function.Bijective fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ) := by
+  have hone : Function.Bijective fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) := by
+    rw [← cupUnit_eq_trivialOne]
+    -- `Rep.trivial ℤ G ℤ` is by definition the monoidal unit `𝟙_ (Rep ℤ G)` of `cupUnit`.
+    exact cupH0_cupUnit_bijective M r
+  -- `m` is invertible modulo `|G|`, and `|G|` kills the class of `1`.
+  obtain ⟨a, b, hab⟩ := hm
+  have ha : a • m • trivialOne (k := ℤ) (G := G) ℤ = trivialOne ℤ := by
+    apply (H0LinearEquivTrivialIntZModCard G).injective
+    have hab' : ((a * m : ℤ) : ZMod (Nat.card G)) = 1 := by
+      rw [show a * m = 1 - b * Nat.card G by linarith]
+      simp [-Nat.card_eq_fintype_card]
+    simp [smul_smul, hab']
+  -- Multiplication by `m` on the target is therefore inverted by multiplication by `a`.
+  have key (t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r) : a • m • t = t := by
+    obtain ⟨x, rfl⟩ := hone.2 t
+    simp only
+    rw [← map_zsmul, ← map_zsmul, ha]
+  have hm' : Function.Bijective fun t : tateCohomology (M ⊗ Rep.trivial ℤ G ℤ) r ↦ m • t :=
+    Function.bijective_iff_has_inverse.2 ⟨fun t ↦ a • t, key, fun t ↦ by
+      simp only
+      rw [← mul_zsmul', mul_zsmul, key]⟩
+  have hmap : (fun x : tateCohomology M r ↦
+      cupH0 M (Rep.trivial ℤ G ℤ) r x (m • trivialOne ℤ)) =
+        (fun t ↦ m • t) ∘ fun x ↦ cupH0 M (Rep.trivial ℤ G ℤ) r x (trivialOne ℤ) :=
+    funext fun x ↦ map_zsmul _ m _
+  rw [hmap]
+  exact hm'.comp hone
 
 end TauCeti.TateCohomology

@@ -187,7 +187,7 @@ theorem exists_isFrechetBarycenter_two_tendsto_empiricalMeasure_ae
   have hx₀' : frechetRadius 2 (μ : Measure X) x₀ ≠ ⊤ := by
     rw [frechetRadius_def]
     exact hx₀.eLpNorm_ne_top
-  obtain ⟨c, hc⟩ := exists_isFrechetBarycenter one_le_two (μ : Measure X) hx₀'
+  obtain ⟨c, hc⟩ := exists_isFrechetBarycenter (μ : Measure X) hx₀'
   exact ⟨c, hc, tendsto_of_isFrechetBarycenter_empiricalMeasure_ae one_le_two ENNReal.ofNat_ne_top
     hμ hindep hY hc (subsingleton_frechetBarycenters_two (μ : Measure X))⟩
 

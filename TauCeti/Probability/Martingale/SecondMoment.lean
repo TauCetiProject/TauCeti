@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Cauchy
@@ -230,7 +231,7 @@ theorem setLIntegral_eNorm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj
     ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ =
       ENNReal.ofReal (∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ) := by
   rw [← hX.setIntegral_norm_sub_sq hij hj hA]
-  exact setLIntegral_enorm_sq_eq_ofReal_setIntegral
+  exact Integrable.lintegral_enorm_pow_eq_ofReal_integral
     (hj.sub (hX.memLp_of_le hij one_le_two hj)).norm.integrable_sq.integrableOn
 
 /-- **Pythagoras for consecutive martingale increments**, for the Lebesgue integral. For a
@@ -242,11 +243,11 @@ theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hi
       ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ + ∫⁻ ω in A, ‖X k ω - X j ω‖ₑ ^ 2 ∂μ := by
   have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
   have hkj : MemLp (X k - X j) 2 μ := hX.memLp_sub_of_le hij hjk le_rfl one_le_two hk
-  rw [setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X i ω)
+  rw [Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X i ω) (n := 2)
       hk.norm.integrable_sq.integrableOn,
-    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X j ω - X i ω)
+    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X j ω - X i ω) (n := 2)
       hj.norm.integrable_sq.integrableOn,
-    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X j ω)
+    Integrable.lintegral_enorm_pow_eq_ofReal_integral (g := fun ω ↦ X k ω - X j ω) (n := 2)
       hkj.norm.integrable_sq.integrableOn,
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     hX.setIntegral_norm_sub_sq_eq_add hij hjk hk hA]

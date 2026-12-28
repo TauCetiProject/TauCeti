@@ -48,6 +48,9 @@ between Banach spaces, and from the approximation property of a Banach space.
   limit of nuclear contractions is a nuclear contraction.
 * `CompletelyPositiveMap.IsNuclearContraction.smul`: multiples `c • φ` with `c ≤ 1` of nuclear
   contractions are nuclear contractions.
+* `CompletelyPositiveMap.isNuclearContraction_of_isNuclear_domain` and
+  `CompletelyPositiveMap.isNuclearContraction_of_isNuclear_codomain`: every completely positive
+  contraction out of or into a nuclear C⋆-algebra is a nuclear contraction.
 * `TauCeti.CStarAlgebra.IsNuclear.of_retract`: a retract of a nuclear C⋆-algebra through
   completely positive contractions is nuclear.
 * `TauCeti.CStarAlgebra.IsNuclear.of_starAlgEquiv`: nuclearity is invariant under star
@@ -248,6 +251,16 @@ class IsNuclear : Prop where
   isNuclearContraction_id : (CompletelyPositiveMap.id A).IsNuclearContraction
 
 variable {A} {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+/-- Every completely positive contraction out of a nuclear C⋆-algebra is a nuclear contraction. -/
+theorem _root_.CompletelyPositiveMap.isNuclearContraction_of_isNuclear_domain [IsNuclear A]
+    (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) : φ.IsNuclearContraction := by
+  simpa using (IsNuclear.isNuclearContraction_id (A := A)).comp_left φ hφ
+
+/-- Every completely positive contraction into a nuclear C⋆-algebra is a nuclear contraction. -/
+theorem _root_.CompletelyPositiveMap.isNuclearContraction_of_isNuclear_codomain [IsNuclear B]
+    (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) : φ.IsNuclearContraction := by
+  simpa using (IsNuclear.isNuclearContraction_id (A := B)).comp_right φ hφ
 
 /-- A retract of a nuclear C⋆-algebra through completely positive contractions is nuclear: if
 `ρ ∘ σ = id` for completely positive contractions `σ : A → B` and `ρ : B → A` with `B` nuclear,

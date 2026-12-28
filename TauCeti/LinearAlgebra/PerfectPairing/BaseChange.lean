@@ -9,10 +9,12 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -36,6 +38,12 @@ When `M = N`, the extended pairing is Mathlib's `LinearMap.BilinForm.baseChange`
 (`LinearMap.BilinForm.baseChange_eq_baseChangePairing`); the construction here allows the two
 sides to differ, as they do for the weights and coweights of a root pairing.
 
+For a bilinear map `p : M →ₗ[R] N →ₗ[R] L` with values in a module `L`, the extension of scalars
+`LinearMap.baseChange₂` takes values in `S ⊗[R] L`. For `L = R` it is the extended pairing, up to
+the identification `S ⊗[R] R ≃ S` (`LinearMap.baseChangePairing_eq_compr₂_baseChange₂`). If `N` is
+finite and projective and `p` identifies `M` with the module of linear maps `N → L`, the same holds
+after extension of scalars.
+
 ## Main definitions
 
 * `LinearMap.baseChangePairing`: the extension of scalars of a pairing along an `R`-algebra `S`.
@@ -43,6 +51,8 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 ## Main results
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
+* `LinearMap.baseChangePairing_eq_compr₂_baseChange₂`: the extended pairing in terms of
+  `LinearMap.baseChange₂`.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
 * `LinearMap.baseChangePairing_compl₁₂`, `LinearMap.baseChangePairing_smul`: extending scalars
   commutes with precomposition by linear maps and with scalar multiplication.
@@ -51,6 +61,9 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 * `LinearMap.baseChangePairing_eq_baseChangeEvaluation_comp`: the extended pairing is the base
   change of `p : M → Dual R N` followed by the evaluation map
   `TauCeti.Module.Dual.baseChangeEvaluation`.
+* `LinearMap.bijective_baseChangePairing_iff`: for `N` finite and projective, the extended pairing
+  is bijective onto `Dual S (S ⊗[R] N)` if and only if the base change of `p : M → Dual R N` is
+  bijective.
 * `LinearMap.bijective_baseChangePairing`: if `p` is bijective onto `Dual R N` and `N` is finite
   and projective, then the extended pairing is bijective onto `Dual S (S ⊗[R] N)`.
 * `LinearMap.ker_baseChangePairing_of_surjective`: the kernel of a surjective pairing with a
@@ -60,6 +73,14 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 * `LinearMap.isPerfPair_baseChangePairing`: the extension of a perfect pairing with a finite
   projective side is perfect; for a bilinear form this is the instance
   `LinearMap.BilinForm.isPerfPair_baseChange`.
+* `LinearMap.BilinMap.bijective_baseChange`: the same for a bilinear map with values in a free
+  module of rank one, such as the similitude line of a symplectic module, rather than in `R`.
+* `LinearMap.bijective_baseChange₂_iff`: for `N` finite and projective, the extension of a bilinear
+  map `p` with values in `L` is bijective onto `S ⊗[R] N →ₗ[S] S ⊗[R] L` if and only if the base
+  change of `p : M → (N →ₗ[R] L)` is bijective.
+* `LinearMap.bijective_baseChange₂`: if `p` identifies `M` with `N →ₗ[R] L` and `N` is finite and
+  projective, then the extended bilinear map identifies `S ⊗[R] M` with
+  `S ⊗[R] N →ₗ[S] S ⊗[R] L`.
 * `LinearMap.BilinForm.orthogonal_baseChange`: for a perfect form on a finite projective
   module, taking the orthogonal complement of a direct summand commutes with base change.
 -/
@@ -88,6 +109,14 @@ theorem baseChangePairing_tmul_tmul (a b : S) (m : M) (n : N) :
     p.baseChangePairing S (a ⊗ₜ m) (b ⊗ₜ n) = a * b * algebraMap R S (p m n) := by
   simp [baseChangePairing, Algebra.smul_def]
   ring
+
+/-- The extended pairing is the extension of scalars `LinearMap.baseChange₂` followed by the
+identification `S ⊗[R] R ≃ S`. -/
+theorem baseChangePairing_eq_compr₂_baseChange₂ : p.baseChangePairing S =
+    (p.baseChange₂ S).compr₂ (AlgebraTensorModule.rid R S S).toLinearMap := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp [Algebra.smul_def, mul_comm]
 
 /-- Extending scalars commutes with swapping the two sides of a pairing. -/
 theorem flip_baseChangePairing :
@@ -130,14 +159,40 @@ theorem baseChangePairing_eq_baseChangeEvaluation_comp :
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   simp
 
+/-- For `N` finite and projective, the extended pairing is bijective onto `Dual S (S ⊗[R] N)` if and
+only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/
+theorem bijective_baseChangePairing_iff [Projective R N] [Module.Finite R N] :
+    Function.Bijective (p.baseChangePairing S) ↔ Function.Bijective (p.baseChange S) := by
+  rw [baseChangePairing_eq_baseChangeEvaluation_comp, ← baseChangeEvaluationEquiv_toLinearMap,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
+
 /-- If `p` identifies `M` with `Dual R N` and `N` is finite and projective, then the extended
 pairing identifies `S ⊗[R] M` with `Dual S (S ⊗[R] N)`. -/
 theorem bijective_baseChangePairing [Projective R N] [Module.Finite R N]
     (hp : Function.Bijective p) : Function.Bijective (p.baseChangePairing S) := by
-  rw [baseChangePairing_eq_baseChangeEvaluation_comp,
-    ← TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap]
-  exact TauCeti.Module.Dual.baseChangeEvaluationEquiv.bijective.comp
-    ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
+  rw [bijective_baseChangePairing_iff]
+  exact ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
+
+/-- For `N` finite and projective, the extended bilinear map is bijective onto the linear maps
+`S ⊗[R] N → S ⊗[R] L` if and only if the base change of `p`, viewed as a map into the linear maps
+`N → L`, is bijective. -/
+theorem bijective_baseChange₂_iff {L : Type*} [AddCommMonoid L] [Module R L]
+    (p : M →ₗ[R] N →ₗ[R] L) [Projective R N] [Module.Finite R N] :
+    Function.Bijective (p.baseChange₂ S) ↔ Function.Bijective (p.baseChange S) := by
+  have h : p.baseChange₂ S =
+      (isBaseChange_baseChangeHom R S N L).equiv.toLinearMap ∘ₗ p.baseChange S := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+    refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+    simp [IsBaseChange.equiv_tmul, TensorProduct.smul_tmul']
+  rw [h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
+
+/-- If `p` identifies `M` with the linear maps `N → L` and `N` is finite and projective, then the
+extended bilinear map identifies `S ⊗[R] M` with the linear maps `S ⊗[R] N → S ⊗[R] L`. -/
+theorem bijective_baseChange₂ {L : Type*} [AddCommMonoid L] [Module R L]
+    {p : M →ₗ[R] N →ₗ[R] L} [Projective R N] [Module.Finite R N] (hp : Function.Bijective p) :
+    Function.Bijective (p.baseChange₂ S) := by
+  rw [bijective_baseChange₂_iff]
+  exact ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
 
 /-- **Extension of scalars preserves perfect pairings.** If `p` is perfect and `N` is finite and
 projective, then the extended pairing of `S ⊗[R] M` with `S ⊗[R] N` is perfect over `S`. (The module
@@ -162,6 +217,31 @@ instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerf
     [Projective R M] [Module.Finite R M] : (B.baseChange S).IsPerfPair := by
   rw [BilinForm.baseChange_eq_baseChangePairing]
   infer_instance
+
+/-- **Extension of scalars preserves perfect bilinear maps into a line.** Let `C` be a bilinear map
+on a finite projective module `M` with values in a free module `N` of rank one. If `C` identifies
+`M` with `M →ₗ[R] N`, then its base change identifies `S ⊗[R] M` with
+`S ⊗[R] M →ₗ[S] S ⊗[R] N`. -/
+theorem BilinMap.bijective_baseChange [Projective R M] [Module.Finite R M]
+    {C : LinearMap.BilinMap R M N} (hN : Nonempty (N ≃ₗ[R] R)) (hC : Function.Bijective C) :
+    Function.Bijective (BilinMap.baseChange S C) := by
+  obtain ⟨e⟩ := hN
+  let E : S ⊗[R] N ≃ₗ[S] S :=
+    (LinearEquiv.baseChange R S N R e).trans (TensorProduct.AlgebraTensorModule.rid R S S)
+  have hp : Function.Bijective (C.compr₂ e.toLinearMap) := by
+    convert (LinearEquiv.congrRight e).bijective.comp hC using 1
+    ext x y
+    simp
+  have h : (C.compr₂ e.toLinearMap).baseChangePairing S =
+      (BilinMap.baseChange S C).compr₂ E.toLinearMap := by
+    refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+    refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+    simp [E, Algebra.smul_def, mul_comm]
+  rw [← EquivLike.comp_bijective _ (LinearEquiv.congrRight E)]
+  convert bijective_baseChangePairing S _ hp using 1
+  rw [h]
+  ext x y
+  simp
 
 end Semiring
 

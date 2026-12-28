@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-import TauCeti.AlgebraicGeometry.Descent.Contraction
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
 
 /-!
 # Contractions with singleton centre

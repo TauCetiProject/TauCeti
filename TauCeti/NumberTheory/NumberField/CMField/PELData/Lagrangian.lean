@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PELData
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 

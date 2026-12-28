@@ -67,8 +67,8 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   by its conjugates under elementary matrices
   (`Ideal.IsMennickeSymbol.map_ofGL_conj_transvectionUnit_mul`).
 * `Ideal.IsMennickeSymbol.map_ofGL_conj_of_mem_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and by diagonal
-  matrices of `GL₂(A)` preserves the value of a Mennicke symbol.
+  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and diagonal matrices
+  of `GL₂(A)` preserves the value of a Mennicke symbol.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_orientedRel`: a Mennicke symbol takes equal values on
   matrices in oriented relation.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on
@@ -186,6 +186,16 @@ noncomputable def toSL (p : MennickePair I) :
 @[simp]
 theorem ofSL_toSL (p : MennickePair I) : ofSL p.toSL = p := by
   ext <;> simp [toSL]
+
+@[simp]
+theorem toSL_apply_zero_zero (p : MennickePair I) :
+    (p.toSL : SpecialLinearGroup (Fin 2) A) 0 0 = p.fst := by
+  rw [← ofSL_fst, ofSL_toSL]
+
+@[simp]
+theorem toSL_apply_zero_one (p : MennickePair I) :
+    (p.toSL : SpecialLinearGroup (Fin 2) A) 0 1 = p.snd := by
+  rw [← ofSL_snd, ofSL_toSL]
 
 /-- **Every Mennicke pair is a first row in `SL₂(A, I)`.** -/
 theorem ofSL_surjective : Function.Surjective (ofSL (I := I)) :=

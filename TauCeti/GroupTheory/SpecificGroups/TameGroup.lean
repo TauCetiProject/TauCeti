@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 public import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
@@ -25,7 +26,8 @@ The fibre of evaluation at `τ` over `x` consists of the conjugators from `x` to
 ## Main declarations
 
 * `TauCeti.TameGroup`: the group with the generators `TauCeti.TameGroup.τ` and
-  `TauCeti.TameGroup.arithFrob` and the tame relation.
+  `TauCeti.TameGroup.arithFrob` and the tame relation. It is finitely presented.
+* `TauCeti.TameGroup.presentedGroupEquiv`: the identification with the presented group.
 * `TauCeti.TameGroup.lift`: the homomorphism with given values at the generators.
 * `TauCeti.TameGroup.arithFrob_pow_mul_τ_zpow`: the rule
   `arithFrob ^ j * τ ^ k = τ ^ (q ^ j * k) * arithFrob ^ j`.
@@ -63,6 +65,11 @@ variable (q : ℕ)
 instance : Group (TameGroup q) :=
   inferInstanceAs (Group (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
 
+/-- The tame group is finitely presented. -/
+instance : Group.IsFinitelyPresented (TameGroup q) :=
+  inferInstanceAs (Group.IsFinitelyPresented
+    (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
+
 /-- The generator `τ` of the tame group, which stands for a generator of tame inertia. -/
 def τ : TameGroup q :=
   PresentedGroup.of false
@@ -76,6 +83,30 @@ private theorem τ_def : τ q = PresentedGroup.of false :=
   (rfl)
 
 private theorem arithFrob_def : arithFrob q = PresentedGroup.of true :=
+  (rfl)
+
+/-- The tame group is the group with presentation `⟨F, τ | F * τ * F⁻¹ = τ ^ q⟩`, where the
+generators `F` and `τ` have the indices `true` and `false`. -/
+def presentedGroupEquiv : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* TameGroup q :=
+  .refl _
+
+@[simp]
+theorem presentedGroupEquiv_of_true :
+    presentedGroupEquiv q (PresentedGroup.of true) = arithFrob q :=
+  (rfl)
+
+@[simp]
+theorem presentedGroupEquiv_of_false : presentedGroupEquiv q (PresentedGroup.of false) = τ q :=
+  (rfl)
+
+@[simp]
+theorem presentedGroupEquiv_symm_arithFrob :
+    (presentedGroupEquiv q).symm (arithFrob q) = PresentedGroup.of true :=
+  (rfl)
+
+@[simp]
+theorem presentedGroupEquiv_symm_τ :
+    (presentedGroupEquiv q).symm (τ q) = PresentedGroup.of false :=
   (rfl)
 
 /-- The defining relation of the tame group. -/

@@ -37,16 +37,11 @@ then so are all cosyzygies. -/
 theorem projective_cosyzygy (hS : S.IsCoresolution) (hlast : Module.Projective k (S.cosyzygy n).V)
     (hP : ∀ (i : ℕ) (hi : i < n), Module.Projective k (S.obj' (i + 2)).V) (i : ℕ) (hi : i ≤ n) :
     Module.Projective k (S.cosyzygy i).V := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hi
-  induction d generalizing i with
-  | zero =>
-    obtain rfl : i = n := by omega
-    exact hlast
-  | succ d ih =>
-    have hlt : i < n := by omega
-    have := ih (i + 1) (by omega) (by omega)
+  induction hi using Nat.decreasingInduction with
+  | self => exact hlast
+  | of_succ i hlt ih =>
     have := hP i hlt
-    obtain ⟨r, hr⟩ := exists_leftInverse_of_projective (hS.shortExact_cosyzygy i hlt)
+    obtain ⟨r, hr⟩ := (hS.shortExact_cosyzygy i hlt).rep_exists_leftInverse_of_projective
     exact .of_split (hS.cosyzygyι i).hom.toLinearMap r (LinearMap.ext hr)
 
 end Rep

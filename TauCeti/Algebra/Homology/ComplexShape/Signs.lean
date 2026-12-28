@@ -47,6 +47,9 @@ transported to it: the sign `(-1)ⁿ` in degree `n` (`ComplexShape.ε_up_ℕ`) a
 `(-1)^(p*q)` in bidegree `(p, q)` (`ComplexShape.σ_up_ℕ`). They give first-quadrant bicomplexes
 with cohomological differentials total complexes indexed by `ℕ`, and identify them with the total
 complexes of their flips.
+
+For any `TotalComplexShape c₁ c₂ c`, if `c₁.Rel p p'` and `c₂.Rel q' q`, then `(p', q')` and
+`(p, q)` have the same total degree (`ComplexShape.π_eq_of_rel`).
 -/
 
 public section
@@ -240,3 +243,11 @@ instance : TotalComplexShapeSymmetrySymmetry (ComplexShape.up ℕ) (ComplexShape
   σ_symm p q := by rw [ComplexShape.σ_up_ℕ, ComplexShape.σ_up_ℕ, Nat.mul_comm]
 
 end HomologicalComplex₂
+
+/-- If `p` is related to `p'` in `c₁` and `q'` is related to `q` in `c₂`, then `(p', q')` and
+`(p, q)` have the same total degree. -/
+theorem ComplexShape.π_eq_of_rel {I₁ I₂ J : Type*} (c : ComplexShape J)
+    {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} [TotalComplexShape c₁ c₂ c]
+    {p p' : I₁} (hp : c₁.Rel p p') {q' q : I₂} (hq : c₂.Rel q' q) :
+    ComplexShape.π c₁ c₂ c (p', q') = ComplexShape.π c₁ c₂ c (p, q) := by
+  rw [← ComplexShape.next_π₁ c₂ c hp, ComplexShape.next_π₂ c₁ c p hq]

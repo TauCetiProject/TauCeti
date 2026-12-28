@@ -103,14 +103,16 @@ theorem cup_cosyzygyδ_bijective_iff (M : Rep k G)
     obtain rfl : r = q + 1 := by omega
     obtain rfl : b = a + 1 := by omega
     have := Rep.projective_cosyzygy hS hlast hP 1 (by omega)
-    obtain ⟨s, hs⟩ := Rep.exists_leftInverse_of_projective (hS.shortExact_cosyzygy 0 hi)
+    obtain ⟨s, hs⟩ :=
+      (hS.shortExact_cosyzygy 0 hi).rep_exists_leftInverse_of_projective
     simp only [cosyzygyδ_zero, ModuleCat.comp_apply]
     exact (cup_map_right_bijective_iff M hS.cosyzygyZeroIso hb _).trans
       (cup_δ_bijective_iff_of_leftInverse M (hS.shortExact_cosyzygy 0 hi) hs ha
         (hM 0 hi _) (hM 0 hi _) y)
   | succ i ih =>
     have := Rep.projective_cosyzygy hS hlast hP (i + 2) hi
-    obtain ⟨s, hs⟩ := Rep.exists_leftInverse_of_projective (hS.shortExact_cosyzygy (i + 1) hi)
+    obtain ⟨s, hs⟩ :=
+      (hS.shortExact_cosyzygy (i + 1) hi).rep_exists_leftInverse_of_projective
     simp only [cosyzygyδ_succ, ModuleCat.comp_apply]
     exact (ih (q := q + 1) (a := a + 1) (by omega) (by omega) (by omega) _).trans
       (cup_δ_bijective_iff_of_leftInverse M (hS.shortExact_cosyzygy (i + 1) hi) hs ha

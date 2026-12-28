@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwistedConj
 
+import TauCeti.Algebra.Algebra.Equiv
+
 /-!
 # Twisted conjugacy on the points of an affine group
 
@@ -27,12 +29,20 @@ A morphism of affine groups `G' → G` over `R` is a bialgebra morphism `φ : H 
 coordinate rings. It acts on points by pre-composition, which commutes with `σ`, so it induces a
 map on classes and a functor on groupoids, compatibly with identities and composites.
 
+If `H` is cocommutative, that is, if `G` is commutative, the classes form a commutative group and
+the induced maps are homomorphisms.
+
 ## Main definitions
 
 * `AlgHom.TwistedConjClasses σ H`: the `σ`-conjugacy classes of the `A`-valued points.
 * `AlgHom.TwistedConjGroupoid σ H`: the groupoid of `σ`-twisted conjugation of the points.
 * `AlgHom.TwistedConjClasses.mapDomain σ φ`: the map on classes induced by `φ`.
+* `AlgHom.TwistedConjClasses.instCommGroup`: the group structure on the classes when `H` is
+  cocommutative, with the projection `AlgHom.TwistedConjClasses.mkHom σ` and the induced
+  homomorphisms `AlgHom.TwistedConjClasses.mapDomainHom σ φ`.
 * `AlgHom.TwistedConjGroupoid.mapDomain σ φ`: the functor on groupoids induced by `φ`.
+* `AlgHom.TwistedConjGroupoid.congrValue e he`: the equivalence of groupoids induced by an
+  isomorphism `e` of value algebras.
 
 ## References
 
@@ -73,6 +83,13 @@ noncomputable def mapDomain (φ : H →ₐc[R] H') :
     σ.TwistedConjClasses H' → σ.TwistedConjClasses H :=
   MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ)
 
+/-- The map induced by a morphism of coordinate rings is the map induced by the homomorphism
+`BialgHom.mapDomain φ` of groups of points. -/
+theorem mapDomain_eq_map (φ : H →ₐc[R] H') :
+    mapDomain σ φ =
+      MonoidHom.TwistedConjClasses.map (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ) :=
+  (rfl)
+
 /-- The induced map sends the class of a point `b` to the class of `b ∘ φ`. -/
 @[simp]
 theorem mapDomain_mk (φ : H →ₐc[R] H') (b : WithConv (H' →ₐ[R] A)) :
@@ -91,6 +108,41 @@ theorem mapDomain_comp (ψ : H' →ₐc[R] H'') (φ : H →ₐc[R] H') :
     mapDomain σ (ψ.comp φ) = mapDomain σ φ ∘ mapDomain σ ψ := by
   refine (MonoidHom.TwistedConjClasses.mk_surjective _).injective_comp_right (funext fun b ↦ ?_)
   simp only [Function.comp_apply, mapDomain_mk, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+section IsCocomm
+
+variable {σ} [Coalgebra.IsCocomm R H] [Coalgebra.IsCocomm R H']
+
+/-- The `σ`-conjugacy classes of the points of a commutative affine group form a commutative group.
+This is `MonoidHom.TwistedConjClasses.instCommGroup`, which is not found by unification over rings
+with several paths to their ring structure, such as completions. -/
+noncomputable instance instCommGroup : CommGroup (σ.TwistedConjClasses H) :=
+  inferInstance
+
+variable (σ) in
+/-- The projection of the points of a commutative affine group onto their `σ`-conjugacy classes, as
+a homomorphism. The group laws on classes are computed on representatives by `map_mul`, `map_one`
+and `map_inv` for this homomorphism. -/
+noncomputable def mkHom : WithConv (H →ₐ[R] A) →* σ.TwistedConjClasses H :=
+  MonoidHom.TwistedConjClasses.mkHom (A := WithConv (H →ₐ[R] A)) (mapValue σ)
+
+@[simp]
+theorem mkHom_apply (b : WithConv (H →ₐ[R] A)) : mkHom σ b = .mk _ b :=
+  MonoidHom.TwistedConjClasses.mkHom_apply (A := WithConv (H →ₐ[R] A)) b
+
+variable (σ) in
+/-- For commutative affine groups, the map on `σ`-conjugacy classes of points induced by a morphism
+of coordinate rings, as a homomorphism. -/
+noncomputable def mapDomainHom (φ : H →ₐc[R] H') :
+    σ.TwistedConjClasses H' →* σ.TwistedConjClasses H :=
+  MonoidHom.TwistedConjClasses.mapHom (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ σ)
+
+@[simp]
+theorem mapDomainHom_apply (φ : H →ₐc[R] H') (c : σ.TwistedConjClasses H') :
+    mapDomainHom σ φ c = mapDomain σ φ c :=
+  MonoidHom.TwistedConjClasses.mapHom_apply _ (BialgHom.mapValue_mapDomain φ σ) c
+
+end IsCocomm
 
 end TwistedConjClasses
 
@@ -135,6 +187,86 @@ a faithful functor. -/
 theorem faithful_mapDomain {φ : H →ₐc[R] H'} (hφ : Function.Surjective φ) :
     (mapDomain σ φ).Faithful :=
   faithful_map _ _ (BialgHom.mapDomain_injective_of_surjective φ hφ)
+
+variable {σ} {B : Type*} [CommSemiring B] [Algebra R B] {τ : B →ₐ[R] B}
+
+/-- An isomorphism `e : A ≃ₐ[R] B` of value algebras that intertwines `σ` with `τ` induces an
+equivalence from the groupoid of `σ`-twisted conjugation of the `A`-valued points to that of
+`τ`-twisted conjugation of the `B`-valued points. -/
+noncomputable def congrValue (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    σ.TwistedConjGroupoid H ≌ τ.TwistedConjGroupoid H :=
+  congr e.mapValueMulEquiv <| MonoidHom.ext fun b ↦ by
+    simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgEquiv.mapValueMulEquiv_apply]
+      using DFunLike.congr_fun (mapValue_comp_mapValue_eq (H := H) he) b
+
+/-- The equivalence induced by an isomorphism of value algebras is the functor induced by its
+action on points. -/
+@[simp]
+theorem congrValue_functor (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    (congrValue (H := H) e he).functor = map (mapValue (H := H) (e : A →ₐ[R] B))
+      (mapValue_comp_mapValue_eq he) :=
+  (congr_functor _ _).trans <|
+    map_congr (MonoidHom.ext e.mapValueMulEquiv_apply) _ _
+
+/-- The equivalence induced by an isomorphism `e` of value algebras applies `e` to conjugators. -/
+@[simp]
+theorem conjugator_congrValue_functor_map (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) {b c : σ.TwistedConjGroupoid H}
+    (g : b ⟶ c) : conjugator ((congrValue e he).functor.map g) =
+      mapValue (e : A →ₐ[R] B) (conjugator g) :=
+  conjugator_map_of_eq_map (congrValue_functor e he) g
+
+/-- The inverse of the equivalence induced by an isomorphism of value algebras is the functor
+induced by the action of the inverse isomorphism on points. -/
+@[simp]
+theorem congrValue_inverse (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) :
+    (congrValue (H := H) e he).inverse = map (mapValue (H := H) (e.symm : B →ₐ[R] A))
+      (mapValue_comp_mapValue_eq (by rw [e.symm_comp_eq_comp_symm_iff, he])) :=
+  (congr_inverse _ _).trans <|
+    map_congr (MonoidHom.ext e.mapValueMulEquiv_symm_apply) _ _
+
+/-- The inverse of the equivalence induced by an isomorphism `e` of value algebras applies `e.symm`
+to conjugators. -/
+@[simp]
+theorem conjugator_congrValue_inverse_map (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) {b c : τ.TwistedConjGroupoid H}
+    (g : b ⟶ c) : conjugator ((congrValue e he).inverse.map g) =
+      mapValue (e.symm : B →ₐ[R] A) (conjugator g) :=
+  conjugator_map_of_eq_map (congrValue_inverse e he) g
+
+/-- The unit of the equivalence induced by an isomorphism of value algebras has conjugator `1`. -/
+@[simp]
+theorem conjugator_congrValue_unit_app (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) (b : σ.TwistedConjGroupoid H) :
+    conjugator ((congrValue e he).unit.app b) = 1 :=
+  conjugator_congr_unit_app _ _ b
+
+/-- The inverse of the unit of the equivalence induced by an isomorphism of value algebras has
+conjugator `1`. -/
+@[simp]
+theorem conjugator_congrValue_unitInv_app (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) (b : σ.TwistedConjGroupoid H) :
+    conjugator ((congrValue e he).unitInv.app b) = 1 :=
+  conjugator_congr_unitInv_app _ _ b
+
+/-- The counit of the equivalence induced by an isomorphism of value algebras has
+conjugator `1`. -/
+@[simp]
+theorem conjugator_congrValue_counit_app (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) (b : τ.TwistedConjGroupoid H) :
+    conjugator ((congrValue e he).counit.app b) = 1 :=
+  conjugator_congr_counit_app _ _ b
+
+/-- The inverse of the counit of the equivalence induced by an isomorphism of value algebras has
+conjugator `1`. -/
+@[simp]
+theorem conjugator_congrValue_counitInv_app (e : A ≃ₐ[R] B)
+    (he : (e : A →ₐ[R] B).comp σ = τ.comp (e : A →ₐ[R] B)) (b : τ.TwistedConjGroupoid H) :
+    conjugator ((congrValue e he).counitInv.app b) = 1 :=
+  conjugator_congr_counitInv_app _ _ b
 
 end TwistedConjGroupoid
 

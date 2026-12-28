@@ -6,24 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
+public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Worked examples: unions of balls and percolation
 
-Two configurations of unit balls, one that does not connect and one that percolates.
+Two configurations of unit balls, one that does not connect and one that percolates, and a
+negative control for the superposition of Boolean models.
 
 * `TauCeti.two_notMem_originCluster`: in `ℝ`, the balls of radius `1` centred at `0` and `2` are
   tangent. They are open, so they do not meet, and `2` is not in the cluster of the origin. With
   closed balls the union would be an interval.
 * `TauCeti.percolates_sum_dirac_zsmul`: in a real normed space, unit balls centred at the integer
   multiples of a unit vector cover a line, so they percolate.
+* `TauCeti.map_add_self_booleanLaw_ne`: adding a sample of the Boolean model to itself doubles
+  every mass, which is not the model at twice the intensity: every count of the doubled
+  configuration is even, while at intensity `2 * γ > 0` the cylinder over the unit ball carries
+  exactly one point with positive probability. Superposition (`TauCeti.booleanLaw_add`) needs
+  independent summands.
 -/
 
 public section
 
-open MeasureTheory Measure Set Metric
+open MeasureTheory Measure ProbabilityTheory Set Metric TauCeti.Probability
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -64,5 +72,49 @@ theorem percolates_sum_dirac_zsmul {E : Type*} [SeminormedAddCommGroup E] [Norme
 /-- The measurability of the percolation event applies to Euclidean space. -/
 example (d : ℕ) : MeasurableSet {μ : Measure (EuclideanSpace ℝ (Fin d) × ℝ) | μ.Percolates} :=
   measurableSet_setOf_percolates
+
+/-- The Boolean model at intensity `0` does not percolate. -/
+example (d : ℕ) (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+    booleanLaw d 0 ν {μ | μ.Percolates} = 0 :=
+  booleanLaw_zero_setOf_percolates d ν
+
+/-- Negative control for superposition: adding a sample of the Boolean model to itself is not
+the model at twice the intensity. -/
+theorem map_add_self_booleanLaw_ne {d : ℕ} {γ : ℝ≥0} (hγ : γ ≠ 0) (ν : Measure ℝ)
+    [IsProbabilityMeasure ν] :
+    (booleanLaw d γ ν).map (fun μ ↦ μ + μ) ≠ booleanLaw d (2 * γ) ν := by
+  set A : Set (EuclideanSpace ℝ (Fin d) × ℝ) := ball 0 1 ×ˢ univ
+  have hA : MeasurableSet A := measurableSet_ball.prod MeasurableSet.univ
+  have hvol (c : ℝ≥0) : (c • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν) A =
+      c * volume (ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
+    simp [A, prod_prod]
+  have hfin (c : ℝ≥0) : (c • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν) A < ∞ := by
+    rw [hvol]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top
+  have hB : MeasurableSet {μ : Measure (EuclideanSpace ℝ (Fin d) × ℝ) | μ A = 1} :=
+    measurable_coe hA (measurableSet_singleton 1)
+  -- In the doubled configuration the count of `A` is twice a natural number, never `1`.
+  have h1 : (booleanLaw d γ ν).map (fun μ ↦ μ + μ) {μ | μ A = 1} = 0 := by
+    rw [map_apply (by fun_prop) hB, measure_eq_zero_iff_ae_notMem]
+    filter_upwards [(isPoissonRandomMeasure_booleanLaw d γ ν).ae_exists_eq_natCast hA (hfin γ)]
+      with μ ⟨n, hn⟩ hμ
+    simp only [mem_preimage, mem_ofPred_eq, add_apply, id_eq] at hn hμ
+    rw [hn] at hμ
+    norm_cast at hμ
+    omega
+  -- At intensity `2 * γ` the count of `A` is Poisson with a positive rate.
+  have h2 : booleanLaw d (2 * γ) ν {μ | μ A = 1} ≠ 0 := by
+    have hlaw := (isPoissonRandomMeasure_booleanLaw d (2 * γ) ν).hasLaw hA (hfin _)
+    have hrate : (((2 * γ : ℝ≥0) • (volume : Measure (EuclideanSpace ℝ (Fin d))).prod ν)
+        A).toNNReal ≠ 0 := by
+      rw [hvol, ENNReal.toNNReal_ne_zero]
+      exact ⟨mul_ne_zero (by simpa using hγ) (measure_ball_pos _ _ one_pos).ne',
+        (ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top).ne⟩
+    have := hlaw.measure_eq (p := fun x ↦ x = 1) (measurableSet_singleton 1)
+    simp only [id_eq] at this
+    rw [this, ofPred_eq_eq_singleton, map_apply Measurable.of_discrete (measurableSet_singleton 1)]
+    rw [show (Nat.cast : ℕ → ℝ≥0∞) ⁻¹' {1} = {1} by ext n; simp]
+    exact (poissonMeasure_singleton_ne_zero_iff _ 1).2 (Or.inl hrate)
+  exact fun h ↦ h2 (h ▸ h1)
 
 end TauCeti

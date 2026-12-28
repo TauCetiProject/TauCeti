@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # The chiral `Spinᶜ` Dirac operators are formal adjoints of each other
@@ -43,6 +46,13 @@ For a compactly supported smooth `ψ`, taking `φ = D_A^ε ψ` gives the **energ
 through which a Weitzenböck formula for `D_A⁻ D_A⁺` becomes an integral identity for a solution of
 the Dirac equation `D_A⁺ ψ = 0`.
 
+On a closed manifold every smooth section has compact support, so the adjointness holds for all
+smooth sections
+(`TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace`),
+and both sides are integrals of integrable functions
+(`TauCeti.SpinCStructure.integrable_re_inner_halfSpinorDiracOperator_left`,
+`TauCeti.SpinCStructure.integrable_re_inner_halfSpinorDiracOperator_right`).
+
 ## Main results
 
 * The chiral Dirac operators `D_A^ε` and `D_A^{-ε}` are formal adjoints of each other:
@@ -50,6 +60,11 @@ the Dirac equation `D_A⁺ ψ = 0`.
   `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right`.
 * `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_halfSpinorDiracOperator_self`:
   `∫ Re⟪D_A^{-ε} D_A^ε ψ, ψ⟫ dV = ∫ ‖D_A^ε ψ‖² dV`.
+* `TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace`:
+  the adjointness for all smooth sections on a closed manifold.
+* `TauCeti.SpinCStructure.integrable_re_inner_halfSpinorDiracOperator_left`,
+  `TauCeti.SpinCStructure.integrable_re_inner_halfSpinorDiracOperator_right`: on a closed manifold,
+  `Re⟪D_A^ε ψ, φ⟫` and `Re⟪ψ, D_A^{-ε} φ⟫` are integrable for smooth `ψ` and `φ`.
 
 ## References
 
@@ -105,7 +120,8 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
 
 -- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance : IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
+local instance instIsContinuousRiemannianBundleTangentSpaceDiracAdjoint :
+    IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
 
@@ -140,15 +156,7 @@ theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_lef
   let (δ : ℂ) : InnerProductSpace ℝ (o.HalfSpinModel hQ b ρ hρ δ) :=
     InnerProductSpace.complexToReal
   have hre {δ : ℂ} {x : B} (u v : s.halfSpinorBundle o hQ b ρ hρ δ x) :
-      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := by
-    obtain ⟨p, u, rfl⟩ := AssociatedBundle.exists_mk u
-    obtain ⟨v, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC) p).2 v
-    rw [AssociatedBundle.inner_mk, AssociatedBundle.inner_mk]
-    exact real_inner_eq_re_inner ℂ u v
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
+      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := inner_real_eq_re_inner ℂ u v
   have hω := s.isConnectionForm_connectionForm hs _ A'
     (LC.isConnectionForm_orthonormalFrameConnectionForm hLC) hA'
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
@@ -164,7 +172,7 @@ theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_lef
       Complex.neg_re]
   · -- The `Spinᶜ` connection is compatible with Clifford multiplication.
     simp only [cliffordMulL_apply_apply]
-    exact covariantDerivative_cliffordMul_connectionForm s hs A' LC hLC hA' hε'
+    exact covariantDerivative_cliffordMul_connectionForm s hs A' LC hLC hε'
       (hY.mdifferentiableAt (by simp)) (hτ.mdifferentiableAt (by simp)) X
 
 /-- **The chiral `Spinᶜ` Dirac operators are formal adjoints of each other**, when the second
@@ -221,5 +229,63 @@ theorem integral_re_inner_halfSpinorDiracOperator_halfSpinorDiracOperator_self
       (integral_congr_ae (.of_forall fun x ↦ ?_)))
   · exact inner_re_symm (𝕜 := ℂ) _ _
   · exact inner_self_eq_norm_sq (𝕜 := ℂ) _
+
+/-! ### Closed manifolds -/
+
+variable [CompactSpace B]
+
+/-- **The chiral `Spinᶜ` Dirac operators are formal adjoints of each other on a closed manifold.**
+With `B`, `s` and `A'` as in
+`TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_left`,
+and `B` compact, for all smooth sections `ψ` of `W^ε` and `φ` of `W^{ε'}`, `ε' = -ε`,
+
+`∫ Re⟪D_A^ε ψ, φ⟫ dV = ∫ Re⟪ψ, D_A^{ε'} φ⟫ dV`. -/
+theorem integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_compactSpace
+    (hε : ε' = -ε) (hA' : IsConnectionForm A')
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε' y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)))
+    (hφ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y (φ y))) :
+    ∫ x, (⟪s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B) hε
+          (isMetricCompatible_leviCivitaConnection IB) ψ x, φ x⟫_ℂ).re ∂riemannianVolume IB B =
+      ∫ x, (⟪ψ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B)
+          (neg_eq_iff_eq_neg.mp hε.symm) (isMetricCompatible_leviCivitaConnection IB) φ x⟫_ℂ).re
+        ∂riemannianVolume IB B :=
+  integral_re_inner_halfSpinorDiracOperator_left_eq_right s hs A' hε hA' hψ hφ
+    isClosed_closure.isCompact
+
+omit [IB.Boundaryless] in
+/-- On a closed manifold, `Re⟪D_A^ε ψ, φ⟫` is integrable for smooth sections `ψ` of `W^ε` and `φ`
+of `W^{ε'}`, `ε' = -ε`. -/
+theorem integrable_re_inner_halfSpinorDiracOperator_left
+    (hε : ε' = -ε) (hA' : IsConnectionForm A')
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε' y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)))
+    (hφ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y (φ y))) :
+    Integrable (fun x ↦ (⟪s.halfSpinorDiracOperator o hQ b ρ hρ hs A' (leviCivitaConnection IB B)
+      hε (isMetricCompatible_leviCivitaConnection IB) ψ x, φ x⟫_ℂ).re) (riemannianVolume IB B) :=
+  (s.continuous_re_inner_halfSpinorBundle (s.contMDiff_halfSpinorDiracOperator hs A'
+    (leviCivitaConnection IB B) hε (isMetricCompatible_leviCivitaConnection IB) hA' hψ)
+      hφ).integrable_of_compactSpace
+
+omit [IB.Boundaryless] in
+/-- On a closed manifold, `Re⟪ψ, D_A^{ε'} φ⟫` is integrable for smooth sections `ψ` of `W^ε` and
+`φ` of `W^{ε'}`, `ε = -ε'`. -/
+theorem integrable_re_inner_halfSpinorDiracOperator_right
+    (hε : ε = -ε') (hA' : IsConnectionForm A')
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε' y}
+    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)))
+    (hφ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y (φ y))) :
+    Integrable (fun x ↦ (⟪ψ x, s.halfSpinorDiracOperator o hQ b ρ hρ hs A'
+      (leviCivitaConnection IB B) hε (isMetricCompatible_leviCivitaConnection IB) φ x⟫_ℂ).re)
+      (riemannianVolume IB B) :=
+  (s.continuous_re_inner_halfSpinorBundle hψ (s.contMDiff_halfSpinorDiracOperator hs A'
+    (leviCivitaConnection IB B) hε (isMetricCompatible_leviCivitaConnection IB) hA'
+      hφ)).integrable_of_compactSpace
 
 end TauCeti.SpinCStructure

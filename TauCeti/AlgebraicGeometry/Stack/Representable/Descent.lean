@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.AlgebraicGeometry.Stack.Yoneda
 
 /-!
@@ -20,8 +21,8 @@ Let `g : Y' ⟶ Y` be a morphism of stacks in groupoids over schemes which is fp
 surjective: every object of `Y` lifts to `Y'` after pullback along the arrows of an fppf covering.
 Let `f : X ⟶ Y` be a morphism whose base change `Y' ×_Y X ⟶ Y'` is fully faithful on fibres and has
 a representable property `Q.presheaf`. Then `f` has `Q.presheaf`, when `Q` is a property of
-morphisms of schemes which is stable under base change, local on the target, satisfies fppf descent,
-and implies being locally of finite type, locally quasi-finite and separated.
+morphisms of schemes which is local on the target, satisfies fppf descent, and implies being locally
+of finite type, locally quasi-finite and separated.
 
 Being fully faithful on fibres descends (`twoFiberProduct.isFiberwiseFullyFaithful_of_fst`). For a
 fully faithful `f`, a base change `T ×_Y X` to a scheme `T` is a subsheaf of `h_T`. Its restriction
@@ -82,12 +83,12 @@ private lemma preimage_essImage_fst {T U : Scheme.{u}} (y : Hom (ofScheme T) Y)
       (g.naturalityObjIso s.op.toLoc _).symm ≪≫ (g.app _).toFunctor.mapIso b.symm
 
 /-- **Descent of representable properties of fully faithful morphisms.** Let `Q` be a property of
-morphisms of schemes which is stable under base change, local on the target, satisfies fppf descent,
-and implies being locally of finite type, locally quasi-finite and separated. Let `g : Y' ⟶ Y`
-be fppf-locally essentially surjective. If the projection `Y' ×_Y X ⟶ Y'` has the representable
-property `Q.presheaf` and is fully faithful on fibres, then `f : X ⟶ Y` has `Q.presheaf`. -/
+morphisms of schemes which is local on the target, satisfies fppf descent, and implies being locally
+of finite type, locally quasi-finite and separated. Let `g : Y' ⟶ Y` be fppf-locally essentially
+surjective. If the projection `Y' ×_Y X ⟶ Y'` has the representable property `Q.presheaf` and is
+fully faithful on fibres, then `f : X ⟶ Y` has `Q.presheaf`. -/
 theorem representableProperty_presheaf_of_fst {Q : MorphismProperty Scheme.{u}}
-    [Q.IsStableUnderBaseChange] [IsZariskiLocalAtTarget Q]
+    [IsZariskiLocalAtTarget Q]
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
     (hQ : Q ≤ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated :
       MorphismProperty Scheme.{u}))
@@ -102,12 +103,9 @@ theorem representableProperty_presheaf_of_fst {Q : MorphismProperty Scheme.{u}}
   obtain ⟨R, hR, hlift⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
     (η := g) (J := Scheme.fppfTopology)
     ((yonedaEquiv T Y).functor.obj y)
-  -- Instance search does not find the stability properties of `P`, so they are supplied by name.
-  let P : MorphismProperty Scheme.{u} := @Flat ⊓ @LocallyOfFinitePresentation
-  have : P.IsStableUnderBaseChange := .inf
-  have : P.IsMultiplicative := .inf
   obtain ⟨(𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T), hle⟩ :=
-    Scheme.exists_cover_of_mem_grothendieckTopology (P := P) hR
+    Scheme.exists_cover_of_mem_grothendieckTopology
+      (P := @Flat ⊓ @LocallyOfFinitePresentation) hR
   refine presheaf_ι_of_isSheaf_of_fppfCover hQ _
     (isSheaf_essImage (isFiberwiseFullyFaithful_fst y f hf)) 𝒰 fun i ↦ ?_
   obtain ⟨z, ⟨e⟩⟩ := hlift (𝒰.f i) (hle _ _ ⟨_⟩)

@@ -78,6 +78,8 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.eq_pair_of_card_eq_two_of_mem`: a two-element finset containing two distinct points is
+  the pair of them.
 * `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
   contains `b` has even size.
 * `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
@@ -348,6 +350,12 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- A two-element finset containing two distinct points is the pair of them. -/
+theorem eq_pair_of_card_eq_two_of_mem {α : Type*} [DecidableEq α] {s : Finset α} {x y : α}
+    (hs : #s = 2) (hxy : x ≠ y) (hx : x ∈ s) (hy : y ∈ s) : s = {x, y} :=
+  (eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.mpr hy))
+    (by rw [hs, card_pair hxy])).symm
 
 /-- A subset of a pair `{a, b}` of distinct elements that contains `a` exactly when it contains `b`
 has even size: it is empty or the whole pair. -/

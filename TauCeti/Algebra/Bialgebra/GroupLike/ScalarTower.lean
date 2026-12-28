@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Characters over an extension of a splitting ring
@@ -102,6 +102,17 @@ noncomputable def groupLikeScalarTowerEquiv
   (groupLikeBaseChangeEquiv (K := K) hspan).trans
     (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).mapGroupLike
 
+/-- The forward map of the character comparison is extension of coefficients.
+Use this explicitly when rewriting under an inverse. Keeping the equivalence visible to
+`simp` lets it cancel with its inverse before evaluating a character. -/
+theorem groupLikeScalarTowerEquiv_apply
+    (hspan : Submodule.span L
+      (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (x : _root_.GroupLike L (L ⊗[k] A)) :
+    groupLikeScalarTowerEquiv (K := K) hspan x = groupLikeScalarTowerHom x := by
+  simp only [groupLikeScalarTowerEquiv, groupLikeScalarTowerHom, MulEquiv.trans_apply,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, groupLikeBaseChangeEquiv_apply]
+
 /-- The character comparison extends coefficients and leaves the original bialgebra fixed. -/
 @[simp]
 theorem val_groupLikeScalarTowerEquiv
@@ -110,9 +121,7 @@ theorem val_groupLikeScalarTowerEquiv
     (x : _root_.GroupLike L (L ⊗[k] A)) :
     (groupLikeScalarTowerEquiv (K := K) hspan x).val =
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k A) x.val := by
-  simpa only [groupLikeScalarTowerEquiv, groupLikeScalarTowerHom, MulEquiv.trans_apply,
-    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, groupLikeBaseChangeEquiv_apply] using
-      val_groupLikeScalarTowerHom (K := K) x
+  rw [groupLikeScalarTowerEquiv_apply, val_groupLikeScalarTowerHom]
 
 /-- Compatible scalar automorphisms commute with extending a character through a tower.
 

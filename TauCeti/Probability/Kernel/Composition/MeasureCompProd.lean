@@ -22,7 +22,8 @@ that case is the main content of this file. It is the base-side counterpart of M
 
 Restricting the base, by contrast, always commutes with the composition-product, and restricting
 `μ ⊗ₘ κ` to a measurable set before projecting onto the first coordinate weights `μ` by the
-kernel masses of the vertical sections.
+kernel masses of the vertical sections. The composition-product is also monotone in the base and
+in the kernel, and homogeneous in the base.
 
 ## Main statements
 
@@ -44,6 +45,10 @@ kernel masses of the vertical sections.
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
+* `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
+  over a point `a` of the base has mass `μ {a}` times the `κ a`-mass of the section of `T` at `a`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter`
+  gives the scaling factor `ν {j} / μ {j}` for real masses over `j` when `ν ≪ μ`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
@@ -53,6 +58,11 @@ kernel masses of the vertical sections.
   integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
+  everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
+* `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
+* `MeasureTheory.Measure.compProd_smul_left'` — `(c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ)` without
+  s-finiteness hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
   as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
@@ -140,6 +150,43 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   rw [map_apply measurable_fst hs, compProd_apply (measurable_fst hs)]
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
+
+/-- If `f` is almost everywhere measurable for `μ ⊗ₘ κ`, then its integral over the kernel fibre is
+almost everywhere measurable for `μ`. -/
+theorem _root_.AEMeasurable.lintegral_compProd {μ : Measure W} [SFinite μ] {κ : Kernel W Z}
+    [IsSFiniteKernel κ] {f : W × Z → ℝ≥0∞} (hf : AEMeasurable f (μ ⊗ₘ κ)) :
+    AEMeasurable (fun x ↦ ∫⁻ z, f (x, z) ∂κ x) μ := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  exact ⟨fun x ↦ ∫⁻ z, g (x, z) ∂κ x, hg.lintegral_kernel_prod_right',
+    (ae_ae_of_ae_compProd hfg).mono fun x hx ↦ lintegral_congr_ae hx⟩
+
+/-- The composition-product is monotone in the base measure and in the kernel. Only the larger base
+measure and the larger kernel have to be s-finite. -/
+theorem compProd_mono {μ ν : Measure W} [SFinite ν] {κ η : Kernel W Z} [IsSFiniteKernel η]
+    (hμν : μ ≤ ν) (hκη : ∀ᵐ x ∂μ, κ x ≤ η x) : μ ⊗ₘ κ ≤ ν ⊗ₘ η := by
+  have : SFinite μ := sfinite_of_absolutelyContinuous hμν.absolutelyContinuous
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [hκ, Measure.zero_le]
+  refine Measure.le_iff.2 fun C hC ↦ ?_
+  rw [compProd_apply hC, compProd_apply hC]
+  exact (lintegral_mono_ae (hκη.mono fun x hx ↦ hx _)).trans (lintegral_mono' hμν le_rfl)
+
+/-- Scaling the base measure scales the composition-product. This is Mathlib's
+`MeasureTheory.Measure.compProd_smul_left` without its finiteness hypotheses: if `μ` or `κ` is not
+s-finite, then both sides are `0`. -/
+theorem compProd_smul_left' (c : ℝ≥0∞) (μ : Measure W) (κ : Kernel W Z) :
+    (c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ) := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [hκ]
+  by_cases hμ : SFinite μ
+  · exact compProd_smul_left c
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hcμ : ¬ SFinite (c • μ) := fun _ ↦ hμ <|
+    sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_smul hc)
+  simp [hμ, hcμ]
 
 /-- If a kernel factors through a measurable map `f : W → Y`, then pushing the base of the
 composition-product forward along `f` gives back the composition-product over the pushed-forward
@@ -269,6 +316,30 @@ theorem restrict_singleton_compProd (μ : Measure W) (a : W)
     (κ : Kernel W Z) [IsSFiniteKernel κ] :
     μ.restrict {a} ⊗ₘ κ = μ {a} • (κ a).map (Prod.mk a) := by
   rw [restrict_singleton, compProd_smul_left, dirac_compProd]
+
+/-- The part of an arbitrary set `T` in the fibre over a point `a` has mass `μ {a}` times the mass
+of the section of `T` at `a` under the row `κ a`. No measurability of `T` is needed. -/
+theorem compProd_apply_preimage_fst_singleton_inter [MeasurableSingletonClass W]
+    (μ : Measure W) [SFinite μ] (κ : Kernel W Z) [IsSFiniteKernel κ] (a : W) (T : Set (W × Z)) :
+    (μ ⊗ₘ κ) (Prod.fst ⁻¹' {a} ∩ T) = μ {a} * (κ a).map (Prod.mk a) T := by
+  rw [Set.inter_comm, ← restrict_apply' (measurable_fst (measurableSet_singleton a)),
+    ← Set.prod_univ, ← compProd_restrict_left μ κ (measurableSet_singleton a),
+    restrict_singleton_compProd, smul_apply, smul_eq_mul]
+
+/-- If `ν ≪ μ`, changing the base from `μ` to `ν` multiplies the real mass of the part of
+any set `T` over `j` by the ratio of the singleton masses. -/
+theorem AbsolutelyContinuous.measureReal_compProd_preimage_fst_singleton_inter
+    [MeasurableSingletonClass W] {μ ν : Measure W} [SigmaFinite μ] [SFinite ν] {κ : Kernel W Z}
+    (hac : ν ≪ μ) (j : W) (T : Set (W × Z)) :
+    (ν ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) =
+      ν.real {j} / μ.real {j} * (μ ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
+  simp only [measureReal_def, compProd_apply_preimage_fst_singleton_inter, ENNReal.toReal_mul]
+  rcases eq_or_ne (μ {j}) 0 with h | h
+  · simp [hac h, h]
+  · field_simp [ENNReal.toReal_ne_zero.mpr ⟨h, measure_singleton_lt_top.ne⟩]
 
 /-- Restricting a composition-product `μ ⊗ₘ κ` to a measurable set `A` and projecting onto the
 first coordinate weights the base measure `μ` by the kernel masses of the sections of `A`.

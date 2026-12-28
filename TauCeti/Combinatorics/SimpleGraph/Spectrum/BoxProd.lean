@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BoxProd
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
-import TauCeti.Data.Multiset.Product
+import TauCeti.Data.Multiset.Bind
 import TauCeti.LinearAlgebra.Matrix.Kronecker.KroneckerSum
 
 /-!

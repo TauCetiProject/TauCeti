@@ -119,10 +119,7 @@ noncomputable def ofLinearCharacterTensorIsoOfMulEqOne {χ ψ : G →* kˣ} (h :
       𝟙_ (Rep k G) :=
   Rep.mkIso (σ := Representation.trivial k G k)
     ((Representation.ofLinearCharacterTprodEquiv χ ψ).trans
-      (.mk (.refl k k) fun g ↦ by
-        rw [h, Representation.ofLinearCharacter_one]
-        ext
-        simp))
+      (Representation.Equiv.ofEq (by rw [h, Representation.ofLinearCharacter_one])))
 
 -- Not `@[simp]`: `simp` rewrites the carriers in the left-hand sides of the next two lemmas, so
 -- they would violate `simpNF`.
@@ -135,7 +132,7 @@ theorem ofLinearCharacterTensorIsoOfMulEqOne_hom_hom_tmul {χ ψ : G →* kˣ} (
   -- of representations and of the trivial representation, so the formula for `Rep.mkIso` applies.
   refine (Rep.mkIso_hom_hom_apply _ _).trans ?_
   exact (Representation.Equiv.trans_apply _ _ _).trans <|
-    (Representation.Equiv.mk_apply _ _).trans <| (LinearEquiv.refl_apply _).trans <|
+    (Representation.Equiv.ofEq_apply _ _).trans <|
       Representation.ofLinearCharacterTprodEquiv_tmul χ ψ x y
 
 /-- The inverse of `Rep.ofLinearCharacterTensorIsoOfMulEqOne` sends `x` to `1 ⊗ x`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.Orthogonal
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Projection
-import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 
 /-!
@@ -62,11 +61,21 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det`: the differential of the
   determinant `Spinᶜ(n) → U(1)` is its second component. The pointwise forms of these two are
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_apply`
-  and `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_apply`.
+  and `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_apply`, and the real weight of the
+  determinant is `Im ∘ ι_*` of the second component
+  (`CliffordAlgebra.spinCGroup.groupLieAlgebraWeight_detContinuousMonoidHom_apply`).
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
   tangent Lie algebras is the one induced by the local diffeomorphism
   (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
   connection form is built.
+* `CliffordAlgebra.spinCGroup.exists_groupLieAlgebraMap_ofCircle_eq`: an element of `spinᶜ(n)`
+  with zero `o(n)`-component is tangent to the central circle.
+* `CliffordAlgebra.spinCGroup.realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle_apply`,
+  `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_groupLieAlgebraMap_mulCircle`: multiplication
+  by the central circle `μ (a, w) = a [1, w]` does not change the rotation part, `π ∘ μ = π ∘ pr₁`
+  and `dπ (dμ (ξ, v)) = dπ ξ`, and satisfies `d det (dμ (ξ, v)) = d det ξ + 2 v`. These identities
+  give the connection of a twisted `Spinᶜ` structure.
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_chargeConj_comp_self`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj`,
   `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det_comp_chargeConj`: the differential `dχ` of
@@ -209,6 +218,23 @@ theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_def :
         (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1) (by simp) :=
   (rfl)
 
+/-- **An element of `spinᶜ(n) ≃ o(n) × u(1)` without rotation part is tangent to the central
+circle** `[1, z]`: it is the image of a tangent vector of the circle under the differential of
+`z ↦ [1, z]`. -/
+theorem exists_groupLieAlgebraMap_ofCircle_eq {ξ : GroupLieAlgebra IC G}
+    (h : (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).1 = 0) :
+    ∃ γ : GroupLieAlgebra (𝓡 1) Circle,
+      ξ = (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC γ := by
+  refine ⟨(2 : ℝ)⁻¹ • (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2, ?_⟩
+  refine Eq.trans ?_ (groupLieAlgebraEquivOfIsLocalDiffeomorphAt_symm_zero_prod n hQ
+    (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
+    (realToOrthogonalProdDetSmooth_ofCircle n hQ) _)
+  refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
+  rw [← realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  -- The tangent Lie algebra of `O(n) × U(1)` is definitionally its model space, a product: so
+  -- `Prod.ext` applies, and the zero in `h` is the first component of `(0, v)`.
+  exact Prod.ext h rfl
+
 /-- The linear isomorphism `spinᶜ(n) ≃L[ℝ] o(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
 theorem coe_realToOrthogonalProdDetGroupLieAlgebraEquiv :
@@ -307,6 +333,87 @@ theorem groupLieAlgebraMap_det_apply (ξ : GroupLieAlgebra IC G) :
   -- As for the rotation part, `ContinuousLinearMap.snd` at `e ξ` is `(e ξ).2` by definition.
   DFunLike.congr_fun (groupLieAlgebraMap_det n hQ) ξ
 
+/-- **The real weight of the determinant**: the real weight `ξ ↦ Im (ι_* (d det ξ))` of the
+determinant character is `Im ∘ ι_*` applied to `(e ξ).2`, for the isomorphism
+`e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraWeight_detContinuousMonoidHom_apply (ξ : GroupLieAlgebra IC G) :
+    (detContinuousMonoidHom (realCliffordForm n 0) hQ).groupLieAlgebraWeight IC ξ =
+      imCircleLieAlgebra (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ξ).2 := by
+  have hdet : ((detContinuousMonoidHom (realCliffordForm n 0) hQ : G →ₜ* Circle) : G →* Circle) =
+      det (realCliffordForm n 0) hQ :=
+    MonoidHom.ext (detContinuousMonoidHom_apply _ hQ)
+  rw [ContinuousMonoidHom.groupLieAlgebraWeight_apply, hdet, groupLieAlgebraMap_det_apply]
+
+/-! ### The differential of multiplication by the central circle -/
+
+/-- **Multiplication by the central circle does not change the rotation part**: `π ∘ μ = π ∘ pr₁`
+for the rotation part `π : Spinᶜ(n) → O(n)` and `μ (a, w) = a [1, w]`. -/
+theorem realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.comp
+        (mulCircle (realCliffordForm n 0) hQ) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.comp (MonoidHom.fst G Circle) :=
+  MonoidHom.ext fun g ↦ congrArg (realCliffordSpecialOrthogonalToOrthogonal n) <|
+    Subtype.ext ((coe_realToSpecialOrthogonalRange_apply n hQ _).trans
+      ((congrArg _ (toSpecialOrthogonal_mulCircle _ hQ g)).trans
+        (coe_realToSpecialOrthogonalRange_apply n hQ g.1).symm))
+
+/-- **Multiplication by the central circle does not change the rotation part**, infinitesimally:
+`dπ (dμ ζ) = dπ (d pr₁ ζ)` for the rotation part `π : Spinᶜ(n) → O(n)` and `μ (a, w) = a [1, w]`.
+-/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle_apply
+    (ζ : GroupLieAlgebra ((IC).prod (𝓡 1)) (G × Circle)) :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((mulCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((MonoidHom.fst G Circle).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) := by
+  have hπ := (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange
+    n hQ).mdifferentiableAt (x := 1) (by simp)
+  have hfst : MDifferentiableAt ((IC).prod (𝓡 1)) IC (MonoidHom.fst G Circle) 1 := by
+    rw [MonoidHom.coe_fst]
+    exact mdifferentiableAt_fst
+  have h := congrArg (fun φ ↦ φ.groupLieAlgebraMap ((IC).prod (𝓡 1))
+    (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ζ)
+    (realCliffordSpecialOrthogonalToOrthogonal_comp_comp_mulCircle n hQ)
+  simpa only [MonoidHom.groupLieAlgebraMap_comp _ _ hπ
+      ((contMDiff_realMulCircle n hQ).mdifferentiableAt (by simp)),
+    MonoidHom.groupLieAlgebraMap_comp _ _ hπ hfst,
+    ContinuousLinearMap.comp_apply] using h
+
+/-- **The determinant doubles the central direction**: `d det` sends the tangent vector `v` of the
+central circle `[1, z]` to `2 v`, since `det [1, z] = z²`. -/
+@[simp]
+theorem groupLieAlgebraMap_det_groupLieAlgebraMap_ofCircle (v : GroupLieAlgebra (𝓡 1) Circle) :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)
+        ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) = (2 : ℝ) • v := by
+  rw [groupLieAlgebraMap_det_apply, realToOrthogonalProdDetGroupLieAlgebraEquiv_def]
+  exact congrArg Prod.snd
+    (groupLieAlgebraEquivOfIsLocalDiffeomorphAt_groupLieAlgebraMap_ofCircle n hQ _
+      (realToOrthogonalProdDetSmooth_ofCircle n hQ) v)
+
+/-- **The determinant of a product with the central circle**, infinitesimally: for the
+multiplication `μ (a, w) = a [1, w]`, `d det (dμ (ξ, v)) = d det ξ + 2 v`, since
+`det (a [1, w]) = det a · w²`. -/
+@[simp]
+theorem groupLieAlgebraMap_det_groupLieAlgebraMap_mulCircle
+    (ζ : GroupLieAlgebra ((IC).prod (𝓡 1)) (G × Circle)) :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)
+        ((mulCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) =
+      (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)
+          ((MonoidHom.fst G Circle).groupLieAlgebraMap ((IC).prod (𝓡 1)) IC ζ) +
+        (2 : ℝ) • (MonoidHom.snd G Circle).groupLieAlgebraMap ((IC).prod (𝓡 1)) (𝓡 1) ζ := by
+  have hμ : MDifferentiableAt ((IC).prod (𝓡 1)) IC (mulCircle (realCliffordForm n 0) hQ) 1 :=
+    (contMDiff_realMulCircle n hQ).mdifferentiableAt (by simp)
+  -- `μ` is the identity on the first factor and the central circle on the second.
+  rw [MonoidHom.groupLieAlgebraMap_apply_eq_add_of_prod _ hμ, mulCircle_comp_inl,
+    MonoidHom.groupLieAlgebraMap_id, ContinuousLinearMap.id_apply,
+    mulCircle_comp_inr, map_add, groupLieAlgebraMap_det_groupLieAlgebraMap_ofCircle]
+
 /-! ### The differential of charge conjugation -/
 
 /-- Charge conjugation `χ : [s, z] ↦ [s, z⁻¹]` of `Spinᶜ(n)` is differentiable at the identity. -/
@@ -385,11 +492,8 @@ theorem groupLieAlgebraMap_det_comp_chargeConj :
       invMonoidHom.comp (det (realCliffordForm n 0) hQ) :=
     MonoidHom.ext fun g ↦ det_chargeConj (realCliffordForm n 0) hQ g
   rw [← MonoidHom.groupLieAlgebraMap_comp _ _ hdet (mdifferentiableAt_chargeConj n hQ), hcomp,
-    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet]
-  ext ξ
-  rw [ContinuousLinearMap.comp_apply, MonoidHom.groupLieAlgebraMap_apply, coe_invMonoidHom,
-    GroupLieAlgebra.mfderiv_inv_one_apply]
-  simp
+    MonoidHom.groupLieAlgebraMap_comp _ _ hinv hdet, MonoidHom.groupLieAlgebraMap_invMonoidHom,
+    ContinuousLinearMap.neg_comp, ContinuousLinearMap.id_comp]
 
 /-- **Charge conjugation negates the differential of the determinant**, pointwise:
 `d det (dχ ξ) = -d det ξ`. -/

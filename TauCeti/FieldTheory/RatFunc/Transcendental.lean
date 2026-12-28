@@ -9,11 +9,10 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
-import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Automorphism
+import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
-import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The rational function field as a base for a transcendental element
@@ -558,20 +557,13 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
     letI := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
     IsFractionRing R[X] K⟮y⟯ := by
   let := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
-  -- `K(y)` is a fraction field of `K[X]`, transported from `RatFunc K`.
-  let := (aeval (R := K) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  let e : RatFunc K ≃ₐ[K[X]] K⟮y⟯ :=
-    .ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv
-      (RatFunc.algEquivOfTranscendental_algebraMap y hy)
-  have : IsFractionRing K[X] K⟮y⟯ := IsLocalization.isLocalization_of_algEquiv _ e
-  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  -- Transport the fraction field `K(X)` of `R[X]` along `K(X) ≃ K(y)`.
   let : Algebra R[X] K[X] := Polynomial.algebra R K
-  have : IsScalarTower R[X] K[X] K⟮y⟯ := .of_algebraMap_eq fun f ↦ by
-    simp only [RingHom.algebraMap_toAlgebra, coe_mapRingHom,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_map_algebraMap]
-  have := Polynomial.isLocalization (nonZeroDivisors R) K
-  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing ((nonZeroDivisors R).map C)
-    K[X] _ (map_le_nonZeroDivisors_of_injective C C_injective le_rfl)
+  have := isFractionRing_polynomial_ratFunc R K
+  refine IsLocalization.isLocalization_of_algEquiv _
+    (.ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv fun f ↦ ?_ :
+      RatFunc K ≃ₐ[R[X]] K⟮y⟯)
+  rw [IsScalarTower.algebraMap_apply R[X] K[X] (RatFunc K)]
+  simp [RingHom.algebraMap_toAlgebra, aeval_map_algebraMap]
 
 end TauCeti
