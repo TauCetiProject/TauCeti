@@ -96,6 +96,8 @@ theorem MovesTo.induction_on {n m : ℕ} {G : GridDiagram n} {G' : GridDiagram m
     (rel : ∀ {A B}, IsMove A B → motive A B)
     (trans : ∀ {A B C}, MovesTo A.2 B.2 → MovesTo B.2 C.2 →
       motive A B → motive B C → motive A C) : motive ⟨n, G⟩ ⟨m, G'⟩ := by
+  -- The equivalence closure is identified with the transitive closure using Mathlib's
+  -- `Relation.eqvGen_le`, and the induction is `Relation.TransGen.trans_induction_on`.
   -- A row rotation followed by its reverse shows that chains of moves are reflexive.
   have hrow (A : Σ n, GridDiagram n) : IsMove A ⟨A.1, A.2.relabelRows (finRotate A.1)⟩ :=
     .cyclicRows (.inl rfl)

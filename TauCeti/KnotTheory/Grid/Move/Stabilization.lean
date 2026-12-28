@@ -116,26 +116,29 @@ theorem induction_on {motive : GridDiagram n → GridDiagram n → Prop}
     motive G G' := by
   let r (H H' : GridDiagram n) : Prop :=
     H' = H.relabelRows (finRotate n) ∨ H' = H.relabelColumns (finRotate n) ∨ IsCommutation H H'
-  -- A cyclic permutation has finite order, so repeating it leads back to the start.
+  -- A cyclic permutation has finite order, so repeating it leads back to the start. The steps are
+  -- chained and reversed with Mathlib's `Nat.rel_of_forall_rel_succ_of_lt`,
+  -- `Relation.transGen_minimal` and `Relation.TransGen.trans_induction_on`.
   have back (f : Equiv.Perm (Fin n) → GridDiagram n → GridDiagram n) (hf₁ : ∀ H, f 1 H = H)
       (hf : ∀ σ τ H, f σ (f τ H) = f (σ * τ) H) (hr : ∀ H, r H (f (finRotate n) H))
       (H : GridDiagram n) : Relation.TransGen r (f (finRotate n) H) H := by
-    have h := Relation.TransGen.lift (p := r) (fun i ↦ f (finRotate n ^ i) H) (fun _ _ ↦ id) _ _ <|
-      transGen_of_succ_of_lt (n := 1) (m := 2 * orderOf (finRotate n))
-        (fun i j ↦ r (f (finRotate n ^ i) H) (f (finRotate n ^ j) H))
-        (fun i _ ↦ by rw [Nat.succ_eq_succ, pow_succ', ← hf]; exact hr _)
-        (by have := orderOf_pos (finRotate n); omega)
-    dsimp only [Function.onFun] at h
+    have h := Nat.rel_of_forall_rel_succ_of_lt (Relation.TransGen r)
+      (f := fun i ↦ f (finRotate n ^ i) H) (fun i ↦ .single (by rw [pow_succ', ← hf]; exact hr _))
+      (show 1 < 2 * orderOf (finRotate n) by have := orderOf_pos (finRotate n); omega)
     rwa [pow_one, pow_mul', pow_orderOf_eq_one, one_pow, hf₁] at h
-  have back_rows := back (fun σ H ↦ H.relabelRows σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
-    fun _ ↦ .inl rfl
+  have back_rows := back (fun σ H ↦ H.relabelRows σ)
+    (fun _ ↦ by simp only [Equiv.Perm.one_def, relabelRows_refl])
+    (fun _ _ _ ↦ by simp only [Equiv.Perm.mul_def, relabelRows_relabelRows]) fun _ ↦ .inl rfl
+  have back_columns := back (fun σ H ↦ H.relabelColumns σ)
+    (fun _ ↦ by simp only [Equiv.Perm.one_def, relabelColumns_refl])
+    (fun _ _ _ ↦ by simp only [Equiv.Perm.mul_def, relabelColumns_relabelColumns])
+    fun _ ↦ .inr (.inl rfl)
   have hsymm {A B} (h : Relation.TransGen r A B) : Relation.TransGen r B A := by
-    refine Relation.TransGen.trans_induction_on (motive := fun {A B} _ ↦ Relation.TransGen r B A)
-      h (fun {A _} h ↦ ?_) fun _ _ ih ih' ↦ ih'.trans ih
+    refine Relation.transGen_minimal (r' := Function.swap (Relation.TransGen r))
+      (fun A _ h ↦ ?_) A B h
     rcases h with rfl | rfl | h
     · exact back_rows A
-    · exact back (fun σ H ↦ H.relabelColumns σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
-        (fun _ ↦ .inr (.inl rfl)) A
+    · exact back_columns A
     · exact .single (.inr (.inr (isCommutation_comm.mp h)))
   have : IsEquiv _ (Relation.TransGen r) :=
     { refl := fun H ↦ .head (.inl rfl) (back_rows H)
