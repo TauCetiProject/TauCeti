@@ -55,6 +55,12 @@ instance (θ : (pullback f).obj M ⟶ N) [IsIso θ] {Y : Scheme.{u}} (q : Y ⟶ 
   rw [baseChangeHom_def]
   infer_instance
 
+/-- Base change of an epimorphism is an epimorphism. -/
+instance epi_baseChangeHom (θ : (pullback f).obj M ⟶ N) [Epi θ] {Y : Scheme.{u}} (q : Y ⟶ S') :
+    Epi (baseChangeHom θ q) := by
+  rw [baseChangeHom_def]
+  infer_instance
+
 /-- Postcomposing `θ` with a morphism `ψ` postcomposes `baseChangeHom θ q` with the pullback of
 `ψ`. -/
 @[reassoc]
