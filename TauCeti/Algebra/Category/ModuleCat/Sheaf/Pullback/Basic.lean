@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Adjunction.Additive
 
 /-!
 # Pullback of sheaves of modules
@@ -52,13 +52,23 @@ instance (priority := low) TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom
     (PresheafOfModules.pushforward.{u} φ.hom).IsRightAdjoint :=
   PresheafOfModules.instIsRightAdjointPushforward (F := F) φ.hom
 
-/-- Pullback of modules along a morphism of ringed small sites is additive. -/
-instance SheafOfModules.additive_pullback :
-    (SheafOfModules.pullback.{u} φ).Additive :=
-  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts (SheafOfModules.pullback.{u} φ)
-  Functor.additive_of_preservesBinaryBiproducts _
-
 end SmallSites
+
+section Additivity
+
+universe v
+
+variable {C D : Type*} [Category* C] [Category* D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D}
+  {S : Sheaf J RingCat.{u}} {R : Sheaf K RingCat.{u}} [Functor.IsContinuous F J K]
+  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
+  [(SheafOfModules.pushforward.{v} φ).IsRightAdjoint]
+
+/-- Pullback of modules is additive when pushforward has a left adjoint. -/
+instance SheafOfModules.additive_pullback : (SheafOfModules.pullback.{v} φ).Additive :=
+  (SheafOfModules.pullbackPushforwardAdjunction φ).left_adjoint_additive
+
+end Additivity
 
 section Unit
 
