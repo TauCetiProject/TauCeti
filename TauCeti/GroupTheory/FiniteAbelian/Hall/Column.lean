@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Quotient
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 
@@ -85,22 +86,6 @@ theorem hallCoeff_columnClass_pos_iff (hp : p.Prime) (A B : FinAbPGroupClass) (m
       exact mul_left_cancel₀ (pow_ne_zero _ hp.ne_zero) hc
     · exact fun x ↦ Subtype.ext (hk x x.property)
 
-/-- **Descending induction on tail sums.** A property `P j rⱼ` of the tail sums
-`rⱼ = ∑_{j ≤ i < L} fᵢ` holds for every `j` if it holds from `L` on, where `rⱼ = 0`, and passes
-from `j + 1` to `j` below `L`, where `rⱼ = fⱼ + rⱼ₊₁`. -/
-private theorem forall_sum_Ico {f : ℕ → ℕ} {L : ℕ} {P : ℕ → ℕ → Prop}
-    (hzero : ∀ j, L ≤ j → P j 0) (hstep : ∀ j < L, ∀ r, P (j + 1) r → P j (f j + r)) (j : ℕ) :
-    P j (∑ i ∈ Ico j L, f i) := by
-  rcases le_or_gt L j with hj | hj
-  · rw [Ico_eq_empty_of_le hj, sum_empty]
-    exact hzero j hj
-  · refine Nat.decreasingInduction (motive := fun j _ ↦ P j (∑ i ∈ Ico j L, f i))
-      (fun k hk ih ↦ ?_) ?_ hj.le
-    · rw [sum_eq_sum_Ico_succ_bot hk]
-      exact hstep k hk _ ih
-    · rw [Ico_self, sum_empty]
-      exact hzero L le_rfl
-
 /-- The successive differences `b j + ρ j = a j + ρ (j + 1)` determine `ρ` as the tail sums of
 `a - b`, when `b ≤ a`, `ρ ≤ a` and `a` vanishes from `L` on. -/
 private theorem forall_add_eq_iff_forall_eq_sum_Ico {a b ρ : ℕ → ℕ} {L : ℕ}
@@ -109,7 +94,8 @@ private theorem forall_add_eq_iff_forall_eq_sum_Ico {a b ρ : ℕ → ℕ} {L : 
   constructor
   · intro h
     -- descend from `L`, where both sides vanish
-    refine forall_sum_Ico (P := fun j r ↦ ρ j = r) (fun j hj ↦ ?_) (fun j _ r ih ↦ ?_)
+    refine sum_Ico_decreasingInduction (P := fun j r ↦ ρ j = r) (fun j hj ↦ ?_)
+      (fun j _ r ih ↦ ?_)
     · exact Nat.eq_zero_of_le_zero (ha j hj ▸ hρ j)
     · have := h j
       have := hba j
@@ -125,16 +111,6 @@ private theorem forall_add_eq_iff_forall_eq_sum_Ico {a b ρ : ℕ → ℕ} {L : 
     · rw [sum_eq_sum_Ico_succ_bot hj]
       have := hba j
       omega
-
-/-- The cells of `λ / μ` number `∑ⱼ (λ'ⱼ - μ'ⱼ)`, summed over the columns of `λ`. -/
-private theorem sum_range_colLen_tsub_colLen {A B : FinAbPGroupClass} {m : ℕ}
-    (h : ofPartition B.2 ≤ ofPartition A.2) (hm : A.1 = B.1 + m) :
-    ∑ j ∈ range ((ofPartition A.2).rowLen 0),
-      ((ofPartition A.2).colLen j - (ofPartition B.2).colLen j) = m := by
-  have hA := sum_colLen_eq_card (ofPartition A.2) le_rfl
-  have hB := sum_colLen_eq_card (ofPartition B.2) (rowLen_le_of_le h 0)
-  rw [card_ofPartition, Fin.sum_univ_eq_sum_range] at hA hB
-  rw [sum_tsub_distrib _ fun j _ ↦ colLen_le_of_le h j, hA, hB, hm, Nat.add_sub_cancel_left]
 
 /-- The flag `A_λ[p] ∩ p^j A_λ` of the socle of `A_λ`, as subspaces over `ZMod p`. -/
 private def socleFlag (p : ℕ) (A : FinAbPGroupClass)
@@ -240,8 +216,8 @@ private theorem nonempty_quotient_map_subtype_iff (hp : p.Prime) {B : FinAbPGrou
     exact ⟨(socleFlag_zero (p := p) (A := A)) ▸ le_top, h1⟩
   · rintro ⟨-, h1⟩
     refine ⟨h1, (h1 0).trans ?_, fun x ↦ Subtype.ext ?_⟩
-    · rw [← Finset.range_eq_Ico]
-      exact sum_range_colLen_tsub_colLen h.le hm
+    · rw [← Finset.range_eq_Ico, sum_range_colLen_tsub_colLen h.le le_rfl, card_ofPartition,
+        card_ofPartition, hm, Nat.add_sub_cancel_left]
     · exact AddSubgroup.torsionBy.nsmul_iff.mp (AddSubgroup.map_subtype_le _ x.property)
 
 /-- The subgroups counted by `G^λ_{μ(1^m)}(p)` are the subspaces of the socle with the
@@ -324,7 +300,7 @@ private theorem cast_sum_exponent_eq {a b : ℕ → ℕ} (L : ℕ) (hba : ∀ j,
   -- the tail sums stay below the column lengths
   have hrle (j : ℕ) : r j ≤ a j := by
     rw [← hr]
-    refine forall_sum_Ico (P := fun j r ↦ r ≤ a j) (fun j _ ↦ Nat.zero_le _)
+    refine sum_Ico_decreasingInduction (P := fun j r ↦ r ≤ a j) (fun j _ ↦ Nat.zero_le _)
       (fun j _ r ih ↦ ?_) j
     have := hab j
     have := hba j
@@ -384,10 +360,15 @@ theorem hallCoeff_columnClass (hp : p.Prime) {A B : FinAbPGroupClass} {m : ℕ}
       ((ofPartition A.2).colLen j - (ofPartition B.2).colLen j)
     rwa [Units.val_inv_eq_inv_val, Units.val_mk0, Nat.sub_add_cancel (by have := hab j; omega)]
       at h'
+  -- the cells of `λ / μ` number `m`
+  have hsum : ∑ j ∈ range ((ofPartition A.2).rowLen 0),
+      ((ofPartition A.2).colLen j - (ofPartition B.2).colLen j) = m := by
+    rw [sum_range_colLen_tsub_colLen h.le le_rfl, card_ofPartition, card_ofPartition, hm,
+      Nat.add_sub_cancel_left]
   rw [hallCoeff_columnClass_eq_prod hp h hm,
     sum_cells_fst_eq_sum_range_choose _ (le_refl ((ofPartition A.2).rowLen 0)),
     sum_cells_fst_eq_sum_range_choose _ (rowLen_le_of_le h.le 0),
-    ← sum_range_colLen_tsub_colLen h.le hm]
+    ← hsum]
   push_cast [hG]
   rw [prod_congr rfl fun j _ ↦ by rw [← hrec j, ← mul_assoc, ← pow_add], prod_mul_distrib,
     prod_pow_eq_pow_sum, ← zpow_natCast]
