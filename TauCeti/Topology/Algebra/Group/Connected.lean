@@ -13,9 +13,14 @@ public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.ConnectedComponents
 
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.GroupTheory.NoncommCoprod
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Connected.CardComponents
 import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.Preconnected
 
 /-!
 # Connectedness of topological groups
@@ -98,6 +103,12 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   finite kernel maps the identity component onto the identity component.
 * `Subgroup.map_ambientConnectedComponentOfOne_comap`: such a homomorphism `f`, open as a map onto
   its range, maps the identity component of `f⁻¹(C)` onto that of `C ∩ f(G)`.
+* `Subgroup.exists_isPreconnected_of_mem_ambientConnectedComponentOfOne`: for commuting σ-compact
+  subgroups `A` and `N` with finite intersection, an element of the identity component of `C ∩ A N`
+  is the product of a pair in a connected set of pairs that contains `(1, 1)` and has all its
+  products in `C`.
+* `IsPreconnected.commute_fst_of_forall_commute_mul`: an element that commutes with the products of
+  the pairs in such a set commutes with their first components.
 * `ContinuousMulEquiv.map_connectedComponentOfOne`: a continuous multiplicative equivalence maps
   the identity component onto the identity component.
 * `ContinuousMulEquiv.connectedComponentOfOneCongr`: the isomorphism `G⁰ ≃ₜ* G'⁰` of identity
@@ -560,42 +571,21 @@ private theorem map_connectedComponentOfOne_eq_top_of_finite_ker {G' : Type*} [G
     [TopologicalSpace G'] [IsTopologicalGroup G'] [PreconnectedSpace G'] {f : G →* G'}
     (hf : Continuous f) (hopen : IsOpenMap f) [Finite f.ker] :
     (Subgroup.connectedComponentOfOne G).map f = ⊤ := by
-  have hsurj : Function.Surjective f := MonoidHom.range_eq_top.mp <| Subgroup.coe_eq_univ.mp <|
-    IsClopen.eq_univ ⟨f.range.isClosed_of_isOpen hopen.isOpen_range, hopen.isOpen_range⟩
-      f.range.coe_nonempty
-  -- The image of a nonempty clopen set is clopen, hence everything.
-  have himage {A : Set G} (hA : IsClopen A) (hne : A.Nonempty) : f '' A = univ := by
-    refine IsClopen.eq_univ ⟨(hopen.isQuotientMap hf hsurj).isClosed_preimage.mp ?_,
-      hopen A hA.isOpen⟩ (hne.image f)
-    have hsat : f ⁻¹' (f '' A) = ⋃ k : f.ker, (fun x ↦ x * (k : G)) ⁻¹' A := by
-      ext x
-      simp only [mem_preimage, mem_image, mem_iUnion]
-      exact ⟨fun ⟨a, ha, hax⟩ ↦ ⟨⟨x⁻¹ * a, f.eq_iff.mp hax⟩, by simpa using ha⟩,
-        fun ⟨k, hk⟩ ↦ ⟨_, hk, by simp [f.mem_ker.mp k.property]⟩⟩
-    exact hsat ▸ isClosed_iUnion_of_finite fun k ↦ hA.isClosed.preimage (continuous_mul_const _)
-  -- Among the clopen neighbourhoods of `1`, let `A` contain the fewest elements of the kernel.
-  obtain ⟨A, ⟨hA, hA1⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun A : Set G ↦ IsClopen A ∧ 1 ∈ A) (fun A ↦ (A ∩ f.ker).ncard) ⟨univ, isClopen_univ, trivial⟩
-  -- Every clopen neighbourhood of `1` contains `A`, as a nonempty clopen difference would contain
-  -- an element of the kernel.
-  have hAB {B : Set G} (hB : IsClopen B) (hB1 : 1 ∈ B) : A ⊆ B := by
-    by_contra h
-    obtain ⟨k, hk, hk1⟩ := (himage (hA.diff hB) (sdiff_nonempty.mpr h)).ge (mem_univ 1)
-    exact (hmin ⟨hA.inter hB, hA1, hB1⟩ (ncard_le_ncard (by grind) (toFinite _))).not_gt <|
-      ncard_lt_ncard (ssubset_iff_exists.mpr ⟨by grind, k, ⟨hk.1, hk1⟩, by grind⟩) (toFinite _)
-  have hconn : IsPreconnected A := by
-    refine isPreconnected_iff_preconnectedSpace.mpr (preconnectedSpace_iff_clopen.mpr fun s hs ↦ ?_)
-    have hval {t : Set A} (ht : IsClopen t) : IsClopen ((↑) '' t : Set G) :=
-      ⟨hA.isClosed.isClosedMap_subtypeVal t ht.isClosed, hA.isOpen.isOpenMap_subtypeVal t ht.isOpen⟩
-    have huniv {t : Set A} (ht : IsClopen t) (h1 : ⟨1, hA1⟩ ∈ t) : t = univ :=
-      eq_univ_of_forall fun a ↦ Subtype.val_injective.mem_set_image.mp
-        (hAB (hval ht) ⟨_, h1, rfl⟩ a.property)
-    by_cases h1 : ⟨1, hA1⟩ ∈ s
-    · exact .inr (huniv hs h1)
-    · exact .inl (compl_univ_iff.mp (huniv hs.compl h1))
-  refine top_le_iff.mp fun y _ ↦ ?_
-  obtain ⟨a, ha, rfl⟩ := (himage hA ⟨1, hA1⟩).ge (mem_univ y)
-  exact ⟨a, hconn.subset_connectedComponent hA1 ha, rfl⟩
+  have hsurj := f.surjective_of_isOpenMap hopen
+  have hclosed : IsClosedMap f := fun A hA ↦ (hopen.isQuotientMap hf hsurj).isClosed_preimage.mp <|
+    f.preimage_image_eq_mul_ker A ▸ hA.mul_right_of_isCompact (toFinite _).isCompact
+  have : ConnectedSpace G' := { toNonempty := ⟨1⟩ }
+  -- The source has finitely many components, so its identity component is clopen, and so is the
+  -- image of this component.
+  have : Finite (ConnectedComponents G) :=
+    hopen.finite_connectedComponents_of_finite_preimage_singleton_of_connectedSpace hclosed
+      (y := 1) (toFinite (f.ker : Set G))
+  have h1 : IsOpen (connectedComponent (1 : G)) :=
+    ConnectedComponents.discreteTopology_iff.mp inferInstance 1
+  refine SetLike.coe_injective ?_
+  rw [Subgroup.coe_map, Subgroup.coe_connectedComponentOfOne, Subgroup.coe_top]
+  exact IsClopen.eq_univ ⟨hclosed _ isClosed_connectedComponent, hopen _ h1⟩
+    ((connectedComponent_nonempty).image f)
 
 /-- An open continuous homomorphism with finite kernel maps the identity component onto the
 identity component. No local connectedness is assumed. A discrete kernel does not suffice: in the
@@ -647,6 +637,63 @@ theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [G
     ← MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker hg hgopen, Subgroup.map_map,
     Subgroup.map_map]
   rfl
+
+/-- Let `A` and `N` be commuting σ-compact subgroups with finite intersection whose product is a
+Hausdorff Baire space. Every element of the identity component of `C ∩ A N` is the product of a pair
+in a connected set of pairs that contains `(1, 1)` and has all its products in `C`. -/
+theorem _root_.Subgroup.exists_isPreconnected_of_mem_ambientConnectedComponentOfOne
+    {A N : Subgroup G} [T2Space ↥(A ⊔ N)] [SigmaCompactSpace A] [SigmaCompactSpace N]
+    [BaireSpace ↥(A ⊔ N)] [Finite ↥(A ⊓ N)] (hcomm : ∀ (a : A) (n : N), Commute (a : G) n)
+    (C : Subgroup G) {s : G} (hs : s ∈ (C ⊓ (A ⊔ N)).ambientConnectedComponentOfOne) :
+    ∃ T : Set (A × N), IsPreconnected T ∧ 1 ∈ T ∧ (∀ t ∈ T, (t.1 * t.2 : G) ∈ C) ∧
+      ∃ t ∈ T, (t.1 * t.2 : G) = s := by
+  -- The multiplication map of `A × N` is open onto its range `A N` and has finite kernel.
+  let p : A × N →* G := A.subtype.noncommCoprod N.subtype hcomm
+  have hpx (x : A × N) : p x = x.1 * x.2 := rfl
+  have hrange : p.range = A ⊔ N := (MonoidHom.noncommCoprod_range _ _ _).trans
+    (by rw [Subgroup.range_subtype, Subgroup.range_subtype])
+  have hp : Continuous p :=
+    (continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd)
+  have : BaireSpace p.range := by rwa [hrange]
+  have : T2Space p.range := by rwa [hrange]
+  have hopen : IsOpenMap p.rangeRestrict :=
+    p.rangeRestrict.isOpenMap_of_sigmaCompact p.rangeRestrict_surjective (hp.subtype_mk _)
+  have hker (x : p.ker) : (x.val.1 : G) = (x.val.2 : G)⁻¹ :=
+    eq_inv_of_mul_eq_one_left ((hpx _).symm.trans (p.mem_ker.mp x.property))
+  have : Finite p.ker := .of_injective (fun x ↦ (⟨x.val.1, x.val.1.property,
+      (hker x).symm ▸ N.inv_mem x.val.2.property⟩ : ↥(A ⊓ N))) fun x y h ↦ by
+    have h1 : (x.val.1 : G) = y.val.1 := congrArg (fun z : ↥(A ⊓ N) ↦ (z : G)) h
+    exact Subtype.ext <| Prod.ext (Subtype.ext h1) <| Subtype.ext <| inv_injective <| by
+      rw [← hker, ← hker, h1]
+  rw [← hrange, ← Subgroup.map_ambientConnectedComponentOfOne_comap hp hopen] at hs
+  obtain ⟨x, hx, hxs⟩ := hs
+  exact ⟨_, Subgroup.isPreconnected_ambientConnectedComponentOfOne _, Subgroup.one_mem _,
+    fun t ht ↦ Subgroup.mem_comap.mp (Subgroup.ambientConnectedComponentOfOne_le _ ht), x, hx, hxs⟩
+
+/-- Let `A` and `N` be normal subgroups with totally disconnected intersection and let `T` be a
+connected set of pairs that contains `(1, 1)`. If an element commutes with the products of the pairs
+in `T`, it commutes with their first components. -/
+theorem _root_.IsPreconnected.commute_fst_of_forall_commute_mul {A N : Subgroup G} [A.Normal]
+    [N.Normal] [TotallyDisconnectedSpace ↥(A ⊓ N)] {T : Set (A × N)} (hT : IsPreconnected T)
+    (h1 : 1 ∈ T) {l : G} (hl : ∀ t ∈ T, Commute l (t.1 * t.2)) {t : A × N} (ht : t ∈ T) :
+    Commute l t.1 := by
+  -- The commutator with the first component takes values in the totally disconnected group `A ∩ N`,
+  -- so it is constant, equal to its value at `1`.
+  let f : A × N → G := fun t ↦ (t.1 : G)⁻¹ * (l * t.1 * l⁻¹)
+  have hmaps : f '' T ⊆ ((A ⊓ N : Subgroup G) : Set G) := by
+    rintro _ ⟨t, ht, rfl⟩
+    have h : f t = t.2 * (l * t.2 * l⁻¹)⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+      simpa [mul_assoc] using congrArg (· * l⁻¹) (hl t ht).eq
+    refine Subgroup.mem_inf.mpr
+      ⟨A.mul_mem (A.inv_mem t.1.property) (‹A.Normal›.conj_mem _ t.1.property _), ?_⟩
+    rw [h]
+    exact N.mul_mem t.2.property (N.inv_mem (‹N.Normal›.conj_mem _ t.2.property _))
+  have hf : Continuous f := by fun_prop
+  have h : f t = f 1 := totallyDisconnectedSpace_subtype_iff.mp ‹_› _ hmaps
+    (hT.image f hf.continuousOn) ⟨t, ht, rfl⟩ ⟨1, h1, rfl⟩
+  have h' : (t.1 : G)⁻¹ * (l * t.1 * l⁻¹) = 1 := by simpa [f] using h
+  exact (eq_mul_inv_iff_mul_eq.mp (inv_mul_eq_one.mp h')).symm
 
 /-- A continuous multiplicative equivalence maps identity components onto each other. -/
 theorem _root_.ContinuousMulEquiv.map_connectedComponentOfOne {G' : Type*} [Group G']

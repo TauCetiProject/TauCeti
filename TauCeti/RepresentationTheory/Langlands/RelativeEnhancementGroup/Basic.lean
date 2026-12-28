@@ -5,15 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Baire.Lemmas
-public import Mathlib.Topology.Compactness.SigmaCompact
+public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.RepresentationTheory.Langlands.EnhancementGroup
 public import TauCeti.Topology.Algebra.Group.Connected
 
-import Mathlib.GroupTheory.Index
-import Mathlib.GroupTheory.NoncommCoprod
-import Mathlib.Topology.Algebra.Group.OpenMapping
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Component groups of parameters relative to a normal subgroup
@@ -39,9 +36,12 @@ the lifted adjoint action of `ψ`. This group lies in `p⁻¹(S_ψ)`, and
 
 The quotient of `S_ψ^♮` by the image of `Z(G^∨)^{W_F}` is the enhancement group
 `S_ψ / (S_ψ° Z(G^∨)^{W_F})` of `MonoidHom.EnhancementGroup`
-(`MonoidHom.ker_relativeEnhancementGroupMap`). So the representations of `S_ψ^♮` that are trivial on
-the centre, which belong to the trivial inner twist, are the enhancements of `ψ`. The proof uses
-that `G^∨` is the product of its derived group and of a central subgroup, with finite intersection.
+(`MonoidHom.ker_relativeEnhancementGroupMap`). So the irreducible algebraic representations of
+`S_ψ^♮` that are trivial on the image of `Z(G^∨)^{W_F}`, which belong to the trivial inner twist,
+are the enhancements of `ψ`. The proof uses that `G^∨` is the product of its derived group and of a
+central subgroup, with finite intersection, and that the elements of the latter that commute with
+the values of `ψ` are central in `L`. This holds when `π ∘ ψ` is surjective
+(`MonoidHom.inf_centralizer_range_le_center`), and also when the subgroup is central in `L`.
 
 ## Main definitions
 
@@ -117,9 +117,10 @@ theorem relativeEnhancementKernel_top :
   rw [relativeEnhancementKernel, inf_top_eq, Subgroup.ambientConnectedComponentOfOne_eq_map]
   exact Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) _
 
-/-- If `S_ψ ∩ N` is finite, its identity component is trivial, and the quotient by it is `S_ψ`. -/
-theorem relativeEnhancementKernel_eq_bot [T1Space L]
-    [Finite ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N)] :
+/-- If `S_ψ ∩ N` is totally disconnected, for instance finite and Hausdorff, its identity component
+is trivial, and the quotient by it is `S_ψ`. -/
+theorem relativeEnhancementKernel_eq_bot
+    [TotallyDisconnectedSpace ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N)] :
     ψ.relativeEnhancementKernel π N = ⊥ := by
   rw [relativeEnhancementKernel, Subgroup.ambientConnectedComponentOfOne_eq_map,
     Subgroup.connectedComponentOfOne_eq_bot, Subgroup.map_bot, Subgroup.bot_subgroupOf]
@@ -127,22 +128,17 @@ theorem relativeEnhancementKernel_eq_bot [T1Space L]
 /-- If `S_ψ` is finite modulo the central elements of `L`, and only finitely many of these lie in
 `N`, then `(S_ψ ∩ N)°` is trivial. This is the case of a discrete parameter, for which `S_ψ^♮` is
 equal to `S_ψ`. -/
-theorem relativeEnhancementKernel_eq_bot_of_finite_quotient_center [T1Space L]
+theorem relativeEnhancementKernel_eq_bot_of_finite_quotient_center [T1Space π.ker]
     [Finite (↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker) ⧸
       (Subgroup.center L).subgroupOf (Subgroup.centralizer (Set.range ψ) ⊓ π.ker))]
     [Finite ↥(Subgroup.center L ⊓ N)] :
     ψ.relativeEnhancementKernel π N = ⊥ := by
   set S := Subgroup.centralizer (Set.range ψ) ⊓ π.ker
-  -- The elements of `S_ψ ∩ N` with a given class modulo the centre form a coset of a finite group.
-  let f : ↥(S ⊓ N) →* S ⧸ (Subgroup.center L).subgroupOf S :=
-    (QuotientGroup.mk' _).comp (Subgroup.inclusion inf_le_left)
-  have hf (x : f.ker) : (x : L) ∈ Subgroup.center L ⊓ N :=
-    ⟨Subgroup.mem_subgroupOf.mp ((QuotientGroup.eq_one_iff
-      (Subgroup.inclusion inf_le_left x.val)).mp (f.mem_ker.mp x.property)), x.val.property.2⟩
-  have : Finite f.ker := .of_injective (fun x ↦ (⟨x, hf x⟩ : ↥(Subgroup.center L ⊓ N)))
-    fun x y h ↦ Subtype.ext <| Subtype.ext <|
-      congrArg (fun z : ↥(Subgroup.center L ⊓ N) ↦ (z : L)) h
-  have : Finite ↥(S ⊓ N) := f.finite_iff_finite_ker_range.mpr ⟨inferInstance, inferInstance⟩
+  have : Finite ↥(S ⊓ N) := Subgroup.finite_of_relIndex_ne_zero <|
+    Subgroup.relIndex_inter_ne_zero (J := Subgroup.center L) (K := S)
+      Subgroup.index_ne_zero_of_finite N
+  have : T1Space ↥(S ⊓ N) :=
+    (Topology.IsEmbedding.inclusion (inf_le_left.trans inf_le_right : S ⊓ N ≤ π.ker)).t1Space
   exact ψ.relativeEnhancementKernel_eq_bot π N
 
 theorem relativeEnhancementKernel_le_connectedComponentOfOne :
@@ -185,34 +181,32 @@ def relativeEnhancementCenterHom :
 theorem relativeEnhancementCenterHom_apply (z : ↥(Subgroup.center L ⊓ π.ker)) :
     ψ.relativeEnhancementCenterHom π N z =
       (Subgroup.inclusion (inf_le_inf_right _ (Subgroup.center_le_centralizer _)) z :
-        ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker)) :=
-  (rfl)
+        ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker)) := by
+  rw [relativeEnhancementCenterHom, coe_comp, Function.comp_apply, QuotientGroup.mk'_apply]
 
 variable {ψ π N} in
-/-- The class of an element of `S_ψ` is the class of a central element of `L` exactly when it lies
-in the product of `(S_ψ ∩ N)°` and the centre. -/
+/-- The class of an element of `S_ψ` is the class of a central element of `L` in the kernel of `π`
+exactly when it lies in the product of `(S_ψ ∩ N)°` and the central elements of `L` in `S_ψ`. -/
 theorem mk_mem_range_relativeEnhancementCenterHom_iff
     {z : ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker)} :
     (z : ψ.RelativeEnhancementGroup π N) ∈ (ψ.relativeEnhancementCenterHom π N).range ↔
       z ∈ ψ.relativeEnhancementKernel π N ⊔ (Subgroup.center L).subgroupOf _ := by
-  rw [sup_comm, Subgroup.mem_sup_of_normal_right]
-  constructor
-  · rintro ⟨u, hu⟩
-    exact ⟨_, Subgroup.mem_subgroupOf.mpr u.property.1, _, QuotientGroup.eq.mp hu,
-      mul_inv_cancel_left _ _⟩
-  · rintro ⟨u, hu, k, hk, rfl⟩
-    refine ⟨⟨u, hu, u.property.2⟩, QuotientGroup.eq.mpr ?_⟩
-    convert hk
-    exact inv_mul_cancel_left u k
+  have h : (Subgroup.center L ⊓ π.ker).subgroupOf (Subgroup.centralizer (Set.range ψ) ⊓ π.ker) =
+      (Subgroup.center L).subgroupOf _ := by
+    rw [Subgroup.subgroupOf_inj, inf_left_comm, inf_assoc, inf_idem, inf_left_comm]
+  rw [relativeEnhancementCenterHom, range_comp, Subgroup.inclusion_range, h,
+    ← QuotientGroup.mk'_apply, ← Subgroup.mem_comap, Subgroup.comap_map_eq, QuotientGroup.ker_mk',
+    sup_comm]
 
-/-- If `(S_ψ ∩ N)°` is trivial, the central elements of `L` embed in the quotient by it. -/
+/-- If `(S_ψ ∩ N)°` is trivial, the central elements of `L` in the kernel of `π` embed in the
+quotient by it. -/
 theorem relativeEnhancementCenterHom_injective (h : ψ.relativeEnhancementKernel π N = ⊥) :
     Function.Injective (ψ.relativeEnhancementCenterHom π N) := by
   refine (injective_iff_map_eq_one _).mpr fun z hz ↦ ?_
   rw [relativeEnhancementCenterHom_apply, QuotientGroup.eq_one_iff, h, Subgroup.mem_bot] at hz
   exact Subgroup.inclusion_injective _ (hz.trans (map_one _).symm)
 
-/-- The central elements of `L` have central image in `S_ψ / (S_ψ ∩ N)°`. -/
+/-- The central elements of `L` in the kernel of `π` have central image in `S_ψ / (S_ψ ∩ N)°`. -/
 theorem range_relativeEnhancementCenterHom_le_center :
     (ψ.relativeEnhancementCenterHom π N).range ≤ Subgroup.center _ := by
   rintro _ ⟨z, rfl⟩
@@ -224,24 +218,32 @@ theorem range_relativeEnhancementCenterHom_le_center :
 
 /-- The projection of `S_ψ / (S_ψ ∩ N)°` onto the enhancement group of `ψ`. -/
 def relativeEnhancementGroupMap : ψ.RelativeEnhancementGroup π N →* ψ.EnhancementGroup π :=
-  QuotientGroup.map _ _ (MonoidHom.id _) (ψ.relativeEnhancementKernel_le_enhancementKernel π N)
+  TauCeti.QuotientGroup.mapOfLE (ψ.relativeEnhancementKernel_le_enhancementKernel π N)
 
 @[simp]
 theorem relativeEnhancementGroupMap_mk (z : ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker)) :
     ψ.relativeEnhancementGroupMap π N (z : ψ.RelativeEnhancementGroup π N) =
       (z : ψ.EnhancementGroup π) :=
-  (rfl)
+  TauCeti.QuotientGroup.mapOfLE_mk _ z
 
 theorem relativeEnhancementGroupMap_surjective :
-    Function.Surjective (ψ.relativeEnhancementGroupMap π N) := fun x ↦ by
-  induction x using QuotientGroup.induction_on with
-  | H z => exact ⟨z, rfl⟩
+    Function.Surjective (ψ.relativeEnhancementGroupMap π N) :=
+  TauCeti.QuotientGroup.mapOfLE_surjective _
 
-/-- The central elements of `L` are trivial in the enhancement group. -/
+/-- The central elements of `L` in the kernel of `π` are trivial in the enhancement group. -/
 theorem range_relativeEnhancementCenterHom_le_ker :
     (ψ.relativeEnhancementCenterHom π N).range ≤ (ψ.relativeEnhancementGroupMap π N).ker := by
   rintro _ ⟨z, rfl⟩
-  exact (QuotientGroup.eq_one_iff _).mpr (mem_enhancementKernel_of_mem_center z.property.1)
+  rw [mem_ker, relativeEnhancementCenterHom_apply, relativeEnhancementGroupMap_mk,
+    QuotientGroup.eq_one_iff]
+  exact mem_enhancementKernel_of_mem_center z.property.1
+
+/-- The class of a central element of `L` in the kernel of `π` projects to `1` in the enhancement
+group. -/
+@[simp]
+theorem relativeEnhancementGroupMap_centerHom (z : ↥(Subgroup.center L ⊓ π.ker)) :
+    ψ.relativeEnhancementGroupMap π N (ψ.relativeEnhancementCenterHom π N z) = 1 :=
+  mem_ker.mp (ψ.range_relativeEnhancementCenterHom_le_ker π N ⟨z, rfl⟩)
 
 end Defs
 
@@ -249,84 +251,50 @@ end Defs
 
 section Center
 
-variable {ψ : D →* L} {π : L →* W} (A N : Subgroup L) [A.Normal] [N.Normal]
+variable (ψ : D →* L) (π : L →* W)
 
-/-- Let `A` and `N` be normal subgroups with finite intersection and let `T` be a connected set of
-pairs that contains `(1, 1)`. If an element commutes with the products of the pairs in `T`, it
-commutes with their first components. -/
-private theorem mul_fst_eq_of_isPreconnected [T1Space L] [Finite ↥(A ⊓ N)] {T : Set (A × N)}
-    (hT : IsPreconnected T) (h1 : 1 ∈ T) {l : L}
-    (hl : ∀ t ∈ T, l * (t.1 * t.2) = t.1 * t.2 * l) {t : A × N} (ht : t ∈ T) :
-    l * t.1 = t.1 * l := by
-  -- The commutator with the first component takes values in the finite group `A ∩ N`, so it is
-  -- constant, equal to its value at `1`.
-  have hmaps : Set.MapsTo (fun t : A × N ↦ (t.1 : L)⁻¹ * (l * t.1 * l⁻¹)) T
-      ((A ⊓ N : Subgroup L) : Set L) := fun t ht ↦ by
-    have h : (t.1 : L)⁻¹ * (l * t.1 * l⁻¹) = t.2 * (l * t.2 * l⁻¹)⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
-      simpa [mul_assoc] using congrArg (· * l⁻¹) (hl t ht)
-    refine Subgroup.mem_inf.mpr
-      ⟨A.mul_mem (A.inv_mem t.1.property) (‹A.Normal›.conj_mem _ t.1.property _), ?_⟩
-    beta_reduce
-    rw [h]
-    exact N.mul_mem t.2.property (N.inv_mem (‹N.Normal›.conj_mem _ t.2.property _))
-  have h := hT.constant_of_mapsTo (Set.toFinite _).isDiscrete (by fun_prop) hmaps ht h1
-  have h' : (t.1 : L)⁻¹ * (l * t.1 * l⁻¹) = 1 := by simpa using h
-  exact (eq_mul_inv_iff_mul_eq.mp (inv_mul_eq_one.mp h')).symm
-
-/-- Let `A` and `N` be commuting σ-compact subgroups with finite intersection whose product is a
-Baire space. Every element of the identity component of `C ∩ A N` is the product of a pair in a
-connected set of pairs that contains `(1, 1)` and has all its products in `C`. -/
-private theorem exists_isPreconnected_of_mem_ambientConnectedComponentOfOne [T2Space L]
-    {A N : Subgroup L} [SigmaCompactSpace A] [SigmaCompactSpace N] [BaireSpace ↥(A ⊔ N)]
-    [Finite ↥(A ⊓ N)] (hcomm : ∀ (a : A) (n : N), Commute (a : L) n) (C : Subgroup L) {s : L}
-    (hs : s ∈ (C ⊓ (A ⊔ N)).ambientConnectedComponentOfOne) :
-    ∃ T : Set (A × N), IsPreconnected T ∧ 1 ∈ T ∧ (∀ t ∈ T, (t.1 * t.2 : L) ∈ C) ∧
-      ∃ t ∈ T, (t.1 * t.2 : L) = s := by
-  -- The multiplication map of `A × N` is open onto its range `A N` and has finite kernel.
-  let p : A × N →* L := A.subtype.noncommCoprod N.subtype hcomm
-  have hpx (x : A × N) : p x = x.1 * x.2 := rfl
-  have hrange : p.range = A ⊔ N :=
-    (noncommCoprod_range _ _ _).trans (by rw [Subgroup.range_subtype, Subgroup.range_subtype])
-  have hp : Continuous p :=
-    (continuous_subtypeVal.comp continuous_fst).mul (continuous_subtypeVal.comp continuous_snd)
-  have : BaireSpace p.range := by rwa [hrange]
-  have hopen : IsOpenMap p.rangeRestrict :=
-    p.rangeRestrict.isOpenMap_of_sigmaCompact p.rangeRestrict_surjective (hp.subtype_mk _)
-  have hker (x : p.ker) : (x.val.1 : L) = (x.val.2 : L)⁻¹ :=
-    eq_inv_of_mul_eq_one_left ((hpx _).symm.trans (p.mem_ker.mp x.property))
-  have : Finite p.ker := .of_injective (fun x ↦ (⟨x.val.1, x.val.1.property,
-      (hker x).symm ▸ N.inv_mem x.val.2.property⟩ : ↥(A ⊓ N))) fun x y h ↦ by
-    have h1 : (x.val.1 : L) = y.val.1 := congrArg (fun z : ↥(A ⊓ N) ↦ (z : L)) h
-    exact Subtype.ext <| Prod.ext (Subtype.ext h1) <| Subtype.ext <| inv_injective <| by
-      rw [← hker, ← hker, h1]
-  rw [← hrange, ← Subgroup.map_ambientConnectedComponentOfOne_comap hp hopen] at hs
-  obtain ⟨x, hx, hxs⟩ := hs
-  exact ⟨_, Subgroup.isPreconnected_ambientConnectedComponentOfOne _, Subgroup.one_mem _,
-    fun t ht ↦ Subgroup.mem_comap.mp (Subgroup.ambientConnectedComponentOfOne_le _ ht), x, hx, hxs⟩
-
-/-- Suppose that the kernel of `π` is the product of `N` and of a subgroup `A` that is central in
-it, with finite intersection. If the composite of `ψ` with `π` is surjective, the identity component
-of `S_ψ` lies in the product of `(S_ψ ∩ N)°` and the centre of `L`. -/
-theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space L]
-    [SigmaCompactSpace A] [SigmaCompactSpace N] [BaireSpace π.ker] [Finite ↥(A ⊓ N)]
-    (hsup : A ⊔ N = π.ker) (hA : A ≤ Subgroup.centralizer π.ker)
+omit [TopologicalSpace L] [IsTopologicalGroup L] in
+/-- If the composite of `ψ` with `π` is surjective, an element that is central in the kernel of `π`
+and commutes with the values of `ψ` is central in `L`. -/
+theorem inf_centralizer_range_le_center {A : Subgroup L} (hA : A ≤ Subgroup.centralizer π.ker)
     (hπψ : Function.Surjective (π.comp ψ)) :
+    A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L := by
+  rintro a ⟨haA, haψ⟩
+  refine Subgroup.mem_center_iff.mpr fun l ↦ ?_
+  obtain ⟨d, hd⟩ := hπψ (π l)
+  have hl : (ψ d)⁻¹ * l ∈ π.ker := by
+    rw [mem_ker, map_mul, map_inv, ← hd, coe_comp, Function.comp_apply, inv_mul_cancel]
+  have h := Subgroup.mem_centralizer_iff.mp (hA haA) _ hl
+  rw [← mul_inv_cancel_left (ψ d) l, mul_assoc, h, ← mul_assoc,
+    Subgroup.mem_centralizer_iff.mp haψ _ ⟨d, rfl⟩, mul_assoc]
+
+variable (A N : Subgroup L) [A.Normal] [N.Normal]
+
+/-- Suppose that the kernel of `π` is the product of `N` and of a subgroup `A` that commutes with
+`N`, with finite intersection. If the elements of `A` that commute with the values of `ψ` are
+central in `L`, the identity component of `S_ψ` lies in the product of `(S_ψ ∩ N)°` and the central
+elements of `L` in `S_ψ`. -/
+theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space π.ker]
+    [SigmaCompactSpace A] [SigmaCompactSpace N] [BaireSpace π.ker] [Finite ↥(A ⊓ N)]
+    (hsup : A ⊔ N = π.ker) (hA : A ≤ Subgroup.centralizer N)
+    (hAψ : A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L) :
     Subgroup.connectedComponentOfOne ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker) ≤
       ψ.relativeEnhancementKernel π N ⊔ (Subgroup.center L).subgroupOf _ := by
   have hNπ : N ≤ π.ker := le_sup_right.trans hsup.le
   have hcomm (a : A) (n : N) : Commute (a : L) n :=
-    (Subgroup.mem_centralizer_iff.mp (hA a.property) n (hNπ n.property)).symm
+    (Subgroup.mem_centralizer_iff.mp (hA a.property) n n.property).symm
   have : BaireSpace ↥(A ⊔ N) := by rwa [hsup]
+  have : T2Space ↥(A ⊔ N) := by rwa [hsup]
+  have : T2Space ↥(A ⊓ N) := (Topology.IsEmbedding.inclusion (inf_le_right.trans hNπ)).t2Space
   intro s hs
   obtain ⟨T, hT, h1, hTC, x, hx, hxs⟩ :=
-    exists_isPreconnected_of_mem_ambientConnectedComponentOfOne hcomm
+    Subgroup.exists_isPreconnected_of_mem_ambientConnectedComponentOfOne hcomm
       (Subgroup.centralizer (Set.range ψ)) (s := s)
       (by rw [hsup]; exact Subgroup.mem_ambientConnectedComponentOfOne.mpr ⟨s, hs, rfl⟩)
-  have hTψ (d : D) (t) (ht : t ∈ T) : ψ d * (t.1 * t.2) = t.1 * t.2 * ψ d :=
+  have hTψ (d : D) (t) (ht : t ∈ T) : Commute (ψ d) (t.1 * t.2) :=
     Subgroup.mem_centralizer_iff.mp (hTC t ht) (ψ d) ⟨d, rfl⟩
-  have hTA {t : A × N} (ht : t ∈ T) (d : D) : ψ d * t.1 = t.1 * ψ d :=
-    mul_fst_eq_of_isPreconnected A N hT h1 (hTψ d) ht
+  have hTA {t : A × N} (ht : t ∈ T) (d : D) : Commute (ψ d) t.1 :=
+    hT.commute_fst_of_forall_commute_mul h1 (hTψ d) ht
   -- The component of `s` in `N` lies in `(S_ψ ∩ N)°`, and its component in `A` is central.
   have hxN : (x.2 : L) ∈
       (Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N).ambientConnectedComponentOfOne := by
@@ -335,14 +303,9 @@ theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space
       (f := fun t : T ↦ (t.val.2 : L)) (by fun_prop) (fun t ↦ ?_) (x₀ := ⟨1, h1⟩) rfl ⟨x, hx⟩
     refine ⟨⟨Subgroup.mem_centralizer_iff.mpr ?_, hNπ t.val.2.property⟩, t.val.2.property⟩
     rintro _ ⟨d, rfl⟩
-    refine mul_left_cancel (a := (t.val.1 : L)) ?_
-    rw [← mul_assoc, ← hTA t.property, mul_assoc, hTψ d t t.property, mul_assoc]
-  have hxA : (x.1 : L) ∈ Subgroup.center L := Subgroup.mem_center_iff.mpr fun l ↦ by
-    obtain ⟨d, hd⟩ := hπψ (π l)
-    have hl : (ψ d)⁻¹ * l ∈ π.ker := by
-      rw [mem_ker, map_mul, map_inv, ← hd, coe_comp, Function.comp_apply, inv_mul_cancel]
-    have h := Subgroup.mem_centralizer_iff.mp (hA x.1.property) _ hl
-    rw [← mul_inv_cancel_left (ψ d) l, mul_assoc, h, ← mul_assoc, hTA hx, mul_assoc]
+    simpa using ((hTA t.property d).inv_right.mul_right (hTψ d t t.property)).eq
+  have hxA : (x.1 : L) ∈ Subgroup.center L := hAψ ⟨x.1.property, Subgroup.mem_centralizer_iff.mpr <|
+    Set.forall_mem_range.mpr fun d ↦ (hTA hx d).eq⟩
   have hsx : s = ⟨x.2, (Subgroup.ambientConnectedComponentOfOne_le _ hxN).1⟩ *
       ⟨x.1, Subgroup.center_le_centralizer _ hxA, hsup.le (Subgroup.mem_sup_left x.1.property)⟩ :=
     Subtype.ext (hxs.symm.trans (hcomm x.1 x.2).eq)
@@ -351,13 +314,15 @@ theorem connectedComponentOfOne_le_relativeEnhancementKernel_sup_center [T2Space
     (Subgroup.mem_sup_right (Subgroup.mem_subgroupOf.mpr hxA))
 
 /-- **The enhancement group as a quotient of `S_ψ^♮` by the centre.** Suppose that the kernel of `π`
-is the product of `N` and of a subgroup `A` that is central in it, with finite intersection, and
-that the composite of `ψ` with `π` is surjective. The kernel of the projection of `S_ψ / (S_ψ ∩ N)°`
-onto the enhancement group is the image of the central elements of `L` in the kernel of `π`. For an
-L-group take for `N` the derived group and for `A` the connected centre of the dual group. -/
-theorem ker_relativeEnhancementGroupMap [T2Space L] [SigmaCompactSpace A] [SigmaCompactSpace N]
-    [BaireSpace π.ker] [Finite ↥(A ⊓ N)] (hsup : A ⊔ N = π.ker)
-    (hA : A ≤ Subgroup.centralizer π.ker) (hπψ : Function.Surjective (π.comp ψ)) :
+is the product of `N` and of a subgroup `A` that commutes with `N`, with finite intersection, and
+that the elements of `A` that commute with the values of `ψ` are central in `L`. The kernel of the
+projection of `S_ψ / (S_ψ ∩ N)°` onto the enhancement group is the image of the central elements of
+`L` in the kernel of `π`. For an L-group take for `N` the derived group and for `A` the connected
+centre of the dual group. The last hypothesis then follows from the surjectivity of `π ∘ ψ`, by
+`MonoidHom.inf_centralizer_range_le_center`. -/
+theorem ker_relativeEnhancementGroupMap [T2Space π.ker] [SigmaCompactSpace A] [SigmaCompactSpace N]
+    [BaireSpace π.ker] [Finite ↥(A ⊓ N)] (hsup : A ⊔ N = π.ker) (hA : A ≤ Subgroup.centralizer N)
+    (hAψ : A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L) :
     (ψ.relativeEnhancementGroupMap π N).ker = (ψ.relativeEnhancementCenterHom π N).range := by
   refine le_antisymm (fun x hx ↦ ?_) (ψ.range_relativeEnhancementCenterHom_le_ker π N)
   induction x using QuotientGroup.induction_on with
@@ -366,18 +331,19 @@ theorem ker_relativeEnhancementGroupMap [T2Space L] [SigmaCompactSpace A] [Sigma
       mem_enhancementKernel_iff] at hx
     obtain ⟨c, hc, u, hu, rfl⟩ := hx
     exact mk_mem_range_relativeEnhancementCenterHom_iff.mpr <| mul_mem
-      (connectedComponentOfOne_le_relativeEnhancementKernel_sup_center A N hsup hA hπψ hc)
+      (ψ.connectedComponentOfOne_le_relativeEnhancementKernel_sup_center π A N hsup hA hAψ hc)
       (Subgroup.mem_sup_right (Subgroup.mem_subgroupOf.mpr hu))
 
-/-- Under the assumptions of `MonoidHom.ker_relativeEnhancementGroupMap`, the centre maps onto
-`S_ψ / (S_ψ ∩ N)°` exactly when the enhancement group is trivial. The irreducible representations of
-`S_ψ^♮` are then determined by their central characters. -/
-theorem relativeEnhancementCenterHom_surjective_iff [T2Space L] [SigmaCompactSpace A]
+/-- Under the assumptions of `MonoidHom.ker_relativeEnhancementGroupMap`, the central elements of
+`L` in the kernel of `π` map onto `S_ψ / (S_ψ ∩ N)°` exactly when the enhancement group is trivial.
+The irreducible representations of `S_ψ^♮` are then determined by their central characters. -/
+theorem relativeEnhancementCenterHom_surjective_iff [T2Space π.ker] [SigmaCompactSpace A]
     [SigmaCompactSpace N] [BaireSpace π.ker] [Finite ↥(A ⊓ N)] (hsup : A ⊔ N = π.ker)
-    (hA : A ≤ Subgroup.centralizer π.ker) (hπψ : Function.Surjective (π.comp ψ)) :
+    (hA : A ≤ Subgroup.centralizer N)
+    (hAψ : A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L) :
     Function.Surjective (ψ.relativeEnhancementCenterHom π N) ↔
       Subsingleton (ψ.EnhancementGroup π) := by
-  rw [← range_eq_top, ← ker_relativeEnhancementGroupMap A N hsup hA hπψ, ker_eq_top_iff]
+  rw [← range_eq_top, ← ψ.ker_relativeEnhancementGroupMap π A N hsup hA hAψ, ker_eq_top_iff]
   refine ⟨fun h ↦ subsingleton_of_forall_eq 1 fun y ↦ ?_, fun _ ↦ ext fun _ ↦ Subsingleton.elim _ _⟩
   obtain ⟨x, rfl⟩ := ψ.relativeEnhancementGroupMap_surjective π N y
   rw [h, one_apply]
@@ -388,7 +354,7 @@ end Center
 
 section Conj
 
-variable {ψ ψ' : D →* L} (π : L →* W) (N : Subgroup L) [N.Normal]
+variable {ψ ψ' ψ'' : D →* L} (π : L →* W) (N : Subgroup L) [N.Normal]
 
 /-- Conjugation maps `(S_ψ ∩ N)°` onto the corresponding subgroup for the conjugate of `ψ`. -/
 theorem map_centralizerConj_relativeEnhancementKernel (x : L)
@@ -426,7 +392,7 @@ theorem relativeEnhancementGroupConj_mk (x : L) (h : (MulAut.conj x).toMonoidHom
     (z : ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker)) :
     relativeEnhancementGroupConj π N x h (z : ψ.RelativeEnhancementGroup π N) =
       (centralizerConj π x h z : ψ'.RelativeEnhancementGroup π N) :=
-  (rfl)
+  QuotientGroup.congr_mk _ _ _ _ z
 
 @[simp]
 theorem relativeEnhancementGroupConj_symm_mk (x : L)
@@ -437,8 +403,8 @@ theorem relativeEnhancementGroupConj_symm_mk (x : L)
   rw [MulEquiv.symm_apply_eq, relativeEnhancementGroupConj_mk, ContinuousMulEquiv.apply_symm_apply]
 
 /-- Conjugation by an element `c` of `S_ψ` is the inner automorphism of `S_ψ / (S_ψ ∩ N)°` given by
-the class of `c`. So the representations of this group depend, up to isomorphism, only on the
-conjugacy class of `ψ`. -/
+the class of `c`. So the representations of this group are attached, up to isomorphism, to the
+conjugacy class of `ψ` under the kernel of `π`. -/
 theorem relativeEnhancementGroupConj_self
     (c : ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker))
     (h : (MulAut.conj (c : L)).toMonoidHom.comp ψ = ψ) :
@@ -450,7 +416,27 @@ theorem relativeEnhancementGroupConj_self
     rw [relativeEnhancementGroupConj_mk, centralizerConj_self, TauCeti.ContinuousAut.conj_apply,
       MulAut.conj_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
 
-/-- Conjugation is compatible with the homomorphisms from the centre. -/
+/-- Conjugation by `x` and then by `y` is conjugation by `y * x` on the groups
+`S_ψ / (S_ψ ∩ N)°`. -/
+theorem relativeEnhancementGroupConj_trans (x y : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ')
+    (h' : (MulAut.conj y).toMonoidHom.comp ψ' = ψ'') :
+    (relativeEnhancementGroupConj π N x h).trans (relativeEnhancementGroupConj π N y h') =
+      relativeEnhancementGroupConj π N (y * x) (by rw [← h', ← h]; ext; simp [mul_assoc]) := by
+  ext z
+  induction z using QuotientGroup.induction_on with
+  | H z => simp [← centralizerConj_trans π x y h h']
+
+/-- The inverse of conjugation by `x` is conjugation by `x⁻¹` on the groups `S_ψ / (S_ψ ∩ N)°`. -/
+theorem relativeEnhancementGroupConj_symm (x : L)
+    (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
+    (relativeEnhancementGroupConj π N x h).symm =
+      relativeEnhancementGroupConj π N x⁻¹ (by rw [← h]; ext; simp [mul_assoc]) := by
+  ext z
+  induction z using QuotientGroup.induction_on with
+  | H z => simp [centralizerConj_symm]
+
+/-- Conjugation is compatible with the homomorphisms from the central elements of `L` in the kernel
+of `π`. -/
 @[simp]
 theorem relativeEnhancementGroupConj_centerHom (x : L)
     (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') (z : ↥(Subgroup.center L ⊓ π.ker)) :

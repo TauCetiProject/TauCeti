@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Algebra.Algebra.FixedInvertedUnits
 public import TauCeti.Topology.Algebra.Group.Connected
@@ -47,7 +46,7 @@ the remaining ones form a connected subset of `ℂ`. No decomposition of `A` is 
   groups of fixed and inverted units up to components.
 * `TauCeti.connectedSpace_fixedInvertedUnits_empty`: if no unit is required to be inverted, the
   group is connected.
-* `TauCeti.connectedSpace_centralizer_units`: the centralizer of a set of units is connected.
+* `Set.connectedSpace_centralizer_units`: the centralizer of a set of units is connected.
 -/
 
 public section
@@ -121,7 +120,7 @@ instance connectedSpace_fixedInvertedUnits_empty [ContinuousAdd A] [ContinuousSM
 /-- In a complex topological algebra all of whose elements are algebraic over `ℂ`, the centralizer
 of a set of units in the group of units is connected. For matrix algebras this says that
 centralizers in `GL n ℂ` are connected. -/
-theorem connectedSpace_centralizer_units [ContinuousAdd A] [ContinuousSMul ℂ A]
+theorem _root_.Set.connectedSpace_centralizer_units [ContinuousAdd A] [ContinuousSMul ℂ A]
     [Algebra.IsIntegral ℂ A] (T : Set Aˣ) :
     ConnectedSpace (Subgroup.centralizer T) := by
   have h : Subgroup.centralizer T = fixedInvertedUnits

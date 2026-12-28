@@ -124,7 +124,12 @@ series of a profinite group.
   subspace topology of the product group, is the product of the subgroups `H i` with their
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
   two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
-  continuity in both directions.
+  continuity in both directions. So `H₁.prod H₂` is connected, σ-compact or totally disconnected
+  when `H₁` and `H₂` are (`Subgroup.connectedSpace_prod`, `Subgroup.sigmaCompactSpace_prod`,
+  `Subgroup.totallyDisconnectedSpace_prod`).
+* `MonoidHom.kerSndContinuousMulEquiv`: the kernel of the projection `G₁ × G₂ → G₂` is `G₁` as a
+  topological group; it is a Hausdorff or a Baire space when `G₁` is (`MonoidHom.t2Space_ker_snd`,
+  `MonoidHom.baireSpace_ker_snd`).
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
@@ -813,6 +818,71 @@ theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [
     (x : H₁ × H₂) :
     ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
   (rfl)
+
+section Prod
+
+variable {G₁ G₂ : Type*} [Group G₁] [Group G₂] [TopologicalSpace G₁] [TopologicalSpace G₂]
+
+/-- The product of two connected subgroups is connected. -/
+@[to_additive /-- The product of two connected additive subgroups is connected. -/]
+instance connectedSpace_prod (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) [ConnectedSpace H₁]
+    [ConnectedSpace H₂] : ConnectedSpace (H₁.prod H₂) :=
+  (prodContinuousMulEquiv H₁ H₂).symm.surjective.connectedSpace
+    (prodContinuousMulEquiv H₁ H₂).symm.continuous
+
+/-- The product of two σ-compact subgroups is σ-compact. -/
+@[to_additive /-- The product of two σ-compact additive subgroups is σ-compact. -/]
+instance sigmaCompactSpace_prod (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) [SigmaCompactSpace H₁]
+    [SigmaCompactSpace H₂] : SigmaCompactSpace (H₁.prod H₂) :=
+  (prodContinuousMulEquiv H₁ H₂).toHomeomorph.isClosedEmbedding.sigmaCompactSpace
+
+/-- The product of two totally disconnected subgroups is totally disconnected. -/
+@[to_additive /-- The product of two totally disconnected additive subgroups is totally
+disconnected. -/]
+instance totallyDisconnectedSpace_prod (H₁ : Subgroup G₁) (H₂ : Subgroup G₂)
+    [TotallyDisconnectedSpace H₁] [TotallyDisconnectedSpace H₂] :
+    TotallyDisconnectedSpace (H₁.prod H₂) :=
+  (prodContinuousMulEquiv H₁ H₂).symm.toHomeomorph.totallyDisconnectedSpace
+
+variable (G₁ G₂) in
+/-- The kernel of the projection `G₁ × G₂ → G₂` is isomorphic to `G₁` as a topological group. -/
+@[to_additive /-- The kernel of the projection `G₁ × G₂ → G₂` is isomorphic to `G₁` as a topological
+additive group. -/]
+def _root_.MonoidHom.kerSndContinuousMulEquiv : (MonoidHom.snd G₁ G₂).ker ≃ₜ* G₁ where
+  toFun x := (x : G₁ × G₂).1
+  invFun g := ⟨(g, 1), rfl⟩
+  left_inv x := Subtype.ext (Prod.ext rfl x.property.symm)
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- `MonoidHom.kerSndContinuousMulEquiv` sends an element of the kernel to its first component. -/
+@[to_additive (attr := simp) /-- `AddMonoidHom.kerSndContinuousAddEquiv` sends an element of the
+kernel to its first component. -/]
+theorem _root_.MonoidHom.kerSndContinuousMulEquiv_apply (x : (MonoidHom.snd G₁ G₂).ker) :
+    MonoidHom.kerSndContinuousMulEquiv G₁ G₂ x = (x : G₁ × G₂).1 :=
+  (rfl)
+
+/-- The inverse of `MonoidHom.kerSndContinuousMulEquiv` sends `g` to `(g, 1)`. -/
+@[to_additive (attr := simp) /-- The inverse of `AddMonoidHom.kerSndContinuousAddEquiv` sends `g` to
+`(g, 0)`. -/]
+theorem _root_.MonoidHom.coe_kerSndContinuousMulEquiv_symm_apply (g : G₁) :
+    ((MonoidHom.kerSndContinuousMulEquiv G₁ G₂).symm g : G₁ × G₂) = (g, 1) :=
+  (rfl)
+
+/-- The kernel of the projection `G₁ × G₂ → G₂` is Hausdorff when `G₁` is. -/
+@[to_additive /-- The kernel of the projection `G₁ × G₂ → G₂` is Hausdorff when `G₁` is. -/]
+instance _root_.MonoidHom.t2Space_ker_snd [T2Space G₁] : T2Space (MonoidHom.snd G₁ G₂).ker :=
+  (MonoidHom.kerSndContinuousMulEquiv G₁ G₂).symm.toHomeomorph.t2Space
+
+/-- The kernel of the projection `G₁ × G₂ → G₂` is a Baire space when `G₁` is. -/
+@[to_additive /-- The kernel of the projection `G₁ × G₂ → G₂` is a Baire space when `G₁` is. -/]
+instance _root_.MonoidHom.baireSpace_ker_snd [BaireSpace G₁] :
+    BaireSpace (MonoidHom.snd G₁ G₂).ker :=
+  (MonoidHom.kerSndContinuousMulEquiv G₁ G₂).symm.toHomeomorph.baireSpace
+
+end Prod
 
 end Subgroup
 

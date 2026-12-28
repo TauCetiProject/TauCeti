@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Order.Minimal
+import TauCeti.Algebra.Group.Center
+import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
 # Centralizers under group homomorphisms
@@ -51,6 +53,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `C_G(K) ∩ H`.
 * `Subgroup.centralizer_subgroupOf_eq_bot`: for `K ≤ H`, a trivial centralizer of `K` in `G`
   stays trivial in `H`.
+* `Subgroup.centralizer_inf_ker_snd`: the elements of `G × 1` that centralize a subset of `G × G'`
+  are those whose first component centralizes the first projection of the subset.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
@@ -169,6 +173,16 @@ centralizer in `H`. -/]
 theorem centralizer_subgroupOf_eq_bot {K H : Subgroup G} (hK : K ≤ H)
     (hC : centralizer (K : Set G) = ⊥) : centralizer (K.subgroupOf H : Set H) = ⊥ := by
   rw [centralizer_subgroupOf_of_le hK, hC, bot_subgroupOf]
+
+/-- An element of the kernel `G × 1` of the second projection centralizes a subset `s` of `G × G'`
+exactly when its first component centralizes the first projection of `s`. -/
+@[to_additive /-- An element of the kernel `G × 0` of the second projection centralizes a subset `s`
+of `G × G'` exactly when its first component centralizes the first projection of `s`. -/]
+theorem centralizer_inf_ker_snd (s : Set (G × G')) :
+    centralizer s ⊓ (MonoidHom.snd G G').ker = (centralizer (Prod.fst '' s)).prod ⊥ := by
+  have h : centralizer s = (centralizer (Prod.fst '' s)).prod (centralizer (Prod.snd '' s)) :=
+    SetLike.coe_injective (Set.centralizer_eq_prod_centralizer_image s)
+  rw [h, MonoidHom.ker_snd, prod_inf_prod, inf_top_eq, inf_bot_eq]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/
