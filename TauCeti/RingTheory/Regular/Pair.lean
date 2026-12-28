@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.Ideal.Operations
 
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.RingTheory.Ideal.Span.Pair
 
 import Mathlib.Tactic.LinearCombination
@@ -29,6 +31,9 @@ that `bⁿ` is a nonzerodivisor modulo every `(a)ᵏ`.
 Over a Noetherian local ring, a pair `a, b` extending `f` to a weakly regular sequence `f, a, b`
 stays weakly regular modulo every power of `f`
 (`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
+
+A variable and a regular constant of a polynomial ring form a weakly regular pair
+(`MvPolynomial.isWeaklyRegular_X_C`).
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
 of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
@@ -63,6 +68,21 @@ theorem TauCeti.isSMulRegular_quotSMulTop_iff {a b : R} :
       ∀ m c : M, a • c = b • m → m ∈ a • (⊤ : Submodule R M) :=
   (isSMulRegular_quotient_iff_mem_of_smul_mem _ b).trans <| forall_congr' fun m ↦ by
     simp [Submodule.mem_smul_pointwise_iff_exists (b • m)]
+
+open MvPolynomial in
+/-- In a polynomial ring over `S`, a variable `Xᵢ` and a constant `c` which is regular on `S` form
+a weakly regular pair. -/
+theorem MvPolynomial.isWeaklyRegular_X_C {σ S : Type*} [CommRing S] (i : σ) {c : S}
+    (hc : IsSMulRegular S c) : IsWeaklyRegular (MvPolynomial σ S) [X i, C c] := by
+  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff,
+    TauCeti.isSMulRegular_quotSMulTop_iff]
+  refine ⟨isRegular_X.left, fun f g hfg ↦ ?_⟩
+  -- The coefficients of `f` and `c f` vanish at the same exponents, so `Xᵢ ∣ c f` gives `Xᵢ ∣ f`.
+  have hcf : X i ∣ C c * f := ⟨g, by simpa using hfg.symm⟩
+  obtain ⟨g', rfl⟩ : X i ∣ f := X_dvd_iff.2 fun s hs ↦ X_dvd_iff.1 hcf s <| by
+    rw [mem_support_iff, coeff_C_mul] at *
+    exact fun h ↦ hs (hc (by simpa using h))
+  exact Submodule.smul_mem_pointwise_smul g' _ ⊤ trivial
 
 /-- If `a, b` is a weakly `M`-regular sequence, then `bʲ` is regular on `M ⧸ aⁿ M`. -/
 theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotSMulTop_pow {a b : R}
