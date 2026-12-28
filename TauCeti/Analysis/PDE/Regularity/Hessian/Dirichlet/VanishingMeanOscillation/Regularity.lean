@@ -91,23 +91,6 @@ variable {n : ℕ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- On a set of finite measure, lowering the exponent of `u ∈ W^{2,q}(Ω)` and of the datum
-`f ∈ L^q(Ω)` keeps the equation `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`. -/
-private theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {Omega : Opens E}
-    [IsFiniteMeasure (volume.restrict (Omega : Set E))] (hpq : p ≤ q) {A : E → E →L[ℝ] E}
-    {b : E → E} {c₀ : E → ℝ} {u : Wkp volume Omega q 2} {f : E → ℝ}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
-    ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 (ofExponentLEL hpq 2 u) x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hpq 2 u)) x⟫_ℝ +
-          c₀ x * value 2 (ofExponentLEL hpq 2 u) x = f x := by
-  filter_upwards [heq, iteratedGradient_ofExponentLEL_ae hpq 1 u,
-    iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u, value_ofExponentLEL_ae hpq 2 u]
-    with x h₁ h₂ h₃ h₄
-  rw [h₂, h₃, h₄, h₁]
-
 /-- **Global `W^{2,q}` regularity for the Dirichlet problem with VMO coefficients and `c ≤ 0`,
 uniformly in the VMO modulus.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}`
 graph boundary, let `W` be an open set containing the closure of `Ω`, and let `1 < p ≤ ∞` and
