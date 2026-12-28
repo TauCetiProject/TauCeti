@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 
 /-!
@@ -165,8 +164,8 @@ theorem descentPullbackIso_zpow (a : Aut (Over.mk p)) (n : ℤ) :
       pullback.snd _ _ ≫ ((D.baseAutAction a) ^ (-n)).asIso.hom := by
   rw [zpow_neg, ← map_zpow, ← map_inv, descentPullbackIso_hom]
 
-/-- The comparison commutes with morphisms of descent data, in particular with maps of
-families and their automorphisms. -/
+/-- The comparison commutes with family morphisms and automorphisms that respect
+the descent data. -/
 theorem descentPullbackIso_naturality {E : DescentDatum p Y} (f : Hom D E)
     (a : End (Over.mk p)) :
     pullback.map a.asHom.left X.hom a.asHom.left Y.hom
