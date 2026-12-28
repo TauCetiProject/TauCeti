@@ -768,7 +768,8 @@ theorem weightCocharacter_surjective (w : Fin N → ℤ)
     have h := congrArg
       (Submodule.map (LinearEquiv.funUnique (ULift.{u} Unit) ℤ ℤ).symm.toLinearMap) hw
     rwa [Submodule.map_span, ← Set.range_comp, Submodule.map_top, LinearEquiv.range] at h
-  rw [weightCocharacter, weightCocharacterCoordinateMap, _root_.CommHopfAlgCat.hom_comp]
+  rw [weightCocharacter, weightCocharacterCoordinateMap, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.coe_comp, _root_.CommHopfAlgCat.hom_ofHom]
   exact (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).surjective.comp
     (weightTorusCoordinateMap_surjective _ hw')
 

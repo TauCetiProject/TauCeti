@@ -144,14 +144,15 @@ theorem mapDomain_expPoint {H' : Type*} [Semiring H'] [HopfAlgebra k H']
     (hH' : Submodule.span k (range (GroupLike.val (R := k) (A := H'))) = ⊤) (φ : H' →ₐc[k] H)
     (a : Multiplicative (RealCharacterSpace k H)) :
     φ.mapDomain (expPoint K hH a) = expPoint K hH' (.ofAdd (map φ a.toAdd)) :=
-  mapDomain_expHom hH hH' _ φ a
+  by rw [expPoint, expPoint, mapDomain_expHom hH hH']
 
 variable (K) in
 /-- The exponential is continuous. -/
 @[fun_prop]
-theorem continuous_expPoint : Continuous (expPoint K hH) :=
-  continuous_expHom hH <| Continuous.units_map _ <|
-    (continuous_algebraMap ℝ K).comp NNReal.continuous_coe
+theorem continuous_expPoint : Continuous (expPoint K hH) := by
+  rw [expPoint]
+  refine continuous_expHom hH (Continuous.units_map _ ?_)
+  simpa using (continuous_algebraMap ℝ K).comp NNReal.continuous_coe
 
 end ExpPoint
 

@@ -98,8 +98,9 @@ theorem isCentralSplitTorus_ker {K : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hK : splitTorusCommHopfAlgProperty k K) (f : H.obj ⟶ K.obj)
     (hf : (HopfIdeal.ker f.hom).IsCentral) : (HopfIdeal.ker f.hom).IsCentralSplitTorus where
   isCentral := hf
-  splitTorus := hK.of_injective (ObjectProperty.homMk (CommHopfAlgCat.imageι f))
-    (CommHopfAlgCat.imageι_injective f)
+  splitTorus := hK.of_injective (ObjectProperty.homMk (CommHopfAlgCat.imageι f)) <| by
+    rw [FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.homMk_hom]
+    exact CommHopfAlgCat.imageι_injective f
 
 /-- **The image in `G` of a homomorphism from a split torus to the centre of `G` is a central split
 torus.** Here `g` is the coordinate map of the homomorphism to the centre of `G = Spec H`. -/
@@ -147,19 +148,19 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
   have hl (h : H) : TensorProduct.rid k _ ((Coalgebra.counit (R := k)).lTensor _ (m h)) =
       Ideal.Quotient.mk I.toIdeal h := by
     rw [hm, CoalgHom.lTensor_counit_map_comul, TensorProduct.rid_tmul, one_smul]
-    exact hp h
+    simpa using hp h
   have hr (h : H) : TensorProduct.lid k _ ((Coalgebra.counit (R := k)).rTensor _ (m h)) =
       Ideal.Quotient.mk J.toIdeal h := by
     rw [hm, CoalgHom.rTensor_counit_map_comul, TensorProduct.lid_tmul, one_smul]
-    exact hq h
+    simpa using hq h
   refine ⟨HopfIdeal.ker m, isCentralSplitTorus_ker_mkQuotient_comp
     (hI.splitTorus.tensorProduct k _ _ hJ.splitTorus) g, fun h hh ↦ ?_, fun h hh ↦ ?_⟩
   · have h0 : Ideal.Quotient.mk I.toIdeal h = 0 := by
       rw [← hl h, (mem_ker m).1 hh, map_zero, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.1 h0
+    exact mem_toIdeal.1 (Ideal.Quotient.eq_zero_iff_mem.1 h0)
   · have h0 : Ideal.Quotient.mk J.toIdeal h = 0 := by
       rw [← hr h, (mem_ker m).1 hh, map_zero, map_zero]
-    exact Ideal.Quotient.eq_zero_iff_mem.1 h0
+    exact mem_toIdeal.1 (Ideal.Quotient.eq_zero_iff_mem.1 h0)
 
 /-- The coordinate algebra of a central split torus is spanned by the characters of the torus. -/
 theorem span_groupLike_eq_top (hI : I.IsCentralSplitTorus) :
@@ -200,15 +201,15 @@ private theorem eq_of_le_of_finrank_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCe
     (hle : J ≤ I) (hrank : Module.finrank ℝ (RealCharacterSpace k (H ⧸ J.toIdeal)) ≤
       Module.finrank ℝ (RealCharacterSpace k (H ⧸ I.toIdeal))) : J = I := by
   let φ := (_root_.CommHopfAlgCat.quotientMapOfLe H.obj hle).hom
+  have hcomp : φ.comp (Bialgebra.Quotient.mkBialgHom J.toIdeal) =
+      Bialgebra.Quotient.mkBialgHom I.toIdeal := by
+    rw [← _root_.CommHopfAlgCat.hom_mkQuotient, ← _root_.CommHopfAlgCat.hom_mkQuotient,
+      ← _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
   have hφ : Function.Injective (RealCharacterSpace.map φ) :=
     RealCharacterSpace.map_injective_of_forall_exists_pow fun ψ ↦ by
       obtain ⟨n, hn, χ, hχ⟩ := hI.exists_mapGroupLike_eq_pow ψ
-      refine ⟨n, hn, (Bialgebra.Quotient.mkBialgHom J.toIdeal).mapGroupLike χ, hχ ▸ ?_⟩
-      refine GroupLike.val_injective ?_
-      rw [BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike,
-        Bialgebra.Quotient.mkBialgHom_apply, Bialgebra.Quotient.mkBialgHom_apply,
-        ← Ideal.Quotient.mkₐ_eq_mk k, ← Ideal.Quotient.mkₐ_eq_mk k,
-        _root_.CommHopfAlgCat.quotientMapOfLe_mk]
+      refine ⟨n, hn, (Bialgebra.Quotient.mkBialgHom J.toIdeal).mapGroupLike χ, ?_⟩
+      rw [← hχ, ← hcomp, BialgHom.mapGroupLike_comp, MonoidHom.comp_apply]
   have hsurj : Function.Surjective (RealCharacterSpace.map φ) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) hrank)).1 hφ

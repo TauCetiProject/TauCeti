@@ -58,6 +58,10 @@ groups with a continuous homomorphic right inverse `s` whose values commute with
 `G ≃ₜ+ N × H`. It is `AddMonoidHom.addEquivKerProdOfRightInverse` as an isomorphism of additive
 groups. -/]
 def kerProdOfRightInverseOfCommute : G ≃ₜ* N × H where
+  -- `MulEquiv.subgroupCongr` changes only the membership proof, and the coercions `(f : G →* H)` and
+  -- `(s : H →* G)` do not change the functions. So by definition the components of this map and of
+  -- its inverse are those of `MonoidHom.mulEquivKerProdOfRightInverse`. The continuity proofs and
+  -- the evaluation lemmas below use this.
   toMulEquiv :=
     ((f : G →* H).mulEquivKerProdOfRightInverse (s : H →* G) hs
       fun x ↦ hc ⟨x, (hN x).2 x.property⟩).trans <|

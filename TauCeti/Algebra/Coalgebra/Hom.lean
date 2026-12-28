@@ -43,18 +43,22 @@ coalgebra homomorphism. -/
 theorem lTensor_counit_map_comul (q : A →ₗc[R] C) (p : A →ₗ[R] B) (a : A) :
     (Coalgebra.counit (R := R)).lTensor B (TensorProduct.map p q.toLinearMap (Coalgebra.comul a)) =
       p a ⊗ₜ[R] 1 := by
-  rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_map, q.counit_comp,
-    ← p.comp_id, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply,
-    Coalgebra.lTensor_counit_comul, LinearMap.rTensor_tmul, LinearMap.comp_id]
+  have h : (Coalgebra.counit (R := R)).lTensor B ∘ₗ TensorProduct.map p q.toLinearMap =
+      p.rTensor R ∘ₗ (Coalgebra.counit (R := R)).lTensor A := by
+    rw [LinearMap.lTensor_comp_map, q.counit_comp, LinearMap.rTensor_comp_lTensor]
+  rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul,
+    LinearMap.rTensor_tmul]
 
 /-- Applying the counit to the first factor of `(p ⊗ q)(Δ a)` gives `1 ⊗ q a`, when `p` is a
 coalgebra homomorphism. -/
 theorem rTensor_counit_map_comul (p : A →ₗc[R] C) (q : A →ₗ[R] B) (a : A) :
     (Coalgebra.counit (R := R)).rTensor B (TensorProduct.map p.toLinearMap q (Coalgebra.comul a)) =
       1 ⊗ₜ[R] q a := by
-  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_map, p.counit_comp,
-    ← q.comp_id, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    Coalgebra.rTensor_counit_comul, LinearMap.lTensor_tmul, LinearMap.comp_id]
+  have h : (Coalgebra.counit (R := R)).rTensor B ∘ₗ TensorProduct.map p.toLinearMap q =
+      q.lTensor R ∘ₗ (Coalgebra.counit (R := R)).rTensor A := by
+    rw [LinearMap.rTensor_comp_map, p.counit_comp, LinearMap.lTensor_comp_rTensor]
+  rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
+    LinearMap.lTensor_tmul]
 
 end Counit
 

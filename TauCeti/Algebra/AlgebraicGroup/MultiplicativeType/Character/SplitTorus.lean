@@ -85,6 +85,8 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
     hH.groupLikeBaseChange_groupLikeEquivFixedPoints_symm _
   let e : L →* GroupLike k T.obj :=
     (MonoidAlgebra.groupLikeEquiv (R := k) (H := L)).symm.toMonoidHom
+  have he : Function.Injective e := by
+    simpa [e] using (MonoidAlgebra.groupLikeEquiv (R := k) (H := L)).symm.injective
   let f : CommHopfAlgCat.geometricCharacterGroup H.obj →*
       CommHopfAlgCat.geometricCharacterGroup T.obj :=
     groupLikeBaseChange.comp (e.comp ((QuotientGroup.mk' (CommGroup.torsion X)).comp N'))
@@ -106,7 +108,7 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
     refine groupLikeBaseChange_injective (K := AlgebraicClosure k) ?_
     rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, hf_apply, hN', map_pow,
       map_pow]
-  rw [key, ← map_pow, map_eq_one_iff e (MulEquiv.injective _),
+  rw [key, ← map_pow, map_eq_one_iff e he,
     pow_eq_one_iff_left Fintype.card_ne_zero, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
   exact CommGroup.mem_torsion _
 

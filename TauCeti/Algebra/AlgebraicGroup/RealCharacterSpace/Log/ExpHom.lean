@@ -59,12 +59,8 @@ private def expHomChar (ι : ℝ≥0ˣ →* Aˣ) :
     { toFun χ := ι (NNReal.expUnits (.ofAdd (a.toAdd χ)))
       map_one' := by rw [apply_one, ofAdd_zero, map_one, map_one]
       map_mul' χ ψ := by rw [apply_mul, ofAdd_add, map_mul, map_mul] }
-  map_one' := MonoidHom.ext fun χ ↦ by
-    rw [MonoidHom.coe_mk, OneHom.coe_mk, toAdd_one, zero_apply, ofAdd_zero, map_one, map_one,
-      one_apply]
-  map_mul' a b := MonoidHom.ext fun χ ↦ by
-    simp only [MonoidHom.coe_mk, OneHom.coe_mk, toAdd_mul, add_apply, ofAdd_add, map_mul,
-      mul_apply]
+  map_one' := MonoidHom.ext fun χ ↦ by simp
+  map_mul' a b := MonoidHom.ext fun χ ↦ by simp
 
 /-- The homomorphism `a_G → G(A)` attached to a homomorphism `ι : ℝ_{>0} → Aˣ`, for a diagonalizable
 group `G = Spec H`: it sends `a` to the point with `χ (exp a) = ι (exp ⟨a, χ⟩)` for every character
@@ -105,8 +101,10 @@ theorem mem_range_expHom_iff (hι : Function.Injective ι) {x : WithConv (H →�
   let a : RealCharacterSpace k H := mk (fun χ ↦ Real.log (t χ : ℝ≥0)) fun χ ψ ↦ by
     rw [hmul, NNReal.log_units_mul]
   refine ⟨.ofAdd a, WithConv.ofConv_injective <| AlgHom.ext_of_span_groupLike hH fun χ ↦ ?_⟩
+  have ha : NNReal.expUnits (.ofAdd (a χ)) = t χ := by
+    rw [mk_apply, ← NNReal.expUnits_symm_apply, ContinuousMulEquiv.apply_symm_apply]
   rw [← GroupLike.val_characterValue, ← GroupLike.val_characterValue, characterValue_expHom,
-    toAdd_ofAdd, mk_apply, ← NNReal.expUnits_symm_apply, ContinuousMulEquiv.apply_symm_apply, ht]
+    toAdd_ofAdd, ha, ht]
 
 /-- If the homomorphism `ν` multiplies logarithms by `d` along `ι`, then the logarithm attached to
 `ν` sends `exp a` to `d • a`. -/
@@ -116,8 +114,7 @@ theorem logHom_expHom {ν : Aˣ →* ℝ≥0ˣ} {d : ℝ}
     logHom H ν (expHom hH ι a) = .ofAdd (d • a.toAdd) := by
   apply Multiplicative.toAdd.injective
   ext χ
-  rw [logHom_apply, characterValue_expHom, hd, NNReal.coe_expUnits, Real.log_exp, toAdd_ofAdd,
-    toAdd_ofAdd, smul_apply]
+  simp [hd]
 
 /-- **Naturality of the exponential.** For a homomorphism `G → G'` of diagonalizable groups with
 coordinate map `φ : H' → H`, the image of `exp a` is the exponential of the image of `a`. -/
@@ -126,9 +123,8 @@ theorem mapDomain_expHom {H' : Type*} [Semiring H'] [HopfAlgebra k H'] [Module.I
     (φ : H' →ₐc[k] H) (a : Multiplicative (RealCharacterSpace k H)) :
     φ.mapDomain (expHom hH ι a) = expHom hH' ι (.ofAdd (map φ a.toAdd)) :=
   WithConv.ofConv_injective <| AlgHom.ext_of_span_groupLike hH' fun χ' ↦ by
-    rw [← GroupLike.val_characterValue, ← GroupLike.val_characterValue,
-      GroupLike.characterValue_mapDomain, characterValue_expHom, characterValue_expHom,
-      toAdd_ofAdd, map_apply]
+    simp only [← GroupLike.val_characterValue, GroupLike.characterValue_mapDomain,
+      characterValue_expHom, toAdd_ofAdd, map_apply]
 
 open TauCeti.PointTopology in
 variable {ι} in

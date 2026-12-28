@@ -585,7 +585,7 @@ theorem smul_orbitProd (g : G) (a : M) : g • orbitProd G a = orbitProd G a :=
 @[simp]
 theorem orbitProd_smul (g : G) (a : M) : orbitProd G (g • a) = orbitProd G a := by
   simp only [orbitProd_def, smul_smul]
-  exact Fintype.prod_equiv (Equiv.mulRight g) _ _ fun _ ↦ rfl
+  exact Fintype.prod_equiv (Equiv.mulRight g) _ _ fun h ↦ by rw [Equiv.coe_mulRight]
 
 @[simp]
 theorem orbitProd_one : orbitProd G (1 : M) = 1 := by

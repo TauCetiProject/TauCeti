@@ -103,7 +103,8 @@ theorem splitCenterRealCharacterSpaceEquiv_apply (hG : reductiveCommHopfAlgPrope
     (a : RealCharacterSpace k (G ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal G).toIdeal))
     (χ : GroupLike k G) :
     hG.splitCenterRealCharacterSpaceEquiv a χ =
-      a ((Bialgebra.Quotient.mkBialgHom _).mapGroupLike χ) :=
-  RealCharacterSpace.map_apply _ a χ
+      a ((Bialgebra.Quotient.mkBialgHom _).mapGroupLike χ) := by
+  rw [splitCenterRealCharacterSpaceEquiv, LinearEquiv.ofBijective_apply,
+    RealCharacterSpace.map_apply]
 
 end TauCeti.reductiveCommHopfAlgProperty

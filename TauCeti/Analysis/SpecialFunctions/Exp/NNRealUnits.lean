@@ -30,8 +30,9 @@ namespace NNReal
 /-- The exponential, as an isomorphism of topological groups from the additive group of `ℝ` to the
 group `ℝ≥0ˣ` of positive real numbers. -/
 noncomputable def expUnits : Multiplicative ℝ ≃ₜ* ℝ≥0ˣ :=
-  let e : Multiplicative ℝ ≃ₜ ℝ≥0ˣ := Multiplicative.toAdd.toHomeomorphOfIsInducing .id |>.trans <|
+  let e : Multiplicative ℝ ≃ₜ ℝ≥0ˣ := Homeomorph.ofAdd.symm.trans <|
     Real.expOrderIso.toHomeomorph.trans (Nonneg.unitsHomeomorphPos ℝ).symm
+  -- A term and not a rewrite, for the reason given in `coe_expUnits`.
   have he (r : Multiplicative ℝ) : ((e r : ℝ≥0) : ℝ) = Real.exp r.toAdd :=
     Nonneg.val_unitsHomeomorphPos_symm_apply_val ℝ (Real.expOrderIso r.toAdd)
   { e with

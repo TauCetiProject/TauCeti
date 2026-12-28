@@ -51,14 +51,20 @@ def positiveRealIdele : ℝ≥0ˣ →* IdeleGroup (𝓞 K) K :=
 
 variable {K}
 
+omit [NumberField K] in
+/-- The infinite idele behind `positiveRealIdele K t` has all components `t`. -/
+private theorem units_map_infiniteAdeleOfReal_apply (t : ℝ≥0ˣ) (w : InfinitePlace K) :
+    (Units.map ((infiniteAdeleOfReal K).comp NNReal.toRealHom).toMonoidHom t :
+      InfiniteAdeleRing K) w = Completion.ofReal w (t : ℝ≥0) := by
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply,
+    NNReal.coe_toRealHom, infiniteAdeleOfReal_apply]
+
 /-- The underlying adele of `positiveRealIdele K t`. -/
 theorem coe_positiveRealIdele (t : ℝ≥0ˣ) :
     (positiveRealIdele K t : AdeleRing (𝓞 K) K) =
       ((fun w ↦ Completion.ofReal w (t : ℝ≥0) : InfiniteAdeleRing K), 1) := by
   rw [positiveRealIdele, MonoidHom.comp_apply, IdeleGroup.coe_ofInfiniteIdele]
-  refine congrArg (·, 1) (funext fun w ↦ ?_)
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply,
-    NNReal.coe_toRealHom, infiniteAdeleOfReal_apply]
+  exact congrArg (·, 1) (funext (units_map_infiniteAdeleOfReal_apply t))
 
 /-- The component of `positiveRealIdele K t` at an infinite place is `t`. -/
 @[simp]
@@ -79,9 +85,7 @@ theorem coe_ideleNorm_positiveRealIdele (t : ℝ≥0ˣ) :
   rw [positiveRealIdele, MonoidHom.comp_apply, coe_ideleNorm_ofInfiniteIdele, ← sum_mult_eq,
     ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.comp_apply,
-    NNReal.coe_toRealHom, infiniteAdeleOfReal_apply]
-  rw [completionNormalizedAbsValue_ofReal, abs_of_nonneg (NNReal.coe_nonneg _)]
+  rw [units_map_infiniteAdeleOfReal_apply, completionNormalizedAbsValue_ofReal, abs_of_nonneg (NNReal.coe_nonneg _)]
 
 variable (K)
 
@@ -93,8 +97,9 @@ theorem positiveRealIdele_injective : Function.Injective (positiveRealIdele K) :
 
 /-- The homomorphism from the positive real numbers to the ideles is continuous. -/
 @[fun_prop]
-theorem continuous_positiveRealIdele : Continuous (positiveRealIdele K) :=
-  (IdeleGroup.continuous_ofInfiniteIdele (𝓞 K) K).comp <| Continuous.units_map _ <|
-    continuous_infiniteAdeleOfReal.comp NNReal.continuous_coe
+theorem continuous_positiveRealIdele : Continuous (positiveRealIdele K) := by
+  rw [positiveRealIdele, MonoidHom.coe_comp]
+  refine (IdeleGroup.continuous_ofInfiniteIdele (𝓞 K) K).comp (Continuous.units_map _ ?_)
+  simpa using continuous_infiniteAdeleOfReal.comp NNReal.continuous_coe
 
 end TauCeti.GlobalNumberFields
