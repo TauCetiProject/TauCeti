@@ -421,10 +421,8 @@ theorem finrank_add_finrank_range_ad
   have hker : (lieAnnihilator ℝ (GroupLieAlgebra I G) (B p)).toSubmodule =
       LinearMap.ker (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
     rw [lieAnnihilator_bilinForm_apply_eq_of_lieInvariant
-      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep]
-    ext ξ
-    rw [LieSubalgebra.mem_toSubmodule, mem_lieAnnihilator, LinearMap.mem_ker, LieAlgebra.ad_apply,
-      ← lie_skew, neg_eq_zero]
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep,
+      toSubmodule_lieAnnihilator_eq_ker_ad]
   rw [finrank_tangentSpace (I := 𝓘(ℝ, F)) (1 : (coadjointRepresentation ℝ I G).stabilizer (B p)),
     hker] at hF
   rw [← hF, add_comm, LinearMap.finrank_range_add_finrank_ker]
