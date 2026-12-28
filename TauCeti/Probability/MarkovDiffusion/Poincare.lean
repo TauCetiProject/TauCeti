@@ -26,8 +26,7 @@ belong to the form domain. Centering in the spectral-gap bound takes place in `L
 ## References
 
 * D. Bakry, I. Gentil and M. Ledoux, *Analysis and Geometry of Markov Diffusion Operators*,
-  Grundlehren der mathematischen Wissenschaften 348, Springer, 2014: Definition 4.2.1 and
-  Theorem 4.2.5.
+  Grundlehren der mathematischen Wissenschaften 348, Springer, 2014: Definition 4.2.1.
 -/
 
 public section
