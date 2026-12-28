@@ -20,7 +20,8 @@ not assumed compatible with `J`. Over a compact set of base points the taming is
 `c |v|² ≤ σ(v, J v)` with `c > 0`, and `|θ(v, J v)| ≤ C |v|²` for every two-form `θ`, because the
 bilinear forms `θ(·, J ·)` vary continuously. Both estimates hold uniformly for a family `q ↦ J q`
 of almost complex structures, evaluated at points `b q` of `M`, over a compact set of parameters
-`q` along which the endomorphisms `J q (b q)` vary continuously.
+`q` along which the endomorphisms `J q (b q)` vary continuously. Independently of any two-form,
+`J` itself is bounded over a compact set, `|J v| ≤ K |v|`.
 
 ## Main results
 
@@ -28,6 +29,8 @@ of almost complex structures, evaluated at points `b q` of `M`, over a compact s
   over a compact family of structures tamed by `σ`.
 * `TauCeti.SmoothTwoForm.exists_forall_abs_eval₂_le_mul_norm_sq`: `|θ(v, J v)| ≤ C |v|²`, uniformly
   over a compact family of almost complex structures.
+* `TauCeti.SmoothAlmostComplexStructure.exists_norm_apply_le`: `|J v| ≤ K |v|` over a compact set,
+  for any smooth almost complex structure `J`.
 * `TauCeti.SmoothTwoForm.Tames.exists_mul_norm_sq_le_and_norm_le`: for a single `J` tamed by `σ`,
   `c₀ |v|² ≤ σ(v, J v)` and `|J v| ≤ K |v|` over a compact set.
 
@@ -114,17 +117,16 @@ theorem exists_forall_abs_eval₂_le_mul_norm_sq (θ : SmoothTwoForm I M)
 
 end Family
 
-/-- **A taming form tames uniformly on compact sets.** For a continuous Riemannian metric on `M`,
-not assumed compatible with `J`, and a two-form `σ` taming `J`, over each compact set `A` there are
-constants `c₀ > 0` and `K ≥ 0` with `c₀ |v|² ≤ σ(v, J v)` and `|J v| ≤ K |v|`. -/
-theorem Tames.exists_mul_norm_sq_le_and_norm_le [FiniteDimensional ℝ E]
+end SmoothTwoForm
+
+/-- **An almost complex structure is bounded on compact sets.** For a continuous Riemannian metric
+on `M`, not assumed compatible with `J`, over each compact set `A` there is a constant `K ≥ 0` with
+`|J v| ≤ K |v|`. -/
+theorem SmoothAlmostComplexStructure.exists_norm_apply_le
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {σ : SmoothTwoForm I M}
-    {J : SmoothAlmostComplexStructure I M} (hσ : σ.Tames J) {A : Set M} (hA : IsCompact A) :
-    ∃ c₀ > 0, ∃ K, 0 ≤ K ∧ ∀ x ∈ A, ∀ v : TangentSpace I x,
-      c₀ * ‖v‖ ^ 2 ≤ σ.eval₂ x v (J x v) ∧ ‖J x v‖ ≤ K * ‖v‖ := by
-  obtain ⟨c₀, hc₀, hc⟩ := exists_pos_forall_mul_norm_sq_le_eval₂ (b := id) (J := fun _ ↦ J)
-    J.toEndomorphism.contMDiff.continuous.continuousOn hA fun x _ ↦ tames_iff.1 hσ x
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (J : SmoothAlmostComplexStructure I M) {A : Set M} (hA : IsCompact A) :
+    ∃ K, 0 ≤ K ∧ ∀ x ∈ A, ∀ v : TangentSpace I x, ‖J x v‖ ≤ K * ‖v‖ := by
   -- The bilinear forms `⟪J ·, ·⟫` are bounded.
   obtain ⟨g, hg⟩ := IsContinuousRiemannianBundle.exists_continuous (F := E)
     (E := fun x : M ↦ TangentSpace I x)
@@ -135,7 +137,7 @@ theorem Tames.exists_mul_norm_sq_le_and_norm_le [FiniteDimensional ℝ E]
       (ψ := g) hg.1 J.toEndomorphism.contMDiff.continuous
   obtain ⟨C, hC⟩ := hA.exists_bound_of_continuousOn_bilinear_bundle (b := id)
     (φ := fun x ↦ (g x).comp (J.toEndomorphism x)) hψ.continuousOn
-  refine ⟨c₀, hc₀, max C 0, le_max_right _ _, fun x hx v ↦ ⟨hc x hx v, ?_⟩⟩
+  refine ⟨max C 0, le_max_right _ _, fun x hx v ↦ ?_⟩
   -- `|J v|² = ⟪J v, J v⟫ ≤ C |v| |J v|`.
   have h : ‖J x v‖ * ‖J x v‖ ≤ max C 0 * ‖v‖ * ‖J x v‖ := by
     rw [← real_inner_self_eq_norm_mul_norm, hg.2]
@@ -147,6 +149,23 @@ theorem Tames.exists_mul_norm_sq_le_and_norm_le [FiniteDimensional ℝ E]
   · rw [← h₀]
     positivity
   · exact le_of_mul_le_mul_right h h₀
+
+namespace SmoothTwoForm
+
+/-- **A taming form tames uniformly on compact sets.** For a continuous Riemannian metric on `M`,
+not assumed compatible with `J`, and a two-form `σ` taming `J`, over each compact set `A` there are
+constants `c₀ > 0` and `K ≥ 0` with `c₀ |v|² ≤ σ(v, J v)` and `|J v| ≤ K |v|`. The second bound
+does not involve `σ`; it is `TauCeti.SmoothAlmostComplexStructure.exists_norm_apply_le`. -/
+theorem Tames.exists_mul_norm_sq_le_and_norm_le [FiniteDimensional ℝ E]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {σ : SmoothTwoForm I M}
+    {J : SmoothAlmostComplexStructure I M} (hσ : σ.Tames J) {A : Set M} (hA : IsCompact A) :
+    ∃ c₀ > 0, ∃ K, 0 ≤ K ∧ ∀ x ∈ A, ∀ v : TangentSpace I x,
+      c₀ * ‖v‖ ^ 2 ≤ σ.eval₂ x v (J x v) ∧ ‖J x v‖ ≤ K * ‖v‖ := by
+  obtain ⟨c₀, hc₀, hc⟩ := exists_pos_forall_mul_norm_sq_le_eval₂ (b := id) (J := fun _ ↦ J)
+    J.toEndomorphism.contMDiff.continuous.continuousOn hA fun x _ ↦ tames_iff.1 hσ x
+  obtain ⟨K, hK, hJK⟩ := J.exists_norm_apply_le hA
+  exact ⟨c₀, hc₀, K, hK, fun x hx v ↦ ⟨hc x hx v, hJK x hx v⟩⟩
 
 end SmoothTwoForm
 
