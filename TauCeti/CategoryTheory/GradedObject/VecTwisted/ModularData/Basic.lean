@@ -116,7 +116,11 @@ lemma quadraticForm_mul_c_neg (g : Additive G) :
 
 variable {σ}
 
-local instance : BraidedCategory (VecTwisted R G σ.toTwistingCocycle) := braidedCategory σ
+/-- The braiding of `VecTwisted R G σ.toTwistingCocycle` determined by the abelian cocycle `σ`,
+made available to the statements of this section. -/
+local instance braidedCategoryOfAbelianCocycle :
+    BraidedCategory (VecTwisted R G σ.toTwistingCocycle) :=
+  braidedCategory σ
 
 /-- Pairing the Drinfeld comparison with a homogeneous element of the right dual contributes
 exactly the braiding scalar `σ.c i j`. -/
@@ -205,8 +209,14 @@ theorem balancedOfBraidedPivotal_canonical_eq_quadratic :
   congr 1
   exact (pivotalOf_quadraticBalancedCategory_eq_canonical (σ := σ)).symm
 
+-- The next two statements are deliberately not `@[simp]`. Their left-hand sides are not in simp
+-- normal form: `balancedOfBraidedPivotal_twist_hom_app` rewrites the balanced twist into the
+-- composite of the pivotal comparison with the inverse Drinfeld isomorphism, so simp would
+-- destroy the pattern before either lemma could fire. In simp normal form the same value is
+-- supplied by `quadraticTwist_hom_app_hom` and `quadraticTwist_inv_app_hom`, which apply after
+-- rewriting with `balancedOfBraidedPivotal_canonical_eq_quadratic`; the statements below remain
+-- the `rw`-level interface to the canonical twist.
 /-- The twist induced by the canonical pivotal structure acts in degree `g` by `q(g)`. -/
-@[simp]
 theorem canonicalTwist_hom_app_hom (X : VecTwisted R G σ.toTwistingCocycle)
     (g : Additive G) :
     letI := braidedCategory σ
@@ -219,7 +229,6 @@ theorem canonicalTwist_hom_app_hom (X : VecTwisted R G σ.toTwistingCocycle)
   exact quadraticTwist_hom_app_hom σ X g
 
 /-- The inverse canonical twist acts in degree `g` by `q(g)⁻¹`. -/
-@[simp]
 theorem canonicalTwist_inv_app_hom (X : VecTwisted R G σ.toTwistingCocycle)
     (g : Additive G) :
     letI := braidedCategory σ
