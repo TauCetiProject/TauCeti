@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Preimmersion
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.RingTheory.Length
 
 /-!
