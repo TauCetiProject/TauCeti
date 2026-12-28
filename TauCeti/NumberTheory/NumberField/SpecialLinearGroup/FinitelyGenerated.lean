@@ -15,8 +15,10 @@ import TauCeti.GroupTheory.GroupAction.FinitelyGenerated
 import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.LineStabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
+import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.LinearAlgebra.Projectivization.Reduction
 import TauCeti.NumberTheory.DiophantineApproximation.NumberField
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 
 /-!
@@ -35,7 +37,8 @@ cusps by vectors `v, w ∈ (𝓞 K)²`.
   norm at most `C`, and finitely many orbits of matrices of a given nonzero determinant.
 * For a suitable `C`, any two cusps are joined by a chain in which consecutive cusps have
   representatives of this kind. This is descent on `|N(z)|` for the cusp `(y, z)`, by Dirichlet's
-  approximation theorem in `K`; over `ℤ` it is the connectedness of the Farey graph.
+  approximation theorem in `K`. Over `ℤ` and for `C = 1` the cusps and these pairs form the Farey
+  graph; here `C` depends on `K`.
 * The stabilizers of cusps in `SL(2, A)` are finitely generated.
 
 These three facts give finite generation (`MulAction.isMulFG_of_eqvGen`).
@@ -83,13 +86,9 @@ private theorem cusp_of_ne_zero {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
 /-- Proportional vectors represent the same cusp. -/
 private theorem cusp_eq_cusp {v w : Fin 2 → 𝓞 K} (hv : v ≠ 0) (hw : w ≠ 0)
     (h : v 0 * w 1 = v 1 * w 0) : cusp v = cusp w := by
-  rw [cusp_of_ne_zero hv, cusp_of_ne_zero hw, Projectivization.mk_eq_mk_iff']
-  have h' : ∀ i j, v j * w i = v i * w j := by simp [Fin.forall_fin_two, h]
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 (algebraMap_comp_ne_zero hw)
-  refine ⟨algebraMap (𝓞 K) K (v i) / algebraMap (𝓞 K) K (w i), funext fun j ↦ ?_⟩
-  rw [Pi.smul_apply, smul_eq_mul, div_mul_eq_mul_div]
-  refine (div_eq_iff hi).2 ?_
-  simp only [Function.comp_apply, ← map_mul, h' i j]
+  rw [cusp_of_ne_zero hv, cusp_of_ne_zero hw, Projectivization.mk_eq_mk_iff_det_eq_zero,
+    det_fin_two]
+  simp [← map_mul, h]
 
 section Action
 
@@ -105,7 +104,15 @@ attribute [local instance low] cuspAction
 
 omit [Algebra (𝓞 K) A] [IsScalarTower (𝓞 K) A K] in
 private theorem cuspAction_smul_def (g : SL(2, A)) (x : ℙ K (Fin 2 → K)) :
-    g • x = SpecialLinearGroup.map (algebraMap A K) g • x := rfl
+    g • x = SpecialLinearGroup.map (algebraMap A K) g • x :=
+  compHom_smul_def _ _ _
+
+omit [Algebra (𝓞 K) A] [IsScalarTower (𝓞 K) A K] in
+private theorem stabilizer_cuspAction (x : ℙ K (Fin 2 → K)) :
+    stabilizer SL(2, A) x =
+      (stabilizer SL(2, K) x).comap (SpecialLinearGroup.map (algebraMap A K)) := by
+  ext g
+  rw [Subgroup.mem_comap, mem_stabilizer_iff, mem_stabilizer_iff, cuspAction_smul_def]
 
 /-- The action of `SL(2, 𝓞 K)` on cusps in terms of vectors. -/
 private theorem map_smul_cusp (g : SL(2, 𝓞 K)) {v : Fin 2 → 𝓞 K} (hv : v ≠ 0) :
@@ -121,20 +128,6 @@ private theorem map_smul_cusp (g : SL(2, 𝓞 K)) {v : Fin 2 → 𝓞 K} (hv : v
 
 variable [NumberField K]
 
-variable (K) in
-/-- Finitely many nonzero integers represent, up to units, all those of norm at most `C`. -/
-private theorem exists_finite_forall_associated (C : ℕ) :
-    ∃ T : Set (𝓞 K), T.Finite ∧ (∀ m ∈ T, m ≠ 0) ∧
-      ∀ m : 𝓞 K, m ≠ 0 → (Algebra.norm ℤ m).natAbs ≤ C → ∃ n ∈ T, Associated m n := by
-  let U : Set (𝓞 K) := {m | m ≠ 0 ∧ (Algebra.norm ℤ m).natAbs ≤ C}
-  obtain ⟨T, hTU, hT⟩ := U.exists_subset_bijOn fun m ↦ Ideal.span {m}
-  refine ⟨T, hT.finite_iff_finite.2 ((Ring.HasFiniteQuotients.finite_absNorm_le C).subset ?_),
-    fun m hm ↦ (hTU hm).1, fun m hm0 hm ↦ ?_⟩
-  · rintro _ ⟨m, hm, rfl⟩
-    simpa [Ideal.absNorm_span_singleton] using hm.2
-  · obtain ⟨n, hn, hnm⟩ := hT.surjOn ⟨m, ⟨hm0, hm⟩, rfl⟩
-    exact ⟨n, hn, Ideal.span_singleton_eq_span_singleton.1 hnm.symm⟩
-
 variable (K A) in
 /-- **Finitely many orbits of pairs of nearby cusps.** For each `C` there is a finite set `V` of
 cusps such that any two cusps with representatives of nonzero determinant of norm at most `C` can
@@ -143,7 +136,7 @@ private theorem exists_finite_forall_exists_smul_mem (C : ℕ) :
     ∃ V : Set (ℙ K (Fin 2 → K)), V.Finite ∧ ∀ v w : Fin 2 → 𝓞 K, v 0 * w 1 - v 1 * w 0 ≠ 0 →
       (Algebra.norm ℤ (v 0 * w 1 - v 1 * w 0)).natAbs ≤ C →
         ∃ k : SL(2, A), k • cusp v ∈ V ∧ k • cusp w ∈ V := by
-  obtain ⟨T, hTfin, hT0, hT⟩ := exists_finite_forall_associated K C
+  obtain ⟨T, hTfin, hT0, hT⟩ := RingOfIntegers.exists_finite_forall_associated_of_natAbs_norm_le K C
   let V (m : 𝓞 K) : Set (ℙ K (Fin 2 → K)) :=
     Set.range fun p : orbitRel.Quotient SL(2, 𝓞 K) (FixedDetMatrix (Fin 2) (𝓞 K) m) × Fin 2 ↦
       cusp fun i ↦ p.1.out.val i p.2
@@ -165,8 +158,7 @@ private theorem exists_finite_forall_exists_smul_mem (C : ℕ) :
     have hcol (j : Fin 2) : g • (fun i ↦ M.val i j) = fun i ↦ q.out.val i j := by
       rw [← hg]
       ext i
-      rw [FixedDetMatrices.smul_coe]
-      rfl
+      rw [SpecialLinearGroup.smul_fin_two_apply, FixedDetMatrices.smul_coe_apply]
     have hw' : (fun i ↦ M.val i 1) ≠ 0 := fun h ↦ hw (funext fun i ↦ by
       have := congrFun h i
       fin_cases i <;> simpa [M] using this)
@@ -185,7 +177,7 @@ private theorem exists_forall_eqvGen_cuspInfty (K : Type*) [Field K] [NumberFiel
       (∀ v w : Fin 2 → 𝓞 K, v 0 * w 1 - v 1 * w 0 ≠ 0 →
         (Algebra.norm ℤ (v 0 * w 1 - v 1 * w 0)).natAbs ≤ C → r (cusp v) (cusp w)) →
       ∀ x, EqvGen r (cuspInfty K) x := by
-  obtain ⟨C, hC⟩ := exists_abs_norm_lt_and_abs_norm_mul_sub_mul_le K
+  obtain ⟨C, hC⟩ := exists_natAbs_norm_lt_and_natAbs_norm_mul_sub_mul_le K
   refine ⟨C, fun r hr x ↦ ?_⟩
   have key (n : ℕ) : ∀ v : Fin 2 → 𝓞 K, v ≠ 0 → (Algebra.norm ℤ (v 1)).natAbs = n →
       EqvGen r (cuspInfty K) (cusp v) := by
@@ -224,7 +216,8 @@ private theorem isMulFG_specialLinearGroup_of_away [IsFractionRing A K] (s : �
   obtain ⟨V, hV, hVC⟩ := exists_finite_forall_exists_smul_mem K A C
   refine isMulFG_of_eqvGen (hV.insert (cuspInfty K)) (Set.mem_insert _ _) (fun x _ ↦ ?_)
     fun g ↦ hC _ (fun v w h0 hle ↦ ?_) _
-  · exact SpecialLinearGroup.isMulFG_comap_stabilizer s x
+  · rw [stabilizer_cuspAction]
+    exact SpecialLinearGroup.isMulFG_comap_stabilizer s x
   · obtain ⟨k, hv, hw⟩ := hVC v w h0 hle
     exact ⟨k, Set.mem_insert_of_mem _ hv, Set.mem_insert_of_mem _ hw⟩
 

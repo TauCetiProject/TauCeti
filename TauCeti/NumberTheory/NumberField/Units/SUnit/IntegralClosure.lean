@@ -10,13 +10,13 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Algebra.ZMod
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
+import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
 # Units of the integral closure of `R[1/s]`
@@ -43,36 +43,6 @@ namespace IsLocalization.Away
 variable {R A K : Type*} [CommRing R] [IsAddFG R] [CommRing A] [Field K] [Algebra R A]
   [Algebra A K] [IsFractionRing A K]
 
-/-- The fraction field of `R[1/s]`, with `R` finitely generated as an additive group, is a finite
-extension of each of its subfields. -/
-private theorem finiteDimensional_fractionField (s : R) [IsLocalization.Away s A] (F : Type*)
-    [Field F] [Algebra F K] : FiniteDimensional F K := by
-  let ρ : R →+* K := (algebraMap A K).comp (algebraMap R A)
-  obtain ⟨T, hT⟩ := AddGroup.exists_of_isAddFG R
-  let E := IntermediateField.adjoin F (ρ '' T)
-  have hρ (r : R) : ρ r ∈ E := by
-    have hr : r ∈ AddSubgroup.closure (T : Set R) := hT ▸ AddSubgroup.mem_top r
-    induction hr using AddSubgroup.closure_induction with
-    | mem r hr => exact IntermediateField.subset_adjoin _ _ ⟨r, hr, rfl⟩
-    | zero => simp
-    | add r r' _ _ hr hr' => rw [map_add]; exact add_mem hr hr'
-    | neg r _ hr => rw [map_neg]; exact neg_mem hr
-  have hA (a : A) : algebraMap A K a ∈ E := by
-    obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj s a
-    have hs : ρ s ≠ 0 := ((IsLocalization.Away.algebraMap_isUnit s).map (algebraMap A K)).ne_zero
-    have ha : algebraMap A K a = ρ r / ρ s ^ n :=
-      eq_div_of_mul_eq (pow_ne_zero n hs) (by simpa [ρ] using congrArg (algebraMap A K) hr)
-    rw [ha]
-    exact div_mem (hρ r) (pow_mem (hρ s) n)
-  have hE (z : K) : z ∈ E := by
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective A z
-    exact div_mem (hA a) (hA b)
-  have : FiniteDimensional F E := by
-    refine IntermediateField.finiteDimensional_adjoin fun x hx ↦ ?_
-    obtain ⟨r, -, rfl⟩ := hx
-    exact ((Algebra.IsIntegral.isIntegral (R := ℤ) r).map ρ.toIntAlgHom).tower_top
-  exact .of_surjective E.val.toLinearMap fun z ↦ ⟨⟨z, hE z⟩, rfl⟩
-
 /-- **Units of the integral closure of `R[1/s]`.** Let `A = R[1/s]` be a domain with fraction field
 `K`, where `R` is finitely generated as an additive group. Then the units of the integral closure of
 `A` in `K` form a finitely generated group. -/
@@ -81,23 +51,25 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
   obtain ⟨p, hp⟩ := CharP.exists K
   obtain rfl | hp0 := eq_or_ne p 0
   · have : CharZero K := CharP.charP_to_charZero K
-    have := finiteDimensional_fractionField (A := A) (K := K) s ℚ
+    have := TauCeti.IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG A ℚ K (.powers s)
     have : NumberField K := {}
     have hint (r : R) : IsIntegral ℤ (algebraMap A K (algebraMap R A r)) :=
       (Algebra.IsIntegral.isIntegral (R := ℤ) r).map
         ((algebraMap A K).comp (algebraMap R A)).toIntAlgHom
     -- the image of `s` in `𝓞 K`, and the primes dividing it
-    let t : 𝓞 K := ⟨_, hint s⟩
-    have ht : t ≠ 0 := fun h ↦ ((IsLocalization.Away.algebraMap_isUnit s).map
-      (algebraMap A K)).ne_zero (congrArg (algebraMap (𝓞 K) K) h)
+    obtain ⟨t, htK⟩ : ∃ t : 𝓞 K, algebraMap (𝓞 K) K t = algebraMap A K (algebraMap R A s) :=
+      ⟨⟨_, hint s⟩, NumberField.RingOfIntegers.map_mk _ _⟩
+    have ht : t ≠ 0 := by
+      rintro rfl
+      exact ((IsLocalization.Away.algebraMap_isUnit s).map (algebraMap A K)).ne_zero
+        (htK.symm.trans (map_zero _))
     let S : Set (HeightOneSpectrum (𝓞 K)) := {v | t ∈ v.asIdeal}
     have : Finite S := (TauCeti.finite_setOf_mem_asIdeal ht).to_subtype
     have hAS (a : A) : algebraMap A K a ∈ S.integer K := by
       obtain ⟨n, r, hr⟩ := IsLocalization.Away.surj s a
       refine (exists_isIntegral_pow_mul_iff_mem_integer (A := ℤ) K t _).1 ⟨n, ?_⟩
       convert hint r using 1
-      rw [← hr, map_mul, map_pow, mul_comm]
-      rfl
+      rw [← hr, map_mul, map_pow, htK, mul_comm]
     let φ : A →+* S.integer K := (algebraMap A K).codRestrict _ hAS
     have hS (c : integralClosure A K) : (c : K) ∈ S.integer K := by
       obtain ⟨y, hy : (y : K) = c⟩ := IsIntegrallyClosed.isIntegral_iff.1
@@ -113,7 +85,8 @@ theorem isMulFG_units_integralClosure (s : R) [IsLocalization.Away s A] :
       (Units.map_injective hj)
   · have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero K p).resolve_right hp0⟩
     let _ : Algebra (ZMod p) K := ZMod.algebra K p
-    have := finiteDimensional_fractionField (A := A) (K := K) s (ZMod p)
+    have := TauCeti.IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG A (ZMod p) K
+      (.powers s)
     have : Finite K := Module.finite_of_finite (ZMod p)
     infer_instance
 

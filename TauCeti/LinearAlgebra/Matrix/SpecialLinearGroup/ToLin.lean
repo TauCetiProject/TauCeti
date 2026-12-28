@@ -24,6 +24,7 @@ linear automorphism `diag(1, d)`.
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.smul_fin_two_apply`: the coordinates of `g • v` for `g ∈ SL(2, R)`.
 * `Matrix.SpecialLinearGroup.map_smul_comp`, `Matrix.SpecialLinearGroup.toLin'_map_comp`: base
   change of matrices is compatible with the action on vectors.
 * `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
@@ -37,12 +38,20 @@ open scoped MatrixGroups
 
 namespace Matrix.SpecialLinearGroup
 
+/-- The coordinates of `g • v`, for `g ∈ SL(2, R)` and a vector `v ∈ R²`. -/
+theorem smul_fin_two_apply {R : Type*} [CommRing R] (g : SL(2, R)) (v : Fin 2 → R) (i : Fin 2) :
+    (g • v) i = g i 0 * v 0 + g i 1 * v 1 := by
+  rw [SpecialLinearGroup.smul_def, smul_eq_mulVec, mulVec_eq_sum]
+  simp [Fin.sum_univ_two, mul_comm]
+
 /-- The standard action of the special linear group on vectors is compatible with extension of
 scalars. -/
 theorem map_smul_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
-    map f g • (f ∘ v) = f ∘ (g • v) :=
-  funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+    map f g • (f ∘ v) = f ∘ (g • v) := by
+  ext i
+  simp only [SpecialLinearGroup.smul_def, smul_eq_mulVec, map_apply_coe, Function.comp_apply,
+    f.map_mulVec]
 
 /-- The matrix `map f g` acts on a vector with coordinates in the image of `f` through `g`. -/
 theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]

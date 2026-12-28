@@ -21,13 +21,13 @@ variables that give the coordinates of `q x` in an integral basis.
 
 Taking norms gives a substitute for the Euclidean algorithm. For `z, w ∈ 𝓞 K` with `w ≠ 0` there is
 a nonzero vector `(p, q)` with `|N(q)| < |N(w)|` such that the determinant `z q - p w` has norm
-bounded in terms of `K` alone. Over `ℤ` this is the step from a fraction `z / w` to a neighbour in
-the Farey graph.
+bounded in terms of `K` alone. For `K = ℚ` this is a weak form of the step from a fraction `z / w`
+to a neighbour of smaller denominator in the Farey graph, where the determinant is `±1`.
 
 ## Main results
 
 * `NumberField.exists_house_mul_sub_le`: Dirichlet's approximation theorem in `K`.
-* `NumberField.exists_abs_norm_lt_and_abs_norm_mul_sub_mul_le`: the consequence for norms.
+* `NumberField.exists_natAbs_norm_lt_and_natAbs_norm_mul_sub_mul_le`: the consequence for norms.
 -/
 
 public section
@@ -82,8 +82,7 @@ theorem exists_house_mul_sub_le : ∃ B : ℝ, 1 ≤ B ∧ ∀ (x : K) {Q : ℝ}
     have h₁ := congrFun (Algebra.leftMulMatrix_mulVec_repr b x (∑ i, (y i : ℚ) • b i)) i
     have h₂ : ⇑(b.repr (∑ i, (y i : ℚ) • b i)) = fun i ↦ (y i : ℚ) := by
       ext i; rw [b.repr_sum_self]
-    rw [mul_comm, ← h₁, h₂, b.repr_sum_self]
-    rfl
+    rw [mul_comm, ← h₁, h₂, b.repr_sum_self, Matrix.mulVec, dotProduct]
   refine ⟨∑ i, u i • e i, ∑ i, y i • e i, fun h0 ↦ hy ?_, ?_, ?_⟩
   · exact funext (Fintype.linearIndependent_iff.1 e.linearIndependent y h0)
   · rw [he]
@@ -113,7 +112,7 @@ private theorem norm_mul_sub_mul_eq {w : 𝓞 K} (hw : w ≠ 0) (z p q : 𝓞 K)
 /-- **A substitute for the Euclidean algorithm in a number field.** There is a constant `C`,
 depending only on `K`, such that for all `z, w ∈ 𝓞 K` with `w ≠ 0` some nonzero `(p, q)` satisfies
 `|N(q)| < |N(w)|` and `|N(z q - p w)| ≤ C`. -/
-theorem exists_abs_norm_lt_and_abs_norm_mul_sub_mul_le : ∃ C : ℕ, ∀ z w : 𝓞 K, w ≠ 0 →
+theorem exists_natAbs_norm_lt_and_natAbs_norm_mul_sub_mul_le : ∃ C : ℕ, ∀ z w : 𝓞 K, w ≠ 0 →
     ∃ p q : 𝓞 K, (p ≠ 0 ∨ q ≠ 0) ∧
       (Algebra.norm ℤ q).natAbs < (Algebra.norm ℤ w).natAbs ∧
       (Algebra.norm ℤ (z * q - p * w)).natAbs ≤ C := by
