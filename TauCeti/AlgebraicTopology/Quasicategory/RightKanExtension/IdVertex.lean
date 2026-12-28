@@ -99,11 +99,9 @@ coslice lifts against boundary inclusions of positive dimension, then the pointw
 every map `G : B ⟶ C` to a quasicategory is a limit cone. -/
 lemma isLimit_pointwiseCone_app [Quasicategory B] [Quasicategory C]
     (h : ∀ n : ℕ, HasLiftingProperty ∂Δ[n + 1].ι (toCoslice i (i.app _ a))) (G : B ⟶ C) :
-    slice.IsLimit _ (pointwiseCone i (i.app _ a) G rfl) := by
-  rw [slice.isLimit_iff,
-    ← isTerminalVertex_iff_of_rlp_monomorphisms (rlp_restrictIdVertex i a h (i ≫ G)),
-    ← slice.isLimit_iff, slice.isLimit_map_const_iff_isEquivalence_edge]
-  exact isEquivalence_edge_pointwiseCone_idVertex i a G rfl
+    slice.IsLimit _ (pointwiseCone i (i.app _ a) G rfl) :=
+  ((isInitialVertex_idVertex i a h).isLimit_iff_isEquivalence_edge _).2
+    (isEquivalence_edge_pointwiseCone_idVertex i a G rfl)
 
 variable {i}
 

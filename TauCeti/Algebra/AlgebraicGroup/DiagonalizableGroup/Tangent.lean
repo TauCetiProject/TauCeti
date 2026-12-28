@@ -126,9 +126,7 @@ private theorem monomialValues_surjective :
       map_one' := by rw [ofMul_one, map_zero, map_zero, inr_zero, add_zero]
       map_mul' := by
         intro m n
-        rw [ofMul_mul, map_add, map_add, inr_add, add_mul, one_mul, mul_add, mul_one,
-          inr_mul_inr, add_zero, add_assoc,
-          add_comm (inr (c (f (Additive.ofMul n))) : DualNumber C)] }
+        ext <;> simp [add_comm] }
   let q : A →ₐ[R] DualNumber C := MonoidAlgebra.lift R _ _ v
   have hq : (fstHom R C C).comp q = IsScalarTower.toAlgHom R A C := by
     apply MonoidAlgebra.algHom_ext

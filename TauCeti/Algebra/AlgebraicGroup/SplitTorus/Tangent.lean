@@ -156,10 +156,9 @@ theorem tangentLinearEquiv_apply (d : Derivation R A C) (i : I) :
     tangentLinearEquiv d i =
       CounitAlgebra.algEquivSelf R A B
         (d (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
-  rw [tangentLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, Finsupp.llift_symm_apply, addMonoidHomLequivInt_apply,
-    AddMonoidHom.coe_toIntLinearMap, exponentHomEquiv_apply, tangentAddHomEquiv_apply,
-    characterToTangentDual_apply, toMul_ofMul]
+  simp only [tangentLinearEquiv, LinearEquiv.trans_apply, Finsupp.llift_symm_apply,
+    addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap, exponentHomEquiv_apply,
+    tangentAddHomEquiv_apply, characterToTangentDual_apply, toMul_ofMul]
 
 /-- The tangent vector with coordinates b differentiates a monomial to
 the sum of its exponents times the corresponding coordinates. -/
@@ -168,11 +167,10 @@ theorem tangentLinearEquiv_symm_apply_single (b : I → B) (x : Multiplicative (
     CounitAlgebra.algEquivSelf R A B
       ((tangentLinearEquiv (R := R)).symm b (MonoidAlgebra.single x 1)) =
         x.toAdd.sum fun i n ↦ n • b i := by
-  rw [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    tangentAddHomEquiv_symm_apply_single, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    exponentHomEquiv_symm_apply, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    addMonoidHomLequivInt_symm_apply,
-    LinearMap.toAddMonoidHom_coe, LinearEquiv.symm_symm, Finsupp.llift_apply, Finsupp.lift_apply]
+  simp only [tangentLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    tangentAddHomEquiv_symm_apply_single, exponentHomEquiv_symm_apply,
+    addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe,
+    LinearEquiv.symm_symm, Finsupp.llift_apply, Finsupp.lift_apply]
 
 private def coordinateDerivation (i : I) : Derivation R A C :=
   derivationComp

@@ -12,8 +12,11 @@ public import Mathlib.Probability.Martingale.Convergence
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
 public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.MeasureTheory.Measure.ZeroOne
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.Invariant
+import TauCeti.Probability.MarkovChain.Reachability
+import TauCeti.Probability.MarkovChain.Returns
 import TauCeti.Probability.MarkovChain.Stationary
 
 /-!
@@ -78,6 +81,15 @@ measure are unique up to a constant.
   respect to the counting measure and with one recurrent state has the Liouville property
   (`ProbabilityTheory.Kernel.IsRecurrent.hasLiouvilleProperty`); in particular, so does one with a
   nonzero finite invariant measure (`ProbabilityTheory.Kernel.Invariant.hasLiouvilleProperty`).
+* Without irreducibility, on a space with measurable singletons, the Liouville property holds for a
+  chain with a recurrent state `y` exactly when the chain almost surely visits `y` infinitely often
+  from every start
+  (`ProbabilityTheory.Kernel.IsRecurrent.hasLiouvilleProperty_iff_forall_ae_infinite_setOf_eq`). On
+  a finite nonempty space with measurable singletons, the harmonic functions are the vectors fixed
+  by the transition matrix (`ProbabilityTheory.Kernel.isHarmonic_iff_transitionMatrix_mulVec_eq`),
+  and the Liouville property holds exactly when some state is reached from every state
+  (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_exists_forall_reaches`), by the maximum
+  principle (`ProbabilityTheory.Kernel.IsHarmonic.apply_eq_of_forall_le_of_reaches`).
 * A kernel and its lazy version `lazyKernel κ` have the same measurable harmonic functions
   (`ProbabilityTheory.Kernel.isHarmonic_lazyKernel_iff`), so one has the Liouville property exactly
   when the other does (`ProbabilityTheory.Kernel.hasLiouvilleProperty_lazyKernel_iff`).
@@ -94,7 +106,7 @@ noncomputable section
 
 open MeasureTheory Filter Topology
 open TauCeti.Probability
-open scoped ENNReal
+open scoped ENNReal Matrix
 
 namespace ProbabilityTheory.Kernel
 
@@ -174,13 +186,17 @@ theorem hasLiouvilleProperty_lazyKernel_iff :
   simp only [hasLiouvilleProperty_iff]
   exact forall₃_congr fun _ hu _ => by rw [isHarmonic_lazyKernel_iff hu]
 
-/-- A measurable harmonic function, integrable for every `n`-step law from a state `x`, is its own
-average `n` steps ahead from `x`. -/
-theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u)
-    (hum : Measurable u) {x : α} (hui : ∀ n, Integrable u ((κ ^ n) x)) (n : ℕ) :
+/-- A harmonic function, integrable for every `n`-step law from a state `x`, is its own average `n`
+steps ahead from `x`. -/
+theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u) {x : α}
+    (hui : ∀ n, Integrable u ((κ ^ n) x)) (n : ℕ) :
     ∫ y, u y ∂(κ ^ n) x = u x := by
   induction n with
-  | zero => simp [Kernel.one_def, Kernel.id_apply, integral_dirac' _ _ hum.stronglyMeasurable]
+  | zero =>
+    have h := hui 0
+    rw [pow_zero, Kernel.one_def, Kernel.id_apply] at h ⊢
+    rw [integral_congr_ae (ae_eq_dirac₀ h.aemeasurable (measurableSet_singleton _))]
+    simp
   | succ n ih =>
     have h := hui (n + 1)
     rw [pow_succ', Kernel.mul_def] at h ⊢
@@ -202,11 +218,25 @@ theorem IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero {φ : Measure α}
   -- The average of `u` over the `n`-step law from `o` is `u o = 0`, so `u = 0` almost surely
   -- for that law, which charges `{u ≠ 0}`.
   have h0 : u =ᵐ[(κ ^ n) o] 0 := (integral_eq_zero_iff_of_nonneg hnn (hui n)).1
-    ((hu.integral_pow_apply hum hui n).trans ho)
+    ((hu.integral_pow_apply hui n).trans ho)
   rw [EventuallyEq, ae_iff] at h0
   exact hn.ne' h0
 
 variable [IsMarkovKernel κ]
+
+/-- **Maximum principle.** If a harmonic function attains its maximum at `x`, then it takes the same
+value at every state reached from `x`, provided it is integrable for every `n`-step law from `x`, as
+bounded measurable functions are. -/
+theorem IsHarmonic.apply_eq_of_forall_le_of_reaches (hu : κ.IsHarmonic u) {x y : α}
+    (hui : ∀ n, Integrable u ((κ ^ n) x)) (hmax : ∀ z, u z ≤ u x) (hxy : κ.Reaches x y) :
+    u y = u x := by
+  obtain ⟨n, hn⟩ := (reaches_def x y).1 hxy
+  -- `u` is at most `u x` and has mean `u x` for the `n`-step law from `x`, which charges `y`.
+  have h : u =ᵐ[(κ ^ n) x] fun _ => u x :=
+    (integral_eq_iff_of_ae_le (hui n) (integrable_const _) (ae_of_all _ hmax)).1 (by
+      rw [hu.integral_pow_apply hui n]
+      simp)
+  exact h.self_of_ae_of_measure_singleton_ne_zero hn.ne'
 
 /-- **Invariant functions give harmonic functions.** For a function `f` on path space that is
 measurable for the shift-invariant σ-algebra and integrable for the chain started at every state,
@@ -326,7 +356,7 @@ theorem integral_limsup (hub : ∃ C, ∀ x, |u x| ≤ C) (x : α) :
   have hconst : ∀ n, ∫ ω, u (ω n) ∂P = u x := fun n => by
     rw [← integral_map (measurable_pi_apply n).aemeasurable hum.aestronglyMeasurable,
       Measure.markovChainLaw_map_eval, Measure.dirac_bind (Kernel.measurable _)]
-    exact hu.integral_pow_apply hum (fun n => .of_mem_Icc _ _ hum.aemeasurable
+    exact hu.integral_pow_apply (fun n => .of_mem_Icc _ _ hum.aemeasurable
       (ae_of_all _ fun z => abs_le.1 (hC z))) n
   have htends := tendsto_integral_of_dominated_convergence (μ := P) (fun _ => C)
     (fun n => (hum.comp (measurable_pi_apply n)).aestronglyMeasurable) (integrable_const C)
@@ -482,6 +512,111 @@ theorem not_hasLiouvilleProperty_id [MeasurableSingletonClass α] [Nontrivial α
   have := h _ hu ⟨1, fun x => by by_cases hx : x = a <;> simp [hx]⟩ (isHarmonic_id _) a b
   simp [Ne.symm hab] at this
 
+/-! ### Recurrent states and the Liouville property -/
+
+section Recurrent
+
+/-- A Markov chain that, from every start, almost surely visits a fixed state `y` infinitely often
+has the Liouville property: a bounded measurable harmonic function `u` converges along the chain, so
+its limit is `u y` from every start. The chain need not be irreducible: it may be absorbed
+at `y`. -/
+theorem hasLiouvilleProperty_of_forall_ae_infinite_setOf_eq {y : α}
+    (h : ∀ x, ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, {n | ω n = y}.Infinite) :
+    κ.HasLiouvilleProperty := by
+  intro u hum hub hu
+  suffices key : ∀ x, u x = u y from fun x z => (key x).trans (key z).symm
+  intro x
+  have hlim : (fun ω : ℕ → α => limsup (fun n => u (ω n)) atTop)
+      =ᵐ[markovChainLaw (Measure.dirac x) κ] fun _ => u y := by
+    filter_upwards [hu.ae_tendsto_limsup hum hub (Measure.dirac x), h x] with ω hω hinf
+    exact (tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds hω
+      ((Nat.frequently_atTop_iff_infinite.2 hinf).mono fun n hn => by rw [hn])).symm
+  rw [← hu.integral_limsup hum hub x, integral_congr_ae hlim]
+  simp
+
+variable [MeasurableSingletonClass α]
+
+/-- **The Liouville property of a chain with a recurrent state.** Let `y` be a recurrent state of a
+Markov chain on a space with measurable singletons; the chain need not be irreducible. Every bounded
+measurable harmonic function is constant exactly when, from every start, the chain almost surely
+visits `y` infinitely often.
+
+Recurrence of `y` cannot be dropped: a chain can have the Liouville property without a recurrent
+state, as the deterministic chain `n ↦ n + 1` on `ℤ` does. -/
+theorem IsRecurrent.hasLiouvilleProperty_iff_forall_ae_infinite_setOf_eq {y : α}
+    (hy : κ.IsRecurrent y) :
+    κ.HasLiouvilleProperty ↔
+      ∀ x, ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, {n | ω n = y}.Infinite := by
+  refine ⟨fun hκ x => ?_, hasLiouvilleProperty_of_forall_ae_infinite_setOf_eq⟩
+  -- The probability of visiting `y` infinitely often is harmonic in the start, and is `1` at `y`.
+  set A : Set (ℕ → α) := {ω | {n | ω n = y}.Infinite}
+  have hAm : MeasurableSet A := measurableSet_setOf_infinite_setOf_eq
+    (fun n => measurable_pi_apply n) (measurableSet_singleton y)
+  have hA : MeasurableSet[MeasurableSpace.invariants (shift α)] A := by
+    refine MeasurableSpace.measurableSet_invariants.2 ⟨hAm, Set.ext fun ω => ?_⟩
+    simp only [A, Set.mem_preimage, Set.mem_ofPred_eq, ← Nat.frequently_atTop_iff_infinite,
+      shift_apply]
+    rw [← frequently_map (m := (· + 1)) (P := fun n => ω n = y), map_add_atTop_eq_nat]
+  have h := hκ _ (measurable_measureReal_markovChainLaw_dirac hAm)
+    ⟨1, fun z => by rw [abs_of_nonneg measureReal_nonneg]; exact measureReal_le_one⟩
+    (isHarmonic_measureReal_of_measurableSet_invariants hA) x y
+  have hy1 : markovChainLaw (Measure.dirac y) κ A = 1 := (mem_ae_iff_prob_eq_one hAm).1
+    ((κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff y).2 (isRecurrent_iff.1 hy))
+  exact (mem_ae_iff_prob_eq_one hAm).2
+    (hy1 ▸ (measureReal_eq_measureReal_iff (measure_ne_top _ _) (measure_ne_top _ _)).1 h)
+
+/-- If a chain with the Liouville property, on a space with measurable singletons, has a recurrent
+state `y`, then every state reaches `y`. -/
+theorem IsRecurrent.reaches_of_hasLiouvilleProperty {y : α} (hy : κ.IsRecurrent y)
+    (hκ : κ.HasLiouvilleProperty) (x : α) : κ.Reaches x y := by
+  by_contra hxy
+  obtain ⟨ω, hω, hinf⟩ := ((ae_forall_ne_iff_not_reaches.2 hxy).and
+    (hy.hasLiouvilleProperty_iff_forall_ae_infinite_setOf_eq.1 hκ x)).exists
+  obtain ⟨n, hn⟩ := hinf.nonempty
+  exact hω n hn
+
+end Recurrent
+
+/-! ### Finite state spaces -/
+
+section Finite
+
+variable [MeasurableSingletonClass α]
+
+omit [IsMarkovKernel κ] in
+/-- On a finite state space with measurable singletons, the harmonic functions are the vectors fixed
+by the transition matrix. -/
+theorem isHarmonic_iff_transitionMatrix_mulVec_eq [Fintype α] [IsFiniteKernel κ] :
+    κ.IsHarmonic u ↔ κ.transitionMatrix *ᵥ u = u := by
+  rw [transitionMatrix_mulVec, isHarmonic_iff, funext_iff]
+  exact forall_congr' fun x => eq_comm
+
+/-- **The Liouville property of a finite chain.** On a finite nonempty state space with
+measurable singletons, every harmonic function of a Markov chain is constant exactly when some state
+is reached from every state. An irreducible chain satisfies this, and so does a chain with a single
+absorbing state reached from everywhere; the identity kernel on two points does not.
+
+On the empty space the Liouville property holds vacuously and there is no state to reach. -/
+theorem hasLiouvilleProperty_iff_exists_forall_reaches [Finite α] [Nonempty α] :
+    κ.HasLiouvilleProperty ↔ ∃ y, ∀ x, κ.Reaches x y := by
+  constructor
+  · intro hκ
+    obtain ⟨y, hy⟩ := exists_isRecurrent (κ := κ)
+    exact ⟨y, hy.reaches_of_hasLiouvilleProperty hκ⟩
+  · rintro ⟨y, hy⟩ u - - hu
+    -- Both the maximum and the minimum of `u` are its value at `y`.
+    obtain ⟨a, ha⟩ := Finite.exists_max u
+    obtain ⟨b, hb⟩ := Finite.exists_min u
+    have hya : u y = u a :=
+      hu.apply_eq_of_forall_le_of_reaches (fun _ => .of_finite) ha (hy a)
+    have hyb : u y = u b := neg_injective <|
+      hu.neg.apply_eq_of_forall_le_of_reaches (fun _ => .of_finite)
+        (fun z => neg_le_neg (hb z)) (hy b)
+    have key : ∀ x, u x = u y := fun x => le_antisymm (hya ▸ ha x) (hyb ▸ hb x)
+    exact fun x z => (key x).trans (key z).symm
+
+end Finite
+
 section InvariantProbability
 
 variable [MeasurableSingletonClass α] [IsIrreducible Measure.count κ] {μ : Measure α}
@@ -525,14 +660,9 @@ respect to the counting measure and with a recurrent state has only constant bou
 harmonic functions. Started from any state, `u (X n)` converges almost surely, and the chain visits
 every state infinitely often, so the limit is the value of `u` at every state. -/
 theorem IsRecurrent.hasLiouvilleProperty {x : α} (hx : κ.IsRecurrent x) :
-    κ.HasLiouvilleProperty := by
-  rintro u hum hub hu y z
-  obtain ⟨ω, hlim, hinf⟩ := ((hu.ae_tendsto_limsup hum hub (Measure.dirac x)).and
-    (hx.ae_forall_infinite_setOf_eq _)).exists
-  have h : ∀ w, u w = limsup (fun n => u (ω n)) atTop := fun w =>
-    tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds hlim
-      ((Nat.frequently_atTop_iff_infinite.2 (hinf w)).mono fun n hn => by rw [hn])
-  rw [h y, h z]
+    κ.HasLiouvilleProperty :=
+  hasLiouvilleProperty_of_forall_ae_infinite_setOf_eq (y := x) fun z =>
+    (hx.ae_forall_infinite_setOf_eq (Measure.dirac z)).mono fun _ h => h x
 
 /-- **A chain irreducible with respect to the counting measure, with a nonzero finite invariant
 measure, has the Liouville property**: its bounded measurable harmonic functions are constant. -/

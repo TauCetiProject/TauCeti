@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere.RiemannSphere
+public import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Area
 import TauCeti.Algebra.Order.Ring.Int.Mul
@@ -33,7 +35,12 @@ the equal-area case `a = b` every area is an integer multiple of `a`, so a posit
 least `a`
 (`TauCeti.le_integralTopForm_mpullback_prod_smul_fubiniStudyForm`). For `a > 0` the ruling
 classes, of area `a`, therefore have the minimum positive area. This is the area gap which
-prevents the spheres of the ruling classes from bubbling.
+prevents the spheres of the ruling classes from bubbling. For a smooth sphere `u : S² → S² × S²`
+these say that the integral of the split form over the class `u_*[S²] ∈ π₂` is
+`deg(pr₁ ∘ u) a + deg(pr₂ ∘ u) b` (`TauCeti.sphereIntegral_prod_smul_fubiniStudyForm_eq`, using
+that the split form is closed, `TauCeti.isClosed_prod_smul_fubiniStudyForm`), and that for an
+almost complex structure `J` tamed by the equal-area split form a nonconstant `J`-holomorphic
+sphere has area at least `a` (`TauCeti.le_sphereIntegral_prod_smul_fubiniStudyForm`).
 
 **Pseudoholomorphic spheres.** A `J₀`-holomorphic sphere `u : S² → S² × S²` has holomorphic
 components, so both degrees are nonnegative, and each vanishes exactly when its component is
@@ -147,6 +154,56 @@ theorem le_integralTopForm_mpullback_prod_smul_fubiniStudyForm {a : ℝ}
     exists_integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_intCast_mul o hu a
   rw [hm] at hpos ⊢
   exact le_intCast_mul_of_mul_pos hpos
+
+/-- The split form `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` on `S² × S²` is closed. -/
+theorem isClosed_prod_smul_fubiniStudyForm (a b : ℝ) :
+    ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)).IsClosed :=
+  SmoothTwoForm.isClosed_prod_of_finrank_le (by simp [Complex.finrank_real_complex])
+    (by simp [Complex.finrank_real_complex]) _ _
+
+/-- **The area of the class of a sphere in `S² × S²`.** For a smooth map `u : S² → S² × S²`, the
+integral of the split form `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` over the class `u_*[S²] ∈ π₂` is
+`deg(pr₁ ∘ u) a + deg(pr₂ ∘ u) b`. -/
+theorem sphereIntegral_prod_smul_fubiniStudyForm_eq (a b : ℝ)
+    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u) :
+    sphereIntegral ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)).val
+        (u OnePoint.infty) (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (Prod.fst ∘ u) * a +
+      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+        (Prod.snd ∘ u) * b := by
+  rw [← integralTopForm_mpullback_eq_sphereIntegral (isClosed_prod_smul_fubiniStudyForm a b) hu,
+    ← SmoothForm.coe_mpullback u hu]
+  exact integralTopForm_mpullback_prod_smul_fubiniStudyForm_eq_degree_mul_add_degree_mul _ hu a b
+
+/-- **The minimal area of pseudoholomorphic spheres in equal-area `S² × S²`.** For an almost complex
+structure `J` on `S² × S²` tamed by the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)`, a smooth
+`J`-holomorphic sphere which is not constant has area at least `a`. The spheres of the ruling
+classes `[S² × pt]` and `[pt × S²]` have area `a`. -/
+theorem le_sphereIntegral_prod_smul_fubiniStudyForm {a : ℝ}
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
+    (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
+    {u : OnePoint ℂ → OnePoint ℂ × OnePoint ℂ}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u)
+    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      J u)
+    (hnc : ¬ ∀ z z', u z = u z') :
+    a ≤ sphereIntegral
+      ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).val
+      (u OnePoint.infty) (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+  have hσ := isClosed_prod_smul_fubiniStudyForm a a
+  -- The area is positive, since the split form tames `J` and `u` is not constant.
+  have hpos := hJ.sphereIntegral_pos hσ hu hhol hnc
+  rw [← integralTopForm_mpullback_eq_sphereIntegral hσ hu, ← SmoothForm.coe_mpullback u hu]
+    at hpos ⊢
+  exact le_integralTopForm_mpullback_prod_smul_fubiniStudyForm _ hu hpos
 
 end Area
 

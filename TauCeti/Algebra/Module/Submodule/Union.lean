@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Nakayama
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
 # Avoiding finite families of submodules
@@ -22,11 +23,11 @@ the general-position input for choosing elements of a module that avoid finitely
 submodules at once, for instance elements whose images form bases of finitely many fibres
 simultaneously.
 
-The file also shows, by B. H. Neumann's coset-cover lemma, that finitely many nonzero additive maps
-from a group to torsion-free groups are simultaneously nonzero at some element. Hence the range of a
-spanning additive map into a characteristic-zero vector space contains a vector outside finitely
-many proper subspaces. This supplies directions in an integral lattice transverse to finitely many
-cells.
+Finitely many additive maps of infinite additive order are simultaneously nonzero at some
+element. This follows by induction and the pigeonhole principle, even for maps from a monoid
+into commutative monoids with torsion. Hence the range of a spanning additive map into a
+characteristic-zero vector space contains a vector outside finitely many proper subspaces.
+This supplies directions in an integral lattice transverse to finitely many cells.
 
 Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ` finite,
 are separated by one linear combination `a ↦ ∑ i, c i • a i` of their coordinates: for each pair
@@ -52,8 +53,10 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `Submodule.exists_forall_notMem_of_smul_top_le`: an element avoids finitely many proper
   submodules `pᵢ` as soon as each `pᵢ` contains `𝔪ᵢ M` for a maximal ideal `𝔪ᵢ` with infinite
   residue field.
-* `AddMonoidHom.exists_forall_apply_ne_zero`: finitely many nonzero additive homomorphisms into
-  torsion-free groups are simultaneously nonzero at some element.
+* `AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero` avoids the kernels of finitely
+  many additive maps, none annihilated by a positive integer.
+* `AddMonoidHom.exists_forall_apply_ne_zero` gives the special case of nonzero maps to
+  torsion-free commutative monoids.
 * `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
   vector space in characteristic zero contains one vector outside a finite family of proper
   subspaces. This supplies a transverse direction in an integral lattice.
@@ -63,8 +66,8 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
   coordinates is injective on a given finite set of families `σ → M`.
 
-The specialization `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` of B. H. Neumann's
-coset-cover lemma is adapted from
+The original argument for `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` used
+B. H. Neumann's coset-cover lemma and was adapted from
 `Mei/Algebra/Module/Submodule/Union.lean` in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original author and copyright: Codex and Mei contributors, respectively.
@@ -172,29 +175,76 @@ noncomputable section
 
 namespace AddMonoidHom
 
-variable {N K V ι : Type*} [AddCommGroup N] [DivisionRing K] [CharZero K]
-  [AddCommGroup V] [Module K V]
+section
 
-/-- A finite family of nonzero additive homomorphisms into torsion-free groups has a common point
-at which none vanishes. The targets may vary with the index. -/
-theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddCommGroup (A j)]
-    [∀ j, HasUniqueDiv (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
-    ∃ n, ∀ j, f j n ≠ 0 := by
+variable {N ι : Type*} [AddMonoid N]
+
+/-- A finite family of additive homomorphisms of infinite additive order has a
+common point at which none vanishes. The target monoids may have torsion. -/
+theorem exists_forall_apply_ne_zero_of_nsmul_ne_zero [Finite ι]
+    {A : ι → Type*} [∀ j, AddCommMonoid (A j)] (f : ∀ j, N →+ A j)
+    (hf : ∀ j, ∀ n : ℕ, n ≠ 0 → n • f j ≠ 0) :
+    ∃ x, ∀ j, f j x ≠ 0 := by
   classical
   let := Fintype.ofFinite ι
-  let q (j : ι) := LinearMap.ker (f j).toIntLinearMap
-  by_contra! hcover
-  have hq : ⋃ j ∈ Finset.univ, (q j : Set N) = Set.univ := by
-    ext n
-    simpa [q] using hcover n
-  obtain ⟨j, _, hj⟩ := Submodule.exists_finiteIndex_of_cover hq
-  refine hf j (AddMonoidHom.ext fun n ↦ ?_)
-  obtain ⟨a, ha, _, han⟩ :=
-    (q j).toAddSubgroup.exists_nsmul_mem_of_index_ne_zero hj.index_ne_zero n
-  have ham : a • f j n = 0 := by
-    simpa only [q, AddSubgroup.mem_carrier, Submodule.mem_toAddSubgroup, LinearMap.mem_ker,
-      AddMonoidHom.coe_toIntLinearMap, map_nsmul] using han
-  exact nsmul_right_injective ha.ne' (ham.trans (nsmul_zero a).symm)
+  suffices ∀ s : Finset ι, ∃ x, ∀ j ∈ s, f j x ≠ 0 by simpa using this Finset.univ
+  intro s
+  induction s using Finset.induction_on generalizing f with
+  | empty => exact ⟨0, by simp⟩
+  | @insert i s _ ih =>
+    -- Ensure that no positive multiple up to the size of s kills an old value.
+    let g (j : ι) := s.card.factorial • f j
+    obtain ⟨x, hx⟩ := ih g fun j n hn ↦ by
+      dsimp only [g]
+      rw [← mul_smul]
+      exact hf j _ (mul_ne_zero hn (Nat.factorial_ne_zero _))
+    by_cases hi : f i x = 0
+    · obtain ⟨y, hy⟩ := DFunLike.ne_iff.mp (show f i ≠ 0 by simpa using hf i 1 one_ne_zero)
+      change f i y ≠ 0 at hy
+      -- Each old map rules out at most one of y + n • x, and the new map rules out none.
+      by_contra! h
+      have bad (n : Fin (s.card + 1)) : ∃ j : s, f j (y + n.val • x) = 0 := by
+        obtain ⟨j, hj, he⟩ := h (y + n.val • x)
+        rcases Finset.mem_insert.mp hj with rfl | hj
+        · simp [hi, hy] at he
+        exact ⟨⟨j, hj⟩, he⟩
+      choose j hj using bad
+      obtain ⟨a, b, hne, he⟩ := Fintype.exists_ne_map_eq_of_card_lt j (by simp)
+      wlog hab : a.val < b.val generalizing a b
+      · exact this b a hne.symm he.symm (by omega)
+      have ha := hj a
+      rw [he] at ha
+      have hb := hj b
+      generalize j b = u at ha hb
+      rw [map_add, map_nsmul] at ha hb
+      rw [← Nat.add_sub_of_le hab.le, add_smul, ← add_assoc, ha, zero_add] at hb
+      apply hx u u.prop
+      obtain ⟨k, hk⟩ := Nat.dvd_factorial (show 0 < b.val - a.val by omega)
+        (show b.val - a.val ≤ s.card by omega)
+      dsimp only [g]
+      rw [AddMonoidHom.smul_apply, hk, mul_comm, mul_smul, hb, smul_zero]
+    · refine ⟨x, fun j hj ↦ ?_⟩
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · exact hi
+      intro h
+      apply hx j hj
+      simp [g, h]
+
+/-- A finite family of nonzero additive homomorphisms into torsion-free monoids has a
+common point at which none vanishes. The targets may vary with the index. -/
+theorem exists_forall_apply_ne_zero [Finite ι] {A : ι → Type*} [∀ j, AddCommMonoid (A j)]
+    [∀ j, HasUniqueDiv (A j)] (f : ∀ j, N →+ A j) (hf : ∀ j, f j ≠ 0) :
+    ∃ n, ∀ j, f j n ≠ 0 := by
+  apply exists_forall_apply_ne_zero_of_nsmul_ne_zero f
+  intro j n hn h
+  refine hf j (AddMonoidHom.ext fun x ↦ nsmul_right_injective hn ?_)
+  simpa only [AddMonoidHom.smul_apply, _root_.zero_apply, smul_zero] using
+    DFunLike.congr_fun h x
+
+end
+
+variable {N K V ι : Type*} [AddCommGroup N] [DivisionRing K] [CharZero K]
+  [AddCommGroup V] [Module K V]
 
 /-- A spanning additive subgroup of a vector space in characteristic zero contains
 a vector outside any finite family of proper subspaces. The additive homomorphism
@@ -228,37 +278,20 @@ theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUnique
   classical
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup B
   let P := {p : s × s // p.1 ≠ p.2}
-  let H (p : P) := LinearMap.ker (ev p.val.1 - ev p.val.2)
   let := hs.to_subtype
-  let := Fintype.ofFinite P
-  by_contra h
-  -- If every vector identifies two of the forms, the kernels of the pairwise differences
-  -- cover the module. By Neumann's lemma one of these kernels has finite index.
-  have hcover : ⋃ p ∈ Finset.univ, SetLike.coe (H p) = Set.univ := by
-    rw [Set.eq_univ_iff_forall]
-    intro d
-    have hd := not_exists.mp h d
-    unfold Set.InjOn at hd
-    push Not at hd
-    obtain ⟨x, hx, y, hy, he, hne⟩ := hd
-    let p : P := ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
-    refine Set.mem_iUnion₂.mpr ⟨p, Finset.mem_univ p, LinearMap.mem_ker.mpr ?_⟩
-    rw [LinearMap.sub_apply, sub_eq_zero]
-    exact he
-  obtain ⟨p, -, hp⟩ := Submodule.exists_finiteIndex_of_cover hcover
-  -- Its index annihilates the difference, which is impossible by injectivity.
-  let L := (H p).toAddSubgroup
-  apply p.prop
-  apply Subtype.ext
-  apply nsmul_right_injective hp.index_ne_zero
-  apply he
-  rw [map_nsmul, map_nsmul]
-  apply LinearMap.ext
-  intro d
-  have hd : L.index • d ∈ H p := L.nsmul_index_mem d
-  dsimp only [H] at hd
-  rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, map_nsmul, map_nsmul] at hd
-  simpa only [LinearMap.smul_apply] using hd
+  let f (p : P) := (ev p.val.1 - ev p.val.2).toAddMonoidHom
+  have hf (p : P) (n : ℕ) (hn : n ≠ 0) : n • f p ≠ 0 := by
+    intro h
+    apply p.prop
+    refine Subtype.ext (nsmul_right_injective hn (he ?_))
+    rw [map_nsmul, map_nsmul]
+    ext v
+    simpa only [f, AddMonoidHom.smul_apply, _root_.zero_apply,
+      LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, smul_sub, sub_eq_zero,
+      LinearMap.smul_apply] using DFunLike.congr_fun h v
+  obtain ⟨v, hv⟩ := AddMonoidHom.exists_forall_apply_ne_zero_of_nsmul_ne_zero f hf
+  refine ⟨v, fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_⟩
+  exact hv ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩ (sub_eq_zero.mpr hxy)
 
 variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
 
