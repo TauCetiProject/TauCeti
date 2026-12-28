@@ -48,7 +48,8 @@ theorem strictMono_of_add_le_succ (hδ : 0 < δ) (hs : ∀ n : ℤ, s n + δ ≤
 
 /-- A sequence whose consecutive terms are at least `δ` apart grows at least linearly:
 `s n + N • δ ≤ s (n + N)`. -/
-theorem add_nsmul_le_of_add_le_succ (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) (n : ℤ) (N : ℕ) :
+theorem add_nsmul_le_of_add_le_succ {α : Type*} [AddMonoid α] [Preorder α] [AddRightMono α]
+    {s : ℤ → α} {δ : α} (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) (n : ℤ) (N : ℕ) :
     s n + N • δ ≤ s (n + N) := by
   simpa using add_nsmul_le_add_of_forall_add_le_succ (t := fun j : ℕ ↦ s (n + j)) (i := 0) (m := N)
     fun j _ _ ↦ by simpa [add_assoc] using hs (n + j)
