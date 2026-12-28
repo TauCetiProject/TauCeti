@@ -11,8 +11,6 @@ public import TauCeti.RingTheory.ExponentialMap.LocalSlice
 /-!
 # Local slices: examples and counterexamples
 
-For every nontrivial exponential map `φ` on `R[x]` over a ring `R` without zero divisors, the
-variable `x` is a local slice, and the minimal degree of `φ` is the degree of `φ x` in `t`.
 Two examples show what the hypotheses in `TauCeti.RingTheory.ExponentialMap.LocalSlice` do.
 
 * The condition of the slice theorem is sufficient but not necessary. In characteristic `p` the map
@@ -27,10 +25,11 @@ Two examples show what the hypotheses in `TauCeti.RingTheory.ExponentialMap.Loca
 
 ## Main results
 
-* `TauCeti.ExponentialMap.isLocalSlice_X`, `TauCeti.ExponentialMap.minDegree_eq_natDegree_X`: the
-  local slice `x` of a nontrivial exponential map on `R[x]`.
 * `TauCeti.ExponentialMap.minDegree_ofXAddCMulXPow`: the minimal degree of `y ↦ y + t + c t^p` is
   `p`.
+* `TauCeti.ExponentialMap.isLocalSlice_X_ofSqEqZero`,
+  `TauCeti.ExponentialMap.not_transcendental_X_ofSqEqZero`: for `e ^ 2 = 0` and `e ≠ 0`, the local
+  slice `x` of `x ↦ x + e x t` is algebraic over the invariants.
 
 ## References
 
@@ -51,34 +50,7 @@ variable {R : Type*} [CommRing R]
 
 section NoZeroDivisors
 
-variable [NoZeroDivisors R] {φ : ExponentialMap R R[X]}
-
-/-- If `R` has no zero divisors, the variable is a local slice of every nontrivial exponential map
-on `R[x]` over `R`. -/
-theorem isLocalSlice_X (hφ : φ ≠ trivial R R[X]) : φ.IsLocalSlice X := by
-  refine isLocalSlice_iff_forall_natDegree_le.2 ⟨fun h ↦ hφ (ext_X ?_), fun g hg ↦ ?_⟩
-  · rw [mem_invariants_iff.1 h, trivial_apply]
-  · rw [← natDegree_eq_zero_iff, natDegree_def, natDegree_apply, mul_eq_zero, not_or] at hg
-    rw [natDegree_def, natDegree_def, natDegree_apply _ g]
-    exact Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hg.1)
-
-variable (φ) in
-/-- If `R` has no zero divisors, the minimal degree of an exponential map `φ` on `R[x]` over `R` is
-the degree of `φ x`. -/
-theorem minDegree_eq_natDegree_X : φ.minDegree = φ.natDegree X := by
-  by_cases hφ : φ = trivial R R[X]
-  · rw [minDegree_eq_zero_iff.2 hφ, eq_comm, natDegree_eq_zero_iff, invariants_eq_top_iff.2 hφ]
-    exact Algebra.mem_top
-  · exact (isLocalSlice_X hφ).natDegree_eq.symm
-
-/-- If `R` has no zero divisors, `R[x]` is a polynomial ring in `x` over the invariants of every
-nontrivial exponential map `φ` on `R[x]` over `R`, whatever the leading coefficient of `φ x` is. -/
-theorem bijective_aeval_X (hφ : φ ≠ trivial R R[X]) :
-    Function.Bijective (aeval X : φ.invariants[X] →ₐ[φ.invariants] R[X]) := by
-  have hs := isLocalSlice_X hφ
-  refine ⟨transcendental_iff_injective.1 (hs.transcendental hs.leadingCoeff_mem_nonZeroDivisors),
-    fun g ↦ ⟨g.map (algebraMap R φ.invariants), ?_⟩⟩
-  rw [aeval_map_algebraMap, aeval_X_left_apply]
+variable [NoZeroDivisors R]
 
 /-- In characteristic `p`, the minimal degree of `y ↦ y + t + c t^p` is `p`, for `c ≠ 0`. -/
 theorem minDegree_ofXAddCMulXPow (p : ℕ) [Fact p.Prime] (hp : (p : R) = 0) {c : R} (hc : c ≠ 0) :
@@ -120,9 +92,10 @@ theorem not_transcendental_X_ofSqEqZero :
     rw [map_mul, ofSqEqZero_X, hC, C_mul]
     linear_combination (C X * Y : R[X][Y]) * he'
   intro h
+  have ha' : algebraMap _ R[X] a = C e := (IsScalarTower.algebraMap_apply R _ R[X] e).symm
   have h0 := transcendental_iff.1 h (C a * X - C ⟨_, hb⟩) <| by
-    rw [map_sub, map_mul, aeval_C, aeval_X, aeval_C, sub_eq_zero]
-    rfl
+    rw [map_sub, map_mul, aeval_C, aeval_X, aeval_C, ha', Subalgebra.algebraMap_def,
+      Algebra.algebraMap_self_apply, sub_self]
   have ha : a = 0 := by simpa using congrArg (fun q ↦ q.coeff 1) h0
   exact he0 (C_injective (by simpa [a] using congrArg Subtype.val ha))
 

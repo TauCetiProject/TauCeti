@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.ExponentialMap.Derivation
+public import TauCeti.RingTheory.ExponentialMap.Polynomial
 public import TauCeti.Algebra.Polynomial.AdditivePolynomial
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
@@ -13,6 +14,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.Data.Nat.Choose.Lucas
 
 /-!
 # Local slices of an exponential map and the slice theorem
@@ -40,8 +42,8 @@ subtracting a multiple of a power of `s` from a multiple of `a`.
 ## Main results
 
 * `TauCeti.ExponentialMap.exists_isLocalSlice`: a nontrivial exponential map has a local slice.
-* `TauCeti.ExponentialMap.IsLocalSlice.exists_additive`: `φ s = s + f(t)` for an additive polynomial
-  `f` over the invariants.
+* `TauCeti.ExponentialMap.IsLocalSlice.exists_apply_eq_C_add_map`: `φ s = s + f(t)` for an additive
+  polynomial `f` over the invariants.
 * `TauCeti.ExponentialMap.minDegree_eq_one`, `TauCeti.ExponentialMap.exists_minDegree_eq_pow`: the
   minimal degree is `1` if `A` has no additive torsion, and a power of `p` if the prime `p` is zero
   in `A`.
@@ -55,6 +57,10 @@ subtracting a multiple of a power of `s` from a multiple of `a`.
   `TauCeti.ExponentialMap.IsLocalSlice.transcendental_algebraMap`.
 * `TauCeti.ExponentialMap.trdeg_invariants_add_one`: the transcendence degree of `A` is one more
   than that of `A^φ`.
+* `TauCeti.ExponentialMap.isLocalSlice_X`, `TauCeti.ExponentialMap.minDegree_eq_natDegree_X`,
+  `TauCeti.ExponentialMap.bijective_aeval_X`: if `R` has no zero divisors, the variable `x` is a
+  local slice of every nontrivial exponential map `φ` on `R[x]` over `R`, the minimal degree of `φ`
+  is the degree of `φ x`, and `R[x]` is a polynomial ring in `x` over the invariants.
 
 ## References
 
@@ -111,6 +117,7 @@ theorem minDegree_eq_zero_iff : φ.minDegree = 0 ↔ φ = trivial R A := by
   exact ha (φ.natDegree_eq_zero_iff.1 (h'.trans h))
 
 variable (R A) in
+@[simp]
 theorem minDegree_trivial : (trivial R A).minDegree = 0 := minDegree_eq_zero_iff.2 rfl
 
 /-- The minimal degree of a nontrivial exponential map on a ring without additive torsion, such as
@@ -206,7 +213,7 @@ include hs
 
 /-- **A local slice is moved by an additive polynomial over the invariants**: `φ s = s + f(t)` for
 an additive polynomial `f` over `A^φ`, whose degree is the minimal degree of `φ`. -/
-theorem exists_additive : ∃ f : φ.invariants[X],
+theorem exists_apply_eq_C_add_map : ∃ f : φ.invariants[X],
     aeval (C X + Y : φ.invariants[X][Y]) f = C f + f.map C ∧ f.natDegree = φ.minDegree ∧
       φ s = C s + f.map (algebraMap φ.invariants A) := by
   have hinj : Function.Injective (algebraMap φ.invariants A) := Subtype.val_injective
@@ -232,7 +239,7 @@ a local slice. -/
 theorem coeff_eq_zero_of_forall_ne_pow {p : ℕ} (hp : p.Prime) (hpA : (p : A) = 0) {i : ℕ}
     (hi : i ≠ 0) (h : ∀ j, i ≠ p ^ j) : φ.coeff i s = 0 := by
   have := Fact.mk hp
-  obtain ⟨f, hf, -, hφ⟩ := hs.exists_additive
+  obtain ⟨f, hf, -, hφ⟩ := hs.exists_apply_eq_C_add_map
   have hp0 : (p : φ.invariants) = 0 := Subtype.ext (by simpa using hpA)
   have hfi : f.coeff i = 0 := by
     refine Submodule.span_induction (p := fun f _ ↦ f.coeff i = 0) ?_ (Polynomial.coeff_zero i)
@@ -258,27 +265,6 @@ theorem exists_minDegree_eq_pow {p : ℕ} (hp : p.Prime) (hpA : (p : A) = 0)
   exact hs.notMem_invariants (this ▸ zero_mem _)
 
 /-! ### Divisibility of degrees -/
-
-/-- If the binomial coefficients `n.choose i` with `0 < i < n` are zero in `A`, then
-`(n q + r).choose r` is one in `A` for `r < n`. -/
-private theorem natCast_choose_mul_add {n : ℕ} (h : ∀ i ≠ 0, i < n → (n.choose i : A) = 0)
-    (q : ℕ) {r : ℕ} (hr : r < n) : ((r + n * q).choose r : A) = 1 := by
-  -- By assumption `(X + 1) ^ n = X ^ n + 1`, so `(X + 1) ^ (n q)` is `1` modulo `X ^ n`.
-  have hn : (X + 1 : A[X]) ^ n = X ^ n + 1 := by
-    ext i
-    rw [coeff_X_add_one_pow, coeff_add, coeff_X_pow, Polynomial.coeff_one]
-    rcases eq_or_ne i 0 with rfl | hi
-    · simp [(r.zero_le.trans_lt hr).ne]
-    rcases lt_trichotomy i n with hin | rfl | hin
-    · simp [h i hi hin, hi, hin.ne]
-    · simp [hi]
-    · simp [Nat.choose_eq_zero_of_lt hin, hi, hin.ne']
-  obtain ⟨g, hg⟩ : (X ^ n : A[X]) ∣ (X ^ n + 1) ^ q - 1 := by
-    have := sub_dvd_pow_sub_pow (X ^ n + 1 : A[X]) 1 q
-    rwa [add_sub_cancel_right, one_pow] at this
-  rw [← coeff_X_add_one_pow, pow_add, pow_mul, hn, sub_eq_iff_eq_add.1 hg, mul_add, mul_one,
-    mul_left_comm, coeff_add, coeff_X_pow_mul', ite_eq_right hr.not_ge, zero_add,
-    coeff_X_add_one_pow, Nat.choose_self, Nat.cast_one]
 
 namespace IsLocalSlice
 
@@ -333,10 +319,14 @@ theorem minDegree_dvd_natDegree (a : A) : φ.minDegree ∣ φ.natDegree a := by
   -- The degree of `D_{nq} a` is at most `r < n`, so `D_{nq} a` is invariant and `Dᵣ` kills it.
   have hinv : φ.coeff (φ.minDegree * q) a ∈ φ.invariants :=
     mem_invariants_of_natDegree_lt <| (φ.natDegree_coeff_le _ a).trans_lt (by omega)
-  have h0 := φ.coeff_coeff r (φ.minDegree * q) a
-  rw [mem_invariants_iff_coeff.1 hinv r hr0, hqr, coeff_natDegree, nsmul_eq_mul, ← hqr,
-    natCast_choose_mul_add hchoose q hr, one_mul, eq_comm, leadingCoeff_eq_zero] at h0
-  exact hdvd (by simp [h0])
+  have hzero : φ.coeff r (φ.coeff (φ.minDegree * q) a) = 0 :=
+    mem_invariants_iff_coeff.1 hinv r hr0
+  -- Up to a binomial coefficient that is `1` in `A`, this is the leading coefficient of `φ a`.
+  have hlead : φ.coeff r (φ.coeff (φ.minDegree * q) a) = φ.leadingCoeff a := by
+    rw [coeff_coeff, nsmul_eq_mul, Choose.natCast_choose_add_mul_eq_one hchoose q hr, one_mul, hqr,
+      coeff_natDegree]
+  have ha : a = 0 := φ.leadingCoeff_eq_zero.1 (hlead.symm.trans hzero)
+  exact hdvd (by simp [ha])
 
 /-- For a local slice `s` whose leading coefficient `c` is not a zero divisor, a multiple `c ^ N a`
 of every element `a` is a polynomial in `s` over the invariants. -/
@@ -396,8 +386,11 @@ theorem IsLocalSlice.bijective_aeval (hs : φ.IsLocalSlice s) (hc : IsUnit (φ.l
   obtain ⟨u, hu⟩ := hc.exists_right_inv
   have hu' := mem_invariants_of_mul_eq_one (φ.leadingCoeff_mem_invariants s) hu
   refine ⟨C (⟨u, hu'⟩ ^ N) * p, ?_⟩
-  rw [map_mul, aeval_C, hp, map_pow, Subalgebra.algebraMap_def, Algebra.algebraMap_self,
-    RingHom.id_apply, ← mul_assoc, ← mul_pow, mul_comm u, hu, one_pow, one_mul]
+  have hmap : aeval s (C (⟨u, hu'⟩ ^ N) * p) = u ^ N * (φ.leadingCoeff s ^ N * a) := by
+    simp only [map_mul, aeval_C, hp, map_pow, Subalgebra.algebraMap_def, Algebra.algebraMap_self,
+      RingHom.id_apply]
+  calc _ = (φ.leadingCoeff s * u) ^ N * a := by rw [hmap]; ring
+    _ = a := by rw [hu, one_pow, one_mul]
 
 /-- **The slice theorem**: if `s` is a slice of an exponential map `φ` on a commutative ring `A`,
 then `A` is a polynomial ring in `s` over the ring of invariants of `φ`. -/
@@ -561,6 +554,41 @@ theorem trdeg_invariants_add_one [FaithfulSMul R A] (hφ : φ ≠ trivial R A) :
   rw [← trdeg_invariants_eq_one hφ, trdeg_add_eq]
 
 end Trdeg
+
+/-! ### Exponential maps on `R[X]` over `R` -/
+
+section PolynomialRing
+
+variable [NoZeroDivisors R]
+
+/-- If `R` has no zero divisors, the variable is a local slice of every nontrivial exponential map
+on `R[x]` over `R`. -/
+theorem isLocalSlice_X {φ : ExponentialMap R R[X]} (hφ : φ ≠ trivial R R[X]) :
+    φ.IsLocalSlice X := by
+  refine isLocalSlice_iff_forall_natDegree_le.2 ⟨fun h ↦ hφ (ext_X ?_), fun g hg ↦ ?_⟩
+  · rw [mem_invariants_iff.1 h, trivial_apply]
+  · rw [← natDegree_eq_zero_iff, natDegree_def, natDegree_apply, mul_eq_zero, not_or] at hg
+    rw [natDegree_def, natDegree_def, natDegree_apply _ g]
+    exact Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hg.1)
+
+/-- If `R` has no zero divisors, the minimal degree of an exponential map `φ` on `R[x]` over `R` is
+the degree of `φ x`. -/
+theorem minDegree_eq_natDegree_X (φ : ExponentialMap R R[X]) : φ.minDegree = φ.natDegree X := by
+  by_cases hφ : φ = trivial R R[X]
+  · rw [minDegree_eq_zero_iff.2 hφ, eq_comm, natDegree_eq_zero_iff, invariants_eq_top_iff.2 hφ]
+    exact Algebra.mem_top
+  · exact (isLocalSlice_X hφ).natDegree_eq.symm
+
+/-- If `R` has no zero divisors, `R[x]` is a polynomial ring in `x` over the invariants of every
+nontrivial exponential map `φ` on `R[x]` over `R`, whatever the leading coefficient of `φ x` is. -/
+theorem bijective_aeval_X {φ : ExponentialMap R R[X]} (hφ : φ ≠ trivial R R[X]) :
+    Function.Bijective (aeval X : φ.invariants[X] →ₐ[φ.invariants] R[X]) := by
+  have hs := isLocalSlice_X hφ
+  refine ⟨transcendental_iff_injective.1 (hs.transcendental hs.leadingCoeff_mem_nonZeroDivisors),
+    fun g ↦ ⟨g.map (algebraMap R φ.invariants), ?_⟩⟩
+  rw [aeval_map_algebraMap, aeval_X_left_apply]
+
+end PolynomialRing
 
 end ExponentialMap
 
